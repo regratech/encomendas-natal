@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
+import type { NovoPedido } from '@/dominio/pedidos';
 import { criarRepositoriosLocais, ErroDeAcesso } from './repositorios';
 
 function memoria(): Storage {
   const m = new Map<string, string>();
   return { get length() { return m.size; }, clear: () => m.clear(), getItem: (k) => m.get(k) ?? null, key: (i) => [...m.keys()][i] ?? null, removeItem: (k) => void m.delete(k), setItem: (k, v) => void m.set(k, String(v)) };
 }
-const novo = { contaId: 'c1', itens: [], subtotal: 10, total: 10, formaDePagamento: 'pix', situacaoDoPagamento: 'Aguardando pagamento', situacaoDoPedido: 'Novo',
+const novo: NovoPedido = { contaId: 'c1', itens: [], subtotal: 10, total: 10, formaDePagamento: 'pix', situacaoDoPagamento: 'Aguardando pagamento', situacaoDoPedido: 'Novo',
   dados: { nomeCompleto: 'Ana Souza', email: 'ana@ex.com', whatsapp: '(11) 98765-4321' },
-  endereco: { cep: '01234-567', logradouro: 'Rua A', numero: '1', complemento: '', bairro: 'B', cidade: 'C', uf: 'SP' } } as const;
+  endereco: { cep: '01234-567', logradouro: 'Rua A', numero: '1', complemento: '', bairro: 'B', cidade: 'C', uf: 'SP' } };
 
 describe('repositórios locais', () => {
   it('começa com os produtos e a embalagem da planilha', async () => {
