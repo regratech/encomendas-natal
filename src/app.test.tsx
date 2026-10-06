@@ -6,7 +6,7 @@ import { RotasDoApp } from './app';
 describe('rotas', () => {
   it('a loja não mostra o selo Administração', () => {
     render(<MemoryRouter initialEntries={['/']}><RotasDoApp /></MemoryRouter>);
-    expect(screen.getByText('Encomendas de Natal')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Encomendas de Natal' })).toBeInTheDocument();
     expect(screen.queryByText('Administração')).not.toBeInTheDocument();
   });
   it('o ADM mostra o selo Administração', () => {

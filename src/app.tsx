@@ -1,4 +1,7 @@
 import { Outlet, useRoutes } from 'react-router-dom';
+import { CriarConta } from '@/cliente/criar-conta';
+import { Entrar } from '@/cliente/entrar';
+import { RecuperarSenha } from '@/cliente/recuperar-senha';
 import { Topo } from '@/componentes/topo';
 import { Cabecalho } from '@/componentes/pagina';
 
@@ -28,6 +31,15 @@ function LayoutAdm() {
 export function RotasDoApp() {
   return useRoutes([
     { path: '/adm/*', element: <LayoutAdm />, children: [{ path: '*', element: <Cabecalho titulo="Pedidos" /> }] },
-    { path: '/*', element: <LayoutCliente />, children: [{ path: '*', element: <Cabecalho titulo="Produtos" /> }] },
+    {
+      path: '/*',
+      element: <LayoutCliente />,
+      children: [
+        { path: 'entrar', element: <Entrar /> },
+        { path: 'criar-conta', element: <CriarConta /> },
+        { path: 'recuperar-senha', element: <RecuperarSenha /> },
+        { path: '*', element: <Cabecalho titulo="Encomendas de Natal" /> },
+      ],
+    },
   ]);
 }
