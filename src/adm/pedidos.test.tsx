@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ACESSO_ADM } from '@/dados/semente/acesso-adm';
 import { criarRepositoriosLocais, type Conta, type Repositorios } from '@/dados/repositorios';
+import { numeroDoPedido } from '@/dominio/pedidos';
 import { renderizarApp } from '../../testes/renderizar';
 
 const TORTA = 'torta-mousse-de-alho-poro';
@@ -57,7 +58,7 @@ describe('ADM: acesso, painel e pedidos', () => {
     await u.click(screen.getByRole('button', { name: 'Entrar' }));
     expect(await screen.findByRole('heading', { name: 'Pedidos' })).toBeInTheDocument();
     const abas = screen.getByRole('navigation', { name: 'Áreas da administração' });
-    for (const nome of ['Pedidos', 'Produtos', 'Embalagens', 'Receitas', 'Pagamento']) {
+    for (const nome of ['Pedidos', 'Entregas', 'Produtos', 'Embalagens', 'Receitas', 'Pagamento']) {
       expect(within(abas).getByRole('link', { name: nome })).toBeInTheDocument();
     }
   });
@@ -155,6 +156,40 @@ describe('ADM: acesso, painel e pedidos', () => {
     await entrarNoAdm(u);
     await u.click(await screen.findByRole('button', { name: 'Ver comprovante' }));
     expect(await screen.findByText('Permita pop-ups para ver o comprovante.')).toBeInTheDocument();
+  });
+
+  it('as pílulas mostram a contagem e filtram por grupo (padrão: Aguardando pagamento)', async () => {
+    const u = userEvent.setup();
+    const { repos, conta, pedido } = await preparar();
+    const pago = await criarPedido(repos, conta);
+    await repos.pedidos.salvar({ ...pago, situacaoDoPagamento: 'Confirmado' });
+    const indo = await criarPedido(repos, conta);
+    await repos.pedidos.salvar({ ...indo, situacaoDaEntrega: 'Em transporte' });
+    renderizarApp('/adm/pedidos', { repositorios: repos });
+    await entrarNoAdm(u);
+
+    const pilula = (nome: string) => screen.getByRole('button', { name: new RegExp(nome) });
+    const linha = (n: number) => screen.queryByRole('link', { name: new RegExp(numeroDoPedido(n)) });
+    expect(await screen.findByRole('button', { name: /Aguardando pagamento/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(pilula('Aguardando pagamento')).getByText('1')).toBeInTheDocument();
+    expect(within(pilula('Pagamento feito')).getByText('1')).toBeInTheDocument();
+    expect(within(pilula('Em transporte')).getByText('1')).toBeInTheDocument();
+    expect(within(pilula('Finalizado')).getByText('0')).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: new RegExp(numeroDoPedido(pedido.numero)) })).toBeInTheDocument();
+    expect(linha(pago.numero)).not.toBeInTheDocument();
+
+    await u.click(pilula('Pagamento feito'));
+    expect(pilula('Pagamento feito')).toHaveAttribute('aria-pressed', 'true');
+    expect(pilula('Aguardando pagamento')).toHaveAttribute('aria-pressed', 'false');
+    expect(linha(pago.numero)).toBeInTheDocument();
+    expect(linha(pedido.numero)).not.toBeInTheDocument();
+
+    await u.click(pilula('Em transporte'));
+    expect(linha(indo.numero)).toBeInTheDocument();
+    expect(linha(pago.numero)).not.toBeInTheDocument();
+
+    await u.click(pilula('Finalizado'));
+    expect(screen.getByText('Nenhum pedido aqui.')).toBeInTheDocument();
   });
 
   it('"Sair" volta para o formulário de acesso', async () => {

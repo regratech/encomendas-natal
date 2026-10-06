@@ -1,0 +1,105 @@
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import { ACESSO_ADM } from '@/dados/semente/acesso-adm';
+import { criarRepositoriosLocais } from '@/dados/repositorios';
+import { SITUACOES_DA_ENTREGA } from '@/dominio/pedidos';
+import { renderizarApp } from '../../testes/renderizar';
+
+async function preparar() {
+  const repos = criarRepositoriosLocais(localStorage);
+  const conta = await repos.contas.criar({ nome: 'Ana', sobrenome: 'Souza', email: 'ana@ex.com', senha: 'segredo1' });
+  const pedido = await repos.pedidos.criar({
+    contaId: conta.id,
+    itens: [{ produtoId: 'torta-mousse-de-alho-poro', nome: 'Torta Mousse de Alho Poró', modo: 'unidades', quantidade: 1, precoAplicado: 164.4, valor: 164.4 }],
+    subtotal: 164.4,
+    total: 164.4,
+    formaDePagamento: 'pix',
+    situacaoDoPagamento: 'Comprovante enviado',
+    situacaoDaEntrega: 'A preparar',
+    dados: { nomeCompleto: 'Ana Souza', email: 'ana@ex.com', whatsapp: '(11) 98765-4321' },
+    endereco: { cep: '01234-567', logradouro: 'Rua A', numero: '10', complemento: '', bairro: 'Centro', cidade: 'São Paulo', uf: 'SP' },
+  });
+  return { repos, pedido };
+}
+
+async function entrarNoAdm(u: ReturnType<typeof userEvent.setup>) {
+  await u.type(await screen.findByLabelText('E-mail'), ACESSO_ADM.email);
+  await u.type(screen.getByLabelText('Senha'), ACESSO_ADM.senha);
+  await u.click(screen.getByRole('button', { name: 'Entrar' }));
+}
+
+const coluna = (nome: string) => screen.getByRole('region', { name: nome });
+
+describe('ADM: entregas em Kanban', () => {
+  it('mostra as 5 colunas com a contagem; o cartão tem nº, cliente, total e selo do pagamento', async () => {
+    const u = userEvent.setup();
+    const { repos } = await preparar();
+    renderizarApp('/adm/entregas', { repositorios: repos });
+    await entrarNoAdm(u);
+    expect(await screen.findByRole('heading', { name: 'Entregas', level: 1 })).toBeInTheDocument();
+    await screen.findByRole('link', { name: '#0001' });
+    for (const nome of SITUACOES_DA_ENTREGA) expect(coluna(nome)).toBeInTheDocument();
+    const aPreparar = coluna('A preparar');
+    expect(within(aPreparar).getByText('1')).toBeInTheDocument();
+    expect(within(coluna('Entregue')).getByText('0')).toBeInTheDocument();
+    expect(within(aPreparar).getByText('Ana Souza')).toBeInTheDocument();
+    expect(within(aPreparar).getByText(/164,40/)).toBeInTheDocument();
+    expect(within(aPreparar).getByText('Comprovante enviado')).toBeInTheDocument();
+    expect(within(aPreparar).queryByRole('button', { name: /^Voltar para/ })).not.toBeInTheDocument();
+    expect(within(aPreparar).getByRole('link', { name: '#0001' })).toHaveAttribute('href', expect.stringMatching(/^\/adm\/pedidos\/.+/));
+  });
+
+  it('"Avançar" grava a situação da entrega e não mexe no pagamento; "Voltar" desfaz', async () => {
+    const u = userEvent.setup();
+    const { repos, pedido } = await preparar();
+    renderizarApp('/adm/entregas', { repositorios: repos });
+    await entrarNoAdm(u);
+    await screen.findByRole('link', { name: '#0001' });
+
+    await u.click(within(coluna('A preparar')).getByRole('button', { name: 'Avançar para Em preparação' }));
+    expect(await within(coluna('Em preparação')).findByRole('link', { name: '#0001' })).toBeInTheDocument();
+    let gravado = await repos.pedidos.obter(pedido.id);
+    expect(gravado?.situacaoDaEntrega).toBe('Em preparação');
+    expect(gravado?.situacaoDoPagamento).toBe('Comprovante enviado');
+
+    await u.click(within(coluna('Em preparação')).getByRole('button', { name: 'Voltar para A preparar' }));
+    expect(await within(coluna('A preparar')).findByRole('link', { name: '#0001' })).toBeInTheDocument();
+    gravado = await repos.pedidos.obter(pedido.id);
+    expect(gravado?.situacaoDaEntrega).toBe('A preparar');
+    expect(gravado?.situacaoDoPagamento).toBe('Comprovante enviado');
+  });
+
+  it('ao chegar em "Em transporte", o pedido aparece no grupo "Em transporte" da aba Pedidos', async () => {
+    const u = userEvent.setup();
+    const { repos } = await preparar();
+    renderizarApp('/adm/entregas', { repositorios: repos });
+    await entrarNoAdm(u);
+    await screen.findByRole('link', { name: '#0001' });
+    const passos: [string, string][] = [
+      ['A preparar', 'Em preparação'],
+      ['Em preparação', 'Pronto'],
+      ['Pronto', 'Em transporte'],
+    ];
+    for (const [de, para] of passos) {
+      await u.click(within(coluna(de)).getByRole('button', { name: `Avançar para ${para}` }));
+      await within(coluna(para)).findByRole('link', { name: '#0001' });
+    }
+
+    await u.click(within(screen.getByRole('navigation', { name: 'Áreas da administração' })).getByRole('link', { name: 'Pedidos' }));
+    await u.click(await screen.findByRole('button', { name: /Em transporte/ }));
+    expect(await screen.findByRole('link', { name: /#0001/ })).toBeInTheDocument();
+  });
+
+  it('na última coluna não há "Avançar"', async () => {
+    const u = userEvent.setup();
+    const { repos, pedido } = await preparar();
+    await repos.pedidos.salvar({ ...pedido, situacaoDaEntrega: 'Entregue' });
+    renderizarApp('/adm/entregas', { repositorios: repos });
+    await entrarNoAdm(u);
+    await screen.findByRole('link', { name: '#0001' });
+    const entregue = coluna('Entregue');
+    expect(within(entregue).queryByRole('button', { name: /^Avançar para/ })).not.toBeInTheDocument();
+    expect(within(entregue).getByRole('button', { name: 'Voltar para Em transporte' })).toBeInTheDocument();
+  });
+});
