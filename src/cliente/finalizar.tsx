@@ -61,7 +61,7 @@ export function Finalizar() {
         total,
         formaDePagamento: 'pix',
         situacaoDoPagamento: 'Aguardando pagamento',
-        situacaoDoPedido: 'Novo',
+        situacaoDaEntrega: 'A preparar',
         dados: dadosLimpos,
         endereco,
       });

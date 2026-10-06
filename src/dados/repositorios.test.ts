@@ -6,7 +6,7 @@ function memoria(): Storage {
   const m = new Map<string, string>();
   return { get length() { return m.size; }, clear: () => m.clear(), getItem: (k) => m.get(k) ?? null, key: (i) => [...m.keys()][i] ?? null, removeItem: (k) => void m.delete(k), setItem: (k, v) => void m.set(k, String(v)) };
 }
-const novo: NovoPedido = { contaId: 'c1', itens: [], subtotal: 10, total: 10, formaDePagamento: 'pix', situacaoDoPagamento: 'Aguardando pagamento', situacaoDoPedido: 'Novo',
+const novo: NovoPedido = { contaId: 'c1', itens: [], subtotal: 10, total: 10, formaDePagamento: 'pix', situacaoDoPagamento: 'Aguardando pagamento', situacaoDaEntrega: 'A preparar',
   dados: { nomeCompleto: 'Ana Souza', email: 'ana@ex.com', whatsapp: '(11) 98765-4321' },
   endereco: { cep: '01234-567', logradouro: 'Rua A', numero: '1', complemento: '', bairro: 'B', cidade: 'C', uf: 'SP' } };
 
@@ -46,6 +46,23 @@ describe('repositórios locais', () => {
     expect([a.numero, b.numero]).toEqual([1, 2]);
     expect((await r.pedidos.daConta('c1')).map((p) => p.numero)).toEqual([2, 1]);
   });
+  it('pedido antigo com situacaoDoPedido ganha a situação da entrega ao ler', async () => {
+    const m = memoria();
+    const antigo = (id: string, numero: number, situacaoDoPedido: string) => ({ ...novo, situacaoDaEntrega: undefined, situacaoDoPedido, id, numero, criadoEm: '2026-10-01T10:00:00.000Z' });
+    m.setItem('encomendas:pedidos', JSON.stringify([
+      antigo('a', 1, 'Finalizado'), antigo('b', 2, 'Pronto'), antigo('c', 3, 'Em preparação'), antigo('d', 4, 'Novo'), antigo('e', 5, 'Pagamento confirmado'),
+    ]));
+    const r = criarRepositoriosLocais(m);
+    const lidos = Object.fromEntries((await r.pedidos.listar()).map((p) => [p.id, p]));
+    expect(['a', 'b', 'c', 'd', 'e'].map((i) => lidos[i].situacaoDaEntrega)).toEqual(['Entregue', 'Pronto', 'Em preparação', 'A preparar', 'A preparar']);
+    expect(lidos.a).not.toHaveProperty('situacaoDoPedido');
+    expect((await r.pedidos.obter('a'))?.situacaoDaEntrega).toBe('Entregue');
+    expect((await r.pedidos.daConta('c1')).every((p) => !('situacaoDoPedido' in p))).toBe(true);
+    await r.pedidos.salvar({ ...lidos.d, situacaoDaEntrega: 'Em transporte' });
+    const gravado = (JSON.parse(m.getItem('encomendas:pedidos')!) as Record<string, unknown>[]).find((p) => p.id === 'd')!;
+    expect(gravado.situacaoDaEntrega).toBe('Em transporte');
+    expect(gravado).not.toHaveProperty('situacaoDoPedido');
+  });
   it('conta: cria, recusa e-mail repetido e entra com a senha certa', async () => {
     const r = criarRepositoriosLocais(memoria());
     await r.contas.criar({ nome: 'Ana', sobrenome: 'Souza', email: 'Ana@Ex.com ', senha: 'segredo1' });
@@ -64,8 +81,8 @@ describe('repositórios locais', () => {
     expect((await r.produtos.listar()).find((x) => x.id === p.id)?.nome).toBe('Alterado');
     expect(await r.produtos.listar()).toHaveLength(14);
     const ped = await r.pedidos.criar({ ...novo });
-    await r.pedidos.salvar({ ...ped, situacaoDoPedido: 'Pronto' });
-    expect((await r.pedidos.obter(ped.id))?.situacaoDoPedido).toBe('Pronto');
+    await r.pedidos.salvar({ ...ped, situacaoDaEntrega: 'Pronto' });
+    expect((await r.pedidos.obter(ped.id))?.situacaoDaEntrega).toBe('Pronto');
     const c = await r.contas.criar({ nome: 'Ana', sobrenome: 'S', email: 'a@b.com', senha: 's' });
     await r.contas.salvar({ ...c, nome: 'Bia' });
     expect((await r.contas.obter(c.id))?.nome).toBe('Bia');
@@ -85,7 +102,7 @@ describe('repositórios locais', () => {
     expect(m.getItem(`encomendas:comprovante:${ped.id}`)).toContain('base64,QUJD');
     expect((await r.pedidos.obter(ped.id))?.comprovante).toEqual(comprovante);
     expect((await r.pedidos.daConta('c1'))[0].comprovante?.conteudo).toBe(comprovante.conteudo);
-    await r.pedidos.salvar({ ...(await r.pedidos.obter(ped.id))!, situacaoDoPedido: 'Pronto' });
+    await r.pedidos.salvar({ ...(await r.pedidos.obter(ped.id))!, situacaoDaEntrega: 'Pronto' });
     expect((await r.pedidos.obter(ped.id))?.comprovante).toEqual(comprovante);
   });
   it('sem espaço no navegador, avisa em português e não grava', async () => {

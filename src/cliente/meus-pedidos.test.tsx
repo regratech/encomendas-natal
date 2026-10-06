@@ -23,14 +23,14 @@ async function criarPedido(repos: Repositorios, conta: Conta, situacaoDoPagament
     total: 164.4,
     formaDePagamento: 'pix',
     situacaoDoPagamento,
-    situacaoDoPedido: 'Novo',
+    situacaoDaEntrega: 'A preparar',
     dados: { nomeCompleto: 'Ana Souza', email: 'ana@ex.com', whatsapp: '(11) 98765-4321' },
     endereco: { cep: '01234-567', logradouro: 'Rua A', numero: '10', complemento: '', bairro: 'Centro', cidade: 'São Paulo', uf: 'SP' },
   });
 }
 
 describe('meus pedidos', () => {
-  it('a lista mostra o pedido criado com número, data, total e selo "Novo"', async () => {
+  it('a lista mostra o pedido criado com número, data, total e selo "A preparar"', async () => {
     const { repos, conta } = await preparar();
     const pedido = await criarPedido(repos, conta);
     renderizarApp('/meus-pedidos', { repositorios: repos });
@@ -39,7 +39,7 @@ describe('meus pedidos', () => {
     const data = new Intl.DateTimeFormat('pt-BR').format(new Date(pedido.criadoEm));
     expect(within(link).getByText(data)).toBeInTheDocument();
     expect(within(link).getByText(/164,40/)).toBeInTheDocument();
-    expect(within(link).getByText('Novo')).toBeInTheDocument();
+    expect(within(link).getByText('A preparar')).toBeInTheDocument();
   });
 
   it('abrir o pedido mostra o PIX e o envio do comprovante, e a lista não fica desatualizada', async () => {

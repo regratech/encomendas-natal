@@ -51,7 +51,7 @@ export function Pedidos() {
                     <SeloDeSituacao situacao={p.situacaoDoPagamento} tipo="pagamento" />
                   </span>
                   <span>
-                    <SeloDeSituacao situacao={p.situacaoDoPedido} tipo="pedido" />
+                    <SeloDeSituacao situacao={p.situacaoDaEntrega} tipo="entrega" />
                   </span>
                 </Link>
               </li>

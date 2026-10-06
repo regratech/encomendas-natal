@@ -1,7 +1,7 @@
 import { resumoDaSenha } from '@/autenticacao/senha';
 import { normalizarNome, type TabelaDePrecos } from '@/dominio/custos';
 import type { DadosPessoais, Endereco } from '@/dominio/contas';
-import type { NovoPedido, Pedido } from '@/dominio/pedidos';
+import type { NovoPedido, Pedido, SituacaoDaEntrega } from '@/dominio/pedidos';
 import type { Embalagem, Produto, Receita } from '@/dominio/produtos';
 import { EMBALAGEM_DA_PLANILHA, PRODUTOS_DA_PLANILHA, RECEITAS } from './semente';
 
@@ -89,7 +89,15 @@ export function criarRepositoriosLocais(armazenamento: Storage): Repositorios {
       };
     });
   const precos = () => ler<TabelaDePrecos>(CHAVES.precos, () => ({}));
-  const pedidosSemArquivo = () => ler<Pedido[]>(CHAVES.pedidos, () => []);
+  /** Pedidos antigos guardavam `situacaoDoPedido`; ao ler, viram `situacaoDaEntrega` (a gravação seguinte já leva só o campo novo). */
+  const comEntrega = (p: Pedido): Pedido => {
+    const { situacaoDoPedido, ...resto } = p as Pedido & { situacaoDoPedido?: string };
+    if (resto.situacaoDaEntrega) return resto;
+    const antiga = situacaoDoPedido;
+    const entrega: SituacaoDaEntrega = antiga === 'Finalizado' ? 'Entregue' : antiga === 'Pronto' || antiga === 'Em preparação' ? antiga : 'A preparar';
+    return { ...resto, situacaoDaEntrega: entrega };
+  };
+  const pedidosSemArquivo = () => ler<Pedido[]>(CHAVES.pedidos, () => []).map(comEntrega);
   const comArquivo = (p: Pedido): Pedido => {
     if (!p.comprovante) return p;
     const conteudo = ler<string>(chaveDoComprovante(p.id), () => '');

@@ -3,6 +3,7 @@ import { CheckCircle2 } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { useSessaoCliente } from '@/autenticacao/sessao';
 import { Alerta, Carregando } from '@/componentes/pagina';
+import { SeloDeSituacao } from '@/componentes/selo-de-situacao';
 import { Button } from '@/componentes/ui/button';
 import { useConfiguracao } from '@/dados/consultas';
 import { useRepositorios } from '@/dados/contexto';
@@ -50,6 +51,10 @@ export function Confirmacao() {
         <div className="flex justify-between gap-4">
           <dt>Forma de pagamento</dt>
           <dd className="font-semibold">{nomeDaForma(p.formaDePagamento)}</dd>
+        </div>
+        <div className="flex flex-wrap gap-2 pt-1">
+          <SeloDeSituacao situacao={p.situacaoDoPagamento} tipo="pagamento" />
+          <SeloDeSituacao situacao={p.situacaoDaEntrega} tipo="entrega" />
         </div>
       </dl>
       {p.situacaoDoPagamento === 'Aguardando pagamento' && (

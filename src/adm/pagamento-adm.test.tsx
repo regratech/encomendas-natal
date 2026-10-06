@@ -36,7 +36,7 @@ describe('ADM: pagamento', () => {
       total: 164.4,
       formaDePagamento: 'pix',
       situacaoDoPagamento: 'Aguardando pagamento',
-      situacaoDoPedido: 'Novo',
+      situacaoDaEntrega: 'A preparar',
       dados: { nomeCompleto: 'Ana Souza', email: 'ana@ex.com', whatsapp: '(11) 98765-4321' },
       endereco: { cep: '01234-567', logradouro: 'Rua A', numero: '10', complemento: '', bairro: 'Centro', cidade: 'São Paulo', uf: 'SP' },
     });

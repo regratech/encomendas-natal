@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EMBALAGEM_DA_PLANILHA as e, PRODUTOS_DA_PLANILHA } from '@/dados/semente';
-import { comComprovante, montarItem, numeroDoPedido, rotuloDaQuantidade, totais, type Pedido } from './pedidos';
+import { comComprovante, grupoDoPedido, GRUPOS_DE_PEDIDOS, montarItem, numeroDoPedido, rotuloDaQuantidade, totais, type Pedido } from './pedidos';
 
 const alho = PRODUTOS_DA_PLANILHA.find((p) => p.nome === 'Torta Mousse de Alho Poró')!;
 
@@ -22,10 +22,21 @@ describe('pedidos', () => {
     expect(rotuloDaQuantidade({ modo: 'pessoas', quantidade: 30 })).toBe('30 pessoas');
   });
   it('comprovante muda só o pagamento para "Comprovante enviado"', () => {
-    const base = { situacaoDoPagamento: 'Aguardando pagamento', situacaoDoPedido: 'Novo' } as Pedido;
+    const base = { situacaoDoPagamento: 'Aguardando pagamento', situacaoDaEntrega: 'A preparar' } as Pedido;
     const c = { nomeDoArquivo: 'pix.png', tipo: 'image/png', conteudo: 'data:', enviadoEm: '2026-12-01T10:00:00Z' };
-    expect(comComprovante(base, c)).toMatchObject({ situacaoDoPagamento: 'Comprovante enviado', situacaoDoPedido: 'Novo', comprovante: c });
+    expect(comComprovante(base, c)).toMatchObject({ situacaoDoPagamento: 'Comprovante enviado', situacaoDaEntrega: 'A preparar', comprovante: c });
     expect(() => comComprovante({ ...base, situacaoDoPagamento: 'Em análise' }, c)).toThrow('O pagamento já está em análise.');
     expect(() => comComprovante({ ...base, situacaoDoPagamento: 'Confirmado' }, c)).toThrow('O pagamento deste pedido já foi confirmado.');
+  });
+  it('agrupa o pedido pelo pagamento e pela entrega', () => {
+    expect(GRUPOS_DE_PEDIDOS).toEqual(['Aguardando pagamento', 'Pagamento feito', 'Em transporte', 'Finalizado']);
+    const g = (situacaoDoPagamento: Pedido['situacaoDoPagamento'], situacaoDaEntrega: Pedido['situacaoDaEntrega']) => grupoDoPedido({ situacaoDoPagamento, situacaoDaEntrega });
+    expect(g('Aguardando pagamento', 'A preparar')).toBe('Aguardando pagamento');
+    expect(g('Comprovante enviado', 'Em preparação')).toBe('Aguardando pagamento');
+    expect(g('Confirmado', 'Pronto')).toBe('Pagamento feito');
+    expect(g('Confirmado', 'Em transporte')).toBe('Em transporte');
+    expect(g('Aguardando pagamento', 'Em transporte')).toBe('Em transporte');
+    expect(g('Confirmado', 'Entregue')).toBe('Finalizado');
+    expect(g('Aguardando pagamento', 'Entregue')).toBe('Finalizado');
   });
 });

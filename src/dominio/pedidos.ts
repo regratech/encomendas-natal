@@ -6,8 +6,8 @@ import type { Embalagem, Produto } from './produtos';
 
 export type ModoDeQuantidade = 'unidades' | 'pessoas';
 
-export const SITUACOES_DO_PEDIDO = ['Novo', 'Aguardando pagamento', 'Pagamento em análise', 'Pagamento confirmado', 'Em preparação', 'Pronto', 'Finalizado'] as const;
-export type SituacaoDoPedido = (typeof SITUACOES_DO_PEDIDO)[number];
+export const SITUACOES_DA_ENTREGA = ['A preparar', 'Em preparação', 'Pronto', 'Em transporte', 'Entregue'] as const;
+export type SituacaoDaEntrega = (typeof SITUACOES_DA_ENTREGA)[number];
 
 export const SITUACOES_DO_PAGAMENTO = ['Aguardando pagamento', 'Comprovante enviado', 'Em análise', 'Confirmado'] as const;
 export type SituacaoDoPagamento = (typeof SITUACOES_DO_PAGAMENTO)[number];
@@ -38,7 +38,7 @@ export interface Pedido {
   total: number;
   formaDePagamento: FormaDePagamentoId;
   situacaoDoPagamento: SituacaoDoPagamento;
-  situacaoDoPedido: SituacaoDoPedido;
+  situacaoDaEntrega: SituacaoDaEntrega;
   dados: DadosPessoais;
   endereco: Endereco;
   comprovante?: Comprovante;
@@ -48,6 +48,16 @@ export type NovoPedido = Omit<Pedido, 'id' | 'numero' | 'criadoEm'>;
 
 export const TAMANHO_MAXIMO_DO_COMPROVANTE = 2 * 1024 * 1024;
 export const TIPOS_DO_COMPROVANTE = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
+
+export const GRUPOS_DE_PEDIDOS = ['Aguardando pagamento', 'Pagamento feito', 'Em transporte', 'Finalizado'] as const;
+export type GrupoDePedidos = (typeof GRUPOS_DE_PEDIDOS)[number];
+
+/** Em que grupo o pedido aparece: a entrega manda; sem entrega em curso, vale o pagamento. */
+export function grupoDoPedido(p: Pick<Pedido, 'situacaoDoPagamento' | 'situacaoDaEntrega'>): GrupoDePedidos {
+  if (p.situacaoDaEntrega === 'Entregue') return 'Finalizado';
+  if (p.situacaoDaEntrega === 'Em transporte') return 'Em transporte';
+  return p.situacaoDoPagamento === 'Confirmado' ? 'Pagamento feito' : 'Aguardando pagamento';
+}
 
 export function numeroDoPedido(n: number): string {
   return `#${String(n).padStart(4, '0')}`;

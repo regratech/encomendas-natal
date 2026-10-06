@@ -1,4 +1,4 @@
-import type { SituacaoDoPagamento, SituacaoDoPedido } from '@/dominio/pedidos';
+import type { SituacaoDaEntrega, SituacaoDoPagamento } from '@/dominio/pedidos';
 import { cn } from '@/lib/utils';
 
 type Tom = 'neutro' | 'destaque' | 'ok' | 'preparacao';
@@ -10,14 +10,12 @@ const CLASSES: Record<Tom, { pilula: string; ponto: string }> = {
   preparacao: { pilula: 'bg-foreground/10 text-foreground', ponto: 'bg-foreground' },
 };
 
-const TOM_DO_PEDIDO: Record<SituacaoDoPedido, Tom> = {
-  Novo: 'neutro',
-  'Aguardando pagamento': 'neutro',
-  'Pagamento em análise': 'destaque',
-  'Pagamento confirmado': 'ok',
+const TOM_DA_ENTREGA: Record<SituacaoDaEntrega, Tom> = {
+  'A preparar': 'neutro',
   'Em preparação': 'preparacao',
-  Pronto: 'ok',
-  Finalizado: 'ok',
+  Pronto: 'destaque',
+  'Em transporte': 'destaque',
+  Entregue: 'ok',
 };
 
 const TOM_DO_PAGAMENTO: Record<SituacaoDoPagamento, Tom> = {
@@ -27,10 +25,10 @@ const TOM_DO_PAGAMENTO: Record<SituacaoDoPagamento, Tom> = {
   Confirmado: 'ok',
 };
 
-/** Pílula com ponto colorido para a situação do pedido ou do pagamento. */
-export function SeloDeSituacao(props: { situacao: SituacaoDoPedido | SituacaoDoPagamento; tipo: 'pedido' | 'pagamento' }) {
+/** Pílula com ponto colorido para a situação da entrega ou do pagamento. */
+export function SeloDeSituacao(props: { situacao: SituacaoDaEntrega | SituacaoDoPagamento; tipo: 'entrega' | 'pagamento' }) {
   const { situacao, tipo } = props;
-  const tons: Record<string, Tom> = tipo === 'pedido' ? TOM_DO_PEDIDO : TOM_DO_PAGAMENTO;
+  const tons: Record<string, Tom> = tipo === 'entrega' ? TOM_DA_ENTREGA : TOM_DO_PAGAMENTO;
   const c = CLASSES[tons[situacao] ?? 'neutro'];
   return (
     <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-semibold', c.pilula)}>

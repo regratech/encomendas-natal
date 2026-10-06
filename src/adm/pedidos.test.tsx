@@ -22,7 +22,7 @@ function criarPedido(repos: Repositorios, conta: Conta) {
     total: 164.4,
     formaDePagamento: 'pix',
     situacaoDoPagamento: 'Aguardando pagamento',
-    situacaoDoPedido: 'Novo',
+    situacaoDaEntrega: 'A preparar',
     dados: { nomeCompleto: 'Ana Souza', email: 'ana@ex.com', whatsapp: '(11) 98765-4321' },
     endereco: { cep: '01234-567', logradouro: 'Rua A', numero: '10', complemento: '', bairro: 'Centro', cidade: 'São Paulo', uf: 'SP' },
   });
@@ -79,7 +79,7 @@ describe('ADM: acesso, painel e pedidos', () => {
     expect(await screen.findByText('Nenhum pedido ainda.')).toBeInTheDocument();
   });
 
-  it('trocar "Situação do pagamento" grava, mostra "Salvo" e não mexe na situação do pedido do cliente', async () => {
+  it('trocar "Situação do pagamento" grava, mostra "Salvo" e não mexe na situação da entrega', async () => {
     const u = userEvent.setup();
     const { repos, pedido } = await preparar();
     renderizarApp('/adm/pedidos', { repositorios: repos });
@@ -94,8 +94,8 @@ describe('ADM: acesso, painel e pedidos', () => {
 
     const gravado = await repos.pedidos.obter(pedido.id);
     expect(gravado?.situacaoDoPagamento).toBe('Confirmado');
-    expect(gravado?.situacaoDoPedido).toBe('Novo');
-    expect(screen.getByLabelText('Situação do pedido')).toHaveValue('Novo');
+    expect(gravado?.situacaoDaEntrega).toBe('A preparar');
+    expect(screen.getByLabelText('Situação da entrega')).toHaveValue('A preparar');
   });
 
   it('o "Salvo" some depois de 2 segundos', async () => {
@@ -104,7 +104,7 @@ describe('ADM: acesso, painel e pedidos', () => {
     renderizarApp('/adm/pedidos', { repositorios: repos });
     await entrarNoAdm(u);
     await u.click(await screen.findByRole('link', { name: /#0001/ }));
-    await u.selectOptions(await screen.findByLabelText('Situação do pedido'), 'Em preparação');
+    await u.selectOptions(await screen.findByLabelText('Situação da entrega'), 'Em preparação');
     expect(await screen.findByText('Salvo')).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByText('Salvo')).not.toBeInTheDocument(), { timeout: 3500 });
   });

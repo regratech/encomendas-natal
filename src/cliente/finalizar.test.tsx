@@ -26,7 +26,7 @@ async function pedidoRegistrado(repos: Repositorios, conta: Conta): Promise<Pedi
     total: 164.4,
     formaDePagamento: 'pix',
     situacaoDoPagamento: 'Aguardando pagamento',
-    situacaoDoPedido: 'Novo',
+    situacaoDaEntrega: 'A preparar',
     dados: { nomeCompleto: 'Ana Souza', email: 'ana@ex.com', whatsapp: '(11) 98765-4321' },
     endereco: { cep: '01234-567', logradouro: 'Rua A', numero: '10', complemento: '', bairro: 'Centro', cidade: 'São Paulo', uf: 'SP' },
   });
@@ -64,7 +64,7 @@ describe('finalizar encomenda', () => {
     expect(screen.getByText('Aguardamos a confirmação do pagamento.')).toBeInTheDocument();
     const pedido = (await repos.pedidos.listar())[0];
     expect(pedido.situacaoDoPagamento).toBe('Aguardando pagamento');
-    expect(pedido.situacaoDoPedido).toBe('Novo');
+    expect(pedido.situacaoDaEntrega).toBe('A preparar');
     expect(pedido.formaDePagamento).toBe('pix');
     expect(pedido.total).toBe(395.89);
     expect(pedido.endereco.uf).toBe('SP');
@@ -109,7 +109,7 @@ describe('finalizar encomenda', () => {
     expect(screen.getByLabelText('Trocar arquivo')).toBeInTheDocument();
     const salvo = await repos.pedidos.obter(pedido.id);
     expect(salvo?.situacaoDoPagamento).toBe('Comprovante enviado');
-    expect(salvo?.situacaoDoPedido).toBe('Novo');
+    expect(salvo?.situacaoDaEntrega).toBe('A preparar');
     expect(salvo?.comprovante?.conteudo).toMatch(/^data:image\/png;base64,/);
   });
 
@@ -119,7 +119,7 @@ describe('finalizar encomenda', () => {
     const pedido = await pedidoRegistrado(repos, conta);
     renderizarApp(`/pedido/${pedido.id}/recebido`, { repositorios: repos });
     const campo = await screen.findByLabelText('Enviar comprovante');
-    const mexido = { ...pedido, situacaoDoPagamento: 'Confirmado', situacaoDoPedido: 'Em preparação' } as Pedido;
+    const mexido = { ...pedido, situacaoDoPagamento: 'Confirmado', situacaoDaEntrega: 'Em preparação' } as Pedido;
     await repos.pedidos.salvar(mexido);
     await u.upload(campo, new File(['x'], 'pix.png', { type: 'image/png' }));
     expect(await screen.findByText('O pagamento deste pedido já foi confirmado.')).toBeInTheDocument();

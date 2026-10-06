@@ -7,9 +7,9 @@ import { Label } from '@/componentes/ui/label';
 import { useRepositorios } from '@/dados/contexto';
 import { formatarReais } from '@/dominio/dinheiro';
 import { linkDoWhatsApp, nomeDaForma } from '@/dominio/pagamentos';
-import { SITUACOES_DO_PAGAMENTO, SITUACOES_DO_PEDIDO, TIPOS_DO_COMPROVANTE, numeroDoPedido, rotuloDaQuantidade, type Pedido } from '@/dominio/pedidos';
+import { SITUACOES_DO_PAGAMENTO, SITUACOES_DA_ENTREGA, TIPOS_DO_COMPROVANTE, numeroDoPedido, rotuloDaQuantidade, type Pedido } from '@/dominio/pedidos';
 
-type Campo = 'situacaoDoPagamento' | 'situacaoDoPedido';
+type Campo = 'situacaoDoPagamento' | 'situacaoDaEntrega';
 
 const dataEHora = (iso: string) => new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(iso));
 
@@ -51,7 +51,7 @@ function SeletorDeSituacao(props: { id: string; rotulo: string; opcoes: readonly
   );
 }
 
-/** `/adm/pedidos/:id`: o pedido completo, com as situações do pagamento e do pedido trocadas à mão. */
+/** `/adm/pedidos/:id`: o pedido completo, com as situações do pagamento e da entrega trocadas à mão. */
 export function PedidoAdm() {
   const { id = '' } = useParams();
   const { pedidos } = useRepositorios();
@@ -180,12 +180,12 @@ export function PedidoAdm() {
           aoMudar={(valor) => trocar.mutate({ campo: 'situacaoDoPagamento', valor })}
         />
         <SeletorDeSituacao
-          id="situacao-do-pedido"
-          rotulo="Situação do pedido"
-          opcoes={SITUACOES_DO_PEDIDO}
-          valor={p.situacaoDoPedido}
-          salvo={salvo === 'situacaoDoPedido'}
-          aoMudar={(valor) => trocar.mutate({ campo: 'situacaoDoPedido', valor })}
+          id="situacao-da-entrega"
+          rotulo="Situação da entrega"
+          opcoes={SITUACOES_DA_ENTREGA}
+          valor={p.situacaoDaEntrega}
+          salvo={salvo === 'situacaoDaEntrega'}
+          aoMudar={(valor) => trocar.mutate({ campo: 'situacaoDaEntrega', valor })}
         />
         {trocar.isError && <Alerta>Não foi possível salvar.</Alerta>}
       </section>

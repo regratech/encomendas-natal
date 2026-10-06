@@ -45,7 +45,7 @@ export function PedidoDoCliente() {
         <h1 className="text-[26px] font-semibold leading-tight sm:text-[30px]">{numero}</h1>
         <p className="numeros mt-1 text-sm text-muted-foreground">{dataCurta(p.criadoEm)}</p>
         <div className="mt-3 flex flex-wrap gap-2">
-          <SeloDeSituacao situacao={p.situacaoDoPedido} tipo="pedido" />
+          <SeloDeSituacao situacao={p.situacaoDaEntrega} tipo="entrega" />
           <SeloDeSituacao situacao={p.situacaoDoPagamento} tipo="pagamento" />
         </div>
       </div>
