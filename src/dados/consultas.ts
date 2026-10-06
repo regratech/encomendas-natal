@@ -17,3 +17,9 @@ export function useConfiguracao() {
   const r = useRepositorios();
   return useQuery({ queryKey: ['configuracao'], queryFn: () => r.configuracao.obter() });
 }
+
+/** As receitas da planilha (só leitura). */
+export function useReceitas() {
+  const r = useRepositorios();
+  return useQuery({ queryKey: ['receitas'], queryFn: () => r.receitas.listar() });
+}

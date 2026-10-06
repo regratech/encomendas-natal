@@ -2,11 +2,14 @@ import { ClipboardList, LogOut } from 'lucide-react';
 import { Link, Navigate, Outlet, useLocation, useRoutes } from 'react-router-dom';
 import { Embalagens } from '@/adm/embalagens';
 import { EntrarAdm } from '@/adm/entrar-adm';
+import { PagamentoAdm } from '@/adm/pagamento-adm';
 import { Painel } from '@/adm/painel';
 import { PedidoAdm } from '@/adm/pedido-adm';
 import { Pedidos } from '@/adm/pedidos';
 import { ProdutoAdm } from '@/adm/produto-adm';
 import { Produtos } from '@/adm/produtos';
+import { Receita } from '@/adm/receita';
+import { Receitas } from '@/adm/receitas';
 import { useSessaoAdm, useSessaoCliente } from '@/autenticacao/sessao';
 import { Button } from '@/componentes/ui/button';
 import { ExigeCliente } from '@/cliente/area-de-acesso';
@@ -20,7 +23,6 @@ import { PedidoDoCliente } from '@/cliente/pedido-do-cliente';
 import { BarraDaSacola, ProvedorDaSacola } from '@/cliente/sacola';
 import { RecuperarSenha } from '@/cliente/recuperar-senha';
 import { Topo } from '@/componentes/topo';
-import { Cabecalho } from '@/componentes/pagina';
 
 /** Lado direito do topo do cliente: com conta, "Meus pedidos" e "Sair"; sem conta, "Entrar". */
 function AcoesDoTopo() {
@@ -98,9 +100,9 @@ export function RotasDoApp() {
             { path: 'produtos', element: <Produtos /> },
             { path: 'produtos/:id', element: <ProdutoAdm /> },
             { path: 'embalagens', element: <Embalagens /> },
-            // A Tarefa 12 preenche as outras abas.
-            { path: 'receitas', element: <Cabecalho titulo="Receitas" /> },
-            { path: 'pagamento', element: <Cabecalho titulo="Pagamento" /> },
+            { path: 'receitas', element: <Receitas /> },
+            { path: 'receitas/:id', element: <Receita /> },
+            { path: 'pagamento', element: <PagamentoAdm /> },
             { path: '*', element: <Navigate to="/adm/pedidos" replace /> },
           ],
         },
