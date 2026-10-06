@@ -1,9 +1,12 @@
 import { ClipboardList, LogOut } from 'lucide-react';
 import { Link, Navigate, Outlet, useLocation, useRoutes } from 'react-router-dom';
+import { Embalagens } from '@/adm/embalagens';
 import { EntrarAdm } from '@/adm/entrar-adm';
 import { Painel } from '@/adm/painel';
 import { PedidoAdm } from '@/adm/pedido-adm';
 import { Pedidos } from '@/adm/pedidos';
+import { ProdutoAdm } from '@/adm/produto-adm';
+import { Produtos } from '@/adm/produtos';
 import { useSessaoAdm, useSessaoCliente } from '@/autenticacao/sessao';
 import { Button } from '@/componentes/ui/button';
 import { ExigeCliente } from '@/cliente/area-de-acesso';
@@ -92,9 +95,10 @@ export function RotasDoApp() {
           children: [
             { path: 'pedidos', element: <Pedidos /> },
             { path: 'pedidos/:id', element: <PedidoAdm /> },
-            // As Tarefas 11 e 12 preenchem as outras abas.
-            { path: 'produtos', element: <Cabecalho titulo="Produtos" /> },
-            { path: 'embalagens', element: <Cabecalho titulo="Embalagens" /> },
+            { path: 'produtos', element: <Produtos /> },
+            { path: 'produtos/:id', element: <ProdutoAdm /> },
+            { path: 'embalagens', element: <Embalagens /> },
+            // A Tarefa 12 preenche as outras abas.
             { path: 'receitas', element: <Cabecalho titulo="Receitas" /> },
             { path: 'pagamento', element: <Cabecalho titulo="Pagamento" /> },
             { path: '*', element: <Navigate to="/adm/pedidos" replace /> },
