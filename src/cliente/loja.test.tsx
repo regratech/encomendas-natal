@@ -30,6 +30,7 @@ describe('loja do cliente', () => {
     const repositorios = { ...criarRepositoriosLocais(localStorage), embalagens: { listar: () => new Promise<never>(() => {}), salvar: async () => {} } };
     renderizarApp('/', { repositorios });
     await screen.findByText('Carregando…');
-    expect(screen.queryByText(/R$/)).toBeNull();
+    await new Promise((r) => setTimeout(r, 100)); // dá tempo de os produtos chegarem
+    expect(screen.queryByText(/R\$/)).toBeNull();
   });
 });
