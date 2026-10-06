@@ -13,6 +13,12 @@ const pesoDoPreparo = (b) => {
   return linha ? linha[1] : b.ingredientes.reduce((s, i) => s + i[1], 0);
 };
 
+// Exceções: linhas que NÃO devem ser ligadas a um preparo.
+// decisão da dona em 06/10/2026: preço digitado na planilha
+const SEM_LIGACAO = [{ receita: 'torta-mousse-de-alho-poro', bloco: 'Tuille de Gergelim', linha: 'Base liquida' }];
+const semLigacao = (r, b, linha) =>
+  SEM_LIGACAO.some((e) => e.receita === r.id && normalizarNome(e.bloco) === normalizarNome(b.nome) && normalizarNome(e.linha) === normalizarNome(linha[0]));
+
 const receitas = JSON.parse(readFileSync(caminho, 'utf8'));
 const criadas = [];
 
@@ -23,6 +29,7 @@ for (const r of receitas) {
   });
   for (const [i, b] of r.blocos.entries()) {
     b.ligacoes = b.ingredientes.map((linha) => {
+      if (semLigacao(r, b, linha)) return null;
       const outros = r.blocos.map((_, k) => k).filter((k) => k !== i);
       let alvo = outros.find((k) => normalizarNome(r.blocos[k].nome) === normalizarNome(linha[0]));
       if (alvo === undefined) alvo = outros.find((k) => Math.abs(custoPorKg[k] - linha[5]) < 0.01);

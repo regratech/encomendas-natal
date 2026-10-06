@@ -23,6 +23,17 @@ describe('ligações entre preparos', () => {
   });
 });
 
+describe('exceções de ligação', () => {
+  it('Base liquida do Tuille de Gergelim fica sem ligação (decisão da dona, 06/10/2026)', () => {
+    const r = receita('torta-mousse-de-alho-poro');
+    const b = r.blocos.find((x) => x.nome === 'Tuille de Gergelim')!;
+    const j = b.ingredientes.findIndex((i) => normalizarNome(i[0]) === 'base liquida');
+    expect(j).toBeGreaterThanOrEqual(0);
+    expect(b.ligacoes[j]).toBeNull();
+    expect(b.ingredientes[j][5]).toBe(33.89);
+  });
+});
+
 describe('conta da receita', () => {
   it('sem preços editados, a Torta de Limão dá o total da planilha', () => {
     const [principal] = calcularReceita(receita('torta-de-limao-e-merengue'), {});
