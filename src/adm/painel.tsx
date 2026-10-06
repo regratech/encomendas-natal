@@ -14,7 +14,7 @@ const ABAS: { rota: string; nome: string; icone: LucideIcon }[] = [
 export function Painel() {
   return (
     <>
-      <nav aria-label="Áreas da administração" className="mt-6 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-border/80">
+      <nav aria-label="Áreas da administração" className="mt-6 flex gap-1 print:hidden overflow-x-auto overflow-y-hidden border-b border-border/80">
         {ABAS.map(({ rota, nome, icone: Icone }) => (
           <NavLink
             key={rota}
