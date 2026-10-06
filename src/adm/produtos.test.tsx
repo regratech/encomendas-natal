@@ -54,6 +54,16 @@ describe('ADM: produtos', () => {
     expect(await screen.findByText('R$ 318,71')).toBeInTheDocument();
   });
 
+  it('salvar no ADM não troca o custo da planilha pelo calculado', async () => {
+    const { u, repos } = await abrirProduto();
+    const campo = screen.getByLabelText('% de venda');
+    await u.clear(campo);
+    await u.type(campo, '75');
+    await u.tab();
+    await waitFor(async () => expect((await repos.produtos.listar()).find((p) => p.id === TORTA)?.percentualVenda).toBe(75));
+    expect((await repos.produtos.listar()).find((p) => p.id === TORTA)?.custo).toBe(30.88);
+  });
+
   it('valor inválido mostra o erro e não grava', async () => {
     const { u, repos } = await abrirProduto();
     const pv = screen.getByLabelText('% de venda');

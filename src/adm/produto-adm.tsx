@@ -97,14 +97,18 @@ function Ficha({ produto, embalagens }: { produto: Produto; embalagens: Embalage
   const [nova, setNova] = useState(false);
 
   const salvar = useMutation({
-    mutationFn: (p: Produto) => produtos.salvar(p),
+    // Parte do produto guardado (não do calculado), para o custo da planilha não ser sobrescrito.
+    mutationFn: async (mudanca: Partial<Produto>) => {
+      const guardado = (await produtos.listar()).find((x) => x.id === produto.id);
+      if (guardado) await produtos.salvar({ ...guardado, ...mudanca });
+    },
     onSuccess: () => void consultas.invalidateQueries({ queryKey: ['produtos'] }),
   });
 
   const embalagem = embalagens.find((e) => e.id === produto.embalagemId);
   const pessoas = Math.max(0, Math.floor(lerNumero(pessoasTexto) ?? 0));
   const sim = simulacao(produto, embalagem, pessoas);
-  const mudar = (campo: CampoDePreco) => (n: number) => salvar.mutate({ ...produto, [campo]: n });
+  const mudar = (campo: CampoDePreco) => (n: number) => salvar.mutate({ [campo]: n });
 
   return (
     <div className="mx-auto mt-8 grid max-w-xl gap-4">
@@ -166,7 +170,7 @@ function Ficha({ produto, embalagens }: { produto: Produto; embalagens: Embalage
             id="embalagem-do-produto"
             className="campo-caixa"
             value={produto.embalagemId}
-            onChange={(e) => salvar.mutate({ ...produto, embalagemId: e.target.value })}
+            onChange={(e) => salvar.mutate({ embalagemId: e.target.value })}
           >
             {embalagens.map((e) => (
               <option key={e.id} value={e.id}>

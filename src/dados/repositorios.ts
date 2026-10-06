@@ -81,6 +81,7 @@ export function criarRepositoriosLocais(armazenamento: Storage): Repositorios {
   /** Receitas guardadas; se faltar `ligacoes` (dados antigos), usa as da semente da mesma receita. */
   const receitas = () =>
     ler<Receita[]>(CHAVES.receitas, () => RECEITAS).map((r) => {
+      // só para dados antigos sem ligacoes; supõe a mesma ordem de preparos
       const daSemente = RECEITAS.find((s) => s.id === r.id);
       return {
         ...r,
