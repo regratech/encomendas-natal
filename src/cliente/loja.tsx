@@ -1,0 +1,43 @@
+import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
+import { useEmbalagens, useProdutos } from '@/dados/consultas';
+import { CATEGORIAS } from '@/dominio/produtos';
+import { CartaoDoProduto } from './cartao-do-produto';
+
+export function Loja() {
+  const produtos = useProdutos();
+  const embalagens = useEmbalagens();
+
+  const secoes = CATEGORIAS.map((categoria) => ({ categoria, itens: (produtos.data ?? []).filter((p) => p.categoria === categoria) })).filter((s) => s.itens.length > 0);
+
+  return (
+    <>
+      <Cabecalho titulo="Encomendas de Natal" />
+      {produtos.isLoading && <Carregando />}
+      {produtos.isError && <Alerta>Não foi possível carregar os produtos.</Alerta>}
+      {secoes.length > 0 && (
+        <nav aria-label="Categorias" className="-mx-4 mb-6 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+          {secoes.map((s) => (
+            <button
+              key={s.categoria}
+              type="button"
+              onClick={() => document.getElementById(`categoria-${s.categoria}`)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })}
+              className="shrink-0 whitespace-nowrap rounded-full border bg-card px-3.5 py-1.5 text-[13px] hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {s.categoria}
+            </button>
+          ))}
+        </nav>
+      )}
+      {secoes.map((s) => (
+        <section key={s.categoria} id={`categoria-${s.categoria}`} className="mb-8 scroll-mt-20">
+          <h2 className="sobretitulo mb-3">{s.categoria}</h2>
+          <div className="grid gap-3 md:grid-cols-2">
+            {s.itens.map((p) => (
+              <CartaoDoProduto key={p.id} produto={p} embalagem={embalagens.data?.find((e) => e.id === p.embalagemId)} />
+            ))}
+          </div>
+        </section>
+      ))}
+    </>
+  );
+}

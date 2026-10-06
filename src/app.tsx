@@ -1,18 +1,21 @@
 import { Outlet, useRoutes } from 'react-router-dom';
 import { CriarConta } from '@/cliente/criar-conta';
 import { Entrar } from '@/cliente/entrar';
+import { Loja } from '@/cliente/loja';
+import { BarraDaSacola, ProvedorDaSacola } from '@/cliente/sacola';
 import { RecuperarSenha } from '@/cliente/recuperar-senha';
 import { Topo } from '@/componentes/topo';
 import { Cabecalho } from '@/componentes/pagina';
 
 function LayoutCliente() {
   return (
-    <>
+    <ProvedorDaSacola>
       <Topo area="cliente" />
       <main className="mx-auto max-w-5xl px-4 pb-28 sm:px-6">
         <Outlet />
       </main>
-    </>
+      <BarraDaSacola />
+    </ProvedorDaSacola>
   );
 }
 
@@ -38,7 +41,7 @@ export function RotasDoApp() {
         { path: 'entrar', element: <Entrar /> },
         { path: 'criar-conta', element: <CriarConta /> },
         { path: 'recuperar-senha', element: <RecuperarSenha /> },
-        { path: '*', element: <Cabecalho titulo="Encomendas de Natal" /> },
+        { path: '*', element: <Loja /> },
       ],
     },
   ]);

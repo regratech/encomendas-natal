@@ -1,16 +1,15 @@
-import { render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { RotasDoApp } from './app';
+import { renderizarApp } from '../testes/renderizar';
 
 describe('rotas', () => {
   it('a loja não mostra o selo Administração', () => {
-    render(<MemoryRouter initialEntries={['/']}><RotasDoApp /></MemoryRouter>);
+    renderizarApp('/');
     expect(screen.getByRole('heading', { name: 'Encomendas de Natal' })).toBeInTheDocument();
     expect(screen.queryByText('Administração')).not.toBeInTheDocument();
   });
   it('o ADM mostra o selo Administração', () => {
-    render(<MemoryRouter initialEntries={['/adm']}><RotasDoApp /></MemoryRouter>);
+    renderizarApp('/adm');
     expect(screen.getByText('Administração')).toBeInTheDocument();
   });
 });
