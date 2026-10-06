@@ -33,7 +33,7 @@ export function Loja() {
       {secoes.map((s) => (
         <section key={s.categoria} id={`categoria-${s.categoria}`} className="mb-8 scroll-mt-20">
           <h2 className="sobretitulo mb-3">{s.categoria}</h2>
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
             {s.itens.map((p) => (
               <CartaoDoProduto key={p.id} produto={p} embalagem={embalagens.data!.find((e) => e.id === p.embalagemId)} />
             ))}

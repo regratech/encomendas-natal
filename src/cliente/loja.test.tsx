@@ -11,6 +11,49 @@ describe('loja do cliente', () => {
     for (const proibido of [/custo/i, /margem/i, /% de venda/i, /lucro/i, /embalagem/i]) expect(screen.queryByText(proibido)).toBeNull();
   });
 
+  it('não mostra quantas pessoas o produto serve, nem antes nem depois de adicionar', async () => {
+    const u = userEvent.setup();
+    renderizarApp('/');
+    const cartao = (await screen.findByText('Torta Mousse de Alho Poró')).closest('article')!;
+    expect(screen.queryByText(/serve cerca de/i)).toBeNull();
+    await u.click(within(cartao).getByRole('button', { name: 'Adicionar' }));
+    await u.click(within(cartao).getByRole('radio', { name: 'Pessoas' }));
+    expect(screen.queryByText(/serve cerca de/i)).toBeNull();
+  });
+
+  it('cada cartão tem nome, preço por unidade e por pessoa, e o botão Adicionar', async () => {
+    renderizarApp('/');
+    const cartao = (await screen.findByText('Torta de Limão com Merengue Tostado - 20cm')).closest('article')!;
+    expect(within(cartao).getByRole('heading', { name: 'Torta de Limão com Merengue Tostado - 20cm' })).toBeInTheDocument();
+    expect(within(cartao).getByText('R$ 101,53', { exact: false })).toBeInTheDocument();
+    expect(within(cartao).getByText('/ unidade')).toBeInTheDocument();
+    expect(within(cartao).getByText(/\/ pessoa/)).toBeInTheDocument();
+    expect(within(cartao).getByRole('button', { name: 'Adicionar' })).toBeInTheDocument();
+    expect(within(cartao).queryByRole('radiogroup')).toBeNull();
+  });
+
+  it('diminuir até zero tira da sacola e o cartão volta a mostrar Adicionar', async () => {
+    const u = userEvent.setup();
+    renderizarApp('/');
+    const cartao = (await screen.findByText('Torta Mousse de Alho Poró')).closest('article')!;
+    await u.click(within(cartao).getByRole('button', { name: 'Adicionar' }));
+    expect(within(cartao).getByRole('radio', { name: 'Unidades' })).toHaveAttribute('aria-checked', 'true');
+    expect(within(cartao).getByLabelText('Quantidade')).toHaveValue('1');
+    await u.click(within(cartao).getByRole('button', { name: 'Diminuir' }));
+    expect(within(cartao).getByRole('button', { name: 'Adicionar' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Sacola' })).toBeNull();
+  });
+
+  it('produto sem foto mostra a inicial no lugar da foto, decorativa', async () => {
+    renderizarApp('/');
+    const cartao = (await screen.findByText('Torta Mousse de Alho Poró')).closest('article')!;
+    const capa = cartao.querySelector('[data-capa]')!;
+    expect(capa).not.toBeNull();
+    expect(capa).toHaveAttribute('aria-hidden', 'true');
+    expect(capa.querySelector('img')).toBeNull(); // a base de exemplo não tem fotos
+    expect(capa).toHaveTextContent(/^T$/);
+  });
+
   it('adiciona por unidades e por pessoas e mostra o total', async () => {
     const u = userEvent.setup();
     renderizarApp('/');

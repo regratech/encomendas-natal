@@ -9,10 +9,11 @@ import { useConfiguracao } from '@/dados/consultas';
 import { useRepositorios } from '@/dados/contexto';
 import { formatarReais } from '@/dominio/dinheiro';
 import { nomeDaForma } from '@/dominio/pagamentos';
-import { numeroDoPedido, type Pedido } from '@/dominio/pedidos';
+import { numeroDoPedido, rotuloDaQuantidade, type Pedido } from '@/dominio/pedidos';
 import { EnviarComprovante } from './enviar-comprovante';
 import { OutraForma } from './outra-forma';
 import { PagamentoPix } from './pagamento-pix';
+import { ResumoDosValores } from './sacola';
 
 /** `/pedido/:id/recebido`: a encomenda foi registrada e o pagamento ainda não foi confirmado. */
 export function Confirmacao() {
@@ -57,6 +58,7 @@ export function Confirmacao() {
           <SeloDeSituacao situacao={p.situacaoDaEntrega} tipo="entrega" />
         </div>
       </dl>
+      <ResumoDaCompra pedido={p} />
       {p.situacaoDoPagamento === 'Aguardando pagamento' && (
         <Alerta tipo="aviso" className="mb-0">
           Aguardamos a confirmação do pagamento.
@@ -86,5 +88,41 @@ export function Confirmacao() {
         <Link to="/meus-pedidos">Ver meus pedidos</Link>
       </Button>
     </div>
+  );
+}
+
+/** O que o cliente comprou: itens, valores e onde entregar. */
+function ResumoDaCompra({ pedido }: { pedido: Pedido }) {
+  const e = pedido.endereco;
+  return (
+    <section aria-labelledby="titulo-sua-encomenda" className="cartao grid gap-4 p-5">
+      <h2 id="titulo-sua-encomenda" className="font-titulo text-lg font-semibold">
+        Sua encomenda
+      </h2>
+      <ul className="grid gap-3">
+        {pedido.itens.map((i) => (
+          <li key={i.produtoId} className="flex items-start justify-between gap-3 text-sm">
+            <div className="min-w-0">
+              <p className="font-semibold">{i.nome}</p>
+              <p className="numeros text-muted-foreground">{rotuloDaQuantidade(i)}</p>
+            </div>
+            <p className="numeros shrink-0 font-semibold">{formatarReais(i.valor)}</p>
+          </li>
+        ))}
+      </ul>
+      <div className="border-t pt-3">
+        <ResumoDosValores itens={pedido.itens} subtotal={pedido.subtotal} total={pedido.total} />
+      </div>
+      <div className="grid gap-1 border-t pt-3 text-sm">
+        <h3 className="sobretitulo">Entrega</h3>
+        <p>
+          {e.logradouro}, {e.numero}
+          {e.complemento ? ` - ${e.complemento}` : ''}
+        </p>
+        <p className="text-muted-foreground">
+          {e.bairro} · {e.cidade}/{e.uf} · CEP {e.cep}
+        </p>
+      </div>
+    </section>
   );
 }

@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { criarRepositoriosLocais, type Conta, type Repositorios } from '@/dados/repositorios';
@@ -62,6 +62,10 @@ describe('finalizar encomenda', () => {
     expect(await screen.findByRole('heading', { name: 'Encomenda recebida!' })).toBeInTheDocument();
     expect(screen.getByText('#0001')).toBeInTheDocument();
     expect(screen.getByText('Aguardamos a confirmação do pagamento.')).toBeInTheDocument();
+    const resumo = screen.getByRole('region', { name: 'Sua encomenda' });
+    expect(within(resumo).getByText('Torta Mousse de Alho Poró')).toBeInTheDocument();
+    expect(within(resumo).getByText(/1 unidade/)).toBeInTheDocument();
+    expect(within(resumo).getByText('Rua das Flores, 120')).toBeInTheDocument();
     const pedido = (await repos.pedidos.listar())[0];
     expect(pedido.situacaoDoPagamento).toBe('Aguardando pagamento');
     expect(pedido.situacaoDaEntrega).toBe('A preparar');
@@ -76,6 +80,41 @@ describe('finalizar encomenda', () => {
     await u.click(screen.getByRole('button', { name: 'Copiar chave' }));
     expect(escrever).toHaveBeenCalledWith('pix@buffet.com');
     expect(await screen.findByText('Chave copiada')).toBeInTheDocument();
+  });
+
+  it('a confirmação mostra o resumo do que foi comprado e o endereço de entrega', async () => {
+    const { repos, conta } = await preparar({ sacola: false });
+    const pedido = await repos.pedidos.criar({
+      contaId: conta.id,
+      itens: [
+        { produtoId: TORTA, nome: 'Torta Mousse de Alho Poró', modo: 'unidades', quantidade: 2, precoAplicado: 100, valor: 200 },
+        { produtoId: 'bolo', nome: 'Bolo de Nozes', modo: 'pessoas', quantidade: 12, precoAplicado: 10, valor: 120 },
+      ],
+      subtotal: 320,
+      total: 320,
+      formaDePagamento: 'pix',
+      situacaoDoPagamento: 'Aguardando pagamento',
+      situacaoDaEntrega: 'A preparar',
+      dados: { nomeCompleto: 'Ana Souza', email: 'ana@ex.com', whatsapp: '(11) 98765-4321' },
+      endereco: { cep: '01234-567', logradouro: 'Rua A', numero: '10', complemento: 'Apto 5', bairro: 'Centro', cidade: 'São Paulo', uf: 'SP' },
+    });
+    renderizarApp(`/pedido/${pedido.id}/recebido`, { repositorios: repos });
+    const resumo = await screen.findByRole('region', { name: 'Sua encomenda' });
+    const itens = within(resumo).getAllByRole('listitem');
+    expect(itens).toHaveLength(2);
+    expect(itens[0]).toHaveTextContent('Torta Mousse de Alho Poró');
+    expect(itens[0]).toHaveTextContent('2 unidades');
+    expect(itens[0]).toHaveTextContent('R$ 200,00');
+    expect(itens[1]).toHaveTextContent('Bolo de Nozes');
+    expect(itens[1]).toHaveTextContent('12 pessoas');
+    expect(itens[1]).toHaveTextContent('R$ 120,00');
+    expect(within(resumo).getByText('Subtotal')).toBeInTheDocument();
+    expect(within(resumo).getByText('a combinar')).toBeInTheDocument();
+    expect(within(resumo).getByText('Rua A, 10 - Apto 5')).toBeInTheDocument();
+    expect(within(resumo).getByText('Centro · São Paulo/SP · CEP 01234-567')).toBeInTheDocument();
+    // o quadro Pedido/Total/Forma continua acima do resumo
+    const quadro = screen.getByText('Forma de pagamento').closest('dl')!;
+    expect(quadro.compareDocumentPosition(resumo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('o link do WhatsApp leva o número do pedido e o valor', async () => {
