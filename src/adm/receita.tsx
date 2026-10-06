@@ -113,7 +113,7 @@ function Bloco({ bloco, escala }: { bloco: BlocoDaReceita; escala: number }) {
         <span>Total</span>
         <span className="numeros">{formatarReais(bloco.total * escala)}</span>
       </p>
-      {bloco.resumo.length > 0 && (
+      {escala === 1 && bloco.resumo.length > 0 && (
         <dl className="grid gap-1 border-t border-border/80 pt-3 text-sm">
           {bloco.resumo.map((linha, i) => (
             <div key={i} className="flex items-baseline justify-between gap-4">

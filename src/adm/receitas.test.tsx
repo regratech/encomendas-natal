@@ -49,4 +49,17 @@ describe('ADM: receitas', () => {
     expect(within(primeira()).getAllByText('1.200')).toHaveLength(2);
     expect(screen.getByRole('button', { name: 'Imprimir' })).toBeInTheDocument();
   });
+
+  it('o resumo só aparece na escala 1×', async () => {
+    const u = userEvent.setup();
+    renderizarApp('/adm/receitas');
+    await entrarNoAdm(u);
+    await u.click(await screen.findByRole('link', { name: /Couscous marroquino com frutas secas/ }));
+    await screen.findByRole('heading', { name: 'Couscous marroquino com frutas secas', level: 1 });
+    expect(screen.getAllByText('Custo por pessoa').length).toBeGreaterThan(0);
+    await u.click(screen.getByRole('button', { name: '2×' }));
+    expect(screen.queryByText('Custo por pessoa')).toBeNull();
+    await u.click(screen.getByRole('button', { name: '1×' }));
+    expect(screen.getAllByText('Custo por pessoa').length).toBeGreaterThan(0);
+  });
 });
