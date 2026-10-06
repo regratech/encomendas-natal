@@ -1,6 +1,10 @@
 import { ClipboardList, LogOut } from 'lucide-react';
-import { Link, Outlet, useLocation, useRoutes } from 'react-router-dom';
-import { useSessaoCliente } from '@/autenticacao/sessao';
+import { Link, Navigate, Outlet, useLocation, useRoutes } from 'react-router-dom';
+import { EntrarAdm } from '@/adm/entrar-adm';
+import { Painel } from '@/adm/painel';
+import { PedidoAdm } from '@/adm/pedido-adm';
+import { Pedidos } from '@/adm/pedidos';
+import { useSessaoAdm, useSessaoCliente } from '@/autenticacao/sessao';
 import { Button } from '@/componentes/ui/button';
 import { ExigeCliente } from '@/cliente/area-de-acesso';
 import { Confirmacao } from '@/cliente/confirmacao';
@@ -55,13 +59,22 @@ function LayoutCliente() {
   );
 }
 
+/** Área do ADM, separada da do cliente: sem sessão do ADM, qualquer rota de `/adm` mostra o formulário de acesso. */
 function LayoutAdm() {
+  const { logado, sair } = useSessaoAdm();
   return (
     <>
-      <Topo area="adm" />
-      <main className="mx-auto max-w-5xl px-4 pb-28 sm:px-6">
-        <Outlet />
-      </main>
+      <Topo
+        area="adm"
+        direita={
+          logado ? (
+            <Button variant="ghost" size="sm" onClick={sair}>
+              Sair
+            </Button>
+          ) : undefined
+        }
+      />
+      <main className="mx-auto max-w-5xl px-4 pb-28 sm:px-6">{logado ? <Outlet /> : <EntrarAdm />}</main>
     </>
   );
 }
@@ -69,7 +82,26 @@ function LayoutAdm() {
 /** As duas áreas do app: a loja do cliente em `/` e a administração em `/adm`. */
 export function RotasDoApp() {
   return useRoutes([
-    { path: '/adm/*', element: <LayoutAdm />, children: [{ path: '*', element: <Cabecalho titulo="Pedidos" /> }] },
+    {
+      path: '/adm',
+      element: <LayoutAdm />,
+      children: [
+        { index: true, element: <Navigate to="/adm/pedidos" replace /> },
+        {
+          element: <Painel />,
+          children: [
+            { path: 'pedidos', element: <Pedidos /> },
+            { path: 'pedidos/:id', element: <PedidoAdm /> },
+            // As Tarefas 11 e 12 preenchem as outras abas.
+            { path: 'produtos', element: <Cabecalho titulo="Produtos" /> },
+            { path: 'embalagens', element: <Cabecalho titulo="Embalagens" /> },
+            { path: 'receitas', element: <Cabecalho titulo="Receitas" /> },
+            { path: 'pagamento', element: <Cabecalho titulo="Pagamento" /> },
+            { path: '*', element: <Navigate to="/adm/pedidos" replace /> },
+          ],
+        },
+      ],
+    },
     {
       path: '/*',
       element: <LayoutCliente />,

@@ -1,0 +1,184 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { Alerta, Carregando } from '@/componentes/pagina';
+import { Button } from '@/componentes/ui/button';
+import { Label } from '@/componentes/ui/label';
+import { useRepositorios } from '@/dados/contexto';
+import { formatarReais } from '@/dominio/dinheiro';
+import { linkDoWhatsApp, nomeDaForma } from '@/dominio/pagamentos';
+import { SITUACOES_DO_PAGAMENTO, SITUACOES_DO_PEDIDO, numeroDoPedido, rotuloDaQuantidade, type Pedido } from '@/dominio/pedidos';
+
+type Campo = 'situacaoDoPagamento' | 'situacaoDoPedido';
+
+const dataEHora = (iso: string) => new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(iso));
+
+/** Abre o comprovante (dataURL) numa nova aba; se o arquivo for ilegível ou a janela for bloqueada, não faz nada. */
+export function abrirComprovante(dataUrl: string, tipo: string): void {
+  try {
+    const base64 = dataUrl.slice(dataUrl.indexOf(',') + 1);
+    const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+    const url = URL.createObjectURL(new Blob([bytes], { type: tipo }));
+    window.open(url, '_blank', 'noopener');
+  } catch {
+    // arquivo ilegível ou janela bloqueada: nada a fazer
+  }
+}
+
+function SeletorDeSituacao(props: { id: string; rotulo: string; opcoes: readonly string[]; valor: string; salvo: boolean; aoMudar(v: string): void }) {
+  const { id, rotulo, opcoes, valor, salvo, aoMudar } = props;
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={id}>{rotulo}</Label>
+      <div className="flex items-center gap-3">
+        <select id={id} className="campo-caixa" value={valor} onChange={(e) => aoMudar(e.target.value)}>
+          {opcoes.map((o) => (
+            <option key={o} value={o}>
+              {o}
+            </option>
+          ))}
+        </select>
+        <span role="status" className="w-12 shrink-0 text-[13px] font-semibold text-success">
+          {salvo ? 'Salvo' : ''}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/** `/adm/pedidos/:id`: o pedido completo, com as situações do pagamento e do pedido trocadas à mão. */
+export function PedidoAdm() {
+  const { id = '' } = useParams();
+  const { pedidos } = useRepositorios();
+  const consultas = useQueryClient();
+  const pedido = useQuery({ queryKey: ['pedido', id], queryFn: async () => (await pedidos.obter(id)) ?? null });
+  const [salvo, setSalvo] = useState<Campo | null>(null);
+
+  useEffect(() => {
+    if (!salvo) return;
+    const t = setTimeout(() => setSalvo(null), 2000);
+    return () => clearTimeout(t);
+  }, [salvo]);
+
+  const trocar = useMutation({
+    mutationFn: async ({ campo, valor }: { campo: Campo; valor: string }) => {
+      const atual = await pedidos.obter(id);
+      if (!atual) throw new Error('Pedido não encontrado.');
+      const novo = { ...atual, [campo]: valor } as Pedido;
+      await pedidos.salvar(novo);
+      return { novo, campo };
+    },
+    onSuccess: ({ novo, campo }) => {
+      consultas.setQueryData(['pedido', id], novo);
+      void consultas.invalidateQueries({ queryKey: ['pedidos-adm'] });
+      void consultas.invalidateQueries({ queryKey: ['pedidos-da-conta', novo.contaId] });
+      setSalvo(campo);
+    },
+  });
+
+  if (pedido.isLoading) return <Carregando />;
+  const p = pedido.data;
+  if (!p) return <Alerta className="mt-8">Pedido não encontrado.</Alerta>;
+
+  const link = linkDoWhatsApp(p.dados.whatsapp, '');
+  const e = p.endereco;
+  const comprovante = p.comprovante;
+
+  return (
+    <div className="mx-auto mt-8 grid max-w-xl gap-4">
+      <Link to="/adm/pedidos" className="text-sm font-medium text-primary-forte underline-offset-4 hover:underline">
+        ← Pedidos
+      </Link>
+      <h1 className="text-[26px] font-semibold leading-tight sm:text-[30px]">
+        <span className="numeros">{numeroDoPedido(p.numero)}</span> · <span className="numeros text-[18px] font-medium text-muted-foreground">{dataEHora(p.criadoEm)}</span>
+      </h1>
+
+      <section className="cartao grid gap-4 p-5 sm:grid-cols-2">
+        <div className="grid gap-1 text-sm">
+          <h2 className="sobretitulo">Cliente</h2>
+          <p className="font-semibold">{p.dados.nomeCompleto}</p>
+          <p className="text-muted-foreground">{p.dados.email}</p>
+          {link ? (
+            <a href={link} target="_blank" rel="noreferrer" className="numeros w-fit font-medium text-primary-forte underline-offset-4 hover:underline">
+              {p.dados.whatsapp}
+            </a>
+          ) : (
+            <p className="numeros text-muted-foreground">{p.dados.whatsapp}</p>
+          )}
+        </div>
+        <div className="grid gap-1 text-sm">
+          <h2 className="sobretitulo">Entrega</h2>
+          <p>
+            {e.logradouro}, {e.numero}
+            {e.complemento ? ` - ${e.complemento}` : ''}
+          </p>
+          <p className="text-muted-foreground">
+            {e.bairro} · {e.cidade}/{e.uf} · CEP {e.cep}
+          </p>
+        </div>
+      </section>
+
+      <section className="cartao grid gap-4 p-5">
+        <ul className="grid gap-3 text-sm">
+          {p.itens.map((item) => (
+            <li key={item.produtoId + item.modo} className="flex items-baseline justify-between gap-4">
+              <span className="min-w-0">
+                <span className="block font-semibold">{item.nome}</span>
+                <span className="text-muted-foreground">{rotuloDaQuantidade(item)}</span>
+              </span>
+              <span className="numeros font-semibold">{formatarReais(item.valor)}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="flex items-baseline justify-between gap-4 border-t border-border/80 pt-3">
+          <span className="font-semibold">Total</span>
+          <span className="numeros text-lg font-semibold">{formatarReais(p.total)}</span>
+        </p>
+      </section>
+
+      <section className="cartao grid gap-3 p-5 text-sm">
+        <div>
+          <h2 className="sobretitulo">Forma de pagamento</h2>
+          <p className="mt-1 font-semibold">{nomeDaForma(p.formaDePagamento)}</p>
+        </div>
+        <div>
+          <h2 className="sobretitulo">Comprovante</h2>
+          {comprovante ? (
+            <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
+              <p>
+                <span className="block font-semibold">{comprovante.nomeDoArquivo}</span>
+                <span className="numeros text-muted-foreground">{dataEHora(comprovante.enviadoEm)}</span>
+              </p>
+              <Button type="button" variant="outline" size="sm" onClick={() => abrirComprovante(comprovante.conteudo, comprovante.tipo)}>
+                Ver comprovante
+              </Button>
+            </div>
+          ) : (
+            <p className="mt-1 text-muted-foreground">Ainda não enviado</p>
+          )}
+        </div>
+      </section>
+
+      <section className="cartao grid gap-4 p-5">
+        {/* REGRA PENDENTE: regras de aprovação do pagamento (hoje a troca é manual). */}
+        <SeletorDeSituacao
+          id="situacao-do-pagamento"
+          rotulo="Situação do pagamento"
+          opcoes={SITUACOES_DO_PAGAMENTO}
+          valor={p.situacaoDoPagamento}
+          salvo={salvo === 'situacaoDoPagamento'}
+          aoMudar={(valor) => trocar.mutate({ campo: 'situacaoDoPagamento', valor })}
+        />
+        <SeletorDeSituacao
+          id="situacao-do-pedido"
+          rotulo="Situação do pedido"
+          opcoes={SITUACOES_DO_PEDIDO}
+          valor={p.situacaoDoPedido}
+          salvo={salvo === 'situacaoDoPedido'}
+          aoMudar={(valor) => trocar.mutate({ campo: 'situacaoDoPedido', valor })}
+        />
+        {trocar.isError && <Alerta>Não foi possível salvar.</Alerta>}
+      </section>
+    </div>
+  );
+}
