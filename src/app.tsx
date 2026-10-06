@@ -1,23 +1,56 @@
-import { Outlet, useRoutes } from 'react-router-dom';
+import { ClipboardList, LogOut } from 'lucide-react';
+import { Link, Outlet, useLocation, useRoutes } from 'react-router-dom';
+import { useSessaoCliente } from '@/autenticacao/sessao';
+import { Button } from '@/componentes/ui/button';
 import { ExigeCliente } from '@/cliente/area-de-acesso';
 import { Confirmacao } from '@/cliente/confirmacao';
 import { CriarConta } from '@/cliente/criar-conta';
 import { Entrar } from '@/cliente/entrar';
 import { Finalizar } from '@/cliente/finalizar';
 import { Loja } from '@/cliente/loja';
+import { MeusPedidos } from '@/cliente/meus-pedidos';
+import { PedidoDoCliente } from '@/cliente/pedido-do-cliente';
 import { BarraDaSacola, ProvedorDaSacola } from '@/cliente/sacola';
 import { RecuperarSenha } from '@/cliente/recuperar-senha';
 import { Topo } from '@/componentes/topo';
 import { Cabecalho } from '@/componentes/pagina';
 
+/** Lado direito do topo do cliente: com conta, "Meus pedidos" e "Sair"; sem conta, "Entrar". */
+function AcoesDoTopo() {
+  const { conta, carregando, sair } = useSessaoCliente();
+  if (carregando) return null;
+  if (!conta) {
+    return (
+      <Button asChild variant="ghost" size="sm">
+        <Link to="/entrar">Entrar</Link>
+      </Button>
+    );
+  }
+  return (
+    <div className="flex items-center gap-1">
+      <Button asChild variant="ghost" size="sm">
+        <Link to="/meus-pedidos" aria-label="Meus pedidos">
+          <ClipboardList aria-hidden />
+          <span className="hidden sm:inline">Meus pedidos</span>
+        </Link>
+      </Button>
+      <Button variant="ghost" size="sm" onClick={sair} aria-label="Sair">
+        <LogOut aria-hidden />
+        <span className="hidden sm:inline">Sair</span>
+      </Button>
+    </div>
+  );
+}
+
 function LayoutCliente() {
+  const { pathname } = useLocation();
   return (
     <ProvedorDaSacola>
-      <Topo area="cliente" />
+      <Topo area="cliente" direita={<AcoesDoTopo />} />
       <main className="mx-auto max-w-5xl px-4 pb-28 sm:px-6">
         <Outlet />
       </main>
-      <BarraDaSacola />
+      {pathname !== '/finalizar' && <BarraDaSacola />}
     </ProvedorDaSacola>
   );
 }
@@ -49,6 +82,8 @@ export function RotasDoApp() {
           children: [
             { path: 'finalizar', element: <Finalizar /> },
             { path: 'pedido/:id/recebido', element: <Confirmacao /> },
+            { path: 'meus-pedidos', element: <MeusPedidos /> },
+            { path: 'meus-pedidos/:id', element: <PedidoDoCliente /> },
           ],
         },
         { path: '*', element: <Loja /> },

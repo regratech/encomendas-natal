@@ -65,7 +65,10 @@ export function Confirmacao() {
       {pendente && (
         <>
           <PagamentoPix total={p.total} chavePix={chavePix} />
-          <EnviarComprovante pedido={p} aoEnviar={(novo: Pedido) => consultas.setQueryData(chave, novo)} />
+          <EnviarComprovante pedido={p} aoEnviar={(novo: Pedido) => {
+              consultas.setQueryData(chave, novo);
+              void consultas.invalidateQueries({ queryKey: ['pedidos-da-conta', novo.contaId] });
+            }} />
           <OutraForma numeroPedido={numero} total={p.total} whatsapp={whatsapp} />
         </>
       )}
