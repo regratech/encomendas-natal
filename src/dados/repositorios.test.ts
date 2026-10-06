@@ -1,0 +1,52 @@
+import { describe, expect, it } from 'vitest';
+import { criarRepositoriosLocais, ErroDeAcesso } from './repositorios';
+
+function memoria(): Storage {
+  const m = new Map<string, string>();
+  return { get length() { return m.size; }, clear: () => m.clear(), getItem: (k) => m.get(k) ?? null, key: (i) => [...m.keys()][i] ?? null, removeItem: (k) => void m.delete(k), setItem: (k, v) => void m.set(k, String(v)) };
+}
+const novo = { contaId: 'c1', itens: [], subtotal: 10, total: 10, formaDePagamento: 'pix', situacaoDoPagamento: 'Aguardando pagamento', situacaoDoPedido: 'Novo',
+  dados: { nomeCompleto: 'Ana Souza', email: 'ana@ex.com', whatsapp: '(11) 98765-4321' },
+  endereco: { cep: '01234-567', logradouro: 'Rua A', numero: '1', complemento: '', bairro: 'B', cidade: 'C', uf: 'SP' } } as const;
+
+describe('repositórios locais', () => {
+  it('começa com os produtos e a embalagem da planilha', async () => {
+    const r = criarRepositoriosLocais(memoria());
+    expect(await r.produtos.listar()).toHaveLength(14);
+    expect((await r.embalagens.listar()).map((e) => e.id)).toEqual(['embalagem-da-planilha']);
+  });
+  it('numera pedidos em sequência e lista o mais novo primeiro', async () => {
+    const r = criarRepositoriosLocais(memoria());
+    const a = await r.pedidos.criar({ ...novo });
+    const b = await r.pedidos.criar({ ...novo });
+    expect([a.numero, b.numero]).toEqual([1, 2]);
+    expect((await r.pedidos.daConta('c1')).map((p) => p.numero)).toEqual([2, 1]);
+  });
+  it('conta: cria, recusa e-mail repetido e entra com a senha certa', async () => {
+    const r = criarRepositoriosLocais(memoria());
+    await r.contas.criar({ nome: 'Ana', sobrenome: 'Souza', email: 'Ana@Ex.com ', senha: 'segredo1' });
+    await expect(r.contas.criar({ nome: 'A', sobrenome: 'B', email: 'ana@ex.com', senha: 'x' })).rejects.toThrow(ErroDeAcesso);
+    expect((await r.contas.entrar('ana@ex.com', 'segredo1')).nome).toBe('Ana');
+    await expect(r.contas.entrar('ana@ex.com', 'errada')).rejects.toThrow('E-mail ou senha incorretos.');
+  });
+  it('configuração começa vazia', async () => {
+    expect(await criarRepositoriosLocais(memoria()).configuracao.obter()).toEqual({ chavePix: '', whatsapp: '' });
+  });
+  it('guarda alterações de produto, pedido, conta e configuração', async () => {
+    const m = memoria();
+    const r = criarRepositoriosLocais(m);
+    const [p] = await r.produtos.listar();
+    await r.produtos.salvar({ ...p, nome: 'Alterado' });
+    expect((await r.produtos.listar()).find((x) => x.id === p.id)?.nome).toBe('Alterado');
+    expect(await r.produtos.listar()).toHaveLength(14);
+    const ped = await r.pedidos.criar({ ...novo });
+    await r.pedidos.salvar({ ...ped, situacaoDoPedido: 'Pronto' });
+    expect((await r.pedidos.obter(ped.id))?.situacaoDoPedido).toBe('Pronto');
+    const c = await r.contas.criar({ nome: 'Ana', sobrenome: 'S', email: 'a@b.com', senha: 's' });
+    await r.contas.salvar({ ...c, nome: 'Bia' });
+    expect((await r.contas.obter(c.id))?.nome).toBe('Bia');
+    await r.configuracao.salvar({ chavePix: 'k', whatsapp: '1' });
+    expect(await criarRepositoriosLocais(m).configuracao.obter()).toEqual({ chavePix: 'k', whatsapp: '1' });
+    expect(m.getItem('encomendas:contas')).not.toContain('"s"');
+  });
+});

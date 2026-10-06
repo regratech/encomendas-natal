@@ -1,0 +1,123 @@
+import { resumoDaSenha } from '@/autenticacao/senha';
+import type { DadosPessoais, Endereco } from '@/dominio/contas';
+import type { NovoPedido, Pedido } from '@/dominio/pedidos';
+import type { Embalagem, Produto, Receita } from '@/dominio/produtos';
+import { EMBALAGEM_DA_PLANILHA, PRODUTOS_DA_PLANILHA, RECEITAS } from './semente';
+
+export interface Conta {
+  id: string;
+  nome: string;
+  sobrenome: string;
+  email: string;
+  resumoDaSenha: string;
+  dados?: DadosPessoais;
+  endereco?: Endereco;
+}
+export interface Configuracao {
+  chavePix: string;
+  whatsapp: string;
+}
+export class ErroDeAcesso extends Error {}
+
+/** Tudo assíncrono para trocar o armazenamento do navegador por uma API sem mexer nas telas. */
+export interface Repositorios {
+  produtos: { listar(): Promise<Produto[]>; salvar(p: Produto): Promise<void> };
+  embalagens: { listar(): Promise<Embalagem[]>; salvar(e: Embalagem): Promise<void> };
+  receitas: { listar(): Promise<Receita[]> };
+  pedidos: {
+    listar(): Promise<Pedido[]>; // mais novo primeiro
+    daConta(contaId: string): Promise<Pedido[]>; // mais novo primeiro
+    obter(id: string): Promise<Pedido | undefined>;
+    criar(novo: NovoPedido): Promise<Pedido>;
+    salvar(p: Pedido): Promise<void>;
+  };
+  contas: {
+    criar(c: { nome: string; sobrenome: string; email: string; senha: string }): Promise<Conta>;
+    entrar(email: string, senha: string): Promise<Conta>;
+    obter(id: string): Promise<Conta | undefined>;
+    salvar(c: Conta): Promise<void>;
+  };
+  configuracao: { obter(): Promise<Configuracao>; salvar(c: Configuracao): Promise<void> };
+}
+
+const CHAVES = {
+  produtos: 'encomendas:produtos',
+  embalagens: 'encomendas:embalagens',
+  pedidos: 'encomendas:pedidos',
+  contas: 'encomendas:contas',
+  configuracao: 'encomendas:configuracao',
+};
+
+const normalizarEmail = (e: string) => e.trim().toLowerCase();
+
+export function criarRepositoriosLocais(armazenamento: Storage): Repositorios {
+  function ler<T>(chave: string, padrao: () => T): T {
+    const texto = armazenamento.getItem(chave);
+    return texto === null ? padrao() : (JSON.parse(texto) as T);
+  }
+  const gravar = (chave: string, valor: unknown) => armazenamento.setItem(chave, JSON.stringify(valor));
+
+  /** Troca pelo id ou acrescenta ao fim, mantendo a ordem. */
+  function guardar<T extends { id: string }>(lista: T[], item: T): T[] {
+    return lista.some((x) => x.id === item.id) ? lista.map((x) => (x.id === item.id ? item : x)) : [...lista, item];
+  }
+
+  const produtos = () => ler<Produto[]>(CHAVES.produtos, () => [...PRODUTOS_DA_PLANILHA]);
+  const embalagens = () => ler<Embalagem[]>(CHAVES.embalagens, () => [EMBALAGEM_DA_PLANILHA]);
+  const pedidos = () => ler<Pedido[]>(CHAVES.pedidos, () => []);
+  const contas = () => ler<Conta[]>(CHAVES.contas, () => []);
+  const maisNovoPrimeiro = (l: Pedido[]) => [...l].sort((a, b) => b.numero - a.numero);
+
+  return {
+    produtos: {
+      listar: async () => produtos(),
+      salvar: async (p) => gravar(CHAVES.produtos, guardar(produtos(), p)),
+    },
+    embalagens: {
+      listar: async () => embalagens(),
+      salvar: async (e) => gravar(CHAVES.embalagens, guardar(embalagens(), e)),
+    },
+    receitas: { listar: async () => RECEITAS },
+    pedidos: {
+      listar: async () => maisNovoPrimeiro(pedidos()),
+      daConta: async (contaId) => maisNovoPrimeiro(pedidos().filter((p) => p.contaId === contaId)),
+      obter: async (id) => pedidos().find((p) => p.id === id),
+      criar: async (novo) => {
+        const todos = pedidos();
+        const pedido: Pedido = {
+          ...novo,
+          id: globalThis.crypto.randomUUID(),
+          numero: todos.reduce((maior, p) => Math.max(maior, p.numero), 0) + 1,
+          criadoEm: new Date().toISOString(),
+        };
+        gravar(CHAVES.pedidos, [...todos, pedido]);
+        return pedido;
+      },
+      salvar: async (p) => gravar(CHAVES.pedidos, guardar(pedidos(), p)),
+    },
+    contas: {
+      criar: async ({ nome, sobrenome, email, senha }) => {
+        const emailLimpo = normalizarEmail(email);
+        const resumo = await resumoDaSenha(senha);
+        const todas = contas(); // lido depois do await, para não perder conta criada no intervalo
+        if (todas.some((c) => c.email === emailLimpo)) throw new ErroDeAcesso('Já existe uma conta com esse e-mail.');
+        const conta: Conta = { id: globalThis.crypto.randomUUID(), nome, sobrenome, email: emailLimpo, resumoDaSenha: resumo };
+        gravar(CHAVES.contas, [...todas, conta]);
+        return conta;
+      },
+      entrar: async (email, senha) => {
+        const emailLimpo = normalizarEmail(email);
+        const resumo = await resumoDaSenha(senha);
+        const conta = contas().find((c) => c.email === emailLimpo && c.resumoDaSenha === resumo);
+        if (!conta) throw new ErroDeAcesso('E-mail ou senha incorretos.');
+        return conta;
+      },
+      obter: async (id) => contas().find((c) => c.id === id),
+      salvar: async (c) => gravar(CHAVES.contas, guardar(contas(), c)),
+    },
+    configuracao: {
+      obter: async () => ler<Configuracao>(CHAVES.configuracao, () => ({ chavePix: '', whatsapp: '' })),
+      salvar: async (c) => gravar(CHAVES.configuracao, c),
+    },
+  };
+}
