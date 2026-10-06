@@ -114,6 +114,18 @@ describe('ADM: receitas', () => {
     await waitFor(() => expect(screen.getByRole('textbox', { name: 'Preço/kg de Farinha de trigo' })).toHaveValue('9,80'));
   });
 
+  it('digitar de novo o mesmo valor do Preço/kg não grava preço nenhum', async () => {
+    const { u, repos } = await abrirTorta();
+    const campo = screen.getByRole('textbox', { name: 'Preço/kg de Farinha de trigo' });
+    const mostrado = (campo as HTMLInputElement).value; // ex.: "5,00"
+    await u.clear(campo);
+    await u.type(campo, String(parseFloat(mostrado.replace(',', '.')))); // ex.: "5"
+    await u.tab();
+    await new Promise((r) => setTimeout(r, 50));
+    expect(await repos.precos.obter()).toEqual({});
+    expect(screen.queryByText('Salvo')).toBeNull();
+  });
+
   it('a linha ligada a outro preparo diz de onde vem e não tem campo', async () => {
     await abrirTorta();
     const linha = screen.getByText('do preparo Base doce assada 25cm').closest('tr')!;

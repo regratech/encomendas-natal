@@ -24,6 +24,7 @@ function CampoDeDinheiro({ rotulo, valor, aoSalvar }: { rotulo: string; valor: n
     const n = lerNumero(texto);
     if (n === null || n < 0) return setInvalido(true);
     setInvalido(false);
+    if (Math.abs(n - valor) < 0.005) return; // mesmo valor digitado de novo: não grava preço novo
     aoSalvar(n);
   }
 

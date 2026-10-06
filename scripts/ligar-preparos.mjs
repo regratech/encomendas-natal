@@ -19,7 +19,22 @@ const SEM_LIGACAO = [{ receita: 'torta-mousse-de-alho-poro', bloco: 'Tuille de G
 const semLigacao = (r, b, linha) =>
   SEM_LIGACAO.some((e) => e.receita === r.id && normalizarNome(e.bloco) === normalizarNome(b.nome) && normalizarNome(e.linha) === normalizarNome(linha[0]));
 
+// Correções de quantidade aplicadas antes de ligar. Idempotentes (valores absolutos).
+// decisão da dona em 06/10/2026: quantidade em branco na planilha; 1000 g conforme o passo 2 da receita
+const CORRECOES = [
+  { receita: 'torta-de-camarao-25cm', bloco: 'Torta salgada de camarão', linha: 'recheio de camarão', qtdLiquida: 1000 },
+];
+
 const receitas = JSON.parse(readFileSync(caminho, 'utf8'));
+for (const c of CORRECOES) {
+  const r = receitas.find((x) => x.id === c.receita);
+  const b = r?.blocos.find((x) => normalizarNome(x.nome) === normalizarNome(c.bloco));
+  const linha = b?.ingredientes.find((l) => normalizarNome(l[0]) === normalizarNome(c.linha));
+  if (!linha) throw new Error(`Correção sem linha: ${c.receita} / ${c.bloco} / ${c.linha}`);
+  linha[1] = c.qtdLiquida;
+  linha[4] = Math.round(c.qtdLiquida * linha[3] * 1e6) / 1e6; // qtd bruta = líquida × FC
+  linha[6] = Math.round(((linha[4] * linha[5]) / 1000) * 1e4) / 1e4; // custo = bruta × preço/kg ÷ 1000
+}
 const criadas = [];
 
 for (const r of receitas) {

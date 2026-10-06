@@ -54,3 +54,17 @@ describe('conta da receita', () => {
     expect(precoPeloCusto(5, 100)).toBe(50);
   });
 });
+
+describe('Torta de Camarão com o recheio (decisão da dona, 06/10/2026)', () => {
+  it('a linha do recheio tem 1000 g e custa; o produto passa de R$ 50', () => {
+    const r = receita('torta-de-camarao-25cm');
+    const [principal] = calcularReceita(r, {});
+    const recheio = principal.linhas.find((l) => normalizarNome(l.nome) === 'recheio de camarao')!;
+    expect(recheio.qtdLiquida).toBe(1000);
+    expect(recheio.qtdBruta).toBe(1000);
+    expect(recheio.custo).toBeGreaterThan(0);
+    const custo = custoDoProduto(produto('Torta de Camarão - 20cm'), r, {});
+    expect(custo).toBeGreaterThan(50);
+    expect(arredondar(custo)).toBe(76.93); // (10,997 + 1000 g × R$ 78,75/kg) ÷ 1400 g × 1200 g
+  });
+});
