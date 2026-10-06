@@ -29,6 +29,7 @@ export interface BlocoDaReceita {
   nome: string;
   meta: Record<string, string>;
   ingredientes: [string, number, string, number, number, number, number][]; // nome, qtd líquida, un., FC, qtd bruta, preço/kg, custo
+  ligacoes: (number | null)[]; // por ingrediente: índice do preparo (bloco) da mesma receita que esta linha usa, ou null
   total: number;
   resumo: (string | number)[][];
   passos: string[];

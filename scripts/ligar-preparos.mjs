@@ -1,0 +1,38 @@
+// Liga cada linha de ingrediente ao preparo (bloco) da mesma receita que ela usa.
+// Regra: 1º nome igual (normalizado); 2º preço da linha ≈ custo por kg do preparo (< 0,01); senão null.
+// Idempotente: refaz as ligações do zero a cada execução.
+import { readFileSync, writeFileSync } from 'node:fs';
+
+const caminho = new URL('../src/dados/semente/receitas.json', import.meta.url);
+
+const normalizarNome = (nome) =>
+  nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+
+const pesoDoPreparo = (b) => {
+  const linha = b.resumo.find((l) => typeof l[1] === 'number');
+  return linha ? linha[1] : b.ingredientes.reduce((s, i) => s + i[1], 0);
+};
+
+const receitas = JSON.parse(readFileSync(caminho, 'utf8'));
+const criadas = [];
+
+for (const r of receitas) {
+  const custoPorKg = r.blocos.map((b) => {
+    const peso = pesoDoPreparo(b);
+    return peso ? (b.total / peso) * 1000 : 0;
+  });
+  for (const [i, b] of r.blocos.entries()) {
+    b.ligacoes = b.ingredientes.map((linha) => {
+      const outros = r.blocos.map((_, k) => k).filter((k) => k !== i);
+      let alvo = outros.find((k) => normalizarNome(r.blocos[k].nome) === normalizarNome(linha[0]));
+      if (alvo === undefined) alvo = outros.find((k) => Math.abs(custoPorKg[k] - linha[5]) < 0.01);
+      if (alvo === undefined) return null;
+      criadas.push(`${r.id}: "${linha[0]}" (bloco "${b.nome}") -> "${r.blocos[alvo].nome}"`);
+      return alvo;
+    });
+  }
+}
+
+writeFileSync(caminho, JSON.stringify(receitas, null, 2) + '\n');
+console.log(criadas.join('\n'));
+console.log(`${criadas.length} ligações`);

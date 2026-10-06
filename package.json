@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
     "tipos": "tsc --noEmit",
-    "semente": "node scripts/extrair-semente.mjs"
+    "semente": "node scripts/extrair-semente.mjs",
+    "ligar": "node scripts/ligar-preparos.mjs"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.1.23",
