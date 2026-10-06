@@ -7,21 +7,26 @@ import { Label } from '@/componentes/ui/label';
 import { useRepositorios } from '@/dados/contexto';
 import { formatarReais } from '@/dominio/dinheiro';
 import { linkDoWhatsApp, nomeDaForma } from '@/dominio/pagamentos';
-import { SITUACOES_DO_PAGAMENTO, SITUACOES_DO_PEDIDO, numeroDoPedido, rotuloDaQuantidade, type Pedido } from '@/dominio/pedidos';
+import { SITUACOES_DO_PAGAMENTO, SITUACOES_DO_PEDIDO, TIPOS_DO_COMPROVANTE, numeroDoPedido, rotuloDaQuantidade, type Pedido } from '@/dominio/pedidos';
 
 type Campo = 'situacaoDoPagamento' | 'situacaoDoPedido';
 
 const dataEHora = (iso: string) => new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(iso));
 
 /** Abre o comprovante (dataURL) numa nova aba; se o arquivo for ilegível ou a janela for bloqueada, não faz nada. */
-export function abrirComprovante(dataUrl: string, tipo: string): void {
+export function abrirComprovante(dataUrl: string, tipo: string): string {
+  const invalido = 'Arquivo de comprovante inválido.';
+  const propria = /^data:([^;,]+)[;,]/.exec(dataUrl)?.[1];
+  if (!TIPOS_DO_COMPROVANTE.includes(tipo) || propria !== tipo) return invalido;
   try {
     const base64 = dataUrl.slice(dataUrl.indexOf(',') + 1);
     const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
     const url = URL.createObjectURL(new Blob([bytes], { type: tipo }));
-    window.open(url, '_blank', 'noopener');
+    const janela = window.open(url, '_blank', 'noopener');
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    return janela ? '' : 'Permita pop-ups para ver o comprovante.';
   } catch {
-    // arquivo ilegível ou janela bloqueada: nada a fazer
+    return invalido;
   }
 }
 
@@ -53,6 +58,7 @@ export function PedidoAdm() {
   const consultas = useQueryClient();
   const pedido = useQuery({ queryKey: ['pedido', id], queryFn: async () => (await pedidos.obter(id)) ?? null });
   const [salvo, setSalvo] = useState<Campo | null>(null);
+  const [avisoDoArquivo, setAvisoDoArquivo] = useState('');
 
   useEffect(() => {
     if (!salvo) return;
@@ -149,17 +155,21 @@ export function PedidoAdm() {
                 <span className="block font-semibold">{comprovante.nomeDoArquivo}</span>
                 <span className="numeros text-muted-foreground">{dataEHora(comprovante.enviadoEm)}</span>
               </p>
-              <Button type="button" variant="outline" size="sm" onClick={() => abrirComprovante(comprovante.conteudo, comprovante.tipo)}>
+              <Button type="button" variant="outline" size="sm" onClick={() => setAvisoDoArquivo(abrirComprovante(comprovante.conteudo, comprovante.tipo))}>
                 Ver comprovante
               </Button>
             </div>
           ) : (
             <p className="mt-1 text-muted-foreground">Ainda não enviado</p>
           )}
+          {avisoDoArquivo && <Alerta className="mt-2 mb-0">{avisoDoArquivo}</Alerta>}
         </div>
       </section>
 
       <section className="cartao grid gap-4 p-5">
+        <p className="text-[13px]">
+          <span className="rounded-sm bg-accent px-1.5 py-0.5 text-[11px] font-semibold text-accent-foreground">Regra a conectar</span>
+        </p>
         {/* REGRA PENDENTE: regras de aprovação do pagamento (hoje a troca é manual). */}
         <SeletorDeSituacao
           id="situacao-do-pagamento"

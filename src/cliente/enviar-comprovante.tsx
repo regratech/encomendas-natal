@@ -3,6 +3,7 @@ import { useId, useState, type ChangeEvent } from 'react';
 import { Alerta } from '@/componentes/pagina';
 import { buttonVariants } from '@/componentes/ui/button';
 import { useRepositorios } from '@/dados/contexto';
+import { ErroDeAcesso } from '@/dados/repositorios';
 import { comComprovante, TAMANHO_MAXIMO_DO_COMPROVANTE, TIPOS_DO_COMPROVANTE, type Pedido } from '@/dominio/pedidos';
 import { cn } from '@/lib/utils';
 
@@ -33,11 +34,19 @@ export function EnviarComprovante({ pedido, aoEnviar }: { pedido: Pedido; aoEnvi
     setEnviando(true);
     try {
       const conteudo = await lerComoDataUrl(arquivo);
-      const novo = comComprovante(pedido, { nomeDoArquivo: arquivo.name, tipo: arquivo.type, conteudo, enviadoEm: new Date().toISOString() });
+      // Lê de novo: a ADM pode ter mudado as situações desde que esta tela abriu.
+      const atual = await pedidos.obter(pedido.id);
+      if (!atual) return setErro('Pedido não encontrado.');
+      let novo: Pedido;
+      try {
+        novo = comComprovante(atual, { nomeDoArquivo: arquivo.name, tipo: arquivo.type, conteudo, enviadoEm: new Date().toISOString() });
+      } catch (recusa) {
+        return setErro(recusa instanceof Error ? recusa.message : 'Não foi possível enviar o comprovante.');
+      }
       await pedidos.salvar(novo);
       aoEnviar(novo);
     } catch (falha) {
-      setErro(falha instanceof Error ? falha.message : 'Não foi possível enviar o comprovante.');
+      setErro(falha instanceof ErroDeAcesso ? falha.message : 'Não foi possível enviar o comprovante.');
     } finally {
       setEnviando(false);
     }

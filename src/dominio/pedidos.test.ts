@@ -26,5 +26,6 @@ describe('pedidos', () => {
     const c = { nomeDoArquivo: 'pix.png', tipo: 'image/png', conteudo: 'data:', enviadoEm: '2026-12-01T10:00:00Z' };
     expect(comComprovante(base, c)).toMatchObject({ situacaoDoPagamento: 'Comprovante enviado', situacaoDoPedido: 'Novo', comprovante: c });
     expect(() => comComprovante({ ...base, situacaoDoPagamento: 'Em análise' }, c)).toThrow('O pagamento já está em análise.');
+    expect(() => comComprovante({ ...base, situacaoDoPagamento: 'Confirmado' }, c)).toThrow('O pagamento deste pedido já foi confirmado.');
   });
 });

@@ -71,7 +71,9 @@ export function rotuloDaQuantidade(item: Pick<ItemDoPedido, 'modo' | 'quantidade
 
 export function comComprovante(pedido: Pedido, c: Comprovante): Pedido {
   if (pedido.situacaoDoPagamento !== 'Aguardando pagamento' && pedido.situacaoDoPagamento !== 'Comprovante enviado') {
-    throw new Error('O pagamento já está em análise.');
+    throw new Error(
+      pedido.situacaoDoPagamento === 'Confirmado' ? 'O pagamento deste pedido já foi confirmado.' : 'O pagamento já está em análise.',
+    );
   }
   return { ...pedido, comprovante: c, situacaoDoPagamento: 'Comprovante enviado' };
 }

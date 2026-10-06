@@ -17,7 +17,7 @@ export function Loja() {
       {pronto ? null : erro ? null : <Carregando />}
       {erro && <Alerta>Não foi possível carregar os produtos.</Alerta>}
       {secoes.length > 0 && (
-        <nav aria-label="Categorias" className="-mx-4 mb-6 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+        <nav aria-label="Categorias" className="-mx-4 mb-6 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:px-0">
           {secoes.map((s) => (
             <button
               key={s.categoria}

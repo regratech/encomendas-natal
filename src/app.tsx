@@ -20,13 +20,14 @@ import { Finalizar } from '@/cliente/finalizar';
 import { Loja } from '@/cliente/loja';
 import { MeusPedidos } from '@/cliente/meus-pedidos';
 import { PedidoDoCliente } from '@/cliente/pedido-do-cliente';
-import { BarraDaSacola, ProvedorDaSacola } from '@/cliente/sacola';
+import { BarraDaSacola, ProvedorDaSacola, useSacola } from '@/cliente/sacola';
 import { RecuperarSenha } from '@/cliente/recuperar-senha';
 import { Topo } from '@/componentes/topo';
 
 /** Lado direito do topo do cliente: com conta, "Meus pedidos" e "Sair"; sem conta, "Entrar". */
 function AcoesDoTopo() {
   const { conta, carregando, sair } = useSessaoCliente();
+  const { limpar } = useSacola();
   if (carregando) return null;
   if (!conta) {
     return (
@@ -43,7 +44,11 @@ function AcoesDoTopo() {
           <span className="hidden sm:inline">Meus pedidos</span>
         </Link>
       </Button>
-      <Button variant="ghost" size="sm" onClick={sair} aria-label="Sair">
+      <Button variant="ghost" size="sm" onClick={() => {
+          sair();
+          limpar(); // o próximo a usar o aparelho não vê a sacola de quem saiu
+        }}
+        aria-label="Sair">
         <LogOut aria-hidden />
         <span className="hidden sm:inline">Sair</span>
       </Button>

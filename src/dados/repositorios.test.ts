@@ -50,4 +50,33 @@ describe('repositórios locais', () => {
     expect(await criarRepositoriosLocais(m).configuracao.obter()).toEqual({ chavePix: 'k', whatsapp: '1' });
     expect(m.getItem('encomendas:contas')).not.toContain('"s"');
   });
+
+  const comprovante = { nomeDoArquivo: 'pix.png', tipo: 'image/png', conteudo: 'data:image/png;base64,QUJD', enviadoEm: '2026-10-06T12:00:00.000Z' };
+
+  it('o arquivo do comprovante fica em chave própria e volta no pedido', async () => {
+    const m = memoria();
+    const r = criarRepositoriosLocais(m);
+    const ped = await r.pedidos.criar({ ...novo });
+    await r.pedidos.salvar({ ...ped, comprovante });
+    expect(m.getItem('encomendas:pedidos')).not.toContain('base64');
+    expect(m.getItem(`encomendas:comprovante:${ped.id}`)).toContain('base64,QUJD');
+    expect((await r.pedidos.obter(ped.id))?.comprovante).toEqual(comprovante);
+    expect((await r.pedidos.daConta('c1'))[0].comprovante?.conteudo).toBe(comprovante.conteudo);
+    await r.pedidos.salvar({ ...(await r.pedidos.obter(ped.id))!, situacaoDoPedido: 'Pronto' });
+    expect((await r.pedidos.obter(ped.id))?.comprovante).toEqual(comprovante);
+  });
+  it('sem espaço no navegador, avisa em português e não grava', async () => {
+    const m = memoria();
+    const r = criarRepositoriosLocais(m);
+    const ped = await r.pedidos.criar({ ...novo });
+    const setItem = m.setItem.bind(m);
+    m.setItem = (k, v) => {
+      if (k.startsWith('encomendas:comprovante:')) throw new DOMException('cheio', 'QuotaExceededError');
+      setItem(k, v);
+    };
+    const falha = r.pedidos.salvar({ ...ped, comprovante });
+    await expect(falha).rejects.toThrow(ErroDeAcesso);
+    await expect(falha).rejects.toThrow('Sem espaço no navegador para guardar o arquivo. Tente uma imagem menor.');
+    expect((await r.pedidos.obter(ped.id))?.comprovante).toBeUndefined();
+  });
 });

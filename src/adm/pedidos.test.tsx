@@ -126,6 +126,37 @@ describe('ADM: acesso, painel e pedidos', () => {
     expect(abrir).toHaveBeenCalledWith('blob:teste', '_blank', 'noopener');
   });
 
+  it('comprovante de tipo estranho ou que não confere com o arquivo não abre', async () => {
+    const u = userEvent.setup();
+    const { repos, pedido } = await preparar();
+    await repos.pedidos.salvar({
+      ...pedido,
+      comprovante: { nomeDoArquivo: 'x.html', tipo: 'text/html', conteudo: 'data:text/html;base64,eA==', enviadoEm: '2026-10-06T12:00:00.000Z' },
+    });
+    const abrir = vi.spyOn(window, 'open').mockReturnValue(null);
+    renderizarApp(`/adm/pedidos/${pedido.id}`, { repositorios: repos });
+    await entrarNoAdm(u);
+    await u.click(await screen.findByRole('button', { name: 'Ver comprovante' }));
+    expect(await screen.findByText('Arquivo de comprovante inválido.')).toBeInTheDocument();
+    expect(abrir).not.toHaveBeenCalled();
+  });
+
+  it('janela bloqueada mostra o aviso de pop-ups', async () => {
+    const u = userEvent.setup();
+    const { repos, pedido } = await preparar();
+    await repos.pedidos.salvar({
+      ...pedido,
+      comprovante: { nomeDoArquivo: 'pix.png', tipo: 'image/png', conteudo: 'data:image/png;base64,eA==', enviadoEm: '2026-10-06T12:00:00.000Z' },
+    });
+    vi.spyOn(window, 'open').mockReturnValue(null);
+    URL.createObjectURL = vi.fn(() => 'blob:teste');
+    URL.revokeObjectURL = vi.fn();
+    renderizarApp(`/adm/pedidos/${pedido.id}`, { repositorios: repos });
+    await entrarNoAdm(u);
+    await u.click(await screen.findByRole('button', { name: 'Ver comprovante' }));
+    expect(await screen.findByText('Permita pop-ups para ver o comprovante.')).toBeInTheDocument();
+  });
+
   it('"Sair" volta para o formulário de acesso', async () => {
     const u = userEvent.setup();
     const { repos } = await preparar();

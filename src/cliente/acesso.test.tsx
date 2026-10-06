@@ -1,9 +1,30 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { destinoDepoisDeEntrar } from './area-de-acesso';
+import { criarRepositoriosLocais } from '@/dados/repositorios';
 import { renderizarApp } from '../../testes/renderizar';
 
 describe('acesso do cliente', () => {
+  it('só volta para caminhos do próprio site', () => {
+    expect(destinoDepoisDeEntrar({ voltar: '/finalizar' })).toBe('/finalizar');
+    expect(destinoDepoisDeEntrar({ voltar: '//outro.com' })).toBe('/');
+    expect(destinoDepoisDeEntrar({ voltar: '/\\outro.com' })).toBe('/');
+    expect(destinoDepoisDeEntrar(null)).toBe('/');
+  });
+
+  it('sair limpa a sacola', async () => {
+    const u = userEvent.setup();
+    const repos = criarRepositoriosLocais(localStorage);
+    const conta = await repos.contas.criar({ nome: 'Ana', sobrenome: 'Souza', email: 'ana@ex.com', senha: 'segredo1' });
+    localStorage.setItem('encomendas:sessao-cliente', conta.id);
+    localStorage.setItem('encomendas:sacola', JSON.stringify([{ produtoId: 'torta-mousse-de-alho-poro', modo: 'unidades', quantidade: 1 }]));
+    renderizarApp('/', { repositorios: repos });
+    await u.click(await screen.findByRole('button', { name: 'Sair' }));
+    expect(await screen.findByRole('link', { name: 'Entrar' })).toBeInTheDocument();
+    expect(localStorage.getItem('encomendas:sacola')).toBe('[]');
+  });
+
   it('cria conta e entra na loja', async () => {
     const u = userEvent.setup();
     renderizarApp('/criar-conta');

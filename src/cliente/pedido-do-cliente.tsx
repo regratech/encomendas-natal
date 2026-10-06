@@ -66,7 +66,7 @@ export function PedidoDoCliente() {
       {pendente && (
         <>
           <PagamentoPix total={p.total} chavePix={chavePix} />
-          <EnviarComprovante pedido={p} aoEnviar={aoEnviar} />
+          {chavePix && <EnviarComprovante pedido={p} aoEnviar={aoEnviar} />}
           <OutraForma numeroPedido={numero} total={p.total} whatsapp={whatsapp} />
         </>
       )}

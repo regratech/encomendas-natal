@@ -6,6 +6,7 @@ import { Cabecalho, Carregando } from '@/componentes/pagina';
 import { TrilhaDePassos } from '@/componentes/trilha-de-passos';
 import { useConfiguracao } from '@/dados/consultas';
 import { useRepositorios } from '@/dados/contexto';
+import { ErroDeAcesso } from '@/dados/repositorios';
 import type { DadosPessoais, Endereco } from '@/dominio/contas';
 import { formatarReais } from '@/dominio/dinheiro';
 import { cn } from '@/lib/utils';
@@ -67,8 +68,8 @@ export function Finalizar() {
       concluido.current = true;
       navegar(`/pedido/${pedido.id}/recebido`, { replace: true });
       limpar();
-    } catch {
-      setErro('Não foi possível registrar a encomenda.');
+    } catch (falha) {
+      setErro(falha instanceof ErroDeAcesso ? falha.message : 'Não foi possível registrar a encomenda.');
       setEnviando(false);
     }
   }

@@ -113,6 +113,35 @@ describe('finalizar encomenda', () => {
     expect(salvo?.comprovante?.conteudo).toMatch(/^data:image\/png;base64,/);
   });
 
+  it('se a ADM já mexeu no pedido, o comprovante é recusado e nada é sobrescrito', async () => {
+    const u = userEvent.setup();
+    const { repos, conta } = await preparar({ sacola: false });
+    const pedido = await pedidoRegistrado(repos, conta);
+    renderizarApp(`/pedido/${pedido.id}/recebido`, { repositorios: repos });
+    const campo = await screen.findByLabelText('Enviar comprovante');
+    const mexido = { ...pedido, situacaoDoPagamento: 'Confirmado', situacaoDoPedido: 'Em preparação' } as Pedido;
+    await repos.pedidos.salvar(mexido);
+    await u.upload(campo, new File(['x'], 'pix.png', { type: 'image/png' }));
+    expect(await screen.findByText('O pagamento deste pedido já foi confirmado.')).toBeInTheDocument();
+    expect(await repos.pedidos.obter(pedido.id)).toEqual(mexido);
+  });
+
+  it('sem espaço no navegador o comprovante mostra a mensagem em português', async () => {
+    const u = userEvent.setup();
+    const { repos, conta } = await preparar({ sacola: false });
+    const pedido = await pedidoRegistrado(repos, conta);
+    renderizarApp(`/pedido/${pedido.id}/recebido`, { repositorios: repos });
+    const campo = await screen.findByLabelText('Enviar comprovante');
+    const setItem = Storage.prototype.setItem;
+    const espiao = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, k: string, v: string) {
+      if (k.startsWith('encomendas:comprovante:')) throw new DOMException('cheio', 'QuotaExceededError');
+      setItem.call(this, k, v);
+    });
+    await u.upload(campo, new File(['x'], 'pix.png', { type: 'image/png' }));
+    expect(await screen.findByText('Sem espaço no navegador para guardar o arquivo. Tente uma imagem menor.')).toBeInTheDocument();
+    espiao.mockRestore();
+  });
+
   it('sem chave PIX configurada avisa que os dados virão em breve', async () => {
     const { repos, conta } = await preparar({ sacola: false, configuracao: { chavePix: '', whatsapp: '' } });
     const pedido = await pedidoRegistrado(repos, conta);
@@ -120,6 +149,7 @@ describe('finalizar encomenda', () => {
     expect(await screen.findByText('Os dados de pagamento serão informados em breve.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Copiar chave' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Falar pelo WhatsApp' })).toBeNull();
+    expect(screen.queryByLabelText('Enviar comprovante')).toBeNull();
   });
 
   it('campos obrigatórios bloqueiam o avanço', async () => {

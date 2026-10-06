@@ -25,5 +25,5 @@ export function ExigeCliente() {
 /** Para onde ir depois de entrar ou criar a conta. */
 export function destinoDepoisDeEntrar(estado: unknown): string {
   const voltar = (estado as { voltar?: unknown } | null)?.voltar;
-  return typeof voltar === 'string' && voltar.startsWith('/') ? voltar : '/';
+  return typeof voltar === 'string' && voltar.startsWith('/') && !voltar.startsWith('//') && !voltar.startsWith('/\\') ? voltar : '/';
 }

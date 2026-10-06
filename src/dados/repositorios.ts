@@ -21,6 +21,7 @@ export class ErroDeAcesso extends Error {}
 
 /** Tudo assíncrono para trocar o armazenamento do navegador por uma API sem mexer nas telas. */
 export interface Repositorios {
+  // Quando isto virar API, o cliente deve receber uma visão sem custo, percentualVenda e valores de embalagem.
   produtos: { listar(): Promise<Produto[]>; salvar(p: Produto): Promise<void> };
   embalagens: { listar(): Promise<Embalagem[]>; salvar(e: Embalagem): Promise<void> };
   receitas: { listar(): Promise<Receita[]> };
@@ -47,6 +48,8 @@ const CHAVES = {
   contas: 'encomendas:contas',
   configuracao: 'encomendas:configuracao',
 };
+/** O arquivo de cada comprovante fica numa chave própria, para não encher a lista de pedidos. */
+const chaveDoComprovante = (pedidoId: string) => `encomendas:comprovante:${pedidoId}`;
 
 const normalizarEmail = (e: string) => e.trim().toLowerCase();
 
@@ -55,7 +58,13 @@ export function criarRepositoriosLocais(armazenamento: Storage): Repositorios {
     const texto = armazenamento.getItem(chave);
     return texto === null ? padrao() : (JSON.parse(texto) as T);
   }
-  const gravar = (chave: string, valor: unknown) => armazenamento.setItem(chave, JSON.stringify(valor));
+  function gravar(chave: string, valor: unknown) {
+    try {
+      armazenamento.setItem(chave, JSON.stringify(valor));
+    } catch {
+      throw new ErroDeAcesso('Sem espaço no navegador para guardar o arquivo. Tente uma imagem menor.');
+    }
+  }
 
   /** Troca pelo id ou acrescenta ao fim, mantendo a ordem. */
   function guardar<T extends { id: string }>(lista: T[], item: T): T[] {
@@ -64,7 +73,19 @@ export function criarRepositoriosLocais(armazenamento: Storage): Repositorios {
 
   const produtos = () => ler<Produto[]>(CHAVES.produtos, () => [...PRODUTOS_DA_PLANILHA]);
   const embalagens = () => ler<Embalagem[]>(CHAVES.embalagens, () => [EMBALAGEM_DA_PLANILHA]);
-  const pedidos = () => ler<Pedido[]>(CHAVES.pedidos, () => []);
+  const pedidosSemArquivo = () => ler<Pedido[]>(CHAVES.pedidos, () => []);
+  const comArquivo = (p: Pedido): Pedido => {
+    if (!p.comprovante) return p;
+    const conteudo = ler<string>(chaveDoComprovante(p.id), () => '');
+    return { ...p, comprovante: { ...p.comprovante, conteudo } };
+  };
+  const pedidos = () => pedidosSemArquivo().map(comArquivo);
+  /** Guarda o arquivo do comprovante à parte e devolve o pedido sem ele, pronto para a lista. */
+  function semArquivo(p: Pedido): Pedido {
+    if (!p.comprovante) return p;
+    gravar(chaveDoComprovante(p.id), p.comprovante.conteudo);
+    return { ...p, comprovante: { ...p.comprovante, conteudo: '' } };
+  }
   const contas = () => ler<Conta[]>(CHAVES.contas, () => []);
   const maisNovoPrimeiro = (l: Pedido[]) => [...l].sort((a, b) => b.numero - a.numero);
 
@@ -83,17 +104,17 @@ export function criarRepositoriosLocais(armazenamento: Storage): Repositorios {
       daConta: async (contaId) => maisNovoPrimeiro(pedidos().filter((p) => p.contaId === contaId)),
       obter: async (id) => pedidos().find((p) => p.id === id),
       criar: async (novo) => {
-        const todos = pedidos();
+        const todos = pedidosSemArquivo();
         const pedido: Pedido = {
           ...novo,
           id: globalThis.crypto.randomUUID(),
           numero: todos.reduce((maior, p) => Math.max(maior, p.numero), 0) + 1,
           criadoEm: new Date().toISOString(),
         };
-        gravar(CHAVES.pedidos, [...todos, pedido]);
+        gravar(CHAVES.pedidos, [...todos, semArquivo(pedido)]);
         return pedido;
       },
-      salvar: async (p) => gravar(CHAVES.pedidos, guardar(pedidos(), p)),
+      salvar: async (p) => gravar(CHAVES.pedidos, guardar(pedidosSemArquivo(), semArquivo(p))),
     },
     contas: {
       criar: async ({ nome, sobrenome, email, senha }) => {
