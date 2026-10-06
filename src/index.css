@@ -1,0 +1,113 @@
+@import './assets/fontes/fontes.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Base visual (redesign de 28/09/2026): fundo creme bem claro, folhas brancas, tinta quase preta puxada para o azul,
+ * destaque ocre (só no que importa: ação principal, escolhido, progresso) e estados discretos. Em HSL, para o Tailwind.
+ */
+@layer base {
+  :root {
+    --fundo: 40 38% 97%;
+    --folha: 0 0% 100%;
+    --suave: 40 30% 94%;
+    --tinta: 222 28% 14%;
+    --tinta-2: 220 12% 38%;
+    --tinta-3: 220 9% 45%;
+    --borda: 38 24% 90%;
+    --borda-forte: 38 17% 81%;
+    --destaque: 36 76% 42%;
+    --destaque-forte: 35 84% 31%;
+    --destaque-suave: 40 78% 94%;
+    --sobre-destaque: 0 0% 100%;
+    --ok: 150 45% 30%;
+    --ok-suave: 145 45% 93%;
+    --atencao: 35 88% 33%;
+    --erro: 5 58% 45%;
+    --sombra: 30 25% 20%;
+    color-scheme: light;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fundo: 228 8% 8%;
+      --folha: 220 10% 12%;
+      --suave: 223 9% 16%;
+      --tinta: 45 12% 91%;
+      --tinta-2: 45 4% 68%;
+      --tinta-3: 45 2% 51%;
+      --borda: 220 9% 20%;
+      --borda-forte: 223 7% 30%;
+      --destaque: 37 74% 57%;
+      --destaque-forte: 38 85% 66%;
+      --destaque-suave: 38 50% 15%;
+      --sobre-destaque: 36 69% 6%;
+      --ok: 147 45% 58%;
+      --ok-suave: 147 35% 14%;
+      --atencao: 40 75% 63%;
+      --erro: 6 79% 72%;
+      --sombra: 0 0% 0%;
+      color-scheme: dark;
+    }
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background font-sans text-[15px] leading-relaxed text-foreground antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-titulo tracking-[-0.015em];
+    text-wrap: balance;
+  }
+
+  ::selection {
+    background: hsl(var(--destaque-suave));
+  }
+
+  :focus-visible {
+    @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition: none !important;
+      animation: none !important;
+    }
+  }
+}
+
+@layer components {
+  /* Campo de formulário: borda sempre visível. */
+  .campo-caixa {
+    @apply h-11 w-full min-w-0 rounded-md border border-input bg-card px-3.5 py-2 transition-[border-color,box-shadow] placeholder:text-fraca;
+    @apply hover:border-primary/50 focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-accent disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-60;
+  }
+
+  /* Folha branca do app: borda quase imperceptível e sombra muito suave. */
+  .cartao {
+    @apply rounded-lg border border-border/80 bg-card shadow-cartao;
+  }
+
+  /* Rótulo pequeno em maiúsculas (títulos de grupos, colunas). */
+  .sobretitulo {
+    @apply text-[11px] font-semibold uppercase tracking-[0.08em] text-fraca;
+  }
+
+  .campo-caixa[aria-invalid='true'] {
+    @apply border-destructive ring-0;
+  }
+
+  .numeros {
+    font-variant-numeric: tabular-nums;
+  }
+}
