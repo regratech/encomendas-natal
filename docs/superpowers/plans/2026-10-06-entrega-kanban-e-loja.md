@@ -1,0 +1,82 @@
+# Entrega em Kanban, pedidos por grupo, loja mais elegante e embalagem com tamanho e foto — Plano
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Pedido com duas situações (pagamento e entrega), entrega em Kanban no ADM, aba Pedidos dividida em grupos, resumo da compra no fim, loja com cartões quadrados e sem "serve X pessoas", embalagem com tamanho e imagem.
+
+**Architecture:** Troca `situacaoDoPedido` por `situacaoDaEntrega` no domínio (com migração dos pedidos já guardados). Telas novas no ADM: `adm/entregas.tsx` (Kanban). Sem banco de dados: tudo continua no navegador.
+
+**Tech Stack:** o do app.
+
+Pedido da dona em 06/10/2026 (decisões dela):
+- Pagamento: Aguardando pagamento → Comprovante enviado → Em análise → Confirmado (como hoje).
+- Entrega (Kanban): A preparar → Em preparação → Pronto → Em transporte → Entregue.
+- Aba Pedidos dividida em: Aguardando pagamento · Pagamento feito · Em transporte · Finalizado.
+- Tamanho da embalagem: texto livre. Embalagem com upload de imagem.
+- Sem banco de dados agora. GitHub privado `encomendas-natal`.
+
+## Global Constraints
+
+- Projeto `C:/Users/regra/Downloads/encomendas-natal`, branch `etapa-entrega-e-loja`. Nunca mexer em `C:/Users/regra/Downloads/gerador-cardapios`.
+- Português em tudo; textos curtos; visual do Gerador (`.cartao`, `.sobretitulo`, `.numeros`, `.campo-caixa`, primary ocre, `font-titulo`); celular primeiro.
+- Nada vira pago sozinho; só o comprovante muda o pagamento para "Comprovante enviado". A entrega só muda pelo ADM.
+- Cliente nunca vê custo, margem, %, embalagem.
+- Commits `feat(…)`/`fix(…)` em português terminando com `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. `npm test` e `npm run tipos` verdes antes de cada commit.
+
+---
+
+### Task 1: Situação da entrega no lugar da situação do pedido
+
+**Files:** `src/dominio/pedidos.ts`, `src/dominio/pedidos.test.ts`, `src/dados/repositorios.ts` (+ teste), todas as telas e testes que usam `situacaoDoPedido`/`SITUACOES_DO_PEDIDO` (`grep -rn situacaoDoPedido src testes`), `src/componentes/selo-de-situacao.tsx`.
+
+**Interfaces:**
+
+```ts
+export const SITUACOES_DA_ENTREGA = ['A preparar', 'Em preparação', 'Pronto', 'Em transporte', 'Entregue'] as const;
+export type SituacaoDaEntrega = (typeof SITUACOES_DA_ENTREGA)[number];
+// Pedido: situacaoDoPedido sai; entra situacaoDaEntrega: SituacaoDaEntrega (pedido novo nasce 'A preparar')
+export const GRUPOS_DE_PEDIDOS = ['Aguardando pagamento', 'Pagamento feito', 'Em transporte', 'Finalizado'] as const;
+export type GrupoDePedidos = (typeof GRUPOS_DE_PEDIDOS)[number];
+export function grupoDoPedido(p: Pick<Pedido, 'situacaoDoPagamento' | 'situacaoDaEntrega'>): GrupoDePedidos;
+//  'Entregue' → 'Finalizado'; 'Em transporte' → 'Em transporte'; pagamento 'Confirmado' → 'Pagamento feito'; senão → 'Aguardando pagamento'.
+```
+
+- Repositório: ao ler pedidos antigos sem `situacaoDaEntrega`, converter: 'Finalizado' → 'Entregue'; 'Pronto' → 'Pronto'; 'Em preparação' → 'Em preparação'; qualquer outra → 'A preparar'; remover `situacaoDoPedido`.
+- Selo: tipo `'entrega'` com tons: A preparar = neutro; Em preparação = preparação; Pronto e Em transporte = destaque; Entregue = ok.
+- Cliente (Meus pedidos, pedido, confirmação): mostra selo de pagamento e selo de entrega.
+- ADM detalhe do pedido: os dois selects passam a ser "Situação do pagamento" e "Situação da entrega".
+- Testes: `grupoDoPedido` (os 4 grupos), migração de um pedido antigo, e os testes existentes ajustados (sem enfraquecer).
+- Commit `feat(pedidos): situação da entrega separada do pagamento`.
+
+### Task 2: Aba Pedidos por grupo e Kanban da entrega
+
+**Files:** `src/adm/pedidos.tsx`, `src/adm/entregas.tsx` (novo), `src/adm/painel.tsx` (aba nova "Entregas", ícone `Truck`, rota `/adm/entregas`), `src/app.tsx`, testes `src/adm/pedidos.test.tsx`, `src/adm/entregas.test.tsx`.
+
+- **Pedidos:** no topo, 4 pílulas com contagem (Aguardando pagamento · Pagamento feito · Em transporte · Finalizado); a escolhida filtra a lista (padrão: Aguardando pagamento; grupo vazio: "Nenhum pedido aqui."). Na linha: nº, cliente, data, total, selo de pagamento, selo de entrega.
+- **Entregas (Kanban):** 5 colunas (SITUACOES_DA_ENTREGA) lado a lado no desktop (rolagem lateral no celular, colunas de ~260px). Cartão: nº, cliente, total, selo de pagamento. Botões "◀" e "▶" (`aria-label` "Voltar para <coluna>" / "Avançar para <coluna>") movem o pedido; arrastar e soltar entre colunas também (HTML5 drag-and-drop nativo). Clique no nº abre o pedido. Cada coluna mostra a contagem. Salva com o mesmo cuidado do detalhe (relê o pedido guardado e muda só a entrega) e invalida as mesmas chaves (['pedidos-adm'], ['pedido', id], ['pedidos-da-conta', contaId]).
+- Testes: filtro por grupo; avançar um cartão grava `situacaoDaEntrega` e o pagamento não muda; ao chegar em "Em transporte" o pedido aparece no grupo "Em transporte" da aba Pedidos.
+- Commit `feat(adm): pedidos por grupo e entregas em Kanban`.
+
+### Task 3: Loja mais elegante e resumo no fim da compra
+
+**Files:** `src/cliente/loja.tsx`, `src/cliente/cartao-do-produto.tsx`, `src/cliente/confirmacao.tsx`, testes da loja e do finalizar.
+
+- **Cartões quadrados:** grade `grid-cols-2` no celular, `sm:grid-cols-3`, `lg:grid-cols-4`, gap 3–4. Cartão com proporção próxima de quadrado (`aspect-square` na área da imagem quando houver foto; sem foto, um bloco de cor suave `bg-accent/40` com a inicial do produto em `font-titulo` grande, para todos terem a mesma altura). Abaixo: nome (2 linhas no máximo), preço "R$ X" com "/ unidade" pequeno, e "ou R$ Y / pessoa" discreto. Botão **Adicionar** largo no rodapé do cartão; depois de adicionado, o cartão mostra o seletor Unidades/Pessoas e o − número + compactos. Sem "Serve cerca de N pessoas" em lugar nenhum da área do cliente.
+- **Resumo na confirmação:** em "Encomenda recebida!", abaixo do quadro Pedido/Total/Forma, um cartão "Sua encomenda" com cada item (nome — quantidade — valor), Subtotal, "Entrega — a combinar", Total (reaproveitar `ResumoDosValores`) e o endereço de entrega em 2 linhas.
+- Testes: a loja não mostra "Serve cerca de"; adicionar/trocar modo continuam funcionando; a confirmação mostra os itens comprados e o endereço.
+- Commit `feat(cliente): loja com cartões quadrados e resumo da compra na confirmação`.
+
+### Task 4: Embalagem com tamanho e imagem
+
+**Files:** `src/dominio/produtos.ts` (Embalagem ganha `tamanho?: string`, `imagem?: string` dataURL), `src/adm/formulario-embalagem.tsx`, `src/adm/embalagens.tsx`, `src/dados/repositorios.ts` (imagem em chave própria `encomendas:embalagem-imagem:<id>`, como o comprovante), testes.
+
+- Formulário: campo **Tamanho** (texto livre, opcional, ex.: "25 cm", "20 x 20 x 8 cm") e **Imagem** (enviar foto: jpg/png/webp até 1 MB; prévia quadrada pequena; "Trocar imagem" e "Remover"). Erros: "Envie uma imagem JPG, PNG ou WEBP" / "Imagem maior que 1 MB".
+- Lista de embalagens: miniatura quadrada (ou ícone `Box` quando não houver), nome, tamanho, custo.
+- Erro de espaço do navegador → mensagem em português (ErroDeAcesso).
+- Testes: cadastrar com tamanho e imagem grava e mostra a miniatura; arquivo grande recusado.
+- Commit `feat(embalagens): tamanho e imagem da embalagem`.
+
+### Task 5: Verificação e GitHub
+
+- `npm test`, `npm run tipos`, `npm run build`; conferir no navegador (porta 4330, celular e desktop).
+- Criar o repositório **privado** `regratech/encomendas-natal` (`gh repo create regratech/encomendas-natal --private --source . --push`) e enviar `main`.
