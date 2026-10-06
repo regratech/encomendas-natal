@@ -7,13 +7,15 @@ export function Loja() {
   const produtos = useProdutos();
   const embalagens = useEmbalagens();
 
-  const secoes = CATEGORIAS.map((categoria) => ({ categoria, itens: (produtos.data ?? []).filter((p) => p.categoria === categoria) })).filter((s) => s.itens.length > 0);
+  const erro = produtos.isError || embalagens.isError;
+  const pronto = !!produtos.data && !!embalagens.data;
+  const secoes = CATEGORIAS.map((categoria) => ({ categoria, itens: (pronto ? produtos.data : []).filter((p) => p.categoria === categoria) })).filter((s) => s.itens.length > 0);
 
   return (
     <>
       <Cabecalho titulo="Encomendas de Natal" />
-      {produtos.isLoading && <Carregando />}
-      {produtos.isError && <Alerta>Não foi possível carregar os produtos.</Alerta>}
+      {pronto ? null : erro ? null : <Carregando />}
+      {erro && <Alerta>Não foi possível carregar os produtos.</Alerta>}
       {secoes.length > 0 && (
         <nav aria-label="Categorias" className="-mx-4 mb-6 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
           {secoes.map((s) => (
@@ -33,7 +35,7 @@ export function Loja() {
           <h2 className="sobretitulo mb-3">{s.categoria}</h2>
           <div className="grid gap-3 md:grid-cols-2">
             {s.itens.map((p) => (
-              <CartaoDoProduto key={p.id} produto={p} embalagem={embalagens.data?.find((e) => e.id === p.embalagemId)} />
+              <CartaoDoProduto key={p.id} produto={p} embalagem={embalagens.data!.find((e) => e.id === p.embalagemId)} />
             ))}
           </div>
         </section>

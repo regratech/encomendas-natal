@@ -74,12 +74,15 @@ export function useItensDaSacola(): { itens: ItemDoPedido[]; subtotal: number; t
   const embalagens = useEmbalagens();
   return useMemo(() => {
     const itens: ItemDoPedido[] = [];
+    const carregando = produtos.isLoading || embalagens.isLoading;
+    // Sem as duas listas o preço sairia sem a embalagem: não monta nada.
+    if (!produtos.data || !embalagens.data) return { itens, subtotal: 0, total: 0, carregando };
     for (const l of linhas) {
-      const p = produtos.data?.find((x) => x.id === l.produtoId);
+      const p = produtos.data.find((x) => x.id === l.produtoId);
       if (!p) continue;
-      itens.push(montarItem(p, embalagens.data?.find((e) => e.id === p.embalagemId), l.modo, l.quantidade));
+      itens.push(montarItem(p, embalagens.data.find((e) => e.id === p.embalagemId), l.modo, l.quantidade));
     }
-    return { itens, ...totais(itens), carregando: produtos.isLoading || embalagens.isLoading };
+    return { itens, ...totais(itens), carregando };
   }, [linhas, produtos.data, embalagens.data, produtos.isLoading, embalagens.isLoading]);
 }
 
@@ -147,12 +150,12 @@ export function PainelDaSacola({ aberto, aoFechar }: { aberto: boolean; aoFechar
 
 /** Fixa no rodapé enquanto há itens; abre o painel da sacola. */
 export function BarraDaSacola() {
-  const { itens, total } = useItensDaSacola();
+  const { itens, total, carregando } = useItensDaSacola();
   const [aberto, setAberto] = useState(false);
-  if (itens.length === 0) return null;
+  if (carregando || itens.length === 0) return null;
   return (
     <>
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
+      <div role="region" aria-label="Sacola" className="fixed inset-x-0 bottom-0 z-30 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
           <div>
             <p className="text-[13px] text-muted-foreground">{itens.length === 1 ? '1 item' : `${itens.length} itens`}</p>

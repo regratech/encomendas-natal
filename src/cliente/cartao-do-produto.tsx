@@ -1,7 +1,7 @@
 import { SeletorDeQuantidade } from '@/componentes/seletor-de-quantidade';
 import { Button } from '@/componentes/ui/button';
 import { arredondar, formatarReais } from '@/dominio/dinheiro';
-import type { ModoDeQuantidade } from '@/dominio/pedidos';
+import { montarItem, type ModoDeQuantidade } from '@/dominio/pedidos';
 import { rendimentoEmPessoas, valorPorPessoa, valorUnitario } from '@/dominio/precificacao';
 import type { Embalagem, Produto } from '@/dominio/produtos';
 import { cn } from '@/lib/utils';
@@ -57,6 +57,7 @@ export function CartaoDoProduto({ produto, embalagem }: { produto: Produto; emba
                 ))}
               </div>
               <SeletorDeQuantidade valor={linha.quantidade} aoMudar={(n) => definir(produto.id, linha.modo, n)} />
+              <span className="numeros ml-auto text-sm font-semibold">{formatarReais(montarItem(produto, embalagem, linha.modo, linha.quantidade).valor)}</span>
             </div>
           )}
         </div>

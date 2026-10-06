@@ -18,7 +18,7 @@ export function SeletorDeQuantidade({ valor, aoMudar }: { valor: number; aoMudar
         onChange={(e) => {
           const limpo = e.target.value.replace(/\D/g, '');
           setTexto(limpo);
-          if (limpo !== '') aoMudar(Number(limpo));
+          if (Number(limpo) >= 1) aoMudar(Number(limpo)); // só o botão Diminuir remove (0)
         }}
         onBlur={() => setTexto(String(valor))}
         className="numeros h-9 w-12 bg-transparent text-center text-[15px] font-semibold focus-visible:outline-none"
