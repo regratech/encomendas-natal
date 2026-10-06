@@ -1,0 +1,77 @@
+import type { DadosPessoais, Endereco } from './contas';
+import { arredondar } from './dinheiro';
+import type { FormaDePagamentoId } from './pagamentos';
+import { valorPorPessoa, valorUnitario } from './precificacao';
+import type { Embalagem, Produto } from './produtos';
+
+export type ModoDeQuantidade = 'unidades' | 'pessoas';
+
+export const SITUACOES_DO_PEDIDO = ['Novo', 'Aguardando pagamento', 'Pagamento em análise', 'Pagamento confirmado', 'Em preparação', 'Pronto', 'Finalizado'] as const;
+export type SituacaoDoPedido = (typeof SITUACOES_DO_PEDIDO)[number];
+
+export const SITUACOES_DO_PAGAMENTO = ['Aguardando pagamento', 'Comprovante enviado', 'Em análise', 'Confirmado'] as const;
+export type SituacaoDoPagamento = (typeof SITUACOES_DO_PAGAMENTO)[number];
+
+export interface ItemDoPedido {
+  produtoId: string;
+  nome: string;
+  modo: ModoDeQuantidade;
+  quantidade: number;
+  precoAplicado: number;
+  valor: number;
+}
+
+export interface Comprovante {
+  nomeDoArquivo: string;
+  tipo: string;
+  conteudo: string; // dataURL
+  enviadoEm: string;
+}
+
+export interface Pedido {
+  id: string;
+  numero: number;
+  contaId: string;
+  criadoEm: string;
+  itens: ItemDoPedido[];
+  subtotal: number;
+  total: number;
+  formaDePagamento: FormaDePagamentoId;
+  situacaoDoPagamento: SituacaoDoPagamento;
+  situacaoDoPedido: SituacaoDoPedido;
+  dados: DadosPessoais;
+  endereco: Endereco;
+  comprovante?: Comprovante;
+}
+
+export type NovoPedido = Omit<Pedido, 'id' | 'numero' | 'criadoEm'>;
+
+export const TAMANHO_MAXIMO_DO_COMPROVANTE = 2 * 1024 * 1024;
+export const TIPOS_DO_COMPROVANTE = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
+
+export function numeroDoPedido(n: number): string {
+  return `#${String(n).padStart(4, '0')}`;
+}
+
+export function montarItem(p: Produto, e: Embalagem | undefined, modo: ModoDeQuantidade, quantidade: number): ItemDoPedido {
+  const precoAplicado = arredondar(modo === 'unidades' ? valorUnitario(p, e) : valorPorPessoa(p, e));
+  return { produtoId: p.id, nome: p.nome, modo, quantidade, precoAplicado, valor: arredondar(precoAplicado * quantidade) };
+}
+
+export function totais(itens: ItemDoPedido[]): { subtotal: number; total: number } {
+  const subtotal = arredondar(itens.reduce((soma, i) => soma + i.valor, 0));
+  // REGRA PENDENTE: a taxa de entrega ("a combinar") não entra no total.
+  return { subtotal, total: subtotal };
+}
+
+export function rotuloDaQuantidade(item: Pick<ItemDoPedido, 'modo' | 'quantidade'>): string {
+  if (item.modo === 'pessoas') return `${item.quantidade} pessoas`;
+  return `${item.quantidade} ${item.quantidade === 1 ? 'unidade' : 'unidades'}`;
+}
+
+export function comComprovante(pedido: Pedido, c: Comprovante): Pedido {
+  if (pedido.situacaoDoPagamento !== 'Aguardando pagamento' && pedido.situacaoDoPagamento !== 'Comprovante enviado') {
+    throw new Error('O pagamento já está em análise.');
+  }
+  return { ...pedido, comprovante: c, situacaoDoPagamento: 'Comprovante enviado' };
+}

@@ -1,0 +1,30 @@
+import { describe, expect, it } from 'vitest';
+import { EMBALAGEM_DA_PLANILHA as e, PRODUTOS_DA_PLANILHA } from '@/dados/semente';
+import { comComprovante, montarItem, numeroDoPedido, rotuloDaQuantidade, totais, type Pedido } from './pedidos';
+
+const alho = PRODUTOS_DA_PLANILHA.find((p) => p.nome === 'Torta Mousse de Alho Poró')!;
+
+describe('pedidos', () => {
+  it('numera com 4 dígitos', () => expect(numeroDoPedido(7)).toBe('#0007'));
+  it('item por unidades usa o valor unitário', () => {
+    expect(montarItem(alho, e, 'unidades', 2)).toMatchObject({ precoAplicado: 164.4, valor: 328.8, modo: 'unidades' });
+  });
+  it('item por pessoas usa o valor por pessoa', () => {
+    expect(montarItem(alho, e, 'pessoas', 30)).toMatchObject({ precoAplicado: 16.44, valor: 493.2 });
+  });
+  it('total = subtotal (entrega a combinar fica fora)', () => {
+    const itens = [montarItem(alho, e, 'unidades', 1), montarItem(alho, e, 'pessoas', 10)];
+    expect(totais(itens)).toEqual({ subtotal: 328.8, total: 328.8 });
+  });
+  it('rótulos de quantidade', () => {
+    expect(rotuloDaQuantidade({ modo: 'unidades', quantidade: 1 })).toBe('1 unidade');
+    expect(rotuloDaQuantidade({ modo: 'unidades', quantidade: 3 })).toBe('3 unidades');
+    expect(rotuloDaQuantidade({ modo: 'pessoas', quantidade: 30 })).toBe('30 pessoas');
+  });
+  it('comprovante muda só o pagamento para "Comprovante enviado"', () => {
+    const base = { situacaoDoPagamento: 'Aguardando pagamento', situacaoDoPedido: 'Novo' } as Pedido;
+    const c = { nomeDoArquivo: 'pix.png', tipo: 'image/png', conteudo: 'data:', enviadoEm: '2026-12-01T10:00:00Z' };
+    expect(comComprovante(base, c)).toMatchObject({ situacaoDoPagamento: 'Comprovante enviado', situacaoDoPedido: 'Novo', comprovante: c });
+    expect(() => comComprovante({ ...base, situacaoDoPagamento: 'Em análise' }, c)).toThrow('O pagamento já está em análise.');
+  });
+});
