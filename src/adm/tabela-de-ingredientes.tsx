@@ -4,7 +4,7 @@ import { Alerta } from '@/componentes/pagina';
 import { invalidarCustos } from '@/dados/consultas';
 import { useRepositorios } from '@/dados/contexto';
 import { precoPeloCusto, type LinhaCalculada, type PreparoCalculado } from '@/dominio/custos';
-import { formatarReais } from '@/dominio/dinheiro';
+import { formatarReais, lerNumero } from '@/dominio/dinheiro';
 import { cn } from '@/lib/utils';
 
 const COLUNAS = ['Ingrediente', 'Qtd líquida', 'Un.', 'FC', 'Qtd bruta', 'Preço/kg', 'Custo'];
@@ -12,13 +12,6 @@ const COLUNAS = ['Ingrediente', 'Qtd líquida', 'Un.', 'FC', 'Qtd bruta', 'Preç
 const quantidade = (n: number) => new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 }).format(n);
 /** Dinheiro para dentro do campo: duas casas, vírgula e sem separador de milhar (para ler de volta sem erro). */
 const dinheiroNoCampo = (n: number) => new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false }).format(n);
-
-/** Número digitado (aceita vírgula); texto vazio ou inválido vira `null`. */
-function lerNumero(texto: string): number | null {
-  const t = texto.trim().replace(',', '.');
-  if (!t || Number.isNaN(Number(t))) return null;
-  return Number(t);
-}
 
 /** Campo de dinheiro discreto na tabela: só salva ao sair, se o texto mudou e o valor é válido (≥ 0). */
 function CampoDeDinheiro({ rotulo, valor, aoSalvar }: { rotulo: string; valor: number; aoSalvar(n: number): void }) {

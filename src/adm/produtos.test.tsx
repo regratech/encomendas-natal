@@ -22,6 +22,12 @@ async function abrirProduto() {
   return { u, repos };
 }
 
+/** Texto da coluna "Valor" na linha da tabela cujo cabeçalho é `rotulo` (o espaço fixo do "R$" vira espaço comum). */
+function valorDaLinha(rotulo: string) {
+  const tabela = screen.getByRole('table');
+  return within(tabela).getByRole('rowheader', { name: rotulo }).closest('tr')!.querySelector('td')!.textContent!.replace(/ /g, ' ');
+}
+
 describe('ADM: produtos', () => {
   it('a lista mostra os produtos por categoria com o valor unitário e leva ao produto', async () => {
     const u = userEvent.setup();
@@ -34,13 +40,63 @@ describe('ADM: produtos', () => {
     expect(await screen.findByRole('heading', { name: 'Torta Mousse de Alho Poró', level: 1 })).toBeInTheDocument();
   });
 
-  it('só % de venda, Por pax e Peso unitário são editáveis', async () => {
+  it('a tabela segue as colunas da planilha, com o custo "da receita" e o valor sugerido de venda', async () => {
     await abrirProduto();
-    const bloco = screen.getByRole('region', { name: 'Precificação' });
-    expect(within(bloco).getAllByRole('spinbutton').map((c) => (c as HTMLInputElement).labels![0].textContent)).toEqual(['% de venda', 'Por pax', 'Peso unitário']);
-    // o "Pessoas no evento" da simulação fica fora do bloco
-    expect(screen.getByLabelText('Pessoas no evento')).toBeInTheDocument();
-    expect(within(bloco).queryByLabelText('Pessoas no evento')).not.toBeInTheDocument();
+    const tabela = screen.getByRole('table');
+    const rotulos = within(tabela).getAllByRole('rowheader').map((c) => c.textContent);
+    expect(rotulos).toEqual([
+      'UND',
+      'Por pax',
+      'Qtde total',
+      'Peso unitário',
+      'Total',
+      'FC',
+      'Peso da receita',
+      'Rendimento por pessoas',
+      'Custo da receita',
+      'Mark up',
+      '% de venda',
+      'Lucro por item',
+      'Custo sem embalagem',
+      'Valor embalagem',
+      'Valor total unitário',
+      'Valor por pessoa (PAX 10)',
+      'Valor sugerido de venda',
+    ]);
+    expect(within(tabela).getByText('da receita')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Precificação' })).not.toBeInTheDocument();
+    // custo 77,178 (da receita) e 80 %: 385,89 sem embalagem + 10 = 395,89
+    expect(valorDaLinha('UND')).toBe('G');
+    expect(valorDaLinha('Qtde total')).toBe('10');
+    expect(valorDaLinha('Total')).toBe('700 g');
+    expect(valorDaLinha('FC')).toBe('1');
+    expect(valorDaLinha('Peso da receita')).toBe('2.450 g');
+    expect(valorDaLinha('Rendimento por pessoas')).toBe('35');
+    expect(valorDaLinha('Custo da receita')).toBe('R$ 77,18');
+    expect(valorDaLinha('Mark up')).toBe('5,00');
+    expect(valorDaLinha('Lucro por item')).toBe('R$ 308,71');
+    expect(valorDaLinha('Custo sem embalagem')).toBe('R$ 385,89');
+    expect(valorDaLinha('Valor total unitário')).toBe('R$ 395,89');
+    expect(valorDaLinha('Valor por pessoa (PAX 10)')).toBe('R$ 39,59');
+    expect(valorDaLinha('Valor sugerido de venda')).toBe('R$ 395,89');
+  });
+
+  it('só Por pax, Peso unitário e % de venda são editáveis na tabela (o PAX fica fora)', async () => {
+    await abrirProduto();
+    const tabela = screen.getByRole('table');
+    expect(within(tabela).getAllByRole('spinbutton').map((c) => (c as HTMLInputElement).labels![0].textContent)).toEqual(['Por pax', 'Peso unitário', '% de venda']);
+    expect(screen.getByLabelText('PAX')).toHaveValue(10);
+    expect(within(tabela).queryByLabelText('PAX')).not.toBeInTheDocument();
+  });
+
+  it('PAX 50 muda Qtde total e Total, e não o valor por pessoa', async () => {
+    const { u } = await abrirProduto();
+    const pax = screen.getByLabelText('PAX');
+    await u.clear(pax);
+    await u.type(pax, '50');
+    expect(valorDaLinha('Qtde total')).toBe('50');
+    expect(valorDaLinha('Total')).toBe('3.500 g');
+    expect(valorDaLinha('Valor por pessoa (PAX 10)')).toBe('R$ 39,59');
   });
 
   it('mudar % de venda muda o preço que o cliente vê', async () => {
@@ -51,7 +107,7 @@ describe('ADM: produtos', () => {
     await u.tab();
     await waitFor(async () => expect((await repos.produtos.listar()).find((p) => p.id === TORTA)?.percentualVenda).toBe(75));
     // 77,178 / 0,25 + 10 = 318,71
-    expect(await screen.findByText('R$ 318,71')).toBeInTheDocument();
+    await waitFor(() => expect(valorDaLinha('Valor total unitário')).toBe('R$ 318,71'));
   });
 
   it('salvar no ADM não troca o custo da planilha pelo calculado', async () => {
@@ -108,13 +164,14 @@ describe('ADM: produtos', () => {
     await u.type(within(janela).getByLabelText('Custo (R$)'), '12');
     await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    const select = screen.getByLabelText('Embalagem', { selector: 'select' });
+    const select = screen.getByLabelText('Valor embalagem');
     await waitFor(() => expect(within(select).getByRole('option', { name: /Caixa kraft/, selected: true })).toBeInTheDocument());
     const produto = (await repos.produtos.listar()).find((p) => p.id === TORTA)!;
     const nova = (await repos.embalagens.listar()).find((e) => e.nome === 'Caixa kraft')!;
     expect(nova.id).toMatch(/^caixa-kraft-[0-9a-f]{6}$/);
     expect(nova.custo).toBe(12);
     expect(produto.embalagemId).toBe(nova.id);
+    expect(produto.custo).toBe(30.88);
   });
 
   it('escolher outra embalagem no select grava no produto', async () => {
@@ -123,19 +180,27 @@ describe('ADM: produtos', () => {
     await repos.embalagens.salvar({ id: 'caixa', nome: 'Caixa', custo: 5, unidade: 'unidade' });
     renderizarApp(`/adm/produtos/${TORTA}`, { repositorios: repos });
     await entrarNoAdm(u);
-    await u.selectOptions(await screen.findByLabelText('Embalagem', { selector: 'select' }), 'caixa');
+    await u.selectOptions(await screen.findByLabelText('Valor embalagem'), 'caixa');
     await waitFor(async () => expect((await repos.produtos.listar()).find((p) => p.id === TORTA)?.embalagemId).toBe('caixa'));
-    expect(await screen.findByText('R$ 390,89')).toBeInTheDocument(); // 385,89 + 5
+    await waitFor(() => expect(valorDaLinha('Valor total unitário')).toBe('R$ 390,89')); // 385,89 + 5
   });
 
-  it('simulação mostra a regra a conectar e os números para 50 pessoas', async () => {
-    await abrirProduto();
-    expect(screen.getByText('Regra a conectar')).toBeInTheDocument();
-    expect(screen.getByLabelText('Pessoas no evento')).toHaveValue(50);
-    expect(screen.getByText('R$ 1.979,46')).toBeInTheDocument();
-    expect(screen.getByText(/3,5 kg/)).toBeInTheDocument();
-    expect(screen.getByText('R$ 395,89')).toBeInTheDocument();
-    expect(screen.getByText(/serve cerca de 35 pessoas/)).toBeInTheDocument();
+  it('"Sem embalagem" grava embalagemId vazio e o valor total unitário cai R$ 10,00', async () => {
+    const { u, repos } = await abrirProduto();
+    expect(valorDaLinha('Valor total unitário')).toBe('R$ 395,89');
+    await u.selectOptions(screen.getByLabelText('Valor embalagem'), 'Sem embalagem');
+    await waitFor(async () => expect((await repos.produtos.listar()).find((p) => p.id === TORTA)?.embalagemId).toBe(''));
+    await waitFor(() => expect(valorDaLinha('Valor total unitário')).toBe('R$ 385,89'));
+    expect(within(screen.getByLabelText('Valor embalagem')).getByRole('option', { name: 'Sem embalagem', selected: true })).toBeInTheDocument();
+  });
+
+  it('produto sem embalagem não quebra a loja do cliente', async () => {
+    const repos = criarRepositoriosLocais(localStorage);
+    const torta = (await repos.produtos.listar()).find((p) => p.id === TORTA)!;
+    await repos.produtos.salvar({ ...torta, embalagemId: '' });
+    renderizarApp('/', { repositorios: repos });
+    const cartao = (await screen.findByText('Torta Mousse de Alho Poró')).closest('article')!;
+    expect(within(cartao).getByText('R$ 385,89', { exact: false })).toBeInTheDocument();
   });
 
   it('produto que não existe mostra aviso', async () => {

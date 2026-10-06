@@ -3,18 +3,30 @@ import { useState } from 'react';
 import { Cabecalho, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/componentes/ui/dialog';
-import { useEmbalagens } from '@/dados/consultas';
+import { useEmbalagens, useProdutos } from '@/dados/consultas';
 import { useRepositorios } from '@/dados/contexto';
 import { formatarReais } from '@/dominio/dinheiro';
 import type { Embalagem } from '@/dominio/produtos';
 import { FormularioEmbalagem } from './formulario-embalagem';
 
-/** Salva uma embalagem e atualiza as listas que mostram preços (a loja do cliente também). */
+/**
+ * Salva uma embalagem e atualiza as listas que mostram preços (a loja do cliente também).
+ * Com `usarEm`: os produtos marcados passam a usar esta embalagem; os que a usavam e foram desmarcados ficam sem embalagem.
+ */
 export function useSalvarEmbalagem() {
-  const { embalagens } = useRepositorios();
+  const { embalagens, produtos } = useRepositorios();
   const consultas = useQueryClient();
   return useMutation({
-    mutationFn: (e: Embalagem) => embalagens.salvar(e),
+    mutationFn: async ({ embalagem, usarEm }: { embalagem: Embalagem; usarEm?: string[] }) => {
+      await embalagens.salvar(embalagem);
+      if (!usarEm) return;
+      // Sobre os produtos guardados (não os calculados), para o custo da planilha não ser sobrescrito.
+      for (const p of await produtos.listar()) {
+        const usa = usarEm.includes(p.id);
+        if (usa && p.embalagemId !== embalagem.id) await produtos.salvar({ ...p, embalagemId: embalagem.id });
+        if (!usa && p.embalagemId === embalagem.id) await produtos.salvar({ ...p, embalagemId: '' });
+      }
+    },
     onSuccess: () => {
       void consultas.invalidateQueries({ queryKey: ['embalagens'] });
       void consultas.invalidateQueries({ queryKey: ['produtos'] });
@@ -25,6 +37,7 @@ export function useSalvarEmbalagem() {
 /** `/adm/embalagens`: lista, cadastro e edição (sem apagar: podem estar em uso). */
 export function Embalagens() {
   const lista = useEmbalagens();
+  const produtos = useProdutos();
   const salvar = useSalvarEmbalagem();
   // `null` = fechado; `'nova'` = cadastro; senão, a embalagem sendo editada.
   const [aberto, setAberto] = useState<Embalagem | 'nova' | null>(null);
@@ -59,8 +72,9 @@ export function Embalagens() {
           {aberto && (
             <FormularioEmbalagem
               inicial={aberto === 'nova' ? undefined : aberto}
+              produtos={produtos.data}
               aoCancelar={() => setAberto(null)}
-              aoSalvar={(e) => salvar.mutate(e, { onSuccess: () => setAberto(null) })}
+              aoSalvar={(embalagem, usarEm) => salvar.mutate({ embalagem, usarEm }, { onSuccess: () => setAberto(null) })}
             />
           )}
         </DialogContent>

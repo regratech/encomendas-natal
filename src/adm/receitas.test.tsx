@@ -100,6 +100,8 @@ describe('ADM: receitas', () => {
     await waitFor(async () => expect((await repos.precos.obter())['manteiga sem sal']).toBe(60));
     expect(await within(topo).findByText('R$ 32,38')).toBeInTheDocument();
     expect(screen.getByText('Salvo')).toBeInTheDocument();
+    // o aviso some sozinho depois de 2 s
+    await waitFor(() => expect(screen.queryByText('Salvo')).not.toBeInTheDocument(), { timeout: 3000 });
   });
 
   it('mudar o Custo de uma linha grava o preço/kg que dá esse custo', async () => {

@@ -1,5 +1,5 @@
 import { Check, Printer } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Alerta, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
@@ -120,6 +120,14 @@ interface PreparoProps {
 function Preparo({ receita, indice, preparo, nomes, escala }: PreparoProps) {
   const bloco = receita.blocos[indice];
   const [salvo, setSalvo] = useState(false);
+  const relogio = useRef<ReturnType<typeof setTimeout>>();
+  useEffect(() => () => clearTimeout(relogio.current), []);
+  /** Mostra "Salvo" por 2 s (cada nova gravação recomeça a contagem). */
+  function marcarSalvo() {
+    setSalvo(true);
+    clearTimeout(relogio.current);
+    relogio.current = setTimeout(() => setSalvo(false), 2000);
+  }
   const meta = META.filter((k) => bloco.meta[k]?.trim());
 
   return (
@@ -142,7 +150,7 @@ function Preparo({ receita, indice, preparo, nomes, escala }: PreparoProps) {
           ))}
         </ul>
       )}
-      <TabelaDeIngredientes preparo={preparo} nomesDosPreparos={nomes} escala={escala} aoSalvar={() => setSalvo(true)} />
+      <TabelaDeIngredientes preparo={preparo} nomesDosPreparos={nomes} escala={escala} aoSalvar={marcarSalvo} />
       <PassoAPasso receita={receita} indice={indice} editavel={escala === 1} />
       {bloco.observacoes.length > 0 && (
         <div className="grid gap-1.5">
