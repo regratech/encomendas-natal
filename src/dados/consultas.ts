@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, type QueryClient } from '@tanstack/react-query';
 import { custoDoProduto } from '@/dominio/custos';
 import { useRepositorios } from './contexto';
 
@@ -35,4 +35,9 @@ export function useConfiguracao() {
 export function useReceitas() {
   const r = useRepositorios();
   return useQuery({ queryKey: ['receitas'], queryFn: () => r.receitas.listar() });
+}
+
+/** Depois de mudar um preço de ingrediente ou uma receita: refaz receitas, preços e o custo dos produtos (a loja do cliente também). */
+export function invalidarCustos(consultas: QueryClient) {
+  for (const chave of ['precos', 'receitas', 'produtos']) void consultas.invalidateQueries({ queryKey: [chave] });
 }

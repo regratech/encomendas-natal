@@ -6,10 +6,13 @@ import { ProvedorDeSessao } from '@/autenticacao/sessao';
 import { ProvedorDeDados } from '@/dados/contexto';
 import { criarRepositoriosLocais, type Repositorios } from '@/dados/repositorios';
 
-/** Monta o app inteiro numa rota, com dados e sessão novos; devolve também os repositórios usados. */
-export function renderizarApp(rota: string, opcoes: { repositorios?: Repositorios } = {}) {
+/**
+ * Monta o app inteiro numa rota, com dados e sessão novos; devolve também os repositórios usados.
+ * `consultas` reaproveita o mesmo cache entre montagens (para provar que uma tela invalida as outras).
+ */
+export function renderizarApp(rota: string, opcoes: { repositorios?: Repositorios; consultas?: QueryClient } = {}) {
   const repositorios = opcoes.repositorios ?? criarRepositoriosLocais(localStorage);
-  const consultas = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const consultas = opcoes.consultas ?? new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const resultado = render(
     <QueryClientProvider client={consultas}>
       <ProvedorDeDados repositorios={repositorios}>

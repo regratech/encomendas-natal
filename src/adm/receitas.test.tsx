@@ -1,13 +1,26 @@
-import { screen, within } from '@testing-library/react';
+import { QueryClient } from '@tanstack/react-query';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { criarRepositoriosLocais } from '@/dados/repositorios';
 import { ACESSO_ADM } from '@/dados/semente/acesso-adm';
 import { renderizarApp } from '../../testes/renderizar';
+
+const TORTA = 'torta-de-limao-e-merengue';
 
 async function entrarNoAdm(u: ReturnType<typeof userEvent.setup>) {
   await u.type(await screen.findByLabelText('E-mail'), ACESSO_ADM.email);
   await u.type(screen.getByLabelText('Senha'), ACESSO_ADM.senha);
   await u.click(screen.getByRole('button', { name: 'Entrar' }));
+}
+
+async function abrirTorta() {
+  const u = userEvent.setup();
+  const repos = criarRepositoriosLocais(localStorage);
+  renderizarApp(`/adm/receitas/${TORTA}`, { repositorios: repos });
+  await entrarNoAdm(u);
+  await screen.findByRole('heading', { name: 'Torta de limão com merengue tostado', level: 1 });
+  return { u, repos };
 }
 
 describe('ADM: receitas', () => {
@@ -50,16 +63,94 @@ describe('ADM: receitas', () => {
     expect(screen.getByRole('button', { name: 'Imprimir' })).toBeInTheDocument();
   });
 
-  it('o resumo só aparece na escala 1×', async () => {
+  it('a lista mostra o custo total calculado da receita', async () => {
     const u = userEvent.setup();
     renderizarApp('/adm/receitas');
     await entrarNoAdm(u);
-    await u.click(await screen.findByRole('link', { name: /Couscous marroquino com frutas secas/ }));
-    await screen.findByRole('heading', { name: 'Couscous marroquino com frutas secas', level: 1 });
-    expect(screen.getAllByText('Custo por pessoa').length).toBeGreaterThan(0);
+    const link = await screen.findByRole('link', { name: /Torta de limão com merengue tostado/ });
+    expect(within(link).getByText('R$ 31,38')).toBeInTheDocument();
+    expect(within(link).getByText('4 preparos')).toBeInTheDocument();
+  });
+
+  it('o passo a passo é escrito no ADM, um passo por linha', async () => {
+    const { u, repos } = await abrirTorta();
+    const principal = screen.getByRole('region', { name: 'Torta de limão com merengue tostado' });
+    expect(within(principal).getByText('Passo a passo ainda não cadastrado.')).toBeInTheDocument();
+    await u.click(within(principal).getByRole('button', { name: 'Editar passos' }));
+    await u.type(within(principal).getByRole('textbox', { name: 'Passo a passo, um por linha' }), 'Assar a base{Enter}{Enter}Rechear');
+    await u.click(within(principal).getByRole('button', { name: 'Salvar' }));
+    const lista = await within(principal).findByRole('list', { name: 'Passo a passo' });
+    expect(within(lista).getByText('1')).toBeInTheDocument();
+    expect(within(lista).getByText('Assar a base')).toBeInTheDocument();
+    expect(within(lista).getByText('Rechear')).toBeInTheDocument();
+    expect(within(principal).queryByText('Passo a passo ainda não cadastrado.')).toBeNull();
+    const guardada = (await repos.receitas.listar()).find((r) => r.id === TORTA)!;
+    expect(guardada.blocos[0].passos).toEqual(['Assar a base', 'Rechear']); // a linha vazia é descartada
+    expect(guardada.blocos[1].passos).toEqual([]);
+  });
+
+  it('mudar o Preço/kg grava na tabela de preços e refaz o custo do topo', async () => {
+    const { u, repos } = await abrirTorta();
+    const topo = screen.getByRole('region', { name: 'Números da receita' });
+    expect(within(topo).getByText('R$ 31,38')).toBeInTheDocument();
+    const campo = screen.getByRole('textbox', { name: 'Preço/kg de Manteiga sem sal' });
+    await u.clear(campo);
+    await u.type(campo, '60');
+    await u.tab();
+    await waitFor(async () => expect((await repos.precos.obter())['manteiga sem sal']).toBe(60));
+    expect(await within(topo).findByText('R$ 32,38')).toBeInTheDocument();
+    expect(screen.getByText('Salvo')).toBeInTheDocument();
+  });
+
+  it('mudar o Custo de uma linha grava o preço/kg que dá esse custo', async () => {
+    const { u, repos } = await abrirTorta();
+    const campo = screen.getByRole('textbox', { name: 'Custo de Farinha de trigo' });
+    await u.clear(campo);
+    await u.type(campo, '1,96'); // 200 g por R$ 1,96 = R$ 9,80/kg
+    await u.tab();
+    await waitFor(async () => expect((await repos.precos.obter())['farinha de trigo']).toBeCloseTo(9.8, 6));
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Preço/kg de Farinha de trigo' })).toHaveValue('9,80'));
+  });
+
+  it('a linha ligada a outro preparo diz de onde vem e não tem campo', async () => {
+    await abrirTorta();
+    const linha = screen.getByText('do preparo Base doce assada 25cm').closest('tr')!;
+    expect(within(linha).queryAllByRole('textbox')).toHaveLength(0);
+    expect(within(linha).getByText('R$ 18,58')).toBeInTheDocument();
+  });
+
+  it('fora da escala 1× nada é editável', async () => {
+    const { u } = await abrirTorta();
+    expect(screen.getAllByRole('textbox').length).toBeGreaterThan(0);
     await u.click(screen.getByRole('button', { name: '2×' }));
-    expect(screen.queryByText('Custo por pessoa')).toBeNull();
-    await u.click(screen.getByRole('button', { name: '1×' }));
-    expect(screen.getAllByText('Custo por pessoa').length).toBeGreaterThan(0);
+    expect(screen.queryAllByRole('textbox')).toHaveLength(0);
+    expect(screen.queryByRole('button', { name: 'Editar passos' })).toBeNull();
+    expect(screen.getByText('Para editar, volte à escala 1×.')).toBeInTheDocument();
+    const topo = screen.getByRole('region', { name: 'Números da receita' });
+    expect(within(topo).getByText('R$ 62,76')).toBeInTheDocument();
+  });
+
+  it('o preço mudado na receita chega na loja do cliente na hora', async () => {
+    const repositorios = criarRepositoriosLocais(localStorage);
+    // Cache que nunca vence sozinho: só a invalidação faz a loja buscar de novo.
+    const consultas = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+    const loja = renderizarApp('/', { repositorios, consultas });
+    const cartao = (await screen.findByText('Torta de Limão com Merengue Tostado - 20cm')).closest('article')!;
+    expect(within(cartao).getByText('R$ 101,53', { exact: false })).toBeInTheDocument();
+    loja.unmount();
+
+    const u = userEvent.setup();
+    const adm = renderizarApp(`/adm/receitas/${TORTA}`, { repositorios, consultas });
+    await entrarNoAdm(u);
+    const campo = await screen.findByRole('textbox', { name: 'Preço/kg de Manteiga sem sal' });
+    await u.clear(campo);
+    await u.type(campo, '60');
+    await u.tab();
+    await screen.findByText('Salvo');
+    adm.unmount();
+
+    renderizarApp('/', { repositorios, consultas });
+    const novo = (await screen.findByText('Torta de Limão com Merengue Tostado - 20cm')).closest('article')!;
+    await waitFor(() => expect(within(novo).getByText('R$ 104,44', { exact: false })).toBeInTheDocument());
   });
 });
