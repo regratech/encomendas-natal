@@ -1,0 +1,42 @@
+export const CATEGORIAS = ['Tortas', 'Saladas', 'Pratos Principais', 'Acompanhamentos', 'Sobremesas'] as const;
+export type Categoria = (typeof CATEGORIAS)[number];
+
+export interface Produto {
+  id: string; // slug do nome, ex.: 'torta-mousse-de-alho-poro'
+  nome: string;
+  categoria: Categoria;
+  descricao?: string; // curta, para o cliente (vazia na semente)
+  foto?: string; // URL/dataURL (vazia na semente)
+  unidade: string; // 'G'
+  porPax: number; // D — editável no ADM
+  pesoUnitario: number; // F (g) — editável no ADM
+  pesoReceita: number; // I (g)
+  custo: number; // K (R$) — custo da planilha
+  percentualVenda: number; // M — editável no ADM
+  embalagemId: string;
+  receitaId?: string; // id em receitas.json
+}
+
+export interface Embalagem {
+  id: string;
+  nome: string;
+  custo: number; // R$ por unidade
+  unidade: string; // ex.: 'unidade'
+  descricao?: string;
+}
+
+export interface BlocoDaReceita {
+  nome: string;
+  meta: Record<string, string>;
+  ingredientes: [string, number, string, number, number, number, number][]; // nome, qtd líquida, un., FC, qtd bruta, preço/kg, custo
+  total: number;
+  resumo: (string | number)[][];
+  passos: string[];
+  observacoes: string[];
+}
+export interface Receita {
+  id: string;
+  titulo: string;
+  categoria: string;
+  blocos: BlocoDaReceita[];
+}
