@@ -119,4 +119,27 @@ describe('repositórios locais', () => {
     await expect(falha).rejects.toThrow('Sem espaço no navegador para guardar o arquivo. Tente uma imagem menor.');
     expect((await r.pedidos.obter(ped.id))?.comprovante).toBeUndefined();
   });
+  it('a imagem da embalagem fica em chave própria, volta ao listar e some ao remover', async () => {
+    const m = memoria();
+    const r = criarRepositoriosLocais(m);
+    await r.embalagens.salvar({ id: 'caixa', nome: 'Caixa', custo: 3, unidade: 'unidade', tamanho: '25 cm', imagem: 'data:image/png;base64,AAAA' });
+    expect(m.getItem('encomendas:embalagem-imagem:caixa')).toBe(JSON.stringify('data:image/png;base64,AAAA'));
+    expect(m.getItem('encomendas:embalagens')).not.toContain('AAAA');
+    const lida = (await criarRepositoriosLocais(m).embalagens.listar()).find((e) => e.id === 'caixa')!;
+    expect([lida.tamanho, lida.imagem]).toEqual(['25 cm', 'data:image/png;base64,AAAA']);
+    await r.embalagens.salvar({ id: 'caixa', nome: 'Caixa', custo: 3, unidade: 'unidade' });
+    expect(m.getItem('encomendas:embalagem-imagem:caixa')).toBeNull();
+    expect((await r.embalagens.listar()).find((e) => e.id === 'caixa')!.imagem).toBeUndefined();
+  });
+  it('sem espaço para a imagem da embalagem: ErroDeAcesso e a lista não muda', async () => {
+    const m = memoria();
+    const r = criarRepositoriosLocais(m);
+    const original = m.setItem.bind(m);
+    m.setItem = (k, v) => {
+      if (k.startsWith('encomendas:embalagem-imagem:')) throw new Error('cheio');
+      original(k, v);
+    };
+    await expect(r.embalagens.salvar({ id: 'x', nome: 'X', custo: 1, unidade: 'unidade', imagem: 'data:image/png;base64,AAAA' })).rejects.toBeInstanceOf(ErroDeAcesso);
+    expect((await r.embalagens.listar()).map((e) => e.id)).toEqual(['embalagem-da-planilha']);
+  });
 });

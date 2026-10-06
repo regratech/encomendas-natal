@@ -1,13 +1,19 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Box } from 'lucide-react';
 import { useState } from 'react';
 import { Cabecalho, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/componentes/ui/dialog';
 import { useEmbalagens, useProdutos } from '@/dados/consultas';
 import { useRepositorios } from '@/dados/contexto';
+import { ErroDeAcesso } from '@/dados/repositorios';
 import { formatarReais } from '@/dominio/dinheiro';
 import type { Embalagem } from '@/dominio/produtos';
-import { FormularioEmbalagem } from './formulario-embalagem';
+import { FormularioEmbalagem, JanelaDaEmbalagem } from './formulario-embalagem';
+
+/** Mensagem em português para quando o salvamento da embalagem falha. */
+export function mensagemDoErro(erro: unknown): string {
+  return erro instanceof ErroDeAcesso ? erro.message : 'Não foi possível salvar a embalagem.';
+}
 
 /**
  * Salva uma embalagem e atualiza as listas que mostram preços (a loja do cliente também).
@@ -50,9 +56,17 @@ export function Embalagens() {
       ) : (
         <ul className="grid gap-3 md:grid-cols-2">
           {lista.data?.map((e) => (
-            <li key={e.id} className="cartao flex items-start justify-between gap-4 p-5">
-              <div className="min-w-0 text-sm">
+            <li key={e.id} className="cartao flex items-start gap-4 p-5">
+              {e.imagem ? (
+                <img src={e.imagem} alt={e.nome} className="h-16 w-16 shrink-0 rounded-md border border-border/80 object-cover" />
+              ) : (
+                <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-md bg-accent/50 text-primary-forte">
+                  <Box className="h-6 w-6" aria-hidden data-testid="icone-caixa" />
+                </span>
+              )}
+              <div className="min-w-0 flex-1 text-sm">
                 <p className="font-semibold">{e.nome}</p>
+                {e.tamanho && <p className="text-muted-foreground">{e.tamanho}</p>}
                 <p className="text-muted-foreground">{e.unidade}</p>
                 <p className="numeros mt-1 font-semibold">{formatarReais(e.custo)}</p>
                 {e.descricao && <p className="mt-1 text-muted-foreground">{e.descricao}</p>}
@@ -64,21 +78,17 @@ export function Embalagens() {
           ))}
         </ul>
       )}
-      <Dialog open={aberto !== null} onOpenChange={(o) => !o && setAberto(null)}>
-        <DialogContent aria-describedby={undefined}>
-          <DialogHeader>
-            <DialogTitle>{aberto === 'nova' ? 'Nova embalagem' : 'Editar embalagem'}</DialogTitle>
-          </DialogHeader>
-          {aberto && (
-            <FormularioEmbalagem
-              inicial={aberto === 'nova' ? undefined : aberto}
-              produtos={produtos.data}
-              aoCancelar={() => setAberto(null)}
-              aoSalvar={(embalagem, usarEm) => salvar.mutate({ embalagem, usarEm }, { onSuccess: () => setAberto(null) })}
-            />
-          )}
-        </DialogContent>
-      </Dialog>
+      <JanelaDaEmbalagem aberta={aberto !== null} titulo={aberto === 'nova' ? 'Nova embalagem' : 'Editar embalagem'} aoFechar={() => setAberto(null)}>
+        {aberto && (
+          <FormularioEmbalagem
+            inicial={aberto === 'nova' ? undefined : aberto}
+            produtos={produtos.data}
+            aoCancelar={() => setAberto(null)}
+            erroAoSalvar={salvar.isError ? mensagemDoErro(salvar.error) : undefined}
+            aoSalvar={(embalagem, usarEm) => salvar.mutate({ embalagem, usarEm }, { onSuccess: () => setAberto(null) })}
+          />
+        )}
+      </JanelaDaEmbalagem>
     </>
   );
 }

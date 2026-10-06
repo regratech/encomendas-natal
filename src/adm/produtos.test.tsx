@@ -209,4 +209,12 @@ describe('ADM: produtos', () => {
     await entrarNoAdm(u);
     expect(await screen.findByText('Produto não encontrado.')).toBeInTheDocument();
   });
+
+  it('o select da embalagem ocupa a célula toda e cada opção mostra o preço', async () => {
+    await abrirProduto();
+    const select = screen.getByLabelText('Valor embalagem');
+    expect(select.className).not.toMatch(/max-w-/);
+    expect(select.className).toMatch(/\bw-full\b/);
+    expect(within(select).getByRole('option', { name: /^Embalagem da planilha · R\$\s10,00$/ })).toBeInTheDocument();
+  });
 });

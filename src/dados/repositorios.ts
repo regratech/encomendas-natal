@@ -54,6 +54,8 @@ const CHAVES = {
   precos: 'encomendas:precos-ingredientes',
 };
 /** O arquivo de cada comprovante fica numa chave própria, para não encher a lista de pedidos. */
+/** A imagem de cada embalagem também fica numa chave própria. */
+const chaveDaImagemDaEmbalagem = (id: string) => `encomendas:embalagem-imagem:${id}`;
 const chaveDoComprovante = (pedidoId: string) => `encomendas:comprovante:${pedidoId}`;
 
 const normalizarEmail = (e: string) => e.trim().toLowerCase();
@@ -77,7 +79,19 @@ export function criarRepositoriosLocais(armazenamento: Storage): Repositorios {
   }
 
   const produtos = () => ler<Produto[]>(CHAVES.produtos, () => [...PRODUTOS_DA_PLANILHA]);
-  const embalagens = () => ler<Embalagem[]>(CHAVES.embalagens, () => [EMBALAGEM_DA_PLANILHA]);
+  const embalagensSemImagem = () => ler<Embalagem[]>(CHAVES.embalagens, () => [EMBALAGEM_DA_PLANILHA]);
+  const embalagens = () =>
+    embalagensSemImagem().map((e) => {
+      const imagem = armazenamento.getItem(chaveDaImagemDaEmbalagem(e.id));
+      return imagem === null ? e : { ...e, imagem: JSON.parse(imagem) as string };
+    });
+  /** Guarda (ou apaga) a imagem à parte, antes da lista, e devolve a embalagem sem ela. */
+  function embalagemSemImagem(e: Embalagem): Embalagem {
+    const { imagem, ...resto } = e;
+    if (imagem) gravar(chaveDaImagemDaEmbalagem(e.id), imagem);
+    else armazenamento.removeItem(chaveDaImagemDaEmbalagem(e.id));
+    return resto;
+  }
   /** Receitas guardadas; se faltar `ligacoes` (dados antigos), usa as da semente da mesma receita. */
   const receitas = () =>
     ler<Receita[]>(CHAVES.receitas, () => RECEITAS).map((r) => {
@@ -120,7 +134,7 @@ export function criarRepositoriosLocais(armazenamento: Storage): Repositorios {
     },
     embalagens: {
       listar: async () => embalagens(),
-      salvar: async (e) => gravar(CHAVES.embalagens, guardar(embalagens(), e)),
+      salvar: async (e) => gravar(CHAVES.embalagens, guardar(embalagensSemImagem(), embalagemSemImagem(e))),
     },
     receitas: {
       listar: async () => receitas(),

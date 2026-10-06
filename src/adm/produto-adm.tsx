@@ -4,15 +4,14 @@ import { useId, useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Campo } from '@/componentes/campo';
 import { Alerta, Carregando } from '@/componentes/pagina';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/componentes/ui/dialog';
 import { useEmbalagens, useProdutos } from '@/dados/consultas';
 import { useRepositorios } from '@/dados/contexto';
 import { PAX_BASE_DA_PLANILHA } from '@/dados/semente';
 import { formatarReais, lerNumero } from '@/dominio/dinheiro';
 import { precoSemEmbalagem, rendimentoEmPessoas, valorPorPessoa, valorUnitario } from '@/dominio/precificacao';
 import type { Embalagem, Produto } from '@/dominio/produtos';
-import { useSalvarEmbalagem } from './embalagens';
-import { FormularioEmbalagem } from './formulario-embalagem';
+import { mensagemDoErro, useSalvarEmbalagem } from './embalagens';
+import { FormularioEmbalagem, JanelaDaEmbalagem } from './formulario-embalagem';
 
 type CampoDePreco = 'percentualVenda' | 'porPax' | 'pesoUnitario';
 
@@ -241,22 +240,22 @@ function Ficha({ produto, embalagens }: { produto: Produto; embalagens: Embalage
 
             <Grupo>Venda</Grupo>
             <Linha rotulo="Custo sem embalagem">{formatarReais(semEmbalagem)}</Linha>
-            <tr className="border-t border-border/60 bg-accent/20">
-              <th scope="row" className="px-4 py-2 text-left align-top font-medium">
-                <span className="block pt-2">
+            <tr className="border-t border-border/60 bg-accent/20 max-sm:block">
+              <th scope="row" className="px-4 py-2 text-left align-top font-medium max-sm:block max-sm:pb-0">
+                <span className="block sm:pt-2">
                   <RotuloEditavel para="embalagem-do-produto">Valor embalagem</RotuloEditavel>
                 </span>
               </th>
-              <td className="px-4 py-2 text-right">
+              <td className="px-4 py-2 text-right max-sm:block">
                 <select
                   id="embalagem-do-produto"
-                  className="campo-caixa h-9 max-w-[15rem] text-sm"
+                  className="campo-caixa h-9 w-full text-sm"
                   value={produto.embalagemId}
                   onChange={(e) => salvar.mutate({ embalagemId: e.target.value })}
                 >
                   {embalagens.map((e) => (
                     <option key={e.id} value={e.id}>
-                      {e.nome} — {formatarReais(e.custo)}
+                      {e.nome} · {formatarReais(e.custo)}
                     </option>
                   ))}
                   <option value="">Sem embalagem</option>
@@ -282,13 +281,11 @@ function Ficha({ produto, embalagens }: { produto: Produto; embalagens: Embalage
       </div>
       {salvar.isError && <Alerta>Não foi possível salvar.</Alerta>}
 
-      <Dialog open={nova} onOpenChange={setNova}>
-        <DialogContent aria-describedby={undefined}>
-          <DialogHeader>
-            <DialogTitle>Nova embalagem</DialogTitle>
-          </DialogHeader>
+      <JanelaDaEmbalagem aberta={nova} titulo="Nova embalagem" aoFechar={() => setNova(false)}>
+        {nova && (
           <FormularioEmbalagem
             aoCancelar={() => setNova(false)}
+            erroAoSalvar={salvarEmbalagem.isError ? mensagemDoErro(salvarEmbalagem.error) : undefined}
             aoSalvar={(e) =>
               salvarEmbalagem.mutate(
                 { embalagem: e },
@@ -302,8 +299,8 @@ function Ficha({ produto, embalagens }: { produto: Produto; embalagens: Embalage
               )
             }
           />
-        </DialogContent>
-      </Dialog>
+        )}
+      </JanelaDaEmbalagem>
     </div>
   );
 }

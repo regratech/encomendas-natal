@@ -5,16 +5,8 @@ import { buttonVariants } from '@/componentes/ui/button';
 import { useRepositorios } from '@/dados/contexto';
 import { ErroDeAcesso } from '@/dados/repositorios';
 import { comComprovante, TAMANHO_MAXIMO_DO_COMPROVANTE, TIPOS_DO_COMPROVANTE, type Pedido } from '@/dominio/pedidos';
+import { lerComoDataUrl } from '@/lib/ler-arquivo';
 import { cn } from '@/lib/utils';
-
-function lerComoDataUrl(arquivo: File): Promise<string> {
-  return new Promise((resolver, recusar) => {
-    const leitor = new FileReader();
-    leitor.onload = () => resolver(String(leitor.result));
-    leitor.onerror = () => recusar(new Error('Não foi possível ler o arquivo.'));
-    leitor.readAsDataURL(arquivo);
-  });
-}
 
 /** Envio do comprovante (foto ou PDF até 2 MB): grava no pedido e muda o pagamento para "Comprovante enviado". */
 export function EnviarComprovante({ pedido, aoEnviar }: { pedido: Pedido; aoEnviar(p: Pedido): void }) {

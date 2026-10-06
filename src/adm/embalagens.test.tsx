@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { ACESSO_ADM } from '@/dados/semente/acesso-adm';
@@ -107,5 +107,80 @@ describe('ADM: embalagens', () => {
     await u.click(screen.getByRole('link', { name: 'Produtos' }));
     const link = await screen.findByRole('link', { name: /Torta Mousse de Alho Poró/ });
     expect(within(link).getByText('R$ 396,89')).toBeInTheDocument();
+  });
+
+  it('cadastrar com tamanho e imagem grava (imagem em chave própria) e mostra a miniatura na lista', async () => {
+    const u = userEvent.setup();
+    const repos = criarRepositoriosLocais(localStorage);
+    renderizarApp('/adm/embalagens', { repositorios: repos });
+    await entrarNoAdm(u);
+    await u.click(await screen.findByRole('button', { name: '+ Cadastrar nova embalagem' }));
+    const janela = await screen.findByRole('dialog');
+    await u.type(within(janela).getByLabelText('Nome'), 'Caixa kraft');
+    await u.type(within(janela).getByLabelText('Custo (R$)'), '12,50');
+    await u.type(within(janela).getByLabelText('Tamanho (opcional)'), '20 x 20 x 8 cm');
+    await u.upload(within(janela).getByLabelText('Enviar imagem'), new File(['x'], 'caixa.png', { type: 'image/png' }));
+    expect(await within(janela).findByRole('img', { name: 'Prévia da imagem' })).toBeInTheDocument();
+    expect(within(janela).getByLabelText('Trocar imagem')).toBeInTheDocument();
+    await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(await screen.findByRole('img', { name: 'Caixa kraft' })).toHaveAttribute('src', expect.stringMatching(/^data:image\/png/));
+    expect(screen.getByText('20 x 20 x 8 cm')).toBeInTheDocument();
+    const gravada = (await repos.embalagens.listar()).find((e) => e.nome === 'Caixa kraft')!;
+    expect(gravada.imagem).toMatch(/^data:image\/png/);
+    expect(localStorage.getItem(`encomendas:embalagem-imagem:${gravada.id}`)).not.toBeNull();
+    expect(localStorage.getItem('encomendas:embalagens')).not.toContain('data:image');
+  });
+
+  it('sem imagem a lista mostra o ícone de caixa e não há miniatura', async () => {
+    const u = userEvent.setup();
+    renderizarApp('/adm/embalagens');
+    await entrarNoAdm(u);
+    await screen.findByText('Embalagem da planilha');
+    expect(screen.queryByRole('img', { name: 'Embalagem da planilha' })).not.toBeInTheDocument();
+    expect(screen.getByTestId('icone-caixa')).toBeInTheDocument();
+  });
+
+  it('recusa imagem maior que 1 MB e arquivo que não é imagem', async () => {
+    const u = userEvent.setup();
+    renderizarApp('/adm/embalagens');
+    await entrarNoAdm(u);
+    await u.click(await screen.findByRole('button', { name: '+ Cadastrar nova embalagem' }));
+    const janela = await screen.findByRole('dialog');
+    const campo = within(janela).getByLabelText('Enviar imagem');
+    fireEvent.change(campo, { target: { files: [new File([new Uint8Array(1024 * 1024 + 1)], 'grande.png', { type: 'image/png' })] } });
+    expect(await within(janela).findByText('Imagem maior que 1 MB')).toBeInTheDocument();
+    expect(within(janela).queryByRole('img', { name: 'Prévia da imagem' })).not.toBeInTheDocument();
+    fireEvent.change(campo, { target: { files: [new File(['x'], 'a.pdf', { type: 'application/pdf' })] } });
+    expect(await within(janela).findByText('Envie uma imagem JPG, PNG ou WEBP')).toBeInTheDocument();
+  });
+
+  it('"Remover" tira a imagem e apaga a chave própria', async () => {
+    const u = userEvent.setup();
+    const repos = criarRepositoriosLocais(localStorage);
+    await repos.embalagens.salvar({ id: 'caixa', nome: 'Caixa', custo: 3, unidade: 'unidade', imagem: 'data:image/png;base64,AAAA' });
+    renderizarApp('/adm/embalagens', { repositorios: repos });
+    await entrarNoAdm(u);
+    await u.click(await screen.findByRole('button', { name: 'Editar Caixa' }));
+    const janela = await screen.findByRole('dialog');
+    await u.click(within(janela).getByRole('button', { name: 'Remover' }));
+    await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(localStorage.getItem('encomendas:embalagem-imagem:caixa')).toBeNull();
+    expect(screen.queryByRole('img', { name: 'Caixa' })).not.toBeInTheDocument();
+  });
+
+  it('a janela tem uma rolagem só: título e botões fixos, lista de produtos sem rolagem própria', async () => {
+    const u = userEvent.setup();
+    renderizarApp('/adm/embalagens');
+    await entrarNoAdm(u);
+    await u.click(await screen.findByRole('button', { name: '+ Cadastrar nova embalagem' }));
+    const janela = await screen.findByRole('dialog');
+    expect(janela.className).toMatch(/overflow-y-auto/);
+    expect(janela.className).toMatch(/max-h-/);
+    expect(within(janela).getByText('Nova embalagem').closest('.sticky')).not.toBeNull();
+    expect(within(janela).getByRole('button', { name: 'Salvar' }).closest('.sticky')).not.toBeNull();
+    const usar = within(janela).getByRole('group', { name: 'Usar nos produtos' });
+    expect(usar.querySelector('.overflow-y-auto, .overflow-auto, [class*="max-h-"]')).toBeNull();
   });
 });

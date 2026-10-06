@@ -23,7 +23,11 @@ export interface Embalagem {
   custo: number; // R$ por unidade
   unidade: string; // ex.: 'unidade'
   descricao?: string;
+  tamanho?: string; // texto livre, ex.: '25 cm', '20 x 20 x 8 cm'
+  imagem?: string; // dataURL; no armazenamento local fica em chave própria
 }
+export const TIPOS_DA_IMAGEM = ['image/jpeg', 'image/png', 'image/webp'];
+export const TAMANHO_MAXIMO_DA_IMAGEM = 1024 * 1024;
 
 export interface BlocoDaReceita {
   nome: string;
