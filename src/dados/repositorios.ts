@@ -1,4 +1,5 @@
 import { resumoDaSenha } from '@/autenticacao/senha';
+import { normalizarNome, type TabelaDePrecos } from '@/dominio/custos';
 import type { DadosPessoais, Endereco } from '@/dominio/contas';
 import type { NovoPedido, Pedido } from '@/dominio/pedidos';
 import type { Embalagem, Produto, Receita } from '@/dominio/produtos';
@@ -24,7 +25,9 @@ export interface Repositorios {
   // Quando isto virar API, o cliente deve receber uma visão sem custo, percentualVenda e valores de embalagem.
   produtos: { listar(): Promise<Produto[]>; salvar(p: Produto): Promise<void> };
   embalagens: { listar(): Promise<Embalagem[]>; salvar(e: Embalagem): Promise<void> };
-  receitas: { listar(): Promise<Receita[]> };
+  receitas: { listar(): Promise<Receita[]>; salvar(r: Receita): Promise<void> };
+  /** Preço por kg (ou L) de cada ingrediente editado, guardado pelo nome normalizado. */
+  precos: { obter(): Promise<TabelaDePrecos>; definir(nome: string, precoKg: number): Promise<void> };
   pedidos: {
     listar(): Promise<Pedido[]>; // mais novo primeiro
     daConta(contaId: string): Promise<Pedido[]>; // mais novo primeiro
@@ -47,6 +50,8 @@ const CHAVES = {
   pedidos: 'encomendas:pedidos',
   contas: 'encomendas:contas',
   configuracao: 'encomendas:configuracao',
+  receitas: 'encomendas:receitas',
+  precos: 'encomendas:precos-ingredientes',
 };
 /** O arquivo de cada comprovante fica numa chave própria, para não encher a lista de pedidos. */
 const chaveDoComprovante = (pedidoId: string) => `encomendas:comprovante:${pedidoId}`;
@@ -73,6 +78,16 @@ export function criarRepositoriosLocais(armazenamento: Storage): Repositorios {
 
   const produtos = () => ler<Produto[]>(CHAVES.produtos, () => [...PRODUTOS_DA_PLANILHA]);
   const embalagens = () => ler<Embalagem[]>(CHAVES.embalagens, () => [EMBALAGEM_DA_PLANILHA]);
+  /** Receitas guardadas; se faltar `ligacoes` (dados antigos), usa as da semente da mesma receita. */
+  const receitas = () =>
+    ler<Receita[]>(CHAVES.receitas, () => RECEITAS).map((r) => {
+      const daSemente = RECEITAS.find((s) => s.id === r.id);
+      return {
+        ...r,
+        blocos: r.blocos.map((b, i) => (b.ligacoes ? b : { ...b, ligacoes: daSemente?.blocos[i]?.ligacoes ?? b.ingredientes.map(() => null) })),
+      };
+    });
+  const precos = () => ler<TabelaDePrecos>(CHAVES.precos, () => ({}));
   const pedidosSemArquivo = () => ler<Pedido[]>(CHAVES.pedidos, () => []);
   const comArquivo = (p: Pedido): Pedido => {
     if (!p.comprovante) return p;
@@ -98,7 +113,14 @@ export function criarRepositoriosLocais(armazenamento: Storage): Repositorios {
       listar: async () => embalagens(),
       salvar: async (e) => gravar(CHAVES.embalagens, guardar(embalagens(), e)),
     },
-    receitas: { listar: async () => RECEITAS },
+    receitas: {
+      listar: async () => receitas(),
+      salvar: async (r) => gravar(CHAVES.receitas, guardar(receitas(), r)),
+    },
+    precos: {
+      obter: async () => precos(),
+      definir: async (nome, precoKg) => gravar(CHAVES.precos, { ...precos(), [normalizarNome(nome)]: precoKg }),
+    },
     pedidos: {
       listar: async () => maisNovoPrimeiro(pedidos()),
       daConta: async (contaId) => maisNovoPrimeiro(pedidos().filter((p) => p.contaId === contaId)),

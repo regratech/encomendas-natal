@@ -16,6 +16,29 @@ describe('repositórios locais', () => {
     expect(await r.produtos.listar()).toHaveLength(14);
     expect((await r.embalagens.listar()).map((e) => e.id)).toEqual(['embalagem-da-planilha']);
   });
+  it('guarda a receita editada e a tabela de preços (por nome normalizado)', async () => {
+    const m = memoria();
+    const r = criarRepositoriosLocais(m);
+    const original = (await r.receitas.listar())[0];
+    expect(original.blocos[0].ligacoes).toBeDefined();
+    const editada = { ...original, blocos: [{ ...original.blocos[0], passos: ['Passo novo'] }, ...original.blocos.slice(1)] };
+    await r.receitas.salvar(editada);
+    const lidas = await criarRepositoriosLocais(m).receitas.listar();
+    expect(lidas.find((x) => x.id === original.id)!.blocos[0].passos).toEqual(['Passo novo']);
+    expect(lidas).toHaveLength((await criarRepositoriosLocais(memoria()).receitas.listar()).length);
+    expect(await r.precos.obter()).toEqual({});
+    await r.precos.definir('Manteiga  sem SAL', 60);
+    expect((await criarRepositoriosLocais(m).precos.obter())['manteiga sem sal']).toBe(60);
+  });
+  it('receita guardada sem ligações recebe as da semente', async () => {
+    const m = memoria();
+    const semente = (await criarRepositoriosLocais(memoria()).receitas.listar())[0];
+    const { ligacoes, ...bloco } = semente.blocos[0];
+    expect(ligacoes).toBeDefined();
+    m.setItem('encomendas:receitas', JSON.stringify([{ ...semente, blocos: [bloco, ...semente.blocos.slice(1)] }]));
+    const lidas = await criarRepositoriosLocais(m).receitas.listar();
+    expect(lidas[0].blocos[0].ligacoes).toEqual(ligacoes);
+  });
   it('numera pedidos em sequência e lista o mais novo primeiro', async () => {
     const r = criarRepositoriosLocais(memoria());
     const a = await r.pedidos.criar({ ...novo });

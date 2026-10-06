@@ -28,7 +28,7 @@ describe('ADM: produtos', () => {
     renderizarApp('/adm/produtos');
     await entrarNoAdm(u);
     const link = await screen.findByRole('link', { name: /Torta Mousse de Alho Poró/ });
-    expect(within(link).getByText('R$ 164,40')).toBeInTheDocument();
+    expect(within(link).getByText('R$ 395,89')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Tortas' })).toBeInTheDocument();
     await u.click(link);
     expect(await screen.findByRole('heading', { name: 'Torta Mousse de Alho Poró', level: 1 })).toBeInTheDocument();
@@ -50,8 +50,8 @@ describe('ADM: produtos', () => {
     await u.type(campo, '75');
     await u.tab();
     await waitFor(async () => expect((await repos.produtos.listar()).find((p) => p.id === TORTA)?.percentualVenda).toBe(75));
-    // 30,88 / 0,25 + 10 = 133,52
-    expect(await screen.findByText('R$ 133,52')).toBeInTheDocument();
+    // 77,178 / 0,25 + 10 = 318,71
+    expect(await screen.findByText('R$ 318,71')).toBeInTheDocument();
   });
 
   it('valor inválido mostra o erro e não grava', async () => {
@@ -115,16 +115,16 @@ describe('ADM: produtos', () => {
     await entrarNoAdm(u);
     await u.selectOptions(await screen.findByLabelText('Embalagem', { selector: 'select' }), 'caixa');
     await waitFor(async () => expect((await repos.produtos.listar()).find((p) => p.id === TORTA)?.embalagemId).toBe('caixa'));
-    expect(await screen.findByText('R$ 159,40')).toBeInTheDocument(); // 154,40 + 5
+    expect(await screen.findByText('R$ 390,89')).toBeInTheDocument(); // 385,89 + 5
   });
 
   it('simulação mostra a regra a conectar e os números para 50 pessoas', async () => {
     await abrirProduto();
     expect(screen.getByText('Regra a conectar')).toBeInTheDocument();
     expect(screen.getByLabelText('Pessoas no evento')).toHaveValue(50);
-    expect(screen.getByText('R$ 822,00')).toBeInTheDocument();
+    expect(screen.getByText('R$ 1.979,46')).toBeInTheDocument();
     expect(screen.getByText(/3,5 kg/)).toBeInTheDocument();
-    expect(screen.getByText('R$ 164,40')).toBeInTheDocument();
+    expect(screen.getByText('R$ 395,89')).toBeInTheDocument();
     expect(screen.getByText(/serve cerca de 35 pessoas/)).toBeInTheDocument();
   });
 

@@ -50,7 +50,7 @@ describe('ADM: embalagens', () => {
     expect(await repos.embalagens.listar()).toHaveLength(1);
   });
 
-  it('editar o custo da embalagem da planilha para 11 muda o produto de alho poró para R$ 165,40', async () => {
+  it('editar o custo da embalagem da planilha para 11 muda o produto de alho poró para R$ 396,89', async () => {
     const u = userEvent.setup();
     const repos = criarRepositoriosLocais(localStorage);
     renderizarApp('/adm/embalagens', { repositorios: repos });
@@ -64,6 +64,6 @@ describe('ADM: embalagens', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     await u.click(screen.getByRole('link', { name: 'Produtos' }));
     const link = await screen.findByRole('link', { name: /Torta Mousse de Alho Poró/ });
-    expect(within(link).getByText('R$ 165,40')).toBeInTheDocument();
+    expect(within(link).getByText('R$ 396,89')).toBeInTheDocument();
   });
 });
