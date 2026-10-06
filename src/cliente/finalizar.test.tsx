@@ -1,0 +1,140 @@
+import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+import { criarRepositoriosLocais, type Conta, type Repositorios } from '@/dados/repositorios';
+import { TAMANHO_MAXIMO_DO_COMPROVANTE, type Pedido } from '@/dominio/pedidos';
+import { renderizarApp } from '../../testes/renderizar';
+
+const TORTA = 'torta-mousse-de-alho-poro'; // 1 unidade = R$ 164,40
+
+/** Conta logada, configuração e sacola gravadas antes de abrir o app. */
+async function preparar(opcoes: { configuracao?: { chavePix: string; whatsapp: string }; sacola?: boolean } = {}) {
+  const repos = criarRepositoriosLocais(localStorage);
+  const conta = await repos.contas.criar({ nome: 'Ana', sobrenome: 'Souza', email: 'ana@ex.com', senha: 'segredo1' });
+  localStorage.setItem('encomendas:sessao-cliente', conta.id);
+  await repos.configuracao.salvar(opcoes.configuracao ?? { chavePix: 'pix@buffet.com', whatsapp: '11912345678' });
+  if (opcoes.sacola !== false) localStorage.setItem('encomendas:sacola', JSON.stringify([{ produtoId: TORTA, modo: 'unidades', quantidade: 1 }]));
+  return { repos, conta };
+}
+
+/** Pedido já registrado, para abrir direto a tela de encomenda recebida. */
+async function pedidoRegistrado(repos: Repositorios, conta: Conta): Promise<Pedido> {
+  return repos.pedidos.criar({
+    contaId: conta.id,
+    itens: [{ produtoId: TORTA, nome: 'Torta Mousse de Alho Poró', modo: 'unidades', quantidade: 1, precoAplicado: 164.4, valor: 164.4 }],
+    subtotal: 164.4,
+    total: 164.4,
+    formaDePagamento: 'pix',
+    situacaoDoPagamento: 'Aguardando pagamento',
+    situacaoDoPedido: 'Novo',
+    dados: { nomeCompleto: 'Ana Souza', email: 'ana@ex.com', whatsapp: '(11) 98765-4321' },
+    endereco: { cep: '01234-567', logradouro: 'Rua A', numero: '10', complemento: '', bairro: 'Centro', cidade: 'São Paulo', uf: 'SP' },
+  });
+}
+
+describe('finalizar encomenda', () => {
+  it('fluxo completo até a confirmação, sem marcar como pago', async () => {
+    const u = userEvent.setup();
+    const escrever = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { clipboard: { writeText: escrever } });
+    const { repos } = await preparar();
+    renderizarApp('/finalizar', { repositorios: repos });
+
+    expect(await screen.findByRole('heading', { name: 'Finalizar encomenda' })).toBeInTheDocument();
+    expect(await screen.findByLabelText('Nome completo')).toHaveValue('Ana Souza');
+    expect(screen.getByLabelText('E-mail')).toHaveValue('ana@ex.com');
+    await u.type(screen.getByLabelText('WhatsApp'), '11987654321');
+    expect(screen.getByLabelText('WhatsApp')).toHaveValue('(11) 98765-4321');
+    await u.click(screen.getByRole('button', { name: 'Continuar' }));
+
+    await u.type(await screen.findByLabelText('CEP'), '01234567');
+    expect(screen.getByLabelText('CEP')).toHaveValue('01234-567');
+    await u.type(screen.getByLabelText('Endereço'), 'Rua das Flores');
+    await u.type(screen.getByLabelText('Número'), '120');
+    await u.type(screen.getByLabelText('Bairro'), 'Centro');
+    await u.type(screen.getByLabelText('Cidade'), 'São Paulo');
+    await u.selectOptions(screen.getByLabelText('Estado'), 'SP');
+    await u.click(screen.getByRole('button', { name: 'Continuar' }));
+
+    expect(await screen.findByRole('radio', { name: /PIX/ })).toHaveAttribute('aria-checked', 'true');
+    await u.click(screen.getByRole('button', { name: 'Confirmar encomenda' }));
+
+    expect(await screen.findByRole('heading', { name: 'Encomenda recebida!' })).toBeInTheDocument();
+    expect(screen.getByText('#0001')).toBeInTheDocument();
+    expect(screen.getByText('Aguardamos a confirmação do pagamento.')).toBeInTheDocument();
+    const pedido = (await repos.pedidos.listar())[0];
+    expect(pedido.situacaoDoPagamento).toBe('Aguardando pagamento');
+    expect(pedido.situacaoDoPedido).toBe('Novo');
+    expect(pedido.formaDePagamento).toBe('pix');
+    expect(pedido.total).toBe(164.4);
+    expect(pedido.endereco.uf).toBe('SP');
+    const conta = await repos.contas.obter(pedido.contaId);
+    expect(conta?.dados?.whatsapp).toBe('(11) 98765-4321');
+    expect(conta?.endereco?.logradouro).toBe('Rua das Flores');
+    expect(JSON.parse(localStorage.getItem('encomendas:sacola') ?? '[]')).toEqual([]);
+
+    await u.click(screen.getByRole('button', { name: 'Copiar chave' }));
+    expect(escrever).toHaveBeenCalledWith('pix@buffet.com');
+    expect(await screen.findByText('Chave copiada')).toBeInTheDocument();
+  });
+
+  it('o link do WhatsApp leva o número do pedido e o valor', async () => {
+    const { repos, conta } = await preparar({ sacola: false });
+    const pedido = await pedidoRegistrado(repos, conta);
+    renderizarApp(`/pedido/${pedido.id}/recebido`, { repositorios: repos });
+    const link = await screen.findByRole('link', { name: 'Falar pelo WhatsApp' });
+    const href = link.getAttribute('href') ?? '';
+    expect(href).toContain('https://wa.me/5511912345678');
+    expect(href).toContain(encodeURIComponent('#0001'));
+    expect(href).toContain('R%24');
+    expect(href).toContain('164%2C40');
+    expect(link).toHaveAttribute('target', '_blank');
+  });
+
+  it('enviar comprovante muda o pagamento para "Comprovante enviado"', async () => {
+    const u = userEvent.setup();
+    const { repos, conta } = await preparar({ sacola: false });
+    const pedido = await pedidoRegistrado(repos, conta);
+    renderizarApp(`/pedido/${pedido.id}/recebido`, { repositorios: repos });
+
+    const grande = new File([new Uint8Array(TAMANHO_MAXIMO_DO_COMPROVANTE + 1)], 'grande.png', { type: 'image/png' });
+    await u.upload(await screen.findByLabelText('Enviar comprovante'), grande);
+    expect(await screen.findByText('Arquivo maior que 2 MB')).toBeInTheDocument();
+    expect((await repos.pedidos.obter(pedido.id))?.situacaoDoPagamento).toBe('Aguardando pagamento');
+
+    await u.upload(screen.getByLabelText('Enviar comprovante'), new File(['x'], 'pix.png', { type: 'image/png' }));
+    expect(await screen.findByText('Comprovante enviado. Vamos conferir e confirmar seu pedido.')).toBeInTheDocument();
+    expect(screen.queryByText('Aguardamos a confirmação do pagamento.')).toBeNull();
+    expect(screen.getByText('pix.png')).toBeInTheDocument();
+    expect(screen.getByLabelText('Trocar arquivo')).toBeInTheDocument();
+    const salvo = await repos.pedidos.obter(pedido.id);
+    expect(salvo?.situacaoDoPagamento).toBe('Comprovante enviado');
+    expect(salvo?.situacaoDoPedido).toBe('Novo');
+    expect(salvo?.comprovante?.conteudo).toMatch(/^data:image\/png;base64,/);
+  });
+
+  it('sem chave PIX configurada avisa que os dados virão em breve', async () => {
+    const { repos, conta } = await preparar({ sacola: false, configuracao: { chavePix: '', whatsapp: '' } });
+    const pedido = await pedidoRegistrado(repos, conta);
+    renderizarApp(`/pedido/${pedido.id}/recebido`, { repositorios: repos });
+    expect(await screen.findByText('Os dados de pagamento serão informados em breve.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Copiar chave' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Falar pelo WhatsApp' })).toBeNull();
+  });
+
+  it('campos obrigatórios bloqueiam o avanço', async () => {
+    const u = userEvent.setup();
+    const { repos } = await preparar();
+    renderizarApp('/finalizar', { repositorios: repos });
+    await screen.findByLabelText('Nome completo');
+    await u.click(screen.getByRole('button', { name: 'Continuar' }));
+    expect(screen.getByText('WhatsApp com DDD')).toBeInTheDocument();
+    expect(screen.queryByLabelText('CEP')).toBeNull();
+  });
+
+  it('sacola vazia volta para a loja', async () => {
+    const { repos } = await preparar({ sacola: false });
+    renderizarApp('/finalizar', { repositorios: repos });
+    expect(await screen.findByRole('heading', { name: 'Encomendas de Natal' })).toBeInTheDocument();
+  });
+});

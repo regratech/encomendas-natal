@@ -1,6 +1,9 @@
 import { Outlet, useRoutes } from 'react-router-dom';
+import { ExigeCliente } from '@/cliente/area-de-acesso';
+import { Confirmacao } from '@/cliente/confirmacao';
 import { CriarConta } from '@/cliente/criar-conta';
 import { Entrar } from '@/cliente/entrar';
+import { Finalizar } from '@/cliente/finalizar';
 import { Loja } from '@/cliente/loja';
 import { BarraDaSacola, ProvedorDaSacola } from '@/cliente/sacola';
 import { RecuperarSenha } from '@/cliente/recuperar-senha';
@@ -41,6 +44,13 @@ export function RotasDoApp() {
         { path: 'entrar', element: <Entrar /> },
         { path: 'criar-conta', element: <CriarConta /> },
         { path: 'recuperar-senha', element: <RecuperarSenha /> },
+        {
+          element: <ExigeCliente />,
+          children: [
+            { path: 'finalizar', element: <Finalizar /> },
+            { path: 'pedido/:id/recebido', element: <Confirmacao /> },
+          ],
+        },
         { path: '*', element: <Loja /> },
       ],
     },
