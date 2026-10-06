@@ -80,3 +80,32 @@ export function grupoDoPedido(p: Pick<Pedido, 'situacaoDoPagamento' | 'situacaoD
 
 - `npm test`, `npm run tipos`, `npm run build`; conferir no navegador (porta 4330, celular e desktop).
 - Criar o repositório **privado** `regratech/encomendas-natal` (`gh repo create regratech/encomendas-natal --private --source . --push`) e enviar `main`.
+
+---
+
+## Pedidos da dona durante a rodada (06/10/2026)
+
+- "na parte da tabela dos produtos deixe as planilhas organizadas na horizontal" → decisão dela: **a aba Produtos vira a planilha** (uma linha por produto, colunas lado a lado).
+- "arrume o campo de embalagem, está bugado" → feito na Task 4 (select cortado e janela com duas rolagens).
+- "no passo a passo estão os números repetidos (1 no círculo e outro 1 antes da frase); deixe só os do círculo".
+- "lembre sempre de deixar tudo elegante e intuitivo em todas as partes".
+
+### Task 6: Aba Produtos como a planilha
+
+**Files:** `src/adm/produtos.tsx`, `src/adm/produtos.test.tsx` (a página do produto `produto-adm.tsx` continua existindo, aberta pelo nome).
+
+- Uma seção por categoria (título `sobretitulo`), cada uma com uma tabela horizontal: uma linha por produto e as colunas da planilha lado a lado, nesta ordem: Produto (link para a página do produto) · UND · Por pax ✎ · Peso unitário ✎ (g) · Peso da receita (g) · Rendimento · Custo (da receita) · Mark up · % de venda ✎ · Lucro por item · Custo sem embalagem · Embalagem ✎ (select "Nome · R$ x" + "Sem embalagem") · Valor total unitário · Valor por pessoa (PAX 10) · Valor sugerido de venda. Rodapé de cada categoria como na planilha: soma de Custo, Custo sem embalagem e Valor sugerido.
+- Os 3 campos e a embalagem editáveis direto na linha (mesmas validações e mensagens, salva ao sair do campo, relendo o produto guardado e mudando só o campo; "Salvo" discreto). Nenhum outro campo editável.
+- Tabela com primeira coluna (Produto) fixa (`sticky left-0`) e rolagem lateral dentro do cartão; cabeçalho com nomes curtos e `title` com o nome completo; números alinhados à direita (`numeros`); linhas zebradas suaves.
+- Testes: as colunas na ordem; editar % de venda na linha grava e muda o Valor total unitário da linha; só 3 spinbuttons + 1 select por linha; o link do nome abre a página do produto.
+- Commit `feat(adm): aba Produtos como a planilha, com as colunas na horizontal`.
+
+### Task 7: Passo a passo sem número repetido e ajustes finais
+
+**Files:** `scripts/ligar-preparos.mjs` (ou script próprio) + `src/dados/semente/receitas.json`, `src/adm/passo-a-passo.tsx`, `src/cliente/cartao-do-produto.tsx`, `src/cliente/confirmacao.tsx`, `src/adm/entregas.tsx`, `src/adm/pedidos.tsx`, testes.
+
+- Passos: tirar o número do começo do texto ("1. ", "2) ", "3 - ") na semente (script idempotente) e também ao mostrar e ao salvar (função `semNumeroInicial` em `src/dominio`), para receitas já guardadas no navegador. Só fica o número do círculo. Teste com "1. Cortar o tomate" → "Cortar o tomate".
+- Loja: sem foto, em vez da inicial, um ícone discreto por categoria (lucide: Tortas `PieChart`→ usar `CakeSlice`, Saladas `Salad`, Pratos Principais `UtensilsCrossed`, Acompanhamentos `Croissant`, Sobremesas `IceCreamCone`), mesmo bloco suave, decorativo.
+- Confirmação: título do endereço "Endereço de entrega".
+- Kanban: ignorar arrastar enquanto um movimento está salvando; pílulas da aba Pedidos num `role="group"` com `aria-label="Grupos de pedidos"`; cabeçalho da coluna de entrega na lista de pedidos "Entrega".
+- Commit `fix(…): passo a passo sem número repetido e ajustes finais de elegância`.
