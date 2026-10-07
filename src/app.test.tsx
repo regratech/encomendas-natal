@@ -12,4 +12,14 @@ describe('rotas', () => {
     renderizarApp('/adm');
     expect(screen.getByText('Administração')).toBeInTheDocument();
   });
+  it('a logo da Regra 3 está no topo da loja e do ADM, com a versão clara para o modo escuro', () => {
+    const { unmount } = renderizarApp('/');
+    const logo = screen.getByAltText('Regra 3');
+    expect(logo).toHaveAttribute('src', '/logo-regra3-escuro.png');
+    expect(logo.closest('picture')?.querySelector('source')).toHaveAttribute('srcset', '/logo-regra3-claro.png');
+    expect(screen.queryByText('R3')).not.toBeInTheDocument();
+    unmount();
+    renderizarApp('/adm');
+    expect(screen.getAllByAltText('Regra 3').length).toBeGreaterThanOrEqual(1);
+  });
 });

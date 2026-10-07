@@ -42,6 +42,7 @@ describe('ADM: acesso, painel e pedidos', () => {
     renderizarApp('/adm/pedidos');
     expect(await screen.findByRole('heading', { name: 'Acesso administrativo' })).toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'Áreas da administração' })).not.toBeInTheDocument();
+    expect(screen.getAllByAltText('Regra 3')).toHaveLength(2); // topo + acima do cartão
   });
 
   it('senha errada mostra o erro; com o acesso de teste entra no painel em Pedidos', async () => {

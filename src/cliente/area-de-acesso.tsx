@@ -1,15 +1,21 @@
 import type { ReactNode } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useSessaoCliente } from '@/autenticacao/sessao';
+import { Logo } from '@/componentes/logo';
 import { Carregando } from '@/componentes/pagina';
 
-/** Cartão centralizado das telas de acesso (entrar, criar conta, recuperar senha). */
+/** Logo centralizada e, abaixo dela, o cartão das telas de acesso (entrar, criar conta, recuperar senha). */
 export function CartaoDeAcesso({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
-    <section className="cartao mx-auto mt-10 max-w-sm p-6 sm:p-8">
-      <h1 className="mb-6 text-[24px] font-semibold leading-tight">{titulo}</h1>
-      {children}
-    </section>
+    <div className="mx-auto mt-8 max-w-sm sm:mt-12">
+      <div className="mb-6 flex justify-center">
+        <Logo altura={36} />
+      </div>
+      <section className="cartao p-6 sm:p-8">
+        <h1 className="mb-6 text-[24px] font-semibold leading-tight">{titulo}</h1>
+        {children}
+      </section>
+    </div>
   );
 }
 

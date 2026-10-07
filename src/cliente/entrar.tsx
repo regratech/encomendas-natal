@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useSessaoCliente } from '@/autenticacao/sessao';
 import { Campo } from '@/componentes/campo';
+import { EntrarComGoogle } from '@/componentes/entrar-com-google';
 import { Alerta } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { emailValido } from '@/dominio/contas';
@@ -69,7 +70,8 @@ export function Entrar() {
         ou
         <span className="h-px flex-1 bg-border" />
       </div>
-      <Button asChild variant="outline" size="lg" className="w-full">
+      <EntrarComGoogle texto="Entrar com o Google" />
+      <Button asChild variant="outline" size="lg" className="mt-2 w-full">
         <Link to="/criar-conta" state={state}>
           Criar conta
         </Link>

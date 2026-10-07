@@ -2,6 +2,7 @@ import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useSessaoCliente } from '@/autenticacao/sessao';
 import { Campo } from '@/componentes/campo';
+import { EntrarComGoogle } from '@/componentes/entrar-com-google';
 import { Alerta } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { emailValido } from '@/dominio/contas';
@@ -54,6 +55,12 @@ export function CriarConta() {
           Criar conta
         </Button>
       </form>
+      <div className="my-4 flex items-center gap-3 text-[13px] text-muted-foreground">
+        <span className="h-px flex-1 bg-border" />
+        ou
+        <span className="h-px flex-1 bg-border" />
+      </div>
+      <EntrarComGoogle texto="Criar conta com o Google" />
       <p className="mt-4 text-center">
         <Button asChild variant="link" size="sm">
           <Link to="/entrar" state={state}>

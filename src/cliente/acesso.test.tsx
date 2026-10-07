@@ -54,4 +54,16 @@ describe('acesso do cliente', () => {
     expect(await screen.findByText(/Se houver conta com esse e-mail/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Voltar para entrar' })).toBeInTheDocument();
   });
+
+  it('Entrar e Criar conta mostram a logo acima do cartão e o botão do Google desligado', () => {
+    const { unmount } = renderizarApp('/entrar');
+    expect(screen.getAllByAltText('Regra 3')).toHaveLength(2); // topo + acima do cartão
+    expect(screen.getByRole('button', { name: 'Entrar com o Google' })).toBeDisabled();
+    expect(screen.getByText('Disponível em breve')).toBeInTheDocument();
+    unmount();
+    renderizarApp('/criar-conta');
+    expect(screen.getAllByAltText('Regra 3')).toHaveLength(2);
+    expect(screen.getByRole('button', { name: 'Criar conta com o Google' })).toBeDisabled();
+    expect(screen.getByText('Disponível em breve')).toBeInTheDocument();
+  });
 });
