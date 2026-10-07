@@ -17,7 +17,7 @@ import { useAvisoDeSair, useRascunhoDoProduto } from './rascunho-do-produto';
  * cartões brancos com ícone num círculo, tabelas limpas e rodapé fixo. No celular ocupa quase a tela toda, com uma
  * rolagem só (a do conteúdo) e o rodapé sempre à vista.
  */
-const ESTILO = {
+export const ESTILO = {
   janela: cn(
     'flex h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-2xl flex-col gap-0 overflow-hidden border-border bg-muted p-0 sm:h-auto sm:max-h-[92vh] sm:w-[calc(100%-2rem)]',
     // o X de fechar, redondo e branco, como no Gerador

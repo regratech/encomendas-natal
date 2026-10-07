@@ -2,8 +2,8 @@ import { normalizarNome, pesoDoPreparo, porUnidade, type TabelaDePrecos } from '
 import type { Pedido } from './pedidos';
 import type { Produto, Receita } from './produtos';
 
-/** Um produto na lista de produção do dia. */
-export interface ProdutoDoDia {
+/** Um produto na lista de produção. */
+export interface ProdutoDaProducao {
   produtoId: string;
   nome: string;
   unidades: number;
@@ -13,14 +13,13 @@ export interface ProdutoDoDia {
 }
 
 /**
- * Soma, por produto, o que foi pedido para a data (fora da lixeira). `data` null = pedidos sem data.
- * Com `soConfirmados`, só os pedidos com pagamento confirmado. Em ordem de nome.
+ * Soma, por produto, o que ainda está para produzir: os pedidos fora da lixeira que ainda não foram entregues, sem
+ * data e sem filtro de pagamento (decisão de 07/10/2026). Em ordem de nome.
  */
-export function produtosDoDia(pedidos: readonly Pedido[], data: string | null, opcoes: { soConfirmados?: boolean } = {}): ProdutoDoDia[] {
-  const porProduto = new Map<string, ProdutoDoDia>();
+export function produtosDaProducao(pedidos: readonly Pedido[]): ProdutoDaProducao[] {
+  const porProduto = new Map<string, ProdutoDaProducao>();
   for (const p of pedidos) {
-    if (p.excluidoEm || (p.entrega?.data ?? null) !== data) continue;
-    if (opcoes.soConfirmados && p.situacaoDoPagamento !== 'Confirmado') continue;
+    if (p.excluidoEm || p.situacaoDaEntrega === 'Entregue') continue;
     const contados = new Set<string>();
     for (const i of p.itens) {
       const linha = porProduto.get(i.produtoId) ?? { produtoId: i.produtoId, nome: i.nome, unidades: 0, pessoas: 0, pedidos: 0 };
@@ -38,7 +37,7 @@ export function produtosDoDia(pedidos: readonly Pedido[], data: string | null, o
  * Quantas unidades (receitas do produto) produzir: só as pedidas por unidade.
  * REGRA PENDENTE: como converter pedidos antigos por pessoa em produção; até lá ficam fora da lista de compras.
  */
-export function unidadesParaProducao(l: Pick<ProdutoDoDia, 'unidades'>): number {
+export function unidadesParaProducao(l: Pick<ProdutoDaProducao, 'unidades'>): number {
   return l.unidades;
 }
 
@@ -113,17 +112,17 @@ export function ingredientesParaComprar(
   return { linhas, total: linhas.reduce((s, l) => s + l.custo, 0), semReceita };
 }
 
-/** Um produto do dia com os ingredientes necessários para as unidades pedidas dele. */
-export interface ProdutoComIngredientes extends ProdutoDoDia {
+/** Um produto da produção com os ingredientes necessários para as unidades pedidas dele. */
+export interface ProdutoComIngredientes extends ProdutoDaProducao {
   ingredientes: ListaDeCompras;
 }
 
-/** Para cada produto do dia, os ingredientes só dele (`ingredientesParaComprar` com as unidades daquele produto). */
+/** Para cada produto da produção, os ingredientes só dele (`ingredientesParaComprar` com as unidades daquele produto). */
 export function ingredientesPorProduto(
-  doDia: readonly ProdutoDoDia[],
+  producao: readonly ProdutoDaProducao[],
   produtos: readonly Produto[],
   receitas: readonly Receita[],
   precos: TabelaDePrecos,
 ): ProdutoComIngredientes[] {
-  return doDia.map((l) => ({ ...l, ingredientes: ingredientesParaComprar({ [l.produtoId]: unidadesParaProducao(l) }, produtos, receitas, precos) }));
+  return producao.map((l) => ({ ...l, ingredientes: ingredientesParaComprar({ [l.produtoId]: unidadesParaProducao(l) }, produtos, receitas, precos) }));
 }

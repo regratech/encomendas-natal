@@ -11,8 +11,8 @@ type Usuario = ReturnType<typeof userEvent.setup>;
 
 const LIMAO = { produtoId: 'torta-de-limao-com-merengue-tostado-20cm', nome: 'Torta de Limão com Merengue Tostado - 20cm' };
 const ALHO = { produtoId: 'torta-mousse-de-alho-poro', nome: 'Torta Mousse de Alho Poró' };
-const ORIGEM_LIMAO = `2026-12-24::${LIMAO.produtoId}`;
-const ORIGEM_ALHO = `2026-12-24::${ALHO.produtoId}`;
+const ORIGEM_LIMAO = `produto:${LIMAO.produtoId}`;
+const ORIGEM_ALHO = `produto:${ALHO.produtoId}`;
 
 async function entrarNoAdm(u: Usuario) {
   await u.type(await screen.findByLabelText('E-mail'), ACESSO_ADM.email);
@@ -40,18 +40,33 @@ beforeEach(() => vi.spyOn(relogio, 'agora').mockReturnValue(new Date(2026, 11, 2
 afterEach(() => vi.restoreAllMocks());
 
 const produtoNaLista = (nome: RegExp) => within(screen.getByRole('list', { name: 'Produtos' })).getByRole('listitem', { name: nome });
-/** Abre o produto (se fechado) e devolve a tabela de ingredientes necessários dele. */
+/** A janela aberta do produto. */
+const janela = () => screen.getByRole('dialog');
+/** Fecha a janela do produto (o botão "Fechar" do rodapé), se houver uma aberta. */
+async function fecharJanela(u: Usuario) {
+  const aberta = screen.queryByRole('dialog');
+  if (!aberta) return;
+  const botoes = within(aberta).getAllByRole('button', { name: 'Fechar' });
+  await u.click(botoes[botoes.length - 1]);
+}
+/** Abre a janela do produto (fechando a de outro, se aberta) e devolve a tabela de ingredientes necessários dele. */
 async function ingredientesDe(u: Usuario, nome: RegExp) {
-  await screen.findByRole('list', { name: 'Produtos' });
-  const fechado = within(produtoNaLista(nome)).queryByRole('button', { expanded: false });
-  if (fechado) await u.click(fechado);
-  return within(produtoNaLista(nome)).getByRole('table', { name: /^Ingredientes necessários/ });
+  const aberta = screen.queryByRole('dialog');
+  if (aberta && !within(aberta).queryByRole('heading', { name: nome, level: 2 })) await fecharJanela(u);
+  if (!screen.queryByRole('dialog')) {
+    await screen.findByRole('list', { name: 'Produtos' });
+    await u.click(within(produtoNaLista(nome)).getByRole('button'));
+  }
+  return within(await screen.findByRole('dialog')).getByRole('table', { name: /^Ingredientes necessários/ });
 }
 const linhaEm = (tabela: HTMLElement, nome: RegExp) => within(tabela).getByRole('row', { name: nome });
 const linhaDaLista = (nome: RegExp) => within(screen.getByRole('table', { name: 'Lista de compras' })).getByRole('row', { name: nome });
-const irPara = (u: Usuario, area: string) => u.click(within(screen.getByRole('navigation', { name: 'Áreas da administração' })).getByRole('link', { name: area }));
+async function irPara(u: Usuario, area: string) {
+  await fecharJanela(u);
+  await u.click(within(screen.getByRole('navigation', { name: 'Áreas da administração' })).getByRole('link', { name: area }));
+}
 
-describe('ADM: Produção → Lista de compras (ingredientes dentro de cada produto)', () => {
+describe('ADM: Produção → Lista de compras (ingredientes na janela de cada produto)', () => {
   it('marcar Falta num produto põe na lista na hora; o mesmo ingrediente noutro produto soma num item só, com duas origens', async () => {
     const u = userEvent.setup();
     const repos = criarRepositoriosLocais(localStorage);
@@ -66,6 +81,7 @@ describe('ADM: Produção → Lista de compras (ingredientes dentro de cada prod
     expect(within(linhaEm(limao, /Manteiga sem sal/)).getByText('116,7 g')).toBeInTheDocument();
     await u.click(within(limao).getByRole('checkbox', { name: 'Falta: Manteiga sem sal' }));
     expect(await within(linhaEm(limao, /Manteiga sem sal/)).findByText('Na lista de compras')).toBeInTheDocument();
+    await fecharJanela(u);
     expect(within(produtoNaLista(/Torta de Limão/)).getByText('1 em falta')).toBeInTheDocument();
 
     // produto B (Alho Poró) usa a mesma manteiga: lá continua Disponível até marcar
@@ -75,8 +91,10 @@ describe('ADM: Produção → Lista de compras (ingredientes dentro de cada prod
     expect(await within(linhaEm(alho, /manteiga sem sal/i)).findByText('Na lista de compras')).toBeInTheDocument();
 
     // "Marcar todos" no produto A: a manteiga não duplica
-    await u.click(within(produtoNaLista(/Torta de Limão/)).getByRole('button', { name: 'Marcar todos como faltando' }));
-    expect(await within(linhaEm(limao, /Claras/)).findByText('Na lista de compras')).toBeInTheDocument();
+    const limaoDeNovo = await ingredientesDe(u, /Torta de Limão/);
+    await u.click(within(janela()).getByRole('button', { name: 'Marcar todos como faltando' }));
+    expect(await within(linhaEm(limaoDeNovo, /Claras/)).findByText('Na lista de compras')).toBeInTheDocument();
+    await fecharJanela(u);
 
     const manteiga = (await repos.compras.listar()).filter((i) => i.chave === 'manteiga sem sal');
     expect(manteiga).toHaveLength(1);
@@ -87,31 +105,10 @@ describe('ADM: Produção → Lista de compras (ingredientes dentro de cada prod
     expect(within(screen.getByRole('table', { name: 'Lista de compras' })).getAllByRole('row', { name: /manteiga sem sal/i })).toHaveLength(1);
     expect(within(linhaDaLista(/Manteiga sem sal/i)).getByText('263,7 g')).toBeInTheDocument();
     expect(
-      await within(linhaDaLista(/Manteiga sem sal/i)).findByText('qui, 24/12 (Torta de Limão com Merengue Tostado - 20cm, Torta Mousse de Alho Poró)'),
+      await within(linhaDaLista(/Manteiga sem sal/i)).findByText('Torta de Limão com Merengue Tostado - 20cm, Torta Mousse de Alho Poró'),
     ).toBeInTheDocument();
     expect(within(linhaDaLista(/Claras/)).getByText('140 g')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Imprimir' })).toBeInTheDocument();
-  });
-
-  it('outra data soma no mesmo item, com a data dela', async () => {
-    const u = userEvent.setup();
-    const repos = criarRepositoriosLocais(localStorage);
-    await criarPedido(repos, 2, '2026-12-24');
-    await criarPedido(repos, 1, '2026-12-31');
-    renderizarApp('/adm/producao', { repositorios: repos });
-    await entrarNoAdm(u);
-    await u.click(within(await ingredientesDe(u, /Torta de Limão/)).getByRole('checkbox', { name: 'Falta: Açúcar refinado' }));
-    expect(await within(linhaEm(await ingredientesDe(u, /Torta de Limão/), /Açúcar refinado/)).findByText('Na lista de compras')).toBeInTheDocument();
-    await u.selectOptions(screen.getByLabelText('Data'), '2026-12-31');
-    const dia31 = await ingredientesDe(u, /Torta de Limão/);
-    expect(within(linhaEm(dia31, /Açúcar refinado/)).getByText('Disponível')).toBeInTheDocument();
-    await u.click(within(dia31).getByRole('checkbox', { name: 'Falta: Açúcar refinado' }));
-    expect(await within(linhaEm(dia31, /Açúcar refinado/)).findByText('Na lista de compras')).toBeInTheDocument();
-
-    await irPara(u, 'Lista de compras');
-    expect(within(await screen.findByRole('table', { name: 'Lista de compras' })).getAllByRole('row', { name: /Açúcar refinado/ })).toHaveLength(1);
-    expect(within(linhaDaLista(/Açúcar refinado/)).getByText('840 g')).toBeInTheDocument();
-    expect(await within(linhaDaLista(/Açúcar refinado/)).findByText(/^qui, 24\/12 \(Torta de Limão.*\) · qui, 31\/12 \(Torta de Limão.*\)$/)).toBeInTheDocument();
   });
 
   it('desmarcar num produto tira só a origem daquele produto', async () => {
@@ -165,48 +162,180 @@ describe('ADM: Produção → Lista de compras (ingredientes dentro de cada prod
     expect(within(linhaEm(limaoDeNovo, /Manteiga sem sal/)).getByText('Disponível')).toBeInTheDocument();
   });
 
-  it('dados antigos (origem só da data) continuam: valem em todos os produtos da data; desmarcar num produto mantém os outros', async () => {
+  it('dados antigos (origens com data) passam para a origem do produto; a marca só da data vale para todos; desmarcar num produto mantém os outros', async () => {
     const u = userEvent.setup();
     const repos = criarRepositoriosLocais(localStorage);
     await criarPedido(repos, 2, '2026-12-24');
     await criarPedido(repos, 1, '2026-12-24', ALHO);
-    await criarPedido(repos, 1); // sem data
-    await repos.compras.adicionar({ nome: 'Manteiga sem sal', unidade: 'g', quantidade: 263.7 }, '2026-12-24');
-    await repos.compras.adicionar({ nome: 'Claras', unidade: 'g', quantidade: 70 }, 'sem-data');
+    localStorage.setItem(
+      'encomendas:lista-de-compras',
+      JSON.stringify([
+        { chave: 'manteiga sem sal', nome: 'Manteiga sem sal', partes: [{ origem: '2026-12-24', unidade: 'g', quantidade: 263.7 }] },
+        {
+          chave: 'claras',
+          nome: 'Claras',
+          partes: [
+            { origem: `2026-12-24::${LIMAO.produtoId}`, unidade: 'g', quantidade: 100 },
+            { origem: `sem-data::${LIMAO.produtoId}`, unidade: 'g', quantidade: 40 },
+          ],
+        },
+      ]),
+    );
+    localStorage.setItem(
+      'encomendas:producao-faltas',
+      JSON.stringify({ '2026-12-24': ['manteiga sem sal|g'], [`2026-12-24::${LIMAO.produtoId}`]: ['claras|g'], [`sem-data::${LIMAO.produtoId}`]: ['claras|g'] }),
+    );
     renderizarApp('/adm/compras', { repositorios: repos });
     await entrarNoAdm(u);
-    expect(within(await screen.findByRole('table', { name: 'Lista de compras' })).getByText('qui, 24/12')).toBeInTheDocument();
-    expect(within(linhaDaLista(/Claras/)).getByText('Sem data')).toBeInTheDocument();
+    // a origem mostra só os nomes dos produtos; as duas partes antigas do Limão somam numa só
+    await screen.findByRole('table', { name: 'Lista de compras' });
+    expect(within(linhaDaLista(/Claras/)).getByText('140 g')).toBeInTheDocument();
+    expect(await within(linhaDaLista(/Claras/)).findByText('Torta de Limão com Merengue Tostado - 20cm')).toBeInTheDocument();
+    expect(within(linhaDaLista(/Manteiga sem sal/)).getByText('263,7 g')).toBeInTheDocument();
+    expect(screen.queryByText(/24\/12|Sem data/)).not.toBeInTheDocument();
 
     await irPara(u, 'Ingredientes');
-    const limao = await ingredientesDe(u, /Torta de Limão/);
     const alho = await ingredientesDe(u, /Alho Poró/);
-    expect(within(linhaEm(limao, /Manteiga sem sal/)).getByText('Na lista de compras')).toBeInTheDocument();
     expect(within(linhaEm(alho, /manteiga sem sal/i)).getByText('Na lista de compras')).toBeInTheDocument();
+    const limao = await ingredientesDe(u, /Torta de Limão/);
+    expect(within(linhaEm(limao, /Claras/)).getByText('Na lista de compras')).toBeInTheDocument();
+    expect(within(linhaEm(limao, /Manteiga sem sal/)).getByText('Na lista de compras')).toBeInTheDocument();
 
-    // desmarcar no Limão: sai a marca do dia; o Alho Poró continua na lista, agora com a origem dele (147 g)
+    // desmarcar no Limão: sai a marca antiga; o Alho Poró continua na lista, agora com a origem dele (147 g)
     await u.click(within(limao).getByRole('checkbox', { name: 'Falta: Manteiga sem sal' }));
     expect(await within(linhaEm(limao, /Manteiga sem sal/)).findByText('Disponível')).toBeInTheDocument();
-    expect(within(linhaEm(alho, /manteiga sem sal/i)).getByText('Na lista de compras')).toBeInTheDocument();
+    expect(within(linhaEm(await ingredientesDe(u, /Alho Poró/), /manteiga sem sal/i)).getByText('Na lista de compras')).toBeInTheDocument();
     const manteiga = (await repos.compras.listar()).find((i) => i.chave === 'manteiga sem sal');
     expect(manteiga?.partes.map((p) => [p.origem, Math.round(p.quantidade)])).toEqual([[ORIGEM_ALHO, 147]]);
-
-    // "Sem data" antigo também continua
-    await u.selectOptions(screen.getByLabelText('Data'), 'sem-data');
-    const semData = await ingredientesDe(u, /Torta de Limão/);
-    expect(within(linhaEm(semData, /Claras/)).getByText('Na lista de compras')).toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem('encomendas:producao-faltas') ?? '{}')).toEqual({ [ORIGEM_LIMAO]: ['claras|g'], [ORIGEM_ALHO]: ['manteiga sem sal|g'] });
   });
 
   it('falta marcada com o item fora da lista aparece como "Falta"; lista vazia avisa', async () => {
     const u = userEvent.setup();
     const repos = criarRepositoriosLocais(localStorage);
     await criarPedido(repos, 2, '2026-12-24');
-    localStorage.setItem('encomendas:producao-faltas', JSON.stringify({ '2026-12-24': ['claras|g'] }));
+    localStorage.setItem('encomendas:producao-faltas', JSON.stringify({ [ORIGEM_LIMAO]: ['claras|g'] }));
     renderizarApp('/adm/producao', { repositorios: repos });
     await entrarNoAdm(u);
     const limao = await ingredientesDe(u, /Torta de Limão/);
     expect(within(linhaEm(limao, /Claras/)).getByText('Falta')).toBeInTheDocument();
+    await fecharJanela(u);
     await u.click(screen.getByRole('link', { name: 'Ver lista de compras' }));
     expect(await screen.findByText('Nenhum ingrediente na lista.')).toBeInTheDocument();
+  });
+
+  it('marcar como comprado: sai da lista, fica em "Comprados" (fechado) e na Produção aparece "Comprado"; não volta sozinho; desfazer devolve', async () => {
+    const u = userEvent.setup();
+    const repos = criarRepositoriosLocais(localStorage);
+    await criarPedido(repos, 2, '2026-12-24');
+    renderizarApp('/adm/producao', { repositorios: repos });
+    await entrarNoAdm(u);
+    const limao = await ingredientesDe(u, /Torta de Limão/);
+    await u.click(within(limao).getByRole('checkbox', { name: 'Falta: Claras' }));
+    expect(await within(linhaEm(limao, /Claras/)).findByText('Na lista de compras')).toBeInTheDocument();
+
+    await irPara(u, 'Lista de compras');
+    await screen.findByRole('table', { name: 'Lista de compras' });
+    await u.click(screen.getByRole('button', { name: 'Marcar como comprado: Claras' }));
+    expect(await screen.findByText('Nenhum ingrediente na lista.')).toBeInTheDocument();
+    const comprados = screen.getByRole('button', { name: /Comprados/ });
+    expect(comprados).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('table', { name: 'Comprados' })).not.toBeInTheDocument();
+    await u.click(comprados);
+    expect(within(screen.getByRole('table', { name: 'Comprados' })).getByRole('row', { name: /Claras/ })).toHaveTextContent('140 g');
+
+    // na Produção: "Comprado", marcado e travado; reabrir a página não traz de volta para a lista
+    await irPara(u, 'Ingredientes');
+    const depois = await ingredientesDe(u, /Torta de Limão/);
+    expect(within(linhaEm(depois, /Claras/)).getByText('Comprado')).toHaveClass('text-success');
+    expect(within(depois).getByRole('checkbox', { name: 'Falta: Claras' })).toBeChecked();
+    expect(within(depois).getByRole('checkbox', { name: 'Falta: Claras' })).toBeDisabled();
+    await fecharJanela(u);
+    expect(within(produtoNaLista(/Torta de Limão/)).queryByText(/em falta/)).not.toBeInTheDocument();
+    await irPara(u, 'Lista de compras');
+    expect(await screen.findByText('Nenhum ingrediente na lista.')).toBeInTheDocument();
+
+    // desfazer: volta inteiro para a lista e, na Produção, para "Na lista de compras"
+    await u.click(screen.getByRole('button', { name: /Comprados/ }));
+    await u.click(screen.getByRole('button', { name: 'Desfazer: Claras' }));
+    expect(within(await screen.findByRole('table', { name: 'Lista de compras' })).getByRole('row', { name: /Claras/ })).toHaveTextContent('140 g');
+    expect(screen.queryByRole('button', { name: /Comprados/ })).not.toBeInTheDocument();
+    await irPara(u, 'Ingredientes');
+    expect(within(linhaEm(await ingredientesDe(u, /Torta de Limão/), /Claras/)).getByText('Na lista de compras')).toBeInTheDocument();
+  });
+
+  it('nova necessidade depois da compra: mais pedidos do mesmo produto ou outro produto voltam à lista só com o que falta', async () => {
+    const u = userEvent.setup();
+    const repos = criarRepositoriosLocais(localStorage);
+    await criarPedido(repos, 2, '2026-12-24');
+    await criarPedido(repos, 1, '2026-12-24', ALHO);
+    await repos.compras.adicionar({ nome: 'Açúcar refinado', unidade: 'g', quantidade: 560 }, ORIGEM_LIMAO);
+    await repos.compras.adicionar({ nome: 'Manteiga sem sal', unidade: 'g', quantidade: 116.7 }, ORIGEM_LIMAO);
+    await repos.compras.comprar('acucar refinado');
+    await repos.compras.comprar('manteiga sem sal');
+    // chega mais uma torta de limão (outra data, mas a produção não tem data)
+    await criarPedido(repos, 1, '2026-12-31');
+    renderizarApp('/adm/producao', { repositorios: repos });
+    await entrarNoAdm(u);
+
+    // a linha marcada do Limão passa a pedir 840 g: entra só a diferença (280 g)
+    const limao = await ingredientesDe(u, /Torta de Limão/);
+    expect(await within(linhaEm(limao, /Açúcar refinado/)).findByText('Na lista de compras')).toBeInTheDocument();
+    // o Alho Poró usa a mesma manteiga: marcar entra só a parte dele
+    const alho = await ingredientesDe(u, /Alho Poró/);
+    expect(within(linhaEm(alho, /manteiga sem sal/i)).getByText('Disponível')).toBeInTheDocument();
+    await u.click(within(alho).getByRole('checkbox', { name: 'Falta: manteiga sem sal' }));
+    expect(await within(linhaEm(alho, /manteiga sem sal/i)).findByText('Na lista de compras')).toBeInTheDocument();
+
+    await irPara(u, 'Lista de compras');
+    await screen.findByRole('table', { name: 'Lista de compras' });
+    expect(linhaDaLista(/Açúcar refinado/)).toHaveTextContent('280 g');
+    expect(within(linhaDaLista(/Açúcar refinado/)).getByText('Torta de Limão com Merengue Tostado - 20cm')).toBeInTheDocument();
+    // a manteiga pendente: o que falta do Limão (3ª torta) e a parte do Alho Poró
+    expect(within(linhaDaLista(/manteiga sem sal/i)).getByText('Torta de Limão com Merengue Tostado - 20cm, Torta Mousse de Alho Poró')).toBeInTheDocument();
+    await u.click(screen.getByRole('button', { name: /Comprados/ }));
+    const comprados = screen.getByRole('table', { name: 'Comprados' });
+    expect(within(comprados).getByRole('row', { name: /Açúcar refinado/ })).toHaveTextContent('560 g');
+    expect(within(comprados).getByRole('row', { name: /Manteiga sem sal/i })).toHaveTextContent('116,7 g');
+    const manteiga = (await repos.compras.listar()).find((i) => i.chave === 'manteiga sem sal');
+    expect(manteiga?.partes.map((p) => [p.origem, Math.round(p.quantidade), p.comprada ? Math.round(p.comprada) : null])).toEqual([
+      [ORIGEM_LIMAO, 175, 117],
+      [ORIGEM_ALHO, 147, null],
+    ]);
+  });
+
+  it('"Desmarcar todos" num produto desmarca só os dele, tira da lista só as origens dele e o comprado continua comprado', async () => {
+    const u = userEvent.setup();
+    const repos = criarRepositoriosLocais(localStorage);
+    await criarPedido(repos, 2, '2026-12-24');
+    await criarPedido(repos, 1, '2026-12-24', ALHO);
+    await repos.compras.adicionar({ nome: 'Claras', unidade: 'g', quantidade: 140 }, ORIGEM_LIMAO);
+    await repos.compras.comprar('claras');
+    await repos.compras.adicionar({ nome: 'manteiga sem sal', unidade: 'g', quantidade: 147 }, ORIGEM_ALHO);
+    renderizarApp('/adm/producao', { repositorios: repos });
+    await entrarNoAdm(u);
+
+    const limao = await ingredientesDe(u, /Torta de Limão/);
+    expect(within(janela()).queryByRole('button', { name: 'Desmarcar todos' })).not.toBeInTheDocument();
+    await u.click(within(janela()).getByRole('button', { name: 'Marcar todos como faltando' }));
+    expect(await within(linhaEm(limao, /Açúcar refinado/)).findByText('Na lista de compras')).toBeInTheDocument();
+    expect(within(janela()).queryByRole('button', { name: 'Marcar todos como faltando' })).not.toBeInTheDocument();
+
+    await u.click(within(janela()).getByRole('button', { name: 'Desmarcar todos' }));
+    expect(await within(linhaEm(limao, /Açúcar refinado/)).findByText('Disponível')).toBeInTheDocument();
+    expect(within(limao).getByRole('checkbox', { name: 'Falta: Açúcar refinado' })).not.toBeChecked();
+    expect(within(linhaEm(limao, /Manteiga sem sal/)).getByText('Disponível')).toBeInTheDocument();
+    expect(within(linhaEm(limao, /Claras/)).getByText('Comprado')).toBeInTheDocument();
+    expect(within(janela()).queryByRole('button', { name: 'Desmarcar todos' })).not.toBeInTheDocument();
+    // o outro produto fica como estava
+    const alho = await ingredientesDe(u, /Alho Poró/);
+    expect(within(linhaEm(alho, /manteiga sem sal/i)).getByText('Na lista de compras')).toBeInTheDocument();
+    expect(within(janela()).getByRole('button', { name: 'Desmarcar todos' })).toBeInTheDocument();
+
+    const lista = await repos.compras.listar();
+    expect(lista.map((i) => [i.chave, i.partes.map((p) => [p.origem, Math.round(p.quantidade), p.comprada ?? null])])).toEqual([
+      ['claras', [[ORIGEM_LIMAO, 140, 140]]],
+      ['manteiga sem sal', [[ORIGEM_ALHO, 147, null]]],
+    ]);
   });
 });

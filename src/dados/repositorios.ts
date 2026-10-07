@@ -1,6 +1,21 @@
 import { resumoDaSenha } from '@/autenticacao/senha';
 import { normalizarNome, type TabelaDePrecos } from '@/dominio/custos';
-import { adicionarNaLista, chaveDoIngrediente, porFalta, tirarFalta, tirarFaltasDoItem, tirarOrigem, type FaltasDaProducao, type ItemDaLista, type OrigemDaCompra } from '@/dominio/compras';
+import {
+  adicionarNaLista,
+  chaveDoIngrediente,
+  desfazerCompra,
+  marcarComoComprado,
+  migrarFaltas,
+  migrarLista,
+  porFalta,
+  tirarFalta,
+  tirarFaltasDoItem,
+  tirarItem,
+  tirarOrigem,
+  type FaltasDaProducao,
+  type ItemDaLista,
+  type OrigemDaCompra,
+} from '@/dominio/compras';
 import type { DadosPessoais, Endereco } from '@/dominio/contas';
 import type { NovoPedido, Pedido, SituacaoDaEntrega } from '@/dominio/pedidos';
 import { estaAVenda, type Embalagem, type Produto, type Receita } from '@/dominio/produtos';
@@ -56,15 +71,19 @@ export interface Repositorios {
   /** Veículos com motorista; remover não mexe nos pedidos que já o usaram. */
   veiculos: { listar(): Promise<Veiculo[]>; salvar(v: Veiculo): Promise<void>; remover(id: string): Promise<void> };
   /**
-   * Lista de compras alimentada pela Produção. `adicionar` também marca a falta da linha na produção de origem;
-   * `removerOrigem` tira só a parte daquela produção (e desmarca a falta); `remover` tira o item e desmarca a falta
-   * dele em todas as produções. `faltas`: as linhas marcadas como "Falta" em cada produção.
+   * Lista de compras alimentada pela Produção. `adicionar` também marca a falta da linha na origem (o produto);
+   * `removerOrigem` tira só o pendente daquela origem (e desmarca a falta); `remover` tira o pendente do item e
+   * desmarca a falta dele em todas as origens (o já comprado fica). `comprar` marca o item como comprado;
+   * `desfazerCompra` o devolve à lista pendente, marcado de novo nas origens. `faltas`: as linhas marcadas como "Falta"
+   * em cada origem. Os dados antigos (origens com data) já são lidos no formato de hoje (`migrarLista`/`migrarFaltas`).
    */
   compras: {
     listar(): Promise<ItemDaLista[]>;
     adicionar(ingrediente: { nome: string; unidade: string; quantidade: number }, origem: OrigemDaCompra): Promise<void>;
     remover(chave: string): Promise<void>;
     removerOrigem(chave: string, origem: OrigemDaCompra, unidade?: string): Promise<void>;
+    comprar(chave: string): Promise<void>;
+    desfazerCompra(chave: string): Promise<void>;
     faltas(): Promise<FaltasDaProducao>;
   };
 }
@@ -160,8 +179,8 @@ export function criarRepositoriosLocais(armazenamento: Storage): Repositorios {
   }
   const contas = () => ler<Conta[]>(CHAVES.contas, () => []);
   const veiculos = () => ler<Veiculo[]>(CHAVES.veiculos, () => []);
-  const listaDeCompras = () => ler<ItemDaLista[]>(CHAVES.compras, () => []);
-  const faltas = () => ler<FaltasDaProducao>(CHAVES.faltas, () => ({}));
+  const listaDeCompras = () => migrarLista(ler<ItemDaLista[]>(CHAVES.compras, () => []));
+  const faltas = () => migrarFaltas(ler<FaltasDaProducao>(CHAVES.faltas, () => ({})));
   const maisNovoPrimeiro = (l: Pedido[]) => [...l].sort((a, b) => b.numero - a.numero);
 
   return {
@@ -262,7 +281,7 @@ export function criarRepositoriosLocais(armazenamento: Storage): Repositorios {
         gravar(CHAVES.faltas, porFalta(faltas(), origem, chaveDoIngrediente(ingrediente.nome, ingrediente.unidade)));
       },
       remover: async (chave) => {
-        gravar(CHAVES.compras, listaDeCompras().filter((i) => i.chave !== chave));
+        gravar(CHAVES.compras, tirarItem(listaDeCompras(), chave));
         gravar(CHAVES.faltas, tirarFaltasDoItem(faltas(), chave));
       },
       removerOrigem: async (chave, origem, unidade) => {
@@ -270,6 +289,13 @@ export function criarRepositoriosLocais(armazenamento: Storage): Repositorios {
         // sem unidade, desmarca todas as linhas do ingrediente nessa produção
         const linhas = (faltas()[origem] ?? []).filter((c) => (unidade === undefined ? c.split('|')[0] === chave : c === chaveDoIngrediente(chave, unidade)));
         gravar(CHAVES.faltas, linhas.reduce((f, c) => tirarFalta(f, origem, c), faltas()));
+      },
+      comprar: async (chave) => gravar(CHAVES.compras, marcarComoComprado(listaDeCompras(), chave)),
+      desfazerCompra: async (chave) => {
+        const item = listaDeCompras().find((i) => i.chave === chave);
+        if (!item) return;
+        gravar(CHAVES.compras, desfazerCompra(listaDeCompras(), chave));
+        gravar(CHAVES.faltas, item.partes.reduce((f, p) => porFalta(f, p.origem, chaveDoIngrediente(item.nome, p.unidade)), faltas()));
       },
       faltas: async () => faltas(),
     },

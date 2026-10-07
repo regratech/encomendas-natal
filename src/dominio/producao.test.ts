@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PRODUTOS_DA_PLANILHA, RECEITAS } from '@/dados/semente';
 import { calcularReceita } from './custos';
 import type { Pedido } from './pedidos';
-import { ingredientesParaComprar, ingredientesPorProduto, produtosDoDia, unidadesParaProducao, type ProdutoDoDia } from './producao';
+import { ingredientesParaComprar, ingredientesPorProduto, produtosDaProducao, unidadesParaProducao, type ProdutoDaProducao } from './producao';
 import type { Produto, Receita } from './produtos';
 
 const LIMAO = 'torta-de-limao-com-merengue-tostado-20cm';
@@ -32,32 +32,25 @@ const item = (produtoId: string, nome: string, quantidade: number, modo: 'unidad
   valor: 10 * quantidade,
 });
 
-describe('produtosDoDia', () => {
+describe('produtosDaProducao', () => {
   const pedidos = [
     pedido({ entrega: { tipo: 'entrega', data: '2026-12-24' }, itens: [item('a', 'Bolo', 2), item('b', 'Arroz', 20, 'pessoas')] }),
     pedido({ entrega: { tipo: 'retirada', data: '2026-12-24' }, itens: [item('a', 'Bolo', 1)], situacaoDoPagamento: 'Confirmado' }),
     pedido({ entrega: { tipo: 'entrega', data: '2026-12-24' }, itens: [item('a', 'Bolo', 5)], excluidoEm: '2026-12-02T00:00:00Z' }),
-    pedido({ entrega: { tipo: 'entrega', data: '2026-12-31' }, itens: [item('a', 'Bolo', 7)] }),
+    pedido({ entrega: { tipo: 'entrega', data: '2026-12-31' }, itens: [item('a', 'Bolo', 7)], situacaoDaEntrega: 'Pronto' }),
+    pedido({ entrega: { tipo: 'entrega', data: '2026-12-20' }, itens: [item('a', 'Bolo', 4)], situacaoDaEntrega: 'Entregue' }),
     pedido({ itens: [item('b', 'Arroz', 3)] }),
   ];
 
-  it('soma as unidades (e as pessoas) por produto dos pedidos da data, fora da lixeira, em ordem de nome', () => {
-    expect(produtosDoDia(pedidos, '2026-12-24')).toEqual([
-      { produtoId: 'b', nome: 'Arroz', unidades: 0, pessoas: 20, pedidos: 1 },
-      { produtoId: 'a', nome: 'Bolo', unidades: 3, pessoas: 0, pedidos: 2 },
+  it('soma, por produto, todos os pedidos fora da lixeira e não entregues, de qualquer data (ou sem data) e qualquer pagamento', () => {
+    expect(produtosDaProducao(pedidos)).toEqual([
+      { produtoId: 'b', nome: 'Arroz', unidades: 3, pessoas: 20, pedidos: 2 },
+      { produtoId: 'a', nome: 'Bolo', unidades: 10, pessoas: 0, pedidos: 3 },
     ]);
   });
 
-  it('"Sem data" (null) junta os pedidos sem data', () => {
-    expect(produtosDoDia(pedidos, null)).toEqual([{ produtoId: 'b', nome: 'Arroz', unidades: 3, pessoas: 0, pedidos: 1 }]);
-  });
-
-  it('só com pagamento confirmado', () => {
-    expect(produtosDoDia(pedidos, '2026-12-24', { soConfirmados: true })).toEqual([{ produtoId: 'a', nome: 'Bolo', unidades: 1, pessoas: 0, pedidos: 1 }]);
-  });
-
   it('pedidos antigos por pessoa não viram unidades de produção (nenhuma conversão inventada)', () => {
-    expect(unidadesParaProducao({ unidades: 2, pessoas: 20 } as Pick<ProdutoDoDia, 'unidades'>)).toBe(2);
+    expect(unidadesParaProducao({ unidades: 2, pessoas: 20 } as Pick<ProdutoDaProducao, 'unidades'>)).toBe(2);
   });
 });
 
@@ -147,7 +140,7 @@ describe('ingredientesParaComprar', () => {
 
 describe('ingredientesPorProduto', () => {
   const ALHO = 'torta-mousse-de-alho-poro';
-  const linha = (produtoId: string, nome: string, unidades: number, pessoas = 0): ProdutoDoDia => ({ produtoId, nome, unidades, pessoas, pedidos: 1 });
+  const linha = (produtoId: string, nome: string, unidades: number, pessoas = 0): ProdutoDaProducao => ({ produtoId, nome, unidades, pessoas, pedidos: 1 });
 
   it('cada produto leva só os ingredientes dele, para as unidades pedidas dele; a soma dos produtos é a do dia', () => {
     const doDia = [linha(LIMAO, 'Torta de Limão', 2), linha(ALHO, 'Torta de Alho Poró', 1)];

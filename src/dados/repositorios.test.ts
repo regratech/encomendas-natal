@@ -233,23 +233,71 @@ describe('repositórios locais', () => {
     const r = criarRepositoriosLocais(m);
     expect(await r.compras.listar()).toEqual([]);
     expect(await r.compras.faltas()).toEqual({});
-    await r.compras.adicionar({ nome: 'Açúcar refinado', unidade: 'g', quantidade: 560 }, '2026-12-24');
-    await r.compras.adicionar({ nome: 'Açúcar refinado', unidade: 'g', quantidade: 560 }, '2026-12-24');
-    await r.compras.adicionar({ nome: 'Açúcar refinado', unidade: 'g', quantidade: 280 }, '2026-12-31');
-    await r.compras.adicionar({ nome: 'Claras', unidade: 'g', quantidade: 140 }, '2026-12-24');
+    await r.compras.adicionar({ nome: 'Açúcar refinado', unidade: 'g', quantidade: 560 }, 'produto:limao');
+    await r.compras.adicionar({ nome: 'Açúcar refinado', unidade: 'g', quantidade: 560 }, 'produto:limao');
+    await r.compras.adicionar({ nome: 'Açúcar refinado', unidade: 'g', quantidade: 280 }, 'produto:alho');
+    await r.compras.adicionar({ nome: 'Claras', unidade: 'g', quantidade: 140 }, 'produto:limao');
     expect(m.getItem('encomendas:lista-de-compras')).not.toBeNull();
     expect(m.getItem('encomendas:producao-faltas')).not.toBeNull();
     const outra = criarRepositoriosLocais(m);
     const lista = await outra.compras.listar();
     expect(lista.map((i) => [i.nome, i.partes.length])).toEqual([['Açúcar refinado', 2], ['Claras', 1]]);
-    expect(await outra.compras.faltas()).toEqual({ '2026-12-24': ['acucar refinado|g', 'claras|g'], '2026-12-31': ['acucar refinado|g'] });
+    expect(await outra.compras.faltas()).toEqual({ 'produto:limao': ['acucar refinado|g', 'claras|g'], 'produto:alho': ['acucar refinado|g'] });
 
-    await r.compras.removerOrigem('acucar refinado', '2026-12-31', 'g');
-    expect((await r.compras.listar()).find((i) => i.chave === 'acucar refinado')?.partes.map((p) => p.origem)).toEqual(['2026-12-24']);
-    expect(await r.compras.faltas()).toEqual({ '2026-12-24': ['acucar refinado|g', 'claras|g'] });
+    await r.compras.removerOrigem('acucar refinado', 'produto:alho', 'g');
+    expect((await r.compras.listar()).find((i) => i.chave === 'acucar refinado')?.partes.map((p) => p.origem)).toEqual(['produto:limao']);
+    expect(await r.compras.faltas()).toEqual({ 'produto:limao': ['acucar refinado|g', 'claras|g'] });
 
     await r.compras.remover('acucar refinado');
     expect((await r.compras.listar()).map((i) => i.chave)).toEqual(['claras']);
-    expect(await r.compras.faltas()).toEqual({ '2026-12-24': ['claras|g'] });
+    expect(await r.compras.faltas()).toEqual({ 'produto:limao': ['claras|g'] });
+  });
+
+  it('lista de compras: comprar guarda a compra; desfazer devolve à lista e marca a falta de novo; remover não apaga o comprado', async () => {
+    const m = memoria();
+    const r = criarRepositoriosLocais(m);
+    await r.compras.adicionar({ nome: 'Claras', unidade: 'g', quantidade: 140 }, 'produto:limao');
+    await r.compras.comprar('claras');
+    expect((await criarRepositoriosLocais(m).compras.listar())[0].partes).toEqual([{ origem: 'produto:limao', unidade: 'g', quantidade: 140, comprada: 140 }]);
+
+    // nova necessidade do mesmo produto: só a diferença fica pendente; remover tira só ela
+    await r.compras.adicionar({ nome: 'Claras', unidade: 'g', quantidade: 210 }, 'produto:limao');
+    expect((await r.compras.listar())[0].partes).toEqual([{ origem: 'produto:limao', unidade: 'g', quantidade: 210, comprada: 140 }]);
+    await r.compras.remover('claras');
+    expect((await r.compras.listar())[0].partes).toEqual([{ origem: 'produto:limao', unidade: 'g', quantidade: 140, comprada: 140 }]);
+    expect(await r.compras.faltas()).toEqual({});
+
+    await r.compras.desfazerCompra('claras');
+    expect((await r.compras.listar())[0].partes).toEqual([{ origem: 'produto:limao', unidade: 'g', quantidade: 140 }]);
+    expect(await r.compras.faltas()).toEqual({ 'produto:limao': ['claras|g'] });
+  });
+
+  it('lista de compras: os dados antigos (origens com data) são lidos e gravados no formato de hoje, sem perder nada', async () => {
+    const m = memoria();
+    m.setItem(
+      'encomendas:lista-de-compras',
+      JSON.stringify([
+        {
+          chave: 'manteiga sem sal',
+          nome: 'Manteiga sem sal',
+          partes: [
+            { origem: '2026-12-24::limao', unidade: 'g', quantidade: 116.5 },
+            { origem: '2026-12-31::limao', unidade: 'g', quantidade: 58.5 },
+            { origem: '2026-12-24', unidade: 'g', quantidade: 147 },
+          ],
+        },
+      ]),
+    );
+    m.setItem('encomendas:producao-faltas', JSON.stringify({ '2026-12-24::limao': ['manteiga sem sal|g'], '2026-12-31::limao': ['manteiga sem sal|g'], '2026-12-24': ['manteiga sem sal|g'] }));
+    const r = criarRepositoriosLocais(m);
+    expect((await r.compras.listar())[0].partes).toEqual([
+      { origem: 'produto:limao', unidade: 'g', quantidade: 175 },
+      { origem: 'geral', unidade: 'g', quantidade: 147 },
+    ]);
+    expect(await r.compras.faltas()).toEqual({ 'produto:limao': ['manteiga sem sal|g'], geral: ['manteiga sem sal|g'] });
+    // a próxima gravação já guarda no formato novo
+    await r.compras.adicionar({ nome: 'Claras', unidade: 'g', quantidade: 140 }, 'produto:limao');
+    expect(JSON.parse(m.getItem('encomendas:lista-de-compras') ?? '[]')[0].partes.map((p: { origem: string }) => p.origem)).toEqual(['produto:limao', 'geral']);
+    expect(Object.keys(JSON.parse(m.getItem('encomendas:producao-faltas') ?? '{}'))).toEqual(['produto:limao', 'geral']);
   });
 });
