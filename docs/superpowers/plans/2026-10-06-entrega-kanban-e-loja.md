@@ -129,3 +129,22 @@ A dona achou a aba Produtos com as 15 colunas lado a lado "bem feia" (print). De
 - A página `/adm/produtos/:id` continua existindo (links antigos), sem link na lista.
 - Testes: a lista mostra nome, custo e venda e não tem campos; clicar abre a janela com as três seções; editar % de venda na janela grava e muda o valor total unitário na janela e na lista; só 3 spinbuttons + 1 select na janela; Fechar fecha; "Abrir receita" leva à receita.
 - Commit `feat(adm): aba Produtos em lista e janela com as informações da planilha`.
+
+### Task 9: Tudo igual à planilha, inclusive os custos (pedido da dona, 07/10/2026)
+
+Decisões da dona: "reveja a minha planilha e deixe exatamente igual no sistema, inclusive todos os custos"; "os preços e produtos podem mudar, mas de início vamos deixar tudo igual; a parte principal é a conta estar certa". Regra escolhida por ela: o custo do produto começa igual à coluna "Custo" (K) da planilha; **assim que um ingrediente usado pela receita daquele produto tiver preço editado**, o custo do produto passa a vir da receita, sozinho.
+
+Referência: `C:/Users/regra/Downloads/R3 - ENCOMENDAS DE NATAL.xlsx` (aba "ENCOMENDAS DE NATAL" + 14 abas de receita).
+
+**Files:** `src/dominio/custos.ts` (+ teste), `scripts/ligar-preparos.mjs`, `src/dados/semente/receitas.json`, `src/adm/janela-do-produto.tsx` / `src/adm/produto-adm.tsx` (etiqueta), testes que dependem de preços, novo `src/dominio/planilha.test.ts`.
+
+1. **Custo do produto:** `custoDoProduto(p, r, precos)`:
+   - sem receita → `p.custo` (planilha);
+   - com receita: se nenhum ingrediente **não ligado** de qualquer preparo da receita (seguindo as ligações a partir do preparo principal) tiver preço na tabela `precos` (por `normalizarNome`) → `p.custo` (planilha); senão → custo pela receita (custo/kg do preparo principal × peso da receita).
+   - Exportar também `origemDoCusto(p, r, precos): 'planilha' | 'receita'`.
+   - A etiqueta ao lado do Custo (janela e página do produto) mostra "da planilha" ou "da receita".
+2. **Desfazer as duas correções de dados de ontem** para a receita ficar igual à planilha: tirar a entrada da Torta de Camarão de `CORRECOES` (qtd do "recheio de camarão" volta a ficar em branco → 0/null como na planilha; ajustar o tipo para aceitar `null` se for o caso) e fazer a linha "mignon selado com mostarda dijon" do Beef Wellington ligar ao preparo **Duxelles** (como a fórmula F8 = C34 da planilha), por uma lista explícita de ligações forçadas no script com comentário da decisão. A "Base liquida" do Tuille continua sem ligação (já igual à planilha). Rodar o script, manter idempotente.
+3. **Conferência da planilha (07/10):** nenhuma outra diferença de dados (14 produtos, 58 preparos, 291 linhas, 132 passos). Ao tirar a correção do camarão, conferir que o total guardado do preparo e o resumo voltam a bater com a planilha (10,997).
+4. **Conferência automática da conta** (`src/dominio/planilha.test.ts`): para os 14 produtos, com a tabela de preços vazia e a embalagem da planilha, conferir contra os valores da planilha (copiar os números da aba principal para uma constante no teste): Custo (K), Custo sem embalagem (O), Mark up (L), Lucro por item (N), Valor total unitário (Q), Valor por pessoa (R — Tortas Q÷PAX, demais O÷PAX), Valor sugerido (S), Qtde total (E), Total (G), Rendimento (J); e os totais por categoria (G, K, O, R, S das linhas "Estimativa"). Tolerância de 1 centavo. E para cada uma das 14 receitas: total do preparo principal e de cada preparo igual ao "Custo total" da planilha (tolerância 0,01).
+5. Testes antigos que esperavam preços calculados pela receita (ex.: R$ 395,89) voltam aos valores da planilha (R$ 164,40 etc.), sem enfraquecer. Os testes de "editar um preço de ingrediente muda o preço na loja" continuam (agora: muda E passa a "da receita").
+- Commit `fix(custos): tudo igual à planilha, inclusive os custos; custo passa à receita quando um ingrediente é editado`.
