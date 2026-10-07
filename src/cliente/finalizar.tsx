@@ -12,6 +12,7 @@ import { ErroDeAcesso } from '@/dados/repositorios';
 import { AGENDA_VAZIA, datasDisponiveis, encomendasEncerradas, type EntregaDoPedido } from '@/dominio/agenda';
 import type { DadosPessoais, Endereco } from '@/dominio/contas';
 import { formatarReais } from '@/dominio/dinheiro';
+import { observacoesLimpas } from '@/dominio/pedidos';
 import { relogio } from '@/lib/relogio';
 import { cn } from '@/lib/utils';
 import { PassoDados } from './passo-dados';
@@ -50,6 +51,7 @@ export function Finalizar() {
   const [resumoAberto, setResumoAberto] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState('');
+  const [observacoes, setObservacoes] = useState('');
   // Depois de registrar, a sacola esvazia: isso não pode mandar de volta para a loja.
   const concluido = useRef(false);
   // Itens que esgotaram depois de entrar na sacola saem dela aqui, com um aviso curto.
@@ -93,6 +95,7 @@ export function Finalizar() {
     setErro('');
     const dadosLimpos = { ...dados, nomeCompleto: dados.nomeCompleto.trim(), email: dados.email.trim() };
     const recebeEmCasa = escolha.tipo === 'entrega';
+    const notas = observacoesLimpas(observacoes);
     const entrega: EntregaDoPedido = { tipo: escolha.tipo };
     if (escolha.data) entrega.data = escolha.data;
     if (escolha.horario) entrega.horario = escolha.horario;
@@ -126,6 +129,7 @@ export function Finalizar() {
         dados: dadosLimpos,
         ...(recebeEmCasa && { endereco }),
         entrega,
+        ...(notas && { observacoes: notas }),
       });
       void consultas.invalidateQueries({ queryKey: ['ocupacao-da-agenda'] });
       concluido.current = true;
@@ -174,7 +178,17 @@ export function Finalizar() {
               aoContinuar={() => setPasso(3)}
             />
           )}
-          {passo === 3 && <PassoPagamento total={total} whatsapp={configuracao.data?.whatsapp ?? ''} enviando={enviando} erro={erro} aoConfirmar={confirmar} />}
+          {passo === 3 && (
+            <PassoPagamento
+              total={total}
+              whatsapp={configuracao.data?.whatsapp ?? ''}
+              enviando={enviando}
+              erro={erro}
+              observacoes={observacoes}
+              aoMudarObservacoes={setObservacoes}
+              aoConfirmar={confirmar}
+            />
+          )}
         </div>
         <aside aria-label="Resumo" className="cartao sticky top-20 hidden p-5 lg:block">
           {resumo}

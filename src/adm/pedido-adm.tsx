@@ -181,6 +181,12 @@ export function PedidoAdm() {
           <span className="font-semibold">Total</span>
           <span className="numeros text-lg font-semibold">{formatarReais(p.total)}</span>
         </p>
+        {p.observacoes && (
+          <div className="grid gap-1 rounded-md border border-primary/20 bg-accent px-4 py-3 text-sm text-accent-foreground">
+            <h2 className="sobretitulo">Observações do cliente</h2>
+            <p className="whitespace-pre-line break-words">{p.observacoes}</p>
+          </div>
+        )}
       </section>
 
       <section className="cartao grid gap-3 p-5 text-sm">

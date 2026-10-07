@@ -46,11 +46,21 @@ export interface Pedido {
   /** Receber em casa ou retirar, com a data e o horário escolhidos; pedidos antigos não têm. */
   entrega?: EntregaDoPedido;
   comprovante?: Comprovante;
+  /** O que o cliente escreveu no pagamento ("sem castanhas"); sem o campo, não escreveu nada. */
+  observacoes?: string;
   /** Quando o ADM mandou o pedido para a lixeira; sem o campo, o pedido está ativo. */
   excluidoEm?: string;
 }
 
 export type NovoPedido = Omit<Pedido, 'id' | 'numero' | 'criadoEm'>;
+
+export const MAXIMO_DAS_OBSERVACOES = 300;
+
+/** Observações sem espaços nas pontas e com no máximo 300 caracteres; vazias viram `undefined` (o pedido não guarda o campo). */
+export function observacoesLimpas(texto: string): string | undefined {
+  const limpo = texto.trim().slice(0, MAXIMO_DAS_OBSERVACOES).trim();
+  return limpo || undefined;
+}
 
 export const TAMANHO_MAXIMO_DO_COMPROVANTE = 2 * 1024 * 1024;
 export const TIPOS_DO_COMPROVANTE = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];

@@ -1,0 +1,97 @@
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import { criarRepositoriosLocais, type Conta, type Repositorios } from '@/dados/repositorios';
+import type { ItemDoPedido } from '@/dominio/pedidos';
+import { renderizarApp } from '../../testes/renderizar';
+
+const TORTA = 'torta-mousse-de-alho-poro'; // 1 unidade = R$ 164,40 (planilha)
+const BEEF = 'beef-wellington';
+const AVISO = 'Alguns itens não estão mais à venda.';
+
+async function preparar() {
+  const repos = criarRepositoriosLocais(localStorage);
+  const conta = await repos.contas.criar({ nome: 'Ana', sobrenome: 'Souza', email: 'ana@ex.com', senha: 'segredo1' });
+  localStorage.setItem('encomendas:sessao-cliente', conta.id);
+  await repos.configuracao.salvar({ chavePix: 'pix@buffet.com', whatsapp: '11912345678' });
+  return { repos, conta };
+}
+
+async function criarPedido(repos: Repositorios, conta: Conta, itens: ItemDoPedido[]) {
+  return repos.pedidos.criar({
+    contaId: conta.id,
+    itens,
+    subtotal: 1,
+    total: 1,
+    formaDePagamento: 'pix',
+    situacaoDoPagamento: 'Confirmado',
+    situacaoDaEntrega: 'Entregue',
+    dados: { nomeCompleto: 'Ana Souza', email: 'ana@ex.com', whatsapp: '(11) 98765-4321' },
+  });
+}
+
+// preço antigo de propósito (R$ 1): a sacola usa o preço de hoje
+const item = (produtoId: string, modo: 'unidades' | 'pessoas', quantidade: number): ItemDoPedido => ({
+  produtoId,
+  nome: produtoId,
+  modo,
+  quantidade,
+  precoAplicado: 1,
+  valor: quantidade,
+});
+
+const sacola = () => JSON.parse(localStorage.getItem('encomendas:sacola') ?? '[]');
+
+describe('repetir encomenda', () => {
+  it('em Meus pedidos, põe os itens por unidade na sacola (somando ao que já havia) e abre a sacola', async () => {
+    const u = userEvent.setup();
+    const { repos, conta } = await preparar();
+    await criarPedido(repos, conta, [item(TORTA, 'unidades', 2), item(BEEF, 'pessoas', 10)]);
+    localStorage.setItem('encomendas:sacola', JSON.stringify([{ produtoId: TORTA, modo: 'unidades', quantidade: 1 }]));
+    renderizarApp('/meus-pedidos', { repositorios: repos });
+    await u.click(await screen.findByRole('button', { name: 'Repetir encomenda' }, { timeout: 3000 }));
+
+    const painel = await screen.findByRole('dialog', { name: 'Sua encomenda' });
+    expect(within(painel).getByText('Torta Mousse de Alho Poró')).toBeInTheDocument();
+    expect(within(painel).getByText(/3 unidades/)).toBeInTheDocument();
+    expect(sacola()).toEqual([{ produtoId: TORTA, modo: 'unidades', quantidade: 3 }]);
+    // a linha "por pessoas" não volta (a loja vende só por unidade) e isso é avisado
+    expect(within(painel).getByText(AVISO)).toBeInTheDocument();
+  });
+
+  it('no pedido do cliente, usa o preço de hoje e deixa de fora o esgotado e o que saiu do catálogo, com aviso', async () => {
+    const u = userEvent.setup();
+    const { repos, conta } = await preparar();
+    const beef = (await repos.produtos.listar()).find((p) => p.id === BEEF)!;
+    await repos.produtos.salvar({ ...beef, ativo: false });
+    const pedido = await criarPedido(repos, conta, [item(TORTA, 'unidades', 1), item(BEEF, 'unidades', 2), item('sumiu', 'unidades', 1)]);
+    renderizarApp(`/meus-pedidos/${pedido.id}`, { repositorios: repos });
+    await u.click(await screen.findByRole('button', { name: 'Repetir encomenda' }, { timeout: 3000 }));
+
+    const painel = await screen.findByRole('dialog', { name: 'Sua encomenda' });
+    expect(within(painel).getByText(/1 unidade — R\$\s*164,40/)).toBeInTheDocument();
+    expect(within(painel).getByText(AVISO)).toBeInTheDocument();
+    expect(sacola()).toEqual([{ produtoId: TORTA, modo: 'unidades', quantidade: 1 }]);
+  });
+
+  it('sem nenhum item à venda, não abre a sacola e só avisa', async () => {
+    const u = userEvent.setup();
+    const { repos, conta } = await preparar();
+    const pedido = await criarPedido(repos, conta, [item(BEEF, 'pessoas', 10)]);
+    renderizarApp(`/meus-pedidos/${pedido.id}`, { repositorios: repos });
+    await u.click(await screen.findByRole('button', { name: 'Repetir encomenda' }, { timeout: 3000 }));
+    expect(await screen.findByText(AVISO)).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(sacola()).toEqual([]);
+  });
+
+  it('com tudo à venda, abre a sacola sem aviso', async () => {
+    const u = userEvent.setup();
+    const { repos, conta } = await preparar();
+    await criarPedido(repos, conta, [item(TORTA, 'unidades', 1)]);
+    renderizarApp('/meus-pedidos', { repositorios: repos });
+    await u.click(await screen.findByRole('button', { name: 'Repetir encomenda' }, { timeout: 3000 }));
+    await screen.findByRole('dialog', { name: 'Sua encomenda' });
+    expect(screen.queryByText(AVISO)).toBeNull();
+  });
+});
