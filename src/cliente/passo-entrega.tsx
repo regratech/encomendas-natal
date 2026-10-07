@@ -2,7 +2,7 @@ import { Check, MapPin } from 'lucide-react';
 import { useId, useState, type FormEvent } from 'react';
 import { Alerta } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
-import { datasDisponiveis, formatarDataCurta, type Agenda, type DataDaAgenda, type TipoDeEntrega } from '@/dominio/agenda';
+import { datasDisponiveis, formatarDataCurta, mensagemSemDatas, situacaoDasDatas, type Agenda, type DataDaAgenda, type TipoDeEntrega } from '@/dominio/agenda';
 import { errosDoEndereco, type Endereco } from '@/dominio/contas';
 import { cn } from '@/lib/utils';
 import { CamposDoEndereco } from './campos-do-endereco';
@@ -41,11 +41,14 @@ export function PassoEntrega(props: {
   const [tentou, setTentou] = useState(false);
   const retiradaLigada = agenda.enderecoRetirada.trim() !== '';
   const disponiveis = datasDisponiveis(agenda, ocupacao, escolha.tipo, agora);
+  // Há datas para o tipo, mas todas lotaram ou passaram: o pedido não segue (dá para trocar de tipo, se o outro tiver vaga).
+  const esgotadas = situacaoDasDatas(agenda, ocupacao, escolha.tipo, agora) === 'esgotadas';
   const daData = disponiveis.find((d) => d.data === escolha.data);
   const erros = tentou ? errosDaEntrega(escolha, endereco, disponiveis) : { endereco: {}, data: undefined, horario: undefined };
 
   function continuar(e: FormEvent) {
     e.preventDefault();
+    if (esgotadas) return;
     setTentou(true);
     const novos = errosDaEntrega(escolha, endereco, disponiveis);
     if (Object.keys(novos.endereco).length === 0 && !novos.data && !novos.horario) aoContinuar();
@@ -78,7 +81,11 @@ export function PassoEntrega(props: {
         </div>
       )}
 
-      {disponiveis.length === 0 ? (
+      {esgotadas ? (
+        <Alerta tipo="aviso" className="mb-0">
+          {mensagemSemDatas(escolha.tipo)}
+        </Alerta>
+      ) : disponiveis.length === 0 ? (
         <Alerta tipo="info" className="mb-0">
           As datas serão informadas em breve.
         </Alerta>
@@ -110,7 +117,7 @@ export function PassoEntrega(props: {
         </div>
       )}
 
-      <Button type="submit" size="lg" className="w-full sm:w-auto sm:justify-self-end">
+      <Button type="submit" size="lg" disabled={esgotadas} className="w-full sm:w-auto sm:justify-self-end">
         Continuar
       </Button>
     </form>

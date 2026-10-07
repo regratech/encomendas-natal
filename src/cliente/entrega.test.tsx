@@ -142,10 +142,101 @@ describe('finalizar: passo Entrega', () => {
     expect(within(resumo).getByText('Rua do Buffet, 100 - Centro')).toBeInTheDocument();
     expect(within(resumo).queryByRole('heading', { name: 'Endereço de entrega' })).toBeNull();
     const [pedido] = await repos.pedidos.listar();
-    expect(pedido.entrega).toEqual({ tipo: 'retirada', data: '2026-12-22', horario: '15:00–17:00' });
+    expect(pedido.entrega).toEqual({ tipo: 'retirada', data: '2026-12-22', horario: '15:00–17:00', enderecoRetirada: 'Rua do Buffet, 100 - Centro' });
     expect(pedido.endereco).toBeUndefined();
     // o endereço guardado na conta continua o mesmo
     expect((await repos.contas.obter(conta.id))?.endereco?.logradouro).toBe('Rua A');
+  });
+
+  it('a confirmação mostra o endereço de retirada guardado no pedido, mesmo que a agenda mude depois', async () => {
+    const { repos, conta } = await preparar({ ...AGENDA, enderecoRetirada: 'Rua Nova, 9' });
+    const pedido = await repos.pedidos.criar(
+      pedidoDe(conta, { endereco: undefined, entrega: { tipo: 'retirada', data: '2026-12-22', enderecoRetirada: 'Rua Antiga, 5' } }),
+    );
+    renderizarApp(`/pedido/${pedido.id}/recebido`, { repositorios: repos });
+    const resumo = await screen.findByRole('region', { name: 'Sua encomenda' });
+    expect(within(resumo).getByText('Rua Antiga, 5')).toBeInTheDocument();
+    expect(within(resumo).queryByText('Rua Nova, 9')).toBeNull();
+  });
+
+  it('todas as datas de entrega lotadas: avisa, não deixa continuar; trocar para retirada segue', async () => {
+    const u = userEvent.setup();
+    const { repos, conta } = await preparar({
+      ...AGENDA,
+      datas: [
+        { id: 'd23', data: '2026-12-23', horarios: [], limite: 1, tipos: ['entrega'] },
+        { id: 'd22', data: '2026-12-22', horarios: [], tipos: ['retirada'] },
+      ],
+    });
+    await repos.contas.salvar({ ...conta, endereco: pedidoDe(conta).endereco });
+    await repos.pedidos.criar(pedidoDe(conta, { entrega: { tipo: 'entrega', data: '2026-12-23' } }));
+    renderizarApp('/finalizar', { repositorios: repos });
+    await passarDosDados(u);
+    expect(screen.getByText('Não há mais datas disponíveis para entrega.')).toBeInTheDocument();
+    expect(screen.queryByText('As datas serão informadas em breve.')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled();
+
+    await u.click(screen.getByRole('radio', { name: 'Retirar no local' }));
+    expect(screen.queryByText('Não há mais datas disponíveis para entrega.')).toBeNull();
+    await u.click(screen.getByRole('radio', { name: 'ter, 22/12' }));
+    await u.click(screen.getByRole('button', { name: 'Continuar' }));
+    expect(await screen.findByRole('button', { name: 'Confirmar encomenda' })).toBeInTheDocument();
+  });
+
+  it('todas as datas de retirada passaram: avisa com o tipo', async () => {
+    const u = userEvent.setup();
+    const { repos } = await preparar({ ...AGENDA, datas: [{ id: 'd19', data: '2026-12-19', horarios: [], tipos: ['retirada'] }] });
+    renderizarApp('/finalizar', { repositorios: repos });
+    await passarDosDados(u);
+    await u.click(screen.getByRole('radio', { name: 'Retirar no local' }));
+    expect(screen.getByText('Não há mais datas disponíveis para retirada.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled();
+  });
+
+  it('o prazo passou enquanto o cliente pagava: não registra', async () => {
+    const u = userEvent.setup();
+    const { repos, conta } = await preparar({ ...AGENDA, prazoFinal: '2026-12-20T11:00' });
+    await repos.contas.salvar({ ...conta, endereco: pedidoDe(conta).endereco });
+    renderizarApp('/finalizar', { repositorios: repos });
+    await passarDosDados(u);
+    await u.click(screen.getByRole('radio', { name: 'qui, 24/12' }));
+    await u.click(screen.getByRole('radio', { name: '10:00–12:00' }));
+    await u.click(screen.getByRole('button', { name: 'Continuar' }));
+    await screen.findByRole('button', { name: 'Confirmar encomenda' });
+    vi.spyOn(relogio, 'agora').mockReturnValue(new Date(2026, 11, 20, 11, 30));
+    await u.click(screen.getByRole('button', { name: 'Confirmar encomenda' }));
+    expect(await screen.findByText('Encomendas encerradas.')).toBeInTheDocument();
+    expect(await repos.pedidos.listar()).toHaveLength(0);
+  });
+
+  it('o horário escolhido saiu da agenda enquanto o cliente pagava: não registra', async () => {
+    const u = userEvent.setup();
+    const { repos, conta } = await preparar(AGENDA);
+    await repos.contas.salvar({ ...conta, endereco: pedidoDe(conta).endereco });
+    renderizarApp('/finalizar', { repositorios: repos });
+    await passarDosDados(u);
+    await u.click(screen.getByRole('radio', { name: 'qui, 24/12' }));
+    await u.click(screen.getByRole('radio', { name: '14:00–16:00' }));
+    await u.click(screen.getByRole('button', { name: 'Continuar' }));
+    await screen.findByRole('button', { name: 'Confirmar encomenda' });
+    await repos.agenda.salvar({ ...AGENDA, datas: AGENDA.datas.map((d) => (d.id === 'd24' ? { ...d, horarios: ['10:00–12:00'] } : d)) });
+    await u.click(screen.getByRole('button', { name: 'Confirmar encomenda' }));
+    expect(await screen.findByText('Esse horário não está mais disponível. Volte ao passo Entrega e escolha outro.')).toBeInTheDocument();
+    expect(await repos.pedidos.listar()).toHaveLength(0);
+  });
+
+  it('a ADM pôs datas enquanto o cliente pagava sem data: não registra sem data', async () => {
+    const u = userEvent.setup();
+    const { repos, conta } = await preparar();
+    await repos.contas.salvar({ ...conta, endereco: pedidoDe(conta).endereco });
+    renderizarApp('/finalizar', { repositorios: repos });
+    await passarDosDados(u);
+    await u.click(screen.getByRole('button', { name: 'Continuar' }));
+    await screen.findByRole('button', { name: 'Confirmar encomenda' });
+    await repos.agenda.salvar(AGENDA);
+    await u.click(screen.getByRole('button', { name: 'Confirmar encomenda' }));
+    expect(await screen.findByText('Volte ao passo Entrega e escolha a data.')).toBeInTheDocument();
+    expect(await repos.pedidos.listar()).toHaveLength(0);
   });
 
   it('se a data esgotou enquanto o cliente pagava, não registra e pede outra data', async () => {

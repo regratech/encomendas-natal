@@ -12,6 +12,9 @@ import {
   rascunhoDaAgenda,
   rotuloDaEntrega,
   temErros,
+  situacaoDasDatas,
+  erroDaEntrega,
+  mensagemSemDatas,
   type Agenda,
   type DataDaAgenda,
 } from './agenda';
@@ -143,5 +146,50 @@ describe('agenda: como a entrega aparece', () => {
     expect(rotuloDaEntrega({ tipo: 'entrega', data: '2026-12-24', horario: '10:00–12:00' })).toBe('Entrega · qui, 24/12 · 10:00–12:00');
     expect(rotuloDaEntrega({ tipo: 'retirada', data: '2026-12-24' })).toBe('Retirada · qui, 24/12');
     expect(rotuloDaEntrega({ tipo: 'retirada' })).toBe('Retirada');
+  });
+});
+
+describe('agenda: datas lotadas x sem datas', () => {
+  const agenda: Agenda = {
+    enderecoRetirada: 'Rua do Buffet, 1',
+    datas: [
+      data({ data: '2026-12-19', tipos: ['retirada'] }), // passou
+      data({ data: '2026-12-23', limite: 1, tipos: ['entrega'] }),
+      data({ data: '2026-12-24', horarios: ['10:00–12:00'], tipos: ['entrega'] }),
+    ],
+  };
+
+  it('sem-datas, disponiveis ou esgotadas (lotadas ou já passadas)', () => {
+    expect(situacaoDasDatas({ enderecoRetirada: '', datas: [] }, [], 'entrega', AGORA)).toBe('sem-datas');
+    expect(situacaoDasDatas(agenda, [], 'entrega', AGORA)).toBe('disponiveis');
+    expect(situacaoDasDatas(agenda, [], 'retirada', AGORA)).toBe('esgotadas');
+    const lotada = { ...agenda, datas: [data({ data: '2026-12-23', limite: 1, tipos: ['entrega'] })] };
+    expect(situacaoDasDatas(lotada, [pedido('2026-12-23')], 'entrega', AGORA)).toBe('esgotadas');
+  });
+
+  it('a mensagem de esgotadas fala do tipo', () => {
+    expect(mensagemSemDatas('entrega')).toBe('Não há mais datas disponíveis para entrega.');
+    expect(mensagemSemDatas('retirada')).toBe('Não há mais datas disponíveis para retirada.');
+  });
+
+  it('erroDaEntrega confere tudo de novo na hora de registrar', () => {
+    const ok = { tipo: 'entrega' as const, data: '2026-12-24', horario: '10:00–12:00' };
+    expect(erroDaEntrega(agenda, [], ok, AGORA)).toBeUndefined();
+    expect(erroDaEntrega({ ...agenda, prazoFinal: '2026-12-20T09:00' }, [], ok, AGORA)).toBe('Encomendas encerradas.');
+    // o tipo agora tem datas: sem data não registra
+    expect(erroDaEntrega(agenda, [], { tipo: 'entrega' }, AGORA)).toBe('Volte ao passo Entrega e escolha a data.');
+    // sem datas configuradas, segue sem data
+    expect(erroDaEntrega({ enderecoRetirada: '', datas: [] }, [], { tipo: 'entrega' }, AGORA)).toBeUndefined();
+    // data lotada ou removida
+    expect(erroDaEntrega(agenda, [pedido('2026-12-23')], { tipo: 'entrega', data: '2026-12-23', horario: '10:00–12:00' }, AGORA)).toBe(
+      'Essa data não tem mais vaga. Volte ao passo Entrega e escolha outra.',
+    );
+    // o horário saiu da data
+    expect(erroDaEntrega(agenda, [], { ...ok, horario: '14:00–16:00' }, AGORA)).toBe('Esse horário não está mais disponível. Volte ao passo Entrega e escolha outro.');
+    expect(erroDaEntrega(agenda, [], { tipo: 'entrega', data: '2026-12-24' }, AGORA)).toBe('Esse horário não está mais disponível. Volte ao passo Entrega e escolha outro.');
+    // retirada desligada
+    expect(erroDaEntrega({ ...agenda, enderecoRetirada: ' ' }, [], { tipo: 'retirada' }, AGORA)).toBe(
+      'A retirada no local não está mais disponível. Volte ao passo Entrega.',
+    );
   });
 });

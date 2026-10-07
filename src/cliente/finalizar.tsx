@@ -9,7 +9,7 @@ import { TrilhaDePassos } from '@/componentes/trilha-de-passos';
 import { useAgenda, useConfiguracao, useOcupacaoDaAgenda } from '@/dados/consultas';
 import { useRepositorios } from '@/dados/contexto';
 import { ErroDeAcesso } from '@/dados/repositorios';
-import { AGENDA_VAZIA, datasDisponiveis, encomendasEncerradas, type EntregaDoPedido } from '@/dominio/agenda';
+import { AGENDA_VAZIA, encomendasEncerradas, erroDaEntrega, type EntregaDoPedido } from '@/dominio/agenda';
 import type { DadosPessoais, Endereco } from '@/dominio/contas';
 import { formatarReais } from '@/dominio/dinheiro';
 import { relogio } from '@/lib/relogio';
@@ -97,22 +97,19 @@ export function Finalizar() {
     if (escolha.data) entrega.data = escolha.data;
     if (escolha.horario) entrega.horario = escolha.horario;
     try {
-      // Confere de novo na hora de registrar: o prazo pode ter passado e a data pode ter lotado enquanto o cliente pagava.
+      // Confere de novo na hora de registrar: enquanto o cliente pagava, o prazo pode ter passado, a data pode ter lotado,
+      // o horário pode ter saído, a retirada pode ter sido desligada ou a ADM pode ter posto datas.
       const [agendaAtual, todos] = await Promise.all([repositorioDaAgenda.obter(), pedidos.listar()]);
-      const agoraAtual = relogio.agora();
-      if (encomendasEncerradas(agendaAtual, agoraAtual)) {
-        void consultas.invalidateQueries({ queryKey: ['agenda'] });
-        setErro('Encomendas encerradas.');
-        setEnviando(false);
-        return;
-      }
-      if (entrega.data && !datasDisponiveis(agendaAtual, todos, entrega.tipo, agoraAtual).some((d) => d.data === entrega.data)) {
+      const problema = erroDaEntrega(agendaAtual, todos, entrega, relogio.agora());
+      if (problema) {
         void consultas.invalidateQueries({ queryKey: ['agenda'] });
         void consultas.invalidateQueries({ queryKey: ['ocupacao-da-agenda'] });
-        setErro('Essa data não tem mais vaga. Volte ao passo Entrega e escolha outra.');
+        setErro(problema);
         setEnviando(false);
         return;
       }
+      // Na retirada, o pedido guarda uma cópia do endereço de retirada de agora.
+      if (entrega.tipo === 'retirada') entrega.enderecoRetirada = agendaAtual.enderecoRetirada.trim();
       // Na retirada, o endereço guardado na conta fica como está.
       await atualizar({ ...conta, dados: dadosLimpos, ...(recebeEmCasa && { endereco }) });
       const pedido = await pedidos.criar({

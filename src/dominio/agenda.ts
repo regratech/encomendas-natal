@@ -34,6 +34,8 @@ export interface EntregaDoPedido {
   tipo: TipoDeEntrega;
   data?: string;
   horario?: string;
+  /** Na retirada: cópia do endereço de retirada da hora do pedido (pedidos antigos não têm). */
+  enderecoRetirada?: string;
 }
 
 /** O mínimo de um pedido para contar as vagas de uma data. */
@@ -59,11 +61,44 @@ export function datasDisponiveis(agenda: Agenda, pedidos: readonly PedidoNaAgend
     .sort((a, b) => a.data.localeCompare(b.data));
 }
 
+/**
+ * 'sem-datas': a ADM ainda não pôs datas para o tipo (o pedido segue sem data);
+ * 'esgotadas': há datas para o tipo, mas todas lotaram ou já passaram (o pedido não segue);
+ * 'disponiveis': há o que escolher.
+ */
+export type SituacaoDasDatas = 'sem-datas' | 'disponiveis' | 'esgotadas';
+
+export function situacaoDasDatas(agenda: Agenda, pedidos: readonly PedidoNaAgenda[], tipo: TipoDeEntrega, agora: Date): SituacaoDasDatas {
+  if (!agenda.datas.some((d) => d.tipos.includes(tipo))) return 'sem-datas';
+  return datasDisponiveis(agenda, pedidos, tipo, agora).length > 0 ? 'disponiveis' : 'esgotadas';
+}
+
+export function mensagemSemDatas(tipo: TipoDeEntrega): string {
+  return `Não há mais datas disponíveis para ${tipo === 'entrega' ? 'entrega' : 'retirada'}.`;
+}
+
 /** Passou do prazo final (quando há prazo). */
 export function encomendasEncerradas(agenda: Agenda, agora: Date): boolean {
   if (!agenda.prazoFinal) return false;
   const prazo = new Date(agenda.prazoFinal);
   return !Number.isNaN(prazo.getTime()) && agora.getTime() >= prazo.getTime();
+}
+
+/**
+ * Confere a entrega escolhida contra a agenda e os pedidos de agora (na hora de registrar): prazo, retirada ligada,
+ * data obrigatória quando o tipo tem datas, vaga na data e horário ainda existente. Sem erro, `undefined`.
+ */
+export function erroDaEntrega(agenda: Agenda, pedidos: readonly PedidoNaAgenda[], entrega: EntregaDoPedido, agora: Date): string | undefined {
+  if (encomendasEncerradas(agenda, agora)) return 'Encomendas encerradas.';
+  if (entrega.tipo === 'retirada' && !agenda.enderecoRetirada.trim()) return 'A retirada no local não está mais disponível. Volte ao passo Entrega.';
+  const situacao = situacaoDasDatas(agenda, pedidos, entrega.tipo, agora);
+  if (!entrega.data) return situacao === 'sem-datas' ? undefined : 'Volte ao passo Entrega e escolha a data.';
+  const daData = datasDisponiveis(agenda, pedidos, entrega.tipo, agora).find((d) => d.data === entrega.data);
+  if (!daData) return 'Essa data não tem mais vaga. Volte ao passo Entrega e escolha outra.';
+  if (daData.horarios.length > 0 && !daData.horarios.includes(entrega.horario ?? '')) {
+    return 'Esse horário não está mais disponível. Volte ao passo Entrega e escolha outro.';
+  }
+  return undefined;
 }
 
 const TRACO = '–';

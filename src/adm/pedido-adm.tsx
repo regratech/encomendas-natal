@@ -97,6 +97,8 @@ export function PedidoAdm() {
   const link = linkDoWhatsApp(p.dados.whatsapp, '');
   const e = p.endereco;
   const comprovante = p.comprovante;
+  // Pedidos novos guardam a cópia do endereço de retirada; os antigos usam o da agenda.
+  const enderecoRetirada = (p.entrega?.enderecoRetirada ?? agenda.data?.enderecoRetirada ?? '').trim();
 
   return (
     <div className="mx-auto mt-8 grid max-w-xl gap-4">
@@ -148,7 +150,7 @@ export function PedidoAdm() {
           <h2 className="sobretitulo">Entrega</h2>
           {p.entrega && <p className="numeros font-semibold">{rotuloDaEntrega(p.entrega)}</p>}
           {p.entrega?.tipo === 'retirada' ? (
-            agenda.data?.enderecoRetirada.trim() && <p className="whitespace-pre-line text-muted-foreground">{agenda.data.enderecoRetirada.trim()}</p>
+            enderecoRetirada && <p className="whitespace-pre-line text-muted-foreground">{enderecoRetirada}</p>
           ) : (
             e && (
               <>

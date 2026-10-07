@@ -60,7 +60,7 @@ export function Confirmacao() {
           <SeloDeSituacao situacao={p.situacaoDaEntrega} tipo="entrega" />
         </div>
       </dl>
-      <ResumoDaCompra pedido={p} enderecoRetirada={agenda.data?.enderecoRetirada ?? ''} />
+      <ResumoDaCompra pedido={p} enderecoRetirada={p.entrega?.enderecoRetirada ?? agenda.data?.enderecoRetirada ?? ''} />
       {p.situacaoDoPagamento === 'Aguardando pagamento' && (
         <Alerta tipo="aviso" className="mb-0">
           Aguardamos a confirmação do pagamento.

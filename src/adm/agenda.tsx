@@ -4,6 +4,7 @@ import { useEffect, useId, useState, type FormEvent } from 'react';
 import { Campo } from '@/componentes/campo';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/componentes/ui/dialog';
 import { Label } from '@/componentes/ui/label';
 import { useAgenda } from '@/dados/consultas';
 import { useRepositorios } from '@/dados/contexto';
@@ -173,6 +174,7 @@ function CartaoDaData(props: {
   aoRemover(): void;
 }) {
   const { posicao, data: d, pedidos, erros = {}, aoMudar, aoRemover } = props;
+  const [perguntando, setPerguntando] = useState(false);
   const idTipos = useId();
   const quantos = d.data ? pedidosNaData(pedidos, d.data) : null;
 
@@ -190,7 +192,14 @@ function CartaoDaData(props: {
             erro={erros.limite}
           />
         </div>
-        <Button type="button" variant="ghost" size="icon" className="mt-6 shrink-0 text-muted-foreground hover:text-destructive" aria-label="Remover data" onClick={aoRemover}>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="mt-6 shrink-0 text-muted-foreground hover:text-destructive"
+          aria-label={d.data ? `Remover data ${d.data.slice(8, 10)}/${d.data.slice(5, 7)}` : 'Remover data'}
+          onClick={() => (quantos ? setPerguntando(true) : aoRemover())}
+        >
           <Trash2 aria-hidden />
         </Button>
       </div>
@@ -250,6 +259,33 @@ function CartaoDaData(props: {
           Adicionar horário
         </Button>
       </div>
+
+      {/* Os pedidos já feitos continuam com a data deles; a data só deixa de ser oferecida. */}
+      <Dialog open={perguntando} onOpenChange={(aberta) => !aberta && setPerguntando(false)}>
+        <DialogContent role="alertdialog" className="max-w-sm [&>button:last-child]:hidden">
+          <DialogHeader className="text-left">
+            <DialogTitle className="text-xl">Remover a data?</DialogTitle>
+            <DialogDescription>
+              Esta data tem {quantos === 1 ? '1 pedido' : `${quantos} pedidos`}. Remover mesmo assim?
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2">
+            <Button type="button" variant="outline" onClick={() => setPerguntando(false)} autoFocus>
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={() => {
+                setPerguntando(false);
+                aoRemover();
+              }}
+            >
+              Remover
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }

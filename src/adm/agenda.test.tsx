@@ -111,10 +111,31 @@ describe('ADM: Agenda', () => {
     expect(within(screen.getByRole('group', { name: 'Data 2' })).getByText('0 pedidos')).toBeInTheDocument();
 
     await u.click(within(primeira).getByRole('button', { name: 'Remover horário 1' }));
-    await u.click(within(screen.getByRole('group', { name: 'Data 2' })).getByRole('button', { name: 'Remover data' }));
+    await u.click(within(screen.getByRole('group', { name: 'Data 2' })).getByRole('button', { name: 'Remover data 24/12' }));
+    expect(screen.queryByRole('alertdialog')).toBeNull(); // sem pedidos, remove direto
     await u.click(screen.getByRole('button', { name: 'Salvar' }));
     await screen.findByText('Salvo');
     await waitFor(async () => expect((await repos.agenda.obter()).datas).toEqual([{ id: 'a', data: '2026-12-23', horarios: ['14:00–16:00'], tipos: ['entrega'] }]));
+  });
+
+  it('remover uma data que já tem pedidos pergunta antes', async () => {
+    const u = userEvent.setup();
+    const repos = criarRepositoriosLocais(localStorage);
+    await repos.agenda.salvar({ enderecoRetirada: '', datas: [{ id: 'a', data: '2026-12-23', horarios: [], tipos: ['entrega'] }] });
+    await criarPedido(repos, { entrega: { tipo: 'entrega', data: '2026-12-23' } });
+    await criarPedido(repos, { entrega: { tipo: 'entrega', data: '2026-12-23' } });
+    renderizarApp('/adm/agenda', { repositorios: repos });
+    await entrarNoAdm(u);
+    await u.click(await screen.findByRole('button', { name: 'Remover data 23/12' }));
+    const aviso = screen.getByRole('alertdialog');
+    expect(within(aviso).getByText('Esta data tem 2 pedidos. Remover mesmo assim?')).toBeInTheDocument();
+    await u.click(within(aviso).getByRole('button', { name: 'Cancelar' }));
+    expect(screen.getByRole('group', { name: 'Data 1' })).toBeInTheDocument();
+
+    await u.click(screen.getByRole('button', { name: 'Remover data 23/12' }));
+    await u.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Remover' }));
+    expect(screen.queryByRole('group', { name: 'Data 1' })).toBeNull();
+    expect(screen.getByText('Nenhuma data ainda.')).toBeInTheDocument();
   });
 });
 
@@ -123,7 +144,7 @@ describe('ADM: a entrega do pedido aparece', () => {
     const u = userEvent.setup();
     const repos = criarRepositoriosLocais(localStorage);
     await repos.agenda.salvar({ enderecoRetirada: 'Rua do Buffet, 100', datas: [] });
-    const pedido = await criarPedido(repos, { endereco: undefined, entrega: { tipo: 'retirada', data: '2026-12-24', horario: '10:00–12:00' } });
+    const pedido = await criarPedido(repos, { endereco: undefined, entrega: { tipo: 'retirada', data: '2026-12-24', horario: '10:00–12:00', enderecoRetirada: 'Rua Antiga, 5' } });
     renderizarApp('/adm/pedidos', { repositorios: repos });
     await entrarNoAdm(u);
     const linha = await screen.findByRole('link', { name: /#0001/ });
@@ -131,7 +152,8 @@ describe('ADM: a entrega do pedido aparece', () => {
 
     await u.click(linha);
     expect(await screen.findByText('Retirada · qui, 24/12 · 10:00–12:00')).toBeInTheDocument();
-    expect(screen.getByText('Rua do Buffet, 100')).toBeInTheDocument();
+    expect(screen.getByText('Rua Antiga, 5')).toBeInTheDocument(); // a cópia guardada no pedido, não a agenda de hoje
+    expect(screen.queryByText('Rua do Buffet, 100')).toBeNull();
     expect(pedido.endereco).toBeUndefined();
 
     await u.click(screen.getByRole('link', { name: 'Entregas' }));
