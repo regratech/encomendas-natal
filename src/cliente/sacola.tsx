@@ -44,11 +44,27 @@ interface ContextoDaSacola {
   linhas: LinhaDaSacola[];
   definir(produtoId: string, quantidade: number): void;
   limpar(): void;
+  /** Algum item guardado esgotou e saiu da sacola (a loja mostra um aviso curto). */
+  saiuEsgotado: boolean;
+  dispensarAviso(): void;
 }
 const Contexto = createContext<ContextoDaSacola | null>(null);
 
+export const AVISO_DE_ESGOTADOS = 'Alguns itens esgotaram e saíram da sacola.';
+
 export function ProvedorDaSacola({ children }: { children: ReactNode }) {
   const [linhas, setLinhas] = useState<LinhaDaSacola[]>(ler);
+  const [saiuEsgotado, setSaiuEsgotado] = useState(false);
+  const produtos = useProdutos();
+
+  // Ao conhecer o catálogo, as linhas de produtos esgotados saem da sacola guardada.
+  useEffect(() => {
+    if (!produtos.data) return;
+    const esgotados = new Set(produtos.data.filter((p) => !estaAVenda(p)).map((p) => p.id));
+    if (!linhas.some((l) => esgotados.has(l.produtoId))) return;
+    setLinhas(linhas.filter((l) => !esgotados.has(l.produtoId)));
+    setSaiuEsgotado(true);
+  }, [produtos.data, linhas]);
 
   useEffect(() => {
     try {
@@ -69,7 +85,9 @@ export function ProvedorDaSacola({ children }: { children: ReactNode }) {
   }, []);
   const limpar = useCallback(() => setLinhas([]), []);
 
-  const valor = useMemo(() => ({ linhas, definir, limpar }), [linhas, definir, limpar]);
+  const dispensarAviso = useCallback(() => setSaiuEsgotado(false), []);
+
+  const valor = useMemo(() => ({ linhas, definir, limpar, saiuEsgotado, dispensarAviso }), [linhas, definir, limpar, saiuEsgotado, dispensarAviso]);
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }
 

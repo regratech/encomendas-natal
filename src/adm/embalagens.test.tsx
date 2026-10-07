@@ -19,6 +19,19 @@ describe('ADM: embalagens', () => {
     expect(await screen.findByText('Embalagem da planilha')).toBeInTheDocument();
   });
 
+  it('a "Unidade" guardada em embalagens antigas não aparece na lista nem no formulário', async () => {
+    const u = userEvent.setup();
+    const repos = criarRepositoriosLocais(localStorage);
+    await repos.embalagens.salvar({ id: 'caixa', nome: 'Caixa', custo: 3, unidade: 'pacote' });
+    renderizarApp('/adm/embalagens', { repositorios: repos });
+    await entrarNoAdm(u);
+    expect(await screen.findByText('Caixa')).toBeInTheDocument();
+    expect(screen.queryByText('pacote')).toBeNull();
+    expect(screen.queryByText('unidade')).toBeNull();
+    await u.click(screen.getByRole('button', { name: 'Editar Caixa' }));
+    expect(within(await screen.findByRole('dialog')).queryByLabelText('Unidade')).toBeNull();
+  });
+
   it('cadastrar "Caixa kraft" a R$ 12 aparece na lista', async () => {
     const u = userEvent.setup();
     const repos = criarRepositoriosLocais(localStorage);
@@ -43,7 +56,7 @@ describe('ADM: embalagens', () => {
     await entrarNoAdm(u);
     await u.click(await screen.findByRole('button', { name: '+ Cadastrar nova embalagem' }));
     const janela = await screen.findByRole('dialog');
-    expect(within(janela).getByLabelText('Unidade')).toHaveValue('unidade');
+    expect(within(janela).queryByLabelText('Unidade')).toBeNull();
     await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
     expect(await within(janela).findByText('Informe o nome')).toBeInTheDocument();
     expect(within(janela).getByText(/Informe o custo/)).toBeInTheDocument();

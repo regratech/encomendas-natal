@@ -39,6 +39,16 @@ describe('repositórios locais', () => {
     const lidas = await criarRepositoriosLocais(m).receitas.listar();
     expect(lidas[0].blocos[0].ligacoes).toEqual(ligacoes);
   });
+  it('recusa criar pedido com produto esgotado (mesmo vindo de uma sacola antiga) e não grava nada', async () => {
+    const r = criarRepositoriosLocais(memoria());
+    const beef = (await r.produtos.listar()).find((p) => p.id === 'beef-wellington')!;
+    await r.produtos.salvar({ ...beef, ativo: false });
+    const item = { produtoId: 'beef-wellington', nome: 'Beef Wellington', modo: 'unidades' as const, quantidade: 1, precoAplicado: 10, valor: 10 };
+    await expect(r.pedidos.criar({ ...novo, itens: [item] })).rejects.toThrow(ErroDeAcesso);
+    expect(await r.pedidos.listar()).toEqual([]);
+    await r.produtos.salvar({ ...beef, ativo: true });
+    expect((await r.pedidos.criar({ ...novo, itens: [item] })).numero).toBe(1);
+  });
   it('numera pedidos em sequência e lista o mais novo primeiro', async () => {
     const r = criarRepositoriosLocais(memoria());
     const a = await r.pedidos.criar({ ...novo });

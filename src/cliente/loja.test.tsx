@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { criarRepositoriosLocais } from '@/dados/repositorios';
@@ -23,7 +23,7 @@ describe('loja do cliente', () => {
     expect(screen.queryByText(/pessoa/i)).toBeNull();
   });
 
-  it('cada cartão tem nome, "R$ x / unidade" e o botão Adicionar', async () => {
+  it('cada linha da lista tem nome, "R$ x / unidade" e o botão Adicionar', async () => {
     renderizarApp('/');
     const cartao = (await screen.findByText('Torta de Limão com Merengue Tostado - 20cm')).closest('article')!;
     expect(within(cartao).getByRole('heading', { name: 'Torta de Limão com Merengue Tostado - 20cm' })).toBeInTheDocument();
@@ -34,7 +34,7 @@ describe('loja do cliente', () => {
     expect(within(cartao).queryByRole('radiogroup')).toBeNull();
   });
 
-  it('diminuir até zero tira da sacola e o cartão volta a mostrar Adicionar', async () => {
+  it('diminuir até zero tira da sacola e a linha volta a mostrar Adicionar', async () => {
     const u = userEvent.setup();
     renderizarApp('/');
     const cartao = (await screen.findByText('Torta Mousse de Alho Poró')).closest('article')!;
@@ -45,12 +45,13 @@ describe('loja do cliente', () => {
     expect(screen.queryByRole('region', { name: 'Sacola' })).toBeNull();
   });
 
-  it('o cartão não tem área de foto (nem foto, nem inicial, nem ícone): nome, preços e botão', async () => {
+  it('a loja é uma lista por categoria, sem cartão quadrado e sem área de foto (nem foto, nem inicial, nem ícone)', async () => {
     renderizarApp('/');
     const cartao = (await screen.findByText('Torta Mousse de Alho Poró')).closest('article')!;
     expect(cartao.querySelector('[data-capa], img, svg')).toBeNull();
     expect(cartao).not.toHaveTextContent('Tortas');
-    expect(cartao.className).toMatch(/before:pb-\[100%\]/); // altura mínima = largura: quadrado sem alargar a coluna
+    expect(cartao.className).not.toContain('before:pb-[100%]'); // não é mais o cartão quadrado
+    expect(cartao.closest('li')!.closest('ul')).toBe(within(cartao.closest('section')!).getByRole('list'));
     expect(within(cartao).getByRole('heading', { name: 'Torta Mousse de Alho Poró' })).toBeInTheDocument();
   });
 
@@ -93,6 +94,40 @@ describe('loja do cliente', () => {
     renderizarApp('/', { repositorios });
     const novo = (await screen.findByText('Torta de Limão com Merengue Tostado - 20cm')).closest('article')!;
     expect(within(novo).getByText('R$ 104,44', { exact: false })).toBeInTheDocument(); // 32,381 ÷ 1800 g × 1050 g = 18,889 ÷ 0,2 + 10
+  });
+
+  it('produto esgotado não aparece na loja e volta quando fica à venda de novo', async () => {
+    const repositorios = criarRepositoriosLocais(localStorage);
+    const beef = (await repositorios.produtos.listar()).find((p) => p.id === 'beef-wellington')!;
+    await repositorios.produtos.salvar({ ...beef, ativo: false });
+    const { unmount } = renderizarApp('/', { repositorios });
+    await screen.findByText('Torta Mousse de Alho Poró');
+    expect(screen.queryByText('Beef Wellington')).toBeNull();
+    expect(screen.queryByText('Esgotado')).toBeNull();
+    unmount();
+    await repositorios.produtos.salvar({ ...beef, ativo: true });
+    renderizarApp('/', { repositorios });
+    const linha = (await screen.findByText('Beef Wellington')).closest('article')!;
+    expect(within(linha).getByRole('button', { name: 'Adicionar' })).toBeInTheDocument();
+  });
+
+  it('a sacola guardada descarta o produto que esgotou, com um aviso curto', async () => {
+    const repositorios = criarRepositoriosLocais(localStorage);
+    const beef = (await repositorios.produtos.listar()).find((p) => p.id === 'beef-wellington')!;
+    await repositorios.produtos.salvar({ ...beef, ativo: false });
+    localStorage.setItem(
+      'encomendas:sacola',
+      JSON.stringify([
+        { produtoId: 'beef-wellington', modo: 'unidades', quantidade: 2 },
+        { produtoId: 'torta-mousse-de-alho-poro', modo: 'unidades', quantidade: 1 },
+      ]),
+    );
+    renderizarApp('/', { repositorios });
+    expect(await screen.findByText('Alguns itens esgotaram e saíram da sacola.')).toBeInTheDocument();
+    expect(within(await screen.findByRole('region', { name: 'Sacola' })).getByText('1 item')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(JSON.parse(localStorage.getItem('encomendas:sacola')!)).toEqual([{ produtoId: 'torta-mousse-de-alho-poro', modo: 'unidades', quantidade: 1 }]),
+    );
   });
 
   it('não mostra preços enquanto as embalagens não carregam', async () => {

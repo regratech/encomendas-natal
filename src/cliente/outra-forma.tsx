@@ -1,20 +1,21 @@
-import { MessageCircle } from 'lucide-react';
-import { Button } from '@/componentes/ui/button';
 import { linkDoWhatsApp, mensagemOutraForma } from '@/dominio/pagamentos';
 
-/** Conversa no WhatsApp da loja para pagar de outro jeito; some quando o WhatsApp não está configurado. */
+/**
+ * Linha discreta, logo abaixo do PIX: "Precisa de outra forma de pagamento? Fale conosco" (conversa pronta no WhatsApp da loja).
+ * Sem WhatsApp configurado, só "Entre em contato conosco.".
+ */
 export function OutraForma({ numeroPedido, total, whatsapp }: { numeroPedido?: string; total: number; whatsapp: string }) {
   const link = linkDoWhatsApp(whatsapp, mensagemOutraForma(numeroPedido ?? '', total));
-  if (!link) return null;
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border px-4 py-3">
-      <p className="text-sm text-muted-foreground">Precisa de outra forma de pagamento?</p>
-      <Button asChild variant="outline">
-        <a href={link} target="_blank" rel="noopener">
-          <MessageCircle aria-hidden />
-          Falar pelo WhatsApp
+    <p className="text-[13px] text-muted-foreground">
+      Precisa de outra forma de pagamento?{' '}
+      {link ? (
+        <a href={link} target="_blank" rel="noopener" className="font-semibold text-primary-forte underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          Fale conosco
         </a>
-      </Button>
-    </div>
+      ) : (
+        'Entre em contato conosco.'
+      )}
+    </p>
   );
 }
