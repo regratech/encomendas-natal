@@ -13,7 +13,7 @@ export function Topo(props: { area: 'cliente' | 'adm'; direita?: ReactNode; esqu
   const { area, direita, esquerda } = props;
   return (
     <header className="print:hidden sticky top-0 z-30 h-16 border-b border-border/80 bg-card/95 backdrop-blur">
-      <div className={cn('flex h-full w-full min-w-0 items-center gap-2 px-4 sm:gap-3 sm:px-6', area === 'cliente' && 'mx-auto max-w-5xl justify-between')}>
+      <div className={cn('flex h-full w-full min-w-0 items-center gap-2 px-4 sm:gap-3 sm:px-6', area === 'cliente' && 'justify-between lg:px-8')}>
         {esquerda}
         <Link
           to={area === 'adm' ? '/adm/pedidos' : '/'}

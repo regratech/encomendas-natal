@@ -13,13 +13,11 @@ function faixaDoTopo() {
 
 function conferirEstrutura() {
   const { faixa, acoes } = faixaDoTopo();
-  // mesma largura e mesmo recuo lateral do conteúdo da página (main): bordas alinhadas
-  const main = screen.getByRole('main');
-  for (const classe of ['mx-auto', 'max-w-5xl', 'px-4', 'sm:px-6']) {
-    expect(faixa).toHaveClass(classe);
-    expect(main).toHaveClass(classe);
-  }
-  expect(faixa).toHaveClass('flex', 'w-full', 'justify-between');
+  // faixa de ponta a ponta: sem largura máxima nem centralização (o main continua centralizado)
+  expect(faixa).toHaveClass('flex', 'w-full', 'justify-between', 'px-4', 'sm:px-6', 'lg:px-8');
+  expect(faixa).not.toHaveClass('max-w-5xl');
+  expect(faixa).not.toHaveClass('mx-auto');
+  expect(screen.getByRole('main')).toHaveClass('mx-auto', 'max-w-5xl');
   // a logo é o primeiro item; as ações são o último, coladas à direita
   expect(faixa.firstElementChild).toBe(within(faixa).getByRole('link', { name: 'Regra 3' }));
   expect(faixa.lastElementChild).toBe(acoes);

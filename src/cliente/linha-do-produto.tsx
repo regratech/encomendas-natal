@@ -17,7 +17,7 @@ export function LinhaDoProduto({ produto, embalagem }: { produto: Produto; embal
   return (
     <article className="flex items-center gap-3 py-4 sm:gap-6 sm:py-[18px]">
       <div className="min-w-0 flex-1">
-        <h3 className="font-titulo text-[16px] font-semibold leading-snug text-foreground sm:text-[17px]">{produto.nome}</h3>
+        <h3 className="font-titulo text-[16px] font-semibold leading-snug text-primary-forte sm:text-[17px]">{produto.nome}</h3>
         {produto.descricao && <p className="mt-0.5 line-clamp-2 text-[13px] leading-snug text-muted-foreground">{produto.descricao}</p>}
         <p className="numeros mt-1 text-[14px]">
           <span className="font-semibold text-foreground">{formatarReais(arredondar(valorUnitario(produto, embalagem)))}</span>{' '}
