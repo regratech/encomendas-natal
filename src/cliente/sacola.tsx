@@ -55,11 +55,15 @@ interface ContextoDaSacola {
   /** O cliente tentou pôr um produto que acabou de esgotar (a loja e o painel mostram MENSAGEM_ACABOU_DE_ESGOTAR). */
   esgotouAgora: boolean;
   dispensarAviso(): void;
+  /** Esquece só o `esgotouAgora` (o painel da sacola fechou). */
+  dispensarEsgotouAgora(): void;
 }
 const Contexto = createContext<ContextoDaSacola | null>(null);
 
 export const AVISO_DE_ESGOTADOS = 'Alguns itens esgotaram e saíram da sacola.';
 export const MENSAGEM_ACABOU_DE_ESGOTAR = 'Este produto acabou de esgotar.';
+/** Mais de um item esgotou na hora de confirmar a encomenda. */
+export const MENSAGEM_ACABARAM_DE_ESGOTAR = 'Alguns produtos acabaram de esgotar e saíram da sacola.';
 
 /** Relê o catálogo guardado (não o da tela, que pode estar velho) e devolve, dos ids pedidos, os que não estão à venda. */
 export function useEsgotadosNoCatalogo() {
@@ -129,10 +133,11 @@ export function ProvedorDaSacola({ children }: { children: ReactNode }) {
     setSaiuEsgotado(false);
     setEsgotouAgora(false);
   }, []);
+  const dispensarEsgotouAgora = useCallback(() => setEsgotouAgora(false), []);
 
   const valor = useMemo(
-    () => ({ linhas, definir, limpar, adicionar, saiuEsgotado, esgotouAgora, dispensarAviso }),
-    [linhas, definir, limpar, adicionar, saiuEsgotado, esgotouAgora, dispensarAviso],
+    () => ({ linhas, definir, limpar, adicionar, saiuEsgotado, esgotouAgora, dispensarAviso, dispensarEsgotouAgora }),
+    [linhas, definir, limpar, adicionar, saiuEsgotado, esgotouAgora, dispensarAviso, dispensarEsgotouAgora],
   );
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }
@@ -267,6 +272,7 @@ export function BarraDaSacola() {
   const { itens, total, carregando } = useItensDaSacola();
   const [aberto, setAberto] = useState(false);
   const [aviso, setAviso] = useState('');
+  const { dispensarEsgotouAgora } = useSacola();
   const { state, key } = useLocation();
   // "Repetir encomenda" chega à loja pedindo a sacola aberta; reage a cada navegação, não a cada render.
   useEffect(() => {
@@ -311,6 +317,7 @@ export function BarraDaSacola() {
         aoFechar={() => {
           setAberto(false);
           setAviso('');
+          dispensarEsgotouAgora(); // o "acabou de esgotar" vale só para esta abertura do painel
         }}
       />
     </>

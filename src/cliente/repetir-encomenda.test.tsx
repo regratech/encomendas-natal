@@ -65,7 +65,10 @@ describe('repetir encomenda', () => {
     const u = userEvent.setup();
     const { repos, conta } = await preparar();
     const beef = (await repos.produtos.listar()).find((p) => p.id === BEEF)!;
-    const pedido = await criarPedido(repos, conta, [item(TORTA, 'unidades', 1), item(BEEF, 'unidades', 2), item('sumiu', 'unidades', 1)]);
+    const feito = await criarPedido(repos, conta, [item(TORTA, 'unidades', 1), item(BEEF, 'unidades', 2), item(TORTA, 'unidades', 1)]);
+    // o terceiro produto saiu do catálogo depois do pedido (o pedido guardado continua com ele)
+    const pedido = { ...feito, itens: [feito.itens[0], feito.itens[1], { ...feito.itens[2], produtoId: 'sumiu', nome: 'sumiu' }] };
+    await repos.pedidos.salvar(pedido);
     await repos.produtos.salvar({ ...beef, ativo: false }); // esgotou depois do pedido
     renderizarApp(`/meus-pedidos/${pedido.id}`, { repositorios: repos });
     await u.click(await screen.findByRole('button', { name: 'Repetir encomenda' }, { timeout: 3000 }));

@@ -339,3 +339,59 @@ describe('ADM: Produção → Lista de compras (ingredientes na janela de cada p
     ]);
   });
 });
+
+describe('ADM: Produção e Lista de compras — impressão e falhas ao salvar', () => {
+  it('Imprimir na Produção: um bloco só da impressão traz cada produto com os ingredientes (nome, quantidade, unidade e estado)', async () => {
+    const u = userEvent.setup();
+    const repos = criarRepositoriosLocais(localStorage);
+    await criarPedido(repos, 2, '2026-12-24');
+    await repos.compras.adicionar({ nome: 'Claras', unidade: 'g', quantidade: 140 }, ORIGEM_LIMAO);
+    renderizarApp('/adm/producao', { repositorios: repos });
+    await entrarNoAdm(u);
+    await screen.findByRole('list', { name: 'Produtos' });
+
+    const impressa = screen.getByTestId('producao-impressa');
+    expect(impressa).toHaveClass('hidden', 'print:block');
+    expect(screen.getByRole('list', { name: 'Produtos' })).toHaveClass('print:hidden');
+    expect(within(impressa).getByRole('heading', { name: LIMAO.nome })).toBeInTheDocument();
+    const tabela = within(impressa).getByRole('table', { name: `Ingredientes de ${LIMAO.nome}` });
+    expect(within(tabela).getByRole('row', { name: /Claras/ })).toHaveTextContent(/Claras\s*140 g\s*Na lista de compras/);
+    expect(within(tabela).getByRole('row', { name: /Açúcar refinado/ })).toHaveTextContent(/Açúcar refinado\s*560 g\s*Disponível/);
+  });
+
+  it('o "crescer" automático que falha avisa e não tenta o mesmo de novo sem parar', async () => {
+    const u = userEvent.setup();
+    const repos = criarRepositoriosLocais(localStorage);
+    await criarPedido(repos, 2, '2026-12-24');
+    await repos.compras.adicionar({ nome: 'Açúcar refinado', unidade: 'g', quantidade: 280 }, ORIGEM_LIMAO); // 2 tortas pedem 560 g
+    // como no servidor, a resposta (com erro) demora um pouco
+    const adicionar = vi.spyOn(repos.compras, 'adicionar').mockImplementation(() => new Promise((_, falhar) => setTimeout(() => falhar(new Error('sem conexão')), 20)));
+    renderizarApp('/adm/producao', { repositorios: repos });
+    await entrarNoAdm(u);
+
+    expect(await screen.findByText('Não foi possível salvar.')).toBeInTheDocument();
+    await new Promise((r) => setTimeout(r, 300)); // tempo de sobra para as consultas voltarem e o efeito rodar de novo
+    expect(adicionar).toHaveBeenCalledTimes(1);
+  });
+
+  it('Lista de compras: falha ao salvar avisa; no celular "Desfazer" é só o ícone, com nome', async () => {
+    const u = userEvent.setup();
+    const repos = criarRepositoriosLocais(localStorage);
+    await criarPedido(repos, 2, '2026-12-24');
+    await repos.compras.adicionar({ nome: 'Claras', unidade: 'g', quantidade: 140 }, ORIGEM_LIMAO);
+    await repos.compras.adicionar({ nome: 'Açúcar refinado', unidade: 'g', quantidade: 560 }, ORIGEM_LIMAO);
+    await repos.compras.comprar('acucar refinado');
+    vi.spyOn(repos.compras, 'comprar').mockRejectedValue(new Error('sem conexão'));
+    renderizarApp('/adm/compras', { repositorios: repos });
+    await entrarNoAdm(u);
+
+    await u.click(await screen.findByRole('button', { name: 'Marcar como comprado: Claras' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível salvar.');
+    expect(linhaDaLista(/Claras/)).toBeInTheDocument();
+
+    await u.click(screen.getByRole('button', { name: /Comprados/ }));
+    const desfazer = screen.getByRole('button', { name: 'Desfazer: Açúcar refinado' });
+    expect(desfazer).toHaveAttribute('title', 'Desfazer');
+    expect(within(desfazer).getByText('Desfazer')).toHaveClass('hidden', 'sm:inline');
+  });
+});

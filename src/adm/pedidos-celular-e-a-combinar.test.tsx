@@ -79,7 +79,7 @@ describe('pagamento "A combinar (WhatsApp)" no ADM', () => {
     const porForma = await screen.findByRole('table', { name: 'Por forma de pagamento' });
     const celulas = (nome: string) => [...within(porForma).getByText(nome).closest('tr')!.querySelectorAll('td')].map((c) => c.textContent?.replace(/\s/g, ' '));
     expect(celulas('PIX')).toEqual(['PIX', '1', 'R$ 164,40']);
-    expect(celulas('A combinar')).toEqual(['A combinar', '1', 'R$ 164,40']);
+    expect(celulas('A combinar (WhatsApp)')).toEqual(['A combinar (WhatsApp)', '1', 'R$ 164,40']);
 
     expect((await repos.pedidos.obter(combinar.id))!.situacaoDoPagamento).toBe('Aguardando pagamento');
     expect((await repos.pedidos.obter(pix.id))!.formaDePagamento).toBe('pix');

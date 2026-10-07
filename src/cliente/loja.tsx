@@ -18,7 +18,7 @@ export function semAcento(texto: string): string {
  * categoria, em linhas (nome, preço por unidade e Adicionar). Esgotados não aparecem.
  */
 export function Loja() {
-  // Relê a cada 15 s, ao voltar à janela e quando o ADM (outra aba) muda os produtos: esgotado some na hora.
+  // Relê quando a versão do servidor muda (o ADM esgotou um produto), a cada 15 s e ao voltar à janela: esgotado some na hora.
   const produtos = useProdutosAoVivo();
   const embalagens = useEmbalagens();
   const { saiuEsgotado, esgotouAgora, dispensarAviso } = useSacola();

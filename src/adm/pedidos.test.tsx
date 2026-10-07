@@ -88,7 +88,9 @@ describe('ADM: acesso, painel e pedidos', () => {
     await entrarNoAdm(u);
     await u.click(await screen.findByRole('link', { name: /#0001/ }));
     expect(await screen.findByText('Rua A, 10')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: '(11) 98765-4321' })).toHaveAttribute('href', expect.stringContaining('https://wa.me/5511987654321'));
+    // o número é só texto; o link da conversa é o "Entrar em contato"
+    expect(screen.getByText('(11) 98765-4321').closest('a')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Entrar em contato' })).toHaveAttribute('href', 'https://wa.me/5511987654321');
     expect(screen.getByText('Ainda não enviado')).toBeInTheDocument();
 
     await u.selectOptions(screen.getByLabelText('Situação do pagamento'), 'Confirmado');
@@ -336,5 +338,46 @@ describe('ADM: acesso, painel e pedidos', () => {
     await screen.findByRole('link', { name: /#0001/ });
     await u.click(screen.getByRole('button', { name: 'Sair' }));
     expect(await screen.findByRole('heading', { name: 'Acesso administrativo' })).toBeInTheDocument();
+  });
+});
+
+describe('ADM: Pedidos — filtro no endereço e falha ao carregar', () => {
+  it('cada pílula fica no endereço (?aba=): ao voltar de um pedido, o filtro continua o mesmo', async () => {
+    const u = userEvent.setup();
+    const { repos, conta, pedido } = await preparar();
+    const pago = await criarPedido(repos, conta);
+    await repos.pedidos.salvar({ ...pago, situacaoDoPagamento: 'Confirmado' });
+    renderizarApp('/adm/pedidos', { repositorios: repos });
+    await entrarNoAdm(u);
+    const pilula = (nome: string) => within(screen.getByRole('group', { name: 'Grupos de pedidos' })).getByRole('button', { name: new RegExp(nome) });
+    await screen.findByRole('group', { name: 'Grupos de pedidos' });
+
+    await u.click(pilula('Pagamento feito'));
+    await u.click(screen.getByRole('link', { name: new RegExp(numeroDoPedido(pago.numero)) }));
+    await u.click(await screen.findByRole('link', { name: 'Voltar' }));
+
+    await screen.findByRole('group', { name: 'Grupos de pedidos' });
+    expect(pilula('Pagamento feito')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('link', { name: new RegExp(numeroDoPedido(pago.numero)) })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: new RegExp(numeroDoPedido(pedido.numero)) })).not.toBeInTheDocument();
+  });
+
+  it('abrir o endereço de uma pílula já mostra o filtro dela', async () => {
+    const u = userEvent.setup();
+    const { repos } = await preparar();
+    renderizarApp('/adm/pedidos?aba=aguardando-pagamento', { repositorios: repos });
+    await entrarNoAdm(u);
+    await screen.findByRole('group', { name: 'Grupos de pedidos' });
+    expect(within(screen.getByRole('group', { name: 'Grupos de pedidos' })).getByRole('button', { name: /Aguardando pagamento/ })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('se a lista não carrega (sem conexão com o servidor), avisa em vez de dizer que não há pedidos', async () => {
+    const u = userEvent.setup();
+    const { repos } = await preparar();
+    vi.spyOn(repos.pedidos, 'listar').mockRejectedValue(new Error('Sem conexão com o sistema.'));
+    renderizarApp('/adm/pedidos', { repositorios: repos });
+    await entrarNoAdm(u);
+    expect(await screen.findByText('Não foi possível carregar os pedidos.')).toBeInTheDocument();
+    expect(screen.queryByText('Nenhum pedido ainda.')).not.toBeInTheDocument();
   });
 });

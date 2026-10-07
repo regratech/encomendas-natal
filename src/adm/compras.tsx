@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Check, ChevronDown, Printer, Trash2, Undo2 } from 'lucide-react';
+import { Check, ChevronDown, Printer, RotateCcw, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
@@ -63,6 +63,7 @@ export function ListaDeCompras() {
           </Button>
         }
       />
+      {mudar.isError && <Alerta>Não foi possível salvar.</Alerta>}
       {!itens.length ? (
         <div className="cartao p-5 text-muted-foreground">
           <p>Nenhum ingrediente na lista.</p>
@@ -159,16 +160,17 @@ export function ListaDeCompras() {
                       <td className={`${TABELA.celula} ${TABELA.numero}`}>
                         <Quantidades item={i} qual="comprada" />
                       </td>
-                      <td className={`${TABELA.celula} pl-2 text-right align-middle`}>
+                      <td className={`${TABELA.celula} whitespace-nowrap pl-2 text-right align-middle`}>
                         <Button
                           variant="ghost"
                           size="sm"
                           aria-label={`Desfazer: ${i.nome}`}
+                          title="Desfazer"
                           disabled={mudar.isPending}
                           onClick={() => mudar.mutate({ acao: 'desfazer', chave: i.chave })}
                         >
-                          <Undo2 aria-hidden />
-                          Desfazer
+                          <RotateCcw aria-hidden />
+                          <span className="hidden sm:inline">Desfazer</span>
                         </Button>
                       </td>
                     </tr>

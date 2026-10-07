@@ -8,7 +8,7 @@ import { Button } from '@/componentes/ui/button';
 import { TrilhaDePassos } from '@/componentes/trilha-de-passos';
 import { useConfiguracao, useProdutosAoVivo } from '@/dados/consultas';
 import { useRepositorios } from '@/dados/contexto';
-import { ErroDeAcesso } from '@/dados/repositorios';
+import { ErroDeAcesso, ErroForaDeVenda } from '@/dados/repositorios';
 import type { EntregaDoPedido } from '@/dominio/agenda';
 import type { DadosPessoais, Endereco } from '@/dominio/contas';
 import { formatarReais } from '@/dominio/dinheiro';
@@ -17,7 +17,7 @@ import { cn } from '@/lib/utils';
 import { PassoDados } from './passo-dados';
 import { PassoEntrega, type EscolhaDaEntrega } from './passo-entrega';
 import { PassoPagamento, type EscolhaDoPagamento } from './passo-pagamento';
-import { MENSAGEM_ACABOU_DE_ESGOTAR, ResumoDosValores, useEsgotadosNoCatalogo, useItensDaSacola, useSacola } from './sacola';
+import { MENSAGEM_ACABARAM_DE_ESGOTAR, MENSAGEM_ACABOU_DE_ESGOTAR, ResumoDosValores, useEsgotadosNoCatalogo, useItensDaSacola, useSacola } from './sacola';
 
 const PASSOS = [
   { numero: 1, nome: 'Seus dados' },
@@ -113,7 +113,7 @@ export function Finalizar() {
         for (const id of esgotadosAgora) definir(id, 0);
         if (esgotadosAgora.length === itens.length) setSaiuEsgotado(true);
         void consultas.invalidateQueries({ queryKey: ['produtos'] });
-        setErro(MENSAGEM_ACABOU_DE_ESGOTAR);
+        setErro(esgotadosAgora.length > 1 ? MENSAGEM_ACABARAM_DE_ESGOTAR : MENSAGEM_ACABOU_DE_ESGOTAR);
         setEnviando(false);
         return;
       }
@@ -136,7 +136,7 @@ export function Finalizar() {
       limpar();
     } catch (falha) {
       void consultas.invalidateQueries({ queryKey: ['produtos'] }); // se algo esgotou, a sacola o tira (com aviso)
-      setErro(falha instanceof ErroDeAcesso ? falha.message : 'Não foi possível registrar a encomenda.');
+      setErro(falha instanceof ErroForaDeVenda || falha instanceof ErroDeAcesso ? falha.message : 'Não foi possível registrar a encomenda.');
       setEnviando(false);
     }
   }

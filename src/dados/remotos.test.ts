@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { criarApp } from '../../server/app';
 import { criarArmazenamento } from '../../server/armazenamento';
+import { origemDoProduto } from '@/dominio/compras';
 import type { NovoPedido } from '@/dominio/pedidos';
 import { CHAVE_DA_MIGRACAO, dadosAntigosDoNavegador } from './migracao';
 import { criarRepositoriosRemotos, enviarDadosAntigos, versaoDoServidor, type Buscar } from './remotos';
-import { ErroDeAcesso } from './repositorios';
+import { ErroDeAcesso, ErroForaDeVenda } from './repositorios';
 
 /** O app inteiro do servidor, em memória: o "fetch" das telas vai direto para ele. */
 function servidor() {
@@ -38,14 +39,19 @@ describe('repositórios remotos (servidor local)', () => {
     await expect(repos.contas.entrar('ana@ex.com', 'segredo1')).resolves.toMatchObject({ id: conta.id });
   });
 
-  it('produto esgotado: o servidor recusa com a mesma mensagem, como ErroDeAcesso', async () => {
+  it('produto esgotado ou fora do catálogo: o servidor recusa como ErroForaDeVenda (não como erro de acesso)', async () => {
     const { repos } = servidor();
     const beef = (await repos.produtos.listar()).find((p) => p.id === 'beef-wellington')!;
     await repos.produtos.salvar({ ...beef, ativo: false });
-    const falha = await repos.pedidos.criar(novoPedido('c1')).catch((e: unknown) => e);
-    expect(falha).toBeInstanceOf(ErroDeAcesso);
-    expect((falha as Error).message).toBe('Alguns itens esgotaram. Confira a sacola.');
+    for (const produtoId of ['beef-wellington', 'nao-existe']) {
+      const falha = await repos.pedidos.criar(novoPedido('c1', produtoId)).catch((e: unknown) => e);
+      expect(falha).toBeInstanceOf(ErroForaDeVenda);
+      expect(falha).not.toBeInstanceOf(ErroDeAcesso);
+      expect((falha as Error).message).toBe('Este produto não está mais à venda.');
+    }
     expect(await repos.pedidos.listar()).toEqual([]);
+    // o erro de acesso continua chegando como tal
+    await expect(repos.contas.entrar('ninguem@ex.com', 'x')).rejects.toBeInstanceOf(ErroDeAcesso);
   });
 
   it('o que um navegador grava, o outro lê (mesmo servidor), e a versão muda', async () => {
@@ -58,12 +64,38 @@ describe('repositórios remotos (servidor local)', () => {
     expect(await versaoDoServidor('/api', buscar)).toBeGreaterThan(antes);
   });
 
-  it('argumento opcional vazio continua vazio do outro lado (compras.removerOrigem sem unidade)', async () => {
+  it('argumento opcional vazio continua vazio do outro lado (compras.removerOrigem sem unidade tira todas as unidades)', async () => {
     const { repos } = servidor();
-    await repos.compras.adicionar({ nome: 'Farinha', unidade: 'kg', quantidade: 2 }, 'producao-1');
-    const [item] = await repos.compras.listar();
-    expect(Object.keys(await repos.compras.faltas())).toEqual(['producao-1']);
-    await repos.compras.removerOrigem(item.chave, 'producao-1');
+    const bolo = origemDoProduto('bolo');
+    await repos.compras.adicionar({ nome: 'Farinha', unidade: 'kg', quantidade: 2 }, bolo);
+    await repos.compras.adicionar({ nome: 'Farinha', unidade: 'g', quantidade: 300 }, bolo);
+    expect(await repos.compras.faltas()).toEqual({ [bolo]: ['farinha|kg', 'farinha|g'] });
+
+    // com a unidade: só a linha dela sai
+    await repos.compras.removerOrigem('farinha', bolo, 'g');
+    expect(await repos.compras.faltas()).toEqual({ [bolo]: ['farinha|kg'] });
+    await repos.compras.adicionar({ nome: 'Farinha', unidade: 'g', quantidade: 300 }, bolo);
+
+    // sem a unidade (undefined, que não pode virar null no caminho): saem as duas linhas do ingrediente nessa origem
+    await repos.compras.removerOrigem('farinha', bolo, undefined);
+    expect(await repos.compras.faltas()).toEqual({});
+    expect(await repos.compras.listar()).toEqual([]);
+  });
+
+  it('todos os métodos de compras funcionam pelo servidor: comprar, desfazer a compra e remover', async () => {
+    const { repos } = servidor();
+    const bolo = origemDoProduto('bolo');
+    await repos.compras.adicionar({ nome: 'Ovos', unidade: 'un', quantidade: 6 }, bolo);
+    await repos.compras.comprar('ovos');
+    expect(await repos.compras.listar()).toEqual([{ chave: 'ovos', nome: 'Ovos', partes: [{ origem: bolo, unidade: 'un', quantidade: 6, comprada: 6 }] }]);
+
+    await repos.compras.desfazerCompra('ovos');
+    expect(await repos.compras.listar()).toEqual([{ chave: 'ovos', nome: 'Ovos', partes: [{ origem: bolo, unidade: 'un', quantidade: 6 }] }]);
+    expect(await repos.compras.faltas()).toEqual({ [bolo]: ['ovos|un'] });
+    await expect(repos.compras.desfazerCompra('nao-existe')).resolves.toBeUndefined();
+
+    await repos.compras.remover('ovos');
+    expect(await repos.compras.listar()).toEqual([]);
     expect(await repos.compras.faltas()).toEqual({});
   });
 

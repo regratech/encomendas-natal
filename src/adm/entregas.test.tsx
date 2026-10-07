@@ -235,3 +235,16 @@ describe('ADM: entregas em Kanban', () => {
     expect(screen.queryByRole('link', { name: '#0001' })).not.toBeInTheDocument();
   });
 });
+
+describe('ADM: Entregas — falha ao carregar', () => {
+  it('se a lista não carrega, avisa em vez de mostrar as colunas vazias', async () => {
+    const u = userEvent.setup();
+    const { repos } = await preparar();
+    vi.spyOn(repos.pedidos, 'listar').mockRejectedValue(new Error('Sem conexão com o sistema.'));
+    renderizarApp('/adm/entregas', { repositorios: repos });
+    await entrarNoAdm(u);
+    expect(await screen.findByText('Não foi possível carregar os pedidos.')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: /A preparar/ })).not.toBeInTheDocument();
+    vi.restoreAllMocks();
+  });
+});

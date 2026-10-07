@@ -24,8 +24,8 @@ export interface RelatorioDeVendas {
   porForma: { forma: FormaDePagamentoId; nome: string; pedidos: number; valor: number }[];
 }
 
-/** O nome do grupo no relatório: "A combinar" para quem combinou pelo WhatsApp; as outras, o nome da forma. */
-export const nomeDoGrupoDaForma = (forma: FormaDePagamentoId) => (forma === 'a-combinar' ? 'A combinar' : nomeDaForma(forma));
+/** O nome do grupo no relatório: o mesmo nome da forma em todo o app ("A combinar (WhatsApp)", "PIX"). */
+export const nomeDoGrupoDaForma = (forma: FormaDePagamentoId) => nomeDaForma(forma);
 
 /** Vendas dos pedidos fora da lixeira criados entre `de` e `ate` ('AAAA-MM-DD', inclusive), pelo dia local da criação. */
 export function relatorio(pedidos: readonly Pedido[], de: string, ate: string): RelatorioDeVendas {

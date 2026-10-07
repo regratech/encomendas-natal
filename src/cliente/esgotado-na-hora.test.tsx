@@ -7,6 +7,7 @@ import { renderizarApp } from '../../testes/renderizar';
 
 const BEEF = 'beef-wellington';
 const TORTA = 'torta-mousse-de-alho-poro';
+const FRANGO = 'torta-de-frango-20cm';
 
 /** O ADM (em outra aba) muda a venda do produto: grava no navegador; `avisar` simula o evento `storage` que a outra aba recebe. */
 async function mudarVenda(repos: Repositorios, id: string, ativo: boolean, avisar: boolean) {
@@ -143,10 +144,72 @@ describe('esgotado some na hora para o cliente', () => {
       dados: { nomeCompleto: 'Ana Souza', email: 'ana@ex.com', whatsapp: '(11) 98765-4321' },
     };
     await mudarVenda(repos, BEEF, false, false); // …e enviado depois que esgotou
-    await expect(repos.pedidos.criar(novo)).rejects.toThrow('Alguns itens esgotaram. Confira a sacola.');
+    await expect(repos.pedidos.criar(novo)).rejects.toThrow('Este produto não está mais à venda.');
     expect(await repos.pedidos.listar()).toEqual([]);
 
     await mudarVenda(repos, BEEF, true, false); // de volta à venda: o mesmo pedido passa
     await expect(repos.pedidos.criar(novo)).resolves.toMatchObject({ numero: 1 });
+  });
+});
+
+describe('avisos de esgotado: painel da sacola e confirmação', () => {
+  it('o "acabou de esgotar" do painel some quando o painel fecha', async () => {
+    const u = userEvent.setup();
+    const repos = criarRepositoriosLocais(localStorage);
+    localStorage.setItem(
+      'encomendas:sacola',
+      JSON.stringify([
+        { produtoId: TORTA, modo: 'unidades', quantidade: 1 },
+        { produtoId: BEEF, modo: 'unidades', quantidade: 1 },
+      ]),
+    );
+    renderizarApp('/', { repositorios: repos });
+    await u.click(within(await screen.findByRole('region', { name: 'Sacola' })).getByRole('button', { name: 'Ver sacola' }));
+    const painel = await screen.findByRole('dialog');
+
+    await mudarVenda(repos, BEEF, false, false); // a tela não soube
+    await u.click(within(painel).getByRole('button', { name: 'Aumentar Beef Wellington' }));
+    expect(await within(painel).findByText('Este produto acabou de esgotar.')).toBeInTheDocument();
+
+    await u.click(within(painel).getByRole('button', { name: 'Continuar comprando' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await u.click(within(screen.getByRole('region', { name: 'Sacola' })).getByRole('button', { name: 'Ver sacola' }));
+    const deNovo = await screen.findByRole('dialog');
+    expect(within(deNovo).getByText('Torta Mousse de Alho Poró')).toBeInTheDocument();
+    expect(within(deNovo).queryByText('Este produto acabou de esgotar.')).toBeNull();
+  });
+
+  it('ao confirmar, se mais de um item esgotou, a mensagem vem no plural', async () => {
+    const u = userEvent.setup();
+    const repos = criarRepositoriosLocais(localStorage);
+    const conta = await repos.contas.criar({ nome: 'Ana', sobrenome: 'Souza', email: 'ana@ex.com', senha: 'segredo1' });
+    localStorage.setItem('encomendas:sessao-cliente', conta.id);
+    await repos.configuracao.salvar({ chavePix: 'pix@buffet.com', whatsapp: '11912345678' });
+    localStorage.setItem(
+      'encomendas:sacola',
+      JSON.stringify([
+        { produtoId: TORTA, modo: 'unidades', quantidade: 1 },
+        { produtoId: BEEF, modo: 'unidades', quantidade: 1 },
+        { produtoId: FRANGO, modo: 'unidades', quantidade: 1 },
+      ]),
+    );
+    renderizarApp('/finalizar', { repositorios: repos });
+    await u.type(await screen.findByLabelText('WhatsApp'), '11987654321');
+    await u.click(screen.getByRole('button', { name: 'Continuar' }));
+    await u.type(await screen.findByLabelText('CEP'), '01234567');
+    await u.type(screen.getByLabelText('Endereço'), 'Rua das Flores');
+    await u.type(screen.getByLabelText('Número'), '120');
+    await u.type(screen.getByLabelText('Bairro'), 'Centro');
+    await u.type(screen.getByLabelText('Cidade'), 'São Paulo');
+    await u.selectOptions(screen.getByLabelText('Estado'), 'SP');
+    await u.click(screen.getByRole('button', { name: 'Continuar' }));
+    await screen.findByRole('radiogroup', { name: 'Forma de pagamento' });
+
+    await mudarVenda(repos, BEEF, false, false);
+    await mudarVenda(repos, FRANGO, false, false);
+    await u.click(screen.getByRole('button', { name: 'Confirmar encomenda' }));
+    expect(await screen.findByText('Alguns produtos acabaram de esgotar e saíram da sacola.')).toBeInTheDocument();
+    expect(await repos.pedidos.listar()).toEqual([]);
+    await waitFor(() => expect(sacolaGuardada()).toEqual([{ produtoId: TORTA, modo: 'unidades', quantidade: 1 }]));
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { NovoPedido } from '@/dominio/pedidos';
-import { criarRepositoriosLocais, ErroDeAcesso } from './repositorios';
+import { criarRepositoriosLocais, ErroDeAcesso, ErroForaDeVenda } from './repositorios';
 
 function memoria(): Storage {
   const m = new Map<string, string>();
@@ -44,7 +44,10 @@ describe('repositórios locais', () => {
     const beef = (await r.produtos.listar()).find((p) => p.id === 'beef-wellington')!;
     await r.produtos.salvar({ ...beef, ativo: false });
     const item = { produtoId: 'beef-wellington', nome: 'Beef Wellington', modo: 'unidades' as const, quantidade: 1, precoAplicado: 10, valor: 10 };
-    await expect(r.pedidos.criar({ ...novo, itens: [item] })).rejects.toThrow(ErroDeAcesso);
+    await expect(r.pedidos.criar({ ...novo, itens: [item] })).rejects.toThrow(ErroForaDeVenda);
+    await expect(r.pedidos.criar({ ...novo, itens: [item] })).rejects.toThrow('Este produto não está mais à venda.');
+    // produto que nem existe mais no catálogo: também recusa
+    await expect(r.pedidos.criar({ ...novo, itens: [{ ...item, produtoId: 'saiu-do-catalogo' }] })).rejects.toThrow(ErroForaDeVenda);
     expect(await r.pedidos.listar()).toEqual([]);
     await r.produtos.salvar({ ...beef, ativo: true });
     expect((await r.pedidos.criar({ ...novo, itens: [item] })).numero).toBe(1);

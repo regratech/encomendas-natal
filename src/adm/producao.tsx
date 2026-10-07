@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, ChevronRight, ListChecks, ListX, Printer, ShoppingBasket, ShoppingCart } from 'lucide-react';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
@@ -220,8 +220,12 @@ export function Producao() {
         }),
       );
   const chaveDoCrescer = JSON.stringify(crescer);
+  // O último crescer tentado: se a gravação falhar, não tenta o mesmo de novo sem parar (só quando ele mudar).
+  const ultimoCrescer = useRef('');
   useEffect(() => {
-    if (crescer.length && !mudar.isPending) mudar.mutate(crescer);
+    if (!crescer.length || mudar.isPending || ultimoCrescer.current === chaveDoCrescer) return;
+    ultimoCrescer.current = chaveDoCrescer;
+    mudar.mutate(crescer);
     // só quando muda o que crescer (ou quando a gravação anterior termina)
   }, [chaveDoCrescer, mudar.isPending]);
 
@@ -267,6 +271,7 @@ export function Producao() {
           </Button>
         }
       />
+      {mudar.isError && <Alerta className="print:hidden">Não foi possível salvar.</Alerta>}
 
       {!producao.length ? (
         <p className="cartao p-5 text-muted-foreground">Nenhum pedido para produzir.</p>
@@ -284,7 +289,7 @@ export function Producao() {
             </Button>
           </div>
 
-          <ul aria-label="Produtos" className="divide-y divide-border/60 border-y border-border/60">
+          <ul aria-label="Produtos" className="divide-y divide-border/60 border-y border-border/60 print:hidden">
             {producao.map((p) => {
               const marcados = situacaoDoProduto(p).emFalta.length;
               return (
@@ -314,6 +319,33 @@ export function Producao() {
             })}
           </ul>
 
+          {/* Na impressão, cada produto sai com os ingredientes dele (na tela, eles ficam na janela do produto). */}
+          <div data-testid="producao-impressa" className="hidden print:block">
+            {producao.map((p) => (
+              <section key={p.produtoId} className="break-inside-avoid border-b border-border/60 py-3">
+                <h3 className="font-semibold">{p.nome}</h3>
+                <p className="numeros text-[13px] text-muted-foreground">
+                  {rotuloDasQuantidades(p)} · {p.pedidos === 1 ? '1 pedido' : `${p.pedidos} pedidos`}
+                </p>
+                {p.ingredientes.semReceita.length > 0 && <p className="mt-1 text-[13px]">Sem receita: fica fora da lista de compras.</p>}
+                {p.pessoas > 0 && <p className="mt-1 text-[13px]">Pedidos antigos por pessoa ficam fora da lista de compras.</p>}
+                {p.ingredientes.linhas.length > 0 && (
+                  <table aria-label={`Ingredientes de ${p.nome}`} className={`${TABELA.tabela} mt-1`}>
+                    <tbody>
+                      {p.ingredientes.linhas.map((l) => (
+                        <tr key={`${l.nome}|${l.unidade}`}>
+                          <td className={`${TABELA.celula} pr-3`}>{l.nome}</td>
+                          <td className={`${TABELA.celula} ${TABELA.numero} pr-3`}>{quantidadeDoIngrediente(l.quantidade, l.unidade)}</td>
+                          <td className={`${TABELA.celula} text-right`}>{estado(p, l).estado}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </section>
+            ))}
+          </div>
+
           <div className="mt-3 text-right">
             <p className="text-sm text-muted-foreground">
               Custo estimado total: <span className="numeros font-semibold text-primary-forte">{formatarReais(custoTotal)}</span>
@@ -331,6 +363,7 @@ export function Producao() {
                 </p>
                 <DialogTitle className="text-2xl leading-tight">{produtoAberto.nome}</DialogTitle>
               </DialogHeader>
+              {mudar.isError && <Alerta>Não foi possível salvar.</Alerta>}
               <JanelaDeIngredientes
                 p={produtoAberto}
                 situacao={situacaoDoProduto(produtoAberto)}

@@ -174,13 +174,8 @@ export function PedidoAdm() {
           <h2 className="sobretitulo">Cliente</h2>
           <p className="font-semibold">{p.dados.nomeCompleto}</p>
           <p className="text-muted-foreground">{p.dados.email}</p>
-          {link && !naLixeira ? (
-            <a href={link} target="_blank" rel="noreferrer" className="numeros w-fit font-medium text-primary-forte underline-offset-4 hover:underline">
-              {p.dados.whatsapp}
-            </a>
-          ) : (
-            <p className="numeros text-muted-foreground">{p.dados.whatsapp}</p>
-          )}
+          {/* o número fica como texto: o link da conversa é só o "Entrar em contato" */}
+          <p className="numeros text-muted-foreground">{p.dados.whatsapp}</p>
           {link && !naLixeira && (
             <a href={link} target="_blank" rel="noreferrer" className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), '-ml-3 mt-1 w-fit text-primary-forte')}>
               <MessageCircle aria-hidden />

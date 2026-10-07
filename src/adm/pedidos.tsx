@@ -37,21 +37,26 @@ function daAba(aba: Aba, lista: Pedido[]): Pedido[] {
   return aba === 'Todos' ? ativos : ativos.filter((p) => grupoDoPedido(p) === aba);
 }
 
+/** A pílula no endereço (`?aba=aguardando-pagamento`, `?aba=lixeira`…); Todos fica sem `aba`. */
+const abaNoEndereco = (a: Aba) =>
+  a
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/\s+/g, '-');
+
 /**
  * `/adm/pedidos`: pílulas Todos, os 4 grupos e Lixeira (com contagem), do mais novo para o mais antigo, numa tabela com
- * rolagem lateral própria (no celular, todas as colunas ficam a um deslizar). A Lixeira só existe aqui, como pílula, e
- * tem endereço próprio (`?aba=lixeira`).
+ * rolagem lateral própria (no celular, todas as colunas ficam a um deslizar). A Lixeira só existe aqui, como pílula.
+ * Cada pílula tem endereço próprio (`?aba=…`): ao voltar de um pedido, o filtro continua o mesmo.
  */
 export function Pedidos() {
   const { pedidos } = useRepositorios();
   const lista = useQuery({ queryKey: ['pedidos-adm'], queryFn: () => pedidos.listar() });
   const [busca, setBusca] = useSearchParams();
-  const naLixeira = busca.get('aba') === 'lixeira';
-  const [grupo, setGrupo] = useState<Exclude<Aba, 'Lixeira'>>('Todos');
-  const aba: Aba = naLixeira ? 'Lixeira' : grupo;
+  const aba: Aba = ABAS.find((a) => a !== 'Todos' && abaNoEndereco(a) === busca.get('aba')) ?? 'Todos';
   function setAba(a: Aba) {
-    if (a !== 'Lixeira') setGrupo(a);
-    if ((a === 'Lixeira') !== naLixeira) setBusca(a === 'Lixeira' ? { aba: 'lixeira' } : {}, { replace: true });
+    if (a !== aba) setBusca(a === 'Todos' ? {} : { aba: abaNoEndereco(a) }, { replace: true });
   }
   const todos = lista.data ?? [];
   const daVez = daAba(aba, todos);
@@ -61,6 +66,8 @@ export function Pedidos() {
       <Cabecalho titulo="Pedidos" />
       {lista.isLoading ? (
         <Carregando />
+      ) : lista.isError ? (
+        <Alerta>Não foi possível carregar os pedidos.</Alerta>
       ) : !todos.length ? (
         <p className="cartao p-5">Nenhum pedido ainda.</p>
       ) : (

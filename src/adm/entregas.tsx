@@ -205,6 +205,8 @@ export function Entregas() {
       {mover.isError && <Alerta>Não foi possível salvar.</Alerta>}
       {lista.isLoading ? (
         <Carregando />
+      ) : lista.isError ? (
+        <Alerta>Não foi possível carregar os pedidos.</Alerta>
       ) : (
         <>
           {/* celular: escolhe a coluna */}

@@ -5,7 +5,7 @@
  */
 import { Hono } from 'hono';
 import { importarSemSobrescrever } from '@/dados/migracao';
-import { criarRepositoriosLocais, ErroDeAcesso } from '@/dados/repositorios';
+import { criarRepositoriosLocais, ErroDeAcesso, ErroForaDeVenda } from '@/dados/repositorios';
 import type { ArmazenamentoDoServidor } from './armazenamento';
 
 export function criarApp(armazenamento: ArmazenamentoDoServidor) {
@@ -32,6 +32,7 @@ export function criarApp(armazenamento: ArmazenamentoDoServidor) {
       const resultado: unknown = await umPorVez(() => Promise.resolve(funcao(...args)));
       return c.json({ resultado: resultado ?? null, vazio: resultado === undefined });
     } catch (erro) {
+      if (erro instanceof ErroForaDeVenda) return c.json({ erro: erro.message, foraDeVenda: true }, 409);
       if (erro instanceof ErroDeAcesso) return c.json({ erro: erro.message, acesso: true }, 400);
       console.error(erro);
       return c.json({ erro: erro instanceof Error ? erro.message : String(erro) }, 500);

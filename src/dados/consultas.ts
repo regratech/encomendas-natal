@@ -30,8 +30,12 @@ export function useProdutos(opcoes: { refetchInterval?: number; refetchOnWindowF
 export const INTERVALO_DOS_PRODUTOS = 15_000;
 
 /**
- * Produtos para telas abertas por muito tempo (loja e Finalizar): relê a cada 15 s, ao voltar para a janela e na hora
- * em que outra aba (o ADM) muda os produtos guardados. Assim um esgotado some e um que voltou à venda reaparece.
+ * Produtos para telas abertas por muito tempo (loja e Finalizar): um esgotado some e um que voltou à venda reaparece.
+ * Com o servidor local, quem traz a mudança de outro navegador (ou do celular) é a versão do servidor, perguntada a
+ * cada poucos segundos (`AtualizacaoAoVivo`, em contexto.tsx): quando ela muda, todas as consultas são relidas. Aqui
+ * fica só a reserva: reler a cada 15 s e ao voltar para a janela. O evento `storage` não traz mais nada de outro
+ * navegador (os dados não ficam no navegador); a escuta continua porque é inofensiva e ainda serve aos repositórios
+ * locais (testes), em que outra aba grava no mesmo navegador.
  */
 export function useProdutosAoVivo() {
   const consultas = useQueryClient();

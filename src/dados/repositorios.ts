@@ -39,6 +39,15 @@ export interface Configuracao {
 }
 export class ErroDeAcesso extends Error {}
 
+export const MENSAGEM_FORA_DE_VENDA = 'Este produto não está mais à venda.';
+/** O pedido traz um produto que esgotou ou saiu do catálogo (`pedidos.criar` recusa; nada é gravado). */
+export class ErroForaDeVenda extends Error {
+  constructor() {
+    super(MENSAGEM_FORA_DE_VENDA);
+    this.name = 'ErroForaDeVenda';
+  }
+}
+
 /** Tudo assíncrono para trocar o armazenamento do navegador por uma API sem mexer nas telas. */
 export interface Repositorios {
   // Quando isto virar API, o cliente deve receber uma visão sem custo, percentualVenda e valores de embalagem.
@@ -205,11 +214,13 @@ export function criarRepositoriosLocais(armazenamento: Storage): Repositorios {
       daConta: async (contaId) => maisNovoPrimeiro(pedidos().filter((p) => p.contaId === contaId)),
       obter: async (id) => pedidos().find((p) => p.id === id),
       criar: async (novo) => {
-        // Uma sacola antiga pode trazer um produto que esgotou: o pedido não nasce com ele.
+        // Uma sacola antiga pode trazer um produto que esgotou ou saiu do catálogo: o pedido não nasce com ele.
         const catalogo = produtos();
-        if (novo.itens.some((i) => catalogo.some((p) => p.id === i.produtoId && !estaAVenda(p)))) {
-          throw new ErroDeAcesso('Alguns itens esgotaram. Confira a sacola.');
-        }
+        const aVenda = (id: string) => {
+          const produto = catalogo.find((p) => p.id === id);
+          return produto !== undefined && estaAVenda(produto);
+        };
+        if (novo.itens.some((i) => !aVenda(i.produtoId))) throw new ErroForaDeVenda();
         const todos = pedidosSemArquivo();
         // Contador permanente: o número de um pedido apagado de vez nunca volta. Sem contador, parte do maior número guardado.
         const maiorGuardado = todos.reduce((maior, p) => Math.max(maior, p.numero), 0);

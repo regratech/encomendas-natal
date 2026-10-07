@@ -97,7 +97,7 @@ describe('finalizar encomenda', () => {
       contaId: conta.id,
       itens: [
         { produtoId: TORTA, nome: 'Torta Mousse de Alho Poró', modo: 'unidades', quantidade: 2, precoAplicado: 100, valor: 200 },
-        { produtoId: 'bolo', nome: 'Bolo de Nozes', modo: 'pessoas', quantidade: 12, precoAplicado: 10, valor: 120 },
+        { produtoId: 'beef-wellington', nome: 'Bolo de Nozes', modo: 'pessoas', quantidade: 12, precoAplicado: 10, valor: 120 },
       ],
       subtotal: 320,
       total: 320,

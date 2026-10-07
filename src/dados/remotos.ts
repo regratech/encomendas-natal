@@ -1,14 +1,18 @@
-import { ErroDeAcesso, type Repositorios } from './repositorios';
+import { ErroDeAcesso, ErroForaDeVenda, type Repositorios } from './repositorios';
 
 export type Buscar = (endereco: string, opcoes?: RequestInit) => Promise<Response>;
 
 const SEM_CONEXAO = 'Sem conexão com o sistema. Confira se o computador da loja está ligado e na mesma rede.';
 const buscarPadrao: Buscar = (endereco, opcoes) => globalThis.fetch(endereco, opcoes);
 
-/** Lê a resposta da API; um erro de acesso (ex.: "Alguns itens esgotaram.") volta como `ErroDeAcesso`, com a mesma mensagem. */
+/**
+ * Lê a resposta da API. Os erros das regras voltam com o mesmo tipo e a mesma mensagem: produto fora de venda como
+ * `ErroForaDeVenda`; um erro de acesso (ex.: "E-mail ou senha incorretos.") como `ErroDeAcesso`.
+ */
 async function lerResposta(resposta: Response): Promise<Record<string, unknown>> {
   const corpo = (await resposta.json().catch(() => ({}))) as Record<string, unknown>;
   if (resposta.ok) return corpo;
+  if (corpo.foraDeVenda) throw new ErroForaDeVenda();
   const mensagem = typeof corpo.erro === 'string' ? corpo.erro : `O sistema não respondeu (${resposta.status}).`;
   throw corpo.acesso ? new ErroDeAcesso(mensagem) : new Error(mensagem);
 }

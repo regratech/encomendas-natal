@@ -38,6 +38,14 @@ describe('API do servidor local', () => {
     expect(await resposta.json()).toEqual({ erro: 'E-mail ou senha incorretos.', acesso: true });
   });
 
+  it('produto fora de venda volta como erro próprio (409), não como erro de acesso', async () => {
+    const app = criarApp(criarArmazenamento());
+    const item = { produtoId: 'saiu-do-catalogo', nome: 'X', modo: 'unidades', quantidade: 1, precoAplicado: 1, valor: 1 };
+    const resposta = await postar(app, '/api/repositorio', { grupo: 'pedidos', metodo: 'criar', args: [{ contaId: 'c1', itens: [item], subtotal: 1, total: 1 }] });
+    expect(resposta.status).toBe(409);
+    expect(await resposta.json()).toEqual({ erro: 'Este produto não está mais à venda.', foraDeVenda: true });
+  });
+
   it('a versão muda a cada gravação e não muda ao ler', async () => {
     const app = criarApp(criarArmazenamento());
     const v1 = await versao(app);
