@@ -73,7 +73,7 @@ describe('ADM: embalagens', () => {
     expect(produtos.filter((p) => p.embalagemId === caixa.id)).toHaveLength(1);
     await u.click(screen.getByRole('link', { name: 'Produtos' }));
     const link = await screen.findByRole('link', { name: /Torta Mousse de Alho Poró/ });
-    expect(within(link).getByText('R$ 397,89')).toBeInTheDocument(); // 395,89 com a da planilha (R$ 10) → + 2
+    expect(within(link.closest('tr')!).getAllByText('R$ 397,89').length).toBeGreaterThan(0); // valor total unitário (e o sugerido, 1 por pax): 395,89 com a da planilha (R$ 10) → + 2
   });
 
   it('editar uma embalagem mostra marcados os produtos que a usam; desmarcar deixa o produto sem embalagem', async () => {
@@ -106,7 +106,7 @@ describe('ADM: embalagens', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     await u.click(screen.getByRole('link', { name: 'Produtos' }));
     const link = await screen.findByRole('link', { name: /Torta Mousse de Alho Poró/ });
-    expect(within(link).getByText('R$ 396,89')).toBeInTheDocument();
+    expect(within(link.closest('tr')!).getAllByText('R$ 396,89').length).toBeGreaterThan(0);
   });
 
   it('cadastrar com tamanho e imagem grava (imagem em chave própria) e mostra a miniatura na lista', async () => {

@@ -15,3 +15,8 @@ export function lerNumero(texto: string): number | null {
   if (!/^-?\d+([.,]\d+)?$/.test(t)) return null;
   return Number(t.replace(',', '.'));
 }
+
+/** Número no formato brasileiro, com até `casas` decimais (e no mínimo `minimo`), ex.: 2450 → "2.450". */
+export function numeroBR(n: number, casas: number, minimo = 0): string {
+  return new Intl.NumberFormat('pt-BR', { minimumFractionDigits: minimo, maximumFractionDigits: casas }).format(n);
+}

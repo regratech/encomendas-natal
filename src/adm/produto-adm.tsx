@@ -1,22 +1,17 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Pencil } from 'lucide-react';
 import { useId, useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Campo } from '@/componentes/campo';
 import { Alerta, Carregando } from '@/componentes/pagina';
 import { useEmbalagens, useProdutos } from '@/dados/consultas';
-import { useRepositorios } from '@/dados/contexto';
 import { PAX_BASE_DA_PLANILHA } from '@/dados/semente';
-import { formatarReais, lerNumero } from '@/dominio/dinheiro';
-import { precoSemEmbalagem, rendimentoEmPessoas, valorPorPessoa, valorUnitario } from '@/dominio/precificacao';
+import { formatarReais, lerNumero, numeroBR } from '@/dominio/dinheiro';
+import { linhaDaPlanilha } from '@/dominio/precificacao';
 import type { Embalagem, Produto } from '@/dominio/produtos';
+import { CAMPOS_DE_PRECO, CampoDePreco, SeletorDeEmbalagem, type CampoEditavel } from './campo-de-preco';
 import { mensagemDoErro, useSalvarEmbalagem } from './embalagens';
 import { FormularioEmbalagem, JanelaDaEmbalagem } from './formulario-embalagem';
-
-type CampoDePreco = 'percentualVenda' | 'porPax' | 'pesoUnitario';
-
-const numeroBR = (n: number, casas: number, minimo = 0) =>
-  new Intl.NumberFormat('pt-BR', { minimumFractionDigits: minimo, maximumFractionDigits: casas }).format(n);
+import { useSalvarProduto } from './usar-salvar-produto';
 
 /** Linha de grupo da tabela (Quantidades, Custo e margem, Venda). */
 function Grupo({ children }: { children: ReactNode }) {
@@ -51,61 +46,16 @@ function RotuloEditavel({ para, children }: { para: string; children: ReactNode 
   );
 }
 
-interface LinhaEditavelProps {
-  rotulo: string;
-  sufixo?: string;
-  valor: number;
-  passo: string;
-  minimo?: number;
-  maximo?: number;
-  valida(n: number): boolean;
-  mensagem: string;
-  aoSalvar(n: number): void;
-}
-
-/** Linha com campo (✎): guarda o texto enquanto se digita e só salva ao sair, se válido e mudado. */
-function LinhaEditavel({ rotulo, sufixo, valor, passo, minimo, maximo, valida, mensagem, aoSalvar }: LinhaEditavelProps) {
+/** Linha com campo (✎): o campo de preço, que só salva ao sair, se válido e mudado. */
+function LinhaEditavel({ campo, valor, aoSalvar }: { campo: CampoEditavel; valor: number; aoSalvar(n: number): void }) {
   const id = useId();
-  const [texto, setTexto] = useState(String(valor));
-  const [erro, setErro] = useState<string>();
-
-  function sair() {
-    const n = lerNumero(texto);
-    if (n === null || !valida(n)) {
-      setErro(mensagem);
-      return;
-    }
-    setErro(undefined);
-    if (n !== valor) aoSalvar(n);
-  }
-
   return (
     <tr className="border-t border-border/60 bg-accent/20">
       <th scope="row" className="px-4 py-2 text-left font-medium">
-        <RotuloEditavel para={id}>{rotulo}</RotuloEditavel>
+        <RotuloEditavel para={id}>{CAMPOS_DE_PRECO[campo].nome}</RotuloEditavel>
       </th>
       <td className="px-4 py-2 text-right">
-        <span className="relative inline-flex">
-          <input
-            id={id}
-            type="number"
-            step={passo}
-            min={minimo}
-            max={maximo}
-            value={texto}
-            onChange={(e) => setTexto(e.target.value)}
-            onBlur={sair}
-            aria-invalid={erro ? true : undefined}
-            aria-describedby={erro ? `${id}-erro` : undefined}
-            className={`campo-caixa numeros h-9 w-28 text-right text-sm ${sufixo ? 'pr-7' : 'pr-2.5'}`}
-          />
-          {sufixo && <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[12px] text-muted-foreground">{sufixo}</span>}
-        </span>
-        {erro && (
-          <p id={`${id}-erro`} className="mt-1 text-[12px] text-destructive">
-            {erro}
-          </p>
-        )}
+        <CampoDePreco id={id} campo={campo} valor={valor} aoSalvar={aoSalvar} />
       </td>
     </tr>
   );
@@ -123,29 +73,18 @@ export function ProdutoAdm() {
 }
 
 function Ficha({ produto, embalagens }: { produto: Produto; embalagens: Embalagem[] }) {
-  const { produtos } = useRepositorios();
-  const consultas = useQueryClient();
   const salvarEmbalagem = useSalvarEmbalagem();
+  const { salvar } = useSalvarProduto(produto.id);
   const [paxTexto, setPaxTexto] = useState(String(PAX_BASE_DA_PLANILHA));
   const [nova, setNova] = useState(false);
-
-  const salvar = useMutation({
-    // Parte do produto guardado (não do calculado), para o custo da planilha não ser sobrescrito.
-    mutationFn: async (mudanca: Partial<Produto>) => {
-      const guardado = (await produtos.listar()).find((x) => x.id === produto.id);
-      if (guardado) await produtos.salvar({ ...guardado, ...mudanca });
-    },
-    onSuccess: () => void consultas.invalidateQueries({ queryKey: ['produtos'] }),
-  });
 
   // "Sem embalagem" (embalagemId vazio) não acha nenhuma: vale 0.
   const embalagem = embalagens.find((e) => e.id === produto.embalagemId);
   const lidoPax = lerNumero(paxTexto);
   const pax = lidoPax !== null && Number.isInteger(lidoPax) && lidoPax >= 1 ? lidoPax : null;
   const qtdeTotal = pax === null ? null : pax * produto.porPax;
-  const semEmbalagem = precoSemEmbalagem(produto);
-  const unitario = valorUnitario(produto, embalagem);
-  const mudar = (campo: CampoDePreco) => (n: number) => salvar.mutate({ [campo]: n });
+  const linha = linhaDaPlanilha(produto, embalagem);
+  const mudar = (campo: CampoEditavel) => (n: number) => salvar.mutate({ [campo]: n });
 
   return (
     <div className="mx-auto mt-8 grid max-w-xl gap-4">
@@ -186,32 +125,13 @@ function Ficha({ produto, embalagens }: { produto: Produto; embalagens: Embalage
           <tbody>
             <Grupo>Quantidades</Grupo>
             <Linha rotulo="UND">{produto.unidade}</Linha>
-            <LinhaEditavel
-              key={`pp-${produto.porPax}`}
-              rotulo="Por pax"
-              valor={produto.porPax}
-              passo="any"
-              minimo={0}
-              valida={(n) => n > 0}
-              mensagem="Use um valor maior que zero"
-              aoSalvar={mudar('porPax')}
-            />
+            <LinhaEditavel key={`pp-${produto.porPax}`} campo="porPax" valor={produto.porPax} aoSalvar={mudar('porPax')} />
             <Linha rotulo="Qtde total">{qtdeTotal === null ? '—' : numeroBR(qtdeTotal, 2)}</Linha>
-            <LinhaEditavel
-              key={`pu-${produto.pesoUnitario}`}
-              rotulo="Peso unitário"
-              sufixo="g"
-              valor={produto.pesoUnitario}
-              passo="any"
-              minimo={0}
-              valida={(n) => n > 0}
-              mensagem="Use um valor maior que zero"
-              aoSalvar={mudar('pesoUnitario')}
-            />
+            <LinhaEditavel key={`pu-${produto.pesoUnitario}`} campo="pesoUnitario" valor={produto.pesoUnitario} aoSalvar={mudar('pesoUnitario')} />
             <Linha rotulo="Total">{qtdeTotal === null ? '—' : `${numeroBR(qtdeTotal * produto.pesoUnitario, 0)} g`}</Linha>
             <Linha rotulo="FC">1</Linha>
             <Linha rotulo="Peso da receita">{numeroBR(produto.pesoReceita, 0)} g</Linha>
-            <Linha rotulo="Rendimento por pessoas">{numeroBR(rendimentoEmPessoas(produto), 1)}</Linha>
+            <Linha rotulo="Rendimento por pessoas">{numeroBR(linha.rendimento, 1)}</Linha>
 
             <Grupo>Custo e margem</Grupo>
             <Linha
@@ -221,25 +141,14 @@ function Ficha({ produto, embalagens }: { produto: Produto; embalagens: Embalage
                 </>
               }
             >
-              {formatarReais(produto.custo)}
+              {formatarReais(linha.custo)}
             </Linha>
-            <Linha rotulo="Mark up">{produto.custo ? numeroBR(semEmbalagem / produto.custo, 2, 2) : '—'}</Linha>
-            <LinhaEditavel
-              key={`pv-${produto.percentualVenda}`}
-              rotulo="% de venda"
-              sufixo="%"
-              valor={produto.percentualVenda}
-              passo="0.1"
-              minimo={0}
-              maximo={99.9}
-              valida={(n) => n >= 0 && n <= 99.9}
-              mensagem="Use um valor de 0 a 99,9"
-              aoSalvar={mudar('percentualVenda')}
-            />
-            <Linha rotulo="Lucro por item">{formatarReais(semEmbalagem - produto.custo)}</Linha>
+            <Linha rotulo="Mark up">{linha.markup === null ? '—' : numeroBR(linha.markup, 2, 2)}</Linha>
+            <LinhaEditavel key={`pv-${produto.percentualVenda}`} campo="percentualVenda" valor={produto.percentualVenda} aoSalvar={mudar('percentualVenda')} />
+            <Linha rotulo="Lucro por item">{formatarReais(linha.lucro)}</Linha>
 
             <Grupo>Venda</Grupo>
-            <Linha rotulo="Custo sem embalagem">{formatarReais(semEmbalagem)}</Linha>
+            <Linha rotulo="Custo sem embalagem">{formatarReais(linha.custoSemEmbalagem)}</Linha>
             <tr className="border-t border-border/60 bg-accent/20 max-sm:block">
               <th scope="row" className="px-4 py-2 text-left align-top font-medium max-sm:block max-sm:pb-0">
                 <span className="block sm:pt-2">
@@ -247,19 +156,13 @@ function Ficha({ produto, embalagens }: { produto: Produto; embalagens: Embalage
                 </span>
               </th>
               <td className="px-4 py-2 text-right max-sm:block">
-                <select
+                <SeletorDeEmbalagem
                   id="embalagem-do-produto"
                   className="campo-caixa h-9 w-full text-sm"
-                  value={produto.embalagemId}
-                  onChange={(e) => salvar.mutate({ embalagemId: e.target.value })}
-                >
-                  {embalagens.map((e) => (
-                    <option key={e.id} value={e.id}>
-                      {e.nome} · {formatarReais(e.custo)}
-                    </option>
-                  ))}
-                  <option value="">Sem embalagem</option>
-                </select>
+                  embalagens={embalagens}
+                  valor={produto.embalagemId}
+                  aoMudar={(id) => salvar.mutate({ embalagemId: id })}
+                />
                 <button
                   type="button"
                   className="mt-1.5 block w-full text-right text-[13px] font-medium text-primary-forte underline-offset-4 hover:underline"
@@ -270,11 +173,11 @@ function Ficha({ produto, embalagens }: { produto: Produto; embalagens: Embalage
               </td>
             </tr>
             <Linha rotulo="Valor total unitário" destaque>
-              {formatarReais(unitario)}
+              {formatarReais(linha.valorTotalUnitario)}
             </Linha>
-            <Linha rotulo={`Valor por pessoa (PAX ${PAX_BASE_DA_PLANILHA})`}>{formatarReais(valorPorPessoa(produto, embalagem))}</Linha>
+            <Linha rotulo={`Valor por pessoa (PAX ${PAX_BASE_DA_PLANILHA})`}>{formatarReais(linha.valorPorPessoa)}</Linha>
             <Linha rotulo="Valor sugerido de venda" destaque>
-              {formatarReais(unitario * produto.porPax)}
+              {formatarReais(linha.valorSugerido)}
             </Linha>
           </tbody>
         </table>
