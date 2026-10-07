@@ -48,6 +48,8 @@ export interface Pedido {
   comprovante?: Comprovante;
   /** Quando o ADM mandou o pedido para a lixeira; sem o campo, o pedido está ativo. */
   excluidoEm?: string;
+  /** Veículo que leva o pedido (escolhido ao ir para "Em transporte"); pode apontar para um veículo já removido. */
+  veiculoId?: string;
 }
 
 export type NovoPedido = Omit<Pedido, 'id' | 'numero' | 'criadoEm'>;

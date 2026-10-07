@@ -12,6 +12,7 @@ import { ProdutoAdm } from '@/adm/produto-adm';
 import { Produtos } from '@/adm/produtos';
 import { Receita } from '@/adm/receita';
 import { Receitas } from '@/adm/receitas';
+import { Veiculos } from '@/adm/veiculos';
 import { useSessaoAdm, useSessaoCliente } from '@/autenticacao/sessao';
 import { Button } from '@/componentes/ui/button';
 import { ExigeCliente } from '@/cliente/area-de-acesso';
@@ -112,6 +113,7 @@ export function RotasDoApp() {
             { path: 'produtos', element: <Produtos /> },
             { path: 'produtos/:id', element: <ProdutoAdm /> },
             { path: 'embalagens', element: <Embalagens /> },
+            { path: 'veiculos', element: <Veiculos /> },
             { path: 'receitas', element: <Receitas /> },
             { path: 'receitas/:id', element: <Receita /> },
             { path: 'pagamento', element: <PagamentoAdm /> },

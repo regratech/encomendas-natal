@@ -1,18 +1,20 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { RotateCcw, Trash2 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Car, RotateCcw, Trash2 } from 'lucide-react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { AvisarCliente, EscolherVeiculo, nomeDoVeiculo } from '@/adm/escolher-veiculo';
 import { useLixeira } from '@/adm/usar-lixeira';
 import { dataCurta } from '@/cliente/meus-pedidos';
 import { Alerta, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { Label } from '@/componentes/ui/label';
-import { useAgenda } from '@/dados/consultas';
+import { useAgenda, useVeiculos } from '@/dados/consultas';
 import { useRepositorios } from '@/dados/contexto';
 import { rotuloDaEntrega } from '@/dominio/agenda';
 import { formatarReais } from '@/dominio/dinheiro';
 import { linkDoWhatsApp, nomeDaForma } from '@/dominio/pagamentos';
 import { SITUACOES_DO_PAGAMENTO, SITUACOES_DA_ENTREGA, TIPOS_DO_COMPROVANTE, numeroDoPedido, rotuloDaQuantidade, type Pedido } from '@/dominio/pedidos';
+import { comVeiculo } from '@/dominio/veiculos';
 
 type Campo = 'situacaoDoPagamento' | 'situacaoDaEntrega';
 
@@ -35,12 +37,21 @@ export function abrirComprovante(dataUrl: string, tipo: string): string {
   }
 }
 
-function SeletorDeSituacao(props: { id: string; rotulo: string; opcoes: readonly string[]; valor: string; salvo: boolean; aoMudar(v: string): void }) {
-  const { id, rotulo, opcoes, valor, salvo, aoMudar } = props;
+function SeletorDeSituacao(props: {
+  id: string;
+  rotulo: string;
+  opcoes: readonly string[];
+  valor: string;
+  salvo: boolean;
+  aoMudar(v: string): void;
+  /** Ao lado do "Salvo" (ex.: o aviso ao cliente). */
+  extra?: ReactNode;
+}) {
+  const { id, rotulo, opcoes, valor, salvo, aoMudar, extra } = props;
   return (
     <div className="space-y-1.5">
       <Label htmlFor={id}>{rotulo}</Label>
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <select id={id} className="campo-caixa" value={valor} onChange={(e) => aoMudar(e.target.value)}>
           {opcoes.map((o) => (
             <option key={o} value={o}>
@@ -51,6 +62,7 @@ function SeletorDeSituacao(props: { id: string; rotulo: string; opcoes: readonly
         <span role="status" className="w-12 shrink-0 text-[13px] font-semibold text-success">
           {salvo ? 'Salvo' : ''}
         </span>
+        {extra}
       </div>
     </div>
   );
@@ -67,6 +79,11 @@ export function PedidoAdm() {
   const lixeira = useLixeira();
   const agenda = useAgenda();
   const navegar = useNavigate();
+  const veiculos = useVeiculos();
+  // Janela "Qual veículo leva?": ao ir para "Em transporte" ou ao trocar o veículo.
+  const [escolhendo, setEscolhendo] = useState<'transporte' | 'trocar' | null>(null);
+  // Depois de mudar a situação da entrega, o aviso ao cliente fica ao lado do "Salvo".
+  const [entregaMudou, setEntregaMudou] = useState(false);
 
   useEffect(() => {
     if (!salvo) return;
@@ -74,11 +91,12 @@ export function PedidoAdm() {
     return () => clearTimeout(t);
   }, [salvo]);
 
+  /** Relê o pedido guardado e muda só uma situação e/ou o veículo (`null` tira o veículo). */
   const trocar = useMutation({
-    mutationFn: async ({ campo, valor }: { campo: Campo; valor: string }) => {
+    mutationFn: async ({ campo, valor, veiculoId }: { campo?: Campo; valor?: string; veiculoId?: string | null }) => {
       const atual = await pedidos.obter(id);
       if (!atual) throw new Error('Pedido não encontrado.');
-      const novo = { ...atual, [campo]: valor } as Pedido;
+      const novo = comVeiculo(campo ? ({ ...atual, [campo]: valor } as Pedido) : atual, veiculoId);
       await pedidos.salvar(novo);
       return { novo, campo };
     },
@@ -86,9 +104,16 @@ export function PedidoAdm() {
       consultas.setQueryData(['pedido', id], novo);
       void consultas.invalidateQueries({ queryKey: ['pedidos-adm'] });
       void consultas.invalidateQueries({ queryKey: ['pedidos-da-conta', novo.contaId] });
-      setSalvo(campo);
+      // a troca só do veículo também mostra o "Salvo" da entrega
+      setSalvo(campo ?? 'situacaoDaEntrega');
+      if (campo === 'situacaoDaEntrega') setEntregaMudou(true);
     },
   });
+
+  function mudarEntrega(valor: string) {
+    if (valor === 'Em transporte') return setEscolhendo('transporte');
+    trocar.mutate({ campo: 'situacaoDaEntrega', valor });
+  }
 
   if (pedido.isLoading) return <Carregando />;
   const p = pedido.data;
@@ -143,6 +168,7 @@ export function PedidoAdm() {
           ) : (
             <p className="numeros text-muted-foreground">{p.dados.whatsapp}</p>
           )}
+          <AvisarCliente pedido={p} className="-ml-3 mt-1" />
         </div>
         <div className="grid gap-1 text-sm">
           <h2 className="sobretitulo">Entrega</h2>
@@ -226,10 +252,32 @@ export function PedidoAdm() {
           opcoes={SITUACOES_DA_ENTREGA}
           valor={p.situacaoDaEntrega}
           salvo={salvo === 'situacaoDaEntrega'}
-          aoMudar={(valor) => trocar.mutate({ campo: 'situacaoDaEntrega', valor })}
+          aoMudar={mudarEntrega}
+          extra={entregaMudou && <AvisarCliente pedido={p} className="px-2" />}
         />
+        {(p.situacaoDaEntrega === 'Em transporte' || p.veiculoId) && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/70 bg-muted/40 px-3.5 py-2.5 text-sm">
+            <p className="flex min-w-0 items-center gap-2">
+              <Car className="h-4 w-4 shrink-0 text-primary-forte" aria-hidden />
+              <span className="sobretitulo">Veículo</span>
+              <span className="numeros truncate font-semibold">{nomeDoVeiculo(p.veiculoId, veiculos.data) ?? 'Sem veículo'}</span>
+            </p>
+            <Button variant="ghost" size="sm" onClick={() => setEscolhendo('trocar')}>
+              Trocar veículo
+            </Button>
+          </div>
+        )}
         {trocar.isError && <Alerta>Não foi possível salvar.</Alerta>}
       </section>
+      <EscolherVeiculo
+        aberta={escolhendo !== null}
+        atual={p.veiculoId}
+        aoCancelar={() => setEscolhendo(null)}
+        aoEscolher={(veiculoId) => {
+          trocar.mutate(escolhendo === 'transporte' ? { campo: 'situacaoDaEntrega', valor: 'Em transporte', veiculoId } : { veiculoId });
+          setEscolhendo(null);
+        }}
+      />
     </div>
   );
 }

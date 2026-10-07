@@ -1,0 +1,172 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import { ACESSO_ADM } from '@/dados/semente/acesso-adm';
+import { criarRepositoriosLocais } from '@/dados/repositorios';
+import type { NovoPedido, SituacaoDaEntrega } from '@/dominio/pedidos';
+import { renderizarApp } from '../../testes/renderizar';
+
+const FIORINO = { id: 'v1', nome: 'Fiorino', placa: 'ABC1D23', motorista: 'João', whatsappMotorista: '(11) 91234-5678' };
+
+const novoPedido = (contaId: string, situacaoDaEntrega: SituacaoDaEntrega, veiculoId?: string): NovoPedido => ({
+  contaId,
+  itens: [{ produtoId: 'torta-mousse-de-alho-poro', nome: 'Torta Mousse de Alho Poró', modo: 'unidades', quantidade: 1, precoAplicado: 164.4, valor: 164.4 }],
+  subtotal: 164.4,
+  total: 164.4,
+  formaDePagamento: 'pix',
+  situacaoDoPagamento: 'Confirmado',
+  situacaoDaEntrega,
+  dados: { nomeCompleto: 'Ana Souza', email: 'ana@ex.com', whatsapp: '(11) 98765-4321' },
+  ...(veiculoId ? { veiculoId } : {}),
+});
+
+async function preparar(situacaoDaEntrega: SituacaoDaEntrega = 'Pronto', veiculoId?: string) {
+  const repos = criarRepositoriosLocais(localStorage);
+  const conta = await repos.contas.criar({ nome: 'Ana', sobrenome: 'Souza', email: 'ana@ex.com', senha: 'segredo1' });
+  const pedido = await repos.pedidos.criar(novoPedido(conta.id, situacaoDaEntrega, veiculoId));
+  return { repos, conta, pedido };
+}
+
+async function entrarNoAdm(u: ReturnType<typeof userEvent.setup>) {
+  await u.type(await screen.findByLabelText('E-mail'), ACESSO_ADM.email);
+  await u.type(screen.getByLabelText('Senha'), ACESSO_ADM.senha);
+  await u.click(screen.getByRole('button', { name: 'Entrar' }));
+}
+
+const coluna = (nome: string) => screen.getByRole('region', { name: nome });
+const aviso = (id: string, situacao: string) =>
+  `https://wa.me/5511987654321?text=${encodeURIComponent(`Olá, Ana! Sua encomenda #0001 está ${situacao}. Acompanhe: ${window.location.origin}/acompanhar/${id}`)}`;
+
+describe('ADM: aba Veículos', () => {
+  it('fica depois de Embalagens; cadastra, edita e remove com confirmação (placa em maiúsculas, WhatsApp com máscara)', async () => {
+    const u = userEvent.setup();
+    const { repos } = await preparar();
+    renderizarApp('/adm/veiculos', { repositorios: repos });
+    await entrarNoAdm(u);
+    expect(await screen.findByRole('heading', { name: 'Veículos', level: 1 })).toBeInTheDocument();
+    const abas = within(screen.getByRole('navigation', { name: 'Áreas da administração' }))
+      .getAllByRole('link')
+      .map((l) => l.textContent);
+    expect(abas.indexOf('Veículos')).toBe(abas.indexOf('Embalagens') + 1);
+
+    await u.click(screen.getByRole('button', { name: 'Novo veículo' }));
+    const janela = await screen.findByRole('dialog', { name: 'Novo veículo' });
+    await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
+    expect(within(janela).getByText('Informe o nome ou modelo')).toBeInTheDocument();
+    await u.type(within(janela).getByLabelText('Nome ou modelo'), 'Fiorino branca');
+    await u.type(within(janela).getByLabelText('Placa'), 'abc1d23');
+    expect(within(janela).getByLabelText('Placa')).toHaveValue('ABC1D23');
+    await u.type(within(janela).getByLabelText('Motorista'), 'João');
+    await u.type(within(janela).getByLabelText('WhatsApp do motorista'), '11912345678');
+    expect(within(janela).getByLabelText('WhatsApp do motorista')).toHaveValue('(11) 91234-5678');
+    await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(await screen.findByText('Fiorino branca')).toBeInTheDocument();
+    let gravados = await repos.veiculos.listar();
+    expect(gravados).toMatchObject([{ nome: 'Fiorino branca', placa: 'ABC1D23', motorista: 'João', whatsappMotorista: '(11) 91234-5678' }]);
+
+    await u.click(screen.getByRole('button', { name: 'Editar Fiorino branca' }));
+    const edicao = await screen.findByRole('dialog', { name: 'Editar veículo' });
+    expect(within(edicao).getByLabelText('Motorista')).toHaveValue('João');
+    await u.clear(within(edicao).getByLabelText('Motorista'));
+    await u.type(within(edicao).getByLabelText('Motorista'), 'Pedro');
+    await u.click(within(edicao).getByRole('button', { name: 'Salvar' }));
+    expect(await screen.findByText(/Pedro/)).toBeInTheDocument();
+    gravados = await repos.veiculos.listar();
+    expect(gravados).toHaveLength(1);
+    expect(gravados[0].motorista).toBe('Pedro');
+
+    await u.click(screen.getByRole('button', { name: 'Remover Fiorino branca' }));
+    const confirmar = await screen.findByRole('dialog', { name: 'Remover Fiorino branca?' });
+    await u.click(within(confirmar).getByRole('button', { name: 'Cancelar' }));
+    expect(await repos.veiculos.listar()).toHaveLength(1);
+    await u.click(screen.getByRole('button', { name: 'Remover Fiorino branca' }));
+    await u.click(within(await screen.findByRole('dialog', { name: 'Remover Fiorino branca?' })).getByRole('button', { name: 'Remover' }));
+    await waitFor(() => expect(screen.queryByText('Fiorino branca')).not.toBeInTheDocument());
+    expect(await repos.veiculos.listar()).toEqual([]);
+  });
+});
+
+describe('ADM: veículo ao ir para "Em transporte" e aviso ao cliente', () => {
+  it('no Kanban, "Avançar" para Em transporte pergunta o veículo; cancelar não move', async () => {
+    const u = userEvent.setup();
+    const { repos, pedido } = await preparar();
+    await repos.veiculos.salvar(FIORINO);
+    renderizarApp('/adm/entregas', { repositorios: repos });
+    await entrarNoAdm(u);
+    await screen.findByRole('link', { name: '#0001' });
+
+    await u.click(within(coluna('Pronto')).getByRole('button', { name: 'Avançar para Em transporte' }));
+    let janela = await screen.findByRole('dialog', { name: 'Qual veículo leva?' });
+    expect(within(janela).getByRole('button', { name: /Sem veículo/ })).toBeInTheDocument();
+    await u.click(within(janela).getByRole('button', { name: 'Cancelar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(within(coluna('Pronto')).getByRole('link', { name: '#0001' })).toBeInTheDocument();
+    expect((await repos.pedidos.obter(pedido.id))?.situacaoDaEntrega).toBe('Pronto');
+
+    await u.click(within(coluna('Pronto')).getByRole('button', { name: 'Avançar para Em transporte' }));
+    janela = await screen.findByRole('dialog', { name: 'Qual veículo leva?' });
+    await u.click(within(janela).getByRole('button', { name: /Fiorino/ }));
+    const cartao = (await within(coluna('Em transporte')).findByRole('link', { name: '#0001' })).closest('li')!;
+    expect(await within(cartao).findByText('Fiorino · ABC1D23')).toBeInTheDocument();
+    const gravado = await repos.pedidos.obter(pedido.id);
+    expect(gravado?.situacaoDaEntrega).toBe('Em transporte');
+    expect(gravado?.veiculoId).toBe('v1');
+    expect(gravado?.situacaoDoPagamento).toBe('Confirmado');
+    expect(within(cartao).getByRole('link', { name: 'Avisar cliente no WhatsApp' })).toHaveAttribute('href', aviso(pedido.id, 'em transporte'));
+  });
+
+  it('"Sem veículo" move sem veículo; veículo removido aparece como "Veículo removido"', async () => {
+    const u = userEvent.setup();
+    const { repos, conta } = await preparar('Em transporte', 'v-apagado');
+    const outro = await repos.pedidos.criar(novoPedido(conta.id, 'Pronto'));
+    renderizarApp('/adm/entregas', { repositorios: repos });
+    await entrarNoAdm(u);
+    const cartao = (await within(coluna('Em transporte')).findByRole('link', { name: '#0001' })).closest('li')!;
+    expect(await within(cartao).findByText('Veículo removido')).toBeInTheDocument();
+
+    await u.click(within(coluna('Pronto')).getByRole('button', { name: 'Avançar para Em transporte' }));
+    const janela = await screen.findByRole('dialog', { name: 'Qual veículo leva?' });
+    expect(within(janela).getByText(/Nenhum veículo cadastrado/)).toBeInTheDocument();
+    await u.click(within(janela).getByRole('button', { name: /Sem veículo/ }));
+    await within(coluna('Em transporte')).findByRole('link', { name: '#0002' });
+    const gravado = await repos.pedidos.obter(outro.id);
+    expect(gravado?.situacaoDaEntrega).toBe('Em transporte');
+    expect(gravado).not.toHaveProperty('veiculoId');
+  });
+
+  it('no detalhe, a troca para Em transporte pede o veículo; depois aparece o aviso ao cliente e dá para trocar o veículo', async () => {
+    const u = userEvent.setup();
+    const { repos, pedido } = await preparar();
+    await repos.veiculos.salvar(FIORINO);
+    await repos.veiculos.salvar({ id: 'v2', nome: 'Moto', placa: 'XYZ9A87', motorista: 'Lia', whatsappMotorista: '' });
+    renderizarApp(`/adm/pedidos/${pedido.id}`, { repositorios: repos });
+    await entrarNoAdm(u);
+    expect(await screen.findByRole('link', { name: 'Avisar cliente no WhatsApp' })).toHaveAttribute('href', aviso(pedido.id, 'pronto'));
+
+    await u.selectOptions(screen.getByLabelText('Situação da entrega'), 'Em transporte');
+    let janela = await screen.findByRole('dialog', { name: 'Qual veículo leva?' });
+    await u.click(within(janela).getByRole('button', { name: 'Cancelar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.getByLabelText('Situação da entrega')).toHaveValue('Pronto');
+    expect((await repos.pedidos.obter(pedido.id))?.situacaoDaEntrega).toBe('Pronto');
+
+    await u.selectOptions(screen.getByLabelText('Situação da entrega'), 'Em transporte');
+    janela = await screen.findByRole('dialog', { name: 'Qual veículo leva?' });
+    await u.click(within(janela).getByRole('button', { name: /Fiorino/ }));
+    expect(await screen.findByText('Salvo')).toBeInTheDocument();
+    expect(screen.getByLabelText('Situação da entrega')).toHaveValue('Em transporte');
+    const links = screen.getAllByRole('link', { name: 'Avisar cliente no WhatsApp' });
+    expect(links).toHaveLength(2);
+    for (const l of links) expect(l).toHaveAttribute('href', aviso(pedido.id, 'em transporte'));
+    expect(screen.getByText('Fiorino · ABC1D23')).toBeInTheDocument();
+    expect((await repos.pedidos.obter(pedido.id))?.veiculoId).toBe('v1');
+
+    await u.click(screen.getByRole('button', { name: 'Trocar veículo' }));
+    await u.click(within(await screen.findByRole('dialog', { name: 'Qual veículo leva?' })).getByRole('button', { name: /Moto/ }));
+    expect(await screen.findByText('Moto · XYZ9A87')).toBeInTheDocument();
+    const gravado = await repos.pedidos.obter(pedido.id);
+    expect(gravado?.veiculoId).toBe('v2');
+    expect(gravado?.situacaoDaEntrega).toBe('Em transporte');
+  });
+});

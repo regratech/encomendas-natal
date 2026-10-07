@@ -83,6 +83,8 @@ describe('ADM: entregas em Kanban', () => {
     ];
     for (const [de, para] of passos) {
       await u.click(within(coluna(de)).getByRole('button', { name: `Avançar para ${para}` }));
+      // "Em transporte" pergunta o veículo antes de mover
+      if (para === 'Em transporte') await u.click(within(await screen.findByRole('dialog', { name: 'Qual veículo leva?' })).getByRole('button', { name: /Sem veículo/ }));
       await within(coluna(para)).findByRole('link', { name: '#0001' });
     }
 
@@ -114,6 +116,24 @@ describe('ADM: entregas em Kanban', () => {
 
     liberar();
     expect(await within(coluna('Em preparação')).findByRole('link', { name: '#0001' })).toBeInTheDocument();
+  });
+
+  it('arrastar para "Em transporte" também pergunta o veículo e grava o escolhido', async () => {
+    const u = userEvent.setup();
+    const { repos, pedido } = await preparar();
+    await repos.veiculos.salvar({ id: 'v1', nome: 'Fiorino', placa: 'ABC1D23', motorista: 'João', whatsappMotorista: '' });
+    renderizarApp('/adm/entregas', { repositorios: repos });
+    await entrarNoAdm(u);
+    const cartao = (await screen.findByRole('link', { name: '#0001' })).closest('li')!;
+    const dataTransfer = { setData: vi.fn(), getData: () => pedido.id, effectAllowed: '', dropEffect: '' };
+    fireEvent.dragStart(cartao, { dataTransfer });
+    fireEvent.dragOver(coluna('Em transporte'), { dataTransfer });
+    fireEvent.drop(coluna('Em transporte'), { dataTransfer });
+    await u.click(within(await screen.findByRole('dialog', { name: 'Qual veículo leva?' })).getByRole('button', { name: /Fiorino/ }));
+    await within(coluna('Em transporte')).findByRole('link', { name: '#0001' });
+    const gravado = await repos.pedidos.obter(pedido.id);
+    expect(gravado?.situacaoDaEntrega).toBe('Em transporte');
+    expect(gravado?.veiculoId).toBe('v1');
   });
 
   it('na última coluna não há "Avançar"', async () => {
