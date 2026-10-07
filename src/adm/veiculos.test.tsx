@@ -35,7 +35,7 @@ async function entrarNoAdm(u: ReturnType<typeof userEvent.setup>) {
 
 const coluna = (nome: string) => screen.getByRole('region', { name: nome });
 const aviso = (id: string, situacao: string) =>
-  `https://wa.me/5511987654321?text=${encodeURIComponent(`Olá, Ana! Sua encomenda #0001 está ${situacao}. Acompanhe: ${window.location.origin}/acompanhar/${id}`)}`;
+  `https://wa.me/5511987654321?text=${encodeURIComponent(`Olá, Ana! Sua encomenda #0001 ${situacao}. Acompanhe: ${window.location.origin}/acompanhar/${id}`)}`;
 
 describe('ADM: aba Veículos', () => {
   it('fica depois de Embalagens; cadastra, edita e remove com confirmação (placa em maiúsculas, WhatsApp com máscara)', async () => {
@@ -113,7 +113,7 @@ describe('ADM: veículo ao ir para "Em transporte" e aviso ao cliente', () => {
     expect(gravado?.situacaoDaEntrega).toBe('Em transporte');
     expect(gravado?.veiculoId).toBe('v1');
     expect(gravado?.situacaoDoPagamento).toBe('Confirmado');
-    expect(within(cartao).getByRole('link', { name: 'Avisar cliente no WhatsApp' })).toHaveAttribute('href', aviso(pedido.id, 'em transporte'));
+    expect(within(cartao).getByRole('link', { name: 'Avisar cliente no WhatsApp' })).toHaveAttribute('href', aviso(pedido.id, 'saiu para entrega'));
   });
 
   it('"Sem veículo" move sem veículo; veículo removido aparece como "Veículo removido"', async () => {
@@ -142,7 +142,7 @@ describe('ADM: veículo ao ir para "Em transporte" e aviso ao cliente', () => {
     await repos.veiculos.salvar({ id: 'v2', nome: 'Moto', placa: 'XYZ9A87', motorista: 'Lia', whatsappMotorista: '' });
     renderizarApp(`/adm/pedidos/${pedido.id}`, { repositorios: repos });
     await entrarNoAdm(u);
-    expect(await screen.findByRole('link', { name: 'Avisar cliente no WhatsApp' })).toHaveAttribute('href', aviso(pedido.id, 'pronto'));
+    expect(await screen.findByRole('link', { name: 'Avisar cliente no WhatsApp' })).toHaveAttribute('href', aviso(pedido.id, 'está pronta'));
 
     await u.selectOptions(screen.getByLabelText('Situação da entrega'), 'Em transporte');
     let janela = await screen.findByRole('dialog', { name: 'Qual veículo leva?' });
@@ -158,7 +158,7 @@ describe('ADM: veículo ao ir para "Em transporte" e aviso ao cliente', () => {
     expect(screen.getByLabelText('Situação da entrega')).toHaveValue('Em transporte');
     const links = screen.getAllByRole('link', { name: 'Avisar cliente no WhatsApp' });
     expect(links).toHaveLength(2);
-    for (const l of links) expect(l).toHaveAttribute('href', aviso(pedido.id, 'em transporte'));
+    for (const l of links) expect(l).toHaveAttribute('href', aviso(pedido.id, 'saiu para entrega'));
     expect(screen.getByText('Fiorino · ABC1D23')).toBeInTheDocument();
     expect((await repos.pedidos.obter(pedido.id))?.veiculoId).toBe('v1');
 

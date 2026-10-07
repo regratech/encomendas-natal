@@ -5,12 +5,13 @@ import { Link, useParams } from 'react-router-dom';
 import { Alerta, Carregando } from '@/componentes/pagina';
 import { Logo } from '@/componentes/logo';
 import { Button } from '@/componentes/ui/button';
-import { useAgenda } from '@/dados/consultas';
+import { nomeDoVeiculo } from '@/adm/escolher-veiculo';
+import { useAgenda, useVeiculos } from '@/dados/consultas';
 import { useRepositorios } from '@/dados/contexto';
 import { rotuloDaEntrega } from '@/dominio/agenda';
 import { formatarReais } from '@/dominio/dinheiro';
 import { nomeDaForma } from '@/dominio/pagamentos';
-import { numeroDoPedido, rotuloDaQuantidade, type Pedido } from '@/dominio/pedidos';
+import { numeroDoPedido, rotuloDaQuantidade } from '@/dominio/pedidos';
 
 function Parte({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
@@ -29,16 +30,18 @@ export function Comanda() {
   const { pedidos } = useRepositorios();
   const pedido = useQuery({ queryKey: ['pedido', id], queryFn: async () => (await pedidos.obter(id)) ?? null });
   const agenda = useAgenda();
+  const veiculos = useVeiculos();
 
   if (pedido.isLoading) return <Carregando />;
   const p = pedido.data;
   if (!p) return <Alerta className="mt-8">Pedido não encontrado.</Alerta>;
 
-  // Observações e veículo chegam ao pedido por outras tarefas; lidos com cuidado para valer antes e depois delas.
-  const { observacoes, veiculoId } = p as Pedido & { observacoes?: string; veiculoId?: string };
+  const { observacoes, veiculoId } = p;
+  const veiculo = nomeDoVeiculo(veiculoId, veiculos.data);
   const e = p.endereco;
   const retirada = p.entrega?.tipo === 'retirada';
-  const enderecoRetirada = agenda.data?.enderecoRetirada.trim();
+  // Pedidos novos guardam a cópia do endereço de retirada; os antigos usam o da agenda.
+  const enderecoRetirada = (p.entrega?.enderecoRetirada ?? agenda.data?.enderecoRetirada ?? '').trim();
 
   return (
     <div className="mx-auto mt-8 grid max-w-md gap-4 print:mt-0 print:max-w-none">
@@ -112,10 +115,9 @@ export function Comanda() {
           </p>
         </Parte>
 
-        {/* Só o id do veículo por enquanto: o nome vem quando a tarefa dos veículos ligar o cadastro. */}
-        {veiculoId && (
+        {veiculo && (
           <Parte titulo="Veículo">
-            <p>{veiculoId}</p>
+            <p>{veiculo}</p>
           </Parte>
         )}
       </article>

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { PAX_BASE_DA_PLANILHA, PRODUTOS_DA_PLANILHA, RECEITAS } from '@/dados/semente';
+import { PRODUTOS_DA_PLANILHA, RECEITAS } from '@/dados/semente';
 import { calcularReceita } from './custos';
 import type { Pedido } from './pedidos';
-import { ingredientesParaComprar, produtosDoDia, unidadesParaProducao } from './producao';
+import { ingredientesParaComprar, produtosDoDia, unidadesParaProducao, type ProdutoDoDia } from './producao';
 import type { Produto, Receita } from './produtos';
 
 const LIMAO = 'torta-de-limao-com-merengue-tostado-20cm';
@@ -56,8 +56,8 @@ describe('produtosDoDia', () => {
     expect(produtosDoDia(pedidos, '2026-12-24', { soConfirmados: true })).toEqual([{ produtoId: 'a', nome: 'Bolo', unidades: 1, pessoas: 0, pedidos: 1 }]);
   });
 
-  it('pessoas viram unidades pela PAX base da planilha (como no preço por pessoa)', () => {
-    expect(unidadesParaProducao({ unidades: 2, pessoas: 20 })).toBe(2 + 20 / PAX_BASE_DA_PLANILHA);
+  it('pedidos antigos por pessoa não viram unidades de produção (nenhuma conversão inventada)', () => {
+    expect(unidadesParaProducao({ unidades: 2, pessoas: 20 } as Pick<ProdutoDoDia, 'unidades'>)).toBe(2);
   });
 });
 

@@ -57,12 +57,13 @@ describe('acesso do cliente', () => {
 
   it('Entrar e Criar conta mostram a logo acima do cartão e o botão do Google desligado', () => {
     const { unmount } = renderizarApp('/entrar');
-    expect(screen.getAllByAltText('Regra 3')).toHaveLength(2); // topo + acima do cartão
+    expect(screen.getAllByAltText('Regra 3')).toHaveLength(1); // só o do topo; a de cima do cartão é decorativa
+    expect(document.querySelectorAll('main img[aria-hidden="true"]')).toHaveLength(1);
     expect(screen.getByRole('button', { name: 'Entrar com o Google' })).toBeDisabled();
     expect(screen.getByText('Disponível em breve')).toBeInTheDocument();
     unmount();
     renderizarApp('/criar-conta');
-    expect(screen.getAllByAltText('Regra 3')).toHaveLength(2);
+    expect(screen.getAllByAltText('Regra 3')).toHaveLength(1);
     expect(screen.getByRole('button', { name: 'Criar conta com o Google' })).toBeDisabled();
     expect(screen.getByText('Disponível em breve')).toBeInTheDocument();
   });

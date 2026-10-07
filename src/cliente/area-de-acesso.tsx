@@ -9,7 +9,7 @@ export function CartaoDeAcesso({ titulo, children }: { titulo: string; children:
   return (
     <div className="mx-auto mt-8 max-w-sm sm:mt-12">
       <div className="mb-6 flex justify-center">
-        <Logo altura={36} />
+        <Logo altura={36} decorativa />
       </div>
       <section className="cartao p-6 sm:p-8">
         <h1 className="mb-6 text-[24px] font-semibold leading-tight">{titulo}</h1>

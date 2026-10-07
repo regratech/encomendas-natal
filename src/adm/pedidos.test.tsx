@@ -42,7 +42,7 @@ describe('ADM: acesso, painel e pedidos', () => {
     renderizarApp('/adm/pedidos');
     expect(await screen.findByRole('heading', { name: 'Acesso administrativo' })).toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'Áreas da administração' })).not.toBeInTheDocument();
-    expect(screen.getAllByAltText('Regra 3')).toHaveLength(2); // topo + acima do cartão
+    expect(screen.getAllByAltText('Regra 3')).toHaveLength(1); // só a do topo; a de cima do cartão é decorativa
   });
 
   it('senha errada mostra o erro; com o acesso de teste entra no painel em Pedidos', async () => {
@@ -224,6 +224,48 @@ describe('ADM: acesso, painel e pedidos', () => {
     await waitFor(() => expect(within(pilula('Lixeira')).getByText('0')).toBeInTheDocument());
     expect(within(pilula('Todos')).getByText('1')).toBeInTheDocument();
     expect((await repos.pedidos.obter(pedido.id))?.excluidoEm).toBeUndefined();
+  });
+
+  it('na lixeira o detalhe do pedido é só leitura: situações, veículo, WhatsApp e comanda ficam desligados', async () => {
+    const u = userEvent.setup();
+    const { repos, pedido } = await preparar();
+    await repos.veiculos.salvar({ id: 'v1', nome: 'Fiorino', placa: 'ABC1D23', motorista: 'Zé', whatsappMotorista: '' });
+    await repos.pedidos.salvar({ ...pedido, veiculoId: 'v1' });
+    await repos.pedidos.excluir(pedido.id);
+    renderizarApp(`/adm/pedidos/${pedido.id}`, { repositorios: repos });
+    await entrarNoAdm(u);
+    expect(await screen.findByText(/Pedido na lixeira desde/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Situação do pagamento')).toBeDisabled();
+    expect(screen.getByLabelText('Situação da entrega')).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Trocar veículo' })).toBeDisabled();
+    expect(screen.queryByRole('link', { name: 'Avisar cliente no WhatsApp' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Avisar cliente no WhatsApp' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Imprimir comanda' })).toBeDisabled();
+    expect(screen.queryByRole('link', { name: 'Imprimir comanda' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: '(11) 98765-4321' })).not.toBeInTheDocument();
+
+    await u.click(screen.getByRole('button', { name: 'Restaurar' }));
+    await waitFor(() => expect(screen.getByLabelText('Situação da entrega')).toBeEnabled());
+    expect(screen.getByRole('link', { name: 'Imprimir comanda' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Avisar cliente no WhatsApp' })).toBeInTheDocument();
+    expect(screen.queryByText(/Pedido na lixeira desde/)).not.toBeInTheDocument();
+  });
+
+  it('se "Apagar de vez" falhar, o erro aparece dentro da janela e o pedido continua', async () => {
+    const u = userEvent.setup();
+    const { repos, pedido } = await preparar();
+    await repos.pedidos.excluir(pedido.id);
+    const falha = { ...repos, pedidos: { ...repos.pedidos, apagar: async () => { throw new Error('sem espaço'); } } };
+    renderizarApp('/adm/pedidos', { repositorios: falha });
+    await entrarNoAdm(u);
+    await screen.findByRole('group', { name: 'Grupos de pedidos' });
+    await u.click(within(screen.getByRole('group', { name: 'Grupos de pedidos' })).getByRole('button', { name: /Lixeira/ }));
+    const item = (await screen.findByRole('link', { name: /#0001/ })).closest('li')!;
+    await u.click(within(item).getByRole('button', { name: 'Apagar de vez' }));
+    const janela = await screen.findByRole('dialog', { name: 'Apagar o pedido #0001 para sempre?' });
+    await u.click(within(janela).getByRole('button', { name: 'Apagar de vez' }));
+    expect(await within(janela).findByText(/Não foi possível apagar/)).toBeInTheDocument();
+    expect(await repos.pedidos.obter(pedido.id)).toBeDefined();
   });
 
   it('"Apagar de vez" pergunta antes e apaga o pedido e o comprovante; "Cancelar" não apaga', async () => {

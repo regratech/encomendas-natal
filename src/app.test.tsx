@@ -12,6 +12,13 @@ describe('rotas', () => {
     renderizarApp('/adm');
     expect(screen.getByText('Administração')).toBeInTheDocument();
   });
+  it('só a página Entregas corta o excesso lateral; as outras páginas do ADM não', () => {
+    const { container, unmount } = renderizarApp('/adm/pedidos');
+    expect(container.querySelector('.overflow-x-clip')).toBeNull();
+    unmount();
+    const entregas = renderizarApp('/adm/entregas');
+    expect(entregas.container.querySelector('.overflow-x-clip')).not.toBeNull();
+  });
   it('a logo da Regra 3 está no topo da loja e do ADM, com a versão clara para o modo escuro', () => {
     const { unmount } = renderizarApp('/');
     const logo = screen.getByAltText('Regra 3');

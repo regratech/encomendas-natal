@@ -7,20 +7,19 @@ import { SeloDeSituacao } from '@/componentes/selo-de-situacao';
 import { Button } from '@/componentes/ui/button';
 import { useRepositorios } from '@/dados/contexto';
 import { rotuloDaEntrega } from '@/dominio/agenda';
+import { linkDeAcompanhar } from '@/dominio/aviso-ao-cliente';
 import { SITUACOES_DA_ENTREGA, numeroDoPedido, type SituacaoDaEntrega } from '@/dominio/pedidos';
 import { cn } from '@/lib/utils';
 
 // REGRA PENDENTE: sem servidor, o link só abre no mesmo navegador em que o pedido foi feito;
 // quando houver banco de dados, ele vale em qualquer aparelho.
-export const linkDeAcompanhamento = (id: string) => `${location.origin}/acompanhar/${id}`;
-
 /** Botão que copia o link público do pedido; sem cópia automática, mostra o link para copiar à mão. */
 export function CopiarLinkDeAcompanhamento({ id, className }: { id: string; className?: string }) {
   const [copiado, setCopiado] = useState(false);
   const [manual, setManual] = useState(false);
   const relogio = useRef<ReturnType<typeof setTimeout>>();
   useEffect(() => () => clearTimeout(relogio.current), []);
-  const link = linkDeAcompanhamento(id);
+  const link = linkDeAcompanhar(location.origin, id);
 
   async function copiar() {
     try {

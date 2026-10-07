@@ -43,16 +43,17 @@ function SeletorDeSituacao(props: {
   opcoes: readonly string[];
   valor: string;
   salvo: boolean;
+  desativado?: boolean;
   aoMudar(v: string): void;
   /** Ao lado do "Salvo" (ex.: o aviso ao cliente). */
   extra?: ReactNode;
 }) {
-  const { id, rotulo, opcoes, valor, salvo, aoMudar, extra } = props;
+  const { id, rotulo, opcoes, valor, salvo, desativado, aoMudar, extra } = props;
   return (
     <div className="space-y-1.5">
       <Label htmlFor={id}>{rotulo}</Label>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <select id={id} className="campo-caixa" value={valor} onChange={(e) => aoMudar(e.target.value)}>
+        <select id={id} className="campo-caixa" value={valor} disabled={desativado} onChange={(e) => aoMudar(e.target.value)}>
           {opcoes.map((o) => (
             <option key={o} value={o}>
               {o}
@@ -122,6 +123,7 @@ export function PedidoAdm() {
   const link = linkDoWhatsApp(p.dados.whatsapp, '');
   const e = p.endereco;
   const comprovante = p.comprovante;
+  const naLixeira = !!p.excluidoEm; // na lixeira o pedido é só para ler
   // Pedidos novos guardam a cópia do endereço de retirada; os antigos usam o da agenda.
   const enderecoRetirada = (p.entrega?.enderecoRetirada ?? agenda.data?.enderecoRetirada ?? '').trim();
 
@@ -131,12 +133,19 @@ export function PedidoAdm() {
         <Link to="/adm/pedidos" className="text-sm font-medium text-primary-forte underline-offset-4 hover:underline">
           ← Pedidos
         </Link>
-        <Button asChild variant="outline" size="sm" className="ml-auto">
-          <Link to={`/adm/pedidos/${p.id}/comanda`}>
+        {naLixeira ? (
+          <Button variant="outline" size="sm" className="ml-auto" disabled>
             <Printer aria-hidden />
             Imprimir comanda
-          </Link>
-        </Button>
+          </Button>
+        ) : (
+          <Button asChild variant="outline" size="sm" className="ml-auto">
+            <Link to={`/adm/pedidos/${p.id}/comanda`}>
+              <Printer aria-hidden />
+              Imprimir comanda
+            </Link>
+          </Button>
+        )}
         {p.excluidoEm ? (
           <Button variant="outline" size="sm" disabled={lixeira.restaurar.isPending} onClick={() => lixeira.restaurar.mutate(p)}>
             <RotateCcw aria-hidden />
@@ -156,7 +165,7 @@ export function PedidoAdm() {
       </div>
       {p.excluidoEm && (
         <Alerta tipo="info" className="mb-0">
-          Na lixeira desde <span className="numeros">{dataCurta(p.excluidoEm)}</span>.
+          Pedido na lixeira desde <span className="numeros">{dataCurta(p.excluidoEm)}</span>. Restaure para mexer nele.
         </Alerta>
       )}
       {(lixeira.excluir.isError || lixeira.restaurar.isError) && <Alerta className="mb-0">Não foi possível salvar.</Alerta>}
@@ -169,14 +178,14 @@ export function PedidoAdm() {
           <h2 className="sobretitulo">Cliente</h2>
           <p className="font-semibold">{p.dados.nomeCompleto}</p>
           <p className="text-muted-foreground">{p.dados.email}</p>
-          {link ? (
+          {link && !naLixeira ? (
             <a href={link} target="_blank" rel="noreferrer" className="numeros w-fit font-medium text-primary-forte underline-offset-4 hover:underline">
               {p.dados.whatsapp}
             </a>
           ) : (
             <p className="numeros text-muted-foreground">{p.dados.whatsapp}</p>
           )}
-          <AvisarCliente pedido={p} className="-ml-3 mt-1" />
+          <AvisarCliente pedido={p} desativado={naLixeira} className="-ml-3 mt-1" />
         </div>
         <div className="grid gap-1 text-sm">
           <h2 className="sobretitulo">Entrega</h2>
@@ -258,6 +267,7 @@ export function PedidoAdm() {
           opcoes={SITUACOES_DO_PAGAMENTO}
           valor={p.situacaoDoPagamento}
           salvo={salvo === 'situacaoDoPagamento'}
+          desativado={naLixeira}
           aoMudar={(valor) => trocar.mutate({ campo: 'situacaoDoPagamento', valor })}
         />
         <SeletorDeSituacao
@@ -266,8 +276,9 @@ export function PedidoAdm() {
           opcoes={SITUACOES_DA_ENTREGA}
           valor={p.situacaoDaEntrega}
           salvo={salvo === 'situacaoDaEntrega'}
+          desativado={naLixeira}
           aoMudar={mudarEntrega}
-          extra={entregaMudou && <AvisarCliente pedido={p} className="px-2" />}
+          extra={entregaMudou && <AvisarCliente pedido={p} desativado={naLixeira} className="px-2" />}
         />
         {(p.situacaoDaEntrega === 'Em transporte' || p.veiculoId) && (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/70 bg-muted/40 px-3.5 py-2.5 text-sm">
@@ -276,7 +287,7 @@ export function PedidoAdm() {
               <span className="sobretitulo">Veículo</span>
               <span className="numeros truncate font-semibold">{nomeDoVeiculo(p.veiculoId, veiculos.data) ?? 'Sem veículo'}</span>
             </p>
-            <Button variant="ghost" size="sm" onClick={() => setEscolhendo('trocar')}>
+            <Button variant="ghost" size="sm" disabled={naLixeira} onClick={() => setEscolhendo('trocar')}>
               Trocar veículo
             </Button>
           </div>

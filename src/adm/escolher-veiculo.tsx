@@ -85,9 +85,10 @@ export function nomeDoVeiculo(veiculoId: string | undefined, veiculos: Veiculo[]
 }
 
 /** Link discreto para avisar o cliente da situação atual pelo WhatsApp dele (some se o número não servir). */
-export function AvisarCliente({ pedido, icone = false, className }: { pedido: Pedido; icone?: boolean; className?: string }) {
+export function AvisarCliente({ pedido, icone = false, desativado = false, className }: { pedido: Pedido; icone?: boolean; desativado?: boolean; className?: string }) {
   const href = linkDoAvisoAoCliente(pedido, window.location.origin);
   if (!href) return null;
+  if (desativado) return null; // pedido na lixeira: sem aviso ao cliente
   if (icone)
     return (
       <a

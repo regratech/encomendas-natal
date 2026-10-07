@@ -1,4 +1,3 @@
-import { PAX_BASE_DA_PLANILHA } from '@/dados/semente';
 import { normalizarNome, pesoDoPreparo, porUnidade, type TabelaDePrecos } from './custos';
 import type { Pedido } from './pedidos';
 import type { Produto, Receita } from './produtos';
@@ -36,12 +35,11 @@ export function produtosDoDia(pedidos: readonly Pedido[], data: string | null, o
 }
 
 /**
- * Quantas unidades (receitas do produto) produzir.
- * REGRA PENDENTE: como converter pedidos por pessoa em produção. Hoje segue o preço por pessoa da planilha (PAX base 10):
- * 10 pessoas = 1 unidade.
+ * Quantas unidades (receitas do produto) produzir: só as pedidas por unidade.
+ * REGRA PENDENTE: como converter pedidos antigos por pessoa em produção; até lá ficam fora da lista de compras.
  */
-export function unidadesParaProducao(l: Pick<ProdutoDoDia, 'unidades' | 'pessoas'>): number {
-  return l.unidades + l.pessoas / PAX_BASE_DA_PLANILHA;
+export function unidadesParaProducao(l: Pick<ProdutoDoDia, 'unidades'>): number {
+  return l.unidades;
 }
 
 export interface IngredienteParaComprar {

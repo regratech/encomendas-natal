@@ -82,6 +82,21 @@ describe('ADM: Produção', () => {
     expect(screen.getByRole('button', { name: 'Imprimir' })).toBeInTheDocument();
   });
 
+  it('pedido antigo por pessoa aparece em Produtos como "N pessoas", fica fora da lista de compras e leva o aviso', async () => {
+    const u = userEvent.setup();
+    const repos = criarRepositoriosLocais(localStorage);
+    await criarPedido(repos, { itens: [{ ...LIMAO, modo: 'unidades', quantidade: 2, precoAplicado: 100, valor: 200 }] });
+    await criarPedido(repos, { itens: [{ ...LIMAO, modo: 'pessoas', quantidade: 20, precoAplicado: 10, valor: 200 }] });
+    renderizarApp('/adm/producao', { repositorios: repos });
+    await entrarNoAdm(u);
+    const linha = within(await screen.findByRole('table', { name: 'Produtos' })).getByRole('row', { name: /Torta de Limão/ });
+    expect(within(linha).getByText('2 unidades · 20 pessoas')).toBeInTheDocument();
+    expect(screen.getByText('Pedidos antigos por pessoa ficam fora da lista de compras.')).toBeInTheDocument();
+    // só as 2 unidades entram: açúcar 560 g, igual ao pedido sem a linha por pessoa
+    const ingredientes = screen.getByRole('table', { name: 'Ingredientes a comprar' });
+    expect(within(within(ingredientes).getByRole('row', { name: /Açúcar refinado/ })).getByText('560 g')).toBeInTheDocument();
+  });
+
   it('"Sem data" junta os pedidos sem data; sem nada na data, avisa', async () => {
     const u = userEvent.setup();
     const repos = criarRepositoriosLocais(localStorage);
@@ -110,8 +125,8 @@ describe('ADM: comanda', () => {
       total: 400,
       situacaoDoPagamento: 'Confirmado',
     });
-    // campos que outras tarefas acrescentam ao pedido: aparecem quando existem
-    await repos.pedidos.salvar({ ...p, observacoes: 'Sem lactose', veiculoId: 'Fiorino' } as typeof p);
+    await repos.veiculos.salvar({ id: 'v1', nome: 'Fiorino branca', placa: 'ABC1D23', motorista: 'Zé', whatsappMotorista: '' });
+    await repos.pedidos.salvar({ ...p, observacoes: 'Sem lactose', veiculoId: 'v1' });
     renderizarApp(`/adm/pedidos/${p.id}`, { repositorios: repos });
     await entrarNoAdm(u);
     await u.click(await screen.findByRole('link', { name: 'Imprimir comanda' }));
@@ -120,7 +135,7 @@ describe('ADM: comanda', () => {
     expect(screen.queryByRole('navigation', { name: 'Áreas da administração' })).not.toBeInTheDocument();
     const comanda = screen.getByRole('article', { name: 'Comanda' });
     expect(within(comanda).getByAltText('Regra 3')).toBeInTheDocument();
-    for (const texto of ['Entrega · qui, 24/12 · 10:00–12:00', 'Ana Souza', '(11) 98765-4321', 'Rua A, 10 - apto 2', '2 unidades', '20 pessoas', 'R$ 400,00', 'Confirmado', 'Sem lactose', 'Fiorino']) {
+    for (const texto of ['Entrega · qui, 24/12 · 10:00–12:00', 'Ana Souza', '(11) 98765-4321', 'Rua A, 10 - apto 2', '2 unidades', '20 pessoas', 'R$ 400,00', 'Confirmado', 'Sem lactose', 'Fiorino branca · ABC1D23']) {
       expect(within(comanda).getByText(texto, { exact: false })).toBeInTheDocument();
     }
     expect(within(comanda).getByText(/Torta de Limão/)).toBeInTheDocument();
@@ -130,15 +145,31 @@ describe('ADM: comanda', () => {
   it('na retirada mostra "Retirada" com o endereço de retirada; sem observações nem veículo, não mostra esses campos', async () => {
     const u = userEvent.setup();
     const repos = criarRepositoriosLocais(localStorage);
-    await repos.agenda.salvar({ enderecoRetirada: 'Rua da Loja, 5', datas: [] });
-    const p = await criarPedido(repos, { endereco: undefined, entrega: { tipo: 'retirada', data: '2026-12-24' } });
+    await repos.agenda.salvar({ enderecoRetirada: 'Endereço novo da agenda, 99', datas: [] });
+    // o pedido guarda o endereço de retirada da época, diferente do atual da agenda
+    const p = await criarPedido(repos, { endereco: undefined, entrega: { tipo: 'retirada', data: '2026-12-24', enderecoRetirada: 'Rua da Loja, 5' } });
     renderizarApp(`/adm/pedidos/${p.id}/comanda`, { repositorios: repos });
     await entrarNoAdm(u);
     const comanda = await screen.findByRole('article', { name: 'Comanda' });
     expect(within(comanda).getByText('Rua da Loja, 5')).toBeInTheDocument();
+    expect(within(comanda).queryByText(/Endereço novo da agenda/)).not.toBeInTheDocument();
     expect(within(comanda).getByText(/Retirada/)).toBeInTheDocument();
     expect(within(comanda).queryByText('Observações')).not.toBeInTheDocument();
     expect(within(comanda).queryByText('Veículo')).not.toBeInTheDocument();
+  });
+});
+
+describe('ADM: comanda, veículo removido', () => {
+  it('se o veículo do pedido foi removido, a comanda diz "Veículo removido" em vez do id', async () => {
+    const u = userEvent.setup();
+    const repos = criarRepositoriosLocais(localStorage);
+    const p = await criarPedido(repos);
+    await repos.pedidos.salvar({ ...p, veiculoId: 'v-sumiu' });
+    renderizarApp(`/adm/pedidos/${p.id}/comanda`, { repositorios: repos });
+    await entrarNoAdm(u);
+    const comanda = await screen.findByRole('article', { name: 'Comanda' });
+    expect(await within(comanda).findByText('Veículo removido')).toBeInTheDocument();
+    expect(within(comanda).queryByText('v-sumiu')).not.toBeInTheDocument();
   });
 });
 

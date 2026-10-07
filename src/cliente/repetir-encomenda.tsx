@@ -10,39 +10,46 @@ import { cn } from '@/lib/utils';
 import { useSacola, type PedidoParaAbrirASacola } from './sacola';
 
 export const AVISO_DE_FORA_DE_VENDA = 'Alguns itens não estão mais à venda.';
+export const AVISO_DE_ITENS_ANTIGOS = 'Alguns itens antigos não puderam ser repetidos.';
 
 /**
  * Botão "Repetir encomenda": soma à sacola, por unidade, cada item do pedido cujo produto ainda existe e está à
- * venda (o preço é o de hoje, a sacola recalcula). Linhas antigas "por pessoas" ficam de fora. Depois, vai à loja
+ * venda (o preço é o de hoje, a sacola recalcula). Linhas antigas "por pessoas" ficam de fora (com aviso próprio). Depois, vai à loja
  * com a sacola aberta; se nada voltou, só avisa ali mesmo.
  */
 export function RepetirEncomenda({ pedido, className }: { pedido: Pedido; className?: string }) {
   const { linhas, definir } = useSacola();
   const produtos = useProdutos();
   const navegar = useNavigate();
-  const [semNada, setSemNada] = useState(false);
+  const [semNada, setSemNada] = useState('');
 
   function repetir() {
     if (!produtos.data) return;
     const somas = new Map<string, number>();
-    let ficouDeFora = false;
+    let foraDeVenda = false;
+    let antigo = false;
     for (const item of pedido.itens) {
       const produto = produtos.data.find((p) => p.id === item.produtoId);
-      if (item.modo !== 'unidades' || !produto || !estaAVenda(produto)) {
-        ficouDeFora = true;
+      if (!produto || !estaAVenda(produto)) {
+        foraDeVenda = true;
+        continue;
+      }
+      if (item.modo !== 'unidades') {
+        antigo = true; // linha antiga por pessoas, de produto que ainda está à venda
         continue;
       }
       somas.set(item.produtoId, (somas.get(item.produtoId) ?? 0) + item.quantidade);
     }
+    const aviso = [foraDeVenda && AVISO_DE_FORA_DE_VENDA, antigo && AVISO_DE_ITENS_ANTIGOS].filter(Boolean).join(' ');
     if (somas.size === 0) {
-      setSemNada(true);
+      setSemNada(aviso);
       return;
     }
     for (const [produtoId, quantidade] of somas) {
       const jaHavia = linhas.find((l) => l.produtoId === produtoId)?.quantidade ?? 0;
       definir(produtoId, jaHavia + quantidade);
     }
-    const estado: PedidoParaAbrirASacola = { abrirSacola: true, ...(ficouDeFora && { aviso: AVISO_DE_FORA_DE_VENDA }) };
+    const estado: PedidoParaAbrirASacola = { abrirSacola: true, ...(aviso && { aviso }) };
     navegar('/', { state: estado });
   }
 
@@ -54,7 +61,7 @@ export function RepetirEncomenda({ pedido, className }: { pedido: Pedido; classN
       </Button>
       {semNada && (
         <Alerta tipo="aviso" className="mb-0">
-          {AVISO_DE_FORA_DE_VENDA}
+          {semNada}
         </Alerta>
       )}
     </div>

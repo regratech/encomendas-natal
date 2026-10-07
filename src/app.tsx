@@ -90,14 +90,17 @@ function BotaoSairDoAdm({ sair }: { sair(): void }) {
 /** Área do ADM, separada da do cliente: sem sessão do ADM, qualquer rota de `/adm` mostra o formulário de acesso. */
 function LayoutAdm() {
   const { logado, sair } = useSessaoAdm();
+  const { pathname } = useLocation();
+  // só o quadro de Entregas vai de ponta a ponta; nas outras páginas nada é cortado em silêncio
+  const noQuadro = pathname.replace(/\/+$/, '') === '/adm/entregas';
   return (
     <ProvedorDaGuardaDeSaida>
       <Topo
         area="adm"
         direita={logado ? <BotaoSairDoAdm sair={sair} /> : undefined}
       />
-      {/* corta o que passar da tela (o quadro de Entregas vai de ponta a ponta), sem criar rolagem lateral na página */}
-      <div className="overflow-x-clip">
+      {/* em Entregas, corta o que passar da tela (o quadro vai de ponta a ponta), sem criar rolagem lateral na página */}
+      <div className={noQuadro ? 'overflow-x-clip' : undefined}>
         <main className="mx-auto max-w-5xl px-4 pb-28 sm:px-6">{logado ? <Outlet /> : <EntrarAdm />}</main>
       </div>
     </ProvedorDaGuardaDeSaida>

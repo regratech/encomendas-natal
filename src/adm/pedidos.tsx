@@ -158,6 +158,7 @@ function Lixeira({ pedidos }: { pedidos: Pedido[] }) {
             <DialogTitle>Apagar o pedido {aApagar ? numeroDoPedido(aApagar.numero) : ''} para sempre?</DialogTitle>
             <DialogDescription>O pedido e o comprovante somem e não dá para desfazer.</DialogDescription>
           </DialogHeader>
+          {apagar.isError && <Alerta className="mb-0">Não foi possível apagar. Tente de novo.</Alerta>}
           <DialogFooter>
             <Button variant="outline" onClick={() => setAApagar(null)}>
               Cancelar

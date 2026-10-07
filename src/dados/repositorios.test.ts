@@ -46,6 +46,23 @@ describe('repositórios locais', () => {
     expect([a.numero, b.numero]).toEqual([1, 2]);
     expect((await r.pedidos.daConta('c1')).map((p) => p.numero)).toEqual([2, 1]);
   });
+  it('o número de um pedido apagado de vez nunca volta, nem depois de recarregar', async () => {
+    const m = memoria();
+    const r = criarRepositoriosLocais(m);
+    await r.pedidos.criar({ ...novo });
+    const dois = await r.pedidos.criar({ ...novo });
+    await r.pedidos.apagar(dois.id);
+    expect((await criarRepositoriosLocais(m).pedidos.criar({ ...novo })).numero).toBe(3);
+  });
+  it('sem contador guardado (dados antigos), o contador parte do maior número existente', async () => {
+    const m = memoria();
+    const r = criarRepositoriosLocais(m);
+    await r.pedidos.criar({ ...novo });
+    await r.pedidos.criar({ ...novo });
+    m.removeItem('encomendas:ultimo-numero');
+    expect((await r.pedidos.criar({ ...novo })).numero).toBe(3);
+    expect(m.getItem('encomendas:ultimo-numero')).toBe('3');
+  });
   it('pedido antigo com situacaoDoPedido ganha a situação da entrega ao ler', async () => {
     const m = memoria();
     const antigo = (id: string, numero: number, situacaoDoPedido: string) => ({ ...novo, situacaoDaEntrega: undefined, situacaoDoPedido, id, numero, criadoEm: '2026-10-01T10:00:00.000Z' });

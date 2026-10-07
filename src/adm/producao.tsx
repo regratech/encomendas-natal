@@ -121,8 +121,8 @@ export function Producao() {
                 ))}
               </tbody>
             </table>
-            {/* REGRA PENDENTE: pedidos por pessoa entram na lista de compras como 10 pessoas = 1 receita (o preço por pessoa da planilha). */}
-            {temPessoas && <p className="mt-3 text-[13px] text-muted-foreground">Pedidos por pessoa: 10 pessoas = 1 receita do produto.</p>}
+            {/* REGRA PENDENTE: como converter pedidos antigos por pessoa em produção. */}
+            {temPessoas && <p className="mt-3 text-[13px] text-muted-foreground">Pedidos antigos por pessoa ficam fora da lista de compras.</p>}
           </section>
 
           <section className="cartao p-5">

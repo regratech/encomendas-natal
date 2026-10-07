@@ -60,6 +60,7 @@ const CHAVES = {
   produtos: 'encomendas:produtos',
   embalagens: 'encomendas:embalagens',
   pedidos: 'encomendas:pedidos',
+  ultimoNumero: 'encomendas:ultimo-numero',
   contas: 'encomendas:contas',
   configuracao: 'encomendas:configuracao',
   receitas: 'encomendas:receitas',
@@ -165,13 +166,17 @@ export function criarRepositoriosLocais(armazenamento: Storage): Repositorios {
       obter: async (id) => pedidos().find((p) => p.id === id),
       criar: async (novo) => {
         const todos = pedidosSemArquivo();
+        // Contador permanente: o número de um pedido apagado de vez nunca volta. Sem contador, parte do maior número guardado.
+        const maiorGuardado = todos.reduce((maior, p) => Math.max(maior, p.numero), 0);
+        const numero = Math.max(ler<number>(CHAVES.ultimoNumero, () => 0), maiorGuardado) + 1;
         const pedido: Pedido = {
           ...novo,
           id: globalThis.crypto.randomUUID(),
-          numero: todos.reduce((maior, p) => Math.max(maior, p.numero), 0) + 1,
+          numero,
           criadoEm: new Date().toISOString(),
         };
         gravar(CHAVES.pedidos, [...todos, semArquivo(pedido)]);
+        gravar(CHAVES.ultimoNumero, numero);
         return pedido;
       },
       salvar: async (p) => gravar(CHAVES.pedidos, guardar(pedidosSemArquivo(), semArquivo(p))),

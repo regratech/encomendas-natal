@@ -8,6 +8,7 @@ import { renderizarApp } from '../../testes/renderizar';
 const TORTA = 'torta-mousse-de-alho-poro'; // 1 unidade = R$ 164,40 (planilha)
 const BEEF = 'beef-wellington';
 const AVISO = 'Alguns itens não estão mais à venda.';
+const AVISO_ANTIGO = 'Alguns itens antigos não puderam ser repetidos.';
 
 async function preparar() {
   const repos = criarRepositoriosLocais(localStorage);
@@ -55,8 +56,9 @@ describe('repetir encomenda', () => {
     expect(within(painel).getByText('Torta Mousse de Alho Poró')).toBeInTheDocument();
     expect(within(painel).getByText(/3 unidades/)).toBeInTheDocument();
     expect(sacola()).toEqual([{ produtoId: TORTA, modo: 'unidades', quantidade: 3 }]);
-    // a linha "por pessoas" não volta (a loja vende só por unidade) e isso é avisado
-    expect(within(painel).getByText(AVISO)).toBeInTheDocument();
+    // a linha "por pessoas" não volta (a loja vende só por unidade); o produto está à venda, então o aviso é o de itens antigos
+    expect(within(painel).getByText(AVISO_ANTIGO)).toBeInTheDocument();
+    expect(within(painel).queryByText(AVISO)).toBeNull();
   });
 
   it('no pedido do cliente, usa o preço de hoje e deixa de fora o esgotado e o que saiu do catálogo, com aviso', async () => {
@@ -80,7 +82,8 @@ describe('repetir encomenda', () => {
     const pedido = await criarPedido(repos, conta, [item(BEEF, 'pessoas', 10)]);
     renderizarApp(`/meus-pedidos/${pedido.id}`, { repositorios: repos });
     await u.click(await screen.findByRole('button', { name: 'Repetir encomenda' }, { timeout: 3000 }));
-    expect(await screen.findByText(AVISO)).toBeInTheDocument();
+    expect(await screen.findByText(AVISO_ANTIGO)).toBeInTheDocument();
+    expect(screen.queryByText(AVISO)).toBeNull();
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(sacola()).toEqual([]);
   });
