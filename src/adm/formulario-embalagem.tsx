@@ -49,12 +49,11 @@ interface Props {
   erroAoSalvar?: string;
 }
 
-/** Formulário de embalagem (nova ou existente): Nome, Custo, Unidade, Tamanho, Descrição, Imagem e, se houver, os produtos que a usam. */
+/** Formulário de embalagem (nova ou existente): Nome, Custo, Tamanho, Descrição, Imagem e, se houver, os produtos que a usam. */
 export function FormularioEmbalagem({ inicial, produtos, aoSalvar, aoCancelar, erroAoSalvar }: Props) {
   const idImagem = useId();
   const [nome, setNome] = useState(inicial?.nome ?? '');
   const [custo, setCusto] = useState(inicial ? String(inicial.custo).replace('.', ',') : '');
-  const [unidade, setUnidade] = useState(inicial?.unidade ?? 'unidade');
   const [descricao, setDescricao] = useState(inicial?.descricao ?? '');
   const [tamanho, setTamanho] = useState(inicial?.tamanho ?? '');
   const [imagem, setImagem] = useState(inicial?.imagem);
@@ -103,7 +102,6 @@ export function FormularioEmbalagem({ inicial, produtos, aoSalvar, aoCancelar, e
         id: inicial?.id ?? `${slug(nome) || 'embalagem'}-${crypto.randomUUID().slice(0, 6)}`,
         nome: nome.trim(),
         custo: valor,
-        unidade: unidade.trim() || 'unidade',
         ...(descricao.trim() ? { descricao: descricao.trim() } : {}),
         ...(tamanho.trim() ? { tamanho: tamanho.trim() } : {}),
         ...(imagem ? { imagem } : {}),
@@ -118,7 +116,6 @@ export function FormularioEmbalagem({ inicial, produtos, aoSalvar, aoCancelar, e
     <form onSubmit={enviar} noValidate className="grid gap-4 px-6 pt-4">
       <Campo rotulo="Nome" value={nome} onChange={(e) => setNome(e.target.value)} erro={erros.nome} />
       <Campo rotulo="Custo (R$)" inputMode="decimal" value={custo} onChange={(e) => setCusto(e.target.value)} erro={erros.custo} />
-      <Campo rotulo="Unidade" value={unidade} onChange={(e) => setUnidade(e.target.value)} />
       <Campo rotulo="Tamanho (opcional)" placeholder="Ex.: 25 cm ou 20 x 20 x 8 cm" value={tamanho} onChange={(e) => setTamanho(e.target.value)} />
       <Campo rotulo="Descrição (opcional)" value={descricao} onChange={(e) => setDescricao(e.target.value)} />
       <div className="grid gap-2">

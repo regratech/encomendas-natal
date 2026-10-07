@@ -56,17 +56,35 @@ describe('ADM: produtos', () => {
       return texto(within(tabela).getByRole('rowheader', { name: rotulo }).closest('tr')!.querySelector('td')!).trim();
     }
 
-    it('a lista mostra, por categoria, o nome, o custo e a venda de cada produto, sem campos', async () => {
+    it('a lista mostra, por categoria, o nome e só a venda de cada produto (sem custo), sem campos além do PAX', async () => {
       await abrirAba();
       const tortas = screen.getByRole('region', { name: 'Tortas' });
       expect(within(tortas).getByRole('heading', { name: 'Tortas' })).toBeInTheDocument();
       const torta = within(tortas).getByRole('button', { name: /Torta Mousse de Alho Poró/ });
-      expect(texto(torta)).toContain('Custo R$ 30,88');
+      expect(texto(torta)).not.toContain('Custo');
+      expect(texto(torta)).not.toContain('30,88');
       expect(texto(torta)).toContain('Venda R$ 164,40');
+      expect(screen.getAllByRole('textbox')).toEqual([screen.getByLabelText('PAX (pessoas)')]);
       expect(screen.queryAllByRole('spinbutton')).toHaveLength(0);
       expect(screen.queryAllByRole('combobox')).toHaveLength(0);
       expect(screen.queryByRole('table')).not.toBeInTheDocument();
       expect(screen.queryByRole('link', { name: /Torta Mousse de Alho Poró/ })).not.toBeInTheDocument();
+    });
+
+    it('PAX vazio não mostra nada a mais; preenchido, cada linha mostra o valor para N pessoas e as unidades, sem mudar preço', async () => {
+      const { u, repos } = await abrirAba();
+      const campo = screen.getByLabelText('PAX (pessoas)');
+      expect(campo).toHaveValue('');
+      expect(screen.queryByText(/Para \d+ pessoas/)).toBeNull();
+      await u.type(campo, '30');
+      const torta = linhaDe('Torta Mousse de Alho Poró');
+      // valor por pessoa da planilha (R$ 16,44) × 30 = R$ 493,20; Por pax 1 × 30 = 30 unidades
+      expect(texto(torta)).toContain('Para 30 pessoas: R$ 493,20');
+      expect(texto(torta)).toContain('≈ 30 unidades');
+      expect(texto(torta)).toContain('Venda R$ 164,40');
+      await u.clear(campo);
+      expect(screen.queryByText(/Para \d+ pessoas/)).toBeNull();
+      expect((await repos.produtos.listar()).find((p) => p.id === TORTA)?.custo).toBe(30.88);
     });
 
     it('um clique na linha abre a janela com o nome, a categoria e as três seções da planilha', async () => {

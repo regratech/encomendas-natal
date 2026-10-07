@@ -32,7 +32,7 @@ const ENDERECO_VAZIO: Endereco = { cep: '', logradouro: '', numero: '', compleme
 export function Finalizar() {
   const { conta, atualizar } = useSessaoCliente();
   const { pedidos, agenda: repositorioDaAgenda } = useRepositorios();
-  const { limpar, definir } = useSacola();
+  const { limpar, definir, saiuEsgotado: saiuAoLerASacola } = useSacola();
   const { itens, subtotal, total, carregando: carregandoSacola, esgotados } = useItensDaSacola();
   const configuracao = useConfiguracao();
   const agenda = useAgenda();
@@ -64,7 +64,7 @@ export function Finalizar() {
 
   if (!conta) return null;
   if (carregando) return <Carregando />;
-  const avisoDeEsgotados = (saiuEsgotado || esgotados.length > 0) && <Alerta tipo="aviso">Alguns itens esgotaram e saíram da sacola.</Alerta>;
+  const avisoDeEsgotados = (saiuEsgotado || saiuAoLerASacola || esgotados.length > 0) && <Alerta tipo="aviso">Alguns itens esgotaram e saíram da sacola.</Alerta>;
   if (itens.length === 0 && !enviando && !concluido.current) {
     if (!avisoDeEsgotados) return <Navigate to="/" replace />;
     return (
@@ -133,6 +133,7 @@ export function Finalizar() {
       navegar(`/pedido/${pedido.id}/recebido`, { replace: true });
       limpar();
     } catch (falha) {
+      void consultas.invalidateQueries({ queryKey: ['produtos'] }); // se algo esgotou, a sacola o tira (com aviso)
       setErro(falha instanceof ErroDeAcesso ? falha.message : 'Não foi possível registrar a encomenda.');
       setEnviando(false);
     }

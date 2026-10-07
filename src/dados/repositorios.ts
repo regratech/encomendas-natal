@@ -3,7 +3,7 @@ import { normalizarNome, type TabelaDePrecos } from '@/dominio/custos';
 import { AGENDA_VAZIA, type Agenda } from '@/dominio/agenda';
 import type { DadosPessoais, Endereco } from '@/dominio/contas';
 import type { NovoPedido, Pedido, SituacaoDaEntrega } from '@/dominio/pedidos';
-import type { Embalagem, Produto, Receita } from '@/dominio/produtos';
+import { estaAVenda, type Embalagem, type Produto, type Receita } from '@/dominio/produtos';
 import type { Veiculo } from '@/dominio/veiculos';
 import { EMBALAGEM_DA_PLANILHA, PRODUTOS_DA_PLANILHA, RECEITAS } from './semente';
 
@@ -165,6 +165,11 @@ export function criarRepositoriosLocais(armazenamento: Storage): Repositorios {
       daConta: async (contaId) => maisNovoPrimeiro(pedidos().filter((p) => p.contaId === contaId)),
       obter: async (id) => pedidos().find((p) => p.id === id),
       criar: async (novo) => {
+        // Uma sacola antiga pode trazer um produto que esgotou: o pedido não nasce com ele.
+        const catalogo = produtos();
+        if (novo.itens.some((i) => catalogo.some((p) => p.id === i.produtoId && !estaAVenda(p)))) {
+          throw new ErroDeAcesso('Alguns itens esgotaram. Confira a sacola.');
+        }
         const todos = pedidosSemArquivo();
         // Contador permanente: o número de um pedido apagado de vez nunca volta. Sem contador, parte do maior número guardado.
         const maiorGuardado = todos.reduce((maior, p) => Math.max(maior, p.numero), 0);

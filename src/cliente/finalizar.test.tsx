@@ -57,6 +57,10 @@ describe('finalizar encomenda', () => {
     await u.click(screen.getByRole('button', { name: 'Continuar' }));
 
     expect(await screen.findByRole('radio', { name: /PIX/ })).toHaveAttribute('aria-checked', 'true');
+    const contato = screen.getByRole('link', { name: 'Fale conosco' });
+    expect(contato.getAttribute('href')).toContain('https://wa.me/5511912345678');
+    expect(contato.closest('p')).toHaveTextContent('Precisa de outra forma de pagamento? Fale conosco');
+    expect(screen.getByRole('radiogroup', { name: 'Forma de pagamento' }).nextElementSibling).toBe(contato.closest('p'));
     await u.click(screen.getByRole('button', { name: 'Confirmar encomenda' }));
 
     expect(await screen.findByRole('heading', { name: 'Encomenda recebida!' })).toBeInTheDocument();
@@ -122,7 +126,7 @@ describe('finalizar encomenda', () => {
     const { repos, conta } = await preparar({ sacola: false });
     const pedido = await pedidoRegistrado(repos, conta);
     renderizarApp(`/pedido/${pedido.id}/recebido`, { repositorios: repos });
-    const link = await screen.findByRole('link', { name: 'Falar pelo WhatsApp' });
+    const link = await screen.findByRole('link', { name: 'Fale conosco' });
     const href = link.getAttribute('href') ?? '';
     expect(href).toContain('https://wa.me/5511912345678');
     expect(href).toContain(encodeURIComponent('#0001'));
@@ -188,7 +192,8 @@ describe('finalizar encomenda', () => {
     renderizarApp(`/pedido/${pedido.id}/recebido`, { repositorios: repos });
     expect(await screen.findByText('Os dados de pagamento serão informados em breve.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Copiar chave' })).toBeNull();
-    expect(screen.queryByRole('link', { name: 'Falar pelo WhatsApp' })).toBeNull();
+    expect(screen.getByText(/Entre em contato conosco./)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Fale conosco' })).toBeNull();
     expect(screen.queryByLabelText('Enviar comprovante')).toBeNull();
   });
 

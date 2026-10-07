@@ -36,7 +36,7 @@ export interface Embalagem {
   id: string;
   nome: string;
   custo: number; // R$ por unidade
-  unidade: string; // ex.: 'unidade'
+  unidade?: string; // dado antigo; não aparece mais nem se edita
   descricao?: string;
   tamanho?: string; // texto livre, ex.: '25 cm', '20 x 20 x 8 cm'
   imagem?: string; // dataURL; no armazenamento local fica em chave própria

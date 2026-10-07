@@ -197,7 +197,7 @@ describe('ADM: sair do ADM com mudanças no produto', () => {
 });
 
 describe('ADM: produto esgotado', () => {
-  it('o interruptor da lista grava na hora e a loja mostra "Esgotado", no fim da categoria e sem Adicionar', async () => {
+  it('o interruptor da lista grava na hora e o produto some da loja do cliente', async () => {
     const consultas = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const { u, repos, tela } = await abrirAba(consultas);
     const interruptor = screen.getByRole('switch', { name: `${NOME}: à venda` });
@@ -211,12 +211,9 @@ describe('ADM: produto esgotado', () => {
     tela.unmount();
 
     renderizarApp('/', { repositorios: repos, consultas });
-    const cartao = (await screen.findByText(NOME)).closest('article')!;
-    expect(within(cartao).getByText('Esgotado')).toBeInTheDocument();
-    expect(within(cartao).queryByRole('button', { name: 'Adicionar' })).toBeNull();
-    const tortas = screen.getByRole('heading', { name: 'Tortas' }).closest('section')!;
-    const nomes = within(tortas).getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
-    expect(nomes[nomes.length - 1]).toBe(NOME);
+    await screen.findByText('Beef Wellington');
+    expect(screen.queryByText(NOME)).toBeNull();
+    expect(screen.queryByText('Esgotado')).toBeNull();
   });
 
   it('produto guardado sem `ativo` continua à venda', async () => {
@@ -226,69 +223,10 @@ describe('ADM: produto esgotado', () => {
   });
 });
 
-describe('ADM: novo produto', () => {
-  async function abrirNovo() {
-    const consultas = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    const r = await abrirAba(consultas);
-    await r.u.click(screen.getByRole('button', { name: '+ Novo produto' }));
-    const janela = await screen.findByRole('dialog', { name: 'Novo produto' });
-    return { ...r, janela, consultas };
-  }
-
-  it('cadastra com os campos da planilha; aparece na lista e na loja com o preço calculado', async () => {
-    const { u, repos, janela, tela, consultas } = await abrirNovo();
-    await u.type(within(janela).getByLabelText('Nome'), 'Pavê de Nozes');
-    await u.selectOptions(within(janela).getByLabelText('Categoria'), 'Sobremesas');
-    await digitar(u, within(janela).getByLabelText('UND'), 'G');
-    await digitar(u, within(janela).getByLabelText('Por pax'), '1');
-    await digitar(u, within(janela).getByLabelText('Peso unitário (g)'), '100');
-    await digitar(u, within(janela).getByLabelText('Peso da receita (g)'), '1000');
-    await digitar(u, within(janela).getByLabelText('Custo (R$)'), '20');
-    await digitar(u, within(janela).getByLabelText('% de venda'), '80');
-    expect(within(within(janela).getByLabelText('Receita')).getByRole('option', { name: 'Sem receita' })).toBeInTheDocument();
-    await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Novo produto' })).not.toBeInTheDocument());
-
-    const novo = (await guardado(repos, 'pave-de-nozes'))!;
-    expect(novo).toMatchObject({ nome: 'Pavê de Nozes', categoria: 'Sobremesas', unidade: 'G', porPax: 1, pesoUnitario: 100, pesoReceita: 1000, custo: 20, percentualVenda: 80, embalagemId: 'embalagem-da-planilha', ativo: true });
-    expect(novo.receitaId).toBeUndefined();
-    // 20 / 0,2 + 10 = 110
-    const linha = within(screen.getByRole('region', { name: 'Sobremesas' })).getByRole('button', { name: /Pavê de Nozes/ });
-    expect(texto(linha)).toContain('Custo R$ 20,00');
-    expect(texto(linha)).toContain('Venda R$ 110,00');
-    tela.unmount();
-
-    renderizarApp('/', { repositorios: repos, consultas });
-    const cartao = (await screen.findByText('Pavê de Nozes')).closest('article')!;
-    expect(texto(within(cartao).getByText(/110,00/))).toBe('R$ 110,00');
-    expect(within(cartao).getByRole('button', { name: 'Adicionar' })).toBeInTheDocument();
-  });
-
-  it('nome repetido (sem olhar maiúsculas e acentos) é recusado', async () => {
-    const { u, repos, janela } = await abrirNovo();
-    await u.type(within(janela).getByLabelText('Nome'), 'torta mousse de alho poro');
-    await digitar(u, within(janela).getByLabelText('Peso unitário (g)'), '70');
-    await digitar(u, within(janela).getByLabelText('Peso da receita (g)'), '700');
-    await digitar(u, within(janela).getByLabelText('Custo (R$)'), '10');
-    await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
-    expect(await within(janela).findByText('Já existe um produto com esse nome.')).toBeInTheDocument();
-    expect((await repos.produtos.listar()).length).toBe(14);
-  });
-
-  it('nome sem letras nem números pede letras ou números', async () => {
-    const { u, repos, janela } = await abrirNovo();
-    await u.type(within(janela).getByLabelText('Nome'), '!!!');
-    await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
-    expect(await within(janela).findByText('Use letras ou números no nome')).toBeInTheDocument();
-    expect((await repos.produtos.listar()).length).toBe(14);
-  });
-
-  it('nome vazio e valores inválidos mostram as mensagens e não gravam', async () => {
-    const { u, repos, janela } = await abrirNovo();
-    await digitar(u, within(janela).getByLabelText('% de venda'), '100');
-    await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
-    expect(await within(janela).findByText('Informe o nome')).toBeInTheDocument();
-    expect(within(janela).getByText('Use um valor de 0 a 99,9')).toBeInTheDocument();
-    expect((await repos.produtos.listar()).length).toBe(14);
+describe('ADM: sem cadastro de produto novo', () => {
+  it('a lista de Produtos não oferece "+ Novo produto"', async () => {
+    await abrirAba();
+    expect(screen.queryByRole('button', { name: /Novo produto/ })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Novo produto' })).toBeNull();
   });
 });

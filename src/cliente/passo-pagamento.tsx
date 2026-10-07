@@ -24,27 +24,29 @@ export function PassoPagamento(props: {
   return (
     <div className="cartao grid gap-4 p-5">
       <h2 className="text-lg font-semibold">Pagamento</h2>
-      <div role="radiogroup" aria-label="Forma de pagamento" className="grid gap-2 sm:grid-cols-2">
-        {ativas.map((f) => {
-          const ligada = f.id === escolhida;
-          return (
-            <button
-              key={f.id}
-              type="button"
-              role="radio"
-              aria-checked={ligada}
-              className={cn(
-                'flex items-center justify-between gap-3 rounded-md border px-4 py-3 text-left font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                ligada ? 'border-primary bg-accent text-accent-foreground' : 'bg-card hover:border-primary/50',
-              )}
-            >
-              {f.nome}
-              {ligada && <Check className="h-4 w-4" aria-hidden />}
-            </button>
-          );
-        })}
+      <div className="grid gap-2">
+        <div role="radiogroup" aria-label="Forma de pagamento" className="grid gap-2 sm:grid-cols-2">
+          {ativas.map((f) => {
+            const ligada = f.id === escolhida;
+            return (
+              <button
+                key={f.id}
+                type="button"
+                role="radio"
+                aria-checked={ligada}
+                className={cn(
+                  'flex items-center justify-between gap-3 rounded-md border px-4 py-3 text-left font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  ligada ? 'border-primary bg-accent text-accent-foreground' : 'bg-card hover:border-primary/50',
+                )}
+              >
+                {f.nome}
+                {ligada && <Check className="h-4 w-4" aria-hidden />}
+              </button>
+            );
+          })}
+        </div>
+        <OutraForma total={total} whatsapp={whatsapp} />
       </div>
-      <OutraForma total={total} whatsapp={whatsapp} />
       <div className="space-y-1.5">
         <div className="flex items-baseline justify-between gap-3">
           <Label htmlFor="observacoes">Observações</Label>

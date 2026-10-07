@@ -70,7 +70,6 @@ export function Embalagens() {
               <div className="min-w-0 flex-1 text-sm">
                 <p className="font-semibold">{e.nome}</p>
                 {e.tamanho && <p className="text-muted-foreground">{e.tamanho}</p>}
-                <p className="text-muted-foreground">{e.unidade}</p>
                 <p className="numeros mt-1 font-semibold">{formatarReais(e.custo)}</p>
                 {e.descricao && <p className="mt-1 text-muted-foreground">{e.descricao}</p>}
               </div>
