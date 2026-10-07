@@ -1,0 +1,194 @@
+import { BookOpen, Calculator, Pencil, Scale, Tag, type LucideIcon } from 'lucide-react';
+import { useId, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import { Button } from '@/componentes/ui/button';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/componentes/ui/dialog';
+import { PAX_BASE_DA_PLANILHA } from '@/dados/semente';
+import { formatarReais, numeroBR } from '@/dominio/dinheiro';
+import { linhaDaPlanilha } from '@/dominio/precificacao';
+import type { Embalagem, Produto } from '@/dominio/produtos';
+import { cn } from '@/lib/utils';
+import { CAMPOS_DE_PRECO, CampoDePreco, SeletorDeEmbalagem, type CampoEditavel } from './campo-de-preco';
+import { useSalvarProduto } from './usar-salvar-produto';
+
+/**
+ * O desenho da janela de detalhes dos Adicionais do Gerador de Cardápio (a preferida da dona): fundo creme, seções em
+ * cartões brancos com ícone num círculo, tabelas limpas e rodapé fixo. No celular ocupa quase a tela toda, com uma
+ * rolagem só (a do conteúdo) e o rodapé sempre à vista.
+ */
+const ESTILO = {
+  janela: cn(
+    'flex h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-2xl flex-col gap-0 overflow-hidden border-border bg-muted p-0 sm:h-auto sm:max-h-[92vh] sm:w-[calc(100%-2rem)]',
+    // o X de fechar, redondo e branco, como no Gerador
+    '[&>button:last-child]:right-4 [&>button:last-child]:top-4 [&>button:last-child]:rounded-full [&>button:last-child]:border [&>button:last-child]:border-border [&>button:last-child]:bg-card [&>button:last-child]:p-1.5 [&>button:last-child]:text-foreground [&>button:last-child]:shadow-sm',
+  ),
+  conteudo: 'flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4 sm:p-5',
+  rodape: 'flex-row items-center justify-between gap-2 border-t border-border bg-muted px-4 py-3 sm:justify-between sm:px-5',
+  bloco: 'rounded-xl border border-border bg-card p-4 sm:p-5',
+  tituloDoBloco: 'mb-3 flex items-center gap-2.5 font-titulo text-lg font-semibold',
+  icone: 'grid h-9 w-9 shrink-0 place-items-center rounded-full bg-accent text-primary [&_svg]:h-[18px] [&_svg]:w-[18px]',
+  cabecalho: 'sobretitulo border-b border-border text-left',
+  linha: 'border-b border-border/60 last:border-b-0',
+  rotulo: 'py-2 pr-3 text-left align-middle font-normal text-muted-foreground',
+  valor: 'numeros py-2 text-right align-middle',
+  total: 'border-t-2 border-border font-semibold text-foreground',
+};
+
+/** Uma seção da janela: o ícone no círculo, o título e a tabela de duas colunas (item · valor). */
+function Secao({ titulo, icone: Icone, children }: { titulo: string; icone: LucideIcon; children: ReactNode }) {
+  const id = useId();
+  return (
+    <section aria-labelledby={id} className={ESTILO.bloco}>
+      <h3 id={id} className={ESTILO.tituloDoBloco}>
+        <span className={ESTILO.icone}>
+          <Icone aria-hidden />
+        </span>
+        {titulo}
+      </h3>
+      <table className="w-full border-collapse text-sm">
+        <thead>
+          <tr className={ESTILO.cabecalho}>
+            <th scope="col" className="pb-2 pr-3 font-semibold">
+              Item
+            </th>
+            <th scope="col" className="pb-2 text-right font-semibold">
+              Valor
+            </th>
+          </tr>
+        </thead>
+        <tbody>{children}</tbody>
+      </table>
+    </section>
+  );
+}
+
+/** Linha só de leitura. `total`: a linha de total, em negrito e com a borda de cima mais forte. */
+function Linha({ rotulo, children, total }: { rotulo: ReactNode; children: ReactNode; total?: boolean }) {
+  return (
+    <tr className={total ? ESTILO.total : ESTILO.linha}>
+      <th scope="row" className={cn(ESTILO.rotulo, total && 'font-semibold text-foreground')}>
+        {rotulo}
+      </th>
+      <td className={ESTILO.valor}>{children}</td>
+    </tr>
+  );
+}
+
+/** Rótulo de linha editável: o nome ligado ao campo e o lápis. */
+function RotuloEditavel({ para, children }: { para: string; children: ReactNode }) {
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <label htmlFor={para} className="font-medium text-foreground">
+        {children}
+      </label>
+      <Pencil className="h-3 w-3 text-primary" aria-hidden />
+    </span>
+  );
+}
+
+/** Linha com campo (✎): compacto, à direita; salva ao sair, se válido e mudado. */
+function LinhaEditavel({ campo, valor, aoSalvar }: { campo: CampoEditavel; valor: number; aoSalvar(n: number): void }) {
+  const id = useId();
+  return (
+    <tr className={ESTILO.linha}>
+      <th scope="row" className={ESTILO.rotulo}>
+        <RotuloEditavel para={id}>{CAMPOS_DE_PRECO[campo].nome}</RotuloEditavel>
+      </th>
+      <td className="py-1.5 text-right align-middle">
+        <span className="inline-flex flex-col items-end">
+          <CampoDePreco id={id} compacto campo={campo} valor={valor} aoSalvar={aoSalvar} />
+        </span>
+      </td>
+    </tr>
+  );
+}
+
+/** A janela de um produto na aba Produtos: as informações da planilha em três seções; Por pax, Peso unitário, % de venda e embalagem se editam ali. */
+export function JanelaDoProduto({ produto: p, embalagens, aoFechar }: { produto: Produto; embalagens: Embalagem[]; aoFechar(): void }) {
+  const { salvar, salvo } = useSalvarProduto(p.id);
+  const idDaEmbalagem = useId();
+  const l = linhaDaPlanilha(p, embalagens.find((e) => e.id === p.embalagemId));
+  const qtdeTotal = PAX_BASE_DA_PLANILHA * p.porPax;
+  const mudar = (campo: CampoEditavel) => (n: number) => salvar.mutate({ [campo]: n });
+
+  return (
+    <Dialog open onOpenChange={(aberta) => !aberta && aoFechar()}>
+      <DialogContent aria-describedby={undefined} className={ESTILO.janela}>
+        <div className={ESTILO.conteudo}>
+          <DialogHeader className="gap-1 pr-10 text-left">
+            <p className="sobretitulo">{p.categoria}</p>
+            <DialogTitle className="text-2xl leading-tight">{p.nome}</DialogTitle>
+            <p role="status" className="h-4 text-[12px] font-semibold leading-4 text-success">
+              {salvo ? 'Salvo' : ''}
+            </p>
+            {salvar.isError && <p className="text-[12px] text-destructive">Não foi possível salvar.</p>}
+          </DialogHeader>
+
+          <Secao titulo="Quantidades" icone={Scale}>
+            <Linha rotulo="UND">{p.unidade}</Linha>
+            <LinhaEditavel key={`pp-${p.porPax}`} campo="porPax" valor={p.porPax} aoSalvar={mudar('porPax')} />
+            <Linha rotulo={`Qtde total (PAX ${PAX_BASE_DA_PLANILHA})`}>{numeroBR(qtdeTotal, 2)}</Linha>
+            <LinhaEditavel key={`pu-${p.pesoUnitario}`} campo="pesoUnitario" valor={p.pesoUnitario} aoSalvar={mudar('pesoUnitario')} />
+            <Linha rotulo="Total">{numeroBR(qtdeTotal * p.pesoUnitario, 0)} g</Linha>
+            <Linha rotulo="FC">1</Linha>
+            <Linha rotulo="Peso da receita">{numeroBR(p.pesoReceita, 0)} g</Linha>
+            <Linha rotulo="Rendimento por pessoas">{numeroBR(l.rendimento, 1)}</Linha>
+          </Secao>
+
+          <Secao titulo="Custo e margem" icone={Calculator}>
+            <Linha
+              rotulo={
+                <>
+                  Custo <span className="ml-1 rounded-sm bg-accent px-1.5 py-0.5 text-[11px] font-semibold text-accent-foreground">da receita</span>
+                </>
+              }
+            >
+              {formatarReais(l.custo)}
+            </Linha>
+            <Linha rotulo="Mark up">{l.markup === null ? '—' : numeroBR(l.markup, 2, 2)}</Linha>
+            <LinhaEditavel key={`pv-${p.percentualVenda}`} campo="percentualVenda" valor={p.percentualVenda} aoSalvar={mudar('percentualVenda')} />
+            <Linha rotulo="Lucro por item">{formatarReais(l.lucro)}</Linha>
+          </Secao>
+
+          <Secao titulo="Venda" icone={Tag}>
+            <Linha rotulo="Custo sem embalagem">{formatarReais(l.custoSemEmbalagem)}</Linha>
+            <tr className={ESTILO.linha}>
+              <th scope="row" className={ESTILO.rotulo}>
+                <RotuloEditavel para={idDaEmbalagem}>Embalagem</RotuloEditavel>
+              </th>
+              <td className="py-1.5 text-right align-middle">
+                <SeletorDeEmbalagem
+                  id={idDaEmbalagem}
+                  className="campo-caixa h-8 w-full max-w-[15rem] px-2 py-0 text-[13px]"
+                  embalagens={embalagens}
+                  valor={p.embalagemId}
+                  aoMudar={(id) => salvar.mutate({ embalagemId: id })}
+                />
+              </td>
+            </tr>
+            <Linha rotulo="Valor total unitário" total>
+              {formatarReais(l.valorTotalUnitario)}
+            </Linha>
+            <Linha rotulo={`Valor por pessoa (PAX ${PAX_BASE_DA_PLANILHA})`}>{formatarReais(l.valorPorPessoa)}</Linha>
+            <Linha rotulo="Valor sugerido de venda">{formatarReais(l.valorSugerido)}</Linha>
+          </Secao>
+        </div>
+
+        <DialogFooter className={ESTILO.rodape}>
+          {p.receitaId ? (
+            <Button asChild variant="ghost">
+              <Link to={`/adm/receitas/${p.receitaId}`}>
+                <BookOpen aria-hidden /> Abrir receita
+              </Link>
+            </Button>
+          ) : (
+            <span />
+          )}
+          <Button variant="outline" onClick={aoFechar}>
+            Fechar
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

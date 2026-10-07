@@ -3,7 +3,6 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ACESSO_ADM } from '@/dados/semente/acesso-adm';
 import { criarRepositoriosLocais, ErroDeAcesso } from '@/dados/repositorios';
-import { celula } from '../../testes/celula-da-tabela';
 import { renderizarApp } from '../../testes/renderizar';
 
 async function entrarNoAdm(u: ReturnType<typeof userEvent.setup>) {
@@ -73,8 +72,8 @@ describe('ADM: embalagens', () => {
     expect(produtos.find((p) => p.id === 'torta-mousse-de-alho-poro')?.custo).toBe(30.88); // o custo guardado não muda
     expect(produtos.filter((p) => p.embalagemId === caixa.id)).toHaveLength(1);
     await u.click(screen.getByRole('link', { name: 'Produtos' }));
-    const link = await screen.findByRole('link', { name: /Torta Mousse de Alho Poró/ });
-    expect(celula(link.closest('tr')!, 'Valor total unitário')).toBe('R$ 397,89'); // 395,89 com a da planilha (R$ 10) → + 2
+    const linha = await screen.findByRole('button', { name: /Torta Mousse de Alho Poró/ });
+    expect(linha.textContent!.replace(/ /g, ' ')).toContain('Venda R$ 397,89'); // 395,89 com a da planilha (R$ 10) → + 2
   });
 
   it('editar uma embalagem mostra marcados os produtos que a usam; desmarcar deixa o produto sem embalagem', async () => {
@@ -106,8 +105,8 @@ describe('ADM: embalagens', () => {
     await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     await u.click(screen.getByRole('link', { name: 'Produtos' }));
-    const link = await screen.findByRole('link', { name: /Torta Mousse de Alho Poró/ });
-    expect(celula(link.closest('tr')!, 'Valor total unitário')).toBe('R$ 396,89');
+    const linha = await screen.findByRole('button', { name: /Torta Mousse de Alho Poró/ });
+    expect(linha.textContent!.replace(/ /g, ' ')).toContain('Venda R$ 396,89');
   });
 
   it('cadastrar com tamanho e imagem grava (imagem em chave própria) e mostra a miniatura na lista', async () => {
