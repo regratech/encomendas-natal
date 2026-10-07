@@ -49,7 +49,7 @@ describe('loja do cliente', () => {
     const cartao = (await screen.findByText('Torta Mousse de Alho Poró')).closest('article')!;
     expect(cartao.querySelector('[data-capa], img, svg')).toBeNull();
     expect(cartao.querySelector('.sobretitulo')).toHaveTextContent('Tortas');
-    expect(cartao.className).toMatch(/aspect-square/);
+    expect(cartao.className).toMatch(/before:pb-\[100%\]/); // altura mínima = largura: quadrado sem alargar a coluna
     expect(within(cartao).getByRole('heading', { name: 'Torta Mousse de Alho Poró' })).toBeInTheDocument();
   });
 

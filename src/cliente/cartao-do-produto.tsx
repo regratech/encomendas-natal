@@ -25,7 +25,8 @@ export function CartaoDoProduto({ produto, embalagem }: { produto: Produto; emba
   }
 
   return (
-    <article className="cartao flex aspect-square flex-col self-stretch p-3.5 sm:p-4">
+    <article className="cartao flex w-full min-w-0 self-stretch p-3.5 before:block before:w-0 before:shrink-0 before:pb-[100%] before:content-[''] sm:p-4">
+      <div className="flex min-w-0 flex-1 flex-col">
       <p className="sobretitulo">{produto.categoria}</p>
       <h3 className="mt-1.5 line-clamp-3 font-titulo text-[17px] font-semibold leading-snug sm:text-lg">{produto.nome}</h3>
       {produto.descricao && <p className="mt-1 line-clamp-2 text-[12px] text-muted-foreground max-sm:hidden">{produto.descricao}</p>}
@@ -67,6 +68,7 @@ export function CartaoDoProduto({ produto, embalagem }: { produto: Produto; emba
             </div>
           )}
         </div>
+      </div>
       </div>
     </article>
   );
