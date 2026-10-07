@@ -138,9 +138,12 @@ describe('ADM: comanda', () => {
     expect(screen.getByRole('navigation', { name: 'Áreas da administração' }).closest('aside')).toHaveClass('print:hidden');
     const comanda = screen.getByRole('article', { name: 'Comanda' });
     expect(within(comanda).getByAltText('Regra 3')).toBeInTheDocument();
-    for (const texto of ['Entrega · qui, 24/12 · 10:00–12:00', 'Ana Souza', '(11) 98765-4321', 'Rua A, 10 - apto 2', '2 unidades', '20 pessoas', 'R$ 400,00', 'Confirmado', 'Sem lactose', 'Fiorino branca · ABC1D23']) {
+    for (const texto of ['Entrega · qui, 24/12 · 10:00–12:00', 'Ana Souza', '(11) 98765-4321', 'Rua A, 10 - apto 2', '2 unidades', '20 pessoas', 'R$ 400,00', 'Confirmado', 'Fiorino branca · ABC1D23']) {
       expect(within(comanda).getByText(texto, { exact: false })).toBeInTheDocument();
     }
+    // as observações não aparecem mais na comanda, nem nos pedidos antigos que têm
+    expect(within(comanda).queryByText(/Sem lactose/)).not.toBeInTheDocument();
+    expect(within(comanda).queryByText('Observações')).not.toBeInTheDocument();
     expect(within(comanda).getByText(/Torta de Limão/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Imprimir' })).toBeInTheDocument();
   });

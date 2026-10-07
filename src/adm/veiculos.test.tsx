@@ -34,8 +34,6 @@ async function entrarNoAdm(u: ReturnType<typeof userEvent.setup>) {
 }
 
 const coluna = (nome: string) => screen.getByRole('region', { name: nome });
-const aviso = (id: string, situacao: string) =>
-  `https://wa.me/5511987654321?text=${encodeURIComponent(`Olá, Ana! Sua encomenda #0001 ${situacao}. Acompanhe: ${window.location.origin}/acompanhar/${id}`)}`;
 
 describe('ADM: Veículos dentro de Entregas', () => {
   it('o botão Veículos de Entregas abre o cadastro; cadastra, edita e remove com confirmação (placa em maiúsculas, WhatsApp com máscara)', async () => {
@@ -90,7 +88,7 @@ describe('ADM: Veículos dentro de Entregas', () => {
   });
 });
 
-describe('ADM: veículo ao ir para "Em transporte" e aviso ao cliente', () => {
+describe('ADM: veículo ao ir para "Em transporte"', () => {
   it('no Kanban, "Avançar" para Em transporte pergunta o veículo; cancelar não move', async () => {
     const u = userEvent.setup();
     const { repos, pedido } = await preparar();
@@ -111,13 +109,13 @@ describe('ADM: veículo ao ir para "Em transporte" e aviso ao cliente', () => {
     janela = await screen.findByRole('dialog', { name: 'Qual veículo leva?' });
     await u.click(within(janela).getByRole('button', { name: /Fiorino/ }));
     const cartao = (await within(coluna('Em transporte')).findByRole('link', { name: '#0001' })).closest('li')!;
-    expect(await within(cartao).findByText('Fiorino · ABC1D23')).toBeInTheDocument();
+    await waitFor(() => expect(within(cartao).getByRole('combobox', { name: 'Veículo do pedido #0001' })).toHaveDisplayValue('Fiorino · ABC1D23'));
     const gravado = await repos.pedidos.obter(pedido.id);
     expect(gravado?.situacaoDaEntrega).toBe('Em transporte');
     expect(gravado?.veiculoId).toBe('v1');
     expect(gravado?.situacaoDoPagamento).toBe('Confirmado');
-    // o aviso ao cliente fica só no detalhe do pedido, não no cartão do quadro
-    expect(within(cartao).queryByRole('link', { name: 'Avisar cliente no WhatsApp' })).not.toBeInTheDocument();
+    // o cartão não tem link de WhatsApp
+    expect(within(cartao).queryByRole('link', { name: /WhatsApp|Entrar em contato/ })).not.toBeInTheDocument();
   });
 
   it('"Sem veículo" move sem veículo; veículo removido aparece como "Veículo removido"', async () => {
@@ -127,7 +125,7 @@ describe('ADM: veículo ao ir para "Em transporte" e aviso ao cliente', () => {
     renderizarApp('/adm/entregas', { repositorios: repos });
     await entrarNoAdm(u);
     const cartao = (await within(coluna('Em transporte')).findByRole('link', { name: '#0001' })).closest('li')!;
-    expect(await within(cartao).findByText('Veículo removido')).toBeInTheDocument();
+    await waitFor(() => expect(within(cartao).getByRole('combobox', { name: 'Veículo do pedido #0001' })).toHaveDisplayValue('Veículo removido'));
 
     await u.click(within(coluna('Pronto')).getByRole('button', { name: 'Avançar para Em transporte' }));
     const janela = await screen.findByRole('dialog', { name: 'Qual veículo leva?' });
@@ -140,14 +138,14 @@ describe('ADM: veículo ao ir para "Em transporte" e aviso ao cliente', () => {
     expect(gravado).not.toHaveProperty('veiculoId');
   });
 
-  it('no detalhe, a troca para Em transporte pede o veículo; depois aparece o aviso ao cliente e dá para trocar o veículo', async () => {
+  it('no detalhe, a troca para Em transporte pede o veículo; sem aviso ao cliente; dá para trocar o veículo', async () => {
     const u = userEvent.setup();
     const { repos, pedido } = await preparar();
     await repos.veiculos.salvar(FIORINO);
     await repos.veiculos.salvar({ id: 'v2', nome: 'Moto', placa: 'XYZ9A87', motorista: 'Lia', whatsappMotorista: '' });
     renderizarApp(`/adm/pedidos/${pedido.id}`, { repositorios: repos });
     await entrarNoAdm(u);
-    expect(await screen.findByRole('link', { name: 'Avisar cliente no WhatsApp' })).toHaveAttribute('href', aviso(pedido.id, 'está pronta'));
+    expect(await screen.findByRole('link', { name: 'Entrar em contato' })).toHaveAttribute('href', 'https://wa.me/5511987654321');
 
     await u.selectOptions(screen.getByLabelText('Situação da entrega'), 'Em transporte');
     let janela = await screen.findByRole('dialog', { name: 'Qual veículo leva?' });
@@ -161,9 +159,9 @@ describe('ADM: veículo ao ir para "Em transporte" e aviso ao cliente', () => {
     await u.click(within(janela).getByRole('button', { name: /Fiorino/ }));
     expect(await screen.findByText('Salvo')).toBeInTheDocument();
     expect(screen.getByLabelText('Situação da entrega')).toHaveValue('Em transporte');
-    const links = screen.getAllByRole('link', { name: 'Avisar cliente no WhatsApp' });
-    expect(links).toHaveLength(2);
-    for (const l of links) expect(l).toHaveAttribute('href', aviso(pedido.id, 'saiu para entrega'));
+    // o aviso com mensagem pronta saiu: depois da troca só fica o "Entrar em contato"
+    expect(screen.queryByRole('link', { name: 'Avisar cliente no WhatsApp' })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: 'Entrar em contato' })).toHaveLength(1);
     expect(screen.getByText('Fiorino · ABC1D23')).toBeInTheDocument();
     expect((await repos.pedidos.obter(pedido.id))?.veiculoId).toBe('v1');
 
@@ -173,5 +171,91 @@ describe('ADM: veículo ao ir para "Em transporte" e aviso ao cliente', () => {
     const gravado = await repos.pedidos.obter(pedido.id);
     expect(gravado?.veiculoId).toBe('v2');
     expect(gravado?.situacaoDaEntrega).toBe('Em transporte');
+  });
+
+  it('em Entregas, cada cartão escolhe ou troca o veículo em qualquer situação; grava só o veículo', async () => {
+    const u = userEvent.setup();
+    const { repos, pedido } = await preparar('A preparar');
+    await repos.veiculos.salvar(FIORINO);
+    await repos.veiculos.salvar({ id: 'v2', nome: 'Moto', placa: 'XYZ9A87', motorista: 'Lia', whatsappMotorista: '' });
+    renderizarApp('/adm/entregas', { repositorios: repos });
+    await entrarNoAdm(u);
+    await screen.findByRole('link', { name: '#0001' });
+    const seletor = within(coluna('A preparar')).getByRole('combobox', { name: 'Veículo do pedido #0001' });
+    // sem veículo: "Sem veículo", apagado
+    await waitFor(() => expect(seletor).toHaveDisplayValue('Sem veículo'));
+    expect(seletor).toHaveClass('text-muted-foreground');
+    expect(within(seletor).getAllByRole('option').map((o) => o.textContent)).toEqual(['Sem veículo', 'Fiorino · ABC1D23', 'Moto · XYZ9A87']);
+
+    await u.selectOptions(seletor, 'v1');
+    await waitFor(async () => expect((await repos.pedidos.obter(pedido.id))?.veiculoId).toBe('v1'));
+    await waitFor(() => expect(within(coluna('A preparar')).getByRole('combobox', { name: 'Veículo do pedido #0001' })).toHaveDisplayValue('Fiorino · ABC1D23'));
+    expect(within(coluna('A preparar')).getByRole('combobox', { name: 'Veículo do pedido #0001' })).not.toHaveClass('text-muted-foreground');
+    let gravado = await repos.pedidos.obter(pedido.id);
+    // só o veículo mudou: a situação e o resto do pedido ficam iguais
+    expect(gravado).toEqual({ ...pedido, veiculoId: 'v1' });
+
+    await u.selectOptions(within(coluna('A preparar')).getByRole('combobox', { name: 'Veículo do pedido #0001' }), 'v2');
+    await waitFor(async () => expect((await repos.pedidos.obter(pedido.id))?.veiculoId).toBe('v2'));
+    await u.selectOptions(within(coluna('A preparar')).getByRole('combobox', { name: 'Veículo do pedido #0001' }), 'Sem veículo');
+    await waitFor(async () => expect(await repos.pedidos.obter(pedido.id)).not.toHaveProperty('veiculoId'));
+    gravado = await repos.pedidos.obter(pedido.id);
+    expect(gravado).toEqual(pedido);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('em Entregas, o pedido que já tem veículo vai para "Em transporte" sem perguntar; a troca também vale lá e na entregue', async () => {
+    const u = userEvent.setup();
+    const { repos, pedido } = await preparar('Pronto', 'v1');
+    await repos.veiculos.salvar(FIORINO);
+    await repos.veiculos.salvar({ id: 'v2', nome: 'Moto', placa: 'XYZ9A87', motorista: 'Lia', whatsappMotorista: '' });
+    renderizarApp('/adm/entregas', { repositorios: repos });
+    await entrarNoAdm(u);
+    await screen.findByRole('link', { name: '#0001' });
+    await waitFor(() => expect(within(coluna('Pronto')).getByRole('combobox', { name: 'Veículo do pedido #0001' })).toHaveDisplayValue('Fiorino · ABC1D23'));
+
+    await u.click(within(coluna('Pronto')).getByRole('button', { name: 'Avançar para Em transporte' }));
+    await within(coluna('Em transporte')).findByRole('link', { name: '#0001' });
+    expect(screen.queryByRole('dialog', { name: 'Qual veículo leva?' })).not.toBeInTheDocument();
+    expect(await repos.pedidos.obter(pedido.id)).toMatchObject({ situacaoDaEntrega: 'Em transporte', veiculoId: 'v1' });
+
+    await u.selectOptions(within(coluna('Em transporte')).getByRole('combobox', { name: 'Veículo do pedido #0001' }), 'v2');
+    await waitFor(async () => expect((await repos.pedidos.obter(pedido.id))?.veiculoId).toBe('v2'));
+
+    await u.click(within(coluna('Em transporte')).getByRole('button', { name: 'Avançar para Entregue' }));
+    await within(coluna('Entregue')).findByRole('link', { name: '#0001' });
+    await u.selectOptions(within(coluna('Entregue')).getByRole('combobox', { name: 'Veículo do pedido #0001' }), 'v1');
+    await waitFor(async () => expect(await repos.pedidos.obter(pedido.id)).toMatchObject({ situacaoDaEntrega: 'Entregue', veiculoId: 'v1' }));
+  });
+
+  it('em Entregas, veículo removido aparece como "Veículo removido" (apagado) e "Em transporte" pergunta de novo', async () => {
+    const u = userEvent.setup();
+    const { repos, pedido } = await preparar('Pronto', 'v-apagado');
+    await repos.veiculos.salvar(FIORINO);
+    renderizarApp('/adm/entregas', { repositorios: repos });
+    await entrarNoAdm(u);
+    const seletor = await within(coluna('Pronto')).findByRole('combobox', { name: 'Veículo do pedido #0001' });
+    await waitFor(() => expect(seletor).toHaveDisplayValue('Veículo removido'));
+    expect(seletor).toHaveClass('text-muted-foreground');
+
+    await u.click(within(coluna('Pronto')).getByRole('button', { name: 'Avançar para Em transporte' }));
+    const janela = await screen.findByRole('dialog', { name: 'Qual veículo leva?' });
+    await u.click(within(janela).getByRole('button', { name: /Fiorino/ }));
+    await within(coluna('Em transporte')).findByRole('link', { name: '#0001' });
+    expect(await repos.pedidos.obter(pedido.id)).toMatchObject({ situacaoDaEntrega: 'Em transporte', veiculoId: 'v1' });
+  });
+
+  it('a janela "Qual veículo leva?" marca o veículo atual', async () => {
+    const u = userEvent.setup();
+    const { repos } = await preparar('Pronto', 'v1');
+    await repos.veiculos.salvar(FIORINO);
+    renderizarApp('/adm/entregas', { repositorios: repos });
+    await entrarNoAdm(u);
+    await screen.findByRole('link', { name: '#0001' });
+    // o pedido no detalhe pede o veículo com "Trocar veículo"; a janela destaca o atual
+    await u.click(screen.getByRole('link', { name: '#0001' }));
+    await u.click(await screen.findByRole('button', { name: 'Trocar veículo' }));
+    const janela = await screen.findByRole('dialog', { name: 'Qual veículo leva?' });
+    expect(within(janela).getByRole('button', { name: /Fiorino/ })).toHaveAttribute('aria-current', 'true');
   });
 });

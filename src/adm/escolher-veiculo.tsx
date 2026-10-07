@@ -1,10 +1,8 @@
-import { Car, Check, MessageCircle, PackageOpen } from 'lucide-react';
+import { Car, Check, PackageOpen } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { Button, buttonVariants } from '@/componentes/ui/button';
+import { Button } from '@/componentes/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/componentes/ui/dialog';
 import { useVeiculos } from '@/dados/consultas';
-import { linkDoAvisoAoCliente } from '@/dominio/aviso-ao-cliente';
-import type { Pedido } from '@/dominio/pedidos';
 import { rotuloDoVeiculo, type Veiculo } from '@/dominio/veiculos';
 import { cn } from '@/lib/utils';
 
@@ -82,33 +80,4 @@ export function nomeDoVeiculo(veiculoId: string | undefined, veiculos: Veiculo[]
   if (!veiculoId || !veiculos) return null;
   const v = veiculos.find((x) => x.id === veiculoId);
   return v ? rotuloDoVeiculo(v) : 'Veículo removido';
-}
-
-/** Link discreto para avisar o cliente da situação atual pelo WhatsApp dele (some se o número não servir). */
-export function AvisarCliente({ pedido, icone = false, desativado = false, className }: { pedido: Pedido; icone?: boolean; desativado?: boolean; className?: string }) {
-  const href = linkDoAvisoAoCliente(pedido, window.location.origin);
-  if (!href) return null;
-  if (desativado) return null; // pedido na lixeira: sem aviso ao cliente
-  if (icone)
-    return (
-      <a
-        href={href}
-        target="_blank"
-        rel="noreferrer"
-        aria-label="Avisar cliente no WhatsApp"
-        title="Avisar cliente no WhatsApp"
-        className={cn(
-          'grid h-7 w-7 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-primary-forte focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-          className,
-        )}
-      >
-        <MessageCircle className="h-4 w-4" aria-hidden />
-      </a>
-    );
-  return (
-    <a href={href} target="_blank" rel="noreferrer" className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'w-fit text-primary-forte', className)}>
-      <MessageCircle aria-hidden />
-      Avisar cliente no WhatsApp
-    </a>
-  );
 }

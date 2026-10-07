@@ -1,12 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Car, Printer, RotateCcw, Trash2 } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { Car, MessageCircle, Printer, RotateCcw, Trash2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { AvisarCliente, EscolherVeiculo, nomeDoVeiculo } from '@/adm/escolher-veiculo';
+import { EscolherVeiculo, nomeDoVeiculo } from '@/adm/escolher-veiculo';
 import { useLixeira } from '@/adm/usar-lixeira';
 import { dataCurta } from '@/cliente/meus-pedidos';
 import { Alerta, Carregando } from '@/componentes/pagina';
-import { Button } from '@/componentes/ui/button';
+import { Button, buttonVariants } from '@/componentes/ui/button';
 import { Seletor } from '@/componentes/ui/seletor';
 import { Label } from '@/componentes/ui/label';
 import { Voltar } from '@/componentes/voltar';
@@ -14,9 +14,11 @@ import { useConfiguracao, useVeiculos } from '@/dados/consultas';
 import { useRepositorios } from '@/dados/contexto';
 import { rotuloDaEntrega } from '@/dominio/agenda';
 import { formatarReais } from '@/dominio/dinheiro';
-import { linkDoWhatsApp, nomeDaForma } from '@/dominio/pagamentos';
+import { linkDeContatoComCliente } from '@/dominio/aviso-ao-cliente';
+import { nomeDaForma } from '@/dominio/pagamentos';
 import { SITUACOES_DO_PAGAMENTO, SITUACOES_DA_ENTREGA, TIPOS_DO_COMPROVANTE, numeroDoPedido, rotuloDaQuantidade, type Pedido } from '@/dominio/pedidos';
 import { comVeiculo } from '@/dominio/veiculos';
+import { cn } from '@/lib/utils';
 
 type Campo = 'situacaoDoPagamento' | 'situacaoDaEntrega';
 
@@ -47,10 +49,8 @@ function SeletorDeSituacao(props: {
   salvo: boolean;
   desativado?: boolean;
   aoMudar(v: string): void;
-  /** Ao lado do "Salvo" (ex.: o aviso ao cliente). */
-  extra?: ReactNode;
 }) {
-  const { id, rotulo, opcoes, valor, salvo, desativado, aoMudar, extra } = props;
+  const { id, rotulo, opcoes, valor, salvo, desativado, aoMudar } = props;
   return (
     <div className="space-y-1.5">
       <Label htmlFor={id}>{rotulo}</Label>
@@ -65,7 +65,6 @@ function SeletorDeSituacao(props: {
         <span role="status" className="w-12 shrink-0 text-[13px] font-semibold text-success">
           {salvo ? 'Salvo' : ''}
         </span>
-        {extra}
       </div>
     </div>
   );
@@ -85,8 +84,6 @@ export function PedidoAdm() {
   const veiculos = useVeiculos();
   // Janela "Qual veículo leva?": ao ir para "Em transporte" ou ao trocar o veículo.
   const [escolhendo, setEscolhendo] = useState<'transporte' | 'trocar' | null>(null);
-  // Depois de mudar a situação da entrega, o aviso ao cliente fica ao lado do "Salvo".
-  const [entregaMudou, setEntregaMudou] = useState(false);
 
   useEffect(() => {
     if (!salvo) return;
@@ -109,7 +106,6 @@ export function PedidoAdm() {
       void consultas.invalidateQueries({ queryKey: ['pedidos-da-conta', novo.contaId] });
       // a troca só do veículo também mostra o "Salvo" da entrega
       setSalvo(campo ?? 'situacaoDaEntrega');
-      if (campo === 'situacaoDaEntrega') setEntregaMudou(true);
     },
   });
 
@@ -122,7 +118,7 @@ export function PedidoAdm() {
   const p = pedido.data;
   if (!p) return <Alerta className="mt-8">Pedido não encontrado.</Alerta>;
 
-  const link = linkDoWhatsApp(p.dados.whatsapp, '');
+  const link = linkDeContatoComCliente(p.dados.whatsapp);
   const e = p.endereco;
   const comprovante = p.comprovante;
   const naLixeira = !!p.excluidoEm; // na lixeira o pedido é só para ler
@@ -185,7 +181,12 @@ export function PedidoAdm() {
           ) : (
             <p className="numeros text-muted-foreground">{p.dados.whatsapp}</p>
           )}
-          <AvisarCliente pedido={p} desativado={naLixeira} className="-ml-3 mt-1" />
+          {link && !naLixeira && (
+            <a href={link} target="_blank" rel="noreferrer" className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), '-ml-3 mt-1 w-fit text-primary-forte')}>
+              <MessageCircle aria-hidden />
+              Entrar em contato
+            </a>
+          )}
         </div>
         <div className="grid gap-1 text-sm">
           <h2 className="sobretitulo">Entrega</h2>
@@ -224,12 +225,6 @@ export function PedidoAdm() {
           <span className="font-semibold">Total</span>
           <span className="numeros text-lg font-semibold">{formatarReais(p.total)}</span>
         </p>
-        {p.observacoes && (
-          <div className="grid gap-1 rounded-md border border-primary/20 bg-accent px-4 py-3 text-sm text-accent-foreground">
-            <h2 className="sobretitulo">Observações do cliente</h2>
-            <p className="whitespace-pre-line break-words">{p.observacoes}</p>
-          </div>
-        )}
       </section>
 
       <section className="cartao grid gap-3 p-5 text-sm">
@@ -278,7 +273,6 @@ export function PedidoAdm() {
           salvo={salvo === 'situacaoDaEntrega'}
           desativado={naLixeira}
           aoMudar={mudarEntrega}
-          extra={entregaMudou && <AvisarCliente pedido={p} desativado={naLixeira} className="px-2" />}
         />
         {(p.situacaoDaEntrega === 'Em transporte' || p.veiculoId) && (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/70 bg-muted/40 px-3.5 py-2.5 text-sm">
