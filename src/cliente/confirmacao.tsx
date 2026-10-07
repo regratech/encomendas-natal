@@ -27,7 +27,7 @@ export function Confirmacao() {
 
   if (pedido.isLoading || configuracao.isLoading) return <Carregando />;
   const p = pedido.data;
-  if (!p || p.contaId !== conta?.id) return <Alerta className="mt-8">Pedido não encontrado.</Alerta>;
+  if (!p || p.contaId !== conta?.id || p.excluidoEm) return <Alerta className="mt-8">Pedido não encontrado.</Alerta>;
 
   const { chavePix = '', whatsapp = '' } = configuracao.data ?? {};
   const numero = numeroDoPedido(p.numero);

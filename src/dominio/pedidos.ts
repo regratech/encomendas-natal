@@ -42,6 +42,8 @@ export interface Pedido {
   dados: DadosPessoais;
   endereco: Endereco;
   comprovante?: Comprovante;
+  /** Quando o ADM mandou o pedido para a lixeira; sem o campo, o pedido está ativo. */
+  excluidoEm?: string;
 }
 
 export type NovoPedido = Omit<Pedido, 'id' | 'numero' | 'criadoEm'>;

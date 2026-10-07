@@ -83,6 +83,17 @@ describe('meus pedidos', () => {
     expect(await screen.findByText('Pedido não encontrado.')).toBeInTheDocument();
   });
 
+  it('pedido na lixeira do ADM some de "Meus pedidos" e a página dele diz "Pedido não encontrado."', async () => {
+    const { repos, conta } = await preparar();
+    const pedido = await criarPedido(repos, conta);
+    await repos.pedidos.excluir(pedido.id);
+    const { unmount } = renderizarApp('/meus-pedidos', { repositorios: repos });
+    expect(await screen.findByText('Você ainda não fez encomendas.')).toBeInTheDocument();
+    unmount();
+    renderizarApp(`/meus-pedidos/${pedido.id}`, { repositorios: repos });
+    expect(await screen.findByText('Pedido não encontrado.')).toBeInTheDocument();
+  });
+
   it('o topo mostra "Meus pedidos" e "Sair" com conta, e "Entrar" sem conta; /finalizar não mostra a barra da sacola', async () => {
     const u = userEvent.setup();
     const { repos } = await preparar();

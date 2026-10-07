@@ -1,3 +1,4 @@
+import { QueryClient } from '@tanstack/react-query';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
@@ -126,6 +127,30 @@ describe('ADM: produtos', () => {
       await waitFor(async () => expect((await repos.produtos.listar()).find((p) => p.id === TORTA)?.embalagemId).toBe(''));
       await waitFor(() => expect(valorNaJanela(janela, 'Venda', 'Valor total unitário')).toBe('R$ 154,40'));
       expect((await repos.produtos.listar()).find((p) => p.id === TORTA)?.custo).toBe(30.88);
+    });
+
+    it('trocar a embalagem na janela muda o valor total unitário na janela, na lista do ADM e na loja', async () => {
+      const u = userEvent.setup();
+      const repos = criarRepositoriosLocais(localStorage);
+      await repos.embalagens.salvar({ id: 'caixa-kraft', nome: 'Caixa kraft', custo: 25, unidade: 'unidade' });
+      const consultas = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      const adm = renderizarApp('/adm/produtos', { repositorios: repos, consultas });
+      await entrarNoAdm(u);
+      await u.click(await screen.findByRole('button', { name: /Torta Mousse de Alho Poró/ }));
+      const janela = await screen.findByRole('dialog', { name: 'Torta Mousse de Alho Poró' });
+      expect(valorNaJanela(janela, 'Venda', 'Valor total unitário')).toBe('R$ 164,40');
+      await u.selectOptions(within(janela).getByLabelText('Embalagem'), 'caixa-kraft');
+      // 154,40 sem embalagem + 25,00 da caixa
+      await waitFor(() => expect(valorNaJanela(janela, 'Venda', 'Valor total unitário')).toBe('R$ 179,40'));
+      await u.click(within(janela).getAllByRole('button', { name: 'Fechar' })[0]);
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      expect(texto(linhaDe('Torta Mousse de Alho Poró'))).toContain('Venda R$ 179,40');
+      adm.unmount();
+
+      renderizarApp('/', { repositorios: repos, consultas });
+      const cartao = (await screen.findByText('Torta Mousse de Alho Poró')).closest('article')!;
+      expect(texto(within(cartao).getByText(/179,40/))).toBe('R$ 179,40');
+      expect(within(cartao).queryByText(/164,40/)).toBeNull();
     });
 
     it('valor inválido na janela mostra o erro e não grava', async () => {

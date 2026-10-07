@@ -127,4 +127,36 @@ describe('ADM: entregas em Kanban', () => {
     expect(within(entregue).queryByRole('button', { name: /^Avançar para/ })).not.toBeInTheDocument();
     expect(within(entregue).getByRole('button', { name: 'Voltar para Em transporte' })).toBeInTheDocument();
   });
+
+  it('o cartão nunca é mais largo que a coluna: colunas de largura fixa, valor inteiro numa linha e selo numa linha', async () => {
+    const u = userEvent.setup();
+    const { repos, pedido } = await preparar();
+    await repos.pedidos.salvar({ ...pedido, total: 880.3, subtotal: 880.3 });
+    renderizarApp('/adm/entregas', { repositorios: repos });
+    await entrarNoAdm(u);
+    await screen.findByRole('link', { name: '#0001' });
+    const aPreparar = coluna('A preparar');
+    for (const nome of SITUACOES_DA_ENTREGA) expect(coluna(nome).className).toMatch(/(^|\s)shrink-0(\s|$)/);
+    expect(aPreparar.className).toMatch(/(^|\s)w-\[2[4-6]\dpx\](\s|$)/);
+    const cartao = within(aPreparar).getByRole('link', { name: '#0001' }).closest('li')!;
+    expect(cartao.className).toMatch(/(^|\s)w-full(\s|$)/);
+    expect(cartao.className).toMatch(/(^|\s)min-w-0(\s|$)/);
+    const valor = within(cartao).getByText(/880,30/);
+    expect(valor.textContent!.replace(/\s/g, ' ')).toBe('R$ 880,30');
+    expect(valor.className).toMatch(/whitespace-nowrap/);
+    expect(within(cartao).getByText('Comprovante enviado').className).toMatch(/whitespace-nowrap/);
+    // o quadro rola para o lado dentro do próprio contêiner
+    expect(aPreparar.closest('[data-quadro]')!.className).toMatch(/overflow-x-auto/);
+  });
+
+  it('pedido na lixeira não aparece no quadro', async () => {
+    const u = userEvent.setup();
+    const { repos, pedido } = await preparar();
+    await repos.pedidos.excluir(pedido.id);
+    renderizarApp('/adm/entregas', { repositorios: repos });
+    await entrarNoAdm(u);
+    await screen.findByRole('heading', { name: 'Entregas', level: 1 });
+    await waitFor(() => expect(within(coluna('A preparar')).getByText('0')).toBeInTheDocument());
+    expect(screen.queryByRole('link', { name: '#0001' })).not.toBeInTheDocument();
+  });
 });

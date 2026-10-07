@@ -5,23 +5,25 @@ import { Button } from '@/componentes/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/componentes/ui/dialog';
 import { useEmbalagens, useProdutos } from '@/dados/consultas';
 import { formatarReais } from '@/dominio/dinheiro';
-import { montarItem, rotuloDaQuantidade, totais, type ItemDoPedido, type ModoDeQuantidade } from '@/dominio/pedidos';
+import { montarItem, rotuloDaQuantidade, totais, type ItemDoPedido } from '@/dominio/pedidos';
 
+/** A loja vende só por unidade; `modo` fica na linha guardada para o formato não mudar. */
 export interface LinhaDaSacola {
   produtoId: string;
-  modo: ModoDeQuantidade;
+  modo: 'unidades';
   quantidade: number;
 }
 
 const CHAVE = 'encomendas:sacola';
 
+/** Lê a sacola guardada; linhas antigas "por pessoas" (de quando a loja vendia assim) são descartadas. */
 function ler(): LinhaDaSacola[] {
   try {
     const bruto = JSON.parse(localStorage.getItem(CHAVE) ?? '[]');
     if (!Array.isArray(bruto)) return [];
     return bruto.filter(
       (l): l is LinhaDaSacola =>
-        l && typeof l.produtoId === 'string' && (l.modo === 'unidades' || l.modo === 'pessoas') && Number.isInteger(l.quantidade) && l.quantidade > 0,
+        l && typeof l.produtoId === 'string' && l.modo === 'unidades' && Number.isInteger(l.quantidade) && l.quantidade > 0,
     );
   } catch {
     return [];
@@ -30,7 +32,7 @@ function ler(): LinhaDaSacola[] {
 
 interface ContextoDaSacola {
   linhas: LinhaDaSacola[];
-  definir(produtoId: string, modo: ModoDeQuantidade, quantidade: number): void;
+  definir(produtoId: string, quantidade: number): void;
   limpar(): void;
 }
 const Contexto = createContext<ContextoDaSacola | null>(null);
@@ -46,11 +48,11 @@ export function ProvedorDaSacola({ children }: { children: ReactNode }) {
     }
   }, [linhas]);
 
-  // Um produto tem uma só linha: trocar o modo substitui, quantidade 0 remove.
-  const definir = useCallback((produtoId: string, modo: ModoDeQuantidade, quantidade: number) => {
+  // Um produto tem uma só linha: a quantidade nova substitui, quantidade 0 remove.
+  const definir = useCallback((produtoId: string, quantidade: number) => {
     setLinhas((atual) => {
       if (!(quantidade > 0)) return atual.filter((l) => l.produtoId !== produtoId);
-      const nova = { produtoId, modo, quantidade };
+      const nova: LinhaDaSacola = { produtoId, modo: 'unidades', quantidade };
       if (!atual.some((l) => l.produtoId === produtoId)) return [...atual, nova];
       return atual.map((l) => (l.produtoId === produtoId ? nova : l));
     });
@@ -125,7 +127,7 @@ export function PainelDaSacola({ aberto, aoFechar }: { aberto: boolean; aoFechar
                   {rotuloDaQuantidade(i)} — {formatarReais(i.valor)}
                 </p>
               </div>
-              <Button variant="ghost" size="icon" aria-label={`Remover ${i.nome}`} onClick={() => definir(i.produtoId, i.modo, 0)}>
+              <Button variant="ghost" size="icon" aria-label={`Remover ${i.nome}`} onClick={() => definir(i.produtoId, 0)}>
                 <Trash2 />
               </Button>
             </li>

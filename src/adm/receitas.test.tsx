@@ -3,7 +3,10 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { criarRepositoriosLocais } from '@/dados/repositorios';
+import { RECEITAS } from '@/dados/semente';
 import { ACESSO_ADM } from '@/dados/semente/acesso-adm';
+import { calcularReceita } from '@/dominio/custos';
+import { arredondar, formatarReais } from '@/dominio/dinheiro';
 import { renderizarApp } from '../../testes/renderizar';
 
 const TORTA = 'torta-de-limao-e-merengue';
@@ -153,6 +156,41 @@ describe('ADM: receitas', () => {
     const linha = screen.getByText('do preparo Base doce assada 25cm').closest('tr')!;
     expect(within(linha).queryAllByRole('textbox')).toHaveLength(0);
     expect(within(linha).getByText('R$ 18,58')).toBeInTheDocument();
+  });
+
+  it('½×, 2× e 3× multiplicam quantidades, custos e totais de cada preparo (arredondados a centavos); o preço/kg não muda', async () => {
+    const { u } = await abrirTorta();
+    const preparos = calcularReceita(RECEITAS.find((r) => r.id === TORTA)!, {});
+    const qtd = (n: number) => new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 }).format(n);
+    const reais = (n: number) => formatarReais(arredondar(n)).replace(/\s/g, ' ');
+    const limpo = (el: Element) => el.textContent!.replace(/\s/g, ' ').trim();
+    const ddDe = (secao: HTMLElement, rotulo: string) => limpo(within(secao).getByText(rotulo).nextElementSibling!);
+
+    for (const [rotulo, k] of [['½×', 0.5], ['2×', 2], ['3×', 3]] as const) {
+      await u.click(screen.getByRole('button', { name: rotulo }));
+      expect(screen.getByRole('button', { name: rotulo })).toHaveAttribute('aria-pressed', 'true');
+      const topo = screen.getByRole('region', { name: 'Números da receita' });
+      expect(ddDe(topo, 'Rendimento')).toBe(`${qtd(preparos[0].peso * k)} g`);
+      expect(ddDe(topo, 'Custo total')).toBe(reais(preparos[0].total * k));
+      expect(ddDe(topo, 'Custo por kg')).toBe(reais(preparos[0].custoPorKg));
+
+      const tabelas = screen.getAllByRole('table');
+      expect(tabelas).toHaveLength(preparos.length);
+      preparos.forEach((preparo, i) => {
+        const linhas = within(tabelas[i]).getAllByRole('row').slice(1);
+        expect(linhas).toHaveLength(preparo.linhas.length);
+        preparo.linhas.forEach((l, j) => {
+          const c = [...linhas[j].querySelectorAll('td')].map(limpo);
+          expect(c[1]).toBe(l.qtdLiquida === null ? '' : qtd(l.qtdLiquida * k));
+          expect(c[4]).toBe(qtd(l.qtdBruta * k));
+          expect(c[5]).toBe(reais(l.precoKg));
+          expect(c[6]).toBe(reais(l.custo * k));
+        });
+        const secao = tabelas[i].closest('section')!;
+        expect(ddDe(secao, 'Total do preparo')).toBe(reais(preparo.total * k));
+        expect(ddDe(secao, 'Custo por kg')).toBe(reais(preparo.custoPorKg));
+      });
+    }
   });
 
   it('fora da escala 1× nada é editável', async () => {

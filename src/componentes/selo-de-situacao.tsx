@@ -25,13 +25,19 @@ const TOM_DO_PAGAMENTO: Record<SituacaoDoPagamento, Tom> = {
   Confirmado: 'ok',
 };
 
-/** Pílula com ponto colorido para a situação da entrega ou do pagamento. */
-export function SeloDeSituacao(props: { situacao: SituacaoDaEntrega | SituacaoDoPagamento; tipo: 'entrega' | 'pagamento' }) {
-  const { situacao, tipo } = props;
+/** Pílula com ponto colorido para a situação da entrega ou do pagamento, sempre numa linha. `compacto`: menor, para o Kanban. */
+export function SeloDeSituacao(props: { situacao: SituacaoDaEntrega | SituacaoDoPagamento; tipo: 'entrega' | 'pagamento'; compacto?: boolean }) {
+  const { situacao, tipo, compacto } = props;
   const tons: Record<string, Tom> = tipo === 'entrega' ? TOM_DA_ENTREGA : TOM_DO_PAGAMENTO;
   const c = CLASSES[tons[situacao] ?? 'neutro'];
   return (
-    <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-semibold', c.pilula)}>
+    <span
+      className={cn(
+        'inline-flex items-center whitespace-nowrap rounded-full font-semibold',
+        compacto ? 'gap-1 px-2 py-0.5 text-[11px]' : 'gap-1.5 px-2.5 py-0.5 text-[12px]',
+        c.pilula,
+      )}
+    >
       <span className={cn('h-1.5 w-1.5 rounded-full', c.ponto)} aria-hidden />
       {situacao}
     </span>

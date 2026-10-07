@@ -34,6 +34,12 @@ export interface Repositorios {
     obter(id: string): Promise<Pedido | undefined>;
     criar(novo: NovoPedido): Promise<Pedido>;
     salvar(p: Pedido): Promise<void>;
+    /** Manda para a lixeira (marca `excluidoEm`); `listar`, `daConta` e `obter` continuam devolvendo o pedido. */
+    excluir(id: string): Promise<void>;
+    /** Tira da lixeira. */
+    restaurar(id: string): Promise<void>;
+    /** Apaga de vez o pedido e o arquivo do comprovante. */
+    apagar(id: string): Promise<void>;
   };
   contas: {
     criar(c: { nome: string; sobrenome: string; email: string; senha: string }): Promise<Conta>;
@@ -160,6 +166,20 @@ export function criarRepositoriosLocais(armazenamento: Storage): Repositorios {
         return pedido;
       },
       salvar: async (p) => gravar(CHAVES.pedidos, guardar(pedidosSemArquivo(), semArquivo(p))),
+      excluir: async (id) => gravar(CHAVES.pedidos, pedidosSemArquivo().map((p) => (p.id === id ? { ...p, excluidoEm: new Date().toISOString() } : p))),
+      restaurar: async (id) =>
+        gravar(
+          CHAVES.pedidos,
+          pedidosSemArquivo().map((p) => {
+            if (p.id !== id) return p;
+            const { excluidoEm: _fora, ...ativo } = p;
+            return ativo;
+          }),
+        ),
+      apagar: async (id) => {
+        gravar(CHAVES.pedidos, pedidosSemArquivo().filter((p) => p.id !== id));
+        armazenamento.removeItem(chaveDoComprovante(id));
+      },
     },
     contas: {
       criar: async ({ nome, sobrenome, email, senha }) => {

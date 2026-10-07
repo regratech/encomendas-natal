@@ -18,7 +18,7 @@ export function MeusPedidos() {
   const { conta } = useSessaoCliente();
   const { pedidos } = useRepositorios();
   const contaId = conta?.id ?? '';
-  const lista = useQuery({ queryKey: ['pedidos-da-conta', contaId], queryFn: () => pedidos.daConta(contaId), enabled: !!contaId });
+  const lista = useQuery({ queryKey: ['pedidos-da-conta', contaId], queryFn: async () => (await pedidos.daConta(contaId)).filter((p) => !p.excluidoEm), enabled: !!contaId });
 
   return (
     <>

@@ -85,7 +85,10 @@ function LayoutAdm() {
           ) : undefined
         }
       />
-      <main className="mx-auto max-w-5xl px-4 pb-28 sm:px-6">{logado ? <Outlet /> : <EntrarAdm />}</main>
+      {/* corta o que passar da tela (o quadro de Entregas vai de ponta a ponta), sem criar rolagem lateral na página */}
+      <div className="overflow-x-clip">
+        <main className="mx-auto max-w-5xl px-4 pb-28 sm:px-6">{logado ? <Outlet /> : <EntrarAdm />}</main>
+      </div>
     </>
   );
 }

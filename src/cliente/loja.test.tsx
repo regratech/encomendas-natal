@@ -11,23 +11,25 @@ describe('loja do cliente', () => {
     for (const proibido of [/custo/i, /margem/i, /% de venda/i, /lucro/i, /embalagem/i]) expect(screen.queryByText(proibido)).toBeNull();
   });
 
-  it('não mostra quantas pessoas o produto serve, nem antes nem depois de adicionar', async () => {
+  it('compra só por unidade: sem escolha Unidades/Pessoas e sem preço por pessoa, nem antes nem depois de adicionar', async () => {
     const u = userEvent.setup();
     renderizarApp('/');
     const cartao = (await screen.findByText('Torta Mousse de Alho Poró')).closest('article')!;
     expect(screen.queryByText(/serve cerca de/i)).toBeNull();
+    expect(screen.queryByText(/\/ pessoa/)).toBeNull();
     await u.click(within(cartao).getByRole('button', { name: 'Adicionar' }));
-    await u.click(within(cartao).getByRole('radio', { name: 'Pessoas' }));
-    expect(screen.queryByText(/serve cerca de/i)).toBeNull();
+    expect(within(cartao).queryByRole('radiogroup')).toBeNull();
+    expect(within(cartao).queryByRole('radio')).toBeNull();
+    expect(screen.queryByText(/pessoa/i)).toBeNull();
   });
 
-  it('cada cartão tem nome, preço por unidade e por pessoa, e o botão Adicionar', async () => {
+  it('cada cartão tem nome, "R$ x / unidade" e o botão Adicionar', async () => {
     renderizarApp('/');
     const cartao = (await screen.findByText('Torta de Limão com Merengue Tostado - 20cm')).closest('article')!;
     expect(within(cartao).getByRole('heading', { name: 'Torta de Limão com Merengue Tostado - 20cm' })).toBeInTheDocument();
     expect(within(cartao).getByText('R$ 101,50', { exact: false })).toBeInTheDocument();
     expect(within(cartao).getByText('/ unidade')).toBeInTheDocument();
-    expect(within(cartao).getByText(/\/ pessoa/)).toBeInTheDocument();
+    expect(within(cartao).queryByText(/\/ pessoa/)).toBeNull();
     expect(within(cartao).getByRole('button', { name: 'Adicionar' })).toBeInTheDocument();
     expect(within(cartao).queryByRole('radiogroup')).toBeNull();
   });
@@ -37,7 +39,6 @@ describe('loja do cliente', () => {
     renderizarApp('/');
     const cartao = (await screen.findByText('Torta Mousse de Alho Poró')).closest('article')!;
     await u.click(within(cartao).getByRole('button', { name: 'Adicionar' }));
-    expect(within(cartao).getByRole('radio', { name: 'Unidades' })).toHaveAttribute('aria-checked', 'true');
     expect(within(cartao).getByLabelText('Quantidade')).toHaveValue('1');
     await u.click(within(cartao).getByRole('button', { name: 'Diminuir' }));
     expect(within(cartao).getByRole('button', { name: 'Adicionar' })).toBeInTheDocument();
@@ -53,19 +54,33 @@ describe('loja do cliente', () => {
     expect(within(cartao).getByRole('heading', { name: 'Torta Mousse de Alho Poró' })).toBeInTheDocument();
   });
 
-  it('adiciona por unidades e por pessoas e mostra o total', async () => {
+  it('adiciona por unidades e mostra o total', async () => {
     const u = userEvent.setup();
     renderizarApp('/');
     const cartao = (await screen.findByText('Torta Mousse de Alho Poró')).closest('article')!;
     await u.click(within(cartao).getByRole('button', { name: 'Adicionar' }));
     await u.click(within(cartao).getByRole('button', { name: 'Aumentar' })); // 2 unidades
     expect(within(screen.getByRole('region', { name: 'Sacola' })).getByText('R$ 328,80', { exact: false })).toBeInTheDocument(); // barra: 2 × R$ 164,40 (planilha)
-    await u.click(within(cartao).getByRole('radio', { name: 'Pessoas' })); // vira 35 pessoas
     await u.click(screen.getByRole('button', { name: 'Ver sacola' }));
     const painel = screen.getByRole('dialog');
-    expect(within(painel).getByText(/35 pessoas/)).toBeInTheDocument();
+    expect(within(painel).getByText(/2 unidades/)).toBeInTheDocument();
     expect(within(painel).getByText('Entrega')).toBeInTheDocument();
     expect(within(painel).getByText('a combinar')).toBeInTheDocument();
+  });
+
+  it('linhas antigas da sacola "por pessoas" guardadas no navegador são descartadas ao ler', async () => {
+    localStorage.setItem(
+      'encomendas:sacola',
+      JSON.stringify([
+        { produtoId: 'torta-mousse-de-alho-poro', modo: 'pessoas', quantidade: 35 },
+        { produtoId: 'beef-wellington', modo: 'unidades', quantidade: 1 },
+      ]),
+    );
+    renderizarApp('/');
+    const alho = (await screen.findByText('Torta Mousse de Alho Poró')).closest('article')!;
+    expect(within(alho).getByRole('button', { name: 'Adicionar' })).toBeInTheDocument();
+    expect(within(await screen.findByRole('region', { name: 'Sacola' })).getByText('1 item')).toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem('encomendas:sacola')!)).toEqual([{ produtoId: 'beef-wellington', modo: 'unidades', quantidade: 1 }]);
   });
 
   it('o valor unitário começa igual à planilha e, com um ingrediente editado, passa a vir da receita', async () => {

@@ -1,6 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { RotateCcw, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useLixeira } from '@/adm/usar-lixeira';
+import { dataCurta } from '@/cliente/meus-pedidos';
 import { Alerta, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { Label } from '@/componentes/ui/label';
@@ -59,6 +62,8 @@ export function PedidoAdm() {
   const pedido = useQuery({ queryKey: ['pedido', id], queryFn: async () => (await pedidos.obter(id)) ?? null });
   const [salvo, setSalvo] = useState<Campo | null>(null);
   const [avisoDoArquivo, setAvisoDoArquivo] = useState('');
+  const lixeira = useLixeira();
+  const navegar = useNavigate();
 
   useEffect(() => {
     if (!salvo) return;
@@ -92,9 +97,33 @@ export function PedidoAdm() {
 
   return (
     <div className="mx-auto mt-8 grid max-w-xl gap-4">
-      <Link to="/adm/pedidos" className="text-sm font-medium text-primary-forte underline-offset-4 hover:underline">
-        ← Pedidos
-      </Link>
+      <div className="flex items-center justify-between gap-3">
+        <Link to="/adm/pedidos" className="text-sm font-medium text-primary-forte underline-offset-4 hover:underline">
+          ← Pedidos
+        </Link>
+        {p.excluidoEm ? (
+          <Button variant="outline" size="sm" disabled={lixeira.restaurar.isPending} onClick={() => lixeira.restaurar.mutate(p)}>
+            <RotateCcw aria-hidden />
+            Restaurar
+          </Button>
+        ) : (
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={lixeira.excluir.isPending}
+            onClick={() => lixeira.excluir.mutate(p, { onSuccess: () => navegar('/adm/pedidos') })}
+          >
+            <Trash2 aria-hidden />
+            Excluir
+          </Button>
+        )}
+      </div>
+      {p.excluidoEm && (
+        <Alerta tipo="info" className="mb-0">
+          Na lixeira desde <span className="numeros">{dataCurta(p.excluidoEm)}</span>.
+        </Alerta>
+      )}
+      {(lixeira.excluir.isError || lixeira.restaurar.isError) && <Alerta className="mb-0">Não foi possível salvar.</Alerta>}
       <h1 className="text-[26px] font-semibold leading-tight sm:text-[30px]">
         <span className="numeros">{numeroDoPedido(p.numero)}</span> · <span className="numeros text-[18px] font-medium text-muted-foreground">{dataEHora(p.criadoEm)}</span>
       </h1>

@@ -11,7 +11,7 @@ import { SITUACOES_DA_ENTREGA, numeroDoPedido, type Pedido, type SituacaoDaEntre
 import { cn } from '@/lib/utils';
 
 const BOTAO_SETA =
-  'grid h-8 w-8 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-primary-forte focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40';
+  'grid h-7 w-7 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-primary-forte focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40';
 
 function CartaoDaEntrega(props: { pedido: Pedido; indice: number; ocupado: boolean; aoMover(s: SituacaoDaEntrega): void; aoArrastar(id: string | null): void }) {
   const { pedido: p, indice, ocupado, aoMover, aoArrastar } = props;
@@ -27,18 +27,20 @@ function CartaoDaEntrega(props: { pedido: Pedido; indice: number; ocupado: boole
         aoArrastar(p.id);
       }}
       onDragEnd={() => aoArrastar(null)}
-      className="cartao grid cursor-grab gap-2 p-3 text-sm active:cursor-grabbing"
+      // nunca mais largo que a coluna: a largura é a da coluna e o conteúdo encolhe por dentro
+      className="cartao grid w-full min-w-0 cursor-grab grid-cols-[minmax(0,1fr)] gap-2 p-3 text-sm active:cursor-grabbing"
     >
       <div className="flex items-baseline justify-between gap-2">
-        <Link to={`/adm/pedidos/${p.id}`} className="numeros font-semibold text-primary-forte underline-offset-4 hover:underline">
+        <Link to={`/adm/pedidos/${p.id}`} className="numeros shrink-0 font-semibold text-primary-forte underline-offset-4 hover:underline">
           {numeroDoPedido(p.numero)}
         </Link>
-        <span className="numeros font-semibold">{formatarReais(p.total)}</span>
+        <span className="numeros whitespace-nowrap text-[13px] font-semibold">{formatarReais(p.total)}</span>
       </div>
       <p className="truncate">{p.dados.nomeCompleto}</p>
-      <div className="flex items-center justify-between gap-1">
-        <SeloDeSituacao situacao={p.situacaoDoPagamento} tipo="pagamento" />
-        <span className="flex shrink-0">
+      {/* se o selo e as setas não couberem lado a lado, as setas descem e ficam à direita */}
+      <div className="flex flex-wrap items-center gap-1">
+        <SeloDeSituacao situacao={p.situacaoDoPagamento} tipo="pagamento" compacto />
+        <span className="ml-auto flex shrink-0">
           {anterior && (
             <button type="button" className={BOTAO_SETA} disabled={ocupado} aria-label={`Voltar para ${anterior}`} onClick={() => aoMover(anterior)}>
               <ChevronLeft className="h-4 w-4" aria-hidden />
@@ -76,10 +78,11 @@ export function Entregas() {
       {lista.isLoading ? (
         <Carregando />
       ) : (
-        <div className="-mx-4 overflow-x-auto px-4 pb-4 sm:-mx-6 sm:px-6">
-          <div className="grid grid-flow-col auto-cols-[260px] gap-3 lg:auto-cols-fr">
+        // O quadro tem contêiner próprio: no computador vai de ponta a ponta da tela e rola para o lado só aqui dentro.
+        <div data-quadro className="-mx-4 overflow-x-auto px-4 pb-4 sm:-mx-6 sm:px-6 lg:mx-[calc(50%-50vw)] lg:px-8">
+          <div className="mx-auto flex w-max gap-3">
             {SITUACOES_DA_ENTREGA.map((situacao, indice) => {
-              const daColuna = (lista.data ?? []).filter((p) => p.situacaoDaEntrega === situacao);
+              const daColuna = (lista.data ?? []).filter((p) => !p.excluidoEm && p.situacaoDaEntrega === situacao);
               return (
                 <section
                   key={situacao}
@@ -101,7 +104,7 @@ export function Entregas() {
                     if (id && !mover.isPending) moverPara(id, situacao);
                   }}
                   className={cn(
-                    'flex min-h-48 flex-col gap-3 rounded-xl border border-border/70 bg-muted/50 p-3 transition-colors',
+                    'flex min-h-48 w-[256px] shrink-0 flex-col gap-3 rounded-xl border border-border/70 bg-muted/50 p-2.5 transition-colors',
                     alvo === situacao && 'border-primary bg-accent/60',
                   )}
                 >

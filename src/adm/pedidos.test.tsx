@@ -158,7 +158,7 @@ describe('ADM: acesso, painel e pedidos', () => {
     expect(await screen.findByText('Permita pop-ups para ver o comprovante.')).toBeInTheDocument();
   });
 
-  it('as pílulas mostram a contagem e filtram por grupo (padrão: Aguardando pagamento)', async () => {
+  it('as pílulas mostram a contagem e filtram por grupo (padrão: Todos; Lixeira por último)', async () => {
     const u = userEvent.setup();
     const { repos, conta, pedido } = await preparar();
     const pago = await criarPedido(repos, conta);
@@ -168,14 +168,24 @@ describe('ADM: acesso, painel e pedidos', () => {
     renderizarApp('/adm/pedidos', { repositorios: repos });
     await entrarNoAdm(u);
 
+    const grupo = async () => screen.findByRole('group', { name: 'Grupos de pedidos' });
     const pilula = (nome: string) => within(screen.getByRole('group', { name: 'Grupos de pedidos' })).getByRole('button', { name: new RegExp(nome) });
     const linha = (n: number) => screen.queryByRole('link', { name: new RegExp(numeroDoPedido(n)) });
-    expect(await screen.findByRole('button', { name: /Aguardando pagamento/ })).toHaveAttribute('aria-pressed', 'true');
+    const nomes = within(await grupo()).getAllByRole('button').map((b) => b.textContent!.replace(/\d+$/, ''));
+    expect(nomes).toEqual(['Todos', 'Aguardando pagamento', 'Pagamento feito', 'Em transporte', 'Finalizado', 'Lixeira']);
+    expect(pilula('Todos')).toHaveAttribute('aria-pressed', 'true');
+    expect(within(pilula('Todos')).getByText('3')).toBeInTheDocument();
     expect(within(pilula('Aguardando pagamento')).getByText('1')).toBeInTheDocument();
     expect(within(pilula('Pagamento feito')).getByText('1')).toBeInTheDocument();
     expect(within(pilula('Em transporte')).getByText('1')).toBeInTheDocument();
     expect(within(pilula('Finalizado')).getByText('0')).toBeInTheDocument();
-    expect(await screen.findByRole('link', { name: new RegExp(numeroDoPedido(pedido.numero)) })).toBeInTheDocument();
+    expect(within(pilula('Lixeira')).getByText('0')).toBeInTheDocument();
+    for (const n of [pedido.numero, pago.numero, indo.numero]) expect(linha(n)).toBeInTheDocument();
+
+    await u.click(pilula('Aguardando pagamento'));
+    expect(pilula('Aguardando pagamento')).toHaveAttribute('aria-pressed', 'true');
+    expect(pilula('Todos')).toHaveAttribute('aria-pressed', 'false');
+    expect(linha(pedido.numero)).toBeInTheDocument();
     expect(linha(pago.numero)).not.toBeInTheDocument();
 
     await u.click(pilula('Pagamento feito'));
@@ -190,6 +200,60 @@ describe('ADM: acesso, painel e pedidos', () => {
 
     await u.click(pilula('Finalizado'));
     expect(screen.getByText('Nenhum pedido aqui.')).toBeInTheDocument();
+  });
+
+  it('"Excluir" no detalhe manda o pedido para a Lixeira; lá, "Restaurar" o devolve', async () => {
+    const u = userEvent.setup();
+    const { repos, pedido } = await preparar();
+    renderizarApp(`/adm/pedidos/${pedido.id}`, { repositorios: repos });
+    await entrarNoAdm(u);
+    await u.click(await screen.findByRole('button', { name: 'Excluir' }));
+
+    const pilula = (nome: string) => within(screen.getByRole('group', { name: 'Grupos de pedidos' })).getByRole('button', { name: new RegExp(nome) });
+    await screen.findByRole('group', { name: 'Grupos de pedidos' });
+    expect((await repos.pedidos.obter(pedido.id))?.excluidoEm).toEqual(expect.any(String));
+    expect(within(pilula('Todos')).getByText('0')).toBeInTheDocument();
+    expect(within(pilula('Aguardando pagamento')).getByText('0')).toBeInTheDocument();
+    expect(within(pilula('Lixeira')).getByText('1')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /#0001/ })).not.toBeInTheDocument();
+
+    await u.click(pilula('Lixeira'));
+    const item = (await screen.findByRole('link', { name: /#0001/ })).closest('li')!;
+    await u.click(within(item).getByRole('button', { name: 'Restaurar' }));
+    await waitFor(() => expect(within(pilula('Lixeira')).getByText('0')).toBeInTheDocument());
+    expect(within(pilula('Todos')).getByText('1')).toBeInTheDocument();
+    expect((await repos.pedidos.obter(pedido.id))?.excluidoEm).toBeUndefined();
+  });
+
+  it('"Apagar de vez" pergunta antes e apaga o pedido e o comprovante; "Cancelar" não apaga', async () => {
+    const u = userEvent.setup();
+    const { repos, pedido } = await preparar();
+    await repos.pedidos.salvar({
+      ...pedido,
+      comprovante: { nomeDoArquivo: 'pix.png', tipo: 'image/png', conteudo: 'data:image/png;base64,eA==', enviadoEm: '2026-10-06T12:00:00.000Z' },
+    });
+    await repos.pedidos.excluir(pedido.id);
+    renderizarApp('/adm/pedidos', { repositorios: repos });
+    await entrarNoAdm(u);
+    const pilula = (nome: string) => within(screen.getByRole('group', { name: 'Grupos de pedidos' })).getByRole('button', { name: new RegExp(nome) });
+    await screen.findByRole('group', { name: 'Grupos de pedidos' });
+    await u.click(pilula('Lixeira'));
+    const item = () => screen.getByRole('link', { name: /#0001/ }).closest('li')!;
+    await screen.findByRole('link', { name: /#0001/ });
+
+    await u.click(within(item()).getByRole('button', { name: 'Apagar de vez' }));
+    let janela = await screen.findByRole('dialog', { name: 'Apagar o pedido #0001 para sempre?' });
+    await u.click(within(janela).getByRole('button', { name: 'Cancelar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(await repos.pedidos.obter(pedido.id)).toBeDefined();
+
+    await u.click(within(item()).getByRole('button', { name: 'Apagar de vez' }));
+    janela = await screen.findByRole('dialog', { name: 'Apagar o pedido #0001 para sempre?' });
+    await u.click(within(janela).getByRole('button', { name: 'Apagar de vez' }));
+    await waitFor(() => expect(screen.queryByRole('link', { name: /#0001/ })).not.toBeInTheDocument());
+    expect(await repos.pedidos.obter(pedido.id)).toBeUndefined();
+    expect(localStorage.getItem(`encomendas:comprovante:${pedido.id}`)).toBeNull();
+    expect(screen.getByText('Nenhum pedido ainda.')).toBeInTheDocument();
   });
 
   it('"Sair" volta para o formulário de acesso', async () => {

@@ -105,6 +105,24 @@ describe('repositórios locais', () => {
     await r.pedidos.salvar({ ...(await r.pedidos.obter(ped.id))!, situacaoDaEntrega: 'Pronto' });
     expect((await r.pedidos.obter(ped.id))?.comprovante).toEqual(comprovante);
   });
+  it('lixeira: excluir marca excluidoEm (listar devolve todos), restaurar tira a marca, apagar remove o pedido e o comprovante', async () => {
+    const m = memoria();
+    const r = criarRepositoriosLocais(m);
+    const a = await r.pedidos.criar({ ...novo });
+    const b = await r.pedidos.criar({ ...novo });
+    await r.pedidos.salvar({ ...b, comprovante });
+    await r.pedidos.excluir(a.id);
+    expect((await r.pedidos.obter(a.id))?.excluidoEm).toEqual(expect.any(String));
+    expect((await r.pedidos.listar()).map((p) => p.id)).toEqual([b.id, a.id]);
+    await r.pedidos.restaurar(a.id);
+    expect('excluidoEm' in (await r.pedidos.obter(a.id))!).toBe(false);
+
+    await r.pedidos.excluir(b.id);
+    await r.pedidos.apagar(b.id);
+    expect(await r.pedidos.obter(b.id)).toBeUndefined();
+    expect(m.getItem(`encomendas:comprovante:${b.id}`)).toBeNull();
+    expect((await r.pedidos.listar()).map((p) => p.id)).toEqual([a.id]);
+  });
   it('sem espaço no navegador, avisa em português e não grava', async () => {
     const m = memoria();
     const r = criarRepositoriosLocais(m);
