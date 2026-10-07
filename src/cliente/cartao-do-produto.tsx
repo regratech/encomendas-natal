@@ -12,7 +12,7 @@ const MODOS: { id: ModoDeQuantidade; rotulo: string }[] = [
   { id: 'pessoas', rotulo: 'Pessoas' },
 ];
 
-/** Cartão quase quadrado: capa (foto ou inicial), nome, preços e o botão; depois de adicionado, o modo e o − número +. */
+/** Cartão quase quadrado, sem área de foto: categoria, nome, preços e o botão; depois de adicionado, o modo e o − número +. */
 export function CartaoDoProduto({ produto, embalagem }: { produto: Produto; embalagem?: Embalagem }) {
   const { linhas, definir } = useSacola();
   const linha = linhas.find((l) => l.produtoId === produto.id);
@@ -25,24 +25,18 @@ export function CartaoDoProduto({ produto, embalagem }: { produto: Produto; emba
   }
 
   return (
-    <article className="cartao flex flex-col overflow-hidden">
-      <div data-capa aria-hidden="true" className="flex aspect-square w-full items-center justify-center bg-accent/40">
-        {produto.foto ? (
-          <img src={produto.foto} alt="" className="h-full w-full object-cover" />
-        ) : (
-          <span className="font-titulo text-5xl font-semibold text-accent-foreground/70 sm:text-6xl">{produto.nome.trim().charAt(0).toUpperCase()}</span>
-        )}
-      </div>
-      <div className="flex flex-1 flex-col p-3 sm:p-4">
-        <h3 className="line-clamp-2 font-titulo text-[15px] font-semibold leading-snug">{produto.nome}</h3>
-        {produto.descricao && <p className="mt-0.5 line-clamp-2 text-[12px] text-muted-foreground">{produto.descricao}</p>}
-        <p className="numeros mt-2">
+    <article className="cartao flex aspect-square flex-col self-stretch p-3.5 sm:p-4">
+      <p className="sobretitulo">{produto.categoria}</p>
+      <h3 className="mt-1.5 line-clamp-3 font-titulo text-[17px] font-semibold leading-snug sm:text-lg">{produto.nome}</h3>
+      {produto.descricao && <p className="mt-1 line-clamp-2 text-[12px] text-muted-foreground max-sm:hidden">{produto.descricao}</p>}
+      <div className="mt-auto flex flex-col pt-3">
+        <p className="numeros">
           <span className="font-semibold">{formatarReais(arredondar(valorUnitario(produto, embalagem)))}</span>{' '}
           <span className="text-[12px] text-muted-foreground">/ unidade</span>
         </p>
         <p className="numeros text-[12px] text-muted-foreground">ou {formatarReais(arredondar(valorPorPessoa(produto, embalagem)))} / pessoa</p>
 
-        <div className="mt-auto pt-3">
+        <div className="pt-3">
           {!linha ? (
             <Button size="sm" className="w-full" onClick={() => definir(produto.id, 'unidades', 1)}>
               Adicionar

@@ -1,6 +1,6 @@
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ACESSO_ADM } from '@/dados/semente/acesso-adm';
 import { criarRepositoriosLocais } from '@/dados/repositorios';
 import { SITUACOES_DA_ENTREGA } from '@/dominio/pedidos';
@@ -89,6 +89,31 @@ describe('ADM: entregas em Kanban', () => {
     await u.click(within(screen.getByRole('navigation', { name: 'Áreas da administração' })).getByRole('link', { name: 'Pedidos' }));
     await u.click(await screen.findByRole('button', { name: /Em transporte/ }));
     expect(await screen.findByRole('link', { name: /#0001/ })).toBeInTheDocument();
+  });
+
+  it('enquanto um movimento está sendo salvo, arrastar e soltar são ignorados', async () => {
+    const u = userEvent.setup();
+    const { repos, pedido } = await preparar();
+    let liberar!: () => void;
+    const salvarOriginal = repos.pedidos.salvar.bind(repos.pedidos);
+    const salvar = vi.fn((p: Parameters<typeof salvarOriginal>[0]) => new Promise<void>((ok) => (liberar = () => ok(salvarOriginal(p)))));
+    renderizarApp('/adm/entregas', { repositorios: { ...repos, pedidos: { ...repos.pedidos, salvar } } });
+    await entrarNoAdm(u);
+    await screen.findByRole('link', { name: '#0001' });
+
+    await u.click(within(coluna('A preparar')).getByRole('button', { name: 'Avançar para Em preparação' }));
+    await waitFor(() => expect(salvar).toHaveBeenCalledTimes(1));
+
+    const cartao = within(coluna('A preparar')).getByRole('link', { name: '#0001' }).closest('li')!;
+    const dataTransfer = { setData: vi.fn(), getData: () => pedido.id, effectAllowed: '', dropEffect: '' };
+    fireEvent.dragStart(cartao, { dataTransfer });
+    fireEvent.dragOver(coluna('Pronto'), { dataTransfer });
+    fireEvent.drop(coluna('Pronto'), { dataTransfer });
+    await new Promise((r) => setTimeout(r, 50)); // dá tempo de um segundo movimento chegar a salvar, se não fosse ignorado
+    expect(salvar).toHaveBeenCalledTimes(1);
+
+    liberar();
+    expect(await within(coluna('Em preparação')).findByRole('link', { name: '#0001' })).toBeInTheDocument();
   });
 
   it('na última coluna não há "Avançar"', async () => {

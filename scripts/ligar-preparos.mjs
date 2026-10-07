@@ -35,6 +35,18 @@ for (const c of CORRECOES) {
   linha[4] = Math.round(c.qtdLiquida * linha[3] * 1e6) / 1e6; // qtd bruta = líquida × FC
   linha[6] = Math.round(((linha[4] * linha[5]) / 1000) * 1e4) / 1e4; // custo = bruta × preço/kg ÷ 1000
 }
+// Tira o número do começo de cada passo ("1. ", "2) ", "3 - "); só fica o número do círculo na tela. Idempotente.
+// Mesma regra de src/dominio/passos.ts.
+const NUMERO_INICIAL = /^(?:\s*\d+(?:\s*[.)](?!\d)|\s*[-–—:]\s+(?=[^\d\s])))+\s*/;
+let passosLimpos = 0;
+for (const r of receitas)
+  for (const b of r.blocos) {
+    b.passos = b.passos.map((p) => {
+      const novo = p.replace(NUMERO_INICIAL, '').trim();
+      if (novo !== p) passosLimpos++;
+      return novo;
+    });
+  }
 const criadas = [];
 
 for (const r of receitas) {
@@ -58,3 +70,4 @@ for (const r of receitas) {
 writeFileSync(caminho, JSON.stringify(receitas, null, 2) + '\n');
 console.log(criadas.join('\n'));
 console.log(`${criadas.length} ligações`);
+console.log(`${passosLimpos} passos sem número no começo`);

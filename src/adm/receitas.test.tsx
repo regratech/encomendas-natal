@@ -89,6 +89,27 @@ describe('ADM: receitas', () => {
     expect(guardada.blocos[1].passos).toEqual([]);
   });
 
+  it('passos guardados com número no começo aparecem só com o número do círculo, e são salvos sem ele', async () => {
+    const u = userEvent.setup();
+    const repos = criarRepositoriosLocais(localStorage);
+    const original = (await repos.receitas.listar()).find((r) => r.id === TORTA)!;
+    await repos.receitas.salvar({ ...original, blocos: original.blocos.map((b, i) => (i === 0 ? { ...b, passos: ['1. Assar a base', '2) Rechear'] } : b)) });
+    renderizarApp(`/adm/receitas/${TORTA}`, { repositorios: repos });
+    await entrarNoAdm(u);
+    const principal = await screen.findByRole('region', { name: 'Torta de limão com merengue tostado' });
+    const lista = within(principal).getByRole('list', { name: 'Passo a passo' });
+    expect(within(lista).getByText('Assar a base')).toBeInTheDocument();
+    expect(within(lista).getByText('Rechear')).toBeInTheDocument();
+    await u.click(within(principal).getByRole('button', { name: 'Editar passos' }));
+    const campo = within(principal).getByRole('textbox', { name: 'Passo a passo, um por linha' });
+    expect(campo).toHaveValue('Assar a base\nRechear');
+    await u.type(campo, '{Enter}3 - Cobrir');
+    await u.click(within(principal).getByRole('button', { name: 'Salvar' }));
+    await within(principal).findByRole('list', { name: 'Passo a passo' });
+    const guardada = (await repos.receitas.listar()).find((r) => r.id === TORTA)!;
+    expect(guardada.blocos[0].passos).toEqual(['Assar a base', 'Rechear', 'Cobrir']);
+  });
+
   it('mudar o Preço/kg grava na tabela de preços e refaz o custo do topo', async () => {
     const { u, repos } = await abrirTorta();
     const topo = screen.getByRole('region', { name: 'Números da receita' });

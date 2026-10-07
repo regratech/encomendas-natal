@@ -110,6 +110,7 @@ describe('finalizar encomenda', () => {
     expect(itens[1]).toHaveTextContent('R$ 120,00');
     expect(within(resumo).getByText('Subtotal')).toBeInTheDocument();
     expect(within(resumo).getByText('a combinar')).toBeInTheDocument();
+    expect(within(resumo).getByRole('heading', { name: 'Endereço de entrega' })).toBeInTheDocument();
     expect(within(resumo).getByText('Rua A, 10 - Apto 5')).toBeInTheDocument();
     expect(within(resumo).getByText('Centro · São Paulo/SP · CEP 01234-567')).toBeInTheDocument();
     // o quadro Pedido/Total/Forma continua acima do resumo

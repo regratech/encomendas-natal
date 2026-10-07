@@ -44,14 +44,13 @@ describe('loja do cliente', () => {
     expect(screen.queryByRole('region', { name: 'Sacola' })).toBeNull();
   });
 
-  it('produto sem foto mostra a inicial no lugar da foto, decorativa', async () => {
+  it('o cartão não tem área de foto (nem foto, nem inicial, nem ícone): categoria, nome, preços e botão', async () => {
     renderizarApp('/');
     const cartao = (await screen.findByText('Torta Mousse de Alho Poró')).closest('article')!;
-    const capa = cartao.querySelector('[data-capa]')!;
-    expect(capa).not.toBeNull();
-    expect(capa).toHaveAttribute('aria-hidden', 'true');
-    expect(capa.querySelector('img')).toBeNull(); // a base de exemplo não tem fotos
-    expect(capa).toHaveTextContent(/^T$/);
+    expect(cartao.querySelector('[data-capa], img, svg')).toBeNull();
+    expect(cartao.querySelector('.sobretitulo')).toHaveTextContent('Tortas');
+    expect(cartao.className).toMatch(/aspect-square/);
+    expect(within(cartao).getByRole('heading', { name: 'Torta Mousse de Alho Poró' })).toBeInTheDocument();
   });
 
   it('adiciona por unidades e por pessoas e mostra o total', async () => {

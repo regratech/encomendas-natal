@@ -1,8 +1,9 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ACESSO_ADM } from '@/dados/semente/acesso-adm';
-import { criarRepositoriosLocais } from '@/dados/repositorios';
+import { criarRepositoriosLocais, ErroDeAcesso } from '@/dados/repositorios';
+import { celula } from '../../testes/celula-da-tabela';
 import { renderizarApp } from '../../testes/renderizar';
 
 async function entrarNoAdm(u: ReturnType<typeof userEvent.setup>) {
@@ -73,7 +74,7 @@ describe('ADM: embalagens', () => {
     expect(produtos.filter((p) => p.embalagemId === caixa.id)).toHaveLength(1);
     await u.click(screen.getByRole('link', { name: 'Produtos' }));
     const link = await screen.findByRole('link', { name: /Torta Mousse de Alho Poró/ });
-    expect(within(link.closest('tr')!).getAllByText('R$ 397,89').length).toBeGreaterThan(0); // valor total unitário (e o sugerido, 1 por pax): 395,89 com a da planilha (R$ 10) → + 2
+    expect(celula(link.closest('tr')!, 'Valor total unitário')).toBe('R$ 397,89'); // 395,89 com a da planilha (R$ 10) → + 2
   });
 
   it('editar uma embalagem mostra marcados os produtos que a usam; desmarcar deixa o produto sem embalagem', async () => {
@@ -106,7 +107,7 @@ describe('ADM: embalagens', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     await u.click(screen.getByRole('link', { name: 'Produtos' }));
     const link = await screen.findByRole('link', { name: /Torta Mousse de Alho Poró/ });
-    expect(within(link.closest('tr')!).getAllByText('R$ 396,89').length).toBeGreaterThan(0);
+    expect(celula(link.closest('tr')!, 'Valor total unitário')).toBe('R$ 396,89');
   });
 
   it('cadastrar com tamanho e imagem grava (imagem em chave própria) e mostra a miniatura na lista', async () => {
@@ -149,10 +150,59 @@ describe('ADM: embalagens', () => {
     const janela = await screen.findByRole('dialog');
     const campo = within(janela).getByLabelText('Enviar imagem');
     fireEvent.change(campo, { target: { files: [new File([new Uint8Array(1024 * 1024 + 1)], 'grande.png', { type: 'image/png' })] } });
-    expect(await within(janela).findByText('Imagem maior que 1 MB')).toBeInTheDocument();
+    expect(await within(janela).findByRole('alert')).toHaveTextContent('Imagem maior que 1 MB');
     expect(within(janela).queryByRole('img', { name: 'Prévia da imagem' })).not.toBeInTheDocument();
     fireEvent.change(campo, { target: { files: [new File(['x'], 'a.pdf', { type: 'application/pdf' })] } });
-    expect(await within(janela).findByText('Envie uma imagem JPG, PNG ou WEBP')).toBeInTheDocument();
+    expect(await within(janela).findByRole('alert')).toHaveTextContent('Envie uma imagem JPG, PNG ou WEBP');
+  });
+
+  it('ao reabrir a janela não sobra o aviso de erro da vez anterior', async () => {
+    const u = userEvent.setup();
+    const repos = criarRepositoriosLocais(localStorage);
+    const cheia = { ...repos, embalagens: { ...repos.embalagens, salvar: async () => Promise.reject(new ErroDeAcesso('Sem espaço no navegador para guardar o arquivo. Tente uma imagem menor.')) } };
+    renderizarApp('/adm/embalagens', { repositorios: cheia });
+    await entrarNoAdm(u);
+    await u.click(await screen.findByRole('button', { name: '+ Cadastrar nova embalagem' }));
+    let janela = await screen.findByRole('dialog');
+    await u.type(within(janela).getByLabelText('Nome'), 'Caixa');
+    await u.type(within(janela).getByLabelText('Custo (R$)'), '3');
+    await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
+    expect(await within(janela).findByRole('alert')).toHaveTextContent('Sem espaço no navegador');
+    await u.click(within(janela).getByRole('button', { name: 'Cancelar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await u.click(screen.getByRole('button', { name: '+ Cadastrar nova embalagem' }));
+    janela = await screen.findByRole('dialog');
+    expect(within(janela).queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  describe('enquanto a imagem está sendo lida', () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('o botão Salvar fica desligado até terminar', async () => {
+      const u = userEvent.setup();
+      let terminar!: () => void;
+      class LeitorLento {
+        result: string | null = null;
+        onload: (() => void) | null = null;
+        onerror: (() => void) | null = null;
+        readAsDataURL() {
+          terminar = () => {
+            this.result = 'data:image/png;base64,AAAA';
+            this.onload?.();
+          };
+        }
+      }
+      vi.stubGlobal('FileReader', LeitorLento);
+      renderizarApp('/adm/embalagens');
+      await entrarNoAdm(u);
+      await u.click(await screen.findByRole('button', { name: '+ Cadastrar nova embalagem' }));
+      const janela = await screen.findByRole('dialog');
+      fireEvent.change(within(janela).getByLabelText('Enviar imagem'), { target: { files: [new File(['x'], 'caixa.png', { type: 'image/png' })] } });
+      await waitFor(() => expect(within(janela).getByRole('button', { name: 'Salvar' })).toBeDisabled());
+      terminar();
+      expect(await within(janela).findByRole('img', { name: 'Prévia da imagem' })).toBeInTheDocument();
+      expect(within(janela).getByRole('button', { name: 'Salvar' })).toBeEnabled();
+    });
   });
 
   it('"Remover" tira a imagem e apaga a chave própria', async () => {

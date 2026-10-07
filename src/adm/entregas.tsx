@@ -21,6 +21,7 @@ function CartaoDaEntrega(props: { pedido: Pedido; indice: number; ocupado: boole
     <li
       draggable
       onDragStart={(e) => {
+        if (ocupado) return e.preventDefault(); // um movimento está sendo salvo
         e.dataTransfer.setData('text/plain', p.id);
         e.dataTransfer.effectAllowed = 'move';
         aoArrastar(p.id);
@@ -97,7 +98,7 @@ export function Entregas() {
                     const id = e.dataTransfer.getData('text/plain') || arrastando;
                     setAlvo(null);
                     setArrastando(null);
-                    if (id) moverPara(id, situacao);
+                    if (id && !mover.isPending) moverPara(id, situacao);
                   }}
                   className={cn(
                     'flex min-h-48 flex-col gap-3 rounded-xl border border-border/70 bg-muted/50 p-3 transition-colors',

@@ -114,7 +114,7 @@ function ResumoDaCompra({ pedido }: { pedido: Pedido }) {
         <ResumoDosValores itens={pedido.itens} subtotal={pedido.subtotal} total={pedido.total} />
       </div>
       <div className="grid gap-1 border-t pt-3 text-sm">
-        <h3 className="sobretitulo">Entrega</h3>
+        <h3 className="sobretitulo">Endereço de entrega</h3>
         <p>
           {e.logradouro}, {e.numero}
           {e.complemento ? ` - ${e.complemento}` : ''}

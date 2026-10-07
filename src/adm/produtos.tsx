@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { useEmbalagens, useProdutos } from '@/dados/consultas';
 import { PAX_BASE_DA_PLANILHA } from '@/dados/semente';
-import { formatarReais, numeroBR } from '@/dominio/dinheiro';
+import { arredondar, formatarReais, numeroBR } from '@/dominio/dinheiro';
 import { linhaDaPlanilha } from '@/dominio/precificacao';
 import { CATEGORIAS, type Embalagem, type Produto } from '@/dominio/produtos';
 import { CAMPOS_DE_PRECO, CampoDePreco, SeletorDeEmbalagem, type CampoEditavel } from './campo-de-preco';
@@ -45,16 +45,20 @@ export function Produtos() {
     <>
       <Cabecalho titulo="Produtos" />
       {pronto ? null : erro ? <Alerta>Não foi possível carregar os produtos.</Alerta> : <Carregando />}
-      {secoes.map((s) => (
-        <TabelaDaCategoria key={s.categoria} categoria={s.categoria} produtos={s.itens} embalagens={embalagens.data!} />
-      ))}
+      {/* No computador a planilha sai da coluna do app e usa até 80rem, para caberem mais colunas sem rolar. */}
+      <div className="lg:relative lg:left-1/2 lg:w-[max(100%,min(calc(100vw-4rem),80rem))] lg:-translate-x-1/2">
+        {secoes.map((s) => (
+          <TabelaDaCategoria key={s.categoria} categoria={s.categoria} produtos={s.itens} embalagens={embalagens.data!} />
+        ))}
+      </div>
     </>
   );
 }
 
 function TabelaDaCategoria({ categoria, produtos, embalagens }: { categoria: string; produtos: Produto[]; embalagens: Embalagem[] }) {
   const linhas = produtos.map((p) => linhaDaPlanilha(p, embalagens.find((e) => e.id === p.embalagemId)));
-  const soma = (campo: 'custo' | 'custoSemEmbalagem' | 'valorSugerido') => linhas.reduce((t, l) => t + l[campo], 0);
+  // Soma dos valores como aparecem nas linhas (centavos já arredondados), para o total bater com a coluna.
+  const soma = (campo: 'custo' | 'custoSemEmbalagem' | 'valorSugerido') => arredondar(linhas.reduce((t, l) => t + arredondar(l[campo]), 0));
   const totais: Record<string, number> = {
     'Custo da receita': soma('custo'),
     'Custo sem embalagem': soma('custoSemEmbalagem'),

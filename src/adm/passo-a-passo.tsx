@@ -4,6 +4,7 @@ import { Alerta } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { invalidarCustos } from '@/dados/consultas';
 import { useRepositorios } from '@/dados/contexto';
+import { semNumeroInicial } from '@/dominio/passos';
 import type { Receita } from '@/dominio/produtos';
 
 interface Props {
@@ -17,7 +18,7 @@ interface Props {
 export function PassoAPasso({ receita, indice, editavel }: Props) {
   const { receitas } = useRepositorios();
   const consultas = useQueryClient();
-  const passos = receita.blocos[indice].passos;
+  const passos = receita.blocos[indice].passos.map(semNumeroInicial);
   const [texto, setTexto] = useState<string | null>(null); // null = só leitura
 
   const salvar = useMutation({
@@ -29,7 +30,7 @@ export function PassoAPasso({ receita, indice, editavel }: Props) {
   });
 
   function gravar() {
-    salvar.mutate((texto ?? '').split('\n').map((p) => p.trim()).filter(Boolean));
+    salvar.mutate((texto ?? '').split('\n').map((p) => semNumeroInicial(p)).filter(Boolean));
   }
 
   return (

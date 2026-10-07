@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { ACESSO_ADM } from '@/dados/semente/acesso-adm';
 import { criarRepositoriosLocais } from '@/dados/repositorios';
+import { celula } from '../../testes/celula-da-tabela';
 import { renderizarApp } from '../../testes/renderizar';
 
 const TORTA = 'torta-mousse-de-alho-poro';
@@ -59,12 +60,6 @@ describe('ADM: produtos', () => {
 
     const tabelaDe = (categoria: string) => within(screen.getByRole('region', { name: categoria })).getByRole('table');
     const linhaDe = (nome: string) => screen.getByRole('link', { name: nome }).closest('tr')!;
-    /** Texto da célula da `linha` na coluna cujo nome completo (title do cabeçalho) é `coluna`. */
-    function celula(linha: HTMLElement, coluna: string) {
-      const tabela = linha.closest('table')!;
-      const indice = within(tabela).getAllByRole('columnheader').findIndex((c) => c.getAttribute('title') === coluna);
-      return linha.children[indice].textContent!.replace(/ /g, ' ');
-    }
     const reais = (t: string) => Number(t.replace(/[^\d,]/g, '').replace(',', '.'));
 
     it('uma tabela por categoria, com as colunas da planilha na ordem (nome curto e o completo no title)', async () => {
@@ -142,8 +137,8 @@ describe('ADM: produtos', () => {
       const rodape = within(tabela).getByRole('rowheader', { name: 'Total da categoria' }).closest('tr')!;
       const linhas = within(tabela).getAllByRole('link').map((l) => l.closest('tr')!);
       for (const coluna of ['Custo da receita', 'Custo sem embalagem', 'Valor sugerido de venda']) {
-        const soma = linhas.reduce((t, l) => t + reais(celula(l, coluna)), 0);
-        expect(reais(celula(rodape, coluna))).toBeCloseTo(soma, 1);
+        const somaEmCentavos = linhas.reduce((t, l) => t + Math.round(reais(celula(l, coluna)) * 100), 0); // a soma dos valores mostrados
+        expect(Math.round(reais(celula(rodape, coluna)) * 100)).toBe(somaEmCentavos);
       }
       expect(celula(rodape, 'Mark up')).toBe('');
     });

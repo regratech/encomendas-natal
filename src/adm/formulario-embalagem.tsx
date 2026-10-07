@@ -59,6 +59,7 @@ export function FormularioEmbalagem({ inicial, produtos, aoSalvar, aoCancelar, e
   const [tamanho, setTamanho] = useState(inicial?.tamanho ?? '');
   const [imagem, setImagem] = useState(inicial?.imagem);
   const [erroImagem, setErroImagem] = useState('');
+  const [lendoImagem, setLendoImagem] = useState(false);
   const [erros, setErros] = useState<{ nome?: string; custo?: string }>({});
   // `null` = ainda não mexeu: valem os que já usam esta embalagem.
   const [escolhidos, setEscolhidos] = useState<Set<string> | null>(null);
@@ -78,10 +79,13 @@ export function FormularioEmbalagem({ inicial, produtos, aoSalvar, aoCancelar, e
     setErroImagem('');
     if (!TIPOS_DA_IMAGEM.includes(arquivo.type)) return setErroImagem('Envie uma imagem JPG, PNG ou WEBP');
     if (arquivo.size > TAMANHO_MAXIMO_DA_IMAGEM) return setErroImagem('Imagem maior que 1 MB');
+    setLendoImagem(true);
     try {
       setImagem(await lerComoDataUrl(arquivo));
     } catch {
       setErroImagem('Não foi possível ler a imagem.');
+    } finally {
+      setLendoImagem(false);
     }
   }
 
@@ -138,7 +142,11 @@ export function FormularioEmbalagem({ inicial, produtos, aoSalvar, aoCancelar, e
             </Button>
           )}
         </div>
-        {erroImagem && <p className="text-[13px] text-destructive">{erroImagem}</p>}
+        {erroImagem && (
+          <p role="alert" className="text-[13px] text-destructive">
+            {erroImagem}
+          </p>
+        )}
       </div>
       {produtos && (
         <fieldset className="grid gap-3">
@@ -163,7 +171,9 @@ export function FormularioEmbalagem({ inicial, produtos, aoSalvar, aoCancelar, e
         <Button type="button" variant="ghost" onClick={aoCancelar}>
           Cancelar
         </Button>
-        <Button type="submit">Salvar</Button>
+        <Button type="submit" disabled={lendoImagem}>
+          Salvar
+        </Button>
       </div>
     </form>
   );

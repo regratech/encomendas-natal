@@ -53,9 +53,9 @@ const CHAVES = {
   receitas: 'encomendas:receitas',
   precos: 'encomendas:precos-ingredientes',
 };
-/** O arquivo de cada comprovante fica numa chave própria, para não encher a lista de pedidos. */
-/** A imagem de cada embalagem também fica numa chave própria. */
+/** A imagem de cada embalagem fica numa chave própria, para não encher a lista de embalagens. */
 const chaveDaImagemDaEmbalagem = (id: string) => `encomendas:embalagem-imagem:${id}`;
+/** O arquivo de cada comprovante fica numa chave própria, para não encher a lista de pedidos. */
 const chaveDoComprovante = (pedidoId: string) => `encomendas:comprovante:${pedidoId}`;
 
 const normalizarEmail = (e: string) => e.trim().toLowerCase();

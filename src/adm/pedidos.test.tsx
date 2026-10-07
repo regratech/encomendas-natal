@@ -168,7 +168,7 @@ describe('ADM: acesso, painel e pedidos', () => {
     renderizarApp('/adm/pedidos', { repositorios: repos });
     await entrarNoAdm(u);
 
-    const pilula = (nome: string) => screen.getByRole('button', { name: new RegExp(nome) });
+    const pilula = (nome: string) => within(screen.getByRole('group', { name: 'Grupos de pedidos' })).getByRole('button', { name: new RegExp(nome) });
     const linha = (n: number) => screen.queryByRole('link', { name: new RegExp(numeroDoPedido(n)) });
     expect(await screen.findByRole('button', { name: /Aguardando pagamento/ })).toHaveAttribute('aria-pressed', 'true');
     expect(within(pilula('Aguardando pagamento')).getByText('1')).toBeInTheDocument();

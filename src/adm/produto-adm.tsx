@@ -1,5 +1,5 @@
 import { Pencil } from 'lucide-react';
-import { useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Campo } from '@/componentes/campo';
 import { Alerta, Carregando } from '@/componentes/pagina';
@@ -77,6 +77,9 @@ function Ficha({ produto, embalagens }: { produto: Produto; embalagens: Embalage
   const { salvar } = useSalvarProduto(produto.id);
   const [paxTexto, setPaxTexto] = useState(String(PAX_BASE_DA_PLANILHA));
   const [nova, setNova] = useState(false);
+  // Ao abrir ou fechar a janela, o aviso de erro do salvamento anterior não fica para trás.
+  const { reset: limparErroDaEmbalagem } = salvarEmbalagem;
+  useEffect(() => limparErroDaEmbalagem(), [nova, limparErroDaEmbalagem]);
 
   // "Sem embalagem" (embalagemId vazio) não acha nenhuma: vale 0.
   const embalagem = embalagens.find((e) => e.id === produto.embalagemId);

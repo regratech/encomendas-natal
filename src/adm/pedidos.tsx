@@ -28,7 +28,7 @@ export function Pedidos() {
         <p className="cartao p-5">Nenhum pedido ainda.</p>
       ) : (
         <>
-          <div className="-mx-4 mb-5 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:-mx-6 sm:px-6 [&::-webkit-scrollbar]:hidden">
+          <div role="group" aria-label="Grupos de pedidos" className="-mx-4 mb-5 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:-mx-6 sm:px-6 [&::-webkit-scrollbar]:hidden">
             {GRUPOS_DE_PEDIDOS.map((g) => {
               const escolhido = g === grupo;
               return (
@@ -60,7 +60,7 @@ export function Pedidos() {
                 <span>Data</span>
                 <span className="text-right">Total</span>
                 <span>Pagamento</span>
-                <span>Pedido</span>
+                <span>Entrega</span>
               </div>
               <ul className="grid gap-3 md:gap-0">
                 {doGrupo.map((p) => (

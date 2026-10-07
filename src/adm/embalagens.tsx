@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Box } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Cabecalho, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { useEmbalagens, useProdutos } from '@/dados/consultas';
@@ -47,6 +47,9 @@ export function Embalagens() {
   const salvar = useSalvarEmbalagem();
   // `null` = fechado; `'nova'` = cadastro; senão, a embalagem sendo editada.
   const [aberto, setAberto] = useState<Embalagem | 'nova' | null>(null);
+  // Ao abrir ou fechar a janela, o aviso de erro do salvamento anterior não fica para trás.
+  const { reset } = salvar;
+  useEffect(() => reset(), [aberto, reset]);
 
   return (
     <>
