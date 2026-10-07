@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/componentes/
 import { useEmbalagens, useProdutos } from '@/dados/consultas';
 import { formatarReais } from '@/dominio/dinheiro';
 import { montarItem, rotuloDaQuantidade, totais, type ItemDoPedido } from '@/dominio/pedidos';
+import { estaAVenda } from '@/dominio/produtos';
 
 /** A loja vende só por unidade; `modo` fica na linha guardada para o formato não mudar. */
 export interface LinhaDaSacola {
@@ -69,22 +70,30 @@ export function useSacola(): ContextoDaSacola {
   return c;
 }
 
-/** Monta os itens com os preços atuais; produtos que saíram do catálogo ficam de fora. */
-export function useItensDaSacola(): { itens: ItemDoPedido[]; subtotal: number; total: number; carregando: boolean } {
+/**
+ * Monta os itens com os preços atuais; produtos que saíram do catálogo ou esgotaram ficam de fora.
+ * `esgotados`: os ids das linhas guardadas cujo produto esgotou (o Finalizar as tira da sacola, com aviso).
+ */
+export function useItensDaSacola(): { itens: ItemDoPedido[]; subtotal: number; total: number; carregando: boolean; esgotados: string[] } {
   const { linhas } = useSacola();
   const produtos = useProdutos();
   const embalagens = useEmbalagens();
   return useMemo(() => {
     const itens: ItemDoPedido[] = [];
+    const esgotados: string[] = [];
     const carregando = produtos.isLoading || embalagens.isLoading;
     // Sem as duas listas o preço sairia sem a embalagem: não monta nada.
-    if (!produtos.data || !embalagens.data) return { itens, subtotal: 0, total: 0, carregando };
+    if (!produtos.data || !embalagens.data) return { itens, subtotal: 0, total: 0, carregando, esgotados };
     for (const l of linhas) {
       const p = produtos.data.find((x) => x.id === l.produtoId);
       if (!p) continue;
+      if (!estaAVenda(p)) {
+        esgotados.push(p.id);
+        continue;
+      }
       itens.push(montarItem(p, embalagens.data.find((e) => e.id === p.embalagemId), l.modo, l.quantidade));
     }
-    return { itens, ...totais(itens), carregando };
+    return { itens, ...totais(itens), carregando, esgotados };
   }, [linhas, produtos.data, embalagens.data, produtos.isLoading, embalagens.isLoading]);
 }
 

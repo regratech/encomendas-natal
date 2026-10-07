@@ -10,7 +10,7 @@ import type { ProdutoComCusto } from '@/dados/consultas';
 import type { Embalagem } from '@/dominio/produtos';
 import { cn } from '@/lib/utils';
 import { CAMPOS_DE_PRECO, CampoDePreco, SeletorDeEmbalagem, type CampoEditavel } from './campo-de-preco';
-import { useSalvarProduto } from './usar-salvar-produto';
+import { useAvisoDeSair, useRascunhoDoProduto } from './rascunho-do-produto';
 
 /**
  * O desenho da janela de detalhes dos Adicionais do Gerador de Cardápio (a preferida da dona): fundo creme, seções em
@@ -87,8 +87,8 @@ function RotuloEditavel({ para, children }: { para: string; children: ReactNode 
   );
 }
 
-/** Linha com campo (✎): compacto, à direita; salva ao sair, se válido e mudado. */
-function LinhaEditavel({ campo, valor, aoSalvar }: { campo: CampoEditavel; valor: number; aoSalvar(n: number): void }) {
+/** Linha com campo (✎): compacto, à direita; o valor fica no rascunho até Salvar. */
+function LinhaEditavel({ campo, rascunho: r }: { campo: CampoEditavel; rascunho: ReturnType<typeof useRascunhoDoProduto> }) {
   const id = useId();
   return (
     <tr className={ESTILO.linha}>
@@ -97,39 +97,44 @@ function LinhaEditavel({ campo, valor, aoSalvar }: { campo: CampoEditavel; valor
       </th>
       <td className="py-1.5 text-right align-middle">
         <span className="inline-flex flex-col items-end">
-          <CampoDePreco id={id} compacto campo={campo} valor={valor} aoSalvar={aoSalvar} />
+          <CampoDePreco id={id} compacto campo={campo} texto={r.textos[campo]} aoMudar={r.mudar(campo)} erro={r.erros[campo]} mostrarErro={r.mostrarErros} />
         </span>
       </td>
     </tr>
   );
 }
 
-/** A janela de um produto na aba Produtos: as informações da planilha em três seções; Por pax, Peso unitário, % de venda e embalagem se editam ali. */
-export function JanelaDoProduto({ produto: p, embalagens, aoFechar }: { produto: ProdutoComCusto; embalagens: Embalagem[]; aoFechar(): void }) {
-  const { salvar, salvo } = useSalvarProduto(p.id);
+/**
+ * A janela de um produto na aba Produtos: as informações da planilha em três seções; Por pax, Peso unitário, % de venda e
+ * embalagem se editam num rascunho (os valores calculados acompanham) e só se gravam em Salvar. Fechar com mudanças pergunta.
+ */
+export function JanelaDoProduto({ produto: guardado, embalagens, aoFechar }: { produto: ProdutoComCusto; embalagens: Embalagem[]; aoFechar(): void }) {
+  const r = useRascunhoDoProduto(guardado);
+  const { pedirParaSair, aviso } = useAvisoDeSair(r.mudou);
+  const p = r.produto;
   const idDaEmbalagem = useId();
   const l = linhaDaPlanilha(p, embalagens.find((e) => e.id === p.embalagemId));
   const qtdeTotal = PAX_BASE_DA_PLANILHA * p.porPax;
-  const mudar = (campo: CampoEditavel) => (n: number) => salvar.mutate({ [campo]: n });
+  const fechar = () => pedirParaSair(aoFechar);
 
   return (
-    <Dialog open onOpenChange={(aberta) => !aberta && aoFechar()}>
+    <Dialog open onOpenChange={(aberta) => !aberta && fechar()}>
       <DialogContent aria-describedby={undefined} className={ESTILO.janela}>
         <div className={ESTILO.conteudo}>
           <DialogHeader className="gap-1 pr-10 text-left">
             <p className="sobretitulo">{p.categoria}</p>
             <DialogTitle className="text-2xl leading-tight">{p.nome}</DialogTitle>
             <p role="status" className="h-4 text-[12px] font-semibold leading-4 text-success">
-              {salvo ? 'Salvo' : ''}
+              {r.salvo ? 'Salvo' : ''}
             </p>
-            {salvar.isError && <p className="text-[12px] text-destructive">Não foi possível salvar.</p>}
+            {r.falhou && <p className="text-[12px] text-destructive">Não foi possível salvar.</p>}
           </DialogHeader>
 
           <Secao titulo="Quantidades" icone={Scale}>
             <Linha rotulo="UND">{p.unidade}</Linha>
-            <LinhaEditavel key={`pp-${p.porPax}`} campo="porPax" valor={p.porPax} aoSalvar={mudar('porPax')} />
+            <LinhaEditavel campo="porPax" rascunho={r} />
             <Linha rotulo={`Qtde total (PAX ${PAX_BASE_DA_PLANILHA})`}>{numeroBR(qtdeTotal, 2)}</Linha>
-            <LinhaEditavel key={`pu-${p.pesoUnitario}`} campo="pesoUnitario" valor={p.pesoUnitario} aoSalvar={mudar('pesoUnitario')} />
+            <LinhaEditavel campo="pesoUnitario" rascunho={r} />
             <Linha rotulo="Total">{numeroBR(qtdeTotal * p.pesoUnitario, 0)} g</Linha>
             <Linha rotulo="FC">1</Linha>
             <Linha rotulo="Peso da receita">{numeroBR(p.pesoReceita, 0)} g</Linha>
@@ -147,7 +152,7 @@ export function JanelaDoProduto({ produto: p, embalagens, aoFechar }: { produto:
               {formatarReais(l.custo)}
             </Linha>
             <Linha rotulo="Mark up">{l.markup === null ? '—' : numeroBR(l.markup, 2, 2)}</Linha>
-            <LinhaEditavel key={`pv-${p.percentualVenda}`} campo="percentualVenda" valor={p.percentualVenda} aoSalvar={mudar('percentualVenda')} />
+            <LinhaEditavel campo="percentualVenda" rascunho={r} />
             <Linha rotulo="Lucro por item">{formatarReais(l.lucro)}</Linha>
           </Secao>
 
@@ -162,8 +167,8 @@ export function JanelaDoProduto({ produto: p, embalagens, aoFechar }: { produto:
                   id={idDaEmbalagem}
                   className="campo-caixa h-8 w-full max-w-[15rem] px-2 py-0 text-[13px]"
                   embalagens={embalagens}
-                  valor={p.embalagemId}
-                  aoMudar={(id) => salvar.mutate({ embalagemId: id })}
+                  valor={r.embalagemId}
+                  aoMudar={r.mudarEmbalagem}
                 />
               </td>
             </tr>
@@ -185,10 +190,16 @@ export function JanelaDoProduto({ produto: p, embalagens, aoFechar }: { produto:
           ) : (
             <span />
           )}
-          <Button variant="outline" onClick={aoFechar}>
-            Fechar
-          </Button>
+          <span className="flex gap-2">
+            <Button variant="outline" onClick={fechar}>
+              Fechar
+            </Button>
+            <Button onClick={r.salvar} disabled={!r.mudou || r.salvando}>
+              Salvar
+            </Button>
+          </span>
         </DialogFooter>
+        {aviso}
       </DialogContent>
     </Dialog>
   );

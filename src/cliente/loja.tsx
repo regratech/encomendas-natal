@@ -1,6 +1,6 @@
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { useEmbalagens, useProdutos } from '@/dados/consultas';
-import { CATEGORIAS } from '@/dominio/produtos';
+import { CATEGORIAS, estaAVenda } from '@/dominio/produtos';
 import { CartaoDoProduto } from './cartao-do-produto';
 
 export function Loja() {
@@ -9,7 +9,11 @@ export function Loja() {
 
   const erro = produtos.isError || embalagens.isError;
   const pronto = !!produtos.data && !!embalagens.data;
-  const secoes = CATEGORIAS.map((categoria) => ({ categoria, itens: (pronto ? produtos.data : []).filter((p) => p.categoria === categoria) })).filter((s) => s.itens.length > 0);
+  // Esgotados ficam no fim da categoria (a ordem entre os outros não muda).
+  const secoes = CATEGORIAS.map((categoria) => {
+    const daCategoria = (pronto ? produtos.data : []).filter((p) => p.categoria === categoria);
+    return { categoria, itens: [...daCategoria.filter(estaAVenda), ...daCategoria.filter((p) => !estaAVenda(p))] };
+  }).filter((s) => s.itens.length > 0);
 
   return (
     <>

@@ -3,6 +3,7 @@ import { useEffect, useId, useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Campo } from '@/componentes/campo';
 import { Alerta, Carregando } from '@/componentes/pagina';
+import { Button } from '@/componentes/ui/button';
 import { useEmbalagens, useProdutos, type ProdutoComCusto } from '@/dados/consultas';
 import { PAX_BASE_DA_PLANILHA } from '@/dados/semente';
 import { formatarReais, lerNumero, numeroBR } from '@/dominio/dinheiro';
@@ -11,7 +12,7 @@ import type { Embalagem } from '@/dominio/produtos';
 import { CAMPOS_DE_PRECO, CampoDePreco, SeletorDeEmbalagem, type CampoEditavel } from './campo-de-preco';
 import { mensagemDoErro, useSalvarEmbalagem } from './embalagens';
 import { FormularioEmbalagem, JanelaDaEmbalagem } from './formulario-embalagem';
-import { useSalvarProduto } from './usar-salvar-produto';
+import { useAvisoDeSair, useRascunhoDoProduto } from './rascunho-do-produto';
 
 /** Linha de grupo da tabela (Quantidades, Custo e margem, Venda). */
 function Grupo({ children }: { children: ReactNode }) {
@@ -46,8 +47,8 @@ function RotuloEditavel({ para, children }: { para: string; children: ReactNode 
   );
 }
 
-/** Linha com campo (✎): o campo de preço, que só salva ao sair, se válido e mudado. */
-function LinhaEditavel({ campo, valor, aoSalvar }: { campo: CampoEditavel; valor: number; aoSalvar(n: number): void }) {
+/** Linha com campo (✎): o campo de preço; o valor fica no rascunho até Salvar. */
+function LinhaEditavel({ campo, rascunho: r }: { campo: CampoEditavel; rascunho: ReturnType<typeof useRascunhoDoProduto> }) {
   const id = useId();
   return (
     <tr className="border-t border-border/60 bg-accent/20">
@@ -55,13 +56,16 @@ function LinhaEditavel({ campo, valor, aoSalvar }: { campo: CampoEditavel; valor
         <RotuloEditavel para={id}>{CAMPOS_DE_PRECO[campo].nome}</RotuloEditavel>
       </th>
       <td className="px-4 py-2 text-right">
-        <CampoDePreco id={id} campo={campo} valor={valor} aoSalvar={aoSalvar} />
+        <CampoDePreco id={id} campo={campo} texto={r.textos[campo]} aoMudar={r.mudar(campo)} erro={r.erros[campo]} mostrarErro={r.mostrarErros} />
       </td>
     </tr>
   );
 }
 
-/** `/adm/produtos/:id`: o produto em tabela, nas colunas da planilha; só três campos de preço e a embalagem são editáveis. */
+/**
+ * `/adm/produtos/:id`: o produto em tabela, nas colunas da planilha; só três campos de preço e a embalagem são editáveis,
+ * num rascunho que se grava em Salvar. Sair com mudanças pergunta.
+ */
 export function ProdutoAdm() {
   const { id = '' } = useParams();
   const produtos = useProdutos();
@@ -72,9 +76,11 @@ export function ProdutoAdm() {
   return <Ficha produto={produto} embalagens={embalagens.data} />;
 }
 
-function Ficha({ produto, embalagens }: { produto: ProdutoComCusto; embalagens: Embalagem[] }) {
+function Ficha({ produto: guardado, embalagens }: { produto: ProdutoComCusto; embalagens: Embalagem[] }) {
   const salvarEmbalagem = useSalvarEmbalagem();
-  const { salvar } = useSalvarProduto(produto.id);
+  const r = useRascunhoDoProduto(guardado);
+  const { aviso } = useAvisoDeSair(r.mudou);
+  const produto = r.produto;
   const [paxTexto, setPaxTexto] = useState(String(PAX_BASE_DA_PLANILHA));
   const [nova, setNova] = useState(false);
   // Ao abrir ou fechar a janela, o aviso de erro do salvamento anterior não fica para trás.
@@ -87,7 +93,6 @@ function Ficha({ produto, embalagens }: { produto: ProdutoComCusto; embalagens: 
   const pax = lidoPax !== null && Number.isInteger(lidoPax) && lidoPax >= 1 ? lidoPax : null;
   const qtdeTotal = pax === null ? null : pax * produto.porPax;
   const linha = linhaDaPlanilha(produto, embalagem);
-  const mudar = (campo: CampoEditavel) => (n: number) => salvar.mutate({ [campo]: n });
 
   return (
     <div className="mx-auto mt-8 grid max-w-xl gap-4">
@@ -128,9 +133,9 @@ function Ficha({ produto, embalagens }: { produto: ProdutoComCusto; embalagens: 
           <tbody>
             <Grupo>Quantidades</Grupo>
             <Linha rotulo="UND">{produto.unidade}</Linha>
-            <LinhaEditavel key={`pp-${produto.porPax}`} campo="porPax" valor={produto.porPax} aoSalvar={mudar('porPax')} />
+            <LinhaEditavel campo="porPax" rascunho={r} />
             <Linha rotulo="Qtde total">{qtdeTotal === null ? '—' : numeroBR(qtdeTotal, 2)}</Linha>
-            <LinhaEditavel key={`pu-${produto.pesoUnitario}`} campo="pesoUnitario" valor={produto.pesoUnitario} aoSalvar={mudar('pesoUnitario')} />
+            <LinhaEditavel campo="pesoUnitario" rascunho={r} />
             <Linha rotulo="Total">{qtdeTotal === null ? '—' : `${numeroBR(qtdeTotal * produto.pesoUnitario, 0)} g`}</Linha>
             <Linha rotulo="FC">1</Linha>
             <Linha rotulo="Peso da receita">{numeroBR(produto.pesoReceita, 0)} g</Linha>
@@ -147,7 +152,7 @@ function Ficha({ produto, embalagens }: { produto: ProdutoComCusto; embalagens: 
               {formatarReais(linha.custo)}
             </Linha>
             <Linha rotulo="Mark up">{linha.markup === null ? '—' : numeroBR(linha.markup, 2, 2)}</Linha>
-            <LinhaEditavel key={`pv-${produto.percentualVenda}`} campo="percentualVenda" valor={produto.percentualVenda} aoSalvar={mudar('percentualVenda')} />
+            <LinhaEditavel campo="percentualVenda" rascunho={r} />
             <Linha rotulo="Lucro por item">{formatarReais(linha.lucro)}</Linha>
 
             <Grupo>Venda</Grupo>
@@ -163,8 +168,8 @@ function Ficha({ produto, embalagens }: { produto: ProdutoComCusto; embalagens: 
                   id="embalagem-do-produto"
                   className="campo-caixa h-9 w-full text-sm"
                   embalagens={embalagens}
-                  valor={produto.embalagemId}
-                  aoMudar={(id) => salvar.mutate({ embalagemId: id })}
+                  valor={r.embalagemId}
+                  aoMudar={r.mudarEmbalagem}
                 />
                 <button
                   type="button"
@@ -185,7 +190,16 @@ function Ficha({ produto, embalagens }: { produto: ProdutoComCusto; embalagens: 
           </tbody>
         </table>
       </div>
-      {salvar.isError && <Alerta>Não foi possível salvar.</Alerta>}
+      <div className="flex items-center justify-end gap-3">
+        <p role="status" className="text-[13px] font-semibold text-success">
+          {r.salvo ? 'Salvo' : ''}
+        </p>
+        <Button onClick={r.salvar} disabled={!r.mudou || r.salvando}>
+          Salvar
+        </Button>
+      </div>
+      {r.falhou && <Alerta>Não foi possível salvar.</Alerta>}
+      {aviso}
 
       <JanelaDaEmbalagem aberta={nova} titulo="Nova embalagem" aoFechar={() => setNova(false)}>
         {nova && (
@@ -197,8 +211,8 @@ function Ficha({ produto, embalagens }: { produto: ProdutoComCusto; embalagens: 
                 { embalagem: e },
                 {
                   onSuccess: () => {
-                    // só a mudança: o produto daqui tem o custo calculado, que não se grava
-                    salvar.mutate({ embalagemId: e.id });
+                    // a nova embalagem entra no rascunho; o produto se grava em Salvar
+                    r.mudarEmbalagem(e.id);
                     setNova(false);
                   },
                 },

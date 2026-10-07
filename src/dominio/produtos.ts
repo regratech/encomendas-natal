@@ -15,6 +15,21 @@ export interface Produto {
   percentualVenda: number; // M — editável no ADM
   embalagemId: string;
   receitaId?: string; // id em receitas.json
+  ativo?: boolean; // false = esgotado; ausente (produtos já guardados) = à venda
+}
+
+/** Produto à venda (não esgotado). Sem `ativo` guardado, está à venda. */
+export const estaAVenda = (p: Pick<Produto, 'ativo'>) => p.ativo !== false;
+
+/** O id de um produto novo: o mesmo slug que a semente usa (scripts/extrair-semente.mjs). */
+export function slugDoNome(nome: string): string {
+  return nome
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
 }
 
 export interface Embalagem {

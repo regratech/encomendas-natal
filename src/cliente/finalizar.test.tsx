@@ -202,6 +202,34 @@ describe('finalizar encomenda', () => {
     expect(screen.queryByLabelText('CEP')).toBeNull();
   });
 
+  it('itens esgotados saem da sacola ao finalizar, com um aviso curto', async () => {
+    const { repos } = await preparar({ sacola: false });
+    const beef = (await repos.produtos.listar()).find((p) => p.id === 'beef-wellington')!;
+    await repos.produtos.salvar({ ...beef, ativo: false });
+    localStorage.setItem(
+      'encomendas:sacola',
+      JSON.stringify([
+        { produtoId: TORTA, modo: 'unidades', quantidade: 1 },
+        { produtoId: 'beef-wellington', modo: 'unidades', quantidade: 2 },
+      ]),
+    );
+    renderizarApp('/finalizar', { repositorios: repos });
+    expect(await screen.findByText('Alguns itens esgotaram e saíram da sacola.')).toBeInTheDocument();
+    expect(await screen.findByLabelText('Nome completo')).toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem('encomendas:sacola') ?? '[]')).toEqual([{ produtoId: TORTA, modo: 'unidades', quantidade: 1 }]);
+  });
+
+  it('se todos os itens esgotaram, avisa e oferece voltar à loja', async () => {
+    const u = userEvent.setup();
+    const { repos } = await preparar();
+    const torta = (await repos.produtos.listar()).find((p) => p.id === TORTA)!;
+    await repos.produtos.salvar({ ...torta, ativo: false });
+    renderizarApp('/finalizar', { repositorios: repos });
+    expect(await screen.findByText('Alguns itens esgotaram e saíram da sacola.')).toBeInTheDocument();
+    await u.click(screen.getByRole('link', { name: 'Voltar à loja' }));
+    expect(await screen.findByRole('heading', { name: 'Encomendas de Natal' })).toBeInTheDocument();
+  });
+
   it('sacola vazia volta para a loja', async () => {
     const { repos } = await preparar({ sacola: false });
     renderizarApp('/finalizar', { repositorios: repos });

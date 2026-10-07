@@ -1,8 +1,9 @@
 import { ChevronDown } from 'lucide-react';
-import { useRef, useState } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useSessaoCliente } from '@/autenticacao/sessao';
-import { Cabecalho, Carregando } from '@/componentes/pagina';
+import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
+import { Button } from '@/componentes/ui/button';
 import { TrilhaDePassos } from '@/componentes/trilha-de-passos';
 import { useConfiguracao } from '@/dados/consultas';
 import { useRepositorios } from '@/dados/contexto';
@@ -27,8 +28,8 @@ const ENDERECO_VAZIO: Endereco = { cep: '', logradouro: '', numero: '', compleme
 export function Finalizar() {
   const { conta, atualizar } = useSessaoCliente();
   const { pedidos } = useRepositorios();
-  const { limpar } = useSacola();
-  const { itens, subtotal, total, carregando } = useItensDaSacola();
+  const { limpar, definir } = useSacola();
+  const { itens, subtotal, total, carregando, esgotados } = useItensDaSacola();
   const configuracao = useConfiguracao();
   const navegar = useNavigate();
 
@@ -42,10 +43,29 @@ export function Finalizar() {
   const [erro, setErro] = useState('');
   // Depois de registrar, a sacola esvazia: isso não pode mandar de volta para a loja.
   const concluido = useRef(false);
+  // Itens que esgotaram depois de entrar na sacola saem dela aqui, com um aviso curto.
+  const [saiuEsgotado, setSaiuEsgotado] = useState(false);
+  useEffect(() => {
+    if (esgotados.length === 0) return;
+    for (const id of esgotados) definir(id, 0);
+    setSaiuEsgotado(true);
+  }, [esgotados, definir]);
 
   if (!conta) return null;
   if (carregando) return <Carregando />;
-  if (itens.length === 0 && !enviando && !concluido.current) return <Navigate to="/" replace />;
+  const avisoDeEsgotados = (saiuEsgotado || esgotados.length > 0) && <Alerta tipo="aviso">Alguns itens esgotaram e saíram da sacola.</Alerta>;
+  if (itens.length === 0 && !enviando && !concluido.current) {
+    if (!avisoDeEsgotados) return <Navigate to="/" replace />;
+    return (
+      <>
+        <Cabecalho titulo="Finalizar encomenda" />
+        {avisoDeEsgotados}
+        <Button asChild variant="outline">
+          <Link to="/">Voltar à loja</Link>
+        </Button>
+      </>
+    );
+  }
 
   async function confirmar() {
     if (!conta || enviando) return;
@@ -79,6 +99,7 @@ export function Finalizar() {
   return (
     <>
       <Cabecalho titulo="Finalizar encomenda" />
+      {avisoDeEsgotados}
       <TrilhaDePassos rotulo="Passos da encomenda" passos={PASSOS} atual={passo} aoEscolher={(n) => n < passo && setPasso(n)} />
       <div className="mt-2 lg:grid lg:grid-cols-[1fr_340px] lg:items-start lg:gap-8">
         <div className="mb-4 lg:hidden">
