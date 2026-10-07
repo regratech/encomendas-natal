@@ -6,12 +6,14 @@ import { cn } from '@/lib/utils';
 /**
  * Barra do topo das duas áreas: na loja (cliente), só a logo; na administração, o ☰ (`esquerda`), a logo e o selo
  * "Administração". A logo sempre leva ao início da área (loja → "/", ADM → "/adm/pedidos").
+ * No cliente, a logo fica colada à esquerda e as ações (`direita`) coladas à direita, em qualquer largura, nas mesmas
+ * bordas do conteúdo da página (mesmo recuo lateral e mesma largura máxima do `main`).
  */
 export function Topo(props: { area: 'cliente' | 'adm'; direita?: ReactNode; esquerda?: ReactNode }) {
   const { area, direita, esquerda } = props;
   return (
     <header className="print:hidden sticky top-0 z-30 h-16 border-b border-border/80 bg-card/95 backdrop-blur">
-      <div className={cn('flex h-full min-w-0 items-center gap-2 px-4 sm:gap-3 sm:px-6', area === 'cliente' && 'mx-auto max-w-5xl')}>
+      <div className={cn('flex h-full w-full min-w-0 items-center gap-2 px-4 sm:gap-3 sm:px-6', area === 'cliente' && 'mx-auto max-w-5xl justify-between')}>
         {esquerda}
         <Link
           to={area === 'adm' ? '/adm/pedidos' : '/'}
@@ -24,7 +26,11 @@ export function Topo(props: { area: 'cliente' | 'adm'; direita?: ReactNode; esqu
         {area === 'adm' && (
           <span className="min-w-0 truncate rounded-full bg-foreground px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-background">Administração</span>
         )}
-        {direita && <div className="ml-auto shrink-0">{direita}</div>}
+        {(direita || area === 'cliente') && (
+          <div data-acoes-do-topo className="ml-auto flex shrink-0 items-center justify-end">
+            {direita}
+          </div>
+        )}
       </div>
     </header>
   );
