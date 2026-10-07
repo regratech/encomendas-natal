@@ -165,7 +165,7 @@ function Ficha({ produto: guardado, embalagens }: { produto: ProdutoComCusto; em
               <td className="px-4 py-2 text-right max-sm:block">
                 <SeletorDeEmbalagem
                   id="embalagem-do-produto"
-                  className="campo-caixa h-9 w-full text-sm"
+                  compacto
                   embalagens={embalagens}
                   valor={r.embalagemId}
                   aoMudar={r.mudarEmbalagem}

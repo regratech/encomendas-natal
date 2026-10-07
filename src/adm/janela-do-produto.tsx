@@ -165,7 +165,8 @@ export function JanelaDoProduto({ produto: guardado, embalagens, aoFechar }: { p
               <td className="py-1.5 text-right align-middle">
                 <SeletorDeEmbalagem
                   id={idDaEmbalagem}
-                  className="campo-caixa h-8 w-full max-w-[15rem] px-2 py-0 text-[13px]"
+                  compacto
+                  classeDoContorno="max-w-[15rem]"
                   embalagens={embalagens}
                   valor={r.embalagemId}
                   aoMudar={r.mudarEmbalagem}

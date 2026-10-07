@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Campo } from '@/componentes/campo';
 import { Label } from '@/componentes/ui/label';
+import { Seletor } from '@/componentes/ui/seletor';
 import { buscarCep, CEP_NAO_ENCONTRADO } from '@/dados/cep';
 import { errosDoEndereco, mascararCep, UFS, type Endereco } from '@/dominio/contas';
 
@@ -57,9 +58,9 @@ export function CamposDoEndereco(props: { valor: Endereco; aoMudar(e: Endereco):
         <Campo rotulo="Cidade" autoComplete="address-level2" value={valor.cidade} onChange={(e) => mudar('cidade', e.target.value)} erro={erros.cidade} />
         <div className="space-y-1.5">
           <Label htmlFor={idEstado}>Estado</Label>
-          <select
+          <Seletor
             id={idEstado}
-            className="campo-caixa px-2.5"
+            className="pl-3 pr-8"
             autoComplete="address-level1"
             value={valor.uf}
             onChange={(e) => mudar('uf', e.target.value)}
@@ -72,7 +73,7 @@ export function CamposDoEndereco(props: { valor: Endereco; aoMudar(e: Endereco):
                 {uf}
               </option>
             ))}
-          </select>
+          </Seletor>
           {erros.uf && (
             <p id={`${idEstado}-erro`} className="text-[13px] text-destructive">
               {erros.uf}

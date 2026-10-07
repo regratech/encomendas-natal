@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ListChecks, Printer, ShoppingCart } from 'lucide-react';
+import { CalendarDays, ListChecks, Printer, ShoppingCart } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
+import { Seletor } from '@/componentes/ui/seletor';
 import { invalidarCompras, useFaltasDaProducao, useListaDeCompras, usePrecos, useProdutos, useReceitas } from '@/dados/consultas';
 import { useRepositorios } from '@/dados/contexto';
 import { dataLocal, formatarDataCurta } from '@/dominio/agenda';
@@ -116,14 +117,14 @@ export function Producao() {
       <div className="cartao mb-5 flex flex-wrap items-end gap-x-6 gap-y-3 p-4 print:hidden">
         <label className="grid gap-1.5 text-sm font-medium">
           Data
-          <select className="campo-caixa numeros min-w-[12rem]" value={valor} onChange={(e) => setEscolhida(e.target.value)}>
+          <Seletor className="numeros" classeDoContorno="min-w-[12rem]" icone={<CalendarDays />} value={valor} onChange={(e) => setEscolhida(e.target.value)}>
             {datas.map((d) => (
               <option key={d} value={d}>
                 {formatarDataCurta(d)}
               </option>
             ))}
             {(temSemData || !datas.length) && <option value={SEM_DATA}>Sem data</option>}
-          </select>
+          </Seletor>
         </label>
         <label className="flex min-h-10 items-center gap-2 text-sm font-medium">
           <input type="checkbox" className="h-4 w-4 accent-primary" checked={soConfirmados} onChange={(e) => setSoConfirmados(e.target.checked)} />

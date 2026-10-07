@@ -7,6 +7,7 @@ import { useLixeira } from '@/adm/usar-lixeira';
 import { dataCurta } from '@/cliente/meus-pedidos';
 import { Alerta, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
+import { Seletor } from '@/componentes/ui/seletor';
 import { Label } from '@/componentes/ui/label';
 import { Voltar } from '@/componentes/voltar';
 import { useConfiguracao, useVeiculos } from '@/dados/consultas';
@@ -54,13 +55,13 @@ function SeletorDeSituacao(props: {
     <div className="space-y-1.5">
       <Label htmlFor={id}>{rotulo}</Label>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <select id={id} className="campo-caixa" value={valor} disabled={desativado} onChange={(e) => aoMudar(e.target.value)}>
+        <Seletor id={id} value={valor} disabled={desativado} onChange={(e) => aoMudar(e.target.value)}>
           {opcoes.map((o) => (
             <option key={o} value={o}>
               {o}
             </option>
           ))}
-        </select>
+        </Seletor>
         <span role="status" className="w-12 shrink-0 text-[13px] font-semibold text-success">
           {salvo ? 'Salvo' : ''}
         </span>

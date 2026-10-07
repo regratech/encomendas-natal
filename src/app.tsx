@@ -81,8 +81,9 @@ function LayoutCliente() {
 function BotaoSairDoAdm({ sair }: { sair(): void }) {
   const sairComGuarda = useSairComGuarda();
   return (
-    <Button variant="ghost" size="sm" onClick={() => sairComGuarda(sair)}>
-      Sair
+    <Button variant="ghost" size="sm" onClick={() => sairComGuarda(sair)} aria-label="Sair">
+      <LogOut aria-hidden />
+      <span className="hidden sm:inline">Sair</span>
     </Button>
   );
 }

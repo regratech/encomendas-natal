@@ -1,5 +1,5 @@
-import { SeletorDeQuantidade } from '@/componentes/seletor-de-quantidade';
 import { Button } from '@/componentes/ui/button';
+import { CampoQuantidade } from '@/componentes/ui/campo-quantidade';
 import { arredondar, formatarReais } from '@/dominio/dinheiro';
 import { valorUnitario } from '@/dominio/precificacao';
 import type { Embalagem, Produto } from '@/dominio/produtos';
@@ -25,7 +25,7 @@ export function LinhaDoProduto({ produto, embalagem }: { produto: Produto; embal
       </div>
       <div className="flex min-w-[7.75rem] shrink-0 justify-end">
         {linha ? (
-          <SeletorDeQuantidade valor={linha.quantidade} aoMudar={(n) => definir(produto.id, n)} />
+          <CampoQuantidade compacto valor={linha.quantidade} aoMudar={(n) => definir(produto.id, n)} />
         ) : (
           <Button size="sm" className="w-full" onClick={() => definir(produto.id, 1)}>
             Adicionar
