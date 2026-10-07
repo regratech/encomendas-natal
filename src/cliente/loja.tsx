@@ -1,17 +1,13 @@
 import { useEffect } from 'react';
-import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
-import { useAgenda, useEmbalagens, useProdutos } from '@/dados/consultas';
-import { encomendasEncerradas } from '@/dominio/agenda';
+import { Alerta, Carregando } from '@/componentes/pagina';
+import { useEmbalagens, useProdutos } from '@/dados/consultas';
 import { CATEGORIAS, estaAVenda } from '@/dominio/produtos';
-import { relogio } from '@/lib/relogio';
 import { LinhaDoProduto } from './linha-do-produto';
 import { AVISO_DE_ESGOTADOS, useSacola } from './sacola';
 
 export function Loja() {
   const produtos = useProdutos();
   const embalagens = useEmbalagens();
-  const agenda = useAgenda();
-  const encerradas = !!agenda.data && encomendasEncerradas(agenda.data, relogio.agora());
   const { saiuEsgotado, dispensarAviso } = useSacola();
   // O aviso de itens esgotados vale para esta visita à loja.
   useEffect(() => dispensarAviso, [dispensarAviso]);
@@ -26,9 +22,10 @@ export function Loja() {
 
   return (
     <>
-      <Cabecalho titulo="Encomendas de Natal" />
+      {/* a loja mostra só a logo no topo; o título fica para leitores de tela */}
+      <h1 className="sr-only">Produtos</h1>
+      <div className="h-6" aria-hidden />
       <div className="mx-auto max-w-2xl">
-        {encerradas && <Alerta tipo="aviso">Encomendas encerradas.</Alerta>}
         {saiuEsgotado && <Alerta tipo="aviso">{AVISO_DE_ESGOTADOS}</Alerta>}
         {pronto ? null : erro ? null : <Carregando />}
         {erro && <Alerta>Não foi possível carregar os produtos.</Alerta>}

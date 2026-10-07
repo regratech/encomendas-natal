@@ -38,10 +38,11 @@ async function criarPedido(repos: Repositorios, extra: Partial<NovoPedido> = {})
 beforeEach(() => vi.spyOn(relogio, 'agora').mockReturnValue(new Date(2026, 11, 20, 10)));
 afterEach(() => vi.restoreAllMocks());
 
-const abas = () => within(screen.getByRole('navigation', { name: 'Áreas da administração' })).getAllByRole('link').map((l) => l.textContent);
+/** O item do menu lateral da página aberta. */
+const itemAtual = () => within(screen.getByRole('navigation', { name: 'Áreas da administração' })).getByRole('link', { current: 'page' });
 
 describe('ADM: Produção', () => {
-  it('a aba Produção vem depois de Agenda; soma os produtos da data e lista os ingredientes da receita escalada', async () => {
+  it('no menu, Produção → Ingredientes fica destacado; soma os produtos da data e lista os ingredientes da receita escalada', async () => {
     const u = userEvent.setup();
     const repos = criarRepositoriosLocais(localStorage);
     await criarPedido(repos);
@@ -53,7 +54,7 @@ describe('ADM: Produção', () => {
     await entrarNoAdm(u);
 
     expect(await screen.findByRole('heading', { name: 'Produção', level: 1 })).toBeInTheDocument();
-    expect(abas().indexOf('Produção')).toBe(abas().indexOf('Agenda') + 1);
+    expect(itemAtual()).toHaveTextContent('Ingredientes');
 
     // começa na próxima data com pedidos (24/12), sem o pedido da lixeira
     const data = screen.getByLabelText('Data') as HTMLSelectElement;
@@ -102,7 +103,8 @@ describe('ADM: Produção', () => {
     await criarPedido(repos, { entrega: undefined });
     const excluido = await criarPedido(repos, { entrega: { tipo: 'entrega', data: '2026-12-22' } });
     await repos.pedidos.excluir(excluido.id);
-    await repos.agenda.salvar({ enderecoRetirada: '', datas: [{ id: 'd', data: '2026-12-23', horarios: [], tipos: ['entrega'] }] });
+    // uma agenda antiga guardada não traz datas
+    localStorage.setItem('encomendas:agenda', JSON.stringify({ enderecoRetirada: '', datas: [{ id: 'd', data: '2026-12-23', horarios: [], tipos: ['entrega'] }] }));
     renderizarApp('/adm/producao', { repositorios: repos });
     await entrarNoAdm(u);
     const data = (await screen.findByLabelText('Data')) as HTMLSelectElement;
@@ -115,7 +117,7 @@ describe('ADM: Produção', () => {
 });
 
 describe('ADM: comanda', () => {
-  it('o detalhe do pedido leva à comanda, sem as abas, com logo, cliente, endereço, itens, total, pagamento e Imprimir', async () => {
+  it('o detalhe do pedido leva à comanda, com o menu fora da impressão, com logo, cliente, endereço, itens, total, pagamento e Imprimir', async () => {
     const u = userEvent.setup();
     const repos = criarRepositoriosLocais(localStorage);
     const p = await criarPedido(repos, {
@@ -133,7 +135,7 @@ describe('ADM: comanda', () => {
     await u.click(await screen.findByRole('link', { name: 'Imprimir comanda' }));
 
     expect(await screen.findByRole('heading', { name: /Comanda #0001/ })).toBeInTheDocument();
-    expect(screen.queryByRole('navigation', { name: 'Áreas da administração' })).not.toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Áreas da administração' }).closest('aside')).toHaveClass('print:hidden');
     const comanda = screen.getByRole('article', { name: 'Comanda' });
     expect(within(comanda).getByAltText('Regra 3')).toBeInTheDocument();
     for (const texto of ['Entrega · qui, 24/12 · 10:00–12:00', 'Ana Souza', '(11) 98765-4321', 'Rua A, 10 - apto 2', '2 unidades', '20 pessoas', 'R$ 400,00', 'Confirmado', 'Sem lactose', 'Fiorino branca · ABC1D23']) {
@@ -146,8 +148,8 @@ describe('ADM: comanda', () => {
   it('na retirada mostra "Retirada" com o endereço de retirada; sem observações nem veículo, não mostra esses campos', async () => {
     const u = userEvent.setup();
     const repos = criarRepositoriosLocais(localStorage);
-    await repos.agenda.salvar({ enderecoRetirada: 'Endereço novo da agenda, 99', datas: [] });
-    // o pedido guarda o endereço de retirada da época, diferente do atual da agenda
+    await repos.configuracao.salvar({ chavePix: '', whatsapp: '', enderecoRetirada: 'Endereço novo da agenda, 99' });
+    // o pedido guarda o endereço de retirada da época, diferente do atual de Configurações
     const p = await criarPedido(repos, { endereco: undefined, entrega: { tipo: 'retirada', data: '2026-12-24', enderecoRetirada: 'Rua da Loja, 5' } });
     renderizarApp(`/adm/pedidos/${p.id}/comanda`, { repositorios: repos });
     await entrarNoAdm(u);
@@ -175,7 +177,7 @@ describe('ADM: comanda, veículo removido', () => {
 });
 
 describe('ADM: Relatório', () => {
-  it('a aba Relatório vem antes de Pagamento; mostra os números do mês, por produto e por situação; o período muda', async () => {
+  it('no menu, Relatório fica destacado; mostra os números do mês, por produto e por situação; o período muda', async () => {
     const u = userEvent.setup();
     const repos = criarRepositoriosLocais(localStorage);
     await criarPedido(repos, { situacaoDoPagamento: 'Confirmado' });
@@ -190,7 +192,7 @@ describe('ADM: Relatório', () => {
     await entrarNoAdm(u);
 
     expect(await screen.findByRole('heading', { name: 'Relatório', level: 1 })).toBeInTheDocument();
-    expect(abas().indexOf('Relatório')).toBe(abas().indexOf('Pagamento') - 1);
+    expect(itemAtual()).toHaveTextContent('Relatório');
     expect((screen.getByLabelText('De') as HTMLInputElement).value).toBe('2026-12-01');
     expect((screen.getByLabelText('Até') as HTMLInputElement).value).toBe('2026-12-31');
 

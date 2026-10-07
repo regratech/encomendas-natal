@@ -1,11 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { Car, ChevronLeft, ChevronRight } from 'lucide-react';
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { AvisarCliente, EscolherVeiculo, nomeDoVeiculo } from '@/adm/escolher-veiculo';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { EscolherVeiculo, nomeDoVeiculo } from '@/adm/escolher-veiculo';
 import { useMudarEntrega } from '@/adm/usar-mudar-entrega';
+import { JanelaDeVeiculos } from '@/adm/veiculos';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { SeloDeSituacao } from '@/componentes/selo-de-situacao';
+import { Button } from '@/componentes/ui/button';
 import { useVeiculos } from '@/dados/consultas';
 import { useRepositorios } from '@/dados/contexto';
 import { rotuloDaEntrega } from '@/dominio/agenda';
@@ -58,7 +60,6 @@ function CartaoDaEntrega(props: {
       <div className="flex flex-wrap items-center gap-1">
         <SeloDeSituacao situacao={p.situacaoDoPagamento} tipo="pagamento" compacto />
         <span className="ml-auto flex shrink-0">
-          <AvisarCliente pedido={p} icone />
           {anterior && (
             <button type="button" className={BOTAO_SETA} disabled={ocupado} aria-label={`Voltar para ${anterior}`} onClick={() => aoMover(anterior)}>
               <ChevronLeft className="h-4 w-4" aria-hidden />
@@ -75,7 +76,36 @@ function CartaoDaEntrega(props: {
   );
 }
 
-/** `/adm/entregas`: um quadro com uma coluna por situação da entrega; o pedido anda pelas setas ou arrastando. */
+/** Sombras nas bordas do quadro quando há mais colunas para o lado (só quando ele precisa rolar). */
+function useSombrasDaRolagem() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [sombras, setSombras] = useState({ esquerda: false, direita: false });
+  const medir = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    const esquerda = el.scrollLeft > 1;
+    const direita = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+    setSombras((s) => (s.esquerda === esquerda && s.direita === direita ? s : { esquerda, direita }));
+  }, []);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    medir();
+    const observador = new ResizeObserver(medir);
+    observador.observe(el);
+    return () => observador.disconnect();
+  }, [medir]);
+  return { ref, sombras, medir };
+}
+
+const SETA_DA_COLUNA =
+  'grid h-9 w-9 shrink-0 place-items-center rounded-full border border-border/80 bg-card text-muted-foreground transition-colors hover:text-primary-forte focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40';
+
+/**
+ * `/adm/entregas`: um quadro com uma coluna por situação da entrega; o pedido anda pelas setas ou arrastando.
+ * Colunas fluidas que dividem o espaço; no celular, uma coluna por vez (pílulas com a contagem e setas); quando ainda
+ * precisa rolar, a barra fina fica só dentro do quadro. O botão Veículos abre o cadastro dos veículos.
+ */
 export function Entregas() {
   const { pedidos } = useRepositorios();
   const lista = useQuery({ queryKey: ['pedidos-adm'], queryFn: () => pedidos.listar() });
@@ -85,6 +115,22 @@ export function Entregas() {
   const veiculos = useVeiculos();
   // Pedido que vai para "Em transporte" esperando a escolha do veículo.
   const [indoParaTransporte, setIndoParaTransporte] = useState<Pedido | null>(null);
+  // No celular: a coluna que aparece.
+  const [visivel, setVisivel] = useState(0);
+  const { ref: quadro, sombras, medir } = useSombrasDaRolagem();
+  // O cadastro de veículos abre pelo botão (ou pelo endereço antigo /adm/veiculos, que chega com ?veiculos=1).
+  const [busca, setBusca] = useSearchParams();
+  const veiculosAberto = busca.get('veiculos') === '1';
+  const mudarVeiculos = (aberto: boolean) =>
+    setBusca(
+      (b) => {
+        const nova = new URLSearchParams(b);
+        if (aberto) nova.set('veiculos', '1');
+        else nova.delete('veiculos');
+        return nova;
+      },
+      { replace: true },
+    );
 
   function moverPara(id: string, situacao: SituacaoDaEntrega) {
     const p = lista.data?.find((x) => x.id === id);
@@ -93,67 +139,126 @@ export function Entregas() {
     mover.mutate({ id, situacao });
   }
 
+  const ativos = (lista.data ?? []).filter((p) => !p.excluidoEm);
+  const colunas = SITUACOES_DA_ENTREGA.map((situacao) => ({ situacao, pedidos: ativos.filter((p) => p.situacaoDaEntrega === situacao) }));
+
   return (
     <>
-      <Cabecalho titulo="Entregas" />
+      <Cabecalho
+        titulo="Entregas"
+        acao={
+          <Button variant="outline" onClick={() => mudarVeiculos(true)}>
+            <Car aria-hidden />
+            Veículos
+          </Button>
+        }
+      />
       {mover.isError && <Alerta>Não foi possível salvar.</Alerta>}
       {lista.isLoading ? (
         <Carregando />
       ) : (
-        // O quadro tem contêiner próprio: no computador vai de ponta a ponta da tela e rola para o lado só aqui dentro.
-        <div data-quadro className="-mx-4 overflow-x-auto px-4 pb-4 sm:-mx-6 sm:px-6 lg:mx-[calc(50%-50vw)] lg:px-8">
-          <div className="mx-auto flex w-max gap-3">
-            {SITUACOES_DA_ENTREGA.map((situacao, indice) => {
-              const daColuna = (lista.data ?? []).filter((p) => !p.excluidoEm && p.situacaoDaEntrega === situacao);
-              return (
-                <section
-                  key={situacao}
-                  aria-labelledby={`coluna-${indice}`}
-                  onDragOver={(e) => {
-                    if (!arrastando) return;
-                    e.preventDefault();
-                    e.dataTransfer.dropEffect = 'move';
-                    setAlvo(situacao);
-                  }}
-                  onDragLeave={(e) => {
-                    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setAlvo((a) => (a === situacao ? null : a));
-                  }}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    const id = e.dataTransfer.getData('text/plain') || arrastando;
-                    setAlvo(null);
-                    setArrastando(null);
-                    if (id && !mover.isPending) moverPara(id, situacao);
-                  }}
-                  className={cn(
-                    'flex min-h-48 w-[256px] shrink-0 flex-col gap-3 rounded-xl border border-border/70 bg-muted/50 p-2.5 transition-colors',
-                    alvo === situacao && 'border-primary bg-accent/60',
-                  )}
-                >
-                  <header className="flex items-center justify-between gap-2 px-1">
-                    <h2 id={`coluna-${indice}`} className="sobretitulo">
-                      {situacao}
-                    </h2>
-                    <span className="numeros rounded-full bg-background px-2 text-[12px] font-semibold text-muted-foreground">{daColuna.length}</span>
-                  </header>
-                  <ul className="grid gap-2">
-                    {daColuna.map((p) => (
-                      <CartaoDaEntrega
-                        key={p.id}
-                        pedido={p}
-                        indice={indice}
-                        ocupado={mover.isPending}
-                        veiculo={nomeDoVeiculo(p.veiculoId, veiculos.data)}
-                        aoMover={(s) => moverPara(p.id, s)}
-                        aoArrastar={setArrastando}
-                      />
-                    ))}
-                  </ul>
-                </section>
-              );
-            })}
+        <>
+          {/* celular: escolhe a coluna */}
+          <div className="mb-3 flex items-center gap-2 md:hidden">
+            <button type="button" className={SETA_DA_COLUNA} aria-label="Coluna anterior" disabled={visivel === 0} onClick={() => setVisivel((v) => Math.max(0, v - 1))}>
+              <ChevronLeft className="h-4 w-4" aria-hidden />
+            </button>
+            <div role="group" aria-label="Colunas" className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {colunas.map((c, indice) => {
+                const escolhida = indice === visivel;
+                return (
+                  <button
+                    key={c.situacao}
+                    type="button"
+                    aria-pressed={escolhida}
+                    ref={(el) => {
+                      if (el && escolhida) el.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+                    }}
+                    onClick={() => setVisivel(indice)}
+                    className={cn(
+                      'flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                      escolhida ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-muted-foreground hover:text-foreground',
+                    )}
+                  >
+                    {c.situacao}
+                    <span className={cn('numeros rounded-full px-1.5 text-[11px]', escolhida ? 'bg-primary-foreground/20' : 'bg-muted')}>{c.pedidos.length}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <button
+              type="button"
+              className={SETA_DA_COLUNA}
+              aria-label="Próxima coluna"
+              disabled={visivel === colunas.length - 1}
+              onClick={() => setVisivel((v) => Math.min(colunas.length - 1, v + 1))}
+            >
+              <ChevronRight className="h-4 w-4" aria-hidden />
+            </button>
           </div>
-        </div>
+
+          <div className="relative">
+            {sombras.esquerda && <div aria-hidden className="pointer-events-none absolute inset-y-0 left-0 z-10 w-6 bg-gradient-to-r from-foreground/10 to-transparent" />}
+            {sombras.direita && <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 z-10 w-6 bg-gradient-to-l from-foreground/10 to-transparent" />}
+            {/* o quadro rola para o lado só aqui dentro (barra fina), nunca a página */}
+            <div
+              data-quadro
+              ref={quadro}
+              onScroll={medir}
+              className="overflow-x-auto pb-3 [scrollbar-color:hsl(var(--borda-forte))_transparent] [scrollbar-width:thin] [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-border [&::-webkit-scrollbar]:h-1.5"
+            >
+              <div className="grid gap-3 md:grid-cols-[repeat(5,minmax(220px,1fr))]">
+                {colunas.map(({ situacao, pedidos: daColuna }, indice) => (
+                  <section
+                    key={situacao}
+                    aria-labelledby={`coluna-${indice}`}
+                    onDragOver={(e) => {
+                      if (!arrastando) return;
+                      e.preventDefault();
+                      e.dataTransfer.dropEffect = 'move';
+                      setAlvo(situacao);
+                    }}
+                    onDragLeave={(e) => {
+                      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setAlvo((a) => (a === situacao ? null : a));
+                    }}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      const id = e.dataTransfer.getData('text/plain') || arrastando;
+                      setAlvo(null);
+                      setArrastando(null);
+                      if (id && !mover.isPending) moverPara(id, situacao);
+                    }}
+                    className={cn(
+                      'min-h-48 min-w-0 flex-col gap-3 rounded-xl border border-border/70 bg-muted/50 p-2.5 transition-colors md:flex',
+                      indice === visivel ? 'flex' : 'hidden',
+                      alvo === situacao && 'border-primary bg-accent/60',
+                    )}
+                  >
+                    <header className="flex items-center justify-between gap-2 px-1">
+                      <h2 id={`coluna-${indice}`} className="sobretitulo">
+                        {situacao}
+                      </h2>
+                      <span className="numeros rounded-full bg-background px-2 text-[12px] font-semibold text-muted-foreground">{daColuna.length}</span>
+                    </header>
+                    <ul className="grid gap-2">
+                      {daColuna.map((p) => (
+                        <CartaoDaEntrega
+                          key={p.id}
+                          pedido={p}
+                          indice={indice}
+                          ocupado={mover.isPending}
+                          veiculo={nomeDoVeiculo(p.veiculoId, veiculos.data)}
+                          aoMover={(s) => moverPara(p.id, s)}
+                          aoArrastar={setArrastando}
+                        />
+                      ))}
+                    </ul>
+                  </section>
+                ))}
+              </div>
+            </div>
+          </div>
+        </>
       )}
       <EscolherVeiculo
         aberta={!!indoParaTransporte}
@@ -164,6 +269,7 @@ export function Entregas() {
           setIndoParaTransporte(null);
         }}
       />
+      <JanelaDeVeiculos aberta={veiculosAberto} aoMudar={mudarVeiculos} />
     </>
   );
 }

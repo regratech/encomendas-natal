@@ -114,7 +114,7 @@ describe('ADM: Produção → Lista de compras', () => {
     await u.click(screen.getByRole('button', { name: 'Remover Claras' }));
     expect(within(screen.getByRole('table', { name: 'Lista de compras' })).queryByText('Claras')).not.toBeInTheDocument();
 
-    await u.click(screen.getByRole('link', { name: 'Produção' }));
+    await u.click(within(screen.getByRole('navigation', { name: 'Áreas da administração' })).getByRole('link', { name: 'Ingredientes' }));
     await screen.findByRole('table', { name: 'Ingredientes necessários' });
     expect(within(linhaDoIngrediente(/Claras/)).getByText('Disponível')).toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: 'Falta: Claras' })).not.toBeChecked();

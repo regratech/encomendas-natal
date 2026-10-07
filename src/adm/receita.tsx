@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Alerta, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
+import { Voltar } from '@/componentes/voltar';
 import { usePrecos, useReceitas } from '@/dados/consultas';
 import { calcularReceita, type PreparoCalculado, type TabelaDePrecos } from '@/dominio/custos';
 import { formatarReais } from '@/dominio/dinheiro';
@@ -43,9 +44,7 @@ function Ficha({ receita, precos }: { receita: DadosDaReceita; precos: TabelaDeP
 
   return (
     <div className="mt-8 grid gap-5">
-      <Link to="/adm/receitas" className="w-fit text-sm font-medium text-primary-forte underline-offset-4 hover:underline print:hidden">
-        ← Receitas
-      </Link>
+      <Voltar destino="/adm/receitas" />
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
           <p className="sobretitulo">{receita.categoria}</p>

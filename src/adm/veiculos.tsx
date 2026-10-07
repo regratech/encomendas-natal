@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Car, Pencil, Phone, Trash2, UserRound } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Campo } from '@/componentes/campo';
-import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
+import { Alerta, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/componentes/ui/dialog';
 import { useVeiculos } from '@/dados/consultas';
@@ -61,8 +61,22 @@ function FormularioVeiculo({ inicial, aoSalvar, aoCancelar, salvando }: { inicia
   );
 }
 
-/** `/adm/veiculos`: veículos com motorista, para escolher qual leva cada pedido. */
-export function Veiculos() {
+/** Janela "Veículos" da página Entregas: o cadastro dos veículos com motorista (antes era a aba Veículos). */
+export function JanelaDeVeiculos({ aberta, aoMudar }: { aberta: boolean; aoMudar(aberta: boolean): void }) {
+  return (
+    <Dialog open={aberta} onOpenChange={aoMudar}>
+      <DialogContent aria-describedby={undefined} className="max-h-[calc(100dvh-2rem)] max-w-lg overflow-y-auto">
+        <DialogHeader className="pr-6">
+          <DialogTitle>Veículos</DialogTitle>
+        </DialogHeader>
+        <Veiculos />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** Veículos com motorista, para escolher qual leva cada pedido: cadastrar, editar e remover. */
+function Veiculos() {
   const { veiculos } = useRepositorios();
   const consultas = useQueryClient();
   const lista = useVeiculos();
@@ -75,14 +89,16 @@ export function Veiculos() {
 
   return (
     <>
-      <Cabecalho titulo="Veículos" acao={<Button onClick={() => (salvar.reset(), setAberto('novo'))}>Novo veículo</Button>} />
+      <Button className="w-fit" onClick={() => (salvar.reset(), setAberto('novo'))}>
+        Novo veículo
+      </Button>
       {(salvar.isError || remover.isError) && <Alerta>Não foi possível salvar.</Alerta>}
       {lista.isLoading ? (
         <Carregando />
       ) : lista.data?.length ? (
-        <ul className="grid gap-3 md:grid-cols-2">
+        <ul className="grid gap-3">
           {lista.data.map((v) => (
-            <li key={v.id} className="cartao flex items-start gap-4 p-5">
+            <li key={v.id} className="cartao flex items-start gap-4 p-4">
               <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-accent/60 text-primary-forte">
                 <Car className="h-5 w-5" aria-hidden />
               </span>

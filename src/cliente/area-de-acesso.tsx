@@ -5,9 +5,10 @@ import { Logo } from '@/componentes/logo';
 import { Carregando } from '@/componentes/pagina';
 
 /** Logo centralizada e, abaixo dela, o cartão das telas de acesso (entrar, criar conta, recuperar senha). */
-export function CartaoDeAcesso({ titulo, children }: { titulo: string; children: ReactNode }) {
+export function CartaoDeAcesso({ titulo, children, voltar }: { titulo: string; children: ReactNode; /** Seta de voltar acima da logo. */ voltar?: ReactNode }) {
   return (
     <div className="mx-auto mt-8 max-w-sm sm:mt-12">
+      {voltar && <div className="mb-4">{voltar}</div>}
       <div className="mb-6 flex justify-center">
         <Logo altura={36} decorativa />
       </div>

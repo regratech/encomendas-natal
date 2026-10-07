@@ -5,6 +5,7 @@ import { useParams } from 'react-router-dom';
 import { Alerta, Carregando } from '@/componentes/pagina';
 import { SeloDeSituacao } from '@/componentes/selo-de-situacao';
 import { Button } from '@/componentes/ui/button';
+import { Voltar } from '@/componentes/voltar';
 import { useRepositorios } from '@/dados/contexto';
 import { rotuloDaEntrega } from '@/dominio/agenda';
 import { linkDeAcompanhar } from '@/dominio/aviso-ao-cliente';
@@ -100,6 +101,7 @@ export function Acompanhar() {
 
   return (
     <div className="mx-auto mt-8 grid max-w-md gap-4">
+      <Voltar destino="/" />
       <div>
         <p className="sobretitulo">Acompanhar encomenda</p>
         <h1 className="mt-1 text-[26px] font-semibold leading-tight sm:text-[30px]">

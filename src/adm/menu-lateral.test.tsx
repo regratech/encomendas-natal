@@ -1,0 +1,139 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import { ACESSO_ADM } from '@/dados/semente/acesso-adm';
+import { criarRepositoriosLocais } from '@/dados/repositorios';
+import { renderizarApp } from '../../testes/renderizar';
+
+type Usuario = ReturnType<typeof userEvent.setup>;
+
+async function entrarNoAdm(u: Usuario) {
+  await u.type(await screen.findByLabelText('E-mail'), ACESSO_ADM.email);
+  await u.type(screen.getByLabelText('Senha'), ACESSO_ADM.senha);
+  await u.click(screen.getByRole('button', { name: 'Entrar' }));
+}
+
+/** O menu fixo (o que está sempre na página; o painel do ☰ é outro). */
+const menu = () => within(screen.getAllByRole('navigation', { name: 'Áreas da administração' })[0]);
+
+describe('ADM: menu lateral', () => {
+  it('grupos Pedidos, Produção e Cardápio, e os links Relatório e Configurações; sem Agenda, Veículos nem Pagamento', async () => {
+    const u = userEvent.setup();
+    renderizarApp('/adm/pedidos');
+    await entrarNoAdm(u);
+    await screen.findByRole('heading', { name: 'Pedidos', level: 1 });
+    expect(menu().getAllByRole('button').map((b) => b.textContent)).toEqual(['Pedidos', 'Produção', 'Cardápio']);
+    expect(menu().getByRole('link', { name: 'Relatório' })).toHaveAttribute('href', '/adm/relatorio');
+    expect(menu().getByRole('link', { name: 'Configurações' })).toHaveAttribute('href', '/adm/configuracoes');
+    for (const fora of [/Agenda/, /Veículos/, /Pagamento/]) expect(menu().queryByRole('link', { name: fora })).toBeNull();
+
+    // o grupo da página atual vem aberto, com o item destacado; os outros fechados
+    expect(menu().getByRole('button', { name: 'Pedidos' })).toHaveAttribute('aria-expanded', 'true');
+    expect(menu().getByRole('button', { name: 'Cardápio' })).toHaveAttribute('aria-expanded', 'false');
+    expect(menu().getAllByRole('link').map((l) => l.textContent)).toEqual(['Todos os pedidos', 'Entregas', 'Lixeira', 'Relatório', 'Configurações']);
+    expect(menu().getByRole('link', { name: 'Todos os pedidos' })).toHaveAttribute('aria-current', 'page');
+
+    // abrir Cardápio mostra Produtos, Receitas e Embalagens; Produção leva a Ingredientes e Lista de compras
+    await u.click(menu().getByRole('button', { name: 'Cardápio' }));
+    expect(menu().getByRole('button', { name: 'Cardápio' })).toHaveAttribute('aria-expanded', 'true');
+    for (const [nome, rota] of [
+      ['Produtos', '/adm/produtos'],
+      ['Receitas', '/adm/receitas'],
+      ['Embalagens', '/adm/embalagens'],
+    ]) {
+      expect(menu().getByRole('link', { name: nome })).toHaveAttribute('href', rota);
+    }
+    await u.click(menu().getByRole('button', { name: 'Produção' }));
+    expect(menu().getByRole('link', { name: 'Ingredientes' })).toHaveAttribute('href', '/adm/producao');
+    await u.click(menu().getByRole('link', { name: 'Lista de compras' }));
+    expect(await screen.findByRole('heading', { name: 'Lista de compras', level: 1 })).toBeInTheDocument();
+    expect(menu().getByRole('link', { name: 'Lista de compras' })).toHaveAttribute('aria-current', 'page');
+
+    // fechar um grupo esconde os subitens
+    await u.click(menu().getByRole('button', { name: 'Cardápio' }));
+    expect(menu().queryByRole('link', { name: 'Produtos' })).toBeNull();
+  });
+
+  it('Lixeira leva às pílulas com a Lixeira escolhida; voltar a Todos tira o destaque da Lixeira', async () => {
+    const u = userEvent.setup();
+    const repos = criarRepositoriosLocais(localStorage);
+    const conta = await repos.contas.criar({ nome: 'Ana', sobrenome: 'Souza', email: 'ana@ex.com', senha: 'segredo1' });
+    const pedido = await repos.pedidos.criar({
+      contaId: conta.id,
+      itens: [{ produtoId: 'torta-mousse-de-alho-poro', nome: 'Torta Mousse de Alho Poró', modo: 'unidades', quantidade: 1, precoAplicado: 164.4, valor: 164.4 }],
+      subtotal: 164.4,
+      total: 164.4,
+      formaDePagamento: 'pix',
+      situacaoDoPagamento: 'Aguardando pagamento',
+      situacaoDaEntrega: 'A preparar',
+      dados: { nomeCompleto: 'Ana Souza', email: 'ana@ex.com', whatsapp: '(11) 98765-4321' },
+    });
+    await repos.pedidos.excluir(pedido.id);
+    renderizarApp('/adm/pedidos', { repositorios: repos });
+    await entrarNoAdm(u);
+    await screen.findByRole('group', { name: 'Grupos de pedidos' });
+    await u.click(menu().getByRole('link', { name: 'Lixeira' }));
+    expect(await screen.findByRole('button', { name: /Lixeira/, pressed: true })).toBeInTheDocument();
+    expect(menu().getByRole('link', { name: 'Lixeira' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('button', { name: /Restaurar/ })).toBeInTheDocument();
+    await u.click(screen.getByRole('button', { name: /^Todos/ }));
+    expect(menu().getByRole('link', { name: 'Todos os pedidos' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('o ☰ abre o menu como painel; escolher um item navega e fecha o painel', async () => {
+    const u = userEvent.setup();
+    renderizarApp('/adm/pedidos');
+    await entrarNoAdm(u);
+    await u.click(await screen.findByRole('button', { name: 'Menu' }));
+    const painel = await screen.findByRole('dialog', { name: 'Menu' });
+    await u.click(within(painel).getByRole('button', { name: 'Cardápio' }));
+    await u.click(within(painel).getByRole('link', { name: 'Receitas' }));
+    expect(await screen.findByRole('heading', { name: 'Receitas', level: 1 })).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Menu' })).not.toBeInTheDocument());
+  });
+
+  it('endereços antigos: /adm/agenda volta a Pedidos e /adm/veiculos abre Entregas com os Veículos', async () => {
+    const u = userEvent.setup();
+    const { unmount } = renderizarApp('/adm/agenda');
+    await entrarNoAdm(u);
+    expect(await screen.findByRole('heading', { name: 'Pedidos', level: 1 })).toBeInTheDocument();
+    unmount();
+    renderizarApp('/adm/veiculos');
+    expect(await screen.findByRole('heading', { name: 'Entregas', level: 1, hidden: true })).toBeInTheDocument(); // atrás da janela aberta
+    expect(await screen.findByRole('dialog', { name: 'Veículos' })).toBeInTheDocument();
+  });
+});
+
+describe('Voltar', () => {
+  it('volta para a página anterior do app; aberta direto, vai para o destino padrão', async () => {
+    const u = userEvent.setup();
+    // aberta direto: sem página anterior, "Voltar" leva à lista de Receitas
+    const { unmount } = renderizarApp('/adm/receitas/torta-de-limao-e-merengue');
+    await entrarNoAdm(u);
+    const voltar = await screen.findByRole('link', { name: 'Voltar' });
+    expect(voltar).toHaveAttribute('href', '/adm/receitas');
+    await u.click(voltar);
+    expect(await screen.findByRole('heading', { name: 'Receitas', level: 1 })).toBeInTheDocument();
+    unmount();
+
+    // vindo de Entregas: "Voltar" do pedido volta para Entregas (e não para a lista de pedidos)
+    const repos = criarRepositoriosLocais(localStorage);
+    const conta = await repos.contas.criar({ nome: 'Ana', sobrenome: 'Souza', email: 'ana@ex.com', senha: 'segredo1' });
+    await repos.pedidos.criar({
+      contaId: conta.id,
+      itens: [{ produtoId: 'torta-mousse-de-alho-poro', nome: 'Torta Mousse de Alho Poró', modo: 'unidades', quantidade: 1, precoAplicado: 164.4, valor: 164.4 }],
+      subtotal: 164.4,
+      total: 164.4,
+      formaDePagamento: 'pix',
+      situacaoDoPagamento: 'Aguardando pagamento',
+      situacaoDaEntrega: 'A preparar',
+      dados: { nomeCompleto: 'Ana Souza', email: 'ana@ex.com', whatsapp: '(11) 98765-4321' },
+    });
+    renderizarApp('/adm/entregas', { repositorios: repos });
+    await u.click(await screen.findByRole('link', { name: '#0001' }));
+    const voltarDoPedido = await screen.findByRole('link', { name: 'Voltar' });
+    expect(voltarDoPedido).toHaveAttribute('href', '/adm/pedidos');
+    await u.click(voltarDoPedido);
+    expect(await screen.findByRole('heading', { name: 'Entregas', level: 1 })).toBeInTheDocument();
+  });
+});

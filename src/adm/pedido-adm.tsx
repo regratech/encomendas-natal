@@ -8,7 +8,8 @@ import { dataCurta } from '@/cliente/meus-pedidos';
 import { Alerta, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { Label } from '@/componentes/ui/label';
-import { useAgenda, useVeiculos } from '@/dados/consultas';
+import { Voltar } from '@/componentes/voltar';
+import { useConfiguracao, useVeiculos } from '@/dados/consultas';
 import { useRepositorios } from '@/dados/contexto';
 import { rotuloDaEntrega } from '@/dominio/agenda';
 import { formatarReais } from '@/dominio/dinheiro';
@@ -78,7 +79,7 @@ export function PedidoAdm() {
   const [salvo, setSalvo] = useState<Campo | null>(null);
   const [avisoDoArquivo, setAvisoDoArquivo] = useState('');
   const lixeira = useLixeira();
-  const agenda = useAgenda();
+  const configuracao = useConfiguracao();
   const navegar = useNavigate();
   const veiculos = useVeiculos();
   // Janela "Qual veículo leva?": ao ir para "Em transporte" ou ao trocar o veículo.
@@ -124,15 +125,13 @@ export function PedidoAdm() {
   const e = p.endereco;
   const comprovante = p.comprovante;
   const naLixeira = !!p.excluidoEm; // na lixeira o pedido é só para ler
-  // Pedidos novos guardam a cópia do endereço de retirada; os antigos usam o da agenda.
-  const enderecoRetirada = (p.entrega?.enderecoRetirada ?? agenda.data?.enderecoRetirada ?? '').trim();
+  // Pedidos novos guardam a cópia do endereço de retirada; os antigos usam o de Configurações.
+  const enderecoRetirada = (p.entrega?.enderecoRetirada ?? configuracao.data?.enderecoRetirada ?? '').trim();
 
   return (
     <div className="mx-auto mt-8 grid max-w-xl gap-4">
       <div className="flex items-center gap-2">
-        <Link to="/adm/pedidos" className="text-sm font-medium text-primary-forte underline-offset-4 hover:underline">
-          ← Pedidos
-        </Link>
+        <Voltar destino="/adm/pedidos" />
         {naLixeira ? (
           <Button variant="outline" size="sm" className="ml-auto" disabled>
             <Printer aria-hidden />

@@ -37,19 +37,18 @@ const coluna = (nome: string) => screen.getByRole('region', { name: nome });
 const aviso = (id: string, situacao: string) =>
   `https://wa.me/5511987654321?text=${encodeURIComponent(`Olá, Ana! Sua encomenda #0001 ${situacao}. Acompanhe: ${window.location.origin}/acompanhar/${id}`)}`;
 
-describe('ADM: aba Veículos', () => {
-  it('fica depois de Embalagens; cadastra, edita e remove com confirmação (placa em maiúsculas, WhatsApp com máscara)', async () => {
+describe('ADM: Veículos dentro de Entregas', () => {
+  it('o botão Veículos de Entregas abre o cadastro; cadastra, edita e remove com confirmação (placa em maiúsculas, WhatsApp com máscara)', async () => {
     const u = userEvent.setup();
     const { repos } = await preparar();
-    renderizarApp('/adm/veiculos', { repositorios: repos });
+    renderizarApp('/adm/entregas', { repositorios: repos });
     await entrarNoAdm(u);
-    expect(await screen.findByRole('heading', { name: 'Veículos', level: 1 })).toBeInTheDocument();
-    const abas = within(screen.getByRole('navigation', { name: 'Áreas da administração' }))
-      .getAllByRole('link')
-      .map((l) => l.textContent);
-    expect(abas.indexOf('Veículos')).toBe(abas.indexOf('Embalagens') + 1);
+    await screen.findByRole('heading', { name: 'Entregas', level: 1 });
+    await u.click(screen.getByRole('button', { name: 'Veículos' }));
+    const painel = await screen.findByRole('dialog', { name: 'Veículos' });
+    expect(within(painel).getByText('Nenhum veículo ainda.')).toBeInTheDocument();
 
-    await u.click(screen.getByRole('button', { name: 'Novo veículo' }));
+    await u.click(within(painel).getByRole('button', { name: 'Novo veículo' }));
     const janela = await screen.findByRole('dialog', { name: 'Novo veículo' });
     await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
     expect(within(janela).getByText('Informe o nome ou modelo')).toBeInTheDocument();
@@ -60,8 +59,8 @@ describe('ADM: aba Veículos', () => {
     await u.type(within(janela).getByLabelText('WhatsApp do motorista'), '11912345678');
     expect(within(janela).getByLabelText('WhatsApp do motorista')).toHaveValue('(11) 91234-5678');
     await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    expect(await screen.findByText('Fiorino branca')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Novo veículo' })).not.toBeInTheDocument());
+    expect(await within(screen.getByRole('dialog', { name: 'Veículos' })).findByText('Fiorino branca')).toBeInTheDocument();
     let gravados = await repos.veiculos.listar();
     expect(gravados).toMatchObject([{ nome: 'Fiorino branca', placa: 'ABC1D23', motorista: 'João', whatsappMotorista: '(11) 91234-5678' }]);
 
@@ -84,6 +83,10 @@ describe('ADM: aba Veículos', () => {
     await u.click(within(await screen.findByRole('dialog', { name: 'Remover Fiorino branca?' })).getByRole('button', { name: 'Remover' }));
     await waitFor(() => expect(screen.queryByText('Fiorino branca')).not.toBeInTheDocument());
     expect(await repos.veiculos.listar()).toEqual([]);
+    // fechar o cadastro volta ao quadro
+    await u.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Veículos' })).not.toBeInTheDocument());
+    expect(screen.getByRole('region', { name: 'A preparar' })).toBeInTheDocument();
   });
 });
 
@@ -113,7 +116,8 @@ describe('ADM: veículo ao ir para "Em transporte" e aviso ao cliente', () => {
     expect(gravado?.situacaoDaEntrega).toBe('Em transporte');
     expect(gravado?.veiculoId).toBe('v1');
     expect(gravado?.situacaoDoPagamento).toBe('Confirmado');
-    expect(within(cartao).getByRole('link', { name: 'Avisar cliente no WhatsApp' })).toHaveAttribute('href', aviso(pedido.id, 'saiu para entrega'));
+    // o aviso ao cliente fica só no detalhe do pedido, não no cartão do quadro
+    expect(within(cartao).queryByRole('link', { name: 'Avisar cliente no WhatsApp' })).not.toBeInTheDocument();
   });
 
   it('"Sem veículo" move sem veículo; veículo removido aparece como "Veículo removido"', async () => {
@@ -128,6 +132,7 @@ describe('ADM: veículo ao ir para "Em transporte" e aviso ao cliente', () => {
     await u.click(within(coluna('Pronto')).getByRole('button', { name: 'Avançar para Em transporte' }));
     const janela = await screen.findByRole('dialog', { name: 'Qual veículo leva?' });
     expect(within(janela).getByText(/Nenhum veículo cadastrado/)).toBeInTheDocument();
+    expect(within(janela).getByRole('link', { name: 'Entregas → Veículos' })).toHaveAttribute('href', '/adm/entregas?veiculos=1');
     await u.click(within(janela).getByRole('button', { name: /Sem veículo/ }));
     await within(coluna('Em transporte')).findByRole('link', { name: '#0002' });
     const gravado = await repos.pedidos.obter(outro.id);

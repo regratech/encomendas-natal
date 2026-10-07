@@ -5,8 +5,9 @@ import { Link, useParams } from 'react-router-dom';
 import { Alerta, Carregando } from '@/componentes/pagina';
 import { Logo } from '@/componentes/logo';
 import { Button } from '@/componentes/ui/button';
+import { Voltar } from '@/componentes/voltar';
 import { nomeDoVeiculo } from '@/adm/escolher-veiculo';
-import { useAgenda, useVeiculos } from '@/dados/consultas';
+import { useConfiguracao, useVeiculos } from '@/dados/consultas';
 import { useRepositorios } from '@/dados/contexto';
 import { rotuloDaEntrega } from '@/dominio/agenda';
 import { formatarReais } from '@/dominio/dinheiro';
@@ -23,13 +24,13 @@ function Parte({ titulo, children }: { titulo: string; children: ReactNode }) {
 }
 
 /**
- * `/adm/pedidos/:id/comanda`: a comanda do pedido, para imprimir (fora das abas do ADM; o topo some na impressão).
+ * `/adm/pedidos/:id/comanda`: a comanda do pedido, para imprimir (o topo e o menu somem na impressão).
  */
 export function Comanda() {
   const { id = '' } = useParams();
   const { pedidos } = useRepositorios();
   const pedido = useQuery({ queryKey: ['pedido', id], queryFn: async () => (await pedidos.obter(id)) ?? null });
-  const agenda = useAgenda();
+  const configuracao = useConfiguracao();
   const veiculos = useVeiculos();
 
   if (pedido.isLoading) return <Carregando />;
@@ -40,15 +41,13 @@ export function Comanda() {
   const veiculo = nomeDoVeiculo(veiculoId, veiculos.data);
   const e = p.endereco;
   const retirada = p.entrega?.tipo === 'retirada';
-  // Pedidos novos guardam a cópia do endereço de retirada; os antigos usam o da agenda.
-  const enderecoRetirada = (p.entrega?.enderecoRetirada ?? agenda.data?.enderecoRetirada ?? '').trim();
+  // Pedidos novos guardam a cópia do endereço de retirada; os antigos usam o de Configurações.
+  const enderecoRetirada = (p.entrega?.enderecoRetirada ?? configuracao.data?.enderecoRetirada ?? '').trim();
 
   return (
     <div className="mx-auto mt-8 grid max-w-md gap-4 print:mt-0 print:max-w-none">
       <div className="flex items-center justify-between gap-3 print:hidden">
-        <Link to={`/adm/pedidos/${p.id}`} className="text-sm font-medium text-primary-forte underline-offset-4 hover:underline">
-          ← Pedido
-        </Link>
+        <Voltar destino={`/adm/pedidos/${p.id}`} />
         <Button variant="outline" size="sm" onClick={() => window.print()}>
           <Printer aria-hidden />
           Imprimir

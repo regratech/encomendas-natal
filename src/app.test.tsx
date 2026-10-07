@@ -1,16 +1,31 @@
 import { screen } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { renderizarApp } from '../testes/renderizar';
 
 describe('rotas', () => {
-  it('a loja não mostra o selo Administração', () => {
+  it('a loja mostra só a logo no topo (sem "Encomendas de Natal" nem o selo Administração) e um título oculto "Produtos"', async () => {
     renderizarApp('/');
-    expect(screen.getByRole('heading', { name: 'Encomendas de Natal' })).toBeInTheDocument();
+    const titulo = screen.getByRole('heading', { name: 'Produtos', level: 1 });
+    expect(titulo).toHaveClass('sr-only');
+    expect(screen.queryByText(/Encomendas de Natal/)).not.toBeInTheDocument();
     expect(screen.queryByText('Administração')).not.toBeInTheDocument();
   });
-  it('o ADM mostra o selo Administração', () => {
+  it('o ADM mostra a logo e o selo Administração, sem "Encomendas de Natal"', () => {
     renderizarApp('/adm');
     expect(screen.getByText('Administração')).toBeInTheDocument();
+    expect(screen.queryByText(/Encomendas de Natal/)).not.toBeInTheDocument();
+  });
+  it('o título da aba do navegador é "Regra 3"', () => {
+    const html = readFileSync('index.html', 'utf8'); // os testes rodam na raiz do projeto
+    expect(html).toMatch(/<title>Regra 3<\/title>/);
+  });
+  it('a logo leva ao início: na loja para "/", no ADM para "/adm/pedidos"', () => {
+    const { unmount } = renderizarApp('/meus-pedidos');
+    expect(screen.getByAltText('Regra 3').closest('a')).toHaveAttribute('href', '/');
+    unmount();
+    renderizarApp('/adm/produtos');
+    expect(screen.getAllByAltText('Regra 3')[0].closest('a')).toHaveAttribute('href', '/adm/pedidos');
   });
   it('só a página Entregas corta o excesso lateral; as outras páginas do ADM não', () => {
     const { container, unmount } = renderizarApp('/adm/pedidos');

@@ -1,6 +1,5 @@
 import { resumoDaSenha } from '@/autenticacao/senha';
 import { normalizarNome, type TabelaDePrecos } from '@/dominio/custos';
-import { AGENDA_VAZIA, type Agenda } from '@/dominio/agenda';
 import { adicionarNaLista, chaveDoIngrediente, porFalta, tirarFalta, tirarFaltasDoItem, tirarOrigem, type FaltasDaProducao, type ItemDaLista, type OrigemDaCompra } from '@/dominio/compras';
 import type { DadosPessoais, Endereco } from '@/dominio/contas';
 import type { NovoPedido, Pedido, SituacaoDaEntrega } from '@/dominio/pedidos';
@@ -20,6 +19,8 @@ export interface Conta {
 export interface Configuracao {
   chavePix: string;
   whatsapp: string;
+  /** Vazio = retirada no local desligada. Ao ler, sempre vem preenchido (dados antigos: o da antiga Agenda, ou vazio). */
+  enderecoRetirada?: string;
 }
 export class ErroDeAcesso extends Error {}
 
@@ -50,9 +51,8 @@ export interface Repositorios {
     obter(id: string): Promise<Conta | undefined>;
     salvar(c: Conta): Promise<void>;
   };
-  configuracao: { obter(): Promise<Configuracao>; salvar(c: Configuracao): Promise<void> };
-  /** Prazo final, endereço de retirada e datas com horários; começa vazia (a dona configura no ADM). */
-  agenda: { obter(): Promise<Agenda>; salvar(a: Agenda): Promise<void> };
+  /** Chave PIX, WhatsApp e endereço de retirada (página Configurações). */
+  configuracao: { obter(): Promise<Configuracao & { enderecoRetirada: string }>; salvar(c: Configuracao): Promise<void> };
   /** Veículos com motorista; remover não mexe nos pedidos que já o usaram. */
   veiculos: { listar(): Promise<Veiculo[]>; salvar(v: Veiculo): Promise<void>; remover(id: string): Promise<void> };
   /**
@@ -78,7 +78,8 @@ const CHAVES = {
   configuracao: 'encomendas:configuracao',
   receitas: 'encomendas:receitas',
   precos: 'encomendas:precos-ingredientes',
-  agenda: 'encomendas:agenda',
+  /** Da antiga Agenda (saiu em 07/10/2026): só é lida para trazer o endereço de retirada. */
+  agendaAntiga: 'encomendas:agenda',
   veiculos: 'encomendas:veiculos',
   compras: 'encomendas:lista-de-compras',
   faltas: 'encomendas:producao-faltas',
@@ -238,12 +239,13 @@ export function criarRepositoriosLocais(armazenamento: Storage): Repositorios {
       salvar: async (c) => gravar(CHAVES.contas, guardar(contas(), c)),
     },
     configuracao: {
-      obter: async () => ler<Configuracao>(CHAVES.configuracao, () => ({ chavePix: '', whatsapp: '' })),
+      obter: async () => {
+        const c = ler<Configuracao>(CHAVES.configuracao, () => ({ chavePix: '', whatsapp: '' }));
+        // Enquanto a dona não salvar Configurações, o endereço de retirada vem da antiga Agenda (se houver).
+        const daAgenda = () => ler<{ enderecoRetirada?: string }>(CHAVES.agendaAntiga, () => ({})).enderecoRetirada?.trim() ?? '';
+        return { ...c, enderecoRetirada: c.enderecoRetirada ?? daAgenda() };
+      },
       salvar: async (c) => gravar(CHAVES.configuracao, c),
-    },
-    agenda: {
-      obter: async () => ler<Agenda>(CHAVES.agenda, () => ({ ...AGENDA_VAZIA, datas: [] })),
-      salvar: async (a) => gravar(CHAVES.agenda, a),
     },
     veiculos: {
       listar: async () => veiculos(),
