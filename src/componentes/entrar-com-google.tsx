@@ -12,16 +12,23 @@ function IconeGoogle() {
   );
 }
 
-/** Botão do Google já preparado, mas desligado até a hospedagem. */
+/**
+ * Botão do Google já preparado, mas desligado até a hospedagem: aparência de inativo (apagado, cursor de "não
+ * permitido", `aria-disabled`), sem texto de aviso.
+ */
 // REGRA PENDENTE: login com Google liga na hospedagem
 export function EntrarComGoogle({ texto }: { texto: string }) {
   return (
-    <div>
-      <Button type="button" variant="outline" size="lg" className="w-full" disabled>
-        <IconeGoogle />
-        {texto}
-      </Button>
-      <p className="mt-1.5 text-center text-[12px] text-muted-foreground">Disponível em breve</p>
-    </div>
+    <Button
+      type="button"
+      variant="outline"
+      size="lg"
+      disabled
+      aria-disabled="true"
+      className="w-full border-dashed bg-muted/60 text-muted-foreground shadow-none disabled:pointer-events-auto disabled:cursor-not-allowed disabled:opacity-70 [&_svg]:opacity-50 [&_svg]:grayscale hover:border-input hover:bg-muted/60 active:scale-100"
+    >
+      <IconeGoogle />
+      {texto}
+    </Button>
   );
 }

@@ -17,7 +17,7 @@ export const AVISO_DE_ITENS_ANTIGOS = 'Alguns itens antigos não puderam ser rep
  * venda (o preço é o de hoje, a sacola recalcula). Linhas antigas "por pessoas" ficam de fora (com aviso próprio). Depois, vai à loja
  * com a sacola aberta; se nada voltou, só avisa ali mesmo.
  */
-export function RepetirEncomenda({ pedido, className }: { pedido: Pedido; className?: string }) {
+export function RepetirEncomenda({ pedido, className, tamanho }: { pedido: Pedido; className?: string; /** 'sm': mais baixo, para listas. */ tamanho?: 'sm' }) {
   const { linhas, definir } = useSacola();
   const produtos = useProdutos();
   const navegar = useNavigate();
@@ -55,7 +55,7 @@ export function RepetirEncomenda({ pedido, className }: { pedido: Pedido; classN
 
   return (
     <div className={cn('grid gap-2', className)}>
-      <Button variant="outline" disabled={!produtos.data} onClick={repetir}>
+      <Button variant="outline" className={cn('w-full', tamanho === 'sm' && 'h-9 px-3 text-[13px]')} disabled={!produtos.data} onClick={repetir}>
         <RotateCcw aria-hidden />
         Repetir encomenda
       </Button>

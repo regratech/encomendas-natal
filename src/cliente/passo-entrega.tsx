@@ -22,8 +22,9 @@ export function PassoEntrega(props: {
   aoMudarEndereco(e: Endereco): void;
   enderecoRetirada: string;
   aoContinuar(): void;
+  aoVoltar?(): void;
 }) {
-  const { escolha, aoMudarEscolha, endereco, aoMudarEndereco, enderecoRetirada, aoContinuar } = props;
+  const { escolha, aoMudarEscolha, endereco, aoMudarEndereco, enderecoRetirada, aoContinuar, aoVoltar } = props;
   const [tentou, setTentou] = useState(false);
   const retiradaLigada = enderecoRetirada.trim() !== '';
   const errosDoPasso = () => (escolha.tipo === 'entrega' ? errosDoEndereco(endereco) : {});
@@ -36,8 +37,11 @@ export function PassoEntrega(props: {
   }
 
   return (
-    <form onSubmit={continuar} noValidate className="cartao grid gap-5 p-5">
-      <h2 className="text-lg font-semibold">Entrega</h2>
+    <form onSubmit={continuar} noValidate className="cartao grid gap-5 p-5 sm:p-7">
+      <div>
+        <p className="sobretitulo">Passo 2 de 3</p>
+        <h2 className="mt-1 text-xl font-semibold">Entrega</h2>
+      </div>
 
       {retiradaLigada && (
         <Escolha
@@ -68,9 +72,18 @@ export function PassoEntrega(props: {
         </div>
       )}
 
-      <Button type="submit" size="lg" className="w-full sm:w-auto sm:justify-self-end">
-        Continuar
-      </Button>
+      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
+        {aoVoltar ? (
+          <Button variant="ghost" onClick={aoVoltar}>
+            Voltar
+          </Button>
+        ) : (
+          <span />
+        )}
+        <Button type="submit" size="lg" className="w-full sm:w-auto">
+          Continuar
+        </Button>
+      </div>
     </form>
   );
 }

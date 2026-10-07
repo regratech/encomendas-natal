@@ -34,7 +34,7 @@ export function PagamentoPix({ total, chavePix }: { total: number; chavePix: str
   }
 
   return (
-    <section className="cartao grid gap-4 p-5">
+    <div className="grid gap-4">
       <div>
         <p className="sobretitulo">Valor a pagar</p>
         <p className="numeros font-titulo text-2xl font-semibold text-primary-forte">{formatarReais(total)}</p>
@@ -50,6 +50,6 @@ export function PagamentoPix({ total, chavePix }: { total: number; chavePix: str
         </Button>
       </div>
       <p className="text-sm text-muted-foreground">Pague no app do seu banco e envie o comprovante.</p>
-    </section>
+    </div>
   );
 }

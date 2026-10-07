@@ -45,7 +45,7 @@ export function EnviarComprovante({ pedido, aoEnviar }: { pedido: Pedido; aoEnvi
   }
 
   return (
-    <section className="cartao grid gap-3 p-5">
+    <div className="grid gap-3 border-t border-border pt-5">
       <p className="sobretitulo">Comprovante</p>
       {erro && <Alerta className="mb-0">{erro}</Alerta>}
       {enviado && (
@@ -65,6 +65,6 @@ export function EnviarComprovante({ pedido, aoEnviar }: { pedido: Pedido; aoEnvi
         <Upload aria-hidden />
         {enviado ? 'Trocar arquivo' : 'Enviar comprovante'}
       </label>
-    </section>
+    </div>
   );
 }

@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Alerta } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
+import { CampoQuantidade } from '@/componentes/ui/campo-quantidade';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/componentes/ui/dialog';
 import { useEmbalagens, useProdutos } from '@/dados/consultas';
 import { formatarReais } from '@/dominio/dinheiro';
@@ -126,21 +127,22 @@ export function ResumoDosValores({ subtotal, total }: { itens: ItemDoPedido[]; s
   return (
     <dl className="grid gap-2 text-sm">
       <div className="flex justify-between gap-4">
-        <dt>Subtotal</dt>
-        <dd className="numeros font-semibold">{formatarReais(subtotal)}</dd>
+        <dt className="text-muted-foreground">Subtotal</dt>
+        <dd className="numeros font-medium">{formatarReais(subtotal)}</dd>
       </div>
       <div className="flex justify-between gap-4 text-muted-foreground">
         <dt>Entrega</dt>
         <dd>a combinar</dd>
       </div>
-      <div className="flex items-baseline justify-between gap-4 border-t pt-3">
+      <div className="mt-1 flex items-baseline justify-between gap-4 border-t pt-3">
         <dt className="font-semibold">Total</dt>
-        <dd className="numeros font-titulo text-2xl font-semibold text-primary-forte">{formatarReais(total)}</dd>
+        <dd className="numeros font-titulo text-[22px] font-semibold text-foreground">{formatarReais(total)}</dd>
       </div>
     </dl>
   );
 }
 
+/** Painel da sacola: cada item com − n + e Remover, os valores e Finalizar. */
 export function PainelDaSacola({ aberto, aoFechar, aviso }: { aberto: boolean; aoFechar(): void; aviso?: string }) {
   const { definir } = useSacola();
   const { itens, subtotal, total } = useItensDaSacola();
@@ -148,48 +150,67 @@ export function PainelDaSacola({ aberto, aoFechar, aviso }: { aberto: boolean; a
 
   return (
     <Dialog open={aberto} onOpenChange={(o) => !o && aoFechar()}>
-      <DialogContent aria-describedby={undefined} className="max-h-[85vh] overflow-y-auto">
+      <DialogContent aria-describedby={undefined} className="max-h-[88vh] gap-5 overflow-y-auto p-5 sm:p-6">
         <DialogHeader>
-          <DialogTitle>Sua encomenda</DialogTitle>
+          <DialogTitle className="text-xl">Sua encomenda</DialogTitle>
         </DialogHeader>
         {aviso && (
           <Alerta tipo="aviso" className="mb-0">
             {aviso}
           </Alerta>
         )}
-        <ul className="grid gap-3">
-          {itens.map((i) => (
-            <li key={i.produtoId} className="flex items-start justify-between gap-3 text-sm">
-              <div className="min-w-0">
-                <p className="font-semibold">{i.nome}</p>
-                <p className="numeros text-muted-foreground">
-                  {rotuloDaQuantidade(i)} — {formatarReais(i.valor)}
-                </p>
-              </div>
-              <Button variant="ghost" size="icon" aria-label={`Remover ${i.nome}`} onClick={() => definir(i.produtoId, 0)}>
-                <Trash2 />
-              </Button>
-            </li>
-          ))}
-        </ul>
-        <ResumoDosValores itens={itens} subtotal={subtotal} total={total} />
-        <Button
-          size="lg"
-          className="w-full"
-          disabled={itens.length === 0}
-          onClick={() => {
-            aoFechar();
-            navegar('/finalizar');
-          }}
-        >
-          Finalizar encomenda
-        </Button>
+        {itens.length === 0 ? (
+          <div className="py-6 text-center">
+            <ShoppingBag className="mx-auto h-8 w-8 text-fraca" aria-hidden />
+            <p className="mt-3 font-semibold">Sua sacola está vazia.</p>
+          </div>
+        ) : (
+          <>
+            <ul className="-mt-1 divide-y divide-border">
+              {itens.map((i) => (
+                <li key={i.produtoId} className="py-3.5 first:pt-1">
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="min-w-0 font-titulo text-[15px] font-semibold leading-snug">{i.nome}</p>
+                    <Button variant="ghost" size="icon" className="-mr-1.5 -mt-1 shrink-0" aria-label={`Remover ${i.nome}`} onClick={() => definir(i.produtoId, 0)}>
+                      <Trash2 />
+                    </Button>
+                  </div>
+                  <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                    <CampoQuantidade compacto rotulo={i.nome} valor={i.quantidade} aoMudar={(n) => definir(i.produtoId, n)} />
+                    <p className="numeros text-[13px] text-muted-foreground">
+                      {rotuloDaQuantidade(i)} — {formatarReais(i.valor)}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <div className="rounded-md bg-muted/60 p-4">
+              <ResumoDosValores itens={itens} subtotal={subtotal} total={total} />
+            </div>
+          </>
+        )}
+        <div className="grid gap-2">
+          <Button
+            size="lg"
+            className="w-full"
+            disabled={itens.length === 0}
+            onClick={() => {
+              aoFechar();
+              navegar('/finalizar');
+            }}
+          >
+            Finalizar encomenda
+          </Button>
+          <Button variant="ghost" className="w-full" onClick={aoFechar}>
+            Continuar comprando
+          </Button>
+        </div>
       </DialogContent>
     </Dialog>
   );
 }
 
-/** Fixa no rodapé enquanto há itens; abre o painel da sacola. */
+/** Fixa no rodapé enquanto há itens: quantas unidades, o total e "Ver sacola", que abre o painel. */
 export function BarraDaSacola() {
   const { itens, total, carregando } = useItensDaSacola();
   const [aberto, setAberto] = useState(false);
@@ -202,21 +223,36 @@ export function BarraDaSacola() {
     setAberto(true);
     setAviso(pedido.aviso ?? '');
   }, [key]);
-  if (carregando || itens.length === 0) return null;
+  const unidades = itens.reduce((soma, i) => soma + i.quantidade, 0);
+  // Com o painel aberto, ele fica (mesmo esvaziado pelo cliente), para não sumir debaixo do dedo.
+  if (carregando || (itens.length === 0 && !aberto)) return null;
   return (
     <>
-      <div role="region" aria-label="Sacola" className="fixed inset-x-0 bottom-0 z-30 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
-          <div>
-            <p className="text-[13px] text-muted-foreground">{itens.length === 1 ? '1 item' : `${itens.length} itens`}</p>
-            <p className="numeros font-titulo text-lg font-semibold">{formatarReais(total)}</p>
+      {itens.length > 0 && (
+        <div
+          role="region"
+          aria-label="Sacola"
+          className="fixed inset-x-0 bottom-0 z-30 border-t border-border/80 bg-card/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-16px_hsl(var(--sombra)/0.25)] backdrop-blur"
+        >
+          <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full bg-accent text-primary-forte" aria-hidden>
+                <ShoppingBag className="h-[18px] w-[18px]" />
+                <span className="numeros absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1 text-[11px] font-semibold text-primary-foreground">
+                  {unidades}
+                </span>
+              </span>
+              <div className="min-w-0">
+                <p className="text-[12px] leading-tight text-muted-foreground">{itens.length === 1 ? '1 item' : `${itens.length} itens`}</p>
+                <p className="numeros font-titulo text-lg font-semibold leading-tight">{formatarReais(total)}</p>
+              </div>
+            </div>
+            <Button className="shrink-0" onClick={() => setAberto(true)}>
+              Ver sacola
+            </Button>
           </div>
-          <Button onClick={() => setAberto(true)}>
-            <ShoppingBag aria-hidden />
-            Ver sacola
-          </Button>
         </div>
-      </div>
+      )}
       <PainelDaSacola
         aberto={aberto}
         aviso={aviso}

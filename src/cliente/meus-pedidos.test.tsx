@@ -112,3 +112,66 @@ describe('meus pedidos', () => {
     expect(screen.queryByRole('region', { name: 'Sacola' })).toBeNull();
   });
 });
+
+describe('status claro em Meus pedidos e no pedido do cliente', () => {
+  async function pedidoCom(repos: Repositorios, conta: Conta, extra: Partial<Pedido>) {
+    const p = await criarPedido(repos, conta);
+    const novo = { ...p, ...extra } as Pedido;
+    await repos.pedidos.salvar(novo);
+    return novo;
+  }
+
+  it('pedido entregue: "✓ Pedido entregue" em verde, com a data de entrega quando o pedido tem uma', async () => {
+    const { repos, conta } = await preparar();
+    const pedido = await pedidoCom(repos, conta, { situacaoDaEntrega: 'Entregue', entrega: { tipo: 'entrega', data: '2026-12-24' } });
+    const { unmount } = renderizarApp('/meus-pedidos', { repositorios: repos });
+    const link = await screen.findByRole('link', { name: /#0001/ });
+    const status = within(link).getByText('✓ Pedido entregue').closest('p')!;
+    expect(status).toHaveAttribute('data-status', 'entregue');
+    expect(status).toHaveClass('text-success');
+    expect(within(status).getByText('qui, 24/12')).toBeInTheDocument();
+    expect(within(link).queryByText('Em andamento')).toBeNull();
+    unmount();
+    renderizarApp(`/meus-pedidos/${pedido.id}`, { repositorios: repos });
+    expect(await screen.findByRole('heading', { name: /#0001/ })).toBeInTheDocument();
+    expect(screen.getByText('✓ Pedido entregue').closest('p')).toHaveAttribute('data-status', 'entregue');
+  });
+
+  it('pedido entregue sem data guardada mostra só "✓ Pedido entregue"', async () => {
+    const { repos, conta } = await preparar();
+    await pedidoCom(repos, conta, { situacaoDaEntrega: 'Entregue' });
+    renderizarApp('/meus-pedidos', { repositorios: repos });
+    const link = await screen.findByRole('link', { name: /#0001/ });
+    expect(within(link).getByText('✓ Pedido entregue').closest('p')).toHaveTextContent(/^✓ Pedido entregue$/);
+  });
+
+  it('pedido em curso: "Em andamento" em âmbar, com a situação atual da entrega', async () => {
+    const { repos, conta } = await preparar();
+    const pedido = await pedidoCom(repos, conta, { situacaoDaEntrega: 'Em transporte' });
+    const { unmount } = renderizarApp('/meus-pedidos', { repositorios: repos });
+    const link = await screen.findByRole('link', { name: /#0001/ });
+    const status = within(link).getByText('Em andamento').closest('p')!;
+    expect(status).toHaveAttribute('data-status', 'em-andamento');
+    expect(status).toHaveClass('text-warning');
+    expect(within(status).getByText('Em transporte')).toBeInTheDocument();
+    expect(within(link).queryByText('✓ Pedido entregue')).toBeNull();
+    unmount();
+    renderizarApp(`/meus-pedidos/${pedido.id}`, { repositorios: repos });
+    const statusNoPedido = (await screen.findByText('Em andamento')).closest('p')!;
+    expect(within(statusNoPedido).getByText('Em transporte')).toBeInTheDocument();
+  });
+
+  it('"Acompanhar encomenda" abre a página de acompanhamento, na lista e no pedido', async () => {
+    const u = userEvent.setup();
+    const { repos, conta } = await preparar();
+    const pedido = await criarPedido(repos, conta);
+    const { unmount } = renderizarApp('/meus-pedidos', { repositorios: repos });
+    const naLista = await screen.findByRole('link', { name: 'Acompanhar encomenda' });
+    expect(naLista).toHaveAttribute('href', `/acompanhar/${pedido.id}`);
+    await u.click(naLista);
+    expect(await screen.findByRole('list', { name: 'Andamento da entrega' })).toBeInTheDocument();
+    unmount();
+    renderizarApp(`/meus-pedidos/${pedido.id}`, { repositorios: repos });
+    expect(await screen.findByRole('link', { name: 'Acompanhar encomenda' })).toHaveAttribute('href', `/acompanhar/${pedido.id}`);
+  });
+});

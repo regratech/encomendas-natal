@@ -5,17 +5,41 @@ import { Logo } from '@/componentes/logo';
 import { Carregando } from '@/componentes/pagina';
 
 /** Logo centralizada e, abaixo dela, o cartão das telas de acesso (entrar, criar conta, recuperar senha). */
-export function CartaoDeAcesso({ titulo, children, voltar }: { titulo: string; children: ReactNode; /** Seta de voltar acima da logo. */ voltar?: ReactNode }) {
+export function CartaoDeAcesso(props: {
+  titulo: string;
+  children: ReactNode;
+  /** Seta de voltar acima da logo. */
+  voltar?: ReactNode;
+  /** Linha abaixo do cartão (ex.: "Não tem conta? Criar conta"). */
+  rodape?: ReactNode;
+}) {
+  const { titulo, children, voltar, rodape } = props;
   return (
-    <div className="mx-auto mt-8 max-w-sm sm:mt-12">
+    <div className="mx-auto mt-8 w-full max-w-[400px] sm:mt-14">
       {voltar && <div className="mb-4">{voltar}</div>}
-      <div className="mb-6 flex justify-center">
+      <div className="mb-7 flex justify-center">
         <Logo altura={36} decorativa />
       </div>
-      <section className="cartao p-6 sm:p-8">
-        <h1 className="mb-6 text-[24px] font-semibold leading-tight">{titulo}</h1>
+      <section className="cartao px-5 py-7 sm:px-8 sm:py-9">
+        <h1 className="mb-7 text-center text-[26px] font-semibold leading-tight">{titulo}</h1>
         {children}
       </section>
+      {rodape && <div className="mt-6 text-center text-sm text-muted-foreground">{rodape}</div>}
+    </div>
+  );
+}
+
+/** Link de texto abaixo do cartão de acesso ("Criar conta", "Entrar"). */
+export const LINK_DO_RODAPE =
+  'font-semibold text-primary-forte underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+
+/** Linha "ou" entre o formulário e o botão do Google. */
+export function Separador() {
+  return (
+    <div className="my-6 flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-fraca">
+      <span className="h-px flex-1 bg-border" />
+      ou
+      <span className="h-px flex-1 bg-border" />
     </div>
   );
 }

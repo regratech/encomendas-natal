@@ -12,11 +12,11 @@ import { ErroDeAcesso } from '@/dados/repositorios';
 import type { EntregaDoPedido } from '@/dominio/agenda';
 import type { DadosPessoais, Endereco } from '@/dominio/contas';
 import { formatarReais } from '@/dominio/dinheiro';
-import { observacoesLimpas } from '@/dominio/pedidos';
+import { rotuloDaQuantidade, type ItemDoPedido } from '@/dominio/pedidos';
 import { cn } from '@/lib/utils';
 import { PassoDados } from './passo-dados';
 import { PassoEntrega, type EscolhaDaEntrega } from './passo-entrega';
-import { PassoPagamento } from './passo-pagamento';
+import { PassoPagamento, type EscolhaDoPagamento } from './passo-pagamento';
 import { ResumoDosValores, useItensDaSacola, useSacola } from './sacola';
 
 const PASSOS = [
@@ -26,6 +26,11 @@ const PASSOS = [
 ] as const;
 
 const ENDERECO_VAZIO: Endereco = { cep: '', logradouro: '', numero: '', complemento: '', bairro: '', cidade: '', uf: '' };
+
+/** Estado que o Finalizar deixa para a tela de encomenda recebida: o cliente escolheu combinar o pagamento pelo WhatsApp. */
+export interface EstadoDaConfirmacao {
+  outraForma?: boolean;
+}
 
 /** `/finalizar` (dentro de ExigeCliente): dados, entrega e pagamento; ao confirmar, registra o pedido sem marcar nada como pago. */
 export function Finalizar() {
@@ -44,10 +49,10 @@ export function Finalizar() {
   );
   const [endereco, setEndereco] = useState<Endereco>(() => conta?.endereco ?? ENDERECO_VAZIO);
   const [escolha, setEscolha] = useState<EscolhaDaEntrega>({ tipo: 'entrega' });
+  const [pagamento, setPagamento] = useState<EscolhaDoPagamento>('pix');
   const [resumoAberto, setResumoAberto] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState('');
-  const [observacoes, setObservacoes] = useState('');
   // Retirada desligada em Configurações com "retirada" escolhida: volta para "Receber em casa" (senão o passo Entrega não teria saída).
   const retiradaLigada = configuracao.data ? configuracao.data.enderecoRetirada.trim() !== '' : undefined;
   useEffect(() => {
@@ -62,6 +67,10 @@ export function Finalizar() {
     for (const id of esgotados) definir(id, 0);
     setSaiuEsgotado(true);
   }, [esgotados, definir]);
+  // Cada passo novo começa do alto da página (no celular o formulário anterior deixava a rolagem no meio).
+  useEffect(() => {
+    document.documentElement.scrollTop = 0;
+  }, [passo]);
 
   if (!conta) return null;
   if (carregando) return <Carregando />;
@@ -85,7 +94,6 @@ export function Finalizar() {
     setErro('');
     const dadosLimpos = { ...dados, nomeCompleto: dados.nomeCompleto.trim(), email: dados.email.trim() };
     const recebeEmCasa = escolha.tipo === 'entrega';
-    const notas = observacoesLimpas(observacoes);
     const entrega: EntregaDoPedido = { tipo: escolha.tipo };
     try {
       if (entrega.tipo === 'retirada') {
@@ -102,6 +110,8 @@ export function Finalizar() {
       }
       // Na retirada, o endereço guardado na conta fica como está.
       await atualizar({ ...conta, dados: dadosLimpos, ...(recebeEmCasa && { endereco }) });
+      // "Outras formas" também registra a encomenda aguardando pagamento: o combinado é feito no WhatsApp, e só o ADM
+      // confirma o pagamento. A forma guardada continua a única que o sistema conhece (PIX), que fica à disposição.
       const pedido = await pedidos.criar({
         contaId: conta.id,
         itens,
@@ -113,10 +123,10 @@ export function Finalizar() {
         dados: dadosLimpos,
         ...(recebeEmCasa && { endereco }),
         entrega,
-        ...(notas && { observacoes: notas }),
       });
       concluido.current = true;
-      navegar(`/pedido/${pedido.id}/recebido`, { replace: true });
+      const estado: EstadoDaConfirmacao = { outraForma: pagamento === 'outra' };
+      navegar(`/pedido/${pedido.id}/recebido`, { replace: true, state: estado });
       limpar();
     } catch (falha) {
       void consultas.invalidateQueries({ queryKey: ['produtos'] }); // se algo esgotou, a sacola o tira (com aviso)
@@ -125,28 +135,38 @@ export function Finalizar() {
     }
   }
 
-  const resumo = <ResumoDosValores itens={itens} subtotal={subtotal} total={total} />;
+  const resumo = (
+    <>
+      <ItensDoResumo itens={itens} />
+      <div className="mt-4 border-t pt-4">
+        <ResumoDosValores itens={itens} subtotal={subtotal} total={total} />
+      </div>
+    </>
+  );
 
   return (
-    <>
+    <div className="mx-auto max-w-5xl">
       <Cabecalho titulo="Finalizar encomenda" />
       {avisoDeEsgotados}
       <TrilhaDePassos rotulo="Passos da encomenda" passos={PASSOS} atual={passo} aoEscolher={(n) => n < passo && setPasso(n)} />
-      <div className="mt-2 lg:grid lg:grid-cols-[1fr_340px] lg:items-start lg:gap-8">
+      <div className="mt-2 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-8">
         <div className="mb-4 lg:hidden">
           <button
             type="button"
             aria-expanded={resumoAberto}
             onClick={() => setResumoAberto((a) => !a)}
-            className="cartao flex w-full items-center justify-between gap-3 px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex w-full items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <span className="font-semibold">Total</span>
+            <span className="text-sm">
+              <span className="font-semibold">Resumo</span>
+              <span className="text-muted-foreground"> · {itens.length === 1 ? '1 item' : `${itens.length} itens`}</span>
+            </span>
             <span className="flex items-center gap-1.5">
-              <span className="numeros font-titulo text-lg font-semibold text-primary-forte">{formatarReais(total)}</span>
-              <ChevronDown className={cn('h-4 w-4 transition-transform', resumoAberto && 'rotate-180')} aria-hidden />
+              <span className="numeros font-titulo text-lg font-semibold">{formatarReais(total)}</span>
+              <ChevronDown className={cn('h-4 w-4 text-muted-foreground transition-transform', resumoAberto && 'rotate-180')} aria-hidden />
             </span>
           </button>
-          {resumoAberto && <div className="cartao mt-2 p-4">{resumo}</div>}
+          {resumoAberto && <div className="mt-2 rounded-md border border-border bg-card p-4">{resumo}</div>}
         </div>
         <div className="min-w-0">
           {passo === 1 && <PassoDados valor={dados} aoMudar={setDados} aoContinuar={() => setPasso(2)} />}
@@ -158,24 +178,44 @@ export function Finalizar() {
               aoMudarEndereco={setEndereco}
               enderecoRetirada={configuracao.data?.enderecoRetirada ?? ''}
               aoContinuar={() => setPasso(3)}
+              aoVoltar={() => setPasso(1)}
             />
           )}
           {passo === 3 && (
             <PassoPagamento
               total={total}
               whatsapp={configuracao.data?.whatsapp ?? ''}
+              escolha={pagamento}
+              aoEscolher={setPagamento}
               enviando={enviando}
               erro={erro}
-              observacoes={observacoes}
-              aoMudarObservacoes={setObservacoes}
+              aoVoltar={() => setPasso(2)}
               aoConfirmar={confirmar}
             />
           )}
         </div>
-        <aside aria-label="Resumo" className="cartao sticky top-20 hidden p-5 lg:block">
+        <aside aria-label="Resumo" className="sticky top-20 hidden rounded-lg border border-border bg-card p-5 lg:block">
+          <h2 className="sobretitulo mb-3">Resumo</h2>
           {resumo}
         </aside>
       </div>
-    </>
+    </div>
+  );
+}
+
+/** Os itens da sacola no resumo do Finalizar: nome, quantidade e valor. */
+function ItensDoResumo({ itens }: { itens: ItemDoPedido[] }) {
+  return (
+    <ul className="grid gap-2.5 text-sm">
+      {itens.map((i) => (
+        <li key={i.produtoId} className="flex items-start justify-between gap-3">
+          <span className="min-w-0">
+            <span className="block font-medium leading-snug">{i.nome}</span>
+            <span className="numeros text-[13px] text-muted-foreground">{rotuloDaQuantidade(i)}</span>
+          </span>
+          <span className="numeros shrink-0">{formatarReais(i.valor)}</span>
+        </li>
+      ))}
+    </ul>
   );
 }

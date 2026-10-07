@@ -57,10 +57,15 @@ describe('finalizar encomenda', () => {
     await u.click(screen.getByRole('button', { name: 'Continuar' }));
 
     expect(await screen.findByRole('radio', { name: /PIX/ })).toHaveAttribute('aria-checked', 'true');
-    const contato = screen.getByRole('link', { name: 'Fale conosco' });
-    expect(contato.getAttribute('href')).toContain('https://wa.me/5511912345678');
-    expect(contato.closest('p')).toHaveTextContent('Precisa de outra forma de pagamento? Fale conosco');
-    expect(screen.getByRole('radiogroup', { name: 'Forma de pagamento' }).nextElementSibling).toBe(contato.closest('p'));
+    // duas escolhas legítimas, sem a linha antiga "Precisa de outra forma…" e sem o campo Observações
+    const formas = screen.getByRole('radiogroup', { name: 'Forma de pagamento' });
+    expect(within(formas).getAllByRole('radio')).toHaveLength(2);
+    expect(within(formas).getByRole('radio', { name: /Outras formas de pagamento/ })).toHaveAttribute('aria-checked', 'false');
+    expect(screen.queryByText(/Precisa de outra forma/)).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Fale conosco' })).toBeNull();
+    expect(screen.queryByLabelText('Observações')).toBeNull();
+    // com o PIX escolhido, o contato do WhatsApp só aparece se o cliente escolher "Outras formas"
+    expect(screen.queryByRole('link', { name: 'Entre em contato conosco' })).toBeNull();
     await u.click(screen.getByRole('button', { name: 'Confirmar encomenda' }));
 
     expect(await screen.findByRole('heading', { name: 'Encomenda recebida!' })).toBeInTheDocument();
@@ -122,11 +127,71 @@ describe('finalizar encomenda', () => {
     expect(quadro.compareDocumentPosition(resumo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it('"Outras formas de pagamento": explica, abre o WhatsApp do administrador com o valor e registra a encomenda sem marcar como paga', async () => {
+    const u = userEvent.setup();
+    const { repos } = await preparar();
+    renderizarApp('/finalizar', { repositorios: repos });
+    await u.type(await screen.findByLabelText('WhatsApp'), '11987654321');
+    await u.click(screen.getByRole('button', { name: 'Continuar' }));
+    await u.type(await screen.findByLabelText('CEP'), '01234567');
+    await u.type(screen.getByLabelText('Endereço'), 'Rua das Flores');
+    await u.type(screen.getByLabelText('Número'), '120');
+    await u.type(screen.getByLabelText('Bairro'), 'Centro');
+    await u.type(screen.getByLabelText('Cidade'), 'São Paulo');
+    await u.selectOptions(screen.getByLabelText('Estado'), 'SP');
+    await u.click(screen.getByRole('button', { name: 'Continuar' }));
+
+    const outras = await screen.findByRole('radio', { name: /Outras formas de pagamento/ });
+    expect(outras).toHaveTextContent('Combine com a gente pelo WhatsApp');
+    await u.click(outras);
+    expect(outras).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('radio', { name: /PIX/ })).toHaveAttribute('aria-checked', 'false');
+    expect(screen.queryByRole('alert')).toBeNull(); // sem cara de erro
+    const contato = screen.getByRole('link', { name: 'Entre em contato conosco' });
+    const href = contato.getAttribute('href') ?? '';
+    expect(href).toContain('https://wa.me/5511912345678');
+    expect(decodeURIComponent(href)).toContain('outra forma de pagamento');
+    expect(href).toContain('164%2C40');
+    expect(contato).toHaveAttribute('target', '_blank');
+
+    await u.click(screen.getByRole('button', { name: 'Confirmar encomenda' }));
+    expect(await screen.findByRole('heading', { name: 'Encomenda recebida!' })).toBeInTheDocument();
+    expect(screen.getByText('A combinar pelo WhatsApp')).toBeInTheDocument();
+    const contatoDoPedido = screen.getByRole('link', { name: 'Entre em contato conosco' });
+    expect(contatoDoPedido.getAttribute('href')).toContain(encodeURIComponent('#0001'));
+    expect(screen.getByText('Ou pague por PIX')).toBeInTheDocument();
+    const [pedido] = await repos.pedidos.listar();
+    expect(pedido.situacaoDoPagamento).toBe('Aguardando pagamento');
+    expect(pedido.situacaoDaEntrega).toBe('A preparar');
+  });
+
+  it('sem WhatsApp em Configurações, "Outras formas de pagamento" não aparece e o PIX segue sozinho', async () => {
+    const u = userEvent.setup();
+    const { repos } = await preparar({ configuracao: { chavePix: 'pix@buffet.com', whatsapp: '' } });
+    renderizarApp('/finalizar', { repositorios: repos });
+    await u.type(await screen.findByLabelText('WhatsApp'), '11987654321');
+    await u.click(screen.getByRole('button', { name: 'Continuar' }));
+    await u.type(await screen.findByLabelText('CEP'), '01234567');
+    await u.type(screen.getByLabelText('Endereço'), 'Rua das Flores');
+    await u.type(screen.getByLabelText('Número'), '120');
+    await u.type(screen.getByLabelText('Bairro'), 'Centro');
+    await u.type(screen.getByLabelText('Cidade'), 'São Paulo');
+    await u.selectOptions(screen.getByLabelText('Estado'), 'SP');
+    await u.click(screen.getByRole('button', { name: 'Continuar' }));
+
+    const formas = await screen.findByRole('radiogroup', { name: 'Forma de pagamento' });
+    expect(within(formas).getAllByRole('radio')).toHaveLength(1);
+    expect(within(formas).getByRole('radio', { name: /PIX/ })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.queryByText(/Outras formas de pagamento/)).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Entre em contato conosco' })).toBeNull();
+  });
+
   it('o link do WhatsApp leva o número do pedido e o valor', async () => {
     const { repos, conta } = await preparar({ sacola: false });
     const pedido = await pedidoRegistrado(repos, conta);
     renderizarApp(`/pedido/${pedido.id}/recebido`, { repositorios: repos });
-    const link = await screen.findByRole('link', { name: 'Fale conosco' });
+    expect(await screen.findByText('Outras formas de pagamento')).toBeInTheDocument();
+    const link = screen.getByRole('link', { name: 'Entre em contato conosco' });
     const href = link.getAttribute('href') ?? '';
     expect(href).toContain('https://wa.me/5511912345678');
     expect(href).toContain(encodeURIComponent('#0001'));
@@ -192,8 +257,9 @@ describe('finalizar encomenda', () => {
     renderizarApp(`/pedido/${pedido.id}/recebido`, { repositorios: repos });
     expect(await screen.findByText('Os dados de pagamento serão informados em breve.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Copiar chave' })).toBeNull();
-    expect(screen.queryByText(/Entre em contato conosco./)).toBeNull(); // fora do passo do PIX, sem WhatsApp, a linha some
-    expect(screen.queryByRole('link', { name: 'Fale conosco' })).toBeNull();
+    // sem WhatsApp, "Outras formas de pagamento" não aparece
+    expect(screen.queryByText('Outras formas de pagamento')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Entre em contato conosco' })).toBeNull();
     expect(screen.queryByLabelText('Enviar comprovante')).toBeNull();
   });
 

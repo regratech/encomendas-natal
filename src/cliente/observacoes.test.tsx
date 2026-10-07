@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { criarRepositoriosLocais } from '@/dados/repositorios';
@@ -28,51 +28,52 @@ async function irAtePagamento(u: ReturnType<typeof userEvent.setup>) {
   await u.click(screen.getByRole('button', { name: 'Continuar' }));
 }
 
-describe('observações do pedido', () => {
-  it('limpa espaços, corta em 300 e some quando vazia', () => {
+// Pedido de 07/10/2026: o campo Observações saiu do pagamento; o campo do pedido fica só para os dados antigos.
+describe('observações do pedido (campo retirado)', () => {
+  it('a limpeza do texto continua para os dados antigos', () => {
     expect(observacoesLimpas('  sem castanhas  ')).toBe('sem castanhas');
     expect(observacoesLimpas('   ')).toBeUndefined();
     expect(observacoesLimpas('x'.repeat(400))).toHaveLength(MAXIMO_DAS_OBSERVACOES);
   });
 
-  it('o cliente escreve no pagamento; o pedido guarda e a confirmação, o pedido do cliente e o ADM mostram', async () => {
-    const u = userEvent.setup();
-    const { repos } = await preparar();
-    const { unmount } = renderizarApp('/finalizar', { repositorios: repos });
-    await irAtePagamento(u);
-    const campo = await screen.findByLabelText('Observações');
-    expect(campo).toHaveAttribute('placeholder', 'Ex.: sem castanhas');
-    expect(campo).toHaveAttribute('maxLength', '300');
-    await u.type(campo, '  sem castanhas, por favor  ');
-    await u.click(screen.getByRole('button', { name: 'Confirmar encomenda' }));
-
-    expect(await screen.findByRole('heading', { name: 'Encomenda recebida!' })).toBeInTheDocument();
-    const resumo = screen.getByRole('region', { name: 'Sua encomenda' });
-    expect(within(resumo).getByText('sem castanhas, por favor')).toBeInTheDocument();
-    const pedido = (await repos.pedidos.listar())[0];
-    expect(pedido.observacoes).toBe('sem castanhas, por favor');
-    unmount();
-
-    const cliente = renderizarApp(`/meus-pedidos/${pedido.id}`, { repositorios: repos });
-    expect(await screen.findByText('sem castanhas, por favor')).toBeInTheDocument();
-    cliente.unmount();
-
-    localStorage.setItem('encomendas:sessao-adm', '1');
-    renderizarApp(`/adm/pedidos/${pedido.id}`, { repositorios: repos });
-    // o ADM não mostra mais as observações (decisão da dona de 07/10)
-    expect(await screen.findByRole('link', { name: 'Entrar em contato' })).toBeInTheDocument();
-    expect(screen.queryByText('sem castanhas, por favor')).not.toBeInTheDocument();
-  });
-
-  it('sem observações, o pedido não guarda o campo e as telas não mostram o bloco', async () => {
+  it('o pagamento não tem mais o campo e o pedido novo não guarda observações', async () => {
     const u = userEvent.setup();
     const { repos } = await preparar();
     renderizarApp('/finalizar', { repositorios: repos });
     await irAtePagamento(u);
-    await u.click(await screen.findByRole('button', { name: 'Confirmar encomenda' }));
+    await screen.findByRole('button', { name: 'Confirmar encomenda' });
+    expect(screen.queryByLabelText('Observações')).toBeNull();
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.queryByPlaceholderText('Ex.: sem castanhas')).toBeNull();
+    await u.click(screen.getByRole('button', { name: 'Confirmar encomenda' }));
     expect(await screen.findByRole('heading', { name: 'Encomenda recebida!' })).toBeInTheDocument();
     expect(screen.queryByText('Observações')).toBeNull();
     const pedido = (await repos.pedidos.listar())[0];
     expect('observacoes' in pedido).toBe(false);
+  });
+
+  it('um pedido antigo com observação não a mostra na confirmação nem no pedido do cliente', async () => {
+    const { repos, conta } = await preparar();
+    const pedido = await repos.pedidos.criar({
+      contaId: conta.id,
+      itens: [{ produtoId: TORTA, nome: 'Torta Mousse de Alho Poró', modo: 'unidades', quantidade: 1, precoAplicado: 164.4, valor: 164.4 }],
+      subtotal: 164.4,
+      total: 164.4,
+      formaDePagamento: 'pix',
+      situacaoDoPagamento: 'Aguardando pagamento',
+      situacaoDaEntrega: 'A preparar',
+      dados: { nomeCompleto: 'Ana Souza', email: 'ana@ex.com', whatsapp: '(11) 98765-4321' },
+      observacoes: 'sem castanhas, por favor',
+    });
+    expect((await repos.pedidos.obter(pedido.id))?.observacoes).toBe('sem castanhas, por favor'); // o dado antigo fica guardado
+    const { unmount } = renderizarApp(`/pedido/${pedido.id}/recebido`, { repositorios: repos });
+    expect(await screen.findByRole('heading', { name: 'Encomenda recebida!' })).toBeInTheDocument();
+    expect(screen.queryByText('sem castanhas, por favor')).toBeNull();
+    expect(screen.queryByText('Observações')).toBeNull();
+    unmount();
+    renderizarApp(`/meus-pedidos/${pedido.id}`, { repositorios: repos });
+    expect(await screen.findByRole('heading', { name: /#0001/ })).toBeInTheDocument();
+    expect(screen.queryByText('sem castanhas, por favor')).toBeNull();
+    expect(screen.queryByText('Observações')).toBeNull();
   });
 });

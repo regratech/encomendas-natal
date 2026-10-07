@@ -15,8 +15,11 @@ export function PassoDados(props: { valor: DadosPessoais; aoMudar(d: DadosPessoa
   }
 
   return (
-    <form onSubmit={continuar} noValidate className="cartao grid gap-4 p-5">
-      <h2 className="text-lg font-semibold">Seus dados</h2>
+    <form onSubmit={continuar} noValidate className="cartao grid gap-5 p-5 sm:p-7">
+      <div>
+        <p className="sobretitulo">Passo 1 de 3</p>
+        <h2 className="mt-1 text-xl font-semibold">Seus dados</h2>
+      </div>
       <Campo rotulo="Nome completo" autoComplete="name" value={valor.nomeCompleto} onChange={(e) => aoMudar({ ...valor, nomeCompleto: e.target.value })} erro={erros.nomeCompleto} />
       <Campo rotulo="E-mail" type="email" autoComplete="email" value={valor.email} onChange={(e) => aoMudar({ ...valor, email: e.target.value })} erro={erros.email} />
       <Campo
