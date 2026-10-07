@@ -11,18 +11,22 @@ async function entrarNoAdm(u: ReturnType<typeof userEvent.setup>) {
   await u.click(screen.getByRole('button', { name: 'Entrar' }));
 }
 
-describe('ADM: pagamento', () => {
-  it('salvar a chave PIX e o WhatsApp grava na configuração', async () => {
+describe('ADM: Configurações', () => {
+  it('salvar a chave PIX, o WhatsApp e o endereço de retirada grava na configuração', async () => {
     const u = userEvent.setup();
     const repos = criarRepositoriosLocais(localStorage);
-    renderizarApp('/adm/pagamento', { repositorios: repos });
+    renderizarApp('/adm/configuracoes', { repositorios: repos });
     await entrarNoAdm(u);
+    expect(await screen.findByRole('heading', { name: 'Configurações', level: 1 })).toBeInTheDocument();
     await u.type(await screen.findByLabelText('Chave PIX'), 'pix@buffet.com');
     await u.type(screen.getByLabelText('WhatsApp para contato'), '11912345678');
     expect(screen.getByLabelText('WhatsApp para contato')).toHaveValue('(11) 91234-5678');
+    await u.type(screen.getByLabelText('Endereço de retirada'), '  Rua do Buffet, 100 ');
     await u.click(screen.getByRole('button', { name: 'Salvar' }));
     expect(await screen.findByText('Salvo')).toBeInTheDocument();
-    await waitFor(async () => expect(await repos.configuracao.obter()).toEqual({ chavePix: 'pix@buffet.com', whatsapp: '(11) 91234-5678' }));
+    await waitFor(async () =>
+      expect(await repos.configuracao.obter()).toEqual({ chavePix: 'pix@buffet.com', whatsapp: '(11) 91234-5678', enderecoRetirada: 'Rua do Buffet, 100' }),
+    );
     expect(screen.getByText(/Formas de pagamento: PIX ativo/)).toBeInTheDocument();
 
     // a tela do cliente passa a mostrar a chave gravada
@@ -44,10 +48,20 @@ describe('ADM: pagamento', () => {
     expect(await screen.findByText('pix@buffet.com')).toBeInTheDocument();
   });
 
+  it('o endereço de retirada da antiga Agenda já aparece preenchido; o endereço antigo /adm/pagamento abre Configurações', async () => {
+    const u = userEvent.setup();
+    localStorage.setItem('encomendas:agenda', JSON.stringify({ enderecoRetirada: 'Rua Antiga, 5', datas: [] }));
+    const repos = criarRepositoriosLocais(localStorage);
+    renderizarApp('/adm/pagamento', { repositorios: repos });
+    await entrarNoAdm(u);
+    expect(await screen.findByRole('heading', { name: 'Configurações', level: 1 })).toBeInTheDocument();
+    expect(await screen.findByLabelText('Endereço de retirada')).toHaveValue('Rua Antiga, 5');
+  });
+
   it('WhatsApp incompleto não salva', async () => {
     const u = userEvent.setup();
     const repos = criarRepositoriosLocais(localStorage);
-    renderizarApp('/adm/pagamento', { repositorios: repos });
+    renderizarApp('/adm/configuracoes', { repositorios: repos });
     await entrarNoAdm(u);
     await u.type(await screen.findByLabelText('WhatsApp para contato'), '1191');
     await u.click(screen.getByRole('button', { name: 'Salvar' }));

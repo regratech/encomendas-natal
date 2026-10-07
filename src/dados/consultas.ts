@@ -34,7 +34,7 @@ export function useEmbalagens() {
   return useQuery({ queryKey: ['embalagens'], queryFn: () => r.embalagens.listar() });
 }
 
-/** Chave PIX e WhatsApp da loja; o ADM invalida esta chave ao salvar. */
+/** Chave PIX, WhatsApp e endereço de retirada da loja; o ADM invalida esta chave ao salvar. */
 export function useConfiguracao() {
   const r = useRepositorios();
   return useQuery({ queryKey: ['configuracao'], queryFn: () => r.configuracao.obter() });
@@ -51,25 +51,7 @@ export function invalidarCustos(consultas: QueryClient) {
   for (const chave of ['precos', 'receitas', 'produtos']) void consultas.invalidateQueries({ queryKey: [chave] });
 }
 
-/** A agenda que a ADM configura (prazo, retirada, datas e horários). */
-export function useAgenda() {
-  const r = useRepositorios();
-  return useQuery({ queryKey: ['agenda'], queryFn: () => r.agenda.obter() });
-}
-
-/**
- * Os pedidos, para contar as vagas de cada data da agenda.
- * Quando isto virar API, o cliente deve receber só a contagem por data, nunca os pedidos dos outros.
- */
-export function useOcupacaoDaAgenda() {
-  const r = useRepositorios();
-  return useQuery({
-    queryKey: ['ocupacao-da-agenda'],
-    queryFn: async () => (await r.pedidos.listar()).map((p) => ({ entrega: p.entrega ? { data: p.entrega.data } : undefined, excluidoEm: p.excluidoEm })),
-  });
-}
-
-/** Os veículos com motorista (aba Veículos); a aba invalida a chave ao salvar ou remover. */
+/** Os veículos com motorista (cadastro em Entregas → Veículos), que invalida a chave ao salvar ou remover. */
 export function useVeiculos() {
   const r = useRepositorios();
   return useQuery({ queryKey: ['veiculos'], queryFn: () => r.veiculos.listar() });

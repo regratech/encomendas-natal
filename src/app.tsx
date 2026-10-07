@@ -1,12 +1,11 @@
 import { ClipboardList, LogOut } from 'lucide-react';
 import { Link, Navigate, Outlet, useLocation, useRoutes } from 'react-router-dom';
-import { Agenda } from '@/adm/agenda';
 import { Comanda } from '@/adm/comanda';
+import { Configuracoes } from '@/adm/configuracoes';
 import { Embalagens } from '@/adm/embalagens';
 import { EntrarAdm } from '@/adm/entrar-adm';
 import { Entregas } from '@/adm/entregas';
-import { PagamentoAdm } from '@/adm/pagamento-adm';
-import { Painel } from '@/adm/painel';
+import { BotaoDoMenu, MenuFixo, PainelDoMenu, useMenuLateral } from '@/adm/menu-lateral';
 import { PedidoAdm } from '@/adm/pedido-adm';
 import { Producao } from '@/adm/producao';
 import { Pedidos } from '@/adm/pedidos';
@@ -16,7 +15,6 @@ import { Receita } from '@/adm/receita';
 import { Receitas } from '@/adm/receitas';
 import { ProvedorDaGuardaDeSaida, useSairComGuarda } from '@/adm/rascunho-do-produto';
 import { Relatorio } from '@/adm/relatorio';
-import { Veiculos } from '@/adm/veiculos';
 import { useSessaoAdm, useSessaoCliente } from '@/autenticacao/sessao';
 import { Button } from '@/componentes/ui/button';
 import { Acompanhar } from '@/cliente/acompanhar';
@@ -30,7 +28,9 @@ import { MeusPedidos } from '@/cliente/meus-pedidos';
 import { PedidoDoCliente } from '@/cliente/pedido-do-cliente';
 import { BarraDaSacola, ProvedorDaSacola, useSacola } from '@/cliente/sacola';
 import { RecuperarSenha } from '@/cliente/recuperar-senha';
+import { Cabecalho } from '@/componentes/pagina';
 import { Topo } from '@/componentes/topo';
+import { cn } from '@/lib/utils';
 
 /** Lado direito do topo do cliente: com conta, "Meus pedidos" e "Sair"; sem conta, "Entrar". */
 function AcoesDoTopo() {
@@ -87,22 +87,36 @@ function BotaoSairDoAdm({ sair }: { sair(): void }) {
   );
 }
 
-/** Área do ADM, separada da do cliente: sem sessão do ADM, qualquer rota de `/adm` mostra o formulário de acesso. */
+/** Lugar da Lista de compras no menu, até a tela própria chegar (tarefa paralela de Produção). */
+function ListaDeComprasProvisoria() {
+  return <Cabecalho titulo="Lista de compras" />;
+}
+
+/**
+ * Área do ADM, separada da do cliente: sem sessão do ADM, qualquer rota de `/adm` mostra o formulário de acesso.
+ * Com sessão: o menu lateral (fixo no computador largo; painel pelo ☰ nas telas menores) e a página ao lado.
+ */
 function LayoutAdm() {
   const { logado, sair } = useSessaoAdm();
   const { pathname } = useLocation();
-  // só o quadro de Entregas vai de ponta a ponta; nas outras páginas nada é cortado em silêncio
+  const menu = useMenuLateral();
+  // só o quadro de Entregas usa a largura toda; nas outras páginas nada é cortado em silêncio
   const noQuadro = pathname.replace(/\/+$/, '') === '/adm/entregas';
   return (
     <ProvedorDaGuardaDeSaida>
       <Topo
         area="adm"
+        esquerda={logado ? <BotaoDoMenu aoClicar={menu.alternar} /> : undefined}
         direita={logado ? <BotaoSairDoAdm sair={sair} /> : undefined}
       />
-      {/* em Entregas, corta o que passar da tela (o quadro vai de ponta a ponta), sem criar rolagem lateral na página */}
-      <div className={noQuadro ? 'overflow-x-clip' : undefined}>
-        <main className="mx-auto max-w-5xl px-4 pb-28 sm:px-6">{logado ? <Outlet /> : <EntrarAdm />}</main>
+      <div className="flex">
+        {logado && <MenuFixo recolhido={menu.recolhido} />}
+        {/* em Entregas, corta o que passar da tela, sem criar rolagem lateral na página (o quadro rola por dentro) */}
+        <div className={cn('min-w-0 flex-1', noQuadro && 'overflow-x-clip')}>
+          <main className={cn('mx-auto px-4 pb-28 sm:px-6', noQuadro ? 'max-w-none lg:px-8' : 'max-w-5xl')}>{logado ? <Outlet /> : <EntrarAdm />}</main>
+        </div>
       </div>
+      {logado && <PainelDoMenu aberto={menu.painelAberto} aoMudar={menu.setPainelAberto} />}
     </ProvedorDaGuardaDeSaida>
   );
 }
@@ -115,27 +129,24 @@ export function RotasDoApp() {
       element: <LayoutAdm />,
       children: [
         { index: true, element: <Navigate to="/adm/pedidos" replace /> },
-        // a comanda fica fora das abas: é uma página para imprimir
+        { path: 'pedidos', element: <Pedidos /> },
+        { path: 'pedidos/:id', element: <PedidoAdm /> },
+        // a comanda é uma página para imprimir (o topo e o menu somem na impressão)
         { path: 'pedidos/:id/comanda', element: <Comanda /> },
-        {
-          element: <Painel />,
-          children: [
-            { path: 'pedidos', element: <Pedidos /> },
-            { path: 'pedidos/:id', element: <PedidoAdm /> },
-            { path: 'entregas', element: <Entregas /> },
-            { path: 'agenda', element: <Agenda /> },
-            { path: 'producao', element: <Producao /> },
-            { path: 'produtos', element: <Produtos /> },
-            { path: 'produtos/:id', element: <ProdutoAdm /> },
-            { path: 'embalagens', element: <Embalagens /> },
-            { path: 'veiculos', element: <Veiculos /> },
-            { path: 'receitas', element: <Receitas /> },
-            { path: 'receitas/:id', element: <Receita /> },
-            { path: 'relatorio', element: <Relatorio /> },
-            { path: 'pagamento', element: <PagamentoAdm /> },
-            { path: '*', element: <Navigate to="/adm/pedidos" replace /> },
-          ],
-        },
+        { path: 'entregas', element: <Entregas /> },
+        { path: 'producao', element: <Producao /> },
+        { path: 'compras', element: <ListaDeComprasProvisoria /> },
+        { path: 'produtos', element: <Produtos /> },
+        { path: 'produtos/:id', element: <ProdutoAdm /> },
+        { path: 'embalagens', element: <Embalagens /> },
+        { path: 'receitas', element: <Receitas /> },
+        { path: 'receitas/:id', element: <Receita /> },
+        { path: 'relatorio', element: <Relatorio /> },
+        { path: 'configuracoes', element: <Configuracoes /> },
+        // endereços antigos: Veículos agora fica dentro de Entregas; Pagamento virou Configurações; a Agenda saiu (cai no *)
+        { path: 'veiculos', element: <Navigate to="/adm/entregas?veiculos=1" replace /> },
+        { path: 'pagamento', element: <Navigate to="/adm/configuracoes" replace /> },
+        { path: '*', element: <Navigate to="/adm/pedidos" replace /> },
       ],
     },
     {

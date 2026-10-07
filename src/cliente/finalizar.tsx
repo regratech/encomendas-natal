@@ -6,14 +6,13 @@ import { useSessaoCliente } from '@/autenticacao/sessao';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { TrilhaDePassos } from '@/componentes/trilha-de-passos';
-import { useAgenda, useConfiguracao, useOcupacaoDaAgenda } from '@/dados/consultas';
+import { useConfiguracao } from '@/dados/consultas';
 import { useRepositorios } from '@/dados/contexto';
 import { ErroDeAcesso } from '@/dados/repositorios';
-import { AGENDA_VAZIA, encomendasEncerradas, erroDaEntrega, type EntregaDoPedido } from '@/dominio/agenda';
+import type { EntregaDoPedido } from '@/dominio/agenda';
 import type { DadosPessoais, Endereco } from '@/dominio/contas';
 import { formatarReais } from '@/dominio/dinheiro';
 import { observacoesLimpas } from '@/dominio/pedidos';
-import { relogio } from '@/lib/relogio';
 import { cn } from '@/lib/utils';
 import { PassoDados } from './passo-dados';
 import { PassoEntrega, type EscolhaDaEntrega } from './passo-entrega';
@@ -31,23 +30,20 @@ const ENDERECO_VAZIO: Endereco = { cep: '', logradouro: '', numero: '', compleme
 /** `/finalizar` (dentro de ExigeCliente): dados, entrega e pagamento; ao confirmar, registra o pedido sem marcar nada como pago. */
 export function Finalizar() {
   const { conta, atualizar } = useSessaoCliente();
-  const { pedidos, agenda: repositorioDaAgenda } = useRepositorios();
+  const { pedidos, configuracao: repositorioDaConfiguracao } = useRepositorios();
   const { limpar, definir } = useSacola();
   const { itens, subtotal, total, carregando: carregandoSacola, esgotados } = useItensDaSacola();
   const configuracao = useConfiguracao();
-  const agenda = useAgenda();
-  const ocupacao = useOcupacaoDaAgenda();
   const consultas = useQueryClient();
   const navegar = useNavigate();
-  const agora = relogio.agora();
-  const carregando = carregandoSacola || agenda.isLoading || ocupacao.isLoading;
+  const carregando = carregandoSacola || configuracao.isLoading;
 
   const [passo, setPasso] = useState(1);
   const [dados, setDados] = useState<DadosPessoais>(
     () => conta?.dados ?? { nomeCompleto: [conta?.nome, conta?.sobrenome].filter(Boolean).join(' '), email: conta?.email ?? '', whatsapp: '' },
   );
   const [endereco, setEndereco] = useState<Endereco>(() => conta?.endereco ?? ENDERECO_VAZIO);
-  const [escolha, setEscolha] = useState<EscolhaDaEntrega>({ tipo: 'entrega', data: '', horario: '' });
+  const [escolha, setEscolha] = useState<EscolhaDaEntrega>({ tipo: 'entrega' });
   const [resumoAberto, setResumoAberto] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState('');
@@ -77,17 +73,6 @@ export function Finalizar() {
       </>
     );
   }
-  if (agenda.data && encomendasEncerradas(agenda.data, agora) && !concluido.current) {
-    return (
-      <>
-        <Cabecalho titulo="Finalizar encomenda" />
-        <Alerta tipo="aviso">Encomendas encerradas.</Alerta>
-        <Button asChild variant="outline">
-          <Link to="/">Voltar à loja</Link>
-        </Button>
-      </>
-    );
-  }
 
   async function confirmar() {
     if (!conta || enviando) return;
@@ -97,22 +82,19 @@ export function Finalizar() {
     const recebeEmCasa = escolha.tipo === 'entrega';
     const notas = observacoesLimpas(observacoes);
     const entrega: EntregaDoPedido = { tipo: escolha.tipo };
-    if (escolha.data) entrega.data = escolha.data;
-    if (escolha.horario) entrega.horario = escolha.horario;
     try {
-      // Confere de novo na hora de registrar: enquanto o cliente pagava, o prazo pode ter passado, a data pode ter lotado,
-      // o horário pode ter saído, a retirada pode ter sido desligada ou a ADM pode ter posto datas.
-      const [agendaAtual, todos] = await Promise.all([repositorioDaAgenda.obter(), pedidos.listar()]);
-      const problema = erroDaEntrega(agendaAtual, todos, entrega, relogio.agora());
-      if (problema) {
-        void consultas.invalidateQueries({ queryKey: ['agenda'] });
-        void consultas.invalidateQueries({ queryKey: ['ocupacao-da-agenda'] });
-        setErro(problema);
-        setEnviando(false);
-        return;
+      if (entrega.tipo === 'retirada') {
+        // Confere na hora de registrar: enquanto o cliente pagava, a retirada pode ter sido desligada em Configurações.
+        const enderecoRetirada = (await repositorioDaConfiguracao.obter()).enderecoRetirada.trim();
+        if (!enderecoRetirada) {
+          void consultas.invalidateQueries({ queryKey: ['configuracao'] });
+          setErro('A retirada no local não está mais disponível. Volte ao passo Entrega.');
+          setEnviando(false);
+          return;
+        }
+        // O pedido guarda uma cópia do endereço de retirada de agora.
+        entrega.enderecoRetirada = enderecoRetirada;
       }
-      // Na retirada, o pedido guarda uma cópia do endereço de retirada de agora.
-      if (entrega.tipo === 'retirada') entrega.enderecoRetirada = agendaAtual.enderecoRetirada.trim();
       // Na retirada, o endereço guardado na conta fica como está.
       await atualizar({ ...conta, dados: dadosLimpos, ...(recebeEmCasa && { endereco }) });
       const pedido = await pedidos.criar({
@@ -128,7 +110,6 @@ export function Finalizar() {
         entrega,
         ...(notas && { observacoes: notas }),
       });
-      void consultas.invalidateQueries({ queryKey: ['ocupacao-da-agenda'] });
       concluido.current = true;
       navegar(`/pedido/${pedido.id}/recebido`, { replace: true });
       limpar();
@@ -169,9 +150,7 @@ export function Finalizar() {
               aoMudarEscolha={setEscolha}
               endereco={endereco}
               aoMudarEndereco={setEndereco}
-              agenda={agenda.data ?? AGENDA_VAZIA}
-              ocupacao={ocupacao.data ?? []}
-              agora={agora}
+              enderecoRetirada={configuracao.data?.enderecoRetirada ?? ''}
               aoContinuar={() => setPasso(3)}
             />
           )}

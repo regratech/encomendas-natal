@@ -134,14 +134,14 @@ describe('ADM: salvar manual na página do produto', () => {
     await entrarNoAdm(u);
     await screen.findByRole('heading', { name: NOME });
     await digitar(u, screen.getByLabelText('% de venda'), '75');
-    await u.click(screen.getByRole('link', { name: '← Produtos' }));
+    await u.click(screen.getByRole('link', { name: 'Voltar' }));
     const aviso = await screen.findByRole('alertdialog', { name: 'Deseja sair sem salvar?' });
     await u.click(within(aviso).getByRole('button', { name: 'Continuar editando' }));
     expect(screen.getByRole('heading', { name: NOME })).toBeInTheDocument();
     await u.click(screen.getByRole('button', { name: 'Salvar' }));
     await waitFor(async () => expect((await guardado(repos))?.percentualVenda).toBe(75));
     expect((await guardado(repos))?.custo).toBe(30.88);
-    await u.click(screen.getByRole('link', { name: '← Produtos' }));
+    await u.click(screen.getByRole('link', { name: 'Voltar' }));
     expect(await screen.findByRole('button', { name: new RegExp(NOME) })).toBeInTheDocument();
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   });
@@ -157,7 +157,7 @@ describe('ADM: salvar manual na página do produto', () => {
     const descarregar = new Event('beforeunload', { cancelable: true });
     window.dispatchEvent(descarregar);
     expect(descarregar.defaultPrevented).toBe(true);
-    await u.click(screen.getByRole('link', { name: '← Produtos' }));
+    await u.click(screen.getByRole('link', { name: 'Voltar' }));
     await u.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Sair sem salvar' }));
     expect(await screen.findByRole('button', { name: new RegExp(NOME) })).toBeInTheDocument();
     expect((await guardado(repos))?.porPax).toBe(1);

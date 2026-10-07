@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom';
 import { Campo } from '@/componentes/campo';
 import { Alerta, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
+import { Voltar } from '@/componentes/voltar';
 import { useEmbalagens, useProdutos, type ProdutoComCusto } from '@/dados/consultas';
 import { PAX_BASE_DA_PLANILHA } from '@/dados/semente';
 import { formatarReais, lerNumero, numeroBR } from '@/dominio/dinheiro';
@@ -96,9 +97,7 @@ function Ficha({ produto: guardado, embalagens }: { produto: ProdutoComCusto; em
 
   return (
     <div className="mx-auto mt-8 grid max-w-xl gap-4">
-      <Link to="/adm/produtos" className="text-sm font-medium text-primary-forte underline-offset-4 hover:underline">
-        ← Produtos
-      </Link>
+      <Voltar destino="/adm/produtos" />
       <div className="flex items-end justify-between gap-4">
         <div className="min-w-0">
           <h1 className="text-[26px] font-semibold leading-tight sm:text-[30px]">{produto.nome}</h1>

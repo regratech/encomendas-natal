@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { RotateCcw, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useLixeira } from '@/adm/usar-lixeira';
 import { dataCurta } from '@/cliente/meus-pedidos';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
@@ -26,11 +26,21 @@ function daAba(aba: Aba, lista: Pedido[]): Pedido[] {
   return aba === 'Todos' ? ativos : ativos.filter((p) => grupoDoPedido(p) === aba);
 }
 
-/** `/adm/pedidos`: pílulas Todos, os 4 grupos e Lixeira (com contagem), do mais novo para o mais antigo (tabela no desktop, cartões no celular). */
+/**
+ * `/adm/pedidos`: pílulas Todos, os 4 grupos e Lixeira (com contagem), do mais novo para o mais antigo (tabela no desktop,
+ * cartões no celular). A Lixeira tem endereço próprio (`?aba=lixeira`), para o menu lateral levar direto a ela.
+ */
 export function Pedidos() {
   const { pedidos } = useRepositorios();
   const lista = useQuery({ queryKey: ['pedidos-adm'], queryFn: () => pedidos.listar() });
-  const [aba, setAba] = useState<Aba>('Todos');
+  const [busca, setBusca] = useSearchParams();
+  const naLixeira = busca.get('aba') === 'lixeira';
+  const [grupo, setGrupo] = useState<Exclude<Aba, 'Lixeira'>>('Todos');
+  const aba: Aba = naLixeira ? 'Lixeira' : grupo;
+  function setAba(a: Aba) {
+    if (a !== 'Lixeira') setGrupo(a);
+    if ((a === 'Lixeira') !== naLixeira) setBusca(a === 'Lixeira' ? { aba: 'lixeira' } : {}, { replace: true });
+  }
   const todos = lista.data ?? [];
   const daVez = daAba(aba, todos);
 

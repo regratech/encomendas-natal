@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useSessaoCliente } from '@/autenticacao/sessao';
 import { Alerta, Carregando } from '@/componentes/pagina';
 import { SeloDeSituacao } from '@/componentes/selo-de-situacao';
+import { Voltar } from '@/componentes/voltar';
 import { useConfiguracao } from '@/dados/consultas';
 import { useRepositorios } from '@/dados/contexto';
 import { rotuloDaEntrega } from '@/dominio/agenda';
@@ -41,9 +42,7 @@ export function PedidoDoCliente() {
 
   return (
     <div className="mx-auto mt-8 grid max-w-xl gap-4">
-      <Link to="/meus-pedidos" className="text-sm font-medium text-primary-forte underline-offset-4 hover:underline">
-        Voltar aos pedidos
-      </Link>
+      <Voltar destino="/meus-pedidos" />
       <div>
         <h1 className="text-[26px] font-semibold leading-tight sm:text-[30px]">{numero}</h1>
         <p className="numeros mt-1 text-sm text-muted-foreground">{dataCurta(p.criadoEm)}</p>

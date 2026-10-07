@@ -227,12 +227,12 @@ describe('finalizar encomenda', () => {
     renderizarApp('/finalizar', { repositorios: repos });
     expect(await screen.findByText('Alguns itens esgotaram e saíram da sacola.')).toBeInTheDocument();
     await u.click(screen.getByRole('link', { name: 'Voltar à loja' }));
-    expect(await screen.findByRole('heading', { name: 'Encomendas de Natal' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Produtos', level: 1 })).toBeInTheDocument();
   });
 
   it('sacola vazia volta para a loja', async () => {
     const { repos } = await preparar({ sacola: false });
     renderizarApp('/finalizar', { repositorios: repos });
-    expect(await screen.findByRole('heading', { name: 'Encomendas de Natal' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Produtos', level: 1 })).toBeInTheDocument();
   });
 });

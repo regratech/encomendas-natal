@@ -88,7 +88,7 @@ describe('ADM: entregas em Kanban', () => {
       await within(coluna(para)).findByRole('link', { name: '#0001' });
     }
 
-    await u.click(within(screen.getByRole('navigation', { name: 'Áreas da administração' })).getByRole('link', { name: 'Pedidos' }));
+    await u.click(within(screen.getByRole('navigation', { name: 'Áreas da administração' })).getByRole('link', { name: 'Todos os pedidos' }));
     await u.click(await screen.findByRole('button', { name: /Em transporte/ }));
     expect(await screen.findByRole('link', { name: /#0001/ })).toBeInTheDocument();
   });
@@ -148,7 +148,7 @@ describe('ADM: entregas em Kanban', () => {
     expect(within(entregue).getByRole('button', { name: 'Voltar para Em transporte' })).toBeInTheDocument();
   });
 
-  it('o cartão nunca é mais largo que a coluna: colunas de largura fixa, valor inteiro numa linha e selo numa linha', async () => {
+  it('o cartão nunca é mais largo que a coluna: colunas fluidas, valor inteiro numa linha e selo numa linha; sem WhatsApp no cartão', async () => {
     const u = userEvent.setup();
     const { repos, pedido } = await preparar();
     await repos.pedidos.salvar({ ...pedido, total: 880.3, subtotal: 880.3 });
@@ -156,8 +156,9 @@ describe('ADM: entregas em Kanban', () => {
     await entrarNoAdm(u);
     await screen.findByRole('link', { name: '#0001' });
     const aPreparar = coluna('A preparar');
-    for (const nome of SITUACOES_DA_ENTREGA) expect(coluna(nome).className).toMatch(/(^|\s)shrink-0(\s|$)/);
-    expect(aPreparar.className).toMatch(/(^|\s)w-\[2[4-6]\dpx\](\s|$)/);
+    for (const nome of SITUACOES_DA_ENTREGA) expect(coluna(nome).className).toMatch(/(^|\s)min-w-0(\s|$)/);
+    // as colunas dividem o espaço (no mínimo 220 px cada)
+    expect(aPreparar.parentElement!.className).toContain('md:grid-cols-[repeat(5,minmax(220px,1fr))]');
     const cartao = within(aPreparar).getByRole('link', { name: '#0001' }).closest('li')!;
     expect(cartao.className).toMatch(/(^|\s)w-full(\s|$)/);
     expect(cartao.className).toMatch(/(^|\s)min-w-0(\s|$)/);
@@ -165,8 +166,34 @@ describe('ADM: entregas em Kanban', () => {
     expect(valor.textContent!.replace(/\s/g, ' ')).toBe('R$ 880,30');
     expect(valor.className).toMatch(/whitespace-nowrap/);
     expect(within(cartao).getByText('Comprovante enviado').className).toMatch(/whitespace-nowrap/);
-    // o quadro rola para o lado dentro do próprio contêiner
+    // o quadro rola para o lado dentro do próprio contêiner, com barra fina
     expect(aPreparar.closest('[data-quadro]')!.className).toMatch(/overflow-x-auto/);
+    expect(aPreparar.closest('[data-quadro]')!.className).toContain('[scrollbar-width:thin]');
+    // o aviso no WhatsApp fica só no detalhe do pedido
+    expect(within(cartao).queryByRole('link', { name: 'Avisar cliente no WhatsApp' })).not.toBeInTheDocument();
+  });
+
+  it('no celular, uma coluna por vez: pílulas com a contagem e setas trocam a coluna (as outras ficam só no computador)', async () => {
+    const u = userEvent.setup();
+    const { repos } = await preparar();
+    renderizarApp('/adm/entregas', { repositorios: repos });
+    await entrarNoAdm(u);
+    await screen.findByRole('link', { name: '#0001' });
+    const pilulas = screen.getByRole('group', { name: 'Colunas' });
+    expect(within(pilulas).getAllByRole('button').map((b) => b.textContent)).toEqual(SITUACOES_DA_ENTREGA.map((s) => `${s}${s === 'A preparar' ? 1 : 0}`));
+    const visivel = (nome: string) => !coluna(nome).classList.contains('hidden');
+    expect(within(pilulas).getByRole('button', { name: /A preparar/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(visivel('A preparar')).toBe(true);
+    expect(visivel('Pronto')).toBe(false);
+    for (const nome of SITUACOES_DA_ENTREGA) expect(coluna(nome).className).toMatch(/md:flex/);
+    expect(screen.getByRole('button', { name: 'Coluna anterior' })).toBeDisabled();
+
+    await u.click(screen.getByRole('button', { name: 'Próxima coluna' }));
+    expect(visivel('Em preparação')).toBe(true);
+    expect(visivel('A preparar')).toBe(false);
+    await u.click(within(pilulas).getByRole('button', { name: /Entregue/ }));
+    expect(visivel('Entregue')).toBe(true);
+    expect(screen.getByRole('button', { name: 'Próxima coluna' })).toBeDisabled();
   });
 
   it('pedido na lixeira não aparece no quadro', async () => {

@@ -5,7 +5,7 @@ import { useSessaoCliente } from '@/autenticacao/sessao';
 import { Alerta, Carregando } from '@/componentes/pagina';
 import { SeloDeSituacao } from '@/componentes/selo-de-situacao';
 import { Button } from '@/componentes/ui/button';
-import { useAgenda, useConfiguracao } from '@/dados/consultas';
+import { useConfiguracao } from '@/dados/consultas';
 import { useRepositorios } from '@/dados/contexto';
 import { rotuloDaEntrega } from '@/dominio/agenda';
 import { formatarReais } from '@/dominio/dinheiro';
@@ -26,9 +26,8 @@ export function Confirmacao() {
   const chave = ['pedido', id];
   const pedido = useQuery({ queryKey: chave, queryFn: async () => (await pedidos.obter(id)) ?? null });
   const configuracao = useConfiguracao();
-  const agenda = useAgenda();
 
-  if (pedido.isLoading || configuracao.isLoading || agenda.isLoading) return <Carregando />;
+  if (pedido.isLoading || configuracao.isLoading) return <Carregando />;
   const p = pedido.data;
   if (!p || p.contaId !== conta?.id || p.excluidoEm) return <Alerta className="mt-8">Pedido não encontrado.</Alerta>;
 
@@ -61,7 +60,7 @@ export function Confirmacao() {
           <SeloDeSituacao situacao={p.situacaoDaEntrega} tipo="entrega" />
         </div>
       </dl>
-      <ResumoDaCompra pedido={p} enderecoRetirada={p.entrega?.enderecoRetirada ?? agenda.data?.enderecoRetirada ?? ''} />
+      <ResumoDaCompra pedido={p} enderecoRetirada={p.entrega?.enderecoRetirada ?? configuracao.data?.enderecoRetirada ?? ''} />
       {p.situacaoDoPagamento === 'Aguardando pagamento' && (
         <Alerta tipo="aviso" className="mb-0">
           Aguardamos a confirmação do pagamento.

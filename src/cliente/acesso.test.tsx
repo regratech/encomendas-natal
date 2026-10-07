@@ -33,7 +33,7 @@ describe('acesso do cliente', () => {
     await u.type(screen.getByLabelText('E-mail'), 'ana@ex.com');
     await u.type(screen.getByLabelText('Senha'), 'segredo1');
     await u.click(screen.getByRole('button', { name: 'Criar conta' }));
-    expect(await screen.findByRole('heading', { name: 'Encomendas de Natal' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Produtos', level: 1 })).toBeInTheDocument();
   });
 
   it('senha errada mostra o aviso', async () => {

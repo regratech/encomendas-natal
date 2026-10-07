@@ -3,7 +3,7 @@ import { Printer } from 'lucide-react';
 import { useState } from 'react';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
-import { useAgenda, usePrecos, useProdutos, useReceitas } from '@/dados/consultas';
+import { usePrecos, useProdutos, useReceitas } from '@/dados/consultas';
 import { useRepositorios } from '@/dados/contexto';
 import { dataLocal, formatarDataCurta } from '@/dominio/agenda';
 import { porUnidade } from '@/dominio/custos';
@@ -33,24 +33,23 @@ export function rotuloDasQuantidades(l: Pick<ProdutoDoDia, 'unidades' | 'pessoas
 
 const quantidadeDoIngrediente = (q: number, unidade: string) => `${numeroBR(q, porUnidade(unidade) ? 2 : 1)} ${unidade}`;
 
-/** `/adm/producao`: o que produzir numa data da agenda e os ingredientes a comprar, pelas receitas. */
+/** `/adm/producao`: o que produzir numa data (as datas vêm dos pedidos) e os ingredientes a comprar, pelas receitas. */
 export function Producao() {
   const { pedidos } = useRepositorios();
   const lista = useQuery({ queryKey: ['pedidos-adm'], queryFn: () => pedidos.listar() });
   const produtos = useProdutos();
   const receitas = useReceitas();
   const precos = usePrecos();
-  const agenda = useAgenda();
   const [escolhida, setEscolhida] = useState<string | null>(null);
   const [soConfirmados, setSoConfirmados] = useState(false);
 
-  if (lista.isLoading || produtos.isLoading || receitas.isLoading || precos.isLoading || agenda.isLoading) return <Carregando />;
-  if (lista.isError || produtos.isError || receitas.isError || precos.isError || agenda.isError) {
+  if (lista.isLoading || produtos.isLoading || receitas.isLoading || precos.isLoading) return <Carregando />;
+  if (lista.isError || produtos.isError || receitas.isError || precos.isError) {
     return <Alerta className="mt-8">Não foi possível carregar a produção.</Alerta>;
   }
 
   const ativos = (lista.data ?? []).filter((p) => !p.excluidoEm);
-  const datas = [...new Set([...(agenda.data?.datas ?? []).map((d) => d.data), ...ativos.flatMap((p) => (p.entrega?.data ? [p.entrega.data] : []))])].sort();
+  const datas = [...new Set(ativos.flatMap((p) => (p.entrega?.data ? [p.entrega.data] : [])))].sort();
   const temSemData = ativos.some((p) => !p.entrega?.data);
   const hoje = dataLocal(relogio.agora());
   const padrao = datas.find((d) => d >= hoje) ?? (temSemData ? SEM_DATA : datas[datas.length - 1]) ?? SEM_DATA;
