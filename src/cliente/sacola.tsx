@@ -3,10 +3,12 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/componentes/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/componentes/ui/dialog';
-import { useEmbalagens, useProdutos } from '@/dados/consultas';
+import { useAgenda, useEmbalagens, useProdutos } from '@/dados/consultas';
+import { encomendasEncerradas } from '@/dominio/agenda';
 import { formatarReais } from '@/dominio/dinheiro';
 import { montarItem, rotuloDaQuantidade, totais, type ItemDoPedido } from '@/dominio/pedidos';
 import { estaAVenda } from '@/dominio/produtos';
+import { relogio } from '@/lib/relogio';
 
 /** A loja vende só por unidade; `modo` fica na linha guardada para o formato não mudar. */
 export interface LinhaDaSacola {
@@ -119,6 +121,8 @@ export function ResumoDosValores({ subtotal, total }: { itens: ItemDoPedido[]; s
 export function PainelDaSacola({ aberto, aoFechar }: { aberto: boolean; aoFechar(): void }) {
   const { definir } = useSacola();
   const { itens, subtotal, total } = useItensDaSacola();
+  const agenda = useAgenda();
+  const encerradas = !!agenda.data && encomendasEncerradas(agenda.data, relogio.agora());
   const navegar = useNavigate();
 
   return (
@@ -143,10 +147,11 @@ export function PainelDaSacola({ aberto, aoFechar }: { aberto: boolean; aoFechar
           ))}
         </ul>
         <ResumoDosValores itens={itens} subtotal={subtotal} total={total} />
+        {encerradas && <p className="text-center text-sm font-semibold text-muted-foreground">Encomendas encerradas.</p>}
         <Button
           size="lg"
           className="w-full"
-          disabled={itens.length === 0}
+          disabled={itens.length === 0 || encerradas}
           onClick={() => {
             aoFechar();
             navegar('/finalizar');

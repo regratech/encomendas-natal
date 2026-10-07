@@ -1,3 +1,4 @@
+import type { EntregaDoPedido } from './agenda';
 import type { DadosPessoais, Endereco } from './contas';
 import { arredondar } from './dinheiro';
 import type { FormaDePagamentoId } from './pagamentos';
@@ -40,7 +41,10 @@ export interface Pedido {
   situacaoDoPagamento: SituacaoDoPagamento;
   situacaoDaEntrega: SituacaoDaEntrega;
   dados: DadosPessoais;
-  endereco: Endereco;
+  /** Só quando o cliente recebe em casa (na retirada no local não há). */
+  endereco?: Endereco;
+  /** Receber em casa ou retirar, com a data e o horário escolhidos; pedidos antigos não têm. */
+  entrega?: EntregaDoPedido;
   comprovante?: Comprovante;
   /** Quando o ADM mandou o pedido para a lixeira; sem o campo, o pedido está ativo. */
   excluidoEm?: string;

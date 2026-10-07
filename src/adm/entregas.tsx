@@ -6,6 +6,7 @@ import { useMudarEntrega } from '@/adm/usar-mudar-entrega';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { SeloDeSituacao } from '@/componentes/selo-de-situacao';
 import { useRepositorios } from '@/dados/contexto';
+import { rotuloDaEntrega } from '@/dominio/agenda';
 import { formatarReais } from '@/dominio/dinheiro';
 import { SITUACOES_DA_ENTREGA, numeroDoPedido, type Pedido, type SituacaoDaEntrega } from '@/dominio/pedidos';
 import { cn } from '@/lib/utils';
@@ -37,6 +38,7 @@ function CartaoDaEntrega(props: { pedido: Pedido; indice: number; ocupado: boole
         <span className="numeros whitespace-nowrap text-[13px] font-semibold">{formatarReais(p.total)}</span>
       </div>
       <p className="truncate">{p.dados.nomeCompleto}</p>
+      {p.entrega && <p className="numeros -mt-1 truncate text-[12px] text-muted-foreground">{rotuloDaEntrega(p.entrega)}</p>}
       {/* se o selo e as setas não couberem lado a lado, as setas descem e ficam à direita */}
       <div className="flex flex-wrap items-center gap-1">
         <SeloDeSituacao situacao={p.situacaoDoPagamento} tipo="pagamento" compacto />

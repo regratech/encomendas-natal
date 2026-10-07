@@ -1,11 +1,15 @@
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
-import { useEmbalagens, useProdutos } from '@/dados/consultas';
+import { useAgenda, useEmbalagens, useProdutos } from '@/dados/consultas';
+import { encomendasEncerradas } from '@/dominio/agenda';
 import { CATEGORIAS, estaAVenda } from '@/dominio/produtos';
+import { relogio } from '@/lib/relogio';
 import { CartaoDoProduto } from './cartao-do-produto';
 
 export function Loja() {
   const produtos = useProdutos();
   const embalagens = useEmbalagens();
+  const agenda = useAgenda();
+  const encerradas = !!agenda.data && encomendasEncerradas(agenda.data, relogio.agora());
 
   const erro = produtos.isError || embalagens.isError;
   const pronto = !!produtos.data && !!embalagens.data;
@@ -18,6 +22,7 @@ export function Loja() {
   return (
     <>
       <Cabecalho titulo="Encomendas de Natal" />
+      {encerradas && <Alerta tipo="aviso">Encomendas encerradas.</Alerta>}
       {pronto ? null : erro ? null : <Carregando />}
       {erro && <Alerta>Não foi possível carregar os produtos.</Alerta>}
       {secoes.length > 0 && (

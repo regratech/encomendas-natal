@@ -9,6 +9,7 @@ import { SeloDeSituacao } from '@/componentes/selo-de-situacao';
 import { Button } from '@/componentes/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/componentes/ui/dialog';
 import { useRepositorios } from '@/dados/contexto';
+import { rotuloDaEntrega } from '@/dominio/agenda';
 import { formatarReais } from '@/dominio/dinheiro';
 import { GRUPOS_DE_PEDIDOS, grupoDoPedido, numeroDoPedido, type GrupoDePedidos, type Pedido } from '@/dominio/pedidos';
 import { cn } from '@/lib/utils';
@@ -90,7 +91,10 @@ export function Pedidos() {
                       )}
                     >
                       <span className="numeros font-semibold">{numeroDoPedido(p.numero)}</span>
-                      <span className="min-w-0 truncate">{p.dados.nomeCompleto}</span>
+                      <span className="min-w-0">
+                        <span className="block truncate">{p.dados.nomeCompleto}</span>
+                        {p.entrega && <span className="numeros block truncate text-[12px] text-muted-foreground">{rotuloDaEntrega(p.entrega)}</span>}
+                      </span>
                       <span className="numeros text-muted-foreground">{dataCurta(p.criadoEm)}</span>
                       <span className="numeros font-semibold md:text-right">{formatarReais(p.total)}</span>
                       <span>

@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { ChevronDown } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
@@ -5,39 +6,47 @@ import { useSessaoCliente } from '@/autenticacao/sessao';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { TrilhaDePassos } from '@/componentes/trilha-de-passos';
-import { useConfiguracao } from '@/dados/consultas';
+import { useAgenda, useConfiguracao, useOcupacaoDaAgenda } from '@/dados/consultas';
 import { useRepositorios } from '@/dados/contexto';
 import { ErroDeAcesso } from '@/dados/repositorios';
+import { AGENDA_VAZIA, datasDisponiveis, encomendasEncerradas, type EntregaDoPedido } from '@/dominio/agenda';
 import type { DadosPessoais, Endereco } from '@/dominio/contas';
 import { formatarReais } from '@/dominio/dinheiro';
+import { relogio } from '@/lib/relogio';
 import { cn } from '@/lib/utils';
 import { PassoDados } from './passo-dados';
-import { PassoEndereco } from './passo-endereco';
+import { PassoEntrega, type EscolhaDaEntrega } from './passo-entrega';
 import { PassoPagamento } from './passo-pagamento';
 import { ResumoDosValores, useItensDaSacola, useSacola } from './sacola';
 
 const PASSOS = [
   { numero: 1, nome: 'Seus dados' },
-  { numero: 2, nome: 'Endereço' },
+  { numero: 2, nome: 'Entrega' },
   { numero: 3, nome: 'Pagamento' },
 ] as const;
 
 const ENDERECO_VAZIO: Endereco = { cep: '', logradouro: '', numero: '', complemento: '', bairro: '', cidade: '', uf: '' };
 
-/** `/finalizar` (dentro de ExigeCliente): dados, endereço e pagamento; ao confirmar, registra o pedido sem marcar nada como pago. */
+/** `/finalizar` (dentro de ExigeCliente): dados, entrega e pagamento; ao confirmar, registra o pedido sem marcar nada como pago. */
 export function Finalizar() {
   const { conta, atualizar } = useSessaoCliente();
-  const { pedidos } = useRepositorios();
+  const { pedidos, agenda: repositorioDaAgenda } = useRepositorios();
   const { limpar, definir } = useSacola();
-  const { itens, subtotal, total, carregando, esgotados } = useItensDaSacola();
+  const { itens, subtotal, total, carregando: carregandoSacola, esgotados } = useItensDaSacola();
   const configuracao = useConfiguracao();
+  const agenda = useAgenda();
+  const ocupacao = useOcupacaoDaAgenda();
+  const consultas = useQueryClient();
   const navegar = useNavigate();
+  const agora = relogio.agora();
+  const carregando = carregandoSacola || agenda.isLoading || ocupacao.isLoading;
 
   const [passo, setPasso] = useState(1);
   const [dados, setDados] = useState<DadosPessoais>(
     () => conta?.dados ?? { nomeCompleto: [conta?.nome, conta?.sobrenome].filter(Boolean).join(' '), email: conta?.email ?? '', whatsapp: '' },
   );
   const [endereco, setEndereco] = useState<Endereco>(() => conta?.endereco ?? ENDERECO_VAZIO);
+  const [escolha, setEscolha] = useState<EscolhaDaEntrega>({ tipo: 'entrega', data: '', horario: '' });
   const [resumoAberto, setResumoAberto] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState('');
@@ -66,14 +75,46 @@ export function Finalizar() {
       </>
     );
   }
+  if (agenda.data && encomendasEncerradas(agenda.data, agora) && !concluido.current) {
+    return (
+      <>
+        <Cabecalho titulo="Finalizar encomenda" />
+        <Alerta tipo="aviso">Encomendas encerradas.</Alerta>
+        <Button asChild variant="outline">
+          <Link to="/">Voltar à loja</Link>
+        </Button>
+      </>
+    );
+  }
 
   async function confirmar() {
     if (!conta || enviando) return;
     setEnviando(true);
     setErro('');
     const dadosLimpos = { ...dados, nomeCompleto: dados.nomeCompleto.trim(), email: dados.email.trim() };
+    const recebeEmCasa = escolha.tipo === 'entrega';
+    const entrega: EntregaDoPedido = { tipo: escolha.tipo };
+    if (escolha.data) entrega.data = escolha.data;
+    if (escolha.horario) entrega.horario = escolha.horario;
     try {
-      await atualizar({ ...conta, dados: dadosLimpos, endereco });
+      // Confere de novo na hora de registrar: o prazo pode ter passado e a data pode ter lotado enquanto o cliente pagava.
+      const [agendaAtual, todos] = await Promise.all([repositorioDaAgenda.obter(), pedidos.listar()]);
+      const agoraAtual = relogio.agora();
+      if (encomendasEncerradas(agendaAtual, agoraAtual)) {
+        void consultas.invalidateQueries({ queryKey: ['agenda'] });
+        setErro('Encomendas encerradas.');
+        setEnviando(false);
+        return;
+      }
+      if (entrega.data && !datasDisponiveis(agendaAtual, todos, entrega.tipo, agoraAtual).some((d) => d.data === entrega.data)) {
+        void consultas.invalidateQueries({ queryKey: ['agenda'] });
+        void consultas.invalidateQueries({ queryKey: ['ocupacao-da-agenda'] });
+        setErro('Essa data não tem mais vaga. Volte ao passo Entrega e escolha outra.');
+        setEnviando(false);
+        return;
+      }
+      // Na retirada, o endereço guardado na conta fica como está.
+      await atualizar({ ...conta, dados: dadosLimpos, ...(recebeEmCasa && { endereco }) });
       const pedido = await pedidos.criar({
         contaId: conta.id,
         itens,
@@ -83,8 +124,10 @@ export function Finalizar() {
         situacaoDoPagamento: 'Aguardando pagamento',
         situacaoDaEntrega: 'A preparar',
         dados: dadosLimpos,
-        endereco,
+        ...(recebeEmCasa && { endereco }),
+        entrega,
       });
+      void consultas.invalidateQueries({ queryKey: ['ocupacao-da-agenda'] });
       concluido.current = true;
       navegar(`/pedido/${pedido.id}/recebido`, { replace: true });
       limpar();
@@ -119,7 +162,18 @@ export function Finalizar() {
         </div>
         <div className="min-w-0">
           {passo === 1 && <PassoDados valor={dados} aoMudar={setDados} aoContinuar={() => setPasso(2)} />}
-          {passo === 2 && <PassoEndereco valor={endereco} aoMudar={setEndereco} aoContinuar={() => setPasso(3)} />}
+          {passo === 2 && (
+            <PassoEntrega
+              escolha={escolha}
+              aoMudarEscolha={setEscolha}
+              endereco={endereco}
+              aoMudarEndereco={setEndereco}
+              agenda={agenda.data ?? AGENDA_VAZIA}
+              ocupacao={ocupacao.data ?? []}
+              agora={agora}
+              aoContinuar={() => setPasso(3)}
+            />
+          )}
           {passo === 3 && <PassoPagamento total={total} whatsapp={configuracao.data?.whatsapp ?? ''} enviando={enviando} erro={erro} aoConfirmar={confirmar} />}
         </div>
         <aside aria-label="Resumo" className="cartao sticky top-20 hidden p-5 lg:block">

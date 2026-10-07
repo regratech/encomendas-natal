@@ -50,3 +50,21 @@ export function useReceitas() {
 export function invalidarCustos(consultas: QueryClient) {
   for (const chave of ['precos', 'receitas', 'produtos']) void consultas.invalidateQueries({ queryKey: [chave] });
 }
+
+/** A agenda que a ADM configura (prazo, retirada, datas e horários). */
+export function useAgenda() {
+  const r = useRepositorios();
+  return useQuery({ queryKey: ['agenda'], queryFn: () => r.agenda.obter() });
+}
+
+/**
+ * Os pedidos, para contar as vagas de cada data da agenda.
+ * Quando isto virar API, o cliente deve receber só a contagem por data, nunca os pedidos dos outros.
+ */
+export function useOcupacaoDaAgenda() {
+  const r = useRepositorios();
+  return useQuery({
+    queryKey: ['ocupacao-da-agenda'],
+    queryFn: async () => (await r.pedidos.listar()).map((p) => ({ entrega: p.entrega ? { data: p.entrega.data } : undefined, excluidoEm: p.excluidoEm })),
+  });
+}

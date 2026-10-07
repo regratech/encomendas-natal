@@ -1,5 +1,6 @@
 import { resumoDaSenha } from '@/autenticacao/senha';
 import { normalizarNome, type TabelaDePrecos } from '@/dominio/custos';
+import { AGENDA_VAZIA, type Agenda } from '@/dominio/agenda';
 import type { DadosPessoais, Endereco } from '@/dominio/contas';
 import type { NovoPedido, Pedido, SituacaoDaEntrega } from '@/dominio/pedidos';
 import type { Embalagem, Produto, Receita } from '@/dominio/produtos';
@@ -48,6 +49,8 @@ export interface Repositorios {
     salvar(c: Conta): Promise<void>;
   };
   configuracao: { obter(): Promise<Configuracao>; salvar(c: Configuracao): Promise<void> };
+  /** Prazo final, endereço de retirada e datas com horários; começa vazia (a dona configura no ADM). */
+  agenda: { obter(): Promise<Agenda>; salvar(a: Agenda): Promise<void> };
 }
 
 const CHAVES = {
@@ -58,6 +61,7 @@ const CHAVES = {
   configuracao: 'encomendas:configuracao',
   receitas: 'encomendas:receitas',
   precos: 'encomendas:precos-ingredientes',
+  agenda: 'encomendas:agenda',
 };
 /** A imagem de cada embalagem fica numa chave própria, para não encher a lista de embalagens. */
 const chaveDaImagemDaEmbalagem = (id: string) => `encomendas:embalagem-imagem:${id}`;
@@ -204,6 +208,10 @@ export function criarRepositoriosLocais(armazenamento: Storage): Repositorios {
     configuracao: {
       obter: async () => ler<Configuracao>(CHAVES.configuracao, () => ({ chavePix: '', whatsapp: '' })),
       salvar: async (c) => gravar(CHAVES.configuracao, c),
+    },
+    agenda: {
+      obter: async () => ler<Agenda>(CHAVES.agenda, () => ({ ...AGENDA_VAZIA, datas: [] })),
+      salvar: async (a) => gravar(CHAVES.agenda, a),
     },
   };
 }

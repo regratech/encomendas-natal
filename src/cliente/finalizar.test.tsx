@@ -71,7 +71,7 @@ describe('finalizar encomenda', () => {
     expect(pedido.situacaoDaEntrega).toBe('A preparar');
     expect(pedido.formaDePagamento).toBe('pix');
     expect(pedido.total).toBe(164.4);
-    expect(pedido.endereco.uf).toBe('SP');
+    expect(pedido.endereco?.uf).toBe('SP');
     const conta = await repos.contas.obter(pedido.contaId);
     expect(conta?.dados?.whatsapp).toBe('(11) 98765-4321');
     expect(conta?.endereco?.logradouro).toBe('Rua das Flores');

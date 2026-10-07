@@ -5,7 +5,7 @@
  */
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
-import { afterEach, vi } from 'vitest';
+import { afterEach, beforeEach, vi } from 'vitest';
 
 class ResizeObserverDeTeste {
   observe() {}
@@ -27,6 +27,11 @@ class RequestSemSinal extends Request {
 globalThis.ResizeObserver ??= ResizeObserverDeTeste;
 globalThis.Request = RequestSemSinal;
 window.scrollTo = () => undefined;
+
+// Nenhum teste sai para a rede: a busca do CEP (ViaCEP) falha, a não ser que o teste troque o fetch.
+beforeEach(() => {
+  vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('sem rede nos testes')));
+});
 
 afterEach(() => {
   cleanup();

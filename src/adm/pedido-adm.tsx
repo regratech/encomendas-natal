@@ -7,7 +7,9 @@ import { dataCurta } from '@/cliente/meus-pedidos';
 import { Alerta, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { Label } from '@/componentes/ui/label';
+import { useAgenda } from '@/dados/consultas';
 import { useRepositorios } from '@/dados/contexto';
+import { rotuloDaEntrega } from '@/dominio/agenda';
 import { formatarReais } from '@/dominio/dinheiro';
 import { linkDoWhatsApp, nomeDaForma } from '@/dominio/pagamentos';
 import { SITUACOES_DO_PAGAMENTO, SITUACOES_DA_ENTREGA, TIPOS_DO_COMPROVANTE, numeroDoPedido, rotuloDaQuantidade, type Pedido } from '@/dominio/pedidos';
@@ -63,6 +65,7 @@ export function PedidoAdm() {
   const [salvo, setSalvo] = useState<Campo | null>(null);
   const [avisoDoArquivo, setAvisoDoArquivo] = useState('');
   const lixeira = useLixeira();
+  const agenda = useAgenda();
   const navegar = useNavigate();
 
   useEffect(() => {
@@ -143,13 +146,22 @@ export function PedidoAdm() {
         </div>
         <div className="grid gap-1 text-sm">
           <h2 className="sobretitulo">Entrega</h2>
-          <p>
-            {e.logradouro}, {e.numero}
-            {e.complemento ? ` - ${e.complemento}` : ''}
-          </p>
-          <p className="text-muted-foreground">
-            {e.bairro} · {e.cidade}/{e.uf} · CEP {e.cep}
-          </p>
+          {p.entrega && <p className="numeros font-semibold">{rotuloDaEntrega(p.entrega)}</p>}
+          {p.entrega?.tipo === 'retirada' ? (
+            agenda.data?.enderecoRetirada.trim() && <p className="whitespace-pre-line text-muted-foreground">{agenda.data.enderecoRetirada.trim()}</p>
+          ) : (
+            e && (
+              <>
+                <p>
+                  {e.logradouro}, {e.numero}
+                  {e.complemento ? ` - ${e.complemento}` : ''}
+                </p>
+                <p className="text-muted-foreground">
+                  {e.bairro} · {e.cidade}/{e.uf} · CEP {e.cep}
+                </p>
+              </>
+            )
+          )}
         </div>
       </section>
 

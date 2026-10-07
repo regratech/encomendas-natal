@@ -5,6 +5,7 @@ import { Cabecalho, Carregando } from '@/componentes/pagina';
 import { SeloDeSituacao } from '@/componentes/selo-de-situacao';
 import { Button } from '@/componentes/ui/button';
 import { useRepositorios } from '@/dados/contexto';
+import { rotuloDaEntrega } from '@/dominio/agenda';
 import { formatarReais } from '@/dominio/dinheiro';
 import { numeroDoPedido } from '@/dominio/pedidos';
 
@@ -47,6 +48,7 @@ export function MeusPedidos() {
                   </p>
                   <p className="numeros font-semibold">{formatarReais(p.total)}</p>
                 </div>
+                {p.entrega && <p className="numeros -mt-1 text-sm text-muted-foreground">{rotuloDaEntrega(p.entrega)}</p>}
                 <div className="flex flex-wrap gap-2">
                   <SeloDeSituacao situacao={p.situacaoDoPagamento} tipo="pagamento" />
                   <SeloDeSituacao situacao={p.situacaoDaEntrega} tipo="entrega" />

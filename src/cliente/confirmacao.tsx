@@ -5,8 +5,9 @@ import { useSessaoCliente } from '@/autenticacao/sessao';
 import { Alerta, Carregando } from '@/componentes/pagina';
 import { SeloDeSituacao } from '@/componentes/selo-de-situacao';
 import { Button } from '@/componentes/ui/button';
-import { useConfiguracao } from '@/dados/consultas';
+import { useAgenda, useConfiguracao } from '@/dados/consultas';
 import { useRepositorios } from '@/dados/contexto';
+import { rotuloDaEntrega } from '@/dominio/agenda';
 import { formatarReais } from '@/dominio/dinheiro';
 import { nomeDaForma } from '@/dominio/pagamentos';
 import { numeroDoPedido, rotuloDaQuantidade, type Pedido } from '@/dominio/pedidos';
@@ -24,8 +25,9 @@ export function Confirmacao() {
   const chave = ['pedido', id];
   const pedido = useQuery({ queryKey: chave, queryFn: async () => (await pedidos.obter(id)) ?? null });
   const configuracao = useConfiguracao();
+  const agenda = useAgenda();
 
-  if (pedido.isLoading || configuracao.isLoading) return <Carregando />;
+  if (pedido.isLoading || configuracao.isLoading || agenda.isLoading) return <Carregando />;
   const p = pedido.data;
   if (!p || p.contaId !== conta?.id || p.excluidoEm) return <Alerta className="mt-8">Pedido não encontrado.</Alerta>;
 
@@ -58,7 +60,7 @@ export function Confirmacao() {
           <SeloDeSituacao situacao={p.situacaoDaEntrega} tipo="entrega" />
         </div>
       </dl>
-      <ResumoDaCompra pedido={p} />
+      <ResumoDaCompra pedido={p} enderecoRetirada={agenda.data?.enderecoRetirada ?? ''} />
       {p.situacaoDoPagamento === 'Aguardando pagamento' && (
         <Alerta tipo="aviso" className="mb-0">
           Aguardamos a confirmação do pagamento.
@@ -91,9 +93,10 @@ export function Confirmacao() {
   );
 }
 
-/** O que o cliente comprou: itens, valores e onde entregar. */
-function ResumoDaCompra({ pedido }: { pedido: Pedido }) {
+/** O que o cliente comprou: itens, valores, quando e onde entregar (ou onde retirar). */
+function ResumoDaCompra({ pedido, enderecoRetirada }: { pedido: Pedido; enderecoRetirada: string }) {
   const e = pedido.endereco;
+  const retirada = pedido.entrega?.tipo === 'retirada';
   return (
     <section aria-labelledby="titulo-sua-encomenda" className="cartao grid gap-4 p-5">
       <h2 id="titulo-sua-encomenda" className="font-titulo text-lg font-semibold">
@@ -114,14 +117,21 @@ function ResumoDaCompra({ pedido }: { pedido: Pedido }) {
         <ResumoDosValores itens={pedido.itens} subtotal={pedido.subtotal} total={pedido.total} />
       </div>
       <div className="grid gap-1 border-t pt-3 text-sm">
-        <h3 className="sobretitulo">Endereço de entrega</h3>
-        <p>
-          {e.logradouro}, {e.numero}
-          {e.complemento ? ` - ${e.complemento}` : ''}
-        </p>
-        <p className="text-muted-foreground">
-          {e.bairro} · {e.cidade}/{e.uf} · CEP {e.cep}
-        </p>
+        <h3 className="sobretitulo">{retirada ? 'Local de retirada' : 'Endereço de entrega'}</h3>
+        {pedido.entrega && <p className="numeros font-semibold">{rotuloDaEntrega(pedido.entrega)}</p>}
+        {retirada
+          ? enderecoRetirada.trim() && <p className="whitespace-pre-line">{enderecoRetirada.trim()}</p>
+          : e && (
+              <>
+                <p>
+                  {e.logradouro}, {e.numero}
+                  {e.complemento ? ` - ${e.complemento}` : ''}
+                </p>
+                <p className="text-muted-foreground">
+                  {e.bairro} · {e.cidade}/{e.uf} · CEP {e.cep}
+                </p>
+              </>
+            )}
       </div>
     </section>
   );

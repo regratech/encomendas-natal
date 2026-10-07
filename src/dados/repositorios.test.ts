@@ -70,6 +70,22 @@ describe('repositórios locais', () => {
     expect((await r.contas.entrar('ana@ex.com', 'segredo1')).nome).toBe('Ana');
     await expect(r.contas.entrar('ana@ex.com', 'errada')).rejects.toThrow('E-mail ou senha incorretos.');
   });
+  it('agenda começa vazia e guarda o que a ADM salvar', async () => {
+    const m = memoria();
+    expect(await criarRepositoriosLocais(m).agenda.obter()).toEqual({ enderecoRetirada: '', datas: [] });
+    const agenda = { prazoFinal: '2026-12-21T18:00', enderecoRetirada: 'Rua do Buffet, 1', datas: [{ id: 'd1', data: '2026-12-24', horarios: ['10:00–12:00'], limite: 3, tipos: ['entrega' as const] }] };
+    await criarRepositoriosLocais(m).agenda.salvar(agenda);
+    expect(await criarRepositoriosLocais(m).agenda.obter()).toEqual(agenda);
+    expect(m.getItem('encomendas:agenda')).not.toBeNull();
+  });
+  it('pedido guarda como será entregue (a retirada não leva endereço)', async () => {
+    const r = criarRepositoriosLocais(memoria());
+    const { endereco: _semEndereco, ...semEndereco } = novo;
+    const ped = await r.pedidos.criar({ ...semEndereco, entrega: { tipo: 'retirada', data: '2026-12-24', horario: '10:00–12:00' } });
+    const lido = await r.pedidos.obter(ped.id);
+    expect(lido?.entrega).toEqual({ tipo: 'retirada', data: '2026-12-24', horario: '10:00–12:00' });
+    expect(lido?.endereco).toBeUndefined();
+  });
   it('configuração começa vazia', async () => {
     expect(await criarRepositoriosLocais(memoria()).configuracao.obter()).toEqual({ chavePix: '', whatsapp: '' });
   });
