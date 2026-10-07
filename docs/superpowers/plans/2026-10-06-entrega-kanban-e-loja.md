@@ -109,3 +109,5 @@ export function grupoDoPedido(p: Pick<Pedido, 'situacaoDoPagamento' | 'situacaoD
 - Confirmação: título do endereço "Endereço de entrega".
 - Kanban: ignorar arrastar enquanto um movimento está salvando; pílulas da aba Pedidos num `role="group"` com `aria-label="Grupos de pedidos"`; cabeçalho da coluna de entrega na lista de pedidos "Entrega".
 - Commit `fix(…): passo a passo sem número repetido e ajustes finais de elegância`.
+
+**Mudança no item da loja da Task 7 (pedido da dona, 06/10/2026: "retire a opção de colocar fotos dos itens na interface do cliente"):** sem ícone por categoria — o cartão do produto na loja deixa de ter área de foto/capa (nem foto, nem inicial, nem ícone). O cartão continua com proporção próxima de quadrado (`aspect-square` no cartão a partir de 2 colunas, conteúdo distribuído: categoria pequena em `sobretitulo` no topo, nome em `font-titulo` maior, preços, botão no rodapé). O campo `foto` do Produto fica sem uso na tela do cliente.
