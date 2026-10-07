@@ -8,10 +8,12 @@ import { useRepositorios } from '@/dados/contexto';
 import { rotuloDaEntrega } from '@/dominio/agenda';
 import { formatarReais } from '@/dominio/dinheiro';
 import { numeroDoPedido, rotuloDaQuantidade, type Pedido } from '@/dominio/pedidos';
+import { CopiarLinkDeAcompanhamento } from './acompanhar';
 import { EnviarComprovante } from './enviar-comprovante';
 import { dataCurta } from './meus-pedidos';
 import { OutraForma } from './outra-forma';
 import { PagamentoPix } from './pagamento-pix';
+import { RepetirEncomenda } from './repetir-encomenda';
 import { ResumoDosValores } from './sacola';
 
 /** `/meus-pedidos/:id`: um pedido da conta, com a situação e, se o pagamento está pendente, o PIX e o comprovante. */
@@ -64,6 +66,12 @@ export function PedidoDoCliente() {
           ))}
         </ul>
         <ResumoDosValores itens={p.itens} subtotal={p.subtotal} total={p.total} />
+        {p.observacoes && (
+          <div className="grid gap-1 border-t pt-3 text-sm">
+            <h2 className="sobretitulo">Observações</h2>
+            <p className="whitespace-pre-line break-words">{p.observacoes}</p>
+          </div>
+        )}
       </section>
       {pendente && (
         <>
@@ -72,6 +80,10 @@ export function PedidoDoCliente() {
           <OutraForma numeroPedido={numero} total={p.total} whatsapp={whatsapp} />
         </>
       )}
+      <div className="grid gap-2 sm:grid-cols-2 sm:items-start">
+        <RepetirEncomenda pedido={p} />
+        <CopiarLinkDeAcompanhamento id={p.id} className="sm:w-full" />
+      </div>
     </div>
   );
 }

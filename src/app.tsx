@@ -18,6 +18,7 @@ import { ProvedorDaGuardaDeSaida, useSairComGuarda } from '@/adm/rascunho-do-pro
 import { Relatorio } from '@/adm/relatorio';
 import { useSessaoAdm, useSessaoCliente } from '@/autenticacao/sessao';
 import { Button } from '@/componentes/ui/button';
+import { Acompanhar } from '@/cliente/acompanhar';
 import { ExigeCliente } from '@/cliente/area-de-acesso';
 import { Confirmacao } from '@/cliente/confirmacao';
 import { CriarConta } from '@/cliente/criar-conta';
@@ -139,6 +140,8 @@ export function RotasDoApp() {
         { path: 'entrar', element: <Entrar /> },
         { path: 'criar-conta', element: <CriarConta /> },
         { path: 'recuperar-senha', element: <RecuperarSenha /> },
+        // público: quem tem o link acompanha o pedido sem conta
+        { path: 'acompanhar/:id', element: <Acompanhar /> },
         {
           element: <ExigeCliente />,
           children: [

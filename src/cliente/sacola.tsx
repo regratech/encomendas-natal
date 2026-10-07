@@ -1,6 +1,7 @@
 import { ShoppingBag, Trash2 } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { Alerta } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/componentes/ui/dialog';
 import { useAgenda, useEmbalagens, useProdutos } from '@/dados/consultas';
@@ -18,6 +19,12 @@ export interface LinhaDaSacola {
 }
 
 const CHAVE = 'encomendas:sacola';
+
+/** Estado da navegação que pede para a barra abrir o painel da sacola ao chegar (com um aviso curto, se houver). */
+export interface PedidoParaAbrirASacola {
+  abrirSacola: true;
+  aviso?: string;
+}
 
 /** Lê a sacola guardada; linhas antigas "por pessoas" (de quando a loja vendia assim) são descartadas. */
 function ler(): LinhaDaSacola[] {
@@ -118,7 +125,7 @@ export function ResumoDosValores({ subtotal, total }: { itens: ItemDoPedido[]; s
   );
 }
 
-export function PainelDaSacola({ aberto, aoFechar }: { aberto: boolean; aoFechar(): void }) {
+export function PainelDaSacola({ aberto, aoFechar, aviso }: { aberto: boolean; aoFechar(): void; aviso?: string }) {
   const { definir } = useSacola();
   const { itens, subtotal, total } = useItensDaSacola();
   const agenda = useAgenda();
@@ -131,6 +138,11 @@ export function PainelDaSacola({ aberto, aoFechar }: { aberto: boolean; aoFechar
         <DialogHeader>
           <DialogTitle>Sua encomenda</DialogTitle>
         </DialogHeader>
+        {aviso && (
+          <Alerta tipo="aviso" className="mb-0">
+            {aviso}
+          </Alerta>
+        )}
         <ul className="grid gap-3">
           {itens.map((i) => (
             <li key={i.produtoId} className="flex items-start justify-between gap-3 text-sm">
@@ -168,6 +180,15 @@ export function PainelDaSacola({ aberto, aoFechar }: { aberto: boolean; aoFechar
 export function BarraDaSacola() {
   const { itens, total, carregando } = useItensDaSacola();
   const [aberto, setAberto] = useState(false);
+  const [aviso, setAviso] = useState('');
+  const { state, key } = useLocation();
+  // "Repetir encomenda" chega à loja pedindo a sacola aberta; reage a cada navegação, não a cada render.
+  useEffect(() => {
+    const pedido = state as PedidoParaAbrirASacola | null;
+    if (!pedido?.abrirSacola) return;
+    setAberto(true);
+    setAviso(pedido.aviso ?? '');
+  }, [key]);
   if (carregando || itens.length === 0) return null;
   return (
     <>
@@ -183,7 +204,14 @@ export function BarraDaSacola() {
           </Button>
         </div>
       </div>
-      <PainelDaSacola aberto={aberto} aoFechar={() => setAberto(false)} />
+      <PainelDaSacola
+        aberto={aberto}
+        aviso={aviso}
+        aoFechar={() => {
+          setAberto(false);
+          setAviso('');
+        }}
+      />
     </>
   );
 }

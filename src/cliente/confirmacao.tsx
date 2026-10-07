@@ -11,6 +11,7 @@ import { rotuloDaEntrega } from '@/dominio/agenda';
 import { formatarReais } from '@/dominio/dinheiro';
 import { nomeDaForma } from '@/dominio/pagamentos';
 import { numeroDoPedido, rotuloDaQuantidade, type Pedido } from '@/dominio/pedidos';
+import { CopiarLinkDeAcompanhamento } from './acompanhar';
 import { EnviarComprovante } from './enviar-comprovante';
 import { OutraForma } from './outra-forma';
 import { PagamentoPix } from './pagamento-pix';
@@ -86,6 +87,7 @@ export function Confirmacao() {
           <OutraForma numeroPedido={numero} total={p.total} whatsapp={whatsapp} />
         </>
       )}
+      <CopiarLinkDeAcompanhamento id={p.id} />
       <Button asChild variant="outline" className="w-full sm:w-auto sm:justify-self-center">
         <Link to="/meus-pedidos">Ver meus pedidos</Link>
       </Button>
@@ -133,6 +135,12 @@ function ResumoDaCompra({ pedido, enderecoRetirada }: { pedido: Pedido; endereco
               </>
             )}
       </div>
+      {pedido.observacoes && (
+        <div className="grid gap-1 border-t pt-3 text-sm">
+          <h3 className="sobretitulo">Observações</h3>
+          <p className="whitespace-pre-line break-words">{pedido.observacoes}</p>
+        </div>
+      )}
     </section>
   );
 }

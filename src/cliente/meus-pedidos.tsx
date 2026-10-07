@@ -8,6 +8,7 @@ import { useRepositorios } from '@/dados/contexto';
 import { rotuloDaEntrega } from '@/dominio/agenda';
 import { formatarReais } from '@/dominio/dinheiro';
 import { numeroDoPedido } from '@/dominio/pedidos';
+import { RepetirEncomenda } from './repetir-encomenda';
 
 /** Data curta no formato dd/mm/aaaa. */
 export function dataCurta(iso: string): string {
@@ -36,10 +37,10 @@ export function MeusPedidos() {
       ) : (
         <ul className="grid gap-3">
           {lista.data.map((p) => (
-            <li key={p.id}>
+            <li key={p.id} className="cartao overflow-hidden transition-colors hover:border-primary/50">
               <Link
                 to={`/meus-pedidos/${p.id}`}
-                className="cartao grid gap-3 p-4 transition-colors hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="grid gap-3 p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
               >
                 <div className="flex items-baseline justify-between gap-4">
                   <p>
@@ -54,6 +55,9 @@ export function MeusPedidos() {
                   <SeloDeSituacao situacao={p.situacaoDaEntrega} tipo="entrega" />
                 </div>
               </Link>
+              <div className="border-t px-4 py-3">
+                <RepetirEncomenda pedido={p} className="sm:justify-items-end" />
+              </div>
             </li>
           ))}
         </ul>

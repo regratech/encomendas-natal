@@ -1,12 +1,22 @@
 import { Check } from 'lucide-react';
 import { Alerta } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
+import { Label } from '@/componentes/ui/label';
 import { FORMAS_DE_PAGAMENTO } from '@/dominio/pagamentos';
+import { MAXIMO_DAS_OBSERVACOES } from '@/dominio/pedidos';
 import { cn } from '@/lib/utils';
 import { OutraForma } from './outra-forma';
 
-export function PassoPagamento(props: { total: number; whatsapp: string; enviando: boolean; erro: string; aoConfirmar(): void }) {
-  const { total, whatsapp, enviando, erro, aoConfirmar } = props;
+export function PassoPagamento(props: {
+  total: number;
+  whatsapp: string;
+  enviando: boolean;
+  erro: string;
+  observacoes: string;
+  aoMudarObservacoes(texto: string): void;
+  aoConfirmar(): void;
+}) {
+  const { total, whatsapp, enviando, erro, observacoes, aoMudarObservacoes, aoConfirmar } = props;
   const ativas = FORMAS_DE_PAGAMENTO.filter((f) => f.ativa);
   // Por enquanto só há uma forma ativa (PIX), que já vem escolhida.
   const escolhida = ativas[0]?.id;
@@ -35,6 +45,23 @@ export function PassoPagamento(props: { total: number; whatsapp: string; enviand
         })}
       </div>
       <OutraForma total={total} whatsapp={whatsapp} />
+      <div className="space-y-1.5">
+        <div className="flex items-baseline justify-between gap-3">
+          <Label htmlFor="observacoes">Observações</Label>
+          <span className="numeros text-[12px] text-muted-foreground" aria-hidden>
+            {observacoes.length}/{MAXIMO_DAS_OBSERVACOES}
+          </span>
+        </div>
+        <textarea
+          id="observacoes"
+          rows={3}
+          maxLength={MAXIMO_DAS_OBSERVACOES}
+          placeholder="Ex.: sem castanhas"
+          className="campo-caixa h-auto min-h-[5rem] resize-y py-2.5"
+          value={observacoes}
+          onChange={(e) => aoMudarObservacoes(e.target.value)}
+        />
+      </div>
       {erro && <Alerta className="mb-0">{erro}</Alerta>}
       <Button size="lg" className="w-full" disabled={enviando} onClick={aoConfirmar}>
         Confirmar encomenda
