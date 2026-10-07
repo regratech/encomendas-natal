@@ -111,3 +111,21 @@ export function grupoDoPedido(p: Pick<Pedido, 'situacaoDoPagamento' | 'situacaoD
 - Commit `fix(…): passo a passo sem número repetido e ajustes finais de elegância`.
 
 **Mudança no item da loja da Task 7 (pedido da dona, 06/10/2026: "retire a opção de colocar fotos dos itens na interface do cliente"):** sem ícone por categoria — o cartão do produto na loja deixa de ter área de foto/capa (nem foto, nem inicial, nem ícone). O cartão continua com proporção próxima de quadrado (`aspect-square` no cartão a partir de 2 colunas, conteúdo distribuído: categoria pequena em `sobretitulo` no topo, nome em `font-titulo` maior, preços, botão no rodapé). O campo `foto` do Produto fica sem uso na tela do cliente.
+
+### Task 8: Aba Produtos em lista + janela com as planilhas (pedido da dona, 07/10/2026)
+
+A dona achou a aba Produtos com as 15 colunas lado a lado "bem feia" (print). Decisões dela: produtos em **lista**; **um clique** abre uma janela no estilo da janela de detalhes dos Adicionais do Gerador (`C:/Users/regra/Downloads/gerador-cardapios/src/features/proposta-cliente/passo-adicionais.tsx`, `DetalhesDoAdicional`, linhas ~237–508: Dialog largo, fundo creme, seções em cartões brancos com ícone num círculo `bg-accent` + título `font-titulo`, tabelas limpas com cabeçalho `sobretitulo`, linha de total em negrito, rodapé fixo com ações à esquerda e **Fechar** à direita). A parte que ela chamou de "planilhas" são as informações da planilha do produto (o que hoje está nas colunas).
+
+**Files:** `src/adm/produtos.tsx`, `src/adm/janela-do-produto.tsx` (novo), `src/adm/produtos.test.tsx`; reaproveitar `linhaDaPlanilha`, `CampoDePreco`, `SeletorDeEmbalagem`, `useSalvarProduto`.
+
+- **Lista (aba Produtos):** uma seção por categoria (`sobretitulo`), um `cartao` com uma linha por produto (botão de linha inteira, foco visível): nome (`font-medium`) à esquerda; à direita, discretos, "Custo R$ x" e "Venda R$ y" (valor total unitário, `numeros`, em destaque) e `ChevronRight`. Linhas separadas por borda fina, hover `bg-muted/50`. Sem campos na lista. Contêiner normal do ADM (sem largura extra).
+- **Janela (um clique na linha):** título = nome do produto, categoria em `sobretitulo`. Três seções no estilo do print, cada uma com ícone em círculo e uma tabela de duas colunas (item · valor) com linha de total quando fizer sentido:
+  - **Quantidades** (ícone `Scale`): UND; Por pax ✎; Qtde total (PAX 10); Peso unitário ✎ (g); Total (g); FC; Peso da receita (g); Rendimento por pessoas.
+  - **Custo e margem** (ícone `Calculator`): Custo (etiqueta "da receita"); Mark up; % de venda ✎; Lucro por item.
+  - **Venda** (ícone `Tag`): Custo sem embalagem; Embalagem ✎ (select "Nome · R$ x" + "Sem embalagem"); **Valor total unitário** (linha de total em negrito); Valor por pessoa (PAX 10); Valor sugerido de venda.
+  - Campos editáveis compactos alinhados à direita, mesmas validações/mensagens, salva ao sair do campo (relê o produto guardado e muda só o campo), "Salvo" discreto.
+  - Rodapé fixo: à esquerda **Abrir receita** (ghost, ícone `BookOpen`, vai para `/adm/receitas/<receitaId>`, só se houver receita); à direita **Fechar** (outline).
+  - No celular a janela ocupa a tela quase toda, rolagem única, rodapé fixo.
+- A página `/adm/produtos/:id` continua existindo (links antigos), sem link na lista.
+- Testes: a lista mostra nome, custo e venda e não tem campos; clicar abre a janela com as três seções; editar % de venda na janela grava e muda o valor total unitário na janela e na lista; só 3 spinbuttons + 1 select na janela; Fechar fecha; "Abrir receita" leva à receita.
+- Commit `feat(adm): aba Produtos em lista e janela com as informações da planilha`.
