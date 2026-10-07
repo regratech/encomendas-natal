@@ -29,15 +29,130 @@ function valorDaLinha(rotulo: string) {
 }
 
 describe('ADM: produtos', () => {
-  it('a lista mostra os produtos por categoria com o valor unitário e leva ao produto', async () => {
-    const u = userEvent.setup();
-    renderizarApp('/adm/produtos');
-    await entrarNoAdm(u);
-    const link = await screen.findByRole('link', { name: /Torta Mousse de Alho Poró/ });
-    expect(within(link).getByText('R$ 395,89')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Tortas' })).toBeInTheDocument();
-    await u.click(link);
-    expect(await screen.findByRole('heading', { name: 'Torta Mousse de Alho Poró', level: 1 })).toBeInTheDocument();
+  describe('aba Produtos como a planilha', () => {
+    const COLUNAS = [
+      'Produto',
+      'UND',
+      'Por pax',
+      'Peso unitário (g)',
+      'Peso da receita (g)',
+      'Rendimento',
+      'Custo da receita',
+      'Mark up',
+      '% de venda',
+      'Lucro por item',
+      'Custo sem embalagem',
+      'Embalagem',
+      'Valor total unitário',
+      'Valor por pessoa (PAX 10)',
+      'Valor sugerido de venda',
+    ];
+
+    async function abrirAba() {
+      const u = userEvent.setup();
+      const repos = criarRepositoriosLocais(localStorage);
+      renderizarApp('/adm/produtos', { repositorios: repos });
+      await entrarNoAdm(u);
+      await screen.findByRole('link', { name: 'Torta Mousse de Alho Poró' });
+      return { u, repos };
+    }
+
+    const tabelaDe = (categoria: string) => within(screen.getByRole('region', { name: categoria })).getByRole('table');
+    const linhaDe = (nome: string) => screen.getByRole('link', { name: nome }).closest('tr')!;
+    /** Texto da célula da `linha` na coluna cujo nome completo (title do cabeçalho) é `coluna`. */
+    function celula(linha: HTMLElement, coluna: string) {
+      const tabela = linha.closest('table')!;
+      const indice = within(tabela).getAllByRole('columnheader').findIndex((c) => c.getAttribute('title') === coluna);
+      return linha.children[indice].textContent!.replace(/ /g, ' ');
+    }
+    const reais = (t: string) => Number(t.replace(/[^\d,]/g, '').replace(',', '.'));
+
+    it('uma tabela por categoria, com as colunas da planilha na ordem (nome curto e o completo no title)', async () => {
+      await abrirAba();
+      expect(screen.getByRole('heading', { name: 'Tortas' })).toBeInTheDocument();
+      const cabecalhos = within(tabelaDe('Tortas')).getAllByRole('columnheader');
+      expect(cabecalhos.map((c) => c.getAttribute('title'))).toEqual(COLUNAS);
+      expect(within(tabelaDe('Tortas')).getByRole('columnheader', { name: /Peso unit\./ })).toHaveAttribute('title', 'Peso unitário (g)');
+      const torta = linhaDe('Torta Mousse de Alho Poró');
+      expect(celula(torta, 'UND')).toBe('G');
+      expect(celula(torta, 'Peso da receita (g)')).toBe('2.450');
+      expect(celula(torta, 'Rendimento')).toBe('35');
+      expect(celula(torta, 'Custo da receita')).toBe('R$ 77,18');
+      expect(celula(torta, 'Mark up')).toBe('5,00');
+      expect(celula(torta, 'Lucro por item')).toBe('R$ 308,71');
+      expect(celula(torta, 'Custo sem embalagem')).toBe('R$ 385,89');
+      expect(celula(torta, 'Valor total unitário')).toBe('R$ 395,89');
+      expect(celula(torta, 'Valor por pessoa (PAX 10)')).toBe('R$ 39,59');
+      expect(celula(torta, 'Valor sugerido de venda')).toBe('R$ 395,89');
+    });
+
+    it('cada linha tem só 3 campos de número e 1 select, com rótulo "<campo> de <produto>"', async () => {
+      await abrirAba();
+      const torta = linhaDe('Torta Mousse de Alho Poró');
+      expect(within(torta).getAllByRole('spinbutton').map((c) => c.getAttribute('aria-label'))).toEqual([
+        'Por pax de Torta Mousse de Alho Poró',
+        'Peso unitário de Torta Mousse de Alho Poró',
+        '% de venda de Torta Mousse de Alho Poró',
+      ]);
+      expect(within(torta).getAllByRole('combobox')).toHaveLength(1);
+      const select = within(torta).getByLabelText('Embalagem de Torta Mousse de Alho Poró');
+      expect(within(select).getByRole('option', { name: /^Embalagem da planilha · R\$\s10,00$/ })).toBeInTheDocument();
+      expect(within(select).getByRole('option', { name: 'Sem embalagem' })).toBeInTheDocument();
+    });
+
+    it('editar % de venda na linha grava e muda o Valor total unitário da linha', async () => {
+      const { u, repos } = await abrirAba();
+      const campo = screen.getByLabelText('% de venda de Torta Mousse de Alho Poró');
+      await u.clear(campo);
+      await u.type(campo, '75');
+      await u.tab();
+      await waitFor(async () => expect((await repos.produtos.listar()).find((p) => p.id === TORTA)?.percentualVenda).toBe(75));
+      // 77,178 / 0,25 + 10 = 318,71
+      await waitFor(() => expect(celula(linhaDe('Torta Mousse de Alho Poró'), 'Valor total unitário')).toBe('R$ 318,71'));
+      expect(within(linhaDe('Torta Mousse de Alho Poró')).getByText('Salvo')).toBeInTheDocument();
+      expect((await repos.produtos.listar()).find((p) => p.id === TORTA)?.custo).toBe(30.88);
+    });
+
+    it('trocar a embalagem na linha grava só a embalagem', async () => {
+      const { u, repos } = await abrirAba();
+      await u.selectOptions(screen.getByLabelText('Embalagem de Torta Mousse de Alho Poró'), 'Sem embalagem');
+      await waitFor(async () => expect((await repos.produtos.listar()).find((p) => p.id === TORTA)?.embalagemId).toBe(''));
+      await waitFor(() => expect(celula(linhaDe('Torta Mousse de Alho Poró'), 'Valor total unitário')).toBe('R$ 385,89'));
+    });
+
+    it('valor inválido na linha mostra o erro e não grava', async () => {
+      const { u, repos } = await abrirAba();
+      const campo = screen.getByLabelText('% de venda de Torta Mousse de Alho Poró');
+      await u.clear(campo);
+      await u.type(campo, '100');
+      await u.tab();
+      expect(await screen.findByText('Use um valor de 0 a 99,9')).toBeInTheDocument();
+      const peso = screen.getByLabelText('Peso unitário de Torta Mousse de Alho Poró');
+      await u.clear(peso);
+      await u.type(peso, '0');
+      await u.tab();
+      expect(await screen.findByText('Use um valor maior que zero')).toBeInTheDocument();
+      const gravado = (await repos.produtos.listar()).find((p) => p.id === TORTA)!;
+      expect([gravado.percentualVenda, gravado.pesoUnitario]).toEqual([80, 70]);
+    });
+
+    it('o rodapé da categoria soma Custo, Custo sem embalagem e Valor sugerido', async () => {
+      await abrirAba();
+      const tabela = tabelaDe('Tortas');
+      const rodape = within(tabela).getByRole('rowheader', { name: 'Total da categoria' }).closest('tr')!;
+      const linhas = within(tabela).getAllByRole('link').map((l) => l.closest('tr')!);
+      for (const coluna of ['Custo da receita', 'Custo sem embalagem', 'Valor sugerido de venda']) {
+        const soma = linhas.reduce((t, l) => t + reais(celula(l, coluna)), 0);
+        expect(reais(celula(rodape, coluna))).toBeCloseTo(soma, 1);
+      }
+      expect(celula(rodape, 'Mark up')).toBe('');
+    });
+
+    it('o nome do produto abre a página do produto', async () => {
+      const { u } = await abrirAba();
+      await u.click(screen.getByRole('link', { name: 'Torta Mousse de Alho Poró' }));
+      expect(await screen.findByRole('heading', { name: 'Torta Mousse de Alho Poró', level: 1 })).toBeInTheDocument();
+    });
   });
 
   it('a tabela segue as colunas da planilha, com o custo "da receita" e o valor sugerido de venda', async () => {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EMBALAGEM_DA_PLANILHA, PRODUTOS_DA_PLANILHA } from '@/dados/semente';
 import { arredondar, formatarReais } from './dinheiro';
-import { custoParaPessoas, precoSemEmbalagem, rendimentoEmPessoas, simulacao, valorPorPessoa, valorUnitario } from './precificacao';
+import { custoParaPessoas, linhaDaPlanilha, precoSemEmbalagem, rendimentoEmPessoas, simulacao, valorPorPessoa, valorUnitario } from './precificacao';
 
 const p = (nome: string) => PRODUTOS_DA_PLANILHA.find((x) => x.nome === nome)!;
 const e = EMBALAGEM_DA_PLANILHA;
@@ -40,5 +40,24 @@ describe('precificação igual à planilha', () => {
   });
   it('formata em reais', () => {
     expect(formatarReais(1234.5).replace(/\s/g, ' ')).toBe('R$ 1.234,50');
+  });
+  it('linha da planilha: os valores calculados de um produto, coluna a coluna', () => {
+    const l = linhaDaPlanilha(p('Torta Mousse de Alho Poró'), e);
+    // custo 30,88 e 80 %: 154,40 sem embalagem + 10 = 164,40
+    expect(l.rendimento).toBe(35);
+    expect(l.custo).toBe(30.88);
+    expect(arredondar(l.markup!)).toBe(5);
+    expect(arredondar(l.lucro)).toBe(123.52);
+    expect(arredondar(l.custoSemEmbalagem)).toBe(154.4);
+    expect(l.valorEmbalagem).toBe(10);
+    expect(arredondar(l.valorTotalUnitario)).toBe(164.4);
+    expect(arredondar(l.valorPorPessoa)).toBe(16.44);
+    expect(arredondar(l.valorSugerido)).toBe(164.4);
+  });
+  it('linha da planilha: sem embalagem vale 0 e, sem custo, o mark up fica vazio', () => {
+    const l = linhaDaPlanilha({ ...p('Beef Wellington'), custo: 0, porPax: 2 }, undefined);
+    expect(l.valorEmbalagem).toBe(0);
+    expect(l.markup).toBeNull();
+    expect(l.valorSugerido).toBe(l.valorTotalUnitario * 2);
   });
 });

@@ -35,3 +35,20 @@ export function simulacao(p: Produto, e: Embalagem | undefined, pessoas: number)
     precoDeVenda: arredondar(valorPorPessoa(p, e) * pessoas),
   };
 }
+
+/** Os valores calculados de uma linha da planilha (as colunas que não se digitam), na ordem da planilha. */
+export function linhaDaPlanilha(p: Produto, e?: Embalagem) {
+  const custoSemEmbalagem = precoSemEmbalagem(p);
+  const valorTotalUnitario = valorUnitario(p, e);
+  return {
+    rendimento: rendimentoEmPessoas(p),
+    custo: p.custo,
+    markup: p.custo ? custoSemEmbalagem / p.custo : null,
+    lucro: custoSemEmbalagem - p.custo,
+    custoSemEmbalagem,
+    valorEmbalagem: e?.custo ?? 0,
+    valorTotalUnitario,
+    valorPorPessoa: valorPorPessoa(p, e),
+    valorSugerido: valorTotalUnitario * p.porPax,
+  };
+}
