@@ -37,8 +37,8 @@ export function Comanda() {
   const p = pedido.data;
   if (!p) return <Alerta className="mt-8">Pedido não encontrado.</Alerta>;
 
-  const { observacoes, veiculoId } = p;
-  const veiculo = nomeDoVeiculo(veiculoId, veiculos.data);
+  // As observações não aparecem mais (decisão da dona); o campo fica no pedido só pelos dados antigos.
+  const veiculo = nomeDoVeiculo(p.veiculoId, veiculos.data);
   const e = p.endereco;
   const retirada = p.entrega?.tipo === 'retirada';
   // Pedidos novos guardam a cópia do endereço de retirada; os antigos usam o de Configurações.
@@ -98,12 +98,6 @@ export function Comanda() {
             ))}
           </ul>
         </Parte>
-
-        {observacoes?.trim() && (
-          <Parte titulo="Observações">
-            <p className="whitespace-pre-line">{observacoes.trim()}</p>
-          </Parte>
-        )}
 
         <Parte titulo="Pagamento">
           <p className="flex items-baseline justify-between gap-4">

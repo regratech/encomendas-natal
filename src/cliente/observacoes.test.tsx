@@ -59,7 +59,9 @@ describe('observações do pedido', () => {
 
     localStorage.setItem('encomendas:sessao-adm', '1');
     renderizarApp(`/adm/pedidos/${pedido.id}`, { repositorios: repos });
-    expect(await screen.findByText('sem castanhas, por favor')).toBeInTheDocument();
+    // o ADM não mostra mais as observações (decisão da dona de 07/10)
+    expect(await screen.findByRole('link', { name: 'Entrar em contato' })).toBeInTheDocument();
+    expect(screen.queryByText('sem castanhas, por favor')).not.toBeInTheDocument();
   });
 
   it('sem observações, o pedido não guarda o campo e as telas não mostram o bloco', async () => {

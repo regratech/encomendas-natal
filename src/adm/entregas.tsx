@@ -2,18 +2,60 @@ import { useQuery } from '@tanstack/react-query';
 import { Car, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { EscolherVeiculo, nomeDoVeiculo } from '@/adm/escolher-veiculo';
+import { EscolherVeiculo } from '@/adm/escolher-veiculo';
 import { useMudarEntrega } from '@/adm/usar-mudar-entrega';
 import { JanelaDeVeiculos } from '@/adm/veiculos';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { SeloDeSituacao } from '@/componentes/selo-de-situacao';
 import { Button } from '@/componentes/ui/button';
+import { Seletor } from '@/componentes/ui/seletor';
 import { useVeiculos } from '@/dados/consultas';
 import { useRepositorios } from '@/dados/contexto';
 import { rotuloDaEntrega } from '@/dominio/agenda';
 import { formatarReais } from '@/dominio/dinheiro';
 import { SITUACOES_DA_ENTREGA, numeroDoPedido, type Pedido, type SituacaoDaEntrega } from '@/dominio/pedidos';
+import { rotuloDoVeiculo, type Veiculo } from '@/dominio/veiculos';
 import { cn } from '@/lib/utils';
+
+/**
+ * O veículo da entrega, trocado direto no cartão em qualquer situação: os veículos cadastrados e "Sem veículo"
+ * (apagado quando não há). Se o veículo do pedido foi removido do cadastro, aparece "Veículo removido".
+ */
+function SeletorDoVeiculo(props: { pedido: Pedido; veiculos: Veiculo[] | undefined; desativado: boolean; aoTrocar(veiculoId: string | null): void }) {
+  const { pedido: p, veiculos = [], desativado, aoTrocar } = props;
+  const carregado = !!props.veiculos;
+  const atual = p.veiculoId ?? '';
+  const naoAchado = !!atual && !veiculos.some((v) => v.id === atual);
+  const removido = naoAchado && carregado;
+  return (
+    <Seletor
+      compacto
+      icone={<Car />}
+      aria-label={`Veículo do pedido ${numeroDoPedido(p.numero)}`}
+      value={atual}
+      disabled={desativado || !carregado}
+      draggable={false}
+      onDragStart={(e) => e.preventDefault()}
+      onChange={(e) => {
+        const novo = e.target.value;
+        if (novo !== atual) aoTrocar(novo || null);
+      }}
+      className={cn('numeros h-8 text-[12px]', (!atual || removido) && 'text-muted-foreground')}
+    >
+      <option value="">Sem veículo</option>
+      {naoAchado && (
+        <option value={atual} disabled>
+          {removido ? 'Veículo removido' : '…'}
+        </option>
+      )}
+      {veiculos.map((v) => (
+        <option key={v.id} value={v.id}>
+          {rotuloDoVeiculo(v)}
+        </option>
+      ))}
+    </Seletor>
+  );
+}
 
 const BOTAO_SETA =
   'grid h-7 w-7 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-primary-forte focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40';
@@ -22,11 +64,12 @@ function CartaoDaEntrega(props: {
   pedido: Pedido;
   indice: number;
   ocupado: boolean;
-  veiculo: string | null;
+  veiculos: Veiculo[] | undefined;
   aoMover(s: SituacaoDaEntrega): void;
+  aoTrocarVeiculo(veiculoId: string | null): void;
   aoArrastar(id: string | null): void;
 }) {
-  const { pedido: p, indice, ocupado, veiculo, aoMover, aoArrastar } = props;
+  const { pedido: p, indice, ocupado, veiculos, aoMover, aoTrocarVeiculo, aoArrastar } = props;
   const anterior = SITUACOES_DA_ENTREGA[indice - 1];
   const proxima = SITUACOES_DA_ENTREGA[indice + 1];
   return (
@@ -50,12 +93,7 @@ function CartaoDaEntrega(props: {
       </div>
       <p className="truncate">{p.dados.nomeCompleto}</p>
       {p.entrega && <p className="numeros -mt-1 truncate text-[12px] text-muted-foreground">{rotuloDaEntrega(p.entrega)}</p>}
-      {veiculo && (
-        <p className="-mt-1 flex min-w-0 items-center gap-1.5 text-[12px] text-muted-foreground">
-          <Car className="h-3.5 w-3.5 shrink-0 text-primary-forte" aria-hidden />
-          <span className="numeros truncate">{veiculo}</span>
-        </p>
-      )}
+      <SeletorDoVeiculo pedido={p} veiculos={veiculos} desativado={ocupado} aoTrocar={aoTrocarVeiculo} />
       {/* se o selo e as setas não couberem lado a lado, as setas descem e ficam à direita */}
       <div className="flex flex-wrap items-center gap-1">
         <SeloDeSituacao situacao={p.situacaoDoPagamento} tipo="pagamento" compacto />
@@ -144,7 +182,9 @@ export function Entregas() {
   function moverPara(id: string, situacao: SituacaoDaEntrega) {
     const p = lista.data?.find((x) => x.id === id);
     if (!p || p.situacaoDaEntrega === situacao) return;
-    if (situacao === 'Em transporte') return setIndoParaTransporte(p);
+    // Para "Em transporte" pergunta o veículo, a não ser que o pedido já tenha um que existe no cadastro.
+    const temVeiculo = !!p.veiculoId && !!veiculos.data?.some((v) => v.id === p.veiculoId);
+    if (situacao === 'Em transporte' && !temVeiculo) return setIndoParaTransporte(p);
     mover.mutate({ id, situacao });
   }
 
@@ -253,8 +293,9 @@ export function Entregas() {
                           pedido={p}
                           indice={indice}
                           ocupado={mover.isPending}
-                          veiculo={nomeDoVeiculo(p.veiculoId, veiculos.data)}
+                          veiculos={veiculos.data}
                           aoMover={(s) => moverPara(p.id, s)}
+                          aoTrocarVeiculo={(veiculoId) => mover.mutate({ id: p.id, veiculoId })}
                           aoArrastar={setArrastando}
                         />
                       ))}

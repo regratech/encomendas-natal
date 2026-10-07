@@ -100,6 +100,36 @@ describe('ADM: acesso, painel e pedidos', () => {
     expect(screen.getByLabelText('Situação da entrega')).toHaveValue('A preparar');
   });
 
+  it('"Entrar em contato" abre a conversa com o WhatsApp do cliente, sem mensagem pronta; sem "Avisar cliente" e sem Observações', async () => {
+    const u = userEvent.setup();
+    const { repos, pedido } = await preparar();
+    // pedido antigo com observação: ela não aparece mais
+    await repos.pedidos.salvar({ ...pedido, observacoes: 'Sem lactose' });
+    renderizarApp(`/adm/pedidos/${pedido.id}`, { repositorios: repos });
+    await entrarNoAdm(u);
+    const contato = await screen.findByRole('link', { name: 'Entrar em contato' });
+    expect(contato).toHaveAttribute('href', 'https://wa.me/5511987654321');
+    expect(contato).toHaveAttribute('target', '_blank');
+    expect(screen.queryByRole('link', { name: /Avisar cliente/ })).not.toBeInTheDocument();
+    expect(screen.queryByText('Sem lactose')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Observações/)).not.toBeInTheDocument();
+    // mudar a entrega não traz aviso com mensagem pronta
+    await u.selectOptions(screen.getByLabelText('Situação da entrega'), 'Pronto');
+    expect(await screen.findByText('Salvo')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Avisar cliente/ })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: 'Entrar em contato' })).toHaveLength(1);
+  });
+
+  it('sem telefone válido, "Entrar em contato" não aparece', async () => {
+    const u = userEvent.setup();
+    const { repos, pedido } = await preparar();
+    await repos.pedidos.salvar({ ...pedido, dados: { ...pedido.dados, whatsapp: '123' } });
+    renderizarApp(`/adm/pedidos/${pedido.id}`, { repositorios: repos });
+    await entrarNoAdm(u);
+    expect(await screen.findByText('Rua A, 10')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Entrar em contato' })).not.toBeInTheDocument();
+  });
+
   it('o "Salvo" some depois de 2 segundos', async () => {
     const u = userEvent.setup();
     const { repos } = await preparar();
@@ -238,8 +268,7 @@ describe('ADM: acesso, painel e pedidos', () => {
     expect(screen.getByLabelText('Situação do pagamento')).toBeDisabled();
     expect(screen.getByLabelText('Situação da entrega')).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Trocar veículo' })).toBeDisabled();
-    expect(screen.queryByRole('link', { name: 'Avisar cliente no WhatsApp' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Avisar cliente no WhatsApp' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Entrar em contato' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Imprimir comanda' })).toBeDisabled();
     expect(screen.queryByRole('link', { name: 'Imprimir comanda' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: '(11) 98765-4321' })).not.toBeInTheDocument();
@@ -247,7 +276,7 @@ describe('ADM: acesso, painel e pedidos', () => {
     await u.click(screen.getByRole('button', { name: 'Restaurar' }));
     await waitFor(() => expect(screen.getByLabelText('Situação da entrega')).toBeEnabled());
     expect(screen.getByRole('link', { name: 'Imprimir comanda' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Avisar cliente no WhatsApp' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Entrar em contato' })).toHaveAttribute('href', 'https://wa.me/5511987654321');
     expect(screen.queryByText(/Pedido na lixeira desde/)).not.toBeInTheDocument();
   });
 
