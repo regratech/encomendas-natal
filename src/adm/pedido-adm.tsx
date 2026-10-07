@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { RotateCcw, Trash2 } from 'lucide-react';
+import { Printer, RotateCcw, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useLixeira } from '@/adm/usar-lixeira';
@@ -102,10 +102,16 @@ export function PedidoAdm() {
 
   return (
     <div className="mx-auto mt-8 grid max-w-xl gap-4">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex items-center gap-2">
         <Link to="/adm/pedidos" className="text-sm font-medium text-primary-forte underline-offset-4 hover:underline">
           ← Pedidos
         </Link>
+        <Button asChild variant="outline" size="sm" className="ml-auto">
+          <Link to={`/adm/pedidos/${p.id}/comanda`}>
+            <Printer aria-hidden />
+            Imprimir comanda
+          </Link>
+        </Button>
         {p.excluidoEm ? (
           <Button variant="outline" size="sm" disabled={lixeira.restaurar.isPending} onClick={() => lixeira.restaurar.mutate(p)}>
             <RotateCcw aria-hidden />

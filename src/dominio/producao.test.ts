@@ -1,0 +1,146 @@
+import { describe, expect, it } from 'vitest';
+import { PAX_BASE_DA_PLANILHA, PRODUTOS_DA_PLANILHA, RECEITAS } from '@/dados/semente';
+import { calcularReceita } from './custos';
+import type { Pedido } from './pedidos';
+import { ingredientesParaComprar, produtosDoDia, unidadesParaProducao } from './producao';
+import type { Produto, Receita } from './produtos';
+
+const LIMAO = 'torta-de-limao-com-merengue-tostado-20cm';
+
+function pedido(extra: Partial<Pedido>): Pedido {
+  return {
+    id: Math.random().toString(36),
+    numero: 1,
+    contaId: 'c',
+    criadoEm: '2026-12-01T12:00:00.000Z',
+    itens: [],
+    subtotal: 0,
+    total: 0,
+    formaDePagamento: 'pix',
+    situacaoDoPagamento: 'Aguardando pagamento',
+    situacaoDaEntrega: 'A preparar',
+    dados: { nomeCompleto: 'Ana', email: 'a@ex.com', whatsapp: '1' },
+    ...extra,
+  };
+}
+const item = (produtoId: string, nome: string, quantidade: number, modo: 'unidades' | 'pessoas' = 'unidades') => ({
+  produtoId,
+  nome,
+  modo,
+  quantidade,
+  precoAplicado: 10,
+  valor: 10 * quantidade,
+});
+
+describe('produtosDoDia', () => {
+  const pedidos = [
+    pedido({ entrega: { tipo: 'entrega', data: '2026-12-24' }, itens: [item('a', 'Bolo', 2), item('b', 'Arroz', 20, 'pessoas')] }),
+    pedido({ entrega: { tipo: 'retirada', data: '2026-12-24' }, itens: [item('a', 'Bolo', 1)], situacaoDoPagamento: 'Confirmado' }),
+    pedido({ entrega: { tipo: 'entrega', data: '2026-12-24' }, itens: [item('a', 'Bolo', 5)], excluidoEm: '2026-12-02T00:00:00Z' }),
+    pedido({ entrega: { tipo: 'entrega', data: '2026-12-31' }, itens: [item('a', 'Bolo', 7)] }),
+    pedido({ itens: [item('b', 'Arroz', 3)] }),
+  ];
+
+  it('soma as unidades (e as pessoas) por produto dos pedidos da data, fora da lixeira, em ordem de nome', () => {
+    expect(produtosDoDia(pedidos, '2026-12-24')).toEqual([
+      { produtoId: 'b', nome: 'Arroz', unidades: 0, pessoas: 20, pedidos: 1 },
+      { produtoId: 'a', nome: 'Bolo', unidades: 3, pessoas: 0, pedidos: 2 },
+    ]);
+  });
+
+  it('"Sem data" (null) junta os pedidos sem data', () => {
+    expect(produtosDoDia(pedidos, null)).toEqual([{ produtoId: 'b', nome: 'Arroz', unidades: 3, pessoas: 0, pedidos: 1 }]);
+  });
+
+  it('só com pagamento confirmado', () => {
+    expect(produtosDoDia(pedidos, '2026-12-24', { soConfirmados: true })).toEqual([{ produtoId: 'a', nome: 'Bolo', unidades: 1, pessoas: 0, pedidos: 1 }]);
+  });
+
+  it('pessoas viram unidades pela PAX base da planilha (como no preço por pessoa)', () => {
+    expect(unidadesParaProducao({ unidades: 2, pessoas: 20 })).toBe(2 + 20 / PAX_BASE_DA_PLANILHA);
+  });
+});
+
+describe('ingredientesParaComprar', () => {
+  const produtos = PRODUTOS_DA_PLANILHA;
+  const receitas = RECEITAS;
+
+  it('Torta de Limão, 1 unidade: a receita de 1.800 g escalada para 1.050 g, descendo pelos preparos ligados', () => {
+    const r = ingredientesParaComprar({ [LIMAO]: 1 }, produtos, receitas, {});
+    const qtd = (nome: string) => r.linhas.find((l) => l.nome === nome)?.quantidade;
+    const f = 1050 / 1800;
+    expect(qtd('Farinha de trigo')).toBeCloseTo(200 * f, 6); // 116,67 g
+    expect(qtd('Leite condensado')).toBeCloseTo(437.5, 6);
+    expect(qtd('Limão tahiti sumo')).toBeCloseTo(625 * f, 6); // a quantidade bruta (FC 2,5)
+    expect(qtd('Claras')).toBeCloseTo(70, 6);
+    expect(qtd('Açúcar refinado')).toBeCloseTo(280, 6); // 58,33 na base + 221,67 no merengue, numa linha só
+    expect(r.linhas.filter((l) => l.nome === 'Açúcar refinado')).toHaveLength(1);
+    expect(r.linhas.map((l) => l.nome)).not.toContain('Merengue'); // preparo ligado não é ingrediente
+    expect(r.linhas.find((l) => l.nome === 'Açúcar refinado')?.custo).toBeCloseTo(1.4, 6); // 280 g × R$ 5/kg
+    expect(r.linhas.find((l) => l.nome === 'Açúcar refinado')?.unidade).toBe('g');
+    // o total bate com o custo da receita para o peso do produto
+    const custoPorKg = calcularReceita(receitas.find((x) => x.id === 'torta-de-limao-e-merengue')!, {})[0].custoPorKg;
+    expect(r.total).toBeCloseTo((custoPorKg * 1050) / 1000, 6);
+    expect(r.semReceita).toEqual([]);
+  });
+
+  it('em ordem de nome; 2 unidades dobram; usa o preço editado', () => {
+    const um = ingredientesParaComprar({ [LIMAO]: 1 }, produtos, receitas, {});
+    const dois = ingredientesParaComprar({ [LIMAO]: 2 }, produtos, receitas, { 'acucar refinado': 10 });
+    const nomes = dois.linhas.map((l) => l.nome);
+    expect(nomes).toEqual([...nomes].sort((a, b) => a.localeCompare(b, 'pt-BR')));
+    expect(dois.linhas.find((l) => l.nome === 'Claras')?.quantidade).toBeCloseTo(140, 6);
+    expect(dois.linhas.find((l) => l.nome === 'Açúcar refinado')?.custo).toBeCloseTo(5.6, 6); // 560 g × R$ 10/kg
+    expect(dois.total).toBeCloseTo(2 * um.total + (5.6 - 2.8), 6);
+  });
+
+  it('linhas por unidade: quantidade × preço; nomes iguais com acento diferente somam juntos; produto sem receita fica avisado', () => {
+    const receita: Receita = {
+      id: 'r',
+      titulo: 'R',
+      categoria: 'x',
+      blocos: [
+        {
+          nome: 'Principal',
+          meta: {},
+          ingredientes: [
+            ['Açucar', 50, 'g', 1, 50, 4, 0.2],
+            ['Ovo', 2, 'und', 1, 2, 1.5, 3],
+            ['Massa', 100, 'g', 1, 100, 0, 0],
+          ],
+          ligacoes: [null, null, 1],
+          total: 0,
+          resumo: [['Custo total receita', 200, 0]],
+          passos: [],
+          observacoes: [],
+        },
+        {
+          nome: 'Massa',
+          meta: {},
+          ingredientes: [
+            ['açúcar', 25, 'g', 1, 25, 4, 0.1],
+            ['Ovo', 1, 'und', 1, 1, 1.5, 1.5],
+          ],
+          ligacoes: [null, null],
+          total: 0,
+          resumo: [['Custo total receita', 50, 0]],
+          passos: [],
+          observacoes: [],
+        },
+      ],
+    };
+    const base = produtos[0];
+    const ps: Produto[] = [
+      { ...base, id: 'p', nome: 'P', pesoReceita: 400, receitaId: 'r' },
+      { ...base, id: 's', nome: 'Sem receita', receitaId: undefined },
+    ];
+    // fator 2 no principal; a Massa entra com 100 g × 2 = 200 g de um preparo de 50 g: fator 4
+    const r = ingredientesParaComprar({ p: 1, s: 3 }, ps, [receita], {});
+    expect(r.linhas).toEqual([
+      { nome: 'Açucar', quantidade: 200, unidade: 'g', custo: 0.8 }, // 50×2 + 25×4
+      { nome: 'Ovo', quantidade: 8, unidade: 'und', custo: 12 }, // 2×2 + 1×4, × R$ 1,50
+    ]);
+    expect(r.total).toBeCloseTo(12.8, 6);
+    expect(r.semReceita).toEqual(['Sem receita']);
+  });
+});

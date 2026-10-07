@@ -1,0 +1,59 @@
+import { dataLocal } from './agenda';
+import { arredondar } from './dinheiro';
+import { SITUACOES_DO_PAGAMENTO, type Pedido, type SituacaoDoPagamento } from './pedidos';
+
+export interface VendaDoProduto {
+  produtoId: string;
+  nome: string;
+  unidades: number;
+  pessoas: number;
+  valor: number;
+}
+
+export interface RelatorioDeVendas {
+  pedidos: number;
+  totalVendido: number;
+  totalConfirmado: number;
+  ticketMedio: number;
+  /** Do que mais vendeu (valor) para o que menos. */
+  porProduto: VendaDoProduto[];
+  /** As quatro situações, na ordem delas. */
+  porSituacao: { situacao: SituacaoDoPagamento; pedidos: number; valor: number }[];
+}
+
+/** Vendas dos pedidos fora da lixeira criados entre `de` e `ate` ('AAAA-MM-DD', inclusive), pelo dia local da criação. */
+export function relatorio(pedidos: readonly Pedido[], de: string, ate: string): RelatorioDeVendas {
+  const doPeriodo = pedidos.filter((p) => {
+    if (p.excluidoEm) return false;
+    const dia = dataLocal(new Date(p.criadoEm));
+    return dia >= de && dia <= ate;
+  });
+  const totalVendido = arredondar(doPeriodo.reduce((s, p) => s + p.total, 0));
+  const totalConfirmado = arredondar(doPeriodo.filter((p) => p.situacaoDoPagamento === 'Confirmado').reduce((s, p) => s + p.total, 0));
+
+  const porProduto = new Map<string, VendaDoProduto>();
+  for (const i of doPeriodo.flatMap((p) => p.itens)) {
+    const v = porProduto.get(i.produtoId) ?? { produtoId: i.produtoId, nome: i.nome, unidades: 0, pessoas: 0, valor: 0 };
+    if (i.modo === 'pessoas') v.pessoas += i.quantidade;
+    else v.unidades += i.quantidade;
+    v.valor = arredondar(v.valor + i.valor);
+    porProduto.set(i.produtoId, v);
+  }
+
+  return {
+    pedidos: doPeriodo.length,
+    totalVendido,
+    totalConfirmado,
+    ticketMedio: doPeriodo.length ? arredondar(totalVendido / doPeriodo.length) : 0,
+    porProduto: [...porProduto.values()].sort((a, b) => b.valor - a.valor || a.nome.localeCompare(b.nome, 'pt-BR')),
+    porSituacao: SITUACOES_DO_PAGAMENTO.map((situacao) => {
+      const daSituacao = doPeriodo.filter((p) => p.situacaoDoPagamento === situacao);
+      return { situacao, pedidos: daSituacao.length, valor: arredondar(daSituacao.reduce((s, p) => s + p.total, 0)) };
+    }),
+  };
+}
+
+/** O primeiro e o último dia do mês de `agora` ('AAAA-MM-DD'). */
+export function mesDe(agora: Date): { de: string; ate: string } {
+  return { de: dataLocal(new Date(agora.getFullYear(), agora.getMonth(), 1)), ate: dataLocal(new Date(agora.getFullYear(), agora.getMonth() + 1, 0)) };
+}

@@ -1,4 +1,4 @@
-import { BookOpen, Box, CalendarDays, ClipboardList, Package, Truck, Wallet, type LucideIcon } from 'lucide-react';
+import { BarChart3, BookOpen, Box, CalendarDays, ChefHat, ClipboardList, Package, Truck, Wallet, type LucideIcon } from 'lucide-react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 
@@ -6,9 +6,11 @@ const ABAS: { rota: string; nome: string; icone: LucideIcon }[] = [
   { rota: 'pedidos', nome: 'Pedidos', icone: ClipboardList },
   { rota: 'entregas', nome: 'Entregas', icone: Truck },
   { rota: 'agenda', nome: 'Agenda', icone: CalendarDays },
+  { rota: 'producao', nome: 'Produção', icone: ChefHat },
   { rota: 'produtos', nome: 'Produtos', icone: Package },
   { rota: 'embalagens', nome: 'Embalagens', icone: Box },
   { rota: 'receitas', nome: 'Receitas', icone: BookOpen },
+  { rota: 'relatorio', nome: 'Relatório', icone: BarChart3 },
   { rota: 'pagamento', nome: 'Pagamento', icone: Wallet },
 ];
 
