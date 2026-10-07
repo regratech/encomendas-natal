@@ -46,7 +46,6 @@ export function linhaDaPlanilha(p: Produto, e?: Embalagem) {
     markup: p.custo ? custoSemEmbalagem / p.custo : null,
     lucro: custoSemEmbalagem - p.custo,
     custoSemEmbalagem,
-    valorEmbalagem: e?.custo ?? 0,
     valorTotalUnitario,
     valorPorPessoa: valorPorPessoa(p, e),
     valorSugerido: valorTotalUnitario * p.porPax,

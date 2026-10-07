@@ -12,7 +12,7 @@ const MODOS: { id: ModoDeQuantidade; rotulo: string }[] = [
   { id: 'pessoas', rotulo: 'Pessoas' },
 ];
 
-/** Cartão quase quadrado, sem área de foto: categoria, nome, preços e o botão; depois de adicionado, o modo e o − número +. */
+/** Cartão quase quadrado, sem área de foto: nome, preços e o botão; depois de adicionado, o modo e o − número +. */
 export function CartaoDoProduto({ produto, embalagem }: { produto: Produto; embalagem?: Embalagem }) {
   const { linhas, definir } = useSacola();
   const linha = linhas.find((l) => l.produtoId === produto.id);
@@ -27,49 +27,48 @@ export function CartaoDoProduto({ produto, embalagem }: { produto: Produto; emba
   return (
     <article className="cartao flex w-full min-w-0 self-stretch p-3.5 before:block before:w-0 before:shrink-0 before:pb-[100%] before:content-[''] sm:p-4">
       <div className="flex min-w-0 flex-1 flex-col">
-      <p className="sobretitulo">{produto.categoria}</p>
-      <h3 className="mt-1.5 line-clamp-3 font-titulo text-[17px] font-semibold leading-snug sm:text-lg">{produto.nome}</h3>
-      {produto.descricao && <p className="mt-1 line-clamp-2 text-[12px] text-muted-foreground max-sm:hidden">{produto.descricao}</p>}
-      <div className="mt-auto flex flex-col pt-3">
-        <p className="numeros">
-          <span className="font-semibold">{formatarReais(arredondar(valorUnitario(produto, embalagem)))}</span>{' '}
-          <span className="text-[12px] text-muted-foreground">/ unidade</span>
-        </p>
-        <p className="numeros text-[12px] text-muted-foreground">ou {formatarReais(arredondar(valorPorPessoa(produto, embalagem)))} / pessoa</p>
+        <h3 className="line-clamp-3 font-titulo text-[17px] font-semibold leading-snug sm:text-lg">{produto.nome}</h3>
+        {produto.descricao && <p className="mt-1 line-clamp-2 text-[12px] text-muted-foreground max-sm:hidden">{produto.descricao}</p>}
+        <div className="mt-auto flex flex-col pt-3">
+          <p className="numeros">
+            <span className="font-semibold">{formatarReais(arredondar(valorUnitario(produto, embalagem)))}</span>{' '}
+            <span className="text-[12px] text-muted-foreground">/ unidade</span>
+          </p>
+          <p className="numeros text-[12px] text-muted-foreground">ou {formatarReais(arredondar(valorPorPessoa(produto, embalagem)))} / pessoa</p>
 
-        <div className="pt-3">
-          {!linha ? (
-            <Button size="sm" className="w-full" onClick={() => definir(produto.id, 'unidades', 1)}>
-              Adicionar
-            </Button>
-          ) : (
-            <div className="grid gap-2">
-              <div role="radiogroup" aria-label="Comprar por" className="grid grid-cols-2 gap-0.5 rounded-full border bg-card p-0.5">
-                {MODOS.map((m) => (
-                  <button
-                    key={m.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={linha.modo === m.id}
-                    onClick={() => trocarModo(m.id)}
-                    className={cn(
-                      'rounded-full px-1 py-1 text-[12px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                      linha.modo === m.id ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground',
-                    )}
-                  >
-                    {m.rotulo}
-                  </button>
-                ))}
+          <div className="pt-3">
+            {!linha ? (
+              <Button size="sm" className="w-full" onClick={() => definir(produto.id, 'unidades', 1)}>
+                Adicionar
+              </Button>
+            ) : (
+              <div className="grid gap-2">
+                <div role="radiogroup" aria-label="Comprar por" className="grid grid-cols-2 gap-0.5 rounded-full border bg-card p-0.5">
+                  {MODOS.map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={linha.modo === m.id}
+                      onClick={() => trocarModo(m.id)}
+                      className={cn(
+                        'rounded-full px-1 py-1 text-[12px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                        linha.modo === m.id ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground',
+                      )}
+                    >
+                      {m.rotulo}
+                    </button>
+                  ))}
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                  <SeletorDeQuantidade valor={linha.quantidade} aoMudar={(n) => definir(produto.id, linha.modo, n)} />
+                  <span className="numeros text-sm font-semibold">{formatarReais(montarItem(produto, embalagem, linha.modo, linha.quantidade).valor)}</span>
+                </div>
               </div>
-              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                <SeletorDeQuantidade valor={linha.quantidade} aoMudar={(n) => definir(produto.id, linha.modo, n)} />
-                <span className="numeros text-sm font-semibold">{formatarReais(montarItem(produto, embalagem, linha.modo, linha.quantidade).valor)}</span>
-              </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
-      </div>
-      </div>
+        </div>
     </article>
   );
 }

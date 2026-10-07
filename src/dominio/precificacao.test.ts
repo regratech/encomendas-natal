@@ -49,14 +49,12 @@ describe('precificação igual à planilha', () => {
     expect(arredondar(l.markup!)).toBe(5);
     expect(arredondar(l.lucro)).toBe(123.52);
     expect(arredondar(l.custoSemEmbalagem)).toBe(154.4);
-    expect(l.valorEmbalagem).toBe(10);
     expect(arredondar(l.valorTotalUnitario)).toBe(164.4);
     expect(arredondar(l.valorPorPessoa)).toBe(16.44);
     expect(arredondar(l.valorSugerido)).toBe(164.4);
   });
   it('linha da planilha: sem embalagem vale 0 e, sem custo, o mark up fica vazio', () => {
     const l = linhaDaPlanilha({ ...p('Beef Wellington'), custo: 0, porPax: 2 }, undefined);
-    expect(l.valorEmbalagem).toBe(0);
     expect(l.markup).toBeNull();
     expect(l.valorSugerido).toBe(l.valorTotalUnitario * 2);
   });

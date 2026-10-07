@@ -4,7 +4,7 @@ import type { Embalagem } from '@/dominio/produtos';
 
 export type CampoEditavel = 'porPax' | 'pesoUnitario' | 'percentualVenda';
 
-/** As regras dos três campos de preço que o ADM digita (iguais na página do produto e na aba Produtos). */
+/** As regras dos três campos de preço que o ADM digita (iguais na página e na janela do produto). */
 export const CAMPOS_DE_PRECO: Record<CampoEditavel, { nome: string; sufixo?: string; passo: string; maximo?: number; valida(n: number): boolean; mensagem: string }> = {
   porPax: { nome: 'Por pax', passo: 'any', valida: (n) => n > 0, mensagem: 'Use um valor maior que zero' },
   pesoUnitario: { nome: 'Peso unitário', sufixo: 'g', passo: 'any', valida: (n) => n > 0, mensagem: 'Use um valor maior que zero' },
@@ -17,9 +17,7 @@ interface CampoDePrecoProps {
   aoSalvar(n: number): void;
   /** id do campo, para um `<label htmlFor>` de fora. */
   id?: string;
-  /** Nome acessível quando não há `<label>` (ex.: "% de venda de Beef Wellington"). */
-  rotulo?: string;
-  /** Versão baixa e estreita, para a linha da tabela. */
+  /** Versão baixa e estreita, para a janela do produto. */
   compacto?: boolean;
 }
 
@@ -27,7 +25,7 @@ interface CampoDePrecoProps {
  * Campo de número que guarda o texto enquanto se digita e só salva ao sair, se válido e mudado.
  * Quem usa troca a `key` quando o valor gravado muda, para o texto voltar ao gravado.
  */
-export function CampoDePreco({ campo, valor, aoSalvar, id: idDeFora, rotulo, compacto }: CampoDePrecoProps) {
+export function CampoDePreco({ campo, valor, aoSalvar, id: idDeFora, compacto }: CampoDePrecoProps) {
   const regra = CAMPOS_DE_PRECO[campo];
   const proprio = useId();
   const id = idDeFora ?? proprio;
@@ -58,7 +56,6 @@ export function CampoDePreco({ campo, valor, aoSalvar, id: idDeFora, rotulo, com
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
           onBlur={sair}
-          aria-label={rotulo}
           aria-invalid={erro ? true : undefined}
           aria-describedby={erro ? `${id}-erro` : undefined}
           className={`campo-caixa numeros text-right ${tamanho} ${recuo}`}
@@ -81,14 +78,13 @@ interface SeletorDeEmbalagemProps {
   valor: string;
   aoMudar(id: string): void;
   id?: string;
-  rotulo?: string;
   className?: string;
 }
 
 /** Select da embalagem: cada opção "Nome · R$ x" e, por último, "Sem embalagem" (id vazio). */
-export function SeletorDeEmbalagem({ embalagens, valor, aoMudar, id, rotulo, className }: SeletorDeEmbalagemProps) {
+export function SeletorDeEmbalagem({ embalagens, valor, aoMudar, id, className }: SeletorDeEmbalagemProps) {
   return (
-    <select id={id} aria-label={rotulo} className={className} value={valor} onChange={(e) => aoMudar(e.target.value)}>
+    <select id={id} className={className} value={valor} onChange={(e) => aoMudar(e.target.value)}>
       {embalagens.map((e) => (
         <option key={e.id} value={e.id}>
           {e.nome} · {formatarReais(e.custo)}

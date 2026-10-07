@@ -44,11 +44,11 @@ describe('loja do cliente', () => {
     expect(screen.queryByRole('region', { name: 'Sacola' })).toBeNull();
   });
 
-  it('o cartão não tem área de foto (nem foto, nem inicial, nem ícone): categoria, nome, preços e botão', async () => {
+  it('o cartão não tem área de foto (nem foto, nem inicial, nem ícone): nome, preços e botão', async () => {
     renderizarApp('/');
     const cartao = (await screen.findByText('Torta Mousse de Alho Poró')).closest('article')!;
     expect(cartao.querySelector('[data-capa], img, svg')).toBeNull();
-    expect(cartao.querySelector('.sobretitulo')).toHaveTextContent('Tortas');
+    expect(cartao).not.toHaveTextContent('Tortas');
     expect(cartao.className).toMatch(/before:pb-\[100%\]/); // altura mínima = largura: quadrado sem alargar a coluna
     expect(within(cartao).getByRole('heading', { name: 'Torta Mousse de Alho Poró' })).toBeInTheDocument();
   });

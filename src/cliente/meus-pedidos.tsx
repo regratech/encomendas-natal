@@ -48,8 +48,8 @@ export function MeusPedidos() {
                   <p className="numeros font-semibold">{formatarReais(p.total)}</p>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <SeloDeSituacao situacao={p.situacaoDaEntrega} tipo="entrega" />
                   <SeloDeSituacao situacao={p.situacaoDoPagamento} tipo="pagamento" />
+                  <SeloDeSituacao situacao={p.situacaoDaEntrega} tipo="entrega" />
                 </div>
               </Link>
             </li>
