@@ -1,21 +1,30 @@
 import { useQuery } from '@tanstack/react-query';
+import { ChevronRight, ShoppingBag } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useSessaoCliente } from '@/autenticacao/sessao';
-import { Cabecalho, Carregando } from '@/componentes/pagina';
+import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { SeloDeSituacao } from '@/componentes/selo-de-situacao';
 import { Button } from '@/componentes/ui/button';
 import { useRepositorios } from '@/dados/contexto';
 import { rotuloDaEntrega } from '@/dominio/agenda';
 import { formatarReais } from '@/dominio/dinheiro';
-import { numeroDoPedido } from '@/dominio/pedidos';
+import { numeroDoPedido, type Pedido } from '@/dominio/pedidos';
 import { RepetirEncomenda } from './repetir-encomenda';
+import { BotaoAcompanhar, StatusDoPedido } from './status-do-pedido';
 
 /** Data curta no formato dd/mm/aaaa. */
 export function dataCurta(iso: string): string {
   return new Intl.DateTimeFormat('pt-BR').format(new Date(iso));
 }
 
-/** `/meus-pedidos`: as encomendas da conta, da mais nova para a mais antiga. */
+/** "Torta de Limão", "Torta de Limão e mais 2 itens". */
+export function resumoDosItens(itens: Pedido['itens']): string {
+  if (itens.length === 0) return '';
+  const resto = itens.length - 1;
+  return resto === 0 ? itens[0].nome : `${itens[0].nome} e mais ${resto === 1 ? '1 item' : `${resto} itens`}`;
+}
+
+/** `/meus-pedidos`: as encomendas da conta, da mais nova para a mais antiga, numa lista só. */
 export function MeusPedidos() {
   const { conta } = useSessaoCliente();
   const { pedidos } = useRepositorios();
@@ -23,45 +32,55 @@ export function MeusPedidos() {
   const lista = useQuery({ queryKey: ['pedidos-da-conta', contaId], queryFn: async () => (await pedidos.daConta(contaId)).filter((p) => !p.excluidoEm), enabled: !!contaId });
 
   return (
-    <>
+    <div className="mx-auto max-w-3xl">
       <Cabecalho titulo="Meus pedidos" />
       {lista.isLoading ? (
         <Carregando />
+      ) : lista.isError ? (
+        <Alerta>Não foi possível carregar seus pedidos. Atualize a página para tentar de novo.</Alerta>
       ) : !lista.data?.length ? (
-        <div className="cartao grid justify-items-start gap-4 p-5">
-          <p>Você ainda não fez encomendas.</p>
-          <Button asChild>
+        <div className="rounded-lg border border-dashed border-input px-6 py-14 text-center">
+          <ShoppingBag className="mx-auto h-8 w-8 text-fraca" aria-hidden />
+          <p className="mt-3 font-titulo text-lg font-semibold">Você ainda não fez encomendas.</p>
+          <Button asChild className="mt-5">
             <Link to="/">Ver produtos</Link>
           </Button>
         </div>
       ) : (
-        <ul className="grid gap-3">
+        <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border/80 bg-card shadow-cartao">
           {lista.data.map((p) => (
-            <li key={p.id} className="cartao overflow-hidden transition-colors hover:border-primary/50">
+            <li key={p.id}>
               <Link
                 to={`/meus-pedidos/${p.id}`}
-                className="grid gap-3 p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                className="group grid gap-2.5 px-4 pb-3 pt-4 transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-6 sm:pt-5"
               >
-                <div className="flex items-baseline justify-between gap-4">
-                  <p>
-                    <span className="numeros font-semibold">{numeroDoPedido(p.numero)}</span>{' '}
-                    <span className="numeros text-sm text-muted-foreground">{dataCurta(p.criadoEm)}</span>
+                <div className="flex items-start justify-between gap-4">
+                  <div className="min-w-0">
+                    <p className="flex flex-wrap items-baseline gap-x-2">
+                      <span className="numeros font-titulo text-[17px] font-semibold">{numeroDoPedido(p.numero)}</span>
+                      <span className="numeros text-[13px] text-muted-foreground">{dataCurta(p.criadoEm)}</span>
+                    </p>
+                    <p className="mt-0.5 line-clamp-1 text-[13px] text-muted-foreground">{resumoDosItens(p.itens)}</p>
+                    {p.entrega && <p className="numeros text-[13px] text-muted-foreground">{rotuloDaEntrega(p.entrega)}</p>}
+                  </div>
+                  <p className="flex shrink-0 items-center gap-1">
+                    <span className="numeros font-semibold">{formatarReais(p.total)}</span>
+                    <ChevronRight className="h-4 w-4 text-fraca transition-transform group-hover:translate-x-0.5" aria-hidden />
                   </p>
-                  <p className="numeros font-semibold">{formatarReais(p.total)}</p>
                 </div>
-                {p.entrega && <p className="numeros -mt-1 text-sm text-muted-foreground">{rotuloDaEntrega(p.entrega)}</p>}
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <StatusDoPedido pedido={p} />
                   <SeloDeSituacao situacao={p.situacaoDoPagamento} tipo="pagamento" />
-                  <SeloDeSituacao situacao={p.situacaoDaEntrega} tipo="entrega" />
                 </div>
               </Link>
-              <div className="border-t px-4 py-3">
-                <RepetirEncomenda pedido={p} className="sm:justify-items-end" />
+              <div className="flex flex-wrap gap-2 px-4 pb-4 sm:px-6 sm:pb-5">
+                <BotaoAcompanhar id={p.id} className="h-9 flex-1 px-3 text-[13px] sm:flex-none" />
+                <RepetirEncomenda pedido={p} tamanho="sm" className="flex-1 sm:flex-none" />
               </div>
             </li>
           ))}
         </ul>
       )}
-    </>
+    </div>
   );
 }

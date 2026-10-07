@@ -7,7 +7,7 @@ import { EntrarComGoogle } from '@/componentes/entrar-com-google';
 import { Alerta } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { emailValido } from '@/dominio/contas';
-import { CartaoDeAcesso, destinoDepoisDeEntrar } from './area-de-acesso';
+import { CartaoDeAcesso, destinoDepoisDeEntrar, LINK_DO_RODAPE, Separador } from './area-de-acesso';
 
 export function Entrar() {
   const { entrar } = useSessaoCliente();
@@ -39,7 +39,17 @@ export function Entrar() {
   }
 
   return (
-    <CartaoDeAcesso titulo="Entrar">
+    <CartaoDeAcesso
+      titulo="Entrar"
+      rodape={
+        <>
+          Não tem conta?{' '}
+          <Link to="/criar-conta" state={state} className={LINK_DO_RODAPE}>
+            Criar conta
+          </Link>
+        </>
+      }
+    >
       <form onSubmit={enviar} noValidate className="space-y-4">
         {erroGeral && <Alerta>{erroGeral}</Alerta>}
         <Campo rotulo="E-mail" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} erro={erros.email} />
@@ -65,17 +75,8 @@ export function Entrar() {
           Entrar
         </Button>
       </form>
-      <div className="my-4 flex items-center gap-3 text-[13px] text-muted-foreground">
-        <span className="h-px flex-1 bg-border" />
-        ou
-        <span className="h-px flex-1 bg-border" />
-      </div>
+      <Separador />
       <EntrarComGoogle texto="Entrar com o Google" />
-      <Button asChild variant="outline" size="lg" className="mt-2 w-full">
-        <Link to="/criar-conta" state={state}>
-          Criar conta
-        </Link>
-      </Button>
     </CartaoDeAcesso>
   );
 }

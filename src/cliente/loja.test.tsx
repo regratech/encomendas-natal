@@ -138,3 +138,56 @@ describe('loja do cliente', () => {
     expect(screen.queryByText(/R\$/)).toBeNull();
   });
 });
+
+describe('loja: busca e categorias', () => {
+  it('a busca pelo nome filtra a lista (sem diferença de acento nem de maiúsculas) e Limpar volta tudo', async () => {
+    const u = userEvent.setup();
+    renderizarApp('/');
+    await screen.findByText('Beef Wellington');
+    await u.type(screen.getByRole('searchbox', { name: 'Buscar produto' }), 'PORO');
+    expect(screen.getByText('Torta Mousse de Alho Poró')).toBeInTheDocument();
+    expect(screen.queryByText('Beef Wellington')).toBeNull();
+    await u.click(screen.getByRole('button', { name: 'Limpar busca' }));
+    expect(screen.getByText('Beef Wellington')).toBeInTheDocument();
+  });
+
+  it('sem resultado, avisa e oferece ver todos os produtos', async () => {
+    const u = userEvent.setup();
+    renderizarApp('/');
+    await screen.findByText('Beef Wellington');
+    await u.type(screen.getByRole('searchbox', { name: 'Buscar produto' }), 'xyzzy');
+    expect(screen.getByText('Nenhum produto encontrado')).toBeInTheDocument();
+    expect(screen.queryAllByRole('article')).toHaveLength(0);
+    await u.click(screen.getByRole('button', { name: 'Ver todos os produtos' }));
+    expect(screen.getByText('Beef Wellington')).toBeInTheDocument();
+    expect(screen.getByRole('searchbox', { name: 'Buscar produto' })).toHaveValue('');
+  });
+
+  it('as categorias filtram uma por vez; "Todas" volta a lista inteira', async () => {
+    const u = userEvent.setup();
+    renderizarApp('/');
+    await screen.findByText('Beef Wellington');
+    const grupo = screen.getByRole('group', { name: 'Categorias' });
+    const todas = within(grupo).getByRole('button', { name: 'Todas' });
+    expect(todas).toHaveAttribute('aria-pressed', 'true');
+    await u.click(within(grupo).getByRole('button', { name: 'Tortas' }));
+    expect(within(grupo).getByRole('button', { name: 'Tortas' })).toHaveAttribute('aria-pressed', 'true');
+    expect(todas).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('heading', { name: 'Tortas', level: 2 })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Pratos Principais', level: 2 })).toBeNull();
+    expect(screen.getByText('Torta Mousse de Alho Poró')).toBeInTheDocument();
+    expect(screen.queryByText('Beef Wellington')).toBeNull();
+    await u.click(todas);
+    expect(screen.getByText('Beef Wellington')).toBeInTheDocument();
+  });
+
+  it('o filtro só oferece categorias com produto à venda', async () => {
+    const repositorios = criarRepositoriosLocais(localStorage);
+    for (const p of await repositorios.produtos.listar()) if (p.categoria === 'Saladas') await repositorios.produtos.salvar({ ...p, ativo: false });
+    renderizarApp('/', { repositorios });
+    await screen.findByText('Beef Wellington');
+    const grupo = screen.getByRole('group', { name: 'Categorias' });
+    expect(within(grupo).queryByRole('button', { name: 'Saladas' })).toBeNull();
+    expect(within(grupo).getByRole('button', { name: 'Tortas' })).toBeInTheDocument();
+  });
+});

@@ -1,54 +1,133 @@
-import { useEffect } from 'react';
+import { Search, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import { Alerta, Carregando } from '@/componentes/pagina';
+import { Button } from '@/componentes/ui/button';
 import { useEmbalagens, useProdutos } from '@/dados/consultas';
-import { CATEGORIAS, estaAVenda } from '@/dominio/produtos';
+import { CATEGORIAS, estaAVenda, type Categoria } from '@/dominio/produtos';
+import { cn } from '@/lib/utils';
 import { LinhaDoProduto } from './linha-do-produto';
 import { AVISO_DE_ESGOTADOS, useSacola } from './sacola';
 
+/** Sem acento e em minúsculas: "pao" acha "Pão". */
+export function semAcento(texto: string): string {
+  return texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+}
+
+/**
+ * `/`: a loja. No alto (fixos ao rolar), a busca pelo nome e as categorias (filtro, uma por vez); abaixo, a lista por
+ * categoria, em linhas (nome, preço por unidade e Adicionar). Esgotados não aparecem.
+ */
 export function Loja() {
   const produtos = useProdutos();
   const embalagens = useEmbalagens();
   const { saiuEsgotado, dispensarAviso } = useSacola();
+  const [busca, setBusca] = useState('');
+  const [categoria, setCategoria] = useState<Categoria | null>(null);
   // O aviso de itens esgotados vale para esta visita à loja.
   useEffect(() => dispensarAviso, [dispensarAviso]);
 
   const erro = produtos.isError || embalagens.isError;
   const pronto = !!produtos.data && !!embalagens.data;
-  // Esgotados não aparecem para o cliente; voltam quando ficam à venda de novo.
-  const secoes = CATEGORIAS.map((categoria) => ({
-    categoria,
-    itens: (pronto ? produtos.data : []).filter((p) => p.categoria === categoria && estaAVenda(p)),
-  })).filter((s) => s.itens.length > 0);
+  const aVenda = useMemo(() => (pronto ? produtos.data!.filter(estaAVenda) : []), [pronto, produtos.data]);
+  // O filtro só oferece as categorias que têm algo à venda.
+  const categorias = CATEGORIAS.filter((c) => aVenda.some((p) => p.categoria === c));
+  const termo = semAcento(busca);
+  const secoes = categorias
+    .filter((c) => !categoria || c === categoria)
+    .map((c) => ({ categoria: c, itens: aVenda.filter((p) => p.categoria === c && (!termo || semAcento(p.nome).includes(termo))) }))
+    .filter((s) => s.itens.length > 0);
+  const filtrando = !!termo || !!categoria;
+
+  function verTudo() {
+    setBusca('');
+    setCategoria(null);
+  }
 
   return (
     <>
       {/* a loja mostra só a logo no topo; o título fica para leitores de tela */}
       <h1 className="sr-only">Produtos</h1>
-      <div className="h-6" aria-hidden />
-      <div className="mx-auto max-w-2xl">
+      <div className="mx-auto max-w-3xl pt-5 sm:pt-8">
         {saiuEsgotado && <Alerta tipo="aviso">{AVISO_DE_ESGOTADOS}</Alerta>}
-        {pronto ? null : erro ? null : <Carregando />}
-        {erro && <Alerta>Não foi possível carregar os produtos.</Alerta>}
-        {secoes.length > 0 && (
-          <nav aria-label="Categorias" className="-mx-4 mb-6 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:px-0">
-            {secoes.map((s) => (
-              <button
-                key={s.categoria}
-                type="button"
-                onClick={() => document.getElementById(`categoria-${s.categoria}`)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })}
-                className="shrink-0 whitespace-nowrap rounded-full border bg-card px-3.5 py-1.5 text-[13px] hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                {s.categoria}
-              </button>
-            ))}
-          </nav>
+        {erro && <Alerta>Não foi possível carregar os produtos. Atualize a página para tentar de novo.</Alerta>}
+        {!pronto && !erro && <Carregando texto="Carregando…" />}
+
+        {pronto && aVenda.length === 0 && (
+          <div className="py-16 text-center">
+            <p className="font-titulo text-lg font-semibold">Nenhum produto à venda no momento.</p>
+          </div>
         )}
-        {secoes.map((s) => (
-          <section key={s.categoria} id={`categoria-${s.categoria}`} className="mb-7 scroll-mt-20">
-            <h2 className="sobretitulo mb-2.5">{s.categoria}</h2>
-            <ul className="cartao overflow-hidden">
+
+        {aVenda.length > 0 && (
+          <div className="sticky top-16 z-20 -mx-4 mb-5 bg-background/95 px-4 pb-3 pt-2 backdrop-blur sm:-mx-6 sm:px-6">
+            <div role="search" className="relative">
+              <label htmlFor="busca-produto" className="sr-only">
+                Buscar produto
+              </label>
+              <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-fraca" aria-hidden />
+              <input
+                id="busca-produto"
+                type="search"
+                autoComplete="off"
+                enterKeyHint="search"
+                placeholder="Buscar pelo nome do produto"
+                value={busca}
+                onChange={(e) => setBusca(e.target.value)}
+                className="campo-caixa h-12 rounded-full pl-11 pr-12 text-[15px] shadow-[0_1px_2px_hsl(var(--sombra)/0.04)] [&::-webkit-search-cancel-button]:hidden"
+              />
+              {busca && (
+                <button
+                  type="button"
+                  aria-label="Limpar busca"
+                  onClick={() => setBusca('')}
+                  className="absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <X className="h-4 w-4" aria-hidden />
+                </button>
+              )}
+            </div>
+            {categorias.length > 1 && (
+              <div
+                role="group"
+                aria-label="Categorias"
+                className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0 [&::-webkit-scrollbar]:hidden"
+              >
+                <Filtro ligado={!categoria} aoClicar={() => setCategoria(null)}>
+                  Todas
+                </Filtro>
+                {categorias.map((c) => (
+                  <Filtro key={c} ligado={categoria === c} aoClicar={() => setCategoria(categoria === c ? null : c)}>
+                    {c}
+                  </Filtro>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {aVenda.length > 0 && secoes.length === 0 && (
+          <div role="status" className="py-14 text-center">
+            <p className="font-titulo text-lg font-semibold">Nenhum produto encontrado</p>
+            <p className="mt-1 break-words text-sm text-muted-foreground">
+              Nada com “{busca.trim()}”{categoria ? ` em ${categoria}` : ''}.
+            </p>
+            <Button variant="outline" className="mt-5" onClick={verTudo}>
+              Ver todos os produtos
+            </Button>
+          </div>
+        )}
+
+        {secoes.map((s, i) => (
+          <section key={s.categoria} aria-labelledby={`categoria-${i}`} className="mb-10 last:mb-4">
+            <div className="flex items-baseline justify-between gap-3 border-b border-foreground/80 pb-2">
+              <h2 id={`categoria-${i}`} className="font-titulo text-[19px] font-semibold sm:text-[21px]">
+                {s.categoria}
+              </h2>
+              {filtrando && <span className="numeros shrink-0 text-[12px] text-fraca">{s.itens.length === 1 ? '1 produto' : `${s.itens.length} produtos`}</span>}
+            </div>
+            <ul className="divide-y divide-border">
               {s.itens.map((p) => (
-                <li key={p.id} className="border-t border-border/60 first:border-t-0">
+                <li key={p.id}>
                   <LinhaDoProduto produto={p} embalagem={embalagens.data!.find((e) => e.id === p.embalagemId)} />
                 </li>
               ))}
@@ -57,5 +136,21 @@ export function Loja() {
         ))}
       </div>
     </>
+  );
+}
+
+function Filtro({ ligado, aoClicar, children }: { ligado: boolean; aoClicar(): void; children: string }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={ligado}
+      onClick={aoClicar}
+      className={cn(
+        'h-9 shrink-0 whitespace-nowrap rounded-full border px-4 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        ligado ? 'border-foreground bg-foreground text-background' : 'border-input bg-card text-muted-foreground hover:border-primary/50 hover:text-foreground',
+      )}
+    >
+      {children}
+    </button>
   );
 }

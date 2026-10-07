@@ -11,6 +11,7 @@ import { rotuloDaEntrega } from '@/dominio/agenda';
 import { linkDeAcompanhar } from '@/dominio/aviso-ao-cliente';
 import { SITUACOES_DA_ENTREGA, numeroDoPedido, type SituacaoDaEntrega } from '@/dominio/pedidos';
 import { cn } from '@/lib/utils';
+import { StatusDoPedido } from './status-do-pedido';
 
 // REGRA PENDENTE: sem servidor, o link só abre no mesmo navegador em que o pedido foi feito;
 // quando houver banco de dados, ele vale em qualquer aparelho.
@@ -100,27 +101,30 @@ export function Acompanhar() {
   const primeiroNome = p.dados.nomeCompleto.trim().split(/\s+/)[0];
 
   return (
-    <div className="mx-auto mt-8 grid max-w-md gap-4">
+    <div className="mx-auto mt-6 grid max-w-lg gap-6 sm:mt-8">
       <Voltar destino="/" />
-      <div>
-        <p className="sobretitulo">Acompanhar encomenda</p>
-        <h1 className="mt-1 text-[26px] font-semibold leading-tight sm:text-[30px]">
-          Pedido <span className="numeros">{numeroDoPedido(p.numero)}</span>
-        </h1>
-        {primeiroNome && <p className="mt-1 text-muted-foreground">Olá, {primeiroNome}!</p>}
-      </div>
-      <section aria-labelledby="titulo-entrega" className="cartao grid gap-4 p-5">
+      <header className="grid gap-3">
+        <div>
+          <p className="sobretitulo">Acompanhar encomenda</p>
+          <h1 className="mt-1 text-[28px] font-semibold leading-tight sm:text-[32px]">
+            Pedido <span className="numeros">{numeroDoPedido(p.numero)}</span>
+          </h1>
+          {primeiroNome && <p className="mt-1 text-muted-foreground">Olá, {primeiroNome}!</p>}
+        </div>
+        <StatusDoPedido pedido={p} className="justify-self-start" />
+      </header>
+      <section aria-labelledby="titulo-entrega" className="cartao grid gap-5 p-5 sm:p-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="titulo-entrega" className="font-titulo text-lg font-semibold">
             Entrega
           </h2>
-          {p.entrega && <p className="numeros text-sm font-semibold">{rotuloDaEntrega(p.entrega)}</p>}
+          {p.entrega && <p className="numeros text-sm text-muted-foreground">{rotuloDaEntrega(p.entrega)}</p>}
         </div>
         <LinhaDoTempo atual={p.situacaoDaEntrega} />
-      </section>
-      <section className="cartao flex flex-wrap items-center justify-between gap-3 p-5">
-        <h2 className="sobretitulo">Pagamento</h2>
-        <SeloDeSituacao situacao={p.situacaoDoPagamento} tipo="pagamento" />
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+          <h2 className="text-sm font-semibold">Pagamento</h2>
+          <SeloDeSituacao situacao={p.situacaoDoPagamento} tipo="pagamento" />
+        </div>
       </section>
     </div>
   );

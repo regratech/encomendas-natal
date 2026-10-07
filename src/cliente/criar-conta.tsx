@@ -6,7 +6,7 @@ import { EntrarComGoogle } from '@/componentes/entrar-com-google';
 import { Alerta } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { emailValido } from '@/dominio/contas';
-import { CartaoDeAcesso, destinoDepoisDeEntrar } from './area-de-acesso';
+import { CartaoDeAcesso, destinoDepoisDeEntrar, LINK_DO_RODAPE, Separador } from './area-de-acesso';
 
 type Erros = Partial<Record<'nome' | 'sobrenome' | 'email' | 'senha', string>>;
 
@@ -42,7 +42,17 @@ export function CriarConta() {
   }
 
   return (
-    <CartaoDeAcesso titulo="Criar conta">
+    <CartaoDeAcesso
+      titulo="Criar conta"
+      rodape={
+        <>
+          Já tem conta?{' '}
+          <Link to="/entrar" state={state} className={LINK_DO_RODAPE}>
+            Entrar
+          </Link>
+        </>
+      }
+    >
       <form onSubmit={enviar} noValidate className="space-y-4">
         {erroGeral && <Alerta>{erroGeral}</Alerta>}
         <div className="grid gap-4 sm:grid-cols-2">
@@ -55,19 +65,8 @@ export function CriarConta() {
           Criar conta
         </Button>
       </form>
-      <div className="my-4 flex items-center gap-3 text-[13px] text-muted-foreground">
-        <span className="h-px flex-1 bg-border" />
-        ou
-        <span className="h-px flex-1 bg-border" />
-      </div>
+      <Separador />
       <EntrarComGoogle texto="Criar conta com o Google" />
-      <p className="mt-4 text-center">
-        <Button asChild variant="link" size="sm">
-          <Link to="/entrar" state={state}>
-            Já tenho conta
-          </Link>
-        </Button>
-      </p>
     </CartaoDeAcesso>
   );
 }
