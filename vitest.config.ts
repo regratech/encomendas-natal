@@ -15,7 +15,7 @@ export default defineConfig({
         test: {
           name: 'nucleo',
           environment: 'node',
-          include: ['src/**/*.test.ts'],
+          include: ['src/**/*.test.ts', 'server/**/*.test.ts'],
         },
       },
       {
