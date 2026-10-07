@@ -4,6 +4,7 @@ import { AGENDA_VAZIA, type Agenda } from '@/dominio/agenda';
 import type { DadosPessoais, Endereco } from '@/dominio/contas';
 import type { NovoPedido, Pedido, SituacaoDaEntrega } from '@/dominio/pedidos';
 import type { Embalagem, Produto, Receita } from '@/dominio/produtos';
+import type { Veiculo } from '@/dominio/veiculos';
 import { EMBALAGEM_DA_PLANILHA, PRODUTOS_DA_PLANILHA, RECEITAS } from './semente';
 
 export interface Conta {
@@ -51,6 +52,8 @@ export interface Repositorios {
   configuracao: { obter(): Promise<Configuracao>; salvar(c: Configuracao): Promise<void> };
   /** Prazo final, endereço de retirada e datas com horários; começa vazia (a dona configura no ADM). */
   agenda: { obter(): Promise<Agenda>; salvar(a: Agenda): Promise<void> };
+  /** Veículos com motorista; remover não mexe nos pedidos que já o usaram. */
+  veiculos: { listar(): Promise<Veiculo[]>; salvar(v: Veiculo): Promise<void>; remover(id: string): Promise<void> };
 }
 
 const CHAVES = {
@@ -62,6 +65,7 @@ const CHAVES = {
   receitas: 'encomendas:receitas',
   precos: 'encomendas:precos-ingredientes',
   agenda: 'encomendas:agenda',
+  veiculos: 'encomendas:veiculos',
 };
 /** A imagem de cada embalagem fica numa chave própria, para não encher a lista de embalagens. */
 const chaveDaImagemDaEmbalagem = (id: string) => `encomendas:embalagem-imagem:${id}`;
@@ -135,6 +139,7 @@ export function criarRepositoriosLocais(armazenamento: Storage): Repositorios {
     return { ...p, comprovante: { ...p.comprovante, conteudo: '' } };
   }
   const contas = () => ler<Conta[]>(CHAVES.contas, () => []);
+  const veiculos = () => ler<Veiculo[]>(CHAVES.veiculos, () => []);
   const maisNovoPrimeiro = (l: Pedido[]) => [...l].sort((a, b) => b.numero - a.numero);
 
   return {
@@ -212,6 +217,11 @@ export function criarRepositoriosLocais(armazenamento: Storage): Repositorios {
     agenda: {
       obter: async () => ler<Agenda>(CHAVES.agenda, () => ({ ...AGENDA_VAZIA, datas: [] })),
       salvar: async (a) => gravar(CHAVES.agenda, a),
+    },
+    veiculos: {
+      listar: async () => veiculos(),
+      salvar: async (v) => gravar(CHAVES.veiculos, guardar(veiculos(), v)),
+      remover: async (id) => gravar(CHAVES.veiculos, veiculos().filter((v) => v.id !== id)),
     },
   };
 }

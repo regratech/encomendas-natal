@@ -1,10 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Car, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { AvisarCliente, EscolherVeiculo, nomeDoVeiculo } from '@/adm/escolher-veiculo';
 import { useMudarEntrega } from '@/adm/usar-mudar-entrega';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { SeloDeSituacao } from '@/componentes/selo-de-situacao';
+import { useVeiculos } from '@/dados/consultas';
 import { useRepositorios } from '@/dados/contexto';
 import { rotuloDaEntrega } from '@/dominio/agenda';
 import { formatarReais } from '@/dominio/dinheiro';
@@ -14,8 +16,15 @@ import { cn } from '@/lib/utils';
 const BOTAO_SETA =
   'grid h-7 w-7 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-primary-forte focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40';
 
-function CartaoDaEntrega(props: { pedido: Pedido; indice: number; ocupado: boolean; aoMover(s: SituacaoDaEntrega): void; aoArrastar(id: string | null): void }) {
-  const { pedido: p, indice, ocupado, aoMover, aoArrastar } = props;
+function CartaoDaEntrega(props: {
+  pedido: Pedido;
+  indice: number;
+  ocupado: boolean;
+  veiculo: string | null;
+  aoMover(s: SituacaoDaEntrega): void;
+  aoArrastar(id: string | null): void;
+}) {
+  const { pedido: p, indice, ocupado, veiculo, aoMover, aoArrastar } = props;
   const anterior = SITUACOES_DA_ENTREGA[indice - 1];
   const proxima = SITUACOES_DA_ENTREGA[indice + 1];
   return (
@@ -39,10 +48,17 @@ function CartaoDaEntrega(props: { pedido: Pedido; indice: number; ocupado: boole
       </div>
       <p className="truncate">{p.dados.nomeCompleto}</p>
       {p.entrega && <p className="numeros -mt-1 truncate text-[12px] text-muted-foreground">{rotuloDaEntrega(p.entrega)}</p>}
+      {veiculo && (
+        <p className="-mt-1 flex min-w-0 items-center gap-1.5 text-[12px] text-muted-foreground">
+          <Car className="h-3.5 w-3.5 shrink-0 text-primary-forte" aria-hidden />
+          <span className="numeros truncate">{veiculo}</span>
+        </p>
+      )}
       {/* se o selo e as setas não couberem lado a lado, as setas descem e ficam à direita */}
       <div className="flex flex-wrap items-center gap-1">
         <SeloDeSituacao situacao={p.situacaoDoPagamento} tipo="pagamento" compacto />
         <span className="ml-auto flex shrink-0">
+          <AvisarCliente pedido={p} icone />
           {anterior && (
             <button type="button" className={BOTAO_SETA} disabled={ocupado} aria-label={`Voltar para ${anterior}`} onClick={() => aoMover(anterior)}>
               <ChevronLeft className="h-4 w-4" aria-hidden />
@@ -66,10 +82,14 @@ export function Entregas() {
   const mover = useMudarEntrega();
   const [arrastando, setArrastando] = useState<string | null>(null);
   const [alvo, setAlvo] = useState<SituacaoDaEntrega | null>(null);
+  const veiculos = useVeiculos();
+  // Pedido que vai para "Em transporte" esperando a escolha do veículo.
+  const [indoParaTransporte, setIndoParaTransporte] = useState<Pedido | null>(null);
 
   function moverPara(id: string, situacao: SituacaoDaEntrega) {
     const p = lista.data?.find((x) => x.id === id);
     if (!p || p.situacaoDaEntrega === situacao) return;
+    if (situacao === 'Em transporte') return setIndoParaTransporte(p);
     mover.mutate({ id, situacao });
   }
 
@@ -123,6 +143,7 @@ export function Entregas() {
                         pedido={p}
                         indice={indice}
                         ocupado={mover.isPending}
+                        veiculo={nomeDoVeiculo(p.veiculoId, veiculos.data)}
                         aoMover={(s) => moverPara(p.id, s)}
                         aoArrastar={setArrastando}
                       />
@@ -134,6 +155,15 @@ export function Entregas() {
           </div>
         </div>
       )}
+      <EscolherVeiculo
+        aberta={!!indoParaTransporte}
+        atual={indoParaTransporte?.veiculoId}
+        aoCancelar={() => setIndoParaTransporte(null)}
+        aoEscolher={(veiculoId) => {
+          if (indoParaTransporte) mover.mutate({ id: indoParaTransporte.id, situacao: 'Em transporte', veiculoId });
+          setIndoParaTransporte(null);
+        }}
+      />
     </>
   );
 }

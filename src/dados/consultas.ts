@@ -68,3 +68,9 @@ export function useOcupacaoDaAgenda() {
     queryFn: async () => (await r.pedidos.listar()).map((p) => ({ entrega: p.entrega ? { data: p.entrega.data } : undefined, excluidoEm: p.excluidoEm })),
   });
 }
+
+/** Os veículos com motorista (aba Veículos); a aba invalida a chave ao salvar ou remover. */
+export function useVeiculos() {
+  const r = useRepositorios();
+  return useQuery({ queryKey: ['veiculos'], queryFn: () => r.veiculos.listar() });
+}

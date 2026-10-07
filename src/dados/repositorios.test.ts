@@ -176,4 +176,20 @@ describe('repositórios locais', () => {
     await expect(r.embalagens.salvar({ id: 'x', nome: 'X', custo: 1, unidade: 'unidade', imagem: 'data:image/png;base64,AAAA' })).rejects.toBeInstanceOf(ErroDeAcesso);
     expect((await r.embalagens.listar()).map((e) => e.id)).toEqual(['embalagem-da-planilha']);
   });
+  it('veículos: começa vazio; salva, edita pelo id e remove sem mexer nos pedidos', async () => {
+    const m = memoria();
+    const r = criarRepositoriosLocais(m);
+    expect(await r.veiculos.listar()).toEqual([]);
+    const fiorino = { id: 'v1', nome: 'Fiorino', placa: 'ABC1D23', motorista: 'João', whatsappMotorista: '(11) 91234-5678' };
+    await r.veiculos.salvar(fiorino);
+    await r.veiculos.salvar({ id: 'v2', nome: 'Moto', placa: '', motorista: '', whatsappMotorista: '' });
+    await r.veiculos.salvar({ ...fiorino, motorista: 'Pedro' });
+    expect(m.getItem('encomendas:veiculos')).not.toBeNull();
+    const lidos = await criarRepositoriosLocais(m).veiculos.listar();
+    expect(lidos.map((v) => [v.id, v.motorista])).toEqual([['v1', 'Pedro'], ['v2', '']]);
+    const pedido = await r.pedidos.criar({ ...novo, situacaoDaEntrega: 'Em transporte', veiculoId: 'v1' });
+    await r.veiculos.remover('v1');
+    expect((await r.veiculos.listar()).map((v) => v.id)).toEqual(['v2']);
+    expect((await r.pedidos.obter(pedido.id))?.veiculoId).toBe('v1');
+  });
 });

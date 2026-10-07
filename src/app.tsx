@@ -16,6 +16,7 @@ import { Receita } from '@/adm/receita';
 import { Receitas } from '@/adm/receitas';
 import { ProvedorDaGuardaDeSaida, useSairComGuarda } from '@/adm/rascunho-do-produto';
 import { Relatorio } from '@/adm/relatorio';
+import { Veiculos } from '@/adm/veiculos';
 import { useSessaoAdm, useSessaoCliente } from '@/autenticacao/sessao';
 import { Button } from '@/componentes/ui/button';
 import { Acompanhar } from '@/cliente/acompanhar';
@@ -124,6 +125,7 @@ export function RotasDoApp() {
             { path: 'produtos', element: <Produtos /> },
             { path: 'produtos/:id', element: <ProdutoAdm /> },
             { path: 'embalagens', element: <Embalagens /> },
+            { path: 'veiculos', element: <Veiculos /> },
             { path: 'receitas', element: <Receitas /> },
             { path: 'receitas/:id', element: <Receita /> },
             { path: 'relatorio', element: <Relatorio /> },
