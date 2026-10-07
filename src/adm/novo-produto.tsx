@@ -81,7 +81,7 @@ function FormularioNovoProduto({ produtos, embalagens, aoFechar }: { produtos: P
     const receita = lerNumero(pesoReceita);
     const valorDoCusto = lerCusto(custo);
     const novos: Erros = {
-      nome: !nomeLimpo || !id ? 'Informe o nome' : repetido ? 'Já existe um produto com esse nome.' : undefined,
+      nome: !nomeLimpo ? 'Informe o nome' : !id ? 'Use letras ou números no nome' : repetido ? 'Já existe um produto com esse nome.' : undefined,
       categoria: categoria ? undefined : 'Escolha a categoria',
       unidade: unidade.trim() ? undefined : 'Informe a unidade',
       porPax: pax.erro,

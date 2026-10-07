@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/componentes/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/componentes/ui/dialog';
@@ -6,6 +6,33 @@ import type { ProdutoComCusto } from '@/dados/consultas';
 import type { Produto } from '@/dominio/produtos';
 import { lerCampoDePreco, type CampoEditavel } from './campo-de-preco';
 import { useSalvarProduto } from './usar-salvar-produto';
+
+type PedirParaSair = (acao: () => void) => void;
+const GuardaDeSaida = createContext<{ registrar(pedir: PedirParaSair | null): void; sairCom: PedirParaSair } | null>(null);
+
+/**
+ * Guarda de saída do ADM: a tela com rascunho não salvo se registra aqui, e ações de fora dela (o Sair do topo)
+ * passam por `useSairComGuarda`, que mostra o mesmo "Deseja sair sem salvar?" antes de agir.
+ */
+export function ProvedorDaGuardaDeSaida({ children }: { children: ReactNode }) {
+  const pedir = useRef<PedirParaSair | null>(null);
+  const valor = useMemo(
+    () => ({
+      registrar: (p: PedirParaSair | null) => {
+        pedir.current = p;
+      },
+      sairCom: (acao: () => void) => (pedir.current ? pedir.current(acao) : acao()),
+    }),
+    [],
+  );
+  return <GuardaDeSaida.Provider value={valor}>{children}</GuardaDeSaida.Provider>;
+}
+
+/** Executa a ação já, ou pergunta antes se a tela aberta tem mudanças não salvas. */
+export function useSairComGuarda(): PedirParaSair {
+  const guarda = useContext(GuardaDeSaida);
+  return useCallback((acao: () => void) => (guarda ? guarda.sairCom(acao) : acao()), [guarda]);
+}
 
 const CAMPOS: CampoEditavel[] = ['porPax', 'pesoUnitario', 'percentualVenda'];
 const textosDe = (p: Produto) => ({ porPax: String(p.porPax), pesoUnitario: String(p.pesoUnitario), percentualVenda: String(p.percentualVenda) });
@@ -63,11 +90,19 @@ export function useRascunhoDoProduto(guardado: ProdutoComCusto) {
 /**
  * Pergunta antes de perder o rascunho. `pedirParaSair(acao)` executa a ação na hora se não há mudança; senão abre o aviso.
  * Com mudanças, também segura os links internos da tela (o app usa BrowserRouter, sem `useBlocker`) e o recarregar/fechar
- * do navegador (`beforeunload`).
+ * do navegador (`beforeunload`). Também se registra na guarda de saída do ADM (o Sair do topo pergunta).
+ * O Voltar do navegador (popstate) não é interceptado: com BrowserRouter não há como bloqueá-lo.
  */
 export function useAvisoDeSair(mudou: boolean) {
   const navegar = useNavigate();
+  const guarda = useContext(GuardaDeSaida);
   const [pendente, setPendente] = useState<(() => void) | null>(null);
+
+  useEffect(() => {
+    if (!mudou || !guarda) return;
+    guarda.registrar((acao) => setPendente(() => acao));
+    return () => guarda.registrar(null);
+  }, [mudou, guarda]);
 
   const pedirParaSair = useCallback(
     (acao: () => void) => {

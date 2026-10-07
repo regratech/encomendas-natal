@@ -164,6 +164,38 @@ describe('ADM: salvar manual na página do produto', () => {
   });
 });
 
+describe('ADM: sair do ADM com mudanças no produto', () => {
+  it('o Sair do topo pergunta; "Continuar editando" fica; "Sair sem salvar" sai sem gravar', async () => {
+    const u = userEvent.setup();
+    const repos = criarRepositoriosLocais(localStorage);
+    renderizarApp(`/adm/produtos/${TORTA}`, { repositorios: repos });
+    await entrarNoAdm(u);
+    await screen.findByRole('heading', { name: NOME });
+    await digitar(u, screen.getByLabelText('% de venda'), '75');
+    await u.click(screen.getByRole('button', { name: 'Sair' }));
+    let aviso = await screen.findByRole('alertdialog', { name: 'Deseja sair sem salvar?' });
+    await u.click(within(aviso).getByRole('button', { name: 'Continuar editando' }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+    expect(screen.getByRole('heading', { name: NOME })).toBeInTheDocument();
+    expect(screen.getByLabelText('% de venda')).toHaveValue(75);
+    await u.click(screen.getByRole('button', { name: 'Sair' }));
+    aviso = await screen.findByRole('alertdialog', { name: 'Deseja sair sem salvar?' });
+    await u.click(within(aviso).getByRole('button', { name: 'Sair sem salvar' }));
+    expect(await screen.findByLabelText('Senha')).toBeInTheDocument();
+    expect((await guardado(repos))?.percentualVenda).toBe(80);
+  });
+
+  it('sem mudanças, o Sair do topo sai direto', async () => {
+    const u = userEvent.setup();
+    renderizarApp(`/adm/produtos/${TORTA}`);
+    await entrarNoAdm(u);
+    await screen.findByRole('heading', { name: NOME });
+    await u.click(screen.getByRole('button', { name: 'Sair' }));
+    expect(await screen.findByLabelText('Senha')).toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  });
+});
+
 describe('ADM: produto esgotado', () => {
   it('o interruptor da lista grava na hora e a loja mostra "Esgotado", no fim da categoria e sem Adicionar', async () => {
     const consultas = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -240,6 +272,14 @@ describe('ADM: novo produto', () => {
     await digitar(u, within(janela).getByLabelText('Custo (R$)'), '10');
     await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
     expect(await within(janela).findByText('Já existe um produto com esse nome.')).toBeInTheDocument();
+    expect((await repos.produtos.listar()).length).toBe(14);
+  });
+
+  it('nome sem letras nem números pede letras ou números', async () => {
+    const { u, repos, janela } = await abrirNovo();
+    await u.type(within(janela).getByLabelText('Nome'), '!!!');
+    await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
+    expect(await within(janela).findByText('Use letras ou números no nome')).toBeInTheDocument();
     expect((await repos.produtos.listar()).length).toBe(14);
   });
 

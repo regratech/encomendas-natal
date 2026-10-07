@@ -73,7 +73,7 @@ export function ProdutoAdm() {
   if (produtos.isLoading || embalagens.isLoading) return <Carregando />;
   const produto = produtos.data?.find((p) => p.id === id);
   if (!produto || !embalagens.data) return <Alerta className="mt-8">Produto não encontrado.</Alerta>;
-  return <Ficha produto={produto} embalagens={embalagens.data} />;
+  return <Ficha key={produto.id} produto={produto} embalagens={embalagens.data} />;
 }
 
 function Ficha({ produto: guardado, embalagens }: { produto: ProdutoComCusto; embalagens: Embalagem[] }) {

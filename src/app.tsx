@@ -12,6 +12,7 @@ import { ProdutoAdm } from '@/adm/produto-adm';
 import { Produtos } from '@/adm/produtos';
 import { Receita } from '@/adm/receita';
 import { Receitas } from '@/adm/receitas';
+import { ProvedorDaGuardaDeSaida, useSairComGuarda } from '@/adm/rascunho-do-produto';
 import { useSessaoAdm, useSessaoCliente } from '@/autenticacao/sessao';
 import { Button } from '@/componentes/ui/button';
 import { ExigeCliente } from '@/cliente/area-de-acesso';
@@ -71,26 +72,30 @@ function LayoutCliente() {
   );
 }
 
+/** Sair do ADM: com mudanças não salvas num produto, pergunta antes (guarda de saída). */
+function BotaoSairDoAdm({ sair }: { sair(): void }) {
+  const sairComGuarda = useSairComGuarda();
+  return (
+    <Button variant="ghost" size="sm" onClick={() => sairComGuarda(sair)}>
+      Sair
+    </Button>
+  );
+}
+
 /** Área do ADM, separada da do cliente: sem sessão do ADM, qualquer rota de `/adm` mostra o formulário de acesso. */
 function LayoutAdm() {
   const { logado, sair } = useSessaoAdm();
   return (
-    <>
+    <ProvedorDaGuardaDeSaida>
       <Topo
         area="adm"
-        direita={
-          logado ? (
-            <Button variant="ghost" size="sm" onClick={sair}>
-              Sair
-            </Button>
-          ) : undefined
-        }
+        direita={logado ? <BotaoSairDoAdm sair={sair} /> : undefined}
       />
       {/* corta o que passar da tela (o quadro de Entregas vai de ponta a ponta), sem criar rolagem lateral na página */}
       <div className="overflow-x-clip">
         <main className="mx-auto max-w-5xl px-4 pb-28 sm:px-6">{logado ? <Outlet /> : <EntrarAdm />}</main>
       </div>
-    </>
+    </ProvedorDaGuardaDeSaida>
   );
 }
 
