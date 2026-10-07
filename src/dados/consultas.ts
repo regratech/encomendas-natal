@@ -74,3 +74,16 @@ export function useVeiculos() {
   const r = useRepositorios();
   return useQuery({ queryKey: ['veiculos'], queryFn: () => r.veiculos.listar() });
 }
+
+/** A lista de compras e as faltas marcadas em cada produção; Produção e Lista de compras invalidam as duas juntas. */
+export function useListaDeCompras() {
+  const r = useRepositorios();
+  return useQuery({ queryKey: ['lista-de-compras'], queryFn: () => r.compras.listar() });
+}
+export function useFaltasDaProducao() {
+  const r = useRepositorios();
+  return useQuery({ queryKey: ['producao-faltas'], queryFn: () => r.compras.faltas() });
+}
+export function invalidarCompras(consultas: QueryClient) {
+  return Promise.all(['lista-de-compras', 'producao-faltas'].map((chave) => consultas.invalidateQueries({ queryKey: [chave] })));
+}

@@ -209,4 +209,28 @@ describe('repositórios locais', () => {
     expect((await r.veiculos.listar()).map((v) => v.id)).toEqual(['v2']);
     expect((await r.pedidos.obter(pedido.id))?.veiculoId).toBe('v1');
   });
+  it('lista de compras: adicionar marca a falta da produção, sem duplicar; remover desmarca nas origens; tudo guardado', async () => {
+    const m = memoria();
+    const r = criarRepositoriosLocais(m);
+    expect(await r.compras.listar()).toEqual([]);
+    expect(await r.compras.faltas()).toEqual({});
+    await r.compras.adicionar({ nome: 'Açúcar refinado', unidade: 'g', quantidade: 560 }, '2026-12-24');
+    await r.compras.adicionar({ nome: 'Açúcar refinado', unidade: 'g', quantidade: 560 }, '2026-12-24');
+    await r.compras.adicionar({ nome: 'Açúcar refinado', unidade: 'g', quantidade: 280 }, '2026-12-31');
+    await r.compras.adicionar({ nome: 'Claras', unidade: 'g', quantidade: 140 }, '2026-12-24');
+    expect(m.getItem('encomendas:lista-de-compras')).not.toBeNull();
+    expect(m.getItem('encomendas:producao-faltas')).not.toBeNull();
+    const outra = criarRepositoriosLocais(m);
+    const lista = await outra.compras.listar();
+    expect(lista.map((i) => [i.nome, i.partes.length])).toEqual([['Açúcar refinado', 2], ['Claras', 1]]);
+    expect(await outra.compras.faltas()).toEqual({ '2026-12-24': ['acucar refinado|g', 'claras|g'], '2026-12-31': ['acucar refinado|g'] });
+
+    await r.compras.removerOrigem('acucar refinado', '2026-12-31', 'g');
+    expect((await r.compras.listar()).find((i) => i.chave === 'acucar refinado')?.partes.map((p) => p.origem)).toEqual(['2026-12-24']);
+    expect(await r.compras.faltas()).toEqual({ '2026-12-24': ['acucar refinado|g', 'claras|g'] });
+
+    await r.compras.remover('acucar refinado');
+    expect((await r.compras.listar()).map((i) => i.chave)).toEqual(['claras']);
+    expect(await r.compras.faltas()).toEqual({ '2026-12-24': ['claras|g'] });
+  });
 });

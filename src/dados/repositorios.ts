@@ -1,6 +1,7 @@
 import { resumoDaSenha } from '@/autenticacao/senha';
 import { normalizarNome, type TabelaDePrecos } from '@/dominio/custos';
 import { AGENDA_VAZIA, type Agenda } from '@/dominio/agenda';
+import { adicionarNaLista, chaveDoIngrediente, porFalta, tirarFalta, tirarFaltasDoItem, tirarOrigem, type FaltasDaProducao, type ItemDaLista, type OrigemDaCompra } from '@/dominio/compras';
 import type { DadosPessoais, Endereco } from '@/dominio/contas';
 import type { NovoPedido, Pedido, SituacaoDaEntrega } from '@/dominio/pedidos';
 import type { Embalagem, Produto, Receita } from '@/dominio/produtos';
@@ -54,6 +55,18 @@ export interface Repositorios {
   agenda: { obter(): Promise<Agenda>; salvar(a: Agenda): Promise<void> };
   /** Veículos com motorista; remover não mexe nos pedidos que já o usaram. */
   veiculos: { listar(): Promise<Veiculo[]>; salvar(v: Veiculo): Promise<void>; remover(id: string): Promise<void> };
+  /**
+   * Lista de compras alimentada pela Produção. `adicionar` também marca a falta da linha na produção de origem;
+   * `removerOrigem` tira só a parte daquela produção (e desmarca a falta); `remover` tira o item e desmarca a falta
+   * dele em todas as produções. `faltas`: as linhas marcadas como "Falta" em cada produção.
+   */
+  compras: {
+    listar(): Promise<ItemDaLista[]>;
+    adicionar(ingrediente: { nome: string; unidade: string; quantidade: number }, origem: OrigemDaCompra): Promise<void>;
+    remover(chave: string): Promise<void>;
+    removerOrigem(chave: string, origem: OrigemDaCompra, unidade?: string): Promise<void>;
+    faltas(): Promise<FaltasDaProducao>;
+  };
 }
 
 const CHAVES = {
@@ -67,6 +80,8 @@ const CHAVES = {
   precos: 'encomendas:precos-ingredientes',
   agenda: 'encomendas:agenda',
   veiculos: 'encomendas:veiculos',
+  compras: 'encomendas:lista-de-compras',
+  faltas: 'encomendas:producao-faltas',
 };
 /** A imagem de cada embalagem fica numa chave própria, para não encher a lista de embalagens. */
 const chaveDaImagemDaEmbalagem = (id: string) => `encomendas:embalagem-imagem:${id}`;
@@ -141,6 +156,8 @@ export function criarRepositoriosLocais(armazenamento: Storage): Repositorios {
   }
   const contas = () => ler<Conta[]>(CHAVES.contas, () => []);
   const veiculos = () => ler<Veiculo[]>(CHAVES.veiculos, () => []);
+  const listaDeCompras = () => ler<ItemDaLista[]>(CHAVES.compras, () => []);
+  const faltas = () => ler<FaltasDaProducao>(CHAVES.faltas, () => ({}));
   const maisNovoPrimeiro = (l: Pedido[]) => [...l].sort((a, b) => b.numero - a.numero);
 
   return {
@@ -227,6 +244,24 @@ export function criarRepositoriosLocais(armazenamento: Storage): Repositorios {
       listar: async () => veiculos(),
       salvar: async (v) => gravar(CHAVES.veiculos, guardar(veiculos(), v)),
       remover: async (id) => gravar(CHAVES.veiculos, veiculos().filter((v) => v.id !== id)),
+    },
+    compras: {
+      listar: async () => listaDeCompras(),
+      adicionar: async (ingrediente, origem) => {
+        gravar(CHAVES.compras, adicionarNaLista(listaDeCompras(), ingrediente, origem));
+        gravar(CHAVES.faltas, porFalta(faltas(), origem, chaveDoIngrediente(ingrediente.nome, ingrediente.unidade)));
+      },
+      remover: async (chave) => {
+        gravar(CHAVES.compras, listaDeCompras().filter((i) => i.chave !== chave));
+        gravar(CHAVES.faltas, tirarFaltasDoItem(faltas(), chave));
+      },
+      removerOrigem: async (chave, origem, unidade) => {
+        gravar(CHAVES.compras, tirarOrigem(listaDeCompras(), chave, origem, unidade));
+        // sem unidade, desmarca todas as linhas do ingrediente nessa produção
+        const linhas = (faltas()[origem] ?? []).filter((c) => (unidade === undefined ? c.split('|')[0] === chave : c === chaveDoIngrediente(chave, unidade)));
+        gravar(CHAVES.faltas, linhas.reduce((f, c) => tirarFalta(f, origem, c), faltas()));
+      },
+      faltas: async () => faltas(),
     },
   };
 }

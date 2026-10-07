@@ -2,6 +2,7 @@ import { ClipboardList, LogOut } from 'lucide-react';
 import { Link, Navigate, Outlet, useLocation, useRoutes } from 'react-router-dom';
 import { Agenda } from '@/adm/agenda';
 import { Comanda } from '@/adm/comanda';
+import { ListaDeCompras } from '@/adm/compras';
 import { Embalagens } from '@/adm/embalagens';
 import { EntrarAdm } from '@/adm/entrar-adm';
 import { Entregas } from '@/adm/entregas';
@@ -125,6 +126,7 @@ export function RotasDoApp() {
             { path: 'entregas', element: <Entregas /> },
             { path: 'agenda', element: <Agenda /> },
             { path: 'producao', element: <Producao /> },
+            { path: 'compras', element: <ListaDeCompras /> },
             { path: 'produtos', element: <Produtos /> },
             { path: 'produtos/:id', element: <ProdutoAdm /> },
             { path: 'embalagens', element: <Embalagens /> },

@@ -64,16 +64,15 @@ describe('ADM: Produção', () => {
     expect(within(produtos).queryByText(/Alho Poró/)).not.toBeInTheDocument();
 
     // 2 tortas de 1.050 g de uma receita de 1.800 g: açúcar 560 g (base + merengue, numa linha só), claras 140 g
-    const ingredientes = screen.getByRole('table', { name: 'Ingredientes a comprar' });
+    const ingredientes = screen.getByRole('table', { name: 'Ingredientes necessários' });
     expect(within(within(ingredientes).getByRole('row', { name: /Açúcar refinado/ })).getByText('560 g')).toBeInTheDocument();
     expect(within(within(ingredientes).getByRole('row', { name: /Claras/ })).getByText('140 g')).toBeInTheDocument();
-    expect(within(within(ingredientes).getByRole('row', { name: /Açúcar refinado/ })).getByText('R$ 2,80')).toBeInTheDocument();
-    expect(within(ingredientes).getByRole('row', { name: /Total/ })).toBeInTheDocument();
+    expect(screen.getByText(/Custo estimado:/)).toBeInTheDocument();
 
     // só pagamento confirmado: 1 torta
     await u.click(screen.getByRole('checkbox', { name: 'Só pagamento confirmado' }));
     expect(within(within(screen.getByRole('table', { name: 'Produtos' })).getByRole('row', { name: /Torta de Limão/ })).getByText('1 unidade')).toBeInTheDocument();
-    expect(within(within(screen.getByRole('table', { name: 'Ingredientes a comprar' })).getByRole('row', { name: /Açúcar refinado/ })).getByText('280 g')).toBeInTheDocument();
+    expect(within(within(screen.getByRole('table', { name: 'Ingredientes necessários' })).getByRole('row', { name: /Açúcar refinado/ })).getByText('280 g')).toBeInTheDocument();
 
     // outra data
     await u.click(screen.getByRole('checkbox', { name: 'Só pagamento confirmado' }));
@@ -93,23 +92,25 @@ describe('ADM: Produção', () => {
     expect(within(linha).getByText('2 unidades · 20 pessoas')).toBeInTheDocument();
     expect(screen.getByText('Pedidos antigos por pessoa ficam fora da lista de compras.')).toBeInTheDocument();
     // só as 2 unidades entram: açúcar 560 g, igual ao pedido sem a linha por pessoa
-    const ingredientes = screen.getByRole('table', { name: 'Ingredientes a comprar' });
+    const ingredientes = screen.getByRole('table', { name: 'Ingredientes necessários' });
     expect(within(within(ingredientes).getByRole('row', { name: /Açúcar refinado/ })).getByText('560 g')).toBeInTheDocument();
   });
 
-  it('"Sem data" junta os pedidos sem data; sem nada na data, avisa', async () => {
+  it('as datas vêm só dos pedidos (nem da agenda, nem da lixeira); "Sem data" junta os sem data; sem nada, avisa', async () => {
     const u = userEvent.setup();
     const repos = criarRepositoriosLocais(localStorage);
     await criarPedido(repos, { entrega: undefined });
+    const excluido = await criarPedido(repos, { entrega: { tipo: 'entrega', data: '2026-12-22' } });
+    await repos.pedidos.excluir(excluido.id);
     await repos.agenda.salvar({ enderecoRetirada: '', datas: [{ id: 'd', data: '2026-12-23', horarios: [], tipos: ['entrega'] }] });
     renderizarApp('/adm/producao', { repositorios: repos });
     await entrarNoAdm(u);
     const data = (await screen.findByLabelText('Data')) as HTMLSelectElement;
-    expect(within(data).getByRole('option', { name: 'Sem data' })).toBeInTheDocument();
-    expect(data.value).toBe('2026-12-23'); // a data da agenda
-    expect(screen.getByText('Nenhum pedido para esta data.')).toBeInTheDocument();
-    await u.selectOptions(data, 'sem-data');
+    expect(within(data).getAllByRole('option').map((o) => o.textContent)).toEqual(['Sem data']);
+    expect(data.value).toBe('sem-data');
     expect(within(screen.getByRole('table', { name: 'Produtos' })).getByRole('row', { name: /Torta de Limão/ })).toBeInTheDocument();
+    await u.click(screen.getByRole('checkbox', { name: 'Só pagamento confirmado' }));
+    expect(screen.getByText('Nenhum pedido para esta data.')).toBeInTheDocument();
   });
 });
 
