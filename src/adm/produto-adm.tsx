@@ -3,11 +3,11 @@ import { useEffect, useId, useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Campo } from '@/componentes/campo';
 import { Alerta, Carregando } from '@/componentes/pagina';
-import { useEmbalagens, useProdutos } from '@/dados/consultas';
+import { useEmbalagens, useProdutos, type ProdutoComCusto } from '@/dados/consultas';
 import { PAX_BASE_DA_PLANILHA } from '@/dados/semente';
 import { formatarReais, lerNumero, numeroBR } from '@/dominio/dinheiro';
 import { linhaDaPlanilha } from '@/dominio/precificacao';
-import type { Embalagem, Produto } from '@/dominio/produtos';
+import type { Embalagem } from '@/dominio/produtos';
 import { CAMPOS_DE_PRECO, CampoDePreco, SeletorDeEmbalagem, type CampoEditavel } from './campo-de-preco';
 import { mensagemDoErro, useSalvarEmbalagem } from './embalagens';
 import { FormularioEmbalagem, JanelaDaEmbalagem } from './formulario-embalagem';
@@ -72,7 +72,7 @@ export function ProdutoAdm() {
   return <Ficha produto={produto} embalagens={embalagens.data} />;
 }
 
-function Ficha({ produto, embalagens }: { produto: Produto; embalagens: Embalagem[] }) {
+function Ficha({ produto, embalagens }: { produto: ProdutoComCusto; embalagens: Embalagem[] }) {
   const salvarEmbalagem = useSalvarEmbalagem();
   const { salvar } = useSalvarProduto(produto.id);
   const [paxTexto, setPaxTexto] = useState(String(PAX_BASE_DA_PLANILHA));
@@ -140,7 +140,7 @@ function Ficha({ produto, embalagens }: { produto: Produto; embalagens: Embalage
             <Linha
               rotulo={
                 <>
-                  Custo <span className="ml-1 rounded-sm bg-accent px-1.5 py-0.5 text-[11px] font-semibold text-accent-foreground">da receita</span>
+                  Custo <span className="ml-1 rounded-sm bg-accent px-1.5 py-0.5 text-[11px] font-semibold text-accent-foreground">{produto.origemDoCusto === 'receita' ? 'da receita' : 'da planilha'}</span>
                 </>
               }
             >

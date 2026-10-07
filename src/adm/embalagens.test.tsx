@@ -73,7 +73,7 @@ describe('ADM: embalagens', () => {
     expect(produtos.filter((p) => p.embalagemId === caixa.id)).toHaveLength(1);
     await u.click(screen.getByRole('link', { name: 'Produtos' }));
     const linha = await screen.findByRole('button', { name: /Torta Mousse de Alho Poró/ });
-    expect(linha.textContent!.replace(/ /g, ' ')).toContain('Venda R$ 397,89'); // 395,89 com a da planilha (R$ 10) → + 2
+    expect(linha.textContent!.replace(/ /g, ' ')).toContain('Venda R$ 166,40'); // 164,40 com a da planilha (R$ 10) → + 2
   });
 
   it('editar uma embalagem mostra marcados os produtos que a usam; desmarcar deixa o produto sem embalagem', async () => {
@@ -92,7 +92,7 @@ describe('ADM: embalagens', () => {
     expect((await repos.produtos.listar()).filter((p) => p.embalagemId === 'embalagem-da-planilha')).toHaveLength(13);
   });
 
-  it('editar o custo da embalagem da planilha para 11 muda o produto de alho poró para R$ 396,89', async () => {
+  it('editar o custo da embalagem da planilha para 11 muda o produto de alho poró para R$ 165,40', async () => {
     const u = userEvent.setup();
     const repos = criarRepositoriosLocais(localStorage);
     renderizarApp('/adm/embalagens', { repositorios: repos });
@@ -106,7 +106,7 @@ describe('ADM: embalagens', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     await u.click(screen.getByRole('link', { name: 'Produtos' }));
     const linha = await screen.findByRole('button', { name: /Torta Mousse de Alho Poró/ });
-    expect(linha.textContent!.replace(/ /g, ' ')).toContain('Venda R$ 396,89');
+    expect(linha.textContent!.replace(/ /g, ' ')).toContain('Venda R$ 165,40');
   });
 
   it('cadastrar com tamanho e imagem grava (imagem em chave própria) e mostra a miniatura na lista', async () => {

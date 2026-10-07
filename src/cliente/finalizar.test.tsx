@@ -5,7 +5,7 @@ import { criarRepositoriosLocais, type Conta, type Repositorios } from '@/dados/
 import { TAMANHO_MAXIMO_DO_COMPROVANTE, type Pedido } from '@/dominio/pedidos';
 import { renderizarApp } from '../../testes/renderizar';
 
-const TORTA = 'torta-mousse-de-alho-poro'; // 1 unidade = R$ 395,89
+const TORTA = 'torta-mousse-de-alho-poro'; // 1 unidade = R$ 164,40 (planilha)
 
 /** Conta logada, configuração e sacola gravadas antes de abrir o app. */
 async function preparar(opcoes: { configuracao?: { chavePix: string; whatsapp: string }; sacola?: boolean } = {}) {
@@ -70,7 +70,7 @@ describe('finalizar encomenda', () => {
     expect(pedido.situacaoDoPagamento).toBe('Aguardando pagamento');
     expect(pedido.situacaoDaEntrega).toBe('A preparar');
     expect(pedido.formaDePagamento).toBe('pix');
-    expect(pedido.total).toBe(395.89);
+    expect(pedido.total).toBe(164.4);
     expect(pedido.endereco.uf).toBe('SP');
     const conta = await repos.contas.obter(pedido.contaId);
     expect(conta?.dados?.whatsapp).toBe('(11) 98765-4321');

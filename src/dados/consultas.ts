@@ -1,15 +1,24 @@
 import { useQuery, type QueryClient } from '@tanstack/react-query';
-import { custoDoProduto } from '@/dominio/custos';
+import { custoDoProduto, origemDoCusto, type OrigemDoCusto } from '@/dominio/custos';
+import type { Produto } from '@/dominio/produtos';
 import { useRepositorios } from './contexto';
 
-/** Produtos com o custo calculado pela receita (sem receita, fica o custo da planilha). O ADM invalida a chave ao salvar. */
+export type ProdutoComCusto = Produto & { origemDoCusto: OrigemDoCusto };
+
+/**
+ * Produtos com o custo em uso: o da planilha até um ingrediente usado pela receita ter preço editado; daí, o da receita.
+ * O ADM invalida a chave ao salvar.
+ */
 export function useProdutos() {
   const r = useRepositorios();
   return useQuery({
     queryKey: ['produtos'],
-    queryFn: async () => {
+    queryFn: async (): Promise<ProdutoComCusto[]> => {
       const [produtos, receitas, precos] = await Promise.all([r.produtos.listar(), r.receitas.listar(), r.precos.obter()]);
-      return produtos.map((p) => ({ ...p, custo: custoDoProduto(p, receitas.find((x) => x.id === p.receitaId), precos) }));
+      return produtos.map((p) => {
+        const receita = receitas.find((x) => x.id === p.receitaId);
+        return { ...p, custo: custoDoProduto(p, receita, precos), origemDoCusto: origemDoCusto(p, receita, precos) };
+      });
     },
   });
 }

@@ -7,6 +7,7 @@ import { ACESSO_ADM } from '@/dados/semente/acesso-adm';
 import { renderizarApp } from '../../testes/renderizar';
 
 const TORTA = 'torta-de-limao-e-merengue';
+const PRODUTO = 'torta-de-limao-com-merengue-tostado-20cm';
 
 async function entrarNoAdm(u: ReturnType<typeof userEvent.setup>) {
   await u.type(await screen.findByLabelText('E-mail'), ACESSO_ADM.email);
@@ -165,18 +166,23 @@ describe('ADM: receitas', () => {
     expect(within(topo).getByText('R$ 62,76')).toBeInTheDocument();
   });
 
-  it('o preço mudado na receita chega na loja do cliente na hora', async () => {
+  it('o preço mudado na receita chega na loja do cliente na hora e o custo passa de "da planilha" para "da receita"', async () => {
     const repositorios = criarRepositoriosLocais(localStorage);
     // Cache que nunca vence sozinho: só a invalidação faz a loja buscar de novo.
     const consultas = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
     const loja = renderizarApp('/', { repositorios, consultas });
     const cartao = (await screen.findByText('Torta de Limão com Merengue Tostado - 20cm')).closest('article')!;
-    expect(within(cartao).getByText('R$ 101,53', { exact: false })).toBeInTheDocument();
+    expect(within(cartao).getByText('R$ 101,50', { exact: false })).toBeInTheDocument(); // planilha
     loja.unmount();
 
     const u = userEvent.setup();
-    const adm = renderizarApp(`/adm/receitas/${TORTA}`, { repositorios, consultas });
+    const produto = renderizarApp(`/adm/produtos/${PRODUTO}`, { repositorios, consultas });
     await entrarNoAdm(u);
+    const custoAntes = await screen.findByRole('rowheader', { name: 'Custo da planilha' });
+    expect(custoAntes.closest('tr')!.querySelector('td')!.textContent!.replace(/ /g, ' ')).toBe('R$ 18,30');
+    produto.unmount();
+
+    const adm = renderizarApp(`/adm/receitas/${TORTA}`, { repositorios, consultas });
     const campo = await screen.findByRole('textbox', { name: 'Preço/kg de Manteiga sem sal' });
     await u.clear(campo);
     await u.type(campo, '60');
@@ -186,6 +192,10 @@ describe('ADM: receitas', () => {
 
     renderizarApp('/', { repositorios, consultas });
     const novo = (await screen.findByText('Torta de Limão com Merengue Tostado - 20cm')).closest('article')!;
-    await waitFor(() => expect(within(novo).getByText('R$ 104,44', { exact: false })).toBeInTheDocument());
+    await waitFor(() => expect(within(novo).getByText('R$ 104,44', { exact: false })).toBeInTheDocument()); // 32,381 ÷ 1800 g × 1050 g ÷ 0,2 + 10
+    renderizarApp(`/adm/produtos/${PRODUTO}`, { repositorios, consultas });
+    const custoDepois = await screen.findByRole('rowheader', { name: 'Custo da receita' });
+    expect(custoDepois.closest('tr')!.querySelector('td')!.textContent!.replace(/ /g, ' ')).toBe('R$ 18,89');
+    expect(screen.queryByText('da planilha')).toBeNull();
   });
 });

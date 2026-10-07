@@ -25,7 +25,7 @@ describe('loja do cliente', () => {
     renderizarApp('/');
     const cartao = (await screen.findByText('Torta de Limão com Merengue Tostado - 20cm')).closest('article')!;
     expect(within(cartao).getByRole('heading', { name: 'Torta de Limão com Merengue Tostado - 20cm' })).toBeInTheDocument();
-    expect(within(cartao).getByText('R$ 101,53', { exact: false })).toBeInTheDocument();
+    expect(within(cartao).getByText('R$ 101,50', { exact: false })).toBeInTheDocument();
     expect(within(cartao).getByText('/ unidade')).toBeInTheDocument();
     expect(within(cartao).getByText(/\/ pessoa/)).toBeInTheDocument();
     expect(within(cartao).getByRole('button', { name: 'Adicionar' })).toBeInTheDocument();
@@ -59,7 +59,7 @@ describe('loja do cliente', () => {
     const cartao = (await screen.findByText('Torta Mousse de Alho Poró')).closest('article')!;
     await u.click(within(cartao).getByRole('button', { name: 'Adicionar' }));
     await u.click(within(cartao).getByRole('button', { name: 'Aumentar' })); // 2 unidades
-    expect(within(screen.getByRole('region', { name: 'Sacola' })).getByText('R$ 791,78', { exact: false })).toBeInTheDocument(); // barra
+    expect(within(screen.getByRole('region', { name: 'Sacola' })).getByText('R$ 328,80', { exact: false })).toBeInTheDocument(); // barra: 2 × R$ 164,40 (planilha)
     await u.click(within(cartao).getByRole('radio', { name: 'Pessoas' })); // vira 35 pessoas
     await u.click(screen.getByRole('button', { name: 'Ver sacola' }));
     const painel = screen.getByRole('dialog');
@@ -68,16 +68,16 @@ describe('loja do cliente', () => {
     expect(within(painel).getByText('a combinar')).toBeInTheDocument();
   });
 
-  it('o valor unitário vem da receita e acompanha o preço do ingrediente', async () => {
+  it('o valor unitário começa igual à planilha e, com um ingrediente editado, passa a vir da receita', async () => {
     const repositorios = criarRepositoriosLocais(localStorage);
     const { unmount } = renderizarApp('/', { repositorios });
     const cartao = (await screen.findByText('Torta de Limão com Merengue Tostado - 20cm')).closest('article')!;
-    expect(within(cartao).getByText('R$ 101,53', { exact: false })).toBeInTheDocument();
+    expect(within(cartao).getByText('R$ 101,50', { exact: false })).toBeInTheDocument();
     unmount();
     await repositorios.precos.definir('Manteiga sem sal', 60);
     renderizarApp('/', { repositorios });
     const novo = (await screen.findByText('Torta de Limão com Merengue Tostado - 20cm')).closest('article')!;
-    expect(within(novo).getByText('R$ 104,44', { exact: false })).toBeInTheDocument();
+    expect(within(novo).getByText('R$ 104,44', { exact: false })).toBeInTheDocument(); // 32,381 ÷ 1800 g × 1050 g = 18,889 ÷ 0,2 + 10
   });
 
   it('não mostra preços enquanto as embalagens não carregam', async () => {

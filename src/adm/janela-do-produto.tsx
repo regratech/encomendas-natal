@@ -6,7 +6,8 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { PAX_BASE_DA_PLANILHA } from '@/dados/semente';
 import { formatarReais, numeroBR } from '@/dominio/dinheiro';
 import { linhaDaPlanilha } from '@/dominio/precificacao';
-import type { Embalagem, Produto } from '@/dominio/produtos';
+import type { ProdutoComCusto } from '@/dados/consultas';
+import type { Embalagem } from '@/dominio/produtos';
 import { cn } from '@/lib/utils';
 import { CAMPOS_DE_PRECO, CampoDePreco, SeletorDeEmbalagem, type CampoEditavel } from './campo-de-preco';
 import { useSalvarProduto } from './usar-salvar-produto';
@@ -104,7 +105,7 @@ function LinhaEditavel({ campo, valor, aoSalvar }: { campo: CampoEditavel; valor
 }
 
 /** A janela de um produto na aba Produtos: as informações da planilha em três seções; Por pax, Peso unitário, % de venda e embalagem se editam ali. */
-export function JanelaDoProduto({ produto: p, embalagens, aoFechar }: { produto: Produto; embalagens: Embalagem[]; aoFechar(): void }) {
+export function JanelaDoProduto({ produto: p, embalagens, aoFechar }: { produto: ProdutoComCusto; embalagens: Embalagem[]; aoFechar(): void }) {
   const { salvar, salvo } = useSalvarProduto(p.id);
   const idDaEmbalagem = useId();
   const l = linhaDaPlanilha(p, embalagens.find((e) => e.id === p.embalagemId));
@@ -139,7 +140,7 @@ export function JanelaDoProduto({ produto: p, embalagens, aoFechar }: { produto:
             <Linha
               rotulo={
                 <>
-                  Custo <span className="ml-1 rounded-sm bg-accent px-1.5 py-0.5 text-[11px] font-semibold text-accent-foreground">da receita</span>
+                  Custo <span className="ml-1 rounded-sm bg-accent px-1.5 py-0.5 text-[11px] font-semibold text-accent-foreground">{p.origemDoCusto === 'receita' ? 'da receita' : 'da planilha'}</span>
                 </>
               }
             >

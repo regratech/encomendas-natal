@@ -32,8 +32,9 @@ export const TAMANHO_MAXIMO_DA_IMAGEM = 1024 * 1024;
 export interface BlocoDaReceita {
   nome: string;
   meta: Record<string, string>;
-  ingredientes: [string, number, string, number, number, number, number][]; // nome, qtd líquida, un., FC, qtd bruta, preço/kg, custo
+  ingredientes: [string, number | null, string, number, number, number, number][]; // nome, qtd líquida (null = em branco na planilha), un., FC, qtd bruta, preço/kg, custo
   ligacoes: (number | null)[]; // por ingrediente: índice do preparo (bloco) da mesma receita que esta linha usa, ou null
+  custoDigitado?: boolean[]; // por ingrediente: true quando o custo da linha foi digitado na planilha (não é conta); fica fixo
   total: number;
   resumo: (string | number)[][];
   passos: string[];

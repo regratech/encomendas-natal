@@ -935,6 +935,13 @@
           null,
           2,
           null
+        ],
+        "custoDigitado": [
+          false,
+          false,
+          false,
+          true,
+          false
         ]
       },
       {
@@ -3296,12 +3303,12 @@
           ],
           [
             "recheio de camarão",
-            1000,
+            null,
             "g",
             1,
-            1000,
+            0,
             78.75,
-            78.75
+            0
           ]
         ],
         "total": 10.997,
@@ -4148,7 +4155,7 @@
           5,
           1,
           null,
-          3
+          1
         ]
       },
       {

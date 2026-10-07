@@ -88,7 +88,7 @@ export function TabelaDeIngredientes({ preparo, nomesDosPreparos, escala, aoSalv
                   <span className="block">{l.nome}</span>
                   {l.preparo !== null && <span className="block text-[12px] text-muted-foreground">do preparo {nomesDosPreparos[l.preparo]}</span>}
                 </td>
-                <td className="numeros px-2 py-2 text-right">{quantidade(l.qtdLiquida * escala)}</td>
+                <td className="numeros px-2 py-2 text-right">{l.qtdLiquida === null ? '' : quantidade(l.qtdLiquida * escala)}</td>
                 <td className="px-2 py-2 text-muted-foreground">{l.unidade}</td>
                 <td className="numeros px-2 py-2 text-right text-muted-foreground">{quantidade(l.fc)}</td>
                 <td className="numeros px-2 py-2 text-right">{quantidade(l.qtdBruta * escala)}</td>
@@ -110,7 +110,7 @@ export function TabelaDeIngredientes({ preparo, nomesDosPreparos, escala, aoSalv
                       key={`custo-${l.custo}`}
                       rotulo={`Custo de ${l.nome}`}
                       valor={l.custo}
-                      aoSalvar={(n) => definir.mutate({ nome: l.nome, precoKg: precoPeloCusto(n, l.qtdBruta) })}
+                      aoSalvar={(n) => definir.mutate({ nome: l.nome, precoKg: precoPeloCusto(n, l.qtdBruta, l.unidade) })}
                     />
                   ) : (
                     formatarReais(l.custo * escala)

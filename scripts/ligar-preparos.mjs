@@ -10,7 +10,7 @@ const normalizarNome = (nome) =>
 
 const pesoDoPreparo = (b) => {
   const linha = b.resumo.find((l) => typeof l[1] === 'number');
-  return linha ? linha[1] : b.ingredientes.reduce((s, i) => s + i[1], 0);
+  return linha ? linha[1] : b.ingredientes.reduce((s, i) => s + (i[1] ?? 0), 0);
 };
 
 // Exceções: linhas que NÃO devem ser ligadas a um preparo.
@@ -19,21 +19,25 @@ const SEM_LIGACAO = [{ receita: 'torta-mousse-de-alho-poro', bloco: 'Tuille de G
 const semLigacao = (r, b, linha) =>
   SEM_LIGACAO.some((e) => e.receita === r.id && normalizarNome(e.bloco) === normalizarNome(b.nome) && normalizarNome(e.linha) === normalizarNome(linha[0]));
 
-// Correções de quantidade aplicadas antes de ligar. Idempotentes (valores absolutos).
-// decisão da dona em 06/10/2026: quantidade em branco na planilha; 1000 g conforme o passo 2 da receita
-const CORRECOES = [
-  { receita: 'torta-de-camarao-25cm', bloco: 'Torta salgada de camarão', linha: 'recheio de camarão', qtdLiquida: 1000 },
+// Ligações forçadas: a linha usa este preparo mesmo com outro nome/preço (igual à fórmula da planilha).
+// decisão da dona em 07/10/2026: igual à planilha (Beef Wellington, F8 = C34: o preço do mignon vem do Duxelles)
+const FORCADAS = [
+  { receita: 'beef-wellington', bloco: 'Montagem Beef Wellington', linha: 'mignon selado com mostarda dijon', preparo: 'Duxelles' },
 ];
+const forcada = (r, b, linha) =>
+  FORCADAS.find((e) => e.receita === r.id && normalizarNome(e.bloco) === normalizarNome(b.nome) && normalizarNome(e.linha) === normalizarNome(linha[0]));
+
+// Custos digitados na planilha (a célula de custo não é conta): o sistema guarda o valor e não refaz a conta.
+// decisão da dona em 07/10/2026: igual à planilha, inclusive todos os custos (Couscous hidratado, G35 = 3,03 digitado)
+const CUSTO_DIGITADO = [{ receita: 'couscous-marroquino-fruta-seca', bloco: 'Couscous marroquino hidratado', linha: 'caldo de legumes artesanal' }];
+const custoDigitado = (r, b, linha) =>
+  CUSTO_DIGITADO.some((e) => e.receita === r.id && normalizarNome(e.bloco) === normalizarNome(b.nome) && normalizarNome(e.linha) === normalizarNome(linha[0]));
 
 const receitas = JSON.parse(readFileSync(caminho, 'utf8'));
-for (const c of CORRECOES) {
-  const r = receitas.find((x) => x.id === c.receita);
-  const b = r?.blocos.find((x) => normalizarNome(x.nome) === normalizarNome(c.bloco));
-  const linha = b?.ingredientes.find((l) => normalizarNome(l[0]) === normalizarNome(c.linha));
-  if (!linha) throw new Error(`Correção sem linha: ${c.receita} / ${c.bloco} / ${c.linha}`);
-  linha[1] = c.qtdLiquida;
-  linha[4] = Math.round(c.qtdLiquida * linha[3] * 1e6) / 1e6; // qtd bruta = líquida × FC
-  linha[6] = Math.round(((linha[4] * linha[5]) / 1000) * 1e4) / 1e4; // custo = bruta × preço/kg ÷ 1000
+for (const e of [...FORCADAS, ...CUSTO_DIGITADO]) {
+  const r = receitas.find((x) => x.id === e.receita);
+  const b = r?.blocos.find((x) => normalizarNome(x.nome) === normalizarNome(e.bloco));
+  if (!b?.ingredientes.some((l) => normalizarNome(l[0]) === normalizarNome(e.linha))) throw new Error(`Exceção sem linha: ${e.receita} / ${e.bloco} / ${e.linha}`);
 }
 // Tira o número do começo de cada passo ("1. ", "2) ", "3 - "); só fica o número do círculo na tela. Idempotente.
 // Mesma regra de src/dominio/passos.ts.
@@ -55,8 +59,18 @@ for (const r of receitas) {
     return peso ? (b.total / peso) * 1000 : 0;
   });
   for (const [i, b] of r.blocos.entries()) {
+    const digitados = b.ingredientes.map((linha) => custoDigitado(r, b, linha));
+    if (digitados.some(Boolean)) b.custoDigitado = digitados;
+    else delete b.custoDigitado;
     b.ligacoes = b.ingredientes.map((linha) => {
       if (semLigacao(r, b, linha)) return null;
+      const f = forcada(r, b, linha);
+      if (f) {
+        const k = r.blocos.findIndex((x) => normalizarNome(x.nome) === normalizarNome(f.preparo));
+        if (k < 0 || k === i) throw new Error(`Ligação forçada sem preparo: ${r.id} / ${f.preparo}`);
+        criadas.push(`${r.id}: "${linha[0]}" (bloco "${b.nome}") -> "${r.blocos[k].nome}" (forçada)`);
+        return k;
+      }
       const outros = r.blocos.map((_, k) => k).filter((k) => k !== i);
       let alvo = outros.find((k) => normalizarNome(r.blocos[k].nome) === normalizarNome(linha[0]));
       if (alvo === undefined) alvo = outros.find((k) => Math.abs(custoPorKg[k] - linha[5]) < 0.01);
