@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { adicionarNaLista, chaveDoIngrediente, estadoDoIngrediente, quantidadesDoItem, tirarOrigem, tirarFaltasDoItem, type ItemDaLista } from './compras';
+import { adicionarNaLista, chaveDoIngrediente, estadoDoIngrediente, estadoNoProduto, lerOrigem, origemDoProduto, porFalta, quantidadesDoItem, SEM_DATA, tirarOrigem, tirarFaltasDoItem, type ItemDaLista } from './compras';
 
 const acucar = { nome: 'Açúcar refinado', unidade: 'g', quantidade: 560 };
 
@@ -50,5 +50,43 @@ describe('lista de compras', () => {
     expect(estadoDoIngrediente(chave, '2026-12-24', {}, lista)).toBe('Disponível');
     expect(estadoDoIngrediente(chave, '2026-12-24', { '2026-12-24': [chave] }, lista)).toBe('Na lista de compras');
     expect(estadoDoIngrediente(chave, '2026-12-31', { '2026-12-31': [chave] }, lista)).toBe('Falta');
+  });
+});
+
+describe('lista de compras por produto (origem = data + produto)', () => {
+  const A = origemDoProduto('2026-12-24', 'a');
+  const B = origemDoProduto('2026-12-24', 'b');
+
+  it('a origem guarda a data e o produto; a antiga, só do dia, continua lida', () => {
+    expect(lerOrigem(A)).toEqual({ data: '2026-12-24', produtoId: 'a' });
+    expect(lerOrigem(origemDoProduto(SEM_DATA, 'b'))).toEqual({ data: SEM_DATA, produtoId: 'b' });
+    expect(lerOrigem('2026-12-24')).toEqual({ data: '2026-12-24', produtoId: null });
+  });
+
+  it('o mesmo ingrediente em dois produtos soma num item só, com duas origens; tirar uma deixa a outra', () => {
+    let lista = adicionarNaLista([], { nome: 'Manteiga', unidade: 'g', quantidade: 100 }, A);
+    lista = adicionarNaLista(lista, { nome: 'manteiga', unidade: 'g', quantidade: 50 }, B);
+    expect(lista).toHaveLength(1);
+    expect(quantidadesDoItem(lista[0])).toEqual([{ unidade: 'g', quantidade: 150 }]);
+    expect(lista[0].partes.map((p) => p.origem)).toEqual([A, B]);
+    expect(tirarOrigem(lista, 'manteiga', A, 'g')[0].partes.map((p) => p.origem)).toEqual([B]);
+  });
+
+  it('estado no produto: a marca do produto vale só para ele; a marca antiga do dia vale para todos os produtos da data', () => {
+    const lista = adicionarNaLista([], { nome: 'Manteiga', unidade: 'g', quantidade: 100 }, A);
+    const faltas = porFalta({}, A, 'manteiga|g');
+    expect(estadoNoProduto('manteiga|g', '2026-12-24', 'a', faltas, lista)).toEqual({ estado: 'Na lista de compras', origem: A });
+    expect(estadoNoProduto('manteiga|g', '2026-12-24', 'b', faltas, lista)).toEqual({ estado: 'Disponível', origem: null });
+
+    const antigas = { '2026-12-24': ['manteiga|g'] };
+    const listaAntiga = adicionarNaLista([], { nome: 'Manteiga', unidade: 'g', quantidade: 150 }, '2026-12-24');
+    expect(estadoNoProduto('manteiga|g', '2026-12-24', 'a', antigas, listaAntiga)).toEqual({ estado: 'Na lista de compras', origem: '2026-12-24' });
+    expect(estadoNoProduto('manteiga|g', '2026-12-24', 'b', antigas, [])).toEqual({ estado: 'Falta', origem: '2026-12-24' });
+    expect(estadoNoProduto('manteiga|g', '2026-12-31', 'a', antigas, listaAntiga).estado).toBe('Disponível');
+  });
+
+  it('remover o item da lista volta a Disponível em todas as origens, do produto e antigas', () => {
+    const faltas = porFalta(porFalta(porFalta({}, A, 'manteiga|g'), B, 'manteiga|g'), '2026-12-31', 'manteiga|g');
+    expect(tirarFaltasDoItem(faltas, 'manteiga')).toEqual({});
   });
 });

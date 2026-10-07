@@ -1,11 +1,23 @@
 import { normalizarNome } from './custos';
 
 /**
- * De onde veio um item da lista de compras: a produção de uma data ("2026-12-24") ou a dos pedidos sem data
- * (`SEM_DATA`).
+ * De onde veio um item da lista de compras: um produto na produção de uma data ("2026-12-24::bolo", ver
+ * `origemDoProduto`). Os dados antigos guardam só a data ("2026-12-24") ou `SEM_DATA` (a produção do dia inteiro) e
+ * continuam valendo.
  */
 export type OrigemDaCompra = string;
 export const SEM_DATA = 'sem-data';
+
+const SEPARADOR = '::';
+
+/** A origem de um produto na produção de uma data (`SEM_DATA` para os pedidos sem data). */
+export const origemDoProduto = (origemDaData: OrigemDaCompra, produtoId: string): OrigemDaCompra => `${origemDaData}${SEPARADOR}${produtoId}`;
+
+/** A data (ou `SEM_DATA`) e o produto de uma origem; nas origens antigas, só do dia, `produtoId` é null. */
+export function lerOrigem(origem: OrigemDaCompra): { data: OrigemDaCompra; produtoId: string | null } {
+  const i = origem.indexOf(SEPARADOR);
+  return i < 0 ? { data: origem, produtoId: null } : { data: origem.slice(0, i), produtoId: origem.slice(i + SEPARADOR.length) };
+}
 
 /** O que uma produção pediu de um ingrediente, numa unidade. */
 export interface ParteDaCompra {
@@ -96,4 +108,22 @@ export function estadoDoIngrediente(chaveDaLinha: string, origem: OrigemDaCompra
   const item = lista.find((i) => i.chave === nome);
   const naLista = item?.partes.some((p) => p.origem === origem && normalizarNome(p.unidade) === unidade);
   return naLista ? 'Na lista de compras' : 'Falta';
+}
+
+/**
+ * O estado de uma linha de ingrediente dentro de um produto da produção, e de qual origem ele vem: a do produto ou,
+ * nos dados antigos, a do dia inteiro (que vale para todos os produtos da data). Disponível não tem origem.
+ */
+export function estadoNoProduto(
+  chaveDaLinha: string,
+  origemDaData: OrigemDaCompra,
+  produtoId: string,
+  faltas: FaltasDaProducao,
+  lista: readonly ItemDaLista[],
+): { estado: EstadoDoIngrediente; origem: OrigemDaCompra | null } {
+  for (const origem of [origemDoProduto(origemDaData, produtoId), origemDaData]) {
+    const estado = estadoDoIngrediente(chaveDaLinha, origem, faltas, lista);
+    if (estado !== 'Disponível') return { estado, origem };
+  }
+  return { estado: 'Disponível', origem: null };
 }

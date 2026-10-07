@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PRODUTOS_DA_PLANILHA, RECEITAS } from '@/dados/semente';
 import { calcularReceita } from './custos';
 import type { Pedido } from './pedidos';
-import { ingredientesParaComprar, produtosDoDia, unidadesParaProducao, type ProdutoDoDia } from './producao';
+import { ingredientesParaComprar, ingredientesPorProduto, produtosDoDia, unidadesParaProducao, type ProdutoDoDia } from './producao';
 import type { Produto, Receita } from './produtos';
 
 const LIMAO = 'torta-de-limao-com-merengue-tostado-20cm';
@@ -142,5 +142,28 @@ describe('ingredientesParaComprar', () => {
     ]);
     expect(r.total).toBeCloseTo(12.8, 6);
     expect(r.semReceita).toEqual(['Sem receita']);
+  });
+});
+
+describe('ingredientesPorProduto', () => {
+  const ALHO = 'torta-mousse-de-alho-poro';
+  const linha = (produtoId: string, nome: string, unidades: number, pessoas = 0): ProdutoDoDia => ({ produtoId, nome, unidades, pessoas, pedidos: 1 });
+
+  it('cada produto leva só os ingredientes dele, para as unidades pedidas dele; a soma dos produtos é a do dia', () => {
+    const doDia = [linha(LIMAO, 'Torta de Limão', 2), linha(ALHO, 'Torta de Alho Poró', 1)];
+    const [limao, alho] = ingredientesPorProduto(doDia, PRODUTOS_DA_PLANILHA, RECEITAS, {});
+    const qtd = (p: typeof limao, nome: string) => p.ingredientes.linhas.find((l) => l.nome === nome)?.quantidade;
+    expect(qtd(limao, 'Açúcar refinado')).toBeCloseTo(560);
+    expect(qtd(limao, 'Manteiga sem sal')).toBeCloseTo(116.67, 1);
+    expect(qtd(alho, 'Açúcar refinado')).toBeUndefined();
+    expect(qtd(alho, 'manteiga sem sal')).toBeCloseTo(147);
+    const doDiaInteiro = ingredientesParaComprar({ [LIMAO]: 2, [ALHO]: 1 }, PRODUTOS_DA_PLANILHA, RECEITAS, {});
+    expect(limao.ingredientes.total + alho.ingredientes.total).toBeCloseTo(doDiaInteiro.total);
+  });
+
+  it('pedido antigo só por pessoa não gera ingredientes (nenhuma conversão inventada)', () => {
+    const [p] = ingredientesPorProduto([linha(LIMAO, 'Torta de Limão', 0, 20)], PRODUTOS_DA_PLANILHA, RECEITAS, {});
+    expect(p.ingredientes.linhas).toEqual([]);
+    expect(p.ingredientes.semReceita).toEqual([]);
   });
 });

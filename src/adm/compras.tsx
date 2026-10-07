@@ -3,15 +3,28 @@ import { Printer, Trash2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
-import { invalidarCompras, useListaDeCompras } from '@/dados/consultas';
+import { invalidarCompras, useListaDeCompras, useProdutos } from '@/dados/consultas';
 import { useRepositorios } from '@/dados/contexto';
-import { quantidadesDoItem, SEM_DATA, type ItemDaLista } from '@/dominio/compras';
+import { lerOrigem, quantidadesDoItem, SEM_DATA, type ItemDaLista } from '@/dominio/compras';
 import { quantidadeDoIngrediente, rotuloDaOrigem, TABELA } from './producao';
 
-/** As produções de origem do item: datas em ordem e "Sem data" por último. */
-function origensDoItem(item: ItemDaLista): string {
-  const origens = [...new Set(item.partes.map((p) => p.origem))].sort((a, b) => (a === SEM_DATA ? 1 : b === SEM_DATA ? -1 : a.localeCompare(b)));
-  return origens.map(rotuloDaOrigem).join(' · ');
+/**
+ * As produções de origem do item: datas em ordem ("Sem data" por último), cada uma com os produtos que pediram o
+ * ingrediente ("qui, 24/12 (Bolo, Torta)"). As origens antigas, do dia inteiro, mostram só a data.
+ */
+function origensDoItem(item: ItemDaLista, nomeDoProduto: (id: string) => string | undefined): string {
+  const porData = new Map<string, Set<string>>();
+  for (const p of item.partes) {
+    const { data, produtoId } = lerOrigem(p.origem);
+    const nomes = porData.get(data) ?? new Set<string>();
+    const nome = produtoId ? nomeDoProduto(produtoId) : undefined;
+    if (nome) nomes.add(nome);
+    porData.set(data, nomes);
+  }
+  return [...porData.entries()]
+    .sort(([a], [b]) => (a === SEM_DATA ? 1 : b === SEM_DATA ? -1 : a.localeCompare(b)))
+    .map(([data, nomes]) => (nomes.size ? `${rotuloDaOrigem(data)} (${[...nomes].join(', ')})` : rotuloDaOrigem(data)))
+    .join(' · ');
 }
 
 /** `/adm/compras`: o que falta comprar, vindo das faltas marcadas na Produção; cada ingrediente uma vez, somado. */
@@ -19,6 +32,8 @@ export function ListaDeCompras() {
   const repos = useRepositorios();
   const consultas = useQueryClient();
   const lista = useListaDeCompras();
+  const produtos = useProdutos();
+  const nomeDoProduto = (id: string) => produtos.data?.find((p) => p.id === id)?.nome;
   const remover = useMutation({
     mutationFn: (chave: string) => repos.compras.remover(chave),
     onSettled: () => invalidarCompras(consultas),
@@ -67,7 +82,7 @@ export function ListaDeCompras() {
                 <tr key={i.chave} className="print:break-inside-avoid">
                   <td className={`${TABELA.celula} pr-3`}>
                     <span className="block font-semibold">{i.nome}</span>
-                    <span className="numeros block text-[13px] text-muted-foreground">{origensDoItem(i)}</span>
+                    <span className="numeros block text-[13px] text-muted-foreground">{origensDoItem(i, nomeDoProduto)}</span>
                   </td>
                   <td className={`${TABELA.celula} ${TABELA.numero}`}>
                     {quantidadesDoItem(i).map((q) => (

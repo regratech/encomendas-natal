@@ -112,3 +112,18 @@ export function ingredientesParaComprar(
   const linhas = [...soma.values()].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
   return { linhas, total: linhas.reduce((s, l) => s + l.custo, 0), semReceita };
 }
+
+/** Um produto do dia com os ingredientes necessários para as unidades pedidas dele. */
+export interface ProdutoComIngredientes extends ProdutoDoDia {
+  ingredientes: ListaDeCompras;
+}
+
+/** Para cada produto do dia, os ingredientes só dele (`ingredientesParaComprar` com as unidades daquele produto). */
+export function ingredientesPorProduto(
+  doDia: readonly ProdutoDoDia[],
+  produtos: readonly Produto[],
+  receitas: readonly Receita[],
+  precos: TabelaDePrecos,
+): ProdutoComIngredientes[] {
+  return doDia.map((l) => ({ ...l, ingredientes: ingredientesParaComprar({ [l.produtoId]: unidadesParaProducao(l) }, produtos, receitas, precos) }));
+}
