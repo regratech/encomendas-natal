@@ -11,7 +11,7 @@ export interface CampoQuantidadeProps {
   max?: number;
   /** Quanto cada clique / seta muda. Padrão 1. */
   passo?: number;
-  /** Nome do número para leitores de tela. Padrão "Quantidade" (sem `id`); com `id`, vale o `<label htmlFor>` de fora. */
+  /** O que se conta (ex.: o produto): vira "Quantidade de X" no número e "Diminuir X" / "Aumentar X" nos botões. Sem ele, "Quantidade" (sem `id`); com `id`, vale o `<label htmlFor>` de fora. */
   rotulo?: string;
   id?: string;
   /** Versão mais baixa, para linhas de lista. */
@@ -65,12 +65,12 @@ export function CampoQuantidade(props: CampoQuantidadeProps) {
         className,
       )}
     >
-      <button type="button" aria-label="Diminuir" disabled={!podeDiminuir} onClick={() => mudar(valor - passo)} className={botao}>
+      <button type="button" aria-label={rotulo ? `Diminuir ${rotulo}` : 'Diminuir'} disabled={!podeDiminuir} onClick={() => mudar(valor - passo)} className={botao}>
         <Minus className="h-4 w-4" aria-hidden />
       </button>
       <input
         id={id}
-        aria-label={rotulo ?? (id ? undefined : 'Quantidade')}
+        aria-label={rotulo ? `Quantidade de ${rotulo}` : id ? undefined : 'Quantidade'}
         role="spinbutton"
         aria-valuemin={min}
         aria-valuemax={max}
@@ -96,7 +96,7 @@ export function CampoQuantidade(props: CampoQuantidadeProps) {
           compacto ? 'h-9 w-10 text-[15px]' : 'h-11 w-14 text-base',
         )}
       />
-      <button type="button" aria-label="Aumentar" disabled={!podeAumentar} onClick={() => mudar(valor + passo)} className={botao}>
+      <button type="button" aria-label={rotulo ? `Aumentar ${rotulo}` : 'Aumentar'} disabled={!podeAumentar} onClick={() => mudar(valor + passo)} className={botao}>
         <Plus className="h-4 w-4" aria-hidden />
       </button>
     </div>

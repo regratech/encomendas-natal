@@ -137,7 +137,7 @@ function MenuDoAdm({ aoEscolher }: { aoEscolher?(): void }) {
             <button
               type="button"
               aria-expanded={aberto}
-              aria-controls={idDaLista}
+              aria-controls={aberto ? idDaLista : undefined}
               onClick={() => alternar(g.nome)}
               className={cn(LINHA, 'font-semibold text-foreground hover:bg-muted')}
             >
@@ -145,7 +145,8 @@ function MenuDoAdm({ aoEscolher }: { aoEscolher?(): void }) {
               <span className="flex-1">{g.nome}</span>
               <ChevronDown className={cn('h-4 w-4 shrink-0 text-muted-foreground transition-transform', aberto && 'rotate-180')} aria-hidden />
             </button>
-            <ul id={idDaLista} hidden={!aberto} className="mb-1 ml-[1.3rem] mt-0.5 grid gap-0.5 border-l border-border/80 pl-2">
+            {aberto && (
+              <ul id={idDaLista} className="mb-1 ml-[1.3rem] mt-0.5 grid gap-0.5 border-l border-border/80 pl-2">
               {g.itens.map((i) => {
                 const ativo = i.ativo(caminho, busca);
                 const IconeDoItem = i.icone;
@@ -159,7 +160,8 @@ function MenuDoAdm({ aoEscolher }: { aoEscolher?(): void }) {
                   </li>
                 );
               })}
-            </ul>
+              </ul>
+            )}
           </div>
         );
       })}
@@ -195,16 +197,19 @@ export function useMenuLateral() {
     }
   }
 
-  return { recolhido, painelAberto, setPainelAberto, alternar };
+  const expandido = painelAberto || (!recolhido && telaLarga());
+  return { recolhido, painelAberto, setPainelAberto, alternar, expandido };
 }
 
 /** O ☰ do topo do ADM. */
-export function BotaoDoMenu({ aoClicar }: { aoClicar(): void }) {
+export function BotaoDoMenu({ aoClicar, expandido }: { aoClicar(): void; expandido: boolean }) {
   return (
     <button
       type="button"
       onClick={aoClicar}
       aria-label="Menu"
+      aria-expanded={expandido}
+      data-botao-menu
       className="-ml-2 grid h-10 w-10 shrink-0 place-items-center rounded-md text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring print:hidden"
     >
       <Menu className="h-5 w-5" aria-hidden />
@@ -235,6 +240,14 @@ export function PainelDoMenu({ aberto, aoMudar }: { aberto: boolean; aoMudar(abe
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-[hsl(222_28%_10%/0.45)] backdrop-blur-[2px] data-[state=open]:animate-in data-[state=open]:fade-in-0" />
         <DialogPrimitive.Content
           aria-describedby={undefined}
+          onCloseAutoFocus={(e) => {
+            // o foco volta para o ☰ (Esc, clique fora ou ao escolher um item)
+            const botao = document.querySelector<HTMLElement>('[data-botao-menu]');
+            if (botao) {
+              e.preventDefault();
+              botao.focus();
+            }
+          }}
           className="fixed inset-y-0 left-0 z-50 flex w-[min(18rem,calc(100vw-3rem))] flex-col border-r border-border/80 bg-card shadow-elevado focus:outline-none data-[state=open]:animate-in data-[state=open]:slide-in-from-left"
         >
           <div className="flex h-16 shrink-0 items-center gap-3 border-b border-border/80 px-4">

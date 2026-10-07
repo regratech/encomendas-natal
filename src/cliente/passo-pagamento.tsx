@@ -45,7 +45,7 @@ export function PassoPagamento(props: {
             );
           })}
         </div>
-        <OutraForma total={total} whatsapp={whatsapp} />
+        <OutraForma total={total} whatsapp={whatsapp} noPix />
       </div>
       <div className="space-y-1.5">
         <div className="flex items-baseline justify-between gap-3">

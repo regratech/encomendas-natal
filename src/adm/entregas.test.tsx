@@ -196,6 +196,34 @@ describe('ADM: entregas em Kanban', () => {
     expect(screen.getByRole('button', { name: 'Próxima coluna' })).toBeDisabled();
   });
 
+  it('as pílulas rolam só de lado (scrollTo no contêiner) quando a coluna visível muda; outras ações não rolam nem a página', async () => {
+    const u = userEvent.setup();
+    const { repos } = await preparar();
+    const scrollTo = vi.fn();
+    const scrollIntoView = vi.fn();
+    Object.defineProperty(HTMLElement.prototype, 'scrollTo', { configurable: true, value: scrollTo });
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: scrollIntoView });
+    try {
+      renderizarApp('/adm/entregas', { repositorios: repos });
+      await entrarNoAdm(u);
+      await screen.findByRole('link', { name: '#0001' });
+      const antes = scrollTo.mock.calls.length;
+      await u.click(screen.getByRole('button', { name: 'Próxima coluna' }));
+      expect(scrollTo).toHaveBeenCalledTimes(antes + 1);
+      expect(scrollTo.mock.instances[antes]).toBe(screen.getByRole('group', { name: 'Colunas' }));
+      // mover um pedido (novas renderizações com a mesma coluna visível) não rola nada
+      await u.click(screen.getByRole('button', { name: 'Coluna anterior' }));
+      const depois = scrollTo.mock.calls.length;
+      await u.click(within(coluna('A preparar')).getByRole('button', { name: 'Avançar para Em preparação' }));
+      await within(coluna('Em preparação')).findByRole('link', { name: '#0001' });
+      expect(scrollTo).toHaveBeenCalledTimes(depois);
+      expect(scrollIntoView).not.toHaveBeenCalled();
+    } finally {
+      delete (HTMLElement.prototype as unknown as Record<string, unknown>).scrollTo;
+      delete (HTMLElement.prototype as unknown as Record<string, unknown>).scrollIntoView;
+    }
+  });
+
   it('pedido na lixeira não aparece no quadro', async () => {
     const u = userEvent.setup();
     const { repos, pedido } = await preparar();

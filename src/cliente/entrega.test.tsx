@@ -136,6 +136,31 @@ describe('finalizar: passo Entrega (sem Agenda)', () => {
     expect(await repos.pedidos.listar()).toHaveLength(0);
   });
 
+  it('retirada desligada no meio do Finalizar: volta para "Receber em casa" (com endereço) e o pedido fecha em casa', async () => {
+    const u = userEvent.setup();
+    const { repos } = await preparar(RETIRADA);
+    renderizarApp('/finalizar', { repositorios: repos });
+    await passarDosDados(u);
+    await u.click(screen.getByRole('radio', { name: 'Retirar no local' }));
+    await u.click(screen.getByRole('button', { name: 'Continuar' }));
+    await screen.findByRole('button', { name: 'Confirmar encomenda' });
+    await repos.configuracao.salvar({ chavePix: 'pix@buffet.com', whatsapp: '11912345678', enderecoRetirada: '' });
+    await u.click(screen.getByRole('button', { name: 'Confirmar encomenda' }));
+    expect(await screen.findByText('A retirada no local não está mais disponível. Volte ao passo Entrega.')).toBeInTheDocument();
+    expect(await repos.pedidos.listar()).toHaveLength(0);
+
+    await u.click(screen.getByRole('button', { name: '2. Entrega' }));
+    expect(await screen.findByLabelText('CEP')).toBeInTheDocument(); // a escolha voltou para "Receber em casa"
+    expect(screen.queryByRole('radio', { name: 'Retirar no local' })).toBeNull();
+    await preencherEndereco(u);
+    await u.click(screen.getByRole('button', { name: 'Continuar' }));
+    await u.click(await screen.findByRole('button', { name: 'Confirmar encomenda' }));
+    await waitFor(async () => expect(await repos.pedidos.listar()).toHaveLength(1));
+    const [pedido] = await repos.pedidos.listar();
+    expect(pedido.entrega).toEqual({ tipo: 'entrega' });
+    expect(pedido.endereco?.logradouro).toBe('Rua das Flores');
+  });
+
   it('a loja não tem mais prazo: nada de "Encomendas encerradas", mesmo com uma agenda antiga guardada', async () => {
     const u = userEvent.setup();
     const { repos } = await preparar();

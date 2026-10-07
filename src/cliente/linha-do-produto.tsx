@@ -25,7 +25,7 @@ export function LinhaDoProduto({ produto, embalagem }: { produto: Produto; embal
       </div>
       <div className="flex min-w-[7.75rem] shrink-0 justify-end">
         {linha ? (
-          <CampoQuantidade compacto valor={linha.quantidade} aoMudar={(n) => definir(produto.id, n)} />
+          <CampoQuantidade compacto rotulo={produto.nome} valor={linha.quantidade} aoMudar={(n) => definir(produto.id, n)} />
         ) : (
           <Button size="sm" className="w-full" onClick={() => definir(produto.id, 1)}>
             Adicionar

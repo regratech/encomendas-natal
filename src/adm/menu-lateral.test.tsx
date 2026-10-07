@@ -54,6 +54,36 @@ describe('ADM: menu lateral', () => {
     expect(menu().queryByRole('link', { name: 'Produtos' })).toBeNull();
   });
 
+  it('grupo recolhido esconde os subitens de verdade (fora da árvore de acessibilidade); abrir mostra', async () => {
+    const u = userEvent.setup();
+    renderizarApp('/adm/pedidos');
+    await entrarNoAdm(u);
+    await screen.findByRole('heading', { name: 'Pedidos', level: 1 });
+    expect(menu().getByRole('button', { name: 'Produção' })).toHaveAttribute('aria-expanded', 'false');
+    for (const nome of ['Ingredientes', 'Lista de compras', 'Produtos', 'Receitas', 'Embalagens']) {
+      expect(menu().queryByRole('link', { name: nome })).toBeNull();
+      expect(menu().queryByText(nome)).toBeNull();
+    }
+    await u.click(menu().getByRole('button', { name: 'Produção' }));
+    expect(menu().getByRole('link', { name: 'Ingredientes' })).toBeVisible();
+    await u.click(menu().getByRole('button', { name: 'Produção' }));
+    expect(menu().queryByRole('link', { name: 'Ingredientes' })).toBeNull();
+  });
+
+  it('o ☰ tem aria-expanded e o foco volta a ele ao fechar o painel com Esc', async () => {
+    const u = userEvent.setup();
+    renderizarApp('/adm/pedidos');
+    await entrarNoAdm(u);
+    const botao = await screen.findByRole('button', { name: 'Menu' });
+    await u.click(botao);
+    await screen.findByRole('dialog', { name: 'Menu' });
+    expect(screen.getAllByRole('button', { name: 'Menu', hidden: true })[0]).toHaveAttribute('aria-expanded', 'true');
+    await u.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Menu' })).not.toBeInTheDocument());
+    await waitFor(() => expect(botao).toHaveFocus());
+    expect(botao).toHaveAttribute('aria-expanded', 'false');
+  });
+
   it('Lixeira leva às pílulas com a Lixeira escolhida; voltar a Todos tira o destaque da Lixeira', async () => {
     const u = userEvent.setup();
     const repos = criarRepositoriosLocais(localStorage);

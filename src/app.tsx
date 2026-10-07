@@ -102,7 +102,7 @@ function LayoutAdm() {
     <ProvedorDaGuardaDeSaida>
       <Topo
         area="adm"
-        esquerda={logado ? <BotaoDoMenu aoClicar={menu.alternar} /> : undefined}
+        esquerda={logado ? <BotaoDoMenu aoClicar={menu.alternar} expandido={menu.expandido} /> : undefined}
         direita={logado ? <BotaoSairDoAdm sair={sair} /> : undefined}
       />
       <div className="flex">

@@ -48,6 +48,11 @@ export function Finalizar() {
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState('');
   const [observacoes, setObservacoes] = useState('');
+  // Retirada desligada em Configurações com "retirada" escolhida: volta para "Receber em casa" (senão o passo Entrega não teria saída).
+  const retiradaLigada = configuracao.data ? configuracao.data.enderecoRetirada.trim() !== '' : undefined;
+  useEffect(() => {
+    if (retiradaLigada === false) setEscolha((e) => (e.tipo === 'retirada' ? { tipo: 'entrega' } : e));
+  }, [retiradaLigada]);
   // Depois de registrar, a sacola esvazia: isso não pode mandar de volta para a loja.
   const concluido = useRef(false);
   // Itens que esgotaram depois de entrar na sacola saem dela aqui, com um aviso curto.

@@ -39,8 +39,8 @@ describe('loja do cliente', () => {
     renderizarApp('/');
     const cartao = (await screen.findByText('Torta Mousse de Alho Poró')).closest('article')!;
     await u.click(within(cartao).getByRole('button', { name: 'Adicionar' }));
-    expect(within(cartao).getByLabelText('Quantidade')).toHaveValue('1');
-    await u.click(within(cartao).getByRole('button', { name: 'Diminuir' }));
+    expect(within(cartao).getByLabelText('Quantidade de Torta Mousse de Alho Poró')).toHaveValue('1');
+    await u.click(within(cartao).getByRole('button', { name: 'Diminuir Torta Mousse de Alho Poró' }));
     expect(within(cartao).getByRole('button', { name: 'Adicionar' })).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Sacola' })).toBeNull();
   });
@@ -60,7 +60,7 @@ describe('loja do cliente', () => {
     renderizarApp('/');
     const cartao = (await screen.findByText('Torta Mousse de Alho Poró')).closest('article')!;
     await u.click(within(cartao).getByRole('button', { name: 'Adicionar' }));
-    await u.click(within(cartao).getByRole('button', { name: 'Aumentar' })); // 2 unidades
+    await u.click(within(cartao).getByRole('button', { name: 'Aumentar Torta Mousse de Alho Poró' })); // 2 unidades
     expect(within(screen.getByRole('region', { name: 'Sacola' })).getByText('R$ 328,80', { exact: false })).toBeInTheDocument(); // barra: 2 × R$ 164,40 (planilha)
     await u.click(screen.getByRole('button', { name: 'Ver sacola' }));
     const painel = screen.getByRole('dialog');

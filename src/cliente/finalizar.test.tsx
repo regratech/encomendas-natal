@@ -192,7 +192,7 @@ describe('finalizar encomenda', () => {
     renderizarApp(`/pedido/${pedido.id}/recebido`, { repositorios: repos });
     expect(await screen.findByText('Os dados de pagamento serão informados em breve.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Copiar chave' })).toBeNull();
-    expect(screen.getByText(/Entre em contato conosco./)).toBeInTheDocument();
+    expect(screen.queryByText(/Entre em contato conosco./)).toBeNull(); // fora do passo do PIX, sem WhatsApp, a linha some
     expect(screen.queryByRole('link', { name: 'Fale conosco' })).toBeNull();
     expect(screen.queryByLabelText('Enviar comprovante')).toBeNull();
   });

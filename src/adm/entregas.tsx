@@ -118,6 +118,15 @@ export function Entregas() {
   // No celular: a coluna que aparece.
   const [visivel, setVisivel] = useState(0);
   const { ref: quadro, sombras, medir } = useSombrasDaRolagem();
+  // As pílulas rolam só para o lado, dentro do próprio contêiner, e só quando a coluna visível muda (nunca a página).
+  const pilulas = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = pilulas.current;
+    const pilula = el?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!el || !pilula) return;
+    const centro = pilula.offsetLeft - el.offsetLeft - (el.clientWidth - pilula.offsetWidth) / 2;
+    el.scrollTo?.({ left: Math.max(0, centro), behavior: 'smooth' });
+  }, [visivel]);
   // O cadastro de veículos abre pelo botão (ou pelo endereço antigo /adm/veiculos, que chega com ?veiculos=1).
   const [busca, setBusca] = useSearchParams();
   const veiculosAberto = busca.get('veiculos') === '1';
@@ -163,7 +172,7 @@ export function Entregas() {
             <button type="button" className={SETA_DA_COLUNA} aria-label="Coluna anterior" disabled={visivel === 0} onClick={() => setVisivel((v) => Math.max(0, v - 1))}>
               <ChevronLeft className="h-4 w-4" aria-hidden />
             </button>
-            <div role="group" aria-label="Colunas" className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div ref={pilulas} role="group" aria-label="Colunas" className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {colunas.map((c, indice) => {
                 const escolhida = indice === visivel;
                 return (
@@ -171,9 +180,6 @@ export function Entregas() {
                     key={c.situacao}
                     type="button"
                     aria-pressed={escolhida}
-                    ref={(el) => {
-                      if (el && escolhida) el.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
-                    }}
                     onClick={() => setVisivel(indice)}
                     className={cn(
                       'flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
