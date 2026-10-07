@@ -1,17 +1,20 @@
 import { ClipboardList, LogOut } from 'lucide-react';
 import { Link, Navigate, Outlet, useLocation, useRoutes } from 'react-router-dom';
 import { Agenda } from '@/adm/agenda';
+import { Comanda } from '@/adm/comanda';
 import { Embalagens } from '@/adm/embalagens';
 import { EntrarAdm } from '@/adm/entrar-adm';
 import { Entregas } from '@/adm/entregas';
 import { PagamentoAdm } from '@/adm/pagamento-adm';
 import { Painel } from '@/adm/painel';
 import { PedidoAdm } from '@/adm/pedido-adm';
+import { Producao } from '@/adm/producao';
 import { Pedidos } from '@/adm/pedidos';
 import { ProdutoAdm } from '@/adm/produto-adm';
 import { Produtos } from '@/adm/produtos';
 import { Receita } from '@/adm/receita';
 import { Receitas } from '@/adm/receitas';
+import { Relatorio } from '@/adm/relatorio';
 import { useSessaoAdm, useSessaoCliente } from '@/autenticacao/sessao';
 import { Button } from '@/componentes/ui/button';
 import { ExigeCliente } from '@/cliente/area-de-acesso';
@@ -102,6 +105,8 @@ export function RotasDoApp() {
       element: <LayoutAdm />,
       children: [
         { index: true, element: <Navigate to="/adm/pedidos" replace /> },
+        // a comanda fica fora das abas: é uma página para imprimir
+        { path: 'pedidos/:id/comanda', element: <Comanda /> },
         {
           element: <Painel />,
           children: [
@@ -109,11 +114,13 @@ export function RotasDoApp() {
             { path: 'pedidos/:id', element: <PedidoAdm /> },
             { path: 'entregas', element: <Entregas /> },
             { path: 'agenda', element: <Agenda /> },
+            { path: 'producao', element: <Producao /> },
             { path: 'produtos', element: <Produtos /> },
             { path: 'produtos/:id', element: <ProdutoAdm /> },
             { path: 'embalagens', element: <Embalagens /> },
             { path: 'receitas', element: <Receitas /> },
             { path: 'receitas/:id', element: <Receita /> },
+            { path: 'relatorio', element: <Relatorio /> },
             { path: 'pagamento', element: <PagamentoAdm /> },
             { path: '*', element: <Navigate to="/adm/pedidos" replace /> },
           ],
