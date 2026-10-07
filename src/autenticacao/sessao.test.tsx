@@ -4,6 +4,7 @@ import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 import { ProvedorDeDados } from '@/dados/contexto';
+import { criarRepositoriosLocais } from '@/dados/repositorios';
 import { ACESSO_ADM } from '@/dados/semente';
 import { ProvedorDeSessao, useSessaoAdm, useSessaoCliente } from './sessao';
 
@@ -19,7 +20,7 @@ function Tela() {
   );
 }
 const App = () => (
-  <ProvedorDeDados>
+  <ProvedorDeDados repositorios={criarRepositoriosLocais(localStorage)}>
     <ProvedorDeSessao>
       <Tela />
     </ProvedorDeSessao>
@@ -44,7 +45,7 @@ describe('sessão do cliente', () => {
 
 describe('sessão do ADM', () => {
   const envolver = ({ children }: { children: ReactNode }) => (
-    <ProvedorDeDados>
+    <ProvedorDeDados repositorios={criarRepositoriosLocais(localStorage)}>
       <ProvedorDeSessao>{children}</ProvedorDeSessao>
     </ProvedorDeDados>
   );

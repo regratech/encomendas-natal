@@ -1,0 +1,34 @@
+/**
+ * Servidor do dia a dia: `npm run build` e depois `npm start` (telas e API no mesmo endereço, porta 4330).
+ * Escuta em toda a rede: o celular no mesmo Wi-Fi abre pelo endereço de rede que aparece no console.
+ * No desenvolvimento, `npm run dev` já sobe a API dentro do Vite (vite.config.ts).
+ */
+import { serve } from '@hono/node-server';
+import { serveStatic } from '@hono/node-server/serve-static';
+import { Hono } from 'hono';
+import { networkInterfaces } from 'node:os';
+import { fileURLToPath } from 'node:url';
+import { criarAppLocal } from './local';
+
+const raiz = fileURLToPath(new URL('../', import.meta.url));
+process.chdir(raiz); // dist/ e dados/ ficam ao lado de server/, de onde quer que o comando seja chamado
+const porta = Number(process.env.PORT ?? 4330);
+
+const app = new Hono();
+app.route('/', criarAppLocal(raiz));
+app.use('/*', serveStatic({ root: './dist' }));
+app.get('*', serveStatic({ path: './dist/index.html' }));
+
+/** Endereços IPv4 deste computador na rede (Wi-Fi, cabo). */
+function enderecosDeRede(): string[] {
+  return Object.values(networkInterfaces())
+    .flat()
+    .filter((i) => i && i.family === 'IPv4' && !i.internal)
+    .map((i) => i!.address);
+}
+
+serve({ fetch: app.fetch, port: porta, hostname: '0.0.0.0' }, (info) => {
+  console.log('Encomendas de Natal no ar.');
+  console.log(`  Neste computador: http://localhost:${info.port}`);
+  for (const ip of enderecosDeRede()) console.log(`  No celular (mesmo Wi-Fi): http://${ip}:${info.port}`);
+});
