@@ -12,7 +12,6 @@ import {
   Package,
   Settings,
   ShoppingCart,
-  Trash2,
   Truck,
   UtensilsCrossed,
   X,
@@ -39,21 +38,22 @@ interface Grupo {
   ativo?: Ativo;
 }
 
-const naLixeira = (busca: URLSearchParams) => busca.get('aba') === 'lixeira';
 const comeca =
   (raiz: string): Ativo =>
   (caminho) =>
     caminho === raiz || caminho.startsWith(`${raiz}/`);
 
-/** As áreas do ADM, só com o que existe (pedido de 07/10/2026): Pedidos, Produção, Cardápio, Relatório e Configurações. */
+/**
+ * As áreas do ADM, só com o que existe (pedido de 07/10/2026): Pedidos, Produção, Cardápio, Relatório e Configurações.
+ * A Lixeira não tem item no menu: fica só na pílula de Todos os pedidos (`?aba=lixeira` destaca "Todos os pedidos").
+ */
 export const MENU_DO_ADM: Grupo[] = [
   {
     nome: 'Pedidos',
     icone: ClipboardList,
     itens: [
-      { nome: 'Todos os pedidos', para: '/adm/pedidos', icone: List, ativo: (c, b) => (c === '/adm/pedidos' && !naLixeira(b)) || c.startsWith('/adm/pedidos/') },
+      { nome: 'Todos os pedidos', para: '/adm/pedidos', icone: List, ativo: comeca('/adm/pedidos') },
       { nome: 'Entregas', para: '/adm/entregas', icone: Truck, ativo: comeca('/adm/entregas') },
-      { nome: 'Lixeira', para: '/adm/pedidos?aba=lixeira', icone: Trash2, ativo: (c, b) => c === '/adm/pedidos' && naLixeira(b) },
     ],
   },
   {

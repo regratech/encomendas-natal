@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { ShoppingBag, Trash2 } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -6,6 +7,7 @@ import { Button } from '@/componentes/ui/button';
 import { CampoQuantidade } from '@/componentes/ui/campo-quantidade';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/componentes/ui/dialog';
 import { useEmbalagens, useProdutos } from '@/dados/consultas';
+import { useRepositorios } from '@/dados/contexto';
 import { formatarReais } from '@/dominio/dinheiro';
 import { montarItem, rotuloDaQuantidade, totais, type ItemDoPedido } from '@/dominio/pedidos';
 import { estaAVenda } from '@/dominio/produtos';
@@ -43,18 +45,41 @@ interface ContextoDaSacola {
   linhas: LinhaDaSacola[];
   definir(produtoId: string, quantidade: number): void;
   limpar(): void;
+  /**
+   * Para pôr (ou aumentar) um item: relê o produto guardado antes. Se acabou de esgotar, recusa, tira o item da sacola,
+   * avisa (`esgotouAgora`) e manda a tela reler os produtos. Devolve se entrou.
+   */
+  adicionar(produtoId: string, quantidade: number): Promise<boolean>;
   /** Algum item guardado esgotou e saiu da sacola (a loja mostra um aviso curto). */
   saiuEsgotado: boolean;
+  /** O cliente tentou pôr um produto que acabou de esgotar (a loja e o painel mostram MENSAGEM_ACABOU_DE_ESGOTAR). */
+  esgotouAgora: boolean;
   dispensarAviso(): void;
 }
 const Contexto = createContext<ContextoDaSacola | null>(null);
 
 export const AVISO_DE_ESGOTADOS = 'Alguns itens esgotaram e saíram da sacola.';
+export const MENSAGEM_ACABOU_DE_ESGOTAR = 'Este produto acabou de esgotar.';
+
+/** Relê o catálogo guardado (não o da tela, que pode estar velho) e devolve, dos ids pedidos, os que não estão à venda. */
+export function useEsgotadosNoCatalogo() {
+  const { produtos } = useRepositorios();
+  return useCallback(
+    async (ids: string[]) => {
+      const catalogo = await produtos.listar();
+      return ids.filter((id) => catalogo.some((p) => p.id === id && !estaAVenda(p)));
+    },
+    [produtos],
+  );
+}
 
 export function ProvedorDaSacola({ children }: { children: ReactNode }) {
   const [linhas, setLinhas] = useState<LinhaDaSacola[]>(ler);
   const [saiuEsgotado, setSaiuEsgotado] = useState(false);
+  const [esgotouAgora, setEsgotouAgora] = useState(false);
   const produtos = useProdutos();
+  const esgotadosNoCatalogo = useEsgotadosNoCatalogo();
+  const consultas = useQueryClient();
 
   // Ao conhecer o catálogo, as linhas de produtos esgotados saem da sacola guardada.
   useEffect(() => {
@@ -84,9 +109,31 @@ export function ProvedorDaSacola({ children }: { children: ReactNode }) {
   }, []);
   const limpar = useCallback(() => setLinhas([]), []);
 
-  const dispensarAviso = useCallback(() => setSaiuEsgotado(false), []);
+  const adicionar = useCallback(
+    async (produtoId: string, quantidade: number) => {
+      const esgotou = (await esgotadosNoCatalogo([produtoId])).length > 0;
+      if (esgotou) {
+        definir(produtoId, 0);
+        setEsgotouAgora(true);
+        void consultas.invalidateQueries({ queryKey: ['produtos'] });
+        return false;
+      }
+      setEsgotouAgora(false);
+      definir(produtoId, quantidade);
+      return true;
+    },
+    [esgotadosNoCatalogo, definir, consultas],
+  );
 
-  const valor = useMemo(() => ({ linhas, definir, limpar, saiuEsgotado, dispensarAviso }), [linhas, definir, limpar, saiuEsgotado, dispensarAviso]);
+  const dispensarAviso = useCallback(() => {
+    setSaiuEsgotado(false);
+    setEsgotouAgora(false);
+  }, []);
+
+  const valor = useMemo(
+    () => ({ linhas, definir, limpar, adicionar, saiuEsgotado, esgotouAgora, dispensarAviso }),
+    [linhas, definir, limpar, adicionar, saiuEsgotado, esgotouAgora, dispensarAviso],
+  );
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }
 
@@ -144,7 +191,7 @@ export function ResumoDosValores({ subtotal, total }: { itens: ItemDoPedido[]; s
 
 /** Painel da sacola: cada item com − n + e Remover, os valores e Finalizar. */
 export function PainelDaSacola({ aberto, aoFechar, aviso }: { aberto: boolean; aoFechar(): void; aviso?: string }) {
-  const { definir } = useSacola();
+  const { definir, adicionar, esgotouAgora } = useSacola();
   const { itens, subtotal, total } = useItensDaSacola();
   const navegar = useNavigate();
 
@@ -154,9 +201,9 @@ export function PainelDaSacola({ aberto, aoFechar, aviso }: { aberto: boolean; a
         <DialogHeader>
           <DialogTitle className="text-xl">Sua encomenda</DialogTitle>
         </DialogHeader>
-        {aviso && (
+        {(aviso || esgotouAgora) && (
           <Alerta tipo="aviso" className="mb-0">
-            {aviso}
+            {esgotouAgora ? MENSAGEM_ACABOU_DE_ESGOTAR : aviso}
           </Alerta>
         )}
         {itens.length === 0 ? (
@@ -176,7 +223,12 @@ export function PainelDaSacola({ aberto, aoFechar, aviso }: { aberto: boolean; a
                     </Button>
                   </div>
                   <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-                    <CampoQuantidade compacto rotulo={i.nome} valor={i.quantidade} aoMudar={(n) => definir(i.produtoId, n)} />
+                    <CampoQuantidade
+                      compacto
+                      rotulo={i.nome}
+                      valor={i.quantidade}
+                      aoMudar={(n) => (n > i.quantidade ? void adicionar(i.produtoId, n) : definir(i.produtoId, n))}
+                    />
                     <p className="numeros text-[13px] text-muted-foreground">
                       {rotuloDaQuantidade(i)} — {formatarReais(i.valor)}
                     </p>

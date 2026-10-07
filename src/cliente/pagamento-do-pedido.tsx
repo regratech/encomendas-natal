@@ -7,14 +7,14 @@ import { PagamentoPix } from './pagamento-pix';
 /**
  * Bloco "Pagamento" da encomenda recebida e do pedido do cliente, enquanto o pagamento está pendente: a situação, o PIX
  * com o comprovante e, se houver WhatsApp em Configurações, "Outras formas de pagamento". Quem escolheu combinar pelo
- * WhatsApp (`outraFormaPrimeiro`) vê o contato primeiro e o PIX como alternativa. Nada aqui marca o pedido como pago.
+ * WhatsApp (forma "A combinar") vê o contato primeiro e o PIX como alternativa. Nada aqui marca o pedido como pago.
  */
-export function PagamentoDoPedido(props: { pedido: Pedido; chavePix: string; whatsapp: string; outraFormaPrimeiro?: boolean; aoEnviar(p: Pedido): void }) {
-  const { pedido: p, chavePix, whatsapp, outraFormaPrimeiro, aoEnviar } = props;
+export function PagamentoDoPedido(props: { pedido: Pedido; chavePix: string; whatsapp: string; aoEnviar(p: Pedido): void }) {
+  const { pedido: p, chavePix, whatsapp, aoEnviar } = props;
   const pendente = p.situacaoDoPagamento === 'Aguardando pagamento' || p.situacaoDoPagamento === 'Comprovante enviado';
   if (!pendente) return null;
   const link = linkDeOutraForma(whatsapp, p.total, numeroDoPedido(p.numero));
-  const contatoPrimeiro = !!outraFormaPrimeiro && !!link;
+  const contatoPrimeiro = p.formaDePagamento === 'a-combinar' && !!link;
 
   return (
     <section aria-labelledby="titulo-pagamento" className="grid gap-3">

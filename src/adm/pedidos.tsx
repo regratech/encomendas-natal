@@ -11,10 +11,21 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { useRepositorios } from '@/dados/contexto';
 import { rotuloDaEntrega } from '@/dominio/agenda';
 import { formatarReais } from '@/dominio/dinheiro';
+import { nomeDaForma } from '@/dominio/pagamentos';
 import { GRUPOS_DE_PEDIDOS, grupoDoPedido, numeroDoPedido, type GrupoDePedidos, type Pedido } from '@/dominio/pedidos';
 import { cn } from '@/lib/utils';
 
-const COLUNAS = 'md:grid-cols-[5rem_minmax(0,1fr)_6rem_7rem_11rem_11rem] md:items-center md:gap-x-4';
+/**
+ * A lista é uma tabela com rolagem lateral própria (em qualquer largura): as seis colunas cabem em 51rem; no celular
+ * desliza-se a lista com o dedo, e a página nunca rola para o lado. O número do pedido fica preso à esquerda.
+ */
+const COLUNAS = 'grid grid-cols-[4.5rem_minmax(9rem,1fr)_5.5rem_6.5rem_11rem_8.5rem] items-center gap-x-3';
+const LARGURA_MINIMA = 'min-w-[51rem]';
+/** Rolagem lateral discreta: barra fina e uma sombra suave na borda direita enquanto há mais colunas para ver. */
+const ROLAGEM =
+  'max-w-full overflow-x-auto overscroll-x-contain [-webkit-overflow-scrolling:touch] [scrollbar-width:thin] [scrollbar-color:hsl(var(--borda-forte))_transparent] [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-border ' +
+  '[background:linear-gradient(to_left,hsl(var(--fundo)),hsl(var(--fundo)/0))_right/2rem_100%_no-repeat_local,radial-gradient(farthest-side_at_100%_50%,hsl(var(--sombra)/0.14),transparent)_right/0.75rem_100%_no-repeat_scroll]';
+const PRESA = 'sticky left-0 z-[1] -ml-3 bg-background pl-3 group-hover:bg-muted';
 
 type Aba = 'Todos' | GrupoDePedidos | 'Lixeira';
 const ABAS: Aba[] = ['Todos', ...GRUPOS_DE_PEDIDOS, 'Lixeira'];
@@ -27,8 +38,9 @@ function daAba(aba: Aba, lista: Pedido[]): Pedido[] {
 }
 
 /**
- * `/adm/pedidos`: pílulas Todos, os 4 grupos e Lixeira (com contagem), do mais novo para o mais antigo (tabela no desktop,
- * cartões no celular). A Lixeira tem endereço próprio (`?aba=lixeira`), para o menu lateral levar direto a ela.
+ * `/adm/pedidos`: pílulas Todos, os 4 grupos e Lixeira (com contagem), do mais novo para o mais antigo, numa tabela com
+ * rolagem lateral própria (no celular, todas as colunas ficam a um deslizar). A Lixeira só existe aqui, como pílula, e
+ * tem endereço próprio (`?aba=lixeira`).
  */
 export function Pedidos() {
   const { pedidos } = useRepositorios();
@@ -80,43 +92,45 @@ export function Pedidos() {
           ) : aba === 'Lixeira' ? (
             <Lixeira pedidos={daVez} />
           ) : (
-            <div className="text-sm">
-              <div aria-hidden className={cn('sobretitulo hidden border-b border-border/80 px-4 pb-2 md:grid', COLUNAS)}>
-                <span>Pedido</span>
-                <span>Cliente</span>
-                <span>Data</span>
-                <span className="text-right">Total</span>
-                <span>Pagamento</span>
-                <span>Entrega</span>
+            <div role="region" aria-label="Lista de pedidos" tabIndex={0} data-rolagem-lateral className={cn('rounded-md text-sm focus-visible:ring-2 focus-visible:ring-ring', ROLAGEM)}>
+              <div className={LARGURA_MINIMA}>
+                <div aria-hidden className={cn('sobretitulo border-b border-border/80 px-3 pb-2', COLUNAS)}>
+                  <span className={PRESA}>Pedido</span>
+                  <span>Cliente</span>
+                  <span>Data</span>
+                  <span className="text-right">Total</span>
+                  <span>Pagamento</span>
+                  <span>Entrega</span>
+                </div>
+                <ul>
+                  {daVez.map((p) => (
+                    <li key={p.id} className="border-b border-border/60">
+                      <Link
+                        to={`/adm/pedidos/${p.id}`}
+                        className={cn(
+                          'group px-3 py-3 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+                          COLUNAS,
+                        )}
+                      >
+                        <span className={cn('numeros flex items-center self-stretch font-semibold', PRESA)}>{numeroDoPedido(p.numero)}</span>
+                        <span className="min-w-0">
+                          <span className="block truncate">{p.dados.nomeCompleto}</span>
+                          {p.entrega && <span className="numeros block truncate text-[12px] text-muted-foreground">{rotuloDaEntrega(p.entrega)}</span>}
+                        </span>
+                        <span className="numeros text-muted-foreground">{dataCurta(p.criadoEm)}</span>
+                        <span className="numeros text-right font-semibold">{formatarReais(p.total)}</span>
+                        <span className="grid justify-items-start gap-0.5">
+                          <SeloDeSituacao situacao={p.situacaoDoPagamento} tipo="pagamento" />
+                          <span className="pl-1 text-[12px] text-muted-foreground">{nomeDaForma(p.formaDePagamento)}</span>
+                        </span>
+                        <span>
+                          <SeloDeSituacao situacao={p.situacaoDaEntrega} tipo="entrega" />
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
               </div>
-              <ul className="grid gap-3 md:gap-0">
-                {daVez.map((p) => (
-                  <li key={p.id} className="md:border-b md:border-border/60">
-                    <Link
-                      to={`/adm/pedidos/${p.id}`}
-                      className={cn(
-                        'cartao grid gap-2 p-4 transition-colors hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                        'md:rounded-none md:border-0 md:bg-transparent md:py-3 md:shadow-none md:hover:bg-muted/60',
-                        COLUNAS,
-                      )}
-                    >
-                      <span className="numeros font-semibold">{numeroDoPedido(p.numero)}</span>
-                      <span className="min-w-0">
-                        <span className="block truncate">{p.dados.nomeCompleto}</span>
-                        {p.entrega && <span className="numeros block truncate text-[12px] text-muted-foreground">{rotuloDaEntrega(p.entrega)}</span>}
-                      </span>
-                      <span className="numeros text-muted-foreground">{dataCurta(p.criadoEm)}</span>
-                      <span className="numeros font-semibold md:text-right">{formatarReais(p.total)}</span>
-                      <span>
-                        <SeloDeSituacao situacao={p.situacaoDoPagamento} tipo="pagamento" />
-                      </span>
-                      <span>
-                        <SeloDeSituacao situacao={p.situacaoDaEntrega} tipo="entrega" />
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
             </div>
           )}
         </>

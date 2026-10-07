@@ -1,6 +1,6 @@
 import { formatarReais } from './dinheiro';
 
-export type FormaDePagamentoId = 'pix' | 'cartao-credito' | 'cartao-debito' | 'transferencia';
+export type FormaDePagamentoId = 'pix' | 'a-combinar' | 'cartao-credito' | 'cartao-debito' | 'transferencia';
 
 export interface FormaDePagamento {
   id: FormaDePagamentoId;
@@ -11,6 +11,8 @@ export interface FormaDePagamento {
 // REGRA PENDENTE: quais formas de pagamento ligar além do PIX e com qual gateway.
 export const FORMAS_DE_PAGAMENTO: readonly FormaDePagamento[] = [
   { id: 'pix', nome: 'PIX', ativa: true },
+  // "Outras formas de pagamento" no Finalizar (só com o WhatsApp em Configurações): combina-se na conversa; nunca marca como pago.
+  { id: 'a-combinar', nome: 'A combinar (WhatsApp)', ativa: true },
   { id: 'cartao-credito', nome: 'Cartão de crédito', ativa: false },
   { id: 'cartao-debito', nome: 'Cartão de débito', ativa: false },
   { id: 'transferencia', nome: 'Transferência', ativa: false },

@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check } from 'lucide-react';
-import { Link, useLocation, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { useSessaoCliente } from '@/autenticacao/sessao';
 import { Alerta, Carregando } from '@/componentes/pagina';
 import { SeloDeSituacao } from '@/componentes/selo-de-situacao';
@@ -12,7 +12,6 @@ import { formatarReais } from '@/dominio/dinheiro';
 import { nomeDaForma } from '@/dominio/pagamentos';
 import { numeroDoPedido, rotuloDaQuantidade, type Pedido } from '@/dominio/pedidos';
 import { CopiarLinkDeAcompanhamento } from './acompanhar';
-import type { EstadoDaConfirmacao } from './finalizar';
 import { linkDeOutraForma } from './outra-forma';
 import { PagamentoDoPedido } from './pagamento-do-pedido';
 import { ResumoDosValores } from './sacola';
@@ -21,7 +20,6 @@ import { BotaoAcompanhar } from './status-do-pedido';
 /** `/pedido/:id/recebido`: a encomenda foi registrada e o pagamento ainda não foi confirmado. */
 export function Confirmacao() {
   const { id = '' } = useParams();
-  const { state } = useLocation();
   const { conta } = useSessaoCliente();
   const { pedidos } = useRepositorios();
   const consultas = useQueryClient();
@@ -34,8 +32,8 @@ export function Confirmacao() {
   if (!p || p.contaId !== conta?.id || p.excluidoEm) return <Alerta className="mt-8">Pedido não encontrado.</Alerta>;
 
   const { chavePix = '', whatsapp = '' } = configuracao.data ?? {};
-  // O cliente escolheu "Outras formas de pagamento" no Finalizar (e há WhatsApp para combinar).
-  const outraForma = !!(state as EstadoDaConfirmacao | null)?.outraForma && !!linkDeOutraForma(whatsapp, p.total);
+  // O cliente escolheu "Outras formas de pagamento" no Finalizar: vem do pedido guardado (vale também ao recarregar).
+  const outraForma = p.formaDePagamento === 'a-combinar' && !!linkDeOutraForma(whatsapp, p.total);
 
   return (
     <div className="mx-auto mt-8 grid max-w-2xl gap-8 sm:mt-12">
@@ -60,7 +58,7 @@ export function Confirmacao() {
         </div>
         <div className="col-span-2 sm:col-span-1">
           <dt className="sobretitulo">Forma de pagamento</dt>
-          <dd className="mt-1 font-semibold">{outraForma ? 'A combinar pelo WhatsApp' : nomeDaForma(p.formaDePagamento)}</dd>
+          <dd className="mt-1 font-semibold">{nomeDaForma(p.formaDePagamento)}</dd>
         </div>
         <div className="col-span-2 flex flex-wrap gap-2 border-t border-border pt-4 sm:col-span-3">
           <SeloDeSituacao situacao={p.situacaoDoPagamento} tipo="pagamento" />
@@ -72,7 +70,6 @@ export function Confirmacao() {
         pedido={p}
         chavePix={chavePix}
         whatsapp={whatsapp}
-        outraFormaPrimeiro={outraForma}
         aoEnviar={(novo: Pedido) => {
           consultas.setQueryData(chave, novo);
           void consultas.invalidateQueries({ queryKey: ['pedidos-da-conta', novo.contaId] });

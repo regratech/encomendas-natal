@@ -17,7 +17,7 @@ function Numero({ rotulo, destaque, children }: { rotulo: string; destaque?: boo
   );
 }
 
-/** `/adm/relatorio`: as vendas de um período (padrão: o mês de hoje), por produto e por situação do pagamento. */
+/** `/adm/relatorio`: as vendas de um período (padrão: o mês de hoje), por produto, por situação e por forma de pagamento. */
 export function Relatorio() {
   const { pedidos } = useRepositorios();
   const lista = useQuery({ queryKey: ['pedidos-adm'], queryFn: () => pedidos.listar() });
@@ -102,6 +102,28 @@ export function Relatorio() {
                         <td className={`${TABELA.celula} pr-3`}>{s.situacao}</td>
                         <td className={`${TABELA.celula} ${TABELA.numero} pr-3`}>{s.pedidos}</td>
                         <td className={`${TABELA.celula} ${TABELA.numero}`}>{formatarReais(s.valor)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </section>
+
+              <section className="cartao p-5">
+                <h2 className="mb-3 font-titulo text-lg font-semibold">Por forma de pagamento</h2>
+                <table aria-label="Por forma de pagamento" className={TABELA.tabela}>
+                  <thead>
+                    <tr>
+                      <th className={TABELA.cabeca}>Forma</th>
+                      <th className={`${TABELA.cabeca} text-right`}>Pedidos</th>
+                      <th className={`${TABELA.cabeca} text-right`}>Valor</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {r.porForma.map((f) => (
+                      <tr key={f.forma} className={cn(!f.pedidos && 'text-muted-foreground')}>
+                        <td className={`${TABELA.celula} pr-3`}>{f.nome}</td>
+                        <td className={`${TABELA.celula} ${TABELA.numero} pr-3`}>{f.pedidos}</td>
+                        <td className={`${TABELA.celula} ${TABELA.numero}`}>{formatarReais(f.valor)}</td>
                       </tr>
                     ))}
                   </tbody>

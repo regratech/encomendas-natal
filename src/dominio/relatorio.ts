@@ -1,5 +1,6 @@
 import { dataLocal } from './agenda';
 import { arredondar } from './dinheiro';
+import { FORMAS_DE_PAGAMENTO, nomeDaForma, type FormaDePagamentoId } from './pagamentos';
 import { SITUACOES_DO_PAGAMENTO, type Pedido, type SituacaoDoPagamento } from './pedidos';
 
 export interface VendaDoProduto {
@@ -19,7 +20,12 @@ export interface RelatorioDeVendas {
   porProduto: VendaDoProduto[];
   /** As quatro situações, na ordem delas. */
   porSituacao: { situacao: SituacaoDoPagamento; pedidos: number; valor: number }[];
+  /** Por forma de pagamento: as formas ligadas sempre (PIX e "A combinar"), as outras só se tiverem pedido. */
+  porForma: { forma: FormaDePagamentoId; nome: string; pedidos: number; valor: number }[];
 }
+
+/** O nome do grupo no relatório: "A combinar" para quem combinou pelo WhatsApp; as outras, o nome da forma. */
+export const nomeDoGrupoDaForma = (forma: FormaDePagamentoId) => (forma === 'a-combinar' ? 'A combinar' : nomeDaForma(forma));
 
 /** Vendas dos pedidos fora da lixeira criados entre `de` e `ate` ('AAAA-MM-DD', inclusive), pelo dia local da criação. */
 export function relatorio(pedidos: readonly Pedido[], de: string, ate: string): RelatorioDeVendas {
@@ -49,6 +55,10 @@ export function relatorio(pedidos: readonly Pedido[], de: string, ate: string): 
     porSituacao: SITUACOES_DO_PAGAMENTO.map((situacao) => {
       const daSituacao = doPeriodo.filter((p) => p.situacaoDoPagamento === situacao);
       return { situacao, pedidos: daSituacao.length, valor: arredondar(daSituacao.reduce((s, p) => s + p.total, 0)) };
+    }),
+    porForma: FORMAS_DE_PAGAMENTO.filter((f) => f.ativa || doPeriodo.some((p) => p.formaDePagamento === f.id)).map((f) => {
+      const daForma = doPeriodo.filter((p) => p.formaDePagamento === f.id);
+      return { forma: f.id, nome: nomeDoGrupoDaForma(f.id), pedidos: daForma.length, valor: arredondar(daForma.reduce((s, p) => s + p.total, 0)) };
     }),
   };
 }

@@ -62,6 +62,16 @@ describe('relatorio', () => {
     ]);
   });
 
+  it('por forma de pagamento: PIX e o grupo "A combinar" (quem escolheu combinar pelo WhatsApp)', () => {
+    const comCombinar = [...pedidos, pedido({ criadoEm: new Date('2026-12-05T10:00:00').toISOString(), total: 25, formaDePagamento: 'a-combinar' })];
+    expect(relatorio(comCombinar, '2026-12-01', '2026-12-31').porForma).toEqual([
+      { forma: 'pix', nome: 'PIX', pedidos: 3, valor: 200.5 },
+      { forma: 'a-combinar', nome: 'A combinar', pedidos: 1, valor: 25 },
+    ]);
+    // o pedido "A combinar" segue aguardando pagamento: não entra no total confirmado
+    expect(relatorio(comCombinar, '2026-12-01', '2026-12-31').totalConfirmado).toBe(100);
+  });
+
   it('sem pedidos no período, tudo zero (ticket médio 0)', () => {
     const r = relatorio(pedidos, '2025-01-01', '2025-01-31');
     expect([r.pedidos, r.totalVendido, r.totalConfirmado, r.ticketMedio, r.porProduto.length]).toEqual([0, 0, 0, 0, 0]);

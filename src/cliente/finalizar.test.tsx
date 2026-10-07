@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { criarRepositoriosLocais, type Conta, type Repositorios } from '@/dados/repositorios';
@@ -156,13 +156,25 @@ describe('finalizar encomenda', () => {
 
     await u.click(screen.getByRole('button', { name: 'Confirmar encomenda' }));
     expect(await screen.findByRole('heading', { name: 'Encomenda recebida!' })).toBeInTheDocument();
-    expect(screen.getByText('A combinar pelo WhatsApp')).toBeInTheDocument();
+    expect(screen.getByText('A combinar (WhatsApp)')).toBeInTheDocument();
     const contatoDoPedido = screen.getByRole('link', { name: 'Entre em contato conosco' });
     expect(contatoDoPedido.getAttribute('href')).toContain(encodeURIComponent('#0001'));
     expect(screen.getByText('Ou pague por PIX')).toBeInTheDocument();
     const [pedido] = await repos.pedidos.listar();
+    expect(pedido.formaDePagamento).toBe('a-combinar');
     expect(pedido.situacaoDoPagamento).toBe('Aguardando pagamento');
     expect(pedido.situacaoDaEntrega).toBe('A preparar');
+
+    // recarregar a tela de encomenda recebida (sem o estado da navegação) mantém a forma e o contato primeiro
+    cleanup();
+    renderizarApp(`/pedido/${pedido.id}/recebido`, { repositorios: repos });
+    expect(await screen.findByText('A combinar (WhatsApp)')).toBeInTheDocument();
+    expect(screen.getByText('Ou pague por PIX')).toBeInTheDocument();
+    cleanup();
+
+    // e o pedido do cliente mostra a forma
+    renderizarApp(`/meus-pedidos/${pedido.id}`, { repositorios: repos });
+    expect(await screen.findByText('Pagamento: A combinar (WhatsApp)')).toBeInTheDocument();
   });
 
   it('sem WhatsApp em Configurações, "Outras formas de pagamento" não aparece e o PIX segue sozinho', async () => {

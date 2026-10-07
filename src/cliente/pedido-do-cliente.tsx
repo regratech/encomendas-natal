@@ -6,6 +6,7 @@ import { SeloDeSituacao } from '@/componentes/selo-de-situacao';
 import { Voltar } from '@/componentes/voltar';
 import { useConfiguracao } from '@/dados/consultas';
 import { useRepositorios } from '@/dados/contexto';
+import { nomeDaForma } from '@/dominio/pagamentos';
 import { numeroDoPedido, type Pedido } from '@/dominio/pedidos';
 import { CopiarLinkDeAcompanhamento } from './acompanhar';
 import { ResumoDaCompra } from './confirmacao';
@@ -49,6 +50,7 @@ export function PedidoDoCliente() {
           <div className="flex flex-wrap items-center gap-2">
             <StatusDoPedido pedido={p} />
             <SeloDeSituacao situacao={p.situacaoDoPagamento} tipo="pagamento" />
+            <span className="text-sm text-muted-foreground">Pagamento: {nomeDaForma(p.formaDePagamento)}</span>
           </div>
           <BotaoAcompanhar id={p.id} className="w-full sm:w-auto sm:justify-self-start" />
         </header>

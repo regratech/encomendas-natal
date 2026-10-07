@@ -69,8 +69,11 @@ export interface Repositorios {
   };
 }
 
+/** Chave dos produtos no navegador: a loja escuta mudanças nela feitas em outra aba (o ADM esgotou um produto, por exemplo). */
+export const CHAVE_DOS_PRODUTOS = 'encomendas:produtos';
+
 const CHAVES = {
-  produtos: 'encomendas:produtos',
+  produtos: CHAVE_DOS_PRODUTOS,
   embalagens: 'encomendas:embalagens',
   pedidos: 'encomendas:pedidos',
   ultimoNumero: 'encomendas:ultimo-numero',

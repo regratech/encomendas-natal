@@ -2,11 +2,11 @@ import { Search, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Alerta, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
-import { useEmbalagens, useProdutos } from '@/dados/consultas';
+import { useEmbalagens, useProdutosAoVivo } from '@/dados/consultas';
 import { CATEGORIAS, estaAVenda, type Categoria } from '@/dominio/produtos';
 import { cn } from '@/lib/utils';
 import { LinhaDoProduto } from './linha-do-produto';
-import { AVISO_DE_ESGOTADOS, useSacola } from './sacola';
+import { AVISO_DE_ESGOTADOS, MENSAGEM_ACABOU_DE_ESGOTAR, useSacola } from './sacola';
 
 /** Sem acento e em minúsculas: "pao" acha "Pão". */
 export function semAcento(texto: string): string {
@@ -18,9 +18,10 @@ export function semAcento(texto: string): string {
  * categoria, em linhas (nome, preço por unidade e Adicionar). Esgotados não aparecem.
  */
 export function Loja() {
-  const produtos = useProdutos();
+  // Relê a cada 15 s, ao voltar à janela e quando o ADM (outra aba) muda os produtos: esgotado some na hora.
+  const produtos = useProdutosAoVivo();
   const embalagens = useEmbalagens();
-  const { saiuEsgotado, dispensarAviso } = useSacola();
+  const { saiuEsgotado, esgotouAgora, dispensarAviso } = useSacola();
   const [busca, setBusca] = useState('');
   const [categoria, setCategoria] = useState<Categoria | null>(null);
   // O aviso de itens esgotados vale para esta visita à loja.
@@ -48,6 +49,7 @@ export function Loja() {
       {/* a loja mostra só a logo no topo; o título fica para leitores de tela */}
       <h1 className="sr-only">Produtos</h1>
       <div className="mx-auto max-w-3xl pt-5 sm:pt-8">
+        {esgotouAgora && <Alerta tipo="aviso">{MENSAGEM_ACABOU_DE_ESGOTAR}</Alerta>}
         {saiuEsgotado && <Alerta tipo="aviso">{AVISO_DE_ESGOTADOS}</Alerta>}
         {erro && <Alerta>Não foi possível carregar os produtos. Atualize a página para tentar de novo.</Alerta>}
         {!pronto && !erro && <Carregando texto="Carregando…" />}

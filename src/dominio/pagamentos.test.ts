@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { FORMAS_DE_PAGAMENTO, linkDoWhatsApp, mensagemOutraForma } from './pagamentos';
+import { FORMAS_DE_PAGAMENTO, linkDoWhatsApp, mensagemOutraForma, nomeDaForma } from './pagamentos';
 
 describe('pagamentos', () => {
-  it('só o PIX está ativo', () => {
-    expect(FORMAS_DE_PAGAMENTO.filter((f) => f.ativa).map((f) => f.id)).toEqual(['pix']);
+  it('só o PIX e "A combinar (WhatsApp)" estão ativos', () => {
+    expect(FORMAS_DE_PAGAMENTO.filter((f) => f.ativa).map((f) => f.id)).toEqual(['pix', 'a-combinar']);
+    expect(nomeDaForma('a-combinar')).toBe('A combinar (WhatsApp)');
+    expect(nomeDaForma('pix')).toBe('PIX');
   });
   it('mensagem do WhatsApp com pedido e valor', () => {
     expect(mensagemOutraForma('#0001', 328.8).replace(/\s/g, ' ')).toBe(

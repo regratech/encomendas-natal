@@ -6,7 +6,7 @@ import { useSessaoCliente } from '@/autenticacao/sessao';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { TrilhaDePassos } from '@/componentes/trilha-de-passos';
-import { useConfiguracao } from '@/dados/consultas';
+import { useConfiguracao, useProdutosAoVivo } from '@/dados/consultas';
 import { useRepositorios } from '@/dados/contexto';
 import { ErroDeAcesso } from '@/dados/repositorios';
 import type { EntregaDoPedido } from '@/dominio/agenda';
@@ -17,7 +17,7 @@ import { cn } from '@/lib/utils';
 import { PassoDados } from './passo-dados';
 import { PassoEntrega, type EscolhaDaEntrega } from './passo-entrega';
 import { PassoPagamento, type EscolhaDoPagamento } from './passo-pagamento';
-import { ResumoDosValores, useItensDaSacola, useSacola } from './sacola';
+import { MENSAGEM_ACABOU_DE_ESGOTAR, ResumoDosValores, useEsgotadosNoCatalogo, useItensDaSacola, useSacola } from './sacola';
 
 const PASSOS = [
   { numero: 1, nome: 'Seus dados' },
@@ -27,16 +27,13 @@ const PASSOS = [
 
 const ENDERECO_VAZIO: Endereco = { cep: '', logradouro: '', numero: '', complemento: '', bairro: '', cidade: '', uf: '' };
 
-/** Estado que o Finalizar deixa para a tela de encomenda recebida: o cliente escolheu combinar o pagamento pelo WhatsApp. */
-export interface EstadoDaConfirmacao {
-  outraForma?: boolean;
-}
-
 /** `/finalizar` (dentro de ExigeCliente): dados, entrega e pagamento; ao confirmar, registra o pedido sem marcar nada como pago. */
 export function Finalizar() {
   const { conta, atualizar } = useSessaoCliente();
   const { pedidos, configuracao: repositorioDaConfiguracao } = useRepositorios();
   const { limpar, definir, saiuEsgotado: saiuAoLerASacola } = useSacola();
+  const esgotadosNoCatalogo = useEsgotadosNoCatalogo();
+  useProdutosAoVivo();
   const { itens, subtotal, total, carregando: carregandoSacola, esgotados } = useItensDaSacola();
   const configuracao = useConfiguracao();
   const consultas = useQueryClient();
@@ -110,14 +107,24 @@ export function Finalizar() {
       }
       // Na retirada, o endereço guardado na conta fica como está.
       await atualizar({ ...conta, dados: dadosLimpos, ...(recebeEmCasa && { endereco }) });
-      // "Outras formas" também registra a encomenda aguardando pagamento: o combinado é feito no WhatsApp, e só o ADM
-      // confirma o pagamento. A forma guardada continua a única que o sistema conhece (PIX), que fica à disposição.
+      // Confere no catálogo guardado logo antes de registrar: a tela pode estar velha e um item ter esgotado agora.
+      const esgotadosAgora = await esgotadosNoCatalogo(itens.map((i) => i.produtoId));
+      if (esgotadosAgora.length) {
+        for (const id of esgotadosAgora) definir(id, 0);
+        if (esgotadosAgora.length === itens.length) setSaiuEsgotado(true);
+        void consultas.invalidateQueries({ queryKey: ['produtos'] });
+        setErro(MENSAGEM_ACABOU_DE_ESGOTAR);
+        setEnviando(false);
+        return;
+      }
+      // "Outras formas" registra a encomenda com a forma "A combinar (WhatsApp)", aguardando pagamento: o combinado é feito
+      // na conversa, e só o ADM confirma o pagamento.
       const pedido = await pedidos.criar({
         contaId: conta.id,
         itens,
         subtotal,
         total,
-        formaDePagamento: 'pix',
+        formaDePagamento: pagamento === 'outra' ? 'a-combinar' : 'pix',
         situacaoDoPagamento: 'Aguardando pagamento',
         situacaoDaEntrega: 'A preparar',
         dados: dadosLimpos,
@@ -125,8 +132,7 @@ export function Finalizar() {
         entrega,
       });
       concluido.current = true;
-      const estado: EstadoDaConfirmacao = { outraForma: pagamento === 'outra' };
-      navegar(`/pedido/${pedido.id}/recebido`, { replace: true, state: estado });
+      navegar(`/pedido/${pedido.id}/recebido`, { replace: true });
       limpar();
     } catch (falha) {
       void consultas.invalidateQueries({ queryKey: ['produtos'] }); // se algo esgotou, a sacola o tira (com aviso)

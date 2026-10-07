@@ -30,7 +30,7 @@ describe('ADM: menu lateral', () => {
     // o grupo da página atual vem aberto, com o item destacado; os outros fechados
     expect(menu().getByRole('button', { name: 'Pedidos' })).toHaveAttribute('aria-expanded', 'true');
     expect(menu().getByRole('button', { name: 'Cardápio' })).toHaveAttribute('aria-expanded', 'false');
-    expect(menu().getAllByRole('link').map((l) => l.textContent)).toEqual(['Todos os pedidos', 'Entregas', 'Lixeira', 'Relatório', 'Configurações']);
+    expect(menu().getAllByRole('link').map((l) => l.textContent)).toEqual(['Todos os pedidos', 'Entregas', 'Relatório', 'Configurações']);
     expect(menu().getByRole('link', { name: 'Todos os pedidos' })).toHaveAttribute('aria-current', 'page');
 
     // abrir Cardápio mostra Produtos, Receitas e Embalagens; Produção leva a Ingredientes e Lista de compras
@@ -84,7 +84,7 @@ describe('ADM: menu lateral', () => {
     expect(botao).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('Lixeira leva às pílulas com a Lixeira escolhida; voltar a Todos tira o destaque da Lixeira', async () => {
+  it('o menu não tem Lixeira; ?aba=lixeira ainda abre a pílula Lixeira e o menu destaca "Todos os pedidos"', async () => {
     const u = userEvent.setup();
     const repos = criarRepositoriosLocais(localStorage);
     const conta = await repos.contas.criar({ nome: 'Ana', sobrenome: 'Souza', email: 'ana@ex.com', senha: 'segredo1' });
@@ -99,15 +99,15 @@ describe('ADM: menu lateral', () => {
       dados: { nomeCompleto: 'Ana Souza', email: 'ana@ex.com', whatsapp: '(11) 98765-4321' },
     });
     await repos.pedidos.excluir(pedido.id);
-    renderizarApp('/adm/pedidos', { repositorios: repos });
+    renderizarApp('/adm/pedidos?aba=lixeira', { repositorios: repos });
     await entrarNoAdm(u);
-    await screen.findByRole('group', { name: 'Grupos de pedidos' });
-    await u.click(menu().getByRole('link', { name: 'Lixeira' }));
     expect(await screen.findByRole('button', { name: /Lixeira/, pressed: true })).toBeInTheDocument();
-    expect(menu().getByRole('link', { name: 'Lixeira' })).toHaveAttribute('aria-current', 'page');
+    expect(menu().queryByRole('link', { name: /Lixeira/ })).toBeNull();
+    expect(menu().getByRole('link', { name: 'Todos os pedidos' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('button', { name: /Restaurar/ })).toBeInTheDocument();
     await u.click(screen.getByRole('button', { name: /^Todos/ }));
     expect(menu().getByRole('link', { name: 'Todos os pedidos' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('button', { name: /Lixeira/, pressed: false })).toBeInTheDocument();
   });
 
   it('o ☰ abre o menu como painel; escolher um item navega e fecha o painel', async () => {

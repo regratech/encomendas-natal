@@ -7,10 +7,11 @@ import { useSacola } from './sacola';
 
 /**
  * Linha da lista da loja: o nome em destaque, a descrição (se houver) e "R$ x / unidade"; à direita, Adicionar, que vira
- * − n + quando está na sacola. Só recebe produtos à venda (esgotados não chegam à loja).
+ * − n + quando está na sacola. Só recebe produtos à venda (esgotados não chegam à loja); pôr ou aumentar relê o produto
+ * guardado antes (`adicionar`), para não pôr na sacola algo que acabou de esgotar.
  */
 export function LinhaDoProduto({ produto, embalagem }: { produto: Produto; embalagem?: Embalagem }) {
-  const { linhas, definir } = useSacola();
+  const { linhas, definir, adicionar } = useSacola();
   const linha = linhas.find((l) => l.produtoId === produto.id);
 
   return (
@@ -25,9 +26,9 @@ export function LinhaDoProduto({ produto, embalagem }: { produto: Produto; embal
       </div>
       <div className="flex w-[7.75rem] shrink-0 justify-end">
         {linha ? (
-          <CampoQuantidade compacto rotulo={produto.nome} valor={linha.quantidade} aoMudar={(n) => definir(produto.id, n)} />
+          <CampoQuantidade compacto rotulo={produto.nome} valor={linha.quantidade} aoMudar={(n) => (n > linha.quantidade ? void adicionar(produto.id, n) : definir(produto.id, n))} />
         ) : (
-          <Button variant="outline" className="h-10 w-full rounded-full border-primary/60 text-primary-forte hover:border-primary hover:bg-accent" onClick={() => definir(produto.id, 1)}>
+          <Button variant="outline" className="h-10 w-full rounded-full border-primary/60 text-primary-forte hover:border-primary hover:bg-accent" onClick={() => void adicionar(produto.id, 1)}>
             Adicionar
           </Button>
         )}

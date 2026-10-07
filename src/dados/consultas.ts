@@ -1,7 +1,9 @@
-import { useQuery, type QueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
 import { custoDoProduto, origemDoCusto, type OrigemDoCusto } from '@/dominio/custos';
 import type { Produto } from '@/dominio/produtos';
 import { useRepositorios } from './contexto';
+import { CHAVE_DOS_PRODUTOS } from './repositorios';
 
 export type ProdutoComCusto = Produto & { origemDoCusto: OrigemDoCusto };
 
@@ -9,9 +11,10 @@ export type ProdutoComCusto = Produto & { origemDoCusto: OrigemDoCusto };
  * Produtos com o custo em uso: o da planilha até um ingrediente usado pela receita ter preço editado; daí, o da receita.
  * O ADM invalida a chave ao salvar.
  */
-export function useProdutos() {
+export function useProdutos(opcoes: { refetchInterval?: number; refetchOnWindowFocus?: 'always' } = {}) {
   const r = useRepositorios();
   return useQuery({
+    ...opcoes,
     queryKey: ['produtos'],
     queryFn: async (): Promise<ProdutoComCusto[]> => {
       const [produtos, receitas, precos] = await Promise.all([r.produtos.listar(), r.receitas.listar(), r.precos.obter()]);
@@ -21,6 +24,25 @@ export function useProdutos() {
       });
     },
   });
+}
+
+/** De quanto em quanto tempo a loja e o Finalizar abertos releem os produtos (um esgotado some sem recarregar). */
+export const INTERVALO_DOS_PRODUTOS = 15_000;
+
+/**
+ * Produtos para telas abertas por muito tempo (loja e Finalizar): relê a cada 15 s, ao voltar para a janela e na hora
+ * em que outra aba (o ADM) muda os produtos guardados. Assim um esgotado some e um que voltou à venda reaparece.
+ */
+export function useProdutosAoVivo() {
+  const consultas = useQueryClient();
+  useEffect(() => {
+    const aoMudar = (e: StorageEvent) => {
+      if (e.key === null || e.key === CHAVE_DOS_PRODUTOS) void consultas.invalidateQueries({ queryKey: ['produtos'] });
+    };
+    window.addEventListener('storage', aoMudar);
+    return () => window.removeEventListener('storage', aoMudar);
+  }, [consultas]);
+  return useProdutos({ refetchInterval: INTERVALO_DOS_PRODUTOS, refetchOnWindowFocus: 'always' });
 }
 
 /** Preços de ingredientes editados (nome normalizado → preço/kg). */
