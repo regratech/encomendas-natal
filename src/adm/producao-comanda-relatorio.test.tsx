@@ -43,18 +43,21 @@ const itemAtual = () => within(screen.getByRole('navigation', { name: 'Áreas da
 
 /** O produto na lista do dia, e o painel de ingredientes dele (aberto pelo botão do produto). */
 const produtoNaLista = (nome: RegExp) => within(screen.getByRole('list', { name: 'Produtos' })).getByRole('listitem', { name: nome });
+/** Clicar no produto abre a janela dele (não expande a lista); devolve a tabela de ingredientes da janela. */
 async function abrirProduto(u: Usuario, nome: RegExp) {
-  await u.click(within(produtoNaLista(nome)).getByRole('button', { expanded: false }));
-  return within(produtoNaLista(nome)).getByRole('table', { name: /^Ingredientes necessários/ });
+  await u.click(within(produtoNaLista(nome)).getByRole('button'));
+  return within(await screen.findByRole('dialog', { name: nome })).getByRole('table', { name: /^Ingredientes necessários/ });
 }
 
 describe('ADM: Produção', () => {
-  it('no menu, Produção → Ingredientes fica destacado; lista os produtos da data e, ao abrir um, os ingredientes só dele', async () => {
+  it('no menu, Produção → Ingredientes fica destacado; lista os produtos de todos os pedidos não entregues, sem data nem filtro de pagamento', async () => {
     const u = userEvent.setup();
     const repos = criarRepositoriosLocais(localStorage);
     await criarPedido(repos);
     await criarPedido(repos, { itens: [{ ...LIMAO, modo: 'unidades', quantidade: 1, precoAplicado: 100, valor: 100 }], situacaoDoPagamento: 'Confirmado' });
     await criarPedido(repos, { itens: [{ ...ALHO, modo: 'unidades', quantidade: 3, precoAplicado: 100, valor: 300 }], entrega: { tipo: 'entrega', data: '2026-12-31' } });
+    await criarPedido(repos, { entrega: undefined, situacaoDaEntrega: 'Pronto' });
+    await criarPedido(repos, { itens: [{ ...LIMAO, modo: 'unidades', quantidade: 5, precoAplicado: 100, valor: 500 }], situacaoDaEntrega: 'Entregue' });
     const excluido = await criarPedido(repos, { itens: [{ ...LIMAO, modo: 'unidades', quantidade: 9, precoAplicado: 100, valor: 900 }] });
     await repos.pedidos.excluir(excluido.id);
     renderizarApp('/adm/producao', { repositorios: repos });
@@ -63,34 +66,26 @@ describe('ADM: Produção', () => {
     expect(await screen.findByRole('heading', { name: 'Produção', level: 1 })).toBeInTheDocument();
     expect(itemAtual()).toHaveTextContent('Ingredientes');
 
-    // começa na próxima data com pedidos (24/12), sem o pedido da lixeira
-    const data = screen.getByLabelText('Data') as HTMLSelectElement;
-    expect(data.value).toBe('2026-12-24');
+    // sem campo de data nem "Só pagamento confirmado": entram as duas datas, o sem data e o não pago; fora a lixeira e o entregue
     await screen.findByRole('list', { name: 'Produtos' });
-    expect(within(produtoNaLista(/Torta de Limão/)).getByText('2 unidades · 2 pedidos')).toBeInTheDocument();
-    expect(within(screen.getByRole('list', { name: 'Produtos' })).queryByText(/Alho Poró/)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Data')).not.toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: 'Só pagamento confirmado' })).not.toBeInTheDocument();
+    expect(within(produtoNaLista(/Torta de Limão/)).getByText('3 unidades · 3 pedidos')).toBeInTheDocument();
+    expect(within(produtoNaLista(/Alho Poró/)).getByText('3 unidades · 1 pedido')).toBeInTheDocument();
 
-    // fechado, os ingredientes não aparecem; aberto, 2 tortas de 1.050 g de uma receita de 1.800 g: açúcar 560 g, claras 140 g
+    // na página, só a lista de produtos; a janela do produto mostra, 3 tortas de 1.050 g de uma receita de 1.800 g: açúcar 840 g, claras 210 g
     expect(screen.queryByRole('table', { name: /Ingredientes necessários/ })).not.toBeInTheDocument();
     const ingredientes = await abrirProduto(u, /Torta de Limão/);
-    expect(within(produtoNaLista(/Torta de Limão/)).getByRole('heading', { name: 'Ingredientes necessários' })).toBeInTheDocument();
-    expect(within(within(ingredientes).getByRole('row', { name: /Açúcar refinado/ })).getByText('560 g')).toBeInTheDocument();
-    expect(within(within(ingredientes).getByRole('row', { name: /Claras/ })).getByText('140 g')).toBeInTheDocument();
-    expect(within(produtoNaLista(/Torta de Limão/)).getByText(/Custo estimado:/)).toBeInTheDocument();
-    expect(screen.getByText(/Custo estimado do dia:/)).toBeInTheDocument();
+    expect(within(screen.getByRole('dialog')).getByRole('heading', { name: 'Ingredientes necessários' })).toBeInTheDocument();
+    expect(within(within(ingredientes).getByRole('row', { name: /Açúcar refinado/ })).getByText('840 g')).toBeInTheDocument();
+    expect(within(within(ingredientes).getByRole('row', { name: /Claras/ })).getByText('210 g')).toBeInTheDocument();
+    expect(within(screen.getByRole('dialog')).getByText(/Custo estimado:/)).toBeInTheDocument();
+    expect(screen.getByText(/Custo estimado total:/)).toBeInTheDocument();
 
-    // só pagamento confirmado: 1 torta (o produto continua aberto)
-    await u.click(screen.getByRole('checkbox', { name: 'Só pagamento confirmado' }));
-    expect(within(produtoNaLista(/Torta de Limão/)).getByText('1 unidade · 1 pedido')).toBeInTheDocument();
-    const umaTorta = within(produtoNaLista(/Torta de Limão/)).getByRole('table', { name: /Ingredientes necessários/ });
-    expect(within(within(umaTorta).getByRole('row', { name: /Açúcar refinado/ })).getByText('280 g')).toBeInTheDocument();
-
-    // fechar esconde; outra data
-    await u.click(within(produtoNaLista(/Torta de Limão/)).getByRole('button', { expanded: true }));
-    expect(screen.queryByRole('table', { name: /Ingredientes necessários/ })).not.toBeInTheDocument();
-    await u.click(screen.getByRole('checkbox', { name: 'Só pagamento confirmado' }));
-    await u.selectOptions(data, '2026-12-31');
-    expect(produtoNaLista(/Alho Poró/)).toBeInTheDocument();
+    // Fechar (rodapé) fecha a janela
+    const fechar = within(screen.getByRole('dialog')).getAllByRole('button', { name: 'Fechar' });
+    await u.click(fechar[fechar.length - 1]);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Imprimir' })).toBeInTheDocument();
   });
 
@@ -105,26 +100,20 @@ describe('ADM: Produção', () => {
     expect(within(produtoNaLista(/Torta de Limão/)).getByText('2 unidades · 20 pessoas · 2 pedidos')).toBeInTheDocument();
     // só as 2 unidades entram: açúcar 560 g, igual ao pedido sem a linha por pessoa
     const ingredientes = await abrirProduto(u, /Torta de Limão/);
-    expect(within(produtoNaLista(/Torta de Limão/)).getByText('Pedidos antigos por pessoa ficam fora da lista de compras.')).toBeInTheDocument();
+    expect(within(screen.getByRole('dialog')).getByText('Pedidos antigos por pessoa ficam fora da lista de compras.')).toBeInTheDocument();
     expect(within(within(ingredientes).getByRole('row', { name: /Açúcar refinado/ })).getByText('560 g')).toBeInTheDocument();
   });
 
-  it('as datas vêm só dos pedidos (nem da agenda, nem da lixeira); "Sem data" junta os sem data; sem nada, avisa', async () => {
+  it('sem pedido para produzir (só na lixeira ou já entregue), avisa', async () => {
     const u = userEvent.setup();
     const repos = criarRepositoriosLocais(localStorage);
-    await criarPedido(repos, { entrega: undefined });
-    const excluido = await criarPedido(repos, { entrega: { tipo: 'entrega', data: '2026-12-22' } });
+    await criarPedido(repos, { situacaoDaEntrega: 'Entregue' });
+    const excluido = await criarPedido(repos, { entrega: undefined });
     await repos.pedidos.excluir(excluido.id);
-    // uma agenda antiga guardada não traz datas
-    localStorage.setItem('encomendas:agenda', JSON.stringify({ enderecoRetirada: '', datas: [{ id: 'd', data: '2026-12-23', horarios: [], tipos: ['entrega'] }] }));
     renderizarApp('/adm/producao', { repositorios: repos });
     await entrarNoAdm(u);
-    const data = (await screen.findByLabelText('Data')) as HTMLSelectElement;
-    expect(within(data).getAllByRole('option').map((o) => o.textContent)).toEqual(['Sem data']);
-    expect(data.value).toBe('sem-data');
-    expect(produtoNaLista(/Torta de Limão/)).toBeInTheDocument();
-    await u.click(screen.getByRole('checkbox', { name: 'Só pagamento confirmado' }));
-    expect(screen.getByText('Nenhum pedido para esta data.')).toBeInTheDocument();
+    expect(await screen.findByText('Nenhum pedido para produzir.')).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Produtos' })).not.toBeInTheDocument();
   });
 });
 
