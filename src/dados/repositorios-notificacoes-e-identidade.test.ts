@@ -137,6 +137,39 @@ describe('notificações gravadas pelo servidor quando o pedido muda de situaç�
     expect((await repos.notificacoes.listar())[0].texto).toContain('Retirada em:\nRua do Buffet, 100\nCentro · São Paulo/SP · CEP 01001-000');
   });
 
+  it('pedido de retirada, pelo servidor: avisa no "Pronto" e no "Entregue" (como retirado), nunca no "Em transporte"; um pedido só ou em lote', async () => {
+    const { repos } = servidor();
+    const retirada = { ...novo, endereco: undefined, entrega: { tipo: 'retirada' as const, enderecoRetirada: 'Rua do Buffet, 100' } };
+    const a = await repos.pedidos.criar(retirada);
+    const b = await repos.pedidos.criar(retirada);
+    const deEntrega = await repos.pedidos.criar({ ...novo });
+    const ids = [a.id, b.id, deEntrega.id];
+    await repos.pedidos.mudarEmLote({ ids, campo: 'situacaoDoPagamento', valor: 'Confirmado' });
+
+    const pago = (await repos.pedidos.obter(a.id))!;
+    await repos.pedidos.salvar({ ...pago, situacaoDaEntrega: 'Pronto' });
+    await repos.pedidos.salvar({ ...pago, situacaoDaEntrega: 'Em preparação' });
+    await repos.pedidos.salvar({ ...pago, situacaoDaEntrega: 'Pronto' }); // de novo: não repete
+    await repos.pedidos.salvar({ ...pago, situacaoDaEntrega: 'Em transporte' }); // na retirada não avisa
+    await repos.pedidos.salvar({ ...pago, situacaoDaEntrega: 'Entregue' });
+    const doA = await repos.notificacoes.doPedido(a.id);
+    expect(doA.map((n) => [n.evento, n.assunto])).toEqual([
+      ['entregue', 'Pedido #5400: retirado'],
+      ['pronto-para-retirada', 'Pedido #5400: pronto para retirada'],
+      ['pagamento-confirmado', 'Pedido #5400: pagamento confirmado'],
+    ]);
+    expect(doA[0].texto).toBe('Olá, Ana Souza.\n\nSeu pedido #5400 foi retirado.');
+    expect(doA[1].texto).toBe('Olá, Ana Souza.\n\nSeu pedido #5400 está pronto para retirada.\n\nRetirada em:\nRua do Buffet, 100\n\nPreferência de horário informada: Tarde');
+    expect(doA.map((n) => n.assunto + n.texto).join(' ')).not.toMatch(/transporte|entregue/i);
+
+    // em lote: "Pronto" avisa só o de retirada; "Em transporte" avisa só o de entrega
+    await repos.pedidos.mudarEmLote({ ids: [b.id, deEntrega.id], campo: 'situacaoDaEntrega', valor: 'Pronto' });
+    await repos.pedidos.mudarEmLote({ ids: [b.id, deEntrega.id], campo: 'situacaoDaEntrega', valor: 'Em transporte' });
+    expect((await repos.notificacoes.doPedido(b.id)).map((n) => n.evento)).toEqual(['pronto-para-retirada', 'pagamento-confirmado']);
+    expect((await repos.notificacoes.doPedido(deEntrega.id)).map((n) => n.evento)).toEqual(['em-transporte', 'pagamento-confirmado']);
+    expect((await repos.notificacoes.listar()).every((n) => n.situacao === 'pendente' && n.tentativas === 0)).toBe(true);
+  });
+
   it('o encaixe do serviço de verdade: com um enviador ligado, a notificação nova é enviada uma vez e fica "enviado" ou "falhou"', async () => {
     const enviar = vi.fn<EnviadorDeEmail['enviar']>().mockResolvedValueOnce({ enviado: true }).mockResolvedValueOnce({ enviado: false, motivo: 'Endereço Recusado' });
     const repos = criarRepositoriosLocais(criarArmazenamento(), { enviador: { ligado: true, enviar } });

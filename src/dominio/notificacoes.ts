@@ -8,6 +8,10 @@
  *  - preparo iniciado      (situação da entrega vira "Em preparação")
  *  - em transporte         (situação da entrega vira "Em transporte")
  *  - entregue              (situação da entrega vira "Entregue")
+ * Pedido de RETIRADA tem as suas próprias palavras (decisão da dona): nunca "em transporte" nem "foi entregue".
+ *  - pronto para retirada  (situação vira "Pronto"; só na retirada: na entrega, "Pronto" não avisa)
+ *  - "Em transporte" não avisa na retirada
+ *  - "Entregue" vira "Seu pedido foi retirado."
  * Não existe situação de pedido cancelado no sistema (a lixeira não é um cancelamento): por isso não há aviso de
  * cancelamento.
  *
@@ -23,12 +27,13 @@ import { formatarEndereco } from './contas';
 import { numeroDoPedido, type Pedido } from './pedidos';
 import { rotuloDoHorario } from './recebimento';
 
-export const EVENTOS_DE_NOTIFICACAO = ['pagamento-confirmado', 'preparo-iniciado', 'em-transporte', 'entregue'] as const;
+export const EVENTOS_DE_NOTIFICACAO = ['pagamento-confirmado', 'preparo-iniciado', 'pronto-para-retirada', 'em-transporte', 'entregue'] as const;
 export type EventoDeNotificacao = (typeof EVENTOS_DE_NOTIFICACAO)[number];
 
 export const NOME_DO_EVENTO: Record<EventoDeNotificacao, string> = {
   'pagamento-confirmado': 'Pagamento Confirmado',
   'preparo-iniciado': 'Preparo Iniciado',
+  'pronto-para-retirada': 'Pronto Para Retirada',
   'em-transporte': 'Em Transporte',
   entregue: 'Entregue',
 };
@@ -95,21 +100,31 @@ export const enviadorDesligado: EnviadorDeEmail = {
 };
 
 type Situacoes = Pick<Pedido, 'situacaoDoPagamento' | 'situacaoDaEntrega'>;
+/** O pedido depois da mudança: as situações e como ele é recebido (entrega ou retirada). */
+type SituacoesComRecebimento = Situacoes & { entrega?: Pick<NonNullable<Pedido['entrega']>, 'tipo'> };
 
-const DA_ENTREGA: Partial<Record<Pedido['situacaoDaEntrega'], EventoDeNotificacao>> = {
+const NA_ENTREGA: Partial<Record<Pedido['situacaoDaEntrega'], EventoDeNotificacao>> = {
   'Em preparação': 'preparo-iniciado',
   'Em transporte': 'em-transporte',
   Entregue: 'entregue',
 };
+/** Na retirada: "Pronto" avisa que pode buscar, "Em transporte" não avisa e "Entregue" avisa (com outras palavras). */
+const NA_RETIRADA: Partial<Record<Pedido['situacaoDaEntrega'], EventoDeNotificacao>> = {
+  'Em preparação': 'preparo-iniciado',
+  Pronto: 'pronto-para-retirada',
+  Entregue: 'entregue',
+};
+const ehRetirada = (p: { entrega?: { tipo?: string } }) => p.entrega?.tipo === 'retirada';
 
 /**
  * Os avisos que uma mudança de situação pede: só quando a situação MUDOU para uma das que avisam (gravar de novo o
  * mesmo pedido não pede nada). Quando o pagamento confirmado leva junto o pedido para "Em preparação", volta só o aviso
  * do pagamento, com `tambem: ['preparo-iniciado']`.
  */
-export function eventosDaMudanca(antes: Situacoes, depois: Situacoes): { evento: EventoDeNotificacao; tambem?: EventoDeNotificacao[] }[] {
+export function eventosDaMudanca(antes: Situacoes, depois: SituacoesComRecebimento): { evento: EventoDeNotificacao; tambem?: EventoDeNotificacao[] }[] {
   const pagou = antes.situacaoDoPagamento !== 'Confirmado' && depois.situacaoDoPagamento === 'Confirmado';
-  const daEntrega = antes.situacaoDaEntrega !== depois.situacaoDaEntrega ? DA_ENTREGA[depois.situacaoDaEntrega] : undefined;
+  const tabela = ehRetirada(depois) ? NA_RETIRADA : NA_ENTREGA;
+  const daEntrega = antes.situacaoDaEntrega !== depois.situacaoDaEntrega ? tabela[depois.situacaoDaEntrega] : undefined;
   if (pagou && daEntrega === 'preparo-iniciado') return [{ evento: 'pagamento-confirmado', tambem: ['preparo-iniciado'] }];
   return [...(pagou ? [{ evento: 'pagamento-confirmado' as const }] : []), ...(daEntrega ? [{ evento: daEntrega }] : [])];
 }
@@ -123,17 +138,19 @@ export interface ContextoDaMensagem {
 const ASSUNTO: Record<EventoDeNotificacao, string> = {
   'pagamento-confirmado': 'pagamento confirmado',
   'preparo-iniciado': 'em preparação',
+  'pronto-para-retirada': 'pronto para retirada',
   'em-transporte': 'em transporte',
   entregue: 'entregue',
 };
 
-/** A frase que conta o que mudou. */
-function atualizacao(numero: string, evento: EventoDeNotificacao, tambem: readonly EventoDeNotificacao[]): string {
+/** A frase que conta o que mudou. Na retirada, "entregue" é "retirado". */
+function atualizacao(numero: string, evento: EventoDeNotificacao, tambem: readonly EventoDeNotificacao[], retirada: boolean): string {
   if (evento === 'pagamento-confirmado')
     return `O pagamento do seu pedido ${numero} foi confirmado.${tambem.includes('preparo-iniciado') ? ' O pedido entrou em preparação.' : ''}`;
   if (evento === 'preparo-iniciado') return `Seu pedido ${numero} entrou em preparação.`;
+  if (evento === 'pronto-para-retirada') return `Seu pedido ${numero} está pronto para retirada.`;
   if (evento === 'em-transporte') return `Seu pedido ${numero} está em transporte.`;
-  return `Seu pedido ${numero} foi entregue.`;
+  return retirada ? `Seu pedido ${numero} foi retirado.` : `Seu pedido ${numero} foi entregue.`;
 }
 
 /**
@@ -166,8 +183,9 @@ export function mensagemDoEvento(
 ): { assunto: string; texto: string } {
   const numero = numeroDoPedido(p.numero);
   const nome = p.dados?.nomeCompleto?.trim();
-  const blocos = [nome ? `Olá, ${nome}.` : 'Olá.', atualizacao(numero, evento, tambem), ...(evento === 'entregue' ? [] : linhasDoRecebimento(p, contexto))];
-  return { assunto: `Pedido ${numero}: ${ASSUNTO[evento]}`, texto: blocos.join('\n\n') };
+  const retirada = ehRetirada(p);
+  const blocos = [nome ? `Olá, ${nome}.` : 'Olá.', atualizacao(numero, evento, tambem, retirada), ...(evento === 'entregue' ? [] : linhasDoRecebimento(p, contexto))];
+  return { assunto: `Pedido ${numero}: ${evento === 'entregue' && retirada ? 'retirado' : ASSUNTO[evento]}`, texto: blocos.join('\n\n') };
 }
 
 export const idDaNotificacao = (pedidoId: string, evento: EventoDeNotificacao) => `${pedidoId}:${evento}`;

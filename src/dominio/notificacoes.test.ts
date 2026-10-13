@@ -57,6 +57,45 @@ describe('avisos que uma mudança de situação pede', () => {
   });
 });
 
+describe('pedido de retirada: palavras próprias', () => {
+  const retirada = { entrega: { tipo: 'retirada' } } as const;
+  const base = { situacaoDoPagamento: 'Confirmado', situacaoDaEntrega: 'Em preparação' } as const;
+
+  it('"Pronto" avisa que está pronto para retirada (só na retirada); "Em transporte" não avisa; "Entregue" avisa', () => {
+    expect(eventosDaMudanca(base, { ...base, ...retirada, situacaoDaEntrega: 'Pronto' })).toEqual([{ evento: 'pronto-para-retirada' }]);
+    expect(eventosDaMudanca(base, { ...base, ...retirada, situacaoDaEntrega: 'Em transporte' })).toEqual([]);
+    expect(eventosDaMudanca(base, { ...base, ...retirada, situacaoDaEntrega: 'Entregue' })).toEqual([{ evento: 'entregue' }]);
+    expect(eventosDaMudanca({ ...base, situacaoDaEntrega: 'A preparar' }, { ...base, ...retirada })).toEqual([{ evento: 'preparo-iniciado' }]);
+    // na entrega nada muda: "Pronto" continua sem avisar
+    expect(eventosDaMudanca(base, { ...base, entrega: { tipo: 'entrega' }, situacaoDaEntrega: 'Pronto' })).toEqual([]);
+    expect(eventosDaMudanca(base, { ...base, entrega: { tipo: 'entrega' }, situacaoDaEntrega: 'Em transporte' })).toEqual([{ evento: 'em-transporte' }]);
+  });
+
+  it('os textos: pronto para retirada (com o endereço e a preferência de horário) e retirado; nunca "em transporte" nem "foi entregue"', () => {
+    const p = pedido({ endereco: undefined, entrega: { tipo: 'retirada', enderecoRetirada: 'Rua do Buffet, 100\nCentro' }, horarioParaReceber: { periodo: 'tarde' }, responsavelPeloRecebimento: undefined });
+    expect(mensagemDoEvento(p, 'pronto-para-retirada')).toEqual({
+      assunto: 'Pedido #5400: pronto para retirada',
+      texto: 'Olá, Ana Souza.\n\nSeu pedido #5400 está pronto para retirada.\n\nRetirada em:\nRua do Buffet, 100\nCentro\n\nPreferência de horário informada: Tarde',
+    });
+    expect(mensagemDoEvento({ ...p, horarioParaReceber: undefined }, 'pronto-para-retirada').texto).toBe('Olá, Ana Souza.\n\nSeu pedido #5400 está pronto para retirada.\n\nRetirada em:\nRua do Buffet, 100\nCentro');
+    expect(mensagemDoEvento(p, 'entregue')).toEqual({ assunto: 'Pedido #5400: retirado', texto: 'Olá, Ana Souza.\n\nSeu pedido #5400 foi retirado.' });
+    for (const evento of ['pagamento-confirmado', 'preparo-iniciado', 'pronto-para-retirada', 'entregue'] as const) {
+      const { assunto, texto } = mensagemDoEvento(p, evento);
+      expect(assunto + texto).not.toMatch(/transporte|entregue|Entrega em/i);
+    }
+  });
+
+  it('um aviso de cada por pedido: pronto, voltar e ficar pronto de novo não repete', () => {
+    const p = pedido({ situacaoDoPagamento: 'Confirmado', situacaoDaEntrega: 'Em preparação', endereco: undefined, entrega: { tipo: 'retirada' } });
+    const pronto = { ...p, situacaoDaEntrega: 'Pronto' as const };
+    const primeira = registrarNotificacoes([], p, pronto, { agora: AGORA });
+    expect(primeira.novas.map((n) => n.id)).toEqual(['p1:pronto-para-retirada']);
+    expect(registrarNotificacoes(primeira.lista, p, pronto, { agora: AGORA }).novas).toEqual([]);
+    const retirado = registrarNotificacoes(primeira.lista, pronto, { ...p, situacaoDaEntrega: 'Entregue' }, { agora: AGORA });
+    expect(retirado.novas.map((n) => [n.evento, n.assunto])).toEqual([['entregue', 'Pedido #5400: retirado']]);
+  });
+});
+
 describe('texto das mensagens', () => {
   it('traz o número do pedido, a atualização, a entrega, a preferência de horário e quem recebe; nenhum valor em dinheiro', () => {
     const { assunto, texto } = mensagemDoEvento(pedido(), 'pagamento-confirmado', {}, ['preparo-iniciado']);
