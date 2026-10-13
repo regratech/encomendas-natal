@@ -65,9 +65,13 @@ export function textoDoResultado(r: ResultadoDaSemente): string {
   if (!g) partes.push(`Insumos da planilha: arquivo ${ARQUIVO_DOS_INSUMOS} não encontrado.`);
   else {
     partes.push(
-      `Insumos da planilha: ${g.total} linhas, ${g.preparosDaCasa.length} preparos da casa (de fora), ${g.criados} criados, ${g.unidos.length} unidos a insumos que já existiam, ${g.jaRegistrados} já registrados, ` +
+      `Insumos da planilha: ${g.total} linhas, ${g.preparosDaCasa.length} preparos da casa (de fora), ${g.removidos.length} retirados do cadastro, ${g.criados} criados, ${g.unidos.length} unidos a insumos que já existiam, ${g.jaRegistrados} já registrados, ` +
         `${g.repetidos.length} nomes repetidos (de fora), ${g.semUnidade.length} sem unidade (de fora). O cadastro tem ${g.noCadastro} insumos (${g.dasReceitas} em "Itens Das Receitas").`,
     );
+    if (g.removidos.length) partes.push(`  Retirados do cadastro (itens da casa que um registro anterior tinha criado, sem movimentação, sem saldo e sem preço da dona):\n${nomes(g.removidos)}`);
+    if (g.excluidosMantidos.length) partes.push(`  Itens da casa que continuam no cadastro (não foram retirados):\n${g.excluidosMantidos.map((l) => `    ${l.nome}${l.codigo ? ` (${l.codigo})` : ''}: ${l.motivo}`).join('\n')}`);
+    if (g.fcDaDona.length) partes.push(`  FC vazio na planilha, registrado com FC 1 por decisão da dona (${g.fcDaDona.length}):\n${nomes(g.fcDaDona)}`);
+    if (g.categoriasCorrigidas.length) partes.push(`  Categorias com o nome corrigido:\n${g.categoriasCorrigidas.map((c) => `    ${c.de} → ${c.para}: ${c.insumos} insumos`).join('\n')}`);
     if (g.unidos.length) partes.push(`  Unidos (o insumo que já existia recebeu código, FC e categoria):\n${nomes(g.unidos)}`);
     const diferentes = g.unidos.filter((u) => u.unidadeDoInsumo !== u.unidadeDaPlanilha);
     if (diferentes.length)
@@ -76,7 +80,7 @@ export function textoDoResultado(r: ResultadoDaSemente): string {
     if (g.preparosDaCasa.length) {
       const porCategoria = new Map<string, number>();
       for (const l of g.preparosDaCasa) {
-        const grupo = l.categoria || 'Sem categoria, com o nome começando por "18º -"';
+        const grupo = /^18º/.test(l.nome) && l.categoria !== '18º MICRO' ? 'Nome começando por "18º"' : l.categoria;
         porCategoria.set(grupo, (porCategoria.get(grupo) ?? 0) + 1);
       }
       partes.push(`  Preparos da casa, de fora por decisão da dona:\n${[...porCategoria].map(([c, n]) => `    ${c}: ${n}`).join('\n')}`);

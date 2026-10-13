@@ -49,6 +49,57 @@ describe('insumos da planilha e preços de base ao ligar o servidor (e em `npm r
     expect((await repos.insumos.listar()).find((i) => i.nome === 'Penne')).toMatchObject({ precoPorEmbalagem: 7.77, precoDefinido: true });
   });
 
+  it('ao ligar sobre dados de um registro anterior: tira o item "18º" que ele mesmo criou, põe FC 1 na bebida, corrige "LATICÍNEOS" e não repete nada na vez seguinte', async () => {
+    const armazenamento = criarArmazenamento();
+    const repos = criarRepositoriosLocais(armazenamento);
+    // como o registro anterior deixou: os "18º" de BOVINO e AVES entravam, a bebida ficava "Sem FC" e a categoria vinha com o erro da planilha
+    const antigos = [
+      { linha: 1, codigo: 'X1', nome: 'Bife Antigo', categoria: 'BOVINO', subcategoria: null, unidade: 'und', embalagem: null, fc: 1 },
+      { linha: 2, codigo: null, nome: 'Iscas Antigas', categoria: 'AVES', subcategoria: null, unidade: 'kg', embalagem: null, fc: 1 },
+      { linha: 3, codigo: 'MPBN105', nome: 'Gelo Escama', categoria: 'BEBIDAS NÃO ALC CONGELADA', subcategoria: null, unidade: 'und', embalagem: 'Pacote', fc: 0 },
+      { linha: 4, codigo: 'MPLT001', nome: 'Coalhada Seca Da Planilha', categoria: 'QUEIJOS', subcategoria: null, unidade: 'L', embalagem: null, fc: 1 },
+    ];
+    await repos.insumos.registrarDaPlanilha(antigos as never);
+    const renomeado: Record<string, object> = {
+      'Bife Antigo': { nome: '18º - Bife de Contra-filé 90g', codigo: 'SMPB033' },
+      'Iscas Antigas': { nome: '18º - Iscas de Frango 130g' },
+      'Coalhada Seca Da Planilha': { categoria: 'LATICÍNEOS' },
+    };
+    armazenamento.setItem('encomendas:insumos', JSON.stringify((await repos.insumos.listar()).map((i) => ({ ...i, ...renomeado[i.nome] }))));
+    const iscas = (await repos.insumos.listar()).find((i) => i.nome === '18º - Iscas de Frango 130g')!;
+    await repos.estoque.lancar({ alvo: 'insumo', alvoId: iscas.id, tipo: 'compra', quantidade: 1, chaveDaOperacao: 'compra-das-iscas' });
+
+    const pasta = origem(
+      [
+        { linha: 3288, codigo: 'SMPB033', nome: '18º - Bife de Contra-filé 90g', categoria: 'BOVINO', subcategoria: 'PROTEÍNAS BOVINAS', unidade: 'und', embalagem: null, fc: 1 },
+        { linha: 3357, codigo: null, nome: '18º - Iscas de Frango 130g', categoria: 'AVES', subcategoria: 'PROTEÍNAS AVES', unidade: 'kg', embalagem: null, fc: 1 },
+        { linha: 206, codigo: 'MPBN105', nome: 'Gelo Escama', categoria: 'BEBIDAS NÃO ALC CONGELADA', subcategoria: null, unidade: 'und', embalagem: 'Pacote', fc: null },
+        { linha: 700, codigo: 'MPLT001', nome: 'Coalhada Seca Da Planilha', categoria: 'LATICÍNEOS', subcategoria: null, unidade: 'L', embalagem: null, fc: 1 },
+      ],
+      { 'a.json': [{ codigo: 'SMPB033', nome: '18º - Bife de Contra-filé 90g', preco: 6.07, unidade: 'und', fonte: 'Mercado Central', data: '2026-10-13' }, { codigo: 'MPLT001', nome: 'Coalhada Seca Da Planilha', preco: 30, unidade: 'L', fonte: 'Mercado Central', data: '2026-10-13' }] },
+    );
+    const primeiro = await semearInsumos(armazenamento, pasta);
+    const depois = await repos.insumos.listar();
+    const doNome = (nome: string) => depois.find((i) => i.nome === nome);
+    expect(doNome('18º - Bife de Contra-filé 90g')).toBeUndefined(); // criado pelo registro e nunca mexido: saiu
+    expect(doNome('18º - Iscas de Frango 130g')).toMatchObject({ id: iscas.id, saldo: 1 }); // tem movimentação: fica
+    expect(doNome('Gelo Escama')).toMatchObject({ fc: 1 });
+    expect(doNome('Coalhada Seca Da Planilha')).toMatchObject({ categoria: 'LATICÍNIOS', precoPorEmbalagem: 30, precoDeBase: { fonte: 'Mercado Central', data: '2026-10-13' } });
+    expect(primeiro.registro).toMatchObject({ criados: 0, removidos: [{ nome: '18º - Bife de Contra-filé 90g' }], excluidosMantidos: [{ nome: '18º - Iscas de Frango 130g', motivo: 'Tem movimentação de estoque' }] });
+    expect(primeiro.precos[0].relatorio?.semInsumo.map((s) => s.nome)).toEqual(['18º - Bife de Contra-filé 90g']); // o preço do item retirado não o traz de volta
+    const texto = textoDoResultado(primeiro);
+    expect(texto).toContain('1 retirados do cadastro');
+    expect(texto).toContain('18º - Iscas de Frango 130g: Tem movimentação de estoque');
+    expect(texto).toContain('LATICÍNEOS → LATICÍNIOS: 1 insumos');
+    expect(texto).toContain('registrado com FC 1 por decisão da dona (1)');
+
+    const guardado = armazenamento.getItem('encomendas:insumos');
+    const segundo = await semearInsumos(armazenamento, pasta);
+    expect(armazenamento.getItem('encomendas:insumos')).toBe(guardado);
+    expect(segundo.registro).toMatchObject({ criados: 0, removidos: [], categoriasCorrigidas: [], excluidosMantidos: [{ nome: '18º - Iscas de Frango 130g' }] });
+    expect(await repos.estoque.conferir()).toEqual([]);
+  });
+
   it('sem a planilha e sem a pasta de preços, não faz nada; arquivo de preços estragado é relatado e não impede os outros', async () => {
     const armazenamento = criarArmazenamento();
     const vazio = await semearInsumos(armazenamento, origem(null));

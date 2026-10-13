@@ -1,4 +1,26 @@
 /**
+ * PENDENTE (decisão da dona de 13/10/2026): as notificações por e-mail ficam para depois. Tudo o que foi construído
+ * (os textos, a fila, a interface do enviador e as telas) continua aqui, DORMINDO, atrás de uma chave só:
+ * `NOTIFICACOES_POR_EMAIL_LIGADAS`, logo abaixo. Com ela em `false`, nenhuma tela mostra "Notificações Por E-mail", a
+ * página `/adm/configuracoes/notificacoes` não existe e o sistema NÃO guarda aviso nenhum quando um pedido muda de
+ * situação (a chave `encomendas:notificacoes` nem é escrita).
+ *
+ * O que é preciso para ligar:
+ *  1. Escolher o provedor de envio (por exemplo Resend, Brevo, Amazon SES ou o SMTP de um e-mail do buffet).
+ *  2. Ter a chave de API do provedor, guardada só no servidor (variáveis de ambiente; ver `server/enviador-de-email.ts`).
+ *  3. Ter um endereço de remetente num domínio do buffet verificado no provedor (SPF e DKIM).
+ *  4. A dona decidir se "pagamento confirmado" e "preparo iniciado" saem em UM e-mail só (como está escrito hoje, quando
+ *     os dois acontecem na mesma gravação) ou em DOIS e-mails separados.
+ *  5. Escrever o enviador de verdade em `server/enviador-de-email.ts` e trocar a chave abaixo para `true`.
+ * Não há fila acumulada: como nada é guardado enquanto a chave está desligada, ao ligar só avisam as mudanças de
+ * situação que acontecerem dali em diante (nenhum aviso atrasado sai sozinho).
+ *
+ * Os testes do que está dormindo ligam a chave dentro deles (`vi.mock` deste arquivo com a chave em `true`).
+ */
+/** A chave única das notificações por e-mail. `false`: nada é guardado e nada aparece nas telas. */
+export const NOTIFICACOES_POR_EMAIL_LIGADAS: boolean = false;
+
+/**
  * Notificações por e-mail ao cliente (etapa 2). Por decisão da dona, tudo fica PRONTO mas NADA É ENVIADO: quando um
  * pedido muda para uma das situações abaixo, o sistema escreve a mensagem e a guarda numa fila ("caixa de saída"), como
  * `pendente`. O envio de verdade só começa quando um serviço de e-mail for configurado (ver `EnviadorDeEmail`).

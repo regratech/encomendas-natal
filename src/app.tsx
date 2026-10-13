@@ -14,6 +14,7 @@ import { Insumos } from '@/adm/insumos';
 import { BotaoDoMenu, MenuFixo, PainelDoMenu, useMenuLateral } from '@/adm/menu-lateral';
 import { Movimentacoes } from '@/adm/movimentacoes';
 import { Notificacoes } from '@/adm/notificacoes';
+import { NOTIFICACOES_POR_EMAIL_LIGADAS } from '@/dominio/notificacoes';
 import { PedidoAdm } from '@/adm/pedido-adm';
 import { Producao } from '@/adm/producao';
 import { Pedidos } from '@/adm/pedidos';
@@ -166,7 +167,8 @@ export function RotasDoApp() {
         { path: 'configuracoes', element: <Configuracoes /> },
         // endereços antigos: Equipe virou Usuários E Acessos; Veículos agora fica dentro de Entregas; Pagamento virou Configurações; a Agenda saiu (cai no *)
         { path: 'equipe', element: <Navigate to="/adm/usuarios" replace /> },
-        { path: 'configuracoes/notificacoes', element: <Notificacoes /> },
+        // pendente: a página só existe quando a chave das notificações por e-mail for ligada (senão cai no *)
+        ...(NOTIFICACOES_POR_EMAIL_LIGADAS ? [{ path: 'configuracoes/notificacoes', element: <Notificacoes /> }] : []),
         { path: 'veiculos', element: <Navigate to="/adm/entregas?veiculos=1" replace /> },
         { path: 'pagamento', element: <Navigate to="/adm/configuracoes" replace /> },
         { path: '*', element: <Navigate to="/adm/pedidos" replace /> },

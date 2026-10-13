@@ -102,7 +102,7 @@ import {
   type IdentidadeVisual,
   type NovaIdentidadeVisual,
 } from '@/dominio/identidade-visual';
-import { enviadorDesligado, maisNovaPrimeiro, MOTIVO_SEM_SERVICO, registrarNotificacoes, tentarEnviar, type EnviadorDeEmail, type Notificacao } from '@/dominio/notificacoes';
+import { enviadorDesligado, maisNovaPrimeiro, MOTIVO_SEM_SERVICO, NOTIFICACOES_POR_EMAIL_LIGADAS, registrarNotificacoes, tentarEnviar, type EnviadorDeEmail, type Notificacao } from '@/dominio/notificacoes';
 import { EMBALAGEM_DA_PLANILHA, PRODUTOS_DA_PLANILHA, RECEITAS } from './semente';
 
 /**
@@ -288,6 +288,7 @@ export interface Repositorios extends RepositoriosDaCozinha, RepositoriosDeEntre
     adicionarFaltasDaReceita(receitaId: string, fator?: number): Promise<FaltaDaReceita[]>;
   };
   /**
+   * PENDENTE: desligada por `NOTIFICACOES_POR_EMAIL_LIGADAS` (`dominio/notificacoes.ts`); enquanto isso nada é criado.
    * A fila dos e-mails ao cliente (etapa 2). Quem cria as notificações são `pedidos.salvar` e `pedidos.mudarEmLote`,
    * quando a situação muda: no máximo uma por pedido e por aviso, para sempre (regras em `dominio/notificacoes.ts`).
    * `listar` e `doPedido`: a mais nova primeiro. `servico`: se há serviço de e-mail ligado (hoje, nunca) e, se não, o motivo.
@@ -512,6 +513,8 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
    * ficam pendentes. Um problema aqui nunca desfaz nem impede a gravação do pedido.
    */
   async function avisarCliente(mudancas: { antes: Pedido; depois: Pedido }[]) {
+    // pendente por decisão da dona: com a chave desligada, nenhum aviso é guardado (nem a chave da fila é escrita)
+    if (!NOTIFICACOES_POR_EMAIL_LIGADAS) return;
     try {
       const c = ler<Configuracao>(CHAVES.configuracao, () => ({ chavePix: '', whatsapp: '' }));
       const contexto = { enderecoRetirada: c.retirada ? textoDaRetirada({ ...ENDERECO_VAZIO, ...c.retirada }) : (c.enderecoRetirada ?? '') };
@@ -645,7 +648,8 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
       registrarDaPlanilha: async (itens) => {
         if (!Array.isArray(itens)) throw new ErroDeAcesso('Lista de itens inválida.');
         const dasReceitas = new Set(insumosDasReceitas(receitas()).map((i) => chaveDoInsumo(i.nome)));
-        const { insumos: novos, relatorio, mudou } = registrarItensDaPlanilha(insumos(), itens, dasReceitas);
+        const comMovimentacao = new Set(movimentacoes().filter((m) => m.alvo === 'insumo').map((m) => m.alvoId));
+        const { insumos: novos, relatorio, mudou } = registrarItensDaPlanilha(insumos(), itens, dasReceitas, comMovimentacao);
         if (mudou) gravar(CHAVES.insumos, novos);
         return relatorio;
       },

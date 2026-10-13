@@ -35,18 +35,59 @@ export interface ItemDaPlanilha {
  */
 const CATEGORIAS_UNIDAS: Record<string, string> = { 'bebidas nao alcoolicas': 'BEBIDAS NÃO ALC' };
 
+/**
+ * Categorias escritas errado na planilha: o cadastro mostra e guarda o nome certo (decisão da dona em 13/10/2026). Não é
+ * uma união: nada vai para a subcategoria. Chave: o nome normalizado como veio.
+ */
+const CATEGORIAS_CORRIGIDAS: Record<string, string> = { laticineos: 'LATICÍNIOS' };
+/** O nome certo da categoria (quando a planilha a escreve errado), ou ela mesma. */
+export const categoriaCorrigida = (categoria: string) => CATEGORIAS_CORRIGIDAS[chaveDaCategoria(categoria)] ?? categoria;
+
 const limpo = (t: string | null | undefined) => (t ?? '').replace(/\s+/g, ' ').trim();
 
 /**
+ * Itens que a planilha traz com o FC vazio e que a dona mandou registrar com FC 1 (13/10/2026): são bebidas, sem perda
+ * no preparo. Só estes nove: qualquer outro item com o FC vazio continua "Sem FC" (nunca se presume 1), e o FC ZERO
+ * da planilha (o "Coco in natura", um erro de digitação de valor desconhecido) também continua "Sem FC".
+ */
+export const BEBIDAS_COM_FC_1 = [
+  'Licor de Cereja 720ml',
+  'Vodka Grey Groose 750ml',
+  'Gin Bulldog 750ml',
+  'Xarope Monim de Cereja 720ml',
+  'Suco Cramberry 1L',
+  'Suco de Manga 5L',
+  'Schweppes Ginger Ale 220ml',
+  'Gelo Escama',
+  'Iogurte Vegano de Coco',
+] as const;
+const CHAVES_DAS_BEBIDAS_COM_FC_1 = new Set(BEBIDAS_COM_FC_1.map((nome) => chaveDoInsumo(nome)));
+
+/**
  * Preparos da casa ficam FORA do cadastro de insumos (decisão da dona em 13/10/2026: "vamos focar nos insumos
- * separados"): as linhas da planilha destas categorias, e as sem categoria cujo nome começa com "18º -", não entram.
+ * separados"): as linhas da planilha destas categorias não entram, nem as de nome começando por "18º", em qualquer
+ * categoria (decisão de 13/10/2026: item "18º" é item da casa e não é registrado).
  */
 const CATEGORIAS_DE_PREPAROS_DA_CASA = new Set(
   ['PURÊS', 'MOLHOS, CREMES E CALDOS', 'QUICHES / TORTAS', 'ACOMPANHAMENTOS', 'GRÃOS COZIDOS', 'ENTRADAS', 'ANTEPASTOS', 'ESPUMAS', 'RECHEIOS', '18º MICRO'].map((c) => chaveDaCategoria(c)),
 );
 export function ehPreparoDaCasa(item: Pick<ItemDaPlanilha, 'nome' | 'categoria'>): boolean {
-  const categoria = limpo(item.categoria);
-  return categoria ? CATEGORIAS_DE_PREPAROS_DA_CASA.has(chaveDaCategoria(categoria)) : /^18º\s*-/.test(limpo(item.nome));
+  return /^18º/.test(limpo(item.nome)) || CATEGORIAS_DE_PREPAROS_DA_CASA.has(chaveDaCategoria(limpo(item.categoria)));
+}
+
+/**
+ * Um item que agora fica de fora mas já tinha entrado no cadastro por um registro anterior: por que o insumo NÃO pode
+ * ser retirado. `undefined` = pode sair: foi o próprio registro que o criou (mesmo código da planilha, "Sem Preço" ou só
+ * com "Preço De Base") e ninguém mexeu nele (sem movimentação, sem saldo, sem estoque mínimo, fora das receitas).
+ */
+function motivoParaManter(insumo: Insumo, codigoDaPlanilha: string, chavesDasReceitas: ReadonlySet<string>, idsComMovimentacao: ReadonlySet<string>): string | undefined {
+  if (chavesDoInsumo(insumo).some((c) => chavesDasReceitas.has(c))) return 'É ingrediente de uma receita';
+  if (insumo.precoDefinido === true || !(insumo.semPreco === true || insumo.precoDeBase)) return 'Tem preço digitado pela dona';
+  if (idsComMovimentacao.has(insumo.id) || insumo.ultimaMovimentacaoEm) return 'Tem movimentação de estoque';
+  if (insumo.saldo !== 0) return 'Tem saldo';
+  if (insumo.estoqueMinimo !== undefined) return 'Tem estoque mínimo definido';
+  if ((insumo.codigo ?? '') !== codigoDaPlanilha || (insumo.outrosNomes?.length ?? 0) > 0) return 'Não foi criado pelo registro da planilha';
+  return undefined;
 }
 
 type Linha = { linha: number; nome: string; codigo: string };
@@ -54,8 +95,16 @@ type Linha = { linha: number; nome: string; codigo: string };
 export interface RelatorioDoRegistro {
   /** Linhas recebidas. */
   total: number;
-  /** Preparos da casa (pela categoria): ficaram de fora do cadastro de insumos. */
+  /** Preparos e itens da casa (pela categoria, ou pelo nome começando por "18º"): ficaram de fora do cadastro de insumos. */
   preparosDaCasa: (Linha & { categoria: string })[];
+  /** Itens de fora que um registro anterior tinha criado e em que ninguém mexeu: o insumo foi retirado do cadastro. */
+  removidos: Linha[];
+  /** Itens de fora que já estão no cadastro e NÃO foram retirados (têm movimentação, saldo, preço da dona…), com o motivo. */
+  excluidosMantidos: (Linha & { motivo: string })[];
+  /** FC vazio na planilha, registrado com FC 1 por decisão da dona (`BEBIDAS_COM_FC_1`). */
+  fcDaDona: Linha[];
+  /** Categorias escritas errado na planilha, guardadas com o nome certo: quantos insumos mudaram nesta vez. */
+  categoriasCorrigidas: { de: string; para: string; insumos: number }[];
   /** Insumos novos criados nesta vez. */
   criados: number;
   /** Já havia um insumo com esse nome (nascido das receitas): ele recebeu código, FC e categoria, e continua o mesmo. */
@@ -66,7 +115,7 @@ export interface RelatorioDoRegistro {
   repetidos: (Linha & { ficouALinha: number })[];
   /** Sem unidade (ou unidade desconhecida) na planilha: ficaram de fora. */
   semUnidade: Linha[];
-  /** FC vazio ou zero na planilha: registrados "Sem FC". */
+  /** FC vazio (fora das bebidas com FC 1) ou zero na planilha: registrados "Sem FC". */
   semFC: Linha[];
   /** Sem categoria na planilha: registrados em "Sem Categoria". */
   semCategoria: Linha[];
@@ -84,6 +133,8 @@ export interface RelatorioDoRegistro {
  * Registra os itens da planilha de insumos no cadastro. Pode rodar quantas vezes for: nunca duplica (um insumo por
  * nome normalizado), nunca mexe em unidade, preço, saldo ou movimentações de quem já existe, e só completa o que falta
  * (código, FC, tipo de embalagem, categoria). Item novo nasce "Sem Preço", sem saldo e sem valer em conta nenhuma.
+ * O item que passou a ficar de fora e que um registro anterior tinha criado é retirado, só se ninguém mexeu nele
+ * (`motivoParaManter`); `idsComMovimentacao`: os insumos que têm movimentação de estoque (nunca são retirados).
  * `chavesDasReceitas`: os nomes (normalizados) dos ingredientes das receitas da planilha; o insumo sem categoria que
  * veio delas e não está na planilha vai para o grupo "Itens Das Receitas".
  */
@@ -91,14 +142,23 @@ export function registrarItensDaPlanilha(
   insumos: readonly Insumo[],
   itens: readonly ItemDaPlanilha[],
   chavesDasReceitas: ReadonlySet<string> = new Set(),
+  idsComMovimentacao: ReadonlySet<string> = new Set(),
 ): { insumos: Insumo[]; relatorio: RelatorioDoRegistro; mudou: boolean } {
   const lista = [...insumos];
+  /** Posições (em `lista`) dos insumos a retirar no fim. */
+  const aRetirar = new Set<number>();
+  /** Nomes que a planilha também traz numa linha que ENTRA: o insumo é dela, não do item de fora com o mesmo nome. */
+  const chavesQueEntram = new Set(itens.filter((i) => !ehPreparoDaCasa(i) && lerUnidade(i.unidade)).map((i) => chaveDoInsumo(limpo(i.nome))));
   const porChave = new Map<string, number>();
   lista.forEach((i, indice) => chavesDoInsumo(i).forEach((chave) => porChave.has(chave) || porChave.set(chave, indice)));
   const ids = lista.map((i) => i.id);
   const relatorio: RelatorioDoRegistro = {
     total: itens.length,
     preparosDaCasa: [],
+    removidos: [],
+    excluidosMantidos: [],
+    fcDaDona: [],
+    categoriasCorrigidas: [],
     criados: 0,
     unidos: [],
     jaRegistrados: 0,
@@ -123,6 +183,18 @@ export function registrarItensDaPlanilha(
     if (!chave) continue;
     if (ehPreparoDaCasa(item)) {
       relatorio.preparosDaCasa.push({ ...linha, categoria: limpo(item.categoria) });
+      // já estava no cadastro (um registro anterior o criou, quando a regra ainda o deixava entrar)?
+      const posicao = porChave.get(chave);
+      const guardado = posicao !== undefined && !aRetirar.has(posicao) ? lista[posicao] : undefined;
+      if (posicao !== undefined && guardado && chaveDoInsumo(guardado.nome) === chave && !chavesQueEntram.has(chave)) {
+        const motivo = motivoParaManter(guardado, codigo, chavesDasReceitas, idsComMovimentacao);
+        if (motivo) relatorio.excluidosMantidos.push({ ...linha, motivo });
+        else {
+          aRetirar.add(posicao);
+          relatorio.removidos.push(linha);
+          mudou = true;
+        }
+      }
       continue;
     }
     const primeira = vistas.get(chave);
@@ -138,11 +210,14 @@ export function registrarItensDaPlanilha(
     vistas.set(chave, item.linha);
     if (codigo) porCodigo.set(codigo, [...(porCodigo.get(codigo) ?? []), nome]);
 
-    const fc = typeof item.fc === 'number' && Number.isFinite(item.fc) && item.fc > 0 ? item.fc : undefined;
+    const fcVazio = item.fc === null || item.fc === undefined;
+    const fcDaDona = fcVazio && CHAVES_DAS_BEBIDAS_COM_FC_1.has(chave);
+    const fc = fcDaDona ? 1 : typeof item.fc === 'number' && Number.isFinite(item.fc) && item.fc > 0 ? item.fc : undefined;
+    if (fcDaDona) relatorio.fcDaDona.push(linha);
     if (fc === undefined) relatorio.semFC.push(linha);
     const original = limpo(item.categoria);
     const unida = CATEGORIAS_UNIDAS[chaveDaCategoria(original)];
-    const categoria = unida ?? original;
+    const categoria = categoriaCorrigida(unida ?? original);
     const subcategoria = limpo(item.subcategoria) || (unida ? original : '');
     if (unida) relatorio.categoriasUnidas.push({ ...linha, de: original, para: unida });
     if (!categoria) relatorio.semCategoria.push(linha);
@@ -199,10 +274,22 @@ export function registrarItensDaPlanilha(
       mudou = true;
     }
   });
+  // categoria escrita errado em quem já estava guardado: passa a ter o nome certo
+  const corrigidas = new Map<string, { de: string; para: string; insumos: number }>();
+  lista.forEach((i, indice) => {
+    const certa = categoriaCorrigida(i.categoria);
+    if (certa === i.categoria || aRetirar.has(indice)) return;
+    const conta = corrigidas.get(i.categoria) ?? { de: i.categoria, para: certa, insumos: 0 };
+    corrigidas.set(i.categoria, { ...conta, insumos: conta.insumos + 1 });
+    lista[indice] = { ...i, categoria: certa };
+    mudou = true;
+  });
+  relatorio.categoriasCorrigidas = [...corrigidas.values()];
+  const final = aRetirar.size ? lista.filter((_, indice) => !aRetirar.has(indice)) : lista;
   relatorio.codigosRepetidos = [...porCodigo].filter(([, nomes]) => nomes.length > 1).map(([codigo, nomes]) => ({ codigo, nomes }));
-  relatorio.dasReceitas = lista.filter((i) => chaveDaCategoria(i.categoria) === chaveDaCategoria(CATEGORIA_DAS_RECEITAS)).length;
-  relatorio.noCadastro = lista.length;
-  return { insumos: lista, relatorio, mudou };
+  relatorio.dasReceitas = final.filter((i) => chaveDaCategoria(i.categoria) === chaveDaCategoria(CATEGORIA_DAS_RECEITAS)).length;
+  relatorio.noCadastro = final.length;
+  return { insumos: final, relatorio, mudou };
 }
 
 /** Um preço de base da pesquisa de mercado, como chega nos arquivos `dados-origem/precos/*.json`. */

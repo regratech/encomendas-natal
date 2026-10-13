@@ -1,10 +1,13 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { criarRepositoriosLocais, type Repositorios } from '@/dados/repositorios';
 import { ACESSO_ADM } from '@/dados/semente/acesso-adm';
 import { comPagamento, type NovoPedido } from '@/dominio/pedidos';
 import { renderizarApp } from '../../testes/renderizar';
+
+// a parte que está dormindo (pendente por decisão da dona) é testada com a chave ligada só aqui dentro
+vi.mock('@/dominio/notificacoes', async (original) => ({ ...(await original<typeof import('@/dominio/notificacoes')>()), NOTIFICACOES_POR_EMAIL_LIGADAS: true }));
 
 const novo: NovoPedido = {
   contaId: 'c1',

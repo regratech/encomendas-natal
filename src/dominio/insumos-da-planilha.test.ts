@@ -1,10 +1,10 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { criarRepositoriosLocais } from '@/dados/repositorios';
 import { EMBALAGEM_DA_PLANILHA, PRODUTOS_DA_PLANILHA, RECEITAS } from '@/dados/semente';
 import { custoDoProduto } from './custos';
-import { aplicarPrecosDeBase, ehPreparoDaCasa, registrarItensDaPlanilha, type ItemDaPlanilha, type PrecoDeBaseDoArquivo } from './insumos-da-planilha';
-import { atualizarInsumo, CATEGORIA_DAS_RECEITAS, chaveDoInsumo, dadosComPrecoDeCompra, insumoPeloNome, insumosDasReceitas, situacaoDoPreco, tabelaDePrecosDosInsumos, type Insumo } from './insumos';
+import { aplicarPrecosDeBase, BEBIDAS_COM_FC_1, ehPreparoDaCasa, registrarItensDaPlanilha, type ItemDaPlanilha, type PrecoDeBaseDoArquivo } from './insumos-da-planilha';
+import { atualizarInsumo, CATEGORIA_DAS_RECEITAS, chaveDoInsumo, dadosComPrecoDeCompra, gruposDeInsumos, insumoPeloNome, insumosDasReceitas, situacaoDoPreco, tabelaDePrecosDosInsumos, type Insumo } from './insumos';
 import { linhaDaPlanilha } from './precificacao';
 
 /** A planilha de insumos da dona, como foi extraída (1.859 linhas de alimentos e bebidas). */
@@ -115,7 +115,163 @@ describe('registrar os itens da planilha de insumos', () => {
     expect(relatorio.semUnidade.map((l) => l.linha)).toEqual([9]);
   });
 
-  it('preparos da casa ficam de fora (decisão da dona): pelas categorias e, sem categoria, pelo nome que começa com "18º -"', () => {
+  it('as nove bebidas com o FC vazio entram com FC 1 (decisão da dona); o FC zero do "Coco in natura" e qualquer outro FC vazio continuam "Sem FC"', () => {
+    expect(BEBIDAS_COM_FC_1).toHaveLength(9);
+    const bebidas = BEBIDAS_COM_FC_1.map((nome, n) => item({ linha: 100 + n, nome, categoria: 'BEBIDAS ALC', unidade: 'und', fc: null }));
+    const { insumos, relatorio } = registrarItensDaPlanilha([], [...bebidas, item({ linha: 607, nome: 'Coco in natura', categoria: 'HORTIFRUTI', fc: 0 }), item({ linha: 700, nome: 'Outro Item Sem FC', fc: null })]);
+    expect(insumos.filter((i) => i.fc === 1).map((i) => i.nome)).toEqual([...BEBIDAS_COM_FC_1]);
+    expect(insumoPeloNome(insumos, 'Coco in natura')).not.toHaveProperty('fc');
+    expect(insumoPeloNome(insumos, 'Outro Item Sem FC')).not.toHaveProperty('fc');
+    expect(relatorio.fcDaDona.map((l) => l.nome)).toEqual([...BEBIDAS_COM_FC_1]);
+    expect(relatorio.semFC.map((l) => l.nome)).toEqual(['Coco in natura', 'Outro Item Sem FC']);
+    // a bebida que a planilha traz com FC próprio fica com o dela
+    expect(registrarItensDaPlanilha([], [item({ nome: 'Gelo Escama', fc: 1.2 })]).insumos[0].fc).toBe(1.2);
+  });
+
+  it('a bebida já registrada "Sem FC" ganha o FC 1 no registro seguinte, sem mexer em mais nada; quem já tem FC fica com o seu', () => {
+    const guardados: Insumo[] = [
+      { id: 'gelo-escama', codigo: 'MPBN105', nome: 'Gelo Escama', categoria: 'BEBIDAS NÃO ALC CONGELADA', unidade: 'und', tipoDeEmbalagem: 'Pacote', precoPorEmbalagem: 12, quantidadeNaEmbalagem: 1, alertaQuando: 'atingir', precoDefinido: true, saldo: 4 },
+      { id: 'suco-de-manga-5l', codigo: 'MPBN104', nome: 'Suco de Manga 5L', categoria: 'BEBIDAS NÃO ALC', unidade: 'und', fc: 1.1, precoPorEmbalagem: 0, quantidadeNaEmbalagem: 1, semPreco: true, alertaQuando: 'atingir', precoDefinido: false, saldo: 0 },
+      { id: 'coco-in-natura', codigo: 'MPHF104', nome: 'Coco in natura', categoria: 'HORTIFRUTI', unidade: 'kg', precoPorEmbalagem: 0, quantidadeNaEmbalagem: 1, semPreco: true, alertaQuando: 'atingir', precoDefinido: false, saldo: 0 },
+    ];
+    const itens = [
+      item({ linha: 206, codigo: 'MPBN105', nome: 'Gelo Escama', categoria: 'BEBIDAS NÃO ALC CONGELADA', unidade: 'und', embalagem: 'Pacote', fc: null }),
+      item({ linha: 189, codigo: 'MPBN104', nome: 'Suco de Manga 5L', categoria: 'BEBIDAS NÃO ALC', unidade: 'und', fc: null }),
+      item({ linha: 607, codigo: 'MPHF104', nome: 'Coco in natura', categoria: 'HORTIFRUTI', fc: 0 }),
+    ];
+    const primeiro = registrarItensDaPlanilha(guardados, itens);
+    expect(primeiro.insumos).toEqual([{ ...guardados[0], fc: 1 }, guardados[1], guardados[2]]);
+    expect(primeiro.mudou).toBe(true);
+    const segundo = registrarItensDaPlanilha(primeiro.insumos, itens);
+    expect(segundo.mudou).toBe(false);
+    expect(segundo.insumos).toEqual(primeiro.insumos);
+  });
+
+  it('a categoria "LATICÍNEOS" da planilha é guardada como "LATICÍNIOS": no item novo e no que já estava guardado, sem ir para a subcategoria', () => {
+    const guardado: Insumo = { id: 'manteiga-sem-sal', codigo: 'MPLT012', nome: 'Manteiga sem sal', categoria: 'LATICÍNEOS', unidade: 'kg', fc: 1, precoPorEmbalagem: 50, quantidadeNaEmbalagem: 1, alertaQuando: 'atingir', precoDefinido: false, saldo: 2 };
+    const foraDaPlanilha: Insumo = { ...guardado, id: 'queijo-da-dona', codigo: 'X1', nome: 'Queijo Da Dona', categoria: 'laticíneos ' };
+    const daDona: Insumo = { ...guardado, id: 'leite-especial', codigo: 'X2', nome: 'Leite especial', categoria: 'Laticínios' };
+    const itens = [item({ linha: 1, codigo: 'MPLT012', nome: 'Manteiga sem sal', categoria: 'LATICÍNEOS' }), item({ linha: 2, codigo: 'MPLT013', nome: 'Creme de Leite Fresco', categoria: 'LATICÍNEOS', unidade: 'L' })];
+    const { insumos, relatorio, mudou } = registrarItensDaPlanilha([guardado, foraDaPlanilha, daDona], itens);
+    expect(mudou).toBe(true);
+    expect(insumos.map((i) => [i.nome, i.categoria, i.subcategoria])).toEqual([
+      ['Manteiga sem sal', 'LATICÍNIOS', undefined],
+      ['Queijo Da Dona', 'LATICÍNIOS', undefined],
+      ['Leite especial', 'Laticínios', undefined], // já está certa: fica como a dona escreveu
+      ['Creme de Leite Fresco', 'LATICÍNIOS', undefined],
+    ]);
+    expect(insumos[0]).toEqual({ ...guardado, categoria: 'LATICÍNIOS' }); // preço, saldo e o resto ficam
+    expect(relatorio.categoriasCorrigidas).toEqual([
+      { de: 'LATICÍNEOS', para: 'LATICÍNIOS', insumos: 1 },
+      { de: 'laticíneos ', para: 'LATICÍNIOS', insumos: 1 },
+    ]);
+    expect(gruposDeInsumos(insumos).map((g) => [g.nome, g.quantidade])).toEqual([['LATICÍNIOS', 4]]);
+    const denovo = registrarItensDaPlanilha(insumos, itens);
+    expect([denovo.mudou, denovo.relatorio.categoriasCorrigidas]).toEqual([false, []]);
+    // o arquivo de preços da pesquisa acha o item pelo nome ou pelo código, não pela categoria
+    const comPreco = aplicarPrecosDeBase(insumos, [{ codigo: 'MPLT013', nome: 'Creme de Leite Fresco', preco: 30, unidade: 'L', fonte: 'Teste', data: '2026-10-13' }]);
+    expect(comPreco.relatorio.aplicados.map((a) => a.nome)).toEqual(['Creme de Leite Fresco']);
+  });
+
+  describe('item que passou a ficar de fora e já estava no cadastro', () => {
+    const bife = item({ linha: 3288, codigo: 'SMPB033', nome: '18º - Bife de Contra-filé 90g', categoria: 'BOVINO', subcategoria: 'PROTEÍNAS BOVINAS', unidade: 'und' });
+    const iscas = item({ linha: 3357, codigo: null, nome: '18º - Iscas de Frango 130g', categoria: 'AVES', subcategoria: 'PROTEÍNAS AVES', unidade: 'kg' });
+    const criadoPeloRegistro = (extra: Partial<Insumo> = {}): Insumo => ({
+      id: '18-bife-de-contra-file-90g',
+      codigo: 'SMPB033',
+      nome: '18º - Bife de Contra-filé 90g',
+      categoria: 'BOVINO',
+      subcategoria: 'PROTEÍNAS BOVINAS',
+      unidade: 'und',
+      fc: 1,
+      precoPorEmbalagem: 0,
+      quantidadeNaEmbalagem: 1,
+      semPreco: true,
+      alertaQuando: 'atingir',
+      precoDefinido: false,
+      saldo: 0,
+      ...extra,
+    });
+    const comBase = (extra: Partial<Insumo> = {}) => {
+      const { semPreco: _semPreco, ...resto } = criadoPeloRegistro();
+      return { ...resto, precoPorEmbalagem: 6.07, precoDeBase: { fonte: 'Pesquisa', data: '2026-10-13' }, ...extra } as Insumo;
+    };
+    const frango: Insumo = { ...criadoPeloRegistro(), id: '18-iscas-de-frango-130g', nome: '18º - Iscas de Frango 130g', categoria: 'AVES', subcategoria: 'PROTEÍNAS AVES', unidade: 'kg', codigo: undefined };
+    const outro: Insumo = { ...criadoPeloRegistro(), id: 'espaguete', codigo: 'MPMS001', nome: 'Espaguete', categoria: 'MASSAS', subcategoria: undefined, unidade: 'kg' };
+
+    it('criado pelo registro e nunca mexido ("Sem Preço" ou só com "Preço De Base"): é retirado, e rodar de novo não muda mais nada', () => {
+      const { insumos, relatorio, mudou } = registrarItensDaPlanilha([comBase(), outro, frango], [bife, iscas, item({ linha: 5, codigo: 'MPMS001', nome: 'Espaguete', categoria: 'MASSAS' })]);
+      expect(mudou).toBe(true);
+      expect(insumos).toEqual([outro]);
+      expect(relatorio.removidos.map((l) => l.nome)).toEqual(['18º - Bife de Contra-filé 90g', '18º - Iscas de Frango 130g']);
+      expect(relatorio.excluidosMantidos).toEqual([]);
+      expect([relatorio.preparosDaCasa.length, relatorio.noCadastro, relatorio.jaRegistrados]).toEqual([2, 1, 1]);
+
+      const denovo = registrarItensDaPlanilha(insumos, [bife, iscas, item({ linha: 5, codigo: 'MPMS001', nome: 'Espaguete', categoria: 'MASSAS' })]);
+      expect([denovo.mudou, denovo.relatorio.removidos, denovo.relatorio.excluidosMantidos]).toEqual([false, [], []]);
+      expect(denovo.insumos).toEqual([outro]);
+    });
+
+    it.each<[string, Partial<Insumo>, string, ReadonlySet<string>?]>([
+      ['tem saldo', { saldo: 3 }, 'Tem saldo'],
+      ['tem movimentação de estoque (pela lista das movimentações)', {}, 'Tem movimentação de estoque', new Set(['18-bife-de-contra-file-90g'])],
+      ['tem a data da última movimentação', { ultimaMovimentacaoEm: '2026-10-12T10:00:00.000Z' }, 'Tem movimentação de estoque'],
+      ['a dona digitou o preço', { semPreco: undefined, precoPorEmbalagem: 7.5, precoDefinido: true }, 'Tem preço digitado pela dona'],
+      ['tem um preço que não é de base (veio de fora do registro)', { semPreco: undefined, precoPorEmbalagem: 5 }, 'Tem preço digitado pela dona'],
+      ['a dona pôs estoque mínimo', { estoqueMinimo: 2 }, 'Tem estoque mínimo definido'],
+      ['tem outro código (não foi o registro que criou)', { codigo: 'MEU-1' }, 'Não foi criado pelo registro da planilha'],
+    ])('NÃO é retirado quando %s: fica como está e é relatado com o motivo', (_caso, extra, motivo, comMovimentacao) => {
+      const guardado = criadoPeloRegistro(extra);
+      const { insumos, relatorio, mudou } = registrarItensDaPlanilha([guardado], [bife], new Set(), comMovimentacao);
+      expect(mudou).toBe(false);
+      expect(insumos).toEqual([guardado]);
+      expect(relatorio.removidos).toEqual([]);
+      expect(relatorio.excluidosMantidos).toEqual([{ linha: 3288, nome: '18º - Bife de Contra-filé 90g', codigo: 'SMPB033', motivo }]);
+    });
+
+    it('NÃO é retirado quando é ingrediente de uma receita, nem quando a planilha também traz o mesmo nome numa linha que entra', () => {
+      const guardado = criadoPeloRegistro();
+      const daReceita = registrarItensDaPlanilha([guardado], [bife], new Set([chaveDoInsumo(bife.nome)]));
+      expect(daReceita.insumos).toEqual([guardado]);
+      expect(daReceita.relatorio.excluidosMantidos.map((l) => l.motivo)).toEqual(['É ingrediente de uma receita']);
+
+      const quiche: Insumo = { ...criadoPeloRegistro(), id: 'quiche-de-alho-poro', codigo: 'MP001', nome: 'Quiche de alho poró', categoria: 'PANIFICAÇÃO', subcategoria: undefined };
+      const itens = [item({ linha: 1007, nome: 'Quiche de alho poró', categoria: 'PANIFICAÇÃO', unidade: 'und' }), item({ linha: 1091, nome: 'Quiche de Alho Poro', categoria: 'QUICHES / TORTAS', unidade: 'und' })];
+      const duasLinhas = registrarItensDaPlanilha([quiche], itens);
+      expect([duasLinhas.mudou, duasLinhas.insumos, duasLinhas.relatorio.removidos, duasLinhas.relatorio.excluidosMantidos]).toEqual([false, [quiche], [], []]);
+    });
+
+    it('pelo repositório: o insumo com movimentação fica, o que nunca foi mexido sai, e as movimentações continuam batendo', async () => {
+      const guardado = memoria();
+      const repos = criarRepositoriosLocais(guardado);
+      // um registro antigo, quando os dois "18º" ainda entravam: eles nascem como qualquer item novo da planilha
+      await repos.insumos.registrarDaPlanilha([{ ...bife, nome: 'Bife Antigo' }, { ...iscas, nome: 'Iscas Antigas' }]);
+      const lista = (await repos.insumos.listar()).map((i) => (i.nome === 'Bife Antigo' ? { ...i, nome: bife.nome } : i.nome === 'Iscas Antigas' ? { ...i, nome: iscas.nome } : i));
+      guardado.setItem('encomendas:insumos', JSON.stringify(lista));
+      const doBife = insumoPeloNome(await repos.insumos.listar(), bife.nome)!;
+      await repos.estoque.lancar({ alvo: 'insumo', alvoId: doBife.id, tipo: 'compra', quantidade: 2, chaveDaOperacao: 'compra-do-bife' });
+      await repos.estoque.lancar({ alvo: 'insumo', alvoId: doBife.id, tipo: 'consumo', quantidade: 2, chaveDaOperacao: 'consumo-do-bife' }); // saldo de volta a zero: a movimentação continua existindo
+
+      const relatorio = await repos.insumos.registrarDaPlanilha([bife, iscas]);
+      expect(relatorio.removidos.map((l) => l.nome)).toEqual([iscas.nome]);
+      expect(relatorio.excluidosMantidos).toEqual([{ linha: 3288, nome: bife.nome, codigo: 'SMPB033', motivo: 'Tem movimentação de estoque' }]);
+      const depois = await repos.insumos.listar();
+      expect(insumoPeloNome(depois, iscas.nome)).toBeUndefined();
+      expect(insumoPeloNome(depois, bife.nome)).toMatchObject({ id: doBife.id, saldo: 0 });
+      expect(await repos.estoque.movimentacoes()).toHaveLength(2);
+      expect(await repos.estoque.conferir()).toEqual([]);
+
+      const texto = guardado.getItem('encomendas:insumos');
+      await repos.insumos.registrarDaPlanilha([bife, iscas]);
+      expect(guardado.getItem('encomendas:insumos')).toBe(texto);
+    });
+  });
+
+  it('preparos e itens da casa ficam de fora (decisão da dona): pelas categorias e pelo nome que começa com "18º", em qualquer categoria', () => {
+    expect(ehPreparoDaCasa({ nome: '18º - Bife de Contra-filé 90g', categoria: 'BOVINO' })).toBe(true);
+    expect(ehPreparoDaCasa({ nome: '18º - Iscas de Frango 130g', categoria: 'AVES' })).toBe(true);
+    expect(ehPreparoDaCasa({ nome: '18º Steak Sobrecoxa 130g', categoria: null })).toBe(true);
+    expect(ehPreparoDaCasa({ nome: 'Whisky 18 Anos', categoria: 'BEBIDAS ALC' })).toBe(false);
     for (const categoria of ['PURÊS', 'MOLHOS, CREMES E CALDOS', 'QUICHES / TORTAS', 'ACOMPANHAMENTOS', 'GRÃOS COZIDOS', 'ENTRADAS', 'ANTEPASTOS', 'ESPUMAS', 'RECHEIOS', '18º MICRO'])
       expect(ehPreparoDaCasa({ nome: 'Qualquer', categoria }), categoria).toBe(true);
     expect(ehPreparoDaCasa({ nome: '18º - Ragu de Cupim 100g', categoria: null })).toBe(true);
@@ -137,10 +293,11 @@ describe('a planilha inteira da dona sobre os insumos das receitas', () => {
   const antes = precosDosProdutos(dasReceitas());
   const registro = registrarItensDaPlanilha(dasReceitas(), DA_PLANILHA, chavesDasReceitas());
 
-  it('os números do registro: 1.859 linhas, 165 preparos da casa de fora, 17 nomes repetidos, 1.635 criados e 42 unidos aos das receitas', () => {
+  it('os números do registro: 1.859 linhas, 167 preparos e itens da casa de fora, 17 nomes repetidos, 1.633 criados e 42 unidos aos das receitas', () => {
     const r = registro.relatorio;
-    expect([r.total, r.preparosDaCasa.length, r.repetidos.length, r.semUnidade.length, r.criados, r.unidos.length]).toEqual([1859, 165, 17, 0, 1635, 42]);
-    expect(r.noCadastro).toBe(122 + 1635);
+    expect([r.total, r.preparosDaCasa.length, r.repetidos.length, r.semUnidade.length, r.criados, r.unidos.length]).toEqual([1859, 167, 17, 0, 1633, 42]);
+    expect(r.noCadastro).toBe(122 + 1633);
+    expect([r.removidos, r.excluidosMantidos]).toEqual([[], []]);
     expect(r.total).toBe(r.preparosDaCasa.length + r.repetidos.length + r.semUnidade.length + r.criados + r.unidos.length + r.jaRegistrados);
     expect(new Set(registro.insumos.map((i) => i.id)).size).toBe(registro.insumos.length);
     expect(new Set(registro.insumos.map((i) => chaveDoInsumo(i.nome))).size).toBe(registro.insumos.length);
@@ -149,11 +306,43 @@ describe('a planilha inteira da dona sobre os insumos das receitas', () => {
   it('nenhum preparo da casa entrou', () => {
     const categorias = new Set(registro.insumos.map((i) => i.categoria));
     for (const c of ['PURÊS', 'MOLHOS, CREMES E CALDOS', 'QUICHES / TORTAS', 'ACOMPANHAMENTOS', 'GRÃOS COZIDOS', 'ENTRADAS', 'ANTEPASTOS', 'ESPUMAS', 'RECHEIOS', '18º MICRO']) expect(categorias.has(c), c).toBe(false);
-    // os dois "18º -" que a planilha põe em BOVINO e AVES têm categoria de insumo: ficam (a regra só tira os sem categoria)
-    expect(registro.insumos.filter((i) => i.nome.startsWith('18º')).map((i) => [i.nome, i.categoria])).toEqual([
-      ['18º - Bife de Contra-filé 90g', 'BOVINO'],
-      ['18º - Iscas de Frango 130g', 'AVES'],
-    ]);
+    // nem os dois "18º -" que a planilha põe em BOVINO e AVES: item de nome "18º" é da casa, em qualquer categoria
+    expect(registro.insumos.filter((i) => i.nome.startsWith('18º'))).toEqual([]);
+    expect(DA_PLANILHA.filter((i) => i.nome.trim().startsWith('18º'))).toHaveLength(26);
+    expect(registro.relatorio.preparosDaCasa.filter((l) => l.nome.startsWith('18º'))).toHaveLength(26);
+  });
+
+  it('FC e categoria da planilha inteira: as 9 bebidas com FC 1, só o "Coco in natura" sem FC, e "LATICÍNIOS" no lugar de "LATICÍNEOS"', () => {
+    expect(registro.relatorio.fcDaDona.map((l) => l.nome)).toEqual([...BEBIDAS_COM_FC_1]);
+    expect(registro.relatorio.semFC.map((l) => l.nome)).toEqual(['Coco in natura']);
+    for (const nome of BEBIDAS_COM_FC_1) expect(insumoPeloNome(registro.insumos, nome)?.fc, nome).toBe(1);
+    expect(insumoPeloNome(registro.insumos, 'Coco in natura')).not.toHaveProperty('fc');
+    expect(registro.insumos.filter((i) => i.categoria === 'LATICÍNEOS')).toEqual([]);
+    expect(registro.insumos.filter((i) => i.categoria === 'LATICÍNIOS')).toHaveLength(62);
+  });
+
+  it('preço da ficha de receitas da dona nunca é trocado pela pesquisa: com os arquivos de preços de verdade, os 122 das receitas ficam com o preço que tinham', () => {
+    const pasta = new URL('../../dados-origem/precos/', import.meta.url);
+    const arquivos = readdirSync(pasta).filter((a) => a.endsWith('.json')).sort();
+    expect(arquivos.length).toBeGreaterThan(0);
+    let insumos = registro.insumos;
+    const mantidos = new Set<string>();
+    for (const arquivo of arquivos) {
+      const precos = JSON.parse(readFileSync(new URL(arquivo, pasta), 'utf8').replace(/^\uFEFF/, '')) as PrecoDeBaseDoArquivo[] | { precos: PrecoDeBaseDoArquivo[] };
+      const aplicado = aplicarPrecosDeBase(insumos, Array.isArray(precos) ? precos : precos.precos);
+      aplicado.relatorio.mantidos.forEach((m) => mantidos.add(chaveDoInsumo(m.nome)));
+      insumos = aplicado.insumos;
+    }
+    const preco = (lista: readonly Insumo[]) => new Map(lista.map((i) => [i.id, [i.precoPorEmbalagem, i.quantidadeNaEmbalagem, i.semPreco, i.precoDeBase, i.precoDefinido]]));
+    const antesDaPesquisa = preco(registro.insumos);
+    const depoisDaPesquisa = preco(insumos);
+    const daFicha = dasReceitas();
+    expect(daFicha).toHaveLength(122);
+    for (const i of daFicha) expect(depoisDaPesquisa.get(i.id), i.nome).toEqual(antesDaPesquisa.get(i.id));
+    expect(daFicha.filter((i) => insumoPeloNome(insumos, i.nome)?.precoDeBase)).toEqual([]);
+    // a pesquisa traz preço para vários deles (por isso o teste vale): todos relatados como mantidos
+    expect(daFicha.filter((i) => mantidos.has(chaveDoInsumo(i.nome))).length).toBeGreaterThan(0);
+    expect(insumos.filter((i) => i.precoDeBase).length).toBeGreaterThan(1000);
   });
 
   it('o custo e o preço dos 14 produtos não mudam: depois do registro e depois dos preços de base', () => {
@@ -161,7 +350,7 @@ describe('a planilha inteira da dona sobre os insumos das receitas', () => {
     // um preço de base para TODOS os itens, inclusive para os ingredientes das receitas
     const precos: PrecoDeBaseDoArquivo[] = registro.insumos.map((i) => ({ codigo: i.codigo ?? null, nome: i.nome, preco: 99.99, unidade: i.unidade, fonte: 'Teste', data: '2026-10-13' }));
     const comBase = aplicarPrecosDeBase(registro.insumos, precos);
-    expect(comBase.relatorio.aplicados).toHaveLength(1635);
+    expect(comBase.relatorio.aplicados).toHaveLength(1633);
     expect(comBase.relatorio.mantidos).toHaveLength(122); // os das receitas já tinham o preço da planilha dela
     expect(tabelaDePrecosDosInsumos(comBase.insumos)).toEqual({});
     expect(precosDosProdutos(comBase.insumos)).toEqual(antes);
@@ -173,16 +362,16 @@ describe('a planilha inteira da dona sobre os insumos das receitas', () => {
     const farinha = insumoPeloNome(await repos.insumos.listar(), 'Farinha de trigo')!;
     await repos.estoque.lancar({ alvo: 'insumo', alvoId: farinha.id, tipo: 'compra', quantidade: 3, chaveDaOperacao: 'a' });
     const primeiro = await repos.insumos.registrarDaPlanilha(DA_PLANILHA);
-    expect([primeiro.criados, primeiro.unidos.length]).toEqual([1635, 42]);
+    expect([primeiro.criados, primeiro.unidos.length]).toEqual([1633, 42]);
     const depois = await repos.insumos.listar();
-    expect(depois).toHaveLength(1757);
+    expect(depois).toHaveLength(1755);
     expect(insumoPeloNome(depois, 'Farinha de trigo')).toMatchObject({ id: farinha.id, saldo: 3, codigo: 'MPDG073', categoria: 'SECOS', precoDefinido: false });
     expect(await repos.estoque.conferir()).toEqual([]);
     expect(await repos.precos.obter()).toEqual({});
 
     const texto = guardado.getItem('encomendas:insumos');
     const segundo = await repos.insumos.registrarDaPlanilha(DA_PLANILHA);
-    expect([segundo.criados, segundo.unidos.length, segundo.jaRegistrados]).toEqual([0, 0, 1677]);
+    expect([segundo.criados, segundo.unidos.length, segundo.jaRegistrados]).toEqual([0, 0, 1675]);
     expect(guardado.getItem('encomendas:insumos')).toBe(texto);
     expect(await repos.estoque.movimentacoes()).toHaveLength(1);
   });

@@ -1,7 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { MOTIVO_SEM_SERVICO } from '@/dominio/notificacoes';
 import { ETAPA, LIMAO, pedidoDeLimao } from '../../testes/cozinha';
 import { criarRepositoriosLocais, type Repositorios } from './repositorios';
+
+// a parte que está dormindo (pendente por decisão da dona) é testada com a chave ligada só aqui dentro
+vi.mock('@/dominio/notificacoes', async (original) => ({ ...(await original<typeof import('@/dominio/notificacoes')>()), NOTIFICACOES_POR_EMAIL_LIGADAS: true }));
 
 function memoria(): Storage {
   const m = new Map<string, string>();

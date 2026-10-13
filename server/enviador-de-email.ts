@@ -1,4 +1,7 @@
 /**
+ * PENDENTE: as notificações por e-mail estão desligadas pela chave `NOTIFICACOES_POR_EMAIL_LIGADAS`
+ * (`src/dominio/notificacoes.ts`); enquanto ela for `false`, nada é guardado e este enviador nem é chamado.
+ *
  * ONDE O SERVIÇO DE E-MAIL SE ENCAIXA. Hoje o envio está desligado por decisão da dona: esta função devolve sempre o
  * `enviadorDesligado`, e as notificações ficam guardadas como pendentes ("Serviço De E-mail Não Configurado").
  *
