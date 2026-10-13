@@ -60,7 +60,7 @@ const item = (nome: string, area: Area, icone: LucideIcon): Item => ({ nome, are
 /**
  * As áreas do ADM, só com o que existe: Pedidos, Produção, Cozinha, Estoque, Cardápio, Relatório, Usuários E Acessos e Configurações.
  * Os nomes seguem a regra dos textos desta etapa: a primeira letra de cada palavra em maiúscula.
- * A Lixeira não tem item no menu: fica só na pílula de Todos os pedidos (`?aba=lixeira` destaca "Todos Os Pedidos").
+ * A Lixeira não tem item no menu: fica só na lista "Mostrar" de Todos os pedidos (`?aba=lixeira` destaca "Todos Os Pedidos").
  */
 export const MENU_DO_ADM: Grupo[] = [
   { nome: 'Pedidos', icone: ClipboardList, itens: [item('Todos Os Pedidos', 'pedidos', List), item('Entregas', 'entregas', Truck)] },

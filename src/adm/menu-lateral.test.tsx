@@ -85,7 +85,7 @@ describe('ADM: menu lateral', () => {
     expect(botao).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('o menu não tem Lixeira; ?aba=lixeira ainda abre a pílula Lixeira e o menu destaca "Todos Os Pedidos"', async () => {
+  it('o menu não tem Lixeira; ?aba=lixeira ainda abre a Lixeira (na lista "Mostrar") e o menu destaca "Todos Os Pedidos"', async () => {
     const u = userEvent.setup();
     const repos = criarRepositoriosLocais(localStorage);
     const conta = await repos.contas.criar({ nome: 'Ana', sobrenome: 'Souza', email: 'ana@ex.com', senha: 'segredo1' });
@@ -103,13 +103,14 @@ describe('ADM: menu lateral', () => {
     await repos.pedidos.excluir(pedido.id);
     renderizarApp('/adm/pedidos?aba=lixeira', { repositorios: repos });
     await entrarNoAdm(u);
-    expect(await screen.findByRole('button', { name: /Lixeira/, pressed: true })).toBeInTheDocument();
+    expect(await screen.findByLabelText('Mostrar')).toHaveValue('Lixeira');
     expect(menu().queryByRole('link', { name: /Lixeira/ })).toBeNull();
     expect(menu().getByRole('link', { name: 'Todos Os Pedidos' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('button', { name: /Restaurar/ })).toBeInTheDocument();
-    await u.click(screen.getByRole('button', { name: /^Todos/ }));
+    await u.selectOptions(screen.getByLabelText('Mostrar'), 'Ativos');
     expect(menu().getByRole('link', { name: 'Todos Os Pedidos' })).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByRole('button', { name: /Lixeira/, pressed: false })).toBeInTheDocument();
+    expect(screen.getByLabelText('Mostrar')).toHaveValue('Ativos');
+    expect(screen.queryByRole('button', { name: /Restaurar/ })).toBeNull();
   });
 
   it('o ☰ abre o menu como painel; escolher um item navega e fecha o painel', async () => {

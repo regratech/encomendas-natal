@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Bell, RotateCcw, Trash2 } from 'lucide-react';
+import { Bell, ChevronRight, RotateCcw, Trash2 } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useLixeira } from '@/adm/usar-lixeira';
@@ -7,7 +7,7 @@ import { useAvisoDePedidoNovo } from '@/adm/usar-aviso-de-pedido';
 import { dataCurta } from '@/cliente/meus-pedidos';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { SeloDeSituacao } from '@/componentes/selo-de-situacao';
-import { Button, buttonVariants } from '@/componentes/ui/button';
+import { Button } from '@/componentes/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/componentes/ui/dialog';
 import { Label } from '@/componentes/ui/label';
 import { Seletor } from '@/componentes/ui/seletor';
@@ -16,14 +16,11 @@ import { NOME_DO_TIPO, rotuloDaEntrega, type TipoDeEntrega } from '@/dominio/age
 import { formatarReais } from '@/dominio/dinheiro';
 import { nomeDaForma } from '@/dominio/pagamentos';
 import {
-  GRUPOS_DE_PEDIDOS,
   SITUACOES_DA_ENTREGA,
   SITUACOES_DO_PAGAMENTO,
-  grupoDoPedido,
   mudarSituacao,
   numeroDoPedido,
   type CampoDeSituacao,
-  type GrupoDePedidos,
   type Pedido,
   type ResultadoDaMudanca,
   type SituacaoDaEntrega,
@@ -33,19 +30,18 @@ import { SeloDeCancelado } from '@/componentes/selo-de-cancelado';
 import { emTitulo } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
 
-type Aba = 'Todos' | GrupoDePedidos | 'Cancelados' | 'Lixeira';
-const ABAS: Aba[] = ['Todos', ...GRUPOS_DE_PEDIDOS, 'Cancelados', 'Lixeira'];
+/** O que a lista mostra: os pedidos ativos (o padrão), só os cancelados ou a lixeira. */
+type Aba = 'Ativos' | 'Cancelados' | 'Lixeira';
+const ABAS: Aba[] = ['Ativos', 'Cancelados', 'Lixeira'];
 
 /**
- * Quais pedidos cada pílula mostra: Todos = os que não estão na lixeira (os cancelados aparecem, com a marca);
- * os 4 grupos = só os que não foram cancelados; Cancelados = só eles; Lixeira = só os excluídos.
+ * Quais pedidos cada opção de "Mostrar" traz: Ativos = os que não foram cancelados nem excluídos; Cancelados = só eles;
+ * Lixeira = só os excluídos.
  */
 function daAba(aba: Aba, lista: Pedido[]): Pedido[] {
   if (aba === 'Lixeira') return lista.filter((p) => p.excluidoEm);
   const foraDaLixeira = lista.filter((p) => !p.excluidoEm);
-  if (aba === 'Todos') return foraDaLixeira;
-  if (aba === 'Cancelados') return foraDaLixeira.filter((p) => p.cancelamento);
-  return foraDaLixeira.filter((p) => !p.cancelamento && grupoDoPedido(p) === aba);
+  return foraDaLixeira.filter((p) => (aba === 'Cancelados' ? !!p.cancelamento : !p.cancelamento));
 }
 
 /** Um nome no endereço (`?aba=aguardando-pagamento`, `?pagamento=em-analise`…). */
@@ -64,12 +60,16 @@ const CAIXA_DE_MARCAR = 'h-5 w-5 shrink-0 cursor-pointer rounded border-input ac
 
 const NOME_DO_CAMPO: Record<CampoDeSituacao, string> = { situacaoDoPagamento: 'Situação Do Pagamento', situacaoDaEntrega: 'Situação Da Entrega' };
 
+/** As colunas da lista no computador (a mesma grade no cabeçalho e em cada linha). */
+const COLUNAS = 'lg:grid-cols-[auto_4.5rem_minmax(0,1.5fr)_minmax(0,1.1fr)_6.5rem_minmax(0,11.5rem)_minmax(0,8.5rem)_auto]';
+
 /**
- * `/adm/pedidos`: pílulas Todos, os 4 grupos e Lixeira (com contagem) e, abaixo, os filtros em lista (pagamento, entrega
- * e modalidade). Os pedidos vêm em cartões, do mais novo para o mais antigo (cabem no celular, sem rolar para o lado):
- * número, cliente, total, situações e a ação de abrir. Cada pedido tem a caixa de seleção; com pedidos selecionados dá
- * para mudar a situação do pagamento ou da entrega de todos de uma vez (com revisão antes e o resultado de cada um).
- * A Lixeira só existe aqui, como pílula. Pílula e filtros ficam no endereço: ao voltar de um pedido, continuam os mesmos.
+ * `/adm/pedidos`: só listas de escolha no topo (Mostrar: Ativos, Cancelados ou Lixeira; Pagamento; Entrega; Modalidade),
+ * sem pílulas. Os pedidos vêm numa lista compacta, do mais novo para o mais antigo: no computador, uma linha por pedido
+ * (caixa, número, cliente, data e modalidade, total, pagamento, entrega e abrir); no celular, um cartão pequeno de duas
+ * linhas, sem rolar para o lado. Com pedidos selecionados dá para mudar a situação do pagamento ou da entrega de todos
+ * de uma vez (com revisão antes e o resultado de cada um). As escolhas ficam no endereço (`?aba=lixeira`,
+ * `?pagamento=…`): ao voltar de um pedido, continuam as mesmas.
  */
 export function Pedidos() {
   const { pedidos } = useRepositorios();
@@ -82,7 +82,7 @@ export function Pedidos() {
   const { ativar, permissao } = useAvisoDePedidoNovo(lista.data);
   const [busca, setBusca] = useSearchParams();
   const idFiltros = useId();
-  const aba: Aba = ABAS.find((a) => a !== 'Todos' && noEndereco(a) === busca.get('aba')) ?? 'Todos';
+  const aba: Aba = ABAS.find((a) => a !== 'Ativos' && noEndereco(a) === busca.get('aba')) ?? 'Ativos';
   const pagamento = SITUACOES_DO_PAGAMENTO.find((s) => noEndereco(s) === busca.get('pagamento')) ?? '';
   const entrega = SITUACOES_DA_ENTREGA.find((s) => noEndereco(s) === busca.get('entrega')) ?? '';
   const modalidade = MODALIDADES.find((m) => m === busca.get('modalidade')) ?? '';
@@ -104,7 +104,7 @@ export function Pedidos() {
   );
   const filtrando = !!(pagamento || entrega || modalidade);
 
-  // Seleção: só vale o que está à vista (mudar a pílula ou um filtro tira da conta os que saíram da tela).
+  // Seleção: só vale o que está à vista (mudar um filtro tira da conta os que saíram da tela).
   const [marcados, setMarcados] = useState<ReadonlySet<string>>(new Set());
   const selecionados = aba === 'Lixeira' ? [] : daVez.filter((p) => marcados.has(p.id));
   const todosMarcados = daVez.length > 0 && selecionados.length === daVez.length;
@@ -138,31 +138,18 @@ export function Pedidos() {
         <p className="cartao p-5">Nenhum Pedido Ainda.</p>
       ) : (
         <>
-          <div role="group" aria-label="Grupos De Pedidos" className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:-mx-6 sm:px-6 [&::-webkit-scrollbar]:hidden">
-            {ABAS.map((a) => {
-              const escolhido = a === aba;
-              return (
-                <button
-                  key={a}
-                  type="button"
-                  aria-pressed={escolhido}
-                  onClick={() => a !== aba && filtrar('aba', a === 'Todos' ? '' : noEndereco(a))}
-                  className={cn(
-                    'flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-4 py-1.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                    a === 'Lixeira' && 'ml-auto',
-                    escolhido ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground',
-                  )}
-                >
-                  {a === 'Lixeira' && <Trash2 className="h-3.5 w-3.5" aria-hidden />}
-                  {emTitulo(a)}
-                  <span className={cn('numeros rounded-full px-1.5 text-[12px]', escolhido ? 'bg-primary-foreground/20' : 'bg-muted')}>{daAba(a, todos).length}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div role="group" aria-label="Filtros" className="mb-5 grid gap-3 sm:grid-cols-3">
-            <div className="space-y-1.5">
+          <div role="group" aria-label="Filtros" className="mb-4 grid grid-cols-2 gap-x-3 gap-y-2.5 lg:grid-cols-4">
+            <div className="space-y-1">
+              <Label htmlFor={`${idFiltros}-mostrar`}>Mostrar</Label>
+              <Seletor id={`${idFiltros}-mostrar`} value={aba} onChange={(e) => filtrar('aba', e.target.value === 'Ativos' ? '' : noEndereco(e.target.value))}>
+                {ABAS.map((a) => (
+                  <option key={a} value={a}>
+                    {`${a} (${daAba(a, todos).length})`}
+                  </option>
+                ))}
+              </Seletor>
+            </div>
+            <div className="space-y-1">
               <Label htmlFor={`${idFiltros}-pagamento`}>Pagamento</Label>
               <Seletor id={`${idFiltros}-pagamento`} value={pagamento} onChange={(e) => filtrar('pagamento', e.target.value && noEndereco(e.target.value))}>
                 <option value="">Todos Os Pagamentos</option>
@@ -173,7 +160,7 @@ export function Pedidos() {
                 ))}
               </Seletor>
             </div>
-            <div className="space-y-1.5">
+            <div className="space-y-1">
               <Label htmlFor={`${idFiltros}-entrega`}>Entrega</Label>
               <Seletor id={`${idFiltros}-entrega`} value={entrega} onChange={(e) => filtrar('entrega', e.target.value && noEndereco(e.target.value))}>
                 <option value="">Todas As Situações Da Entrega</option>
@@ -184,7 +171,7 @@ export function Pedidos() {
                 ))}
               </Seletor>
             </div>
-            <div className="space-y-1.5">
+            <div className="space-y-1">
               <Label htmlFor={`${idFiltros}-modalidade`}>Modalidade</Label>
               <Seletor id={`${idFiltros}-modalidade`} value={modalidade} onChange={(e) => filtrar('modalidade', e.target.value)}>
                 <option value="">Entrega E Retirada</option>
@@ -198,13 +185,13 @@ export function Pedidos() {
           </div>
 
           {!daVez.length ? (
-            <p className="cartao p-5 text-muted-foreground">{filtrando ? 'Nenhum Pedido Com Estes Filtros.' : aba === 'Lixeira' ? 'A Lixeira Está Vazia.' : 'Nenhum Pedido Aqui.'}</p>
+            <p className="cartao p-5 text-muted-foreground">{filtrando ? 'Nenhum Pedido Com Estes Filtros.' : aba === 'Lixeira' ? 'A Lixeira Está Vazia.' : aba === 'Cancelados' ? 'Nenhum Pedido Cancelado.' : 'Nenhum Pedido Aqui.'}</p>
           ) : aba === 'Lixeira' ? (
             <Lixeira pedidos={daVez} />
           ) : (
             <>
-              <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-3">
-                <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium">
+              <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-2">
+                <label className="flex cursor-pointer items-center gap-2 text-[13px] font-medium">
                   <input
                     ref={caixaDeTodos}
                     type="checkbox"
@@ -214,7 +201,7 @@ export function Pedidos() {
                   />
                   Selecionar Todos Os Visíveis
                 </label>
-                <p role="status" className="numeros text-sm text-muted-foreground">
+                <p role="status" className="numeros text-[13px] text-muted-foreground">
                   {selecionados.length === 0 ? 'Nenhum Selecionado' : selecionados.length === 1 ? '1 Selecionado' : `${selecionados.length} Selecionados`}
                 </p>
                 <div className="flex w-full flex-wrap gap-2 sm:ml-auto sm:w-auto">
@@ -226,11 +213,23 @@ export function Pedidos() {
                   </Button>
                 </div>
               </div>
-              <ul aria-label="Lista De Pedidos" className="grid gap-3">
-                {daVez.map((p) => (
-                  <CartaoDoPedido key={p.id} pedido={p} marcado={marcados.has(p.id)} aoMarcar={(sim) => marcar(p.id, sim)} />
-                ))}
-              </ul>
+              <div className="cartao overflow-hidden">
+                <div aria-hidden className={cn('sobretitulo hidden items-center gap-x-3 border-b border-border/80 bg-muted/50 px-3 py-2 lg:grid', COLUNAS)}>
+                  <span className="w-[1.125rem]" />
+                  <span>Pedido</span>
+                  <span>Cliente</span>
+                  <span>Data · Modalidade</span>
+                  <span className="text-right">Total</span>
+                  <span>Pagamento</span>
+                  <span>Entrega</span>
+                  <span className="w-[4.25rem]" />
+                </div>
+                <ul aria-label="Lista De Pedidos" className="divide-y divide-border/70">
+                  {daVez.map((p) => (
+                    <LinhaDoPedido key={p.id} pedido={p} marcado={marcados.has(p.id)} aoMarcar={(sim) => marcar(p.id, sim)} />
+                  ))}
+                </ul>
+              </div>
             </>
           )}
         </>
@@ -241,54 +240,55 @@ export function Pedidos() {
 }
 
 /**
- * O cartão de um pedido na lista, na ordem em que se lê: número e cliente, o total à direita (com o rótulo), as situações
- * do pagamento e da entrega numa linha própria (separada do total) e a ação de abrir. No celular as situações e o botão
- * descem de linha em vez de espremer.
+ * Um pedido na lista. No computador é uma linha só, nas colunas do cabeçalho. No celular vira um cartão de duas linhas:
+ * em cima o número, o cliente e o total; embaixo a data, a modalidade e as duas situações, com o abrir à direita.
  */
-function CartaoDoPedido({ pedido: p, marcado, aoMarcar }: { pedido: Pedido; marcado: boolean; aoMarcar(sim: boolean): void }) {
+function LinhaDoPedido({ pedido: p, marcado, aoMarcar }: { pedido: Pedido; marcado: boolean; aoMarcar(sim: boolean): void }) {
   const numero = numeroDoPedido(p.numero);
   return (
-    <li className={cn('cartao grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 p-4 text-sm transition-colors', marcado && 'border-primary/60 bg-accent/30')}>
-      <input type="checkbox" aria-label={`Selecionar Pedido ${numero}`} className={cn(CAIXA_DE_MARCAR, 'mt-0.5')} checked={marcado} onChange={(e) => aoMarcar(e.target.checked)} />
-      <div className="grid min-w-0 gap-3">
-        <div className="flex items-start justify-between gap-4">
-          <div className="min-w-0">
-            <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span className="numeros font-titulo text-lg font-semibold leading-tight">{numero}</span>
-              {p.cancelamento && <SeloDeCancelado />}
-            </p>
-            <p className="mt-0.5 truncate font-medium">{p.dados.nomeCompleto}</p>
-            <p className="numeros mt-0.5 truncate text-[12px] text-muted-foreground">
-              {dataCurta(p.criadoEm)}
-              {p.entrega && ` · ${emTitulo(rotuloDaEntrega(p.entrega))}`}
-            </p>
-          </div>
-          <div className="shrink-0 text-right">
-            <p className="sobretitulo">Total</p>
-            <p className="numeros font-titulo text-lg font-semibold leading-tight">{formatarReais(p.total)}</p>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-t border-border/70 pt-3">
-          <dl className="flex min-w-0 flex-wrap gap-x-6 gap-y-3">
-            <div className="grid gap-1.5">
-              <dt className="sobretitulo">Pagamento</dt>
-              <dd className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <SeloDeSituacao situacao={p.situacaoDoPagamento} tipo="pagamento" />
-                <span className="text-[12px] text-muted-foreground">{emTitulo(nomeDaForma(p.formaDePagamento))}</span>
-              </dd>
-            </div>
-            <div className="grid gap-1.5">
-              <dt className="sobretitulo">Entrega</dt>
-              <dd>
-                <SeloDeSituacao situacao={p.situacaoDaEntrega} tipo="entrega" />
-              </dd>
-            </div>
-          </dl>
-          <Link to={`/adm/pedidos/${p.id}`} aria-label={`Abrir Pedido ${numero}`} className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'ml-auto shrink-0')}>
-            Abrir Pedido
-          </Link>
-        </div>
+    <li
+      className={cn(
+        'grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 px-3 py-2.5 text-sm transition-colors hover:bg-muted/40 lg:gap-y-0 lg:py-2',
+        COLUNAS,
+        marcado && 'bg-accent/40 hover:bg-accent/50',
+      )}
+    >
+      <input
+        type="checkbox"
+        aria-label={`Selecionar Pedido ${numero}`}
+        className={cn(CAIXA_DE_MARCAR, 'row-span-2 h-[1.125rem] w-[1.125rem] self-start mt-0.5 lg:row-span-1 lg:mt-0 lg:self-center')}
+        checked={marcado}
+        onChange={(e) => aoMarcar(e.target.checked)}
+      />
+      <div className="flex min-w-0 items-baseline gap-2 lg:contents">
+        <span className="numeros shrink-0 font-semibold">{numero}</span>
+        <span className="flex min-w-0 items-center gap-2">
+          <span className="truncate font-medium">{p.dados.nomeCompleto}</span>
+          {p.cancelamento && <SeloDeCancelado />}
+        </span>
       </div>
+      <span className="numeros text-right font-semibold lg:col-start-5 lg:row-start-1">{formatarReais(p.total)}</span>
+      <div className="col-start-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 lg:contents">
+        <span className="numeros truncate text-[12px] text-muted-foreground lg:col-start-4 lg:row-start-1">
+          {dataCurta(p.criadoEm)}
+          {` · ${emTitulo(p.entrega ? rotuloDaEntrega(p.entrega) : NOME_DO_TIPO[modalidadeDoPedido(p)])}`}
+        </span>
+        <span className="flex min-w-0 items-center gap-1.5 lg:col-start-6 lg:row-start-1">
+          <SeloDeSituacao situacao={p.situacaoDoPagamento} tipo="pagamento" compacto />
+          <span className="hidden truncate text-[11px] text-muted-foreground xl:inline">{emTitulo(nomeDaForma(p.formaDePagamento))}</span>
+        </span>
+        <span className="lg:col-start-7 lg:row-start-1">
+          <SeloDeSituacao situacao={p.situacaoDaEntrega} tipo="entrega" compacto />
+        </span>
+      </div>
+      <Link
+        to={`/adm/pedidos/${p.id}`}
+        aria-label={`Abrir Pedido ${numero}`}
+        className="col-start-3 inline-flex h-8 items-center justify-self-end rounded-md px-1.5 text-[13px] font-semibold text-primary-forte transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:col-start-8 lg:row-start-1 lg:px-2"
+      >
+        <span className="hidden lg:inline">Abrir</span>
+        <ChevronRight className="h-4 w-4" aria-hidden />
+      </Link>
     </li>
   );
 }
@@ -407,9 +407,9 @@ function Lixeira({ pedidos }: { pedidos: Pedido[] }) {
   return (
     <>
       {(restaurar.isError || apagar.isError) && <Alerta>Não Foi Possível Salvar.</Alerta>}
-      <ul className="grid gap-3 text-sm">
+      <ul aria-label="Pedidos Na Lixeira" className="cartao divide-y divide-border/70 overflow-hidden text-sm">
         {pedidos.map((p) => (
-          <li key={p.id} className="cartao flex flex-wrap items-center justify-between gap-x-4 gap-y-3 p-4">
+          <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3 py-2.5">
             <Link
               to={`/adm/pedidos/${p.id}`}
               className="grid min-w-0 gap-0.5 rounded-sm transition-colors hover:text-primary-forte focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"

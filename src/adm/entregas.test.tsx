@@ -98,7 +98,7 @@ describe('ADM: entregas em Kanban', () => {
     expect(screen.queryByRole('dialog', { name: 'Qual Veículo Leva?' })).not.toBeInTheDocument();
   });
 
-  it('ao chegar em "Em transporte", o pedido aparece no grupo "Em transporte" da aba Pedidos', async () => {
+  it('ao chegar em "Em transporte", o pedido aparece com essa situação em Todos Os Pedidos (filtro Entrega)', async () => {
     const u = userEvent.setup();
     const { repos } = await preparar();
     renderizarApp('/adm/entregas', { repositorios: repos });
@@ -117,7 +117,7 @@ describe('ADM: entregas em Kanban', () => {
     }
 
     await u.click(within(screen.getByRole('navigation', { name: 'Áreas Da Administração' })).getByRole('link', { name: 'Todos Os Pedidos' }));
-    await u.click(await screen.findByRole('button', { name: /Em Transporte/ }));
+    await u.selectOptions(await screen.findByLabelText('Entrega'), 'Em Transporte');
     expect(await screen.findByRole('link', { name: /#5400/ })).toBeInTheDocument();
   });
 

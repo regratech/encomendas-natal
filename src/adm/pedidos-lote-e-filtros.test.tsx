@@ -258,7 +258,7 @@ describe('ADM: Todos Os Pedidos, mudança em lote', () => {
     const { repos, ana } = await preparar();
     await repos.pedidos.excluir(ana.id);
     const u = await abrir(repos);
-    await u.click(within(screen.getByRole('group', { name: 'Grupos De Pedidos' })).getByRole('button', { name: /Lixeira/ }));
+    await u.selectOptions(screen.getByLabelText('Mostrar'), 'Lixeira');
     await screen.findByRole('button', { name: 'Restaurar' });
     expect(screen.queryByRole('checkbox')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Mudar Pagamento' })).toBeNull();
@@ -283,7 +283,7 @@ describe('ADM: Todos Os Pedidos, filtros em lista', () => {
     expect(within(filtros).queryByRole('textbox')).toBeNull();
   });
 
-  it('cada filtro mostra só os pedidos dele; juntos, valem os dois; com a pílula do grupo também', async () => {
+  it('cada filtro mostra só os pedidos dele; juntos, valem os dois', async () => {
     const { repos } = await preparar();
     const u = await abrir(repos);
     expect(numerosNaLista()).toEqual(['#5403', '#5402', '#5401', '#5400']);
@@ -304,7 +304,7 @@ describe('ADM: Todos Os Pedidos, filtros em lista', () => {
     await u.selectOptions(screen.getByLabelText('Entrega'), 'Todas As Situações Da Entrega');
     await u.selectOptions(screen.getByLabelText('Modalidade'), 'Entrega E Retirada');
 
-    await u.click(within(screen.getByRole('group', { name: 'Grupos De Pedidos' })).getByRole('button', { name: /Pagamento Feito/ }));
+    await u.selectOptions(screen.getByLabelText('Pagamento'), 'Confirmado');
     expect(numerosNaLista()).toEqual(['#5403', '#5402']);
     await u.selectOptions(screen.getByLabelText('Entrega'), 'Pronto');
     expect(numerosNaLista()).toEqual(['#5403']);

@@ -56,28 +56,24 @@ describe('ADM: cancelar e reabrir o pedido', () => {
     expect(screen.queryByRole('button', { name: 'Cancelar Pedido' })).toBeNull();
   });
 
-  it('Todos Os Pedidos: a pílula "Cancelados" conta e filtra; em "Todos" o cancelado aparece com a marca; nos grupos, não; o lote pula com o motivo', async () => {
+  it('Todos Os Pedidos: "Mostrar" tem Ativos, Cancelados e Lixeira com a contagem; em Ativos o cancelado não aparece; em Cancelados só ele, com a marca; o lote pula com o motivo', async () => {
     const repos = criarRepositoriosLocais(localStorage);
     const ativo = await pedidoDeLimao(repos, 1);
     const cancelado = await pedidoDeLimao(repos, 1);
     await repos.pedidos.cancelar(cancelado.id);
     const { u } = await abrirNoAdm('/adm/pedidos', repos);
 
-    const grupo = within(await screen.findByRole('group', { name: 'Grupos De Pedidos' }));
-    const pilula = (nome: string) => grupo.getByRole('button', { name: new RegExp(`^${nome}`) });
+    const mostrar = await screen.findByLabelText('Mostrar');
     const cartao = (n: number) => screen.queryByRole('checkbox', { name: `Selecionar Pedido ${numeroDoPedido(n)}` })?.closest('li') ?? null;
-    expect(pilula('Cancelados')).toHaveTextContent('Cancelados1');
-    expect(pilula('Todos')).toHaveTextContent('Todos2');
-    expect(pilula('Pagamento Feito')).toHaveTextContent('Pagamento Feito1');
-    expect(within(cartao(cancelado.numero)!).getByText('Cancelado')).toBeInTheDocument();
+    expect(within(mostrar).getAllByRole('option').map((o) => o.textContent)).toEqual(['Ativos (1)', 'Cancelados (1)', 'Lixeira (0)']);
+    expect(mostrar).toHaveValue('Ativos');
+    expect(cartao(ativo.numero)).not.toBeNull();
+    expect(cartao(cancelado.numero)).toBeNull();
     expect(within(cartao(ativo.numero)!).queryByText('Cancelado')).toBeNull();
 
-    await u.click(pilula('Pagamento Feito'));
-    await waitFor(() => expect(cartao(cancelado.numero)).toBeNull());
-    expect(cartao(ativo.numero)).not.toBeNull();
-    await u.click(pilula('Cancelados'));
+    await u.selectOptions(mostrar, 'Cancelados');
     await waitFor(() => expect(cartao(ativo.numero)).toBeNull());
-    expect(cartao(cancelado.numero)).not.toBeNull();
+    expect(within(cartao(cancelado.numero)!).getByText('Cancelado')).toBeInTheDocument();
 
     // em lote, o cancelado fica como está, com o motivo
     await u.click(screen.getByRole('checkbox', { name: `Selecionar Pedido ${numeroDoPedido(cancelado.numero)}` }));

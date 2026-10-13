@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ACESSO_ADM } from '@/dados/semente/acesso-adm';
@@ -215,7 +215,7 @@ describe('ADM: acesso, painel e pedidos', () => {
     expect(await screen.findByText('Permita Pop-ups Para Ver O Comprovante.')).toBeInTheDocument();
   });
 
-  it('as pílulas mostram a contagem e filtram por grupo (padrão: Todos; Cancelados e Lixeira por último)', async () => {
+  it('não há pílulas de situação no topo: só listas de escolha (Mostrar, Pagamento, Entrega e Modalidade); "Mostrar" traz a contagem e o padrão é Ativos', async () => {
     const u = userEvent.setup();
     const { repos, conta, pedido } = await preparar();
     const pago = await criarPedido(repos, conta, 'Confirmado');
@@ -224,38 +224,35 @@ describe('ADM: acesso, painel e pedidos', () => {
     renderizarApp('/adm/pedidos', { repositorios: repos });
     await entrarNoAdm(u);
 
-    const grupo = async () => screen.findByRole('group', { name: 'Grupos De Pedidos' });
-    const pilula = (nome: string) => within(screen.getByRole('group', { name: 'Grupos De Pedidos' })).getByRole('button', { name: new RegExp(nome) });
+    const filtros = await screen.findByRole('group', { name: 'Filtros' });
     const linha = (n: number) => screen.queryByRole('link', { name: new RegExp(numeroDoPedido(n)) });
-    const nomes = within(await grupo()).getAllByRole('button').map((b) => b.textContent!.replace(/\d+$/, ''));
-    expect(nomes).toEqual(['Todos', 'Aguardando Pagamento', 'Pagamento Feito', 'Em Transporte', 'Finalizado', 'Cancelados', 'Lixeira']);
-    expect(pilula('Todos')).toHaveAttribute('aria-pressed', 'true');
-    expect(within(pilula('Todos')).getByText('3')).toBeInTheDocument();
-    expect(within(pilula('Aguardando Pagamento')).getByText('1')).toBeInTheDocument();
-    expect(within(pilula('Pagamento Feito')).getByText('1')).toBeInTheDocument();
-    expect(within(pilula('Em Transporte')).getByText('1')).toBeInTheDocument();
-    expect(within(pilula('Finalizado')).getByText('0')).toBeInTheDocument();
-    expect(within(pilula('Lixeira')).getByText('0')).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Grupos De Pedidos' })).toBeNull();
+    for (const nome of [/^Todos/, /Aguardando Pagamento/, /Pagamento Feito/, /Em Transporte/, /Finalizado/, /Cancelados/, /Lixeira/]) expect(screen.queryByRole('button', { name: nome })).toBeNull();
+    expect(within(filtros).getAllByRole('combobox').map((c) => (c as HTMLSelectElement).labels[0]?.textContent)).toEqual(['Mostrar', 'Pagamento', 'Entrega', 'Modalidade']);
+    const mostrar = within(filtros).getByLabelText('Mostrar');
+    expect(mostrar).toHaveValue('Ativos');
+    expect(within(mostrar).getAllByRole('option').map((o) => o.textContent)).toEqual(['Ativos (3)', 'Cancelados (0)', 'Lixeira (0)']);
     for (const n of [pedido.numero, pago.numero, indo.numero]) expect(linha(n)).toBeInTheDocument();
 
-    await u.click(pilula('Aguardando Pagamento'));
-    expect(pilula('Aguardando Pagamento')).toHaveAttribute('aria-pressed', 'true');
-    expect(pilula('Todos')).toHaveAttribute('aria-pressed', 'false');
+    await u.selectOptions(screen.getByLabelText('Pagamento'), 'Comprovante Enviado');
     expect(linha(pedido.numero)).toBeInTheDocument();
     expect(linha(pago.numero)).not.toBeInTheDocument();
 
-    await u.click(pilula('Pagamento Feito'));
-    expect(pilula('Pagamento Feito')).toHaveAttribute('aria-pressed', 'true');
-    expect(pilula('Aguardando Pagamento')).toHaveAttribute('aria-pressed', 'false');
+    await u.selectOptions(screen.getByLabelText('Pagamento'), 'Confirmado');
     expect(linha(pago.numero)).toBeInTheDocument();
     expect(linha(pedido.numero)).not.toBeInTheDocument();
 
-    await u.click(pilula('Em Transporte'));
+    await u.selectOptions(screen.getByLabelText('Entrega'), 'Em Transporte');
     expect(linha(indo.numero)).toBeInTheDocument();
     expect(linha(pago.numero)).not.toBeInTheDocument();
 
-    await u.click(pilula('Finalizado'));
-    expect(screen.getByText('Nenhum Pedido Aqui.')).toBeInTheDocument();
+    await u.selectOptions(screen.getByLabelText('Entrega'), 'Entregue');
+    expect(screen.getByText('Nenhum Pedido Com Estes Filtros.')).toBeInTheDocument();
+
+    await u.selectOptions(screen.getByLabelText('Pagamento'), 'Todos Os Pagamentos');
+    await u.selectOptions(screen.getByLabelText('Entrega'), 'Todas As Situações Da Entrega');
+    await u.selectOptions(mostrar, 'Cancelados');
+    expect(screen.getByText('Nenhum Pedido Cancelado.')).toBeInTheDocument();
   });
 
   it('"Excluir" no detalhe manda o pedido para a Lixeira; lá, "Restaurar" o devolve', async () => {
@@ -265,19 +262,16 @@ describe('ADM: acesso, painel e pedidos', () => {
     await entrarNoAdm(u);
     await u.click(await screen.findByRole('button', { name: 'Excluir' }));
 
-    const pilula = (nome: string) => within(screen.getByRole('group', { name: 'Grupos De Pedidos' })).getByRole('button', { name: new RegExp(nome) });
-    await screen.findByRole('group', { name: 'Grupos De Pedidos' });
+    const opcoes = () => within(screen.getByLabelText('Mostrar')).getAllByRole('option').map((o) => o.textContent);
+    await screen.findByLabelText('Mostrar');
     expect((await repos.pedidos.obter(pedido.id))?.excluidoEm).toEqual(expect.any(String));
-    expect(within(pilula('Todos')).getByText('0')).toBeInTheDocument();
-    expect(within(pilula('Aguardando Pagamento')).getByText('0')).toBeInTheDocument();
-    expect(within(pilula('Lixeira')).getByText('1')).toBeInTheDocument();
+    expect(opcoes()).toEqual(['Ativos (0)', 'Cancelados (0)', 'Lixeira (1)']);
     expect(screen.queryByRole('link', { name: /#5400/ })).not.toBeInTheDocument();
 
-    await u.click(pilula('Lixeira'));
+    await u.selectOptions(screen.getByLabelText('Mostrar'), 'Lixeira');
     const item = (await screen.findByRole('link', { name: /#5400/ })).closest('li')!;
     await u.click(within(item).getByRole('button', { name: 'Restaurar' }));
-    await waitFor(() => expect(within(pilula('Lixeira')).getByText('0')).toBeInTheDocument());
-    expect(within(pilula('Todos')).getByText('1')).toBeInTheDocument();
+    await waitFor(() => expect(opcoes()).toEqual(['Ativos (1)', 'Cancelados (0)', 'Lixeira (0)']));
     expect((await repos.pedidos.obter(pedido.id))?.excluidoEm).toBeUndefined();
   });
 
@@ -312,8 +306,7 @@ describe('ADM: acesso, painel e pedidos', () => {
     const falha = { ...repos, pedidos: { ...repos.pedidos, apagar: async () => { throw new Error('sem espaço'); } } };
     renderizarApp('/adm/pedidos', { repositorios: falha });
     await entrarNoAdm(u);
-    await screen.findByRole('group', { name: 'Grupos De Pedidos' });
-    await u.click(within(screen.getByRole('group', { name: 'Grupos De Pedidos' })).getByRole('button', { name: /Lixeira/ }));
+    await u.selectOptions(await screen.findByLabelText('Mostrar'), 'Lixeira');
     const item = (await screen.findByRole('link', { name: /#5400/ })).closest('li')!;
     await u.click(within(item).getByRole('button', { name: 'Apagar De Vez' }));
     const janela = await screen.findByRole('dialog', { name: 'Apagar O Pedido #5400 Para Sempre?' });
@@ -332,9 +325,7 @@ describe('ADM: acesso, painel e pedidos', () => {
     await repos.pedidos.excluir(pedido.id);
     renderizarApp('/adm/pedidos', { repositorios: repos });
     await entrarNoAdm(u);
-    const pilula = (nome: string) => within(screen.getByRole('group', { name: 'Grupos De Pedidos' })).getByRole('button', { name: new RegExp(nome) });
-    await screen.findByRole('group', { name: 'Grupos De Pedidos' });
-    await u.click(pilula('Lixeira'));
+    await u.selectOptions(await screen.findByLabelText('Mostrar'), 'Lixeira');
     const item = () => screen.getByRole('link', { name: /#5400/ }).closest('li')!;
     await screen.findByRole('link', { name: /#5400/ });
 
@@ -365,33 +356,40 @@ describe('ADM: acesso, painel e pedidos', () => {
 });
 
 describe('ADM: Pedidos — filtro no endereço e falha ao carregar', () => {
-  it('cada pílula fica no endereço (?aba=): ao voltar de um pedido, o filtro continua o mesmo', async () => {
+  it('a escolha de "Mostrar" fica no endereço (?aba=): ao voltar de um pedido, continua a mesma', async () => {
     const u = userEvent.setup();
     const { repos, conta, pedido } = await preparar();
-    const pago = await criarPedido(repos, conta);
-    await repos.pedidos.salvar({ ...pago, situacaoDoPagamento: 'Confirmado' });
+    const cancelado = await criarPedido(repos, conta);
+    await repos.pedidos.cancelar(cancelado.id);
     renderizarApp('/adm/pedidos', { repositorios: repos });
     await entrarNoAdm(u);
-    const pilula = (nome: string) => within(screen.getByRole('group', { name: 'Grupos De Pedidos' })).getByRole('button', { name: new RegExp(nome) });
-    await screen.findByRole('group', { name: 'Grupos De Pedidos' });
 
-    await u.click(pilula('Pagamento Feito'));
-    await u.click(screen.getByRole('link', { name: new RegExp(numeroDoPedido(pago.numero)) }));
+    await u.selectOptions(await screen.findByLabelText('Mostrar'), 'Cancelados');
+    await u.click(screen.getByRole('link', { name: new RegExp(numeroDoPedido(cancelado.numero)) }));
     await u.click(await screen.findByRole('link', { name: 'Voltar' }));
 
-    await screen.findByRole('group', { name: 'Grupos De Pedidos' });
-    expect(pilula('Pagamento Feito')).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('link', { name: new RegExp(numeroDoPedido(pago.numero)) })).toBeInTheDocument();
+    expect(await screen.findByLabelText('Mostrar')).toHaveValue('Cancelados');
+    expect(screen.getByRole('link', { name: new RegExp(numeroDoPedido(cancelado.numero)) })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: new RegExp(numeroDoPedido(pedido.numero)) })).not.toBeInTheDocument();
   });
 
-  it('abrir o endereço de uma pílula já mostra o filtro dela', async () => {
+  it('abrir o endereço ?aba=lixeira ou ?aba=cancelados já mostra essa escolha; um endereço antigo de pílula (?aba=aguardando-pagamento) cai em Ativos', async () => {
     const u = userEvent.setup();
-    const { repos } = await preparar();
-    renderizarApp('/adm/pedidos?aba=aguardando-pagamento', { repositorios: repos });
+    const { repos, pedido } = await preparar();
+    await repos.pedidos.excluir(pedido.id);
+    renderizarApp('/adm/pedidos?aba=lixeira', { repositorios: repos });
     await entrarNoAdm(u);
-    await screen.findByRole('group', { name: 'Grupos De Pedidos' });
-    expect(within(screen.getByRole('group', { name: 'Grupos De Pedidos' })).getByRole('button', { name: /Aguardando Pagamento/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(await screen.findByLabelText('Mostrar')).toHaveValue('Lixeira');
+    expect(screen.getByRole('button', { name: 'Restaurar' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Apagar De Vez' })).toBeInTheDocument();
+    cleanup();
+
+    renderizarApp('/adm/pedidos?aba=cancelados', { repositorios: repos });
+    expect(await screen.findByLabelText('Mostrar')).toHaveValue('Cancelados');
+    cleanup();
+
+    renderizarApp('/adm/pedidos?aba=aguardando-pagamento', { repositorios: repos });
+    expect(await screen.findByLabelText('Mostrar')).toHaveValue('Ativos');
   });
 
   it('se a lista não carrega (sem conexão com o servidor), avisa em vez de dizer que não há pedidos', async () => {

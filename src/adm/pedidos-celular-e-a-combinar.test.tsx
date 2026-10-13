@@ -31,7 +31,7 @@ async function criarPedido(repos: Repositorios, formaDePagamento: FormaDePagamen
 }
 
 describe('ADM: Todos Os Pedidos no celular (360 px)', () => {
-  it('cada pedido é um cartão que cabe na tela: sem tabela nem rolagem lateral; número, cliente, total, situações e ação, nessa ordem', async () => {
+  it('cada pedido é um cartão pequeno que cabe na tela: sem tabela nem rolagem lateral; número, cliente, total, data, situações e ação, nessa ordem', async () => {
     const u = userEvent.setup();
     const repos = criarRepositoriosLocais(localStorage);
     await criarPedido(repos, 'pix', 'Ana');
@@ -41,29 +41,40 @@ describe('ADM: Todos Os Pedidos no celular (360 px)', () => {
     const lista = await screen.findByRole('list', { name: 'Lista De Pedidos' });
     // nada rola para o lado nem tem largura mínima fixa: no celular o cartão encolhe e o conteúdo desce de linha
     for (let el: HTMLElement | null = lista; el; el = el.parentElement) expect(el.className).not.toMatch(/overflow-x-(auto|scroll)|min-w-\[\d/);
+    expect(screen.queryByRole('table')).toBeNull();
     const cartao = within(lista).getByRole('listitem');
     expect(cartao.className).not.toMatch(/min-w-\[\d|whitespace-nowrap/);
     for (const el of cartao.querySelectorAll('*')) expect(String(el.getAttribute('class') ?? '')).not.toMatch(/min-w-\[\d+(rem|px)\]/);
 
     // a ordem de leitura: número, cliente, total, situações (pagamento e entrega) e a ação
     const texto = cartao.textContent ?? '';
-    const posicoes = ['#5400', 'Ana Souza', 'Total', '164,40', 'Pagamento', 'Comprovante Enviado', 'PIX', 'Entrega', 'A Preparar', 'Abrir Pedido'].map((parte) => texto.indexOf(parte));
+    const posicoes = ['#5400', 'Ana Souza', '164,40', 'Comprovante Enviado', 'PIX', 'A Preparar', 'Abrir'].map((parte) => texto.indexOf(parte));
     expect(posicoes.every((p) => p >= 0)).toBe(true);
     expect(posicoes).toEqual([...posicoes].sort((a, b) => a - b));
 
-    // o total fica no próprio bloco, com rótulo; o pagamento vem numa linha separada (com divisória), não colado no valor
-    const blocoDoTotal = within(cartao).getByText('Total').parentElement!;
-    expect(blocoDoTotal).toHaveTextContent(/^Total\s*R\$\s*164,40$/);
-    const selo = within(cartao).getByText('Comprovante Enviado');
-    expect(blocoDoTotal.contains(selo)).toBe(false);
-    const linhaDasSituacoes = selo.closest('dl')!.parentElement!;
-    expect(linhaDasSituacoes).toHaveClass('border-t', 'pt-3', 'flex-wrap');
-    expect(linhaDasSituacoes.contains(blocoDoTotal)).toBe(false);
-    // a forma de pagamento fica ao lado do selo, com espaço entre os dois
-    expect(selo.closest('dd')).toHaveClass('gap-x-2');
-    expect(within(selo.closest('dd')!).getByText('PIX')).toBeInTheDocument();
+    // compacto: no celular são duas linhas (três colunas: caixa, conteúdo e a ponta), com pouco respiro; sem rótulos grandes dentro do cartão
+    expect(cartao).toHaveClass('grid-cols-[auto_minmax(0,1fr)_auto]', 'px-3', 'py-2.5');
+    expect(within(cartao).queryByText('Total')).toBeNull();
+    expect(within(cartao).queryByText('Pagamento')).toBeNull();
+    // as situações descem de linha em vez de espremer
+    expect(within(cartao).getByText('Comprovante Enviado').closest('div')).toHaveClass('flex-wrap', 'col-start-2');
     // a ação abre o pedido
     expect(within(cartao).getByRole('link', { name: 'Abrir Pedido #5400' })).toHaveAttribute('href', expect.stringMatching(/^\/adm\/pedidos\/.+/));
+  });
+
+  it('no computador a lista tem o cabeçalho das colunas (fora da leitura de tela) e cada pedido é uma linha da mesma grade', async () => {
+    const u = userEvent.setup();
+    const repos = criarRepositoriosLocais(localStorage);
+    await criarPedido(repos, 'pix', 'Ana');
+    renderizarApp('/adm/pedidos', { repositorios: repos });
+    await entrarNoAdm(u);
+    const lista = await screen.findByRole('list', { name: 'Lista De Pedidos' });
+    const cabecalho = lista.previousElementSibling!;
+    expect(cabecalho).toHaveAttribute('aria-hidden');
+    expect(cabecalho).toHaveClass('hidden', 'lg:grid');
+    expect([...cabecalho.children].map((c) => c.textContent)).toEqual(['', 'Pedido', 'Cliente', 'Data · Modalidade', 'Total', 'Pagamento', 'Entrega', '']);
+    const colunas = [...cabecalho.classList].find((c) => c.startsWith('lg:grid-cols-'))!;
+    expect(within(lista).getByRole('listitem')).toHaveClass(colunas);
   });
 });
 
