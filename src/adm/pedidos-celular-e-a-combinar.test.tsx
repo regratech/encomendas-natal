@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { ACESSO_ADM } from '@/dados/semente/acesso-adm';
 import { criarRepositoriosLocais, type Repositorios } from '@/dados/repositorios';
 import type { FormaDePagamentoId } from '@/dominio/pagamentos';
+import { COMPROVANTE_DE_TESTE } from '../../testes/comprovante';
 import { renderizarApp } from '../../testes/renderizar';
 
 async function entrarNoAdm(u: ReturnType<typeof userEvent.setup>) {
@@ -20,7 +21,10 @@ async function criarPedido(repos: Repositorios, formaDePagamento: FormaDePagamen
     subtotal: 164.4,
     total: 164.4,
     formaDePagamento,
-    situacaoDoPagamento: 'Aguardando pagamento',
+    // o PIX nasce com o comprovante; "A combinar" nasce aguardando pagamento
+    ...(formaDePagamento === 'pix'
+      ? { comprovante: COMPROVANTE_DE_TESTE, situacaoDoPagamento: 'Comprovante enviado' as const }
+      : { situacaoDoPagamento: 'Aguardando pagamento' as const }),
     situacaoDaEntrega: 'A preparar',
     dados: { nomeCompleto: `${nome} Souza`, email: `${nome.toLowerCase()}@ex.com`, whatsapp: '(11) 98765-4321' },
   });
@@ -44,7 +48,7 @@ describe('ADM: Todos os pedidos no celular', () => {
     for (const coluna of ['Pedido', 'Cliente', 'Data', 'Total', 'Pagamento', 'Entrega']) expect(within(tabela).getByText(coluna)).toBeInTheDocument();
     const linha = within(rolagem).getByRole('link', { name: /#0001/ });
     expect(within(linha).getByText('Ana Souza')).toBeInTheDocument();
-    expect(within(linha).getByText('Aguardando pagamento')).toBeInTheDocument();
+    expect(within(linha).getByText('Comprovante enviado')).toBeInTheDocument();
     expect(within(linha).getByText('A preparar')).toBeInTheDocument();
     // o número do pedido fica preso à esquerda ao deslizar
     expect(within(linha).getByText('#0001')).toHaveClass('sticky', 'left-0');

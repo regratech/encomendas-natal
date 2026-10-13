@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { ACESSO_ADM } from '@/dados/semente/acesso-adm';
 import { criarRepositoriosLocais } from '@/dados/repositorios';
 import { renderizarApp } from '../../testes/renderizar';
+import { COMPROVANTE_DE_TESTE } from '../../testes/comprovante';
 
 async function entrarNoAdm(u: ReturnType<typeof userEvent.setup>) {
   await u.type(await screen.findByLabelText('E-mail'), ACESSO_ADM.email);
@@ -27,7 +28,7 @@ describe('ADM: Configurações', () => {
     await waitFor(async () =>
       expect(await repos.configuracao.obter()).toEqual({ chavePix: 'pix@buffet.com', whatsapp: '(11) 91234-5678', enderecoRetirada: 'Rua do Buffet, 100' }),
     );
-    expect(screen.getByText(/Formas de pagamento: PIX ativo/)).toBeInTheDocument();
+    expect(screen.queryByText(/Formas de pagamento:/)).not.toBeInTheDocument();
 
     // a tela do cliente passa a mostrar a chave gravada
     cleanup();
@@ -39,6 +40,7 @@ describe('ADM: Configurações', () => {
       subtotal: 164.4,
       total: 164.4,
       formaDePagamento: 'pix',
+      comprovante: COMPROVANTE_DE_TESTE,
       situacaoDoPagamento: 'Aguardando pagamento',
       situacaoDaEntrega: 'A preparar',
       dados: { nomeCompleto: 'Ana Souza', email: 'ana@ex.com', whatsapp: '(11) 98765-4321' },

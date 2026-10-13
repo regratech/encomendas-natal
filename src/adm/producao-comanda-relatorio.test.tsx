@@ -6,6 +6,7 @@ import { criarRepositoriosLocais, type Repositorios } from '@/dados/repositorios
 import type { NovoPedido } from '@/dominio/pedidos';
 import { relogio } from '@/lib/relogio';
 import { renderizarApp } from '../../testes/renderizar';
+import { COMPROVANTE_DE_TESTE } from '../../testes/comprovante';
 
 type Usuario = ReturnType<typeof userEvent.setup>;
 
@@ -26,6 +27,7 @@ async function criarPedido(repos: Repositorios, extra: Partial<NovoPedido> = {})
     subtotal: 100,
     total: 100,
     formaDePagamento: 'pix',
+    comprovante: COMPROVANTE_DE_TESTE,
     situacaoDoPagamento: 'Aguardando pagamento',
     situacaoDaEntrega: 'A preparar',
     dados: { nomeCompleto: 'Ana Souza', email: 'ana@ex.com', whatsapp: '(11) 98765-4321' },
@@ -50,15 +52,18 @@ async function abrirProduto(u: Usuario, nome: RegExp) {
 }
 
 describe('ADM: Produção', () => {
-  it('no menu, Produção → Ingredientes fica destacado; lista os produtos de todos os pedidos não entregues, sem data nem filtro de pagamento', async () => {
+  it('no menu, Produção → Ingredientes fica destacado; lista os produtos dos pedidos com pagamento confirmado não entregues, sem data', async () => {
     const u = userEvent.setup();
     const repos = criarRepositoriosLocais(localStorage);
-    await criarPedido(repos);
+    await criarPedido(repos, { situacaoDoPagamento: 'Confirmado' });
     await criarPedido(repos, { itens: [{ ...LIMAO, modo: 'unidades', quantidade: 1, precoAplicado: 100, valor: 100 }], situacaoDoPagamento: 'Confirmado' });
-    await criarPedido(repos, { itens: [{ ...ALHO, modo: 'unidades', quantidade: 3, precoAplicado: 100, valor: 300 }], entrega: { tipo: 'entrega', data: '2026-12-31' } });
-    await criarPedido(repos, { entrega: undefined, situacaoDaEntrega: 'Pronto' });
-    await criarPedido(repos, { itens: [{ ...LIMAO, modo: 'unidades', quantidade: 5, precoAplicado: 100, valor: 500 }], situacaoDaEntrega: 'Entregue' });
-    const excluido = await criarPedido(repos, { itens: [{ ...LIMAO, modo: 'unidades', quantidade: 9, precoAplicado: 100, valor: 900 }] });
+    await criarPedido(repos, { itens: [{ ...ALHO, modo: 'unidades', quantidade: 3, precoAplicado: 100, valor: 300 }], entrega: { tipo: 'entrega', data: '2026-12-31' }, situacaoDoPagamento: 'Confirmado' });
+    await criarPedido(repos, { entrega: undefined, situacaoDaEntrega: 'Pronto', situacaoDoPagamento: 'Confirmado' });
+    await criarPedido(repos, { itens: [{ ...LIMAO, modo: 'unidades', quantidade: 5, precoAplicado: 100, valor: 500 }], situacaoDaEntrega: 'Entregue', situacaoDoPagamento: 'Confirmado' });
+    // pagamento ainda não confirmado (comprovante enviado ou em análise): fica fora
+    await criarPedido(repos, { itens: [{ ...LIMAO, modo: 'unidades', quantidade: 7, precoAplicado: 100, valor: 700 }], situacaoDoPagamento: 'Comprovante enviado' });
+    await criarPedido(repos, { itens: [{ ...ALHO, modo: 'unidades', quantidade: 7, precoAplicado: 100, valor: 700 }], situacaoDoPagamento: 'Em análise' });
+    const excluido = await criarPedido(repos, { itens: [{ ...LIMAO, modo: 'unidades', quantidade: 9, precoAplicado: 100, valor: 900 }], situacaoDoPagamento: 'Confirmado' });
     await repos.pedidos.excluir(excluido.id);
     renderizarApp('/adm/producao', { repositorios: repos });
     await entrarNoAdm(u);
@@ -66,8 +71,9 @@ describe('ADM: Produção', () => {
     expect(await screen.findByRole('heading', { name: 'Produção', level: 1 })).toBeInTheDocument();
     expect(itemAtual()).toHaveTextContent('Ingredientes');
 
-    // sem campo de data nem "Só pagamento confirmado": entram as duas datas, o sem data e o não pago; fora a lixeira e o entregue
+    // sem campo de data nem filtro: entram as duas datas e o sem data; fora o pagamento não confirmado, a lixeira e o entregue
     await screen.findByRole('list', { name: 'Produtos' });
+    expect(screen.getByText('Entram na produção os pedidos com pagamento confirmado.')).toBeInTheDocument();
     expect(screen.queryByLabelText('Data')).not.toBeInTheDocument();
     expect(screen.queryByRole('checkbox', { name: 'Só pagamento confirmado' })).not.toBeInTheDocument();
     expect(within(produtoNaLista(/Torta de Limão/)).getByText('3 unidades · 3 pedidos')).toBeInTheDocument();
@@ -92,8 +98,8 @@ describe('ADM: Produção', () => {
   it('pedido antigo por pessoa aparece no produto como "N pessoas", fica fora da lista de compras e leva o aviso', async () => {
     const u = userEvent.setup();
     const repos = criarRepositoriosLocais(localStorage);
-    await criarPedido(repos, { itens: [{ ...LIMAO, modo: 'unidades', quantidade: 2, precoAplicado: 100, valor: 200 }] });
-    await criarPedido(repos, { itens: [{ ...LIMAO, modo: 'pessoas', quantidade: 20, precoAplicado: 10, valor: 200 }] });
+    await criarPedido(repos, { itens: [{ ...LIMAO, modo: 'unidades', quantidade: 2, precoAplicado: 100, valor: 200 }], situacaoDoPagamento: 'Confirmado' });
+    await criarPedido(repos, { itens: [{ ...LIMAO, modo: 'pessoas', quantidade: 20, precoAplicado: 10, valor: 200 }], situacaoDoPagamento: 'Confirmado' });
     renderizarApp('/adm/producao', { repositorios: repos });
     await entrarNoAdm(u);
     await screen.findByRole('list', { name: 'Produtos' });

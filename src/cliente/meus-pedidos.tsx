@@ -8,7 +8,7 @@ import { Button } from '@/componentes/ui/button';
 import { useRepositorios } from '@/dados/contexto';
 import { rotuloDaEntrega } from '@/dominio/agenda';
 import { formatarReais } from '@/dominio/dinheiro';
-import { numeroDoPedido, type Pedido } from '@/dominio/pedidos';
+import { numeroDoPedido, rotuloDoPagamentoAoCliente, type Pedido } from '@/dominio/pedidos';
 import { RepetirEncomenda } from './repetir-encomenda';
 import { BotaoAcompanhar, StatusDoPedido } from './status-do-pedido';
 
@@ -70,7 +70,7 @@ export function MeusPedidos() {
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <StatusDoPedido pedido={p} />
-                  <SeloDeSituacao situacao={p.situacaoDoPagamento} tipo="pagamento" />
+                  <SeloDeSituacao situacao={p.situacaoDoPagamento} tipo="pagamento" rotulo={rotuloDoPagamentoAoCliente(p.situacaoDoPagamento)} />
                 </div>
               </Link>
               <div className="flex flex-wrap gap-2 px-4 pb-4 sm:px-6 sm:pb-5">

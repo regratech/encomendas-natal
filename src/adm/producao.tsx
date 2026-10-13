@@ -166,7 +166,7 @@ type Mudanca =
   | { tipo: 'desmarcar'; nome: string; unidade: string; origem: OrigemDaCompra };
 
 /**
- * `/adm/producao`: os produtos de todos os pedidos fora da lixeira ainda não entregues (sem data, decisão de
+ * `/adm/producao`: os produtos dos pedidos com pagamento confirmado, fora da lixeira e ainda não entregues (sem data, decisão de
  * 07/10/2026); clicar num produto abre a janela dele com os ingredientes necessários só dele, pelas receitas (a
  * página mostra só a lista de produtos). Cada ingrediente fica
  * Disponível ou, marcado como Falta, vai na hora para a Lista de compras com a origem do produto (o mesmo ingrediente
@@ -272,6 +272,7 @@ export function Producao() {
         }
       />
       {mudar.isError && <Alerta className="print:hidden">Não foi possível salvar.</Alerta>}
+      <p className="mb-3 text-[13px] text-muted-foreground">Entram na produção os pedidos com pagamento confirmado.</p>
 
       {!producao.length ? (
         <p className="cartao p-5 text-muted-foreground">Nenhum pedido para produzir.</p>

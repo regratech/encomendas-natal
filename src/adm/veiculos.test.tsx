@@ -5,6 +5,7 @@ import { ACESSO_ADM } from '@/dados/semente/acesso-adm';
 import { criarRepositoriosLocais } from '@/dados/repositorios';
 import type { NovoPedido, SituacaoDaEntrega } from '@/dominio/pedidos';
 import { renderizarApp } from '../../testes/renderizar';
+import { COMPROVANTE_DE_TESTE } from '../../testes/comprovante';
 
 const FIORINO = { id: 'v1', nome: 'Fiorino', placa: 'ABC1D23', motorista: 'João', whatsappMotorista: '(11) 91234-5678' };
 
@@ -14,6 +15,7 @@ const novoPedido = (contaId: string, situacaoDaEntrega: SituacaoDaEntrega, veicu
   subtotal: 164.4,
   total: 164.4,
   formaDePagamento: 'pix',
+  comprovante: COMPROVANTE_DE_TESTE,
   situacaoDoPagamento: 'Confirmado',
   situacaoDaEntrega,
   dados: { nomeCompleto: 'Ana Souza', email: 'ana@ex.com', whatsapp: '(11) 98765-4321' },

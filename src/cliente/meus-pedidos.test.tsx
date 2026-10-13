@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { criarRepositoriosLocais, type Conta, type Repositorios } from '@/dados/repositorios';
 import type { Pedido } from '@/dominio/pedidos';
 import { renderizarApp } from '../../testes/renderizar';
+import { COMPROVANTE_DE_TESTE, comoPedidoAntigoSemComprovante } from '../../testes/comprovante';
 
 const TORTA = 'torta-mousse-de-alho-poro';
 
@@ -22,6 +23,7 @@ async function criarPedido(repos: Repositorios, conta: Conta, situacaoDoPagament
     subtotal: 164.4,
     total: 164.4,
     formaDePagamento: 'pix',
+    comprovante: COMPROVANTE_DE_TESTE,
     situacaoDoPagamento,
     situacaoDaEntrega: 'A preparar',
     dados: { nomeCompleto: 'Ana Souza', email: 'ana@ex.com', whatsapp: '(11) 98765-4321' },
@@ -42,10 +44,10 @@ describe('meus pedidos', () => {
     expect(within(link).getByText('A preparar')).toBeInTheDocument();
   });
 
-  it('abrir o pedido mostra o PIX e o envio do comprovante, e a lista não fica desatualizada', async () => {
+  it('pedido antigo sem comprovante: abrir mostra o PIX e o envio do comprovante, e a lista não fica desatualizada', async () => {
     const u = userEvent.setup();
     const { repos, conta } = await preparar();
-    await criarPedido(repos, conta);
+    comoPedidoAntigoSemComprovante((await criarPedido(repos, conta)).id);
     renderizarApp('/meus-pedidos', { repositorios: repos });
     await u.click(await screen.findByRole('link', { name: /#0001/ }));
     expect(await screen.findByText('pix@buffet.com')).toBeInTheDocument();
@@ -54,12 +56,25 @@ describe('meus pedidos', () => {
 
     await u.upload(screen.getByLabelText('Enviar comprovante'), new File(['x'], 'pix.png', { type: 'image/png' }));
     expect(await screen.findByText('pix.png')).toBeInTheDocument();
-    expect(screen.getAllByText('Comprovante enviado').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Pagamento em análise').length).toBeGreaterThan(0);
 
     await u.click(screen.getByRole('link', { name: 'Meus pedidos' }));
     const link = await screen.findByRole('link', { name: /#0001/ });
     // o selo de pagamento da lista reflete o comprovante, sem dado velho
-    expect(await within(link).findByText('Comprovante enviado')).toBeInTheDocument();
+    expect(await within(link).findByText('Pagamento em análise')).toBeInTheDocument();
+  });
+
+  it('o cliente lê "Pagamento em análise" (comprovante enviado ou em análise) ou "Pagamento confirmado — em preparo"', async () => {
+    const { repos, conta } = await preparar();
+    await criarPedido(repos, conta, 'Comprovante enviado');
+    await criarPedido(repos, conta, 'Em análise');
+    await criarPedido(repos, conta, 'Confirmado');
+    renderizarApp('/meus-pedidos', { repositorios: repos });
+    expect(await within(await screen.findByRole('link', { name: /#0001/ })).findByText('Pagamento em análise')).toBeInTheDocument();
+    expect(within(screen.getByRole('link', { name: /#0002/ })).getByText('Pagamento em análise')).toBeInTheDocument();
+    expect(within(screen.getByRole('link', { name: /#0003/ })).getByText('Pagamento confirmado — em preparo')).toBeInTheDocument();
+    expect(screen.queryByText('Comprovante enviado')).toBeNull();
+    expect(screen.queryByText('Confirmado')).toBeNull();
   });
 
   it('com pagamento "Em análise" não mostra o envio de comprovante', async () => {
@@ -115,7 +130,7 @@ describe('meus pedidos', () => {
 
 describe('status claro em Meus pedidos e no pedido do cliente', () => {
   async function pedidoCom(repos: Repositorios, conta: Conta, extra: Partial<Pedido>) {
-    const p = await criarPedido(repos, conta);
+    const p = await criarPedido(repos, conta, 'Confirmado');
     const novo = { ...p, ...extra } as Pedido;
     await repos.pedidos.salvar(novo);
     return novo;

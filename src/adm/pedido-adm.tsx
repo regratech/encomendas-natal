@@ -16,7 +16,18 @@ import { rotuloDaEntrega } from '@/dominio/agenda';
 import { formatarReais } from '@/dominio/dinheiro';
 import { linkDeContatoComCliente } from '@/dominio/aviso-ao-cliente';
 import { nomeDaForma } from '@/dominio/pagamentos';
-import { SITUACOES_DO_PAGAMENTO, SITUACOES_DA_ENTREGA, TIPOS_DO_COMPROVANTE, numeroDoPedido, rotuloDaQuantidade, type Pedido } from '@/dominio/pedidos';
+import {
+  MENSAGEM_AGUARDANDO_CONFIRMACAO,
+  SITUACOES_DO_PAGAMENTO,
+  SITUACOES_DA_ENTREGA,
+  TIPOS_DO_COMPROVANTE,
+  comPagamento,
+  numeroDoPedido,
+  podeMudarEntrega,
+  rotuloDaQuantidade,
+  type Pedido,
+  type SituacaoDoPagamento,
+} from '@/dominio/pedidos';
 import { comVeiculo } from '@/dominio/veiculos';
 import { cn } from '@/lib/utils';
 
@@ -96,7 +107,10 @@ export function PedidoAdm() {
     mutationFn: async ({ campo, valor, veiculoId }: { campo?: Campo; valor?: string; veiculoId?: string | null }) => {
       const atual = await pedidos.obter(id);
       if (!atual) throw new Error('Pedido não encontrado.');
-      const novo = comVeiculo(campo ? ({ ...atual, [campo]: valor } as Pedido) : atual, veiculoId);
+      // Confirmar o pagamento de um pedido ainda "A preparar" já o leva para "Em preparação" (na mesma gravação).
+      const comCampo =
+        campo === 'situacaoDoPagamento' ? comPagamento(atual, valor as SituacaoDoPagamento) : campo ? ({ ...atual, [campo]: valor } as Pedido) : atual;
+      const novo = comVeiculo(comCampo, veiculoId);
       await pedidos.salvar(novo);
       return { novo, campo };
     },
@@ -122,6 +136,8 @@ export function PedidoAdm() {
   const e = p.endereco;
   const comprovante = p.comprovante;
   const naLixeira = !!p.excluidoEm; // na lixeira o pedido é só para ler
+  // Antes do pagamento confirmado o pedido não sai de "A preparar".
+  const aguardandoPagamento = !podeMudarEntrega(p, 'Em preparação');
   // Pedidos novos guardam a cópia do endereço de retirada; os antigos usam o de Configurações.
   const enderecoRetirada = (p.entrega?.enderecoRetirada ?? configuracao.data?.enderecoRetirada ?? '').trim();
 
@@ -266,9 +282,10 @@ export function PedidoAdm() {
           opcoes={SITUACOES_DA_ENTREGA}
           valor={p.situacaoDaEntrega}
           salvo={salvo === 'situacaoDaEntrega'}
-          desativado={naLixeira}
+          desativado={naLixeira || aguardandoPagamento}
           aoMudar={mudarEntrega}
         />
+        {aguardandoPagamento && <p className="-mt-2 text-[13px] text-muted-foreground">{MENSAGEM_AGUARDANDO_CONFIRMACAO}</p>}
         {(p.situacaoDaEntrega === 'Em transporte' || p.veiculoId) && (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/70 bg-muted/40 px-3.5 py-2.5 text-sm">
             <p className="flex min-w-0 items-center gap-2">

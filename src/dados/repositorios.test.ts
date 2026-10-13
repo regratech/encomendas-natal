@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { NovoPedido } from '@/dominio/pedidos';
 import { criarRepositoriosLocais, ErroDeAcesso, ErroForaDeVenda } from './repositorios';
+import { COMPROVANTE_DE_TESTE } from '../../testes/comprovante';
 
 function memoria(): Storage {
   const m = new Map<string, string>();
   return { get length() { return m.size; }, clear: () => m.clear(), getItem: (k) => m.get(k) ?? null, key: (i) => [...m.keys()][i] ?? null, removeItem: (k) => void m.delete(k), setItem: (k, v) => void m.set(k, String(v)) };
 }
-const novo: NovoPedido = { contaId: 'c1', itens: [], subtotal: 10, total: 10, formaDePagamento: 'pix', situacaoDoPagamento: 'Aguardando pagamento', situacaoDaEntrega: 'A preparar',
+const novo: NovoPedido = { contaId: 'c1', itens: [], subtotal: 10, total: 10, formaDePagamento: 'pix', comprovante: COMPROVANTE_DE_TESTE, situacaoDoPagamento: 'Aguardando pagamento', situacaoDaEntrega: 'A preparar',
   dados: { nomeCompleto: 'Ana Souza', email: 'ana@ex.com', whatsapp: '(11) 98765-4321' },
   endereco: { cep: '01234-567', logradouro: 'Rua A', numero: '1', complemento: '', bairro: 'B', cidade: 'C', uf: 'SP' } };
 
@@ -88,7 +89,7 @@ describe('repositórios locais', () => {
     expect(lidos.a).not.toHaveProperty('situacaoDoPedido');
     expect((await r.pedidos.obter('a'))?.situacaoDaEntrega).toBe('Entregue');
     expect((await r.pedidos.daConta('c1')).every((p) => !('situacaoDoPedido' in p))).toBe(true);
-    await r.pedidos.salvar({ ...lidos.d, situacaoDaEntrega: 'Em transporte' });
+    await r.pedidos.salvar({ ...lidos.d, situacaoDoPagamento: 'Confirmado', situacaoDaEntrega: 'Em transporte' });
     const gravado = (JSON.parse(m.getItem('encomendas:pedidos')!) as Record<string, unknown>[]).find((p) => p.id === 'd')!;
     expect(gravado.situacaoDaEntrega).toBe('Em transporte');
     expect(gravado).not.toHaveProperty('situacaoDoPedido');
@@ -136,7 +137,7 @@ describe('repositórios locais', () => {
     expect((await r.produtos.listar()).find((x) => x.id === p.id)?.nome).toBe('Alterado');
     expect(await r.produtos.listar()).toHaveLength(14);
     const ped = await r.pedidos.criar({ ...novo });
-    await r.pedidos.salvar({ ...ped, situacaoDaEntrega: 'Pronto' });
+    await r.pedidos.salvar({ ...ped, situacaoDoPagamento: 'Confirmado', situacaoDaEntrega: 'Pronto' });
     expect((await r.pedidos.obter(ped.id))?.situacaoDaEntrega).toBe('Pronto');
     const c = await r.contas.criar({ nome: 'Ana', sobrenome: 'S', email: 'a@b.com', senha: 's' });
     await r.contas.salvar({ ...c, nome: 'Bia' });
@@ -157,7 +158,7 @@ describe('repositórios locais', () => {
     expect(m.getItem(`encomendas:comprovante:${ped.id}`)).toContain('base64,QUJD');
     expect((await r.pedidos.obter(ped.id))?.comprovante).toEqual(comprovante);
     expect((await r.pedidos.daConta('c1'))[0].comprovante?.conteudo).toBe(comprovante.conteudo);
-    await r.pedidos.salvar({ ...(await r.pedidos.obter(ped.id))!, situacaoDaEntrega: 'Pronto' });
+    await r.pedidos.salvar({ ...(await r.pedidos.obter(ped.id))!, situacaoDoPagamento: 'Confirmado', situacaoDaEntrega: 'Pronto' });
     expect((await r.pedidos.obter(ped.id))?.comprovante).toEqual(comprovante);
   });
   it('lixeira: excluir marca excluidoEm (listar devolve todos), restaurar tira a marca, apagar remove o pedido e o comprovante', async () => {
@@ -181,7 +182,9 @@ describe('repositórios locais', () => {
   it('sem espaço no navegador, avisa em português e não grava', async () => {
     const m = memoria();
     const r = criarRepositoriosLocais(m);
-    const ped = await r.pedidos.criar({ ...novo });
+    // pedido "A combinar" nasce sem comprovante; o cliente envia um depois
+    const { comprovante: _semComprovante, ...combinar } = novo;
+    const ped = await r.pedidos.criar({ ...combinar, formaDePagamento: 'a-combinar' });
     const setItem = m.setItem.bind(m);
     m.setItem = (k, v) => {
       if (k.startsWith('encomendas:comprovante:')) throw new DOMException('cheio', 'QuotaExceededError');
@@ -191,6 +194,35 @@ describe('repositórios locais', () => {
     await expect(falha).rejects.toThrow(ErroDeAcesso);
     await expect(falha).rejects.toThrow('Sem espaço no navegador para guardar o arquivo. Tente uma imagem menor.');
     expect((await r.pedidos.obter(ped.id))?.comprovante).toBeUndefined();
+  });
+  it('pedido por PIX sem comprovante é recusado (nada é gravado); "A combinar" nasce sem comprovante', async () => {
+    const r = criarRepositoriosLocais(memoria());
+    const { comprovante: _semComprovante, ...semComprovante } = novo;
+    await expect(r.pedidos.criar(semComprovante)).rejects.toThrow(ErroDeAcesso);
+    await expect(r.pedidos.criar({ ...novo, comprovante: { ...comprovante, conteudo: '' } })).rejects.toThrow('O pedido por PIX precisa do comprovante do pagamento.');
+    expect(await r.pedidos.listar()).toEqual([]);
+    const combinado = await r.pedidos.criar({ ...semComprovante, formaDePagamento: 'a-combinar' });
+    expect(combinado.comprovante).toBeUndefined();
+    const pix = await r.pedidos.criar({ ...novo, situacaoDoPagamento: 'Comprovante enviado' });
+    expect((await r.pedidos.obter(pix.id))?.comprovante).toEqual(novo.comprovante);
+  });
+  it('a entrega só sai de "A preparar" com o pagamento confirmado (na mesma gravação vale); dados antigos continuam salvando', async () => {
+    const m = memoria();
+    const r = criarRepositoriosLocais(m);
+    const ped = await r.pedidos.criar({ ...novo, situacaoDoPagamento: 'Comprovante enviado' });
+    await expect(r.pedidos.salvar({ ...ped, situacaoDaEntrega: 'Em preparação' })).rejects.toThrow('Aguardando confirmação do pagamento.');
+    expect((await r.pedidos.obter(ped.id))?.situacaoDaEntrega).toBe('A preparar');
+    // outras mudanças sem mexer na entrega passam
+    await r.pedidos.salvar({ ...ped, situacaoDoPagamento: 'Em análise' });
+    expect((await r.pedidos.obter(ped.id))?.situacaoDoPagamento).toBe('Em análise');
+    await r.pedidos.salvar({ ...ped, situacaoDoPagamento: 'Confirmado', situacaoDaEntrega: 'Em preparação' });
+    expect((await r.pedidos.obter(ped.id))?.situacaoDaEntrega).toBe('Em preparação');
+    // pedido antigo já adiantado sem pagamento confirmado: abre e salva, e anda depois de "A preparar"
+    const antigo = { ...ped, id: 'velho', numero: 99, situacaoDoPagamento: 'Aguardando pagamento' as const, situacaoDaEntrega: 'Pronto' as const };
+    m.setItem('encomendas:pedidos', JSON.stringify([...JSON.parse(m.getItem('encomendas:pedidos')!), { ...antigo, comprovante: undefined }]));
+    await r.pedidos.salvar({ ...antigo, comprovante: undefined, veiculoId: 'v1' });
+    await r.pedidos.salvar({ ...antigo, comprovante: undefined, situacaoDaEntrega: 'Em transporte' });
+    expect((await r.pedidos.obter('velho'))?.situacaoDaEntrega).toBe('Em transporte');
   });
   it('a imagem da embalagem fica em chave própria, volta ao listar e some ao remover', async () => {
     const m = memoria();

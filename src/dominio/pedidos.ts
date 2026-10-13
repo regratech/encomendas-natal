@@ -105,3 +105,26 @@ export function comComprovante(pedido: Pedido, c: Comprovante): Pedido {
   }
   return { ...pedido, comprovante: c, situacaoDoPagamento: 'Comprovante enviado' };
 }
+
+/** Mensagem curta quando o pedido tenta sair de "A preparar" antes do pagamento confirmado. */
+export const MENSAGEM_AGUARDANDO_CONFIRMACAO = 'Aguardando confirmação do pagamento.';
+/** O pedido por PIX só nasce com o comprovante (decisão da dona de 07/10/2026). */
+export const MENSAGEM_PIX_SEM_COMPROVANTE = 'Anexe o comprovante do PIX para confirmar.';
+
+/** O preparo só começa com o pagamento confirmado: antes disso o pedido não sai de "A preparar". */
+export function podeMudarEntrega(p: Pick<Pedido, 'situacaoDoPagamento' | 'situacaoDaEntrega'>, nova: SituacaoDaEntrega): boolean {
+  return p.situacaoDaEntrega !== 'A preparar' || nova === 'A preparar' || p.situacaoDoPagamento === 'Confirmado';
+}
+
+/** Troca a situação do pagamento; ao confirmar, um pedido ainda "A preparar" vai para "Em preparação". */
+export function comPagamento(p: Pedido, situacao: SituacaoDoPagamento): Pedido {
+  const comecaPreparo = situacao === 'Confirmado' && p.situacaoDaEntrega === 'A preparar';
+  return { ...p, situacaoDoPagamento: situacao, ...(comecaPreparo && { situacaoDaEntrega: 'Em preparação' as const }) };
+}
+
+/** Como o cliente lê o pagamento: em análise (com ou sem comprovante) ou confirmado, já em preparo. */
+export function rotuloDoPagamentoAoCliente(s: SituacaoDoPagamento): string {
+  if (s === 'Confirmado') return 'Pagamento confirmado — em preparo';
+  if (s === 'Aguardando pagamento') return 'Aguardando pagamento';
+  return 'Pagamento em análise';
+}

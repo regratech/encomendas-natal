@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
-import { RotateCcw, Trash2 } from 'lucide-react';
+import { Bell, RotateCcw, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useLixeira } from '@/adm/usar-lixeira';
+import { useAvisoDePedidoNovo } from '@/adm/usar-aviso-de-pedido';
 import { dataCurta } from '@/cliente/meus-pedidos';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { SeloDeSituacao } from '@/componentes/selo-de-situacao';
@@ -52,7 +53,13 @@ const abaNoEndereco = (a: Aba) =>
  */
 export function Pedidos() {
   const { pedidos } = useRepositorios();
-  const lista = useQuery({ queryKey: ['pedidos-adm'], queryFn: () => pedidos.listar() });
+const lista = useQuery({
+  queryKey: ['pedidos-adm'],
+  queryFn: () => pedidos.listar(),
+  refetchInterval: 10_000, // consulta de novo a cada 10 segundos
+  refetchIntervalInBackground: true, // continua mesmo com a aba em segundo plano
+});
+const { ativar, permissao } = useAvisoDePedidoNovo(lista.data);
   const [busca, setBusca] = useSearchParams();
   const aba: Aba = ABAS.find((a) => a !== 'Todos' && abaNoEndereco(a) === busca.get('aba')) ?? 'Todos';
   function setAba(a: Aba) {
@@ -64,6 +71,12 @@ export function Pedidos() {
   return (
     <>
       <Cabecalho titulo="Pedidos" />
+      {permissao !== 'granted' && permissao !== 'indisponivel' && (
+  <Button variant="outline" size="sm" className="mb-4" onClick={ativar}>
+    <Bell aria-hidden />
+    Ativar aviso de novo pedido
+  </Button>
+)}
       {lista.isLoading ? (
         <Carregando />
       ) : lista.isError ? (

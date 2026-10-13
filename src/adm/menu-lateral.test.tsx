@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { ACESSO_ADM } from '@/dados/semente/acesso-adm';
 import { criarRepositoriosLocais } from '@/dados/repositorios';
 import { renderizarApp } from '../../testes/renderizar';
+import { COMPROVANTE_DE_TESTE } from '../../testes/comprovante';
 
 type Usuario = ReturnType<typeof userEvent.setup>;
 
@@ -94,6 +95,7 @@ describe('ADM: menu lateral', () => {
       subtotal: 164.4,
       total: 164.4,
       formaDePagamento: 'pix',
+      comprovante: COMPROVANTE_DE_TESTE,
       situacaoDoPagamento: 'Aguardando pagamento',
       situacaoDaEntrega: 'A preparar',
       dados: { nomeCompleto: 'Ana Souza', email: 'ana@ex.com', whatsapp: '(11) 98765-4321' },
@@ -155,6 +157,7 @@ describe('Voltar', () => {
       subtotal: 164.4,
       total: 164.4,
       formaDePagamento: 'pix',
+      comprovante: COMPROVANTE_DE_TESTE,
       situacaoDoPagamento: 'Aguardando pagamento',
       situacaoDaEntrega: 'A preparar',
       dados: { nomeCompleto: 'Ana Souza', email: 'ana@ex.com', whatsapp: '(11) 98765-4321' },

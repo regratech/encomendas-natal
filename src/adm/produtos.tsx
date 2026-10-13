@@ -88,7 +88,7 @@ function ListaDaCategoria({
                 <span className={cn('min-w-0 flex-1 font-medium leading-snug', !aVenda && 'text-muted-foreground')}>{p.nome}</span>
                 <span className={cn('numeros flex shrink-0 flex-col items-end gap-0.5 text-[13px] leading-tight', !aVenda && 'opacity-60')}>
                   <span className="text-muted-foreground">
-                    Venda <b className="font-semibold text-foreground">{formatarReais(l.valorTotalUnitario)}</b>
+                    <b className="font-semibold text-foreground">{formatarReais(l.valorTotalUnitario)}</b>
                   </span>
                   {conta && (
                     <>

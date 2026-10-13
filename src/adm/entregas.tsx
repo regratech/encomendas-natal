@@ -13,7 +13,7 @@ import { useVeiculos } from '@/dados/consultas';
 import { useRepositorios } from '@/dados/contexto';
 import { rotuloDaEntrega } from '@/dominio/agenda';
 import { formatarReais } from '@/dominio/dinheiro';
-import { SITUACOES_DA_ENTREGA, numeroDoPedido, type Pedido, type SituacaoDaEntrega } from '@/dominio/pedidos';
+import { MENSAGEM_AGUARDANDO_CONFIRMACAO, SITUACOES_DA_ENTREGA, numeroDoPedido, podeMudarEntrega, type Pedido, type SituacaoDaEntrega } from '@/dominio/pedidos';
 import { rotuloDoVeiculo, type Veiculo } from '@/dominio/veiculos';
 import { cn } from '@/lib/utils';
 
@@ -153,6 +153,8 @@ export function Entregas() {
   const veiculos = useVeiculos();
   // Pedido que vai para "Em transporte" esperando a escolha do veículo.
   const [indoParaTransporte, setIndoParaTransporte] = useState<Pedido | null>(null);
+  // Recusa curta de um movimento (pagamento ainda não confirmado).
+  const [aviso, setAviso] = useState('');
   // No celular: a coluna que aparece.
   const [visivel, setVisivel] = useState(0);
   const { ref: quadro, sombras, medir } = useSombrasDaRolagem();
@@ -182,6 +184,9 @@ export function Entregas() {
   function moverPara(id: string, situacao: SituacaoDaEntrega) {
     const p = lista.data?.find((x) => x.id === id);
     if (!p || p.situacaoDaEntrega === situacao) return;
+    // O preparo só começa com o pagamento confirmado: antes disso o pedido fica em "A preparar".
+    if (!podeMudarEntrega(p, situacao)) return setAviso(MENSAGEM_AGUARDANDO_CONFIRMACAO);
+    setAviso('');
     // Para "Em transporte" pergunta o veículo, a não ser que o pedido já tenha um que existe no cadastro.
     const temVeiculo = !!p.veiculoId && !!veiculos.data?.some((v) => v.id === p.veiculoId);
     if (situacao === 'Em transporte' && !temVeiculo) return setIndoParaTransporte(p);
@@ -202,6 +207,7 @@ export function Entregas() {
           </Button>
         }
       />
+      {aviso && <Alerta tipo="aviso">{aviso}</Alerta>}
       {mover.isError && <Alerta>Não foi possível salvar.</Alerta>}
       {lista.isLoading ? (
         <Carregando />

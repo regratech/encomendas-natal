@@ -63,7 +63,7 @@ describe('ADM: produtos', () => {
       const torta = within(tortas).getByRole('button', { name: /Torta Mousse de Alho Poró/ });
       expect(texto(torta)).not.toContain('Custo');
       expect(texto(torta)).not.toContain('30,88');
-      expect(texto(torta)).toContain('Venda R$ 164,40');
+      expect(texto(torta)).toContain('R$ 164,40');
       expect(screen.getAllByRole('textbox')).toEqual([screen.getByLabelText('PAX (pessoas)')]);
       expect(screen.queryAllByRole('spinbutton')).toHaveLength(0);
       expect(screen.queryAllByRole('combobox')).toHaveLength(0);
@@ -81,7 +81,7 @@ describe('ADM: produtos', () => {
       // valor por pessoa da planilha (R$ 16,44) × 30 = R$ 493,20; Por pax 1 × 30 = 30 unidades
       expect(texto(torta)).toContain('Para 30 pessoas: R$ 493,20');
       expect(texto(torta)).toContain('≈ 30 unidades');
-      expect(texto(torta)).toContain('Venda R$ 164,40');
+      expect(texto(torta)).toContain('R$ 164,40');
       await u.clear(campo);
       expect(screen.queryByText(/Para \d+ pessoas/)).toBeNull();
       expect((await repos.produtos.listar()).find((p) => p.id === TORTA)?.custo).toBe(30.88);
@@ -137,7 +137,7 @@ describe('ADM: produtos', () => {
       expect((await repos.produtos.listar()).find((p) => p.id === TORTA)?.custo).toBe(30.88);
       await u.click(within(janela).getAllByRole('button', { name: 'Fechar' })[0]); // o do rodapé (o X do canto também se chama Fechar)
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-      expect(texto(linhaDe('Torta Mousse de Alho Poró'))).toContain('Venda R$ 133,52');
+      expect(texto(linhaDe('Torta Mousse de Alho Poró'))).toContain('R$ 133,52');
     });
 
     it('trocar a embalagem na janela e Salvar grava só a embalagem', async () => {
@@ -166,7 +166,7 @@ describe('ADM: produtos', () => {
       await waitFor(async () => expect((await repos.produtos.listar()).find((p) => p.id === TORTA)?.embalagemId).toBe('caixa-kraft'));
       await u.click(within(janela).getAllByRole('button', { name: 'Fechar' })[0]);
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-      expect(texto(linhaDe('Torta Mousse de Alho Poró'))).toContain('Venda R$ 179,40');
+      expect(texto(linhaDe('Torta Mousse de Alho Poró'))).toContain('R$ 179,40');
       adm.unmount();
 
       renderizarApp('/', { repositorios: repos, consultas });

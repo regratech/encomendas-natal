@@ -102,10 +102,6 @@ export function Configuracoes() {
           </div>
         </form>
       )}
-      <p className="mt-4 max-w-lg text-[13px] text-muted-foreground">
-        {/* REGRA PENDENTE: formas de pagamento além do PIX. */}
-        Formas de pagamento: PIX ativo. Cartão e transferência ainda não ligados.
-      </p>
     </>
   );
 }

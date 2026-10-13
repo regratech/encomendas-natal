@@ -10,8 +10,7 @@ import { useRepositorios } from '@/dados/contexto';
 import { rotuloDaEntrega } from '@/dominio/agenda';
 import { formatarReais } from '@/dominio/dinheiro';
 import { nomeDaForma } from '@/dominio/pagamentos';
-import { numeroDoPedido, rotuloDaQuantidade, type Pedido } from '@/dominio/pedidos';
-import { CopiarLinkDeAcompanhamento } from './acompanhar';
+import { numeroDoPedido, rotuloDaQuantidade, rotuloDoPagamentoAoCliente, type Pedido } from '@/dominio/pedidos';
 import { linkDeOutraForma } from './outra-forma';
 import { PagamentoDoPedido } from './pagamento-do-pedido';
 import { ResumoDosValores } from './sacola';
@@ -61,7 +60,7 @@ export function Confirmacao() {
           <dd className="mt-1 font-semibold">{nomeDaForma(p.formaDePagamento)}</dd>
         </div>
         <div className="col-span-2 flex flex-wrap gap-2 border-t border-border pt-4 sm:col-span-3">
-          <SeloDeSituacao situacao={p.situacaoDoPagamento} tipo="pagamento" />
+          <SeloDeSituacao situacao={p.situacaoDoPagamento} tipo="pagamento" rotulo={rotuloDoPagamentoAoCliente(p.situacaoDoPagamento)} />
           <SeloDeSituacao situacao={p.situacaoDaEntrega} tipo="entrega" />
         </div>
       </dl>
@@ -78,9 +77,8 @@ export function Confirmacao() {
 
       <ResumoDaCompra pedido={p} enderecoRetirada={p.entrega?.enderecoRetirada ?? configuracao.data?.enderecoRetirada ?? ''} />
 
-      <div className="grid gap-2 border-t border-border pt-6 sm:grid-cols-3 sm:items-start">
+      <div className="grid gap-2 border-t border-border pt-6 sm:grid-cols-2 sm:items-start">
         <BotaoAcompanhar id={p.id} className="w-full" />
-        <CopiarLinkDeAcompanhamento id={p.id} className="sm:w-full" />
         <Button asChild variant="ghost" className="w-full">
           <Link to="/meus-pedidos">Ver meus pedidos</Link>
         </Button>

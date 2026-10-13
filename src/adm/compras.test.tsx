@@ -6,6 +6,7 @@ import { criarRepositoriosLocais, type Repositorios } from '@/dados/repositorios
 import type { NovoPedido } from '@/dominio/pedidos';
 import { relogio } from '@/lib/relogio';
 import { renderizarApp } from '../../testes/renderizar';
+import { COMPROVANTE_DE_TESTE } from '../../testes/comprovante';
 
 type Usuario = ReturnType<typeof userEvent.setup>;
 
@@ -29,7 +30,8 @@ async function criarPedido(repos: Repositorios, quantidade: number, data?: strin
     subtotal: 100 * quantidade,
     total: 100 * quantidade,
     formaDePagamento: 'pix',
-    situacaoDoPagamento: 'Aguardando pagamento',
+    comprovante: COMPROVANTE_DE_TESTE,
+    situacaoDoPagamento: 'Confirmado', // só pedidos com pagamento confirmado entram na produção
     situacaoDaEntrega: 'A preparar',
     dados: { nomeCompleto: 'Ana Souza', email: 'ana@ex.com', whatsapp: '(11) 98765-4321' },
     ...extra,

@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { INTERVALO_DOS_PRODUTOS } from '@/dados/consultas';
 import { CHAVE_DOS_PRODUTOS, criarRepositoriosLocais, type Repositorios } from '@/dados/repositorios';
 import { renderizarApp } from '../../testes/renderizar';
+import { anexarComprovanteNoFinalizar, COMPROVANTE_DE_TESTE } from '../../testes/comprovante';
 
 const BEEF = 'beef-wellington';
 const TORTA = 'torta-mousse-de-alho-poro';
@@ -117,6 +118,7 @@ describe('esgotado some na hora para o cliente', () => {
     await screen.findByRole('radiogroup', { name: 'Forma de pagamento' });
 
     await mudarVenda(repos, BEEF, false, false); // esgotou enquanto o cliente pagava; a tela não soube
+    await anexarComprovanteNoFinalizar(u);
     await u.click(screen.getByRole('button', { name: 'Confirmar encomenda' }));
     expect(await screen.findByText('Este produto acabou de esgotar.')).toBeInTheDocument();
     expect(await repos.pedidos.listar()).toEqual([]);
@@ -139,6 +141,7 @@ describe('esgotado some na hora para o cliente', () => {
       subtotal: 100,
       total: 100,
       formaDePagamento: 'pix' as const,
+      comprovante: COMPROVANTE_DE_TESTE,
       situacaoDoPagamento: 'Aguardando pagamento' as const,
       situacaoDaEntrega: 'A preparar' as const,
       dados: { nomeCompleto: 'Ana Souza', email: 'ana@ex.com', whatsapp: '(11) 98765-4321' },
@@ -207,6 +210,7 @@ describe('avisos de esgotado: painel da sacola e confirmação', () => {
 
     await mudarVenda(repos, BEEF, false, false);
     await mudarVenda(repos, FRANGO, false, false);
+    await anexarComprovanteNoFinalizar(u);
     await u.click(screen.getByRole('button', { name: 'Confirmar encomenda' }));
     expect(await screen.findByText('Alguns produtos acabaram de esgotar e saíram da sacola.')).toBeInTheDocument();
     expect(await repos.pedidos.listar()).toEqual([]);

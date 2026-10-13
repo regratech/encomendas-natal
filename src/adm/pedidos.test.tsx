@@ -3,26 +3,28 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ACESSO_ADM } from '@/dados/semente/acesso-adm';
 import { criarRepositoriosLocais, type Conta, type Repositorios } from '@/dados/repositorios';
-import { numeroDoPedido } from '@/dominio/pedidos';
+import { numeroDoPedido, type SituacaoDoPagamento } from '@/dominio/pedidos';
 import { renderizarApp } from '../../testes/renderizar';
+import { COMPROVANTE_DE_TESTE } from '../../testes/comprovante';
 
 const TORTA = 'torta-mousse-de-alho-poro';
 
-async function preparar() {
+async function preparar(situacaoDoPagamento: SituacaoDoPagamento = 'Comprovante enviado') {
   const repos = criarRepositoriosLocais(localStorage);
   const conta = await repos.contas.criar({ nome: 'Ana', sobrenome: 'Souza', email: 'ana@ex.com', senha: 'segredo1' });
-  const pedido = await criarPedido(repos, conta);
+  const pedido = await criarPedido(repos, conta, situacaoDoPagamento);
   return { repos, conta, pedido };
 }
 
-function criarPedido(repos: Repositorios, conta: Conta) {
+function criarPedido(repos: Repositorios, conta: Conta, situacaoDoPagamento: SituacaoDoPagamento = 'Comprovante enviado') {
   return repos.pedidos.criar({
     contaId: conta.id,
     itens: [{ produtoId: TORTA, nome: 'Torta Mousse de Alho Poró', modo: 'unidades', quantidade: 1, precoAplicado: 164.4, valor: 164.4 }],
     subtotal: 164.4,
     total: 164.4,
     formaDePagamento: 'pix',
-    situacaoDoPagamento: 'Aguardando pagamento',
+    comprovante: COMPROVANTE_DE_TESTE,
+    situacaoDoPagamento,
     situacaoDaEntrega: 'A preparar',
     dados: { nomeCompleto: 'Ana Souza', email: 'ana@ex.com', whatsapp: '(11) 98765-4321' },
     endereco: { cep: '01234-567', logradouro: 'Rua A', numero: '10', complemento: '', bairro: 'Centro', cidade: 'São Paulo', uf: 'SP' },
@@ -81,7 +83,7 @@ describe('ADM: acesso, painel e pedidos', () => {
     expect(await screen.findByText('Nenhum pedido ainda.')).toBeInTheDocument();
   });
 
-  it('trocar "Situação do pagamento" grava, mostra "Salvo" e não mexe na situação da entrega', async () => {
+  it('confirmar o pagamento grava, mostra "Salvo" e já leva o pedido "A preparar" para "Em preparação"', async () => {
     const u = userEvent.setup();
     const { repos, pedido } = await preparar();
     renderizarApp('/adm/pedidos', { repositorios: repos });
@@ -91,20 +93,39 @@ describe('ADM: acesso, painel e pedidos', () => {
     // o número é só texto; o link da conversa é o "Entrar em contato"
     expect(screen.getByText('(11) 98765-4321').closest('a')).toBeNull();
     expect(screen.getByRole('link', { name: 'Entrar em contato' })).toHaveAttribute('href', 'https://wa.me/5511987654321');
-    expect(screen.getByText('Ainda não enviado')).toBeInTheDocument();
+    expect(screen.getByText('comprovante.png')).toBeInTheDocument();
+    // antes de confirmar, a entrega não sai de "A preparar"
+    expect(screen.getByLabelText('Situação da entrega')).toBeDisabled();
+    expect(screen.getByText('Aguardando confirmação do pagamento.')).toBeInTheDocument();
+
+    // "Em análise" não começa o preparo
+    await u.selectOptions(screen.getByLabelText('Situação do pagamento'), 'Em análise');
+    expect(await screen.findByText('Salvo')).toBeInTheDocument();
+    expect((await repos.pedidos.obter(pedido.id))?.situacaoDaEntrega).toBe('A preparar');
 
     await u.selectOptions(screen.getByLabelText('Situação do pagamento'), 'Confirmado');
-    expect(await screen.findByText('Salvo')).toBeInTheDocument();
-
+    await waitFor(() => expect(screen.getByLabelText('Situação da entrega')).toHaveValue('Em preparação'));
     const gravado = await repos.pedidos.obter(pedido.id);
     expect(gravado?.situacaoDoPagamento).toBe('Confirmado');
-    expect(gravado?.situacaoDaEntrega).toBe('A preparar');
-    expect(screen.getByLabelText('Situação da entrega')).toHaveValue('A preparar');
+    expect(gravado?.situacaoDaEntrega).toBe('Em preparação');
+    expect(screen.getByLabelText('Situação da entrega')).toBeEnabled();
+    expect(screen.queryByText('Aguardando confirmação do pagamento.')).not.toBeInTheDocument();
+  });
+
+  it('pedido antigo sem comprovante abre e mostra "Ainda não enviado"', async () => {
+    const u = userEvent.setup();
+    const { repos, pedido } = await preparar();
+    // dado antigo: o pedido foi gravado antes da regra do comprovante obrigatório
+    const lista = JSON.parse(localStorage.getItem('encomendas:pedidos')!) as Record<string, unknown>[];
+    localStorage.setItem('encomendas:pedidos', JSON.stringify(lista.map(({ comprovante: _c, ...p }) => ({ ...p, situacaoDoPagamento: 'Aguardando pagamento' }))));
+    renderizarApp(`/adm/pedidos/${pedido.id}`, { repositorios: repos });
+    await entrarNoAdm(u);
+    expect(await screen.findByText('Ainda não enviado')).toBeInTheDocument();
   });
 
   it('"Entrar em contato" abre a conversa com o WhatsApp do cliente, sem mensagem pronta; sem "Avisar cliente" e sem Observações', async () => {
     const u = userEvent.setup();
-    const { repos, pedido } = await preparar();
+    const { repos, pedido } = await preparar('Confirmado');
     // pedido antigo com observação: ela não aparece mais
     await repos.pedidos.salvar({ ...pedido, observacoes: 'Sem lactose' });
     renderizarApp(`/adm/pedidos/${pedido.id}`, { repositorios: repos });
@@ -134,11 +155,11 @@ describe('ADM: acesso, painel e pedidos', () => {
 
   it('o "Salvo" some depois de 2 segundos', async () => {
     const u = userEvent.setup();
-    const { repos } = await preparar();
+    const { repos } = await preparar('Confirmado');
     renderizarApp('/adm/pedidos', { repositorios: repos });
     await entrarNoAdm(u);
     await u.click(await screen.findByRole('link', { name: /#0001/ }));
-    await u.selectOptions(await screen.findByLabelText('Situação da entrega'), 'Em preparação');
+    await u.selectOptions(await screen.findByLabelText('Situação da entrega'), 'Pronto');
     expect(await screen.findByText('Salvo')).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByText('Salvo')).not.toBeInTheDocument(), { timeout: 3500 });
   });
@@ -194,9 +215,8 @@ describe('ADM: acesso, painel e pedidos', () => {
   it('as pílulas mostram a contagem e filtram por grupo (padrão: Todos; Lixeira por último)', async () => {
     const u = userEvent.setup();
     const { repos, conta, pedido } = await preparar();
-    const pago = await criarPedido(repos, conta);
-    await repos.pedidos.salvar({ ...pago, situacaoDoPagamento: 'Confirmado' });
-    const indo = await criarPedido(repos, conta);
+    const pago = await criarPedido(repos, conta, 'Confirmado');
+    const indo = await criarPedido(repos, conta, 'Confirmado');
     await repos.pedidos.salvar({ ...indo, situacaoDaEntrega: 'Em transporte' });
     renderizarApp('/adm/pedidos', { repositorios: repos });
     await entrarNoAdm(u);
@@ -260,7 +280,7 @@ describe('ADM: acesso, painel e pedidos', () => {
 
   it('na lixeira o detalhe do pedido é só leitura: situações, veículo, WhatsApp e comanda ficam desligados', async () => {
     const u = userEvent.setup();
-    const { repos, pedido } = await preparar();
+    const { repos, pedido } = await preparar('Confirmado');
     await repos.veiculos.salvar({ id: 'v1', nome: 'Fiorino', placa: 'ABC1D23', motorista: 'Zé', whatsappMotorista: '' });
     await repos.pedidos.salvar({ ...pedido, veiculoId: 'v1' });
     await repos.pedidos.excluir(pedido.id);

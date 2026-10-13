@@ -17,7 +17,7 @@ function pedido(extra: Partial<Pedido>): Pedido {
     subtotal: 0,
     total: 0,
     formaDePagamento: 'pix',
-    situacaoDoPagamento: 'Aguardando pagamento',
+    situacaoDoPagamento: 'Confirmado',
     situacaoDaEntrega: 'A preparar',
     dados: { nomeCompleto: 'Ana', email: 'a@ex.com', whatsapp: '1' },
     ...extra,
@@ -40,9 +40,13 @@ describe('produtosDaProducao', () => {
     pedido({ entrega: { tipo: 'entrega', data: '2026-12-31' }, itens: [item('a', 'Bolo', 7)], situacaoDaEntrega: 'Pronto' }),
     pedido({ entrega: { tipo: 'entrega', data: '2026-12-20' }, itens: [item('a', 'Bolo', 4)], situacaoDaEntrega: 'Entregue' }),
     pedido({ itens: [item('b', 'Arroz', 3)] }),
+    // sem pagamento confirmado não entra (comprovante enviado, em análise ou aguardando)
+    pedido({ itens: [item('a', 'Bolo', 50)], situacaoDoPagamento: 'Comprovante enviado' }),
+    pedido({ itens: [item('b', 'Arroz', 50)], situacaoDoPagamento: 'Em análise' }),
+    pedido({ itens: [item('a', 'Bolo', 50)], situacaoDoPagamento: 'Aguardando pagamento', situacaoDaEntrega: 'Pronto' }),
   ];
 
-  it('soma, por produto, todos os pedidos fora da lixeira e não entregues, de qualquer data (ou sem data) e qualquer pagamento', () => {
+  it('soma, por produto, os pedidos com pagamento confirmado, fora da lixeira e não entregues, de qualquer data (ou sem data)', () => {
     expect(produtosDaProducao(pedidos)).toEqual([
       { produtoId: 'b', nome: 'Arroz', unidades: 3, pessoas: 20, pedidos: 2 },
       { produtoId: 'a', nome: 'Bolo', unidades: 10, pessoas: 0, pedidos: 3 },

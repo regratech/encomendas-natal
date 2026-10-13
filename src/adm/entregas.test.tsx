@@ -3,10 +3,12 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { ACESSO_ADM } from '@/dados/semente/acesso-adm';
 import { criarRepositoriosLocais } from '@/dados/repositorios';
-import { SITUACOES_DA_ENTREGA } from '@/dominio/pedidos';
+import { SITUACOES_DA_ENTREGA, type SituacaoDoPagamento } from '@/dominio/pedidos';
 import { renderizarApp } from '../../testes/renderizar';
+import { COMPROVANTE_DE_TESTE } from '../../testes/comprovante';
 
-async function preparar() {
+/** Por padrão, pagamento confirmado: só assim o pedido sai de "A preparar". */
+async function preparar(situacaoDoPagamento: SituacaoDoPagamento = 'Confirmado') {
   const repos = criarRepositoriosLocais(localStorage);
   const conta = await repos.contas.criar({ nome: 'Ana', sobrenome: 'Souza', email: 'ana@ex.com', senha: 'segredo1' });
   const pedido = await repos.pedidos.criar({
@@ -15,7 +17,8 @@ async function preparar() {
     subtotal: 164.4,
     total: 164.4,
     formaDePagamento: 'pix',
-    situacaoDoPagamento: 'Comprovante enviado',
+    comprovante: COMPROVANTE_DE_TESTE,
+    situacaoDoPagamento,
     situacaoDaEntrega: 'A preparar',
     dados: { nomeCompleto: 'Ana Souza', email: 'ana@ex.com', whatsapp: '(11) 98765-4321' },
     endereco: { cep: '01234-567', logradouro: 'Rua A', numero: '10', complemento: '', bairro: 'Centro', cidade: 'São Paulo', uf: 'SP' },
@@ -34,7 +37,7 @@ const coluna = (nome: string) => screen.getByRole('region', { name: nome });
 describe('ADM: entregas em Kanban', () => {
   it('mostra as 5 colunas com a contagem; o cartão tem nº, cliente, total e selo do pagamento', async () => {
     const u = userEvent.setup();
-    const { repos } = await preparar();
+    const { repos } = await preparar('Comprovante enviado');
     renderizarApp('/adm/entregas', { repositorios: repos });
     await entrarNoAdm(u);
     expect(await screen.findByRole('heading', { name: 'Entregas', level: 1 })).toBeInTheDocument();
@@ -61,13 +64,36 @@ describe('ADM: entregas em Kanban', () => {
     expect(await within(coluna('Em preparação')).findByRole('link', { name: '#0001' })).toBeInTheDocument();
     let gravado = await repos.pedidos.obter(pedido.id);
     expect(gravado?.situacaoDaEntrega).toBe('Em preparação');
-    expect(gravado?.situacaoDoPagamento).toBe('Comprovante enviado');
+    expect(gravado?.situacaoDoPagamento).toBe('Confirmado');
 
     await u.click(within(coluna('Em preparação')).getByRole('button', { name: 'Voltar para A preparar' }));
     expect(await within(coluna('A preparar')).findByRole('link', { name: '#0001' })).toBeInTheDocument();
     gravado = await repos.pedidos.obter(pedido.id);
     expect(gravado?.situacaoDaEntrega).toBe('A preparar');
-    expect(gravado?.situacaoDoPagamento).toBe('Comprovante enviado');
+    expect(gravado?.situacaoDoPagamento).toBe('Confirmado');
+  });
+
+  it('antes do pagamento confirmado, o pedido não sai de "A preparar": a seta e o arrastar recusam com aviso curto e nada é gravado', async () => {
+    const u = userEvent.setup();
+    const { repos, pedido } = await preparar('Comprovante enviado');
+    const salvar = vi.spyOn(repos.pedidos, 'salvar');
+    renderizarApp('/adm/entregas', { repositorios: repos });
+    await entrarNoAdm(u);
+    await screen.findByRole('link', { name: '#0001' });
+
+    await u.click(within(coluna('A preparar')).getByRole('button', { name: 'Avançar para Em preparação' }));
+    expect(await screen.findByText('Aguardando confirmação do pagamento.')).toBeInTheDocument();
+    expect(within(coluna('A preparar')).getByRole('link', { name: '#0001' })).toBeInTheDocument();
+
+    const cartao = within(coluna('A preparar')).getByRole('link', { name: '#0001' }).closest('li')!;
+    const dataTransfer = { setData: vi.fn(), getData: () => pedido.id, effectAllowed: '', dropEffect: '' };
+    fireEvent.dragStart(cartao, { dataTransfer });
+    fireEvent.dragOver(coluna('Pronto'), { dataTransfer });
+    fireEvent.drop(coluna('Pronto'), { dataTransfer });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(salvar).not.toHaveBeenCalled();
+    expect((await repos.pedidos.obter(pedido.id))?.situacaoDaEntrega).toBe('A preparar');
+    expect(screen.queryByRole('dialog', { name: 'Qual veículo leva?' })).not.toBeInTheDocument();
   });
 
   it('ao chegar em "Em transporte", o pedido aparece no grupo "Em transporte" da aba Pedidos', async () => {
@@ -150,7 +176,7 @@ describe('ADM: entregas em Kanban', () => {
 
   it('o cartão nunca é mais largo que a coluna: colunas fluidas, valor inteiro numa linha e selo numa linha; sem WhatsApp no cartão', async () => {
     const u = userEvent.setup();
-    const { repos, pedido } = await preparar();
+    const { repos, pedido } = await preparar('Comprovante enviado');
     await repos.pedidos.salvar({ ...pedido, total: 880.3, subtotal: 880.3 });
     renderizarApp('/adm/entregas', { repositorios: repos });
     await entrarNoAdm(u);

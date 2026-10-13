@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { criarRepositoriosLocais, type Conta, type Repositorios } from '@/dados/repositorios';
 import type { ItemDoPedido } from '@/dominio/pedidos';
 import { renderizarApp } from '../../testes/renderizar';
+import { COMPROVANTE_DE_TESTE } from '../../testes/comprovante';
 
 const TORTA = 'torta-mousse-de-alho-poro'; // 1 unidade = R$ 164,40 (planilha)
 const BEEF = 'beef-wellington';
@@ -25,6 +26,7 @@ async function criarPedido(repos: Repositorios, conta: Conta, itens: ItemDoPedid
     subtotal: 1,
     total: 1,
     formaDePagamento: 'pix',
+    comprovante: COMPROVANTE_DE_TESTE,
     situacaoDoPagamento: 'Confirmado',
     situacaoDaEntrega: 'Entregue',
     dados: { nomeCompleto: 'Ana Souza', email: 'ana@ex.com', whatsapp: '(11) 98765-4321' },

@@ -6,6 +6,7 @@ import type { NovoPedido } from '@/dominio/pedidos';
 import { CHAVE_DA_MIGRACAO, dadosAntigosDoNavegador } from './migracao';
 import { criarRepositoriosRemotos, enviarDadosAntigos, versaoDoServidor, type Buscar } from './remotos';
 import { ErroDeAcesso, ErroForaDeVenda } from './repositorios';
+import { COMPROVANTE_DE_TESTE } from '../../testes/comprovante';
 
 /** O app inteiro do servidor, em memória: o "fetch" das telas vai direto para ele. */
 function servidor() {
@@ -20,6 +21,7 @@ const novoPedido = (contaId: string, produtoId = 'beef-wellington'): NovoPedido 
   subtotal: 100,
   total: 100,
   formaDePagamento: 'pix',
+  comprovante: COMPROVANTE_DE_TESTE,
   situacaoDoPagamento: 'Aguardando pagamento',
   situacaoDaEntrega: 'A preparar',
   dados: { nomeCompleto: 'Ana Souza', email: 'ana@ex.com', whatsapp: '(11) 98765-4321' },

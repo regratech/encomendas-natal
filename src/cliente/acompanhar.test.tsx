@@ -1,9 +1,9 @@
 import { screen, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { criarRepositoriosLocais, type Repositorios } from '@/dados/repositorios';
 import type { Pedido } from '@/dominio/pedidos';
 import { renderizarApp } from '../../testes/renderizar';
+import { COMPROVANTE_DE_TESTE } from '../../testes/comprovante';
 
 const TORTA = 'torta-mousse-de-alho-poro';
 
@@ -17,6 +17,7 @@ async function preparar(situacaoDaEntrega: Pedido['situacaoDaEntrega'] = 'Pronto
     subtotal: 164.4,
     total: 164.4,
     formaDePagamento: 'pix',
+    comprovante: COMPROVANTE_DE_TESTE,
     situacaoDoPagamento: 'Confirmado',
     situacaoDaEntrega,
     dados: { nomeCompleto: 'Ana Maria Souza', email: 'ana@ex.com', whatsapp: '(11) 98765-4321' },
@@ -41,7 +42,7 @@ describe('acompanhar pelo link', () => {
     expect(screen.queryByText(/ana@ex.com/)).toBeNull();
     expect(screen.queryByText(/98765/)).toBeNull();
     expect(screen.queryByText(/Rua A/)).toBeNull();
-    expect(screen.getByText('Confirmado')).toBeInTheDocument();
+    expect(screen.getByText('Pagamento confirmado — em preparo')).toBeInTheDocument();
     expect(screen.getByText(/^Entrega · .*23\/12 · 10:00$/)).toBeInTheDocument();
 
     const linha = screen.getByRole('list', { name: 'Andamento da entrega' });
@@ -64,25 +65,16 @@ describe('acompanhar pelo link', () => {
     expect(await screen.findByText('Pedido não encontrado.')).toBeInTheDocument();
   });
 
-  async function copiarEm(rota: string, repos: Repositorios, pedido: Pedido) {
-    const u = userEvent.setup();
-    const escrever = vi.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, 'clipboard', { value: { writeText: escrever }, configurable: true });
-    renderizarApp(rota, { repositorios: repos });
-    await u.click(await screen.findByRole('button', { name: 'Copiar link de acompanhamento' }, { timeout: 3000 }));
-    expect(escrever).toHaveBeenCalledWith(`${location.origin}/acompanhar/${pedido.id}`);
-    expect(await screen.findByText('Link copiado')).toBeInTheDocument();
-  }
-
-  it('a confirmação copia o link de acompanhamento', async () => {
+  it('a confirmação e o pedido do cliente não têm mais "Copiar link de acompanhamento"; "Acompanhar encomenda" continua', async () => {
     const { repos, conta, pedido } = await preparar();
     localStorage.setItem('encomendas:sessao-cliente', conta.id);
-    await copiarEm(`/pedido/${pedido.id}/recebido`, repos, pedido);
-  });
-
-  it('o pedido do cliente copia o link de acompanhamento', async () => {
-    const { repos, conta, pedido } = await preparar();
-    localStorage.setItem('encomendas:sessao-cliente', conta.id);
-    await copiarEm(`/meus-pedidos/${pedido.id}`, repos, pedido);
+    for (const rota of [`/pedido/${pedido.id}/recebido`, `/meus-pedidos/${pedido.id}`]) {
+      const { unmount } = renderizarApp(rota, { repositorios: repos });
+      expect(await screen.findByRole('link', { name: 'Acompanhar encomenda' }, { timeout: 3000 })).toHaveAttribute('href', `/acompanhar/${pedido.id}`);
+      expect(screen.queryByRole('button', { name: /Copiar link/ })).toBeNull();
+      unmount();
+    }
+    renderizarApp(`/pedido/${pedido.id}/recebido`, { repositorios: repos });
+    expect(await screen.findByRole('link', { name: 'Ver meus pedidos' })).toBeInTheDocument();
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EMBALAGEM_DA_PLANILHA as e, PRODUTOS_DA_PLANILHA } from '@/dados/semente';
-import { comComprovante, grupoDoPedido, GRUPOS_DE_PEDIDOS, montarItem, numeroDoPedido, rotuloDaQuantidade, totais, type Pedido } from './pedidos';
+import { comComprovante, comPagamento, podeMudarEntrega, rotuloDoPagamentoAoCliente, grupoDoPedido, GRUPOS_DE_PEDIDOS, montarItem, numeroDoPedido, rotuloDaQuantidade, totais, type Pedido } from './pedidos';
 
 const alho = PRODUTOS_DA_PLANILHA.find((p) => p.nome === 'Torta Mousse de Alho Poró')!;
 
@@ -38,5 +38,28 @@ describe('pedidos', () => {
     expect(g('Aguardando pagamento', 'Em transporte')).toBe('Em transporte');
     expect(g('Confirmado', 'Entregue')).toBe('Finalizado');
     expect(g('Aguardando pagamento', 'Entregue')).toBe('Finalizado');
+  });
+});
+
+describe('preparo só depois do pagamento confirmado', () => {
+  const base = { situacaoDoPagamento: 'Comprovante enviado', situacaoDaEntrega: 'A preparar' } as Pedido;
+  it('antes de confirmar, o pedido não sai de "A preparar"; depois, anda livre', () => {
+    expect(podeMudarEntrega(base, 'Em preparação')).toBe(false);
+    expect(podeMudarEntrega(base, 'Entregue')).toBe(false);
+    expect(podeMudarEntrega(base, 'A preparar')).toBe(true);
+    expect(podeMudarEntrega({ ...base, situacaoDoPagamento: 'Confirmado' }, 'Pronto')).toBe(true);
+    // pedido antigo já adiantado continua andando
+    expect(podeMudarEntrega({ ...base, situacaoDaEntrega: 'Pronto' }, 'Em transporte')).toBe(true);
+  });
+  it('confirmar o pagamento leva o pedido "A preparar" para "Em preparação"; nas outras situações a entrega fica', () => {
+    expect(comPagamento(base, 'Confirmado')).toMatchObject({ situacaoDoPagamento: 'Confirmado', situacaoDaEntrega: 'Em preparação' });
+    expect(comPagamento({ ...base, situacaoDaEntrega: 'Pronto' }, 'Confirmado').situacaoDaEntrega).toBe('Pronto');
+    expect(comPagamento(base, 'Em análise')).toMatchObject({ situacaoDoPagamento: 'Em análise', situacaoDaEntrega: 'A preparar' });
+  });
+  it('o cliente lê "Pagamento em análise" ou "Pagamento confirmado — em preparo"', () => {
+    expect(rotuloDoPagamentoAoCliente('Comprovante enviado')).toBe('Pagamento em análise');
+    expect(rotuloDoPagamentoAoCliente('Em análise')).toBe('Pagamento em análise');
+    expect(rotuloDoPagamentoAoCliente('Confirmado')).toBe('Pagamento confirmado — em preparo');
+    expect(rotuloDoPagamentoAoCliente('Aguardando pagamento')).toBe('Aguardando pagamento');
   });
 });

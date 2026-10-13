@@ -2,20 +2,30 @@ import { Check } from 'lucide-react';
 import { Alerta } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { FORMAS_DE_PAGAMENTO } from '@/dominio/pagamentos';
+import { MENSAGEM_PIX_SEM_COMPROVANTE, type Comprovante } from '@/dominio/pedidos';
 import { cn } from '@/lib/utils';
+import { CampoDoComprovante } from './enviar-comprovante';
 import { BotaoDeContato, linkDeOutraForma } from './outra-forma';
+import { PagamentoPix } from './pagamento-pix';
 
 /** O que o cliente escolhe no pagamento: o PIX (fluxo de sempre) ou combinar outra forma pelo WhatsApp. */
 export type EscolhaDoPagamento = 'pix' | 'outra';
 
 /**
  * Passo 3 do Finalizar. Duas escolhas legítimas: PIX (já escolhido) e "Outras formas de pagamento" (só com o WhatsApp
- * do administrador em Configurações). Nas duas a encomenda é registrada com o pagamento "Aguardando pagamento"; em
- * "Outras formas", o pagamento é combinado na conversa e nunca é marcado como pago aqui.
+ * do administrador em Configurações). No PIX, o cliente vê o valor e a chave e anexa o comprovante: sem ele (ou sem
+ * chave PIX configurada) não confirma, e a encomenda nasce com o comprovante, "Comprovante enviado" (decisão de
+ * 07/10/2026). Em "Outras formas", a encomenda nasce "Aguardando pagamento" e o pagamento é combinado na conversa.
  */
 export function PassoPagamento(props: {
   total: number;
   whatsapp: string;
+  chavePix: string;
+  /** O comprovante do PIX já lido; o erro e o "lendo" são do arquivo escolhido. */
+  comprovante?: Comprovante;
+  erroDoComprovante: string;
+  lendoComprovante: boolean;
+  aoEscolherComprovante(arquivo: File): void;
   escolha: EscolhaDoPagamento;
   aoEscolher(e: EscolhaDoPagamento): void;
   enviando: boolean;
@@ -23,13 +33,15 @@ export function PassoPagamento(props: {
   aoVoltar(): void;
   aoConfirmar(): void;
 }) {
-  const { total, whatsapp, escolha, aoEscolher, enviando, erro, aoVoltar, aoConfirmar } = props;
+  const { total, whatsapp, chavePix, comprovante, escolha, aoEscolher, enviando, erro, aoVoltar, aoConfirmar } = props;
   const pix = FORMAS_DE_PAGAMENTO.find((f) => f.id === 'pix' && f.ativa);
   const link = linkDeOutraForma(whatsapp, total);
   const opcoes = [
-    pix && { valor: 'pix' as const, nome: pix.nome, texto: 'A chave PIX aparece assim que você confirmar.' },
+    pix && { valor: 'pix' as const, nome: pix.nome, texto: 'Pague pela chave PIX e anexe o comprovante.' },
     link && { valor: 'outra' as const, nome: 'Outras formas de pagamento', texto: 'Combine com a gente pelo WhatsApp.' },
   ].filter((o): o is { valor: EscolhaDoPagamento; nome: string; texto: string } => !!o);
+  // PIX só confirma com a chave configurada e o comprovante anexado.
+  const faltaComprovante = escolha === 'pix' && (!chavePix.trim() || !comprovante);
 
   return (
     <div className="cartao grid gap-6 p-5 sm:p-7">
@@ -80,12 +92,27 @@ export function PassoPagamento(props: {
         </div>
       )}
 
+      {escolha === 'pix' && (
+        <div className="grid gap-5 rounded-md border border-border p-4">
+          <PagamentoPix total={total} chavePix={chavePix} />
+          {chavePix.trim() && (
+            <CampoDoComprovante
+              escolhido={comprovante}
+              ocupado={enviando || props.lendoComprovante}
+              erro={props.erroDoComprovante}
+              aoEscolher={props.aoEscolherComprovante}
+            />
+          )}
+        </div>
+      )}
+
       {erro && <Alerta className="mb-0">{erro}</Alerta>}
+      {faltaComprovante && chavePix.trim() && <p className="text-sm text-muted-foreground">{MENSAGEM_PIX_SEM_COMPROVANTE}</p>}
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
         <Button variant="ghost" onClick={aoVoltar} disabled={enviando}>
           Voltar
         </Button>
-        <Button size="lg" className="w-full sm:w-auto" disabled={enviando} onClick={aoConfirmar}>
+        <Button size="lg" className="w-full sm:w-auto" disabled={enviando || faltaComprovante} onClick={aoConfirmar}>
           {enviando ? 'Registrando…' : 'Confirmar encomenda'}
         </Button>
       </div>

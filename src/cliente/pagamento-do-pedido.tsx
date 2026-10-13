@@ -28,7 +28,7 @@ export function PagamentoDoPedido(props: { pedido: Pedido; chavePix: string; wha
       )}
       {p.situacaoDoPagamento === 'Comprovante enviado' && (
         <Alerta tipo="aviso" className="mb-0">
-          Comprovante enviado. Vamos conferir e confirmar seu pedido.
+          Pagamento em análise. Recebemos seu comprovante e vamos conferir; o preparo começa quando o pagamento for confirmado.
         </Alerta>
       )}
       <div className="cartao divide-y divide-border">

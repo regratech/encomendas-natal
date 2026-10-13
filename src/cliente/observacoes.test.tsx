@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { criarRepositoriosLocais } from '@/dados/repositorios';
 import { MAXIMO_DAS_OBSERVACOES, observacoesLimpas } from '@/dominio/pedidos';
 import { renderizarApp } from '../../testes/renderizar';
+import { anexarComprovanteNoFinalizar, COMPROVANTE_DE_TESTE } from '../../testes/comprovante';
 
 const TORTA = 'torta-mousse-de-alho-poro';
 
@@ -45,6 +46,7 @@ describe('observações do pedido (campo retirado)', () => {
     expect(screen.queryByLabelText('Observações')).toBeNull();
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(screen.queryByPlaceholderText('Ex.: sem castanhas')).toBeNull();
+    await anexarComprovanteNoFinalizar(u);
     await u.click(screen.getByRole('button', { name: 'Confirmar encomenda' }));
     expect(await screen.findByRole('heading', { name: 'Encomenda recebida!' })).toBeInTheDocument();
     expect(screen.queryByText('Observações')).toBeNull();
@@ -60,6 +62,7 @@ describe('observações do pedido (campo retirado)', () => {
       subtotal: 164.4,
       total: 164.4,
       formaDePagamento: 'pix',
+      comprovante: COMPROVANTE_DE_TESTE,
       situacaoDoPagamento: 'Aguardando pagamento',
       situacaoDaEntrega: 'A preparar',
       dados: { nomeCompleto: 'Ana Souza', email: 'ana@ex.com', whatsapp: '(11) 98765-4321' },

@@ -7,8 +7,7 @@ import { Voltar } from '@/componentes/voltar';
 import { useConfiguracao } from '@/dados/consultas';
 import { useRepositorios } from '@/dados/contexto';
 import { nomeDaForma } from '@/dominio/pagamentos';
-import { numeroDoPedido, type Pedido } from '@/dominio/pedidos';
-import { CopiarLinkDeAcompanhamento } from './acompanhar';
+import { numeroDoPedido, rotuloDoPagamentoAoCliente, type Pedido } from '@/dominio/pedidos';
 import { ResumoDaCompra } from './confirmacao';
 import { dataCurta } from './meus-pedidos';
 import { PagamentoDoPedido } from './pagamento-do-pedido';
@@ -49,7 +48,7 @@ export function PedidoDoCliente() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <StatusDoPedido pedido={p} />
-            <SeloDeSituacao situacao={p.situacaoDoPagamento} tipo="pagamento" />
+            <SeloDeSituacao situacao={p.situacaoDoPagamento} tipo="pagamento" rotulo={rotuloDoPagamentoAoCliente(p.situacaoDoPagamento)} />
             <span className="text-sm text-muted-foreground">Pagamento: {nomeDaForma(p.formaDePagamento)}</span>
           </div>
           <BotaoAcompanhar id={p.id} className="w-full sm:w-auto sm:justify-self-start" />
@@ -60,9 +59,8 @@ export function PedidoDoCliente() {
 
       <ResumoDaCompra pedido={p} enderecoRetirada={p.entrega?.enderecoRetirada ?? configuracao.data?.enderecoRetirada ?? ''} />
 
-      <div className="grid gap-2 border-t border-border pt-6 sm:grid-cols-2 sm:items-start">
+      <div className="grid gap-2 border-t border-border pt-6 sm:items-start">
         <RepetirEncomenda pedido={p} />
-        <CopiarLinkDeAcompanhamento id={p.id} className="sm:w-full" />
       </div>
     </div>
   );

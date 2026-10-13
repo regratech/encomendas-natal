@@ -12,8 +12,9 @@ import { ErroDeAcesso, ErroForaDeVenda } from '@/dados/repositorios';
 import type { EntregaDoPedido } from '@/dominio/agenda';
 import type { DadosPessoais, Endereco } from '@/dominio/contas';
 import { formatarReais } from '@/dominio/dinheiro';
-import { rotuloDaQuantidade, type ItemDoPedido } from '@/dominio/pedidos';
+import { rotuloDaQuantidade, type Comprovante, type ItemDoPedido } from '@/dominio/pedidos';
 import { cn } from '@/lib/utils';
+import { erroDoComprovante, lerComprovante } from './enviar-comprovante';
 import { PassoDados } from './passo-dados';
 import { PassoEntrega, type EscolhaDaEntrega } from './passo-entrega';
 import { PassoPagamento, type EscolhaDoPagamento } from './passo-pagamento';
@@ -27,7 +28,10 @@ const PASSOS = [
 
 const ENDERECO_VAZIO: Endereco = { cep: '', logradouro: '', numero: '', complemento: '', bairro: '', cidade: '', uf: '' };
 
-/** `/finalizar` (dentro de ExigeCliente): dados, entrega e pagamento; ao confirmar, registra o pedido sem marcar nada como pago. */
+/**
+ * `/finalizar` (dentro de ExigeCliente): dados, entrega e pagamento; ao confirmar, registra o pedido sem marcar nada como
+ * pago. No PIX, o pedido só é registrado com o comprovante anexado (fica "Comprovante enviado", para o ADM analisar).
+ */
 export function Finalizar() {
   const { conta, atualizar } = useSessaoCliente();
   const { pedidos, configuracao: repositorioDaConfiguracao } = useRepositorios();
@@ -47,6 +51,9 @@ export function Finalizar() {
   const [endereco, setEndereco] = useState<Endereco>(() => conta?.endereco ?? ENDERECO_VAZIO);
   const [escolha, setEscolha] = useState<EscolhaDaEntrega>({ tipo: 'entrega' });
   const [pagamento, setPagamento] = useState<EscolhaDoPagamento>('pix');
+  const [comprovante, setComprovante] = useState<Comprovante>();
+  const [erroDoArquivo, setErroDoArquivo] = useState('');
+  const [lendoArquivo, setLendoArquivo] = useState(false);
   const [resumoAberto, setResumoAberto] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState('');
@@ -85,8 +92,24 @@ export function Finalizar() {
     );
   }
 
+  async function escolherComprovante(arquivo: File) {
+    setErroDoArquivo('');
+    const invalido = erroDoComprovante(arquivo);
+    if (invalido) return setErroDoArquivo(invalido);
+    setLendoArquivo(true);
+    try {
+      setComprovante(await lerComprovante(arquivo));
+    } catch {
+      setErroDoArquivo('Não foi possível ler o arquivo.');
+    } finally {
+      setLendoArquivo(false);
+    }
+  }
+
   async function confirmar() {
     if (!conta || enviando) return;
+    const pix = pagamento === 'pix';
+    if (pix && !comprovante) return;
     setEnviando(true);
     setErro('');
     const dadosLimpos = { ...dados, nomeCompleto: dados.nomeCompleto.trim(), email: dados.email.trim() };
@@ -124,8 +147,9 @@ export function Finalizar() {
         itens,
         subtotal,
         total,
-        formaDePagamento: pagamento === 'outra' ? 'a-combinar' : 'pix',
-        situacaoDoPagamento: 'Aguardando pagamento',
+        formaDePagamento: pix ? 'pix' : 'a-combinar',
+        situacaoDoPagamento: pix ? 'Comprovante enviado' : 'Aguardando pagamento',
+        ...(pix && comprovante && { comprovante: { ...comprovante, enviadoEm: new Date().toISOString() } }),
         situacaoDaEntrega: 'A preparar',
         dados: dadosLimpos,
         ...(recebeEmCasa && { endereco }),
@@ -191,6 +215,11 @@ export function Finalizar() {
             <PassoPagamento
               total={total}
               whatsapp={configuracao.data?.whatsapp ?? ''}
+              chavePix={configuracao.data?.chavePix ?? ''}
+              comprovante={comprovante}
+              erroDoComprovante={erroDoArquivo}
+              lendoComprovante={lendoArquivo}
+              aoEscolherComprovante={escolherComprovante}
               escolha={pagamento}
               aoEscolher={setPagamento}
               enviando={enviando}

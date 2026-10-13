@@ -1,50 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
-import { Check, Link2 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { Check } from 'lucide-react';
 import { useParams } from 'react-router-dom';
 import { Alerta, Carregando } from '@/componentes/pagina';
 import { SeloDeSituacao } from '@/componentes/selo-de-situacao';
-import { Button } from '@/componentes/ui/button';
 import { Voltar } from '@/componentes/voltar';
 import { useRepositorios } from '@/dados/contexto';
 import { rotuloDaEntrega } from '@/dominio/agenda';
-import { linkDeAcompanhar } from '@/dominio/aviso-ao-cliente';
-import { SITUACOES_DA_ENTREGA, numeroDoPedido, type SituacaoDaEntrega } from '@/dominio/pedidos';
+import { SITUACOES_DA_ENTREGA, numeroDoPedido, rotuloDoPagamentoAoCliente, type SituacaoDaEntrega } from '@/dominio/pedidos';
 import { cn } from '@/lib/utils';
 import { StatusDoPedido } from './status-do-pedido';
-
-// REGRA PENDENTE: sem servidor, o link só abre no mesmo navegador em que o pedido foi feito;
-// quando houver banco de dados, ele vale em qualquer aparelho.
-/** Botão que copia o link público do pedido; sem cópia automática, mostra o link para copiar à mão. */
-export function CopiarLinkDeAcompanhamento({ id, className }: { id: string; className?: string }) {
-  const [copiado, setCopiado] = useState(false);
-  const [manual, setManual] = useState(false);
-  const relogio = useRef<ReturnType<typeof setTimeout>>();
-  useEffect(() => () => clearTimeout(relogio.current), []);
-  const link = linkDeAcompanhar(location.origin, id);
-
-  async function copiar() {
-    try {
-      if (!navigator.clipboard?.writeText) throw new Error('sem área de transferência');
-      await navigator.clipboard.writeText(link);
-      setCopiado(true);
-      clearTimeout(relogio.current);
-      relogio.current = setTimeout(() => setCopiado(false), 2000);
-    } catch {
-      setManual(true);
-    }
-  }
-
-  return (
-    <div className="grid gap-2">
-      <Button variant="outline" className={cn('w-full sm:w-auto sm:justify-self-center', className)} onClick={copiar}>
-        {copiado ? <Check aria-hidden /> : <Link2 aria-hidden />}
-        <span aria-live="polite">{copiado ? 'Link copiado' : 'Copiar link de acompanhamento'}</span>
-      </Button>
-      {manual && <p className="select-all break-all rounded-md border bg-muted/60 px-3.5 py-2.5 text-center text-[13px]">{link}</p>}
-    </div>
-  );
-}
 
 type Estado = 'feito' | 'etapa atual' | 'a seguir';
 
@@ -123,7 +87,7 @@ export function Acompanhar() {
         <LinhaDoTempo atual={p.situacaoDaEntrega} />
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
           <h2 className="text-sm font-semibold">Pagamento</h2>
-          <SeloDeSituacao situacao={p.situacaoDoPagamento} tipo="pagamento" />
+          <SeloDeSituacao situacao={p.situacaoDoPagamento} tipo="pagamento" rotulo={rotuloDoPagamentoAoCliente(p.situacaoDoPagamento)} />
         </div>
       </section>
     </div>

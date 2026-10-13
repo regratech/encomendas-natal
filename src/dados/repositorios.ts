@@ -17,7 +17,7 @@ import {
   type OrigemDaCompra,
 } from '@/dominio/compras';
 import type { DadosPessoais, Endereco } from '@/dominio/contas';
-import type { NovoPedido, Pedido, SituacaoDaEntrega } from '@/dominio/pedidos';
+import { MENSAGEM_AGUARDANDO_CONFIRMACAO, podeMudarEntrega, type NovoPedido, type Pedido, type SituacaoDaEntrega } from '@/dominio/pedidos';
 import { estaAVenda, type Embalagem, type Produto, type Receita } from '@/dominio/produtos';
 import type { Veiculo } from '@/dominio/veiculos';
 import { EMBALAGEM_DA_PLANILHA, PRODUTOS_DA_PLANILHA, RECEITAS } from './semente';
@@ -39,7 +39,10 @@ export interface Configuracao {
 }
 export class ErroDeAcesso extends Error {}
 
-export const MENSAGEM_FORA_DE_VENDA = 'Este produto não está mais à venda.';
+/** `pedidos.criar` recusa um pedido por PIX sem o comprovante (decisão da dona de 07/10/2026). */
+export const MENSAGEM_PEDIDO_PIX_SEM_COMPROVANTE = 'O pedido por PIX precisa do comprovante do pagamento.';
+
+export const MENSAGEM_FORA_DE_VENDA ='Este produto não está mais à venda.';
 /** O pedido traz um produto que esgotou ou saiu do catálogo (`pedidos.criar` recusa; nada é gravado). */
 export class ErroForaDeVenda extends Error {
   constructor() {
@@ -221,6 +224,8 @@ export function criarRepositoriosLocais(armazenamento: Storage): Repositorios {
           return produto !== undefined && estaAVenda(produto);
         };
         if (novo.itens.some((i) => !aVenda(i.produtoId))) throw new ErroForaDeVenda();
+        // PIX só fecha com o comprovante anexado.
+        if (novo.formaDePagamento === 'pix' && !novo.comprovante?.conteudo) throw new ErroDeAcesso(MENSAGEM_PEDIDO_PIX_SEM_COMPROVANTE);
         const todos = pedidosSemArquivo();
         // Contador permanente: o número de um pedido apagado de vez nunca volta. Sem contador, parte do maior número guardado.
         const maiorGuardado = todos.reduce((maior, p) => Math.max(maior, p.numero), 0);
@@ -235,7 +240,14 @@ export function criarRepositoriosLocais(armazenamento: Storage): Repositorios {
         gravar(CHAVES.ultimoNumero, numero);
         return pedido;
       },
-      salvar: async (p) => gravar(CHAVES.pedidos, guardar(pedidosSemArquivo(), semArquivo(p))),
+      salvar: async (p) => {
+        const todos = pedidosSemArquivo();
+        // O preparo só começa com o pagamento confirmado. Vale só quando a entrega muda: dados antigos continuam abrindo.
+        const guardado = todos.find((x) => x.id === p.id);
+        if (guardado && guardado.situacaoDaEntrega !== p.situacaoDaEntrega && !podeMudarEntrega({ ...guardado, situacaoDoPagamento: p.situacaoDoPagamento }, p.situacaoDaEntrega))
+          throw new ErroDeAcesso(MENSAGEM_AGUARDANDO_CONFIRMACAO);
+        gravar(CHAVES.pedidos, guardar(todos, semArquivo(p)));
+      },
       excluir: async (id) => gravar(CHAVES.pedidos, pedidosSemArquivo().map((p) => (p.id === id ? { ...p, excluidoEm: new Date().toISOString() } : p))),
       restaurar: async (id) =>
         gravar(

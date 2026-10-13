@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { criarRepositoriosLocais, type Conta, type Repositorios } from '@/dados/repositorios';
 import { TAMANHO_MAXIMO_DO_COMPROVANTE, type Pedido } from '@/dominio/pedidos';
 import { renderizarApp } from '../../testes/renderizar';
+import { anexarComprovanteNoFinalizar, COMPROVANTE_DE_TESTE, comoPedidoAntigoSemComprovante } from '../../testes/comprovante';
 
 const TORTA = 'torta-mousse-de-alho-poro'; // 1 unidade = R$ 164,40 (planilha)
 
@@ -17,23 +18,29 @@ async function preparar(opcoes: { configuracao?: { chavePix: string; whatsapp: s
   return { repos, conta };
 }
 
-/** Pedido já registrado, para abrir direto a tela de encomenda recebida. */
+/**
+ * Pedido já registrado, para abrir direto a tela de encomenda recebida. Fica como os pedidos antigos (de antes do
+ * comprovante obrigatório): sem comprovante e aguardando pagamento, para o cliente ainda poder enviar um.
+ */
 async function pedidoRegistrado(repos: Repositorios, conta: Conta): Promise<Pedido> {
-  return repos.pedidos.criar({
+  const criado = await repos.pedidos.criar({
     contaId: conta.id,
     itens: [{ produtoId: TORTA, nome: 'Torta Mousse de Alho Poró', modo: 'unidades', quantidade: 1, precoAplicado: 164.4, valor: 164.4 }],
     subtotal: 164.4,
     total: 164.4,
     formaDePagamento: 'pix',
+    comprovante: COMPROVANTE_DE_TESTE,
     situacaoDoPagamento: 'Aguardando pagamento',
     situacaoDaEntrega: 'A preparar',
     dados: { nomeCompleto: 'Ana Souza', email: 'ana@ex.com', whatsapp: '(11) 98765-4321' },
     endereco: { cep: '01234-567', logradouro: 'Rua A', numero: '10', complemento: '', bairro: 'Centro', cidade: 'São Paulo', uf: 'SP' },
   });
+  comoPedidoAntigoSemComprovante(criado.id);
+  return (await repos.pedidos.obter(criado.id))!;
 }
 
 describe('finalizar encomenda', () => {
-  it('fluxo completo até a confirmação, sem marcar como pago', async () => {
+  it('fluxo completo até a confirmação: no PIX, o comprovante é obrigatório; o pedido nasce "Comprovante enviado", sem marcar como pago', async () => {
     const u = userEvent.setup();
     const escrever = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal('navigator', { clipboard: { writeText: escrever } });
@@ -66,29 +73,80 @@ describe('finalizar encomenda', () => {
     expect(screen.queryByLabelText('Observações')).toBeNull();
     // com o PIX escolhido, o contato do WhatsApp só aparece se o cliente escolher "Outras formas"
     expect(screen.queryByRole('link', { name: 'Entre em contato conosco' })).toBeNull();
-    await u.click(screen.getByRole('button', { name: 'Confirmar encomenda' }));
+
+    // com o PIX, o valor, a chave com "Copiar chave" e o comprovante ficam no próprio passo
+    expect(screen.getByText('pix@buffet.com')).toBeInTheDocument();
+    expect(screen.getByText('Valor a pagar')).toBeInTheDocument();
+    await u.click(screen.getByRole('button', { name: 'Copiar chave' }));
+    expect(escrever).toHaveBeenCalledWith('pix@buffet.com');
+    expect(await screen.findByText('Chave copiada')).toBeInTheDocument();
+    // sem comprovante não confirma
+    const confirmar = screen.getByRole('button', { name: 'Confirmar encomenda' });
+    expect(confirmar).toBeDisabled();
+    expect(screen.getByText('Anexe o comprovante do PIX para confirmar.')).toBeInTheDocument();
+    // arquivo que não serve: o erro em português e o botão continua desligado
+    await userEvent.setup({ applyAccept: false }).upload(screen.getByLabelText('Enviar comprovante'), new File(['x'], 'nota.txt', { type: 'text/plain' }));
+    expect(await screen.findByText('Envie uma foto ou PDF')).toBeInTheDocument();
+    const grande = new File([new Uint8Array(TAMANHO_MAXIMO_DO_COMPROVANTE + 1)], 'grande.png', { type: 'image/png' });
+    await u.upload(screen.getByLabelText('Enviar comprovante'), grande);
+    expect(await screen.findByText('Arquivo maior que 2 MB')).toBeInTheDocument();
+    expect(confirmar).toBeDisabled();
+    expect(await repos.pedidos.listar()).toEqual([]);
+
+    await anexarComprovanteNoFinalizar(u, 'pix.png');
+    expect(screen.queryByText('Anexe o comprovante do PIX para confirmar.')).toBeNull();
+    expect(confirmar).toBeEnabled();
+    await u.click(confirmar);
 
     expect(await screen.findByRole('heading', { name: 'Encomenda recebida!' })).toBeInTheDocument();
     expect(screen.getByText('#0001')).toBeInTheDocument();
-    expect(screen.getByText('Aguardamos a confirmação do pagamento.')).toBeInTheDocument();
+    expect(screen.getAllByText('Pagamento em análise').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Aguardamos a confirmação do pagamento.')).toBeNull();
     const resumo = screen.getByRole('region', { name: 'Sua encomenda' });
     expect(within(resumo).getByText('Torta Mousse de Alho Poró')).toBeInTheDocument();
     expect(within(resumo).getByText(/1 unidade/)).toBeInTheDocument();
     expect(within(resumo).getByText('Rua das Flores, 120')).toBeInTheDocument();
     const pedido = (await repos.pedidos.listar())[0];
-    expect(pedido.situacaoDoPagamento).toBe('Aguardando pagamento');
+    expect(pedido.situacaoDoPagamento).toBe('Comprovante enviado');
     expect(pedido.situacaoDaEntrega).toBe('A preparar');
     expect(pedido.formaDePagamento).toBe('pix');
+    expect(pedido.comprovante?.nomeDoArquivo).toBe('pix.png');
+    expect(pedido.comprovante?.conteudo).toMatch(/^data:image\/png;base64,/);
+    // o arquivo fica na chave própria, como no envio depois
+    expect(localStorage.getItem(`encomendas:comprovante:${pedido.id}`)).toContain('base64');
+    expect(localStorage.getItem('encomendas:pedidos')).not.toContain('base64');
     expect(pedido.total).toBe(164.4);
     expect(pedido.endereco?.uf).toBe('SP');
     const conta = await repos.contas.obter(pedido.contaId);
     expect(conta?.dados?.whatsapp).toBe('(11) 98765-4321');
     expect(conta?.endereco?.logradouro).toBe('Rua das Flores');
     expect(JSON.parse(localStorage.getItem('encomendas:sacola') ?? '[]')).toEqual([]);
+  });
 
-    await u.click(screen.getByRole('button', { name: 'Copiar chave' }));
-    expect(escrever).toHaveBeenCalledWith('pix@buffet.com');
-    expect(await screen.findByText('Chave copiada')).toBeInTheDocument();
+  it('sem chave PIX configurada, o PIX não fecha: mostra o aviso e "Confirmar encomenda" fica desligado; "Outras formas" continua', async () => {
+    const u = userEvent.setup();
+    const { repos } = await preparar({ configuracao: { chavePix: '', whatsapp: '11912345678' } });
+    renderizarApp('/finalizar', { repositorios: repos });
+    await u.type(await screen.findByLabelText('WhatsApp'), '11987654321');
+    await u.click(screen.getByRole('button', { name: 'Continuar' }));
+    await u.type(await screen.findByLabelText('CEP'), '01234567');
+    await u.type(screen.getByLabelText('Endereço'), 'Rua das Flores');
+    await u.type(screen.getByLabelText('Número'), '120');
+    await u.type(screen.getByLabelText('Bairro'), 'Centro');
+    await u.type(screen.getByLabelText('Cidade'), 'São Paulo');
+    await u.selectOptions(screen.getByLabelText('Estado'), 'SP');
+    await u.click(screen.getByRole('button', { name: 'Continuar' }));
+    expect(await screen.findByText('Os dados de pagamento serão informados em breve.')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Enviar comprovante')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Confirmar encomenda' })).toBeDisabled();
+    await u.click(screen.getByRole('radio', { name: /Outras formas de pagamento/ }));
+    expect(screen.getByRole('button', { name: 'Confirmar encomenda' })).toBeEnabled();
+    await u.click(screen.getByRole('button', { name: 'Confirmar encomenda' }));
+    expect(await screen.findByRole('heading', { name: 'Encomenda recebida!' })).toBeInTheDocument();
+    const [pedido] = await repos.pedidos.listar();
+    expect(pedido.formaDePagamento).toBe('a-combinar');
+    expect(pedido.situacaoDoPagamento).toBe('Aguardando pagamento');
+    expect(pedido.comprovante).toBeUndefined();
   });
 
   it('a confirmação mostra o resumo do que foi comprado e o endereço de entrega', async () => {
@@ -102,6 +160,7 @@ describe('finalizar encomenda', () => {
       subtotal: 320,
       total: 320,
       formaDePagamento: 'pix',
+      comprovante: COMPROVANTE_DE_TESTE,
       situacaoDoPagamento: 'Aguardando pagamento',
       situacaoDaEntrega: 'A preparar',
       dados: { nomeCompleto: 'Ana Souza', email: 'ana@ex.com', whatsapp: '(11) 98765-4321' },
@@ -224,7 +283,7 @@ describe('finalizar encomenda', () => {
     expect((await repos.pedidos.obter(pedido.id))?.situacaoDoPagamento).toBe('Aguardando pagamento');
 
     await u.upload(screen.getByLabelText('Enviar comprovante'), new File(['x'], 'pix.png', { type: 'image/png' }));
-    expect(await screen.findByText('Comprovante enviado. Vamos conferir e confirmar seu pedido.')).toBeInTheDocument();
+    expect(await screen.findByText(/^Pagamento em análise. Recebemos seu comprovante/)).toBeInTheDocument();
     expect(screen.queryByText('Aguardamos a confirmação do pagamento.')).toBeNull();
     expect(screen.getByText('pix.png')).toBeInTheDocument();
     expect(screen.getByLabelText('Trocar arquivo')).toBeInTheDocument();

@@ -5,6 +5,7 @@ import { criarRepositoriosLocais, type Conta, type Repositorios } from '@/dados/
 import type { NovoPedido } from '@/dominio/pedidos';
 import { relogio } from '@/lib/relogio';
 import { renderizarApp } from '../../testes/renderizar';
+import { anexarComprovanteNoFinalizar, COMPROVANTE_DE_TESTE } from '../../testes/comprovante';
 
 const TORTA = 'torta-mousse-de-alho-poro';
 const AGORA = new Date(2026, 11, 20, 10, 0); // dom, 20/12/2026
@@ -27,6 +28,7 @@ function pedidoDe(conta: Conta, extra: Partial<NovoPedido> = {}): NovoPedido {
     subtotal: 164.4,
     total: 164.4,
     formaDePagamento: 'pix',
+    comprovante: COMPROVANTE_DE_TESTE,
     situacaoDoPagamento: 'Aguardando pagamento',
     situacaoDaEntrega: 'A preparar',
     dados: { nomeCompleto: 'Ana Souza', email: 'ana@ex.com', whatsapp: '(11) 98765-4321' },
@@ -79,6 +81,7 @@ describe('finalizar: passo Entrega (sem Agenda)', () => {
     expect(screen.getByRole('heading', { name: 'Entrega' })).toBeInTheDocument(); // falta o endereço
     await preencherEndereco(u);
     await u.click(screen.getByRole('button', { name: 'Continuar' }));
+    await anexarComprovanteNoFinalizar(u);
     await u.click(await screen.findByRole('button', { name: 'Confirmar encomenda' }));
     await screen.findByRole('heading', { name: 'Encomenda recebida!' });
     const [pedido] = await repos.pedidos.listar();
@@ -99,6 +102,7 @@ describe('finalizar: passo Entrega (sem Agenda)', () => {
     expect(screen.getByText(RETIRADA)).toBeInTheDocument();
     expect(screen.queryByRole('radiogroup', { name: 'Data' })).toBeNull();
     await u.click(screen.getByRole('button', { name: 'Continuar' }));
+    await anexarComprovanteNoFinalizar(u);
     await u.click(await screen.findByRole('button', { name: 'Confirmar encomenda' }));
 
     await screen.findByRole('heading', { name: 'Encomenda recebida!' });
@@ -131,6 +135,7 @@ describe('finalizar: passo Entrega (sem Agenda)', () => {
     await u.click(screen.getByRole('button', { name: 'Continuar' }));
     await screen.findByRole('button', { name: 'Confirmar encomenda' });
     await repos.configuracao.salvar({ chavePix: 'pix@buffet.com', whatsapp: '11912345678', enderecoRetirada: '' });
+    await anexarComprovanteNoFinalizar(u);
     await u.click(screen.getByRole('button', { name: 'Confirmar encomenda' }));
     expect(await screen.findByText('A retirada no local não está mais disponível. Volte ao passo Entrega.')).toBeInTheDocument();
     expect(await repos.pedidos.listar()).toHaveLength(0);
@@ -145,6 +150,7 @@ describe('finalizar: passo Entrega (sem Agenda)', () => {
     await u.click(screen.getByRole('button', { name: 'Continuar' }));
     await screen.findByRole('button', { name: 'Confirmar encomenda' });
     await repos.configuracao.salvar({ chavePix: 'pix@buffet.com', whatsapp: '11912345678', enderecoRetirada: '' });
+    await anexarComprovanteNoFinalizar(u);
     await u.click(screen.getByRole('button', { name: 'Confirmar encomenda' }));
     expect(await screen.findByText('A retirada no local não está mais disponível. Volte ao passo Entrega.')).toBeInTheDocument();
     expect(await repos.pedidos.listar()).toHaveLength(0);
