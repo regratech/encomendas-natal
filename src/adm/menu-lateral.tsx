@@ -13,6 +13,7 @@ import {
   Menu,
   Package,
   Settings,
+  Soup,
   ShoppingCart,
   Truck,
   UtensilsCrossed,
@@ -63,6 +64,7 @@ const item = (nome: string, area: Area, icone: LucideIcon): Item => ({ nome, are
 export const MENU_DO_ADM: Grupo[] = [
   { nome: 'Pedidos', icone: ClipboardList, itens: [item('Todos Os Pedidos', 'pedidos', List), item('Entregas', 'entregas', Truck)] },
   { nome: 'Produção', icone: ChefHat, itens: [item('Ingredientes', 'producao', ListChecks), item('Lista De Compras', 'compras', ShoppingCart)] },
+  { nome: 'Cozinha', icone: Soup, area: 'cozinha', para: AREAS.cozinha, ativo: comeca(AREAS.cozinha) },
   { nome: 'Cardápio', icone: UtensilsCrossed, itens: [item('Produtos', 'produtos', Package), item('Receitas', 'receitas', BookOpen), item('Embalagens', 'embalagens', Box)] },
   {
     nome: 'Estoque',

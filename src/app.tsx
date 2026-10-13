@@ -3,6 +3,7 @@ import { Link, Navigate, Outlet, useLocation, useRoutes } from 'react-router-dom
 import { Comanda } from '@/adm/comanda';
 import { ListaDeCompras } from '@/adm/compras';
 import { Configuracoes } from '@/adm/configuracoes';
+import { Cozinha } from '@/adm/cozinha';
 import { Embalagens } from '@/adm/embalagens';
 import { FormularioDaReceita } from '@/adm/formulario-receita';
 import { EntrarAdm } from '@/adm/entrar-adm';
@@ -145,6 +146,7 @@ export function RotasDoApp() {
         { path: 'entregas', element: <Entregas /> },
         { path: 'producao', element: <Producao /> },
         { path: 'compras', element: <ListaDeCompras /> },
+        { path: 'cozinha', element: <Cozinha /> },
         { path: 'produtos', element: <Produtos /> },
         { path: 'produtos/:id', element: <ProdutoAdm /> },
         { path: 'embalagens', element: <Embalagens /> },

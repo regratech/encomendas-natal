@@ -48,7 +48,7 @@ const produtoNaLista = (nome: RegExp) => within(screen.getByRole('list', { name:
 /** Clicar no produto abre a janela dele (não expande a lista); devolve a tabela de ingredientes da janela. */
 async function abrirProduto(u: Usuario, nome: RegExp) {
   await u.click(within(produtoNaLista(nome)).getByRole('button'));
-  return within(await screen.findByRole('dialog', { name: nome })).getByRole('table', { name: /^Ingredientes necessários/ });
+  return within(await screen.findByRole('dialog', { name: nome })).getByRole('table', { name: /^Ingredientes Necessários/ });
 }
 
 describe('ADM: Produção', () => {
@@ -73,20 +73,20 @@ describe('ADM: Produção', () => {
 
     // sem campo de data nem filtro: entram as duas datas e o sem data; fora o pagamento não confirmado, a lixeira e o entregue
     await screen.findByRole('list', { name: 'Produtos' });
-    expect(screen.getByText('Entram na produção os pedidos com pagamento confirmado.')).toBeInTheDocument();
+    expect(screen.getByText('Entram Na Produção Os Pedidos Com Pagamento Confirmado.')).toBeInTheDocument();
     expect(screen.queryByLabelText('Data')).not.toBeInTheDocument();
     expect(screen.queryByRole('checkbox', { name: 'Só pagamento confirmado' })).not.toBeInTheDocument();
-    expect(within(produtoNaLista(/Torta de Limão/)).getByText('3 unidades · 3 pedidos')).toBeInTheDocument();
-    expect(within(produtoNaLista(/Alho Poró/)).getByText('3 unidades · 1 pedido')).toBeInTheDocument();
+    expect(within(produtoNaLista(/Torta de Limão/)).getByText('3 Unidades · 3 Pedidos')).toBeInTheDocument();
+    expect(within(produtoNaLista(/Alho Poró/)).getByText('3 Unidades · 1 Pedido')).toBeInTheDocument();
 
     // na página, só a lista de produtos; a janela do produto mostra, 3 tortas de 1.050 g de uma receita de 1.800 g: açúcar 840 g, claras 210 g
-    expect(screen.queryByRole('table', { name: /Ingredientes necessários/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('table', { name: /Ingredientes Necessários/ })).not.toBeInTheDocument();
     const ingredientes = await abrirProduto(u, /Torta de Limão/);
-    expect(within(screen.getByRole('dialog')).getByRole('heading', { name: 'Ingredientes necessários' })).toBeInTheDocument();
+    expect(within(screen.getByRole('dialog')).getByRole('heading', { name: 'Ingredientes Necessários' })).toBeInTheDocument();
     expect(within(within(ingredientes).getByRole('row', { name: /Açúcar refinado/ })).getByText('840 g')).toBeInTheDocument();
     expect(within(within(ingredientes).getByRole('row', { name: /Claras/ })).getByText('210 g')).toBeInTheDocument();
-    expect(within(screen.getByRole('dialog')).getByText(/Custo estimado:/)).toBeInTheDocument();
-    expect(screen.getByText(/Custo estimado total:/)).toBeInTheDocument();
+    expect(within(screen.getByRole('dialog')).getByText(/Custo Estimado:/)).toBeInTheDocument();
+    expect(screen.getByText(/Custo Estimado Total:/)).toBeInTheDocument();
 
     // Fechar (rodapé) fecha a janela
     const fechar = within(screen.getByRole('dialog')).getAllByRole('button', { name: 'Fechar' });
@@ -103,10 +103,10 @@ describe('ADM: Produção', () => {
     renderizarApp('/adm/producao', { repositorios: repos });
     await entrarNoAdm(u);
     await screen.findByRole('list', { name: 'Produtos' });
-    expect(within(produtoNaLista(/Torta de Limão/)).getByText('2 unidades · 20 pessoas · 2 pedidos')).toBeInTheDocument();
+    expect(within(produtoNaLista(/Torta de Limão/)).getByText('2 Unidades · 20 Pessoas · 2 Pedidos')).toBeInTheDocument();
     // só as 2 unidades entram: açúcar 560 g, igual ao pedido sem a linha por pessoa
     const ingredientes = await abrirProduto(u, /Torta de Limão/);
-    expect(within(screen.getByRole('dialog')).getByText('Pedidos antigos por pessoa ficam fora da lista de compras.')).toBeInTheDocument();
+    expect(within(screen.getByRole('dialog')).getByText('Pedidos Antigos Por Pessoa Ficam Fora Da Lista De Compras.')).toBeInTheDocument();
     expect(within(within(ingredientes).getByRole('row', { name: /Açúcar refinado/ })).getByText('560 g')).toBeInTheDocument();
   });
 
@@ -118,7 +118,7 @@ describe('ADM: Produção', () => {
     await repos.pedidos.excluir(excluido.id);
     renderizarApp('/adm/producao', { repositorios: repos });
     await entrarNoAdm(u);
-    expect(await screen.findByText('Nenhum pedido para produzir.')).toBeInTheDocument();
+    expect(await screen.findByText('Nenhum Pedido Para Produzir.')).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'Produtos' })).not.toBeInTheDocument();
   });
 });

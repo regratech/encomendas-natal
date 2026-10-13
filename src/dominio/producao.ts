@@ -12,6 +12,10 @@ export interface ProdutoDaProducao {
   pedidos: number;
 }
 
+/** O pedido entra na produção: pagamento confirmado, fora da lixeira e ainda não entregue (a mesma regra da soma e das tarefas). */
+export const entraNaProducao = (p: Pick<Pedido, 'excluidoEm' | 'situacaoDaEntrega' | 'situacaoDoPagamento'>): boolean =>
+  !p.excluidoEm && p.situacaoDaEntrega !== 'Entregue' && p.situacaoDoPagamento === 'Confirmado';
+
 /**
  * Soma, por produto, o que ainda está para produzir: os pedidos com pagamento confirmado, fora da lixeira e ainda não
  * entregues, sem data (decisões de 07/10/2026: o preparo só começa com o pagamento confirmado). Em ordem de nome.
@@ -19,7 +23,7 @@ export interface ProdutoDaProducao {
 export function produtosDaProducao(pedidos: readonly Pedido[]): ProdutoDaProducao[] {
   const porProduto = new Map<string, ProdutoDaProducao>();
   for (const p of pedidos) {
-    if (p.excluidoEm || p.situacaoDaEntrega === 'Entregue' || p.situacaoDoPagamento !== 'Confirmado') continue;
+    if (!entraNaProducao(p)) continue;
     const contados = new Set<string>();
     for (const i of p.itens) {
       const linha = porProduto.get(i.produtoId) ?? { produtoId: i.produtoId, nome: i.nome, unidades: 0, pessoas: 0, pedidos: 0 };

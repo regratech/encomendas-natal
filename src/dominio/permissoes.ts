@@ -13,6 +13,8 @@ export const AREAS = {
   entregas: '/adm/entregas',
   producao: '/adm/producao',
   compras: '/adm/compras',
+  /** A cozinha (etapa 2): tarefas de produção e equipe. É a área do perfil da cozinha; o administrador também abre. */
+  cozinha: '/adm/cozinha',
   produtos: '/adm/produtos',
   receitas: '/adm/receitas',
   embalagens: '/adm/embalagens',
