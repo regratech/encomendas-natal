@@ -3,28 +3,32 @@ import { Box } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Cabecalho, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
-import { useEmbalagens, useProdutos } from '@/dados/consultas';
+import { useEmbalagens, useFornecedores, useProdutos } from '@/dados/consultas';
 import { useRepositorios } from '@/dados/contexto';
 import { ErroDeAcesso } from '@/dados/repositorios';
 import { formatarReais } from '@/dominio/dinheiro';
 import type { Embalagem } from '@/dominio/produtos';
+import { emTitulo } from '@/lib/titulo';
 import { FormularioEmbalagem, JanelaDaEmbalagem } from './formulario-embalagem';
 
 /** Mensagem em português para quando o salvamento da embalagem falha. */
 export function mensagemDoErro(erro: unknown): string {
-  return erro instanceof ErroDeAcesso ? erro.message : 'Não foi possível salvar a embalagem.';
+  return erro instanceof ErroDeAcesso ? emTitulo(erro.message) : 'Não Foi Possível Salvar A Embalagem.';
 }
 
 /**
  * Salva uma embalagem e atualiza as listas que mostram preços (a loja do cliente também).
  * Com `usarEm`: os produtos marcados passam a usar esta embalagem; os que a usavam e foram desmarcados ficam sem embalagem.
+ * Com `fornecedor` (o nome do campo Fornecedor): a embalagem fica ligada ao fornecedor com esse nome, cadastrado na
+ * hora se ainda não existir; vazio = sem fornecedor.
  */
 export function useSalvarEmbalagem() {
-  const { embalagens, produtos } = useRepositorios();
+  const { embalagens, fornecedores, produtos } = useRepositorios();
   const consultas = useQueryClient();
   return useMutation({
-    mutationFn: async ({ embalagem, usarEm }: { embalagem: Embalagem; usarEm?: string[] }) => {
-      await embalagens.salvar(embalagem);
+    mutationFn: async ({ embalagem, usarEm, fornecedor }: { embalagem: Embalagem; usarEm?: string[]; fornecedor?: string }) => {
+      const nomeDoFornecedor = fornecedor?.trim();
+      await embalagens.salvar(nomeDoFornecedor ? { ...embalagem, fornecedorId: (await fornecedores.garantir(nomeDoFornecedor)).id } : embalagem);
       if (!usarEm) return;
       // Sobre os produtos guardados (não os calculados), para o custo da planilha não ser sobrescrito.
       for (const p of await produtos.listar()) {
@@ -35,6 +39,7 @@ export function useSalvarEmbalagem() {
     },
     onSuccess: () => {
       void consultas.invalidateQueries({ queryKey: ['embalagens'] });
+      void consultas.invalidateQueries({ queryKey: ['fornecedores'] });
       void consultas.invalidateQueries({ queryKey: ['produtos'] });
     },
   });
@@ -44,6 +49,8 @@ export function useSalvarEmbalagem() {
 export function Embalagens() {
   const lista = useEmbalagens();
   const produtos = useProdutos();
+  const fornecedores = useFornecedores();
+  const nomeDoFornecedor = (id?: string) => fornecedores.data?.find((f) => f.id === id)?.nome;
   const salvar = useSalvarEmbalagem();
   // `null` = fechado; `'nova'` = cadastro; senão, a embalagem sendo editada.
   const [aberto, setAberto] = useState<Embalagem | 'nova' | null>(null);
@@ -53,7 +60,7 @@ export function Embalagens() {
 
   return (
     <>
-      <Cabecalho titulo="Embalagens" acao={<Button onClick={() => setAberto('nova')}>+ Cadastrar nova embalagem</Button>} />
+      <Cabecalho titulo="Embalagens" acao={<Button onClick={() => setAberto('nova')}>+ Cadastrar Nova Embalagem</Button>} />
       {lista.isLoading ? (
         <Carregando />
       ) : (
@@ -69,6 +76,7 @@ export function Embalagens() {
               )}
               <div className="min-w-0 flex-1 text-sm">
                 <p className="font-semibold">{e.nome}</p>
+                {nomeDoFornecedor(e.fornecedorId) && <p className="text-muted-foreground">Fornecedor: {nomeDoFornecedor(e.fornecedorId)}</p>}
                 {e.tamanho && <p className="text-muted-foreground">{e.tamanho}</p>}
                 <p className="numeros mt-1 font-semibold">{formatarReais(e.custo)}</p>
                 {e.descricao && <p className="mt-1 text-muted-foreground">{e.descricao}</p>}
@@ -80,14 +88,14 @@ export function Embalagens() {
           ))}
         </ul>
       )}
-      <JanelaDaEmbalagem aberta={aberto !== null} titulo={aberto === 'nova' ? 'Nova embalagem' : 'Editar embalagem'} aoFechar={() => setAberto(null)}>
+      <JanelaDaEmbalagem aberta={aberto !== null} titulo={aberto === 'nova' ? 'Nova Embalagem' : 'Editar Embalagem'} aoFechar={() => setAberto(null)}>
         {aberto && (
           <FormularioEmbalagem
             inicial={aberto === 'nova' ? undefined : aberto}
             produtos={produtos.data}
             aoCancelar={() => setAberto(null)}
             erroAoSalvar={salvar.isError ? mensagemDoErro(salvar.error) : undefined}
-            aoSalvar={(embalagem, usarEm) => salvar.mutate({ embalagem, usarEm }, { onSuccess: () => setAberto(null) })}
+            aoSalvar={(embalagem, usarEm, fornecedor) => salvar.mutate({ embalagem, usarEm, fornecedor }, { onSuccess: () => setAberto(null) })}
           />
         )}
       </JanelaDaEmbalagem>

@@ -1,13 +1,16 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useId, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
+import { CamposDoEndereco } from '@/cliente/campos-do-endereco';
 import { Campo } from '@/componentes/campo';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
-import { Label } from '@/componentes/ui/label';
 import { useConfiguracao } from '@/dados/consultas';
 import { useRepositorios } from '@/dados/contexto';
-import { mascararTelefone } from '@/dominio/contas';
+import { ENDERECO_VAZIO, mascararTelefone, type Endereco } from '@/dominio/contas';
 import { linkDoWhatsApp } from '@/dominio/pagamentos';
+
+/** Cada campo sem os espaços das pontas. */
+const aparar = (e: Endereco) => Object.fromEntries(Object.entries(e).map(([campo, texto]) => [campo, texto.trim()])) as unknown as Endereco;
 
 /** `/adm/configuracoes`: a chave PIX, o WhatsApp e o endereço de retirada que os clientes veem. */
 export function Configuracoes() {
@@ -16,21 +19,23 @@ export function Configuracoes() {
   const atual = useConfiguracao();
   const [chavePix, setChavePix] = useState('');
   const [whatsapp, setWhatsapp] = useState('');
-  const [enderecoRetirada, setEnderecoRetirada] = useState('');
+  // Os mesmos campos do endereço do cliente. Todos vazios: sem retirada no local.
+  const [retirada, setRetirada] = useState<Endereco>(ENDERECO_VAZIO);
   const [erro, setErro] = useState<string>();
+  const [erroDoCep, setErroDoCep] = useState<string>();
   const [salvo, setSalvo] = useState(false);
-  const idRetirada = useId();
 
   useEffect(() => {
     if (atual.data) {
       setChavePix(atual.data.chavePix);
       setWhatsapp(atual.data.whatsapp ? mascararTelefone(atual.data.whatsapp) : '');
-      setEnderecoRetirada(atual.data.enderecoRetirada);
+      setRetirada(atual.data.retirada);
     }
   }, [atual.data]);
 
   const salvar = useMutation({
-    mutationFn: () => configuracao.salvar({ chavePix: chavePix.trim(), whatsapp, enderecoRetirada: enderecoRetirada.trim() }),
+    // O que a tela não edita (guardado por outras telas) continua como está.
+    mutationFn: () => configuracao.salvar({ ...atual.data, chavePix: chavePix.trim(), whatsapp, retirada: aparar(retirada) }),
     onSuccess: () => {
       setSalvo(true);
       void consultas.invalidateQueries({ queryKey: ['configuracao'] });
@@ -41,11 +46,12 @@ export function Configuracoes() {
     e.preventDefault();
     setSalvo(false);
     // Vazio é permitido (não configurado); preenchido precisa ser um número com DDD.
-    if (whatsapp && linkDoWhatsApp(whatsapp, '') === null) {
-      setErro('WhatsApp com DDD');
-      return;
-    }
-    setErro(undefined);
+    const whatsappRuim = whatsapp !== '' && linkDoWhatsApp(whatsapp, '') === null;
+    // O CEP também pode ficar vazio; preenchido, tem 8 números.
+    const cepRuim = retirada.cep.trim() !== '' && retirada.cep.replace(/\D/g, '').length !== 8;
+    setErro(whatsappRuim ? 'WhatsApp Com DDD' : undefined);
+    setErroDoCep(cepRuim ? 'CEP Com 8 Números' : undefined);
+    if (whatsappRuim || cepRuim) return;
     salvar.mutate();
   }
 
@@ -65,7 +71,7 @@ export function Configuracoes() {
             }}
           />
           <Campo
-            rotulo="WhatsApp para contato"
+            rotulo="WhatsApp Para Contato"
             type="tel"
             inputMode="tel"
             value={whatsapp}
@@ -75,21 +81,22 @@ export function Configuracoes() {
             }}
             erro={erro}
           />
-          <div className="space-y-1.5">
-            <Label htmlFor={idRetirada}>Endereço de retirada</Label>
-            <textarea
-              id={idRetirada}
-              rows={2}
-              className="campo-caixa h-auto min-h-[4.5rem] resize-y py-2.5"
-              value={enderecoRetirada}
-              onChange={(e) => {
-                setEnderecoRetirada(e.target.value);
+          <fieldset className="grid gap-4">
+            <legend className="sobretitulo mb-1">Endereço De Retirada</legend>
+            <p className="text-[13px] text-muted-foreground">Vazio: Sem Retirada No Local.</p>
+            <CamposDoEndereco
+              valor={retirada}
+              aoMudar={(novo) => {
+                setRetirada(novo);
+                setErroDoCep(undefined);
                 setSalvo(false);
               }}
+              erros={{ cep: erroDoCep }}
+              manterDigitado
+              avisoDeCepNaoEncontrado="CEP Não Encontrado"
             />
-            <p className="text-[13px] text-muted-foreground">Vazio: sem retirada no local.</p>
-          </div>
-          {salvar.isError && <Alerta>Não foi possível salvar.</Alerta>}
+          </fieldset>
+          {salvar.isError && <Alerta>Não Foi Possível Salvar.</Alerta>}
           <div className="flex items-center gap-3">
             <Button type="submit" disabled={salvar.isPending}>
               Salvar

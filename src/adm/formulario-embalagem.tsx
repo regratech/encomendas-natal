@@ -4,6 +4,7 @@ import { Campo } from '@/componentes/campo';
 import { Alerta } from '@/componentes/pagina';
 import { Button, buttonVariants } from '@/componentes/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/componentes/ui/dialog';
+import { useFornecedores } from '@/dados/consultas';
 import { CATEGORIAS, TAMANHO_MAXIMO_DA_IMAGEM, TIPOS_DA_IMAGEM, type Embalagem, type Produto } from '@/dominio/produtos';
 import { lerComoDataUrl } from '@/lib/ler-arquivo';
 import { cn } from '@/lib/utils';
@@ -40,18 +41,26 @@ function slug(nome: string): string {
 
 interface Props {
   inicial?: Embalagem;
-  /** Com a lista, mostra "Usar nos produtos" (marcados os que já usam esta embalagem). */
+  /** Com a lista, mostra "Usar Nos Produtos" (marcados os que já usam esta embalagem). */
   produtos?: Produto[];
-  /** `usarEm`: ids dos produtos marcados (só quando há a lista de produtos). */
-  aoSalvar(e: Embalagem, usarEm?: string[]): void;
+  /**
+   * `usarEm`: ids dos produtos marcados (só quando há a lista de produtos). `fornecedor`: o nome escolhido ou digitado
+   * no campo Fornecedor (vazio = sem fornecedor); quem salva liga a embalagem ao fornecedor com esse nome.
+   */
+  aoSalvar(e: Embalagem, usarEm: string[] | undefined, fornecedor: string): void;
   aoCancelar(): void;
   /** Mensagem de quando o salvamento falhou (por exemplo, sem espaço no navegador). */
   erroAoSalvar?: string;
 }
 
-/** Formulário de embalagem (nova ou existente): Nome, Custo, Tamanho, Descrição, Imagem e, se houver, os produtos que a usam. */
+/** Formulário de embalagem (nova ou existente): Nome, Custo, Fornecedor, Tamanho, Descrição, Imagem e, se houver, os produtos que a usam. */
 export function FormularioEmbalagem({ inicial, produtos, aoSalvar, aoCancelar, erroAoSalvar }: Props) {
   const idImagem = useId();
+  const idFornecedores = useId();
+  const fornecedores = useFornecedores();
+  // `null` = ainda não mexeu: vale o fornecedor já ligado à embalagem (a lista chega depois da janela abrir).
+  const [fornecedorDigitado, setFornecedorDigitado] = useState<string | null>(null);
+  const fornecedor = fornecedorDigitado ?? fornecedores.data?.find((f) => f.id === inicial?.fornecedorId)?.nome ?? '';
   const [nome, setNome] = useState(inicial?.nome ?? '');
   const [custo, setCusto] = useState(inicial ? String(inicial.custo).replace('.', ',') : '');
   const [descricao, setDescricao] = useState(inicial?.descricao ?? '');
@@ -76,13 +85,13 @@ export function FormularioEmbalagem({ inicial, produtos, aoSalvar, aoCancelar, e
     e.target.value = ''; // permite escolher o mesmo arquivo de novo
     if (!arquivo) return;
     setErroImagem('');
-    if (!TIPOS_DA_IMAGEM.includes(arquivo.type)) return setErroImagem('Envie uma imagem JPG, PNG ou WEBP');
-    if (arquivo.size > TAMANHO_MAXIMO_DA_IMAGEM) return setErroImagem('Imagem maior que 1 MB');
+    if (!TIPOS_DA_IMAGEM.includes(arquivo.type)) return setErroImagem('Envie Uma Imagem JPG, PNG Ou WEBP');
+    if (arquivo.size > TAMANHO_MAXIMO_DA_IMAGEM) return setErroImagem('Imagem Maior Que 1 MB');
     setLendoImagem(true);
     try {
       setImagem(await lerComoDataUrl(arquivo));
     } catch {
-      setErroImagem('Não foi possível ler a imagem.');
+      setErroImagem('Não Foi Possível Ler A Imagem.');
     } finally {
       setLendoImagem(false);
     }
@@ -92,8 +101,8 @@ export function FormularioEmbalagem({ inicial, produtos, aoSalvar, aoCancelar, e
     ev.preventDefault();
     const valor = lerCusto(custo);
     const novos = {
-      nome: nome.trim() ? undefined : 'Informe o nome',
-      custo: valor === null ? 'Informe o custo, por exemplo 12,50' : undefined,
+      nome: nome.trim() ? undefined : 'Informe O Nome',
+      custo: valor === null ? 'Informe O Custo, Por Exemplo 12,50' : undefined,
     };
     setErros(novos);
     if (novos.nome || valor === null) return;
@@ -105,8 +114,11 @@ export function FormularioEmbalagem({ inicial, produtos, aoSalvar, aoCancelar, e
         ...(descricao.trim() ? { descricao: descricao.trim() } : {}),
         ...(tamanho.trim() ? { tamanho: tamanho.trim() } : {}),
         ...(imagem ? { imagem } : {}),
+        // Sem mexer no campo, a ligação guardada continua (mesmo que a lista de fornecedores ainda não tenha chegado).
+        ...(fornecedorDigitado === null && inicial?.fornecedorId ? { fornecedorId: inicial.fornecedorId } : {}),
       },
       produtos ? [...marcados] : undefined,
+      fornecedor.trim(),
     );
   }
 
@@ -116,12 +128,25 @@ export function FormularioEmbalagem({ inicial, produtos, aoSalvar, aoCancelar, e
     <form onSubmit={enviar} noValidate className="grid gap-4 px-6 pt-4">
       <Campo rotulo="Nome" value={nome} onChange={(e) => setNome(e.target.value)} erro={erros.nome} />
       <Campo rotulo="Custo (R$)" inputMode="decimal" value={custo} onChange={(e) => setCusto(e.target.value)} erro={erros.custo} />
-      <Campo rotulo="Tamanho (opcional)" placeholder="Ex.: 25 cm ou 20 x 20 x 8 cm" value={tamanho} onChange={(e) => setTamanho(e.target.value)} />
-      <Campo rotulo="Descrição (opcional)" value={descricao} onChange={(e) => setDescricao(e.target.value)} />
+      {/* Busca entre os fornecedores já cadastrados; um nome novo é cadastrado ao salvar. */}
+      <Campo
+        rotulo="Fornecedor (Opcional)"
+        list={idFornecedores}
+        autoComplete="off"
+        value={fornecedor}
+        onChange={(e) => setFornecedorDigitado(e.target.value)}
+      />
+      <datalist id={idFornecedores}>
+        {fornecedores.data?.map((f) => (
+          <option key={f.id} value={f.nome} />
+        ))}
+      </datalist>
+      <Campo rotulo="Tamanho (Opcional)" placeholder="Ex.: 25 cm Ou 20 x 20 x 8 cm" value={tamanho} onChange={(e) => setTamanho(e.target.value)} />
+      <Campo rotulo="Descrição (Opcional)" value={descricao} onChange={(e) => setDescricao(e.target.value)} />
       <div className="grid gap-2">
         <p className="sobretitulo">Imagem</p>
         <div className="flex flex-wrap items-center gap-3">
-          {imagem && <img src={imagem} alt="Prévia da imagem" className="h-20 w-20 shrink-0 rounded-md border border-border/80 object-cover" />}
+          {imagem && <img src={imagem} alt="Prévia Da Imagem" className="h-20 w-20 shrink-0 rounded-md border border-border/80 object-cover" />}
           <input id={idImagem} type="file" accept={TIPOS_DA_IMAGEM.join(',')} className="peer sr-only" onChange={escolherImagem} />
           <label
             htmlFor={idImagem}
@@ -131,7 +156,7 @@ export function FormularioEmbalagem({ inicial, produtos, aoSalvar, aoCancelar, e
             )}
           >
             <Upload className="h-4 w-4" aria-hidden />
-            {imagem ? 'Trocar imagem' : 'Enviar imagem'}
+            {imagem ? 'Trocar Imagem' : 'Enviar Imagem'}
           </label>
           {imagem && (
             <Button type="button" variant="ghost" size="sm" onClick={() => setImagem(undefined)}>
@@ -147,7 +172,7 @@ export function FormularioEmbalagem({ inicial, produtos, aoSalvar, aoCancelar, e
       </div>
       {produtos && (
         <fieldset className="grid gap-3">
-          <legend className="sobretitulo mb-2">Usar nos produtos</legend>
+          <legend className="sobretitulo mb-2">Usar Nos Produtos</legend>
           <div className="grid gap-3 rounded-md border border-border/80 p-3">
             {grupos.map((g) => (
               <fieldset key={g.categoria} className="grid gap-1">

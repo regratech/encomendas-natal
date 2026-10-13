@@ -60,6 +60,11 @@ export function useEmbalagens() {
   return useQuery({ queryKey: ['embalagens'], queryFn: () => r.embalagens.listar() });
 }
 
+export function useFornecedores() {
+  const r = useRepositorios();
+  return useQuery({ queryKey: ['fornecedores'], queryFn: () => r.fornecedores.listar() });
+}
+
 /** Chave PIX, WhatsApp e endereço de retirada da loja; o ADM invalida esta chave ao salvar. */
 export function useConfiguracao() {
   const r = useRepositorios();

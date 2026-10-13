@@ -9,8 +9,16 @@ import { errosDoEndereco, mascararCep, UFS, type Endereco } from '@/dominio/cont
  * Os campos do endereço. Ao completar os 8 números do CEP, busca no ViaCEP e preenche endereço, bairro, cidade e UF;
  * se não achar, avisa "CEP não encontrado" e tudo continua livre para digitar.
  */
-export function CamposDoEndereco(props: { valor: Endereco; aoMudar(e: Endereco): void; erros: ReturnType<typeof errosDoEndereco> }) {
-  const { valor, aoMudar, erros } = props;
+export function CamposDoEndereco(props: {
+  valor: Endereco;
+  aoMudar(e: Endereco): void;
+  erros: ReturnType<typeof errosDoEndereco>;
+  /** O CEP só completa os campos ainda vazios: o que já foi digitado fica (Configurações do ADM). */
+  manterDigitado?: boolean;
+  /** O aviso de quando o CEP não é achado, se a tela o escreve de outro jeito. */
+  avisoDeCepNaoEncontrado?: string;
+}) {
+  const { valor, aoMudar, erros, manterDigitado = false, avisoDeCepNaoEncontrado = CEP_NAO_ENCONTRADO } = props;
   const idEstado = useId();
   const [avisoDoCep, setAvisoDoCep] = useState('');
   // A resposta do CEP chega depois: ela completa o endereço mais recente, não o da hora em que a busca saiu.
@@ -30,11 +38,14 @@ export function CamposDoEndereco(props: { valor: Endereco; aoMudar(e: Endereco):
     const achado = await buscarCep(cep);
     if (atual.current.cep !== cep) return; // o CEP mudou enquanto buscava
     if (!achado) {
-      setAvisoDoCep(CEP_NAO_ENCONTRADO);
+      setAvisoDoCep(avisoDeCepNaoEncontrado);
       return;
     }
     // Só troca o que o ViaCEP trouxe preenchido (CEP de cidade pequena vem sem rua nem bairro).
-    const preenchido = Object.fromEntries(Object.entries(achado).filter(([, v]) => v));
+    const agora = atual.current;
+    const preenchido = Object.fromEntries(
+      Object.entries(achado).filter(([campo, v]) => v && !(manterDigitado && agora[campo as keyof Endereco].trim())),
+    );
     aoMudar({ ...atual.current, ...preenchido });
   }
 

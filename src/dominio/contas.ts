@@ -14,6 +14,32 @@ export interface Endereco {
   uf: string;
 }
 
+export const ENDERECO_VAZIO: Endereco = { cep: '', logradouro: '', numero: '', complemento: '', bairro: '', cidade: '', uf: '' };
+
+/** Nenhum campo preenchido (espaços não contam). */
+export const enderecoVazio = (e: Endereco) => (Object.keys(ENDERECO_VAZIO) as (keyof Endereco)[]).every((k) => !(e[k] ?? '').trim());
+
+/**
+ * O endereço num texto de até duas linhas: "Rua A, 10, Sala 2" e "Centro · São Paulo/SP · CEP 01234-567". Campo vazio
+ * não aparece; endereço vazio vira ''.
+ */
+export function formatarEndereco(e: Endereco): string {
+  const t = (k: keyof Endereco) => (e[k] ?? '').trim();
+  const rua = [t('logradouro'), t('numero'), t('complemento')].filter(Boolean).join(', ');
+  const cidade = [t('cidade'), t('uf')].filter(Boolean).join('/');
+  const resto = [t('bairro'), cidade, t('cep') && `CEP ${t('cep')}`].filter(Boolean).join(' · ');
+  return [rua, resto].filter(Boolean).join('\n');
+}
+
+/** Um endereço guardado como texto único (Configurações até 13/10/2026): o texto inteiro vai para o campo Endereço. */
+export function enderecoDoTextoAntigo(texto: string): Endereco {
+  const linhas = texto
+    .split(/\r?\n/)
+    .map((l) => l.trim().replace(/[,;]+$/, '').trim())
+    .filter(Boolean);
+  return { ...ENDERECO_VAZIO, logradouro: linhas.join(', ') };
+}
+
 export const UFS: readonly string[] = [
   'AC', 'AL', 'AM', 'AP', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MG', 'MS', 'MT', 'PA', 'PB',
   'PE', 'PI', 'PR', 'RJ', 'RN', 'RO', 'RR', 'RS', 'SC', 'SE', 'SP', 'TO',

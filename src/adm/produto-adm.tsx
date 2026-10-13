@@ -205,9 +205,9 @@ function Ficha({ produto: guardado, embalagens }: { produto: ProdutoComCusto; em
           <FormularioEmbalagem
             aoCancelar={() => setNova(false)}
             erroAoSalvar={salvarEmbalagem.isError ? mensagemDoErro(salvarEmbalagem.error) : undefined}
-            aoSalvar={(e) =>
+            aoSalvar={(e, _usarEm, fornecedor) =>
               salvarEmbalagem.mutate(
-                { embalagem: e },
+                { embalagem: e, fornecedor },
                 {
                   onSuccess: () => {
                     // a nova embalagem entra no rascunho; o produto se grava em Salvar
