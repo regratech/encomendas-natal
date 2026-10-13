@@ -265,7 +265,6 @@ export function PainelDoMenu({ aberto, aoMudar }: { aberto: boolean; aoMudar(abe
           <div className="flex h-16 shrink-0 items-center gap-3 border-b border-border/80 px-4">
             <DialogPrimitive.Title className="sr-only">Menu</DialogPrimitive.Title>
             <Logo altura={22} decorativa />
-            <span className="rounded-full bg-foreground px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-background">Administração</span>
             <DialogPrimitive.Close
               aria-label="Fechar menu"
               className="ml-auto grid h-9 w-9 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"

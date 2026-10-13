@@ -119,6 +119,7 @@ describe('ADM: menu lateral', () => {
     await entrarNoAdm(u);
     await u.click(await screen.findByRole('button', { name: 'Menu' }));
     const painel = await screen.findByRole('dialog', { name: 'Menu' });
+    expect(within(painel).queryByText('Administração')).toBeNull(); // sem o selo ao lado da logo, também no painel
     await u.click(within(painel).getByRole('button', { name: 'Cardápio' }));
     await u.click(within(painel).getByRole('link', { name: 'Receitas' }));
     expect(await screen.findByRole('heading', { name: 'Receitas', level: 1 })).toBeInTheDocument();

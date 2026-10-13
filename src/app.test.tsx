@@ -11,9 +11,10 @@ describe('rotas', () => {
     expect(screen.queryByText(/Encomendas de Natal/)).not.toBeInTheDocument();
     expect(screen.queryByText('Administração')).not.toBeInTheDocument();
   });
-  it('o ADM mostra a logo e o selo Administração, sem "Encomendas de Natal"', () => {
+  it('o ADM mostra só a logo no topo: sem o selo "Administração" e sem "Encomendas de Natal"', () => {
     renderizarApp('/adm');
-    expect(screen.getByText('Administração')).toBeInTheDocument();
+    expect(screen.getByAltText('Regra 3')).toBeInTheDocument();
+    expect(screen.queryByText('Administração')).not.toBeInTheDocument();
     expect(screen.queryByText(/Encomendas de Natal/)).not.toBeInTheDocument();
   });
   it('o título da aba do navegador é "Regra 3"', () => {
