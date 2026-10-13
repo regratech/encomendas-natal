@@ -1,0 +1,257 @@
+[
+ {
+  "codigo": "MPCG015",
+  "nome": "Mini kibe congelado",
+  "preco": 24.9,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado - https://tendaatacado.com.br/produto/mini-kibe-select-1kg",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Mini Kibe Select 1kg a R$ 24,90 (preço cheio). Mini Kibe Brasil Burger 1 kg: R$ 13,90.",
+  "cotacoes": [
+   {
+    "loja": "Tenda Atacado",
+    "preco": 24.9,
+    "url": "https://tendaatacado.com.br/produto/mini-kibe-select-1kg"
+   }
+  ]
+ },
+ {
+  "codigo": "MPCG017",
+  "nome": "Pão de queijo com catupiry 25-35g",
+  "preco": 68.97,
+  "unidade": "kg",
+  "fonte": "Varanda Frutas - https://www.varanda.com.br/pao-de-queijo-recheado-com-catupiry-original-catupiry-390g-7896353300552/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Pão de Queijo Recheado com Catupiry Original Catupiry 390g a R$ 26,90 (preço cheio).",
+  "cotacoes": [
+   {
+    "loja": "Varanda Frutas",
+    "preco": 68.97,
+    "url": "https://www.varanda.com.br/pao-de-queijo-recheado-com-catupiry-original-catupiry-390g-7896353300552/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPCG018",
+  "nome": "Pão de queijo tradicional 35g",
+  "preco": 41.9,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado - https://tendaatacado.com.br/produto/pao-de-queijo-tradicional-forno-de-minas-1kg-4942",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Pão de Queijo Tradicional Forno de Minas 1kg a R$ 41,90 (preço cheio). Marca de referência; marcas econômicas no Tenda: Select 1 kg R$ 15,90, Top 1 kg R$ 11,99.",
+  "cotacoes": [
+   {
+    "loja": "Tenda Atacado",
+    "preco": 41.9,
+    "url": "https://tendaatacado.com.br/produto/pao-de-queijo-tradicional-forno-de-minas-1kg-4942"
+   }
+  ]
+ },
+ {
+  "codigo": "MPCG056",
+  "nome": "Croquete de Carne Portugues 35g",
+  "preco": 0.87,
+  "unidade": "und",
+  "fonte": "Tenda Atacado - https://tendaatacado.com.br/produto/mini-croquete-select-1kg",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Produto cotado: Mini Croquete Select - Congelado, 1kg a R$ 24,90 (preço cheio). Convertido pelo peso (35 g) a partir de mini croquete industrial; receita portuguesa da casa pode diferir.",
+  "cotacoes": [
+   {
+    "loja": "Tenda Atacado",
+    "preco": 0.87,
+    "url": "https://tendaatacado.com.br/produto/mini-croquete-select-1kg"
+   }
+  ]
+ },
+ {
+  "codigo": "MPCG058",
+  "nome": "Bolinho de Queijo",
+  "preco": 24.9,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado - https://tendaatacado.com.br/produto/mini-bolinha-queijo-select-1kg",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Mini Bolinha de Queijo Select 1kg a R$ 24,90 (preço cheio).",
+  "cotacoes": [
+   {
+    "loja": "Tenda Atacado",
+    "preco": 24.9,
+    "url": "https://tendaatacado.com.br/produto/mini-bolinha-queijo-select-1kg"
+   }
+  ]
+ },
+ {
+  "codigo": "MPCG059",
+  "nome": "Bolinho de Bacalhau",
+  "preco": 5.83,
+  "unidade": "und",
+  "fonte": "Mambo - https://www.mambo.com.br/bolinho-de-bacalhau-congelado-quinta-dalma-360g-com-12-bolinhos/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Bolinho de Bacalhau Congelado Quinta D'Alma 360g com 12 Bolinhos a R$ 69,98 (preço cheio). Oferta: Mambo estava em oferta a R$ 39,98; usado o preço cheio R$ 69,98. Bolinho de 30 g. Ofner 300 g com 15 un: preço cheio R$ 78,98 (R$ 5,27/und).",
+  "cotacoes": [
+   {
+    "loja": "Mambo",
+    "preco": 5.83,
+    "url": "https://www.mambo.com.br/bolinho-de-bacalhau-congelado-quinta-dalma-360g-com-12-bolinhos/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPCG081",
+  "nome": "Pão de Queijo Catupiry 40-45g",
+  "preco": 68.97,
+  "unidade": "kg",
+  "fonte": "Varanda Frutas - https://www.varanda.com.br/pao-de-queijo-recheado-com-catupiry-original-catupiry-390g-7896353300552/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Pão de Queijo Recheado com Catupiry Original Catupiry 390g a R$ 26,90 (preço cheio). Tamanho da unidade do produto não declarado.",
+  "cotacoes": [
+   {
+    "loja": "Varanda Frutas",
+    "preco": 68.97,
+    "url": "https://www.varanda.com.br/pao-de-queijo-recheado-com-catupiry-original-catupiry-390g-7896353300552/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPCG083",
+  "nome": "Pão de Queijo com Calabresa 25-35g",
+  "preco": 76.33,
+  "unidade": "kg",
+  "fonte": "Varanda Frutas - https://www.varanda.com.br/pao-de-queijo-com-catupiry-e-calabresa-catupiry-300g-7896353302099/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Pão de Queijo com Catupiry e Calabresa Catupiry 300g a R$ 22,90 (preço cheio). Recheio de calabresa com Catupiry.",
+  "cotacoes": [
+   {
+    "loja": "Varanda Frutas",
+    "preco": 76.33,
+    "url": "https://www.varanda.com.br/pao-de-queijo-com-catupiry-e-calabresa-catupiry-300g-7896353302099/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPCG113",
+  "nome": "Mini coxinha de frango congelada 20g",
+  "preco": 24.9,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado - https://tendaatacado.com.br/produto/mini-coxinha-select-1kg",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Mini Coxinha Select 1kg a R$ 24,90 (preço cheio).",
+  "cotacoes": [
+   {
+    "loja": "Tenda Atacado",
+    "preco": 24.9,
+    "url": "https://tendaatacado.com.br/produto/mini-coxinha-select-1kg"
+   }
+  ]
+ },
+ {
+  "codigo": "MPCG132",
+  "nome": "Mini Esfiha de carne",
+  "preco": 6.13,
+  "unidade": "und",
+  "fonte": "Varanda Frutas - https://www.varanda.com.br/mini-esfiha-fechada-de-carne-almanara-12-unidades-7898967893055/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Produto cotado: Mini Esfiha Fechada de Carne Almanara 12 unidades a R$ 73,50 (preço cheio). Marca de restaurante (Almanara), preço de varejo.",
+  "cotacoes": [
+   {
+    "loja": "Varanda Frutas",
+    "preco": 6.13,
+    "url": "https://www.varanda.com.br/mini-esfiha-fechada-de-carne-almanara-12-unidades-7898967893055/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPCG141",
+  "nome": "Bolinha de queijo",
+  "preco": 24.9,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado - https://tendaatacado.com.br/produto/mini-bolinha-queijo-select-1kg",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Mini Bolinha de Queijo Select 1kg a R$ 24,90 (preço cheio).",
+  "cotacoes": [
+   {
+    "loja": "Tenda Atacado",
+    "preco": 24.9,
+    "url": "https://tendaatacado.com.br/produto/mini-bolinha-queijo-select-1kg"
+   }
+  ]
+ },
+ {
+  "codigo": "MPCG171",
+  "nome": "Batata Palito Pré Frita",
+  "preco": 21.93,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado - https://tendaatacado.com.br/produto/batata-pre-frita-palito-congelada-extracrocante-mccain-sure-crisp-pacote-1-5kg",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Batata Pré-Frita Palito Congelada Extracrocante Sure Crisp McCain 1,5kg a R$ 32,90 (preço cheio). Marcas econômicas no Tenda a partir de R$ 9,95/kg (Uai 2 kg R$ 19,90).",
+  "cotacoes": [
+   {
+    "loja": "Tenda Atacado",
+    "preco": 21.93,
+    "url": "https://tendaatacado.com.br/produto/batata-pre-frita-palito-congelada-extracrocante-mccain-sure-crisp-pacote-1-5kg"
+   }
+  ]
+ },
+ {
+  "codigo": "MPCG176",
+  "nome": "Chipa",
+  "preco": 3,
+  "unidade": "und",
+  "fonte": "Mambo - https://www.mambo.com.br/chipa-mambo-kg/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Produto cotado: Chipa Mambo Kg a R$ 59,98 (preço cheio). Vendida por kg com unidade média de 50 g declarada pela loja.",
+  "cotacoes": [
+   {
+    "loja": "Mambo",
+    "preco": 3,
+    "url": "https://www.mambo.com.br/chipa-mambo-kg/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPCG178",
+  "nome": "Batata Smile Pre Frita",
+  "preco": 22.76,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado - https://tendaatacado.com.br/produto/batata-congelada-smile-mc-cain-1-05kg-26982",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Batata Congelada Smile McCain 1,05kg a R$ 23,90 (preço cheio).",
+  "cotacoes": [
+   {
+    "loja": "Tenda Atacado",
+    "preco": 22.76,
+    "url": "https://tendaatacado.com.br/produto/batata-congelada-smile-mc-cain-1-05kg-26982"
+   }
+  ]
+ },
+ {
+  "codigo": "MPCG212",
+  "nome": "Mini Esfiha de Queijo",
+  "preco": 239.93,
+  "unidade": "kg",
+  "fonte": "Mambo - https://www.mambo.com.br/mini-esfiha-aberta-queijo-almanara-300g/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Produto cotado: Mini Esfiha Aberta Queijo Almanara 300g a R$ 71,98 (preço cheio). Marca de restaurante (Almanara), preço de varejo.",
+  "cotacoes": [
+   {
+    "loja": "Mambo",
+    "preco": 239.93,
+    "url": "https://www.mambo.com.br/mini-esfiha-aberta-queijo-almanara-300g/p"
+   }
+  ]
+ }
+]

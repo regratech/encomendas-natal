@@ -1,0 +1,63 @@
+[
+ {
+  "codigo": "MPLT014",
+  "nome": "Massa de pastel",
+  "preco": 15.9,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado - https://tendaatacado.com.br/produto/massa-pastel-rolo-massa-leve-1kg-15948",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Massa de Pastel Rolo Massa Leve 1kg a R$ 15,90 (preço cheio). Marca própria Select em rolo 1 kg: R$ 11,99.",
+  "cotacoes": [
+   {
+    "loja": "Tenda Atacado",
+    "preco": 15.9,
+    "url": "https://tendaatacado.com.br/produto/massa-pastel-rolo-massa-leve-1kg-15948"
+   }
+  ]
+ },
+ {
+  "codigo": "MPLT016",
+  "nome": "Massa filo",
+  "preco": 72.08,
+  "unidade": "kg",
+  "fonte": "Varanda Frutas - https://www.varanda.com.br/massa-fillo-2013-arosa-300g-7896091230128/p ; Oba Hortifruti - https://www.obahortifruti.com.br/massa-fillo-congelada-arosa-300g/p ; Mambo - https://www.mambo.com.br/massa-folhada-fillo-arosa-cong-300g/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Massa Fillo 2013 Arosa 300g; média dos preços cheios de 3 lojas (embalagem R$ 21,62).",
+  "cotacoes": [
+   {
+    "loja": "Varanda Frutas",
+    "preco": 66.33,
+    "url": "https://www.varanda.com.br/massa-fillo-2013-arosa-300g-7896091230128/p"
+   },
+   {
+    "loja": "Oba Hortifruti",
+    "preco": 73.3,
+    "url": "https://www.obahortifruti.com.br/massa-fillo-congelada-arosa-300g/p"
+   },
+   {
+    "loja": "Mambo",
+    "preco": 76.6,
+    "url": "https://www.mambo.com.br/massa-folhada-fillo-arosa-cong-300g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPLT017",
+  "nome": "Massa Folhada",
+  "preco": 35.49,
+  "unidade": "kg",
+  "fonte": "Mambo - https://www.mambo.com.br/massa-folhada-congelada-massa-leve-1kg/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Massa Folhada Congelada Massa Leve 1kg a R$ 35,49 (preço cheio). Arosa 1 kg no Oba: R$ 54,99.",
+  "cotacoes": [
+   {
+    "loja": "Mambo",
+    "preco": 35.49,
+    "url": "https://www.mambo.com.br/massa-folhada-congelada-massa-leve-1kg/p"
+   }
+  ]
+ }
+]

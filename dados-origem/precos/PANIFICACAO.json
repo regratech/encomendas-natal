@@ -1,0 +1,331 @@
+[
+ {
+  "codigo": "MPCG071",
+  "nome": "Croissant de Presunto e Queijo 25g",
+  "preco": 2.99,
+  "unidade": "und",
+  "fonte": "Atacadão - https://www.atacadao.com.br/croissant-swift-presunto-e-queijo-1036/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Produto cotado: Croissant Swift Presunto e Queijo 180g a R$ 21,50 (preço cheio). Convertido pelo peso (R$/kg x 25 g) a partir de croissant recheado Swift 180 g; não é mini. Preço do site do Atacadão sem loja selecionada (pode variar por loja).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão",
+    "preco": 2.99,
+    "url": "https://www.atacadao.com.br/croissant-swift-presunto-e-queijo-1036/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPCG073",
+  "nome": "Croissant de Frango 25g",
+  "preco": 2.25,
+  "unidade": "und",
+  "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/croissant-de-frango-panidor-kg/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Produto cotado: Croissant De Frango Panidor Kg a R$ 89,99 (preço cheio). Convertido pelo peso (R$/kg x 25 g); croissant de frango de padaria vendido por kg, não é mini.",
+  "cotacoes": [
+   {
+    "loja": "Oba Hortifruti",
+    "preco": 2.25,
+    "url": "https://www.obahortifruti.com.br/croissant-de-frango-panidor-kg/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPCG097",
+  "nome": "Pao francês 50g pré assado congelado",
+  "preco": 15.19,
+  "unidade": "kg",
+  "fonte": "Atacadão - https://www.atacadao.com.br/pao-frances-brico-congelado-pre-assado-7119/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Pão Francês Brico Congelado Pré-assado 520g a R$ 7,90 (preço cheio). Preço do site do Atacadão sem loja selecionada (pode variar por loja).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão",
+    "preco": 15.19,
+    "url": "https://www.atacadao.com.br/pao-frances-brico-congelado-pre-assado-7119/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPCG149",
+  "nome": "Waffle",
+  "preco": 93.19,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado - https://tendaatacado.com.br/produto/waffle-trad-forno-de-minas-280g ; Mambo - https://www.mambo.com.br/waffle-congelado-forno-de-minas-280g/p ; Varanda Frutas - https://www.varanda.com.br/waffle-congelado-forno-de-minas-280g-7896074606513/p ; Oba Hortifruti - https://www.obahortifruti.com.br/waffle-tradicional-forno-de-minas-280g/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Waffle Congelado Forno de Minas 280g 8 Unidades; média dos preços cheios de 4 lojas (embalagem R$ 26,09). Oferta: Mambo estava em oferta a R$ 18,98; usado o preço cheio R$ 26,98. Waffle congelado industrial (pacote 280 g com 8).",
+  "cotacoes": [
+   {
+    "loja": "Tenda Atacado",
+    "preco": 69.64,
+    "url": "https://tendaatacado.com.br/produto/waffle-trad-forno-de-minas-280g"
+   },
+   {
+    "loja": "Mambo",
+    "preco": 96.36,
+    "url": "https://www.mambo.com.br/waffle-congelado-forno-de-minas-280g/p"
+   },
+   {
+    "loja": "Varanda Frutas",
+    "preco": 117.5,
+    "url": "https://www.varanda.com.br/waffle-congelado-forno-de-minas-280g-7896074606513/p"
+   },
+   {
+    "loja": "Oba Hortifruti",
+    "preco": 89.25,
+    "url": "https://www.obahortifruti.com.br/waffle-tradicional-forno-de-minas-280g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPPN001",
+  "nome": "Baguete d'or",
+  "preco": 22.9,
+  "unidade": "kg",
+  "fonte": "Atacadão - https://www.atacadao.com.br/pao-baguete-marquespan-6332/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Produto cotado: Pão Baguete Marquespan quilo a R$ 22,90 (preço cheio). Baguete comum vendida por kg; \"d'or\" não identificado como produto específico. No Mambo a baguete parisiense assada tem preço cheio de R$ 56,90/kg. Preço do site do Atacadão sem loja selecionada (pode variar por loja).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão",
+    "preco": 22.9,
+    "url": "https://www.atacadao.com.br/pao-baguete-marquespan-6332/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPPN020",
+  "nome": "Mini pão francês (25g)",
+  "preco": 0.5,
+  "unidade": "und",
+  "fonte": "Mambo - https://www.mambo.com.br/mini-pao-frances-mambo-kg/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Mini Pão Francês Mambo Kg a R$ 19,90 (preço cheio). Convertido pelo peso: R$/kg x 25 g.",
+  "cotacoes": [
+   {
+    "loja": "Mambo",
+    "preco": 0.5,
+    "url": "https://www.mambo.com.br/mini-pao-frances-mambo-kg/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPPN032",
+  "nome": "Pão de brioche 20g",
+  "preco": 0.53,
+  "unidade": "und",
+  "fonte": "Atacadão - https://www.atacadao.com.br/bisnaguinha-pullman-artesano-brioche-15751/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Produto cotado: Bisnaguinha Pullman Artesano Brioche 300g a R$ 7,89 (preço cheio). Bisnaguinha tipo brioche industrial; convertido pelo peso (20 g). Preço do site do Atacadão sem loja selecionada (pode variar por loja).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão",
+    "preco": 0.53,
+    "url": "https://www.atacadao.com.br/bisnaguinha-pullman-artesano-brioche-15751/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPPN033",
+  "nome": "Pão de hot dog",
+  "preco": 19.8,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado - https://tendaatacado.com.br/produto/pao-de-hot-dog-kim-500g-846",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Pão de Hot Dog Kim 500g a R$ 9,90 (preço cheio). Pão industrial embalado.",
+  "cotacoes": [
+   {
+    "loja": "Tenda Atacado",
+    "preco": 19.8,
+    "url": "https://tendaatacado.com.br/produto/pao-de-hot-dog-kim-500g-846"
+   }
+  ]
+ },
+ {
+  "codigo": "MPPN037",
+  "nome": "Pão de miga branco",
+  "preco": 42.94,
+  "unidade": "kg",
+  "fonte": "Mambo - https://www.mambo.com.br/pao-de-forma-sem-casca-tradicional-pullman-450g/p ; Varanda Frutas - https://www.varanda.com.br/pao-de-forma-sem-casca-pullman-450g-7896002301633/p ; Oba Hortifruti - https://www.obahortifruti.com.br/pao-de-forma-pullman-sem-casca-400-g/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Produto cotado: Pão de Forma Sem Casca Tradicional Pullman 450g; média dos preços cheios de 3 lojas (embalagem R$ 19,32). Pão de forma sem casca industrial, usado como equivalente do pão de miga.",
+  "cotacoes": [
+   {
+    "loja": "Mambo",
+    "preco": 43.31,
+    "url": "https://www.mambo.com.br/pao-de-forma-sem-casca-tradicional-pullman-450g/p"
+   },
+   {
+    "loja": "Varanda Frutas",
+    "preco": 43.31,
+    "url": "https://www.varanda.com.br/pao-de-forma-sem-casca-pullman-450g-7896002301633/p"
+   },
+   {
+    "loja": "Oba Hortifruti",
+    "preco": 42.2,
+    "url": "https://www.obahortifruti.com.br/pao-de-forma-pullman-sem-casca-400-g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPPN039",
+  "nome": "Pão francês 50g",
+  "preco": 19.9,
+  "unidade": "kg",
+  "fonte": "Mambo - https://www.mambo.com.br/pao-frances-mambo-kg/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Pão Francês Mambo Kg a R$ 19,90 (preço cheio). Padaria do supermercado. Outro produto no Atacadão (Marquespan): R$ 16,90/kg.",
+  "cotacoes": [
+   {
+    "loja": "Mambo",
+    "preco": 19.9,
+    "url": "https://www.mambo.com.br/pao-frances-mambo-kg/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPPN040",
+  "nome": "Pão sírio",
+  "preco": 38.88,
+  "unidade": "kg",
+  "fonte": "Varanda Frutas - https://www.varanda.com.br/pao-sirio-pequeno-beiruthe-500g-7898909369020/p ; Mambo - https://www.mambo.com.br/pao-sirio-pequeno-beiruthe-500g/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Pão Sirio Pequeno Beiruthe 500g; média dos preços cheios de 2 lojas (embalagem R$ 19,44).",
+  "cotacoes": [
+   {
+    "loja": "Varanda Frutas",
+    "preco": 37.8,
+    "url": "https://www.varanda.com.br/pao-sirio-pequeno-beiruthe-500g-7898909369020/p"
+   },
+   {
+    "loja": "Mambo",
+    "preco": 39.96,
+    "url": "https://www.mambo.com.br/pao-sirio-pequeno-beiruthe-500g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPPN041",
+  "nome": "Quiche de alho poró",
+  "preco": 124.9,
+  "unidade": "kg",
+  "fonte": "Mambo - https://www.mambo.com.br/quiche-de-alho-poro-recheado-catupiry-200g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Quiche de Alho Poró Recheado Catupiry 200g a R$ 24,98 (preço cheio). Oferta: Mambo estava em oferta a R$ 14,98; usado o preço cheio R$ 24,98. Quiche congelada industrial de 200 g; a Momento Mambo de 550 g sai a R$ 101,78/kg.",
+  "cotacoes": [
+   {
+    "loja": "Mambo",
+    "preco": 124.9,
+    "url": "https://www.mambo.com.br/quiche-de-alho-poro-recheado-catupiry-200g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPPN044",
+  "nome": "Quiche lorraine 150g a 200g",
+  "preco": 24.98,
+  "unidade": "und",
+  "fonte": "Mambo - https://www.mambo.com.br/quiche-lorraine-recheado-catupiry-200g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Quiche Lorraine Recheado Catupiry 200g a R$ 24,98 (preço cheio). Oferta: Mambo estava em oferta a R$ 14,98; usado o preço cheio R$ 24,98. Unidade de 200 g (topo da faixa).",
+  "cotacoes": [
+   {
+    "loja": "Mambo",
+    "preco": 24.98,
+    "url": "https://www.mambo.com.br/quiche-lorraine-recheado-catupiry-200g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPPN071",
+  "nome": "Bisnaguinha 20g",
+  "preco": 0.7,
+  "unidade": "und",
+  "fonte": "Tenda Atacado - https://tendaatacado.com.br/produto/bisnaguinha-panco-300g-568 ; Mambo - https://www.mambo.com.br/bisnaguinha-panco-300g/p ; Oba Hortifruti - https://www.obahortifruti.com.br/pao-bisnaguinha-panco-original-300-g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Bisnaguinha Panco 300g; média dos preços cheios de 3 lojas (embalagem R$ 10,49). Convertido pelo peso: pacote 300 g x 20 g por unidade.",
+  "cotacoes": [
+   {
+    "loja": "Tenda Atacado",
+    "preco": 0.5,
+    "url": "https://tendaatacado.com.br/produto/bisnaguinha-panco-300g-568"
+   },
+   {
+    "loja": "Mambo",
+    "preco": 0.73,
+    "url": "https://www.mambo.com.br/bisnaguinha-panco-300g/p"
+   },
+   {
+    "loja": "Oba Hortifruti",
+    "preco": 0.87,
+    "url": "https://www.obahortifruti.com.br/pao-bisnaguinha-panco-original-300-g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPPN072",
+  "nome": "Brioche (Tamanho médio 60g)",
+  "preco": 1.67,
+  "unidade": "und",
+  "fonte": "Atacadão - https://www.atacadao.com.br/pao-brioche-marquespan-6340/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Produto cotado: Pão Brioche Marquespan quilo a R$ 27,90 (preço cheio). Convertido pelo peso: R$/kg x 60 g. Preço do site do Atacadão sem loja selecionada (pode variar por loja).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão",
+    "preco": 1.67,
+    "url": "https://www.atacadao.com.br/pao-brioche-marquespan-6340/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPPN073",
+  "nome": "Croissant (Tamanho médio 60g)",
+  "preco": 8.99,
+  "unidade": "und",
+  "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/croissant-frances-manteiga-bridor-50g/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Produto cotado: Croissant Francês de Manteiga Bridor 50g a R$ 8,99 (preço cheio). Unidade de 50 g (não 60 g), croissant francês congelado de marca premium.",
+  "cotacoes": [
+   {
+    "loja": "Oba Hortifruti",
+    "preco": 8.99,
+    "url": "https://www.obahortifruti.com.br/croissant-frances-manteiga-bridor-50g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPPN074",
+  "nome": "Ciabatta (Tamanho médio 60g)",
+  "preco": 4.2,
+  "unidade": "und",
+  "fonte": "Mambo - https://www.mambo.com.br/mini-ciabatta-tradicional-congelada-brico-bread-300g/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Produto cotado: Mini Ciabatta Tradicional Congelada Brico Bread 300g a R$ 20,98 (preço cheio). Convertido pelo peso: pacote 300 g x 60 g.",
+  "cotacoes": [
+   {
+    "loja": "Mambo",
+    "preco": 4.2,
+    "url": "https://www.mambo.com.br/mini-ciabatta-tradicional-congelada-brico-bread-300g/p"
+   }
+  ]
+ }
+]

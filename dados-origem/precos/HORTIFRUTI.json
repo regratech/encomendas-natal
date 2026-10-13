@@ -1,0 +1,2272 @@
+[
+ {
+  "codigo": "MPFL002",
+  "nome": "Baby rúcula",
+  "preco": 93.69,
+  "unidade": "kg",
+  "fonte": "Oba Hortifruti (varejo SP) – https://www.obahortifruti.com.br/rucula-baby-higienizada-oba-bem-querer-160-g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Rúcula Baby Higienizada Oba Bem Querer 160g\": R$ 14.99 por embalagem de 160 g = R$ 93.69/kg. Produto já higienizado. Preço de varejo (tende a ficar acima do atacado)."
+ },
+ {
+  "codigo": "MPFL003",
+  "nome": "Broto de beterrada",
+  "preco": 63.35,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "media",
+  "observacao": "BROTOS DIVERSOS: R$ 12,67 por CBC de 0,2 kg (peso da tabela CEAGESP) = R$ 63.35/kg. Linha genérica \"brotos diversos\" (cumbuca de ~200 g); o broto pedido não tem cotação própria. Preço de atacado."
+ },
+ {
+  "codigo": "MPFL004",
+  "nome": "Broto de cenoura",
+  "preco": 63.35,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "media",
+  "observacao": "BROTOS DIVERSOS: R$ 12,67 por CBC de 0,2 kg (peso da tabela CEAGESP) = R$ 63.35/kg. Linha genérica \"brotos diversos\" (cumbuca de ~200 g); o broto pedido não tem cotação própria. Preço de atacado."
+ },
+ {
+  "codigo": "MPFL005",
+  "nome": "Ceboulette",
+  "preco": 46.67,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "CEBOLETE: R$ 7 por MC de 0,15 kg (peso da tabela CEAGESP) = R$ 46.67/kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPFL007",
+  "nome": "Flor de manjericão verde",
+  "preco": 9.47,
+  "unidade": "und",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "baixa",
+  "observacao": "FLORES COMESTIVEIS: R$ 9,47 por CBC (0,07 kg na tabela CEAGESP). Linha genérica \"flores comestíveis\" (cumbuca de ~70 g); a espécie pedida não tem cotação própria. Preço de atacado."
+ },
+ {
+  "codigo": "MPFL011",
+  "nome": "Menta",
+  "preco": 40.2,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "media",
+  "observacao": "HORTELÃ (MAÇO A): R$ 6,03 por MC de 0,15 kg (peso da tabela CEAGESP) = R$ 40.20/kg. Cotação de hortelã (menta não tem linha própria). Preço de atacado."
+ },
+ {
+  "codigo": "MPFL013",
+  "nome": "Mini berinjela",
+  "preco": 19.9,
+  "unidade": "kg",
+  "fonte": "Varanda Frutas (varejo SP) – https://www.varanda.com.br/mini-berinjela-kg-3456/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Mini Berinjela kg\": vendido por kg. Preço de varejo (tende a ficar acima do atacado)."
+ },
+ {
+  "codigo": "MPFL014",
+  "nome": "Mini cenoura",
+  "preco": 32.06,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "CENOURA MINI, cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPFL017",
+  "nome": "Mix de brotos",
+  "preco": 12.67,
+  "unidade": "und",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "media",
+  "observacao": "BROTOS DIVERSOS: R$ 12,67 por CBC (0,2 kg na tabela CEAGESP). Cumbuca de brotos diversos (~200 g). Preço de atacado."
+ },
+ {
+  "codigo": "MPFL018",
+  "nome": "Mix de flores",
+  "preco": 9.47,
+  "unidade": "und",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "media",
+  "observacao": "FLORES COMESTIVEIS: R$ 9,47 por CBC (0,07 kg na tabela CEAGESP). Cumbuca de flores comestíveis (~70 g). Preço de atacado."
+ },
+ {
+  "codigo": "MPFL019",
+  "nome": "Mix de manjericão",
+  "preco": 6.9,
+  "unidade": "und",
+  "fonte": "Varanda Frutas (varejo SP) – https://www.varanda.com.br/manjericao-bandeja-matsusako-30g-7898108115053/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "\"Manjericão Bandeja Matsusako 30g\": R$ 6.90 a unidade/bandeja. Bandeja de manjericão comum (30 g), não é mix de variedades. Preço de varejo (tende a ficar acima do atacado)."
+ },
+ {
+  "codigo": "MPFL020",
+  "nome": "Mix de rosas",
+  "preco": 9.47,
+  "unidade": "und",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "baixa",
+  "observacao": "FLORES COMESTIVEIS: R$ 9,47 por CBC (0,07 kg na tabela CEAGESP). Linha genérica \"flores comestíveis\" (cumbuca de ~70 g); a espécie pedida não tem cotação própria. Preço de atacado."
+ },
+ {
+  "codigo": "MPFL021",
+  "nome": "Mix de verdes",
+  "preco": 69.95,
+  "unidade": "kg",
+  "fonte": "Oba Hortifruti (varejo SP) – https://www.obahortifruti.com.br/mix-de-folhas-higienizado-la-vita-200-g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Mix De Folhas Higienizado La Vita 200 G\": R$ 13.99 por embalagem de 200 g = R$ 69.95/kg. Mix higienizado. Preço de varejo (tende a ficar acima do atacado)."
+ },
+ {
+  "codigo": "MPFL022",
+  "nome": "Mix de verdes baby leaves",
+  "preco": 14.99,
+  "unidade": "und",
+  "fonte": "Oba Hortifruti (varejo SP) – https://www.obahortifruti.com.br/mix-oito-folhas-baby-oba-bem-querer-190-g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Mix Oito Folhas Baby Oba Bem Querer 190g\": R$ 14.99 a unidade/bandeja. Bandeja de 190 g. Preço de varejo (tende a ficar acima do atacado)."
+ },
+ {
+  "codigo": "MPFL023",
+  "nome": "Mix de verdes com radíchio",
+  "preco": 69.95,
+  "unidade": "kg",
+  "fonte": "Oba Hortifruti (varejo SP) – https://www.obahortifruti.com.br/mix-de-folhas-higienizado-la-vita-200-g/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "\"Mix De Folhas Higienizado La Vita 200 G\": R$ 13.99 por embalagem de 200 g = R$ 69.95/kg. Mix de folhas genérico; presença de radíchio não confirmada. Preço de varejo (tende a ficar acima do atacado)."
+ },
+ {
+  "codigo": "MPFL024",
+  "nome": "Rosa vermelha",
+  "preco": 75.2,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "baixa",
+  "observacao": "ROSA (CABO CURTO): R$ 37,6 por MC de 0,5 kg (peso da tabela CEAGESP) = R$ 75.20/kg. Rosa de corte (ornamental, maço), sem indicação de cor nem de uso comestível. Preço de atacado."
+ },
+ {
+  "codigo": "MPFL025",
+  "nome": "Orégano fresco",
+  "preco": 29.67,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "ORÉGANO: R$ 4,45 por MC de 0,15 kg (peso da tabela CEAGESP) = R$ 29.67/kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPFL026",
+  "nome": "Tomilho fresco",
+  "preco": 49.2,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "TOMILHO: R$ 4,92 por MC de 0,1 kg (peso da tabela CEAGESP) = R$ 49.20/kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPFL028",
+  "nome": "Mini rosas",
+  "preco": 16,
+  "unidade": "und",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "baixa",
+  "observacao": "MINI ROSA: R$ 16 por MC (0,2 kg na tabela CEAGESP). Preço do MAÇO de mini rosas; a lista pede \"unidade\" sem dizer se é maço ou haste. Preço de atacado."
+ },
+ {
+  "codigo": "MPFL029",
+  "nome": "Salsa lisa",
+  "preco": 18.51,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "SALSA (06 MAÇOS): R$ 277,6 por ENG de 15 kg (peso da tabela CEAGESP) = R$ 18.51/kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPFL031",
+  "nome": "Broto de Rúcula",
+  "preco": 12.67,
+  "unidade": "und",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "media",
+  "observacao": "BROTOS DIVERSOS: R$ 12,67 por CBC (0,2 kg na tabela CEAGESP). Linha genérica \"brotos diversos\" (cumbuca de ~200 g); o broto pedido não tem cotação própria. Preço de atacado."
+ },
+ {
+  "codigo": "MPFL032",
+  "nome": "Manjericao Genoves",
+  "preco": 6.9,
+  "unidade": "und",
+  "fonte": "Varanda Frutas (varejo SP) – https://www.varanda.com.br/manjericao-bandeja-matsusako-30g-7898108115053/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "\"Manjericão Bandeja Matsusako 30g\": R$ 6.90 a unidade/bandeja. Bandeja de manjericão (30 g); variedade genovês não indicada no anúncio. Preço de varejo (tende a ficar acima do atacado)."
+ },
+ {
+  "codigo": "MPFL033",
+  "nome": "Flor de Mel Roxa",
+  "preco": 9.47,
+  "unidade": "und",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "baixa",
+  "observacao": "FLORES COMESTIVEIS: R$ 9,47 por CBC (0,07 kg na tabela CEAGESP). Linha genérica \"flores comestíveis\" (cumbuca de ~70 g); a espécie pedida não tem cotação própria. Preço de atacado."
+ },
+ {
+  "codigo": "MPFL034",
+  "nome": "Flor de Azedinha",
+  "preco": 9.47,
+  "unidade": "und",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "baixa",
+  "observacao": "FLORES COMESTIVEIS: R$ 9,47 por CBC (0,07 kg na tabela CEAGESP). Linha genérica \"flores comestíveis\" (cumbuca de ~70 g); a espécie pedida não tem cotação própria. Preço de atacado."
+ },
+ {
+  "codigo": "MPFL035",
+  "nome": "Flor de Erva Doce",
+  "preco": 9.47,
+  "unidade": "und",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "baixa",
+  "observacao": "FLORES COMESTIVEIS: R$ 9,47 por CBC (0,07 kg na tabela CEAGESP). Linha genérica \"flores comestíveis\" (cumbuca de ~70 g); a espécie pedida não tem cotação própria. Preço de atacado."
+ },
+ {
+  "codigo": "MPFL036",
+  "nome": "Amaranto Roxo",
+  "preco": 12.67,
+  "unidade": "und",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "media",
+  "observacao": "BROTOS DIVERSOS: R$ 12,67 por CBC (0,2 kg na tabela CEAGESP). Linha genérica \"brotos diversos\" (cumbuca de ~200 g); o broto pedido não tem cotação própria. Preço de atacado."
+ },
+ {
+  "codigo": "MPFL037",
+  "nome": "Repolho Roxo Micro Left Broto",
+  "preco": 12.67,
+  "unidade": "und",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "media",
+  "observacao": "BROTOS DIVERSOS: R$ 12,67 por CBC (0,2 kg na tabela CEAGESP). Linha genérica \"brotos diversos\" (cumbuca de ~200 g); o broto pedido não tem cotação própria. Preço de atacado."
+ },
+ {
+  "codigo": "MPFL038",
+  "nome": "Couve Micro Leaft Broto",
+  "preco": 13.9,
+  "unidade": "und",
+  "fonte": "Varanda Frutas (varejo SP) – https://www.varanda.com.br/couve-microgreens-pink-farms-25g-7898972953065/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Couve Microgreens Pink Farms 25g\": R$ 13.90 a unidade/bandeja. Bandeja de 25 g. Preço de varejo (tende a ficar acima do atacado)."
+ },
+ {
+  "codigo": "MPFL041",
+  "nome": "Mix de Salada Europeia",
+  "preco": 69.95,
+  "unidade": "kg",
+  "fonte": "Oba Hortifruti (varejo SP) – https://www.obahortifruti.com.br/mix-de-folhas-higienizado-la-vita-200-g/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "\"Mix De Folhas Higienizado La Vita 200 G\": R$ 13.99 por embalagem de 200 g = R$ 69.95/kg. Mix de folhas genérico; composição \"europeia\" não confirmada. Preço de varejo (tende a ficar acima do atacado)."
+ },
+ {
+  "codigo": "MPFL048",
+  "nome": "Broto de Ervilha",
+  "preco": 12.67,
+  "unidade": "und",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "media",
+  "observacao": "BROTOS DIVERSOS: R$ 12,67 por CBC (0,2 kg na tabela CEAGESP). Linha genérica \"brotos diversos\" (cumbuca de ~200 g); o broto pedido não tem cotação própria. Preço de atacado."
+ },
+ {
+  "codigo": "MPFL049",
+  "nome": "Mini Flor Tagete",
+  "preco": 9.47,
+  "unidade": "und",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "baixa",
+  "observacao": "FLORES COMESTIVEIS: R$ 9,47 por CBC (0,07 kg na tabela CEAGESP). Linha genérica \"flores comestíveis\" (cumbuca de ~70 g); a espécie pedida não tem cotação própria. Preço de atacado."
+ },
+ {
+  "codigo": "MPFL050",
+  "nome": "Flor de Vinagreira",
+  "preco": 9.47,
+  "unidade": "und",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "baixa",
+  "observacao": "FLORES COMESTIVEIS: R$ 9,47 por CBC (0,07 kg na tabela CEAGESP). Linha genérica \"flores comestíveis\" (cumbuca de ~70 g); a espécie pedida não tem cotação própria. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF001",
+  "nome": "Abacate avocado maduro",
+  "preco": 12.58,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "ABACATE AVOCADO/HASS/FUERTE (A), cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF002",
+  "nome": "Abacaxi pérola",
+  "preco": 3.15,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "ABACAXI PÉROLA (10 FRUTOS): R$ 4,41 por UN de 1,4 kg (peso da tabela CEAGESP) = R$ 3.15/kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF003",
+  "nome": "Abóbora kabocha",
+  "preco": 2.45,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "ABÓBORA JAPONESA, cotado por kg. Kabocha = abóbora japonesa/cabotiá. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF004",
+  "nome": "Abobrinha italiana",
+  "preco": 2.33,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "ABOBRINHA ITALIANA (2A), cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF006",
+  "nome": "Agrião",
+  "preco": 5.09,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "AGRIÃO COMUM (20 MAÇOS): R$ 61,04 por ENG de 12 kg (peso da tabela CEAGESP) = R$ 5.09/kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF007",
+  "nome": "Alcachofra",
+  "preco": 16.25,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "ALCACHOFRA (TIPO 14 A 16), cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF008",
+  "nome": "Alecrim",
+  "preco": 23.44,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "ALECRIM: R$ 5,86 por MC de 0,25 kg (peso da tabela CEAGESP) = R$ 23.44/kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF009",
+  "nome": "Alho descascado",
+  "preco": 16.46,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "ALHO DESCASCADO, cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF010",
+  "nome": "Alho negro",
+  "preco": 999,
+  "unidade": "kg",
+  "fonte": "Varanda Frutas (varejo SP) – https://www.varanda.com.br/alho-negro-descascado-alho-negro-do-sitio-100g-619205699010/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "\"Alho Negro Descascado Alho Negro Do Sítio 100g\": R$ 99.90 por embalagem de 100 g = R$ 999.00/kg. Embalagem pequena de varejo (100 g, descascado); por kg em atacado deve ser bem menor. Preço de varejo (tende a ficar acima do atacado)."
+ },
+ {
+  "codigo": "MPHF011",
+  "nome": "Alho poró",
+  "preco": 4.68,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "ALHO-PORRO (TIPO A 4 MAÇOS): R$ 70,15 por ENG de 15 kg (peso da tabela CEAGESP) = R$ 4.68/kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF013",
+  "nome": "Aspargo verde",
+  "preco": 62.92,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "media",
+  "observacao": "ASPARGO IMP.: R$ 31,46 por MC de 0,5 kg (peso da tabela CEAGESP) = R$ 62.92/kg. A tabela não diz a cor; aspargo fresco importado costuma ser o verde. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF014",
+  "nome": "Banana da terra",
+  "preco": 5.66,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "BANANA TERRA (PRIMEIRA), cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF015",
+  "nome": "Banana nanica",
+  "preco": 3.34,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "BANANA NANICA (PRIMEIRA), cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF016",
+  "nome": "Batata asterix",
+  "preco": 4.84,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "BATATA ASTERIX, cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF017",
+  "nome": "Batata bolinha",
+  "preco": 4.02,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "BATATA LAVADA (2A. BOLINHA), cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF018",
+  "nome": "Batata doce",
+  "preco": 2.09,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "BATATA-DOCE ROSADA (1A), cotado por kg. Batata-doce rosada (a mais comum); a branca 1A está a R$ 2,60/kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF019",
+  "nome": "Batata doce roxa",
+  "preco": 2.49,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "BATATA-DOCE ROXA (1A), cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF020",
+  "nome": "Batata lavada",
+  "preco": 4.71,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "BATATA LAVADA (ESPECIAL), cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF021",
+  "nome": "Berinjela",
+  "preco": 4.79,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "BERINJELA COMUM (2A), cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF022",
+  "nome": "Beterraba",
+  "preco": 2.1,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "BETERRABA (3A), cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF023",
+  "nome": "Brócolis japonês",
+  "preco": 3.42,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "BRÓCOLOS NINJA (08 CABEÇAS): R$ 40,99 por ENG de 12 kg (peso da tabela CEAGESP) = R$ 3.42/kg. Brócolis japonês = ninja (de cabeça). Preço de atacado."
+ },
+ {
+  "codigo": "MPHF024",
+  "nome": "Brócolis ninja",
+  "preco": 3.42,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "BRÓCOLOS NINJA (08 CABEÇAS): R$ 40,99 por ENG de 12 kg (peso da tabela CEAGESP) = R$ 3.42/kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF025",
+  "nome": "Cabeça de alho",
+  "preco": 20.38,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "ALHO NACIONAL (TIPO 6), cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF026",
+  "nome": "Capim santo",
+  "preco": 20.73,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "CAPIM-CIDREIRA: R$ 6,22 por MC de 0,3 kg (peso da tabela CEAGESP) = R$ 20.73/kg. Capim-santo = capim-cidreira. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF027",
+  "nome": "Cará",
+  "preco": 3.42,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "CARÁ (2A), cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF028",
+  "nome": "Carambola",
+  "preco": 21,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "CARAMBOLA, cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF029",
+  "nome": "Cebola",
+  "preco": 6.69,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "CEBOLA NACIONAL (CAIXA 3), cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF030",
+  "nome": "Cebola roxa",
+  "preco": 7.31,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "CEBOLA ROXA (CAIXA 3), cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF031",
+  "nome": "Cenoura",
+  "preco": 3.29,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "CENOURA (3A), cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF035",
+  "nome": "Coentro",
+  "preco": 21.77,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "COENTRO (TIPO A 20 MAÇOS): R$ 326,48 por ENG de 15 kg (peso da tabela CEAGESP) = R$ 21.77/kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF036",
+  "nome": "Cogumelo paris",
+  "preco": 33.08,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "COGUMELO PARIS: R$ 8,27 por BJ de 0,25 kg (peso da tabela CEAGESP) = R$ 33.08/kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF037",
+  "nome": "Cogumelo shimeji",
+  "preco": 34.8,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "COGUMELO SHIMEJI: R$ 6,96 por BJ de 0,2 kg (peso da tabela CEAGESP) = R$ 34.80/kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF038",
+  "nome": "Cogumelo shitake",
+  "preco": 41.05,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "COGUMELO SHITAKE: R$ 8,21 por BJ de 0,2 kg (peso da tabela CEAGESP) = R$ 41.05/kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF039",
+  "nome": "Couve flor",
+  "preco": 2.91,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "COUVE-FLOR (08 CABEÇAS): R$ 34,96 por ENG de 12 kg (peso da tabela CEAGESP) = R$ 2.91/kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF040",
+  "nome": "Couve manteiga",
+  "preco": 4.4,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "COUVE MANTEIGA (A (24 MÇS)): R$ 43,98 por ENG de 10 kg (peso da tabela CEAGESP) = R$ 4.40/kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF041",
+  "nome": "Dill",
+  "preco": 23.04,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "ENDRO: R$ 11,52 por MC de 0,5 kg (peso da tabela CEAGESP) = R$ 23.04/kg. Dill = endro. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF042",
+  "nome": "Echalota pequena",
+  "preco": 13.9,
+  "unidade": "kg",
+  "fonte": "Varanda Frutas (varejo SP) – https://www.varanda.com.br/cebola-chalot-kg-4127/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Cebola Chalot kg\": vendido por kg. Preço de varejo (tende a ficar acima do atacado)."
+ },
+ {
+  "codigo": "MPHF043",
+  "nome": "Endívias",
+  "preco": 48,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "ENDÍVIA IMP.: R$ 240 por CX de 5 kg (peso da tabela CEAGESP) = R$ 48.00/kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF044",
+  "nome": "Espinafre",
+  "preco": 7,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "ESPINAFRE (12 UNIDADES): R$ 42,01 por ENG de 6 kg (peso da tabela CEAGESP) = R$ 7.00/kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF046",
+  "nome": "Figo",
+  "preco": 40.53,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "FIGO (10 FRUTOS), cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF047",
+  "nome": "Framboesa Fresca",
+  "preco": 299,
+  "unidade": "kg",
+  "fonte": "Hortifruti Natural da Terra (varejo) – https://www.hortifruti.com.br/framboesa-embalada-100g-1/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Framboesa Embalada 100g\": R$ 29.90 por embalagem de 100 g = R$ 299.00/kg. Embalagem pequena de varejo. Preço de varejo (tende a ficar acima do atacado)."
+ },
+ {
+  "codigo": "MPHF048",
+  "nome": "Gengibre",
+  "preco": 3.46,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "GENGIBRE (A), cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF049",
+  "nome": "Grapefruit",
+  "preco": 4.64,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "GRAPE-FRUIT, cotado por kg. Nacional; o importado está a R$ 8,08/kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF050",
+  "nome": "Hortelã",
+  "preco": 40.2,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "HORTELÃ (MAÇO A): R$ 6,03 por MC de 0,15 kg (peso da tabela CEAGESP) = R$ 40.20/kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF051",
+  "nome": "Laranja bahia",
+  "preco": 3.28,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "LARANJA BAIA (04 A 05 DZ), cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF052",
+  "nome": "Laranja pêra",
+  "preco": 1.77,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "LARANJA PERA (13 A 15 DZ), cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF053",
+  "nome": "Limão cravo",
+  "preco": 4.56,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "media",
+  "observacao": "LIMÃO ROSA, cotado por kg. Limão-cravo é o mesmo fruto que a CEAGESP cota como limão rosa. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF054",
+  "nome": "Limão galego",
+  "preco": 35.99,
+  "unidade": "kg",
+  "fonte": "Oba Hortifruti (varejo SP) – https://www.obahortifruti.com.br/limao-galego/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Limão Galego\": vendido por kg. Preço de varejo (tende a ficar acima do atacado)."
+ },
+ {
+  "codigo": "MPHF055",
+  "nome": "Limão siciliano",
+  "preco": 5.85,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "LIMÃO SICILIANO, cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF056",
+  "nome": "Limão taiti",
+  "preco": 7.87,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "LIMÃO TAITI (21 A 27 DZ), cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF058",
+  "nome": "Maçã fuji",
+  "preco": 6.73,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "MAÇÃ FUJI (110 A 135 FRUTOS), cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF059",
+  "nome": "Maçã verde",
+  "preco": 9.52,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "MAÇÃ GRANNY SMITH IMP. (120 A 150 FRUTOS), cotado por kg. Maçã verde = Granny Smith. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF060",
+  "nome": "Mandioca",
+  "preco": 1.52,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "MANDIOCA (MÉDIA), cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF061",
+  "nome": "Mandioquinha",
+  "preco": 4.62,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "MANDIOQUINHA (3A), cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF062",
+  "nome": "Manga palmer",
+  "preco": 3.57,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "MANGA PALMER (12 FRUTOS), cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF063",
+  "nome": "Maracujá",
+  "preco": 10.26,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "MARACUJÁ AZEDO (4A), cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF064",
+  "nome": "Melancia",
+  "preco": 1.78,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "MELANCIA (MÉDIA ( DE 7 A 10 KG)), cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF065",
+  "nome": "Melão",
+  "preco": 4.13,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "media",
+  "observacao": "MELÃO AMARELO (08 A 09 FRUTOS), cotado por kg. \"Melão\" sem variedade: usado o amarelo. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF066",
+  "nome": "Melão orange",
+  "preco": 8.34,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "MELÃO ORANGE (05 A 06 FRUTOS), cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF068",
+  "nome": "Pepino japonês",
+  "preco": 2.57,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "PEPINO JAPONÊS (2A), cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF069",
+  "nome": "Pêra",
+  "preco": 7.02,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "media",
+  "observacao": "PERA PACKHAMS TRIUMPH IMP. (120 - 150 FRUTOS), cotado por kg. \"Pêra\" sem variedade: usada a Packhams; Williams está a R$ 9,62/kg e Danjou a R$ 7,49/kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF073",
+  "nome": "Pimentão amarelo",
+  "preco": 9.42,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "PIMENTÃO AMARELO (2A), cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF074",
+  "nome": "Pimentão verde",
+  "preco": 4.78,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "PIMENTÃO VERDE (2A), cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF075",
+  "nome": "Pimentão vermelho",
+  "preco": 9.41,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "PIMENTÃO VERMELHO (2A), cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF076",
+  "nome": "Pupunha carpaccio",
+  "preco": 80.9,
+  "unidade": "kg",
+  "fonte": "Hortifruti Natural da Terra (varejo) – https://www.hortifruti.com.br/carpaccio-de-palmito-pupunha-palmito-da-fazenda-210g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Carpaccio De Palmito Pupunha Palmito Da Fazenda 210G\": R$ 16.99 por embalagem de 210 g = R$ 80.90/kg. Preço de varejo (tende a ficar acima do atacado)."
+ },
+ {
+  "codigo": "MPHF078",
+  "nome": "Pupunha tolete",
+  "preco": 74.75,
+  "unidade": "kg",
+  "fonte": "Hortifruti Natural da Terra (varejo) – https://www.hortifruti.com.br/palmito-pupunha-tolete-in-natura-400g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Palmito Pupunha Tolete in Natura 400g\": R$ 29.90 por embalagem de 400 g = R$ 74.75/kg. Preço de varejo (tende a ficar acima do atacado)."
+ },
+ {
+  "codigo": "MPHF079",
+  "nome": "Rúcula",
+  "preco": 13.69,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "media",
+  "observacao": "RÚCULA HIDROPÔNICA: R$ 54,75 por ENG de 4 kg (peso da tabela CEAGESP) = R$ 13.69/kg. Única rúcula cotada é a hidropônica. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF081",
+  "nome": "Salsão",
+  "preco": 3.44,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "SALSÃO BRANCO/VERDE (TIPO A 12 CABEÇAS): R$ 51,61 por ENG de 15 kg (peso da tabela CEAGESP) = R$ 3.44/kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF082",
+  "nome": "Salsinha",
+  "preco": 18.51,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "SALSA (06 MAÇOS): R$ 277,6 por ENG de 15 kg (peso da tabela CEAGESP) = R$ 18.51/kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF083",
+  "nome": "Sálvia",
+  "preco": 33.73,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "SÁLVIA: R$ 5,06 por MC de 0,15 kg (peso da tabela CEAGESP) = R$ 33.73/kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF085",
+  "nome": "Tangerina",
+  "preco": 6.64,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "media",
+  "observacao": "TANGERINA PONCÃ (05 A 07 DZ), cotado por kg. \"Tangerina\" sem variedade: usada a poncã; murcote (05 a 06 dz) está a R$ 3,44/kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF086",
+  "nome": "Tomate caqui",
+  "preco": 15.71,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "TOMATE CAQUI (TIPO 8/11), cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF087",
+  "nome": "Tomate debora",
+  "preco": 4.62,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "TOMATE DÉBORA (2A), cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF088",
+  "nome": "Tomate italiano",
+  "preco": 5.44,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "media",
+  "observacao": "TOMATE PIZZADORO (2A), cotado por kg. Tomate tipo italiano: a CEAGESP cota como Pizzadoro. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF089",
+  "nome": "Tomate sweet amarelo",
+  "preco": 36.61,
+  "unidade": "kg",
+  "fonte": "Mambo (varejo SP) – https://www.mambo.com.br/tomate-grape-amarelo-180g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Tomate Grape Amarelo 180g\": R$ 6.59 por embalagem de 180 g = R$ 36.61/kg. Preço de varejo (tende a ficar acima do atacado)."
+ },
+ {
+  "codigo": "MPHF090",
+  "nome": "Tomate sweet vermelho",
+  "preco": 8.49,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "TOMATE SWEET GRAPE, cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF092",
+  "nome": "Toranja",
+  "preco": 4.64,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "GRAPE-FRUIT, cotado por kg. Toranja = grapefruit; nacional (importado R$ 8,08/kg). Preço de atacado."
+ },
+ {
+  "codigo": "MPHF093",
+  "nome": "Uva tinto crimson",
+  "preco": 14.6,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "media",
+  "observacao": "UVA VERMELHA SEM SEMENTE, cotado por kg. Crimson é uva vermelha sem semente; a tabela não nomeia a cultivar. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF094",
+  "nome": "Uva verde thompson",
+  "preco": 11.7,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "UVA THOMPSON (A), cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF095",
+  "nome": "Vagem",
+  "preco": 8.83,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "VAGEM MACARRÃO (2A), cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF097",
+  "nome": "Cenoura baby",
+  "preco": 32.06,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "CENOURA MINI, cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF098",
+  "nome": "Alface americana higienizado",
+  "preco": 49.93,
+  "unidade": "kg",
+  "fonte": "Mambo (varejo SP) – https://www.mambo.com.br/alface-americana-higienizada-mambo-150g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Alface Americana Higienizada Mambo 150g\": R$ 7.49 por embalagem de 150 g = R$ 49.93/kg. Preço de varejo (tende a ficar acima do atacado)."
+ },
+ {
+  "codigo": "MPHF099",
+  "nome": "Alface crespa higienizado",
+  "preco": 49.93,
+  "unidade": "kg",
+  "fonte": "Mambo (varejo SP) – https://www.mambo.com.br/alface-crespa-higienizada-momento-mambo-150g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Alface Crespa Higienizada Momento Mambo 150g\": R$ 7.49 por embalagem de 150 g = R$ 49.93/kg. Preço de varejo (tende a ficar acima do atacado)."
+ },
+ {
+  "codigo": "MPHF100",
+  "nome": "Folha de louro",
+  "preco": 26.35,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "media",
+  "observacao": "LOURO: R$ 5,27 por MC de 0,2 kg (peso da tabela CEAGESP) = R$ 26.35/kg. Louro fresco em maço. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF101",
+  "nome": "Alface crespa roxa não higienizado",
+  "preco": 4.84,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "ALFACE ROXA (18 UNIDADES): R$ 33,86 por ENG de 7 kg (peso da tabela CEAGESP) = R$ 4.84/kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF102",
+  "nome": "Alface americana não higienizado",
+  "preco": 5.25,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "ALFACE AMERICANA (12 UNIDADES): R$ 52,49 por ENG de 10 kg (peso da tabela CEAGESP) = R$ 5.25/kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF103",
+  "nome": "Alface crespa não higienizado",
+  "preco": 5.64,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "ALFACE CRESPA (18 UNIDADES): R$ 39,48 por ENG de 7 kg (peso da tabela CEAGESP) = R$ 5.64/kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF104",
+  "nome": "Coco in natura",
+  "preco": 3.8,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "COCO SECO: R$ 76,08 por SC de 20 kg (peso da tabela CEAGESP) = R$ 3.80/kg. Coco seco com casca, saco de 20 kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF105",
+  "nome": "Mini rúcula",
+  "preco": 93.69,
+  "unidade": "kg",
+  "fonte": "Oba Hortifruti (varejo SP) – https://www.obahortifruti.com.br/rucula-baby-higienizada-oba-bem-querer-160-g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Rúcula Baby Higienizada Oba Bem Querer 160g\": R$ 14.99 por embalagem de 160 g = R$ 93.69/kg. Produto já higienizado; no Mambo a \"Mini Rúcula Insalata Prima 60g\" sai a R$ 233,00/kg. Preço de varejo (tende a ficar acima do atacado)."
+ },
+ {
+  "codigo": "MPHF106",
+  "nome": "Kiwi",
+  "preco": 18,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "KIWI IMP. (60 A 80 FRUTOS), cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF107",
+  "nome": "Tomate cereja",
+  "preco": 13,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "TOMATE CEREJA, cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF108",
+  "nome": "Morango",
+  "preco": 40.83,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "MORANGO COMUM (4 CUMB/2 CAM), cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF110",
+  "nome": "Mamão formosa",
+  "preco": 6.65,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "MAMÃO FORMOSA (05 A 09 FRUTOS), cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF111",
+  "nome": "Manga descascada",
+  "preco": 29.99,
+  "unidade": "kg",
+  "fonte": "Oba Hortifruti (varejo SP) – https://www.obahortifruti.com.br/manga-palmer-cortada/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Manga Palmer Cortada Oba Kg\": vendido por kg. Manga Palmer já descascada e cortada. Preço de varejo (tende a ficar acima do atacado)."
+ },
+ {
+  "codigo": "MPHF112",
+  "nome": "Melão orange fatiado",
+  "preco": 8.34,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "baixa",
+  "observacao": "MELÃO ORANGE (05 A 06 FRUTOS), cotado por kg. Preço do produto inteiro in natura; não foi achado preço para a forma processada pedida. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF113",
+  "nome": "Cebola echalote",
+  "preco": 13.9,
+  "unidade": "kg",
+  "fonte": "Varanda Frutas (varejo SP) – https://www.varanda.com.br/cebola-chalot-kg-4127/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Cebola Chalot kg\": vendido por kg. Preço de varejo (tende a ficar acima do atacado)."
+ },
+ {
+  "codigo": "MPHF114",
+  "nome": "Abacaxi rodelas",
+  "preco": 36.63,
+  "unidade": "kg",
+  "fonte": "Mambo (varejo SP) – https://www.mambo.com.br/abacaxi-fatiado-a-vacuo-momento-mambo-600g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Abacaxi Fatiado a Vácuo Momento Mambo 600g\": R$ 21.98 por embalagem de 600 g = R$ 36.63/kg. Preço de varejo (tende a ficar acima do atacado)."
+ },
+ {
+  "codigo": "MPHF115",
+  "nome": "Manga fatiada",
+  "preco": 29.99,
+  "unidade": "kg",
+  "fonte": "Oba Hortifruti (varejo SP) – https://www.obahortifruti.com.br/manga-palmer-cortada/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Manga Palmer Cortada Oba Kg\": vendido por kg. Manga Palmer já descascada e cortada. Preço de varejo (tende a ficar acima do atacado)."
+ },
+ {
+  "codigo": "MPHF116",
+  "nome": "Abobrinha orgânica",
+  "preco": 24.15,
+  "unidade": "kg",
+  "fonte": "Mambo (varejo SP) – https://www.mambo.com.br/abobrinha-italiana-organica-fld-600g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Abobrinha Italiana Orgânica Fld 600g\": R$ 14.49 por embalagem de 600 g = R$ 24.15/kg. Preço de varejo (tende a ficar acima do atacado)."
+ },
+ {
+  "codigo": "MPHF117",
+  "nome": "Berinjela orgânica",
+  "preco": 31.8,
+  "unidade": "kg",
+  "fonte": "Varanda Frutas (varejo SP) – https://www.varanda.com.br/berinjela-organica-sitio-cambara-500g-7898945860284/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Berinjela Orgânica Sítio Cambara 500g\": R$ 15.90 por embalagem de 500 g = R$ 31.80/kg. Preço de varejo (tende a ficar acima do atacado)."
+ },
+ {
+  "codigo": "MPHF118",
+  "nome": "Cenoura orgânica",
+  "preco": 21.63,
+  "unidade": "kg",
+  "fonte": "Mambo (varejo SP) – https://www.mambo.com.br/cenoura-organica-fld-bandeja-600g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Cenoura Orgânica Fld Bandeja 600g\": R$ 12.98 por embalagem de 600 g = R$ 21.63/kg. Preço de varejo (tende a ficar acima do atacado)."
+ },
+ {
+  "codigo": "MPHF119",
+  "nome": "Alface Frizze",
+  "preco": 99.93,
+  "unidade": "kg",
+  "fonte": "Oba Hortifruti (varejo SP) – https://www.obahortifruti.com.br/alface-frisee-verde-baby-villa-das-folhas-150-g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Alface Frisée Verde Baby Villa das Folhas 150g\": R$ 14.99 por embalagem de 150 g = R$ 99.93/kg. Frisée baby higienizada em bandeja. Preço de varejo (tende a ficar acima do atacado)."
+ },
+ {
+  "codigo": "MPHF120",
+  "nome": "Ervilha torta",
+  "preco": 12.99,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "ERVILHA TORTA (2A), cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF121",
+  "nome": "Estragão",
+  "preco": 17.87,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "ESTRAGÃO: R$ 5,36 por MC de 0,3 kg (peso da tabela CEAGESP) = R$ 17.87/kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF122",
+  "nome": "Repolho branco",
+  "preco": 1.24,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "REPOLHO LISO (12/14 CABEÇAS): R$ 24,89 por ENG de 20 kg (peso da tabela CEAGESP) = R$ 1.24/kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF123",
+  "nome": "Repolho roxo",
+  "preco": 2.1,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "REPOLHO ROXO (12/14 CABEÇAS): R$ 41,97 por ENG de 20 kg (peso da tabela CEAGESP) = R$ 2.10/kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF124",
+  "nome": "Amora fresca",
+  "preco": 41.26,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "AMORA, cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF126",
+  "nome": "Melão pele de sapo",
+  "preco": 4.63,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "MELÃO PELE DE SAPO (08 A 09 FRUTOS), cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF127",
+  "nome": "Uva rubi",
+  "preco": 24.9,
+  "unidade": "kg",
+  "fonte": "Varanda Frutas (varejo SP) – https://www.varanda.com.br/uva-rubi-kg-3167/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Uva Rubi kg\": vendido por kg. Preço de varejo (tende a ficar acima do atacado)."
+ },
+ {
+  "codigo": "MPHF128",
+  "nome": "Funghi seco chileno",
+  "preco": 549.8,
+  "unidade": "kg",
+  "fonte": "Mambo (varejo SP) – https://www.mambo.com.br/funghi-chileno-cia-das-ervas-50g/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "\"Funghi Chileno Cia das Ervas 50g\": R$ 27.49 por embalagem de 50 g = R$ 549.80/kg. Embalagem pequena de varejo (50 g); por kg em atacado deve ser bem menor. Preço de varejo (tende a ficar acima do atacado)."
+ },
+ {
+  "codigo": "MPHF129",
+  "nome": "Goiaba",
+  "preco": 5.54,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "GOIABA VERMELHA (15 FRUTOS), cotado por kg. Vermelha; a branca (15 frutos) está a R$ 5,51/kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF130",
+  "nome": "Rabanete",
+  "preco": 5.81,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "RABANETE (TIPO A 20 MAÇOS): R$ 87,2 por ENG de 15 kg (peso da tabela CEAGESP) = R$ 5.81/kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF131",
+  "nome": "Mamão papaya",
+  "preco": 6.73,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "MAMÃO HAVAÍ (15 A 18 FRUTOS), cotado por kg. Papaya = mamão Havaí. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF132",
+  "nome": "Mini pimentão",
+  "preco": 35.99,
+  "unidade": "kg",
+  "fonte": "Oba Hortifruti (varejo SP) – https://www.obahortifruti.com.br/mini-pimentao-colorido-kg/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Mini Pimentão Colorido Oba por kg\": vendido por kg. Preço de varejo (tende a ficar acima do atacado)."
+ },
+ {
+  "codigo": "MPHF133",
+  "nome": "Nectarina",
+  "preco": 8.23,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "NECTARINA (4A POR CALIBRE), cotado por kg. Nacional; a importada está a R$ 12,50/kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF134",
+  "nome": "Escarola",
+  "preco": 3.62,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "ESCAROLA COMUM (18 UNIDADES): R$ 28,93 por ENG de 8 kg (peso da tabela CEAGESP) = R$ 3.62/kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF135",
+  "nome": "Alface lisa não higienizado",
+  "preco": 4.32,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "ALFACE LISA (18 UNIDADES): R$ 34,55 por ENG de 8 kg (peso da tabela CEAGESP) = R$ 4.32/kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF136",
+  "nome": "Alface roxa não higienizado",
+  "preco": 4.84,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "ALFACE ROXA (18 UNIDADES): R$ 33,86 por ENG de 7 kg (peso da tabela CEAGESP) = R$ 4.84/kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF137",
+  "nome": "Alface Romana",
+  "preco": 5.21,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "ALFACE ROMANA (24 UNIDADES): R$ 36,45 por ENG de 7 kg (peso da tabela CEAGESP) = R$ 5.21/kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF138",
+  "nome": "Radíchio",
+  "preco": 7.07,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "RADICCHIO: R$ 63,63 por ENG de 9 kg (peso da tabela CEAGESP) = R$ 7.07/kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF139",
+  "nome": "Brócolis nacional",
+  "preco": 4.53,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "media",
+  "observacao": "BRÓCOLOS RAMOSO (12 MAÇOS): R$ 67,99 por ENG de 15 kg (peso da tabela CEAGESP) = R$ 4.53/kg. Brócolis \"nacional\" entendido como o ramoso (de maço). Preço de atacado."
+ },
+ {
+  "codigo": "MPHF140",
+  "nome": "Pitaya Vermelha",
+  "preco": 23.57,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "PITAIA, cotado por kg. Nacional; a tabela não separa por cor da polpa. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF143",
+  "nome": "Abacaxi pérola descascado",
+  "preco": 24.9,
+  "unidade": "kg",
+  "fonte": "Oba Hortifruti (varejo SP) – https://www.obahortifruti.com.br/abacaxi-perola-descascado-oba/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Abacaxi Pérola Descascado Oba Kg\": vendido por kg. Preço de varejo (tende a ficar acima do atacado)."
+ },
+ {
+  "codigo": "MPHF144",
+  "nome": "Manga palmer descascada",
+  "preco": 29.99,
+  "unidade": "kg",
+  "fonte": "Oba Hortifruti (varejo SP) – https://www.obahortifruti.com.br/manga-palmer-cortada/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Manga Palmer Cortada Oba Kg\": vendido por kg. Manga Palmer já descascada e cortada. Preço de varejo (tende a ficar acima do atacado)."
+ },
+ {
+  "codigo": "MPHF145",
+  "nome": "Mamão formosa descascado",
+  "preco": 26.9,
+  "unidade": "kg",
+  "fonte": "Oba Hortifruti (varejo SP) – https://www.obahortifruti.com.br/mamao-formosa-em-pedacos-oba-bem-querer/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Mamão Formosa em Pedaços Oba Bem Querer\": vendido por kg. Mamão formosa descascado em pedaços. Preço de varejo (tende a ficar acima do atacado)."
+ },
+ {
+  "codigo": "MPHF146",
+  "nome": "Melão amarelo descascado",
+  "preco": 29.99,
+  "unidade": "kg",
+  "fonte": "Oba Hortifruti (varejo SP) – https://www.obahortifruti.com.br/melao-amarelo-rei-descascado/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Melão Amarelo Rei Descascado Oba\": vendido por kg. Preço de varejo (tende a ficar acima do atacado)."
+ },
+ {
+  "codigo": "MPHF147",
+  "nome": "Melão orange descascado",
+  "preco": 8.34,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "baixa",
+  "observacao": "MELÃO ORANGE (05 A 06 FRUTOS), cotado por kg. Preço do produto inteiro in natura; não foi achado preço para a forma processada pedida. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF148",
+  "nome": "Cebolinha",
+  "preco": 8.66,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "CEBOLINHA (TIPO A 10 MAÇOS): R$ 86,56 por ENG de 10 kg (peso da tabela CEAGESP) = R$ 8.66/kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF149",
+  "nome": "Limão rosa",
+  "preco": 4.56,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "LIMÃO ROSA, cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF150",
+  "nome": "Abóbora kabocha descascada/cortada",
+  "preco": 19.99,
+  "unidade": "kg",
+  "fonte": "Oba Hortifruti (varejo SP) – https://www.obahortifruti.com.br/abobora-cabotia-cortes-oba/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Abóbora Cabotiá em Cortes Oba Kg\": vendido por kg. Preço de varejo (tende a ficar acima do atacado)."
+ },
+ {
+  "codigo": "MPHF151",
+  "nome": "Pimentão vermelho orgânico",
+  "preco": 64.75,
+  "unidade": "kg",
+  "fonte": "Varanda Frutas (varejo SP) – https://www.varanda.com.br/pimentao-vermelho-organico-sitio-cambara-400g-7898945859431/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Pimentão Vermelho Orgânico Sítio Cambara 400g\": R$ 25.90 por embalagem de 400 g = R$ 64.75/kg. Preço de varejo (tende a ficar acima do atacado)."
+ },
+ {
+  "codigo": "MPHF152",
+  "nome": "Pimentão amarelo orgânico",
+  "preco": 49.97,
+  "unidade": "kg",
+  "fonte": "Hortifruti Natural da Terra (varejo) – https://www.hortifruti.com.br/pimentao-colorido-organico---400g/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "\"Pimentão Colorido Orgânico - 400G\": R$ 19.99 por embalagem de 400 g = R$ 49.97/kg. Bandeja de pimentões orgânicos coloridos (não só amarelo). Preço de varejo (tende a ficar acima do atacado)."
+ },
+ {
+  "codigo": "MPHF153",
+  "nome": "Salvia",
+  "preco": 33.73,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "SÁLVIA: R$ 5,06 por MC de 0,15 kg (peso da tabela CEAGESP) = R$ 33.73/kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF154",
+  "nome": "Abóbora Pescoço",
+  "preco": 3,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "media",
+  "observacao": "ABÓBORA SECA, cotado por kg. Abóbora de pescoço madura: a CEAGESP cota como \"abóbora seca\". Preço de atacado."
+ },
+ {
+  "codigo": "MPHF155",
+  "nome": "Manga orgânica",
+  "preco": 47.8,
+  "unidade": "kg",
+  "fonte": "Varanda Frutas (varejo SP) – https://www.varanda.com.br/manga-organico-sitio-cambara-500g-7891234004253/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Manga Orgânico Sitio Cambara 500g\": R$ 23.90 por embalagem de 500 g = R$ 47.80/kg. Preço de varejo (tende a ficar acima do atacado)."
+ },
+ {
+  "codigo": "MPHF158",
+  "nome": "Morango orgânico",
+  "preco": 79.96,
+  "unidade": "kg",
+  "fonte": "Oba Hortifruti (varejo SP) – https://www.obahortifruti.com.br/morango-organico-250g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Morango Orgânico Oba 250g\": R$ 19.99 por embalagem de 250 g = R$ 79.96/kg. Preço de varejo (tende a ficar acima do atacado)."
+ },
+ {
+  "codigo": "MPHF160",
+  "nome": "Mamão orgânico",
+  "preco": 12.98,
+  "unidade": "kg",
+  "fonte": "Mambo (varejo SP) – https://www.mambo.com.br/mamao-formosa-organico-kg/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Mamão Formosa Orgânico Kg\": vendido por kg. Preço de varejo (tende a ficar acima do atacado)."
+ },
+ {
+  "codigo": "MPHF161",
+  "nome": "Mirtilo In Natura",
+  "preco": 52,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "MIRTILO, cotado por kg. Nacional; importado R$ 57,36/kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF163",
+  "nome": "Manjericão verde",
+  "preco": 26.6,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "MANJERICÃO: R$ 3,99 por MC de 0,15 kg (peso da tabela CEAGESP) = R$ 26.60/kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF164",
+  "nome": "Cevadinha",
+  "preco": 29.8,
+  "unidade": "kg",
+  "fonte": "Varanda Frutas (varejo SP) – https://www.varanda.com.br/cevada-em-grao-macrozen-500g-7896448501192/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "\"Cevada em Grão Macrozen 500g\": R$ 14.90 por embalagem de 500 g = R$ 29.80/kg. Cevada em grão; não confirmado que seja a cevadinha (perolada). Preço de varejo (tende a ficar acima do atacado)."
+ },
+ {
+  "codigo": "MPHF165",
+  "nome": "Cereja in Natura",
+  "preco": 239.9,
+  "unidade": "kg",
+  "fonte": "Varanda Frutas (varejo SP) – https://www.varanda.com.br/cereja-kg-284/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Cereja kg\": vendido por kg. Fora de safra (importada). Preço de varejo (tende a ficar acima do atacado)."
+ },
+ {
+  "codigo": "MPHF166",
+  "nome": "Morango Higienizado",
+  "preco": 40.83,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "baixa",
+  "observacao": "MORANGO COMUM (4 CUMB/2 CAM), cotado por kg. Preço do produto inteiro in natura; não foi achado preço para a forma processada pedida. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF168",
+  "nome": "Pêssego",
+  "preco": 8.28,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "media",
+  "observacao": "PÊSSEGO FASCÍNIO (CALIBRE 3), cotado por kg. \"Pêssego\" sem variedade: usado o Fascínio; nacionais vão de R$ 5,93 a R$ 19,00/kg conforme cultivar e calibre. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF169",
+  "nome": "Mix de Folhas Baby",
+  "preco": 78.89,
+  "unidade": "kg",
+  "fonte": "Oba Hortifruti (varejo SP) – https://www.obahortifruti.com.br/mix-oito-folhas-baby-oba-bem-querer-190-g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Mix Oito Folhas Baby Oba Bem Querer 190g\": R$ 14.99 por embalagem de 190 g = R$ 78.89/kg. Preço de varejo (tende a ficar acima do atacado)."
+ },
+ {
+  "codigo": "MPHF171",
+  "nome": "Mandioca Descascada",
+  "preco": 7.99,
+  "unidade": "kg",
+  "fonte": "Oba Hortifruti (varejo SP) – https://www.obahortifruti.com.br/mandioca-descascada-e-embalada-a-vacuo-1-kg/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Mandioca Descascada a Vácuo Oba 1kg\": R$ 7.99 por embalagem de 1000 g = R$ 7.99/kg. Preço de varejo (tende a ficar acima do atacado)."
+ },
+ {
+  "codigo": "MPHF173",
+  "nome": "Cogumelo Porto Belo",
+  "preco": 35.75,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "COGUMELO PORTOBELO: R$ 7,15 por BJ de 0,2 kg (peso da tabela CEAGESP) = R$ 35.75/kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF174",
+  "nome": "Cogumelo Eregi",
+  "preco": 49.5,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "COGUMELO ERYNGUI: R$ 9,9 por BJ de 0,2 kg (peso da tabela CEAGESP) = R$ 49.50/kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF175",
+  "nome": "Cogumelo Shimeji Rosa",
+  "preco": 79.5,
+  "unidade": "kg",
+  "fonte": "Varanda Frutas (varejo SP) – https://www.varanda.com.br/shimeji-salmao-terra-vita-200g-7898960748048/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Shimeji Salmão Terra Vita 200g\": R$ 15.90 por embalagem de 200 g = R$ 79.50/kg. Shimeji rosa = salmão. Preço de varejo (tende a ficar acima do atacado)."
+ },
+ {
+  "codigo": "MPHF177",
+  "nome": "Salada de Frutas Pronta Misturada",
+  "preco": 34.98,
+  "unidade": "kg",
+  "fonte": "Mambo (varejo SP) – https://www.mambo.com.br/salada-de-frutas-familia-mambo-kg/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Salada de Frutas Família Mambo Kg\": vendido por kg. No Oba a salada de frutas pronta sai a R$ 49,90/kg. Preço de varejo (tende a ficar acima do atacado)."
+ },
+ {
+  "codigo": "MPHF180",
+  "nome": "Laranja Lima",
+  "preco": 2.6,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "LARANJA LIMA (13 A 15 DZ), cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF181",
+  "nome": "Mini Tomate em Rama",
+  "preco": 45.45,
+  "unidade": "kg",
+  "fonte": "Mambo (varejo SP) – https://www.mambo.com.br/tomate-cereja-rama-momento-mambo-200g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Tomate Cereja Rama Momento Mambo 200g\": R$ 9.09 por embalagem de 200 g = R$ 45.45/kg. Preço de varejo (tende a ficar acima do atacado)."
+ },
+ {
+  "codigo": "MPHF182",
+  "nome": "Cogumelo Enoque",
+  "preco": 199.9,
+  "unidade": "kg",
+  "fonte": "Hortifruti Natural da Terra (varejo) – https://www.hortifruti.com.br/cogumelo-enoki-100g-1/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Cogumelo Enoki 100g\": R$ 19.99 por embalagem de 100 g = R$ 199.90/kg. Preço de varejo (tende a ficar acima do atacado)."
+ },
+ {
+  "codigo": "MPHF183",
+  "nome": "Caju",
+  "preco": 16.69,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "CAJU (05 A 06 FRUTOS), cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF184",
+  "nome": "Erva Doce In Natura",
+  "preco": 4.1,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "ERVA-DOCE (TIPO A 12 CABEÇAS): R$ 49,23 por ENG de 12 kg (peso da tabela CEAGESP) = R$ 4.10/kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF187",
+  "nome": "Mandioquinha Descascada",
+  "preco": 4.62,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "baixa",
+  "observacao": "MANDIOQUINHA (3A), cotado por kg. Preço do produto inteiro in natura; não foi achado preço para a forma processada pedida. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF188",
+  "nome": "Batata Inglesa Descascada",
+  "preco": 4.71,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "baixa",
+  "observacao": "BATATA LAVADA (ESPECIAL), cotado por kg. Preço do produto inteiro in natura; não foi achado preço para a forma processada pedida. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF190",
+  "nome": "Abóbora Paulista",
+  "preco": 2.19,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "ABÓBORA PAULISTA, cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF191",
+  "nome": "Abobrinha Brasileira",
+  "preco": 2.55,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "ABOBRINHA BRASILEIRA (2A), cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF191",
+  "nome": "Acelga",
+  "preco": 2.41,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "ACELGA (08 CABEÇAS): R$ 28,97 por ENG de 12 kg (peso da tabela CEAGESP) = R$ 2.41/kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF192",
+  "nome": "Acelga chinesa",
+  "preco": 4.77,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "ACELGA CHINESA: R$ 38,16 por ENG de 8 kg (peso da tabela CEAGESP) = R$ 4.77/kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF193",
+  "nome": "Agrião Hidropônico",
+  "preco": 8.73,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "AGRIÃO HIDROPÔNICO (15 MAÇOS): R$ 34,92 por ENG de 4 kg (peso da tabela CEAGESP) = R$ 8.73/kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF194",
+  "nome": "Alface Crespa Hidropônico",
+  "preco": 11.6,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "ALFACE CRESPA HIDROPÔNICA (20 UNIDADES): R$ 46,41 por ENG de 4 kg (peso da tabela CEAGESP) = R$ 11.60/kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF196",
+  "nome": "Alface Lisa Hidropônica",
+  "preco": 12.91,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "ALFACE LISA HIDROPÔNICA (20 UNIDADES): R$ 51,62 por ENG de 4 kg (peso da tabela CEAGESP) = R$ 12.91/kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF197",
+  "nome": "Alface Mimosa In Natura",
+  "preco": 4.73,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "ALFACE MIMOSA (18 UNIDADES): R$ 33,1 por ENG de 7 kg (peso da tabela CEAGESP) = R$ 4.73/kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF198",
+  "nome": "Alfafa In Natura",
+  "preco": 79.93,
+  "unidade": "kg",
+  "fonte": "Hortifruti Natural da Terra (varejo) – https://www.hortifruti.com.br/broto-de-alfafa-sprouts-150g-1/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Broto de Alfafa Sprouts 150g\": R$ 11.99 por embalagem de 150 g = R$ 79.93/kg. Entendido como broto de alfafa. Preço de varejo (tende a ficar acima do atacado)."
+ },
+ {
+  "codigo": "MPHF199",
+  "nome": "Alfavaca",
+  "preco": 21.3,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "ALFAVACA: R$ 6,39 por MC de 0,3 kg (peso da tabela CEAGESP) = R$ 21.30/kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF200",
+  "nome": "Almeirão In Natura",
+  "preco": 5.84,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "ALMEIRÃO COMUM (12 UNIDADES): R$ 35,05 por ENG de 6 kg (peso da tabela CEAGESP) = R$ 5.84/kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF201",
+  "nome": "Ameixa In Natura",
+  "preco": 8.34,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "media",
+  "observacao": "AMEIXA FLA (CALIBRE 3), cotado por kg. Ameixa nacional; a importada está a R$ 15,00/kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF202",
+  "nome": "Banana Maça",
+  "preco": 7.32,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "BANANA MAÇÃ (PRIMEIRA), cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF203",
+  "nome": "Banana Ouro",
+  "preco": 7.9,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "media",
+  "observacao": "BANANA OURO VERDE (PRIMEIRA), cotado por kg. A tabela cota \"banana ouro verde\". Preço de atacado."
+ },
+ {
+  "codigo": "MPHF204",
+  "nome": "Banana Prata",
+  "preco": 3.99,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "BANANA PRATA SP (PRIMEIRA), cotado por kg. Prata SP; a prata MG primeira está a R$ 5,56/kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF206",
+  "nome": "Coco Verde In Natura",
+  "preco": 1.08,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "COCO VERDE: R$ 2,7 por UN de 2,5 kg (peso da tabela CEAGESP) = R$ 1.08/kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF207",
+  "nome": "Maça Argentina",
+  "preco": 8.87,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "MAÇÃ RED IMP. ARGENTINA (120 A 150 FRUTOS), cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF208",
+  "nome": "Maça Gala",
+  "preco": 6.59,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "MAÇÃ GALA (110 A 135 FRUTOS), cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF210",
+  "nome": "Manga Tommy",
+  "preco": 3.79,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "MANGA TOMMY ATCKINS (12 FRUTOS), cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF211",
+  "nome": "Melão Amarelo",
+  "preco": 4.13,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "MELÃO AMARELO (08 A 09 FRUTOS), cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF212",
+  "nome": "Milho Verde In Natura",
+  "preco": 2.54,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "MILHO VERDE (A), cotado por kg. Espiga com palha. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF213",
+  "nome": "Pepino Comum",
+  "preco": 1.97,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "PEPINO COMUM (2A), cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF214",
+  "nome": "Physalis",
+  "preco": 62.5,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "PHYSALIS IMP. COLÔMBIA, cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF216",
+  "nome": "Quiabo",
+  "preco": 8.72,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "QUIABO (2A), cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF217",
+  "nome": "Tomate cereja amarelo",
+  "preco": 36.61,
+  "unidade": "kg",
+  "fonte": "Mambo (varejo SP) – https://www.mambo.com.br/tomate-grape-amarelo-180g/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "\"Tomate Grape Amarelo 180g\": R$ 6.59 por embalagem de 180 g = R$ 36.61/kg. Tomate grape amarelo (não foi achado o cereja amarelo). Preço de varejo (tende a ficar acima do atacado)."
+ },
+ {
+  "codigo": "MPHF218",
+  "nome": "Abacaxi Pérola Laminado",
+  "preco": 36.63,
+  "unidade": "kg",
+  "fonte": "Mambo (varejo SP) – https://www.mambo.com.br/abacaxi-fatiado-a-vacuo-momento-mambo-600g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Abacaxi Fatiado a Vácuo Momento Mambo 600g\": R$ 21.98 por embalagem de 600 g = R$ 36.63/kg. Abacaxi fatiado (não especificamente laminado). Preço de varejo (tende a ficar acima do atacado)."
+ },
+ {
+  "codigo": "MPHF219",
+  "nome": "Mamão Formosa Laminado",
+  "preco": 26.9,
+  "unidade": "kg",
+  "fonte": "Oba Hortifruti (varejo SP) – https://www.obahortifruti.com.br/mamao-formosa-em-pedacos-oba-bem-querer/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "\"Mamão Formosa em Pedaços Oba Bem Querer\": vendido por kg. Mamão formosa em pedaços (não laminado). Preço de varejo (tende a ficar acima do atacado)."
+ },
+ {
+  "codigo": "MPHF220",
+  "nome": "Melão Orange Laminado",
+  "preco": 8.34,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "baixa",
+  "observacao": "MELÃO ORANGE (05 A 06 FRUTOS), cotado por kg. Preço do produto inteiro in natura; não foi achado preço para a forma processada pedida. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF221",
+  "nome": "Manga Palmer Laminada",
+  "preco": 29.99,
+  "unidade": "kg",
+  "fonte": "Oba Hortifruti (varejo SP) – https://www.obahortifruti.com.br/manga-palmer-cortada/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Manga Palmer Cortada Oba Kg\": vendido por kg. Manga Palmer cortada (não especificamente laminada). Preço de varejo (tende a ficar acima do atacado)."
+ },
+ {
+  "codigo": "MPHF222",
+  "nome": "Morango Picado",
+  "preco": 40.83,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "baixa",
+  "observacao": "MORANGO COMUM (4 CUMB/2 CAM), cotado por kg. Preço do produto inteiro in natura; não foi achado preço para a forma processada pedida. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF223",
+  "nome": "Kiwi descascado",
+  "preco": 18,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "baixa",
+  "observacao": "KIWI IMP. (60 A 80 FRUTOS), cotado por kg. Preço do produto inteiro in natura; não foi achado preço para a forma processada pedida. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF224",
+  "nome": "Alface Crespa Roxa Higienizada",
+  "preco": 4.84,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "baixa",
+  "observacao": "ALFACE ROXA (18 UNIDADES): R$ 33,86 por ENG de 7 kg (peso da tabela CEAGESP) = R$ 4.84/kg. Preço do produto inteiro in natura; não foi achado preço para a forma processada pedida. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF225",
+  "nome": "Pimenta Biquinho in Natura",
+  "preco": 20.31,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "PIMENTA BIQUINHO - DOCE/NÃO PUNGENTES, cotado por kg. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF226",
+  "nome": "Morango Picado",
+  "preco": 40.83,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "baixa",
+  "observacao": "MORANGO COMUM (4 CUMB/2 CAM), cotado por kg. Preço do produto inteiro in natura; não foi achado preço para a forma processada pedida. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF227",
+  "nome": "Uva verde thompson Higienizada",
+  "preco": 11.7,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "baixa",
+  "observacao": "UVA THOMPSON (A), cotado por kg. Preço do produto inteiro in natura; não foi achado preço para a forma processada pedida. Preço de atacado."
+ },
+ {
+  "codigo": "MPHF228",
+  "nome": "Uva Roxa Crimson Higienizada",
+  "preco": 14.6,
+  "unidade": "kg",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "baixa",
+  "observacao": "UVA VERMELHA SEM SEMENTE, cotado por kg. Preço do produto inteiro in natura; não foi achado preço para a forma processada pedida; Crimson é uva vermelha sem semente, a tabela não nomeia a cultivar. Preço de atacado."
+ },
+ {
+  "codigo": "MPPN400",
+  "nome": "Mix de Flores Azuis",
+  "preco": 9.47,
+  "unidade": "und",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "baixa",
+  "observacao": "FLORES COMESTIVEIS: R$ 9,47 por CBC (0,07 kg na tabela CEAGESP). Linha genérica \"flores comestíveis\" (cumbuca de ~70 g); a espécie pedida não tem cotação própria; cor não especificada. Preço de atacado."
+ },
+ {
+  "codigo": "MPPN401",
+  "nome": "Flor de Amor Perfeito (Azul) 40 UN",
+  "preco": 9.47,
+  "unidade": "und",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "baixa",
+  "observacao": "FLORES COMESTIVEIS: R$ 9,47 por CBC (0,07 kg na tabela CEAGESP). Linha genérica \"flores comestíveis\" (cumbuca de ~70 g); a espécie pedida não tem cotação própria; a lista pede bandeja com 40 unidades, a cotação é por cumbuca. Preço de atacado."
+ },
+ {
+  "codigo": "MPPN402",
+  "nome": "Flor de Borago (Azul) 40 UN",
+  "preco": 9.47,
+  "unidade": "und",
+  "fonte": "CEAGESP – Cotação de preços no atacado (ETSP), preço \"Comum\" – https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "baixa",
+  "observacao": "FLORES COMESTIVEIS: R$ 9,47 por CBC (0,07 kg na tabela CEAGESP). Linha genérica \"flores comestíveis\" (cumbuca de ~70 g); a espécie pedida não tem cotação própria; a lista pede bandeja com 40 unidades, a cotação é por cumbuca. Preço de atacado."
+ }
+]

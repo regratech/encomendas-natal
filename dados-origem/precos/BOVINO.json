@@ -1,0 +1,1295 @@
+[
+ {
+  "codigo": "MPBV001",
+  "nome": "Acém",
+  "preco": 46.26,
+  "unidade": "kg",
+  "fonte": "Atacadão (loja online) — Carne Bovina Acém Porc Friboi Resf Preço por quilo na peça (R$ 42,90) — https://www.atacadao.com.br/carne-bovina-acem-porcionado-friboi-resfriada-37579/p | Swift (loja online) — Acém Combo 1kg a 2,1kg (R$ 35,90) — https://www.swift.com.br/acem-combo-kg/p | Mambo Supermercados (SP, loja online) — Acém Bovino Resfriado Tradicional Pedaço Bandeja Kg (R$ 59,98) — https://www.mambo.com.br/acem-bovino-resfriado-tradicional-pedaco-bandeja/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Média de 3 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 42.9,
+    "url": "https://www.atacadao.com.br/carne-bovina-acem-porcionado-friboi-resfriada-37579/p"
+   },
+   {
+    "loja": "Swift (loja online)",
+    "preco": 35.9,
+    "url": "https://www.swift.com.br/acem-combo-kg/p"
+   },
+   {
+    "loja": "Mambo Supermercados (SP, loja online)",
+    "preco": 59.98,
+    "url": "https://www.mambo.com.br/acem-bovino-resfriado-tradicional-pedaco-bandeja/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBV002",
+  "nome": "Alcatra",
+  "preco": 68.59,
+  "unidade": "kg",
+  "fonte": "Swift (loja online) — Alcatra Swift de 0,9kg a 2,0kg (R$ 59,90) — https://www.swift.com.br/alcatra-swift-kg/p | Atacadão (loja online) — Carne Bovina Miolo da Alcatra Reserva Resfriada quilo (R$ 65,90) — https://www.atacadao.com.br/carne-bovina-miolo-da-alcatra-reserva-resfriada-94082/p | Mambo Supermercados (SP, loja online) — Miolo de Alcatra Bovino Tradicional Resfriado Kg (R$ 79,98) — https://www.mambo.com.br/miolo-de-alcatra-bovino-tradicional-resfriado-kg/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Alcatra em peça (Swift) e miolo de alcatra (Atacadão, Mambo). Média de 3 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Swift (loja online)",
+    "preco": 59.9,
+    "url": "https://www.swift.com.br/alcatra-swift-kg/p"
+   },
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 65.9,
+    "url": "https://www.atacadao.com.br/carne-bovina-miolo-da-alcatra-reserva-resfriada-94082/p"
+   },
+   {
+    "loja": "Mambo Supermercados (SP, loja online)",
+    "preco": 79.98,
+    "url": "https://www.mambo.com.br/miolo-de-alcatra-bovino-tradicional-resfriado-kg/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBV005",
+  "nome": "Carne seca traseira",
+  "preco": 79.71,
+  "unidade": "kg",
+  "fonte": "Atacadão (loja online) — Jerked Beef Friboi Traseiro 400g (R$ 25,90) — https://www.atacadao.com.br/jerked-beef-friboi-traseiro-17513/p | Mambo Supermercados (SP, loja online) — Carne Seca Traseira Paineira 1kg (R$ 99,49) — https://www.mambo.com.br/carne-seca-traseira-paineira-1kg/p | Mambo Supermercados (SP, loja online) — Carne Seca Traseiro Vilheto 400g (R$ 29,98) — https://www.mambo.com.br/carne-seca-traseiro-vilheto-400g/p | Varanda Frutas (SP, loja online) — Jerked Beef Traseiro Perdigão 400g (R$ 31,85) — https://www.varanda.com.br/jerked-beef-traseiro-perdigao-400g-7899638369541/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Carne seca / jerked beef de traseiro, pacotes convertidos para kg. Média de 4 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 64.75,
+    "url": "https://www.atacadao.com.br/jerked-beef-friboi-traseiro-17513/p"
+   },
+   {
+    "loja": "Mambo Supermercados (SP, loja online)",
+    "preco": 99.49,
+    "url": "https://www.mambo.com.br/carne-seca-traseira-paineira-1kg/p"
+   },
+   {
+    "loja": "Mambo Supermercados (SP, loja online)",
+    "preco": 74.95,
+    "url": "https://www.mambo.com.br/carne-seca-traseiro-vilheto-400g/p"
+   },
+   {
+    "loja": "Varanda Frutas (SP, loja online)",
+    "preco": 79.63,
+    "url": "https://www.varanda.com.br/jerked-beef-traseiro-perdigao-400g-7899638369541/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBV006",
+  "nome": "Carpaccio bovino",
+  "preco": 194.63,
+  "unidade": "kg",
+  "fonte": "Swift (loja online) — Carpaccio Bovino Swift 200g (R$ 24,90) — https://www.swift.com.br/carpaccio-bovino-swift-200g/p | Wessel (loja online) — Carpaccio (R$ 39,90) — https://wessel.com.br/products/carpaccio | Mambo Supermercados (SP, loja online) — Carpaccio Bovino Momento Mambo 200g (R$ 51,98) — https://www.mambo.com.br/carpaccio-bovino-momento-mambo-200g/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Bandejas de 200 g convertidas para kg. Média de 3 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Swift (loja online)",
+    "preco": 124.5,
+    "url": "https://www.swift.com.br/carpaccio-bovino-swift-200g/p"
+   },
+   {
+    "loja": "Wessel (loja online)",
+    "preco": 199.5,
+    "url": "https://wessel.com.br/products/carpaccio"
+   },
+   {
+    "loja": "Mambo Supermercados (SP, loja online)",
+    "preco": 259.9,
+    "url": "https://www.mambo.com.br/carpaccio-bovino-momento-mambo-200g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBV007",
+  "nome": "Costela bovina",
+  "preco": 35.4,
+  "unidade": "kg",
+  "fonte": "Atacadão (loja online) — Carne Bovina Costela Gaúcha Reserva Resfriada quilo (R$ 34,90) — https://www.atacadao.com.br/carne-bovina-costela-gaucha-reserva-resfriada-85437/p | Swift (loja online) — Costela Quadrada Swift de 1,7kg a 3,4kg (R$ 35,90) — https://www.swift.com.br/costela-quadrada-swift-kg/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Costela com osso. Média de 2 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 34.9,
+    "url": "https://www.atacadao.com.br/carne-bovina-costela-gaucha-reserva-resfriada-85437/p"
+   },
+   {
+    "loja": "Swift (loja online)",
+    "preco": 35.9,
+    "url": "https://www.swift.com.br/costela-quadrada-swift-kg/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBV008",
+  "nome": "Coxão mole",
+  "preco": 52.9,
+  "unidade": "kg",
+  "fonte": "Atacadão (loja online) — Carne Bovina Coxão Mole Reserva Resfriada Preço por quilo (R$ 61,90) — https://www.atacadao.com.br/carne-bovina-coxao-mole-reserva-resfriada-85219/p | Swift (loja online) — Coxão Mole Combo de 1,5kg a 2,6kg (R$ 43,90) — https://www.swift.com.br/coxao-mole-combo-kg/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Média de 2 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 61.9,
+    "url": "https://www.atacadao.com.br/carne-bovina-coxao-mole-reserva-resfriada-85219/p"
+   },
+   {
+    "loja": "Swift (loja online)",
+    "preco": 43.9,
+    "url": "https://www.swift.com.br/coxao-mole-combo-kg/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBV009",
+  "nome": "Cupim",
+  "preco": 48.26,
+  "unidade": "kg",
+  "fonte": "Atacadão (loja online) — Carne Bovina Cupim Porcionada Friboi Resf Preço por quilo na peça (R$ 46,90) — https://www.atacadao.com.br/carne-bovina-cupim-porcionada-friboi-resfriada-38239/p | Swift (loja online) — Cupim Combo de 0,8kg a 1,5kg (R$ 41,90) — https://www.swift.com.br/cupim-combo-kg/p | Mambo Supermercados (SP, loja online) — Cupim Bovino Resfriado Peça a Vácuo Kg (R$ 55,98) — https://www.mambo.com.br/cupim-bovino-resfriado-peca-a-vacuo-kg/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Média de 3 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 46.9,
+    "url": "https://www.atacadao.com.br/carne-bovina-cupim-porcionada-friboi-resfriada-38239/p"
+   },
+   {
+    "loja": "Swift (loja online)",
+    "preco": 41.9,
+    "url": "https://www.swift.com.br/cupim-combo-kg/p"
+   },
+   {
+    "loja": "Mambo Supermercados (SP, loja online)",
+    "preco": 55.98,
+    "url": "https://www.mambo.com.br/cupim-bovino-resfriado-peca-a-vacuo-kg/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBV010",
+  "nome": "Filé Mignon 4/5 Sem cordão",
+  "preco": 179.98,
+  "unidade": "kg",
+  "fonte": "Mambo Supermercados (SP, loja online) — Filé Mignon Bovino Sem Cordão Resfriado Peça Kg (R$ 179,98) — https://www.mambo.com.br/file-mignon-bovino-sem-cordao-resfriado-peca-kg/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Peça sem cordão em supermercado; o calibre 4/5 não é informado. Peça comum (com cordão) na Swift: R$ 104,90/kg."
+ },
+ {
+  "codigo": "MPBV011",
+  "nome": "Fraldinha",
+  "preco": 61.29,
+  "unidade": "kg",
+  "fonte": "Atacadão (loja online) — Carne Bovina Fraldinha Friboi Resf Preço por quilo na peça (R$ 49,99) — https://www.atacadao.com.br/carne-bovina-fraldinha-friboi-resfriada-37760/p | Swift (loja online) — Fraldinha Swift de 0,8kg a 2,5kg (R$ 63,90) — https://www.swift.com.br/fraldinha-swift-kg/p | Mambo Supermercados (SP, loja online) — Fraldinha Bovina Resfriada Peça à Vácuo Kg (R$ 69,98) — https://www.mambo.com.br/fraldinha-bovina-resfriada-peca-a-vacuo-kg/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Média de 3 cotações do preço cheio. Preço cheio usado; em oferta no dia: Mambo Supermercados R$ 39,98 (valor do anúncio).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 49.99,
+    "url": "https://www.atacadao.com.br/carne-bovina-fraldinha-friboi-resfriada-37760/p"
+   },
+   {
+    "loja": "Swift (loja online)",
+    "preco": 63.9,
+    "url": "https://www.swift.com.br/fraldinha-swift-kg/p"
+   },
+   {
+    "loja": "Mambo Supermercados (SP, loja online)",
+    "preco": 69.98,
+    "url": "https://www.mambo.com.br/fraldinha-bovina-resfriada-peca-a-vacuo-kg/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBV012",
+  "nome": "Lagarto",
+  "preco": 57.93,
+  "unidade": "kg",
+  "fonte": "Atacadão (loja online) — Carne Bovina Lagarto Reserva Resfriada quilo (R$ 54,90) — https://www.atacadao.com.br/carne-bovina-lagarto-reserva-resfriada-94084/p | Swift (loja online) — Lagarto Swift de 0,9kg a 3,0kg (R$ 45,90) — https://www.swift.com.br/lagarto-swift-kg/p | Mambo Supermercados (SP, loja online) — Lagarto Bovino Resfriado Tradicional Kg (R$ 72,98) — https://www.mambo.com.br/lagarto-bovino-resfriado-tradicional/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Média de 3 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 54.9,
+    "url": "https://www.atacadao.com.br/carne-bovina-lagarto-reserva-resfriada-94084/p"
+   },
+   {
+    "loja": "Swift (loja online)",
+    "preco": 45.9,
+    "url": "https://www.swift.com.br/lagarto-swift-kg/p"
+   },
+   {
+    "loja": "Mambo Supermercados (SP, loja online)",
+    "preco": 72.98,
+    "url": "https://www.mambo.com.br/lagarto-bovino-resfriado-tradicional/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBV013",
+  "nome": "Mocotó",
+  "preco": 17.9,
+  "unidade": "kg",
+  "fonte": "Atacadão (loja online) — Mocotó Bovino Reserva Resfriado Preço por quilo (R$ 17,90) — https://www.atacadao.com.br/mocoto-bovino-reserva-resfriado-85401/p",
+  "data": "2026-10-13",
+  "confianca": "alta"
+ },
+ {
+  "codigo": "MPBV014",
+  "nome": "Musculo",
+  "preco": 39.57,
+  "unidade": "kg",
+  "fonte": "Atacadão (loja online) — Carne Bov Músculo Friboi Porcionada Resf Preço por quilo na peça (R$ 31,90) — https://www.atacadao.com.br/carne-bovina-musculo-friboi-resfriado-38242/p | Atacadão (loja online) — Carne Bovina Músculo Reserva Resfriada Preço por quilo (R$ 47,90) — https://www.atacadao.com.br/carne-bovina-musculo-reserva-resfriada-85690/p | Swift (loja online) — Músculo Dianteiro Swift de 0,6kg a 1,3kg (R$ 38,90) — https://www.swift.com.br/musculo-dianteiro-swift-kg/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Média de 3 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 31.9,
+    "url": "https://www.atacadao.com.br/carne-bovina-musculo-friboi-resfriado-38242/p"
+   },
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 47.9,
+    "url": "https://www.atacadao.com.br/carne-bovina-musculo-reserva-resfriada-85690/p"
+   },
+   {
+    "loja": "Swift (loja online)",
+    "preco": 38.9,
+    "url": "https://www.swift.com.br/musculo-dianteiro-swift-kg/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBV016",
+  "nome": "Patinho moído",
+  "preco": 63.29,
+  "unidade": "kg",
+  "fonte": "Atacadão (loja online) — Carne Bovina Moída de Patinho Reserva Resfriada quilo (R$ 59,99) — https://www.atacadao.com.br/carne-bovina-moida-de-patinho-reserva-resfriada-85424/p | Swift (loja online) — Carne Moída de Patinho Swift 1Kg (R$ 53,90) — https://www.swift.com.br/carne-moida-de-patinho-swift-1kg/p | Mambo Supermercados (SP, loja online) — Carne Moída de Patinho Bovina Resfriada Kg (R$ 75,98) — https://www.mambo.com.br/carne-moida-de-patinho-bovina-resfriada-kg/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Média de 3 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 59.99,
+    "url": "https://www.atacadao.com.br/carne-bovina-moida-de-patinho-reserva-resfriada-85424/p"
+   },
+   {
+    "loja": "Swift (loja online)",
+    "preco": 53.9,
+    "url": "https://www.swift.com.br/carne-moida-de-patinho-swift-1kg/p"
+   },
+   {
+    "loja": "Mambo Supermercados (SP, loja online)",
+    "preco": 75.98,
+    "url": "https://www.mambo.com.br/carne-moida-de-patinho-bovina-resfriada-kg/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBV017",
+  "nome": "Peito bovino",
+  "preco": 39.4,
+  "unidade": "kg",
+  "fonte": "Atacadão (loja online) — Carne Bovina Peito Porcionado Friboi Resf Preço por quilo na peça (R$ 42,90) — https://www.atacadao.com.br/carne-bovina-peito-porcionado-friboi-resfriado-37580/p | Swift (loja online) — Peito Bovino Combo de 1,1kg a 1,8kg (R$ 35,90) — https://www.swift.com.br/peito-bovino-combo-kg/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Média de 2 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 42.9,
+    "url": "https://www.atacadao.com.br/carne-bovina-peito-porcionado-friboi-resfriado-37580/p"
+   },
+   {
+    "loja": "Swift (loja online)",
+    "preco": 35.9,
+    "url": "https://www.swift.com.br/peito-bovino-combo-kg/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBV019",
+  "nome": "Coxão duro",
+  "preco": 51.9,
+  "unidade": "kg",
+  "fonte": "Atacadão (loja online) — Carne Bov Coxão Duro Friboi Porcionada Resf Preço por quilo na peça (R$ 48,90) — https://www.atacadao.com.br/carne-bovina-coxao-duro-friboi-porcionada-resfriada-37583/p | Atacadão (loja online) — Carne Bovina Coxão Duro Reserva Resfriada Preço por quilo (R$ 54,90) — https://www.atacadao.com.br/carne-bovina-coxao-duro-reserva-resfriada-85673/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Média de 2 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 48.9,
+    "url": "https://www.atacadao.com.br/carne-bovina-coxao-duro-friboi-porcionada-resfriada-37583/p"
+   },
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 54.9,
+    "url": "https://www.atacadao.com.br/carne-bovina-coxao-duro-reserva-resfriada-85673/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBV020",
+  "nome": "Bife ancho 200g",
+  "preco": 14.99,
+  "unidade": "und",
+  "fonte": "Swift (loja online) — Bife Ancho Swift de 0,9kg a 2,0kg (R$ 54,90) — https://www.swift.com.br/bife-ancho-swift-kg-1/p | Mambo Supermercados (SP, loja online) — Bife Ancho Resfriado Peça a Vácuo Bassi Kg (R$ 89,98) — https://www.mambo.com.br/bife-ancho-resfriado-peca-a-vacuo-bassi-kg/p | Mambo Supermercados (SP, loja online) — Bife Ancho Maturatta Friboi Kg (R$ 79,98) — https://www.mambo.com.br/bife-ancho-maturatta-friboi/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Calculado: porção de 200 g a partir do preço por kg do bife ancho em peça; sem considerar perda de limpeza/porcionamento. Média de 3 cotações do preço cheio. Preço cheio usado; em oferta no dia: Mambo Supermercados R$ 59,98 (valor do anúncio).",
+  "cotacoes": [
+   {
+    "loja": "Swift (loja online)",
+    "preco": 10.98,
+    "url": "https://www.swift.com.br/bife-ancho-swift-kg-1/p"
+   },
+   {
+    "loja": "Mambo Supermercados (SP, loja online)",
+    "preco": 18,
+    "url": "https://www.mambo.com.br/bife-ancho-resfriado-peca-a-vacuo-bassi-kg/p"
+   },
+   {
+    "loja": "Mambo Supermercados (SP, loja online)",
+    "preco": 16,
+    "url": "https://www.mambo.com.br/bife-ancho-maturatta-friboi/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBV021",
+  "nome": "Filé de costela",
+  "preco": 74.95,
+  "unidade": "kg",
+  "fonte": "Swift (loja online) — Bife Ancho Swift de 0,9kg a 2,0kg (R$ 54,90) — https://www.swift.com.br/bife-ancho-swift-kg-1/p | Mambo Supermercados (SP, loja online) — Bife Ancho Resfriado Peça a Vácuo Bassi Kg (R$ 89,98) — https://www.mambo.com.br/bife-ancho-resfriado-peca-a-vacuo-bassi-kg/p | Mambo Supermercados (SP, loja online) — Bife Ancho Maturatta Friboi Kg (R$ 79,98) — https://www.mambo.com.br/bife-ancho-maturatta-friboi/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Filé de costela = bife ancho/entrecôte; preço da peça. Média de 3 cotações do preço cheio. Preço cheio usado; em oferta no dia: Mambo Supermercados R$ 59,98 (valor do anúncio).",
+  "cotacoes": [
+   {
+    "loja": "Swift (loja online)",
+    "preco": 54.9,
+    "url": "https://www.swift.com.br/bife-ancho-swift-kg-1/p"
+   },
+   {
+    "loja": "Mambo Supermercados (SP, loja online)",
+    "preco": 89.98,
+    "url": "https://www.mambo.com.br/bife-ancho-resfriado-peca-a-vacuo-bassi-kg/p"
+   },
+   {
+    "loja": "Mambo Supermercados (SP, loja online)",
+    "preco": 79.98,
+    "url": "https://www.mambo.com.br/bife-ancho-maturatta-friboi/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBV022",
+  "nome": "Alcatra com maminha",
+  "preco": 55.9,
+  "unidade": "kg",
+  "fonte": "Atacadão (loja online) — Carne Bov Alcatra c Maminha Friboi Resf Preço por quilo na peça (R$ 55,90) — https://www.atacadao.com.br/carne-bovina-alcatra-com-maminha-friboi-resfriada-37751/p",
+  "data": "2026-10-13",
+  "confianca": "alta"
+ },
+ {
+  "codigo": "MPBV023",
+  "nome": "Ojo de bife 180g a 200g",
+  "preco": 15.18,
+  "unidade": "und",
+  "fonte": "Swift (loja online) — Ojo de Bife Swift Legado 1855 de 1,0kg a 1,9kg (R$ 79,90) — https://www.swift.com.br/ojo-de-bife-swift-legado-1855-kg/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Calculado: porção de 190 g a partir do preço por kg do ojo de bife em peça; sem considerar perda de limpeza/porcionamento. Usei 190 g (meio da faixa 180–200 g)."
+ },
+ {
+  "codigo": "MPBV024",
+  "nome": "Picanha",
+  "preco": 91.57,
+  "unidade": "kg",
+  "fonte": "Atacadão (loja online) — Carne Bovina Picanha Bordon Resf Preço por quilo na peça (R$ 74,90) — https://www.atacadao.com.br/carne-bovina-picanha-bordon-resfriada-69515/p | Swift (loja online) — Picanha Combo de 1,5kg a 2,1kg (R$ 69,90) — https://www.swift.com.br/picanha-combo-kg/p | Mambo Supermercados (SP, loja online) — Picanha Bovina Friboi Maturatta Peça a Vácuo Kg (R$ 129,90) — https://www.mambo.com.br/picanha-bovina-friboi-maturatta-peca-a-vacuo/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Média de 3 cotações do preço cheio. Preço cheio usado; em oferta no dia: Mambo Supermercados R$ 89,98 (valor do anúncio).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 74.9,
+    "url": "https://www.atacadao.com.br/carne-bovina-picanha-bordon-resfriada-69515/p"
+   },
+   {
+    "loja": "Swift (loja online)",
+    "preco": 69.9,
+    "url": "https://www.swift.com.br/picanha-combo-kg/p"
+   },
+   {
+    "loja": "Mambo Supermercados (SP, loja online)",
+    "preco": 129.9,
+    "url": "https://www.mambo.com.br/picanha-bovina-friboi-maturatta-peca-a-vacuo/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBV025",
+  "nome": "Patinho peça",
+  "preco": 52.26,
+  "unidade": "kg",
+  "fonte": "Atacadão (loja online) — Carne Bov Patinho Friboi Porcionada Resf Preço por quilo na peça (R$ 52,90) — https://www.atacadao.com.br/carne-bovina-patinho-friboi-resfriada-38240/p | Atacadão (loja online) — Carne Bovina Patinho sem Osso Reserva Resfriada Quilo (R$ 59,99) — https://www.atacadao.com.br/carne-bovina-patinho-sem-osso-reserva-resfriada-85413/p | Swift (loja online) — Patinho Combo de 1,5kg a 2,1kg (R$ 43,90) — https://www.swift.com.br/patinho-combo-kg/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Média de 3 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 52.9,
+    "url": "https://www.atacadao.com.br/carne-bovina-patinho-friboi-resfriada-38240/p"
+   },
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 59.99,
+    "url": "https://www.atacadao.com.br/carne-bovina-patinho-sem-osso-reserva-resfriada-85413/p"
+   },
+   {
+    "loja": "Swift (loja online)",
+    "preco": 43.9,
+    "url": "https://www.swift.com.br/patinho-combo-kg/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBV026",
+  "nome": "Maminha peça",
+  "preco": 69.93,
+  "unidade": "kg",
+  "fonte": "Atacadão (loja online) — Carne Bovina Maminha Reserva Resfriada Preço por quilo (R$ 66,90) — https://www.atacadao.com.br/carne-bovina-maminha-reserva-resfriada-85358/p | Swift (loja online) — Maminha Swift de 0,8kg a 2,0kg (R$ 62,90) — https://www.swift.com.br/maminha-swift-kg/p | Mambo Supermercados (SP, loja online) — Maminha Bovina Tradicional Resfriada Kg (R$ 79,98) — https://www.mambo.com.br/maminha-bovina-tradicional-resfriada-kg/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Média de 3 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 66.9,
+    "url": "https://www.atacadao.com.br/carne-bovina-maminha-reserva-resfriada-85358/p"
+   },
+   {
+    "loja": "Swift (loja online)",
+    "preco": 62.9,
+    "url": "https://www.swift.com.br/maminha-swift-kg/p"
+   },
+   {
+    "loja": "Mambo Supermercados (SP, loja online)",
+    "preco": 79.98,
+    "url": "https://www.mambo.com.br/maminha-bovina-tradicional-resfriada-kg/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBV032",
+  "nome": "Peixinho",
+  "preco": 64.94,
+  "unidade": "kg",
+  "fonte": "Atacadão (loja online) — Peixinho Especial Bov Reserva Resf Preço por quilo na bandeja (R$ 49,90) — https://www.atacadao.com.br/carne-bovina-peixinho-especial-reserva-resfriada-85712/p | Mambo Supermercados (SP, loja online) — Peixinho Bovino 1953 Friboi Kg (R$ 79,98) — https://www.mambo.com.br/peixinho-bovino-1953-friboi-kg/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Média de 2 cotações do preço cheio. Preço cheio usado; em oferta no dia: Mambo Supermercados R$ 69,98 (valor do anúncio).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 49.9,
+    "url": "https://www.atacadao.com.br/carne-bovina-peixinho-especial-reserva-resfriada-85712/p"
+   },
+   {
+    "loja": "Mambo Supermercados (SP, loja online)",
+    "preco": 79.98,
+    "url": "https://www.mambo.com.br/peixinho-bovino-1953-friboi-kg/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBV034",
+  "nome": "Paleta sem músculo",
+  "preco": 49.26,
+  "unidade": "kg",
+  "fonte": "Atacadão (loja online) — Carne Bovina Paleta sem Osso Reserva Resfriada Quilo (R$ 46,90) — https://www.atacadao.com.br/carne-bovina-paleta-sem-osso-reserva-resfriada-85708/p | Swift (loja online) — Paleta Combo 1,3kg a 2,3kg (R$ 35,90) — https://www.swift.com.br/paleta-combo-kg/p | Mambo Supermercados (SP, loja online) — Paleta Bovina Resfriado Tradicional Bandeja Kg (R$ 64,98) — https://www.mambo.com.br/paleta-bovina-resfriado-tradicional-bandeja/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Paleta sem osso; os anúncios não dizem se vem sem o músculo. Média de 3 cotações do preço cheio. Preço cheio usado; em oferta no dia: Mambo Supermercados R$ 54,98 (valor do anúncio).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 46.9,
+    "url": "https://www.atacadao.com.br/carne-bovina-paleta-sem-osso-reserva-resfriada-85708/p"
+   },
+   {
+    "loja": "Swift (loja online)",
+    "preco": 35.9,
+    "url": "https://www.swift.com.br/paleta-combo-kg/p"
+   },
+   {
+    "loja": "Mambo Supermercados (SP, loja online)",
+    "preco": 64.98,
+    "url": "https://www.mambo.com.br/paleta-bovina-resfriado-tradicional-bandeja/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBV035",
+  "nome": "Filé Mignom 5 Up (Extra Limpo)",
+  "preco": 199.98,
+  "unidade": "kg",
+  "fonte": "Mambo Supermercados (SP, loja online) — Filé Mignon Bovino Resfriado Extra Limpo Kg (R$ 199,98) — https://www.mambo.com.br/file-mignon-bovino-resfriado-extra-limpo/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Filé mignon extra limpo em supermercado; o calibre 5 Up não é informado."
+ },
+ {
+  "codigo": "MPBV036",
+  "nome": "Costela bovina sem Osso",
+  "preco": 45.9,
+  "unidade": "kg",
+  "fonte": "Swift (loja online) — Cubos de Costela (Dianteiro) Swift 1Kg (R$ 45,90) — https://www.swift.com.br/cubos-de-costela-dianteiro-swift-1kg/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Costela sem osso já em cubos (pacote de 1 kg); não achei a peça inteira sem osso."
+ },
+ {
+  "codigo": "MPBV037",
+  "nome": "Costela bovina em tiras",
+  "preco": 64.94,
+  "unidade": "kg",
+  "fonte": "Swift (loja online) — Assado de Tiras Swift de 0,9kg a 1,5kg (R$ 39,90) — https://www.swift.com.br/assado-de-tiras-swift-kg/p | Mambo Supermercados (SP, loja online) — Assado de Tiras Congelado Bassi Kg (R$ 89,98) — https://www.mambo.com.br/assado-de-tiras-congelado-bassi/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Assado de tiras (costela em tiras com osso). Média de 2 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Swift (loja online)",
+    "preco": 39.9,
+    "url": "https://www.swift.com.br/assado-de-tiras-swift-kg/p"
+   },
+   {
+    "loja": "Mambo Supermercados (SP, loja online)",
+    "preco": 89.98,
+    "url": "https://www.mambo.com.br/assado-de-tiras-congelado-bassi/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBV039",
+  "nome": "Contra Filé",
+  "preco": 67.44,
+  "unidade": "kg",
+  "fonte": "Atacadão (loja online) — Contra Filé Bov Friboi Resf Preço por quilo na peça (R$ 59,90) — https://www.atacadao.com.br/carne-bovina-contra-file-friboi-resfriada-37752/p | Mambo Supermercados (SP, loja online) — Contra Filé Bovino Resfriado Kg (R$ 74,98) — https://www.mambo.com.br/contra-file-bovino-resfriado-kg/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Média de 2 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 59.9,
+    "url": "https://www.atacadao.com.br/carne-bovina-contra-file-friboi-resfriada-37752/p"
+   },
+   {
+    "loja": "Mambo Supermercados (SP, loja online)",
+    "preco": 74.98,
+    "url": "https://www.mambo.com.br/contra-file-bovino-resfriado-kg/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBV040",
+  "nome": "Stick de Kafta",
+  "preco": 85.3,
+  "unidade": "kg",
+  "fonte": "Swift (loja online) — Espetinho de Kafta Swift 900g (R$ 59,90) — https://www.swift.com.br/espetinho-de-kafta-swift-900g/p | Wessel (loja online) — Kafta (R$ 26,90) — https://wessel.com.br/products/kafta-300-g | Varanda Frutas (SP, loja online) — Kafta Wessel 300g (R$ 29,90) — https://www.varanda.com.br/kafta-wessel-300g-7896103802701/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Kafta em espetinho/porção, pacotes convertidos para kg. Média de 3 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Swift (loja online)",
+    "preco": 66.56,
+    "url": "https://www.swift.com.br/espetinho-de-kafta-swift-900g/p"
+   },
+   {
+    "loja": "Wessel (loja online)",
+    "preco": 89.67,
+    "url": "https://wessel.com.br/products/kafta-300-g"
+   },
+   {
+    "loja": "Varanda Frutas (SP, loja online)",
+    "preco": 99.67,
+    "url": "https://www.varanda.com.br/kafta-wessel-300g-7896103802701/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBV041",
+  "nome": "Filé Mignon 3/4",
+  "preco": 109.9,
+  "unidade": "kg",
+  "fonte": "Swift (loja online) — Filé Mignon Combo de 1,3kg a 2,3kg (R$ 104,90) — https://www.swift.com.br/file-mignon-combo-kg/p | Swift (loja online) — Filé Mignon Swift Gran Reserva de 1,2kg a 2,5kg (R$ 114,90) — https://www.swift.com.br/file-mignon-swift-gran-reserva-kg/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Peça inteira; o calibre 3/4 não é informado. Média de 2 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Swift (loja online)",
+    "preco": 104.9,
+    "url": "https://www.swift.com.br/file-mignon-combo-kg/p"
+   },
+   {
+    "loja": "Swift (loja online)",
+    "preco": 114.9,
+    "url": "https://www.swift.com.br/file-mignon-swift-gran-reserva-kg/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBV043",
+  "nome": "Steak Ancho Wagyu em Bife 200g",
+  "preco": 167.93,
+  "unidade": "und",
+  "fonte": "Wessel (loja online) — Bife Ancho Wagyu M (5-6) Origem [300g / Congelado] (R$ 251,90) — https://wessel.com.br/products/bife-ancho-de-wagyu-m-5-6",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Calculado para 200 g a partir do bife ancho Wagyu Wessel de 300 g (R$ 839,67/kg); outra marca ou marmoreio pode variar muito."
+ },
+ {
+  "codigo": "MPBV045",
+  "nome": "Baby Beef (200g)",
+  "preco": 13.58,
+  "unidade": "und",
+  "fonte": "Swift (loja online) — Medalhão de Baby Beef Swift de 0,4kg a 0,9kg (R$ 67,90) — https://www.swift.com.br/medalhao-de-baby-beef-swift-kg/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Calculado: porção de 200 g a partir do preço por kg do medalhão de baby beef; sem considerar perda de limpeza/porcionamento."
+ },
+ {
+  "codigo": "MPBV046",
+  "nome": "Vitela Fatiada",
+  "preco": 167.8,
+  "unidade": "kg",
+  "fonte": "Wessel (loja online) — Escalope de Vitelo Seleção (R$ 83,90) — https://wessel.com.br/products/escalope-de-vitelo-500g",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Escalope de vitelo Wessel, pacote de 500 g convertido para kg."
+ },
+ {
+  "codigo": "MPBV048",
+  "nome": "Carne Seca desfiada VAPZA",
+  "preco": 173.15,
+  "unidade": "kg",
+  "fonte": "Atacadão (loja online) — Carne Curada Desfiada Vapza 400g (R$ 59,90) — https://www.atacadao.com.br/carne-curada-desfiada-vapza-caixeta-com-400g-62175/p | Vapza (loja online) — Carne Bovina Curada Desfiada Sabor Carne Seca 400G Vapza (R$ 64,90) — https://www.vapza.com.br/carne-bovina-curada-desfiada-sabor-carne-seca-400g/p | Mambo Supermercados (SP, loja online) — Carne Seca Cozida Desfiada Vapza 400g (R$ 82,98) — https://www.mambo.com.br/carne-seca-cozida-desfiada-vapza-400g/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Carne bovina curada cozida desfiada Vapza, caixa de 400 g convertida para kg. Média de 3 cotações do preço cheio. Preço cheio usado; em oferta no dia: Mambo Supermercados R$ 65,98 (valor do anúncio).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 149.75,
+    "url": "https://www.atacadao.com.br/carne-curada-desfiada-vapza-caixeta-com-400g-62175/p"
+   },
+   {
+    "loja": "Vapza (loja online)",
+    "preco": 162.25,
+    "url": "https://www.vapza.com.br/carne-bovina-curada-desfiada-sabor-carne-seca-400g/p"
+   },
+   {
+    "loja": "Mambo Supermercados (SP, loja online)",
+    "preco": 207.45,
+    "url": "https://www.mambo.com.br/carne-seca-cozida-desfiada-vapza-400g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG367",
+  "nome": "Carne bovina curada desfiada em conserva",
+  "preco": 173.15,
+  "unidade": "kg",
+  "fonte": "Atacadão (loja online) — Carne Curada Desfiada Vapza 400g (R$ 59,90) — https://www.atacadao.com.br/carne-curada-desfiada-vapza-caixeta-com-400g-62175/p | Vapza (loja online) — Carne Bovina Curada Desfiada Sabor Carne Seca 400G Vapza (R$ 64,90) — https://www.vapza.com.br/carne-bovina-curada-desfiada-sabor-carne-seca-400g/p | Mambo Supermercados (SP, loja online) — Carne Seca Cozida Desfiada Vapza 400g (R$ 82,98) — https://www.mambo.com.br/carne-seca-cozida-desfiada-vapza-400g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Usei a carne curada desfiada Vapza (400 g, embalada a vácuo); a lista não informa a marca. Média de 3 cotações do preço cheio. Preço cheio usado; em oferta no dia: Mambo Supermercados R$ 65,98 (valor do anúncio).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 149.75,
+    "url": "https://www.atacadao.com.br/carne-curada-desfiada-vapza-caixeta-com-400g-62175/p"
+   },
+   {
+    "loja": "Vapza (loja online)",
+    "preco": 162.25,
+    "url": "https://www.vapza.com.br/carne-bovina-curada-desfiada-sabor-carne-seca-400g/p"
+   },
+   {
+    "loja": "Mambo Supermercados (SP, loja online)",
+    "preco": 207.45,
+    "url": "https://www.mambo.com.br/carne-seca-cozida-desfiada-vapza-400g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG368",
+  "nome": "Baby Beef Seleção Medalhão 180g (Wessel)",
+  "preco": 159.88,
+  "unidade": "kg",
+  "fonte": "Wessel (loja online) — Baby Beef Seleção (R$ 127,90) — https://wessel.com.br/products/baby-beef-800-g",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Pacote de 800 g convertido para kg; o site não vende a porção em medalhão de 180 g."
+ },
+ {
+  "codigo": "MPDG369",
+  "nome": "Bife Ancho Seleção 200g (Wessel)",
+  "preco": 169.75,
+  "unidade": "kg",
+  "fonte": "Wessel (loja online) — Bife Ancho Seleção (R$ 67,90) — https://wessel.com.br/products/bife-ancho-350-g",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Pacote de 400 g convertido para kg."
+ },
+ {
+  "codigo": "MPDG370",
+  "nome": "Bife Chorizo Seleção 200g (Wessel)",
+  "preco": 167.25,
+  "unidade": "kg",
+  "fonte": "Wessel (loja online) — Bife de Chorizo Seleção (R$ 66,90) — https://wessel.com.br/products/bife-de-chorizo-350-g",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Pacote de 400 g convertido para kg."
+ },
+ {
+  "codigo": "MPDG371",
+  "nome": "Filé Mignon Seleção Medalhão 180g (Wessel)",
+  "preco": 297.71,
+  "unidade": "kg",
+  "fonte": "Wessel (loja online) — Filé Mignon Medalhão Seleção (R$ 142,90) — https://wessel.com.br/products/file-mignon-medalhao-480-g",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Pacote de 480 g (4 medalhões de 120 g) convertido para kg; a porção de 180 g não está no site."
+ },
+ {
+  "codigo": "MPDG372",
+  "nome": "Ojo de Bfe 200g (Wessel)",
+  "preco": 224.5,
+  "unidade": "kg",
+  "fonte": "Wessel (loja online) — Ojo de Bife Seleção [200g / Congelado] (R$ 44,90) — https://wessel.com.br/products/ojo-de-beef-selecao",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Unidade de 200 g convertida para kg."
+ },
+ {
+  "codigo": "MPDG374",
+  "nome": "Prime Steak Origem (Wessel)",
+  "preco": 89.67,
+  "unidade": "kg",
+  "fonte": "Wessel (loja online) — Prime Steak Origem [300g / Congelado] (R$ 26,90) — https://wessel.com.br/products/prime-steak-origem",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Unidade de 300 g convertida para kg."
+ },
+ {
+  "codigo": "MPDG376",
+  "nome": "Bife Chorizo Seleção 150g Resfriado",
+  "preco": 167.25,
+  "unidade": "kg",
+  "fonte": "Wessel (loja online) — Bife de Chorizo Seleção (R$ 66,90) — https://wessel.com.br/products/bife-de-chorizo-350-g",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Preço do pacote congelado de 400 g; a versão resfriada em porção de 150 g não está no site."
+ },
+ {
+  "codigo": "SMPB003",
+  "nome": "Chateaubriand 200g",
+  "preco": 21.98,
+  "unidade": "und",
+  "fonte": "Swift (loja online) — Filé Mignon Combo de 1,3kg a 2,3kg (R$ 104,90) — https://www.swift.com.br/file-mignon-combo-kg/p | Swift (loja online) — Filé Mignon Swift Gran Reserva de 1,2kg a 2,5kg (R$ 114,90) — https://www.swift.com.br/file-mignon-swift-gran-reserva-kg/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Calculado: porção de 200 g a partir do preço por kg do filé mignon em peça; sem considerar perda de limpeza/porcionamento. Média de 2 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Swift (loja online)",
+    "preco": 20.98,
+    "url": "https://www.swift.com.br/file-mignon-combo-kg/p"
+   },
+   {
+    "loja": "Swift (loja online)",
+    "preco": 22.98,
+    "url": "https://www.swift.com.br/file-mignon-swift-gran-reserva-kg/p"
+   }
+  ]
+ },
+ {
+  "codigo": "SMPB004",
+  "nome": "Bifes de Picanha Buffet 160g",
+  "preco": 14.65,
+  "unidade": "und",
+  "fonte": "Atacadão (loja online) — Carne Bovina Picanha Bordon Resf Preço por quilo na peça (R$ 74,90) — https://www.atacadao.com.br/carne-bovina-picanha-bordon-resfriada-69515/p | Swift (loja online) — Picanha Combo de 1,5kg a 2,1kg (R$ 69,90) — https://www.swift.com.br/picanha-combo-kg/p | Mambo Supermercados (SP, loja online) — Picanha Bovina Friboi Maturatta Peça a Vácuo Kg (R$ 129,90) — https://www.mambo.com.br/picanha-bovina-friboi-maturatta-peca-a-vacuo/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Calculado: porção de 160 g a partir do preço por kg da picanha em peça; sem considerar perda de limpeza/porcionamento. Média de 3 cotações do preço cheio. Preço cheio usado; em oferta no dia: Mambo Supermercados R$ 89,98 (valor do anúncio).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 11.98,
+    "url": "https://www.atacadao.com.br/carne-bovina-picanha-bordon-resfriada-69515/p"
+   },
+   {
+    "loja": "Swift (loja online)",
+    "preco": 11.18,
+    "url": "https://www.swift.com.br/picanha-combo-kg/p"
+   },
+   {
+    "loja": "Mambo Supermercados (SP, loja online)",
+    "preco": 20.78,
+    "url": "https://www.mambo.com.br/picanha-bovina-friboi-maturatta-peca-a-vacuo/p"
+   }
+  ]
+ },
+ {
+  "codigo": "SMPB005",
+  "nome": "Picadinho De Mignon",
+  "preco": 119.8,
+  "unidade": "kg",
+  "fonte": "Swift (loja online) — Tiras de Filé Mignon para Strogonoff Swift 500g (R$ 59,90) — https://www.swift.com.br/tiras-de-file-mignon-para-strogonoff-swift-500g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Tiras de filé mignon para strogonoff, pacote de 500 g convertido para kg."
+ },
+ {
+  "codigo": "SMPB006",
+  "nome": "Lâmina de Mignon 80g",
+  "preco": 8.79,
+  "unidade": "und",
+  "fonte": "Swift (loja online) — Filé Mignon Combo de 1,3kg a 2,3kg (R$ 104,90) — https://www.swift.com.br/file-mignon-combo-kg/p | Swift (loja online) — Filé Mignon Swift Gran Reserva de 1,2kg a 2,5kg (R$ 114,90) — https://www.swift.com.br/file-mignon-swift-gran-reserva-kg/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Calculado: porção de 80 g a partir do preço por kg do filé mignon em peça; sem considerar perda de limpeza/porcionamento. Média de 2 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Swift (loja online)",
+    "preco": 8.39,
+    "url": "https://www.swift.com.br/file-mignon-combo-kg/p"
+   },
+   {
+    "loja": "Swift (loja online)",
+    "preco": 9.19,
+    "url": "https://www.swift.com.br/file-mignon-swift-gran-reserva-kg/p"
+   }
+  ]
+ },
+ {
+  "codigo": "SMPB007",
+  "nome": "Bombom De Mignon 160g",
+  "preco": 17.58,
+  "unidade": "und",
+  "fonte": "Swift (loja online) — Filé Mignon Combo de 1,3kg a 2,3kg (R$ 104,90) — https://www.swift.com.br/file-mignon-combo-kg/p | Swift (loja online) — Filé Mignon Swift Gran Reserva de 1,2kg a 2,5kg (R$ 114,90) — https://www.swift.com.br/file-mignon-swift-gran-reserva-kg/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Calculado: porção de 160 g a partir do preço por kg do filé mignon em peça; sem considerar perda de limpeza/porcionamento. Média de 2 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Swift (loja online)",
+    "preco": 16.78,
+    "url": "https://www.swift.com.br/file-mignon-combo-kg/p"
+   },
+   {
+    "loja": "Swift (loja online)",
+    "preco": 18.38,
+    "url": "https://www.swift.com.br/file-mignon-swift-gran-reserva-kg/p"
+   }
+  ]
+ },
+ {
+  "codigo": "SMPB008",
+  "nome": "Ojo De Bife 160g",
+  "preco": 12.78,
+  "unidade": "und",
+  "fonte": "Swift (loja online) — Ojo de Bife Swift Legado 1855 de 1,0kg a 1,9kg (R$ 79,90) — https://www.swift.com.br/ojo-de-bife-swift-legado-1855-kg/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Calculado: porção de 160 g a partir do preço por kg do ojo de bife em peça; sem considerar perda de limpeza/porcionamento."
+ },
+ {
+  "codigo": "SMPB009",
+  "nome": "Bife de Chorizo",
+  "preco": 76.9,
+  "unidade": "kg",
+  "fonte": "Swift (loja online) — Bife de Chorizo Swift de 0,5kg a 1,1kg (R$ 66,90) — https://www.swift.com.br/bife-de-chorizo-swift-kg/p | Mambo Supermercados (SP, loja online) — Bife de Chorizo Resfriado Kg (R$ 86,90) — https://www.mambo.com.br/bife-de-chorizo-resfriado-kg/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Média de 2 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Swift (loja online)",
+    "preco": 66.9,
+    "url": "https://www.swift.com.br/bife-de-chorizo-swift-kg/p"
+   },
+   {
+    "loja": "Mambo Supermercados (SP, loja online)",
+    "preco": 86.9,
+    "url": "https://www.mambo.com.br/bife-de-chorizo-resfriado-kg/p"
+   }
+  ]
+ },
+ {
+  "codigo": "SMPB012",
+  "nome": "Isca De Alcatra",
+  "preco": 74.89,
+  "unidade": "kg",
+  "fonte": "Swift (loja online) — Tiras de Alcatra Swift 500g (R$ 31,90) — https://www.swift.com.br/tiras-de-alcatra-swift-500g/p | Mambo Supermercados (SP, loja online) — Iscas de Miolo de Alcatra Resfriada Kg (R$ 85,98) — https://www.mambo.com.br/iscas-de-miolo-de-alcatra-resfriada/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Alcatra em tiras/iscas; pacote de 500 g convertido para kg. Média de 2 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Swift (loja online)",
+    "preco": 63.8,
+    "url": "https://www.swift.com.br/tiras-de-alcatra-swift-500g/p"
+   },
+   {
+    "loja": "Mambo Supermercados (SP, loja online)",
+    "preco": 85.98,
+    "url": "https://www.mambo.com.br/iscas-de-miolo-de-alcatra-resfriada/p"
+   }
+  ]
+ },
+ {
+  "codigo": "SMPB013",
+  "nome": "Bife ancho 200g",
+  "preco": 74.95,
+  "unidade": "kg",
+  "fonte": "Swift (loja online) — Bife Ancho Swift de 0,9kg a 2,0kg (R$ 54,90) — https://www.swift.com.br/bife-ancho-swift-kg-1/p | Mambo Supermercados (SP, loja online) — Bife Ancho Resfriado Peça a Vácuo Bassi Kg (R$ 89,98) — https://www.mambo.com.br/bife-ancho-resfriado-peca-a-vacuo-bassi-kg/p | Mambo Supermercados (SP, loja online) — Bife Ancho Maturatta Friboi Kg (R$ 79,98) — https://www.mambo.com.br/bife-ancho-maturatta-friboi/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Preço por kg do bife ancho em peça (não porcionado). Média de 3 cotações do preço cheio. Preço cheio usado; em oferta no dia: Mambo Supermercados R$ 59,98 (valor do anúncio).",
+  "cotacoes": [
+   {
+    "loja": "Swift (loja online)",
+    "preco": 54.9,
+    "url": "https://www.swift.com.br/bife-ancho-swift-kg-1/p"
+   },
+   {
+    "loja": "Mambo Supermercados (SP, loja online)",
+    "preco": 89.98,
+    "url": "https://www.mambo.com.br/bife-ancho-resfriado-peca-a-vacuo-bassi-kg/p"
+   },
+   {
+    "loja": "Mambo Supermercados (SP, loja online)",
+    "preco": 79.98,
+    "url": "https://www.mambo.com.br/bife-ancho-maturatta-friboi/p"
+   }
+  ]
+ },
+ {
+  "codigo": "SMPB018",
+  "nome": "Baby Beef 180g",
+  "preco": 12.22,
+  "unidade": "und",
+  "fonte": "Swift (loja online) — Medalhão de Baby Beef Swift de 0,4kg a 0,9kg (R$ 67,90) — https://www.swift.com.br/medalhao-de-baby-beef-swift-kg/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Calculado: porção de 180 g a partir do preço por kg do medalhão de baby beef; sem considerar perda de limpeza/porcionamento."
+ },
+ {
+  "codigo": "SMPB020",
+  "nome": "Entrecôt 180g",
+  "preco": 74.95,
+  "unidade": "kg",
+  "fonte": "Swift (loja online) — Bife Ancho Swift de 0,9kg a 2,0kg (R$ 54,90) — https://www.swift.com.br/bife-ancho-swift-kg-1/p | Mambo Supermercados (SP, loja online) — Bife Ancho Resfriado Peça a Vácuo Bassi Kg (R$ 89,98) — https://www.mambo.com.br/bife-ancho-resfriado-peca-a-vacuo-bassi-kg/p | Mambo Supermercados (SP, loja online) — Bife Ancho Maturatta Friboi Kg (R$ 79,98) — https://www.mambo.com.br/bife-ancho-maturatta-friboi/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Entrecôte = bife ancho; preço da peça, não porcionado em 180 g. Média de 3 cotações do preço cheio. Preço cheio usado; em oferta no dia: Mambo Supermercados R$ 59,98 (valor do anúncio).",
+  "cotacoes": [
+   {
+    "loja": "Swift (loja online)",
+    "preco": 54.9,
+    "url": "https://www.swift.com.br/bife-ancho-swift-kg-1/p"
+   },
+   {
+    "loja": "Mambo Supermercados (SP, loja online)",
+    "preco": 89.98,
+    "url": "https://www.mambo.com.br/bife-ancho-resfriado-peca-a-vacuo-bassi-kg/p"
+   },
+   {
+    "loja": "Mambo Supermercados (SP, loja online)",
+    "preco": 79.98,
+    "url": "https://www.mambo.com.br/bife-ancho-maturatta-friboi/p"
+   }
+  ]
+ },
+ {
+  "codigo": "SMPB021",
+  "nome": "Ojo De Bife 80g",
+  "preco": 6.39,
+  "unidade": "und",
+  "fonte": "Swift (loja online) — Ojo de Bife Swift Legado 1855 de 1,0kg a 1,9kg (R$ 79,90) — https://www.swift.com.br/ojo-de-bife-swift-legado-1855-kg/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Calculado: porção de 80 g a partir do preço por kg do ojo de bife em peça; sem considerar perda de limpeza/porcionamento."
+ },
+ {
+  "codigo": "SMPB027",
+  "nome": "Lâminas de Alcatra 80g",
+  "preco": 5.49,
+  "unidade": "und",
+  "fonte": "Swift (loja online) — Alcatra Swift de 0,9kg a 2,0kg (R$ 59,90) — https://www.swift.com.br/alcatra-swift-kg/p | Atacadão (loja online) — Carne Bovina Miolo da Alcatra Reserva Resfriada quilo (R$ 65,90) — https://www.atacadao.com.br/carne-bovina-miolo-da-alcatra-reserva-resfriada-94082/p | Mambo Supermercados (SP, loja online) — Miolo de Alcatra Bovino Tradicional Resfriado Kg (R$ 79,98) — https://www.mambo.com.br/miolo-de-alcatra-bovino-tradicional-resfriado-kg/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Calculado: porção de 80 g a partir do preço por kg da alcatra; sem considerar perda de limpeza/porcionamento. Média de 3 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Swift (loja online)",
+    "preco": 4.79,
+    "url": "https://www.swift.com.br/alcatra-swift-kg/p"
+   },
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 5.27,
+    "url": "https://www.atacadao.com.br/carne-bovina-miolo-da-alcatra-reserva-resfriada-94082/p"
+   },
+   {
+    "loja": "Mambo Supermercados (SP, loja online)",
+    "preco": 6.4,
+    "url": "https://www.mambo.com.br/miolo-de-alcatra-bovino-tradicional-resfriado-kg/p"
+   }
+  ]
+ },
+ {
+  "codigo": "SMPB029",
+  "nome": "Tiras de Picanha",
+  "preco": 91.57,
+  "unidade": "kg",
+  "fonte": "Atacadão (loja online) — Carne Bovina Picanha Bordon Resf Preço por quilo na peça (R$ 74,90) — https://www.atacadao.com.br/carne-bovina-picanha-bordon-resfriada-69515/p | Swift (loja online) — Picanha Combo de 1,5kg a 2,1kg (R$ 69,90) — https://www.swift.com.br/picanha-combo-kg/p | Mambo Supermercados (SP, loja online) — Picanha Bovina Friboi Maturatta Peça a Vácuo Kg (R$ 129,90) — https://www.mambo.com.br/picanha-bovina-friboi-maturatta-peca-a-vacuo/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Preço da picanha em peça inteira; não achei em tiras. Média de 3 cotações do preço cheio. Preço cheio usado; em oferta no dia: Mambo Supermercados R$ 89,98 (valor do anúncio).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 74.9,
+    "url": "https://www.atacadao.com.br/carne-bovina-picanha-bordon-resfriada-69515/p"
+   },
+   {
+    "loja": "Swift (loja online)",
+    "preco": 69.9,
+    "url": "https://www.swift.com.br/picanha-combo-kg/p"
+   },
+   {
+    "loja": "Mambo Supermercados (SP, loja online)",
+    "preco": 129.9,
+    "url": "https://www.mambo.com.br/picanha-bovina-friboi-maturatta-peca-a-vacuo/p"
+   }
+  ]
+ },
+ {
+  "codigo": "SMPB030",
+  "nome": "Brisket",
+  "preco": 56.9,
+  "unidade": "kg",
+  "fonte": "Swift (loja online) — Brisket Swift Gran Reserva de 0,6kg a 2,0kg (R$ 56,90) — https://www.swift.com.br/brisket-swift-gran-reserva-kg/p",
+  "data": "2026-10-13",
+  "confianca": "alta"
+ },
+ {
+  "codigo": "SMPB031",
+  "nome": "Escalopes de Mignon 80g",
+  "preco": 8.79,
+  "unidade": "und",
+  "fonte": "Swift (loja online) — Filé Mignon Combo de 1,3kg a 2,3kg (R$ 104,90) — https://www.swift.com.br/file-mignon-combo-kg/p | Swift (loja online) — Filé Mignon Swift Gran Reserva de 1,2kg a 2,5kg (R$ 114,90) — https://www.swift.com.br/file-mignon-swift-gran-reserva-kg/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Calculado: porção de 80 g a partir do preço por kg do filé mignon em peça; sem considerar perda de limpeza/porcionamento. Média de 2 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Swift (loja online)",
+    "preco": 8.39,
+    "url": "https://www.swift.com.br/file-mignon-combo-kg/p"
+   },
+   {
+    "loja": "Swift (loja online)",
+    "preco": 9.19,
+    "url": "https://www.swift.com.br/file-mignon-swift-gran-reserva-kg/p"
+   }
+  ]
+ },
+ {
+  "codigo": "SMPB033",
+  "nome": "18º - Bife de Contra-filé 90g",
+  "preco": 6.07,
+  "unidade": "und",
+  "fonte": "Atacadão (loja online) — Contra Filé Bov Friboi Resf Preço por quilo na peça (R$ 59,90) — https://www.atacadao.com.br/carne-bovina-contra-file-friboi-resfriada-37752/p | Mambo Supermercados (SP, loja online) — Contra Filé Bovino Resfriado Kg (R$ 74,98) — https://www.mambo.com.br/contra-file-bovino-resfriado-kg/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Calculado: porção de 90 g a partir do preço por kg do contra filé em peça; sem considerar perda de limpeza/porcionamento. Média de 2 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 5.39,
+    "url": "https://www.atacadao.com.br/carne-bovina-contra-file-friboi-resfriada-37752/p"
+   },
+   {
+    "loja": "Mambo Supermercados (SP, loja online)",
+    "preco": 6.75,
+    "url": "https://www.mambo.com.br/contra-file-bovino-resfriado-kg/p"
+   }
+  ]
+ },
+ {
+  "codigo": "SMPB035",
+  "nome": "Bife de Coxão Mole",
+  "preco": 65.59,
+  "unidade": "kg",
+  "fonte": "Atacadão (loja online) — Bife de Coxão Mole Bov Reserva Resf Preço por quilo na bandeja (R$ 61,90) — https://www.atacadao.com.br/carne-bovina-bife-de-coxao-mole-reserva-resfriada-85220/p | Swift (loja online) — Coxão Mole em Bifes Swift 1Kg (R$ 56,90) — https://www.swift.com.br/coxao-mole-bifes-swift-1kg/p | Mambo Supermercados (SP, loja online) — Coxão Mole Bovino Resfriado Tradicional em Bife Kg (R$ 77,98) — https://www.mambo.com.br/coxao-mole-bovino-resfriado-tradicional-em-bife/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Média de 3 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 61.9,
+    "url": "https://www.atacadao.com.br/carne-bovina-bife-de-coxao-mole-reserva-resfriada-85220/p"
+   },
+   {
+    "loja": "Swift (loja online)",
+    "preco": 56.9,
+    "url": "https://www.swift.com.br/coxao-mole-bifes-swift-1kg/p"
+   },
+   {
+    "loja": "Mambo Supermercados (SP, loja online)",
+    "preco": 77.98,
+    "url": "https://www.mambo.com.br/coxao-mole-bovino-resfriado-tradicional-em-bife/p"
+   }
+  ]
+ },
+ {
+  "codigo": "SMPB036",
+  "nome": "Bife de Coxão Duro",
+  "preco": 58.26,
+  "unidade": "kg",
+  "fonte": "Atacadão (loja online) — Bife de Coxão Duro Bov Reserva Resf Preço por quilo na bandeja (R$ 54,90) — https://www.atacadao.com.br/carne-bovina-bife-de-coxao-duro-reserva-resfriada-85676/p | Swift (loja online) — Bife de Coxão Duro Bandeja Swift de 0,3kg a 0,5kg (R$ 49,90) — https://www.swift.com.br/bife-de-coxao-duro-bandeja-swift-kg/p | Mambo Supermercados (SP, loja online) — Coxão Duro Bovino Resfriado Tradicional em Bife Kg (R$ 69,98) — https://www.mambo.com.br/coxao-duro-bovino-resfriado-tradicional-em-bife/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Média de 3 cotações do preço cheio. Preço cheio usado; em oferta no dia: Mambo Supermercados R$ 59,98 (valor do anúncio).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 54.9,
+    "url": "https://www.atacadao.com.br/carne-bovina-bife-de-coxao-duro-reserva-resfriada-85676/p"
+   },
+   {
+    "loja": "Swift (loja online)",
+    "preco": 49.9,
+    "url": "https://www.swift.com.br/bife-de-coxao-duro-bandeja-swift-kg/p"
+   },
+   {
+    "loja": "Mambo Supermercados (SP, loja online)",
+    "preco": 69.98,
+    "url": "https://www.mambo.com.br/coxao-duro-bovino-resfriado-tradicional-em-bife/p"
+   }
+  ]
+ },
+ {
+  "codigo": "SMPB037",
+  "nome": "Medalhão de Mignon (Eventos Externos) 110g",
+  "preco": 12.09,
+  "unidade": "und",
+  "fonte": "Swift (loja online) — Filé Mignon Combo de 1,3kg a 2,3kg (R$ 104,90) — https://www.swift.com.br/file-mignon-combo-kg/p | Swift (loja online) — Filé Mignon Swift Gran Reserva de 1,2kg a 2,5kg (R$ 114,90) — https://www.swift.com.br/file-mignon-swift-gran-reserva-kg/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Calculado: porção de 110 g a partir do preço por kg do filé mignon em peça; sem considerar perda de limpeza/porcionamento. Média de 2 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Swift (loja online)",
+    "preco": 11.54,
+    "url": "https://www.swift.com.br/file-mignon-combo-kg/p"
+   },
+   {
+    "loja": "Swift (loja online)",
+    "preco": 12.64,
+    "url": "https://www.swift.com.br/file-mignon-swift-gran-reserva-kg/p"
+   }
+  ]
+ },
+ {
+  "codigo": "SMPB033",
+  "nome": "Bife de Contra-filé 180g",
+  "preco": 12.14,
+  "unidade": "und",
+  "fonte": "Atacadão (loja online) — Contra Filé Bov Friboi Resf Preço por quilo na peça (R$ 59,90) — https://www.atacadao.com.br/carne-bovina-contra-file-friboi-resfriada-37752/p | Mambo Supermercados (SP, loja online) — Contra Filé Bovino Resfriado Kg (R$ 74,98) — https://www.mambo.com.br/contra-file-bovino-resfriado-kg/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Calculado: porção de 180 g a partir do preço por kg do contra filé em peça; sem considerar perda de limpeza/porcionamento. Média de 2 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 10.78,
+    "url": "https://www.atacadao.com.br/carne-bovina-contra-file-friboi-resfriada-37752/p"
+   },
+   {
+    "loja": "Mambo Supermercados (SP, loja online)",
+    "preco": 13.5,
+    "url": "https://www.mambo.com.br/contra-file-bovino-resfriado-kg/p"
+   }
+  ]
+ },
+ {
+  "codigo": null,
+  "nome": "Steak RIbeye Cap 250g",
+  "preco": 23.73,
+  "unidade": "und",
+  "fonte": "Swift (loja online) — Steak Ribeye Cap Swift Legado 1855 de 0,7kg a 1,0kg (R$ 94,90) — https://www.swift.com.br/steak-ribeye-cap-swift-legado-1855-kg/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Calculado: porção de 250 g a partir do preço por kg do steak ribeye cap Swift (peças de 0,7 a 1,0 kg); sem considerar perda de limpeza/porcionamento."
+ },
+ {
+  "codigo": null,
+  "nome": "Mini almôndega",
+  "preco": 35.8,
+  "unidade": "kg",
+  "fonte": "Swift (loja online) — Almôndegas Bovinas Swift 500g (R$ 18,90) — https://www.swift.com.br/almondegas-bovinas-swift-500g/p | Atacadão (loja online) — Almôndega Friboi Congelada 500g (R$ 16,90) — https://www.atacadao.com.br/almondega-friboi-congelada-97879/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Almôndega bovina de tamanho comum (pacotes de 500 g); não achei a versão mini. Média de 2 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Swift (loja online)",
+    "preco": 37.8,
+    "url": "https://www.swift.com.br/almondegas-bovinas-swift-500g/p"
+   },
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 33.8,
+    "url": "https://www.atacadao.com.br/almondega-friboi-congelada-97879/p"
+   }
+  ]
+ }
+]

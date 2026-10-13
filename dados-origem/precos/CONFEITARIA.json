@@ -1,0 +1,238 @@
+[
+ {
+  "codigo": "SMCF002",
+  "nome": "Coco Fresco Ralado",
+  "preco": 69.9,
+  "unidade": "kg",
+  "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/coco-fresco-ralado/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Coco Fresco Ralado Oba kg a R$ 69,90 (preço cheio).",
+  "cotacoes": [
+   {
+    "loja": "Oba Hortifruti",
+    "preco": 69.9,
+    "url": "https://www.obahortifruti.com.br/coco-fresco-ralado/p"
+   }
+  ]
+ },
+ {
+  "codigo": "SMCF010",
+  "nome": "Goiabada",
+  "preco": 16.73,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado - https://tendaatacado.com.br/produto/goiabada-cascao-predilecta-1-010kg-11086",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Goiabada Cascão Predilecta 1,010kg a R$ 16,90 (preço cheio). Goiabada cascão em barra; a lisa Predilecta 1,010 kg sai a R$ 14,90.",
+  "cotacoes": [
+   {
+    "loja": "Tenda Atacado",
+    "preco": 16.73,
+    "url": "https://tendaatacado.com.br/produto/goiabada-cascao-predilecta-1-010kg-11086"
+   }
+  ]
+ },
+ {
+  "codigo": "SMCF011",
+  "nome": "Doce de Leite",
+  "preco": 22.69,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado - https://tendaatacado.com.br/produto/doce-de-leite-frimesa-4-8kg-22756",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Doce de Leite Frimesa 4,8kg a R$ 108,90 (preço cheio). Balde de 4,8 kg. Na Loja Santo Antonio: Viçosa 5 kg a R$ 143,99 (R$ 28,80/kg).",
+  "cotacoes": [
+   {
+    "loja": "Tenda Atacado",
+    "preco": 22.69,
+    "url": "https://tendaatacado.com.br/produto/doce-de-leite-frimesa-4-8kg-22756"
+   }
+  ]
+ },
+ {
+  "codigo": "SMCF018",
+  "nome": "Massa Filo",
+  "preco": 72.08,
+  "unidade": "kg",
+  "fonte": "Varanda Frutas - https://www.varanda.com.br/massa-fillo-2013-arosa-300g-7896091230128/p ; Oba Hortifruti - https://www.obahortifruti.com.br/massa-fillo-congelada-arosa-300g/p ; Mambo - https://www.mambo.com.br/massa-folhada-fillo-arosa-cong-300g/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Massa Fillo 2013 Arosa 300g; média dos preços cheios de 3 lojas (embalagem R$ 21,62).",
+  "cotacoes": [
+   {
+    "loja": "Varanda Frutas",
+    "preco": 66.33,
+    "url": "https://www.varanda.com.br/massa-fillo-2013-arosa-300g-7896091230128/p"
+   },
+   {
+    "loja": "Oba Hortifruti",
+    "preco": 73.3,
+    "url": "https://www.obahortifruti.com.br/massa-fillo-congelada-arosa-300g/p"
+   },
+   {
+    "loja": "Mambo",
+    "preco": 76.6,
+    "url": "https://www.mambo.com.br/massa-folhada-fillo-arosa-cong-300g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "SMCF019",
+  "nome": "Massa Folhada",
+  "preco": 35.49,
+  "unidade": "kg",
+  "fonte": "Mambo - https://www.mambo.com.br/massa-folhada-congelada-massa-leve-1kg/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Massa Folhada Congelada Massa Leve 1kg a R$ 35,49 (preço cheio). Arosa 1 kg no Oba: R$ 54,99.",
+  "cotacoes": [
+   {
+    "loja": "Mambo",
+    "preco": 35.49,
+    "url": "https://www.mambo.com.br/massa-folhada-congelada-massa-leve-1kg/p"
+   }
+  ]
+ },
+ {
+  "codigo": "SMCF046",
+  "nome": "Açaí",
+  "preco": 19.8,
+  "unidade": "kg",
+  "fonte": "Atacadão - https://www.atacadao.com.br/acai-nutynho-congelado-5822/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Produto cotado: Açaí Nutynho Congelado 500g a R$ 9,90 (preço cheio). Açaí pronto congelado vendido por peso; outras marcas são vendidas por litro. Preço do site do Atacadão sem loja selecionada (pode variar por loja).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão",
+    "preco": 19.8,
+    "url": "https://www.atacadao.com.br/acai-nutynho-congelado-5822/p"
+   }
+  ]
+ },
+ {
+  "codigo": "SMCF073",
+  "nome": "Morango Para Coulis",
+  "preco": 20.49,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado - https://tendaatacado.com.br/produto/morango-congelado-de-marchi-1-02kg",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Morango Congelado De Marchi 1,02kg a R$ 20,90 (preço cheio). Morango congelado inteiro.",
+  "cotacoes": [
+   {
+    "loja": "Tenda Atacado",
+    "preco": 20.49,
+    "url": "https://tendaatacado.com.br/produto/morango-congelado-de-marchi-1-02kg"
+   }
+  ]
+ },
+ {
+  "codigo": "SMCF077",
+  "nome": "Mirtilo",
+  "preco": 83.28,
+  "unidade": "kg",
+  "fonte": "Mambo - https://www.mambo.com.br/mirtilo-congelado-pratico-300g/p ; Oba Hortifruti - https://www.obahortifruti.com.br/mirtilos-inteiros-pratico-300-g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Mirtilo Congelado Prático 300g; média dos preços cheios de 2 lojas (embalagem R$ 24,98). Mirtilo congelado; o fresco (bandeja 125 g) sai a R$ 11,90 no Tenda (R$ 95,20/kg).",
+  "cotacoes": [
+   {
+    "loja": "Mambo",
+    "preco": 79.93,
+    "url": "https://www.mambo.com.br/mirtilo-congelado-pratico-300g/p"
+   },
+   {
+    "loja": "Oba Hortifruti",
+    "preco": 86.63,
+    "url": "https://www.obahortifruti.com.br/mirtilos-inteiros-pratico-300-g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "SMCF078",
+  "nome": "Manteiga de cacau",
+  "preco": 139.98,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antonio - https://www.lojasantoantonio.com.br/3692-manteiga-de-cacau-desodorizada-500g-nossa-cria/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Manteiga de Cacau Desodorizada 500g NOSSA CRIA a R$ 69,99 (preço cheio).",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antonio",
+    "preco": 139.98,
+    "url": "https://www.lojasantoantonio.com.br/3692-manteiga-de-cacau-desodorizada-500g-nossa-cria/p"
+   }
+  ]
+ },
+ {
+  "codigo": "SMCF082",
+  "nome": "Polpa de açaí",
+  "preco": 42.9,
+  "unidade": "kg",
+  "fonte": "Atacadão - https://www.atacadao.com.br/polpa-de-fruta-brasfrut-congelada-acai-organico-6552/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Polpa de Fruta Brasfrut Congelada Açaí Orgânico 100g a R$ 4,29 (preço cheio). Sachê de 100 g. Preço do site do Atacadão sem loja selecionada (pode variar por loja).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão",
+    "preco": 42.9,
+    "url": "https://www.atacadao.com.br/polpa-de-fruta-brasfrut-congelada-acai-organico-6552/p"
+   }
+  ]
+ },
+ {
+  "codigo": "SMCF087",
+  "nome": "Goiabada cremosa",
+  "preco": 24.74,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antonio - https://www.lojasantoantonio.com.br/bisnaga-goiabada-cascao-cremosa-1010kg-ralston/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Bisnaga Goiabada Cascão Cremosa 1,010kg RALSTON a R$ 24,99 (preço cheio).",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antonio",
+    "preco": 24.74,
+    "url": "https://www.lojasantoantonio.com.br/bisnaga-goiabada-cascao-cremosa-1010kg-ralston/p"
+   }
+  ]
+ },
+ {
+  "codigo": "SMCF094",
+  "nome": "Massa de beijinho",
+  "preco": 33.8,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antonio - https://www.lojasantoantonio.com.br/40361-beijinho-sabor-coco-melken-970g-harald/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Produto cotado: Beijinho Sabor Coco Melken 970g HARALD a R$ 32,79 (preço cheio). Massa de beijinho industrial pronta para enrolar.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antonio",
+    "preco": 33.8,
+    "url": "https://www.lojasantoantonio.com.br/40361-beijinho-sabor-coco-melken-970g-harald/p"
+   }
+  ]
+ },
+ {
+  "codigo": "SMCF095",
+  "nome": "Polpa de frutas vermelhas",
+  "preco": 77.96,
+  "unidade": "kg",
+  "fonte": "Mambo - https://www.mambo.com.br/frutas-vermelhas-congeladas-momento-mambo-500g/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Produto cotado: Frutas Vermelhas Congeladas Momento Mambo 500g a R$ 38,98 (preço cheio). Oferta: Mambo estava em oferta a R$ 27,98; usado o preço cheio R$ 38,98. Mix de frutas vermelhas congeladas inteiras, não polpa.",
+  "cotacoes": [
+   {
+    "loja": "Mambo",
+    "preco": 77.96,
+    "url": "https://www.mambo.com.br/frutas-vermelhas-congeladas-momento-mambo-500g/p"
+   }
+  ]
+ }
+]

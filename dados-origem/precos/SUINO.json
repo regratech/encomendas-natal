@@ -1,0 +1,366 @@
+[
+ {
+  "codigo": "MPSN001",
+  "nome": "Bacon",
+  "preco": 31.87,
+  "unidade": "kg",
+  "fonte": "Atacadão (loja online) — Bacon Defumado Sadia Preço por quilo na peça (R$ 27,80) — https://www.atacadao.com.br/bacon-sadia-defumado-23538/p | Atacadão (loja online) — Bacon Defumado Perdigão Preço por quilo na peça (R$ 32,00) — https://www.atacadao.com.br/bacon-defumado-perdigao-14917/p | Atacadão (loja online) — Bacon Defumado Seara Preço por quilo na peça (R$ 35,80) — https://www.atacadao.com.br/bacon-defumado-seara-18558/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Bacon defumado em peça. Média de 3 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 27.8,
+    "url": "https://www.atacadao.com.br/bacon-sadia-defumado-23538/p"
+   },
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 32,
+    "url": "https://www.atacadao.com.br/bacon-defumado-perdigao-14917/p"
+   },
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 35.8,
+    "url": "https://www.atacadao.com.br/bacon-defumado-seara-18558/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPSN002",
+  "nome": "Costela Suína",
+  "preco": 24.45,
+  "unidade": "kg",
+  "fonte": "Atacadão (loja online) — Carne Suína Costela Resfriada Preço por quilo (R$ 26,99) — https://www.atacadao.com.br/carne-suina-costela-resfriada-85288/p | Atacadão (loja online) — Costela Suína Sadia Cong Preço por quilo na peça (R$ 21,90) — https://www.atacadao.com.br/costela-suina-sadia-congelada-28202/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Média de 2 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 26.99,
+    "url": "https://www.atacadao.com.br/carne-suina-costela-resfriada-85288/p"
+   },
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 21.9,
+    "url": "https://www.atacadao.com.br/costela-suina-sadia-congelada-28202/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPSN003",
+  "nome": "Joelho de porco",
+  "preco": 44.98,
+  "unidade": "kg",
+  "fonte": "Mambo Supermercados (SP, loja online) — Joelho de Porco Fracionado Hans Kg (R$ 44,98) — https://www.mambo.com.br/joelho-de-porco-fracionado-hans-kg/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Joelho fracionado, em supermercado."
+ },
+ {
+  "codigo": "MPSN004",
+  "nome": "Lingüiça calabresa",
+  "preco": 23.41,
+  "unidade": "kg",
+  "fonte": "Atacadão (loja online) — Linguiça Calabresa Seara 2,5kg (R$ 52,90) — https://www.atacadao.com.br/linguica-calabresa-seara-57226/p | Atacadão (loja online) — Linguiça Calabresa Reta Sadia 2,5kg (R$ 59,80) — https://www.atacadao.com.br/linguica-calabresa-reta-sadia-9732/p | Atacadão (loja online) — Linguiça Calabresa Aurora Congelada 2,5kg (R$ 62,90) — https://www.atacadao.com.br/linguica-calabresa-aurora-congelada-pacote-com-2-5kg-73151/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Pacotes de 2,5 kg convertidos para kg. Média de 3 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 21.16,
+    "url": "https://www.atacadao.com.br/linguica-calabresa-seara-57226/p"
+   },
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 23.92,
+    "url": "https://www.atacadao.com.br/linguica-calabresa-reta-sadia-9732/p"
+   },
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 25.16,
+    "url": "https://www.atacadao.com.br/linguica-calabresa-aurora-congelada-pacote-com-2-5kg-73151/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPSN005",
+  "nome": "Lingüiça toscana",
+  "preco": 24.96,
+  "unidade": "kg",
+  "fonte": "Atacadão (loja online) — Linguiça Toscana Sadia Resfriada Preço por quilo (R$ 20,99) — https://www.atacadao.com.br/linguica-toscana-sadia-resfriada-85336/p | Atacadão (loja online) — Linguiça Toscana Nabrasa Perdigão Resfriada Kg (R$ 27,90) — https://www.atacadao.com.br/linguica-toscana-nabrasa-perdigao-resfriada-85342/p | Mambo Supermercados (SP, loja online) — Linguiça Suína Toscana Sadia Kg (R$ 25,98) — https://www.mambo.com.br/linguica-suina-toscana-sadia/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Média de 3 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 20.99,
+    "url": "https://www.atacadao.com.br/linguica-toscana-sadia-resfriada-85336/p"
+   },
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 27.9,
+    "url": "https://www.atacadao.com.br/linguica-toscana-nabrasa-perdigao-resfriada-85342/p"
+   },
+   {
+    "loja": "Mambo Supermercados (SP, loja online)",
+    "preco": 25.98,
+    "url": "https://www.mambo.com.br/linguica-suina-toscana-sadia/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPSN006",
+  "nome": "Lombo de porco",
+  "preco": 21.99,
+  "unidade": "kg",
+  "fonte": "Atacadão (loja online) — Carne Suína Lombo Resfriada Preço por quilo (R$ 21,99) — https://www.atacadao.com.br/carne-suina-lombo-resfriada-85297/p",
+  "data": "2026-10-13",
+  "confianca": "alta"
+ },
+ {
+  "codigo": "MPSN007",
+  "nome": "Paio",
+  "preco": 34.78,
+  "unidade": "kg",
+  "fonte": "Atacadão (loja online) — Linguiça Paio Aurora 2,5kg (R$ 86,90) — https://www.atacadao.com.br/linguica-paio-aurora-pacote-com-2-5kg-60915/p | Atacadão (loja online) — Linguiça Paio Perdigão 2,5kg (R$ 87,00) — https://www.atacadao.com.br/linguica-paio-perdigao-50700/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Pacotes de 2,5 kg convertidos para kg. Deixei de fora o Paio Seara 2,5 kg a R$ 41,97 (R$ 16,79/kg), com cara de queima de estoque. Média de 2 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 34.76,
+    "url": "https://www.atacadao.com.br/linguica-paio-aurora-pacote-com-2-5kg-60915/p"
+   },
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 34.8,
+    "url": "https://www.atacadao.com.br/linguica-paio-perdigao-50700/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPSN008",
+  "nome": "Pancetta",
+  "preco": 28.4,
+  "unidade": "kg",
+  "fonte": "Atacadão (loja online) — Panceta Suína Aurora Congelada Preço por quilo na peça (R$ 26,90) — https://www.atacadao.com.br/panceta-suina-aurora-congelada-94564/p | Atacadão (loja online) — Panceta Suína Frimesa Congelada Preço por quilo na peça (R$ 29,90) — https://www.atacadao.com.br/panceta-suina-frimesa-congelada-42960/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Panceta suína fresca (congelada); não é a pancetta curada italiana. Média de 2 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 26.9,
+    "url": "https://www.atacadao.com.br/panceta-suina-aurora-congelada-94564/p"
+   },
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 29.9,
+    "url": "https://www.atacadao.com.br/panceta-suina-frimesa-congelada-42960/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPSN009",
+  "nome": "Pernil de porco Desossado",
+  "preco": 18.99,
+  "unidade": "kg",
+  "fonte": "Atacadão (loja online) — Carne Suína Pernil sem Osso Resfriada Preço por quilo (R$ 18,99) — https://www.atacadao.com.br/carne-suina-pernil-sem-osso-resfriada-85310/p",
+  "data": "2026-10-13",
+  "confianca": "alta"
+ },
+ {
+  "codigo": "MPSN010",
+  "nome": "Salsicha branca",
+  "preco": 49.9,
+  "unidade": "kg",
+  "fonte": "Mambo Supermercados (SP, loja online) — Salsicha Branca Prieto Kg (R$ 49,90) — https://www.mambo.com.br/salsicha-branca-prieto/p",
+  "data": "2026-10-13",
+  "confianca": "alta"
+ },
+ {
+  "codigo": "MPSN011",
+  "nome": "Salsicha frankfurt",
+  "preco": 49.98,
+  "unidade": "kg",
+  "fonte": "Mambo Supermercados (SP, loja online) — Salsicha Frankfurt Prieto (R$ 49,98) — https://www.mambo.com.br/salsicha-frankfurt-prieto/p",
+  "data": "2026-10-13",
+  "confianca": "alta"
+ },
+ {
+  "codigo": "MPSN013",
+  "nome": "Lombo canadense",
+  "preco": 43.53,
+  "unidade": "kg",
+  "fonte": "Atacadão (loja online) — Lombo Canadense Defumado Prieto Preço por quilo na peça (R$ 39,90) — https://www.atacadao.com.br/lombo-canadense-defumado-prieto-71385/p | Atacadão (loja online) — Lombo Canadense Defumado Seara Preço por quilo na peça (R$ 46,80) — https://www.atacadao.com.br/lombo-canadense-defumado-seara-1542/p | Atacadão (loja online) — Lombo Tipo Canadense Ceratti Preço por quilo na peça (R$ 43,90) — https://www.atacadao.com.br/lombo-tipo-canadense-ceratti-78558/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Lombo canadense em peça. Média de 3 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 39.9,
+    "url": "https://www.atacadao.com.br/lombo-canadense-defumado-prieto-71385/p"
+   },
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 46.8,
+    "url": "https://www.atacadao.com.br/lombo-canadense-defumado-seara-1542/p"
+   },
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 43.9,
+    "url": "https://www.atacadao.com.br/lombo-tipo-canadense-ceratti-78558/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPSN014",
+  "nome": "Linguiça toscana chef manta",
+  "preco": 14.8,
+  "unidade": "kg",
+  "fonte": "Atacadão (loja online) — Linguiça Toscana Pérola Congelada 5kg (R$ 74,00) — https://www.atacadao.com.br/linguica-toscana-perola-congelada-96428/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Não achei a linguiça toscana \"chef manta\"; usei toscana em caixa de 5 kg (outra marca)."
+ },
+ {
+  "codigo": "MPSN015",
+  "nome": "Torresmo pré frito swift",
+  "preco": 94.5,
+  "unidade": "kg",
+  "fonte": "Swift (loja online) — Torresmo Pré-Frito Swift 200g (R$ 17,90) — https://www.swift.com.br/torresmo-pre-frito-swift-200g/p | Atacadão (loja online) — Torresmo Pré-Frito Swift 200g (R$ 19,90) — https://www.atacadao.com.br/torresmo-pre-frito-swift-2689/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Pacote de 200 g convertido para kg. Média de 2 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Swift (loja online)",
+    "preco": 89.5,
+    "url": "https://www.swift.com.br/torresmo-pre-frito-swift-200g/p"
+   },
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 99.5,
+    "url": "https://www.atacadao.com.br/torresmo-pre-frito-swift-2689/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPSN016",
+  "nome": "Barriga suína",
+  "preco": 24.99,
+  "unidade": "kg",
+  "fonte": "Atacadão (loja online) — Carne Suína Barriga Resf Preço por quilo na bandeja (R$ 24,99) — https://www.atacadao.com.br/carne-suina-barriga-resfriada-85371/p",
+  "data": "2026-10-13",
+  "confianca": "alta"
+ },
+ {
+  "codigo": "MPSN017",
+  "nome": "Linguiça Portuguesa",
+  "preco": 31.78,
+  "unidade": "kg",
+  "fonte": "Atacadão (loja online) — Linguiça Portuguesa Aurora 2,5kg (R$ 71,90) — https://www.atacadao.com.br/linguica-portuguesa-aurora-pacote-com-2-5kg-60914/p | Atacadão (loja online) — Linguiça Portuguesa Perdigão 2,5kg (R$ 87,00) — https://www.atacadao.com.br/linguica-portuguesa-perdigao-50696/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Pacotes de 2,5 kg convertidos para kg. Média de 2 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 28.76,
+    "url": "https://www.atacadao.com.br/linguica-portuguesa-aurora-pacote-com-2-5kg-60914/p"
+   },
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 34.8,
+    "url": "https://www.atacadao.com.br/linguica-portuguesa-perdigao-50696/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPSN018",
+  "nome": "Filé Mignon Suíno",
+  "preco": 24.9,
+  "unidade": "kg",
+  "fonte": "Atacadão (loja online) — Carne Suína Filé Mignon Resfriada Preço por quilo (R$ 26,90) — https://www.atacadao.com.br/carne-suina-file-mignon-resfriada-85321/p | Swift (loja online) — Filé Mignon Suíno Swift de 0,7kg a 1,9kg (R$ 21,90) — https://www.swift.com.br/file-mignon-suino-swift-kg/p | Atacadão (loja online) — Filé Mignon Suíno Frimesa Cong Preço por quilo na peça (R$ 25,90) — https://www.atacadao.com.br/file-mignon-suino-frimesa-congelado-36691/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Média de 3 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 26.9,
+    "url": "https://www.atacadao.com.br/carne-suina-file-mignon-resfriada-85321/p"
+   },
+   {
+    "loja": "Swift (loja online)",
+    "preco": 21.9,
+    "url": "https://www.swift.com.br/file-mignon-suino-swift-kg/p"
+   },
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 25.9,
+    "url": "https://www.atacadao.com.br/file-mignon-suino-frimesa-congelado-36691/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPSN019",
+  "nome": "Linguiça de Toscana",
+  "preco": 24.96,
+  "unidade": "kg",
+  "fonte": "Atacadão (loja online) — Linguiça Toscana Sadia Resfriada Preço por quilo (R$ 20,99) — https://www.atacadao.com.br/linguica-toscana-sadia-resfriada-85336/p | Atacadão (loja online) — Linguiça Toscana Nabrasa Perdigão Resfriada Kg (R$ 27,90) — https://www.atacadao.com.br/linguica-toscana-nabrasa-perdigao-resfriada-85342/p | Mambo Supermercados (SP, loja online) — Linguiça Suína Toscana Sadia Kg (R$ 25,98) — https://www.mambo.com.br/linguica-suina-toscana-sadia/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Média de 3 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 20.99,
+    "url": "https://www.atacadao.com.br/linguica-toscana-sadia-resfriada-85336/p"
+   },
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 27.9,
+    "url": "https://www.atacadao.com.br/linguica-toscana-nabrasa-perdigao-resfriada-85342/p"
+   },
+   {
+    "loja": "Mambo Supermercados (SP, loja online)",
+    "preco": 25.98,
+    "url": "https://www.mambo.com.br/linguica-suina-toscana-sadia/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPSN020",
+  "nome": "Linguiça Defumada Fininha",
+  "preco": 38.11,
+  "unidade": "kg",
+  "fonte": "Atacadão (loja online) — Linguiça Defumada Seara Fininha 215g (R$ 7,90) — https://www.atacadao.com.br/linguica-defumada-seara-fininha-67341/p | Atacadão (loja online) — Linguiça Fininha Swift Defumada 215g (R$ 7,90) — https://www.atacadao.com.br/linguica-fininha-swift-defumada-77328/p | Atacadão (loja online) — Linguiça Fininha Aurora Defumada 220g (R$ 8,99) — https://www.atacadao.com.br/linguica-fininha-aurora-defumada-39156/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Pacotes de 215–220 g convertidos para kg. Média de 3 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 36.74,
+    "url": "https://www.atacadao.com.br/linguica-defumada-seara-fininha-67341/p"
+   },
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 36.74,
+    "url": "https://www.atacadao.com.br/linguica-fininha-swift-defumada-77328/p"
+   },
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 40.86,
+    "url": "https://www.atacadao.com.br/linguica-fininha-aurora-defumada-39156/p"
+   }
+  ]
+ }
+]

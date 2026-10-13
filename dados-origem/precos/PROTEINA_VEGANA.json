@@ -1,0 +1,19 @@
+[
+ {
+  "codigo": "MPCG159",
+  "nome": "Hamburguer de Grão de Bico 100g c/ 4 und",
+  "preco": 27.99,
+  "unidade": "und",
+  "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/hamburguer-de-grao-de-bico-com-alho-poro-mr-veggy-400-g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Hambúrguer Vegetal de Grão-de-Bico com Alho-Poró Mr. Veggy 400g a R$ 27,99 (preço cheio). Preço da caixa de 400 g (4 x 100 g conforme a lista); marca Mr. Veggy presumida.",
+  "cotacoes": [
+   {
+    "loja": "Oba Hortifruti",
+    "preco": 27.99,
+    "url": "https://www.obahortifruti.com.br/hamburguer-de-grao-de-bico-com-alho-poro-mr-veggy-400-g/p"
+   }
+  ]
+ }
+]

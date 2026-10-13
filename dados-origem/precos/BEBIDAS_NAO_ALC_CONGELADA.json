@@ -1,0 +1,34 @@
+[
+ {
+  "codigo": "MPBN043",
+  "nome": "Gelo Filtrado Cubo",
+  "preco": 2.3,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/gelo-cubo-select-5kg",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Gelo em cubo Select, saco de 5 kg a R$ 11,50 (não informa se é filtrado)."
+ },
+ {
+  "codigo": "MPDG358",
+  "nome": "Água c/ Gás Pellegrino 250ml",
+  "preco": 12.87,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/agua-mineral-san-pellegrino-com-gas-250ml | Sonda Delivery — https://www.sondadelivery.com.br/delivery/produto/agua-mineral-com-gas-san-pellegrino-250ml/1000007499",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Média de 2 cotações do mesmo produto (preço cheio): Imigrantes Bebidas R$ 12,99; Sonda Delivery R$ 12,75.",
+  "cotacoes": [
+   {
+    "loja": "Imigrantes Bebidas",
+    "preco": 12.99,
+    "url": "https://www.imigrantesbebidas.com.br/agua-mineral-san-pellegrino-com-gas-250ml"
+   },
+   {
+    "loja": "Sonda Delivery",
+    "preco": 12.75,
+    "url": "https://www.sondadelivery.com.br/delivery/produto/agua-mineral-com-gas-san-pellegrino-250ml/1000007499"
+   }
+  ]
+ }
+]

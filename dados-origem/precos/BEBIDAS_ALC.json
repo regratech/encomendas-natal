@@ -1,0 +1,783 @@
+[
+ {
+  "codigo": "MPBA001",
+  "nome": "Cerveja Heineken Long Neck 330 ml",
+  "preco": 7.99,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/cerveja-heineken-long-neck-330-ml",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Preço cheio usado; na data estava em oferta por R$ 5,99 (não usado)."
+ },
+ {
+  "codigo": "MPBA002",
+  "nome": "Cerveja Heineken Zero Long Neck 330 ml",
+  "preco": 7.96,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/cerveja-heineken-0-0-alcool-long-neck-330ml | Sonda Delivery — https://www.sondadelivery.com.br/delivery/produto/cerveja-00-alcool-heineken-long-neck-330ml/1000034755",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Média de 2 cotações do mesmo produto (preço cheio): Imigrantes Bebidas R$ 7,89; Sonda Delivery R$ 8,02.",
+  "cotacoes": [
+   {
+    "loja": "Imigrantes Bebidas",
+    "preco": 7.89,
+    "url": "https://www.imigrantesbebidas.com.br/cerveja-heineken-0-0-alcool-long-neck-330ml"
+   },
+   {
+    "loja": "Sonda Delivery",
+    "preco": 8.02,
+    "url": "https://www.sondadelivery.com.br/delivery/produto/cerveja-00-alcool-heineken-long-neck-330ml/1000034755"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBA003",
+  "nome": "Cerveja Heineken Long Neck 269 ml",
+  "preco": 4.94,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/cerveja-heineken-lata-269ml | Tenda Atacado — https://tendaatacado.com.br/produto/cerveja-heineken-lata-269ml",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Não existe long neck de 269 ml; preço da lata de 269 ml. Média de 2 cotações do mesmo produto (preço cheio): Imigrantes Bebidas R$ 5,39; Tenda Atacado R$ 4,49. Preço cheio usado no Imigrantes Bebidas; na data estava em oferta por R$ 4,29 (não usado).",
+  "cotacoes": [
+   {
+    "loja": "Imigrantes Bebidas",
+    "preco": 5.39,
+    "url": "https://www.imigrantesbebidas.com.br/cerveja-heineken-lata-269ml"
+   },
+   {
+    "loja": "Tenda Atacado",
+    "preco": 4.49,
+    "url": "https://tendaatacado.com.br/produto/cerveja-heineken-lata-269ml"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBA009",
+  "nome": "Espumante Salton Brut 750ml",
+  "preco": 37.9,
+  "unidade": "und",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/espumante-brut-salton-750ml-5803",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Preço unitário; a partir de 2 unidades sai por R$ 34,90."
+ },
+ {
+  "codigo": "MPBA010",
+  "nome": "Champagne Chandon Demi sec 750ml",
+  "preco": 114.99,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/espumante-chandon-riche-demi-sec-750ml",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Chandon Riche Demi-Sec 750 ml (espumante nacional). Preço cheio usado; na data estava em oferta por R$ 89,99 (não usado)."
+ },
+ {
+  "codigo": "MPBA011",
+  "nome": "Champagne Chandon Réserv Brut 750ml",
+  "preco": 125.95,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/espumante-chandon-reserve-brut-750ml | Tenda Atacado — https://tendaatacado.com.br/produto/espumante-reserve-brut-chandon-750ml-33575",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Média de 2 cotações do mesmo produto (preço cheio): Imigrantes Bebidas R$ 131,99; Tenda Atacado R$ 119,90. Preço cheio usado no Imigrantes Bebidas; na data estava em oferta por R$ 102,99 (não usado).",
+  "cotacoes": [
+   {
+    "loja": "Imigrantes Bebidas",
+    "preco": 131.99,
+    "url": "https://www.imigrantesbebidas.com.br/espumante-chandon-reserve-brut-750ml"
+   },
+   {
+    "loja": "Tenda Atacado",
+    "preco": 119.9,
+    "url": "https://tendaatacado.com.br/produto/espumante-reserve-brut-chandon-750ml-33575"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBA012",
+  "nome": "Vodka Absolut 1l",
+  "preco": 111.45,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/vodka-absolut-1l | Tenda Atacado — https://tendaatacado.com.br/produto/vodka-absolut-1l-18674",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Média de 2 cotações do mesmo produto (preço cheio): Imigrantes Bebidas R$ 97,99; Tenda Atacado R$ 124,90. Preço cheio usado no Imigrantes Bebidas; na data estava em oferta por R$ 74,99 (não usado).",
+  "cotacoes": [
+   {
+    "loja": "Imigrantes Bebidas",
+    "preco": 97.99,
+    "url": "https://www.imigrantesbebidas.com.br/vodka-absolut-1l"
+   },
+   {
+    "loja": "Tenda Atacado",
+    "preco": 124.9,
+    "url": "https://tendaatacado.com.br/produto/vodka-absolut-1l-18674"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBA013",
+  "nome": "Vodka Absolut 750ml",
+  "preco": 90.99,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/vodka-absolut-750ml",
+  "data": "2026-10-13",
+  "confianca": "alta"
+ },
+ {
+  "codigo": "MPBA019",
+  "nome": "Le Lirop de Monin Maçã Verde 700ml (Xarope)",
+  "preco": 76.94,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/xarope-monin-de-maca-verde-700ml | Tenda Atacado — https://tendaatacado.com.br/produto/xarope-maca-verde-monin-700ml",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Média de 2 cotações do mesmo produto (preço cheio): Imigrantes Bebidas R$ 83,99; Tenda Atacado R$ 69,90.",
+  "cotacoes": [
+   {
+    "loja": "Imigrantes Bebidas",
+    "preco": 83.99,
+    "url": "https://www.imigrantesbebidas.com.br/xarope-monin-de-maca-verde-700ml"
+   },
+   {
+    "loja": "Tenda Atacado",
+    "preco": 69.9,
+    "url": "https://tendaatacado.com.br/produto/xarope-maca-verde-monin-700ml"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBA020",
+  "nome": "Le Lirop de Monin Tangerina 700ml (Xarope)",
+  "preco": 76.94,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/xarope-monin-de-tangerina-700ml | Tenda Atacado — https://tendaatacado.com.br/produto/xarope-tangerina-monin-700ml",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Média de 2 cotações do mesmo produto (preço cheio): Imigrantes Bebidas R$ 83,99; Tenda Atacado R$ 69,90.",
+  "cotacoes": [
+   {
+    "loja": "Imigrantes Bebidas",
+    "preco": 83.99,
+    "url": "https://www.imigrantesbebidas.com.br/xarope-monin-de-tangerina-700ml"
+   },
+   {
+    "loja": "Tenda Atacado",
+    "preco": 69.9,
+    "url": "https://tendaatacado.com.br/produto/xarope-tangerina-monin-700ml"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBA021",
+  "nome": "Xarope Cranberry Kaly 700ml",
+  "preco": 59.99,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/xarope-kaly-cranberry-700-ml",
+  "data": "2026-10-13",
+  "confianca": "alta"
+ },
+ {
+  "codigo": "MPBA023",
+  "nome": "Gin Bombay Sapphire 750ml",
+  "preco": 126.45,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/gin-bombay-sapphire-dry-london-750ml | Tenda Atacado — https://tendaatacado.com.br/produto/gin-bombay-sapphire-750ml",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Média de 2 cotações do mesmo produto (preço cheio): Imigrantes Bebidas R$ 122,99; Tenda Atacado R$ 129,90. Preço cheio usado no Imigrantes Bebidas; na data estava em oferta por R$ 101,99 (não usado).",
+  "cotacoes": [
+   {
+    "loja": "Imigrantes Bebidas",
+    "preco": 122.99,
+    "url": "https://www.imigrantesbebidas.com.br/gin-bombay-sapphire-dry-london-750ml"
+   },
+   {
+    "loja": "Tenda Atacado",
+    "preco": 129.9,
+    "url": "https://tendaatacado.com.br/produto/gin-bombay-sapphire-750ml"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBA024",
+  "nome": "Cachaça Busca Vida 670ml",
+  "preco": 77.99,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/aperitivo-busca-vida-670ml",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Preço cheio usado; na data estava em oferta por R$ 69,99 (não usado)."
+ },
+ {
+  "codigo": "MPBA025",
+  "nome": "Conhaque Presidente 900ml",
+  "preco": 14.9,
+  "unidade": "und",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/conhaque-presidente-900ml-5836",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Preço unitário; a partir de 3 unidades sai por R$ 13,90."
+ },
+ {
+  "codigo": "MPBA026",
+  "nome": "Cachaça Sagatiba 700ml",
+  "preco": 30.95,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/cachaca-sagatiba-cristalina-700ml | Tenda Atacado — https://tendaatacado.com.br/produto/aguardente-aguardente-sagatiba-700ml-10981",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Média de 2 cotações do mesmo produto (preço cheio): Imigrantes Bebidas R$ 31,99; Tenda Atacado R$ 29,90. Preço cheio usado no Imigrantes Bebidas; na data estava em oferta por R$ 18,99 (não usado).",
+  "cotacoes": [
+   {
+    "loja": "Imigrantes Bebidas",
+    "preco": 31.99,
+    "url": "https://www.imigrantesbebidas.com.br/cachaca-sagatiba-cristalina-700ml"
+   },
+   {
+    "loja": "Tenda Atacado",
+    "preco": 29.9,
+    "url": "https://tendaatacado.com.br/produto/aguardente-aguardente-sagatiba-700ml-10981"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBA027",
+  "nome": "Licor Stock Peach 720ml",
+  "preco": 67.99,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/licor-stock-peach-720ml",
+  "data": "2026-10-13",
+  "confianca": "alta"
+ },
+ {
+  "codigo": "MPBA028",
+  "nome": "Licor Stock Cherry Brandy 720ml",
+  "preco": 67.99,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/licor-stock-cherry-brandy-720ml",
+  "data": "2026-10-13",
+  "confianca": "alta"
+ },
+ {
+  "codigo": "MPBA029",
+  "nome": "Licor Stock Creme Cassis 720ml",
+  "preco": 61.44,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/licor-stock-creme-de-cassis-720ml | Tenda Atacado — https://tendaatacado.com.br/produto/licor-stock-cassis-720ml-11178",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Média de 2 cotações do mesmo produto (preço cheio): Imigrantes Bebidas R$ 67,99; Tenda Atacado R$ 54,90.",
+  "cotacoes": [
+   {
+    "loja": "Imigrantes Bebidas",
+    "preco": 67.99,
+    "url": "https://www.imigrantesbebidas.com.br/licor-stock-creme-de-cassis-720ml"
+   },
+   {
+    "loja": "Tenda Atacado",
+    "preco": 54.9,
+    "url": "https://tendaatacado.com.br/produto/licor-stock-cassis-720ml-11178"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBA030",
+  "nome": "Licor Stock Curaçao Blue 720ml",
+  "preco": 67.99,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/licor-stock-curacau-blue-720ml",
+  "data": "2026-10-13",
+  "confianca": "alta"
+ },
+ {
+  "codigo": "MPBA031",
+  "nome": "Aperitivo Campari 998ml",
+  "preco": 69.44,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/bitter-campari-998ml | Tenda Atacado — https://tendaatacado.com.br/produto/aperitivo-bitter-campari-998ml",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Média de 2 cotações do mesmo produto (preço cheio): Imigrantes Bebidas R$ 73,99; Tenda Atacado R$ 64,90. Preço cheio usado no Imigrantes Bebidas; na data estava em oferta por R$ 63,99 (não usado).",
+  "cotacoes": [
+   {
+    "loja": "Imigrantes Bebidas",
+    "preco": 73.99,
+    "url": "https://www.imigrantesbebidas.com.br/bitter-campari-998ml"
+   },
+   {
+    "loja": "Tenda Atacado",
+    "preco": 64.9,
+    "url": "https://tendaatacado.com.br/produto/aperitivo-bitter-campari-998ml"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBA032",
+  "nome": "Champagne Moet 750ml",
+  "preco": 583.99,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/champagne-moet-imperial-brut-750ml",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Moët Impérial Brut 750 ml (a loja nomeia \"Extra Brut\"). Preço cheio usado; na data estava em oferta por R$ 455,99 (não usado)."
+ },
+ {
+  "codigo": "MPBA033",
+  "nome": "Espumante rosado seco Freixenet 200ml",
+  "preco": 34.9,
+  "unidade": "und",
+  "fonte": "Atacadão — https://secure.atacadao.com.br/espumante-cava-freixenet-rose-10471/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Cava Freixenet Rosé 200 ml."
+ },
+ {
+  "codigo": "MPBA034",
+  "nome": "Cerveja Erdinger Weissbier 500ml",
+  "preco": 17.99,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/cerveja-erdinger-weissbier-500ml",
+  "data": "2026-10-13",
+  "confianca": "alta"
+ },
+ {
+  "codigo": "MPBA035",
+  "nome": "Whiskey Ballantines 1l",
+  "preco": 95.45,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/whisky-ballantines-finest-blended-escoces-1l | Tenda Atacado — https://tendaatacado.com.br/produto/whisky-escoces-ballantines-finest-1l-517",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Ballantine's Finest 1 L. Média de 2 cotações do mesmo produto (preço cheio): Imigrantes Bebidas R$ 94,99; Tenda Atacado R$ 95,90. Preço cheio usado no Imigrantes Bebidas; na data estava em oferta por R$ 74,99 (não usado).",
+  "cotacoes": [
+   {
+    "loja": "Imigrantes Bebidas",
+    "preco": 94.99,
+    "url": "https://www.imigrantesbebidas.com.br/whisky-ballantines-finest-blended-escoces-1l"
+   },
+   {
+    "loja": "Tenda Atacado",
+    "preco": 95.9,
+    "url": "https://tendaatacado.com.br/produto/whisky-escoces-ballantines-finest-1l-517"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBA036",
+  "nome": "Whiskey Black Label 1l",
+  "preco": 182.44,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/whisky-johnnie-walker-black-label-12-anos-1-l | Tenda Atacado — https://tendaatacado.com.br/produto/whisky-escoces-black-label-johnnie-walker-1l-",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Média de 2 cotações do mesmo produto (preço cheio): Imigrantes Bebidas R$ 224,99; Tenda Atacado R$ 139,89. Preço cheio usado no Imigrantes Bebidas; na data estava em oferta por R$ 179,99 (não usado).",
+  "cotacoes": [
+   {
+    "loja": "Imigrantes Bebidas",
+    "preco": 224.99,
+    "url": "https://www.imigrantesbebidas.com.br/whisky-johnnie-walker-black-label-12-anos-1-l"
+   },
+   {
+    "loja": "Tenda Atacado",
+    "preco": 139.89,
+    "url": "https://tendaatacado.com.br/produto/whisky-escoces-black-label-johnnie-walker-1l-"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBA037",
+  "nome": "Martini Vermouth Rosso 750ml",
+  "preco": 52.95,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/vermouth-martini-rosso-750ml | Tenda Atacado — https://tendaatacado.com.br/produto/vermouth-rosso-martini-750ml",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Média de 2 cotações do mesmo produto (preço cheio): Imigrantes Bebidas R$ 55,99; Tenda Atacado R$ 49,90.",
+  "cotacoes": [
+   {
+    "loja": "Imigrantes Bebidas",
+    "preco": 55.99,
+    "url": "https://www.imigrantesbebidas.com.br/vermouth-martini-rosso-750ml"
+   },
+   {
+    "loja": "Tenda Atacado",
+    "preco": 49.9,
+    "url": "https://tendaatacado.com.br/produto/vermouth-rosso-martini-750ml"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBA039",
+  "nome": "Licor Malibu coco 750ml",
+  "preco": 75.94,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/rum-malibu-750ml | Tenda Atacado — https://tendaatacado.com.br/produto/rum-sabor-coco-malibu-750ml-13550",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Média de 2 cotações do mesmo produto (preço cheio): Imigrantes Bebidas R$ 76,99; Tenda Atacado R$ 74,90. Preço cheio usado no Imigrantes Bebidas; na data estava em oferta por R$ 59,99 (não usado).",
+  "cotacoes": [
+   {
+    "loja": "Imigrantes Bebidas",
+    "preco": 76.99,
+    "url": "https://www.imigrantesbebidas.com.br/rum-malibu-750ml"
+   },
+   {
+    "loja": "Tenda Atacado",
+    "preco": 74.9,
+    "url": "https://tendaatacado.com.br/produto/rum-sabor-coco-malibu-750ml-13550"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBA040",
+  "nome": "Licor Amaretto dell Orso 700ml",
+  "preco": 111.99,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/licor-amaretto-dell-orso-700-ml",
+  "data": "2026-10-13",
+  "confianca": "alta"
+ },
+ {
+  "codigo": "MPBA041",
+  "nome": "Saque seco Azuma 740ml",
+  "preco": 39.99,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/saque-azuma-kirin-soft-seco-740ml",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Azuma Kirin Soft Seco 740 ml."
+ },
+ {
+  "codigo": "MPBA042",
+  "nome": "Aperitivo Aperol 750ml",
+  "preco": 62.95,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/aperitivo-aperol-750ml | Tenda Atacado — https://tendaatacado.com.br/produto/aperitivo-aperol-750ml-33475",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Média de 2 cotações do mesmo produto (preço cheio): Imigrantes Bebidas R$ 63,99; Tenda Atacado R$ 61,90. Preço cheio usado no Imigrantes Bebidas; na data estava em oferta por R$ 51,99 (não usado).",
+  "cotacoes": [
+   {
+    "loja": "Imigrantes Bebidas",
+    "preco": 63.99,
+    "url": "https://www.imigrantesbebidas.com.br/aperitivo-aperol-750ml"
+   },
+   {
+    "loja": "Tenda Atacado",
+    "preco": 61.9,
+    "url": "https://tendaatacado.com.br/produto/aperitivo-aperol-750ml-33475"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBA043",
+  "nome": "Gin Imported Gordon's 750ml",
+  "preco": 62.44,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/gin-gordon-s-london-dry-750ml | Tenda Atacado — https://tendaatacado.com.br/produto/gin-gordons-london-dry-750ml-30539",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "A loja só vende o Gordon's London Dry 750 ml comum (produção nacional); versão importada não encontrada. Média de 2 cotações do mesmo produto (preço cheio): Imigrantes Bebidas R$ 74,99; Tenda Atacado R$ 49,89. Preço cheio usado no Imigrantes Bebidas; na data estava em oferta por R$ 59,99 (não usado).",
+  "cotacoes": [
+   {
+    "loja": "Imigrantes Bebidas",
+    "preco": 74.99,
+    "url": "https://www.imigrantesbebidas.com.br/gin-gordon-s-london-dry-750ml"
+   },
+   {
+    "loja": "Tenda Atacado",
+    "preco": 49.89,
+    "url": "https://tendaatacado.com.br/produto/gin-gordons-london-dry-750ml-30539"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBA044",
+  "nome": "Gin Gordon's 750ml",
+  "preco": 62.44,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/gin-gordon-s-london-dry-750ml | Tenda Atacado — https://tendaatacado.com.br/produto/gin-gordons-london-dry-750ml-30539",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Média de 2 cotações do mesmo produto (preço cheio): Imigrantes Bebidas R$ 74,99; Tenda Atacado R$ 49,89. Preço cheio usado no Imigrantes Bebidas; na data estava em oferta por R$ 59,99 (não usado).",
+  "cotacoes": [
+   {
+    "loja": "Imigrantes Bebidas",
+    "preco": 74.99,
+    "url": "https://www.imigrantesbebidas.com.br/gin-gordon-s-london-dry-750ml"
+   },
+   {
+    "loja": "Tenda Atacado",
+    "preco": 49.89,
+    "url": "https://tendaatacado.com.br/produto/gin-gordons-london-dry-750ml-30539"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBA045",
+  "nome": "Gin Beefeater London 750ml",
+  "preco": 114.45,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/gin-beefeater-london-dry-750ml | Tenda Atacado — https://tendaatacado.com.br/produto/gin-london-dry-beefeater-750ml",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Média de 2 cotações do mesmo produto (preço cheio): Imigrantes Bebidas R$ 108,99; Tenda Atacado R$ 119,90. Preço cheio usado no Imigrantes Bebidas; na data estava em oferta por R$ 89,99 (não usado).",
+  "cotacoes": [
+   {
+    "loja": "Imigrantes Bebidas",
+    "preco": 108.99,
+    "url": "https://www.imigrantesbebidas.com.br/gin-beefeater-london-dry-750ml"
+   },
+   {
+    "loja": "Tenda Atacado",
+    "preco": 119.9,
+    "url": "https://tendaatacado.com.br/produto/gin-london-dry-beefeater-750ml"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBA047",
+  "nome": "Cerveja Petra Lata 350ml",
+  "preco": 4.19,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/cerveja-petra-puro-malte-lata-350ml | Tenda Atacado — https://tendaatacado.com.br/produto/cerveja-puro-malte-petra-350ml-29541",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Petra Puro Malte lata 350 ml. Média de 2 cotações do mesmo produto (preço cheio): Imigrantes Bebidas R$ 4,19; Tenda Atacado R$ 4,19.",
+  "cotacoes": [
+   {
+    "loja": "Imigrantes Bebidas",
+    "preco": 4.19,
+    "url": "https://www.imigrantesbebidas.com.br/cerveja-petra-puro-malte-lata-350ml"
+   },
+   {
+    "loja": "Tenda Atacado",
+    "preco": 4.19,
+    "url": "https://tendaatacado.com.br/produto/cerveja-puro-malte-petra-350ml-29541"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBA048",
+  "nome": "Cerveja Heineken Lata 350 ml",
+  "preco": 6.89,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/cerveja-heineken-lata-350ml",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Preço cheio usado; na data estava em oferta por R$ 4,99 (não usado)."
+ },
+ {
+  "codigo": "MPBA049",
+  "nome": "Smirnoff ice 275ml",
+  "preco": 9.49,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/ice-smirnoff-long-neck-275ml",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Preço cheio usado; na data estava em oferta por R$ 7,99 (não usado)."
+ },
+ {
+  "codigo": "MPBA051",
+  "nome": "Whiskey chivas 1l",
+  "preco": 159.99,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/whisky-chivas-regal-12-anos-escoces-1l",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Chivas Regal 12 anos 1 L. Preço cheio usado; na data estava em oferta por R$ 139,99 (não usado)."
+ },
+ {
+  "codigo": "MPBA052",
+  "nome": "Le Lirop de Monin cramberry 700ml",
+  "preco": 83.99,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/xarope-monin-de-cranberry-700ml",
+  "data": "2026-10-13",
+  "confianca": "alta"
+ },
+ {
+  "codigo": "MPBA053",
+  "nome": "Rum Montila Ouro",
+  "preco": 39.45,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/rum-montilla-carta-ouro-1-l | Tenda Atacado — https://tendaatacado.com.br/produto/rum-ouro-montilla-1l-231",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Montilla Carta Ouro 1 L (o item não informa o tamanho). Média de 2 cotações do mesmo produto (preço cheio): Imigrantes Bebidas R$ 37,99; Tenda Atacado R$ 40,90.",
+  "cotacoes": [
+   {
+    "loja": "Imigrantes Bebidas",
+    "preco": 37.99,
+    "url": "https://www.imigrantesbebidas.com.br/rum-montilla-carta-ouro-1-l"
+   },
+   {
+    "loja": "Tenda Atacado",
+    "preco": 40.9,
+    "url": "https://tendaatacado.com.br/produto/rum-ouro-montilla-1l-231"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBA054",
+  "nome": "Licor de Café 750ml",
+  "preco": 80.99,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/licor-ituana-de-cafe-750ml",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Item sem marca; preço do Licor Ituana de Café 750 ml."
+ },
+ {
+  "codigo": "MPBA055",
+  "nome": "Licor de Cacau 750ml",
+  "preco": 33.9,
+  "unidade": "und",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/licor-sabor-cacau-golf-900ml-6879",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Item sem marca; não achei licor de cacau de 750 ml. Preço do Golf 900 ml (outro tamanho)."
+ },
+ {
+  "codigo": "MPBA056",
+  "nome": "Cerveja Preta Caracu 350ml",
+  "preco": 6.19,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/cerveja-escura-caracu-lata-350ml | Tenda Atacado — https://tendaatacado.com.br/produto/cerveja-escura-caracu-350ml-6489",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Média de 2 cotações do mesmo produto (preço cheio): Imigrantes Bebidas R$ 6,49; Tenda Atacado R$ 5,89.",
+  "cotacoes": [
+   {
+    "loja": "Imigrantes Bebidas",
+    "preco": 6.49,
+    "url": "https://www.imigrantesbebidas.com.br/cerveja-escura-caracu-lata-350ml"
+   },
+   {
+    "loja": "Tenda Atacado",
+    "preco": 5.89,
+    "url": "https://tendaatacado.com.br/produto/cerveja-escura-caracu-350ml-6489"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBA059",
+  "nome": "Vinho Branco D.V Catena Chardonnay",
+  "preco": 260.99,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/vinho-catena-chardonnay-750ml-1",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Catena Chardonnay 750 ml (linha Catena; \"D.V. Catena\" específico não encontrado)."
+ },
+ {
+  "codigo": "MPBA060",
+  "nome": "Cerveja Heineken 600ml (Garrafa Vidro)",
+  "preco": 15.09,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/cerveja-heineken-600ml-nao-retornavel",
+  "data": "2026-10-13",
+  "confianca": "alta"
+ },
+ {
+  "codigo": "MPBA061",
+  "nome": "Cerveja Stella Artois Puro Gold SEM GLÚTEN 330ml",
+  "preco": 8.39,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/cerveja-stella-artois-pure-gold-long-neck-330ml | Tenda Atacado — https://tendaatacado.com.br/produto/cerveja-stella-artois-pure-gold-sem-gluten-long-neck-330ml",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Stella Artois Pure Gold (sem glúten) long neck 330 ml. Média de 2 cotações do mesmo produto (preço cheio): Imigrantes Bebidas R$ 8,49; Tenda Atacado R$ 8,29. Preço cheio usado no Imigrantes Bebidas; na data estava em oferta por R$ 7,19 (não usado).",
+  "cotacoes": [
+   {
+    "loja": "Imigrantes Bebidas",
+    "preco": 8.49,
+    "url": "https://www.imigrantesbebidas.com.br/cerveja-stella-artois-pure-gold-long-neck-330ml"
+   },
+   {
+    "loja": "Tenda Atacado",
+    "preco": 8.29,
+    "url": "https://tendaatacado.com.br/produto/cerveja-stella-artois-pure-gold-sem-gluten-long-neck-330ml"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBN034",
+  "nome": "Limoncello villa massa 700ml",
+  "preco": 222.99,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/licor-villa-massa-limoncello-700ml",
+  "data": "2026-10-13",
+  "confianca": "alta"
+ },
+ {
+  "codigo": "MPBN035",
+  "nome": "Suco de uva 900ml Pet (Natural One)",
+  "preco": 21.99,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/suco-de-uva-e-maca-the-natural-one-900ml",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "O \"uva\" da Natural One em 900 ml é Uva e Maçã."
+ },
+ {
+  "codigo": "MPBN070",
+  "nome": "Vinho Português Justino's Madeira Doce Garrafa com 750ml",
+  "preco": 229.99,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/vinho-madeira-justino-s-doce-750ml",
+  "data": "2026-10-13",
+  "confianca": "alta"
+ },
+ {
+  "codigo": "MPBN098",
+  "nome": "Licor de Limão 750ml",
+  "preco": 62.99,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/licor-apogee-limoncello-750ml",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Item sem marca; preço do Licor Apogee Limoncello 750 ml."
+ },
+ {
+  "codigo": "MPBN099",
+  "nome": "Licor de Cereja 720ml",
+  "preco": 67.99,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/licor-stock-cherry-brandy-720ml",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Item sem marca; preço do Licor Stock Cherry Brandy 720 ml."
+ },
+ {
+  "codigo": "MPBN100",
+  "nome": "Vodka Grey Groose 750ml",
+  "preco": 172.99,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/vodka-grey-goose-original-750ml",
+  "data": "2026-10-13",
+  "confianca": "alta"
+ },
+ {
+  "codigo": "MPBN101",
+  "nome": "Gin Bulldog 750ml",
+  "preco": 99.99,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/gin-bulldog-london-dry-750ml",
+  "data": "2026-10-13",
+  "confianca": "alta"
+ },
+ {
+  "codigo": "MPBN103",
+  "nome": "Xarope Monim de Cereja 720ml",
+  "preco": 83.99,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/xarope-monin-de-cereja-700ml",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "A garrafa do Monin Cereja na loja é de 700 ml (não 720 ml)."
+ }
+]

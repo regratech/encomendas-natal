@@ -1,0 +1,154 @@
+[
+ {
+  "codigo": "MPCG001",
+  "nome": "Abacaxi congelado",
+  "preco": 48.33,
+  "unidade": "kg",
+  "fonte": "Atacadão — https://secure.atacadao.com.br/abacaxi-swift-congelado-cubos-2634/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Abacaxi em cubos congelado Swift 300 g a R$ 14,50. Em polpa (De Marchi 100 g, Tenda) sai por R$ 26,90/kg."
+ },
+ {
+  "codigo": "MPCG002",
+  "nome": "Açaí congelado",
+  "preco": 42.9,
+  "unidade": "kg",
+  "fonte": "Atacadão — https://secure.atacadao.com.br/polpa-de-fruta-brasfrut-congelada-acai-organico-6552/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Só achei com peso declarado a polpa de açaí orgânico Brasfrut 100 g (R$ 4,29)."
+ },
+ {
+  "codigo": "MPCG004",
+  "nome": "Amora congelada",
+  "preco": 70.93,
+  "unidade": "kg",
+  "fonte": "Sonda Delivery — https://www.sondadelivery.com.br/delivery/produto/amoras-100-natural-de-marchi-congelada-pouch-400g/1000047850",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Amora congelada De Marchi 400 g a R$ 28,37."
+ },
+ {
+  "codigo": "MPCG006",
+  "nome": "Caju congelado",
+  "preco": 34.3,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/polpa-fruta-de-marchi-caju-100g | Sonda Delivery — https://www.sondadelivery.com.br/delivery/produto/polpa-caju-de-marchi-100g/1000035297",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Polpa de caju congelada De Marchi 100 g a R$ 2,69 (fruta inteira congelada não encontrada). Média de 2 cotações do mesmo produto (preço cheio): Tenda Atacado R$ 2,69; Sonda Delivery R$ 4,17.",
+  "cotacoes": [
+   {
+    "loja": "Tenda Atacado",
+    "preco": 2.69,
+    "url": "https://tendaatacado.com.br/produto/polpa-fruta-de-marchi-caju-100g"
+   },
+   {
+    "loja": "Sonda Delivery",
+    "preco": 4.17,
+    "url": "https://www.sondadelivery.com.br/delivery/produto/polpa-caju-de-marchi-100g/1000035297"
+   }
+  ]
+ },
+ {
+  "codigo": "MPCG009",
+  "nome": "Framboesa congelada",
+  "preco": 114.1,
+  "unidade": "kg",
+  "fonte": "Sonda Delivery — https://www.sondadelivery.com.br/delivery/produto/framboesa-100-natural-de-marchi-congelada-pouch-400g/1000047851",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Framboesa congelada De Marchi 400 g a R$ 45,64."
+ },
+ {
+  "codigo": "MPCG010",
+  "nome": "Frutas vermelhas Congeladas",
+  "preco": 45.98,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/frutas-vermelhas-congeladas-de-marchi-1-02g",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Frutas vermelhas congeladas De Marchi 1,02 kg a R$ 46,90."
+ },
+ {
+  "codigo": "MPCG011",
+  "nome": "Goiaba congelada",
+  "preco": 11.58,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/polpa-de-fruta-goiaba-sempre-viva-12x100g",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Polpa de goiaba Sempre Viva 12 x 100 g a R$ 13,90."
+ },
+ {
+  "codigo": "MPCG012",
+  "nome": "Manga congelada",
+  "preco": 21.9,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/polpa-fruta-de-marchi-manga-100g",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Polpa de manga congelada De Marchi 100 g a R$ 2,19 (manga em pedaços congelada não encontrada)."
+ },
+ {
+  "codigo": "MPCG013",
+  "nome": "Maracujá congelado",
+  "preco": 25.75,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/polpa-de-fruta-maracuja-sempre-viva-12x100g",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Polpa de maracujá Sempre Viva 12 x 100 g a R$ 30,90."
+ },
+ {
+  "codigo": "MPCG016",
+  "nome": "Morango Congelado",
+  "preco": 20.49,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/morango-congelado-de-marchi-1-02kg",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Morango congelado De Marchi 1,02 kg a R$ 20,90."
+ },
+ {
+  "codigo": "MPCG019",
+  "nome": "Polpa de acerola",
+  "preco": 15.75,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/polpa-de-fruta-acerola-sempre-viva-12x100g",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Polpa de acerola Sempre Viva 12 x 100 g a R$ 18,90."
+ },
+ {
+  "codigo": "MPCG147",
+  "nome": "Mirtilo Congelado",
+  "preco": 89.97,
+  "unidade": "kg",
+  "fonte": "St Marche — https://marche.com.br/products/mirtilo-congelado-pratico-300g",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Mirtilo congelado Prático 300 g a R$ 26,99."
+ },
+ {
+  "codigo": "MPCG226",
+  "nome": "Açaí Orgânico",
+  "preco": 42.9,
+  "unidade": "kg",
+  "fonte": "Atacadão — https://secure.atacadao.com.br/polpa-de-fruta-brasfrut-congelada-acai-organico-6552/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Polpa de açaí orgânico Brasfrut 100 g a R$ 4,29."
+ },
+ {
+  "codigo": "MPCG227",
+  "nome": "Polpa de Cupuaçu Orgânico",
+  "preco": 52.7,
+  "unidade": "kg",
+  "fonte": "Sonda Delivery — https://www.sondadelivery.com.br/delivery/produto/polpa-cupuacu-de-marchi-100g/1000035299",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Polpa de cupuaçu De Marchi 100 g a R$ 5,27 (não é orgânica)."
+ }
+]

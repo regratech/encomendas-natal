@@ -1,0 +1,4347 @@
+[
+ {
+  "codigo": "MPBN063",
+  "nome": "Chá erva doce 20g (Twings) c/10",
+  "preco": 22.2,
+  "unidade": "und",
+  "fonte": "Casa Santa Luzia — https://www.santaluzia.com.br/cha-twinings-de-erva-doce-20g-1011944/p | Oba Hortifruti — https://www.obahortifruti.com.br/cha-de-erva-doce-twinings-20-g-com-10-saches/p | Varanda — https://www.varanda.com.br/cha-de-erva-doce-twinings-20g-70177197216/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Chá Twinings de Erva Doce 20g. Caixa com 10 sachês (20 g). Média de 3 lojas para o mesmo produto.",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia",
+    "preco": 18.7,
+    "url": "https://www.santaluzia.com.br/cha-twinings-de-erva-doce-20g-1011944/p"
+   },
+   {
+    "loja": "Oba Hortifruti",
+    "preco": 24.99,
+    "url": "https://www.obahortifruti.com.br/cha-de-erva-doce-twinings-20-g-com-10-saches/p"
+   },
+   {
+    "loja": "Varanda",
+    "preco": 22.9,
+    "url": "https://www.varanda.com.br/cha-de-erva-doce-twinings-20g-70177197216/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG002",
+  "nome": "Açafrão em pó",
+  "preco": 63.96,
+  "unidade": "kg",
+  "fonte": "Zona Cerealista Online — https://zonacerealista.com.br/products/curcuma-pura-acafrao-da-terra-granel-250g",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Cúrcuma Pura (Açafrão da Terra) (Granel 250g). Interpretado como açafrão-da-terra (cúrcuma) em pó, a granel. Não é açafrão verdadeiro (estigmas). Em oferta no dia da consulta (Zona Cerealista Online: R$ 7,99 a embalagem); usado o preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Zona Cerealista Online",
+    "preco": 63.96,
+    "url": "https://zonacerealista.com.br/products/curcuma-pura-acafrao-da-terra-granel-250g"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG003",
+  "nome": "Aceto balsâmico",
+  "preco": 81.6,
+  "unidade": "L",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/aceto-balsamico-mastroiani-17947/p | Varanda — https://www.varanda.com.br/aceto-balsamico-mastroiani-250ml-7891089071738/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Aceto Balsâmico Mastroiani 250ml. Garrafa de 250 ml. Média de 2 lojas para o mesmo produto.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 55.6,
+    "url": "https://www.atacadao.com.br/aceto-balsamico-mastroiani-17947/p"
+   },
+   {
+    "loja": "Varanda",
+    "preco": 107.6,
+    "url": "https://www.varanda.com.br/aceto-balsamico-mastroiani-250ml-7891089071738/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG004",
+  "nome": "Aceto balsâmico cremoso",
+  "preco": 144,
+  "unidade": "L",
+  "fonte": "Casa Santa Luzia — https://www.santaluzia.com.br/cobertura-balsamica-classica-olitalia-500ml-615943/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Creme Balsâmico Clássico Olitalia 500ml. Creme balsâmico clássico, 500 ml.",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia",
+    "preco": 144,
+    "url": "https://www.santaluzia.com.br/cobertura-balsamica-classica-olitalia-500ml-615943/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG005",
+  "nome": "Açúcar cristal",
+  "preco": 2.8,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/acucar-santa-isabel-cristal-30706/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Açúcar Santa Isabel Cristal 5kg. Pacote de 5 kg.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 2.8,
+    "url": "https://www.atacadao.com.br/acucar-santa-isabel-cristal-30706/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG006",
+  "nome": "Açúcar de confeiteiro",
+  "preco": 8.99,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/acucar-de-confeiteiro-uniao-glacucar-3886/p | Varanda — https://www.varanda.com.br/acucar-confeiteiro-glacucar-uniao-500g-7891910007110/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Açúcar de Confeiteiro União Glaçúcar 500g. Pacote de 500 g. Média de 2 lojas para o mesmo produto.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 6.98,
+    "url": "https://www.atacadao.com.br/acucar-de-confeiteiro-uniao-glacucar-3886/p"
+   },
+   {
+    "loja": "Varanda",
+    "preco": 11,
+    "url": "https://www.varanda.com.br/acucar-confeiteiro-glacucar-uniao-500g-7891910007110/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG007",
+  "nome": "Açúcar gelado",
+  "preco": 50.5,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio — https://www.lojasantoantonio.com.br/acucar-gelado-1kg-mavalerio-17852/p | Casa Santa Luzia — https://www.santaluzia.com.br/acucar-gelado-mavalerio-1kg-948551/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Açúcar Gelado 1kg MAVALÉRIO. Pacote de 1 kg. Média de 2 lojas para o mesmo produto.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio",
+    "preco": 40.99,
+    "url": "https://www.lojasantoantonio.com.br/acucar-gelado-1kg-mavalerio-17852/p"
+   },
+   {
+    "loja": "Casa Santa Luzia",
+    "preco": 60,
+    "url": "https://www.santaluzia.com.br/acucar-gelado-mavalerio-1kg-948551/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG008",
+  "nome": "Açúcar mascavo",
+  "preco": 7.29,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/acucar-mascavo-do-sitio-1444/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Açúcar Mascavo Do Sítio 1kg.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 7.29,
+    "url": "https://www.atacadao.com.br/acucar-mascavo-do-sitio-1444/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG009",
+  "nome": "Açúcar refinado",
+  "preco": 3.49,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/acucar-alto-alegre-refinado-pacote-com-1kg-14948/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Açúcar Alto Alegre Refinado 1kg.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 3.49,
+    "url": "https://www.atacadao.com.br/acucar-alto-alegre-refinado-pacote-com-1kg-14948/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG010",
+  "nome": "Alcaparra",
+  "preco": 54.86,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/alcaparra-campo-belo-50452/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Alcaparra Campo Belo 1,010kg. Balde de 1,01 kg. Peso declarado na embalagem (conserva; pode incluir o líquido).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 54.86,
+    "url": "https://www.atacadao.com.br/alcaparra-campo-belo-50452/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG011",
+  "nome": "Algodão doce",
+  "preco": 3.67,
+  "unidade": "und",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/algodao-doce-buschle-87443/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Produto cotado: Algodão Doce Buschle 20g. Unidade não definida na lista; preço do pote de 20 g.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 3.67,
+    "url": "https://www.atacadao.com.br/algodao-doce-buschle-87443/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG012",
+  "nome": "Alho frito",
+  "preco": 149.9,
+  "unidade": "kg",
+  "fonte": "Oba Hortifruti — https://www.obahortifruti.com.br/alho-frito-crocante-roxao-100-g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Alho Frito Crocante Roxão 100g. Pacote de 100 g. Em oferta no dia da consulta (Oba Hortifruti: R$ 8,99 a embalagem); usado o preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Oba Hortifruti",
+    "preco": 149.9,
+    "url": "https://www.obahortifruti.com.br/alho-frito-crocante-roxao-100-g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG013",
+  "nome": "Aliche",
+  "preco": 578.57,
+  "unidade": "kg",
+  "fonte": "Casa Santa Luzia — https://www.santaluzia.com.br/filetes-de-anchova-ao-azeite-de-oliva-flott-140-g-1056778/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Filés de Anchovas ao Azeite de Oliva Flott 140g. Filés de anchova (aliche) em azeite, lata de 140 g. Peso declarado na embalagem (conserva; pode incluir o líquido). Em oferta no dia da consulta (Casa Santa Luzia: R$ 71,10 a embalagem); usado o preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia",
+    "preco": 578.57,
+    "url": "https://www.santaluzia.com.br/filetes-de-anchova-ao-azeite-de-oliva-flott-140-g-1056778/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG014",
+  "nome": "Amêndoas laminadas",
+  "preco": 131.93,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio — https://www.lojasantoantonio.com.br/10780-amendoa-laminada-150g-nossa-cria/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Amêndoa Laminada 150g NOSSA CRIA. Pacote de 150 g.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio",
+    "preco": 131.93,
+    "url": "https://www.lojasantoantonio.com.br/10780-amendoa-laminada-150g-nossa-cria/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG015",
+  "nome": "Amido de milho",
+  "preco": 9.89,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/amido-de-milho-apti-pacote-com-1kg-75739/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Amido de Milho Apti 1kg.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 9.89,
+    "url": "https://www.atacadao.com.br/amido-de-milho-apti-pacote-com-1kg-75739/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG016",
+  "nome": "Anis Estrelado",
+  "preco": 325,
+  "unidade": "kg",
+  "fonte": "Casa Santa Luzia — https://www.santaluzia.com.br/aniz-estrelado-casa-santa-luzia-40g-1408852/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Produto cotado: Anis Estrelado Casa Santa Luzia 40g. Só encontrado em embalagem pequena; o preço por kg fica distorcido. Pacote de 40 g.",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia",
+    "preco": 325,
+    "url": "https://www.santaluzia.com.br/aniz-estrelado-casa-santa-luzia-40g-1408852/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG017",
+  "nome": "Arroz agulhinha",
+  "preco": 3.9,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/arroz-tordilho-agulhinha---tipo-1-39701/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Arroz Tordilho Agulhinha - Tipo 1 5kg. Pacote de 5 kg, tipo 1.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 3.9,
+    "url": "https://www.atacadao.com.br/arroz-tordilho-agulhinha---tipo-1-39701/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG018",
+  "nome": "Arroz arbóreo",
+  "preco": 19,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/arroz-arboreo-paganini-74185/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Arroz Arbóreo Paganini 1kg.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 19,
+    "url": "https://www.atacadao.com.br/arroz-arboreo-paganini-74185/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG019",
+  "nome": "Arroz negro",
+  "preco": 45.25,
+  "unidade": "kg",
+  "fonte": "Casa Santa Luzia — https://www.santaluzia.com.br/arroz-negro-la-pastina-1kg--1148095/p | Varanda — https://www.varanda.com.br/arroz-negro-la-pastina-1kg-7896196059211/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Arroz Negro La Pastina 1kg. Média de 2 lojas para o mesmo produto.",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia",
+    "preco": 39.6,
+    "url": "https://www.santaluzia.com.br/arroz-negro-la-pastina-1kg--1148095/p"
+   },
+   {
+    "loja": "Varanda",
+    "preco": 50.9,
+    "url": "https://www.varanda.com.br/arroz-negro-la-pastina-1kg-7896196059211/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG020",
+  "nome": "Arroz parbolizado",
+  "preco": 3.58,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/arroz-tio-lauterio-parboilizado---tipo-1-pacote-com-5kg-46815/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Arroz Tio Lautério Parboilizado - Tipo 1 5kg. Pacote de 5 kg.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 3.58,
+    "url": "https://www.atacadao.com.br/arroz-tio-lauterio-parboilizado---tipo-1-pacote-com-5kg-46815/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG021",
+  "nome": "Arroz selvagem",
+  "preco": 236.91,
+  "unidade": "kg",
+  "fonte": "Casa Santa Luzia — https://www.santaluzia.com.br/arroz-camil-gourmet-selvagem-250g--984647/p | Mambo — https://www.mambo.com.br/arroz-selvagem-camil-a-vacuo-250g/p | Varanda — https://www.varanda.com.br/arroz-selvagem-camil-250g-7896006702467/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Arroz Camil Gourmet Selvagem 250g. Pacote de 250 g. Média de 3 lojas para o mesmo produto.",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia",
+    "preco": 224,
+    "url": "https://www.santaluzia.com.br/arroz-camil-gourmet-selvagem-250g--984647/p"
+   },
+   {
+    "loja": "Mambo",
+    "preco": 247.92,
+    "url": "https://www.mambo.com.br/arroz-selvagem-camil-a-vacuo-250g/p"
+   },
+   {
+    "loja": "Varanda",
+    "preco": 238.8,
+    "url": "https://www.varanda.com.br/arroz-selvagem-camil-250g-7896006702467/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG022",
+  "nome": "Atum sólido sem óleo",
+  "preco": 82.5,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/atum-solido-robinson-crusoe-natural-62246/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Atum Sólido Robinson Crusoe Natural 120g. Lata de 120 g, ao natural. Peso declarado na embalagem (conserva; pode incluir o líquido).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 82.5,
+    "url": "https://www.atacadao.com.br/atum-solido-robinson-crusoe-natural-62246/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG023",
+  "nome": "Avelã",
+  "preco": 124.78,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio — https://www.lojasantoantonio.com.br/7037-avela-500g-nossa-cria/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Avelã 500g NOSSA CRIA. Avelã sem casca, pacote de 500 g.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio",
+    "preco": 124.78,
+    "url": "https://www.lojasantoantonio.com.br/7037-avela-500g-nossa-cria/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG025",
+  "nome": "Azeite de dendê",
+  "preco": 80.47,
+  "unidade": "L",
+  "fonte": "Oba Hortifruti — https://www.obahortifruti.com.br/azeite-de-dende-qualicoco-200-ml/p | Casa Santa Luzia — https://www.santaluzia.com.br/azeite-de-dende-qualicoco-200ml--1187619/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Azeite de Dendê QualiCoco 200ml. Garrafa de 200 ml. Em oferta no dia da consulta (Oba Hortifruti: R$ 10,99 a embalagem); usado o preço cheio. Média de 2 lojas para o mesmo produto.",
+  "cotacoes": [
+   {
+    "loja": "Oba Hortifruti",
+    "preco": 79.95,
+    "url": "https://www.obahortifruti.com.br/azeite-de-dende-qualicoco-200-ml/p"
+   },
+   {
+    "loja": "Casa Santa Luzia",
+    "preco": 81,
+    "url": "https://www.santaluzia.com.br/azeite-de-dende-qualicoco-200ml--1187619/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG026",
+  "nome": "Azeite de trufa",
+  "preco": 279.96,
+  "unidade": "L",
+  "fonte": "Oba Hortifruti — https://www.obahortifruti.com.br/azeite-trufa-preta-extra-virgem-monini-250ml/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Azeite Extravirgem com Trufa Preta Monini 250ml. Azeite extravirgem com trufa preta, 250 ml.",
+  "cotacoes": [
+   {
+    "loja": "Oba Hortifruti",
+    "preco": 279.96,
+    "url": "https://www.obahortifruti.com.br/azeite-trufa-preta-extra-virgem-monini-250ml/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG027",
+  "nome": "Azeite extra virgem",
+  "preco": 43.96,
+  "unidade": "L",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/azeite-de-oliva-oliveira-da-serra-65581/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Azeite de Oliva Oliveira da Serra Extra virgem 500ml. Garrafa de 500 ml.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 43.96,
+    "url": "https://www.atacadao.com.br/azeite-de-oliva-oliveira-da-serra-65581/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG028",
+  "nome": "Azeite lemon",
+  "preco": 331.92,
+  "unidade": "L",
+  "fonte": "Mambo — https://www.mambo.com.br/azeite-de-oliva-italiano-extra-virgem-com-limao-costa-doro-250ml/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Azeite de Oliva Italiano Extra Virgem com Limão Costa D'oro 250ml. Azeite extravirgem com limão, 250 ml. Em oferta no dia da consulta (Mambo: R$ 53,98 a embalagem); usado o preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Mambo",
+    "preco": 331.92,
+    "url": "https://www.mambo.com.br/azeite-de-oliva-italiano-extra-virgem-com-limao-costa-doro-250ml/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG029",
+  "nome": "Azeitona preta chilena sem caroço",
+  "preco": 122.41,
+  "unidade": "kg",
+  "fonte": "Casa Santa Luzia — https://www.santaluzia.com.br/azeitona-preta-azapa-sem-caroco-colheita-verde-580g-3122883/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Azeitona Preta Azapa Sem Caroço Colheita Verde 580g. Azeitona preta Azapa sem caroço, 580 g. Peso declarado na embalagem (conserva; pode incluir o líquido).",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia",
+    "preco": 122.41,
+    "url": "https://www.santaluzia.com.br/azeitona-preta-azapa-sem-caroco-colheita-verde-580g-3122883/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG030",
+  "nome": "Azeitona preta em rodela",
+  "preco": 71.25,
+  "unidade": "kg",
+  "fonte": "Casa Santa Luzia — https://www.santaluzia.com.br/azeitonas-pretas-em-conserva-fatiadas-la-violetera-320g-602604/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Azeitonas Pretas Em Conserva Fatiadas La Violetera 320g. Fatiada, 320 g. Peso declarado na embalagem (conserva; pode incluir o líquido). Preço cheio não reconfirmado na segunda consulta.",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia",
+    "preco": 71.25,
+    "url": "https://www.santaluzia.com.br/azeitonas-pretas-em-conserva-fatiadas-la-violetera-320g-602604/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG031",
+  "nome": "Azeitona preta sem caroço",
+  "preco": 109.43,
+  "unidade": "kg",
+  "fonte": "Mambo — https://www.mambo.com.br/azeitona-preta-sem-caroco-iliada-370g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Azeitona Preta sem Caroço Iliada 370g. 370 g. Peso declarado na embalagem (conserva; pode incluir o líquido).",
+  "cotacoes": [
+   {
+    "loja": "Mambo",
+    "preco": 109.43,
+    "url": "https://www.mambo.com.br/azeitona-preta-sem-caroco-iliada-370g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG033",
+  "nome": "Azeitona verde em rodela",
+  "preco": 28.5,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/azeitona-verde-rainha-fatiada-91624/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Azeitona Verde Rainha Fatiada 1,8kg. Fatiada, balde de 1,8 kg. Peso declarado na embalagem (conserva; pode incluir o líquido).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 28.5,
+    "url": "https://www.atacadao.com.br/azeitona-verde-rainha-fatiada-91624/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG034",
+  "nome": "Azeitona verde sem caroço",
+  "preco": 32.14,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/azeitona-verde-rainha-sem-caroco-91579/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Azeitona Verde Rainha Sem Caroço 1,8kg. Balde de 1,8 kg. Peso declarado na embalagem (conserva; pode incluir o líquido).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 32.14,
+    "url": "https://www.atacadao.com.br/azeitona-verde-rainha-sem-caroco-91579/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG036",
+  "nome": "Batata Lays",
+  "preco": 116.65,
+  "unidade": "kg",
+  "fonte": "Mambo — https://www.mambo.com.br/batata-frita-classica-lays-257g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Batata Frita Clássica Lays 257g. Lays Clássica, pacote de 257 g.",
+  "cotacoes": [
+   {
+    "loja": "Mambo",
+    "preco": 116.65,
+    "url": "https://www.mambo.com.br/batata-frita-classica-lays-257g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG037",
+  "nome": "Batata palha",
+  "preco": 26.76,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/batata-palha-qdlicia-69953/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Batata Palha QDlícia Tradicional 1kg. Pacote de 1 kg.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 26.76,
+    "url": "https://www.atacadao.com.br/batata-palha-qdlicia-69953/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG038",
+  "nome": "Batata roxa chips",
+  "preco": 254.74,
+  "unidade": "kg",
+  "fonte": "Mambo — https://www.mambo.com.br/chips-de-batata-doce-roxa-roots-to-go-45g/p | Casa Santa Luzia — https://www.santaluzia.com.br/chips-de-batata-doce-roxa-roots-to-go--45g-3200469/p | Varanda — https://www.varanda.com.br/chips-de-batata-doce-roxa-roots-to-go-45g-7898557010169/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Produto cotado: Chips de Batata-Doce Roxa Roots To Go 45g. Chips de batata-doce roxa, pacote de 45 g. Só encontrado em embalagem pequena; o preço por kg fica distorcido. Média de 3 lojas para o mesmo produto.",
+  "cotacoes": [
+   {
+    "loja": "Mambo",
+    "preco": 233.11,
+    "url": "https://www.mambo.com.br/chips-de-batata-doce-roxa-roots-to-go-45g/p"
+   },
+   {
+    "loja": "Casa Santa Luzia",
+    "preco": 288.89,
+    "url": "https://www.santaluzia.com.br/chips-de-batata-doce-roxa-roots-to-go--45g-3200469/p"
+   },
+   {
+    "loja": "Varanda",
+    "preco": 242.22,
+    "url": "https://www.varanda.com.br/chips-de-batata-doce-roxa-roots-to-go-45g-7898557010169/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG039",
+  "nome": "Bicarbonato de sódio",
+  "preco": 19.38,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/bicorbonato-de-sodio-kisabor-61342/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Bicarbonato de Sódio Kisabor 500g. Pacote de 500 g.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 19.38,
+    "url": "https://www.atacadao.com.br/bicorbonato-de-sodio-kisabor-61342/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG041",
+  "nome": "Caldo de legumes em pó",
+  "preco": 19.09,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/caldo-sazon-legumes-41017/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Caldo Sazón Legumes 1,100kg. Pacote de 1,1 kg.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 19.09,
+    "url": "https://www.atacadao.com.br/caldo-sazon-legumes-41017/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG042",
+  "nome": "Canela em pau",
+  "preco": 82.6,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio — https://www.lojasantoantonio.com.br/103008-canela-em-pau-150g-nossa-cria/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Canela Em Pau 150g NOSSA CRIA. Pacote de 150 g.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio",
+    "preco": 82.6,
+    "url": "https://www.lojasantoantonio.com.br/103008-canela-em-pau-150g-nossa-cria/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG043",
+  "nome": "Canela em pó",
+  "preco": 35.98,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio — https://www.lojasantoantonio.com.br/canela-em-po-100-pura-500g-nossa-cria/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Canela em Pó Pura 500g NOSSA CRIA. Pacote de 500 g.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio",
+    "preco": 35.98,
+    "url": "https://www.lojasantoantonio.com.br/canela-em-po-100-pura-500g-nossa-cria/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG044",
+  "nome": "Cardamomo",
+  "preco": 599.8,
+  "unidade": "kg",
+  "fonte": "Zona Cerealista Online — https://zonacerealista.com.br/products/cardamomo-em-graos-com-laudo-tecnico",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Cardamomo em grãos [Cardamomo em grãos (Granel 50g)]. Em grãos (bagas), a granel 50 g.",
+  "cotacoes": [
+   {
+    "loja": "Zona Cerealista Online",
+    "preco": 599.8,
+    "url": "https://zonacerealista.com.br/products/cardamomo-em-graos-com-laudo-tecnico"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG045",
+  "nome": "Castanha de caju",
+  "preco": 123.18,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio — https://www.lojasantoantonio.com.br/23506-castanha-de-caju-500g-nossa-cria/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Castanha de Caju Torrada 500g NOSSA CRIA. Torrada, pacote de 500 g.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio",
+    "preco": 123.18,
+    "url": "https://www.lojasantoantonio.com.br/23506-castanha-de-caju-500g-nossa-cria/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG046",
+  "nome": "Castanha do pará",
+  "preco": 127.95,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/castanha-do-para-la-violetera-sem-casca-87422/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Castanha do Pará La Violetera Sem Casca 200g. Sem casca, pacote de 200 g.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 127.95,
+    "url": "https://www.atacadao.com.br/castanha-do-para-la-violetera-sem-casca-87422/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG047",
+  "nome": "Cebola crispy",
+  "preco": 145,
+  "unidade": "kg",
+  "fonte": "Casa Santa Luzia — https://www.santaluzia.com.br/cebola-frita-crispy-casa-santa-luzia---120g-1513524/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Cebola Frita Crispy Casa Santa Luzia - 120g. Cebola frita crispy, 120 g.",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia",
+    "preco": 145,
+    "url": "https://www.santaluzia.com.br/cebola-frita-crispy-casa-santa-luzia---120g-1513524/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG048",
+  "nome": "Cereja marrasquino",
+  "preco": 57.14,
+  "unidade": "kg",
+  "fonte": "Casa Santa Luzia — https://www.santaluzia.com.br/cereja-em-calda-sabor-marrasquino-tozzi-210g-1083694/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Cereja em Calda Sabor Marrasquino Tozzi 210g. Vidro de 210 g. Peso declarado na embalagem (conserva; pode incluir o líquido).",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia",
+    "preco": 57.14,
+    "url": "https://www.santaluzia.com.br/cereja-em-calda-sabor-marrasquino-tozzi-210g-1083694/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG050",
+  "nome": "Chimichurri seco",
+  "preco": 182.22,
+  "unidade": "kg",
+  "fonte": "Casa Santa Luzia — https://www.santaluzia.com.br/chimichurri-br-spices-180g--1156012/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Chimichurri BR Spices 180g. Pote de 180 g.",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia",
+    "preco": 182.22,
+    "url": "https://www.santaluzia.com.br/chimichurri-br-spices-180g--1156012/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG051",
+  "nome": "Chips de raízes",
+  "preco": 189,
+  "unidade": "kg",
+  "fonte": "Varanda — https://www.varanda.com.br/chips-de-mandioca-e-batata-doce-roots-to-go-100g-7898557010053/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Chips de Mandioca e Batata Doce Roots To Go 100g. Chips de mandioca e batata-doce, 100 g (produto parecido; \"raízes\" não especifica quais).",
+  "cotacoes": [
+   {
+    "loja": "Varanda",
+    "preco": 189,
+    "url": "https://www.varanda.com.br/chips-de-mandioca-e-batata-doce-roots-to-go-100g-7898557010053/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG053",
+  "nome": "Cominho em grãos",
+  "preco": 49.96,
+  "unidade": "kg",
+  "fonte": "Zona Cerealista Online — https://zonacerealista.com.br/products/cominho-em-graos-com-laudo-tecnico",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Cominho em Grãos [Cominho em Grãos (Granel 250g)]. A granel 250 g. Em oferta no dia da consulta (Zona Cerealista Online: R$ 11,89 a embalagem); usado o preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Zona Cerealista Online",
+    "preco": 49.96,
+    "url": "https://zonacerealista.com.br/products/cominho-em-graos-com-laudo-tecnico"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG054",
+  "nome": "Cominho em pó",
+  "preco": 29.96,
+  "unidade": "kg",
+  "fonte": "Zona Cerealista Online — https://zonacerealista.com.br/products/cominho-moido-puro-com-laudo-tecnico",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Cominho Moído Puro [Cominho Moído Puro (Granel 250g)]. A granel 250 g. Em oferta no dia da consulta (Zona Cerealista Online: R$ 7,09 a embalagem); usado o preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Zona Cerealista Online",
+    "preco": 29.96,
+    "url": "https://zonacerealista.com.br/products/cominho-moido-puro-com-laudo-tecnico"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG055",
+  "nome": "Concentrado de maracuja (Maguary)",
+  "preco": 27.52,
+  "unidade": "L",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/suco-concentrado-maguary-maracuja-pet-com-500ml-3369/p | Mambo — https://www.mambo.com.br/suco-de-maracuja-concentrado-maguary-500ml/p | Oba Hortifruti — https://www.obahortifruti.com.br/suco-de-maracuja-concentrado-maguary-500-ml/p | Varanda — https://www.varanda.com.br/suco-concentrado-de-maracuja-maguary-500ml-7896000555359/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Suco Concentrado Maguary Maracujá 500ml. Garrafa de 500 ml de suco concentrado. Em oferta no dia da consulta (Mambo: R$ 10,99 a embalagem); usado o preço cheio. Média de 4 lojas para o mesmo produto.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 16.32,
+    "url": "https://www.atacadao.com.br/suco-concentrado-maguary-maracuja-pet-com-500ml-3369/p"
+   },
+   {
+    "loja": "Mambo",
+    "preco": 27.96,
+    "url": "https://www.mambo.com.br/suco-de-maracuja-concentrado-maguary-500ml/p"
+   },
+   {
+    "loja": "Oba Hortifruti",
+    "preco": 29.98,
+    "url": "https://www.obahortifruti.com.br/suco-de-maracuja-concentrado-maguary-500-ml/p"
+   },
+   {
+    "loja": "Varanda",
+    "preco": 35.8,
+    "url": "https://www.varanda.com.br/suco-concentrado-de-maracuja-maguary-500ml-7896000555359/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG056",
+  "nome": "Corante de paella",
+  "preco": 3220,
+  "unidade": "kg",
+  "fonte": "Mambo — https://www.mambo.com.br/tempero-especial-para-paella-com-acafrao-sem-gluten-el-avion-9g/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Produto cotado: Tempero Especial para Paella com Açafrão Sem Glúten El Avion 9g. Tempero/corante para paella com açafrão em sachês (9 g). Só encontrado em embalagem pequena; o preço por kg fica distorcido.",
+  "cotacoes": [
+   {
+    "loja": "Mambo",
+    "preco": 3220,
+    "url": "https://www.mambo.com.br/tempero-especial-para-paella-com-acafrao-sem-gluten-el-avion-9g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG057",
+  "nome": "Corante laranja",
+  "preco": 114.83,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio — https://www.lojasantoantonio.com.br/91324-corante-liquid-gel-laranja-60g-iceberg/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Produto cotado: Corante Liquid Gel Laranja 60g ICEBERG. Tipo de corante não especificado no nome; usado corante em gel (peso declarado). Corante líquido é vendido em ml e não dá para converter em kg sem chutar.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio",
+    "preco": 114.83,
+    "url": "https://www.lojasantoantonio.com.br/91324-corante-liquid-gel-laranja-60g-iceberg/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG058",
+  "nome": "Corante verde",
+  "preco": 114.83,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio — https://www.lojasantoantonio.com.br/91335-corante-liquid-gel-verde-limao-60g-iceberg/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Produto cotado: Corante Liquid Gel Verde Limão 60g ICEBERG. Tipo de corante não especificado no nome; usado corante em gel (peso declarado). Corante líquido é vendido em ml e não dá para converter em kg sem chutar. Cor: verde-limão.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio",
+    "preco": 114.83,
+    "url": "https://www.lojasantoantonio.com.br/91335-corante-liquid-gel-verde-limao-60g-iceberg/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG059",
+  "nome": "Corante vermelho",
+  "preco": 116.5,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio — https://www.lojasantoantonio.com.br/191672-corante-soft-gel-azul-60g-fab/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Produto cotado: Corante Soft Gel Vermelho 60G FAB. Tipo de corante não especificado no nome; usado corante em gel (peso declarado). Corante líquido é vendido em ml e não dá para converter em kg sem chutar.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio",
+    "preco": 116.5,
+    "url": "https://www.lojasantoantonio.com.br/191672-corante-soft-gel-azul-60g-fab/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG060",
+  "nome": "Couscous marroquino",
+  "preco": 47.6,
+  "unidade": "kg",
+  "fonte": "Casa Santa Luzia — https://www.santaluzia.com.br/couscous-marroquino-divella-500g-542245/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Couscous Marroquino Divella 500g. Pacote de 500 g.",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia",
+    "preco": 47.6,
+    "url": "https://www.santaluzia.com.br/couscous-marroquino-divella-500g-542245/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG061",
+  "nome": "Cravo-da-Índia",
+  "preco": 149.96,
+  "unidade": "kg",
+  "fonte": "Zona Cerealista Online — https://zonacerealista.com.br/products/cravo-da-india-com-laudo-tecnico",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Cravo da Índia [Cravo Da Índia (Granel 250g)]. Inteiro, a granel 250 g. Em oferta no dia da consulta (Zona Cerealista Online: R$ 35,59 a embalagem); usado o preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Zona Cerealista Online",
+    "preco": 149.96,
+    "url": "https://zonacerealista.com.br/products/cravo-da-india-com-laudo-tecnico"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG062",
+  "nome": "Creme de cebola em pó",
+  "preco": 29.7,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/creme-de-cebola-apti-87920/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Creme de Cebola Apti 1,01kg. Pacote de 1,01 kg.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 29.7,
+    "url": "https://www.atacadao.com.br/creme-de-cebola-apti-87920/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG064",
+  "nome": "Curry",
+  "preco": 39.96,
+  "unidade": "kg",
+  "fonte": "Zona Cerealista Online — https://zonacerealista.com.br/products/curry-com-laudo-tecnico",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Curry Tempero Indiano [Curry (Granel 250g)]. A granel 250 g. Em oferta no dia da consulta (Zona Cerealista Online: R$ 9,49 a embalagem); usado o preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Zona Cerealista Online",
+    "preco": 39.96,
+    "url": "https://zonacerealista.com.br/products/curry-com-laudo-tecnico"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG065",
+  "nome": "Damasco",
+  "preco": 164.5,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/damasco-la-violetera-seco-turco-87419/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Damasco La Violetera Seco Turco 200g. Damasco seco turco, 200 g.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 164.5,
+    "url": "https://www.atacadao.com.br/damasco-la-violetera-seco-turco-87419/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG066",
+  "nome": "Doritos",
+  "preco": 16.99,
+  "unidade": "und",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/salgadinho-doritos-elma-chips-queijo-nacho-14923/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Produto cotado: Salgadinho Elma Chips Doritos Queijo Nacho 257g. Tamanho do pacote não definido na lista; preço do pacote de 257 g (Queijo Nacho).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 16.99,
+    "url": "https://www.atacadao.com.br/salgadinho-doritos-elma-chips-queijo-nacho-14923/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG068",
+  "nome": "Farfalle",
+  "preco": 19.78,
+  "unidade": "kg",
+  "fonte": "Mambo — https://www.mambo.com.br/macarrao-farfalle-las-acacias-500g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Macarrão Farfalle Las Acacias 500g. Pacote de 500 g. Em oferta no dia da consulta (Mambo: R$ 6,59 a embalagem); usado o preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Mambo",
+    "preco": 19.78,
+    "url": "https://www.mambo.com.br/macarrao-farfalle-las-acacias-500g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG069",
+  "nome": "Farinha de macarrão",
+  "preco": 18.42,
+  "unidade": "kg",
+  "fonte": "Casa Santa Luzia — https://www.santaluzia.com.br/farinha-de-trigo-00-la-molisana-1kg--1099612/p | Mambo — https://www.mambo.com.br/farinha-de-trigo-00-la-molisana-1kg/p | Oba Hortifruti — https://www.obahortifruti.com.br/farinha-de-trigo-italiana-la-molisana-1-kg/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Produto cotado: Farinha de Trigo 00 La Molisana – 1kg. Nome ambíguo; interpretado como farinha de trigo tipo 00 (para massas). Em oferta no dia da consulta (Oba Hortifruti: R$ 14,99 a embalagem); usado o preço cheio. Média de 3 lojas para o mesmo produto.",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia",
+    "preco": 17.3,
+    "url": "https://www.santaluzia.com.br/farinha-de-trigo-00-la-molisana-1kg--1099612/p"
+   },
+   {
+    "loja": "Mambo",
+    "preco": 17.98,
+    "url": "https://www.mambo.com.br/farinha-de-trigo-00-la-molisana-1kg/p"
+   },
+   {
+    "loja": "Oba Hortifruti",
+    "preco": 19.99,
+    "url": "https://www.obahortifruti.com.br/farinha-de-trigo-italiana-la-molisana-1-kg/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG070",
+  "nome": "Farinha de mandioca",
+  "preco": 3.79,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/farinha-de-mandioca-bellabono-branca-especial-pacote-com-1kg-77417/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Farinha de Mandioca Bellabono Branca Especial 1kg.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 3.79,
+    "url": "https://www.atacadao.com.br/farinha-de-mandioca-bellabono-branca-especial-pacote-com-1kg-77417/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG071",
+  "nome": "Farinha de rosca",
+  "preco": 9.8,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/farinha-de-rosca-orquidea-pacote-com-5kg-80458/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Farinha de Rosca Orquídea 5kg. Pacote de 5 kg.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 9.8,
+    "url": "https://www.atacadao.com.br/farinha-de-rosca-orquidea-pacote-com-5kg-80458/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG072",
+  "nome": "Farinha de tempurá",
+  "preco": 65.96,
+  "unidade": "kg",
+  "fonte": "Mambo — https://www.mambo.com.br/farinha-tempurako-karui-500g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Farinha Tempurako Karui 500g. Pacote de 500 g.",
+  "cotacoes": [
+   {
+    "loja": "Mambo",
+    "preco": 65.96,
+    "url": "https://www.mambo.com.br/farinha-tempurako-karui-500g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG073",
+  "nome": "Farinha de trigo",
+  "preco": 2.79,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/farinha-de-trigo-margarida-tipo-1-82608/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Farinha de Trigo Margarida Tipo 1 1kg.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 2.79,
+    "url": "https://www.atacadao.com.br/farinha-de-trigo-margarida-tipo-1-82608/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG074",
+  "nome": "Farinha panko",
+  "preco": 19.89,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/farinha-orquidea-panko-80460/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Farinha Orquídea Panko 1kg. Pacote de 1 kg.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 19.89,
+    "url": "https://www.atacadao.com.br/farinha-orquidea-panko-80460/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG075",
+  "nome": "Fava de baunilha",
+  "preco": 49.99,
+  "unidade": "und",
+  "fonte": "Oba Hortifruti — https://www.obahortifruti.com.br/fava-de-baunilha-oba-bem-querer-1-unidade/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Fava de Baunilha Oba Bem Querer 1 Unidade. Embalagem com 1 fava. Embalagens vendidas por peso (2 g) saem perto de R$ 30.",
+  "cotacoes": [
+   {
+    "loja": "Oba Hortifruti",
+    "preco": 49.99,
+    "url": "https://www.obahortifruti.com.br/fava-de-baunilha-oba-bem-querer-1-unidade/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG076",
+  "nome": "Feijão carioca",
+  "preco": 7.89,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/feijao-carioca-canaa-tipo-1-17954/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Feijão Carioca Canaã Tipo 1 1kg.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 7.89,
+    "url": "https://www.atacadao.com.br/feijao-carioca-canaa-tipo-1-17954/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG077",
+  "nome": "Feijão de corda",
+  "preco": 7.59,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/feijao-de-corda-kicaldo-tipo-1-10835/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Feijão de Corda Kicaldo Tipo 1 1kg.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 7.59,
+    "url": "https://www.atacadao.com.br/feijao-de-corda-kicaldo-tipo-1-10835/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG078",
+  "nome": "Feijão fradinho",
+  "preco": 6.39,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/feijao-fradinho-dular-tipo-1-pacote-com-1kg-41426/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Feijão Fradinho Dular Tipo 1 1kg.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 6.39,
+    "url": "https://www.atacadao.com.br/feijao-fradinho-dular-tipo-1-pacote-com-1kg-41426/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG079",
+  "nome": "Flor de Sal",
+  "preco": 55.96,
+  "unidade": "kg",
+  "fonte": "Zona Cerealista Online — https://zonacerealista.com.br/products/flor-de-sal-granel-250g",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Flor de Sal (Granel 250g). A granel 250 g. Em oferta no dia da consulta (Zona Cerealista Online: R$ 9,99 a embalagem); usado o preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Zona Cerealista Online",
+    "preco": 55.96,
+    "url": "https://zonacerealista.com.br/products/flor-de-sal-granel-250g"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG081",
+  "nome": "Fusilli",
+  "preco": 14.1,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/macarrao-grano-duro-petybon-fusilli-pacote-com-500g-17964/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Macarrão Grano Duro Petybon Fusilli 500g. Pacote de 500 g.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 14.1,
+    "url": "https://www.atacadao.com.br/macarrao-grano-duro-petybon-fusilli-pacote-com-500g-17964/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG083",
+  "nome": "Gelatina sem sabor em pó",
+  "preco": 159.96,
+  "unidade": "kg",
+  "fonte": "Zona Cerealista Online — https://zonacerealista.com.br/products/gelatina-natural-sem-sabor-em-po-granel-250g",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Gelatina Natural Sem Sabor em Pó (Granel 250g). A granel 250 g. Em oferta no dia da consulta (Zona Cerealista Online: R$ 29,99 a embalagem); usado o preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Zona Cerealista Online",
+    "preco": 159.96,
+    "url": "https://zonacerealista.com.br/products/gelatina-natural-sem-sabor-em-po-granel-250g"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG084",
+  "nome": "Geléia de damasco",
+  "preco": 55.21,
+  "unidade": "kg",
+  "fonte": "Mambo — https://www.mambo.com.br/geleia-de-damasco-crescenti-380g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Geleia de Damasco Crescenti 380g. Vidro de 380 g.",
+  "cotacoes": [
+   {
+    "loja": "Mambo",
+    "preco": 55.21,
+    "url": "https://www.mambo.com.br/geleia-de-damasco-crescenti-380g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG085",
+  "nome": "Geléia de framboesa",
+  "preco": 115.81,
+  "unidade": "kg",
+  "fonte": "Mambo — https://www.mambo.com.br/geleia-de-framboesa-classic-queensberry-320g/p | Casa Santa Luzia — https://www.santaluzia.com.br/geleia-queensberry-de-framboesa-320g--509906/p | Varanda — https://www.varanda.com.br/geleia-de-framboesa-queensberry-320g-7896214532405/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Geleia de Framboesa Classic Queensberry 320g. Vidro de 320 g. Em oferta no dia da consulta (Mambo: R$ 25,98 a embalagem); usado o preço cheio. Média de 3 lojas para o mesmo produto.",
+  "cotacoes": [
+   {
+    "loja": "Mambo",
+    "preco": 121.81,
+    "url": "https://www.mambo.com.br/geleia-de-framboesa-classic-queensberry-320g/p"
+   },
+   {
+    "loja": "Casa Santa Luzia",
+    "preco": 100.94,
+    "url": "https://www.santaluzia.com.br/geleia-queensberry-de-framboesa-320g--509906/p"
+   },
+   {
+    "loja": "Varanda",
+    "preco": 124.69,
+    "url": "https://www.varanda.com.br/geleia-de-framboesa-queensberry-320g-7896214532405/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG086",
+  "nome": "Geléia de gengibre",
+  "preco": 90.75,
+  "unidade": "kg",
+  "fonte": "Casa Santa Luzia — https://www.santaluzia.com.br/geleia-de-gengibre-companhia-das-ervas-260g-677612/p | Mambo — https://www.mambo.com.br/geleia-de-gengibre-cia-das-ervas-260g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Geleia de Gengibre Companhia das Ervas 260g. Vidro de 260 g. Média de 2 lojas para o mesmo produto.",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia",
+    "preco": 83.46,
+    "url": "https://www.santaluzia.com.br/geleia-de-gengibre-companhia-das-ervas-260g-677612/p"
+   },
+   {
+    "loja": "Mambo",
+    "preco": 98.04,
+    "url": "https://www.mambo.com.br/geleia-de-gengibre-cia-das-ervas-260g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG087",
+  "nome": "Geléia de menta com hortelã",
+  "preco": 96.96,
+  "unidade": "kg",
+  "fonte": "Casa Santa Luzia — https://www.santaluzia.com.br/geleia-agridoce-de-menta-com-hortela-queensberry-320g--776300/p | Mambo — https://www.mambo.com.br/geleia-de-menta-com-hortela-gourmet-queensberry-320g/p | Varanda — https://www.varanda.com.br/geleia-de-menta-e-hortela-queensberry-320g-7896214532948/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Geleia Agridoce de Menta com Hortelã QueensBerry 320g. Vidro de 320 g. Média de 3 lojas para o mesmo produto.",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia",
+    "preco": 91.25,
+    "url": "https://www.santaluzia.com.br/geleia-agridoce-de-menta-com-hortela-queensberry-320g--776300/p"
+   },
+   {
+    "loja": "Mambo",
+    "preco": 106.19,
+    "url": "https://www.mambo.com.br/geleia-de-menta-com-hortela-gourmet-queensberry-320g/p"
+   },
+   {
+    "loja": "Varanda",
+    "preco": 93.44,
+    "url": "https://www.varanda.com.br/geleia-de-menta-e-hortela-queensberry-320g-7896214532948/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG088",
+  "nome": "Geléia de laranja",
+  "preco": 55.21,
+  "unidade": "kg",
+  "fonte": "Mambo — https://www.mambo.com.br/geleia-de-laranja-crescenti-380g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Geleia de Laranja Crescenti 380g. Vidro de 380 g.",
+  "cotacoes": [
+   {
+    "loja": "Mambo",
+    "preco": 55.21,
+    "url": "https://www.mambo.com.br/geleia-de-laranja-crescenti-380g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG089",
+  "nome": "Geléia de pimenta vermelha",
+  "preco": 91.86,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/geleia-queensberry-pimenta-vermelha-vidro-com-320g-49374/p | Mambo — https://www.mambo.com.br/geleia-de-pimenta-vermelha-gourmet-queensberry-320g/p | Casa Santa Luzia — https://www.santaluzia.com.br/geleia-agridoce-de-pimenta-vermelha-queensberry-320g--776327/p | Oba Hortifruti — https://www.obahortifruti.com.br/geleia-de-pimenta-vermelha-gourmet-queensberry-320-g/p | Varanda — https://www.varanda.com.br/geleia-de-pimenta-vermelha-queensberry-320g-1856071/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Geleia Queensberry Pimenta vermelha 320g. Vidro de 320 g. Média de 5 lojas para o mesmo produto.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 49.69,
+    "url": "https://www.atacadao.com.br/geleia-queensberry-pimenta-vermelha-vidro-com-320g-49374/p"
+   },
+   {
+    "loja": "Mambo",
+    "preco": 106.19,
+    "url": "https://www.mambo.com.br/geleia-de-pimenta-vermelha-gourmet-queensberry-320g/p"
+   },
+   {
+    "loja": "Casa Santa Luzia",
+    "preco": 91.25,
+    "url": "https://www.santaluzia.com.br/geleia-agridoce-de-pimenta-vermelha-queensberry-320g--776327/p"
+   },
+   {
+    "loja": "Oba Hortifruti",
+    "preco": 109.34,
+    "url": "https://www.obahortifruti.com.br/geleia-de-pimenta-vermelha-gourmet-queensberry-320-g/p"
+   },
+   {
+    "loja": "Varanda",
+    "preco": 102.81,
+    "url": "https://www.varanda.com.br/geleia-de-pimenta-vermelha-queensberry-320g-1856071/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG090",
+  "nome": "Gergelim preto",
+  "preco": 55.98,
+  "unidade": "kg",
+  "fonte": "Zona Cerealista Online — https://zonacerealista.com.br/products/gergelim-preto-granel-500g",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Gergelim Preto (Granel 500g). A granel 500 g. Em oferta no dia da consulta (Zona Cerealista Online: R$ 26,99 a embalagem); usado o preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Zona Cerealista Online",
+    "preco": 55.98,
+    "url": "https://zonacerealista.com.br/products/gergelim-preto-granel-500g"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG091",
+  "nome": "Gordura vegetal",
+  "preco": 12.34,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/gordura-vegetal-coamo-fry-400-balde-com-14-5kg-84467/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Gordura Vegetal Coamo FRY 400 14,5kg. Balde de 14,5 kg.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 12.34,
+    "url": "https://www.atacadao.com.br/gordura-vegetal-coamo-fry-400-balde-com-14-5kg-84467/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG092",
+  "nome": "Grão de bico",
+  "preco": 20.78,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/grao-de-bico-kicaldo-61432/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Grão-de-Bico Kicaldo 500g. Grão seco, pacote de 500 g.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 20.78,
+    "url": "https://www.atacadao.com.br/grao-de-bico-kicaldo-61432/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG093",
+  "nome": "Halls de cereja",
+  "preco": 1.26,
+  "unidade": "und",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/bala-halls-cereja-78698/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Bala Halls Cereja 3 un. Embalagem com 3 unidades; preço dividido por 3.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 1.26,
+    "url": "https://www.atacadao.com.br/bala-halls-cereja-78698/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG094",
+  "nome": "Honey Mustard",
+  "preco": 42.56,
+  "unidade": "kg",
+  "fonte": "Casa Santa Luzia — https://www.santaluzia.com.br/mostarda-com-mel-cepera-400g-3176967/p | Atacadão (site, São Paulo) — https://www.atacadao.com.br/molho-cepera-mostarda-com-mel-bisnaga-com-400g-71848/p | Mambo — https://www.mambo.com.br/mostarda-com-mel-cepera-400g/p | Varanda — https://www.varanda.com.br/mostarda-com-mel--cepera-400g-7896025803718/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Mostarda com Mel Cepêra 400g. Mostarda com mel, 400 g. Média de 4 lojas para o mesmo produto.",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia",
+    "preco": 48,
+    "url": "https://www.santaluzia.com.br/mostarda-com-mel-cepera-400g-3176967/p"
+   },
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 28.53,
+    "url": "https://www.atacadao.com.br/molho-cepera-mostarda-com-mel-bisnaga-com-400g-71848/p"
+   },
+   {
+    "loja": "Mambo",
+    "preco": 49.95,
+    "url": "https://www.mambo.com.br/mostarda-com-mel-cepera-400g/p"
+   },
+   {
+    "loja": "Varanda",
+    "preco": 43.75,
+    "url": "https://www.varanda.com.br/mostarda-com-mel--cepera-400g-7896025803718/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG095",
+  "nome": "Ketchup",
+  "preco": 8.54,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/ketchup-cepera-big-pump-bombona-com-3-5kg-23977/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Ketchup Cepêra 3,5kg. Galão de 3,5 kg.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 8.54,
+    "url": "https://www.atacadao.com.br/ketchup-cepera-big-pump-bombona-com-3-5kg-23977/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG100",
+  "nome": "Lemon pepper",
+  "preco": 55.96,
+  "unidade": "kg",
+  "fonte": "Zona Cerealista Online — https://zonacerealista.com.br/products/lemon-pepper-granel-250g",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Lemon Pepper (Granel 250g). A granel 250 g. Em oferta no dia da consulta (Zona Cerealista Online: R$ 11,99 a embalagem); usado o preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Zona Cerealista Online",
+    "preco": 55.96,
+    "url": "https://zonacerealista.com.br/products/lemon-pepper-granel-250g"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG101",
+  "nome": "Lichia em calda",
+  "preco": 74.09,
+  "unidade": "kg",
+  "fonte": "Mambo — https://www.mambo.com.br/lichia-em-caldas-tio-paco-230g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Lichia em Caldas Tio Paco 560g. Lata de 560 g. Peso declarado na embalagem (conserva; pode incluir o líquido).",
+  "cotacoes": [
+   {
+    "loja": "Mambo",
+    "preco": 74.09,
+    "url": "https://www.mambo.com.br/lichia-em-caldas-tio-paco-230g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG102",
+  "nome": "Macadâmia",
+  "preco": 177.6,
+  "unidade": "kg",
+  "fonte": "Casa Santa Luzia — https://www.santaluzia.com.br/macadamia-tipo-1-natural-bela-vista-500g-3062163/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Macadâmia Tipo 1 Natural Bela Vista 500g. Natural, 500 g.",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia",
+    "preco": 177.6,
+    "url": "https://www.santaluzia.com.br/macadamia-tipo-1-natural-bela-vista-500g-3062163/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG104",
+  "nome": "Maionese",
+  "preco": 8,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/maionese-julieta-pouch-com-2kg-83910/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Maionese Julieta 2kg. Balde de 2 kg.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 8,
+    "url": "https://www.atacadao.com.br/maionese-julieta-pouch-com-2kg-83910/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG105",
+  "nome": "Mandiopan",
+  "preco": 151.25,
+  "unidade": "kg",
+  "fonte": "Casa Santa Luzia — https://www.santaluzia.com.br/mandiopa-natural-80g-724670/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Mandiopã Natural 80g. Pacote de 80 g.",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia",
+    "preco": 151.25,
+    "url": "https://www.santaluzia.com.br/mandiopa-natural-80g-724670/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG106",
+  "nome": "Manteiga de garrafa",
+  "preco": 90.55,
+  "unidade": "kg",
+  "fonte": "Mambo — https://www.mambo.com.br/manteiga-de-garrafa-sertanorte-450g/p | Casa Santa Luzia — https://www.santaluzia.com.br/manteiga-de-garrafa-sertanorte---450g-1228765/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Manteiga de Garrafa Sertanorte 450g. Garrafa de 450 g. Média de 2 lojas para o mesmo produto.",
+  "cotacoes": [
+   {
+    "loja": "Mambo",
+    "preco": 87.76,
+    "url": "https://www.mambo.com.br/manteiga-de-garrafa-sertanorte-450g/p"
+   },
+   {
+    "loja": "Casa Santa Luzia",
+    "preco": 93.33,
+    "url": "https://www.santaluzia.com.br/manteiga-de-garrafa-sertanorte---450g-1228765/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG107",
+  "nome": "Mel",
+  "preco": 40.18,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/mel-baldoni-pet-com-1-1kg-78124/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Mel Baldoni 1,1kg. Pote de 1,1 kg.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 40.18,
+    "url": "https://www.atacadao.com.br/mel-baldoni-pet-com-1-1kg-78124/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG108",
+  "nome": "Melaço de cana",
+  "preco": 27.6,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/melado-de-cana-dacolonia-68792/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Melado de Cana DaColônia 250g. Vendido como \"melado de cana\", 250 g.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 27.6,
+    "url": "https://www.atacadao.com.br/melado-de-cana-dacolonia-68792/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG109",
+  "nome": "Milho em lata",
+  "preco": 15.75,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/milho-verde-oderich-lata-com-2kg-79219/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Milho Verde Oderich 2kg. Lata de 2 kg. Peso declarado na embalagem (conserva; pode incluir o líquido).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 15.75,
+    "url": "https://www.atacadao.com.br/milho-verde-oderich-lata-com-2kg-79219/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG110",
+  "nome": "Mini cone de 5cm",
+  "preco": 104.67,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio — https://www.lojasantoantonio.com.br/casquinha-mini-cone-105g-com-14-un-marvi-31217/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Casquinha Mini Cone 105g com 14 un MARVI. Casquinha mini cone, 105 g com 14 unidades; tamanho de 5 cm não confirmado na página.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio",
+    "preco": 104.67,
+    "url": "https://www.lojasantoantonio.com.br/casquinha-mini-cone-105g-com-14-un-marvi-31217/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG112",
+  "nome": "Mix de pimentas em grãos",
+  "preco": 483,
+  "unidade": "kg",
+  "fonte": "Mambo — https://www.mambo.com.br/mix-de-pimentas-terra-rica-60g/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Produto cotado: Mix de Pimentas Terra Rica 60g. Pacote de 60 g. Só encontrado em embalagem pequena; o preço por kg fica distorcido. Em oferta no dia da consulta (Mambo: R$ 21,98 a embalagem); usado o preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Mambo",
+    "preco": 483,
+    "url": "https://www.mambo.com.br/mix-de-pimentas-terra-rica-60g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG113",
+  "nome": "Mix Ervas - Tomilho, Alecrim, Manjericão e Oregano",
+  "preco": 69.9,
+  "unidade": "kg",
+  "fonte": "Zona Cerealista Online — https://zonacerealista.com.br/products/ervas-finas-granel-100g",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Produto cotado: Tempero de Ervas Finas Desidratadas (Granel 100g). Produto parecido: tempero de ervas finas desidratadas a granel (a mistura exata tomilho/alecrim/manjericão/orégano não foi encontrada). Em oferta no dia da consulta (Zona Cerealista Online: R$ 5,99 a embalagem); usado o preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Zona Cerealista Online",
+    "preco": 69.9,
+    "url": "https://zonacerealista.com.br/products/ervas-finas-granel-100g"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG114",
+  "nome": "Molho barbecue",
+  "preco": 7.89,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/molho-barbecue-d-ajuda-2367/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Molho Barbecue D'ajuda 3,6kg. Galão de 3,6 kg.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 7.89,
+    "url": "https://www.atacadao.com.br/molho-barbecue-d-ajuda-2367/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG115",
+  "nome": "Molho inglês",
+  "preco": 7.42,
+  "unidade": "L",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/molho-ingles-cepera-30014/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Molho Inglês Cepêra 1,01L. Garrafa de 1,01 L.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 7.42,
+    "url": "https://www.atacadao.com.br/molho-ingles-cepera-30014/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG116",
+  "nome": "Mostarda ancienne",
+  "preco": 101.4,
+  "unidade": "kg",
+  "fonte": "Mambo — https://www.mambo.com.br/mostarda-francesa-dijon-a-lancienne-bouton-dor-350g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Mostarda Francesa Dijon à L'Ancienne Bouton d'Or 350g. Mostarda Dijon à l'ancienne, 350 g. Em oferta no dia da consulta (Mambo: R$ 24,98 a embalagem); usado o preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Mambo",
+    "preco": 101.4,
+    "url": "https://www.mambo.com.br/mostarda-francesa-dijon-a-lancienne-bouton-dor-350g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG117",
+  "nome": "Mostarda dijon",
+  "preco": 94.63,
+  "unidade": "kg",
+  "fonte": "Mambo — https://www.mambo.com.br/mostarda-dijon-cepera-190g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Mostarda Dijon Cepêra 190g. Vidro de 190 g. Em oferta no dia da consulta (Mambo: R$ 12,98 a embalagem); usado o preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Mambo",
+    "preco": 94.63,
+    "url": "https://www.mambo.com.br/mostarda-dijon-cepera-190g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG118",
+  "nome": "Nachos coloridos",
+  "preco": 113.27,
+  "unidade": "kg",
+  "fonte": "Oba Hortifruti — https://www.obahortifruti.com.br/tortilla-chips-oba-bem-querer---garytos-150-g/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Produto cotado: Tortilla Chips Oba Bem Querer & Garytos 150g. Tortilla chips comuns (não coloridos), 150 g; nachos coloridos não encontrados. Em oferta no dia da consulta (Oba Hortifruti: R$ 13,99 a embalagem); usado o preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Oba Hortifruti",
+    "preco": 113.27,
+    "url": "https://www.obahortifruti.com.br/tortilla-chips-oba-bem-querer---garytos-150-g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG119",
+  "nome": "Noz moscada",
+  "preco": 119.96,
+  "unidade": "kg",
+  "fonte": "Zona Cerealista Online — https://zonacerealista.com.br/products/noz-moscada-em-po-pura-com-laudo-tecnico",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Noz Moscada em Pó Pura [Noz Moscada Em Pó Pura (Granel 250g)]. Em pó, a granel 250 g (a lista não diz se é em pó ou inteira). Em oferta no dia da consulta (Zona Cerealista Online: R$ 28,49 a embalagem); usado o preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Zona Cerealista Online",
+    "preco": 119.96,
+    "url": "https://zonacerealista.com.br/products/noz-moscada-em-po-pura-com-laudo-tecnico"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG120",
+  "nome": "Nozes mariposa",
+  "preco": 134.98,
+  "unidade": "kg",
+  "fonte": "Zona Cerealista Online — https://zonacerealista.com.br/products/nozes-mariposa-sem-casca",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Nozes Mariposa sem Casca [Nozes Mariposa sem Casca (Granel 400g)]. A granel 400 g. Em oferta no dia da consulta (Zona Cerealista Online: R$ 51,49 a embalagem); usado o preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Zona Cerealista Online",
+    "preco": 134.98,
+    "url": "https://zonacerealista.com.br/products/nozes-mariposa-sem-casca"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG121",
+  "nome": "Óleo de canola",
+  "preco": 18.14,
+  "unidade": "L",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/oleo-de-canola-soya-60620/p | Mambo — https://www.mambo.com.br/oleo-de-canola-soya-900ml/p | Oba Hortifruti — https://www.obahortifruti.com.br/oleo-de-canola-soya-900-ml/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Óleo de Canola Soya 900ml. Garrafa de 900 ml. Em oferta no dia da consulta (Oba Hortifruti: R$ 12,49 a embalagem); usado o preço cheio. Média de 3 lojas para o mesmo produto.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 15.56,
+    "url": "https://www.atacadao.com.br/oleo-de-canola-soya-60620/p"
+   },
+   {
+    "loja": "Mambo",
+    "preco": 21.09,
+    "url": "https://www.mambo.com.br/oleo-de-canola-soya-900ml/p"
+   },
+   {
+    "loja": "Oba Hortifruti",
+    "preco": 17.77,
+    "url": "https://www.obahortifruti.com.br/oleo-de-canola-soya-900-ml/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG122",
+  "nome": "Óleo de gergelim",
+  "preco": 61,
+  "unidade": "L",
+  "fonte": "Casa Santa Luzia — https://www.santaluzia.com.br/oleo-de-gergelim-torrado-sesamo-real-1l-952303/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Óleo de Gergelim Torrado Sésamo Real 1L. Torrado, garrafa de 1 L.",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia",
+    "preco": 61,
+    "url": "https://www.santaluzia.com.br/oleo-de-gergelim-torrado-sesamo-real-1l-952303/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG123",
+  "nome": "Óleo de soja",
+  "preco": 7.88,
+  "unidade": "L",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/oleo-de-soja-coamo-67395/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Óleo de Soja Coamo 900ml. Garrafa de 900 ml.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 7.88,
+    "url": "https://www.atacadao.com.br/oleo-de-soja-coamo-67395/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG124",
+  "nome": "Orégano desidratado",
+  "preco": 49.96,
+  "unidade": "kg",
+  "fonte": "Zona Cerealista Online — https://zonacerealista.com.br/products/oregano-em-flocos-com-laudo-tecnico",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Orégano em Flocos [Orégano em Flocos (Granel 250g)]. A granel 250 g. Em oferta no dia da consulta (Zona Cerealista Online: R$ 11,89 a embalagem); usado o preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Zona Cerealista Online",
+    "preco": 49.96,
+    "url": "https://zonacerealista.com.br/products/oregano-em-flocos-com-laudo-tecnico"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG125",
+  "nome": "Ovo de codorna",
+  "preco": 46.52,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/ovo-de-codorna-em-conserva-petry-97285/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Ovo de Codorna em Conserva Petry 1,01kg. Em conserva, 1,01 kg. Peso declarado na embalagem (conserva; pode incluir o líquido).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 46.52,
+    "url": "https://www.atacadao.com.br/ovo-de-codorna-em-conserva-petry-97285/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG126",
+  "nome": "Pão de forma",
+  "preco": 22.29,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/pao-de-forma-bauducco-tradicional-82243/p | Mambo — https://www.mambo.com.br/pao-de-forma-tradicional-bauducco-390g/p | Casa Santa Luzia — https://www.santaluzia.com.br/pao-de-forma-bauducco-400g-3007480/p | Varanda — https://www.varanda.com.br/pao-de-forma-tradicional-bauducco-390g-7891962064048/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Pão de Forma Bauducco Tradicional 390g. Pacote de 390 g. Em oferta no dia da consulta (Mambo: R$ 5,99 a embalagem); usado o preço cheio. Média de 4 lojas para o mesmo produto.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 17.15,
+    "url": "https://www.atacadao.com.br/pao-de-forma-bauducco-tradicional-82243/p"
+   },
+   {
+    "loja": "Mambo",
+    "preco": 25.59,
+    "url": "https://www.mambo.com.br/pao-de-forma-tradicional-bauducco-390g/p"
+   },
+   {
+    "loja": "Casa Santa Luzia",
+    "preco": 21.03,
+    "url": "https://www.santaluzia.com.br/pao-de-forma-bauducco-400g-3007480/p"
+   },
+   {
+    "loja": "Varanda",
+    "preco": 25.38,
+    "url": "https://www.varanda.com.br/pao-de-forma-tradicional-bauducco-390g-7891962064048/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG127",
+  "nome": "Pão de forma vegano",
+  "preco": 27.31,
+  "unidade": "kg",
+  "fonte": "Oba Hortifruti — https://www.obahortifruti.com.br/pao-de-forma-integral-wickbold-450-g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Pão de Forma Integral Vegano Wickbold 450g. Pão de forma integral vegano, 450 g.",
+  "cotacoes": [
+   {
+    "loja": "Oba Hortifruti",
+    "preco": 27.31,
+    "url": "https://www.obahortifruti.com.br/pao-de-forma-integral-wickbold-450-g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG128",
+  "nome": "Páprica defumada",
+  "preco": 24.96,
+  "unidade": "kg",
+  "fonte": "Zona Cerealista Online — https://zonacerealista.com.br/products/paprica-defumada",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Páprica Defumada [Páprica Defumada (Granel 250g)]. A granel 250 g. Em oferta no dia da consulta (Zona Cerealista Online: R$ 5,89 a embalagem); usado o preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Zona Cerealista Online",
+    "preco": 24.96,
+    "url": "https://zonacerealista.com.br/products/paprica-defumada"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG129",
+  "nome": "Páprica Doce",
+  "preco": 24.96,
+  "unidade": "kg",
+  "fonte": "Zona Cerealista Online — https://zonacerealista.com.br/products/paprica-doce-em-po",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Páprica Doce em Pó [Páprica Doce em Pó (Granel 250g)]. A granel 250 g. Em oferta no dia da consulta (Zona Cerealista Online: R$ 5,89 a embalagem); usado o preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Zona Cerealista Online",
+    "preco": 24.96,
+    "url": "https://zonacerealista.com.br/products/paprica-doce-em-po"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG130",
+  "nome": "Páprica picante",
+  "preco": 24.96,
+  "unidade": "kg",
+  "fonte": "Zona Cerealista Online — https://zonacerealista.com.br/products/paprica-picante-em-po",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Páprica Picante em Pó [Páprica Picante em Pó (Granel 250g)]. A granel 250 g. Em oferta no dia da consulta (Zona Cerealista Online: R$ 5,89 a embalagem); usado o preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Zona Cerealista Online",
+    "preco": 24.96,
+    "url": "https://zonacerealista.com.br/products/paprica-picante-em-po"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG131",
+  "nome": "Penne",
+  "preco": 4.6,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/macarrao-de-semola-com-ovos-filler-penne-86150/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Macarrão de Sêmola com Ovos Filler Penne 500g. Penne de sêmola com ovos, 500 g.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 4.6,
+    "url": "https://www.atacadao.com.br/macarrao-de-semola-com-ovos-filler-penne-86150/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG132",
+  "nome": "Pessego em caldas",
+  "preco": 20.64,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/pessego-em-calda-petitosa-80358/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Pêssego em Calda Petitosa 450g. Lata de 450 g. Peso declarado na embalagem (conserva; pode incluir o líquido).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 20.64,
+    "url": "https://www.atacadao.com.br/pessego-em-calda-petitosa-80358/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG133",
+  "nome": "Picles de Pepino",
+  "preco": 23.33,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/pepino-em-conserva-da-serra-97281/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Pepino em Conserva Da Serra 300g. Pepino em conserva, 300 g. Peso declarado na embalagem (conserva; pode incluir o líquido).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 23.33,
+    "url": "https://www.atacadao.com.br/pepino-em-conserva-da-serra-97281/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG134",
+  "nome": "Pimenta calabresa",
+  "preco": 112,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/pimenta-calabresa-kodilar-sache-com-50g-14132/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Pimenta Calabresa Kodilar 50g. Pacote de 50 g.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 112,
+    "url": "https://www.atacadao.com.br/pimenta-calabresa-kodilar-sache-com-50g-14132/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG135",
+  "nome": "Pimenta do reino em grão",
+  "preco": 329.8,
+  "unidade": "kg",
+  "fonte": "Oba Hortifruti — https://www.obahortifruti.com.br/pimenta-do-reino-preta-em-graos-aroma-das-ervas-50-g/p | Varanda — https://www.varanda.com.br/pimenta-do-reino-preta-em-grao-aroma-das-ervas-50g-7898264981974/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Produto cotado: Pimenta-do-Reino Preta em Grãos Aroma das Ervas 50g. Pacote de 50 g. Só encontrado em embalagem pequena; o preço por kg fica distorcido. Média de 2 lojas para o mesmo produto.",
+  "cotacoes": [
+   {
+    "loja": "Oba Hortifruti",
+    "preco": 259.8,
+    "url": "https://www.obahortifruti.com.br/pimenta-do-reino-preta-em-graos-aroma-das-ervas-50-g/p"
+   },
+   {
+    "loja": "Varanda",
+    "preco": 399.8,
+    "url": "https://www.varanda.com.br/pimenta-do-reino-preta-em-grao-aroma-das-ervas-50g-7898264981974/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG138",
+  "nome": "Pó de beterraba",
+  "preco": 91.98,
+  "unidade": "kg",
+  "fonte": "Zona Cerealista Online — https://zonacerealista.com.br/products/beterraba-em-po-granel-500g",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Beterraba em Pó (Granel 500g). A granel 500 g.",
+  "cotacoes": [
+   {
+    "loja": "Zona Cerealista Online",
+    "preco": 91.98,
+    "url": "https://zonacerealista.com.br/products/beterraba-em-po-granel-500g"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG140",
+  "nome": "Polentina",
+  "preco": 12.99,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/polentina-quaker-8768/p | Casa Santa Luzia — https://www.santaluzia.com.br/polentina-quaker-500g--508179/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Polentina Quaker 500g. Pacote de 500 g. Média de 2 lojas para o mesmo produto.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 8.78,
+    "url": "https://www.atacadao.com.br/polentina-quaker-8768/p"
+   },
+   {
+    "loja": "Casa Santa Luzia",
+    "preco": 17.2,
+    "url": "https://www.santaluzia.com.br/polentina-quaker-500g--508179/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG141",
+  "nome": "Polvilho azedo",
+  "preco": 7.99,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/polvilho-azedo-maniva-pacote-com-1kg-32214/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Polvilho Azedo Maniva 1kg.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 7.99,
+    "url": "https://www.atacadao.com.br/polvilho-azedo-maniva-pacote-com-1kg-32214/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG142",
+  "nome": "Quinoa branca",
+  "preco": 39.98,
+  "unidade": "kg",
+  "fonte": "Zona Cerealista Online — https://zonacerealista.com.br/products/quinoa-nacional-em-graos-granel-500g",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Quinoa Nacional em Grãos (Granel 500g). Em grãos, a granel 500 g. Em oferta no dia da consulta (Zona Cerealista Online: R$ 18,49 a embalagem); usado o preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Zona Cerealista Online",
+    "preco": 39.98,
+    "url": "https://zonacerealista.com.br/products/quinoa-nacional-em-graos-granel-500g"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG143",
+  "nome": "Quinoa preta",
+  "preco": 53.98,
+  "unidade": "kg",
+  "fonte": "Zona Cerealista Online — https://zonacerealista.com.br/products/quinoa-preta-em-graos-granel-500g",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Quinoa Preta em Grãos (Granel 500g). A granel 500 g.",
+  "cotacoes": [
+   {
+    "loja": "Zona Cerealista Online",
+    "preco": 53.98,
+    "url": "https://zonacerealista.com.br/products/quinoa-preta-em-graos-granel-500g"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG144",
+  "nome": "Quinoa vermelha",
+  "preco": 53.98,
+  "unidade": "kg",
+  "fonte": "Zona Cerealista Online — https://zonacerealista.com.br/products/quinoa-vermelha-em-graos-granel-500g",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Quinoa Vermelha em Grãos (Granel 500g). A granel 500 g.",
+  "cotacoes": [
+   {
+    "loja": "Zona Cerealista Online",
+    "preco": 53.98,
+    "url": "https://zonacerealista.com.br/products/quinoa-vermelha-em-graos-granel-500g"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG145",
+  "nome": "Rapadura",
+  "preco": 6.59,
+  "unidade": "und",
+  "fonte": "Mambo — https://www.mambo.com.br/rapadura-puxa-santo-antonio-200g/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Produto cotado: Rapadura Puxa Santo Antônio 200g. Tamanho da unidade não definido na lista; preço da rapadura de 200 g.",
+  "cotacoes": [
+   {
+    "loja": "Mambo",
+    "preco": 6.59,
+    "url": "https://www.mambo.com.br/rapadura-puxa-santo-antonio-200g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG146",
+  "nome": "Sal tradicional",
+  "preco": 2.79,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/sal-lebre-refinado-8528/p | Mambo — https://www.mambo.com.br/sal-refinado-lebre-1kg/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Sal Lebre Refinado 1kg. Média de 2 lojas para o mesmo produto.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 1.89,
+    "url": "https://www.atacadao.com.br/sal-lebre-refinado-8528/p"
+   },
+   {
+    "loja": "Mambo",
+    "preco": 3.69,
+    "url": "https://www.mambo.com.br/sal-refinado-lebre-1kg/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG147",
+  "nome": "Sal de cura",
+  "preco": 140,
+  "unidade": "kg",
+  "fonte": "Casa Santa Luzia — https://www.santaluzia.com.br/sal-cura-zip-pouch-cipria---100g-3207170/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Produto cotado: Sal Cura Zip Pouch Cipria - 100g. Pacote de 100 g. Só encontrado em embalagem pequena; o preço por kg fica distorcido.",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia",
+    "preco": 140,
+    "url": "https://www.santaluzia.com.br/sal-cura-zip-pouch-cipria---100g-3207170/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG148",
+  "nome": "Sal grosso",
+  "preco": 4.3,
+  "unidade": "kg",
+  "fonte": "Mambo — https://www.mambo.com.br/sal-grosso-lebre-1kg/p | Varanda — https://www.varanda.com.br/sal-grosso-lebre-1kg-7896110100814/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Sal Grosso Lebre 1kg. Média de 2 lojas para o mesmo produto.",
+  "cotacoes": [
+   {
+    "loja": "Mambo",
+    "preco": 4.09,
+    "url": "https://www.mambo.com.br/sal-grosso-lebre-1kg/p"
+   },
+   {
+    "loja": "Varanda",
+    "preco": 4.5,
+    "url": "https://www.varanda.com.br/sal-grosso-lebre-1kg-7896110100814/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG149",
+  "nome": "Sal negro",
+  "preco": 200,
+  "unidade": "kg",
+  "fonte": "Casa Santa Luzia — https://www.santaluzia.com.br/sal-negro-kala-namak-cipria-50g-3170543/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Produto cotado: Sal Negro Kala Namak Cípria 50g. Sal negro Kala Namak, 50 g. Só encontrado em embalagem pequena; o preço por kg fica distorcido.",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia",
+    "preco": 200,
+    "url": "https://www.santaluzia.com.br/sal-negro-kala-namak-cipria-50g-3170543/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG150",
+  "nome": "Shoyu",
+  "preco": 6.58,
+  "unidade": "L",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/molho-shoyu-dusul-35080/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Molho Shoyu DuSul 3L. Galão de 3 L.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 6.58,
+    "url": "https://www.atacadao.com.br/molho-shoyu-dusul-35080/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG151",
+  "nome": "Shoyu kikoman",
+  "preco": 28.98,
+  "unidade": "L",
+  "fonte": "Mambo — https://www.mambo.com.br/molho-de-soja-kikkoman-1l/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Molho De Soja Kikkoman 1L. Garrafa de 1 L. Na Casa Santa Luzia há um Kikkoman Tradicional 1 L a R$ 105,00 (provável importado); não entrou na média por não ser seguro que é o mesmo produto.",
+  "cotacoes": [
+   {
+    "loja": "Mambo",
+    "preco": 28.98,
+    "url": "https://www.mambo.com.br/molho-de-soja-kikkoman-1l/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG154",
+  "nome": "Sweet Chilli",
+  "preco": 74.01,
+  "unidade": "kg",
+  "fonte": "Casa Santa Luzia — https://www.santaluzia.com.br/molho-sweet-chilli-bombay-385g-3126471/p | Mambo — https://www.mambo.com.br/molho-sweet-chilli-bombay-vidro-385g/p | Oba Hortifruti — https://www.obahortifruti.com.br/molho-sweet-chilli-bombay-385-g/p | Varanda — https://www.varanda.com.br/molho-sweet-chilli-bombay-385g-7898453461379/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Molho Sweet Chilli Bombay 385g. Vidro de 385 g. Média de 4 lojas para o mesmo produto.",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia",
+    "preco": 71.43,
+    "url": "https://www.santaluzia.com.br/molho-sweet-chilli-bombay-385g-3126471/p"
+   },
+   {
+    "loja": "Mambo",
+    "preco": 77.87,
+    "url": "https://www.mambo.com.br/molho-sweet-chilli-bombay-vidro-385g/p"
+   },
+   {
+    "loja": "Oba Hortifruti",
+    "preco": 77.9,
+    "url": "https://www.obahortifruti.com.br/molho-sweet-chilli-bombay-385-g/p"
+   },
+   {
+    "loja": "Varanda",
+    "preco": 68.83,
+    "url": "https://www.varanda.com.br/molho-sweet-chilli-bombay-385g-7898453461379/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG157",
+  "nome": "Tacos",
+  "preco": 235.64,
+  "unidade": "kg",
+  "fonte": "Oba Hortifruti — https://www.obahortifruti.com.br/taco-night-sequoia-140-g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Tortilha de Milho Taco Night Sequoia 140g com 10 Unidades. Taco shells, 140 g com 10 unidades.",
+  "cotacoes": [
+   {
+    "loja": "Oba Hortifruti",
+    "preco": 235.64,
+    "url": "https://www.obahortifruti.com.br/taco-night-sequoia-140-g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG158",
+  "nome": "Tahine",
+  "preco": 100.49,
+  "unidade": "kg",
+  "fonte": "Zona Cerealista Online — https://zonacerealista.com.br/products/tahine-pasta-de-gergelim-istambul-500g | Casa Santa Luzia — https://www.santaluzia.com.br/pasta-de-gergelim-tahine-istambul-500g-509345/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Tahine - Pasta de Gergelim - Istambul 500g. Pote de 500 g. Média de 2 lojas para o mesmo produto.",
+  "cotacoes": [
+   {
+    "loja": "Zona Cerealista Online",
+    "preco": 98.98,
+    "url": "https://zonacerealista.com.br/products/tahine-pasta-de-gergelim-istambul-500g"
+   },
+   {
+    "loja": "Casa Santa Luzia",
+    "preco": 102,
+    "url": "https://www.santaluzia.com.br/pasta-de-gergelim-tahine-istambul-500g-509345/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG159",
+  "nome": "Tinta de Lula",
+  "preco": 1683.23,
+  "unidade": "kg",
+  "fonte": "Mambo — https://www.mambo.com.br/tinta-de-lula-espanhola-nortindal-90g/p | Casa Santa Luzia — https://www.santaluzia.com.br/tinta-de-lula-nortindal-90g-3084191/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Tinta de Lula Espanhola Nortindal 90g. Vidro de 90 g. Média de 2 lojas para o mesmo produto.",
+  "cotacoes": [
+   {
+    "loja": "Mambo",
+    "preco": 1377.56,
+    "url": "https://www.mambo.com.br/tinta-de-lula-espanhola-nortindal-90g/p"
+   },
+   {
+    "loja": "Casa Santa Luzia",
+    "preco": 1988.89,
+    "url": "https://www.santaluzia.com.br/tinta-de-lula-nortindal-90g-3084191/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG160",
+  "nome": "Tomate pelatti",
+  "preco": 19.28,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/tomate-pelado-ole-inteiro-11939/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Tomate Pelado Olé Inteiro 1,4kg. Lata de 1,4 kg. Peso declarado na embalagem (conserva; pode incluir o líquido).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 19.28,
+    "url": "https://www.atacadao.com.br/tomate-pelado-ole-inteiro-11939/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG161",
+  "nome": "Tomate seco",
+  "preco": 69.81,
+  "unidade": "kg",
+  "fonte": "Casa Santa Luzia — https://www.santaluzia.com.br/tomate-seco-em-conserva-cooper-foods-520g-780383/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Tomate Seco em Conserva Cooper Foods 520g. Em conserva, 520 g. Peso declarado na embalagem (conserva; pode incluir o líquido).",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia",
+    "preco": 69.81,
+    "url": "https://www.santaluzia.com.br/tomate-seco-em-conserva-cooper-foods-520g-780383/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG162",
+  "nome": "Urucum",
+  "preco": 99.96,
+  "unidade": "kg",
+  "fonte": "Zona Cerealista Online — https://zonacerealista.com.br/products/sementes-urucum-com-laudo-tecnico",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Sementes Urucum [Sementes Urucum (Granel 250g)]. Sementes de urucum, a granel 250 g (em pó/colorau está no item Colorau). Em oferta no dia da consulta (Zona Cerealista Online: R$ 23,69 a embalagem); usado o preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Zona Cerealista Online",
+    "preco": 99.96,
+    "url": "https://zonacerealista.com.br/products/sementes-urucum-com-laudo-tecnico"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG163",
+  "nome": "Uva passa preta",
+  "preco": 45.98,
+  "unidade": "kg",
+  "fonte": "Zona Cerealista Online — https://zonacerealista.com.br/products/uva-passa-preta-sem-semente-granel-500g",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Uva Passa Preta Sem Semente (Granel 500g). A granel 500 g. Em oferta no dia da consulta (Zona Cerealista Online: R$ 14,49 a embalagem); usado o preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Zona Cerealista Online",
+    "preco": 45.98,
+    "url": "https://zonacerealista.com.br/products/uva-passa-preta-sem-semente-granel-500g"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG164",
+  "nome": "Vinagre de vinho branco",
+  "preco": 22.84,
+  "unidade": "L",
+  "fonte": "Mambo — https://www.mambo.com.br/vinagre-de-vinho-branco-castelo-750ml/p | Oba Hortifruti — https://www.obahortifruti.com.br/vinagre-de-vinho-branco-castelo-classico-750-ml/p | Varanda — https://www.varanda.com.br/vinagre-de-vinho-branco-classico-castelo-750ml-7896048258038/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Vinagre de Vinho Branco Castelo 750ml. Garrafa de 750 ml. Em oferta no dia da consulta (Mambo: R$ 8,99 a embalagem); usado o preço cheio. Média de 3 lojas para o mesmo produto.",
+  "cotacoes": [
+   {
+    "loja": "Mambo",
+    "preco": 17.99,
+    "url": "https://www.mambo.com.br/vinagre-de-vinho-branco-castelo-750ml/p"
+   },
+   {
+    "loja": "Oba Hortifruti",
+    "preco": 21.32,
+    "url": "https://www.obahortifruti.com.br/vinagre-de-vinho-branco-castelo-classico-750-ml/p"
+   },
+   {
+    "loja": "Varanda",
+    "preco": 29.2,
+    "url": "https://www.varanda.com.br/vinagre-de-vinho-branco-classico-castelo-750ml-7896048258038/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG165",
+  "nome": "Vinagre de framboesa",
+  "preco": 95,
+  "unidade": "L",
+  "fonte": "Varanda — https://www.varanda.com.br/vinagre-de-framboesa-colavita-500ml-39153413153/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Vinagre de Framboesa Colavita 500ml. Garrafa de 500 ml.",
+  "cotacoes": [
+   {
+    "loja": "Varanda",
+    "preco": 95,
+    "url": "https://www.varanda.com.br/vinagre-de-framboesa-colavita-500ml-39153413153/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG166",
+  "nome": "Vinagre de jerez",
+  "preco": 196,
+  "unidade": "L",
+  "fonte": "Casa Santa Luzia — https://www.santaluzia.com.br/vinagre-de-jerez-reserva-ybarra-250ml-1148478/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Vinagre de Jerez Reserva Ybarra 250ml. Garrafa de 250 ml.",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia",
+    "preco": 196,
+    "url": "https://www.santaluzia.com.br/vinagre-de-jerez-reserva-ybarra-250ml-1148478/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG167",
+  "nome": "Vinagre de maçã",
+  "preco": 5.05,
+  "unidade": "L",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/vinagre-de-fruta-rosina-maca-63424/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Vinagre de Fruta Rosina Maçã 750ml. Garrafa de 750 ml.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 5.05,
+    "url": "https://www.atacadao.com.br/vinagre-de-fruta-rosina-maca-63424/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG168",
+  "nome": "Vinagre de vinho tinto",
+  "preco": 9.32,
+  "unidade": "L",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/vinagre-de-vinho-peixe-tinto-41665/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Vinagre de Vinho Peixe Tinto 750ml. Garrafa de 750 ml.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 9.32,
+    "url": "https://www.atacadao.com.br/vinagre-de-vinho-peixe-tinto-41665/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG169",
+  "nome": "Wassabi em pó",
+  "preco": 874.75,
+  "unidade": "kg",
+  "fonte": "Oba Hortifruti — https://www.obahortifruti.com.br/tempero-raiz-forte-wasaby-san-maru-40-g/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Produto cotado: Wasabi em Pó San Maru 40g. Pacote de 40 g. Só encontrado em embalagem pequena; o preço por kg fica distorcido.",
+  "cotacoes": [
+   {
+    "loja": "Oba Hortifruti",
+    "preco": 874.75,
+    "url": "https://www.obahortifruti.com.br/tempero-raiz-forte-wasaby-san-maru-40-g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG170",
+  "nome": "Wrap folha",
+  "preco": 41.55,
+  "unidade": "kg",
+  "fonte": "Mambo — https://www.mambo.com.br/tortilla-original-sequoia-480g/p | Varanda — https://www.varanda.com.br/tortilla-de-trigo-sequoia-480g-7898218030185/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Tortilla Original Sequoia 480g. Tortilla de trigo (wrap), 480 g. Média de 2 lojas para o mesmo produto.",
+  "cotacoes": [
+   {
+    "loja": "Mambo",
+    "preco": 41.63,
+    "url": "https://www.mambo.com.br/tortilla-original-sequoia-480g/p"
+   },
+   {
+    "loja": "Varanda",
+    "preco": 41.46,
+    "url": "https://www.varanda.com.br/tortilla-de-trigo-sequoia-480g-7898218030185/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG171",
+  "nome": "Xerém de caju",
+  "preco": 53.78,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio — https://www.lojasantoantonio.com.br/xerem-caju-fino-500g-nossa-cria/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Xerém de Cajú Fino 500g NOSSA CRIA. Pacote de 500 g.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio",
+    "preco": 53.78,
+    "url": "https://www.lojasantoantonio.com.br/xerem-caju-fino-500g-nossa-cria/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG172",
+  "nome": "Óleo de girassol",
+  "preco": 12.77,
+  "unidade": "L",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/oleo-de-girassol-sinha-84400/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Óleo de Girassol Sinhá 900ml. Garrafa de 900 ml.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 12.77,
+    "url": "https://www.atacadao.com.br/oleo-de-girassol-sinha-84400/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG173",
+  "nome": "Ácido Cítrico",
+  "preco": 59.95,
+  "unidade": "kg",
+  "fonte": "Zona Cerealista Online — https://zonacerealista.com.br/products/acido-citrico-granel-200g-com-laudo-tecnico",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Ácido Cítrico (Granel 200g). A granel 200 g.",
+  "cotacoes": [
+   {
+    "loja": "Zona Cerealista Online",
+    "preco": 59.95,
+    "url": "https://zonacerealista.com.br/products/acido-citrico-granel-200g-com-laudo-tecnico"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG174",
+  "nome": "Colorau",
+  "preco": 8,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/colorifico-coringa-sem-sal-82605/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Colorífico Coringa Sem Sal 500g. Colorífico, pacote de 500 g.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 8,
+    "url": "https://www.atacadao.com.br/colorifico-coringa-sem-sal-82605/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG175",
+  "nome": "Atum Tours",
+  "preco": 131.16,
+  "unidade": "kg",
+  "fonte": "Oba Hortifruti — https://www.obahortifruti.com.br/atum-solido-natural-tours-255-g/p | Varanda — https://www.varanda.com.br/atum--solido-ao-natural-tours-255g-7898932487456/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Produto cotado: Atum Sólido ao Natural Tours 255g. \"Tours\" é a marca (Tours Conservas); a lista não diz o tipo. Usado atum sólido ao natural, lata de 255 g. Média de 2 lojas para o mesmo produto.",
+  "cotacoes": [
+   {
+    "loja": "Oba Hortifruti",
+    "preco": 125.45,
+    "url": "https://www.obahortifruti.com.br/atum-solido-natural-tours-255-g/p"
+   },
+   {
+    "loja": "Varanda",
+    "preco": 136.86,
+    "url": "https://www.varanda.com.br/atum--solido-ao-natural-tours-255g-7898932487456/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG176",
+  "nome": "Café em pó Melita",
+  "preco": 45.96,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/cafe-melitta-tradicional-vacuo-37001/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Café Melitta Tradicional Vácuo 250g. Tradicional a vácuo, 250 g.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 45.96,
+    "url": "https://www.atacadao.com.br/cafe-melitta-tradicional-vacuo-37001/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG177",
+  "nome": "Glucose Em Pó",
+  "preco": 115.8,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio — https://www.lojasantoantonio.com.br/83623-glucose-em-po-50g-iceberg/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Produto cotado: Glucose em Pó 50g ICEBERG. Pote de 50 g. Só encontrado em embalagem pequena; o preço por kg fica distorcido.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio",
+    "preco": 115.8,
+    "url": "https://www.lojasantoantonio.com.br/83623-glucose-em-po-50g-iceberg/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG178",
+  "nome": "Café em pó Silvia Magalhães",
+  "preco": 264,
+  "unidade": "kg",
+  "fonte": "Casa Santa Luzia — https://www.santaluzia.com.br/cafe-torrado-em-graos-equilibrio-silvia-magalhaes-250g-3190692/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Produto cotado: Café Torrado em Grãos Equilíbrio Silvia Magalhães 250g. Só encontrado em grãos (não moído): Equilíbrio, 250 g.",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia",
+    "preco": 264,
+    "url": "https://www.santaluzia.com.br/cafe-torrado-em-graos-equilibrio-silvia-magalhaes-250g-3190692/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG180",
+  "nome": "Leite condenssado moça",
+  "preco": 30.87,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/leite-condensado-moca-integral-18842/p | Loja Santo Antônio — https://www.lojasantoantonio.com.br/857-leite-condensado-moca-395g-nestle/p | Mambo — https://www.mambo.com.br/leite-condensado-integral-moca-nestle-lata-395g/p | Casa Santa Luzia — https://www.santaluzia.com.br/leite-condensado-integral-moca-395g-502502/p | Oba Hortifruti — https://www.obahortifruti.com.br/lata-de-leite-condensado-moca-395-g/p | Varanda — https://www.varanda.com.br/leite-condensado-moca-lata-nestle--395g-7891000366059/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Leite Condensado Moça Integral 395g. Integral, lata de 395 g. Em oferta no dia da consulta (Casa Santa Luzia: R$ 10,40 a embalagem); usado o preço cheio. Média de 6 lojas para o mesmo produto.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 21.52,
+    "url": "https://www.atacadao.com.br/leite-condensado-moca-integral-18842/p"
+   },
+   {
+    "loja": "Loja Santo Antônio",
+    "preco": 24.53,
+    "url": "https://www.lojasantoantonio.com.br/857-leite-condensado-moca-395g-nestle/p"
+   },
+   {
+    "loja": "Mambo",
+    "preco": 36.68,
+    "url": "https://www.mambo.com.br/leite-condensado-integral-moca-nestle-lata-395g/p"
+   },
+   {
+    "loja": "Casa Santa Luzia",
+    "preco": 29.37,
+    "url": "https://www.santaluzia.com.br/leite-condensado-integral-moca-395g-502502/p"
+   },
+   {
+    "loja": "Oba Hortifruti",
+    "preco": 32.89,
+    "url": "https://www.obahortifruti.com.br/lata-de-leite-condensado-moca-395-g/p"
+   },
+   {
+    "loja": "Varanda",
+    "preco": 40.25,
+    "url": "https://www.varanda.com.br/leite-condensado-moca-lata-nestle--395g-7891000366059/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG181",
+  "nome": "Geléia de Goiaba",
+  "preco": 36.04,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/geleia-petry-goiaba-78499/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Geleia Petry Goiaba 265g. Vidro de 265 g.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 36.04,
+    "url": "https://www.atacadao.com.br/geleia-petry-goiaba-78499/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG182",
+  "nome": "Leite condenssado moça firme",
+  "preco": 48.2,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio — https://www.lojasantoantonio.com.br/20567-leite-condensado-moca-consistencia-firme-2610kg-nestle/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Leite Condensado Moça Consistência Firme Profissional 2,61kg NESTLÉ. Leite Condensado Moça Consistência Firme Profissional, 2,61 kg.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio",
+    "preco": 48.2,
+    "url": "https://www.lojasantoantonio.com.br/20567-leite-condensado-moca-consistencia-firme-2610kg-nestle/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG183",
+  "nome": "Mel Multifloral",
+  "preco": 74.99,
+  "unidade": "kg",
+  "fonte": "Zona Cerealista Online — https://zonacerealista.com.br/products/mel-silvestre-minamel-1kg",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Mel Multifloral Silvestre Minamel 1Kg. Pote de 1 kg.",
+  "cotacoes": [
+   {
+    "loja": "Zona Cerealista Online",
+    "preco": 74.99,
+    "url": "https://zonacerealista.com.br/products/mel-silvestre-minamel-1kg"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG184",
+  "nome": "Leite condenssado moça firme morango",
+  "preco": 49.23,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio — https://www.lojasantoantonio.com.br/42815-recheio-e-cobertura-de-morango-moca---26kg-nestle/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Recheio e Cobertura de Morango Moça Profissional 2,6kg NESTLÉ. Interpretado como Recheio e Cobertura de Morango Moça Profissional, 2,6 kg.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio",
+    "preco": 49.23,
+    "url": "https://www.lojasantoantonio.com.br/42815-recheio-e-cobertura-de-morango-moca---26kg-nestle/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG186",
+  "nome": "Leite condenssado firme ninho",
+  "preco": 47.12,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio — https://www.lojasantoantonio.com.br/recheio-ninho-2610kg-nestle/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Recheio e Cobertura Ninho Profissional 2,61kg NESTLÉ. Interpretado como Recheio e Cobertura Ninho Profissional, 2,61 kg.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio",
+    "preco": 47.12,
+    "url": "https://www.lojasantoantonio.com.br/recheio-ninho-2610kg-nestle/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG187",
+  "nome": "Chocolate Lacta Ao Leite em Barra",
+  "preco": 128.48,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/chocolate-lacta-ao-leite-94507/p | Mambo — https://www.mambo.com.br/chocolate-ao-leite-lacta-145g/p | Varanda — https://www.varanda.com.br/chocolate-ao-leite-lacta-145g-7622210534835/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Chocolate Lacta Ao Leite 145g. Barra de varejo de 145 g; barra profissional de 1 kg não encontrada. Em oferta no dia da consulta (Mambo: R$ 14,99 a embalagem); usado o preço cheio. Média de 3 lojas para o mesmo produto.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 89.72,
+    "url": "https://www.atacadao.com.br/chocolate-lacta-ao-leite-94507/p"
+   },
+   {
+    "loja": "Mambo",
+    "preco": 151.59,
+    "url": "https://www.mambo.com.br/chocolate-ao-leite-lacta-145g/p"
+   },
+   {
+    "loja": "Varanda",
+    "preco": 144.14,
+    "url": "https://www.varanda.com.br/chocolate-ao-leite-lacta-145g-7622210534835/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG188",
+  "nome": "Doce de leite tradicional",
+  "preco": 21.63,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio — https://www.lojasantoantonio.com.br/doce-de-leite-balde-98kg-210801-aviacao/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Doce de Leite Balde 9,8kg AVIAÇÃO. Balde de 9,8 kg.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio",
+    "preco": 21.63,
+    "url": "https://www.lojasantoantonio.com.br/doce-de-leite-balde-98kg-210801-aviacao/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG189",
+  "nome": "Biscoito Oreo",
+  "preco": 44.39,
+  "unidade": "kg",
+  "fonte": "Mambo — https://www.mambo.com.br/biscoito-recheado-chocolate-oreo-multipack-270g/p | Atacadão (site, São Paulo) — https://www.atacadao.com.br/biscoito-recheado-oreo-chocolate-embalagem-economica-73180/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Biscoito Recheado Chocolate Oreo Multipack 270g. Oreo chocolate, multipack de 270 g. Em oferta no dia da consulta (Mambo: R$ 10,99 a embalagem); usado o preço cheio. Média de 2 lojas para o mesmo produto.",
+  "cotacoes": [
+   {
+    "loja": "Mambo",
+    "preco": 48.07,
+    "url": "https://www.mambo.com.br/biscoito-recheado-chocolate-oreo-multipack-270g/p"
+   },
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 40.7,
+    "url": "https://www.atacadao.com.br/biscoito-recheado-oreo-chocolate-embalagem-economica-73180/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG190",
+  "nome": "Biscoito Club Social de Tomate Seco e Manjericão",
+  "preco": 60.33,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/biscoito-recheado-club-social-queijo-e-tomate-56273/p | Varanda — https://www.varanda.com.br/biscoito-recheado-sabor-queijo--tomate-e-manjericao-club-social-106g-7622210661609/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Produto cotado: Biscoito Recheado Club Social Queijo e Tomate 106g. Sabor exato (tomate seco e manjericão) não encontrado; usado Club Social recheado queijo e tomate, 106 g. Média de 2 lojas para o mesmo produto.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 49.91,
+    "url": "https://www.atacadao.com.br/biscoito-recheado-club-social-queijo-e-tomate-56273/p"
+   },
+   {
+    "loja": "Varanda",
+    "preco": 70.75,
+    "url": "https://www.varanda.com.br/biscoito-recheado-sabor-queijo--tomate-e-manjericao-club-social-106g-7622210661609/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG191",
+  "nome": "Doce de leite chocolate",
+  "preco": 10.78,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/doce-pastoso-triangulo-com-leite-e-chocolate-balde-com-5kg-78242/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Doce Pastoso Triangulo Com Leite e Chocolate 5kg. Doce pastoso com leite e chocolate, balde de 5 kg.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 10.78,
+    "url": "https://www.atacadao.com.br/doce-pastoso-triangulo-com-leite-e-chocolate-balde-com-5kg-78242/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG192",
+  "nome": "Corante Rosa",
+  "preco": 116.5,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio — https://www.lojasantoantonio.com.br/114547-corante-soft-gel-rosa-60g---fab/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Produto cotado: Corante Soft Gel Rosa 60G - FAB. Tipo de corante não especificado no nome; usado corante em gel (peso declarado). Corante líquido é vendido em ml e não dá para converter em kg sem chutar.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio",
+    "preco": 116.5,
+    "url": "https://www.lojasantoantonio.com.br/114547-corante-soft-gel-rosa-60g---fab/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG193",
+  "nome": "Desmoldante Spray 600ml",
+  "preco": 32.99,
+  "unidade": "und",
+  "fonte": "Loja Santo Antônio — https://www.lojasantoantonio.com.br/desmoldante-destak-spray-600ml-470g-4023123-puratos/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Desmoldante Destak Spray 600ml PURATOS. Lata de 600 ml. Em oferta no dia da consulta (Loja Santo Antônio: R$ 29,99 a embalagem); usado o preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio",
+    "preco": 32.99,
+    "url": "https://www.lojasantoantonio.com.br/desmoldante-destak-spray-600ml-470g-4023123-puratos/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG195",
+  "nome": "Fermento químico em pó",
+  "preco": 29,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio — https://www.lojasantoantonio.com.br/fermento-quimico-em-po-trisanti-2kg-santi-19855/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Fermento Químico em Pó Trisanti 2kg SANTI. Pacote de 2 kg.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio",
+    "preco": 29,
+    "url": "https://www.lojasantoantonio.com.br/fermento-quimico-em-po-trisanti-2kg-santi-19855/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG196",
+  "nome": "Corante Marrom",
+  "preco": 131.5,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio — https://www.lojasantoantonio.com.br/corante-softgel-marrom-60g-mix/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Produto cotado: Corante Soft Gel Marrom 60G MIX. Tipo de corante não especificado no nome; usado corante em gel (peso declarado). Corante líquido é vendido em ml e não dá para converter em kg sem chutar.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio",
+    "preco": 131.5,
+    "url": "https://www.lojasantoantonio.com.br/corante-softgel-marrom-60g-mix/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG197",
+  "nome": "Corante gel marrom",
+  "preco": 131.5,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio — https://www.lojasantoantonio.com.br/corante-softgel-marrom-60g-mix/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Corante Soft Gel Marrom 60G MIX. Frasco de 60 g.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio",
+    "preco": 131.5,
+    "url": "https://www.lojasantoantonio.com.br/corante-softgel-marrom-60g-mix/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG198",
+  "nome": "Farinha de Amêndoa",
+  "preco": 111.18,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio — https://www.lojasantoantonio.com.br/farinha-de-amendoa-500g-nossa-cria/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Farinha de Amêndoa 500g NOSSA CRIA. Pacote de 500 g.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio",
+    "preco": 111.18,
+    "url": "https://www.lojasantoantonio.com.br/farinha-de-amendoa-500g-nossa-cria/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG199",
+  "nome": "Corante gel vermelho",
+  "preco": 116.5,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio — https://www.lojasantoantonio.com.br/191672-corante-soft-gel-azul-60g-fab/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Corante Soft Gel Vermelho 60G FAB. Frasco de 60 g.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio",
+    "preco": 116.5,
+    "url": "https://www.lojasantoantonio.com.br/191672-corante-soft-gel-azul-60g-fab/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG200",
+  "nome": "Biscoito Club Social Tradicional",
+  "preco": 6.95,
+  "unidade": "und",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/biscoito-salgado-club-social-original-54629/p | Mambo — https://www.mambo.com.br/biscoito-salgado-original-club-social-144g/p | Casa Santa Luzia — https://www.santaluzia.com.br/biscoito-original-club-social-144g-1146505/p | Oba Hortifruti — https://www.obahortifruti.com.br/biscoito-original-club-social-144g/p | Varanda — https://www.varanda.com.br/biscoito-salgado-tradicional-original-club-social-144g-7622300990701/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Biscoito Salgado Club Social Original Multipack 144g. Unidade = embalagem multipack de 144 g (6 pacotinhos). Média de 5 lojas para o mesmo produto.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 5.67,
+    "url": "https://www.atacadao.com.br/biscoito-salgado-club-social-original-54629/p"
+   },
+   {
+    "loja": "Mambo",
+    "preco": 7.89,
+    "url": "https://www.mambo.com.br/biscoito-salgado-original-club-social-144g/p"
+   },
+   {
+    "loja": "Casa Santa Luzia",
+    "preco": 6.7,
+    "url": "https://www.santaluzia.com.br/biscoito-original-club-social-144g-1146505/p"
+   },
+   {
+    "loja": "Oba Hortifruti",
+    "preco": 6.99,
+    "url": "https://www.obahortifruti.com.br/biscoito-original-club-social-144g/p"
+   },
+   {
+    "loja": "Varanda",
+    "preco": 7.5,
+    "url": "https://www.varanda.com.br/biscoito-salgado-tradicional-original-club-social-144g-7622300990701/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG201",
+  "nome": "Corante gel azul",
+  "preco": 116.5,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio — https://www.lojasantoantonio.com.br/114544-corante-soft-gel-azul-60g---fab/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Corante Soft Gel Azul 60G - FAB. Frasco de 60 g.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio",
+    "preco": 116.5,
+    "url": "https://www.lojasantoantonio.com.br/114544-corante-soft-gel-azul-60g---fab/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG202",
+  "nome": "Cremor de Tártaro",
+  "preco": 95.8,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio — https://www.lojasantoantonio.com.br/187648-cremor-de-tartaro-50g-15050006-fab/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Produto cotado: Cremor De Tártaro 50g 15050006 FAB. Pote de 50 g. Só encontrado em embalagem pequena; o preço por kg fica distorcido.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio",
+    "preco": 95.8,
+    "url": "https://www.lojasantoantonio.com.br/187648-cremor-de-tartaro-50g-15050006-fab/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG203",
+  "nome": "Corante gel verde",
+  "preco": 116.5,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio — https://www.lojasantoantonio.com.br/corante-soft-gel-verde-60g-fab/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Corante Soft Gel Verde 60G FAB. Frasco de 60 g.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio",
+    "preco": 116.5,
+    "url": "https://www.lojasantoantonio.com.br/corante-soft-gel-verde-60g-fab/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG206",
+  "nome": "Chocolate Hidrogenado (para cobertura)",
+  "preco": 23.6,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio — https://www.lojasantoantonio.com.br/cobertura-fracionada-confeiteiro-ao-leite-5kg-harald-11850/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Cobertura Fracionada Confeiteiro Ao Leite 5kg HARALD. Cobertura fracionada ao leite, caixa de 5 kg (sabor não especificado na lista).",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio",
+    "preco": 23.6,
+    "url": "https://www.lojasantoantonio.com.br/cobertura-fracionada-confeiteiro-ao-leite-5kg-harald-11850/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG209",
+  "nome": "Corante em pó azul",
+  "preco": 87.38,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio — https://www.lojasantoantonio.com.br/corante-po-azul-anis-80g-fab/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Corante Em Pó Azul Anis 80G FAB. Pote de 80 g (azul anis).",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio",
+    "preco": 87.38,
+    "url": "https://www.lojasantoantonio.com.br/corante-po-azul-anis-80g-fab/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG211",
+  "nome": "Corante em pó vermelho",
+  "preco": 74.88,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio — https://www.lojasantoantonio.com.br/corante-po-vermelho-morango-80g-fab/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Corante Em Pó Vermelho Morango 80G FAB. Pote de 80 g (vermelho morango).",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio",
+    "preco": 74.88,
+    "url": "https://www.lojasantoantonio.com.br/corante-po-vermelho-morango-80g-fab/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG213",
+  "nome": "Corante em pó rosa",
+  "preco": 229.9,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio — https://www.lojasantoantonio.com.br/7224-corante-em-po-rosa-100g-arcolor/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Corante em Pó Rosa 100g ARCOLOR. Pote de 100 g.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio",
+    "preco": 229.9,
+    "url": "https://www.lojasantoantonio.com.br/7224-corante-em-po-rosa-100g-arcolor/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG214",
+  "nome": "Corante em pó verde",
+  "preco": 74.88,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio — https://www.lojasantoantonio.com.br/corante-po-verde-hortela-80g-fab/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Corante Em Pó Verde Hotelã 80G FAB. Pote de 80 g (verde hortelã).",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio",
+    "preco": 74.88,
+    "url": "https://www.lojasantoantonio.com.br/corante-po-verde-hortela-80g-fab/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG215",
+  "nome": "Corante em pó marrom",
+  "preco": 74.88,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio — https://www.lojasantoantonio.com.br/corante-po-marrom-choco-80g-fab/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Corante Em Pó Marrom 80G FAB. Pote de 80 g.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio",
+    "preco": 74.88,
+    "url": "https://www.lojasantoantonio.com.br/corante-po-marrom-choco-80g-fab/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG216",
+  "nome": "Granulado colorido",
+  "preco": 19.79,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio — https://www.lojasantoantonio.com.br/67773-granulado-crocante-colorido-101kg-mavalerio/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Granulado Crocante Colorido 1,01kg Mil Cores MAVALÉRIO. Pacote de 1,01 kg.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio",
+    "preco": 19.79,
+    "url": "https://www.lojasantoantonio.com.br/67773-granulado-crocante-colorido-101kg-mavalerio/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG217",
+  "nome": "Nesquik",
+  "preco": 31.65,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/nesquik-nestle-morango-pacote-com-600g-66140/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Nesquik Nestlé Morango 600g. Sabor morango, 600 g.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 31.65,
+    "url": "https://www.atacadao.com.br/nesquik-nestle-morango-pacote-com-600g-66140/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG218",
+  "nome": "Goiabada cremosa",
+  "preco": 8.96,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/goiabada-xavante-cremosa-19199/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Goiabada Xavante Cremosa 4,8kg. Balde de 4,8 kg.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 8.96,
+    "url": "https://www.atacadao.com.br/goiabada-xavante-cremosa-19199/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG219",
+  "nome": "Baunilha fava bourbon",
+  "preco": 15245,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio — https://www.lojasantoantonio.com.br/fava-de-baunilha-2g-bourbon-de-madagascar---emporio-tartufi-86452/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Produto cotado: Fava de Baunilha 2g Bourbon de Madagascar - EMPÓRIO TARTUFI. Fava Bourbon de Madagascar, embalagem de 2 g. Só encontrado em embalagem pequena; o preço por kg fica distorcido.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio",
+    "preco": 15245,
+    "url": "https://www.lojasantoantonio.com.br/fava-de-baunilha-2g-bourbon-de-madagascar---emporio-tartufi-86452/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG220",
+  "nome": "Goiabada cascão",
+  "preco": 15.71,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/goiabada-cascao-val-96421/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Goiabada Cascão Val 7kg. Caixa de 7 kg.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 15.71,
+    "url": "https://www.atacadao.com.br/goiabada-cascao-val-96421/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG221",
+  "nome": "Pasta de baunilha natural",
+  "preco": 1428.33,
+  "unidade": "kg",
+  "fonte": "Zona Cerealista Online — https://zonacerealista.com.br/products/pasta-de-baunilha-natural-vanilla-brasil-42g | Loja Santo Antônio — https://www.lojasantoantonio.com.br/pasta-natural-de-baunilha-42g-pstmcsac9-vanilla-brasil/p | Oba Hortifruti — https://www.obahortifruti.com.br/pasta-natural-de-baunilha-vanilla-brasil-42-g/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Produto cotado: Pasta de Baunilha Natural Vanilla Brasil 42g. Pote de 42 g. Só encontrado em embalagem pequena; o preço por kg fica distorcido. Média de 3 lojas para o mesmo produto.",
+  "cotacoes": [
+   {
+    "loja": "Zona Cerealista Online",
+    "preco": 1428.33,
+    "url": "https://zonacerealista.com.br/products/pasta-de-baunilha-natural-vanilla-brasil-42g"
+   },
+   {
+    "loja": "Loja Santo Antônio",
+    "preco": 1237.86,
+    "url": "https://www.lojasantoantonio.com.br/pasta-natural-de-baunilha-42g-pstmcsac9-vanilla-brasil/p"
+   },
+   {
+    "loja": "Oba Hortifruti",
+    "preco": 1618.81,
+    "url": "https://www.obahortifruti.com.br/pasta-natural-de-baunilha-vanilla-brasil-42-g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG222",
+  "nome": "Café solúvel",
+  "preco": 97.5,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/cafe-amigo-soluvel-37953/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Café Amigo Solúvel 200g. Pote de 200 g.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 97.5,
+    "url": "https://www.atacadao.com.br/cafe-amigo-soluvel-37953/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG224",
+  "nome": "Emulsificante",
+  "preco": 34.45,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio — https://www.lojasantoantonio.com.br/emulsificante-200g-fab/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Emulsificante 200g FAB. Pote de 200 g.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio",
+    "preco": 34.45,
+    "url": "https://www.lojasantoantonio.com.br/emulsificante-200g-fab/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG225",
+  "nome": "Pasta de pistache",
+  "preco": 226.66,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio — https://www.lojasantoantonio.com.br/28931-delipaste-de-pistache-granulado-15kg-fabbri/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Pasta de Pistache Granulado 1,5kg FABBRI. Pasta de pistache Fabbri, 1,5 kg.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio",
+    "preco": 226.66,
+    "url": "https://www.lojasantoantonio.com.br/28931-delipaste-de-pistache-granulado-15kg-fabbri/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG226",
+  "nome": "Cereja em calda",
+  "preco": 93,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio — https://www.lojasantoantonio.com.br/cereja-em-calda-com-talo-3kg-cesarin/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Cereja Em Calda Com Talo 3KG CESARIN. Com talo, balde de 3 kg. Peso declarado na embalagem (conserva; pode incluir o líquido).",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio",
+    "preco": 93,
+    "url": "https://www.lojasantoantonio.com.br/cereja-em-calda-com-talo-3kg-cesarin/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG227",
+  "nome": "Nibs de cacau",
+  "preco": 159.98,
+  "unidade": "kg",
+  "fonte": "Zona Cerealista Online — https://zonacerealista.com.br/products/nibs-de-cacau-premium-granel-500g",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Nibs de Cacau Premium (Granel 500g). A granel 500 g.",
+  "cotacoes": [
+   {
+    "loja": "Zona Cerealista Online",
+    "preco": 159.98,
+    "url": "https://zonacerealista.com.br/products/nibs-de-cacau-premium-granel-500g"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG229",
+  "nome": "Topping caramelizado",
+  "preco": 17.99,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio — https://www.lojasantoantonio.com.br/cobertura-sorv-caramelo-1kg-marvi/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Cobertura de Caramelo 1kg MARVI. Cobertura de caramelo, 1 kg.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio",
+    "preco": 17.99,
+    "url": "https://www.lojasantoantonio.com.br/cobertura-sorv-caramelo-1kg-marvi/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG230",
+  "nome": "Fermento biológico seco",
+  "preco": 67.6,
+  "unidade": "kg",
+  "fonte": "Casa Santa Luzia — https://www.santaluzia.com.br/fermento-biologico-seco-instantaneo-paes-e-pizzas-fleischmann-500g-571059/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Fermento Biológico Seco Instantâneo Pães e Pizzas Fleischmann 500g. Pacote de 500 g.",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia",
+    "preco": 67.6,
+    "url": "https://www.santaluzia.com.br/fermento-biologico-seco-instantaneo-paes-e-pizzas-fleischmann-500g-571059/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG231",
+  "nome": "Bolacha maizena",
+  "preco": 9.97,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/biscoito-petyan-maizena-92359/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Biscoito Petyan Maizena 350g. Pacote de 350 g.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 9.97,
+    "url": "https://www.atacadao.com.br/biscoito-petyan-maizena-92359/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG232",
+  "nome": "Bolacha água e sal",
+  "preco": 12.26,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/biscoito-sol-agua-e-sal-pacote-com-350g-81659/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Biscoito Sol Água e Sal 350g. Pacote de 350 g.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 12.26,
+    "url": "https://www.atacadao.com.br/biscoito-sol-agua-e-sal-pacote-com-350g-81659/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG233",
+  "nome": "Cereal corn flakes Nestlé",
+  "preco": 68.14,
+  "unidade": "kg",
+  "fonte": "Mambo — https://www.mambo.com.br/cereal-matinal-corn-flakes-190g/p | Casa Santa Luzia — https://www.santaluzia.com.br/cereal-nestle-corn-flake---230g-3204049/p | Varanda — https://www.varanda.com.br/cereal-corn-flakes-nestle-190g-7891000357897/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Cereal Matinal Corn Flakes Nestlé 190g. Caixa de 190 g. Média de 3 lojas para o mesmo produto.",
+  "cotacoes": [
+   {
+    "loja": "Mambo",
+    "preco": 63.05,
+    "url": "https://www.mambo.com.br/cereal-matinal-corn-flakes-190g/p"
+   },
+   {
+    "loja": "Casa Santa Luzia",
+    "preco": 61.37,
+    "url": "https://www.santaluzia.com.br/cereal-nestle-corn-flake---230g-3204049/p"
+   },
+   {
+    "loja": "Varanda",
+    "preco": 80,
+    "url": "https://www.varanda.com.br/cereal-corn-flakes-nestle-190g-7891000357897/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG234",
+  "nome": "Sucrilhos Kellogs",
+  "preco": 26.24,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/cereal-matinal-sucrilhos-kellogg’s-43538/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Cereal Matinal Sucrilhos Kellogg’s 1kg. Pacote de 1 kg.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 26.24,
+    "url": "https://www.atacadao.com.br/cereal-matinal-sucrilhos-kellogg’s-43538/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG237",
+  "nome": "Leite em pó integral",
+  "preco": 31.63,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/leite-em-po-italac-integral-15111/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Leite em Pó Italac Integral 400g. Pacote de 400 g.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 31.63,
+    "url": "https://www.atacadao.com.br/leite-em-po-italac-integral-15111/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG238",
+  "nome": "Café em pó brasileiro",
+  "preco": 55.97,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/cafe-brasileiro-tradicional-stand-71502/p | Mambo — https://www.mambo.com.br/cafe-torrado-e-moido-tradicional-cafe-brasileiro-500g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Café Brasileiro Tradicional Stand 500g. Interpretado como a marca \"Café Brasileiro\", tradicional, 500 g. Em oferta no dia da consulta (Mambo: R$ 21,49 a embalagem); usado o preço cheio. Média de 2 lojas para o mesmo produto.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 35.98,
+    "url": "https://www.atacadao.com.br/cafe-brasileiro-tradicional-stand-71502/p"
+   },
+   {
+    "loja": "Mambo",
+    "preco": 75.96,
+    "url": "https://www.mambo.com.br/cafe-torrado-e-moido-tradicional-cafe-brasileiro-500g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG239",
+  "nome": "Petit Four Mini Pão de mel (8g - 10g)",
+  "preco": 162.67,
+  "unidade": "kg",
+  "fonte": "Casa Santa Luzia — https://www.santaluzia.com.br/mini-pao-de-mel-nut-150g--908797/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Produto cotado: Mini Pão de Mel Nut 150g. Mini pão de mel de varejo, 150 g (não é o petit four de 8–10 g especificado).",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia",
+    "preco": 162.67,
+    "url": "https://www.santaluzia.com.br/mini-pao-de-mel-nut-150g--908797/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG241",
+  "nome": "Chá verde twings c/ 15 sachês (20g)",
+  "preco": 28.14,
+  "unidade": "und",
+  "fonte": "Casa Santa Luzia — https://www.santaluzia.com.br/cha-twinings-verde-20g-1011979/p | Varanda — https://www.varanda.com.br/cha-verde-twinings-20g-70177197247/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Chá Twinings Verde 20g. Caixa com 10 sachês (a lista fala em 15). Média de 2 lojas para o mesmo produto.",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia",
+    "preco": 26.3,
+    "url": "https://www.santaluzia.com.br/cha-twinings-verde-20g-1011979/p"
+   },
+   {
+    "loja": "Varanda",
+    "preco": 29.98,
+    "url": "https://www.varanda.com.br/cha-verde-twinings-20g-70177197247/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG242",
+  "nome": "Chá de camomila, mel e baunilha twings  c/ 15 sachês (20g)",
+  "preco": 26.16,
+  "unidade": "und",
+  "fonte": "Mambo — https://www.mambo.com.br/cha-ingles-de-camomila-mel-e-baunilha-twinings-15g-com-10-unidades/p | Oba Hortifruti — https://www.obahortifruti.com.br/cha-misto-de-camomila-mel-e-baunilha-twinings-15-g-com-10-saches/p | Varanda — https://www.varanda.com.br/cha-de-camomila--mel-e-baunilha-twinings-15g-70177197315/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Chá Inglês de Camomila, Mel e Baunilha Twinings 15g com 10 unidades. Caixa com 10 sachês, 15 g (a lista fala em 15 sachês, 20 g). Em oferta no dia da consulta (Mambo: R$ 15,99 a embalagem); usado o preço cheio. Média de 3 lojas para o mesmo produto.",
+  "cotacoes": [
+   {
+    "loja": "Mambo",
+    "preco": 26.98,
+    "url": "https://www.mambo.com.br/cha-ingles-de-camomila-mel-e-baunilha-twinings-15g-com-10-unidades/p"
+   },
+   {
+    "loja": "Oba Hortifruti",
+    "preco": 24.99,
+    "url": "https://www.obahortifruti.com.br/cha-misto-de-camomila-mel-e-baunilha-twinings-15-g-com-10-saches/p"
+   },
+   {
+    "loja": "Varanda",
+    "preco": 26.5,
+    "url": "https://www.varanda.com.br/cha-de-camomila--mel-e-baunilha-twinings-15g-70177197315/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG243",
+  "nome": "Chá de frutas silvestres twings (20g)",
+  "preco": 25.09,
+  "unidade": "und",
+  "fonte": "Mambo — https://www.mambo.com.br/cha-ingles-preto-de-frutas-silvestres-twinings-20g-com-10-unidades/p | Casa Santa Luzia — https://www.santaluzia.com.br/cha-twinings-de-frutas-silvestres-20g-1011936/p | Oba Hortifruti — https://www.obahortifruti.com.br/cha-de-frutas-silvestres-twinings-20-g-com-10-saches/p | Varanda — https://www.varanda.com.br/cha-de-frutas-silvestres-twinings-20g-70177197360/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Chá Inglês Preto de Frutas Silvestres Twinings 20g com 10 unidades. Caixa com 10 sachês, 20 g. Em oferta no dia da consulta (Mambo: R$ 15,99 a embalagem); usado o preço cheio. Média de 4 lojas para o mesmo produto.",
+  "cotacoes": [
+   {
+    "loja": "Mambo",
+    "preco": 26.98,
+    "url": "https://www.mambo.com.br/cha-ingles-preto-de-frutas-silvestres-twinings-20g-com-10-unidades/p"
+   },
+   {
+    "loja": "Casa Santa Luzia",
+    "preco": 21.9,
+    "url": "https://www.santaluzia.com.br/cha-twinings-de-frutas-silvestres-20g-1011936/p"
+   },
+   {
+    "loja": "Oba Hortifruti",
+    "preco": 24.99,
+    "url": "https://www.obahortifruti.com.br/cha-de-frutas-silvestres-twinings-20-g-com-10-saches/p"
+   },
+   {
+    "loja": "Varanda",
+    "preco": 26.5,
+    "url": "https://www.varanda.com.br/cha-de-frutas-silvestres-twinings-20g-70177197360/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG244",
+  "nome": "Chá de hortelã twings c/ 15 sachês  (20g)",
+  "preco": 26.49,
+  "unidade": "und",
+  "fonte": "Mambo — https://www.mambo.com.br/cha-ingles-de-hortela-twinings-175g-com-10-unidades/p | Oba Hortifruti — https://www.obahortifruti.com.br/cha-de-hortela-twinings-17-5-g-com-10-saches/p | Varanda — https://www.varanda.com.br/cha-de-hortela-twinings-17-5g-70177197162/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Chá Inglês de Hortelã Twinings 17,5g com 10 unidades. Caixa com 10 sachês, 17,5 g (a lista fala em 15 sachês, 20 g). Em oferta no dia da consulta (Mambo: R$ 15,99 a embalagem); usado o preço cheio. Média de 3 lojas para o mesmo produto.",
+  "cotacoes": [
+   {
+    "loja": "Mambo",
+    "preco": 27.98,
+    "url": "https://www.mambo.com.br/cha-ingles-de-hortela-twinings-175g-com-10-unidades/p"
+   },
+   {
+    "loja": "Oba Hortifruti",
+    "preco": 24.99,
+    "url": "https://www.obahortifruti.com.br/cha-de-hortela-twinings-17-5-g-com-10-saches/p"
+   },
+   {
+    "loja": "Varanda",
+    "preco": 26.5,
+    "url": "https://www.varanda.com.br/cha-de-hortela-twinings-17-5g-70177197162/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG245",
+  "nome": "Chá inglês twings c/ 15 sachês (20g)",
+  "preco": 26.98,
+  "unidade": "und",
+  "fonte": "Mambo — https://www.mambo.com.br/cha-ingles-preto-twinings--20g-com-10-unidades/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Chá Inglês Preto Twinings  20g com 10 unidades. Chá preto inglês (English Breakfast), caixa com 10 sachês, 20 g (a lista fala em 15). Em oferta no dia da consulta (Mambo: R$ 15,99 a embalagem); usado o preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Mambo",
+    "preco": 26.98,
+    "url": "https://www.mambo.com.br/cha-ingles-preto-twinings--20g-com-10-unidades/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG246",
+  "nome": "Pão de batata doce",
+  "preco": 76.22,
+  "unidade": "kg",
+  "fonte": "Mambo — https://www.mambo.com.br/pao-de-forma-batata-doce-sem-gluten-belive-400g/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Produto cotado: Pão de Forma Batata Doce Sem Glúten Belive 400g. Só encontrado pão de forma de batata-doce sem glúten, 400 g; pode não ser o produto pretendido. Em oferta no dia da consulta (Mambo: R$ 19,90 a embalagem); usado o preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Mambo",
+    "preco": 76.22,
+    "url": "https://www.mambo.com.br/pao-de-forma-batata-doce-sem-gluten-belive-400g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG249",
+  "nome": "Glaçucar",
+  "preco": 8.94,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/acucar-de-confeiteiro-uniao-glacucar-3886/p | Loja Santo Antônio — https://www.lojasantoantonio.com.br/84-acucar-glacucar-500g---uniao/p | Mambo — https://www.mambo.com.br/acucar-refinado-glacucar-uniao-500g/p | Varanda — https://www.varanda.com.br/acucar-confeiteiro-glacucar-uniao-500g-7891910007110/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Açúcar de Confeiteiro União Glaçúcar 500g. Pacote de 500 g. Média de 4 lojas para o mesmo produto.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 6.98,
+    "url": "https://www.atacadao.com.br/acucar-de-confeiteiro-uniao-glacucar-3886/p"
+   },
+   {
+    "loja": "Loja Santo Antônio",
+    "preco": 8.98,
+    "url": "https://www.lojasantoantonio.com.br/84-acucar-glacucar-500g---uniao/p"
+   },
+   {
+    "loja": "Mambo",
+    "preco": 8.78,
+    "url": "https://www.mambo.com.br/acucar-refinado-glacucar-uniao-500g/p"
+   },
+   {
+    "loja": "Varanda",
+    "preco": 11,
+    "url": "https://www.varanda.com.br/acucar-confeiteiro-glacucar-uniao-500g-7891910007110/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG250",
+  "nome": "Creme de leite zero lactose",
+  "preco": 20.48,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/creme-de-leite-italac-zero-lactose-53581/p | Varanda — https://www.varanda.com.br/creme-de-leite-zero-lactose-italac-200g-7898080641557/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Creme de Leite Italac Zero Lactose 200g. Caixinha de 200 g. Média de 2 lojas para o mesmo produto.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 13.45,
+    "url": "https://www.atacadao.com.br/creme-de-leite-italac-zero-lactose-53581/p"
+   },
+   {
+    "loja": "Varanda",
+    "preco": 27.5,
+    "url": "https://www.varanda.com.br/creme-de-leite-zero-lactose-italac-200g-7898080641557/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG251",
+  "nome": "Açúcar de confeiteiro empalpável",
+  "preco": 13.99,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio — https://www.lojasantoantonio.com.br/acucar-impalpavel-1kg-harald-82/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Açúcar Impalpável 1kg HARALD. Pacote de 1 kg.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio",
+    "preco": 13.99,
+    "url": "https://www.lojasantoantonio.com.br/acucar-impalpavel-1kg-harald-82/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG252",
+  "nome": "Açúcar cristal orgânico",
+  "preco": 8.93,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/acucar-organico-uniao-cristal-33765/p | Mambo — https://www.mambo.com.br/acucar-organico-cristal-uniao-1kg/p | Varanda — https://www.varanda.com.br/acucar-cristal-organico-uniao-1kg-7891910020034/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Açúcar Orgânico União Cristal 1kg. Média de 3 lojas para o mesmo produto.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 5.99,
+    "url": "https://www.atacadao.com.br/acucar-organico-uniao-cristal-33765/p"
+   },
+   {
+    "loja": "Mambo",
+    "preco": 9.89,
+    "url": "https://www.mambo.com.br/acucar-organico-cristal-uniao-1kg/p"
+   },
+   {
+    "loja": "Varanda",
+    "preco": 10.9,
+    "url": "https://www.varanda.com.br/acucar-cristal-organico-uniao-1kg-7891910020034/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG253",
+  "nome": "Açúcar demerara",
+  "preco": 3.39,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/acucar-demerara-olho-d-agua-pacote-com-1kg-59433/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Açúcar Demerara Olho D'Água 1kg.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 3.39,
+    "url": "https://www.atacadao.com.br/acucar-demerara-olho-d-agua-pacote-com-1kg-59433/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG254",
+  "nome": "Coco ralado seco",
+  "preco": 21,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/coco-ralado-bahia-91314/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Coco Ralado Bahia 1kg. Pacote de 1 kg.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 21,
+    "url": "https://www.atacadao.com.br/coco-ralado-bahia-91314/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG255",
+  "nome": "Chocolate em Pó 50% Cacau (Dois Frades)",
+  "preco": 100,
+  "unidade": "kg",
+  "fonte": "Casa Santa Luzia — https://www.santaluzia.com.br/chocolate-em-po-50-cacau-dois-frades-nestle-2kg-317640/p | Loja Santo Antônio — https://www.lojasantoantonio.com.br/186718-chocolate-em-po-50--dois-frades-101kg-nestle/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Chocolate em Pó 50% Cacau Dois Frades Nestlé 1,01Kg. Pacote de 1,01 kg. Média de 2 lojas para o mesmo produto.",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia",
+    "preco": 130.69,
+    "url": "https://www.santaluzia.com.br/chocolate-em-po-50-cacau-dois-frades-nestle-2kg-317640/p"
+   },
+   {
+    "loja": "Loja Santo Antônio",
+    "preco": 69.3,
+    "url": "https://www.lojasantoantonio.com.br/186718-chocolate-em-po-50--dois-frades-101kg-nestle/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG256",
+  "nome": "Nutela",
+  "preco": 66.66,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio — https://www.lojasantoantonio.com.br/86383-nutella-3kg---ferrero/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Nutella Creme De Avelã Com Cacau Balde 3kg. Balde de 3 kg.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio",
+    "preco": 66.66,
+    "url": "https://www.lojasantoantonio.com.br/86383-nutella-3kg---ferrero/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG257",
+  "nome": "Cacau em pó 100% Décor",
+  "preco": 75.98,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio — https://www.lojasantoantonio.com.br/cacau-em-po-500g-dcp10s107-711-callebaut---nossa-cria-44521/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Produto cotado: Cacau em Pó 100% Barry Callebaut 500g NOSSA CRIA. Marca \"Décor\" não identificada; usado cacau em pó 100% Barry Callebaut, 500 g.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio",
+    "preco": 75.98,
+    "url": "https://www.lojasantoantonio.com.br/cacau-em-po-500g-dcp10s107-711-callebaut---nossa-cria-44521/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG259",
+  "nome": "Açúcar de coco",
+  "preco": 47.98,
+  "unidade": "kg",
+  "fonte": "Zona Cerealista Online — https://zonacerealista.com.br/products/acucar-de-coco-granel-500g",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Açúcar de Coco (Granel 500g). A granel 500 g. Em oferta no dia da consulta (Zona Cerealista Online: R$ 19,99 a embalagem); usado o preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Zona Cerealista Online",
+    "preco": 47.98,
+    "url": "https://zonacerealista.com.br/products/acucar-de-coco-granel-500g"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG260",
+  "nome": "Inulina em pó solúvel",
+  "preco": 147.96,
+  "unidade": "kg",
+  "fonte": "Zona Cerealista Online — https://zonacerealista.com.br/products/inulina-de-chicoria-em-po-granel-250g",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Inulina De Chicória Em Pó (Granel 250g). Inulina de chicória em pó, a granel 250 g. Em oferta no dia da consulta (Zona Cerealista Online: R$ 31,39 a embalagem); usado o preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Zona Cerealista Online",
+    "preco": 147.96,
+    "url": "https://zonacerealista.com.br/products/inulina-de-chicoria-em-po-granel-250g"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG264",
+  "nome": "Goma xantana sem glúten",
+  "preco": 149.98,
+  "unidade": "kg",
+  "fonte": "Zona Cerealista Online — https://zonacerealista.com.br/products/goma-xantana-granel-500g",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Goma Xantana (Granel 500g). A granel 500 g. Em oferta no dia da consulta (Zona Cerealista Online: R$ 27,99 a embalagem); usado o preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Zona Cerealista Online",
+    "preco": 149.98,
+    "url": "https://zonacerealista.com.br/products/goma-xantana-granel-500g"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG265",
+  "nome": "Chocolate em gotas callebout branco",
+  "preco": 136.81,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio — https://www.lojasantoantonio.com.br/chocolate-belga-callets-branco-cw2-259-cacau---gotas-201kg-callebaut-133070/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Chocolate Branco CW2 25,9% - 2,01kg CALLEBAUT. Callebaut CW2, 2,01 kg.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio",
+    "preco": 136.81,
+    "url": "https://www.lojasantoantonio.com.br/chocolate-belga-callets-branco-cw2-259-cacau---gotas-201kg-callebaut-133070/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG267",
+  "nome": "Chocolate em Gotas Meio Amargo 40% Sicao",
+  "preco": 123.76,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio — https://www.lojasantoantonio.com.br/chocolate-gold-meio-amargo---gotas-101kg-sicao-93986/p | Casa Santa Luzia — https://www.santaluzia.com.br/chocolate-gold-meio-amargo-sicao-101kg--1254766/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Chocolate Meio Amargo Nobre 1,01kg SICAO. Sicao Nobre Meio Amargo, 1,01 kg (a página não declara \"gotas\" nem o percentual no nome). Média de 2 lojas para o mesmo produto.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio",
+    "preco": 109.89,
+    "url": "https://www.lojasantoantonio.com.br/chocolate-gold-meio-amargo---gotas-101kg-sicao-93986/p"
+   },
+   {
+    "loja": "Casa Santa Luzia",
+    "preco": 137.62,
+    "url": "https://www.santaluzia.com.br/chocolate-gold-meio-amargo-sicao-101kg--1254766/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG268",
+  "nome": "Chocolate em gotas sicao ao leite",
+  "preco": 108.41,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio — https://www.lojasantoantonio.com.br/chocolate-gold-ao-leite---gotas-101kg-sicao-93987/p | Casa Santa Luzia — https://www.santaluzia.com.br/chocolate-gold-ao-leite-sicao-101kg-1254200/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Chocolate ao Leite Nobre 1,01kg SICAO. Sicao Nobre ao Leite, 1,01 kg (a página não declara \"gotas\" no nome). Média de 2 lojas para o mesmo produto.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio",
+    "preco": 95.04,
+    "url": "https://www.lojasantoantonio.com.br/chocolate-gold-ao-leite---gotas-101kg-sicao-93987/p"
+   },
+   {
+    "loja": "Casa Santa Luzia",
+    "preco": 121.78,
+    "url": "https://www.santaluzia.com.br/chocolate-gold-ao-leite-sicao-101kg-1254200/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG269",
+  "nome": "Chocolate em barra sicao ao leite",
+  "preco": 87.12,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio — https://www.lojasantoantonio.com.br/choco-sicao-profissional-ao-leite-101kg-crm-bl-0021380-b94-callebaut/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Chocolate ao Leite Profissional em Barra 1,01kg SICAO. Sicao Profissional ao leite em barra, 1,01 kg.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio",
+    "preco": 87.12,
+    "url": "https://www.lojasantoantonio.com.br/choco-sicao-profissional-ao-leite-101kg-crm-bl-0021380-b94-callebaut/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG270",
+  "nome": "Cacau em pó sicao 100%",
+  "preco": 112.99,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio — https://www.lojasantoantonio.com.br/cacau-em-po-sicao-100-500g-dcp-10s1961-k10-callebaut/p | Casa Santa Luzia — https://www.santaluzia.com.br/chocolate-em-po-100-cacau-sicao--500g-1305298/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Cacau Em Pó 100% 500g SICAO. Pacote de 500 g. Média de 2 lojas para o mesmo produto.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio",
+    "preco": 97.98,
+    "url": "https://www.lojasantoantonio.com.br/cacau-em-po-sicao-100-500g-dcp-10s1961-k10-callebaut/p"
+   },
+   {
+    "loja": "Casa Santa Luzia",
+    "preco": 128,
+    "url": "https://www.santaluzia.com.br/chocolate-em-po-100-cacau-sicao--500g-1305298/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG271",
+  "nome": "Granulado ao leite",
+  "preco": 19.7,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/chocolate-granulado-mavalerio-74031/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Chocolate Granulado Mavalério 1,010kg. Granulado de chocolate Mavalério, 1,01 kg.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 19.7,
+    "url": "https://www.atacadao.com.br/chocolate-granulado-mavalerio-74031/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG272",
+  "nome": "Chocolate em barra diet",
+  "preco": 139.98,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio — https://www.lojasantoantonio.com.br/2733-chocolate-cobertura-ao-leite-diet---barra-500g-nestle/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Chocolate Ao Leite Diet Zero Açúcar Barra Profissional 500g NESTLÉ. Chocolate ao leite diet em barra profissional, 500 g.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio",
+    "preco": 139.98,
+    "url": "https://www.lojasantoantonio.com.br/2733-chocolate-cobertura-ao-leite-diet---barra-500g-nestle/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG273",
+  "nome": "Nescau",
+  "preco": 20.38,
+  "unidade": "kg",
+  "fonte": "Atacadão (site, São Paulo) — https://www.atacadao.com.br/achocolatado-em-po-nescau-5576/p | Loja Santo Antônio — https://www.lojasantoantonio.com.br/achocolatado-po-nescau-npro-201kg-nestle/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Achocolatado em Pó Nescau 2,01kg. Pacote de 2,01 kg. Média de 2 lojas para o mesmo produto.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 18.86,
+    "url": "https://www.atacadao.com.br/achocolatado-em-po-nescau-5576/p"
+   },
+   {
+    "loja": "Loja Santo Antônio",
+    "preco": 21.89,
+    "url": "https://www.lojasantoantonio.com.br/achocolatado-po-nescau-npro-201kg-nestle/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG274",
+  "nome": "Ovomaltine",
+  "preco": 79.49,
+  "unidade": "kg",
+  "fonte": "Mambo — https://www.mambo.com.br/achocolatado-em-flocos-crocantes-ovomaltine-600g/p | Atacadão (site, São Paulo) — https://www.atacadao.com.br/flocos-crocante-ovomaltine-3329/p | Casa Santa Luzia — https://www.santaluzia.com.br/flocos-crocantes-ovomaltine-600g-1162497/p | Varanda — https://www.varanda.com.br/achocolatado-flocos-crocantes-ovomaltine-600g-7898409951572/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Achocolatado em Flocos Crocantes Ovomaltine 600g. Flocos crocantes, 600 g. Em oferta no dia da consulta (Mambo: R$ 32,99 a embalagem); usado o preço cheio. Média de 4 lojas para o mesmo produto.",
+  "cotacoes": [
+   {
+    "loja": "Mambo",
+    "preco": 83.3,
+    "url": "https://www.mambo.com.br/achocolatado-em-flocos-crocantes-ovomaltine-600g/p"
+   },
+   {
+    "loja": "Atacadão (site, São Paulo)",
+    "preco": 53.17,
+    "url": "https://www.atacadao.com.br/flocos-crocante-ovomaltine-3329/p"
+   },
+   {
+    "loja": "Casa Santa Luzia",
+    "preco": 81.67,
+    "url": "https://www.santaluzia.com.br/flocos-crocantes-ovomaltine-600g-1162497/p"
+   },
+   {
+    "loja": "Varanda",
+    "preco": 99.83,
+    "url": "https://www.varanda.com.br/achocolatado-flocos-crocantes-ovomaltine-600g-7898409951572/p"
+   }
+  ]
+ }
+]

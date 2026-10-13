@@ -1,0 +1,3783 @@
+[
+ {
+  "codigo": "MPDG275",
+  "nome": "Biscoito champagne",
+  "preco": 52.6,
+  "unidade": "kg",
+  "fonte": "Atacadão (atacarejo, loja on-line) – https://www.atacadao.com.br/biscoito-porto-alegre-champagne-pacote-com-150g-47406/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Biscoito Porto Alegre Champagne 150g\": R$ 7,89 por 150 g = R$ 52,60/kg. Preço do canal de venda padrão do site do Atacadão (sem loja escolhida). Pacote pequeno (150 g).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (atacarejo, loja on-line)",
+    "preco": 52.6,
+    "url": "https://www.atacadao.com.br/biscoito-porto-alegre-champagne-pacote-com-150g-47406/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG276",
+  "nome": "Granola",
+  "preco": 23,
+  "unidade": "kg",
+  "fonte": "Atacadão (atacarejo, loja on-line) – https://www.atacadao.com.br/granola-villamar-tradicional-61608/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Granola Villamar Tradicional 1kg\": R$ 23,00 por 1 kg. Preço do canal de venda padrão do site do Atacadão (sem loja escolhida).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (atacarejo, loja on-line)",
+    "preco": 23,
+    "url": "https://www.atacadao.com.br/granola-villamar-tradicional-61608/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG277",
+  "nome": "Granola integral malte",
+  "preco": 52.6,
+  "unidade": "kg",
+  "fonte": "Casa Santa Luzia (varejo SP) – https://www.santaluzia.com.br/granola-sabor-malte-brasil-in-graos-500g--960357/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Granola Sabor Malte Brasil In Grãos 500g\": R$ 26,30 por 500 g = R$ 52,60/kg. Granola sabor malte; o item não informa marca. Preço de varejo (tende a ficar acima do atacado).",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia (varejo SP)",
+    "preco": 52.6,
+    "url": "https://www.santaluzia.com.br/granola-sabor-malte-brasil-in-graos-500g--960357/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG278",
+  "nome": "Pistache sem casca",
+  "preco": 270,
+  "unidade": "kg",
+  "fonte": "Empório Quatro Estrelas (zona cerealista, SP) – https://www.emporioquatroestrelas.com.br/products/pistache-cru-sem-casca-100g10027-4",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Pistache Cru Sem Casca (opção 1kg)\": R$ 270,00 por 1 kg.",
+  "cotacoes": [
+   {
+    "loja": "Empório Quatro Estrelas (zona cerealista, SP)",
+    "preco": 270,
+    "url": "https://www.emporioquatroestrelas.com.br/products/pistache-cru-sem-casca-100g10027-4"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG279",
+  "nome": "Aveia em flocos",
+  "preco": 13,
+  "unidade": "kg",
+  "fonte": "Empório Quatro Estrelas (zona cerealista, SP) – https://www.emporioquatroestrelas.com.br/products/aveia-em-flocos-finos-500g10518-7",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Aveia em Flocos Finos 500g\": R$ 6,50 por 500 g = R$ 13,00/kg. Saco de 25 kg na mesma loja: R$ 255,00 (R$ 10,20/kg).",
+  "cotacoes": [
+   {
+    "loja": "Empório Quatro Estrelas (zona cerealista, SP)",
+    "preco": 13,
+    "url": "https://www.emporioquatroestrelas.com.br/products/aveia-em-flocos-finos-500g10518-7"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG280",
+  "nome": "Ameixa seca",
+  "preco": 45,
+  "unidade": "kg",
+  "fonte": "Empório Quatro Estrelas (zona cerealista, SP) – https://www.emporioquatroestrelas.com.br/products/ameixa-seca-sem-caroco-100g10931-4",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Ameixa Seca sem Caroço (opção 1kg)\": R$ 45,00 por 1 kg. Sem caroço.",
+  "cotacoes": [
+   {
+    "loja": "Empório Quatro Estrelas (zona cerealista, SP)",
+    "preco": 45,
+    "url": "https://www.emporioquatroestrelas.com.br/products/ameixa-seca-sem-caroco-100g10931-4"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG281",
+  "nome": "Gergelim branco",
+  "preco": 53.98,
+  "unidade": "kg",
+  "fonte": "Zona Cerealista Online (granel, SP) – https://zonacerealista.com.br/products/gergelim-branco-descascado-granel-500g",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Gergelim Branco Descascado (Granel 500g)\": R$ 26,99 por 500 g = R$ 53,98/kg. Usado o preço cheio; no dia havia oferta por R$ 19,99. No Empório Quatro Estrelas o gergelim branco cru sem casca sai a R$ 39,00/kg (pacote de 100 g).",
+  "cotacoes": [
+   {
+    "loja": "Zona Cerealista Online (granel, SP)",
+    "preco": 53.98,
+    "url": "https://zonacerealista.com.br/products/gergelim-branco-descascado-granel-500g"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG283",
+  "nome": "Farinha de milho orgânica",
+  "preco": 22.9,
+  "unidade": "kg",
+  "fonte": "Empório Quatro Estrelas (zona cerealista, SP) – https://www.emporioquatroestrelas.com.br/products/farinha-de-milho-organico-1kg-coopernatural12106-4",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Farinha de Milho Orgânico 1kg Coopernatural\": R$ 22,90 por 1 kg.",
+  "cotacoes": [
+   {
+    "loja": "Empório Quatro Estrelas (zona cerealista, SP)",
+    "preco": 22.9,
+    "url": "https://www.emporioquatroestrelas.com.br/products/farinha-de-milho-organico-1kg-coopernatural12106-4"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG284",
+  "nome": "Chá mate",
+  "preco": 14.28,
+  "unidade": "kg",
+  "fonte": "Atacadão (atacarejo, loja on-line) – https://www.atacadao.com.br/cha-mate-yari-tostado-caixeta-com-250g-71425/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Chá Mate Yari Tostado 250g\": R$ 3,57 por 250 g = R$ 14,28/kg. Preço do canal de venda padrão do site do Atacadão (sem loja escolhida). Mate tostado a granel em caixeta; o item não informa marca.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (atacarejo, loja on-line)",
+    "preco": 14.28,
+    "url": "https://www.atacadao.com.br/cha-mate-yari-tostado-caixeta-com-250g-71425/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG285",
+  "nome": "Amendoa torrada com sal",
+  "preco": 121,
+  "unidade": "kg",
+  "fonte": "Empório Quatro Estrelas (zona cerealista, SP) – https://www.emporioquatroestrelas.com.br/products/amendoa-torrada-com-sal-100g10017-5",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Amêndoa Torrada com Sal 100g\": R$ 12,10 por 100 g = R$ 121,00/kg. Preço do pacote de 100 g; caixa de 10 kg na mesma loja: R$ 1.045,00 (R$ 104,50/kg).",
+  "cotacoes": [
+   {
+    "loja": "Empório Quatro Estrelas (zona cerealista, SP)",
+    "preco": 121,
+    "url": "https://www.emporioquatroestrelas.com.br/products/amendoa-torrada-com-sal-100g10017-5"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG286",
+  "nome": "Tomilho em flocos",
+  "preco": 45,
+  "unidade": "kg",
+  "fonte": "Empório Quatro Estrelas (zona cerealista, SP) – https://www.emporioquatroestrelas.com.br/products/tomilho-desidratado-100g11020-4",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Tomilho Desidratado (opção 1kg)\": R$ 45,00 por 1 kg.",
+  "cotacoes": [
+   {
+    "loja": "Empório Quatro Estrelas (zona cerealista, SP)",
+    "preco": 45,
+    "url": "https://www.emporioquatroestrelas.com.br/products/tomilho-desidratado-100g11020-4"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG287",
+  "nome": "Tempero sírio",
+  "preco": 65,
+  "unidade": "kg",
+  "fonte": "Empório Quatro Estrelas (zona cerealista, SP) – https://www.emporioquatroestrelas.com.br/products/tempero-sirio-100g12812-4",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Tempero Sírio (opção 1kg)\": R$ 65,00 por 1 kg.",
+  "cotacoes": [
+   {
+    "loja": "Empório Quatro Estrelas (zona cerealista, SP)",
+    "preco": 65,
+    "url": "https://www.emporioquatroestrelas.com.br/products/tempero-sirio-100g12812-4"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG288",
+  "nome": "Erva doce semente",
+  "preco": 31.96,
+  "unidade": "kg",
+  "fonte": "Zona Cerealista Online (granel, SP) – https://zonacerealista.com.br/products/erva-doce-granel-250g",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Erva Doce (Granel 250g)\": R$ 7,99 por 250 g = R$ 31,96/kg.",
+  "cotacoes": [
+   {
+    "loja": "Zona Cerealista Online (granel, SP)",
+    "preco": 31.96,
+    "url": "https://zonacerealista.com.br/products/erva-doce-granel-250g"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG289",
+  "nome": "Folha de louro desidratado",
+  "preco": 49.96,
+  "unidade": "kg",
+  "fonte": "Zona Cerealista Online (granel, SP) – https://zonacerealista.com.br/products/folhas-de-louro-com-laudo-tecnico",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Folhas de Louro (Granel 250g)\": R$ 12,49 por 250 g = R$ 49,96/kg. Usado o preço cheio; no dia havia oferta por R$ 11,89.",
+  "cotacoes": [
+   {
+    "loja": "Zona Cerealista Online (granel, SP)",
+    "preco": 49.96,
+    "url": "https://zonacerealista.com.br/products/folhas-de-louro-com-laudo-tecnico"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG290",
+  "nome": "Semente de chia",
+  "preco": 38,
+  "unidade": "kg",
+  "fonte": "Empório Quatro Estrelas (zona cerealista, SP) – https://www.emporioquatroestrelas.com.br/products/semente-de-chia-100g10323-7",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Semente de Chia (opção 1kg)\": R$ 38,00 por 1 kg.",
+  "cotacoes": [
+   {
+    "loja": "Empório Quatro Estrelas (zona cerealista, SP)",
+    "preco": 38,
+    "url": "https://www.emporioquatroestrelas.com.br/products/semente-de-chia-100g10323-7"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG291",
+  "nome": "Carne de jaca",
+  "preco": 79.9,
+  "unidade": "kg",
+  "fonte": "Empório Quatro Estrelas (zona cerealista, SP) – https://www.emporioquatroestrelas.com.br/products/carne-de-jaca-desfiada-1kg-vegannas24760-3",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Carne de Jaca Desfiada 1Kg Vegannas\": R$ 79,90 por 1 kg.",
+  "cotacoes": [
+   {
+    "loja": "Empório Quatro Estrelas (zona cerealista, SP)",
+    "preco": 79.9,
+    "url": "https://www.emporioquatroestrelas.com.br/products/carne-de-jaca-desfiada-1kg-vegannas24760-3"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG293",
+  "nome": "Demi glace em pó",
+  "preco": 94.97,
+  "unidade": "kg",
+  "fonte": "Mambo (varejo SP) – https://www.mambo.com.br/base-para-molhos-demi-glace-chef-600g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Base para Molhos Demi Glace Maggi 600g\": R$ 56,98 por 600 g = R$ 94,97/kg. Preço de varejo (tende a ficar acima do atacado).",
+  "cotacoes": [
+   {
+    "loja": "Mambo (varejo SP)",
+    "preco": 94.97,
+    "url": "https://www.mambo.com.br/base-para-molhos-demi-glace-chef-600g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG294",
+  "nome": "Bisnaguinha sem glúten",
+  "preco": 18.16,
+  "unidade": "und",
+  "fonte": "Mambo (varejo SP) – https://www.mambo.com.br/bisnaguinha-sem-gluten-schar-150g/p | Casa Santa Luzia (varejo SP) – https://www.santaluzia.com.br/bisnaguinha-sem-gluten-schar-150g-3078817/p | Oba Hortifruti (varejo SP) – https://www.obahortifruti.com.br/pao-bisnaguinha-sem-gluten-e-sem-lactose-schar-150-g/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "\"Bisnaguinha Sem Glúten Schär 150g\": R$ 18,98 por unidade. Preço do PACOTE de 150 g: a lista pede \"und\" sem dizer se é o pacote ou o pãozinho. Preço de varejo (tende a ficar acima do atacado). Preço = média simples de 3 cotações do mesmo produto (Mambo (varejo SP) R$ 18,98; Casa Santa Luzia (varejo SP) R$ 15,50; Oba Hortifruti (varejo SP) R$ 19,99). Preços cheios; Casa Santa Luzia (varejo SP): oferta no dia: R$ 11,20.",
+  "cotacoes": [
+   {
+    "loja": "Mambo (varejo SP)",
+    "preco": 18.98,
+    "url": "https://www.mambo.com.br/bisnaguinha-sem-gluten-schar-150g/p"
+   },
+   {
+    "loja": "Casa Santa Luzia (varejo SP)",
+    "preco": 15.5,
+    "url": "https://www.santaluzia.com.br/bisnaguinha-sem-gluten-schar-150g-3078817/p"
+   },
+   {
+    "loja": "Oba Hortifruti (varejo SP)",
+    "preco": 19.99,
+    "url": "https://www.obahortifruti.com.br/pao-bisnaguinha-sem-gluten-e-sem-lactose-schar-150-g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG295",
+  "nome": "Azeite blend",
+  "preco": 35.96,
+  "unidade": "L",
+  "fonte": "Mambo (varejo SP) – https://www.mambo.com.br/oleo-composto-maria-pet-500ml/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Óleo Composto Maria Pet 500ml\": R$ 17,98 por 500 ml = R$ 35,96/L. \"Azeite blend\" entendido como óleo composto (soja + oliva); o item não informa marca nem proporção. Preço de varejo (tende a ficar acima do atacado).",
+  "cotacoes": [
+   {
+    "loja": "Mambo (varejo SP)",
+    "preco": 35.96,
+    "url": "https://www.mambo.com.br/oleo-composto-maria-pet-500ml/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG296",
+  "nome": "Farinha de milho amarela",
+  "preco": 15.4,
+  "unidade": "kg",
+  "fonte": "Empório Quatro Estrelas (zona cerealista, SP) – https://www.emporioquatroestrelas.com.br/products/farinha-de-milho-amarelo-500g",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Farinha de Milho Amarela 500g\": R$ 7,70 por 500 g = R$ 15,40/kg.",
+  "cotacoes": [
+   {
+    "loja": "Empório Quatro Estrelas (zona cerealista, SP)",
+    "preco": 15.4,
+    "url": "https://www.emporioquatroestrelas.com.br/products/farinha-de-milho-amarelo-500g"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG297",
+  "nome": "Fubá mimoso",
+  "preco": 2.99,
+  "unidade": "kg",
+  "fonte": "Atacadão (atacarejo, loja on-line) – https://www.atacadao.com.br/fuba-mimoso-sinha-9505/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Fubá Mimoso Sinhá 1kg\": R$ 2,99 por 1 kg. Preço do canal de venda padrão do site do Atacadão (sem loja escolhida).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (atacarejo, loja on-line)",
+    "preco": 2.99,
+    "url": "https://www.atacadao.com.br/fuba-mimoso-sinha-9505/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG298",
+  "nome": "Molho com trufa negra",
+  "preco": 452,
+  "unidade": "kg",
+  "fonte": "Casa Santa Luzia (varejo SP) – https://www.santaluzia.com.br/molho-de-trufa-preta-sabatino-tartufi-500g-3173720/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Molho de Trufa Preta Sabatino Tartufi 500g\": R$ 226,00 por 500 g = R$ 452,00/kg. O item não informa marca. Preço de varejo (tende a ficar acima do atacado).",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia (varejo SP)",
+    "preco": 452,
+    "url": "https://www.santaluzia.com.br/molho-de-trufa-preta-sabatino-tartufi-500g-3173720/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG299",
+  "nome": "Bacon vegano",
+  "preco": 124.5,
+  "unidade": "kg",
+  "fonte": "Empório Quatro Estrelas (zona cerealista, SP) – https://www.emporioquatroestrelas.com.br/products/bacon-vegetal-em-cubos-200g-verdali22437-6",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Bacon Vegetal em Cubos 200g Verdali\": R$ 24,90 por 200 g = R$ 124,50/kg. O item não informa marca.",
+  "cotacoes": [
+   {
+    "loja": "Empório Quatro Estrelas (zona cerealista, SP)",
+    "preco": 124.5,
+    "url": "https://www.emporioquatroestrelas.com.br/products/bacon-vegetal-em-cubos-200g-verdali22437-6"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG300",
+  "nome": "Azeite colavita filtrado",
+  "preco": 168,
+  "unidade": "L",
+  "fonte": "Casa Santa Luzia (varejo SP) – https://www.santaluzia.com.br/azeite-extravirgem-colavita-750ml-575917/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Azeite Extravirgem Colavita 750ml\": R$ 126,00 por 750 ml = R$ 168,00/L. A página não diz \"filtrado\". Preço de varejo (tende a ficar acima do atacado).",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia (varejo SP)",
+    "preco": 168,
+    "url": "https://www.santaluzia.com.br/azeite-extravirgem-colavita-750ml-575917/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG301",
+  "nome": "Patê de cogumelos e trufa negra",
+  "preco": 400,
+  "unidade": "kg",
+  "fonte": "Casa Santa Luzia (varejo SP) – https://www.santaluzia.com.br/pate-de-trufa-preta-sabatino-tartufi-500g-3173569/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Patê de Trufa Preta Sabatino Tartufi 500g\": R$ 200,00 por 500 g = R$ 400,00/kg. Patê de trufa preta (à base de cogumelos); o item não informa marca. Preço de varejo (tende a ficar acima do atacado).",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia (varejo SP)",
+    "preco": 400,
+    "url": "https://www.santaluzia.com.br/pate-de-trufa-preta-sabatino-tartufi-500g-3173569/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG302",
+  "nome": "Pasta de pimenta amarela",
+  "preco": 108.81,
+  "unidade": "kg",
+  "fonte": "Casa Santa Luzia (varejo SP) – https://www.santaluzia.com.br/pasta-de-pimenta-aji-mirasol-colheita-verde-227g-3090353/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Pasta de Pimenta Ají Mirasol Colheita Verde 227g\": R$ 24,70 por 227 g = R$ 108,81/kg. Ají mirasol é a pimenta amarela peruana (ají amarillo) seca; produto próximo. Preço de varejo (tende a ficar acima do atacado).",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia (varejo SP)",
+    "preco": 108.81,
+    "url": "https://www.santaluzia.com.br/pasta-de-pimenta-aji-mirasol-colheita-verde-227g-3090353/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG303",
+  "nome": "Maionese baby",
+  "preco": 220,
+  "unidade": "kg",
+  "fonte": "Casa Santa Luzia (varejo SP) – https://www.santaluzia.com.br/maionese-kewpie---350g-956287/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "\"Maionese Kewpie 350g\": R$ 77,00 por 350 g = R$ 220,00/kg. \"Maionese baby\" entendida como a maionese japonesa Kewpie (a do bebê no rótulo) — confirmar. Preço de varejo (tende a ficar acima do atacado).",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia (varejo SP)",
+    "preco": 220,
+    "url": "https://www.santaluzia.com.br/maionese-kewpie---350g-956287/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG305",
+  "nome": "Penne vegano",
+  "preco": 7.78,
+  "unidade": "kg",
+  "fonte": "Atacadão (atacarejo, loja on-line) – https://www.atacadao.com.br/macarrao-de-semola-brandini-penne-5143/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Macarrão de Sêmola Brandini Penne 500g\": R$ 3,89 por 500 g = R$ 7,78/kg. Preço do canal de venda padrão do site do Atacadão (sem loja escolhida). Massa seca de sêmola sem ovos (por isso vegana); o item não informa marca.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (atacarejo, loja on-line)",
+    "preco": 7.78,
+    "url": "https://www.atacadao.com.br/macarrao-de-semola-brandini-penne-5143/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG306",
+  "nome": "Rigatoni",
+  "preco": 25.98,
+  "unidade": "kg",
+  "fonte": "Oba Hortifruti (varejo SP) – https://www.obahortifruti.com.br/macarrao-italiano-rigatoni-la-molisana-500-g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Macarrão Rigatoni Nº 31 La Molisana 500g\": R$ 12,99 por 500 g = R$ 25,98/kg. Massa italiana importada; o item não informa marca. Preço de varejo (tende a ficar acima do atacado).",
+  "cotacoes": [
+   {
+    "loja": "Oba Hortifruti (varejo SP)",
+    "preco": 25.98,
+    "url": "https://www.obahortifruti.com.br/macarrao-italiano-rigatoni-la-molisana-500-g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG307",
+  "nome": "Spaghetti",
+  "preco": 11.2,
+  "unidade": "kg",
+  "fonte": "Atacadão (atacarejo, loja on-line) – https://www.atacadao.com.br/macarrao-grano-duro-petybon-spaghetti-pacote-com-500g-17963/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Macarrão Grano Duro Petybon Spaghetti 500g\": R$ 5,60 por 500 g = R$ 11,20/kg. Preço do canal de venda padrão do site do Atacadão (sem loja escolhida).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (atacarejo, loja on-line)",
+    "preco": 11.2,
+    "url": "https://www.atacadao.com.br/macarrao-grano-duro-petybon-spaghetti-pacote-com-500g-17963/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG308",
+  "nome": "Macarrão Bifum (Vermicelli)",
+  "preco": 49.8,
+  "unidade": "kg",
+  "fonte": "Empório Quatro Estrelas (zona cerealista, SP) – https://www.emporioquatroestrelas.com.br/products/macarrao-de-arroz-bifum-vermicelli-500g-bifum-brasil15955-5",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Macarrão de Arroz Bifum Vermicelli 500g Bifum Brasil\": R$ 24,90 por 500 g = R$ 49,80/kg.",
+  "cotacoes": [
+   {
+    "loja": "Empório Quatro Estrelas (zona cerealista, SP)",
+    "preco": 49.8,
+    "url": "https://www.emporioquatroestrelas.com.br/products/macarrao-de-arroz-bifum-vermicelli-500g-bifum-brasil15955-5"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG309",
+  "nome": "Massa lasagna",
+  "preco": 12.58,
+  "unidade": "kg",
+  "fonte": "Atacadão (atacarejo, loja on-line) – https://www.atacadao.com.br/massa-de-semola-brandini-lasanha-97059/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Massa de Sêmola Brandini Lasanha 500g\": R$ 6,29 por 500 g = R$ 12,58/kg. Preço do canal de venda padrão do site do Atacadão (sem loja escolhida).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (atacarejo, loja on-line)",
+    "preco": 12.58,
+    "url": "https://www.atacadao.com.br/massa-de-semola-brandini-lasanha-97059/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG313",
+  "nome": "Pimenta tabasco chipotle",
+  "preco": 515.67,
+  "unidade": "L",
+  "fonte": "Casa Santa Luzia (varejo SP) – https://www.santaluzia.com.br/molho-tabasco-chiplote-60ml---912581/p | Mambo (varejo SP) – https://www.mambo.com.br/molho-de-pimenta-chipotle-tabasco-60ml/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "\"Molho Tabasco Chipotle 60ml\": R$ 29,90 por 60 ml = R$ 498,33/L. Vidro pequeno (60 ml) convertido para litro: o preço por litro fica muito alto. Preço de varejo (tende a ficar acima do atacado). Preço = média simples de 2 cotações do mesmo produto (Casa Santa Luzia (varejo SP) R$ 498,33; Mambo (varejo SP) R$ 533,00).",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia (varejo SP)",
+    "preco": 498.33,
+    "url": "https://www.santaluzia.com.br/molho-tabasco-chiplote-60ml---912581/p"
+   },
+   {
+    "loja": "Mambo (varejo SP)",
+    "preco": 533,
+    "url": "https://www.mambo.com.br/molho-de-pimenta-chipotle-tabasco-60ml/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG314",
+  "nome": "Pimenta tabasco jalapeño",
+  "preco": 515.67,
+  "unidade": "L",
+  "fonte": "Casa Santa Luzia (varejo SP) – https://www.santaluzia.com.br/molho-de-pimenta-verde-jalapeno-tabasco-60ml-590231/p | Mambo (varejo SP) – https://www.mambo.com.br/molho-de-pimenta-verde-tabasco-60ml/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "\"Molho Tabasco Mild (verde jalapeño) 60ml\": R$ 29,90 por 60 ml = R$ 498,33/L. Vidro pequeno (60 ml) convertido para litro: o preço por litro fica muito alto. Preço de varejo (tende a ficar acima do atacado). Preço = média simples de 2 cotações do mesmo produto (Casa Santa Luzia (varejo SP) R$ 498,33; Mambo (varejo SP) R$ 533,00).",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia (varejo SP)",
+    "preco": 498.33,
+    "url": "https://www.santaluzia.com.br/molho-de-pimenta-verde-jalapeno-tabasco-60ml-590231/p"
+   },
+   {
+    "loja": "Mambo (varejo SP)",
+    "preco": 533,
+    "url": "https://www.mambo.com.br/molho-de-pimenta-verde-tabasco-60ml/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG315",
+  "nome": "Pimenta tabasco original",
+  "preco": 533.09,
+  "unidade": "L",
+  "fonte": "Oba Hortifruti (varejo SP) – https://www.obahortifruti.com.br/molho-de-pimenta-original-tabasco-60-ml/p | Mambo (varejo SP) – https://www.mambo.com.br/molho-de-pimenta-vermelha-tabasco-60ml/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "\"Molho de Pimenta Original Red Tabasco 60ml\": R$ 31,99 por 60 ml = R$ 533,17/L. Vidro pequeno (60 ml) convertido para litro: o preço por litro fica muito alto. Preço de varejo (tende a ficar acima do atacado). Preço = média simples de 2 cotações do mesmo produto (Oba Hortifruti (varejo SP) R$ 533,17; Mambo (varejo SP) R$ 533,00).",
+  "cotacoes": [
+   {
+    "loja": "Oba Hortifruti (varejo SP)",
+    "preco": 533.17,
+    "url": "https://www.obahortifruti.com.br/molho-de-pimenta-original-tabasco-60-ml/p"
+   },
+   {
+    "loja": "Mambo (varejo SP)",
+    "preco": 533,
+    "url": "https://www.mambo.com.br/molho-de-pimenta-vermelha-tabasco-60ml/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG316",
+  "nome": "Massa de tapioca",
+  "preco": 6.5,
+  "unidade": "kg",
+  "fonte": "Atacadão (atacarejo, loja on-line) – https://www.atacadao.com.br/goma-de-mandioca-tapioca-lopes-pacote-com-500g-57068/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Goma de Mandioca Tapioca Lopes 500g\": R$ 3,25 por 500 g = R$ 6,50/kg. Preço do canal de venda padrão do site do Atacadão (sem loja escolhida). \"Massa de tapioca\" entendida como goma hidratada pronta.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (atacarejo, loja on-line)",
+    "preco": 6.5,
+    "url": "https://www.atacadao.com.br/goma-de-mandioca-tapioca-lopes-pacote-com-500g-57068/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG317",
+  "nome": "Tapioca granulada",
+  "preco": 15.4,
+  "unidade": "kg",
+  "fonte": "Empório Quatro Estrelas (zona cerealista, SP) – https://www.emporioquatroestrelas.com.br/products/tapioca-granulada-500g11094-5",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Tapioca Granulada (opção 500g)\": R$ 7,70 por 500 g = R$ 15,40/kg. Saco de 25 kg na mesma loja: R$ 332,50 (R$ 13,30/kg).",
+  "cotacoes": [
+   {
+    "loja": "Empório Quatro Estrelas (zona cerealista, SP)",
+    "preco": 15.4,
+    "url": "https://www.emporioquatroestrelas.com.br/products/tapioca-granulada-500g11094-5"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG319",
+  "nome": "Pimenta verde em conserva",
+  "preco": 89.46,
+  "unidade": "kg",
+  "fonte": "Casa Santa Luzia (varejo SP) – https://www.santaluzia.com.br/pimenta-verde-em-conserva-don-pepe--370g-3288803/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "\"Pimenta Verde em Conserva Don Pepe – 370g\": R$ 33,10 por 370 g = R$ 89,46/kg. Calculado sobre o peso do vidro (370 g), não o drenado. O item não diz qual pimenta verde. Preço de varejo (tende a ficar acima do atacado).",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia (varejo SP)",
+    "preco": 89.46,
+    "url": "https://www.santaluzia.com.br/pimenta-verde-em-conserva-don-pepe--370g-3288803/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG320",
+  "nome": "Caldo de agave orgânico",
+  "preco": 177.75,
+  "unidade": "kg",
+  "fonte": "Casa Santa Luzia (varejo SP) – https://www.santaluzia.com.br/calda-de-agave-jasmine-330g-704474/p | Mambo (varejo SP) – https://www.mambo.com.br/agave-organica-jasmine-330g/p | Oba Hortifruti (varejo SP) – https://www.obahortifruti.com.br/calda-de-agave-organica-jasmine-330-g/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Calda de Agave Orgânico Jasmine 330g\": R$ 54,00 por 330 g = R$ 163,64/kg. Preço de varejo (tende a ficar acima do atacado). Preço = média simples de 3 cotações do mesmo produto (Casa Santa Luzia (varejo SP) R$ 163,64; Mambo (varejo SP) R$ 187,82; Oba Hortifruti (varejo SP) R$ 181,79).",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia (varejo SP)",
+    "preco": 163.64,
+    "url": "https://www.santaluzia.com.br/calda-de-agave-jasmine-330g-704474/p"
+   },
+   {
+    "loja": "Mambo (varejo SP)",
+    "preco": 187.82,
+    "url": "https://www.mambo.com.br/agave-organica-jasmine-330g/p"
+   },
+   {
+    "loja": "Oba Hortifruti (varejo SP)",
+    "preco": 181.79,
+    "url": "https://www.obahortifruti.com.br/calda-de-agave-organica-jasmine-330-g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG322",
+  "nome": "Azeite de pimenta original",
+  "preco": 406.8,
+  "unidade": "L",
+  "fonte": "Casa Santa Luzia (varejo SP) – https://www.santaluzia.com.br/molho-de-pimenta-com-azeite-original-gallo-50ml-1129864/p | Mambo (varejo SP) – https://www.mambo.com.br/molho-de-pimenta-com-azeite-gallo-50ml/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Molho de Pimenta com Azeite Original Gallo 50ml\": R$ 20,70 por 50 ml = R$ 414,00/L. Frasco pequeno (50 ml), único tamanho encontrado; marca Gallo (o item não informa marca). Preço de varejo (tende a ficar acima do atacado). Preço = média simples de 2 cotações do mesmo produto (Casa Santa Luzia (varejo SP) R$ 414,00; Mambo (varejo SP) R$ 399,60).",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia (varejo SP)",
+    "preco": 414,
+    "url": "https://www.santaluzia.com.br/molho-de-pimenta-com-azeite-original-gallo-50ml-1129864/p"
+   },
+   {
+    "loja": "Mambo (varejo SP)",
+    "preco": 399.6,
+    "url": "https://www.mambo.com.br/molho-de-pimenta-com-azeite-gallo-50ml/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG323",
+  "nome": "Azeite de pimenta extra forte",
+  "preco": 426.8,
+  "unidade": "L",
+  "fonte": "Casa Santa Luzia (varejo SP) – https://www.santaluzia.com.br/molho-de-pimenta-com-azeite-extra-forte-gallo-50ml-3019802/p | Mambo (varejo SP) – https://www.mambo.com.br/molho-de-pimenta-com-azeite-extra-forte-gallo-50ml/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Molho de Pimenta com Azeite Extra Forte Gallo 50ml\": R$ 20,70 por 50 ml = R$ 414,00/L. Frasco pequeno (50 ml), único tamanho encontrado; marca Gallo (o item não informa marca). Preço de varejo (tende a ficar acima do atacado). Preço = média simples de 2 cotações do mesmo produto (Casa Santa Luzia (varejo SP) R$ 414,00; Mambo (varejo SP) R$ 439,60).",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia (varejo SP)",
+    "preco": 414,
+    "url": "https://www.santaluzia.com.br/molho-de-pimenta-com-azeite-extra-forte-gallo-50ml-3019802/p"
+   },
+   {
+    "loja": "Mambo (varejo SP)",
+    "preco": 439.6,
+    "url": "https://www.mambo.com.br/molho-de-pimenta-com-azeite-extra-forte-gallo-50ml/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG324",
+  "nome": "Mix de quinoa orgânica",
+  "preco": 42,
+  "unidade": "kg",
+  "fonte": "Empório Quatro Estrelas (zona cerealista, SP) – https://www.emporioquatroestrelas.com.br/products/mix-de-quinoa-em-grao-100g10456-2",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Mix de Quinoa em Grão (opção 1kg)\": R$ 42,00 por 1 kg. A página não diz que é orgânico.",
+  "cotacoes": [
+   {
+    "loja": "Empório Quatro Estrelas (zona cerealista, SP)",
+    "preco": 42,
+    "url": "https://www.emporioquatroestrelas.com.br/products/mix-de-quinoa-em-grao-100g10456-2"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG325",
+  "nome": "Carne suína desfiada cozida",
+  "preco": 98.1,
+  "unidade": "kg",
+  "fonte": "Casa Santa Luzia (varejo SP) – https://www.santaluzia.com.br/carne-suina-desfiada-vapza---400g-3204081/p | Mambo (varejo SP) – https://www.mambo.com.br/carne-suina-cozida-e-desfiada-vapza-400g/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Carne Suína Desfiada Vapza 400g\": R$ 38,50 por 400 g = R$ 96,25/kg. Preço de varejo (tende a ficar acima do atacado). Preço = média simples de 2 cotações do mesmo produto (Casa Santa Luzia (varejo SP) R$ 96,25; Mambo (varejo SP) R$ 99,95).",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia (varejo SP)",
+    "preco": 96.25,
+    "url": "https://www.santaluzia.com.br/carne-suina-desfiada-vapza---400g-3204081/p"
+   },
+   {
+    "loja": "Mambo (varejo SP)",
+    "preco": 99.95,
+    "url": "https://www.mambo.com.br/carne-suina-cozida-e-desfiada-vapza-400g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG326",
+  "nome": "Molho Thai",
+  "preco": 130,
+  "unidade": "L",
+  "fonte": "Casa Santa Luzia (varejo SP) – https://www.santaluzia.com.br/molho-de-pimenta-doce-thai-sauce-desiam-250ml-3099466/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "\"Molho de Pimenta Doce Thai Sauce deSiam 250ml\": R$ 32,50 por 250 ml = R$ 130,00/L. \"Molho Thai\" entendido como molho tailandês de pimenta doce (sweet chilli) — confirmar. Preço de varejo (tende a ficar acima do atacado).",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia (varejo SP)",
+    "preco": 130,
+    "url": "https://www.santaluzia.com.br/molho-de-pimenta-doce-thai-sauce-desiam-250ml-3099466/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG327",
+  "nome": "Alho negro orgânico",
+  "preco": 427,
+  "unidade": "kg",
+  "fonte": "Zona Cerealista Online (granel, SP) – https://zonacerealista.com.br/products/alho-negro-em-bulbo-benesser-70g",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "\"Alho Negro em Bulbo Benesser 70g\": R$ 29,89 por 70 g = R$ 427,00/kg. Pacote pequeno (70 g, em bulbo, com casca) convertido para kg; a página não diz que é orgânico.",
+  "cotacoes": [
+   {
+    "loja": "Zona Cerealista Online (granel, SP)",
+    "preco": 427,
+    "url": "https://zonacerealista.com.br/products/alho-negro-em-bulbo-benesser-70g"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG328",
+  "nome": "Polvilho doce",
+  "preco": 12.1,
+  "unidade": "kg",
+  "fonte": "Empório Quatro Estrelas (zona cerealista, SP) – https://www.emporioquatroestrelas.com.br/products/polvilho-doce-500g11155-3",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Polvilho Doce (opção 500g)\": R$ 6,05 por 500 g = R$ 12,10/kg. Saco de 25 kg na mesma loja: R$ 261,25 (R$ 10,45/kg).",
+  "cotacoes": [
+   {
+    "loja": "Empório Quatro Estrelas (zona cerealista, SP)",
+    "preco": 12.1,
+    "url": "https://www.emporioquatroestrelas.com.br/products/polvilho-doce-500g11155-3"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG329",
+  "nome": "Cebola crispy swift",
+  "preco": 142.64,
+  "unidade": "kg",
+  "fonte": "Swift (loja on-line) – https://www.swift.com.br/cebola-crocante-swift-140g/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Cebola Crocante Swift 140g\": R$ 19,97 por 140 g = R$ 142,64/kg. Pacote pequeno (140 g).",
+  "cotacoes": [
+   {
+    "loja": "Swift (loja on-line)",
+    "preco": 142.64,
+    "url": "https://www.swift.com.br/cebola-crocante-swift-140g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG330",
+  "nome": "Sal marinho",
+  "preco": 5.7,
+  "unidade": "kg",
+  "fonte": "Casa Santa Luzia (varejo SP) – https://www.santaluzia.com.br/sal-marinho-natus-1kg-681083/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Sal Marinho Natu's 1kg\": R$ 5,70 por 1 kg.",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia (varejo SP)",
+    "preco": 5.7,
+    "url": "https://www.santaluzia.com.br/sal-marinho-natus-1kg-681083/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG331",
+  "nome": "Sal de parrilla",
+  "preco": 24.55,
+  "unidade": "kg",
+  "fonte": "Empório Quatro Estrelas (zona cerealista, SP) – https://www.emporioquatroestrelas.com.br/products/sal-de-parrilla-classico-1-1kg-br-spices27255-1",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Sal de Parrilla Clássico 1,1Kg BR Spices\": R$ 27,00 por 1,1 kg = R$ 24,55/kg.",
+  "cotacoes": [
+   {
+    "loja": "Empório Quatro Estrelas (zona cerealista, SP)",
+    "preco": 24.55,
+    "url": "https://www.emporioquatroestrelas.com.br/products/sal-de-parrilla-classico-1-1kg-br-spices27255-1"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG334",
+  "nome": "Molho de alho",
+  "preco": 12.13,
+  "unidade": "L",
+  "fonte": "Atacadão (atacarejo, loja on-line) – https://www.atacadao.com.br/molho-de-alho-cepera-30012/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Molho de Alho Cepêra 1,01L\": R$ 12,25 por 1,01 L = R$ 12,13/L. Preço do canal de venda padrão do site do Atacadão (sem loja escolhida).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (atacarejo, loja on-line)",
+    "preco": 12.13,
+    "url": "https://www.atacadao.com.br/molho-de-alho-cepera-30012/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG338",
+  "nome": "Vinagre de álcool",
+  "preco": 2.52,
+  "unidade": "L",
+  "fonte": "Atacadão (atacarejo, loja on-line) – https://www.atacadao.com.br/vinagre-de-alcool-chemim-39024/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Vinagre de Álcool Chemim 750ml\": R$ 1,89 por 750 ml = R$ 2,52/L. Preço do canal de venda padrão do site do Atacadão (sem loja escolhida).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (atacarejo, loja on-line)",
+    "preco": 2.52,
+    "url": "https://www.atacadao.com.br/vinagre-de-alcool-chemim-39024/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG340",
+  "nome": "Alcaparrone",
+  "preco": 139.71,
+  "unidade": "kg",
+  "fonte": "Empório Quatro Estrelas (zona cerealista, SP) – https://www.emporioquatroestrelas.com.br/products/alcaparrone-350g-la-pastina23849-6",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Alcaparrone 350g La Pastina\": R$ 48,90 por 350 g = R$ 139,71/kg. Calculado sobre o peso do vidro (350 g). Produto aparecia indisponível no dia, com o preço publicado.",
+  "cotacoes": [
+   {
+    "loja": "Empório Quatro Estrelas (zona cerealista, SP)",
+    "preco": 139.71,
+    "url": "https://www.emporioquatroestrelas.com.br/products/alcaparrone-350g-la-pastina23849-6"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG341",
+  "nome": "Coração de alcachofra",
+  "preco": 96.15,
+  "unidade": "kg",
+  "fonte": "Empório Quatro Estrelas (zona cerealista, SP) – https://www.emporioquatroestrelas.com.br/products/coracoes-de-alcachofra-1-3kg-olivatto18202-7",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Corações de Alcachofra 1,3Kg Olivatto\": R$ 125,00 por 1,3 kg = R$ 96,15/kg. Calculado sobre o peso declarado da lata (1,3 kg), não o drenado.",
+  "cotacoes": [
+   {
+    "loja": "Empório Quatro Estrelas (zona cerealista, SP)",
+    "preco": 96.15,
+    "url": "https://www.emporioquatroestrelas.com.br/products/coracoes-de-alcachofra-1-3kg-olivatto18202-7"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG342",
+  "nome": "Palmito em conserva inteiro",
+  "preco": 59.67,
+  "unidade": "kg",
+  "fonte": "Atacadão (atacarejo, loja on-line) – https://www.atacadao.com.br/palmito-de-pupunha-la-famiglia-inteiro-7704/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Palmito de Pupunha La Famiglia Inteiro 300g\": R$ 17,90 por 300 g = R$ 59,67/kg. Preço do canal de venda padrão do site do Atacadão (sem loja escolhida). Calculado sobre os 300 g declarados no vidro. Palmito pupunha; o item não diz o tipo.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (atacarejo, loja on-line)",
+    "preco": 59.67,
+    "url": "https://www.atacadao.com.br/palmito-de-pupunha-la-famiglia-inteiro-7704/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG344",
+  "nome": "Ameixa em calda",
+  "preco": 19.29,
+  "unidade": "kg",
+  "fonte": "Casa Santa Luzia (varejo SP) – https://www.santaluzia.com.br/ameixa-em-calda-tozzi-850g-1121855/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Ameixa em Calda Tozzi 850g\": R$ 16,40 por 850 g = R$ 19,29/kg. Calculado sobre o peso da lata (850 g, com a calda).",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia (varejo SP)",
+    "preco": 19.29,
+    "url": "https://www.santaluzia.com.br/ameixa-em-calda-tozzi-850g-1121855/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG345",
+  "nome": "Polpa de tomate triturado em lata",
+  "preco": 19.67,
+  "unidade": "kg",
+  "fonte": "Atacadão (atacarejo, loja on-line) – https://www.atacadao.com.br/tomate-triturado-bulnez-14172/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Tomate Triturado Bulnez 910g\": R$ 17,90 por 910 g = R$ 19,67/kg. Preço do canal de venda padrão do site do Atacadão (sem loja escolhida). Embalagem de vidro de 910 g (a lista fala em lata).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (atacarejo, loja on-line)",
+    "preco": 19.67,
+    "url": "https://www.atacadao.com.br/tomate-triturado-bulnez-14172/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG347",
+  "nome": "Feijão preto Camil tradicional",
+  "preco": 8.09,
+  "unidade": "kg",
+  "fonte": "Atacadão (atacarejo, loja on-line) – https://www.atacadao.com.br/feijao-preto-camil-tipo-1-3733/p | Mambo (varejo SP) – https://www.mambo.com.br/feijao-preto-tipo-1-camil-1kg/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Feijão Preto Camil Tipo 1 1kg\": R$ 7,00 por 1 kg. Preço do canal de venda padrão do site do Atacadão (sem loja escolhida). Preço = média simples de 2 cotações do mesmo produto (Atacadão (atacarejo, loja on-line) R$ 7,00; Mambo (varejo SP) R$ 9,19).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (atacarejo, loja on-line)",
+    "preco": 7,
+    "url": "https://www.atacadao.com.br/feijao-preto-camil-tipo-1-3733/p"
+   },
+   {
+    "loja": "Mambo (varejo SP)",
+    "preco": 9.19,
+    "url": "https://www.mambo.com.br/feijao-preto-tipo-1-camil-1kg/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG349",
+  "nome": "Lentilha",
+  "preco": 29.98,
+  "unidade": "kg",
+  "fonte": "Zona Cerealista Online (granel, SP) – https://zonacerealista.com.br/products/lentilha-comum-granel-500g",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Lentilha Comum (Granel 500g)\": R$ 14,99 por 500 g = R$ 29,98/kg. Usado o preço cheio; no dia havia oferta por R$ 8,99.",
+  "cotacoes": [
+   {
+    "loja": "Zona Cerealista Online (granel, SP)",
+    "preco": 29.98,
+    "url": "https://zonacerealista.com.br/products/lentilha-comum-granel-500g"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG350",
+  "nome": "Feijão branco",
+  "preco": 25.98,
+  "unidade": "kg",
+  "fonte": "Zona Cerealista Online (granel, SP) – https://zonacerealista.com.br/products/feijao-branco-granel-500g",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Feijão Branco (Granel 500g)\": R$ 12,99 por 500 g = R$ 25,98/kg. Usado o preço cheio; no dia havia oferta por R$ 9,49.",
+  "cotacoes": [
+   {
+    "loja": "Zona Cerealista Online (granel, SP)",
+    "preco": 25.98,
+    "url": "https://zonacerealista.com.br/products/feijao-branco-granel-500g"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG351",
+  "nome": "Canjica de milho branco",
+  "preco": 11.98,
+  "unidade": "kg",
+  "fonte": "Zona Cerealista Online (granel, SP) – https://zonacerealista.com.br/products/canjica-branca-urbano-500g",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Canjica Branca Urbano 500g\": R$ 5,99 por 500 g = R$ 11,98/kg.",
+  "cotacoes": [
+   {
+    "loja": "Zona Cerealista Online (granel, SP)",
+    "preco": 11.98,
+    "url": "https://zonacerealista.com.br/products/canjica-branca-urbano-500g"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG353",
+  "nome": "Arroz 7 grãos",
+  "preco": 24,
+  "unidade": "kg",
+  "fonte": "Empório Quatro Estrelas (zona cerealista, SP) – https://www.emporioquatroestrelas.com.br/products/arroz-7-graos-500g11253-6",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Arroz 7 Grãos 500g\": R$ 12,00 por 500 g = R$ 24,00/kg. Saco de 25 kg na mesma loja: R$ 550,00 (R$ 22,00/kg).",
+  "cotacoes": [
+   {
+    "loja": "Empório Quatro Estrelas (zona cerealista, SP)",
+    "preco": 24,
+    "url": "https://www.emporioquatroestrelas.com.br/products/arroz-7-graos-500g11253-6"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG354",
+  "nome": "Arroz integral",
+  "preco": 5.29,
+  "unidade": "kg",
+  "fonte": "Atacadão (atacarejo, loja on-line) – https://www.atacadao.com.br/arroz-camil-integral-pacote-com-1kg-3372/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Arroz Camil Integral 1kg\": R$ 5,29 por 1 kg. Preço do canal de venda padrão do site do Atacadão (sem loja escolhida).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (atacarejo, loja on-line)",
+    "preco": 5.29,
+    "url": "https://www.atacadao.com.br/arroz-camil-integral-pacote-com-1kg-3372/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG355",
+  "nome": "Farinha de arroz",
+  "preco": 10,
+  "unidade": "kg",
+  "fonte": "Empório Quatro Estrelas (zona cerealista, SP) – https://www.emporioquatroestrelas.com.br/products/farinha-de-arroz-1kg-urbano21931-0",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Farinha de Arroz 1Kg Urbano\": R$ 10,00 por 1 kg.",
+  "cotacoes": [
+   {
+    "loja": "Empório Quatro Estrelas (zona cerealista, SP)",
+    "preco": 10,
+    "url": "https://www.emporioquatroestrelas.com.br/products/farinha-de-arroz-1kg-urbano21931-0"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG356",
+  "nome": "Farinha de arroz integral",
+  "preco": 11.99,
+  "unidade": "kg",
+  "fonte": "Zona Cerealista Online (granel, SP) – https://zonacerealista.com.br/products/farinha-integral-de-arroz-urbano-1kg",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Farinha Integral de Arroz Urbano 1Kg\": R$ 11,99 por 1 kg. Usado o preço cheio; no dia havia oferta por R$ 10,99.",
+  "cotacoes": [
+   {
+    "loja": "Zona Cerealista Online (granel, SP)",
+    "preco": 11.99,
+    "url": "https://zonacerealista.com.br/products/farinha-integral-de-arroz-urbano-1kg"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG361",
+  "nome": "Maionese hellmans vegana",
+  "preco": 53.43,
+  "unidade": "kg",
+  "fonte": "Casa Santa Luzia (varejo SP) – https://www.santaluzia.com.br/maionese-vegana-hellmannquots-335g---3052567/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Maionese Vegana Hellmann's 335g\": R$ 17,90 por 335 g = R$ 53,43/kg. Preço de varejo (tende a ficar acima do atacado).",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia (varejo SP)",
+    "preco": 53.43,
+    "url": "https://www.santaluzia.com.br/maionese-vegana-hellmannquots-335g---3052567/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG362",
+  "nome": "Ketchup heinz",
+  "preco": 26.44,
+  "unidade": "kg",
+  "fonte": "Atacadão (atacarejo, loja on-line) – https://www.atacadao.com.br/ketchup-heinz-tradicional-pet-com-567g-52606/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Ketchup Heinz Tradicional 567g\": R$ 14,99 por 567 g = R$ 26,44/kg. Preço do canal de venda padrão do site do Atacadão (sem loja escolhida).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (atacarejo, loja on-line)",
+    "preco": 26.44,
+    "url": "https://www.atacadao.com.br/ketchup-heinz-tradicional-pet-com-567g-52606/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG363",
+  "nome": "Geléia de frutas vermelhas",
+  "preco": 59.06,
+  "unidade": "kg",
+  "fonte": "Atacadão (atacarejo, loja on-line) – https://www.atacadao.com.br/geleia-queensberry-frutas-vermelhas-vidro-com-320g-49375/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Geleia Queensberry Frutas Vermelhas 320g\": R$ 18,90 por 320 g = R$ 59,06/kg. Preço do canal de venda padrão do site do Atacadão (sem loja escolhida). O item não informa marca.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (atacarejo, loja on-line)",
+    "preco": 59.06,
+    "url": "https://www.atacadao.com.br/geleia-queensberry-frutas-vermelhas-vidro-com-320g-49375/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG364",
+  "nome": "Geléia de amora",
+  "preco": 66.5,
+  "unidade": "kg",
+  "fonte": "Atacadão (atacarejo, loja on-line) – https://www.atacadao.com.br/geleia-hero-amora-vidro-com-345g-82811/p | Mambo (varejo SP) – https://www.mambo.com.br/geleia-de-amora-hero-345g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Geleia Hero Amora 345g\": R$ 14,90 por 345 g = R$ 43,19/kg. Preço do canal de venda padrão do site do Atacadão (sem loja escolhida). O item não informa marca. Preço = média simples de 2 cotações do mesmo produto (Atacadão (atacarejo, loja on-line) R$ 43,19; Mambo (varejo SP) R$ 89,80).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (atacarejo, loja on-line)",
+    "preco": 43.19,
+    "url": "https://www.atacadao.com.br/geleia-hero-amora-vidro-com-345g-82811/p"
+   },
+   {
+    "loja": "Mambo (varejo SP)",
+    "preco": 89.8,
+    "url": "https://www.mambo.com.br/geleia-de-amora-hero-345g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG365",
+  "nome": "Milho de pipoca",
+  "preco": 8.8,
+  "unidade": "kg",
+  "fonte": "Empório Quatro Estrelas (zona cerealista, SP) – https://www.emporioquatroestrelas.com.br/products/milho-pipoca-500g11243-7",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Milho de Pipoca Premium (opção 500g)\": R$ 4,40 por 500 g = R$ 8,80/kg. Saco de 25 kg na mesma loja: R$ 190,00 (R$ 7,60/kg).",
+  "cotacoes": [
+   {
+    "loja": "Empório Quatro Estrelas (zona cerealista, SP)",
+    "preco": 8.8,
+    "url": "https://www.emporioquatroestrelas.com.br/products/milho-pipoca-500g11243-7"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG366",
+  "nome": "Papel de arroz",
+  "preco": 108.79,
+  "unidade": "kg",
+  "fonte": "Oba Hortifruti (varejo SP) – https://www.obahortifruti.com.br/papel-de-arroz-towa-340-g/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Papel de Arroz Towa 340g\": R$ 36,99 por 340 g = R$ 108,79/kg. Preço de varejo (tende a ficar acima do atacado).",
+  "cotacoes": [
+   {
+    "loja": "Oba Hortifruti (varejo SP)",
+    "preco": 108.79,
+    "url": "https://www.obahortifruti.com.br/papel-de-arroz-towa-340-g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG368",
+  "nome": "Folha de algas marinhas (PCT C/10 FOLHAS)",
+  "preco": 30.49,
+  "unidade": "und",
+  "fonte": "Mambo (varejo SP) – https://www.mambo.com.br/alga-nori-karui-com-10-folhas-27g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Alga Nori Karui com 10 Folhas 27g\": R$ 30,49 por unidade. Preço do pacote com 10 folhas. Preço de varejo (tende a ficar acima do atacado).",
+  "cotacoes": [
+   {
+    "loja": "Mambo (varejo SP)",
+    "preco": 30.49,
+    "url": "https://www.mambo.com.br/alga-nori-karui-com-10-folhas-27g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG369",
+  "nome": "Batata chips original",
+  "preco": 134.47,
+  "unidade": "kg",
+  "fonte": "Atacadão (atacarejo, loja on-line) – https://www.atacadao.com.br/salgadinho-batata-pringles-original-tubo-com-104g-84208/p | Mambo (varejo SP) – https://www.mambo.com.br/batata-original-pringles-104g/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "\"Salgadinho Batata Pringles Original 104g\": R$ 8,99 por 104 g = R$ 86,44/kg. Preço do canal de venda padrão do site do Atacadão (sem loja escolhida). O item não informa marca; usei Pringles Original como referência de \"batata chips original\". Preço = média simples de 2 cotações do mesmo produto (Atacadão (atacarejo, loja on-line) R$ 86,44; Mambo (varejo SP) R$ 182,50). Preços cheios; Mambo (varejo SP): oferta no dia: R$ 11,98.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (atacarejo, loja on-line)",
+    "preco": 86.44,
+    "url": "https://www.atacadao.com.br/salgadinho-batata-pringles-original-tubo-com-104g-84208/p"
+   },
+   {
+    "loja": "Mambo (varejo SP)",
+    "preco": 182.5,
+    "url": "https://www.mambo.com.br/batata-original-pringles-104g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG370",
+  "nome": "Batata chips lisa",
+  "preco": 116.65,
+  "unidade": "kg",
+  "fonte": "Mambo (varejo SP) – https://www.mambo.com.br/batata-frita-classica-lays-257g/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "\"Batata Frita Clássica Lays 257g\": R$ 29,98 por 257 g = R$ 116,65/kg. O item não informa marca; usei Lay's Clássica como referência de \"batata chips lisa\". Preço de varejo (tende a ficar acima do atacado).",
+  "cotacoes": [
+   {
+    "loja": "Mambo (varejo SP)",
+    "preco": 116.65,
+    "url": "https://www.mambo.com.br/batata-frita-classica-lays-257g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG371",
+  "nome": "Doritos coloridos",
+  "preco": 66.11,
+  "unidade": "kg",
+  "fonte": "Atacadão (atacarejo, loja on-line) – https://www.atacadao.com.br/salgadinho-doritos-elma-chips-queijo-nacho-14923/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "\"Salgadinho Elma Chips Doritos Queijo Nacho 257g\": R$ 16,99 por 257 g = R$ 66,11/kg. Preço do canal de venda padrão do site do Atacadão (sem loja escolhida). Não encontrei Doritos \"coloridos\"; preço do Doritos Queijo Nacho.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (atacarejo, loja on-line)",
+    "preco": 66.11,
+    "url": "https://www.atacadao.com.br/salgadinho-doritos-elma-chips-queijo-nacho-14923/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG373",
+  "nome": "Café pilão",
+  "preco": 41.96,
+  "unidade": "kg",
+  "fonte": "Atacadão (atacarejo, loja on-line) – https://www.atacadao.com.br/cafe-pilao-almofada-4959/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Café Pilão Almofada 500g\": R$ 20,98 por 500 g = R$ 41,96/kg. Preço do canal de venda padrão do site do Atacadão (sem loja escolhida).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (atacarejo, loja on-line)",
+    "preco": 41.96,
+    "url": "https://www.atacadao.com.br/cafe-pilao-almofada-4959/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG375",
+  "nome": "Arroz cateto",
+  "preco": 22,
+  "unidade": "kg",
+  "fonte": "Empório Quatro Estrelas (zona cerealista, SP) – https://www.emporioquatroestrelas.com.br/products/arroz-integral-cateto-500g11529-2",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Arroz Integral Cateto 500g\": R$ 11,00 por 500 g = R$ 22,00/kg. Saco de 25 kg na mesma loja: R$ 382,50 (R$ 15,30/kg).",
+  "cotacoes": [
+   {
+    "loja": "Empório Quatro Estrelas (zona cerealista, SP)",
+    "preco": 22,
+    "url": "https://www.emporioquatroestrelas.com.br/products/arroz-integral-cateto-500g11529-2"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG376",
+  "nome": "Granulado Meio Amargo Flakes Premium",
+  "preco": 207.99,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio (confeitaria, SP) – https://www.lojasantoantonio.com.br/choco-flakes-split-am-4d-1kg-chd-sp-1m-br-u73-callebaut/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "\"Granulado Flakes Chocolate Amargo 4D Pequeno 1kg Callebaut\": R$ 207,99 por 1 kg. Não identifiquei a marca \"Flakes Premium\"; único flakes escuro encontrado é o Callebaut (chocolate belga, bem mais caro).",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio (confeitaria, SP)",
+    "preco": 207.99,
+    "url": "https://www.lojasantoantonio.com.br/choco-flakes-split-am-4d-1kg-chd-sp-1m-br-u73-callebaut/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG377",
+  "nome": "Molho tarê",
+  "preco": 33.28,
+  "unidade": "L",
+  "fonte": "Atacadão (atacarejo, loja on-line) – https://www.atacadao.com.br/molho-tare-sakura-48342/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Molho Tarê Sakura 180ml\": R$ 5,99 por 180 ml = R$ 33,28/L. Preço do canal de venda padrão do site do Atacadão (sem loja escolhida). Frasco pequeno (180 ml). Na Casa Santa Luzia o Tarê Maruiti 500 ml sai a R$ 59,00/L.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (atacarejo, loja on-line)",
+    "preco": 33.28,
+    "url": "https://www.atacadao.com.br/molho-tare-sakura-48342/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG378",
+  "nome": "Batata palha extra fina",
+  "preco": 42.25,
+  "unidade": "kg",
+  "fonte": "Atacadão (atacarejo, loja on-line) – https://www.atacadao.com.br/batata-palha-amarelinha-extra-fina-88386/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Batata Palha Amarelinha Extra Fina 400g\": R$ 16,90 por 400 g = R$ 42,25/kg. Preço do canal de venda padrão do site do Atacadão (sem loja escolhida). O item não informa marca.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (atacarejo, loja on-line)",
+    "preco": 42.25,
+    "url": "https://www.atacadao.com.br/batata-palha-amarelinha-extra-fina-88386/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG379",
+  "nome": "Mix de nuts",
+  "preco": 105,
+  "unidade": "kg",
+  "fonte": "Empório Quatro Estrelas (zona cerealista, SP) – https://www.emporioquatroestrelas.com.br/products/mix-de-castanhas-100g10996-3",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Mix de Castanhas (opção 1kg)\": R$ 105,00 por 1 kg. A composição do mix da lista não é informada.",
+  "cotacoes": [
+   {
+    "loja": "Empório Quatro Estrelas (zona cerealista, SP)",
+    "preco": 105,
+    "url": "https://www.emporioquatroestrelas.com.br/products/mix-de-castanhas-100g10996-3"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG381",
+  "nome": "Tapioca pronta da terrinha",
+  "preco": 17.98,
+  "unidade": "kg",
+  "fonte": "Mambo (varejo SP) – https://www.mambo.com.br/goma-de-mandioca-para-tapioca-terrinha-1kg/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Goma Pronta para Tapioca Sem Glúten Terrinha 1kg\": R$ 17,98 por 1 kg. Preço de varejo (tende a ficar acima do atacado).",
+  "cotacoes": [
+   {
+    "loja": "Mambo (varejo SP)",
+    "preco": 17.98,
+    "url": "https://www.mambo.com.br/goma-de-mandioca-para-tapioca-terrinha-1kg/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG382",
+  "nome": "Adoçante em pó tal e qual",
+  "preco": 132.9,
+  "unidade": "kg",
+  "fonte": "Casa Santa Luzia (varejo SP) – https://www.santaluzia.com.br/adocante-em-po-tal-e-qual-forno-e-fogao--500g-1486713/p | Empório Quatro Estrelas (zona cerealista, SP) – https://www.emporioquatroestrelas.com.br/products/adocante-tal-e-qual-500g-assugrin11411-0",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Adoçante em Pó Tal e Qual Forno e Fogão – 500g\": R$ 63,00 por 500 g = R$ 126,00/kg. Versão Forno e Fogão 500 g (a única em pó de tamanho grande encontrada). Preço de varejo (tende a ficar acima do atacado). Preço = média simples de 2 cotações do mesmo produto (Casa Santa Luzia (varejo SP) R$ 126,00; Empório Quatro Estrelas (zona cerealista, SP) R$ 139,80). Preços cheios; Empório Quatro Estrelas (zona cerealista, SP): indisponível no dia, com preço publicado.",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia (varejo SP)",
+    "preco": 126,
+    "url": "https://www.santaluzia.com.br/adocante-em-po-tal-e-qual-forno-e-fogao--500g-1486713/p"
+   },
+   {
+    "loja": "Empório Quatro Estrelas (zona cerealista, SP)",
+    "preco": 139.8,
+    "url": "https://www.emporioquatroestrelas.com.br/products/adocante-tal-e-qual-500g-assugrin11411-0"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG383",
+  "nome": "Chocholate sicao gotas branco",
+  "preco": 82.92,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio (confeitaria, SP) – https://www.lojasantoantonio.com.br/chocolate-gold-branco---gotas-205kg-sicao-68828/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Chocolate Branco Nobre (gotas) 2,05kg Sicao\": R$ 169,99 por 2,05 kg = R$ 82,92/kg.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio (confeitaria, SP)",
+    "preco": 82.92,
+    "url": "https://www.lojasantoantonio.com.br/chocolate-gold-branco---gotas-205kg-sicao-68828/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG385",
+  "nome": "Macarrão renata ninho",
+  "preco": 13.18,
+  "unidade": "kg",
+  "fonte": "Mambo (varejo SP) – https://www.mambo.com.br/macarrao-ninho-com-ovos-renata-500g/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Macarrão Ninho com Ovos Renata 500g\": R$ 6,59 por 500 g = R$ 13,18/kg. Preço de varejo (tende a ficar acima do atacado).",
+  "cotacoes": [
+   {
+    "loja": "Mambo (varejo SP)",
+    "preco": 13.18,
+    "url": "https://www.mambo.com.br/macarrao-ninho-com-ovos-renata-500g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG386",
+  "nome": "Chocolate branco sicao nobre barra",
+  "preco": 131.87,
+  "unidade": "kg",
+  "fonte": "Doce Malu (confeitaria) – https://www.docemalu.com.br/barra-de-chocolate-branco-gold-1-01kg---sicao-115670/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Barra de Chocolate Branco Gold 1,01kg Sicao\": R$ 133,19 por 1,01 kg = R$ 131,87/kg. Linha Gold/Nobre da Sicao em barra de 1,01 kg.",
+  "cotacoes": [
+   {
+    "loja": "Doce Malu (confeitaria)",
+    "preco": 131.87,
+    "url": "https://www.docemalu.com.br/barra-de-chocolate-branco-gold-1-01kg---sicao-115670/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG387",
+  "nome": "Chocolate ao leite sicao nobre barra",
+  "preco": 66.66,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio (confeitaria, SP) – https://www.lojasantoantonio.com.br/chocolate-gold-ao-leite---barra-21kg-sicao-31673/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Chocolate ao Leite Nobre Barra 2,1kg Sicao\": R$ 139,99 por 2,1 kg = R$ 66,66/kg.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio (confeitaria, SP)",
+    "preco": 66.66,
+    "url": "https://www.lojasantoantonio.com.br/chocolate-gold-ao-leite---barra-21kg-sicao-31673/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG388",
+  "nome": "Colágeno em pó",
+  "preco": 145,
+  "unidade": "kg",
+  "fonte": "Empório Quatro Estrelas (zona cerealista, SP) – https://www.emporioquatroestrelas.com.br/products/colageno-hidrolisado-em-po-100g10576-7",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Colágeno Hidrolisado em Pó 100g\": R$ 14,50 por 100 g = R$ 145,00/kg. Pacote de 100 g a granel.",
+  "cotacoes": [
+   {
+    "loja": "Empório Quatro Estrelas (zona cerealista, SP)",
+    "preco": 145,
+    "url": "https://www.emporioquatroestrelas.com.br/products/colageno-hidrolisado-em-po-100g10576-7"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG389",
+  "nome": "Glucose líquida",
+  "preco": 24.38,
+  "unidade": "kg",
+  "fonte": "Doce Malu (confeitaria) – https://www.docemalu.com.br/glucose-liquida-500g---marvi-24004/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Glucose Líquida 500g Marvi\": R$ 12,19 por 500 g = R$ 24,38/kg.",
+  "cotacoes": [
+   {
+    "loja": "Doce Malu (confeitaria)",
+    "preco": 24.38,
+    "url": "https://www.docemalu.com.br/glucose-liquida-500g---marvi-24004/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG392",
+  "nome": "Pão de forma de castanhas",
+  "preco": 37.48,
+  "unidade": "kg",
+  "fonte": "Oba Hortifruti (varejo SP) – https://www.obahortifruti.com.br/pao-de-forma-castanha---quinoa-fermentacao-natural-oba-bem-querer-400-g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Pão de Forma Castanha e Quinoa Oba Bem Querer 400g\": R$ 14,99 por 400 g = R$ 37,48/kg. O item não informa marca. Preço de varejo (tende a ficar acima do atacado).",
+  "cotacoes": [
+   {
+    "loja": "Oba Hortifruti (varejo SP)",
+    "preco": 37.48,
+    "url": "https://www.obahortifruti.com.br/pao-de-forma-castanha---quinoa-fermentacao-natural-oba-bem-querer-400-g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG393",
+  "nome": "Geléia de Cereja",
+  "preco": 55.21,
+  "unidade": "kg",
+  "fonte": "Mambo (varejo SP) – https://www.mambo.com.br/geleia-de-cereja-crescenti-380g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Geleia de Cereja Crescenti 380g\": R$ 20,98 por 380 g = R$ 55,21/kg. O item não informa marca. Preço de varejo (tende a ficar acima do atacado).",
+  "cotacoes": [
+   {
+    "loja": "Mambo (varejo SP)",
+    "preco": 55.21,
+    "url": "https://www.mambo.com.br/geleia-de-cereja-crescenti-380g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG396",
+  "nome": "Castanha de Baru Torrada",
+  "preco": 244.98,
+  "unidade": "kg",
+  "fonte": "Zona Cerealista Online (granel, SP) – https://zonacerealista.com.br/products/castanha-de-baru-sem-casca-torrada-com-laudo-tecnico",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Castanha de Baru Sem Casca Torrada (Granel 500g)\": R$ 122,49 por 500 g = R$ 244,98/kg. Usado o preço cheio; no dia havia oferta por R$ 116,39.",
+  "cotacoes": [
+   {
+    "loja": "Zona Cerealista Online (granel, SP)",
+    "preco": 244.98,
+    "url": "https://zonacerealista.com.br/products/castanha-de-baru-sem-casca-torrada-com-laudo-tecnico"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG397",
+  "nome": "Chocolate em barra Branco",
+  "preco": 89.1,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio (confeitaria, SP) – https://www.lojasantoantonio.com.br/164426-chocolate-branco-melken-barra-101kg-harald/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Chocolate Branco Melken Barra 1,01Kg Harald\": R$ 89,99 por 1,01 kg = R$ 89,10/kg. O item não informa marca.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio (confeitaria, SP)",
+    "preco": 89.1,
+    "url": "https://www.lojasantoantonio.com.br/164426-chocolate-branco-melken-barra-101kg-harald/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG398",
+  "nome": "Pimenta Preta em Pó",
+  "preco": 35,
+  "unidade": "kg",
+  "fonte": "Empório Quatro Estrelas (zona cerealista, SP) – https://www.emporioquatroestrelas.com.br/products/pimenta-do-reino-preta-em-po-100g12120-0",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Pimenta do Reino Preta em Pó (opção 1kg)\": R$ 35,00 por 1 kg.",
+  "cotacoes": [
+   {
+    "loja": "Empório Quatro Estrelas (zona cerealista, SP)",
+    "preco": 35,
+    "url": "https://www.emporioquatroestrelas.com.br/products/pimenta-do-reino-preta-em-po-100g12120-0"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG399",
+  "nome": "Geléia de figo",
+  "preco": 153.13,
+  "unidade": "kg",
+  "fonte": "Mambo (varejo SP) – https://www.mambo.com.br/geleia-de-figo-st-dalfour-284g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Geleia de Figo St. Dalfour 284g\": R$ 43,49 por 284 g = R$ 153,13/kg. Marca importada; O item não informa marca. Preço de varejo (tende a ficar acima do atacado). Usado o preço cheio; no dia havia oferta por R$ 33,98.",
+  "cotacoes": [
+   {
+    "loja": "Mambo (varejo SP)",
+    "preco": 153.13,
+    "url": "https://www.mambo.com.br/geleia-de-figo-st-dalfour-284g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG401",
+  "nome": "Farinha de amêndoas",
+  "preco": 100,
+  "unidade": "kg",
+  "fonte": "Empório Quatro Estrelas (zona cerealista, SP) – https://www.emporioquatroestrelas.com.br/products/farinha-de-amendoa-100g10099-1",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Farinha de Amêndoa (opção 1kg)\": R$ 100,00 por 1 kg.",
+  "cotacoes": [
+   {
+    "loja": "Empório Quatro Estrelas (zona cerealista, SP)",
+    "preco": 100,
+    "url": "https://www.emporioquatroestrelas.com.br/products/farinha-de-amendoa-100g10099-1"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG402",
+  "nome": "Cacau em pó 70%",
+  "preco": 65.98,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio (confeitaria, SP) – https://www.lojasantoantonio.com.br/chocolate-em-po-70-selecta-namur-500g-mix-99776/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Chocolate em Pó 70% Selecta Namur 500g Mix\": R$ 32,99 por 500 g = R$ 65,98/kg. \"Cacau em pó 70%\" entendido como chocolate em pó 70% cacau; O item não informa marca.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio (confeitaria, SP)",
+    "preco": 65.98,
+    "url": "https://www.lojasantoantonio.com.br/chocolate-em-po-70-selecta-namur-500g-mix-99776/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG403",
+  "nome": "Chocolate em gotas sicao 70%",
+  "preco": 131.67,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio (confeitaria, SP) – https://www.lojasantoantonio.com.br/181142-chocolate-nobre-amargo-gotas--70--chd-ez-7016490-b05-101kg-sicao/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Chocolate Amargo Nobre 70% (gotas) 1,01kg Sicao\": R$ 132,99 por 1,01 kg = R$ 131,67/kg.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio (confeitaria, SP)",
+    "preco": 131.67,
+    "url": "https://www.lojasantoantonio.com.br/181142-chocolate-nobre-amargo-gotas--70--chd-ez-7016490-b05-101kg-sicao/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG405",
+  "nome": "Molho de ostra",
+  "preco": 134.16,
+  "unidade": "L",
+  "fonte": "Mambo (varejo SP) – https://www.mambo.com.br/molho-de-ostra-kikkoman-190ml/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Molho de Ostra Kikkoman 190ml\": R$ 25,49 por 190 ml = R$ 134,16/L. Frasco pequeno (190 ml). Preço de varejo (tende a ficar acima do atacado).",
+  "cotacoes": [
+   {
+    "loja": "Mambo (varejo SP)",
+    "preco": 134.16,
+    "url": "https://www.mambo.com.br/molho-de-ostra-kikkoman-190ml/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG406",
+  "nome": "Trigo para kibe",
+  "preco": 11,
+  "unidade": "kg",
+  "fonte": "Empório Quatro Estrelas (zona cerealista, SP) – https://www.emporioquatroestrelas.com.br/products/trigo-para-quibe-500g12810-0",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Trigo para Quibe (opção 500g)\": R$ 5,50 por 500 g = R$ 11,00/kg. Opção de 5 kg na mesma loja: R$ 45,00 (R$ 9,00/kg).",
+  "cotacoes": [
+   {
+    "loja": "Empório Quatro Estrelas (zona cerealista, SP)",
+    "preco": 11,
+    "url": "https://www.emporioquatroestrelas.com.br/products/trigo-para-quibe-500g12810-0"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG408",
+  "nome": "Adoçante sache",
+  "preco": 0.22,
+  "unidade": "und",
+  "fonte": "Atacadão (atacarejo, loja on-line) – https://www.atacadao.com.br/adocante-em-po-zero-cal-stevia-caixeta-com-50x0-8g-60278/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Adoçante em Pó Zero-Cal Stévia 50x0,8g\": R$ 10,99 por 50 unidades = R$ 0,22/und. Preço do canal de venda padrão do site do Atacadão (sem loja escolhida). Preço por sachê; o item não informa marca nem tipo de adoçante.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (atacarejo, loja on-line)",
+    "preco": 0.22,
+    "url": "https://www.atacadao.com.br/adocante-em-po-zero-cal-stevia-caixeta-com-50x0-8g-60278/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG410",
+  "nome": "Molho de pimenta",
+  "preco": 5.89,
+  "unidade": "und",
+  "fonte": "Atacadão (atacarejo, loja on-line) – https://www.atacadao.com.br/molho-de-pimenta-kitano-frasco-com-150ml-53453/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "\"Molho de Pimenta Kitano 150ml\": R$ 5,89 por unidade. Preço do canal de venda padrão do site do Atacadão (sem loja escolhida). A lista pede \"und\" sem dizer marca nem tamanho; preço do frasco de 150 ml.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (atacarejo, loja on-line)",
+    "preco": 5.89,
+    "url": "https://www.atacadao.com.br/molho-de-pimenta-kitano-frasco-com-150ml-53453/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG411",
+  "nome": "Risone",
+  "preco": 17.98,
+  "unidade": "und",
+  "fonte": "Mambo (varejo SP) – https://www.mambo.com.br/macarrao-italiano-risoni-grano-duro-barilla-500g/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "\"Macarrão Italiano Risoni Grano Duro Barilla 500g\": R$ 17,98 por unidade. A lista pede \"und\" sem dizer o tamanho; preço do pacote de 500 g (R$ 35,96/kg). Preço de varejo (tende a ficar acima do atacado).",
+  "cotacoes": [
+   {
+    "loja": "Mambo (varejo SP)",
+    "preco": 17.98,
+    "url": "https://www.mambo.com.br/macarrao-italiano-risoni-grano-duro-barilla-500g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG412",
+  "nome": "Pão de forma sem casca",
+  "preco": 43.31,
+  "unidade": "kg",
+  "fonte": "Mambo (varejo SP) – https://www.mambo.com.br/pao-de-forma-sem-casca-tradicional-pullman-450g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Pão de Forma Sem Casca Tradicional Pullman 450g\": R$ 19,49 por 450 g = R$ 43,31/kg. Preço de varejo (tende a ficar acima do atacado).",
+  "cotacoes": [
+   {
+    "loja": "Mambo (varejo SP)",
+    "preco": 43.31,
+    "url": "https://www.mambo.com.br/pao-de-forma-sem-casca-tradicional-pullman-450g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG413",
+  "nome": "Pasta de Kitkat",
+  "preco": 66.33,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio (confeitaria, SP) – https://www.lojasantoantonio.com.br/143586-pasta-cremosa-sabor-kitkat-101kg---nestle/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Pasta Cremosa KitKat Profissional 1,01kg Nestlé\": R$ 66,99 por 1,01 kg = R$ 66,33/kg.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio (confeitaria, SP)",
+    "preco": 66.33,
+    "url": "https://www.lojasantoantonio.com.br/143586-pasta-cremosa-sabor-kitkat-101kg---nestle/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG414",
+  "nome": "Crutons",
+  "preco": 69.98,
+  "unidade": "kg",
+  "fonte": "Mambo (varejo SP) – https://www.mambo.com.br/croutons-parisiense-mambo-kg/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Croutons Parisiense Mambo (a granel, preço por kg)\": R$ 69,98 por 1 kg. Vendido por peso na padaria da loja. Preço de varejo (tende a ficar acima do atacado).",
+  "cotacoes": [
+   {
+    "loja": "Mambo (varejo SP)",
+    "preco": 69.98,
+    "url": "https://www.mambo.com.br/croutons-parisiense-mambo-kg/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG415",
+  "nome": "Fettucine",
+  "preco": 14.38,
+  "unidade": "kg",
+  "fonte": "Atacadão (atacarejo, loja on-line) – https://www.atacadao.com.br/macarrao-grano-duro-petybon-fettuccine-pacote-com-500g-74569/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Macarrão Grano Duro Petybon Fettuccine 500g\": R$ 7,19 por 500 g = R$ 14,38/kg. Preço do canal de venda padrão do site do Atacadão (sem loja escolhida).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (atacarejo, loja on-line)",
+    "preco": 14.38,
+    "url": "https://www.atacadao.com.br/macarrao-grano-duro-petybon-fettuccine-pacote-com-500g-74569/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG416",
+  "nome": "Chocolate em gotas sicao 50%",
+  "preco": 109.89,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio (confeitaria, SP) – https://www.lojasantoantonio.com.br/chocolate-gold-meio-amargo---gotas-101kg-sicao-93986/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Chocolate Meio Amargo Nobre (gotas) 1,01kg Sicao\": R$ 110,99 por 1,01 kg = R$ 109,89/kg. A página não informa o teor de cacau (o item pede 50%).",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio (confeitaria, SP)",
+    "preco": 109.89,
+    "url": "https://www.lojasantoantonio.com.br/chocolate-gold-meio-amargo---gotas-101kg-sicao-93986/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG417",
+  "nome": "Amendoas Torradas Inteiras Sem Casca",
+  "preco": 110,
+  "unidade": "kg",
+  "fonte": "Empório Quatro Estrelas (zona cerealista, SP) – https://www.emporioquatroestrelas.com.br/products/amendoa-torrada-sem-sal-100g10045-8",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Amêndoa Torrada sem Sal (opção 1kg)\": R$ 110,00 por 1 kg.",
+  "cotacoes": [
+   {
+    "loja": "Empório Quatro Estrelas (zona cerealista, SP)",
+    "preco": 110,
+    "url": "https://www.emporioquatroestrelas.com.br/products/amendoa-torrada-sem-sal-100g10045-8"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG418",
+  "nome": "Pistache Torrado",
+  "preco": 165.9,
+  "unidade": "kg",
+  "fonte": "Mambo (varejo SP) – https://www.mambo.com.br/pistache-torrado-e-salgado/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "\"Pistache Torrado e Salgado Mambo (a granel, preço por kg)\": R$ 165,90 por 1 kg. A página não diz se é com ou sem casca (pelo preço, com casca). Pistache torrado SEM casca na Casa Santa Luzia: R$ 106,00 por 200 g (R$ 530,00/kg). Preço de varejo (tende a ficar acima do atacado).",
+  "cotacoes": [
+   {
+    "loja": "Mambo (varejo SP)",
+    "preco": 165.9,
+    "url": "https://www.mambo.com.br/pistache-torrado-e-salgado/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG419",
+  "nome": "Semente Cumaru",
+  "preco": 850,
+  "unidade": "kg",
+  "fonte": "Empório Quatro Estrelas (zona cerealista, SP) – https://www.emporioquatroestrelas.com.br/products/tonka-100g11082-2",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Cumaru (fava tonka) (opção 1kg)\": R$ 850,00 por 1 kg.",
+  "cotacoes": [
+   {
+    "loja": "Empório Quatro Estrelas (zona cerealista, SP)",
+    "preco": 850,
+    "url": "https://www.emporioquatroestrelas.com.br/products/tonka-100g11082-2"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG420",
+  "nome": "Pasta de alho negro",
+  "preco": 249.9,
+  "unidade": "kg",
+  "fonte": "Zona Cerealista Online (granel, SP) – https://zonacerealista.com.br/products/pasta-de-alho-negro-linha-fun-benesser-100g",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "\"Pasta de Alho Negro Linha FUN Benesser 100g\": R$ 24,99 por 100 g = R$ 249,90/kg. Pote pequeno (100 g) convertido para kg; aparecia indisponível no dia, com o preço publicado.",
+  "cotacoes": [
+   {
+    "loja": "Zona Cerealista Online (granel, SP)",
+    "preco": 249.9,
+    "url": "https://zonacerealista.com.br/products/pasta-de-alho-negro-linha-fun-benesser-100g"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG422",
+  "nome": "Uva passa branca",
+  "preco": 55,
+  "unidade": "kg",
+  "fonte": "Empório Quatro Estrelas (zona cerealista, SP) – https://www.emporioquatroestrelas.com.br/products/uva-passa-branca-100g10329-9",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Uva Passa Branca (opção 1kg)\": R$ 55,00 por 1 kg.",
+  "cotacoes": [
+   {
+    "loja": "Empório Quatro Estrelas (zona cerealista, SP)",
+    "preco": 55,
+    "url": "https://www.emporioquatroestrelas.com.br/products/uva-passa-branca-100g10329-9"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG423",
+  "nome": "Goma guar (emulsificante)",
+  "preco": 62,
+  "unidade": "kg",
+  "fonte": "Empório Quatro Estrelas (zona cerealista, SP) – https://www.emporioquatroestrelas.com.br/products/goma-guar-100g10735-8",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Goma Guar 100g\": R$ 6,20 por 100 g = R$ 62,00/kg. Pacote de 100 g a granel.",
+  "cotacoes": [
+   {
+    "loja": "Empório Quatro Estrelas (zona cerealista, SP)",
+    "preco": 62,
+    "url": "https://www.emporioquatroestrelas.com.br/products/goma-guar-100g10735-8"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG427",
+  "nome": "Adoçante De Forno E Fogão Tal e Qual",
+  "preco": 132.9,
+  "unidade": "kg",
+  "fonte": "Casa Santa Luzia (varejo SP) – https://www.santaluzia.com.br/adocante-em-po-tal-e-qual-forno-e-fogao--500g-1486713/p | Empório Quatro Estrelas (zona cerealista, SP) – https://www.emporioquatroestrelas.com.br/products/adocante-tal-e-qual-500g-assugrin11411-0",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Adoçante em Pó Tal e Qual Forno e Fogão – 500g\": R$ 63,00 por 500 g = R$ 126,00/kg. Preço de varejo (tende a ficar acima do atacado). Preço = média simples de 2 cotações do mesmo produto (Casa Santa Luzia (varejo SP) R$ 126,00; Empório Quatro Estrelas (zona cerealista, SP) R$ 139,80). Preços cheios; Empório Quatro Estrelas (zona cerealista, SP): indisponível no dia, com preço publicado.",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia (varejo SP)",
+    "preco": 126,
+    "url": "https://www.santaluzia.com.br/adocante-em-po-tal-e-qual-forno-e-fogao--500g-1486713/p"
+   },
+   {
+    "loja": "Empório Quatro Estrelas (zona cerealista, SP)",
+    "preco": 139.8,
+    "url": "https://www.emporioquatroestrelas.com.br/products/adocante-tal-e-qual-500g-assugrin11411-0"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG428",
+  "nome": "Biscoito Tostines",
+  "preco": 19.25,
+  "unidade": "kg",
+  "fonte": "Atacadão (atacarejo, loja on-line) – https://www.atacadao.com.br/biscoito-tostines-maizena-pacote-com-200g-77561/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Biscoito Tostines Maizena 200g\": R$ 3,85 por 200 g = R$ 19,25/kg. Preço do canal de venda padrão do site do Atacadão (sem loja escolhida). O item não diz o sabor; usei o de maisena.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (atacarejo, loja on-line)",
+    "preco": 19.25,
+    "url": "https://www.atacadao.com.br/biscoito-tostines-maizena-pacote-com-200g-77561/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG429",
+  "nome": "Chocolate em gotas 50% Nestlé",
+  "preco": 80.95,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio (confeitaria, SP) – https://www.lojasantoantonio.com.br/choco-cob-meio-amargo-21kg-nestle/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Chocolate Meio Amargo Barra Profissional 2,1kg Nestlé\": R$ 169,99 por 2,1 kg = R$ 80,95/kg. Encontrei só em BARRA (o item pede gotas) e a página não informa o teor de cacau.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio (confeitaria, SP)",
+    "preco": 80.95,
+    "url": "https://www.lojasantoantonio.com.br/choco-cob-meio-amargo-21kg-nestle/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG430",
+  "nome": "Chocolate Branco em gotas Nestlé",
+  "preco": 80.95,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio (confeitaria, SP) – https://www.lojasantoantonio.com.br/choco-cob-branco-21kg-nestle/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Chocolate Branco Profissional 2,1kg Nestlé\": R$ 169,99 por 2,1 kg = R$ 80,95/kg. Embalagem profissional de 2,1 kg; a página não diz se é em gotas ou barra.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio (confeitaria, SP)",
+    "preco": 80.95,
+    "url": "https://www.lojasantoantonio.com.br/choco-cob-branco-21kg-nestle/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG431",
+  "nome": "Chocolate Em Pó 50% Nestlé",
+  "preco": 69.3,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio (confeitaria, SP) – https://www.lojasantoantonio.com.br/186718-chocolate-em-po-50--dois-frades-101kg-nestle/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Chocolate em Pó 50% Cacau Dois Frades Profissional 1,01kg Nestlé\": R$ 69,99 por 1,01 kg = R$ 69,30/kg.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio (confeitaria, SP)",
+    "preco": 69.3,
+    "url": "https://www.lojasantoantonio.com.br/186718-chocolate-em-po-50--dois-frades-101kg-nestle/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG432",
+  "nome": "Chocolate Zero Açúcar barra Nestlé",
+  "preco": 139.98,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio (confeitaria, SP) – https://www.lojasantoantonio.com.br/2733-chocolate-cobertura-ao-leite-diet---barra-500g-nestle/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Chocolate Ao Leite Diet Zero Açúcar Barra Profissional 500g Nestlé\": R$ 69,99 por 500 g = R$ 139,98/kg.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio (confeitaria, SP)",
+    "preco": 139.98,
+    "url": "https://www.lojasantoantonio.com.br/2733-chocolate-cobertura-ao-leite-diet---barra-500g-nestle/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG433",
+  "nome": "Farinha De Castanhas",
+  "preco": 77,
+  "unidade": "kg",
+  "fonte": "Empório Quatro Estrelas (zona cerealista, SP) – https://www.emporioquatroestrelas.com.br/products/farinha-de-castanha-de-caju-100g10081-6",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "\"Farinha de Castanha de Caju 100g\": R$ 7,70 por 100 g = R$ 77,00/kg. O item não diz qual castanha; a farinha de castanha-do-pará na mesma loja sai a R$ 149,00/kg (100 g) ou R$ 130,00/kg (10 kg).",
+  "cotacoes": [
+   {
+    "loja": "Empório Quatro Estrelas (zona cerealista, SP)",
+    "preco": 77,
+    "url": "https://www.emporioquatroestrelas.com.br/products/farinha-de-castanha-de-caju-100g10081-6"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG434",
+  "nome": "Gelatina Incolor",
+  "preco": 129,
+  "unidade": "kg",
+  "fonte": "Empório Quatro Estrelas (zona cerealista, SP) – https://www.emporioquatroestrelas.com.br/products/gelatina-em-po-sem-sabor-100g10582-8",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Gelatina em Pó Sem Sabor 100g\": R$ 12,90 por 100 g = R$ 129,00/kg. Pacote de 100 g a granel.",
+  "cotacoes": [
+   {
+    "loja": "Empório Quatro Estrelas (zona cerealista, SP)",
+    "preco": 129,
+    "url": "https://www.emporioquatroestrelas.com.br/products/gelatina-em-po-sem-sabor-100g10582-8"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG439",
+  "nome": "Chá de camomila twings",
+  "preco": 23.99,
+  "unidade": "und",
+  "fonte": "Casa Santa Luzia (varejo SP) – https://www.santaluzia.com.br/cha-de-camomila-twinings-10-saches-10g--1011910/p | Mambo (varejo SP) – https://www.mambo.com.br/cha-ingles-de-camomila-twinings-10g-com-10-unidades/p | Oba Hortifruti (varejo SP) – https://www.obahortifruti.com.br/cha-de-camomila-twinings-10-g-com-10-saches/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Chá de Camomila Twinings 10 Sachês 10g\": R$ 19,00 por unidade. Preço da caixa com 10 sachês; a lista pede \"und\" sem dizer se é a caixa. Preço de varejo (tende a ficar acima do atacado). Preço = média simples de 3 cotações do mesmo produto (Casa Santa Luzia (varejo SP) R$ 19,00; Mambo (varejo SP) R$ 27,98; Oba Hortifruti (varejo SP) R$ 24,99). Preços cheios; Mambo (varejo SP): oferta no dia: R$ 15,99.",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia (varejo SP)",
+    "preco": 19,
+    "url": "https://www.santaluzia.com.br/cha-de-camomila-twinings-10-saches-10g--1011910/p"
+   },
+   {
+    "loja": "Mambo (varejo SP)",
+    "preco": 27.98,
+    "url": "https://www.mambo.com.br/cha-ingles-de-camomila-twinings-10g-com-10-unidades/p"
+   },
+   {
+    "loja": "Oba Hortifruti (varejo SP)",
+    "preco": 24.99,
+    "url": "https://www.obahortifruti.com.br/cha-de-camomila-twinings-10-g-com-10-saches/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG441",
+  "nome": "Arroz japonês (Gohan)",
+  "preco": 9.78,
+  "unidade": "kg",
+  "fonte": "Atacadão (atacarejo, loja on-line) – https://www.atacadao.com.br/arroz-momiji-japones-tipo-1-15782/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Arroz Momiji Japonês Tipo 1 5kg\": R$ 48,90 por 5 kg = R$ 9,78/kg. Preço do canal de venda padrão do site do Atacadão (sem loja escolhida).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (atacarejo, loja on-line)",
+    "preco": 9.78,
+    "url": "https://www.atacadao.com.br/arroz-momiji-japones-tipo-1-15782/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG442",
+  "nome": "Vinagre de arroz",
+  "preco": 13.31,
+  "unidade": "L",
+  "fonte": "Mambo (varejo SP) – https://www.mambo.com.br/vinagre-de-arroz-kenko-750ml/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Vinagre de Arroz Kenko 750ml\": R$ 9,98 por 750 ml = R$ 13,31/L. Preço de varejo (tende a ficar acima do atacado).",
+  "cotacoes": [
+   {
+    "loja": "Mambo (varejo SP)",
+    "preco": 13.31,
+    "url": "https://www.mambo.com.br/vinagre-de-arroz-kenko-750ml/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG443",
+  "nome": "Tâmara",
+  "preco": 39.98,
+  "unidade": "kg",
+  "fonte": "Zona Cerealista Online (granel, SP) – https://zonacerealista.com.br/products/tamara-sem-caroco-com-laudo-tecnico",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Tâmara sem Caroço (Granel 500g)\": R$ 19,99 por 500 g = R$ 39,98/kg. Sem caroço (o item não diz). Usado o preço cheio; no dia havia oferta por R$ 18,99.",
+  "cotacoes": [
+   {
+    "loja": "Zona Cerealista Online (granel, SP)",
+    "preco": 39.98,
+    "url": "https://zonacerealista.com.br/products/tamara-sem-caroco-com-laudo-tecnico"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG444",
+  "nome": "Sagu",
+  "preco": 15.4,
+  "unidade": "kg",
+  "fonte": "Empório Quatro Estrelas (zona cerealista, SP) – https://www.emporioquatroestrelas.com.br/products/sagu-500g12859-9",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Sagu (opção 500g)\": R$ 7,70 por 500 g = R$ 15,40/kg. Opção de 5 kg na mesma loja: R$ 63,00 (R$ 12,60/kg).",
+  "cotacoes": [
+   {
+    "loja": "Empório Quatro Estrelas (zona cerealista, SP)",
+    "preco": 15.4,
+    "url": "https://www.emporioquatroestrelas.com.br/products/sagu-500g12859-9"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG445",
+  "nome": "Arroz Vermelho",
+  "preco": 29.8,
+  "unidade": "kg",
+  "fonte": "Empório Quatro Estrelas (zona cerealista, SP) – https://www.emporioquatroestrelas.com.br/products/arroz-vermelho-500g11716-6",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Arroz Vermelho 500g\": R$ 14,90 por 500 g = R$ 29,80/kg. Saco de 25 kg na mesma loja: R$ 572,00 (R$ 22,88/kg).",
+  "cotacoes": [
+   {
+    "loja": "Empório Quatro Estrelas (zona cerealista, SP)",
+    "preco": 29.8,
+    "url": "https://www.emporioquatroestrelas.com.br/products/arroz-vermelho-500g11716-6"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG446",
+  "nome": "Mini Suspiro",
+  "preco": 69.9,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio (confeitaria, SP) – https://www.lojasantoantonio.com.br/suspiro-mini-100g-dolce-suspiro/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Suspiro Mini 100G Dolce Suspiro\": R$ 6,99 por 100 g = R$ 69,90/kg. Pacote pequeno (100 g).",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio (confeitaria, SP)",
+    "preco": 69.9,
+    "url": "https://www.lojasantoantonio.com.br/suspiro-mini-100g-dolce-suspiro/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG447",
+  "nome": "Milho de Pipoca Redonda (Ciaball)",
+  "preco": 25,
+  "unidade": "kg",
+  "fonte": "Casa Santa Luzia (varejo SP) – https://www.santaluzia.com.br/milho-mushroom-para-pipoca-pantera-700g-3108791/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Milho Mushroom Para Pipoca Pantera 700g\": R$ 17,50 por 700 g = R$ 25,00/kg. Milho tipo mushroom (pipoca redonda). Preço de varejo (tende a ficar acima do atacado).",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia (varejo SP)",
+    "preco": 25,
+    "url": "https://www.santaluzia.com.br/milho-mushroom-para-pipoca-pantera-700g-3108791/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG448",
+  "nome": "Parppardelle",
+  "preco": 13.18,
+  "unidade": "kg",
+  "fonte": "Mambo (varejo SP) – https://www.mambo.com.br/macarrao-pappardelle-com-ovos-renata-500g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Macarrão Pappardelle com Ovos Renata 500g\": R$ 6,59 por 500 g = R$ 13,18/kg. O item não informa marca. Preço de varejo (tende a ficar acima do atacado).",
+  "cotacoes": [
+   {
+    "loja": "Mambo (varejo SP)",
+    "preco": 13.18,
+    "url": "https://www.mambo.com.br/macarrao-pappardelle-com-ovos-renata-500g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG449",
+  "nome": "Conchiglione",
+  "preco": 25.96,
+  "unidade": "kg",
+  "fonte": "Mambo (varejo SP) – https://www.mambo.com.br/macarrao-conchiglione-semola-da-roz-500g-/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Macarrão Conchiglione Semola Da Roz 500g\": R$ 12,98 por 500 g = R$ 25,96/kg. O item não informa marca. Preço de varejo (tende a ficar acima do atacado).",
+  "cotacoes": [
+   {
+    "loja": "Mambo (varejo SP)",
+    "preco": 25.96,
+    "url": "https://www.mambo.com.br/macarrao-conchiglione-semola-da-roz-500g-/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG450",
+  "nome": "Chocolate Vegano",
+  "preco": 236.13,
+  "unidade": "kg",
+  "fonte": "Doce Malu (confeitaria) – https://www.docemalu.com.br/tablete-de-chocolate-amargo-61--cacau-vegano-80g---espirito-cacau-144109/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "\"Tablete de Chocolate Amargo 61% Cacau Vegano 80g Espírito Cacau\": R$ 18,89 por 80 g = R$ 236,13/kg. Tablete pequeno (80 g) convertido para kg; o item não informa marca nem tipo.",
+  "cotacoes": [
+   {
+    "loja": "Doce Malu (confeitaria)",
+    "preco": 236.13,
+    "url": "https://www.docemalu.com.br/tablete-de-chocolate-amargo-61--cacau-vegano-80g---espirito-cacau-144109/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG451",
+  "nome": "Barbecue Vegano",
+  "preco": 42.39,
+  "unidade": "kg",
+  "fonte": "Atacadão (atacarejo, loja on-line) – https://www.atacadao.com.br/molho-barbecue-hemmer-pet-com-330g-78353/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "\"Molho Barbecue Hemmer 330g\": R$ 13,99 por 330 g = R$ 42,39/kg. Preço do canal de venda padrão do site do Atacadão (sem loja escolhida). Molho barbecue comum; a página não declara que é vegano (conferir o rótulo).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (atacarejo, loja on-line)",
+    "preco": 42.39,
+    "url": "https://www.atacadao.com.br/molho-barbecue-hemmer-pet-com-330g-78353/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG453",
+  "nome": "Maionese Bebe",
+  "preco": 220,
+  "unidade": "kg",
+  "fonte": "Casa Santa Luzia (varejo SP) – https://www.santaluzia.com.br/maionese-kewpie---350g-956287/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "\"Maionese Kewpie 350g\": R$ 77,00 por 350 g = R$ 220,00/kg. \"Maionese Bebe\" entendida como a maionese japonesa Kewpie (a do bebê no rótulo) — confirmar. Preço de varejo (tende a ficar acima do atacado).",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia (varejo SP)",
+    "preco": 220,
+    "url": "https://www.santaluzia.com.br/maionese-kewpie---350g-956287/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG454",
+  "nome": "Mostarda em Grão",
+  "preco": 29.96,
+  "unidade": "kg",
+  "fonte": "Zona Cerealista Online (granel, SP) – https://zonacerealista.com.br/products/mostarda-em-graos-com-laudo-tecnico",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Mostarda em Grãos (Granel 250g)\": R$ 7,49 por 250 g = R$ 29,96/kg. Usado o preço cheio; no dia havia oferta por R$ 6,69.",
+  "cotacoes": [
+   {
+    "loja": "Zona Cerealista Online (granel, SP)",
+    "preco": 29.96,
+    "url": "https://zonacerealista.com.br/products/mostarda-em-graos-com-laudo-tecnico"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG455",
+  "nome": "Fubá Orgânico",
+  "preco": 26.74,
+  "unidade": "kg",
+  "fonte": "Zona Cerealista Online (granel, SP) – https://zonacerealista.com.br/products/fuba-de-milho-organico-ecobio-400g | Empório Quatro Estrelas (zona cerealista, SP) – https://www.emporioquatroestrelas.com.br/products/fuba-de-milho-organico-400g-ecobio22703-2",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Fubá de Milho Orgânico Ecobio 400g\": R$ 11,49 por 400 g = R$ 28,73/kg. Usado o preço cheio; no dia havia oferta por R$ 10,40. Preço = média simples de 2 cotações do mesmo produto (Zona Cerealista Online (granel, SP) R$ 28,73; Empório Quatro Estrelas (zona cerealista, SP) R$ 24,75). Preços cheios; Empório Quatro Estrelas (zona cerealista, SP): indisponível no dia, com preço publicado.",
+  "cotacoes": [
+   {
+    "loja": "Zona Cerealista Online (granel, SP)",
+    "preco": 28.73,
+    "url": "https://zonacerealista.com.br/products/fuba-de-milho-organico-ecobio-400g"
+   },
+   {
+    "loja": "Empório Quatro Estrelas (zona cerealista, SP)",
+    "preco": 24.75,
+    "url": "https://www.emporioquatroestrelas.com.br/products/fuba-de-milho-organico-400g-ecobio22703-2"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG456",
+  "nome": "Tortilha Rap 10",
+  "preco": 60.54,
+  "unidade": "kg",
+  "fonte": "Mambo (varejo SP) – https://www.mambo.com.br/rap-10-tradicional-297g/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Pão de Tortilha Original Rap10 297g\": R$ 17,98 por 297 g = R$ 60,54/kg. Preço de varejo (tende a ficar acima do atacado).",
+  "cotacoes": [
+   {
+    "loja": "Mambo (varejo SP)",
+    "preco": 60.54,
+    "url": "https://www.mambo.com.br/rap-10-tradicional-297g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG457",
+  "nome": "Pão de Forma Sem Gluten 300g",
+  "preco": 23.3,
+  "unidade": "und",
+  "fonte": "Casa Santa Luzia (varejo SP) – https://www.santaluzia.com.br/pao-de-forma-sem-gluten-tradicional-vitalin--300g-3207234/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Pão de Forma Sem Glúten Tradicional Vitalin – 300g\": R$ 23,30 por unidade. Preço do pacote de 300 g; O item não informa marca. Preço de varejo (tende a ficar acima do atacado).",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia (varejo SP)",
+    "preco": 23.3,
+    "url": "https://www.santaluzia.com.br/pao-de-forma-sem-gluten-tradicional-vitalin--300g-3207234/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG458",
+  "nome": "Pasta de Trufas",
+  "preco": 400,
+  "unidade": "kg",
+  "fonte": "Casa Santa Luzia (varejo SP) – https://www.santaluzia.com.br/pate-de-trufa-preta-sabatino-tartufi-500g-3173569/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Patê de Trufa Preta Sabatino Tartufi 500g\": R$ 200,00 por 500 g = R$ 400,00/kg. Pasta/patê de trufa preta; O item não informa marca. Preço de varejo (tende a ficar acima do atacado).",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia (varejo SP)",
+    "preco": 400,
+    "url": "https://www.santaluzia.com.br/pate-de-trufa-preta-sabatino-tartufi-500g-3173569/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG459",
+  "nome": "Tâmara sem semente",
+  "preco": 39.98,
+  "unidade": "kg",
+  "fonte": "Zona Cerealista Online (granel, SP) – https://zonacerealista.com.br/products/tamara-sem-caroco-com-laudo-tecnico",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Tâmara sem Caroço (Granel 500g)\": R$ 19,99 por 500 g = R$ 39,98/kg. Usado o preço cheio; no dia havia oferta por R$ 18,99.",
+  "cotacoes": [
+   {
+    "loja": "Zona Cerealista Online (granel, SP)",
+    "preco": 39.98,
+    "url": "https://zonacerealista.com.br/products/tamara-sem-caroco-com-laudo-tecnico"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG460",
+  "nome": "Mostarda Escura",
+  "preco": 74.24,
+  "unidade": "kg",
+  "fonte": "Atacadão (atacarejo, loja on-line) – https://www.atacadao.com.br/molho-de-mostarda-heinz-escura-86756/p | Casa Santa Luzia (varejo SP) – https://www.santaluzia.com.br/molho-de-mostarda-marrom-escura-heinz-235g-3157350/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Molho de Mostarda Heinz Escura 235g\": R$ 12,99 por 235 g = R$ 55,28/kg. Preço do canal de venda padrão do site do Atacadão (sem loja escolhida). O item não informa marca. Preço = média simples de 2 cotações do mesmo produto (Atacadão (atacarejo, loja on-line) R$ 55,28; Casa Santa Luzia (varejo SP) R$ 93,19).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (atacarejo, loja on-line)",
+    "preco": 55.28,
+    "url": "https://www.atacadao.com.br/molho-de-mostarda-heinz-escura-86756/p"
+   },
+   {
+    "loja": "Casa Santa Luzia (varejo SP)",
+    "preco": 93.19,
+    "url": "https://www.santaluzia.com.br/molho-de-mostarda-marrom-escura-heinz-235g-3157350/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG461",
+  "nome": "Champignon",
+  "preco": 69.6,
+  "unidade": "kg",
+  "fonte": "Atacadão (atacarejo, loja on-line) – https://www.atacadao.com.br/champignon-imperador-inteiro-pouch-com-100g-73900/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Champignon Imperador Inteiro 100g\": R$ 6,96 por 100 g = R$ 69,60/kg. Preço do canal de venda padrão do site do Atacadão (sem loja escolhida). Sachê pequeno em conserva (100 g declarados).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (atacarejo, loja on-line)",
+    "preco": 69.6,
+    "url": "https://www.atacadao.com.br/champignon-imperador-inteiro-pouch-com-100g-73900/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG462",
+  "nome": "Xilitol",
+  "preco": 55,
+  "unidade": "kg",
+  "fonte": "Empório Quatro Estrelas (zona cerealista, SP) – https://www.emporioquatroestrelas.com.br/products/xylitol-100g10983-3",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Xilitol (opção 1kg)\": R$ 55,00 por 1 kg.",
+  "cotacoes": [
+   {
+    "loja": "Empório Quatro Estrelas (zona cerealista, SP)",
+    "preco": 55,
+    "url": "https://www.emporioquatroestrelas.com.br/products/xylitol-100g10983-3"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG463",
+  "nome": "Paçoca",
+  "preco": 22.9,
+  "unidade": "kg",
+  "fonte": "Atacadão (atacarejo, loja on-line) – https://www.atacadao.com.br/pacoca-de-amendoim-mendoquita-quadrada-pote-com-1kg-81897/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Paçoca de Amendoim Mendoquita Quadrada 1kg\": R$ 22,90 por 1 kg. Preço do canal de venda padrão do site do Atacadão (sem loja escolhida).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (atacarejo, loja on-line)",
+    "preco": 22.9,
+    "url": "https://www.atacadao.com.br/pacoca-de-amendoim-mendoquita-quadrada-pote-com-1kg-81897/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG464",
+  "nome": "Café em Pó ( Fort )",
+  "preco": 35.98,
+  "unidade": "kg",
+  "fonte": "Atacadão (atacarejo, loja on-line) – https://www.atacadao.com.br/cafe-fort-vacuo-70978/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Café Fort Vácuo 500g\": R$ 17,99 por 500 g = R$ 35,98/kg. Preço do canal de venda padrão do site do Atacadão (sem loja escolhida).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (atacarejo, loja on-line)",
+    "preco": 35.98,
+    "url": "https://www.atacadao.com.br/cafe-fort-vacuo-70978/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG465",
+  "nome": "Amendoim sem casca e sem sal",
+  "preco": 26.4,
+  "unidade": "kg",
+  "fonte": "Empório Quatro Estrelas (zona cerealista, SP) – https://www.emporioquatroestrelas.com.br/products/amendoim-torrado-sem-pele-sem-sal-100g10968-0",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Amendoim Torrado Sem Pele Sem Sal 100g\": R$ 2,64 por 100 g = R$ 26,40/kg. Torrado, sem pele e sem sal. Caixa de 10 kg na mesma loja: R$ 192,00 (R$ 19,20/kg). O amendoim cru sem casca sai a R$ 21,80/kg (500 g).",
+  "cotacoes": [
+   {
+    "loja": "Empório Quatro Estrelas (zona cerealista, SP)",
+    "preco": 26.4,
+    "url": "https://www.emporioquatroestrelas.com.br/products/amendoim-torrado-sem-pele-sem-sal-100g10968-0"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG466",
+  "nome": "Milharina",
+  "preco": 11.28,
+  "unidade": "kg",
+  "fonte": "Atacadão (atacarejo, loja on-line) – https://www.atacadao.com.br/flocos-de-milho-milharina-pacote-com-500g-23404/p | Mambo (varejo SP) – https://www.mambo.com.br/flocos-de-milho-pre-cozido-quaker-milharina-500g/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Flocos de Milho Milharina 500g\": R$ 4,39 por 500 g = R$ 8,78/kg. Preço do canal de venda padrão do site do Atacadão (sem loja escolhida). Preço = média simples de 2 cotações do mesmo produto (Atacadão (atacarejo, loja on-line) R$ 8,78; Mambo (varejo SP) R$ 13,78).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (atacarejo, loja on-line)",
+    "preco": 8.78,
+    "url": "https://www.atacadao.com.br/flocos-de-milho-milharina-pacote-com-500g-23404/p"
+   },
+   {
+    "loja": "Mambo (varejo SP)",
+    "preco": 13.78,
+    "url": "https://www.mambo.com.br/flocos-de-milho-pre-cozido-quaker-milharina-500g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG467",
+  "nome": "Pasta de Amendoim",
+  "preco": 28.9,
+  "unidade": "kg",
+  "fonte": "Empório Quatro Estrelas (zona cerealista, SP) – https://www.emporioquatroestrelas.com.br/products/pasta-de-amendoim-integral-1kg-power-one11361-8",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Pasta de Amendoim integral 1kg Power One\": R$ 28,90 por 1 kg.",
+  "cotacoes": [
+   {
+    "loja": "Empório Quatro Estrelas (zona cerealista, SP)",
+    "preco": 28.9,
+    "url": "https://www.emporioquatroestrelas.com.br/products/pasta-de-amendoim-integral-1kg-power-one11361-8"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG468",
+  "nome": "Farinha de Semolina",
+  "preco": 29.9,
+  "unidade": "kg",
+  "fonte": "Empório Quatro Estrelas (zona cerealista, SP) – https://www.emporioquatroestrelas.com.br/products/semolina-de-trigo-durum-1kg-renata12886-5",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Semolina de Trigo Durum 1kg Renata\": R$ 29,90 por 1 kg.",
+  "cotacoes": [
+   {
+    "loja": "Empório Quatro Estrelas (zona cerealista, SP)",
+    "preco": 29.9,
+    "url": "https://www.emporioquatroestrelas.com.br/products/semolina-de-trigo-durum-1kg-renata12886-5"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG469",
+  "nome": "Macarrão Caracol (Massa Seca para Mac and Cheese)",
+  "preco": 10.78,
+  "unidade": "kg",
+  "fonte": "Mambo (varejo SP) – https://www.mambo.com.br/macarrao-com-ovos-caracolino-renata-500g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Macarrão com Ovos Caracolino Renata 500g\": R$ 5,39 por 500 g = R$ 10,78/kg. Formato caracolino; O item não informa marca. Preço de varejo (tende a ficar acima do atacado).",
+  "cotacoes": [
+   {
+    "loja": "Mambo (varejo SP)",
+    "preco": 10.78,
+    "url": "https://www.mambo.com.br/macarrao-com-ovos-caracolino-renata-500g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG471",
+  "nome": "Body Protein Red 100% Proteína Isolada Sabor Frutas Vermelhas (Colágeno) EQUALIV",
+  "preco": 482.5,
+  "unidade": "kg",
+  "fonte": "Zona Cerealista Online (granel, SP) – https://zonacerealista.com.br/products/body-protein-red-equaliv-600g",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Body Protein Red Equaliv 600g\": R$ 289,50 por 600 g = R$ 482,50/kg. Usado o preço cheio; no dia havia oferta por R$ 234,50.",
+  "cotacoes": [
+   {
+    "loja": "Zona Cerealista Online (granel, SP)",
+    "preco": 482.5,
+    "url": "https://zonacerealista.com.br/products/body-protein-red-equaliv-600g"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG472",
+  "nome": "Adoçante Moon Sugar",
+  "preco": 306.67,
+  "unidade": "kg",
+  "fonte": "Empório Quatro Estrelas (zona cerealista, SP) – https://www.emporioquatroestrelas.com.br/products/moon-sugar-free-adocante-sem-poliois-300g-moon-milk26217-0",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Moon Sugar Free Adoçante Sem Polióis 300g Moon Milk\": R$ 92,00 por 300 g = R$ 306,67/kg.",
+  "cotacoes": [
+   {
+    "loja": "Empório Quatro Estrelas (zona cerealista, SP)",
+    "preco": 306.67,
+    "url": "https://www.emporioquatroestrelas.com.br/products/moon-sugar-free-adocante-sem-poliois-300g-moon-milk26217-0"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG476",
+  "nome": "Mostarda Heinz",
+  "preco": 76.24,
+  "unidade": "kg",
+  "fonte": "Atacadão (atacarejo, loja on-line) – https://www.atacadao.com.br/molho-de-mostarda-heinz-36529/p | Mambo (varejo SP) – https://www.mambo.com.br/mostarda-tradicional-heinz-255g/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Molho de Mostarda Heinz 255g\": R$ 17,90 por 255 g = R$ 70,20/kg. Preço do canal de venda padrão do site do Atacadão (sem loja escolhida). Preço = média simples de 2 cotações do mesmo produto (Atacadão (atacarejo, loja on-line) R$ 70,20; Mambo (varejo SP) R$ 82,27). Preços cheios; Mambo (varejo SP): oferta no dia: R$ 14,98.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (atacarejo, loja on-line)",
+    "preco": 70.2,
+    "url": "https://www.atacadao.com.br/molho-de-mostarda-heinz-36529/p"
+   },
+   {
+    "loja": "Mambo (varejo SP)",
+    "preco": 82.27,
+    "url": "https://www.mambo.com.br/mostarda-tradicional-heinz-255g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG477",
+  "nome": "Maionese Heinz",
+  "preco": 27.48,
+  "unidade": "kg",
+  "fonte": "Atacadão (atacarejo, loja on-line) – https://www.atacadao.com.br/maionese-heinz-52603/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Maionese Heinz 400g\": R$ 10,99 por 400 g = R$ 27,48/kg. Preço do canal de venda padrão do site do Atacadão (sem loja escolhida).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (atacarejo, loja on-line)",
+    "preco": 27.48,
+    "url": "https://www.atacadao.com.br/maionese-heinz-52603/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG478",
+  "nome": "Batons Sortidos",
+  "preco": 97.71,
+  "unidade": "kg",
+  "fonte": "Atacadão (atacarejo, loja on-line) – https://www.atacadao.com.br/chocolate-baton-garoto-ao-leite-8413/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Chocolate Baton Garoto Ao Leite Display com 30 un (16 g cada)\": R$ 46,90 por 480 g = R$ 97,71/kg. Preço do canal de venda padrão do site do Atacadão (sem loja escolhida). Display de 30 batons de 16 g = 480 g. Preço do sabor ao leite (o sortido não aparece à parte).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (atacarejo, loja on-line)",
+    "preco": 97.71,
+    "url": "https://www.atacadao.com.br/chocolate-baton-garoto-ao-leite-8413/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG479",
+  "nome": "Barrinhas de Cereais Sortidas",
+  "preco": 1.29,
+  "unidade": "und",
+  "fonte": "Atacadão (atacarejo, loja on-line) – https://www.atacadao.com.br/barra-de-cereal-ritter-avela-unidade-com-25g-71424/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Barra de Cereal Ritter Avelã 25g\": R$ 1,29 por unidade. Preço do canal de venda padrão do site do Atacadão (sem loja escolhida). O item não informa marca.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (atacarejo, loja on-line)",
+    "preco": 1.29,
+    "url": "https://www.atacadao.com.br/barra-de-cereal-ritter-avela-unidade-com-25g-71424/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG480",
+  "nome": "Mix de Ervas Secas",
+  "preco": 55,
+  "unidade": "kg",
+  "fonte": "Empório Quatro Estrelas (zona cerealista, SP) – https://www.emporioquatroestrelas.com.br/products/ervas-finas-100g11591-9",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Ervas Finas 100g\": R$ 5,50 por 100 g = R$ 55,00/kg. Mix de ervas finas a granel; a composição do mix da lista não é informada.",
+  "cotacoes": [
+   {
+    "loja": "Empório Quatro Estrelas (zona cerealista, SP)",
+    "preco": 55,
+    "url": "https://www.emporioquatroestrelas.com.br/products/ervas-finas-100g11591-9"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG484",
+  "nome": "Açafrão de Paella",
+  "preco": 3220,
+  "unidade": "kg",
+  "fonte": "Mambo (varejo SP) – https://www.mambo.com.br/tempero-especial-para-paella-com-acafrao-sem-gluten-el-avion-9g/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "\"Tempero Especial para Paella com Açafrão El Avion 9g\": R$ 28,98 por 9 g = R$ 3220,00/kg. Envelope de 9 g convertido para kg (número enorme e pouco útil); \"açafrão de paella\" entendido como o tempero espanhol para paella com açafrão. Preço de varejo (tende a ficar acima do atacado).",
+  "cotacoes": [
+   {
+    "loja": "Mambo (varejo SP)",
+    "preco": 3220,
+    "url": "https://www.mambo.com.br/tempero-especial-para-paella-com-acafrao-sem-gluten-el-avion-9g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG485",
+  "nome": "Penne sem Glúten",
+  "preco": 13.49,
+  "unidade": "kg",
+  "fonte": "Zona Cerealista Online (granel, SP) – https://zonacerealista.com.br/products/macarrao-de-arroz-penne-sem-gluten-urbano-500g | Empório Quatro Estrelas (zona cerealista, SP) – https://www.emporioquatroestrelas.com.br/products/macarrao-sem-gluten-penne-500g-urbano10560-6",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Macarrão de Arroz Penne sem Glúten Urbano 500g\": R$ 6,59 por 500 g = R$ 13,18/kg. Preço = média simples de 2 cotações do mesmo produto (Zona Cerealista Online (granel, SP) R$ 13,18; Empório Quatro Estrelas (zona cerealista, SP) R$ 13,80).",
+  "cotacoes": [
+   {
+    "loja": "Zona Cerealista Online (granel, SP)",
+    "preco": 13.18,
+    "url": "https://zonacerealista.com.br/products/macarrao-de-arroz-penne-sem-gluten-urbano-500g"
+   },
+   {
+    "loja": "Empório Quatro Estrelas (zona cerealista, SP)",
+    "preco": 13.8,
+    "url": "https://www.emporioquatroestrelas.com.br/products/macarrao-sem-gluten-penne-500g-urbano10560-6"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG487",
+  "nome": "Furikake Japonês Tempero p/ Arroz 30g",
+  "preco": 19.5,
+  "unidade": "und",
+  "fonte": "Casa Santa Luzia (varejo SP) – https://www.santaluzia.com.br/tempero-furikake-verduras-e-legumes-urashima-30g-712388/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Tempero Furikake Verduras e Legumes Urashima 30g\": R$ 19,50 por unidade. O item não diz o sabor. Preço de varejo (tende a ficar acima do atacado).",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia (varejo SP)",
+    "preco": 19.5,
+    "url": "https://www.santaluzia.com.br/tempero-furikake-verduras-e-legumes-urashima-30g-712388/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG488",
+  "nome": "Anchova em conserva",
+  "preco": 1000,
+  "unidade": "kg",
+  "fonte": "Casa Santa Luzia (varejo SP) – https://www.santaluzia.com.br/file-de-anchova-agostino-recca-90g-1024000/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "\"Filé de Anchova Agostino Recca 90g\": R$ 90,00 por 90 g = R$ 1000,00/kg. Vidro pequeno (90 g) de anchova importada convertido para kg. Preço de varejo (tende a ficar acima do atacado).",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia (varejo SP)",
+    "preco": 1000,
+    "url": "https://www.santaluzia.com.br/file-de-anchova-agostino-recca-90g-1024000/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG489",
+  "nome": "Figo em Calda",
+  "preco": 42.2,
+  "unidade": "kg",
+  "fonte": "Atacadão (atacarejo, loja on-line) – https://www.atacadao.com.br/figo-em-calda-oderich-lata-com-450g-79202/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Figo em Calda Oderich 450g\": R$ 18,99 por 450 g = R$ 42,20/kg. Preço do canal de venda padrão do site do Atacadão (sem loja escolhida). Calculado sobre o peso da lata (450 g, com a calda).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (atacarejo, loja on-line)",
+    "preco": 42.2,
+    "url": "https://www.atacadao.com.br/figo-em-calda-oderich-lata-com-450g-79202/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG491",
+  "nome": "Fregula",
+  "preco": 120,
+  "unidade": "kg",
+  "fonte": "Casa Santa Luzia (varejo SP) – https://www.santaluzia.com.br/fregola-tostada-trafilata-al-bronzo-rustichella-500g-789003/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Fregola Tostada Trafilata Al Bronzo Rustichella 500g\": R$ 60,00 por 500 g = R$ 120,00/kg. Massa importada; O item não informa marca. Preço de varejo (tende a ficar acima do atacado).",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia (varejo SP)",
+    "preco": 120,
+    "url": "https://www.santaluzia.com.br/fregola-tostada-trafilata-al-bronzo-rustichella-500g-789003/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG493",
+  "nome": "Amendoas Crua",
+  "preco": 100,
+  "unidade": "kg",
+  "fonte": "Empório Quatro Estrelas (zona cerealista, SP) – https://www.emporioquatroestrelas.com.br/products/amendoa-crua-100g11314-4",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Amêndoa Crua (opção 1kg)\": R$ 100,00 por 1 kg.",
+  "cotacoes": [
+   {
+    "loja": "Empório Quatro Estrelas (zona cerealista, SP)",
+    "preco": 100,
+    "url": "https://www.emporioquatroestrelas.com.br/products/amendoa-crua-100g11314-4"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG494",
+  "nome": "Wakame Alga Marinha",
+  "preco": 370,
+  "unidade": "kg",
+  "fonte": "Casa Santa Luzia (varejo SP) – https://www.santaluzia.com.br/alga-marinha-cut-wakame-towa-50g-1218131/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "\"Alga Marinha Cut Wakame Towa 50g\": R$ 18,50 por 50 g = R$ 370,00/kg. Pacote pequeno (50 g, desidratada) convertido para kg. Preço de varejo (tende a ficar acima do atacado).",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia (varejo SP)",
+    "preco": 370,
+    "url": "https://www.santaluzia.com.br/alga-marinha-cut-wakame-towa-50g-1218131/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG495",
+  "nome": "Body Protein Cacau 100% proteína isolada – colágeno EQUALIV",
+  "preco": 483.17,
+  "unidade": "kg",
+  "fonte": "Zona Cerealista Online (granel, SP) – https://zonacerealista.com.br/products/body-protein-cacau-equaliv-600g",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Body Protein Cacau Equaliv 600g\": R$ 289,90 por 600 g = R$ 483,17/kg. Usado o preço cheio; no dia havia oferta por R$ 234,80.",
+  "cotacoes": [
+   {
+    "loja": "Zona Cerealista Online (granel, SP)",
+    "preco": 483.17,
+    "url": "https://zonacerealista.com.br/products/body-protein-cacau-equaliv-600g"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG496",
+  "nome": "Castanha de Baru",
+  "preco": 181.5,
+  "unidade": "kg",
+  "fonte": "Empório Quatro Estrelas (zona cerealista, SP) – https://www.emporioquatroestrelas.com.br/products/castanha-de-baru-100g10085-4",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Castanha de Barú 100g\": R$ 18,15 por 100 g = R$ 181,50/kg. Pacote de 100 g a granel.",
+  "cotacoes": [
+   {
+    "loja": "Empório Quatro Estrelas (zona cerealista, SP)",
+    "preco": 181.5,
+    "url": "https://www.emporioquatroestrelas.com.br/products/castanha-de-baru-100g10085-4"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG498",
+  "nome": "Cacau em pó 50%",
+  "preco": 45,
+  "unidade": "kg",
+  "fonte": "Empório Quatro Estrelas (zona cerealista, SP) – https://www.emporioquatroestrelas.com.br/products/cacau-em-po-50-100g10602-3",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Cacau em Pó 50% 100g\": R$ 4,50 por 100 g = R$ 45,00/kg. Saco de 25 kg na mesma loja: R$ 900,00 (R$ 36,00/kg).",
+  "cotacoes": [
+   {
+    "loja": "Empório Quatro Estrelas (zona cerealista, SP)",
+    "preco": 45,
+    "url": "https://www.emporioquatroestrelas.com.br/products/cacau-em-po-50-100g10602-3"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG499",
+  "nome": "Cacau em pó 100% Nestlé",
+  "preco": 240.45,
+  "unidade": "kg",
+  "fonte": "Doce Malu (confeitaria) – https://www.docemalu.com.br/cacau-em-po-dois-frades-200g---nestle-125643/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Cacau em Pó Dois Frades 200g Nestlé\": R$ 48,09 por 200 g = R$ 240,45/kg. Lata pequena (200 g) convertida para kg.",
+  "cotacoes": [
+   {
+    "loja": "Doce Malu (confeitaria)",
+    "preco": 240.45,
+    "url": "https://www.docemalu.com.br/cacau-em-po-dois-frades-200g---nestle-125643/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG500",
+  "nome": "Mostarda Amarela",
+  "preco": 29.27,
+  "unidade": "kg",
+  "fonte": "Mambo (varejo SP) – https://www.mambo.com.br/mostarda-amarela-hemmer-700g/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Mostarda Amarela Hemmer 700g\": R$ 20,49 por 700 g = R$ 29,27/kg. Preço de varejo (tende a ficar acima do atacado).",
+  "cotacoes": [
+   {
+    "loja": "Mambo (varejo SP)",
+    "preco": 29.27,
+    "url": "https://www.mambo.com.br/mostarda-amarela-hemmer-700g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG501",
+  "nome": "Goma Xantana",
+  "preco": 88,
+  "unidade": "kg",
+  "fonte": "Empório Quatro Estrelas (zona cerealista, SP) – https://www.emporioquatroestrelas.com.br/products/goma-xantana-100g12864-3",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Goma Xantana 200 Mesh 100g\": R$ 8,80 por 100 g = R$ 88,00/kg. Pacote de 100 g a granel. Na Zona Cerealista Online o granel de 500 g tem preço cheio de R$ 74,99 (R$ 149,98/kg), em oferta por R$ 27,99.",
+  "cotacoes": [
+   {
+    "loja": "Empório Quatro Estrelas (zona cerealista, SP)",
+    "preco": 88,
+    "url": "https://www.emporioquatroestrelas.com.br/products/goma-xantana-100g12864-3"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG502",
+  "nome": "Pão de Forma Integral 400g",
+  "preco": 8.84,
+  "unidade": "und",
+  "fonte": "Atacadão (atacarejo, loja on-line) – https://www.atacadao.com.br/pao-de-forma-visconti-integral-82244/p | Mambo (varejo SP) – https://www.mambo.com.br/pao-de-forma-integral-visconti-400g/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Pão de Forma Visconti Integral 400g\": R$ 8,20 por unidade. Preço do canal de venda padrão do site do Atacadão (sem loja escolhida). Preço = média simples de 2 cotações do mesmo produto (Atacadão (atacarejo, loja on-line) R$ 8,20; Mambo (varejo SP) R$ 9,49).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (atacarejo, loja on-line)",
+    "preco": 8.2,
+    "url": "https://www.atacadao.com.br/pao-de-forma-visconti-integral-82244/p"
+   },
+   {
+    "loja": "Mambo (varejo SP)",
+    "preco": 9.49,
+    "url": "https://www.mambo.com.br/pao-de-forma-integral-visconti-400g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG503",
+  "nome": "Sache Açucar Orgânico 15g",
+  "preco": 0.22,
+  "unidade": "und",
+  "fonte": "Mambo (varejo SP) – https://www.mambo.com.br/acucar-cristal-organico-native-250g-com-50-saches/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "\"Açúcar Cristal Orgânico Native 250g com 50 Sachês\": R$ 10,98 por 50 unidades = R$ 0,22/und. Sachê de 5 g (a lista pede 15 g, que não encontrei). Usado o preço cheio; no dia havia oferta por R$ 6,99. Preço de varejo (tende a ficar acima do atacado).",
+  "cotacoes": [
+   {
+    "loja": "Mambo (varejo SP)",
+    "preco": 0.22,
+    "url": "https://www.mambo.com.br/acucar-cristal-organico-native-250g-com-50-saches/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG504",
+  "nome": "Semente de Abóbora",
+  "preco": 99,
+  "unidade": "kg",
+  "fonte": "Empório Quatro Estrelas (zona cerealista, SP) – https://www.emporioquatroestrelas.com.br/products/semente-de-abobora-crua-sem-casca-sem-sal-100g10448-7",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Semente de Abóbora Crua Sem Casca Sem Sal (opção 1kg)\": R$ 99,00 por 1 kg.",
+  "cotacoes": [
+   {
+    "loja": "Empório Quatro Estrelas (zona cerealista, SP)",
+    "preco": 99,
+    "url": "https://www.emporioquatroestrelas.com.br/products/semente-de-abobora-crua-sem-casca-sem-sal-100g10448-7"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG505",
+  "nome": "Semente de Girassol",
+  "preco": 30,
+  "unidade": "kg",
+  "fonte": "Empório Quatro Estrelas (zona cerealista, SP) – https://www.emporioquatroestrelas.com.br/products/semente-de-girassol-sem-casca-crua-100g10451-7",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Semente de Girassol Sem Casca Crua (opção 1kg)\": R$ 30,00 por 1 kg.",
+  "cotacoes": [
+   {
+    "loja": "Empório Quatro Estrelas (zona cerealista, SP)",
+    "preco": 30,
+    "url": "https://www.emporioquatroestrelas.com.br/products/semente-de-girassol-sem-casca-crua-100g10451-7"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG506",
+  "nome": "Folha de Arroz 340g",
+  "preco": 36.99,
+  "unidade": "und",
+  "fonte": "Oba Hortifruti (varejo SP) – https://www.obahortifruti.com.br/papel-de-arroz-towa-340-g/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Papel de Arroz Towa 340g\": R$ 36,99 por unidade. Preço do pacote de 340 g. Preço de varejo (tende a ficar acima do atacado).",
+  "cotacoes": [
+   {
+    "loja": "Oba Hortifruti (varejo SP)",
+    "preco": 36.99,
+    "url": "https://www.obahortifruti.com.br/papel-de-arroz-towa-340-g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG508",
+  "nome": "Sal de Cura",
+  "preco": 140,
+  "unidade": "kg",
+  "fonte": "Casa Santa Luzia (varejo SP) – https://www.santaluzia.com.br/sal-cura-zip-pouch-cipria---100g-3207170/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "\"Sal Cura Zip Pouch Cipria 100g\": R$ 14,00 por 100 g = R$ 140,00/kg. Pacote pequeno (100 g) convertido para kg. Preço de varejo (tende a ficar acima do atacado).",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia (varejo SP)",
+    "preco": 140,
+    "url": "https://www.santaluzia.com.br/sal-cura-zip-pouch-cipria---100g-3207170/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG509",
+  "nome": "Biscoito Doce Maisena",
+  "preco": 16.63,
+  "unidade": "kg",
+  "fonte": "Atacadão (atacarejo, loja on-line) – https://www.atacadao.com.br/biscoito-mabel-maisena-3809/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Biscoito Maisena Laminado Mabel 300g\": R$ 4,99 por 300 g = R$ 16,63/kg. Preço do canal de venda padrão do site do Atacadão (sem loja escolhida).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (atacarejo, loja on-line)",
+    "preco": 16.63,
+    "url": "https://www.atacadao.com.br/biscoito-mabel-maisena-3809/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG510",
+  "nome": "Biscoito Doce Tipo Maria (Redondo de Maisena)",
+  "preco": 17.11,
+  "unidade": "kg",
+  "fonte": "Atacadão (atacarejo, loja on-line) – https://www.atacadao.com.br/biscoito-maria-vitarella-tradicional-75663/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Biscoito Maria Vitarella Tradicional 350g\": R$ 5,99 por 350 g = R$ 17,11/kg. Preço do canal de venda padrão do site do Atacadão (sem loja escolhida).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (atacarejo, loja on-line)",
+    "preco": 17.11,
+    "url": "https://www.atacadao.com.br/biscoito-maria-vitarella-tradicional-75663/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG511",
+  "nome": "Xerém de Amendoim",
+  "preco": 18.99,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio (confeitaria, SP) – https://www.lojasantoantonio.com.br/37797-amendoim-xerem-1kg-nossa-cria/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Amendoim Xerém 1kg (embalado pela loja)\": R$ 18,99 por 1 kg.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio (confeitaria, SP)",
+    "preco": 18.99,
+    "url": "https://www.lojasantoantonio.com.br/37797-amendoim-xerem-1kg-nossa-cria/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG512",
+  "nome": "Torrada Tradicional 142g",
+  "preco": 4.77,
+  "unidade": "und",
+  "fonte": "Atacadão (atacarejo, loja on-line) – https://www.atacadao.com.br/torrada-bauducco-tradicional-pacote-com-142g-64596/p | Mambo (varejo SP) – https://www.mambo.com.br/torrada-tradicional-bauducco-142g/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Torrada Bauducco Tradicional 142g\": R$ 3,95 por unidade. Preço do canal de venda padrão do site do Atacadão (sem loja escolhida). Preço = média simples de 2 cotações do mesmo produto (Atacadão (atacarejo, loja on-line) R$ 3,95; Mambo (varejo SP) R$ 5,59). Preços cheios; Mambo (varejo SP): oferta no dia: R$ 4,29.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (atacarejo, loja on-line)",
+    "preco": 3.95,
+    "url": "https://www.atacadao.com.br/torrada-bauducco-tradicional-pacote-com-142g-64596/p"
+   },
+   {
+    "loja": "Mambo (varejo SP)",
+    "preco": 5.59,
+    "url": "https://www.mambo.com.br/torrada-tradicional-bauducco-142g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG513",
+  "nome": "Torrada Tradicional 142g",
+  "preco": 4.77,
+  "unidade": "und",
+  "fonte": "Atacadão (atacarejo, loja on-line) – https://www.atacadao.com.br/torrada-bauducco-tradicional-pacote-com-142g-64596/p | Mambo (varejo SP) – https://www.mambo.com.br/torrada-tradicional-bauducco-142g/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Torrada Bauducco Tradicional 142g\": R$ 3,95 por unidade. Preço do canal de venda padrão do site do Atacadão (sem loja escolhida). Preço = média simples de 2 cotações do mesmo produto (Atacadão (atacarejo, loja on-line) R$ 3,95; Mambo (varejo SP) R$ 5,59). Preços cheios; Mambo (varejo SP): oferta no dia: R$ 4,29.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (atacarejo, loja on-line)",
+    "preco": 3.95,
+    "url": "https://www.atacadao.com.br/torrada-bauducco-tradicional-pacote-com-142g-64596/p"
+   },
+   {
+    "loja": "Mambo (varejo SP)",
+    "preco": 5.59,
+    "url": "https://www.mambo.com.br/torrada-tradicional-bauducco-142g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG514",
+  "nome": "Molho de Pimenta Cremoso",
+  "preco": 44.38,
+  "unidade": "kg",
+  "fonte": "Atacadão (atacarejo, loja on-line) – https://www.atacadao.com.br/molho-de-pimenta-imperador-cremosa-66292/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Molho de Pimenta Imperador Cremosa 240g\": R$ 10,65 por 240 g = R$ 44,38/kg. Preço do canal de venda padrão do site do Atacadão (sem loja escolhida). O item não informa marca.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (atacarejo, loja on-line)",
+    "preco": 44.38,
+    "url": "https://www.atacadao.com.br/molho-de-pimenta-imperador-cremosa-66292/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG515",
+  "nome": "Blister de Mel 15g",
+  "preco": 0.64,
+  "unidade": "und",
+  "fonte": "Casa Santa Luzia (varejo SP) – https://www.santaluzia.com.br/mel-de-flores-silvestre-em-sache-apiario-santo-antonio-10-unidades-3167844/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "\"Mel de Flores Silvestre em Sachê Apiário Santo Antônio 10 unidades\": R$ 6,40 por 10 unidades = R$ 0,64/und. Preço por sachê; a página não informa o peso do sachê e não é o blister de 15 g pedido. Preço de varejo (tende a ficar acima do atacado).",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia (varejo SP)",
+    "preco": 0.64,
+    "url": "https://www.santaluzia.com.br/mel-de-flores-silvestre-em-sache-apiario-santo-antonio-10-unidades-3167844/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG518",
+  "nome": "Chá de Capim Cidreira Dr. Oatker c/ 15 cachês",
+  "preco": 10.24,
+  "unidade": "und",
+  "fonte": "Atacadão (atacarejo, loja on-line) – https://www.atacadao.com.br/cha-dr--oetker-erva-cidreira-72518/p | Mambo (varejo SP) – https://www.mambo.com.br/cha-de-capim-cidreira-dr-oetker-15g-com-15-unidades/p | Casa Santa Luzia (varejo SP) – https://www.santaluzia.com.br/cha-dr-oetker-erva-cidreira-15g--505137/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Chá Dr. Oetker Erva cidreira 15 un\": R$ 7,84 por unidade. Preço do canal de venda padrão do site do Atacadão (sem loja escolhida). Preço da caixa com 15 sachês. Preço = média simples de 3 cotações do mesmo produto (Atacadão (atacarejo, loja on-line) R$ 7,84; Mambo (varejo SP) R$ 12,98; Casa Santa Luzia (varejo SP) R$ 9,90).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (atacarejo, loja on-line)",
+    "preco": 7.84,
+    "url": "https://www.atacadao.com.br/cha-dr--oetker-erva-cidreira-72518/p"
+   },
+   {
+    "loja": "Mambo (varejo SP)",
+    "preco": 12.98,
+    "url": "https://www.mambo.com.br/cha-de-capim-cidreira-dr-oetker-15g-com-15-unidades/p"
+   },
+   {
+    "loja": "Casa Santa Luzia (varejo SP)",
+    "preco": 9.9,
+    "url": "https://www.santaluzia.com.br/cha-dr-oetker-erva-cidreira-15g--505137/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG521",
+  "nome": "Fumaça em pó",
+  "preco": 39,
+  "unidade": "kg",
+  "fonte": "Empório Quatro Estrelas (zona cerealista, SP) – https://www.emporioquatroestrelas.com.br/products/fumaca-em-po-100g13355-5",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Fumaça em Pó 100g\": R$ 3,90 por 100 g = R$ 39,00/kg. Caixa de 10 kg na mesma loja: R$ 360,00 (R$ 36,00/kg).",
+  "cotacoes": [
+   {
+    "loja": "Empório Quatro Estrelas (zona cerealista, SP)",
+    "preco": 39,
+    "url": "https://www.emporioquatroestrelas.com.br/products/fumaca-em-po-100g13355-5"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG522",
+  "nome": "Granola Salgada",
+  "preco": 133.5,
+  "unidade": "kg",
+  "fonte": "Casa Santa Luzia (varejo SP) – https://www.santaluzia.com.br/granola-salgada-vegana-sem-gluten-e-lactose-gring--200g-3247201/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Granola Salgada Grings Super Granola 200g\": R$ 26,70 por 200 g = R$ 133,50/kg. O item não informa marca. Preço de varejo (tende a ficar acima do atacado).",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia (varejo SP)",
+    "preco": 133.5,
+    "url": "https://www.santaluzia.com.br/granola-salgada-vegana-sem-gluten-e-lactose-gring--200g-3247201/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG524",
+  "nome": "Sumo de Limão Pet 500ml",
+  "preco": 19.8,
+  "unidade": "L",
+  "fonte": "Atacadão (atacarejo, loja on-line) – https://www.atacadao.com.br/sumo-de-limao-castelo-frasco-com-500ml-53109/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Sumo de Limão Castelo 500ml\": R$ 9,90 por 500 ml = R$ 19,80/L. Preço do canal de venda padrão do site do Atacadão (sem loja escolhida).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (atacarejo, loja on-line)",
+    "preco": 19.8,
+    "url": "https://www.atacadao.com.br/sumo-de-limao-castelo-frasco-com-500ml-53109/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG525",
+  "nome": "Pimenta Rosa",
+  "preco": 100,
+  "unidade": "kg",
+  "fonte": "Empório Quatro Estrelas (zona cerealista, SP) – https://www.emporioquatroestrelas.com.br/products/pimenta-rosa-100g11587-2",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Pimenta Rosa em Grão (opção 1kg)\": R$ 100,00 por 1 kg.",
+  "cotacoes": [
+   {
+    "loja": "Empório Quatro Estrelas (zona cerealista, SP)",
+    "preco": 100,
+    "url": "https://www.emporioquatroestrelas.com.br/products/pimenta-rosa-100g11587-2"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG526",
+  "nome": "Zimbro",
+  "preco": 190,
+  "unidade": "kg",
+  "fonte": "Empório Quatro Estrelas (zona cerealista, SP) – https://www.emporioquatroestrelas.com.br/products/zimbro-100g11593-3",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Zimbro (opção 1kg)\": R$ 190,00 por 1 kg.",
+  "cotacoes": [
+   {
+    "loja": "Empório Quatro Estrelas (zona cerealista, SP)",
+    "preco": 190,
+    "url": "https://www.emporioquatroestrelas.com.br/products/zimbro-100g11593-3"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG527",
+  "nome": "Nozes Pecã",
+  "preco": 155,
+  "unidade": "kg",
+  "fonte": "Empório Quatro Estrelas (zona cerealista, SP) – https://www.emporioquatroestrelas.com.br/products/nozes-pecan-crua-100g10063-2",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Nozes Pecan Crua (opção 1kg)\": R$ 155,00 por 1 kg.",
+  "cotacoes": [
+   {
+    "loja": "Empório Quatro Estrelas (zona cerealista, SP)",
+    "preco": 155,
+    "url": "https://www.emporioquatroestrelas.com.br/products/nozes-pecan-crua-100g10063-2"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG528",
+  "nome": "Corante em pó amarelo",
+  "preco": 79.9,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio (confeitaria, SP) – https://www.lojasantoantonio.com.br/7222-corante-em-po-amarelo-gema-100g-arcolor/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Corante em Pó Amarelo Gema 100g Arcolor\": R$ 7,99 por 100 g = R$ 79,90/kg. Pote de 100 g.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio (confeitaria, SP)",
+    "preco": 79.9,
+    "url": "https://www.lojasantoantonio.com.br/7222-corante-em-po-amarelo-gema-100g-arcolor/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG530",
+  "nome": "Pimenta tabasco verde jalapeño (60 ml)",
+  "preco": 30.94,
+  "unidade": "und",
+  "fonte": "Casa Santa Luzia (varejo SP) – https://www.santaluzia.com.br/molho-de-pimenta-verde-jalapeno-tabasco-60ml-590231/p | Mambo (varejo SP) – https://www.mambo.com.br/molho-de-pimenta-verde-tabasco-60ml/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Molho Tabasco Mild (verde jalapeño) 60ml\": R$ 29,90 por unidade. Preço de varejo (tende a ficar acima do atacado). Preço = média simples de 2 cotações do mesmo produto (Casa Santa Luzia (varejo SP) R$ 29,90; Mambo (varejo SP) R$ 31,98).",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia (varejo SP)",
+    "preco": 29.9,
+    "url": "https://www.santaluzia.com.br/molho-de-pimenta-verde-jalapeno-tabasco-60ml-590231/p"
+   },
+   {
+    "loja": "Mambo (varejo SP)",
+    "preco": 31.98,
+    "url": "https://www.mambo.com.br/molho-de-pimenta-verde-tabasco-60ml/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG531",
+  "nome": "Sal Maldon",
+  "preco": 71.99,
+  "unidade": "und",
+  "fonte": "Casa Santa Luzia (varejo SP) – https://www.santaluzia.com.br/---250-788279/p | Mambo (varejo SP) – https://www.mambo.com.br/sal-marinho-tradicional-maldon-250g/p | Empório Quatro Estrelas (zona cerealista, SP) – https://www.emporioquatroestrelas.com.br/products/sal-marinho-250g-maldon19716-8",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Sal marinho Maldon 250g\": R$ 67,00 por unidade. Preço da caixa de 250 g (a lista pede \"und\" sem dizer o tamanho). Preço de varejo (tende a ficar acima do atacado). Preço = média simples de 3 cotações do mesmo produto (Casa Santa Luzia (varejo SP) R$ 67,00; Mambo (varejo SP) R$ 74,98; Empório Quatro Estrelas (zona cerealista, SP) R$ 74,00).",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia (varejo SP)",
+    "preco": 67,
+    "url": "https://www.santaluzia.com.br/---250-788279/p"
+   },
+   {
+    "loja": "Mambo (varejo SP)",
+    "preco": 74.98,
+    "url": "https://www.mambo.com.br/sal-marinho-tradicional-maldon-250g/p"
+   },
+   {
+    "loja": "Empório Quatro Estrelas (zona cerealista, SP)",
+    "preco": 74,
+    "url": "https://www.emporioquatroestrelas.com.br/products/sal-marinho-250g-maldon19716-8"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG532",
+  "nome": "Cápsula de café filtrado 3 corações tradicional",
+  "preco": 2.8,
+  "unidade": "und",
+  "fonte": "Mambo (varejo SP) – https://www.mambo.com.br/capsula-de-cafe-filtrado-tradicional-tres-3-coracoes-80g-com-10-unidades/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Cápsula de Café Filtrado Tradicional Tres 3 Corações com 10 Unidades\": R$ 27,98 por 10 unidades = R$ 2,80/und. Preço por cápsula. Usado o preço cheio da caixa; no dia havia oferta por R$ 16,99. Preço de varejo (tende a ficar acima do atacado).",
+  "cotacoes": [
+   {
+    "loja": "Mambo (varejo SP)",
+    "preco": 2.8,
+    "url": "https://www.mambo.com.br/capsula-de-cafe-filtrado-tradicional-tres-3-coracoes-80g-com-10-unidades/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG533",
+  "nome": "Cápsula de café expresso ameno 3 corações",
+  "preco": 2.8,
+  "unidade": "und",
+  "fonte": "Mambo (varejo SP) – https://www.mambo.com.br/capsula-de-cafe-espresso-ameno-tres-3-coracoes-80g-com-10-unidades/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Cápsula de Café Espresso Ameno Tres 3 Corações com 10 Unidades\": R$ 27,98 por 10 unidades = R$ 2,80/und. Preço por cápsula. Usado o preço cheio da caixa; no dia havia oferta por R$ 16,99. Preço de varejo (tende a ficar acima do atacado).",
+  "cotacoes": [
+   {
+    "loja": "Mambo (varejo SP)",
+    "preco": 2.8,
+    "url": "https://www.mambo.com.br/capsula-de-cafe-espresso-ameno-tres-3-coracoes-80g-com-10-unidades/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG534",
+  "nome": "Óleo de Coco",
+  "preco": 67.45,
+  "unidade": "L",
+  "fonte": "Atacadão (atacarejo, loja on-line) – https://www.atacadao.com.br/oleo-de-coco-sococo-extra-virgem-69692/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Óleo de Coco Sococo Extra virgem 200ml\": R$ 13,49 por 200 ml = R$ 67,45/L. Preço do canal de venda padrão do site do Atacadão (sem loja escolhida). Vidro pequeno (200 ml); o item não diz se é extra virgem ou sem sabor.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (atacarejo, loja on-line)",
+    "preco": 67.45,
+    "url": "https://www.atacadao.com.br/oleo-de-coco-sococo-extra-virgem-69692/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG535",
+  "nome": "Granulado ao Leite Flakes Premium",
+  "preco": 106.63,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio (confeitaria, SP) – https://www.lojasantoantonio.com.br/choco-split-sicao-prof-flakes-leite-300g-crm-sp-0225100-a99-callebaut/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "\"Flakes Sabor Chocolate ao Leite Profissional 300g Sicao\": R$ 31,99 por 300 g = R$ 106,63/kg. Não identifiquei a marca \"Flakes Premium\"; preço do flakes ao leite Sicao Profissional.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio (confeitaria, SP)",
+    "preco": 106.63,
+    "url": "https://www.lojasantoantonio.com.br/choco-split-sicao-prof-flakes-leite-300g-crm-sp-0225100-a99-callebaut/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG536",
+  "nome": "Granulado Meio Amargo",
+  "preco": 114.98,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio (confeitaria, SP) – https://www.lojasantoantonio.com.br/97164-chocolate-granulado-meio-amargo-granule-400g-melken---harald/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Granulado Granulé Melken Meio Amargo 400g Harald\": R$ 45,99 por 400 g = R$ 114,98/kg. O item não informa marca.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio (confeitaria, SP)",
+    "preco": 114.98,
+    "url": "https://www.lojasantoantonio.com.br/97164-chocolate-granulado-meio-amargo-granule-400g-melken---harald/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG537",
+  "nome": "Massa Seca - Fusilli Vegano e sem Glúten",
+  "preco": 13.49,
+  "unidade": "kg",
+  "fonte": "Zona Cerealista Online (granel, SP) – https://zonacerealista.com.br/products/macarrao-de-arroz-parafuso-sem-gluten-urbano-500g | Empório Quatro Estrelas (zona cerealista, SP) – https://www.emporioquatroestrelas.com.br/products/macarrao-sem-gluten-parafuso-500g-urbano10559-0",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Macarrão de Arroz Parafuso sem Glúten Urbano 500g\": R$ 6,59 por 500 g = R$ 13,18/kg. Parafuso (fusilli) de arroz, sem glúten e sem ovos; O item não informa marca. Preço = média simples de 2 cotações do mesmo produto (Zona Cerealista Online (granel, SP) R$ 13,18; Empório Quatro Estrelas (zona cerealista, SP) R$ 13,80).",
+  "cotacoes": [
+   {
+    "loja": "Zona Cerealista Online (granel, SP)",
+    "preco": 13.18,
+    "url": "https://zonacerealista.com.br/products/macarrao-de-arroz-parafuso-sem-gluten-urbano-500g"
+   },
+   {
+    "loja": "Empório Quatro Estrelas (zona cerealista, SP)",
+    "preco": 13.8,
+    "url": "https://www.emporioquatroestrelas.com.br/products/macarrao-sem-gluten-parafuso-500g-urbano10559-0"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDT021",
+  "nome": "Sache de açúcar normal - cx c/ 1000",
+  "preco": 62.25,
+  "unidade": "und",
+  "fonte": "Atacadão (atacarejo, loja on-line) – https://www.atacadao.com.br/acucar-uniao-premium-sache-40798/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "\"Açúcar União Premium Sachê 400x5g\": R$ 24,90 por caixa de 400 sachês = R$ 0,062 por sachê; preço calculado para 1.000 sachês = R$ 62,25. Não encontrei a caixa com 1.000; entendi \"und\" como a caixa. Preço do canal de venda padrão do site do Atacadão (sem loja escolhida).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (atacarejo, loja on-line)",
+    "preco": 62.25,
+    "url": "https://www.atacadao.com.br/acucar-uniao-premium-sache-40798/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDT022",
+  "nome": "Sache de sal - cx c/ 1000",
+  "preco": 22,
+  "unidade": "und",
+  "fonte": "Atacadão (atacarejo, loja on-line) – https://www.atacadao.com.br/sal-cisne-sache-caixeta-com-1000x1g-22338/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Sal Cisne Sachê 1000x1g\": R$ 22,00 por unidade. Preço do canal de venda padrão do site do Atacadão (sem loja escolhida). Preço da caixa com 1.000 sachês (entendi \"und\" como a caixa; por sachê: R$ 0,022).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (atacarejo, loja on-line)",
+    "preco": 22,
+    "url": "https://www.atacadao.com.br/sal-cisne-sache-caixeta-com-1000x1g-22338/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPHF033",
+  "nome": "Coco em fita",
+  "preco": 124.98,
+  "unidade": "kg",
+  "fonte": "Zona Cerealista Online (granel, SP) – https://zonacerealista.com.br/products/fitas-de-coco-com-casca-com-laudo-tecnico",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Fitas de Coco com Casca (Granel 500g)\": R$ 62,49 por 500 g = R$ 124,98/kg. Coco seco em fitas. Usado o preço cheio; no dia havia oferta por R$ 59,39.",
+  "cotacoes": [
+   {
+    "loja": "Zona Cerealista Online (granel, SP)",
+    "preco": 124.98,
+    "url": "https://zonacerealista.com.br/products/fitas-de-coco-com-casca-com-laudo-tecnico"
+   }
+  ]
+ },
+ {
+  "codigo": "MPHF034",
+  "nome": "Coco ralado fresco",
+  "preco": 69.9,
+  "unidade": "kg",
+  "fonte": "Oba Hortifruti (varejo SP) – https://www.obahortifruti.com.br/coco-fresco-ralado/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Coco Fresco Ralado Oba (preço por kg)\": R$ 69,90 por 1 kg. Vendido por peso (porção de cerca de 200 g). Preço de varejo (tende a ficar acima do atacado).",
+  "cotacoes": [
+   {
+    "loja": "Oba Hortifruti (varejo SP)",
+    "preco": 69.9,
+    "url": "https://www.obahortifruti.com.br/coco-fresco-ralado/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPHF070",
+  "nome": "Pimenta biquinho em Conserva",
+  "preco": 69.5,
+  "unidade": "kg",
+  "fonte": "Atacadão (atacarejo, loja on-line) – https://www.atacadao.com.br/pimenta-biquinho-campo-belo-43332/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Pimenta Biquinho Campo Belo 200g\": R$ 13,90 por 200 g = R$ 69,50/kg. Preço do canal de venda padrão do site do Atacadão (sem loja escolhida). Calculado sobre os 200 g declarados no vidro.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (atacarejo, loja on-line)",
+    "preco": 69.5,
+    "url": "https://www.atacadao.com.br/pimenta-biquinho-campo-belo-43332/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPHF072",
+  "nome": "Pimenta em grão",
+  "preco": 95,
+  "unidade": "kg",
+  "fonte": "Empório Quatro Estrelas (zona cerealista, SP) – https://www.emporioquatroestrelas.com.br/products/pimenta-do-reino-preta-em-grao-100g11021-1",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Pimenta do Reino Preta em Grão (opção 1kg)\": R$ 95,00 por 1 kg. \"Pimenta em grão\" entendida como pimenta-do-reino preta em grão.",
+  "cotacoes": [
+   {
+    "loja": "Empório Quatro Estrelas (zona cerealista, SP)",
+    "preco": 95,
+    "url": "https://www.emporioquatroestrelas.com.br/products/pimenta-do-reino-preta-em-grao-100g11021-1"
+   }
+  ]
+ },
+ {
+  "codigo": "MPLT084",
+  "nome": "Mussarela de Búfala Peça",
+  "preco": 175,
+  "unidade": "kg",
+  "fonte": "Casa Santa Luzia (varejo SP) – https://www.santaluzia.com.br/queijo-mussarela-de-bufala-dourado--200g-968331/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Queijo Mozzarella de Búfala Dourado 200g\": R$ 35,00 por 200 g = R$ 175,00/kg. Peça pequena de 200 g (o item pede \"peça\" sem dizer o tamanho). Preço de varejo (tende a ficar acima do atacado).",
+  "cotacoes": [
+   {
+    "loja": "Casa Santa Luzia (varejo SP)",
+    "preco": 175,
+    "url": "https://www.santaluzia.com.br/queijo-mussarela-de-bufala-dourado--200g-968331/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPLT700",
+  "nome": "Pé de Moleque",
+  "preco": 17.99,
+  "unidade": "kg",
+  "fonte": "Atacadão (atacarejo, loja on-line) – https://www.atacadao.com.br/doce-nbonn-pe-de-moleque-43145/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Doce Nbonn Pé de Moleque 1,5kg\": R$ 26,99 por 1,5 kg = R$ 17,99/kg. Preço do canal de venda padrão do site do Atacadão (sem loja escolhida).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (atacarejo, loja on-line)",
+    "preco": 17.99,
+    "url": "https://www.atacadao.com.br/doce-nbonn-pe-de-moleque-43145/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPLT701",
+  "nome": "Chocolate branco em gotas fracionado",
+  "preco": 48.22,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antônio (confeitaria, SP) – https://www.lojasantoantonio.com.br/sicao-cobertura-mais-gt-branco-400g-nossa-cria/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Sicao Cobertura Mais Gotas Branco 400g (fracionado pela loja)\": R$ 19,29 por 400 g = R$ 48,22/kg. Cobertura fracionada sabor chocolate branco em gotas; O item não informa marca.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antônio (confeitaria, SP)",
+    "preco": 48.22,
+    "url": "https://www.lojasantoantonio.com.br/sicao-cobertura-mais-gt-branco-400g-nossa-cria/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPLT702",
+  "nome": "Pimenta do Reino Branca",
+  "preco": 105,
+  "unidade": "kg",
+  "fonte": "Empório Quatro Estrelas (zona cerealista, SP) – https://www.emporioquatroestrelas.com.br/products/pimenta-branca-em-po-100g20910-6",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "\"Pimenta Branca em Pó (opção 1kg)\": R$ 105,00 por 1 kg. Em pó (o item não diz se é em pó ou em grão).",
+  "cotacoes": [
+   {
+    "loja": "Empório Quatro Estrelas (zona cerealista, SP)",
+    "preco": 105,
+    "url": "https://www.emporioquatroestrelas.com.br/products/pimenta-branca-em-po-100g20910-6"
+   }
+  ]
+ },
+ {
+  "codigo": "MPLT703",
+  "nome": "Gengibre Em Pó",
+  "preco": 55.98,
+  "unidade": "kg",
+  "fonte": "Zona Cerealista Online (granel, SP) – https://zonacerealista.com.br/products/gengibre-em-po-granel-500g",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Gengibre em Pó (Granel 500g)\": R$ 27,99 por 500 g = R$ 55,98/kg. Usado o preço cheio; no dia havia oferta por R$ 21,99.",
+  "cotacoes": [
+   {
+    "loja": "Zona Cerealista Online (granel, SP)",
+    "preco": 55.98,
+    "url": "https://zonacerealista.com.br/products/gengibre-em-po-granel-500g"
+   }
+  ]
+ },
+ {
+  "codigo": "MPLT704",
+  "nome": "Massa seca - Malloredus",
+  "preco": 62.47,
+  "unidade": "kg",
+  "fonte": "Oba Hortifruti (varejo SP) – https://www.obahortifruti.com.br/macarrao-italiano-gnocco-sardo-sem-gluten-garofalo-400-g/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "\"Macarrão Italiano Gnocco Sardo sem Glúten Garofalo 400g\": R$ 24,99 por 400 g = R$ 62,47/kg. Gnocco sardo é o mesmo formato do malloreddus, mas esta é a versão SEM glúten (a única encontrada). Preço de varejo (tende a ficar acima do atacado).",
+  "cotacoes": [
+   {
+    "loja": "Oba Hortifruti (varejo SP)",
+    "preco": 62.47,
+    "url": "https://www.obahortifruti.com.br/macarrao-italiano-gnocco-sardo-sem-gluten-garofalo-400-g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPLT705",
+  "nome": "Pimenta do Reino Preta em Grão - Moedor 50g",
+  "preco": 20.6,
+  "unidade": "und",
+  "fonte": "Atacadão (atacarejo, loja on-line) – https://www.atacadao.com.br/moedor-br-spices-pimenta-do-reino-66217/p | Casa Santa Luzia (varejo SP) – https://www.santaluzia.com.br/pimenta-do-reino-com-moedor-br-spices-50g-3119165/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "\"Moedor BR Spices Pimenta do Reino 50g\": R$ 16,90 por unidade. Preço do canal de venda padrão do site do Atacadão (sem loja escolhida). Preço = média simples de 2 cotações do mesmo produto (Atacadão (atacarejo, loja on-line) R$ 16,90; Casa Santa Luzia (varejo SP) R$ 24,30).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (atacarejo, loja on-line)",
+    "preco": 16.9,
+    "url": "https://www.atacadao.com.br/moedor-br-spices-pimenta-do-reino-66217/p"
+   },
+   {
+    "loja": "Casa Santa Luzia (varejo SP)",
+    "preco": 24.3,
+    "url": "https://www.santaluzia.com.br/pimenta-do-reino-com-moedor-br-spices-50g-3119165/p"
+   }
+  ]
+ }
+]
