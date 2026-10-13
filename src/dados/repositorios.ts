@@ -27,7 +27,7 @@ import {
   type ItemDaLista,
   type OrigemDaCompra,
 } from '@/dominio/compras';
-import type { DadosPessoais, Endereco } from '@/dominio/contas';
+import { enderecoDoTextoAntigo, ENDERECO_VAZIO, formatarEndereco, type DadosPessoais, type Endereco } from '@/dominio/contas';
 import { ErroDeAcesso } from '@/dominio/erros';
 import {
   aplicarMovimentacao,
@@ -61,7 +61,7 @@ import {
   type Unidade,
 } from '@/dominio/insumos';
 import { MENSAGEM_AGUARDANDO_CONFIRMACAO, podeMudarEntrega, type NovoPedido, type Pedido, type SituacaoDaEntrega } from '@/dominio/pedidos';
-import { estaAVenda, type Embalagem, type Produto, type Receita } from '@/dominio/produtos';
+import { estaAVenda, type Embalagem, type Fornecedor, type Produto, type Receita } from '@/dominio/produtos';
 import type { Veiculo } from '@/dominio/veiculos';
 import { EMBALAGEM_DA_PLANILHA, PRODUTOS_DA_PLANILHA, RECEITAS } from './semente';
 
@@ -77,8 +77,16 @@ export interface Conta {
 export interface Configuracao {
   chavePix: string;
   whatsapp: string;
-  /** Vazio = retirada no local desligada. Ao ler, sempre vem preenchido (dados antigos: o da antiga Agenda, ou vazio). */
+  /**
+   * O endereço de retirada como texto pronto para mostrar. Vazio = retirada no local desligada. Ao ler, sempre vem
+   * preenchido: o texto de `retirada` ou, em dados antigos, o texto único guardado (ou o da antiga Agenda).
+   */
   enderecoRetirada?: string;
+  /**
+   * O endereço de retirada em campos, como o do cliente (13/10/2026). Ao gravar com ele, `enderecoRetirada` passa a
+   * ser o texto dele. Ao ler, sempre vem: em dados antigos, o texto único vem no campo `logradouro`.
+   */
+  retirada?: Endereco;
 }
 export { ErroDeAcesso };
 
@@ -99,6 +107,8 @@ export interface Repositorios {
   // Quando isto virar API, o cliente deve receber uma visão sem custo, percentualVenda e valores de embalagem.
   produtos: { listar(): Promise<Produto[]>; salvar(p: Produto): Promise<void> };
   embalagens: { listar(): Promise<Embalagem[]>; salvar(e: Embalagem): Promise<void> };
+  /** `garantir`: devolve o fornecedor com este nome (sem olhar maiúsculas, acentos e espaços) ou cadastra um novo. */
+  fornecedores: { listar(): Promise<Fornecedor[]>; garantir(nome: string): Promise<Fornecedor> };
   /**
    * As receitas da planilha e as novas. `criar` faz uma receita nova (com `componentes`: insumos e preparos prontos),
    * com id próprio; `salvar` grava uma receita que já existe. As receitas novas são conferidas (`validarReceita`).
@@ -154,7 +164,7 @@ export interface Repositorios {
     salvar(c: Conta): Promise<void>;
   };
   /** Chave PIX, WhatsApp e endereço de retirada (página Configurações). */
-  configuracao: { obter(): Promise<Configuracao & { enderecoRetirada: string }>; salvar(c: Configuracao): Promise<void> };
+  configuracao: { obter(): Promise<Configuracao & { enderecoRetirada: string; retirada: Endereco }>; salvar(c: Configuracao): Promise<void> };
   /** Veículos com motorista; remover não mexe nos pedidos que já o usaram. */
   veiculos: { listar(): Promise<Veiculo[]>; salvar(v: Veiculo): Promise<void>; remover(id: string): Promise<void> };
   /**
@@ -200,6 +210,7 @@ export const CHAVE_DOS_PRODUTOS = 'encomendas:produtos';
 const CHAVES = {
   produtos: CHAVE_DOS_PRODUTOS,
   embalagens: 'encomendas:embalagens',
+  fornecedores: 'encomendas:fornecedores',
   pedidos: 'encomendas:pedidos',
   ultimoNumero: 'encomendas:ultimo-numero',
   contas: 'encomendas:contas',
@@ -304,6 +315,7 @@ export function criarRepositoriosLocais(armazenamento: Storage): Repositorios {
   }
   const contas = () => ler<Conta[]>(CHAVES.contas, () => []);
   const veiculos = () => ler<Veiculo[]>(CHAVES.veiculos, () => []);
+  const fornecedores = () => ler<Fornecedor[]>(CHAVES.fornecedores, () => []);
   const listaDeCompras = () => migrarLista(ler<ItemDaLista[]>(CHAVES.compras, () => []));
   const faltas = () => migrarFaltas(ler<FaltasDaProducao>(CHAVES.faltas, () => ({})));
   const maisNovoPrimeiro = (l: Pedido[]) => [...l].sort((a, b) => b.numero - a.numero);
@@ -342,6 +354,19 @@ export function criarRepositoriosLocais(armazenamento: Storage): Repositorios {
     embalagens: {
       listar: async () => embalagens(),
       salvar: async (e) => gravar(CHAVES.embalagens, guardar(embalagensSemImagem(), embalagemSemImagem(e))),
+    },
+    fornecedores: {
+      listar: async () => fornecedores(),
+      garantir: async (nome) => {
+        const limpo = typeof nome === 'string' ? nome.replace(/\s+/g, ' ').trim() : '';
+        if (!limpo) throw new ErroDeAcesso('Informe o nome do fornecedor.');
+        const lista = fornecedores();
+        const existente = lista.find((f) => normalizarNome(f.nome) === normalizarNome(limpo));
+        if (existente) return existente;
+        const novo: Fornecedor = { id: globalThis.crypto.randomUUID(), nome: limpo };
+        gravar(CHAVES.fornecedores, [...lista, novo]);
+        return novo;
+      },
     },
     receitas: {
       listar: async () => receitas(),
@@ -525,9 +550,15 @@ export function criarRepositoriosLocais(armazenamento: Storage): Repositorios {
         const c = ler<Configuracao>(CHAVES.configuracao, () => ({ chavePix: '', whatsapp: '' }));
         // Enquanto a dona não salvar Configurações, o endereço de retirada vem da antiga Agenda (se houver).
         const daAgenda = () => ler<{ enderecoRetirada?: string }>(CHAVES.agendaAntiga, () => ({})).enderecoRetirada?.trim() ?? '';
-        return { ...c, enderecoRetirada: c.enderecoRetirada ?? daAgenda() };
+        // Já em campos: o texto sai deles. Dado antigo: o texto único fica como está e vem também no campo Endereço.
+        if (c.retirada) {
+          const retirada = { ...ENDERECO_VAZIO, ...c.retirada };
+          return { ...c, retirada, enderecoRetirada: formatarEndereco(retirada) };
+        }
+        const texto = (c.enderecoRetirada ?? daAgenda()).trim();
+        return { ...c, retirada: enderecoDoTextoAntigo(texto), enderecoRetirada: texto };
       },
-      salvar: async (c) => gravar(CHAVES.configuracao, c),
+      salvar: async (c) => gravar(CHAVES.configuracao, c.retirada ? { ...c, enderecoRetirada: formatarEndereco(c.retirada) } : c),
     },
     veiculos: {
       listar: async () => veiculos(),

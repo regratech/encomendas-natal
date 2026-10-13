@@ -31,6 +31,12 @@ export interface Embalagem {
   descricao?: string;
   tamanho?: string; // texto livre, ex.: '25 cm', '20 x 20 x 8 cm'
   imagem?: string; // dataURL; no armazenamento local fica em chave própria
+  fornecedorId?: string; // id em `fornecedores`; embalagens antigas não têm
+}
+/** De quem a dona compra (hoje, só as embalagens): guardado uma vez e referenciado pelo id. */
+export interface Fornecedor {
+  id: string;
+  nome: string;
 }
 export const TIPOS_DA_IMAGEM = ['image/jpeg', 'image/png', 'image/webp'];
 export const TAMANHO_MAXIMO_DA_IMAGEM = 1024 * 1024;

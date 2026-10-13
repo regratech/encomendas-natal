@@ -103,23 +103,23 @@ describe('repositórios locais', () => {
   });
   it('configuração começa vazia e guarda chave PIX, WhatsApp e endereço de retirada', async () => {
     const m = memoria();
-    expect(await criarRepositoriosLocais(m).configuracao.obter()).toEqual({ chavePix: '', whatsapp: '', enderecoRetirada: '' });
+    expect(await criarRepositoriosLocais(m).configuracao.obter()).toMatchObject({ chavePix: '', whatsapp: '', enderecoRetirada: '' });
     const c = { chavePix: 'pix@buffet.com', whatsapp: '(11) 91234-5678', enderecoRetirada: 'Rua do Buffet, 1' };
     await criarRepositoriosLocais(m).configuracao.salvar(c);
-    expect(await criarRepositoriosLocais(m).configuracao.obter()).toEqual(c);
+    expect(await criarRepositoriosLocais(m).configuracao.obter()).toMatchObject(c);
   });
   it('o endereço de retirada da antiga Agenda passa para a configuração; depois de salvar, vale o da configuração', async () => {
     const m = memoria();
     m.setItem('encomendas:configuracao', JSON.stringify({ chavePix: 'pix@buffet.com', whatsapp: '' }));
     m.setItem('encomendas:agenda', JSON.stringify({ prazoFinal: '2026-12-21T18:00', enderecoRetirada: '  Rua do Buffet, 1 ', datas: [] }));
     const r = criarRepositoriosLocais(m);
-    expect(await r.configuracao.obter()).toEqual({ chavePix: 'pix@buffet.com', whatsapp: '', enderecoRetirada: 'Rua do Buffet, 1' });
+    expect(await r.configuracao.obter()).toMatchObject({ chavePix: 'pix@buffet.com', whatsapp: '', enderecoRetirada: 'Rua do Buffet, 1' });
     await r.configuracao.salvar({ chavePix: 'pix@buffet.com', whatsapp: '', enderecoRetirada: '' });
     expect((await r.configuracao.obter()).enderecoRetirada).toBe('');
     // sem configuração guardada, também vem da agenda antiga
     const outra = memoria();
     outra.setItem('encomendas:agenda', JSON.stringify({ enderecoRetirada: 'Rua B, 2', datas: [] }));
-    expect(await criarRepositoriosLocais(outra).configuracao.obter()).toEqual({ chavePix: '', whatsapp: '', enderecoRetirada: 'Rua B, 2' });
+    expect(await criarRepositoriosLocais(outra).configuracao.obter()).toMatchObject({ chavePix: '', whatsapp: '', enderecoRetirada: 'Rua B, 2' });
   });
   it('pedido guarda como será entregue (a retirada não leva endereço)', async () => {
     const r = criarRepositoriosLocais(memoria());
@@ -143,7 +143,7 @@ describe('repositórios locais', () => {
     await r.contas.salvar({ ...c, nome: 'Bia' });
     expect((await r.contas.obter(c.id))?.nome).toBe('Bia');
     await r.configuracao.salvar({ chavePix: 'k', whatsapp: '1', enderecoRetirada: '' });
-    expect(await criarRepositoriosLocais(m).configuracao.obter()).toEqual({ chavePix: 'k', whatsapp: '1', enderecoRetirada: '' });
+    expect(await criarRepositoriosLocais(m).configuracao.obter()).toMatchObject({ chavePix: 'k', whatsapp: '1', enderecoRetirada: '' });
     expect(m.getItem('encomendas:contas')).not.toContain('"s"');
   });
 
