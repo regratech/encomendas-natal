@@ -402,9 +402,11 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
    * só `{ id, tipo }`. Um arquivo sem conteúdo só fica se já era deste produto. `apagar`: os arquivos que saíram.
    */
   function produtoSemArquivos(p: Produto, guardado?: Produto): { produto: Produto; apagar: string[] } {
-    const erros = errosDoProduto(p);
-    if (erros.length) throw new ErroDeAcesso(erros.join(' '));
     const antes = midiasDe(guardado);
+    // para a foto obrigatória só conta a que vai ficar: arquivo novo, ou uma que já era deste produto
+    const fotosQueFicam = (p.fotos ?? []).filter((m) => m.conteudo || antes.some((a) => a.id === m.id));
+    const erros = errosDoProduto({ ...p, fotos: fotosQueFicam }, guardado);
+    if (erros.length) throw new ErroDeAcesso(erros.join(' '));
     const guardarMidia = (m: Midia): Midia | undefined => {
       if (!m.conteudo) return antes.find((a) => a.id === m.id);
       const nova: Midia = { id: globalThis.crypto.randomUUID(), tipo: lerDataUrl(m.conteudo)!.tipo };

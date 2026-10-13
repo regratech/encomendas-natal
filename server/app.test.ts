@@ -97,7 +97,7 @@ describe('API do servidor local', () => {
   });
 
   describe('fotos e vídeos dos produtos', () => {
-    const NOVO = { nome: 'Rabanada', categoria: 'Sobremesas', disponibilidade: 'a-venda', embalagemId: '', modoDePreco: 'informado', precoInformado: 20 };
+    const NOVO = { nome: 'Rabanada', categoria: 'Sobremesas', disponibilidade: 'oculto', embalagemId: '', modoDePreco: 'informado', precoInformado: 20 };
     const BYTES = Buffer.from('0123456789');
     const video = { id: 'novo', tipo: 'video/mp4', conteudo: `data:video/mp4;base64,${BYTES.toString('base64')}` };
     async function criar(app: App, extra: object) {

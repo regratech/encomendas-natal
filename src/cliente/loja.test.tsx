@@ -45,10 +45,14 @@ describe('loja do cliente', () => {
     expect(screen.queryByRole('region', { name: 'Sacola' })).toBeNull();
   });
 
-  it('a loja é uma lista por categoria, sem cartão quadrado e sem área de foto (nem foto, nem inicial, nem ícone)', async () => {
+  it('a loja é uma lista por categoria; cada linha tem o lugar da foto, quadrado e do mesmo tamanho (produto sem foto mostra um espaço neutro)', async () => {
     renderizarApp('/');
     const cartao = (await screen.findByText('Torta Mousse de Alho Poró')).closest('article')!;
-    expect(cartao.querySelector('[data-capa], img, svg')).toBeNull();
+    const lugar = cartao.querySelector('[data-foto-do-produto]')!;
+    expect(lugar).toHaveAttribute('data-foto-do-produto', 'sem-foto');
+    expect(lugar).toHaveClass('aspect-square', 'w-[88px]', 'sm:w-[112px]', 'shrink-0');
+    expect(lugar).toHaveAttribute('aria-hidden');
+    expect(cartao.querySelector('img')).toBeNull();
     expect(cartao).not.toHaveTextContent('Tortas');
     expect(cartao.className).not.toContain('before:pb-[100%]'); // não é mais o cartão quadrado
     expect(cartao.closest('li')!.closest('ul')).toBe(within(cartao.closest('section')!).getByRole('list'));
@@ -105,7 +109,7 @@ describe('loja do cliente', () => {
     expect(screen.queryByText('Beef Wellington')).toBeNull();
     expect(screen.queryByText('Esgotado')).toBeNull();
     unmount();
-    await repositorios.produtos.salvar({ ...beef, ativo: true });
+    await repositorios.produtos.salvar({ ...beef, ativo: true, fotos: [{ id: 'nova', tipo: 'image/png', conteudo: 'data:image/png;base64,iVBORw0KGgo=' }] }); // para voltar à loja, precisa da foto
     renderizarApp('/', { repositorios });
     const linha = (await screen.findByText('Beef Wellington')).closest('article')!;
     expect(within(linha).getByRole('button', { name: 'Adicionar' })).toBeInTheDocument();

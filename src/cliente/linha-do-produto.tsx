@@ -1,3 +1,4 @@
+import { UtensilsCrossed } from 'lucide-react';
 import { useState } from 'react';
 import { arredondar, formatarReais } from '@/dominio/dinheiro';
 import { valorUnitario } from '@/dominio/precificacao';
@@ -7,9 +8,10 @@ import { cn } from '@/lib/utils';
 import { ControleDaSacola, DetalheDoProduto, textoDeServe } from './detalhe-do-produto';
 
 /**
- * Linha da lista da loja: a primeira foto em miniatura (se houver), o nome em destaque, a descrição (se houver),
- * "R$ x / Unidade" e, quando preenchidos, o peso ou a quantidade e "Serve X Pessoas"; à direita, Adicionar. Sem foto
- * nem descrição, a linha fica só com nome, preço e botão. O nome (e a miniatura) abre os detalhes do produto, com as
+ * Linha da lista da loja: a foto do produto em destaque (quadrada, sempre do mesmo tamanho, carregada só quando
+ * aparece), o nome, a descrição (se houver), "R$ x / Unidade" e, quando preenchidos, o peso ou a quantidade e
+ * "Serve X Pessoas"; o Adicionar fica à direita no computador e embaixo do texto no celular. Produto sem foto mostra
+ * um espaço neutro do mesmo tamanho, para a lista ficar uniforme. O nome e a foto abrem os detalhes do produto, com as
  * fotos e o vídeo. Esgotado Visível: a linha fica apagada, com o aviso "Esgotado" no lugar do botão.
  */
 export function LinhaDoProduto({ produto, embalagem }: { produto: Produto; embalagem?: Embalagem }) {
@@ -19,20 +21,25 @@ export function LinhaDoProduto({ produto, embalagem }: { produto: Produto; embal
   const extras = [produto.pesoOuQuantidade, produto.servePessoas ? textoDeServe(produto.servePessoas) : ''].filter(Boolean);
 
   return (
-    <article className="flex items-center gap-3 py-4 sm:gap-6 sm:py-[18px]">
-      <div className={cn('flex min-w-0 flex-1 items-center gap-3', esgotado && 'opacity-55')}>
-        {capa && (
-          <button
-            type="button"
-            tabIndex={-1}
-            aria-hidden
-            onClick={() => setAberto(true)}
-            className="h-12 w-12 shrink-0 overflow-hidden rounded-md bg-muted sm:h-[72px] sm:w-[72px]"
-          >
-            <img src={enderecoDaMidia(capa)} alt="" width={72} height={72} loading="lazy" decoding="async" className="h-full w-full object-cover" />
-          </button>
+    <article className="flex items-start gap-3.5 py-4 sm:items-center sm:gap-5 sm:py-[18px]">
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-hidden
+        data-foto-do-produto={capa ? 'foto' : 'sem-foto'}
+        onClick={() => setAberto(true)}
+        className={cn('aspect-square w-[88px] shrink-0 overflow-hidden rounded-lg border border-border/60 bg-muted sm:w-[112px]', esgotado && 'opacity-55')}
+      >
+        {capa ? (
+          <img src={enderecoDaMidia(capa)} alt="" width={112} height={112} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+        ) : (
+          <span className="grid h-full w-full place-items-center bg-gradient-to-br from-muted to-accent/40 text-fraca/60">
+            <UtensilsCrossed className="h-6 w-6" strokeWidth={1.5} />
+          </span>
         )}
-        <div className="min-w-0 flex-1">
+      </button>
+      <div className="flex min-w-0 flex-1 flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-6">
+        <div className={cn('min-w-0 flex-1', esgotado && 'opacity-55')}>
           <h3 className="font-titulo text-[16px] font-semibold leading-snug text-foreground sm:text-[17px]">
             <button
               type="button"
@@ -49,9 +56,9 @@ export function LinhaDoProduto({ produto, embalagem }: { produto: Produto; embal
           </p>
           {extras.length > 0 && <p className="mt-0.5 text-[12px] leading-snug text-fraca">{extras.join(' · ')}</p>}
         </div>
-      </div>
-      <div className="flex w-[7.75rem] shrink-0 justify-end">
-        <ControleDaSacola produto={produto} className="w-full" />
+        <div className="flex w-[7.75rem] shrink-0 sm:justify-end">
+          <ControleDaSacola produto={produto} className="w-full" />
+        </div>
       </div>
       {aberto && <DetalheDoProduto produto={produto} embalagem={embalagem} aoFechar={() => setAberto(false)} />}
     </article>

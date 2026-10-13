@@ -41,11 +41,30 @@ describe('loja: apresentação do produto', () => {
     expect(within(linha).getByRole('button', { name: 'Adicionar' })).toBeInTheDocument();
   });
 
-  it('produto sem foto, vídeo, descrição, peso nem pessoas continua uma linha limpa: nome, preço e Adicionar', async () => {
+  it('a foto tem lugar de destaque e fixo na linha: quadrada, carregada só quando aparece e sem empurrar o texto; produto sem foto mostra um espaço neutro do mesmo tamanho', async () => {
+    const { repositorios } = await comProdutoCompleto();
+    renderizarApp('/', { repositorios });
+    const comFoto = (await screen.findByText('Beef Wellington')).closest('article')!;
+    const semFoto = (await screen.findByText('Torta Mousse de Alho Poró')).closest('article')!;
+    const lugar = (linha: Element) => linha.querySelector('[data-foto-do-produto]')!;
+    expect(lugar(comFoto)).toHaveAttribute('data-foto-do-produto', 'foto');
+    expect(lugar(semFoto)).toHaveAttribute('data-foto-do-produto', 'sem-foto');
+    // o mesmo tamanho nos dois, para a lista ficar uniforme
+    expect(lugar(semFoto).className).toBe(lugar(comFoto).className);
+    expect(lugar(comFoto)).toHaveClass('aspect-square', 'w-[88px]', 'sm:w-[112px]', 'overflow-hidden');
+    const foto = lugar(comFoto).querySelector('img')!;
+    expect(foto).toHaveAttribute('loading', 'lazy');
+    expect(foto).toHaveAttribute('width', '112');
+    expect(foto).toHaveAttribute('height', '112');
+    expect(foto).toHaveClass('object-cover');
+    expect(lugar(semFoto).querySelector('img')).toBeNull();
+  });
+
+  it('produto sem foto, vídeo, descrição, peso nem pessoas continua uma linha limpa: o espaço neutro da foto, nome, preço e Adicionar', async () => {
     const { repositorios } = await comProdutoCompleto();
     renderizarApp('/', { repositorios });
     const linha = (await screen.findByText('Torta Mousse de Alho Poró')).closest('article')!;
-    expect(linha.querySelector('img, video, svg')).toBeNull();
+    expect(linha.querySelector('img, video')).toBeNull();
     expect(linha).not.toHaveTextContent(/Serve/);
     expect(linha.querySelectorAll('p')).toHaveLength(1); // só o preço
     expect(within(linha).getByRole('button', { name: 'Adicionar' })).toBeInTheDocument();

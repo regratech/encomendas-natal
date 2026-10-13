@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { INTERVALO_DOS_PRODUTOS } from '@/dados/consultas';
 import { CHAVE_DOS_PRODUTOS, criarRepositoriosLocais, type Repositorios } from '@/dados/repositorios';
 import { renderizarApp } from '../../testes/renderizar';
-import { anexarComprovanteNoFinalizar, COMPROVANTE_DE_TESTE } from '../../testes/comprovante';
+import { anexarComprovanteNoFinalizar, COMPROVANTE_DE_TESTE, FOTO_DE_TESTE } from '../../testes/comprovante';
 
 const BEEF = 'beef-wellington';
 const TORTA = 'torta-mousse-de-alho-poro';
@@ -13,7 +13,8 @@ const FRANGO = 'torta-de-frango-20cm';
 /** O ADM (em outra aba) muda a venda do produto: grava no navegador; `avisar` simula o evento `storage` que a outra aba recebe. */
 async function mudarVenda(repos: Repositorios, id: string, ativo: boolean, avisar: boolean) {
   const produto = (await repos.produtos.listar()).find((p) => p.id === id)!;
-  await repos.produtos.salvar({ ...produto, ativo });
+  // para voltar à loja o produto precisa de foto (regra da foto obrigatória): entra uma, se ainda não tem
+  await repos.produtos.salvar({ ...produto, ativo, ...(ativo && !produto.fotos?.length && { fotos: [FOTO_DE_TESTE] }) });
   if (avisar) act(() => void window.dispatchEvent(new StorageEvent('storage', { key: CHAVE_DOS_PRODUTOS })));
 }
 

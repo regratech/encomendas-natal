@@ -3,6 +3,7 @@ import {
   MENSAGEM_MAXIMO_DE_FOTOS,
   MENSAGEM_PRECO_INFORMADO,
   MENSAGEM_REGRA_DE_PRECO_PENDENTE,
+  MENSAGEM_SEM_FOTO,
   MENSAGEM_TAMANHO_DA_FOTO,
   MENSAGEM_TAMANHO_DO_VIDEO,
   MENSAGEM_TIPO_DA_FOTO,
@@ -30,9 +31,11 @@ import { criarRepositoriosLocais, ErroForaDeVenda } from './repositorios';
 const arquivo = (tipo: string, bytes = 3) => `data:${tipo};base64,${'QUJD'.repeat(Math.ceil(bytes / 3))}`;
 const nova = (tipo: string, bytes?: number) => ({ id: 'rascunho', tipo, conteudo: arquivo(tipo, bytes) });
 
+/** Um produto novo À Venda: com a foto que a regra pede. */
 const DADOS: DadosDoProdutoNovo = {
   nome: 'Rabanada Recheada',
   categoria: 'Sobremesas',
+  fotos: [nova('image/png')],
   disponibilidade: 'a-venda',
   embalagemId: '',
   modoDePreco: 'informado',
@@ -153,6 +156,51 @@ describe('produtos: três estados de disponibilidade', () => {
   });
 });
 
+describe('produtos: a foto é obrigatória para aparecer na loja', () => {
+  it('produto novo sem foto só é criado Fora Da Vitrine; À Venda e Esgotado Visível são recusados com a mensagem', async () => {
+    const r = repos();
+    await expect(r.produtos.criar({ ...DADOS, fotos: undefined })).rejects.toThrow(MENSAGEM_SEM_FOTO);
+    await expect(r.produtos.criar({ ...DADOS, fotos: [], disponibilidade: 'esgotado' })).rejects.toThrow(MENSAGEM_SEM_FOTO);
+    expect((await r.produtos.listar()).length).toBe(PRODUTOS_DA_PLANILHA.length);
+    const p = await r.produtos.criar({ ...DADOS, fotos: undefined, disponibilidade: 'oculto' });
+    expect(disponibilidadeDe(p)).toBe('oculto');
+    // sem foto não sai de Fora Da Vitrine; com a foto, sai
+    await expect(r.produtos.salvar({ ...p, disponibilidade: 'a-venda' })).rejects.toThrow(MENSAGEM_SEM_FOTO);
+    await expect(r.produtos.salvar({ ...p, disponibilidade: 'esgotado' })).rejects.toThrow(MENSAGEM_SEM_FOTO);
+    await r.produtos.salvar({ ...p, disponibilidade: 'a-venda', fotos: [nova('image/png')] });
+    expect(estaAVenda(await guardado(r, p.id))).toBe(true);
+  });
+
+  it('quem está na loja com foto não pode perder a última foto sem sair da vitrine', async () => {
+    const r = repos();
+    const p = await r.produtos.criar(DADOS);
+    await expect(r.produtos.salvar({ ...p, fotos: [] })).rejects.toThrow(MENSAGEM_SEM_FOTO);
+    expect((await guardado(r, p.id)).fotos).toEqual(p.fotos);
+    await r.produtos.salvar({ ...p, fotos: [], disponibilidade: 'oculto' });
+    expect((await guardado(r, p.id)).fotos).toBeUndefined();
+  });
+
+  it('CUIDADO DA MIGRAÇÃO: os 14 produtos de hoje, sem foto e à venda, continuam à venda e aceitam salvar os outros campos; só não voltam de Fora Da Vitrine sem foto', async () => {
+    const r = repos();
+    const todos = await r.produtos.listar();
+    expect(todos).toHaveLength(14);
+    expect(todos.every((p) => !p.fotos?.length && estaAVenda(p))).toBe(true);
+    for (const p of todos) await r.produtos.salvar({ ...p, descricao: 'Descrição nova', percentualVenda: p.percentualVenda });
+    const depois = await r.produtos.listar();
+    expect(depois.every((p) => estaAVenda(p) && p.descricao === 'Descrição nova')).toBe(true);
+    // entre os dois estados da vitrine também pode
+    const beef = await guardado(r, 'beef-wellington');
+    await r.produtos.salvar({ ...beef, disponibilidade: 'esgotado' });
+    await r.produtos.salvar({ ...beef, disponibilidade: 'a-venda' });
+    expect(estaAVenda(await guardado(r, beef.id))).toBe(true);
+    // saiu da vitrine: para voltar, precisa da foto
+    await r.produtos.salvar({ ...beef, disponibilidade: 'oculto' });
+    await expect(r.produtos.salvar({ ...beef, disponibilidade: 'a-venda' })).rejects.toThrow(MENSAGEM_SEM_FOTO);
+    await r.produtos.salvar({ ...beef, disponibilidade: 'a-venda', fotos: [nova('image/jpeg')] });
+    expect(estaAVenda(await guardado(r, beef.id))).toBe(true);
+  });
+});
+
 describe('produtos: fotos e vídeo guardados à parte', () => {
   it('cada arquivo vai para a sua chave; a lista de produtos guarda só id e tipo', async () => {
     const r = repos();
@@ -183,7 +231,7 @@ describe('produtos: fotos e vídeo guardados à parte', () => {
     expect(await r.produtos.midia(p.video!.id)).toBeUndefined();
     expect(chavesDeMidia()).toHaveLength(2);
 
-    await r.produtos.salvar({ ...depois, fotos: [], video: undefined });
+    await r.produtos.salvar({ ...depois, disponibilidade: 'oculto', fotos: [], video: undefined });
     expect(chavesDeMidia()).toHaveLength(0);
     const limpo = await guardado(r, p.id);
     expect(limpo.fotos).toBeUndefined();
@@ -192,8 +240,10 @@ describe('produtos: fotos e vídeo guardados à parte', () => {
 
   it('uma foto que não é deste produto (id inventado, sem arquivo) não entra', async () => {
     const r = repos();
-    const p = await r.produtos.criar({ ...DADOS, fotos: [{ id: 'de-outro', tipo: 'image/png' }] });
+    const p = await r.produtos.criar({ ...DADOS, disponibilidade: 'oculto', fotos: [{ id: 'de-outro', tipo: 'image/png' }] });
     expect(p.fotos).toBeUndefined();
+    // e não serve de foto para o produto ir à loja
+    await expect(r.produtos.criar({ ...DADOS, fotos: [{ id: 'de-outro', tipo: 'image/png' }] })).rejects.toThrow(MENSAGEM_SEM_FOTO);
   });
 
   it('recusa tipo e tamanho fora do limite, com mensagem clara, sem guardar nada', async () => {

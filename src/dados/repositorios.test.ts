@@ -50,7 +50,7 @@ describe('repositórios locais', () => {
     // produto que nem existe mais no catálogo: também recusa
     await expect(r.pedidos.criar({ ...novo, itens: [{ ...item, produtoId: 'saiu-do-catalogo' }] })).rejects.toThrow(ErroForaDeVenda);
     expect(await r.pedidos.listar()).toEqual([]);
-    await r.produtos.salvar({ ...beef, ativo: true });
+    await r.produtos.salvar({ ...beef, ativo: true, fotos: [{ id: 'nova', tipo: 'image/png', conteudo: 'data:image/png;base64,iVBORw0KGgo=' }] }); // para voltar à loja, precisa da foto
     expect((await r.pedidos.criar({ ...novo, itens: [item] })).numero).toBe(5400);
   });
   it('numera pedidos em sequência e lista o mais novo primeiro', async () => {

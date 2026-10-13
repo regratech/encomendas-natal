@@ -57,6 +57,14 @@ describe('ADM: Novo Produto', () => {
     expect(within(janela).getByRole('radio', { name: /Preço Informado/ })).toBeChecked();
     await u.type(within(janela).getByLabelText('Preço De Venda (R$)'), '48,50');
     await u.selectOptions(within(janela).getByLabelText('Embalagem'), 'embalagem-da-planilha');
+    // a foto é obrigatória para o produto ir À Venda: sem ela não grava e a tela diz o que falta
+    expect(within(janela).getByText('Sem Foto')).toBeInTheDocument();
+    await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
+    expect(await within(janela).findByText('Adicione Pelo Menos Uma Foto. Sem Foto, O Produto Só Pode Ficar Fora Da Vitrine')).toBeInTheDocument();
+    expect((await repos.produtos.listar()).some((p) => p.criadoNoAdm)).toBe(false);
+    await u.upload(within(janela).getByLabelText('Adicionar Fotos'), foto('rabanada.png'));
+    expect(await within(janela).findByRole('img', { name: 'Foto 1 De Rabanada Recheada' })).toBeInTheDocument();
+    expect(within(janela).queryByText('Sem Foto')).toBeNull();
     await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
 
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Novo Produto' })).toBeNull());
@@ -79,10 +87,33 @@ describe('ADM: Novo Produto', () => {
     await irParaALoja(tela, repos);
     const naLoja = (await screen.findByText('Rabanada Recheada')).closest('article')!;
     expect(naLoja).toHaveTextContent(/R\$\s48,50/);
+    expect(naLoja.querySelector('[data-foto-do-produto="foto"] img')).not.toBeNull(); // a foto do cadastro aparece na loja
     expect(within(naLoja).getByText('Com doce de leite e canela')).toBeInTheDocument();
     expect(within(naLoja).getByText('6 unidades · Serve 6 Pessoas')).toBeInTheDocument();
     await u.click(within(naLoja).getByRole('button', { name: 'Adicionar' }));
     expect(within(await screen.findByRole('region', { name: 'Sacola' })).getByText(/R\$\s48,50/)).toBeInTheDocument();
+  });
+
+  it('produto novo sem foto pode ser guardado, mas só Fora Da Vitrine; na lista ele aparece com a marca "Sem Foto" e não dá para pôr à venda por ali', async () => {
+    const { u, repos, janela } = await abrirNovo();
+    await u.type(within(janela).getByLabelText('Nome'), 'Pavê Da Casa');
+    await u.type(within(janela).getByLabelText('Preço De Venda (R$)'), '60');
+    await u.selectOptions(within(janela).getByLabelText('Disponibilidade'), 'Esgotado Visível');
+    await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
+    expect(await within(janela).findByText('Adicione Pelo Menos Uma Foto. Sem Foto, O Produto Só Pode Ficar Fora Da Vitrine')).toBeInTheDocument();
+    await u.selectOptions(within(janela).getByLabelText('Disponibilidade'), 'Fora Da Vitrine');
+    await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Novo Produto' })).toBeNull());
+    expect(await peloNome(repos, 'Pavê Da Casa')).toMatchObject({ disponibilidade: 'oculto', precoInformado: 60 });
+
+    const linha = await screen.findByRole('button', { name: /Pavê Da Casa/ });
+    expect(within(linha).getByText('Sem Foto')).toBeInTheDocument();
+    const seletor = screen.getByRole('combobox', { name: 'Pavê Da Casa: Disponibilidade' });
+    expect(within(seletor).getAllByRole('option').map((o) => [o.textContent, (o as HTMLOptionElement).disabled])).toEqual([
+      ['À Venda', true],
+      ['Esgotado Visível', true],
+      ['Fora Da Vitrine', false],
+    ]);
   });
 
   it('sem nome ou sem o preço informado, não grava e mostra o que falta', async () => {
@@ -134,6 +165,8 @@ describe('ADM: Novo Produto', () => {
     await u.click(within(janela).getByRole('radio', { name: /Preço Informado/ }));
     await u.type(within(janela).getByLabelText('Preço De Venda (R$)'), '90');
     await u.selectOptions(within(janela).getByLabelText('Disponibilidade'), 'À Venda');
+    await u.upload(within(janela).getByLabelText('Adicionar Fotos'), foto('torta.png')); // e a foto, que é obrigatória para vender
+    await within(janela).findByRole('img', { name: 'Foto 1 De Torta Nova' });
     await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
     await waitFor(async () => expect(await peloNome(repos, 'Torta Nova')).toMatchObject({ modoDePreco: 'informado', precoInformado: 90, disponibilidade: 'a-venda' }));
   });
@@ -191,15 +224,47 @@ describe('ADM: disponibilidade em três estados', () => {
     await waitFor(() => expect(screen.queryByText(NOME_DA_TORTA)).toBeNull());
   });
 
-  it('produto antigo com `ativo: false` aparece como Fora Da Vitrine e pode voltar a ser vendido', async () => {
+  it('produto antigo com `ativo: false` aparece como Fora Da Vitrine; sem foto não volta a ser vendido pela lista, e com a foto volta', async () => {
     const antes = criarRepositoriosLocais(localStorage);
     await antes.produtos.salvar({ ...(await peloId(antes, TORTA)), ativo: false });
     const { u, repos } = await abrirProdutos();
-    const seletor = screen.getByRole('combobox', { name: `${NOME_DA_TORTA}: Disponibilidade` });
-    expect(seletor).toHaveValue('oculto');
-    await u.selectOptions(seletor, 'À Venda');
+    const seletor = () => screen.getByRole('combobox', { name: `${NOME_DA_TORTA}: Disponibilidade` });
+    expect(seletor()).toHaveValue('oculto');
+    expect(within(seletor()).getByRole('option', { name: 'À Venda' })).toBeDisabled();
+    expect(within(screen.getByRole('button', { name: new RegExp(NOME_DA_TORTA) })).getByText('Sem Foto')).toBeInTheDocument();
+
+    // na janela: escolher À Venda sem foto não grava; com a foto, grava
+    await u.click(screen.getByRole('button', { name: new RegExp(NOME_DA_TORTA) }));
+    const janela = await screen.findByRole('dialog', { name: NOME_DA_TORTA });
+    await u.selectOptions(within(janela).getByLabelText('Disponibilidade'), 'À Venda');
+    await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
+    expect(await within(janela).findByText('Adicione Pelo Menos Uma Foto. Sem Foto, O Produto Só Pode Ficar Fora Da Vitrine')).toBeInTheDocument();
+    expect(await peloId(repos, TORTA)).not.toMatchObject({ disponibilidade: 'a-venda' });
+    await u.upload(within(janela).getByLabelText('Adicionar Fotos'), foto('torta.png'));
+    await within(janela).findByRole('img', { name: /^Foto 1 De / });
+    await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
     await waitFor(async () => expect(await peloId(repos, TORTA)).toMatchObject({ disponibilidade: 'a-venda' }));
     expect((await peloId(repos, TORTA)).ativo).toBeUndefined();
+    expect((await peloId(repos, TORTA)).fotos).toHaveLength(1);
+  });
+
+  it('CUIDADO DA MIGRAÇÃO: os produtos de hoje, à venda e sem foto, continuam à venda, mostram a pendência "Sem Foto" e deixam salvar os outros campos', async () => {
+    const { u, repos } = await abrirProdutos();
+    const linha = screen.getByRole('button', { name: new RegExp(NOME_DA_TORTA) });
+    expect(within(linha).getByText('Sem Foto')).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: `${NOME_DA_TORTA}: Disponibilidade` })).toHaveValue('a-venda');
+    expect(screen.getAllByText('Sem Foto')).toHaveLength(14);
+
+    await u.click(linha);
+    const janela = await screen.findByRole('dialog', { name: NOME_DA_TORTA });
+    expect(within(janela).getByText('Sem Foto')).toBeInTheDocument();
+    expect(within(janela).getByText(/Este Produto Ainda Não Tem Foto\./)).toBeInTheDocument();
+    await u.type(within(janela).getByLabelText('Descrição'), 'Massa amanteigada');
+    await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
+    await waitFor(async () => expect(await peloId(repos, TORTA)).toMatchObject({ descricao: 'Massa amanteigada' }));
+    expect(within(janela).queryByText(/Adicione Pelo Menos Uma Foto/)).toBeNull();
+    const p = await peloId(repos, TORTA);
+    expect([p.fotos, p.disponibilidade ?? 'a-venda']).toEqual([undefined, 'a-venda']);
   });
 });
 

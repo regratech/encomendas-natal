@@ -67,8 +67,10 @@ export function useRascunhoDoProduto(guardado: ProdutoComCusto) {
   const mudancas: Partial<Produto> = {};
   for (const l of lidos) if (l.valor !== undefined && l.valor !== base[l.campo]) mudancas[l.campo] = l.valor;
   if (embalagemId !== base.embalagemId) mudancas.embalagemId = embalagemId;
-  const doCadastro = lerCadastro(cadastro, criadoNoAdm);
-  const daBase: Partial<Produto> = lerCadastro(baseDoCadastro, criadoNoAdm).dados;
+  // quem já estava na loja sem foto (antes de a foto ser obrigatória) continua podendo salvar os outros campos
+  const comoEstaGravado = { fotos: baseDoCadastro.fotos, disponibilidade: baseDoCadastro.disponibilidade };
+  const doCadastro = lerCadastro(cadastro, criadoNoAdm, comoEstaGravado);
+  const daBase: Partial<Produto> = lerCadastro(baseDoCadastro, criadoNoAdm, comoEstaGravado).dados;
   // fotos e vídeo comparam pelo id (o arquivo novo é grande demais para comparar o conteúdo a cada tecla)
   const marca = (valor: unknown) => JSON.stringify(valor, (chave, v: unknown) => (chave === 'conteudo' ? undefined : v));
   for (const [campo, valor] of Object.entries(doCadastro.dados)) {
