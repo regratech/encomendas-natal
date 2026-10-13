@@ -1,0 +1,172 @@
+[
+ {
+  "codigo": "MPCG028",
+  "nome": "Gnocchi de Mandioquinha",
+  "preco": 63.96,
+  "unidade": "kg",
+  "fonte": "Mambo - https://www.mambo.com.br/nhoque-de-mandioquinha-guidolim-500g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Nhoque de Mandioquinha Guidolim 500g a R$ 31,98 (preço cheio). Massa fresca de marca de varejo.",
+  "cotacoes": [
+   {
+    "loja": "Mambo",
+    "preco": 63.96,
+    "url": "https://www.mambo.com.br/nhoque-de-mandioquinha-guidolim-500g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPCG030",
+  "nome": "Gnocchi de Batata",
+  "preco": 43.96,
+  "unidade": "kg",
+  "fonte": "Mambo - https://www.mambo.com.br/nhoque-guidolim-500g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Nhoque Guidolim 500g a R$ 21,98 (preço cheio). Massa fresca de marca de varejo; no Tenda, nhoque Mezzani 1 kg a R$ 17,90.",
+  "cotacoes": [
+   {
+    "loja": "Mambo",
+    "preco": 43.96,
+    "url": "https://www.mambo.com.br/nhoque-guidolim-500g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPCG031",
+  "nome": "Raviolli de Mussarela",
+  "preco": 99.98,
+  "unidade": "kg",
+  "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/ravioli-de-mucarela-art-sabor-500g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Ravioli de Muçarela Art Sabor 500g a R$ 49,99 (preço cheio). Massa fresca recheada de marca de varejo.",
+  "cotacoes": [
+   {
+    "loja": "Oba Hortifruti",
+    "preco": 99.98,
+    "url": "https://www.obahortifruti.com.br/ravioli-de-mucarela-art-sabor-500g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPCG033",
+  "nome": "Raviolli Verde de Mussarela",
+  "preco": 109.98,
+  "unidade": "kg",
+  "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/ravioli-de-mucarela-com-espinafre-art-sabor-500-g/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Produto cotado: Ravioli de Muçarela com Espinafre Art Sabor 500g a R$ 54,99 (preço cheio). Recheio de muçarela com espinafre (não é massa verde).",
+  "cotacoes": [
+   {
+    "loja": "Oba Hortifruti",
+    "preco": 109.98,
+    "url": "https://www.obahortifruti.com.br/ravioli-de-mucarela-com-espinafre-art-sabor-500-g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPCG038",
+  "nome": "Raviolli Verde de Bufala",
+  "preco": 109.98,
+  "unidade": "kg",
+  "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/ravioli-de-mucarela-de-bufala-art-sabor-500-g/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Produto cotado: Ravioli de Muçarela de Búfala Art Sabor 500g a R$ 54,99 (preço cheio). Massa comum (não verde) de muçarela de búfala.",
+  "cotacoes": [
+   {
+    "loja": "Oba Hortifruti",
+    "preco": 109.98,
+    "url": "https://www.obahortifruti.com.br/ravioli-de-mucarela-de-bufala-art-sabor-500-g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPCG039",
+  "nome": "Raviolli Ricota Com Espinafre",
+  "preco": 153.73,
+  "unidade": "kg",
+  "fonte": "Mambo - https://www.mambo.com.br/ravioli-verde-de-ricota-e-espinafre-momento-mambo-400g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Ravioli Verde de Ricota e Espinafre Momento Mambo 400g a R$ 61,49 (preço cheio). Oferta: Mambo estava em oferta a R$ 44,98; usado o preço cheio R$ 61,49.",
+  "cotacoes": [
+   {
+    "loja": "Mambo",
+    "preco": 153.73,
+    "url": "https://www.mambo.com.br/ravioli-verde-de-ricota-e-espinafre-momento-mambo-400g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPCG630",
+  "nome": "Capeletti de Mussarela de Búfala",
+  "preco": 109.9,
+  "unidade": "kg",
+  "fonte": "Mambo - https://www.mambo.com.br/capeletti-de-mussarela-resfriado-mambo-kg/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Produto cotado: Capeletti de Mussarela Resfriado Mambo Kg a R$ 109,90 (preço cheio). Oferta: Mambo estava em oferta a R$ 89,98; usado o preço cheio R$ 109,90. Capeletti de mussarela comum (não de búfala), rotisseria do supermercado.",
+  "cotacoes": [
+   {
+    "loja": "Mambo",
+    "preco": 109.9,
+    "url": "https://www.mambo.com.br/capeletti-de-mussarela-resfriado-mambo-kg/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPCG168",
+  "nome": "Gnocchi de Abóbora",
+  "preco": 82.45,
+  "unidade": "kg",
+  "fonte": "Mambo - https://www.mambo.com.br/gnocchi-gioiaverde-abobora-com-batata-giovanni-rana-400g/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Produto cotado: Gnocchi Gioiaverde Abóbora com Batata Giovanni Rana 400g a R$ 32,98 (preço cheio). Gnocchi de abóbora com batata, marca italiana.",
+  "cotacoes": [
+   {
+    "loja": "Mambo",
+    "preco": 82.45,
+    "url": "https://www.mambo.com.br/gnocchi-gioiaverde-abobora-com-batata-giovanni-rana-400g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPCG203",
+  "nome": "Ravioli de Mussarela de Búfala",
+  "preco": 109.98,
+  "unidade": "kg",
+  "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/ravioli-de-mucarela-de-bufala-art-sabor-500-g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Ravioli de Muçarela de Búfala Art Sabor 500g a R$ 54,99 (preço cheio). Massa fresca recheada de marca de varejo.",
+  "cotacoes": [
+   {
+    "loja": "Oba Hortifruti",
+    "preco": 109.98,
+    "url": "https://www.obahortifruti.com.br/ravioli-de-mucarela-de-bufala-art-sabor-500-g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPCG213",
+  "nome": "Ravioli de Abóbora",
+  "preco": 131.96,
+  "unidade": "kg",
+  "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/ravioli-massa-italiana-recheada-de-abobora-e-cebola-grelhada-rana-250-g/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Produto cotado: Ravioli Massa Italiana Recheada De Abóbora E Cebola Grelhada Rana 250 G a R$ 32,99 (preço cheio). Ravioli de abóbora com cebola grelhada, marca italiana, pacote pequeno.",
+  "cotacoes": [
+   {
+    "loja": "Oba Hortifruti",
+    "preco": 131.96,
+    "url": "https://www.obahortifruti.com.br/ravioli-massa-italiana-recheada-de-abobora-e-cebola-grelhada-rana-250-g/p"
+   }
+  ]
+ }
+]

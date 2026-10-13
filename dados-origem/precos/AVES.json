@@ -1,0 +1,414 @@
+[
+ {
+  "codigo": "MPAV001",
+  "nome": "Coxa e sobrecoxa de pato",
+  "preco": 103.27,
+  "unidade": "kg",
+  "fonte": "Swift (loja online) — Coxas e Sobrecoxas de Pato Swift 480g (R$ 39,90) — https://www.swift.com.br/coxas-e-sobrecoxas-de-pato-swift-480g/p | Atacadão (loja online) — Coxa e Sobrecoxa de Pato Swift Congelada 480g (R$ 41,90) — https://www.atacadao.com.br/coxa-e-sobrecoxa-de-pato-swift-2782/p | Varanda Frutas (SP, loja online) — Coxa e Sobrecoxa de Pato Villa Germania 480g (R$ 66,90) — https://www.varanda.com.br/coxa-e-sobrecoxa-de-pato-villa-germania-480g-7898014940169/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Embalagens de 480 g convertidas para kg. Média de 3 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Swift (loja online)",
+    "preco": 83.13,
+    "url": "https://www.swift.com.br/coxas-e-sobrecoxas-de-pato-swift-480g/p"
+   },
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 87.29,
+    "url": "https://www.atacadao.com.br/coxa-e-sobrecoxa-de-pato-swift-2782/p"
+   },
+   {
+    "loja": "Varanda Frutas (SP, loja online)",
+    "preco": 139.38,
+    "url": "https://www.varanda.com.br/coxa-e-sobrecoxa-de-pato-villa-germania-480g-7898014940169/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPAV002",
+  "nome": "Sobrecoxa frango desossada",
+  "preco": 21.9,
+  "unidade": "kg",
+  "fonte": "Swift (loja online) — Filé de Sobrecoxa de Frango Swift 1Kg (R$ 21,90) — https://www.swift.com.br/file-de-sobrecoxa-de-frango-swift-1kg/p",
+  "data": "2026-10-13",
+  "confianca": "alta"
+ },
+ {
+  "codigo": "MPAV004",
+  "nome": "Magre de pato",
+  "preco": 159.98,
+  "unidade": "kg",
+  "fonte": "Mambo Supermercados (SP, loja online) — Magret de Pato Congelado Villa Germania Kg (R$ 159,98) — https://www.mambo.com.br/magret-de-pato-congelado-villa-germania/p",
+  "data": "2026-10-13",
+  "confianca": "alta"
+ },
+ {
+  "codigo": "MPAV005",
+  "nome": "Ovo",
+  "preco": 0.8,
+  "unidade": "und",
+  "fonte": "Atacadão (loja online) — Ovo Grande Granja Lobo Branco Pvc 30 un (R$ 23,90) — https://www.atacadao.com.br/ovo-grande-granja-lobo-branco-pvc-1636/p | Atacadão (loja online) — Ovo Branco Grande Bulnez PVC 20 un (R$ 9,90) — https://www.atacadao.com.br/ovo-branco-grande-bulnez-pvc-12833/p | Swift (loja online) — Ovo Branco Mantiqueira 10 Und (R$ 10,97) — https://www.swift.com.br/ovo-branco-mantiqueira-10-und/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Ovo branco grande; bandejas de 30, 20 e 10 unidades divididas pelo número de ovos. Média de 3 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 0.8,
+    "url": "https://www.atacadao.com.br/ovo-grande-granja-lobo-branco-pvc-1636/p"
+   },
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 0.5,
+    "url": "https://www.atacadao.com.br/ovo-branco-grande-bulnez-pvc-12833/p"
+   },
+   {
+    "loja": "Swift (loja online)",
+    "preco": 1.1,
+    "url": "https://www.swift.com.br/ovo-branco-mantiqueira-10-und/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPAV007",
+  "nome": "Peito de frango desossado",
+  "preco": 19.6,
+  "unidade": "kg",
+  "fonte": "Atacadão (loja online) — Filé de Peito de Frango Resfriado Preço por quilo (R$ 20,99) — https://www.atacadao.com.br/file-de-peito-de-frango-resfriado-85344/p | Swift (loja online) — Filé de Peito de Frango Swift 1Kg (R$ 18,90) — https://www.swift.com.br/file-de-peito-de-frango-swift-1kg/p | Atacadão (loja online) — Filé de Peito de Frango Seara Congelado 1kg (R$ 18,90) — https://www.atacadao.com.br/file-de-peito-de-frango-seara-congelado-39632/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Média de 3 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 20.99,
+    "url": "https://www.atacadao.com.br/file-de-peito-de-frango-resfriado-85344/p"
+   },
+   {
+    "loja": "Swift (loja online)",
+    "preco": 18.9,
+    "url": "https://www.swift.com.br/file-de-peito-de-frango-swift-1kg/p"
+   },
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 18.9,
+    "url": "https://www.atacadao.com.br/file-de-peito-de-frango-seara-congelado-39632/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPAV008",
+  "nome": "Peru",
+  "preco": 46.9,
+  "unidade": "kg",
+  "fonte": "Varanda Frutas (SP, loja online) — Peru Inteiro Temperado Perdigão kg (R$ 46,90) — https://www.varanda.com.br/peru-inteiro-temperado-perdigao-kg-6482/p | Varanda Frutas (SP, loja online) — Peru Intero Temperado Assa Facil Seara kg (R$ 46,90) — https://www.varanda.com.br/peru-intero-temperado-assa-facil-seara-kg-7863/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Peru inteiro temperado congelado, em hortifruti premium; item sazonal. Média de 2 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Varanda Frutas (SP, loja online)",
+    "preco": 46.9,
+    "url": "https://www.varanda.com.br/peru-inteiro-temperado-perdigao-kg-6482/p"
+   },
+   {
+    "loja": "Varanda Frutas (SP, loja online)",
+    "preco": 46.9,
+    "url": "https://www.varanda.com.br/peru-intero-temperado-assa-facil-seara-kg-7863/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPAV009",
+  "nome": "Tulipinha de frango",
+  "preco": 30.13,
+  "unidade": "kg",
+  "fonte": "Swift (loja online) — Meio da Asa (Tulipa) Swift 1Kg (R$ 29,90) — https://www.swift.com.br/meio-da-asa-tulipa-swift-1kg/p | Atacadão (loja online) — Meio da Asa de Frango Resfriada Preço por quilo (R$ 30,99) — https://www.atacadao.com.br/meio-da-asa-de-frango-resfriada-85943/p | Atacadão (loja online) — Meio da Asa de Frango Seara Congelada ZIP 1kg (R$ 29,50) — https://www.atacadao.com.br/meio-da-asa-de-frango-seara-congelada-58580/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Meio da asa (tulipa). Média de 3 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Swift (loja online)",
+    "preco": 29.9,
+    "url": "https://www.swift.com.br/meio-da-asa-tulipa-swift-1kg/p"
+   },
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 30.99,
+    "url": "https://www.atacadao.com.br/meio-da-asa-de-frango-resfriada-85943/p"
+   },
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 29.5,
+    "url": "https://www.atacadao.com.br/meio-da-asa-de-frango-seara-congelada-58580/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPAV010",
+  "nome": "Peito de frango Bio Sadia",
+  "preco": 39.24,
+  "unidade": "kg",
+  "fonte": "Mambo Supermercados (SP, loja online) — Filé de Peito Sadia Bio 1kg (R$ 39,49) — https://www.mambo.com.br/file-de-peito-sadia-bio-1kg/p | Varanda Frutas (SP, loja online) — Filé de Peito de Frango sem Osso Sadia Bio 1kg (R$ 38,99) — https://www.varanda.com.br/file-de-peito-de-frango-sem-osso-sadia-bio-1kg-7891515515348/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Média de 2 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Mambo Supermercados (SP, loja online)",
+    "preco": 39.49,
+    "url": "https://www.mambo.com.br/file-de-peito-sadia-bio-1kg/p"
+   },
+   {
+    "loja": "Varanda Frutas (SP, loja online)",
+    "preco": 38.99,
+    "url": "https://www.varanda.com.br/file-de-peito-de-frango-sem-osso-sadia-bio-1kg-7891515515348/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPAV011",
+  "nome": "Peito de Peru Bolinha",
+  "preco": 57.85,
+  "unidade": "kg",
+  "fonte": "Atacadão (loja online) — Peito de Peru Perdigão Preço por quilo na peça (R$ 59,80) — https://www.atacadao.com.br/peito-de-peru-perdigao-70418/p | Atacadão (loja online) — Peito de Peru Rezende Defumado Preço por quilo na peça (R$ 55,90) — https://www.atacadao.com.br/peito-de-peru-rezende-defumado-32276/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Peito de peru cozido/defumado em peça inteira (frios); marca não informada na lista. Média de 2 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 59.8,
+    "url": "https://www.atacadao.com.br/peito-de-peru-perdigao-70418/p"
+   },
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 55.9,
+    "url": "https://www.atacadao.com.br/peito-de-peru-rezende-defumado-32276/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPAV012",
+  "nome": "Peito de Chester",
+  "preco": 49.9,
+  "unidade": "kg",
+  "fonte": "Varanda Frutas (SP, loja online) — Peito de Chester ao Molho de Laranja Perdigão (R$ 49,90) — https://www.varanda.com.br/peito-de-chester-ao-molho-de-laranja-perdigao-7608/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Só achei o peito de Chester temperado (molho de laranja); item sazonal."
+ },
+ {
+  "codigo": "MPAV014",
+  "nome": "Frango Desfiado",
+  "preco": 68.5,
+  "unidade": "kg",
+  "fonte": "Atacadão (loja online) — Peito de Frango Desfiado Sadia Congelado Cozido 400g (R$ 21,90) — https://www.atacadao.com.br/peito-de-frango-desfiado-sadia-congelado-cozido-3500/p | Vapza (loja online) — Peito de Frango Desfiado Cozido 400G Vapza (R$ 32,90) — https://www.vapza.com.br/peito-frango-desfiado-cozido-400g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Peito de frango desfiado cozido comprado pronto (pacotes de 400 g convertidos para kg). Deixei de fora o C.Vale 500 g a R$ 13,97 (R$ 27,94/kg), com cara de queima de estoque. Média de 2 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 54.75,
+    "url": "https://www.atacadao.com.br/peito-de-frango-desfiado-sadia-congelado-cozido-3500/p"
+   },
+   {
+    "loja": "Vapza (loja online)",
+    "preco": 82.25,
+    "url": "https://www.vapza.com.br/peito-frango-desfiado-cozido-400g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPAV015",
+  "nome": "Peito de Pato",
+  "preco": 174.79,
+  "unidade": "kg",
+  "fonte": "Swift (loja online) — Peito de Pato Swift 480g (R$ 59,90) — https://www.swift.com.br/peito-de-pato-swift-480g/p | Varanda Frutas (SP, loja online) — Peito de Pato Congelado Villa Germania 480g (R$ 107,90) — https://www.varanda.com.br/peito-de-pato-congelado-villa-germania-480g-7898014940152/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Embalagens de 480 g convertidas para kg. Média de 2 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Swift (loja online)",
+    "preco": 124.79,
+    "url": "https://www.swift.com.br/peito-de-pato-swift-480g/p"
+   },
+   {
+    "loja": "Varanda Frutas (SP, loja online)",
+    "preco": 224.79,
+    "url": "https://www.varanda.com.br/peito-de-pato-congelado-villa-germania-480g-7898014940152/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPAV016",
+  "nome": "Pato Inteiro",
+  "preco": 39.9,
+  "unidade": "kg",
+  "fonte": "Swift (loja online) — Pato Inteiro Swift de 2,2kg a 2,9kg (R$ 39,90) — https://www.swift.com.br/pato-inteiro-swift-kg/p",
+  "data": "2026-10-13",
+  "confianca": "alta"
+ },
+ {
+  "codigo": "MPAV016",
+  "nome": "Ovo Caipira",
+  "preco": 1.17,
+  "unidade": "und",
+  "fonte": "Atacadão (loja online) — Ovo Caipira Vermelho Grande 20 un (R$ 18,90) — https://www.atacadao.com.br/ovo-caipira-vermelho-grande-68151/p | Atacadão (loja online) — Ovo Caipira Vermelho 10 un (R$ 13,90) — https://www.atacadao.com.br/ovo-caipira-vermelho-bandeja-com-10-unidades-42388/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Bandejas de 20 e 10 unidades divididas pelo número de ovos. Média de 2 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 0.95,
+    "url": "https://www.atacadao.com.br/ovo-caipira-vermelho-grande-68151/p"
+   },
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 1.39,
+    "url": "https://www.atacadao.com.br/ovo-caipira-vermelho-bandeja-com-10-unidades-42388/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPAV017",
+  "nome": "Frango Inteiro",
+  "preco": 8.9,
+  "unidade": "kg",
+  "fonte": "Atacadão (loja online) — Frango Inteiro Resfriado Preço por quilo (R$ 9,29) — https://www.atacadao.com.br/frango-inteiro-resfriado-85406/p | Swift (loja online) — Frango Inteiro Swift de 1,5kg a 4,0kg (R$ 8,50) — https://www.swift.com.br/frango-inteiro-swift-kg/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Média de 2 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 9.29,
+    "url": "https://www.atacadao.com.br/frango-inteiro-resfriado-85406/p"
+   },
+   {
+    "loja": "Swift (loja online)",
+    "preco": 8.5,
+    "url": "https://www.swift.com.br/frango-inteiro-swift-kg/p"
+   }
+  ]
+ },
+ {
+  "codigo": "SMAC002",
+  "nome": "Steak de Sobrecoxa de Frango (180g)",
+  "preco": 21.9,
+  "unidade": "kg",
+  "fonte": "Swift (loja online) — Filé de Sobrecoxa de Frango Swift 1Kg (R$ 21,90) — https://www.swift.com.br/file-de-sobrecoxa-de-frango-swift-1kg/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Preço por kg do filé de sobrecoxa cru (não porcionado em 180 g)."
+ },
+ {
+  "codigo": "SMPA003",
+  "nome": "Coxa de Pato",
+  "preco": 103.27,
+  "unidade": "kg",
+  "fonte": "Swift (loja online) — Coxas e Sobrecoxas de Pato Swift 480g (R$ 39,90) — https://www.swift.com.br/coxas-e-sobrecoxas-de-pato-swift-480g/p | Atacadão (loja online) — Coxa e Sobrecoxa de Pato Swift Congelada 480g (R$ 41,90) — https://www.atacadao.com.br/coxa-e-sobrecoxa-de-pato-swift-2782/p | Varanda Frutas (SP, loja online) — Coxa e Sobrecoxa de Pato Villa Germania 480g (R$ 66,90) — https://www.varanda.com.br/coxa-e-sobrecoxa-de-pato-villa-germania-480g-7898014940169/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Preço da coxa com sobrecoxa de pato; embalagens de 480 g convertidas para kg. Média de 3 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Swift (loja online)",
+    "preco": 83.13,
+    "url": "https://www.swift.com.br/coxas-e-sobrecoxas-de-pato-swift-480g/p"
+   },
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 87.29,
+    "url": "https://www.atacadao.com.br/coxa-e-sobrecoxa-de-pato-swift-2782/p"
+   },
+   {
+    "loja": "Varanda Frutas (SP, loja online)",
+    "preco": 139.38,
+    "url": "https://www.varanda.com.br/coxa-e-sobrecoxa-de-pato-villa-germania-480g-7898014940169/p"
+   }
+  ]
+ },
+ {
+  "codigo": "SMPA008",
+  "nome": "Iscas de Frango",
+  "preco": 32.28,
+  "unidade": "kg",
+  "fonte": "Swift (loja online) — Tiras de Filé de Peito de Frango Swift 1Kg (R$ 24,90) — https://www.swift.com.br/tiras-de-file-de-peito-de-frango-swift-1kg/p | Swift (loja online) — Iscas de Frango Swift 300g (R$ 11,90) — https://www.swift.com.br/isca-de-frango-swift-300g/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Tiras/iscas de filé de peito cruas. Média de 2 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Swift (loja online)",
+    "preco": 24.9,
+    "url": "https://www.swift.com.br/tiras-de-file-de-peito-de-frango-swift-1kg/p"
+   },
+   {
+    "loja": "Swift (loja online)",
+    "preco": 39.67,
+    "url": "https://www.swift.com.br/isca-de-frango-swift-300g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "SMPA011",
+  "nome": "Tiras de Frango",
+  "preco": 32.28,
+  "unidade": "kg",
+  "fonte": "Swift (loja online) — Tiras de Filé de Peito de Frango Swift 1Kg (R$ 24,90) — https://www.swift.com.br/tiras-de-file-de-peito-de-frango-swift-1kg/p | Swift (loja online) — Iscas de Frango Swift 300g (R$ 11,90) — https://www.swift.com.br/isca-de-frango-swift-300g/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Tiras/iscas de filé de peito cruas. Média de 2 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Swift (loja online)",
+    "preco": 24.9,
+    "url": "https://www.swift.com.br/tiras-de-file-de-peito-de-frango-swift-1kg/p"
+   },
+   {
+    "loja": "Swift (loja online)",
+    "preco": 39.67,
+    "url": "https://www.swift.com.br/isca-de-frango-swift-300g/p"
+   }
+  ]
+ },
+ {
+  "codigo": null,
+  "nome": "Filé de Frango 100g/140g",
+  "preco": 25.9,
+  "unidade": "kg",
+  "fonte": "Swift (loja online) — Filé de Peito de Frango em Bifes Swift 1Kg (R$ 25,90) — https://www.swift.com.br/file-de-peito-de-frango-em-bifes-swift-1kg/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Filé de peito em bifes (pacote de 1 kg); o peso de cada bife não é informado."
+ },
+ {
+  "codigo": null,
+  "nome": "18º - Iscas de Frango 130g",
+  "preco": 32.28,
+  "unidade": "kg",
+  "fonte": "Swift (loja online) — Tiras de Filé de Peito de Frango Swift 1Kg (R$ 24,90) — https://www.swift.com.br/tiras-de-file-de-peito-de-frango-swift-1kg/p | Swift (loja online) — Iscas de Frango Swift 300g (R$ 11,90) — https://www.swift.com.br/isca-de-frango-swift-300g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Preço por kg das tiras/iscas cruas (não porcionadas em 130 g). Média de 2 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Swift (loja online)",
+    "preco": 24.9,
+    "url": "https://www.swift.com.br/tiras-de-file-de-peito-de-frango-swift-1kg/p"
+   },
+   {
+    "loja": "Swift (loja online)",
+    "preco": 39.67,
+    "url": "https://www.swift.com.br/isca-de-frango-swift-300g/p"
+   }
+  ]
+ }
+]

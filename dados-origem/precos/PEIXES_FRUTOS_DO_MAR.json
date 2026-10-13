@@ -1,0 +1,678 @@
+[
+ {
+  "codigo": "MPPX002",
+  "nome": "Bacalhau dessal/conge",
+  "preco": 131.81,
+  "unidade": "kg",
+  "fonte": "Swift (loja online) — Postas de Bacalhau Dessalgado Swift 800g (R$ 79,90) — https://www.swift.com.br/postas-de-bacalhau-dessalgado-swift-800g/p | Mambo Supermercados (SP, loja online) — Posta de Bacalhau Dessalgado Congelado Riberalves 800g (R$ 130,98) — https://www.mambo.com.br/posta-de-bacalhau-dessalgado-congelado-riberalves-800g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Postas de bacalhau dessalgado congelado, pacotes de 800 g convertidos para kg; a lista não diz o tipo nem o corte. Média de 2 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Swift (loja online)",
+    "preco": 99.88,
+    "url": "https://www.swift.com.br/postas-de-bacalhau-dessalgado-swift-800g/p"
+   },
+   {
+    "loja": "Mambo Supermercados (SP, loja online)",
+    "preco": 163.73,
+    "url": "https://www.mambo.com.br/posta-de-bacalhau-dessalgado-congelado-riberalves-800g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPPX003",
+  "nome": "Camarão Fresco 25/30 com casca",
+  "preco": 34.42,
+  "unidade": "kg",
+  "fonte": "CEAGESP — Cotação de Pescados (atacado, preço comum) — CAMARÃO CATIVEIRO, classe G (R$ 34,42) — https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "baixa",
+  "observacao": "Camarão inteiro no atacado; a cotação é por tamanho (G), sem o calibre 25/30."
+ },
+ {
+  "codigo": "MPPX004",
+  "nome": "Camarão Fresco sem Cabeça 25/30 Desc / Eviscerado",
+  "preco": 299.5,
+  "unidade": "kg",
+  "fonte": "Swift (loja online) — Camarão Descascado Eviscerado 21/25 Noronha 200g (R$ 59,90) — https://www.swift.com.br/camarao-descascado-eviscerado-21-25-noronha-200g/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Calibre mais próximo encontrado: 21/25, congelado, pacote de 200 g convertido para kg."
+ },
+ {
+  "codigo": "MPPX005",
+  "nome": "Camarão Fresco 40/60 com casca",
+  "preco": 29.9,
+  "unidade": "kg",
+  "fonte": "CEAGESP — Cotação de Pescados (atacado, preço comum) — CAMARÃO CATIVEIRO, classe M (R$ 29,90) — https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "baixa",
+  "observacao": "Camarão inteiro no atacado; a cotação é por tamanho (M), sem o calibre 40/60."
+ },
+ {
+  "codigo": "MPPX006",
+  "nome": "Camarão Fresco sem Cabeça 40/60 Desc / Eviscerado",
+  "preco": 173.14,
+  "unidade": "kg",
+  "fonte": "Atacadão (loja online) — Camarão Descascado Qualimar Cong Eviscerado 35/55 300g (R$ 39,90) — https://www.atacadao.com.br/camarao-descascado-qualimar-congelado-eviscerado-35-55-3076/p | Mambo Supermercados (SP, loja online) — Camarão Descascado Congelado 35/55 Qualimar 300g (R$ 63,98) — https://www.mambo.com.br/camarao-descascado-congelado-35-55-qualimar-300g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Camarão descascado e eviscerado 35/55 congelado (calibre próximo), pacote de 300 g convertido para kg. Média de 2 cotações do preço cheio. Preço cheio usado; em oferta no dia: Mambo Supermercados R$ 39,98 (valor do anúncio).",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 133,
+    "url": "https://www.atacadao.com.br/camarao-descascado-qualimar-congelado-eviscerado-35-55-3076/p"
+   },
+   {
+    "loja": "Mambo Supermercados (SP, loja online)",
+    "preco": 213.27,
+    "url": "https://www.mambo.com.br/camarao-descascado-congelado-35-55-qualimar-300g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPPX010",
+  "nome": "Lagostim",
+  "preco": 169.98,
+  "unidade": "kg",
+  "fonte": "Mambo Supermercados (SP, loja online) — Lagostim Inteiro Resfriado Mambo Kg (R$ 169,98) — https://www.mambo.com.br/lagostim-inteiro-resfriado-mambo-kg/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Lagostim inteiro resfriado, em supermercado."
+ },
+ {
+  "codigo": "MPPX011",
+  "nome": "Lula",
+  "preco": 119.98,
+  "unidade": "kg",
+  "fonte": "Mambo Supermercados (SP, loja online) — Lula Inteira Limpa sem Pele Resfriada Mambo Kg (R$ 119,98) — https://www.mambo.com.br/lula-inteira-limpa-sem-pele-resfriada-mambo-kg/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Lula inteira limpa, resfriada, em supermercado."
+ },
+ {
+  "codigo": "MPPX013",
+  "nome": "Marisco descascado",
+  "preco": 96.3,
+  "unidade": "kg",
+  "fonte": "Frescatto (loja online) — Mexilhão Sem Casca 300g (R$ 28,89) — https://www.frescatto.com/mexilhao-limpo-300g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Mexilhão sem casca, pacote de 300 g convertido para kg."
+ },
+ {
+  "codigo": "MPPX014",
+  "nome": "Mexilião",
+  "preco": 56.38,
+  "unidade": "kg",
+  "fonte": "Frescatto (loja online) — Mexilhão Inteiro 500g (R$ 24,00) — https://www.frescatto.com/mexilhao-inteiro-500g/p | Swift (loja online) — Mexilhão Swift 400g (R$ 25,90) — https://www.swift.com.br/mexilhao-swift-400g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Pacotes de 400–500 g convertidos para kg; a lista não diz se é com ou sem casca. Média de 2 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Frescatto (loja online)",
+    "preco": 48,
+    "url": "https://www.frescatto.com/mexilhao-inteiro-500g/p"
+   },
+   {
+    "loja": "Swift (loja online)",
+    "preco": 64.75,
+    "url": "https://www.swift.com.br/mexilhao-swift-400g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPPX015",
+  "nome": "Ovas de capelin preta",
+  "preco": 434.9,
+  "unidade": "kg",
+  "fonte": "Mambo Supermercados (SP, loja online) — Ovas de Capelin Vermelha Damm 100g (R$ 43,49) — https://www.mambo.com.br/ovas-de-capelin-vermelha-damm-100g/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Só achei a ova de capelin vermelha (pote de 100 g); a preta não estava disponível."
+ },
+ {
+  "codigo": "MPPX018",
+  "nome": "Pescada amarela",
+  "preco": 48.53,
+  "unidade": "kg",
+  "fonte": "CEAGESP — Cotação de Pescados (atacado, preço comum) — PESCADA AMARELA (R$ 48,53) — https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "media",
+  "observacao": "Peixe inteiro no atacado da CEAGESP; em filé o preço por kg é bem maior. Filé de pescada amarela na Swift: R$ 44,90 por 400 g."
+ },
+ {
+  "codigo": "MPPX019",
+  "nome": "Saint peter Fresco",
+  "preco": 61.8,
+  "unidade": "kg",
+  "fonte": "CEAGESP — Cotação de Pescados (atacado, preço comum) — FILE DE TILAPIA (R$ 43,61) — https://ceagesp.gov.br/cotacoes/ | Mambo Supermercados (SP, loja online) — Filé de Saint Peter Fresco Mambo Kg (R$ 79,98) — https://www.mambo.com.br/file-de-saint-peter-fresco-mambo-kg/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Filé de tilápia/Saint Peter: atacado da CEAGESP e supermercado. Média de 2 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "CEAGESP — Cotação de Pescados (atacado, preço comum)",
+    "preco": 43.61,
+    "url": "https://ceagesp.gov.br/cotacoes/"
+   },
+   {
+    "loja": "Mambo Supermercados (SP, loja online)",
+    "preco": 79.98,
+    "url": "https://www.mambo.com.br/file-de-saint-peter-fresco-mambo-kg/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPPX020",
+  "nome": "Salmão Fresco",
+  "preco": 48.89,
+  "unidade": "kg",
+  "fonte": "CEAGESP — Cotação de Pescados (atacado, preço comum) — SALMÃO IMP. CHILE (R$ 48,89) — https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "media",
+  "observacao": "Peixe inteiro no atacado da CEAGESP; em filé o preço por kg é bem maior."
+ },
+ {
+  "codigo": "MPPX021",
+  "nome": "Salmão defumado",
+  "preco": 249.9,
+  "unidade": "kg",
+  "fonte": "Frescatto (loja online) — Salmão Defumado fatiado 1kg (R$ 249,90) — https://www.frescatto.com/salmao-defumado-fatiado-kg/p",
+  "data": "2026-10-13",
+  "confianca": "alta"
+ },
+ {
+  "codigo": "MPPX022",
+  "nome": "Salmão Gravlaks fat. placa",
+  "preco": 418.63,
+  "unidade": "kg",
+  "fonte": "Mambo Supermercados (SP, loja online) — Salmão Temperado Fatiado Gravlaks Damm 80g (R$ 33,49) — https://www.mambo.com.br/salmao-gravlaks-damm-fat-80g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Embalagem de 80 g convertida para kg; a placa de food service deve sair mais barata por kg."
+ },
+ {
+  "codigo": "MPPX023",
+  "nome": "Salmão gravlax",
+  "preco": 418.63,
+  "unidade": "kg",
+  "fonte": "Mambo Supermercados (SP, loja online) — Salmão Temperado Fatiado Gravlaks Damm 80g (R$ 33,49) — https://www.mambo.com.br/salmao-gravlaks-damm-fat-80g/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Só achei o gravlax fatiado em embalagem de 80 g, convertida para kg."
+ },
+ {
+  "codigo": "MPPX024",
+  "nome": "Tentáculos de polvo",
+  "preco": 191.51,
+  "unidade": "kg",
+  "fonte": "Frescatto (loja online) — Tentáculos de Polvo Nacional 500g (R$ 107,00) — https://www.frescatto.com/tentaculos-de-polvo-nacional-500g/p | Swift (loja online) — Tentáculos de Polvo Swift 200g (R$ 29,90) — https://www.swift.com.br/tentaculos-de-polvo-swift-200g/p | Mambo Supermercados (SP, loja online) — Tentáculos de Polvo Momento Mambo 270g (R$ 56,98) — https://www.mambo.com.br/tentaculos-de-polvo-momento-mambo-270g/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Embalagens de 200 a 500 g convertidas para kg. Média de 3 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Frescatto (loja online)",
+    "preco": 214,
+    "url": "https://www.frescatto.com/tentaculos-de-polvo-nacional-500g/p"
+   },
+   {
+    "loja": "Swift (loja online)",
+    "preco": 149.5,
+    "url": "https://www.swift.com.br/tentaculos-de-polvo-swift-200g/p"
+   },
+   {
+    "loja": "Mambo Supermercados (SP, loja online)",
+    "preco": 211.04,
+    "url": "https://www.mambo.com.br/tentaculos-de-polvo-momento-mambo-270g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPPX026",
+  "nome": "Vieiras",
+  "preco": 594.7,
+  "unidade": "kg",
+  "fonte": "Swift (loja online) — Vieira Swift 200g (R$ 79,90) — https://www.swift.com.br/vieira-swift-200g/p | Mambo Supermercados (SP, loja online) — Vieira Inteira Congelado Momento Mambo 200g (R$ 157,98) — https://www.mambo.com.br/vieira-inteira-congelado-momento-mambo-200g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Embalagens de 200 g convertidas para kg; preços muito diferentes entre as lojas. Média de 2 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Swift (loja online)",
+    "preco": 399.5,
+    "url": "https://www.swift.com.br/vieira-swift-200g/p"
+   },
+   {
+    "loja": "Mambo Supermercados (SP, loja online)",
+    "preco": 789.9,
+    "url": "https://www.mambo.com.br/vieira-inteira-congelado-momento-mambo-200g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPPX027",
+  "nome": "Robalo",
+  "preco": 60.46,
+  "unidade": "kg",
+  "fonte": "CEAGESP — Cotação de Pescados (atacado, preço comum) — ROBALO (R$ 60,46) — https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "media",
+  "observacao": "Peixe inteiro no atacado da CEAGESP; em filé o preço por kg é bem maior."
+ },
+ {
+  "codigo": "MPPX028",
+  "nome": "Camarão Fresco sem Cabeça 60/70 Desc / Eviscerado",
+  "preco": 104.75,
+  "unidade": "kg",
+  "fonte": "Atacadão (loja online) — Camarão Descascado Seara Congelado 60/80 400g (R$ 41,90) — https://www.atacadao.com.br/camarao-descascado-seara-congelado-60-80-96157/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Camarão descascado 60/80 congelado (calibre próximo), pacote de 400 g convertido para kg."
+ },
+ {
+  "codigo": "MPPX035",
+  "nome": "Filé de salmão",
+  "preco": 134.27,
+  "unidade": "kg",
+  "fonte": "Atacadão (loja online) — Filé de Peixe Salmão Costa Sul Congelado 800g (R$ 81,90) — https://www.atacadao.com.br/file-de-peixe-salmao-costa-sul-congelado-9512/p | Swift (loja online) — Filé de Salmão Premium Swift 650g (R$ 73,90) — https://www.swift.com.br/file-de-salmao-premium-swift-650g/p | Frescatto (loja online) — Filé de Salmão Fresco 400g (R$ 74,70) — https://www.frescatto.com/file-de-salmao-fresco-400g/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Embalagens convertidas para kg (congelado no Atacadão e na Swift, fresco na Frescatto). Média de 3 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Atacadão (loja online)",
+    "preco": 102.38,
+    "url": "https://www.atacadao.com.br/file-de-peixe-salmao-costa-sul-congelado-9512/p"
+   },
+   {
+    "loja": "Swift (loja online)",
+    "preco": 113.69,
+    "url": "https://www.swift.com.br/file-de-salmao-premium-swift-650g/p"
+   },
+   {
+    "loja": "Frescatto (loja online)",
+    "preco": 186.75,
+    "url": "https://www.frescatto.com/file-de-salmao-fresco-400g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPPX036",
+  "nome": "Prejereba",
+  "preco": 29,
+  "unidade": "kg",
+  "fonte": "CEAGESP — Cotação de Pescados (atacado, preço comum) — PREJEREBA (R$ 29,00) — https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "media",
+  "observacao": "Peixe inteiro no atacado da CEAGESP; em filé o preço por kg é bem maior. Filé fresco no Mambo: R$ 99,98/kg."
+ },
+ {
+  "codigo": "MPPX037",
+  "nome": "Cambucu",
+  "preco": 29.5,
+  "unidade": "kg",
+  "fonte": "CEAGESP — Cotação de Pescados (atacado, preço comum) — PESCADA CUMBUCU, classe G (R$ 29,50) — https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "media",
+  "observacao": "Peixe inteiro no atacado da CEAGESP; em filé o preço por kg é bem maior."
+ },
+ {
+  "codigo": "MPPX038",
+  "nome": "Atum File Sem Pele",
+  "preco": 122.99,
+  "unidade": "kg",
+  "fonte": "Frescatto (loja online) — Lombo de Atum Fresco 400g (R$ 54,00) — https://www.frescatto.com/lombo-de-atum-fresco-400g/p | Mambo Supermercados (SP, loja online) — Lombo de Atum Mambo Kg (R$ 110,98) — https://www.mambo.com.br/lombo-de-atum-mambo-kg/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Lombo de atum limpo. Média de 2 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Frescatto (loja online)",
+    "preco": 135,
+    "url": "https://www.frescatto.com/lombo-de-atum-fresco-400g/p"
+   },
+   {
+    "loja": "Mambo Supermercados (SP, loja online)",
+    "preco": 110.98,
+    "url": "https://www.mambo.com.br/lombo-de-atum-mambo-kg/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPPX039",
+  "nome": "Camarão cinza limpo/evic 20/25 (Grande)",
+  "preco": 358.73,
+  "unidade": "kg",
+  "fonte": "Swift (loja online) — Camarão Descascado Eviscerado 21/25 Noronha 200g (R$ 59,90) — https://www.swift.com.br/camarao-descascado-eviscerado-21-25-noronha-200g/p | Mambo Supermercados (SP, loja online) — Camarão Cinza Limpo 21/25 Qualimar 250g (R$ 104,49) — https://www.mambo.com.br/camarao-cinza-limpo-2125-qualimar-250g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Calibre 21/25, congelado; pacotes de 200–250 g convertidos para kg. Média de 2 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Swift (loja online)",
+    "preco": 299.5,
+    "url": "https://www.swift.com.br/camarao-descascado-eviscerado-21-25-noronha-200g/p"
+   },
+   {
+    "loja": "Mambo Supermercados (SP, loja online)",
+    "preco": 417.96,
+    "url": "https://www.mambo.com.br/camarao-cinza-limpo-2125-qualimar-250g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPPX040",
+  "nome": "Camarão cinza limpo/evic 51/60 (Médio)",
+  "preco": 254.38,
+  "unidade": "kg",
+  "fonte": "Mambo Supermercados (SP, loja online) — Camarão Cinza Descascado 51/60 Congelado Japa da Ostra 454g (R$ 115,49) — https://www.mambo.com.br/camarao-cinza-descascado-51-60-congelado-japa-da-ostra-454g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Pacote de 454 g em supermercado, convertido para kg."
+ },
+ {
+  "codigo": "MPPX041",
+  "nome": "Camarão cinza limpo/evic 31/35 (Médio/Grande)",
+  "preco": 305.04,
+  "unidade": "kg",
+  "fonte": "Mambo Supermercados (SP, loja online) — Camarão Cinza Descascado 36/40 Congelado Japa da Ostra 454g (R$ 138,49) — https://www.mambo.com.br/camarao-cinza-descascado-36-40-congelado-japa-da-ostra-454g/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Calibre mais próximo encontrado: 36/40; pacote de 454 g em supermercado, convertido para kg."
+ },
+ {
+  "codigo": "MPPX043",
+  "nome": "Lombo de Bacalhau Norueguês",
+  "preco": 223.21,
+  "unidade": "kg",
+  "fonte": "Frescatto (loja online) — Lombo de Bacalhau Gadus Morhua 1Kg (R$ 218,00) — https://www.frescatto.com/bacalhau-dessalgado-gadus-morhua-lombo-1kg/p | Swift (loja online) — Lombos de Bacalhau Dessalgado Swift 1Kg (R$ 172,90) — https://www.swift.com.br/lombo-bacalhau-dessalgado-swift-1kg/p | Mambo Supermercados (SP, loja online) — Lombos de Bacalhau Dessalgado Congelado Riberalves 800g (R$ 222,98) — https://www.mambo.com.br/lombos-de-bacalhau-dessalgado-congelado-riberalves-800g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Lombo de bacalhau dessalgado congelado; a origem norueguesa não é confirmada nos anúncios. Média de 3 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Frescatto (loja online)",
+    "preco": 218,
+    "url": "https://www.frescatto.com/bacalhau-dessalgado-gadus-morhua-lombo-1kg/p"
+   },
+   {
+    "loja": "Swift (loja online)",
+    "preco": 172.9,
+    "url": "https://www.swift.com.br/lombo-bacalhau-dessalgado-swift-1kg/p"
+   },
+   {
+    "loja": "Mambo Supermercados (SP, loja online)",
+    "preco": 278.72,
+    "url": "https://www.mambo.com.br/lombos-de-bacalhau-dessalgado-congelado-riberalves-800g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPPX044",
+  "nome": "Polvo Inteiro",
+  "preco": 112.4,
+  "unidade": "und",
+  "fonte": "Swift (loja online) — Polvo Português Brasmar 800g (R$ 104,90) — https://www.swift.com.br/polvo-portugues-brasmar-800g/p | Varanda Frutas (SP, loja online) — Polvo Inteiro Icap 800g (R$ 119,90) — https://www.varanda.com.br/polvo-inteiro-icap-800g-7897295400423/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Preço por unidade de 800 g. Média de 2 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Swift (loja online)",
+    "preco": 104.9,
+    "url": "https://www.swift.com.br/polvo-portugues-brasmar-800g/p"
+   },
+   {
+    "loja": "Varanda Frutas (SP, loja online)",
+    "preco": 119.9,
+    "url": "https://www.varanda.com.br/polvo-inteiro-icap-800g-7897295400423/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPPX045",
+  "nome": "Camarão Pistola (gg)",
+  "preco": 274.75,
+  "unidade": "kg",
+  "fonte": "Frescatto (loja online) — Camarão Rosa VG Inteiro 400g (R$ 109,90) — https://www.frescatto.com/camarao-rosa-vg-inteiro-400g/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Camarão rosa VG inteiro (pacote de 400 g); usei como equivalente do pistola GG."
+ },
+ {
+  "codigo": "MPPX047",
+  "nome": "Camarão 7 Barbas",
+  "preco": 27,
+  "unidade": "kg",
+  "fonte": "CEAGESP — Cotação de Pescados (atacado, preço comum) — CAMARÃO SETE BARBAS (R$ 27,00) — https://ceagesp.gov.br/cotacoes/",
+  "data": "2026-10-09",
+  "confianca": "alta",
+  "observacao": "Camarão inteiro no atacado."
+ },
+ {
+  "codigo": "MPPX048",
+  "nome": "Camarão Rosa 30/40 Desc/Evic",
+  "preco": 179.98,
+  "unidade": "kg",
+  "fonte": "Mambo Supermercados (SP, loja online) — Camarão Rosa Limpo Resfriado Mambo Kg (R$ 179,98) — https://www.mambo.com.br/camarao-rosa-limpo-resfriado-mambo-kg/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Camarão rosa limpo resfriado, sem o calibre informado."
+ },
+ {
+  "codigo": "MPPX049",
+  "nome": "Camarão Cinza 16/20 (Grande) Desc/Evic",
+  "preco": 239.98,
+  "unidade": "kg",
+  "fonte": "Mambo Supermercados (SP, loja online) — Camarão Cinza Limpo Cru GG Mambo Kg (R$ 239,98) — https://www.mambo.com.br/camarao-cinza-limpo-cru-gg-mambo-kg/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Camarão cinza limpo GG, sem o calibre informado."
+ },
+ {
+  "codigo": "MPPX050",
+  "nome": "Filé de Linguado 1,5 UP Sem Pele Fresco",
+  "preco": 96.52,
+  "unidade": "kg",
+  "fonte": "Frescatto (loja online) — Filé de Linguado 500g (R$ 43,90) — https://www.frescatto.com/file-de-linguado-500g/p | Mambo Supermercados (SP, loja online) — Filé de Linguado Congelado Frumar 500g (R$ 48,98) — https://www.mambo.com.br/file-de-linguado-congelado-frumar-500g/p | Varanda Frutas (SP, loja online) — Filé Linguado Congelado Frumar 500g (R$ 51,90) — https://www.varanda.com.br/file-linguado-congelado-frumar-500g-7899798315303/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Filé de linguado congelado (pacotes de 500 g); não achei o filé fresco 1,5 Up. Média de 3 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Frescatto (loja online)",
+    "preco": 87.8,
+    "url": "https://www.frescatto.com/file-de-linguado-500g/p"
+   },
+   {
+    "loja": "Mambo Supermercados (SP, loja online)",
+    "preco": 97.96,
+    "url": "https://www.mambo.com.br/file-de-linguado-congelado-frumar-500g/p"
+   },
+   {
+    "loja": "Varanda Frutas (SP, loja online)",
+    "preco": 103.8,
+    "url": "https://www.varanda.com.br/file-linguado-congelado-frumar-500g-7899798315303/p"
+   }
+  ]
+ },
+ {
+  "codigo": "SMPP010",
+  "nome": "Robalo 80g",
+  "preco": 17.4,
+  "unidade": "und",
+  "fonte": "Frescatto (loja online) — Filé de Robalo fresco 400g (R$ 78,00) — https://www.frescatto.com/file-de-robalo-fresco-400g/p | Mambo Supermercados (SP, loja online) — Filé Robalo sem Pele Momento Mambo 350g (R$ 83,98) — https://www.mambo.com.br/file-robalo-sem-pele-momento-mambo-350g/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Calculado: porção de 80 g a partir do preço por kg do filé de robalo; sem considerar perda de limpeza/porcionamento. Média de 2 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Frescatto (loja online)",
+    "preco": 15.6,
+    "url": "https://www.frescatto.com/file-de-robalo-fresco-400g/p"
+   },
+   {
+    "loja": "Mambo Supermercados (SP, loja online)",
+    "preco": 19.2,
+    "url": "https://www.mambo.com.br/file-robalo-sem-pele-momento-mambo-350g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "SMPP011",
+  "nome": "Robalo 160g",
+  "preco": 34.8,
+  "unidade": "und",
+  "fonte": "Frescatto (loja online) — Filé de Robalo fresco 400g (R$ 78,00) — https://www.frescatto.com/file-de-robalo-fresco-400g/p | Mambo Supermercados (SP, loja online) — Filé Robalo sem Pele Momento Mambo 350g (R$ 83,98) — https://www.mambo.com.br/file-robalo-sem-pele-momento-mambo-350g/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Calculado: porção de 160 g a partir do preço por kg do filé de robalo; sem considerar perda de limpeza/porcionamento. Média de 2 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Frescatto (loja online)",
+    "preco": 31.2,
+    "url": "https://www.frescatto.com/file-de-robalo-fresco-400g/p"
+   },
+   {
+    "loja": "Mambo Supermercados (SP, loja online)",
+    "preco": 38.39,
+    "url": "https://www.mambo.com.br/file-robalo-sem-pele-momento-mambo-350g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "SMPP012",
+  "nome": "Camarão Rosa Limpo GG",
+  "preco": 396.24,
+  "unidade": "kg",
+  "fonte": "Mambo Supermercados (SP, loja online) — Camarão Rosa Limpo GG Mambo Kg (R$ 319,98) — https://www.mambo.com.br/camarao-rosa-limpo-gg-mambo-kg/p | Frescatto (loja online) — Camarão Rosa VG Limpo 400g (R$ 189,00) — https://www.frescatto.com/camarao-rosa-vg-limpo-400g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Camarão rosa limpo graúdo (GG/VG). Média de 2 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Mambo Supermercados (SP, loja online)",
+    "preco": 319.98,
+    "url": "https://www.mambo.com.br/camarao-rosa-limpo-gg-mambo-kg/p"
+   },
+   {
+    "loja": "Frescatto (loja online)",
+    "preco": 472.5,
+    "url": "https://www.frescatto.com/camarao-rosa-vg-limpo-400g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "SMPP014",
+  "nome": "Isca De Filé De Tilápia",
+  "preco": 67.98,
+  "unidade": "kg",
+  "fonte": "Mambo Supermercados (SP, loja online) — Tiras de Filé Fresco Saint Peter Mambo Kg (R$ 67,98) — https://www.mambo.com.br/tiras-de-file-fresco-saint-peter-mambo-kg/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Tiras de filé fresco de Saint Peter (tilápia), em supermercado."
+ },
+ {
+  "codigo": "SMPP015",
+  "nome": "Salmão Defumado",
+  "preco": 249.9,
+  "unidade": "kg",
+  "fonte": "Frescatto (loja online) — Salmão Defumado fatiado 1kg (R$ 249,90) — https://www.frescatto.com/salmao-defumado-fatiado-kg/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Preço do salmão defumado comprado pronto (fatiado, 1 kg)."
+ },
+ {
+  "codigo": "SMPP016",
+  "nome": "Hamburguer De Salmão 100g",
+  "preco": 182.92,
+  "unidade": "kg",
+  "fonte": "Frescatto (loja online) — Hambúrguer de Salmão 240g (R$ 43,90) — https://www.frescatto.com/hamburguer-de-salmao-240g/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Hambúrguer de salmão comprado pronto (240 g), convertido para kg; se for feito na casa, o custo vem da ficha técnica. Preço cheio usado; em oferta no dia: Frescatto R$ 34,90 (valor do anúncio)."
+ },
+ {
+  "codigo": "SMPP018",
+  "nome": "Prejereba 160g",
+  "preco": 16,
+  "unidade": "und",
+  "fonte": "Mambo Supermercados (SP, loja online) — Filé de Prejereba Fresco Mambo Kg (R$ 99,98) — https://www.mambo.com.br/file-de-prejereba-fresco-mambo-kg/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Calculado: porção de 160 g a partir do preço por kg do filé de prejereba fresco; sem considerar perda de limpeza/porcionamento."
+ },
+ {
+  "codigo": "SMPP019",
+  "nome": "Cambucu 160g",
+  "preco": 18.87,
+  "unidade": "und",
+  "fonte": "Mambo Supermercados (SP, loja online) — Filé de Pescada Cambucu Congelado Frescatto 500g (R$ 58,98) — https://www.mambo.com.br/file-de-pescada-cambucu-congelado-frescatto-500g/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Calculado: porção de 160 g a partir do preço por kg do filé de pescada cambucu congelado (pacote de 500 g); sem considerar perda de limpeza/porcionamento."
+ },
+ {
+  "codigo": "SMPP020",
+  "nome": "Cambucu 80g",
+  "preco": 9.44,
+  "unidade": "und",
+  "fonte": "Mambo Supermercados (SP, loja online) — Filé de Pescada Cambucu Congelado Frescatto 500g (R$ 58,98) — https://www.mambo.com.br/file-de-pescada-cambucu-congelado-frescatto-500g/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Calculado: porção de 80 g a partir do preço por kg do filé de pescada cambucu congelado (pacote de 500 g); sem considerar perda de limpeza/porcionamento."
+ },
+ {
+  "codigo": null,
+  "nome": "Prejereba 80g",
+  "preco": 8,
+  "unidade": "und",
+  "fonte": "Mambo Supermercados (SP, loja online) — Filé de Prejereba Fresco Mambo Kg (R$ 99,98) — https://www.mambo.com.br/file-de-prejereba-fresco-mambo-kg/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Calculado: porção de 80 g a partir do preço por kg do filé de prejereba fresco; sem considerar perda de limpeza/porcionamento."
+ },
+ {
+  "codigo": null,
+  "nome": "Tentáculos de Polvo Cozido",
+  "preco": 241.75,
+  "unidade": "kg",
+  "fonte": "Frescatto (loja online) — Tentáculos de Polvo Cozido  400g (R$ 96,70) — https://www.frescatto.com/tentaculos-de-polvo-cozido-nacional-400g/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Pacote de 400 g convertido para kg."
+ },
+ {
+  "codigo": null,
+  "nome": "Anéis de Lula Cozido/Puxado",
+  "preco": 162.07,
+  "unidade": "kg",
+  "fonte": "Swift (loja online) — Anéis de Lula Swift 400g (R$ 39,90) — https://www.swift.com.br/aneis-de-lula-swift-400g/p | Mambo Supermercados (SP, loja online) — Anéis de Lula Congelado Noronha 400g (R$ 62,98) — https://www.mambo.com.br/lula-anel-noronha-400g/p | Frescatto (loja online) — Anel de Lula Loligo 400g (R$ 91,60) — https://www.frescatto.com/anel-lula-loligo-400g/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Anéis de lula crus congelados (pacotes de 400 g); não achei já cozidos. Média de 3 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Swift (loja online)",
+    "preco": 99.75,
+    "url": "https://www.swift.com.br/aneis-de-lula-swift-400g/p"
+   },
+   {
+    "loja": "Mambo Supermercados (SP, loja online)",
+    "preco": 157.45,
+    "url": "https://www.mambo.com.br/lula-anel-noronha-400g/p"
+   },
+   {
+    "loja": "Frescatto (loja online)",
+    "preco": 229,
+    "url": "https://www.frescatto.com/anel-lula-loligo-400g/p"
+   }
+  ]
+ }
+]

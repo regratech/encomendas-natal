@@ -43,6 +43,14 @@ import {
 import { custoDoPreparo, ehReceitaNova, faltasDaReceita, validarReceita, type Cadastro, type FaltaDaReceita } from '@/dominio/fichas';
 import { aplicarImportacao, previaDaImportacao, type Celula, type MapeamentoDeColunas, type PreviaDaImportacao, type RelatorioDaImportacao } from '@/dominio/importacao';
 import {
+  aplicarPrecosDeBase,
+  registrarItensDaPlanilha,
+  type ItemDaPlanilha,
+  type PrecoDeBaseDoArquivo,
+  type RelatorioDoRegistro,
+  type RelatorioDosPrecosDeBase,
+} from '@/dominio/insumos-da-planilha';
+import {
   aplicarPrecosAntigos,
   atualizarInsumo,
   chaveDoInsumo,
@@ -179,9 +187,16 @@ export interface Repositorios extends RepositoriosDaCozinha, RepositoriosDeEntre
   /**
    * O cadastro de insumos. Começa com um insumo para cada ingrediente das receitas (preço da planilha, sem valer nas
    * contas até ser definido). `salvar` cria (sem `id`) ou atualiza, confere as regras (`validarInsumo`) e nunca mexe no
-   * saldo: o saldo só muda por `estoque.lancar`.
+   * saldo: o saldo só muda por `estoque.lancar`. `registrarDaPlanilha` põe no cadastro os itens da planilha de insumos
+   * da dona e `aplicarPrecosDeBase` os preços da pesquisa de mercado: os dois podem rodar quantas vezes for (não
+   * duplicam, não mexem em saldo e nunca trocam um preço da dona) e devolvem o relatório do que fizeram.
    */
-  insumos: { listar(): Promise<Insumo[]>; salvar(dados: DadosDoInsumo): Promise<Insumo> };
+  insumos: {
+    listar(): Promise<Insumo[]>;
+    salvar(dados: DadosDoInsumo): Promise<Insumo>;
+    registrarDaPlanilha(itens: ItemDaPlanilha[]): Promise<RelatorioDoRegistro>;
+    aplicarPrecosDeBase(precos: PrecoDeBaseDoArquivo[]): Promise<RelatorioDosPrecosDeBase>;
+  };
   /** Preparos prontos (estoque separado do dos insumos). `listar` traz o custo em uso de cada um. */
   preparos: { listar(): Promise<PreparoComCusto[]>; salvar(dados: DadosDoPreparo): Promise<Preparo> };
   /**
@@ -626,6 +641,19 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
         const semOAntigo = atual && chaveDoInsumo(atual.nome) !== chaveDoInsumo(salvo.nome) ? tirarOrigem(listaDeCompras(), chaveDoInsumo(atual.nome), ORIGEM_ESTOQUE) : listaDeCompras();
         gravarLista(verificarInsumoNaLista(semOAntigo, salvo));
         return salvo;
+      },
+      registrarDaPlanilha: async (itens) => {
+        if (!Array.isArray(itens)) throw new ErroDeAcesso('Lista de itens inválida.');
+        const dasReceitas = new Set(insumosDasReceitas(receitas()).map((i) => chaveDoInsumo(i.nome)));
+        const { insumos: novos, relatorio, mudou } = registrarItensDaPlanilha(insumos(), itens, dasReceitas);
+        if (mudou) gravar(CHAVES.insumos, novos);
+        return relatorio;
+      },
+      aplicarPrecosDeBase: async (precos) => {
+        if (!Array.isArray(precos)) throw new ErroDeAcesso('Lista de preços inválida.');
+        const { insumos: novos, relatorio, mudou } = aplicarPrecosDeBase(insumos(), precos);
+        if (mudou) gravar(CHAVES.insumos, novos);
+        return relatorio;
       },
     },
     preparos: {

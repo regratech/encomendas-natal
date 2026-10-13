@@ -1,0 +1,525 @@
+[
+ {
+  "codigo": "MPBN029",
+  "nome": "Iogurte Natural 90g (Grego)",
+  "preco": 2.99,
+  "unidade": "und",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/iogurte-grego-tradicional-nestle-pote-90g",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Iogurte grego tradicional Nestlé 90 g."
+ },
+ {
+  "codigo": "MPBN109",
+  "nome": "Iogurte YOPRO Morango 250ml",
+  "preco": 7.99,
+  "unidade": "und",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/yopro-bebida-lactea-uht-morango-15g-de-proteinas-250ml",
+  "data": "2026-10-13",
+  "confianca": "alta"
+ },
+ {
+  "codigo": "MPDG391",
+  "nome": "Creme de leite 25% nestlé",
+  "preco": 24.97,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/creme-de-leite-tradicional-nestle-300g-197",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Creme de leite Nestlé lata 300 g a R$ 7,49."
+ },
+ {
+  "codigo": "MPLT001",
+  "nome": "Burrata de búfala",
+  "preco": 129.65,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/queijo-tipo-burrata-de-bufala-bom-destino-200g",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Burrata de búfala Bom Destino 200 g a R$ 25,93."
+ },
+ {
+  "codigo": "MPLT002",
+  "nome": "Catupiry",
+  "preco": 39.93,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/requeijao-cremoso-catupiry-tradicional-1-5kg-8772",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Requeijão cremoso Catupiry 1,5 kg a R$ 59,90."
+ },
+ {
+  "codigo": "MPLT003",
+  "nome": "Cheddar cremoso",
+  "preco": 45.75,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/queijo-cheddar-cremoso-ipanema-1-2kg",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Cheddar cremoso Ipanema 1,2 kg a R$ 54,90."
+ },
+ {
+  "codigo": "MPLT004",
+  "nome": "Coalhada Fresca",
+  "preco": 16.65,
+  "unidade": "kg",
+  "fonte": "St Marche — https://marche.com.br/products/coalhada-letti-600g",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Coalhada Letti 600 g a R$ 9,99."
+ },
+ {
+  "codigo": "MPLT006",
+  "nome": "Cream cheese",
+  "preco": 45.9,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/cream-cheese-danubio-bisnaga-1kg",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Cream cheese Polenghi Profissional, bisnaga de 1 kg."
+ },
+ {
+  "codigo": "MPLT009",
+  "nome": "Iogurte natural",
+  "preco": 23.47,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/nestle-iogurte-natural-170g-2919",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Iogurte natural Nestlé 170 g a R$ 3,99."
+ },
+ {
+  "codigo": "MPLT012",
+  "nome": "Manteiga sem sal",
+  "preco": 67.5,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/manteiga-extra-sem-sal-president-200g",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Manteiga extra sem sal Président 200 g a R$ 13,50 (marca própria Select: R$ 57,50/kg)."
+ },
+ {
+  "codigo": "MPLT013",
+  "nome": "Mascarpone",
+  "preco": 82.57,
+  "unidade": "kg",
+  "fonte": "St Marche — https://marche.com.br/products/queijo-yema-mascarpone-350g",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Mascarpone Yema 350 g a R$ 28,90."
+ },
+ {
+  "codigo": "MPLT020",
+  "nome": "Mussarela de búfala bocconcino",
+  "preco": 99.5,
+  "unidade": "kg",
+  "fonte": "St Marche — https://marche.com.br/products/queijo-mussarela-de-bufala-bola-levitare-200g",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Mussarela de búfala em bola Levitare 200 g a R$ 19,90 (formato bocconcino não aparece no nome)."
+ },
+ {
+  "codigo": "MPLT021",
+  "nome": "Mussarela de búfala cereja",
+  "preco": 93.06,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/queijo-mussarela-de-bufala-bola-cereja-bom-destino-160g",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Mussarela de búfala cereja Bom Destino 160 g a R$ 14,89."
+ },
+ {
+  "codigo": "MPLT029",
+  "nome": "Queijo brie",
+  "preco": 164,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/queijo-brie-triangulo-tirolez-125g",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Brie Tirolez 125 g a R$ 20,50."
+ },
+ {
+  "codigo": "MPLT030",
+  "nome": "Queijo camenbert",
+  "preco": 172,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/queijo-camembert-tirolez-125g",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Camembert Tirolez 125 g a R$ 21,50."
+ },
+ {
+  "codigo": "MPLT032",
+  "nome": "Queijo coalho",
+  "preco": 63.11,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/queijo-coalho-barra-ipanema-1kg",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Queijo coalho em barra Ipanema, 1 kg."
+ },
+ {
+  "codigo": "MPLT033",
+  "nome": "Queijo coalho em palito",
+  "preco": 63,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/queijo-coalho-espeto-ipanema-300g",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Queijo coalho no espeto Ipanema 300 g a R$ 18,90."
+ },
+ {
+  "codigo": "MPLT035",
+  "nome": "Queijo emmental",
+  "preco": 159.9,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/queijo-emmental-tirolez-190g",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Emmental Tirolez 190 g."
+ },
+ {
+  "codigo": "MPLT036",
+  "nome": "Queijo gorgonzola",
+  "preco": 99.9,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/queijogorgonzolaipanema190g",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Gorgonzola Ipanema 190 g."
+ },
+ {
+  "codigo": "MPLT037",
+  "nome": "Queijo gorgonzola premium",
+  "preco": 332.67,
+  "unidade": "kg",
+  "fonte": "St Marche — https://marche.com.br/products/qj-gorgonzola-picante-granarolo-150g",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "\"Premium\" interpretado como gorgonzola italiano: Granarolo Picante 150 g a R$ 49,90."
+ },
+ {
+  "codigo": "MPLT038",
+  "nome": "Queijo gruyere",
+  "preco": 186.07,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/queijo-gruyere-vigor-145g | Sonda Delivery — https://www.sondadelivery.com.br/delivery/produto/queijo-tipo-gruyere-vigor-145g/1000033969",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Gruyère Vigor 145 g a R$ 23,50. Média de 2 cotações do mesmo produto (preço cheio): Tenda Atacado R$ 23,50; Sonda Delivery R$ 30,46.",
+  "cotacoes": [
+   {
+    "loja": "Tenda Atacado",
+    "preco": 23.5,
+    "url": "https://tendaatacado.com.br/produto/queijo-gruyere-vigor-145g"
+   },
+   {
+    "loja": "Sonda Delivery",
+    "preco": 30.46,
+    "url": "https://www.sondadelivery.com.br/delivery/produto/queijo-tipo-gruyere-vigor-145g/1000033969"
+   }
+  ]
+ },
+ {
+  "codigo": "MPLT039",
+  "nome": "Queijo meia cura",
+  "preco": 79.9,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/queijo-minas-meia-cura-tirolez-kg",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Minas meia cura Tirolez, pedaço de 600 g."
+ },
+ {
+  "codigo": "MPLT040",
+  "nome": "Queijo minas frescal",
+  "preco": 36.9,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/queijo-minas-frescal-ipanema-kg",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Minas frescal Ipanema, pedaço de 500 g."
+ },
+ {
+  "codigo": "MPLT041",
+  "nome": "Queijo mussarela",
+  "preco": 34.99,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/queijo-mussarela-peca-apolo-4kg",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Mussarela Apolo, peça de 4 kg. Fatiada (Ipanema 1 kg) sai por R$ 51,49/kg."
+ },
+ {
+  "codigo": "MPLT042",
+  "nome": "Queijo parmesão",
+  "preco": 129.5,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/queijo-parmesao-fracionado-maturado-6-meses-tirolez-200g",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Parmesão Tirolez maturado 6 meses, 200 g a R$ 25,90."
+ },
+ {
+  "codigo": "MPLT043",
+  "nome": "Queijo parmesão ralado fino",
+  "preco": 92.9,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/queijo-parmesao-ralado-vigor-1kg-22222",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Parmesão ralado Vigor 1 kg."
+ },
+ {
+  "codigo": "MPLT044",
+  "nome": "Queijo prato",
+  "preco": 49.9,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/queijo-prato-ipanema-kg",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Queijo prato Ipanema, peça de 3,2 kg."
+ },
+ {
+  "codigo": "MPLT045",
+  "nome": "Queijo provolone",
+  "preco": 98.21,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/queijo-provolone-tirolez-335g",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Provolone Tirolez 335 g a R$ 32,90."
+ },
+ {
+  "codigo": "MPLT046",
+  "nome": "Ricota",
+  "preco": 37.78,
+  "unidade": "kg",
+  "fonte": "Zona Sul — https://www.zonasul.com.br/ricota-fresca-buongiorno-500-g-442445/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Ricota fresca Buongiorno 500 g a R$ 18,89. Loja do Rio de Janeiro; nas lojas de São Paulo consultadas só havia creme de ricota."
+ },
+ {
+  "codigo": "MPLT050",
+  "nome": "Queijo Gouda",
+  "preco": 147.5,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/queijo-gouda-fracionado-vigor-200g",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Gouda Vigor 200 g a R$ 29,50."
+ },
+ {
+  "codigo": "MPLT052",
+  "nome": "Mini burrata de búfala",
+  "preco": 193.89,
+  "unidade": "kg",
+  "fonte": "St Marche — https://marche.com.br/products/queijo-dor-mini-burrata-180g",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Mini burrata D'or 180 g a R$ 34,90."
+ },
+ {
+  "codigo": "MPLT053",
+  "nome": "Queijo chancliche",
+  "preco": 332.59,
+  "unidade": "kg",
+  "fonte": "St Marche — https://marche.com.br/products/queijo-tipo-arabe-com-pimenta-chancliche-135g",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Chancliche 135 g a R$ 44,90."
+ },
+ {
+  "codigo": "MPLT054",
+  "nome": "Requeijão defumado vegano",
+  "preco": 94.39,
+  "unidade": "kg",
+  "fonte": "St Marche — https://marche.com.br/products/requeijao-vida-veg-defumado-180g",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Requeijão vegano defumado Vida Veg 180 g a R$ 16,99."
+ },
+ {
+  "codigo": "MPLT055",
+  "nome": "Queijo pecorino",
+  "preco": 115.9,
+  "unidade": "kg",
+  "fonte": "St Marche — https://marche.com.br/products/queijo-pecorino-toscano-granarolo-fracionado-kg",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Pecorino Toscano Granarolo fracionado, por kg. O Pecorino Romano Granarolo 150 g sai por R$ 73,59 (R$ 490,60/kg) no Sonda."
+ },
+ {
+  "codigo": "MPLT056",
+  "nome": "Queijo mussarela vegana",
+  "preco": 151.67,
+  "unidade": "kg",
+  "fonte": "St Marche — https://marche.com.br/products/queijo-vegano-mussarela-vida-veg-300g",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Mussarela vegana Vida Veg 300 g a R$ 45,50."
+ },
+ {
+  "codigo": "MPLT057",
+  "nome": "Queijo parmesão ralado grosso",
+  "preco": 91.9,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/queijo-parmesao-ralado-grosso-pamfis-1kg-28332",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Parmesão ralado grosso Pamfis 1 kg."
+ },
+ {
+  "codigo": "MPLT059",
+  "nome": "Stracciatella de búfala",
+  "preco": 172.45,
+  "unidade": "kg",
+  "fonte": "Zona Sul — https://www.zonasul.com.br/queijo-tipo-stracciatella-vitalatte-pote-200-g-456047/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Queijo tipo stracciatella Vitalatte 200 g a R$ 34,49 (não é de búfala). Loja do Rio de Janeiro."
+ },
+ {
+  "codigo": "MPLT062",
+  "nome": "Mussarela burrata",
+  "preco": 129.65,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/queijo-tipo-burrata-de-bufala-bom-destino-200g",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Interpretado como burrata: Bom Destino 200 g a R$ 25,93."
+ },
+ {
+  "codigo": "MPLT065",
+  "nome": "Queijo minas padrão",
+  "preco": 73.9,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/queijo-minas-padrao-frimesa-frac-kg",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Minas padrão Frimesa, pedaço de 500 g."
+ },
+ {
+  "codigo": "MPLT068",
+  "nome": "Coalhada Seca",
+  "preco": 112.95,
+  "unidade": "kg",
+  "fonte": "St Marche — https://marche.com.br/products/coalhada-integral-seca-derbak-saj-pote-200g",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Coalhada seca Derbak 200 g a R$ 22,59."
+ },
+ {
+  "codigo": "MPLT070",
+  "nome": "Queijo Grana Padano",
+  "preco": 369.83,
+  "unidade": "kg",
+  "fonte": "Sonda Delivery — https://www.sondadelivery.com.br/delivery/produto/queijo-grana-padano-granarolo-fracionado-150g/1000046207 | St Marche — https://marche.com.br/products/queijo-granarolo-grana-padano-150g",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Grana Padano Granarolo 150 g a R$ 49,05. Média de 2 cotações do mesmo produto (preço cheio): Sonda Delivery R$ 49,05; St Marche R$ 61,90.",
+  "cotacoes": [
+   {
+    "loja": "Sonda Delivery",
+    "preco": 49.05,
+    "url": "https://www.sondadelivery.com.br/delivery/produto/queijo-grana-padano-granarolo-fracionado-150g/1000046207"
+   },
+   {
+    "loja": "St Marche",
+    "preco": 61.9,
+    "url": "https://marche.com.br/products/queijo-granarolo-grana-padano-150g"
+   }
+  ]
+ },
+ {
+  "codigo": "MPLT073",
+  "nome": "Queijo de cabra boursin pastoso",
+  "preco": 199.6,
+  "unidade": "kg",
+  "fonte": "St Marche — https://marche.com.br/products/queijo-de-cabra-boursin-real-capri-250g",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Queijo de cabra Boursin Real Capri 250 g a R$ 49,90."
+ },
+ {
+  "codigo": "MPLT074",
+  "nome": "Rosbife",
+  "preco": 339.9,
+  "unidade": "kg",
+  "fonte": "St Marche — https://marche.com.br/products/rosbife-lagarto-fatiado-receita",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Rosbife de lagarto fatiado (rotisseria), preço por kg."
+ },
+ {
+  "codigo": "MPLT075",
+  "nome": "Queijo Serra da Canastra",
+  "preco": 179.9,
+  "unidade": "kg",
+  "fonte": "St Marche — https://marche.com.br/products/queijo-canastra-cunha-dfarm-kg",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Queijo Canastra Dfarm, preço por kg."
+ },
+ {
+  "codigo": "MPLT076",
+  "nome": "Queijo Feta",
+  "preco": 249.9,
+  "unidade": "kg",
+  "fonte": "St Marche — https://marche.com.br/products/queijo-tipo-feta-capril-conquista-fracionado-kg",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Queijo tipo feta (de cabra) Capril Conquista, preço por kg."
+ },
+ {
+  "codigo": "MPLT078",
+  "nome": "Queijo Roquefort",
+  "preco": 446.9,
+  "unidade": "kg",
+  "fonte": "St Marche — https://marche.com.br/products/queijo-roquefort-paysan-breton-100g",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Roquefort Paysan Breton 100 g a R$ 44,69."
+ },
+ {
+  "codigo": "MPLT079",
+  "nome": "Queijo Requeijão Defumado Vegano",
+  "preco": 94.39,
+  "unidade": "kg",
+  "fonte": "St Marche — https://marche.com.br/products/requeijao-vida-veg-defumado-180g",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Requeijão vegano defumado Vida Veg 180 g a R$ 16,99."
+ },
+ {
+  "codigo": "MPLT080",
+  "nome": "Queijo Mussarela Vegano (Castanha de Caju)",
+  "preco": 151.67,
+  "unidade": "kg",
+  "fonte": "St Marche — https://marche.com.br/products/queijo-vegano-mussarela-vida-veg-300g",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Mussarela vegana Vida Veg (base de castanha de caju) 300 g a R$ 45,50."
+ },
+ {
+  "codigo": "MPLT087",
+  "nome": "American Cheese",
+  "preco": 73.06,
+  "unidade": "kg",
+  "fonte": "St Marche — https://marche.com.br/products/queijo-crioulo-american-cheese-160g",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "American cheese Crioulo 160 g a R$ 11,69."
+ },
+ {
+  "codigo": "MPLT077",
+  "nome": "Queijo Burrata 100g",
+  "preco": 15.79,
+  "unidade": "und",
+  "fonte": "Sonda Delivery — https://www.sondadelivery.com.br/delivery/produto/queijo-burrata-de-bufala-bom-destino-pote-120g/1000046176",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Burrata de 100 g não encontrada; preço da burrata de búfala Bom Destino de 120 g."
+ }
+]

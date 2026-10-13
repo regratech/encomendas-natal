@@ -137,6 +137,7 @@ export function FichaDaReceitaNova({ receita }: { receita: Receita }) {
                     <td className="col-span-2 font-medium md:px-2 md:py-2.5 md:pl-0 md:font-normal">
                       <span className="block leading-snug">{c.nome}</span>
                       {c.tipo === 'preparo' && <span className="block text-[12px] font-normal text-muted-foreground">Preparo Pronto</span>}
+                      {c.semFC && <span className="block text-[12px] font-normal text-muted-foreground">Sem FC</span>}
                     </td>
                     <td data-rotulo="Quantidade" className={cn(CELULA, NUMERO, 'whitespace-nowrap')}>
                       {quantidadeComUnidade(c.quantidade, c.unidade)}

@@ -15,7 +15,7 @@ async function entrarNoAdm(u: Usuario) {
 
 /** Insumos e um preparo pronto com preços redondos: 100 g de chocolate = R$ 2,00; 500 ml de leite = R$ 3,00; 2 ovos = R$ 2,00; 200 g de creme = R$ 2,00. */
 async function cadastro(repos: Repositorios) {
-  const base = { categoria: 'Teste', alertaQuando: 'atingir' as const };
+  const base = { categoria: 'Teste', alertaQuando: 'atingir' as const, fc: 1 };
   const chocolate = await repos.insumos.salvar({ ...base, nome: 'Chocolate do teste', unidade: 'kg', precoPorEmbalagem: 20, quantidadeNaEmbalagem: 1 });
   const leite = await repos.insumos.salvar({ ...base, nome: 'Leite do teste', unidade: 'L', precoPorEmbalagem: 6, quantidadeNaEmbalagem: 1 });
   const ovo = await repos.insumos.salvar({ ...base, nome: 'Ovo do teste', unidade: 'und', precoPorEmbalagem: 12, quantidadeNaEmbalagem: 12 });

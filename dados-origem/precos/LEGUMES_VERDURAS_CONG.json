@@ -1,0 +1,153 @@
+[
+ {
+  "codigo": "MPCG003",
+  "nome": "Alcachofra congelada",
+  "preco": 49.95,
+  "unidade": "kg",
+  "fonte": "Mambo - https://www.mambo.com.br/fundo-de-alcachofra-daucy-400g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Fundo de Alcachofra D'aucy 400g a R$ 19,98 (preço cheio). Fundo de alcachofra congelado.",
+  "cotacoes": [
+   {
+    "loja": "Mambo",
+    "preco": 49.95,
+    "url": "https://www.mambo.com.br/fundo-de-alcachofra-daucy-400g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPCG005",
+  "nome": "Batata palito",
+  "preco": 21.93,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado - https://tendaatacado.com.br/produto/batata-pre-frita-palito-congelada-extracrocante-mccain-sure-crisp-pacote-1-5kg",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Batata Pré-Frita Palito Congelada Extracrocante Sure Crisp McCain 1,5kg a R$ 32,90 (preço cheio). Marcas econômicas no Tenda a partir de R$ 9,95/kg.",
+  "cotacoes": [
+   {
+    "loja": "Tenda Atacado",
+    "preco": 21.93,
+    "url": "https://tendaatacado.com.br/produto/batata-pre-frita-palito-congelada-extracrocante-mccain-sure-crisp-pacote-1-5kg"
+   }
+  ]
+ },
+ {
+  "codigo": "MPCG007",
+  "nome": "Edamame congelado",
+  "preco": 53.86,
+  "unidade": "kg",
+  "fonte": "Varanda Frutas - https://www.varanda.com.br/edamame-sem-vagem-daucy-300g-7898961265056/p ; Mambo - https://www.mambo.com.br/edamame-sem-vagem-daucy-300g/p ; Oba Hortifruti - https://www.obahortifruti.com.br/edamame-sem-vagem-daucy-300-g/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Edamame sem Vagem Daucy 300g; média dos preços cheios de 3 lojas (embalagem R$ 16,16).",
+  "cotacoes": [
+   {
+    "loja": "Varanda Frutas",
+    "preco": 48.33,
+    "url": "https://www.varanda.com.br/edamame-sem-vagem-daucy-300g-7898961265056/p"
+   },
+   {
+    "loja": "Mambo",
+    "preco": 56.6,
+    "url": "https://www.mambo.com.br/edamame-sem-vagem-daucy-300g/p"
+   },
+   {
+    "loja": "Oba Hortifruti",
+    "preco": 56.63,
+    "url": "https://www.obahortifruti.com.br/edamame-sem-vagem-daucy-300-g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPCG008",
+  "nome": "Ervilha congelada",
+  "preco": 19.12,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado - https://tendaatacado.com.br/produto/ervilha-cong-de-marchi-1-020kg",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Ervilha Congelada De Marchi 1,02kg a R$ 19,50 (preço cheio).",
+  "cotacoes": [
+   {
+    "loja": "Tenda Atacado",
+    "preco": 19.12,
+    "url": "https://tendaatacado.com.br/produto/ervilha-cong-de-marchi-1-020kg"
+   }
+  ]
+ },
+ {
+  "codigo": "MPCG066",
+  "nome": "Mandioca congelada",
+  "preco": 14.61,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado - https://tendaatacado.com.br/produto/mandioca-cong-de-marchi-tolete-1-020kg",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Mandioca Tolete Congelada De Marchi 1,02kg a R$ 14,90 (preço cheio).",
+  "cotacoes": [
+   {
+    "loja": "Tenda Atacado",
+    "preco": 14.61,
+    "url": "https://tendaatacado.com.br/produto/mandioca-cong-de-marchi-tolete-1-020kg"
+   }
+  ]
+ },
+ {
+  "codigo": "MPCG067",
+  "nome": "Polenta Frita Congelada",
+  "preco": 7.43,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado - https://tendaatacado.com.br/produto/polenta-pre-cozida-palito-congelada-taja-1-01kg",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Polenta Pré-Cozida Palito Congelada Tajá 1,01kg a R$ 7,50 (preço cheio). Polenta pré-cozida em palito para fritar; D'aucy 1 kg no Mambo: R$ 18,98.",
+  "cotacoes": [
+   {
+    "loja": "Tenda Atacado",
+    "preco": 7.43,
+    "url": "https://tendaatacado.com.br/produto/polenta-pre-cozida-palito-congelada-taja-1-01kg"
+   }
+  ]
+ },
+ {
+  "codigo": "MPCG137",
+  "nome": "Polenta crua em palito",
+  "preco": 7.43,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado - https://tendaatacado.com.br/produto/polenta-pre-cozida-palito-congelada-taja-1-01kg",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Polenta Pré-Cozida Palito Congelada Tajá 1,01kg a R$ 7,50 (preço cheio). Polenta pré-cozida em palito congelada.",
+  "cotacoes": [
+   {
+    "loja": "Tenda Atacado",
+    "preco": 7.43,
+    "url": "https://tendaatacado.com.br/produto/polenta-pre-cozida-palito-congelada-taja-1-01kg"
+   }
+  ]
+ },
+ {
+  "codigo": "MPCG232",
+  "nome": "Kani Kama (Japonês) 200g",
+  "preco": 12.24,
+  "unidade": "und",
+  "fonte": "Varanda Frutas - https://www.varanda.com.br/kani-kama-congelado-frescatto-200g-7896601109203/p ; Mambo - https://www.mambo.com.br/kani-kama-congelada-frescatto-200g/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Kani Kama Congelado Frescatto 200g; média dos preços cheios de 2 lojas (embalagem R$ 12,24). Pacote de 200 g. Outra marca no Tenda (Costa Sul 200 g): R$ 8,50.",
+  "cotacoes": [
+   {
+    "loja": "Varanda Frutas",
+    "preco": 10.99,
+    "url": "https://www.varanda.com.br/kani-kama-congelado-frescatto-200g-7896601109203/p"
+   },
+   {
+    "loja": "Mambo",
+    "preco": 13.49,
+    "url": "https://www.mambo.com.br/kani-kama-congelada-frescatto-200g/p"
+   }
+  ]
+ }
+]

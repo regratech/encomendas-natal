@@ -86,18 +86,50 @@ export const ALERTAS = ['atingir', 'abaixo'] as const;
 /** Quando o estoque mínimo avisa: ao atingir o mínimo (saldo ≤ mínimo) ou só ao ficar abaixo dele (saldo < mínimo). */
 export type AlertaQuando = (typeof ALERTAS)[number];
 
+/** Os insumos que nasceram dos ingredientes das receitas da planilha e não estão na planilha de insumos ficam neste grupo. */
+export const CATEGORIA_DAS_RECEITAS = 'Itens Das Receitas';
+
+/** De onde veio um preço de base (pesquisa de mercado): mostrado, discreto, no detalhe do item. */
+export interface OrigemDoPrecoDeBase {
+  fonte: string;
+  /** Data da pesquisa, como veio no arquivo (AAAA-MM-DD). */
+  data: string;
+}
+
 export interface Insumo {
   id: string;
+  /** "Código" da planilha de insumos da dona (ex.: MPAV014). Pode repetir entre itens e pode faltar. */
+  codigo?: string;
+  /** "Descrição": o nome do produto. */
   nome: string;
-  /** Texto livre. Os insumos criados a partir das receitas da planilha nascem sem categoria (`''`). */
+  /** Só organiza e filtra a lista (não é campo da ficha). `''` = Sem Categoria. */
   categoria: string;
   subcategoria?: string;
   unidade: Unidade;
-  /** "Peso Por Embalagem Em Gramas": só informativo (REGRA PENDENTE: não converte unidade em peso). */
+  /**
+   * Fator De Correção, vindo da planilha (não é editado na tela). Ausente = "Sem FC": o Rendimento e o Custo Líquido
+   * não são calculados (nunca se presume 1).
+   */
+  fc?: number;
+  /** Como a planilha mede o item que entra por unidade: Bandeja, Pacote, Caixa ou Fardo (só informativo). */
+  tipoDeEmbalagem?: string;
+  /** Campo antigo, que a ficha não pede mais (decisão da dona em 13/10/2026). */
   pesoPorEmbalagemG?: number;
+  /**
+   * O "Preço De Compra Por Unidade" é `precoPorEmbalagem ÷ quantidadeNaEmbalagem` (`precoPorUnidade`). A ficha grava
+   * sempre a embalagem de 1 unidade; quantidades diferentes de 1 só existem em dados antigos.
+   */
   precoPorEmbalagem: number;
   /** Quanto vem na embalagem, na unidade do insumo. */
   quantidadeNaEmbalagem: number;
+  /** "Sem Preço": o item ainda não tem preço nenhum (o `precoPorEmbalagem` fica 0 e não vale em conta nenhuma). */
+  semPreco?: boolean;
+  /**
+   * Presente quando o preço em uso é um "Preço De Base" (pesquisa de mercado, não digitado pela dona). Some assim que
+   * a dona digita ou confirma o preço. Um preço de base nunca liga `precoDefinido`.
+   */
+  precoDeBase?: OrigemDoPrecoDeBase;
+  /** Quantidade mínima para alerta: fica na parte de Estoque do item. */
   estoqueMinimo?: number;
   alertaQuando: AlertaQuando;
   /**
@@ -126,6 +158,26 @@ export function insumoPeloNome<T extends Pick<Insumo, 'nome' | 'outrosNomes'>>(i
 }
 
 type Preco = Pick<Insumo, 'unidade' | 'precoPorEmbalagem' | 'quantidadeNaEmbalagem'>;
+
+/** O insumo tem Fator De Correção (número maior que zero)? Sem ele é "Sem FC". */
+export const temFC = <T extends Pick<Insumo, 'fc'>>(i: T): i is T & { fc: number } => typeof i.fc === 'number' && Number.isFinite(i.fc) && i.fc > 0;
+
+/** Rendimento (%) = 100 ÷ FC, em número inteiro (FC 1,02 → 98; FC 0,54 → 185). */
+export const rendimentoPercentual = (fc: number): number => Math.round(100 / fc);
+
+/** Custo Líquido = Preço De Compra × FC, com duas casas (6,98 × 1,02 = 7,12; 6,00 × 0,54 = 3,24). */
+export const custoLiquido = (precoDeCompra: number, fc: number): number => Math.round((precoDeCompra * fc + 1e-9) * 100) / 100;
+
+export type SituacaoDoPreco = 'sem' | 'base' | 'ajustado';
+
+/**
+ * "Sem Preço" (nenhum preço ainda), "Preço De Base" (veio da pesquisa de mercado) ou "Preço Ajustado" (o preço é da
+ * dona: digitado, importado ou o que já vinha nas receitas da planilha dela).
+ */
+export function situacaoDoPreco(i: Pick<Insumo, 'semPreco' | 'precoDeBase'>): SituacaoDoPreco {
+  if (i.semPreco) return 'sem';
+  return i.precoDeBase ? 'base' : 'ajustado';
+}
 
 /** Preço de 1 unidade do insumo (1 g, 1 kg, 1 ml, 1 L ou 1 und, conforme a unidade dele). */
 export const precoPorUnidade = (i: Preco): number => (i.quantidadeNaEmbalagem > 0 ? i.precoPorEmbalagem / i.quantidadeNaEmbalagem : 0);
@@ -164,10 +216,14 @@ export function validarInsumo(dados: Partial<DadosDoInsumo>, existentes: readonl
   const erros: string[] = [];
   const nome = (dados.nome ?? '').trim();
   if (!nome) erros.push('Informe o nome.');
-  if (!(dados.categoria ?? '').trim()) erros.push('Informe a categoria.');
   if (!ehUnidade(dados.unidade)) erros.push('Informe a unidade (g, kg, ml, L ou und).');
-  if (!numero(dados.precoPorEmbalagem)) erros.push('Informe o preço por embalagem.');
-  else if (dados.precoPorEmbalagem < 0) erros.push('O preço por embalagem não pode ser negativo.');
+  // item "Sem Preço" não precisa de preço; qualquer outro, sim
+  const semPreco = dados.semPreco === true && (dados.precoPorEmbalagem === undefined || dados.precoPorEmbalagem === 0);
+  if (!semPreco) {
+    if (!numero(dados.precoPorEmbalagem)) erros.push('Informe o preço de compra.');
+    else if (dados.precoPorEmbalagem < 0) erros.push('O preço de compra não pode ser negativo.');
+  }
+  if (dados.fc !== undefined && !(numero(dados.fc) && dados.fc > 0)) erros.push('O fator de correção precisa ser maior que zero.');
   if (!numero(dados.quantidadeNaEmbalagem)) erros.push('Informe a quantidade na embalagem.');
   else if (!(dados.quantidadeNaEmbalagem > 0)) erros.push('A quantidade na embalagem precisa ser maior que zero.');
   if (dados.pesoPorEmbalagemG !== undefined && !(numero(dados.pesoPorEmbalagemG) && dados.pesoPorEmbalagemG >= 0))
@@ -198,9 +254,28 @@ function camposDoCadastro(d: DadosDoInsumo) {
   };
 }
 
-/** Um insumo novo do cadastro (ou da importação): nasce sem saldo e com o preço definido. */
+/** O que vem da planilha de insumos e a tela não edita: só entra na criação (ou pela importação). */
+function camposDaPlanilha(d: Pick<Insumo, 'codigo' | 'fc' | 'tipoDeEmbalagem'>) {
+  const codigo = texto(d.codigo);
+  const tipoDeEmbalagem = texto(d.tipoDeEmbalagem);
+  return { ...(codigo ? { codigo } : {}), ...(temFC(d) ? { fc: d.fc } : {}), ...(tipoDeEmbalagem ? { tipoDeEmbalagem } : {}) };
+}
+
+/**
+ * Um insumo novo do cadastro (ou da importação): nasce sem saldo. Com preço, ele é da dona e já vale nas contas
+ * (`precoDefinido`); sem preço (`semPreco`), fica "Sem Preço" e não vale em conta nenhuma.
+ */
 export function novoInsumo(dados: DadosDoInsumo, idsUsados: readonly string[]): Insumo {
-  return { id: criarId(dados.nome, idsUsados, 'insumo'), ...camposDoCadastro(dados), precoDefinido: true, saldo: 0 };
+  const campos = camposDoCadastro(dados);
+  const semPreco = dados.semPreco === true && !(campos.precoPorEmbalagem > 0);
+  return {
+    id: criarId(dados.nome, idsUsados, 'insumo'),
+    ...campos,
+    ...(semPreco ? { precoPorEmbalagem: 0 } : {}),
+    ...camposDaPlanilha(dados),
+    ...(semPreco ? { semPreco: true, precoDefinido: false } : { precoDefinido: true }),
+    saldo: 0,
+  };
 }
 
 export const MENSAGEM_UNIDADE_COM_MOVIMENTACAO = 'Este insumo já tem movimentações no estoque: a unidade só pode mudar dentro da mesma medida (g e kg, ou ml e L).';
@@ -216,11 +291,23 @@ export function atualizarInsumo(atual: Insumo, dados: DadosDoInsumo): Insumo {
   const mesma = mesmaGrandeza(atual.unidade, campos.unidade);
   if (!mesma && atual.ultimaMovimentacaoEm !== undefined) throw new ErroDeAcesso(MENSAGEM_UNIDADE_COM_MOVIMENTACAO);
   const mudouOPreco = Math.abs(precoBaseSeguro(atual) - precoBaseSeguro(campos)) > 1e-9 || !mesma;
+  const confirmado = dados.precoDefinido === true;
+  // "Sem Preço" continua assim até chegar um preço maior que zero.
+  const semPreco = (atual.semPreco === true || dados.semPreco === true) && !(campos.precoPorEmbalagem > 0);
+  // O preço de base valia para a medida antiga: trocar de medida (kg por und) sem informar o preço deixa o item "Sem Preço".
+  const baseSemMedida = !!atual.precoDeBase && !mesma && !confirmado && Math.abs(precoPorUnidade(atual) - precoPorUnidade(campos)) < 1e-9;
+  const ficaSemPreco = semPreco || baseSemMedida;
+  // Continua "Preço De Base" enquanto a dona não digita outro valor nem confirma o que está lá.
+  const continuaDeBase = !!atual.precoDeBase && !ficaSemPreco && !mudouOPreco && !confirmado;
   const outrosNomes = [...new Set([...(atual.outrosNomes ?? []), chaveDoInsumo(atual.nome)])].filter((n) => n !== chaveDoInsumo(campos.nome));
   return {
     id: atual.id,
     ...campos,
-    precoDefinido: atual.precoDefinido === true || dados.precoDefinido === true || mudouOPreco,
+    ...(ficaSemPreco ? { precoPorEmbalagem: 0, quantidadeNaEmbalagem: 1, semPreco: true } : {}),
+    // código, FC e tipo de embalagem vêm da planilha: salvar o cadastro nunca os troca
+    ...camposDaPlanilha(atual),
+    ...(continuaDeBase ? { precoDeBase: atual.precoDeBase } : {}),
+    precoDefinido: ficaSemPreco ? false : continuaDeBase ? atual.precoDefinido === true : atual.precoDefinido === true || confirmado || mudouOPreco,
     ...(outrosNomes.length ? { outrosNomes } : {}),
     saldo: mesma ? converter(atual.saldo, atual.unidade, campos.unidade) : 0,
     ...(atual.ultimaMovimentacaoEm !== undefined ? { ultimaMovimentacaoEm: atual.ultimaMovimentacaoEm } : {}),
@@ -261,6 +348,65 @@ export function alertaDoInsumo(i: Saldo & Pick<Insumo, 'ultimaMovimentacaoEm'>):
  * REGRA PENDENTE: quanto sugerir comprar num alerta; por ora a lista leva só o que falta para o mínimo e a dona edita.
  */
 export const faltaParaOMinimo = (i: Pick<Insumo, 'saldo' | 'estoqueMinimo'>): number => Math.max(0, (i.estoqueMinimo ?? 0) - i.saldo);
+
+/**
+ * O que a tela manda ao gravar o "Preço De Compra Por Unidade": embalagem de 1 unidade, e o preço passa a ser da dona
+ * (deixa de ser "Sem Preço" ou "Preço De Base" e vale nas contas das receitas).
+ */
+export const dadosComPrecoDeCompra = (i: Insumo, precoDeCompra: number): DadosDoInsumo => ({ ...i, precoPorEmbalagem: precoDeCompra, quantidadeNaEmbalagem: 1, precoDefinido: true });
+
+/**
+ * O que a tela manda ao trocar a "Unidade". Dentro da mesma medida (kg e g, L e ml) o preço e o mínimo do estoque
+ * acompanham (R$ 6,98 por kg são R$ 0,00698 por g): o valor real não muda, e o preço continua de quem era (de base,
+ * da dona ou das receitas). Para outra medida (kg por und) o número do preço fica como está, para a dona corrigir.
+ */
+export function dadosComUnidade(i: Insumo, unidade: Unidade): DadosDoInsumo {
+  const porUnidade = precoPorUnidade(i);
+  if (!mesmaGrandeza(i.unidade, unidade)) return { ...i, unidade, precoPorEmbalagem: porUnidade, quantidadeNaEmbalagem: 1 };
+  const umaNova = converter(1, unidade, i.unidade); // quanto 1 unidade nova vale na antiga
+  return {
+    ...i,
+    unidade,
+    precoPorEmbalagem: porUnidade * umaNova,
+    quantidadeNaEmbalagem: 1,
+    ...(i.estoqueMinimo !== undefined ? { estoqueMinimo: converter(i.estoqueMinimo, i.unidade, unidade) } : {}),
+  };
+}
+
+export interface GrupoDeInsumos {
+  /** Nome normalizado da categoria (`''` = Sem Categoria): é o que os filtros comparam. */
+  chave: string;
+  /** O nome como está no cadastro (o primeiro encontrado). */
+  nome: string;
+  quantidade: number;
+  subcategorias: { chave: string; nome: string; quantidade: number }[];
+}
+
+export const chaveDaCategoria = (categoria: string | undefined) => normalizarNome(categoria ?? '');
+
+/**
+ * As categorias em uso, com quantos itens cada uma tem e as suas subcategorias: em ordem alfabética, com "Itens Das
+ * Receitas" e os sem categoria no fim. Maiúsculas, acentos e espaços não separam categorias.
+ */
+export function gruposDeInsumos(insumos: readonly Pick<Insumo, 'categoria' | 'subcategoria'>[]): GrupoDeInsumos[] {
+  type Sub = GrupoDeInsumos['subcategorias'][number];
+  const grupos = new Map<string, { grupo: GrupoDeInsumos; subs: Map<string, Sub> }>();
+  for (const i of insumos) {
+    const chave = chaveDaCategoria(i.categoria);
+    let achado = grupos.get(chave);
+    if (!achado) grupos.set(chave, (achado = { grupo: { chave, nome: (i.categoria ?? '').trim(), quantidade: 0, subcategorias: [] }, subs: new Map() }));
+    achado.grupo.quantidade++;
+    const sub = chaveDaCategoria(i.subcategoria);
+    if (!sub) continue;
+    const doGrupo = achado.subs.get(sub);
+    if (doGrupo) doGrupo.quantidade++;
+    else achado.subs.set(sub, { chave: sub, nome: (i.subcategoria ?? '').trim(), quantidade: 1 });
+  }
+  const noFim = (g: GrupoDeInsumos) => (g.chave === '' ? 2 : g.chave === chaveDaCategoria(CATEGORIA_DAS_RECEITAS) ? 1 : 0);
+  return [...grupos.values()]
+    .map(({ grupo, subs }) => ({ ...grupo, subcategorias: [...subs.values()].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')) }))
+    .sort((a, b) => noFim(a) - noFim(b) || a.nome.localeCompare(b.nome, 'pt-BR'));
+}
 
 /** Categorias em uso, em ordem alfabética (para os filtros). */
 export function categoriasDosInsumos(insumos: readonly Pick<Insumo, 'categoria'>[]): string[] {
@@ -308,7 +454,7 @@ export function insumosDasReceitas(receitas: readonly Receita[], jaExistem: read
         novos.push({
           id,
           nome: l[0].replace(/\s+/g, ' ').trim(),
-          categoria: '',
+          categoria: CATEGORIA_DAS_RECEITAS,
           unidade: unidadeDaLinha(l[2]),
           precoPorEmbalagem: l[5] ?? 0,
           quantidadeNaEmbalagem: 1,
@@ -330,8 +476,11 @@ export function aplicarPrecosAntigos(insumos: readonly Insumo[], antigos: Tabela
   for (const [nome, preco] of Object.entries(antigos)) {
     if (!numero(preco)) continue;
     const atual = insumoPeloNome(lista, nome);
-    if (atual) lista[lista.indexOf(atual)] = { ...atual, precoPorEmbalagem: precoDaEmbalagemPeloPrecoBase(atual, preco), precoDefinido: true };
-    else
+    if (atual) {
+      // o preço passa a ser da dona: deixa de ser "Sem Preço" ou "Preço De Base"
+      const { semPreco: _semPreco, precoDeBase: _precoDeBase, ...resto } = atual;
+      lista[lista.indexOf(atual)] = { ...resto, precoPorEmbalagem: precoDaEmbalagemPeloPrecoBase(atual, preco), precoDefinido: true };
+    } else
       lista.push({
         id: criarId(nome, lista.map((i) => i.id), 'insumo'),
         nome,

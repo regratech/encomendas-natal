@@ -1,0 +1,961 @@
+[
+ {
+  "codigo": "MPBN002",
+  "nome": "Chá verde Feel Goods",
+  "preco": 11.49,
+  "unidade": "L",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/cha-verde-feel-good-1l",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Garrafa de 1 L. Preço cheio usado; na data estava em oferta por R$ 9,49 (não usado)."
+ },
+ {
+  "codigo": "MPBN003",
+  "nome": "Refrigerante Guaraná Zero Lata 350ml",
+  "preco": 3.99,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/refrigerante-guarana-antarctica-sem-acucares-lata-350ml",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Guaraná Antarctica."
+ },
+ {
+  "codigo": "MPBN004",
+  "nome": "Refrigerante Guaraná Lata 350ml",
+  "preco": 3.99,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/refrigerante-guarana-antarctica-lata-350ml",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Guaraná Antarctica."
+ },
+ {
+  "codigo": "MPBN005",
+  "nome": "Refrigerante Guaraná Pet 2l",
+  "preco": 9.74,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/refrigerante-guarana-antarctica-2l | Tenda Atacado — https://tendaatacado.com.br/produto/refrigerante-guarana-antarctica-2l-618",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Guaraná Antarctica. Média de 2 cotações do mesmo produto (preço cheio): Imigrantes Bebidas R$ 10,99; Tenda Atacado R$ 8,49.",
+  "cotacoes": [
+   {
+    "loja": "Imigrantes Bebidas",
+    "preco": 10.99,
+    "url": "https://www.imigrantesbebidas.com.br/refrigerante-guarana-antarctica-2l"
+   },
+   {
+    "loja": "Tenda Atacado",
+    "preco": 8.49,
+    "url": "https://tendaatacado.com.br/produto/refrigerante-guarana-antarctica-2l-618"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBN006",
+  "nome": "Refrigerante  Coca-cola zero lata 220ml",
+  "preco": 3.49,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/refrigerante-coca-cola-sem-acucar-lata-220ml | Tenda Atacado — https://tendaatacado.com.br/produto/refrigerante-coca-cola-sem-acucar-220ml",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Média de 2 cotações do mesmo produto (preço cheio): Imigrantes Bebidas R$ 3,69; Tenda Atacado R$ 3,29. Preço cheio usado no Imigrantes Bebidas; na data estava em oferta por R$ 3,19 (não usado).",
+  "cotacoes": [
+   {
+    "loja": "Imigrantes Bebidas",
+    "preco": 3.69,
+    "url": "https://www.imigrantesbebidas.com.br/refrigerante-coca-cola-sem-acucar-lata-220ml"
+   },
+   {
+    "loja": "Tenda Atacado",
+    "preco": 3.29,
+    "url": "https://tendaatacado.com.br/produto/refrigerante-coca-cola-sem-acucar-220ml"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBN007",
+  "nome": "Refrigerante  Coca-cola lata 220ml",
+  "preco": 3.49,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/refrigerante-coca-cola-lata-220ml | Tenda Atacado — https://tendaatacado.com.br/produto/refrigerante-original-coca-cola-lata-220ml",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Média de 2 cotações do mesmo produto (preço cheio): Imigrantes Bebidas R$ 3,69; Tenda Atacado R$ 3,29. Preço cheio usado no Imigrantes Bebidas; na data estava em oferta por R$ 3,19 (não usado).",
+  "cotacoes": [
+   {
+    "loja": "Imigrantes Bebidas",
+    "preco": 3.69,
+    "url": "https://www.imigrantesbebidas.com.br/refrigerante-coca-cola-lata-220ml"
+   },
+   {
+    "loja": "Tenda Atacado",
+    "preco": 3.29,
+    "url": "https://tendaatacado.com.br/produto/refrigerante-original-coca-cola-lata-220ml"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBN008",
+  "nome": "Refrigerante Coca-cola zero Pet 2l",
+  "preco": 13.99,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/refrigerante-coca-cola-sem-acucar-2l",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Preço cheio usado; na data estava em oferta por R$ 10,99 (não usado)."
+ },
+ {
+  "codigo": "MPBN009",
+  "nome": "Refrigerante Coca-cola Pet 2l",
+  "preco": 13.24,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/refrigerante-coca-cola-2l | Tenda Atacado — https://tendaatacado.com.br/produto/refrigerante-coca-cola-original-garrafa-2l",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Média de 2 cotações do mesmo produto (preço cheio): Imigrantes Bebidas R$ 13,99; Tenda Atacado R$ 12,49. Preço cheio usado no Imigrantes Bebidas; na data estava em oferta por R$ 10,99 (não usado).",
+  "cotacoes": [
+   {
+    "loja": "Imigrantes Bebidas",
+    "preco": 13.99,
+    "url": "https://www.imigrantesbebidas.com.br/refrigerante-coca-cola-2l"
+   },
+   {
+    "loja": "Tenda Atacado",
+    "preco": 12.49,
+    "url": "https://tendaatacado.com.br/produto/refrigerante-coca-cola-original-garrafa-2l"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBN010",
+  "nome": "Água Mineral s/ Gás Pet 1,5l (Minalba)",
+  "preco": 4.42,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/agua-mineral-minalba-sem-gas-1-5l | Tenda Atacado — https://tendaatacado.com.br/produto/agua-mineral-sem-gas-1-5l-minalba-1091",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Média de 2 cotações do mesmo produto (preço cheio): Imigrantes Bebidas R$ 4,49; Tenda Atacado R$ 4,35.",
+  "cotacoes": [
+   {
+    "loja": "Imigrantes Bebidas",
+    "preco": 4.49,
+    "url": "https://www.imigrantesbebidas.com.br/agua-mineral-minalba-sem-gas-1-5l"
+   },
+   {
+    "loja": "Tenda Atacado",
+    "preco": 4.35,
+    "url": "https://tendaatacado.com.br/produto/agua-mineral-sem-gas-1-5l-minalba-1091"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBN011",
+  "nome": "Água Mineral s/ Gás Pet 300ml (Lindoya Speciali)",
+  "preco": 2.29,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/agua-mineral-lindoya-verao-speciali-sem-gas-300ml",
+  "data": "2026-10-13",
+  "confianca": "alta"
+ },
+ {
+  "codigo": "MPBN012",
+  "nome": "Chá Ice tea limão Pet 450ml",
+  "preco": 5.29,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/cha-ice-tea-leao-limao-450ml",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Ice Tea Leão."
+ },
+ {
+  "codigo": "MPBN014",
+  "nome": "Água Mineral s/ Gás Vidro 300ml (Minalba prêmium)",
+  "preco": 6.39,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/agua-mineral-minalba-premium-sem-gas-vidro-300ml",
+  "data": "2026-10-13",
+  "confianca": "alta"
+ },
+ {
+  "codigo": "MPBN015",
+  "nome": "Refrigerante Soda Lata 350ml",
+  "preco": 3.99,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/refrigerante-soda-limonada-antarctica-lata-350ml",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Soda Limonada Antarctica."
+ },
+ {
+  "codigo": "MPBN016",
+  "nome": "Suco Del Valle laranja 1l",
+  "preco": 13.99,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/nectar-de-laranja-del-valle-1l",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Néctar Del Valle 1 L (a linha Del Valle Frut 1 L custa R$ 8,99 e o 100% suco, R$ 24,99)."
+ },
+ {
+  "codigo": "MPBN017",
+  "nome": "Suco Del Valle uva 1l",
+  "preco": 13.99,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/nectar-de-uva-del-valle-1l",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Néctar Del Valle 1 L (a linha Del Valle Frut 1 L custa R$ 8,99)."
+ },
+ {
+  "codigo": "MPBN018",
+  "nome": "Energético Red bull Lata 473ml",
+  "preco": 21.99,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/energetico-red-bull-lata-473ml",
+  "data": "2026-10-13",
+  "confianca": "alta"
+ },
+ {
+  "codigo": "MPBN019",
+  "nome": "Energético Red bull Melancia Lata 250ml",
+  "preco": 10.99,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/energetico-red-bull-summer-edition-melancia-250ml",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Preço cheio usado; na data estava em oferta por R$ 9,49 (não usado)."
+ },
+ {
+  "codigo": "MPBN020",
+  "nome": "Energético Red bull zero 250ml",
+  "preco": 10.99,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/energetico-red-bull-zero-250ml",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Preço cheio usado; na data estava em oferta por R$ 9,49 (não usado)."
+ },
+ {
+  "codigo": "MPBN021",
+  "nome": "Energético Red bull tropical 250ml",
+  "preco": 10.99,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/energetico-red-bull-energy-drink-tropical-250ml",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Preço cheio usado; na data estava em oferta por R$ 9,49 (não usado)."
+ },
+ {
+  "codigo": "MPBN022",
+  "nome": "Energético Red bull 250ml",
+  "preco": 10.99,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/energetico-red-bull-energy-drink-250ml",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Preço cheio usado; na data estava em oferta por R$ 9,49 (não usado)."
+ },
+ {
+  "codigo": "MPBN023",
+  "nome": "Cerveja Heineken Zero Lata 350 ml",
+  "preco": 6.34,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/cerveja-heineken-0-0-alcool-lata-350ml | Tenda Atacado — https://tendaatacado.com.br/produto/cerveja-heineken-zero-lata-350ml",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Média de 2 cotações do mesmo produto (preço cheio): Imigrantes Bebidas R$ 6,89; Tenda Atacado R$ 5,79.",
+  "cotacoes": [
+   {
+    "loja": "Imigrantes Bebidas",
+    "preco": 6.89,
+    "url": "https://www.imigrantesbebidas.com.br/cerveja-heineken-0-0-alcool-lata-350ml"
+   },
+   {
+    "loja": "Tenda Atacado",
+    "preco": 5.79,
+    "url": "https://tendaatacado.com.br/produto/cerveja-heineken-zero-lata-350ml"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBN024",
+  "nome": "Água tônica St Pierre sugar free lata 270ml",
+  "preco": 5.99,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/agua-tonica-st-pierre-sugar-free-lata-270ml",
+  "data": "2026-10-13",
+  "confianca": "alta"
+ },
+ {
+  "codigo": "MPBN026",
+  "nome": "Água tônica antartica Lata 350ml",
+  "preco": 3.99,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/agua-tonica-antarctica-lata-350ml | Tenda Atacado — https://tendaatacado.com.br/produto/agua-tonica-antarctica-350ml-616",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Média de 2 cotações do mesmo produto (preço cheio): Imigrantes Bebidas R$ 3,99; Tenda Atacado R$ 3,99.",
+  "cotacoes": [
+   {
+    "loja": "Imigrantes Bebidas",
+    "preco": 3.99,
+    "url": "https://www.imigrantesbebidas.com.br/agua-tonica-antarctica-lata-350ml"
+   },
+   {
+    "loja": "Tenda Atacado",
+    "preco": 3.99,
+    "url": "https://tendaatacado.com.br/produto/agua-tonica-antarctica-350ml-616"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBN027",
+  "nome": "Água Mineral S/ Gás 350ml (Acquissima)",
+  "preco": 2.69,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/agua-mineral-acquissima-personnalite-sem-gas-lata-350ml",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Acquissima sem gás em lata 350 ml (o item não diz a embalagem)."
+ },
+ {
+  "codigo": "MPBN032",
+  "nome": "Suco de laranja 1,3l Pet (Natural One)",
+  "preco": 22.99,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/suco-de-laranja-the-natural-one-1-3l",
+  "data": "2026-10-13",
+  "confianca": "alta"
+ },
+ {
+  "codigo": "MPBN036",
+  "nome": "Água Mineral s/ Gás lata 310ml (Minalba)",
+  "preco": 4.99,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/agua-mineral-natural-minalba-sem-gas-lata-310ml",
+  "data": "2026-10-13",
+  "confianca": "alta"
+ },
+ {
+  "codigo": "MPBN037",
+  "nome": "Água Mineral c/ gás lata 310ml (Minalba)",
+  "preco": 5.69,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/agua-mineral-natural-minalba-com-gas-lata-310ml",
+  "data": "2026-10-13",
+  "confianca": "alta"
+ },
+ {
+  "codigo": "MPBN038",
+  "nome": "Refrigerante Sprite Lata 350ml",
+  "preco": 4.39,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/refrigerante-sprite-lata-350ml | Tenda Atacado — https://tendaatacado.com.br/produto/refrigerante-sabor-limao-sprite-350ml-827",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Média de 2 cotações do mesmo produto (preço cheio): Imigrantes Bebidas R$ 4,69; Tenda Atacado R$ 4,09.",
+  "cotacoes": [
+   {
+    "loja": "Imigrantes Bebidas",
+    "preco": 4.69,
+    "url": "https://www.imigrantesbebidas.com.br/refrigerante-sprite-lata-350ml"
+   },
+   {
+    "loja": "Tenda Atacado",
+    "preco": 4.09,
+    "url": "https://tendaatacado.com.br/produto/refrigerante-sabor-limao-sprite-350ml-827"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBN039",
+  "nome": "Refrigerante Sprite Zero Lata 350ml",
+  "preco": 4.39,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/refrigerante-sprite-de-limao-sem-acucar-lata-350ml | Tenda Atacado — https://tendaatacado.com.br/produto/refrigerante-limao-sem-acucar-spotlight-xama-sprite-350ml",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Média de 2 cotações do mesmo produto (preço cheio): Imigrantes Bebidas R$ 4,69; Tenda Atacado R$ 4,09.",
+  "cotacoes": [
+   {
+    "loja": "Imigrantes Bebidas",
+    "preco": 4.69,
+    "url": "https://www.imigrantesbebidas.com.br/refrigerante-sprite-de-limao-sem-acucar-lata-350ml"
+   },
+   {
+    "loja": "Tenda Atacado",
+    "preco": 4.09,
+    "url": "https://tendaatacado.com.br/produto/refrigerante-limao-sem-acucar-spotlight-xama-sprite-350ml"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBN040",
+  "nome": "Água Mineral c/ Gás gás 1,5l (Minalba)",
+  "preco": 4.49,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/agua-mineral-minalba-com-gas-1-5l | Tenda Atacado — https://tendaatacado.com.br/produto/agua-mineral-com-gas-minalba-1-5l-6150",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Média de 2 cotações do mesmo produto (preço cheio): Imigrantes Bebidas R$ 4,79; Tenda Atacado R$ 4,19.",
+  "cotacoes": [
+   {
+    "loja": "Imigrantes Bebidas",
+    "preco": 4.79,
+    "url": "https://www.imigrantesbebidas.com.br/agua-mineral-minalba-com-gas-1-5l"
+   },
+   {
+    "loja": "Tenda Atacado",
+    "preco": 4.19,
+    "url": "https://tendaatacado.com.br/produto/agua-mineral-com-gas-minalba-1-5l-6150"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBN041",
+  "nome": "Água Mineral c/ gás 1,5l (Acquissima)",
+  "preco": 5.49,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/agua-mineral-acquissima-passion-com-gas-1-5-l",
+  "data": "2026-10-13",
+  "confianca": "alta"
+ },
+ {
+  "codigo": "MPBN042",
+  "nome": "Chá Ice tea pêssego Pet 450ml",
+  "preco": 5.39,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/cha-ice-tea-leao-pessego-450ml | Tenda Atacado — https://tendaatacado.com.br/produto/cha-ice-tea-limao-leao-450ml-24719",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Ice Tea Leão. Média de 2 cotações do mesmo produto (preço cheio): Imigrantes Bebidas R$ 5,29; Tenda Atacado R$ 5,49.",
+  "cotacoes": [
+   {
+    "loja": "Imigrantes Bebidas",
+    "preco": 5.29,
+    "url": "https://www.imigrantesbebidas.com.br/cha-ice-tea-leao-pessego-450ml"
+   },
+   {
+    "loja": "Tenda Atacado",
+    "preco": 5.49,
+    "url": "https://tendaatacado.com.br/produto/cha-ice-tea-limao-leao-450ml-24719"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBN044",
+  "nome": "Refrigerante Guaraná Zero Pet 2l",
+  "preco": 9.74,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/refrigerante-guarana-antarctica-sem-acucares-2l | Tenda Atacado — https://tendaatacado.com.br/produto/refrigerante-guarana-diet-antarctica-2l-620",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Guaraná Antarctica. Média de 2 cotações do mesmo produto (preço cheio): Imigrantes Bebidas R$ 10,99; Tenda Atacado R$ 8,49.",
+  "cotacoes": [
+   {
+    "loja": "Imigrantes Bebidas",
+    "preco": 10.99,
+    "url": "https://www.imigrantesbebidas.com.br/refrigerante-guarana-antarctica-sem-acucares-2l"
+   },
+   {
+    "loja": "Tenda Atacado",
+    "preco": 8.49,
+    "url": "https://tendaatacado.com.br/produto/refrigerante-guarana-diet-antarctica-2l-620"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBN045",
+  "nome": "Água Mineral c/ Gás Pet 1,5l (Pouso Alto)",
+  "preco": 3.62,
+  "unidade": "und",
+  "fonte": "Sonda Delivery — https://www.sondadelivery.com.br/delivery/produto/agua-mineral-com-gas-pouso-alto-15-litros/1000031102",
+  "data": "2026-10-13",
+  "confianca": "alta"
+ },
+ {
+  "codigo": "MPBN054",
+  "nome": "Água Mineral c/ gás 300ml (Lindoya Speciali)",
+  "preco": 2.49,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/agua-mineral-lindoya-verao-speciali-com-gas-300ml",
+  "data": "2026-10-13",
+  "confianca": "alta"
+ },
+ {
+  "codigo": "MPBN055",
+  "nome": "Refrigernte Guaraná poty Pet 2l",
+  "preco": 6.19,
+  "unidade": "und",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/refrigerante-guarana-poty-2l",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Preço unitário; a partir de 3 unidades sai por R$ 5,69."
+ },
+ {
+  "codigo": "MPBN056",
+  "nome": "Refrigerante Roller Cola Pet 2l",
+  "preco": 9.01,
+  "unidade": "und",
+  "fonte": "Sonda Delivery — https://www.sondadelivery.com.br/delivery/produto/refrigerante-cola-roller-pet-2-litros/1000007041",
+  "data": "2026-10-13",
+  "confianca": "alta"
+ },
+ {
+  "codigo": "MPBN059",
+  "nome": "Suco de laranja 1,7l Pet (Natural One)",
+  "preco": 21.9,
+  "unidade": "und",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/suco-natural-one-de-laranja-1-7l",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "A mesma loja lista também o \"Suco Integral Laranja Refrigerado Natural One 1,7 L\" a R$ 15,99."
+ },
+ {
+  "codigo": "MPBN062",
+  "nome": "Água Mineral c/ gás Lata 350ml (Acquíssima)",
+  "preco": 2.99,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/agua-mineral-acquissima-passion-com-gas-lata-350ml",
+  "data": "2026-10-13",
+  "confianca": "alta"
+ },
+ {
+  "codigo": "MPBN064",
+  "nome": "Chá Ice tea limão Pet 1,5l",
+  "preco": 9.99,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/cha-ice-tea-leao-limao-1-5l",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Ice Tea Leão."
+ },
+ {
+  "codigo": "MPBN066",
+  "nome": "Refrigerante Pepsi lata 350ml",
+  "preco": 3.84,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/refrigerante-pepsi-lata-350ml | Tenda Atacado — https://tendaatacado.com.br/produto/refrigerante-pepsi-350ml-423",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Média de 2 cotações do mesmo produto (preço cheio): Imigrantes Bebidas R$ 3,99; Tenda Atacado R$ 3,69.",
+  "cotacoes": [
+   {
+    "loja": "Imigrantes Bebidas",
+    "preco": 3.99,
+    "url": "https://www.imigrantesbebidas.com.br/refrigerante-pepsi-lata-350ml"
+   },
+   {
+    "loja": "Tenda Atacado",
+    "preco": 3.69,
+    "url": "https://tendaatacado.com.br/produto/refrigerante-pepsi-350ml-423"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBN067",
+  "nome": "Refrigerante Pepsi zero lata 350ml",
+  "preco": 3.84,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/refrigerante-pepsi-black-sem-acucares-lata-350ml | Tenda Atacado — https://tendaatacado.com.br/produto/refrigerante-pepsi-black-sem-acucar-350ml-lata",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Pepsi Black (sem açúcares). Média de 2 cotações do mesmo produto (preço cheio): Imigrantes Bebidas R$ 3,99; Tenda Atacado R$ 3,69.",
+  "cotacoes": [
+   {
+    "loja": "Imigrantes Bebidas",
+    "preco": 3.99,
+    "url": "https://www.imigrantesbebidas.com.br/refrigerante-pepsi-black-sem-acucares-lata-350ml"
+   },
+   {
+    "loja": "Tenda Atacado",
+    "preco": 3.69,
+    "url": "https://tendaatacado.com.br/produto/refrigerante-pepsi-black-sem-acucar-350ml-lata"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBN068",
+  "nome": "Gelo Britado",
+  "preco": 21.99,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/gelo-triturado-12-5kg",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "O item não informa o tamanho do saco; preço do saco de gelo triturado de 12,5 kg."
+ },
+ {
+  "codigo": "MPBN069",
+  "nome": "Bebida Vegetal Amendoa 1L (Silk)",
+  "preco": 19.46,
+  "unidade": "und",
+  "fonte": "Sonda Delivery — https://www.sondadelivery.com.br/delivery/produto/alimento-de-amendoas-silk-1-litro/1000031555",
+  "data": "2026-10-13",
+  "confianca": "alta"
+ },
+ {
+  "codigo": "MPBN071",
+  "nome": "Água Mineral s/ Gás  copo 200ml",
+  "preco": 1.69,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/agua-mineral-minalba-sem-gas-copo-200ml",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Item sem marca; preço do copo Minalba 200 ml (Lindoya Vida 200 ml sai por R$ 1,09)."
+ },
+ {
+  "codigo": "MPBN075",
+  "nome": "Água Mineral c/ Gás pet 1,250 ml Specialy",
+  "preco": 4.89,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/agua-mineral-lindoya-verao-com-gas-1-25l",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Lindoya Verão com gás 1,25 L."
+ },
+ {
+  "codigo": "MPBN078",
+  "nome": "Matte Limão",
+  "preco": 6.86,
+  "unidade": "L",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/cha-matte-leao-limao-1-5l",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Matte Leão Limão 1,5 L a R$ 10,29 (convertido para litro)."
+ },
+ {
+  "codigo": "MPBN080",
+  "nome": "Suco de Laranja 200ml (Caixinha)",
+  "preco": 3.59,
+  "unidade": "und",
+  "fonte": "St Marche — https://marche.com.br/products/suco-de-laranja-vigor-200ml",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Item sem marca; preço do suco de laranja Vigor 200 ml."
+ },
+ {
+  "codigo": "MPBN081",
+  "nome": "Suco de Manga 200ml (Caixinha)",
+  "preco": 5.38,
+  "unidade": "und",
+  "fonte": "Sonda Delivery — https://www.sondadelivery.com.br/delivery/produto/suco-organico-manga-native-200ml/1000007817",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Item sem marca; só achei o suco de manga orgânico Native 200 ml (linha mais cara)."
+ },
+ {
+  "codigo": "MPBN082",
+  "nome": "Suco de Uva 200ml (Caixinha)",
+  "preco": 1.89,
+  "unidade": "und",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/nectar-de-uva-maguary-200ml",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Item sem marca; néctar Maguary 200 ml."
+ },
+ {
+  "codigo": "MPBN083",
+  "nome": "Suco de Maracujá 200ml (Caixinha)",
+  "preco": 1.89,
+  "unidade": "und",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/nectar-de-maracuja-maguary-200ml-20695",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Item sem marca; néctar Maguary 200 ml."
+ },
+ {
+  "codigo": "MPBN084",
+  "nome": "Suco de Abacaxi 200ml (Caixinha)",
+  "preco": 3.19,
+  "unidade": "und",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/bebida-mista-sabor-abacaxi-kapo-200ml-28252",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Item sem marca; só achei a bebida mista de abacaxi Kapo 200 ml."
+ },
+ {
+  "codigo": "MPBN085",
+  "nome": "Leite de Aveia",
+  "preco": 9.89,
+  "unidade": "L",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/bebida-vegetal-aveia-jussara-1l",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Item sem marca; bebida vegetal de aveia Jussara 1 L (Nude 1 L sai por R$ 19,99 no Sonda)."
+ },
+ {
+  "codigo": "MPBN090",
+  "nome": "Chá Ice tea de Pêssego Pet 1,5l",
+  "preco": 8.99,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/cha-ice-tea-leao-pessego-1-5l | Tenda Atacado — https://tendaatacado.com.br/produto/cha-preto-ice-tea-pessego-leao-1-5l",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Ice Tea Leão. Média de 2 cotações do mesmo produto (preço cheio): Imigrantes Bebidas R$ 9,99; Tenda Atacado R$ 7,99.",
+  "cotacoes": [
+   {
+    "loja": "Imigrantes Bebidas",
+    "preco": 9.99,
+    "url": "https://www.imigrantesbebidas.com.br/cha-ice-tea-leao-pessego-1-5l"
+   },
+   {
+    "loja": "Tenda Atacado",
+    "preco": 7.99,
+    "url": "https://tendaatacado.com.br/produto/cha-preto-ice-tea-pessego-leao-1-5l"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBN091",
+  "nome": "Água Mineral s/ Gás Pet 300ml (Lindoya Tradicional)",
+  "preco": 1.99,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/agua-mineral-lindoya-verao-sem-gas-300ml",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Lindoya Verão sem gás 300 ml."
+ },
+ {
+  "codigo": "MPBN092",
+  "nome": "Água Mineral s/ Gás Pet 240ml (Lindoya Tradicional)",
+  "preco": 1.49,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/agua-mineral-lindoya-verao-sense-sem-gas-240ml",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Lindoya Verão Sense sem gás 240 ml."
+ },
+ {
+  "codigo": "MPBN093",
+  "nome": "Água Mineral s/ Gás 310ml Lata",
+  "preco": 4.99,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/agua-mineral-natural-minalba-sem-gas-lata-310ml",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Item sem marca; lata Minalba 310 ml."
+ },
+ {
+  "codigo": "MPBN094",
+  "nome": "Água Mineral c/ Gás 310ml Lata",
+  "preco": 5.69,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/agua-mineral-natural-minalba-com-gas-lata-310ml",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Item sem marca; lata Minalba 310 ml."
+ },
+ {
+  "codigo": "MPBN095",
+  "nome": "Isotônico 500ml",
+  "preco": 5.84,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/isotonico-gatorade-limao-pet-500-ml | Tenda Atacado — https://tendaatacado.com.br/produto/isotonico-sabor-limao-gatorade-500ml-5908",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Item sem marca; Gatorade 500 ml. Média de 2 cotações do mesmo produto (preço cheio): Imigrantes Bebidas R$ 5,99; Tenda Atacado R$ 5,69.",
+  "cotacoes": [
+   {
+    "loja": "Imigrantes Bebidas",
+    "preco": 5.99,
+    "url": "https://www.imigrantesbebidas.com.br/isotonico-gatorade-limao-pet-500-ml"
+   },
+   {
+    "loja": "Tenda Atacado",
+    "preco": 5.69,
+    "url": "https://tendaatacado.com.br/produto/isotonico-sabor-limao-gatorade-500ml-5908"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBN096",
+  "nome": "Água com gás vidro 250ml",
+  "preco": 12.87,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/agua-mineral-san-pellegrino-com-gas-250ml | Sonda Delivery — https://www.sondadelivery.com.br/delivery/produto/agua-mineral-com-gas-san-pellegrino-250ml/1000007499",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Item sem marca; San Pellegrino com gás, vidro 250 ml. Média de 2 cotações do mesmo produto (preço cheio): Imigrantes Bebidas R$ 12,99; Sonda Delivery R$ 12,75.",
+  "cotacoes": [
+   {
+    "loja": "Imigrantes Bebidas",
+    "preco": 12.99,
+    "url": "https://www.imigrantesbebidas.com.br/agua-mineral-san-pellegrino-com-gas-250ml"
+   },
+   {
+    "loja": "Sonda Delivery",
+    "preco": 12.75,
+    "url": "https://www.sondadelivery.com.br/delivery/produto/agua-mineral-com-gas-san-pellegrino-250ml/1000007499"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBN102",
+  "nome": "Suco Cramberry 1L",
+  "preco": 10.54,
+  "unidade": "L",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/suco-natural-de-cranberry-one-fresh-900ml | Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/nectar-de-cranberry-fresh-the-natural-one-900ml",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Néctar de cranberry Natural One Fresh 900 ml a R$ 6,99 (é néctar, não suco integral); convertido para litro. Média de 2 cotações do mesmo produto (preço cheio): Tenda Atacado R$ 6,99; Imigrantes Bebidas R$ 11,99.",
+  "cotacoes": [
+   {
+    "loja": "Tenda Atacado",
+    "preco": 6.99,
+    "url": "https://tendaatacado.com.br/produto/suco-natural-de-cranberry-one-fresh-900ml"
+   },
+   {
+    "loja": "Imigrantes Bebidas",
+    "preco": 11.99,
+    "url": "https://www.imigrantesbebidas.com.br/nectar-de-cranberry-fresh-the-natural-one-900ml"
+   }
+  ]
+ },
+ {
+  "codigo": "MPBN107",
+  "nome": "Schweppes Ginger Ale 220ml",
+  "preco": 3.39,
+  "unidade": "und",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/refrigerante-schweppes-ginger-ale-lata-220ml",
+  "data": "2026-10-13",
+  "confianca": "alta"
+ },
+ {
+  "codigo": "MPBN108",
+  "nome": "Suco 200ml (Caixinha) - Sortido",
+  "preco": 1.89,
+  "unidade": "und",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/nectar-de-uva-maguary-200ml",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Item sem marca; néctar Maguary 200 ml (vários sabores no mesmo preço)."
+ },
+ {
+  "codigo": "MPDG052",
+  "nome": "Achocolatado  Líquido 1L (Danete / Nescau / Toddy)",
+  "preco": 16.6,
+  "unidade": "L",
+  "fonte": "Sonda Delivery — https://www.sondadelivery.com.br/delivery/produto/bebida-lactea-nescau-1-litro/1000007065",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Bebida láctea Nescau 1 L."
+ },
+ {
+  "codigo": "MPDG096",
+  "nome": "Leite de amêndoas",
+  "preco": 18.49,
+  "unidade": "L",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/leite-de-amendoas-original-almond-breeze-1l-31421",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Item sem marca; Almond Breeze 1 L (Jussara 1 L sai por R$ 9,89 na mesma loja)."
+ },
+ {
+  "codigo": "MPDG097",
+  "nome": "Leite de coco",
+  "preco": 23.9,
+  "unidade": "L",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/leite-de-coco-sococo-1l",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Item sem marca; Sococo 1 L."
+ },
+ {
+  "codigo": "MPDG098",
+  "nome": "Leite integral",
+  "preco": 5.69,
+  "unidade": "L",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/leite-integral-piracanjuba-1l-27748",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Item sem marca; Piracanjuba 1 L (a partir de 6 unidades, R$ 5,49)."
+ },
+ {
+  "codigo": "MPDG103",
+  "nome": "Maguary concentrado de caju",
+  "preco": 3.99,
+  "unidade": "und",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/suco-concentrado-de-caju-maguary-500ml-1051",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Garrafa de 500 ml (o item não informa o tamanho)."
+ },
+ {
+  "codigo": "MPDG235",
+  "nome": "Leite zero lactose",
+  "preco": 5.99,
+  "unidade": "L",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/leite-desnatado-zero-lactose-italac-1l",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Item sem marca; Italac desnatado zero lactose 1 L."
+ },
+ {
+  "codigo": "MPDG335",
+  "nome": "Maguary abacaxi",
+  "preco": 11.8,
+  "unidade": "L",
+  "fonte": "Atacadão — https://secure.atacadao.com.br/suco-concentrado-maguary-abacaxi-9128/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Interpretado como suco concentrado Maguary de abacaxi 500 ml (R$ 5,90), convertido para litro. O néctar pronto Maguary 1 L custa R$ 5,49 no Tenda."
+ },
+ {
+  "codigo": "MPDG336",
+  "nome": "Suco del valle manga",
+  "preco": 10.77,
+  "unidade": "und",
+  "fonte": "Sonda Delivery — https://www.sondadelivery.com.br/delivery/produto/nectar-manga-del-valle-1l/1000045927",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Néctar Del Valle manga 1 L (o item não informa o tamanho)."
+ },
+ {
+  "codigo": "MPDG337",
+  "nome": "Água de coco",
+  "preco": 13.89,
+  "unidade": "L",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/agua-de-coco-kerococo-1l | Tenda Atacado — https://tendaatacado.com.br/produto/agua-de-coco-kero-coco-1l | St Marche — https://marche.com.br/products/agua-de-coco-kero-coco-esterilizada-caixa-1-litro",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Item sem marca; Kero Coco 1 L. Média de 3 cotações do mesmo produto (preço cheio): Imigrantes Bebidas R$ 17,99; Tenda Atacado R$ 10,79; St Marche R$ 12,90. Preço cheio usado no Imigrantes Bebidas; na data estava em oferta por R$ 14,99 (não usado).",
+  "cotacoes": [
+   {
+    "loja": "Imigrantes Bebidas",
+    "preco": 17.99,
+    "url": "https://www.imigrantesbebidas.com.br/agua-de-coco-kerococo-1l"
+   },
+   {
+    "loja": "Tenda Atacado",
+    "preco": 10.79,
+    "url": "https://tendaatacado.com.br/produto/agua-de-coco-kero-coco-1l"
+   },
+   {
+    "loja": "St Marche",
+    "preco": 12.9,
+    "url": "https://marche.com.br/products/agua-de-coco-kero-coco-esterilizada-caixa-1-litro"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG519",
+  "nome": "Leite de Soja",
+  "preco": 12.53,
+  "unidade": "L",
+  "fonte": "Sonda Delivery — https://www.sondadelivery.com.br/delivery/produto/bebida-a-base-de-soja-original-ades-1l/1000000425",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Item sem marca; Ades Original 1 L."
+ },
+ {
+  "codigo": "MPHF186",
+  "nome": "Curaçao Blue",
+  "preco": 94.43,
+  "unidade": "L",
+  "fonte": "Imigrantes Bebidas — https://www.imigrantesbebidas.com.br/licor-stock-curacau-blue-720ml",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Licor Stock Curaçau Blue 720 ml a R$ 67,99, convertido para litro."
+ }
+]

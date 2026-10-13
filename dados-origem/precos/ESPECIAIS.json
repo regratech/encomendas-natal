@@ -1,0 +1,423 @@
+[
+ {
+  "codigo": "MPCG230",
+  "nome": "Neutro Água",
+  "preco": 22.29,
+  "unidade": "kg",
+  "fonte": "Doce Malu - https://www.docemalu.com.br/liga-neutra-para-sorvete-1kg---selecta-18112/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Produto cotado: Liga Neutra para Sorvete 1kg - Selecta a R$ 22,29 (preço cheio). Liga neutra (estabilizante de sorvete) Selecta; o \"neutro água\" profissional de gelateria não foi encontrado.",
+  "cotacoes": [
+   {
+    "loja": "Doce Malu",
+    "preco": 22.29,
+    "url": "https://www.docemalu.com.br/liga-neutra-para-sorvete-1kg---selecta-18112/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG194",
+  "nome": "bubbaloo Rosa Chiclete",
+  "preco": 55.97,
+  "unidade": "kg",
+  "fonte": "Doce Malu - https://www.docemalu.com.br/chiclete-bubbaloo-morango-c-60---adams-2022/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Chiclete Bubbaloo Morango c/60 - Adams a R$ 16,79 (preço cheio). Oferta: Doce Malu estava em oferta a R$ 15,78; usado o preço cheio R$ 16,79. Caixa com cerca de 60 unidades, 300 g declarados na página.",
+  "cotacoes": [
+   {
+    "loja": "Doce Malu",
+    "preco": 55.97,
+    "url": "https://www.docemalu.com.br/chiclete-bubbaloo-morango-c-60---adams-2022/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG395",
+  "nome": "Whey de Chocolate Belga Pura Vida",
+  "preco": 521,
+  "unidade": "kg",
+  "fonte": "Mundo Verde - https://www.mundoverde.com.br/950000188042_grassfed_whey_protein_chocolate_belga_puravida_450g/p ; Varanda Frutas - https://www.varanda.com.br/whey-protein-grassfed-chocolate-belga-puravida-450g-7898581076742/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Grassfed Whey Protein Chocolate Belga Puravida 450g; média dos preços cheios de 2 lojas (embalagem R$ 234,45). Oferta: Mundo Verde estava em oferta a R$ 199,40; usado o preço cheio R$ 209,90.",
+  "cotacoes": [
+   {
+    "loja": "Mundo Verde",
+    "preco": 466.44,
+    "url": "https://www.mundoverde.com.br/950000188042_grassfed_whey_protein_chocolate_belga_puravida_450g/p"
+   },
+   {
+    "loja": "Varanda Frutas",
+    "preco": 575.56,
+    "url": "https://www.varanda.com.br/whey-protein-grassfed-chocolate-belga-puravida-450g-7898581076742/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG404",
+  "nome": "Clara pasteurizada",
+  "preco": 26.98,
+  "unidade": "kg",
+  "fonte": "Mambo - https://www.mambo.com.br/clara-de-ovo-pasteurizada-resfriada-raiar-1kg/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Clara de Ovo Pasteurizada Resfriada Raiar 1kg a R$ 26,98 (preço cheio).",
+  "cotacoes": [
+   {
+    "loja": "Mambo",
+    "preco": 26.98,
+    "url": "https://www.mambo.com.br/clara-de-ovo-pasteurizada-resfriada-raiar-1kg/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG482",
+  "nome": "Bombom Sonho de Valsa c/50",
+  "preco": 71.45,
+  "unidade": "und",
+  "fonte": "Loja Santo Antonio - https://www.lojasantoantonio.com.br/160367-bombom-sonho-de-valsa-1kg-mondelez/p ; Varanda Frutas - https://www.varanda.com.br/bombom-sonho-de-valsa-lacta-1kg-7896019602006/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Bombom Sonho de Valsa 1kg LACTA; média dos preços cheios de 2 lojas (embalagem R$ 71,45). Oferta: Varanda Frutas estava em oferta a R$ 69,90; usado o preço cheio R$ 79,90. Preço do pacote de 1 kg; a página não declara a contagem (a lista indica pacote c/50).",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antonio",
+    "preco": 62.99,
+    "url": "https://www.lojasantoantonio.com.br/160367-bombom-sonho-de-valsa-1kg-mondelez/p"
+   },
+   {
+    "loja": "Varanda Frutas",
+    "preco": 79.9,
+    "url": "https://www.varanda.com.br/bombom-sonho-de-valsa-lacta-1kg-7896019602006/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPDG483",
+  "nome": "Bombom Ouro Branco c/50",
+  "preco": 71.99,
+  "unidade": "und",
+  "fonte": "Loja Santo Antonio - https://www.lojasantoantonio.com.br/160346-chocolate-bombom-ouro-branco-1kg-mondelez/p ; Varanda Frutas - https://www.varanda.com.br/bombom-ouro-branco-lacta-1kg-7896019602105/p ; Doce Malu - https://www.docemalu.com.br/bombom-ouro-branco-1kg---lacta-5048/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Chocolate Bombom Ouro Branco 1kg LACTA; média dos preços cheios de 3 lojas (embalagem R$ 71,99). Oferta: Varanda Frutas estava em oferta a R$ 69,90; usado o preço cheio R$ 79,90. Preço do pacote de 1 kg; a página não declara a contagem (a lista indica pacote c/50).",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antonio",
+    "preco": 62.99,
+    "url": "https://www.lojasantoantonio.com.br/160346-chocolate-bombom-ouro-branco-1kg-mondelez/p"
+   },
+   {
+    "loja": "Varanda Frutas",
+    "preco": 79.9,
+    "url": "https://www.varanda.com.br/bombom-ouro-branco-lacta-1kg-7896019602105/p"
+   },
+   {
+    "loja": "Doce Malu",
+    "preco": 73.09,
+    "url": "https://www.docemalu.com.br/bombom-ouro-branco-1kg---lacta-5048/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPIP002",
+  "nome": "Agar agar",
+  "preco": 978.88,
+  "unidade": "kg",
+  "fonte": "Gastronomy Lab - https://loja.gastronomylab.com/produtos/agar-agar1/",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Agar Agar 1kg a R$ 978,88 (preço cheio). Embalagem de 1 kg.",
+  "cotacoes": [
+   {
+    "loja": "Gastronomy Lab",
+    "preco": 978.88,
+    "url": "https://loja.gastronomylab.com/produtos/agar-agar1/"
+   }
+  ]
+ },
+ {
+  "codigo": "MPIP004",
+  "nome": "Algin",
+  "preco": 857.8,
+  "unidade": "kg",
+  "fonte": "Gastronomy Lab - https://loja.gastronomylab.com/produtos/alginato-de-sodio1/",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Alginato de Sódio 1kg a R$ 857,80 (preço cheio). Alginato de sódio genérico, embalagem de 1 kg (\"Algin\" é a marca Texturas).",
+  "cotacoes": [
+   {
+    "loja": "Gastronomy Lab",
+    "preco": 857.8,
+    "url": "https://loja.gastronomylab.com/produtos/alginato-de-sodio1/"
+   }
+  ]
+ },
+ {
+  "codigo": "MPIP008",
+  "nome": "Blue Calm Pura Vida",
+  "preco": 628.29,
+  "unidade": "kg",
+  "fonte": "Mundo Verde - https://www.mundoverde.com.br/blue-calm-limao-e-maracuja-puravida-350g/p ; Varanda Frutas - https://www.varanda.com.br/blue-calm-limao-e-maracuja-puravida-350g-7898581075134/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Blue Calm Limão e Maracujá Puravida 350g; média dos preços cheios de 2 lojas (embalagem R$ 219,90). Sabor não especificado na lista; cotado limão e maracujá 350 g.",
+  "cotacoes": [
+   {
+    "loja": "Mundo Verde",
+    "preco": 628.29,
+    "url": "https://www.mundoverde.com.br/blue-calm-limao-e-maracuja-puravida-350g/p"
+   },
+   {
+    "loja": "Varanda Frutas",
+    "preco": 628.29,
+    "url": "https://www.varanda.com.br/blue-calm-limao-e-maracuja-puravida-350g-7898581075134/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPIP009",
+  "nome": "Collagen Protein Berries Silvestres Pura Vida",
+  "preco": 506.63,
+  "unidade": "kg",
+  "fonte": "Mundo Verde - https://www.mundoverde.com.br/collagen-protein-berries-silvestres-pct-450g-puravida/p ; Mambo - https://www.mambo.com.br/suplemento-collagen-protein-berries-silvestres-pura-vida-450g/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Collagen Protein Berries Silvestres Puravida 450g; média dos preços cheios de 2 lojas (embalagem R$ 227,99).",
+  "cotacoes": [
+   {
+    "loja": "Mundo Verde",
+    "preco": 444.42,
+    "url": "https://www.mundoverde.com.br/collagen-protein-berries-silvestres-pct-450g-puravida/p"
+   },
+   {
+    "loja": "Mambo",
+    "preco": 568.84,
+    "url": "https://www.mambo.com.br/suplemento-collagen-protein-berries-silvestres-pura-vida-450g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPIP010",
+  "nome": "Pectina",
+  "preco": 497.49,
+  "unidade": "kg",
+  "fonte": "Gastronomy Lab - https://loja.gastronomylab.com/produtos/pectina-citrica/",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Pectina Cítrica LM 1kg a R$ 497,49 (preço cheio). Pectina cítrica LM 1 kg; a pectina amarela HM custa R$ 699,00/kg. Tipo não especificado na lista.",
+  "cotacoes": [
+   {
+    "loja": "Gastronomy Lab",
+    "preco": 497.49,
+    "url": "https://loja.gastronomylab.com/produtos/pectina-citrica/"
+   }
+  ]
+ },
+ {
+  "codigo": "MPIP012",
+  "nome": "Whey Protein De Baunilha Pura Vida",
+  "preco": 531.11,
+  "unidade": "kg",
+  "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/whey-isolado-vanilla-pura-vida-450g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Whey Protein Isolado Vanilla Puravida 450g a R$ 239,00 (preço cheio). Versão isolada; a lista não diz se é isolado ou grassfed.",
+  "cotacoes": [
+   {
+    "loja": "Oba Hortifruti",
+    "preco": 531.11,
+    "url": "https://www.obahortifruti.com.br/whey-isolado-vanilla-pura-vida-450g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPIP014",
+  "nome": "Favo de Mel",
+  "preco": 45.98,
+  "unidade": "und",
+  "fonte": "Mambo - https://www.mambo.com.br/mel-favo-florada-silvestre-zen-260g/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Produto cotado: Mel Favo Florada Silvestre Zen 260g a R$ 45,98 (preço cheio). Embalagem de 260 g de mel em favo; tamanho da unidade não informado na lista.",
+  "cotacoes": [
+   {
+    "loja": "Mambo",
+    "preco": 45.98,
+    "url": "https://www.mambo.com.br/mel-favo-florada-silvestre-zen-260g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPIP016",
+  "nome": "Manteiga de Cacau",
+  "preco": 139.98,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antonio - https://www.lojasantoantonio.com.br/3692-manteiga-de-cacau-desodorizada-500g-nossa-cria/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Manteiga de Cacau Desodorizada 500g NOSSA CRIA a R$ 69,99 (preço cheio).",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antonio",
+    "preco": 139.98,
+    "url": "https://www.lojasantoantonio.com.br/3692-manteiga-de-cacau-desodorizada-500g-nossa-cria/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPIP017",
+  "nome": "Salsicha vegana",
+  "preco": 94.97,
+  "unidade": "kg",
+  "fonte": "Mambo - https://www.mambo.com.br/salsicha-vegetal-superbom-300g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Salsicha Vegetal Superbom 300g a R$ 28,49 (preço cheio).",
+  "cotacoes": [
+   {
+    "loja": "Mambo",
+    "preco": 94.97,
+    "url": "https://www.mambo.com.br/salsicha-vegetal-superbom-300g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPIP018",
+  "nome": "Cocada Cremosa Fabricakes",
+  "preco": 20.3,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antonio - https://www.lojasantoantonio.com.br/cocada-cremosa-branca-128kg-sococo/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Produto cotado: Cocada Cremosa Branca 1,28kg SOCOCO a R$ 25,99 (preço cheio). Outra marca (Sococo); Fabricakes não encontrada.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antonio",
+    "preco": 20.3,
+    "url": "https://www.lojasantoantonio.com.br/cocada-cremosa-branca-128kg-sococo/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPIP021",
+  "nome": "Goma Guar",
+  "preco": 139.1,
+  "unidade": "kg",
+  "fonte": "Gastronomy Lab - https://loja.gastronomylab.com/produtos/goma-guar1/",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Goma Guar 1kg a R$ 139,10 (preço cheio). Embalagem de 1 kg.",
+  "cotacoes": [
+   {
+    "loja": "Gastronomy Lab",
+    "preco": 139.1,
+    "url": "https://loja.gastronomylab.com/produtos/goma-guar1/"
+   }
+  ]
+ },
+ {
+  "codigo": "MPIP022",
+  "nome": "Xantana",
+  "preco": 143.9,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antonio - https://www.lojasantoantonio.com.br/goma-xantana-100g-nossa-cria-46640/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Goma Xantana 100g NOSSA CRIA a R$ 14,39 (preço cheio). Pote de 100 g. Na Gastronomy Lab, 1 kg a R$ 377,30.",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antonio",
+    "preco": 143.9,
+    "url": "https://www.lojasantoantonio.com.br/goma-xantana-100g-nossa-cria-46640/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPIP023",
+  "nome": "Dextrose",
+  "preco": 90.95,
+  "unidade": "kg",
+  "fonte": "Gastronomy Lab - https://loja.gastronomylab.com/produtos/glucose-em-po-dextrose1/",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Glucose em pó / Dextrose 1kg a R$ 90,95 (preço cheio). Embalagem de 1 kg.",
+  "cotacoes": [
+   {
+    "loja": "Gastronomy Lab",
+    "preco": 90.95,
+    "url": "https://loja.gastronomylab.com/produtos/glucose-em-po-dextrose1/"
+   }
+  ]
+ },
+ {
+  "codigo": "MPIP024",
+  "nome": "Isomalte em pó",
+  "preco": 75.53,
+  "unidade": "kg",
+  "fonte": "Loja Santo Antonio - https://www.lojasantoantonio.com.br/isomalte-450g-nossa-cria/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Isomalte 450g NOSSA CRIA a R$ 33,99 (preço cheio).",
+  "cotacoes": [
+   {
+    "loja": "Loja Santo Antonio",
+    "preco": 75.53,
+    "url": "https://www.lojasantoantonio.com.br/isomalte-450g-nossa-cria/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPIP025",
+  "nome": "Matcha Solúvel",
+  "preco": 999,
+  "unidade": "kg",
+  "fonte": "Mundo Verde - https://www.mundoverde.com.br/matcha-premium-organico-100g-pura-vida/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Matchá Premium Orgânico PuraVida 100g a R$ 99,90 (preço cheio). Matchá em pó premium orgânico.",
+  "cotacoes": [
+   {
+    "loja": "Mundo Verde",
+    "preco": 999,
+    "url": "https://www.mundoverde.com.br/matcha-premium-organico-100g-pura-vida/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPIP026",
+  "nome": "Macarrão de Arroz",
+  "preco": 53.98,
+  "unidade": "kg",
+  "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/massa-de-arroz-bifum-500-g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Macarrão de Arroz Bifum Original 500g a R$ 26,99 (preço cheio). Bifum (tipo oriental). Macarrão de arroz tipo penne/parafuso Urbano 500 g tem preço cheio de R$ 6,89 no Mambo.",
+  "cotacoes": [
+   {
+    "loja": "Oba Hortifruti",
+    "preco": 53.98,
+    "url": "https://www.obahortifruti.com.br/massa-de-arroz-bifum-500-g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPLT060",
+  "nome": "Manteiga de castanha de caju",
+  "preco": 119.9,
+  "unidade": "kg",
+  "fonte": "Mambo - https://www.mambo.com.br/manteiga-de-castanha-de-caju-vida-veg-200g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Manteiga de Castanha de Caju Vida Veg 200g a R$ 23,98 (preço cheio). Manteiga vegetal Vida Veg. Se for pasta de castanha pura: Naked Nuts 300 g a R$ 48,98 (R$ 163,27/kg).",
+  "cotacoes": [
+   {
+    "loja": "Mambo",
+    "preco": 119.9,
+    "url": "https://www.mambo.com.br/manteiga-de-castanha-de-caju-vida-veg-200g/p"
+   }
+  ]
+ }
+]

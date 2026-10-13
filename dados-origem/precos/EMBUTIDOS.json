@@ -1,0 +1,162 @@
+[
+ {
+  "codigo": "MPLT005",
+  "nome": "Copa Lombo",
+  "preco": 129.9,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/copa-speciale-sadia-675g",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Copa Speciale Sadia, peça de 675 g."
+ },
+ {
+  "codigo": "MPLT010",
+  "nome": "Jámon desossado",
+  "preco": 249.9,
+  "unidade": "kg",
+  "fonte": "St Marche — https://marche.com.br/products/presunto-serrano-haciendas-fatiado-kg",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Presunto serrano Haciendas fatiado, preço por kg (peça desossada inteira não encontrada)."
+ },
+ {
+  "codigo": "MPLT011",
+  "nome": "Lombo apimentado",
+  "preco": 208.63,
+  "unidade": "kg",
+  "fonte": "St Marche — https://marche.com.br/products/lombo-apimentado-prieto-fat-80g",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Lombo apimentado Prieto fatiado 80 g a R$ 16,69 (embalagem pequena de varejo; a granel deve sair menos)."
+ },
+ {
+  "codigo": "MPLT018",
+  "nome": "Mortadela",
+  "preco": 12.9,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/mortadela-perdigao-1kg-31648",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Mortadela Perdigão 1 kg."
+ },
+ {
+  "codigo": "MPLT019",
+  "nome": "Mortadela italiana com pistache",
+  "preco": 109.9,
+  "unidade": "kg",
+  "fonte": "St Marche — https://marche.com.br/products/mortadela-com-pistache-fatiada-ceratti",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Mortadela com pistache Ceratti fatiada, preço por kg."
+ },
+ {
+  "codigo": "MPLT022",
+  "nome": "Parma",
+  "preco": 339.9,
+  "unidade": "kg",
+  "fonte": "St Marche — https://marche.com.br/products/presunto-panini-parma-italiano-fatiado-kg",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Presunto Parma italiano Panini fatiado, por kg. O tipo Parma nacional (Seara Gourmet) sai por R$ 199,00/kg na mesma loja."
+ },
+ {
+  "codigo": "MPLT023",
+  "nome": "Pastrami",
+  "preco": 259.9,
+  "unidade": "kg",
+  "fonte": "St Marche — https://marche.com.br/products/pastrami-magazziino-peito-bovino-fatiado",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Pastrami Magazzino (peito bovino) fatiado, preço por kg."
+ },
+ {
+  "codigo": "MPLT025",
+  "nome": "Peito de peru defumado",
+  "preco": 59.9,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/peito-de-peru-defumado-perdigao-2-6kg",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Peito de peru defumado Perdigão, peça de 2,6 kg."
+ },
+ {
+  "codigo": "MPLT026",
+  "nome": "Pepperoni",
+  "preco": 82.9,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/pepperoni-fatiado-ceratti-1kg-3005",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Pepperoni fatiado Ceratti 1 kg."
+ },
+ {
+  "codigo": "MPLT027",
+  "nome": "Polenguinho",
+  "preco": 90.44,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/queijo-polenguinho-tradicional-c-24un-408gr-4861",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Polenguinho tradicional 408 g (24 unidades) a R$ 36,90."
+ },
+ {
+  "codigo": "MPLT028",
+  "nome": "Presunto",
+  "preco": 27.9,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/presunto-cozido-sadia-s-capa-gordura-fatiado-400g-9536",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Presunto cozido Sadia sem capa de gordura, fatiado 400 g."
+ },
+ {
+  "codigo": "MPLT047",
+  "nome": "Salame hamburguês",
+  "preco": 149.9,
+  "unidade": "kg",
+  "fonte": "St Marche — https://marche.com.br/products/salame-tipo-hamburgues-sadia-fatiado",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Salame tipo hamburguês Sadia fatiado, preço por kg."
+ },
+ {
+  "codigo": "MPLT048",
+  "nome": "Salame italiano",
+  "preco": 159.9,
+  "unidade": "kg",
+  "fonte": "St Marche — https://marche.com.br/products/salame-tipo-italiano-sadia-fatiado",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Salame tipo italiano Sadia fatiado, preço por kg."
+ },
+ {
+  "codigo": "MPLT049",
+  "nome": "Salsicha sadia",
+  "preco": 11.4,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/salsicha-hot-dog-sadia-kg-82",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Salsicha hot dog Sadia, pacote de 3 kg a R$ 34,20."
+ },
+ {
+  "codigo": "MPLT051",
+  "nome": "Blanquet de peru",
+  "preco": 60.9,
+  "unidade": "kg",
+  "fonte": "Tenda Atacado — https://tendaatacado.com.br/produto/blanquet-de-peru-fatiado-sadia-200g",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Blanquet de peru Sadia fatiado 200 g (no St Marche, a granel, R$ 79,90/kg)."
+ },
+ {
+  "codigo": "MPLT067",
+  "nome": "Presunto Cru fatiado Jámon",
+  "preco": 249.9,
+  "unidade": "kg",
+  "fonte": "St Marche — https://marche.com.br/products/presunto-serrano-haciendas-fatiado-kg",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Presunto serrano Haciendas fatiado, preço por kg."
+ }
+]

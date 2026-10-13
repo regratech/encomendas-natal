@@ -1,0 +1,126 @@
+[
+ {
+  "codigo": "MPCG123",
+  "nome": "Dadinho de tapioca e Chia 20g",
+  "preco": 1.47,
+  "unidade": "und",
+  "fonte": "Mambo - https://www.mambo.com.br/dadinho-de-tapioca-tradicional-congelado-harus-300g/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Produto cotado: Dadinho de Tapioca Tradicional Congelado Haru's 300g a R$ 21,98 (preço cheio). Oferta: Mambo estava em oferta a R$ 13,98; usado o preço cheio R$ 21,98. Dadinho tradicional (sem chia); convertido pelo peso (20 g).",
+  "cotacoes": [
+   {
+    "loja": "Mambo",
+    "preco": 1.47,
+    "url": "https://www.mambo.com.br/dadinho-de-tapioca-tradicional-congelado-harus-300g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPCG167",
+  "nome": "Falafel Tradicional 20g a 30g",
+  "preco": 6.58,
+  "unidade": "und",
+  "fonte": "Varanda Frutas - https://www.varanda.com.br/falafel-almanara-com-12-unidades-7898967893079/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Produto cotado: Falafel Almanara com 12 unidades a R$ 78,90 (preço cheio). Marca de restaurante (Almanara), preço de varejo; 12 unidades por embalagem.",
+  "cotacoes": [
+   {
+    "loja": "Varanda Frutas",
+    "preco": 6.58,
+    "url": "https://www.varanda.com.br/falafel-almanara-com-12-unidades-7898967893079/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPLT069",
+  "nome": "Queijo de castanha de caju",
+  "preco": 151.63,
+  "unidade": "kg",
+  "fonte": "Mambo - https://www.mambo.com.br/queijo-mussarela-vegano-vida-veg-300g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Queijo Mussarela  de Castanha de Caju Vida Veg 300g a R$ 45,49 (preço cheio). Queijo tipo mussarela de castanha de caju Vida Veg.",
+  "cotacoes": [
+   {
+    "loja": "Mambo",
+    "preco": 151.63,
+    "url": "https://www.mambo.com.br/queijo-mussarela-vegano-vida-veg-300g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPLT088",
+  "nome": "Manteiga sem Sal e sem Lactose",
+  "preco": 84.9,
+  "unidade": "kg",
+  "fonte": "Mambo - https://www.mambo.com.br/manteiga-com-sal-sem-lactose-piracanjuba-200g/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Produto cotado: Manteiga com Sal Sem Lactose Piracanjuba 200g a R$ 16,98 (preço cheio). Oferta: Mambo estava em oferta a R$ 11,79; usado o preço cheio R$ 16,98. Só encontrada a versão COM sal sem lactose.",
+  "cotacoes": [
+   {
+    "loja": "Mambo",
+    "preco": 84.9,
+    "url": "https://www.mambo.com.br/manteiga-com-sal-sem-lactose-piracanjuba-200g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPLT089",
+  "nome": "Cream Cheese VEG e Zero Lactose",
+  "preco": 111.06,
+  "unidade": "kg",
+  "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/requeijao-castanha-caju-tradicional-vida-veg-180g/p",
+  "data": "2026-10-13",
+  "confianca": "baixa",
+  "observacao": "Produto cotado: Creme de Castanha-de-Caju Tradicional Vida Veg 180g a R$ 19,99 (preço cheio). Creme vegetal de castanha (tipo cream cheese) Vida Veg.",
+  "cotacoes": [
+   {
+    "loja": "Oba Hortifruti",
+    "preco": 111.06,
+    "url": "https://www.obahortifruti.com.br/requeijao-castanha-caju-tradicional-vida-veg-180g/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPLT090",
+  "nome": "Creme de Leite Fresco Zero Lactose",
+  "preco": 73.89,
+  "unidade": "kg",
+  "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/creme-de-leite-lacfree-verde-campo-500-g/p ; Varanda Frutas - https://www.varanda.com.br/creme-de-leite-lacfree-verde-campo-500g-7898205922998/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Produto cotado: Creme de Leite Fresco Zero Lactose Verde Campo 500g; média dos preços cheios de 2 lojas (embalagem R$ 36,95).",
+  "cotacoes": [
+   {
+    "loja": "Oba Hortifruti",
+    "preco": 71.98,
+    "url": "https://www.obahortifruti.com.br/creme-de-leite-lacfree-verde-campo-500-g/p"
+   },
+   {
+    "loja": "Varanda Frutas",
+    "preco": 75.8,
+    "url": "https://www.varanda.com.br/creme-de-leite-lacfree-verde-campo-500g-7898205922998/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPLT091",
+  "nome": "Iogurte sem Lactose Sabor Natural",
+  "preco": 5.19,
+  "unidade": "und",
+  "fonte": "Mambo - https://www.mambo.com.br/iogurte-natural-desnatado-sem-lactose-verde-campo-160g/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Produto cotado: Iogurte Natural Desnatado Sem Lactose Verde Campo 160g a R$ 5,19 (preço cheio). Pote de 160 g; o tamanho da unidade não está informado na lista.",
+  "cotacoes": [
+   {
+    "loja": "Mambo",
+    "preco": 5.19,
+    "url": "https://www.mambo.com.br/iogurte-natural-desnatado-sem-lactose-verde-campo-160g/p"
+   }
+  ]
+ }
+]

@@ -1,0 +1,56 @@
+[
+ {
+  "codigo": "MPON001",
+  "nome": "Carré de cordeiro",
+  "preco": 203.26,
+  "unidade": "kg",
+  "fonte": "Swift (loja online) — Carré Francês Cordeiro Uruguaio Swift de 0,5kg a 0,9kg (R$ 159,90) — https://www.swift.com.br/carre-frances-cordeiro-uruguaio-swift-kg/p | Swift (loja online) — Carré Francês Cordeiro Chileno Swift de 0,9kg a 1,0kg (R$ 229,90) — https://www.swift.com.br/carre-frances-cordeiro-chileno-swift-kg/p | Mambo Supermercados (SP, loja online) — Carré de Cordeiro Congelado Kg (R$ 219,98) — https://www.mambo.com.br/carre-de-cordeiro-congelado-kg/p",
+  "data": "2026-10-13",
+  "confianca": "media",
+  "observacao": "Carré francês de cordeiro; o preço muda bastante conforme a origem. Média de 3 cotações do preço cheio.",
+  "cotacoes": [
+   {
+    "loja": "Swift (loja online)",
+    "preco": 159.9,
+    "url": "https://www.swift.com.br/carre-frances-cordeiro-uruguaio-swift-kg/p"
+   },
+   {
+    "loja": "Swift (loja online)",
+    "preco": 229.9,
+    "url": "https://www.swift.com.br/carre-frances-cordeiro-chileno-swift-kg/p"
+   },
+   {
+    "loja": "Mambo Supermercados (SP, loja online)",
+    "preco": 219.98,
+    "url": "https://www.mambo.com.br/carre-de-cordeiro-congelado-kg/p"
+   }
+  ]
+ },
+ {
+  "codigo": "MPON003",
+  "nome": "Paleta de cordeiro",
+  "preco": 91.23,
+  "unidade": "kg",
+  "fonte": "Swift (loja online) — Paleta Cordeiro Uruguaio Swift de 1,0kg a 2,7kg (R$ 73,90) — https://www.swift.com.br/paleta-cordeiro-uruguaio-swift-kg/p | Swift (loja online) — Paleta Cordeiro Chileno Swift de 0,9kg a 1,2kg (R$ 69,90) — https://www.swift.com.br/paleta-cordeiro-chileno-swift-kg/p | Mambo Supermercados (SP, loja online) — Paleta de Cordeiro Congelada Mambo Kg (R$ 129,90) — https://www.mambo.com.br/paleta-de-cordeiro-congelada-mambo-kg/p",
+  "data": "2026-10-13",
+  "confianca": "alta",
+  "observacao": "Média de 3 cotações do preço cheio. Preço cheio usado; em oferta no dia: Mambo Supermercados R$ 99,98 (valor do anúncio).",
+  "cotacoes": [
+   {
+    "loja": "Swift (loja online)",
+    "preco": 73.9,
+    "url": "https://www.swift.com.br/paleta-cordeiro-uruguaio-swift-kg/p"
+   },
+   {
+    "loja": "Swift (loja online)",
+    "preco": 69.9,
+    "url": "https://www.swift.com.br/paleta-cordeiro-chileno-swift-kg/p"
+   },
+   {
+    "loja": "Mambo Supermercados (SP, loja online)",
+    "preco": 129.9,
+    "url": "https://www.mambo.com.br/paleta-de-cordeiro-congelada-mambo-kg/p"
+   }
+  ]
+ }
+]

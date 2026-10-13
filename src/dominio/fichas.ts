@@ -1,6 +1,6 @@
 import { calcularReceita, pesoDoPreparo } from './custos';
 import type { Preparo } from './estoque';
-import { chaveDoInsumo, converter, custoProporcional, ehUnidade, insumoPeloNome, lerUnidade, mesmaGrandeza, tabelaDePrecosDosInsumos, type Insumo, type Unidade } from './insumos';
+import { chaveDoInsumo, converter, custoProporcional, ehUnidade, insumoPeloNome, lerUnidade, mesmaGrandeza, tabelaDePrecosDosInsumos, temFC, type Insumo, type Unidade } from './insumos';
 import type { ComponenteDaReceita, Receita, Rendimento } from './produtos';
 
 /** O cadastro de que as contas das receitas novas e dos preparos prontos precisam. */
@@ -18,9 +18,18 @@ export interface ComponenteCalculado extends ComponenteDaReceita {
   /** R$ por 1 `unidade` do componente; `null` quando não dá para calcular (ver `erro`). */
   custoUnitario: number | null;
   custo: number | null;
+  /** Insumo sem Fator De Correção no cadastro ("Sem FC"): o custo e a quantidade a comprar saem com fator 1. */
+  semFC?: boolean;
   /** Por que não deu para calcular: insumo/preparo que não existe mais, ou unidade de outra grandeza. */
   erro?: string;
 }
+
+/**
+ * O fator de correção de um insumo nas receitas novas (decisão da dona em 13/10/2026): a quantidade escrita na receita
+ * é a LÍQUIDA (limpa, pronta para usar); o custo é pelo Custo Líquido (Preço De Compra × FC) e o que sai do estoque ou
+ * vai para as compras é a quantidade × FC. Só o insumo sem FC no cadastro ("Sem FC") usa fator 1.
+ */
+export const fatorDeCorrecao = (insumo: Pick<Insumo, 'fc'> | undefined): number => (insumo && temFC(insumo) ? insumo.fc : 1);
 
 export interface FichaCalculada {
   componentes: ComponenteCalculado[];
@@ -65,7 +74,15 @@ export function calcularFicha(r: Receita, cadastro: Cadastro, emCurso: ReadonlyS
       const insumo = cadastro.insumos.find((i) => i.id === c.id);
       if (!insumo) return falha(c.id, 'Insumo não encontrado no cadastro.');
       if (!mesmaGrandeza(c.unidade, insumo.unidade)) return falha(insumo.nome, MENSAGEM_UNIDADE(insumo.nome, c.unidade, insumo.unidade));
-      return { ...c, nome: insumo.nome, custoUnitario: custoProporcional(insumo, 1, c.unidade), custo: custoProporcional(insumo, c.quantidade, c.unidade) };
+      // Custo Líquido: Preço De Compra × FC (1 kg a R$ 6,33 com FC 1,24 custa R$ 7,85 na receita)
+      const fc = fatorDeCorrecao(insumo);
+      return {
+        ...c,
+        nome: insumo.nome,
+        custoUnitario: custoProporcional(insumo, 1, c.unidade) * fc,
+        custo: custoProporcional(insumo, c.quantidade, c.unidade) * fc,
+        ...(temFC(insumo) ? {} : { semFC: true }),
+      };
     }
     const preparo = cadastro.preparos.find((p) => p.id === c.id);
     if (!preparo) return falha(c.id, 'Preparo pronto não encontrado no cadastro.');
@@ -130,8 +147,10 @@ export function necessidadesDaReceita(r: Receita, cadastro: Cadastro, fator = 1)
 
   if (ehReceitaNova(r)) {
     for (const c of r.componentes) {
-      const nome = (c.tipo === 'insumo' ? cadastro.insumos.find((i) => i.id === c.id)?.nome : cadastro.preparos.find((p) => p.id === c.id)?.nome) ?? c.id;
-      somar({ tipo: c.tipo, id: c.id, nome, quantidade: c.quantidade * fator, unidade: c.unidade });
+      const insumo = c.tipo === 'insumo' ? cadastro.insumos.find((i) => i.id === c.id) : undefined;
+      const nome = (c.tipo === 'insumo' ? insumo?.nome : cadastro.preparos.find((p) => p.id === c.id)?.nome) ?? c.id;
+      // a receita escreve a quantidade líquida; do estoque (e das compras) sai a bruta: × FC do insumo
+      somar({ tipo: c.tipo, id: c.id, nome, quantidade: c.quantidade * fator * fatorDeCorrecao(insumo), unidade: c.unidade });
     }
     return [...soma.values()];
   }
