@@ -18,7 +18,7 @@ async function entrarNoAdm(u: Usuario) {
 const menu = () => within(screen.getAllByRole('navigation', { name: 'Áreas Da Administração' })[0]);
 
 describe('ADM: menu lateral', () => {
-  it('grupos Pedidos, Produção, Estoque e Cardápio, e os links Cozinha, Relatório, Usuários E Acessos e Configurações; sem Agenda, Veículos nem Pagamento', async () => {
+  it('grupos Pedidos, Produção, Estoque e Cardápio, e os links Cozinha, Relatório e Configurações (sem Usuários E Acessos, que foi para dentro de Configurações); sem Agenda, Veículos nem Pagamento', async () => {
     const u = userEvent.setup();
     renderizarApp('/adm/pedidos');
     await entrarNoAdm(u);
@@ -31,7 +31,7 @@ describe('ADM: menu lateral', () => {
     // o grupo da página atual vem aberto, com o item destacado; os outros fechados
     expect(menu().getByRole('button', { name: 'Pedidos' })).toHaveAttribute('aria-expanded', 'true');
     expect(menu().getByRole('button', { name: 'Cardápio' })).toHaveAttribute('aria-expanded', 'false');
-    expect(menu().getAllByRole('link').map((l) => l.textContent)).toEqual(['Todos Os Pedidos', 'Entregas', 'Cozinha', 'Relatório', 'Usuários E Acessos', 'Configurações']);
+    expect(menu().getAllByRole('link').map((l) => l.textContent)).toEqual(['Todos Os Pedidos', 'Entregas', 'Cozinha', 'Relatório', 'Configurações']);
     expect(menu().getByRole('link', { name: 'Todos Os Pedidos' })).toHaveAttribute('aria-current', 'page');
 
     // abrir Cardápio mostra Produtos, Receitas e Embalagens; Produção leva a Ingredientes e Lista De Compras

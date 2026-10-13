@@ -45,20 +45,32 @@ async function entrarNoAdm(u: Usuario) {
 const coluna = (nome: string) => screen.getByRole('region', { name: emTitulo(nome) });
 const menu = () => within(screen.getAllByRole('navigation', { name: 'Áreas Da Administração' })[0]);
 
-describe('ADM: Usuários E Acessos', () => {
-  it('o menu tem Usuários E Acessos; o administrador cria um entregador (com as regras do cadastro) e ele já consegue entrar', async () => {
+describe('ADM: Configurações › Acessos Da Equipe', () => {
+  it('o menu não tem mais Usuários E Acessos: os acessos ficam em Configurações, por departamento (Cozinha e Entrega); o administrador cria o acesso da Entrega (com as regras do cadastro) e a pessoa já consegue entrar', async () => {
     const u = userEvent.setup();
     const repos = criarRepositoriosLocais(localStorage);
     renderizarApp('/adm/pedidos', { repositorios: repos });
     await entrarNoAdm(u);
     await screen.findByRole('heading', { name: 'Todos Os Pedidos', level: 1 });
-    expect(menu().getByRole('link', { name: 'Usuários E Acessos' })).toHaveAttribute('href', '/adm/usuarios');
-    await u.click(menu().getByRole('link', { name: 'Usuários E Acessos' }));
-    expect(await screen.findByRole('heading', { name: 'Usuários E Acessos', level: 1 })).toBeInTheDocument();
-    expect(await screen.findByText('Nenhum Usuário Ainda.')).toBeInTheDocument();
+    expect(menu().queryByRole('link', { name: /Usuários/ })).toBeNull();
+    await u.click(menu().getByRole('link', { name: 'Configurações' }));
+    const secao = within(await screen.findByRole('region', { name: 'Acessos Da Equipe' }));
+    expect(secao.getByRole('heading', { name: 'Acessos Da Equipe', level: 2 })).toBeInTheDocument();
+    expect(secao.getAllByRole('term').map((t) => t.textContent)).toEqual(['Cozinha', 'Entrega']);
+    await waitFor(() => expect(secao.getAllByRole('definition').map((d) => d.textContent)).toEqual(['Nenhum Acesso', 'Nenhum Acesso']));
+    expect(secao.getByRole('link', { name: 'Gerenciar Acessos' })).toHaveAttribute('href', '/adm/configuracoes/acessos');
+    await u.click(secao.getByRole('link', { name: 'Gerenciar Acessos' }));
 
-    await u.click(screen.getByRole('button', { name: 'Novo Usuário' }));
-    const janela = within(await screen.findByRole('dialog', { name: 'Novo Usuário' }));
+    expect(await screen.findByRole('heading', { name: 'Acessos Da Equipe', level: 1 })).toBeInTheDocument();
+    expect(menu().getByRole('link', { name: 'Configurações' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Voltar' })).toHaveAttribute('href', '/adm/configuracoes');
+    const cozinha = within(await screen.findByRole('region', { name: 'Cozinha' }));
+    const entrega = within(screen.getByRole('region', { name: 'Entrega' }));
+    expect(cozinha.getByText('Nenhum Acesso Neste Departamento Ainda.')).toBeInTheDocument();
+    expect(entrega.getByText('Nenhum Acesso Neste Departamento Ainda.')).toBeInTheDocument();
+
+    await u.click(entrega.getByRole('button', { name: 'Novo Acesso: Entrega' }));
+    const janela = within(await screen.findByRole('dialog', { name: 'Novo Acesso' }));
     await u.click(janela.getByRole('button', { name: 'Salvar' }));
     expect(janela.getByText('Informe O Nome')).toBeInTheDocument();
     expect(janela.getByText('Contato Com DDD')).toBeInTheDocument();
@@ -69,31 +81,46 @@ describe('ADM: Usuários E Acessos', () => {
     await u.type(janela.getByLabelText('Nome'), 'João Entregador');
     await u.type(janela.getByLabelText('Contato'), '11912345678');
     expect(janela.getByLabelText('Contato')).toHaveValue('(11) 91234-5678');
-    expect(within(janela.getByLabelText('Perfil')).getAllByRole('option').map((o) => o.textContent)).toEqual(['Entregador', 'Cozinha']);
-    expect(janela.getByLabelText('Perfil')).toHaveValue('entregador');
+    // o departamento já vem escolhido pelo botão usado; dá para trocar
+    expect(within(janela.getByLabelText('Departamento')).getAllByRole('option').map((o) => o.textContent)).toEqual(['Cozinha', 'Entrega']);
+    expect(janela.getByLabelText('Departamento')).toHaveValue('entregador');
     await u.type(janela.getByLabelText('E-mail Ou Usuário'), 'Joao@Equipe.com');
     await u.type(janela.getByLabelText('Senha'), 'entrega1');
     expect(janela.getByLabelText('Senha')).toHaveAttribute('type', 'password');
     await u.click(janela.getByRole('button', { name: 'Salvar' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 
-    const cartao = within(await screen.findByRole('listitem', { name: 'João Entregador' }));
-    expect(cartao.getByText('Entregador')).toBeInTheDocument();
+    const cartao = within(await entrega.findByRole('listitem', { name: 'João Entregador' }));
+    expect(cozinha.queryByRole('listitem')).toBeNull();
     expect(cartao.getByText('(11) 91234-5678')).toBeInTheDocument();
     expect(cartao.getByText('joao@equipe.com')).toBeInTheDocument();
     expect(cartao.queryByText('Desativado')).toBeNull();
     // a senha não aparece em lugar nenhum da página
     expect(document.body.textContent).not.toContain('entrega1');
     expect(await repos.usuarios.entrar('joao@equipe.com', 'entrega1')).toMatchObject({ nome: 'João Entregador', perfil: 'entregador', ativo: true });
+
+    // o acesso da Cozinha nasce no departamento dela
+    await u.click(cozinha.getByRole('button', { name: 'Novo Acesso: Cozinha' }));
+    const outra = within(await screen.findByRole('dialog', { name: 'Novo Acesso' }));
+    expect(outra.getByLabelText('Departamento')).toHaveValue('cozinha');
+    await u.type(outra.getByLabelText('Nome'), 'Rita Da Cozinha');
+    await u.type(outra.getByLabelText('Contato'), '11912345679');
+    await u.type(outra.getByLabelText('E-mail Ou Usuário'), 'rita@equipe.com');
+    await u.type(outra.getByLabelText('Senha'), 'cozinha1');
+    await u.click(outra.getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(await cozinha.findByRole('listitem', { name: 'Rita Da Cozinha' })).toBeInTheDocument();
+    expect(entrega.getAllByRole('listitem')).toHaveLength(1);
+    expect(await repos.usuarios.entrar('rita@equipe.com', 'cozinha1')).toMatchObject({ perfil: 'cozinha', ativo: true });
   });
 
   it('edita (senha em branco continua a mesma), redefine a senha, desativa com confirmação e reativa', async () => {
     const u = userEvent.setup();
     const { repos } = await preparar();
-    renderizarApp('/adm/usuarios', { repositorios: repos });
+    renderizarApp('/adm/configuracoes/acessos', { repositorios: repos });
     await entrarNoAdm(u);
     await u.click(await screen.findByRole('button', { name: 'Editar João Entregador' }));
-    let janela = within(await screen.findByRole('dialog', { name: 'Editar Usuário' }));
+    let janela = within(await screen.findByRole('dialog', { name: 'Editar Acesso' }));
     expect(janela.getByLabelText('E-mail Ou Usuário')).toHaveValue('joao');
     expect(janela.getByLabelText('Nova Senha')).toHaveValue('');
     // login de outra pessoa não serve
@@ -110,8 +137,8 @@ describe('ADM: Usuários E Acessos', () => {
     expect(await screen.findByRole('listitem', { name: 'João Da Moto' })).toBeInTheDocument();
     await repos.usuarios.entrar('joao', 'entrega1');
 
-    await u.click(screen.getByRole('button', { name: 'Editar João Da Moto' }));
-    janela = within(await screen.findByRole('dialog', { name: 'Editar Usuário' }));
+    await u.click(screen.getByRole('button', { name: 'Redefinir Senha De João Da Moto' }));
+    janela = within(await screen.findByRole('dialog', { name: 'Editar Acesso' }));
     await u.type(janela.getByLabelText('Nova Senha'), 'outrasenha');
     await u.click(janela.getByRole('button', { name: 'Salvar' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());

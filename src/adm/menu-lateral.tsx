@@ -16,7 +16,6 @@ import {
   Soup,
   ShoppingCart,
   Truck,
-  Users,
   UtensilsCrossed,
   Warehouse,
   Wheat,
@@ -58,7 +57,7 @@ const comeca =
 const item = (nome: string, area: Area, icone: LucideIcon): Item => ({ nome, area, para: AREAS[area], icone, ativo: comeca(AREAS[area]) });
 
 /**
- * As áreas do ADM, só com o que existe: Pedidos, Produção, Cozinha, Estoque, Cardápio, Relatório, Usuários E Acessos e Configurações.
+ * As áreas do ADM, só com o que existe: Pedidos, Produção, Cozinha, Estoque, Cardápio, Relatório e Configurações (os acessos da equipe ficam dentro de Configurações).
  * Os nomes seguem a regra dos textos desta etapa: a primeira letra de cada palavra em maiúscula.
  * A Lixeira não tem item no menu: fica só na lista "Mostrar" de Todos os pedidos (`?aba=lixeira` destaca "Todos Os Pedidos").
  */
@@ -73,7 +72,6 @@ export const MENU_DO_ADM: Grupo[] = [
   },
   { nome: 'Cardápio', icone: UtensilsCrossed, itens: [item('Produtos', 'produtos', Package), item('Receitas', 'receitas', BookOpen), item('Embalagens', 'embalagens', Box)] },
   { nome: 'Relatório', icone: BarChart3, area: 'relatorio', para: AREAS.relatorio, ativo: comeca(AREAS.relatorio) },
-  { nome: 'Usuários E Acessos', icone: Users, area: 'usuarios', para: AREAS.usuarios, ativo: comeca(AREAS.usuarios) },
   { nome: 'Configurações', icone: Settings, area: 'configuracoes', para: AREAS.configuracoes, ativo: comeca(AREAS.configuracoes) },
 ];
 

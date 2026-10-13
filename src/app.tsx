@@ -163,10 +163,12 @@ export function RotasDoApp() {
         { path: 'movimentacoes', element: <Movimentacoes /> },
         { path: 'receitas/:id/editar', element: <FormularioDaReceita /> },
         { path: 'relatorio', element: <Relatorio /> },
-        { path: 'usuarios', element: <Usuarios /> },
         { path: 'configuracoes', element: <Configuracoes /> },
+        // os acessos da equipe (antes "Usuários E Acessos", um item do menu) ficam dentro de Configurações
+        { path: 'configuracoes/acessos', element: <Usuarios /> },
+        { path: 'usuarios', element: <Navigate to={AREAS.usuarios} replace /> },
         // endereços antigos: Equipe virou Usuários E Acessos; Veículos agora fica dentro de Entregas; Pagamento virou Configurações; a Agenda saiu (cai no *)
-        { path: 'equipe', element: <Navigate to="/adm/usuarios" replace /> },
+        { path: 'equipe', element: <Navigate to={AREAS.usuarios} replace /> },
         // pendente: a página só existe quando a chave das notificações por e-mail for ligada (senão cai no *)
         ...(NOTIFICACOES_POR_EMAIL_LIGADAS ? [{ path: 'configuracoes/notificacoes', element: <Notificacoes /> }] : []),
         { path: 'veiculos', element: <Navigate to="/adm/entregas?veiculos=1" replace /> },

@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { criarRepositoriosLocais, type Repositorios } from '@/dados/repositorios';
@@ -219,7 +219,7 @@ describe('rotas por perfil', () => {
   it('o entregador que entra pelo ADM não vê nada do ADM: vai para a tela das entregas dele', async () => {
     const u = userEvent.setup();
     const { repos } = await preparar();
-    for (const rota of ['/adm/pedidos', '/adm/usuarios', '/adm/equipe', '/adm/cozinha', '/adm/configuracoes']) {
+    for (const rota of ['/adm/pedidos', '/adm/usuarios', '/adm/equipe', '/adm/configuracoes/acessos', '/adm/cozinha', '/adm/configuracoes']) {
       const tela = renderizarApp(rota, { repositorios: repos });
       if (rota === '/adm/pedidos') {
         await u.type(await screen.findByLabelText('E-mail'), 'joao');
@@ -237,7 +237,7 @@ describe('rotas por perfil', () => {
     const u = userEvent.setup();
     const { repos } = await preparar();
     await membro(repos, 'Rita Cozinha', 'rita', 'cozinha');
-    for (const rota of ['/adm', '/adm/pedidos', '/adm/entregas', '/adm/usuarios', '/adm/equipe', '/adm/relatorio', '/adm/configuracoes', '/adm/cozinha?aba=equipe']) {
+    for (const rota of ['/adm', '/adm/pedidos', '/adm/entregas', '/adm/usuarios', '/adm/equipe', '/adm/configuracoes/acessos', '/adm/relatorio', '/adm/configuracoes', '/adm/cozinha?aba=equipe']) {
       const tela = renderizarApp(rota, { repositorios: repos });
       if (rota === '/adm') {
         await u.type(await screen.findByLabelText('E-mail'), 'rita');
@@ -248,25 +248,30 @@ describe('rotas por perfil', () => {
       const menu = within(screen.getAllByRole('navigation', { name: 'Áreas Da Administração' })[0]);
       expect(menu.getAllByRole('link').map((l) => l.textContent)).toEqual(['Cozinha']);
       expect(menu.queryAllByRole('button')).toEqual([]);
-      for (const titulo of ['Todos Os Pedidos', 'Entregas', 'Usuários E Acessos', 'Relatório', 'Configurações']) expect(screen.queryByRole('heading', { name: titulo, level: 1 })).toBeNull();
+      for (const titulo of ['Todos Os Pedidos', 'Entregas', 'Acessos Da Equipe', 'Relatório', 'Configurações']) expect(screen.queryByRole('heading', { name: titulo, level: 1 })).toBeNull();
       expect(screen.queryByText('Ana Souza')).toBeNull();
       expect(document.body.textContent).not.toContain('R$');
       tela.unmount();
     }
   });
 
-  it('o administrador entra e vê o menu inteiro, na ordem combinada, e abre Usuários E Acessos (o endereço antigo /adm/equipe leva para lá)', async () => {
+  it('o administrador entra e vê o menu inteiro, na ordem combinada; os endereços antigos /adm/equipe e /adm/usuarios levam a Configurações › Acessos Da Equipe', async () => {
     const u = userEvent.setup();
     const { repos } = await preparar();
     renderizarApp('/adm/equipe', { repositorios: repos });
     await u.type(await screen.findByLabelText('E-mail'), ACESSO_ADM.email);
     await u.type(screen.getByLabelText('Senha'), ACESSO_ADM.senha);
     await u.click(screen.getByRole('button', { name: 'Entrar' }));
-    expect(await screen.findByRole('heading', { name: 'Usuários E Acessos', level: 1 })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Acessos Da Equipe', level: 1 })).toBeInTheDocument();
     const menu = within(screen.getAllByRole('navigation', { name: 'Áreas Da Administração' })[0]);
-    expect(menu.getByRole('link', { name: 'Usuários E Acessos' })).toHaveAttribute('aria-current', 'page');
+    expect(menu.queryByRole('link', { name: /Usuários/ })).toBeNull();
+    expect(menu.getByRole('link', { name: 'Configurações' })).toHaveAttribute('aria-current', 'page');
     expect(menu.getAllByRole('button').map((b) => b.textContent)).toEqual(['Pedidos', 'Produção', 'Estoque', 'Cardápio']);
-    expect(menu.getAllByRole('link').map((l) => l.textContent)).toEqual(['Cozinha', 'Relatório', 'Usuários E Acessos', 'Configurações']);
+    expect(menu.getAllByRole('link').map((l) => l.textContent)).toEqual(['Cozinha', 'Relatório', 'Configurações']);
+    cleanup();
+
+    renderizarApp('/adm/usuarios', { repositorios: repos });
+    expect(await screen.findByRole('heading', { name: 'Acessos Da Equipe', level: 1 })).toBeInTheDocument();
   });
 
   it('o administrador não tem conta de entregador: em /entregador vê o acesso, não as entregas de alguém', async () => {

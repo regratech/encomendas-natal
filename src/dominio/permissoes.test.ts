@@ -24,16 +24,21 @@ describe('permissões por perfil', () => {
     expect(AREAS_DO_PERFIL.cozinha).toEqual(['cozinha']);
     expect(podeAbrirCaminho('cozinha', '/adm/cozinha')).toBe(true);
     for (const area of Object.keys(AREAS) as Area[]) if (area !== 'cozinha') expect(podeAcessar('cozinha', area), area).toBe(false);
-    expect(podeAbrirCaminho('cozinha', '/adm/usuarios')).toBe(false);
+    expect(podeAbrirCaminho('cozinha', '/adm/configuracoes/acessos')).toBe(false);
   });
-  it('Usuários E Acessos é uma área só do administrador, em /adm/usuarios', () => {
-    expect(AREAS.usuarios).toBe('/adm/usuarios');
+  it('Acessos Da Equipe é uma área só do administrador, dentro de Configurações (/adm/configuracoes/acessos)', () => {
+    expect(AREAS.usuarios).toBe('/adm/configuracoes/acessos');
     expect(podeAcessar('adm', 'usuarios')).toBe(true);
     expect(podeAcessar('entregador', 'usuarios')).toBe(false);
+    expect(podeAcessar('cozinha', 'usuarios')).toBe(false);
+    // o caminho mais comprido é reconhecido antes de Configurações; os endereços antigos não são área nenhuma (só redirecionam)
+    expect(areaDoCaminho('/adm/configuracoes/acessos')).toBe('usuarios');
+    expect(areaDoCaminho('/adm/configuracoes')).toBe('configuracoes');
+    expect(areaDoCaminho('/adm/usuarios')).toBeNull();
     expect(areaDoCaminho('/adm/equipe')).toBeNull();
   });
   it('o menu lateral segue a ordem combinada', () => {
-    expect(MENU_DO_ADM.map((g) => g.nome)).toEqual(['Pedidos', 'Produção', 'Cozinha', 'Estoque', 'Cardápio', 'Relatório', 'Usuários E Acessos', 'Configurações']);
+    expect(MENU_DO_ADM.map((g) => g.nome)).toEqual(['Pedidos', 'Produção', 'Cozinha', 'Estoque', 'Cardápio', 'Relatório', 'Configurações']);
   });
   it('perfil desconhecido não acessa nada', () => {
     expect(ehPerfil('funcionario')).toBe(false);

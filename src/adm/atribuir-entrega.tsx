@@ -101,8 +101,8 @@ function Formulario({ pedido: p, aoFechar }: { pedido: Pedido; aoFechar(): void 
           {equipe.data && entregadores.length === 0 && (
             <p className="text-[13px] text-muted-foreground">
               Nenhum Entregador Cadastrado. Cadastre Em{' '}
-              <Link to="/adm/usuarios" onClick={aoFechar} className={LINK}>
-                Usuários E Acessos
+              <Link to="/adm/configuracoes/acessos" onClick={aoFechar} className={LINK}>
+                Configurações, Acessos Da Equipe
               </Link>
               .
             </p>

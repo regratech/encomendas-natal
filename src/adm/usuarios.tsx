@@ -1,8 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { AtSign, Pencil, Phone, UserRound, Users } from 'lucide-react';
+import { AtSign, Pencil, Phone, Plus, UserRound } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { useState, type FormEvent } from 'react';
 import { Campo } from '@/componentes/campo';
-import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
+import { Alerta, Carregando } from '@/componentes/pagina';
+import { Voltar } from '@/componentes/voltar';
 import { Button } from '@/componentes/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/componentes/ui/dialog';
 import { Label } from '@/componentes/ui/label';
@@ -10,16 +12,26 @@ import { Seletor } from '@/componentes/ui/seletor';
 import { useUsuarios } from '@/dados/consultas-entregas';
 import { useRepositorios } from '@/dados/contexto';
 import { mascararTelefone } from '@/dominio/contas';
-import { errosDaConta, MINIMO_DA_SENHA, NOME_DO_PERFIL, PERFIS_DA_EQUIPE, type DadosDaConta, type ErrosDaConta, type ContaDaEquipe, type PerfilDaEquipe } from '@/dominio/usuarios';
+import { DEPARTAMENTOS, errosDaConta, MINIMO_DA_SENHA, NOME_DO_DEPARTAMENTO, type DadosDaConta, type ErrosDaConta, type ContaDaEquipe, type PerfilDaEquipe } from '@/dominio/usuarios';
 import { ErroDeAcesso } from '@/dominio/erros';
+import { AREAS } from '@/dominio/permissoes';
 import { cn } from '@/lib/utils';
 
-function FormularioDoMembro(props: { inicial?: ContaDaEquipe; outros: ContaDaEquipe[]; salvando: boolean; erro?: string; aoSalvar(d: DadosDaConta): void; aoCancelar(): void }) {
-  const { inicial, outros, salvando, erro, aoSalvar, aoCancelar } = props;
+function FormularioDoMembro(props: {
+  inicial?: ContaDaEquipe;
+  /** O departamento já escolhido ao abrir um acesso novo. */
+  departamento?: PerfilDaEquipe;
+  outros: ContaDaEquipe[];
+  salvando: boolean;
+  erro?: string;
+  aoSalvar(d: DadosDaConta): void;
+  aoCancelar(): void;
+}) {
+  const { inicial, departamento, outros, salvando, erro, aoSalvar, aoCancelar } = props;
   const [nome, setNome] = useState(inicial?.nome ?? '');
   const [contato, setContato] = useState(inicial?.contato ?? '');
   const [login, setLogin] = useState(inicial?.login ?? '');
-  const [perfil, setPerfil] = useState<PerfilDaEquipe>(inicial?.perfil ?? 'entregador');
+  const [perfil, setPerfil] = useState<PerfilDaEquipe>(inicial?.perfil ?? departamento ?? DEPARTAMENTOS[0]);
   const [senha, setSenha] = useState('');
   const [erros, setErros] = useState<ErrosDaConta>({});
 
@@ -46,15 +58,16 @@ function FormularioDoMembro(props: { inicial?: ContaDaEquipe; outros: ContaDaEqu
         onChange={(e) => setContato(mascararTelefone(e.target.value))}
       />
       <div className="space-y-1.5">
-        <Label htmlFor="perfil-do-membro">Perfil</Label>
+        <Label htmlFor="perfil-do-membro">Departamento</Label>
         <Seletor id="perfil-do-membro" value={perfil} onChange={(e) => setPerfil(e.target.value as PerfilDaEquipe)}>
-          {PERFIS_DA_EQUIPE.map((p) => (
+          {DEPARTAMENTOS.map((p) => (
             <option key={p} value={p}>
-              {NOME_DO_PERFIL[p]}
+              {NOME_DO_DEPARTAMENTO[p]}
             </option>
           ))}
         </Seletor>
       </div>
+      <p className="-mb-1 text-[13px] text-muted-foreground">O E-mail E A Senha Abaixo São O Acesso Desta Pessoa À Tela Dela.</p>
       <Campo rotulo="E-mail Ou Usuário" value={login} erro={erros.login} autoCapitalize="none" autoComplete="off" onChange={(e) => setLogin(e.target.value)} />
       <Campo
         rotulo={inicial ? 'Nova Senha' : 'Senha'}
@@ -80,17 +93,56 @@ function FormularioDoMembro(props: { inicial?: ContaDaEquipe; outros: ContaDaEqu
 
 const mensagemDoErro = (erro: unknown) => (erro instanceof ErroDeAcesso ? erro.message : 'Não Foi Possível Salvar.');
 
+/** Onde ficam os acessos da equipe: dentro de Configurações. */
+export const CAMINHO_DOS_ACESSOS = AREAS.usuarios;
+
+const contagemDeAcessos = (n: number) => (n === 0 ? 'Nenhum Acesso' : n === 1 ? '1 Acesso' : `${n} Acessos`);
+
 /**
- * `/adm/usuarios`: as contas de quem trabalha no buffet (Entregador e Cozinha). O administrador cadastra, edita, redefine
- * a senha e desativa; conta desativada não entra mais. As contas não são apagadas, para os pedidos já atribuídos
- * continuarem mostrando o nome de quem levou.
+ * Configurações › Acessos Da Equipe: o resumo por departamento (Cozinha e Entrega) e o caminho para a página onde o
+ * administrador cria o e-mail e a senha de cada responsável.
+ */
+export function SecaoAcessosDaEquipe() {
+  const lista = useUsuarios();
+  const ativos = (lista.data ?? []).filter((m) => m.ativo);
+  return (
+    <section aria-label="Acessos Da Equipe" className="cartao mb-6 grid max-w-lg gap-3 p-5">
+      <h2 className="font-titulo text-lg font-semibold">Acessos Da Equipe</h2>
+      <p className="text-sm text-muted-foreground">Os Responsáveis Por Cada Departamento. O Administrador Cria O E-mail E A Senha Que Dão Acesso À Tela De Cada Um.</p>
+      {lista.isError ? (
+        <Alerta className="mb-0">Não Foi Possível Carregar Os Acessos.</Alerta>
+      ) : (
+        <dl className="grid grid-cols-2 gap-3 text-sm">
+          {DEPARTAMENTOS.map((d) => (
+            <div key={d} className="rounded-md border border-border/80 px-3 py-2">
+              <dt className="sobretitulo">{NOME_DO_DEPARTAMENTO[d]}</dt>
+              <dd className="numeros mt-0.5 font-semibold">{lista.isLoading ? '…' : contagemDeAcessos(ativos.filter((m) => m.perfil === d).length)}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      <Link
+        to={CAMINHO_DOS_ACESSOS}
+        className="w-fit text-sm font-semibold text-primary-forte underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        Gerenciar Acessos
+      </Link>
+    </section>
+  );
+}
+
+/**
+ * `/adm/configuracoes/acessos` (Configurações › Acessos Da Equipe): as contas de quem trabalha no buffet, separadas por
+ * departamento (Cozinha e Entrega). O administrador cadastra (sempre com o e-mail e a senha que ele mesmo cria), edita,
+ * redefine a senha e desativa; conta desativada não entra mais. As contas não são apagadas, para os pedidos já
+ * atribuídos continuarem mostrando o nome de quem levou.
  */
 export function Usuarios() {
   const { usuarios } = useRepositorios();
   const consultas = useQueryClient();
   const lista = useUsuarios();
-  // `null` = fechado; `'novo'` = cadastro; senão, a conta em edição.
-  const [aberto, setAberto] = useState<ContaDaEquipe | 'novo' | null>(null);
+  // `null` = fechado; `{ novo }` = cadastro (já no departamento); senão, a conta em edição.
+  const [aberto, setAberto] = useState<ContaDaEquipe | { novo: PerfilDaEquipe } | null>(null);
   const [aDesativar, setADesativar] = useState<ContaDaEquipe | null>(null);
   const atualizar = () => {
     void consultas.invalidateQueries({ queryKey: ['usuarios'] });
@@ -104,75 +156,98 @@ export function Usuarios() {
     onSuccess: atualizar,
   });
   const membros = lista.data ?? [];
+  const emEdicao = aberto && !('novo' in aberto) ? aberto : undefined;
 
   return (
     <>
-      <Cabecalho
-        titulo="Usuários E Acessos"
-        texto="Quem Entra No Sistema Com O Próprio Acesso: Entregadores E Cozinha."
-        acao={<Button onClick={() => (salvar.reset(), setAberto('novo'))}>Novo Usuário</Button>}
-      />
+      <Voltar destino="/adm/configuracoes" className="mt-8" />
+      <h1 className="mt-3 text-[26px] font-semibold leading-tight sm:text-[30px]">Acessos Da Equipe</h1>
+      <p className="mb-6 mt-1.5 max-w-2xl text-sm text-muted-foreground">
+        Os Responsáveis Por Cada Departamento. O Administrador Cria O E-mail E A Senha De Cada Pessoa, E É Com Eles Que Ela Entra Na Própria Tela.
+      </p>
       {ativar.isError && <Alerta>{mensagemDoErro(ativar.error)}</Alerta>}
       {lista.isLoading ? (
         <Carregando />
       ) : lista.isError ? (
         <Alerta>Não Foi Possível Carregar Os Usuários.</Alerta>
-      ) : membros.length === 0 ? (
-        <div className="cartao grid place-items-center gap-2 px-6 py-10 text-center text-sm text-muted-foreground">
-          <Users className="h-6 w-6 text-primary-forte" aria-hidden />
-          Nenhum Usuário Ainda.
-        </div>
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2">
-          {membros.map((m) => (
-            <li key={m.id} aria-label={m.nome} className={cn('cartao grid gap-3 p-4 text-sm', !m.ativo && 'opacity-75')}>
-              <div className="flex items-start gap-3">
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-accent/60 text-primary-forte">
-                  <UserRound className="h-5 w-5" aria-hidden />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="break-words font-semibold">{m.nome}</p>
-                  <p className="mt-1 flex flex-wrap gap-1.5">
-                    <span className="rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-accent-foreground">{NOME_DO_PERFIL[m.perfil]}</span>
-                    {!m.ativo && <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">Desativado</span>}
-                  </p>
+        <div className="grid gap-7">
+          {DEPARTAMENTOS.map((d) => {
+            const doDepartamento = membros.filter((m) => m.perfil === d);
+            const nome = NOME_DO_DEPARTAMENTO[d];
+            return (
+              <section key={d} aria-label={nome}>
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border/80 pb-2">
+                  <h2 className="flex items-baseline gap-2 font-titulo text-lg font-semibold">
+                    {nome}
+                    <span className="numeros text-[13px] font-normal text-muted-foreground">{contagemDeAcessos(doDepartamento.length)}</span>
+                  </h2>
+                  <Button variant="outline" size="sm" aria-label={`Novo Acesso: ${nome}`} onClick={() => (salvar.reset(), setAberto({ novo: d }))}>
+                    <Plus aria-hidden />
+                    Novo Acesso
+                  </Button>
                 </div>
-                <Button variant="ghost" size="icon" aria-label={`Editar ${m.nome}`} onClick={() => (salvar.reset(), setAberto(m))}>
-                  <Pencil aria-hidden />
-                </Button>
-              </div>
-              <div className="grid gap-1 text-muted-foreground">
-                <p className="numeros flex items-center gap-1.5">
-                  <Phone className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                  {m.contato}
-                </p>
-                <p className="flex min-w-0 items-center gap-1.5">
-                  <AtSign className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                  <span className="min-w-0 break-all">{m.login}</span>
-                </p>
-              </div>
-              {m.ativo ? (
-                <Button variant="outline" size="sm" className="w-fit" aria-label={`Desativar ${m.nome}`} onClick={() => (ativar.reset(), setADesativar(m))}>
-                  Desativar
-                </Button>
-              ) : (
-                <Button variant="outline" size="sm" className="w-fit" aria-label={`Reativar ${m.nome}`} disabled={ativar.isPending} onClick={() => ativar.mutate({ membro: m, ativo: true })}>
-                  Reativar
-                </Button>
-              )}
-            </li>
-          ))}
-        </ul>
+                {doDepartamento.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">Nenhum Acesso Neste Departamento Ainda.</p>
+                ) : (
+                  <ul className="grid gap-3 sm:grid-cols-2">
+                    {doDepartamento.map((m) => (
+                      <li key={m.id} aria-label={m.nome} className={cn('cartao grid gap-2.5 p-4 text-sm', !m.ativo && 'opacity-75')}>
+                        <div className="flex items-start gap-3">
+                          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-accent/60 text-primary-forte">
+                            <UserRound className="h-5 w-5" aria-hidden />
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <p className="break-words font-semibold">{m.nome}</p>
+                            {!m.ativo && <span className="mt-1 inline-block rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">Desativado</span>}
+                          </div>
+                          <Button variant="ghost" size="icon" aria-label={`Editar ${m.nome}`} onClick={() => (salvar.reset(), setAberto(m))}>
+                            <Pencil aria-hidden />
+                          </Button>
+                        </div>
+                        <div className="grid gap-1 text-muted-foreground">
+                          <p className="flex min-w-0 items-center gap-1.5">
+                            <AtSign className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                            <span className="min-w-0 break-all">{m.login}</span>
+                          </p>
+                          <p className="numeros flex items-center gap-1.5">
+                            <Phone className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                            {m.contato}
+                          </p>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          <Button variant="outline" size="sm" aria-label={`Redefinir Senha De ${m.nome}`} onClick={() => (salvar.reset(), setAberto(m))}>
+                            Redefinir Senha
+                          </Button>
+                          {m.ativo ? (
+                            <Button variant="outline" size="sm" aria-label={`Desativar ${m.nome}`} onClick={() => (ativar.reset(), setADesativar(m))}>
+                              Desativar
+                            </Button>
+                          ) : (
+                            <Button variant="outline" size="sm" aria-label={`Reativar ${m.nome}`} disabled={ativar.isPending} onClick={() => ativar.mutate({ membro: m, ativo: true })}>
+                              Reativar
+                            </Button>
+                          )}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            );
+          })}
+        </div>
       )}
 
       <Dialog open={aberto !== null} onOpenChange={(o) => !o && setAberto(null)}>
         <DialogContent aria-describedby={undefined} className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
           <DialogHeader className="pr-6">
-            <DialogTitle>{aberto === 'novo' ? 'Novo Usuário' : 'Editar Usuário'}</DialogTitle>
+            <DialogTitle>{emEdicao ? 'Editar Acesso' : 'Novo Acesso'}</DialogTitle>
           </DialogHeader>
           {aberto && (
             <FormularioDoMembro
-              inicial={aberto === 'novo' ? undefined : aberto}
+              inicial={emEdicao}
+              departamento={'novo' in aberto ? aberto.novo : undefined}
               outros={membros}
               salvando={salvar.isPending}
               erro={salvar.isError ? mensagemDoErro(salvar.error) : undefined}

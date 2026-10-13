@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { ContatoDoResponsavelPeloBuffet } from '@/adm/contato-do-buffet';
 import { SecaoIdentidadeVisual } from '@/adm/identidade-visual';
 import { SecaoNotificacoesPorEmail } from '@/adm/notificacoes';
+import { SecaoAcessosDaEquipe } from '@/adm/usuarios';
 import { NOTIFICACOES_POR_EMAIL_LIGADAS } from '@/dominio/notificacoes';
 import { CamposDoEndereco } from '@/cliente/campos-do-endereco';
 import { Campo } from '@/componentes/campo';
@@ -62,6 +63,8 @@ export function Configuracoes() {
   return (
     <>
       <Cabecalho titulo="Configurações" />
+      {/* os responsáveis por cada departamento (Cozinha e Entrega) e os acessos deles */}
+      <SecaoAcessosDaEquipe />
       {atual.isLoading ? (
         <Carregando />
       ) : (

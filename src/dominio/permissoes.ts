@@ -1,6 +1,6 @@
 /**
  * O ponto único que diz quais áreas do sistema cada perfil acessa. O administrador abre todo o ADM; as contas da equipe
- * (etapa 2, cadastradas em Usuários E Acessos) têm o perfil `entregador` (só a tela própria de entregas, fora do ADM) ou `cozinha`
+ * (etapa 2, cadastradas em Configurações › Acessos Da Equipe) têm o perfil `entregador` (só a tela própria de entregas, fora do ADM) ou `cozinha`
  * (só a área da cozinha). Um perfil novo é um nome a mais em `PERFIS` e a sua lista em `AREAS_DO_PERFIL`. O menu lateral
  * e as rotas devem perguntar a `podeAcessar`.
  */
@@ -22,8 +22,11 @@ export const AREAS = {
   preparos: '/adm/preparos',
   movimentacoes: '/adm/movimentacoes',
   relatorio: '/adm/relatorio',
-  /** Usuários E Acessos: as contas de acesso da equipe (Entregador e Cozinha). Só o administrador abre. */
-  usuarios: '/adm/usuarios',
+  /**
+   * Acessos Da Equipe: as contas de acesso dos departamentos (Cozinha e Entrega). Fica DENTRO de Configurações e só o
+   * administrador abre. Vem antes de `configuracoes` para o caminho mais comprido ser reconhecido primeiro.
+   */
+  usuarios: '/adm/configuracoes/acessos',
   configuracoes: '/adm/configuracoes',
   /** A tela do entregador: fora do ADM, com acesso próprio; mostra só as entregas atribuídas a quem entrou. */
   'entregas-do-entregador': '/entregador',

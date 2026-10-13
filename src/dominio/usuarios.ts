@@ -11,6 +11,13 @@ export const PERFIS_DA_EQUIPE = PERFIS.filter((p): p is PerfilDaEquipe => p !== 
 
 export const NOME_DO_PERFIL: Record<PerfilDaEquipe, string> = { entregador: 'Entregador', cozinha: 'Cozinha' };
 
+/**
+ * Os departamentos do buffet que têm tela própria, na ordem em que Configurações › Acessos Da Equipe os mostra. Cada
+ * departamento é um perfil de acesso: o da Cozinha abre a área da cozinha; o da Entrega, a tela do entregador.
+ */
+export const DEPARTAMENTOS: readonly PerfilDaEquipe[] = ['cozinha', 'entregador'];
+export const NOME_DO_DEPARTAMENTO: Record<PerfilDaEquipe, string> = { cozinha: 'Cozinha', entregador: 'Entrega' };
+
 /** A conta como as telas veem: nunca leva o resumo da senha. */
 export interface ContaDaEquipe {
   id: string;
