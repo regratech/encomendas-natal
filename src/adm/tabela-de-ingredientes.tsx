@@ -9,11 +9,19 @@ import { cn } from '@/lib/utils';
 
 const COLUNAS = ['Ingrediente', 'Qtd líquida', 'Un.', 'FC', 'Qtd bruta', 'Preço/kg', 'Custo'];
 
+/**
+ * Célula da tabela. No celular cada linha vira um bloco (nome em cima, números embaixo) e cada célula mostra o nome da
+ * coluna (`data-rotulo`) por cima do valor; da largura média em diante (e na impressão) volta a ser tabela.
+ */
+const CELULA =
+  'min-w-0 align-middle before:mb-1 before:block before:text-[10.5px] before:font-semibold before:uppercase before:tracking-[0.08em] before:text-fraca before:content-[attr(data-rotulo)] md:px-2 md:py-2.5 md:before:content-none print:before:content-none';
+const NUMERO = 'numeros md:text-right';
+
 const quantidade = (n: number) => new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 }).format(n);
 /** Dinheiro para dentro do campo: duas casas, vírgula e sem separador de milhar (para ler de volta sem erro). */
 const dinheiroNoCampo = (n: number) => new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false }).format(n);
 
-/** Campo de dinheiro discreto na tabela: só salva ao sair, se o texto mudou e o valor é válido (≥ 0). */
+/** Campo de dinheiro na tabela: só salva ao sair, se o texto mudou e o valor é válido (≥ 0). */
 function CampoDeDinheiro({ rotulo, valor, aoSalvar }: { rotulo: string; valor: number; aoSalvar(n: number): void }) {
   const inicial = dinheiroNoCampo(valor);
   const [texto, setTexto] = useState(inicial);
@@ -30,7 +38,7 @@ function CampoDeDinheiro({ rotulo, valor, aoSalvar }: { rotulo: string; valor: n
 
   return (
     <span className="relative inline-flex">
-      <span aria-hidden className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[11px] text-fraca print:hidden">
+      <span aria-hidden className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] text-fraca print:hidden">
         R$
       </span>
       <input
@@ -41,7 +49,7 @@ function CampoDeDinheiro({ rotulo, valor, aoSalvar }: { rotulo: string; valor: n
         value={texto}
         onChange={(e) => setTexto(e.target.value)}
         onBlur={sair}
-        className="campo-caixa numeros h-8 w-[6.5rem] pl-7 pr-2 text-right text-[13px] print:h-auto print:border-0 print:p-0 print:shadow-none"
+        className="campo-caixa numeros h-9 w-[7rem] pl-8 pr-2.5 text-right text-[13.5px] md:h-8 md:w-[6.5rem] md:pl-7 md:pr-2 md:text-[13px] print:h-auto print:border-0 print:p-0 print:shadow-none"
       />
     </span>
   );
@@ -70,29 +78,46 @@ export function TabelaDeIngredientes({ preparo, nomesDosPreparos, escala, aoSalv
 
   return (
     <div className="grid gap-4">
-      <div className="-mx-5 overflow-x-auto px-5 sm:-mx-6 sm:px-6">
-        <table className="w-full min-w-[42rem] text-[13.5px]">
-          <thead>
-            <tr className="border-b border-border/80 text-left">
+      <div className="md:-mx-7 md:overflow-x-auto md:px-7 print:mx-0 print:overflow-visible print:px-0">
+        <table className="block w-full text-[13.5px] md:table md:min-w-[40rem] print:table">
+          <thead className="sr-only md:not-sr-only print:not-sr-only">
+            <tr className="border-b border-border text-left">
               {COLUNAS.map((c, i) => (
-                <th key={c} scope="col" className={cn('sobretitulo whitespace-nowrap px-2 pb-2 font-semibold first:pl-0 last:pr-0', i > 0 && i !== 2 && 'text-right')}>
+                <th
+                  key={c}
+                  scope="col"
+                  className={cn('sobretitulo whitespace-nowrap px-2 pb-2.5 font-semibold first:pl-0 last:pr-0', i > 0 && i !== 2 && 'text-right')}
+                >
                   {c}
                 </th>
               ))}
             </tr>
           </thead>
-          <tbody>
+          <tbody className="block md:table-row-group print:table-row-group">
             {preparo.linhas.map((l, i) => (
-              <tr key={i} className="even:bg-muted/40">
-                <td className="px-2 py-2 first:pl-0">
-                  <span className="block">{l.nome}</span>
-                  {l.preparo !== null && <span className="block text-[12px] text-muted-foreground">do preparo {nomesDosPreparos[l.preparo]}</span>}
+              <tr
+                key={i}
+                className="grid grid-cols-4 gap-x-3 gap-y-2.5 border-b border-border/60 py-3.5 first:pt-0 last:border-b-0 md:table-row md:py-0 md:first:pt-0 md:last:border-b-0 print:table-row"
+              >
+                <td className="col-span-4 font-medium md:px-2 md:py-2.5 md:pl-0 md:font-normal">
+                  <span className="block leading-snug">{l.nome}</span>
+                  {l.preparo !== null && (
+                    <span className="block text-[12px] font-normal text-muted-foreground">do preparo {nomesDosPreparos[l.preparo]}</span>
+                  )}
                 </td>
-                <td className="numeros px-2 py-2 text-right">{l.qtdLiquida === null ? '' : quantidade(l.qtdLiquida * escala)}</td>
-                <td className="px-2 py-2 text-muted-foreground">{l.unidade}</td>
-                <td className="numeros px-2 py-2 text-right text-muted-foreground">{quantidade(l.fc)}</td>
-                <td className="numeros px-2 py-2 text-right">{quantidade(l.qtdBruta * escala)}</td>
-                <td className="numeros whitespace-nowrap px-2 py-1.5 text-right">
+                <td data-rotulo="Líquida" className={cn(CELULA, NUMERO)}>
+                  {l.qtdLiquida === null ? '' : quantidade(l.qtdLiquida * escala)}
+                </td>
+                <td data-rotulo="Un." className={cn(CELULA, 'text-muted-foreground')}>
+                  {l.unidade}
+                </td>
+                <td data-rotulo="FC" className={cn(CELULA, NUMERO, 'text-muted-foreground')}>
+                  {quantidade(l.fc)}
+                </td>
+                <td data-rotulo="Bruta" className={cn(CELULA, NUMERO)}>
+                  {quantidade(l.qtdBruta * escala)}
+                </td>
+                <td data-rotulo="Preço/kg" className={cn(CELULA, NUMERO, 'col-span-2 whitespace-nowrap md:py-1.5')}>
                   {editavel(l) ? (
                     <CampoDeDinheiro
                       key={`kg-${l.precoKg}`}
@@ -104,7 +129,10 @@ export function TabelaDeIngredientes({ preparo, nomesDosPreparos, escala, aoSalv
                     formatarReais(l.precoKg)
                   )}
                 </td>
-                <td className="numeros whitespace-nowrap py-1.5 pl-2 text-right">
+                <td
+                  data-rotulo="Custo"
+                  className={cn(CELULA, NUMERO, 'col-span-2 whitespace-nowrap text-right font-semibold md:py-1.5 md:pr-0 md:font-normal')}
+                >
                   {editavel(l) && l.qtdBruta > 0 ? (
                     <CampoDeDinheiro
                       key={`custo-${l.custo}`}
@@ -122,7 +150,7 @@ export function TabelaDeIngredientes({ preparo, nomesDosPreparos, escala, aoSalv
         </table>
       </div>
       {definir.isError && <Alerta>Não foi possível salvar.</Alerta>}
-      <dl className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 border-t border-border/80 pt-4">
+      <dl className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 rounded-md bg-accent/60 px-4 py-3">
         <div>
           <dt className="sobretitulo">Custo por kg</dt>
           <dd className="numeros mt-0.5 text-muted-foreground">{formatarReais(preparo.custoPorKg)}</dd>

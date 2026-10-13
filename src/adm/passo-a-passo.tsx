@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Pencil } from 'lucide-react';
 import { useState } from 'react';
 import { Alerta } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
@@ -38,7 +39,8 @@ export function PassoAPasso({ receita, indice, editavel }: Props) {
       <div className="flex items-center justify-between gap-3">
         <h3 className="sobretitulo">Passo a passo</h3>
         {editavel && texto === null && (
-          <Button variant="ghost" size="sm" className="-my-1 print:hidden" onClick={() => setTexto(passos.join('\n'))}>
+          <Button variant="ghost" size="sm" className="-my-1 text-primary-forte hover:text-primary-forte print:hidden" onClick={() => setTexto(passos.join('\n'))}>
+            <Pencil aria-hidden />
             Editar passos
           </Button>
         )}
@@ -63,15 +65,15 @@ export function PassoAPasso({ receita, indice, editavel }: Props) {
           </div>
         </div>
       ) : passos.length === 0 ? (
-        <p className="text-[14px] text-muted-foreground">Passo a passo ainda não cadastrado.</p>
+        <p className="rounded-md border border-dashed border-border px-4 py-3 text-[14px] text-muted-foreground">Passo a passo ainda não cadastrado.</p>
       ) : (
-        <ol aria-label="Passo a passo" className="grid gap-2.5">
+        <ol aria-label="Passo a passo" className="grid max-w-[70ch] gap-3.5">
           {passos.map((p, i) => (
-            <li key={i} className="flex gap-3 text-[14px] leading-relaxed">
-              <span className="numeros mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-primary text-[11px] font-semibold text-primary-foreground">
+            <li key={i} className="flex gap-3.5 text-[14.5px] leading-relaxed">
+              <span className="numeros mt-px grid h-6 w-6 shrink-0 place-items-center rounded-full bg-accent text-[12px] font-semibold text-accent-foreground ring-1 ring-primary/25">
                 {i + 1}
               </span>
-              <span>{p}</span>
+              <span className="min-w-0 pt-px">{p}</span>
             </li>
           ))}
         </ol>
