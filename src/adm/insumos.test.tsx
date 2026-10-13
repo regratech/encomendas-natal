@@ -41,12 +41,15 @@ describe('ADM: Insumos (a tabela da dona)', () => {
       'Código',
       'Descrição',
       'Unidade',
-      'Preço De Compra Por Unidade (R$)',
-      'Fator De Correção',
-      'Rendimento (%)',
+      'Preço De Compra',
+      'FC',
+      'Rendimento',
       'Custo Líquido',
       'Estoque',
     ]);
+    // os nomes curtos cabem numa linha; o nome inteiro aparece ao passar o mouse
+    const cabecalhos = within(tabela()).getAllByRole('columnheader');
+    expect(cabecalhos.slice(3, 6).map((th) => th.getAttribute('title'))).toEqual(['Preço De Compra Por Unidade (R$)', 'Fator De Correção', 'Rendimento (%)']);
     await buscar(u, 'zeta');
     const celulas = (nome: string) => within(linhaDe(nome)).getAllByRole('cell');
     const espaguete = celulas('Espaguete Zeta');
@@ -81,11 +84,46 @@ describe('ADM: Insumos (a tabela da dona)', () => {
     expect(within(linha).getAllByRole('combobox')).toHaveLength(1);
     expect(within(linha).getAllByRole('textbox')).toHaveLength(1);
     const calculadas = [...linha.querySelectorAll('[data-calculada]')] as HTMLElement[];
-    expect(calculadas.map((td) => td.querySelector('[data-rotulo]')?.textContent)).toEqual(['Fator De Correção', 'Rendimento (%)', 'Custo Líquido']);
+    expect(calculadas).toHaveLength(3); // FC, Rendimento e Custo Líquido
     for (const td of calculadas) {
       expect(td.querySelector('input, select')).toBeNull();
-      expect(td.innerHTML).toMatch(/bg-muted/);
+      expect(td.className).toMatch(/md:bg-muted/);
+      expect(td.className).toMatch(/md:text-right/);
+      expect(td).toHaveClass('numeros');
     }
+    // no cabeçalho as três também vêm sombreadas; as outras não
+    const cabecalhos = within(tabela()).getAllByRole('columnheader');
+    expect(cabecalhos.map((th) => /\bbg-muted\b/.test(th.className))).toEqual([false, false, false, false, true, true, true, false]);
+  });
+
+  it('é uma tabela de verdade a partir do tablet: uma linha compacta por item, descrição flexível, números à direita, cabeçalho preso no alto e o estoque num botão pequeno no fim da linha', async () => {
+    const repos = criarRepositoriosLocais(localStorage);
+    await comOModelo(repos);
+    await repos.insumos.aplicarPrecosDeBase([{ nome: 'Espaguete Zeta', preco: 6.98, unidade: 'kg', fonte: 'Mercado Zeta', data: '2026-10-10' }]);
+    const { u } = await abrirNoAdm('/adm/insumos', repos);
+    await screen.findByRole('table', { name: 'Insumos' });
+    await buscar(u, 'espaguete zeta');
+    expect(tabela()).toHaveClass('md:table', 'md:table-fixed');
+    const cabecalhos = within(tabela()).getAllByRole('columnheader');
+    for (const th of cabecalhos) expect(th.className).toMatch(/md:sticky/);
+    // só a Descrição não tem largura fixa: ela fica com o que sobra
+    expect(cabecalhos.map((th) => /md:w-\[/.test(th.className))).toEqual([true, false, true, true, true, true, true, true]);
+    const linha = linhaDe('Espaguete Zeta');
+    expect(linha).toHaveClass('md:table-row', 'md:h-[46px]');
+    // o preço de base é um ponto discreto dentro da célula do preço, sem segunda linha: o nome fica para o leitor de tela
+    const preco = within(linha).getAllByRole('cell')[3];
+    const marca = preco.querySelector('[data-preco-de-base]')!;
+    expect(marca).toHaveAttribute('title', 'Preço De Base');
+    expect(marca).toHaveClass('absolute', 'rounded-full');
+    expect(within(marca as HTMLElement).getByText('Preço De Base')).toHaveClass('sr-only');
+    expect(campoDoPreco('Espaguete Zeta')).toHaveClass('text-right', 'h-8');
+    expect(campoDoPreco('Espaguete Zeta').parentElement!.children).toHaveLength(2); // o ponto e o campo, nada embaixo
+    // o estoque: um botão pequeno, só com o ícone, na última célula
+    const estoque = within(within(linha).getAllByRole('cell')[7]).getByRole('button', { name: 'Estoque: Espaguete Zeta' });
+    expect(estoque).toHaveClass('h-8', 'w-8');
+    expect(estoque.textContent).toBe('');
+    await u.click(estoque);
+    expect(await screen.findByRole('dialog', { name: /Espaguete Zeta/ })).toBeInTheDocument();
   });
 
   it('o aviso da região fica sempre à vista, e a contagem diz quantos itens há e quantos estão sem preço', async () => {
@@ -96,8 +134,14 @@ describe('ADM: Insumos (a tabela da dona)', () => {
     await screen.findByRole('table', { name: 'Insumos' });
     expect(screen.getByRole('note')).toHaveTextContent('Os Preços São Uma Base. Ajuste O Valor De Cada Insumo Conforme A Sua Região.');
     expect(contagem()).toHaveTextContent(`${total} Itens, 3 Sem Preço`);
-    // a busca e os filtros ficam presos no alto da tela
-    expect(screen.getByRole('searchbox', { name: 'Buscar Por Nome Ou Código' }).closest('[data-filtros]')!.className).toMatch(/\bsticky\b/);
+    // o aviso é uma linha fina, sem caixa
+    expect(screen.getByRole('note').className).not.toMatch(/\bborder\b|\bbg-accent\b|py-3/);
+    expect(contagem().className).toMatch(/text-\[12px\]/);
+    // a busca e os filtros ficam numa barra só, presa no alto da tela a partir do tablet
+    const barra = screen.getByRole('searchbox', { name: 'Buscar Por Nome Ou Código' }).closest('[data-filtros]')! as HTMLElement;
+    expect(barra.className).toMatch(/md:sticky/);
+    expect(barra).toHaveClass('md:flex', 'md:items-center');
+    expect(within(barra).getAllByRole('combobox').map((c) => c.getAttribute('aria-label'))).toEqual(['Categoria', 'Preço', 'Situação Do Estoque']);
   });
 
   it('digitar o preço e sair do campo grava: diz "Salvo", o preço passa a ser da dona e some a marca "Sem Preço"; Enter também grava', async () => {
@@ -266,31 +310,69 @@ describe('ADM: Insumos (organização da lista)', () => {
     expect(screen.queryByRole('navigation', { name: 'Páginas' })).toBeNull();
   });
 
-  it('no celular cada linha fica empilhada, cada valor com o seu rótulo, e nada obriga a página a rolar para o lado', async () => {
+  it('no celular cada item é um cartão pequeno: descrição e código em cima, unidade, preço e custo líquido embaixo, FC e rendimento menores; nada obriga a página a rolar para o lado', async () => {
     const repos = criarRepositoriosLocais(localStorage);
     await comOModelo(repos);
     const { u } = await abrirNoAdm('/adm/insumos', repos);
     await screen.findByRole('table', { name: 'Insumos' });
     await buscar(u, 'espaguete zeta');
     const linha = linhaDe('Espaguete Zeta');
-    // a linha é uma grade no celular e vira linha de tabela no computador; o cabeçalho só aparece no computador
+    // a linha é uma grade no celular e vira linha de tabela a partir do tablet; o cabeçalho só aparece na tabela
     expect(linha.className).toMatch(/\bgrid\b/);
-    expect(linha.className).toMatch(/lg:table-row/);
+    expect(linha.className).toMatch(/md:table-row/);
     expect(tabela().querySelector('thead')!.className).toMatch(/sr-only/);
-    expect([...linha.querySelectorAll('[data-rotulo]')].map((r) => r.textContent)).toEqual([
-      'Código',
-      'Descrição',
-      'Unidade',
-      'Preço De Compra Por Unidade (R$)',
-      'Fator De Correção',
-      'Rendimento (%)',
-      'Custo Líquido',
-    ]);
-    for (const rotulo of linha.querySelectorAll('[data-rotulo]')) expect(rotulo.className).toMatch(/lg:hidden/);
+    // sem blocos grandes de rótulo e valor: só rótulos pequenos, na mesma linha do valor, nas contas
+    const rotulos = [...linha.querySelectorAll('[data-rotulo]')];
+    expect(rotulos.map((r) => r.textContent)).toEqual(['FC', 'Rendimento', 'Custo Líquido']);
+    for (const rotulo of rotulos) {
+      expect(rotulo.className).toMatch(/md:hidden/);
+      expect(rotulo.className).not.toMatch(/\bblock\b|mb-1/);
+    }
+    const [codigo, descricao, unidade, preco, fc, rendimento, custo, estoque] = within(linha).getAllByRole('cell');
+    // em cima: código, descrição e o botão do estoque; embaixo: unidade, preço e custo líquido; por último, menor, FC e rendimento
+    for (const celula of [codigo, descricao]) expect(celula.className).not.toMatch(/\border-[123]\b/);
+    expect(estoque).toHaveClass('order-1');
+    for (const celula of [unidade, preco, custo]) expect(celula).toHaveClass('order-2');
+    expect(fc).toHaveClass('order-3');
+    expect(fc).toHaveTextContent('FC1,02 · Rendimento98%');
+    expect(fc.className).toMatch(/text-\[12px\]/);
+    expect(rendimento).toHaveClass('hidden', 'md:table-cell'); // no celular o rendimento já está na linha do FC
     // nem a tabela nem quem está em volta dela tem largura mínima ou rolagem lateral
     for (let el: HTMLElement | null = tabela(); el; el = el.parentElement) expect(el.className).not.toMatch(/overflow-x-(auto|scroll)|min-w-\[\d|w-max/);
-    // as categorias rolam dentro da própria faixa
-    expect(screen.getByRole('navigation', { name: 'Categorias' }).className).toMatch(/overflow-x-auto/);
+  });
+
+  it('categorias: no computador largo, uma lista ao lado com a contagem, que dá para recolher; nas telas menores, uma lista de escolha só (sem a faixa comprida de pílulas)', async () => {
+    const repos = criarRepositoriosLocais(localStorage);
+    await comOModelo(repos);
+    const { u } = await abrirNoAdm('/adm/insumos', repos);
+    await screen.findByRole('table', { name: 'Insumos' });
+    const lista = screen.getByRole('navigation', { name: 'Categorias' });
+    expect(lista.className).not.toMatch(/overflow-x-auto|rounded-full/);
+    expect(lista.closest('aside')).toHaveClass('hidden', 'xl:block', 'xl:sticky');
+    expect(within(lista).getAllByRole('listitem').length).toBeGreaterThan(2);
+    expect(categoria(/^Massas Zeta/)).toHaveTextContent('Massas Zeta2');
+    expect(categoria(/^Massas Zeta/).className).not.toMatch(/rounded-full/);
+
+    // recolher e mostrar de novo
+    const recolher = screen.getByRole('button', { name: 'Recolher Categorias' });
+    expect(recolher).toHaveAttribute('aria-expanded', 'true');
+    await u.click(recolher);
+    expect(screen.queryByRole('navigation', { name: 'Categorias' })).toBeNull();
+    await u.click(screen.getByRole('button', { name: 'Mostrar Categorias' }));
+    expect(screen.getByRole('navigation', { name: 'Categorias' })).toBeInTheDocument();
+
+    // a lista de escolha das telas menores: as mesmas categorias, com a contagem, e some no computador largo
+    const escolha = screen.getByRole('combobox', { name: 'Categoria' });
+    expect(escolha.closest('div.xl\\:hidden')).not.toBeNull();
+    const opcoes = within(escolha).getAllByRole('option').map((o) => o.textContent);
+    expect(opcoes[0]).toMatch(/^Todas As Categorias \(\d+\)$/);
+    expect(opcoes).toContain('Massas Zeta (2)');
+    expect(opcoes).toContain('Bebidas Zeta (1)');
+    await u.selectOptions(escolha, 'Massas Zeta (2)');
+    expect(nomesNaTabela()).toEqual(['Espaguete Zeta', 'Penne Zeta']);
+    expect(categoria(/^Massas Zeta/)).toHaveAttribute('aria-pressed', 'true'); // as duas andam juntas
+    await u.click(categoria(/^Todas/));
+    expect(escolha).toHaveValue('');
   });
 
   it('erro ao carregar avisa', async () => {
