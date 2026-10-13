@@ -1,6 +1,6 @@
 import { Check, Printer } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { Alerta, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { Voltar } from '@/componentes/voltar';
@@ -43,54 +43,59 @@ function Ficha({ receita, precos }: { receita: DadosDaReceita; precos: TabelaDeP
   const nomes = receita.blocos.map((b) => b.nome);
 
   return (
-    <div className="mt-8 grid gap-5">
+    <div className="mx-auto mt-8 grid max-w-4xl gap-6">
       <Voltar destino="/adm/receitas" />
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+      <header className="-mt-2 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
           <p className="sobretitulo">{receita.categoria}</p>
-          <h1 className="mt-1 text-[26px] font-semibold leading-tight sm:text-[30px]">{receita.titulo}</h1>
+          <h1 className="mt-1.5 text-[26px] font-semibold leading-tight sm:text-[32px]">{receita.titulo}</h1>
         </div>
-        <Button variant="ghost" className="print:hidden" onClick={() => window.print()}>
+        <Button variant="outline" size="sm" className="print:hidden" onClick={() => window.print()}>
           <Printer aria-hidden />
           Imprimir
         </Button>
-      </div>
+      </header>
 
-      {principal && (
-        <section aria-label="Números da receita" className="cartao grid grid-cols-3 divide-x divide-border/70 p-5">
-          <Numero rotulo="Rendimento">{numero(principal.peso * escala)} g</Numero>
-          <Numero rotulo="Custo total" destaque>
-            {formatarReais(principal.total * escala)}
-          </Numero>
-          <Numero rotulo="Custo por kg">{formatarReais(principal.custoPorKg)}</Numero>
-        </section>
-      )}
-
-      <div className="grid gap-2 print:hidden">
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="sobretitulo" id="rotulo-escala">
-            Escala
-          </span>
-          <div role="group" aria-labelledby="rotulo-escala" className="flex gap-1.5">
-            {ESCALAS.map((e) => (
-              <button
-                key={e.valor}
-                type="button"
-                aria-pressed={escala === e.valor}
-                onClick={() => setEscala(e.valor)}
-                className={cn(
-                  'numeros min-w-[3rem] rounded-full border px-3 py-1.5 text-[13px] hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                  escala === e.valor ? 'border-primary bg-accent font-semibold text-accent-foreground' : 'bg-card',
-                )}
-              >
-                {e.rotulo}
-              </button>
-            ))}
+      <section aria-label="Números da receita" className="cartao overflow-hidden">
+        {principal && (
+          <div className="grid grid-cols-2 sm:grid-cols-3">
+            <Numero rotulo="Custo total" destaque className="col-span-2 border-b border-border/70 sm:order-2 sm:col-span-1 sm:border-x sm:border-b-0">
+              {formatarReais(principal.total * escala)}
+            </Numero>
+            <Numero rotulo="Rendimento" className="sm:order-1">
+              {numero(principal.peso * escala)} <span className="text-[0.7em] font-medium text-muted-foreground">g</span>
+            </Numero>
+            <Numero rotulo="Custo por kg" className="border-l border-border/70 sm:order-3 sm:border-l-0">
+              {formatarReais(principal.custoPorKg)}
+            </Numero>
           </div>
+        )}
+        <div className={cn('grid gap-2 bg-muted/50 px-5 py-3.5 print:hidden', principal && 'border-t border-border/70')}>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <span className="sobretitulo" id="rotulo-escala">
+              Escala
+            </span>
+            <div role="group" aria-labelledby="rotulo-escala" className="inline-flex rounded-full border border-border bg-card p-0.5 shadow-botao">
+              {ESCALAS.map((e) => (
+                <button
+                  key={e.valor}
+                  type="button"
+                  aria-pressed={escala === e.valor}
+                  onClick={() => setEscala(e.valor)}
+                  className={cn(
+                    'numeros min-w-[2.75rem] rounded-full px-3 py-1 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    escala === e.valor ? 'bg-accent font-semibold text-accent-foreground' : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  {e.rotulo}
+                </button>
+              ))}
+            </div>
+            <p className="text-[12.5px] text-muted-foreground">Multiplica quantidades e custos para produzir mais. Não muda preços.</p>
+          </div>
+          {escala !== 1 && <p className="text-[13px] font-medium text-accent-foreground">Para editar, volte à escala 1×.</p>}
         </div>
-        <p className="text-[13px] text-muted-foreground">Multiplica quantidades e custos para produzir mais. Não muda preços.</p>
-        {escala !== 1 && <p className="text-[13px] font-medium text-accent-foreground">Para editar, volte à escala 1×.</p>}
-      </div>
+      </section>
 
       {receita.blocos.map((b, i) => (
         <Preparo key={`${b.nome}-${i}`} receita={receita} indice={i} preparo={preparos[i]} nomes={nomes} escala={escala} />
@@ -99,11 +104,18 @@ function Ficha({ receita, precos }: { receita: DadosDaReceita; precos: TabelaDeP
   );
 }
 
-function Numero({ rotulo, destaque, children }: { rotulo: string; destaque?: boolean; children: ReactNode }) {
+function Numero({ rotulo, destaque, className, children }: { rotulo: string; destaque?: boolean; className?: string; children: ReactNode }) {
   return (
-    <div className="min-w-0 px-2 text-center first:pl-0 last:pr-0 sm:px-4">
+    <div className={cn('min-w-0 px-4 py-4 text-center sm:py-5', className)}>
       <p className="sobretitulo">{rotulo}</p>
-      <p className={cn('numeros mt-1 font-titulo text-[17px] font-semibold sm:text-[22px]', destaque && 'text-primary-forte')}>{children}</p>
+      <p
+        className={cn(
+          'numeros mt-1.5 whitespace-nowrap font-titulo font-semibold leading-none',
+          destaque ? 'text-[26px] text-primary-forte sm:text-[28px]' : 'text-[18px] sm:text-[22px]',
+        )}
+      >
+        {children}
+      </p>
     </div>
   );
 }
@@ -130,31 +142,35 @@ function Preparo({ receita, indice, preparo, nomes, escala }: PreparoProps) {
   const meta = META.filter((k) => bloco.meta[k]?.trim());
 
   return (
-    <section aria-label={bloco.nome} className={cn('cartao grid gap-5 p-5 sm:p-6', bloco.ingredientes.length <= PEQUENO && 'print:break-inside-avoid')}>
-      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-        <h2 className="text-lg font-semibold leading-snug">{bloco.nome}</h2>
-        {salvo && (
-          <span role="status" className="flex items-center gap-1 text-[12px] text-muted-foreground print:hidden">
-            <Check className="h-3.5 w-3.5 text-primary" aria-hidden />
-            Salvo
-          </span>
+    <section aria-label={bloco.nome} className={cn('cartao grid gap-6 p-5 sm:p-7', bloco.ingredientes.length <= PEQUENO && 'print:break-inside-avoid')}>
+      <div className="grid gap-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
+          <h2 className="text-[19px] font-semibold leading-snug sm:text-xl">{bloco.nome}</h2>
+          {salvo && (
+            <span role="status" className="flex items-center gap-1 text-[12px] font-medium text-success print:hidden">
+              <Check className="h-3.5 w-3.5" aria-hidden />
+              Salvo
+            </span>
+          )}
+        </div>
+        {meta.length > 0 && (
+          <ul className="flex flex-wrap gap-1.5">
+            {meta.map((k) => (
+              <li key={k} className="rounded-full border border-border/80 bg-muted/60 px-3 py-1 text-[12px] leading-snug">
+                <span className="font-semibold">{k}</span> <span className="text-muted-foreground">{bloco.meta[k]}</span>
+              </li>
+            ))}
+          </ul>
         )}
       </div>
-      {meta.length > 0 && (
-        <ul className="-mt-2 flex flex-wrap gap-1.5">
-          {meta.map((k) => (
-            <li key={k} className="rounded-full bg-muted px-3 py-1 text-[12px]">
-              <span className="font-semibold">{k}</span> <span className="text-muted-foreground">{bloco.meta[k]}</span>
-            </li>
-          ))}
-        </ul>
-      )}
       <TabelaDeIngredientes preparo={preparo} nomesDosPreparos={nomes} escala={escala} aoSalvar={marcarSalvo} />
-      <PassoAPasso receita={receita} indice={indice} editavel={escala === 1} />
+      <div className="border-t border-border/70 pt-6">
+        <PassoAPasso receita={receita} indice={indice} editavel={escala === 1} />
+      </div>
       {bloco.observacoes.length > 0 && (
-        <div className="grid gap-1.5">
+        <div className="grid gap-2 rounded-md bg-muted/50 px-4 py-3.5">
           <h3 className="sobretitulo">Observações</h3>
-          <ul className="grid list-disc gap-1 pl-4 text-[13px] text-muted-foreground">
+          <ul className="grid list-disc gap-1 pl-4 text-[13.5px] text-muted-foreground marker:text-fraca">
             {bloco.observacoes.map((o, i) => (
               <li key={i}>{o}</li>
             ))}
