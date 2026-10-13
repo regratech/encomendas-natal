@@ -79,6 +79,9 @@ export function Acompanhar() {
         </div>
         <StatusDoPedido pedido={p} className="justify-self-start" />
       </header>
+      {p.cancelamento ? (
+        <Alerta className="mb-0">Este Pedido Foi Cancelado.</Alerta>
+      ) : (
       <section aria-labelledby="titulo-entrega" className="cartao grid gap-5 p-5 sm:p-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="titulo-entrega" className="font-titulo text-lg font-semibold">
@@ -92,6 +95,7 @@ export function Acompanhar() {
           <SeloDeSituacao situacao={p.situacaoDoPagamento} tipo="pagamento" rotulo={rotuloDoPagamentoAoCliente(p.situacaoDoPagamento)} />
         </div>
       </section>
+      )}
     </div>
   );
 }

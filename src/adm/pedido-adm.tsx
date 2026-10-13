@@ -1,11 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Bike, Car, MessageCircle, Printer, RotateCcw, Trash2 } from 'lucide-react';
+import { Ban, Bike, Car, MessageCircle, Printer, RotateCcw, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AtribuirEntrega } from '@/adm/atribuir-entrega';
 import { EscolherVeiculo, nomeDoVeiculo } from '@/adm/escolher-veiculo';
 import { useLixeira } from '@/adm/usar-lixeira';
+import { useSessaoAdm, useSessaoDaEquipe } from '@/autenticacao/sessao';
 import { dataCurta } from '@/cliente/meus-pedidos';
+import { Campo as CampoDeTexto } from '@/componentes/campo';
+import { SeloDeCancelado } from '@/componentes/selo-de-cancelado';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/componentes/ui/dialog';
+import { ErroDeAcesso } from '@/dominio/erros';
 import { Alerta, Carregando } from '@/componentes/pagina';
 import { Button, buttonVariants } from '@/componentes/ui/button';
 import { Seletor } from '@/componentes/ui/seletor';
@@ -21,6 +26,7 @@ import { formatarReais } from '@/dominio/dinheiro';
 import { linkDeContatoComCliente } from '@/dominio/aviso-ao-cliente';
 import { nomeDaForma } from '@/dominio/pagamentos';
 import {
+  MAXIMO_DO_MOTIVO_DO_CANCELAMENTO,
   MENSAGEM_AGUARDANDO_CONFIRMACAO,
   SITUACOES_DO_PAGAMENTO,
   SITUACOES_DA_ENTREGA,
@@ -103,6 +109,27 @@ export function PedidoAdm() {
   const [atribuindo, setAtribuindo] = useState(false);
   // Janela "Qual veículo leva?": ao ir para "Em transporte" ou ao trocar o veículo.
   const [escolhendo, setEscolhendo] = useState<'transporte' | 'trocar' | null>(null);
+  // Janela "Cancelar O Pedido?", com o motivo (opcional).
+  const [cancelando, setCancelando] = useState(false);
+  const [motivo, setMotivo] = useState('');
+  const { perfil } = useSessaoAdm();
+  const { membro } = useSessaoDaEquipe();
+
+  /** Depois de cancelar ou reabrir: o pedido novo na tela e as listas que o mostram (ADM, cliente, entregas, produção). */
+  const atualizarTudo = (novo: Pedido) => {
+    consultas.setQueryData(['pedido', id], novo);
+    for (const chave of ['pedidos-adm', 'pedidos-da-conta', 'entregador', 'tarefas']) void consultas.invalidateQueries({ queryKey: [chave] });
+  };
+  const cancelar = useMutation({
+    // quem cancela: o nome da conta que entrou; o administrador entra sem nome próprio
+    mutationFn: () => pedidos.cancelar(id, { motivo, por: perfil === 'adm' ? 'Administrador' : membro?.nome }),
+    onSuccess: (novo) => {
+      atualizarTudo(novo);
+      setCancelando(false);
+      setMotivo('');
+    },
+  });
+  const reabrir = useMutation({ mutationFn: () => pedidos.reabrir(id), onSuccess: atualizarTudo });
 
   useEffect(() => {
     if (!salvo) return;
@@ -145,6 +172,10 @@ export function PedidoAdm() {
   const e = p.endereco;
   const comprovante = p.comprovante;
   const naLixeira = !!p.excluidoEm; // na lixeira o pedido é só para ler
+  const cancelamento = p.cancelamento;
+  // cancelado, o pedido não muda de situação nem de quem leva, até ser reaberto
+  const travado = naLixeira || !!cancelamento;
+  const mensagemDoErro = (erro: unknown, padrao: string) => (erro instanceof ErroDeAcesso ? erro.message : padrao);
   // Antes do pagamento confirmado o pedido não sai de "A preparar".
   const aguardandoPagamento = !podeMudarEntrega(p, 'Em preparação');
   // Pedidos novos guardam a cópia do endereço de retirada; os antigos usam o de Configurações.
@@ -165,6 +196,25 @@ export function PedidoAdm() {
               <Printer aria-hidden />
               Imprimir Comanda
             </Link>
+          </Button>
+        )}
+        {!naLixeira && cancelamento && (
+          <Button variant="outline" size="sm" disabled={reabrir.isPending} onClick={() => reabrir.mutate()}>
+            <RotateCcw aria-hidden />
+            Reabrir Pedido
+          </Button>
+        )}
+        {!naLixeira && !cancelamento && p.situacaoDaEntrega !== 'Entregue' && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              cancelar.reset();
+              setCancelando(true);
+            }}
+          >
+            <Ban aria-hidden />
+            Cancelar Pedido
           </Button>
         )}
         {p.excluidoEm ? (
@@ -189,9 +239,20 @@ export function PedidoAdm() {
           Pedido Na Lixeira Desde <span className="numeros">{dataCurta(p.excluidoEm)}</span>. Restaure Para Mexer Nele.
         </Alerta>
       )}
+      {cancelamento && (
+        <Alerta className="mb-0">
+          Pedido Cancelado Em <span className="numeros">{dataEHora(cancelamento.em)}</span>
+          {cancelamento.por ? <> Por {cancelamento.por}</> : null}.{cancelamento.motivo ? <> Motivo: {cancelamento.motivo}.</> : null}
+          {!naLixeira && ' Reabra Para Mexer Nele.'}
+        </Alerta>
+      )}
       {(lixeira.excluir.isError || lixeira.restaurar.isError) && <Alerta className="mb-0">Não Foi Possível Salvar.</Alerta>}
-      <h1 className="text-[26px] font-semibold leading-tight sm:text-[30px]">
-        <span className="numeros">{numeroDoPedido(p.numero)}</span> · <span className="numeros text-[18px] font-medium text-muted-foreground">{dataEHora(p.criadoEm)}</span>
+      {reabrir.isError && <Alerta className="mb-0">{mensagemDoErro(reabrir.error, 'Não Foi Possível Reabrir O Pedido.')}</Alerta>}
+      <h1 className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[26px] font-semibold leading-tight sm:text-[30px]">
+        <span>
+          <span className="numeros">{numeroDoPedido(p.numero)}</span> · <span className="numeros text-[18px] font-medium text-muted-foreground">{dataEHora(p.criadoEm)}</span>
+        </span>
+        {cancelamento && <SeloDeCancelado />}
       </h1>
 
       <section className="cartao grid gap-4 p-5 sm:grid-cols-2">
@@ -270,7 +331,7 @@ export function PedidoAdm() {
           opcoes={SITUACOES_DO_PAGAMENTO}
           valor={p.situacaoDoPagamento}
           salvo={salvo === 'situacaoDoPagamento'}
-          desativado={naLixeira}
+          desativado={travado}
           aoMudar={(valor) => trocar.mutate({ campo: 'situacaoDoPagamento', valor })}
         />
         <SeletorDeSituacao
@@ -279,7 +340,7 @@ export function PedidoAdm() {
           opcoes={SITUACOES_DA_ENTREGA}
           valor={p.situacaoDaEntrega}
           salvo={salvo === 'situacaoDaEntrega'}
-          desativado={naLixeira || aguardandoPagamento}
+          desativado={travado || aguardandoPagamento}
           aoMudar={mudarEntrega}
         />
         {aguardandoPagamento && <p className="-mt-2 text-[13px] text-muted-foreground">{emTitulo(MENSAGEM_AGUARDANDO_CONFIRMACAO)}</p>}
@@ -289,10 +350,15 @@ export function PedidoAdm() {
             <span className="sobretitulo">Quem Leva</span>
             <span className="numeros min-w-0 break-words font-semibold">{rotuloDaAtribuicao(p, veiculos.data, equipe.data) ?? 'Sem Atribuição'}</span>
           </p>
-          <Button variant="ghost" size="sm" disabled={naLixeira} onClick={() => setAtribuindo(true)}>
+          <Button variant="ghost" size="sm" disabled={travado} onClick={() => setAtribuindo(true)}>
             Atribuir Entrega
           </Button>
         </div>
+        {p.situacaoDaEntrega === 'Pronto' && p.prontoPelaProducao && (
+          <p className="-mt-2 text-[13px] text-muted-foreground">
+            Pronto Em <span className="numeros">{dataEHora(p.prontoPelaProducao.em)}</span> Pela Produção (Todas As Tarefas Concluídas).
+          </p>
+        )}
         {p.situacaoDaEntrega === 'Entregue' && p.entregaConfirmada && (
           <p className="-mt-2 text-[13px] text-muted-foreground">
             Entregue Em <span className="numeros">{dataEHora(p.entregaConfirmada.em)}</span> Por {p.entregaConfirmada.porNome}.
@@ -305,7 +371,7 @@ export function PedidoAdm() {
               <span className="sobretitulo">Veículo</span>
               <span className="numeros truncate font-semibold">{nomeDoVeiculo(p.veiculoId, veiculos.data) ?? 'Sem Veículo'}</span>
             </p>
-            <Button variant="ghost" size="sm" disabled={naLixeira} onClick={() => setEscolhendo('trocar')}>
+            <Button variant="ghost" size="sm" disabled={travado} onClick={() => setEscolhendo('trocar')}>
               Trocar Veículo
             </Button>
           </div>
@@ -313,6 +379,24 @@ export function PedidoAdm() {
         {trocar.isError && <Alerta>Não Foi Possível Salvar.</Alerta>}
       </section>
       <AtribuirEntrega pedido={atribuindo ? p : null} aoFechar={() => setAtribuindo(false)} />
+      <Dialog open={cancelando} onOpenChange={(aberta) => !aberta && setCancelando(false)}>
+        <DialogContent>
+          <DialogHeader className="pr-6">
+            <DialogTitle>Cancelar O Pedido {numeroDoPedido(p.numero)}?</DialogTitle>
+            <DialogDescription>O Pedido Sai Das Entregas, Da Produção E Da Lista De Compras. Dá Para Reabrir Depois.</DialogDescription>
+          </DialogHeader>
+          <CampoDeTexto rotulo="Motivo (Opcional)" autoComplete="off" maxLength={MAXIMO_DO_MOTIVO_DO_CANCELAMENTO} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
+          {cancelar.isError && <Alerta className="mb-0">{mensagemDoErro(cancelar.error, 'Não Foi Possível Cancelar O Pedido.')}</Alerta>}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setCancelando(false)}>
+              Voltar
+            </Button>
+            <Button variant="destructive" disabled={cancelar.isPending} onClick={() => cancelar.mutate()}>
+              Cancelar Pedido
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       <EscolherVeiculo
         aberta={escolhendo !== null}
         atual={p.veiculoId}

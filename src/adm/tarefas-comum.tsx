@@ -38,6 +38,7 @@ export function resumoDoPedido(p: TarefaNoQuadro['pedido']): string {
 }
 
 const AVISO_DO_PEDIDO: Record<Exclude<TarefaNoQuadro['pedido']['situacao'], 'em-producao'>, string> = {
+  cancelado: 'Pedido Cancelado',
   lixeira: 'O Pedido Está Na Lixeira.',
   entregue: 'O Pedido Já Foi Entregue.',
   'pagamento-nao-confirmado': 'O Pagamento Do Pedido Não Está Confirmado.',
@@ -45,6 +46,13 @@ const AVISO_DO_PEDIDO: Record<Exclude<TarefaNoQuadro['pedido']['situacao'], 'em-
 };
 /** O aviso de que o pedido da tarefa saiu da produção (a tarefa não muda sozinha: quem decide é o responsável). */
 export const avisoDoPedido = (p: TarefaNoQuadro['pedido']): string | null => (p.situacao === 'em-producao' ? null : AVISO_DO_PEDIDO[p.situacao]);
+
+/** A marca "Pedido Cancelado" das tarefas em curso de um pedido cancelado (Produção e Cozinha); some ao reabrir o pedido. */
+export function MarcaDePedidoCancelado({ className }: { className?: string }) {
+  return <span className={cn('inline-flex w-fit shrink-0 items-center rounded-full bg-destructive/10 px-2.5 py-0.5 text-[12px] font-semibold text-destructive', className)}>Pedido Cancelado</span>;
+}
+/** A tarefa em curso de um pedido cancelado: não é liberada nem iniciada até o pedido ser reaberto. */
+export const paradaPeloCancelamento = (t: Pick<TarefaNoQuadro, 'estado' | 'pedido'>): boolean => t.pedido.situacao === 'cancelado' && t.estado !== 'Concluída' && t.estado !== 'Cancelada';
 
 /** A mensagem de uma regra recusada, escrita como as telas; os nomes digitados (`preservar`) ficam como são. */
 export function mensagemDaRegra(erro: unknown, padrao: string, preservar: readonly string[] = []): string {

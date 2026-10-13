@@ -31,6 +31,8 @@ import { AvisoDeSucesso, CampoSeletor, Janela, ListaDeErros, RodapeDaJanela, tex
 import {
   AvisoSemConta,
   avisoDoPedido,
+  MarcaDePedidoCancelado,
+  paradaPeloCancelamento,
   HistoricoDaTarefa,
   ListaDaBaixa,
   mensagemDaRegra,
@@ -219,7 +221,10 @@ function CartaoDaTarefa({ tarefa: t, equipe, comPedido, aoAbrir }: PropsDoCartao
           <p className="break-words text-base font-semibold">{t.etapa}</p>
           {t.produtoNome !== t.etapa && <p className="break-words text-[13px] text-muted-foreground">{t.produtoNome}</p>}
         </div>
-        <SeloDaTarefa estado={t.estado} />
+        <span className="flex flex-wrap items-center gap-1.5">
+          {paradaPeloCancelamento(t) && <MarcaDePedidoCancelado />}
+          <SeloDaTarefa estado={t.estado} />
+        </span>
       </div>
       <p className="numeros text-sm">
         <span className="text-lg font-semibold">{quantidadeDaEtapa(t.quantidade, t.unidade)}</span>
@@ -284,7 +289,7 @@ function CartaoDaTarefa({ tarefa: t, equipe, comPedido, aoAbrir }: PropsDoCartao
 
       <div className="mt-auto flex flex-wrap gap-1.5">
         {t.estado === 'Planejada' && <p className="text-[13px] text-muted-foreground">Aguardando Liberação Na Produção.</p>}
-        {t.estado === 'Liberada' && (
+        {t.estado === 'Liberada' && !paradaPeloCancelamento(t) && (
           <Button size="sm" className="min-h-10" aria-label={`Iniciar: ${quem}`} onClick={() => aoAbrir('iniciar', t.id)}>
             Iniciar
           </Button>

@@ -62,6 +62,10 @@ export interface Pedido {
   atribuicao?: AtribuicaoDaEntrega;
   /** Quando e por quem o entregador marcou o pedido como entregue. */
   entregaConfirmada?: EntregaConfirmada;
+  /** O pedido foi cancelado pelo administrador (campo à parte: as situações ficam como estavam). Sem o campo, não está cancelado. */
+  cancelamento?: CancelamentoDoPedido;
+  /** Quando a produção levou o pedido a "Pronto" sozinha, ao concluir a última tarefa dele. */
+  prontoPelaProducao?: { em: string };
 }
 
 export type NovoPedido = Omit<Pedido, 'id' | 'numero' | 'criadoEm'>;
@@ -116,6 +120,7 @@ export function rotuloDaQuantidade(item: Pick<ItemDoPedido, 'modo' | 'quantidade
 }
 
 export function comComprovante(pedido: Pedido, c: Comprovante): Pedido {
+  if (pedido.cancelamento) throw new Error(MENSAGEM_PEDIDO_CANCELADO);
   if (pedido.situacaoDoPagamento !== 'Aguardando pagamento' && pedido.situacaoDoPagamento !== 'Comprovante enviado') {
     throw new Error(
       pedido.situacaoDoPagamento === 'Confirmado' ? 'O pagamento deste pedido já foi confirmado.' : 'O pagamento já está em análise.',
@@ -190,6 +195,7 @@ export function mudarSituacao(p: Pedido, campo: CampoDeSituacao, valor: Situacao
   const base = { id: p.id, numero: p.numero, cliente: p.dados?.nomeCompleto, de: p[campo], para: valor };
   const recusa = (motivo: string) => ({ pedido: p, resultado: { ...base, alterado: false, motivo } });
   if (p.excluidoEm) return recusa(MENSAGEM_PEDIDO_NA_LIXEIRA);
+  if (p.cancelamento) return recusa(MENSAGEM_PEDIDO_CANCELADO);
   if (p[campo] === valor) return recusa(MENSAGEM_JA_NESSA_SITUACAO);
   if (campo === 'situacaoDoPagamento') {
     const pedido = comPagamento(p, valor as SituacaoDoPagamento);
@@ -198,4 +204,58 @@ export function mudarSituacao(p: Pedido, campo: CampoDeSituacao, valor: Situacao
   }
   if (!podeMudarEntrega(p, valor as SituacaoDaEntrega)) return recusa(MENSAGEM_AGUARDANDO_CONFIRMACAO);
   return { pedido: { ...p, situacaoDaEntrega: valor as SituacaoDaEntrega }, resultado: { ...base, alterado: true } };
+}
+
+/**
+ * O cancelamento do pedido (decisão da dona de 13/10/2026). É um campo à parte: as situações do pagamento e da entrega
+ * ficam como estavam, e é por isso que reabrir devolve o pedido exatamente ao ponto em que parou. Diferente da Lixeira
+ * (`excluidoEm`), que continua como é. Pedidos antigos não têm o campo e estão ativos.
+ */
+export interface CancelamentoDoPedido {
+  em: string;
+  motivo?: string;
+  /** Quem cancelou, quando a sessão tem um nome. */
+  por?: string;
+}
+export const MAXIMO_DO_MOTIVO_DO_CANCELAMENTO = 300;
+export const MENSAGEM_PEDIDO_CANCELADO = 'O Pedido Está Cancelado.';
+export const MENSAGEM_PEDIDO_JA_ENTREGUE = 'O Pedido Já Foi Entregue.';
+
+export const estaCancelado = (p: Pick<Pedido, 'cancelamento'>): boolean => !!p.cancelamento;
+
+/** O pedido conta como ativo nas listas de trabalho (entregas, produção, avisos): fora da lixeira e não cancelado. */
+export const estaAtivo = (p: Pick<Pedido, 'cancelamento' | 'excluidoEm'>): boolean => !p.excluidoEm && !p.cancelamento;
+
+const textoCurto = (v: unknown) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, MAXIMO_DO_MOTIVO_DO_CANCELAMENTO).trim() : '');
+
+/**
+ * Cancela: guarda quando, o motivo (opcional) e quem (opcional). As situações não mudam. Repetir num pedido já
+ * cancelado devolve o pedido como está (o primeiro cancelamento fica). Recusa o pedido na lixeira e o já entregue.
+ */
+export function cancelarPedido(p: Pedido, dados: { motivo?: unknown; por?: unknown } | undefined, agora: string): Pedido {
+  if (p.cancelamento) return p;
+  if (p.excluidoEm) throw new Error(MENSAGEM_PEDIDO_NA_LIXEIRA);
+  if (p.situacaoDaEntrega === 'Entregue') throw new Error(MENSAGEM_PEDIDO_JA_ENTREGUE);
+  const motivo = textoCurto(dados?.motivo);
+  const por = textoCurto(dados?.por);
+  return { ...p, cancelamento: { em: agora, ...(motivo && { motivo }), ...(por && { por }) } };
+}
+
+/** Reabre: tira o cancelamento; o pagamento e a entrega voltam a valer como estavam. Repetir não muda nada. */
+export function reabrirPedido(p: Pedido): Pedido {
+  if (!p.cancelamento) return p;
+  const { cancelamento: _fora, ...ativo } = p;
+  return ativo;
+}
+
+/**
+ * Todas as tarefas de produção do pedido foram concluídas: o pedido passa a "Pronto" sozinho, pelas regras de sempre
+ * (`mudarSituacao`). Só anda o pedido ativo, com o pagamento confirmado, que está "A preparar" ou "Em preparação";
+ * quem já está em "Pronto", "Em transporte" ou "Entregue" não volta. Devolve `null` quando não há o que mudar.
+ */
+export function prontoPelaProducao(p: Pedido, agora: string): Pedido | null {
+  if (!estaAtivo(p) || p.situacaoDoPagamento !== 'Confirmado') return null;
+  if (p.situacaoDaEntrega !== 'A preparar' && p.situacaoDaEntrega !== 'Em preparação') return null;
+  const { pedido, resultado } = mudarSituacao(p, 'situacaoDaEntrega', 'Pronto');
+  return resultado.alterado ? { ...pedido, prontoPelaProducao: { em: agora } } : null;
 }

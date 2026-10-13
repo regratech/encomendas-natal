@@ -34,6 +34,13 @@ export const proximosEstados = (de: EstadoDaTarefa): readonly EstadoDaTarefa[] =
 /** Tarefa ainda em curso (conta nas unidades já escolhidas do pedido e aparece como trabalho a fazer). */
 export const tarefaAberta = (t: Pick<TarefaDeProducao, 'estado'>) => t.estado !== 'Concluída' && t.estado !== 'Cancelada';
 
+/**
+ * O pedido está pronto pela produção: tem pelo menos uma tarefa concluída e nenhuma em curso (as canceladas não contam).
+ * Decisão da dona de 13/10/2026.
+ */
+export const todasConcluidas = (doPedido: readonly Pick<TarefaDeProducao, 'estado'>[]): boolean =>
+  doPedido.some((t) => t.estado === 'Concluída') && !doPedido.some(tarefaAberta);
+
 export function exigirTransicao(de: EstadoDaTarefa, para: EstadoDaTarefa): void {
   if (!podeMudarEstado(de, para)) throw new ErroDeAcesso(`A tarefa está ${de}: não pode passar para ${para}.`);
 }

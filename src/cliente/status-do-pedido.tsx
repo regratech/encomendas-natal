@@ -10,7 +10,15 @@ import { cn } from '@/lib/utils';
  * Status do pedido para o cliente, só com as situações que já existem: "✓ Pedido entregue" (verde, com a data de
  * entrega quando o pedido guarda uma) ou "Em andamento" (âmbar) com a situação atual da entrega.
  */
-export function StatusDoPedido({ pedido, className }: { pedido: Pick<Pedido, 'situacaoDaEntrega' | 'entrega'>; className?: string }) {
+export function StatusDoPedido({ pedido, className }: { pedido: Pick<Pedido, 'situacaoDaEntrega' | 'entrega' | 'cancelamento'>; className?: string }) {
+  // cancelado vale antes de tudo: a situação da entrega fica guardada, mas o cliente lê só "Pedido Cancelado"
+  if (pedido.cancelamento) {
+    return (
+      <p data-status="cancelado" className={cn('inline-flex flex-wrap items-center gap-x-1.5 rounded-full bg-destructive/10 px-3 py-1 text-[13px] font-semibold text-destructive', className)}>
+        Pedido Cancelado
+      </p>
+    );
+  }
   if (pedido.situacaoDaEntrega === 'Entregue') {
     const data = pedido.entrega?.data;
     return (

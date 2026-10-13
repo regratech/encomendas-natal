@@ -49,14 +49,15 @@ export function PedidoDoCliente() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <StatusDoPedido pedido={p} />
-            <SeloDeSituacao situacao={p.situacaoDoPagamento} tipo="pagamento" rotulo={rotuloDoPagamentoAoCliente(p.situacaoDoPagamento)} />
+            {!p.cancelamento && <SeloDeSituacao situacao={p.situacaoDoPagamento} tipo="pagamento" rotulo={rotuloDoPagamentoAoCliente(p.situacaoDoPagamento)} />}
             <span className="text-sm text-muted-foreground">Pagamento: {emTitulo(nomeDaForma(p.formaDePagamento))}</span>
           </div>
-          <BotaoAcompanhar id={p.id} className="w-full sm:w-auto sm:justify-self-start" />
+          {!p.cancelamento && <BotaoAcompanhar id={p.id} className="w-full sm:w-auto sm:justify-self-start" />}
         </header>
       </div>
 
-      <PagamentoDoPedido pedido={p} chavePix={chavePix} whatsapp={whatsapp} aoEnviar={aoEnviar} />
+      {/* cancelado: nada de chave PIX nem de envio de comprovante */}
+      {p.cancelamento ? <Alerta className="mb-0">Este Pedido Foi Cancelado.</Alerta> : <PagamentoDoPedido pedido={p} chavePix={chavePix} whatsapp={whatsapp} aoEnviar={aoEnviar} />}
 
       <ResumoDaCompra pedido={p} enderecoRetirada={p.entrega?.enderecoRetirada ?? configuracao.data?.enderecoRetirada ?? ''} />
 

@@ -17,6 +17,7 @@ import {
   origemDaTarefa,
   planoDaBaixa,
   preparoDaEtapa,
+  todasConcluidas,
   validarDevolucoes,
   validarMembro,
   type ConferenciaDaTarefa,
@@ -32,7 +33,7 @@ import {
 } from '@/dominio/tarefas';
 
 /** Onde o pedido da tarefa está agora. Fora de `em-producao`, a tela avisa (a tarefa não some nem muda sozinha). */
-export type SituacaoDoPedidoDaTarefa = 'em-producao' | 'lixeira' | 'entregue' | 'pagamento-nao-confirmado' | 'apagado';
+export type SituacaoDoPedidoDaTarefa = 'em-producao' | 'cancelado' | 'lixeira' | 'entregue' | 'pagamento-nao-confirmado' | 'apagado';
 
 /**
  * A tarefa como as telas (Produção e Cozinha) a leem. Do pedido vem só o que a cozinha precisa: o número, como e quando
@@ -49,7 +50,8 @@ export interface TarefaNoQuadro extends TarefaDeProducao {
 
 export interface RepositoriosDaCozinha {
   /**
-   * Tarefas de produção. Cada uma é de um pedido, um produto e uma etapa da receita. O estoque só é baixado em
+   * Tarefas de produção. Cada uma é de um pedido, um produto e uma etapa da receita. Decisão da dona (13/10/2026): a
+   * baixa do estoque fica no início da tarefa na cozinha, como está. O estoque só é baixado em
    * `iniciar` (Liberada → Em Andamento), uma vez só: cada linha tem a sua `chaveDaOperacao` e a tarefa guarda a baixa.
    * Repetir `liberar`, `iniciar`, `concluir` ou `cancelar` numa tarefa que já está no estado devolve a tarefa como está.
    */
@@ -80,6 +82,7 @@ export interface RepositoriosDaCozinha {
   equipeDaCozinha: { listar(): Promise<MembroDaCozinha[]>; salvar(dados: DadosDoMembro): Promise<MembroDaCozinha> };
 }
 
+export const MENSAGEM_TAREFA_DE_PEDIDO_CANCELADO = 'O pedido desta tarefa está cancelado.';
 export const CHAVES_DA_COZINHA = { tarefas: 'encomendas:tarefas-de-producao', equipe: 'encomendas:equipe-da-cozinha' };
 
 /** O que os repositórios de sempre emprestam: ler e gravar, os cadastros e o lançamento no estoque (o único que muda saldo). */
@@ -91,6 +94,11 @@ export interface BaseDaCozinha {
   cadastro(): Cadastro;
   movimentacoes(): Movimentacao[];
   lancar(nova: NovaMovimentacao): Movimentacao;
+  /**
+   * Leva o pedido a "Pronto" pelas regras de sempre da entrega, se ele puder ir (ver `prontoPelaProducao`). Chamado
+   * quando todas as tarefas do pedido estão concluídas; repetir não muda nada.
+   */
+  aprontarPedido?(pedidoId: string): void;
 }
 
 export function criarRepositoriosDaCozinha(base: BaseDaCozinha): RepositoriosDaCozinha {
@@ -128,8 +136,19 @@ export function criarRepositoriosDaCozinha(base: BaseDaCozinha): RepositoriosDaC
   function situacaoDoPedido(p: Pedido | undefined): SituacaoDoPedidoDaTarefa {
     if (!p) return 'apagado';
     if (p.excluidoEm) return 'lixeira';
+    if (p.cancelamento) return 'cancelado';
     if (p.situacaoDaEntrega === 'Entregue') return 'entregue';
     return entraNaProducao(p) ? 'em-producao' : 'pagamento-nao-confirmado';
+  }
+
+  /** Tarefa de pedido cancelado não anda (liberar, iniciar): fica como está até o pedido ser reaberto. */
+  function exigirPedidoNaoCancelado(t: TarefaDeProducao): void {
+    if (base.pedidos().find((p) => p.id === t.pedidoId)?.cancelamento) throw new ErroDeAcesso(MENSAGEM_TAREFA_DE_PEDIDO_CANCELADO);
+  }
+  /** Depois de concluir ou cancelar uma tarefa: com todas as do pedido concluídas, o pedido passa a "Pronto". */
+  function conferirPedidoPronto(t: TarefaDeProducao): TarefaDeProducao {
+    if (todasConcluidas(tarefas().filter((x) => x.pedidoId === t.pedidoId))) base.aprontarPedido?.(t.pedidoId);
+    return t;
   }
 
   return {
@@ -173,6 +192,7 @@ export function criarRepositoriosDaCozinha(base: BaseDaCozinha): RepositoriosDaC
         const t = achar(id);
         if (t.estado === 'Liberada') return t;
         exigirTransicao(t.estado, 'Liberada');
+        exigirPedidoNaoCancelado(t);
         return guardar(com(t, 'Liberada', { acao: 'Liberada' }));
       },
       recolher: async (id) => {
@@ -197,6 +217,7 @@ export function criarRepositoriosDaCozinha(base: BaseDaCozinha): RepositoriosDaC
         // repetição (recarregar a página, clicar duas vezes, reprocessar): a baixa já está feita e não se repete
         if (t.estado === 'Em Andamento') return t;
         exigirTransicao(t.estado, 'Em Andamento');
+        exigirPedidoNaoCancelado(t);
         const conferencia = conferirTarefa(t, base.cadastro(), jaBaixado(t));
         const plano = planoDaBaixa(conferencia, opcoes?.seFaltar); // com falta e sem a decisão: recusa, nada muda
         const responsavel = nomeDoResponsavel(t);
@@ -251,14 +272,14 @@ export function criarRepositoriosDaCozinha(base: BaseDaCozinha): RepositoriosDaC
           });
           producaoRegistrada = { em: m.data, preparoId: preparo.id, nome: preparo.nome, quantidade: Math.abs(m.quantidade), unidade: m.unidade };
         }
-        return guardar(
+        return conferirPedidoPronto(guardar(
           com(
             t,
             'Concluída',
             { acao: 'Concluída', ...(responsavel ? { responsavel } : {}), ...(producaoRegistrada ? { detalhe: `Entrou em Preparos Prontos: ${producaoRegistrada.nome}.` } : {}) },
             producaoRegistrada ? { producaoRegistrada } : {},
           ),
-        );
+        ));
       },
       cancelar: async (id, dados = {}) => {
         const t = achar(id);
@@ -286,14 +307,14 @@ export function criarRepositoriosDaCozinha(base: BaseDaCozinha): RepositoriosDaC
         }
         const voltou = devolucoes.filter((d) => d.quantidade > 0).length;
         const detalhe = comBaixa ? (voltou ? `Voltou ao estoque: ${voltou} ${voltou === 1 ? 'item' : 'itens'}.` : 'Nada voltou ao estoque.') : '';
-        return guardar(
+        return conferirPedidoPronto(guardar(
           com(
             t,
             'Cancelada',
             { acao: 'Cancelada', ...(responsavel ? { responsavel } : {}), ...(detalhe ? { detalhe } : {}), ...(motivo ? { motivo } : {}) },
             comBaixa ? { devolucao: { em: agora(), responsavel, ...(motivo ? { motivo } : {}), linhas: devolucoes } } : {},
           ),
-        );
+        ));
       },
     },
     equipeDaCozinha: {

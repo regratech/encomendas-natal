@@ -210,7 +210,7 @@ export function Entregas() {
     mover.mutate({ id, situacao });
   }
 
-  const ativos = (lista.data ?? []).filter((p) => !p.excluidoEm);
+  const ativos = (lista.data ?? []).filter((p) => !p.excluidoEm && !p.cancelamento);
   const colunas = SITUACOES_DA_ENTREGA.map((situacao) => ({ situacao, pedidos: ativos.filter((p) => p.situacaoDaEntrega === situacao) }));
 
   return (

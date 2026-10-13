@@ -215,7 +215,7 @@ describe('ADM: acesso, painel e pedidos', () => {
     expect(await screen.findByText('Permita Pop-ups Para Ver O Comprovante.')).toBeInTheDocument();
   });
 
-  it('as pílulas mostram a contagem e filtram por grupo (padrão: Todos; Lixeira por último)', async () => {
+  it('as pílulas mostram a contagem e filtram por grupo (padrão: Todos; Cancelados e Lixeira por último)', async () => {
     const u = userEvent.setup();
     const { repos, conta, pedido } = await preparar();
     const pago = await criarPedido(repos, conta, 'Confirmado');
@@ -228,7 +228,7 @@ describe('ADM: acesso, painel e pedidos', () => {
     const pilula = (nome: string) => within(screen.getByRole('group', { name: 'Grupos De Pedidos' })).getByRole('button', { name: new RegExp(nome) });
     const linha = (n: number) => screen.queryByRole('link', { name: new RegExp(numeroDoPedido(n)) });
     const nomes = within(await grupo()).getAllByRole('button').map((b) => b.textContent!.replace(/\d+$/, ''));
-    expect(nomes).toEqual(['Todos', 'Aguardando Pagamento', 'Pagamento Feito', 'Em Transporte', 'Finalizado', 'Lixeira']);
+    expect(nomes).toEqual(['Todos', 'Aguardando Pagamento', 'Pagamento Feito', 'Em Transporte', 'Finalizado', 'Cancelados', 'Lixeira']);
     expect(pilula('Todos')).toHaveAttribute('aria-pressed', 'true');
     expect(within(pilula('Todos')).getByText('3')).toBeInTheDocument();
     expect(within(pilula('Aguardando Pagamento')).getByText('1')).toBeInTheDocument();

@@ -71,11 +71,11 @@ export function MeusPedidos() {
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <StatusDoPedido pedido={p} />
-                  <SeloDeSituacao situacao={p.situacaoDoPagamento} tipo="pagamento" rotulo={rotuloDoPagamentoAoCliente(p.situacaoDoPagamento)} />
+                  {!p.cancelamento && <SeloDeSituacao situacao={p.situacaoDoPagamento} tipo="pagamento" rotulo={rotuloDoPagamentoAoCliente(p.situacaoDoPagamento)} />}
                 </div>
               </Link>
               <div className="flex flex-wrap gap-2 px-4 pb-4 sm:px-6 sm:pb-5">
-                <BotaoAcompanhar id={p.id} className="h-9 flex-1 px-3 text-[13px] sm:flex-none" />
+                {!p.cancelamento && <BotaoAcompanhar id={p.id} className="h-9 flex-1 px-3 text-[13px] sm:flex-none" />}
                 <RepetirEncomenda pedido={p} tamanho="sm" className="flex-1 sm:flex-none" />
               </div>
             </li>

@@ -50,7 +50,7 @@ export function useAvisoDePedidoNovo(pedidos: Pedido[] | undefined) {
       return;
     }
     const vistos = conhecidos.current;
-    const novos = pedidos.filter((p) => !p.excluidoEm && !vistos.has(p.id));
+    const novos = pedidos.filter((p) => !p.excluidoEm && !p.cancelamento && !vistos.has(p.id));
     pedidos.forEach((p) => vistos.add(p.id));
     if (novos.length) avisar(novos);
     // eslint-disable-next-line react-hooks/exhaustive-deps

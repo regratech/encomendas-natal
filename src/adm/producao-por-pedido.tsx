@@ -26,7 +26,7 @@ import {
 } from '@/dominio/tarefas';
 import { emTitulo } from '@/lib/titulo';
 import { AvisoDeSucesso, Janela } from './estoque-comum';
-import { mensagemDaRegra, nomesDaTarefa, quantidadeDaEtapa, rotuloDasUnidades, rotuloDoPedido, SeloDaTarefa, Vazio } from './tarefas-comum';
+import { MarcaDePedidoCancelado, mensagemDaRegra, nomesDaTarefa, paradaPeloCancelamento, quantidadeDaEtapa, rotuloDasUnidades, rotuloDoPedido, SeloDaTarefa, Vazio } from './tarefas-comum';
 
 /** "2 Tarefas: 1 Planejada · 1 Liberada" (só os estados que existem). */
 function resumoDasTarefas(tarefas: readonly TarefaNoQuadro[]): string {
@@ -53,7 +53,9 @@ export function ProducaoPorPedido() {
   if (consultas.some((c) => c.isLoading)) return <Carregando />;
   if (consultas.some((c) => c.isError)) return <Alerta className="mt-2">Não Foi Possível Carregar Os Pedidos Da Produção.</Alerta>;
 
-  const emProducao = (pedidos.data ?? []).filter(entraNaProducao).sort((a, b) => a.numero - b.numero);
+  // o pedido cancelado sai da produção, mas continua aqui enquanto tiver tarefa em curso (com a marca), para ela ser resolvida
+  const comTarefaEmCurso = (p: Pedido) => !!p.cancelamento && !p.excluidoEm && (tarefas.data ?? []).some((t) => t.pedidoId === p.id && tarefaAberta(t));
+  const emProducao = (pedidos.data ?? []).filter((p) => entraNaProducao(p) || comTarefaEmCurso(p)).sort((a, b) => a.numero - b.numero);
   const composicao = (p: Pedido) => composicaoDoPedido(p, produtos.data ?? [], receitas.data ?? [], tarefas.data ?? []);
   const pedidoAberto = emProducao.find((p) => p.id === aberto);
 
@@ -85,6 +87,7 @@ export function ProducaoPorPedido() {
                       {rotuloDoPedido(p.numero)}
                       {p.entrega && <span className="font-normal text-muted-foreground"> · {emTitulo(rotuloDaEntrega(p.entrega))}</span>}
                     </span>
+                    {p.cancelamento && <MarcaDePedidoCancelado className="my-1" />}
                     {itens.map((i) => (
                       <span key={i.produtoId} className="numeros block break-words text-[13px] text-muted-foreground">
                         {i.unidades > 0 ? rotuloDasUnidades(i.unidades) : `${i.pessoas} Pessoas`} · {i.nome}
@@ -109,6 +112,7 @@ function JanelaDoPedido({ pedido, itens, aoFechar, aoAvisar }: { pedido: Pedido;
   return (
     <Janela titulo={rotuloDoPedido(pedido.numero)} aoFechar={aoFechar} larga>
       <div className="grid gap-5 px-4 py-4 sm:px-6">
+        {pedido.cancelamento && <Alerta className="mb-0">Pedido Cancelado. As Tarefas Em Curso Ficam Paradas; O Que Já Saiu Do Estoque Só Volta Pelo Cancelamento Da Tarefa.</Alerta>}
         {pedido.observacoes && (
           <p className="rounded-md border border-border bg-muted/70 px-3 py-2 text-sm">
             <span className="sobretitulo block">Observações Do Cliente</span>
@@ -152,7 +156,8 @@ function ItemDoPedido({ pedido, item, aoAvisar }: { pedido: Pedido; item: ItemDa
     onSuccess: () => invalidarTarefas(consultas),
   });
   const ocupado = planejar.isPending || mudar.isPending;
-  const podeEscolher = item.unidades > 0 && item.etapas.some((e) => e.restantes > 0);
+  const cancelado = !!pedido.cancelamento; // pedido cancelado não ganha tarefa nova
+  const podeEscolher = !cancelado && item.unidades > 0 && item.etapas.some((e) => e.restantes > 0);
 
   return (
     <section aria-label={item.nome} className="rounded-xl border border-border bg-card p-4">
@@ -176,7 +181,7 @@ function ItemDoPedido({ pedido, item, aoAvisar }: { pedido: Pedido; item: ItemDa
                     Por Unidade: {quantidadeDaEtapa(e.quantidadePorUnidade, e.unidade)} · Em Tarefas: {e.emTarefas} De {item.unidades}
                   </p>
                 </div>
-                {e.restantes > 0 ? (
+                {cancelado ? null : e.restantes > 0 ? (
                   <div className="flex items-center gap-2 sm:flex-col sm:items-end sm:gap-0.5">
                     <span className="sobretitulo">Produzir Agora</span>
                     <CampoQuantidade
@@ -228,7 +233,10 @@ function ItemDoPedido({ pedido, item, aoAvisar }: { pedido: Pedido; item: ItemDa
               <li key={t.id} className="rounded-lg border border-border/80 bg-muted/40 p-3">
                 <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                   <p className="min-w-0 break-words font-semibold">{t.etapa}</p>
-                  <SeloDaTarefa estado={t.estado} />
+                  <span className="flex flex-wrap items-center gap-1.5">
+                    {paradaPeloCancelamento(t) && <MarcaDePedidoCancelado />}
+                    <SeloDaTarefa estado={t.estado} />
+                  </span>
                 </div>
                 <p className="numeros text-[13px] text-muted-foreground">
                   {rotuloDasUnidades(t.unidades)} · {quantidadeDaEtapa(t.quantidade, t.unidade)}
@@ -242,7 +250,7 @@ function ItemDoPedido({ pedido, item, aoAvisar }: { pedido: Pedido; item: ItemDa
                   </Alerta>
                 )}
                 <div className="mt-2 flex flex-wrap gap-1.5">
-                  {t.estado === 'Planejada' && (
+                  {t.estado === 'Planejada' && !paradaPeloCancelamento(t) && (
                     <Button size="sm" disabled={ocupado} aria-label={`Liberar: ${t.etapa}`} onClick={() => mudar.mutate({ id: t.id, acao: 'liberar' })}>
                       Liberar Para A Cozinha
                     </Button>

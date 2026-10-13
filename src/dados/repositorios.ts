@@ -62,8 +62,12 @@ import {
 } from '@/dominio/insumos';
 import {
   MENSAGEM_AGUARDANDO_CONFIRMACAO,
+  MENSAGEM_PEDIDO_CANCELADO,
   MENSAGEM_PEDIDO_NAO_ENCONTRADO,
+  cancelarPedido,
   mudarSituacao,
+  prontoPelaProducao,
+  reabrirPedido,
   podeMudarEntrega,
   proximoNumeroDoPedido,
   situacaoValida,
@@ -199,6 +203,14 @@ export interface Repositorios extends RepositoriosDaCozinha, RepositoriosDeEntre
     mudarEmLote(mudanca: MudancaEmLote): Promise<ResultadoDaMudanca[]>;
     /** Guarda quem leva a entrega (entregador, aplicativo, carro ou moto do buffet); ver `repositorios-entregas.ts`. */
     atribuirEntrega: AtribuirEntrega;
+    /**
+     * Cancela o pedido (decisão da dona de 13/10/2026): guarda quando, o motivo e quem, sem mexer nas situações. O
+     * pedido cancelado sai das entregas, da produção e da lista de compras e não muda mais de situação, até ser
+     * reaberto. Repetir devolve o pedido como está. Não é a Lixeira.
+     */
+    cancelar(id: string, dados?: { motivo?: string; por?: string }): Promise<Pedido>;
+    /** Reabre o pedido cancelado: ele volta com o pagamento e a entrega que tinha. Repetir não muda nada. */
+    reabrir(id: string): Promise<Pedido>;
     /** Manda para a lixeira (marca `excluidoEm`); `listar`, `daConta` e `obter` continuam devolvendo o pedido. */
     excluir(id: string): Promise<void>;
     /** Tira da lixeira. */
@@ -438,7 +450,22 @@ export function criarRepositoriosLocais(armazenamento: Storage): Repositorios {
 
   const repositorios: Repositorios = {
     ...gruposDeEntregas,
-    ...criarRepositoriosDaCozinha({ ler, gravar, pedidos: pedidosSemArquivo, produtos, cadastro, movimentacoes, lancar }),
+    ...criarRepositoriosDaCozinha({
+      ler,
+      gravar,
+      pedidos: pedidosSemArquivo,
+      produtos,
+      cadastro,
+      movimentacoes,
+      lancar,
+      // todas as tarefas do pedido concluídas: o pedido passa a "Pronto" pelas regras de sempre (ou fica como está)
+      aprontarPedido: (pedidoId) => {
+        const todos = pedidosSemArquivo();
+        const atual = todos.find((p) => p.id === pedidoId);
+        const pronto = atual && prontoPelaProducao(atual, new Date().toISOString());
+        if (pronto) gravar(CHAVES.pedidos, guardar(todos, pronto));
+      },
+    }),
     produtos: {
       listar: async () => produtos(),
       salvar: async (p) => void gravarProduto(p),
@@ -608,6 +635,10 @@ export function criarRepositoriosLocais(armazenamento: Storage): Repositorios {
         const todos = pedidosSemArquivo();
         // O preparo só começa com o pagamento confirmado. Vale só quando a entrega muda: dados antigos continuam abrindo.
         const guardado = todos.find((x) => x.id === p.id);
+        // Pedido cancelado não muda de situação; e só `reabrir` tira o cancelamento (uma tela com o pedido antigo não o apaga).
+        if (guardado?.cancelamento && (guardado.situacaoDaEntrega !== p.situacaoDaEntrega || guardado.situacaoDoPagamento !== p.situacaoDoPagamento))
+          throw new ErroDeAcesso(MENSAGEM_PEDIDO_CANCELADO);
+        if (guardado?.cancelamento) p = { ...p, cancelamento: guardado.cancelamento };
         if (guardado && guardado.situacaoDaEntrega !== p.situacaoDaEntrega && !podeMudarEntrega({ ...guardado, situacaoDoPagamento: p.situacaoDoPagamento }, p.situacaoDaEntrega))
           throw new ErroDeAcesso(MENSAGEM_AGUARDANDO_CONFIRMACAO);
         gravar(CHAVES.pedidos, guardar(todos, semArquivo(p)));
@@ -632,6 +663,31 @@ export function criarRepositoriosLocais(armazenamento: Storage): Repositorios {
         return resultados;
       },
       atribuirEntrega,
+      cancelar: async (id, dados) => {
+        const todos = pedidosSemArquivo();
+        const atual = todos.find((p) => p.id === id);
+        if (!atual) throw new ErroDeAcesso(MENSAGEM_PEDIDO_NAO_ENCONTRADO);
+        let cancelado: Pedido;
+        try {
+          cancelado = cancelarPedido(atual, dados, new Date().toISOString());
+        } catch (erro) {
+          throw new ErroDeAcesso(erro instanceof Error ? erro.message : String(erro));
+        }
+        if (cancelado !== atual) {
+          gravar(CHAVES.pedidos, guardar(todos, cancelado));
+          // PONTO DE LIGAÇÃO: o aviso "Pedido Cancelado" ao cliente (caixa de saída de e-mails, do bloco
+          // e2-email-identidade) entra aqui, uma vez por cancelamento.
+        }
+        return cancelado;
+      },
+      reabrir: async (id) => {
+        const todos = pedidosSemArquivo();
+        const atual = todos.find((p) => p.id === id);
+        if (!atual) throw new ErroDeAcesso(MENSAGEM_PEDIDO_NAO_ENCONTRADO);
+        const reaberto = reabrirPedido(atual);
+        if (reaberto !== atual) gravar(CHAVES.pedidos, guardar(todos, reaberto));
+        return reaberto;
+      },
       excluir: async (id) => gravar(CHAVES.pedidos, pedidosSemArquivo().map((p) => (p.id === id ? { ...p, excluidoEm: new Date().toISOString() } : p))),
       restaurar: async (id) =>
         gravar(

@@ -29,17 +29,23 @@ import {
   type SituacaoDaEntrega,
   type SituacaoDoPagamento,
 } from '@/dominio/pedidos';
+import { SeloDeCancelado } from '@/componentes/selo-de-cancelado';
 import { emTitulo } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
 
-type Aba = 'Todos' | GrupoDePedidos | 'Lixeira';
-const ABAS: Aba[] = ['Todos', ...GRUPOS_DE_PEDIDOS, 'Lixeira'];
+type Aba = 'Todos' | GrupoDePedidos | 'Cancelados' | 'Lixeira';
+const ABAS: Aba[] = ['Todos', ...GRUPOS_DE_PEDIDOS, 'Cancelados', 'Lixeira'];
 
-/** Quais pedidos cada pílula mostra: Todos = os que não estão na lixeira; Lixeira = só os excluídos. */
+/**
+ * Quais pedidos cada pílula mostra: Todos = os que não estão na lixeira (os cancelados aparecem, com a marca);
+ * os 4 grupos = só os que não foram cancelados; Cancelados = só eles; Lixeira = só os excluídos.
+ */
 function daAba(aba: Aba, lista: Pedido[]): Pedido[] {
   if (aba === 'Lixeira') return lista.filter((p) => p.excluidoEm);
-  const ativos = lista.filter((p) => !p.excluidoEm);
-  return aba === 'Todos' ? ativos : ativos.filter((p) => grupoDoPedido(p) === aba);
+  const foraDaLixeira = lista.filter((p) => !p.excluidoEm);
+  if (aba === 'Todos') return foraDaLixeira;
+  if (aba === 'Cancelados') return foraDaLixeira.filter((p) => p.cancelamento);
+  return foraDaLixeira.filter((p) => !p.cancelamento && grupoDoPedido(p) === aba);
 }
 
 /** Um nome no endereço (`?aba=aguardando-pagamento`, `?pagamento=em-analise`…). */
@@ -247,7 +253,10 @@ function CartaoDoPedido({ pedido: p, marcado, aoMarcar }: { pedido: Pedido; marc
       <div className="grid min-w-0 gap-3">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
-            <p className="numeros font-titulo text-lg font-semibold leading-tight">{numero}</p>
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span className="numeros font-titulo text-lg font-semibold leading-tight">{numero}</span>
+              {p.cancelamento && <SeloDeCancelado />}
+            </p>
             <p className="mt-0.5 truncate font-medium">{p.dados.nomeCompleto}</p>
             <p className="numeros mt-0.5 truncate text-[12px] text-muted-foreground">
               {dataCurta(p.criadoEm)}

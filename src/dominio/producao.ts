@@ -12,9 +12,9 @@ export interface ProdutoDaProducao {
   pedidos: number;
 }
 
-/** O pedido entra na produção: pagamento confirmado, fora da lixeira e ainda não entregue (a mesma regra da soma e das tarefas). */
-export const entraNaProducao = (p: Pick<Pedido, 'excluidoEm' | 'situacaoDaEntrega' | 'situacaoDoPagamento'>): boolean =>
-  !p.excluidoEm && p.situacaoDaEntrega !== 'Entregue' && p.situacaoDoPagamento === 'Confirmado';
+/** O pedido entra na produção: pagamento confirmado, fora da lixeira, não cancelado e ainda não entregue (a mesma regra da soma e das tarefas). */
+export const entraNaProducao = (p: Pick<Pedido, 'excluidoEm' | 'cancelamento' | 'situacaoDaEntrega' | 'situacaoDoPagamento'>): boolean =>
+  !p.excluidoEm && !p.cancelamento && p.situacaoDaEntrega !== 'Entregue' && p.situacaoDoPagamento === 'Confirmado';
 
 /**
  * Soma, por produto, o que ainda está para produzir: os pedidos com pagamento confirmado, fora da lixeira e ainda não

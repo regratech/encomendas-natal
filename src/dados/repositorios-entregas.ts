@@ -33,6 +33,7 @@ import {
 } from '@/dominio/usuarios';
 import {
   MENSAGEM_JA_NESSA_SITUACAO,
+  MENSAGEM_PEDIDO_CANCELADO,
   MENSAGEM_PEDIDO_NA_LIXEIRA,
   MENSAGEM_PEDIDO_NAO_ENCONTRADO,
   type MudancaEmLote,
@@ -96,7 +97,7 @@ const texto = (v: unknown) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').tr
 const telefoneValido = (v: string) => [10, 11].includes(v.replace(/\D/g, '').length);
 
 /** O pedido está atribuído a esta conta de entregador? */
-const ehDoEntregador = (p: Pedido, contaId: string) => !p.excluidoEm && p.atribuicao?.modalidade === 'entregador' && p.atribuicao.entregadorId === contaId;
+const ehDoEntregador = (p: Pedido, contaId: string) => !p.excluidoEm && !p.cancelamento && p.atribuicao?.modalidade === 'entregador' && p.atribuicao.entregadorId === contaId;
 
 /** O pedido como o entregador recebe: nada de valores, pagamento, comprovante ou e-mail do cliente. */
 function paraOEntregador(p: Pedido): EntregaDoEntregador {
@@ -226,6 +227,7 @@ export function criarRepositoriosDeEntregas(base: Base): RepositoriosDeEntregas 
       const atual = todos.find((p) => p.id === pedidoId);
       if (!atual) throw new ErroDeAcesso(MENSAGEM_PEDIDO_NAO_ENCONTRADO);
       if (atual.excluidoEm) throw new ErroDeAcesso(MENSAGEM_PEDIDO_NA_LIXEIRA);
+      if (atual.cancelamento) throw new ErroDeAcesso(MENSAGEM_PEDIDO_CANCELADO);
       const { atribuicao: _antiga, veiculoId: veiculoAtual, ...sem } = atual;
       let novo: Pedido = sem;
       if (nova) {
