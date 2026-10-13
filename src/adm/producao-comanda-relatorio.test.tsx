@@ -206,18 +206,18 @@ describe('ADM: Relatório', () => {
     expect((screen.getByLabelText('De') as HTMLInputElement).value).toBe('2026-12-01');
     expect((screen.getByLabelText('Até') as HTMLInputElement).value).toBe('2026-12-31');
 
-    const numeros = await screen.findByRole('region', { name: 'Números do período' });
+    const numeros = await screen.findByRole('region', { name: 'Números Do Período' });
     expect(within(numeros).getByText('2')).toBeInTheDocument(); // pedidos
     expect(within(numeros).getByText('R$ 150,00')).toBeInTheDocument(); // total vendido
     expect(within(numeros).getByText('R$ 100,00')).toBeInTheDocument(); // confirmado
     expect(within(numeros).getByText('R$ 75,00')).toBeInTheDocument(); // ticket médio
 
-    const porProduto = screen.getByRole('table', { name: 'Por produto' });
+    const porProduto = screen.getByRole('table', { name: 'Por Produto' });
     const limao = within(porProduto).getByRole('row', { name: /Torta de Limão/ });
-    expect(within(limao).getByText('1 unidade')).toBeInTheDocument();
+    expect(within(limao).getByText('1 Unidade')).toBeInTheDocument();
     expect(within(limao).getByText('R$ 100,00')).toBeInTheDocument();
-    const porSituacao = screen.getByRole('table', { name: 'Por situação do pagamento' });
-    expect(within(within(porSituacao).getByRole('row', { name: /Aguardando pagamento/ })).getByText('R$ 50,00')).toBeInTheDocument();
+    const porSituacao = screen.getByRole('table', { name: 'Por Situação Do Pagamento' });
+    expect(within(within(porSituacao).getByRole('row', { name: /Aguardando Pagamento/ })).getByText('R$ 50,00')).toBeInTheDocument();
 
     // um período sem pedidos
     const de = screen.getByLabelText('De');
@@ -226,6 +226,6 @@ describe('ADM: Relatório', () => {
     const ate = screen.getByLabelText('Até');
     await u.clear(ate);
     await u.type(ate, '2025-01-31');
-    expect(await screen.findByText('Nenhum pedido no período.')).toBeInTheDocument();
+    expect(await screen.findByText('Nenhum Pedido No Período.')).toBeInTheDocument();
   });
 });

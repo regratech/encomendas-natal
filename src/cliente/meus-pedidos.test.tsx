@@ -58,7 +58,7 @@ describe('meus pedidos', () => {
     expect(await screen.findByText('pix.png')).toBeInTheDocument();
     expect(screen.getAllByText('Pagamento Em Análise').length).toBeGreaterThan(0);
 
-    await u.click(screen.getByRole('link', { name: 'Meus pedidos' }));
+    await u.click(screen.getByRole('link', { name: 'Meus Pedidos' }));
     const link = await screen.findByRole('link', { name: /#5400/ });
     // o selo de pagamento da lista reflete o comprovante, sem dado velho
     expect(await within(link).findByText('Pagamento Em Análise')).toBeInTheDocument();

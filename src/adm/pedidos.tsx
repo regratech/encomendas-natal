@@ -117,7 +117,7 @@ export function Pedidos() {
 
   return (
     <>
-      <Cabecalho titulo="Pedidos" />
+      <Cabecalho titulo="Todos Os Pedidos" />
       {permissao !== 'granted' && permissao !== 'indisponivel' && (
         <Button variant="outline" size="sm" className="mb-4" onClick={ativar}>
           <Bell aria-hidden />

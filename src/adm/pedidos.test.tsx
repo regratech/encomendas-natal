@@ -59,7 +59,7 @@ describe('ADM: acesso, painel e pedidos', () => {
     await u.clear(screen.getByLabelText('Senha'));
     await u.type(screen.getByLabelText('Senha'), ACESSO_ADM.senha);
     await u.click(screen.getByRole('button', { name: 'Entrar' }));
-    expect(await screen.findByRole('heading', { name: 'Pedidos' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Todos Os Pedidos' })).toBeInTheDocument();
     const menu = screen.getByRole('navigation', { name: 'Áreas Da Administração' });
     for (const nome of ['Todos Os Pedidos', 'Entregas', 'Relatório', 'Configurações']) {
       expect(within(menu).getByRole('link', { name: nome })).toBeInTheDocument();

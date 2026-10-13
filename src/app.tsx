@@ -54,9 +54,9 @@ function AcoesDoTopo() {
   return (
     <div className="flex items-center gap-1">
       <Button asChild variant="ghost" size="sm">
-        <Link to="/meus-pedidos" aria-label="Meus pedidos">
+        <Link to="/meus-pedidos" aria-label="Meus Pedidos">
           <ClipboardList aria-hidden />
-          <span className="hidden sm:inline">Meus pedidos</span>
+          <span className="hidden sm:inline">Meus Pedidos</span>
         </Link>
       </Button>
       <Button variant="ghost" size="sm" onClick={() => {

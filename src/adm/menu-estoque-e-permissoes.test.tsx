@@ -12,7 +12,7 @@ afterEach(() => vi.restoreAllMocks());
 describe('ADM: grupo Estoque no menu lateral', () => {
   it('Estoque tem Insumos, Preparos Prontos e Movimentações, cada um abrindo a sua página', async () => {
     const { u } = await abrirNoAdm('/adm/pedidos');
-    await screen.findByRole('heading', { name: 'Pedidos', level: 1 });
+    await screen.findByRole('heading', { name: 'Todos Os Pedidos', level: 1 });
     expect(menu().getByRole('button', { name: 'Estoque' })).toHaveAttribute('aria-expanded', 'false');
     await u.click(menu().getByRole('button', { name: 'Estoque' }));
     for (const [nome, rota] of [
