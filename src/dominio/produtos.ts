@@ -1,3 +1,5 @@
+import type { Unidade } from './insumos';
+
 export const CATEGORIAS = ['Tortas', 'Saladas', 'Pratos Principais', 'Acompanhamentos', 'Sobremesas'] as const;
 export type Categoria = (typeof CATEGORIAS)[number];
 
@@ -44,9 +46,30 @@ export interface BlocoDaReceita {
   passos: string[];
   observacoes: string[];
 }
+/** Um ingrediente de uma receita nova: um insumo ou um preparo pronto, com a quantidade e a unidade usadas. */
+export interface ComponenteDaReceita {
+  tipo: 'insumo' | 'preparo';
+  /** Id do insumo ou do preparo pronto. */
+  id: string;
+  quantidade: number;
+  unidade: Unidade;
+  descricao?: string;
+}
+export interface Rendimento {
+  quantidade: number;
+  unidade: Unidade;
+}
 export interface Receita {
   id: string;
   titulo: string;
   categoria: string;
+  /** Preparos no formato da planilha. As receitas novas (com `componentes`) guardam a lista vazia. */
   blocos: BlocoDaReceita[];
+  /**
+   * Receitas novas, criadas pela dona (13/10/2026): os insumos e preparos prontos escolhidos, a descrição e o
+   * rendimento. O custo sai dos insumos (`calcularFicha`). As receitas da planilha não têm estes campos.
+   */
+  descricao?: string;
+  componentes?: ComponenteDaReceita[];
+  rendimento?: Rendimento;
 }

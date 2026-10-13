@@ -1,0 +1,179 @@
+import { normalizarNome } from './custos';
+import { ErroDeAcesso } from './erros';
+import { converter, ehUnidade, type Unidade } from './insumos';
+
+/** O que tem saldo em estoque: um insumo ou um preparo pronto (estoques separados). */
+export const ALVOS = ['insumo', 'preparo'] as const;
+export type AlvoDoEstoque = (typeof ALVOS)[number];
+
+export const TIPOS_DE_MOVIMENTACAO = ['compra', 'producao', 'consumo', 'perda', 'ajuste'] as const;
+export type TipoDeMovimentacao = (typeof TIPOS_DE_MOVIMENTACAO)[number];
+export type Sentido = 'entrada' | 'saida';
+
+/** Compra e produção entram; consumo e perda saem; o ajuste diz o sentido. */
+const SENTIDO_DO_TIPO: Record<TipoDeMovimentacao, Sentido | null> = { compra: 'entrada', producao: 'entrada', consumo: 'saida', perda: 'saida', ajuste: null };
+/** Ajuste e perda só com o nome de quem fez. */
+const EXIGE_RESPONSAVEL: readonly TipoDeMovimentacao[] = ['ajuste', 'perda'];
+
+/**
+ * Uma movimentação do estoque. O saldo nunca muda sem uma: ele é sempre o `saldoDepois` da última (ou a soma de todas).
+ */
+export interface Movimentacao {
+  id: string;
+  alvo: AlvoDoEstoque;
+  alvoId: string;
+  tipo: TipoDeMovimentacao;
+  /** Com sinal: positiva entra, negativa sai. Na `unidade` da movimentação. */
+  quantidade: number;
+  unidade: Unidade;
+  /** Data e hora ISO. */
+  data: string;
+  /** De onde veio, em texto identificável: `manual`, `compra:<chave do item>`, `receita:<id>`… */
+  origem: string;
+  /** A mesma chave nunca lança duas vezes: repetir a operação devolve a movimentação já feita. */
+  chaveDaOperacao: string;
+  responsavel: string;
+  /** Retrato do custo no momento, em R$ por `unidadeDoSaldo`. */
+  custoUnitario: number;
+  /** Saldo depois da movimentação, em `unidadeDoSaldo`. */
+  saldoDepois: number;
+  /** A unidade do insumo/preparo na hora (a do saldo e do custo). */
+  unidadeDoSaldo: Unidade;
+  observacao?: string;
+}
+
+/** O que a tela manda para lançar: a quantidade é sempre positiva; o sentido vem do tipo (o ajuste informa o seu). */
+export interface NovaMovimentacao {
+  alvo: AlvoDoEstoque;
+  alvoId: string;
+  tipo: TipoDeMovimentacao;
+  quantidade: number;
+  /** Sem unidade, vale a do insumo/preparo. */
+  unidade?: Unidade;
+  /** Só para `ajuste`. */
+  sentido?: Sentido;
+  origem?: string;
+  chaveDaOperacao: string;
+  responsavel?: string;
+  /** R$ por unidade do insumo/preparo; sem ele, o servidor tira o retrato do custo atual. */
+  custoUnitario?: number;
+  observacao?: string;
+}
+
+export const ORIGEM_MANUAL_DO_ESTOQUE = 'manual';
+export const MENSAGEM_SALDO_INSUFICIENTE = 'Saldo insuficiente: a saída é maior que o saldo em estoque.';
+export const MENSAGEM_SEM_RESPONSAVEL = 'Informe o nome de quem está fazendo o ajuste ou a perda.';
+
+/** Folga das contas com quantidades quebradas (uma saída do saldo inteiro convertido zera, não fica -0,0000001). */
+const FOLGA = 1e-9;
+
+export interface SaldoDoAlvo {
+  saldo: number;
+  unidade: Unidade;
+}
+
+/**
+ * Lança uma movimentação sobre o saldo atual. Devolve a movimentação e o saldo novo; se a `chaveDaOperacao` já foi
+ * lançada, devolve a movimentação antiga com `repetida` (nada muda). Recusa: quantidade que não é positiva, unidade de
+ * outra grandeza, ajuste sem sentido, ajuste/perda sem responsável e saída maior que o saldo (não existe saldo negativo).
+ */
+export function aplicarMovimentacao(
+  atual: SaldoDoAlvo,
+  historico: readonly Movimentacao[],
+  nova: NovaMovimentacao,
+  retrato: { id: string; data: string; custoUnitario: number },
+): { movimentacao: Movimentacao; saldo: number; repetida: boolean } {
+  const chave = (nova.chaveDaOperacao ?? '').trim();
+  if (!chave) throw new ErroDeAcesso('A movimentação precisa da chave da operação.');
+  const antiga = historico.find((m) => m.chaveDaOperacao === chave);
+  if (antiga) return { movimentacao: antiga, saldo: atual.saldo, repetida: true };
+
+  if (!(ALVOS as readonly string[]).includes(nova.alvo)) throw new ErroDeAcesso('Movimentação inválida.');
+  if (!(TIPOS_DE_MOVIMENTACAO as readonly string[]).includes(nova.tipo)) throw new ErroDeAcesso('Tipo de movimentação inválido.');
+  if (!(typeof nova.quantidade === 'number' && Number.isFinite(nova.quantidade) && nova.quantidade > 0))
+    throw new ErroDeAcesso('A quantidade precisa ser maior que zero.');
+  const unidade = nova.unidade ?? atual.unidade;
+  if (!ehUnidade(unidade)) throw new ErroDeAcesso('Informe a unidade (g, kg, ml, L ou und).');
+  const sentido = SENTIDO_DO_TIPO[nova.tipo] ?? nova.sentido;
+  if (sentido !== 'entrada' && sentido !== 'saida') throw new ErroDeAcesso('Informe se o ajuste é uma entrada ou uma saída.');
+  const responsavel = (nova.responsavel ?? '').trim();
+  if (EXIGE_RESPONSAVEL.includes(nova.tipo) && !responsavel) throw new ErroDeAcesso(MENSAGEM_SEM_RESPONSAVEL);
+  if (nova.custoUnitario !== undefined && !(Number.isFinite(nova.custoUnitario) && nova.custoUnitario >= 0)) throw new ErroDeAcesso('O custo não pode ser negativo.');
+
+  const noSaldo = converter(nova.quantidade, unidade, atual.unidade); // outra grandeza: ErroDeUnidade
+  let saldo = sentido === 'entrada' ? atual.saldo + noSaldo : atual.saldo - noSaldo;
+  if (saldo < -FOLGA) throw new ErroDeAcesso(MENSAGEM_SALDO_INSUFICIENTE);
+  if (Math.abs(saldo) < FOLGA) saldo = 0;
+
+  const observacao = nova.observacao?.trim();
+  const movimentacao: Movimentacao = {
+    id: retrato.id,
+    alvo: nova.alvo,
+    alvoId: nova.alvoId,
+    tipo: nova.tipo,
+    quantidade: sentido === 'entrada' ? nova.quantidade : -nova.quantidade,
+    unidade,
+    data: retrato.data,
+    origem: (nova.origem ?? '').trim() || ORIGEM_MANUAL_DO_ESTOQUE,
+    chaveDaOperacao: chave,
+    responsavel,
+    custoUnitario: nova.custoUnitario ?? retrato.custoUnitario,
+    saldoDepois: saldo,
+    unidadeDoSaldo: atual.unidade,
+    ...(observacao ? { observacao } : {}),
+  };
+  return { movimentacao, saldo, repetida: false };
+}
+
+/** O ajuste que leva o saldo atual ao saldo contado (contagem do estoque); `null` quando já está igual. */
+export function ajusteParaSaldo(saldoAtual: number, saldoContado: number): { sentido: Sentido; quantidade: number } | null {
+  const diferenca = saldoContado - saldoAtual;
+  if (Math.abs(diferenca) < FOLGA) return null;
+  return { sentido: diferenca > 0 ? 'entrada' : 'saida', quantidade: Math.abs(diferenca) };
+}
+
+/** As movimentações de um insumo/preparo, da mais antiga para a mais nova (a ordem em que foram lançadas). */
+export const movimentacoesDoAlvo = (todas: readonly Movimentacao[], alvo: AlvoDoEstoque, alvoId: string) => todas.filter((m) => m.alvo === alvo && m.alvoId === alvoId);
+
+/** O saldo refeito só pelas movimentações (soma de todas, em `unidade`): tem de bater com o saldo guardado. */
+export function saldoPelasMovimentacoes(todas: readonly Movimentacao[], alvo: AlvoDoEstoque, alvoId: string, unidade: Unidade): number {
+  return movimentacoesDoAlvo(todas, alvo, alvoId).reduce((s, m) => s + converter(m.quantidade, m.unidade, unidade), 0);
+}
+
+/**
+ * Preparo pronto: o que já foi produzido e está guardado (ex.: massa, creme), com estoque separado do dos insumos.
+ * Não é a receita: a receita diz como fazer; o preparo pronto é o que existe na geladeira.
+ */
+export interface Preparo {
+  id: string;
+  nome: string;
+  unidade: Unidade;
+  /** A receita que o produz (opcional) e, nas receitas da planilha, qual preparo (bloco) dela. */
+  receitaId?: string;
+  blocoDaReceita?: number;
+  /** R$ por `unidade`, registrado pela dona. O custo em uso (o da receita ligada, quando dá para calcular) vem em `PreparoComCusto`. */
+  custoUnitario: number;
+  validade?: string;
+  armazenamento?: string;
+  /** Saldo na unidade do preparo. Só muda por movimentação. */
+  saldo: number;
+  ultimaMovimentacaoEm?: string;
+}
+
+export type DadosDoPreparo = Omit<Preparo, 'id' | 'saldo' | 'ultimaMovimentacaoEm' | 'custoUnitario'> & { id?: string; custoUnitario?: number };
+
+/** O preparo como as telas o leem: com o custo em uso (R$ por `unidade`) e se ele veio da receita ou do registrado. */
+export type PreparoComCusto = Preparo & { custoAtual: number; custoCalculado: boolean };
+
+/** Os erros do cadastro do preparo pronto (vazio = pode salvar). */
+export function validarPreparo(dados: Partial<DadosDoPreparo>, existentes: readonly Pick<Preparo, 'id' | 'nome'>[] = []): string[] {
+  const erros: string[] = [];
+  const nome = (dados.nome ?? '').trim();
+  if (!nome) erros.push('Informe o nome.');
+  else if (existentes.some((e) => e.id !== dados.id && normalizarNome(e.nome) === normalizarNome(nome))) erros.push('Já existe um preparo pronto com esse nome.');
+  if (!ehUnidade(dados.unidade)) erros.push('Informe a unidade (g, kg, ml, L ou und).');
+  if (dados.custoUnitario !== undefined && !(typeof dados.custoUnitario === 'number' && Number.isFinite(dados.custoUnitario) && dados.custoUnitario >= 0))
+    erros.push('O custo não pode ser negativo.');
+  if (dados.blocoDaReceita !== undefined && !(Number.isInteger(dados.blocoDaReceita) && dados.blocoDaReceita >= 0)) erros.push('Preparo da receita inválido.');
+  return erros;
+}

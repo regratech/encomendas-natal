@@ -1,0 +1,192 @@
+import { calcularReceita, pesoDoPreparo } from './custos';
+import type { Preparo } from './estoque';
+import { chaveDoInsumo, converter, custoProporcional, ehUnidade, insumoPeloNome, lerUnidade, mesmaGrandeza, tabelaDePrecosDosInsumos, type Insumo, type Unidade } from './insumos';
+import type { ComponenteDaReceita, Receita, Rendimento } from './produtos';
+
+/** O cadastro de que as contas das receitas novas e dos preparos prontos precisam. */
+export interface Cadastro {
+  insumos: readonly Insumo[];
+  preparos: readonly Preparo[];
+  receitas: readonly Receita[];
+}
+
+/** Receita nova (criada pela dona, com insumos e preparos prontos) e não uma das receitas da planilha. */
+export const ehReceitaNova = (r: Pick<Receita, 'componentes'>): r is Receita & { componentes: ComponenteDaReceita[] } => Array.isArray(r.componentes);
+
+export interface ComponenteCalculado extends ComponenteDaReceita {
+  nome: string;
+  /** R$ por 1 `unidade` do componente; `null` quando não dá para calcular (ver `erro`). */
+  custoUnitario: number | null;
+  custo: number | null;
+  /** Por que não deu para calcular: insumo/preparo que não existe mais, ou unidade de outra grandeza. */
+  erro?: string;
+}
+
+export interface FichaCalculada {
+  componentes: ComponenteCalculado[];
+  /** Soma dos componentes; `null` quando algum tem erro (unidade incompatível não entra na soma: é erro). */
+  total: number | null;
+  rendimento?: Rendimento;
+  /** Custo por 1 unidade do rendimento; `null` sem rendimento ou sem total. */
+  custoPorRendimento: number | null;
+  erros: string[];
+}
+
+const MENSAGEM_UNIDADE = (nome: string, usada: string, cadastro: string) => `${nome}: a unidade ${usada} não combina com a do cadastro (${cadastro}).`;
+
+/**
+ * O custo de um preparo pronto, em R$ por `unidade` dele: calculado da receita ligada quando dá (receita nova: custo
+ * por rendimento; receita da planilha: custo por kg do preparo indicado), senão o custo registrado no cadastro.
+ */
+export function custoDoPreparo(p: Preparo, cadastro: Cadastro, emCurso: ReadonlySet<string> = new Set()): { custoUnitario: number; calculado: boolean } {
+  const registrado = { custoUnitario: p.custoUnitario ?? 0, calculado: false };
+  const receita = p.receitaId ? cadastro.receitas.find((r) => r.id === p.receitaId) : undefined;
+  if (!receita || emCurso.has(p.id)) return registrado;
+  if (ehReceitaNova(receita)) {
+    const ficha = calcularFicha(receita, cadastro, new Set(emCurso).add(p.id));
+    if (ficha.total === null || !ficha.rendimento || !mesmaGrandeza(ficha.rendimento.unidade, p.unidade)) return registrado;
+    const rende = converter(ficha.rendimento.quantidade, ficha.rendimento.unidade, p.unidade);
+    return rende > 0 ? { custoUnitario: ficha.total / rende, calculado: true } : registrado;
+  }
+  // receita da planilha: o preparo indicado (ou o principal), que a planilha mede em gramas
+  const calculado = calcularReceita(receita, tabelaDePrecosDosInsumos(cadastro.insumos))[p.blocoDaReceita ?? 0];
+  if (!calculado || !(calculado.peso > 0) || !mesmaGrandeza(p.unidade, 'kg')) return registrado;
+  return { custoUnitario: calculado.custoPorKg * converter(1, p.unidade, 'kg'), calculado: true };
+}
+
+/**
+ * A ficha técnica de uma receita nova: custo de cada componente (dos insumos e dos preparos prontos, pelo preço de
+ * agora), total e custo por unidade do rendimento. Unidade de outra grandeza é erro do componente e o total fica `null`.
+ */
+export function calcularFicha(r: Receita, cadastro: Cadastro, emCurso: ReadonlySet<string> = new Set()): FichaCalculada {
+  const componentes = (r.componentes ?? []).map((c): ComponenteCalculado => {
+    const falha = (nome: string, erro: string): ComponenteCalculado => ({ ...c, nome, custoUnitario: null, custo: null, erro });
+    if (c.tipo === 'insumo') {
+      const insumo = cadastro.insumos.find((i) => i.id === c.id);
+      if (!insumo) return falha(c.id, 'Insumo não encontrado no cadastro.');
+      if (!mesmaGrandeza(c.unidade, insumo.unidade)) return falha(insumo.nome, MENSAGEM_UNIDADE(insumo.nome, c.unidade, insumo.unidade));
+      return { ...c, nome: insumo.nome, custoUnitario: custoProporcional(insumo, 1, c.unidade), custo: custoProporcional(insumo, c.quantidade, c.unidade) };
+    }
+    const preparo = cadastro.preparos.find((p) => p.id === c.id);
+    if (!preparo) return falha(c.id, 'Preparo pronto não encontrado no cadastro.');
+    if (!mesmaGrandeza(c.unidade, preparo.unidade)) return falha(preparo.nome, MENSAGEM_UNIDADE(preparo.nome, c.unidade, preparo.unidade));
+    if (emCurso.has(preparo.id)) return falha(preparo.nome, `${preparo.nome}: a receita deste preparo usa ele mesmo.`);
+    const porUnidade = custoDoPreparo(preparo, cadastro, emCurso).custoUnitario * converter(1, c.unidade, preparo.unidade);
+    return { ...c, nome: preparo.nome, custoUnitario: porUnidade, custo: porUnidade * c.quantidade };
+  });
+  const erros = componentes.flatMap((c) => (c.erro ? [c.erro] : []));
+  const total = erros.length ? null : componentes.reduce((s, c) => s + (c.custo ?? 0), 0);
+  const rendimento = r.rendimento;
+  const custoPorRendimento = total !== null && rendimento && rendimento.quantidade > 0 ? total / rendimento.quantidade : null;
+  return { componentes, total, rendimento, custoPorRendimento, erros };
+}
+
+/** Os erros de uma receita nova (vazio = pode salvar). */
+export function validarReceita(r: Partial<Receita>, cadastro: Cadastro): string[] {
+  const erros: string[] = [];
+  if (!(r.titulo ?? '').trim()) erros.push('Informe o nome da receita.');
+  const componentes = r.componentes ?? [];
+  if (!componentes.length) erros.push('Escolha pelo menos um insumo ou preparo pronto.');
+  for (const c of componentes) {
+    if (c.tipo !== 'insumo' && c.tipo !== 'preparo') erros.push('Componente inválido.');
+    else if (!ehUnidade(c.unidade)) erros.push('Informe a unidade de cada componente (g, kg, ml, L ou und).');
+    else if (!(typeof c.quantidade === 'number' && Number.isFinite(c.quantidade) && c.quantidade > 0)) erros.push('A quantidade de cada componente precisa ser maior que zero.');
+    // o preparo produzido por esta receita não pode ser ingrediente dela
+    else if (c.tipo === 'preparo' && r.id !== undefined && cadastro.preparos.find((p) => p.id === c.id)?.receitaId === r.id)
+      erros.push('A receita não pode usar o preparo pronto que ela mesma produz.');
+  }
+  if (!r.rendimento) erros.push('Informe o rendimento.');
+  else {
+    if (!ehUnidade(r.rendimento.unidade)) erros.push('Informe a unidade do rendimento (g, kg, ml, L ou und).');
+    if (!(typeof r.rendimento.quantidade === 'number' && Number.isFinite(r.rendimento.quantidade) && r.rendimento.quantidade > 0)) erros.push('O rendimento precisa ser maior que zero.');
+  }
+  if (!erros.length) erros.push(...calcularFicha(r as Receita, cadastro).erros);
+  return [...new Set(erros)];
+}
+
+/** O que uma receita pede de um insumo ou preparo pronto. */
+export interface NecessidadeDaReceita {
+  tipo: 'insumo' | 'preparo';
+  /** Id no cadastro; `null` quando o ingrediente da receita não está em cadastro nenhum. */
+  id: string | null;
+  nome: string;
+  quantidade: number;
+  unidade: string;
+}
+
+/**
+ * O que a receita pede, para fazer `fator` vezes o que está escrito. Receita nova: os componentes. Receita da planilha:
+ * as linhas do preparo principal, descendo pelos preparos ligados (a mesma conta da produção), cada uma com o insumo de
+ * mesmo nome. Soma por item e unidade.
+ */
+export function necessidadesDaReceita(r: Receita, cadastro: Cadastro, fator = 1): NecessidadeDaReceita[] {
+  const soma = new Map<string, NecessidadeDaReceita>();
+  const somar = (n: NecessidadeDaReceita) => {
+    const chave = `${n.tipo}|${n.id ?? chaveDoInsumo(n.nome)}|${n.unidade}`;
+    const atual = soma.get(chave);
+    if (atual) atual.quantidade += n.quantidade;
+    else soma.set(chave, { ...n });
+  };
+
+  if (ehReceitaNova(r)) {
+    for (const c of r.componentes) {
+      const nome = (c.tipo === 'insumo' ? cadastro.insumos.find((i) => i.id === c.id)?.nome : cadastro.preparos.find((p) => p.id === c.id)?.nome) ?? c.id;
+      somar({ tipo: c.tipo, id: c.id, nome, quantidade: c.quantidade * fator, unidade: c.unidade });
+    }
+    return [...soma.values()];
+  }
+
+  const descer = (i: number, f: number, caminho: Set<number>) => {
+    const b = r.blocos[i];
+    b.ingredientes.forEach((l, j) => {
+      const qtdBruta = l[4] ?? 0;
+      const alvo = b.ligacoes?.[j] ?? null;
+      if (alvo !== null && alvo !== i && r.blocos[alvo] && !caminho.has(alvo)) {
+        const peso = pesoDoPreparo(r.blocos[alvo]);
+        if (peso > 0) descer(alvo, (f * qtdBruta) / peso, new Set(caminho).add(alvo));
+        return;
+      }
+      const insumo = insumoPeloNome(cadastro.insumos, l[0]);
+      somar({ tipo: 'insumo', id: insumo?.id ?? null, nome: insumo?.nome ?? l[0], quantidade: qtdBruta * f, unidade: lerUnidade(l[2]) ?? l[2] });
+    });
+  };
+  if (r.blocos.length) descer(0, fator, new Set([0]));
+  return [...soma.values()];
+}
+
+export interface FaltaDaReceita extends NecessidadeDaReceita {
+  /** Saldo em estoque, na mesma `unidade`; `null` quando não há cadastro ou a unidade é de outra grandeza. */
+  saldo: number | null;
+  /** Quanto falta (necessário − saldo, nunca negativo). Sem saldo conhecido, falta tudo. */
+  falta: number;
+  /** A unidade da receita não combina com a do cadastro: o saldo não pôde ser comparado. */
+  erro?: string;
+}
+
+/**
+ * Para cada item que a receita pede: o saldo em estoque e quanto falta. Tudo na unidade do cadastro quando dá para
+ * converter (soma g com kg); quando não dá, a linha fica na unidade da receita, com `erro`.
+ */
+export function faltasDaReceita(r: Receita, cadastro: Cadastro, fator = 1): FaltaDaReceita[] {
+  const soma = new Map<string, FaltaDaReceita>();
+  for (const n of necessidadesDaReceita(r, cadastro, fator)) {
+    const alvo: { nome: string; unidade: Unidade; saldo: number } | undefined =
+      n.id === null ? undefined : n.tipo === 'insumo' ? cadastro.insumos.find((i) => i.id === n.id) : cadastro.preparos.find((p) => p.id === n.id);
+    const combina = alvo !== undefined && mesmaGrandeza(n.unidade, alvo.unidade);
+    const unidade = combina ? alvo.unidade : n.unidade;
+    const quantidade = combina ? converter(n.quantidade, n.unidade, alvo.unidade) : n.quantidade;
+    const chave = `${n.tipo}|${n.id ?? chaveDoInsumo(n.nome)}|${unidade}`;
+    const atual = soma.get(chave);
+    if (atual) atual.quantidade += quantidade;
+    else
+      soma.set(chave, {
+        ...n,
+        unidade,
+        quantidade,
+        saldo: combina ? alvo.saldo : null,
+        falta: 0,
+        ...(alvo && !combina ? { erro: MENSAGEM_UNIDADE(alvo.nome, n.unidade, alvo.unidade) } : {}),
+      });
+  }
+  return [...soma.values()].map((f) => ({ ...f, falta: Math.max(0, f.quantidade - (f.saldo ?? 0)) }));
+}

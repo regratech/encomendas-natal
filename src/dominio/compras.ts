@@ -1,4 +1,6 @@
 import { normalizarNome } from './custos';
+import { ErroDeAcesso } from './erros';
+import { alertaDoInsumo, chaveDoInsumo, converter, custoProporcional, faltaParaOMinimo, insumoPeloNome, mesmaGrandeza, type Insumo, type MotivoDoAlerta, type Unidade } from './insumos';
 
 /**
  * De onde veio um item da lista de compras: um produto da produção ("produto:bolo", ver `origemDoProduto`). A produção
@@ -7,6 +9,25 @@ import { normalizarNome } from './custos';
  */
 export type OrigemDaCompra = string;
 export const ORIGEM_GERAL = 'geral';
+/**
+ * Origens novas (13/10/2026), além das dos produtos: `ORIGEM_ESTOQUE` é o alerta automático do estoque (saldo zerado
+ * ou no mínimo), `ORIGEM_MANUAL` é o item que a dona acrescentou à mão, e "receita:<id>" é o que falta para uma receita.
+ */
+export const ORIGEM_ESTOQUE = 'estoque';
+export const ORIGEM_MANUAL = 'manual';
+const PREFIXO_DA_RECEITA = 'receita:';
+export const origemDaReceita = (receitaId: string): OrigemDaCompra => `${PREFIXO_DA_RECEITA}${receitaId}`;
+export const receitaDaOrigem = (origem: OrigemDaCompra): string | null => (origem.startsWith(PREFIXO_DA_RECEITA) ? origem.slice(PREFIXO_DA_RECEITA.length) : null);
+
+export type TipoDaOrigem = 'produto' | 'receita' | 'estoque' | 'manual' | 'geral';
+export function tipoDaOrigem(origem: OrigemDaCompra): TipoDaOrigem {
+  if (origem === ORIGEM_ESTOQUE) return 'estoque';
+  if (origem === ORIGEM_MANUAL) return 'manual';
+  if (origem.startsWith(PREFIXO_DA_RECEITA)) return 'receita';
+  return origem.startsWith('produto:') ? 'produto' : 'geral';
+}
+/** Origem da Produção (um produto, ou a geral antiga): só estas marcam "Falta" nas linhas da Produção. */
+export const origemDaProducao = (origem: OrigemDaCompra) => ['produto', 'geral'].includes(tipoDaOrigem(origem));
 
 const PREFIXO = 'produto:';
 const SEPARADOR_ANTIGO = '::';
@@ -21,7 +42,7 @@ export const produtoDaOrigem = (origem: OrigemDaCompra): string | null => (orige
 
 /** Uma origem guardada, antiga ou nova, no formato de hoje: "data::produto" vira a do produto; só a data vira a geral. */
 export function migrarOrigem(origem: OrigemDaCompra): OrigemDaCompra {
-  if (origem.startsWith(PREFIXO)) return origem;
+  if (tipoDaOrigem(origem) !== 'geral') return origem;
   const i = origem.indexOf(SEPARADOR_ANTIGO);
   return i < 0 ? ORIGEM_GERAL : origemDoProduto(origem.slice(i + SEPARADOR_ANTIGO.length));
 }
@@ -33,6 +54,12 @@ export interface ParteDaCompra {
   quantidade: number;
   /** Quanto já foi comprado ("Marcar como comprado"); o que passar disso continua pendente. */
   comprada?: number;
+  /** Só na origem do estoque: por que o alerta entrou (saldo zerado, ou no mínimo). */
+  motivo?: MotivoDoAlerta;
+  /** A dona editou a quantidade: a verificação automática do estoque não a troca mais. */
+  editada?: boolean;
+  /** Quanto do comprado já teve a entrada registrada no estoque (nunca entra duas vezes). */
+  entrada?: number;
 }
 
 /** Um ingrediente na lista de compras: único pelo nome normalizado, com a parte de cada produto de origem. */
@@ -40,6 +67,8 @@ export interface ItemDaLista {
   chave: string;
   nome: string;
   partes: ParteDaCompra[];
+  /** Quantas entradas no estoque já foram registradas a partir deste item (faz a chave de cada operação). */
+  entradas?: number;
 }
 
 /** Para cada origem, as linhas de ingrediente marcadas como "Falta" (`chaveDoIngrediente`). */
@@ -54,8 +83,16 @@ const mesmaParte = (p: ParteDaCompra, origem: OrigemDaCompra, unidade: string) =
 
 /** O que ainda falta comprar de uma parte. */
 export const pendenteDaParte = (p: ParteDaCompra) => Math.max(0, p.quantidade - (p.comprada ?? 0));
-const temPendente = (p: ParteDaCompra) => pendenteDaParte(p) > FOLGA;
-const temComprada = (p: ParteDaCompra) => (p.comprada ?? 0) > 0;
+/**
+ * Alerta do estoque sem quantidade (o saldo zerou e não há mínimo, ou está exatamente no mínimo): o item fica na lista
+ * com a quantidade a definir pela dona.
+ */
+const semQuantidade = (p: ParteDaCompra) => p.origem === ORIGEM_ESTOQUE && !(p.quantidade > FOLGA);
+export const parteADefinir = (p: ParteDaCompra) => semQuantidade(p) && p.comprada === undefined;
+const temPendente = (p: ParteDaCompra) => pendenteDaParte(p) > FOLGA || parteADefinir(p);
+const temComprada = (p: ParteDaCompra) => (p.comprada ?? 0) > 0 || (semQuantidade(p) && p.comprada !== undefined);
+/** O comprado desta parte já entrou todo no estoque. */
+const entradaFeita = (p: ParteDaCompra) => temComprada(p) && p.entrada !== undefined && p.entrada >= (p.comprada ?? 0) - FOLGA;
 
 /** Ainda há o que comprar do item (fica na lista pendente). */
 export const itemPendente = (i: ItemDaLista) => i.partes.some(temPendente);
@@ -117,9 +154,10 @@ export function marcarComoComprado(lista: readonly ItemDaLista[], chave: string)
   return lista.map((i) => (i.chave !== chave ? i : { ...i, partes: i.partes.map((p) => ({ ...p, comprada: p.quantidade })) }));
 }
 
-/** "Desfazer" a compra: o item volta inteiro para a lista pendente. */
+/** "Desfazer" a compra: o item volta inteiro para a lista pendente. O que já entrou no estoque continua comprado. */
 export function desfazerCompra(lista: readonly ItemDaLista[], chave: string): ItemDaLista[] {
-  return lista.map((i) => (i.chave !== chave ? i : { ...i, partes: i.partes.map(({ origem, unidade, quantidade }) => ({ origem, unidade, quantidade })) }));
+  const semCompra = ({ comprada: _fora, ...parte }: ParteDaCompra): ParteDaCompra => parte;
+  return lista.map((i) => (i.chave !== chave ? i : { ...i, partes: i.partes.map((p) => (entradaFeita(p) ? p : semCompra(p))) }));
 }
 
 /**
@@ -217,4 +255,141 @@ export function estadoNoProduto(
     if (estado !== 'Disponível') return { estado, origem, marcada: (faltas[origem] ?? []).includes(chaveDaLinha) };
   }
   return { estado: 'Disponível', origem: null, marcada: false };
+}
+
+/** Troca uma parte do item (ou tira, com `null`); o item sem parte sai da lista. */
+function trocarParte(lista: readonly ItemDaLista[], item: ItemDaLista, parte: ParteDaCompra, nova: ParteDaCompra | null): ItemDaLista[] {
+  return lista
+    .map((i) => (i !== item ? i : { ...i, partes: i.partes.flatMap((p) => (p !== parte ? [p] : nova ? [nova] : [])) }))
+    .filter((i) => i.partes.length > 0);
+}
+
+/**
+ * A dona acrescenta um item à mão. Como nas outras origens, nunca duplica: o mesmo item na mesma unidade só cresce se a
+ * quantidade pedida for maior; o que já foi comprado e entrou no estoque dá lugar a um pedido novo.
+ */
+export function adicionarManual(lista: readonly ItemDaLista[], item: { nome: string; unidade: string; quantidade: number }): ItemDaLista[] {
+  const nome = (item.nome ?? '').replace(/\s+/g, ' ').trim();
+  if (!nome) throw new ErroDeAcesso('Informe o nome do item.');
+  if (!item.unidade?.trim()) throw new ErroDeAcesso('Informe a unidade.');
+  if (!(Number.isFinite(item.quantidade) && item.quantidade > 0)) throw new ErroDeAcesso('A quantidade precisa ser maior que zero.');
+  const atual = lista.find((i) => i.chave === normalizarNome(nome));
+  const concluida = atual?.partes.find((p) => mesmaParte(p, ORIGEM_MANUAL, item.unidade) && entradaFeita(p));
+  const base = atual && concluida ? trocarParte(lista, atual, concluida, null) : lista;
+  return adicionarNaLista(base, { ...item, nome }, ORIGEM_MANUAL);
+}
+
+/** Editar a quantidade pedida por uma origem (numa unidade). Nunca fica menor que o que já foi comprado. */
+export function definirQuantidade(lista: readonly ItemDaLista[], chave: string, origem: OrigemDaCompra, unidade: string, quantidade: number): ItemDaLista[] {
+  if (!(Number.isFinite(quantidade) && quantidade > 0)) throw new ErroDeAcesso('A quantidade precisa ser maior que zero.');
+  const item = lista.find((i) => i.chave === chave);
+  const parte = item?.partes.find((p) => mesmaParte(p, origem, unidade));
+  if (!item || !parte) throw new ErroDeAcesso('Este item não está mais na lista de compras.');
+  if (quantidade < (parte.comprada ?? 0) - FOLGA) throw new ErroDeAcesso('A quantidade não pode ser menor que a já comprada.');
+  return trocarParte(lista, item, parte, { ...parte, quantidade, editada: true });
+}
+
+type InsumoDoAlerta = Pick<Insumo, 'nome' | 'unidade' | 'saldo' | 'estoqueMinimo' | 'alertaQuando' | 'ultimaMovimentacaoEm'>;
+
+/**
+ * A verificação automática do estoque para um insumo, idempotente: com alerta (saldo zerado, ou no mínimo conforme
+ * `alertaQuando`), o item entra na lista pela origem do estoque, uma vez só, com o que falta para o mínimo (rodar de
+ * novo só atualiza essa necessidade; a quantidade que a dona editou fica). Sem alerta, o pendente dessa origem sai; o
+ * que já foi comprado fica. Depois que o comprado entrou no estoque, um alerta novo começa um pedido novo.
+ */
+export function verificarInsumoNaLista(lista: readonly ItemDaLista[], insumo: InsumoDoAlerta): ItemDaLista[] {
+  const chave = chaveDoInsumo(insumo.nome);
+  const motivo = alertaDoInsumo(insumo);
+  const item = lista.find((i) => i.chave === chave);
+  const parte = item?.partes.find((p) => p.origem === ORIGEM_ESTOQUE);
+  if (!motivo) {
+    if (!item || !parte || temComprada(parte)) return [...lista];
+    return trocarParte(lista, item, parte, null);
+  }
+  const necessidade = faltaParaOMinimo(insumo);
+  const nova: ParteDaCompra = { origem: ORIGEM_ESTOQUE, unidade: insumo.unidade, quantidade: necessidade, motivo };
+  if (!item) return [...lista, { chave, nome: insumo.nome, partes: [nova] }];
+  if (!parte) return lista.map((i) => (i === item ? { ...i, partes: [...i.partes, nova] } : i));
+  if (entradaFeita(parte)) return trocarParte(lista, item, parte, nova);
+  if (!temComprada(parte)) return trocarParte(lista, item, parte, parte.editada ? { ...parte, motivo } : nova);
+  // comprado, esperando a entrada no estoque: só cresce se a necessidade passar do que foi comprado
+  if (parte.editada || !mesmaGrandeza(parte.unidade, insumo.unidade)) return trocarParte(lista, item, parte, { ...parte, motivo });
+  const comprada = converter(parte.comprada ?? 0, parte.unidade, insumo.unidade);
+  const entrada = parte.entrada === undefined ? {} : { entrada: converter(parte.entrada, parte.unidade, insumo.unidade) };
+  return trocarParte(lista, item, parte, { ...parte, ...entrada, unidade: insumo.unidade, comprada, quantidade: Math.max(comprada, necessidade), motivo });
+}
+
+/** A verificação de todos os insumos (ver `verificarInsumoNaLista`). */
+export function verificarEstoqueNaLista(lista: readonly ItemDaLista[], insumos: readonly InsumoDoAlerta[]): ItemDaLista[] {
+  return insumos.reduce<ItemDaLista[]>((l, i) => verificarInsumoNaLista(l, i), [...lista]);
+}
+
+/** O que o item tem comprado e ainda sem entrada no estoque, somado por unidade. */
+export function aguardandoEntrada(item: ItemDaLista): { unidade: string; quantidade: number }[] {
+  const soma = new Map<string, { unidade: string; quantidade: number }>();
+  for (const p of item.partes) {
+    if (!temComprada(p) || entradaFeita(p)) continue;
+    const k = normalizarNome(p.unidade);
+    const falta = (p.comprada ?? 0) - (p.entrada ?? 0);
+    const atual = soma.get(k);
+    if (atual) atual.quantidade += falta;
+    else soma.set(k, { unidade: p.unidade, quantidade: falta });
+  }
+  return [...soma.values()];
+}
+
+/** O item tem algo comprado cuja entrada no estoque ainda não foi registrada. */
+export const esperaEntrada = (item: ItemDaLista) => item.partes.some((p) => temComprada(p) && !entradaFeita(p));
+
+/** Marca que o comprado do item entrou no estoque (cada compra entra uma vez só). */
+export function marcarEntrada(lista: readonly ItemDaLista[], chave: string): ItemDaLista[] {
+  return lista.map((i) =>
+    i.chave !== chave
+      ? i
+      : { ...i, entradas: (i.entradas ?? 0) + 1, partes: i.partes.map((p) => (temComprada(p) && !entradaFeita(p) ? { ...p, entrada: p.comprada ?? 0 } : p)) },
+  );
+}
+
+/** A chave da próxima entrada no estoque deste item: repetir a mesma operação nunca lança duas vezes. */
+export const chaveDaEntrada = (item: Pick<ItemDaLista, 'chave' | 'entradas'>) => `compra:${item.chave}:${(item.entradas ?? 0) + 1}`;
+
+/** Um item da lista com o insumo do cadastro, as quantidades somadas na unidade do insumo e cada origem. */
+export interface CompraConsolidada {
+  chave: string;
+  nome: string;
+  /** O insumo de mesmo nome no cadastro, se houver. */
+  insumoId?: string;
+  /** A unidade do insumo; as somas abaixo estão nela. */
+  unidade?: Unidade;
+  /** Soma do que falta comprar / do já comprado, na unidade do insumo; `null` sem insumo ou com parte de outra grandeza. */
+  pendente: number | null;
+  comprada: number | null;
+  /** Custo estimado do pendente pelo preço do insumo; `null` quando não há a soma. */
+  custoEstimado: number | null;
+  /** Há alerta do estoque com a quantidade a definir. */
+  aDefinir: boolean;
+  esperaEntrada: boolean;
+  /** Quem pediu: cada origem (produto, receita, estoque, manual), com o que pediu e na unidade em que pediu. */
+  origens: (ParteDaCompra & { tipo: TipoDaOrigem; pendente: number })[];
+}
+
+/** A lista consolidada por insumo, mantendo quais receitas/produtos (e alertas, e itens manuais) originaram cada item. */
+export function consolidarCompras(lista: readonly ItemDaLista[], insumos: readonly Insumo[]): CompraConsolidada[] {
+  return lista.map((item) => {
+    const insumo = insumoPeloNome(insumos, item.nome);
+    const converte = insumo !== undefined && item.partes.every((p) => mesmaGrandeza(p.unidade, insumo.unidade));
+    const soma = (valor: (p: ParteDaCompra) => number) => (converte ? item.partes.reduce((s, p) => s + converter(valor(p), p.unidade, insumo.unidade), 0) : null);
+    const pendente = soma(pendenteDaParte);
+    return {
+      chave: item.chave,
+      nome: item.nome,
+      ...(insumo ? { insumoId: insumo.id, unidade: insumo.unidade } : {}),
+      pendente,
+      comprada: soma((p) => p.comprada ?? 0),
+      custoEstimado: insumo && pendente !== null ? custoProporcional(insumo, pendente) : null,
+      aDefinir: item.partes.some(parteADefinir),
+      esperaEntrada: esperaEntrada(item),
+      origens: item.partes.map((p) => ({ ...p, tipo: tipoDaOrigem(p.origem), pendente: pendenteDaParte(p) })),
+    };
+  });
 }

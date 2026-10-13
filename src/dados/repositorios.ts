@@ -12,11 +12,54 @@ import {
   tirarFaltasDoItem,
   tirarItem,
   tirarOrigem,
+  adicionarManual,
+  aguardandoEntrada,
+  chaveDaEntrada,
+  definirQuantidade,
+  esperaEntrada,
+  marcarEntrada,
+  ORIGEM_ESTOQUE,
+  origemDaProducao,
+  origemDaReceita,
+  verificarEstoqueNaLista,
+  verificarInsumoNaLista,
   type FaltasDaProducao,
   type ItemDaLista,
   type OrigemDaCompra,
 } from '@/dominio/compras';
 import type { DadosPessoais, Endereco } from '@/dominio/contas';
+import { ErroDeAcesso } from '@/dominio/erros';
+import {
+  aplicarMovimentacao,
+  saldoPelasMovimentacoes,
+  validarPreparo,
+  type AlvoDoEstoque,
+  type DadosDoPreparo,
+  type Movimentacao,
+  type NovaMovimentacao,
+  type Preparo,
+  type PreparoComCusto,
+} from '@/dominio/estoque';
+import { custoDoPreparo, ehReceitaNova, faltasDaReceita, validarReceita, type Cadastro, type FaltaDaReceita } from '@/dominio/fichas';
+import { aplicarImportacao, previaDaImportacao, type Celula, type MapeamentoDeColunas, type PreviaDaImportacao, type RelatorioDaImportacao } from '@/dominio/importacao';
+import {
+  aplicarPrecosAntigos,
+  atualizarInsumo,
+  chaveDoInsumo,
+  converter,
+  criarId,
+  insumoPeloNome,
+  insumosDasReceitas,
+  mesmaGrandeza,
+  novoInsumo,
+  precoPorUnidade,
+  tabelaDePrecosDosInsumos,
+  validarInsumo,
+  MENSAGEM_UNIDADE_COM_MOVIMENTACAO,
+  type DadosDoInsumo,
+  type Insumo,
+  type Unidade,
+} from '@/dominio/insumos';
 import { MENSAGEM_AGUARDANDO_CONFIRMACAO, podeMudarEntrega, type NovoPedido, type Pedido, type SituacaoDaEntrega } from '@/dominio/pedidos';
 import { estaAVenda, type Embalagem, type Produto, type Receita } from '@/dominio/produtos';
 import type { Veiculo } from '@/dominio/veiculos';
@@ -37,7 +80,7 @@ export interface Configuracao {
   /** Vazio = retirada no local desligada. Ao ler, sempre vem preenchido (dados antigos: o da antiga Agenda, ou vazio). */
   enderecoRetirada?: string;
 }
-export class ErroDeAcesso extends Error {}
+export { ErroDeAcesso };
 
 /** `pedidos.criar` recusa um pedido por PIX sem o comprovante (decisão da dona de 07/10/2026). */
 export const MENSAGEM_PEDIDO_PIX_SEM_COMPROVANTE = 'O pedido por PIX precisa do comprovante do pagamento.';
@@ -56,9 +99,41 @@ export interface Repositorios {
   // Quando isto virar API, o cliente deve receber uma visão sem custo, percentualVenda e valores de embalagem.
   produtos: { listar(): Promise<Produto[]>; salvar(p: Produto): Promise<void> };
   embalagens: { listar(): Promise<Embalagem[]>; salvar(e: Embalagem): Promise<void> };
-  receitas: { listar(): Promise<Receita[]>; salvar(r: Receita): Promise<void> };
-  /** Preço por kg (ou L) de cada ingrediente editado, guardado pelo nome normalizado. */
+  /**
+   * As receitas da planilha e as novas. `criar` faz uma receita nova (com `componentes`: insumos e preparos prontos),
+   * com id próprio; `salvar` grava uma receita que já existe. As receitas novas são conferidas (`validarReceita`).
+   */
+  receitas: { listar(): Promise<Receita[]>; salvar(r: Receita): Promise<void>; criar(nova: NovaReceita): Promise<Receita> };
+  /**
+   * A tabela de preços das receitas (nome normalizado → preço por kg, L ou unidade). Desde 13/10/2026 ela sai dos
+   * insumos com preço definido pela dona; `definir` (edição na tela da receita) atualiza o preço do insumo de mesmo nome.
+   */
   precos: { obter(): Promise<TabelaDePrecos>; definir(nome: string, precoKg: number): Promise<void> };
+  /**
+   * O cadastro de insumos. Começa com um insumo para cada ingrediente das receitas (preço da planilha, sem valer nas
+   * contas até ser definido). `salvar` cria (sem `id`) ou atualiza, confere as regras (`validarInsumo`) e nunca mexe no
+   * saldo: o saldo só muda por `estoque.lancar`.
+   */
+  insumos: { listar(): Promise<Insumo[]>; salvar(dados: DadosDoInsumo): Promise<Insumo> };
+  /** Preparos prontos (estoque separado do dos insumos). `listar` traz o custo em uso de cada um. */
+  preparos: { listar(): Promise<PreparoComCusto[]>; salvar(dados: DadosDoPreparo): Promise<Preparo> };
+  /**
+   * Movimentações do estoque: a única forma de mudar um saldo. `lancar` repetido com a mesma `chaveDaOperacao` não
+   * lança de novo (devolve a movimentação já feita); recusa saída maior que o saldo e ajuste/perda sem responsável.
+   * `movimentacoes`: a mais nova primeiro, de tudo ou de um insumo/preparo. `conferir`: os saldos que não batem com a
+   * soma das movimentações (vazio = tudo certo).
+   */
+  estoque: {
+    movimentacoes(filtro?: { alvo?: AlvoDoEstoque; alvoId?: string }): Promise<Movimentacao[]>;
+    lancar(nova: NovaMovimentacao): Promise<Movimentacao>;
+    conferir(): Promise<{ alvo: AlvoDoEstoque; alvoId: string; nome: string; saldo: number; pelasMovimentacoes: number }[]>;
+  };
+  /** Importação de insumos por planilha: `previa` não grava nada; `confirmar` grava e devolve o relatório. */
+  importacao: {
+    previa(linhas: Celula[][], mapeamento: MapeamentoDeColunas): Promise<PreviaDaImportacao>;
+    /** `linhasParaAtualizar`: os números das linhas (da prévia) de insumos já existentes que a dona marcou para atualizar. */
+    confirmar(linhas: Celula[][], mapeamento: MapeamentoDeColunas, linhasParaAtualizar?: number[]): Promise<RelatorioDaImportacao>;
+  };
   pedidos: {
     listar(): Promise<Pedido[]>; // mais novo primeiro
     daConta(contaId: string): Promise<Pedido[]>; // mais novo primeiro
@@ -97,8 +172,27 @@ export interface Repositorios {
     comprar(chave: string): Promise<void>;
     desfazerCompra(chave: string): Promise<void>;
     faltas(): Promise<FaltasDaProducao>;
+    /** Item que a dona acrescenta à mão (origem `ORIGEM_MANUAL`); nunca duplica. */
+    adicionarManual(item: { nome: string; unidade: string; quantidade: number }): Promise<void>;
+    /** Edita a quantidade que uma origem pede (numa unidade). */
+    definirQuantidade(chave: string, origem: OrigemDaCompra, unidade: string, quantidade: number): Promise<void>;
+    /**
+     * A verificação automática do estoque (origem `ORIGEM_ESTOQUE`): insumo zerado ou no mínimo entra na lista, uma vez
+     * só; quem saiu do alerta sai da lista. Pode rodar quantas vezes for (também roda sozinha a cada movimentação).
+     */
+    verificarEstoque(): Promise<ItemDaLista[]>;
+    /**
+     * Registra no estoque a entrada do que foi comprado deste item (movimentação `compra` no insumo de mesmo nome),
+     * uma vez só. Sem `quantidade`, entra o que a lista marca como comprado.
+     */
+    registrarEntrada(chave: string, entrada?: { quantidade?: number; unidade?: Unidade; responsavel?: string; custoUnitario?: number }): Promise<Movimentacao>;
+    /** O que falta no estoque para a receita (`fator` vezes); os insumos em falta entram na lista pela origem da receita. */
+    adicionarFaltasDaReceita(receitaId: string, fator?: number): Promise<FaltaDaReceita[]>;
   };
 }
+
+/** Uma receita nova, ainda sem id (o servidor cria). */
+export type NovaReceita = Pick<Receita, 'titulo' | 'categoria' | 'descricao' | 'rendimento'> & { componentes: NonNullable<Receita['componentes']> };
 
 /** Chave dos produtos no navegador: a loja escuta mudanças nela feitas em outra aba (o ADM esgotou um produto, por exemplo). */
 export const CHAVE_DOS_PRODUTOS = 'encomendas:produtos';
@@ -111,7 +205,11 @@ const CHAVES = {
   contas: 'encomendas:contas',
   configuracao: 'encomendas:configuracao',
   receitas: 'encomendas:receitas',
+  /** Tabela antiga dos preços editados nas receitas: desde 13/10/2026 só é lida para nascerem os insumos (nada é apagado). */
   precos: 'encomendas:precos-ingredientes',
+  insumos: 'encomendas:insumos',
+  preparos: 'encomendas:preparos',
+  movimentacoes: 'encomendas:movimentacoes',
   /** Da antiga Agenda (saiu em 07/10/2026): só é lida para trazer o endereço de retirada. */
   agendaAntiga: 'encomendas:agenda',
   veiculos: 'encomendas:veiculos',
@@ -167,7 +265,22 @@ export function criarRepositoriosLocais(armazenamento: Storage): Repositorios {
         blocos: r.blocos.map((b, i) => (b.ligacoes ? b : { ...b, ligacoes: daSemente?.blocos[i]?.ligacoes ?? b.ingredientes.map(() => null) })),
       };
     });
-  const precos = () => ler<TabelaDePrecos>(CHAVES.precos, () => ({}));
+  /**
+   * Os insumos: os guardados mais um para cada ingrediente das receitas que ainda não tem o seu (migração ao ler). Na
+   * primeira vez (nada guardado), os preços que a dona já tinha editado nas receitas entram como preço definido.
+   */
+  const insumos = (): Insumo[] => {
+    const guardados = ler<Insumo[] | null>(CHAVES.insumos, () => null);
+    if (guardados) return [...guardados, ...insumosDasReceitas(receitas(), guardados)];
+    return aplicarPrecosAntigos(insumosDasReceitas(receitas()), ler<TabelaDePrecos>(CHAVES.precos, () => ({})));
+  };
+  const preparos = () => ler<Preparo[]>(CHAVES.preparos, () => []);
+  const movimentacoes = () => ler<Movimentacao[]>(CHAVES.movimentacoes, () => []);
+  const cadastro = (): Cadastro => ({ insumos: insumos(), preparos: preparos(), receitas: receitas() });
+  /** Recusa com todos os erros da regra numa mensagem só. */
+  const exigir = (erros: string[]) => {
+    if (erros.length) throw new ErroDeAcesso(erros.join(' '));
+  };
   /** Pedidos antigos guardavam `situacaoDoPedido`; ao ler, viram `situacaoDaEntrega` (a gravação seguinte já leva só o campo novo). */
   const comEntrega = (p: Pedido): Pedido => {
     const { situacaoDoPedido, ...resto } = p as Pedido & { situacaoDoPedido?: string };
@@ -194,6 +307,32 @@ export function criarRepositoriosLocais(armazenamento: Storage): Repositorios {
   const listaDeCompras = () => migrarLista(ler<ItemDaLista[]>(CHAVES.compras, () => []));
   const faltas = () => migrarFaltas(ler<FaltasDaProducao>(CHAVES.faltas, () => ({})));
   const maisNovoPrimeiro = (l: Pedido[]) => [...l].sort((a, b) => b.numero - a.numero);
+  /** Só grava a lista de compras se ela mudou (verificar o estoque à toa não pode parecer uma gravação para as telas). */
+  const gravarLista = (nova: ItemDaLista[]) => {
+    if (JSON.stringify(nova) !== JSON.stringify(listaDeCompras())) gravar(CHAVES.compras, nova);
+    return nova;
+  };
+
+  /** Lança no estoque: grava a movimentação, o saldo novo e, num insumo, refaz o alerta dele na lista de compras. */
+  function lancar(nova: NovaMovimentacao): Movimentacao {
+    const todas = movimentacoes();
+    const doInsumo = nova?.alvo === 'insumo';
+    const lista: (Insumo | Preparo)[] = doInsumo ? insumos() : preparos();
+    const alvo = lista.find((x) => x.id === nova?.alvoId);
+    if (!alvo) throw new ErroDeAcesso(doInsumo ? 'Insumo não encontrado.' : 'Preparo pronto não encontrado.');
+    const custoUnitario = doInsumo ? precoPorUnidade(alvo as Insumo) : custoDoPreparo(alvo as Preparo, cadastro()).custoUnitario;
+    const { movimentacao, saldo, repetida } = aplicarMovimentacao({ saldo: alvo.saldo, unidade: alvo.unidade }, todas, nova, {
+      id: globalThis.crypto.randomUUID(),
+      data: new Date().toISOString(),
+      custoUnitario,
+    });
+    if (repetida) return movimentacao;
+    const atualizado = { ...alvo, saldo, ultimaMovimentacaoEm: movimentacao.data };
+    gravar(CHAVES.movimentacoes, [...todas, movimentacao]);
+    gravar(doInsumo ? CHAVES.insumos : CHAVES.preparos, guardar(lista, atualizado));
+    if (doInsumo) gravarLista(verificarInsumoNaLista(listaDeCompras(), atualizado as Insumo));
+    return movimentacao;
+  }
 
   return {
     produtos: {
@@ -206,11 +345,109 @@ export function criarRepositoriosLocais(armazenamento: Storage): Repositorios {
     },
     receitas: {
       listar: async () => receitas(),
-      salvar: async (r) => gravar(CHAVES.receitas, guardar(receitas(), r)),
+      salvar: async (r) => {
+        if (ehReceitaNova(r)) exigir(validarReceita(r, cadastro()));
+        gravar(CHAVES.receitas, guardar(receitas(), r));
+      },
+      criar: async (nova) => {
+        const todas = receitas();
+        const receita: Receita = {
+          id: criarId(nova?.titulo ?? '', todas.map((r) => r.id), 'receita'),
+          titulo: (nova?.titulo ?? '').trim(),
+          categoria: (nova?.categoria ?? '').trim(),
+          blocos: [],
+          ...(nova?.descricao?.trim() ? { descricao: nova.descricao.trim() } : {}),
+          componentes: nova?.componentes ?? [],
+          ...(nova?.rendimento ? { rendimento: nova.rendimento } : {}),
+        };
+        exigir(validarReceita(receita, cadastro()));
+        gravar(CHAVES.receitas, [...todas, receita]);
+        return receita;
+      },
     },
     precos: {
-      obter: async () => precos(),
-      definir: async (nome, precoKg) => gravar(CHAVES.precos, { ...precos(), [normalizarNome(nome)]: precoKg }),
+      obter: async () => tabelaDePrecosDosInsumos(insumos()),
+      definir: async (nome, precoKg) => {
+        if (!(typeof precoKg === 'number' && Number.isFinite(precoKg) && precoKg >= 0)) throw new ErroDeAcesso('O preço não pode ser negativo.');
+        gravar(CHAVES.insumos, aplicarPrecosAntigos(insumos(), { [nome.replace(/\s+/g, ' ').trim()]: precoKg }));
+      },
+    },
+    insumos: {
+      listar: async () => insumos(),
+      salvar: async (dados) => {
+        const todos = insumos();
+        const atual = dados?.id === undefined ? undefined : todos.find((i) => i.id === dados.id);
+        if (dados?.id !== undefined && !atual) throw new ErroDeAcesso('Insumo não encontrado.');
+        exigir(validarInsumo(dados ?? {}, todos));
+        const salvo = atual ? atualizarInsumo(atual, dados) : novoInsumo(dados, todos.map((i) => i.id));
+        gravar(CHAVES.insumos, guardar(todos, salvo));
+        // renomeado: o alerta pendente que estava no nome antigo sai, e o do nome novo é refeito
+        const semOAntigo = atual && chaveDoInsumo(atual.nome) !== chaveDoInsumo(salvo.nome) ? tirarOrigem(listaDeCompras(), chaveDoInsumo(atual.nome), ORIGEM_ESTOQUE) : listaDeCompras();
+        gravarLista(verificarInsumoNaLista(semOAntigo, salvo));
+        return salvo;
+      },
+    },
+    preparos: {
+      listar: async () => {
+        const c = cadastro();
+        return c.preparos.map((p) => {
+          const { custoUnitario, calculado } = custoDoPreparo(p, c);
+          return { ...p, custoAtual: custoUnitario, custoCalculado: calculado };
+        });
+      },
+      salvar: async (dados) => {
+        const todos = preparos();
+        exigir(validarPreparo(dados ?? {}, todos));
+        const atual = dados.id === undefined ? undefined : todos.find((x) => x.id === dados.id);
+        if (dados.id !== undefined && !atual) throw new ErroDeAcesso('Preparo pronto não encontrado.');
+        const receita = dados.receitaId ? receitas().find((r) => r.id === dados.receitaId) : undefined;
+        if (dados.receitaId && !receita) throw new ErroDeAcesso('A receita deste preparo não existe mais.');
+        if (receita && dados.blocoDaReceita !== undefined && !receita.blocos[dados.blocoDaReceita]) throw new ErroDeAcesso('Preparo da receita inválido.');
+        const mesma = !atual || mesmaGrandeza(atual.unidade, dados.unidade);
+        if (atual && !mesma && atual.ultimaMovimentacaoEm !== undefined) throw new ErroDeAcesso(MENSAGEM_UNIDADE_COM_MOVIMENTACAO.replace('insumo', 'preparo'));
+        const validade = dados.validade?.trim();
+        const armazenamento = dados.armazenamento?.trim();
+        const salvo: Preparo = {
+          id: atual?.id ?? criarId(dados.nome, todos.map((x) => x.id), 'preparo'),
+          nome: dados.nome.replace(/\s+/g, ' ').trim(),
+          unidade: dados.unidade,
+          ...(receita ? { receitaId: receita.id } : {}),
+          ...(receita && dados.blocoDaReceita !== undefined ? { blocoDaReceita: dados.blocoDaReceita } : {}),
+          custoUnitario: dados.custoUnitario ?? atual?.custoUnitario ?? 0,
+          ...(validade ? { validade } : {}),
+          ...(armazenamento ? { armazenamento } : {}),
+          saldo: atual && mesma ? converter(atual.saldo, atual.unidade, dados.unidade) : 0,
+          ...(atual?.ultimaMovimentacaoEm !== undefined ? { ultimaMovimentacaoEm: atual.ultimaMovimentacaoEm } : {}),
+        };
+        gravar(CHAVES.preparos, guardar(todos, salvo));
+        return salvo;
+      },
+    },
+    estoque: {
+      movimentacoes: async (filtro) =>
+        movimentacoes()
+          .filter((m) => (filtro?.alvo === undefined || m.alvo === filtro.alvo) && (filtro?.alvoId === undefined || m.alvoId === filtro.alvoId))
+          .reverse(),
+      lancar: async (nova) => lancar(nova),
+      conferir: async () => {
+        const todas = movimentacoes();
+        const alvos = [...insumos().map((i) => ({ alvo: 'insumo' as const, x: i })), ...preparos().map((p) => ({ alvo: 'preparo' as const, x: p }))];
+        return alvos
+          .map(({ alvo, x }) => ({ alvo, alvoId: x.id, nome: x.nome, saldo: x.saldo, pelasMovimentacoes: saldoPelasMovimentacoes(todas, alvo, x.id, x.unidade) }))
+          .filter((c) => Math.abs(c.saldo - c.pelasMovimentacoes) > 1e-6);
+      },
+    },
+    importacao: {
+      previa: async (linhas, mapeamento) => previaDaImportacao(linhas, mapeamento, insumos()),
+      confirmar: async (linhas, mapeamento, linhasParaAtualizar = []) => {
+        const atuais = insumos();
+        const { insumos: novos, relatorio } = aplicarImportacao(previaDaImportacao(linhas, mapeamento, atuais), atuais, linhasParaAtualizar);
+        if (relatorio.criados.length || relatorio.atualizados.length) {
+          gravar(CHAVES.insumos, novos);
+          gravarLista(verificarEstoqueNaLista(listaDeCompras(), novos));
+        }
+        return relatorio;
+      },
     },
     pedidos: {
       listar: async () => maisNovoPrimeiro(pedidos()),
@@ -301,7 +538,8 @@ export function criarRepositoriosLocais(armazenamento: Storage): Repositorios {
       listar: async () => listaDeCompras(),
       adicionar: async (ingrediente, origem) => {
         gravar(CHAVES.compras, adicionarNaLista(listaDeCompras(), ingrediente, origem));
-        gravar(CHAVES.faltas, porFalta(faltas(), origem, chaveDoIngrediente(ingrediente.nome, ingrediente.unidade)));
+        // só as origens da Produção marcam a falta na linha do produto
+        if (origemDaProducao(origem)) gravar(CHAVES.faltas, porFalta(faltas(), origem, chaveDoIngrediente(ingrediente.nome, ingrediente.unidade)));
       },
       remover: async (chave) => {
         gravar(CHAVES.compras, tirarItem(listaDeCompras(), chave));
@@ -318,9 +556,58 @@ export function criarRepositoriosLocais(armazenamento: Storage): Repositorios {
         const item = listaDeCompras().find((i) => i.chave === chave);
         if (!item) return;
         gravar(CHAVES.compras, desfazerCompra(listaDeCompras(), chave));
-        gravar(CHAVES.faltas, item.partes.reduce((f, p) => porFalta(f, p.origem, chaveDoIngrediente(item.nome, p.unidade)), faltas()));
+        const daProducao = item.partes.filter((p) => origemDaProducao(p.origem));
+        gravar(CHAVES.faltas, daProducao.reduce((f, p) => porFalta(f, p.origem, chaveDoIngrediente(item.nome, p.unidade)), faltas()));
       },
       faltas: async () => faltas(),
+      adicionarManual: async (item) => gravar(CHAVES.compras, adicionarManual(listaDeCompras(), item)),
+      definirQuantidade: async (chave, origem, unidade, quantidade) => gravar(CHAVES.compras, definirQuantidade(listaDeCompras(), chave, origem, unidade, quantidade)),
+      verificarEstoque: async () => gravarLista(verificarEstoqueNaLista(listaDeCompras(), insumos())),
+      registrarEntrada: async (chave, entrada = {}) => {
+        const item = listaDeCompras().find((i) => i.chave === chave);
+        if (!item) throw new ErroDeAcesso('Este item não está mais na lista de compras.');
+        if (!esperaEntrada(item)) throw new ErroDeAcesso('Não há compra deste item esperando a entrada no estoque.');
+        const insumo = insumoPeloNome(insumos(), item.nome);
+        if (!insumo) throw new ErroDeAcesso(`Cadastre o insumo "${item.nome}" antes de registrar a entrada no estoque.`);
+        let quantidade = entrada.quantidade;
+        const unidade = entrada.quantidade === undefined ? insumo.unidade : (entrada.unidade ?? insumo.unidade);
+        if (quantidade === undefined) {
+          const compradas = aguardandoEntrada(item);
+          if (compradas.some((c) => !mesmaGrandeza(c.unidade, insumo.unidade)))
+            throw new ErroDeAcesso(`Informe a quantidade comprada em ${insumo.unidade}: a lista está em outra medida.`);
+          quantidade = compradas.reduce((s, c) => s + converter(c.quantidade, c.unidade, insumo.unidade), 0);
+          if (!(quantidade > 0)) throw new ErroDeAcesso('Informe a quantidade comprada.');
+        }
+        const movimentacao = lancar({
+          alvo: 'insumo',
+          alvoId: insumo.id,
+          tipo: 'compra',
+          quantidade,
+          unidade,
+          origem: `compra:${item.chave}`,
+          chaveDaOperacao: chaveDaEntrada(item),
+          responsavel: entrada.responsavel,
+          custoUnitario: entrada.custoUnitario,
+        });
+        // a compra entrou: marca no item e refaz o alerta do insumo com o saldo novo
+        gravar(CHAVES.compras, marcarEntrada(listaDeCompras(), chave));
+        const comSaldo = insumos().find((i) => i.id === insumo.id);
+        if (comSaldo) gravarLista(verificarInsumoNaLista(listaDeCompras(), comSaldo));
+        return movimentacao;
+      },
+      adicionarFaltasDaReceita: async (receitaId, fator = 1) => {
+        const receita = receitas().find((r) => r.id === receitaId);
+        if (!receita) throw new ErroDeAcesso('Receita não encontrada.');
+        if (!(typeof fator === 'number' && Number.isFinite(fator) && fator > 0)) throw new ErroDeAcesso('A quantidade de receitas precisa ser maior que zero.');
+        const todas = faltasDaReceita(receita, cadastro(), fator);
+        const origem = origemDaReceita(receita.id);
+        // preparo pronto em falta não se compra: produz-se; só os insumos vão para a lista
+        const lista = todas
+          .filter((f) => f.tipo === 'insumo' && f.falta > 0)
+          .reduce<ItemDaLista[]>((l, f) => adicionarNaLista(l, { nome: f.nome, unidade: f.unidade, quantidade: f.falta }, origem), listaDeCompras());
+        gravarLista(lista);
+        return todas;
+      },
     },
   };
 }
