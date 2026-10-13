@@ -48,6 +48,7 @@ export function rotuloDaOrigem(origem: string): string {
   if (origem === 'manual') return 'Manual';
   if (origem.startsWith('compra:')) return 'Lista De Compras';
   if (origem.startsWith('receita:')) return 'Receita';
+  if (origem.startsWith('tarefa:')) return 'Tarefa De Produção';
   return origem;
 }
 

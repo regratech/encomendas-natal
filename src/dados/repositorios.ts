@@ -77,6 +77,7 @@ import { errosDoHorario, errosDoResponsavel } from '@/dominio/recebimento';
 import { errosDoProduto, lerDataUrl, novoProduto, type DadosDoProdutoNovo } from '@/dominio/cadastro-de-produto';
 import { estaAVenda, PREFIXO_DAS_MIDIAS, type Embalagem, type Fornecedor, type Midia, type Produto, type Receita } from '@/dominio/produtos';
 import type { Veiculo } from '@/dominio/veiculos';
+import { criarRepositoriosDaCozinha, type RepositoriosDaCozinha } from './repositorios-cozinha';
 import { EMBALAGEM_DA_PLANILHA, PRODUTOS_DA_PLANILHA, RECEITAS } from './semente';
 
 /**
@@ -126,8 +127,11 @@ export class ErroForaDeVenda extends Error {
   }
 }
 
-/** Tudo assíncrono para trocar o armazenamento do navegador por uma API sem mexer nas telas. */
-export interface Repositorios {
+/**
+ * Tudo assíncrono para trocar o armazenamento do navegador por uma API sem mexer nas telas.
+ * As tarefas de produção e a equipe da cozinha (`tarefas`, `equipe`) ficam em `repositorios-cozinha.ts`.
+ */
+export interface Repositorios extends RepositoriosDaCozinha {
   // Quando isto virar API, o cliente deve receber uma visão sem custo, percentualVenda e valores de embalagem.
   produtos: {
     listar(): Promise<Produto[]>;
@@ -418,6 +422,7 @@ export function criarRepositoriosLocais(armazenamento: Storage): Repositorios {
   }
 
   return {
+    ...criarRepositoriosDaCozinha({ ler, gravar, pedidos: pedidosSemArquivo, produtos, cadastro, movimentacoes, lancar }),
     produtos: {
       listar: async () => produtos(),
       salvar: async (p) => void gravarProduto(p),

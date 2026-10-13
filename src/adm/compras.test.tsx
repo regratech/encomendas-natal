@@ -59,7 +59,7 @@ async function ingredientesDe(u: Usuario, nome: RegExp) {
     await screen.findByRole('list', { name: 'Produtos' });
     await u.click(within(produtoNaLista(nome)).getByRole('button'));
   }
-  return within(await screen.findByRole('dialog')).getByRole('table', { name: /^Ingredientes necessários/ });
+  return within(await screen.findByRole('dialog')).getByRole('table', { name: /^Ingredientes Necessários/ });
 }
 const linhaEm = (tabela: HTMLElement, nome: RegExp) => within(tabela).getByRole('row', { name: nome });
 const linhaDaLista = (nome: RegExp) => within(screen.getByRole('table', { name: 'Lista De Compras' })).getByRole('row', { name: nome });
@@ -82,27 +82,27 @@ describe('ADM: Produção → Lista de compras (ingredientes na janela de cada p
     expect(within(linhaEm(limao, /Manteiga sem sal/)).getByText('Disponível')).toBeInTheDocument();
     expect(within(linhaEm(limao, /Manteiga sem sal/)).getByText('116,7 g')).toBeInTheDocument();
     await u.click(within(limao).getByRole('checkbox', { name: 'Falta: Manteiga sem sal' }));
-    expect(await within(linhaEm(limao, /Manteiga sem sal/)).findByText('Na lista de compras')).toBeInTheDocument();
+    expect(await within(linhaEm(limao, /Manteiga sem sal/)).findByText('Na Lista De Compras')).toBeInTheDocument();
     await fecharJanela(u);
-    expect(within(produtoNaLista(/Torta de Limão/)).getByText('1 em falta')).toBeInTheDocument();
+    expect(within(produtoNaLista(/Torta de Limão/)).getByText('1 Em Falta')).toBeInTheDocument();
 
     // produto B (Alho Poró) usa a mesma manteiga: lá continua Disponível até marcar
     const alho = await ingredientesDe(u, /Alho Poró/);
     expect(within(linhaEm(alho, /manteiga sem sal/i)).getByText('Disponível')).toBeInTheDocument();
     await u.click(within(alho).getByRole('checkbox', { name: 'Falta: manteiga sem sal' }));
-    expect(await within(linhaEm(alho, /manteiga sem sal/i)).findByText('Na lista de compras')).toBeInTheDocument();
+    expect(await within(linhaEm(alho, /manteiga sem sal/i)).findByText('Na Lista De Compras')).toBeInTheDocument();
 
     // "Marcar todos" no produto A: a manteiga não duplica
     const limaoDeNovo = await ingredientesDe(u, /Torta de Limão/);
-    await u.click(within(janela()).getByRole('button', { name: 'Marcar todos como faltando' }));
-    expect(await within(linhaEm(limaoDeNovo, /Claras/)).findByText('Na lista de compras')).toBeInTheDocument();
+    await u.click(within(janela()).getByRole('button', { name: 'Marcar Todos Como Faltando' }));
+    expect(await within(linhaEm(limaoDeNovo, /Claras/)).findByText('Na Lista De Compras')).toBeInTheDocument();
     await fecharJanela(u);
 
     const manteiga = (await repos.compras.listar()).filter((i) => i.chave === 'manteiga sem sal');
     expect(manteiga).toHaveLength(1);
     expect(manteiga[0].partes.map((p) => p.origem)).toEqual([ORIGEM_LIMAO, ORIGEM_ALHO]);
 
-    await u.click(screen.getByRole('link', { name: 'Ver lista de compras' }));
+    await u.click(screen.getByRole('link', { name: 'Ver Lista De Compras' }));
     expect(await screen.findByRole('heading', { name: 'Lista De Compras', level: 1 })).toBeInTheDocument();
     expect(within(screen.getByRole('table', { name: 'Lista De Compras' })).getAllByRole('row', { name: /manteiga sem sal/i })).toHaveLength(1);
     expect(within(linhaDaLista(/Manteiga sem sal/i)).getByText('263,7 g')).toBeInTheDocument();
@@ -127,7 +127,7 @@ describe('ADM: Produção → Lista de compras (ingredientes na janela de cada p
     await u.click(within(limao).getByRole('checkbox', { name: 'Falta: Manteiga sem sal' }));
     expect(await within(linhaEm(limao, /Manteiga sem sal/)).findByText('Disponível')).toBeInTheDocument();
     const alho = await ingredientesDe(u, /Alho Poró/);
-    expect(within(linhaEm(alho, /manteiga sem sal/i)).getByText('Na lista de compras')).toBeInTheDocument();
+    expect(within(linhaEm(alho, /manteiga sem sal/i)).getByText('Na Lista De Compras')).toBeInTheDocument();
     const lista = await repos.compras.listar();
     expect(lista).toHaveLength(1);
     expect(lista[0].partes.map((p) => [p.origem, p.quantidade])).toEqual([[ORIGEM_ALHO, 147]]);
@@ -152,7 +152,7 @@ describe('ADM: Produção → Lista de compras (ingredientes na janela de cada p
     const limao = await ingredientesDe(u, /Torta de Limão/);
     expect(within(linhaEm(limao, /Manteiga sem sal/)).getByText('Disponível')).toBeInTheDocument();
     expect(within(limao).getByRole('checkbox', { name: 'Falta: Manteiga sem sal' })).not.toBeChecked();
-    expect(within(linhaEm(limao, /Claras/)).getByText('Na lista de compras')).toBeInTheDocument();
+    expect(within(linhaEm(limao, /Claras/)).getByText('Na Lista De Compras')).toBeInTheDocument();
     const alho = await ingredientesDe(u, /Alho Poró/);
     expect(within(linhaEm(alho, /manteiga sem sal/i)).getByText('Disponível')).toBeInTheDocument();
     unmount();
@@ -160,7 +160,7 @@ describe('ADM: Produção → Lista de compras (ingredientes na janela de cada p
     // reabrir (outra montagem, mesmos dados guardados)
     renderizarApp('/adm/producao', { repositorios: criarRepositoriosLocais(localStorage) }); // a sessão do ADM continua
     const limaoDeNovo = await ingredientesDe(u, /Torta de Limão/);
-    expect(within(linhaEm(limaoDeNovo, /Claras/)).getByText('Na lista de compras')).toBeInTheDocument();
+    expect(within(linhaEm(limaoDeNovo, /Claras/)).getByText('Na Lista De Compras')).toBeInTheDocument();
     expect(within(linhaEm(limaoDeNovo, /Manteiga sem sal/)).getByText('Disponível')).toBeInTheDocument();
   });
 
@@ -198,15 +198,15 @@ describe('ADM: Produção → Lista de compras (ingredientes na janela de cada p
 
     await irPara(u, 'Ingredientes');
     const alho = await ingredientesDe(u, /Alho Poró/);
-    expect(within(linhaEm(alho, /manteiga sem sal/i)).getByText('Na lista de compras')).toBeInTheDocument();
+    expect(within(linhaEm(alho, /manteiga sem sal/i)).getByText('Na Lista De Compras')).toBeInTheDocument();
     const limao = await ingredientesDe(u, /Torta de Limão/);
-    expect(within(linhaEm(limao, /Claras/)).getByText('Na lista de compras')).toBeInTheDocument();
-    expect(within(linhaEm(limao, /Manteiga sem sal/)).getByText('Na lista de compras')).toBeInTheDocument();
+    expect(within(linhaEm(limao, /Claras/)).getByText('Na Lista De Compras')).toBeInTheDocument();
+    expect(within(linhaEm(limao, /Manteiga sem sal/)).getByText('Na Lista De Compras')).toBeInTheDocument();
 
     // desmarcar no Limão: sai a marca antiga; o Alho Poró continua na lista, agora com a origem dele (147 g)
     await u.click(within(limao).getByRole('checkbox', { name: 'Falta: Manteiga sem sal' }));
     expect(await within(linhaEm(limao, /Manteiga sem sal/)).findByText('Disponível')).toBeInTheDocument();
-    expect(within(linhaEm(await ingredientesDe(u, /Alho Poró/), /manteiga sem sal/i)).getByText('Na lista de compras')).toBeInTheDocument();
+    expect(within(linhaEm(await ingredientesDe(u, /Alho Poró/), /manteiga sem sal/i)).getByText('Na Lista De Compras')).toBeInTheDocument();
     const manteiga = (await repos.compras.listar()).find((i) => i.chave === 'manteiga sem sal');
     expect(manteiga?.partes.map((p) => [p.origem, Math.round(p.quantidade)])).toEqual([[ORIGEM_ALHO, 147]]);
     expect(JSON.parse(localStorage.getItem('encomendas:producao-faltas') ?? '{}')).toEqual({ [ORIGEM_LIMAO]: ['claras|g'], [ORIGEM_ALHO]: ['manteiga sem sal|g'] });
@@ -222,7 +222,7 @@ describe('ADM: Produção → Lista de compras (ingredientes na janela de cada p
     const limao = await ingredientesDe(u, /Torta de Limão/);
     expect(within(linhaEm(limao, /Claras/)).getByText('Falta')).toBeInTheDocument();
     await fecharJanela(u);
-    await u.click(screen.getByRole('link', { name: 'Ver lista de compras' }));
+    await u.click(screen.getByRole('link', { name: 'Ver Lista De Compras' }));
     expect(await screen.findByText('Nenhum Ingrediente Na Lista.')).toBeInTheDocument();
   });
 
@@ -234,7 +234,7 @@ describe('ADM: Produção → Lista de compras (ingredientes na janela de cada p
     await entrarNoAdm(u);
     const limao = await ingredientesDe(u, /Torta de Limão/);
     await u.click(within(limao).getByRole('checkbox', { name: 'Falta: Claras' }));
-    expect(await within(linhaEm(limao, /Claras/)).findByText('Na lista de compras')).toBeInTheDocument();
+    expect(await within(linhaEm(limao, /Claras/)).findByText('Na Lista De Compras')).toBeInTheDocument();
 
     await irPara(u, 'Lista de compras');
     await screen.findByRole('table', { name: 'Lista De Compras' });
@@ -253,7 +253,7 @@ describe('ADM: Produção → Lista de compras (ingredientes na janela de cada p
     expect(within(depois).getByRole('checkbox', { name: 'Falta: Claras' })).toBeChecked();
     expect(within(depois).getByRole('checkbox', { name: 'Falta: Claras' })).toBeDisabled();
     await fecharJanela(u);
-    expect(within(produtoNaLista(/Torta de Limão/)).queryByText(/em falta/)).not.toBeInTheDocument();
+    expect(within(produtoNaLista(/Torta de Limão/)).queryByText(/Em Falta/)).not.toBeInTheDocument();
     await irPara(u, 'Lista de compras');
     expect(await screen.findByText('Nenhum Ingrediente Na Lista.')).toBeInTheDocument();
 
@@ -263,7 +263,7 @@ describe('ADM: Produção → Lista de compras (ingredientes na janela de cada p
     expect(within(await screen.findByRole('table', { name: 'Lista De Compras' })).getByRole('row', { name: /Claras/ })).toHaveTextContent('140 g');
     expect(screen.queryByRole('button', { name: /Comprados/ })).not.toBeInTheDocument();
     await irPara(u, 'Ingredientes');
-    expect(within(linhaEm(await ingredientesDe(u, /Torta de Limão/), /Claras/)).getByText('Na lista de compras')).toBeInTheDocument();
+    expect(within(linhaEm(await ingredientesDe(u, /Torta de Limão/), /Claras/)).getByText('Na Lista De Compras')).toBeInTheDocument();
   });
 
   it('nova necessidade depois da compra: mais pedidos do mesmo produto ou outro produto voltam à lista só com o que falta', async () => {
@@ -282,12 +282,12 @@ describe('ADM: Produção → Lista de compras (ingredientes na janela de cada p
 
     // a linha marcada do Limão passa a pedir 840 g: entra só a diferença (280 g)
     const limao = await ingredientesDe(u, /Torta de Limão/);
-    expect(await within(linhaEm(limao, /Açúcar refinado/)).findByText('Na lista de compras')).toBeInTheDocument();
+    expect(await within(linhaEm(limao, /Açúcar refinado/)).findByText('Na Lista De Compras')).toBeInTheDocument();
     // o Alho Poró usa a mesma manteiga: marcar entra só a parte dele
     const alho = await ingredientesDe(u, /Alho Poró/);
     expect(within(linhaEm(alho, /manteiga sem sal/i)).getByText('Disponível')).toBeInTheDocument();
     await u.click(within(alho).getByRole('checkbox', { name: 'Falta: manteiga sem sal' }));
-    expect(await within(linhaEm(alho, /manteiga sem sal/i)).findByText('Na lista de compras')).toBeInTheDocument();
+    expect(await within(linhaEm(alho, /manteiga sem sal/i)).findByText('Na Lista De Compras')).toBeInTheDocument();
 
     await irPara(u, 'Lista de compras');
     await screen.findByRole('table', { name: 'Lista De Compras' });
@@ -318,21 +318,21 @@ describe('ADM: Produção → Lista de compras (ingredientes na janela de cada p
     await entrarNoAdm(u);
 
     const limao = await ingredientesDe(u, /Torta de Limão/);
-    expect(within(janela()).queryByRole('button', { name: 'Desmarcar todos' })).not.toBeInTheDocument();
-    await u.click(within(janela()).getByRole('button', { name: 'Marcar todos como faltando' }));
-    expect(await within(linhaEm(limao, /Açúcar refinado/)).findByText('Na lista de compras')).toBeInTheDocument();
-    expect(within(janela()).queryByRole('button', { name: 'Marcar todos como faltando' })).not.toBeInTheDocument();
+    expect(within(janela()).queryByRole('button', { name: 'Desmarcar Todos' })).not.toBeInTheDocument();
+    await u.click(within(janela()).getByRole('button', { name: 'Marcar Todos Como Faltando' }));
+    expect(await within(linhaEm(limao, /Açúcar refinado/)).findByText('Na Lista De Compras')).toBeInTheDocument();
+    expect(within(janela()).queryByRole('button', { name: 'Marcar Todos Como Faltando' })).not.toBeInTheDocument();
 
-    await u.click(within(janela()).getByRole('button', { name: 'Desmarcar todos' }));
+    await u.click(within(janela()).getByRole('button', { name: 'Desmarcar Todos' }));
     expect(await within(linhaEm(limao, /Açúcar refinado/)).findByText('Disponível')).toBeInTheDocument();
     expect(within(limao).getByRole('checkbox', { name: 'Falta: Açúcar refinado' })).not.toBeChecked();
     expect(within(linhaEm(limao, /Manteiga sem sal/)).getByText('Disponível')).toBeInTheDocument();
     expect(within(linhaEm(limao, /Claras/)).getByText('Comprado')).toBeInTheDocument();
-    expect(within(janela()).queryByRole('button', { name: 'Desmarcar todos' })).not.toBeInTheDocument();
+    expect(within(janela()).queryByRole('button', { name: 'Desmarcar Todos' })).not.toBeInTheDocument();
     // o outro produto fica como estava
     const alho = await ingredientesDe(u, /Alho Poró/);
-    expect(within(linhaEm(alho, /manteiga sem sal/i)).getByText('Na lista de compras')).toBeInTheDocument();
-    expect(within(janela()).getByRole('button', { name: 'Desmarcar todos' })).toBeInTheDocument();
+    expect(within(linhaEm(alho, /manteiga sem sal/i)).getByText('Na Lista De Compras')).toBeInTheDocument();
+    expect(within(janela()).getByRole('button', { name: 'Desmarcar Todos' })).toBeInTheDocument();
 
     const lista = await repos.compras.listar();
     expect(lista.map((i) => [i.chave, i.partes.map((p) => [p.origem, Math.round(p.quantidade), p.comprada ?? null])])).toEqual([
@@ -356,8 +356,8 @@ describe('ADM: Produção e Lista de compras — impressão e falhas ao salvar',
     expect(impressa).toHaveClass('hidden', 'print:block');
     expect(screen.getByRole('list', { name: 'Produtos' })).toHaveClass('print:hidden');
     expect(within(impressa).getByRole('heading', { name: LIMAO.nome })).toBeInTheDocument();
-    const tabela = within(impressa).getByRole('table', { name: `Ingredientes de ${LIMAO.nome}` });
-    expect(within(tabela).getByRole('row', { name: /Claras/ })).toHaveTextContent(/Claras\s*140 g\s*Na lista de compras/);
+    const tabela = within(impressa).getByRole('table', { name: `Ingredientes De ${LIMAO.nome}` });
+    expect(within(tabela).getByRole('row', { name: /Claras/ })).toHaveTextContent(/Claras\s*140 g\s*Na Lista De Compras/);
     expect(within(tabela).getByRole('row', { name: /Açúcar refinado/ })).toHaveTextContent(/Açúcar refinado\s*560 g\s*Disponível/);
   });
 
@@ -371,7 +371,7 @@ describe('ADM: Produção e Lista de compras — impressão e falhas ao salvar',
     renderizarApp('/adm/producao', { repositorios: repos });
     await entrarNoAdm(u);
 
-    expect(await screen.findByText('Não foi possível salvar.')).toBeInTheDocument();
+    expect(await screen.findByText('Não Foi Possível Salvar.')).toBeInTheDocument();
     await new Promise((r) => setTimeout(r, 300)); // tempo de sobra para as consultas voltarem e o efeito rodar de novo
     expect(adicionar).toHaveBeenCalledTimes(1);
   });

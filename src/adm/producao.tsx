@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, ChevronRight, ListChecks, ListX, Printer, ShoppingBasket, ShoppingCart } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/componentes/ui/dialog';
@@ -21,8 +21,11 @@ import { normalizarNome, porUnidade } from '@/dominio/custos';
 import { formatarReais, numeroBR } from '@/dominio/dinheiro';
 import { rotuloDaQuantidade } from '@/dominio/pedidos';
 import { ingredientesPorProduto, produtosDaProducao, type IngredienteParaComprar, type ProdutoComIngredientes, type ProdutoDaProducao } from '@/dominio/producao';
+import { emTitulo } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
 import { ESTILO } from './janela-do-produto';
+import { ProducaoPorPedido } from './producao-por-pedido';
+import { Visoes } from './tarefas-comum';
 
 /** As células das tabelas simples do ADM (Produção, Lista de compras e Relatório). */
 export const TABELA = {
@@ -38,7 +41,7 @@ export function rotuloDasQuantidades(l: Pick<ProdutoDaProducao, 'unidades' | 'pe
   const partes = [];
   if (l.unidades) partes.push(rotuloDaQuantidade({ modo: 'unidades', quantidade: l.unidades }));
   if (l.pessoas) partes.push(rotuloDaQuantidade({ modo: 'pessoas', quantidade: l.pessoas }));
-  return partes.join(' · ');
+  return emTitulo(partes.join(' · '));
 }
 
 export const quantidadeDoIngrediente = (q: number, unidade: string) => `${numeroBR(q, porUnidade(unidade) ? 2 : 1)} ${unidade}`;
@@ -55,7 +58,7 @@ function SeloDoIngrediente({ estado }: { estado: EstadoDoIngrediente }) {
     <span className={cn('mt-1 inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold', SELO[estado])}>
       {estado === 'Na lista de compras' && <ShoppingCart className="h-3 w-3" aria-hidden />}
       {estado === 'Comprado' && <Check className="h-3 w-3" aria-hidden />}
-      {estado}
+      {emTitulo(estado)}
     </span>
   );
 }
@@ -69,7 +72,7 @@ interface SituacaoDoProduto {
 }
 
 /**
- * O miolo da janela do produto: "Ingredientes necessários" com o estado de cada um, "Marcar todos como faltando" /
+ * O miolo da janela do produto: "Ingredientes necessários" com o estado de cada um, "Marcar Todos Como Faltando" /
  * "Desmarcar todos" e o custo estimado do produto.
  */
 function JanelaDeIngredientes({
@@ -92,14 +95,14 @@ function JanelaDeIngredientes({
         <span className={ESTILO.icone}>
           <ShoppingBasket aria-hidden />
         </span>
-        Ingredientes necessários
+        Ingredientes Necessários
       </h3>
-      {p.ingredientes.semReceita.length > 0 && <Alerta tipo="aviso">Sem receita: fica fora da lista de compras.</Alerta>}
+      {p.ingredientes.semReceita.length > 0 && <Alerta tipo="aviso">Sem Receita: Fica Fora Da Lista De Compras.</Alerta>}
       {/* REGRA PENDENTE: como converter pedidos antigos por pessoa em produção. */}
-      {p.pessoas > 0 && <p className="mb-1 text-[13px] text-muted-foreground">Pedidos antigos por pessoa ficam fora da lista de compras.</p>}
+      {p.pessoas > 0 && <p className="mb-1 text-[13px] text-muted-foreground">Pedidos Antigos Por Pessoa Ficam Fora Da Lista De Compras.</p>}
       {p.ingredientes.linhas.length > 0 && (
         <>
-          <table aria-label={`Ingredientes necessários: ${p.nome}`} className={TABELA.tabela}>
+          <table aria-label={`Ingredientes Necessários: ${p.nome}`} className={TABELA.tabela}>
             <thead className="sr-only">
               <tr>
                 <th>Falta</th>
@@ -121,7 +124,7 @@ function JanelaDeIngredientes({
                         aria-label={`Falta: ${l.nome}`}
                         checked={marcada}
                         disabled={ocupado || (e === 'Comprado' && marcada)}
-                        title={e === 'Comprado' && marcada ? 'Comprado: desfaça na Lista de compras' : undefined}
+                        title={e === 'Comprado' && marcada ? 'Comprado: Desfaça Na Lista De Compras' : undefined}
                         onChange={() => (marcada ? aoDesmarcar([l]) : aoMarcar([l]))}
                       />
                     </td>
@@ -140,18 +143,18 @@ function JanelaDeIngredientes({
               {situacao.foraDaLista.length > 0 && (
                 <Button variant="ghost" size="sm" disabled={ocupado} onClick={() => aoMarcar(situacao.foraDaLista)}>
                   <ListChecks aria-hidden />
-                  Marcar todos como faltando
+                  Marcar Todos Como Faltando
                 </Button>
               )}
               {situacao.emFalta.length > 0 && (
                 <Button variant="ghost" size="sm" disabled={ocupado} onClick={() => aoDesmarcar(situacao.emFalta)}>
                   <ListX aria-hidden />
-                  Desmarcar todos
+                  Desmarcar Todos
                 </Button>
               )}
             </div>
             <p className="text-sm text-muted-foreground">
-              Custo estimado: <span className="numeros font-semibold text-primary-forte">{formatarReais(p.ingredientes.total)}</span>
+              Custo Estimado: <span className="numeros font-semibold text-primary-forte">{formatarReais(p.ingredientes.total)}</span>
             </p>
           </div>
         </>
@@ -173,7 +176,7 @@ type Mudanca =
  * em dois produtos soma num item só). Comprado na lista, fica "Comprado" e só volta à lista se o produto passar a
  * pedir mais (entra só a diferença).
  */
-export function Producao() {
+function TotalPorProduto() {
   const repos = useRepositorios();
   const consultas = useQueryClient();
   const lista = useQuery({ queryKey: ['pedidos-adm'], queryFn: () => repos.pedidos.listar() });
@@ -230,7 +233,7 @@ export function Producao() {
   }, [chaveDoCrescer, mudar.isPending]);
 
   if (carregando) return <Carregando />;
-  if (consultasDaPagina.some((c) => c.isError)) return <Alerta className="mt-8">Não foi possível carregar a produção.</Alerta>;
+  if (consultasDaPagina.some((c) => c.isError)) return <Alerta className="mt-8">Não Foi Possível Carregar A Produção.</Alerta>;
 
   /**
    * Desmarcar tira só a origem deste produto (o que já foi comprado fica). Numa marca antiga (a geral, valendo para
@@ -262,20 +265,11 @@ export function Producao() {
 
   return (
     <>
-      <Cabecalho
-        titulo="Produção"
-        acao={
-          <Button variant="ghost" className="print:hidden" onClick={() => window.print()}>
-            <Printer aria-hidden />
-            Imprimir
-          </Button>
-        }
-      />
-      {mudar.isError && <Alerta className="print:hidden">Não foi possível salvar.</Alerta>}
-      <p className="mb-3 text-[13px] text-muted-foreground">Entram na produção os pedidos com pagamento confirmado.</p>
+      {mudar.isError && <Alerta className="print:hidden">Não Foi Possível Salvar.</Alerta>}
+      <p className="mb-3 text-[13px] text-muted-foreground">Entram Na Produção Os Pedidos Com Pagamento Confirmado.</p>
 
       {!producao.length ? (
-        <p className="cartao p-5 text-muted-foreground">Nenhum pedido para produzir.</p>
+        <p className="cartao p-5 text-muted-foreground">Nenhum Pedido Para Produzir.</p>
       ) : (
         <section className="cartao p-5" aria-labelledby="titulo-produtos">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
@@ -285,7 +279,7 @@ export function Producao() {
             <Button asChild variant="ghost" size="sm" className="print:hidden">
               <Link to="/adm/compras">
                 <ShoppingCart aria-hidden />
-                Ver lista de compras
+                Ver Lista De Compras
               </Link>
             </Button>
           </div>
@@ -304,13 +298,13 @@ export function Producao() {
                     <span className="min-w-0 flex-1">
                       <span className="block font-semibold">{p.nome}</span>
                       <span className="numeros block text-[13px] text-muted-foreground">
-                        {rotuloDasQuantidades(p)} · {p.pedidos === 1 ? '1 pedido' : `${p.pedidos} pedidos`}
+                        {rotuloDasQuantidades(p)} · {p.pedidos === 1 ? '1 Pedido' : `${p.pedidos} Pedidos`}
                       </span>
                     </span>
                     {marcados > 0 && (
                       <span className="numeros inline-flex shrink-0 items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-accent-foreground">
                         <ShoppingCart className="h-3 w-3" aria-hidden />
-                        {marcados} em falta
+                        {marcados} Em Falta
                       </span>
                     )}
                     <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground print:hidden" aria-hidden />
@@ -326,18 +320,18 @@ export function Producao() {
               <section key={p.produtoId} className="break-inside-avoid border-b border-border/60 py-3">
                 <h3 className="font-semibold">{p.nome}</h3>
                 <p className="numeros text-[13px] text-muted-foreground">
-                  {rotuloDasQuantidades(p)} · {p.pedidos === 1 ? '1 pedido' : `${p.pedidos} pedidos`}
+                  {rotuloDasQuantidades(p)} · {p.pedidos === 1 ? '1 Pedido' : `${p.pedidos} Pedidos`}
                 </p>
-                {p.ingredientes.semReceita.length > 0 && <p className="mt-1 text-[13px]">Sem receita: fica fora da lista de compras.</p>}
-                {p.pessoas > 0 && <p className="mt-1 text-[13px]">Pedidos antigos por pessoa ficam fora da lista de compras.</p>}
+                {p.ingredientes.semReceita.length > 0 && <p className="mt-1 text-[13px]">Sem Receita: Fica Fora Da Lista De Compras.</p>}
+                {p.pessoas > 0 && <p className="mt-1 text-[13px]">Pedidos Antigos Por Pessoa Ficam Fora Da Lista De Compras.</p>}
                 {p.ingredientes.linhas.length > 0 && (
-                  <table aria-label={`Ingredientes de ${p.nome}`} className={`${TABELA.tabela} mt-1`}>
+                  <table aria-label={`Ingredientes De ${p.nome}`} className={`${TABELA.tabela} mt-1`}>
                     <tbody>
                       {p.ingredientes.linhas.map((l) => (
                         <tr key={`${l.nome}|${l.unidade}`}>
                           <td className={`${TABELA.celula} pr-3`}>{l.nome}</td>
                           <td className={`${TABELA.celula} ${TABELA.numero} pr-3`}>{quantidadeDoIngrediente(l.quantidade, l.unidade)}</td>
-                          <td className={`${TABELA.celula} text-right`}>{estado(p, l).estado}</td>
+                          <td className={`${TABELA.celula} text-right`}>{emTitulo(estado(p, l).estado)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -349,7 +343,7 @@ export function Producao() {
 
           <div className="mt-3 text-right">
             <p className="text-sm text-muted-foreground">
-              Custo estimado total: <span className="numeros font-semibold text-primary-forte">{formatarReais(custoTotal)}</span>
+              Custo Estimado Total: <span className="numeros font-semibold text-primary-forte">{formatarReais(custoTotal)}</span>
             </p>
           </div>
         </section>
@@ -360,11 +354,11 @@ export function Producao() {
             <div className={ESTILO.conteudo}>
               <DialogHeader className="gap-1 pr-10 text-left">
                 <p className="sobretitulo numeros">
-                  {rotuloDasQuantidades(produtoAberto)} · {produtoAberto.pedidos === 1 ? '1 pedido' : `${produtoAberto.pedidos} pedidos`}
+                  {rotuloDasQuantidades(produtoAberto)} · {produtoAberto.pedidos === 1 ? '1 Pedido' : `${produtoAberto.pedidos} Pedidos`}
                 </p>
                 <DialogTitle className="text-2xl leading-tight">{produtoAberto.nome}</DialogTitle>
               </DialogHeader>
-              {mudar.isError && <Alerta>Não foi possível salvar.</Alerta>}
+              {mudar.isError && <Alerta>Não Foi Possível Salvar.</Alerta>}
               <JanelaDeIngredientes
                 p={produtoAberto}
                 situacao={situacaoDoProduto(produtoAberto)}
@@ -382,6 +376,38 @@ export function Producao() {
           </DialogContent>
         </Dialog>
       )}
+    </>
+  );
+}
+
+const VISOES = [
+  { id: 'produtos', nome: 'Total Por Produto' },
+  { id: 'pedidos', nome: 'Por Pedido' },
+] as const;
+
+/**
+ * `/adm/producao`: duas visões da mesma produção. Total Por Produto (a de sempre): a demanda somada e os ingredientes,
+ * com "Falta" indo para a Lista De Compras. Por Pedido (`?visao=pedidos`): a composição de cada pedido, com a escolha
+ * das etapas que viram tarefas da cozinha. Os pedidos nunca se juntam numa tarefa; o total continua na outra visão.
+ */
+export function Producao() {
+  const [busca, setBusca] = useSearchParams();
+  const visao = busca.get('visao') === 'pedidos' ? 'pedidos' : 'produtos';
+  return (
+    <>
+      <Cabecalho
+        titulo="Produção"
+        acao={
+          <Button variant="ghost" className="print:hidden" onClick={() => window.print()}>
+            <Printer aria-hidden />
+            Imprimir
+          </Button>
+        }
+      />
+      <div className="mb-4 print:hidden">
+        <Visoes rotulo="Visão Da Produção" opcoes={VISOES} valor={visao} aoMudar={(v) => setBusca(v === 'pedidos' ? { visao: 'pedidos' } : {}, { replace: true })} />
+      </div>
+      {visao === 'pedidos' ? <ProducaoPorPedido /> : <TotalPorProduto />}
     </>
   );
 }
