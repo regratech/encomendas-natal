@@ -11,6 +11,7 @@ import { ImportarInsumos } from '@/adm/importar-insumos';
 import { Insumos } from '@/adm/insumos';
 import { BotaoDoMenu, MenuFixo, PainelDoMenu, useMenuLateral } from '@/adm/menu-lateral';
 import { Movimentacoes } from '@/adm/movimentacoes';
+import { Notificacoes } from '@/adm/notificacoes';
 import { PedidoAdm } from '@/adm/pedido-adm';
 import { Producao } from '@/adm/producao';
 import { Pedidos } from '@/adm/pedidos';
@@ -158,6 +159,7 @@ export function RotasDoApp() {
         { path: 'receitas/:id/editar', element: <FormularioDaReceita /> },
         { path: 'relatorio', element: <Relatorio /> },
         { path: 'configuracoes', element: <Configuracoes /> },
+        { path: 'configuracoes/notificacoes', element: <Notificacoes /> },
         // endereços antigos: Veículos agora fica dentro de Entregas; Pagamento virou Configurações; a Agenda saiu (cai no *)
         { path: 'veiculos', element: <Navigate to="/adm/entregas?veiculos=1" replace /> },
         { path: 'pagamento', element: <Navigate to="/adm/configuracoes" replace /> },

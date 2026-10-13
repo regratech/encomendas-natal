@@ -4,20 +4,26 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { RotasDoApp } from './app';
 import { ProvedorDeSessao } from './autenticacao/sessao';
+import { aplicarIdentidadeGuardada, ProvedorDaIdentidade } from './componentes/identidade-visual';
 import { ProvedorDeDados } from './dados/contexto';
 import './index.css';
 
 const clienteDeConsultas = new QueryClient();
 
+// As cores escolhidas pelo buffet entram antes da primeira tela (sem piscar com as do padrão).
+aplicarIdentidadeGuardada();
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={clienteDeConsultas}>
       <ProvedorDeDados>
-        <ProvedorDeSessao>
-          <BrowserRouter>
-            <RotasDoApp />
-          </BrowserRouter>
-        </ProvedorDeSessao>
+        <ProvedorDaIdentidade>
+          <ProvedorDeSessao>
+            <BrowserRouter>
+              <RotasDoApp />
+            </BrowserRouter>
+          </ProvedorDeSessao>
+        </ProvedorDaIdentidade>
       </ProvedorDeDados>
     </QueryClientProvider>
   </StrictMode>,

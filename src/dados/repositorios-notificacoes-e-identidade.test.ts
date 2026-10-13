@@ -1,0 +1,229 @@
+import { describe, expect, it, vi } from 'vitest';
+import { criarApp } from '../../server/app';
+import { criarArmazenamento } from '../../server/armazenamento';
+import { comPagamento, type NovoPedido } from '@/dominio/pedidos';
+import { MENSAGEM_CONJUNTO_DESCONHECIDO, MENSAGEM_TAMANHO_DO_LOGO, MENSAGEM_TIPO_DO_LOGO, TAMANHO_MAXIMO_DO_LOGO } from '@/dominio/identidade-visual';
+import type { EnviadorDeEmail } from '@/dominio/notificacoes';
+import { criarRepositoriosRemotos, type Buscar } from './remotos';
+import { CHAVE_DAS_NOTIFICACOES, CHAVE_DO_LOGO_DO_BUFFET, criarRepositoriosLocais, ErroDeAcesso } from './repositorios';
+
+const novo: NovoPedido = {
+  contaId: 'c1',
+  itens: [],
+  subtotal: 10,
+  total: 10,
+  formaDePagamento: 'a-combinar',
+  situacaoDoPagamento: 'Aguardando pagamento',
+  situacaoDaEntrega: 'A preparar',
+  dados: { nomeCompleto: 'Ana Souza', email: 'ana@ex.com', whatsapp: '(11) 98765-4321' },
+  endereco: { cep: '01234-567', logradouro: 'Rua A', numero: '1', complemento: '', bairro: 'B', cidade: 'C', uf: 'SP' },
+  entrega: { tipo: 'entrega' },
+  horarioParaReceber: { periodo: 'tarde' },
+};
+
+/** O servidor inteiro em memória: as telas falam com ele como no app de verdade. */
+function servidor() {
+  const armazenamento = criarArmazenamento();
+  const app = criarApp(armazenamento);
+  const buscar: Buscar = async (endereco, opcoes) => app.request(endereco, opcoes);
+  return { repos: criarRepositoriosRemotos('/api', buscar), armazenamento, app };
+}
+
+const resumo = (lista: { numero: number; evento: string; situacao: string }[]) => lista.map((n) => `${n.numero} ${n.evento} ${n.situacao}`);
+
+describe('notificações gravadas pelo servidor quando o pedido muda de situação', () => {
+  it('um pedido, passo a passo: cada aviso é gravado uma vez, pendente, com o número e a atualização', async () => {
+    const { repos, armazenamento } = servidor();
+    const criado = await repos.pedidos.criar({ ...novo });
+    expect(await repos.notificacoes.listar()).toEqual([]); // pedido novo não avisa nada
+    expect(armazenamento.getItem(CHAVE_DAS_NOTIFICACOES)).toBeNull();
+
+    // confirmar o pagamento leva o pedido para "Em preparação": um aviso só, que diz as duas coisas
+    const pago = comPagamento(criado, 'Confirmado');
+    await repos.pedidos.salvar(pago);
+    let fila = await repos.notificacoes.listar();
+    expect(resumo(fila)).toEqual(['5400 pagamento-confirmado pendente']);
+    expect(fila[0]).toMatchObject({
+      pedidoId: criado.id,
+      numero: 5400,
+      email: 'ana@ex.com',
+      nome: 'Ana Souza',
+      assunto: 'Pedido #5400: pagamento confirmado',
+      tentativas: 0,
+      motivo: 'Serviço De E-mail Não Configurado',
+    });
+    expect(fila[0].texto).toContain('O pagamento do seu pedido #5400 foi confirmado. O pedido entrou em preparação.');
+    expect(fila[0].texto).toContain('Entrega em:\nRua A, 1');
+    expect(fila[0].texto).toContain('Preferência de horário informada: Tarde');
+    expect(fila[0].texto).not.toMatch(/R\$/);
+    expect(new Date(fila[0].criadaEm).getTime()).not.toBeNaN();
+
+    await repos.pedidos.salvar({ ...pago, situacaoDaEntrega: 'Pronto' }); // "Pronto" não avisa
+    await repos.pedidos.salvar({ ...pago, situacaoDaEntrega: 'Em transporte', veiculoId: 'v1' });
+    await repos.pedidos.salvar({ ...pago, situacaoDaEntrega: 'Entregue' });
+    fila = await repos.notificacoes.listar();
+    // a mais nova primeiro
+    expect(resumo(fila)).toEqual(['5400 entregue pendente', '5400 em-transporte pendente', '5400 pagamento-confirmado pendente']);
+    expect(fila[1].texto).toContain('Seu pedido #5400 está em transporte.');
+    expect(fila[0].texto).toContain('Seu pedido #5400 foi entregue.');
+    // nada é dado como enviado enquanto o serviço está desligado
+    expect(fila.every((n) => n.situacao === 'pendente' && n.tentativas === 0 && n.enviadaEm === undefined && n.motivo === 'Serviço De E-mail Não Configurado')).toBe(true);
+    expect(await repos.notificacoes.servico()).toEqual({ ligado: false, motivo: 'Serviço De E-mail Não Configurado' });
+  });
+
+  it('gravar de novo, ou voltar atrás e entrar de novo na mesma situação, não cria outra', async () => {
+    const { repos } = servidor();
+    const criado = await repos.pedidos.criar({ ...novo });
+    const pago = comPagamento(criado, 'Confirmado');
+    await repos.pedidos.salvar(pago);
+    await repos.pedidos.salvar(pago); // a mesma gravação de novo
+    await repos.pedidos.salvar({ ...pago, veiculoId: 'v1' }); // outra coisa mudou, a situação não
+    expect(resumo(await repos.notificacoes.listar())).toEqual(['5400 pagamento-confirmado pendente']);
+
+    // o pagamento volta para análise e é confirmado de novo; o preparo volta e recomeça
+    await repos.pedidos.salvar({ ...pago, situacaoDoPagamento: 'Em análise' });
+    await repos.pedidos.salvar(pago);
+    await repos.pedidos.salvar({ ...pago, situacaoDaEntrega: 'A preparar' });
+    await repos.pedidos.salvar(pago);
+    // vai e volta do transporte
+    await repos.pedidos.salvar({ ...pago, situacaoDaEntrega: 'Em transporte' });
+    await repos.pedidos.salvar({ ...pago, situacaoDaEntrega: 'Pronto' });
+    await repos.pedidos.salvar({ ...pago, situacaoDaEntrega: 'Em transporte' });
+    expect(resumo(await repos.notificacoes.listar())).toEqual(['5400 em-transporte pendente', '5400 pagamento-confirmado pendente']);
+    expect(resumo(await repos.notificacoes.doPedido(criado.id))).toEqual(['5400 em-transporte pendente', '5400 pagamento-confirmado pendente']);
+    expect(await repos.notificacoes.doPedido('outro')).toEqual([]);
+  });
+
+  it('mudança em lote: um aviso por pedido que mudou; quem não mudou não ganha aviso; repetir o lote não repete', async () => {
+    const { repos } = servidor();
+    const a = await repos.pedidos.criar({ ...novo });
+    const b = await repos.pedidos.criar({ ...novo, dados: { ...novo.dados, nomeCompleto: 'Bruno Dias', email: 'bruno@ex.com' } });
+    const c = await repos.pedidos.criar({ ...novo });
+    await repos.pedidos.excluir(c.id); // na lixeira, o lote não mexe
+    const ids = [a.id, b.id, c.id, 'nao-existe'];
+
+    // antes do pagamento ninguém sai de "A preparar": nada muda, nada é avisado
+    await repos.pedidos.mudarEmLote({ ids, campo: 'situacaoDaEntrega', valor: 'Em transporte' });
+    expect(await repos.notificacoes.listar()).toEqual([]);
+
+    const confirmados = await repos.pedidos.mudarEmLote({ ids, campo: 'situacaoDoPagamento', valor: 'Confirmado' });
+    expect(confirmados.map((r) => r.alterado)).toEqual([true, true, false, false]);
+    let fila = await repos.notificacoes.listar();
+    expect(resumo(fila).sort()).toEqual(['5400 pagamento-confirmado pendente', '5401 pagamento-confirmado pendente']);
+    expect(fila.find((n) => n.numero === 5401)).toMatchObject({ email: 'bruno@ex.com', nome: 'Bruno Dias', pedidoId: b.id });
+    expect(fila.find((n) => n.numero === 5401)!.texto).toContain('Olá, Bruno Dias.\n\nO pagamento do seu pedido #5401 foi confirmado. O pedido entrou em preparação.');
+
+    await repos.pedidos.mudarEmLote({ ids, campo: 'situacaoDoPagamento', valor: 'Confirmado' }); // já estão: nada
+    await repos.pedidos.mudarEmLote({ ids: [a.id, a.id], campo: 'situacaoDaEntrega', valor: 'Em transporte' });
+    await repos.pedidos.mudarEmLote({ ids, campo: 'situacaoDaEntrega', valor: 'Em transporte' }); // só o b muda agora
+    await repos.pedidos.mudarEmLote({ ids, campo: 'situacaoDaEntrega', valor: 'Pronto' });
+    await repos.pedidos.mudarEmLote({ ids, campo: 'situacaoDaEntrega', valor: 'Em transporte' }); // de novo: sem aviso novo
+    fila = await repos.notificacoes.listar();
+    expect(resumo(fila).sort()).toEqual([
+      '5400 em-transporte pendente',
+      '5400 pagamento-confirmado pendente',
+      '5401 em-transporte pendente',
+      '5401 pagamento-confirmado pendente',
+    ]);
+    expect(fila.every((n) => n.situacao === 'pendente' && n.tentativas === 0)).toBe(true);
+    expect(await repos.notificacoes.doPedido(c.id)).toEqual([]);
+  });
+
+  it('na retirada, a mensagem leva o endereço de retirada de Configurações quando o pedido não guardou a cópia', async () => {
+    const { repos } = servidor();
+    await repos.configuracao.salvar({ chavePix: '', whatsapp: '', retirada: { cep: '01001-000', logradouro: 'Rua do Buffet', numero: '100', complemento: '', bairro: 'Centro', cidade: 'São Paulo', uf: 'SP' } });
+    const criado = await repos.pedidos.criar({ ...novo, endereco: undefined, entrega: { tipo: 'retirada' } });
+    await repos.pedidos.salvar(comPagamento(criado, 'Confirmado'));
+    expect((await repos.notificacoes.listar())[0].texto).toContain('Retirada em:\nRua do Buffet, 100\nCentro · São Paulo/SP · CEP 01001-000');
+  });
+
+  it('o encaixe do serviço de verdade: com um enviador ligado, a notificação nova é enviada uma vez e fica "enviado" ou "falhou"', async () => {
+    const enviar = vi.fn<EnviadorDeEmail['enviar']>().mockResolvedValueOnce({ enviado: true }).mockResolvedValueOnce({ enviado: false, motivo: 'Endereço Recusado' });
+    const repos = criarRepositoriosLocais(criarArmazenamento(), { enviador: { ligado: true, enviar } });
+    const criado = await repos.pedidos.criar({ ...novo });
+    const pago = comPagamento(criado, 'Confirmado');
+    await repos.pedidos.salvar(pago);
+    await repos.pedidos.salvar(pago);
+    await repos.pedidos.salvar({ ...pago, situacaoDaEntrega: 'Entregue' });
+    expect(enviar).toHaveBeenCalledTimes(2);
+    expect(enviar.mock.calls[0][0]).toMatchObject({ para: 'ana@ex.com', assunto: 'Pedido #5400: pagamento confirmado' });
+    const fila = await repos.notificacoes.listar();
+    expect(fila.map((n) => [n.evento, n.situacao, n.tentativas, n.motivo])).toEqual([
+      ['entregue', 'falhou', 1, 'Endereço Recusado'],
+      ['pagamento-confirmado', 'enviado', 1, undefined],
+    ]);
+    expect(await repos.notificacoes.servico()).toEqual({ ligado: true });
+  });
+
+  it('um problema ao guardar a notificação não impede a gravação do pedido', async () => {
+    const armazenamento = criarArmazenamento();
+    const repos = criarRepositoriosLocais(armazenamento);
+    const criado = await repos.pedidos.criar({ ...novo });
+    armazenamento.setItem(CHAVE_DAS_NOTIFICACOES, 'isto não é uma lista');
+    const erroNoConsole = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    await repos.pedidos.salvar(comPagamento(criado, 'Confirmado'));
+    expect(erroNoConsole).toHaveBeenCalled();
+    erroNoConsole.mockRestore();
+    expect((await repos.pedidos.obter(criado.id))?.situacaoDoPagamento).toBe('Confirmado');
+  });
+});
+
+describe('identidade visual guardada no servidor', () => {
+  const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+  const dataUrl = (tipo: string, bytes: number) => `data:${tipo};base64,${'A'.repeat(Math.ceil((bytes * 4) / 3))}`;
+
+  it('sem nada guardado vale o conjunto padrão, sem logo; salvar grava o conjunto escolhido', async () => {
+    const { repos } = servidor();
+    expect(await repos.identidade.obter()).toEqual({ conjunto: 'ocre' });
+    expect(await repos.identidade.salvar({ conjunto: 'vinho' })).toEqual({ conjunto: 'vinho' });
+    expect(await repos.identidade.obter()).toEqual({ conjunto: 'vinho' });
+  });
+
+  it('só aceita conjunto da lista (nenhuma cor livre) e logo em JPG, PNG ou WebP de até 500 KB', async () => {
+    const { repos, armazenamento } = servidor();
+    const recusa = async (nova: Parameters<typeof repos.identidade.salvar>[0], mensagem: string) => {
+      const erro = await repos.identidade.salvar(nova).catch((e: unknown) => e);
+      expect(erro).toBeInstanceOf(ErroDeAcesso);
+      expect((erro as Error).message).toBe(mensagem);
+    };
+    await recusa({ conjunto: 'rosa-choque' }, MENSAGEM_CONJUNTO_DESCONHECIDO);
+    await recusa({ conjunto: 'vinho', logo: dataUrl('image/svg+xml', 200) }, MENSAGEM_TIPO_DO_LOGO);
+    await recusa({ conjunto: 'vinho', logo: dataUrl('image/png', TAMANHO_MAXIMO_DO_LOGO + 3000) }, MENSAGEM_TAMANHO_DO_LOGO);
+    expect(await repos.identidade.obter()).toEqual({ conjunto: 'ocre' });
+    expect(armazenamento.getItem(CHAVE_DO_LOGO_DO_BUFFET)).toBeNull();
+  });
+
+  it('o logo fica numa chave própria e sai por /api/logo-do-buffet; trocar muda a versão; remover apaga o arquivo', async () => {
+    const { repos, armazenamento, app } = servidor();
+    expect((await app.request('/api/logo-do-buffet')).status).toBe(404);
+
+    const comLogo = await repos.identidade.salvar({ conjunto: 'verde-oliva', logo: PNG });
+    expect(comLogo).toEqual({ conjunto: 'verde-oliva', logo: { tipo: 'image/png', versao: expect.any(String) as string } });
+    expect(JSON.parse(armazenamento.getItem(CHAVE_DO_LOGO_DO_BUFFET)!)).toBe(PNG);
+    const resposta = await app.request(`/api/logo-do-buffet?v=${comLogo.logo!.versao}`);
+    expect(resposta.status).toBe(200);
+    expect(resposta.headers.get('Content-Type')).toBe('image/png');
+    expect(resposta.headers.get('X-Content-Type-Options')).toBe('nosniff');
+    expect(Buffer.from(await resposta.arrayBuffer()).toString('base64')).toBe(PNG.split(',')[1]);
+
+    // trocar só o conjunto mantém o logo e a versão dele
+    expect(await repos.identidade.salvar({ conjunto: 'grafite' })).toEqual({ conjunto: 'grafite', logo: comLogo.logo });
+    // logo novo: versão nova (o navegador busca o arquivo novo)
+    const trocado = await repos.identidade.salvar({ conjunto: 'grafite', logo: dataUrl('image/webp', 400) });
+    expect(trocado.logo).toMatchObject({ tipo: 'image/webp' });
+    expect(trocado.logo!.versao).not.toBe(comLogo.logo!.versao);
+
+    expect(await repos.identidade.salvar({ conjunto: 'grafite', logo: null })).toEqual({ conjunto: 'grafite' });
+    expect(armazenamento.getItem(CHAVE_DO_LOGO_DO_BUFFET)).toBeNull();
+    expect((await app.request('/api/logo-do-buffet')).status).toBe(404);
+  });
+
+  it('um arquivo que não é imagem aceita, mesmo posto à mão na chave do logo, não sai pelo servidor; conjunto estragado volta ao padrão', async () => {
+    const { repos, armazenamento, app } = servidor();
+    armazenamento.setItem(CHAVE_DO_LOGO_DO_BUFFET, JSON.stringify('data:image/svg+xml;base64,PHN2Zz48L3N2Zz4='));
+    expect((await app.request('/api/logo-do-buffet')).status).toBe(404);
+    armazenamento.setItem('encomendas:identidade-visual', JSON.stringify({ conjunto: 'nao-existe' }));
+    expect(await repos.identidade.obter()).toEqual({ conjunto: 'ocre' });
+  });
+});
+

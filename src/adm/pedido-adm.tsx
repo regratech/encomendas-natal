@@ -3,6 +3,7 @@ import { Car, MessageCircle, Printer, RotateCcw, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { EscolherVeiculo, nomeDoVeiculo } from '@/adm/escolher-veiculo';
+import { NotificacoesDoPedido } from '@/adm/notificacoes';
 import { useLixeira } from '@/adm/usar-lixeira';
 import { dataCurta } from '@/cliente/meus-pedidos';
 import { Alerta, Carregando } from '@/componentes/pagina';
@@ -290,6 +291,7 @@ export function PedidoAdm() {
         )}
         {trocar.isError && <Alerta>Não Foi Possível Salvar.</Alerta>}
       </section>
+      <NotificacoesDoPedido pedido={p} />
       <EscolherVeiculo
         aberta={escolhendo !== null}
         atual={p.veiculoId}
