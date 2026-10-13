@@ -1,4 +1,5 @@
 import type { SituacaoDaEntrega, SituacaoDoPagamento } from '@/dominio/pedidos';
+import { emTitulo } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
 
 type Tom = 'neutro' | 'destaque' | 'ok' | 'preparacao';
@@ -27,7 +28,8 @@ const TOM_DO_PAGAMENTO: Record<SituacaoDoPagamento, Tom> = {
 
 /**
  * Pílula com ponto colorido para a situação da entrega ou do pagamento, sempre numa linha. `compacto`: menor, para o
- * Kanban. `rotulo`: o texto mostrado no lugar da situação (o cliente lê o pagamento com outras palavras).
+ * Kanban. `rotulo`: o texto mostrado no lugar da situação (o cliente lê o pagamento com outras palavras). A situação
+ * guardada não muda ("A preparar"); na tela ela aparece com as iniciais maiúsculas ("A Preparar").
  */
 export function SeloDeSituacao(props: { situacao: SituacaoDaEntrega | SituacaoDoPagamento; tipo: 'entrega' | 'pagamento'; compacto?: boolean; rotulo?: string }) {
   const { situacao, tipo, compacto, rotulo } = props;
@@ -42,7 +44,7 @@ export function SeloDeSituacao(props: { situacao: SituacaoDaEntrega | SituacaoDo
       )}
     >
       <span className={cn('h-1.5 w-1.5 rounded-full', c.ponto)} aria-hidden />
-      {rotulo ?? situacao}
+      {rotulo ?? emTitulo(situacao)}
     </span>
   );
 }

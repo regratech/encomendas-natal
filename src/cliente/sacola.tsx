@@ -184,7 +184,7 @@ export function ResumoDosValores({ subtotal, total }: { itens: ItemDoPedido[]; s
       </div>
       <div className="flex justify-between gap-4 text-muted-foreground">
         <dt>Entrega</dt>
-        <dd>a combinar</dd>
+        <dd>A Combinar</dd>
       </div>
       <div className="mt-1 flex items-baseline justify-between gap-4 border-t pt-3">
         <dt className="font-semibold">Total</dt>

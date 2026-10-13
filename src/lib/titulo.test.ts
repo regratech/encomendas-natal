@@ -12,4 +12,17 @@ describe('emTitulo', () => {
     expect(emTitulo('Pagamento por PIX')).toBe('Pagamento Por PIX');
     expect(emTitulo('Escolha um arquivo .xlsx ou .csv.')).toBe('Escolha Um Arquivo .xlsx Ou .csv.');
   });
+  it('situações e mensagens dos pedidos: siglas (CEP, DDD, PIX) e WhatsApp ficam como são; "e-mail" vira "E-mail"', () => {
+    expect(emTitulo('A preparar')).toBe('A Preparar');
+    expect(emTitulo('Em preparação')).toBe('Em Preparação');
+    expect(emTitulo('Aguardando confirmação do pagamento.')).toBe('Aguardando Confirmação Do Pagamento.');
+    expect(emTitulo('CEP com 8 números')).toBe('CEP Com 8 Números');
+    expect(emTitulo('WhatsApp com DDD')).toBe('WhatsApp Com DDD');
+    expect(emTitulo('A combinar (WhatsApp)')).toBe('A Combinar (WhatsApp)');
+    expect(emTitulo('E-mail inválido')).toBe('E-mail Inválido');
+    expect(emTitulo('Informe seu e-mail')).toBe('Informe Seu E-mail');
+  });
+  it('texto que já está no padrão volta igual', () => {
+    for (const texto of ['Horário Para Receber O Pedido', 'Das 13:00 Às 15:00', 'O Pedido Já Está Nessa Situação.']) expect(emTitulo(texto)).toBe(texto);
+  });
 });

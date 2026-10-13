@@ -114,19 +114,20 @@ describe('esgotado some na hora para o cliente', () => {
     await u.type(screen.getByLabelText('Bairro'), 'Centro');
     await u.type(screen.getByLabelText('Cidade'), 'São Paulo');
     await u.selectOptions(screen.getByLabelText('Estado'), 'SP');
+    await u.selectOptions(screen.getByLabelText('Horário Para Receber O Pedido'), 'Manhã');
     await u.click(screen.getByRole('button', { name: 'Continuar' }));
-    await screen.findByRole('radiogroup', { name: 'Forma de pagamento' });
+    await screen.findByRole('radiogroup', { name: 'Forma De Pagamento' });
 
     await mudarVenda(repos, BEEF, false, false); // esgotou enquanto o cliente pagava; a tela não soube
     await anexarComprovanteNoFinalizar(u);
-    await u.click(screen.getByRole('button', { name: 'Confirmar encomenda' }));
-    expect(await screen.findByText('Este produto acabou de esgotar.')).toBeInTheDocument();
+    await u.click(screen.getByRole('button', { name: 'Confirmar Encomenda' }));
+    expect(await screen.findByText('Este Produto Acabou De Esgotar.')).toBeInTheDocument();
     expect(await repos.pedidos.listar()).toEqual([]);
     await waitFor(() => expect(sacolaGuardada()).toEqual([{ produtoId: TORTA, modo: 'unidades', quantidade: 1 }]));
 
     // confirmar de novo registra só o que está à venda
-    await u.click(screen.getByRole('button', { name: 'Confirmar encomenda' }));
-    expect(await screen.findByRole('heading', { name: 'Encomenda recebida!' })).toBeInTheDocument();
+    await u.click(screen.getByRole('button', { name: 'Confirmar Encomenda' }));
+    expect(await screen.findByRole('heading', { name: 'Encomenda Recebida!' })).toBeInTheDocument();
     const [pedido] = await repos.pedidos.listar();
     expect(pedido.itens.map((i) => i.produtoId)).toEqual([TORTA]);
   });
@@ -151,7 +152,7 @@ describe('esgotado some na hora para o cliente', () => {
     expect(await repos.pedidos.listar()).toEqual([]);
 
     await mudarVenda(repos, BEEF, true, false); // de volta à venda: o mesmo pedido passa
-    await expect(repos.pedidos.criar(novo)).resolves.toMatchObject({ numero: 1 });
+    await expect(repos.pedidos.criar(novo)).resolves.toMatchObject({ numero: 5400 });
   });
 });
 
@@ -205,14 +206,15 @@ describe('avisos de esgotado: painel da sacola e confirmação', () => {
     await u.type(screen.getByLabelText('Bairro'), 'Centro');
     await u.type(screen.getByLabelText('Cidade'), 'São Paulo');
     await u.selectOptions(screen.getByLabelText('Estado'), 'SP');
+    await u.selectOptions(screen.getByLabelText('Horário Para Receber O Pedido'), 'Manhã');
     await u.click(screen.getByRole('button', { name: 'Continuar' }));
-    await screen.findByRole('radiogroup', { name: 'Forma de pagamento' });
+    await screen.findByRole('radiogroup', { name: 'Forma De Pagamento' });
 
     await mudarVenda(repos, BEEF, false, false);
     await mudarVenda(repos, FRANGO, false, false);
     await anexarComprovanteNoFinalizar(u);
-    await u.click(screen.getByRole('button', { name: 'Confirmar encomenda' }));
-    expect(await screen.findByText('Alguns produtos acabaram de esgotar e saíram da sacola.')).toBeInTheDocument();
+    await u.click(screen.getByRole('button', { name: 'Confirmar Encomenda' }));
+    expect(await screen.findByText('Alguns Produtos Acabaram De Esgotar E Saíram Da Sacola.')).toBeInTheDocument();
     expect(await repos.pedidos.listar()).toEqual([]);
     await waitFor(() => expect(sacolaGuardada()).toEqual([{ produtoId: TORTA, modo: 'unidades', quantidade: 1 }]));
   });

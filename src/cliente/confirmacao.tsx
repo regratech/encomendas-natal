@@ -7,10 +7,12 @@ import { SeloDeSituacao } from '@/componentes/selo-de-situacao';
 import { Button } from '@/componentes/ui/button';
 import { useConfiguracao } from '@/dados/consultas';
 import { useRepositorios } from '@/dados/contexto';
+import { LinhasDoEndereco, RecebimentoDoPedido } from '@/componentes/recebimento-do-pedido';
 import { rotuloDaEntrega } from '@/dominio/agenda';
 import { formatarReais } from '@/dominio/dinheiro';
 import { nomeDaForma } from '@/dominio/pagamentos';
 import { numeroDoPedido, rotuloDaQuantidade, rotuloDoPagamentoAoCliente, type Pedido } from '@/dominio/pedidos';
+import { emTitulo } from '@/lib/titulo';
 import { linkDeOutraForma } from './outra-forma';
 import { PagamentoDoPedido } from './pagamento-do-pedido';
 import { ResumoDosValores } from './sacola';
@@ -28,7 +30,7 @@ export function Confirmacao() {
 
   if (pedido.isLoading || configuracao.isLoading) return <Carregando />;
   const p = pedido.data;
-  if (!p || p.contaId !== conta?.id || p.excluidoEm) return <Alerta className="mt-8">Pedido não encontrado.</Alerta>;
+  if (!p || p.contaId !== conta?.id || p.excluidoEm) return <Alerta className="mt-8">Pedido Não Encontrado.</Alerta>;
 
   const { chavePix = '', whatsapp = '' } = configuracao.data ?? {};
   // O cliente escolheu "Outras formas de pagamento" no Finalizar: vem do pedido guardado (vale também ao recarregar).
@@ -40,9 +42,9 @@ export function Confirmacao() {
         <span className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-full bg-success-suave text-success" aria-hidden>
           <Check className="h-7 w-7" strokeWidth={2.5} />
         </span>
-        <h1 className="text-[28px] font-semibold leading-tight sm:text-[32px]">Encomenda recebida!</h1>
+        <h1 className="text-[28px] font-semibold leading-tight sm:text-[32px]">Encomenda Recebida!</h1>
         <p className="mt-2 text-muted-foreground">
-          {outraForma ? 'Sua solicitação foi registrada. Agora é só combinar o pagamento com a gente.' : 'Sua solicitação foi registrada.'}
+          {outraForma ? 'Sua Solicitação Foi Registrada. Agora É Só Combinar O Pagamento Com A Gente.' : 'Sua Solicitação Foi Registrada.'}
         </p>
       </header>
 
@@ -56,8 +58,8 @@ export function Confirmacao() {
           <dd className="numeros mt-1 font-titulo text-lg font-semibold">{formatarReais(p.total)}</dd>
         </div>
         <div className="col-span-2 sm:col-span-1">
-          <dt className="sobretitulo">Forma de pagamento</dt>
-          <dd className="mt-1 font-semibold">{nomeDaForma(p.formaDePagamento)}</dd>
+          <dt className="sobretitulo">Forma De Pagamento</dt>
+          <dd className="mt-1 font-semibold">{emTitulo(nomeDaForma(p.formaDePagamento))}</dd>
         </div>
         <div className="col-span-2 flex flex-wrap gap-2 border-t border-border pt-4 sm:col-span-3">
           <SeloDeSituacao situacao={p.situacaoDoPagamento} tipo="pagamento" rotulo={rotuloDoPagamentoAoCliente(p.situacaoDoPagamento)} />
@@ -80,21 +82,21 @@ export function Confirmacao() {
       <div className="grid gap-2 border-t border-border pt-6 sm:grid-cols-2 sm:items-start">
         <BotaoAcompanhar id={p.id} className="w-full" />
         <Button asChild variant="ghost" className="w-full">
-          <Link to="/meus-pedidos">Ver meus pedidos</Link>
+          <Link to="/meus-pedidos">Ver Meus Pedidos</Link>
         </Button>
       </div>
     </div>
   );
 }
 
-/** O que o cliente comprou: itens, valores, quando e onde entregar (ou onde retirar). */
+/** O que o cliente comprou: itens, valores, onde entregar (ou onde retirar), a preferência de horário e quem recebe. */
 export function ResumoDaCompra({ pedido, enderecoRetirada }: { pedido: Pedido; enderecoRetirada: string }) {
   const e = pedido.endereco;
   const retirada = pedido.entrega?.tipo === 'retirada';
   return (
     <section aria-labelledby="titulo-sua-encomenda" className="grid gap-3">
       <h2 id="titulo-sua-encomenda" className="font-titulo text-lg font-semibold">
-        Sua encomenda
+        Sua Encomenda
       </h2>
       <div className="cartao grid gap-5 p-5 sm:p-6">
         <ul className="divide-y divide-border">
@@ -102,7 +104,7 @@ export function ResumoDaCompra({ pedido, enderecoRetirada }: { pedido: Pedido; e
             <li key={i.produtoId + i.modo} className="flex items-start justify-between gap-3 py-3 text-sm first:pt-0">
               <div className="min-w-0">
                 <p className="font-semibold">{i.nome}</p>
-                <p className="numeros text-muted-foreground">{rotuloDaQuantidade(i)}</p>
+                <p className="numeros text-muted-foreground">{emTitulo(rotuloDaQuantidade(i))}</p>
               </div>
               <p className="numeros shrink-0 font-semibold">{formatarReais(i.valor)}</p>
             </li>
@@ -112,22 +114,13 @@ export function ResumoDaCompra({ pedido, enderecoRetirada }: { pedido: Pedido; e
           <ResumoDosValores itens={pedido.itens} subtotal={pedido.subtotal} total={pedido.total} />
         </div>
         <div className="grid gap-1 text-sm">
-          <h3 className="sobretitulo">{retirada ? 'Local de retirada' : 'Endereço de entrega'}</h3>
-          {pedido.entrega && <p className="numeros font-semibold">{rotuloDaEntrega(pedido.entrega)}</p>}
+          <h3 className="sobretitulo">{retirada ? 'Local De Retirada' : 'Endereço De Entrega'}</h3>
+          {pedido.entrega && <p className="numeros font-semibold">{emTitulo(rotuloDaEntrega(pedido.entrega))}</p>}
           {retirada
             ? enderecoRetirada.trim() && <p className="whitespace-pre-line">{enderecoRetirada.trim()}</p>
-            : e && (
-                <>
-                  <p>
-                    {e.logradouro}, {e.numero}
-                    {e.complemento ? ` - ${e.complemento}` : ''}
-                  </p>
-                  <p className="text-muted-foreground">
-                    {e.bairro} · {e.cidade}/{e.uf} · CEP {e.cep}
-                  </p>
-                </>
-              )}
+            : e && <LinhasDoEndereco endereco={e} />}
         </div>
+        <RecebimentoDoPedido pedido={pedido} />
       </div>
     </section>
   );

@@ -6,6 +6,7 @@ import { EscolherVeiculo } from '@/adm/escolher-veiculo';
 import { useMudarEntrega } from '@/adm/usar-mudar-entrega';
 import { JanelaDeVeiculos } from '@/adm/veiculos';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
+import { RecebimentoDoPedido } from '@/componentes/recebimento-do-pedido';
 import { SeloDeSituacao } from '@/componentes/selo-de-situacao';
 import { Button } from '@/componentes/ui/button';
 import { Seletor } from '@/componentes/ui/seletor';
@@ -15,6 +16,7 @@ import { rotuloDaEntrega } from '@/dominio/agenda';
 import { formatarReais } from '@/dominio/dinheiro';
 import { MENSAGEM_AGUARDANDO_CONFIRMACAO, SITUACOES_DA_ENTREGA, numeroDoPedido, podeMudarEntrega, type Pedido, type SituacaoDaEntrega } from '@/dominio/pedidos';
 import { rotuloDoVeiculo, type Veiculo } from '@/dominio/veiculos';
+import { emTitulo } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
 
 /**
@@ -31,7 +33,7 @@ function SeletorDoVeiculo(props: { pedido: Pedido; veiculos: Veiculo[] | undefin
     <Seletor
       compacto
       icone={<Car />}
-      aria-label={`Veículo do pedido ${numeroDoPedido(p.numero)}`}
+      aria-label={`Veículo Do Pedido ${numeroDoPedido(p.numero)}`}
       value={atual}
       disabled={desativado || !carregado}
       draggable={false}
@@ -42,10 +44,10 @@ function SeletorDoVeiculo(props: { pedido: Pedido; veiculos: Veiculo[] | undefin
       }}
       className={cn('numeros h-8 text-[12px]', (!atual || removido) && 'text-muted-foreground')}
     >
-      <option value="">Sem veículo</option>
+      <option value="">Sem Veículo</option>
       {naoAchado && (
         <option value={atual} disabled>
-          {removido ? 'Veículo removido' : '…'}
+          {removido ? 'Veículo Removido' : '…'}
         </option>
       )}
       {veiculos.map((v) => (
@@ -92,19 +94,21 @@ function CartaoDaEntrega(props: {
         <span className="numeros whitespace-nowrap text-[13px] font-semibold">{formatarReais(p.total)}</span>
       </div>
       <p className="truncate">{p.dados.nomeCompleto}</p>
-      {p.entrega && <p className="numeros -mt-1 truncate text-[12px] text-muted-foreground">{rotuloDaEntrega(p.entrega)}</p>}
+      {p.entrega && <p className="numeros -mt-1 truncate text-[12px] text-muted-foreground">{emTitulo(rotuloDaEntrega(p.entrega))}</p>}
+      {/* preferência de horário (não é horário confirmado) e quem recebe; pedidos antigos não têm */}
+      <RecebimentoDoPedido pedido={p} compacto className="-mt-1" />
       <SeletorDoVeiculo pedido={p} veiculos={veiculos} desativado={ocupado} aoTrocar={aoTrocarVeiculo} />
       {/* se o selo e as setas não couberem lado a lado, as setas descem e ficam à direita */}
       <div className="flex flex-wrap items-center gap-1">
         <SeloDeSituacao situacao={p.situacaoDoPagamento} tipo="pagamento" compacto />
         <span className="ml-auto flex shrink-0">
           {anterior && (
-            <button type="button" className={BOTAO_SETA} disabled={ocupado} aria-label={`Voltar para ${anterior}`} onClick={() => aoMover(anterior)}>
+            <button type="button" className={BOTAO_SETA} disabled={ocupado} aria-label={`Voltar Para ${emTitulo(anterior)}`} onClick={() => aoMover(anterior)}>
               <ChevronLeft className="h-4 w-4" aria-hidden />
             </button>
           )}
           {proxima && (
-            <button type="button" className={BOTAO_SETA} disabled={ocupado} aria-label={`Avançar para ${proxima}`} onClick={() => aoMover(proxima)}>
+            <button type="button" className={BOTAO_SETA} disabled={ocupado} aria-label={`Avançar Para ${emTitulo(proxima)}`} onClick={() => aoMover(proxima)}>
               <ChevronRight className="h-4 w-4" aria-hidden />
             </button>
           )}
@@ -185,7 +189,7 @@ export function Entregas() {
     const p = lista.data?.find((x) => x.id === id);
     if (!p || p.situacaoDaEntrega === situacao) return;
     // O preparo só começa com o pagamento confirmado: antes disso o pedido fica em "A preparar".
-    if (!podeMudarEntrega(p, situacao)) return setAviso(MENSAGEM_AGUARDANDO_CONFIRMACAO);
+    if (!podeMudarEntrega(p, situacao)) return setAviso(emTitulo(MENSAGEM_AGUARDANDO_CONFIRMACAO));
     setAviso('');
     // Para "Em transporte" pergunta o veículo, a não ser que o pedido já tenha um que existe no cadastro.
     const temVeiculo = !!p.veiculoId && !!veiculos.data?.some((v) => v.id === p.veiculoId);
@@ -208,16 +212,16 @@ export function Entregas() {
         }
       />
       {aviso && <Alerta tipo="aviso">{aviso}</Alerta>}
-      {mover.isError && <Alerta>Não foi possível salvar.</Alerta>}
+      {mover.isError && <Alerta>Não Foi Possível Salvar.</Alerta>}
       {lista.isLoading ? (
         <Carregando />
       ) : lista.isError ? (
-        <Alerta>Não foi possível carregar os pedidos.</Alerta>
+        <Alerta>Não Foi Possível Carregar Os Pedidos.</Alerta>
       ) : (
         <>
           {/* celular: escolhe a coluna */}
           <div className="mb-3 flex items-center gap-2 md:hidden">
-            <button type="button" className={SETA_DA_COLUNA} aria-label="Coluna anterior" disabled={visivel === 0} onClick={() => setVisivel((v) => Math.max(0, v - 1))}>
+            <button type="button" className={SETA_DA_COLUNA} aria-label="Coluna Anterior" disabled={visivel === 0} onClick={() => setVisivel((v) => Math.max(0, v - 1))}>
               <ChevronLeft className="h-4 w-4" aria-hidden />
             </button>
             <div ref={pilulas} role="group" aria-label="Colunas" className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -234,7 +238,7 @@ export function Entregas() {
                       escolhida ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-muted-foreground hover:text-foreground',
                     )}
                   >
-                    {c.situacao}
+                    {emTitulo(c.situacao)}
                     <span className={cn('numeros rounded-full px-1.5 text-[11px]', escolhida ? 'bg-primary-foreground/20' : 'bg-muted')}>{c.pedidos.length}</span>
                   </button>
                 );
@@ -243,7 +247,7 @@ export function Entregas() {
             <button
               type="button"
               className={SETA_DA_COLUNA}
-              aria-label="Próxima coluna"
+              aria-label="Próxima Coluna"
               disabled={visivel === colunas.length - 1}
               onClick={() => setVisivel((v) => Math.min(colunas.length - 1, v + 1))}
             >
@@ -290,7 +294,7 @@ export function Entregas() {
                   >
                     <header className="flex items-center justify-between gap-2 px-1">
                       <h2 id={`coluna-${indice}`} className="sobretitulo">
-                        {situacao}
+                        {emTitulo(situacao)}
                       </h2>
                       <span className="numeros rounded-full bg-background px-2 text-[12px] font-semibold text-muted-foreground">{daColuna.length}</span>
                     </header>

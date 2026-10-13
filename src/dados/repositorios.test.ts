@@ -51,14 +51,14 @@ describe('repositórios locais', () => {
     await expect(r.pedidos.criar({ ...novo, itens: [{ ...item, produtoId: 'saiu-do-catalogo' }] })).rejects.toThrow(ErroForaDeVenda);
     expect(await r.pedidos.listar()).toEqual([]);
     await r.produtos.salvar({ ...beef, ativo: true });
-    expect((await r.pedidos.criar({ ...novo, itens: [item] })).numero).toBe(1);
+    expect((await r.pedidos.criar({ ...novo, itens: [item] })).numero).toBe(5400);
   });
   it('numera pedidos em sequência e lista o mais novo primeiro', async () => {
     const r = criarRepositoriosLocais(memoria());
     const a = await r.pedidos.criar({ ...novo });
     const b = await r.pedidos.criar({ ...novo });
-    expect([a.numero, b.numero]).toEqual([1, 2]);
-    expect((await r.pedidos.daConta('c1')).map((p) => p.numero)).toEqual([2, 1]);
+    expect([a.numero, b.numero]).toEqual([5400, 5401]);
+    expect((await r.pedidos.daConta('c1')).map((p) => p.numero)).toEqual([5401, 5400]);
   });
   it('o número de um pedido apagado de vez nunca volta, nem depois de recarregar', async () => {
     const m = memoria();
@@ -66,7 +66,7 @@ describe('repositórios locais', () => {
     await r.pedidos.criar({ ...novo });
     const dois = await r.pedidos.criar({ ...novo });
     await r.pedidos.apagar(dois.id);
-    expect((await criarRepositoriosLocais(m).pedidos.criar({ ...novo })).numero).toBe(3);
+    expect((await criarRepositoriosLocais(m).pedidos.criar({ ...novo })).numero).toBe(5402);
   });
   it('sem contador guardado (dados antigos), o contador parte do maior número existente', async () => {
     const m = memoria();
@@ -74,8 +74,8 @@ describe('repositórios locais', () => {
     await r.pedidos.criar({ ...novo });
     await r.pedidos.criar({ ...novo });
     m.removeItem('encomendas:ultimo-numero');
-    expect((await r.pedidos.criar({ ...novo })).numero).toBe(3);
-    expect(m.getItem('encomendas:ultimo-numero')).toBe('3');
+    expect((await r.pedidos.criar({ ...novo })).numero).toBe(5402);
+    expect(m.getItem('encomendas:ultimo-numero')).toBe('5402');
   });
   it('pedido antigo com situacaoDoPedido ganha a situação da entrega ao ler', async () => {
     const m = memoria();

@@ -60,7 +60,20 @@ import {
   type Insumo,
   type Unidade,
 } from '@/dominio/insumos';
-import { MENSAGEM_AGUARDANDO_CONFIRMACAO, podeMudarEntrega, type NovoPedido, type Pedido, type SituacaoDaEntrega } from '@/dominio/pedidos';
+import {
+  MENSAGEM_AGUARDANDO_CONFIRMACAO,
+  MENSAGEM_PEDIDO_NAO_ENCONTRADO,
+  mudarSituacao,
+  podeMudarEntrega,
+  proximoNumeroDoPedido,
+  situacaoValida,
+  type MudancaEmLote,
+  type NovoPedido,
+  type Pedido,
+  type ResultadoDaMudanca,
+  type SituacaoDaEntrega,
+} from '@/dominio/pedidos';
+import { errosDoHorario, errosDoResponsavel } from '@/dominio/recebimento';
 import { estaAVenda, type Embalagem, type Produto, type Receita } from '@/dominio/produtos';
 import type { Veiculo } from '@/dominio/veiculos';
 import { EMBALAGEM_DA_PLANILHA, PRODUTOS_DA_PLANILHA, RECEITAS } from './semente';
@@ -140,6 +153,12 @@ export interface Repositorios {
     obter(id: string): Promise<Pedido | undefined>;
     criar(novo: NovoPedido): Promise<Pedido>;
     salvar(p: Pedido): Promise<void>;
+    /**
+     * Troca UMA situação (do pagamento ou da entrega) de vários pedidos de uma vez, numa gravação só, pelas mesmas
+     * regras da troca de um pedido (`mudarSituacao`). Os que a regra não deixa mudar ficam como estão e voltam com o
+     * motivo; os outros mudam mesmo assim. Devolve um resultado por pedido, na ordem recebida.
+     */
+    mudarEmLote(mudanca: MudancaEmLote): Promise<ResultadoDaMudanca[]>;
     /** Manda para a lixeira (marca `excluidoEm`); `listar`, `daConta` e `obter` continuam devolvendo o pedido. */
     excluir(id: string): Promise<void>;
     /** Tira da lixeira. */
@@ -463,10 +482,15 @@ export function criarRepositoriosLocais(armazenamento: Storage): Repositorios {
         if (novo.itens.some((i) => !aVenda(i.produtoId))) throw new ErroForaDeVenda();
         // PIX só fecha com o comprovante anexado.
         if (novo.formaDePagamento === 'pix' && !novo.comprovante?.conteudo) throw new ErroDeAcesso(MENSAGEM_PEDIDO_PIX_SEM_COMPROVANTE);
+        // O que o cliente informou sobre o recebimento é conferido de novo aqui (a tela já confere antes).
+        if (novo.horarioParaReceber !== undefined) exigir(Object.values(errosDoHorario(novo.horarioParaReceber ?? {})));
+        if (novo.responsavelPeloRecebimento !== undefined) exigir(Object.values(errosDoResponsavel(novo.responsavelPeloRecebimento ?? {})));
         const todos = pedidosSemArquivo();
-        // Contador permanente: o número de um pedido apagado de vez nunca volta. Sem contador, parte do maior número guardado.
+        // Contador permanente: o número de um pedido apagado de vez (ou na lixeira) nunca volta. Sem contador, parte do
+        // maior número guardado. Os pedidos novos começam em 5400; os que já existem ficam com o número que têm.
+        // Não há espera entre ler o contador e gravar: duas criações juntas nunca levam o mesmo número.
         const maiorGuardado = todos.reduce((maior, p) => Math.max(maior, p.numero), 0);
-        const numero = Math.max(ler<number>(CHAVES.ultimoNumero, () => 0), maiorGuardado) + 1;
+        const numero = proximoNumeroDoPedido(Math.max(ler<number>(CHAVES.ultimoNumero, () => 0), maiorGuardado));
         const pedido: Pedido = {
           ...novo,
           id: globalThis.crypto.randomUUID(),
@@ -484,6 +508,25 @@ export function criarRepositoriosLocais(armazenamento: Storage): Repositorios {
         if (guardado && guardado.situacaoDaEntrega !== p.situacaoDaEntrega && !podeMudarEntrega({ ...guardado, situacaoDoPagamento: p.situacaoDoPagamento }, p.situacaoDaEntrega))
           throw new ErroDeAcesso(MENSAGEM_AGUARDANDO_CONFIRMACAO);
         gravar(CHAVES.pedidos, guardar(todos, semArquivo(p)));
+      },
+      mudarEmLote: async (mudanca) => {
+        const { ids, campo, valor } = mudanca ?? {};
+        if (!Array.isArray(ids) || !situacaoValida(campo, valor)) throw new ErroDeAcesso('Mudança Em Lote Inválida.');
+        let todos = pedidosSemArquivo();
+        const resultados: ResultadoDaMudanca[] = [];
+        for (const id of [...new Set(ids)]) {
+          const atual = todos.find((p) => p.id === id);
+          if (!atual) {
+            resultados.push({ id: String(id), alterado: false, motivo: MENSAGEM_PEDIDO_NAO_ENCONTRADO });
+            continue;
+          }
+          const { pedido, resultado } = mudarSituacao(atual, campo, valor);
+          resultados.push(resultado);
+          if (resultado.alterado) todos = guardar(todos, pedido);
+        }
+        // uma gravação só, e só se algum pedido mudou
+        if (resultados.some((r) => r.alterado)) gravar(CHAVES.pedidos, todos);
+        return resultados;
       },
       excluir: async (id) => gravar(CHAVES.pedidos, pedidosSemArquivo().map((p) => (p.id === id ? { ...p, excluidoEm: new Date().toISOString() } : p))),
       restaurar: async (id) =>

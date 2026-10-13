@@ -5,6 +5,7 @@ import { Link, useParams } from 'react-router-dom';
 import { Alerta, Carregando } from '@/componentes/pagina';
 import { Logo } from '@/componentes/logo';
 import { Button } from '@/componentes/ui/button';
+import { LinhasDoEndereco } from '@/componentes/recebimento-do-pedido';
 import { Voltar } from '@/componentes/voltar';
 import { nomeDoVeiculo } from '@/adm/escolher-veiculo';
 import { useConfiguracao, useVeiculos } from '@/dados/consultas';
@@ -13,6 +14,8 @@ import { rotuloDaEntrega } from '@/dominio/agenda';
 import { formatarReais } from '@/dominio/dinheiro';
 import { nomeDaForma } from '@/dominio/pagamentos';
 import { numeroDoPedido, rotuloDaQuantidade } from '@/dominio/pedidos';
+import { rotuloDoHorario } from '@/dominio/recebimento';
+import { emTitulo } from '@/lib/titulo';
 
 function Parte({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
@@ -35,7 +38,7 @@ export function Comanda() {
 
   if (pedido.isLoading) return <Carregando />;
   const p = pedido.data;
-  if (!p) return <Alerta className="mt-8">Pedido não encontrado.</Alerta>;
+  if (!p) return <Alerta className="mt-8">Pedido Não Encontrado.</Alerta>;
 
   // As observações não aparecem mais (decisão da dona); o campo fica no pedido só pelos dados antigos.
   const veiculo = nomeDoVeiculo(p.veiculoId, veiculos.data);
@@ -61,7 +64,7 @@ export function Comanda() {
             Comanda <span className="numeros">{numeroDoPedido(p.numero)}</span>
           </h1>
         </header>
-        {p.entrega && <p className="numeros text-base font-semibold">{rotuloDaEntrega(p.entrega)}</p>}
+        {p.entrega && <p className="numeros text-base font-semibold">{emTitulo(rotuloDaEntrega(p.entrega))}</p>}
 
         <Parte titulo="Cliente">
           <p className="font-semibold">{p.dados.nomeCompleto}</p>
@@ -70,22 +73,31 @@ export function Comanda() {
 
         {retirada ? (
           enderecoRetirada && (
-            <Parte titulo="Retirar em">
+            <Parte titulo="Retirar Em">
               <p className="whitespace-pre-line">{enderecoRetirada}</p>
             </Parte>
           )
         ) : (
           e && (
             <Parte titulo="Endereço">
-              <p>
-                {e.logradouro}, {e.numero}
-                {e.complemento ? ` - ${e.complemento}` : ''}
-              </p>
-              <p className="text-muted-foreground">
-                {e.bairro} · {e.cidade}/{e.uf} · CEP <span className="numeros">{e.cep}</span>
-              </p>
+              <LinhasDoEndereco endereco={e} />
             </Parte>
           )
+        )}
+
+        {/* é a preferência que o cliente informou, não um horário confirmado */}
+        {p.horarioParaReceber && (
+          <Parte titulo="Horário Para Receber O Pedido">
+            <p className="numeros">
+              Preferência: <span className="font-semibold">{rotuloDoHorario(p.horarioParaReceber)}</span>
+            </p>
+          </Parte>
+        )}
+        {p.responsavelPeloRecebimento && (
+          <Parte titulo="Responsável Pelo Recebimento">
+            <p className="font-semibold">{p.responsavelPeloRecebimento.nome}</p>
+            <p className="numeros">{p.responsavelPeloRecebimento.contato}</p>
+          </Parte>
         )}
 
         <Parte titulo="Itens">
@@ -93,7 +105,7 @@ export function Comanda() {
             {p.itens.map((item) => (
               <li key={item.produtoId + item.modo} className="flex items-baseline justify-between gap-4">
                 <span className="min-w-0 font-semibold">{item.nome}</span>
-                <span className="numeros shrink-0">{rotuloDaQuantidade(item)}</span>
+                <span className="numeros shrink-0">{emTitulo(rotuloDaQuantidade(item))}</span>
               </li>
             ))}
           </ul>
@@ -102,7 +114,7 @@ export function Comanda() {
         <Parte titulo="Pagamento">
           <p className="flex items-baseline justify-between gap-4">
             <span>
-              {p.situacaoDoPagamento} · {nomeDaForma(p.formaDePagamento)}
+              {emTitulo(p.situacaoDoPagamento)} · {emTitulo(nomeDaForma(p.formaDePagamento))}
             </span>
             <span className="numeros text-base font-semibold">{formatarReais(p.total)}</span>
           </p>

@@ -47,8 +47,8 @@ describe('finalizar encomenda', () => {
     const { repos } = await preparar();
     renderizarApp('/finalizar', { repositorios: repos });
 
-    expect(await screen.findByRole('heading', { name: 'Finalizar encomenda' })).toBeInTheDocument();
-    expect(await screen.findByLabelText('Nome completo')).toHaveValue('Ana Souza');
+    expect(await screen.findByRole('heading', { name: 'Finalizar Encomenda' })).toBeInTheDocument();
+    expect(await screen.findByLabelText('Nome Completo')).toHaveValue('Ana Souza');
     expect(screen.getByLabelText('E-mail')).toHaveValue('ana@ex.com');
     await u.type(screen.getByLabelText('WhatsApp'), '11987654321');
     expect(screen.getByLabelText('WhatsApp')).toHaveValue('(11) 98765-4321');
@@ -61,50 +61,51 @@ describe('finalizar encomenda', () => {
     await u.type(screen.getByLabelText('Bairro'), 'Centro');
     await u.type(screen.getByLabelText('Cidade'), 'São Paulo');
     await u.selectOptions(screen.getByLabelText('Estado'), 'SP');
+    await u.selectOptions(screen.getByLabelText('Horário Para Receber O Pedido'), 'Manhã');
     await u.click(screen.getByRole('button', { name: 'Continuar' }));
 
     expect(await screen.findByRole('radio', { name: /PIX/ })).toHaveAttribute('aria-checked', 'true');
     // duas escolhas legítimas, sem a linha antiga "Precisa de outra forma…" e sem o campo Observações
-    const formas = screen.getByRole('radiogroup', { name: 'Forma de pagamento' });
+    const formas = screen.getByRole('radiogroup', { name: 'Forma De Pagamento' });
     expect(within(formas).getAllByRole('radio')).toHaveLength(2);
-    expect(within(formas).getByRole('radio', { name: /Outras formas de pagamento/ })).toHaveAttribute('aria-checked', 'false');
+    expect(within(formas).getByRole('radio', { name: /Outras Formas De Pagamento/ })).toHaveAttribute('aria-checked', 'false');
     expect(screen.queryByText(/Precisa de outra forma/)).toBeNull();
     expect(screen.queryByRole('link', { name: 'Fale conosco' })).toBeNull();
     expect(screen.queryByLabelText('Observações')).toBeNull();
     // com o PIX escolhido, o contato do WhatsApp só aparece se o cliente escolher "Outras formas"
-    expect(screen.queryByRole('link', { name: 'Entre em contato conosco' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Entre Em Contato Conosco' })).toBeNull();
 
     // com o PIX, o valor, a chave com "Copiar chave" e o comprovante ficam no próprio passo
     expect(screen.getByText('pix@buffet.com')).toBeInTheDocument();
-    expect(screen.getByText('Valor a pagar')).toBeInTheDocument();
-    await u.click(screen.getByRole('button', { name: 'Copiar chave' }));
+    expect(screen.getByText('Valor A Pagar')).toBeInTheDocument();
+    await u.click(screen.getByRole('button', { name: 'Copiar Chave' }));
     expect(escrever).toHaveBeenCalledWith('pix@buffet.com');
-    expect(await screen.findByText('Chave copiada')).toBeInTheDocument();
+    expect(await screen.findByText('Chave Copiada')).toBeInTheDocument();
     // sem comprovante não confirma
-    const confirmar = screen.getByRole('button', { name: 'Confirmar encomenda' });
+    const confirmar = screen.getByRole('button', { name: 'Confirmar Encomenda' });
     expect(confirmar).toBeDisabled();
-    expect(screen.getByText('Anexe o comprovante do PIX para confirmar.')).toBeInTheDocument();
+    expect(screen.getByText('Anexe O Comprovante Do PIX Para Confirmar.')).toBeInTheDocument();
     // arquivo que não serve: o erro em português e o botão continua desligado
-    await userEvent.setup({ applyAccept: false }).upload(screen.getByLabelText('Enviar comprovante'), new File(['x'], 'nota.txt', { type: 'text/plain' }));
-    expect(await screen.findByText('Envie uma foto ou PDF')).toBeInTheDocument();
+    await userEvent.setup({ applyAccept: false }).upload(screen.getByLabelText('Enviar Comprovante'), new File(['x'], 'nota.txt', { type: 'text/plain' }));
+    expect(await screen.findByText('Envie Uma Foto Ou PDF')).toBeInTheDocument();
     const grande = new File([new Uint8Array(TAMANHO_MAXIMO_DO_COMPROVANTE + 1)], 'grande.png', { type: 'image/png' });
-    await u.upload(screen.getByLabelText('Enviar comprovante'), grande);
-    expect(await screen.findByText('Arquivo maior que 2 MB')).toBeInTheDocument();
+    await u.upload(screen.getByLabelText('Enviar Comprovante'), grande);
+    expect(await screen.findByText('Arquivo Maior Que 2 MB')).toBeInTheDocument();
     expect(confirmar).toBeDisabled();
     expect(await repos.pedidos.listar()).toEqual([]);
 
     await anexarComprovanteNoFinalizar(u, 'pix.png');
-    expect(screen.queryByText('Anexe o comprovante do PIX para confirmar.')).toBeNull();
+    expect(screen.queryByText('Anexe O Comprovante Do PIX Para Confirmar.')).toBeNull();
     expect(confirmar).toBeEnabled();
     await u.click(confirmar);
 
-    expect(await screen.findByRole('heading', { name: 'Encomenda recebida!' })).toBeInTheDocument();
-    expect(screen.getByText('#0001')).toBeInTheDocument();
-    expect(screen.getAllByText('Pagamento em análise').length).toBeGreaterThan(0);
-    expect(screen.queryByText('Aguardamos a confirmação do pagamento.')).toBeNull();
-    const resumo = screen.getByRole('region', { name: 'Sua encomenda' });
+    expect(await screen.findByRole('heading', { name: 'Encomenda Recebida!' })).toBeInTheDocument();
+    expect(screen.getByText('#5400')).toBeInTheDocument();
+    expect(screen.getAllByText('Pagamento Em Análise').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Aguardamos A Confirmação Do Pagamento.')).toBeNull();
+    const resumo = screen.getByRole('region', { name: 'Sua Encomenda' });
     expect(within(resumo).getByText('Torta Mousse de Alho Poró')).toBeInTheDocument();
-    expect(within(resumo).getByText(/1 unidade/)).toBeInTheDocument();
+    expect(within(resumo).getByText(/1 Unidade/)).toBeInTheDocument();
     expect(within(resumo).getByText('Rua das Flores, 120')).toBeInTheDocument();
     const pedido = (await repos.pedidos.listar())[0];
     expect(pedido.situacaoDoPagamento).toBe('Comprovante enviado');
@@ -135,14 +136,15 @@ describe('finalizar encomenda', () => {
     await u.type(screen.getByLabelText('Bairro'), 'Centro');
     await u.type(screen.getByLabelText('Cidade'), 'São Paulo');
     await u.selectOptions(screen.getByLabelText('Estado'), 'SP');
+    await u.selectOptions(screen.getByLabelText('Horário Para Receber O Pedido'), 'Manhã');
     await u.click(screen.getByRole('button', { name: 'Continuar' }));
-    expect(await screen.findByText('Os dados de pagamento serão informados em breve.')).toBeInTheDocument();
-    expect(screen.queryByLabelText('Enviar comprovante')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Confirmar encomenda' })).toBeDisabled();
-    await u.click(screen.getByRole('radio', { name: /Outras formas de pagamento/ }));
-    expect(screen.getByRole('button', { name: 'Confirmar encomenda' })).toBeEnabled();
-    await u.click(screen.getByRole('button', { name: 'Confirmar encomenda' }));
-    expect(await screen.findByRole('heading', { name: 'Encomenda recebida!' })).toBeInTheDocument();
+    expect(await screen.findByText('Os Dados De Pagamento Serão Informados Em Breve.')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Enviar Comprovante')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Confirmar Encomenda' })).toBeDisabled();
+    await u.click(screen.getByRole('radio', { name: /Outras Formas De Pagamento/ }));
+    expect(screen.getByRole('button', { name: 'Confirmar Encomenda' })).toBeEnabled();
+    await u.click(screen.getByRole('button', { name: 'Confirmar Encomenda' }));
+    expect(await screen.findByRole('heading', { name: 'Encomenda Recebida!' })).toBeInTheDocument();
     const [pedido] = await repos.pedidos.listar();
     expect(pedido.formaDePagamento).toBe('a-combinar');
     expect(pedido.situacaoDoPagamento).toBe('Aguardando pagamento');
@@ -167,22 +169,22 @@ describe('finalizar encomenda', () => {
       endereco: { cep: '01234-567', logradouro: 'Rua A', numero: '10', complemento: 'Apto 5', bairro: 'Centro', cidade: 'São Paulo', uf: 'SP' },
     });
     renderizarApp(`/pedido/${pedido.id}/recebido`, { repositorios: repos });
-    const resumo = await screen.findByRole('region', { name: 'Sua encomenda' });
+    const resumo = await screen.findByRole('region', { name: 'Sua Encomenda' });
     const itens = within(resumo).getAllByRole('listitem');
     expect(itens).toHaveLength(2);
     expect(itens[0]).toHaveTextContent('Torta Mousse de Alho Poró');
-    expect(itens[0]).toHaveTextContent('2 unidades');
+    expect(itens[0]).toHaveTextContent('2 Unidades');
     expect(itens[0]).toHaveTextContent('R$ 200,00');
     expect(itens[1]).toHaveTextContent('Bolo de Nozes');
-    expect(itens[1]).toHaveTextContent('12 pessoas');
+    expect(itens[1]).toHaveTextContent('12 Pessoas');
     expect(itens[1]).toHaveTextContent('R$ 120,00');
     expect(within(resumo).getByText('Subtotal')).toBeInTheDocument();
-    expect(within(resumo).getByText('a combinar')).toBeInTheDocument();
-    expect(within(resumo).getByRole('heading', { name: 'Endereço de entrega' })).toBeInTheDocument();
-    expect(within(resumo).getByText('Rua A, 10 - Apto 5')).toBeInTheDocument();
+    expect(within(resumo).getByText('A Combinar')).toBeInTheDocument();
+    expect(within(resumo).getByRole('heading', { name: 'Endereço De Entrega' })).toBeInTheDocument();
+    expect(within(resumo).getByText('Rua A, 10, Apto 5')).toBeInTheDocument();
     expect(within(resumo).getByText('Centro · São Paulo/SP · CEP 01234-567')).toBeInTheDocument();
     // o quadro Pedido/Total/Forma continua acima do resumo
-    const quadro = screen.getByText('Forma de pagamento').closest('dl')!;
+    const quadro = screen.getByText('Forma De Pagamento').closest('dl')!;
     expect(quadro.compareDocumentPosition(resumo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
@@ -198,27 +200,28 @@ describe('finalizar encomenda', () => {
     await u.type(screen.getByLabelText('Bairro'), 'Centro');
     await u.type(screen.getByLabelText('Cidade'), 'São Paulo');
     await u.selectOptions(screen.getByLabelText('Estado'), 'SP');
+    await u.selectOptions(screen.getByLabelText('Horário Para Receber O Pedido'), 'Manhã');
     await u.click(screen.getByRole('button', { name: 'Continuar' }));
 
-    const outras = await screen.findByRole('radio', { name: /Outras formas de pagamento/ });
-    expect(outras).toHaveTextContent('Combine com a gente pelo WhatsApp');
+    const outras = await screen.findByRole('radio', { name: /Outras Formas De Pagamento/ });
+    expect(outras).toHaveTextContent('Combine Com A Gente Pelo WhatsApp');
     await u.click(outras);
     expect(outras).toHaveAttribute('aria-checked', 'true');
     expect(screen.getByRole('radio', { name: /PIX/ })).toHaveAttribute('aria-checked', 'false');
     expect(screen.queryByRole('alert')).toBeNull(); // sem cara de erro
-    const contato = screen.getByRole('link', { name: 'Entre em contato conosco' });
+    const contato = screen.getByRole('link', { name: 'Entre Em Contato Conosco' });
     const href = contato.getAttribute('href') ?? '';
     expect(href).toContain('https://wa.me/5511912345678');
     expect(decodeURIComponent(href)).toContain('outra forma de pagamento');
     expect(href).toContain('164%2C40');
     expect(contato).toHaveAttribute('target', '_blank');
 
-    await u.click(screen.getByRole('button', { name: 'Confirmar encomenda' }));
-    expect(await screen.findByRole('heading', { name: 'Encomenda recebida!' })).toBeInTheDocument();
-    expect(screen.getByText('A combinar (WhatsApp)')).toBeInTheDocument();
-    const contatoDoPedido = screen.getByRole('link', { name: 'Entre em contato conosco' });
-    expect(contatoDoPedido.getAttribute('href')).toContain(encodeURIComponent('#0001'));
-    expect(screen.getByText('Ou pague por PIX')).toBeInTheDocument();
+    await u.click(screen.getByRole('button', { name: 'Confirmar Encomenda' }));
+    expect(await screen.findByRole('heading', { name: 'Encomenda Recebida!' })).toBeInTheDocument();
+    expect(screen.getByText('A Combinar (WhatsApp)')).toBeInTheDocument();
+    const contatoDoPedido = screen.getByRole('link', { name: 'Entre Em Contato Conosco' });
+    expect(contatoDoPedido.getAttribute('href')).toContain(encodeURIComponent('#5400'));
+    expect(screen.getByText('Ou Pague Por PIX')).toBeInTheDocument();
     const [pedido] = await repos.pedidos.listar();
     expect(pedido.formaDePagamento).toBe('a-combinar');
     expect(pedido.situacaoDoPagamento).toBe('Aguardando pagamento');
@@ -227,13 +230,13 @@ describe('finalizar encomenda', () => {
     // recarregar a tela de encomenda recebida (sem o estado da navegação) mantém a forma e o contato primeiro
     cleanup();
     renderizarApp(`/pedido/${pedido.id}/recebido`, { repositorios: repos });
-    expect(await screen.findByText('A combinar (WhatsApp)')).toBeInTheDocument();
-    expect(screen.getByText('Ou pague por PIX')).toBeInTheDocument();
+    expect(await screen.findByText('A Combinar (WhatsApp)')).toBeInTheDocument();
+    expect(screen.getByText('Ou Pague Por PIX')).toBeInTheDocument();
     cleanup();
 
     // e o pedido do cliente mostra a forma
     renderizarApp(`/meus-pedidos/${pedido.id}`, { repositorios: repos });
-    expect(await screen.findByText('Pagamento: A combinar (WhatsApp)')).toBeInTheDocument();
+    expect(await screen.findByText('Pagamento: A Combinar (WhatsApp)')).toBeInTheDocument();
   });
 
   it('sem WhatsApp em Configurações, "Outras formas de pagamento" não aparece e o PIX segue sozinho', async () => {
@@ -248,24 +251,25 @@ describe('finalizar encomenda', () => {
     await u.type(screen.getByLabelText('Bairro'), 'Centro');
     await u.type(screen.getByLabelText('Cidade'), 'São Paulo');
     await u.selectOptions(screen.getByLabelText('Estado'), 'SP');
+    await u.selectOptions(screen.getByLabelText('Horário Para Receber O Pedido'), 'Manhã');
     await u.click(screen.getByRole('button', { name: 'Continuar' }));
 
-    const formas = await screen.findByRole('radiogroup', { name: 'Forma de pagamento' });
+    const formas = await screen.findByRole('radiogroup', { name: 'Forma De Pagamento' });
     expect(within(formas).getAllByRole('radio')).toHaveLength(1);
     expect(within(formas).getByRole('radio', { name: /PIX/ })).toHaveAttribute('aria-checked', 'true');
-    expect(screen.queryByText(/Outras formas de pagamento/)).toBeNull();
-    expect(screen.queryByRole('link', { name: 'Entre em contato conosco' })).toBeNull();
+    expect(screen.queryByText(/Outras Formas De Pagamento/)).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Entre Em Contato Conosco' })).toBeNull();
   });
 
   it('o link do WhatsApp leva o número do pedido e o valor', async () => {
     const { repos, conta } = await preparar({ sacola: false });
     const pedido = await pedidoRegistrado(repos, conta);
     renderizarApp(`/pedido/${pedido.id}/recebido`, { repositorios: repos });
-    expect(await screen.findByText('Outras formas de pagamento')).toBeInTheDocument();
-    const link = screen.getByRole('link', { name: 'Entre em contato conosco' });
+    expect(await screen.findByText('Outras Formas De Pagamento')).toBeInTheDocument();
+    const link = screen.getByRole('link', { name: 'Entre Em Contato Conosco' });
     const href = link.getAttribute('href') ?? '';
     expect(href).toContain('https://wa.me/5511912345678');
-    expect(href).toContain(encodeURIComponent('#0001'));
+    expect(href).toContain(encodeURIComponent('#5400'));
     expect(href).toContain('R%24');
     expect(href).toContain('164%2C40');
     expect(link).toHaveAttribute('target', '_blank');
@@ -278,15 +282,15 @@ describe('finalizar encomenda', () => {
     renderizarApp(`/pedido/${pedido.id}/recebido`, { repositorios: repos });
 
     const grande = new File([new Uint8Array(TAMANHO_MAXIMO_DO_COMPROVANTE + 1)], 'grande.png', { type: 'image/png' });
-    await u.upload(await screen.findByLabelText('Enviar comprovante'), grande);
-    expect(await screen.findByText('Arquivo maior que 2 MB')).toBeInTheDocument();
+    await u.upload(await screen.findByLabelText('Enviar Comprovante'), grande);
+    expect(await screen.findByText('Arquivo Maior Que 2 MB')).toBeInTheDocument();
     expect((await repos.pedidos.obter(pedido.id))?.situacaoDoPagamento).toBe('Aguardando pagamento');
 
-    await u.upload(screen.getByLabelText('Enviar comprovante'), new File(['x'], 'pix.png', { type: 'image/png' }));
-    expect(await screen.findByText(/^Pagamento em análise. Recebemos seu comprovante/)).toBeInTheDocument();
-    expect(screen.queryByText('Aguardamos a confirmação do pagamento.')).toBeNull();
+    await u.upload(screen.getByLabelText('Enviar Comprovante'), new File(['x'], 'pix.png', { type: 'image/png' }));
+    expect(await screen.findByText(/^Pagamento Em Análise. Recebemos Seu Comprovante/)).toBeInTheDocument();
+    expect(screen.queryByText('Aguardamos A Confirmação Do Pagamento.')).toBeNull();
     expect(screen.getByText('pix.png')).toBeInTheDocument();
-    expect(screen.getByLabelText('Trocar arquivo')).toBeInTheDocument();
+    expect(screen.getByLabelText('Trocar Arquivo')).toBeInTheDocument();
     const salvo = await repos.pedidos.obter(pedido.id);
     expect(salvo?.situacaoDoPagamento).toBe('Comprovante enviado');
     expect(salvo?.situacaoDaEntrega).toBe('A preparar');
@@ -298,11 +302,11 @@ describe('finalizar encomenda', () => {
     const { repos, conta } = await preparar({ sacola: false });
     const pedido = await pedidoRegistrado(repos, conta);
     renderizarApp(`/pedido/${pedido.id}/recebido`, { repositorios: repos });
-    const campo = await screen.findByLabelText('Enviar comprovante');
+    const campo = await screen.findByLabelText('Enviar Comprovante');
     const mexido = { ...pedido, situacaoDoPagamento: 'Confirmado', situacaoDaEntrega: 'Em preparação' } as Pedido;
     await repos.pedidos.salvar(mexido);
     await u.upload(campo, new File(['x'], 'pix.png', { type: 'image/png' }));
-    expect(await screen.findByText('O pagamento deste pedido já foi confirmado.')).toBeInTheDocument();
+    expect(await screen.findByText('O Pagamento Deste Pedido Já Foi Confirmado.')).toBeInTheDocument();
     expect(await repos.pedidos.obter(pedido.id)).toEqual(mexido);
   });
 
@@ -311,14 +315,14 @@ describe('finalizar encomenda', () => {
     const { repos, conta } = await preparar({ sacola: false });
     const pedido = await pedidoRegistrado(repos, conta);
     renderizarApp(`/pedido/${pedido.id}/recebido`, { repositorios: repos });
-    const campo = await screen.findByLabelText('Enviar comprovante');
+    const campo = await screen.findByLabelText('Enviar Comprovante');
     const setItem = Storage.prototype.setItem;
     const espiao = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, k: string, v: string) {
       if (k.startsWith('encomendas:comprovante:')) throw new DOMException('cheio', 'QuotaExceededError');
       setItem.call(this, k, v);
     });
     await u.upload(campo, new File(['x'], 'pix.png', { type: 'image/png' }));
-    expect(await screen.findByText('Sem espaço no navegador para guardar o arquivo. Tente uma imagem menor.')).toBeInTheDocument();
+    expect(await screen.findByText('Sem Espaço No Navegador Para Guardar O Arquivo. Tente Uma Imagem Menor.')).toBeInTheDocument();
     espiao.mockRestore();
   });
 
@@ -326,21 +330,21 @@ describe('finalizar encomenda', () => {
     const { repos, conta } = await preparar({ sacola: false, configuracao: { chavePix: '', whatsapp: '' } });
     const pedido = await pedidoRegistrado(repos, conta);
     renderizarApp(`/pedido/${pedido.id}/recebido`, { repositorios: repos });
-    expect(await screen.findByText('Os dados de pagamento serão informados em breve.')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Copiar chave' })).toBeNull();
+    expect(await screen.findByText('Os Dados De Pagamento Serão Informados Em Breve.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Copiar Chave' })).toBeNull();
     // sem WhatsApp, "Outras formas de pagamento" não aparece
-    expect(screen.queryByText('Outras formas de pagamento')).toBeNull();
-    expect(screen.queryByRole('link', { name: 'Entre em contato conosco' })).toBeNull();
-    expect(screen.queryByLabelText('Enviar comprovante')).toBeNull();
+    expect(screen.queryByText('Outras Formas De Pagamento')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Entre Em Contato Conosco' })).toBeNull();
+    expect(screen.queryByLabelText('Enviar Comprovante')).toBeNull();
   });
 
   it('campos obrigatórios bloqueiam o avanço', async () => {
     const u = userEvent.setup();
     const { repos } = await preparar();
     renderizarApp('/finalizar', { repositorios: repos });
-    await screen.findByLabelText('Nome completo');
+    await screen.findByLabelText('Nome Completo');
     await u.click(screen.getByRole('button', { name: 'Continuar' }));
-    expect(screen.getByText('WhatsApp com DDD')).toBeInTheDocument();
+    expect(screen.getByText('WhatsApp Com DDD')).toBeInTheDocument();
     expect(screen.queryByLabelText('CEP')).toBeNull();
   });
 
@@ -356,8 +360,8 @@ describe('finalizar encomenda', () => {
       ]),
     );
     renderizarApp('/finalizar', { repositorios: repos });
-    expect(await screen.findByText('Alguns itens esgotaram e saíram da sacola.')).toBeInTheDocument();
-    expect(await screen.findByLabelText('Nome completo')).toBeInTheDocument();
+    expect(await screen.findByText('Alguns Itens Esgotaram E Saíram Da Sacola.')).toBeInTheDocument();
+    expect(await screen.findByLabelText('Nome Completo')).toBeInTheDocument();
     expect(JSON.parse(localStorage.getItem('encomendas:sacola') ?? '[]')).toEqual([{ produtoId: TORTA, modo: 'unidades', quantidade: 1 }]);
   });
 
@@ -367,8 +371,8 @@ describe('finalizar encomenda', () => {
     const torta = (await repos.produtos.listar()).find((p) => p.id === TORTA)!;
     await repos.produtos.salvar({ ...torta, ativo: false });
     renderizarApp('/finalizar', { repositorios: repos });
-    expect(await screen.findByText('Alguns itens esgotaram e saíram da sacola.')).toBeInTheDocument();
-    await u.click(screen.getByRole('link', { name: 'Voltar à loja' }));
+    expect(await screen.findByText('Alguns Itens Esgotaram E Saíram Da Sacola.')).toBeInTheDocument();
+    await u.click(screen.getByRole('link', { name: 'Voltar À Loja' }));
     expect(await screen.findByRole('heading', { name: 'Produtos', level: 1 })).toBeInTheDocument();
   });
 

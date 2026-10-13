@@ -35,34 +35,34 @@ describe('acompanhar pelo link', () => {
   it('abre sem conta e mostra número, linha do tempo, pagamento, entrega e só o primeiro nome', async () => {
     const { repos, pedido } = await preparar('Pronto');
     renderizarApp(`/acompanhar/${pedido.id}`, { repositorios: repos });
-    expect(await screen.findByRole('heading', { name: /#0001/ }, { timeout: 3000 })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /#5400/ }, { timeout: 3000 })).toBeInTheDocument();
     expect(screen.getByText(/Olá, Ana/)).toBeInTheDocument();
     expect(screen.queryByText(/Souza/)).toBeNull();
     expect(screen.queryByText(/Maria/)).toBeNull();
     expect(screen.queryByText(/ana@ex.com/)).toBeNull();
     expect(screen.queryByText(/98765/)).toBeNull();
     expect(screen.queryByText(/Rua A/)).toBeNull();
-    expect(screen.getByText('Pagamento confirmado — em preparo')).toBeInTheDocument();
+    expect(screen.getByText('Pagamento Confirmado, Em Preparo')).toBeInTheDocument();
     expect(screen.getByText(/^Entrega · .*23\/12 · 10:00$/)).toBeInTheDocument();
 
-    const linha = screen.getByRole('list', { name: 'Andamento da entrega' });
+    const linha = screen.getByRole('list', { name: 'Andamento Da Entrega' });
     expect(within(linha).getAllByRole('listitem')).toHaveLength(5);
-    expect(etapa('A preparar')).toHaveAccessibleName('A preparar: feito');
-    expect(etapa('Em preparação')).toHaveAccessibleName('Em preparação: feito');
-    expect(etapa('Pronto')).toHaveAccessibleName('Pronto: etapa atual');
+    expect(etapa('A Preparar')).toHaveAccessibleName('A Preparar: Feito');
+    expect(etapa('Em Preparação')).toHaveAccessibleName('Em Preparação: Feito');
+    expect(etapa('Pronto')).toHaveAccessibleName('Pronto: Etapa Atual');
     expect(etapa('Pronto')).toHaveAttribute('aria-current', 'step');
-    expect(etapa('Em transporte')).toHaveAccessibleName('Em transporte: a seguir');
-    expect(etapa('Entregue')).toHaveAccessibleName('Entregue: a seguir');
+    expect(etapa('Em Transporte')).toHaveAccessibleName('Em Transporte: A Seguir');
+    expect(etapa('Entregue')).toHaveAccessibleName('Entregue: A Seguir');
   });
 
   it('pedido na lixeira ou inexistente: "Pedido não encontrado."', async () => {
     const { repos, pedido } = await preparar();
     await repos.pedidos.excluir(pedido.id);
     const { unmount } = renderizarApp(`/acompanhar/${pedido.id}`, { repositorios: repos });
-    expect(await screen.findByText('Pedido não encontrado.')).toBeInTheDocument();
+    expect(await screen.findByText('Pedido Não Encontrado.')).toBeInTheDocument();
     unmount();
     renderizarApp('/acompanhar/nao-existe', { repositorios: repos });
-    expect(await screen.findByText('Pedido não encontrado.')).toBeInTheDocument();
+    expect(await screen.findByText('Pedido Não Encontrado.')).toBeInTheDocument();
   });
 
   it('a confirmação e o pedido do cliente não têm mais "Copiar link de acompanhamento"; "Acompanhar encomenda" continua', async () => {
@@ -70,11 +70,11 @@ describe('acompanhar pelo link', () => {
     localStorage.setItem('encomendas:sessao-cliente', conta.id);
     for (const rota of [`/pedido/${pedido.id}/recebido`, `/meus-pedidos/${pedido.id}`]) {
       const { unmount } = renderizarApp(rota, { repositorios: repos });
-      expect(await screen.findByRole('link', { name: 'Acompanhar encomenda' }, { timeout: 3000 })).toHaveAttribute('href', `/acompanhar/${pedido.id}`);
+      expect(await screen.findByRole('link', { name: 'Acompanhar Encomenda' }, { timeout: 3000 })).toHaveAttribute('href', `/acompanhar/${pedido.id}`);
       expect(screen.queryByRole('button', { name: /Copiar link/ })).toBeNull();
       unmount();
     }
     renderizarApp(`/pedido/${pedido.id}/recebido`, { repositorios: repos });
-    expect(await screen.findByRole('link', { name: 'Ver meus pedidos' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Ver Meus Pedidos' })).toBeInTheDocument();
   });
 });

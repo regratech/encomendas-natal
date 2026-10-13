@@ -8,8 +8,8 @@ import { COMPROVANTE_DE_TESTE } from '../../testes/comprovante';
 
 const TORTA = 'torta-mousse-de-alho-poro'; // 1 unidade = R$ 164,40 (planilha)
 const BEEF = 'beef-wellington';
-const AVISO = 'Alguns itens não estão mais à venda.';
-const AVISO_ANTIGO = 'Alguns itens antigos não puderam ser repetidos.';
+const AVISO = 'Alguns Itens Não Estão Mais À Venda.';
+const AVISO_ANTIGO = 'Alguns Itens Antigos Não Puderam Ser Repetidos.';
 
 async function preparar() {
   const repos = criarRepositoriosLocais(localStorage);
@@ -52,7 +52,7 @@ describe('repetir encomenda', () => {
     await criarPedido(repos, conta, [item(TORTA, 'unidades', 2), item(BEEF, 'pessoas', 10)]);
     localStorage.setItem('encomendas:sacola', JSON.stringify([{ produtoId: TORTA, modo: 'unidades', quantidade: 1 }]));
     renderizarApp('/meus-pedidos', { repositorios: repos });
-    await u.click(await screen.findByRole('button', { name: 'Repetir encomenda' }, { timeout: 3000 }));
+    await u.click(await screen.findByRole('button', { name: 'Repetir Encomenda' }, { timeout: 3000 }));
 
     const painel = await screen.findByRole('dialog', { name: 'Sua encomenda' });
     expect(within(painel).getByText('Torta Mousse de Alho Poró')).toBeInTheDocument();
@@ -73,7 +73,7 @@ describe('repetir encomenda', () => {
     await repos.pedidos.salvar(pedido);
     await repos.produtos.salvar({ ...beef, ativo: false }); // esgotou depois do pedido
     renderizarApp(`/meus-pedidos/${pedido.id}`, { repositorios: repos });
-    await u.click(await screen.findByRole('button', { name: 'Repetir encomenda' }, { timeout: 3000 }));
+    await u.click(await screen.findByRole('button', { name: 'Repetir Encomenda' }, { timeout: 3000 }));
 
     const painel = await screen.findByRole('dialog', { name: 'Sua encomenda' });
     expect(within(painel).getByText(/1 unidade — R\$\s*164,40/)).toBeInTheDocument();
@@ -86,7 +86,7 @@ describe('repetir encomenda', () => {
     const { repos, conta } = await preparar();
     const pedido = await criarPedido(repos, conta, [item(BEEF, 'pessoas', 10)]);
     renderizarApp(`/meus-pedidos/${pedido.id}`, { repositorios: repos });
-    await u.click(await screen.findByRole('button', { name: 'Repetir encomenda' }, { timeout: 3000 }));
+    await u.click(await screen.findByRole('button', { name: 'Repetir Encomenda' }, { timeout: 3000 }));
     expect(await screen.findByText(AVISO_ANTIGO)).toBeInTheDocument();
     expect(screen.queryByText(AVISO)).toBeNull();
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -98,7 +98,7 @@ describe('repetir encomenda', () => {
     const { repos, conta } = await preparar();
     await criarPedido(repos, conta, [item(TORTA, 'unidades', 1)]);
     renderizarApp('/meus-pedidos', { repositorios: repos });
-    await u.click(await screen.findByRole('button', { name: 'Repetir encomenda' }, { timeout: 3000 }));
+    await u.click(await screen.findByRole('button', { name: 'Repetir Encomenda' }, { timeout: 3000 }));
     await screen.findByRole('dialog', { name: 'Sua encomenda' });
     expect(screen.queryByText(AVISO)).toBeNull();
   });

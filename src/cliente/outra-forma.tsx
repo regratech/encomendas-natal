@@ -16,7 +16,7 @@ export function BotaoDeContato({ link, className }: { link: string; className?: 
   return (
     <a href={link} target="_blank" rel="noopener" className={cn(buttonVariants({ variant: 'outline' }), 'w-full sm:w-auto', className)}>
       <MessageCircle aria-hidden />
-      Entre em contato conosco
+      Entre Em Contato Conosco
     </a>
   );
 }
@@ -25,12 +25,12 @@ export function BotaoDeContato({ link, className }: { link: string; className?: 
  * Bloco "Outras formas de pagamento": explica que se combina pelo WhatsApp e traz o botão de contato. Uma opção como o
  * PIX, sem cara de erro.
  */
-export function OutrasFormas({ link, titulo = 'Outras formas de pagamento', className }: { link: string; titulo?: string; className?: string }) {
+export function OutrasFormas({ link, titulo = 'Outras Formas De Pagamento', className }: { link: string; titulo?: string; className?: string }) {
   return (
     <div className={cn('grid gap-3', className)}>
       <div>
         <p className="font-semibold">{titulo}</p>
-        <p className="mt-0.5 text-sm text-muted-foreground">Combine com a gente pelo WhatsApp.</p>
+        <p className="mt-0.5 text-sm text-muted-foreground">Combine Com A Gente Pelo WhatsApp.</p>
       </div>
       <BotaoDeContato link={link} className="sm:justify-self-start" />
     </div>

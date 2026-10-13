@@ -26,6 +26,7 @@ async function irAtePagamento(u: ReturnType<typeof userEvent.setup>) {
   await u.type(screen.getByLabelText('Bairro'), 'Centro');
   await u.type(screen.getByLabelText('Cidade'), 'São Paulo');
   await u.selectOptions(screen.getByLabelText('Estado'), 'SP');
+  await u.selectOptions(screen.getByLabelText('Horário Para Receber O Pedido'), 'Manhã');
   await u.click(screen.getByRole('button', { name: 'Continuar' }));
 }
 
@@ -42,13 +43,13 @@ describe('observações do pedido (campo retirado)', () => {
     const { repos } = await preparar();
     renderizarApp('/finalizar', { repositorios: repos });
     await irAtePagamento(u);
-    await screen.findByRole('button', { name: 'Confirmar encomenda' });
+    await screen.findByRole('button', { name: 'Confirmar Encomenda' });
     expect(screen.queryByLabelText('Observações')).toBeNull();
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(screen.queryByPlaceholderText('Ex.: sem castanhas')).toBeNull();
     await anexarComprovanteNoFinalizar(u);
-    await u.click(screen.getByRole('button', { name: 'Confirmar encomenda' }));
-    expect(await screen.findByRole('heading', { name: 'Encomenda recebida!' })).toBeInTheDocument();
+    await u.click(screen.getByRole('button', { name: 'Confirmar Encomenda' }));
+    expect(await screen.findByRole('heading', { name: 'Encomenda Recebida!' })).toBeInTheDocument();
     expect(screen.queryByText('Observações')).toBeNull();
     const pedido = (await repos.pedidos.listar())[0];
     expect('observacoes' in pedido).toBe(false);
@@ -70,12 +71,12 @@ describe('observações do pedido (campo retirado)', () => {
     });
     expect((await repos.pedidos.obter(pedido.id))?.observacoes).toBe('sem castanhas, por favor'); // o dado antigo fica guardado
     const { unmount } = renderizarApp(`/pedido/${pedido.id}/recebido`, { repositorios: repos });
-    expect(await screen.findByRole('heading', { name: 'Encomenda recebida!' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Encomenda Recebida!' })).toBeInTheDocument();
     expect(screen.queryByText('sem castanhas, por favor')).toBeNull();
     expect(screen.queryByText('Observações')).toBeNull();
     unmount();
     renderizarApp(`/meus-pedidos/${pedido.id}`, { repositorios: repos });
-    expect(await screen.findByRole('heading', { name: /#0001/ })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /#5400/ })).toBeInTheDocument();
     expect(screen.queryByText('sem castanhas, por favor')).toBeNull();
     expect(screen.queryByText('Observações')).toBeNull();
   });

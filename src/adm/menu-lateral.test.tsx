@@ -163,7 +163,7 @@ describe('Voltar', () => {
       dados: { nomeCompleto: 'Ana Souza', email: 'ana@ex.com', whatsapp: '(11) 98765-4321' },
     });
     renderizarApp('/adm/entregas', { repositorios: repos });
-    await u.click(await screen.findByRole('link', { name: '#0001' }));
+    await u.click(await screen.findByRole('link', { name: '#5400' }));
     const voltarDoPedido = await screen.findByRole('link', { name: 'Voltar' });
     expect(voltarDoPedido).toHaveAttribute('href', '/adm/pedidos');
     await u.click(voltarDoPedido);

@@ -12,6 +12,8 @@ export interface Endereco {
   bairro: string;
   cidade: string;
   uf: string;
+  /** Ponto de referência (opcional); endereços antigos não têm. */
+  referencia?: string;
 }
 
 export const UFS: readonly string[] = [
