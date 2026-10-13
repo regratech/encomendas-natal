@@ -7,6 +7,7 @@ const PREFIXO = 'encomendas:';
 const SO_DO_NAVEGADOR = new Set([
   'encomendas:sessao-cliente',
   'encomendas:sessao-adm',
+  'encomendas:sessao-equipe',
   'encomendas:sacola',
   'encomendas:menu-recolhido',
 ]);

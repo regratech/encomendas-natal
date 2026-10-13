@@ -18,12 +18,12 @@ async function entrarNoAdm(u: Usuario) {
 const menu = () => within(screen.getAllByRole('navigation', { name: 'Áreas Da Administração' })[0]);
 
 describe('ADM: menu lateral', () => {
-  it('grupos Pedidos, Produção, Cardápio e Estoque, e os links Relatório e Configurações; sem Agenda, Veículos nem Pagamento', async () => {
+  it('grupos Pedidos, Produção, Estoque e Cardápio, e os links Cozinha, Relatório, Usuários E Acessos e Configurações; sem Agenda, Veículos nem Pagamento', async () => {
     const u = userEvent.setup();
     renderizarApp('/adm/pedidos');
     await entrarNoAdm(u);
     await screen.findByRole('heading', { name: 'Todos Os Pedidos', level: 1 });
-    expect(menu().getAllByRole('button').map((b) => b.textContent)).toEqual(['Pedidos', 'Produção', 'Cardápio', 'Estoque']);
+    expect(menu().getAllByRole('button').map((b) => b.textContent)).toEqual(['Pedidos', 'Produção', 'Estoque', 'Cardápio']);
     expect(menu().getByRole('link', { name: 'Relatório' })).toHaveAttribute('href', '/adm/relatorio');
     expect(menu().getByRole('link', { name: 'Configurações' })).toHaveAttribute('href', '/adm/configuracoes');
     for (const fora of [/Agenda/, /Veículos/, /Pagamento/]) expect(menu().queryByRole('link', { name: fora })).toBeNull();
@@ -31,7 +31,7 @@ describe('ADM: menu lateral', () => {
     // o grupo da página atual vem aberto, com o item destacado; os outros fechados
     expect(menu().getByRole('button', { name: 'Pedidos' })).toHaveAttribute('aria-expanded', 'true');
     expect(menu().getByRole('button', { name: 'Cardápio' })).toHaveAttribute('aria-expanded', 'false');
-    expect(menu().getAllByRole('link').map((l) => l.textContent)).toEqual(['Todos Os Pedidos', 'Entregas', 'Cozinha', 'Relatório', 'Configurações']);
+    expect(menu().getAllByRole('link').map((l) => l.textContent)).toEqual(['Todos Os Pedidos', 'Entregas', 'Cozinha', 'Relatório', 'Usuários E Acessos', 'Configurações']);
     expect(menu().getByRole('link', { name: 'Todos Os Pedidos' })).toHaveAttribute('aria-current', 'page');
 
     // abrir Cardápio mostra Produtos, Receitas e Embalagens; Produção leva a Ingredientes e Lista De Compras

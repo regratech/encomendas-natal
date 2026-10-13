@@ -78,6 +78,7 @@ import { errosDoProduto, lerDataUrl, novoProduto, type DadosDoProdutoNovo } from
 import { estaAVenda, PREFIXO_DAS_MIDIAS, type Embalagem, type Fornecedor, type Midia, type Produto, type Receita } from '@/dominio/produtos';
 import type { Veiculo } from '@/dominio/veiculos';
 import { criarRepositoriosDaCozinha, type RepositoriosDaCozinha } from './repositorios-cozinha';
+import { criarRepositoriosDeEntregas, type AtribuirEntrega, type RepositoriosDeEntregas } from './repositorios-entregas';
 import { EMBALAGEM_DA_PLANILHA, PRODUTOS_DA_PLANILHA, RECEITAS } from './semente';
 
 /**
@@ -129,9 +130,10 @@ export class ErroForaDeVenda extends Error {
 
 /**
  * Tudo assíncrono para trocar o armazenamento do navegador por uma API sem mexer nas telas.
- * As tarefas de produção e a equipe da cozinha (`tarefas`, `equipeDaCozinha`) ficam em `repositorios-cozinha.ts`.
+ * As tarefas de produção e a equipe da cozinha (`tarefas`, `equipeDaCozinha`) ficam em `repositorios-cozinha.ts`; os
+ * usuários (as contas de acesso), o acesso do entregador e o contato do buffet vêm de `repositorios-entregas.ts`.
  */
-export interface Repositorios extends RepositoriosDaCozinha {
+export interface Repositorios extends RepositoriosDaCozinha, RepositoriosDeEntregas {
   // Quando isto virar API, o cliente deve receber uma visão sem custo, percentualVenda e valores de embalagem.
   produtos: {
     listar(): Promise<Produto[]>;
@@ -195,6 +197,8 @@ export interface Repositorios extends RepositoriosDaCozinha {
      * motivo; os outros mudam mesmo assim. Devolve um resultado por pedido, na ordem recebida.
      */
     mudarEmLote(mudanca: MudancaEmLote): Promise<ResultadoDaMudanca[]>;
+    /** Guarda quem leva a entrega (entregador, aplicativo, carro ou moto do buffet); ver `repositorios-entregas.ts`. */
+    atribuirEntrega: AtribuirEntrega;
     /** Manda para a lixeira (marca `excluidoEm`); `listar`, `daConta` e `obter` continuam devolvendo o pedido. */
     excluir(id: string): Promise<void>;
     /** Tira da lixeira. */
@@ -421,7 +425,19 @@ export function criarRepositoriosLocais(armazenamento: Storage): Repositorios {
     return movimentacao;
   }
 
-  return {
+  // usuários (contas de acesso), atribuição das entregas e acesso do entregador (a troca de situação passa pelo `mudarEmLote` de sempre)
+  const entregas = criarRepositoriosDeEntregas({
+    ler,
+    gravar,
+    pedidos: pedidosSemArquivo,
+    gravarPedidos: (todos) => gravar(CHAVES.pedidos, todos),
+    veiculos,
+    mudarEmLote: (mudanca) => repositorios.pedidos.mudarEmLote(mudanca),
+  });
+  const { atribuirEntrega, ...gruposDeEntregas } = entregas;
+
+  const repositorios: Repositorios = {
+    ...gruposDeEntregas,
     ...criarRepositoriosDaCozinha({ ler, gravar, pedidos: pedidosSemArquivo, produtos, cadastro, movimentacoes, lancar }),
     produtos: {
       listar: async () => produtos(),
@@ -615,6 +631,7 @@ export function criarRepositoriosLocais(armazenamento: Storage): Repositorios {
         if (resultados.some((r) => r.alterado)) gravar(CHAVES.pedidos, todos);
         return resultados;
       },
+      atribuirEntrega,
       excluir: async (id) => gravar(CHAVES.pedidos, pedidosSemArquivo().map((p) => (p.id === id ? { ...p, excluidoEm: new Date().toISOString() } : p))),
       restaurar: async (id) =>
         gravar(
@@ -751,4 +768,5 @@ export function criarRepositoriosLocais(armazenamento: Storage): Repositorios {
       },
     },
   };
+  return repositorios;
 }

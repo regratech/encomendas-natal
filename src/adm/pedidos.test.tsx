@@ -40,9 +40,9 @@ async function entrarNoAdm(u: ReturnType<typeof userEvent.setup>) {
 afterEach(() => vi.restoreAllMocks());
 
 describe('ADM: acesso, painel e pedidos', () => {
-  it('sem sessão, qualquer tela do ADM mostra o formulário "Acesso administrativo"', async () => {
+  it('sem sessão, qualquer tela do ADM mostra o formulário "Acesso Administrativo"', async () => {
     renderizarApp('/adm/pedidos');
-    expect(await screen.findByRole('heading', { name: 'Acesso administrativo' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Acesso Administrativo' })).toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'Áreas Da Administração' })).not.toBeInTheDocument();
     expect(screen.getAllByAltText('Regra 3')).toHaveLength(1); // só a do topo; a de cima do cartão é decorativa
   });
@@ -54,7 +54,7 @@ describe('ADM: acesso, painel e pedidos', () => {
     await u.type(await screen.findByLabelText('E-mail'), ACESSO_ADM.email);
     await u.type(screen.getByLabelText('Senha'), 'errada');
     await u.click(screen.getByRole('button', { name: 'Entrar' }));
-    expect(await screen.findByText('E-mail ou senha incorretos.')).toBeInTheDocument();
+    expect(await screen.findByText('E-mail, Usuário Ou Senha Incorretos.')).toBeInTheDocument();
 
     await u.clear(screen.getByLabelText('Senha'));
     await u.type(screen.getByLabelText('Senha'), ACESSO_ADM.senha);
@@ -360,7 +360,7 @@ describe('ADM: acesso, painel e pedidos', () => {
     await entrarNoAdm(u);
     await screen.findByRole('link', { name: /#5400/ });
     await u.click(screen.getByRole('button', { name: 'Sair' }));
-    expect(await screen.findByRole('heading', { name: 'Acesso administrativo' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Acesso Administrativo' })).toBeInTheDocument();
   });
 });
 

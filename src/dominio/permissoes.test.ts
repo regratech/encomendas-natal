@@ -3,15 +3,42 @@ import { MENU_DO_ADM } from '@/adm/menu-lateral';
 import { areaDoCaminho, AREAS, AREAS_DO_PERFIL, ehPerfil, PERFIS, podeAbrirCaminho, podeAcessar, type Area } from './permissoes';
 
 describe('permissões por perfil', () => {
-  it('hoje só existe o administrador, e ele acessa todas as áreas', () => {
-    expect(PERFIS).toEqual(['adm']);
-    for (const area of Object.keys(AREAS) as Area[]) expect(podeAcessar('adm', area), area).toBe(true);
-    expect(AREAS_DO_PERFIL.adm).toEqual(Object.keys(AREAS));
+  it('os perfis são o administrador, o entregador e a cozinha; o administrador acessa todo o ADM', () => {
+    expect(PERFIS).toEqual(['adm', 'entregador', 'cozinha']);
+    const doAdm = (Object.keys(AREAS) as Area[]).filter((a) => AREAS[a].startsWith('/adm/'));
+    for (const area of doAdm) expect(podeAcessar('adm', area), area).toBe(true);
+    expect(AREAS_DO_PERFIL.adm).toEqual(doAdm);
+    // a tela do entregador é só de quem tem entregas atribuídas
+    expect(podeAcessar('adm', 'entregas-do-entregador')).toBe(false);
+  });
+  it('o entregador só abre a tela própria dele (fora do ADM); nada do ADM', () => {
+    expect(AREAS['entregas-do-entregador']).toBe('/entregador');
+    expect(AREAS_DO_PERFIL.entregador).toEqual(['entregas-do-entregador']);
+    expect(podeAbrirCaminho('entregador', '/entregador')).toBe(true);
+    for (const area of Object.keys(AREAS) as Area[]) if (area !== 'entregas-do-entregador') expect(podeAcessar('entregador', area), area).toBe(false);
+    expect(podeAbrirCaminho('entregador', '/adm/entregas')).toBe(false);
+  });
+  it('a cozinha só abre a área da cozinha; nada de pedidos, entregas, usuários, relatório ou configurações', () => {
+    expect(ehPerfil('cozinha')).toBe(true);
+    expect(AREAS.cozinha).toBe('/adm/cozinha');
+    expect(AREAS_DO_PERFIL.cozinha).toEqual(['cozinha']);
+    expect(podeAbrirCaminho('cozinha', '/adm/cozinha')).toBe(true);
+    for (const area of Object.keys(AREAS) as Area[]) if (area !== 'cozinha') expect(podeAcessar('cozinha', area), area).toBe(false);
+    expect(podeAbrirCaminho('cozinha', '/adm/usuarios')).toBe(false);
+  });
+  it('Usuários E Acessos é uma área só do administrador, em /adm/usuarios', () => {
+    expect(AREAS.usuarios).toBe('/adm/usuarios');
+    expect(podeAcessar('adm', 'usuarios')).toBe(true);
+    expect(podeAcessar('entregador', 'usuarios')).toBe(false);
+    expect(areaDoCaminho('/adm/equipe')).toBeNull();
+  });
+  it('o menu lateral segue a ordem combinada', () => {
+    expect(MENU_DO_ADM.map((g) => g.nome)).toEqual(['Pedidos', 'Produção', 'Cozinha', 'Estoque', 'Cardápio', 'Relatório', 'Usuários E Acessos', 'Configurações']);
   });
   it('perfil desconhecido não acessa nada', () => {
-    expect(ehPerfil('cozinha')).toBe(false);
-    expect(podeAcessar('cozinha', 'pedidos')).toBe(false);
-    expect(podeAbrirCaminho('entregador', '/adm/entregas')).toBe(false);
+    expect(ehPerfil('funcionario')).toBe(false);
+    expect(podeAcessar('funcionario', 'pedidos')).toBe(false);
+    expect(podeAbrirCaminho('visitante', '/adm/entregas')).toBe(false);
   });
   it('descobre a área pelo caminho', () => {
     expect(areaDoCaminho('/adm/pedidos')).toBe('pedidos');

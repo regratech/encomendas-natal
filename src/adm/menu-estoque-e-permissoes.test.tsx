@@ -43,9 +43,11 @@ describe('ADM: grupo Estoque no menu lateral', () => {
 });
 
 describe('ADM: o que cada perfil vê sai de permissoes.ts (menu e rotas)', () => {
-  it('o administrador vê o menu inteiro; perfil desconhecido não vê nada', () => {
+  it('o administrador vê o menu inteiro; a cozinha só vê a Cozinha; o entregador e um perfil desconhecido não veem nada', async () => {
     expect(menuDoPerfil('adm')).toEqual(MENU_DO_ADM);
-    expect(menuDoPerfil('cozinha')).toEqual([]);
+    expect(menuDoPerfil('cozinha').map((g) => g.nome)).toEqual(['Cozinha']);
+    expect(menuDoPerfil('entregador')).toEqual([]);
+    expect(menuDoPerfil('funcionario')).toEqual([]);
   });
 
   it('área que o perfil não acessa some do menu (o grupo vazio também) e a rota leva à primeira área permitida', async () => {
@@ -53,7 +55,7 @@ describe('ADM: o que cada perfil vê sai de permissoes.ts (menu e rotas)', () =>
     const semAcesso: permissoes.Area[] = ['pedidos', 'insumos', 'preparos', 'movimentacoes'];
     vi.spyOn(permissoes, 'podeAcessar').mockImplementation((_perfil, area) => !semAcesso.includes(area));
 
-    expect(menuDoPerfil('adm').map((g) => g.nome)).toEqual(['Pedidos', 'Produção', 'Cozinha', 'Cardápio', 'Relatório', 'Configurações']);
+    expect(menuDoPerfil('adm').map((g) => g.nome)).toEqual(['Pedidos', 'Produção', 'Cozinha', 'Cardápio', 'Relatório', 'Usuários E Acessos', 'Configurações']);
     expect(menuDoPerfil('adm')[0].itens?.map((i) => i.nome)).toEqual(['Entregas']);
 
     const { unmount } = await abrirNoAdm('/adm/insumos');

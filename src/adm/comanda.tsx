@@ -9,8 +9,10 @@ import { LinhasDoEndereco } from '@/componentes/recebimento-do-pedido';
 import { Voltar } from '@/componentes/voltar';
 import { nomeDoVeiculo } from '@/adm/escolher-veiculo';
 import { useConfiguracao, useVeiculos } from '@/dados/consultas';
+import { useUsuarios } from '@/dados/consultas-entregas';
 import { useRepositorios } from '@/dados/contexto';
 import { rotuloDaEntrega } from '@/dominio/agenda';
+import { rotuloDaAtribuicao } from '@/dominio/atribuicao';
 import { formatarReais } from '@/dominio/dinheiro';
 import { nomeDaForma } from '@/dominio/pagamentos';
 import { numeroDoPedido, rotuloDaQuantidade } from '@/dominio/pedidos';
@@ -35,13 +37,16 @@ export function Comanda() {
   const pedido = useQuery({ queryKey: ['pedido', id], queryFn: async () => (await pedidos.obter(id)) ?? null });
   const configuracao = useConfiguracao();
   const veiculos = useVeiculos();
+  const equipe = useUsuarios();
 
   if (pedido.isLoading) return <Carregando />;
   const p = pedido.data;
   if (!p) return <Alerta className="mt-8">Pedido Não Encontrado.</Alerta>;
 
   // As observações não aparecem mais (decisão da dona); o campo fica no pedido só pelos dados antigos.
-  const veiculo = nomeDoVeiculo(p.veiculoId, veiculos.data);
+  // Com a entrega atribuída, "Quem Leva" já diz o veículo; o pedido de antes (só com veículo) continua como era.
+  const quemLeva = rotuloDaAtribuicao(p, veiculos.data, equipe.data);
+  const veiculo = quemLeva ? null : nomeDoVeiculo(p.veiculoId, veiculos.data);
   const e = p.endereco;
   const retirada = p.entrega?.tipo === 'retirada';
   // Pedidos novos guardam a cópia do endereço de retirada; os antigos usam o de Configurações.
@@ -120,6 +125,11 @@ export function Comanda() {
           </p>
         </Parte>
 
+        {quemLeva && (
+          <Parte titulo="Quem Leva">
+            <p>{quemLeva}</p>
+          </Parte>
+        )}
         {veiculo && (
           <Parte titulo="Veículo">
             <p>{veiculo}</p>

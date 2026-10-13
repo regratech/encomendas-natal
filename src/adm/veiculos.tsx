@@ -21,8 +21,8 @@ function FormularioVeiculo({ inicial, aoSalvar, aoCancelar, salvando }: { inicia
     e.preventDefault();
     const digitos = whatsapp.replace(/\D/g, '').length;
     const novos = {
-      nome: nome.trim() ? undefined : 'Informe o nome ou modelo',
-      whatsapp: digitos === 0 || digitos >= 10 ? undefined : 'WhatsApp incompleto',
+      nome: nome.trim() ? undefined : 'Informe O Nome Ou Modelo',
+      whatsapp: digitos === 0 || digitos >= 10 ? undefined : 'WhatsApp Incompleto',
     };
     setErros(novos);
     if (novos.nome || novos.whatsapp) return;
@@ -37,11 +37,11 @@ function FormularioVeiculo({ inicial, aoSalvar, aoCancelar, salvando }: { inicia
 
   return (
     <form onSubmit={enviar} noValidate className="grid gap-4">
-      <Campo rotulo="Nome ou modelo" value={nome} erro={erros.nome} placeholder="Ex.: Fiorino branca" onChange={(e) => setNome(e.target.value)} />
+      <Campo rotulo="Nome Ou Modelo" value={nome} erro={erros.nome} placeholder="Ex.: Fiorino Branca" onChange={(e) => setNome(e.target.value)} />
       <Campo rotulo="Placa" value={placa} className="numeros uppercase" placeholder="ABC1D23" onChange={(e) => setPlaca(normalizarPlaca(e.target.value))} />
       <Campo rotulo="Motorista" value={motorista} onChange={(e) => setMotorista(e.target.value)} />
       <Campo
-        rotulo="WhatsApp do motorista"
+        rotulo="WhatsApp Do Motorista"
         value={whatsapp}
         erro={erros.whatsapp}
         inputMode="tel"
@@ -90,9 +90,9 @@ function Veiculos() {
   return (
     <>
       <Button className="w-fit" onClick={() => (salvar.reset(), setAberto('novo'))}>
-        Novo veículo
+        Novo Veículo
       </Button>
-      {(salvar.isError || remover.isError) && <Alerta>Não foi possível salvar.</Alerta>}
+      {(salvar.isError || remover.isError) && <Alerta>Não Foi Possível Salvar.</Alerta>}
       {lista.isLoading ? (
         <Carregando />
       ) : lista.data?.length ? (
@@ -132,14 +132,14 @@ function Veiculos() {
       ) : (
         <div className="cartao grid place-items-center gap-2 px-6 py-10 text-center text-sm text-muted-foreground">
           <Car className="h-6 w-6 text-primary-forte" aria-hidden />
-          Nenhum veículo ainda.
+          Nenhum Veículo Ainda.
         </div>
       )}
 
       <Dialog open={aberto !== null} onOpenChange={(o) => !o && setAberto(null)}>
         <DialogContent aria-describedby={undefined} className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
           <DialogHeader className="pr-6">
-            <DialogTitle>{aberto === 'novo' ? 'Novo veículo' : 'Editar veículo'}</DialogTitle>
+            <DialogTitle>{aberto === 'novo' ? 'Novo Veículo' : 'Editar Veículo'}</DialogTitle>
           </DialogHeader>
           {aberto && (
             <FormularioVeiculo
@@ -156,7 +156,7 @@ function Veiculos() {
         <DialogContent>
           <DialogHeader className="pr-6">
             <DialogTitle>Remover {aRemover?.nome}?</DialogTitle>
-            <DialogDescription>Os pedidos que já usaram este veículo continuam como estão.</DialogDescription>
+            <DialogDescription>Os Pedidos Que Já Usaram Este Veículo Continuam Como Estão.</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setARemover(null)}>
