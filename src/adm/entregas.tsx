@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Car, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { AtribuirEntrega, BotaoDaAtribuicao } from '@/adm/atribuir-entrega';
 import { EscolherVeiculo } from '@/adm/escolher-veiculo';
 import { useMudarEntrega } from '@/adm/usar-mudar-entrega';
 import { JanelaDeVeiculos } from '@/adm/veiculos';
@@ -11,8 +12,11 @@ import { SeloDeSituacao } from '@/componentes/selo-de-situacao';
 import { Button } from '@/componentes/ui/button';
 import { Seletor } from '@/componentes/ui/seletor';
 import { useVeiculos } from '@/dados/consultas';
+import { useEquipe } from '@/dados/consultas-entregas';
 import { useRepositorios } from '@/dados/contexto';
 import { rotuloDaEntrega } from '@/dominio/agenda';
+import { usaVeiculo } from '@/dominio/atribuicao';
+import type { MembroDaEquipe } from '@/dominio/equipe';
 import { formatarReais } from '@/dominio/dinheiro';
 import { MENSAGEM_AGUARDANDO_CONFIRMACAO, SITUACOES_DA_ENTREGA, numeroDoPedido, podeMudarEntrega, type Pedido, type SituacaoDaEntrega } from '@/dominio/pedidos';
 import { rotuloDoVeiculo, type Veiculo } from '@/dominio/veiculos';
@@ -67,11 +71,13 @@ function CartaoDaEntrega(props: {
   indice: number;
   ocupado: boolean;
   veiculos: Veiculo[] | undefined;
+  equipe: MembroDaEquipe[] | undefined;
   aoMover(s: SituacaoDaEntrega): void;
   aoTrocarVeiculo(veiculoId: string | null): void;
+  aoAtribuir(): void;
   aoArrastar(id: string | null): void;
 }) {
-  const { pedido: p, indice, ocupado, veiculos, aoMover, aoTrocarVeiculo, aoArrastar } = props;
+  const { pedido: p, indice, ocupado, veiculos, equipe, aoMover, aoTrocarVeiculo, aoAtribuir, aoArrastar } = props;
   const anterior = SITUACOES_DA_ENTREGA[indice - 1];
   const proxima = SITUACOES_DA_ENTREGA[indice + 1];
   return (
@@ -97,7 +103,10 @@ function CartaoDaEntrega(props: {
       {p.entrega && <p className="numeros -mt-1 truncate text-[12px] text-muted-foreground">{emTitulo(rotuloDaEntrega(p.entrega))}</p>}
       {/* preferência de horário (não é horário confirmado) e quem recebe; pedidos antigos não têm */}
       <RecebimentoDoPedido pedido={p} compacto className="-mt-1" />
-      <SeletorDoVeiculo pedido={p} veiculos={veiculos} desativado={ocupado} aoTrocar={aoTrocarVeiculo} />
+      {/* quem leva: entregador particular, aplicativo, carro ou moto do buffet (um toque abre a janela) */}
+      <BotaoDaAtribuicao pedido={p} veiculos={veiculos} equipe={equipe} desativado={ocupado} aoAbrir={aoAtribuir} />
+      {/* o veículo só vale sem atribuição (pedidos de antes) ou com o carro ou a moto do buffet */}
+      {usaVeiculo(p.atribuicao) && <SeletorDoVeiculo pedido={p} veiculos={veiculos} desativado={ocupado} aoTrocar={aoTrocarVeiculo} />}
       {/* se o selo e as setas não couberem lado a lado, as setas descem e ficam à direita */}
       <div className="flex flex-wrap items-center gap-1">
         <SeloDeSituacao situacao={p.situacaoDoPagamento} tipo="pagamento" compacto />
@@ -155,6 +164,9 @@ export function Entregas() {
   const [arrastando, setArrastando] = useState<string | null>(null);
   const [alvo, setAlvo] = useState<SituacaoDaEntrega | null>(null);
   const veiculos = useVeiculos();
+  const equipe = useEquipe();
+  // Pedido com a janela "Quem Leva A Entrega?" aberta.
+  const [atribuindo, setAtribuindo] = useState<Pedido | null>(null);
   // Pedido que vai para "Em transporte" esperando a escolha do veículo.
   const [indoParaTransporte, setIndoParaTransporte] = useState<Pedido | null>(null);
   // Recusa curta de um movimento (pagamento ainda não confirmado).
@@ -192,8 +204,9 @@ export function Entregas() {
     if (!podeMudarEntrega(p, situacao)) return setAviso(emTitulo(MENSAGEM_AGUARDANDO_CONFIRMACAO));
     setAviso('');
     // Para "Em transporte" pergunta o veículo, a não ser que o pedido já tenha um que existe no cadastro.
+    // Quem vai com entregador particular ou por aplicativo não usa veículo do buffet: não pergunta.
     const temVeiculo = !!p.veiculoId && !!veiculos.data?.some((v) => v.id === p.veiculoId);
-    if (situacao === 'Em transporte' && !temVeiculo) return setIndoParaTransporte(p);
+    if (situacao === 'Em transporte' && !temVeiculo && usaVeiculo(p.atribuicao)) return setIndoParaTransporte(p);
     mover.mutate({ id, situacao });
   }
 
@@ -306,6 +319,8 @@ export function Entregas() {
                           indice={indice}
                           ocupado={mover.isPending}
                           veiculos={veiculos.data}
+                          equipe={equipe.data}
+                          aoAtribuir={() => setAtribuindo(p)}
                           aoMover={(s) => moverPara(p.id, s)}
                           aoTrocarVeiculo={(veiculoId) => mover.mutate({ id: p.id, veiculoId })}
                           aoArrastar={setArrastando}
@@ -328,6 +343,7 @@ export function Entregas() {
           setIndoParaTransporte(null);
         }}
       />
+      <AtribuirEntrega pedido={atribuindo} aoFechar={() => setAtribuindo(null)} />
       <JanelaDeVeiculos aberta={veiculosAberto} aoMudar={mudarVeiculos} />
     </>
   );

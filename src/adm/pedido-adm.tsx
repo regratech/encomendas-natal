@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Car, MessageCircle, Printer, RotateCcw, Trash2 } from 'lucide-react';
+import { Bike, Car, MessageCircle, Printer, RotateCcw, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { AtribuirEntrega } from '@/adm/atribuir-entrega';
 import { EscolherVeiculo, nomeDoVeiculo } from '@/adm/escolher-veiculo';
 import { useLixeira } from '@/adm/usar-lixeira';
 import { dataCurta } from '@/cliente/meus-pedidos';
@@ -12,8 +13,10 @@ import { Label } from '@/componentes/ui/label';
 import { LinhasDoEndereco, RecebimentoDoPedido } from '@/componentes/recebimento-do-pedido';
 import { Voltar } from '@/componentes/voltar';
 import { useConfiguracao, useVeiculos } from '@/dados/consultas';
+import { useEquipe } from '@/dados/consultas-entregas';
 import { useRepositorios } from '@/dados/contexto';
 import { rotuloDaEntrega } from '@/dominio/agenda';
+import { rotuloDaAtribuicao, usaVeiculo } from '@/dominio/atribuicao';
 import { formatarReais } from '@/dominio/dinheiro';
 import { linkDeContatoComCliente } from '@/dominio/aviso-ao-cliente';
 import { nomeDaForma } from '@/dominio/pagamentos';
@@ -95,6 +98,9 @@ export function PedidoAdm() {
   const configuracao = useConfiguracao();
   const navegar = useNavigate();
   const veiculos = useVeiculos();
+  const equipe = useEquipe();
+  // Janela "Quem Leva A Entrega?" (modalidade da entrega).
+  const [atribuindo, setAtribuindo] = useState(false);
   // Janela "Qual veículo leva?": ao ir para "Em transporte" ou ao trocar o veículo.
   const [escolhendo, setEscolhendo] = useState<'transporte' | 'trocar' | null>(null);
 
@@ -126,7 +132,8 @@ export function PedidoAdm() {
   });
 
   function mudarEntrega(valor: string) {
-    if (valor === 'Em transporte') return setEscolhendo('transporte');
+    // quem vai com entregador particular ou por aplicativo não usa veículo do buffet: não pergunta
+    if (valor === 'Em transporte' && usaVeiculo(pedido.data?.atribuicao)) return setEscolhendo('transporte');
     trocar.mutate({ campo: 'situacaoDaEntrega', valor });
   }
 
@@ -276,7 +283,22 @@ export function PedidoAdm() {
           aoMudar={mudarEntrega}
         />
         {aguardandoPagamento && <p className="-mt-2 text-[13px] text-muted-foreground">{emTitulo(MENSAGEM_AGUARDANDO_CONFIRMACAO)}</p>}
-        {(p.situacaoDaEntrega === 'Em transporte' || p.veiculoId) && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/70 bg-muted/40 px-3.5 py-2.5 text-sm">
+          <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+            <Bike className="h-4 w-4 shrink-0 text-primary-forte" aria-hidden />
+            <span className="sobretitulo">Quem Leva</span>
+            <span className="numeros min-w-0 break-words font-semibold">{rotuloDaAtribuicao(p, veiculos.data, equipe.data) ?? 'Sem Atribuição'}</span>
+          </p>
+          <Button variant="ghost" size="sm" disabled={naLixeira} onClick={() => setAtribuindo(true)}>
+            Atribuir Entrega
+          </Button>
+        </div>
+        {p.situacaoDaEntrega === 'Entregue' && p.entregaConfirmada && (
+          <p className="-mt-2 text-[13px] text-muted-foreground">
+            Entregue Em <span className="numeros">{dataEHora(p.entregaConfirmada.em)}</span> Por {p.entregaConfirmada.porNome}.
+          </p>
+        )}
+        {usaVeiculo(p.atribuicao) && (p.situacaoDaEntrega === 'Em transporte' || p.veiculoId) && (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/70 bg-muted/40 px-3.5 py-2.5 text-sm">
             <p className="flex min-w-0 items-center gap-2">
               <Car className="h-4 w-4 shrink-0 text-primary-forte" aria-hidden />
@@ -290,6 +312,7 @@ export function PedidoAdm() {
         )}
         {trocar.isError && <Alerta>Não Foi Possível Salvar.</Alerta>}
       </section>
+      <AtribuirEntrega pedido={atribuindo ? p : null} aoFechar={() => setAtribuindo(false)} />
       <EscolherVeiculo
         aberta={escolhendo !== null}
         atual={p.veiculoId}

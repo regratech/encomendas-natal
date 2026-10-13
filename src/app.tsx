@@ -7,6 +7,7 @@ import { Embalagens } from '@/adm/embalagens';
 import { FormularioDaReceita } from '@/adm/formulario-receita';
 import { EntrarAdm } from '@/adm/entrar-adm';
 import { Entregas } from '@/adm/entregas';
+import { Equipe } from '@/adm/equipe';
 import { ImportarInsumos } from '@/adm/importar-insumos';
 import { Insumos } from '@/adm/insumos';
 import { BotaoDoMenu, MenuFixo, PainelDoMenu, useMenuLateral } from '@/adm/menu-lateral';
@@ -34,8 +35,9 @@ import { MeusPedidos } from '@/cliente/meus-pedidos';
 import { PedidoDoCliente } from '@/cliente/pedido-do-cliente';
 import { BarraDaSacola, ProvedorDaSacola, useSacola } from '@/cliente/sacola';
 import { RecuperarSenha } from '@/cliente/recuperar-senha';
-import { Alerta } from '@/componentes/pagina';
+import { Alerta, Carregando } from '@/componentes/pagina';
 import { Topo } from '@/componentes/topo';
+import { AreaDoEntregador } from '@/entregador/area-do-entregador';
 import { areaDoCaminho, AREAS, podeAcessar, type Area } from '@/dominio/permissoes';
 import { cn } from '@/lib/utils';
 
@@ -102,7 +104,7 @@ function BotaoSairDoAdm({ sair }: { sair(): void }) {
  * leva à primeira que ele acessa.
  */
 function LayoutAdm() {
-  const { logado, sair, perfil } = useSessaoAdm();
+  const { logado, carregando, sair, perfil } = useSessaoAdm();
   const { pathname } = useLocation();
   const menu = useMenuLateral();
   // só o quadro de Entregas usa a largura toda; nas outras páginas nada é cortado em silêncio
@@ -122,7 +124,7 @@ function LayoutAdm() {
         {logado && <MenuFixo recolhido={menu.recolhido} />}
         {/* em Entregas, corta o que passar da tela, sem criar rolagem lateral na página (o quadro rola por dentro) */}
         <div className={cn('min-w-0 flex-1', noQuadro && 'overflow-x-clip')}>
-          <main className={cn('mx-auto px-4 pb-28 sm:px-6', noQuadro ? 'max-w-none lg:px-8' : 'max-w-5xl')}>{logado ? pagina : <EntrarAdm />}</main>
+          <main className={cn('mx-auto px-4 pb-28 sm:px-6', noQuadro ? 'max-w-none lg:px-8' : 'max-w-5xl')}>{logado ? pagina : carregando ? <Carregando /> : <EntrarAdm />}</main>
         </div>
       </div>
       {logado && <PainelDoMenu aberto={menu.painelAberto} aoMudar={menu.setPainelAberto} />}
@@ -157,6 +159,7 @@ export function RotasDoApp() {
         { path: 'movimentacoes', element: <Movimentacoes /> },
         { path: 'receitas/:id/editar', element: <FormularioDaReceita /> },
         { path: 'relatorio', element: <Relatorio /> },
+        { path: 'equipe', element: <Equipe /> },
         { path: 'configuracoes', element: <Configuracoes /> },
         // endereços antigos: Veículos agora fica dentro de Entregas; Pagamento virou Configurações; a Agenda saiu (cai no *)
         { path: 'veiculos', element: <Navigate to="/adm/entregas?veiculos=1" replace /> },
@@ -164,6 +167,8 @@ export function RotasDoApp() {
         { path: '*', element: <Navigate to="/adm/pedidos" replace /> },
       ],
     },
+    // a tela do entregador: fora do ADM e da loja, com acesso próprio
+    { path: '/entregador/*', element: <AreaDoEntregador /> },
     {
       path: '/*',
       element: <LayoutCliente />,

@@ -1,10 +1,10 @@
 /**
- * O ponto único que diz quais áreas do sistema cada perfil acessa. Hoje só existe o administrador (decisão da dona em
- * 13/10/2026); os perfis da etapa 2 (funcionário, cozinha, entregador) entram aqui: um nome a mais em `PERFIS` e a sua
- * lista em `AREAS_DO_PERFIL`. O menu lateral e as rotas devem perguntar a `podeAcessar`.
- * REGRA PENDENTE: quais áreas cada perfil da etapa 2 vai acessar.
+ * O ponto único que diz quais áreas do sistema cada perfil acessa. O administrador abre todo o ADM; as contas da equipe
+ * (etapa 2, cadastradas em Equipe) têm o perfil `entregador` (só a tela própria de entregas, fora do ADM) ou `cozinha`
+ * (só a área da cozinha). Um perfil novo é um nome a mais em `PERFIS` e a sua lista em `AREAS_DO_PERFIL`. O menu lateral
+ * e as rotas devem perguntar a `podeAcessar`.
  */
-export const PERFIS = ['adm'] as const;
+export const PERFIS = ['adm', 'entregador', 'cozinha'] as const;
 export type Perfil = (typeof PERFIS)[number];
 
 /** As áreas do ADM, com o começo do caminho de cada uma. */
@@ -20,13 +20,22 @@ export const AREAS = {
   preparos: '/adm/preparos',
   movimentacoes: '/adm/movimentacoes',
   relatorio: '/adm/relatorio',
+  equipe: '/adm/equipe',
   configuracoes: '/adm/configuracoes',
+  /** A tela do entregador: fora do ADM, com acesso próprio; mostra só as entregas atribuídas a quem entrou. */
+  'entregas-do-entregador': '/entregador',
 } as const;
 export type Area = keyof typeof AREAS;
 const TODAS = Object.keys(AREAS) as Area[];
+/** As áreas com estes nomes que já existem em `AREAS` (um nome ainda não cadastrado não abre nada). */
+const areas = (...nomes: string[]) => TODAS.filter((a) => nomes.includes(a));
 
 export const AREAS_DO_PERFIL: Record<Perfil, readonly Area[]> = {
-  adm: TODAS,
+  // o administrador abre todo o ADM; a tela do entregador é só de quem tem entregas atribuídas
+  adm: TODAS.filter((a) => a !== 'entregas-do-entregador'),
+  entregador: areas('entregas-do-entregador'),
+  // a área `cozinha` é das telas da cozinha: o perfil passa a abri-la assim que ela existir em `AREAS`
+  cozinha: areas('cozinha'),
 };
 
 export const ehPerfil = (p: unknown): p is Perfil => typeof p === 'string' && (PERFIS as readonly string[]).includes(p);

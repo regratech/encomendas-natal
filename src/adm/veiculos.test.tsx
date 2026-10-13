@@ -48,26 +48,26 @@ describe('ADM: Veículos dentro de Entregas', () => {
     await screen.findByRole('heading', { name: 'Entregas', level: 1 });
     await u.click(screen.getByRole('button', { name: 'Veículos' }));
     const painel = await screen.findByRole('dialog', { name: 'Veículos' });
-    expect(within(painel).getByText('Nenhum veículo ainda.')).toBeInTheDocument();
+    expect(within(painel).getByText('Nenhum Veículo Ainda.')).toBeInTheDocument();
 
-    await u.click(within(painel).getByRole('button', { name: 'Novo veículo' }));
-    const janela = await screen.findByRole('dialog', { name: 'Novo veículo' });
+    await u.click(within(painel).getByRole('button', { name: 'Novo Veículo' }));
+    const janela = await screen.findByRole('dialog', { name: 'Novo Veículo' });
     await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
-    expect(within(janela).getByText('Informe o nome ou modelo')).toBeInTheDocument();
-    await u.type(within(janela).getByLabelText('Nome ou modelo'), 'Fiorino branca');
+    expect(within(janela).getByText('Informe O Nome Ou Modelo')).toBeInTheDocument();
+    await u.type(within(janela).getByLabelText('Nome Ou Modelo'), 'Fiorino branca');
     await u.type(within(janela).getByLabelText('Placa'), 'abc1d23');
     expect(within(janela).getByLabelText('Placa')).toHaveValue('ABC1D23');
     await u.type(within(janela).getByLabelText('Motorista'), 'João');
-    await u.type(within(janela).getByLabelText('WhatsApp do motorista'), '11912345678');
-    expect(within(janela).getByLabelText('WhatsApp do motorista')).toHaveValue('(11) 91234-5678');
+    await u.type(within(janela).getByLabelText('WhatsApp Do Motorista'), '11912345678');
+    expect(within(janela).getByLabelText('WhatsApp Do Motorista')).toHaveValue('(11) 91234-5678');
     await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Novo veículo' })).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Novo Veículo' })).not.toBeInTheDocument());
     expect(await within(screen.getByRole('dialog', { name: 'Veículos' })).findByText('Fiorino branca')).toBeInTheDocument();
     let gravados = await repos.veiculos.listar();
     expect(gravados).toMatchObject([{ nome: 'Fiorino branca', placa: 'ABC1D23', motorista: 'João', whatsappMotorista: '(11) 91234-5678' }]);
 
     await u.click(screen.getByRole('button', { name: 'Editar Fiorino branca' }));
-    const edicao = await screen.findByRole('dialog', { name: 'Editar veículo' });
+    const edicao = await screen.findByRole('dialog', { name: 'Editar Veículo' });
     expect(within(edicao).getByLabelText('Motorista')).toHaveValue('João');
     await u.clear(within(edicao).getByLabelText('Motorista'));
     await u.type(within(edicao).getByLabelText('Motorista'), 'Pedro');

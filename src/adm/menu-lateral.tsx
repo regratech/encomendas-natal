@@ -15,6 +15,7 @@ import {
   Settings,
   ShoppingCart,
   Truck,
+  Users,
   UtensilsCrossed,
   Warehouse,
   Wheat,
@@ -70,6 +71,7 @@ export const MENU_DO_ADM: Grupo[] = [
     itens: [item('Insumos', 'insumos', Wheat), item('Preparos Prontos', 'preparos', CookingPot), item('Movimentações', 'movimentacoes', ArrowLeftRight)],
   },
   { nome: 'Relatório', icone: BarChart3, area: 'relatorio', para: AREAS.relatorio, ativo: comeca(AREAS.relatorio) },
+  { nome: 'Equipe', icone: Users, area: 'equipe', para: AREAS.equipe, ativo: comeca(AREAS.equipe) },
   { nome: 'Configurações', icone: Settings, area: 'configuracoes', para: AREAS.configuracoes, ativo: comeca(AREAS.configuracoes) },
 ];
 

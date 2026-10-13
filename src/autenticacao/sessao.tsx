@@ -2,10 +2,13 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { useRepositorios } from '@/dados/contexto';
 import type { Conta } from '@/dados/repositorios';
 import { ACESSO_ADM } from '@/dados/semente';
+import type { MembroDaEquipe } from '@/dominio/equipe';
 import type { Perfil } from '@/dominio/permissoes';
 
 const CHAVE_CLIENTE = 'encomendas:sessao-cliente';
 const CHAVE_ADM = 'encomendas:sessao-adm';
+/** A conta da equipe (entregador ou cozinha) que entrou neste navegador. */
+const CHAVE_EQUIPE = 'encomendas:sessao-equipe';
 
 interface NovaConta {
   nome: string;
@@ -22,21 +25,85 @@ interface SessaoDoCliente {
   atualizar(c: Conta): Promise<void>;
 }
 interface SessaoDoAdm {
+  /** Alguém entrou: o administrador ou uma conta da equipe (o que ela abre sai de `permissoes.ts`). */
   logado: boolean;
-  /** O perfil de quem entrou: hoje só existe o administrador (os outros perfis chegam na etapa 2). */
+  /** Recuperando a conta da equipe guardada neste navegador (só quando há uma). */
+  carregando: boolean;
+  /** O perfil de quem entrou: o administrador ou o perfil da conta da equipe. */
   perfil: Perfil;
+  /** O acesso do administrador. As contas da equipe entram por `useSessaoDaEquipe().entrar`. */
   entrar(email: string, senha: string): boolean;
+  /** Sai do administrador e da conta da equipe. */
+  sair(): void;
+}
+/** A conta da equipe que entrou (entregador ou cozinha). Conta desativada não entra nem continua depois de recarregar. */
+interface SessaoDaEquipe {
+  membro: MembroDaEquipe | null;
+  carregando: boolean;
+  entrar(login: string, senha: string): Promise<MembroDaEquipe>;
   sair(): void;
 }
 
 const ContextoCliente = createContext<SessaoDoCliente | null>(null);
 const ContextoAdm = createContext<SessaoDoAdm | null>(null);
+const ContextoEquipe = createContext<SessaoDaEquipe | null>(null);
+
+function lerChave(chave: string): string | null {
+  try {
+    return localStorage.getItem(chave);
+  } catch {
+    return null;
+  }
+}
 
 export function ProvedorDeSessao({ children }: { children: ReactNode }) {
-  const { contas } = useRepositorios();
+  const { contas, equipe } = useRepositorios();
   const [conta, setConta] = useState<Conta | null>(null);
   const [carregando, setCarregando] = useState(true);
   const [logado, setLogado] = useState(() => localStorage.getItem(CHAVE_ADM) === '1');
+  const [membro, setMembro] = useState<MembroDaEquipe | null>(null);
+  const [carregandoEquipe, setCarregandoEquipe] = useState(() => lerChave(CHAVE_EQUIPE) !== null);
+
+  // Recupera a conta da equipe guardada no navegador; se foi desativada ou não existe mais, a sessão acaba.
+  useEffect(() => {
+    const id = lerChave(CHAVE_EQUIPE);
+    if (!id) return;
+    let ativo = true;
+    equipe
+      .obter(id)
+      .then((m) => {
+        if (!ativo) return;
+        if (m?.ativo) setMembro(m);
+        else localStorage.removeItem(CHAVE_EQUIPE);
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (ativo) setCarregandoEquipe(false);
+      });
+    return () => {
+      ativo = false;
+    };
+  }, [equipe]);
+
+  const sairDaEquipe = useCallback(() => {
+    localStorage.removeItem(CHAVE_EQUIPE);
+    setMembro(null);
+  }, []);
+
+  const daEquipe = useMemo<SessaoDaEquipe>(
+    () => ({
+      membro,
+      carregando: carregandoEquipe,
+      entrar: async (login, senha) => {
+        const m = await equipe.entrar(login, senha);
+        localStorage.setItem(CHAVE_EQUIPE, m.id);
+        setMembro(m);
+        return m;
+      },
+      sair: sairDaEquipe,
+    }),
+    [membro, carregandoEquipe, equipe, sairDaEquipe],
+  );
 
   // Recupera a conta guardada no navegador; `carregando` fica ligado até terminar.
   useEffect(() => {
@@ -80,8 +147,10 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
 
   const adm = useMemo<SessaoDoAdm>(
     () => ({
-      logado,
-      perfil: 'adm',
+      // o administrador vale primeiro; sem ele, quem entrou foi a conta da equipe
+      logado: logado || !!membro,
+      carregando: !logado && carregandoEquipe,
+      perfil: logado ? 'adm' : (membro?.perfil ?? 'adm'),
       entrar: (email, senha) => {
         const ok = email.trim().toLowerCase() === ACESSO_ADM.email.toLowerCase() && senha === ACESSO_ADM.senha;
         if (ok) {
@@ -93,14 +162,17 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
       sair: () => {
         localStorage.removeItem(CHAVE_ADM);
         setLogado(false);
+        sairDaEquipe();
       },
     }),
-    [logado],
+    [logado, membro, carregandoEquipe, sairDaEquipe],
   );
 
   return (
     <ContextoCliente.Provider value={cliente}>
-      <ContextoAdm.Provider value={adm}>{children}</ContextoAdm.Provider>
+      <ContextoAdm.Provider value={adm}>
+        <ContextoEquipe.Provider value={daEquipe}>{children}</ContextoEquipe.Provider>
+      </ContextoAdm.Provider>
     </ContextoCliente.Provider>
   );
 }
@@ -114,5 +186,11 @@ export function useSessaoCliente(): SessaoDoCliente {
 export function useSessaoAdm(): SessaoDoAdm {
   const s = useContext(ContextoAdm);
   if (!s) throw new Error('useSessaoAdm precisa estar dentro de ProvedorDeSessao.');
+  return s;
+}
+
+export function useSessaoDaEquipe(): SessaoDaEquipe {
+  const s = useContext(ContextoEquipe);
+  if (!s) throw new Error('useSessaoDaEquipe precisa estar dentro de ProvedorDeSessao.');
   return s;
 }
