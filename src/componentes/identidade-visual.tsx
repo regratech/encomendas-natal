@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { createContext, useContext, useEffect, type ReactNode } from 'react';
 import { useRepositorios } from '@/dados/contexto';
-import { conjuntoDeCores, conjuntoExiste, cssDoConjunto, type IdentidadeVisual } from '@/dominio/identidade-visual';
+import { conjuntosPropriosValidos, cssDoConjunto, resolverConjunto, type IdentidadeVisual } from '@/dominio/identidade-visual';
 
 /** O `<style>` que troca as cores de destaque do app inteiro. */
 export const ID_DO_ESTILO_DA_IDENTIDADE = 'identidade-visual';
@@ -12,27 +12,30 @@ export const ID_DO_ESTILO_DA_IDENTIDADE = 'identidade-visual';
 export const CHAVE_DA_IDENTIDADE_NO_NAVEGADOR = 'identidade-visual:ultima';
 export const CHAVE_DA_CONSULTA_DA_IDENTIDADE = ['identidade-visual'] as const;
 
-/** Põe (ou troca) as cores de um conjunto no app inteiro. Um id desconhecido aplica o padrão. */
-export function aplicarConjunto(id: unknown) {
-  const conjunto = conjuntoDeCores(id);
+/** Põe (ou troca) no app inteiro as cores do conjunto em uso (pronto ou próprio). Um id desconhecido aplica o padrão. */
+export function aplicarConjunto(identidade: Pick<IdentidadeVisual, 'conjunto' | 'proprios'>) {
+  const conjunto = resolverConjunto(identidade.conjunto, identidade.proprios);
   let estilo = document.getElementById(ID_DO_ESTILO_DA_IDENTIDADE);
   if (!estilo) {
     estilo = document.createElement('style');
     estilo.id = ID_DO_ESTILO_DA_IDENTIDADE;
     document.head.appendChild(estilo);
   }
-  if (estilo.dataset.conjunto === conjunto.id) return;
+  const css = cssDoConjunto(conjunto);
+  // um conjunto próprio editado continua com o mesmo id, mas com outras cores
+  if (estilo.dataset.conjunto === conjunto.id && estilo.textContent === css) return;
   estilo.dataset.conjunto = conjunto.id;
-  estilo.textContent = cssDoConjunto(conjunto);
+  estilo.textContent = css;
 }
 
 function identidadeGuardadaNoNavegador(): IdentidadeVisual | undefined {
   try {
     const guardada = JSON.parse(localStorage.getItem(CHAVE_DA_IDENTIDADE_NO_NAVEGADOR) ?? 'null') as Partial<IdentidadeVisual> | null;
-    if (!guardada || !conjuntoExiste(guardada.conjunto)) return undefined;
+    if (!guardada || typeof guardada.conjunto !== 'string') return undefined;
+    const proprios = conjuntosPropriosValidos(guardada.proprios);
     const logo = guardada.logo;
     const logoCerto = logo && typeof logo.tipo === 'string' && typeof logo.versao === 'string';
-    return { conjunto: guardada.conjunto, ...(logoCerto && { logo: { tipo: logo.tipo, versao: logo.versao } }) };
+    return { conjunto: resolverConjunto(guardada.conjunto, proprios).id, ...(proprios.length > 0 && { proprios }), ...(logoCerto && { logo: { tipo: logo.tipo, versao: logo.versao } }) };
   } catch {
     return undefined;
   }
@@ -41,7 +44,7 @@ function identidadeGuardadaNoNavegador(): IdentidadeVisual | undefined {
 /** Antes de a primeira tela aparecer (`main.tsx`): aplica as cores vistas da última vez neste navegador. */
 export function aplicarIdentidadeGuardada() {
   const guardada = identidadeGuardadaNoNavegador();
-  if (guardada) aplicarConjunto(guardada.conjunto);
+  if (guardada) aplicarConjunto(guardada);
 }
 
 const ContextoDoLogo = createContext<IdentidadeVisual['logo']>(undefined);
@@ -66,7 +69,7 @@ export function ProvedorDaIdentidade({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!consulta.data) return;
-    aplicarConjunto(consulta.data.conjunto);
+    aplicarConjunto(consulta.data);
     try {
       localStorage.setItem(CHAVE_DA_IDENTIDADE_NO_NAVEGADOR, JSON.stringify(consulta.data));
     } catch {

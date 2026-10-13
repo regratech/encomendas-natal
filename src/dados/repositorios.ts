@@ -77,7 +77,17 @@ import { errosDoHorario, errosDoResponsavel } from '@/dominio/recebimento';
 import { errosDoProduto, lerDataUrl, novoProduto, type DadosDoProdutoNovo } from '@/dominio/cadastro-de-produto';
 import { estaAVenda, PREFIXO_DAS_MIDIAS, type Embalagem, type Fornecedor, type Midia, type Produto, type Receita } from '@/dominio/produtos';
 import type { Veiculo } from '@/dominio/veiculos';
-import { conjuntoDeCores, errosDaIdentidade, type IdentidadeVisual, type NovaIdentidadeVisual } from '@/dominio/identidade-visual';
+import {
+  CONJUNTO_PADRAO,
+  conjuntosPropriosValidos,
+  errosDaIdentidade,
+  errosDoConjuntoProprio,
+  MENSAGEM_CONJUNTO_NAO_ENCONTRADO,
+  resolverConjunto,
+  type ConjuntoProprio,
+  type IdentidadeVisual,
+  type NovaIdentidadeVisual,
+} from '@/dominio/identidade-visual';
 import { enviadorDesligado, maisNovaPrimeiro, MOTIVO_SEM_SERVICO, registrarNotificacoes, tentarEnviar, type EnviadorDeEmail, type Notificacao } from '@/dominio/notificacoes';
 import { EMBALAGEM_DA_PLANILHA, PRODUTOS_DA_PLANILHA, RECEITAS } from './semente';
 
@@ -256,7 +266,17 @@ export interface Repositorios {
    * Identidade visual: o conjunto de cores (só os de `CONJUNTOS_DE_CORES`) e o logo do buffet. `salvar` confere as
    * regras (`errosDaIdentidade`); o arquivo do logo fica numa chave própria e as telas o leem por `/api/logo-do-buffet`.
    */
-  identidade: { obter(): Promise<IdentidadeVisual>; salvar(nova: NovaIdentidadeVisual): Promise<IdentidadeVisual> };
+  /**
+   * O conjunto pode ser também um conjunto próprio guardado. salvarConjunto cria (sem id) ou edita um: só o nome e a
+   * cor principal são guardados, depois de conferidos (errosDoConjuntoProprio, que inclui o contraste das cores
+   * derivadas). removerConjunto apaga um; se era o que estava em uso, as telas voltam para o padrão.
+   */
+  identidade: {
+    obter(): Promise<IdentidadeVisual>;
+    salvar(nova: NovaIdentidadeVisual): Promise<IdentidadeVisual>;
+    salvarConjunto(dados: { id?: string; nome: string; cor: string }): Promise<{ conjunto: ConjuntoProprio; identidade: IdentidadeVisual }>;
+    removerConjunto(id: string): Promise<IdentidadeVisual>;
+  };
 }
 
 /** O que o servidor pode entregar aos repositórios além do armazenamento. */
@@ -269,6 +289,8 @@ export interface OpcoesDosRepositorios {
 export const CHAVE_DAS_NOTIFICACOES = 'encomendas:notificacoes';
 /** O conjunto de cores escolhido e os dados do logo. */
 export const CHAVE_DA_IDENTIDADE_VISUAL = 'encomendas:identidade-visual';
+/** Os conjuntos de cores criados pela pessoa (nome e cor principal de cada um). */
+export const CHAVE_DOS_CONJUNTOS_PROPRIOS = 'encomendas:conjuntos-de-cores';
 /** O arquivo do logo do buffet (dataURL), numa chave própria como as outras imagens. */
 export const CHAVE_DO_LOGO_DO_BUFFET = 'encomendas:logo-do-buffet';
 
@@ -477,9 +499,11 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
       console.error('Não foi possível guardar a notificação por e-mail.', erro);
     }
   }
+  const conjuntosProprios = () => conjuntosPropriosValidos(ler<unknown>(CHAVE_DOS_CONJUNTOS_PROPRIOS, () => []));
   const identidade = (): IdentidadeVisual => {
     const guardada = ler<Partial<IdentidadeVisual>>(CHAVE_DA_IDENTIDADE_VISUAL, () => ({}));
-    return { conjunto: conjuntoDeCores(guardada.conjunto).id, ...(guardada.logo && { logo: guardada.logo }) };
+    const proprios = conjuntosProprios();
+    return { conjunto: resolverConjunto(guardada.conjunto, proprios).id, ...(proprios.length > 0 && { proprios }), ...(guardada.logo && { logo: guardada.logo }) };
   };
 
   return {
@@ -822,7 +846,7 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
     identidade: {
       obter: async () => identidade(),
       salvar: async (nova) => {
-        exigir(errosDaIdentidade(nova ?? {}));
+        exigir(errosDaIdentidade(nova ?? {}, conjuntosProprios()));
         let logo = identidade().logo;
         if (nova.logo === null) {
           armazenamento.removeItem(CHAVE_DO_LOGO_DO_BUFFET);
@@ -831,9 +855,26 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
           gravar(CHAVE_DO_LOGO_DO_BUFFET, nova.logo);
           logo = { tipo: lerDataUrl(nova.logo)!.tipo, versao: globalThis.crypto.randomUUID() };
         }
-        const salva: IdentidadeVisual = { conjunto: nova.conjunto, ...(logo && { logo }) };
-        gravar(CHAVE_DA_IDENTIDADE_VISUAL, salva);
-        return salva;
+        // os conjuntos próprios ficam na chave deles: aqui só o escolhido e os dados do logo
+        gravar(CHAVE_DA_IDENTIDADE_VISUAL, { conjunto: nova.conjunto, ...(logo && { logo }) });
+        return identidade();
+      },
+      salvarConjunto: async (dados) => {
+        const proprios = conjuntosProprios();
+        if (dados?.id !== undefined && !proprios.some((p) => p.id === dados.id)) throw new ErroDeAcesso(MENSAGEM_CONJUNTO_NAO_ENCONTRADO);
+        exigir(errosDoConjuntoProprio(dados ?? {}, proprios));
+        const conjunto: ConjuntoProprio = { id: dados.id ?? globalThis.crypto.randomUUID(), nome: dados.nome.trim(), cor: dados.cor.trim().toLowerCase() };
+        gravar(CHAVE_DOS_CONJUNTOS_PROPRIOS, guardar(proprios, conjunto));
+        return { conjunto, identidade: identidade() };
+      },
+      removerConjunto: async (id) => {
+        const proprios = conjuntosProprios();
+        if (!proprios.some((p) => p.id === id)) throw new ErroDeAcesso(MENSAGEM_CONJUNTO_NAO_ENCONTRADO);
+        // primeiro as telas voltam para o padrão (se usavam este), depois o conjunto sai
+        const guardada = ler<Partial<IdentidadeVisual>>(CHAVE_DA_IDENTIDADE_VISUAL, () => ({}));
+        if (guardada.conjunto === id) gravar(CHAVE_DA_IDENTIDADE_VISUAL, { ...guardada, conjunto: CONJUNTO_PADRAO });
+        gravar(CHAVE_DOS_CONJUNTOS_PROPRIOS, proprios.filter((p) => p.id !== id));
+        return identidade();
       },
     },
   };

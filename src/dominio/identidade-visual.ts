@@ -4,8 +4,10 @@
  * conjunto troca só as cores de DESTAQUE do app (botão principal, links, selos, foco); fundo, folhas, texto e as cores
  * de situação (verde, vermelho) continuam os mesmos, para as telas não perderem a leitura.
  *
- * Não há cor livre nesta etapa: só os conjuntos daqui, e todos passam na conferência de contraste (`problemasDeContraste`,
- * WCAG AA, 4,5:1 para texto), no tema claro e no escuro. O servidor recusa um conjunto que não esteja nesta lista.
+ * Há os conjuntos prontos daqui e os CONJUNTOS PRÓPRIOS que a pessoa cria (como no Gerador: um nome e uma cor, com seletor
+ * e código HEX). No conjunto próprio a pessoa escolhe só a cor principal; as outras cores saem dela (`derivarCores`), e
+ * o resultado SEMPRE passa na conferência de contraste (`problemasDeContraste`, WCAG AA, 4,5:1 para texto), no tema
+ * claro e no escuro. O servidor só aceita um conjunto pronto ou um conjunto próprio válido.
  */
 import { lerDataUrl } from './cadastro-de-produto';
 
@@ -181,9 +183,139 @@ export function cssDoConjunto(conjunto: ConjuntoDeCores, seletor = ':root:root')
   return `${seletor}{${declaracoes(conjunto.claro)}}@media (prefers-color-scheme: dark){${seletor}{${declaracoes(conjunto.escuro)}}}`;
 }
 
-/** O que fica guardado: o conjunto escolhido e, se houver, o logo próprio (o arquivo fica numa chave à parte). */
+/** Um conjunto criado pela pessoa: o nome e a cor principal que ela escolheu ("#a87a2a"). As outras cores saem dela. */
+export interface ConjuntoProprio {
+  id: string;
+  nome: string;
+  cor: string;
+}
+
+const arredondar = (n: number) => Math.round(n * 10) / 10;
+const hsl = (h: number, s: number, l: number): Hsl => `${arredondar(h)} ${arredondar(s)}% ${arredondar(l)}%`;
+
+export const corHexValida = (cor: unknown): cor is string => typeof cor === 'string' && /^#[0-9a-f]{6}$/i.test(cor.trim());
+
+/** "#a87a2a" → matiz (0 a 360), saturação e luminosidade (0 a 100). */
+export function hexParaHsl(cor: string): { h: number; s: number; l: number } {
+  const [r, g, b] = [1, 3, 5].map((i) => Number.parseInt(cor.trim().slice(i, i + 2), 16) / 255);
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  const d = max - min;
+  if (d === 0) return { h: 0, s: 0, l: l * 100 };
+  const s = d / (1 - Math.abs(2 * l - 1));
+  const h = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return { h: h * 60, s: s * 100, l: l * 100 };
+}
+
+const BRANCO: Hsl = '0 0% 100%';
+const passa = (texto: Hsl, fundos: readonly Hsl[]) => fundos.every((fundo) => contraste(texto, fundo) >= CONTRASTE_MINIMO);
+
+export interface CoresDerivadas {
+  claro: CoresDeDestaque;
+  escuro: CoresDeDestaque;
+  /** A cor escolhida precisou escurecer para as telas claras ficarem legíveis. */
+  ajustada: boolean;
+  /** A cor principal que as telas claras usam de verdade (igual à escolhida quando não houve ajuste). */
+  corUsada: string;
+}
+
+/**
+ * As cores de um conjunto próprio a partir da cor principal escolhida. O matiz (a "cor") nunca muda; só a luz:
+ *
+ * TEMA CLARO
+ *  - destaque (botão principal): a cor escolhida. Se ela for clara demais para o texto do botão ou para ser lida como
+ *    texto sobre a página, escurece de meio em meio ponto até passar (o menor ajuste possível): é o "tom ajustado".
+ *  - texto do botão: branco ou a tinta escura, o que der mais contraste com o destaque (com as regras acima, o branco).
+ *  - destaque forte (mouse em cima, links): 7 pontos mais escuro (ou 8 mais claro, se a cor já é quase preta), e mais
+ *    escuro ainda enquanto não passar sobre a página, as folhas e os fundos suaves.
+ *  - destaque suave (fundo de selos): o mesmo matiz, bem claro (94% de luz, saturação até 60%).
+ * TEMA ESCURO (automático, sem aviso: é a mesma cor adaptada ao fundo escuro)
+ *  - destaque: a cor escolhida, clareada de meio em meio ponto até passar sobre as folhas escuras e com o texto escuro
+ *    do botão; destaque forte: 9 pontos mais claro; suave: 15% de luz; texto do botão: o matiz quase preto (6% de luz).
+ * No fim, `problemasDeContraste` confere tudo de novo (há um teste que percorre matizes, saturações e luzes).
+ */
+export function derivarCores(cor: string): CoresDerivadas {
+  const { h, s, l } = hexParaHsl(cor);
+  const claras = CORES_FIXAS.claro;
+  const escuras = CORES_FIXAS.escuro;
+
+  // tema claro
+  let luz = l;
+  while (luz > 0 && !(passa(hsl(h, s, luz), [claras.folha, claras.fundo]) && passa(BRANCO, [hsl(h, s, luz)]))) luz = Math.max(0, luz - 0.5);
+  const destaque = hsl(h, s, luz);
+  const sobreDestaque = contraste(BRANCO, destaque) >= contraste(claras.tinta, destaque) ? BRANCO : claras.tinta;
+  const destaqueSuave = hsl(h, Math.min(s, 60), 94);
+  let luzForte = luz >= 12 ? luz - 7 : luz + 8;
+  while (luzForte > 0 && !(passa(hsl(h, s, luzForte), [claras.fundo, claras.folha, claras.suave, destaqueSuave]) && passa(sobreDestaque, [hsl(h, s, luzForte)]))) luzForte = Math.max(0, luzForte - 0.5);
+
+  // tema escuro
+  const saturacao = Math.min(s, 80);
+  const sobreNoEscuro = hsl(h, Math.min(s, 50), 6);
+  const suaveNoEscuro = hsl(h, Math.min(s, 40), 15);
+  let luzEscuro = l;
+  while (luzEscuro < 100 && !(passa(hsl(h, saturacao, luzEscuro), [escuras.folha, escuras.fundo]) && passa(sobreNoEscuro, [hsl(h, saturacao, luzEscuro)]))) luzEscuro = Math.min(100, luzEscuro + 0.5);
+  let luzForteEscuro = luzEscuro <= 86 ? luzEscuro + 9 : luzEscuro - 9;
+  while (luzForteEscuro < 100 && !(passa(hsl(h, saturacao, luzForteEscuro), [escuras.fundo, escuras.folha, escuras.suave, suaveNoEscuro]) && passa(sobreNoEscuro, [hsl(h, saturacao, luzForteEscuro)]))) luzForteEscuro = Math.min(100, luzForteEscuro + 0.5);
+
+  return {
+    claro: { destaque, destaqueForte: hsl(h, s, luzForte), destaqueSuave, sobreDestaque },
+    escuro: { destaque: hsl(h, saturacao, luzEscuro), destaqueForte: hsl(h, saturacao, luzForteEscuro), destaqueSuave: suaveNoEscuro, sobreDestaque: sobreNoEscuro },
+    ajustada: luz !== l,
+    corUsada: luz !== l ? hslParaHex(destaque) : cor.trim().toLowerCase(),
+  };
+}
+
+/** O conjunto próprio com todas as cores, pronto para pintar as telas. */
+export function conjuntoDoProprio(p: ConjuntoProprio): ConjuntoDeCores {
+  const { claro, escuro } = derivarCores(p.cor);
+  return { id: p.id, nome: p.nome, claro, escuro };
+}
+
+/** O conjunto com este id, entre os prontos e os próprios; um id desconhecido (ou nenhum) devolve o padrão. */
+export function resolverConjunto(id: unknown, proprios: readonly ConjuntoProprio[] = []): ConjuntoDeCores {
+  const proprio = proprios.find((p) => p.id === id);
+  return proprio ? conjuntoDoProprio(proprio) : conjuntoDeCores(id);
+}
+
+export const MAXIMO_DO_NOME_DO_CONJUNTO = 40;
+export const MENSAGEM_NOME_DO_CONJUNTO = 'Dê Um Nome Ao Conjunto De Cores.';
+export const MENSAGEM_NOME_LONGO_DO_CONJUNTO = 'O Nome Pode Ter No Máximo 40 Letras.';
+export const MENSAGEM_NOME_REPETIDO_DO_CONJUNTO = 'Já Existe Um Conjunto De Cores Com Esse Nome.';
+export const MENSAGEM_COR_INVALIDA = 'Informe Uma Cor Como #A87A2A.';
+export const MENSAGEM_CONJUNTO_NAO_ENCONTRADO = 'Conjunto De Cores Não Encontrado.';
+export const MENSAGEM_CONJUNTO_ILEGIVEL = 'Esta Cor Não Fica Legível Nas Telas. Escolha Outra.';
+
+const mesmoNome = (a: string, b: string) => a.trim().toLocaleLowerCase('pt-BR') === b.trim().toLocaleLowerCase('pt-BR');
+
+/**
+ * O que impede gravar um conjunto próprio (vale na tela e no servidor): nome vazio, longo ou repetido (o de um conjunto
+ * pronto também não pode), cor que não é um HEX e, por garantia, cores derivadas que não passem no contraste.
+ */
+export function errosDoConjuntoProprio(dados: { id?: unknown; nome?: unknown; cor?: unknown }, existentes: readonly ConjuntoProprio[] = []): string[] {
+  const erros: string[] = [];
+  const nome = typeof dados?.nome === 'string' ? dados.nome.trim() : '';
+  if (!nome) erros.push(MENSAGEM_NOME_DO_CONJUNTO);
+  else if (nome.length > MAXIMO_DO_NOME_DO_CONJUNTO) erros.push(MENSAGEM_NOME_LONGO_DO_CONJUNTO);
+  else if ([...CONJUNTOS_DE_CORES, ...existentes.filter((p) => p.id !== dados.id)].some((c) => mesmoNome(c.nome, nome))) erros.push(MENSAGEM_NOME_REPETIDO_DO_CONJUNTO);
+  if (!corHexValida(dados?.cor)) erros.push(MENSAGEM_COR_INVALIDA);
+  else if (problemasDeContraste({ id: '', nome, ...derivarCores(dados.cor) }).length > 0) erros.push(MENSAGEM_CONJUNTO_ILEGIVEL);
+  return erros;
+}
+
+/** Só os conjuntos próprios bem formados (o que vier estragado do armazenamento fica de fora). */
+export function conjuntosPropriosValidos(lista: unknown): ConjuntoProprio[] {
+  if (!Array.isArray(lista)) return [];
+  return lista
+    .filter((p): p is ConjuntoProprio => !!p && typeof p.id === 'string' && !!p.id && typeof p.nome === 'string' && corHexValida(p.cor))
+    .map((p) => ({ id: p.id, nome: p.nome, cor: p.cor.trim().toLowerCase() }));
+}
+
+/** O que fica guardado: o conjunto escolhido, os conjuntos próprios e, se houver, o logo (o arquivo fica numa chave à parte). */
 export interface IdentidadeVisual {
   conjunto: string;
+  /** Os conjuntos criados pela pessoa (sem nenhum, o campo não vem). */
+  proprios?: ConjuntoProprio[];
   /** `versao` muda a cada logo novo: entra no endereço da imagem, para o navegador não mostrar o logo antigo. */
   logo?: { tipo: string; versao: string };
 }
@@ -212,9 +344,9 @@ export function erroDoLogo(tipo: string, tamanho: number): string | undefined {
 }
 
 /** O que impede gravar esta identidade (vale no navegador e no servidor). */
-export function errosDaIdentidade(nova: { conjunto?: unknown; logo?: unknown }): string[] {
+export function errosDaIdentidade(nova: { conjunto?: unknown; logo?: unknown }, proprios: readonly ConjuntoProprio[] = []): string[] {
   const erros: string[] = [];
-  if (!conjuntoExiste(nova?.conjunto)) erros.push(MENSAGEM_CONJUNTO_DESCONHECIDO);
+  if (!conjuntoExiste(nova?.conjunto) && !proprios.some((p) => p.id === nova?.conjunto)) erros.push(MENSAGEM_CONJUNTO_DESCONHECIDO);
   if (typeof nova?.logo === 'string') {
     const lido = lerDataUrl(nova.logo);
     const erro = lido ? erroDoLogo(lido.tipo, lido.tamanho) : MENSAGEM_TIPO_DO_LOGO;
