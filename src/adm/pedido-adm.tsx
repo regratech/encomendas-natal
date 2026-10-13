@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AtribuirEntrega } from '@/adm/atribuir-entrega';
 import { EscolherVeiculo, nomeDoVeiculo } from '@/adm/escolher-veiculo';
+import { NotificacoesDoPedido } from '@/adm/notificacoes';
 import { useLixeira } from '@/adm/usar-lixeira';
 import { useSessaoAdm, useSessaoDaEquipe } from '@/autenticacao/sessao';
 import { dataCurta } from '@/cliente/meus-pedidos';
@@ -397,6 +398,7 @@ export function PedidoAdm() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <NotificacoesDoPedido pedido={p} />
       <EscolherVeiculo
         aberta={escolhendo !== null}
         atual={p.veiculoId}

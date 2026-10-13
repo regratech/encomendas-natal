@@ -283,3 +283,36 @@ describe('rotas por perfil', () => {
     expect(screen.queryByRole('article')).toBeNull();
   });
 });
+
+describe('logo do buffet nas telas da equipe', () => {
+  it('o logo enviado em Configurações aparece no acesso e na tela do entregador e no acesso da equipe pelo ADM; sem logo, vale o do sistema', async () => {
+    const u = userEvent.setup();
+    const { repos } = await preparar();
+    const semLogo = renderizarApp('/entregador', { repositorios: repos });
+    await screen.findByRole('heading', { name: 'Acesso Do Entregador' });
+    expect(within(screen.getByRole('banner')).getByRole('img')).toHaveAttribute('src', '/logo-regra3-escuro.png');
+    expect(document.querySelector('img[data-logo-do-buffet]')).toBeNull();
+    semLogo.unmount();
+
+    const guardada = await repos.identidade.salvar({ conjunto: 'ocre', logo: `data:image/png;base64,${'A'.repeat(40)}` });
+    const endereco = `/api/logo-do-buffet?v=${guardada.logo!.versao}`;
+    const doBuffet = () => document.querySelectorAll(`img[data-logo-do-buffet][src="${endereco}"]`);
+
+    // acesso do entregador (sem sessão) e, depois de entrar, a tela das entregas
+    const entregador = renderizarApp('/entregador', { repositorios: repos });
+    await screen.findByRole('heading', { name: 'Acesso Do Entregador' });
+    // no topo e acima do cartão de acesso
+    await waitFor(() => expect(doBuffet()).toHaveLength(2));
+    expect(within(screen.getByRole('banner')).getByRole('img', { name: 'Logo Do Buffet' })).toHaveAttribute('src', endereco);
+    await entrar(u, 'joao');
+    await screen.findByRole('heading', { name: 'Minhas Entregas', level: 1 });
+    expect(within(screen.getAllByRole('banner')[0]).getByRole('img', { name: 'Logo Do Buffet' })).toHaveAttribute('src', endereco);
+    entregador.unmount();
+
+    // acesso da equipe pelo ADM (o mesmo formulário do administrador): no topo e acima do cartão
+    localStorage.removeItem('encomendas:sessao-equipe');
+    renderizarApp('/adm', { repositorios: repos });
+    await screen.findByLabelText('E-mail');
+    await waitFor(() => expect(doBuffet()).toHaveLength(2));
+  });
+});

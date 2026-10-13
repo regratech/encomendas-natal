@@ -1,6 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type FormEvent } from 'react';
 import { ContatoDoResponsavelPeloBuffet } from '@/adm/contato-do-buffet';
+import { SecaoIdentidadeVisual } from '@/adm/identidade-visual';
+import { SecaoNotificacoesPorEmail } from '@/adm/notificacoes';
 import { CamposDoEndereco } from '@/cliente/campos-do-endereco';
 import { Campo } from '@/componentes/campo';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
@@ -112,6 +114,8 @@ export function Configuracoes() {
       )}
       {/* parte separada, com o próprio Salvar: o contato que o entregador vê */}
       <ContatoDoResponsavelPeloBuffet />
+      <SecaoIdentidadeVisual />
+      <SecaoNotificacoesPorEmail />
     </>
   );
 }

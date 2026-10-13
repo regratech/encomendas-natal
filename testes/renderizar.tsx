@@ -3,6 +3,7 @@ import { render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { RotasDoApp } from '@/app';
 import { ProvedorDeSessao } from '@/autenticacao/sessao';
+import { ProvedorDaIdentidade } from '@/componentes/identidade-visual';
 import { ProvedorDeDados } from '@/dados/contexto';
 import { criarRepositoriosLocais, type Repositorios } from '@/dados/repositorios';
 
@@ -16,11 +17,13 @@ export function renderizarApp(rota: string, opcoes: { repositorios?: Repositorio
   const resultado = render(
     <QueryClientProvider client={consultas}>
       <ProvedorDeDados repositorios={repositorios}>
-        <ProvedorDeSessao>
-          <MemoryRouter initialEntries={[rota]}>
-            <RotasDoApp />
-          </MemoryRouter>
-        </ProvedorDeSessao>
+        <ProvedorDaIdentidade>
+          <ProvedorDeSessao>
+            <MemoryRouter initialEntries={[rota]}>
+              <RotasDoApp />
+            </MemoryRouter>
+          </ProvedorDeSessao>
+        </ProvedorDaIdentidade>
       </ProvedorDeDados>
     </QueryClientProvider>,
   );

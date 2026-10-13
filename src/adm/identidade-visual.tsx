@@ -1,0 +1,470 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Pencil, Plus, Trash2, Upload } from 'lucide-react';
+import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { CHAVE_DA_CONSULTA_DA_IDENTIDADE, useIdentidadeVisual } from '@/componentes/identidade-visual';
+import { ImagemDoLogoDoBuffet, LogoDoSistema } from '@/componentes/logo';
+import { Alerta, Carregando } from '@/componentes/pagina';
+import { Button, buttonVariants } from '@/componentes/ui/button';
+import { Input } from '@/componentes/ui/input';
+import { Label } from '@/componentes/ui/label';
+import { useRepositorios } from '@/dados/contexto';
+import { ErroDeAcesso } from '@/dominio/erros';
+import {
+  CONJUNTO_PADRAO,
+  CONJUNTOS_DE_CORES,
+  conjuntoDeCores,
+  conjuntoDoProprio,
+  corHexValida,
+  cssDoConjunto,
+  derivarCores,
+  enderecoDoLogo,
+  erroDoLogo,
+  errosDoConjuntoProprio,
+  hslParaHex,
+  MAXIMO_DO_NOME_DO_CONJUNTO,
+  problemasDeContraste,
+  TIPOS_DO_LOGO,
+  type ConjuntoDeCores,
+  type ConjuntoProprio,
+} from '@/dominio/identidade-visual';
+import { lerComoDataUrl } from '@/lib/ler-arquivo';
+import { cn } from '@/lib/utils';
+
+/** Só entram na tela os conjuntos que passam na conferência de contraste (hoje, todos: há um teste que garante). */
+const CONJUNTOS_LEGIVEIS = CONJUNTOS_DE_CORES.filter((c) => problemasDeContraste(c).length === 0);
+
+const SELETOR_DA_PREVIA = '[data-previa-da-identidade]';
+/** O id do conjunto que ainda está sendo criado ou editado (só existe na prévia). */
+const ID_DO_RASCUNHO = 'rascunho';
+
+/**
+ * A prévia: um pedaço de tela (topo com o logo, botões, selo, link e cartão) pintado com o conjunto ESCOLHIDO. As cores
+ * valem só dentro desta caixa: o resto do app continua com o conjunto salvo até a dona apertar "Salvar".
+ */
+function Previa({ conjunto, logo }: { conjunto: ConjuntoDeCores; logo?: string }) {
+  return (
+    <div data-previa-da-identidade={conjunto.id} role="group" aria-label="Prévia" className="overflow-hidden rounded-lg border border-border bg-background">
+      <style>{cssDoConjunto(conjunto, SELETOR_DA_PREVIA)}</style>
+      <div className="flex h-14 items-center gap-2 border-b border-border/80 bg-card px-4">
+        {logo ? <ImagemDoLogoDoBuffet src={logo} altura={22} /> : <LogoDoSistema altura={22} />}
+        <span className="ml-auto text-[13px] font-medium text-muted-foreground">Meus Pedidos</span>
+      </div>
+      <div className="grid gap-3 p-4">
+        <div className="cartao grid gap-2 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="font-titulo font-semibold">Exemplo De Cartão</p>
+            <span className="rounded-full bg-accent px-2.5 py-0.5 text-[12px] font-semibold text-accent-foreground">Selo De Exemplo</span>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            Assim Ficam Os Textos, Com Um{' '}
+            <a href="#previa" onClick={(e) => e.preventDefault()} className="font-semibold text-primary-forte underline-offset-4 hover:underline">
+              Link De Exemplo
+            </a>
+            .
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button">Botão Principal</Button>
+          <Button type="button" variant="outline">
+            Botão Secundário
+          </Button>
+          <Button type="button" disabled>
+            Desativado
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** As três cores de destaque de um conjunto, lado a lado (as do tema claro ou as do escuro, conforme o sistema). */
+function Amostra({ conjunto: c }: { conjunto: ConjuntoDeCores }) {
+  return (
+    <span aria-hidden className="flex h-6 overflow-hidden rounded-sm border border-border/80">
+      <span className="flex-1 dark:hidden" style={{ background: hslParaHex(c.claro.destaque) }} />
+      <span className="flex-1 dark:hidden" style={{ background: hslParaHex(c.claro.destaqueForte) }} />
+      <span className="flex-1 dark:hidden" style={{ background: hslParaHex(c.claro.destaqueSuave) }} />
+      <span className="hidden flex-1 dark:block" style={{ background: hslParaHex(c.escuro.destaque) }} />
+      <span className="hidden flex-1 dark:block" style={{ background: hslParaHex(c.escuro.destaqueForte) }} />
+      <span className="hidden flex-1 dark:block" style={{ background: hslParaHex(c.escuro.destaqueSuave) }} />
+    </span>
+  );
+}
+
+/** "a87a2a", "#A87A2A " → "#a87a2a" (o que não for um HEX completo volta como foi digitado). */
+function limparHex(texto: string): string {
+  const limpo = texto.trim().toLowerCase();
+  const comCerquilha = limpo.startsWith('#') ? limpo : `#${limpo}`;
+  return corHexValida(comCerquilha) ? comCerquilha : texto;
+}
+
+/**
+ * "Novo Conjunto De Cores" ou a edição de um conjunto próprio, como no Gerador de Cardápios: um nome e a cor principal,
+ * pelo seletor de cores ou pelo código HEX. As outras cores saem da principal (`derivarCores`); quando a cor escolhida é
+ * clara demais para ler, o tom é ajustado e a tela diz isso. Enquanto o formulário está aberto, a prévia mostra o rascunho.
+ */
+function FormularioDoConjunto(props: {
+  inicial?: ConjuntoProprio;
+  corInicial: string;
+  existentes: readonly ConjuntoProprio[];
+  aoSalvar(dados: { id?: string; nome: string; cor: string }): Promise<void>;
+  aoCancelar(): void;
+  aoMudarRascunho(conjunto: ConjuntoDeCores | null): void;
+}) {
+  const { inicial, corInicial, existentes, aoSalvar, aoCancelar, aoMudarRascunho } = props;
+  const [nome, setNome] = useState(inicial?.nome ?? '');
+  const [hex, setHex] = useState((inicial?.cor ?? corInicial).toUpperCase());
+  const [erros, setErros] = useState<string[]>([]);
+  const [salvando, setSalvando] = useState(false);
+  /** Um salvamento por vez, também com dois Enter seguidos. */
+  const ocupado = useRef(false);
+  const idNome = useId();
+  const idCor = useId();
+  const idHex = useId();
+
+  const cor = limparHex(hex);
+  const valida = corHexValida(cor);
+  const derivadas = valida ? derivarCores(cor) : null;
+
+  useEffect(() => {
+    aoMudarRascunho(valida ? { id: ID_DO_RASCUNHO, nome: nome.trim(), ...derivarCores(cor) } : null);
+    // o rascunho só depende da cor e do nome digitados
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cor, valida, nome]);
+  // ao fechar o formulário, a prévia volta para o conjunto marcado
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => () => aoMudarRascunho(null), []);
+
+  async function enviar(e: FormEvent) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (ocupado.current) return;
+    const dados = { ...(inicial && { id: inicial.id }), nome: nome.trim(), cor };
+    const achados = errosDoConjuntoProprio(dados, existentes);
+    setErros(achados);
+    if (achados.length) return;
+    ocupado.current = true;
+    setSalvando(true);
+    try {
+      await aoSalvar(dados);
+    } catch (falha) {
+      setErros([falha instanceof ErroDeAcesso ? falha.message : 'Não Foi Possível Salvar O Conjunto.']);
+      ocupado.current = false;
+      setSalvando(false);
+    }
+  }
+
+  const titulo = inicial ? 'Editar Conjunto De Cores' : 'Novo Conjunto De Cores';
+  return (
+    <form onSubmit={enviar} noValidate aria-label={titulo} className="grid min-w-0 gap-3 rounded-lg border border-dashed border-primary px-4 py-3">
+      <p className="text-sm font-semibold">{titulo}</p>
+      <div className="grid gap-1.5">
+        <Label htmlFor={idNome}>Nome Do Conjunto</Label>
+        <Input id={idNome} value={nome} maxLength={MAXIMO_DO_NOME_DO_CONJUNTO} onChange={(e) => setNome(e.target.value)} />
+      </div>
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="grid gap-1.5">
+          <Label htmlFor={idCor}>Cor Principal</Label>
+          <input
+            id={idCor}
+            type="color"
+            value={valida ? cor : '#000000'}
+            onChange={(e) => setHex(e.target.value.toUpperCase())}
+            className="h-11 w-16 cursor-pointer rounded-md border border-input bg-card p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          />
+        </div>
+        <div className="grid min-w-0 flex-1 gap-1.5">
+          <Label htmlFor={idHex}>Código HEX</Label>
+          <Input id={idHex} value={hex} maxLength={9} spellCheck={false} autoCapitalize="characters" className="numeros min-w-28" aria-invalid={!valida || undefined} onChange={(e) => setHex(e.target.value)} />
+        </div>
+      </div>
+      <p className="text-[13px] text-muted-foreground">Você Escolhe A Cor Principal. As Outras Cores Do Conjunto Saem Dela E Ficam Sempre Legíveis, No Modo Claro E No Escuro.</p>
+      {derivadas?.ajustada && (
+        <p role="status" className="flex flex-wrap items-center gap-2 rounded-md bg-accent px-3 py-2 text-[13px] text-accent-foreground">
+          <span>
+            O Tom Foi Ajustado Para Garantir A Leitura: De <span className="numeros font-semibold">{cor.toUpperCase()}</span> Para <span className="numeros font-semibold">{derivadas.corUsada.toUpperCase()}</span>.
+          </span>
+          <span aria-hidden className="flex overflow-hidden rounded-sm border border-border/80">
+            <span className="h-4 w-5" style={{ background: cor }} />
+            <span className="h-4 w-5" style={{ background: derivadas.corUsada }} />
+          </span>
+        </p>
+      )}
+      {erros.length > 0 && <Alerta className="mb-0">{erros.join(' ')}</Alerta>}
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" disabled={salvando}>
+          Salvar Conjunto
+        </Button>
+        <Button type="button" variant="outline" disabled={salvando} onClick={aoCancelar}>
+          Cancelar
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+/**
+ * Configurações › Identidade Visual: o logo do buffet e o conjunto de cores do app (loja e administração). Escolher um
+ * conjunto ou um logo muda só a prévia; "Salvar" grava e aplica em todas as telas, neste e nos outros aparelhos.
+ * Além dos conjuntos prontos, a pessoa cria, edita e exclui os seus próprios conjuntos (guardados no sistema).
+ */
+export function SecaoIdentidadeVisual() {
+  const { identidade } = useRepositorios();
+  const consultas = useQueryClient();
+  const atual = useIdentidadeVisual();
+  const [conjunto, setConjunto] = useState<string>();
+  /** `undefined`: fica o logo guardado; `null`: tirar o logo; texto: o arquivo novo (dataURL). */
+  const [logoNovo, setLogoNovo] = useState<string | null>();
+  const [erroDoArquivo, setErroDoArquivo] = useState('');
+  const [salvo, setSalvo] = useState(false);
+  /** O formulário de conjunto próprio aberto: 'novo', o id do que está sendo editado ou nenhum. */
+  const [editando, setEditando] = useState<string | null>(null);
+  const [rascunho, setRascunho] = useState<ConjuntoDeCores | null>(null);
+  const [excluindo, setExcluindo] = useState<string | null>(null);
+  const idDoArquivo = useId();
+  const nomeDoGrupo = useId();
+
+  const guardado = atual.data;
+  const proprios = guardado?.proprios ?? [];
+  const existe = (id: string | undefined) => CONJUNTOS_LEGIVEIS.some((c) => c.id === id) || proprios.some((p) => p.id === id);
+  const conjuntoSumiu = conjunto !== undefined && !!guardado && !existe(conjunto);
+  useEffect(() => {
+    // primeira leitura, ou o conjunto marcado foi excluído (aqui ou em outro aparelho): vale o que está guardado
+    if (guardado && (conjunto === undefined || conjuntoSumiu)) setConjunto(guardado.conjunto);
+  }, [guardado, conjunto, conjuntoSumiu]);
+
+  const salvar = useMutation({
+    mutationFn: () => identidade.salvar({ conjunto: conjunto!, logo: logoNovo }),
+    onSuccess: (salva) => {
+      consultas.setQueryData(CHAVE_DA_CONSULTA_DA_IDENTIDADE, salva);
+      setLogoNovo(undefined);
+      setSalvo(true);
+    },
+  });
+
+  const remover = useMutation({
+    mutationFn: (id: string) => identidade.removerConjunto(id),
+    onSuccess: (nova) => {
+      consultas.setQueryData(CHAVE_DA_CONSULTA_DA_IDENTIDADE, nova);
+      setExcluindo(null);
+    },
+  });
+
+  async function salvarConjunto(dados: { id?: string; nome: string; cor: string }) {
+    const resposta = await identidade.salvarConjunto(dados);
+    consultas.setQueryData(CHAVE_DA_CONSULTA_DA_IDENTIDADE, resposta.identidade);
+    // o conjunto salvo fica marcado: aparece na prévia e vai para as telas com "Salvar Identidade Visual"
+    setConjunto(resposta.conjunto.id);
+    setSalvo(false);
+    setEditando(null);
+  }
+
+  async function escolherArquivo(e: ChangeEvent<HTMLInputElement>) {
+    const arquivo = e.target.files?.[0];
+    e.target.value = ''; // permite escolher o mesmo arquivo de novo
+    if (!arquivo) return;
+    setSalvo(false);
+    const erro = erroDoLogo(arquivo.type, arquivo.size);
+    if (erro) return setErroDoArquivo(erro);
+    try {
+      setLogoNovo(await lerComoDataUrl(arquivo));
+      setErroDoArquivo('');
+    } catch {
+      setErroDoArquivo('Não Foi Possível Ler O Arquivo.');
+    }
+  }
+
+  const titulo = <h2 className="font-titulo text-lg font-semibold">Identidade Visual</h2>;
+  if (atual.isLoading) {
+    return (
+      <section className="cartao mt-6 max-w-lg p-5">
+        {titulo}
+        <Carregando />
+      </section>
+    );
+  }
+  if (!guardado || conjunto === undefined) {
+    return (
+      <section className="cartao mt-6 grid max-w-lg gap-3 p-5">
+        {titulo}
+        <Alerta className="mb-0">Não Foi Possível Carregar A Identidade Visual.</Alerta>
+      </section>
+    );
+  }
+
+  const dosProprios = proprios.map(conjuntoDoProprio);
+  const marcado = [...CONJUNTOS_LEGIVEIS, ...dosProprios].find((c) => c.id === conjunto) ?? conjuntoDeCores(CONJUNTO_PADRAO);
+  const naPrevia = rascunho ?? marcado;
+  const logoDaPrevia = logoNovo === null ? undefined : (logoNovo ?? (guardado.logo ? enderecoDoLogo(guardado.logo) : undefined));
+  const mudou = conjunto !== guardado.conjunto || logoNovo !== undefined;
+  const aExcluir = proprios.find((p) => p.id === excluindo);
+  const aEditar = proprios.find((p) => p.id === editando);
+
+  return (
+    <section aria-label="Identidade Visual" className="cartao mt-6 grid max-w-lg gap-5 p-5">
+      {titulo}
+
+      <div className="grid gap-2">
+        <p className="sobretitulo">Logo Do Buffet</p>
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="flex h-14 min-w-24 items-center justify-center rounded-md border border-border/80 bg-card px-3">
+            {logoDaPrevia ? <ImagemDoLogoDoBuffet src={logoDaPrevia} altura={28} /> : <LogoDoSistema altura={20} />}
+          </span>
+          <input id={idDoArquivo} type="file" accept={TIPOS_DO_LOGO.join(',')} className="peer sr-only" onChange={escolherArquivo} />
+          <label
+            htmlFor={idDoArquivo}
+            className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'cursor-pointer peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2')}
+          >
+            <Upload className="h-4 w-4" aria-hidden />
+            {logoDaPrevia ? 'Trocar Logo' : 'Enviar Logo'}
+          </label>
+          {logoDaPrevia && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                // sem logo guardado, tirar o arquivo recém-escolhido é só desistir dele
+                setLogoNovo(guardado.logo ? null : undefined);
+                setErroDoArquivo('');
+                setSalvo(false);
+              }}
+            >
+              Remover Logo
+            </Button>
+          )}
+        </div>
+        <p className="text-[13px] text-muted-foreground">{logoDaPrevia ? 'JPG, PNG Ou WebP, Até 500 KB.' : 'Sem Logo Próprio, Aparece O Logo Do Sistema. JPG, PNG Ou WebP, Até 500 KB.'}</p>
+        {erroDoArquivo && (
+          <p role="alert" className="text-[13px] text-destructive">
+            {erroDoArquivo}
+          </p>
+        )}
+      </div>
+
+      <div className="grid gap-3">
+        <fieldset className="grid gap-2">
+          <legend className="sobretitulo mb-2">Conjunto De Cores</legend>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {[...CONJUNTOS_LEGIVEIS.map((c) => ({ c, proprio: false })), ...dosProprios.map((c) => ({ c, proprio: true }))].map(({ c, proprio }) => (
+              <div key={c.id} className="flex min-w-0 flex-col gap-1">
+                <label className="relative flex-1 cursor-pointer">
+                  <input
+                    type="radio"
+                    name={nomeDoGrupo}
+                    value={c.id}
+                    checked={c.id === conjunto}
+                    onChange={() => {
+                      setConjunto(c.id);
+                      setSalvo(false);
+                    }}
+                    className="peer sr-only"
+                  />
+                  <span className="flex h-full flex-col gap-2 break-words rounded-md border border-input bg-card p-2.5 text-sm transition-[border-color,box-shadow] hover:border-foreground/40 peer-checked:border-foreground peer-checked:font-semibold peer-checked:shadow-[inset_0_0_0_1px_hsl(var(--tinta))] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2">
+                    <Amostra conjunto={c} />
+                    {c.nome}
+                  </span>
+                </label>
+                {proprio && (
+                  <div className="flex gap-1">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`Editar O Conjunto ${c.nome}`}
+                      title="Editar"
+                      onClick={() => {
+                        setExcluindo(null);
+                        setEditando(c.id);
+                      }}
+                    >
+                      <Pencil aria-hidden />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`Excluir O Conjunto ${c.nome}`}
+                      title="Excluir"
+                      onClick={() => {
+                        remover.reset();
+                        setEditando(null);
+                        setExcluindo(c.id);
+                      }}
+                    >
+                      <Trash2 aria-hidden />
+                    </Button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </fieldset>
+
+        {aExcluir && (
+          <div role="group" aria-label={`Excluir O Conjunto ${aExcluir.nome}?`} className="grid gap-2 rounded-md bg-muted px-3 py-2.5 text-sm">
+            <p>
+              Excluir O Conjunto {aExcluir.nome}?{aExcluir.id === guardado.conjunto ? ' As Telas Usam Este Conjunto E Voltam Para O Ocre.' : ''}
+            </p>
+            {remover.isError && <Alerta className="mb-0">Não Foi Possível Excluir.</Alerta>}
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="outline" size="sm" disabled={remover.isPending} onClick={() => remover.mutate(aExcluir.id)}>
+                Excluir
+              </Button>
+              <Button type="button" variant="ghost" size="sm" disabled={remover.isPending} onClick={() => setExcluindo(null)}>
+                Cancelar
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {editando !== null && (editando === 'novo' || aEditar) ? (
+          <FormularioDoConjunto
+            key={editando}
+            inicial={aEditar}
+            corInicial={hslParaHex(marcado.claro.destaque)}
+            existentes={proprios}
+            aoSalvar={salvarConjunto}
+            aoCancelar={() => setEditando(null)}
+            aoMudarRascunho={setRascunho}
+          />
+        ) : (
+          <div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setExcluindo(null);
+                setEditando('novo');
+              }}
+            >
+              <Plus aria-hidden />
+              Novo Conjunto De Cores
+            </Button>
+          </div>
+        )}
+      </div>
+
+      <div className="grid gap-2">
+        <p className="sobretitulo">Prévia</p>
+        <Previa conjunto={naPrevia} logo={logoDaPrevia} />
+        <p className="text-[13px] text-muted-foreground" role="status">
+          {rascunho ? 'A Prévia Mostra O Conjunto Que Você Está Montando.' : mudou ? 'A Prévia Mostra A Escolha. As Telas Só Mudam Ao Salvar.' : 'As Telas Já Usam Este Conjunto E Este Logo.'}
+        </p>
+      </div>
+
+      {salvar.isError && <Alerta className="mb-0">{salvar.error instanceof ErroDeAcesso ? salvar.error.message : 'Não Foi Possível Salvar.'}</Alerta>}
+      <div className="flex items-center gap-3">
+        <Button type="button" disabled={salvar.isPending || !mudou} onClick={() => salvar.mutate()}>
+          Salvar Identidade Visual
+        </Button>
+        {salvo && !mudou && (
+          <span role="status" className="text-sm text-muted-foreground">
+            Salvo
+          </span>
+        )}
+      </div>
+    </section>
+  );
+}

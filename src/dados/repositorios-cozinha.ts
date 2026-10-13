@@ -98,7 +98,7 @@ export interface BaseDaCozinha {
    * Leva o pedido a "Pronto" pelas regras de sempre da entrega, se ele puder ir (ver `prontoPelaProducao`). Chamado
    * quando todas as tarefas do pedido estão concluídas; repetir não muda nada.
    */
-  aprontarPedido?(pedidoId: string): void;
+  aprontarPedido?(pedidoId: string): void | Promise<void>;
 }
 
 export function criarRepositoriosDaCozinha(base: BaseDaCozinha): RepositoriosDaCozinha {
@@ -146,8 +146,8 @@ export function criarRepositoriosDaCozinha(base: BaseDaCozinha): RepositoriosDaC
     if (base.pedidos().find((p) => p.id === t.pedidoId)?.cancelamento) throw new ErroDeAcesso(MENSAGEM_TAREFA_DE_PEDIDO_CANCELADO);
   }
   /** Depois de concluir ou cancelar uma tarefa: com todas as do pedido concluídas, o pedido passa a "Pronto". */
-  function conferirPedidoPronto(t: TarefaDeProducao): TarefaDeProducao {
-    if (todasConcluidas(tarefas().filter((x) => x.pedidoId === t.pedidoId))) base.aprontarPedido?.(t.pedidoId);
+  async function conferirPedidoPronto(t: TarefaDeProducao): Promise<TarefaDeProducao> {
+    if (todasConcluidas(tarefas().filter((x) => x.pedidoId === t.pedidoId))) await base.aprontarPedido?.(t.pedidoId);
     return t;
   }
 

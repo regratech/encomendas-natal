@@ -5,12 +5,13 @@
  */
 import { Hono } from 'hono';
 import { importarSemSobrescrever } from '@/dados/migracao';
-import { criarRepositoriosLocais, ErroDeAcesso, ErroForaDeVenda } from '@/dados/repositorios';
+import { CHAVE_DO_LOGO_DO_BUFFET, criarRepositoriosLocais, ErroDeAcesso, ErroForaDeVenda } from '@/dados/repositorios';
 import { PREFIXO_DAS_MIDIAS } from '@/dominio/produtos';
 import type { ArmazenamentoDoServidor } from './armazenamento';
+import { criarEnviadorDeEmail } from './enviador-de-email';
 
 export function criarApp(armazenamento: ArmazenamentoDoServidor) {
-  const repositorios = criarRepositoriosLocais(armazenamento) as unknown as Record<string, Record<string, unknown>>;
+  const repositorios = criarRepositoriosLocais(armazenamento, { enviador: criarEnviadorDeEmail() }) as unknown as Record<string, Record<string, unknown>>;
   // Um pedido por vez: duas gravações (dois clientes encomendando juntos) nunca se misturam.
   let fila: Promise<unknown> = Promise.resolve();
   const umPorVez = <T>(tarefa: () => Promise<T>): Promise<T> => {
@@ -77,6 +78,24 @@ export function criarApp(armazenamento: ArmazenamentoDoServidor) {
       ...cabecalhos,
       'Content-Range': `bytes ${inicio}-${fim}/${bytes.length}`,
       'Content-Length': String(fim - inicio + 1),
+    });
+  });
+
+  /**
+   * O logo do buffet (Configurações › Identidade Visual). As telas pedem com `?v=versão`, que muda a cada logo novo: o
+   * navegador pode guardar por muito tempo. Só imagem JPG, PNG ou WebP sai daqui (o mesmo que a gravação aceita).
+   */
+  app.get('/api/logo-do-buffet', (c) => {
+    const texto = armazenamento.getItem(CHAVE_DO_LOGO_DO_BUFFET);
+    const conteudo = texto === null ? '' : (JSON.parse(texto) as string);
+    const achado = /^data:(image\/(?:jpeg|png|webp));base64,/.exec(conteudo.slice(0, 200));
+    if (!achado) return c.json({ erro: 'Arquivo não encontrado' }, 404);
+    const bytes = Buffer.from(conteudo.slice(achado[0].length), 'base64');
+    return c.body(new Uint8Array(bytes), 200, {
+      'Content-Type': achado[1],
+      'Content-Length': String(bytes.length),
+      'Cache-Control': 'private, max-age=31536000, immutable',
+      'X-Content-Type-Options': 'nosniff',
     });
   });
 

@@ -1,0 +1,361 @@
+/**
+ * Identidade visual do buffet (etapa 2): o logo próprio e um conjunto de cores escolhido entre os que o sistema oferece.
+ * Segue a lógica dos conjuntos de cores do Gerador de Cardápios (paletas com nome, prontas para escolher), mas aqui o
+ * conjunto troca só as cores de DESTAQUE do app (botão principal, links, selos, foco); fundo, folhas, texto e as cores
+ * de situação (verde, vermelho) continuam os mesmos, para as telas não perderem a leitura.
+ *
+ * Há os conjuntos prontos daqui e os CONJUNTOS PRÓPRIOS que a pessoa cria (como no Gerador: um nome e uma cor, com seletor
+ * e código HEX). No conjunto próprio a pessoa escolhe só a cor principal; as outras cores saem dela (`derivarCores`), e
+ * o resultado SEMPRE passa na conferência de contraste (`problemasDeContraste`, WCAG AA, 4,5:1 para texto), no tema
+ * claro e no escuro. O servidor só aceita um conjunto pronto ou um conjunto próprio válido.
+ */
+import { lerDataUrl } from './cadastro-de-produto';
+
+/** Uma cor em HSL, como o CSS do app guarda: "36 76% 42%" (matiz, saturação, luminosidade). */
+export type Hsl = string;
+
+/** As variáveis CSS que um conjunto define (as mesmas de `index.css`, que o Tailwind lê como primary, accent e ring). */
+export interface CoresDeDestaque {
+  /** `--destaque`: botão principal, anel de foco, bordas ativas (primary, ring). */
+  destaque: Hsl;
+  /** `--destaque-forte`: botão principal com o mouse em cima, links e textos de destaque (primary-forte, accent-foreground). */
+  destaqueForte: Hsl;
+  /** `--destaque-suave`: fundo de selos, avisos e do item escolhido (accent). */
+  destaqueSuave: Hsl;
+  /** `--sobre-destaque`: o texto em cima do botão principal (e do botão vermelho, que usa a mesma variável). */
+  sobreDestaque: Hsl;
+}
+
+export interface ConjuntoDeCores {
+  id: string;
+  nome: string;
+  claro: CoresDeDestaque;
+  escuro: CoresDeDestaque;
+}
+
+/**
+ * Os conjuntos oferecidos. "Ocre" é o padrão: o ocre de sempre, com o botão principal um pouco mais escuro do que era
+ * (36 76% 42% dava 3,5:1 com o texto branco; agora passa de 4,5:1). No tema escuro o ocre continua igual ao que era.
+ * "Verde Oliva" e "Vinho" vêm das paletas do Gerador de Cardápios (#5e6f3a e #8a2f3b).
+ */
+export const CONJUNTOS_DE_CORES: readonly ConjuntoDeCores[] = [
+  {
+    id: 'ocre',
+    nome: 'Ocre',
+    claro: { destaque: '36 76% 35%', destaqueForte: '35 84% 31%', destaqueSuave: '40 78% 94%', sobreDestaque: '0 0% 100%' },
+    escuro: { destaque: '37 74% 57%', destaqueForte: '38 85% 66%', destaqueSuave: '38 50% 15%', sobreDestaque: '36 69% 6%' },
+  },
+  {
+    id: 'verde-oliva',
+    nome: 'Verde Oliva',
+    claro: { destaque: '79 31% 33%', destaqueForte: '80 36% 25%', destaqueSuave: '75 38% 92%', sobreDestaque: '0 0% 100%' },
+    escuro: { destaque: '78 36% 58%', destaqueForte: '77 44% 68%', destaqueSuave: '79 28% 15%', sobreDestaque: '80 40% 6%' },
+  },
+  {
+    id: 'vinho',
+    nome: 'Vinho',
+    claro: { destaque: '352 49% 36%', destaqueForte: '352 55% 28%', destaqueSuave: '352 60% 95%', sobreDestaque: '0 0% 100%' },
+    escuro: { destaque: '352 62% 70%', destaqueForte: '352 75% 78%', destaqueSuave: '352 35% 16%', sobreDestaque: '352 50% 7%' },
+  },
+  {
+    id: 'azul-petroleo',
+    nome: 'Azul Petróleo',
+    claro: { destaque: '195 62% 28%', destaqueForte: '196 68% 21%', destaqueSuave: '195 50% 93%', sobreDestaque: '0 0% 100%' },
+    escuro: { destaque: '194 52% 58%', destaqueForte: '193 62% 68%', destaqueSuave: '195 40% 15%', sobreDestaque: '196 60% 6%' },
+  },
+  {
+    id: 'grafite',
+    nome: 'Grafite',
+    claro: { destaque: '220 14% 32%', destaqueForte: '222 20% 22%', destaqueSuave: '220 18% 93%', sobreDestaque: '0 0% 100%' },
+    escuro: { destaque: '220 14% 70%', destaqueForte: '220 20% 80%', destaqueSuave: '220 12% 19%', sobreDestaque: '222 28% 8%' },
+  },
+];
+
+export const CONJUNTO_PADRAO = 'ocre';
+
+/** O conjunto com este id; um id desconhecido (ou nenhum) devolve o padrão. */
+export function conjuntoDeCores(id: unknown): ConjuntoDeCores {
+  return CONJUNTOS_DE_CORES.find((c) => c.id === id) ?? CONJUNTOS_DE_CORES.find((c) => c.id === CONJUNTO_PADRAO)!;
+}
+export const conjuntoExiste = (id: unknown): id is string => CONJUNTOS_DE_CORES.some((c) => c.id === id);
+
+/**
+ * As cores do app que os conjuntos NÃO trocam, copiadas de `index.css` (um teste confere que continuam iguais às de lá):
+ * é em cima delas, e com elas, que as cores de destaque precisam ser legíveis.
+ */
+export const CORES_FIXAS = {
+  claro: { fundo: '40 38% 97%', folha: '0 0% 100%', suave: '40 30% 94%', tinta: '222 28% 14%', erro: '5 58% 45%' },
+  escuro: { fundo: '228 8% 8%', folha: '220 10% 12%', suave: '223 9% 16%', tinta: '45 12% 91%', erro: '6 79% 72%' },
+} as const;
+
+type Rgb = [number, number, number];
+
+/** "36 76% 42%" → vermelho, verde e azul de 0 a 1. */
+export function hslParaRgb(cor: Hsl): Rgb {
+  const [h, s, l] = cor.split(/\s+/).map((parte) => Number.parseFloat(parte));
+  const sat = s / 100;
+  const luz = l / 100;
+  const a = sat * Math.min(luz, 1 - luz);
+  const canal = (n: number) => {
+    const k = (n + h / 30) % 12;
+    return luz - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+  };
+  return [canal(0), canal(8), canal(4)];
+}
+
+/** "36 76% 42%" → "#bd841a" (para mostrar a cor a quem não lê HSL). */
+export function hslParaHex(cor: Hsl): string {
+  return `#${hslParaRgb(cor)
+    .map((v) => Math.round(v * 255).toString(16).padStart(2, '0'))
+    .join('')}`;
+}
+
+/** Luminância relativa da WCAG 2. */
+function luminancia(cor: Hsl): number {
+  const [r, g, b] = hslParaRgb(cor).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** Contraste entre duas cores pela WCAG 2: de 1 (iguais) a 21 (preto no branco). */
+export function contraste(a: Hsl, b: Hsl): number {
+  const [clara, escura] = [luminancia(a), luminancia(b)].sort((x, y) => y - x);
+  return (clara + 0.05) / (escura + 0.05);
+}
+
+/** O mínimo da WCAG AA para texto. */
+export const CONTRASTE_MINIMO = 4.5;
+
+export interface ParDeContraste {
+  tema: 'claro' | 'escuro';
+  /** O que é, em palavras: "Texto Do Botão Principal". */
+  uso: string;
+  texto: Hsl;
+  fundo: Hsl;
+  contraste: number;
+}
+
+/**
+ * Todos os pares texto/fundo que as telas formam com as cores de um conjunto, nos dois temas, com o contraste de cada
+ * um: o texto do botão principal (parado e com o mouse em cima), o do botão vermelho (usa a mesma cor de texto), os
+ * links e textos de destaque sobre o fundo da página, as folhas e os fundos suaves, o selo (texto de destaque sobre o
+ * fundo suave do destaque), o texto comum sobre esse fundo suave e a cor de destaque usada como texto.
+ * O botão desativado fica de fora: é o mesmo par com metade da opacidade, e a WCAG não exige contraste de controle
+ * desativado.
+ */
+export function paresDeContraste(conjunto: ConjuntoDeCores): ParDeContraste[] {
+  return (['claro', 'escuro'] as const).flatMap((tema) => {
+    const c = conjunto[tema];
+    const fixas = CORES_FIXAS[tema];
+    const par = (uso: string, texto: Hsl, fundo: Hsl): ParDeContraste => ({ tema, uso, texto, fundo, contraste: contraste(texto, fundo) });
+    return [
+      par('Texto Do Botão Principal', c.sobreDestaque, c.destaque),
+      par('Texto Do Botão Principal Com O Mouse Em Cima', c.sobreDestaque, c.destaqueForte),
+      par('Texto Do Botão Vermelho', c.sobreDestaque, fixas.erro),
+      par('Link Sobre O Fundo Da Página', c.destaqueForte, fixas.fundo),
+      par('Link Sobre A Folha', c.destaqueForte, fixas.folha),
+      par('Link Sobre O Fundo Suave', c.destaqueForte, fixas.suave),
+      par('Texto Do Selo', c.destaqueForte, c.destaqueSuave),
+      par('Texto Comum Sobre O Fundo Do Selo', fixas.tinta, c.destaqueSuave),
+      par('Cor De Destaque Como Texto Sobre A Folha', c.destaque, fixas.folha),
+      par('Cor De Destaque Como Texto Sobre O Fundo Da Página', c.destaque, fixas.fundo),
+    ];
+  });
+}
+
+/** Os pares de um conjunto que ficam abaixo do mínimo (vazio = o conjunto pode ser usado). */
+export function problemasDeContraste(conjunto: ConjuntoDeCores): ParDeContraste[] {
+  return paresDeContraste(conjunto).filter((p) => p.contraste < CONTRASTE_MINIMO);
+}
+
+const VARIAVEIS: Record<keyof CoresDeDestaque, string> = {
+  destaque: '--destaque',
+  destaqueForte: '--destaque-forte',
+  destaqueSuave: '--destaque-suave',
+  sobreDestaque: '--sobre-destaque',
+};
+const declaracoes = (c: CoresDeDestaque) => (Object.keys(VARIAVEIS) as (keyof CoresDeDestaque)[]).map((k) => `${VARIAVEIS[k]}:${c[k]}`).join(';');
+
+/**
+ * O CSS que aplica um conjunto dentro de `seletor`: as variáveis do tema claro e, com o sistema no modo escuro, as do
+ * escuro. No app inteiro o seletor é `:root:root` (vence o `:root` de index.css); na prévia, só a caixa da prévia.
+ */
+export function cssDoConjunto(conjunto: ConjuntoDeCores, seletor = ':root:root'): string {
+  return `${seletor}{${declaracoes(conjunto.claro)}}@media (prefers-color-scheme: dark){${seletor}{${declaracoes(conjunto.escuro)}}}`;
+}
+
+/** Um conjunto criado pela pessoa: o nome e a cor principal que ela escolheu ("#a87a2a"). As outras cores saem dela. */
+export interface ConjuntoProprio {
+  id: string;
+  nome: string;
+  cor: string;
+}
+
+const arredondar = (n: number) => Math.round(n * 10) / 10;
+const hsl = (h: number, s: number, l: number): Hsl => `${arredondar(h)} ${arredondar(s)}% ${arredondar(l)}%`;
+
+export const corHexValida = (cor: unknown): cor is string => typeof cor === 'string' && /^#[0-9a-f]{6}$/i.test(cor.trim());
+
+/** "#a87a2a" → matiz (0 a 360), saturação e luminosidade (0 a 100). */
+export function hexParaHsl(cor: string): { h: number; s: number; l: number } {
+  const [r, g, b] = [1, 3, 5].map((i) => Number.parseInt(cor.trim().slice(i, i + 2), 16) / 255);
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  const d = max - min;
+  if (d === 0) return { h: 0, s: 0, l: l * 100 };
+  const s = d / (1 - Math.abs(2 * l - 1));
+  const h = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return { h: h * 60, s: s * 100, l: l * 100 };
+}
+
+const BRANCO: Hsl = '0 0% 100%';
+const passa = (texto: Hsl, fundos: readonly Hsl[]) => fundos.every((fundo) => contraste(texto, fundo) >= CONTRASTE_MINIMO);
+
+export interface CoresDerivadas {
+  claro: CoresDeDestaque;
+  escuro: CoresDeDestaque;
+  /** A cor escolhida precisou escurecer para as telas claras ficarem legíveis. */
+  ajustada: boolean;
+  /** A cor principal que as telas claras usam de verdade (igual à escolhida quando não houve ajuste). */
+  corUsada: string;
+}
+
+/**
+ * As cores de um conjunto próprio a partir da cor principal escolhida. O matiz (a "cor") nunca muda; só a luz:
+ *
+ * TEMA CLARO
+ *  - destaque (botão principal): a cor escolhida. Se ela for clara demais para o texto do botão ou para ser lida como
+ *    texto sobre a página, escurece de meio em meio ponto até passar (o menor ajuste possível): é o "tom ajustado".
+ *  - texto do botão: branco ou a tinta escura, o que der mais contraste com o destaque (com as regras acima, o branco).
+ *  - destaque forte (mouse em cima, links): 7 pontos mais escuro (ou 8 mais claro, se a cor já é quase preta), e mais
+ *    escuro ainda enquanto não passar sobre a página, as folhas e os fundos suaves.
+ *  - destaque suave (fundo de selos): o mesmo matiz, bem claro (94% de luz, saturação até 60%).
+ * TEMA ESCURO (automático, sem aviso: é a mesma cor adaptada ao fundo escuro)
+ *  - destaque: a cor escolhida, clareada de meio em meio ponto até passar sobre as folhas escuras e com o texto escuro
+ *    do botão; destaque forte: 9 pontos mais claro; suave: 15% de luz; texto do botão: o matiz quase preto (6% de luz).
+ * No fim, `problemasDeContraste` confere tudo de novo (há um teste que percorre matizes, saturações e luzes).
+ */
+export function derivarCores(cor: string): CoresDerivadas {
+  const { h, s, l } = hexParaHsl(cor);
+  const claras = CORES_FIXAS.claro;
+  const escuras = CORES_FIXAS.escuro;
+
+  // tema claro
+  let luz = l;
+  while (luz > 0 && !(passa(hsl(h, s, luz), [claras.folha, claras.fundo]) && passa(BRANCO, [hsl(h, s, luz)]))) luz = Math.max(0, luz - 0.5);
+  const destaque = hsl(h, s, luz);
+  const sobreDestaque = contraste(BRANCO, destaque) >= contraste(claras.tinta, destaque) ? BRANCO : claras.tinta;
+  const destaqueSuave = hsl(h, Math.min(s, 60), 94);
+  let luzForte = luz >= 12 ? luz - 7 : luz + 8;
+  while (luzForte > 0 && !(passa(hsl(h, s, luzForte), [claras.fundo, claras.folha, claras.suave, destaqueSuave]) && passa(sobreDestaque, [hsl(h, s, luzForte)]))) luzForte = Math.max(0, luzForte - 0.5);
+
+  // tema escuro
+  const saturacao = Math.min(s, 80);
+  const sobreNoEscuro = hsl(h, Math.min(s, 50), 6);
+  const suaveNoEscuro = hsl(h, Math.min(s, 40), 15);
+  let luzEscuro = l;
+  while (luzEscuro < 100 && !(passa(hsl(h, saturacao, luzEscuro), [escuras.folha, escuras.fundo]) && passa(sobreNoEscuro, [hsl(h, saturacao, luzEscuro)]))) luzEscuro = Math.min(100, luzEscuro + 0.5);
+  let luzForteEscuro = luzEscuro <= 86 ? luzEscuro + 9 : luzEscuro - 9;
+  while (luzForteEscuro < 100 && !(passa(hsl(h, saturacao, luzForteEscuro), [escuras.fundo, escuras.folha, escuras.suave, suaveNoEscuro]) && passa(sobreNoEscuro, [hsl(h, saturacao, luzForteEscuro)]))) luzForteEscuro = Math.min(100, luzForteEscuro + 0.5);
+
+  return {
+    claro: { destaque, destaqueForte: hsl(h, s, luzForte), destaqueSuave, sobreDestaque },
+    escuro: { destaque: hsl(h, saturacao, luzEscuro), destaqueForte: hsl(h, saturacao, luzForteEscuro), destaqueSuave: suaveNoEscuro, sobreDestaque: sobreNoEscuro },
+    ajustada: luz !== l,
+    corUsada: luz !== l ? hslParaHex(destaque) : cor.trim().toLowerCase(),
+  };
+}
+
+/** O conjunto próprio com todas as cores, pronto para pintar as telas. */
+export function conjuntoDoProprio(p: ConjuntoProprio): ConjuntoDeCores {
+  const { claro, escuro } = derivarCores(p.cor);
+  return { id: p.id, nome: p.nome, claro, escuro };
+}
+
+/** O conjunto com este id, entre os prontos e os próprios; um id desconhecido (ou nenhum) devolve o padrão. */
+export function resolverConjunto(id: unknown, proprios: readonly ConjuntoProprio[] = []): ConjuntoDeCores {
+  const proprio = proprios.find((p) => p.id === id);
+  return proprio ? conjuntoDoProprio(proprio) : conjuntoDeCores(id);
+}
+
+export const MAXIMO_DO_NOME_DO_CONJUNTO = 40;
+export const MENSAGEM_NOME_DO_CONJUNTO = 'Dê Um Nome Ao Conjunto De Cores.';
+export const MENSAGEM_NOME_LONGO_DO_CONJUNTO = 'O Nome Pode Ter No Máximo 40 Letras.';
+export const MENSAGEM_NOME_REPETIDO_DO_CONJUNTO = 'Já Existe Um Conjunto De Cores Com Esse Nome.';
+export const MENSAGEM_COR_INVALIDA = 'Informe Uma Cor Como #A87A2A.';
+export const MENSAGEM_CONJUNTO_NAO_ENCONTRADO = 'Conjunto De Cores Não Encontrado.';
+export const MENSAGEM_CONJUNTO_ILEGIVEL = 'Esta Cor Não Fica Legível Nas Telas. Escolha Outra.';
+
+const mesmoNome = (a: string, b: string) => a.trim().toLocaleLowerCase('pt-BR') === b.trim().toLocaleLowerCase('pt-BR');
+
+/**
+ * O que impede gravar um conjunto próprio (vale na tela e no servidor): nome vazio, longo ou repetido (o de um conjunto
+ * pronto também não pode), cor que não é um HEX e, por garantia, cores derivadas que não passem no contraste.
+ */
+export function errosDoConjuntoProprio(dados: { id?: unknown; nome?: unknown; cor?: unknown }, existentes: readonly ConjuntoProprio[] = []): string[] {
+  const erros: string[] = [];
+  const nome = typeof dados?.nome === 'string' ? dados.nome.trim() : '';
+  if (!nome) erros.push(MENSAGEM_NOME_DO_CONJUNTO);
+  else if (nome.length > MAXIMO_DO_NOME_DO_CONJUNTO) erros.push(MENSAGEM_NOME_LONGO_DO_CONJUNTO);
+  else if ([...CONJUNTOS_DE_CORES, ...existentes.filter((p) => p.id !== dados.id)].some((c) => mesmoNome(c.nome, nome))) erros.push(MENSAGEM_NOME_REPETIDO_DO_CONJUNTO);
+  if (!corHexValida(dados?.cor)) erros.push(MENSAGEM_COR_INVALIDA);
+  else if (problemasDeContraste({ id: '', nome, ...derivarCores(dados.cor) }).length > 0) erros.push(MENSAGEM_CONJUNTO_ILEGIVEL);
+  return erros;
+}
+
+/** Só os conjuntos próprios bem formados (o que vier estragado do armazenamento fica de fora). */
+export function conjuntosPropriosValidos(lista: unknown): ConjuntoProprio[] {
+  if (!Array.isArray(lista)) return [];
+  return lista
+    .filter((p): p is ConjuntoProprio => !!p && typeof p.id === 'string' && !!p.id && typeof p.nome === 'string' && corHexValida(p.cor))
+    .map((p) => ({ id: p.id, nome: p.nome, cor: p.cor.trim().toLowerCase() }));
+}
+
+/** O que fica guardado: o conjunto escolhido, os conjuntos próprios e, se houver, o logo (o arquivo fica numa chave à parte). */
+export interface IdentidadeVisual {
+  conjunto: string;
+  /** Os conjuntos criados pela pessoa (sem nenhum, o campo não vem). */
+  proprios?: ConjuntoProprio[];
+  /** `versao` muda a cada logo novo: entra no endereço da imagem, para o navegador não mostrar o logo antigo. */
+  logo?: { tipo: string; versao: string };
+}
+export const IDENTIDADE_PADRAO: IdentidadeVisual = { conjunto: CONJUNTO_PADRAO };
+
+/**
+ * O que a tela manda gravar: o conjunto e o logo (`undefined`: fica o que está; `null`: tira o logo e volta o do
+ * sistema; texto: o arquivo novo, em dataURL).
+ */
+export interface NovaIdentidadeVisual {
+  conjunto: string;
+  logo?: string | null;
+}
+
+/** SVG fica de fora: um SVG pode trazer código dentro, e o arquivo é servido pelo próprio sistema. */
+export const TIPOS_DO_LOGO: readonly string[] = ['image/jpeg', 'image/png', 'image/webp'];
+export const TAMANHO_MAXIMO_DO_LOGO = 500 * 1024;
+export const MENSAGEM_TIPO_DO_LOGO = 'Envie O Logo Em JPG, PNG Ou WebP.';
+export const MENSAGEM_TAMANHO_DO_LOGO = 'O Logo Pode Ter No Máximo 500 KB.';
+export const MENSAGEM_CONJUNTO_DESCONHECIDO = 'Escolha Um Dos Conjuntos De Cores Da Lista.';
+
+/** Um arquivo escolhido (pelo tipo e pelo tamanho) serve como logo? Devolve a mensagem do que está errado. */
+export function erroDoLogo(tipo: string, tamanho: number): string | undefined {
+  if (!TIPOS_DO_LOGO.includes(tipo)) return MENSAGEM_TIPO_DO_LOGO;
+  if (tamanho > TAMANHO_MAXIMO_DO_LOGO) return MENSAGEM_TAMANHO_DO_LOGO;
+}
+
+/** O que impede gravar esta identidade (vale no navegador e no servidor). */
+export function errosDaIdentidade(nova: { conjunto?: unknown; logo?: unknown }, proprios: readonly ConjuntoProprio[] = []): string[] {
+  const erros: string[] = [];
+  if (!conjuntoExiste(nova?.conjunto) && !proprios.some((p) => p.id === nova?.conjunto)) erros.push(MENSAGEM_CONJUNTO_DESCONHECIDO);
+  if (typeof nova?.logo === 'string') {
+    const lido = lerDataUrl(nova.logo);
+    const erro = lido ? erroDoLogo(lido.tipo, lido.tamanho) : MENSAGEM_TIPO_DO_LOGO;
+    if (erro) erros.push(erro);
+  } else if (nova?.logo !== undefined && nova?.logo !== null) erros.push(MENSAGEM_TIPO_DO_LOGO);
+  return erros;
+}
+
+/** De onde as telas carregam o logo guardado (o servidor responde com o arquivo; a versão troca quando o logo troca). */
+export function enderecoDoLogo(logo: NonNullable<IdentidadeVisual['logo']>): string {
+  return `/api/logo-do-buffet?v=${encodeURIComponent(logo.versao)}`;
+}
