@@ -396,7 +396,7 @@ export function Producao() {
   return (
     <>
       <Cabecalho
-        titulo="Produção"
+        titulo="Ordem De Produção"
         acao={
           <Button variant="ghost" className="print:hidden" onClick={() => window.print()}>
             <Printer aria-hidden />

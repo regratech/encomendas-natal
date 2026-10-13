@@ -52,7 +52,7 @@ async function abrirProduto(u: Usuario, nome: RegExp) {
 }
 
 describe('ADM: Produção', () => {
-  it('no menu, Produção → Ingredientes fica destacado; lista os produtos dos pedidos com pagamento confirmado não entregues, sem data', async () => {
+  it('no menu, Produção → Ordem De Produção fica destacado; lista os produtos dos pedidos com pagamento confirmado não entregues, sem data', async () => {
     const u = userEvent.setup();
     const repos = criarRepositoriosLocais(localStorage);
     await criarPedido(repos, { situacaoDoPagamento: 'Confirmado' });
@@ -68,8 +68,8 @@ describe('ADM: Produção', () => {
     renderizarApp('/adm/producao', { repositorios: repos });
     await entrarNoAdm(u);
 
-    expect(await screen.findByRole('heading', { name: 'Produção', level: 1 })).toBeInTheDocument();
-    expect(itemAtual()).toHaveTextContent('Ingredientes');
+    expect(await screen.findByRole('heading', { name: 'Ordem De Produção', level: 1 })).toBeInTheDocument();
+    expect(itemAtual()).toHaveTextContent('Ordem De Produção');
 
     // sem campo de data nem filtro: entram as duas datas e o sem data; fora o pagamento não confirmado, a lixeira e o entregue
     await screen.findByRole('list', { name: 'Produtos' });

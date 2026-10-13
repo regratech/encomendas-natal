@@ -34,7 +34,7 @@ describe('ADM: menu lateral', () => {
     expect(menu().getAllByRole('link').map((l) => l.textContent)).toEqual(['Todos Os Pedidos', 'Entregas', 'Cozinha', 'Relatório', 'Configurações']);
     expect(menu().getByRole('link', { name: 'Todos Os Pedidos' })).toHaveAttribute('aria-current', 'page');
 
-    // abrir Cardápio mostra Produtos, Receitas e Embalagens; Produção leva a Ingredientes e Lista De Compras
+    // abrir Cardápio mostra Produtos, Receitas e Embalagens; Produção leva a Ordem De Produção e Lista De Compras
     await u.click(menu().getByRole('button', { name: 'Cardápio' }));
     expect(menu().getByRole('button', { name: 'Cardápio' })).toHaveAttribute('aria-expanded', 'true');
     for (const [nome, rota] of [
@@ -45,7 +45,7 @@ describe('ADM: menu lateral', () => {
       expect(menu().getByRole('link', { name: nome })).toHaveAttribute('href', rota);
     }
     await u.click(menu().getByRole('button', { name: 'Produção' }));
-    expect(menu().getByRole('link', { name: 'Ingredientes' })).toHaveAttribute('href', '/adm/producao');
+    expect(menu().getByRole('link', { name: 'Ordem De Produção' })).toHaveAttribute('href', '/adm/producao');
     await u.click(menu().getByRole('link', { name: 'Lista De Compras' }));
     expect(await screen.findByRole('heading', { name: /^Lista de compras$/i, level: 1 })).toBeInTheDocument();
     expect(menu().getByRole('link', { name: 'Lista De Compras' })).toHaveAttribute('aria-current', 'page');
@@ -61,14 +61,14 @@ describe('ADM: menu lateral', () => {
     await entrarNoAdm(u);
     await screen.findByRole('heading', { name: 'Todos Os Pedidos', level: 1 });
     expect(menu().getByRole('button', { name: 'Produção' })).toHaveAttribute('aria-expanded', 'false');
-    for (const nome of ['Ingredientes', 'Lista De Compras', 'Produtos', 'Receitas', 'Embalagens', 'Insumos', 'Preparos Prontos', 'Movimentações']) {
+    for (const nome of ['Ordem De Produção', 'Lista De Compras', 'Produtos', 'Receitas', 'Embalagens', 'Insumos', 'Preparos Prontos', 'Movimentações']) {
       expect(menu().queryByRole('link', { name: nome })).toBeNull();
       expect(menu().queryByText(nome)).toBeNull();
     }
     await u.click(menu().getByRole('button', { name: 'Produção' }));
-    expect(menu().getByRole('link', { name: 'Ingredientes' })).toBeVisible();
+    expect(menu().getByRole('link', { name: 'Ordem De Produção' })).toBeVisible();
     await u.click(menu().getByRole('button', { name: 'Produção' }));
-    expect(menu().queryByRole('link', { name: 'Ingredientes' })).toBeNull();
+    expect(menu().queryByRole('link', { name: 'Ordem De Produção' })).toBeNull();
   });
 
   it('o ☰ tem aria-expanded e o foco volta a ele ao fechar o painel com Esc', async () => {

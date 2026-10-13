@@ -148,7 +148,7 @@ describe('ADM: Produção → Lista de compras (ingredientes na janela de cada p
     await u.click(screen.getByRole('button', { name: 'Remover Manteiga sem sal' }));
     expect(within(screen.getByRole('table', { name: 'Lista De Compras' })).queryByText('Manteiga sem sal')).not.toBeInTheDocument();
 
-    await irPara(u, 'Ingredientes');
+    await irPara(u, 'Ordem De Produção');
     const limao = await ingredientesDe(u, /Torta de Limão/);
     expect(within(linhaEm(limao, /Manteiga sem sal/)).getByText('Disponível')).toBeInTheDocument();
     expect(within(limao).getByRole('checkbox', { name: 'Falta: Manteiga sem sal' })).not.toBeChecked();
@@ -196,7 +196,7 @@ describe('ADM: Produção → Lista de compras (ingredientes na janela de cada p
     expect(within(linhaDaLista(/Manteiga sem sal/)).getByText('263,7 g')).toBeInTheDocument();
     expect(screen.queryByText(/24\/12|Sem data/)).not.toBeInTheDocument();
 
-    await irPara(u, 'Ingredientes');
+    await irPara(u, 'Ordem De Produção');
     const alho = await ingredientesDe(u, /Alho Poró/);
     expect(within(linhaEm(alho, /manteiga sem sal/i)).getByText('Na Lista De Compras')).toBeInTheDocument();
     const limao = await ingredientesDe(u, /Torta de Limão/);
@@ -247,7 +247,7 @@ describe('ADM: Produção → Lista de compras (ingredientes na janela de cada p
     expect(within(screen.getByRole('table', { name: 'Comprados' })).getByRole('row', { name: /Claras/ })).toHaveTextContent('140 g');
 
     // na Produção: "Comprado", marcado e travado; reabrir a página não traz de volta para a lista
-    await irPara(u, 'Ingredientes');
+    await irPara(u, 'Ordem De Produção');
     const depois = await ingredientesDe(u, /Torta de Limão/);
     expect(within(linhaEm(depois, /Claras/)).getByText('Comprado')).toHaveClass('text-success');
     expect(within(depois).getByRole('checkbox', { name: 'Falta: Claras' })).toBeChecked();
@@ -262,7 +262,7 @@ describe('ADM: Produção → Lista de compras (ingredientes na janela de cada p
     await u.click(screen.getByRole('button', { name: 'Desfazer: Claras' }));
     expect(within(await screen.findByRole('table', { name: 'Lista De Compras' })).getByRole('row', { name: /Claras/ })).toHaveTextContent('140 g');
     expect(screen.queryByRole('button', { name: /Comprados/ })).not.toBeInTheDocument();
-    await irPara(u, 'Ingredientes');
+    await irPara(u, 'Ordem De Produção');
     expect(within(linhaEm(await ingredientesDe(u, /Torta de Limão/), /Claras/)).getByText('Na Lista De Compras')).toBeInTheDocument();
   });
 
