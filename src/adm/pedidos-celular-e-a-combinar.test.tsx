@@ -30,30 +30,40 @@ async function criarPedido(repos: Repositorios, formaDePagamento: FormaDePagamen
   });
 }
 
-describe('ADM: Todos os pedidos no celular', () => {
-  it('a lista tem a própria rolagem lateral (a página não rola para o lado) e todas as colunas existem dentro dela', async () => {
+describe('ADM: Todos Os Pedidos no celular (360 px)', () => {
+  it('cada pedido é um cartão que cabe na tela: sem tabela nem rolagem lateral; número, cliente, total, situações e ação, nessa ordem', async () => {
     const u = userEvent.setup();
     const repos = criarRepositoriosLocais(localStorage);
     await criarPedido(repos, 'pix', 'Ana');
     renderizarApp('/adm/pedidos', { repositorios: repos });
     await entrarNoAdm(u);
 
-    const rolagem = await screen.findByRole('region', { name: 'Lista de pedidos' });
-    // o contêiner da rolagem é a própria lista: rola para o lado, com barra fina, e nunca passa da largura da página
-    expect(rolagem).toHaveClass('overflow-x-auto', 'max-w-full', '[scrollbar-width:thin]');
-    expect(rolagem).toHaveAttribute('tabindex', '0'); // dá para rolar pelo teclado
-    // dentro dele, a tabela tem largura mínima: no celular as colunas não se espremem, deslizam
-    const tabela = rolagem.firstElementChild as HTMLElement;
-    expect(tabela.className).toMatch(/min-w-\[\d+rem\]/);
-    for (const coluna of ['Pedido', 'Cliente', 'Data', 'Total', 'Pagamento', 'Entrega']) expect(within(tabela).getByText(coluna)).toBeInTheDocument();
-    const linha = within(rolagem).getByRole('link', { name: /#0001/ });
-    expect(within(linha).getByText('Ana Souza')).toBeInTheDocument();
-    expect(within(linha).getByText('Comprovante enviado')).toBeInTheDocument();
-    expect(within(linha).getByText('A preparar')).toBeInTheDocument();
-    // o número do pedido fica preso à esquerda ao deslizar
-    expect(within(linha).getByText('#0001')).toHaveClass('sticky', 'left-0');
-    // nenhum ancestral da lista rola para o lado: a rolagem é só dela
-    for (let el = rolagem.parentElement; el; el = el.parentElement) expect(el.className).not.toMatch(/overflow-x-(auto|scroll)/);
+    const lista = await screen.findByRole('list', { name: 'Lista De Pedidos' });
+    // nada rola para o lado nem tem largura mínima fixa: no celular o cartão encolhe e o conteúdo desce de linha
+    for (let el: HTMLElement | null = lista; el; el = el.parentElement) expect(el.className).not.toMatch(/overflow-x-(auto|scroll)|min-w-\[\d/);
+    const cartao = within(lista).getByRole('listitem');
+    expect(cartao.className).not.toMatch(/min-w-\[\d|whitespace-nowrap/);
+    for (const el of cartao.querySelectorAll('*')) expect(String(el.getAttribute('class') ?? '')).not.toMatch(/min-w-\[\d+(rem|px)\]/);
+
+    // a ordem de leitura: número, cliente, total, situações (pagamento e entrega) e a ação
+    const texto = cartao.textContent ?? '';
+    const posicoes = ['#5400', 'Ana Souza', 'Total', '164,40', 'Pagamento', 'Comprovante Enviado', 'PIX', 'Entrega', 'A Preparar', 'Abrir Pedido'].map((parte) => texto.indexOf(parte));
+    expect(posicoes.every((p) => p >= 0)).toBe(true);
+    expect(posicoes).toEqual([...posicoes].sort((a, b) => a - b));
+
+    // o total fica no próprio bloco, com rótulo; o pagamento vem numa linha separada (com divisória), não colado no valor
+    const blocoDoTotal = within(cartao).getByText('Total').parentElement!;
+    expect(blocoDoTotal).toHaveTextContent(/^Total\s*R\$\s*164,40$/);
+    const selo = within(cartao).getByText('Comprovante Enviado');
+    expect(blocoDoTotal.contains(selo)).toBe(false);
+    const linhaDasSituacoes = selo.closest('dl')!.parentElement!;
+    expect(linhaDasSituacoes).toHaveClass('border-t', 'pt-3', 'flex-wrap');
+    expect(linhaDasSituacoes.contains(blocoDoTotal)).toBe(false);
+    // a forma de pagamento fica ao lado do selo, com espaço entre os dois
+    expect(selo.closest('dd')).toHaveClass('gap-x-2');
+    expect(within(selo.closest('dd')!).getByText('PIX')).toBeInTheDocument();
+    // a ação abre o pedido
+    expect(within(cartao).getByRole('link', { name: 'Abrir Pedido #5400' })).toHaveAttribute('href', expect.stringMatching(/^\/adm\/pedidos\/.+/));
   });
 });
 
@@ -66,17 +76,18 @@ describe('pagamento "A combinar (WhatsApp)" no ADM', () => {
     renderizarApp('/adm/pedidos', { repositorios: repos });
     await entrarNoAdm(u);
 
-    const linhaCombinar = await screen.findByRole('link', { name: /#0002/ });
-    expect(within(linhaCombinar).getByText('A combinar (WhatsApp)')).toBeInTheDocument();
-    expect(within(linhaCombinar).getByText('Aguardando pagamento')).toBeInTheDocument();
-    expect(within(screen.getByRole('link', { name: /#0001/ })).getByText('PIX')).toBeInTheDocument();
+    const linhaCombinar = await screen.findByRole('link', { name: /#5401/ });
+    const cartaoCombinar = within(linhaCombinar.closest('li')!);
+    expect(cartaoCombinar.getByText('A Combinar (WhatsApp)')).toBeInTheDocument();
+    expect(cartaoCombinar.getByText('Aguardando Pagamento')).toBeInTheDocument();
+    expect(within(screen.getByRole('link', { name: /#5400/ }).closest('li')!).getByText('PIX')).toBeInTheDocument();
 
     await u.click(linhaCombinar);
-    expect(await screen.findByText('A combinar (WhatsApp)')).toBeInTheDocument();
+    expect(await screen.findByText('A Combinar (WhatsApp)')).toBeInTheDocument();
     expect(screen.queryByText('PIX')).toBeNull();
-    await u.click(screen.getByRole('link', { name: 'Imprimir comanda' }));
+    await u.click(screen.getByRole('link', { name: 'Imprimir Comanda' }));
     const comanda = await screen.findByRole('article', { name: 'Comanda' });
-    expect(within(comanda).getByText(/Aguardando pagamento · A combinar \(WhatsApp\)/)).toBeInTheDocument();
+    expect(within(comanda).getByText(/Aguardando Pagamento · A Combinar \(WhatsApp\)/)).toBeInTheDocument();
     cleanup();
 
     renderizarApp('/adm/relatorio', { repositorios: repos });

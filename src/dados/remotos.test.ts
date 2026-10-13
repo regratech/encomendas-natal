@@ -33,10 +33,10 @@ describe('repositórios remotos (servidor local)', () => {
     const conta = await repos.contas.criar({ nome: 'Ana', sobrenome: 'Souza', email: 'ana@ex.com', senha: 'segredo1' });
     const p1 = await repos.pedidos.criar(novoPedido(conta.id));
     const p2 = await repos.pedidos.criar(novoPedido(conta.id));
-    expect([p1.numero, p2.numero]).toEqual([1, 2]);
+    expect([p1.numero, p2.numero]).toEqual([5400, 5401]);
     await repos.pedidos.apagar(p2.id);
-    expect((await repos.pedidos.criar(novoPedido(conta.id))).numero).toBe(3);
-    expect((await repos.pedidos.daConta(conta.id)).map((p) => p.numero)).toEqual([3, 1]);
+    expect((await repos.pedidos.criar(novoPedido(conta.id))).numero).toBe(5402);
+    expect((await repos.pedidos.daConta(conta.id)).map((p) => p.numero)).toEqual([5402, 5400]);
     expect(await repos.pedidos.obter('nao-existe')).toBeUndefined();
     await expect(repos.contas.entrar('ana@ex.com', 'segredo1')).resolves.toMatchObject({ id: conta.id });
   });
@@ -105,13 +105,13 @@ describe('repositórios remotos (servidor local)', () => {
     const { repos, buscar } = servidor();
     await repos.configuracao.salvar({ chavePix: 'do-servidor', whatsapp: '' });
     const importadas = await enviarDadosAntigos(
-      { 'encomendas:configuracao': JSON.stringify({ chavePix: 'antiga', whatsapp: '' }), 'encomendas:ultimo-numero': '41' },
+      { 'encomendas:configuracao': JSON.stringify({ chavePix: 'antiga', whatsapp: '' }), 'encomendas:ultimo-numero': '5441' },
       '/api',
       buscar,
     );
     expect(importadas).toEqual(['encomendas:ultimo-numero']);
     expect((await repos.configuracao.obter()).chavePix).toBe('do-servidor');
-    expect((await repos.pedidos.criar(novoPedido('c1', 'torta-mousse-de-alho-poro'))).numero).toBe(42);
+    expect((await repos.pedidos.criar(novoPedido('c1', 'torta-mousse-de-alho-poro'))).numero).toBe(5442);
   });
 
   it('do navegador saem só os dados (sem sessão, sacola nem menu), e só uma vez', () => {

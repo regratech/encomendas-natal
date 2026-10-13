@@ -13,6 +13,8 @@ import type { EntregaDoPedido } from '@/dominio/agenda';
 import type { DadosPessoais, Endereco } from '@/dominio/contas';
 import { formatarReais } from '@/dominio/dinheiro';
 import { rotuloDaQuantidade, type Comprovante, type ItemDoPedido } from '@/dominio/pedidos';
+import { RECEBIMENTO_VAZIO, errosDoRecebimento, horarioDoFormulario, responsavelDoFormulario, type FormularioDoRecebimento } from '@/dominio/recebimento';
+import { emTitulo } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
 import { erroDoComprovante, lerComprovante } from './enviar-comprovante';
 import { PassoDados } from './passo-dados';
@@ -21,7 +23,7 @@ import { PassoPagamento, type EscolhaDoPagamento } from './passo-pagamento';
 import { MENSAGEM_ACABARAM_DE_ESGOTAR, MENSAGEM_ACABOU_DE_ESGOTAR, ResumoDosValores, useEsgotadosNoCatalogo, useItensDaSacola, useSacola } from './sacola';
 
 const PASSOS = [
-  { numero: 1, nome: 'Seus dados' },
+  { numero: 1, nome: 'Seus Dados' },
   { numero: 2, nome: 'Entrega' },
   { numero: 3, nome: 'Pagamento' },
 ] as const;
@@ -29,8 +31,8 @@ const PASSOS = [
 const ENDERECO_VAZIO: Endereco = { cep: '', logradouro: '', numero: '', complemento: '', bairro: '', cidade: '', uf: '' };
 
 /**
- * `/finalizar` (dentro de ExigeCliente): dados, entrega e pagamento; ao confirmar, registra o pedido sem marcar nada como
- * pago. No PIX, o pedido só é registrado com o comprovante anexado (fica "Comprovante enviado", para o ADM analisar).
+ * `/finalizar` (dentro de ExigeCliente): dados, entrega (com a preferência de horário, quem recebe e o ponto de
+ * referência) e pagamento; ao confirmar, registra o pedido sem marcar nada como pago. No PIX, o pedido só é registrado com o comprovante anexado (fica "Comprovante enviado", para o ADM analisar).
  */
 export function Finalizar() {
   const { conta, atualizar } = useSessaoCliente();
@@ -49,7 +51,10 @@ export function Finalizar() {
     () => conta?.dados ?? { nomeCompleto: [conta?.nome, conta?.sobrenome].filter(Boolean).join(' '), email: conta?.email ?? '', whatsapp: '' },
   );
   const [endereco, setEndereco] = useState<Endereco>(() => conta?.endereco ?? ENDERECO_VAZIO);
+  // O que o cliente digitou no endereço neste Finalizar: a busca do CEP não escreve por cima (vale também ao voltar ao passo).
+  const digitadosNoEndereco = useRef(new Set<keyof Endereco>());
   const [escolha, setEscolha] = useState<EscolhaDaEntrega>({ tipo: 'entrega' });
+  const [recebimento, setRecebimento] = useState<FormularioDoRecebimento>(RECEBIMENTO_VAZIO);
   const [pagamento, setPagamento] = useState<EscolhaDoPagamento>('pix');
   const [comprovante, setComprovante] = useState<Comprovante>();
   const [erroDoArquivo, setErroDoArquivo] = useState('');
@@ -78,15 +83,15 @@ export function Finalizar() {
 
   if (!conta) return null;
   if (carregando) return <Carregando />;
-  const avisoDeEsgotados = (saiuEsgotado || saiuAoLerASacola || esgotados.length > 0) && <Alerta tipo="aviso">Alguns itens esgotaram e saíram da sacola.</Alerta>;
+  const avisoDeEsgotados = (saiuEsgotado || saiuAoLerASacola || esgotados.length > 0) && <Alerta tipo="aviso">Alguns Itens Esgotaram E Saíram Da Sacola.</Alerta>;
   if (itens.length === 0 && !enviando && !concluido.current) {
     if (!avisoDeEsgotados) return <Navigate to="/" replace />;
     return (
       <>
-        <Cabecalho titulo="Finalizar encomenda" />
+        <Cabecalho titulo="Finalizar Encomenda" />
         {avisoDeEsgotados}
         <Button asChild variant="outline">
-          <Link to="/">Voltar à loja</Link>
+          <Link to="/">Voltar À Loja</Link>
         </Button>
       </>
     );
@@ -100,7 +105,7 @@ export function Finalizar() {
     try {
       setComprovante(await lerComprovante(arquivo));
     } catch {
-      setErroDoArquivo('Não foi possível ler o arquivo.');
+      setErroDoArquivo('Não Foi Possível Ler O Arquivo.');
     } finally {
       setLendoArquivo(false);
     }
@@ -110,10 +115,21 @@ export function Finalizar() {
     if (!conta || enviando) return;
     const pix = pagamento === 'pix';
     if (pix && !comprovante) return;
+    // O passo Entrega já conferiu; sem a preferência de horário (ou com ela errada) a encomenda não é registrada.
+    if (Object.keys(errosDoRecebimento(recebimento)).length > 0) {
+      setErro('Volte Ao Passo Entrega E Confira O Horário Para Receber O Pedido.');
+      return;
+    }
     setEnviando(true);
     setErro('');
     const dadosLimpos = { ...dados, nomeCompleto: dados.nomeCompleto.trim(), email: dados.email.trim() };
     const recebeEmCasa = escolha.tipo === 'entrega';
+    // O ponto de referência é opcional: vazio, o endereço não guarda o campo.
+    const { referencia: _referencia, ...semReferencia } = endereco;
+    const referencia = endereco.referencia?.trim();
+    const enderecoLimpo: Endereco = referencia ? { ...semReferencia, referencia } : semReferencia;
+    const horarioParaReceber = horarioDoFormulario(recebimento);
+    const responsavelPeloRecebimento = responsavelDoFormulario(recebimento);
     const entrega: EntregaDoPedido = { tipo: escolha.tipo };
     try {
       if (entrega.tipo === 'retirada') {
@@ -121,7 +137,7 @@ export function Finalizar() {
         const enderecoRetirada = (await repositorioDaConfiguracao.obter()).enderecoRetirada.trim();
         if (!enderecoRetirada) {
           void consultas.invalidateQueries({ queryKey: ['configuracao'] });
-          setErro('A retirada no local não está mais disponível. Volte ao passo Entrega.');
+          setErro('A Retirada No Local Não Está Mais Disponível. Volte Ao Passo Entrega.');
           setEnviando(false);
           return;
         }
@@ -129,14 +145,14 @@ export function Finalizar() {
         entrega.enderecoRetirada = enderecoRetirada;
       }
       // Na retirada, o endereço guardado na conta fica como está.
-      await atualizar({ ...conta, dados: dadosLimpos, ...(recebeEmCasa && { endereco }) });
+      await atualizar({ ...conta, dados: dadosLimpos, ...(recebeEmCasa && { endereco: enderecoLimpo }) });
       // Confere no catálogo guardado logo antes de registrar: a tela pode estar velha e um item ter esgotado agora.
       const esgotadosAgora = await esgotadosNoCatalogo(itens.map((i) => i.produtoId));
       if (esgotadosAgora.length) {
         for (const id of esgotadosAgora) definir(id, 0);
         if (esgotadosAgora.length === itens.length) setSaiuEsgotado(true);
         void consultas.invalidateQueries({ queryKey: ['produtos'] });
-        setErro(esgotadosAgora.length > 1 ? MENSAGEM_ACABARAM_DE_ESGOTAR : MENSAGEM_ACABOU_DE_ESGOTAR);
+        setErro(emTitulo(esgotadosAgora.length > 1 ? MENSAGEM_ACABARAM_DE_ESGOTAR : MENSAGEM_ACABOU_DE_ESGOTAR));
         setEnviando(false);
         return;
       }
@@ -152,15 +168,18 @@ export function Finalizar() {
         ...(pix && comprovante && { comprovante: { ...comprovante, enviadoEm: new Date().toISOString() } }),
         situacaoDaEntrega: 'A preparar',
         dados: dadosLimpos,
-        ...(recebeEmCasa && { endereco }),
+        ...(recebeEmCasa && { endereco: enderecoLimpo }),
         entrega,
+        // preferência de horário (não é horário confirmado) e, se outra pessoa recebe, quem é
+        ...(horarioParaReceber && { horarioParaReceber }),
+        ...(responsavelPeloRecebimento && { responsavelPeloRecebimento }),
       });
       concluido.current = true;
       navegar(`/pedido/${pedido.id}/recebido`, { replace: true });
       limpar();
     } catch (falha) {
       void consultas.invalidateQueries({ queryKey: ['produtos'] }); // se algo esgotou, a sacola o tira (com aviso)
-      setErro(falha instanceof ErroForaDeVenda || falha instanceof ErroDeAcesso ? falha.message : 'Não foi possível registrar a encomenda.');
+      setErro(falha instanceof ErroForaDeVenda || falha instanceof ErroDeAcesso ? emTitulo(falha.message) : 'Não Foi Possível Registrar A Encomenda.');
       setEnviando(false);
     }
   }
@@ -176,9 +195,9 @@ export function Finalizar() {
 
   return (
     <div className="mx-auto max-w-5xl">
-      <Cabecalho titulo="Finalizar encomenda" />
+      <Cabecalho titulo="Finalizar Encomenda" />
       {avisoDeEsgotados}
-      <TrilhaDePassos rotulo="Passos da encomenda" passos={PASSOS} atual={passo} aoEscolher={(n) => n < passo && setPasso(n)} />
+      <TrilhaDePassos rotulo="Passos Da Encomenda" passos={PASSOS} atual={passo} aoEscolher={(n) => n < passo && setPasso(n)} />
       <div className="mt-2 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-8">
         <div className="mb-4 lg:hidden">
           <button
@@ -189,7 +208,7 @@ export function Finalizar() {
           >
             <span className="text-sm">
               <span className="font-semibold">Resumo</span>
-              <span className="text-muted-foreground"> · {itens.length === 1 ? '1 item' : `${itens.length} itens`}</span>
+              <span className="text-muted-foreground"> · {itens.length === 1 ? '1 Item' : `${itens.length} Itens`}</span>
             </span>
             <span className="flex items-center gap-1.5">
               <span className="numeros font-titulo text-lg font-semibold">{formatarReais(total)}</span>
@@ -206,6 +225,9 @@ export function Finalizar() {
               aoMudarEscolha={setEscolha}
               endereco={endereco}
               aoMudarEndereco={setEndereco}
+              digitados={digitadosNoEndereco}
+              recebimento={recebimento}
+              aoMudarRecebimento={setRecebimento}
               enderecoRetirada={configuracao.data?.enderecoRetirada ?? ''}
               aoContinuar={() => setPasso(3)}
               aoVoltar={() => setPasso(1)}
@@ -246,7 +268,7 @@ function ItensDoResumo({ itens }: { itens: ItemDoPedido[] }) {
         <li key={i.produtoId} className="flex items-start justify-between gap-3">
           <span className="min-w-0">
             <span className="block font-medium leading-snug">{i.nome}</span>
-            <span className="numeros text-[13px] text-muted-foreground">{rotuloDaQuantidade(i)}</span>
+            <span className="numeros text-[13px] text-muted-foreground">{emTitulo(rotuloDaQuantidade(i))}</span>
           </span>
           <span className="numeros shrink-0">{formatarReais(i.valor)}</span>
         </li>

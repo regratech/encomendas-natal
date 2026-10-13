@@ -1,24 +1,31 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type MutableRefObject } from 'react';
 import { Campo } from '@/componentes/campo';
 import { Label } from '@/componentes/ui/label';
 import { Seletor } from '@/componentes/ui/seletor';
 import { buscarCep, CEP_NAO_ENCONTRADO } from '@/dados/cep';
 import { errosDoEndereco, mascararCep, UFS, type Endereco } from '@/dominio/contas';
+import { emTitulo } from '@/lib/titulo';
+
+export const MAXIMO_DO_PONTO_DE_REFERENCIA = 200;
 
 /**
- * Os campos do endereço. Ao completar os 8 números do CEP, busca no ViaCEP e preenche endereço, bairro, cidade e UF;
- * se não achar, avisa "CEP não encontrado" e tudo continua livre para digitar.
+ * Os campos do endereço. Ao completar os 8 números do CEP, busca no ViaCEP e completa endereço, bairro, cidade e UF,
+ * sem nunca escrever por cima do que o cliente já digitou (`digitados`): a busca só preenche campo vazio ou que o
+ * cliente ainda não mexeu. Se não achar o CEP (ou vier só uma parte), avisa e tudo continua livre para digitar.
+ * O ponto de referência é opcional.
  */
 export function CamposDoEndereco(props: {
   valor: Endereco;
   aoMudar(e: Endereco): void;
   erros: ReturnType<typeof errosDoEndereco>;
-  /** O CEP só completa os campos ainda vazios: o que já foi digitado fica (Configurações do ADM). */
+  /** Quem monta a tela pode guardar aqui o que foi digitado, para valer também depois de sair e voltar ao passo. */
+  digitados?: MutableRefObject<Set<keyof Endereco>>;
+  /** O CEP só completa os campos ainda vazios: o que já está preenchido (digitado agora ou guardado antes) fica (Configurações do ADM). */
   manterDigitado?: boolean;
   /** O aviso de quando o CEP não é achado, se a tela o escreve de outro jeito. */
   avisoDeCepNaoEncontrado?: string;
 }) {
-  const { valor, aoMudar, erros, manterDigitado = false, avisoDeCepNaoEncontrado = CEP_NAO_ENCONTRADO } = props;
+  const { valor, aoMudar, erros, manterDigitado = false, avisoDeCepNaoEncontrado = emTitulo(CEP_NAO_ENCONTRADO) } = props;
   const idEstado = useId();
   const [avisoDoCep, setAvisoDoCep] = useState('');
   // A resposta do CEP chega depois: ela completa o endereço mais recente, não o da hora em que a busca saiu.
@@ -26,7 +33,17 @@ export function CamposDoEndereco(props: {
   useEffect(() => {
     atual.current = valor;
   }, [valor]);
-  const mudar = (campo: keyof Endereco, texto: string) => aoMudar({ ...valor, [campo]: texto });
+  const digitadosDaqui = useRef(new Set<keyof Endereco>());
+  const digitados = props.digitados ?? digitadosDaqui;
+
+  function mudar(campo: keyof Endereco, texto: string) {
+    // Campo que o cliente apagou volta a aceitar o que o CEP trouxer.
+    if (texto.trim()) digitados.current.add(campo);
+    else digitados.current.delete(campo);
+    const novo = { ...valor, [campo]: texto };
+    atual.current = novo;
+    aoMudar(novo);
+  }
 
   async function mudarCep(texto: string) {
     const cep = mascararCep(texto);
@@ -41,12 +58,18 @@ export function CamposDoEndereco(props: {
       setAvisoDoCep(avisoDeCepNaoEncontrado);
       return;
     }
-    // Só troca o que o ViaCEP trouxe preenchido (CEP de cidade pequena vem sem rua nem bairro).
+    // Só entra o que o ViaCEP trouxe preenchido (CEP de cidade pequena vem sem rua nem bairro) e só onde o cliente não
+    // digitou; com `manterDigitado`, só onde ainda está vazio.
     const agora = atual.current;
     const preenchido = Object.fromEntries(
-      Object.entries(achado).filter(([campo, v]) => v && !(manterDigitado && agora[campo as keyof Endereco].trim())),
+      Object.entries(achado).filter(([campo, v]) => {
+        const chave = campo as keyof Endereco;
+        return v && !((manterDigitado || digitados.current.has(chave)) && String(agora[chave] ?? '').trim());
+      }),
     );
-    aoMudar({ ...atual.current, ...preenchido });
+    const completo = { ...agora, ...preenchido };
+    atual.current = completo;
+    aoMudar(completo);
   }
 
   return (
@@ -92,6 +115,13 @@ export function CamposDoEndereco(props: {
           )}
         </div>
       </div>
+      <Campo
+        rotulo="Ponto De Referência"
+        autoComplete="off"
+        maxLength={MAXIMO_DO_PONTO_DE_REFERENCIA}
+        value={valor.referencia ?? ''}
+        onChange={(e) => mudar('referencia', e.target.value)}
+      />
     </>
   );
 }

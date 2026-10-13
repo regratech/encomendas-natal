@@ -7,20 +7,22 @@ import { Voltar } from '@/componentes/voltar';
 import { useRepositorios } from '@/dados/contexto';
 import { rotuloDaEntrega } from '@/dominio/agenda';
 import { SITUACOES_DA_ENTREGA, numeroDoPedido, rotuloDoPagamentoAoCliente, type SituacaoDaEntrega } from '@/dominio/pedidos';
+import { emTitulo } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
 import { StatusDoPedido } from './status-do-pedido';
 
 type Estado = 'feito' | 'etapa atual' | 'a seguir';
+const NOME_DO_ESTADO: Record<Estado, string> = { feito: 'Feito', 'etapa atual': 'Etapa Atual', 'a seguir': 'A Seguir' };
 
 function LinhaDoTempo({ atual }: { atual: SituacaoDaEntrega }) {
   const indice = SITUACOES_DA_ENTREGA.indexOf(atual);
   return (
-    <ol aria-label="Andamento da entrega" className="grid gap-0">
+    <ol aria-label="Andamento Da Entrega" className="grid gap-0">
       {SITUACOES_DA_ENTREGA.map((s, i) => {
         const estado: Estado = i < indice ? 'feito' : i === indice ? 'etapa atual' : 'a seguir';
         const ultima = i === SITUACOES_DA_ENTREGA.length - 1;
         return (
-          <li key={s} aria-label={`${s}: ${estado}`} aria-current={estado === 'etapa atual' ? 'step' : undefined} className="relative flex gap-3 pb-5 last:pb-0">
+          <li key={s} aria-label={`${emTitulo(s)}: ${NOME_DO_ESTADO[estado]}`} aria-current={estado === 'etapa atual' ? 'step' : undefined} className="relative flex gap-3 pb-5 last:pb-0">
             {!ultima && (
               <span aria-hidden className={cn('absolute left-[11px] top-6 h-[calc(100%-1.5rem)] w-0.5', i < indice ? 'bg-primary' : 'bg-border')} />
             )}
@@ -44,7 +46,7 @@ function LinhaDoTempo({ atual }: { atual: SituacaoDaEntrega }) {
                 estado === 'a seguir' && 'text-muted-foreground',
               )}
             >
-              {s}
+              {emTitulo(s)}
             </span>
           </li>
         );
@@ -61,7 +63,7 @@ export function Acompanhar() {
 
   if (pedido.isLoading) return <Carregando />;
   const p = pedido.data;
-  if (!p || p.excluidoEm) return <Alerta className="mt-8">Pedido não encontrado.</Alerta>;
+  if (!p || p.excluidoEm) return <Alerta className="mt-8">Pedido Não Encontrado.</Alerta>;
   const primeiroNome = p.dados.nomeCompleto.trim().split(/\s+/)[0];
 
   return (
@@ -69,7 +71,7 @@ export function Acompanhar() {
       <Voltar destino="/" />
       <header className="grid gap-3">
         <div>
-          <p className="sobretitulo">Acompanhar encomenda</p>
+          <p className="sobretitulo">Acompanhar Encomenda</p>
           <h1 className="mt-1 text-[28px] font-semibold leading-tight sm:text-[32px]">
             Pedido <span className="numeros">{numeroDoPedido(p.numero)}</span>
           </h1>
@@ -82,7 +84,7 @@ export function Acompanhar() {
           <h2 id="titulo-entrega" className="font-titulo text-lg font-semibold">
             Entrega
           </h2>
-          {p.entrega && <p className="numeros text-sm text-muted-foreground">{rotuloDaEntrega(p.entrega)}</p>}
+          {p.entrega && <p className="numeros text-sm text-muted-foreground">{emTitulo(rotuloDaEntrega(p.entrega))}</p>}
         </div>
         <LinhaDoTempo atual={p.situacaoDaEntrega} />
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">

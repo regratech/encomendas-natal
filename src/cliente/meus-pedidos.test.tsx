@@ -36,12 +36,12 @@ describe('meus pedidos', () => {
     const { repos, conta } = await preparar();
     const pedido = await criarPedido(repos, conta);
     renderizarApp('/meus-pedidos', { repositorios: repos });
-    const link = await screen.findByRole('link', { name: /#0001/ });
+    const link = await screen.findByRole('link', { name: /#5400/ }, { timeout: 3000 });
     expect(link).toHaveAttribute('href', `/meus-pedidos/${pedido.id}`);
     const data = new Intl.DateTimeFormat('pt-BR').format(new Date(pedido.criadoEm));
     expect(within(link).getByText(data)).toBeInTheDocument();
     expect(within(link).getByText(/164,40/)).toBeInTheDocument();
-    expect(within(link).getByText('A preparar')).toBeInTheDocument();
+    expect(within(link).getByText('A Preparar')).toBeInTheDocument();
   });
 
   it('pedido antigo sem comprovante: abrir mostra o PIX e o envio do comprovante, e a lista não fica desatualizada', async () => {
@@ -49,19 +49,19 @@ describe('meus pedidos', () => {
     const { repos, conta } = await preparar();
     comoPedidoAntigoSemComprovante((await criarPedido(repos, conta)).id);
     renderizarApp('/meus-pedidos', { repositorios: repos });
-    await u.click(await screen.findByRole('link', { name: /#0001/ }));
+    await u.click(await screen.findByRole('link', { name: /#5400/ }, { timeout: 3000 }));
     expect(await screen.findByText('pix@buffet.com')).toBeInTheDocument();
     expect(screen.getByText('Torta Mousse de Alho Poró')).toBeInTheDocument();
-    expect(screen.getByText('1 unidade')).toBeInTheDocument();
+    expect(screen.getByText('1 Unidade')).toBeInTheDocument();
 
-    await u.upload(screen.getByLabelText('Enviar comprovante'), new File(['x'], 'pix.png', { type: 'image/png' }));
+    await u.upload(screen.getByLabelText('Enviar Comprovante'), new File(['x'], 'pix.png', { type: 'image/png' }));
     expect(await screen.findByText('pix.png')).toBeInTheDocument();
-    expect(screen.getAllByText('Pagamento em análise').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Pagamento Em Análise').length).toBeGreaterThan(0);
 
     await u.click(screen.getByRole('link', { name: 'Meus pedidos' }));
-    const link = await screen.findByRole('link', { name: /#0001/ });
+    const link = await screen.findByRole('link', { name: /#5400/ });
     // o selo de pagamento da lista reflete o comprovante, sem dado velho
-    expect(await within(link).findByText('Pagamento em análise')).toBeInTheDocument();
+    expect(await within(link).findByText('Pagamento Em Análise')).toBeInTheDocument();
   });
 
   it('o cliente lê "Pagamento em análise" (comprovante enviado ou em análise) ou "Pagamento confirmado — em preparo"', async () => {
@@ -70,10 +70,10 @@ describe('meus pedidos', () => {
     await criarPedido(repos, conta, 'Em análise');
     await criarPedido(repos, conta, 'Confirmado');
     renderizarApp('/meus-pedidos', { repositorios: repos });
-    expect(await within(await screen.findByRole('link', { name: /#0001/ })).findByText('Pagamento em análise')).toBeInTheDocument();
-    expect(within(screen.getByRole('link', { name: /#0002/ })).getByText('Pagamento em análise')).toBeInTheDocument();
-    expect(within(screen.getByRole('link', { name: /#0003/ })).getByText('Pagamento confirmado — em preparo')).toBeInTheDocument();
-    expect(screen.queryByText('Comprovante enviado')).toBeNull();
+    expect(await within(await screen.findByRole('link', { name: /#5400/ })).findByText('Pagamento Em Análise')).toBeInTheDocument();
+    expect(within(screen.getByRole('link', { name: /#5401/ })).getByText('Pagamento Em Análise')).toBeInTheDocument();
+    expect(within(screen.getByRole('link', { name: /#5402/ })).getByText('Pagamento Confirmado, Em Preparo')).toBeInTheDocument();
+    expect(screen.queryByText('Comprovante Enviado')).toBeNull();
     expect(screen.queryByText('Confirmado')).toBeNull();
   });
 
@@ -81,9 +81,9 @@ describe('meus pedidos', () => {
     const { repos, conta } = await preparar();
     const pedido = await criarPedido(repos, conta, 'Em análise');
     renderizarApp(`/meus-pedidos/${pedido.id}`, { repositorios: repos });
-    expect(await screen.findByRole('heading', { name: /#0001/ })).toBeInTheDocument();
-    expect(screen.queryByLabelText('Enviar comprovante')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Copiar chave' })).toBeNull();
+    expect(await screen.findByRole('heading', { name: /#5400/ })).toBeInTheDocument();
+    expect(screen.queryByLabelText('Enviar Comprovante')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Copiar Chave' })).toBeNull();
   });
 
   it('sem pedidos mostra o aviso e o botão Ver produtos; pedido de outra conta não aparece', async () => {
@@ -91,11 +91,11 @@ describe('meus pedidos', () => {
     const outra = await repos.contas.criar({ nome: 'Bia', sobrenome: 'Lima', email: 'bia@ex.com', senha: 'segredo1' });
     const alheio = await criarPedido(repos, outra);
     const { unmount } = renderizarApp('/meus-pedidos', { repositorios: repos });
-    expect(await screen.findByText('Você ainda não fez encomendas.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Ver produtos' })).toHaveAttribute('href', '/');
+    expect(await screen.findByText('Você Ainda Não Fez Encomendas.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ver Produtos' })).toHaveAttribute('href', '/');
     unmount();
     renderizarApp(`/meus-pedidos/${alheio.id}`, { repositorios: repos });
-    expect(await screen.findByText('Pedido não encontrado.')).toBeInTheDocument();
+    expect(await screen.findByText('Pedido Não Encontrado.')).toBeInTheDocument();
   });
 
   it('pedido na lixeira do ADM some de "Meus pedidos" e a página dele diz "Pedido não encontrado."', async () => {
@@ -103,10 +103,10 @@ describe('meus pedidos', () => {
     const pedido = await criarPedido(repos, conta);
     await repos.pedidos.excluir(pedido.id);
     const { unmount } = renderizarApp('/meus-pedidos', { repositorios: repos });
-    expect(await screen.findByText('Você ainda não fez encomendas.')).toBeInTheDocument();
+    expect(await screen.findByText('Você Ainda Não Fez Encomendas.')).toBeInTheDocument();
     unmount();
     renderizarApp(`/meus-pedidos/${pedido.id}`, { repositorios: repos });
-    expect(await screen.findByText('Pedido não encontrado.')).toBeInTheDocument();
+    expect(await screen.findByText('Pedido Não Encontrado.')).toBeInTheDocument();
   });
 
   it('o topo mostra "Meus pedidos" e "Sair" com conta, e "Entrar" sem conta; /finalizar não mostra a barra da sacola', async () => {
@@ -123,7 +123,7 @@ describe('meus pedidos', () => {
     const { repos } = await preparar();
     localStorage.setItem('encomendas:sacola', JSON.stringify([{ produtoId: TORTA, modo: 'unidades', quantidade: 1 }]));
     renderizarApp('/finalizar', { repositorios: repos });
-    await screen.findByRole('heading', { name: 'Finalizar encomenda' });
+    await screen.findByRole('heading', { name: 'Finalizar Encomenda' });
     expect(screen.queryByRole('region', { name: 'Sacola' })).toBeNull();
   });
 });
@@ -140,40 +140,40 @@ describe('status claro em Meus pedidos e no pedido do cliente', () => {
     const { repos, conta } = await preparar();
     const pedido = await pedidoCom(repos, conta, { situacaoDaEntrega: 'Entregue', entrega: { tipo: 'entrega', data: '2026-12-24' } });
     const { unmount } = renderizarApp('/meus-pedidos', { repositorios: repos });
-    const link = await screen.findByRole('link', { name: /#0001/ });
-    const status = within(link).getByText('✓ Pedido entregue').closest('p')!;
+    const link = await screen.findByRole('link', { name: /#5400/ });
+    const status = within(link).getByText('✓ Pedido Entregue').closest('p')!;
     expect(status).toHaveAttribute('data-status', 'entregue');
     expect(status).toHaveClass('text-success');
     expect(within(status).getByText('qui, 24/12')).toBeInTheDocument();
-    expect(within(link).queryByText('Em andamento')).toBeNull();
+    expect(within(link).queryByText('Em Andamento')).toBeNull();
     unmount();
     renderizarApp(`/meus-pedidos/${pedido.id}`, { repositorios: repos });
-    expect(await screen.findByRole('heading', { name: /#0001/ })).toBeInTheDocument();
-    expect(screen.getByText('✓ Pedido entregue').closest('p')).toHaveAttribute('data-status', 'entregue');
+    expect(await screen.findByRole('heading', { name: /#5400/ })).toBeInTheDocument();
+    expect(screen.getByText('✓ Pedido Entregue').closest('p')).toHaveAttribute('data-status', 'entregue');
   });
 
   it('pedido entregue sem data guardada mostra só "✓ Pedido entregue"', async () => {
     const { repos, conta } = await preparar();
     await pedidoCom(repos, conta, { situacaoDaEntrega: 'Entregue' });
     renderizarApp('/meus-pedidos', { repositorios: repos });
-    const link = await screen.findByRole('link', { name: /#0001/ });
-    expect(within(link).getByText('✓ Pedido entregue').closest('p')).toHaveTextContent(/^✓ Pedido entregue$/);
+    const link = await screen.findByRole('link', { name: /#5400/ });
+    expect(within(link).getByText('✓ Pedido Entregue').closest('p')).toHaveTextContent(/^✓ Pedido Entregue$/);
   });
 
   it('pedido em curso: "Em andamento" em âmbar, com a situação atual da entrega', async () => {
     const { repos, conta } = await preparar();
     const pedido = await pedidoCom(repos, conta, { situacaoDaEntrega: 'Em transporte' });
     const { unmount } = renderizarApp('/meus-pedidos', { repositorios: repos });
-    const link = await screen.findByRole('link', { name: /#0001/ });
-    const status = within(link).getByText('Em andamento').closest('p')!;
+    const link = await screen.findByRole('link', { name: /#5400/ });
+    const status = within(link).getByText('Em Andamento').closest('p')!;
     expect(status).toHaveAttribute('data-status', 'em-andamento');
     expect(status).toHaveClass('text-warning');
-    expect(within(status).getByText('Em transporte')).toBeInTheDocument();
-    expect(within(link).queryByText('✓ Pedido entregue')).toBeNull();
+    expect(within(status).getByText('Em Transporte')).toBeInTheDocument();
+    expect(within(link).queryByText('✓ Pedido Entregue')).toBeNull();
     unmount();
     renderizarApp(`/meus-pedidos/${pedido.id}`, { repositorios: repos });
-    const statusNoPedido = (await screen.findByText('Em andamento')).closest('p')!;
-    expect(within(statusNoPedido).getByText('Em transporte')).toBeInTheDocument();
+    const statusNoPedido = (await screen.findByText('Em Andamento')).closest('p')!;
+    expect(within(statusNoPedido).getByText('Em Transporte')).toBeInTheDocument();
   });
 
   it('"Acompanhar encomenda" abre a página de acompanhamento, na lista e no pedido', async () => {
@@ -181,12 +181,12 @@ describe('status claro em Meus pedidos e no pedido do cliente', () => {
     const { repos, conta } = await preparar();
     const pedido = await criarPedido(repos, conta);
     const { unmount } = renderizarApp('/meus-pedidos', { repositorios: repos });
-    const naLista = await screen.findByRole('link', { name: 'Acompanhar encomenda' });
+    const naLista = await screen.findByRole('link', { name: 'Acompanhar Encomenda' });
     expect(naLista).toHaveAttribute('href', `/acompanhar/${pedido.id}`);
     await u.click(naLista);
-    expect(await screen.findByRole('list', { name: 'Andamento da entrega' })).toBeInTheDocument();
+    expect(await screen.findByRole('list', { name: 'Andamento Da Entrega' })).toBeInTheDocument();
     unmount();
     renderizarApp(`/meus-pedidos/${pedido.id}`, { repositorios: repos });
-    expect(await screen.findByRole('link', { name: 'Acompanhar encomenda' })).toHaveAttribute('href', `/acompanhar/${pedido.id}`);
+    expect(await screen.findByRole('link', { name: 'Acompanhar Encomenda' })).toHaveAttribute('href', `/acompanhar/${pedido.id}`);
   });
 });

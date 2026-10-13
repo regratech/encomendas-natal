@@ -9,6 +9,7 @@ import { Alerta, Carregando } from '@/componentes/pagina';
 import { Button, buttonVariants } from '@/componentes/ui/button';
 import { Seletor } from '@/componentes/ui/seletor';
 import { Label } from '@/componentes/ui/label';
+import { LinhasDoEndereco, RecebimentoDoPedido } from '@/componentes/recebimento-do-pedido';
 import { Voltar } from '@/componentes/voltar';
 import { useConfiguracao, useVeiculos } from '@/dados/consultas';
 import { useRepositorios } from '@/dados/contexto';
@@ -29,6 +30,7 @@ import {
   type SituacaoDoPagamento,
 } from '@/dominio/pedidos';
 import { comVeiculo } from '@/dominio/veiculos';
+import { emTitulo } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
 
 type Campo = 'situacaoDoPagamento' | 'situacaoDaEntrega';
@@ -37,7 +39,7 @@ const dataEHora = (iso: string) => new Intl.DateTimeFormat('pt-BR', { dateStyle:
 
 /** Abre o comprovante (dataURL) numa nova aba; se o arquivo for ilegível ou a janela for bloqueada, não faz nada. */
 export function abrirComprovante(dataUrl: string, tipo: string): string {
-  const invalido = 'Arquivo de comprovante inválido.';
+  const invalido = 'Arquivo De Comprovante Inválido.';
   const propria = /^data:([^;,]+)[;,]/.exec(dataUrl)?.[1];
   if (!TIPOS_DO_COMPROVANTE.includes(tipo) || propria !== tipo) return invalido;
   try {
@@ -46,7 +48,7 @@ export function abrirComprovante(dataUrl: string, tipo: string): string {
     const url = URL.createObjectURL(new Blob([bytes], { type: tipo }));
     const janela = window.open(url, '_blank', 'noopener');
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
-    return janela ? '' : 'Permita pop-ups para ver o comprovante.';
+    return janela ? '' : 'Permita Pop-ups Para Ver O Comprovante.';
   } catch {
     return invalido;
   }
@@ -69,7 +71,7 @@ function SeletorDeSituacao(props: {
         <Seletor id={id} value={valor} disabled={desativado} onChange={(e) => aoMudar(e.target.value)}>
           {opcoes.map((o) => (
             <option key={o} value={o}>
-              {o}
+              {emTitulo(o)}
             </option>
           ))}
         </Seletor>
@@ -106,7 +108,7 @@ export function PedidoAdm() {
   const trocar = useMutation({
     mutationFn: async ({ campo, valor, veiculoId }: { campo?: Campo; valor?: string; veiculoId?: string | null }) => {
       const atual = await pedidos.obter(id);
-      if (!atual) throw new Error('Pedido não encontrado.');
+      if (!atual) throw new Error('Pedido Não Encontrado.');
       // Confirmar o pagamento de um pedido ainda "A preparar" já o leva para "Em preparação" (na mesma gravação).
       const comCampo =
         campo === 'situacaoDoPagamento' ? comPagamento(atual, valor as SituacaoDoPagamento) : campo ? ({ ...atual, [campo]: valor } as Pedido) : atual;
@@ -130,7 +132,7 @@ export function PedidoAdm() {
 
   if (pedido.isLoading) return <Carregando />;
   const p = pedido.data;
-  if (!p) return <Alerta className="mt-8">Pedido não encontrado.</Alerta>;
+  if (!p) return <Alerta className="mt-8">Pedido Não Encontrado.</Alerta>;
 
   const link = linkDeContatoComCliente(p.dados.whatsapp);
   const e = p.endereco;
@@ -148,13 +150,13 @@ export function PedidoAdm() {
         {naLixeira ? (
           <Button variant="outline" size="sm" className="ml-auto" disabled>
             <Printer aria-hidden />
-            Imprimir comanda
+            Imprimir Comanda
           </Button>
         ) : (
           <Button asChild variant="outline" size="sm" className="ml-auto">
             <Link to={`/adm/pedidos/${p.id}/comanda`}>
               <Printer aria-hidden />
-              Imprimir comanda
+              Imprimir Comanda
             </Link>
           </Button>
         )}
@@ -177,10 +179,10 @@ export function PedidoAdm() {
       </div>
       {p.excluidoEm && (
         <Alerta tipo="info" className="mb-0">
-          Pedido na lixeira desde <span className="numeros">{dataCurta(p.excluidoEm)}</span>. Restaure para mexer nele.
+          Pedido Na Lixeira Desde <span className="numeros">{dataCurta(p.excluidoEm)}</span>. Restaure Para Mexer Nele.
         </Alerta>
       )}
-      {(lixeira.excluir.isError || lixeira.restaurar.isError) && <Alerta className="mb-0">Não foi possível salvar.</Alerta>}
+      {(lixeira.excluir.isError || lixeira.restaurar.isError) && <Alerta className="mb-0">Não Foi Possível Salvar.</Alerta>}
       <h1 className="text-[26px] font-semibold leading-tight sm:text-[30px]">
         <span className="numeros">{numeroDoPedido(p.numero)}</span> · <span className="numeros text-[18px] font-medium text-muted-foreground">{dataEHora(p.criadoEm)}</span>
       </h1>
@@ -195,29 +197,17 @@ export function PedidoAdm() {
           {link && !naLixeira && (
             <a href={link} target="_blank" rel="noreferrer" className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), '-ml-3 mt-1 w-fit text-primary-forte')}>
               <MessageCircle aria-hidden />
-              Entrar em contato
+              Entrar Em Contato
             </a>
           )}
         </div>
         <div className="grid gap-1 text-sm">
           <h2 className="sobretitulo">Entrega</h2>
-          {p.entrega && <p className="numeros font-semibold">{rotuloDaEntrega(p.entrega)}</p>}
-          {p.entrega?.tipo === 'retirada' ? (
-            enderecoRetirada && <p className="whitespace-pre-line text-muted-foreground">{enderecoRetirada}</p>
-          ) : (
-            e && (
-              <>
-                <p>
-                  {e.logradouro}, {e.numero}
-                  {e.complemento ? ` - ${e.complemento}` : ''}
-                </p>
-                <p className="text-muted-foreground">
-                  {e.bairro} · {e.cidade}/{e.uf} · CEP {e.cep}
-                </p>
-              </>
-            )
-          )}
+          {p.entrega && <p className="numeros font-semibold">{emTitulo(rotuloDaEntrega(p.entrega))}</p>}
+          {p.entrega?.tipo === 'retirada' ? enderecoRetirada && <p className="whitespace-pre-line text-muted-foreground">{enderecoRetirada}</p> : e && <LinhasDoEndereco endereco={e} />}
         </div>
+        {/* preferência de horário (não é horário confirmado) e quem recebe; pedidos antigos não têm */}
+        <RecebimentoDoPedido pedido={p} className="sm:col-span-2 sm:grid-cols-2" />
       </section>
 
       <section className="cartao grid gap-4 p-5">
@@ -226,7 +216,7 @@ export function PedidoAdm() {
             <li key={item.produtoId + item.modo} className="flex items-baseline justify-between gap-4">
               <span className="min-w-0">
                 <span className="block font-semibold">{item.nome}</span>
-                <span className="text-muted-foreground">{rotuloDaQuantidade(item)}</span>
+                <span className="text-muted-foreground">{emTitulo(rotuloDaQuantidade(item))}</span>
               </span>
               <span className="numeros font-semibold">{formatarReais(item.valor)}</span>
             </li>
@@ -240,8 +230,8 @@ export function PedidoAdm() {
 
       <section className="cartao grid gap-3 p-5 text-sm">
         <div>
-          <h2 className="sobretitulo">Forma de pagamento</h2>
-          <p className="mt-1 font-semibold">{nomeDaForma(p.formaDePagamento)}</p>
+          <h2 className="sobretitulo">Forma De Pagamento</h2>
+          <p className="mt-1 font-semibold">{emTitulo(nomeDaForma(p.formaDePagamento))}</p>
         </div>
         <div>
           <h2 className="sobretitulo">Comprovante</h2>
@@ -252,11 +242,11 @@ export function PedidoAdm() {
                 <span className="numeros text-muted-foreground">{dataEHora(comprovante.enviadoEm)}</span>
               </p>
               <Button type="button" variant="outline" size="sm" onClick={() => setAvisoDoArquivo(abrirComprovante(comprovante.conteudo, comprovante.tipo))}>
-                Ver comprovante
+                Ver Comprovante
               </Button>
             </div>
           ) : (
-            <p className="mt-1 text-muted-foreground">Ainda não enviado</p>
+            <p className="mt-1 text-muted-foreground">Ainda Não Enviado</p>
           )}
           {avisoDoArquivo && <Alerta className="mt-2 mb-0">{avisoDoArquivo}</Alerta>}
         </div>
@@ -264,12 +254,12 @@ export function PedidoAdm() {
 
       <section className="cartao grid gap-4 p-5">
         <p className="text-[13px]">
-          <span className="rounded-sm bg-accent px-1.5 py-0.5 text-[11px] font-semibold text-accent-foreground">Regra a conectar</span>
+          <span className="rounded-sm bg-accent px-1.5 py-0.5 text-[11px] font-semibold text-accent-foreground">Regra A Conectar</span>
         </p>
         {/* REGRA PENDENTE: regras de aprovação do pagamento (hoje a troca é manual). */}
         <SeletorDeSituacao
           id="situacao-do-pagamento"
-          rotulo="Situação do pagamento"
+          rotulo="Situação Do Pagamento"
           opcoes={SITUACOES_DO_PAGAMENTO}
           valor={p.situacaoDoPagamento}
           salvo={salvo === 'situacaoDoPagamento'}
@@ -278,27 +268,27 @@ export function PedidoAdm() {
         />
         <SeletorDeSituacao
           id="situacao-da-entrega"
-          rotulo="Situação da entrega"
+          rotulo="Situação Da Entrega"
           opcoes={SITUACOES_DA_ENTREGA}
           valor={p.situacaoDaEntrega}
           salvo={salvo === 'situacaoDaEntrega'}
           desativado={naLixeira || aguardandoPagamento}
           aoMudar={mudarEntrega}
         />
-        {aguardandoPagamento && <p className="-mt-2 text-[13px] text-muted-foreground">{MENSAGEM_AGUARDANDO_CONFIRMACAO}</p>}
+        {aguardandoPagamento && <p className="-mt-2 text-[13px] text-muted-foreground">{emTitulo(MENSAGEM_AGUARDANDO_CONFIRMACAO)}</p>}
         {(p.situacaoDaEntrega === 'Em transporte' || p.veiculoId) && (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/70 bg-muted/40 px-3.5 py-2.5 text-sm">
             <p className="flex min-w-0 items-center gap-2">
               <Car className="h-4 w-4 shrink-0 text-primary-forte" aria-hidden />
               <span className="sobretitulo">Veículo</span>
-              <span className="numeros truncate font-semibold">{nomeDoVeiculo(p.veiculoId, veiculos.data) ?? 'Sem veículo'}</span>
+              <span className="numeros truncate font-semibold">{nomeDoVeiculo(p.veiculoId, veiculos.data) ?? 'Sem Veículo'}</span>
             </p>
             <Button variant="ghost" size="sm" disabled={naLixeira} onClick={() => setEscolhendo('trocar')}>
-              Trocar veículo
+              Trocar Veículo
             </Button>
           </div>
         )}
-        {trocar.isError && <Alerta>Não foi possível salvar.</Alerta>}
+        {trocar.isError && <Alerta>Não Foi Possível Salvar.</Alerta>}
       </section>
       <EscolherVeiculo
         aberta={escolhendo !== null}

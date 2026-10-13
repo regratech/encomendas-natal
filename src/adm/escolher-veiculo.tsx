@@ -21,18 +21,18 @@ export function EscolherVeiculo(props: { aberta: boolean; atual?: string; aoEsco
     <Dialog open={aberta} onOpenChange={(o) => !o && aoCancelar()}>
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <DialogHeader className="pr-6">
-          <DialogTitle>Qual veículo leva?</DialogTitle>
+          <DialogTitle>Qual Veículo Leva?</DialogTitle>
           <DialogDescription>
             {lista.length === 0 && !veiculos.isLoading ? (
               <>
-                Nenhum veículo cadastrado. Cadastre em{' '}
+                Nenhum Veículo Cadastrado. Cadastre Em{' '}
                 <Link to="/adm/entregas?veiculos=1" onClick={aoCancelar} className="font-medium text-primary-forte underline-offset-4 hover:underline">
                   Entregas → Veículos
                 </Link>
                 .
               </>
             ) : (
-              'Toque no veículo da entrega.'
+              'Toque No Veículo Da Entrega.'
             )}
           </DialogDescription>
         </DialogHeader>
@@ -61,7 +61,7 @@ export function EscolherVeiculo(props: { aberta: boolean; atual?: string; aoEsco
               <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground">
                 <PackageOpen className="h-4 w-4" aria-hidden />
               </span>
-              <span className="font-semibold">Sem veículo</span>
+              <span className="font-semibold">Sem Veículo</span>
             </button>
           </li>
         </ul>
@@ -79,5 +79,5 @@ export function EscolherVeiculo(props: { aberta: boolean; atual?: string; aoEsco
 export function nomeDoVeiculo(veiculoId: string | undefined, veiculos: Veiculo[] | undefined): string | null {
   if (!veiculoId || !veiculos) return null;
   const v = veiculos.find((x) => x.id === veiculoId);
-  return v ? rotuloDoVeiculo(v) : 'Veículo removido';
+  return v ? rotuloDoVeiculo(v) : 'Veículo Removido';
 }

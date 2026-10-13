@@ -139,13 +139,13 @@ describe('ADM: comanda', () => {
     await repos.pedidos.salvar({ ...p, observacoes: 'Sem lactose', veiculoId: 'v1' });
     renderizarApp(`/adm/pedidos/${p.id}`, { repositorios: repos });
     await entrarNoAdm(u);
-    await u.click(await screen.findByRole('link', { name: 'Imprimir comanda' }));
+    await u.click(await screen.findByRole('link', { name: 'Imprimir Comanda' }));
 
-    expect(await screen.findByRole('heading', { name: /Comanda #0001/ })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /Comanda #5400/ })).toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: 'Áreas Da Administração' }).closest('aside')).toHaveClass('print:hidden');
     const comanda = screen.getByRole('article', { name: 'Comanda' });
     expect(within(comanda).getByAltText('Regra 3')).toBeInTheDocument();
-    for (const texto of ['Entrega · qui, 24/12 · 10:00–12:00', 'Ana Souza', '(11) 98765-4321', 'Rua A, 10 - apto 2', '2 unidades', '20 pessoas', 'R$ 400,00', 'Confirmado', 'Fiorino branca · ABC1D23']) {
+    for (const texto of ['Entrega · Qui, 24/12 · 10:00–12:00', 'Ana Souza', '(11) 98765-4321', 'Rua A, 10, apto 2', '2 Unidades', '20 Pessoas', 'R$ 400,00', 'Confirmado', 'Fiorino branca · ABC1D23']) {
       expect(within(comanda).getByText(texto, { exact: false })).toBeInTheDocument();
     }
     // as observações não aparecem mais na comanda, nem nos pedidos antigos que têm
@@ -181,7 +181,7 @@ describe('ADM: comanda, veículo removido', () => {
     renderizarApp(`/adm/pedidos/${p.id}/comanda`, { repositorios: repos });
     await entrarNoAdm(u);
     const comanda = await screen.findByRole('article', { name: 'Comanda' });
-    expect(await within(comanda).findByText('Veículo removido')).toBeInTheDocument();
+    expect(await within(comanda).findByText('Veículo Removido')).toBeInTheDocument();
     expect(within(comanda).queryByText('v-sumiu')).not.toBeInTheDocument();
   });
 });

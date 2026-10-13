@@ -12,7 +12,7 @@ export function PagamentoPix({ total, chavePix }: { total: number; chavePix: str
 
   useEffect(() => () => clearTimeout(relogio.current), []);
 
-  if (!chavePix.trim()) return <Alerta tipo="info">Os dados de pagamento serão informados em breve.</Alerta>;
+  if (!chavePix.trim()) return <Alerta tipo="info">Os Dados De Pagamento Serão Informados Em Breve.</Alerta>;
 
   async function copiar() {
     try {
@@ -36,7 +36,7 @@ export function PagamentoPix({ total, chavePix }: { total: number; chavePix: str
   return (
     <div className="grid gap-4">
       <div>
-        <p className="sobretitulo">Valor a pagar</p>
+        <p className="sobretitulo">Valor A Pagar</p>
         <p className="numeros font-titulo text-2xl font-semibold text-primary-forte">{formatarReais(total)}</p>
       </div>
       <div className="grid gap-2">
@@ -46,10 +46,10 @@ export function PagamentoPix({ total, chavePix }: { total: number; chavePix: str
         </p>
         <Button variant="outline" className="w-full sm:w-auto sm:justify-self-start" onClick={copiar}>
           {copiada ? <Check aria-hidden /> : <Copy aria-hidden />}
-          <span aria-live="polite">{copiada ? 'Chave copiada' : 'Copiar chave'}</span>
+          <span aria-live="polite">{copiada ? 'Chave Copiada' : 'Copiar Chave'}</span>
         </Button>
       </div>
-      <p className="text-sm text-muted-foreground">Pague no app do seu banco e envie o comprovante.</p>
+      <p className="text-sm text-muted-foreground">Pague No App Do Seu Banco E Envie O Comprovante.</p>
     </div>
   );
 }

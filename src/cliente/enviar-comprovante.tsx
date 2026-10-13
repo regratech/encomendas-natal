@@ -6,12 +6,13 @@ import { useRepositorios } from '@/dados/contexto';
 import { ErroDeAcesso } from '@/dados/repositorios';
 import { comComprovante, TAMANHO_MAXIMO_DO_COMPROVANTE, TIPOS_DO_COMPROVANTE, type Comprovante, type Pedido } from '@/dominio/pedidos';
 import { lerComoDataUrl } from '@/lib/ler-arquivo';
+import { emTitulo } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
 
 /** Por que o arquivo não serve de comprovante (foto ou PDF até 2 MB); vazio quando serve. */
 export function erroDoComprovante(arquivo: File): string {
-  if (!TIPOS_DO_COMPROVANTE.includes(arquivo.type)) return 'Envie uma foto ou PDF';
-  if (arquivo.size > TAMANHO_MAXIMO_DO_COMPROVANTE) return 'Arquivo maior que 2 MB';
+  if (!TIPOS_DO_COMPROVANTE.includes(arquivo.type)) return 'Envie Uma Foto Ou PDF';
+  if (arquivo.size > TAMANHO_MAXIMO_DO_COMPROVANTE) return 'Arquivo Maior Que 2 MB';
   return '';
 }
 
@@ -51,7 +52,7 @@ export function CampoDoComprovante(props: { escolhido?: Pick<Comprovante, 'nomeD
         )}
       >
         <Upload aria-hidden />
-        {escolhido ? 'Trocar arquivo' : 'Enviar comprovante'}
+        {escolhido ? 'Trocar Arquivo' : 'Enviar Comprovante'}
       </label>
     </div>
   );
@@ -72,17 +73,17 @@ export function EnviarComprovante({ pedido, aoEnviar }: { pedido: Pedido; aoEnvi
       const comprovante = await lerComprovante(arquivo);
       // Lê de novo: a ADM pode ter mudado as situações desde que esta tela abriu.
       const atual = await pedidos.obter(pedido.id);
-      if (!atual) return setErro('Pedido não encontrado.');
+      if (!atual) return setErro('Pedido Não Encontrado.');
       let novo: Pedido;
       try {
         novo = comComprovante(atual, comprovante);
       } catch (recusa) {
-        return setErro(recusa instanceof Error ? recusa.message : 'Não foi possível enviar o comprovante.');
+        return setErro(recusa instanceof Error ? emTitulo(recusa.message) : 'Não Foi Possível Enviar O Comprovante.');
       }
       await pedidos.salvar(novo);
       aoEnviar(novo);
     } catch (falha) {
-      setErro(falha instanceof ErroDeAcesso ? falha.message : 'Não foi possível enviar o comprovante.');
+      setErro(falha instanceof ErroDeAcesso ? emTitulo(falha.message) : 'Não Foi Possível Enviar O Comprovante.');
     } finally {
       setEnviando(false);
     }

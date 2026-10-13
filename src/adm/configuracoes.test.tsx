@@ -101,9 +101,20 @@ describe('ADM: Configurações', () => {
     await abrirConfiguracoes();
     const retirada = screen.getByRole('group', { name: 'Endereço De Retirada' });
     expect(within(retirada).getByText('Vazio: Sem Retirada No Local.')).toBeInTheDocument();
-    for (const rotulo of ['CEP', 'Endereço', 'Número', 'Complemento', 'Bairro', 'Cidade', 'Estado']) expect(within(retirada).getByLabelText(rotulo)).toBeInTheDocument();
+    for (const rotulo of ['CEP', 'Endereço', 'Número', 'Complemento', 'Bairro', 'Cidade', 'Estado', 'Ponto De Referência']) expect(within(retirada).getByLabelText(rotulo)).toBeInTheDocument();
     expect(screen.getByLabelText('WhatsApp Para Contato')).toBeInTheDocument();
     expect(screen.queryByLabelText('Endereço de retirada')).toBeNull();
+  });
+
+  it('o ponto de referência da retirada é opcional e, preenchido, vai junto no endereço que o cliente lê', async () => {
+    const { u, repos } = await abrirConfiguracoes();
+    await preencherRetirada(u);
+    await u.type(screen.getByLabelText('Ponto De Referência'), 'Portão azul');
+    await u.click(screen.getByRole('button', { name: 'Salvar' }));
+    expect(await screen.findByText('Salvo')).toBeInTheDocument();
+    const gravado = await repos.configuracao.obter();
+    expect(gravado.retirada).toEqual({ ...BUFFET, referencia: 'Portão azul' });
+    expect(gravado.enderecoRetirada).toBe('Rua do Buffet, 100, Fundos\nCentro · São Paulo/SP · CEP 01001-000\nPonto De Referência: Portão azul');
   });
 
   it('ao reabrir, o endereço gravado volta em cada campo e pode ser editado', async () => {
@@ -232,7 +243,7 @@ describe('o cliente vê o endereço de retirada gravado em Configurações', () 
     localStorage.setItem('encomendas:sacola', JSON.stringify([{ produtoId: 'torta-mousse-de-alho-poro', modo: 'unidades', quantidade: 1 }]));
     renderizarApp('/finalizar', { repositorios: repos });
     await u.click(await screen.findByRole('button', { name: 'Continuar' }));
-    await u.click(await screen.findByRole('radio', { name: 'Retirar no local' }));
+    await u.click(await screen.findByRole('radio', { name: 'Retirar No Local' }));
     expect(screen.getByText(TEXTO_DO_BUFFET)).toBeInTheDocument();
   });
 
@@ -255,6 +266,6 @@ describe('o cliente vê o endereço de retirada gravado em Configurações', () 
     renderizarApp('/finalizar', { repositorios: repos });
     await u.click(await screen.findByRole('button', { name: 'Continuar' }));
     expect(await screen.findByLabelText('CEP')).toBeInTheDocument();
-    expect(screen.queryByRole('radio', { name: 'Retirar no local' })).toBeNull();
+    expect(screen.queryByRole('radio', { name: 'Retirar No Local' })).toBeNull();
   });
 });

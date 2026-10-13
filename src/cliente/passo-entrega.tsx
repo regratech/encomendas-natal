@@ -1,8 +1,13 @@
 import { Check, MapPin } from 'lucide-react';
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent, type MutableRefObject } from 'react';
+import { Campo } from '@/componentes/campo';
 import { Button } from '@/componentes/ui/button';
+import { Label } from '@/componentes/ui/label';
+import { Seletor } from '@/componentes/ui/seletor';
 import type { TipoDeEntrega } from '@/dominio/agenda';
-import { errosDoEndereco, type Endereco } from '@/dominio/contas';
+import { errosDoEndereco, mascararTelefone, type Endereco } from '@/dominio/contas';
+import { NOME_DO_PERIODO, PERIODOS_DO_HORARIO, errosDoRecebimento, mascararHora, type FormularioDoRecebimento, type PeriodoDoHorario } from '@/dominio/recebimento';
+import { emTitulo } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
 import { CamposDoEndereco } from './campos-do-endereco';
 
@@ -12,43 +17,56 @@ export interface EscolhaDaEntrega {
 }
 
 /**
- * Passo 2 do Finalizar: receber em casa (com o endereço) ou retirar no local. Sem data nem horário (a Agenda saiu em
- * 07/10/2026). "Retirar no local" só aparece quando há endereço de retirada em Configurações.
+ * Passo 2 do Finalizar: receber em casa (com o endereço e o ponto de referência) ou retirar no local, a preferência de
+ * horário para receber e, se outra pessoa vai receber, o nome e o contato dela. "Retirar no local" só aparece quando há
+ * endereço de retirada em Configurações; na retirada o endereço não é pedido. O horário vale para os dois casos e é só
+ * uma preferência (nada aqui promete horário).
  */
 export function PassoEntrega(props: {
   escolha: EscolhaDaEntrega;
   aoMudarEscolha(e: EscolhaDaEntrega): void;
   endereco: Endereco;
   aoMudarEndereco(e: Endereco): void;
+  /** Os campos do endereço que o cliente digitou (o CEP não escreve por cima deles); guardado pelo Finalizar entre os passos. */
+  digitados?: MutableRefObject<Set<keyof Endereco>>;
+  recebimento: FormularioDoRecebimento;
+  aoMudarRecebimento(r: FormularioDoRecebimento): void;
   enderecoRetirada: string;
   aoContinuar(): void;
   aoVoltar?(): void;
 }) {
-  const { escolha, aoMudarEscolha, endereco, aoMudarEndereco, enderecoRetirada, aoContinuar, aoVoltar } = props;
+  const { escolha, aoMudarEscolha, endereco, aoMudarEndereco, recebimento, aoMudarRecebimento, enderecoRetirada, aoContinuar, aoVoltar } = props;
   const [tentou, setTentou] = useState(false);
+  const idHorario = useId();
+  const idOutraPessoa = useId();
   const retiradaLigada = enderecoRetirada.trim() !== '';
-  const errosDoPasso = () => (escolha.tipo === 'entrega' ? errosDoEndereco(endereco) : {});
-  const erros = tentou ? errosDoPasso() : {};
+  const emCasa = escolha.tipo === 'entrega';
+  // Na retirada, o endereço (e o ponto de referência) não entram na conta.
+  const errosDoEnderecoAgora = () => (emCasa ? errosDoEndereco(endereco) : {});
+  const errosDoRecebimentoAgora = () => errosDoRecebimento(recebimento);
+  const errosDoLugar = Object.fromEntries(Object.entries(tentou ? errosDoEnderecoAgora() : {}).map(([campo, texto]) => [campo, emTitulo(texto)])) as ReturnType<typeof errosDoEndereco>;
+  const erros = tentou ? errosDoRecebimentoAgora() : {};
+  const mudar = (parte: Partial<FormularioDoRecebimento>) => aoMudarRecebimento({ ...recebimento, ...parte });
 
   function continuar(e: FormEvent) {
     e.preventDefault();
     setTentou(true);
-    if (Object.keys(errosDoPasso()).length === 0) aoContinuar();
+    if (Object.keys(errosDoEnderecoAgora()).length === 0 && Object.keys(errosDoRecebimentoAgora()).length === 0) aoContinuar();
   }
 
   return (
     <form onSubmit={continuar} noValidate className="cartao grid gap-5 p-5 sm:p-7">
       <div>
-        <p className="sobretitulo">Passo 2 de 3</p>
+        <p className="sobretitulo">Passo 2 De 3</p>
         <h2 className="mt-1 text-xl font-semibold">Entrega</h2>
       </div>
 
       {retiradaLigada && (
         <Escolha
-          rotulo="Como receber"
+          rotulo="Como Receber"
           opcoes={[
-            { valor: 'entrega', nome: 'Receber em casa' },
-            { valor: 'retirada', nome: 'Retirar no local' },
+            { valor: 'entrega', nome: 'Receber Em Casa' },
+            { valor: 'retirada', nome: 'Retirar No Local' },
           ]}
           escolhido={escolha.tipo}
           aoEscolher={(tipo) => tipo !== escolha.tipo && aoMudarEscolha({ tipo: tipo as TipoDeEntrega })}
@@ -59,18 +77,81 @@ export function PassoEntrega(props: {
         <div className="flex items-start gap-2.5 rounded-md border border-border/80 bg-muted/50 px-4 py-3 text-sm">
           <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary-forte" aria-hidden />
           <div className="min-w-0">
-            <p className="sobretitulo">Local de retirada</p>
+            <p className="sobretitulo">Local De Retirada</p>
             <p className="mt-0.5 whitespace-pre-line">{enderecoRetirada.trim()}</p>
           </div>
         </div>
       )}
 
-      {escolha.tipo === 'entrega' && (
+      {emCasa && (
         <div className={cn('grid gap-4', retiradaLigada && 'border-t border-border/80 pt-5')}>
-          <h3 className="sobretitulo">Endereço de entrega</h3>
-          <CamposDoEndereco valor={endereco} aoMudar={aoMudarEndereco} erros={erros} />
+          <h3 className="sobretitulo">Endereço De Entrega</h3>
+          <CamposDoEndereco valor={endereco} aoMudar={aoMudarEndereco} erros={errosDoLugar} digitados={props.digitados} />
         </div>
       )}
+
+      <div className="grid gap-4 border-t border-border/80 pt-5">
+        <div className="space-y-1.5">
+          <Label htmlFor={idHorario}>Horário Para Receber O Pedido</Label>
+          <Seletor
+            id={idHorario}
+            value={recebimento.periodo}
+            onChange={(e) => mudar({ periodo: e.target.value as PeriodoDoHorario | '' })}
+            aria-invalid={erros.periodo ? true : undefined}
+            aria-describedby={`${idHorario}-ajuda${erros.periodo ? ` ${idHorario}-erro` : ''}`}
+          >
+            <option value="">Escolha Uma Opção</option>
+            {PERIODOS_DO_HORARIO.map((p) => (
+              <option key={p} value={p}>
+                {NOME_DO_PERIODO[p]}
+              </option>
+            ))}
+          </Seletor>
+          {erros.periodo && (
+            <p id={`${idHorario}-erro`} className="text-[13px] text-destructive">
+              {erros.periodo}
+            </p>
+          )}
+          <p id={`${idHorario}-ajuda`} className="text-[13px] text-muted-foreground">
+            É Uma Preferência De Horário, Não Uma Garantia.
+          </p>
+        </div>
+        {recebimento.periodo === 'personalizado' && (
+          <div className="grid grid-cols-2 gap-3 sm:max-w-sm">
+            <Campo rotulo="Horário Inicial" inputMode="numeric" placeholder="13:00" value={recebimento.de} onChange={(e) => mudar({ de: mascararHora(e.target.value) })} erro={erros.de} />
+            <Campo rotulo="Horário Final" inputMode="numeric" placeholder="15:00" value={recebimento.ate} onChange={(e) => mudar({ ate: mascararHora(e.target.value) })} erro={erros.ate} />
+          </div>
+        )}
+      </div>
+
+      <div className="grid gap-4 border-t border-border/80 pt-5">
+        <h3 className="sobretitulo">Responsável Pelo Recebimento</h3>
+        <label htmlFor={idOutraPessoa} className="flex cursor-pointer items-center gap-3 text-sm font-medium">
+          <input
+            id={idOutraPessoa}
+            type="checkbox"
+            checked={recebimento.outraPessoa}
+            onChange={(e) => mudar({ outraPessoa: e.target.checked })}
+            className="h-5 w-5 shrink-0 cursor-pointer rounded border-input accent-[hsl(var(--primary))]"
+          />
+          Outra Pessoa Vai Receber
+        </label>
+        {recebimento.outraPessoa && (
+          <>
+            <Campo rotulo="Nome De Quem Vai Receber" autoComplete="off" value={recebimento.nome} onChange={(e) => mudar({ nome: e.target.value })} erro={erros.nome} />
+            <Campo
+              rotulo="Contato De Quem Vai Receber"
+              type="tel"
+              inputMode="tel"
+              autoComplete="off"
+              placeholder="(11) 98765-4321"
+              value={recebimento.contato}
+              onChange={(e) => mudar({ contato: mascararTelefone(e.target.value) })}
+              erro={erros.contato}
+            />
+          </>
+        )}
+      </div>
 
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
         {aoVoltar ? (

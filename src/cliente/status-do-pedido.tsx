@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { buttonVariants } from '@/componentes/ui/button';
 import { formatarDataCurta } from '@/dominio/agenda';
 import type { Pedido } from '@/dominio/pedidos';
+import { emTitulo } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
 
 /**
@@ -14,7 +15,7 @@ export function StatusDoPedido({ pedido, className }: { pedido: Pick<Pedido, 'si
     const data = pedido.entrega?.data;
     return (
       <p data-status="entregue" className={cn('inline-flex flex-wrap items-center gap-x-1.5 rounded-full bg-success-suave px-3 py-1 text-[13px] font-semibold text-success', className)}>
-        <span>✓ Pedido entregue</span>
+        <span>✓ Pedido Entregue</span>
         {data && (
           <>
             <span aria-hidden>·</span>
@@ -27,9 +28,9 @@ export function StatusDoPedido({ pedido, className }: { pedido: Pick<Pedido, 'si
   return (
     <p data-status="em-andamento" className={cn('inline-flex flex-wrap items-center gap-x-1.5 rounded-full bg-warning/10 px-3 py-1 text-[13px] font-semibold text-warning', className)}>
       <span className="h-1.5 w-1.5 rounded-full bg-warning" aria-hidden />
-      <span>Em andamento</span>
+      <span>Em Andamento</span>
       <span aria-hidden>·</span>
-      <span className="font-medium">{pedido.situacaoDaEntrega}</span>
+      <span className="font-medium">{emTitulo(pedido.situacaoDaEntrega)}</span>
     </p>
   );
 }
@@ -39,7 +40,7 @@ export function BotaoAcompanhar({ id, className }: { id: string; className?: str
   return (
     <Link to={`/acompanhar/${id}`} className={cn(buttonVariants({ variant: 'outline' }), className)}>
       <MapPin aria-hidden />
-      Acompanhar encomenda
+      Acompanhar Encomenda
     </Link>
   );
 }

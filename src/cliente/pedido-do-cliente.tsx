@@ -8,6 +8,7 @@ import { useConfiguracao } from '@/dados/consultas';
 import { useRepositorios } from '@/dados/contexto';
 import { nomeDaForma } from '@/dominio/pagamentos';
 import { numeroDoPedido, rotuloDoPagamentoAoCliente, type Pedido } from '@/dominio/pedidos';
+import { emTitulo } from '@/lib/titulo';
 import { ResumoDaCompra } from './confirmacao';
 import { dataCurta } from './meus-pedidos';
 import { PagamentoDoPedido } from './pagamento-do-pedido';
@@ -26,7 +27,7 @@ export function PedidoDoCliente() {
 
   if (pedido.isLoading || configuracao.isLoading) return <Carregando />;
   const p = pedido.data;
-  if (!p || p.contaId !== conta?.id || p.excluidoEm) return <Alerta className="mt-8">Pedido não encontrado.</Alerta>;
+  if (!p || p.contaId !== conta?.id || p.excluidoEm) return <Alerta className="mt-8">Pedido Não Encontrado.</Alerta>;
 
   const { chavePix = '', whatsapp = '' } = configuracao.data ?? {};
 
@@ -42,14 +43,14 @@ export function PedidoDoCliente() {
         <header className="grid gap-3">
           <div>
             <p className="sobretitulo">
-              Pedido de <span className="numeros">{dataCurta(p.criadoEm)}</span>
+              Pedido De <span className="numeros">{dataCurta(p.criadoEm)}</span>
             </p>
             <h1 className="numeros mt-1 text-[28px] font-semibold leading-tight sm:text-[32px]">{numeroDoPedido(p.numero)}</h1>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <StatusDoPedido pedido={p} />
             <SeloDeSituacao situacao={p.situacaoDoPagamento} tipo="pagamento" rotulo={rotuloDoPagamentoAoCliente(p.situacaoDoPagamento)} />
-            <span className="text-sm text-muted-foreground">Pagamento: {nomeDaForma(p.formaDePagamento)}</span>
+            <span className="text-sm text-muted-foreground">Pagamento: {emTitulo(nomeDaForma(p.formaDePagamento))}</span>
           </div>
           <BotaoAcompanhar id={p.id} className="w-full sm:w-auto sm:justify-self-start" />
         </header>

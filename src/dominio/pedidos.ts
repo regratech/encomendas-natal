@@ -4,6 +4,7 @@ import { arredondar } from './dinheiro';
 import type { FormaDePagamentoId } from './pagamentos';
 import { valorPorPessoa, valorUnitario } from './precificacao';
 import type { Embalagem, Produto } from './produtos';
+import type { HorarioParaReceber, ResponsavelPeloRecebimento } from './recebimento';
 
 export type ModoDeQuantidade = 'unidades' | 'pessoas';
 
@@ -45,6 +46,10 @@ export interface Pedido {
   endereco?: Endereco;
   /** Receber em casa ou retirar, com a data e o horário escolhidos; pedidos antigos não têm. */
   entrega?: EntregaDoPedido;
+  /** Preferência de horário para receber (entrega ou retirada); é só preferência, nunca um horário confirmado. Pedidos antigos não têm. */
+  horarioParaReceber?: HorarioParaReceber;
+  /** Outra pessoa que recebe o pedido; sem o campo, quem recebe é o próprio cliente. */
+  responsavelPeloRecebimento?: ResponsavelPeloRecebimento;
   comprovante?: Comprovante;
   /** O que o cliente escreveu no pagamento ("sem castanhas"); sem o campo, não escreveu nada. */
   observacoes?: string;
@@ -75,6 +80,14 @@ export function grupoDoPedido(p: Pick<Pedido, 'situacaoDoPagamento' | 'situacaoD
   if (p.situacaoDaEntrega === 'Entregue') return 'Finalizado';
   if (p.situacaoDaEntrega === 'Em transporte') return 'Em transporte';
   return p.situacaoDoPagamento === 'Confirmado' ? 'Pagamento feito' : 'Aguardando pagamento';
+}
+
+/** Os pedidos novos começam em 5400 (decisão da dona, etapa 2); os que já existem ficam com o número que têm. */
+export const PRIMEIRO_NUMERO_DE_PEDIDO = 5400;
+
+/** O número do próximo pedido a partir do último já usado (contador ou maior número guardado): nunca abaixo de 5400. */
+export function proximoNumeroDoPedido(ultimoUsado: number): number {
+  return Math.max(ultimoUsado + 1, PRIMEIRO_NUMERO_DE_PEDIDO);
 }
 
 export function numeroDoPedido(n: number): string {
@@ -124,7 +137,60 @@ export function comPagamento(p: Pedido, situacao: SituacaoDoPagamento): Pedido {
 
 /** Como o cliente lê o pagamento: em análise (com ou sem comprovante) ou confirmado, já em preparo. */
 export function rotuloDoPagamentoAoCliente(s: SituacaoDoPagamento): string {
-  if (s === 'Confirmado') return 'Pagamento confirmado — em preparo';
-  if (s === 'Aguardando pagamento') return 'Aguardando pagamento';
-  return 'Pagamento em análise';
+  if (s === 'Confirmado') return 'Pagamento Confirmado, Em Preparo';
+  if (s === 'Aguardando pagamento') return 'Aguardando Pagamento';
+  return 'Pagamento Em Análise';
+}
+
+/** A situação que uma mudança em lote troca: só uma por vez. */
+export type CampoDeSituacao = 'situacaoDoPagamento' | 'situacaoDaEntrega';
+
+/** Vários pedidos, um campo e o valor novo dele. */
+export interface MudancaEmLote {
+  ids: string[];
+  campo: CampoDeSituacao;
+  valor: SituacaoDoPagamento | SituacaoDaEntrega;
+}
+
+/** O que aconteceu com cada pedido do lote: alterado (de, para) ou não alterado, com o motivo. */
+export interface ResultadoDaMudanca {
+  id: string;
+  numero?: number;
+  cliente?: string;
+  alterado: boolean;
+  motivo?: string;
+  de?: string;
+  para?: string;
+  /** Ao confirmar o pagamento de um pedido "A preparar", a entrega passa junto para esta situação (a mesma regra da troca de um pedido só). */
+  entregaTambem?: SituacaoDaEntrega;
+}
+
+export const MENSAGEM_PEDIDO_NAO_ENCONTRADO = 'Pedido Não Encontrado.';
+export const MENSAGEM_PEDIDO_NA_LIXEIRA = 'O Pedido Está Na Lixeira.';
+export const MENSAGEM_JA_NESSA_SITUACAO = 'O Pedido Já Está Nessa Situação.';
+
+export function situacaoValida(campo: unknown, valor: unknown): boolean {
+  if (campo === 'situacaoDoPagamento') return (SITUACOES_DO_PAGAMENTO as readonly unknown[]).includes(valor);
+  if (campo === 'situacaoDaEntrega') return (SITUACOES_DA_ENTREGA as readonly unknown[]).includes(valor);
+  return false;
+}
+
+/**
+ * Troca uma situação de um pedido pelas MESMAS regras da troca de um pedido só: o pagamento passa por `comPagamento`
+ * (confirmar leva "A preparar" para "Em preparação") e a entrega por `podeMudarEntrega` (não sai de "A preparar" antes
+ * do pagamento confirmado). Quando a regra não deixa, o pedido volta como estava, com o motivo. Só o campo escolhido
+ * muda (mais a entrega, na confirmação do pagamento).
+ */
+export function mudarSituacao(p: Pedido, campo: CampoDeSituacao, valor: SituacaoDoPagamento | SituacaoDaEntrega): { pedido: Pedido; resultado: ResultadoDaMudanca } {
+  const base = { id: p.id, numero: p.numero, cliente: p.dados?.nomeCompleto, de: p[campo], para: valor };
+  const recusa = (motivo: string) => ({ pedido: p, resultado: { ...base, alterado: false, motivo } });
+  if (p.excluidoEm) return recusa(MENSAGEM_PEDIDO_NA_LIXEIRA);
+  if (p[campo] === valor) return recusa(MENSAGEM_JA_NESSA_SITUACAO);
+  if (campo === 'situacaoDoPagamento') {
+    const pedido = comPagamento(p, valor as SituacaoDoPagamento);
+    const andou = pedido.situacaoDaEntrega !== p.situacaoDaEntrega;
+    return { pedido, resultado: { ...base, alterado: true, ...(andou && { entregaTambem: pedido.situacaoDaEntrega }) } };
+  }
+  if (!podeMudarEntrega(p, valor as SituacaoDaEntrega)) return recusa(MENSAGEM_AGUARDANDO_CONFIRMACAO);
+  return { pedido: { ...p, situacaoDaEntrega: valor as SituacaoDaEntrega }, resultado: { ...base, alterado: true } };
 }

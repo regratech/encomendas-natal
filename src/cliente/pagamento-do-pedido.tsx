@@ -23,18 +23,18 @@ export function PagamentoDoPedido(props: { pedido: Pedido; chavePix: string; wha
       </h2>
       {p.situacaoDoPagamento === 'Aguardando pagamento' && (
         <Alerta tipo="aviso" className="mb-0">
-          Aguardamos a confirmação do pagamento.
+          Aguardamos A Confirmação Do Pagamento.
         </Alerta>
       )}
       {p.situacaoDoPagamento === 'Comprovante enviado' && (
         <Alerta tipo="aviso" className="mb-0">
-          Pagamento em análise. Recebemos seu comprovante e vamos conferir; o preparo começa quando o pagamento for confirmado.
+          Pagamento Em Análise. Recebemos Seu Comprovante E Vamos Conferir. O Preparo Começa Quando O Pagamento For Confirmado.
         </Alerta>
       )}
       <div className="cartao divide-y divide-border">
         {contatoPrimeiro && <OutrasFormas link={link} className="p-5 sm:p-6" />}
         <div className="grid gap-5 p-5 sm:p-6">
-          {contatoPrimeiro && <p className="font-semibold">Ou pague por PIX</p>}
+          {contatoPrimeiro && <p className="font-semibold">Ou Pague Por PIX</p>}
           <PagamentoPix total={p.total} chavePix={chavePix} />
           {chavePix && <EnviarComprovante pedido={p} aoEnviar={aoEnviar} />}
         </div>

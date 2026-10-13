@@ -66,21 +66,24 @@ describe('ADM: acesso, painel e pedidos', () => {
     }
   });
 
-  it('a lista mostra o pedido "#0001" com o cliente e "R$ 164,40"', async () => {
+  it('a lista mostra o pedido "#5400" com o cliente e "R$ 164,40"', async () => {
     const u = userEvent.setup();
-    const { repos } = await preparar();
+    const { repos, pedido } = await preparar();
     renderizarApp('/adm/pedidos', { repositorios: repos });
     await entrarNoAdm(u);
-    const link = await screen.findByRole('link', { name: /#0001/ });
-    expect(within(link).getByText('Ana Souza')).toBeInTheDocument();
-    expect(within(link).getByText(/164,40/)).toBeInTheDocument();
+    const link = await screen.findByRole('link', { name: 'Abrir Pedido #5400' });
+    expect(link).toHaveAttribute('href', `/adm/pedidos/${pedido.id}`);
+    const cartao = within(link.closest('li')!);
+    expect(cartao.getByText('#5400')).toBeInTheDocument();
+    expect(cartao.getByText('Ana Souza')).toBeInTheDocument();
+    expect(cartao.getByText(/164,40/)).toBeInTheDocument();
   });
 
   it('sem pedidos, a lista diz "Nenhum pedido ainda."', async () => {
     const u = userEvent.setup();
     renderizarApp('/adm/pedidos');
     await entrarNoAdm(u);
-    expect(await screen.findByText('Nenhum pedido ainda.')).toBeInTheDocument();
+    expect(await screen.findByText('Nenhum Pedido Ainda.')).toBeInTheDocument();
   });
 
   it('confirmar o pagamento grava, mostra "Salvo" e já leva o pedido "A preparar" para "Em preparação"', async () => {
@@ -88,28 +91,28 @@ describe('ADM: acesso, painel e pedidos', () => {
     const { repos, pedido } = await preparar();
     renderizarApp('/adm/pedidos', { repositorios: repos });
     await entrarNoAdm(u);
-    await u.click(await screen.findByRole('link', { name: /#0001/ }));
+    await u.click(await screen.findByRole('link', { name: /#5400/ }));
     expect(await screen.findByText('Rua A, 10')).toBeInTheDocument();
     // o número é só texto; o link da conversa é o "Entrar em contato"
     expect(screen.getByText('(11) 98765-4321').closest('a')).toBeNull();
-    expect(screen.getByRole('link', { name: 'Entrar em contato' })).toHaveAttribute('href', 'https://wa.me/5511987654321');
+    expect(screen.getByRole('link', { name: 'Entrar Em Contato' })).toHaveAttribute('href', 'https://wa.me/5511987654321');
     expect(screen.getByText('comprovante.png')).toBeInTheDocument();
     // antes de confirmar, a entrega não sai de "A preparar"
-    expect(screen.getByLabelText('Situação da entrega')).toBeDisabled();
-    expect(screen.getByText('Aguardando confirmação do pagamento.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Situação Da Entrega')).toBeDisabled();
+    expect(screen.getByText('Aguardando Confirmação Do Pagamento.')).toBeInTheDocument();
 
     // "Em análise" não começa o preparo
-    await u.selectOptions(screen.getByLabelText('Situação do pagamento'), 'Em análise');
+    await u.selectOptions(screen.getByLabelText('Situação Do Pagamento'), 'Em Análise');
     expect(await screen.findByText('Salvo')).toBeInTheDocument();
     expect((await repos.pedidos.obter(pedido.id))?.situacaoDaEntrega).toBe('A preparar');
 
-    await u.selectOptions(screen.getByLabelText('Situação do pagamento'), 'Confirmado');
-    await waitFor(() => expect(screen.getByLabelText('Situação da entrega')).toHaveValue('Em preparação'));
+    await u.selectOptions(screen.getByLabelText('Situação Do Pagamento'), 'Confirmado');
+    await waitFor(() => expect(screen.getByLabelText('Situação Da Entrega')).toHaveValue('Em preparação'));
     const gravado = await repos.pedidos.obter(pedido.id);
     expect(gravado?.situacaoDoPagamento).toBe('Confirmado');
     expect(gravado?.situacaoDaEntrega).toBe('Em preparação');
-    expect(screen.getByLabelText('Situação da entrega')).toBeEnabled();
-    expect(screen.queryByText('Aguardando confirmação do pagamento.')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Situação Da Entrega')).toBeEnabled();
+    expect(screen.queryByText('Aguardando Confirmação Do Pagamento.')).not.toBeInTheDocument();
   });
 
   it('pedido antigo sem comprovante abre e mostra "Ainda não enviado"', async () => {
@@ -120,7 +123,7 @@ describe('ADM: acesso, painel e pedidos', () => {
     localStorage.setItem('encomendas:pedidos', JSON.stringify(lista.map(({ comprovante: _c, ...p }) => ({ ...p, situacaoDoPagamento: 'Aguardando pagamento' }))));
     renderizarApp(`/adm/pedidos/${pedido.id}`, { repositorios: repos });
     await entrarNoAdm(u);
-    expect(await screen.findByText('Ainda não enviado')).toBeInTheDocument();
+    expect(await screen.findByText('Ainda Não Enviado')).toBeInTheDocument();
   });
 
   it('"Entrar em contato" abre a conversa com o WhatsApp do cliente, sem mensagem pronta; sem "Avisar cliente" e sem Observações', async () => {
@@ -130,17 +133,17 @@ describe('ADM: acesso, painel e pedidos', () => {
     await repos.pedidos.salvar({ ...pedido, observacoes: 'Sem lactose' });
     renderizarApp(`/adm/pedidos/${pedido.id}`, { repositorios: repos });
     await entrarNoAdm(u);
-    const contato = await screen.findByRole('link', { name: 'Entrar em contato' });
+    const contato = await screen.findByRole('link', { name: 'Entrar Em Contato' });
     expect(contato).toHaveAttribute('href', 'https://wa.me/5511987654321');
     expect(contato).toHaveAttribute('target', '_blank');
     expect(screen.queryByRole('link', { name: /Avisar cliente/ })).not.toBeInTheDocument();
     expect(screen.queryByText('Sem lactose')).not.toBeInTheDocument();
     expect(screen.queryByText(/Observações/)).not.toBeInTheDocument();
     // mudar a entrega não traz aviso com mensagem pronta
-    await u.selectOptions(screen.getByLabelText('Situação da entrega'), 'Pronto');
+    await u.selectOptions(screen.getByLabelText('Situação Da Entrega'), 'Pronto');
     expect(await screen.findByText('Salvo')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Avisar cliente/ })).not.toBeInTheDocument();
-    expect(screen.getAllByRole('link', { name: 'Entrar em contato' })).toHaveLength(1);
+    expect(screen.getAllByRole('link', { name: 'Entrar Em Contato' })).toHaveLength(1);
   });
 
   it('sem telefone válido, "Entrar em contato" não aparece', async () => {
@@ -150,7 +153,7 @@ describe('ADM: acesso, painel e pedidos', () => {
     renderizarApp(`/adm/pedidos/${pedido.id}`, { repositorios: repos });
     await entrarNoAdm(u);
     expect(await screen.findByText('Rua A, 10')).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Entrar em contato' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Entrar Em Contato' })).not.toBeInTheDocument();
   });
 
   it('o "Salvo" some depois de 2 segundos', async () => {
@@ -158,8 +161,8 @@ describe('ADM: acesso, painel e pedidos', () => {
     const { repos } = await preparar('Confirmado');
     renderizarApp('/adm/pedidos', { repositorios: repos });
     await entrarNoAdm(u);
-    await u.click(await screen.findByRole('link', { name: /#0001/ }));
-    await u.selectOptions(await screen.findByLabelText('Situação da entrega'), 'Pronto');
+    await u.click(await screen.findByRole('link', { name: /#5400/ }));
+    await u.selectOptions(await screen.findByLabelText('Situação Da Entrega'), 'Pronto');
     expect(await screen.findByText('Salvo')).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByText('Salvo')).not.toBeInTheDocument(), { timeout: 3500 });
   });
@@ -176,7 +179,7 @@ describe('ADM: acesso, painel e pedidos', () => {
     renderizarApp(`/adm/pedidos/${pedido.id}`, { repositorios: repos });
     await entrarNoAdm(u);
     expect(await screen.findByText('pix.png')).toBeInTheDocument();
-    await u.click(screen.getByRole('button', { name: 'Ver comprovante' }));
+    await u.click(screen.getByRole('button', { name: 'Ver Comprovante' }));
     expect(URL.createObjectURL).toHaveBeenCalledWith(expect.any(Blob));
     expect(abrir).toHaveBeenCalledWith('blob:teste', '_blank', 'noopener');
   });
@@ -191,8 +194,8 @@ describe('ADM: acesso, painel e pedidos', () => {
     const abrir = vi.spyOn(window, 'open').mockReturnValue(null);
     renderizarApp(`/adm/pedidos/${pedido.id}`, { repositorios: repos });
     await entrarNoAdm(u);
-    await u.click(await screen.findByRole('button', { name: 'Ver comprovante' }));
-    expect(await screen.findByText('Arquivo de comprovante inválido.')).toBeInTheDocument();
+    await u.click(await screen.findByRole('button', { name: 'Ver Comprovante' }));
+    expect(await screen.findByText('Arquivo De Comprovante Inválido.')).toBeInTheDocument();
     expect(abrir).not.toHaveBeenCalled();
   });
 
@@ -208,8 +211,8 @@ describe('ADM: acesso, painel e pedidos', () => {
     URL.revokeObjectURL = vi.fn();
     renderizarApp(`/adm/pedidos/${pedido.id}`, { repositorios: repos });
     await entrarNoAdm(u);
-    await u.click(await screen.findByRole('button', { name: 'Ver comprovante' }));
-    expect(await screen.findByText('Permita pop-ups para ver o comprovante.')).toBeInTheDocument();
+    await u.click(await screen.findByRole('button', { name: 'Ver Comprovante' }));
+    expect(await screen.findByText('Permita Pop-ups Para Ver O Comprovante.')).toBeInTheDocument();
   });
 
   it('as pílulas mostram a contagem e filtram por grupo (padrão: Todos; Lixeira por último)', async () => {
@@ -221,38 +224,38 @@ describe('ADM: acesso, painel e pedidos', () => {
     renderizarApp('/adm/pedidos', { repositorios: repos });
     await entrarNoAdm(u);
 
-    const grupo = async () => screen.findByRole('group', { name: 'Grupos de pedidos' });
-    const pilula = (nome: string) => within(screen.getByRole('group', { name: 'Grupos de pedidos' })).getByRole('button', { name: new RegExp(nome) });
+    const grupo = async () => screen.findByRole('group', { name: 'Grupos De Pedidos' });
+    const pilula = (nome: string) => within(screen.getByRole('group', { name: 'Grupos De Pedidos' })).getByRole('button', { name: new RegExp(nome) });
     const linha = (n: number) => screen.queryByRole('link', { name: new RegExp(numeroDoPedido(n)) });
     const nomes = within(await grupo()).getAllByRole('button').map((b) => b.textContent!.replace(/\d+$/, ''));
-    expect(nomes).toEqual(['Todos', 'Aguardando pagamento', 'Pagamento feito', 'Em transporte', 'Finalizado', 'Lixeira']);
+    expect(nomes).toEqual(['Todos', 'Aguardando Pagamento', 'Pagamento Feito', 'Em Transporte', 'Finalizado', 'Lixeira']);
     expect(pilula('Todos')).toHaveAttribute('aria-pressed', 'true');
     expect(within(pilula('Todos')).getByText('3')).toBeInTheDocument();
-    expect(within(pilula('Aguardando pagamento')).getByText('1')).toBeInTheDocument();
-    expect(within(pilula('Pagamento feito')).getByText('1')).toBeInTheDocument();
-    expect(within(pilula('Em transporte')).getByText('1')).toBeInTheDocument();
+    expect(within(pilula('Aguardando Pagamento')).getByText('1')).toBeInTheDocument();
+    expect(within(pilula('Pagamento Feito')).getByText('1')).toBeInTheDocument();
+    expect(within(pilula('Em Transporte')).getByText('1')).toBeInTheDocument();
     expect(within(pilula('Finalizado')).getByText('0')).toBeInTheDocument();
     expect(within(pilula('Lixeira')).getByText('0')).toBeInTheDocument();
     for (const n of [pedido.numero, pago.numero, indo.numero]) expect(linha(n)).toBeInTheDocument();
 
-    await u.click(pilula('Aguardando pagamento'));
-    expect(pilula('Aguardando pagamento')).toHaveAttribute('aria-pressed', 'true');
+    await u.click(pilula('Aguardando Pagamento'));
+    expect(pilula('Aguardando Pagamento')).toHaveAttribute('aria-pressed', 'true');
     expect(pilula('Todos')).toHaveAttribute('aria-pressed', 'false');
     expect(linha(pedido.numero)).toBeInTheDocument();
     expect(linha(pago.numero)).not.toBeInTheDocument();
 
-    await u.click(pilula('Pagamento feito'));
-    expect(pilula('Pagamento feito')).toHaveAttribute('aria-pressed', 'true');
-    expect(pilula('Aguardando pagamento')).toHaveAttribute('aria-pressed', 'false');
+    await u.click(pilula('Pagamento Feito'));
+    expect(pilula('Pagamento Feito')).toHaveAttribute('aria-pressed', 'true');
+    expect(pilula('Aguardando Pagamento')).toHaveAttribute('aria-pressed', 'false');
     expect(linha(pago.numero)).toBeInTheDocument();
     expect(linha(pedido.numero)).not.toBeInTheDocument();
 
-    await u.click(pilula('Em transporte'));
+    await u.click(pilula('Em Transporte'));
     expect(linha(indo.numero)).toBeInTheDocument();
     expect(linha(pago.numero)).not.toBeInTheDocument();
 
     await u.click(pilula('Finalizado'));
-    expect(screen.getByText('Nenhum pedido aqui.')).toBeInTheDocument();
+    expect(screen.getByText('Nenhum Pedido Aqui.')).toBeInTheDocument();
   });
 
   it('"Excluir" no detalhe manda o pedido para a Lixeira; lá, "Restaurar" o devolve', async () => {
@@ -262,16 +265,16 @@ describe('ADM: acesso, painel e pedidos', () => {
     await entrarNoAdm(u);
     await u.click(await screen.findByRole('button', { name: 'Excluir' }));
 
-    const pilula = (nome: string) => within(screen.getByRole('group', { name: 'Grupos de pedidos' })).getByRole('button', { name: new RegExp(nome) });
-    await screen.findByRole('group', { name: 'Grupos de pedidos' });
+    const pilula = (nome: string) => within(screen.getByRole('group', { name: 'Grupos De Pedidos' })).getByRole('button', { name: new RegExp(nome) });
+    await screen.findByRole('group', { name: 'Grupos De Pedidos' });
     expect((await repos.pedidos.obter(pedido.id))?.excluidoEm).toEqual(expect.any(String));
     expect(within(pilula('Todos')).getByText('0')).toBeInTheDocument();
-    expect(within(pilula('Aguardando pagamento')).getByText('0')).toBeInTheDocument();
+    expect(within(pilula('Aguardando Pagamento')).getByText('0')).toBeInTheDocument();
     expect(within(pilula('Lixeira')).getByText('1')).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /#0001/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /#5400/ })).not.toBeInTheDocument();
 
     await u.click(pilula('Lixeira'));
-    const item = (await screen.findByRole('link', { name: /#0001/ })).closest('li')!;
+    const item = (await screen.findByRole('link', { name: /#5400/ })).closest('li')!;
     await u.click(within(item).getByRole('button', { name: 'Restaurar' }));
     await waitFor(() => expect(within(pilula('Lixeira')).getByText('0')).toBeInTheDocument());
     expect(within(pilula('Todos')).getByText('1')).toBeInTheDocument();
@@ -286,20 +289,20 @@ describe('ADM: acesso, painel e pedidos', () => {
     await repos.pedidos.excluir(pedido.id);
     renderizarApp(`/adm/pedidos/${pedido.id}`, { repositorios: repos });
     await entrarNoAdm(u);
-    expect(await screen.findByText(/Pedido na lixeira desde/)).toBeInTheDocument();
-    expect(screen.getByLabelText('Situação do pagamento')).toBeDisabled();
-    expect(screen.getByLabelText('Situação da entrega')).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Trocar veículo' })).toBeDisabled();
-    expect(screen.queryByRole('link', { name: 'Entrar em contato' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Imprimir comanda' })).toBeDisabled();
-    expect(screen.queryByRole('link', { name: 'Imprimir comanda' })).not.toBeInTheDocument();
+    expect(await screen.findByText(/Pedido Na Lixeira Desde/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Situação Do Pagamento')).toBeDisabled();
+    expect(screen.getByLabelText('Situação Da Entrega')).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Trocar Veículo' })).toBeDisabled();
+    expect(screen.queryByRole('link', { name: 'Entrar Em Contato' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Imprimir Comanda' })).toBeDisabled();
+    expect(screen.queryByRole('link', { name: 'Imprimir Comanda' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: '(11) 98765-4321' })).not.toBeInTheDocument();
 
     await u.click(screen.getByRole('button', { name: 'Restaurar' }));
-    await waitFor(() => expect(screen.getByLabelText('Situação da entrega')).toBeEnabled());
-    expect(screen.getByRole('link', { name: 'Imprimir comanda' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Entrar em contato' })).toHaveAttribute('href', 'https://wa.me/5511987654321');
-    expect(screen.queryByText(/Pedido na lixeira desde/)).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getByLabelText('Situação Da Entrega')).toBeEnabled());
+    expect(screen.getByRole('link', { name: 'Imprimir Comanda' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Entrar Em Contato' })).toHaveAttribute('href', 'https://wa.me/5511987654321');
+    expect(screen.queryByText(/Pedido Na Lixeira Desde/)).not.toBeInTheDocument();
   });
 
   it('se "Apagar de vez" falhar, o erro aparece dentro da janela e o pedido continua', async () => {
@@ -309,13 +312,13 @@ describe('ADM: acesso, painel e pedidos', () => {
     const falha = { ...repos, pedidos: { ...repos.pedidos, apagar: async () => { throw new Error('sem espaço'); } } };
     renderizarApp('/adm/pedidos', { repositorios: falha });
     await entrarNoAdm(u);
-    await screen.findByRole('group', { name: 'Grupos de pedidos' });
-    await u.click(within(screen.getByRole('group', { name: 'Grupos de pedidos' })).getByRole('button', { name: /Lixeira/ }));
-    const item = (await screen.findByRole('link', { name: /#0001/ })).closest('li')!;
-    await u.click(within(item).getByRole('button', { name: 'Apagar de vez' }));
-    const janela = await screen.findByRole('dialog', { name: 'Apagar o pedido #0001 para sempre?' });
-    await u.click(within(janela).getByRole('button', { name: 'Apagar de vez' }));
-    expect(await within(janela).findByText(/Não foi possível apagar/)).toBeInTheDocument();
+    await screen.findByRole('group', { name: 'Grupos De Pedidos' });
+    await u.click(within(screen.getByRole('group', { name: 'Grupos De Pedidos' })).getByRole('button', { name: /Lixeira/ }));
+    const item = (await screen.findByRole('link', { name: /#5400/ })).closest('li')!;
+    await u.click(within(item).getByRole('button', { name: 'Apagar De Vez' }));
+    const janela = await screen.findByRole('dialog', { name: 'Apagar O Pedido #5400 Para Sempre?' });
+    await u.click(within(janela).getByRole('button', { name: 'Apagar De Vez' }));
+    expect(await within(janela).findByText(/Não Foi Possível Apagar/)).toBeInTheDocument();
     expect(await repos.pedidos.obter(pedido.id)).toBeDefined();
   });
 
@@ -329,25 +332,25 @@ describe('ADM: acesso, painel e pedidos', () => {
     await repos.pedidos.excluir(pedido.id);
     renderizarApp('/adm/pedidos', { repositorios: repos });
     await entrarNoAdm(u);
-    const pilula = (nome: string) => within(screen.getByRole('group', { name: 'Grupos de pedidos' })).getByRole('button', { name: new RegExp(nome) });
-    await screen.findByRole('group', { name: 'Grupos de pedidos' });
+    const pilula = (nome: string) => within(screen.getByRole('group', { name: 'Grupos De Pedidos' })).getByRole('button', { name: new RegExp(nome) });
+    await screen.findByRole('group', { name: 'Grupos De Pedidos' });
     await u.click(pilula('Lixeira'));
-    const item = () => screen.getByRole('link', { name: /#0001/ }).closest('li')!;
-    await screen.findByRole('link', { name: /#0001/ });
+    const item = () => screen.getByRole('link', { name: /#5400/ }).closest('li')!;
+    await screen.findByRole('link', { name: /#5400/ });
 
-    await u.click(within(item()).getByRole('button', { name: 'Apagar de vez' }));
-    let janela = await screen.findByRole('dialog', { name: 'Apagar o pedido #0001 para sempre?' });
+    await u.click(within(item()).getByRole('button', { name: 'Apagar De Vez' }));
+    let janela = await screen.findByRole('dialog', { name: 'Apagar O Pedido #5400 Para Sempre?' });
     await u.click(within(janela).getByRole('button', { name: 'Cancelar' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(await repos.pedidos.obter(pedido.id)).toBeDefined();
 
-    await u.click(within(item()).getByRole('button', { name: 'Apagar de vez' }));
-    janela = await screen.findByRole('dialog', { name: 'Apagar o pedido #0001 para sempre?' });
-    await u.click(within(janela).getByRole('button', { name: 'Apagar de vez' }));
-    await waitFor(() => expect(screen.queryByRole('link', { name: /#0001/ })).not.toBeInTheDocument());
+    await u.click(within(item()).getByRole('button', { name: 'Apagar De Vez' }));
+    janela = await screen.findByRole('dialog', { name: 'Apagar O Pedido #5400 Para Sempre?' });
+    await u.click(within(janela).getByRole('button', { name: 'Apagar De Vez' }));
+    await waitFor(() => expect(screen.queryByRole('link', { name: /#5400/ })).not.toBeInTheDocument());
     expect(await repos.pedidos.obter(pedido.id)).toBeUndefined();
     expect(localStorage.getItem(`encomendas:comprovante:${pedido.id}`)).toBeNull();
-    expect(screen.getByText('Nenhum pedido ainda.')).toBeInTheDocument();
+    expect(screen.getByText('Nenhum Pedido Ainda.')).toBeInTheDocument();
   });
 
   it('"Sair" volta para o formulário de acesso', async () => {
@@ -355,7 +358,7 @@ describe('ADM: acesso, painel e pedidos', () => {
     const { repos } = await preparar();
     renderizarApp('/adm/pedidos', { repositorios: repos });
     await entrarNoAdm(u);
-    await screen.findByRole('link', { name: /#0001/ });
+    await screen.findByRole('link', { name: /#5400/ });
     await u.click(screen.getByRole('button', { name: 'Sair' }));
     expect(await screen.findByRole('heading', { name: 'Acesso administrativo' })).toBeInTheDocument();
   });
@@ -369,15 +372,15 @@ describe('ADM: Pedidos — filtro no endereço e falha ao carregar', () => {
     await repos.pedidos.salvar({ ...pago, situacaoDoPagamento: 'Confirmado' });
     renderizarApp('/adm/pedidos', { repositorios: repos });
     await entrarNoAdm(u);
-    const pilula = (nome: string) => within(screen.getByRole('group', { name: 'Grupos de pedidos' })).getByRole('button', { name: new RegExp(nome) });
-    await screen.findByRole('group', { name: 'Grupos de pedidos' });
+    const pilula = (nome: string) => within(screen.getByRole('group', { name: 'Grupos De Pedidos' })).getByRole('button', { name: new RegExp(nome) });
+    await screen.findByRole('group', { name: 'Grupos De Pedidos' });
 
-    await u.click(pilula('Pagamento feito'));
+    await u.click(pilula('Pagamento Feito'));
     await u.click(screen.getByRole('link', { name: new RegExp(numeroDoPedido(pago.numero)) }));
     await u.click(await screen.findByRole('link', { name: 'Voltar' }));
 
-    await screen.findByRole('group', { name: 'Grupos de pedidos' });
-    expect(pilula('Pagamento feito')).toHaveAttribute('aria-pressed', 'true');
+    await screen.findByRole('group', { name: 'Grupos De Pedidos' });
+    expect(pilula('Pagamento Feito')).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('link', { name: new RegExp(numeroDoPedido(pago.numero)) })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: new RegExp(numeroDoPedido(pedido.numero)) })).not.toBeInTheDocument();
   });
@@ -387,8 +390,8 @@ describe('ADM: Pedidos — filtro no endereço e falha ao carregar', () => {
     const { repos } = await preparar();
     renderizarApp('/adm/pedidos?aba=aguardando-pagamento', { repositorios: repos });
     await entrarNoAdm(u);
-    await screen.findByRole('group', { name: 'Grupos de pedidos' });
-    expect(within(screen.getByRole('group', { name: 'Grupos de pedidos' })).getByRole('button', { name: /Aguardando pagamento/ })).toHaveAttribute('aria-pressed', 'true');
+    await screen.findByRole('group', { name: 'Grupos De Pedidos' });
+    expect(within(screen.getByRole('group', { name: 'Grupos De Pedidos' })).getByRole('button', { name: /Aguardando Pagamento/ })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('se a lista não carrega (sem conexão com o servidor), avisa em vez de dizer que não há pedidos', async () => {
@@ -397,7 +400,7 @@ describe('ADM: Pedidos — filtro no endereço e falha ao carregar', () => {
     vi.spyOn(repos.pedidos, 'listar').mockRejectedValue(new Error('Sem conexão com o sistema.'));
     renderizarApp('/adm/pedidos', { repositorios: repos });
     await entrarNoAdm(u);
-    expect(await screen.findByText('Não foi possível carregar os pedidos.')).toBeInTheDocument();
-    expect(screen.queryByText('Nenhum pedido ainda.')).not.toBeInTheDocument();
+    expect(await screen.findByText('Não Foi Possível Carregar Os Pedidos.')).toBeInTheDocument();
+    expect(screen.queryByText('Nenhum Pedido Ainda.')).not.toBeInTheDocument();
   });
 });

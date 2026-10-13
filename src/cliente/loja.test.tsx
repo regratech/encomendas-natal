@@ -66,7 +66,7 @@ describe('loja do cliente', () => {
     const painel = screen.getByRole('dialog');
     expect(within(painel).getByText(/2 unidades/)).toBeInTheDocument();
     expect(within(painel).getByText('Entrega')).toBeInTheDocument();
-    expect(within(painel).getByText('a combinar')).toBeInTheDocument();
+    expect(within(painel).getByText('A Combinar')).toBeInTheDocument();
   });
 
   it('linhas antigas da sacola "por pessoas" guardadas no navegador são descartadas ao ler', async () => {
