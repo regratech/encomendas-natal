@@ -6,10 +6,14 @@ import { Configuracoes } from '@/adm/configuracoes';
 import { Embalagens } from '@/adm/embalagens';
 import { EntrarAdm } from '@/adm/entrar-adm';
 import { Entregas } from '@/adm/entregas';
+import { ImportarInsumos } from '@/adm/importar-insumos';
+import { Insumos } from '@/adm/insumos';
 import { BotaoDoMenu, MenuFixo, PainelDoMenu, useMenuLateral } from '@/adm/menu-lateral';
+import { Movimentacoes } from '@/adm/movimentacoes';
 import { PedidoAdm } from '@/adm/pedido-adm';
 import { Producao } from '@/adm/producao';
 import { Pedidos } from '@/adm/pedidos';
+import { Preparos } from '@/adm/preparos';
 import { ProdutoAdm } from '@/adm/produto-adm';
 import { Produtos } from '@/adm/produtos';
 import { Receita } from '@/adm/receita';
@@ -29,7 +33,9 @@ import { MeusPedidos } from '@/cliente/meus-pedidos';
 import { PedidoDoCliente } from '@/cliente/pedido-do-cliente';
 import { BarraDaSacola, ProvedorDaSacola, useSacola } from '@/cliente/sacola';
 import { RecuperarSenha } from '@/cliente/recuperar-senha';
+import { Alerta } from '@/componentes/pagina';
 import { Topo } from '@/componentes/topo';
+import { areaDoCaminho, AREAS, podeAcessar, type Area } from '@/dominio/permissoes';
 import { cn } from '@/lib/utils';
 
 /** Lado direito do topo do cliente: com conta, "Meus pedidos" e "Sair"; sem conta, "Entrar". */
@@ -91,13 +97,19 @@ function BotaoSairDoAdm({ sair }: { sair(): void }) {
 /**
  * Área do ADM, separada da do cliente: sem sessão do ADM, qualquer rota de `/adm` mostra o formulário de acesso.
  * Com sessão: o menu lateral (fixo no computador largo; painel pelo ☰ nas telas menores) e a página ao lado.
+ * Quem decide o que o perfil abre é `permissoes.ts` (o mesmo ponto que o menu usa): uma área que o perfil não acessa
+ * leva à primeira que ele acessa.
  */
 function LayoutAdm() {
-  const { logado, sair } = useSessaoAdm();
+  const { logado, sair, perfil } = useSessaoAdm();
   const { pathname } = useLocation();
   const menu = useMenuLateral();
   // só o quadro de Entregas usa a largura toda; nas outras páginas nada é cortado em silêncio
   const noQuadro = pathname.replace(/\/+$/, '') === '/adm/entregas';
+  const area = areaDoCaminho(pathname);
+  const barrada = area !== null && !podeAcessar(perfil, area);
+  const permitida = (Object.keys(AREAS) as Area[]).find((a) => podeAcessar(perfil, a));
+  const pagina = !barrada ? <Outlet /> : permitida ? <Navigate to={AREAS[permitida]} replace /> : <Alerta className="mt-8">Você Não Tem Acesso A Esta Área.</Alerta>;
   return (
     <ProvedorDaGuardaDeSaida>
       <Topo
@@ -109,7 +121,7 @@ function LayoutAdm() {
         {logado && <MenuFixo recolhido={menu.recolhido} />}
         {/* em Entregas, corta o que passar da tela, sem criar rolagem lateral na página (o quadro rola por dentro) */}
         <div className={cn('min-w-0 flex-1', noQuadro && 'overflow-x-clip')}>
-          <main className={cn('mx-auto px-4 pb-28 sm:px-6', noQuadro ? 'max-w-none lg:px-8' : 'max-w-5xl')}>{logado ? <Outlet /> : <EntrarAdm />}</main>
+          <main className={cn('mx-auto px-4 pb-28 sm:px-6', noQuadro ? 'max-w-none lg:px-8' : 'max-w-5xl')}>{logado ? pagina : <EntrarAdm />}</main>
         </div>
       </div>
       {logado && <PainelDoMenu aberto={menu.painelAberto} aoMudar={menu.setPainelAberto} />}
@@ -137,6 +149,10 @@ export function RotasDoApp() {
         { path: 'embalagens', element: <Embalagens /> },
         { path: 'receitas', element: <Receitas /> },
         { path: 'receitas/:id', element: <Receita /> },
+        { path: 'insumos', element: <Insumos /> },
+        { path: 'insumos/importar', element: <ImportarInsumos /> },
+        { path: 'preparos', element: <Preparos /> },
+        { path: 'movimentacoes', element: <Movimentacoes /> },
         { path: 'relatorio', element: <Relatorio /> },
         { path: 'configuracoes', element: <Configuracoes /> },
         // endereços antigos: Veículos agora fica dentro de Entregas; Pagamento virou Configurações; a Agenda saiu (cai no *)

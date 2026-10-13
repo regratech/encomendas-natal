@@ -114,7 +114,7 @@ describe('ADM: entregas em Kanban', () => {
       await within(coluna(para)).findByRole('link', { name: '#0001' });
     }
 
-    await u.click(within(screen.getByRole('navigation', { name: 'Áreas da administração' })).getByRole('link', { name: 'Todos os pedidos' }));
+    await u.click(within(screen.getByRole('navigation', { name: 'Áreas da administração' })).getByRole('link', { name: 'Todos Os Pedidos' }));
     await u.click(await screen.findByRole('button', { name: /Em transporte/ }));
     expect(await screen.findByRole('link', { name: /#0001/ })).toBeInTheDocument();
   });

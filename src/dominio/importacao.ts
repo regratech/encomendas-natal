@@ -10,15 +10,16 @@ export type CampoDaImportacao = (typeof CAMPOS_DA_IMPORTACAO)[number];
 export const CAMPOS_OBRIGATORIOS: readonly CampoDaImportacao[] = ['nome', 'categoria', 'unidade', 'precoPorEmbalagem', 'quantidadeNaEmbalagem'];
 const NUMERICOS: readonly CampoDaImportacao[] = ['pesoPorEmbalagemG', 'precoPorEmbalagem', 'quantidadeNaEmbalagem', 'estoqueMinimo'];
 
+/** Os nomes dos campos como a dona os escreveu; o cadastro de insumos e a importação mostram os mesmos. */
 export const ROTULOS_DA_IMPORTACAO: Record<CampoDaImportacao, string> = {
-  nome: 'Nome',
+  nome: 'Nome Do Item',
   categoria: 'Categoria',
   subcategoria: 'Subcategoria',
-  unidade: 'Unidade',
+  unidade: 'Unidade De Medida',
   pesoPorEmbalagemG: 'Peso Por Embalagem Em Gramas',
   precoPorEmbalagem: 'Preço Por Embalagem',
-  quantidadeNaEmbalagem: 'Quantidade Na Embalagem',
-  estoqueMinimo: 'Estoque Mínimo',
+  quantidadeNaEmbalagem: 'Quantidade Contida Na Embalagem',
+  estoqueMinimo: 'Quantidade Mínima Para Alerta',
 };
 
 /**

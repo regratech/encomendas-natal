@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { useRepositorios } from '@/dados/contexto';
 import type { Conta } from '@/dados/repositorios';
 import { ACESSO_ADM } from '@/dados/semente';
+import type { Perfil } from '@/dominio/permissoes';
 
 const CHAVE_CLIENTE = 'encomendas:sessao-cliente';
 const CHAVE_ADM = 'encomendas:sessao-adm';
@@ -22,6 +23,8 @@ interface SessaoDoCliente {
 }
 interface SessaoDoAdm {
   logado: boolean;
+  /** O perfil de quem entrou: hoje só existe o administrador (os outros perfis chegam na etapa 2). */
+  perfil: Perfil;
   entrar(email: string, senha: string): boolean;
   sair(): void;
 }
@@ -78,6 +81,7 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
   const adm = useMemo<SessaoDoAdm>(
     () => ({
       logado,
+      perfil: 'adm',
       entrar: (email, senha) => {
         const ok = email.trim().toLowerCase() === ACESSO_ADM.email.toLowerCase() && senha === ACESSO_ADM.senha;
         if (ok) {

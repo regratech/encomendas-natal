@@ -18,12 +18,12 @@ async function entrarNoAdm(u: Usuario) {
 const menu = () => within(screen.getAllByRole('navigation', { name: 'Áreas da administração' })[0]);
 
 describe('ADM: menu lateral', () => {
-  it('grupos Pedidos, Produção e Cardápio, e os links Relatório e Configurações; sem Agenda, Veículos nem Pagamento', async () => {
+  it('grupos Pedidos, Produção, Cardápio e Estoque, e os links Relatório e Configurações; sem Agenda, Veículos nem Pagamento', async () => {
     const u = userEvent.setup();
     renderizarApp('/adm/pedidos');
     await entrarNoAdm(u);
     await screen.findByRole('heading', { name: 'Pedidos', level: 1 });
-    expect(menu().getAllByRole('button').map((b) => b.textContent)).toEqual(['Pedidos', 'Produção', 'Cardápio']);
+    expect(menu().getAllByRole('button').map((b) => b.textContent)).toEqual(['Pedidos', 'Produção', 'Cardápio', 'Estoque']);
     expect(menu().getByRole('link', { name: 'Relatório' })).toHaveAttribute('href', '/adm/relatorio');
     expect(menu().getByRole('link', { name: 'Configurações' })).toHaveAttribute('href', '/adm/configuracoes');
     for (const fora of [/Agenda/, /Veículos/, /Pagamento/]) expect(menu().queryByRole('link', { name: fora })).toBeNull();
@@ -31,10 +31,10 @@ describe('ADM: menu lateral', () => {
     // o grupo da página atual vem aberto, com o item destacado; os outros fechados
     expect(menu().getByRole('button', { name: 'Pedidos' })).toHaveAttribute('aria-expanded', 'true');
     expect(menu().getByRole('button', { name: 'Cardápio' })).toHaveAttribute('aria-expanded', 'false');
-    expect(menu().getAllByRole('link').map((l) => l.textContent)).toEqual(['Todos os pedidos', 'Entregas', 'Relatório', 'Configurações']);
-    expect(menu().getByRole('link', { name: 'Todos os pedidos' })).toHaveAttribute('aria-current', 'page');
+    expect(menu().getAllByRole('link').map((l) => l.textContent)).toEqual(['Todos Os Pedidos', 'Entregas', 'Relatório', 'Configurações']);
+    expect(menu().getByRole('link', { name: 'Todos Os Pedidos' })).toHaveAttribute('aria-current', 'page');
 
-    // abrir Cardápio mostra Produtos, Receitas e Embalagens; Produção leva a Ingredientes e Lista de compras
+    // abrir Cardápio mostra Produtos, Receitas e Embalagens; Produção leva a Ingredientes e Lista De Compras
     await u.click(menu().getByRole('button', { name: 'Cardápio' }));
     expect(menu().getByRole('button', { name: 'Cardápio' })).toHaveAttribute('aria-expanded', 'true');
     for (const [nome, rota] of [
@@ -46,9 +46,9 @@ describe('ADM: menu lateral', () => {
     }
     await u.click(menu().getByRole('button', { name: 'Produção' }));
     expect(menu().getByRole('link', { name: 'Ingredientes' })).toHaveAttribute('href', '/adm/producao');
-    await u.click(menu().getByRole('link', { name: 'Lista de compras' }));
-    expect(await screen.findByRole('heading', { name: 'Lista de compras', level: 1 })).toBeInTheDocument();
-    expect(menu().getByRole('link', { name: 'Lista de compras' })).toHaveAttribute('aria-current', 'page');
+    await u.click(menu().getByRole('link', { name: 'Lista De Compras' }));
+    expect(await screen.findByRole('heading', { name: /^Lista de compras$/i, level: 1 })).toBeInTheDocument();
+    expect(menu().getByRole('link', { name: 'Lista De Compras' })).toHaveAttribute('aria-current', 'page');
 
     // fechar um grupo esconde os subitens
     await u.click(menu().getByRole('button', { name: 'Cardápio' }));
@@ -61,7 +61,7 @@ describe('ADM: menu lateral', () => {
     await entrarNoAdm(u);
     await screen.findByRole('heading', { name: 'Pedidos', level: 1 });
     expect(menu().getByRole('button', { name: 'Produção' })).toHaveAttribute('aria-expanded', 'false');
-    for (const nome of ['Ingredientes', 'Lista de compras', 'Produtos', 'Receitas', 'Embalagens']) {
+    for (const nome of ['Ingredientes', 'Lista De Compras', 'Produtos', 'Receitas', 'Embalagens', 'Insumos', 'Preparos Prontos', 'Movimentações']) {
       expect(menu().queryByRole('link', { name: nome })).toBeNull();
       expect(menu().queryByText(nome)).toBeNull();
     }
@@ -85,7 +85,7 @@ describe('ADM: menu lateral', () => {
     expect(botao).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('o menu não tem Lixeira; ?aba=lixeira ainda abre a pílula Lixeira e o menu destaca "Todos os pedidos"', async () => {
+  it('o menu não tem Lixeira; ?aba=lixeira ainda abre a pílula Lixeira e o menu destaca "Todos Os Pedidos"', async () => {
     const u = userEvent.setup();
     const repos = criarRepositoriosLocais(localStorage);
     const conta = await repos.contas.criar({ nome: 'Ana', sobrenome: 'Souza', email: 'ana@ex.com', senha: 'segredo1' });
@@ -105,10 +105,10 @@ describe('ADM: menu lateral', () => {
     await entrarNoAdm(u);
     expect(await screen.findByRole('button', { name: /Lixeira/, pressed: true })).toBeInTheDocument();
     expect(menu().queryByRole('link', { name: /Lixeira/ })).toBeNull();
-    expect(menu().getByRole('link', { name: 'Todos os pedidos' })).toHaveAttribute('aria-current', 'page');
+    expect(menu().getByRole('link', { name: 'Todos Os Pedidos' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('button', { name: /Restaurar/ })).toBeInTheDocument();
     await u.click(screen.getByRole('button', { name: /^Todos/ }));
-    expect(menu().getByRole('link', { name: 'Todos os pedidos' })).toHaveAttribute('aria-current', 'page');
+    expect(menu().getByRole('link', { name: 'Todos Os Pedidos' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('button', { name: /Lixeira/, pressed: false })).toBeInTheDocument();
   });
 

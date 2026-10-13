@@ -65,7 +65,7 @@ const linhaEm = (tabela: HTMLElement, nome: RegExp) => within(tabela).getByRole(
 const linhaDaLista = (nome: RegExp) => within(screen.getByRole('table', { name: 'Lista de compras' })).getByRole('row', { name: nome });
 async function irPara(u: Usuario, area: string) {
   await fecharJanela(u);
-  await u.click(within(screen.getByRole('navigation', { name: 'Áreas da administração' })).getByRole('link', { name: area }));
+  await u.click(within(screen.getByRole('navigation', { name: 'Áreas da administração' })).getByRole('link', { name: new RegExp(`^${area}$`, 'i') })); // o menu escreve "Lista De Compras"
 }
 
 describe('ADM: Produção → Lista de compras (ingredientes na janela de cada produto)', () => {

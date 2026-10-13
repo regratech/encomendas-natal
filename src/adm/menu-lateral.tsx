@@ -1,11 +1,13 @@
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import {
+  ArrowLeftRight,
   BarChart3,
   BookOpen,
   Box,
   ChefHat,
   ChevronDown,
   ClipboardList,
+  CookingPot,
   List,
   ListChecks,
   Menu,
@@ -14,17 +16,23 @@ import {
   ShoppingCart,
   Truck,
   UtensilsCrossed,
+  Warehouse,
+  Wheat,
   X,
   type LucideIcon,
 } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { useSessaoAdm } from '@/autenticacao/sessao';
 import { Logo } from '@/componentes/logo';
+import { AREAS, podeAcessar, type Area } from '@/dominio/permissoes';
 import { cn } from '@/lib/utils';
 
 type Ativo = (caminho: string, busca: URLSearchParams) => boolean;
 interface Item {
   nome: string;
+  /** A área (de `permissoes.ts`) que o item abre: é ela que diz o caminho e quem pode ver. */
+  area: Area;
   para: string;
   icone: LucideIcon;
   ativo: Ativo;
@@ -34,6 +42,7 @@ interface Grupo {
   icone: LucideIcon;
   /** Grupo com subitens; sem eles, o grupo é um link só (`para`). */
   itens?: Item[];
+  area?: Area;
   para?: string;
   ativo?: Ativo;
 }
@@ -43,39 +52,38 @@ const comeca =
   (caminho) =>
     caminho === raiz || caminho.startsWith(`${raiz}/`);
 
+/** Um item do menu para uma área: o caminho vem de `AREAS` (o mesmo que as rotas e as permissões usam). */
+const item = (nome: string, area: Area, icone: LucideIcon): Item => ({ nome, area, para: AREAS[area], icone, ativo: comeca(AREAS[area]) });
+
 /**
- * As áreas do ADM, só com o que existe (pedido de 07/10/2026): Pedidos, Produção, Cardápio, Relatório e Configurações.
- * A Lixeira não tem item no menu: fica só na pílula de Todos os pedidos (`?aba=lixeira` destaca "Todos os pedidos").
+ * As áreas do ADM, só com o que existe: Pedidos, Produção, Cardápio, Estoque (13/10/2026), Relatório e Configurações.
+ * Os nomes seguem a regra dos textos desta etapa: a primeira letra de cada palavra em maiúscula.
+ * A Lixeira não tem item no menu: fica só na pílula de Todos os pedidos (`?aba=lixeira` destaca "Todos Os Pedidos").
  */
 export const MENU_DO_ADM: Grupo[] = [
+  { nome: 'Pedidos', icone: ClipboardList, itens: [item('Todos Os Pedidos', 'pedidos', List), item('Entregas', 'entregas', Truck)] },
+  { nome: 'Produção', icone: ChefHat, itens: [item('Ingredientes', 'producao', ListChecks), item('Lista De Compras', 'compras', ShoppingCart)] },
+  { nome: 'Cardápio', icone: UtensilsCrossed, itens: [item('Produtos', 'produtos', Package), item('Receitas', 'receitas', BookOpen), item('Embalagens', 'embalagens', Box)] },
   {
-    nome: 'Pedidos',
-    icone: ClipboardList,
-    itens: [
-      { nome: 'Todos os pedidos', para: '/adm/pedidos', icone: List, ativo: comeca('/adm/pedidos') },
-      { nome: 'Entregas', para: '/adm/entregas', icone: Truck, ativo: comeca('/adm/entregas') },
-    ],
+    nome: 'Estoque',
+    icone: Warehouse,
+    itens: [item('Insumos', 'insumos', Wheat), item('Preparos Prontos', 'preparos', CookingPot), item('Movimentações', 'movimentacoes', ArrowLeftRight)],
   },
-  {
-    nome: 'Produção',
-    icone: ChefHat,
-    itens: [
-      { nome: 'Ingredientes', para: '/adm/producao', icone: ListChecks, ativo: comeca('/adm/producao') },
-      { nome: 'Lista de compras', para: '/adm/compras', icone: ShoppingCart, ativo: comeca('/adm/compras') },
-    ],
-  },
-  {
-    nome: 'Cardápio',
-    icone: UtensilsCrossed,
-    itens: [
-      { nome: 'Produtos', para: '/adm/produtos', icone: Package, ativo: comeca('/adm/produtos') },
-      { nome: 'Receitas', para: '/adm/receitas', icone: BookOpen, ativo: comeca('/adm/receitas') },
-      { nome: 'Embalagens', para: '/adm/embalagens', icone: Box, ativo: comeca('/adm/embalagens') },
-    ],
-  },
-  { nome: 'Relatório', icone: BarChart3, para: '/adm/relatorio', ativo: comeca('/adm/relatorio') },
-  { nome: 'Configurações', icone: Settings, para: '/adm/configuracoes', ativo: comeca('/adm/configuracoes') },
+  { nome: 'Relatório', icone: BarChart3, area: 'relatorio', para: AREAS.relatorio, ativo: comeca(AREAS.relatorio) },
+  { nome: 'Configurações', icone: Settings, area: 'configuracoes', para: AREAS.configuracoes, ativo: comeca(AREAS.configuracoes) },
 ];
+
+/**
+ * O menu de um perfil: só os itens das áreas que ele pode abrir (`podeAcessar`, o ponto único das permissões); grupo que
+ * fica sem item nenhum some.
+ */
+export function menuDoPerfil(perfil: string): Grupo[] {
+  return MENU_DO_ADM.flatMap((g) => {
+    if (!g.itens) return g.area && podeAcessar(perfil, g.area) ? [g] : [];
+    const itens = g.itens.filter((i) => podeAcessar(perfil, i.area));
+    return itens.length ? [{ ...g, itens }] : [];
+  });
+}
 
 const LINHA =
   'relative flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
@@ -83,16 +91,18 @@ const ATIVO = 'bg-accent font-semibold text-primary-forte';
 const INATIVO = 'text-muted-foreground hover:bg-muted hover:text-foreground';
 
 /** O grupo da página aberta (para abrir sozinho). */
-function grupoDaPagina(caminho: string, busca: URLSearchParams): string | undefined {
-  return MENU_DO_ADM.find((g) => g.itens?.some((i) => i.ativo(caminho, busca)))?.nome;
+function grupoDaPagina(menu: Grupo[], caminho: string, busca: URLSearchParams): string | undefined {
+  return menu.find((g) => g.itens?.some((i) => i.ativo(caminho, busca)))?.nome;
 }
 
 /** O menu em si: grupos que abrem e fecham (o da página atual abre sozinho) e o item da página atual destacado. */
 function MenuDoAdm({ aoEscolher }: { aoEscolher?(): void }) {
   const { pathname, search } = useLocation();
+  const { perfil } = useSessaoAdm();
+  const menu = menuDoPerfil(perfil);
   const caminho = pathname.replace(/\/+$/, '');
   const busca = new URLSearchParams(search);
-  const atual = grupoDaPagina(caminho, busca);
+  const atual = grupoDaPagina(menu, caminho, busca);
   const [abertos, setAbertos] = useState<Set<string>>(() => new Set(atual ? [atual] : []));
   const id = useId();
 
@@ -112,7 +122,7 @@ function MenuDoAdm({ aoEscolher }: { aoEscolher?(): void }) {
 
   return (
     <nav aria-label="Áreas da administração" className="grid gap-1 p-3">
-      {MENU_DO_ADM.map((g) => {
+      {menu.map((g) => {
         const Icone = g.icone;
         if (!g.itens) {
           const ativo = !!g.ativo?.(caminho, busca);
