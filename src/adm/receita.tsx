@@ -7,8 +7,10 @@ import { Voltar } from '@/componentes/voltar';
 import { usePrecos, useReceitas } from '@/dados/consultas';
 import { calcularReceita, type PreparoCalculado, type TabelaDePrecos } from '@/dominio/custos';
 import { formatarReais } from '@/dominio/dinheiro';
+import { ehReceitaNova } from '@/dominio/fichas';
 import type { Receita as DadosDaReceita } from '@/dominio/produtos';
 import { cn } from '@/lib/utils';
+import { FichaDaReceitaNova } from './ficha-da-receita-nova';
 import { PassoAPasso } from './passo-a-passo';
 import { TabelaDeIngredientes } from './tabela-de-ingredientes';
 
@@ -30,9 +32,11 @@ export function Receita() {
   const receitas = useReceitas();
   const precos = usePrecos();
   if (receitas.isLoading || precos.isLoading) return <Carregando />;
-  if (receitas.isError || precos.isError) return <Alerta className="mt-8">Não foi possível carregar a receita.</Alerta>;
+  if (receitas.isError || precos.isError) return <Alerta className="mt-8">Não Foi Possível Carregar A Receita.</Alerta>;
   const receita = receitas.data?.find((r) => r.id === id);
-  if (!receita || !precos.data) return <Alerta className="mt-8">Receita não encontrada.</Alerta>;
+  if (!receita || !precos.data) return <Alerta className="mt-8">Receita Não Encontrada.</Alerta>;
+  // receita nova (insumos e preparos prontos): a ficha técnica dela; as da planilha seguem como sempre
+  if (ehReceitaNova(receita)) return <FichaDaReceitaNova receita={receita} />;
   return <Ficha receita={receita} precos={precos.data} />;
 }
 
@@ -56,16 +60,16 @@ function Ficha({ receita, precos }: { receita: DadosDaReceita; precos: TabelaDeP
         </Button>
       </header>
 
-      <section aria-label="Números da receita" className="cartao overflow-hidden">
+      <section aria-label="Números Da Receita" className="cartao overflow-hidden">
         {principal && (
           <div className="grid grid-cols-2 sm:grid-cols-3">
-            <Numero rotulo="Custo total" destaque className="col-span-2 border-b border-border/70 sm:order-2 sm:col-span-1 sm:border-x sm:border-b-0">
+            <Numero rotulo="Custo Total" destaque className="col-span-2 border-b border-border/70 sm:order-2 sm:col-span-1 sm:border-x sm:border-b-0">
               {formatarReais(principal.total * escala)}
             </Numero>
             <Numero rotulo="Rendimento" className="sm:order-1">
               {numero(principal.peso * escala)} <span className="text-[0.7em] font-medium text-muted-foreground">g</span>
             </Numero>
-            <Numero rotulo="Custo por kg" className="border-l border-border/70 sm:order-3 sm:border-l-0">
+            <Numero rotulo="Custo Por kg" className="border-l border-border/70 sm:order-3 sm:border-l-0">
               {formatarReais(principal.custoPorKg)}
             </Numero>
           </div>
@@ -91,9 +95,9 @@ function Ficha({ receita, precos }: { receita: DadosDaReceita; precos: TabelaDeP
                 </button>
               ))}
             </div>
-            <p className="text-[12.5px] text-muted-foreground">Multiplica quantidades e custos para produzir mais. Não muda preços.</p>
+            <p className="text-[12.5px] text-muted-foreground">Multiplica Quantidades E Custos Para Produzir Mais. Não Muda Preços.</p>
           </div>
-          {escala !== 1 && <p className="text-[13px] font-medium text-accent-foreground">Para editar, volte à escala 1×.</p>}
+          {escala !== 1 && <p className="text-[13px] font-medium text-accent-foreground">Para Editar, Volte À Escala 1×.</p>}
         </div>
       </section>
 
@@ -104,7 +108,7 @@ function Ficha({ receita, precos }: { receita: DadosDaReceita; precos: TabelaDeP
   );
 }
 
-function Numero({ rotulo, destaque, className, children }: { rotulo: string; destaque?: boolean; className?: string; children: ReactNode }) {
+export function Numero({ rotulo, destaque, className, children }: { rotulo: string; destaque?: boolean; className?: string; children: ReactNode }) {
   return (
     <div className={cn('min-w-0 px-4 py-4 text-center sm:py-5', className)}>
       <p className="sobretitulo">{rotulo}</p>

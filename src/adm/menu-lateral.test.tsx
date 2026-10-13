@@ -47,7 +47,7 @@ describe('ADM: menu lateral', () => {
     await u.click(menu().getByRole('button', { name: 'Produção' }));
     expect(menu().getByRole('link', { name: 'Ingredientes' })).toHaveAttribute('href', '/adm/producao');
     await u.click(menu().getByRole('link', { name: 'Lista de compras' }));
-    expect(await screen.findByRole('heading', { name: 'Lista de compras', level: 1 })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /^Lista de compras$/i, level: 1 })).toBeInTheDocument();
     expect(menu().getByRole('link', { name: 'Lista de compras' })).toHaveAttribute('aria-current', 'page');
 
     // fechar um grupo esconde os subitens
