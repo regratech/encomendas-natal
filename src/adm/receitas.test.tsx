@@ -216,7 +216,7 @@ describe('ADM: receitas', () => {
     const u = userEvent.setup();
     const produto = renderizarApp(`/adm/produtos/${PRODUTO}`, { repositorios, consultas });
     await entrarNoAdm(u);
-    const custoAntes = await screen.findByRole('rowheader', { name: 'Custo da planilha' });
+    const custoAntes = await screen.findByRole('rowheader', { name: 'Custo Da Planilha' });
     expect(custoAntes.closest('tr')!.querySelector('td')!.textContent!.replace(/ /g, ' ')).toBe('R$ 18,30');
     produto.unmount();
 
@@ -232,8 +232,8 @@ describe('ADM: receitas', () => {
     const novo = (await screen.findByText('Torta de Limão com Merengue Tostado - 20cm')).closest('article')!;
     await waitFor(() => expect(within(novo).getByText('R$ 104,44', { exact: false })).toBeInTheDocument()); // 32,381 ÷ 1800 g × 1050 g ÷ 0,2 + 10
     renderizarApp(`/adm/produtos/${PRODUTO}`, { repositorios, consultas });
-    const custoDepois = await screen.findByRole('rowheader', { name: 'Custo da receita' });
+    const custoDepois = await screen.findByRole('rowheader', { name: 'Custo Da Receita' });
     expect(custoDepois.closest('tr')!.querySelector('td')!.textContent!.replace(/ /g, ' ')).toBe('R$ 18,89');
-    expect(screen.queryByText('da planilha')).toBeNull();
+    expect(screen.queryByText('Da Planilha')).toBeNull();
   });
 });

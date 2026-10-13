@@ -1,5 +1,5 @@
 import { PAX_BASE_DA_PLANILHA } from '@/dados/semente';
-import type { Embalagem, Produto } from './produtos';
+import { modoDePrecoDe, temPrecoDeVenda, temRegraDePrecoCalculado, type Embalagem, type Produto } from './produtos';
 import { arredondar } from './dinheiro';
 
 export function rendimentoEmPessoas(p: Produto) {
@@ -10,14 +10,30 @@ export function precoSemEmbalagem(p: Produto) {
   return p.custo / (1 - p.percentualVenda / 100);
 }
 
-export function valorUnitario(p: Produto, e?: Embalagem) {
+/** A conta da planilha (coluna Q): preço sem embalagem mais a embalagem. Não olha o modo de preço. */
+export function valorUnitarioDaPlanilha(p: Produto, e?: Embalagem) {
   return precoSemEmbalagem(p) + (e?.custo ?? 0);
+}
+
+/**
+ * O preço de venda de uma unidade, ou `null` quando o produto não tem preço. Preço Informado: o que o ADM digitou, já
+ * final (a embalagem não soma). Preço Calculado: a conta da planilha, só para os produtos da planilha.
+ * REGRA PENDENTE: a fórmula do preço calculado dos produtos novos não foi definida pela dona; para eles, `null`.
+ */
+export function precoDeVenda(p: Produto, e?: Embalagem): number | null {
+  if (modoDePrecoDe(p) === 'informado') return temPrecoDeVenda(p) ? p.precoInformado! : null;
+  return temRegraDePrecoCalculado(p) ? valorUnitarioDaPlanilha(p, e) : null;
+}
+
+/** O preço de venda de uma unidade (o que a loja mostra e o pedido cobra). Sem preço de venda, 0: o produto não se vende. */
+export function valorUnitario(p: Produto, e?: Embalagem) {
+  return precoDeVenda(p, e) ?? 0;
 }
 
 export function valorPorPessoa(p: Produto, e?: Embalagem) {
   // REGRA PENDENTE: preço por pessoa definitivo. Hoje repete a planilha (coluna R, PAX base 10):
   // nas Tortas inclui a embalagem (Q ÷ PAX); nas outras categorias não inclui (O ÷ PAX).
-  const base = p.categoria === 'Tortas' ? valorUnitario(p, e) : precoSemEmbalagem(p);
+  const base = p.categoria === 'Tortas' ? valorUnitarioDaPlanilha(p, e) : precoSemEmbalagem(p);
   return base / PAX_BASE_DA_PLANILHA;
 }
 
@@ -39,7 +55,7 @@ export function simulacao(p: Produto, e: Embalagem | undefined, pessoas: number)
 /** Os valores calculados de uma linha da planilha (as colunas que não se digitam), na ordem da planilha. */
 export function linhaDaPlanilha(p: Produto, e?: Embalagem) {
   const custoSemEmbalagem = precoSemEmbalagem(p);
-  const valorTotalUnitario = valorUnitario(p, e);
+  const valorTotalUnitario = valorUnitarioDaPlanilha(p, e);
   return {
     rendimento: rendimentoEmPessoas(p),
     custo: p.custo,

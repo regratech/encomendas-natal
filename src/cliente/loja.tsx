@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Alerta, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { useEmbalagens, useProdutosAoVivo } from '@/dados/consultas';
-import { CATEGORIAS, estaAVenda, type Categoria } from '@/dominio/produtos';
+import { apareceNaLoja, CATEGORIAS, type Categoria } from '@/dominio/produtos';
 import { cn } from '@/lib/utils';
 import { LinhaDoProduto } from './linha-do-produto';
 import { AVISO_DE_ESGOTADOS, MENSAGEM_ACABOU_DE_ESGOTAR, useSacola } from './sacola';
@@ -15,10 +15,11 @@ export function semAcento(texto: string): string {
 
 /**
  * `/`: a loja. No alto (fixos ao rolar), a busca pelo nome e as categorias (filtro, uma por vez); abaixo, a lista por
- * categoria, em linhas (nome, preço por unidade e Adicionar). Esgotados não aparecem.
+ * categoria, em linhas (nome, preço por unidade e Adicionar). Fora Da Vitrine não aparece; Esgotado Visível aparece
+ * apagado, com o aviso "Esgotado" e sem Adicionar.
  */
 export function Loja() {
-  // Relê quando a versão do servidor muda (o ADM esgotou um produto), a cada 15 s e ao voltar à janela: esgotado some na hora.
+  // Relê quando a versão do servidor muda (o ADM esgotou um produto), a cada 15 s e ao voltar à janela: a mudança chega em segundos.
   const produtos = useProdutosAoVivo();
   const embalagens = useEmbalagens();
   const { saiuEsgotado, esgotouAgora, dispensarAviso } = useSacola();
@@ -29,8 +30,8 @@ export function Loja() {
 
   const erro = produtos.isError || embalagens.isError;
   const pronto = !!produtos.data && !!embalagens.data;
-  const aVenda = useMemo(() => (pronto ? produtos.data!.filter(estaAVenda) : []), [pronto, produtos.data]);
-  // O filtro só oferece as categorias que têm algo à venda.
+  const aVenda = useMemo(() => (pronto ? produtos.data!.filter(apareceNaLoja) : []), [pronto, produtos.data]);
+  // O filtro só oferece as categorias que têm algo na vitrine.
   const categorias = CATEGORIAS.filter((c) => aVenda.some((p) => p.categoria === c));
   const termo = semAcento(busca);
   const secoes = categorias
@@ -51,12 +52,12 @@ export function Loja() {
       <div className="mx-auto max-w-3xl pt-5 sm:pt-8">
         {esgotouAgora && <Alerta tipo="aviso">{MENSAGEM_ACABOU_DE_ESGOTAR}</Alerta>}
         {saiuEsgotado && <Alerta tipo="aviso">{AVISO_DE_ESGOTADOS}</Alerta>}
-        {erro && <Alerta>Não foi possível carregar os produtos. Atualize a página para tentar de novo.</Alerta>}
+        {erro && <Alerta>Não Foi Possível Carregar Os Produtos. Atualize A Página Para Tentar De Novo.</Alerta>}
         {!pronto && !erro && <Carregando texto="Carregando…" />}
 
         {pronto && aVenda.length === 0 && (
           <div className="py-16 text-center">
-            <p className="font-titulo text-lg font-semibold">Nenhum produto à venda no momento.</p>
+            <p className="font-titulo text-lg font-semibold">Nenhum Produto À Venda No Momento.</p>
           </div>
         )}
 
@@ -64,7 +65,7 @@ export function Loja() {
           <div className="sticky top-16 z-20 -mx-4 mb-5 bg-background/95 px-4 pb-3 pt-2 backdrop-blur sm:-mx-6 sm:px-6">
             <div role="search" className="relative">
               <label htmlFor="busca-produto" className="sr-only">
-                Buscar produto
+                Buscar Produto
               </label>
               <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-fraca" aria-hidden />
               <input
@@ -72,7 +73,7 @@ export function Loja() {
                 type="search"
                 autoComplete="off"
                 enterKeyHint="search"
-                placeholder="Buscar pelo nome do produto"
+                placeholder="Buscar Pelo Nome Do Produto"
                 value={busca}
                 onChange={(e) => setBusca(e.target.value)}
                 className="campo-caixa h-12 rounded-full pl-11 pr-12 text-[15px] shadow-[0_1px_2px_hsl(var(--sombra)/0.04)] [&::-webkit-search-cancel-button]:hidden"
@@ -80,7 +81,7 @@ export function Loja() {
               {busca && (
                 <button
                   type="button"
-                  aria-label="Limpar busca"
+                  aria-label="Limpar Busca"
                   onClick={() => setBusca('')}
                   className="absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
@@ -109,12 +110,12 @@ export function Loja() {
 
         {aVenda.length > 0 && secoes.length === 0 && (
           <div role="status" className="py-14 text-center">
-            <p className="font-titulo text-lg font-semibold">Nenhum produto encontrado</p>
+            <p className="font-titulo text-lg font-semibold">Nenhum Produto Encontrado</p>
             <p className="mt-1 break-words text-sm text-muted-foreground">
-              Nada com “{busca.trim()}”{categoria ? ` em ${categoria}` : ''}.
+              Nada Com “{busca.trim()}”{categoria ? ` Em ${categoria}` : ''}.
             </p>
             <Button variant="outline" className="mt-5" onClick={verTudo}>
-              Ver todos os produtos
+              Ver Todos Os Produtos
             </Button>
           </div>
         )}
@@ -125,7 +126,7 @@ export function Loja() {
               <h2 id={`categoria-${i}`} className="font-titulo text-[19px] font-semibold sm:text-[21px]">
                 {s.categoria}
               </h2>
-              {filtrando && <span className="numeros shrink-0 text-[12px] text-fraca">{s.itens.length === 1 ? '1 produto' : `${s.itens.length} produtos`}</span>}
+              {filtrando && <span className="numeros shrink-0 text-[12px] text-fraca">{s.itens.length === 1 ? '1 Produto' : `${s.itens.length} Produtos`}</span>}
             </div>
             <ul className="divide-y divide-border">
               {s.itens.map((p) => (
