@@ -61,7 +61,8 @@ import {
   type Unidade,
 } from '@/dominio/insumos';
 import { MENSAGEM_AGUARDANDO_CONFIRMACAO, podeMudarEntrega, type NovoPedido, type Pedido, type SituacaoDaEntrega } from '@/dominio/pedidos';
-import { estaAVenda, type Embalagem, type Produto, type Receita } from '@/dominio/produtos';
+import { errosDoProduto, lerDataUrl, novoProduto, type DadosDoProdutoNovo } from '@/dominio/cadastro-de-produto';
+import { estaAVenda, PREFIXO_DAS_MIDIAS, type Embalagem, type Midia, type Produto, type Receita } from '@/dominio/produtos';
 import type { Veiculo } from '@/dominio/veiculos';
 import { EMBALAGEM_DA_PLANILHA, PRODUTOS_DA_PLANILHA, RECEITAS } from './semente';
 
@@ -97,7 +98,18 @@ export class ErroForaDeVenda extends Error {
 /** Tudo assíncrono para trocar o armazenamento do navegador por uma API sem mexer nas telas. */
 export interface Repositorios {
   // Quando isto virar API, o cliente deve receber uma visão sem custo, percentualVenda e valores de embalagem.
-  produtos: { listar(): Promise<Produto[]>; salvar(p: Produto): Promise<void> };
+  produtos: {
+    listar(): Promise<Produto[]>;
+    /**
+     * Grava o produto. Fotos e vídeo novos chegam com `conteudo` (dataURL): cada arquivo vai para uma chave própria e
+     * a lista guarda só `{ id, tipo }`. O arquivo que saiu do produto (removido ou trocado) é apagado.
+     */
+    salvar(p: Produto): Promise<void>;
+    /** Cadastra um produto à mão (o id sai do nome). */
+    criar(dados: DadosDoProdutoNovo): Promise<Produto>;
+    /** O arquivo de uma foto ou vídeo (dataURL). No servidor, as telas leem por `/api/midia/:id`. */
+    midia(id: string): Promise<string | undefined>;
+  };
   embalagens: { listar(): Promise<Embalagem[]>; salvar(e: Embalagem): Promise<void> };
   /**
    * As receitas da planilha e as novas. `criar` faz uma receita nova (com `componentes`: insumos e preparos prontos),
@@ -255,6 +267,36 @@ export function criarRepositoriosLocais(armazenamento: Storage): Repositorios {
     else armazenamento.removeItem(chaveDaImagemDaEmbalagem(e.id));
     return resto;
   }
+  /** As fotos e o vídeo de um produto guardado. */
+  const midiasDe = (p?: Produto): Midia[] => (p ? [...(p.fotos ?? []), ...(p.video ? [p.video] : [])] : []);
+  /**
+   * O produto pronto para a lista: confere as regras, guarda cada arquivo novo numa chave própria (com id novo) e deixa
+   * só `{ id, tipo }`. Um arquivo sem conteúdo só fica se já era deste produto. `apagar`: os arquivos que saíram.
+   */
+  function produtoSemArquivos(p: Produto, guardado?: Produto): { produto: Produto; apagar: string[] } {
+    const erros = errosDoProduto(p);
+    if (erros.length) throw new ErroDeAcesso(erros.join(' '));
+    const antes = midiasDe(guardado);
+    const guardarMidia = (m: Midia): Midia | undefined => {
+      if (!m.conteudo) return antes.find((a) => a.id === m.id);
+      const nova: Midia = { id: globalThis.crypto.randomUUID(), tipo: lerDataUrl(m.conteudo)!.tipo };
+      gravar(PREFIXO_DAS_MIDIAS + nova.id, m.conteudo);
+      return nova;
+    };
+    const { fotos: _fotos, video: _video, ...resto } = p;
+    const fotos = (p.fotos ?? []).map(guardarMidia).filter((m): m is Midia => !!m);
+    const video = p.video && guardarMidia(p.video);
+    const produto: Produto = { ...resto, ...(fotos.length > 0 && { fotos }), ...(video && { video }) };
+    const ficaram = new Set(midiasDe(produto).map((m) => m.id));
+    return { produto, apagar: antes.filter((m) => !ficaram.has(m.id)).map((m) => m.id) };
+  }
+  function gravarProduto(p: Produto): Produto {
+    const todos = produtos();
+    const { produto, apagar } = produtoSemArquivos(p, todos.find((x) => x.id === p.id));
+    gravar(CHAVES.produtos, guardar(todos, produto));
+    for (const id of apagar) armazenamento.removeItem(PREFIXO_DAS_MIDIAS + id);
+    return produto;
+  }
   /** Receitas guardadas; se faltar `ligacoes` (dados antigos), usa as da semente da mesma receita. */
   const receitas = () =>
     ler<Receita[]>(CHAVES.receitas, () => RECEITAS).map((r) => {
@@ -337,7 +379,12 @@ export function criarRepositoriosLocais(armazenamento: Storage): Repositorios {
   return {
     produtos: {
       listar: async () => produtos(),
-      salvar: async (p) => gravar(CHAVES.produtos, guardar(produtos(), p)),
+      salvar: async (p) => void gravarProduto(p),
+      criar: async (dados) => gravarProduto(novoProduto(dados, produtos().map((p) => p.id))),
+      midia: async (id) => {
+        const texto = armazenamento.getItem(PREFIXO_DAS_MIDIAS + id);
+        return texto === null ? undefined : (JSON.parse(texto) as string);
+      },
     },
     embalagens: {
       listar: async () => embalagens(),

@@ -1,4 +1,4 @@
-import { BookOpen, Calculator, Pencil, Scale, Tag, type LucideIcon } from 'lucide-react';
+import { BookOpen, Calculator, ClipboardList, Pencil, Scale, Tag, type LucideIcon } from 'lucide-react';
 import { useId, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/componentes/ui/button';
@@ -9,6 +9,7 @@ import { linhaDaPlanilha } from '@/dominio/precificacao';
 import type { ProdutoComCusto } from '@/dados/consultas';
 import type { Embalagem } from '@/dominio/produtos';
 import { cn } from '@/lib/utils';
+import { CamposDoCadastro } from './cadastro-do-produto';
 import { CAMPOS_DE_PRECO, CampoDePreco, SeletorDeEmbalagem, type CampoEditavel } from './campo-de-preco';
 import { useAvisoDeSair, useRascunhoDoProduto } from './rascunho-do-produto';
 
@@ -105,14 +106,18 @@ function LinhaEditavel({ campo, rascunho: r }: { campo: CampoEditavel; rascunho:
 }
 
 /**
- * A janela de um produto na aba Produtos: as informações da planilha em três seções; Por pax, Peso unitário, % de venda e
- * embalagem se editam num rascunho (os valores calculados acompanham) e só se gravam em Salvar. Fechar com mudanças pergunta.
+ * A janela de um produto na aba Produtos: primeiro o cadastro (nome, descrição, fotos, vídeo, disponibilidade, preço de
+ * venda…) e, nos produtos da planilha, as informações da planilha em três seções (Por Pax, Peso Unitário, % De Venda e
+ * embalagem editáveis). Tudo fica num rascunho (os valores calculados acompanham) e só se grava em Salvar. Fechar com
+ * mudanças pergunta. Um produto cadastrado à mão não tem as seções da planilha.
  */
 export function JanelaDoProduto({ produto: guardado, embalagens, aoFechar }: { produto: ProdutoComCusto; embalagens: Embalagem[]; aoFechar(): void }) {
   const r = useRascunhoDoProduto(guardado);
   const { pedirParaSair, aviso } = useAvisoDeSair(r.mudou);
   const p = r.produto;
   const idDaEmbalagem = useId();
+  const idDoCadastro = useId();
+  const daPlanilha = !guardado.criadoNoAdm;
   const l = linhaDaPlanilha(p, embalagens.find((e) => e.id === p.embalagemId));
   const qtdeTotal = PAX_BASE_DA_PLANILHA * p.porPax;
   const fechar = () => pedirParaSair(aoFechar);
@@ -122,42 +127,67 @@ export function JanelaDoProduto({ produto: guardado, embalagens, aoFechar }: { p
       <DialogContent aria-describedby={undefined} className={ESTILO.janela}>
         <div className={ESTILO.conteudo}>
           <DialogHeader className="gap-1 pr-10 text-left">
-            <p className="sobretitulo">{p.categoria}</p>
+            <p className="sobretitulo">{guardado.categoria}</p>
             <DialogTitle className="text-2xl leading-tight">{p.nome}</DialogTitle>
             <p role="status" className="h-4 text-[12px] font-semibold leading-4 text-success">
               {r.salvo ? 'Salvo' : ''}
             </p>
-            {r.falhou && <p className="text-[12px] text-destructive">Não foi possível salvar.</p>}
+            {r.erroAoSalvar && (
+              <p role="alert" className="text-[12px] text-destructive">
+                {r.erroAoSalvar}
+              </p>
+            )}
           </DialogHeader>
 
+          <section aria-labelledby={idDoCadastro} className={ESTILO.bloco}>
+            <h3 id={idDoCadastro} className={ESTILO.tituloDoBloco}>
+              <span className={ESTILO.icone}>
+                <ClipboardList aria-hidden />
+              </span>
+              Cadastro
+            </h3>
+            <CamposDoCadastro
+              rascunho={r.cadastro}
+              aoMudar={r.mudarCadastro}
+              erros={r.errosDoCadastro}
+              mostrarErros={r.mostrarErros}
+              criadoNoAdm={!daPlanilha}
+              embalagem={daPlanilha ? undefined : { embalagens, valor: r.embalagemId, aoMudar: r.mudarEmbalagem }}
+              precoDaPlanilha={daPlanilha ? l.valorTotalUnitario : undefined}
+              aoLer={r.aoLerArquivo}
+            />
+          </section>
+
+          {daPlanilha && (
+            <>
           <Secao titulo="Quantidades" icone={Scale}>
             <Linha rotulo="UND">{p.unidade}</Linha>
             <LinhaEditavel campo="porPax" rascunho={r} />
-            <Linha rotulo={`Qtde total (PAX ${PAX_BASE_DA_PLANILHA})`}>{numeroBR(qtdeTotal, 2)}</Linha>
+            <Linha rotulo={`Qtde Total (PAX ${PAX_BASE_DA_PLANILHA})`}>{numeroBR(qtdeTotal, 2)}</Linha>
             <LinhaEditavel campo="pesoUnitario" rascunho={r} />
             <Linha rotulo="Total">{numeroBR(qtdeTotal * p.pesoUnitario, 0)} g</Linha>
             <Linha rotulo="FC">1</Linha>
-            <Linha rotulo="Peso da receita">{numeroBR(p.pesoReceita, 0)} g</Linha>
-            <Linha rotulo="Rendimento por pessoas">{numeroBR(l.rendimento, 1)}</Linha>
+            <Linha rotulo="Peso Da Receita">{numeroBR(p.pesoReceita, 0)} g</Linha>
+            <Linha rotulo="Rendimento Por Pessoas">{numeroBR(l.rendimento, 1)}</Linha>
           </Secao>
 
-          <Secao titulo="Custo e margem" icone={Calculator}>
+          <Secao titulo="Custo E Margem" icone={Calculator}>
             <Linha
               rotulo={
                 <>
-                  Custo <span className="ml-1 rounded-sm bg-accent px-1.5 py-0.5 text-[11px] font-semibold text-accent-foreground">{p.origemDoCusto === 'receita' ? 'da receita' : 'da planilha'}</span>
+                  Custo <span className="ml-1 rounded-sm bg-accent px-1.5 py-0.5 text-[11px] font-semibold text-accent-foreground">{p.origemDoCusto === 'receita' ? 'Da Receita' : 'Da Planilha'}</span>
                 </>
               }
             >
               {formatarReais(l.custo)}
             </Linha>
-            <Linha rotulo="Mark up">{l.markup === null ? '—' : numeroBR(l.markup, 2, 2)}</Linha>
+            <Linha rotulo="Mark Up">{l.markup === null ? '—' : numeroBR(l.markup, 2, 2)}</Linha>
             <LinhaEditavel campo="percentualVenda" rascunho={r} />
-            <Linha rotulo="Lucro por item">{formatarReais(l.lucro)}</Linha>
+            <Linha rotulo="Lucro Por Item">{formatarReais(l.lucro)}</Linha>
           </Secao>
 
           <Secao titulo="Venda" icone={Tag}>
-            <Linha rotulo="Custo sem embalagem">{formatarReais(l.custoSemEmbalagem)}</Linha>
+            <Linha rotulo="Custo Sem Embalagem">{formatarReais(l.custoSemEmbalagem)}</Linha>
             <tr className={ESTILO.linha}>
               <th scope="row" className={ESTILO.rotulo}>
                 <RotuloEditavel para={idDaEmbalagem}>Embalagem</RotuloEditavel>
@@ -173,19 +203,21 @@ export function JanelaDoProduto({ produto: guardado, embalagens, aoFechar }: { p
                 />
               </td>
             </tr>
-            <Linha rotulo="Valor total unitário" total>
+            <Linha rotulo="Valor Total Unitário" total>
               {formatarReais(l.valorTotalUnitario)}
             </Linha>
-            <Linha rotulo={`Valor por pessoa (PAX ${PAX_BASE_DA_PLANILHA})`}>{formatarReais(l.valorPorPessoa)}</Linha>
-            <Linha rotulo="Valor sugerido de venda">{formatarReais(l.valorSugerido)}</Linha>
+            <Linha rotulo={`Valor Por Pessoa (PAX ${PAX_BASE_DA_PLANILHA})`}>{formatarReais(l.valorPorPessoa)}</Linha>
+            <Linha rotulo="Valor Sugerido De Venda">{formatarReais(l.valorSugerido)}</Linha>
           </Secao>
+            </>
+          )}
         </div>
 
         <DialogFooter className={ESTILO.rodape}>
           {p.receitaId ? (
             <Button asChild variant="ghost">
               <Link to={`/adm/receitas/${p.receitaId}`}>
-                <BookOpen aria-hidden /> Abrir receita
+                <BookOpen aria-hidden /> Abrir Receita
               </Link>
             </Button>
           ) : (

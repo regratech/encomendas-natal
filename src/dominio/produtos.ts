@@ -3,12 +3,39 @@ import type { Unidade } from './insumos';
 export const CATEGORIAS = ['Tortas', 'Saladas', 'Pratos Principais', 'Acompanhamentos', 'Sobremesas'] as const;
 export type Categoria = (typeof CATEGORIAS)[number];
 
+/** Onde o produto está para o cliente (decisão da dona, etapa 2). */
+export type Disponibilidade = 'a-venda' | 'esgotado' | 'oculto';
+export const DISPONIBILIDADES: { id: Disponibilidade; nome: string }[] = [
+  { id: 'a-venda', nome: 'À Venda' },
+  { id: 'esgotado', nome: 'Esgotado Visível' },
+  { id: 'oculto', nome: 'Fora Da Vitrine' },
+];
+
+/** 'informado': o preço de venda é o que o ADM digitou. 'calculado': sai da conta (hoje, só a da planilha). */
+export type ModoDePreco = 'informado' | 'calculado';
+
+/**
+ * Uma foto ou o vídeo de um produto. O arquivo fica guardado à parte (uma chave por arquivo), nunca na lista de
+ * produtos: `conteudo` (dataURL) só existe a caminho de `produtos.salvar`/`produtos.criar`, quando o arquivo é novo.
+ */
+export interface Midia {
+  id: string;
+  tipo: string; // 'image/jpeg', 'video/mp4'…
+  conteudo?: string;
+}
+
 export interface Produto {
   id: string; // slug do nome, ex.: 'torta-mousse-de-alho-poro'
   nome: string;
   categoria: Categoria;
   descricao?: string; // curta, para o cliente (vazia na semente)
-  foto?: string; // URL/dataURL (vazia na semente)
+  foto?: string; // dado antigo, nunca usado; as fotos ficam em `fotos`
+  fotos?: Midia[];
+  video?: Midia;
+  /** Peso ou quantidade do produto, como o cliente lê ("1,2 kg", "12 unidades"). Texto livre, opcional. */
+  pesoOuQuantidade?: string;
+  /** Número estimado de pessoas que o produto serve. Opcional. */
+  servePessoas?: number;
   unidade: string; // 'G'
   porPax: number; // D — editável no ADM
   pesoUnitario: number; // F (g) — editável no ADM
@@ -17,11 +44,51 @@ export interface Produto {
   percentualVenda: number; // M — editável no ADM
   embalagemId: string;
   receitaId?: string; // id em receitas.json
-  ativo?: boolean; // false = esgotado; ausente (produtos já guardados) = à venda
+  ativo?: boolean; // dado antigo (false = fora da loja); vale só enquanto não houver `disponibilidade`
+  disponibilidade?: Disponibilidade;
+  /** Ausente = 'calculado' (os produtos da planilha, com a conta de sempre). */
+  modoDePreco?: ModoDePreco;
+  /** O preço de venda digitado pelo ADM (R$ por unidade, já final); vale no modo 'informado'. */
+  precoInformado?: number;
+  /** Produto cadastrado à mão no ADM (não veio da planilha): não tem a conta da planilha. */
+  criadoNoAdm?: boolean;
 }
 
-/** Produto à venda (não esgotado). Sem `ativo` guardado, está à venda. */
-export const estaAVenda = (p: Pick<Produto, 'ativo'>) => p.ativo !== false;
+/** A disponibilidade em uso. Produtos antigos: `ativo: false` era sumir da loja, e assim continua ('oculto'). */
+export function disponibilidadeDe(p: Pick<Produto, 'ativo' | 'disponibilidade'>): Disponibilidade {
+  return p.disponibilidade ?? (p.ativo === false ? 'oculto' : 'a-venda');
+}
+
+/** O produto com a disponibilidade nova (o `ativo` antigo sai: quem manda agora é `disponibilidade`). */
+export function comDisponibilidade<T extends Pick<Produto, 'ativo' | 'disponibilidade'>>(p: T, disponibilidade: Disponibilidade): T {
+  const { ativo: _antigo, ...resto } = p;
+  return { ...resto, disponibilidade } as T;
+}
+
+export const modoDePrecoDe = (p: Pick<Produto, 'modoDePreco'>): ModoDePreco => p.modoDePreco ?? 'calculado';
+
+/**
+ * Existe conta para o preço calculado deste produto? Só para os produtos da planilha (a conta de sempre, com a % de venda).
+ * REGRA PENDENTE: a fórmula do preço de venda calculado dos produtos novos (margem, impostos…) ainda não foi definida
+ * pela dona. Enquanto não for, um produto novo só se vende com o preço informado.
+ */
+export const temRegraDePrecoCalculado = (p: Pick<Produto, 'criadoNoAdm'>) => !p.criadoNoAdm;
+
+type DadosDoPreco = Pick<Produto, 'modoDePreco' | 'precoInformado' | 'criadoNoAdm'>;
+
+/** O produto tem preço de venda (informado maior que zero, ou calculado com regra definida)? */
+export function temPrecoDeVenda(p: DadosDoPreco): boolean {
+  if (modoDePrecoDe(p) === 'informado') return typeof p.precoInformado === 'number' && Number.isFinite(p.precoInformado) && p.precoInformado > 0;
+  return temRegraDePrecoCalculado(p);
+}
+
+type DadosDaVenda = DadosDoPreco & Pick<Produto, 'ativo' | 'disponibilidade'>;
+
+/** Produto que o cliente pode pôr na sacola: À Venda e com preço de venda. */
+export const estaAVenda = (p: DadosDaVenda) => disponibilidadeDe(p) === 'a-venda' && temPrecoDeVenda(p);
+
+/** Produto que o cliente vê na loja: À Venda ou Esgotado Visível (sem preço de venda, não aparece). */
+export const apareceNaLoja = (p: DadosDaVenda) => disponibilidadeDe(p) !== 'oculto' && temPrecoDeVenda(p);
 
 export interface Embalagem {
   id: string;
@@ -34,6 +101,13 @@ export interface Embalagem {
 }
 export const TIPOS_DA_IMAGEM = ['image/jpeg', 'image/png', 'image/webp'];
 export const TAMANHO_MAXIMO_DA_IMAGEM = 1024 * 1024;
+export const TIPOS_DO_VIDEO = ['video/mp4', 'video/webm'];
+/** Tamanho máximo do vídeo de um produto (30 MB). O ÚNICO lugar em que este limite se muda. */
+export const TAMANHO_MAXIMO_DO_VIDEO = 30 * 1024 * 1024;
+/** Quantas fotos um produto pode ter (limite técnico, para a janela do produto não pesar). */
+export const MAXIMO_DE_FOTOS = 8;
+/** As chaves em que os arquivos de fotos e vídeos ficam guardados, uma por arquivo (o servidor não as mantém na memória). */
+export const PREFIXO_DAS_MIDIAS = 'encomendas:produto-midia:';
 
 export interface BlocoDaReceita {
   nome: string;

@@ -73,7 +73,7 @@ export function ProdutoAdm() {
   const embalagens = useEmbalagens();
   if (produtos.isLoading || embalagens.isLoading) return <Carregando />;
   const produto = produtos.data?.find((p) => p.id === id);
-  if (!produto || !embalagens.data) return <Alerta className="mt-8">Produto não encontrado.</Alerta>;
+  if (!produto || !embalagens.data) return <Alerta className="mt-8">Produto Não Encontrado.</Alerta>;
   return <Ficha key={produto.id} produto={produto} embalagens={embalagens.data} />;
 }
 
@@ -122,7 +122,7 @@ function Ficha({ produto: guardado, embalagens }: { produto: ProdutoComCusto; em
           <thead>
             <tr className="sobretitulo">
               <th scope="col" className="px-4 pb-2 pt-3 text-left font-semibold">
-                Coluna da planilha
+                Coluna Da Planilha
               </th>
               <th scope="col" className="px-4 pb-2 pt-3 text-right font-semibold">
                 Valor
@@ -133,33 +133,33 @@ function Ficha({ produto: guardado, embalagens }: { produto: ProdutoComCusto; em
             <Grupo>Quantidades</Grupo>
             <Linha rotulo="UND">{produto.unidade}</Linha>
             <LinhaEditavel campo="porPax" rascunho={r} />
-            <Linha rotulo="Qtde total">{qtdeTotal === null ? '—' : numeroBR(qtdeTotal, 2)}</Linha>
+            <Linha rotulo="Qtde Total">{qtdeTotal === null ? '—' : numeroBR(qtdeTotal, 2)}</Linha>
             <LinhaEditavel campo="pesoUnitario" rascunho={r} />
             <Linha rotulo="Total">{qtdeTotal === null ? '—' : `${numeroBR(qtdeTotal * produto.pesoUnitario, 0)} g`}</Linha>
             <Linha rotulo="FC">1</Linha>
-            <Linha rotulo="Peso da receita">{numeroBR(produto.pesoReceita, 0)} g</Linha>
-            <Linha rotulo="Rendimento por pessoas">{numeroBR(linha.rendimento, 1)}</Linha>
+            <Linha rotulo="Peso Da Receita">{numeroBR(produto.pesoReceita, 0)} g</Linha>
+            <Linha rotulo="Rendimento Por Pessoas">{numeroBR(linha.rendimento, 1)}</Linha>
 
-            <Grupo>Custo e margem</Grupo>
+            <Grupo>Custo E Margem</Grupo>
             <Linha
               rotulo={
                 <>
-                  Custo <span className="ml-1 rounded-sm bg-accent px-1.5 py-0.5 text-[11px] font-semibold text-accent-foreground">{produto.origemDoCusto === 'receita' ? 'da receita' : 'da planilha'}</span>
+                  Custo <span className="ml-1 rounded-sm bg-accent px-1.5 py-0.5 text-[11px] font-semibold text-accent-foreground">{produto.origemDoCusto === 'receita' ? 'Da Receita' : 'Da Planilha'}</span>
                 </>
               }
             >
               {formatarReais(linha.custo)}
             </Linha>
-            <Linha rotulo="Mark up">{linha.markup === null ? '—' : numeroBR(linha.markup, 2, 2)}</Linha>
+            <Linha rotulo="Mark Up">{linha.markup === null ? '—' : numeroBR(linha.markup, 2, 2)}</Linha>
             <LinhaEditavel campo="percentualVenda" rascunho={r} />
-            <Linha rotulo="Lucro por item">{formatarReais(linha.lucro)}</Linha>
+            <Linha rotulo="Lucro Por Item">{formatarReais(linha.lucro)}</Linha>
 
             <Grupo>Venda</Grupo>
-            <Linha rotulo="Custo sem embalagem">{formatarReais(linha.custoSemEmbalagem)}</Linha>
+            <Linha rotulo="Custo Sem Embalagem">{formatarReais(linha.custoSemEmbalagem)}</Linha>
             <tr className="border-t border-border/60 bg-accent/20 max-sm:block">
               <th scope="row" className="px-4 py-2 text-left align-top font-medium max-sm:block max-sm:pb-0">
                 <span className="block sm:pt-2">
-                  <RotuloEditavel para="embalagem-do-produto">Valor embalagem</RotuloEditavel>
+                  <RotuloEditavel para="embalagem-do-produto">Valor Embalagem</RotuloEditavel>
                 </span>
               </th>
               <td className="px-4 py-2 text-right max-sm:block">
@@ -175,15 +175,15 @@ function Ficha({ produto: guardado, embalagens }: { produto: ProdutoComCusto; em
                   className="mt-1.5 block w-full text-right text-[13px] font-medium text-primary-forte underline-offset-4 hover:underline"
                   onClick={() => setNova(true)}
                 >
-                  + Cadastrar nova embalagem
+                  + Cadastrar Nova Embalagem
                 </button>
               </td>
             </tr>
-            <Linha rotulo="Valor total unitário" destaque>
+            <Linha rotulo="Valor Total Unitário" destaque>
               {formatarReais(linha.valorTotalUnitario)}
             </Linha>
-            <Linha rotulo={`Valor por pessoa (PAX ${PAX_BASE_DA_PLANILHA})`}>{formatarReais(linha.valorPorPessoa)}</Linha>
-            <Linha rotulo="Valor sugerido de venda" destaque>
+            <Linha rotulo={`Valor Por Pessoa (PAX ${PAX_BASE_DA_PLANILHA})`}>{formatarReais(linha.valorPorPessoa)}</Linha>
+            <Linha rotulo="Valor Sugerido De Venda" destaque>
               {formatarReais(linha.valorSugerido)}
             </Linha>
           </tbody>
@@ -197,10 +197,10 @@ function Ficha({ produto: guardado, embalagens }: { produto: ProdutoComCusto; em
           Salvar
         </Button>
       </div>
-      {r.falhou && <Alerta>Não foi possível salvar.</Alerta>}
+      {r.erroAoSalvar && <Alerta>{r.erroAoSalvar}</Alerta>}
       {aviso}
 
-      <JanelaDaEmbalagem aberta={nova} titulo="Nova embalagem" aoFechar={() => setNova(false)}>
+      <JanelaDaEmbalagem aberta={nova} titulo="Nova Embalagem" aoFechar={() => setNova(false)}>
         {nova && (
           <FormularioEmbalagem
             aoCancelar={() => setNova(false)}

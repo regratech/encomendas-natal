@@ -4,8 +4,9 @@ import { Button } from '@/componentes/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/componentes/ui/dialog';
 import type { ProdutoComCusto } from '@/dados/consultas';
 import type { Produto } from '@/dominio/produtos';
+import { cadastroDe, lerCadastro, type DadosDoCadastro, type RascunhoDoCadastro } from './cadastro-do-produto';
 import { lerCampoDePreco, type CampoEditavel } from './campo-de-preco';
-import { useSalvarProduto } from './usar-salvar-produto';
+import { mensagemDoErroAoSalvarProduto, useSalvarProduto } from './usar-salvar-produto';
 
 type PedirParaSair = (acao: () => void) => void;
 const GuardaDeSaida = createContext<{ registrar(pedir: PedirParaSair | null): void; sairCom: PedirParaSair } | null>(null);
@@ -54,21 +55,42 @@ export function useRascunhoDoProduto(guardado: ProdutoComCusto) {
   const [textos, setTextos] = useState<Record<CampoEditavel, string>>(() => textosDe(guardado));
   const [embalagemId, setEmbalagemId] = useState(guardado.embalagemId);
   const [tentouSalvar, setTentouSalvar] = useState(false);
+  // O cadastro (nome, descrição, fotos, vídeo, disponibilidade, preço…): mesmo esquema, rascunho e base.
+  const criadoNoAdm = !!guardado.criadoNoAdm;
+  const [cadastro, setCadastro] = useState(() => cadastroDe(guardado));
+  const [baseDoCadastro, setBaseDoCadastro] = useState(cadastro);
+  const [lendoArquivos, setLendoArquivos] = useState(0);
 
-  const lidos = CAMPOS.map((campo) => ({ campo, ...lerCampoDePreco(campo, textos[campo]) }));
+  // Um produto cadastrado à mão não tem os campos da planilha (ficam zerados): não se validam nem se gravam.
+  const lidos = (criadoNoAdm ? [] : CAMPOS).map((campo) => ({ campo, ...lerCampoDePreco(campo, textos[campo]) }));
   const erros = Object.fromEntries(lidos.map((l) => [l.campo, l.erro])) as Partial<Record<CampoEditavel, string>>;
   const mudancas: Partial<Produto> = {};
   for (const l of lidos) if (l.valor !== undefined && l.valor !== base[l.campo]) mudancas[l.campo] = l.valor;
   if (embalagemId !== base.embalagemId) mudancas.embalagemId = embalagemId;
-  const valido = lidos.every((l) => l.valor !== undefined);
+  const doCadastro = lerCadastro(cadastro, criadoNoAdm);
+  const daBase: Partial<Produto> = lerCadastro(baseDoCadastro, criadoNoAdm).dados;
+  // fotos e vídeo comparam pelo id (o arquivo novo é grande demais para comparar o conteúdo a cada tecla)
+  const marca = (valor: unknown) => JSON.stringify(valor, (chave, v: unknown) => (chave === 'conteudo' ? undefined : v));
+  for (const [campo, valor] of Object.entries(doCadastro.dados)) {
+    if (marca(valor) !== marca(daBase[campo as keyof DadosDoCadastro])) Object.assign(mudancas, { [campo]: valor });
+  }
+  const valido = lidos.every((l) => l.valor !== undefined) && Object.keys(doCadastro.erros).length === 0;
   // Texto inválido também é mudança: sair descartaria o que foi digitado.
   const mudou = !valido || Object.keys(mudancas).length > 0;
   const produto: ProdutoComCusto = { ...guardado, ...Object.fromEntries(lidos.filter((l) => l.valor !== undefined).map((l) => [l.campo, l.valor])), embalagemId };
 
   function salvarRascunho() {
     setTentouSalvar(true);
-    if (!valido || !mudou || salvar.isPending) return;
-    salvar.mutate(mudancas, { onSuccess: () => setBase((b) => ({ ...b, ...mudancas })) });
+    if (!valido || !mudou || salvar.isPending || lendoArquivos > 0) return;
+    salvar.mutate(mudancas, {
+      onSuccess: (gravado) => {
+        setBase((b) => ({ ...b, ...mudancas }));
+        // as fotos e o vídeo novos voltam com o id definitivo e sem o arquivo
+        const novo = { ...cadastro, fotos: gravado?.fotos ?? [], video: gravado?.video };
+        setCadastro(novo);
+        setBaseDoCadastro(novo);
+      },
+    });
   }
 
   return {
@@ -79,11 +101,17 @@ export function useRascunhoDoProduto(guardado: ProdutoComCusto) {
     mudar: (campo: CampoEditavel) => (texto: string) => setTextos((t) => ({ ...t, [campo]: texto })),
     embalagemId,
     mudarEmbalagem: setEmbalagemId,
+    cadastro,
+    errosDoCadastro: doCadastro.erros,
+    mudarCadastro: (mudanca: Partial<RascunhoDoCadastro>) => setCadastro((c) => ({ ...c, ...mudanca })),
+    aoLerArquivo: (lendo: boolean) => setLendoArquivos((n) => Math.max(0, n + (lendo ? 1 : -1))),
     mudou,
     salvar: salvarRascunho,
-    salvando: salvar.isPending,
+    salvando: salvar.isPending || lendoArquivos > 0,
     salvo,
     falhou: salvar.isError,
+    /** A mensagem de quando não gravou (a da regra, se for o caso). */
+    erroAoSalvar: salvar.isError ? mensagemDoErroAoSalvarProduto(salvar.error) : undefined,
   };
 }
 
@@ -157,15 +185,15 @@ function AvisoDeSairSemSalvar({ aberto, aoContinuar, aoSair }: { aberto: boolean
     <Dialog open={aberto} onOpenChange={(o) => !o && aoContinuar()}>
       <DialogContent role="alertdialog" className="max-w-sm [&>button:last-child]:hidden">
         <DialogHeader className="text-left">
-          <DialogTitle className="text-xl">Deseja sair sem salvar?</DialogTitle>
-          <DialogDescription>As mudanças que não foram salvas serão perdidas.</DialogDescription>
+          <DialogTitle className="text-xl">Deseja Sair Sem Salvar?</DialogTitle>
+          <DialogDescription>As Mudanças Que Não Foram Salvas Serão Perdidas.</DialogDescription>
         </DialogHeader>
         <DialogFooter className="gap-2">
           <Button variant="outline" onClick={aoSair}>
-            Sair sem salvar
+            Sair Sem Salvar
           </Button>
           <Button onClick={aoContinuar} autoFocus>
-            Continuar editando
+            Continuar Editando
           </Button>
         </DialogFooter>
       </DialogContent>

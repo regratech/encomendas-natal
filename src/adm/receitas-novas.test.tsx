@@ -226,7 +226,7 @@ describe('ADM: receitas novas (insumos e preparos prontos)', () => {
     await repos.produtos.salvar({ ...produto, receitaId: receita.id });
     renderizarApp('/adm/produtos/' + produto.id, { repositorios: repos });
     await entrarNoAdm(u);
-    const custo = await screen.findByRole('rowheader', { name: 'Custo da planilha' });
+    const custo = await screen.findByRole('rowheader', { name: 'Custo Da Planilha' });
     expect(custo.closest('tr')!.querySelector('td')!.textContent!.replace(/\s/g, ' ')).toBe('R$ 18,30');
   });
 
