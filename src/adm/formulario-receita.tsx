@@ -1,0 +1,290 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Plus, Search, Trash2 } from 'lucide-react';
+import { useRef, useState, type FormEvent } from 'react';
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Alerta, Carregando } from '@/componentes/pagina';
+import { Button } from '@/componentes/ui/button';
+import { Input } from '@/componentes/ui/input';
+import { Label } from '@/componentes/ui/label';
+import { Seletor } from '@/componentes/ui/seletor';
+import { Voltar } from '@/componentes/voltar';
+import { invalidarCustos } from '@/dados/consultas';
+import { invalidarEstoque, useCadastro } from '@/dados/consultas-receitas';
+import { useRepositorios } from '@/dados/contexto';
+import { normalizarNome } from '@/dominio/custos';
+import { formatarReais, lerNumero } from '@/dominio/dinheiro';
+import { ErroDeAcesso } from '@/dominio/erros';
+import { calcularFicha, ehReceitaNova, validarReceita, type Cadastro } from '@/dominio/fichas';
+import { mesmaGrandeza, UNIDADES, type Unidade } from '@/dominio/insumos';
+import type { ComponenteDaReceita, Receita } from '@/dominio/produtos';
+import { emTitulo } from '@/lib/em-titulo';
+import { reaisPorUnidade } from './ficha-da-receita-nova';
+
+/** Um componente enquanto a dona digita: a quantidade ainda é texto. */
+interface Linha {
+  chave: number;
+  tipo: ComponenteDaReceita['tipo'];
+  id: string;
+  quantidade: string;
+  unidade: Unidade;
+}
+
+/** Quantos itens a busca mostra de cada vez. */
+const MAXIMO_DA_BUSCA = 8;
+
+const numeroNoCampo = (n: number) => String(n).replace('.', ',');
+const lerQuantidade = (texto: string) => lerNumero(texto) ?? 0;
+
+/** `/adm/receitas/nova` e `/adm/receitas/:id/editar`: a receita criada pela dona, com insumos e preparos prontos. */
+export function FormularioDaReceita() {
+  const { id } = useParams();
+  const { cadastro, carregando, erro } = useCadastro();
+  if (carregando) return <Carregando />;
+  if (erro || !cadastro) return <Alerta className="mt-8">Não Foi Possível Carregar A Receita.</Alerta>;
+  if (id === undefined) return <Formulario cadastro={cadastro} />;
+  const receita = cadastro.receitas.find((r) => r.id === id);
+  if (!receita) return <Alerta className="mt-8">Receita Não Encontrada.</Alerta>;
+  // as receitas da planilha são editadas na própria página delas
+  if (!ehReceitaNova(receita)) return <Navigate to={`/adm/receitas/${receita.id}`} replace />;
+  return <Formulario cadastro={cadastro} receita={receita} />;
+}
+
+function Formulario({ cadastro, receita }: { cadastro: Cadastro; receita?: Receita }) {
+  const repos = useRepositorios();
+  const consultas = useQueryClient();
+  const navegar = useNavigate();
+  const proxima = useRef(0);
+  const [titulo, setTitulo] = useState(receita?.titulo ?? '');
+  const [descricao, setDescricao] = useState(receita?.descricao ?? '');
+  const [linhas, setLinhas] = useState<Linha[]>(() =>
+    (receita?.componentes ?? []).map((c) => ({ chave: proxima.current++, tipo: c.tipo, id: c.id, quantidade: numeroNoCampo(c.quantidade), unidade: c.unidade })),
+  );
+  const [rende, setRende] = useState(receita?.rendimento ? numeroNoCampo(receita.rendimento.quantidade) : '');
+  const [unidadeDoRendimento, setUnidadeDoRendimento] = useState<Unidade | ''>(receita?.rendimento?.unidade ?? '');
+  const [busca, setBusca] = useState('');
+  const [erros, setErros] = useState<string[]>([]);
+
+  const itens = [
+    ...cadastro.insumos.map((i) => ({ tipo: 'insumo' as const, id: i.id, nome: i.nome, unidade: i.unidade })),
+    ...cadastro.preparos.map((p) => ({ tipo: 'preparo' as const, id: p.id, nome: p.nome, unidade: p.unidade })),
+  ];
+  const itemDe = (l: Pick<Linha, 'tipo' | 'id'>) => itens.find((i) => i.tipo === l.tipo && i.id === l.id);
+  const nomes = itens.map((i) => i.nome);
+  const termo = normalizarNome(busca);
+  const achados = termo ? itens.filter((i) => normalizarNome(i.nome).includes(termo)).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')) : [];
+
+  /** A receita como está na tela, para as contas e para a conferência das regras. */
+  const rascunho = {
+    ...(receita ? { id: receita.id } : {}),
+    titulo: titulo.trim(),
+    categoria: receita?.categoria ?? '',
+    blocos: receita?.blocos ?? [],
+    ...(descricao.trim() ? { descricao: descricao.trim() } : {}),
+    componentes: linhas.map((l): ComponenteDaReceita => ({ tipo: l.tipo, id: l.id, quantidade: lerQuantidade(l.quantidade), unidade: l.unidade })),
+    rendimento: { quantidade: lerQuantidade(rende), unidade: unidadeDoRendimento as Unidade },
+  };
+  const ficha = calcularFicha(rascunho as Receita, cadastro);
+
+  const salvar = useMutation({
+    mutationFn: async (): Promise<string> => {
+      if (!receita) return (await repos.receitas.criar(rascunho)).id;
+      await repos.receitas.salvar({ ...receita, ...rascunho, id: receita.id, descricao: rascunho.descricao });
+      return receita.id;
+    },
+    onSuccess: (idSalvo) => {
+      invalidarCustos(consultas);
+      void invalidarEstoque(consultas);
+      navegar(`/adm/receitas/${idSalvo}`, { replace: true, state: { salva: true } });
+    },
+    onError: (e) => setErros([e instanceof ErroDeAcesso ? emTitulo(e.message, nomes) : 'Não Foi Possível Salvar.']),
+  });
+
+  function enviar(e: FormEvent) {
+    e.preventDefault();
+    const encontrados = validarReceita(rascunho, cadastro).map((m) => emTitulo(m, nomes));
+    setErros(encontrados);
+    if (!encontrados.length) salvar.mutate();
+  }
+
+  const mudarLinha = (chave: number, campos: Partial<Linha>) => setLinhas((ls) => ls.map((l) => (l.chave === chave ? { ...l, ...campos } : l)));
+
+  return (
+    <form onSubmit={enviar} noValidate className="mx-auto mt-8 grid max-w-3xl gap-6">
+      <Voltar destino={receita ? `/adm/receitas/${receita.id}` : '/adm/receitas'} />
+      <h1 className="-mt-2 text-[26px] font-semibold leading-tight sm:text-[30px]">{receita ? 'Editar Receita' : 'Nova Receita'}</h1>
+
+      <section className="cartao grid gap-4 p-5 sm:p-7">
+        <div className="grid gap-1.5">
+          <Label htmlFor="receita-nome">Nome</Label>
+          <Input id="receita-nome" value={titulo} onChange={(e) => setTitulo(e.target.value)} autoComplete="off" />
+        </div>
+        <div className="grid gap-1.5">
+          <Label htmlFor="receita-descricao">Descrição (Opcional)</Label>
+          <textarea
+            id="receita-descricao"
+            className="campo-caixa h-auto min-h-[5rem] resize-y py-2.5 leading-relaxed"
+            value={descricao}
+            onChange={(e) => setDescricao(e.target.value)}
+          />
+        </div>
+      </section>
+
+      <section aria-label="Ingredientes" className="cartao grid gap-5 p-5 sm:p-7">
+        <h2 className="text-[19px] font-semibold leading-snug">Ingredientes</h2>
+        <div className="grid gap-2">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-fraca" aria-hidden />
+            <Input
+              type="search"
+              aria-label="Buscar Insumo Ou Preparo Pronto"
+              placeholder="Buscar Insumo Ou Preparo Pronto"
+              className="pl-10"
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+              // Enter na busca não salva a receita
+              onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}
+            />
+          </div>
+          {termo &&
+            (achados.length === 0 ? (
+              <p className="px-1 text-sm text-muted-foreground">Nenhum Item Encontrado.</p>
+            ) : (
+              <ul aria-label="Resultado Da Busca" className="overflow-hidden rounded-md border border-border">
+                {achados.slice(0, MAXIMO_DA_BUSCA).map((i) => (
+                  <li key={`${i.tipo}-${i.id}`} className="border-t border-border/60 first:border-t-0">
+                    <button
+                      type="button"
+                      aria-label={`Adicionar ${i.nome}`}
+                      className="flex w-full items-center gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                      onClick={() => {
+                        setLinhas((ls) => [...ls, { chave: proxima.current++, tipo: i.tipo, id: i.id, quantidade: '', unidade: i.unidade }]);
+                        setBusca('');
+                      }}
+                    >
+                      <Plus className="h-4 w-4 shrink-0 text-primary-forte" aria-hidden />
+                      <span className="min-w-0 flex-1 leading-snug">{i.nome}</span>
+                      <span className="shrink-0 text-[12px] text-muted-foreground">
+                        {i.tipo === 'insumo' ? 'Insumo' : 'Preparo Pronto'} · {i.unidade}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ))}
+        </div>
+
+        {linhas.length === 0 ? (
+          <p className="rounded-md border border-dashed border-border px-4 py-3 text-[14px] text-muted-foreground">Nenhum Ingrediente Escolhido.</p>
+        ) : (
+          <ul aria-label="Ingredientes Da Receita" className="grid">
+            {linhas.map((l, n) => {
+              const item = itemDe(l);
+              const nome = item?.nome ?? l.id;
+              const calculado = ficha.componentes[n];
+              const unidades = item ? UNIDADES.filter((u) => u === l.unidade || mesmaGrandeza(u, item.unidade)) : UNIDADES;
+              return (
+                <li key={l.chave} aria-label={nome} className="grid gap-2.5 border-b border-border/60 py-4 first:pt-0 last:border-b-0 last:pb-0">
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="min-w-0 font-medium leading-snug">
+                      {nome}
+                      {l.tipo === 'preparo' && <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">Preparo Pronto</span>}
+                    </p>
+                    <Button variant="ghost" size="icon" className="-my-1 shrink-0" aria-label={`Remover ${nome}`} title="Remover" onClick={() => setLinhas((ls) => ls.filter((x) => x.chave !== l.chave))}>
+                      <Trash2 aria-hidden />
+                    </Button>
+                  </div>
+                  <div className="flex flex-wrap items-end gap-x-3 gap-y-2.5">
+                    <div className="grid w-28 gap-1">
+                      <Label htmlFor={`qtd-${l.chave}`}>Quantidade</Label>
+                      <Input
+                        id={`qtd-${l.chave}`}
+                        aria-label={`Quantidade De ${nome}`}
+                        inputMode="decimal"
+                        autoComplete="off"
+                        className="numeros"
+                        value={l.quantidade}
+                        onChange={(e) => mudarLinha(l.chave, { quantidade: e.target.value })}
+                      />
+                    </div>
+                    <div className="grid w-24 gap-1">
+                      <Label htmlFor={`un-${l.chave}`}>Unidade</Label>
+                      <Seletor id={`un-${l.chave}`} aria-label={`Unidade De ${nome}`} value={l.unidade} onChange={(e) => mudarLinha(l.chave, { unidade: e.target.value as Unidade })}>
+                        {unidades.map((u) => (
+                          <option key={u} value={u}>
+                            {u}
+                          </option>
+                        ))}
+                      </Seletor>
+                    </div>
+                    <dl className="ml-auto flex gap-5 text-right">
+                      <div>
+                        <dt className="sobretitulo">Custo Por Unidade</dt>
+                        <dd className="numeros mt-0.5 text-muted-foreground">{calculado.custoUnitario === null ? '' : reaisPorUnidade(calculado.custoUnitario, l.unidade)}</dd>
+                      </div>
+                      <div>
+                        <dt className="sobretitulo">Custo</dt>
+                        <dd className="numeros mt-0.5 font-semibold">{calculado.custo === null ? '' : formatarReais(calculado.custo)}</dd>
+                      </div>
+                    </dl>
+                  </div>
+                  {calculado.erro && (
+                    <p role="alert" className="text-[13px] text-destructive">
+                      {emTitulo(calculado.erro, nomes)}
+                    </p>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
+      <section aria-label="Rendimento E Custo" className="cartao grid gap-5 p-5 sm:p-7">
+        <fieldset className="grid gap-1.5">
+          <legend className="mb-1.5 text-[13px] font-medium text-muted-foreground">Rendimento Total</legend>
+          <div className="flex gap-3">
+            <Input aria-label="Quantidade Do Rendimento" inputMode="decimal" autoComplete="off" className="numeros w-28" value={rende} onChange={(e) => setRende(e.target.value)} />
+            <Seletor aria-label="Unidade Do Rendimento" classeDoContorno="w-28" value={unidadeDoRendimento} onChange={(e) => setUnidadeDoRendimento(e.target.value as Unidade | '')}>
+              <option value="">Unidade</option>
+              {UNIDADES.map((u) => (
+                <option key={u} value={u}>
+                  {u}
+                </option>
+              ))}
+            </Seletor>
+          </div>
+        </fieldset>
+        <dl className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 rounded-md bg-accent/60 px-4 py-3">
+          <div>
+            <dt className="sobretitulo">Custo Por Unidade</dt>
+            <dd className="numeros mt-0.5 text-muted-foreground">
+              {ficha.custoPorRendimento === null || !unidadeDoRendimento ? '' : reaisPorUnidade(ficha.custoPorRendimento, unidadeDoRendimento)}
+            </dd>
+          </div>
+          <div className="text-right">
+            <dt className="sobretitulo">Custo Total</dt>
+            <dd className="numeros font-titulo text-xl font-semibold text-primary-forte">{ficha.total === null ? '' : formatarReais(ficha.total)}</dd>
+          </div>
+        </dl>
+      </section>
+
+      {erros.length > 0 && (
+        <Alerta className="mb-0">
+          <ul className="grid gap-1">
+            {erros.map((m) => (
+              <li key={m}>{m}</li>
+            ))}
+          </ul>
+        </Alerta>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" disabled={salvar.isPending}>
+          Salvar Receita
+        </Button>
+        <Button asChild variant="ghost">
+          <Link to={receita ? `/adm/receitas/${receita.id}` : '/adm/receitas'}>Cancelar</Link>
+        </Button>
+      </div>
+    </form>
+  );
+}

@@ -1,0 +1,201 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Check, Pencil, Printer, ShoppingCart } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
+import { Alerta, Carregando } from '@/componentes/pagina';
+import { Button } from '@/componentes/ui/button';
+import { Voltar } from '@/componentes/voltar';
+import { invalidarCompras, useListaDeCompras } from '@/dados/consultas';
+import { useCadastro } from '@/dados/consultas-receitas';
+import { useRepositorios } from '@/dados/contexto';
+import { origemDaReceita, pendenteDaParte } from '@/dominio/compras';
+import { normalizarNome } from '@/dominio/custos';
+import { formatarReais, numeroBR } from '@/dominio/dinheiro';
+import { ErroDeAcesso } from '@/dominio/erros';
+import { calcularFicha, faltasDaReceita, type FaltaDaReceita } from '@/dominio/fichas';
+import type { Receita } from '@/dominio/produtos';
+import { emTitulo } from '@/lib/em-titulo';
+import { cn } from '@/lib/utils';
+import { Numero } from './receita';
+
+/** "12,5 kg": até três casas, para 1 g aparecer num saldo em kg. */
+export const quantidadeComUnidade = (q: number, unidade: string) => `${numeroBR(q, 3)} ${unidade}`;
+
+/** "R$ 0,0049/g": o custo de 1 unidade, com até quatro casas (1 g custa frações de centavo). */
+export function reaisPorUnidade(valor: number, unidade: string): string {
+  const reais = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(valor);
+  return `${reais}/${unidade}`;
+}
+
+const CELULA =
+  'min-w-0 align-middle before:mb-1 before:block before:text-[10.5px] before:font-semibold before:uppercase before:tracking-[0.08em] before:text-fraca before:content-[attr(data-rotulo)] md:px-2 md:py-2.5 md:before:content-none print:before:content-none';
+const NUMERO = 'numeros md:text-right';
+const COLUNAS = ['Ingrediente', 'Quantidade', 'Custo Por Unidade', 'Custo', 'Em Estoque', 'Falta'];
+
+/**
+ * A ficha técnica de uma receita nova (criada pela dona): todos os ingredientes e quantidades numa tela só, com o
+ * custo de cada um, o total, o custo por unidade do rendimento, o saldo em estoque e o que falta.
+ */
+export function FichaDaReceitaNova({ receita }: { receita: Receita }) {
+  const repos = useRepositorios();
+  const consultas = useQueryClient();
+  const { cadastro, carregando, erro } = useCadastro();
+  const lista = useListaDeCompras();
+  const salva = (useLocation().state as { salva?: boolean } | null)?.salva === true;
+  const enviar = useMutation({
+    mutationFn: () => repos.compras.adicionarFaltasDaReceita(receita.id),
+    onSettled: () => invalidarCompras(consultas),
+  });
+
+  if (carregando) return <Carregando />;
+  if (erro || !cadastro) return <Alerta className="mt-8">Não Foi Possível Carregar A Receita.</Alerta>;
+
+  const ficha = calcularFicha(receita, cadastro);
+  const nomes = ficha.componentes.map((c) => c.nome);
+  const faltas = faltasDaReceita(receita, cadastro);
+  const faltaDe = (tipo: string, id: string): FaltaDaReceita | undefined => faltas.find((f) => f.tipo === tipo && f.id === id);
+  const emFalta = faltas.filter((f) => f.falta > 0);
+  // preparo pronto em falta não se compra: só os insumos vão para a lista
+  const paraComprar = emFalta.filter((f) => f.tipo === 'insumo');
+  const origem = origemDaReceita(receita.id);
+  const naLista = (nome: string) =>
+    (lista.data ?? []).some((i) => i.chave === normalizarNome(nome) && i.partes.some((p) => p.origem === origem && pendenteDaParte(p) > 0));
+
+  return (
+    <div className="mx-auto mt-8 grid max-w-4xl gap-6">
+      <Voltar destino="/adm/receitas" />
+      <header className="-mt-2 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <div className="min-w-0">
+          {receita.categoria && <p className="sobretitulo">{receita.categoria}</p>}
+          <h1 className="mt-1.5 text-[26px] font-semibold leading-tight sm:text-[32px]">{receita.titulo}</h1>
+          {receita.descricao && <p className="mt-2 max-w-[62ch] whitespace-pre-line text-muted-foreground">{receita.descricao}</p>}
+        </div>
+        <div className="flex gap-2 print:hidden">
+          <Button asChild variant="outline" size="sm">
+            <Link to={`/adm/receitas/${receita.id}/editar`}>
+              <Pencil aria-hidden />
+              Editar
+            </Link>
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => window.print()}>
+            <Printer aria-hidden />
+            Imprimir
+          </Button>
+        </div>
+      </header>
+
+      {salva && (
+        <p role="status" className="-mb-2 flex items-center gap-1.5 text-[13px] font-medium text-success print:hidden">
+          <Check className="h-4 w-4" aria-hidden />
+          Receita Salva
+        </p>
+      )}
+
+      <section aria-label="Números Da Receita" className="cartao overflow-hidden">
+        <div className="grid grid-cols-2 sm:grid-cols-3">
+          <Numero rotulo="Custo Total" destaque className="col-span-2 border-b border-border/70 sm:order-2 sm:col-span-1 sm:border-x sm:border-b-0">
+            {ficha.total === null ? '' : formatarReais(ficha.total)}
+          </Numero>
+          <Numero rotulo="Rendimento" className="sm:order-1">
+            {ficha.rendimento ? quantidadeComUnidade(ficha.rendimento.quantidade, ficha.rendimento.unidade) : ''}
+          </Numero>
+          <Numero rotulo="Custo Por Unidade" className="border-l border-border/70 sm:order-3 sm:border-l-0">
+            {ficha.custoPorRendimento === null || !ficha.rendimento ? '' : reaisPorUnidade(ficha.custoPorRendimento, ficha.rendimento.unidade)}
+          </Numero>
+        </div>
+      </section>
+
+      <section aria-label="Ficha Técnica" className="cartao grid gap-5 p-5 sm:p-7">
+        <h2 className="text-[19px] font-semibold leading-snug sm:text-xl">Ficha Técnica</h2>
+        {ficha.erros.length > 0 && (
+          <Alerta className="mb-0">
+            <ul className="grid gap-1">
+              {ficha.erros.map((m) => (
+                <li key={m}>{emTitulo(m, nomes)}</li>
+              ))}
+            </ul>
+          </Alerta>
+        )}
+        <div className="md:-mx-7 md:overflow-x-auto md:px-7 print:mx-0 print:overflow-visible print:px-0">
+          <table aria-label="Ingredientes" className="block w-full text-[13.5px] md:table md:min-w-[40rem] print:table">
+            <thead className="sr-only md:not-sr-only print:not-sr-only">
+              <tr className="border-b border-border text-left">
+                {COLUNAS.map((c, i) => (
+                  <th key={c} scope="col" className={cn('sobretitulo whitespace-nowrap px-2 pb-2.5 font-semibold first:pl-0 last:pr-0', i > 0 && 'text-right')}>
+                    {c}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="block md:table-row-group print:table-row-group">
+              {ficha.componentes.map((c, i) => {
+                const falta = faltaDe(c.tipo, c.id);
+                return (
+                  <tr
+                    key={i}
+                    className="grid grid-cols-2 gap-x-3 gap-y-2.5 border-b border-border/60 py-3.5 first:pt-0 last:border-b-0 md:table-row md:py-0 md:first:pt-0 print:table-row"
+                  >
+                    <td className="col-span-2 font-medium md:px-2 md:py-2.5 md:pl-0 md:font-normal">
+                      <span className="block leading-snug">{c.nome}</span>
+                      {c.tipo === 'preparo' && <span className="block text-[12px] font-normal text-muted-foreground">Preparo Pronto</span>}
+                    </td>
+                    <td data-rotulo="Quantidade" className={cn(CELULA, NUMERO, 'whitespace-nowrap')}>
+                      {quantidadeComUnidade(c.quantidade, c.unidade)}
+                    </td>
+                    <td data-rotulo="Custo Por Unidade" className={cn(CELULA, NUMERO, 'whitespace-nowrap text-muted-foreground')}>
+                      {c.custoUnitario === null ? '' : reaisPorUnidade(c.custoUnitario, c.unidade)}
+                    </td>
+                    <td data-rotulo="Custo" className={cn(CELULA, NUMERO, 'whitespace-nowrap font-semibold md:font-normal')}>
+                      {c.custo === null ? '' : formatarReais(c.custo)}
+                    </td>
+                    <td data-rotulo="Em Estoque" className={cn(CELULA, NUMERO, 'whitespace-nowrap text-muted-foreground')}>
+                      {falta && falta.saldo !== null ? quantidadeComUnidade(falta.saldo, falta.unidade) : ''}
+                    </td>
+                    <td data-rotulo="Falta" className={cn(CELULA, NUMERO, 'col-span-2 md:pr-0', falta && falta.falta > 0 && 'font-semibold text-destructive')}>
+                      {falta && falta.falta > 0 && (
+                        <>
+                          <span className="whitespace-nowrap">{quantidadeComUnidade(falta.falta, falta.unidade)}</span>
+                          {naLista(c.nome) && (
+                            <span className="ml-2 inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-accent-foreground">
+                              <ShoppingCart className="h-3 w-3" aria-hidden />
+                              Na Lista De Compras
+                            </span>
+                          )}
+                        </>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="grid gap-3 rounded-md bg-muted/50 px-4 py-3.5 print:hidden">
+          <p role="status" className="text-[14px] font-medium">
+            {emFalta.length === 0 ? 'Nenhum Item Em Falta No Estoque' : `${emFalta.length} ${emFalta.length === 1 ? 'Item Em Falta No Estoque' : 'Itens Em Falta No Estoque'}`}
+          </p>
+          {enviar.isError && <Alerta className="mb-0">{enviar.error instanceof ErroDeAcesso ? emTitulo(enviar.error.message, nomes) : 'Não Foi Possível Salvar.'}</Alerta>}
+          {enviar.isSuccess && (
+            <p role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] font-medium text-success">
+              <span className="flex items-center gap-1.5">
+                <Check className="h-4 w-4" aria-hidden />
+                Itens Enviados Para A Lista De Compras
+              </span>
+              <Link to="/adm/compras" className="font-semibold text-primary-forte underline-offset-4 hover:underline">
+                Ver Lista De Compras
+              </Link>
+            </p>
+          )}
+          {paraComprar.length > 0 && (
+            <div>
+              <Button variant="outline" size="sm" className="h-auto min-h-8 whitespace-normal py-1.5 text-left" disabled={enviar.isPending} onClick={() => enviar.mutate()}>
+                <ShoppingCart aria-hidden />
+                Enviar Para A Lista De Compras
+              </Button>
+            </div>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}

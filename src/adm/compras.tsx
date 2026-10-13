@@ -1,177 +1,336 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Check, ChevronDown, Printer, RotateCcw, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { Check, ChevronDown, PackagePlus, Pencil, Plus, Printer, RotateCcw, Trash2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
-import { invalidarCompras, useListaDeCompras, useProdutos } from '@/dados/consultas';
+import { Seletor } from '@/componentes/ui/seletor';
+import { invalidarCompras, useListaDeCompras, useProdutos, useReceitas } from '@/dados/consultas';
+import { invalidarEstoque, useInsumos } from '@/dados/consultas-receitas';
 import { useRepositorios } from '@/dados/contexto';
-import { itemComprado, itemPendente, origensDoItem, produtoDaOrigem, quantidadesDoItem, type ItemDaLista } from '@/dominio/compras';
+import {
+  consolidarCompras,
+  esperaEntrada,
+  itemComprado,
+  itemPendente,
+  parteADefinir,
+  produtoDaOrigem,
+  quantidadesDoItem,
+  receitaDaOrigem,
+  tipoDaOrigem,
+  type CompraConsolidada,
+  type ItemDaLista,
+  type ParteDaCompra,
+  type TipoDaOrigem,
+} from '@/dominio/compras';
+import { numeroBR } from '@/dominio/dinheiro';
+import { insumoPeloNome, type MotivoDoAlerta } from '@/dominio/insumos';
 import { cn } from '@/lib/utils';
+import { JanelaDeEntrada, JanelaDeItemManual, JanelaDeQuantidade, mensagemDoErro, partePendente } from './compras-janelas';
 import { quantidadeDoIngrediente, TABELA } from './producao';
 
-/** Os produtos de origem do item ("Bolo, Torta"), só pelos nomes; a marca antiga geral não tem produto. */
-function produtosDoItem(item: ItemDaLista, qual: 'pendente' | 'comprada', nomeDoProduto: (id: string) => string | undefined): string {
-  const nomes = origensDoItem(item, qual).flatMap((o) => {
-    const id = produtoDaOrigem(o);
-    const nome = id ? nomeDoProduto(id) : undefined;
-    return nome ? [nome] : [];
-  });
-  return [...new Set(nomes)].join(', ');
+/** As origens como a tela as mostra: a de um produto e a geral antiga são da Produção. */
+type Grupo = 'estoque' | 'manual' | 'receita' | 'producao';
+const GRUPOS: Grupo[] = ['estoque', 'manual', 'receita', 'producao'];
+const ROTULO_DO_GRUPO: Record<Grupo, string> = { estoque: 'Alerta Automático', manual: 'Manual', receita: 'Receita', producao: 'Produção' };
+const ROTULO_DO_MOTIVO: Record<MotivoDoAlerta, string> = { zerado: 'Estoque Zerado', minimo: 'Estoque Mínimo' };
+const grupoDoTipo = (tipo: TipoDaOrigem): Grupo => (tipo === 'produto' || tipo === 'geral' ? 'producao' : tipo);
+const grupoDaParte = (p: ParteDaCompra) => grupoDoTipo(tipoDaOrigem(p.origem));
+const parteComprada = (p: ParteDaCompra) => p.comprada !== undefined;
+
+type Situacao = 'todos' | 'pendentes' | 'comprados';
+type Nomes = { produto(id: string): string | undefined; receita(id: string): string | undefined };
+
+/** O nome do produto ou da receita de uma origem; alerta, manual e a marca antiga geral não têm nome. */
+function nomeDaOrigem(p: ParteDaCompra, nomes: Nomes): string | undefined {
+  const produto = produtoDaOrigem(p.origem);
+  if (produto) return nomes.produto(produto);
+  const receita = receitaDaOrigem(p.origem);
+  return receita ? nomes.receita(receita) : undefined;
 }
 
-function Quantidades({ item, qual }: { item: ItemDaLista; qual: 'pendente' | 'comprada' }) {
-  return quantidadesDoItem(item, qual).map((q) => (
+/** Por que o item está na lista: uma linha por tipo de origem, com os produtos/receitas (ou o motivo do alerta). */
+function Origens({ partes, nomes }: { partes: ParteDaCompra[]; nomes: Nomes }) {
+  const linhas = GRUPOS.flatMap((grupo) => {
+    const doGrupo = partes.filter((p) => grupoDaParte(p) === grupo);
+    if (!doGrupo.length) return [];
+    const detalhes = grupo === 'estoque' ? doGrupo.flatMap((p) => (p.motivo ? [ROTULO_DO_MOTIVO[p.motivo]] : [])) : doGrupo.flatMap((p) => nomeDaOrigem(p, nomes) ?? []);
+    return [{ grupo, detalhe: [...new Set(detalhes)].join(', ') }];
+  });
+  return linhas.map((l) => (
+    <span key={l.grupo} className="mt-0.5 block text-[13px] leading-snug text-muted-foreground">
+      <span className="mr-1.5 rounded-sm bg-muted px-1.5 py-0.5 text-[11px] font-semibold">{ROTULO_DO_GRUPO[l.grupo]}</span>
+      {l.detalhe && <span>{l.detalhe}</span>}
+    </span>
+  ));
+}
+
+/**
+ * A quantidade do item, somada: por unidade, como sempre; quando as origens pedem em unidades diferentes da mesma
+ * medida (g e kg), uma soma só, na unidade do insumo do cadastro.
+ */
+function Quantidades({ item, qual, consolidada }: { item: ItemDaLista; qual: 'pendente' | 'comprada'; consolidada: CompraConsolidada | undefined }) {
+  const porUnidade = quantidadesDoItem(item, qual);
+  const soma = consolidada?.[qual];
+  if (porUnidade.length > 1 && consolidada?.unidade && soma !== null && soma !== undefined)
+    return <span className="block">{`${numeroBR(soma, 3)} ${consolidada.unidade}`}</span>;
+  return porUnidade.map((q) => (
     <span key={q.unidade} className="block">
       {quantidadeDoIngrediente(q.quantidade, q.unidade)}
     </span>
   ));
 }
 
+const LINHA = 'grid grid-cols-[minmax(0,1fr)_auto] sm:table-row print:table-row print:break-inside-avoid';
+const ACOES = 'col-span-2 flex flex-wrap justify-end gap-x-1 whitespace-nowrap border-b border-border/50 pb-2 sm:table-cell sm:py-2.5 sm:pl-2 sm:text-right sm:align-middle print:hidden';
+/** No celular a linha de ações vem embaixo: a borda fica nela, não nas células de cima. */
+const SEM_BORDA_NO_CELULAR = 'max-sm:border-b-0 max-sm:pb-1 print:border-b print:pb-2.5';
+
 /**
- * `/adm/compras`: o que falta comprar, vindo das faltas marcadas na Produção; cada ingrediente uma vez, somado.
- * "Marcar como comprado" tira o item da lista e o guarda em "Comprados" (com "Desfazer"); ele só volta se um produto
- * passar a pedir mais (ou outro produto o pedir), e só com o que falta.
+ * `/adm/compras`: o que falta comprar, cada item uma vez, somado, com o motivo: alerta automático do estoque (saldo
+ * zerado ou no mínimo), item acrescentado à mão, falta de uma receita ou falta marcada na Produção. "Marcar Como
+ * Comprado" tira o item da lista e o guarda em "Comprados" (com "Desfazer"); de lá, "Registrar Entrada No Estoque"
+ * lança a compra no estoque do insumo, uma vez só. Ao abrir, a verificação do estoque roda de novo.
  */
 export function ListaDeCompras() {
   const repos = useRepositorios();
   const consultas = useQueryClient();
   const lista = useListaDeCompras();
   const produtos = useProdutos();
+  const receitas = useReceitas();
+  const insumos = useInsumos();
   const [verComprados, setVerComprados] = useState(false);
-  const nomeDoProduto = (id: string) => produtos.data?.find((p) => p.id === id)?.nome;
+  const [situacao, setSituacao] = useState<Situacao>('todos');
+  const [origem, setOrigem] = useState<Grupo | ''>('');
+  const [janela, setJanela] = useState<{ qual: 'manual' } | { qual: 'quantidade' | 'entrada'; chave: string } | null>(null);
+  const [erroDaEntrada, setErroDaEntrada] = useState<{ chave: string; mensagem: string } | null>(null);
+  const [falhaNaVerificacao, setFalhaNaVerificacao] = useState(false);
+
+  // ao abrir a página: o alerta automático do estoque é refeito (não duplica nada). A primeira leitura da lista, que
+  // pode ter saído antes da verificação, é descartada e refeita.
+  useEffect(() => {
+    let ativo = true;
+    repos.compras
+      .verificarEstoque()
+      .then(async () => {
+        await consultas.cancelQueries({ queryKey: ['lista-de-compras'] });
+        await invalidarCompras(consultas);
+      })
+      .catch(() => ativo && setFalhaNaVerificacao(true));
+    return () => {
+      ativo = false;
+    };
+  }, [repos, consultas]);
+
   const mudar = useMutation({
     mutationFn: ({ acao, chave }: { acao: 'remover' | 'comprar' | 'desfazer'; chave: string }) =>
       acao === 'remover' ? repos.compras.remover(chave) : acao === 'comprar' ? repos.compras.comprar(chave) : repos.compras.desfazerCompra(chave),
     onSettled: () => invalidarCompras(consultas),
   });
+  /** Sem insumo no cadastro não há onde lançar a entrada: quem responde é a regra, com a mensagem dela. */
+  const entradaSemInsumo = useMutation({
+    mutationFn: (item: ItemDaLista) => repos.compras.registrarEntrada(item.chave),
+    onMutate: () => setErroDaEntrada(null),
+    onError: (erro, item) => setErroDaEntrada({ chave: item.chave, mensagem: mensagemDoErro(erro, [item.nome]) }),
+    onSettled: () => Promise.all([invalidarCompras(consultas), invalidarEstoque(consultas)]),
+  });
 
-  if (lista.isLoading) return <Carregando />;
-  if (lista.isError) return <Alerta className="mt-8">Não foi possível carregar a lista de compras.</Alerta>;
+  if (lista.isError) return <Alerta className="mt-8">Não Foi Possível Carregar A Lista De Compras.</Alerta>;
+  if (lista.isPending) return <Carregando />;
+
+  const nomes: Nomes = {
+    produto: (id) => produtos.data?.find((p) => p.id === id)?.nome,
+    receita: (id) => receitas.data?.find((r) => r.id === id)?.titulo,
+  };
+  const cadastro = insumos.data ?? [];
+  const consolidadas = new Map(consolidarCompras(lista.data ?? [], cadastro).map((c) => [c.chave, c]));
+  const daOrigem = (partes: ParteDaCompra[]) => origem === '' || partes.some((p) => grupoDaParte(p) === origem);
   const todos = [...(lista.data ?? [])].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
-  const itens = todos.filter(itemPendente);
-  const comprados = todos.filter(itemComprado);
+  const pendentes = todos.filter(itemPendente);
+  const itens = pendentes.filter((i) => daOrigem(i.partes.filter(partePendente)));
+  const comprados = todos.filter(itemComprado).filter((i) => daOrigem(i.partes.filter(parteComprada)));
+  const compradosAbertos = verComprados || situacao === 'comprados';
+  const ocupado = mudar.isPending || entradaSemInsumo.isPending;
+  const itemDaJanela = janela && janela.qual !== 'manual' ? todos.find((i) => i.chave === janela.chave) : undefined;
+  const insumoDaJanela = itemDaJanela ? insumoPeloNome(cadastro, itemDaJanela.nome) : undefined;
+
+  function rotuloDaParte(p: ParteDaCompra): string {
+    const detalhe = p.motivo ? ROTULO_DO_MOTIVO[p.motivo] : nomeDaOrigem(p, nomes);
+    return detalhe ? `${ROTULO_DO_GRUPO[grupoDaParte(p)]}: ${detalhe}` : ROTULO_DO_GRUPO[grupoDaParte(p)];
+  }
+
+  function registrarEntrada(item: ItemDaLista) {
+    setErroDaEntrada(null);
+    if (insumoPeloNome(cadastro, item.nome)) setJanela({ qual: 'entrada', chave: item.chave });
+    else entradaSemInsumo.mutate(item);
+  }
 
   return (
     <>
       <Cabecalho
-        titulo="Lista de compras"
+        titulo="Lista De Compras"
         acao={
-          <Button variant="ghost" className="print:hidden" onClick={() => window.print()}>
-            <Printer aria-hidden />
-            Imprimir
-          </Button>
+          <div className="flex flex-wrap gap-2 print:hidden">
+            <Button onClick={() => setJanela({ qual: 'manual' })}>
+              <Plus aria-hidden />
+              Adicionar Item
+            </Button>
+            <Button variant="ghost" onClick={() => window.print()}>
+              <Printer aria-hidden />
+              Imprimir
+            </Button>
+          </div>
         }
       />
-      {mudar.isError && <Alerta>Não foi possível salvar.</Alerta>}
-      {!itens.length ? (
-        <div className="cartao p-5 text-muted-foreground">
-          <p>Nenhum ingrediente na lista.</p>
-          <p className="mt-1 text-sm">
-            Marque o que falta em{' '}
-            <Link to="/adm/producao" className="font-semibold text-primary-forte underline-offset-4 hover:underline">
-              Produção
-            </Link>
-            .
-          </p>
-        </div>
-      ) : (
-        <section className="cartao p-5">
-          <table aria-label="Lista de compras" className={TABELA.tabela}>
-            <thead>
-              <tr>
-                <th className={TABELA.cabeca}>Ingrediente</th>
-                <th className={`${TABELA.cabeca} text-right`}>Quantidade</th>
-                <th className={`${TABELA.cabeca} print:hidden`}>
-                  <span className="sr-only">Ações</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {itens.map((i) => {
-                const origem = produtosDoItem(i, 'pendente', nomeDoProduto);
-                return (
-                  <tr key={i.chave} className="print:break-inside-avoid">
-                    <td className={`${TABELA.celula} pr-3`}>
-                      <span className="block font-semibold">{i.nome}</span>
-                      {origem && <span className="block text-[13px] text-muted-foreground">{origem}</span>}
-                    </td>
-                    <td className={`${TABELA.celula} ${TABELA.numero}`}>
-                      <Quantidades item={i} qual="pendente" />
-                    </td>
-                    <td className={`${TABELA.celula} whitespace-nowrap pl-2 text-right align-middle print:hidden`}>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        aria-label={`Marcar como comprado: ${i.nome}`}
-                        title="Marcar como comprado"
-                        disabled={mudar.isPending}
-                        onClick={() => mudar.mutate({ acao: 'comprar', chave: i.chave })}
-                      >
-                        <Check aria-hidden />
-                        <span className="hidden sm:inline">Marcar como comprado</span>
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label={`Remover ${i.nome}`}
-                        title="Remover"
-                        disabled={mudar.isPending}
-                        onClick={() => mudar.mutate({ acao: 'remover', chave: i.chave })}
-                      >
-                        <Trash2 aria-hidden />
-                      </Button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </section>
-      )}
+      <div className="mb-4 grid grid-cols-2 gap-3 sm:max-w-md print:hidden">
+        <Seletor aria-label="Situação" value={situacao} onChange={(e) => setSituacao(e.target.value as Situacao)}>
+          <option value="todos">Pendentes E Comprados</option>
+          <option value="pendentes">Pendentes</option>
+          <option value="comprados">Comprados</option>
+        </Seletor>
+        <Seletor aria-label="Origem" value={origem} onChange={(e) => setOrigem(e.target.value as Grupo | '')}>
+          <option value="">Todas As Origens</option>
+          {GRUPOS.map((g) => (
+            <option key={g} value={g}>
+              {ROTULO_DO_GRUPO[g]}
+            </option>
+          ))}
+        </Seletor>
+      </div>
+      {mudar.isError && <Alerta>Não Foi Possível Salvar.</Alerta>}
+      {falhaNaVerificacao && <Alerta>Não Foi Possível Verificar O Estoque.</Alerta>}
 
-      {comprados.length > 0 && (
-        <section className="cartao mt-5 p-5 print:hidden">
+      {situacao !== 'comprados' &&
+        (!itens.length ? (
+          <div className="cartao p-5 text-muted-foreground">
+            {pendentes.length > 0 ? (
+              <p>Nenhum Item Com Esta Origem.</p>
+            ) : (
+              <>
+                <p>Nenhum Ingrediente Na Lista.</p>
+                <p className="mt-1 text-sm">
+                  Marque O Que Falta Em{' '}
+                  <Link to="/adm/producao" className="font-semibold text-primary-forte underline-offset-4 hover:underline">
+                    Produção
+                  </Link>
+                  .
+                </p>
+              </>
+            )}
+          </div>
+        ) : (
+          <section className="cartao p-5">
+            <table aria-label="Lista De Compras" className={cn(TABELA.tabela, 'block sm:table print:table')}>
+              <thead className="sr-only sm:not-sr-only print:not-sr-only">
+                <tr>
+                  <th className={TABELA.cabeca}>Ingrediente</th>
+                  <th className={`${TABELA.cabeca} text-right`}>Quantidade</th>
+                  <th className={`${TABELA.cabeca} print:hidden`}>
+                    <span className="sr-only">Ações</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="block sm:table-row-group print:table-row-group">
+                {itens.map((i) => {
+                  const aDefinir = i.partes.some(parteADefinir);
+                  return (
+                    <tr key={i.chave} className={LINHA}>
+                      <td className={cn(TABELA.celula, SEM_BORDA_NO_CELULAR, 'min-w-0 pr-3')}>
+                        <span className="block font-semibold">{i.nome}</span>
+                        <Origens partes={i.partes.filter(partePendente)} nomes={nomes} />
+                      </td>
+                      <td className={cn(TABELA.celula, TABELA.numero, SEM_BORDA_NO_CELULAR)}>
+                        <Quantidades item={i} qual="pendente" consolidada={consolidadas.get(i.chave)} />
+                        {aDefinir && <span className="block font-sans text-[13px] font-semibold text-accent-foreground">A Definir</span>}
+                      </td>
+                      <td className={ACOES}>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          aria-label={`Marcar Como Comprado: ${i.nome}`}
+                          title="Marcar Como Comprado"
+                          disabled={ocupado}
+                          onClick={() => mudar.mutate({ acao: 'comprar', chave: i.chave })}
+                        >
+                          <Check aria-hidden />
+                          <span className="hidden sm:inline">Marcar Como Comprado</span>
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`${aDefinir ? 'Definir' : 'Editar'} Quantidade: ${i.nome}`}
+                          title={aDefinir ? 'Definir Quantidade' : 'Editar Quantidade'}
+                          disabled={ocupado}
+                          onClick={() => setJanela({ qual: 'quantidade', chave: i.chave })}
+                        >
+                          <Pencil aria-hidden />
+                        </Button>
+                        <Button variant="ghost" size="icon" aria-label={`Remover ${i.nome}`} title="Remover" disabled={ocupado} onClick={() => mudar.mutate({ acao: 'remover', chave: i.chave })}>
+                          <Trash2 aria-hidden />
+                        </Button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </section>
+        ))}
+
+      {situacao === 'comprados' && comprados.length === 0 && <div className="cartao p-5 text-muted-foreground">Nenhum Item Comprado.</div>}
+      {situacao !== 'pendentes' && comprados.length > 0 && (
+        <section className={cn('cartao p-5 print:hidden', situacao === 'todos' && 'mt-5')}>
           <button
             type="button"
-            aria-expanded={verComprados}
+            aria-expanded={compradosAbertos}
             aria-controls="lista-de-comprados"
             onClick={() => setVerComprados((v) => !v)}
             className="-mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-md px-2 py-1 text-left transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <ChevronDown className={cn('h-4 w-4 shrink-0 text-muted-foreground transition-transform', verComprados && 'rotate-180')} aria-hidden />
+            <ChevronDown className={cn('h-4 w-4 shrink-0 text-muted-foreground transition-transform', compradosAbertos && 'rotate-180')} aria-hidden />
             <span className="font-titulo text-lg font-semibold">Comprados</span>
             <span className="numeros text-sm text-muted-foreground">({comprados.length})</span>
           </button>
-          <div id="lista-de-comprados" hidden={!verComprados} className="mt-2">
-            <table aria-label="Comprados" className={TABELA.tabela}>
-              <tbody>
+          <div id="lista-de-comprados" hidden={!compradosAbertos} className="mt-2">
+            <table aria-label="Comprados" className={cn(TABELA.tabela, 'block sm:table')}>
+              <tbody className="block sm:table-row-group">
                 {comprados.map((i) => {
-                  const origem = produtosDoItem(i, 'comprada', nomeDoProduto);
+                  const aguarda = esperaEntrada(i);
                   return (
-                    <tr key={i.chave}>
-                      <td className={`${TABELA.celula} pr-3`}>
+                    <tr key={i.chave} className={LINHA}>
+                      <td className={cn(TABELA.celula, SEM_BORDA_NO_CELULAR, 'min-w-0 pr-3')}>
                         <span className="flex items-center gap-1.5 font-semibold">
-                          <Check className="h-4 w-4 text-success" aria-hidden />
+                          <Check className="h-4 w-4 shrink-0 text-success" aria-hidden />
                           {i.nome}
                         </span>
-                        {origem && <span className="block text-[13px] text-muted-foreground">{origem}</span>}
+                        <Origens partes={i.partes.filter(parteComprada)} nomes={nomes} />
+                        {erroDaEntrada?.chave === i.chave && (
+                          <span role="alert" className="mt-1 block text-[13px] text-destructive">
+                            {erroDaEntrada.mensagem}
+                          </span>
+                        )}
                       </td>
-                      <td className={`${TABELA.celula} ${TABELA.numero}`}>
-                        <Quantidades item={i} qual="comprada" />
+                      <td className={cn(TABELA.celula, TABELA.numero, SEM_BORDA_NO_CELULAR)}>
+                        <Quantidades item={i} qual="comprada" consolidada={consolidadas.get(i.chave)} />
                       </td>
-                      <td className={`${TABELA.celula} whitespace-nowrap pl-2 text-right align-middle`}>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          aria-label={`Desfazer: ${i.nome}`}
-                          title="Desfazer"
-                          disabled={mudar.isPending}
-                          onClick={() => mudar.mutate({ acao: 'desfazer', chave: i.chave })}
-                        >
-                          <RotateCcw aria-hidden />
-                          <span className="hidden sm:inline">Desfazer</span>
-                        </Button>
+                      <td className={ACOES}>
+                        {aguarda ? (
+                          <>
+                            <Button variant="ghost" size="sm" aria-label={`Registrar Entrada No Estoque: ${i.nome}`} disabled={ocupado} onClick={() => registrarEntrada(i)}>
+                              <PackagePlus aria-hidden />
+                              Registrar Entrada No Estoque
+                            </Button>
+                            <Button variant="ghost" size="sm" aria-label={`Desfazer: ${i.nome}`} title="Desfazer" disabled={ocupado} onClick={() => mudar.mutate({ acao: 'desfazer', chave: i.chave })}>
+                              <RotateCcw aria-hidden />
+                              <span className="hidden sm:inline">Desfazer</span>
+                            </Button>
+                          </>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-success-suave px-2 py-0.5 text-[11px] font-semibold text-success">
+                            <Check className="h-3 w-3" aria-hidden />
+                            Entrada Registrada No Estoque
+                          </span>
+                        )}
                       </td>
                     </tr>
                   );
@@ -181,6 +340,10 @@ export function ListaDeCompras() {
           </div>
         </section>
       )}
+
+      {janela?.qual === 'manual' && <JanelaDeItemManual insumos={cadastro} aoFechar={() => setJanela(null)} />}
+      {janela?.qual === 'quantidade' && itemDaJanela && <JanelaDeQuantidade item={itemDaJanela} rotuloDaParte={rotuloDaParte} aoFechar={() => setJanela(null)} />}
+      {janela?.qual === 'entrada' && itemDaJanela && insumoDaJanela && <JanelaDeEntrada item={itemDaJanela} insumo={insumoDaJanela} aoFechar={() => setJanela(null)} />}
     </>
   );
 }

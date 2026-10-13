@@ -4,6 +4,7 @@ import { Comanda } from '@/adm/comanda';
 import { ListaDeCompras } from '@/adm/compras';
 import { Configuracoes } from '@/adm/configuracoes';
 import { Embalagens } from '@/adm/embalagens';
+import { FormularioDaReceita } from '@/adm/formulario-receita';
 import { EntrarAdm } from '@/adm/entrar-adm';
 import { Entregas } from '@/adm/entregas';
 import { ImportarInsumos } from '@/adm/importar-insumos';
@@ -148,11 +149,13 @@ export function RotasDoApp() {
         { path: 'produtos/:id', element: <ProdutoAdm /> },
         { path: 'embalagens', element: <Embalagens /> },
         { path: 'receitas', element: <Receitas /> },
+        { path: 'receitas/nova', element: <FormularioDaReceita /> },
         { path: 'receitas/:id', element: <Receita /> },
         { path: 'insumos', element: <Insumos /> },
         { path: 'insumos/importar', element: <ImportarInsumos /> },
         { path: 'preparos', element: <Preparos /> },
         { path: 'movimentacoes', element: <Movimentacoes /> },
+        { path: 'receitas/:id/editar', element: <FormularioDaReceita /> },
         { path: 'relatorio', element: <Relatorio /> },
         { path: 'configuracoes', element: <Configuracoes /> },
         // endereços antigos: Veículos agora fica dentro de Entregas; Pagamento virou Configurações; a Agenda saiu (cai no *)
