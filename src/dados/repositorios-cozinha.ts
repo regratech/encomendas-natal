@@ -27,7 +27,7 @@ import {
   type EtapaEscolhida,
   type EventoDaTarefa,
   type LinhaDaBaixa,
-  type MembroDaEquipe,
+  type MembroDaCozinha,
   type TarefaDeProducao,
 } from '@/dominio/tarefas';
 
@@ -40,7 +40,7 @@ export type SituacaoDoPedidoDaTarefa = 'em-producao' | 'lixeira' | 'entregue' | 
  */
 export interface TarefaNoQuadro extends TarefaDeProducao {
   pedido: { numero: number; situacao: SituacaoDoPedidoDaTarefa; tipo?: 'entrega' | 'retirada'; data?: string; horario?: string; observacoes?: string };
-  responsavel?: Pick<MembroDaEquipe, 'id' | 'nome' | 'funcao'>;
+  responsavel?: Pick<MembroDaCozinha, 'id' | 'nome' | 'funcao'>;
   /** O que a tarefa vai usar e o estoque de agora (só enquanto a baixa não foi feita: Planejada e Liberada). */
   conferencia?: ConferenciaDaTarefa;
   /** O Preparo Pronto que guarda o que esta etapa produz, quando há um cadastrado. */
@@ -77,7 +77,7 @@ export interface RepositoriosDaCozinha {
     cancelar(id: string, dados?: { responsavel?: string; motivo?: string; devolucoes?: Devolucao[] }): Promise<TarefaDeProducao>;
   };
   /** A equipe da cozinha: nome e função. Não se apaga ninguém (o histórico continua com o nome): desativa-se. */
-  equipe: { listar(): Promise<MembroDaEquipe[]>; salvar(dados: DadosDoMembro): Promise<MembroDaEquipe> };
+  equipeDaCozinha: { listar(): Promise<MembroDaCozinha[]>; salvar(dados: DadosDoMembro): Promise<MembroDaCozinha> };
 }
 
 export const CHAVES_DA_COZINHA = { tarefas: 'encomendas:tarefas-de-producao', equipe: 'encomendas:equipe-da-cozinha' };
@@ -95,7 +95,7 @@ export interface BaseDaCozinha {
 
 export function criarRepositoriosDaCozinha(base: BaseDaCozinha): RepositoriosDaCozinha {
   const tarefas = () => base.ler<TarefaDeProducao[]>(CHAVES_DA_COZINHA.tarefas, () => []);
-  const equipe = () => base.ler<MembroDaEquipe[]>(CHAVES_DA_COZINHA.equipe, () => []);
+  const equipe = () => base.ler<MembroDaCozinha[]>(CHAVES_DA_COZINHA.equipe, () => []);
   const agora = () => new Date().toISOString();
 
   function achar(id: string): TarefaDeProducao {
@@ -296,7 +296,7 @@ export function criarRepositoriosDaCozinha(base: BaseDaCozinha): RepositoriosDaC
         );
       },
     },
-    equipe: {
+    equipeDaCozinha: {
       listar: async () => equipe(),
       salvar: async (dados) => {
         const erros = validarMembro(dados ?? {});
@@ -305,7 +305,7 @@ export function criarRepositoriosDaCozinha(base: BaseDaCozinha): RepositoriosDaC
         const atual = dados.id === undefined ? undefined : todos.find((m) => m.id === dados.id);
         if (dados.id !== undefined && !atual) throw new ErroDeAcesso('Pessoa da equipe não encontrada.');
         const limpo = (t: string) => t.replace(/\s+/g, ' ').trim();
-        const salvo: MembroDaEquipe = { id: atual?.id ?? globalThis.crypto.randomUUID(), nome: limpo(dados.nome), funcao: limpo(dados.funcao), ativo: dados.ativo ?? atual?.ativo ?? true };
+        const salvo: MembroDaCozinha = { id: atual?.id ?? globalThis.crypto.randomUUID(), nome: limpo(dados.nome), funcao: limpo(dados.funcao), ativo: dados.ativo ?? atual?.ativo ?? true };
         base.gravar(CHAVES_DA_COZINHA.equipe, atual ? todos.map((m) => (m.id === salvo.id ? salvo : m)) : [...todos, salvo]);
         return salvo;
       },

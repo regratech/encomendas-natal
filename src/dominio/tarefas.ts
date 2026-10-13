@@ -529,14 +529,14 @@ export function tarefasPorPreparo<T extends TarefaDeProducao>(tarefas: readonly 
 }
 
 /** Uma pessoa da equipe da cozinha. Sem custo, salário nem acesso: só o nome e a função. */
-export interface MembroDaEquipe {
+export interface MembroDaCozinha {
   id: string;
   nome: string;
   funcao: string;
   /** Fora da equipe (não recebe tarefa nova); as tarefas antigas continuam mostrando o nome. */
   ativo: boolean;
 }
-export type DadosDoMembro = Pick<MembroDaEquipe, 'nome' | 'funcao'> & { id?: string; ativo?: boolean };
+export type DadosDoMembro = Pick<MembroDaCozinha, 'nome' | 'funcao'> & { id?: string; ativo?: boolean };
 
 /** Os erros do cadastro da equipe (vazio = pode salvar). */
 export function validarMembro(dados: Partial<DadosDoMembro>): string[] {

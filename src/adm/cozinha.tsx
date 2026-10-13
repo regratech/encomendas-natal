@@ -7,7 +7,7 @@ import { Campo } from '@/componentes/campo';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { Seletor } from '@/componentes/ui/seletor';
-import { invalidarTarefas, useEquipe, useTarefas } from '@/dados/consultas-cozinha';
+import { invalidarTarefas, useEquipeDaCozinha, useTarefas } from '@/dados/consultas-cozinha';
 import { useRepositorios } from '@/dados/contexto';
 import type { TarefaNoQuadro } from '@/dados/repositorios-cozinha';
 import { lerNumero } from '@/dominio/dinheiro';
@@ -24,7 +24,7 @@ import {
   type DadosDoMembro,
   type Devolucao,
   type EstadoDaTarefa,
-  type MembroDaEquipe,
+  type MembroDaCozinha,
 } from '@/dominio/tarefas';
 import { emTitulo } from '@/lib/titulo';
 import { AvisoDeSucesso, CampoSeletor, Janela, ListaDeErros, RodapeDaJanela, textoDoNumero } from './estoque-comum';
@@ -90,7 +90,7 @@ type Aberta = { janela: 'iniciar' | 'concluir' | 'cancelar'; id: string } | null
 
 function Tarefas() {
   const tarefas = useTarefas();
-  const equipe = useEquipe();
+  const equipe = useEquipeDaCozinha();
   const [visao, setVisao] = useState<'pedido' | 'preparo'>('pedido');
   const [filtro, setFiltro] = useState<Filtro>('para-fazer');
   const [responsavel, setResponsavel] = useState('');
@@ -194,7 +194,7 @@ function Tarefas() {
 
 interface PropsDoCartao {
   tarefa: TarefaNoQuadro;
-  equipe: readonly MembroDaEquipe[];
+  equipe: readonly MembroDaCozinha[];
   /** Na visão por preparo, o cartão diz de qual pedido é a tarefa. */
   comPedido: boolean;
   aoAbrir(janela: NonNullable<Aberta>['janela'], id: string): void;
@@ -527,7 +527,7 @@ type JanelaDaEquipe = { janela: 'nova' } | { janela: 'editar'; id: string } | nu
 
 /** A equipe da cozinha: nome, função e as tarefas em curso de cada pessoa (com o pedido de cada uma). */
 function Equipe() {
-  const equipe = useEquipe();
+  const equipe = useEquipeDaCozinha();
   const tarefas = useTarefas();
   const [aberta, setAberta] = useState<JanelaDaEquipe>(null);
   const [aviso, setAviso] = useState('');
@@ -615,7 +615,7 @@ function Equipe() {
   );
 }
 
-function JanelaDaPessoa({ inicial, aoFechar, aoSalvar }: { inicial?: MembroDaEquipe; aoFechar(): void; aoSalvar(): void }) {
+function JanelaDaPessoa({ inicial, aoFechar, aoSalvar }: { inicial?: MembroDaCozinha; aoFechar(): void; aoSalvar(): void }) {
   const repos = useRepositorios();
   const consultas = useQueryClient();
   const [nome, setNome] = useState(inicial?.nome ?? '');
@@ -623,7 +623,7 @@ function JanelaDaPessoa({ inicial, aoFechar, aoSalvar }: { inicial?: MembroDaEqu
   const [ativo, setAtivo] = useState(inicial?.ativo ?? true);
   const [erros, setErros] = useState<string[]>([]);
   const salvar = useMutation({
-    mutationFn: (dados: DadosDoMembro) => repos.equipe.salvar(dados),
+    mutationFn: (dados: DadosDoMembro) => repos.equipeDaCozinha.salvar(dados),
     onSuccess: async () => {
       await invalidarTarefas(consultas);
       aoSalvar();

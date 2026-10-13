@@ -9,9 +9,9 @@ export function useTarefas() {
 }
 
 /** A equipe da cozinha. */
-export function useEquipe() {
+export function useEquipeDaCozinha() {
   const r = useRepositorios();
-  return useQuery({ queryKey: ['equipe-da-cozinha'], queryFn: () => r.equipe.listar() });
+  return useQuery({ queryKey: ['equipe-da-cozinha'], queryFn: () => r.equipeDaCozinha.listar() });
 }
 
 /**

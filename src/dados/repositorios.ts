@@ -129,7 +129,7 @@ export class ErroForaDeVenda extends Error {
 
 /**
  * Tudo assíncrono para trocar o armazenamento do navegador por uma API sem mexer nas telas.
- * As tarefas de produção e a equipe da cozinha (`tarefas`, `equipe`) ficam em `repositorios-cozinha.ts`.
+ * As tarefas de produção e a equipe da cozinha (`tarefas`, `equipeDaCozinha`) ficam em `repositorios-cozinha.ts`.
  */
 export interface Repositorios extends RepositoriosDaCozinha {
   // Quando isto virar API, o cliente deve receber uma visão sem custo, percentualVenda e valores de embalagem.

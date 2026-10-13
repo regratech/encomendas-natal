@@ -264,12 +264,12 @@ describe('tarefas de produção: baixa do estoque', () => {
 describe('equipe da cozinha e atribuição', () => {
   it('cadastra com nome e função, edita, desativa; a tarefa é atribuída a quem está na equipe', async () => {
     const r = novos();
-    await expect(r.equipe.salvar({ nome: ' ', funcao: '' })).rejects.toThrow('Informe o nome. Informe a função.');
-    const bia = await r.equipe.salvar({ nome: '  Bia  Lima ', funcao: 'Confeiteira' });
+    await expect(r.equipeDaCozinha.salvar({ nome: ' ', funcao: '' })).rejects.toThrow('Informe o nome. Informe a função.');
+    const bia = await r.equipeDaCozinha.salvar({ nome: '  Bia  Lima ', funcao: 'Confeiteira' });
     expect(bia).toMatchObject({ nome: 'Bia Lima', funcao: 'Confeiteira', ativo: true });
-    const leo = await r.equipe.salvar({ nome: 'Léo', funcao: 'Auxiliar' });
-    expect((await r.equipe.salvar({ id: bia.id, nome: 'Bia Lima', funcao: 'Chefe De Confeitaria' })).funcao).toBe('Chefe De Confeitaria');
-    expect(await r.equipe.listar()).toHaveLength(2);
+    const leo = await r.equipeDaCozinha.salvar({ nome: 'Léo', funcao: 'Auxiliar' });
+    expect((await r.equipeDaCozinha.salvar({ id: bia.id, nome: 'Bia Lima', funcao: 'Chefe De Confeitaria' })).funcao).toBe('Chefe De Confeitaria');
+    expect(await r.equipeDaCozinha.listar()).toHaveLength(2);
 
     await abastecer(r, CHEIO);
     const { pedido, tarefa } = await tarefaDaBase(r);
@@ -283,7 +283,7 @@ describe('equipe da cozinha e atribuição', () => {
     await r.tarefas.iniciar(tarefa.id);
     expect((await consumos(r)).every((m) => m.responsavel === 'Bia Lima')).toBe(true);
 
-    await r.equipe.salvar({ ...leo, ativo: false });
+    await r.equipeDaCozinha.salvar({ ...leo, ativo: false });
     await expect(r.tarefas.atribuir(tarefa.id, leo.id)).rejects.toThrow('Léo não está mais na equipe.');
     await expect(r.tarefas.atribuir(tarefa.id, 'ninguem')).rejects.toThrow('Pessoa da equipe não encontrada.');
     expect((await r.tarefas.atribuir(tarefa.id, null)).responsavelId).toBeUndefined();
@@ -323,7 +323,7 @@ describe('pelo servidor (chamada genérica)', () => {
     const iniciada = await r.tarefas.iniciar(tarefa.id, { seFaltar: 'baixar-o-que-existe' });
     expect(iniciada.estado).toBe('Em Andamento');
     expect(await r.estoque.movimentacoes()).toEqual([]); // não havia nada para baixar, e nada ficou negativo
-    const bia = await r.equipe.salvar({ nome: 'Bia', funcao: 'Confeiteira' });
+    const bia = await r.equipeDaCozinha.salvar({ nome: 'Bia', funcao: 'Confeiteira' });
     expect((await r.tarefas.atribuir(tarefa.id, bia.id)).responsavelId).toBe(bia.id);
     expect((await r.tarefas.concluir(tarefa.id)).estado).toBe('Concluída');
     expect((await r.tarefas.listar())[0]).toMatchObject({ estado: 'Concluída', responsavel: { nome: 'Bia' } });
