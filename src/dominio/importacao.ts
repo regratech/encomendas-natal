@@ -1,25 +1,26 @@
 import { ErroDeAcesso } from './erros';
-import { atualizarInsumo, chaveDoInsumo, insumoPeloNome, lerUnidade, novoInsumo, validarInsumo, type DadosDoInsumo, type Insumo } from './insumos';
+import { atualizarInsumo, chaveDoInsumo, dadosComUnidade, insumoPeloNome, lerUnidade, novoInsumo, precoPorUnidade, temFC, validarInsumo, type DadosDoInsumo, type Insumo } from './insumos';
 
 /** Uma célula da planilha: texto (CSV) ou o valor já lido de um .xlsx. */
 export type Celula = string | number | boolean | null | undefined;
 
-/** Os campos do insumo que a importação preenche. O saldo em estoque nunca vem da importação: só de movimentação. */
-export const CAMPOS_DA_IMPORTACAO = ['nome', 'categoria', 'subcategoria', 'unidade', 'pesoPorEmbalagemG', 'precoPorEmbalagem', 'quantidadeNaEmbalagem', 'estoqueMinimo'] as const;
+/**
+ * Os campos do insumo que a importação preenche, na ordem da tabela da dona. O preço é o "Preço De Compra Por Unidade"
+ * (embalagem de 1 unidade). O saldo em estoque nunca vem da importação: só de movimentação.
+ */
+export const CAMPOS_DA_IMPORTACAO = ['codigo', 'nome', 'categoria', 'unidade', 'precoPorEmbalagem', 'fc'] as const;
 export type CampoDaImportacao = (typeof CAMPOS_DA_IMPORTACAO)[number];
-export const CAMPOS_OBRIGATORIOS: readonly CampoDaImportacao[] = ['nome', 'categoria', 'unidade', 'precoPorEmbalagem', 'quantidadeNaEmbalagem'];
-const NUMERICOS: readonly CampoDaImportacao[] = ['pesoPorEmbalagemG', 'precoPorEmbalagem', 'quantidadeNaEmbalagem', 'estoqueMinimo'];
+export const CAMPOS_OBRIGATORIOS: readonly CampoDaImportacao[] = ['nome', 'unidade'];
+const NUMERICOS: readonly CampoDaImportacao[] = ['precoPorEmbalagem', 'fc'];
 
-/** Os nomes dos campos como a dona os escreveu; o cadastro de insumos e a importação mostram os mesmos. */
+/** Os nomes das colunas, como na tabela da dona. */
 export const ROTULOS_DA_IMPORTACAO: Record<CampoDaImportacao, string> = {
-  nome: 'Nome Do Item',
+  codigo: 'Código',
+  nome: 'Descrição',
   categoria: 'Categoria',
-  subcategoria: 'Subcategoria',
-  unidade: 'Unidade De Medida',
-  pesoPorEmbalagemG: 'Peso Por Embalagem Em Gramas',
-  precoPorEmbalagem: 'Preço Por Embalagem',
-  quantidadeNaEmbalagem: 'Quantidade Contida Na Embalagem',
-  estoqueMinimo: 'Quantidade Mínima Para Alerta',
+  unidade: 'Unidade',
+  precoPorEmbalagem: 'Preço De Compra',
+  fc: 'FC',
 };
 
 /**
@@ -117,10 +118,17 @@ export function previaDaImportacao(linhas: readonly (readonly Celula[])[], mapea
       } else (lidos as Record<string, unknown>)[campo] = comoTexto(celula);
     }
 
-    const base: Partial<DadosDoInsumo> = existente ? { ...existente } : { alertaQuando: 'atingir' };
+    const comPreco = lidos.precoPorEmbalagem !== undefined;
+    // o preço lido é por 1 unidade; sem preço na linha, o item novo nasce "Sem Preço" e o existente fica com o que tem
+    // (se a unidade mudar dentro da mesma medida, o preço dele acompanha)
+    const base: Partial<DadosDoInsumo> = existente
+      ? lidos.unidade && !comPreco
+        ? dadosComUnidade(existente, lidos.unidade)
+        : { ...existente }
+      : { categoria: '', alertaQuando: 'atingir', quantidadeNaEmbalagem: 1, ...(comPreco ? {} : { precoPorEmbalagem: 0, semPreco: true }) };
     // numa atualização, o preço só passa a valer nas receitas se a linha o trouxe (sem ele, fica o que o cadastro tem)
-    const doExistente = existente ? { id: existente.id, nome: existente.nome, precoDefinido: existente.precoDefinido === true || lidos.precoPorEmbalagem !== undefined } : {};
-    const dados = { ...base, ...lidos, ...doExistente } as DadosDoInsumo;
+    const doExistente = existente ? { id: existente.id, nome: existente.nome, precoDefinido: existente.precoDefinido === true || comPreco } : {};
+    const dados = { ...base, ...lidos, ...(comPreco ? { quantidadeNaEmbalagem: 1 } : {}), ...doExistente } as DadosDoInsumo;
     if (!erros.length) erros.push(...validarInsumo(dados, existentes));
     const chave = chaveDoInsumo(nome);
     const primeira = chave ? vistas.get(chave) : undefined;
@@ -129,7 +137,12 @@ export function previaDaImportacao(linhas: readonly (readonly Celula[])[], mapea
 
     if (erros.length) previa.push({ linha, acao: 'rejeitar', erros, nome });
     else if (existente) {
-      const mudancas = CAMPOS_DA_IMPORTACAO.filter((c) => c !== 'nome' && lidos[c] !== undefined && lidos[c] !== existente[c]);
+      const mudancas = CAMPOS_DA_IMPORTACAO.filter(
+        (c) =>
+          c !== 'nome' &&
+          lidos[c] !== undefined &&
+          (c === 'precoPorEmbalagem' ? existente.semPreco === true || Math.abs((lidos[c] as number) - precoPorUnidade(existente)) > 1e-9 : lidos[c] !== existente[c]),
+      );
       previa.push({ linha, acao: 'atualizar', erros: [], nome, dados, existente: { id: existente.id, nome: existente.nome }, mudancas });
     } else previa.push({ linha, acao: 'criar', erros: [], nome, dados });
   });
@@ -149,8 +162,9 @@ export const MOTIVO_NAO_MARCADO = 'Já existe no cadastro e não foi marcado par
 /**
  * Aplica a prévia ao cadastro (quem grava é o repositório): cria os novos, atualiza só os existentes cujas linhas a
  * dona marcou (`linhasParaAtualizar`) e devolve o cadastro novo com o relatório de criados, atualizados e rejeitados.
- * Os insumos criados, e os atualizados cuja linha trouxe o preço, ficam com o preço definido (passam a valer nas
- * receitas); atualizar só outros campos (categoria, mínimo) não muda custo nenhum.
+ * Os insumos criados com preço, e os atualizados cuja linha trouxe o preço, ficam com o preço definido (é da dona e
+ * passa a valer nas receitas); criar sem preço deixa o item "Sem Preço", e atualizar só outros campos (código,
+ * categoria, FC) não muda custo nenhum.
  */
 export function aplicarImportacao(
   previa: PreviaDaImportacao,
@@ -170,7 +184,9 @@ export function aplicarImportacao(
       const indice = insumos.findIndex((i) => i.id === l.existente?.id);
       try {
         if (indice < 0) throw new ErroDeAcesso('O insumo não está mais no cadastro.');
-        insumos[indice] = atualizarInsumo(insumos[indice], l.dados);
+        // a importação é o caminho do código e do FC (a tela não os edita)
+        const codigo = (l.dados.codigo ?? '').trim();
+        insumos[indice] = { ...atualizarInsumo(insumos[indice], l.dados), ...(codigo ? { codigo } : {}), ...(temFC(l.dados) ? { fc: l.dados.fc } : {}) };
         relatorio.atualizados.push({ linha: l.linha, nome: insumos[indice].nome });
       } catch (erro) {
         if (!(erro instanceof ErroDeAcesso)) throw erro;

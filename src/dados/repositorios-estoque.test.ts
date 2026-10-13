@@ -100,7 +100,7 @@ describe('cadastro de insumos', () => {
     expect(criado).toMatchObject({ id: 'acucar-cristal', saldo: 0, precoDefinido: true });
     await expect(r.insumos.salvar({ ...acucar, nome: 'AÇÚCAR  cristal' })).rejects.toThrow('Já existe um insumo com esse nome.');
     await expect(r.insumos.salvar({ ...acucar, nome: 'Sal refinado' })).rejects.toThrow('Já existe um insumo com esse nome.'); // o da planilha
-    await expect(r.insumos.salvar({ ...acucar, nome: '', precoPorEmbalagem: -1 })).rejects.toThrow('Informe o nome. O preço por embalagem não pode ser negativo.');
+    await expect(r.insumos.salvar({ ...acucar, nome: '', precoPorEmbalagem: -1 })).rejects.toThrow('Informe o nome. O preço de compra não pode ser negativo.');
     await expect(r.insumos.salvar({ ...acucar, nome: 'Outro', quantidadeNaEmbalagem: 0 })).rejects.toBeInstanceOf(ErroDeAcesso);
     await expect(r.insumos.salvar({ ...acucar, id: 'nao-existe' })).rejects.toThrow('Insumo não encontrado.');
   });
@@ -390,7 +390,7 @@ describe('importação de insumos', () => {
     ['Manteiga sem sal', 'Laticínios', 'kg', '1', '62,00'],
     ['Fermento', 'Secos', 'pote', '1', '8'],
   ];
-  const mapa = { colunas: { nome: 0, categoria: 1, unidade: 2, quantidadeNaEmbalagem: 3, precoPorEmbalagem: 4 }, primeiraLinha: 1 };
+  const mapa = { colunas: { nome: 0, categoria: 1, unidade: 2, precoPorEmbalagem: 4 }, primeiraLinha: 1 };
   it('a prévia não grava nada', async () => {
     const m = memoria();
     const r = criarRepositoriosLocais(m);
@@ -403,7 +403,7 @@ describe('importação de insumos', () => {
     const r = criarRepositoriosLocais(memoria());
     const semMarcar = await r.importacao.confirmar(linhas, mapa);
     expect([semMarcar.criados.length, semMarcar.atualizados.length, semMarcar.rejeitados.length]).toEqual([1, 0, 2]);
-    expect(await r.precos.obter()).toEqual({ 'acucar cristal': expect.closeTo(4.9, 9) }); // a manteiga da planilha ficou como estava
+    expect(await r.precos.obter()).toEqual({ 'acucar cristal': 24.5 }); // o preço é por unidade (a coluna de quantidade não é lida); a manteiga da planilha ficou como estava
     // importar de novo: o açúcar agora já existe (não duplica); marcando as duas linhas, atualiza as duas
     const marcadas = await r.importacao.confirmar(linhas, mapa, [2, 3]);
     expect(marcadas).toMatchObject({ criados: [], atualizados: [{ linha: 2, nome: 'Açúcar cristal' }, { linha: 3, nome: 'Manteiga sem sal' }] });

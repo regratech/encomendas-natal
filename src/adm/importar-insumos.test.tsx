@@ -4,13 +4,14 @@ import { criarRepositoriosLocais } from '@/dados/repositorios';
 import { abrirNoAdm, type Usuario } from '../../testes/estoque';
 import { criarXlsx } from '../../testes/xlsx';
 
+// As colunas da tabela da dona, com outros títulos e fora de ordem.
 const CSV = [
-  'Item;Grupo;Preço;Qtd;Un',
-  'Glucose Zeta;Confeitaria;R$ 20,00;1000;g',
-  'Manteiga sem sal;Laticínios;45,90;1;kg',
-  'Sem Preço Zeta;Outros;doze;1;kg',
-  'glucose zeta;Confeitaria;21;1000;g',
-  'Caixa Zeta;Outros;5;1;caixa',
+  'Cód;Item;Grupo;Preço;Un;Fator',
+  'MPZT001;Glucose Zeta;Confeitaria;R$ 20,00;kg;1,02',
+  'MPLT012;Manteiga sem sal;Laticínios;45,90;kg;1',
+  'MPZT003;Sem Preço Zeta;Outros;doze;kg;1',
+  'MPZT004;glucose zeta;Confeitaria;21;kg;1',
+  'MPZT005;Caixa Zeta;Outros;5;caixa;1',
 ].join('\n');
 
 const arquivoCsv = (texto = CSV, nome = 'lista.csv') => new File([texto], nome, { type: 'text/csv' });
@@ -22,31 +23,22 @@ async function mapear(u: Usuario, colunas: Record<string, string>) {
   for (const [campo, coluna] of Object.entries(colunas)) await u.selectOptions(screen.getByLabelText(campo), coluna);
 }
 const COLUNAS_DO_CSV = {
-  'Nome Do Item': 'Coluna A: Item',
-  Categoria: 'Coluna B: Grupo',
-  'Preço Por Embalagem': 'Coluna C: Preço',
-  'Quantidade Contida Na Embalagem': 'Coluna D: Qtd',
-  'Unidade De Medida': 'Coluna E: Un',
+  'Código (Opcional)': 'Coluna A: Cód',
+  Descrição: 'Coluna B: Item',
+  'Categoria (Opcional)': 'Coluna C: Grupo',
+  'Preço De Compra (Opcional)': 'Coluna D: Preço',
+  Unidade: 'Coluna E: Un',
+  'FC (Opcional)': 'Coluna F: Fator',
 };
 
 describe('ADM: Importar Planilha (dentro de Insumos)', () => {
-  it('Insumos tem o botão "Importar Planilha"; o primeiro passo diz quais colunas são necessárias', async () => {
+  it('Insumos tem o botão "Importar Planilha"; o primeiro passo diz as colunas: Código, Descrição, Categoria, Unidade, Preço De Compra e FC', async () => {
     const { u } = await abrirNoAdm('/adm/insumos');
     await u.click(await screen.findByRole('link', { name: 'Importar Planilha' }));
     expect(await screen.findByRole('heading', { name: 'Importar Planilha', level: 1 })).toBeInTheDocument();
     expect(passoAtual()).toHaveTextContent('Arquivo');
-    expect(within(screen.getByRole('list', { name: 'Colunas Necessárias' })).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
-      'Nome Do Item',
-      'Categoria',
-      'Unidade De Medida',
-      'Preço Por Embalagem',
-      'Quantidade Contida Na Embalagem',
-    ]);
-    expect(within(screen.getByRole('list', { name: 'Colunas Opcionais' })).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
-      'Subcategoria',
-      'Peso Por Embalagem Em Gramas',
-      'Quantidade Mínima Para Alerta',
-    ]);
+    expect(within(screen.getByRole('list', { name: 'Colunas Necessárias' })).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Descrição', 'Unidade']);
+    expect(within(screen.getByRole('list', { name: 'Colunas Opcionais' })).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Código', 'Categoria', 'Preço De Compra', 'FC']);
     // o menu continua em Insumos
     expect(within(screen.getAllByRole('navigation', { name: 'Áreas Da Administração' })[0]).getByRole('link', { name: 'Insumos' })).toHaveAttribute('aria-current', 'page');
   });
@@ -69,13 +61,11 @@ describe('ADM: Importar Planilha (dentro de Insumos)', () => {
     expect(await screen.findByText('lista.csv')).toBeInTheDocument();
     expect(passoAtual()).toHaveTextContent('Colunas');
     const amostra = within(screen.getByRole('table', { name: 'Primeiras Linhas Do Arquivo' }));
-    expect(amostra.getByRole('row', { name: /Glucose Zeta Confeitaria R\$ 20,00 1000 g/ })).toBeInTheDocument();
-    expect(screen.getByLabelText('Nome Do Item')).toHaveValue('');
+    expect(amostra.getByRole('row', { name: /MPZT001 Glucose Zeta Confeitaria R\$ 20,00 kg 1,02/ })).toBeInTheDocument();
+    expect(screen.getByLabelText('Descrição')).toHaveValue('');
     expect(screen.getByLabelText('Primeira Linha De Dados')).toHaveValue('2');
     await u.click(screen.getByRole('button', { name: 'Ver Prévia' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Escolha A Coluna Ou O Valor Fixo De: Nome Do Item, Categoria, Unidade De Medida, Preço Por Embalagem, Quantidade Contida Na Embalagem.',
-    );
+    expect(await screen.findByRole('alert')).toHaveTextContent('Escolha A Coluna Ou O Valor Fixo De: Descrição, Unidade.');
     await mapear(u, COLUNAS_DO_CSV);
     await u.click(screen.getByRole('button', { name: 'Ver Prévia' }));
 
@@ -90,13 +80,13 @@ describe('ADM: Importar Planilha (dentro de Insumos)', () => {
     const nova = linhaDaPrevia('Glucose Zeta');
     expect(nova).toHaveTextContent('Linha 2');
     expect(within(nova).getByText('Criar')).toBeInTheDocument();
-    expect(nova).toHaveTextContent('Confeitaria · R$ 20,00 / 1.000 g');
+    expect(nova).toHaveTextContent('MPZT001 · Confeitaria · R$ 20,00 / kg · FC 1,02');
     const existente = linhaDaPrevia('Manteiga sem sal');
     expect(within(existente).getByText('Atualizar')).toBeInTheDocument();
     expect(existente).toHaveTextContent('Já Existe No Cadastro.');
-    expect(existente).toHaveTextContent(/Muda: .*Categoria/);
+    expect(existente).toHaveTextContent(/Muda: Código, Categoria, Preço De Compra, FC\./);
     expect(within(existente).getByRole('checkbox', { name: 'Atualizar: Manteiga sem sal' })).not.toBeChecked();
-    expect(linhaDaPrevia('Sem Preço Zeta')).toHaveTextContent('Preço Por Embalagem: "doze" Não É Um Número.');
+    expect(linhaDaPrevia('Sem Preço Zeta')).toHaveTextContent('Preço De Compra: "doze" Não É Um Número.');
     expect(within(linhaDaPrevia('Sem Preço Zeta')).getByText('Rejeitar')).toBeInTheDocument();
     expect(linhaDaPrevia('glucose zeta')).toHaveTextContent('Nome Repetido No Arquivo (Já Está Na Linha 2).');
     expect(linhaDaPrevia('Caixa Zeta')).toHaveTextContent('Unidade Desconhecida: "caixa" (Use g, kg, ml, L Ou und).');
@@ -121,21 +111,23 @@ describe('ADM: Importar Planilha (dentro de Insumos)', () => {
     expect(rejeitados.getByText('Manteiga sem sal').closest('li')).toHaveTextContent('Já Existe No Cadastro E Não Foi Marcado Para Atualizar.');
 
     const depois = await repos.insumos.listar();
-    expect(depois.find((i) => i.nome === 'Glucose Zeta')).toMatchObject({ categoria: 'Confeitaria', unidade: 'g', precoPorEmbalagem: 20, quantidadeNaEmbalagem: 1000, saldo: 0 });
+    expect(depois.find((i) => i.nome === 'Glucose Zeta')).toMatchObject({ codigo: 'MPZT001', categoria: 'Confeitaria', unidade: 'kg', precoPorEmbalagem: 20, quantidadeNaEmbalagem: 1, fc: 1.02, precoDefinido: true, saldo: 0 });
     expect(depois.find((i) => i.id === manteigaAntes.id)).toEqual(manteigaAntes);
     expect(depois.some((i) => /Zeta/.test(i.nome) && i.nome !== 'Glucose Zeta')).toBe(false);
 
-    // dali, "Ver Insumos" mostra o item criado
+    // dali, "Ver Insumos" mostra o item criado, com as contas da tabela
     await u.click(screen.getByRole('link', { name: 'Ver Insumos' }));
-    await u.type(await screen.findByRole('searchbox', { name: 'Buscar Insumo' }), 'glucose');
-    expect(await screen.findByText('Glucose Zeta')).toBeInTheDocument();
+    await u.type(await screen.findByRole('searchbox', { name: 'Buscar Por Nome Ou Código' }), 'mpzt001');
+    const linha = (await screen.findByRole('button', { name: 'Glucose Zeta' })).closest('tr') as HTMLElement;
+    expect(linha).toHaveTextContent('98%');
+    expect(linha).toHaveTextContent('R$ 20,40');
   });
 
   it('atualizar um item que já existe só acontece quando a linha é marcada', async () => {
     const repos = criarRepositoriosLocais(localStorage);
     const antes = (await repos.insumos.listar()).find((i) => i.nome.toLowerCase() === 'manteiga sem sal')!;
     const { u } = await abrirNoAdm('/adm/insumos/importar', repos);
-    await enviar(u, arquivoCsv('Item;Grupo;Preço;Qtd;Un\nManteiga sem sal;Laticínios;45,90;1;kg\n'));
+    await enviar(u, arquivoCsv('Cód;Item;Grupo;Preço;Un;Fator\nMPLT012;Manteiga sem sal;Laticínios;45,90;kg;1\n'));
     await screen.findByText('lista.csv');
     await mapear(u, COLUNAS_DO_CSV);
     await u.click(screen.getByRole('button', { name: 'Ver Prévia' }));
@@ -150,58 +142,61 @@ describe('ADM: Importar Planilha (dentro de Insumos)', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('Importação Concluída.');
     expect(within(screen.getByRole('list', { name: 'Atualizados' })).getByText(antes.nome)).toBeInTheDocument();
     expect(screen.getByText('Rejeitados', { selector: 'dt' }).nextElementSibling).toHaveTextContent('0');
-    expect((await repos.insumos.listar()).find((i) => i.id === antes.id)).toMatchObject({ categoria: 'Laticínios', precoPorEmbalagem: 45.9, precoDefinido: true, saldo: antes.saldo });
+    expect((await repos.insumos.listar()).find((i) => i.id === antes.id)).toMatchObject({ codigo: 'MPLT012', fc: 1, categoria: 'Laticínios', precoPorEmbalagem: 45.9, precoDefinido: true, saldo: antes.saldo });
   });
 
-  it('.xlsx com título em cima e sem as colunas de unidade e quantidade: escolhe-se a aba, a primeira linha de dados e um valor fixo', async () => {
+  it('.xlsx com título em cima e sem a coluna de unidade: escolhe-se a aba, a primeira linha de dados e um valor fixo; sem preço, o item entra "Sem Preço"', async () => {
     const repos = criarRepositoriosLocais(localStorage);
     const { u } = await abrirNoAdm('/adm/insumos/importar', repos);
     await enviar(
       u,
       criarXlsx([
         { nome: 'Capa', linhas: [['Lista De Precificação']] },
-        { nome: 'Itens', linhas: [['Lista De Precificação'], ['Produto', 'Setor', 'Custo'], ['Glucose Zeta', 'Confeitaria', 20], ['Fondant Zeta', 'Confeitaria', 35.5]] },
+        { nome: 'Itens', linhas: [['Lista De Precificação'], ['Produto', 'Setor', 'Custo'], ['Glucose Zeta', 'Confeitaria', 20], ['Fondant Zeta', 'Confeitaria', null]] },
       ]),
     );
     expect(await screen.findByText('lista.xlsx')).toBeInTheDocument();
     await u.selectOptions(screen.getByLabelText('Aba Da Planilha'), 'Itens');
     await u.clear(screen.getByLabelText('Primeira Linha De Dados'));
     await u.type(screen.getByLabelText('Primeira Linha De Dados'), '3');
-    await mapear(u, { 'Nome Do Item': 'Coluna A: Produto', Categoria: 'Coluna B: Setor', 'Preço Por Embalagem': 'Coluna C: Custo' });
-    await u.selectOptions(screen.getByLabelText('Unidade De Medida'), 'Valor Fixo');
-    await u.selectOptions(screen.getByRole('combobox', { name: 'Valor Fixo: Unidade De Medida' }), 'kg');
-    await u.selectOptions(screen.getByLabelText('Quantidade Contida Na Embalagem'), 'Valor Fixo');
+    await mapear(u, { Descrição: 'Coluna A: Produto', 'Categoria (Opcional)': 'Coluna B: Setor', 'Preço De Compra (Opcional)': 'Coluna C: Custo' });
+    await u.selectOptions(screen.getByLabelText('Unidade'), 'Valor Fixo');
     // valor fixo escolhido mas vazio ainda não serve
     await u.click(screen.getByRole('button', { name: 'Ver Prévia' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Escolha A Coluna Ou O Valor Fixo De: Quantidade Contida Na Embalagem.');
-    await u.type(screen.getByRole('textbox', { name: 'Valor Fixo: Quantidade Contida Na Embalagem' }), '1');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Escolha A Coluna Ou O Valor Fixo De: Unidade.');
+    await u.selectOptions(screen.getByRole('combobox', { name: 'Valor Fixo: Unidade' }), 'kg');
     await u.click(screen.getByRole('button', { name: 'Ver Prévia' }));
 
     await screen.findByRole('list', { name: 'Prévia Da Importação' });
     expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.getByText('Criar', { selector: 'dt' }).nextElementSibling).toHaveTextContent('2');
+    expect(linhaDaPrevia('Glucose Zeta')).toHaveTextContent('Confeitaria · R$ 20,00 / kg · Sem FC');
     expect(linhaDaPrevia('Fondant Zeta')).toHaveTextContent('Linha 4');
-    expect(linhaDaPrevia('Fondant Zeta')).toHaveTextContent('Confeitaria · R$ 35,50 / 1 kg');
+    expect(linhaDaPrevia('Fondant Zeta')).toHaveTextContent('Confeitaria · Sem Preço, Por kg · Sem FC');
 
     // dá para voltar às colunas sem perder as escolhas
     await u.click(screen.getByRole('button', { name: 'Voltar Às Colunas' }));
-    expect(screen.getByLabelText('Nome Do Item')).toHaveDisplayValue('Coluna A: Produto');
+    expect(screen.getByLabelText('Descrição')).toHaveDisplayValue('Coluna A: Produto');
     await u.click(screen.getByRole('button', { name: 'Ver Prévia' }));
     await u.click(await screen.findByRole('button', { name: 'Confirmar Importação' }));
     expect(await screen.findByRole('status')).toHaveTextContent('Importação Concluída.');
     expect(screen.getByText('Criados', { selector: 'dt' }).nextElementSibling).toHaveTextContent('2');
-    expect((await repos.insumos.listar()).find((i) => i.nome === 'Fondant Zeta')).toMatchObject({ unidade: 'kg', precoPorEmbalagem: 35.5, quantidadeNaEmbalagem: 1 });
+    const insumos = await repos.insumos.listar();
+    expect(insumos.find((i) => i.nome === 'Glucose Zeta')).toMatchObject({ unidade: 'kg', precoPorEmbalagem: 20, quantidadeNaEmbalagem: 1, precoDefinido: true });
+    expect(insumos.find((i) => i.nome === 'Fondant Zeta')).toMatchObject({ unidade: 'kg', semPreco: true, precoDefinido: false });
   });
 
   it('a coluna com o mesmo nome do campo já vem escolhida; falha ao confirmar avisa e nada muda de passo', async () => {
     const repos = criarRepositoriosLocais(localStorage);
     repos.importacao.confirmar = () => Promise.reject(new Error('sem conexão'));
     const { u } = await abrirNoAdm('/adm/insumos/importar', repos);
-    await enviar(u, arquivoCsv('Nome Do Item;Categoria;Unidade De Medida;Preço Por Embalagem;Quantidade Contida Na Embalagem\nGlucose Zeta;Confeitaria;g;20;1000\n'));
+    await enviar(u, arquivoCsv('Código;Descrição;Categoria;Unidade;Preço De Compra;FC\nMPZT001;Glucose Zeta;Confeitaria;kg;20;1,02\n'));
     await screen.findByText('lista.csv');
-    expect(screen.getByLabelText('Nome Do Item')).toHaveDisplayValue('Coluna A: Nome Do Item');
-    expect(screen.getByLabelText('Quantidade Contida Na Embalagem')).toHaveDisplayValue('Coluna E: Quantidade Contida Na Embalagem');
-    expect(screen.getByLabelText('Subcategoria (Opcional)')).toHaveDisplayValue('Não Importar');
+    expect(screen.getByLabelText('Código (Opcional)')).toHaveDisplayValue('Coluna A: Código');
+    expect(screen.getByLabelText('Descrição')).toHaveDisplayValue('Coluna B: Descrição');
+    expect(screen.getByLabelText('Unidade')).toHaveDisplayValue('Coluna D: Unidade');
+    expect(screen.getByLabelText('Preço De Compra (Opcional)')).toHaveDisplayValue('Coluna E: Preço De Compra');
+    expect(screen.getByLabelText('FC (Opcional)')).toHaveDisplayValue('Coluna F: FC');
     await u.click(screen.getByRole('button', { name: 'Ver Prévia' }));
     await u.click(await screen.findByRole('button', { name: 'Confirmar Importação' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Não Foi Possível Importar.');

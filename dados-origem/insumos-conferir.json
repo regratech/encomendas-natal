@@ -1,0 +1,1274 @@
+{
+ "problemas": [
+  {
+   "linha": 1,
+   "codigo": "MPAG001",
+   "nome": "Água",
+   "categoria": null,
+   "subcategoria": null,
+   "unidade": "L",
+   "embalagem": null,
+   "fc": 1,
+   "problema": "sem categoria"
+  },
+  {
+   "linha": 97,
+   "codigo": "MPBN099",
+   "nome": "Licor de Cereja 720ml",
+   "categoria": "BEBIDAS ALC",
+   "subcategoria": null,
+   "unidade": "und",
+   "embalagem": null,
+   "fc": null,
+   "problema": "FC null"
+  },
+  {
+   "linha": 98,
+   "codigo": "MPBN100",
+   "nome": "Vodka Grey Groose 750ml",
+   "categoria": "BEBIDAS ALC",
+   "subcategoria": null,
+   "unidade": "und",
+   "embalagem": null,
+   "fc": null,
+   "problema": "FC null"
+  },
+  {
+   "linha": 99,
+   "codigo": "MPBN101",
+   "nome": "Gin Bulldog 750ml",
+   "categoria": "BEBIDAS ALC",
+   "subcategoria": null,
+   "unidade": "und",
+   "embalagem": null,
+   "fc": null,
+   "problema": "FC null"
+  },
+  {
+   "linha": 100,
+   "codigo": "MPBN103",
+   "nome": "Xarope Monim de Cereja 720ml",
+   "categoria": "BEBIDAS ALC",
+   "subcategoria": null,
+   "unidade": "und",
+   "embalagem": null,
+   "fc": null,
+   "problema": "FC null"
+  },
+  {
+   "linha": 188,
+   "codigo": "MPBN102",
+   "nome": "Suco Cramberry 1L",
+   "categoria": "BEBIDAS NÃO ALC",
+   "subcategoria": null,
+   "unidade": "L",
+   "embalagem": null,
+   "fc": null,
+   "problema": "FC null"
+  },
+  {
+   "linha": 189,
+   "codigo": "MPBN104",
+   "nome": "Suco de Manga 5L",
+   "categoria": "BEBIDAS NÃO ALC",
+   "subcategoria": null,
+   "unidade": "und",
+   "embalagem": null,
+   "fc": null,
+   "problema": "FC null"
+  },
+  {
+   "linha": 190,
+   "codigo": "MPBN107",
+   "nome": "Schweppes Ginger Ale 220ml",
+   "categoria": "BEBIDAS NÃO ALC",
+   "subcategoria": null,
+   "unidade": "und",
+   "embalagem": null,
+   "fc": null,
+   "problema": "FC null"
+  },
+  {
+   "linha": 206,
+   "codigo": "MPBN105",
+   "nome": "Gelo Escama",
+   "categoria": "BEBIDAS NÃO ALC CONGELADA",
+   "subcategoria": null,
+   "unidade": "und",
+   "embalagem": "Pacote",
+   "fc": null,
+   "problema": "FC null"
+  },
+  {
+   "linha": 607,
+   "codigo": "MPHF104",
+   "nome": "Coco in natura",
+   "categoria": "HORTIFRUTI",
+   "subcategoria": null,
+   "unidade": "kg",
+   "embalagem": null,
+   "fc": 0,
+   "problema": "FC 0"
+  },
+  {
+   "linha": 735,
+   "codigo": "MPBN106",
+   "nome": "Iogurte Vegano de Coco",
+   "categoria": "LATICÍNEOS",
+   "subcategoria": null,
+   "unidade": "L",
+   "embalagem": null,
+   "fc": null,
+   "problema": "FC null"
+  },
+  {
+   "linha": 3367,
+   "codigo": null,
+   "nome": "18º - Strogonoff de Carne 200g",
+   "categoria": null,
+   "subcategoria": null,
+   "unidade": "und",
+   "embalagem": null,
+   "fc": 1,
+   "problema": "sem categoria"
+  },
+  {
+   "linha": 3368,
+   "codigo": null,
+   "nome": "18º - Mix de Cogumelos 120g",
+   "categoria": null,
+   "subcategoria": null,
+   "unidade": "und",
+   "embalagem": null,
+   "fc": 1,
+   "problema": "sem categoria"
+  },
+  {
+   "linha": 3369,
+   "codigo": null,
+   "nome": "18º - Mandioca com Manteiga de Ervas 100g",
+   "categoria": null,
+   "subcategoria": null,
+   "unidade": "und",
+   "embalagem": null,
+   "fc": 1,
+   "problema": "sem categoria"
+  },
+  {
+   "linha": 3370,
+   "codigo": null,
+   "nome": "18º - Ragu de Cupim 100g",
+   "categoria": null,
+   "subcategoria": null,
+   "unidade": "und",
+   "embalagem": null,
+   "fc": 1,
+   "problema": "sem categoria"
+  },
+  {
+   "linha": 3371,
+   "codigo": null,
+   "nome": "18º - Hamburguer Bovino 120g",
+   "categoria": null,
+   "subcategoria": null,
+   "unidade": "und",
+   "embalagem": null,
+   "fc": 1,
+   "problema": "sem categoria"
+  },
+  {
+   "linha": 3372,
+   "codigo": null,
+   "nome": "18º - Feijão Preto Cozido 120g",
+   "categoria": null,
+   "subcategoria": null,
+   "unidade": "und",
+   "embalagem": null,
+   "fc": 1,
+   "problema": "sem categoria"
+  }
+ ],
+ "nomesRepetidos": [
+  [
+   {
+    "linha": 27,
+    "codigo": "MPAV014",
+    "nome": "Frango Desfiado",
+    "categoria": "AVES",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   },
+   {
+    "linha": 3256,
+    "codigo": "SMPA012",
+    "nome": "Frango Desfiado",
+    "categoria": "AVES",
+    "subcategoria": "PROTEÍNAS AVES",
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   }
+  ],
+  [
+   {
+    "linha": 227,
+    "codigo": "MPBV020",
+    "nome": "Bife ancho 200g",
+    "categoria": "BOVINO",
+    "subcategoria": null,
+    "unidade": "und",
+    "embalagem": null,
+    "fc": 1.1
+   },
+   {
+    "linha": 3271,
+    "codigo": "SMPB013",
+    "nome": "Bife ancho 200g",
+    "categoria": "BOVINO",
+    "subcategoria": "PROTEÍNAS BOVINAS",
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   }
+  ],
+  [
+   {
+    "linha": 441,
+    "codigo": "MPIP016",
+    "nome": "Manteiga de Cacau",
+    "categoria": "ESPECIAIS",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   },
+   {
+    "linha": 3120,
+    "codigo": "SMCF078",
+    "nome": "Manteiga de cacau",
+    "categoria": "CONFEITARIA",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   }
+  ],
+  [
+   {
+    "linha": 588,
+    "codigo": "MPHF083",
+    "nome": "Sálvia",
+    "categoria": "HORTIFRUTI",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1.5
+   },
+   {
+    "linha": 653,
+    "codigo": "MPHF153",
+    "nome": "Salvia",
+    "categoria": "HORTIFRUTI",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1.1
+   }
+  ],
+  [
+   {
+    "linha": 720,
+    "codigo": "MPHF222",
+    "nome": "Morango Picado",
+    "categoria": "HORTIFRUTI",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   },
+   {
+    "linha": 724,
+    "codigo": "MPHF226",
+    "nome": "Morango Picado",
+    "categoria": "HORTIFRUTI",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   }
+  ],
+  [
+   {
+    "linha": 782,
+    "codigo": "MPLT074",
+    "nome": "Rosbife",
+    "categoria": "LATICÍNEOS",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   },
+   {
+    "linha": 3259,
+    "codigo": "SMPB001",
+    "nome": "Rosbife",
+    "categoria": "BOVINO",
+    "subcategoria": "PROTEÍNAS BOVINAS",
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   }
+  ],
+  [
+   {
+    "linha": 883,
+    "codigo": "MPLT015",
+    "nome": "Massa de rolinho primavera",
+    "categoria": "MASSA BASE",
+    "subcategoria": null,
+    "unidade": "und",
+    "embalagem": null,
+    "fc": 1
+   },
+   {
+    "linha": 3122,
+    "codigo": "SMCF080",
+    "nome": "Massa de rolinho primavera",
+    "categoria": "CONFEITARIA",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   }
+  ],
+  [
+   {
+    "linha": 884,
+    "codigo": "MPLT016",
+    "nome": "Massa filo",
+    "categoria": "MASSA BASE",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   },
+   {
+    "linha": 3060,
+    "codigo": "SMCF018",
+    "nome": "Massa Filo",
+    "categoria": "CONFEITARIA",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   }
+  ],
+  [
+   {
+    "linha": 885,
+    "codigo": "MPLT017",
+    "nome": "Massa Folhada",
+    "categoria": "MASSA BASE",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   },
+   {
+    "linha": 3061,
+    "codigo": "SMCF019",
+    "nome": "Massa Folhada",
+    "categoria": "CONFEITARIA",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   }
+  ],
+  [
+   {
+    "linha": 1007,
+    "codigo": "MPPN041",
+    "nome": "Quiche de alho poró",
+    "categoria": "PANIFICAÇÃO",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   },
+   {
+    "linha": 1091,
+    "codigo": "MPCG074",
+    "nome": "Quiche de Alho Poro",
+    "categoria": "QUICHES / TORTAS",
+    "subcategoria": null,
+    "unidade": "und",
+    "embalagem": null,
+    "fc": 1
+   }
+  ],
+  [
+   {
+    "linha": 1065,
+    "codigo": "MPPX021",
+    "nome": "Salmão defumado",
+    "categoria": "PEIXES / FRUTOS DO MAR",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   },
+   {
+    "linha": 3308,
+    "codigo": "SMPP015",
+    "nome": "Salmão Defumado",
+    "categoria": "PEIXES / FRUTOS DO MAR",
+    "subcategoria": "PROTEÍNAS PEIXES",
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   }
+  ],
+  [
+   {
+    "linha": 1241,
+    "codigo": "MPDG147",
+    "nome": "Sal de cura",
+    "categoria": "SECOS",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   },
+   {
+    "linha": 1567,
+    "codigo": "MPDG508",
+    "nome": "Sal de Cura",
+    "categoria": "SECOS",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   }
+  ],
+  [
+   {
+    "linha": 1308,
+    "codigo": "MPDG218",
+    "nome": "Goiabada cremosa",
+    "categoria": "SECOS",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   },
+   {
+    "linha": 3129,
+    "codigo": "SMCF087",
+    "nome": "Goiabada cremosa",
+    "categoria": "CONFEITARIA",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   }
+  ],
+  [
+   {
+    "linha": 1375,
+    "codigo": "MPDG291",
+    "nome": "Carne de jaca",
+    "categoria": "SECOS",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   },
+   {
+    "linha": 3349,
+    "codigo": "SMVG001",
+    "nome": "Carne De Jaca",
+    "categoria": "VEG",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   }
+  ],
+  [
+   {
+    "linha": 1499,
+    "codigo": "MPDG436",
+    "nome": "Massa De Gelatina",
+    "categoria": "SECOS",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   },
+   {
+    "linha": 3001,
+    "codigo": "SMCF000",
+    "nome": "Massa de gelatina",
+    "categoria": "CONFEITARIA",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   }
+  ],
+  [
+   {
+    "linha": 1571,
+    "codigo": "MPDG512",
+    "nome": "Torrada Tradicional 142g",
+    "categoria": "SECOS",
+    "subcategoria": null,
+    "unidade": "und",
+    "embalagem": "Pacote",
+    "fc": 1
+   },
+   {
+    "linha": 1572,
+    "codigo": "MPDG513",
+    "nome": "Torrada Tradicional 142g",
+    "categoria": "SECOS",
+    "subcategoria": null,
+    "unidade": "und",
+    "embalagem": "Pacote",
+    "fc": 1
+   }
+  ],
+  [
+   {
+    "linha": 1596,
+    "codigo": "MPHF033",
+    "nome": "Coco em fita",
+    "categoria": "SECOS",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1.2
+   },
+   {
+    "linha": 3043,
+    "codigo": "SMCF001",
+    "nome": "Coco Em Fita",
+    "categoria": "CONFEITARIA",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   }
+  ],
+  [
+   {
+    "linha": 1702,
+    "codigo": "MPSV001",
+    "nome": "Sorbet de maracujá",
+    "categoria": "SORVETES",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   },
+   {
+    "linha": 3138,
+    "codigo": "SMCF096",
+    "nome": "Sorbet de maracuja",
+    "categoria": "CONFEITARIA",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   }
+  ],
+  [
+   {
+    "linha": 3048,
+    "codigo": "SMCF006",
+    "nome": "Espuma De Iogurte",
+    "categoria": "CONFEITARIA",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   },
+   {
+    "linha": 3160,
+    "codigo": "SMES002",
+    "nome": "Espuma De Iogurte",
+    "categoria": "ESPUMAS",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   }
+  ],
+  [
+   {
+    "linha": 3204,
+    "codigo": "SMMC031",
+    "nome": "Molho Caesar",
+    "categoria": "MOLHOS, CREMES E CALDOS",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   },
+   {
+    "linha": 3214,
+    "codigo": "SMMC043",
+    "nome": "Molho Caesar",
+    "categoria": "MOLHOS, CREMES E CALDOS",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   }
+  ]
+ ],
+ "codigosRepetidos": [
+  [
+   {
+    "linha": 29,
+    "codigo": "MPAV016",
+    "nome": "Pato Inteiro",
+    "categoria": "AVES",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1.13
+   },
+   {
+    "linha": 30,
+    "codigo": "MPAV016",
+    "nome": "Ovo Caipira",
+    "categoria": "AVES",
+    "subcategoria": null,
+    "unidade": "und",
+    "embalagem": null,
+    "fc": 1.13
+   }
+  ],
+  [
+   {
+    "linha": 203,
+    "codigo": "MPHF186",
+    "nome": "Suco da Laranja Pêra",
+    "categoria": "BEBIDAS NÃO ALC",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   },
+   {
+    "linha": 204,
+    "codigo": "MPHF186",
+    "nome": "Curaçao Blue",
+    "categoria": "BEBIDAS NÃO ALC",
+    "subcategoria": null,
+    "unidade": "L",
+    "embalagem": null,
+    "fc": 1
+   }
+  ],
+  [
+   {
+    "linha": 250,
+    "codigo": "MPDG368",
+    "nome": "Baby Beef Seleção Medalhão 180g (Wessel)",
+    "categoria": "BOVINO",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   },
+   {
+    "linha": 1437,
+    "codigo": "MPDG368",
+    "nome": "Folha de algas marinhas (PCT C/10 FOLHAS)",
+    "categoria": "SECOS",
+    "subcategoria": null,
+    "unidade": "und",
+    "embalagem": null,
+    "fc": 1
+   }
+  ],
+  [
+   {
+    "linha": 251,
+    "codigo": "MPDG369",
+    "nome": "Bife Ancho Seleção 200g (Wessel)",
+    "categoria": "BOVINO",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   },
+   {
+    "linha": 1438,
+    "codigo": "MPDG369",
+    "nome": "Batata chips original",
+    "categoria": "SECOS",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   }
+  ],
+  [
+   {
+    "linha": 252,
+    "codigo": "MPDG370",
+    "nome": "Bife Chorizo Seleção 200g (Wessel)",
+    "categoria": "BOVINO",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   },
+   {
+    "linha": 1439,
+    "codigo": "MPDG370",
+    "nome": "Batata chips lisa",
+    "categoria": "SECOS",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   }
+  ],
+  [
+   {
+    "linha": 253,
+    "codigo": "MPDG371",
+    "nome": "Filé Mignon Seleção Medalhão 180g (Wessel)",
+    "categoria": "BOVINO",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   },
+   {
+    "linha": 1440,
+    "codigo": "MPDG371",
+    "nome": "Doritos coloridos",
+    "categoria": "SECOS",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   }
+  ],
+  [
+   {
+    "linha": 254,
+    "codigo": "MPDG372",
+    "nome": "Ojo de Bfe 200g (Wessel)",
+    "categoria": "BOVINO",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   },
+   {
+    "linha": 1441,
+    "codigo": "MPDG372",
+    "nome": "Nestilly Professional 35%",
+    "categoria": "SECOS",
+    "subcategoria": null,
+    "unidade": "L",
+    "embalagem": null,
+    "fc": 1
+   }
+  ],
+  [
+   {
+    "linha": 255,
+    "codigo": "MPDG373",
+    "nome": "Shouder Steak Origem 180g (Wessel)",
+    "categoria": "BOVINO",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   },
+   {
+    "linha": 1442,
+    "codigo": "MPDG373",
+    "nome": "Café pilão",
+    "categoria": "SECOS",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   }
+  ],
+  [
+   {
+    "linha": 256,
+    "codigo": "MPDG374",
+    "nome": "Prime Steak Origem (Wessel)",
+    "categoria": "BOVINO",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   },
+   {
+    "linha": 1443,
+    "codigo": "MPDG374",
+    "nome": "Batata palha Go Mama",
+    "categoria": "SECOS",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   }
+  ],
+  [
+   {
+    "linha": 257,
+    "codigo": "MPDG375",
+    "nome": "Isca de Picanha",
+    "categoria": "BOVINO",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   },
+   {
+    "linha": 1444,
+    "codigo": "MPDG375",
+    "nome": "Arroz cateto",
+    "categoria": "SECOS",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   }
+  ],
+  [
+   {
+    "linha": 258,
+    "codigo": "MPDG376",
+    "nome": "Bife Chorizo Seleção 150g Resfriado",
+    "categoria": "BOVINO",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   },
+   {
+    "linha": 1445,
+    "codigo": "MPDG376",
+    "nome": "Granulado Meio Amargo Flakes Premium",
+    "categoria": "SECOS",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   }
+  ],
+  [
+   {
+    "linha": 259,
+    "codigo": "MPDG377",
+    "nome": "Shoulder Steak Origem 150g Resfriado",
+    "categoria": "BOVINO",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   },
+   {
+    "linha": 1446,
+    "codigo": "MPDG377",
+    "nome": "Molho tarê",
+    "categoria": "SECOS",
+    "subcategoria": null,
+    "unidade": "L",
+    "embalagem": null,
+    "fc": 1
+   }
+  ],
+  [
+   {
+    "linha": 455,
+    "codigo": "MPLT062",
+    "nome": "Base de Macaron Rosa",
+    "categoria": "ESPECIAIS",
+    "subcategoria": null,
+    "unidade": "und",
+    "embalagem": null,
+    "fc": 1
+   },
+   {
+    "linha": 775,
+    "codigo": "MPLT062",
+    "nome": "Mussarela burrata",
+    "categoria": "LATICÍNEOS",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   }
+  ],
+  [
+   {
+    "linha": 689,
+    "codigo": "MPHF191",
+    "nome": "Abobrinha Brasileira",
+    "categoria": "HORTIFRUTI",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   },
+   {
+    "linha": 690,
+    "codigo": "MPHF191",
+    "nome": "Acelga",
+    "categoria": "HORTIFRUTI",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   }
+  ],
+  [
+   {
+    "linha": 785,
+    "codigo": "MPLT077",
+    "nome": "Queijo Burrata 80g (mini)",
+    "categoria": "LATICÍNEOS",
+    "subcategoria": null,
+    "unidade": "und",
+    "embalagem": null,
+    "fc": 1
+   },
+   {
+    "linha": 793,
+    "codigo": "MPLT077",
+    "nome": "Queijo Burrata 100g",
+    "categoria": "LATICÍNEOS",
+    "subcategoria": null,
+    "unidade": "und",
+    "embalagem": null,
+    "fc": 1
+   }
+  ],
+  [
+   {
+    "linha": 786,
+    "codigo": "MPLT078",
+    "nome": "Queijo Roquefort",
+    "categoria": "LATICÍNEOS",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   },
+   {
+    "linha": 794,
+    "codigo": "MPLT078",
+    "nome": "Ricota Vegana",
+    "categoria": "LATICÍNEOS",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   }
+  ],
+  [
+   {
+    "linha": 895,
+    "codigo": "MPCG036",
+    "nome": "Sorrentini Carbonara",
+    "categoria": "MASSAS",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   },
+   {
+    "linha": 896,
+    "codigo": "MPCG036",
+    "nome": "Sorrentini Linguiça Defumada",
+    "categoria": "MASSAS",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   }
+  ],
+  [
+   {
+    "linha": 916,
+    "codigo": "MPCG168",
+    "nome": "Gnocchi de Abóbora",
+    "categoria": "MASSAS",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   },
+   {
+    "linha": 1676,
+    "codigo": "MPCG168",
+    "nome": "Mini-Croque Monsieur de Peito de Peru e Queijo",
+    "categoria": "SNACKS",
+    "subcategoria": null,
+    "unidade": "und",
+    "embalagem": null,
+    "fc": 1
+   }
+  ],
+  [
+   {
+    "linha": 1093,
+    "codigo": "MPCG126",
+    "nome": "Mini torta de ricota com espinafre",
+    "categoria": "QUICHES / TORTAS",
+    "subcategoria": null,
+    "unidade": "und",
+    "embalagem": null,
+    "fc": 1
+   },
+   {
+    "linha": 1094,
+    "codigo": "MPCG126",
+    "nome": "Torta de Ricota com Espinafre 25cm",
+    "categoria": "QUICHES / TORTAS",
+    "subcategoria": null,
+    "unidade": "und",
+    "embalagem": null,
+    "fc": 1
+   }
+  ],
+  [
+   {
+    "linha": 1107,
+    "codigo": "MPCG243",
+    "nome": "Quiche de Mignon com Cream Cheese (1,6 KG)",
+    "categoria": "QUICHES / TORTAS",
+    "subcategoria": null,
+    "unidade": "und",
+    "embalagem": null,
+    "fc": 1
+   },
+   {
+    "linha": 1700,
+    "codigo": "MPCG243",
+    "nome": "Empanadita de Calabresa com Mussarela",
+    "categoria": "SNACKS",
+    "subcategoria": null,
+    "unidade": "und",
+    "embalagem": null,
+    "fc": 1
+   }
+  ],
+  [
+   {
+    "linha": 1108,
+    "codigo": "MPCG244",
+    "nome": "Torta de Bacalhau (1,6KG)",
+    "categoria": "QUICHES / TORTAS",
+    "subcategoria": null,
+    "unidade": "und",
+    "embalagem": null,
+    "fc": 1
+   },
+   {
+    "linha": 1701,
+    "codigo": "MPCG244",
+    "nome": "Quiche Vegana de Alho Poró",
+    "categoria": "SNACKS",
+    "subcategoria": null,
+    "unidade": "und",
+    "embalagem": null,
+    "fc": 1
+   }
+  ],
+  [
+   {
+    "linha": 1618,
+    "codigo": "MPCG174",
+    "nome": "Mini Coxinha de Jaca 20g a 30g",
+    "categoria": "SNACK/SGLUTEN/VEG/SLAC",
+    "subcategoria": null,
+    "unidade": "und",
+    "embalagem": null,
+    "fc": 1
+   },
+   {
+    "linha": 1682,
+    "codigo": "MPCG174",
+    "nome": "MIni Pizza de Presunto e Queijo",
+    "categoria": "SNACKS",
+    "subcategoria": null,
+    "unidade": "und",
+    "embalagem": null,
+    "fc": 1
+   }
+  ],
+  [
+   {
+    "linha": 1705,
+    "codigo": "MPSV004",
+    "nome": "Sorvete de doce de leite",
+    "categoria": "SORVETES",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   },
+   {
+    "linha": 1706,
+    "codigo": "MPSV004",
+    "nome": "Sorvete de Creme",
+    "categoria": "SORVETES",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   }
+  ],
+  [
+   {
+    "linha": 3020,
+    "codigo": "SMAP006",
+    "nome": "Legumes Braseados",
+    "categoria": "ACOMPANHAMENTOS",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   },
+   {
+    "linha": 3033,
+    "codigo": "SMAP006",
+    "nome": "Babaganush",
+    "categoria": "ANTEPASTOS",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   }
+  ],
+  [
+   {
+    "linha": 3025,
+    "codigo": "SMAP011",
+    "nome": "Pure de Alho Poró",
+    "categoria": "ACOMPANHAMENTOS",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   },
+   {
+    "linha": 3151,
+    "codigo": "SMAP011",
+    "nome": "Pão de Queijo Frito",
+    "categoria": "ENTRADAS",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   }
+  ],
+  [
+   {
+    "linha": 3027,
+    "codigo": "SMAP013",
+    "nome": "Falafel",
+    "categoria": "ACOMPANHAMENTOS",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   },
+   {
+    "linha": 3152,
+    "codigo": "SMAP013",
+    "nome": "Arancini de Mussarela",
+    "categoria": "ENTRADAS",
+    "subcategoria": null,
+    "unidade": "und",
+    "embalagem": null,
+    "fc": 1
+   }
+  ],
+  [
+   {
+    "linha": 3153,
+    "codigo": "SMSK001",
+    "nome": "Croqueta de Jamón",
+    "categoria": "ENTRADAS",
+    "subcategoria": null,
+    "unidade": "und",
+    "embalagem": null,
+    "fc": 1
+   },
+   {
+    "linha": 3154,
+    "codigo": "SMSK001",
+    "nome": "Croqueta de Costela",
+    "categoria": "ENTRADAS",
+    "subcategoria": null,
+    "unidade": "und",
+    "embalagem": null,
+    "fc": 1
+   }
+  ],
+  [
+   {
+    "linha": 3178,
+    "codigo": "SMMC028",
+    "nome": "Dreessing de Frutas Vermelhas com Frutas Inteiras",
+    "categoria": "MOLHOS, CREMES E CALDOS",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   },
+   {
+    "linha": 3201,
+    "codigo": "SMMC028",
+    "nome": "Molho de tangerina",
+    "categoria": "MOLHOS, CREMES E CALDOS",
+    "subcategoria": null,
+    "unidade": "kg",
+    "embalagem": null,
+    "fc": 1
+   }
+  ],
+  [
+   {
+    "linha": 3288,
+    "codigo": "SMPB033",
+    "nome": "18º - Bife de Contra-filé 90g",
+    "categoria": "BOVINO",
+    "subcategoria": "PROTEÍNAS BOVINAS",
+    "unidade": "und",
+    "embalagem": null,
+    "fc": 1
+   },
+   {
+    "linha": 3293,
+    "codigo": "SMPB033",
+    "nome": "Bife de Contra-filé 180g",
+    "categoria": "BOVINO",
+    "subcategoria": "PROTEÍNAS BOVINAS",
+    "unidade": "und",
+    "embalagem": null,
+    "fc": 1
+   }
+  ]
+ ],
+ "deFora": 239
+}

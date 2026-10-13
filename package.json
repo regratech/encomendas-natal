@@ -10,6 +10,7 @@
     "tipos": "tsc --noEmit",
     "semente": "node scripts/extrair-semente.mjs",
     "ligar": "node scripts/ligar-preparos.mjs",
+    "insumos": "tsx scripts/registrar-insumos.ts",
     "start": "tsx server/index.ts"
   },
   "dependencies": {

@@ -74,18 +74,18 @@ describe('validação do insumo', () => {
     expect(validarInsumo(dados, [farinha])).toEqual([]);
     expect(validarInsumo({ ...dados, precoPorEmbalagem: 0 })).toEqual([]); // preço zero pode
   });
-  it('exige nome, categoria e unidade', () => {
+  it('exige nome e unidade; a categoria só organiza a lista e pode faltar', () => {
     expect(validarInsumo({ ...dados, nome: '  ' })).toContain('Informe o nome.');
-    expect(validarInsumo({ ...dados, categoria: '' })).toContain('Informe a categoria.');
+    expect(validarInsumo({ ...dados, categoria: '' })).toEqual([]);
     expect(validarInsumo({ ...dados, unidade: 'caixa' as never })).toContain('Informe a unidade (g, kg, ml, L ou und).');
   });
   it('recusa preço negativo, quantidade na embalagem que não é positiva e qualquer número negativo', () => {
-    expect(validarInsumo({ ...dados, precoPorEmbalagem: -1 })).toContain('O preço por embalagem não pode ser negativo.');
+    expect(validarInsumo({ ...dados, precoPorEmbalagem: -1 })).toContain('O preço de compra não pode ser negativo.');
     expect(validarInsumo({ ...dados, quantidadeNaEmbalagem: 0 })).toContain('A quantidade na embalagem precisa ser maior que zero.');
     expect(validarInsumo({ ...dados, quantidadeNaEmbalagem: -2 })).toContain('A quantidade na embalagem precisa ser maior que zero.');
     expect(validarInsumo({ ...dados, estoqueMinimo: -1 })).toContain('O estoque mínimo não pode ser negativo.');
     expect(validarInsumo({ ...dados, pesoPorEmbalagemG: -1 })).toContain('O peso por embalagem não pode ser negativo.');
-    expect(validarInsumo({ ...dados, precoPorEmbalagem: Number.NaN })).toContain('Informe o preço por embalagem.');
+    expect(validarInsumo({ ...dados, precoPorEmbalagem: Number.NaN })).toContain('Informe o preço de compra.');
   });
   it('recusa nome repetido (sem ligar para acento, maiúscula e espaço), mas não o do próprio insumo', () => {
     expect(validarInsumo({ ...dados, nome: ' FARINHA  de Trigo ' }, [farinha])).toContain('Já existe um insumo com esse nome.');
@@ -169,7 +169,7 @@ describe('insumos das receitas da planilha', () => {
     expect(insumoPeloNome(insumos, 'Creme de limão')).toBeUndefined();
   });
   it('nascem com o preço da planilha em embalagem de 1 kg / 1 L / 1 und, sem saldo e sem preço definido', () => {
-    expect(insumoPeloNome(insumos, 'Sal refinado')).toMatchObject({ unidade: 'kg', quantidadeNaEmbalagem: 1, precoPorEmbalagem: 3, precoDefinido: false, saldo: 0, categoria: '' });
+    expect(insumoPeloNome(insumos, 'Sal refinado')).toMatchObject({ unidade: 'kg', quantidadeNaEmbalagem: 1, precoPorEmbalagem: 3, precoDefinido: false, saldo: 0, categoria: 'Itens Das Receitas' });
     expect(insumos.every((i) => i.precoDefinido === false && i.saldo === 0 && i.quantidadeNaEmbalagem === 1)).toBe(true);
     expect(new Set(insumos.map((i) => i.unidade))).toEqual(new Set(['kg', 'L', 'und']));
   });

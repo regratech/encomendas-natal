@@ -129,7 +129,7 @@ describe('repositórios remotos: insumos, estoque, preparos, receitas novas, com
       ['Açúcar Cristal', 'Secos', 'kg', '1', '6'],
       [null, null, null, null, null],
     ];
-    const mapa = { colunas: { nome: 0, categoria: 1, unidade: 2, quantidadeNaEmbalagem: 3, precoPorEmbalagem: 4 }, primeiraLinha: 1 };
+    const mapa = { colunas: { nome: 0, categoria: 1, unidade: 2, precoPorEmbalagem: 4 }, primeiraLinha: 1 };
     const versao = await versaoDoServidor('/api', buscar);
     const previa = await repos.importacao.previa(linhas, mapa);
     expect(previa).toMatchObject({ criar: 1, atualizar: 1, rejeitar: 2 });
@@ -142,7 +142,7 @@ describe('repositórios remotos: insumos, estoque, preparos, receitas novas, com
     expect(relatorio.atualizados).toEqual([{ linha: 3, nome: 'Manteiga sem sal' }]);
     expect(relatorio.rejeitados.map((r) => r.linha)).toEqual([4, 5]);
     const precos = await outroNavegador.precos.obter();
-    expect(precos['acucar cristal']).toBeCloseTo(4.9, 9);
+    expect(precos['acucar cristal']).toBe(24.5); // preço por unidade
     expect(precos['manteiga sem sal']).toBe(62);
     expect((await outroNavegador.insumos.listar()).filter((i) => i.precoDefinido)).toHaveLength(2);
   });

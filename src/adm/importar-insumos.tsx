@@ -11,7 +11,7 @@ import { Voltar } from '@/componentes/voltar';
 import { invalidarEstoque } from '@/dados/consultas-estoque';
 import { useRepositorios } from '@/dados/contexto';
 import { normalizarNome } from '@/dominio/custos';
-import { formatarReais } from '@/dominio/dinheiro';
+import { formatarReais, numeroBR } from '@/dominio/dinheiro';
 import {
   CAMPOS_DA_IMPORTACAO,
   CAMPOS_OBRIGATORIOS,
@@ -24,11 +24,14 @@ import {
   type PreviaDaImportacao,
   type RelatorioDaImportacao,
 } from '@/dominio/importacao';
-import { UNIDADES } from '@/dominio/insumos';
+import { precoPorUnidade, temFC, UNIDADES } from '@/dominio/insumos';
 import { lerPlanilha, MENSAGEM_ARQUIVO_ILEGIVEL, type AbaDaPlanilha } from '@/lib/ler-planilha';
 import { emTitulo } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
-import { CampoSeletor, Dado, mensagemDoErro, quantidadeComUnidade } from './estoque-comum';
+import { CampoSeletor, Dado, mensagemDoErro } from './estoque-comum';
+
+/** Quantas linhas da prévia a tela desenha de cada vez (uma planilha grande não monta milhares de linhas). */
+const LINHAS_DA_PREVIA = 100;
 
 const PASSOS = [
   { numero: 1, nome: 'Arquivo' },
@@ -92,6 +95,7 @@ export function ImportarInsumos() {
   const [previa, setPrevia] = useState<PreviaDaImportacao | null>(null);
   const [marcadas, setMarcadas] = useState<Set<number>>(new Set());
   const [filtro, setFiltro] = useState<AcaoDaImportacao | ''>('');
+  const [mostradas, setMostradas] = useState(LINHAS_DA_PREVIA);
   const [relatorio, setRelatorio] = useState<RelatorioDaImportacao | null>(null);
 
   const linhas = abas[aba]?.linhas ?? [];
@@ -174,6 +178,7 @@ export function ImportarInsumos() {
   }
 
   const paraAtualizar = previa?.linhas.filter((l) => l.acao === 'atualizar') ?? [];
+  const daPrevia = previa?.linhas.filter((l) => !filtro || l.acao === filtro) ?? [];
   const nadaAGravar = !previa || (previa.criar === 0 && marcadas.size === 0);
 
   return (
@@ -340,13 +345,23 @@ export function ImportarInsumos() {
           {!previa.linhas.length ? (
             <p className="cartao p-5 text-muted-foreground">Nenhuma Linha Com Dados.</p>
           ) : (
-            <ul aria-label="Prévia Da Importação" className="cartao px-4 py-1 sm:px-5">
-              {previa.linhas
-                .filter((l) => !filtro || l.acao === filtro)
-                .map((l) => (
+            <>
+              <ul aria-label="Prévia Da Importação" className="cartao px-4 py-1 sm:px-5">
+                {daPrevia.slice(0, mostradas).map((l) => (
                   <LinhaDaImportacao key={l.linha} linha={l} marcada={marcadas.has(l.linha)} aoAlternar={() => alternar(l.linha)} />
                 ))}
-            </ul>
+              </ul>
+              {daPrevia.length > mostradas && (
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <p className="numeros text-[13px] text-muted-foreground">
+                    Mostrando {mostradas} De {daPrevia.length} Linhas
+                  </p>
+                  <Button variant="outline" size="sm" onClick={() => setMostradas(mostradas + LINHAS_DA_PREVIA)}>
+                    Mostrar Mais
+                  </Button>
+                </div>
+              )}
+            </>
           )}
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Button variant="ghost" onClick={() => setPasso(2)} disabled={confirmar.isPending}>
@@ -441,7 +456,14 @@ function LinhaDaImportacao({ linha: l, marcada, aoAlternar }: { linha: LinhaDaPr
       </div>
       {d && (
         <p className="numeros break-words text-[13px] text-muted-foreground">
-          {[d.categoria, d.subcategoria, `${formatarReais(d.precoPorEmbalagem)} / ${quantidadeComUnidade(d.quantidadeNaEmbalagem, d.unidade)}`].filter(Boolean).join(' · ')}
+          {[
+            d.codigo,
+            d.categoria,
+            d.semPreco ? `Sem Preço, Por ${d.unidade}` : `${formatarReais(precoPorUnidade(d))} / ${d.unidade}`,
+            temFC(d) ? `FC ${numeroBR(d.fc, 2, 2)}` : 'Sem FC',
+          ]
+            .filter(Boolean)
+            .join(' · ')}
         </p>
       )}
       {l.erros.map((e) => (
