@@ -43,7 +43,7 @@ describe('ADM: acesso, painel e pedidos', () => {
   it('sem sessão, qualquer tela do ADM mostra o formulário "Acesso administrativo"', async () => {
     renderizarApp('/adm/pedidos');
     expect(await screen.findByRole('heading', { name: 'Acesso administrativo' })).toBeInTheDocument();
-    expect(screen.queryByRole('navigation', { name: 'Áreas da administração' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Áreas Da Administração' })).not.toBeInTheDocument();
     expect(screen.getAllByAltText('Regra 3')).toHaveLength(1); // só a do topo; a de cima do cartão é decorativa
   });
 
@@ -60,7 +60,7 @@ describe('ADM: acesso, painel e pedidos', () => {
     await u.type(screen.getByLabelText('Senha'), ACESSO_ADM.senha);
     await u.click(screen.getByRole('button', { name: 'Entrar' }));
     expect(await screen.findByRole('heading', { name: 'Pedidos' })).toBeInTheDocument();
-    const menu = screen.getByRole('navigation', { name: 'Áreas da administração' });
+    const menu = screen.getByRole('navigation', { name: 'Áreas Da Administração' });
     for (const nome of ['Todos Os Pedidos', 'Entregas', 'Relatório', 'Configurações']) {
       expect(within(menu).getByRole('link', { name: nome })).toBeInTheDocument();
     }

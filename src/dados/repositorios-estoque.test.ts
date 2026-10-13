@@ -335,6 +335,32 @@ describe('lista de compras com o estoque', () => {
     expect((await r.compras.registrarEntrada('acucar cristal')).chaveDaOperacao).toBe('compra:acucar cristal:2');
     expect((await r.insumos.listar()).find((i) => i.id === id)!.saldo).toBe(500);
   });
+  it('o item que saiu da lista e voltou (o alerta acabou e recomeçou) lança a entrada da compra nova', async () => {
+    const r = criarRepositoriosLocais(memoria());
+    const { id } = await r.insumos.salvar(acucar);
+    const saldo = async () => (await r.insumos.listar()).find((i) => i.id === id)!.saldo;
+    await r.compras.comprar('acucar cristal');
+    await r.compras.registrarEntrada('acucar cristal', { quantidade: 400 }); // saldo 400: o alerta recomeça
+    await r.estoque.lancar({ alvo: 'insumo', alvoId: id, tipo: 'ajuste', sentido: 'entrada', quantidade: 600, responsavel: 'Ana', chaveDaOperacao: op() }); // saldo 1000
+    expect(await r.compras.listar()).toEqual([]); // sem alerta, o item sai da lista
+    await r.estoque.lancar({ alvo: 'insumo', alvoId: id, tipo: 'consumo', quantidade: 900, chaveDaOperacao: op() }); // saldo 100: alerta de novo
+    await r.compras.comprar('acucar cristal');
+    const entrada = await r.compras.registrarEntrada('acucar cristal');
+    expect(entrada).toMatchObject({ quantidade: 400, saldoDepois: 500, chaveDaOperacao: 'compra:acucar cristal:2' });
+    expect(await saldo()).toBe(500);
+    expect(await r.estoque.conferir()).toEqual([]);
+  });
+  it('item manual pedido de novo depois da entrada lança a entrada da compra nova', async () => {
+    const r = criarRepositoriosLocais(memoria());
+    const { id } = await r.insumos.salvar({ ...acucar, estoqueMinimo: undefined });
+    for (const esperado of [1000, 2000]) {
+      await r.compras.adicionarManual({ nome: 'Açúcar cristal', unidade: 'kg', quantidade: 1 });
+      await r.compras.comprar('acucar cristal');
+      await r.compras.registrarEntrada('acucar cristal');
+      expect((await r.insumos.listar()).find((i) => i.id === id)!.saldo).toBe(esperado);
+    }
+    expect(await r.estoque.movimentacoes({ alvo: 'insumo', alvoId: id })).toHaveLength(2);
+  });
   it('o que falta para uma receita entra na lista pela origem da receita, sem duplicar', async () => {
     const r = criarRepositoriosLocais(memoria());
     const farinha = await r.insumos.salvar({ nome: 'Farinha especial', categoria: 'Secos', unidade: 'g', precoPorEmbalagem: 20, quantidadeNaEmbalagem: 1000, alertaQuando: 'atingir' });

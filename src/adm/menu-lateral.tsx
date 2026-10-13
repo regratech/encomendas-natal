@@ -121,7 +121,7 @@ function MenuDoAdm({ aoEscolher }: { aoEscolher?(): void }) {
   }
 
   return (
-    <nav aria-label="Áreas da administração" className="grid gap-1 p-3">
+    <nav aria-label="Áreas Da Administração" className="grid gap-1 p-3">
       {menu.map((g) => {
         const Icone = g.icone;
         if (!g.itens) {

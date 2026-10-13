@@ -48,7 +48,7 @@ describe('ADM: Importar Planilha (dentro de Insumos)', () => {
       'Quantidade Mínima Para Alerta',
     ]);
     // o menu continua em Insumos
-    expect(within(screen.getAllByRole('navigation', { name: 'Áreas da administração' })[0]).getByRole('link', { name: 'Insumos' })).toHaveAttribute('aria-current', 'page');
+    expect(within(screen.getAllByRole('navigation', { name: 'Áreas Da Administração' })[0]).getByRole('link', { name: 'Insumos' })).toHaveAttribute('aria-current', 'page');
   });
 
   it('arquivo que não é .xlsx nem .csv é recusado', async () => {

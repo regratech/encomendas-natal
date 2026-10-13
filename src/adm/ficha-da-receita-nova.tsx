@@ -5,7 +5,7 @@ import { Alerta, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { Voltar } from '@/componentes/voltar';
 import { invalidarCompras, useListaDeCompras } from '@/dados/consultas';
-import { useCadastro } from '@/dados/consultas-receitas';
+import { useCadastro } from '@/dados/consultas-estoque';
 import { useRepositorios } from '@/dados/contexto';
 import { origemDaReceita, pendenteDaParte } from '@/dominio/compras';
 import { normalizarNome } from '@/dominio/custos';
@@ -13,7 +13,7 @@ import { formatarReais, numeroBR } from '@/dominio/dinheiro';
 import { ErroDeAcesso } from '@/dominio/erros';
 import { calcularFicha, faltasDaReceita, type FaltaDaReceita } from '@/dominio/fichas';
 import type { Receita } from '@/dominio/produtos';
-import { emTitulo } from '@/lib/em-titulo';
+import { emTitulo } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
 import { Numero } from './receita';
 

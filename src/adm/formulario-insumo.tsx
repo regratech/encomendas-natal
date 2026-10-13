@@ -59,7 +59,7 @@ export function JanelaDoInsumo({ inicial, insumos, aoFechar, aoSalvar }: { inici
       ...(estoqueMinimo !== undefined ? { estoqueMinimo } : {}),
       alertaQuando,
     };
-    const recusas = validarInsumo(dados, insumos).map(emTitulo);
+    const recusas = validarInsumo(dados, insumos).map((m) => emTitulo(m));
     setErros(recusas);
     if (!recusas.length) salvar.mutate(dados);
   }

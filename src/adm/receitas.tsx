@@ -5,7 +5,7 @@ import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { Input } from '@/componentes/ui/input';
 import { usePrecos } from '@/dados/consultas';
-import { useCadastro } from '@/dados/consultas-receitas';
+import { useCadastro } from '@/dados/consultas-estoque';
 import { calcularReceita, type TabelaDePrecos } from '@/dominio/custos';
 import { formatarReais } from '@/dominio/dinheiro';
 import { calcularFicha, ehReceitaNova, type Cadastro } from '@/dominio/fichas';

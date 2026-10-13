@@ -41,7 +41,7 @@ beforeEach(() => vi.spyOn(relogio, 'agora').mockReturnValue(new Date(2026, 11, 2
 afterEach(() => vi.restoreAllMocks());
 
 /** O item do menu lateral da página aberta. */
-const itemAtual = () => within(screen.getByRole('navigation', { name: 'Áreas da administração' })).getByRole('link', { current: 'page' });
+const itemAtual = () => within(screen.getByRole('navigation', { name: 'Áreas Da Administração' })).getByRole('link', { current: 'page' });
 
 /** O produto na lista do dia, e o painel de ingredientes dele (aberto pelo botão do produto). */
 const produtoNaLista = (nome: RegExp) => within(screen.getByRole('list', { name: 'Produtos' })).getByRole('listitem', { name: nome });
@@ -142,7 +142,7 @@ describe('ADM: comanda', () => {
     await u.click(await screen.findByRole('link', { name: 'Imprimir comanda' }));
 
     expect(await screen.findByRole('heading', { name: /Comanda #0001/ })).toBeInTheDocument();
-    expect(screen.getByRole('navigation', { name: 'Áreas da administração' }).closest('aside')).toHaveClass('print:hidden');
+    expect(screen.getByRole('navigation', { name: 'Áreas Da Administração' }).closest('aside')).toHaveClass('print:hidden');
     const comanda = screen.getByRole('article', { name: 'Comanda' });
     expect(within(comanda).getByAltText('Regra 3')).toBeInTheDocument();
     for (const texto of ['Entrega · qui, 24/12 · 10:00–12:00', 'Ana Souza', '(11) 98765-4321', 'Rua A, 10 - apto 2', '2 unidades', '20 pessoas', 'R$ 400,00', 'Confirmado', 'Fiorino branca · ABC1D23']) {

@@ -118,7 +118,9 @@ export function previaDaImportacao(linhas: readonly (readonly Celula[])[], mapea
     }
 
     const base: Partial<DadosDoInsumo> = existente ? { ...existente } : { alertaQuando: 'atingir' };
-    const dados = { ...base, ...lidos, ...(existente ? { id: existente.id, nome: existente.nome } : {}) } as DadosDoInsumo;
+    // numa atualização, o preço só passa a valer nas receitas se a linha o trouxe (sem ele, fica o que o cadastro tem)
+    const doExistente = existente ? { id: existente.id, nome: existente.nome, precoDefinido: existente.precoDefinido === true || lidos.precoPorEmbalagem !== undefined } : {};
+    const dados = { ...base, ...lidos, ...doExistente } as DadosDoInsumo;
     if (!erros.length) erros.push(...validarInsumo(dados, existentes));
     const chave = chaveDoInsumo(nome);
     const primeira = chave ? vistas.get(chave) : undefined;
@@ -147,7 +149,8 @@ export const MOTIVO_NAO_MARCADO = 'Já existe no cadastro e não foi marcado par
 /**
  * Aplica a prévia ao cadastro (quem grava é o repositório): cria os novos, atualiza só os existentes cujas linhas a
  * dona marcou (`linhasParaAtualizar`) e devolve o cadastro novo com o relatório de criados, atualizados e rejeitados.
- * Os insumos criados ou atualizados ficam com o preço definido (passam a valer nas receitas).
+ * Os insumos criados, e os atualizados cuja linha trouxe o preço, ficam com o preço definido (passam a valer nas
+ * receitas); atualizar só outros campos (categoria, mínimo) não muda custo nenhum.
  */
 export function aplicarImportacao(
   previa: PreviaDaImportacao,
@@ -167,7 +170,7 @@ export function aplicarImportacao(
       const indice = insumos.findIndex((i) => i.id === l.existente?.id);
       try {
         if (indice < 0) throw new ErroDeAcesso('O insumo não está mais no cadastro.');
-        insumos[indice] = atualizarInsumo(insumos[indice], { ...l.dados, precoDefinido: true });
+        insumos[indice] = atualizarInsumo(insumos[indice], l.dados);
         relatorio.atualizados.push({ linha: l.linha, nome: insumos[indice].nome });
       } catch (erro) {
         if (!(erro instanceof ErroDeAcesso)) throw erro;

@@ -180,7 +180,7 @@ function JanelaDoPreparo({ inicial, preparos, receitas, aoFechar, aoSalvar }: Pr
       ...(validade.trim() ? { validade } : {}),
       ...(armazenamento.trim() ? { armazenamento } : {}),
     };
-    const recusas = validarPreparo(dados, preparos).map(emTitulo);
+    const recusas = validarPreparo(dados, preparos).map((m) => emTitulo(m));
     setErros(recusas);
     if (!recusas.length) salvar.mutate(dados);
   }

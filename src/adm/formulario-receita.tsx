@@ -9,7 +9,7 @@ import { Label } from '@/componentes/ui/label';
 import { Seletor } from '@/componentes/ui/seletor';
 import { Voltar } from '@/componentes/voltar';
 import { invalidarCustos } from '@/dados/consultas';
-import { invalidarEstoque, useCadastro } from '@/dados/consultas-receitas';
+import { invalidarEstoque, useCadastro } from '@/dados/consultas-estoque';
 import { useRepositorios } from '@/dados/contexto';
 import { normalizarNome } from '@/dominio/custos';
 import { formatarReais, lerNumero } from '@/dominio/dinheiro';
@@ -17,7 +17,7 @@ import { ErroDeAcesso } from '@/dominio/erros';
 import { calcularFicha, ehReceitaNova, validarReceita, type Cadastro } from '@/dominio/fichas';
 import { mesmaGrandeza, UNIDADES, type Unidade } from '@/dominio/insumos';
 import type { ComponenteDaReceita, Receita } from '@/dominio/produtos';
-import { emTitulo } from '@/lib/em-titulo';
+import { emTitulo } from '@/lib/titulo';
 import { reaisPorUnidade } from './ficha-da-receita-nova';
 
 /** Um componente enquanto a dona digita: a quantidade ainda é texto. */

@@ -15,7 +15,7 @@ async function entrarNoAdm(u: Usuario) {
 }
 
 /** O menu fixo (o que está sempre na página; o painel do ☰ é outro). */
-const menu = () => within(screen.getAllByRole('navigation', { name: 'Áreas da administração' })[0]);
+const menu = () => within(screen.getAllByRole('navigation', { name: 'Áreas Da Administração' })[0]);
 
 describe('ADM: menu lateral', () => {
   it('grupos Pedidos, Produção, Cardápio e Estoque, e os links Relatório e Configurações; sem Agenda, Veículos nem Pagamento', async () => {

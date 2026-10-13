@@ -89,6 +89,17 @@ describe('confirmar a importação', () => {
     expect(relatorio.rejeitados.map((r) => r.linha)).toEqual([5, 6, 7, 8, 10]);
     expect(insumos[0]).toMatchObject({ id: 'farinha-de-trigo', nome: 'Farinha de trigo', categoria: 'Secos', precoPorEmbalagem: 5.2, precoDefinido: true, saldo: 3, ultimaMovimentacaoEm: farinha.ultimaMovimentacaoEm });
   });
+  it('linha marcada que não traz o preço (só o mínimo) não põe o preço da planilha para valer nas receitas', () => {
+    const p = previaDaImportacao([['Farinha de trigo', 'Secos', '2']], { colunas: { nome: 0, categoria: 1, estoqueMinimo: 2 } }, [farinha]);
+    expect(p.linhas[0]).toMatchObject({ acao: 'atualizar', mudancas: ['categoria', 'estoqueMinimo'] });
+    const { insumos, relatorio } = aplicarImportacao(p, [farinha], [1]);
+    expect(relatorio.atualizados).toHaveLength(1);
+    expect(insumos[0]).toMatchObject({ categoria: 'Secos', estoqueMinimo: 2, precoPorEmbalagem: 4.9, precoDefinido: false });
+  });
+  it('linha marcada que traz o mesmo preço da planilha define o preço (a dona o informou)', () => {
+    const p = previaDaImportacao([['Farinha de trigo', 'Secos', '4,90']], { colunas: { nome: 0, categoria: 1, precoPorEmbalagem: 2 } }, [farinha]);
+    expect(aplicarImportacao(p, [farinha], [1]).insumos[0]).toMatchObject({ precoPorEmbalagem: 4.9, precoDefinido: true });
+  });
   it('atualização que mudaria a medida de um insumo com movimentações é rejeitada, com o motivo', () => {
     const p = previaDaImportacao([['Farinha de trigo', 'Secos', 'L', '1', '5']], { colunas: { nome: 0, categoria: 1, unidade: 2, quantidadeNaEmbalagem: 3, precoPorEmbalagem: 4 } }, [farinha]);
     const { insumos, relatorio } = aplicarImportacao(p, [farinha], [1]);

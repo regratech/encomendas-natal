@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Alerta } from '@/componentes/pagina';
 import { invalidarCustos } from '@/dados/consultas';
-import { invalidarEstoque } from '@/dados/consultas-receitas';
+import { invalidarEstoque } from '@/dados/consultas-estoque';
 import { useRepositorios } from '@/dados/contexto';
 import { precoPeloCusto, type LinhaCalculada, type PreparoCalculado } from '@/dominio/custos';
 import { formatarReais, lerNumero } from '@/dominio/dinheiro';

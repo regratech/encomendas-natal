@@ -7,13 +7,13 @@ import { Input } from '@/componentes/ui/input';
 import { Label } from '@/componentes/ui/label';
 import { Seletor } from '@/componentes/ui/seletor';
 import { invalidarCompras } from '@/dados/consultas';
-import { invalidarEstoque } from '@/dados/consultas-receitas';
+import { invalidarEstoque } from '@/dados/consultas-estoque';
 import { useRepositorios } from '@/dados/contexto';
 import { aguardandoEntrada, parteADefinir, pendenteDaParte, type ItemDaLista, type ParteDaCompra } from '@/dominio/compras';
 import { lerNumero } from '@/dominio/dinheiro';
 import { ErroDeAcesso } from '@/dominio/erros';
 import { converter, insumoPeloNome, mesmaGrandeza, UNIDADES, type Insumo } from '@/dominio/insumos';
-import { emTitulo } from '@/lib/em-titulo';
+import { emTitulo } from '@/lib/titulo';
 
 const numeroNoCampo = (n: number) => String(Number(n.toFixed(3))).replace('.', ',');
 /** Texto digitado → número; o que não é número vai como está para a regra recusar (nunca vira "sem quantidade"). */

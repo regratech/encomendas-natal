@@ -5,7 +5,7 @@ import * as permissoes from '@/dominio/permissoes';
 import { abrirNoAdm } from '../../testes/estoque';
 import { renderizarApp } from '../../testes/renderizar';
 
-const menu = () => within(screen.getAllByRole('navigation', { name: 'Áreas da administração' })[0]);
+const menu = () => within(screen.getAllByRole('navigation', { name: 'Áreas Da Administração' })[0]);
 
 afterEach(() => vi.restoreAllMocks());
 

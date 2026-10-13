@@ -578,14 +578,19 @@ export function criarRepositoriosLocais(armazenamento: Storage): Repositorios {
           quantidade = compradas.reduce((s, c) => s + converter(c.quantidade, c.unidade, insumo.unidade), 0);
           if (!(quantidade > 0)) throw new ErroDeAcesso('Informe a quantidade comprada.');
         }
+        // O item pode ter saído da lista e voltado (o alerta acabou e recomeçou; item manual pedido de novo): a conta das
+        // entradas dele recomeça do zero, mas as compras já lançadas com esta origem continuam no histórico. A chave
+        // nunca repete a de uma entrada antiga, senão a compra nova seria tomada por repetida e não entraria no estoque.
+        const origem = `compra:${item.chave}`;
+        const jaLancadas = movimentacoes().filter((m) => m.origem === origem).length;
         const movimentacao = lancar({
           alvo: 'insumo',
           alvoId: insumo.id,
           tipo: 'compra',
           quantidade,
           unidade,
-          origem: `compra:${item.chave}`,
-          chaveDaOperacao: chaveDaEntrada(item),
+          origem,
+          chaveDaOperacao: chaveDaEntrada({ chave: item.chave, entradas: Math.max(item.entradas ?? 0, jaLancadas) }),
           responsavel: entrada.responsavel,
           custoUnitario: entrada.custoUnitario,
         });

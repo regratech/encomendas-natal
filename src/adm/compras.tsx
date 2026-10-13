@@ -6,7 +6,7 @@ import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { Seletor } from '@/componentes/ui/seletor';
 import { invalidarCompras, useListaDeCompras, useProdutos, useReceitas } from '@/dados/consultas';
-import { invalidarEstoque, useInsumos } from '@/dados/consultas-receitas';
+import { invalidarEstoque, useInsumos } from '@/dados/consultas-estoque';
 import { useRepositorios } from '@/dados/contexto';
 import {
   consolidarCompras,
