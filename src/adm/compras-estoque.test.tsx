@@ -41,6 +41,9 @@ describe('ADM: Lista de Compras — itens manuais, quantidade, alertas do estoqu
     const janela = await screen.findByRole('dialog', { name: 'Adicionar Item' });
     await u.click(within(janela).getByRole('button', { name: 'Adicionar' }));
     expect(await within(janela).findByRole('alert')).toHaveTextContent('Informe o Nome do Item.');
+    // a unidade aparece uma vez só: o rótulo do campo (a opção vazia é "Escolha", não repete "Unidade")
+    expect(within(janela).getAllByText('Unidade')).toHaveLength(1);
+    expect(within(janela).getByRole('option', { name: 'Escolha' })).toBeInTheDocument();
 
     // sugestão do cadastro: a unidade do insumo já vem escolhida
     expect(janela.querySelector('datalist option[value="Chocolate do teste"]')).not.toBeNull();

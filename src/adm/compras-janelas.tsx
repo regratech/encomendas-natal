@@ -93,7 +93,7 @@ export function JanelaDeItemManual({ insumos, aoFechar }: { insumos: readonly In
         <div className="grid w-28 gap-1.5">
           <Label htmlFor={`${id}-unidade`}>Unidade</Label>
           <Seletor id={`${id}-unidade`} value={unidade} onChange={(e) => setUnidade(e.target.value)}>
-            <option value="">Unidade</option>
+            <option value="">Escolha</option>
             {UNIDADES.map((u) => (
               <option key={u} value={u}>
                 {u}
