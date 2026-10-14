@@ -32,25 +32,25 @@ async function abrirNoAdm(rota: string, repos: Repositorios) {
   return u;
 }
 
-describe('Configurações › Notificações Por E-mail', () => {
+describe('Configurações › Notificações por E-mail', () => {
   it('diz claramente que o envio está desligado, o que falta para ligar e quantas notificações estão guardadas', async () => {
     const repos = criarRepositoriosLocais(localStorage);
     const pedido = await repos.pedidos.criar({ ...novo });
     await repos.pedidos.salvar(comPagamento(pedido, 'Confirmado'));
     await abrirNoAdm('/adm/configuracoes', repos);
 
-    const secao = await screen.findByRole('region', { name: 'Notificações Por E-mail' });
-    expect(within(secao).getByRole('heading', { name: 'Notificações Por E-mail' })).toBeInTheDocument();
+    const secao = await screen.findByRole('region', { name: 'Notificações por E-mail' });
+    expect(within(secao).getByRole('heading', { name: 'Notificações por E-mail' })).toBeInTheDocument();
     expect(await within(secao).findByText('Envio Desligado')).toBeInTheDocument();
-    expect(within(secao).getByText('O Envio De E-mails Está Desligado.')).toBeInTheDocument();
-    expect(within(secao).getByText('Nenhum E-mail É Enviado Aos Clientes. O Sistema Só Guarda As Mensagens.')).toBeInTheDocument();
-    expect(within(secao).getByText('Para Ligar O Envio É Preciso')).toBeInTheDocument();
+    expect(within(secao).getByText('O Envio de E-mails Está Desligado.')).toBeInTheDocument();
+    expect(within(secao).getByText('Nenhum E-mail É Enviado aos Clientes. O Sistema Só Guarda as Mensagens.')).toBeInTheDocument();
+    expect(within(secao).getByText('Para Ligar o Envio É Preciso')).toBeInTheDocument();
     expect(within(secao).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
-      'Contratar Um Serviço De Envio De E-mail.',
-      'Ter A Chave De Acesso Desse Serviço.',
-      'Ter Um Endereço De E-mail Do Buffet Para Ser O Remetente, Em Um Domínio Confirmado No Serviço.',
+      'Contratar um Serviço de Envio de E-mail.',
+      'Ter a Chave de Acesso Desse Serviço.',
+      'Ter um Endereço de E-mail do Buffet para Ser o Remetente, em um Domínio Confirmado no Serviço.',
     ]);
-    expect(within(secao).getByText('Motivo Registrado Nas Mensagens: Serviço De E-mail Não Configurado.')).toBeInTheDocument();
+    expect(within(secao).getByText('Motivo Registrado nas Mensagens: Serviço de E-mail Não Configurado.')).toBeInTheDocument();
     expect(await within(secao).findByText('1 Notificação Guardada')).toBeInTheDocument();
     expect(within(secao).getByRole('link', { name: 'Ver Notificações Guardadas' })).toHaveAttribute('href', '/adm/configuracoes/notificacoes');
     expect(within(secao).queryByText('Envio Ligado')).toBeNull();
@@ -59,12 +59,12 @@ describe('Configurações › Notificações Por E-mail', () => {
   it('sem nenhuma notificação, a seção e a página dizem isso', async () => {
     const repos = criarRepositoriosLocais(localStorage);
     const u = await abrirNoAdm('/adm/configuracoes', repos);
-    const secao = await screen.findByRole('region', { name: 'Notificações Por E-mail' });
+    const secao = await screen.findByRole('region', { name: 'Notificações por E-mail' });
     expect(await within(secao).findByText('Nenhuma Notificação Guardada')).toBeInTheDocument();
     await u.click(within(secao).getByRole('link', { name: 'Ver Notificações Guardadas' }));
-    expect(await screen.findByRole('heading', { name: 'Notificações Por E-mail', level: 1 })).toBeInTheDocument();
-    expect(await screen.findByText('Nenhuma Notificação Guardada Ainda. Elas Aparecem Aqui Quando Um Pedido Muda De Situação.')).toBeInTheDocument();
-    expect(screen.getByText('O Envio De E-mails Está Desligado.')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Notificações por E-mail', level: 1 })).toBeInTheDocument();
+    expect(await screen.findByText('Nenhuma Notificação Guardada Ainda. Elas Aparecem Aqui quando um Pedido Muda de Situação.')).toBeInTheDocument();
+    expect(screen.getByText('O Envio de E-mails Está Desligado.')).toBeInTheDocument();
   });
 });
 
@@ -88,14 +88,14 @@ describe('página das notificações guardadas', () => {
     expect(primeira.getByText('Bruno Dias')).toBeInTheDocument();
     expect(primeira.getByText(new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(maisNova.criadaEm)))).toBeInTheDocument();
     expect(primeira.getByText('Pendente')).toBeInTheDocument();
-    expect(primeira.getByText('Serviço De E-mail Não Configurado')).toBeInTheDocument();
+    expect(primeira.getByText('Serviço de E-mail Não Configurado')).toBeInTheDocument();
     expect(within(lista).getAllByText('Pagamento Confirmado')).toHaveLength(2);
     expect(within(lista).queryByText('Enviado')).toBeNull();
     expect(within(lista).queryByText('Falhou')).toBeNull();
 
     await u.click(primeira.getByRole('button', { name: 'Ver Mensagem: Em Transporte, Pedido #5401' }));
-    const janela = await screen.findByRole('dialog', { name: 'Mensagem Do E-mail' });
-    expect(within(janela).getByText('Esta Mensagem Não Foi Enviada. Ela Está Só Guardada No Sistema.')).toBeInTheDocument();
+    const janela = await screen.findByRole('dialog', { name: 'Mensagem do E-mail' });
+    expect(within(janela).getByText('Esta Mensagem Não Foi Enviada. Ela Está Só Guardada no Sistema.')).toBeInTheDocument();
     expect(within(janela).getByText('Bruno Dias · bruno@ex.com')).toBeInTheDocument();
     expect(within(janela).getByText('Pedido #5401: em transporte')).toBeInTheDocument();
     const texto = within(janela).getByText(/Seu pedido #5401 está em transporte\./);
@@ -119,29 +119,29 @@ describe('detalhe do pedido (ADM): notificações do pedido', () => {
     await repos.pedidos.salvar(comPagamento(outro, 'Confirmado')); // de outro pedido: não aparece aqui
     const u = await abrirNoAdm(`/adm/pedidos/${pedido.id}`, repos);
 
-    const secao = await screen.findByRole('region', { name: 'Notificações Por E-mail' });
-    expect(await within(secao).findByText('Nenhuma Notificação Guardada Para Este Pedido.')).toBeInTheDocument();
+    const secao = await screen.findByRole('region', { name: 'Notificações por E-mail' });
+    expect(await within(secao).findByText('Nenhuma Notificação Guardada para Este Pedido.')).toBeInTheDocument();
 
-    await u.selectOptions(screen.getByLabelText('Situação Do Pagamento'), 'Confirmado');
+    await u.selectOptions(screen.getByLabelText('Situação do Pagamento'), 'Confirmado');
     expect(await within(secao).findByText('Pagamento Confirmado')).toBeInTheDocument();
     expect(within(secao).getAllByRole('listitem')).toHaveLength(1);
     expect(within(secao).getByText('Pendente')).toBeInTheDocument();
-    expect(within(secao).getByText('Serviço De E-mail Não Configurado')).toBeInTheDocument();
+    expect(within(secao).getByText('Serviço de E-mail Não Configurado')).toBeInTheDocument();
     // dentro do pedido, a linha não repete o número nem o cliente
     expect(within(secao).queryByRole('link', { name: '#5400' })).toBeNull();
 
     // trocar de novo para a mesma situação (ida e volta) não cria outra
-    await u.selectOptions(screen.getByLabelText('Situação Do Pagamento'), 'Em análise');
+    await u.selectOptions(screen.getByLabelText('Situação do Pagamento'), 'Em análise');
     await waitFor(async () => expect((await repos.pedidos.obter(pedido.id))?.situacaoDoPagamento).toBe('Em análise'));
-    await u.selectOptions(screen.getByLabelText('Situação Do Pagamento'), 'Confirmado');
+    await u.selectOptions(screen.getByLabelText('Situação do Pagamento'), 'Confirmado');
     await waitFor(async () => expect((await repos.pedidos.obter(pedido.id))?.situacaoDoPagamento).toBe('Confirmado'));
-    await u.selectOptions(screen.getByLabelText('Situação Da Entrega'), 'Entregue');
+    await u.selectOptions(screen.getByLabelText('Situação da Entrega'), 'Entregue');
     expect(await within(secao).findByText('Entregue')).toBeInTheDocument();
     expect(within(secao).getAllByRole('listitem')).toHaveLength(2);
     expect((await repos.notificacoes.doPedido(pedido.id)).map((n) => n.evento)).toEqual(['entregue', 'pagamento-confirmado']);
 
     await u.click(within(secao).getByRole('button', { name: 'Ver Mensagem: Pagamento Confirmado' }));
-    const janela = await screen.findByRole('dialog', { name: 'Mensagem Do E-mail' });
+    const janela = await screen.findByRole('dialog', { name: 'Mensagem do E-mail' });
     expect(within(janela).getByText('Pedido #5400: pagamento confirmado')).toBeInTheDocument();
     expect(within(janela).getByText(/O pagamento do seu pedido #5400 foi confirmado\. O pedido entrou em preparação\./)).toBeInTheDocument();
   });

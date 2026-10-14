@@ -147,9 +147,9 @@ export function comPagamento(p: Pedido, situacao: SituacaoDoPagamento): Pedido {
 
 /** Como o cliente lê o pagamento: em análise (com ou sem comprovante) ou confirmado, já em preparo. */
 export function rotuloDoPagamentoAoCliente(s: SituacaoDoPagamento): string {
-  if (s === 'Confirmado') return 'Pagamento Confirmado, Em Preparo';
+  if (s === 'Confirmado') return 'Pagamento Confirmado, em Preparo';
   if (s === 'Aguardando pagamento') return 'Aguardando Pagamento';
-  return 'Pagamento Em Análise';
+  return 'Pagamento em Análise';
 }
 
 /** A situação que uma mudança em lote troca: só uma por vez. */
@@ -176,7 +176,7 @@ export interface ResultadoDaMudanca {
 }
 
 export const MENSAGEM_PEDIDO_NAO_ENCONTRADO = 'Pedido Não Encontrado.';
-export const MENSAGEM_PEDIDO_NA_LIXEIRA = 'O Pedido Está Na Lixeira.';
+export const MENSAGEM_PEDIDO_NA_LIXEIRA = 'O Pedido Está na Lixeira.';
 export const MENSAGEM_JA_NESSA_SITUACAO = 'O Pedido Já Está Nessa Situação.';
 
 export function situacaoValida(campo: unknown, valor: unknown): boolean {

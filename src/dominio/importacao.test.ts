@@ -21,8 +21,8 @@ const PLANILHA: Celula[][] = [
 const MAPA: MapeamentoDeColunas = { colunas: { codigo: 0, nome: 1, categoria: 2, unidade: 3, precoPorEmbalagem: 5, fc: 6 }, primeiraLinha: 1 };
 
 describe('as colunas da importação', () => {
-  it('são as da tabela da dona: Código, Descrição, Categoria, Unidade, Preço De Compra e FC; só Descrição e Unidade são necessárias', () => {
-    expect(CAMPOS_DA_IMPORTACAO.map((c) => ROTULOS_DA_IMPORTACAO[c])).toEqual(['Código', 'Descrição', 'Categoria', 'Unidade', 'Preço De Compra', 'FC']);
+  it('são as da tabela da dona: Código, Descrição, Categoria, Unidade, Preço de Compra e FC; só Descrição e Unidade são necessárias', () => {
+    expect(CAMPOS_DA_IMPORTACAO.map((c) => ROTULOS_DA_IMPORTACAO[c])).toEqual(['Código', 'Descrição', 'Categoria', 'Unidade', 'Preço de Compra', 'FC']);
     expect(CAMPOS_OBRIGATORIOS.map((c) => ROTULOS_DA_IMPORTACAO[c])).toEqual(['Descrição', 'Unidade']);
   });
 });
@@ -50,7 +50,7 @@ describe('prévia da importação', () => {
     expect(linha(4)).toMatchObject({ acao: 'criar', dados: { nome: 'Leite integral', unidade: 'L', precoPorEmbalagem: 5.99 } });
     expect(linha(4).dados).not.toHaveProperty('fc'); // FC vazio: "Sem FC"
   });
-  it('linha sem preço e sem categoria entra "Sem Preço", em Sem Categoria', () => {
+  it('linha sem preço e sem categoria entra "Sem Preço", em sem Categoria', () => {
     expect(linha(10)).toMatchObject({ acao: 'criar', erros: [], dados: { nome: 'Ovos', categoria: '', unidade: 'und', semPreco: true, precoPorEmbalagem: 0, fc: 1.13 } });
   });
   it('linha de um insumo que já existe vira "atualizar", com o que muda', () => {
@@ -60,7 +60,7 @@ describe('prévia da importação', () => {
   it('aponta os erros de cada linha rejeitada', () => {
     expect(linha(5)).toMatchObject({ acao: 'rejeitar', erros: ['Informe o nome.'] });
     expect(linha(6).erros).toEqual(['Unidade desconhecida: "pote" (use g, kg, ml, L ou und).']);
-    expect(linha(7).erros).toEqual(['Preço De Compra: "doze" não é um número.']);
+    expect(linha(7).erros).toEqual(['Preço de Compra: "doze" não é um número.']);
     expect(linha(8)).toMatchObject({ acao: 'rejeitar', nome: 'açúcar REFINADO', erros: ['Nome repetido no arquivo (já está na linha 2).'] });
   });
   it('valida os números depois de lidos (preço negativo, FC zero)', () => {
@@ -111,7 +111,7 @@ describe('confirmar a importação', () => {
     const p = previaDaImportacao([['Farinha de trigo', 'Secos', '4,90']], { colunas: { nome: 0, categoria: 1, precoPorEmbalagem: 2 } }, [farinha]);
     expect(aplicarImportacao(p, [farinha], [1]).insumos[0]).toMatchObject({ precoPorEmbalagem: 4.9, precoDefinido: true });
   });
-  it('o preço importado para um item "Sem Preço" ou com "Preço De Base" passa a ser da dona', () => {
+  it('o preço importado para um item "Sem Preço" ou com "Preço de Base" passa a ser da dona', () => {
     const base = { categoria: 'MASSAS', unidade: 'kg' as const, quantidadeNaEmbalagem: 1, alertaQuando: 'atingir' as const, precoDefinido: false, saldo: 0 };
     const penne: Insumo = { ...base, id: 'penne', nome: 'Penne', precoPorEmbalagem: 0, semPreco: true };
     const espaguete: Insumo = { ...base, id: 'espaguete', nome: 'Espaguete', precoPorEmbalagem: 6.98, precoDeBase: { fonte: 'Mercado', data: '2026-10-10' } };
@@ -149,7 +149,7 @@ describe('ler CSV', () => {
     expect(lerCsv('')).toEqual([]);
   });
   it('do CSV à prévia', () => {
-    const linhas = lerCsv('Código;Descrição;Categoria;Unidade;Preço De Compra;FC\nMPMS001;Espaguete;Massas;kg;"6,98";"1,02"\n');
+    const linhas = lerCsv('Código;Descrição;Categoria;Unidade;Preço de Compra;FC\nMPMS001;Espaguete;Massas;kg;"6,98";"1,02"\n');
     const p = previaDaImportacao(linhas, { colunas: { codigo: 0, nome: 1, categoria: 2, unidade: 3, precoPorEmbalagem: 4, fc: 5 }, primeiraLinha: 1 }, []);
     expect(p.linhas).toHaveLength(1);
     expect(p.linhas[0]).toMatchObject({ linha: 2, acao: 'criar', dados: { codigo: 'MPMS001', precoPorEmbalagem: 6.98, quantidadeNaEmbalagem: 1, fc: 1.02 } });

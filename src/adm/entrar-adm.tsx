@@ -25,7 +25,7 @@ export function EntrarAdm() {
     try {
       await equipe.entrar(email, senha);
     } catch (falha) {
-      setErro(falha instanceof ErroDeAcesso ? falha.message : 'Não Foi Possível Entrar. Tente De Novo.');
+      setErro(falha instanceof ErroDeAcesso ? falha.message : 'Não Foi Possível Entrar. Tente de Novo.');
       setEntrando(false);
     }
   }

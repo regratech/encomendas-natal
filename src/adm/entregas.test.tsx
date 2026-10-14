@@ -62,13 +62,13 @@ describe('ADM: entregas em Kanban', () => {
     await entrarNoAdm(u);
     await screen.findByRole('link', { name: '#5400' });
 
-    await u.click(within(coluna('A Preparar')).getByRole('button', { name: 'Avançar Para Em Preparação' }));
+    await u.click(within(coluna('A Preparar')).getByRole('button', { name: 'Avançar para em Preparação' }));
     expect(await within(coluna('Em Preparação')).findByRole('link', { name: '#5400' })).toBeInTheDocument();
     let gravado = await repos.pedidos.obter(pedido.id);
     expect(gravado?.situacaoDaEntrega).toBe('Em preparação');
     expect(gravado?.situacaoDoPagamento).toBe('Confirmado');
 
-    await u.click(within(coluna('Em Preparação')).getByRole('button', { name: 'Voltar Para A Preparar' }));
+    await u.click(within(coluna('Em Preparação')).getByRole('button', { name: 'Voltar para a Preparar' }));
     expect(await within(coluna('A Preparar')).findByRole('link', { name: '#5400' })).toBeInTheDocument();
     gravado = await repos.pedidos.obter(pedido.id);
     expect(gravado?.situacaoDaEntrega).toBe('A preparar');
@@ -83,8 +83,8 @@ describe('ADM: entregas em Kanban', () => {
     await entrarNoAdm(u);
     await screen.findByRole('link', { name: '#5400' });
 
-    await u.click(within(coluna('A Preparar')).getByRole('button', { name: 'Avançar Para Em Preparação' }));
-    expect(await screen.findByText('Aguardando Confirmação Do Pagamento.')).toBeInTheDocument();
+    await u.click(within(coluna('A Preparar')).getByRole('button', { name: 'Avançar para em Preparação' }));
+    expect(await screen.findByText('Aguardando Confirmação do Pagamento.')).toBeInTheDocument();
     expect(within(coluna('A Preparar')).getByRole('link', { name: '#5400' })).toBeInTheDocument();
 
     const cartao = within(coluna('A Preparar')).getByRole('link', { name: '#5400' }).closest('li')!;
@@ -98,7 +98,7 @@ describe('ADM: entregas em Kanban', () => {
     expect(screen.queryByRole('dialog', { name: 'Qual Veículo Leva?' })).not.toBeInTheDocument();
   });
 
-  it('ao chegar em "Em transporte", o pedido aparece com essa situação em Todos Os Pedidos (filtro Entrega)', async () => {
+  it('ao chegar em "Em transporte", o pedido aparece com essa situação em Todos os Pedidos (filtro Entrega)', async () => {
     const u = userEvent.setup();
     const { repos } = await preparar();
     renderizarApp('/adm/entregas', { repositorios: repos });
@@ -110,13 +110,13 @@ describe('ADM: entregas em Kanban', () => {
       ['Pronto', 'Em transporte'],
     ];
     for (const [de, para] of passos) {
-      await u.click(within(coluna(de)).getByRole('button', { name: `Avançar Para ${emTitulo(para)}` }));
+      await u.click(within(coluna(de)).getByRole('button', { name: emTitulo(`Avançar para ${para}`) }));
       // "Em transporte" pergunta o veículo antes de mover
       if (para === 'Em transporte') await u.click(within(await screen.findByRole('dialog', { name: 'Qual Veículo Leva?' })).getByRole('button', { name: /Sem Veículo/ }));
       await within(coluna(para)).findByRole('link', { name: '#5400' });
     }
 
-    await u.click(within(screen.getByRole('navigation', { name: 'Áreas Da Administração' })).getByRole('link', { name: 'Todos Os Pedidos' }));
+    await u.click(within(screen.getByRole('navigation', { name: 'Áreas da Administração' })).getByRole('link', { name: 'Todos os Pedidos' }));
     await u.selectOptions(await screen.findByLabelText('Entrega'), 'Em Transporte');
     expect(await screen.findByRole('link', { name: /#5400/ })).toBeInTheDocument();
   });
@@ -131,7 +131,7 @@ describe('ADM: entregas em Kanban', () => {
     await entrarNoAdm(u);
     await screen.findByRole('link', { name: '#5400' });
 
-    await u.click(within(coluna('A Preparar')).getByRole('button', { name: 'Avançar Para Em Preparação' }));
+    await u.click(within(coluna('A Preparar')).getByRole('button', { name: 'Avançar para em Preparação' }));
     await waitFor(() => expect(salvar).toHaveBeenCalledTimes(1));
 
     const cartao = within(coluna('A Preparar')).getByRole('link', { name: '#5400' }).closest('li')!;
@@ -173,7 +173,7 @@ describe('ADM: entregas em Kanban', () => {
     await screen.findByRole('link', { name: '#5400' });
     const entregue = coluna('Entregue');
     expect(within(entregue).queryByRole('button', { name: /^Avançar para/ })).not.toBeInTheDocument();
-    expect(within(entregue).getByRole('button', { name: 'Voltar Para Em Transporte' })).toBeInTheDocument();
+    expect(within(entregue).getByRole('button', { name: 'Voltar para em Transporte' })).toBeInTheDocument();
   });
 
   it('o cartão nunca é mais largo que a coluna: colunas fluidas, valor inteiro numa linha e selo numa linha; sem WhatsApp no cartão', async () => {
@@ -242,7 +242,7 @@ describe('ADM: entregas em Kanban', () => {
       // mover um pedido (novas renderizações com a mesma coluna visível) não rola nada
       await u.click(screen.getByRole('button', { name: 'Coluna Anterior' }));
       const depois = scrollTo.mock.calls.length;
-      await u.click(within(coluna('A Preparar')).getByRole('button', { name: 'Avançar Para Em Preparação' }));
+      await u.click(within(coluna('A Preparar')).getByRole('button', { name: 'Avançar para em Preparação' }));
       await within(coluna('Em Preparação')).findByRole('link', { name: '#5400' });
       expect(scrollTo).toHaveBeenCalledTimes(depois);
       expect(scrollIntoView).not.toHaveBeenCalled();
@@ -271,7 +271,7 @@ describe('ADM: Entregas — falha ao carregar', () => {
     vi.spyOn(repos.pedidos, 'listar').mockRejectedValue(new Error('Sem conexão com o sistema.'));
     renderizarApp('/adm/entregas', { repositorios: repos });
     await entrarNoAdm(u);
-    expect(await screen.findByText('Não Foi Possível Carregar Os Pedidos.')).toBeInTheDocument();
+    expect(await screen.findByText('Não Foi Possível Carregar os Pedidos.')).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: /A Preparar/ })).not.toBeInTheDocument();
     vi.restoreAllMocks();
   });

@@ -41,7 +41,7 @@ beforeEach(() => vi.spyOn(relogio, 'agora').mockReturnValue(new Date(2026, 11, 2
 afterEach(() => vi.restoreAllMocks());
 
 /** O item do menu lateral da página aberta. */
-const itemAtual = () => within(screen.getByRole('navigation', { name: 'Áreas Da Administração' })).getByRole('link', { current: 'page' });
+const itemAtual = () => within(screen.getByRole('navigation', { name: 'Áreas da Administração' })).getByRole('link', { current: 'page' });
 
 /** O produto na lista do dia, e o painel de ingredientes dele (aberto pelo botão do produto). */
 const produtoNaLista = (nome: RegExp) => within(screen.getByRole('list', { name: 'Produtos' })).getByRole('listitem', { name: nome });
@@ -52,7 +52,7 @@ async function abrirProduto(u: Usuario, nome: RegExp) {
 }
 
 describe('ADM: Produção', () => {
-  it('no menu, Produção → Ordem De Produção fica destacado; lista os produtos dos pedidos com pagamento confirmado não entregues, sem data', async () => {
+  it('no menu, Produção → Ordem de Produção fica destacado; lista os produtos dos pedidos com pagamento confirmado não entregues, sem data', async () => {
     const u = userEvent.setup();
     const repos = criarRepositoriosLocais(localStorage);
     await criarPedido(repos, { situacaoDoPagamento: 'Confirmado' });
@@ -68,12 +68,12 @@ describe('ADM: Produção', () => {
     renderizarApp('/adm/producao', { repositorios: repos });
     await entrarNoAdm(u);
 
-    expect(await screen.findByRole('heading', { name: 'Ordem De Produção', level: 1 })).toBeInTheDocument();
-    expect(itemAtual()).toHaveTextContent('Ordem De Produção');
+    expect(await screen.findByRole('heading', { name: 'Ordem de Produção', level: 1 })).toBeInTheDocument();
+    expect(itemAtual()).toHaveTextContent('Ordem de Produção');
 
     // sem campo de data nem filtro: entram as duas datas e o sem data; fora o pagamento não confirmado, a lixeira e o entregue
     await screen.findByRole('list', { name: 'Produtos' });
-    expect(screen.getByText('Entram Na Produção Os Pedidos Com Pagamento Confirmado.')).toBeInTheDocument();
+    expect(screen.getByText('Entram na Produção os Pedidos com Pagamento Confirmado.')).toBeInTheDocument();
     expect(screen.queryByLabelText('Data')).not.toBeInTheDocument();
     expect(screen.queryByRole('checkbox', { name: 'Só pagamento confirmado' })).not.toBeInTheDocument();
     expect(within(produtoNaLista(/Torta de Limão/)).getByText('3 Unidades · 3 Pedidos')).toBeInTheDocument();
@@ -106,7 +106,7 @@ describe('ADM: Produção', () => {
     expect(within(produtoNaLista(/Torta de Limão/)).getByText('2 Unidades · 20 Pessoas · 2 Pedidos')).toBeInTheDocument();
     // só as 2 unidades entram: açúcar 560 g, igual ao pedido sem a linha por pessoa
     const ingredientes = await abrirProduto(u, /Torta de Limão/);
-    expect(within(screen.getByRole('dialog')).getByText('Pedidos Antigos Por Pessoa Ficam Fora Da Lista De Compras.')).toBeInTheDocument();
+    expect(within(screen.getByRole('dialog')).getByText('Pedidos Antigos por Pessoa Ficam Fora da Lista de Compras.')).toBeInTheDocument();
     expect(within(within(ingredientes).getByRole('row', { name: /Açúcar refinado/ })).getByText('560 g')).toBeInTheDocument();
   });
 
@@ -118,7 +118,7 @@ describe('ADM: Produção', () => {
     await repos.pedidos.excluir(excluido.id);
     renderizarApp('/adm/producao', { repositorios: repos });
     await entrarNoAdm(u);
-    expect(await screen.findByText('Nenhum Pedido Para Produzir.')).toBeInTheDocument();
+    expect(await screen.findByText('Nenhum Pedido para Produzir.')).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'Produtos' })).not.toBeInTheDocument();
   });
 });
@@ -142,7 +142,7 @@ describe('ADM: comanda', () => {
     await u.click(await screen.findByRole('link', { name: 'Imprimir Comanda' }));
 
     expect(await screen.findByRole('heading', { name: /Comanda #5400/ })).toBeInTheDocument();
-    expect(screen.getByRole('navigation', { name: 'Áreas Da Administração' }).closest('aside')).toHaveClass('print:hidden');
+    expect(screen.getByRole('navigation', { name: 'Áreas da Administração' }).closest('aside')).toHaveClass('print:hidden');
     const comanda = screen.getByRole('article', { name: 'Comanda' });
     expect(within(comanda).getByAltText('Regra 3')).toBeInTheDocument();
     for (const texto of ['Entrega · Qui, 24/12 · 10:00–12:00', 'Ana Souza', '(11) 98765-4321', 'Rua A, 10, apto 2', '2 Unidades', '20 Pessoas', 'R$ 400,00', 'Confirmado', 'Fiorino branca · ABC1D23']) {
@@ -206,7 +206,7 @@ describe('ADM: Relatório', () => {
     expect((screen.getByLabelText('De') as HTMLInputElement).value).toBe('2026-12-01');
     expect((screen.getByLabelText('Até') as HTMLInputElement).value).toBe('2026-12-31');
 
-    const numeros = await screen.findByRole('region', { name: 'Números Do Período' });
+    const numeros = await screen.findByRole('region', { name: 'Números do Período' });
     expect(within(numeros).getByText('2')).toBeInTheDocument(); // pedidos
     expect(within(numeros).getByText('R$ 150,00')).toBeInTheDocument(); // total vendido
     expect(within(numeros).getByText('R$ 100,00')).toBeInTheDocument(); // confirmado
@@ -216,7 +216,7 @@ describe('ADM: Relatório', () => {
     const limao = within(porProduto).getByRole('row', { name: /Torta de Limão/ });
     expect(within(limao).getByText('1 Unidade')).toBeInTheDocument();
     expect(within(limao).getByText('R$ 100,00')).toBeInTheDocument();
-    const porSituacao = screen.getByRole('table', { name: 'Por Situação Do Pagamento' });
+    const porSituacao = screen.getByRole('table', { name: 'Por Situação do Pagamento' });
     expect(within(within(porSituacao).getByRole('row', { name: /Aguardando Pagamento/ })).getByText('R$ 50,00')).toBeInTheDocument();
 
     // um período sem pedidos
@@ -226,6 +226,6 @@ describe('ADM: Relatório', () => {
     const ate = screen.getByLabelText('Até');
     await u.clear(ate);
     await u.type(ate, '2025-01-31');
-    expect(await screen.findByText('Nenhum Pedido No Período.')).toBeInTheDocument();
+    expect(await screen.findByText('Nenhum Pedido no Período.')).toBeInTheDocument();
   });
 });

@@ -43,7 +43,7 @@ export function PedidoDoCliente() {
         <header className="grid gap-3">
           <div>
             <p className="sobretitulo">
-              Pedido De <span className="numeros">{dataCurta(p.criadoEm)}</span>
+              Pedido de <span className="numeros">{dataCurta(p.criadoEm)}</span>
             </p>
             <h1 className="numeros mt-1 text-[28px] font-semibold leading-tight sm:text-[32px]">{numeroDoPedido(p.numero)}</h1>
           </div>

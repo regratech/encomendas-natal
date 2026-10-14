@@ -148,16 +148,16 @@ export function paresDeContraste(conjunto: ConjuntoDeCores): ParDeContraste[] {
     const fixas = CORES_FIXAS[tema];
     const par = (uso: string, texto: Hsl, fundo: Hsl): ParDeContraste => ({ tema, uso, texto, fundo, contraste: contraste(texto, fundo) });
     return [
-      par('Texto Do Botão Principal', c.sobreDestaque, c.destaque),
-      par('Texto Do Botão Principal Com O Mouse Em Cima', c.sobreDestaque, c.destaqueForte),
-      par('Texto Do Botão Vermelho', c.sobreDestaque, fixas.erro),
-      par('Link Sobre O Fundo Da Página', c.destaqueForte, fixas.fundo),
-      par('Link Sobre A Folha', c.destaqueForte, fixas.folha),
-      par('Link Sobre O Fundo Suave', c.destaqueForte, fixas.suave),
-      par('Texto Do Selo', c.destaqueForte, c.destaqueSuave),
-      par('Texto Comum Sobre O Fundo Do Selo', fixas.tinta, c.destaqueSuave),
-      par('Cor De Destaque Como Texto Sobre A Folha', c.destaque, fixas.folha),
-      par('Cor De Destaque Como Texto Sobre O Fundo Da Página', c.destaque, fixas.fundo),
+      par('Texto do Botão Principal', c.sobreDestaque, c.destaque),
+      par('Texto do Botão Principal com o Mouse em Cima', c.sobreDestaque, c.destaqueForte),
+      par('Texto do Botão Vermelho', c.sobreDestaque, fixas.erro),
+      par('Link sobre o Fundo da Página', c.destaqueForte, fixas.fundo),
+      par('Link sobre a Folha', c.destaqueForte, fixas.folha),
+      par('Link sobre o Fundo Suave', c.destaqueForte, fixas.suave),
+      par('Texto do Selo', c.destaqueForte, c.destaqueSuave),
+      par('Texto Comum sobre o Fundo do Selo', fixas.tinta, c.destaqueSuave),
+      par('Cor de Destaque como Texto sobre a Folha', c.destaque, fixas.folha),
+      par('Cor de Destaque como Texto sobre o Fundo da Página', c.destaque, fixas.fundo),
     ];
   });
 }
@@ -279,12 +279,12 @@ export function resolverConjunto(id: unknown, proprios: readonly ConjuntoProprio
 }
 
 export const MAXIMO_DO_NOME_DO_CONJUNTO = 40;
-export const MENSAGEM_NOME_DO_CONJUNTO = 'Dê Um Nome Ao Conjunto De Cores.';
-export const MENSAGEM_NOME_LONGO_DO_CONJUNTO = 'O Nome Pode Ter No Máximo 40 Letras.';
-export const MENSAGEM_NOME_REPETIDO_DO_CONJUNTO = 'Já Existe Um Conjunto De Cores Com Esse Nome.';
-export const MENSAGEM_COR_INVALIDA = 'Informe Uma Cor Como #A87A2A.';
-export const MENSAGEM_CONJUNTO_NAO_ENCONTRADO = 'Conjunto De Cores Não Encontrado.';
-export const MENSAGEM_CONJUNTO_ILEGIVEL = 'Esta Cor Não Fica Legível Nas Telas. Escolha Outra.';
+export const MENSAGEM_NOME_DO_CONJUNTO = 'Dê um Nome ao Conjunto de Cores.';
+export const MENSAGEM_NOME_LONGO_DO_CONJUNTO = 'O Nome Pode Ter no Máximo 40 Letras.';
+export const MENSAGEM_NOME_REPETIDO_DO_CONJUNTO = 'Já Existe um Conjunto de Cores com Esse Nome.';
+export const MENSAGEM_COR_INVALIDA = 'Informe uma Cor como #A87A2A.';
+export const MENSAGEM_CONJUNTO_NAO_ENCONTRADO = 'Conjunto de Cores Não Encontrado.';
+export const MENSAGEM_CONJUNTO_ILEGIVEL = 'Esta Cor Não Fica Legível nas Telas. Escolha Outra.';
 
 const mesmoNome = (a: string, b: string) => a.trim().toLocaleLowerCase('pt-BR') === b.trim().toLocaleLowerCase('pt-BR');
 
@@ -333,9 +333,9 @@ export interface NovaIdentidadeVisual {
 /** SVG fica de fora: um SVG pode trazer código dentro, e o arquivo é servido pelo próprio sistema. */
 export const TIPOS_DO_LOGO: readonly string[] = ['image/jpeg', 'image/png', 'image/webp'];
 export const TAMANHO_MAXIMO_DO_LOGO = 500 * 1024;
-export const MENSAGEM_TIPO_DO_LOGO = 'Envie O Logo Em JPG, PNG Ou WebP.';
-export const MENSAGEM_TAMANHO_DO_LOGO = 'O Logo Pode Ter No Máximo 500 KB.';
-export const MENSAGEM_CONJUNTO_DESCONHECIDO = 'Escolha Um Dos Conjuntos De Cores Da Lista.';
+export const MENSAGEM_TIPO_DO_LOGO = 'Envie o Logo em JPG, PNG ou WebP.';
+export const MENSAGEM_TAMANHO_DO_LOGO = 'O Logo Pode Ter no Máximo 500 KB.';
+export const MENSAGEM_CONJUNTO_DESCONHECIDO = 'Escolha um dos Conjuntos de Cores da Lista.';
 
 /** Um arquivo escolhido (pelo tipo e pelo tamanho) serve como logo? Devolve a mensagem do que está errado. */
 export function erroDoLogo(tipo: string, tamanho: number): string | undefined {

@@ -123,7 +123,7 @@ export function TabelaDeIngredientes({ preparo, nomesDosPreparos, escala, aoSalv
                   {editavel(l) ? (
                     <CampoDeDinheiro
                       key={`kg-${l.precoKg}`}
-                      rotulo={`Preço/kg De ${l.nome}`}
+                      rotulo={`Preço/kg de ${l.nome}`}
                       valor={l.precoKg}
                       aoSalvar={(n) => definir.mutate({ nome: l.nome, precoKg: n })}
                     />
@@ -138,7 +138,7 @@ export function TabelaDeIngredientes({ preparo, nomesDosPreparos, escala, aoSalv
                   {editavel(l) && l.qtdBruta > 0 ? (
                     <CampoDeDinheiro
                       key={`custo-${l.custo}`}
-                      rotulo={`Custo De ${l.nome}`}
+                      rotulo={`Custo de ${l.nome}`}
                       valor={l.custo}
                       aoSalvar={(n) => definir.mutate({ nome: l.nome, precoKg: precoPeloCusto(n, l.qtdBruta, l.unidade) })}
                     />
@@ -154,11 +154,11 @@ export function TabelaDeIngredientes({ preparo, nomesDosPreparos, escala, aoSalv
       {definir.isError && <Alerta>Não Foi Possível Salvar.</Alerta>}
       <dl className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 rounded-md bg-accent/60 px-4 py-3">
         <div>
-          <dt className="sobretitulo">Custo Por kg</dt>
+          <dt className="sobretitulo">Custo por kg</dt>
           <dd className="numeros mt-0.5 text-muted-foreground">{formatarReais(preparo.custoPorKg)}</dd>
         </div>
         <div className="text-right">
-          <dt className="sobretitulo">Total Do Preparo</dt>
+          <dt className="sobretitulo">Total do Preparo</dt>
           <dd className="numeros font-titulo text-xl font-semibold text-primary-forte">{formatarReais(preparo.total * escala)}</dd>
         </div>
       </dl>

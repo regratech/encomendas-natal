@@ -127,7 +127,7 @@ describe('loja do cliente', () => {
       ]),
     );
     renderizarApp('/', { repositorios });
-    expect(await screen.findByText('Alguns Itens Esgotaram E Saíram Da Sacola.')).toBeInTheDocument();
+    expect(await screen.findByText('Alguns Itens Esgotaram e Saíram da Sacola.')).toBeInTheDocument();
     expect(within(await screen.findByRole('region', { name: 'Sacola' })).getByText('1 Item')).toBeInTheDocument();
     await waitFor(() =>
       expect(JSON.parse(localStorage.getItem('encomendas:sacola')!)).toEqual([{ produtoId: 'torta-mousse-de-alho-poro', modo: 'unidades', quantidade: 1 }]),
@@ -162,7 +162,7 @@ describe('loja: busca e categorias', () => {
     await u.type(screen.getByRole('searchbox', { name: 'Buscar Produto' }), 'xyzzy');
     expect(screen.getByText('Nenhum Produto Encontrado')).toBeInTheDocument();
     expect(screen.queryAllByRole('article')).toHaveLength(0);
-    await u.click(screen.getByRole('button', { name: 'Ver Todos Os Produtos' }));
+    await u.click(screen.getByRole('button', { name: 'Ver Todos os Produtos' }));
     expect(screen.getByText('Beef Wellington')).toBeInTheDocument();
     expect(screen.getByRole('searchbox', { name: 'Buscar Produto' })).toHaveValue('');
   });

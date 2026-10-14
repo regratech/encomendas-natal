@@ -34,7 +34,7 @@ export function Movimentacoes() {
   return (
     <>
       <Cabecalho titulo="Movimentações" />
-      {comErro && <Alerta>Não Foi Possível Carregar As Movimentações.</Alerta>}
+      {comErro && <Alerta>Não Foi Possível Carregar as Movimentações.</Alerta>}
       {carregando && <Carregando />}
       {!carregando && !comErro && (
         <>
@@ -44,19 +44,19 @@ export function Movimentacoes() {
               <Input
                 type="search"
                 aria-label="Buscar Movimentação"
-                placeholder="Item, Origem Ou Responsável"
+                placeholder="Item, Origem ou Responsável"
                 className="pl-10"
                 value={busca}
                 onChange={(e) => setBusca(e.target.value)}
               />
             </div>
-            <Seletor aria-label="Insumo Ou Preparo" value={alvo} onChange={(e) => setAlvo(e.target.value as AlvoDoEstoque | '')}>
-              <option value="">Insumos E Preparos</option>
+            <Seletor aria-label="Insumo ou Preparo" value={alvo} onChange={(e) => setAlvo(e.target.value as AlvoDoEstoque | '')}>
+              <option value="">Insumos e Preparos</option>
               <option value="insumo">Insumos</option>
               <option value="preparo">Preparos Prontos</option>
             </Seletor>
             <Seletor aria-label="Tipo" value={tipo} onChange={(e) => setTipo(e.target.value as TipoDeMovimentacao | '')}>
-              <option value="">Todos Os Tipos</option>
+              <option value="">Todos os Tipos</option>
               {TIPOS_DE_MOVIMENTACAO.map((t) => (
                 <option key={t} value={t}>
                   {ROTULO_DO_TIPO[t]}

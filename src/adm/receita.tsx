@@ -32,7 +32,7 @@ export function Receita() {
   const receitas = useReceitas();
   const precos = usePrecos();
   if (receitas.isLoading || precos.isLoading) return <Carregando />;
-  if (receitas.isError || precos.isError) return <Alerta className="mt-8">Não Foi Possível Carregar A Receita.</Alerta>;
+  if (receitas.isError || precos.isError) return <Alerta className="mt-8">Não Foi Possível Carregar a Receita.</Alerta>;
   const receita = receitas.data?.find((r) => r.id === id);
   if (!receita || !precos.data) return <Alerta className="mt-8">Receita Não Encontrada.</Alerta>;
   // receita nova (insumos e preparos prontos): a ficha técnica dela; as da planilha seguem como sempre
@@ -60,7 +60,7 @@ function Ficha({ receita, precos }: { receita: DadosDaReceita; precos: TabelaDeP
         </Button>
       </header>
 
-      <section aria-label="Números Da Receita" className="cartao overflow-hidden">
+      <section aria-label="Números da Receita" className="cartao overflow-hidden">
         {principal && (
           <div className="grid grid-cols-2 sm:grid-cols-3">
             <Numero rotulo="Custo Total" destaque className="col-span-2 border-b border-border/70 sm:order-2 sm:col-span-1 sm:border-x sm:border-b-0">
@@ -69,7 +69,7 @@ function Ficha({ receita, precos }: { receita: DadosDaReceita; precos: TabelaDeP
             <Numero rotulo="Rendimento" className="sm:order-1">
               {numero(principal.peso * escala)} <span className="text-[0.7em] font-medium text-muted-foreground">g</span>
             </Numero>
-            <Numero rotulo="Custo Por kg" className="border-l border-border/70 sm:order-3 sm:border-l-0">
+            <Numero rotulo="Custo por kg" className="border-l border-border/70 sm:order-3 sm:border-l-0">
               {formatarReais(principal.custoPorKg)}
             </Numero>
           </div>
@@ -95,9 +95,9 @@ function Ficha({ receita, precos }: { receita: DadosDaReceita; precos: TabelaDeP
                 </button>
               ))}
             </div>
-            <p className="text-[12.5px] text-muted-foreground">Multiplica Quantidades E Custos Para Produzir Mais. Não Muda Preços.</p>
+            <p className="text-[12.5px] text-muted-foreground">Multiplica Quantidades e Custos para Produzir Mais. Não Muda Preços.</p>
           </div>
-          {escala !== 1 && <p className="text-[13px] font-medium text-accent-foreground">Para Editar, Volte À Escala 1×.</p>}
+          {escala !== 1 && <p className="text-[13px] font-medium text-accent-foreground">Para Editar, Volte à Escala 1×.</p>}
         </div>
       </section>
 

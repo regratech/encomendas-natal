@@ -56,12 +56,12 @@ describe('meus pedidos', () => {
 
     await u.upload(screen.getByLabelText('Enviar Comprovante'), new File(['x'], 'pix.png', { type: 'image/png' }));
     expect(await screen.findByText('pix.png')).toBeInTheDocument();
-    expect(screen.getAllByText('Pagamento Em Análise').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Pagamento em Análise').length).toBeGreaterThan(0);
 
     await u.click(screen.getByRole('link', { name: 'Meus Pedidos' }));
     const link = await screen.findByRole('link', { name: /#5400/ });
     // o selo de pagamento da lista reflete o comprovante, sem dado velho
-    expect(await within(link).findByText('Pagamento Em Análise')).toBeInTheDocument();
+    expect(await within(link).findByText('Pagamento em Análise')).toBeInTheDocument();
   });
 
   it('o cliente lê "Pagamento em análise" (comprovante enviado ou em análise) ou "Pagamento confirmado — em preparo"', async () => {
@@ -70,9 +70,9 @@ describe('meus pedidos', () => {
     await criarPedido(repos, conta, 'Em análise');
     await criarPedido(repos, conta, 'Confirmado');
     renderizarApp('/meus-pedidos', { repositorios: repos });
-    expect(await within(await screen.findByRole('link', { name: /#5400/ })).findByText('Pagamento Em Análise')).toBeInTheDocument();
-    expect(within(screen.getByRole('link', { name: /#5401/ })).getByText('Pagamento Em Análise')).toBeInTheDocument();
-    expect(within(screen.getByRole('link', { name: /#5402/ })).getByText('Pagamento Confirmado, Em Preparo')).toBeInTheDocument();
+    expect(await within(await screen.findByRole('link', { name: /#5400/ })).findByText('Pagamento em Análise')).toBeInTheDocument();
+    expect(within(screen.getByRole('link', { name: /#5401/ })).getByText('Pagamento em Análise')).toBeInTheDocument();
+    expect(within(screen.getByRole('link', { name: /#5402/ })).getByText('Pagamento Confirmado, em Preparo')).toBeInTheDocument();
     expect(screen.queryByText('Comprovante Enviado')).toBeNull();
     expect(screen.queryByText('Confirmado')).toBeNull();
   });
@@ -184,7 +184,7 @@ describe('status claro em Meus pedidos e no pedido do cliente', () => {
     const naLista = await screen.findByRole('link', { name: 'Acompanhar Encomenda' });
     expect(naLista).toHaveAttribute('href', `/acompanhar/${pedido.id}`);
     await u.click(naLista);
-    expect(await screen.findByRole('list', { name: 'Andamento Da Entrega' })).toBeInTheDocument();
+    expect(await screen.findByRole('list', { name: 'Andamento da Entrega' })).toBeInTheDocument();
     unmount();
     renderizarApp(`/meus-pedidos/${pedido.id}`, { repositorios: repos });
     expect(await screen.findByRole('link', { name: 'Acompanhar Encomenda' })).toHaveAttribute('href', `/acompanhar/${pedido.id}`);

@@ -78,7 +78,7 @@ export function Comanda() {
 
         {retirada ? (
           enderecoRetirada && (
-            <Parte titulo="Retirar Em">
+            <Parte titulo="Retirar em">
               <p className="whitespace-pre-line">{enderecoRetirada}</p>
             </Parte>
           )
@@ -92,14 +92,14 @@ export function Comanda() {
 
         {/* é a preferência que o cliente informou, não um horário confirmado */}
         {p.horarioParaReceber && (
-          <Parte titulo="Horário Para Receber O Pedido">
+          <Parte titulo="Horário para Receber o Pedido">
             <p className="numeros">
               Preferência: <span className="font-semibold">{rotuloDoHorario(p.horarioParaReceber)}</span>
             </p>
           </Parte>
         )}
         {p.responsavelPeloRecebimento && (
-          <Parte titulo="Responsável Pelo Recebimento">
+          <Parte titulo="Responsável pelo Recebimento">
             <p className="font-semibold">{p.responsavelPeloRecebimento.nome}</p>
             <p className="numeros">{p.responsavelPeloRecebimento.contato}</p>
           </Parte>

@@ -168,7 +168,7 @@ export function JanelaDeEntrada({ item, insumo, aoFechar }: { item: ItemDaLista;
 
   return (
     <Janela
-      titulo={`Registrar Entrada No Estoque: ${item.nome}`}
+      titulo={`Registrar Entrada no Estoque: ${item.nome}`}
       confirmar="Registrar Entrada"
       aoFechar={aoFechar}
       aoEnviar={() => registrar.mutate()}

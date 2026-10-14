@@ -135,7 +135,7 @@ export function ListaDeCompras() {
     onSettled: () => Promise.all([invalidarCompras(consultas), invalidarEstoque(consultas)]),
   });
 
-  if (lista.isError) return <Alerta className="mt-8">Não Foi Possível Carregar A Lista De Compras.</Alerta>;
+  if (lista.isError) return <Alerta className="mt-8">Não Foi Possível Carregar a Lista de Compras.</Alerta>;
   if (lista.isPending) return <Carregando />;
 
   const nomes: Nomes = {
@@ -168,7 +168,7 @@ export function ListaDeCompras() {
   return (
     <>
       <Cabecalho
-        titulo="Lista De Compras"
+        titulo="Lista de Compras"
         acao={
           <div className="flex flex-wrap gap-2 print:hidden">
             <Button onClick={() => setJanela({ qual: 'manual' })}>
@@ -184,12 +184,12 @@ export function ListaDeCompras() {
       />
       <div className="mb-4 grid grid-cols-2 gap-3 sm:max-w-md print:hidden">
         <Seletor aria-label="Situação" value={situacao} onChange={(e) => setSituacao(e.target.value as Situacao)}>
-          <option value="todos">Pendentes E Comprados</option>
+          <option value="todos">Pendentes e Comprados</option>
           <option value="pendentes">Pendentes</option>
           <option value="comprados">Comprados</option>
         </Seletor>
         <Seletor aria-label="Origem" value={origem} onChange={(e) => setOrigem(e.target.value as Grupo | '')}>
-          <option value="">Todas As Origens</option>
+          <option value="">Todas as Origens</option>
           {GRUPOS.map((g) => (
             <option key={g} value={g}>
               {ROTULO_DO_GRUPO[g]}
@@ -198,18 +198,18 @@ export function ListaDeCompras() {
         </Seletor>
       </div>
       {mudar.isError && <Alerta>Não Foi Possível Salvar.</Alerta>}
-      {falhaNaVerificacao && <Alerta>Não Foi Possível Verificar O Estoque.</Alerta>}
+      {falhaNaVerificacao && <Alerta>Não Foi Possível Verificar o Estoque.</Alerta>}
 
       {situacao !== 'comprados' &&
         (!itens.length ? (
           <div className="cartao p-5 text-muted-foreground">
             {pendentes.length > 0 ? (
-              <p>Nenhum Item Com Esta Origem.</p>
+              <p>Nenhum Item com Esta Origem.</p>
             ) : (
               <>
-                <p>Nenhum Ingrediente Na Lista.</p>
+                <p>Nenhum Ingrediente na Lista.</p>
                 <p className="mt-1 text-sm">
-                  Marque O Que Falta Em{' '}
+                  Marque o que Falta em{' '}
                   <Link to="/adm/producao" className="font-semibold text-primary-forte underline-offset-4 hover:underline">
                     Produção
                   </Link>
@@ -220,7 +220,7 @@ export function ListaDeCompras() {
           </div>
         ) : (
           <section className="cartao p-5">
-            <table aria-label="Lista De Compras" className={cn(TABELA.tabela, 'block sm:table print:table')}>
+            <table aria-label="Lista de Compras" className={cn(TABELA.tabela, 'block sm:table print:table')}>
               <thead className="sr-only sm:not-sr-only print:not-sr-only">
                 <tr>
                   <th className={TABELA.cabeca}>Ingrediente</th>
@@ -247,13 +247,13 @@ export function ListaDeCompras() {
                         <Button
                           variant="ghost"
                           size="sm"
-                          aria-label={`Marcar Como Comprado: ${i.nome}`}
-                          title="Marcar Como Comprado"
+                          aria-label={`Marcar como Comprado: ${i.nome}`}
+                          title="Marcar como Comprado"
                           disabled={ocupado}
                           onClick={() => mudar.mutate({ acao: 'comprar', chave: i.chave })}
                         >
                           <Check aria-hidden />
-                          <span className="hidden sm:inline">Marcar Como Comprado</span>
+                          <span className="hidden sm:inline">Marcar como Comprado</span>
                         </Button>
                         <Button
                           variant="ghost"
@@ -316,9 +316,9 @@ export function ListaDeCompras() {
                       <td className={ACOES}>
                         {aguarda ? (
                           <>
-                            <Button variant="ghost" size="sm" aria-label={`Registrar Entrada No Estoque: ${i.nome}`} disabled={ocupado} onClick={() => registrarEntrada(i)}>
+                            <Button variant="ghost" size="sm" aria-label={`Registrar Entrada no Estoque: ${i.nome}`} disabled={ocupado} onClick={() => registrarEntrada(i)}>
                               <PackagePlus aria-hidden />
-                              Registrar Entrada No Estoque
+                              Registrar Entrada no Estoque
                             </Button>
                             <Button variant="ghost" size="sm" aria-label={`Desfazer: ${i.nome}`} title="Desfazer" disabled={ocupado} onClick={() => mudar.mutate({ acao: 'desfazer', chave: i.chave })}>
                               <RotateCcw aria-hidden />
@@ -328,7 +328,7 @@ export function ListaDeCompras() {
                         ) : (
                           <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-success-suave px-2 py-0.5 text-[11px] font-semibold text-success">
                             <Check className="h-3 w-3" aria-hidden />
-                            Entrada Registrada No Estoque
+                            Entrada Registrada no Estoque
                           </span>
                         )}
                       </td>

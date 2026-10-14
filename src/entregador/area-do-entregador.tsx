@@ -40,13 +40,13 @@ function Contato({ telefone, de }: { telefone: string; de: string }) {
       {(ligar || whatsapp) && (
         <div className="flex gap-2">
           {ligar && (
-            <a href={ligar} aria-label={`Ligar Para ${de}`} className={botao}>
+            <a href={ligar} aria-label={`Ligar para ${de}`} className={botao}>
               <Phone aria-hidden />
               Ligar
             </a>
           )}
           {whatsapp && (
-            <a href={whatsapp} target="_blank" rel="noreferrer" aria-label={`WhatsApp De ${de}`} className={botao}>
+            <a href={whatsapp} target="_blank" rel="noreferrer" aria-label={`WhatsApp de ${de}`} className={botao}>
               <MessageCircle aria-hidden />
               WhatsApp
             </a>
@@ -74,16 +74,16 @@ function CartaoDaEntrega({ entrega: e, ocupado, aoMarcar }: { entrega: EntregaDo
       <article aria-label={`Pedido ${numero}`} className="cartao grid gap-3 p-4 text-sm">
         <header className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p className="sobretitulo">Número Do Pedido</p>
+            <p className="sobretitulo">Número do Pedido</p>
             <h2 className="numeros text-xl font-semibold">{numero}</h2>
           </div>
           <SeloDeSituacao situacao={e.situacaoDaEntrega} tipo="entrega" />
         </header>
-        <Parte titulo="Nome Do Cliente">
+        <Parte titulo="Nome do Cliente">
           <p className="break-words font-semibold">{e.cliente.nome}</p>
         </Parte>
         {e.cliente.contato && (
-          <Parte titulo="Contato Do Cliente">
+          <Parte titulo="Contato do Cliente">
             <Contato telefone={e.cliente.contato} de={e.cliente.nome} />
           </Parte>
         )}
@@ -94,20 +94,20 @@ function CartaoDaEntrega({ entrega: e, ocupado, aoMarcar }: { entrega: EntregaDo
         )}
         {/* é a preferência que o cliente informou, não um horário confirmado */}
         {e.horarioParaReceber && (
-          <Parte titulo="Horário Para Receber">
+          <Parte titulo="Horário para Receber">
             <p className="numeros">
               Preferência: <span className="font-semibold">{rotuloDoHorario(e.horarioParaReceber)}</span>
             </p>
           </Parte>
         )}
         {e.responsavelPeloRecebimento && (
-          <Parte titulo="Responsável Pelo Recebimento">
+          <Parte titulo="Responsável pelo Recebimento">
             <p className="break-words font-semibold">{e.responsavelPeloRecebimento.nome}</p>
             <Contato telefone={e.responsavelPeloRecebimento.contato} de={e.responsavelPeloRecebimento.nome} />
           </Parte>
         )}
         {!!e.itens?.length && (
-          <Parte titulo="Itens Do Pedido">
+          <Parte titulo="Itens do Pedido">
             <ul className="grid gap-1.5">
               {e.itens.map((item, i) => (
                 <li key={i} className="flex items-baseline justify-between gap-4">
@@ -120,7 +120,7 @@ function CartaoDaEntrega({ entrega: e, ocupado, aoMarcar }: { entrega: EntregaDo
         )}
         <Button size="lg" className="mt-1 w-full" disabled={ocupado} onClick={aoMarcar}>
           <PackageCheck aria-hidden />
-          Marcar Como Entregue
+          Marcar como Entregue
         </Button>
       </article>
     </li>
@@ -138,25 +138,25 @@ function MinhasEntregas({ membro, sair }: { membro: ContaDaEquipe; sair(): void 
   const [feito, setFeito] = useState('');
   const marcar = useMutation({
     mutationFn: (e: EntregaDoEntregador) => entregador.marcarComoEntregue(membro.id, e.id),
-    onSuccess: (e) => setFeito(`Pedido ${numeroDoPedido(e.numero)} Marcado Como Entregue.`),
+    onSuccess: (e) => setFeito(`Pedido ${numeroDoPedido(e.numero)} Marcado como Entregue.`),
     // deu certo ou não, a lista é relida (o pedido pode ter mudado de mãos)
     onSettled: () => consultas.invalidateQueries({ queryKey: ['entregador', membro.id] }),
   });
 
-  if (painel.isLoading) return <Carregando texto="Carregando As Entregas…" />;
+  if (painel.isLoading) return <Carregando texto="Carregando as Entregas…" />;
   if (painel.isError || !painel.data) {
     // conta desativada ou sem acesso: o servidor recusa e só resta sair
     const recusa = painel.error instanceof ErroDeAcesso;
     return (
       <div className="mt-6 grid gap-3">
-        <Alerta className="mb-0">{mensagemDoErro(painel.error, 'Não Foi Possível Carregar As Entregas.')}</Alerta>
+        <Alerta className="mb-0">{mensagemDoErro(painel.error, 'Não Foi Possível Carregar as Entregas.')}</Alerta>
         {recusa ? (
           <Button variant="outline" className="w-fit" onClick={sair}>
             Sair
           </Button>
         ) : (
           <Button variant="outline" className="w-fit" onClick={() => void painel.refetch()}>
-            Tentar De Novo
+            Tentar de Novo
           </Button>
         )}
       </div>
@@ -181,13 +181,13 @@ function MinhasEntregas({ membro, sair }: { membro: ContaDaEquipe; sair(): void 
           </span>
         </Alerta>
       )}
-      {marcar.isError && <Alerta>{mensagemDoErro(marcar.error, 'Não Foi Possível Salvar. Tente De Novo.')}</Alerta>}
+      {marcar.isError && <Alerta>{mensagemDoErro(marcar.error, 'Não Foi Possível Salvar. Tente de Novo.')}</Alerta>}
 
-      <section aria-label="Entregas A Fazer">
+      <section aria-label="Entregas a Fazer">
         {aFazer.length === 0 ? (
           <div className="cartao grid place-items-center gap-2 px-6 py-10 text-center text-sm text-muted-foreground">
             <PackageCheck className="h-6 w-6 text-primary-forte" aria-hidden />
-            Nenhuma Entrega Atribuída A Você No Momento.
+            Nenhuma Entrega Atribuída a Você no Momento.
           </div>
         ) : (
           <ul className="grid gap-4">
@@ -200,16 +200,16 @@ function MinhasEntregas({ membro, sair }: { membro: ContaDaEquipe; sair(): void 
 
       <section aria-labelledby="titulo-contato-do-buffet" className="cartao mt-6 grid gap-2 p-4 text-sm">
         <h2 id="titulo-contato-do-buffet" className="sobretitulo">
-          Contato Do Responsável Pelo Buffet
+          Contato do Responsável pelo Buffet
         </h2>
-        <p className="text-[13px] text-muted-foreground">Para Quando O Cliente Não For Encontrado.</p>
+        <p className="text-[13px] text-muted-foreground">Para quando o Cliente Não For Encontrado.</p>
         {contatoDoBuffet ? (
           <>
             <p className="break-words font-semibold">{contatoDoBuffet.nome}</p>
             <Contato telefone={contatoDoBuffet.telefone} de={contatoDoBuffet.nome} />
           </>
         ) : (
-          <p className="font-semibold">Contato Não Configurado. Peça Ao Administrador Para Cadastrar Em Configurações.</p>
+          <p className="font-semibold">Contato Não Configurado. Peça ao Administrador para Cadastrar em Configurações.</p>
         )}
       </section>
 
@@ -224,7 +224,7 @@ function MinhasEntregas({ membro, sair }: { membro: ContaDaEquipe; sair(): void 
                 <span className="min-w-0 break-words">
                   <span className="numeros font-semibold">{numeroDoPedido(e.numero)}</span> · {e.cliente.nome}
                 </span>
-                <span className="numeros text-[13px] text-muted-foreground">{e.entregaConfirmada ? `Entregue Em ${dataEHora(e.entregaConfirmada.em)}` : 'Entregue'}</span>
+                <span className="numeros text-[13px] text-muted-foreground">{e.entregaConfirmada ? `Entregue em ${dataEHora(e.entregaConfirmada.em)}` : 'Entregue'}</span>
               </li>
             ))}
           </ul>
@@ -234,8 +234,8 @@ function MinhasEntregas({ membro, sair }: { membro: ContaDaEquipe; sair(): void 
       <Dialog open={!!confirmando} onOpenChange={(o) => !o && setConfirmando(null)}>
         <DialogContent>
           <DialogHeader className="pr-6">
-            <DialogTitle>Marcar O Pedido {confirmando && numeroDoPedido(confirmando.numero)} Como Entregue?</DialogTitle>
-            <DialogDescription>Confirme Só Depois De Entregar. O Horário E O Seu Nome Ficam Registrados.</DialogDescription>
+            <DialogTitle>Marcar o Pedido {confirmando && numeroDoPedido(confirmando.numero)} como Entregue?</DialogTitle>
+            <DialogDescription>Confirme Só Depois de Entregar. O Horário e o Seu Nome Ficam Registrados.</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setConfirmando(null)}>
@@ -271,16 +271,16 @@ function EntrarDoEntregador() {
     try {
       await entrar(login, senha);
     } catch (falha) {
-      setErro(mensagemDoErro(falha, 'Não Foi Possível Entrar. Tente De Novo.'));
+      setErro(mensagemDoErro(falha, 'Não Foi Possível Entrar. Tente de Novo.'));
       setEntrando(false);
     }
   }
 
   return (
-    <CartaoDeAcesso titulo="Acesso Do Entregador">
+    <CartaoDeAcesso titulo="Acesso do Entregador">
       <form onSubmit={(e) => void enviar(e)} noValidate className="space-y-4">
         {erro && <Alerta>{erro}</Alerta>}
-        <Campo rotulo="E-mail Ou Usuário" autoCapitalize="none" autoComplete="username" value={login} onChange={(e) => setLogin(e.target.value)} />
+        <Campo rotulo="E-mail ou Usuário" autoCapitalize="none" autoComplete="username" value={login} onChange={(e) => setLogin(e.target.value)} />
         <Campo rotulo="Senha" type="password" autoComplete="current-password" value={senha} onChange={(e) => setSenha(e.target.value)} />
         <Button type="submit" size="lg" className="w-full" disabled={entrando}>
           Entrar
@@ -318,7 +318,7 @@ export function AreaDoEntregador() {
         ) : !membro ? (
           <EntrarDoEntregador />
         ) : !podeVer ? (
-          <Alerta className="mt-8">Você Não Tem Acesso A Esta Área.</Alerta>
+          <Alerta className="mt-8">Você Não Tem Acesso a Esta Área.</Alerta>
         ) : (
           <MinhasEntregas membro={membro} sair={sair} />
         )}

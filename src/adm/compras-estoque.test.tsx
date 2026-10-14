@@ -22,25 +22,25 @@ async function abrirLista(repos: Repositorios) {
   const u = userEvent.setup();
   renderizarApp('/adm/compras', { repositorios: repos });
   await entrarNoAdm(u);
-  await screen.findByRole('heading', { name: 'Lista De Compras', level: 1 });
+  await screen.findByRole('heading', { name: 'Lista de Compras', level: 1 });
   return u;
 }
 
-const linha = (nome: RegExp) => within(screen.getByRole('table', { name: 'Lista De Compras' })).getByRole('row', { name: nome });
+const linha = (nome: RegExp) => within(screen.getByRole('table', { name: 'Lista de Compras' })).getByRole('row', { name: nome });
 const comprado = (nome: RegExp) => within(screen.getByRole('table', { name: 'Comprados' })).getByRole('row', { name: nome });
 const saldoDe = async (repos: Repositorios, id: string) => (await repos.insumos.listar()).find((i) => i.id === id)!.saldo;
 
-describe('ADM: Lista De Compras — itens manuais, quantidade, alertas do estoque e entrada no estoque', () => {
+describe('ADM: Lista de Compras — itens manuais, quantidade, alertas do estoque e entrada no estoque', () => {
   it('Adicionar Item: a regra recusa o vazio; o insumo do cadastro é sugerido e traz a unidade; o item entra com a origem Manual', async () => {
     const repos = criarRepositoriosLocais(localStorage);
     await insumoDoTeste(repos, 'Chocolate do teste');
     const u = await abrirLista(repos);
-    expect(await screen.findByText('Nenhum Ingrediente Na Lista.')).toBeInTheDocument();
+    expect(await screen.findByText('Nenhum Ingrediente na Lista.')).toBeInTheDocument();
 
     await u.click(screen.getByRole('button', { name: 'Adicionar Item' }));
     const janela = await screen.findByRole('dialog', { name: 'Adicionar Item' });
     await u.click(within(janela).getByRole('button', { name: 'Adicionar' }));
-    expect(await within(janela).findByRole('alert')).toHaveTextContent('Informe O Nome Do Item.');
+    expect(await within(janela).findByRole('alert')).toHaveTextContent('Informe o Nome do Item.');
 
     // sugestão do cadastro: a unidade do insumo já vem escolhida
     expect(janela.querySelector('datalist option[value="Chocolate do teste"]')).not.toBeNull();
@@ -49,7 +49,7 @@ describe('ADM: Lista De Compras — itens manuais, quantidade, alertas do estoqu
     await u.type(within(janela).getByLabelText('Quantidade'), '1,5');
     await u.click(within(janela).getByRole('button', { name: 'Adicionar' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(within(await screen.findByRole('table', { name: 'Lista De Compras' })).getByRole('row', { name: /Chocolate do teste/ })).toHaveTextContent('1,5 kg');
+    expect(within(await screen.findByRole('table', { name: 'Lista de Compras' })).getByRole('row', { name: /Chocolate do teste/ })).toHaveTextContent('1,5 kg');
     expect(within(linha(/Chocolate do teste/)).getByText('Manual')).toBeInTheDocument();
 
     // item que não está no cadastro: nome, quantidade e unidade à mão
@@ -78,7 +78,7 @@ describe('ADM: Lista De Compras — itens manuais, quantidade, alertas do estoqu
     await u.clear(campo);
     await u.type(campo, '0');
     await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
-    expect(await within(janela).findByRole('alert')).toHaveTextContent('A Quantidade Precisa Ser Maior Que Zero.');
+    expect(await within(janela).findByRole('alert')).toHaveTextContent('A Quantidade Precisa Ser Maior que Zero.');
     await u.clear(campo);
     await u.type(campo, '5');
     await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
@@ -100,7 +100,7 @@ describe('ADM: Lista De Compras — itens manuais, quantidade, alertas do estoqu
     localStorage.setItem('encomendas:lista-de-compras', '[]');
 
     const u = await abrirLista(repos);
-    await screen.findByRole('table', { name: 'Lista De Compras' });
+    await screen.findByRole('table', { name: 'Lista de Compras' });
     expect(within(linha(/Farinha do teste/)).getByText('Alerta Automático')).toBeInTheDocument();
     expect(within(linha(/Farinha do teste/)).getByText('Estoque Zerado')).toBeInTheDocument();
     expect(linha(/Farinha do teste/)).toHaveTextContent('5 kg');
@@ -120,27 +120,27 @@ describe('ADM: Lista De Compras — itens manuais, quantidade, alertas do estoqu
     expect(within(linha(/Sal do teste/)).queryByText('A Definir')).toBeNull();
   });
 
-  it('comprado → Registrar Entrada No Estoque uma vez só: o saldo sobe uma vez, o item fica como entrada registrada e não é mais oferecido', async () => {
+  it('comprado → Registrar Entrada no Estoque uma vez só: o saldo sobe uma vez, o item fica como entrada registrada e não é mais oferecido', async () => {
     const repos = criarRepositoriosLocais(localStorage);
     const chocolate = await insumoDoTeste(repos, 'Chocolate do teste');
     await repos.compras.adicionarManual({ nome: 'Chocolate do teste', unidade: 'g', quantidade: 2500 });
     await repos.compras.adicionarManual({ nome: 'Fita de cetim', unidade: 'und', quantidade: 3 });
     const u = await abrirLista(repos);
-    await u.click(await screen.findByRole('button', { name: 'Marcar Como Comprado: Chocolate do teste' }));
-    await u.click(await screen.findByRole('button', { name: 'Marcar Como Comprado: Fita de cetim' }));
+    await u.click(await screen.findByRole('button', { name: 'Marcar como Comprado: Chocolate do teste' }));
+    await u.click(await screen.findByRole('button', { name: 'Marcar como Comprado: Fita de cetim' }));
     await u.click(await screen.findByRole('button', { name: /Comprados/ }));
 
     // sem insumo no cadastro: a mensagem da regra, e nada entra no estoque
-    await u.click(within(comprado(/Fita de cetim/)).getByRole('button', { name: 'Registrar Entrada No Estoque: Fita de cetim' }));
-    expect(await within(comprado(/Fita de cetim/)).findByRole('alert')).toHaveTextContent('Cadastre O Insumo "Fita de cetim" Antes De Registrar A Entrada No Estoque.');
+    await u.click(within(comprado(/Fita de cetim/)).getByRole('button', { name: 'Registrar Entrada no Estoque: Fita de cetim' }));
+    expect(await within(comprado(/Fita de cetim/)).findByRole('alert')).toHaveTextContent('Cadastre o Insumo "Fita de cetim" Antes de Registrar a Entrada no Estoque.');
     expect(await repos.estoque.movimentacoes()).toHaveLength(0);
 
-    await u.click(within(comprado(/Chocolate do teste/)).getByRole('button', { name: 'Registrar Entrada No Estoque: Chocolate do teste' }));
-    const janela = await screen.findByRole('dialog', { name: 'Registrar Entrada No Estoque: Chocolate do teste' });
+    await u.click(within(comprado(/Chocolate do teste/)).getByRole('button', { name: 'Registrar Entrada no Estoque: Chocolate do teste' }));
+    const janela = await screen.findByRole('dialog', { name: 'Registrar Entrada no Estoque: Chocolate do teste' });
     expect(within(janela).getByLabelText('Quantidade Comprada')).toHaveValue('2,5'); // 2500 g, na unidade do insumo (kg)
     await u.click(within(janela).getByRole('button', { name: 'Registrar Entrada' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(await within(comprado(/Chocolate do teste/)).findByText('Entrada Registrada No Estoque')).toBeInTheDocument();
+    expect(await within(comprado(/Chocolate do teste/)).findByText('Entrada Registrada no Estoque')).toBeInTheDocument();
     expect(within(comprado(/Chocolate do teste/)).queryByRole('button')).toBeNull(); // nem registrar de novo, nem desfazer
     expect(await saldoDe(repos, chocolate.id)).toBe(2.5);
     const movimentacoes = await repos.estoque.movimentacoes({ alvo: 'insumo', alvoId: chocolate.id });
@@ -170,7 +170,7 @@ describe('ADM: Lista De Compras — itens manuais, quantidade, alertas do estoqu
     const u = await abrirLista(repos);
 
     const item = await waitFor(() => linha(/Chocolate do teste/));
-    expect(within(screen.getByRole('table', { name: 'Lista De Compras' })).getAllByRole('row', { name: /Chocolate do teste/ })).toHaveLength(1);
+    expect(within(screen.getByRole('table', { name: 'Lista de Compras' })).getAllByRole('row', { name: /Chocolate do teste/ })).toHaveLength(1);
     expect(within(item).getByText('1,5 kg')).toBeInTheDocument(); // 0,2 kg + 300 g + 1 kg
     expect(within(item).getByText('Manual')).toBeInTheDocument();
     expect(within(item).getByText('Receita')).toBeInTheDocument();
@@ -183,12 +183,12 @@ describe('ADM: Lista De Compras — itens manuais, quantidade, alertas do estoqu
     expect(linha(/Chocolate do teste/)).toBeInTheDocument();
     expect(screen.queryByRole('row', { name: /Fita de cetim/ })).toBeNull();
     await u.selectOptions(screen.getByRole('combobox', { name: 'Origem' }), 'Alerta Automático');
-    expect(screen.getByText('Nenhum Item Com Esta Origem.')).toBeInTheDocument();
-    await u.selectOptions(screen.getByRole('combobox', { name: 'Origem' }), 'Todas As Origens');
+    expect(screen.getByText('Nenhum Item com Esta Origem.')).toBeInTheDocument();
+    await u.selectOptions(screen.getByRole('combobox', { name: 'Origem' }), 'Todas as Origens');
 
     // por situação
     await u.selectOptions(screen.getByRole('combobox', { name: 'Situação' }), 'Comprados');
-    expect(screen.queryByRole('table', { name: 'Lista De Compras' })).toBeNull();
+    expect(screen.queryByRole('table', { name: 'Lista de Compras' })).toBeNull();
     expect(comprado(/Laço/)).toHaveTextContent('2 und');
     await u.selectOptions(screen.getByRole('combobox', { name: 'Situação' }), 'Pendentes');
     expect(linha(/Fita de cetim/)).toBeInTheDocument();

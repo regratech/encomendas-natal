@@ -116,7 +116,7 @@ export function CamposDoEndereco(props: {
         </div>
       </div>
       <Campo
-        rotulo="Ponto De Referência"
+        rotulo="Ponto de Referência"
         autoComplete="off"
         maxLength={MAXIMO_DO_PONTO_DE_REFERENCIA}
         value={valor.referencia ?? ''}

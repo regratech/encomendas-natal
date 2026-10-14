@@ -65,7 +65,7 @@ export function Receitas() {
           </Button>
         }
       />
-      {(erro || precos.isError) && <Alerta>Não Foi Possível Carregar As Receitas.</Alerta>}
+      {(erro || precos.isError) && <Alerta>Não Foi Possível Carregar as Receitas.</Alerta>}
       {(carregando || precos.isLoading) && <Carregando />}
       {cadastro && precos.data && (
         <>
@@ -74,7 +74,7 @@ export function Receitas() {
             <Input
               type="search"
               aria-label="Buscar Receita"
-              placeholder="Receita Ou Ingrediente"
+              placeholder="Receita ou Ingrediente"
               className="pl-10"
               value={busca}
               onChange={(e) => setBusca(e.target.value)}

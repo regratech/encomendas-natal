@@ -9,7 +9,7 @@ import { estaAVenda } from '@/dominio/produtos';
 import { cn } from '@/lib/utils';
 import { useSacola, type PedidoParaAbrirASacola } from './sacola';
 
-export const AVISO_DE_FORA_DE_VENDA = 'Alguns Itens Não Estão Mais À Venda.';
+export const AVISO_DE_FORA_DE_VENDA = 'Alguns Itens Não Estão Mais à Venda.';
 export const AVISO_DE_ITENS_ANTIGOS = 'Alguns Itens Antigos Não Puderam Ser Repetidos.';
 
 /**

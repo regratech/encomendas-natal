@@ -199,7 +199,7 @@ export function criarRepositoriosDaCozinha(base: BaseDaCozinha): RepositoriosDaC
         const t = achar(id);
         if (t.estado === 'Planejada') return t;
         exigirTransicao(t.estado, 'Planejada');
-        return guardar(com(t, 'Planejada', { acao: 'Voltou A Planejada' }));
+        return guardar(com(t, 'Planejada', { acao: 'Voltou a Planejada' }));
       },
       atribuir: async (id, membroId) => {
         const t = achar(id);

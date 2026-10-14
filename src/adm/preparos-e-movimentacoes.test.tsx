@@ -14,12 +14,12 @@ describe('ADM: Preparos Prontos', () => {
     const janela = within(await screen.findByRole('dialog', { name: 'Novo Preparo' }));
     // as regras do domínio aparecem na tela
     await u.click(janela.getByRole('button', { name: 'Salvar' }));
-    expect(await janela.findByText('Informe O Nome.')).toBeInTheDocument();
-    expect(janela.getByText('Informe A Unidade (g, kg, ml, L Ou und).')).toBeInTheDocument();
+    expect(await janela.findByText('Informe o Nome.')).toBeInTheDocument();
+    expect(janela.getByText('Informe a Unidade (g, kg, ml, L ou und).')).toBeInTheDocument();
 
     await u.type(janela.getByLabelText('Nome'), 'Creme Zeta');
-    await u.selectOptions(janela.getByLabelText('Unidade De Controle'), 'kg');
-    expect(janela.getByLabelText('Receita De Origem (Opcional)')).toHaveValue('');
+    await u.selectOptions(janela.getByLabelText('Unidade de Controle'), 'kg');
+    expect(janela.getByLabelText('Receita de Origem (Opcional)')).toHaveValue('');
     await u.type(janela.getByLabelText('Custo Registrado (R$)'), '12,5');
     await u.type(janela.getByLabelText('Armazenamento (Opcional)'), 'Geladeira');
     await u.type(janela.getByLabelText('Validade (Opcional)'), '3 dias');
@@ -28,9 +28,9 @@ describe('ADM: Preparos Prontos', () => {
 
     expect(await screen.findByRole('status')).toHaveTextContent('Preparo Salvo.');
     const cartao = within(cartaoDe('Creme Zeta'));
-    expect(cartao.getByText('Unidade De Controle').nextElementSibling).toHaveTextContent('kg');
+    expect(cartao.getByText('Unidade de Controle').nextElementSibling).toHaveTextContent('kg');
     expect(cartao.getByText('Custo Registrado').nextElementSibling).toHaveTextContent('R$ 12,50 / kg');
-    expect(cartao.getByText('Receita De Origem').nextElementSibling).toHaveTextContent('Sem Receita');
+    expect(cartao.getByText('Receita de Origem').nextElementSibling).toHaveTextContent('Sem Receita');
     expect(cartao.getByText('Armazenamento').nextElementSibling).toHaveTextContent('Geladeira');
     expect(cartao.getByText('Validade').nextElementSibling).toHaveTextContent('3 dias');
     expect(cartao.getByText('Saldo').nextElementSibling).toHaveTextContent('0 kg');
@@ -57,7 +57,7 @@ describe('ADM: Preparos Prontos', () => {
     await waitFor(() => expect(saldo()).toHaveTextContent('2,5 kg'));
 
     const recusada = await lancarNaTela('Consumo', { Quantidade: '10' });
-    expect(await recusada.findByRole('alert')).toHaveTextContent('Saldo Insuficiente: A Saída É Maior Que O Saldo Em Estoque.');
+    expect(await recusada.findByRole('alert')).toHaveTextContent('Saldo Insuficiente: A Saída É Maior que o Saldo em Estoque.');
     await u.click(recusada.getByRole('button', { name: 'Cancelar' }));
 
     await lancarNaTela('Perda', { Quantidade: '0,5', Responsável: 'Bia' });
@@ -87,15 +87,15 @@ describe('ADM: Preparos Prontos', () => {
     const janela = within(await screen.findByRole('dialog', { name: 'Editar Preparo' }));
     expect(janela.getByLabelText('Nome')).toHaveValue('Creme Zeta');
     expect(janela.getByLabelText('Custo Registrado (R$)')).toHaveValue('12,5');
-    expect(janela.getByText('Saldo Em Estoque').nextElementSibling).toHaveTextContent('0 kg');
-    expect(janela.queryByLabelText('Preparo Da Receita')).toBeNull();
-    await u.selectOptions(janela.getByLabelText('Receita De Origem (Opcional)'), receita.titulo);
+    expect(janela.getByText('Saldo em Estoque').nextElementSibling).toHaveTextContent('0 kg');
+    expect(janela.queryByLabelText('Preparo da Receita')).toBeNull();
+    await u.selectOptions(janela.getByLabelText('Receita de Origem (Opcional)'), receita.titulo);
     // receita da planilha com mais de um preparo: escolhe-se qual
     expect(receita.blocos.length).toBeGreaterThan(1);
-    await u.selectOptions(janela.getByLabelText('Preparo Da Receita'), receita.blocos[1].nome);
+    await u.selectOptions(janela.getByLabelText('Preparo da Receita'), receita.blocos[1].nome);
     await u.click(janela.getByRole('button', { name: 'Salvar' }));
 
-    await waitFor(() => expect(within(cartaoDe('Creme Zeta')).getByText('Receita De Origem').nextElementSibling).toHaveTextContent(receita.titulo));
+    await waitFor(() => expect(within(cartaoDe('Creme Zeta')).getByText('Receita de Origem').nextElementSibling).toHaveTextContent(receita.titulo));
     const [salvo] = await repos.preparos.listar();
     expect(salvo).toMatchObject({ receitaId: receita.id, blocoDaReceita: 1 });
     expect(within(cartaoDe('Creme Zeta')).getByText(salvo.custoCalculado ? 'Custo Calculado' : 'Custo Registrado')).toBeInTheDocument();
@@ -136,10 +136,10 @@ describe('ADM: Movimentações', () => {
     expect(entrada).toHaveTextContent('+2 kg');
     expect(entrada).toHaveTextContent('Saldo Depois: 2.000 g');
 
-    await u.selectOptions(screen.getByRole('combobox', { name: 'Insumo Ou Preparo' }), 'Preparos Prontos');
+    await u.selectOptions(screen.getByRole('combobox', { name: 'Insumo ou Preparo' }), 'Preparos Prontos');
     expect(linhas()).toHaveLength(1);
     expect(linhas()[0]).toHaveTextContent('Creme Zeta');
-    await u.selectOptions(screen.getByRole('combobox', { name: 'Insumo Ou Preparo' }), 'Insumos');
+    await u.selectOptions(screen.getByRole('combobox', { name: 'Insumo ou Preparo' }), 'Insumos');
     expect(linhas()).toHaveLength(2);
     await u.selectOptions(screen.getByRole('combobox', { name: 'Tipo' }), 'Perda');
     expect(linhas()).toHaveLength(1);
@@ -147,8 +147,8 @@ describe('ADM: Movimentações', () => {
     await u.selectOptions(screen.getByRole('combobox', { name: 'Tipo' }), 'Produção');
     expect(screen.getByText('Nenhuma Movimentação Encontrada.')).toBeInTheDocument();
 
-    await u.selectOptions(screen.getByRole('combobox', { name: 'Tipo' }), 'Todos Os Tipos');
-    await u.selectOptions(screen.getByRole('combobox', { name: 'Insumo Ou Preparo' }), 'Insumos E Preparos');
+    await u.selectOptions(screen.getByRole('combobox', { name: 'Tipo' }), 'Todos os Tipos');
+    await u.selectOptions(screen.getByRole('combobox', { name: 'Insumo ou Preparo' }), 'Insumos e Preparos');
     await u.type(screen.getByRole('searchbox', { name: 'Buscar Movimentação' }), 'ana');
     expect(linhas()).toHaveLength(1);
     expect(linhas()[0]).toHaveTextContent('Responsável: Ana');
@@ -165,6 +165,6 @@ describe('ADM: Movimentações', () => {
     const repos = criarRepositoriosLocais(localStorage);
     repos.estoque.movimentacoes = () => Promise.reject(new Error('sem conexão'));
     await abrirNoAdm('/adm/movimentacoes', repos);
-    expect(await screen.findByRole('alert')).toHaveTextContent('Não Foi Possível Carregar As Movimentações.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Não Foi Possível Carregar as Movimentações.');
   });
 });

@@ -19,7 +19,7 @@ export const ROTULOS_DA_IMPORTACAO: Record<CampoDaImportacao, string> = {
   nome: 'Descrição',
   categoria: 'Categoria',
   unidade: 'Unidade',
-  precoPorEmbalagem: 'Preço De Compra',
+  precoPorEmbalagem: 'Preço de Compra',
   fc: 'FC',
 };
 

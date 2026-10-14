@@ -105,7 +105,7 @@ describe('texto das mensagens', () => {
         'Olá, Ana Souza.',
         'O pagamento do seu pedido #5400 foi confirmado. O pedido entrou em preparação.',
         'Entrega em:\nRua A, 10\nCentro · São Paulo/SP · CEP 01234-567\nPonto de referência: Portão Azul',
-        'Preferência de horário informada: Das 13:00 Às 15:00',
+        'Preferência de horário informada: Das 13:00 às 15:00',
         'Quem recebe: Bia Lima',
       ].join('\n\n'),
     );
@@ -128,7 +128,7 @@ describe('texto das mensagens', () => {
     const retirada = pedido({ endereco: undefined, entrega: { tipo: 'retirada', enderecoRetirada: 'Rua do Buffet, 100\nCentro' }, horarioParaReceber: { periodo: 'manha' }, responsavelPeloRecebimento: undefined });
     expect(mensagemDoEvento(retirada, 'preparo-iniciado', { enderecoRetirada: 'Outro' }).texto).toContain('Retirada em:\nRua do Buffet, 100\nCentro\n\nPreferência de horário informada: Manhã');
     const semCopia = pedido({ endereco: undefined, entrega: { tipo: 'retirada' } });
-    expect(mensagemDoEvento(semCopia, 'preparo-iniciado', { enderecoRetirada: 'Rua De Configurações, 1' }).texto).toContain('Retirada em:\nRua De Configurações, 1');
+    expect(mensagemDoEvento(semCopia, 'preparo-iniciado', { enderecoRetirada: 'Rua de Configurações, 1' }).texto).toContain('Retirada em:\nRua de Configurações, 1');
     expect(mensagemDoEvento(semCopia, 'preparo-iniciado').texto).toContain('Forma de recebimento: retirada.');
     const antigo = pedido({ entrega: { tipo: 'entrega', data: '2026-12-24', horario: '10:00–12:00' } });
     expect(mensagemDoEvento(antigo, 'preparo-iniciado').texto).toContain('Data: qui, 24/12, 10:00–12:00');
@@ -191,9 +191,9 @@ describe('envio', () => {
 
   it('o enviador desligado nunca diz que enviou: a notificação continua pendente, sem tentativa, com o motivo', async () => {
     expect(enviadorDesligado.ligado).toBe(false);
-    expect(await enviadorDesligado.enviar({ para: 'ana@ex.com', nome: 'Ana', assunto: 'a', texto: 't' })).toEqual({ enviado: false, motivo: 'Serviço De E-mail Não Configurado' });
+    expect(await enviadorDesligado.enviar({ para: 'ana@ex.com', nome: 'Ana', assunto: 'a', texto: 't' })).toEqual({ enviado: false, motivo: 'Serviço de E-mail Não Configurado' });
     const depois = await tentarEnviar(pendente, enviadorDesligado, AGORA);
-    expect(depois).toEqual({ ...pendente, situacao: 'pendente', tentativas: 0, motivo: 'Serviço De E-mail Não Configurado' });
+    expect(depois).toEqual({ ...pendente, situacao: 'pendente', tentativas: 0, motivo: 'Serviço de E-mail Não Configurado' });
     expect(depois.enviadaEm).toBeUndefined();
   });
 

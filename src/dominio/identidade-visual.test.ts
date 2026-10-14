@@ -61,7 +61,7 @@ describe('conjuntos de cores', () => {
     const ocre = conjuntoDeCores('ocre');
     const antigo: ConjuntoDeCores = { ...ocre, claro: { ...ocre.claro, destaque: '36 76% 42%' } };
     const problemas = problemasDeContraste(antigo);
-    expect(problemas.map((p) => p.uso)).toContain('Texto Do Botão Principal');
+    expect(problemas.map((p) => p.uso)).toContain('Texto do Botão Principal');
     expect(problemas.every((p) => p.tema === 'claro' && p.contraste < CONTRASTE_MINIMO)).toBe(true);
   });
 

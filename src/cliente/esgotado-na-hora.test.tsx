@@ -44,7 +44,7 @@ describe('esgotado some na hora para o cliente', () => {
     expect(within(await screen.findByRole('region', { name: 'Sacola' })).getByText('1 Item')).toBeInTheDocument();
 
     await mudarVenda(repos, BEEF, false, true);
-    expect(await screen.findByText('Alguns Itens Esgotaram E Saíram Da Sacola.')).toBeInTheDocument();
+    expect(await screen.findByText('Alguns Itens Esgotaram e Saíram da Sacola.')).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole('region', { name: 'Sacola' })).toBeNull());
     expect(sacolaGuardada()).toEqual([]);
   });
@@ -69,7 +69,7 @@ describe('esgotado some na hora para o cliente', () => {
 
     await mudarVenda(repos, BEEF, false, false); // a loja ainda mostra o produto
     await u.click(within(linha).getByRole('button', { name: 'Adicionar' }));
-    expect(await screen.findByText('Este Produto Acabou De Esgotar.')).toBeInTheDocument();
+    expect(await screen.findByText('Este Produto Acabou de Esgotar.')).toBeInTheDocument();
     expect(sacolaGuardada()).toEqual([]);
     expect(screen.queryByRole('region', { name: 'Sacola' })).toBeNull();
     await waitFor(() => expect(screen.queryByText('Beef Wellington')).toBeNull());
@@ -89,7 +89,7 @@ describe('esgotado some na hora para o cliente', () => {
 
     await mudarVenda(repos, BEEF, false, false);
     await u.click(within(linha).getByRole('button', { name: 'Aumentar Beef Wellington' }));
-    expect(await screen.findByText('Este Produto Acabou De Esgotar.')).toBeInTheDocument();
+    expect(await screen.findByText('Este Produto Acabou de Esgotar.')).toBeInTheDocument();
     await waitFor(() => expect(sacolaGuardada()).toEqual([]));
   });
 
@@ -115,14 +115,14 @@ describe('esgotado some na hora para o cliente', () => {
     await u.type(screen.getByLabelText('Bairro'), 'Centro');
     await u.type(screen.getByLabelText('Cidade'), 'São Paulo');
     await u.selectOptions(screen.getByLabelText('Estado'), 'SP');
-    await u.selectOptions(screen.getByLabelText('Horário Para Receber O Pedido'), 'Manhã');
+    await u.selectOptions(screen.getByLabelText('Horário para Receber o Pedido'), 'Manhã');
     await u.click(screen.getByRole('button', { name: 'Continuar' }));
-    await screen.findByRole('radiogroup', { name: 'Forma De Pagamento' });
+    await screen.findByRole('radiogroup', { name: 'Forma de Pagamento' });
 
     await mudarVenda(repos, BEEF, false, false); // esgotou enquanto o cliente pagava; a tela não soube
     await anexarComprovanteNoFinalizar(u);
     await u.click(screen.getByRole('button', { name: 'Confirmar Encomenda' }));
-    expect(await screen.findByText('Este Produto Acabou De Esgotar.')).toBeInTheDocument();
+    expect(await screen.findByText('Este Produto Acabou de Esgotar.')).toBeInTheDocument();
     expect(await repos.pedidos.listar()).toEqual([]);
     await waitFor(() => expect(sacolaGuardada()).toEqual([{ produtoId: TORTA, modo: 'unidades', quantidade: 1 }]));
 
@@ -174,14 +174,14 @@ describe('avisos de esgotado: painel da sacola e confirmação', () => {
 
     await mudarVenda(repos, BEEF, false, false); // a tela não soube
     await u.click(within(painel).getByRole('button', { name: 'Aumentar Beef Wellington' }));
-    expect(await within(painel).findByText('Este Produto Acabou De Esgotar.')).toBeInTheDocument();
+    expect(await within(painel).findByText('Este Produto Acabou de Esgotar.')).toBeInTheDocument();
 
     await u.click(within(painel).getByRole('button', { name: 'Continuar Comprando' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     await u.click(within(screen.getByRole('region', { name: 'Sacola' })).getByRole('button', { name: 'Ver Sacola' }));
     const deNovo = await screen.findByRole('dialog');
     expect(within(deNovo).getByText('Torta Mousse de Alho Poró')).toBeInTheDocument();
-    expect(within(deNovo).queryByText('Este Produto Acabou De Esgotar.')).toBeNull();
+    expect(within(deNovo).queryByText('Este Produto Acabou de Esgotar.')).toBeNull();
   });
 
   it('ao confirmar, se mais de um item esgotou, a mensagem vem no plural', async () => {
@@ -207,15 +207,15 @@ describe('avisos de esgotado: painel da sacola e confirmação', () => {
     await u.type(screen.getByLabelText('Bairro'), 'Centro');
     await u.type(screen.getByLabelText('Cidade'), 'São Paulo');
     await u.selectOptions(screen.getByLabelText('Estado'), 'SP');
-    await u.selectOptions(screen.getByLabelText('Horário Para Receber O Pedido'), 'Manhã');
+    await u.selectOptions(screen.getByLabelText('Horário para Receber o Pedido'), 'Manhã');
     await u.click(screen.getByRole('button', { name: 'Continuar' }));
-    await screen.findByRole('radiogroup', { name: 'Forma De Pagamento' });
+    await screen.findByRole('radiogroup', { name: 'Forma de Pagamento' });
 
     await mudarVenda(repos, BEEF, false, false);
     await mudarVenda(repos, FRANGO, false, false);
     await anexarComprovanteNoFinalizar(u);
     await u.click(screen.getByRole('button', { name: 'Confirmar Encomenda' }));
-    expect(await screen.findByText('Alguns Produtos Acabaram De Esgotar E Saíram Da Sacola.')).toBeInTheDocument();
+    expect(await screen.findByText('Alguns Produtos Acabaram de Esgotar e Saíram da Sacola.')).toBeInTheDocument();
     expect(await repos.pedidos.listar()).toEqual([]);
     await waitFor(() => expect(sacolaGuardada()).toEqual([{ produtoId: TORTA, modo: 'unidades', quantidade: 1 }]));
   });

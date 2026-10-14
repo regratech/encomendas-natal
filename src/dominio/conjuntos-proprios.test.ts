@@ -101,24 +101,24 @@ describe('cores derivadas da cor principal de um conjunto próprio', () => {
 });
 
 describe('regras dos conjuntos próprios', () => {
-  const meu: ConjuntoProprio = { id: 'c1', nome: 'Rosa Da Casa', cor: '#b03060' };
+  const meu: ConjuntoProprio = { id: 'c1', nome: 'Rosa da Casa', cor: '#b03060' };
 
   it('o conjunto próprio vira um conjunto completo; o id escolhido resolve entre os prontos e os próprios', () => {
-    expect(conjuntoDoProprio(meu)).toEqual({ id: 'c1', nome: 'Rosa Da Casa', claro: derivarCores('#b03060').claro, escuro: derivarCores('#b03060').escuro });
-    expect(resolverConjunto('c1', [meu]).nome).toBe('Rosa Da Casa');
+    expect(conjuntoDoProprio(meu)).toEqual({ id: 'c1', nome: 'Rosa da Casa', claro: derivarCores('#b03060').claro, escuro: derivarCores('#b03060').escuro });
+    expect(resolverConjunto('c1', [meu]).nome).toBe('Rosa da Casa');
     expect(resolverConjunto('vinho', [meu]).nome).toBe('Vinho');
     expect(resolverConjunto('c1').id).toBe('ocre'); // sem a lista, um id desconhecido volta ao padrão
     expect(resolverConjunto('apagado', [meu]).id).toBe('ocre');
   });
 
   it('nome obrigatório, de até 40 letras e sem repetir o de outro conjunto (pronto ou próprio); cor em HEX', () => {
-    expect(errosDoConjuntoProprio({ nome: 'Azul Do Mar', cor: '#1b5e74' }, [meu])).toEqual([]);
+    expect(errosDoConjuntoProprio({ nome: 'Azul do Mar', cor: '#1b5e74' }, [meu])).toEqual([]);
     expect(errosDoConjuntoProprio({ nome: '  ', cor: '#1b5e74' })).toEqual([MENSAGEM_NOME_DO_CONJUNTO]);
     expect(errosDoConjuntoProprio({ nome: 'x'.repeat(41), cor: '#1b5e74' })).toEqual([MENSAGEM_NOME_LONGO_DO_CONJUNTO]);
     expect(errosDoConjuntoProprio({ nome: ' vinho ', cor: '#1b5e74' })).toEqual([MENSAGEM_NOME_REPETIDO_DO_CONJUNTO]);
     expect(errosDoConjuntoProprio({ nome: 'rosa da casa', cor: '#1b5e74' }, [meu])).toEqual([MENSAGEM_NOME_REPETIDO_DO_CONJUNTO]);
     // editar o próprio conjunto mantendo o nome pode
-    expect(errosDoConjuntoProprio({ id: 'c1', nome: 'Rosa Da Casa', cor: '#1b5e74' }, [meu])).toEqual([]);
+    expect(errosDoConjuntoProprio({ id: 'c1', nome: 'Rosa da Casa', cor: '#1b5e74' }, [meu])).toEqual([]);
     for (const cor of ['1b5e74', '#12', 'azul', undefined, 7]) expect(errosDoConjuntoProprio({ nome: 'Azul', cor })).toEqual([MENSAGEM_COR_INVALIDA]);
     expect(errosDoConjuntoProprio({})).toEqual([MENSAGEM_NOME_DO_CONJUNTO, MENSAGEM_COR_INVALIDA]);
   });

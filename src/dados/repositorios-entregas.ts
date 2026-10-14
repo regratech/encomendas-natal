@@ -78,8 +78,8 @@ export type AtribuirEntrega = (pedidoId: string, nova: NovaAtribuicao) => Promis
 export const CHAVE_DA_EQUIPE = 'encomendas:equipe';
 export const CHAVE_DO_CONTATO_DO_BUFFET = 'encomendas:contato-do-buffet';
 
-export const MENSAGEM_AINDA_NAO_PODE_ENTREGAR = 'Este Pedido Ainda Não Pode Ser Marcado Como Entregue. Fale Com O Responsável Pelo Buffet.';
-export const MENSAGEM_JA_ENTREGUE = 'Este Pedido Já Foi Marcado Como Entregue.';
+export const MENSAGEM_AINDA_NAO_PODE_ENTREGAR = 'Este Pedido Ainda Não Pode Ser Marcado como Entregue. Fale com o Responsável pelo Buffet.';
+export const MENSAGEM_JA_ENTREGUE = 'Este Pedido Já Foi Marcado como Entregue.';
 
 /** O que esta parte precisa do repositório principal. */
 interface Base {
@@ -135,12 +135,12 @@ export function criarRepositoriosDeEntregas(base: Base): RepositoriosDeEntregas 
   function atribuicaoConferida(nova: NonNullable<NovaAtribuicao>): AtribuicaoDaEntrega {
     if (nova.modalidade === 'entregador') {
       const quem = equipe().find((m) => m.id === nova.entregadorId);
-      if (!quem || quem.perfil !== 'entregador' || !quem.ativo) throw new ErroDeAcesso('Escolha Um Entregador Ativo.');
+      if (!quem || quem.perfil !== 'entregador' || !quem.ativo) throw new ErroDeAcesso('Escolha um Entregador Ativo.');
       return { modalidade: 'entregador', entregadorId: quem.id };
     }
     if (nova.modalidade === 'aplicativo') {
       const aplicativo = texto(nova.aplicativo).slice(0, 40);
-      if (!aplicativo) throw new ErroDeAcesso('Informe O Nome Do Aplicativo.');
+      if (!aplicativo) throw new ErroDeAcesso('Informe o Nome do Aplicativo.');
       // o nome da lista fica sempre escrito do mesmo jeito
       const daLista = APLICATIVOS_DE_ENTREGA.find((a) => a.toLowerCase() === aplicativo.toLowerCase());
       const observacoes = texto(nova.observacoes).slice(0, MAXIMO_DAS_OBSERVACOES_DA_ENTREGA).trim();
@@ -166,7 +166,7 @@ export function criarRepositoriosDeEntregas(base: Base): RepositoriosDeEntregas 
         const atual = d.id === undefined ? undefined : todos.find((m) => m.id === d.id);
         if (d.id !== undefined && !atual) throw new ErroDeAcesso(MENSAGEM_MEMBRO_NAO_ENCONTRADO);
         const login = normalizarLogin(d.login);
-        if (todos.some((m) => m.id !== atual?.id && m.login === login)) throw new ErroDeAcesso('Já Existe Um Usuário Com Esse E-mail Ou Nome De Usuário.');
+        if (todos.some((m) => m.id !== atual?.id && m.login === login)) throw new ErroDeAcesso('Já Existe um Usuário com Esse E-mail ou Nome de Usuário.');
         const salvo: ContaGuardada = {
           id: atual?.id ?? globalThis.crypto.randomUUID(),
           nome: texto(d.nome),
@@ -217,8 +217,8 @@ export function criarRepositoriosDeEntregas(base: Base): RepositoriosDeEntregas 
         const nome = texto(c?.nome);
         const telefone = texto(c?.telefone);
         if (!nome && !telefone) return gravar(CHAVE_DO_CONTATO_DO_BUFFET, null);
-        if (!nome) throw new ErroDeAcesso('Informe O Nome Do Responsável.');
-        if (!telefoneValido(telefone)) throw new ErroDeAcesso('Telefone Com DDD.');
+        if (!nome) throw new ErroDeAcesso('Informe o Nome do Responsável.');
+        if (!telefoneValido(telefone)) throw new ErroDeAcesso('Telefone com DDD.');
         gravar(CHAVE_DO_CONTATO_DO_BUFFET, { nome, telefone });
       },
     },

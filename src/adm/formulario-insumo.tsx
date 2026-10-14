@@ -26,7 +26,7 @@ import { emTitulo } from '@/lib/titulo';
 import { AvisoDeSucesso, CampoSeletor, Dado, Janela, ListaDeErros, mensagemDoErro, quantidadeComUnidade, RodapeDaJanela, ROTULO_DA_ACAO, SeloDoEstoque, textoDoNumero } from './estoque-comum';
 
 export const ROTULO_DO_ALERTA: Record<AlertaQuando, string> = { atingir: 'Ao Atingir', abaixo: 'Ao Ficar Abaixo' };
-export const ROTULO_DO_PRECO: Record<SituacaoDoPreco, string> = { sem: 'Sem Preço', base: 'Preço De Base', ajustado: 'Preço Ajustado' };
+export const ROTULO_DO_PRECO: Record<SituacaoDoPreco, string> = { sem: 'Sem Preço', base: 'Preço de Base', ajustado: 'Preço Ajustado' };
 /** Os lançamentos que a dona faz à mão num insumo (o consumo fica para a baixa da cozinha). */
 const LANCAMENTOS: readonly TipoDeMovimentacao[] = ['compra', 'perda', 'ajuste'];
 
@@ -87,7 +87,7 @@ export function JanelaDoNovoInsumo({ insumos, aoFechar, aoSalvar }: { insumos: r
     if (!recusas.length) salvar.mutate(dados);
   }
 
-  const mensagens = erros.length ? erros : salvar.isError ? [mensagemDoErro(salvar.error, 'Não Foi Possível Salvar O Insumo.')] : [];
+  const mensagens = erros.length ? erros : salvar.isError ? [mensagemDoErro(salvar.error, 'Não Foi Possível Salvar o Insumo.')] : [];
   return (
     <Janela titulo="Novo Insumo" aoFechar={aoFechar}>
       <form onSubmit={enviar} noValidate className="grid gap-4 px-6 pt-4">
@@ -100,7 +100,7 @@ export function JanelaDoNovoInsumo({ insumos, aoFechar, aoSalvar }: { insumos: r
             </option>
           ))}
         </CampoSeletor>
-        <Campo rotulo="Preço De Compra Por Unidade (R$) (Opcional)" inputMode="decimal" autoComplete="off" value={preco} onChange={(e) => setPreco(e.target.value)} />
+        <Campo rotulo="Preço de Compra por Unidade (R$) (Opcional)" inputMode="decimal" autoComplete="off" value={preco} onChange={(e) => setPreco(e.target.value)} />
         <CampoSeletor rotulo="Categoria (Opcional)" value={categoria} onChange={(e) => setCategoria(e.target.value)}>
           <option value="">Sem Categoria</option>
           {gruposDeInsumos(insumos)
@@ -111,7 +111,7 @@ export function JanelaDoNovoInsumo({ insumos, aoFechar, aoSalvar }: { insumos: r
               </option>
             ))}
         </CampoSeletor>
-        <Campo rotulo="Fator De Correção (Opcional)" inputMode="decimal" autoComplete="off" value={fc} onChange={(e) => setFc(e.target.value)} />
+        <Campo rotulo="Fator de Correção (Opcional)" inputMode="decimal" autoComplete="off" value={fc} onChange={(e) => setFc(e.target.value)} />
         <ListaDeErros erros={mensagens} />
         <RodapeDaJanela aoCancelar={aoFechar} acao={salvar.isPending ? 'Salvando…' : 'Salvar'} ocupado={salvar.isPending} />
       </form>
@@ -170,24 +170,24 @@ export function JanelaDoItem({ insumo: i, aviso, aoFechar, aoLancar, aoVerHistor
     <Janela titulo={i.nome} aoFechar={aoFechar} larga>
       <div className="grid gap-5 px-6 py-4">
         {sucesso && <AvisoDeSucesso>{sucesso}</AvisoDeSucesso>}
-        <dl aria-label="Ficha Do Insumo" className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
+        <dl aria-label="Ficha do Insumo" className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
           <Dado rotulo="Código">{i.codigo ?? 'Sem Código'}</Dado>
           <Dado rotulo="Descrição" className="sm:col-span-2">
             {i.nome}
           </Dado>
           <Dado rotulo="Unidade">{i.unidade}</Dado>
-          <Dado rotulo="Preço De Compra Por Unidade (R$)" className="sm:col-span-2">
+          <Dado rotulo="Preço de Compra por Unidade (R$)" className="sm:col-span-2">
             {situacao === 'sem' ? 'Sem Preço' : reais(porUnidade)}
-            {situacao === 'base' && <span className="ml-2 rounded-full bg-accent px-2 py-px text-[12px] font-semibold text-accent-foreground">Preço De Base</span>}
+            {situacao === 'base' && <span className="ml-2 rounded-full bg-accent px-2 py-px text-[12px] font-semibold text-accent-foreground">Preço de Base</span>}
           </Dado>
-          <Dado rotulo="Fator De Correção">{temFC(i) ? numeroBR(i.fc, 2, 2) : 'Sem FC'}</Dado>
+          <Dado rotulo="Fator de Correção">{temFC(i) ? numeroBR(i.fc, 2, 2) : 'Sem FC'}</Dado>
           <Dado rotulo="Rendimento (%)">{temFC(i) ? `${rendimentoPercentual(i.fc)}%` : 'Sem FC'}</Dado>
           <Dado rotulo="Custo Líquido">{situacao === 'sem' ? 'Sem Preço' : temFC(i) ? reais(custoLiquido(porUnidade, i.fc)) : 'Sem FC'}</Dado>
           <Dado rotulo="Categoria" className={i.tipoDeEmbalagem ? '' : 'col-span-2 sm:col-span-3'}>
             {[rotuloDaCategoria(i.categoria), i.subcategoria ? rotuloDaCategoria(i.subcategoria) : ''].filter(Boolean).join(' · ')}
           </Dado>
           {i.tipoDeEmbalagem && (
-            <Dado rotulo="Tipo De Embalagem" className="sm:col-span-2">
+            <Dado rotulo="Tipo de Embalagem" className="sm:col-span-2">
               {i.tipoDeEmbalagem}
             </Dado>
           )}
@@ -195,7 +195,7 @@ export function JanelaDoItem({ insumo: i, aviso, aoFechar, aoLancar, aoVerHistor
         {i.precoDeBase && situacao === 'base' && (
           <div className="grid gap-2 rounded-md bg-muted/50 px-4 py-3 text-[13px] text-muted-foreground">
             <p className="break-words">
-              Preço De Base. Fonte: {i.precoDeBase.fonte || 'Não Informada'}. Pesquisa De {dataBR(i.precoDeBase.data) || 'Data Não Informada'}.
+              Preço de Base. Fonte: {i.precoDeBase.fonte || 'Não Informada'}. Pesquisa de {dataBR(i.precoDeBase.data) || 'Data Não Informada'}.
             </p>
             <div>
               <Button type="button" variant="outline" size="sm" onClick={confirmarPreco} disabled={salvar.isPending}>
@@ -204,7 +204,7 @@ export function JanelaDoItem({ insumo: i, aviso, aoFechar, aoLancar, aoVerHistor
             </div>
           </div>
         )}
-        {situacao === 'ajustado' && i.precoDefinido !== true && <p className="text-[13px] text-muted-foreground">Preço Das Receitas Da Planilha.</p>}
+        {situacao === 'ajustado' && i.precoDefinido !== true && <p className="text-[13px] text-muted-foreground">Preço das Receitas da Planilha.</p>}
 
         <section aria-label="Estoque" className="grid gap-4 border-t border-border/60 pt-4">
           <div className="flex items-center justify-between gap-3">
@@ -227,7 +227,7 @@ export function JanelaDoItem({ insumo: i, aviso, aoFechar, aoLancar, aoVerHistor
             </Button>
           </div>
           <form onSubmit={salvarMinimo} noValidate className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
-            <Campo rotulo={`Quantidade Mínima Para Alerta (${i.unidade})`} inputMode="decimal" autoComplete="off" value={minimo} onChange={(e) => setMinimo(e.target.value)} />
+            <Campo rotulo={`Quantidade Mínima para Alerta (${i.unidade})`} inputMode="decimal" autoComplete="off" value={minimo} onChange={(e) => setMinimo(e.target.value)} />
             <CampoSeletor rotulo="Alertar" value={alertaQuando} onChange={(e) => setAlertaQuando(e.target.value as AlertaQuando)}>
               {(Object.keys(ROTULO_DO_ALERTA) as AlertaQuando[]).map((a) => (
                 <option key={a} value={a}>

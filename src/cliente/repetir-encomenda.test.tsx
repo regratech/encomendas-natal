@@ -8,7 +8,7 @@ import { COMPROVANTE_DE_TESTE } from '../../testes/comprovante';
 
 const TORTA = 'torta-mousse-de-alho-poro'; // 1 unidade = R$ 164,40 (planilha)
 const BEEF = 'beef-wellington';
-const AVISO = 'Alguns Itens Não Estão Mais À Venda.';
+const AVISO = 'Alguns Itens Não Estão Mais à Venda.';
 const AVISO_ANTIGO = 'Alguns Itens Antigos Não Puderam Ser Repetidos.';
 
 async function preparar() {

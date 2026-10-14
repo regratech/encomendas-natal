@@ -25,14 +25,14 @@ export function EscolherVeiculo(props: { aberta: boolean; atual?: string; aoEsco
           <DialogDescription>
             {lista.length === 0 && !veiculos.isLoading ? (
               <>
-                Nenhum Veículo Cadastrado. Cadastre Em{' '}
+                Nenhum Veículo Cadastrado. Cadastre em{' '}
                 <Link to="/adm/entregas?veiculos=1" onClick={aoCancelar} className="font-medium text-primary-forte underline-offset-4 hover:underline">
                   Entregas → Veículos
                 </Link>
                 .
               </>
             ) : (
-              'Toque No Veículo Da Entrega.'
+              'Toque no Veículo da Entrega.'
             )}
           </DialogDescription>
         </DialogHeader>

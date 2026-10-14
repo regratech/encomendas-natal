@@ -61,10 +61,10 @@ interface ContextoDaSacola {
 }
 const Contexto = createContext<ContextoDaSacola | null>(null);
 
-export const AVISO_DE_ESGOTADOS = 'Alguns Itens Esgotaram E Saíram Da Sacola.';
-export const MENSAGEM_ACABOU_DE_ESGOTAR = 'Este Produto Acabou De Esgotar.';
+export const AVISO_DE_ESGOTADOS = 'Alguns Itens Esgotaram e Saíram da Sacola.';
+export const MENSAGEM_ACABOU_DE_ESGOTAR = 'Este Produto Acabou de Esgotar.';
 /** Mais de um item esgotou na hora de confirmar a encomenda. */
-export const MENSAGEM_ACABARAM_DE_ESGOTAR = 'Alguns Produtos Acabaram De Esgotar E Saíram Da Sacola.';
+export const MENSAGEM_ACABARAM_DE_ESGOTAR = 'Alguns Produtos Acabaram de Esgotar e Saíram da Sacola.';
 
 /** Relê o catálogo guardado (não o da tela, que pode estar velho) e devolve, dos ids pedidos, os que não estão à venda. */
 export function useEsgotadosNoCatalogo() {

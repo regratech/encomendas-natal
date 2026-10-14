@@ -22,7 +22,7 @@ export function dataCurta(iso: string): string {
 export function resumoDosItens(itens: Pedido['itens']): string {
   if (itens.length === 0) return '';
   const resto = itens.length - 1;
-  return resto === 0 ? itens[0].nome : `${itens[0].nome} E Mais ${resto === 1 ? '1 Item' : `${resto} Itens`}`;
+  return resto === 0 ? itens[0].nome : `${itens[0].nome} e Mais ${resto === 1 ? '1 Item' : `${resto} Itens`}`;
 }
 
 /** `/meus-pedidos`: as encomendas da conta, da mais nova para a mais antiga, numa lista só. */
@@ -38,7 +38,7 @@ export function MeusPedidos() {
       {lista.isLoading ? (
         <Carregando />
       ) : lista.isError ? (
-        <Alerta>Não Foi Possível Carregar Seus Pedidos. Atualize A Página Para Tentar De Novo.</Alerta>
+        <Alerta>Não Foi Possível Carregar Seus Pedidos. Atualize a Página para Tentar de Novo.</Alerta>
       ) : !lista.data?.length ? (
         <div className="rounded-lg border border-dashed border-input px-6 py-14 text-center">
           <ShoppingBag className="mx-auto h-8 w-8 text-fraca" aria-hidden />

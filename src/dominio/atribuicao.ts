@@ -18,9 +18,9 @@ export type ModalidadeDeEntrega = (typeof MODALIDADES_DE_ENTREGA)[number];
 
 export const NOME_DA_MODALIDADE: Record<ModalidadeDeEntrega, string> = {
   entregador: 'Entregador Particular',
-  aplicativo: 'Serviço De Entrega Por Aplicativo',
-  carro: 'Carro Do Próprio Buffet',
-  moto: 'Moto Do Próprio Buffet',
+  aplicativo: 'Serviço de Entrega por Aplicativo',
+  carro: 'Carro do Próprio Buffet',
+  moto: 'Moto do Próprio Buffet',
 };
 
 /** Os aplicativos da lista; "Outro" abre o campo para escrever o nome. Nenhum deles é integrado ao sistema. */
@@ -78,7 +78,7 @@ export interface PainelDoEntregador {
   contatoDoBuffet: ContatoDoBuffet | null;
 }
 
-export const MENSAGEM_ENTREGA_DE_OUTRO = 'Este Pedido Não Está Atribuído A Você.';
+export const MENSAGEM_ENTREGA_DE_OUTRO = 'Este Pedido Não Está Atribuído a Você.';
 
 /** A modalidade usa o cadastro de veículos? (sem atribuição, o pedido antigo também usa) */
 export const usaVeiculo = (a: Pick<AtribuicaoDaEntrega, 'modalidade'> | undefined) => !a || a.modalidade === 'carro' || a.modalidade === 'moto';

@@ -7,8 +7,8 @@ export interface AbaDaPlanilha {
   linhas: Celula[][];
 }
 
-export const MENSAGEM_TIPO_DE_ARQUIVO = 'Escolha Um Arquivo .xlsx Ou .csv.';
-export const MENSAGEM_ARQUIVO_ILEGIVEL = 'Não Foi Possível Ler O Arquivo.';
+export const MENSAGEM_TIPO_DE_ARQUIVO = 'Escolha um Arquivo .xlsx ou .csv.';
+export const MENSAGEM_ARQUIVO_ILEGIVEL = 'Não Foi Possível Ler o Arquivo.';
 export const MENSAGEM_ARQUIVO_VAZIO = 'O Arquivo Não Tem Linhas.';
 
 function lerBytes(arquivo: Blob): Promise<ArrayBuffer> {

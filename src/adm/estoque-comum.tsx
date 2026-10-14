@@ -46,9 +46,9 @@ export const ROTULO_DA_ACAO: Record<TipoDeMovimentacao, string> = { compra: 'Ent
 /** De onde a movimentação veio, em palavras ("manual", "compra:<item>", "receita:<id>"); outra origem aparece como está. */
 export function rotuloDaOrigem(origem: string): string {
   if (origem === 'manual') return 'Manual';
-  if (origem.startsWith('compra:')) return 'Lista De Compras';
+  if (origem.startsWith('compra:')) return 'Lista de Compras';
   if (origem.startsWith('receita:')) return 'Receita';
-  if (origem.startsWith('tarefa:')) return 'Tarefa De Produção';
+  if (origem.startsWith('tarefa:')) return 'Tarefa de Produção';
   return origem;
 }
 
@@ -182,13 +182,13 @@ export function JanelaDeMovimentacao({ alvo, item, tipo, aoFechar, aoLancar }: P
     const numero = lerNumero(quantidade);
     const comum = { alvo, alvoId: item.id, tipo, chaveDaOperacao, responsavel, observacao };
     if (!ehAjuste) return lancar.mutate({ ...comum, quantidade: numero ?? Number.NaN, unidade });
-    if (numero === null || numero < 0) return setErroDoCampo('Informe O Saldo Contado.');
+    if (numero === null || numero < 0) return setErroDoCampo('Informe o Saldo Contado.');
     const ajuste = ajusteParaSaldo(item.saldo, converter(numero, unidade, item.unidade));
-    if (!ajuste) return setErroDoCampo('O Saldo Contado É Igual Ao Saldo Atual.');
+    if (!ajuste) return setErroDoCampo('O Saldo Contado É Igual ao Saldo Atual.');
     lancar.mutate({ ...comum, quantidade: ajuste.quantidade, unidade: item.unidade, sentido: ajuste.sentido });
   }
 
-  const erro = erroDoCampo || (lancar.isError ? mensagemDoErro(lancar.error, 'Não Foi Possível Lançar A Movimentação.') : '');
+  const erro = erroDoCampo || (lancar.isError ? mensagemDoErro(lancar.error, 'Não Foi Possível Lançar a Movimentação.') : '');
   return (
     <Janela titulo={`${ROTULO_DA_ACAO[tipo]}: ${item.nome}`} aoFechar={aoFechar}>
       <form onSubmit={enviar} noValidate className="grid gap-4 px-6 pt-4">
@@ -251,7 +251,7 @@ export function JanelaDoHistorico({ alvo, item, aoFechar }: { alvo: AlvoDoEstoqu
           <Dado rotulo="Saldo Atual">{quantidadeComUnidade(item.saldo, item.unidade)}</Dado>
         </dl>
         {historico.isLoading && <Carregando />}
-        {historico.isError && <Alerta className="mb-0">Não Foi Possível Carregar O Histórico.</Alerta>}
+        {historico.isError && <Alerta className="mb-0">Não Foi Possível Carregar o Histórico.</Alerta>}
         {historico.data &&
           (historico.data.length ? <ListaDeMovimentacoes movimentacoes={historico.data} /> : <p className="py-6 text-center text-muted-foreground">Nenhuma Movimentação.</p>)}
       </div>

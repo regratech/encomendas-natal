@@ -56,7 +56,7 @@ export type EventoDeNotificacao = (typeof EVENTOS_DE_NOTIFICACAO)[number];
 export const NOME_DO_EVENTO: Record<EventoDeNotificacao, string> = {
   'pagamento-confirmado': 'Pagamento Confirmado',
   'preparo-iniciado': 'Preparo Iniciado',
-  'pronto-para-retirada': 'Pronto Para Retirada',
+  'pronto-para-retirada': 'Pronto para Retirada',
   'em-transporte': 'Em Transporte',
   entregue: 'Entregue',
   cancelado: 'Pedido Cancelado',
@@ -114,7 +114,7 @@ export interface EnviadorDeEmail {
   enviar(mensagem: MensagemDeEmail): Promise<ResultadoDoEnvio>;
 }
 
-export const MOTIVO_SEM_SERVICO = 'Serviço De E-mail Não Configurado';
+export const MOTIVO_SEM_SERVICO = 'Serviço de E-mail Não Configurado';
 
 /** O único enviador que existe hoje: não envia nada e nunca diz que enviou. */
 export const enviadorDesligado: EnviadorDeEmail = {
@@ -173,6 +173,7 @@ const ASSUNTO: Record<EventoDeNotificacao, string> = {
 /** A frase que conta o que mudou. Na retirada, "entregue" é "retirado". */
 function atualizacao(numero: string, evento: EventoDeNotificacao, tambem: readonly EventoDeNotificacao[], retirada: boolean): string {
   if (evento === 'pagamento-confirmado')
+    // padrão-dos-textos: manter (é uma frase nova, depois do ponto)
     return `O pagamento do seu pedido ${numero} foi confirmado.${tambem.includes('preparo-iniciado') ? ' O pedido entrou em preparação.' : ''}`;
   if (evento === 'preparo-iniciado') return `Seu pedido ${numero} entrou em preparação.`;
   if (evento === 'pronto-para-retirada') return `Seu pedido ${numero} está pronto para retirada.`;

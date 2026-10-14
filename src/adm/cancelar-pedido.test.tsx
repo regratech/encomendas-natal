@@ -15,7 +15,7 @@ describe('ADM: cancelar e reabrir o pedido', () => {
     const { u } = await abrirNoAdm(`/adm/pedidos/${pedido.id}`, repos);
 
     await u.click(await screen.findByRole('button', { name: 'Cancelar Pedido' }));
-    let janela = within(await screen.findByRole('dialog', { name: `Cancelar O Pedido ${numeroDoPedido(pedido.numero)}?` }));
+    let janela = within(await screen.findByRole('dialog', { name: `Cancelar o Pedido ${numeroDoPedido(pedido.numero)}?` }));
     // voltar não cancela
     await u.click(janela.getByRole('button', { name: 'Voltar' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
@@ -26,8 +26,8 @@ describe('ADM: cancelar e reabrir o pedido', () => {
     await u.type(janela.getByLabelText('Motivo (Opcional)'), 'Cliente Desistiu');
     await u.click(janela.getByRole('button', { name: 'Cancelar Pedido' }));
 
-    const aviso = await screen.findByText(/Pedido Cancelado Em/);
-    expect(aviso.closest('[role="alert"]') ?? aviso).toHaveTextContent('Por Administrador. Motivo: Cliente Desistiu.');
+    const aviso = await screen.findByText(/Pedido Cancelado em/);
+    expect(aviso.closest('[role="alert"]') ?? aviso).toHaveTextContent('por Administrador. Motivo: Cliente Desistiu.');
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Cancelado');
     expect(await repos.pedidos.obter(pedido.id)).toMatchObject({
       numero: pedido.numero,
@@ -35,15 +35,15 @@ describe('ADM: cancelar e reabrir o pedido', () => {
       situacaoDaEntrega: 'Em preparação',
       cancelamento: { motivo: 'Cliente Desistiu', por: 'Administrador', em: expect.any(String) },
     });
-    expect(screen.getByLabelText('Situação Do Pagamento')).toBeDisabled();
-    expect(screen.getByLabelText('Situação Da Entrega')).toBeDisabled();
+    expect(screen.getByLabelText('Situação do Pagamento')).toBeDisabled();
+    expect(screen.getByLabelText('Situação da Entrega')).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Atribuir Entrega' })).toBeDisabled();
     expect(screen.queryByRole('button', { name: 'Cancelar Pedido' })).toBeNull();
 
     await u.click(screen.getByRole('button', { name: 'Reabrir Pedido' }));
-    await waitFor(() => expect(screen.queryByText(/Pedido Cancelado Em/)).toBeNull());
-    expect(screen.getByLabelText('Situação Do Pagamento')).toBeEnabled();
-    expect(screen.getByLabelText('Situação Da Entrega')).toHaveValue('Em preparação');
+    await waitFor(() => expect(screen.queryByText(/Pedido Cancelado em/)).toBeNull());
+    expect(screen.getByLabelText('Situação do Pagamento')).toBeEnabled();
+    expect(screen.getByLabelText('Situação da Entrega')).toHaveValue('Em preparação');
     expect((await repos.pedidos.obter(pedido.id))!.cancelamento).toBeUndefined();
     expect(screen.getByRole('button', { name: 'Cancelar Pedido' })).toBeInTheDocument();
   });
@@ -52,11 +52,11 @@ describe('ADM: cancelar e reabrir o pedido', () => {
     const repos = criarRepositoriosLocais(localStorage);
     const entregue = await pedidoDeLimao(repos, 1, { situacaoDaEntrega: 'Entregue' });
     await abrirNoAdm(`/adm/pedidos/${entregue.id}`, repos);
-    expect(await screen.findByLabelText('Situação Da Entrega')).toHaveValue('Entregue');
+    expect(await screen.findByLabelText('Situação da Entrega')).toHaveValue('Entregue');
     expect(screen.queryByRole('button', { name: 'Cancelar Pedido' })).toBeNull();
   });
 
-  it('Todos Os Pedidos: "Mostrar" tem Ativos, Cancelados e Lixeira com a contagem; em Ativos o cancelado não aparece; em Cancelados só ele, com a marca; o lote pula com o motivo', async () => {
+  it('Todos os Pedidos: "Mostrar" tem Ativos, Cancelados e Lixeira com a contagem; em Ativos o cancelado não aparece; em Cancelados só ele, com a marca; o lote pula com o motivo', async () => {
     const repos = criarRepositoriosLocais(localStorage);
     const ativo = await pedidoDeLimao(repos, 1);
     const cancelado = await pedidoDeLimao(repos, 1);
@@ -103,8 +103,8 @@ describe('ADM: cancelar e reabrir o pedido', () => {
     await repos.tarefas.iniciar(tarefa.id, { seFaltar: 'baixar-o-que-existe' });
     await repos.tarefas.concluir(tarefa.id);
     await abrirNoAdm(`/adm/pedidos/${pedido.id}`, repos);
-    expect(await screen.findByLabelText('Situação Da Entrega')).toHaveValue('Pronto');
-    expect(screen.getByText(/Pela Produção \(Todas As Tarefas Concluídas\)\./)).toHaveTextContent(/^Pronto Em /);
+    expect(await screen.findByLabelText('Situação da Entrega')).toHaveValue('Pronto');
+    expect(screen.getByText(/pela Produção \(Todas as Tarefas Concluídas\)\./)).toHaveTextContent(/^Pronto em /);
   });
 });
 
@@ -129,7 +129,7 @@ describe('tarefas de um pedido cancelado', () => {
     expect(reaberto.getByRole('button', { name: `Iniciar: ${nome}` })).toBeInTheDocument();
   });
 
-  it('Produção, Por Pedido: o cancelado com tarefa em curso continua na lista com a marca, sem "Liberar" nem tarefa nova; sem tarefa em curso, some', async () => {
+  it('Produção, por Pedido: o cancelado com tarefa em curso continua na lista com a marca, sem "Liberar" nem tarefa nova; sem tarefa em curso, some', async () => {
     const repos = criarRepositoriosLocais(localStorage);
     const comTarefa = await pedidoDeLimao(repos, 1);
     const semTarefa = await pedidoDeLimao(repos, 1);
@@ -138,7 +138,7 @@ describe('tarefas de um pedido cancelado', () => {
     await repos.pedidos.cancelar(semTarefa.id);
     const { u } = await abrirNoAdm('/adm/producao?visao=pedidos', repos);
 
-    const lista = await screen.findByRole('list', { name: 'Pedidos Em Produção' });
+    const lista = await screen.findByRole('list', { name: 'Pedidos em Produção' });
     const cartoes = within(lista).getAllByRole('listitem');
     expect(cartoes.map((c) => c.getAttribute('aria-label'))).toEqual([`Pedido #${comTarefa.numero}`]);
     expect(cartoes[0]).toHaveTextContent('Pedido Cancelado');
@@ -153,8 +153,8 @@ describe('tarefas de um pedido cancelado', () => {
 
     // a soma da produção não conta o pedido cancelado
     await u.click(janela.getByRole('button', { name: 'Fechar Pedido' }));
-    await u.click(screen.getByRole('button', { name: 'Total Por Produto' }));
-    await waitFor(() => expect(screen.queryByRole('list', { name: 'Pedidos Em Produção' })).toBeNull());
+    await u.click(screen.getByRole('button', { name: 'Total por Produto' }));
+    await waitFor(() => expect(screen.queryByRole('list', { name: 'Pedidos em Produção' })).toBeNull());
     expect(screen.queryByText(/Unidade.* · \d+ Pedido/)).toBeNull();
   });
 });

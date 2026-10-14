@@ -15,7 +15,7 @@ export function RecebimentoDoPedido({ pedido, compacto, className }: { pedido: P
   if (compacto) {
     return (
       <div className={cn('grid gap-0.5 text-[12px] text-muted-foreground', className)}>
-        {horario && <p className="numeros truncate">Preferência De Horário: {rotuloDoHorario(horario)}</p>}
+        {horario && <p className="numeros truncate">Preferência de Horário: {rotuloDoHorario(horario)}</p>}
         {responsavel && (
           <p className="truncate">
             Quem Recebe: {responsavel.nome} · <span className="numeros">{responsavel.contato}</span>
@@ -28,7 +28,7 @@ export function RecebimentoDoPedido({ pedido, compacto, className }: { pedido: P
     <div className={cn('grid gap-3 text-sm', className)}>
       {horario && (
         <div className="grid gap-1">
-          <p className="sobretitulo">Horário Para Receber O Pedido</p>
+          <p className="sobretitulo">Horário para Receber o Pedido</p>
           <p className="numeros">
             Preferência: <span className="font-semibold">{rotuloDoHorario(horario)}</span>
           </p>
@@ -36,7 +36,7 @@ export function RecebimentoDoPedido({ pedido, compacto, className }: { pedido: P
       )}
       {responsavel && (
         <div className="grid gap-1">
-          <p className="sobretitulo">Responsável Pelo Recebimento</p>
+          <p className="sobretitulo">Responsável pelo Recebimento</p>
           <p className="font-semibold">{responsavel.nome}</p>
           <p className="numeros text-muted-foreground">{responsavel.contato}</p>
         </div>
@@ -57,7 +57,7 @@ export function LinhasDoEndereco({ endereco: e }: { endereco: Endereco }) {
       <p className="numeros text-muted-foreground">
         {e.bairro} · {e.cidade}/{e.uf} · CEP {e.cep}
       </p>
-      {referencia && <p className="text-muted-foreground">Ponto De Referência: {referencia}</p>}
+      {referencia && <p className="text-muted-foreground">Ponto de Referência: {referencia}</p>}
     </>
   );
 }

@@ -77,10 +77,10 @@ describe('registrar os itens da planilha de insumos', () => {
     expect(insumoPeloNome(insumos, 'Sal refinado')?.categoria).toBe(CATEGORIA_DAS_RECEITAS);
   });
 
-  it('insumo antigo das receitas, guardado sem categoria, vai para "Itens Das Receitas"; o que a dona criou sem categoria fica como está', () => {
+  it('insumo antigo das receitas, guardado sem categoria, vai para "Itens das Receitas"; o que a dona criou sem categoria fica como está', () => {
     const antigos: Insumo[] = [
       { ...insumoPeloNome(dasReceitas(), 'Sal refinado')!, categoria: '' },
-      { id: 'meu', nome: 'Item Da Dona', categoria: '', unidade: 'kg', precoPorEmbalagem: 5, quantidadeNaEmbalagem: 1, alertaQuando: 'atingir', precoDefinido: true, saldo: 0 },
+      { id: 'meu', nome: 'Item da Dona', categoria: '', unidade: 'kg', precoPorEmbalagem: 5, quantidadeNaEmbalagem: 1, alertaQuando: 'atingir', precoDefinido: true, saldo: 0 },
     ];
     const { insumos } = registrarItensDaPlanilha(antigos, [], chavesDasReceitas());
     expect(insumos.map((i) => i.categoria)).toEqual([CATEGORIA_DAS_RECEITAS, '']);
@@ -118,12 +118,12 @@ describe('registrar os itens da planilha de insumos', () => {
   it('as nove bebidas com o FC vazio entram com FC 1 (decisão da dona); o FC zero do "Coco in natura" e qualquer outro FC vazio continuam "Sem FC"', () => {
     expect(BEBIDAS_COM_FC_1).toHaveLength(9);
     const bebidas = BEBIDAS_COM_FC_1.map((nome, n) => item({ linha: 100 + n, nome, categoria: 'BEBIDAS ALC', unidade: 'und', fc: null }));
-    const { insumos, relatorio } = registrarItensDaPlanilha([], [...bebidas, item({ linha: 607, nome: 'Coco in natura', categoria: 'HORTIFRUTI', fc: 0 }), item({ linha: 700, nome: 'Outro Item Sem FC', fc: null })]);
+    const { insumos, relatorio } = registrarItensDaPlanilha([], [...bebidas, item({ linha: 607, nome: 'Coco in natura', categoria: 'HORTIFRUTI', fc: 0 }), item({ linha: 700, nome: 'Outro Item sem FC', fc: null })]);
     expect(insumos.filter((i) => i.fc === 1).map((i) => i.nome)).toEqual([...BEBIDAS_COM_FC_1]);
     expect(insumoPeloNome(insumos, 'Coco in natura')).not.toHaveProperty('fc');
-    expect(insumoPeloNome(insumos, 'Outro Item Sem FC')).not.toHaveProperty('fc');
+    expect(insumoPeloNome(insumos, 'Outro Item sem FC')).not.toHaveProperty('fc');
     expect(relatorio.fcDaDona.map((l) => l.nome)).toEqual([...BEBIDAS_COM_FC_1]);
-    expect(relatorio.semFC.map((l) => l.nome)).toEqual(['Coco in natura', 'Outro Item Sem FC']);
+    expect(relatorio.semFC.map((l) => l.nome)).toEqual(['Coco in natura', 'Outro Item sem FC']);
     // a bebida que a planilha traz com FC próprio fica com o dela
     expect(registrarItensDaPlanilha([], [item({ nome: 'Gelo Escama', fc: 1.2 })]).insumos[0].fc).toBe(1.2);
   });
@@ -149,14 +149,14 @@ describe('registrar os itens da planilha de insumos', () => {
 
   it('a categoria "LATICÍNEOS" da planilha é guardada como "LATICÍNIOS": no item novo e no que já estava guardado, sem ir para a subcategoria', () => {
     const guardado: Insumo = { id: 'manteiga-sem-sal', codigo: 'MPLT012', nome: 'Manteiga sem sal', categoria: 'LATICÍNEOS', unidade: 'kg', fc: 1, precoPorEmbalagem: 50, quantidadeNaEmbalagem: 1, alertaQuando: 'atingir', precoDefinido: false, saldo: 2 };
-    const foraDaPlanilha: Insumo = { ...guardado, id: 'queijo-da-dona', codigo: 'X1', nome: 'Queijo Da Dona', categoria: 'laticíneos ' };
+    const foraDaPlanilha: Insumo = { ...guardado, id: 'queijo-da-dona', codigo: 'X1', nome: 'Queijo da Dona', categoria: 'laticíneos ' };
     const daDona: Insumo = { ...guardado, id: 'leite-especial', codigo: 'X2', nome: 'Leite especial', categoria: 'Laticínios' };
     const itens = [item({ linha: 1, codigo: 'MPLT012', nome: 'Manteiga sem sal', categoria: 'LATICÍNEOS' }), item({ linha: 2, codigo: 'MPLT013', nome: 'Creme de Leite Fresco', categoria: 'LATICÍNEOS', unidade: 'L' })];
     const { insumos, relatorio, mudou } = registrarItensDaPlanilha([guardado, foraDaPlanilha, daDona], itens);
     expect(mudou).toBe(true);
     expect(insumos.map((i) => [i.nome, i.categoria, i.subcategoria])).toEqual([
       ['Manteiga sem sal', 'LATICÍNIOS', undefined],
-      ['Queijo Da Dona', 'LATICÍNIOS', undefined],
+      ['Queijo da Dona', 'LATICÍNIOS', undefined],
       ['Leite especial', 'Laticínios', undefined], // já está certa: fica como a dona escreveu
       ['Creme de Leite Fresco', 'LATICÍNIOS', undefined],
     ]);
@@ -199,7 +199,7 @@ describe('registrar os itens da planilha de insumos', () => {
     const frango: Insumo = { ...criadoPeloRegistro(), id: '18-iscas-de-frango-130g', nome: '18º - Iscas de Frango 130g', categoria: 'AVES', subcategoria: 'PROTEÍNAS AVES', unidade: 'kg', codigo: undefined };
     const outro: Insumo = { ...criadoPeloRegistro(), id: 'espaguete', codigo: 'MPMS001', nome: 'Espaguete', categoria: 'MASSAS', subcategoria: undefined, unidade: 'kg' };
 
-    it('criado pelo registro e nunca mexido ("Sem Preço" ou só com "Preço De Base"): é retirado, e rodar de novo não muda mais nada', () => {
+    it('criado pelo registro e nunca mexido ("Sem Preço" ou só com "Preço de Base"): é retirado, e rodar de novo não muda mais nada', () => {
       const { insumos, relatorio, mudou } = registrarItensDaPlanilha([comBase(), outro, frango], [bife, iscas, item({ linha: 5, codigo: 'MPMS001', nome: 'Espaguete', categoria: 'MASSAS' })]);
       expect(mudou).toBe(true);
       expect(insumos).toEqual([outro]);
@@ -381,7 +381,7 @@ describe('preços de base (pesquisa de mercado)', () => {
   const cadastro = (): Insumo[] => registrarItensDaPlanilha(dasReceitas(), [item({ nome: 'Espaguete', codigo: 'MPMS001', fc: 1.02 }), item({ linha: 2, nome: 'Penne', codigo: 'MPMS002', unidade: 'g', fc: 0.54 })], chavesDasReceitas()).insumos;
   const preco = (extra: Partial<PrecoDeBaseDoArquivo> & { nome: string }): PrecoDeBaseDoArquivo => ({ codigo: null, preco: 6.98, unidade: 'kg', fonte: 'Mercado Central', data: '2026-10-10', ...extra });
 
-  it('entra no item "Sem Preço": vira "Preço De Base", guarda a fonte e a data e NÃO passa a valer nas receitas', () => {
+  it('entra no item "Sem Preço": vira "Preço de Base", guarda a fonte e a data e NÃO passa a valer nas receitas', () => {
     const { insumos, relatorio } = aplicarPrecosDeBase(cadastro(), [preco({ nome: 'ESPAGUETE' })]);
     const espaguete = insumoPeloNome(insumos, 'Espaguete')!;
     expect(espaguete).toMatchObject({ precoPorEmbalagem: 6.98, quantidadeNaEmbalagem: 1, precoDeBase: { fonte: 'Mercado Central', data: '2026-10-10' }, precoDefinido: false });

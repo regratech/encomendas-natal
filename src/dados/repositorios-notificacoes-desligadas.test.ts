@@ -39,7 +39,7 @@ describe('notificações por e-mail desligadas (como o sistema sai de fábrica)'
     const cancelado = await pedidoDeLimao(r, 1);
     await r.pedidos.cancelar(cancelado.id, { motivo: 'Motivo Interno', por: 'Ana' });
 
-    const retirada = await pedidoDeLimao(r, 1, { entrega: { tipo: 'retirada', enderecoRetirada: 'Rua Do Buffet, 10' } });
+    const retirada = await pedidoDeLimao(r, 1, { entrega: { tipo: 'retirada', enderecoRetirada: 'Rua do Buffet, 10' } });
     const [t] = await r.tarefas.planejar({ pedidoId: retirada.id, produtoId: LIMAO.produtoId, etapas: [{ bloco: ETAPA.base, unidades: 1 }], liberar: true });
     await r.tarefas.iniciar(t.id, { seFaltar: 'baixar-o-que-existe' });
     await r.tarefas.concluir(t.id);

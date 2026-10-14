@@ -62,7 +62,7 @@ describe('tarefas de produção: planejar por pedido', () => {
 });
 
 describe('tarefas de produção: estados no servidor', () => {
-  it('Planejada → Liberada → Em Andamento → Concluída, e as transições inválidas são recusadas', async () => {
+  it('Planejada → Liberada → em Andamento → Concluída, e as transições inválidas são recusadas', async () => {
     const r = novos();
     await abastecer(r, CHEIO);
     const { tarefa } = await tarefaDaBase(r, 1, false);
@@ -76,7 +76,7 @@ describe('tarefas de produção: estados no servidor', () => {
     await expect(r.tarefas.liberar(tarefa.id)).rejects.toThrow(ErroDeAcesso);
     const concluida = await r.tarefas.concluir(tarefa.id);
     expect(concluida.estado).toBe('Concluída');
-    expect(concluida.historico.map((h) => h.acao)).toEqual(['Criada', 'Liberada', 'Voltou A Planejada', 'Liberada', 'Iniciada', 'Concluída']);
+    expect(concluida.historico.map((h) => h.acao)).toEqual(['Criada', 'Liberada', 'Voltou a Planejada', 'Liberada', 'Iniciada', 'Concluída']);
     await expect(r.tarefas.cancelar(tarefa.id, { responsavel: 'Bia', devolucoes: [] })).rejects.toThrow('A tarefa está Concluída: não pode passar para Cancelada.');
     await expect(r.tarefas.iniciar('nao-existe')).rejects.toThrow('Tarefa não encontrada.');
   });
@@ -268,7 +268,7 @@ describe('equipe da cozinha e atribuição', () => {
     const bia = await r.equipeDaCozinha.salvar({ nome: '  Bia  Lima ', funcao: 'Confeiteira' });
     expect(bia).toMatchObject({ nome: 'Bia Lima', funcao: 'Confeiteira', ativo: true });
     const leo = await r.equipeDaCozinha.salvar({ nome: 'Léo', funcao: 'Auxiliar' });
-    expect((await r.equipeDaCozinha.salvar({ id: bia.id, nome: 'Bia Lima', funcao: 'Chefe De Confeitaria' })).funcao).toBe('Chefe De Confeitaria');
+    expect((await r.equipeDaCozinha.salvar({ id: bia.id, nome: 'Bia Lima', funcao: 'Chefe de Confeitaria' })).funcao).toBe('Chefe de Confeitaria');
     expect(await r.equipeDaCozinha.listar()).toHaveLength(2);
 
     await abastecer(r, CHEIO);
@@ -277,7 +277,7 @@ describe('equipe da cozinha e atribuição', () => {
     expect(atribuida.responsavelId).toBe(bia.id);
     expect(atribuida.historico.at(-1)).toMatchObject({ acao: 'Atribuída', responsavel: 'Bia Lima' });
     const [noQuadro] = await r.tarefas.listar();
-    expect(noQuadro.responsavel).toEqual({ id: bia.id, nome: 'Bia Lima', funcao: 'Chefe De Confeitaria' });
+    expect(noQuadro.responsavel).toEqual({ id: bia.id, nome: 'Bia Lima', funcao: 'Chefe de Confeitaria' });
     expect(noQuadro.pedido).toEqual({ numero: pedido.numero, situacao: 'em-producao', tipo: 'retirada' });
     // o consumo da tarefa leva o nome de quem está encarregado
     await r.tarefas.iniciar(tarefa.id);

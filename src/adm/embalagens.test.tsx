@@ -58,8 +58,8 @@ describe('ADM: embalagens', () => {
     const janela = await screen.findByRole('dialog');
     expect(within(janela).queryByLabelText('Unidade')).toBeNull();
     await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
-    expect(await within(janela).findByText('Informe O Nome')).toBeInTheDocument();
-    expect(within(janela).getByText(/Informe O Custo/)).toBeInTheDocument();
+    expect(await within(janela).findByText('Informe o Nome')).toBeInTheDocument();
+    expect(within(janela).getByText(/Informe o Custo/)).toBeInTheDocument();
     expect(await repos.embalagens.listar()).toHaveLength(1);
   });
 
@@ -70,7 +70,7 @@ describe('ADM: embalagens', () => {
     await entrarNoAdm(u);
     await u.click(await screen.findByRole('button', { name: '+ Cadastrar Nova Embalagem' }));
     const janela = await screen.findByRole('dialog');
-    const usar = await within(janela).findByRole('group', { name: 'Usar Nos Produtos' });
+    const usar = await within(janela).findByRole('group', { name: 'Usar nos Produtos' });
     // nova embalagem: todos os produtos aparecem, nenhum marcado
     expect(within(usar).getAllByRole('checkbox')).toHaveLength(14);
     expect(within(usar).queryAllByRole('checkbox', { checked: true })).toHaveLength(0);
@@ -96,7 +96,7 @@ describe('ADM: embalagens', () => {
     await entrarNoAdm(u);
     await u.click(await screen.findByRole('button', { name: 'Editar Embalagem da planilha' }));
     const janela = await screen.findByRole('dialog');
-    const usar = await within(janela).findByRole('group', { name: 'Usar Nos Produtos' });
+    const usar = await within(janela).findByRole('group', { name: 'Usar nos Produtos' });
     expect(within(usar).getAllByRole('checkbox', { checked: true })).toHaveLength(14);
     expect(within(usar).getByRole('group', { name: 'Tortas' })).toBeInTheDocument();
     await u.click(within(usar).getByRole('checkbox', { name: 'Torta Mousse de Alho Poró' }));
@@ -133,7 +133,7 @@ describe('ADM: embalagens', () => {
     await u.type(within(janela).getByLabelText('Custo (R$)'), '12,50');
     await u.type(within(janela).getByLabelText('Tamanho (Opcional)'), '20 x 20 x 8 cm');
     await u.upload(within(janela).getByLabelText('Enviar Imagem'), new File(['x'], 'caixa.png', { type: 'image/png' }));
-    expect(await within(janela).findByRole('img', { name: 'Prévia Da Imagem' })).toBeInTheDocument();
+    expect(await within(janela).findByRole('img', { name: 'Prévia da Imagem' })).toBeInTheDocument();
     expect(within(janela).getByLabelText('Trocar Imagem')).toBeInTheDocument();
     await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
@@ -162,10 +162,10 @@ describe('ADM: embalagens', () => {
     const janela = await screen.findByRole('dialog');
     const campo = within(janela).getByLabelText('Enviar Imagem');
     fireEvent.change(campo, { target: { files: [new File([new Uint8Array(1024 * 1024 + 1)], 'grande.png', { type: 'image/png' })] } });
-    expect(await within(janela).findByRole('alert')).toHaveTextContent('Imagem Maior Que 1 MB');
-    expect(within(janela).queryByRole('img', { name: 'Prévia Da Imagem' })).not.toBeInTheDocument();
+    expect(await within(janela).findByRole('alert')).toHaveTextContent('Imagem Maior que 1 MB');
+    expect(within(janela).queryByRole('img', { name: 'Prévia da Imagem' })).not.toBeInTheDocument();
     fireEvent.change(campo, { target: { files: [new File(['x'], 'a.pdf', { type: 'application/pdf' })] } });
-    expect(await within(janela).findByRole('alert')).toHaveTextContent('Envie Uma Imagem JPG, PNG Ou WEBP');
+    expect(await within(janela).findByRole('alert')).toHaveTextContent('Envie uma Imagem JPG, PNG ou WEBP');
   });
 
   it('ao reabrir a janela não sobra o aviso de erro da vez anterior', async () => {
@@ -179,7 +179,7 @@ describe('ADM: embalagens', () => {
     await u.type(within(janela).getByLabelText('Nome'), 'Caixa');
     await u.type(within(janela).getByLabelText('Custo (R$)'), '3');
     await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
-    expect(await within(janela).findByRole('alert')).toHaveTextContent('Sem Espaço No Navegador');
+    expect(await within(janela).findByRole('alert')).toHaveTextContent('Sem Espaço no Navegador');
     await u.click(within(janela).getByRole('button', { name: 'Cancelar' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     await u.click(screen.getByRole('button', { name: '+ Cadastrar Nova Embalagem' }));
@@ -212,7 +212,7 @@ describe('ADM: embalagens', () => {
       fireEvent.change(within(janela).getByLabelText('Enviar Imagem'), { target: { files: [new File(['x'], 'caixa.png', { type: 'image/png' })] } });
       await waitFor(() => expect(within(janela).getByRole('button', { name: 'Salvar' })).toBeDisabled());
       terminar();
-      expect(await within(janela).findByRole('img', { name: 'Prévia Da Imagem' })).toBeInTheDocument();
+      expect(await within(janela).findByRole('img', { name: 'Prévia da Imagem' })).toBeInTheDocument();
       expect(within(janela).getByRole('button', { name: 'Salvar' })).toBeEnabled();
     });
   });
@@ -341,7 +341,7 @@ describe('ADM: embalagens', () => {
     expect(janela.className).toMatch(/max-h-/);
     expect(within(janela).getByText('Nova Embalagem').closest('.sticky')).not.toBeNull();
     expect(within(janela).getByRole('button', { name: 'Salvar' }).closest('.sticky')).not.toBeNull();
-    const usar = within(janela).getByRole('group', { name: 'Usar Nos Produtos' });
+    const usar = within(janela).getByRole('group', { name: 'Usar nos Produtos' });
     expect(usar.querySelector('.overflow-y-auto, .overflow-auto, [class*="max-h-"]')).toBeNull();
   });
 });

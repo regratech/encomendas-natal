@@ -52,12 +52,12 @@ export function Loja() {
       <div className="mx-auto max-w-3xl pt-5 sm:pt-8">
         {esgotouAgora && <Alerta tipo="aviso">{MENSAGEM_ACABOU_DE_ESGOTAR}</Alerta>}
         {saiuEsgotado && <Alerta tipo="aviso">{AVISO_DE_ESGOTADOS}</Alerta>}
-        {erro && <Alerta>Não Foi Possível Carregar Os Produtos. Atualize A Página Para Tentar De Novo.</Alerta>}
+        {erro && <Alerta>Não Foi Possível Carregar os Produtos. Atualize a Página para Tentar de Novo.</Alerta>}
         {!pronto && !erro && <Carregando texto="Carregando…" />}
 
         {pronto && aVenda.length === 0 && (
           <div className="py-16 text-center">
-            <p className="font-titulo text-lg font-semibold">Nenhum Produto À Venda No Momento.</p>
+            <p className="font-titulo text-lg font-semibold">Nenhum Produto à Venda no Momento.</p>
           </div>
         )}
 
@@ -73,7 +73,7 @@ export function Loja() {
                 type="search"
                 autoComplete="off"
                 enterKeyHint="search"
-                placeholder="Buscar Pelo Nome Do Produto"
+                placeholder="Buscar pelo Nome do Produto"
                 value={busca}
                 onChange={(e) => setBusca(e.target.value)}
                 className="campo-caixa h-12 rounded-full pl-11 pr-12 text-[15px] shadow-[0_1px_2px_hsl(var(--sombra)/0.04)] [&::-webkit-search-cancel-button]:hidden"
@@ -112,10 +112,10 @@ export function Loja() {
           <div role="status" className="py-14 text-center">
             <p className="font-titulo text-lg font-semibold">Nenhum Produto Encontrado</p>
             <p className="mt-1 break-words text-sm text-muted-foreground">
-              Nada Com “{busca.trim()}”{categoria ? ` Em ${categoria}` : ''}.
+              Nada com “{busca.trim()}”{categoria ? ` em ${categoria}` : ''}.
             </p>
             <Button variant="outline" className="mt-5" onClick={verTudo}>
-              Ver Todos Os Produtos
+              Ver Todos os Produtos
             </Button>
           </div>
         )}

@@ -54,7 +54,7 @@ export type DadosDoCadastro = Pick<
 export type ErrosDoCadastro = Partial<Record<'nome' | 'servePessoas' | 'precoInformado' | 'disponibilidade' | 'fotos', string>>;
 
 /** O que a tela diz quando falta a foto de um produto que vai aparecer na loja. */
-export const ERRO_SEM_FOTO = 'Adicione Pelo Menos Uma Foto. Sem Foto, O Produto Só Pode Ficar Fora Da Vitrine';
+export const ERRO_SEM_FOTO = 'Adicione pelo Menos uma Foto. Sem Foto, o Produto Só Pode Ficar Fora da Vitrine';
 
 const emTexto = (n: number | undefined) => (n === undefined ? '' : String(n).replace('.', ','));
 
@@ -87,12 +87,12 @@ export function cadastroDe(p: Produto): RascunhoDoCadastro {
 export function lerCadastro(r: RascunhoDoCadastro, criadoNoAdm: boolean, guardado?: Pick<Produto, 'fotos' | 'ativo' | 'disponibilidade'>): { dados: DadosDoCadastro; erros: ErrosDoCadastro } {
   const erros: ErrosDoCadastro = {};
   const nome = r.nome.trim();
-  if (!nome) erros.nome = 'Informe O Nome Do Produto';
+  if (!nome) erros.nome = 'Informe o Nome do Produto';
   const pessoas = r.servePessoas.trim() ? lerNumero(r.servePessoas) : undefined;
-  if (pessoas === null || (pessoas !== undefined && !(Number.isInteger(pessoas) && pessoas > 0))) erros.servePessoas = 'Use Um Número Inteiro Maior Que Zero';
+  if (pessoas === null || (pessoas !== undefined && !(Number.isInteger(pessoas) && pessoas > 0))) erros.servePessoas = 'Use um Número Inteiro Maior que Zero';
   const preco = r.precoInformado.trim() ? lerNumero(r.precoInformado) : undefined;
   if (r.modoDePreco === 'informado' && !(typeof preco === 'number' && preco > 0)) erros.precoInformado = emTitulo(MENSAGEM_PRECO_INFORMADO).replace(/\.$/, '');
-  if (r.modoDePreco === 'calculado' && criadoNoAdm && r.disponibilidade !== 'oculto') erros.disponibilidade = 'Sem Preço De Venda, O Produto Só Pode Ficar Fora Da Vitrine';
+  if (r.modoDePreco === 'calculado' && criadoNoAdm && r.disponibilidade !== 'oculto') erros.disponibilidade = 'Sem Preço de Venda, o Produto Só Pode Ficar Fora da Vitrine';
   if (faltaAFoto({ fotos: r.fotos, disponibilidade: r.disponibilidade }, guardado)) erros.fotos = ERRO_SEM_FOTO;
   return {
     dados: {
@@ -153,7 +153,7 @@ export function CamposDoCadastro({ rascunho: r, aoMudar, erros, mostrarErros, cr
 
   return (
     <div className="grid gap-6">
-      <Grupo titulo="Dados Do Produto">
+      <Grupo titulo="Dados do Produto">
         <Campo rotulo="Nome" value={r.nome} onChange={(e) => aoMudar({ nome: e.target.value })} erro={erro('nome')} maxLength={120} />
         <div className="space-y-1.5">
           <Label htmlFor={`${id}-descricao`}>Descrição</Label>
@@ -170,7 +170,7 @@ export function CamposDoCadastro({ rascunho: r, aoMudar, erros, mostrarErros, cr
           </Seletor>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Campo rotulo="Peso Ou Quantidade" placeholder="Ex.: 1,2 kg" value={r.pesoOuQuantidade} onChange={(e) => aoMudar({ pesoOuQuantidade: e.target.value })} maxLength={60} />
+          <Campo rotulo="Peso ou Quantidade" placeholder="Ex.: 1,2 kg" value={r.pesoOuQuantidade} onChange={(e) => aoMudar({ pesoOuQuantidade: e.target.value })} maxLength={60} />
           <Campo
             rotulo="Serve Quantas Pessoas"
             inputMode="numeric"
@@ -181,17 +181,17 @@ export function CamposDoCadastro({ rascunho: r, aoMudar, erros, mostrarErros, cr
         </div>
       </Grupo>
 
-      <Grupo titulo="Fotos E Vídeo">
+      <Grupo titulo="Fotos e Vídeo">
         <Fotos fotos={r.fotos} nome={r.nome} aoMudar={(fotos) => aoMudar({ fotos })} aoLer={aoLer} erroDoCadastro={erro('fotos')} />
         <Video video={r.video} aoMudar={(video) => aoMudar({ video })} aoLer={aoLer} />
       </Grupo>
 
-      <Grupo titulo="Preço De Venda">
-        <div role="radiogroup" aria-label="Como O Preço É Definido" className="grid gap-2 sm:grid-cols-2">
+      <Grupo titulo="Preço de Venda">
+        <div role="radiogroup" aria-label="Como o Preço É Definido" className="grid gap-2 sm:grid-cols-2">
           {(
             [
-              ['informado', 'Preço Informado', 'Você Digita O Preço'],
-              ['calculado', 'Preço Calculado', 'Sai Da Receita E Dos Custos'],
+              ['informado', 'Preço Informado', 'Você Digita o Preço'],
+              ['calculado', 'Preço Calculado', 'Sai da Receita e dos Custos'],
             ] as const
           ).map(([modo, titulo, texto]) => (
             <label
@@ -212,7 +212,7 @@ export function CamposDoCadastro({ rascunho: r, aoMudar, erros, mostrarErros, cr
         {r.modoDePreco === 'informado' ? (
           <div className="sm:max-w-[14rem]">
             <Campo
-              rotulo="Preço De Venda (R$)"
+              rotulo="Preço de Venda (R$)"
               inputMode="decimal"
               placeholder="0,00"
               className="numeros"
@@ -223,31 +223,31 @@ export function CamposDoCadastro({ rascunho: r, aoMudar, erros, mostrarErros, cr
           </div>
         ) : criadoNoAdm ? (
           <Alerta tipo="aviso" className="mb-0">
-            <p className="font-semibold">A Fórmula Do Preço De Venda Calculado Ainda Não Foi Definida.</p>
-            <p className="mt-1">Para Vender Este Produto, Use O Preço Informado. Até Lá, Ele Fica Fora Da Vitrine.</p>
+            <p className="font-semibold">A Fórmula do Preço de Venda Calculado Ainda Não Foi Definida.</p>
+            <p className="mt-1">Para Vender Este Produto, Use o Preço Informado. Até Lá, Ele Fica Fora da Vitrine.</p>
             <p className="numeros mt-2">
               {custo ? (
                 <>
-                  Custo Da Receita: <b className="font-semibold">{formatarReais(custo.total)}</b>
+                  Custo da Receita: <b className="font-semibold">{formatarReais(custo.total)}</b>
                   {custo.rendimento && ` (Rende ${numeroBR(custo.rendimento.quantidade, 3)} ${custo.rendimento.unidade})`}
                 </>
               ) : receita ? (
-                'Não Foi Possível Calcular O Custo Desta Receita.'
+                'Não Foi Possível Calcular o Custo Desta Receita.'
               ) : (
-                'Escolha Uma Receita Para Ver O Custo.'
+                'Escolha uma Receita para Ver o Custo.'
               )}
             </p>
           </Alerta>
         ) : (
           precoDaPlanilha !== undefined && (
             <p className="numeros text-sm text-muted-foreground">
-              Pela Conta Da Planilha: <b className="font-semibold text-foreground">{formatarReais(precoDaPlanilha)}</b>
+              Pela Conta da Planilha: <b className="font-semibold text-foreground">{formatarReais(precoDaPlanilha)}</b>
             </p>
           )
         )}
       </Grupo>
 
-      <Grupo titulo="Venda E Produção">
+      <Grupo titulo="Venda e Produção">
         <div className="space-y-1.5">
           <Label htmlFor={`${id}-disponibilidade`}>Disponibilidade</Label>
           <Seletor
@@ -324,7 +324,7 @@ function Fotos({ fotos, nome, aoMudar, aoLer, erroDoCadastro }: { fotos: Midia[]
       const novas = await Promise.all(arquivos.map(async (a): Promise<Midia> => ({ id: globalThis.crypto.randomUUID(), tipo: a.type, conteudo: await lerComoDataUrl(a) })));
       aoMudar([...fotos, ...novas]);
     } catch {
-      setErro('Não Foi Possível Ler A Foto.');
+      setErro('Não Foi Possível Ler a Foto.');
     } finally {
       setLendo(false);
       aoLer?.(false);
@@ -335,20 +335,20 @@ function Fotos({ fotos, nome, aoMudar, aoLer, erroDoCadastro }: { fotos: Midia[]
     <div className="grid gap-2">
       <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
         Fotos
-        <span className="text-[12px] font-normal text-muted-foreground">Obrigatória Para Vender</span>
+        <span className="text-[12px] font-normal text-muted-foreground">Obrigatória para Vender</span>
         {fotos.length === 0 && <SeloSemFoto />}
       </p>
-      {fotos.length === 0 && <p className="text-[13px] text-muted-foreground">Este Produto Ainda Não Tem Foto. A Foto Aparece Na Loja E É Obrigatória Para O Produto Ficar À Venda Ou Esgotado Visível.</p>}
+      {fotos.length === 0 && <p className="text-[13px] text-muted-foreground">Este Produto Ainda Não Tem Foto. A Foto Aparece na Loja e É Obrigatória para o Produto Ficar à Venda ou Esgotado Visível.</p>}
       {erroDoCadastro && (
         <p role="alert" className="text-[13px] font-medium text-destructive">
           {erroDoCadastro}
         </p>
       )}
       {fotos.length > 0 && (
-        <ul aria-label="Fotos Do Produto" className="grid grid-cols-[repeat(auto-fill,minmax(5rem,1fr))] gap-2">
+        <ul aria-label="Fotos do Produto" className="grid grid-cols-[repeat(auto-fill,minmax(5rem,1fr))] gap-2">
           {fotos.map((f, i) => (
             <li key={f.id} className="relative aspect-square overflow-hidden rounded-md border border-border bg-muted">
-              <img src={enderecoDaMidia(f)} alt={`Foto ${i + 1}${nome.trim() ? ` De ${nome.trim()}` : ''}`} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+              <img src={enderecoDaMidia(f)} alt={`Foto ${i + 1}${nome.trim() ? ` de ${nome.trim()}` : ''}`} loading="lazy" decoding="async" className="h-full w-full object-cover" />
               <button
                 type="button"
                 aria-label={`Remover Foto ${i + 1}`}
@@ -368,7 +368,7 @@ function Fotos({ fotos, nome, aoMudar, aoLer, erroDoCadastro }: { fotos: Midia[]
           <input type="file" multiple accept={TIPOS_DA_IMAGEM.join(',')} className="sr-only" aria-label="Adicionar Fotos" disabled={lendo} onChange={(e) => void escolher(e)} />
         </label>
         <span className="text-[12px] text-muted-foreground">
-          JPG, PNG Ou WEBP, Até {Math.round(TAMANHO_MAXIMO_DA_IMAGEM / 1024 / 1024)} MB Cada, No Máximo {MAXIMO_DE_FOTOS}
+          JPG, PNG ou WEBP, até {Math.round(TAMANHO_MAXIMO_DA_IMAGEM / 1024 / 1024)} MB Cada, no Máximo {MAXIMO_DE_FOTOS}
         </span>
       </div>
       {erro && (
@@ -397,7 +397,7 @@ function Video({ video, aoMudar, aoLer }: { video?: Midia; aoMudar(video: Midia 
     try {
       aoMudar({ id: globalThis.crypto.randomUUID(), tipo: arquivo.type, conteudo: await lerComoDataUrl(arquivo) });
     } catch {
-      setErro('Não Foi Possível Ler O Vídeo.');
+      setErro('Não Foi Possível Ler o Vídeo.');
     } finally {
       setLendo(false);
       aoLer?.(false);
@@ -410,7 +410,7 @@ function Video({ video, aoMudar, aoLer }: { video?: Midia; aoMudar(video: Midia 
       {video && (
         <p className="flex items-center gap-2 rounded-md border border-border bg-card px-3 py-2 text-sm">
           <Film className="h-4 w-4 shrink-0 text-primary" aria-hidden />
-          <span className="min-w-0 flex-1">{video.conteudo ? 'Vídeo Novo, Pronto Para Salvar' : 'Vídeo Guardado'}</span>
+          <span className="min-w-0 flex-1">{video.conteudo ? 'Vídeo Novo, Pronto para Salvar' : 'Vídeo Guardado'}</span>
           <button type="button" onClick={() => aoMudar(undefined)} className="shrink-0 text-[13px] font-medium text-destructive underline-offset-4 hover:underline">
             Remover Vídeo
           </button>
@@ -423,7 +423,7 @@ function Video({ video, aoMudar, aoLer }: { video?: Midia; aoMudar(video: Midia 
           <input type="file" accept={TIPOS_DO_VIDEO.join(',')} className="sr-only" aria-label={video ? 'Trocar Vídeo' : 'Enviar Vídeo'} disabled={lendo} onChange={(e) => void escolher(e)} />
         </label>
         <span className="text-[12px] text-muted-foreground">
-          MP4 Ou WEBM, Até {Math.round(TAMANHO_MAXIMO_DO_VIDEO / 1024 / 1024)} MB
+          MP4 ou WEBM, até {Math.round(TAMANHO_MAXIMO_DO_VIDEO / 1024 / 1024)} MB
         </span>
       </div>
       {erro && (

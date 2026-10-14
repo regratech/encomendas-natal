@@ -27,7 +27,7 @@ const pedidoDe = (contaId: string, nome: string, pagamento: SituacaoDoPagamento 
   situacaoDoPagamento: pagamento,
   situacaoDaEntrega: pagamento === 'Confirmado' ? 'Pronto' : 'A preparar',
   dados: { nomeCompleto: nome, email: `${nome.split(' ')[0].toLowerCase()}@ex.com`, whatsapp: '(11) 98765-4321' },
-  endereco: { cep: '01234-567', logradouro: 'Rua Das Flores', numero: '10', complemento: 'Apto 22', bairro: 'Centro', cidade: 'São Paulo', uf: 'SP', referencia: 'Ao Lado Da Padaria' },
+  endereco: { cep: '01234-567', logradouro: 'Rua das Flores', numero: '10', complemento: 'Apto 22', bairro: 'Centro', cidade: 'São Paulo', uf: 'SP', referencia: 'Ao Lado da Padaria' },
   entrega: { tipo: 'entrega' },
   horarioParaReceber: { periodo: 'personalizado', de: '13:00', ate: '15:00' },
   responsavelPeloRecebimento: { nome: 'Carlos Porteiro', contato: '(11) 97777-6666' },
@@ -62,7 +62,7 @@ describe('equipe (pela API do servidor)', () => {
     expect(armazenamento.getItem('encomendas:equipe')).not.toContain('entrega1');
     expect(armazenamento.getItem('encomendas:equipe')).toContain('resumoDaSenha');
 
-    await expect(repos.usuarios.salvar({ nome: 'Outro', contato: '(11) 91234-5678', login: 'JOAO@equipe.com', perfil: 'cozinha', senha: 'cozinha1' })).rejects.toThrow(/Já Existe Um Usuário/);
+    await expect(repos.usuarios.salvar({ nome: 'Outro', contato: '(11) 91234-5678', login: 'JOAO@equipe.com', perfil: 'cozinha', senha: 'cozinha1' })).rejects.toThrow(/Já Existe um Usuário/);
     await expect(repos.usuarios.salvar({ nome: '', contato: '11', login: 'com espaço', perfil: 'adm' as PerfilDaEquipe, senha: '123' })).rejects.toBeInstanceOf(ErroDeAcesso);
     expect(await repos.usuarios.listar()).toHaveLength(1);
   });
@@ -80,14 +80,14 @@ describe('equipe (pela API do servidor)', () => {
   it('editar sem senha mantém a senha; com senha, redefine; conta desativada não entra e reativada volta a entrar', async () => {
     const { repos } = servidor();
     const joao = await membro(repos, 'João Entregador');
-    const dados = { id: joao.id, nome: 'João Da Moto', contato: joao.contato, login: joao.login, perfil: joao.perfil };
-    expect(await repos.usuarios.salvar(dados)).toMatchObject({ nome: 'João Da Moto', ativo: true, criadoEm: joao.criadoEm });
-    expect((await repos.usuarios.entrar(joao.login, 'entrega1')).nome).toBe('João Da Moto');
+    const dados = { id: joao.id, nome: 'João da Moto', contato: joao.contato, login: joao.login, perfil: joao.perfil };
+    expect(await repos.usuarios.salvar(dados)).toMatchObject({ nome: 'João da Moto', ativo: true, criadoEm: joao.criadoEm });
+    expect((await repos.usuarios.entrar(joao.login, 'entrega1')).nome).toBe('João da Moto');
 
     await repos.usuarios.salvar({ ...dados, senha: 'novasenha' });
     await expect(repos.usuarios.entrar(joao.login, 'entrega1')).rejects.toThrow(MENSAGEM_LOGIN_OU_SENHA);
     await repos.usuarios.entrar(joao.login, 'novasenha');
-    await expect(repos.usuarios.salvar({ ...dados, senha: '123' })).rejects.toThrow(/Pelo Menos 6/);
+    await expect(repos.usuarios.salvar({ ...dados, senha: '123' })).rejects.toThrow(/pelo Menos 6/);
 
     await repos.usuarios.salvar({ ...dados, ativo: false });
     await expect(repos.usuarios.entrar(joao.login, 'novasenha')).rejects.toThrow(MENSAGEM_CONTA_DESATIVADA);
@@ -109,7 +109,7 @@ describe('acesso do entregador (pela API do servidor)', () => {
         numero: doJoao.numero,
         situacaoDaEntrega: 'Pronto',
         cliente: { nome: 'Ana Souza', contato: '(11) 98765-4321' },
-        endereco: { cep: '01234-567', logradouro: 'Rua Das Flores', numero: '10', complemento: 'Apto 22', bairro: 'Centro', cidade: 'São Paulo', uf: 'SP', referencia: 'Ao Lado Da Padaria' },
+        endereco: { cep: '01234-567', logradouro: 'Rua das Flores', numero: '10', complemento: 'Apto 22', bairro: 'Centro', cidade: 'São Paulo', uf: 'SP', referencia: 'Ao Lado da Padaria' },
         horarioParaReceber: { periodo: 'personalizado', de: '13:00', ate: '15:00' },
         responsavelPeloRecebimento: { nome: 'Carlos Porteiro', contato: '(11) 97777-6666' },
         itens: [{ nome: 'Beef Wellington', modo: 'pessoas', quantidade: 8 }],
@@ -132,7 +132,7 @@ describe('acesso do entregador (pela API do servidor)', () => {
     await expect(repos.entregador.marcarComoEntregue(joao.id, pedidos[0].id)).rejects.toThrow(MENSAGEM_CONTA_DESATIVADA);
   });
 
-  it('"Marcar Como Entregue" grava quando e quem, e a entrega passa para Entregue; depois disso os dados do cliente não vêm mais', async () => {
+  it('"Marcar como Entregue" grava quando e quem, e a entrega passa para Entregue; depois disso os dados do cliente não vêm mais', async () => {
     const { repos, joao, doJoao } = await cenario();
     const antes = Date.now();
     const entregue = await repos.entregador.marcarComoEntregue(joao.id, doJoao.id);
@@ -180,7 +180,7 @@ describe('acesso do entregador (pela API do servidor)', () => {
     expect((await repos.pedidos.obter(semPagamento.id))?.entregaConfirmada).toBeUndefined();
   });
 
-  it('o entregador não tem outra forma de mudar o pedido: os únicos métodos dele são o painel e o "Marcar Como Entregue"', async () => {
+  it('o entregador não tem outra forma de mudar o pedido: os únicos métodos dele são o painel e o "Marcar como Entregue"', async () => {
     const { repos, joao, doJoao } = await cenario();
     for (const metodo of ['salvar', 'atribuir', 'editar', 'excluir']) await expect((repos.entregador as unknown as Record<string, (...a: unknown[]) => Promise<unknown>>)[metodo](joao.id, doJoao.id)).rejects.toThrow();
   });

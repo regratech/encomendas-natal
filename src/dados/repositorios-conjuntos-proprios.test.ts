@@ -30,8 +30,8 @@ async function recusa(acao: Promise<unknown>, mensagem: string) {
 describe('conjuntos de cores próprios guardados no servidor', () => {
   it('criar guarda só o nome e a cor principal; o conjunto vem junto com a identidade e pode ser escolhido e aplicado', async () => {
     const { repos, armazenamento } = servidor();
-    const { conjunto, identidade } = await repos.identidade.salvarConjunto({ nome: '  Rosa Da Casa ', cor: '#B03060' });
-    expect(conjunto).toEqual({ id: expect.any(String) as string, nome: 'Rosa Da Casa', cor: '#b03060' });
+    const { conjunto, identidade } = await repos.identidade.salvarConjunto({ nome: '  Rosa da Casa ', cor: '#B03060' });
+    expect(conjunto).toEqual({ id: expect.any(String) as string, nome: 'Rosa da Casa', cor: '#b03060' });
     // criar não muda o conjunto em uso
     expect(identidade).toEqual({ conjunto: 'ocre', proprios: [conjunto] });
     expect(JSON.parse(armazenamento.getItem(CHAVE_DOS_CONJUNTOS_PROPRIOS)!)).toEqual([conjunto]);
@@ -41,7 +41,7 @@ describe('conjuntos de cores próprios guardados no servidor', () => {
     expect(await repos.identidade.obter()).toEqual(aplicada);
     // as cores que as telas usam saem da cor guardada e passam no contraste
     const cores = resolverConjunto(aplicada.conjunto, aplicada.proprios);
-    expect(cores.nome).toBe('Rosa Da Casa');
+    expect(cores.nome).toBe('Rosa da Casa');
     expect(problemasDeContraste(cores)).toEqual([]);
   });
 

@@ -92,14 +92,14 @@ describe('pedido com preferência de horário, responsável e ponto de referênc
     const r = criarRepositoriosLocais(m);
     const criado = await r.pedidos.criar({
       ...novo,
-      endereco: { ...novo.endereco!, referencia: 'Portão Azul, Ao Lado Da Padaria' },
+      endereco: { ...novo.endereco!, referencia: 'Portão Azul, ao Lado da Padaria' },
       horarioParaReceber: { periodo: 'personalizado', de: '13:00', ate: '15:00' },
       responsavelPeloRecebimento: { nome: 'Maria Lima', contato: '(11) 91234-5678' },
     });
     const lido = (await r.pedidos.obter(criado.id))!;
     expect(lido.horarioParaReceber).toEqual({ periodo: 'personalizado', de: '13:00', ate: '15:00' });
     expect(lido.responsavelPeloRecebimento).toEqual({ nome: 'Maria Lima', contato: '(11) 91234-5678' });
-    expect(lido.endereco?.referencia).toBe('Portão Azul, Ao Lado Da Padaria');
+    expect(lido.endereco?.referencia).toBe('Portão Azul, ao Lado da Padaria');
     const velho = (await r.pedidos.obter('antigo-3'))!;
     expect(velho.horarioParaReceber).toBeUndefined();
     expect(velho.responsavelPeloRecebimento).toBeUndefined();
@@ -108,9 +108,9 @@ describe('pedido com preferência de horário, responsável e ponto de referênc
 
   it('recusa horário personalizado com o fim antes do começo e responsável sem contato (nada é gravado)', async () => {
     const r = criarRepositoriosLocais(criarArmazenamento());
-    await expect(r.pedidos.criar({ ...novo, horarioParaReceber: { periodo: 'personalizado', de: '15:00', ate: '13:00' } })).rejects.toThrow('O Horário Final Precisa Ser Depois Do Inicial');
+    await expect(r.pedidos.criar({ ...novo, horarioParaReceber: { periodo: 'personalizado', de: '15:00', ate: '13:00' } })).rejects.toThrow('O Horário Final Precisa Ser Depois do Inicial');
     await expect(r.pedidos.criar({ ...novo, horarioParaReceber: { periodo: 'personalizado', de: '15h', ate: '16:00' } })).rejects.toBeInstanceOf(ErroDeAcesso);
-    await expect(r.pedidos.criar({ ...novo, responsavelPeloRecebimento: { nome: 'Maria', contato: '' } })).rejects.toThrow('Contato Com DDD');
+    await expect(r.pedidos.criar({ ...novo, responsavelPeloRecebimento: { nome: 'Maria', contato: '' } })).rejects.toThrow('Contato com DDD');
     expect(await r.pedidos.listar()).toEqual([]);
   });
 });
@@ -164,7 +164,7 @@ describe('mudança em lote das situações', () => {
     await r.pedidos.excluir(aguardando.id);
     const resultados = await r.pedidos.mudarEmLote({ ids: [aguardando.id, 'nao-existe', comComprovante.id, comComprovante.id], campo: 'situacaoDoPagamento', valor: 'Em análise' });
     expect(resultados.map((x) => [x.id, x.alterado, x.motivo])).toEqual([
-      [aguardando.id, false, 'O Pedido Está Na Lixeira.'],
+      [aguardando.id, false, 'O Pedido Está na Lixeira.'],
       ['nao-existe', false, 'Pedido Não Encontrado.'],
       [comComprovante.id, true, undefined],
     ]);

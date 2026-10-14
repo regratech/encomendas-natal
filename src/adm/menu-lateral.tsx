@@ -62,8 +62,8 @@ const item = (nome: string, area: Area, icone: LucideIcon): Item => ({ nome, are
  * A Lixeira não tem item no menu: fica só na lista "Mostrar" de Todos os pedidos (`?aba=lixeira` destaca "Todos Os Pedidos").
  */
 export const MENU_DO_ADM: Grupo[] = [
-  { nome: 'Pedidos', icone: ClipboardList, itens: [item('Todos Os Pedidos', 'pedidos', List), item('Entregas', 'entregas', Truck)] },
-  { nome: 'Produção', icone: ChefHat, itens: [item('Ordem De Produção', 'producao', ListChecks), item('Lista De Compras', 'compras', ShoppingCart)] },
+  { nome: 'Pedidos', icone: ClipboardList, itens: [item('Todos os Pedidos', 'pedidos', List), item('Entregas', 'entregas', Truck)] },
+  { nome: 'Produção', icone: ChefHat, itens: [item('Ordem de Produção', 'producao', ListChecks), item('Lista de Compras', 'compras', ShoppingCart)] },
   { nome: 'Cozinha', icone: Soup, area: 'cozinha', para: AREAS.cozinha, ativo: comeca(AREAS.cozinha) },
   {
     nome: 'Estoque',
@@ -123,7 +123,7 @@ function MenuDoAdm({ aoEscolher }: { aoEscolher?(): void }) {
   }
 
   return (
-    <nav aria-label="Áreas Da Administração" className="grid gap-1 p-3">
+    <nav aria-label="Áreas da Administração" className="grid gap-1 p-3">
       {menu.map((g) => {
         const Icone = g.icone;
         if (!g.itens) {

@@ -38,7 +38,7 @@ export const MENSAGEM_PRECO_INFORMADO = 'Informe o preço de venda, maior que ze
  * A foto é obrigatória para o produto aparecer na loja (decisão da dona): À Venda ou Esgotado Visível só com pelo menos
  * uma foto. Sem foto, o produto só pode ser guardado Fora Da Vitrine.
  */
-export const MENSAGEM_SEM_FOTO = 'Para ficar À Venda ou Esgotado Visível, o produto precisa de pelo menos uma foto. Sem foto, ele só pode ficar Fora Da Vitrine.';
+export const MENSAGEM_SEM_FOTO = 'Para ficar À Venda ou Esgotado Visível, o produto precisa de pelo menos uma foto. Sem foto, ele só pode ficar Fora da Vitrine.';
 
 type DadosDaFoto = Pick<Produto, 'fotos' | 'ativo' | 'disponibilidade'>;
 export const semFoto = (p: Pick<Produto, 'fotos'>) => !(p.fotos && p.fotos.length > 0);

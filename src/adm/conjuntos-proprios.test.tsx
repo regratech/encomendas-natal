@@ -32,13 +32,13 @@ async function digitarHex(u: Usuario, formulario: HTMLElement, hex: string) {
 describe('Configurações › Identidade Visual: conjuntos de cores próprios', () => {
   it('criar um conjunto: nome e cor (seletor ou HEX), prévia do rascunho, e só vai para as telas com "Salvar Identidade Visual"', async () => {
     const { u, repos, secao, previa } = await abrir();
-    await u.click(within(secao).getByRole('button', { name: 'Novo Conjunto De Cores' }));
-    const formulario = within(secao).getByRole('form', { name: 'Novo Conjunto De Cores' });
+    await u.click(within(secao).getByRole('button', { name: 'Novo Conjunto de Cores' }));
+    const formulario = within(secao).getByRole('form', { name: 'Novo Conjunto de Cores' });
     // começa da cor do conjunto marcado (Ocre)
     expect(within(formulario).getByLabelText('Código HEX')).toHaveValue('#9D6715');
-    expect(within(formulario).getByText('Você Escolhe A Cor Principal. As Outras Cores Do Conjunto Saem Dela E Ficam Sempre Legíveis, No Modo Claro E No Escuro.')).toBeInTheDocument();
+    expect(within(formulario).getByText('Você Escolhe a Cor Principal. As Outras Cores do Conjunto Saem Dela e Ficam Sempre Legíveis, no Modo Claro e no Escuro.')).toBeInTheDocument();
 
-    await u.type(within(formulario).getByLabelText('Nome Do Conjunto'), 'Rosa Da Casa');
+    await u.type(within(formulario).getByLabelText('Nome do Conjunto'), 'Rosa da Casa');
     // pelo seletor de cores: o HEX acompanha
     fireEvent.change(within(formulario).getByLabelText('Cor Principal'), { target: { value: '#1b5e74' } });
     expect(within(formulario).getByLabelText('Código HEX')).toHaveValue('#1B5E74');
@@ -50,23 +50,23 @@ describe('Configurações › Identidade Visual: conjuntos de cores próprios', 
     const rosa = derivarCores('#b03060');
     expect(previa).toHaveAttribute('data-previa-da-identidade', 'rascunho');
     expect(previa.querySelector('style')!.textContent).toContain(`[data-previa-da-identidade]{--destaque:${rosa.claro.destaque};--destaque-forte:${rosa.claro.destaqueForte};`);
-    expect(within(secao).getByText('A Prévia Mostra O Conjunto Que Você Está Montando.')).toBeInTheDocument();
+    expect(within(secao).getByText('A Prévia Mostra o Conjunto que Você Está Montando.')).toBeInTheDocument();
     expect(within(formulario).queryByText(/O Tom Foi Ajustado/)).toBeNull();
     expect(estiloDoApp()!.dataset.conjunto).toBe('ocre');
 
     await u.click(within(formulario).getByRole('button', { name: 'Salvar Conjunto' }));
-    const novo = await within(secao).findByRole('radio', { name: 'Rosa Da Casa' });
+    const novo = await within(secao).findByRole('radio', { name: 'Rosa da Casa' });
     expect(novo).toBeChecked();
     expect(within(secao).queryByRole('form')).toBeNull();
     const guardada = await repos.identidade.obter();
-    expect(guardada).toEqual({ conjunto: 'ocre', proprios: [{ id: expect.any(String) as string, nome: 'Rosa Da Casa', cor: '#b03060' }] });
+    expect(guardada).toEqual({ conjunto: 'ocre', proprios: [{ id: expect.any(String) as string, nome: 'Rosa da Casa', cor: '#b03060' }] });
     const id = guardada.proprios![0].id;
     expect(previa).toHaveAttribute('data-previa-da-identidade', id);
     expect(estiloDoApp()!.dataset.conjunto).toBe('ocre'); // listado e marcado, mas ainda não aplicado
-    expect(within(secao).getByRole('button', { name: 'Editar O Conjunto Rosa Da Casa' })).toBeInTheDocument();
-    expect(within(secao).getByRole('button', { name: 'Excluir O Conjunto Rosa Da Casa' })).toBeInTheDocument();
+    expect(within(secao).getByRole('button', { name: 'Editar o Conjunto Rosa da Casa' })).toBeInTheDocument();
+    expect(within(secao).getByRole('button', { name: 'Excluir o Conjunto Rosa da Casa' })).toBeInTheDocument();
     // conjunto pronto não se edita nem se exclui
-    expect(within(secao).queryByRole('button', { name: 'Editar O Conjunto Ocre' })).toBeNull();
+    expect(within(secao).queryByRole('button', { name: 'Editar o Conjunto Ocre' })).toBeNull();
 
     await u.click(within(secao).getByRole('button', { name: 'Salvar Identidade Visual' }));
     expect(await within(secao).findByText('Salvo')).toBeInTheDocument();
@@ -89,15 +89,15 @@ describe('Configurações › Identidade Visual: conjuntos de cores próprios', 
 
   it('cor clara demais: o tom é ajustado para ler e a tela avisa, com a cor escolhida e a usada; nada é bloqueado', async () => {
     const { u, repos, secao, previa } = await abrir();
-    await u.click(within(secao).getByRole('button', { name: 'Novo Conjunto De Cores' }));
-    const formulario = within(secao).getByRole('form', { name: 'Novo Conjunto De Cores' });
-    await u.type(within(formulario).getByLabelText('Nome Do Conjunto'), 'Amarelo');
+    await u.click(within(secao).getByRole('button', { name: 'Novo Conjunto de Cores' }));
+    const formulario = within(secao).getByRole('form', { name: 'Novo Conjunto de Cores' });
+    await u.type(within(formulario).getByLabelText('Nome do Conjunto'), 'Amarelo');
     await digitarHex(u, formulario, '#FFE600');
 
     const amarelo = derivarCores('#ffe600');
     expect(amarelo.ajustada).toBe(true);
-    const aviso = within(formulario).getByText(/O Tom Foi Ajustado Para Garantir A Leitura/).closest('[role="status"]')!;
-    expect(aviso).toHaveTextContent(`O Tom Foi Ajustado Para Garantir A Leitura: De #FFE600 Para ${amarelo.corUsada.toUpperCase()}.`);
+    const aviso = within(formulario).getByText(/O Tom Foi Ajustado para Garantir a Leitura/).closest('[role="status"]')!;
+    expect(aviso).toHaveTextContent(`O Tom Foi Ajustado para Garantir a Leitura: De #FFE600 para ${amarelo.corUsada.toUpperCase()}.`);
     // a prévia já usa o tom ajustado, não o amarelo ilegível
     expect(previa.querySelector('style')!.textContent).toContain(`--destaque:${amarelo.claro.destaque};`);
 
@@ -108,28 +108,28 @@ describe('Configurações › Identidade Visual: conjuntos de cores próprios', 
 
   it('não salva sem nome, com nome repetido ou com HEX incompleto, e diz o motivo; cancelar fecha sem gravar', async () => {
     const { u, repos, secao, previa } = await abrir();
-    await u.click(within(secao).getByRole('button', { name: 'Novo Conjunto De Cores' }));
-    const formulario = within(secao).getByRole('form', { name: 'Novo Conjunto De Cores' });
+    await u.click(within(secao).getByRole('button', { name: 'Novo Conjunto de Cores' }));
+    const formulario = within(secao).getByRole('form', { name: 'Novo Conjunto de Cores' });
 
     await u.click(within(formulario).getByRole('button', { name: 'Salvar Conjunto' }));
-    expect(within(formulario).getByRole('alert')).toHaveTextContent('Dê Um Nome Ao Conjunto De Cores.');
-    await u.type(within(formulario).getByLabelText('Nome Do Conjunto'), 'verde oliva');
+    expect(within(formulario).getByRole('alert')).toHaveTextContent('Dê um Nome ao Conjunto de Cores.');
+    await u.type(within(formulario).getByLabelText('Nome do Conjunto'), 'verde oliva');
     await u.click(within(formulario).getByRole('button', { name: 'Salvar Conjunto' }));
-    expect(within(formulario).getByRole('alert')).toHaveTextContent('Já Existe Um Conjunto De Cores Com Esse Nome.');
+    expect(within(formulario).getByRole('alert')).toHaveTextContent('Já Existe um Conjunto de Cores com Esse Nome.');
 
-    await u.clear(within(formulario).getByLabelText('Nome Do Conjunto'));
-    await u.type(within(formulario).getByLabelText('Nome Do Conjunto'), 'Meu Verde');
+    await u.clear(within(formulario).getByLabelText('Nome do Conjunto'));
+    await u.type(within(formulario).getByLabelText('Nome do Conjunto'), 'Meu Verde');
     await digitarHex(u, formulario, '#12');
     expect(within(formulario).getByLabelText('Código HEX')).toHaveAttribute('aria-invalid', 'true');
     // com o HEX incompleto não há rascunho: a prévia volta para o conjunto marcado
     expect(previa).toHaveAttribute('data-previa-da-identidade', 'ocre');
     await u.click(within(formulario).getByRole('button', { name: 'Salvar Conjunto' }));
-    expect(within(formulario).getByRole('alert')).toHaveTextContent('Informe Uma Cor Como #A87A2A.');
+    expect(within(formulario).getByRole('alert')).toHaveTextContent('Informe uma Cor como #A87A2A.');
     expect(await repos.identidade.obter()).toEqual({ conjunto: 'ocre' });
 
     await u.click(within(formulario).getByRole('button', { name: 'Cancelar' }));
     expect(within(secao).queryByRole('form')).toBeNull();
-    expect(within(secao).getByRole('button', { name: 'Novo Conjunto De Cores' })).toBeInTheDocument();
+    expect(within(secao).getByRole('button', { name: 'Novo Conjunto de Cores' })).toBeInTheDocument();
     expect(await repos.identidade.obter()).toEqual({ conjunto: 'ocre' });
   });
 
@@ -141,11 +141,11 @@ describe('Configurações › Identidade Visual: conjuntos de cores próprios', 
     expect(within(secao).getByRole('radio', { name: 'Rosa' })).toBeChecked();
     await waitFor(() => expect(estiloDoApp()?.textContent).toContain(`--destaque:${derivarCores('#b03060').claro.destaque};`));
 
-    await u.click(within(secao).getByRole('button', { name: 'Editar O Conjunto Rosa' }));
-    const formulario = within(secao).getByRole('form', { name: 'Editar Conjunto De Cores' });
-    expect(within(formulario).getByLabelText('Nome Do Conjunto')).toHaveValue('Rosa');
+    await u.click(within(secao).getByRole('button', { name: 'Editar o Conjunto Rosa' }));
+    const formulario = within(secao).getByRole('form', { name: 'Editar Conjunto de Cores' });
+    expect(within(formulario).getByLabelText('Nome do Conjunto')).toHaveValue('Rosa');
     expect(within(formulario).getByLabelText('Código HEX')).toHaveValue('#B03060');
-    await u.type(within(formulario).getByLabelText('Nome Do Conjunto'), ' Forte');
+    await u.type(within(formulario).getByLabelText('Nome do Conjunto'), ' Forte');
     await digitarHex(u, formulario, '#900040');
     await u.click(within(formulario).getByRole('button', { name: 'Salvar Conjunto' }));
 
@@ -164,23 +164,23 @@ describe('Configurações › Identidade Visual: conjuntos de cores próprios', 
     await waitFor(() => expect(estiloDoApp()?.dataset.conjunto).toBe(rosa.id));
 
     // desistir não apaga
-    await u.click(within(secao).getByRole('button', { name: 'Excluir O Conjunto Mar' }));
-    const pergunta = within(secao).getByRole('group', { name: 'Excluir O Conjunto Mar?' });
-    expect(pergunta).toHaveTextContent('Excluir O Conjunto Mar?');
-    expect(pergunta).not.toHaveTextContent('Voltam Para O Ocre');
+    await u.click(within(secao).getByRole('button', { name: 'Excluir o Conjunto Mar' }));
+    const pergunta = within(secao).getByRole('group', { name: 'Excluir o Conjunto Mar?' });
+    expect(pergunta).toHaveTextContent('Excluir o Conjunto Mar?');
+    expect(pergunta).not.toHaveTextContent('Voltam para o Ocre');
     await u.click(within(pergunta).getByRole('button', { name: 'Cancelar' }));
     expect(within(secao).getByRole('radio', { name: 'Mar' })).toBeInTheDocument();
 
-    await u.click(within(secao).getByRole('button', { name: 'Excluir O Conjunto Mar' }));
-    await u.click(within(within(secao).getByRole('group', { name: 'Excluir O Conjunto Mar?' })).getByRole('button', { name: 'Excluir' }));
+    await u.click(within(secao).getByRole('button', { name: 'Excluir o Conjunto Mar' }));
+    await u.click(within(within(secao).getByRole('group', { name: 'Excluir o Conjunto Mar?' })).getByRole('button', { name: 'Excluir' }));
     await waitFor(() => expect(within(secao).queryByRole('radio', { name: 'Mar' })).toBeNull());
     expect((await repos.identidade.obter()).proprios).toEqual([rosa]);
     expect(mar.id).not.toBe(rosa.id);
 
     // o que está em uso: a pergunta avisa, e as telas voltam para o padrão
-    await u.click(within(secao).getByRole('button', { name: 'Excluir O Conjunto Rosa' }));
-    const doUso = within(secao).getByRole('group', { name: 'Excluir O Conjunto Rosa?' });
-    expect(doUso).toHaveTextContent('Excluir O Conjunto Rosa? As Telas Usam Este Conjunto E Voltam Para O Ocre.');
+    await u.click(within(secao).getByRole('button', { name: 'Excluir o Conjunto Rosa' }));
+    const doUso = within(secao).getByRole('group', { name: 'Excluir o Conjunto Rosa?' });
+    expect(doUso).toHaveTextContent('Excluir o Conjunto Rosa? As Telas Usam Este Conjunto e Voltam para o Ocre.');
     await u.click(within(doUso).getByRole('button', { name: 'Excluir' }));
     await waitFor(() => expect(within(secao).queryByRole('radio', { name: 'Rosa' })).toBeNull());
     expect(await repos.identidade.obter()).toEqual({ conjunto: 'ocre' });

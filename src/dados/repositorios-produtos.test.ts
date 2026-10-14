@@ -157,7 +157,7 @@ describe('produtos: três estados de disponibilidade', () => {
 });
 
 describe('produtos: a foto é obrigatória para aparecer na loja', () => {
-  it('produto novo sem foto só é criado Fora Da Vitrine; À Venda e Esgotado Visível são recusados com a mensagem', async () => {
+  it('produto novo sem foto só é criado Fora da Vitrine; à Venda e Esgotado Visível são recusados com a mensagem', async () => {
     const r = repos();
     await expect(r.produtos.criar({ ...DADOS, fotos: undefined })).rejects.toThrow(MENSAGEM_SEM_FOTO);
     await expect(r.produtos.criar({ ...DADOS, fotos: [], disponibilidade: 'esgotado' })).rejects.toThrow(MENSAGEM_SEM_FOTO);
@@ -180,7 +180,7 @@ describe('produtos: a foto é obrigatória para aparecer na loja', () => {
     expect((await guardado(r, p.id)).fotos).toBeUndefined();
   });
 
-  it('CUIDADO DA MIGRAÇÃO: os 14 produtos de hoje, sem foto e à venda, continuam à venda e aceitam salvar os outros campos; só não voltam de Fora Da Vitrine sem foto', async () => {
+  it('CUIDADO DA MIGRAÇÃO: os 14 produtos de hoje, sem foto e à venda, continuam à venda e aceitam salvar os outros campos; só não voltam de Fora da Vitrine sem foto', async () => {
     const r = repos();
     const todos = await r.produtos.listar();
     expect(todos).toHaveLength(14);

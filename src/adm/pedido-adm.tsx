@@ -50,7 +50,7 @@ const dataEHora = (iso: string) => new Intl.DateTimeFormat('pt-BR', { dateStyle:
 
 /** Abre o comprovante (dataURL) numa nova aba; se o arquivo for ilegível ou a janela for bloqueada, não faz nada. */
 export function abrirComprovante(dataUrl: string, tipo: string): string {
-  const invalido = 'Arquivo De Comprovante Inválido.';
+  const invalido = 'Arquivo de Comprovante Inválido.';
   const propria = /^data:([^;,]+)[;,]/.exec(dataUrl)?.[1];
   if (!TIPOS_DO_COMPROVANTE.includes(tipo) || propria !== tipo) return invalido;
   try {
@@ -59,7 +59,7 @@ export function abrirComprovante(dataUrl: string, tipo: string): string {
     const url = URL.createObjectURL(new Blob([bytes], { type: tipo }));
     const janela = window.open(url, '_blank', 'noopener');
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
-    return janela ? '' : 'Permita Pop-ups Para Ver O Comprovante.';
+    return janela ? '' : 'Permita Pop-ups para Ver o Comprovante.';
   } catch {
     return invalido;
   }
@@ -238,18 +238,18 @@ export function PedidoAdm() {
       </div>
       {p.excluidoEm && (
         <Alerta tipo="info" className="mb-0">
-          Pedido Na Lixeira Desde <span className="numeros">{dataCurta(p.excluidoEm)}</span>. Restaure Para Mexer Nele.
+          Pedido na Lixeira Desde <span className="numeros">{dataCurta(p.excluidoEm)}</span>. Restaure para Mexer Nele.
         </Alerta>
       )}
       {cancelamento && (
         <Alerta className="mb-0">
-          Pedido Cancelado Em <span className="numeros">{dataEHora(cancelamento.em)}</span>
-          {cancelamento.por ? <> Por {cancelamento.por}</> : null}.{cancelamento.motivo ? <> Motivo: {cancelamento.motivo}.</> : null}
-          {!naLixeira && ' Reabra Para Mexer Nele.'}
+          Pedido Cancelado em <span className="numeros">{dataEHora(cancelamento.em)}</span>
+          {cancelamento.por ? <> por {cancelamento.por}</> : null}.{cancelamento.motivo ? <> Motivo: {cancelamento.motivo}.</> : null}
+          {!naLixeira && ' Reabra para Mexer Nele.'}
         </Alerta>
       )}
       {(lixeira.excluir.isError || lixeira.restaurar.isError) && <Alerta className="mb-0">Não Foi Possível Salvar.</Alerta>}
-      {reabrir.isError && <Alerta className="mb-0">{mensagemDoErro(reabrir.error, 'Não Foi Possível Reabrir O Pedido.')}</Alerta>}
+      {reabrir.isError && <Alerta className="mb-0">{mensagemDoErro(reabrir.error, 'Não Foi Possível Reabrir o Pedido.')}</Alerta>}
       <h1 className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[26px] font-semibold leading-tight sm:text-[30px]">
         <span>
           <span className="numeros">{numeroDoPedido(p.numero)}</span> · <span className="numeros text-[18px] font-medium text-muted-foreground">{dataEHora(p.criadoEm)}</span>
@@ -267,7 +267,7 @@ export function PedidoAdm() {
           {link && !naLixeira && (
             <a href={link} target="_blank" rel="noreferrer" className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), '-ml-3 mt-1 w-fit text-primary-forte')}>
               <MessageCircle aria-hidden />
-              Entrar Em Contato
+              Entrar em Contato
             </a>
           )}
         </div>
@@ -300,7 +300,7 @@ export function PedidoAdm() {
 
       <section className="cartao grid gap-3 p-5 text-sm">
         <div>
-          <h2 className="sobretitulo">Forma De Pagamento</h2>
+          <h2 className="sobretitulo">Forma de Pagamento</h2>
           <p className="mt-1 font-semibold">{emTitulo(nomeDaForma(p.formaDePagamento))}</p>
         </div>
         <div>
@@ -324,12 +324,12 @@ export function PedidoAdm() {
 
       <section className="cartao grid gap-4 p-5">
         <p className="text-[13px]">
-          <span className="rounded-sm bg-accent px-1.5 py-0.5 text-[11px] font-semibold text-accent-foreground">Regra A Conectar</span>
+          <span className="rounded-sm bg-accent px-1.5 py-0.5 text-[11px] font-semibold text-accent-foreground">Regra a Conectar</span>
         </p>
         {/* REGRA PENDENTE: regras de aprovação do pagamento (hoje a troca é manual). */}
         <SeletorDeSituacao
           id="situacao-do-pagamento"
-          rotulo="Situação Do Pagamento"
+          rotulo="Situação do Pagamento"
           opcoes={SITUACOES_DO_PAGAMENTO}
           valor={p.situacaoDoPagamento}
           salvo={salvo === 'situacaoDoPagamento'}
@@ -338,7 +338,7 @@ export function PedidoAdm() {
         />
         <SeletorDeSituacao
           id="situacao-da-entrega"
-          rotulo="Situação Da Entrega"
+          rotulo="Situação da Entrega"
           opcoes={SITUACOES_DA_ENTREGA}
           valor={p.situacaoDaEntrega}
           salvo={salvo === 'situacaoDaEntrega'}
@@ -358,12 +358,12 @@ export function PedidoAdm() {
         </div>
         {p.situacaoDaEntrega === 'Pronto' && p.prontoPelaProducao && (
           <p className="-mt-2 text-[13px] text-muted-foreground">
-            Pronto Em <span className="numeros">{dataEHora(p.prontoPelaProducao.em)}</span> Pela Produção (Todas As Tarefas Concluídas).
+            Pronto em <span className="numeros">{dataEHora(p.prontoPelaProducao.em)}</span> pela Produção (Todas as Tarefas Concluídas).
           </p>
         )}
         {p.situacaoDaEntrega === 'Entregue' && p.entregaConfirmada && (
           <p className="-mt-2 text-[13px] text-muted-foreground">
-            Entregue Em <span className="numeros">{dataEHora(p.entregaConfirmada.em)}</span> Por {p.entregaConfirmada.porNome}.
+            Entregue em <span className="numeros">{dataEHora(p.entregaConfirmada.em)}</span> por {p.entregaConfirmada.porNome}.
           </p>
         )}
         {usaVeiculo(p.atribuicao) && (p.situacaoDaEntrega === 'Em transporte' || p.veiculoId) && (
@@ -384,11 +384,11 @@ export function PedidoAdm() {
       <Dialog open={cancelando} onOpenChange={(aberta) => !aberta && setCancelando(false)}>
         <DialogContent>
           <DialogHeader className="pr-6">
-            <DialogTitle>Cancelar O Pedido {numeroDoPedido(p.numero)}?</DialogTitle>
-            <DialogDescription>O Pedido Sai Das Entregas, Da Produção E Da Lista De Compras. Dá Para Reabrir Depois.</DialogDescription>
+            <DialogTitle>Cancelar o Pedido {numeroDoPedido(p.numero)}?</DialogTitle>
+            <DialogDescription>O Pedido Sai das Entregas, da Produção e da Lista de Compras. Dá para Reabrir Depois.</DialogDescription>
           </DialogHeader>
           <CampoDeTexto rotulo="Motivo (Opcional)" autoComplete="off" maxLength={MAXIMO_DO_MOTIVO_DO_CANCELAMENTO} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
-          {cancelar.isError && <Alerta className="mb-0">{mensagemDoErro(cancelar.error, 'Não Foi Possível Cancelar O Pedido.')}</Alerta>}
+          {cancelar.isError && <Alerta className="mb-0">{mensagemDoErro(cancelar.error, 'Não Foi Possível Cancelar o Pedido.')}</Alerta>}
           <DialogFooter>
             <Button variant="outline" onClick={() => setCancelando(false)}>
               Voltar

@@ -64,7 +64,7 @@ export function Cozinha() {
     <>
       <Cabecalho titulo="Cozinha" />
       <div className="mb-4">
-        <Visoes rotulo="Área Da Cozinha" opcoes={ABAS} valor={aba} aoMudar={(a) => setBusca(a === 'equipe' ? { aba: 'equipe' } : {}, { replace: true })} />
+        <Visoes rotulo="Área da Cozinha" opcoes={ABAS} valor={aba} aoMudar={(a) => setBusca(a === 'equipe' ? { aba: 'equipe' } : {}, { replace: true })} />
       </div>
       {aba === 'equipe' ? <Equipe /> : <Tarefas />}
     </>
@@ -78,7 +78,7 @@ const VISOES = [
 
 type Filtro = 'para-fazer' | 'todas' | EstadoDaTarefa;
 const NOME_DO_FILTRO: Record<Filtro, string> = {
-  'para-fazer': 'Para Fazer (Liberadas E Em Andamento)',
+  'para-fazer': 'Para Fazer (Liberadas e em Andamento)',
   Planejada: 'Planejadas',
   Liberada: 'Liberadas',
   'Em Andamento': 'Em Andamento',
@@ -100,7 +100,7 @@ function Tarefas() {
   const [aviso, setAviso] = useState('');
 
   if (tarefas.isLoading || equipe.isLoading) return <Carregando />;
-  if (tarefas.isError || equipe.isError) return <Alerta>Não Foi Possível Carregar As Tarefas Da Cozinha.</Alerta>;
+  if (tarefas.isError || equipe.isError) return <Alerta>Não Foi Possível Carregar as Tarefas da Cozinha.</Alerta>;
 
   const todas = tarefas.data ?? [];
   const pessoas = equipe.data ?? [];
@@ -120,16 +120,16 @@ function Tarefas() {
     <>
       {aviso && <AvisoDeSucesso>{aviso}</AvisoDeSucesso>}
       <div className="mb-5 grid gap-2 sm:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)] sm:items-center">
-        <Visoes<'pedido' | 'preparo'> rotulo="Organizar As Tarefas" opcoes={VISOES} valor={visao} aoMudar={setVisao} />
-        <Seletor aria-label="Situação Das Tarefas" value={filtro} onChange={(e) => setFiltro(e.target.value as Filtro)}>
+        <Visoes<'pedido' | 'preparo'> rotulo="Organizar as Tarefas" opcoes={VISOES} valor={visao} aoMudar={setVisao} />
+        <Seletor aria-label="Situação das Tarefas" value={filtro} onChange={(e) => setFiltro(e.target.value as Filtro)}>
           {(['para-fazer', ...ESTADOS_DA_TAREFA, 'todas'] as Filtro[]).map((f) => (
             <option key={f} value={f}>
               {NOME_DO_FILTRO[f]} ({todas.filter((t) => passa(t, f)).length})
             </option>
           ))}
         </Seletor>
-        <Seletor aria-label="Responsável Pelas Tarefas" value={responsavel} onChange={(e) => setResponsavel(e.target.value)}>
-          <option value="">Toda A Equipe</option>
+        <Seletor aria-label="Responsável pelas Tarefas" value={responsavel} onChange={(e) => setResponsavel(e.target.value)}>
+          <option value="">Toda a Equipe</option>
           <option value="sem">Sem Responsável</option>
           {pessoas.map((m) => (
             <option key={m.id} value={m.id}>
@@ -140,7 +140,7 @@ function Tarefas() {
       </div>
 
       {!todas.length ? (
-        <Vazio>Nenhuma Tarefa. As Tarefas Nascem Na Produção, Na Visão Por Pedido.</Vazio>
+        <Vazio>Nenhuma Tarefa. As Tarefas Nascem na Produção, na Visão por Pedido.</Vazio>
       ) : !visiveis.length ? (
         <p className="py-10 text-center text-muted-foreground">Nenhuma Tarefa Nesta Situação.</p>
       ) : visao === 'pedido' ? (
@@ -255,29 +255,29 @@ function CartaoDaTarefa({ tarefa: t, equipe, comPedido, aoAbrir }: PropsDoCartao
           </option>
         ))}
       </CampoSeletor>
-      {atribuir.isError && <Alerta className="mb-0">{mensagemDaRegra(atribuir.error, 'Não Foi Possível Mudar O Responsável.', equipe.map((m) => m.nome))}</Alerta>}
+      {atribuir.isError && <Alerta className="mb-0">{mensagemDaRegra(atribuir.error, 'Não Foi Possível Mudar o Responsável.', equipe.map((m) => m.nome))}</Alerta>}
 
       <AvisoSemConta tarefa={t} />
       {t.conferencia && !t.semConta && (
         <div>
-          <p className="sobretitulo mb-1">O Que Esta Etapa Usa</p>
-          <TabelaDaConferencia conferencia={t.conferencia} titulo={`O Que Usa: ${quem}`} />
+          <p className="sobretitulo mb-1">O que Esta Etapa Usa</p>
+          <TabelaDaConferencia conferencia={t.conferencia} titulo={`O que Usa: ${quem}`} />
         </div>
       )}
       {t.baixa && (
         <div>
-          <p className="sobretitulo mb-1">Baixa Do Estoque</p>
+          <p className="sobretitulo mb-1">Baixa do Estoque</p>
           <ListaDaBaixa linhas={t.baixa.linhas} />
         </div>
       )}
       {t.producaoRegistrada && (
         <p className="numeros text-[13px] text-muted-foreground">
-          Entrou Em Preparos Prontos: {t.producaoRegistrada.nome}, {quantidadeDaEtapa(t.producaoRegistrada.quantidade, t.producaoRegistrada.unidade)}
+          Entrou em Preparos Prontos: {t.producaoRegistrada.nome}, {quantidadeDaEtapa(t.producaoRegistrada.quantidade, t.producaoRegistrada.unidade)}
         </p>
       )}
       {t.devolucao && (
         <p className="numeros break-words text-[13px] text-muted-foreground">
-          Voltou Ao Estoque:{' '}
+          Voltou ao Estoque:{' '}
           {t.devolucao.linhas.filter((l) => l.quantidade > 0).length
             ? t.devolucao.linhas
                 .filter((l) => l.quantidade > 0)
@@ -288,7 +288,7 @@ function CartaoDaTarefa({ tarefa: t, equipe, comPedido, aoAbrir }: PropsDoCartao
       )}
 
       <div className="mt-auto flex flex-wrap gap-1.5">
-        {t.estado === 'Planejada' && <p className="text-[13px] text-muted-foreground">Aguardando Liberação Na Produção.</p>}
+        {t.estado === 'Planejada' && <p className="text-[13px] text-muted-foreground">Aguardando Liberação na Produção.</p>}
         {t.estado === 'Liberada' && !paradaPeloCancelamento(t) && (
           <Button size="sm" className="min-h-10" aria-label={`Iniciar: ${quem}`} onClick={() => aoAbrir('iniciar', t.id)}>
             Iniciar
@@ -339,16 +339,16 @@ function JanelaDeIniciar({ tarefa: t, aoFechar, aoIniciar, aoCancelarTarefa }: {
           {resumoDoPedido(t.pedido)} · <span className="font-semibold">{quantidadeDaEtapa(t.quantidade, t.unidade)}</span>
         </p>
         <AvisoSemConta tarefa={t} />
-        {!t.semConta && <TabelaDaConferencia conferencia={conferencia} titulo={`Estoque Para Iniciar: ${t.etapa}`} />}
+        {!t.semConta && <TabelaDaConferencia conferencia={conferencia} titulo={`Estoque para Iniciar: ${t.etapa}`} />}
         {falta ? (
           <Alerta tipo="aviso" className="mb-0">
-            <p className="font-semibold">Não Há Saldo Suficiente No Estoque.</p>
-            <p>Nada Foi Baixado. Escolha Como Seguir.</p>
+            <p className="font-semibold">Não Há Saldo Suficiente no Estoque.</p>
+            <p>Nada Foi Baixado. Escolha como Seguir.</p>
           </Alerta>
         ) : (
-          !t.semConta && <p className="text-[13px] text-muted-foreground">Ao Iniciar, O Estoque É Baixado Uma Vez Só.</p>
+          !t.semConta && <p className="text-[13px] text-muted-foreground">Ao Iniciar, o Estoque É Baixado uma Vez Só.</p>
         )}
-        {iniciar.isError && <Alerta className="mb-0">{mensagemDaRegra(iniciar.error, 'Não Foi Possível Iniciar A Tarefa.', nomesDaTarefa(t))}</Alerta>}
+        {iniciar.isError && <Alerta className="mb-0">{mensagemDaRegra(iniciar.error, 'Não Foi Possível Iniciar a Tarefa.', nomesDaTarefa(t))}</Alerta>}
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
           <Button variant="ghost" onClick={aoFechar}>
             Voltar
@@ -363,15 +363,15 @@ function JanelaDeIniciar({ tarefa: t, aoFechar, aoIniciar, aoCancelarTarefa }: {
                   <Link to={AREAS.insumos}>Registrar Entrada Primeiro</Link>
                 </Button>
               ) : (
-                <p className="self-center text-[13px] text-muted-foreground">Para Registrar A Entrada, Fale Com Quem Cuida Do Estoque.</p>
+                <p className="self-center text-[13px] text-muted-foreground">Para Registrar a Entrada, Fale com Quem Cuida do Estoque.</p>
               )}
               <Button disabled={iniciar.isPending} onClick={() => iniciar.mutate(true)}>
-                Prosseguir Baixando O Que Existe
+                Prosseguir Baixando o que Existe
               </Button>
             </>
           ) : (
             <Button disabled={iniciar.isPending} onClick={() => iniciar.mutate(false)}>
-              {t.semConta ? 'Iniciar' : 'Iniciar E Baixar O Estoque'}
+              {t.semConta ? 'Iniciar' : 'Iniciar e Baixar o Estoque'}
             </Button>
           )}
         </div>
@@ -405,23 +405,23 @@ function JanelaDeConcluir({ tarefa: t, aoFechar, aoConcluir }: { tarefa: TarefaN
     setErro('');
     if (!preparo || !guardar) return concluir.mutate(undefined);
     const numero = lerNumero(quantidade);
-    if (numero === null || !(numero > 0)) return setErro('Informe A Quantidade Produzida.');
+    if (numero === null || !(numero > 0)) return setErro('Informe a Quantidade Produzida.');
     concluir.mutate({ quantidade: numero, unidade });
   }
 
-  const mensagem = erro || (concluir.isError ? mensagemDaRegra(concluir.error, 'Não Foi Possível Concluir A Tarefa.', nomesDaTarefa(t)) : '');
+  const mensagem = erro || (concluir.isError ? mensagemDaRegra(concluir.error, 'Não Foi Possível Concluir a Tarefa.', nomesDaTarefa(t)) : '');
   return (
     <Janela titulo={`Concluir: ${t.etapa}`} aoFechar={aoFechar}>
       <form onSubmit={enviar} noValidate className="grid gap-4 px-6 pt-4">
         <p className="numeros text-sm">
           {resumoDoPedido(t.pedido)} · <span className="font-semibold">{quantidadeDaEtapa(t.quantidade, t.unidade)}</span>
         </p>
-        <p className="text-[13px] text-muted-foreground">Concluir Não Baixa O Estoque De Novo.</p>
+        <p className="text-[13px] text-muted-foreground">Concluir Não Baixa o Estoque de Novo.</p>
         {preparo && (
           <>
             <label className="flex items-start gap-2.5 text-sm">
               <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-primary" checked={guardar} onChange={(e) => setGuardar(e.target.checked)} />
-              <span className="min-w-0 break-words">Registrar Em Preparos Prontos: {preparo.nome}</span>
+              <span className="min-w-0 break-words">Registrar em Preparos Prontos: {preparo.nome}</span>
             </label>
             {guardar && (
               <div className="grid grid-cols-[minmax(0,1fr)_7rem] gap-3">
@@ -470,18 +470,18 @@ function JanelaDeCancelar({ tarefa: t, aoFechar, aoCancelar }: { tarefa: TarefaN
     if (cancelar.isPending) return;
     if (!baixadas.length) return cancelar.mutate(undefined);
     const recusas: string[] = [];
-    if (!responsavel.trim()) recusas.push('Informe O Nome De Quem Está Cancelando A Tarefa.');
+    if (!responsavel.trim()) recusas.push('Informe o Nome de Quem Está Cancelando a Tarefa.');
     const devolucoes = baixadas.map((l): Devolucao => {
       const numero = lerNumero(voltas[chave(l)] ?? '');
-      if (numero === null || numero < 0) recusas.push(`Informe Quanto Volta Ao Estoque: ${l.nome} (Pode Ser Zero).`);
-      else if (numero > l.baixado + 1e-9) recusas.push(`${l.nome}: Não Pode Voltar Mais Do Que Saiu (${quantidadeDaEtapa(l.baixado, l.unidade)}).`);
+      if (numero === null || numero < 0) recusas.push(`Informe Quanto Volta ao Estoque: ${l.nome} (Pode Ser Zero).`);
+      else if (numero > l.baixado + 1e-9) recusas.push(`${l.nome}: Não Pode Voltar Mais do que Saiu (${quantidadeDaEtapa(l.baixado, l.unidade)}).`);
       return { alvo: l.alvo, alvoId: l.alvoId!, quantidade: numero ?? 0, unidade: l.unidade };
     });
     setErros(recusas);
     if (!recusas.length) cancelar.mutate(devolucoes);
   }
 
-  const mensagens = erros.length ? erros : cancelar.isError ? [mensagemDaRegra(cancelar.error, 'Não Foi Possível Cancelar A Tarefa.', nomesDaTarefa(t))] : [];
+  const mensagens = erros.length ? erros : cancelar.isError ? [mensagemDaRegra(cancelar.error, 'Não Foi Possível Cancelar a Tarefa.', nomesDaTarefa(t))] : [];
   return (
     <Janela titulo={`Cancelar: ${t.etapa}`} aoFechar={aoFechar} larga={baixadas.length > 0}>
       <form onSubmit={enviar} noValidate className="grid gap-4 px-6 pt-4">
@@ -492,13 +492,13 @@ function JanelaDeCancelar({ tarefa: t, aoFechar, aoCancelar }: { tarefa: TarefaN
           <>
             <Alerta tipo="aviso" className="mb-0">
               <p className="font-semibold">O Estoque Desta Tarefa Já Foi Baixado.</p>
-              <p>Nada Volta Sozinho. Informe Quanto Volta De Cada Item: Zero Se Foi Usado Ou Perdido.</p>
+              <p>Nada Volta Sozinho. Informe Quanto Volta de Cada Item: Zero se Foi Usado ou Perdido.</p>
             </Alerta>
-            <ul aria-label="Devolução Ao Estoque" className="grid gap-3">
+            <ul aria-label="Devolução ao Estoque" className="grid gap-3">
               {baixadas.map((l) => (
                 <li key={chave(l)}>
                   <Campo
-                    rotulo={`Volta Ao Estoque: ${l.nome} (${l.unidade})`}
+                    rotulo={`Volta ao Estoque: ${l.nome} (${l.unidade})`}
                     inputMode="decimal"
                     autoComplete="off"
                     value={voltas[chave(l)] ?? ''}
@@ -508,10 +508,10 @@ function JanelaDeCancelar({ tarefa: t, aoFechar, aoCancelar }: { tarefa: TarefaN
                 </li>
               ))}
             </ul>
-            <Campo rotulo="Responsável Pelo Cancelamento" autoComplete="off" value={responsavel} onChange={(e) => setResponsavel(e.target.value)} />
+            <Campo rotulo="Responsável pelo Cancelamento" autoComplete="off" value={responsavel} onChange={(e) => setResponsavel(e.target.value)} />
           </>
         ) : (
-          <p className="text-[13px] text-muted-foreground">O Estoque Desta Tarefa Ainda Não Foi Baixado: Nada Muda No Estoque.</p>
+          <p className="text-[13px] text-muted-foreground">O Estoque Desta Tarefa Ainda Não Foi Baixado: Nada Muda no Estoque.</p>
         )}
         <Campo rotulo="Motivo (Opcional)" autoComplete="off" value={motivo} onChange={(e) => setMotivo(e.target.value)} />
         <ListaDeErros erros={mensagens} />
@@ -538,7 +538,7 @@ function Equipe() {
   const [aviso, setAviso] = useState('');
 
   if (equipe.isLoading || tarefas.isLoading) return <Carregando />;
-  if (equipe.isError || tarefas.isError) return <Alerta>Não Foi Possível Carregar A Equipe.</Alerta>;
+  if (equipe.isError || tarefas.isError) return <Alerta>Não Foi Possível Carregar a Equipe.</Alerta>;
   const pessoas = [...(equipe.data ?? [])].sort((a, b) => Number(b.ativo) - Number(a.ativo) || a.nome.localeCompare(b.nome, 'pt-BR'));
   const emEdicao = aberta?.janela === 'editar' ? pessoas.find((m) => m.id === aberta.id) : undefined;
 
@@ -557,9 +557,9 @@ function Equipe() {
         </Button>
       </div>
       {!pessoas.length ? (
-        <Vazio>Nenhuma Pessoa Na Equipe.</Vazio>
+        <Vazio>Nenhuma Pessoa na Equipe.</Vazio>
       ) : (
-        <ul aria-label="Equipe Da Cozinha" className="grid gap-3 md:grid-cols-2">
+        <ul aria-label="Equipe da Cozinha" className="grid gap-3 md:grid-cols-2">
           {pessoas.map((m) => {
             const dela = tarefasDoMembro(tarefas.data ?? [], m.id);
             return (
@@ -569,14 +569,14 @@ function Equipe() {
                     <p className="break-words font-semibold">{m.nome}</p>
                     <p className="break-words text-sm text-muted-foreground">{m.funcao}</p>
                   </div>
-                  {!m.ativo && <span className="rounded-full bg-muted px-2.5 py-0.5 text-[12px] font-semibold text-muted-foreground">Fora Da Equipe</span>}
+                  {!m.ativo && <span className="rounded-full bg-muted px-2.5 py-0.5 text-[12px] font-semibold text-muted-foreground">Fora da Equipe</span>}
                 </div>
                 <div>
                   <p className="sobretitulo mb-1">Tarefas Atribuídas</p>
                   {!dela.length ? (
-                    <p className="text-[13px] text-muted-foreground">Nenhuma Tarefa Em Curso.</p>
+                    <p className="text-[13px] text-muted-foreground">Nenhuma Tarefa em Curso.</p>
                   ) : (
-                    <ul aria-label={`Tarefas De ${m.nome}`} className="grid gap-1 text-sm">
+                    <ul aria-label={`Tarefas de ${m.nome}`} className="grid gap-1 text-sm">
                       {dela.map((t) => (
                         <li key={t.id} className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 border-t border-border/60 pt-1 first:border-t-0">
                           <span className="numeros min-w-0 break-words">
@@ -644,7 +644,7 @@ function JanelaDaPessoa({ inicial, aoFechar, aoSalvar }: { inicial?: MembroDaCoz
     if (!recusas.length) salvar.mutate(dados);
   }
 
-  const mensagens = erros.length ? erros : salvar.isError ? [mensagemDaRegra(salvar.error, 'Não Foi Possível Salvar A Pessoa.')] : [];
+  const mensagens = erros.length ? erros : salvar.isError ? [mensagemDaRegra(salvar.error, 'Não Foi Possível Salvar a Pessoa.')] : [];
   return (
     <Janela titulo={inicial ? 'Editar Pessoa' : 'Nova Pessoa'} aoFechar={aoFechar}>
       <form onSubmit={enviar} noValidate className="grid gap-4 px-6 pt-4">

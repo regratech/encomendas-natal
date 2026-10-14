@@ -122,7 +122,7 @@ function Ficha({ produto: guardado, embalagens }: { produto: ProdutoComCusto; em
           <thead>
             <tr className="sobretitulo">
               <th scope="col" className="px-4 pb-2 pt-3 text-left font-semibold">
-                Coluna Da Planilha
+                Coluna da Planilha
               </th>
               <th scope="col" className="px-4 pb-2 pt-3 text-right font-semibold">
                 Valor
@@ -137,14 +137,14 @@ function Ficha({ produto: guardado, embalagens }: { produto: ProdutoComCusto; em
             <LinhaEditavel campo="pesoUnitario" rascunho={r} />
             <Linha rotulo="Total">{qtdeTotal === null ? '—' : `${numeroBR(qtdeTotal * produto.pesoUnitario, 0)} g`}</Linha>
             <Linha rotulo="FC">1</Linha>
-            <Linha rotulo="Peso Da Receita">{numeroBR(produto.pesoReceita, 0)} g</Linha>
-            <Linha rotulo="Rendimento Por Pessoas">{numeroBR(linha.rendimento, 1)}</Linha>
+            <Linha rotulo="Peso da Receita">{numeroBR(produto.pesoReceita, 0)} g</Linha>
+            <Linha rotulo="Rendimento por Pessoas">{numeroBR(linha.rendimento, 1)}</Linha>
 
-            <Grupo>Custo E Margem</Grupo>
+            <Grupo>Custo e Margem</Grupo>
             <Linha
               rotulo={
                 <>
-                  Custo <span className="ml-1 rounded-sm bg-accent px-1.5 py-0.5 text-[11px] font-semibold text-accent-foreground">{produto.origemDoCusto === 'receita' ? 'Da Receita' : 'Da Planilha'}</span>
+                  Custo <span className="ml-1 rounded-sm bg-accent px-1.5 py-0.5 text-[11px] font-semibold text-accent-foreground">{produto.origemDoCusto === 'receita' ? 'da Receita' : 'da Planilha'}</span>
                 </>
               }
             >
@@ -152,10 +152,10 @@ function Ficha({ produto: guardado, embalagens }: { produto: ProdutoComCusto; em
             </Linha>
             <Linha rotulo="Mark Up">{linha.markup === null ? '—' : numeroBR(linha.markup, 2, 2)}</Linha>
             <LinhaEditavel campo="percentualVenda" rascunho={r} />
-            <Linha rotulo="Lucro Por Item">{formatarReais(linha.lucro)}</Linha>
+            <Linha rotulo="Lucro por Item">{formatarReais(linha.lucro)}</Linha>
 
             <Grupo>Venda</Grupo>
-            <Linha rotulo="Custo Sem Embalagem">{formatarReais(linha.custoSemEmbalagem)}</Linha>
+            <Linha rotulo="Custo sem Embalagem">{formatarReais(linha.custoSemEmbalagem)}</Linha>
             <tr className="border-t border-border/60 bg-accent/20 max-sm:block">
               <th scope="row" className="px-4 py-2 text-left align-top font-medium max-sm:block max-sm:pb-0">
                 <span className="block sm:pt-2">
@@ -182,8 +182,8 @@ function Ficha({ produto: guardado, embalagens }: { produto: ProdutoComCusto; em
             <Linha rotulo="Valor Total Unitário" destaque>
               {formatarReais(linha.valorTotalUnitario)}
             </Linha>
-            <Linha rotulo={`Valor Por Pessoa (PAX ${PAX_BASE_DA_PLANILHA})`}>{formatarReais(linha.valorPorPessoa)}</Linha>
-            <Linha rotulo="Valor Sugerido De Venda" destaque>
+            <Linha rotulo={`Valor por Pessoa (PAX ${PAX_BASE_DA_PLANILHA})`}>{formatarReais(linha.valorPorPessoa)}</Linha>
+            <Linha rotulo="Valor Sugerido de Venda" destaque>
               {formatarReais(linha.valorSugerido)}
             </Linha>
           </tbody>

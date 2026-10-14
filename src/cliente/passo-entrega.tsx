@@ -57,7 +57,7 @@ export function PassoEntrega(props: {
   return (
     <form onSubmit={continuar} noValidate className="cartao grid gap-5 p-5 sm:p-7">
       <div>
-        <p className="sobretitulo">Passo 2 De 3</p>
+        <p className="sobretitulo">Passo 2 de 3</p>
         <h2 className="mt-1 text-xl font-semibold">Entrega</h2>
       </div>
 
@@ -65,8 +65,8 @@ export function PassoEntrega(props: {
         <Escolha
           rotulo="Como Receber"
           opcoes={[
-            { valor: 'entrega', nome: 'Receber Em Casa' },
-            { valor: 'retirada', nome: 'Retirar No Local' },
+            { valor: 'entrega', nome: 'Receber em Casa' },
+            { valor: 'retirada', nome: 'Retirar no Local' },
           ]}
           escolhido={escolha.tipo}
           aoEscolher={(tipo) => tipo !== escolha.tipo && aoMudarEscolha({ tipo: tipo as TipoDeEntrega })}
@@ -77,7 +77,7 @@ export function PassoEntrega(props: {
         <div className="flex items-start gap-2.5 rounded-md border border-border/80 bg-muted/50 px-4 py-3 text-sm">
           <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary-forte" aria-hidden />
           <div className="min-w-0">
-            <p className="sobretitulo">Local De Retirada</p>
+            <p className="sobretitulo">Local de Retirada</p>
             <p className="mt-0.5 whitespace-pre-line">{enderecoRetirada.trim()}</p>
           </div>
         </div>
@@ -85,14 +85,14 @@ export function PassoEntrega(props: {
 
       {emCasa && (
         <div className={cn('grid gap-4', retiradaLigada && 'border-t border-border/80 pt-5')}>
-          <h3 className="sobretitulo">Endereço De Entrega</h3>
+          <h3 className="sobretitulo">Endereço de Entrega</h3>
           <CamposDoEndereco valor={endereco} aoMudar={aoMudarEndereco} erros={errosDoLugar} digitados={props.digitados} />
         </div>
       )}
 
       <div className="grid gap-4 border-t border-border/80 pt-5">
         <div className="space-y-1.5">
-          <Label htmlFor={idHorario}>Horário Para Receber O Pedido</Label>
+          <Label htmlFor={idHorario}>Horário para Receber o Pedido</Label>
           <Seletor
             id={idHorario}
             value={recebimento.periodo}
@@ -100,7 +100,7 @@ export function PassoEntrega(props: {
             aria-invalid={erros.periodo ? true : undefined}
             aria-describedby={`${idHorario}-ajuda${erros.periodo ? ` ${idHorario}-erro` : ''}`}
           >
-            <option value="">Escolha Uma Opção</option>
+            <option value="">Escolha uma Opção</option>
             {PERIODOS_DO_HORARIO.map((p) => (
               <option key={p} value={p}>
                 {NOME_DO_PERIODO[p]}
@@ -113,7 +113,7 @@ export function PassoEntrega(props: {
             </p>
           )}
           <p id={`${idHorario}-ajuda`} className="text-[13px] text-muted-foreground">
-            É Uma Preferência De Horário, Não Uma Garantia.
+            É uma Preferência de Horário, Não uma Garantia.
           </p>
         </div>
         {recebimento.periodo === 'personalizado' && (
@@ -125,7 +125,7 @@ export function PassoEntrega(props: {
       </div>
 
       <div className="grid gap-4 border-t border-border/80 pt-5">
-        <h3 className="sobretitulo">Responsável Pelo Recebimento</h3>
+        <h3 className="sobretitulo">Responsável pelo Recebimento</h3>
         <label htmlFor={idOutraPessoa} className="flex cursor-pointer items-center gap-3 text-sm font-medium">
           <input
             id={idOutraPessoa}
@@ -138,9 +138,9 @@ export function PassoEntrega(props: {
         </label>
         {recebimento.outraPessoa && (
           <>
-            <Campo rotulo="Nome De Quem Vai Receber" autoComplete="off" value={recebimento.nome} onChange={(e) => mudar({ nome: e.target.value })} erro={erros.nome} />
+            <Campo rotulo="Nome de Quem Vai Receber" autoComplete="off" value={recebimento.nome} onChange={(e) => mudar({ nome: e.target.value })} erro={erros.nome} />
             <Campo
-              rotulo="Contato De Quem Vai Receber"
+              rotulo="Contato de Quem Vai Receber"
               type="tel"
               inputMode="tel"
               autoComplete="off"

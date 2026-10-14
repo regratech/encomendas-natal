@@ -1,18 +1,19 @@
 import { screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MENU_DO_ADM, menuDoPerfil } from '@/adm/menu-lateral';
+import { emTitulo } from '@/lib/titulo';
 import * as permissoes from '@/dominio/permissoes';
 import { abrirNoAdm } from '../../testes/estoque';
 import { renderizarApp } from '../../testes/renderizar';
 
-const menu = () => within(screen.getAllByRole('navigation', { name: 'Áreas Da Administração' })[0]);
+const menu = () => within(screen.getAllByRole('navigation', { name: 'Áreas da Administração' })[0]);
 
 afterEach(() => vi.restoreAllMocks());
 
 describe('ADM: grupo Estoque no menu lateral', () => {
   it('Estoque tem Insumos, Preparos Prontos e Movimentações, cada um abrindo a sua página', async () => {
     const { u } = await abrirNoAdm('/adm/pedidos');
-    await screen.findByRole('heading', { name: 'Todos Os Pedidos', level: 1 });
+    await screen.findByRole('heading', { name: 'Todos os Pedidos', level: 1 });
     expect(menu().getByRole('button', { name: 'Estoque' })).toHaveAttribute('aria-expanded', 'false');
     await u.click(menu().getByRole('button', { name: 'Estoque' }));
     for (const [nome, rota] of [
@@ -34,11 +35,12 @@ describe('ADM: grupo Estoque no menu lateral', () => {
     expect(menu().getByRole('link', { name: 'Movimentações' })).toHaveAttribute('aria-current', 'page');
   });
 
-  it('todo nome do menu começa cada palavra com maiúscula', () => {
+  it('todo nome do menu segue o padrão dos textos: cada palavra com maiúscula, as de ligação em minúscula', () => {
     const nomes = MENU_DO_ADM.flatMap((g) => [g.nome, ...(g.itens ?? []).map((i) => i.nome)]);
-    expect(nomes).toContain('Todos Os Pedidos');
-    expect(nomes).toContain('Lista De Compras');
-    for (const nome of nomes) for (const palavra of nome.split(' ')) expect(palavra[0], nome).toBe(palavra[0].toLocaleUpperCase('pt-BR'));
+    expect(nomes).toContain('Todos os Pedidos');
+    expect(nomes).toContain('Lista de Compras');
+    expect(nomes).toContain('Ordem de Produção');
+    for (const nome of nomes) expect(emTitulo(nome), nome).toBe(nome);
   });
 });
 
@@ -62,7 +64,7 @@ describe('ADM: o que cada perfil vê sai de permissoes.ts (menu e rotas)', () =>
     expect(await screen.findByRole('heading', { name: 'Entregas', level: 1 })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Insumos' })).toBeNull();
     expect(menu().queryByRole('button', { name: 'Estoque' })).toBeNull();
-    expect(menu().queryByRole('link', { name: 'Todos Os Pedidos' })).toBeNull();
+    expect(menu().queryByRole('link', { name: 'Todos os Pedidos' })).toBeNull();
     expect(menu().getByRole('link', { name: 'Entregas' })).toHaveAttribute('aria-current', 'page');
     unmount();
 
@@ -75,7 +77,7 @@ describe('ADM: o que cada perfil vê sai de permissoes.ts (menu e rotas)', () =>
   it('perfil sem área nenhuma vê o aviso, e nenhuma página', async () => {
     vi.spyOn(permissoes, 'podeAcessar').mockReturnValue(false);
     await abrirNoAdm('/adm/insumos');
-    expect(await screen.findByRole('alert')).toHaveTextContent('Você Não Tem Acesso A Esta Área.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Você Não Tem Acesso a Esta Área.');
     expect(screen.queryByRole('heading', { name: 'Insumos' })).toBeNull();
     expect(menu().queryAllByRole('link')).toEqual([]);
   });

@@ -42,12 +42,12 @@ describe('Configurações › Identidade Visual: conjuntos de cores', () => {
     expect(within(previa).getByRole('button', { name: 'Botão Principal' })).toHaveClass('bg-primary', 'text-primary-foreground', 'hover:bg-primary-forte');
     expect(within(previa).getByRole('button', { name: 'Botão Secundário' })).toHaveClass('border', 'bg-card');
     expect(within(previa).getByRole('button', { name: 'Desativado' })).toBeDisabled();
-    expect(within(previa).getByText('Selo De Exemplo')).toHaveClass('bg-accent', 'text-accent-foreground');
-    expect(within(previa).getByRole('link', { name: 'Link De Exemplo' })).toHaveClass('text-primary-forte');
-    expect(within(previa).getByText('Exemplo De Cartão').closest('.cartao')).not.toBeNull();
+    expect(within(previa).getByText('Selo de Exemplo')).toHaveClass('bg-accent', 'text-accent-foreground');
+    expect(within(previa).getByRole('link', { name: 'Link de Exemplo' })).toHaveClass('text-primary-forte');
+    expect(within(previa).getByText('Exemplo de Cartão').closest('.cartao')).not.toBeNull();
     // nada mudou ainda: não há o que salvar
     expect(within(secao).getByRole('button', { name: 'Salvar Identidade Visual' })).toBeDisabled();
-    expect(within(secao).getByText('As Telas Já Usam Este Conjunto E Este Logo.')).toBeInTheDocument();
+    expect(within(secao).getByText('As Telas Já Usam Este Conjunto e Este Logo.')).toBeInTheDocument();
   });
 
   it('escolher um conjunto muda só a prévia; o app e o que está guardado continuam como estavam', async () => {
@@ -62,7 +62,7 @@ describe('Configurações › Identidade Visual: conjuntos de cores', () => {
     expect(css).toContain(`[data-previa-da-identidade]{--destaque:${vinho.claro.destaque};`);
     expect(css).toContain(`--sobre-destaque:${vinho.escuro.sobreDestaque}`);
     expect(css).not.toContain(':root');
-    expect(within(secao).getByText('A Prévia Mostra A Escolha. As Telas Só Mudam Ao Salvar.')).toBeInTheDocument();
+    expect(within(secao).getByText('A Prévia Mostra a Escolha. As Telas Só Mudam ao Salvar.')).toBeInTheDocument();
 
     expect(conjuntoAplicado()).toBe('ocre');
     expect(estiloDoApp()!.textContent).toContain(`--destaque:${conjuntoDeCores('ocre').claro.destaque}`);
@@ -114,7 +114,7 @@ describe('Configurações › Identidade Visual: logo do buffet', () => {
     const { secao, previa } = await abrir();
     expect(logoDoTopo()).toHaveAttribute('src', '/logo-regra3-escuro.png');
     expect(within(previa).getByRole('img', { name: 'Regra 3' })).toBeInTheDocument();
-    expect(within(secao).getByText('Sem Logo Próprio, Aparece O Logo Do Sistema. JPG, PNG Ou WebP, Até 500 KB.')).toBeInTheDocument();
+    expect(within(secao).getByText('Sem Logo Próprio, Aparece o Logo do Sistema. JPG, PNG ou WebP, até 500 KB.')).toBeInTheDocument();
     expect(within(secao).queryByRole('button', { name: 'Remover Logo' })).toBeNull();
   });
 
@@ -122,7 +122,7 @@ describe('Configurações › Identidade Visual: logo do buffet', () => {
     const { u, repos, secao, previa } = await abrir();
     await u.upload(within(secao).getByLabelText('Enviar Logo'), png());
 
-    const naPrevia = await within(previa).findByRole('img', { name: 'Logo Do Buffet' });
+    const naPrevia = await within(previa).findByRole('img', { name: 'Logo do Buffet' });
     expect(naPrevia.getAttribute('src')).toMatch(/^data:image\/png;base64,/);
     expect(logoDoTopo()).toHaveAttribute('src', '/logo-regra3-escuro.png');
     expect((await repos.identidade.obter()).logo).toBeUndefined();
@@ -133,7 +133,7 @@ describe('Configurações › Identidade Visual: logo do buffet', () => {
     expect(guardada).toEqual({ conjunto: 'ocre', logo: { tipo: 'image/png', versao: expect.any(String) as string } });
     const endereco = `/api/logo-do-buffet?v=${guardada.logo!.versao}`;
     await waitFor(() => expect(logoDoTopo()).toHaveAttribute('src', endereco));
-    expect(within(screen.getByRole('banner')).getByRole('link', { name: 'Logo Do Buffet' })).toHaveAttribute('href', '/adm/pedidos');
+    expect(within(screen.getByRole('banner')).getByRole('link', { name: 'Logo do Buffet' })).toHaveAttribute('href', '/adm/pedidos');
     expect(within(secao).getByLabelText('Trocar Logo')).toBeInTheDocument();
 
     // loja do cliente
@@ -172,7 +172,7 @@ describe('Configurações › Identidade Visual: logo do buffet', () => {
   it('desistir de um logo recém-escolhido (sem logo guardado) não deixa nada para salvar', async () => {
     const { u, secao, previa } = await abrir();
     await u.upload(within(secao).getByLabelText('Enviar Logo'), png());
-    await within(previa).findByRole('img', { name: 'Logo Do Buffet' });
+    await within(previa).findByRole('img', { name: 'Logo do Buffet' });
     await u.click(within(secao).getByRole('button', { name: 'Remover Logo' }));
     expect(within(previa).getByRole('img', { name: 'Regra 3' })).toBeInTheDocument();
     expect(within(secao).getByRole('button', { name: 'Salvar Identidade Visual' })).toBeDisabled();
@@ -188,10 +188,10 @@ describe('Configurações › Identidade Visual: logo do buffet', () => {
     await u.upload(campo, new File(['<svg xmlns="http://www.w3.org/2000/svg"/>'], 'logo.svg', { type: 'image/svg+xml' }));
     expect(await within(secao).findByRole('alert')).toHaveTextContent(MENSAGEM_TIPO_DO_LOGO);
     await u.upload(campo, new File(['%PDF'], 'logo.pdf', { type: 'application/pdf' }));
-    expect(within(secao).getByRole('alert')).toHaveTextContent('Envie O Logo Em JPG, PNG Ou WebP.');
+    expect(within(secao).getByRole('alert')).toHaveTextContent('Envie o Logo em JPG, PNG ou WebP.');
     await u.upload(campo, png('grande.png', TAMANHO_MAXIMO_DO_LOGO + 1));
     await waitFor(() => expect(within(secao).getByRole('alert')).toHaveTextContent(MENSAGEM_TAMANHO_DO_LOGO));
-    expect(within(secao).getByRole('alert')).toHaveTextContent('O Logo Pode Ter No Máximo 500 KB.');
+    expect(within(secao).getByRole('alert')).toHaveTextContent('O Logo Pode Ter no Máximo 500 KB.');
 
     expect(within(previa).getByRole('img', { name: 'Regra 3' })).toBeInTheDocument();
     expect(within(secao).getByRole('button', { name: 'Salvar Identidade Visual' })).toBeDisabled();
@@ -199,7 +199,7 @@ describe('Configurações › Identidade Visual: logo do buffet', () => {
 
     // um arquivo no limite passa, e a mensagem some
     await u.upload(campo, png('no-limite.png', TAMANHO_MAXIMO_DO_LOGO));
-    await within(previa).findByRole('img', { name: 'Logo Do Buffet' });
+    await within(previa).findByRole('img', { name: 'Logo do Buffet' });
     expect(within(secao).queryByRole('alert')).toBeNull();
   });
 

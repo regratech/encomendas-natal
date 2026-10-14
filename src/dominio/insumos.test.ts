@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { RECEITAS } from '@/dados/semente';
 import { calcularReceita, normalizarNome } from './custos';
 import {
+  CATEGORIA_DAS_RECEITAS,
   alertaDoInsumo,
   aplicarPrecosAntigos,
   atualizarInsumo,
@@ -169,7 +170,7 @@ describe('insumos das receitas da planilha', () => {
     expect(insumoPeloNome(insumos, 'Creme de limão')).toBeUndefined();
   });
   it('nascem com o preço da planilha em embalagem de 1 kg / 1 L / 1 und, sem saldo e sem preço definido', () => {
-    expect(insumoPeloNome(insumos, 'Sal refinado')).toMatchObject({ unidade: 'kg', quantidadeNaEmbalagem: 1, precoPorEmbalagem: 3, precoDefinido: false, saldo: 0, categoria: 'Itens Das Receitas' });
+    expect(insumoPeloNome(insumos, 'Sal refinado')).toMatchObject({ unidade: 'kg', quantidadeNaEmbalagem: 1, precoPorEmbalagem: 3, precoDefinido: false, saldo: 0, categoria: CATEGORIA_DAS_RECEITAS });
     expect(insumos.every((i) => i.precoDefinido === false && i.saldo === 0 && i.quantidadeNaEmbalagem === 1)).toBe(true);
     expect(new Set(insumos.map((i) => i.unidade))).toEqual(new Set(['kg', 'L', 'und']));
   });

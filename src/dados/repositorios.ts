@@ -112,7 +112,7 @@ import { EMBALAGEM_DA_PLANILHA, PRODUTOS_DA_PLANILHA, RECEITAS } from './semente
 function textoDaRetirada(e: Endereco): string {
   const endereco = formatarEndereco(e);
   const referencia = e.referencia?.trim();
-  return endereco && referencia ? `${endereco}\nPonto De Referência: ${referencia}` : endereco;
+  return endereco && referencia ? `${endereco}\nPonto de Referência: ${referencia}` : endereco;
 }
 
 export interface Conta {
@@ -772,7 +772,7 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
       },
       mudarEmLote: async (mudanca) => {
         const { ids, campo, valor } = mudanca ?? {};
-        if (!Array.isArray(ids) || !situacaoValida(campo, valor)) throw new ErroDeAcesso('Mudança Em Lote Inválida.');
+        if (!Array.isArray(ids) || !situacaoValida(campo, valor)) throw new ErroDeAcesso('Mudança em Lote Inválida.');
         let todos = pedidosSemArquivo();
         const resultados: ResultadoDaMudanca[] = [];
         const mudados: { antes: Pedido; depois: Pedido }[] = [];

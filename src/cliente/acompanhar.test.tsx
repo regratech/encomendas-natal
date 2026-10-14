@@ -42,10 +42,10 @@ describe('acompanhar pelo link', () => {
     expect(screen.queryByText(/ana@ex.com/)).toBeNull();
     expect(screen.queryByText(/98765/)).toBeNull();
     expect(screen.queryByText(/Rua A/)).toBeNull();
-    expect(screen.getByText('Pagamento Confirmado, Em Preparo')).toBeInTheDocument();
+    expect(screen.getByText('Pagamento Confirmado, em Preparo')).toBeInTheDocument();
     expect(screen.getByText(/^Entrega · .*23\/12 · 10:00$/)).toBeInTheDocument();
 
-    const linha = screen.getByRole('list', { name: 'Andamento Da Entrega' });
+    const linha = screen.getByRole('list', { name: 'Andamento da Entrega' });
     expect(within(linha).getAllByRole('listitem')).toHaveLength(5);
     expect(etapa('A Preparar')).toHaveAccessibleName('A Preparar: Feito');
     expect(etapa('Em Preparação')).toHaveAccessibleName('Em Preparação: Feito');

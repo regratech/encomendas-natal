@@ -37,7 +37,7 @@ function SeletorDoVeiculo(props: { pedido: Pedido; veiculos: Veiculo[] | undefin
     <Seletor
       compacto
       icone={<Car />}
-      aria-label={`Veículo Do Pedido ${numeroDoPedido(p.numero)}`}
+      aria-label={`Veículo do Pedido ${numeroDoPedido(p.numero)}`}
       value={atual}
       disabled={desativado || !carregado}
       draggable={false}
@@ -112,12 +112,12 @@ function CartaoDaEntrega(props: {
         <SeloDeSituacao situacao={p.situacaoDoPagamento} tipo="pagamento" compacto />
         <span className="ml-auto flex shrink-0">
           {anterior && (
-            <button type="button" className={BOTAO_SETA} disabled={ocupado} aria-label={`Voltar Para ${emTitulo(anterior)}`} onClick={() => aoMover(anterior)}>
+            <button type="button" className={BOTAO_SETA} disabled={ocupado} aria-label={emTitulo(`Voltar para ${anterior}`)} onClick={() => aoMover(anterior)}>
               <ChevronLeft className="h-4 w-4" aria-hidden />
             </button>
           )}
           {proxima && (
-            <button type="button" className={BOTAO_SETA} disabled={ocupado} aria-label={`Avançar Para ${emTitulo(proxima)}`} onClick={() => aoMover(proxima)}>
+            <button type="button" className={BOTAO_SETA} disabled={ocupado} aria-label={emTitulo(`Avançar para ${proxima}`)} onClick={() => aoMover(proxima)}>
               <ChevronRight className="h-4 w-4" aria-hidden />
             </button>
           )}
@@ -229,7 +229,7 @@ export function Entregas() {
       {lista.isLoading ? (
         <Carregando />
       ) : lista.isError ? (
-        <Alerta>Não Foi Possível Carregar Os Pedidos.</Alerta>
+        <Alerta>Não Foi Possível Carregar os Pedidos.</Alerta>
       ) : (
         <>
           {/* celular: escolhe a coluna */}

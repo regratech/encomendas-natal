@@ -44,7 +44,7 @@ export function Confirmacao() {
         </span>
         <h1 className="text-[28px] font-semibold leading-tight sm:text-[32px]">Encomenda Recebida!</h1>
         <p className="mt-2 text-muted-foreground">
-          {outraForma ? 'Sua Solicitação Foi Registrada. Agora É Só Combinar O Pagamento Com A Gente.' : 'Sua Solicitação Foi Registrada.'}
+          {outraForma ? 'Sua Solicitação Foi Registrada. Agora É Só Combinar o Pagamento com a Gente.' : 'Sua Solicitação Foi Registrada.'}
         </p>
       </header>
 
@@ -58,7 +58,7 @@ export function Confirmacao() {
           <dd className="numeros mt-1 font-titulo text-lg font-semibold">{formatarReais(p.total)}</dd>
         </div>
         <div className="col-span-2 sm:col-span-1">
-          <dt className="sobretitulo">Forma De Pagamento</dt>
+          <dt className="sobretitulo">Forma de Pagamento</dt>
           <dd className="mt-1 font-semibold">{emTitulo(nomeDaForma(p.formaDePagamento))}</dd>
         </div>
         <div className="col-span-2 flex flex-wrap gap-2 border-t border-border pt-4 sm:col-span-3">
@@ -114,7 +114,7 @@ export function ResumoDaCompra({ pedido, enderecoRetirada }: { pedido: Pedido; e
           <ResumoDosValores itens={pedido.itens} subtotal={pedido.subtotal} total={pedido.total} />
         </div>
         <div className="grid gap-1 text-sm">
-          <h3 className="sobretitulo">{retirada ? 'Local De Retirada' : 'Endereço De Entrega'}</h3>
+          <h3 className="sobretitulo">{retirada ? 'Local de Retirada' : 'Endereço de Entrega'}</h3>
           {pedido.entrega && <p className="numeros font-semibold">{emTitulo(rotuloDaEntrega(pedido.entrega))}</p>}
           {retirada
             ? enderecoRetirada.trim() && <p className="whitespace-pre-line">{enderecoRetirada.trim()}</p>

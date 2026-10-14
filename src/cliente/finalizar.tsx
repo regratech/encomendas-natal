@@ -83,7 +83,7 @@ export function Finalizar() {
 
   if (!conta) return null;
   if (carregando) return <Carregando />;
-  const avisoDeEsgotados = (saiuEsgotado || saiuAoLerASacola || esgotados.length > 0) && <Alerta tipo="aviso">Alguns Itens Esgotaram E Saíram Da Sacola.</Alerta>;
+  const avisoDeEsgotados = (saiuEsgotado || saiuAoLerASacola || esgotados.length > 0) && <Alerta tipo="aviso">Alguns Itens Esgotaram e Saíram da Sacola.</Alerta>;
   if (itens.length === 0 && !enviando && !concluido.current) {
     if (!avisoDeEsgotados) return <Navigate to="/" replace />;
     return (
@@ -91,7 +91,7 @@ export function Finalizar() {
         <Cabecalho titulo="Finalizar Encomenda" />
         {avisoDeEsgotados}
         <Button asChild variant="outline">
-          <Link to="/">Voltar À Loja</Link>
+          <Link to="/">Voltar à Loja</Link>
         </Button>
       </>
     );
@@ -105,7 +105,7 @@ export function Finalizar() {
     try {
       setComprovante(await lerComprovante(arquivo));
     } catch {
-      setErroDoArquivo('Não Foi Possível Ler O Arquivo.');
+      setErroDoArquivo('Não Foi Possível Ler o Arquivo.');
     } finally {
       setLendoArquivo(false);
     }
@@ -117,7 +117,7 @@ export function Finalizar() {
     if (pix && !comprovante) return;
     // O passo Entrega já conferiu; sem a preferência de horário (ou com ela errada) a encomenda não é registrada.
     if (Object.keys(errosDoRecebimento(recebimento)).length > 0) {
-      setErro('Volte Ao Passo Entrega E Confira O Horário Para Receber O Pedido.');
+      setErro('Volte ao Passo Entrega e Confira o Horário para Receber o Pedido.');
       return;
     }
     setEnviando(true);
@@ -137,7 +137,7 @@ export function Finalizar() {
         const enderecoRetirada = (await repositorioDaConfiguracao.obter()).enderecoRetirada.trim();
         if (!enderecoRetirada) {
           void consultas.invalidateQueries({ queryKey: ['configuracao'] });
-          setErro('A Retirada No Local Não Está Mais Disponível. Volte Ao Passo Entrega.');
+          setErro('A Retirada no Local Não Está Mais Disponível. Volte ao Passo Entrega.');
           setEnviando(false);
           return;
         }
@@ -179,7 +179,7 @@ export function Finalizar() {
       limpar();
     } catch (falha) {
       void consultas.invalidateQueries({ queryKey: ['produtos'] }); // se algo esgotou, a sacola o tira (com aviso)
-      setErro(falha instanceof ErroForaDeVenda || falha instanceof ErroDeAcesso ? emTitulo(falha.message) : 'Não Foi Possível Registrar A Encomenda.');
+      setErro(falha instanceof ErroForaDeVenda || falha instanceof ErroDeAcesso ? emTitulo(falha.message) : 'Não Foi Possível Registrar a Encomenda.');
       setEnviando(false);
     }
   }
@@ -197,7 +197,7 @@ export function Finalizar() {
     <div className="mx-auto max-w-5xl">
       <Cabecalho titulo="Finalizar Encomenda" />
       {avisoDeEsgotados}
-      <TrilhaDePassos rotulo="Passos Da Encomenda" passos={PASSOS} atual={passo} aoEscolher={(n) => n < passo && setPasso(n)} />
+      <TrilhaDePassos rotulo="Passos da Encomenda" passos={PASSOS} atual={passo} aoEscolher={(n) => n < passo && setPasso(n)} />
       <div className="mt-2 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-8">
         <div className="mb-4 lg:hidden">
           <button

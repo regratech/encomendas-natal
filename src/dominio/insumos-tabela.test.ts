@@ -25,7 +25,7 @@ const dados: DadosDoInsumo = { nome: 'Açúcar', categoria: 'Secos', unidade: 'k
 const semPreco: Insumo = { id: 'penne', codigo: 'MPMS002', nome: 'Penne', categoria: 'MASSAS', unidade: 'kg', fc: 0.54, precoPorEmbalagem: 0, quantidadeNaEmbalagem: 1, semPreco: true, alertaQuando: 'atingir', precoDefinido: false, saldo: 0 };
 const deBase: Insumo = { id: 'espaguete', codigo: 'MPMS001', nome: 'Espaguete', categoria: 'MASSAS', unidade: 'kg', fc: 1.02, precoPorEmbalagem: 6.98, quantidadeNaEmbalagem: 1, precoDeBase: { fonte: 'Mercado', data: '2026-10-10' }, alertaQuando: 'atingir', precoDefinido: false, saldo: 0 };
 
-describe('a tabela da dona: Fator De Correção, Rendimento e Custo Líquido', () => {
+describe('a tabela da dona: Fator de Correção, Rendimento e Custo Líquido', () => {
   it('as linhas do modelo dela: Espaguete 6,98 × 1,02 = 7,12 (98%) e Penne 6,00 × 0,54 = 3,24 (185%)', () => {
     expect(custoLiquido(6.98, 1.02)).toBe(7.12);
     expect(rendimentoPercentual(1.02)).toBe(98);
@@ -42,7 +42,7 @@ describe('a tabela da dona: Fator De Correção, Rendimento e Custo Líquido', (
   });
 });
 
-describe('Sem Preço, Preço De Base e Preço Ajustado', () => {
+describe('Sem Preço, Preço de Base e Preço Ajustado', () => {
   it('a situação do preço', () => {
     expect([situacaoDoPreco(semPreco), situacaoDoPreco(deBase), situacaoDoPreco(farinha)]).toEqual(['sem', 'base', 'ajustado']);
     // o preço que veio das receitas da planilha dela não é "de base"
@@ -57,7 +57,7 @@ describe('Sem Preço, Preço De Base e Preço Ajustado', () => {
     expect(novoInsumo(dados, [])).not.toHaveProperty('semPreco');
     expect(tabelaDePrecosDosInsumos([novo])).toEqual({});
   });
-  it('digitar o preço: deixa de ser "Sem Preço" ou "Preço De Base", fica da dona e passa a valer nas receitas', () => {
+  it('digitar o preço: deixa de ser "Sem Preço" ou "Preço de Base", fica da dona e passa a valer nas receitas', () => {
     const digitado = atualizarInsumo(semPreco, dadosComPrecoDeCompra(semPreco, 6));
     expect(digitado).toMatchObject({ precoPorEmbalagem: 6, quantidadeNaEmbalagem: 1, precoDefinido: true });
     expect(digitado).not.toHaveProperty('semPreco');
@@ -75,7 +75,7 @@ describe('Sem Preço, Preço De Base e Preço Ajustado', () => {
     expect(confirmado).toMatchObject({ precoPorEmbalagem: 6.98, precoDefinido: true });
     expect(confirmado).not.toHaveProperty('precoDeBase');
   });
-  it('só a Unidade e o Preço De Compra mudam pela ficha: código, FC e tipo de embalagem vêm da planilha e ficam', () => {
+  it('só a Unidade e o Preço de Compra mudam pela ficha: código, FC e tipo de embalagem vêm da planilha e ficam', () => {
     const comTipo: Insumo = { ...deBase, tipoDeEmbalagem: 'Pacote' };
     expect(atualizarInsumo(comTipo, { ...comTipo, codigo: 'OUTRO', fc: 9, tipoDeEmbalagem: 'Caixa' })).toMatchObject({ codigo: 'MPMS001', fc: 1.02, tipoDeEmbalagem: 'Pacote' });
     expect(atualizarInsumo(farinha, { ...farinha, fc: 3, codigo: 'X' })).not.toHaveProperty('fc');
@@ -105,7 +105,7 @@ describe('Sem Preço, Preço De Base e Preço Ajustado', () => {
 });
 
 describe('categorias com a contagem', () => {
-  it('não separa por maiúscula ou acento; "Itens Das Receitas" e os sem categoria ficam no fim; cada uma com as subcategorias', () => {
+  it('não separa por maiúscula ou acento; "Itens das Receitas" e os sem categoria ficam no fim; cada uma com as subcategorias', () => {
     const grupos = gruposDeInsumos([
       { categoria: 'SECOS' },
       { categoria: 'Secos ' },
@@ -118,7 +118,7 @@ describe('categorias com a contagem', () => {
     expect(grupos.map((g) => [g.nome, g.quantidade])).toEqual([['AVES', 1], ['BOVINO', 2], ['SECOS', 2], [CATEGORIA_DAS_RECEITAS, 1], ['', 1]]);
     expect(grupos[1].subcategorias).toEqual([{ chave: 'proteinas bovinas', nome: 'PROTEÍNAS BOVINAS', quantidade: 1 }]);
   });
-  it('os insumos das receitas nascem no grupo "Itens Das Receitas"', () => {
+  it('os insumos das receitas nascem no grupo "Itens das Receitas"', () => {
     expect(new Set(insumosDasReceitas(RECEITAS).map((i) => i.categoria))).toEqual(new Set([CATEGORIA_DAS_RECEITAS]));
   });
 });

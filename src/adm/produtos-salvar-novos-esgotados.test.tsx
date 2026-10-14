@@ -74,7 +74,7 @@ describe('ADM: salvar manual na janela do produto', () => {
     const { u, repos, janela } = await abrirJanela();
     await digitar(u, within(janela).getByLabelText('% De Venda'), '100');
     await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
-    expect(await within(janela).findByText('Use Um Valor De 0 A 99,9')).toBeInTheDocument();
+    expect(await within(janela).findByText('Use um Valor de 0 a 99,9')).toBeInTheDocument();
     expect((await guardado(repos))?.percentualVenda).toBe(80);
   });
 
@@ -82,7 +82,7 @@ describe('ADM: salvar manual na janela do produto', () => {
     const { u, janela } = await abrirJanela();
     await digitar(u, within(janela).getByLabelText('Peso Unitário'), '80');
     await u.click(within(janela).getAllByRole('button', { name: 'Fechar' })[0]);
-    const aviso = await screen.findByRole('alertdialog', { name: 'Deseja Sair Sem Salvar?' });
+    const aviso = await screen.findByRole('alertdialog', { name: 'Deseja Sair sem Salvar?' });
     await u.click(within(aviso).getByRole('button', { name: 'Continuar Editando' }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
     expect(screen.getByRole('dialog', { name: NOME })).toBeInTheDocument();
@@ -93,11 +93,11 @@ describe('ADM: salvar manual na janela do produto', () => {
     const { u, janela } = await abrirJanela();
     await digitar(u, within(janela).getByLabelText('Por Pax'), '2');
     await u.keyboard('{Escape}');
-    let aviso = await screen.findByRole('alertdialog', { name: 'Deseja Sair Sem Salvar?' });
+    let aviso = await screen.findByRole('alertdialog', { name: 'Deseja Sair sem Salvar?' });
     await u.click(within(aviso).getByRole('button', { name: 'Continuar Editando' }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
     await u.click(within(janela).getAllByRole('button', { name: 'Fechar' })[1]); // o X do canto
-    aviso = await screen.findByRole('alertdialog', { name: 'Deseja Sair Sem Salvar?' });
+    aviso = await screen.findByRole('alertdialog', { name: 'Deseja Sair sem Salvar?' });
     await u.click(within(aviso).getByRole('button', { name: 'Continuar Editando' }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
     expect(screen.getByRole('dialog', { name: NOME })).toBeInTheDocument();
@@ -108,8 +108,8 @@ describe('ADM: salvar manual na janela do produto', () => {
     await digitar(u, within(janela).getByLabelText('% De Venda'), '75');
     await u.selectOptions(within(janela).getByLabelText('Embalagem'), 'Sem Embalagem');
     await u.click(within(janela).getAllByRole('button', { name: 'Fechar' })[0]);
-    const aviso = await screen.findByRole('alertdialog', { name: 'Deseja Sair Sem Salvar?' });
-    await u.click(within(aviso).getByRole('button', { name: 'Sair Sem Salvar' }));
+    const aviso = await screen.findByRole('alertdialog', { name: 'Deseja Sair sem Salvar?' });
+    await u.click(within(aviso).getByRole('button', { name: 'Sair sem Salvar' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     const p = (await guardado(repos))!;
     expect([p.percentualVenda, p.embalagemId]).toEqual([80, 'embalagem-da-planilha']);
@@ -135,7 +135,7 @@ describe('ADM: salvar manual na página do produto', () => {
     await screen.findByRole('heading', { name: NOME });
     await digitar(u, screen.getByLabelText('% De Venda'), '75');
     await u.click(screen.getByRole('link', { name: 'Voltar' }));
-    const aviso = await screen.findByRole('alertdialog', { name: 'Deseja Sair Sem Salvar?' });
+    const aviso = await screen.findByRole('alertdialog', { name: 'Deseja Sair sem Salvar?' });
     await u.click(within(aviso).getByRole('button', { name: 'Continuar Editando' }));
     expect(screen.getByRole('heading', { name: NOME })).toBeInTheDocument();
     await u.click(screen.getByRole('button', { name: 'Salvar' }));
@@ -158,7 +158,7 @@ describe('ADM: salvar manual na página do produto', () => {
     window.dispatchEvent(descarregar);
     expect(descarregar.defaultPrevented).toBe(true);
     await u.click(screen.getByRole('link', { name: 'Voltar' }));
-    await u.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Sair Sem Salvar' }));
+    await u.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Sair sem Salvar' }));
     expect(await screen.findByRole('button', { name: new RegExp(NOME) })).toBeInTheDocument();
     expect((await guardado(repos))?.porPax).toBe(1);
   });
@@ -173,14 +173,14 @@ describe('ADM: sair do ADM com mudanças no produto', () => {
     await screen.findByRole('heading', { name: NOME });
     await digitar(u, screen.getByLabelText('% De Venda'), '75');
     await u.click(screen.getByRole('button', { name: 'Sair' }));
-    let aviso = await screen.findByRole('alertdialog', { name: 'Deseja Sair Sem Salvar?' });
+    let aviso = await screen.findByRole('alertdialog', { name: 'Deseja Sair sem Salvar?' });
     await u.click(within(aviso).getByRole('button', { name: 'Continuar Editando' }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
     expect(screen.getByRole('heading', { name: NOME })).toBeInTheDocument();
     expect(screen.getByLabelText('% De Venda')).toHaveValue(75);
     await u.click(screen.getByRole('button', { name: 'Sair' }));
-    aviso = await screen.findByRole('alertdialog', { name: 'Deseja Sair Sem Salvar?' });
-    await u.click(within(aviso).getByRole('button', { name: 'Sair Sem Salvar' }));
+    aviso = await screen.findByRole('alertdialog', { name: 'Deseja Sair sem Salvar?' });
+    await u.click(within(aviso).getByRole('button', { name: 'Sair sem Salvar' }));
     expect(await screen.findByLabelText('Senha')).toBeInTheDocument();
     expect((await guardado(repos))?.percentualVenda).toBe(80);
   });
@@ -197,12 +197,12 @@ describe('ADM: sair do ADM com mudanças no produto', () => {
 });
 
 describe('ADM: produto esgotado', () => {
-  it('a disponibilidade da lista grava na hora: Fora Da Vitrine some da loja do cliente', async () => {
+  it('a disponibilidade da lista grava na hora: Fora da Vitrine some da loja do cliente', async () => {
     const consultas = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const { u, repos, tela } = await abrirAba(consultas);
     const seletor = screen.getByRole('combobox', { name: `${NOME}: Disponibilidade` });
     expect(seletor).toHaveValue('a-venda');
-    await u.selectOptions(seletor, 'Fora Da Vitrine');
+    await u.selectOptions(seletor, 'Fora da Vitrine');
     await waitFor(async () => expect((await guardado(repos))?.disponibilidade).toBe('oculto'));
     const p = (await guardado(repos))!;
     expect([p.custo, p.percentualVenda, p.porPax]).toEqual([30.88, 80, 1]);

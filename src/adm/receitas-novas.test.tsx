@@ -40,13 +40,13 @@ async function receitaGuardada(repos: Repositorios) {
 }
 
 async function escolher(u: Usuario, nome: string, quantidade: string, unidade?: string) {
-  await u.type(screen.getByRole('searchbox', { name: 'Buscar Insumo Ou Preparo Pronto' }), nome.slice(0, 6));
+  await u.type(screen.getByRole('searchbox', { name: 'Buscar Insumo ou Preparo Pronto' }), nome.slice(0, 6));
   await u.click(await screen.findByRole('button', { name: `Adicionar ${nome}` }));
-  await u.type(screen.getByRole('textbox', { name: `Quantidade De ${nome}` }), quantidade);
-  if (unidade) await u.selectOptions(screen.getByRole('combobox', { name: `Unidade De ${nome}` }), unidade);
+  await u.type(screen.getByRole('textbox', { name: `Quantidade de ${nome}` }), quantidade);
+  if (unidade) await u.selectOptions(screen.getByRole('combobox', { name: `Unidade de ${nome}` }), unidade);
 }
 
-const numeros = () => screen.getByRole('region', { name: 'Números Da Receita' });
+const numeros = () => screen.getByRole('region', { name: 'Números da Receita' });
 const linhaDaFicha = (nome: RegExp) => within(screen.getByRole('table', { name: 'Ingredientes' })).getByRole('row', { name: nome });
 
 describe('ADM: receitas novas (insumos e preparos prontos)', () => {
@@ -65,16 +65,16 @@ describe('ADM: receitas novas (insumos e preparos prontos)', () => {
     await escolher(u, 'Leite do teste', '500', 'ml');
     await escolher(u, 'Ovo do teste', '2');
     await escolher(u, 'Creme do teste', '200', 'g');
-    const ingredientes = screen.getByRole('list', { name: 'Ingredientes Da Receita' });
+    const ingredientes = screen.getByRole('list', { name: 'Ingredientes da Receita' });
     expect(within(ingredientes).getAllByRole('listitem')).toHaveLength(4);
     expect(within(within(ingredientes).getByRole('listitem', { name: 'Chocolate do teste' })).getByText('R$ 2,00')).toBeInTheDocument();
     expect(within(within(ingredientes).getByRole('listitem', { name: 'Chocolate do teste' })).getByText('R$ 0,02/g')).toBeInTheDocument();
     expect(within(within(ingredientes).getByRole('listitem', { name: 'Leite do teste' })).getByText('R$ 3,00')).toBeInTheDocument();
     expect(within(within(ingredientes).getByRole('listitem', { name: 'Creme do teste' })).getByText('Preparo Pronto')).toBeInTheDocument();
 
-    await u.type(screen.getByRole('textbox', { name: 'Quantidade Do Rendimento' }), '2');
-    await u.selectOptions(screen.getByRole('combobox', { name: 'Unidade Do Rendimento' }), 'kg');
-    const custo = screen.getByRole('region', { name: 'Rendimento E Custo' });
+    await u.type(screen.getByRole('textbox', { name: 'Quantidade do Rendimento' }), '2');
+    await u.selectOptions(screen.getByRole('combobox', { name: 'Unidade do Rendimento' }), 'kg');
+    const custo = screen.getByRole('region', { name: 'Rendimento e Custo' });
     expect(within(custo).getByText('R$ 9,00')).toBeInTheDocument();
     expect(within(custo).getByText('R$ 4,50/kg')).toBeInTheDocument();
 
@@ -119,10 +119,10 @@ describe('ADM: receitas novas (insumos e preparos prontos)', () => {
     await entrarNoAdm(u);
     await u.click(await screen.findByRole('button', { name: 'Salvar Receita' }));
     const aviso = await screen.findByRole('alert');
-    expect(within(aviso).getByText('Informe O Nome Da Receita.')).toBeInTheDocument();
-    expect(within(aviso).getByText('Escolha Pelo Menos Um Insumo Ou Preparo Pronto.')).toBeInTheDocument();
-    expect(within(aviso).getByText('Informe A Unidade Do Rendimento (g, kg, ml, L Ou und).')).toBeInTheDocument();
-    expect(within(aviso).getByText('O Rendimento Precisa Ser Maior Que Zero.')).toBeInTheDocument();
+    expect(within(aviso).getByText('Informe o Nome da Receita.')).toBeInTheDocument();
+    expect(within(aviso).getByText('Escolha pelo Menos um Insumo ou Preparo Pronto.')).toBeInTheDocument();
+    expect(within(aviso).getByText('Informe a Unidade do Rendimento (g, kg, ml, L ou und).')).toBeInTheDocument();
+    expect(within(aviso).getByText('O Rendimento Precisa Ser Maior que Zero.')).toBeInTheDocument();
     expect(await repos.receitas.listar()).toHaveLength(antes);
   });
 
@@ -136,15 +136,15 @@ describe('ADM: receitas novas (insumos e preparos prontos)', () => {
 
     const tela = renderizarApp(`/adm/receitas/${receita.id}/editar`, { repositorios: repos });
     await entrarNoAdm(u);
-    const unidade = await screen.findByRole('combobox', { name: 'Unidade De Chocolate do teste' });
+    const unidade = await screen.findByRole('combobox', { name: 'Unidade de Chocolate do teste' });
     expect(within(unidade).getAllByRole('option').map((o) => o.textContent)).toEqual(['g', 'kg']);
-    expect(within(screen.getByRole('combobox', { name: 'Unidade De Ovo do teste' })).getAllByRole('option').map((o) => o.textContent)).toEqual(['und']);
+    expect(within(screen.getByRole('combobox', { name: 'Unidade de Ovo do teste' })).getAllByRole('option').map((o) => o.textContent)).toEqual(['und']);
     tela.unmount();
 
     // o chocolate passa a ser medido em litros no cadastro: a receita, que pede gramas, fica com erro e sem total
     await repos.insumos.salvar({ id: chocolate.id, nome: chocolate.nome, categoria: 'Teste', unidade: 'L', precoPorEmbalagem: 20, quantidadeNaEmbalagem: 1, alertaQuando: 'atingir' });
     const ficha = renderizarApp(`/adm/receitas/${receita.id}`, { repositorios: repos });
-    const erro = 'Chocolate do teste: A Unidade g Não Combina Com A Do Cadastro (L).';
+    const erro = 'Chocolate do teste: A Unidade g Não Combina com a do Cadastro (L).';
     expect(await screen.findByText(erro, undefined, { timeout: 5000 })).toBeInTheDocument();
     expect(within(numeros()).queryByText(/R\$/)).toBeNull();
     ficha.unmount();
@@ -192,13 +192,13 @@ describe('ADM: receitas novas (insumos e preparos prontos)', () => {
     expect(nome).toHaveValue('Brigadeiro do teste');
     await u.clear(nome);
     await u.type(nome, 'Brigadeiro branco');
-    const chocolate = screen.getByRole('textbox', { name: 'Quantidade De Chocolate do teste' });
+    const chocolate = screen.getByRole('textbox', { name: 'Quantidade de Chocolate do teste' });
     expect(chocolate).toHaveValue('100');
     await u.clear(chocolate);
     await u.type(chocolate, '0,2');
-    await u.selectOptions(screen.getByRole('combobox', { name: 'Unidade De Chocolate do teste' }), 'kg');
+    await u.selectOptions(screen.getByRole('combobox', { name: 'Unidade de Chocolate do teste' }), 'kg');
     await u.click(screen.getByRole('button', { name: 'Remover Ovo do teste' }));
-    expect(within(screen.getByRole('region', { name: 'Rendimento E Custo' })).getByText('R$ 7,00')).toBeInTheDocument(); // 4,00 + 3,00
+    expect(within(screen.getByRole('region', { name: 'Rendimento e Custo' })).getByText('R$ 7,00')).toBeInTheDocument(); // 4,00 + 3,00
     await u.click(screen.getByRole('button', { name: 'Salvar Receita' }));
     expect(await screen.findByRole('heading', { name: 'Brigadeiro branco', level: 1 })).toBeInTheDocument();
     const guardada = (await repos.receitas.listar()).find((r) => r.id === receita.id)!;
@@ -226,7 +226,7 @@ describe('ADM: receitas novas (insumos e preparos prontos)', () => {
     await repos.produtos.salvar({ ...produto, receitaId: receita.id });
     renderizarApp('/adm/produtos/' + produto.id, { repositorios: repos });
     await entrarNoAdm(u);
-    const custo = await screen.findByRole('rowheader', { name: 'Custo Da Planilha' });
+    const custo = await screen.findByRole('rowheader', { name: 'Custo da Planilha' });
     expect(custo.closest('tr')!.querySelector('td')!.textContent!.replace(/\s/g, ' ')).toBe('R$ 18,30');
   });
 
@@ -244,14 +244,14 @@ describe('ADM: receitas novas (insumos e preparos prontos)', () => {
     expect(celulas(/Chocolate do teste/)).toEqual(['Chocolate do teste', '100 g', 'R$ 0,02/g', 'R$ 2,00', '0 kg', '0,1 kg']);
     expect(celulas(/Leite do teste/)).toEqual(['Leite do teste', '500 ml', 'R$ 0,006/ml', 'R$ 3,00', '2 L', '']);
     expect(celulas(/Ovo do teste/)).toEqual(['Ovo do teste', '2 und', 'R$ 1,00/und', 'R$ 2,00', '0 und', '2 und']);
-    expect(screen.getByText('2 Itens Em Falta No Estoque')).toBeInTheDocument();
+    expect(screen.getByText('2 Itens em Falta no Estoque')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Imprimir' })).toBeInTheDocument();
 
-    await u.click(screen.getByRole('button', { name: 'Enviar Para A Lista De Compras' }));
-    expect(await screen.findByText('Itens Enviados Para A Lista De Compras')).toBeInTheDocument();
-    expect(await within(linhaDaFicha(/Chocolate do teste/)).findByText('Na Lista De Compras')).toBeInTheDocument();
-    expect(within(linhaDaFicha(/Leite do teste/)).queryByText('Na Lista De Compras')).toBeNull();
-    await u.click(screen.getByRole('button', { name: 'Enviar Para A Lista De Compras' }));
+    await u.click(screen.getByRole('button', { name: 'Enviar para a Lista de Compras' }));
+    expect(await screen.findByText('Itens Enviados para a Lista de Compras')).toBeInTheDocument();
+    expect(await within(linhaDaFicha(/Chocolate do teste/)).findByText('Na Lista de Compras')).toBeInTheDocument();
+    expect(within(linhaDaFicha(/Leite do teste/)).queryByText('Na Lista de Compras')).toBeNull();
+    await u.click(screen.getByRole('button', { name: 'Enviar para a Lista de Compras' }));
     await waitFor(async () =>
       expect((await repos.compras.listar()).map((i) => [i.nome, i.partes.map((p) => [p.origem, p.quantidade, p.unidade])])).toEqual([
         ['Chocolate do teste', [[`receita:${receita.id}`, 0.1, 'kg']]],
@@ -260,8 +260,8 @@ describe('ADM: receitas novas (insumos e preparos prontos)', () => {
     );
 
     // na Lista De Compras, cada item diz de qual receita veio
-    await u.click(screen.getByRole('link', { name: 'Ver Lista De Compras' }));
-    const lista = await screen.findByRole('table', { name: 'Lista De Compras' });
+    await u.click(screen.getByRole('link', { name: 'Ver Lista de Compras' }));
+    const lista = await screen.findByRole('table', { name: 'Lista de Compras' });
     const chocolate = within(lista).getByRole('row', { name: /Chocolate do teste/ });
     expect(within(chocolate).getByText('Receita')).toBeInTheDocument();
     expect(within(chocolate).getByText('Brigadeiro do teste')).toBeInTheDocument();

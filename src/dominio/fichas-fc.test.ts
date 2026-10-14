@@ -36,7 +36,7 @@ const refogado: Receita = {
 };
 const cadastro: Cadastro = { insumos: [cebola, sal], preparos: [massa], receitas: [refogado] };
 
-describe('Fator De Correção nas receitas novas', () => {
+describe('Fator de Correção nas receitas novas', () => {
   it('1 kg de um insumo a R$ 6,33 por kg com FC 1,24 custa 6,33 × 1,24 na receita (R$ 7,85)', () => {
     const [daCebola, doSal, daMassa] = calcularFicha(refogado, cadastro).componentes;
     expect(daCebola.custo).toBeCloseTo(6.33 * 1.24, 9);

@@ -26,7 +26,7 @@ async function irAtePagamento(u: ReturnType<typeof userEvent.setup>) {
   await u.type(screen.getByLabelText('Bairro'), 'Centro');
   await u.type(screen.getByLabelText('Cidade'), 'São Paulo');
   await u.selectOptions(screen.getByLabelText('Estado'), 'SP');
-  await u.selectOptions(screen.getByLabelText('Horário Para Receber O Pedido'), 'Manhã');
+  await u.selectOptions(screen.getByLabelText('Horário para Receber o Pedido'), 'Manhã');
   await u.click(screen.getByRole('button', { name: 'Continuar' }));
 }
 

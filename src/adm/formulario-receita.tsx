@@ -40,7 +40,7 @@ export function FormularioDaReceita() {
   const { id } = useParams();
   const { cadastro, carregando, erro } = useCadastro();
   if (carregando) return <Carregando />;
-  if (erro || !cadastro) return <Alerta className="mt-8">Não Foi Possível Carregar A Receita.</Alerta>;
+  if (erro || !cadastro) return <Alerta className="mt-8">Não Foi Possível Carregar a Receita.</Alerta>;
   if (id === undefined) return <Formulario cadastro={cadastro} />;
   const receita = cadastro.receitas.find((r) => r.id === id);
   if (!receita) return <Alerta className="mt-8">Receita Não Encontrada.</Alerta>;
@@ -136,8 +136,8 @@ function Formulario({ cadastro, receita }: { cadastro: Cadastro; receita?: Recei
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-fraca" aria-hidden />
             <Input
               type="search"
-              aria-label="Buscar Insumo Ou Preparo Pronto"
-              placeholder="Buscar Insumo Ou Preparo Pronto"
+              aria-label="Buscar Insumo ou Preparo Pronto"
+              placeholder="Buscar Insumo ou Preparo Pronto"
               className="pl-10"
               value={busca}
               onChange={(e) => setBusca(e.target.value)}
@@ -149,7 +149,7 @@ function Formulario({ cadastro, receita }: { cadastro: Cadastro; receita?: Recei
             (achados.length === 0 ? (
               <p className="px-1 text-sm text-muted-foreground">Nenhum Item Encontrado.</p>
             ) : (
-              <ul aria-label="Resultado Da Busca" className="overflow-hidden rounded-md border border-border">
+              <ul aria-label="Resultado da Busca" className="overflow-hidden rounded-md border border-border">
                 {achados.slice(0, MAXIMO_DA_BUSCA).map((i) => (
                   <li key={`${i.tipo}-${i.id}`} className="border-t border-border/60 first:border-t-0">
                     <button
@@ -176,7 +176,7 @@ function Formulario({ cadastro, receita }: { cadastro: Cadastro; receita?: Recei
         {linhas.length === 0 ? (
           <p className="rounded-md border border-dashed border-border px-4 py-3 text-[14px] text-muted-foreground">Nenhum Ingrediente Escolhido.</p>
         ) : (
-          <ul aria-label="Ingredientes Da Receita" className="grid">
+          <ul aria-label="Ingredientes da Receita" className="grid">
             {linhas.map((l, n) => {
               const item = itemDe(l);
               const nome = item?.nome ?? l.id;
@@ -198,7 +198,7 @@ function Formulario({ cadastro, receita }: { cadastro: Cadastro; receita?: Recei
                       <Label htmlFor={`qtd-${l.chave}`}>Quantidade</Label>
                       <Input
                         id={`qtd-${l.chave}`}
-                        aria-label={`Quantidade De ${nome}`}
+                        aria-label={`Quantidade de ${nome}`}
                         inputMode="decimal"
                         autoComplete="off"
                         className="numeros"
@@ -208,7 +208,7 @@ function Formulario({ cadastro, receita }: { cadastro: Cadastro; receita?: Recei
                     </div>
                     <div className="grid w-24 gap-1">
                       <Label htmlFor={`un-${l.chave}`}>Unidade</Label>
-                      <Seletor id={`un-${l.chave}`} aria-label={`Unidade De ${nome}`} value={l.unidade} onChange={(e) => mudarLinha(l.chave, { unidade: e.target.value as Unidade })}>
+                      <Seletor id={`un-${l.chave}`} aria-label={`Unidade de ${nome}`} value={l.unidade} onChange={(e) => mudarLinha(l.chave, { unidade: e.target.value as Unidade })}>
                         {unidades.map((u) => (
                           <option key={u} value={u}>
                             {u}
@@ -218,7 +218,7 @@ function Formulario({ cadastro, receita }: { cadastro: Cadastro; receita?: Recei
                     </div>
                     <dl className="ml-auto flex gap-5 text-right">
                       <div>
-                        <dt className="sobretitulo">Custo Por Unidade</dt>
+                        <dt className="sobretitulo">Custo por Unidade</dt>
                         <dd className="numeros mt-0.5 text-muted-foreground">{calculado.custoUnitario === null ? '' : reaisPorUnidade(calculado.custoUnitario, l.unidade)}</dd>
                       </div>
                       <div>
@@ -239,12 +239,12 @@ function Formulario({ cadastro, receita }: { cadastro: Cadastro; receita?: Recei
         )}
       </section>
 
-      <section aria-label="Rendimento E Custo" className="cartao grid gap-5 p-5 sm:p-7">
+      <section aria-label="Rendimento e Custo" className="cartao grid gap-5 p-5 sm:p-7">
         <fieldset className="grid gap-1.5">
           <legend className="mb-1.5 text-[13px] font-medium text-muted-foreground">Rendimento Total</legend>
           <div className="flex gap-3">
-            <Input aria-label="Quantidade Do Rendimento" inputMode="decimal" autoComplete="off" className="numeros w-28" value={rende} onChange={(e) => setRende(e.target.value)} />
-            <Seletor aria-label="Unidade Do Rendimento" classeDoContorno="w-28" value={unidadeDoRendimento} onChange={(e) => setUnidadeDoRendimento(e.target.value as Unidade | '')}>
+            <Input aria-label="Quantidade do Rendimento" inputMode="decimal" autoComplete="off" className="numeros w-28" value={rende} onChange={(e) => setRende(e.target.value)} />
+            <Seletor aria-label="Unidade do Rendimento" classeDoContorno="w-28" value={unidadeDoRendimento} onChange={(e) => setUnidadeDoRendimento(e.target.value as Unidade | '')}>
               <option value="">Unidade</option>
               {UNIDADES.map((u) => (
                 <option key={u} value={u}>
@@ -256,7 +256,7 @@ function Formulario({ cadastro, receita }: { cadastro: Cadastro; receita?: Recei
         </fieldset>
         <dl className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 rounded-md bg-accent/60 px-4 py-3">
           <div>
-            <dt className="sobretitulo">Custo Por Unidade</dt>
+            <dt className="sobretitulo">Custo por Unidade</dt>
             <dd className="numeros mt-0.5 text-muted-foreground">
               {ficha.custoPorRendimento === null || !unidadeDoRendimento ? '' : reaisPorUnidade(ficha.custoPorRendimento, unidadeDoRendimento)}
             </dd>

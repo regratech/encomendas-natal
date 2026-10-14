@@ -76,12 +76,12 @@ describe('loja: apresentação do produto', () => {
     renderizarApp('/', { repositorios });
     await u.click(await screen.findByRole('button', { name: 'Beef Wellington' }));
     const janela = await screen.findByRole('dialog', { name: 'Beef Wellington' });
-    const grande = within(janela).getByRole('img', { name: 'Foto 1 De Beef Wellington' });
+    const grande = within(janela).getByRole('img', { name: 'Foto 1 de Beef Wellington' });
     expect(grande).toHaveAttribute('src', `/api/midia/${guardado.fotos![0].id}`);
     expect(grande).toHaveAttribute('loading', 'lazy');
-    expect(within(janela).getAllByRole('button', { name: /^Ver Foto \d De 3$/ })).toHaveLength(3);
-    await u.click(within(janela).getByRole('button', { name: 'Ver Foto 3 De 3' }));
-    expect(within(janela).getByRole('img', { name: 'Foto 3 De Beef Wellington' })).toHaveAttribute('src', `/api/midia/${guardado.fotos![2].id}`);
+    expect(within(janela).getAllByRole('button', { name: /^Ver Foto \d de 3$/ })).toHaveLength(3);
+    await u.click(within(janela).getByRole('button', { name: 'Ver Foto 3 de 3' }));
+    expect(within(janela).getByRole('img', { name: 'Foto 3 de Beef Wellington' })).toHaveAttribute('src', `/api/midia/${guardado.fotos![2].id}`);
     expect(within(janela).getByText(/Acompanha molho/)).toBeInTheDocument();
     expect(within(janela).getByText('1,5 kg · Serve 8 Pessoas')).toBeInTheDocument();
     expect(janela).toHaveTextContent(/R\$\s880,37/); // o preço de hoje, igual à planilha
@@ -97,7 +97,7 @@ describe('loja: apresentação do produto', () => {
     await u.click(await screen.findByRole('button', { name: 'Beef Wellington' }));
     const janela = await screen.findByRole('dialog', { name: 'Beef Wellington' });
     expect(janela.querySelector('video')).toBeNull();
-    await u.click(within(janela).getByRole('button', { name: 'Assistir Ao Vídeo' }));
+    await u.click(within(janela).getByRole('button', { name: 'Assistir ao Vídeo' }));
     const video = janela.querySelector('video')!;
     expect(video).toHaveAttribute('preload', 'none');
     expect(video).toHaveAttribute('controls');
@@ -112,7 +112,7 @@ describe('loja: apresentação do produto', () => {
     await u.click(await screen.findByRole('button', { name: 'Torta Mousse de Alho Poró' }));
     const janela = await screen.findByRole('dialog', { name: 'Torta Mousse de Alho Poró' });
     expect(janela.querySelector('img, video')).toBeNull();
-    expect(within(janela).queryByRole('button', { name: 'Assistir Ao Vídeo' })).toBeNull();
+    expect(within(janela).queryByRole('button', { name: 'Assistir ao Vídeo' })).toBeNull();
     expect(janela).toHaveTextContent(/R\$\s164,40/);
     expect(within(janela).getByRole('button', { name: 'Adicionar' })).toBeInTheDocument();
   });
@@ -151,7 +151,7 @@ describe('loja: Esgotado Visível', () => {
       ]),
     );
     renderizarApp('/', { repositorios: await comBeefEsgotado() });
-    expect(await screen.findByText('Alguns Itens Esgotaram E Saíram Da Sacola.')).toBeInTheDocument();
+    expect(await screen.findByText('Alguns Itens Esgotaram e Saíram da Sacola.')).toBeInTheDocument();
     expect(within(await screen.findByRole('region', { name: 'Sacola' })).getByText('1 Item')).toBeInTheDocument();
     await waitFor(() => expect(JSON.parse(localStorage.getItem('encomendas:sacola')!)).toEqual([{ produtoId: 'torta-mousse-de-alho-poro', modo: 'unidades', quantidade: 1 }]));
   });
@@ -164,7 +164,7 @@ describe('loja: Esgotado Visível', () => {
     const beef = (await repositorios.produtos.listar()).find((p) => p.id === BEEF)!;
     await repositorios.produtos.salvar({ ...beef, disponibilidade: 'esgotado' });
     await u.click(within(linha).getByRole('button', { name: 'Adicionar' }));
-    expect(await screen.findByText('Este Produto Acabou De Esgotar.')).toBeInTheDocument();
+    expect(await screen.findByText('Este Produto Acabou de Esgotar.')).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Sacola' })).toBeNull();
     // a loja relê e a linha passa a mostrar "Esgotado"
     expect(await within((await screen.findByText('Beef Wellington')).closest('article')!).findByText('Esgotado')).toBeInTheDocument();

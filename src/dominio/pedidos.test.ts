@@ -56,10 +56,10 @@ describe('preparo só depois do pagamento confirmado', () => {
     expect(comPagamento({ ...base, situacaoDaEntrega: 'Pronto' }, 'Confirmado').situacaoDaEntrega).toBe('Pronto');
     expect(comPagamento(base, 'Em análise')).toMatchObject({ situacaoDoPagamento: 'Em análise', situacaoDaEntrega: 'A preparar' });
   });
-  it('o cliente lê "Pagamento Em Análise" ou "Pagamento Confirmado, Em Preparo" (sem travessão)', () => {
-    expect(rotuloDoPagamentoAoCliente('Comprovante enviado')).toBe('Pagamento Em Análise');
-    expect(rotuloDoPagamentoAoCliente('Em análise')).toBe('Pagamento Em Análise');
-    expect(rotuloDoPagamentoAoCliente('Confirmado')).toBe('Pagamento Confirmado, Em Preparo');
+  it('o cliente lê "Pagamento em Análise" ou "Pagamento Confirmado, em Preparo" (sem travessão)', () => {
+    expect(rotuloDoPagamentoAoCliente('Comprovante enviado')).toBe('Pagamento em Análise');
+    expect(rotuloDoPagamentoAoCliente('Em análise')).toBe('Pagamento em Análise');
+    expect(rotuloDoPagamentoAoCliente('Confirmado')).toBe('Pagamento Confirmado, em Preparo');
     expect(rotuloDoPagamentoAoCliente('Aguardando pagamento')).toBe('Aguardando Pagamento');
   });
 });

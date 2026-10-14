@@ -28,7 +28,7 @@ export function ImagemDoLogoDoBuffet({ src, altura = 24, className, decorativa =
   return (
     <img
       src={src}
-      alt={decorativa ? '' : 'Logo Do Buffet'}
+      alt={decorativa ? '' : 'Logo do Buffet'}
       aria-hidden={decorativa || undefined}
       data-logo-do-buffet
       onError={aoFalhar}

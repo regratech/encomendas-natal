@@ -73,8 +73,8 @@ describe('ADM: Configurações', () => {
     const { u, repos } = await abrirConfiguracoes();
     expect(screen.getByRole('heading', { name: 'Configurações', level: 1 })).toBeInTheDocument();
     await u.type(screen.getByLabelText('Chave PIX'), 'pix@buffet.com');
-    await u.type(screen.getByLabelText('WhatsApp Para Contato'), '11912345678');
-    expect(screen.getByLabelText('WhatsApp Para Contato')).toHaveValue('(11) 91234-5678');
+    await u.type(screen.getByLabelText('WhatsApp para Contato'), '11912345678');
+    expect(screen.getByLabelText('WhatsApp para Contato')).toHaveValue('(11) 91234-5678');
     await preencherRetirada(u);
     expect(screen.getByLabelText('CEP')).toHaveValue('01001-000');
     await u.click(screen.getByRole('button', { name: 'Salvar' }));
@@ -97,24 +97,24 @@ describe('ADM: Configurações', () => {
     expect(await screen.findByText('pix@buffet.com')).toBeInTheDocument();
   });
 
-  it('os textos da tela vêm com a Primeira Letra De Cada Palavra Em Maiúscula', async () => {
+  it('os textos da tela vêm com a Primeira Letra de Cada Palavra em Maiúscula', async () => {
     await abrirConfiguracoes();
-    const retirada = screen.getByRole('group', { name: 'Endereço De Retirada' });
-    expect(within(retirada).getByText('Vazio: Sem Retirada No Local.')).toBeInTheDocument();
-    for (const rotulo of ['CEP', 'Endereço', 'Número', 'Complemento', 'Bairro', 'Cidade', 'Estado', 'Ponto De Referência']) expect(within(retirada).getByLabelText(rotulo)).toBeInTheDocument();
-    expect(screen.getByLabelText('WhatsApp Para Contato')).toBeInTheDocument();
+    const retirada = screen.getByRole('group', { name: 'Endereço de Retirada' });
+    expect(within(retirada).getByText('Vazio: Sem Retirada no Local.')).toBeInTheDocument();
+    for (const rotulo of ['CEP', 'Endereço', 'Número', 'Complemento', 'Bairro', 'Cidade', 'Estado', 'Ponto de Referência']) expect(within(retirada).getByLabelText(rotulo)).toBeInTheDocument();
+    expect(screen.getByLabelText('WhatsApp para Contato')).toBeInTheDocument();
     expect(screen.queryByLabelText('Endereço de retirada')).toBeNull();
   });
 
   it('o ponto de referência da retirada é opcional e, preenchido, vai junto no endereço que o cliente lê', async () => {
     const { u, repos } = await abrirConfiguracoes();
     await preencherRetirada(u);
-    await u.type(screen.getByLabelText('Ponto De Referência'), 'Portão azul');
+    await u.type(screen.getByLabelText('Ponto de Referência'), 'Portão azul');
     await u.click(screen.getByRole('button', { name: 'Salvar' }));
     expect(await screen.findByText('Salvo')).toBeInTheDocument();
     const gravado = await repos.configuracao.obter();
     expect(gravado.retirada).toEqual({ ...BUFFET, referencia: 'Portão azul' });
-    expect(gravado.enderecoRetirada).toBe('Rua do Buffet, 100, Fundos\nCentro · São Paulo/SP · CEP 01001-000\nPonto De Referência: Portão azul');
+    expect(gravado.enderecoRetirada).toBe('Rua do Buffet, 100, Fundos\nCentro · São Paulo/SP · CEP 01001-000\nPonto de Referência: Portão azul');
   });
 
   it('ao reabrir, o endereço gravado volta em cada campo e pode ser editado', async () => {
@@ -183,7 +183,7 @@ describe('ADM: Configurações', () => {
     await u.type(screen.getByLabelText('Endereço'), 'Rua do Buffet');
     await u.type(screen.getByLabelText('CEP'), '0100');
     await u.click(screen.getByRole('button', { name: 'Salvar' }));
-    expect(await screen.findByText('CEP Com 8 Números')).toBeInTheDocument();
+    expect(await screen.findByText('CEP com 8 Números')).toBeInTheDocument();
     expect(screen.queryByText('Salvo')).toBeNull();
     expect((await repos.configuracao.obter()).enderecoRetirada).toBe('');
     await u.clear(screen.getByLabelText('CEP'));
@@ -221,9 +221,9 @@ describe('ADM: Configurações', () => {
 
   it('WhatsApp incompleto não salva', async () => {
     const { u, repos } = await abrirConfiguracoes();
-    await u.type(screen.getByLabelText('WhatsApp Para Contato'), '1191');
+    await u.type(screen.getByLabelText('WhatsApp para Contato'), '1191');
     await u.click(screen.getByRole('button', { name: 'Salvar' }));
-    expect(await screen.findByText('WhatsApp Com DDD')).toBeInTheDocument();
+    expect(await screen.findByText('WhatsApp com DDD')).toBeInTheDocument();
     expect(screen.queryByText('Salvo')).toBeNull();
     expect((await repos.configuracao.obter()).whatsapp).toBe('');
   });
@@ -243,7 +243,7 @@ describe('o cliente vê o endereço de retirada gravado em Configurações', () 
     localStorage.setItem('encomendas:sacola', JSON.stringify([{ produtoId: 'torta-mousse-de-alho-poro', modo: 'unidades', quantidade: 1 }]));
     renderizarApp('/finalizar', { repositorios: repos });
     await u.click(await screen.findByRole('button', { name: 'Continuar' }));
-    await u.click(await screen.findByRole('radio', { name: 'Retirar No Local' }));
+    await u.click(await screen.findByRole('radio', { name: 'Retirar no Local' }));
     expect(screen.getByText(TEXTO_DO_BUFFET)).toBeInTheDocument();
   });
 
@@ -266,6 +266,6 @@ describe('o cliente vê o endereço de retirada gravado em Configurações', () 
     renderizarApp('/finalizar', { repositorios: repos });
     await u.click(await screen.findByRole('button', { name: 'Continuar' }));
     expect(await screen.findByLabelText('CEP')).toBeInTheDocument();
-    expect(screen.queryByRole('radio', { name: 'Retirar No Local' })).toBeNull();
+    expect(screen.queryByRole('radio', { name: 'Retirar no Local' })).toBeNull();
   });
 });

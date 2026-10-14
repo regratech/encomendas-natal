@@ -52,9 +52,9 @@ export interface DadosDaConta {
 /** A mesma regra da senha da conta do cliente. */
 export const MINIMO_DA_SENHA = 6;
 
-export const MENSAGEM_LOGIN_OU_SENHA = 'E-mail, Usuário Ou Senha Incorretos.';
-export const MENSAGEM_CONTA_DESATIVADA = 'Esta Conta Está Desativada. Fale Com O Responsável Pelo Buffet.';
-export const MENSAGEM_SEM_ACESSO_AS_ENTREGAS = 'Esta Conta Não Tem Acesso Às Entregas.';
+export const MENSAGEM_LOGIN_OU_SENHA = 'E-mail, Usuário ou Senha Incorretos.';
+export const MENSAGEM_CONTA_DESATIVADA = 'Esta Conta Está Desativada. Fale com o Responsável pelo Buffet.';
+export const MENSAGEM_SEM_ACESSO_AS_ENTREGAS = 'Esta Conta Não Tem Acesso às Entregas.';
 export const MENSAGEM_MEMBRO_NAO_ENCONTRADO = 'Usuário Não Encontrado.';
 
 export const normalizarLogin = (login: string) => login.trim().toLowerCase();
@@ -67,17 +67,17 @@ export type ErrosDaConta = Partial<Record<'nome' | 'contato' | 'login' | 'perfil
 export function errosDaConta(d: Partial<Record<keyof DadosDaConta, unknown>>, outros: readonly Pick<ContaDaEquipe, 'id' | 'login'>[]): ErrosDaConta {
   const erros: ErrosDaConta = {};
   const texto = (v: unknown) => (typeof v === 'string' ? v : '');
-  if (!texto(d.nome).trim()) erros.nome = 'Informe O Nome';
+  if (!texto(d.nome).trim()) erros.nome = 'Informe o Nome';
   const digitos = texto(d.contato).replace(/\D/g, '').length;
-  if (digitos !== 10 && digitos !== 11) erros.contato = 'Contato Com DDD';
+  if (digitos !== 10 && digitos !== 11) erros.contato = 'Contato com DDD';
   const login = normalizarLogin(texto(d.login));
-  if (!login) erros.login = 'Informe O E-mail Ou O Nome De Usuário';
-  else if (/\s/.test(login)) erros.login = 'O E-mail Ou Usuário Não Pode Ter Espaços';
-  else if (outros.some((o) => o.id !== d.id && o.login === login)) erros.login = 'Já Existe Um Usuário Com Esse E-mail Ou Nome De Usuário';
-  if (!ehPerfilDaEquipe(d.perfil)) erros.perfil = 'Escolha O Perfil';
+  if (!login) erros.login = 'Informe o E-mail ou o Nome de Usuário';
+  else if (/\s/.test(login)) erros.login = 'O E-mail ou Usuário Não Pode Ter Espaços';
+  else if (outros.some((o) => o.id !== d.id && o.login === login)) erros.login = 'Já Existe um Usuário com Esse E-mail ou Nome de Usuário';
+  if (!ehPerfilDaEquipe(d.perfil)) erros.perfil = 'Escolha o Perfil';
   const senha = texto(d.senha);
   // ao editar, a senha em branco continua a mesma
-  if ((d.id === undefined || senha !== '') && senha.length < MINIMO_DA_SENHA) erros.senha = `Use Pelo Menos ${MINIMO_DA_SENHA} Caracteres`;
+  if ((d.id === undefined || senha !== '') && senha.length < MINIMO_DA_SENHA) erros.senha = `Use pelo Menos ${MINIMO_DA_SENHA} Caracteres`;
   return erros;
 }
 

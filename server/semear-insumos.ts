@@ -66,7 +66,7 @@ export function textoDoResultado(r: ResultadoDaSemente): string {
   else {
     partes.push(
       `Insumos da planilha: ${g.total} linhas, ${g.preparosDaCasa.length} preparos da casa (de fora), ${g.removidos.length} retirados do cadastro, ${g.criados} criados, ${g.unidos.length} unidos a insumos que já existiam, ${g.jaRegistrados} já registrados, ` +
-        `${g.repetidos.length} nomes repetidos (de fora), ${g.semUnidade.length} sem unidade (de fora). O cadastro tem ${g.noCadastro} insumos (${g.dasReceitas} em "Itens Das Receitas").`,
+        `${g.repetidos.length} nomes repetidos (de fora), ${g.semUnidade.length} sem unidade (de fora). O cadastro tem ${g.noCadastro} insumos (${g.dasReceitas} em "Itens das Receitas").`,
     );
     if (g.removidos.length) partes.push(`  Retirados do cadastro (itens da casa que um registro anterior tinha criado, sem movimentação, sem saldo e sem preço da dona):\n${nomes(g.removidos)}`);
     if (g.excluidosMantidos.length) partes.push(`  Itens da casa que continuam no cadastro (não foram retirados):\n${g.excluidosMantidos.map((l) => `    ${l.nome}${l.codigo ? ` (${l.codigo})` : ''}: ${l.motivo}`).join('\n')}`);

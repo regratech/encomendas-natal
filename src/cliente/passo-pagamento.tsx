@@ -38,8 +38,8 @@ export function PassoPagamento(props: {
   const pix = FORMAS_DE_PAGAMENTO.find((f) => f.id === 'pix' && f.ativa);
   const link = linkDeOutraForma(whatsapp, total);
   const opcoes = [
-    pix && { valor: 'pix' as const, nome: pix.nome, texto: 'Pague Pela Chave PIX E Anexe O Comprovante.' },
-    link && { valor: 'outra' as const, nome: 'Outras Formas De Pagamento', texto: 'Combine Com A Gente Pelo WhatsApp.' },
+    pix && { valor: 'pix' as const, nome: pix.nome, texto: 'Pague pela Chave PIX e Anexe o Comprovante.' },
+    link && { valor: 'outra' as const, nome: 'Outras Formas de Pagamento', texto: 'Combine com a Gente pelo WhatsApp.' },
   ].filter((o): o is { valor: EscolhaDoPagamento; nome: string; texto: string } => !!o);
   // PIX só confirma com a chave configurada e o comprovante anexado.
   const faltaComprovante = escolha === 'pix' && (!chavePix.trim() || !comprovante);
@@ -47,10 +47,10 @@ export function PassoPagamento(props: {
   return (
     <div className="cartao grid gap-6 p-5 sm:p-7">
       <div>
-        <p className="sobretitulo">Passo 3 De 3</p>
+        <p className="sobretitulo">Passo 3 de 3</p>
         <h2 className="mt-1 text-xl font-semibold">Pagamento</h2>
       </div>
-      <div role="radiogroup" aria-label="Forma De Pagamento" className="grid gap-2.5">
+      <div role="radiogroup" aria-label="Forma de Pagamento" className="grid gap-2.5">
         {opcoes.map((o) => {
           const ligada = o.valor === escolha;
           return (
@@ -86,7 +86,7 @@ export function PassoPagamento(props: {
       {escolha === 'outra' && link && (
         <div className="grid gap-3 rounded-md border border-border bg-muted/50 p-4">
           <p className="text-sm">
-            Confirme A Encomenda E Fale Com A Gente: O Pagamento É Combinado Na Conversa. A Encomenda Fica Como <strong>Aguardando Pagamento</strong> Até
+            Confirme a Encomenda e Fale com a Gente: O Pagamento É Combinado na Conversa. A Encomenda Fica como <strong>Aguardando Pagamento</strong> até
             Combinarmos.
           </p>
           <BotaoDeContato link={link} className="sm:justify-self-start" />

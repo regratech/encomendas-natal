@@ -115,7 +115,7 @@ function LayoutAdm() {
   const area = areaDoCaminho(pathname);
   const barrada = area !== null && !podeAcessar(perfil, area);
   const permitida = (Object.keys(AREAS) as Area[]).find((a) => podeAcessar(perfil, a));
-  const pagina = !barrada ? <Outlet /> : permitida ? <Navigate to={AREAS[permitida]} replace /> : <Alerta className="mt-8">Você Não Tem Acesso A Esta Área.</Alerta>;
+  const pagina = !barrada ? <Outlet /> : permitida ? <Navigate to={AREAS[permitida]} replace /> : <Alerta className="mt-8">Você Não Tem Acesso a Esta Área.</Alerta>;
   return (
     <ProvedorDaGuardaDeSaida>
       <Topo

@@ -21,7 +21,7 @@ function FormularioVeiculo({ inicial, aoSalvar, aoCancelar, salvando }: { inicia
     e.preventDefault();
     const digitos = whatsapp.replace(/\D/g, '').length;
     const novos = {
-      nome: nome.trim() ? undefined : 'Informe O Nome Ou Modelo',
+      nome: nome.trim() ? undefined : 'Informe o Nome ou Modelo',
       whatsapp: digitos === 0 || digitos >= 10 ? undefined : 'WhatsApp Incompleto',
     };
     setErros(novos);
@@ -37,11 +37,11 @@ function FormularioVeiculo({ inicial, aoSalvar, aoCancelar, salvando }: { inicia
 
   return (
     <form onSubmit={enviar} noValidate className="grid gap-4">
-      <Campo rotulo="Nome Ou Modelo" value={nome} erro={erros.nome} placeholder="Ex.: Fiorino Branca" onChange={(e) => setNome(e.target.value)} />
+      <Campo rotulo="Nome ou Modelo" value={nome} erro={erros.nome} placeholder="Ex.: Fiorino Branca" onChange={(e) => setNome(e.target.value)} />
       <Campo rotulo="Placa" value={placa} className="numeros uppercase" placeholder="ABC1D23" onChange={(e) => setPlaca(normalizarPlaca(e.target.value))} />
       <Campo rotulo="Motorista" value={motorista} onChange={(e) => setMotorista(e.target.value)} />
       <Campo
-        rotulo="WhatsApp Do Motorista"
+        rotulo="WhatsApp do Motorista"
         value={whatsapp}
         erro={erros.whatsapp}
         inputMode="tel"
@@ -156,7 +156,7 @@ function Veiculos() {
         <DialogContent>
           <DialogHeader className="pr-6">
             <DialogTitle>Remover {aRemover?.nome}?</DialogTitle>
-            <DialogDescription>Os Pedidos Que Já Usaram Este Veículo Continuam Como Estão.</DialogDescription>
+            <DialogDescription>Os Pedidos que Já Usaram Este Veículo Continuam como Estão.</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setARemover(null)}>

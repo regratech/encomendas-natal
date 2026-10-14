@@ -149,7 +149,7 @@ export function ImportarInsumos() {
       setFiltro('');
       setPasso(3);
     },
-    onError: (falha) => setErro(mensagemDoErro(falha, 'Não Foi Possível Montar A Prévia.')),
+    onError: (falha) => setErro(mensagemDoErro(falha, 'Não Foi Possível Montar a Prévia.')),
   });
   const confirmar = useMutation({
     mutationFn: () => repos.importacao.confirmar(linhas, mapeamento(), [...marcadas]),
@@ -164,7 +164,7 @@ export function ImportarInsumos() {
   function pedirPrevia() {
     setErro('');
     const faltam = CAMPOS_OBRIGATORIOS.filter((c) => escolhas[c] === '' || (escolhas[c] === FIXO && !(fixos[c] ?? '').trim()));
-    if (faltam.length) return setErro(`Escolha A Coluna Ou O Valor Fixo De: ${faltam.map((c) => ROTULOS[c]).join(', ')}.`);
+    if (faltam.length) return setErro(`Escolha a Coluna ou o Valor Fixo De: ${faltam.map((c) => ROTULOS[c]).join(', ')}.`);
     verPrevia.mutate();
   }
 
@@ -186,7 +186,7 @@ export function ImportarInsumos() {
       <Voltar destino="/adm/insumos" className="mt-6" />
       <Cabecalho titulo="Importar Planilha" />
       <TrilhaDePassos
-        rotulo="Passos Da Importação"
+        rotulo="Passos da Importação"
         passos={PASSOS}
         atual={passo}
         aoEscolher={(n) => {
@@ -228,9 +228,9 @@ export function ImportarInsumos() {
               className={cn(buttonVariants(), 'cursor-pointer peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2', lendo && 'pointer-events-none opacity-50')}
             >
               <Upload className="h-4 w-4" aria-hidden />
-              Escolher Arquivo (.xlsx Ou .csv)
+              Escolher Arquivo (.xlsx ou .csv)
             </label>
-            {lendo && <Carregando texto="Lendo O Arquivo…" />}
+            {lendo && <Carregando texto="Lendo o Arquivo…" />}
           </div>
         </section>
       )}
@@ -244,7 +244,7 @@ export function ImportarInsumos() {
             <div className="grid gap-3 sm:grid-cols-2">
               {abas.length > 1 && (
                 <CampoSeletor
-                  rotulo="Aba Da Planilha"
+                  rotulo="Aba da Planilha"
                   value={aba}
                   onChange={(e) => {
                     const nova = Number(e.target.value);
@@ -261,7 +261,7 @@ export function ImportarInsumos() {
               )}
               <div className="space-y-1.5">
                 <label htmlFor={`${idDoArquivo}-linha`} className="text-[13px] font-medium text-muted-foreground">
-                  Primeira Linha De Dados
+                  Primeira Linha de Dados
                 </label>
                 <Input id={`${idDoArquivo}-linha`} inputMode="numeric" autoComplete="off" value={primeiraLinha} onChange={(e) => setPrimeiraLinha(e.target.value.replace(/\D/g, ''))} />
               </div>
@@ -306,7 +306,7 @@ export function ImportarInsumos() {
               Trocar Arquivo
             </Button>
             <Button onClick={pedirPrevia} disabled={verPrevia.isPending}>
-              {verPrevia.isPending ? 'Montando A Prévia…' : 'Ver Prévia'}
+              {verPrevia.isPending ? 'Montando a Prévia…' : 'Ver Prévia'}
             </Button>
           </div>
         </section>
@@ -322,7 +322,7 @@ export function ImportarInsumos() {
             </dl>
             <div className="grid gap-2 sm:grid-cols-[13rem_auto] sm:items-center sm:justify-between">
               <Seletor aria-label="Mostrar" value={filtro} onChange={(e) => setFiltro(e.target.value as AcaoDaImportacao | '')}>
-                <option value="">Todas As Linhas</option>
+                <option value="">Todas as Linhas</option>
                 {(Object.keys(ROTULO_DA_ACAO) as AcaoDaImportacao[]).map((a) => (
                   <option key={a} value={a}>
                     {ROTULO_DA_ACAO[a]}
@@ -337,16 +337,16 @@ export function ImportarInsumos() {
                     checked={marcadas.size === paraAtualizar.length}
                     onChange={(e) => setMarcadas(new Set(e.target.checked ? paraAtualizar.map((l) => l.linha) : []))}
                   />
-                  Atualizar Todos Os Que Já Existem
+                  Atualizar Todos os que Já Existem
                 </label>
               )}
             </div>
           </div>
           {!previa.linhas.length ? (
-            <p className="cartao p-5 text-muted-foreground">Nenhuma Linha Com Dados.</p>
+            <p className="cartao p-5 text-muted-foreground">Nenhuma Linha com Dados.</p>
           ) : (
             <>
-              <ul aria-label="Prévia Da Importação" className="cartao px-4 py-1 sm:px-5">
+              <ul aria-label="Prévia da Importação" className="cartao px-4 py-1 sm:px-5">
                 {daPrevia.slice(0, mostradas).map((l) => (
                   <LinhaDaImportacao key={l.linha} linha={l} marcada={marcadas.has(l.linha)} aoAlternar={() => alternar(l.linha)} />
                 ))}
@@ -354,7 +354,7 @@ export function ImportarInsumos() {
               {daPrevia.length > mostradas && (
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <p className="numeros text-[13px] text-muted-foreground">
-                    Mostrando {mostradas} De {daPrevia.length} Linhas
+                    Mostrando {mostradas} de {daPrevia.length} Linhas
                   </p>
                   <Button variant="outline" size="sm" onClick={() => setMostradas(mostradas + LINHAS_DA_PREVIA)}>
                     Mostrar Mais
@@ -365,7 +365,7 @@ export function ImportarInsumos() {
           )}
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Button variant="ghost" onClick={() => setPasso(2)} disabled={confirmar.isPending}>
-              Voltar Às Colunas
+              Voltar às Colunas
             </Button>
             <Button onClick={() => !confirmar.isPending && confirmar.mutate()} disabled={nadaAGravar || confirmar.isPending}>
               {confirmar.isPending ? 'Importando…' : 'Confirmar Importação'}
@@ -415,7 +415,7 @@ function Amostra({ linhas, colunas, inicio }: { linhas: readonly (readonly Celul
   const mostradas = linhas.slice(0, Math.max(inicio + 2, 4));
   return (
     <div className="max-w-full overflow-x-auto rounded-md border border-border/80">
-      <table aria-label="Primeiras Linhas Do Arquivo" className="w-max min-w-full text-[13px]">
+      <table aria-label="Primeiras Linhas do Arquivo" className="w-max min-w-full text-[13px]">
         <thead>
           <tr>
             <th className="sobretitulo border-b border-border/80 px-2 py-1.5 text-left">Linha</th>
@@ -459,7 +459,7 @@ function LinhaDaImportacao({ linha: l, marcada, aoAlternar }: { linha: LinhaDaPr
           {[
             d.codigo,
             d.categoria,
-            d.semPreco ? `Sem Preço, Por ${d.unidade}` : `${formatarReais(precoPorUnidade(d))} / ${d.unidade}`,
+            d.semPreco ? `Sem Preço, por ${d.unidade}` : `${formatarReais(precoPorUnidade(d))} / ${d.unidade}`,
             temFC(d) ? `FC ${numeroBR(d.fc, 2, 2)}` : 'Sem FC',
           ]
             .filter(Boolean)
@@ -474,7 +474,7 @@ function LinhaDaImportacao({ linha: l, marcada, aoAlternar }: { linha: LinhaDaPr
       {l.acao === 'atualizar' && (
         <>
           <p className="break-words text-[13px] text-muted-foreground">
-            Já Existe No Cadastro. {l.mudancas?.length ? `Muda: ${l.mudancas.map((c) => ROTULOS[c]).join(', ')}.` : 'Sem Mudanças.'}
+            Já Existe no Cadastro. {l.mudancas?.length ? `Muda: ${l.mudancas.map((c) => ROTULOS[c]).join(', ')}.` : 'Sem Mudanças.'}
           </p>
           <label className="flex w-fit cursor-pointer items-center gap-2 text-sm">
             <input type="checkbox" className="h-4 w-4 shrink-0 accent-primary" checked={marcada} onChange={aoAlternar} aria-label={`Atualizar: ${l.nome}`} />

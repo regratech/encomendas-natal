@@ -57,7 +57,7 @@ export function JanelaDoProdutoNovo({ embalagens, aoFechar }: { embalagens: Emba
                 aoLer={(l) => setLendo((n) => Math.max(0, n + (l ? 1 : -1)))}
               />
             </div>
-            {tentou && !valido && <Alerta className="mb-0">Confira Os Campos Marcados.</Alerta>}
+            {tentou && !valido && <Alerta className="mb-0">Confira os Campos Marcados.</Alerta>}
             {criar.isError && <Alerta className="mb-0">{mensagemDoErroAoSalvarProduto(criar.error)}</Alerta>}
           </div>
           <DialogFooter className={ESTILO.rodape}>

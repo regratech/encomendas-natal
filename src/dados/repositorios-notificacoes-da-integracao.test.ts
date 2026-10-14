@@ -23,7 +23,7 @@ async function produzirTudo(r: Repositorios, pedidoId: string) {
 describe('aviso de pedido cancelado', () => {
   it('cancelar grava UM aviso, pendente, só com a frase do cancelamento (sem motivo nem endereço); repetir, reabrir e cancelar de novo não avisam', async () => {
     const r = novos();
-    const pedido = await pedidoDeLimao(r, 1, { entrega: { tipo: 'retirada', enderecoRetirada: 'Rua Do Buffet, 10' } });
+    const pedido = await pedidoDeLimao(r, 1, { entrega: { tipo: 'retirada', enderecoRetirada: 'Rua do Buffet, 10' } });
     expect(await r.notificacoes.doPedido(pedido.id)).toEqual([]);
 
     await r.pedidos.cancelar(pedido.id, { motivo: 'Motivo Interno', por: 'Ana' });
@@ -41,7 +41,7 @@ describe('aviso de pedido cancelado', () => {
       motivo: MOTIVO_SEM_SERVICO,
     });
     expect(aviso.texto).not.toContain('Motivo Interno');
-    expect(aviso.texto).not.toContain('Rua Do Buffet');
+    expect(aviso.texto).not.toContain('Rua do Buffet');
 
     await r.pedidos.cancelar(pedido.id);
     await r.pedidos.reabrir(pedido.id);
@@ -87,7 +87,7 @@ describe('avisos das mudanças que não são feitas à mão', () => {
     expect(await eventos(r, entrega.id)).toEqual([]);
   });
 
-  it('"Marcar Como Entregue" do entregador avisa "entregue" igual à troca feita à mão, uma vez só', async () => {
+  it('"Marcar como Entregue" do entregador avisa "entregue" igual à troca feita à mão, uma vez só', async () => {
     const r = novos();
     const joao = await r.usuarios.salvar({ nome: 'João', contato: '(11) 91234-5678', login: 'joao', perfil: 'entregador', senha: 'entrega1' });
     const doJoao = await pedidoDeLimao(r, 1, { situacaoDaEntrega: 'Em transporte', entrega: { tipo: 'entrega' } });

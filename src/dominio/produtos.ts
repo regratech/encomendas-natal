@@ -8,7 +8,7 @@ export type Disponibilidade = 'a-venda' | 'esgotado' | 'oculto';
 export const DISPONIBILIDADES: { id: Disponibilidade; nome: string }[] = [
   { id: 'a-venda', nome: 'À Venda' },
   { id: 'esgotado', nome: 'Esgotado Visível' },
-  { id: 'oculto', nome: 'Fora Da Vitrine' },
+  { id: 'oculto', nome: 'Fora da Vitrine' },
 ];
 
 /** 'informado': o preço de venda é o que o ADM digitou. 'calculado': sai da conta (hoje, só a da planilha). */

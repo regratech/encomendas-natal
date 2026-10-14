@@ -70,7 +70,7 @@ export function Produtos() {
           )
         }
       />
-      {pronto ? null : erro ? <Alerta>Não Foi Possível Carregar Os Produtos.</Alerta> : <Carregando />}
+      {pronto ? null : erro ? <Alerta>Não Foi Possível Carregar os Produtos.</Alerta> : <Carregando />}
       {pronto && (
         <div className="mb-6 w-40">
           <Campo rotulo="PAX (Pessoas)" inputMode="numeric" placeholder="Ex.: 30" value={pax} onChange={(e) => setPax(e.target.value.replace(/\D/g, '').slice(0, 5))} />
@@ -122,7 +122,7 @@ function ListaDaCategoria({
                 </span>
                 <span className={cn('numeros flex shrink-0 flex-col items-end gap-0.5 text-[13px] leading-tight', !aVenda && 'opacity-60')}>
                   <span className="text-muted-foreground">
-                    {preco === null ? <span className="font-semibold">Sem Preço De Venda</span> : <b className="font-semibold text-foreground">{formatarReais(arredondar(preco))}</b>}
+                    {preco === null ? <span className="font-semibold">Sem Preço de Venda</span> : <b className="font-semibold text-foreground">{formatarReais(arredondar(preco))}</b>}
                   </span>
                   {conta && (
                     <>

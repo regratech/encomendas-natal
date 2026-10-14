@@ -79,15 +79,15 @@ describe('ADM: receitas', () => {
   it('o passo a passo é escrito no ADM, um passo por linha', async () => {
     const { u, repos } = await abrirTorta();
     const principal = screen.getByRole('region', { name: 'Torta de limão com merengue tostado' });
-    expect(within(principal).getByText('Passo A Passo Ainda Não Cadastrado.')).toBeInTheDocument();
+    expect(within(principal).getByText('Passo a Passo Ainda Não Cadastrado.')).toBeInTheDocument();
     await u.click(within(principal).getByRole('button', { name: 'Editar Passos' }));
-    await u.type(within(principal).getByRole('textbox', { name: 'Passo A Passo, Um Por Linha' }), 'Assar a base{Enter}{Enter}Rechear');
+    await u.type(within(principal).getByRole('textbox', { name: 'Passo a Passo, um por Linha' }), 'Assar a base{Enter}{Enter}Rechear');
     await u.click(within(principal).getByRole('button', { name: 'Salvar' }));
-    const lista = await within(principal).findByRole('list', { name: 'Passo A Passo' });
+    const lista = await within(principal).findByRole('list', { name: 'Passo a Passo' });
     expect(within(lista).getByText('1')).toBeInTheDocument();
     expect(within(lista).getByText('Assar a base')).toBeInTheDocument();
     expect(within(lista).getByText('Rechear')).toBeInTheDocument();
-    expect(within(principal).queryByText('Passo A Passo Ainda Não Cadastrado.')).toBeNull();
+    expect(within(principal).queryByText('Passo a Passo Ainda Não Cadastrado.')).toBeNull();
     const guardada = (await repos.receitas.listar()).find((r) => r.id === TORTA)!;
     expect(guardada.blocos[0].passos).toEqual(['Assar a base', 'Rechear']); // a linha vazia é descartada
     expect(guardada.blocos[1].passos).toEqual([]);
@@ -101,24 +101,24 @@ describe('ADM: receitas', () => {
     renderizarApp(`/adm/receitas/${TORTA}`, { repositorios: repos });
     await entrarNoAdm(u);
     const principal = await screen.findByRole('region', { name: 'Torta de limão com merengue tostado' });
-    const lista = within(principal).getByRole('list', { name: 'Passo A Passo' });
+    const lista = within(principal).getByRole('list', { name: 'Passo a Passo' });
     expect(within(lista).getByText('Assar a base')).toBeInTheDocument();
     expect(within(lista).getByText('Rechear')).toBeInTheDocument();
     await u.click(within(principal).getByRole('button', { name: 'Editar Passos' }));
-    const campo = within(principal).getByRole('textbox', { name: 'Passo A Passo, Um Por Linha' });
+    const campo = within(principal).getByRole('textbox', { name: 'Passo a Passo, um por Linha' });
     expect(campo).toHaveValue('Assar a base\nRechear');
     await u.type(campo, '{Enter}3 - Cobrir');
     await u.click(within(principal).getByRole('button', { name: 'Salvar' }));
-    await within(principal).findByRole('list', { name: 'Passo A Passo' });
+    await within(principal).findByRole('list', { name: 'Passo a Passo' });
     const guardada = (await repos.receitas.listar()).find((r) => r.id === TORTA)!;
     expect(guardada.blocos[0].passos).toEqual(['Assar a base', 'Rechear', 'Cobrir']);
   });
 
   it('mudar o Preço/kg grava na tabela de preços e refaz o custo do topo', async () => {
     const { u, repos } = await abrirTorta();
-    const topo = screen.getByRole('region', { name: 'Números Da Receita' });
+    const topo = screen.getByRole('region', { name: 'Números da Receita' });
     expect(within(topo).getByText('R$ 31,38')).toBeInTheDocument();
-    const campo = screen.getByRole('textbox', { name: 'Preço/kg De Manteiga sem sal' });
+    const campo = screen.getByRole('textbox', { name: 'Preço/kg de Manteiga sem sal' });
     await u.clear(campo);
     await u.type(campo, '60');
     await u.tab();
@@ -131,17 +131,17 @@ describe('ADM: receitas', () => {
 
   it('mudar o Custo de uma linha grava o preço/kg que dá esse custo', async () => {
     const { u, repos } = await abrirTorta();
-    const campo = screen.getByRole('textbox', { name: 'Custo De Farinha de trigo' });
+    const campo = screen.getByRole('textbox', { name: 'Custo de Farinha de trigo' });
     await u.clear(campo);
     await u.type(campo, '1,96'); // 200 g por R$ 1,96 = R$ 9,80/kg
     await u.tab();
     await waitFor(async () => expect((await repos.precos.obter())['farinha de trigo']).toBeCloseTo(9.8, 6));
-    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Preço/kg De Farinha de trigo' })).toHaveValue('9,80'));
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Preço/kg de Farinha de trigo' })).toHaveValue('9,80'));
   });
 
   it('digitar de novo o mesmo valor do Preço/kg não grava preço nenhum', async () => {
     const { u, repos } = await abrirTorta();
-    const campo = screen.getByRole('textbox', { name: 'Preço/kg De Farinha de trigo' });
+    const campo = screen.getByRole('textbox', { name: 'Preço/kg de Farinha de trigo' });
     const mostrado = (campo as HTMLInputElement).value; // ex.: "5,00"
     await u.clear(campo);
     await u.type(campo, String(parseFloat(mostrado.replace(',', '.')))); // ex.: "5"
@@ -169,10 +169,10 @@ describe('ADM: receitas', () => {
     for (const [rotulo, k] of [['½×', 0.5], ['2×', 2], ['3×', 3]] as const) {
       await u.click(screen.getByRole('button', { name: rotulo }));
       expect(screen.getByRole('button', { name: rotulo })).toHaveAttribute('aria-pressed', 'true');
-      const topo = screen.getByRole('region', { name: 'Números Da Receita' });
+      const topo = screen.getByRole('region', { name: 'Números da Receita' });
       expect(ddDe(topo, 'Rendimento')).toBe(`${qtd(preparos[0].peso * k)} g`);
       expect(ddDe(topo, 'Custo Total')).toBe(reais(preparos[0].total * k));
-      expect(ddDe(topo, 'Custo Por kg')).toBe(reais(preparos[0].custoPorKg));
+      expect(ddDe(topo, 'Custo por kg')).toBe(reais(preparos[0].custoPorKg));
 
       const tabelas = screen.getAllByRole('table');
       expect(tabelas).toHaveLength(preparos.length);
@@ -187,8 +187,8 @@ describe('ADM: receitas', () => {
           expect(c[6]).toBe(reais(l.custo * k));
         });
         const secao = tabelas[i].closest('section')!;
-        expect(ddDe(secao, 'Total Do Preparo')).toBe(reais(preparo.total * k));
-        expect(ddDe(secao, 'Custo Por kg')).toBe(reais(preparo.custoPorKg));
+        expect(ddDe(secao, 'Total do Preparo')).toBe(reais(preparo.total * k));
+        expect(ddDe(secao, 'Custo por kg')).toBe(reais(preparo.custoPorKg));
       });
     }
   });
@@ -199,8 +199,8 @@ describe('ADM: receitas', () => {
     await u.click(screen.getByRole('button', { name: '2×' }));
     expect(screen.queryAllByRole('textbox')).toHaveLength(0);
     expect(screen.queryByRole('button', { name: 'Editar Passos' })).toBeNull();
-    expect(screen.getByText('Para Editar, Volte À Escala 1×.')).toBeInTheDocument();
-    const topo = screen.getByRole('region', { name: 'Números Da Receita' });
+    expect(screen.getByText('Para Editar, Volte à Escala 1×.')).toBeInTheDocument();
+    const topo = screen.getByRole('region', { name: 'Números da Receita' });
     expect(within(topo).getByText('R$ 62,76')).toBeInTheDocument();
   });
 
@@ -216,12 +216,12 @@ describe('ADM: receitas', () => {
     const u = userEvent.setup();
     const produto = renderizarApp(`/adm/produtos/${PRODUTO}`, { repositorios, consultas });
     await entrarNoAdm(u);
-    const custoAntes = await screen.findByRole('rowheader', { name: 'Custo Da Planilha' });
+    const custoAntes = await screen.findByRole('rowheader', { name: 'Custo da Planilha' });
     expect(custoAntes.closest('tr')!.querySelector('td')!.textContent!.replace(/ /g, ' ')).toBe('R$ 18,30');
     produto.unmount();
 
     const adm = renderizarApp(`/adm/receitas/${TORTA}`, { repositorios, consultas });
-    const campo = await screen.findByRole('textbox', { name: 'Preço/kg De Manteiga sem sal' });
+    const campo = await screen.findByRole('textbox', { name: 'Preço/kg de Manteiga sem sal' });
     await u.clear(campo);
     await u.type(campo, '60');
     await u.tab();
@@ -232,8 +232,8 @@ describe('ADM: receitas', () => {
     const novo = (await screen.findByText('Torta de Limão com Merengue Tostado - 20cm')).closest('article')!;
     await waitFor(() => expect(within(novo).getByText('R$ 104,44', { exact: false })).toBeInTheDocument()); // 32,381 ÷ 1800 g × 1050 g ÷ 0,2 + 10
     renderizarApp(`/adm/produtos/${PRODUTO}`, { repositorios, consultas });
-    const custoDepois = await screen.findByRole('rowheader', { name: 'Custo Da Receita' });
+    const custoDepois = await screen.findByRole('rowheader', { name: 'Custo da Receita' });
     expect(custoDepois.closest('tr')!.querySelector('td')!.textContent!.replace(/ /g, ' ')).toBe('R$ 18,89');
-    expect(screen.queryByText('Da Planilha')).toBeNull();
+    expect(screen.queryByText('da Planilha')).toBeNull();
   });
 });

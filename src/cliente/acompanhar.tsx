@@ -17,7 +17,7 @@ const NOME_DO_ESTADO: Record<Estado, string> = { feito: 'Feito', 'etapa atual': 
 function LinhaDoTempo({ atual }: { atual: SituacaoDaEntrega }) {
   const indice = SITUACOES_DA_ENTREGA.indexOf(atual);
   return (
-    <ol aria-label="Andamento Da Entrega" className="grid gap-0">
+    <ol aria-label="Andamento da Entrega" className="grid gap-0">
       {SITUACOES_DA_ENTREGA.map((s, i) => {
         const estado: Estado = i < indice ? 'feito' : i === indice ? 'etapa atual' : 'a seguir';
         const ultima = i === SITUACOES_DA_ENTREGA.length - 1;

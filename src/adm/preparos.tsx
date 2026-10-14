@@ -72,7 +72,7 @@ export function Preparos() {
         }
       />
       {aviso && <AvisoDeSucesso>{aviso}</AvisoDeSucesso>}
-      {lista.isError && <Alerta>Não Foi Possível Carregar Os Preparos Prontos.</Alerta>}
+      {lista.isError && <Alerta>Não Foi Possível Carregar os Preparos Prontos.</Alerta>}
       {lista.isLoading && <Carregando />}
       {lista.data &&
         (!preparos.length ? (
@@ -91,11 +91,11 @@ export function Preparos() {
                   <li key={p.id} className="cartao p-4 sm:p-5">
                     <p className="break-words font-semibold">{p.nome}</p>
                     <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
-                      <Dado rotulo="Unidade De Controle">{p.unidade}</Dado>
+                      <Dado rotulo="Unidade de Controle">{p.unidade}</Dado>
                       <Dado rotulo={p.custoCalculado ? 'Custo Calculado' : 'Custo Registrado'}>
                         {formatarReais(p.custoAtual)} / {p.unidade}
                       </Dado>
-                      <Dado rotulo="Receita De Origem">{tituloDaReceita(p.receitaId) ?? 'Sem Receita'}</Dado>
+                      <Dado rotulo="Receita de Origem">{tituloDaReceita(p.receitaId) ?? 'Sem Receita'}</Dado>
                       <Dado rotulo="Saldo">
                         <span className="font-semibold">{quantidadeComUnidade(p.saldo, p.unidade)}</span>
                       </Dado>
@@ -185,12 +185,12 @@ function JanelaDoPreparo({ inicial, preparos, receitas, aoFechar, aoSalvar }: Pr
     if (!recusas.length) salvar.mutate(dados);
   }
 
-  const mensagens = erros.length ? erros : salvar.isError ? [mensagemDoErro(salvar.error, 'Não Foi Possível Salvar O Preparo.')] : [];
+  const mensagens = erros.length ? erros : salvar.isError ? [mensagemDoErro(salvar.error, 'Não Foi Possível Salvar o Preparo.')] : [];
   return (
     <Janela titulo={inicial ? 'Editar Preparo' : 'Novo Preparo'} aoFechar={aoFechar}>
       <form onSubmit={enviar} noValidate className="grid gap-4 px-6 pt-4">
         <Campo rotulo="Nome" autoComplete="off" value={nome} onChange={(e) => setNome(e.target.value)} />
-        <CampoSeletor rotulo="Unidade De Controle" value={unidade} onChange={(e) => setUnidade(e.target.value as Unidade | '')}>
+        <CampoSeletor rotulo="Unidade de Controle" value={unidade} onChange={(e) => setUnidade(e.target.value as Unidade | '')}>
           <option value="">Escolha</option>
           {UNIDADES.map((u) => (
             <option key={u} value={u}>
@@ -199,7 +199,7 @@ function JanelaDoPreparo({ inicial, preparos, receitas, aoFechar, aoSalvar }: Pr
           ))}
         </CampoSeletor>
         <CampoSeletor
-          rotulo="Receita De Origem (Opcional)"
+          rotulo="Receita de Origem (Opcional)"
           value={receitaId}
           onChange={(e) => {
             setReceitaId(e.target.value);
@@ -214,7 +214,7 @@ function JanelaDoPreparo({ inicial, preparos, receitas, aoFechar, aoSalvar }: Pr
           ))}
         </CampoSeletor>
         {blocos.length > 1 && (
-          <CampoSeletor rotulo="Preparo Da Receita" value={bloco} onChange={(e) => setBloco(Number(e.target.value))}>
+          <CampoSeletor rotulo="Preparo da Receita" value={bloco} onChange={(e) => setBloco(Number(e.target.value))}>
             {blocos.map((b, i) => (
               <option key={i} value={i}>
                 {b.nome}
@@ -234,7 +234,7 @@ function JanelaDoPreparo({ inicial, preparos, receitas, aoFechar, aoSalvar }: Pr
         <Campo rotulo="Validade (Opcional)" autoComplete="off" value={validade} onChange={(e) => setValidade(e.target.value)} />
         {inicial && (
           <dl>
-            <Dado rotulo="Saldo Em Estoque">{quantidadeComUnidade(inicial.saldo, inicial.unidade)}</Dado>
+            <Dado rotulo="Saldo em Estoque">{quantidadeComUnidade(inicial.saldo, inicial.unidade)}</Dado>
           </dl>
         )}
         <ListaDeErros erros={mensagens} />

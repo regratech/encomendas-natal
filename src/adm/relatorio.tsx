@@ -25,7 +25,7 @@ export function Relatorio() {
   const [periodo, setPeriodo] = useState(() => mesDe(relogio.agora()));
 
   if (lista.isLoading) return <Carregando />;
-  if (lista.isError) return <Alerta className="mt-8">Não Foi Possível Carregar Os Pedidos.</Alerta>;
+  if (lista.isError) return <Alerta className="mt-8">Não Foi Possível Carregar os Pedidos.</Alerta>;
 
   const invertido = periodo.de && periodo.ate && periodo.de > periodo.ate;
   const r = relatorio(lista.data ?? [], periodo.de, periodo.ate);
@@ -49,10 +49,10 @@ export function Relatorio() {
       </div>
 
       {invertido ? (
-        <Alerta>A Data Inicial Vem Antes Da Final.</Alerta>
+        <Alerta>A Data Inicial Vem Antes da Final.</Alerta>
       ) : (
         <div className="grid gap-5">
-          <section aria-label="Números Do Período" className="cartao grid grid-cols-2 gap-x-6 gap-y-5 p-5 sm:grid-cols-4">
+          <section aria-label="Números do Período" className="cartao grid grid-cols-2 gap-x-6 gap-y-5 p-5 sm:grid-cols-4">
             <Numero rotulo="Pedidos">{r.pedidos}</Numero>
             <Numero rotulo="Total Vendido" destaque>
               {formatarReais(r.totalVendido)}
@@ -62,7 +62,7 @@ export function Relatorio() {
           </section>
 
           {!r.pedidos ? (
-            <p className="cartao p-5 text-muted-foreground">Nenhum Pedido No Período.</p>
+            <p className="cartao p-5 text-muted-foreground">Nenhum Pedido no Período.</p>
           ) : (
             <>
               <section className="cartao p-5">
@@ -88,8 +88,8 @@ export function Relatorio() {
               </section>
 
               <section className="cartao p-5">
-                <h2 className="mb-3 font-titulo text-lg font-semibold">Por Situação Do Pagamento</h2>
-                <table aria-label="Por Situação Do Pagamento" className={TABELA.tabela}>
+                <h2 className="mb-3 font-titulo text-lg font-semibold">Por Situação do Pagamento</h2>
+                <table aria-label="Por Situação do Pagamento" className={TABELA.tabela}>
                   <thead>
                     <tr>
                       <th className={TABELA.cabeca}>Situação</th>
@@ -110,8 +110,8 @@ export function Relatorio() {
               </section>
 
               <section className="cartao p-5">
-                <h2 className="mb-3 font-titulo text-lg font-semibold">Por Forma De Pagamento</h2>
-                <table aria-label="Por Forma De Pagamento" className={TABELA.tabela}>
+                <h2 className="mb-3 font-titulo text-lg font-semibold">Por Forma de Pagamento</h2>
+                <table aria-label="Por Forma de Pagamento" className={TABELA.tabela}>
                   <thead>
                     <tr>
                       <th className={TABELA.cabeca}>Forma</th>

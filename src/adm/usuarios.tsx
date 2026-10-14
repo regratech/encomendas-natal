@@ -67,15 +67,15 @@ function FormularioDoMembro(props: {
           ))}
         </Seletor>
       </div>
-      <p className="-mb-1 text-[13px] text-muted-foreground">O E-mail E A Senha Abaixo São O Acesso Desta Pessoa À Tela Dela.</p>
-      <Campo rotulo="E-mail Ou Usuário" value={login} erro={erros.login} autoCapitalize="none" autoComplete="off" onChange={(e) => setLogin(e.target.value)} />
+      <p className="-mb-1 text-[13px] text-muted-foreground">O E-mail e a Senha Abaixo São o Acesso Desta Pessoa à Tela Dela.</p>
+      <Campo rotulo="E-mail ou Usuário" value={login} erro={erros.login} autoCapitalize="none" autoComplete="off" onChange={(e) => setLogin(e.target.value)} />
       <Campo
         rotulo={inicial ? 'Nova Senha' : 'Senha'}
         type="password"
         value={senha}
         erro={erros.senha}
         autoComplete="new-password"
-        placeholder={inicial ? 'Em Branco, A Senha Continua A Mesma' : `Use Pelo Menos ${MINIMO_DA_SENHA} Caracteres`}
+        placeholder={inicial ? 'Em Branco, a Senha Continua a Mesma' : `Use pelo Menos ${MINIMO_DA_SENHA} Caracteres`}
         onChange={(e) => setSenha(e.target.value)}
       />
       {erro && <Alerta className="mb-0">{erro}</Alerta>}
@@ -106,11 +106,11 @@ export function SecaoAcessosDaEquipe() {
   const lista = useUsuarios();
   const ativos = (lista.data ?? []).filter((m) => m.ativo);
   return (
-    <section aria-label="Acessos Da Equipe" className="cartao mb-6 grid max-w-lg gap-3 p-5">
-      <h2 className="font-titulo text-lg font-semibold">Acessos Da Equipe</h2>
-      <p className="text-sm text-muted-foreground">Os Responsáveis Por Cada Departamento. O Administrador Cria O E-mail E A Senha Que Dão Acesso À Tela De Cada Um.</p>
+    <section aria-label="Acessos da Equipe" className="cartao mb-6 grid max-w-lg gap-3 p-5">
+      <h2 className="font-titulo text-lg font-semibold">Acessos da Equipe</h2>
+      <p className="text-sm text-muted-foreground">Os Responsáveis por Cada Departamento. O Administrador Cria o E-mail e a Senha que Dão Acesso à Tela de Cada Um.</p>
       {lista.isError ? (
-        <Alerta className="mb-0">Não Foi Possível Carregar Os Acessos.</Alerta>
+        <Alerta className="mb-0">Não Foi Possível Carregar os Acessos.</Alerta>
       ) : (
         <dl className="grid grid-cols-2 gap-3 text-sm">
           {DEPARTAMENTOS.map((d) => (
@@ -161,15 +161,15 @@ export function Usuarios() {
   return (
     <>
       <Voltar destino="/adm/configuracoes" className="mt-8" />
-      <h1 className="mt-3 text-[26px] font-semibold leading-tight sm:text-[30px]">Acessos Da Equipe</h1>
+      <h1 className="mt-3 text-[26px] font-semibold leading-tight sm:text-[30px]">Acessos da Equipe</h1>
       <p className="mb-6 mt-1.5 max-w-2xl text-sm text-muted-foreground">
-        Os Responsáveis Por Cada Departamento. O Administrador Cria O E-mail E A Senha De Cada Pessoa, E É Com Eles Que Ela Entra Na Própria Tela.
+        Os Responsáveis por Cada Departamento. O Administrador Cria o E-mail e a Senha de Cada Pessoa, e É com Eles que Ela Entra na Própria Tela.
       </p>
       {ativar.isError && <Alerta>{mensagemDoErro(ativar.error)}</Alerta>}
       {lista.isLoading ? (
         <Carregando />
       ) : lista.isError ? (
-        <Alerta>Não Foi Possível Carregar Os Usuários.</Alerta>
+        <Alerta>Não Foi Possível Carregar os Usuários.</Alerta>
       ) : (
         <div className="grid gap-7">
           {DEPARTAMENTOS.map((d) => {
@@ -216,7 +216,7 @@ export function Usuarios() {
                           </p>
                         </div>
                         <div className="flex flex-wrap gap-2">
-                          <Button variant="outline" size="sm" aria-label={`Redefinir Senha De ${m.nome}`} onClick={() => (salvar.reset(), setAberto(m))}>
+                          <Button variant="outline" size="sm" aria-label={`Redefinir Senha de ${m.nome}`} onClick={() => (salvar.reset(), setAberto(m))}>
                             Redefinir Senha
                           </Button>
                           {m.ativo ? (
@@ -262,7 +262,7 @@ export function Usuarios() {
         <DialogContent>
           <DialogHeader className="pr-6">
             <DialogTitle>Desativar {aDesativar?.nome}?</DialogTitle>
-            <DialogDescription>A Pessoa Não Entra Mais No Sistema. Dá Para Reativar Depois.</DialogDescription>
+            <DialogDescription>A Pessoa Não Entra Mais no Sistema. Dá para Reativar Depois.</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setADesativar(null)}>

@@ -18,7 +18,7 @@ export function PassoDados(props: { valor: DadosPessoais; aoMudar(d: DadosPessoa
   return (
     <form onSubmit={continuar} noValidate className="cartao grid gap-5 p-5 sm:p-7">
       <div>
-        <p className="sobretitulo">Passo 1 De 3</p>
+        <p className="sobretitulo">Passo 1 de 3</p>
         <h2 className="mt-1 text-xl font-semibold">Seus Dados</h2>
       </div>
       <Campo rotulo="Nome Completo" autoComplete="name" value={valor.nomeCompleto} onChange={(e) => aoMudar({ ...valor, nomeCompleto: e.target.value })} erro={erros.nomeCompleto} />

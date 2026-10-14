@@ -39,9 +39,9 @@ export function resumoDoPedido(p: TarefaNoQuadro['pedido']): string {
 
 const AVISO_DO_PEDIDO: Record<Exclude<TarefaNoQuadro['pedido']['situacao'], 'em-producao'>, string> = {
   cancelado: 'Pedido Cancelado',
-  lixeira: 'O Pedido Está Na Lixeira.',
+  lixeira: 'O Pedido Está na Lixeira.',
   entregue: 'O Pedido Já Foi Entregue.',
-  'pagamento-nao-confirmado': 'O Pagamento Do Pedido Não Está Confirmado.',
+  'pagamento-nao-confirmado': 'O Pagamento do Pedido Não Está Confirmado.',
   apagado: 'O Pedido Foi Apagado.',
 };
 /** O aviso de que o pedido da tarefa saiu da produção (a tarefa não muda sozinha: quem decide é o responsável). */
@@ -73,7 +73,7 @@ const CELULA = 'border-t border-border/60 py-2 align-baseline';
  */
 export function TabelaDaConferencia({ conferencia, titulo }: { conferencia: ConferenciaDaTarefa; titulo: string }) {
   if (conferencia.aviso) return <p className="text-[13px] text-muted-foreground">{emTitulo(conferencia.aviso)}</p>;
-  if (!conferencia.linhas.length) return <p className="text-[13px] text-muted-foreground">Esta Etapa Não Usa Itens Do Estoque.</p>;
+  if (!conferencia.linhas.length) return <p className="text-[13px] text-muted-foreground">Esta Etapa Não Usa Itens do Estoque.</p>;
   return (
     <div className="overflow-x-auto">
       <table aria-label={titulo} className="w-full text-sm">
@@ -108,12 +108,12 @@ function LinhaDaTabela({ l }: { l: LinhaDaConferencia }) {
         <span className="block break-words">{l.nome}</span>
         {l.alvo === 'preparo' && !l.semEstoque && <span className="block text-[12px] text-muted-foreground">Preparo Pronto</span>}
         {l.saldo !== null && <span className="numeros block text-[12px] text-muted-foreground">Em Estoque: {quantidadeDaEtapa(l.saldo, l.unidade)}</span>}
-        {l.semEstoque && <span className="block text-[12px] text-muted-foreground">Feito Na Tarefa Desta Etapa (Sem Preparo Pronto Cadastrado)</span>}
+        {l.semEstoque && <span className="block text-[12px] text-muted-foreground">Feito na Tarefa Desta Etapa (Sem Preparo Pronto Cadastrado)</span>}
         {l.problema && <span className="block text-[12px] text-destructive">{emTitulo(l.problema, [l.nome])}</span>}
       </td>
       <td className={cn(CELULA, 'numeros whitespace-nowrap pr-3 text-right')}>{quantidadeDaEtapa(l.necessario, l.unidade)}</td>
       <td className={cn(CELULA, 'numeros whitespace-nowrap text-right font-semibold', falta || l.problema ? 'text-destructive' : 'text-muted-foreground')}>
-        {l.semEstoque ? 'Não Se Aplica' : falta ? quantidadeDaEtapa(l.falta, l.unidade) : l.problema ? 'Não Conferido' : 'Nada'}
+        {l.semEstoque ? 'Não se Aplica' : falta ? quantidadeDaEtapa(l.falta, l.unidade) : l.problema ? 'Não Conferido' : 'Nada'}
       </td>
     </tr>
   );
@@ -121,14 +121,14 @@ function LinhaDaTabela({ l }: { l: LinhaDaConferencia }) {
 
 /** O que saiu do estoque quando a tarefa começou (e o que faltou), para quem acompanha e para quem cancela. */
 export function ListaDaBaixa({ linhas }: { linhas: readonly LinhaDaBaixa[] }) {
-  if (!linhas.length) return <p className="text-[13px] text-muted-foreground">Nada Foi Baixado Do Estoque.</p>;
+  if (!linhas.length) return <p className="text-[13px] text-muted-foreground">Nada Foi Baixado do Estoque.</p>;
   return (
-    <ul aria-label="Baixa Do Estoque" className="grid text-sm">
+    <ul aria-label="Baixa do Estoque" className="grid text-sm">
       {linhas.map((l) => (
         <li key={`${l.alvo}|${l.alvoId ?? l.nome}`} className="flex flex-wrap items-baseline justify-between gap-x-3 border-t border-border/60 py-1.5 first:border-t-0">
           <span className="min-w-0 break-words">{l.nome}</span>
           <span className="numeros text-right text-[13px]">
-            {l.semEstoque ? 'Feito Na Tarefa Desta Etapa' : `Baixado: ${quantidadeDaEtapa(l.baixado, l.unidade)}`}
+            {l.semEstoque ? 'Feito na Tarefa Desta Etapa' : `Baixado: ${quantidadeDaEtapa(l.baixado, l.unidade)}`}
             {l.faltou > 1e-9 && <span className="font-semibold text-destructive"> · Faltou: {quantidadeDaEtapa(l.faltou, l.unidade)}</span>}
             {l.problema && <span className="block text-[12px] text-destructive">{emTitulo(l.problema, [l.nome])}</span>}
           </span>
@@ -142,7 +142,7 @@ export function ListaDaBaixa({ linhas }: { linhas: readonly LinhaDaBaixa[] }) {
 export function HistoricoDaTarefa({ tarefa }: { tarefa: Pick<TarefaDeProducao, 'historico' | 'etapa' | 'baixa'> }) {
   const nomes = [tarefa.etapa, ...(tarefa.baixa?.linhas ?? []).map((l) => l.nome)];
   return (
-    <ol aria-label="Histórico Da Tarefa" className="grid gap-1 text-[13px]">
+    <ol aria-label="Histórico da Tarefa" className="grid gap-1 text-[13px]">
       {tarefa.historico.map((h, i) => (
         <li key={i} className="flex flex-wrap gap-x-2">
           <span className="font-semibold">{h.acao}</span>

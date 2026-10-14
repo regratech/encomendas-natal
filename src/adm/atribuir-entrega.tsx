@@ -48,10 +48,10 @@ function Formulario({ pedido: p, aoFechar }: { pedido: Pedido; aoFechar(): void 
 
   function nova(): NovaAtribuicao | string {
     if (modalidade === '') return null;
-    if (modalidade === 'entregador') return entregadorId ? { modalidade, entregadorId } : 'Escolha O Entregador';
+    if (modalidade === 'entregador') return entregadorId ? { modalidade, entregadorId } : 'Escolha o Entregador';
     if (modalidade === 'aplicativo') {
       const nome = aplicativo === OUTRO ? outroAplicativo.trim() : aplicativo;
-      return nome ? { modalidade, aplicativo: nome, observacoes: observacoes.trim() } : 'Informe O Nome Do Aplicativo';
+      return nome ? { modalidade, aplicativo: nome, observacoes: observacoes.trim() } : 'Informe o Nome do Aplicativo';
     }
     // o veículo removido do cadastro continua no pedido se ninguém trocar
     return { modalidade, veiculoId: veiculoRemovido ? undefined : veiculoId || null };
@@ -90,24 +90,24 @@ function Formulario({ pedido: p, aoFechar }: { pedido: Pedido; aoFechar(): void 
         <div className="space-y-1.5">
           <Label htmlFor="entregador-da-entrega">Entregador</Label>
           <Seletor id="entregador-da-entrega" value={entregadorId} disabled={equipe.isLoading} onChange={(e) => (setEntregadorId(e.target.value), setErro(''))}>
-            <option value="">Escolha O Entregador</option>
+            <option value="">Escolha o Entregador</option>
             {entregadores.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.ativo ? m.nome : `${m.nome} (Desativado)`}
               </option>
             ))}
           </Seletor>
-          {equipe.isError && <p className="text-[13px] text-destructive">Não Foi Possível Carregar Os Entregadores.</p>}
+          {equipe.isError && <p className="text-[13px] text-destructive">Não Foi Possível Carregar os Entregadores.</p>}
           {equipe.data && entregadores.length === 0 && (
             <p className="text-[13px] text-muted-foreground">
-              Nenhum Entregador Cadastrado. Cadastre Em{' '}
+              Nenhum Entregador Cadastrado. Cadastre em{' '}
               <Link to="/adm/configuracoes/acessos" onClick={aoFechar} className={LINK}>
-                Configurações, Acessos Da Equipe
+                Configurações, Acessos da Equipe
               </Link>
               .
             </p>
           )}
-          <p className="text-[13px] text-muted-foreground">O Pedido Aparece No Acesso Do Entregador Escolhido.</p>
+          <p className="text-[13px] text-muted-foreground">O Pedido Aparece no Acesso do Entregador Escolhido.</p>
         </div>
       )}
 
@@ -123,15 +123,15 @@ function Formulario({ pedido: p, aoFechar }: { pedido: Pedido; aoFechar(): void 
               ))}
             </Seletor>
           </div>
-          {aplicativo === OUTRO && <Campo rotulo="Nome Do Aplicativo" value={outroAplicativo} maxLength={40} onChange={(e) => (setOutroAplicativo(e.target.value), setErro(''))} />}
+          {aplicativo === OUTRO && <Campo rotulo="Nome do Aplicativo" value={outroAplicativo} maxLength={40} onChange={(e) => (setOutroAplicativo(e.target.value), setErro(''))} />}
           <Campo
             rotulo="Observações"
             value={observacoes}
             maxLength={MAXIMO_DAS_OBSERVACOES_DA_ENTREGA}
-            placeholder="Ex.: Código De Rastreio, Nome Do Motorista"
+            placeholder="Ex.: Código de Rastreio, Nome do Motorista"
             onChange={(e) => setObservacoes(e.target.value)}
           />
-          <p className="-mt-2 text-[13px] text-muted-foreground">É Só Um Registro: O Sistema Não Chama O Aplicativo.</p>
+          <p className="-mt-2 text-[13px] text-muted-foreground">É Só um Registro: O Sistema Não Chama o Aplicativo.</p>
         </>
       )}
 
@@ -153,7 +153,7 @@ function Formulario({ pedido: p, aoFechar }: { pedido: Pedido; aoFechar(): void 
           </Seletor>
           {veiculos.data && listaDeVeiculos.length === 0 && (
             <p className="text-[13px] text-muted-foreground">
-              Nenhum Veículo Cadastrado. Cadastre Em{' '}
+              Nenhum Veículo Cadastrado. Cadastre em{' '}
               <Link to="/adm/entregas?veiculos=1" onClick={aoFechar} className={LINK}>
                 Entregas → Veículos
               </Link>
@@ -186,7 +186,7 @@ export function AtribuirEntrega({ pedido, aoFechar }: { pedido: Pedido | null; a
     <Dialog open={!!pedido} onOpenChange={(o) => !o && aoFechar()}>
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <DialogHeader className="pr-6">
-          <DialogTitle>Quem Leva A Entrega?</DialogTitle>
+          <DialogTitle>Quem Leva a Entrega?</DialogTitle>
           <DialogDescription>
             Pedido <span className="numeros">{pedido && numeroDoPedido(pedido.numero)}</span>
             {pedido && ` · ${pedido.dados.nomeCompleto}`}
@@ -210,7 +210,7 @@ export function BotaoDaAtribuicao(props: { pedido: Pedido; veiculos: Veiculo[] |
       type="button"
       draggable={false}
       disabled={desativado}
-      aria-label={`Quem Leva O Pedido ${numeroDoPedido(p.numero)}`}
+      aria-label={`Quem Leva o Pedido ${numeroDoPedido(p.numero)}`}
       title={rotulo ?? undefined}
       onClick={aoAbrir}
       className={cn(

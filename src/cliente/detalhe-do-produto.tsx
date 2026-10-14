@@ -88,7 +88,7 @@ function Galeria({ fotos, nome }: { fotos: Midia[]; nome: string }) {
         <img
           key={atual.id}
           src={enderecoDaMidia(atual)}
-          alt={`Foto ${Math.min(indice, fotos.length - 1) + 1} De ${nome}`}
+          alt={`Foto ${Math.min(indice, fotos.length - 1) + 1} de ${nome}`}
           width={800}
           height={600}
           loading="lazy"
@@ -102,7 +102,7 @@ function Galeria({ fotos, nome }: { fotos: Midia[]; nome: string }) {
             <li key={f.id} className="shrink-0">
               <button
                 type="button"
-                aria-label={`Ver Foto ${i + 1} De ${fotos.length}`}
+                aria-label={`Ver Foto ${i + 1} de ${fotos.length}`}
                 aria-pressed={i === indice}
                 onClick={() => setIndice(i)}
                 className={cn(
@@ -129,7 +129,7 @@ function VideoSobPedido({ video, nome }: { video: Midia; nome: string }) {
   return (
     <div className="aspect-video w-full overflow-hidden rounded-lg bg-foreground/90">
       {pedido ? (
-        <video controls playsInline preload="none" aria-label={`Vídeo De ${nome}`} className="h-full w-full bg-black">
+        <video controls playsInline preload="none" aria-label={`Vídeo de ${nome}`} className="h-full w-full bg-black">
           <source src={enderecoDaMidia(video)} type={video.tipo} />
         </video>
       ) : (
@@ -141,7 +141,7 @@ function VideoSobPedido({ video, nome }: { video: Midia; nome: string }) {
           <span className="grid h-12 w-12 place-items-center rounded-full bg-background/15 ring-1 ring-background/40">
             <Play className="h-5 w-5 translate-x-px" aria-hidden />
           </span>
-          <span className="text-[14px] font-semibold">Assistir Ao Vídeo</span>
+          <span className="text-[14px] font-semibold">Assistir ao Vídeo</span>
         </button>
       )}
     </div>

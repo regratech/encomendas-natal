@@ -53,7 +53,7 @@ describe('notificações gravadas pelo servidor quando o pedido muda de situaç�
       nome: 'Ana Souza',
       assunto: 'Pedido #5400: pagamento confirmado',
       tentativas: 0,
-      motivo: 'Serviço De E-mail Não Configurado',
+      motivo: 'Serviço de E-mail Não Configurado',
     });
     expect(fila[0].texto).toContain('O pagamento do seu pedido #5400 foi confirmado. O pedido entrou em preparação.');
     expect(fila[0].texto).toContain('Entrega em:\nRua A, 1');
@@ -70,8 +70,8 @@ describe('notificações gravadas pelo servidor quando o pedido muda de situaç�
     expect(fila[1].texto).toContain('Seu pedido #5400 está em transporte.');
     expect(fila[0].texto).toContain('Seu pedido #5400 foi entregue.');
     // nada é dado como enviado enquanto o serviço está desligado
-    expect(fila.every((n) => n.situacao === 'pendente' && n.tentativas === 0 && n.enviadaEm === undefined && n.motivo === 'Serviço De E-mail Não Configurado')).toBe(true);
-    expect(await repos.notificacoes.servico()).toEqual({ ligado: false, motivo: 'Serviço De E-mail Não Configurado' });
+    expect(fila.every((n) => n.situacao === 'pendente' && n.tentativas === 0 && n.enviadaEm === undefined && n.motivo === 'Serviço de E-mail Não Configurado')).toBe(true);
+    expect(await repos.notificacoes.servico()).toEqual({ ligado: false, motivo: 'Serviço de E-mail Não Configurado' });
   });
 
   it('gravar de novo, ou voltar atrás e entrar de novo na mesma situação, não cria outra', async () => {

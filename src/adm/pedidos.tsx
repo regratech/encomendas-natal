@@ -58,7 +58,7 @@ const modalidadeDoPedido = (p: Pedido): TipoDeEntrega => p.entrega?.tipo ?? 'ent
 
 const CAIXA_DE_MARCAR = 'h-5 w-5 shrink-0 cursor-pointer rounded border-input accent-[hsl(var(--primary))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
-const NOME_DO_CAMPO: Record<CampoDeSituacao, string> = { situacaoDoPagamento: 'Situação Do Pagamento', situacaoDaEntrega: 'Situação Da Entrega' };
+const NOME_DO_CAMPO: Record<CampoDeSituacao, string> = { situacaoDoPagamento: 'Situação do Pagamento', situacaoDaEntrega: 'Situação da Entrega' };
 
 /** As colunas da lista no computador (a mesma grade no cabeçalho e em cada linha). */
 const COLUNAS = 'lg:grid-cols-[auto_4.5rem_minmax(0,1.5fr)_minmax(0,1.1fr)_6.5rem_minmax(0,11.5rem)_minmax(0,8.5rem)_auto]';
@@ -123,17 +123,17 @@ export function Pedidos() {
 
   return (
     <>
-      <Cabecalho titulo="Todos Os Pedidos" />
+      <Cabecalho titulo="Todos os Pedidos" />
       {permissao !== 'granted' && permissao !== 'indisponivel' && (
         <Button variant="outline" size="sm" className="mb-4" onClick={ativar}>
           <Bell aria-hidden />
-          Ativar Aviso De Novo Pedido
+          Ativar Aviso de Novo Pedido
         </Button>
       )}
       {lista.isLoading ? (
         <Carregando />
       ) : lista.isError ? (
-        <Alerta>Não Foi Possível Carregar Os Pedidos.</Alerta>
+        <Alerta>Não Foi Possível Carregar os Pedidos.</Alerta>
       ) : !todos.length ? (
         <p className="cartao p-5">Nenhum Pedido Ainda.</p>
       ) : (
@@ -152,7 +152,7 @@ export function Pedidos() {
             <div className="space-y-1">
               <Label htmlFor={`${idFiltros}-pagamento`}>Pagamento</Label>
               <Seletor id={`${idFiltros}-pagamento`} value={pagamento} onChange={(e) => filtrar('pagamento', e.target.value && noEndereco(e.target.value))}>
-                <option value="">Todos Os Pagamentos</option>
+                <option value="">Todos os Pagamentos</option>
                 {SITUACOES_DO_PAGAMENTO.map((s) => (
                   <option key={s} value={s}>
                     {emTitulo(s)}
@@ -163,7 +163,7 @@ export function Pedidos() {
             <div className="space-y-1">
               <Label htmlFor={`${idFiltros}-entrega`}>Entrega</Label>
               <Seletor id={`${idFiltros}-entrega`} value={entrega} onChange={(e) => filtrar('entrega', e.target.value && noEndereco(e.target.value))}>
-                <option value="">Todas As Situações Da Entrega</option>
+                <option value="">Todas as Situações da Entrega</option>
                 {SITUACOES_DA_ENTREGA.map((s) => (
                   <option key={s} value={s}>
                     {emTitulo(s)}
@@ -174,7 +174,7 @@ export function Pedidos() {
             <div className="space-y-1">
               <Label htmlFor={`${idFiltros}-modalidade`}>Modalidade</Label>
               <Seletor id={`${idFiltros}-modalidade`} value={modalidade} onChange={(e) => filtrar('modalidade', e.target.value)}>
-                <option value="">Entrega E Retirada</option>
+                <option value="">Entrega e Retirada</option>
                 {MODALIDADES.map((m) => (
                   <option key={m} value={m}>
                     {NOME_DO_TIPO[m]}
@@ -185,7 +185,7 @@ export function Pedidos() {
           </div>
 
           {!daVez.length ? (
-            <p className="cartao p-5 text-muted-foreground">{filtrando ? 'Nenhum Pedido Com Estes Filtros.' : aba === 'Lixeira' ? 'A Lixeira Está Vazia.' : aba === 'Cancelados' ? 'Nenhum Pedido Cancelado.' : 'Nenhum Pedido Aqui.'}</p>
+            <p className="cartao p-5 text-muted-foreground">{filtrando ? 'Nenhum Pedido com Estes Filtros.' : aba === 'Lixeira' ? 'A Lixeira Está Vazia.' : aba === 'Cancelados' ? 'Nenhum Pedido Cancelado.' : 'Nenhum Pedido Aqui.'}</p>
           ) : aba === 'Lixeira' ? (
             <Lixeira pedidos={daVez} />
           ) : (
@@ -199,7 +199,7 @@ export function Pedidos() {
                     checked={todosMarcados}
                     onChange={(e) => setMarcados(e.target.checked ? new Set(daVez.map((p) => p.id)) : new Set())}
                   />
-                  Selecionar Todos Os Visíveis
+                  Selecionar Todos os Visíveis
                 </label>
                 <p role="status" className="numeros text-[13px] text-muted-foreground">
                   {selecionados.length === 0 ? 'Nenhum Selecionado' : selecionados.length === 1 ? '1 Selecionado' : `${selecionados.length} Selecionados`}
@@ -224,7 +224,7 @@ export function Pedidos() {
                   <span>Entrega</span>
                   <span className="w-[4.25rem]" />
                 </div>
-                <ul aria-label="Lista De Pedidos" className="divide-y divide-border/70">
+                <ul aria-label="Lista de Pedidos" className="divide-y divide-border/70">
                   {daVez.map((p) => (
                     <LinhaDoPedido key={p.id} pedido={p} marcado={marcados.has(p.id)} aoMarcar={(sim) => marcar(p.id, sim)} />
                   ))}
@@ -326,8 +326,8 @@ function JanelaDoLote({ campo, pedidos: selecionados, aoFechar, aoAplicar }: { c
 
   function textoDaLinha(r: ResultadoDaMudanca): string {
     if (!r.alterado) return `${resultados ? 'Não Alterado' : 'Não Será Alterado'}: ${emTitulo(r.motivo ?? '')}`;
-    const mudanca = `De ${emTitulo(r.de ?? '')} Para ${emTitulo(r.para ?? '')}`;
-    const tambem = r.entregaTambem ? `. A Entrega Passa Para ${emTitulo(r.entregaTambem)}` : '';
+    const mudanca = emTitulo(`De ${r.de ?? ''} para ${r.para ?? ''}`);
+    const tambem = r.entregaTambem ? emTitulo(`. A entrega passa para ${r.entregaTambem}`) : '';
     return `${resultados ? 'Alterado: ' : ''}${mudanca}${tambem}`;
   }
 
@@ -335,11 +335,11 @@ function JanelaDoLote({ campo, pedidos: selecionados, aoFechar, aoAplicar }: { c
     <Dialog open onOpenChange={(aberta) => !aberta && !aplicar.isPending && aoFechar()}>
       <DialogContent className="max-h-[calc(100dvh-2rem)] max-w-lg overflow-y-auto">
         <DialogHeader className="pr-6">
-          <DialogTitle>{resultados ? 'Resultado Da Mudança' : `Mudar ${nomeDoCampo}`}</DialogTitle>
+          <DialogTitle>{resultados ? 'Resultado da Mudança' : `Mudar ${nomeDoCampo}`}</DialogTitle>
           <DialogDescription>
             {resultados
               ? `${contagem(mudam, 'Pedido Alterado', 'Pedidos Alterados')} · ${contagem(ficam, 'Não Alterado', 'Não Alterados')}`
-              : `${contagem(doLote.length, 'Pedido Selecionado', 'Pedidos Selecionados')}. Só A ${nomeDoCampo} Muda.`}
+              : `${contagem(doLote.length, 'Pedido Selecionado', 'Pedidos Selecionados')}. Só a ${nomeDoCampo} Muda.`}
           </DialogDescription>
         </DialogHeader>
 
@@ -347,7 +347,7 @@ function JanelaDoLote({ campo, pedidos: selecionados, aoFechar, aoAplicar }: { c
           <div className="space-y-1.5">
             <Label htmlFor={idValor}>Nova {nomeDoCampo}</Label>
             <Seletor id={idValor} value={valor} disabled={aplicar.isPending} onChange={(e) => setValor(e.target.value)}>
-              <option value="">Escolha Uma Opção</option>
+              <option value="">Escolha uma Opção</option>
               {opcoes.map((o) => (
                 <option key={o} value={o}>
                   {emTitulo(o)}
@@ -363,10 +363,10 @@ function JanelaDoLote({ campo, pedidos: selecionados, aoFechar, aoAplicar }: { c
           </p>
         )}
         {!resultados && campo === 'situacaoDaEntrega' && valor === 'Em transporte' && mudam > 0 && (
-          <p className="text-[13px] text-muted-foreground">O Veículo De Cada Pedido Pode Ser Escolhido Depois, Em Entregas.</p>
+          <p className="text-[13px] text-muted-foreground">O Veículo de Cada Pedido Pode Ser Escolhido Depois, em Entregas.</p>
         )}
 
-        <ul aria-label={resultados ? 'Resultado Por Pedido' : 'Pedidos Selecionados'} className="grid max-h-[40vh] gap-2 overflow-y-auto text-sm">
+        <ul aria-label={resultados ? 'Resultado por Pedido' : 'Pedidos Selecionados'} className="grid max-h-[40vh] gap-2 overflow-y-auto text-sm">
           {(valor || resultados ? linhas : doLote.map((p): ResultadoDaMudanca => ({ id: p.id, numero: p.numero, cliente: p.dados.nomeCompleto, alterado: true }))).map((r) => (
             <li key={r.id} className={cn('rounded-md border border-border/70 px-3 py-2', (valor || resultados) && !r.alterado && 'bg-muted/60')}>
               <p className="flex items-baseline gap-2">
@@ -407,7 +407,7 @@ function Lixeira({ pedidos }: { pedidos: Pedido[] }) {
   return (
     <>
       {(restaurar.isError || apagar.isError) && <Alerta>Não Foi Possível Salvar.</Alerta>}
-      <ul aria-label="Pedidos Na Lixeira" className="cartao divide-y divide-border/70 overflow-hidden text-sm">
+      <ul aria-label="Pedidos na Lixeira" className="cartao divide-y divide-border/70 overflow-hidden text-sm">
         {pedidos.map((p) => (
           <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3 py-2.5">
             <Link
@@ -419,7 +419,7 @@ function Lixeira({ pedidos }: { pedidos: Pedido[] }) {
                 <span className="min-w-0 truncate">{p.dados.nomeCompleto}</span>
                 <span className="numeros font-semibold">{formatarReais(p.total)}</span>
               </span>
-              <span className="numeros text-[12px] text-muted-foreground">Excluído Em {dataCurta(p.excluidoEm!)}</span>
+              <span className="numeros text-[12px] text-muted-foreground">Excluído em {dataCurta(p.excluidoEm!)}</span>
             </Link>
             <span className="ml-auto flex shrink-0 gap-2">
               <Button variant="outline" size="sm" disabled={ocupado} onClick={() => restaurar.mutate(p)}>
@@ -428,7 +428,7 @@ function Lixeira({ pedidos }: { pedidos: Pedido[] }) {
               </Button>
               <Button variant="ghost" size="sm" className="text-destructive hover:bg-destructive/10 hover:text-destructive" disabled={ocupado} onClick={() => setAApagar(p)}>
                 <Trash2 aria-hidden />
-                Apagar De Vez
+                Apagar de Vez
               </Button>
             </span>
           </li>
@@ -438,10 +438,10 @@ function Lixeira({ pedidos }: { pedidos: Pedido[] }) {
       <Dialog open={!!aApagar} onOpenChange={(aberta) => !aberta && setAApagar(null)}>
         <DialogContent>
           <DialogHeader className="pr-6">
-            <DialogTitle>Apagar O Pedido {aApagar ? numeroDoPedido(aApagar.numero) : ''} Para Sempre?</DialogTitle>
-            <DialogDescription>O Pedido E O Comprovante Somem E Não Dá Para Desfazer.</DialogDescription>
+            <DialogTitle>Apagar o Pedido {aApagar ? numeroDoPedido(aApagar.numero) : ''} para Sempre?</DialogTitle>
+            <DialogDescription>O Pedido e o Comprovante Somem e Não Dá para Desfazer.</DialogDescription>
           </DialogHeader>
-          {apagar.isError && <Alerta className="mb-0">Não Foi Possível Apagar. Tente De Novo.</Alerta>}
+          {apagar.isError && <Alerta className="mb-0">Não Foi Possível Apagar. Tente de Novo.</Alerta>}
           <DialogFooter>
             <Button variant="outline" onClick={() => setAApagar(null)}>
               Cancelar
@@ -454,7 +454,7 @@ function Lixeira({ pedidos }: { pedidos: Pedido[] }) {
                 apagar.mutate(aApagar, { onSuccess: () => setAApagar(null) });
               }}
             >
-              Apagar De Vez
+              Apagar de Vez
             </Button>
           </DialogFooter>
         </DialogContent>

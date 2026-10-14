@@ -13,7 +13,7 @@ import { FormularioEmbalagem, JanelaDaEmbalagem } from './formulario-embalagem';
 
 /** Mensagem em português para quando o salvamento da embalagem falha. */
 export function mensagemDoErro(erro: unknown): string {
-  return erro instanceof ErroDeAcesso ? emTitulo(erro.message) : 'Não Foi Possível Salvar A Embalagem.';
+  return erro instanceof ErroDeAcesso ? emTitulo(erro.message) : 'Não Foi Possível Salvar a Embalagem.';
 }
 
 /**

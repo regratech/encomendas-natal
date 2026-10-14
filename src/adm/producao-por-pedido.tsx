@@ -51,7 +51,7 @@ export function ProducaoPorPedido() {
 
   const consultas = [pedidos, produtos, receitas, tarefas];
   if (consultas.some((c) => c.isLoading)) return <Carregando />;
-  if (consultas.some((c) => c.isError)) return <Alerta className="mt-2">Não Foi Possível Carregar Os Pedidos Da Produção.</Alerta>;
+  if (consultas.some((c) => c.isError)) return <Alerta className="mt-2">Não Foi Possível Carregar os Pedidos da Produção.</Alerta>;
 
   // o pedido cancelado sai da produção, mas continua aqui enquanto tiver tarefa em curso (com a marca), para ela ser resolvida
   const comTarefaEmCurso = (p: Pedido) => !!p.cancelamento && !p.excluidoEm && (tarefas.data ?? []).some((t) => t.pedidoId === p.id && tarefaAberta(t));
@@ -63,9 +63,9 @@ export function ProducaoPorPedido() {
     <>
       {aviso && <AvisoDeSucesso>{aviso}</AvisoDeSucesso>}
       {!emProducao.length ? (
-        <Vazio>Nenhum Pedido Para Produzir.</Vazio>
+        <Vazio>Nenhum Pedido para Produzir.</Vazio>
       ) : (
-        <ul aria-label="Pedidos Em Produção" className="grid gap-3">
+        <ul aria-label="Pedidos em Produção" className="grid gap-3">
           {emProducao.map((p) => {
             const itens = composicao(p);
             const doPedido = itens.flatMap((i) => i.tarefas);
@@ -94,7 +94,7 @@ export function ProducaoPorPedido() {
                       </span>
                     ))}
                     <span className="numeros mt-1 block text-[13px] font-semibold">{resumoDasTarefas(doPedido)}</span>
-                    {semTarefa > 0 && doPedido.length > 0 && <span className="block text-[13px] text-muted-foreground">Ainda Há Etapas Sem Tarefa.</span>}
+                    {semTarefa > 0 && doPedido.length > 0 && <span className="block text-[13px] text-muted-foreground">Ainda Há Etapas sem Tarefa.</span>}
                   </span>
                   <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
                 </button>
@@ -112,10 +112,10 @@ function JanelaDoPedido({ pedido, itens, aoFechar, aoAvisar }: { pedido: Pedido;
   return (
     <Janela titulo={rotuloDoPedido(pedido.numero)} aoFechar={aoFechar} larga>
       <div className="grid gap-5 px-4 py-4 sm:px-6">
-        {pedido.cancelamento && <Alerta className="mb-0">Pedido Cancelado. As Tarefas Em Curso Ficam Paradas; O Que Já Saiu Do Estoque Só Volta Pelo Cancelamento Da Tarefa.</Alerta>}
+        {pedido.cancelamento && <Alerta className="mb-0">Pedido Cancelado. As Tarefas em Curso Ficam Paradas; o que Já Saiu do Estoque Só Volta pelo Cancelamento da Tarefa.</Alerta>}
         {pedido.observacoes && (
           <p className="rounded-md border border-border bg-muted/70 px-3 py-2 text-sm">
-            <span className="sobretitulo block">Observações Do Cliente</span>
+            <span className="sobretitulo block">Observações do Cliente</span>
             <span className="break-words">{pedido.observacoes}</span>
           </p>
         )}
@@ -146,7 +146,7 @@ function ItemDoPedido({ pedido, item, aoAvisar }: { pedido: Pedido; item: ItemDa
     onSuccess: async (criadas, liberar) => {
       await invalidarTarefas(consultas);
       setEscolha({});
-      const texto = `${criadas.length} ${criadas.length === 1 ? 'Tarefa Criada' : 'Tarefas Criadas'}${liberar ? ' E Liberada' + (criadas.length === 1 ? '' : 's') + ' Para A Cozinha' : ''}.`;
+      const texto = `${criadas.length} ${criadas.length === 1 ? 'Tarefa Criada' : 'Tarefas Criadas'}${liberar ? ' e Liberada' + (criadas.length === 1 ? '' : 's') + ' para a Cozinha' : ''}.`;
       setFeito(texto);
       aoAvisar(texto);
     },
@@ -164,7 +164,7 @@ function ItemDoPedido({ pedido, item, aoAvisar }: { pedido: Pedido; item: ItemDa
       <h3 className="break-words font-titulo text-lg font-semibold">{item.nome}</h3>
       <p className="numeros text-[13px] text-muted-foreground">{item.unidades > 0 ? rotuloDasUnidades(item.unidades) : `${item.pessoas} Pessoas`}</p>
       {/* REGRA PENDENTE: como converter pedidos antigos por pessoa em produção. */}
-      {item.unidades === 0 && <p className="mt-2 text-[13px] text-muted-foreground">Pedido Antigo Por Pessoa: Fica Fora Das Tarefas.</p>}
+      {item.unidades === 0 && <p className="mt-2 text-[13px] text-muted-foreground">Pedido Antigo por Pessoa: Fica Fora das Tarefas.</p>}
       {item.semConta && item.unidades > 0 && <p className="mt-2 text-[13px] text-muted-foreground">{emTitulo(MENSAGEM_SEM_CONTA[item.semConta])}</p>}
 
       {item.unidades > 0 && (
@@ -178,7 +178,7 @@ function ItemDoPedido({ pedido, item, aoAvisar }: { pedido: Pedido; item: ItemDa
                     {e.principal && !item.semConta && <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">Montagem</span>}
                   </p>
                   <p className="numeros text-[13px] text-muted-foreground">
-                    Por Unidade: {quantidadeDaEtapa(e.quantidadePorUnidade, e.unidade)} · Em Tarefas: {e.emTarefas} De {item.unidades}
+                    Por Unidade: {quantidadeDaEtapa(e.quantidadePorUnidade, e.unidade)} · Em Tarefas: {e.emTarefas} de {item.unidades}
                   </p>
                 </div>
                 {cancelado ? null : e.restantes > 0 ? (
@@ -194,7 +194,7 @@ function ItemDoPedido({ pedido, item, aoAvisar }: { pedido: Pedido; item: ItemDa
                     />
                   </div>
                 ) : (
-                  <p className="text-[13px] font-semibold text-muted-foreground">Todas Em Tarefas</p>
+                  <p className="text-[13px] font-semibold text-muted-foreground">Todas em Tarefas</p>
                 )}
               </li>
             ))}
@@ -203,21 +203,21 @@ function ItemDoPedido({ pedido, item, aoAvisar }: { pedido: Pedido; item: ItemDa
             <div className="mt-1 flex flex-wrap items-center gap-2 border-t border-border/60 pt-3">
               <Button variant="ghost" size="sm" disabled={ocupado} onClick={() => setEscolha(Object.fromEntries(item.etapas.map((e) => [e.bloco, e.restantes])))}>
                 <ListChecks aria-hidden />
-                Escolher Tudo O Que Resta
+                Escolher Tudo o que Resta
               </Button>
               <span className="flex-1" />
               <Button variant="outline" size="sm" disabled={ocupado || !escolhidas.length} onClick={() => planejar.mutate(false)}>
                 Criar Tarefas
               </Button>
               <Button size="sm" disabled={ocupado || !escolhidas.length} onClick={() => planejar.mutate(true)}>
-                Criar E Liberar Para A Cozinha
+                Criar e Liberar para a Cozinha
               </Button>
             </div>
           )}
         </>
       )}
-      {planejar.isError && <Alerta className="mb-0 mt-3">{mensagemDaRegra(planejar.error, 'Não Foi Possível Criar As Tarefas.', nomes)}</Alerta>}
-      {mudar.isError && <Alerta className="mb-0 mt-3">{mensagemDaRegra(mudar.error, 'Não Foi Possível Mudar A Tarefa.', nomes)}</Alerta>}
+      {planejar.isError && <Alerta className="mb-0 mt-3">{mensagemDaRegra(planejar.error, 'Não Foi Possível Criar as Tarefas.', nomes)}</Alerta>}
+      {mudar.isError && <Alerta className="mb-0 mt-3">{mensagemDaRegra(mudar.error, 'Não Foi Possível Mudar a Tarefa.', nomes)}</Alerta>}
       {feito && !planejar.isError && (
         <p role="status" className="mt-3 text-sm font-medium text-success">
           {feito}
@@ -244,20 +244,20 @@ function ItemDoPedido({ pedido, item, aoAvisar }: { pedido: Pedido; item: ItemDa
                 </p>
                 {faltas.length > 0 && (
                   <Alerta tipo="aviso" className="mb-0 mt-2">
-                    <span className="font-semibold">Falta No Estoque: </span>
+                    <span className="font-semibold">Falta no Estoque: </span>
                     {faltas.map((l) => emTitulo(textoDaFalta(l), nomesDaTarefa(t))).join('; ')}.
-                    {preparos.length > 0 && <span className="mt-1 block">Preparo Pronto Insuficiente: Planeje A Produção Da Etapa Dele Neste Ou Em Outro Pedido.</span>}
+                    {preparos.length > 0 && <span className="mt-1 block">Preparo Pronto Insuficiente: Planeje a Produção da Etapa Dele Neste ou em Outro Pedido.</span>}
                   </Alerta>
                 )}
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {t.estado === 'Planejada' && !paradaPeloCancelamento(t) && (
                     <Button size="sm" disabled={ocupado} aria-label={`Liberar: ${t.etapa}`} onClick={() => mudar.mutate({ id: t.id, acao: 'liberar' })}>
-                      Liberar Para A Cozinha
+                      Liberar para a Cozinha
                     </Button>
                   )}
                   {t.estado === 'Liberada' && (
-                    <Button variant="outline" size="sm" disabled={ocupado} aria-label={`Voltar A Planejada: ${t.etapa}`} onClick={() => mudar.mutate({ id: t.id, acao: 'recolher' })}>
-                      Voltar A Planejada
+                    <Button variant="outline" size="sm" disabled={ocupado} aria-label={`Voltar a Planejada: ${t.etapa}`} onClick={() => mudar.mutate({ id: t.id, acao: 'recolher' })}>
+                      Voltar a Planejada
                     </Button>
                   )}
                   {(t.estado === 'Planejada' || t.estado === 'Liberada') && (
@@ -267,7 +267,7 @@ function ItemDoPedido({ pedido, item, aoAvisar }: { pedido: Pedido; item: ItemDa
                   )}
                   {t.estado === 'Em Andamento' && (
                     <Button asChild variant="ghost" size="sm">
-                      <Link to={AREAS.cozinha}>Acompanhar Na Cozinha</Link>
+                      <Link to={AREAS.cozinha}>Acompanhar na Cozinha</Link>
                     </Button>
                   )}
                 </div>

@@ -30,7 +30,7 @@ async function criarPedido(repos: Repositorios, formaDePagamento: FormaDePagamen
   });
 }
 
-describe('ADM: Todos Os Pedidos no celular (360 px)', () => {
+describe('ADM: Todos os Pedidos no celular (360 px)', () => {
   it('cada pedido é um cartão pequeno que cabe na tela: sem tabela nem rolagem lateral; número, cliente, total, data, situações e ação, nessa ordem', async () => {
     const u = userEvent.setup();
     const repos = criarRepositoriosLocais(localStorage);
@@ -38,7 +38,7 @@ describe('ADM: Todos Os Pedidos no celular (360 px)', () => {
     renderizarApp('/adm/pedidos', { repositorios: repos });
     await entrarNoAdm(u);
 
-    const lista = await screen.findByRole('list', { name: 'Lista De Pedidos' });
+    const lista = await screen.findByRole('list', { name: 'Lista de Pedidos' });
     // nada rola para o lado nem tem largura mínima fixa: no celular o cartão encolhe e o conteúdo desce de linha
     for (let el: HTMLElement | null = lista; el; el = el.parentElement) expect(el.className).not.toMatch(/overflow-x-(auto|scroll)|min-w-\[\d/);
     expect(screen.queryByRole('table')).toBeNull();
@@ -68,7 +68,7 @@ describe('ADM: Todos Os Pedidos no celular (360 px)', () => {
     await criarPedido(repos, 'pix', 'Ana');
     renderizarApp('/adm/pedidos', { repositorios: repos });
     await entrarNoAdm(u);
-    const lista = await screen.findByRole('list', { name: 'Lista De Pedidos' });
+    const lista = await screen.findByRole('list', { name: 'Lista de Pedidos' });
     const cabecalho = lista.previousElementSibling!;
     expect(cabecalho).toHaveAttribute('aria-hidden');
     expect(cabecalho).toHaveClass('hidden', 'lg:grid');
@@ -102,7 +102,7 @@ describe('pagamento "A combinar (WhatsApp)" no ADM', () => {
     cleanup();
 
     renderizarApp('/adm/relatorio', { repositorios: repos });
-    const porForma = await screen.findByRole('table', { name: 'Por Forma De Pagamento' });
+    const porForma = await screen.findByRole('table', { name: 'Por Forma de Pagamento' });
     const celulas = (nome: string) => [...within(porForma).getByText(nome).closest('tr')!.querySelectorAll('td')].map((c) => c.textContent?.replace(/\s/g, ' '));
     expect(celulas('PIX')).toEqual(['PIX', '1', 'R$ 164,40']);
     expect(celulas('A Combinar (WhatsApp)')).toEqual(['A Combinar (WhatsApp)', '1', 'R$ 164,40']);

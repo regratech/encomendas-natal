@@ -39,11 +39,11 @@ export interface FormularioDoRecebimento {
 
 export const RECEBIMENTO_VAZIO: FormularioDoRecebimento = { periodo: '', de: '', ate: '', outraPessoa: false, nome: '', contato: '' };
 
-export const MENSAGEM_ESCOLHA_O_HORARIO = 'Escolha O Horário Para Receber O Pedido';
-export const MENSAGEM_HORA_INVALIDA = 'Informe O Horário No Formato 13:00';
-export const MENSAGEM_FIM_ANTES_DO_INICIO = 'O Horário Final Precisa Ser Depois Do Inicial';
-export const MENSAGEM_NOME_DE_QUEM_RECEBE = 'Informe O Nome De Quem Vai Receber';
-export const MENSAGEM_CONTATO_DE_QUEM_RECEBE = 'Contato Com DDD';
+export const MENSAGEM_ESCOLHA_O_HORARIO = 'Escolha o Horário para Receber o Pedido';
+export const MENSAGEM_HORA_INVALIDA = 'Informe o Horário no Formato 13:00';
+export const MENSAGEM_FIM_ANTES_DO_INICIO = 'O Horário Final Precisa Ser Depois do Inicial';
+export const MENSAGEM_NOME_DE_QUEM_RECEBE = 'Informe o Nome de Quem Vai Receber';
+export const MENSAGEM_CONTATO_DE_QUEM_RECEBE = 'Contato com DDD';
 
 /** Funciona enquanto a pessoa digita: "1300" vira "13:00". */
 export function mascararHora(v: string): string {
@@ -102,6 +102,6 @@ export function responsavelDoFormulario(f: FormularioDoRecebimento): Responsavel
 
 /** "Manhã", "Tarde", "Horário Comercial" ou "Das 13:00 Às 15:00". */
 export function rotuloDoHorario(h: HorarioParaReceber): string {
-  if (h.periodo === 'personalizado') return h.de && h.ate ? `Das ${h.de} Às ${h.ate}` : 'Horário Personalizado';
+  if (h.periodo === 'personalizado') return h.de && h.ate ? `Das ${h.de} às ${h.ate}` : 'Horário Personalizado';
   return NOME_DO_PERIODO[h.periodo] ?? '';
 }

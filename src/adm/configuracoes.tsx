@@ -54,8 +54,8 @@ export function Configuracoes() {
     const whatsappRuim = whatsapp !== '' && linkDoWhatsApp(whatsapp, '') === null;
     // O CEP também pode ficar vazio; preenchido, tem 8 números.
     const cepRuim = retirada.cep.trim() !== '' && retirada.cep.replace(/\D/g, '').length !== 8;
-    setErro(whatsappRuim ? 'WhatsApp Com DDD' : undefined);
-    setErroDoCep(cepRuim ? 'CEP Com 8 Números' : undefined);
+    setErro(whatsappRuim ? 'WhatsApp com DDD' : undefined);
+    setErroDoCep(cepRuim ? 'CEP com 8 Números' : undefined);
     if (whatsappRuim || cepRuim) return;
     salvar.mutate();
   }
@@ -78,7 +78,7 @@ export function Configuracoes() {
             }}
           />
           <Campo
-            rotulo="WhatsApp Para Contato"
+            rotulo="WhatsApp para Contato"
             type="tel"
             inputMode="tel"
             value={whatsapp}
@@ -89,8 +89,8 @@ export function Configuracoes() {
             erro={erro}
           />
           <fieldset className="grid gap-4">
-            <legend className="sobretitulo mb-1">Endereço De Retirada</legend>
-            <p className="text-[13px] text-muted-foreground">Vazio: Sem Retirada No Local.</p>
+            <legend className="sobretitulo mb-1">Endereço de Retirada</legend>
+            <p className="text-[13px] text-muted-foreground">Vazio: Sem Retirada no Local.</p>
             <CamposDoEndereco
               valor={retirada}
               aoMudar={(novo) => {

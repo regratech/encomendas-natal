@@ -97,9 +97,9 @@ function JanelaDeIngredientes({
         </span>
         Ingredientes Necessários
       </h3>
-      {p.ingredientes.semReceita.length > 0 && <Alerta tipo="aviso">Sem Receita: Fica Fora Da Lista De Compras.</Alerta>}
+      {p.ingredientes.semReceita.length > 0 && <Alerta tipo="aviso">Sem Receita: Fica Fora da Lista de Compras.</Alerta>}
       {/* REGRA PENDENTE: como converter pedidos antigos por pessoa em produção. */}
-      {p.pessoas > 0 && <p className="mb-1 text-[13px] text-muted-foreground">Pedidos Antigos Por Pessoa Ficam Fora Da Lista De Compras.</p>}
+      {p.pessoas > 0 && <p className="mb-1 text-[13px] text-muted-foreground">Pedidos Antigos por Pessoa Ficam Fora da Lista de Compras.</p>}
       {p.ingredientes.linhas.length > 0 && (
         <>
           <table aria-label={`Ingredientes Necessários: ${p.nome}`} className={TABELA.tabela}>
@@ -124,7 +124,7 @@ function JanelaDeIngredientes({
                         aria-label={`Falta: ${l.nome}`}
                         checked={marcada}
                         disabled={ocupado || (e === 'Comprado' && marcada)}
-                        title={e === 'Comprado' && marcada ? 'Comprado: Desfaça Na Lista De Compras' : undefined}
+                        title={e === 'Comprado' && marcada ? 'Comprado: Desfaça na Lista de Compras' : undefined}
                         onChange={() => (marcada ? aoDesmarcar([l]) : aoMarcar([l]))}
                       />
                     </td>
@@ -143,7 +143,7 @@ function JanelaDeIngredientes({
               {situacao.foraDaLista.length > 0 && (
                 <Button variant="ghost" size="sm" disabled={ocupado} onClick={() => aoMarcar(situacao.foraDaLista)}>
                   <ListChecks aria-hidden />
-                  Marcar Todos Como Faltando
+                  Marcar Todos como Faltando
                 </Button>
               )}
               {situacao.emFalta.length > 0 && (
@@ -233,7 +233,7 @@ function TotalPorProduto() {
   }, [chaveDoCrescer, mudar.isPending]);
 
   if (carregando) return <Carregando />;
-  if (consultasDaPagina.some((c) => c.isError)) return <Alerta className="mt-8">Não Foi Possível Carregar A Produção.</Alerta>;
+  if (consultasDaPagina.some((c) => c.isError)) return <Alerta className="mt-8">Não Foi Possível Carregar a Produção.</Alerta>;
 
   /**
    * Desmarcar tira só a origem deste produto (o que já foi comprado fica). Numa marca antiga (a geral, valendo para
@@ -266,10 +266,10 @@ function TotalPorProduto() {
   return (
     <>
       {mudar.isError && <Alerta className="print:hidden">Não Foi Possível Salvar.</Alerta>}
-      <p className="mb-3 text-[13px] text-muted-foreground">Entram Na Produção Os Pedidos Com Pagamento Confirmado.</p>
+      <p className="mb-3 text-[13px] text-muted-foreground">Entram na Produção os Pedidos com Pagamento Confirmado.</p>
 
       {!producao.length ? (
-        <p className="cartao p-5 text-muted-foreground">Nenhum Pedido Para Produzir.</p>
+        <p className="cartao p-5 text-muted-foreground">Nenhum Pedido para Produzir.</p>
       ) : (
         <section className="cartao p-5" aria-labelledby="titulo-produtos">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
@@ -279,7 +279,7 @@ function TotalPorProduto() {
             <Button asChild variant="ghost" size="sm" className="print:hidden">
               <Link to="/adm/compras">
                 <ShoppingCart aria-hidden />
-                Ver Lista De Compras
+                Ver Lista de Compras
               </Link>
             </Button>
           </div>
@@ -304,7 +304,7 @@ function TotalPorProduto() {
                     {marcados > 0 && (
                       <span className="numeros inline-flex shrink-0 items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-accent-foreground">
                         <ShoppingCart className="h-3 w-3" aria-hidden />
-                        {marcados} Em Falta
+                        {marcados} em Falta
                       </span>
                     )}
                     <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground print:hidden" aria-hidden />
@@ -322,10 +322,10 @@ function TotalPorProduto() {
                 <p className="numeros text-[13px] text-muted-foreground">
                   {rotuloDasQuantidades(p)} · {p.pedidos === 1 ? '1 Pedido' : `${p.pedidos} Pedidos`}
                 </p>
-                {p.ingredientes.semReceita.length > 0 && <p className="mt-1 text-[13px]">Sem Receita: Fica Fora Da Lista De Compras.</p>}
-                {p.pessoas > 0 && <p className="mt-1 text-[13px]">Pedidos Antigos Por Pessoa Ficam Fora Da Lista De Compras.</p>}
+                {p.ingredientes.semReceita.length > 0 && <p className="mt-1 text-[13px]">Sem Receita: Fica Fora da Lista de Compras.</p>}
+                {p.pessoas > 0 && <p className="mt-1 text-[13px]">Pedidos Antigos por Pessoa Ficam Fora da Lista de Compras.</p>}
                 {p.ingredientes.linhas.length > 0 && (
-                  <table aria-label={`Ingredientes De ${p.nome}`} className={`${TABELA.tabela} mt-1`}>
+                  <table aria-label={`Ingredientes de ${p.nome}`} className={`${TABELA.tabela} mt-1`}>
                     <tbody>
                       {p.ingredientes.linhas.map((l) => (
                         <tr key={`${l.nome}|${l.unidade}`}>
@@ -381,7 +381,7 @@ function TotalPorProduto() {
 }
 
 const VISOES = [
-  { id: 'produtos', nome: 'Total Por Produto' },
+  { id: 'produtos', nome: 'Total por Produto' },
   { id: 'pedidos', nome: 'Por Pedido' },
 ] as const;
 
@@ -396,7 +396,7 @@ export function Producao() {
   return (
     <>
       <Cabecalho
-        titulo="Ordem De Produção"
+        titulo="Ordem de Produção"
         acao={
           <Button variant="ghost" className="print:hidden" onClick={() => window.print()}>
             <Printer aria-hidden />
@@ -405,7 +405,7 @@ export function Producao() {
         }
       />
       <div className="mb-4 print:hidden">
-        <Visoes rotulo="Visão Da Produção" opcoes={VISOES} valor={visao} aoMudar={(v) => setBusca(v === 'pedidos' ? { visao: 'pedidos' } : {}, { replace: true })} />
+        <Visoes rotulo="Visão da Produção" opcoes={VISOES} valor={visao} aoMudar={(v) => setBusca(v === 'pedidos' ? { visao: 'pedidos' } : {}, { replace: true })} />
       </div>
       {visao === 'pedidos' ? <ProducaoPorPedido /> : <TotalPorProduto />}
     </>

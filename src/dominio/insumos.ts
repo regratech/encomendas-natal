@@ -87,6 +87,7 @@ export const ALERTAS = ['atingir', 'abaixo'] as const;
 export type AlertaQuando = (typeof ALERTAS)[number];
 
 /** Os insumos que nasceram dos ingredientes das receitas da planilha e não estão na planilha de insumos ficam neste grupo. */
+// padrão-dos-textos: manter (é o valor guardado nos insumos; na tela ele passa por `rotuloDaCategoria`)
 export const CATEGORIA_DAS_RECEITAS = 'Itens Das Receitas';
 
 /** De onde veio um preço de base (pesquisa de mercado): mostrado, discreto, no detalhe do item. */

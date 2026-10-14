@@ -167,15 +167,15 @@ export function JanelaDoProduto({ produto: guardado, embalagens, aoFechar }: { p
             <LinhaEditavel campo="pesoUnitario" rascunho={r} />
             <Linha rotulo="Total">{numeroBR(qtdeTotal * p.pesoUnitario, 0)} g</Linha>
             <Linha rotulo="FC">1</Linha>
-            <Linha rotulo="Peso Da Receita">{numeroBR(p.pesoReceita, 0)} g</Linha>
-            <Linha rotulo="Rendimento Por Pessoas">{numeroBR(l.rendimento, 1)}</Linha>
+            <Linha rotulo="Peso da Receita">{numeroBR(p.pesoReceita, 0)} g</Linha>
+            <Linha rotulo="Rendimento por Pessoas">{numeroBR(l.rendimento, 1)}</Linha>
           </Secao>
 
-          <Secao titulo="Custo E Margem" icone={Calculator}>
+          <Secao titulo="Custo e Margem" icone={Calculator}>
             <Linha
               rotulo={
                 <>
-                  Custo <span className="ml-1 rounded-sm bg-accent px-1.5 py-0.5 text-[11px] font-semibold text-accent-foreground">{p.origemDoCusto === 'receita' ? 'Da Receita' : 'Da Planilha'}</span>
+                  Custo <span className="ml-1 rounded-sm bg-accent px-1.5 py-0.5 text-[11px] font-semibold text-accent-foreground">{p.origemDoCusto === 'receita' ? 'da Receita' : 'da Planilha'}</span>
                 </>
               }
             >
@@ -183,11 +183,11 @@ export function JanelaDoProduto({ produto: guardado, embalagens, aoFechar }: { p
             </Linha>
             <Linha rotulo="Mark Up">{l.markup === null ? '—' : numeroBR(l.markup, 2, 2)}</Linha>
             <LinhaEditavel campo="percentualVenda" rascunho={r} />
-            <Linha rotulo="Lucro Por Item">{formatarReais(l.lucro)}</Linha>
+            <Linha rotulo="Lucro por Item">{formatarReais(l.lucro)}</Linha>
           </Secao>
 
           <Secao titulo="Venda" icone={Tag}>
-            <Linha rotulo="Custo Sem Embalagem">{formatarReais(l.custoSemEmbalagem)}</Linha>
+            <Linha rotulo="Custo sem Embalagem">{formatarReais(l.custoSemEmbalagem)}</Linha>
             <tr className={ESTILO.linha}>
               <th scope="row" className={ESTILO.rotulo}>
                 <RotuloEditavel para={idDaEmbalagem}>Embalagem</RotuloEditavel>
@@ -206,8 +206,8 @@ export function JanelaDoProduto({ produto: guardado, embalagens, aoFechar }: { p
             <Linha rotulo="Valor Total Unitário" total>
               {formatarReais(l.valorTotalUnitario)}
             </Linha>
-            <Linha rotulo={`Valor Por Pessoa (PAX ${PAX_BASE_DA_PLANILHA})`}>{formatarReais(l.valorPorPessoa)}</Linha>
-            <Linha rotulo="Valor Sugerido De Venda">{formatarReais(l.valorSugerido)}</Linha>
+            <Linha rotulo={`Valor por Pessoa (PAX ${PAX_BASE_DA_PLANILHA})`}>{formatarReais(l.valorPorPessoa)}</Linha>
+            <Linha rotulo="Valor Sugerido de Venda">{formatarReais(l.valorSugerido)}</Linha>
           </Secao>
             </>
           )}

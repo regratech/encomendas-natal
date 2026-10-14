@@ -42,7 +42,7 @@ export function ContatoDoResponsavelPeloBuffet() {
     const digitos = telefone.replace(/\D/g, '').length;
     // os dois vazios é permitido (não configurado); preenchido, precisa do nome e do telefone com DDD
     const vazio = !nome.trim() && digitos === 0;
-    const novos = vazio ? {} : { nome: nome.trim() ? undefined : 'Informe O Nome', telefone: digitos === 10 || digitos === 11 ? undefined : 'Telefone Com DDD' };
+    const novos = vazio ? {} : { nome: nome.trim() ? undefined : 'Informe o Nome', telefone: digitos === 10 || digitos === 11 ? undefined : 'Telefone com DDD' };
     setErros(novos);
     if (novos.nome || novos.telefone) return;
     salvar.mutate();
@@ -52,13 +52,13 @@ export function ContatoDoResponsavelPeloBuffet() {
     <form onSubmit={enviar} noValidate aria-labelledby="titulo-contato-do-buffet" className="cartao mt-6 grid max-w-lg gap-4 p-5">
       <div>
         <h2 id="titulo-contato-do-buffet" className="sobretitulo">
-          Contato Do Responsável Pelo Buffet
+          Contato do Responsável pelo Buffet
         </h2>
-        <p className="mt-1 text-[13px] text-muted-foreground">O Entregador Vê Este Contato Para Chamar Quando Não Encontra O Cliente.</p>
+        <p className="mt-1 text-[13px] text-muted-foreground">O Entregador Vê Este Contato para Chamar quando Não Encontra o Cliente.</p>
       </div>
-      {atual.isError && <Alerta className="mb-0">Não Foi Possível Carregar O Contato.</Alerta>}
+      {atual.isError && <Alerta className="mb-0">Não Foi Possível Carregar o Contato.</Alerta>}
       <Campo
-        rotulo="Nome Do Responsável"
+        rotulo="Nome do Responsável"
         value={nome}
         erro={erros.nome}
         disabled={atual.isLoading}
@@ -68,7 +68,7 @@ export function ContatoDoResponsavelPeloBuffet() {
         }}
       />
       <Campo
-        rotulo="Telefone Do Responsável"
+        rotulo="Telefone do Responsável"
         type="tel"
         inputMode="tel"
         className="numeros"

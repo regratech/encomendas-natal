@@ -36,14 +36,14 @@ import { JanelaDoItem, JanelaDoNovoInsumo, reais, ROTULO_DO_PRECO, rotuloDaCateg
 /** Quantos itens a lista desenha de cada vez: com quase dois mil insumos, a tela nunca monta todos. */
 export const ITENS_POR_PAGINA = 50;
 /** O aviso fixo da tela: o sistema só traz uma base de preços. */
-export const AVISO_DOS_PRECOS = 'Os Preços São Uma Base. Ajuste O Valor De Cada Insumo Conforme A Sua Região.';
+export const AVISO_DOS_PRECOS = 'Os Preços São uma Base. Ajuste o Valor de Cada Insumo Conforme a Sua Região.';
 
 const SITUACOES: readonly SituacaoDoEstoque[] = ['Normal', 'Baixo', 'Zerado'];
 const PRECOS: readonly SituacaoDoPreco[] = ['sem', 'base', 'ajustado'];
 /** As sete colunas, na ordem da tabela modelo da dona, com o nome curto que cabe numa linha. */
-export const COLUNAS = ['Código', 'Descrição', 'Unidade', 'Preço De Compra', 'FC', 'Rendimento', 'Custo Líquido'] as const;
+export const COLUNAS = ['Código', 'Descrição', 'Unidade', 'Preço de Compra', 'FC', 'Rendimento', 'Custo Líquido'] as const;
 /** O que cada nome curto quer dizer (aparece ao passar o mouse no cabeçalho). */
-const NOME_INTEIRO: Partial<Record<(typeof COLUNAS)[number], string>> = { 'Preço De Compra': 'Preço De Compra Por Unidade (R$)', FC: 'Fator De Correção', Rendimento: 'Rendimento (%)' };
+const NOME_INTEIRO: Partial<Record<(typeof COLUNAS)[number], string>> = { 'Preço de Compra': 'Preço de Compra por Unidade (R$)', FC: 'Fator de Correção', Rendimento: 'Rendimento (%)' };
 /** A largura de cada coluna na tabela; a Descrição fica com o que sobra. */
 const LARGURA = ['md:w-[5.75rem]', '', 'md:w-[5rem]', 'md:w-[7.25rem]', 'md:w-[3.75rem]', 'md:w-[5.5rem]', 'md:w-[6.25rem]'] as const;
 
@@ -135,7 +135,7 @@ export function Insumos() {
         <span>{AVISO_DOS_PRECOS}</span>
       </p>
       {aviso && <AvisoDeSucesso>{aviso}</AvisoDeSucesso>}
-      {lista.isError && <Alerta>Não Foi Possível Carregar Os Insumos.</Alerta>}
+      {lista.isError && <Alerta>Não Foi Possível Carregar os Insumos.</Alerta>}
       {lista.isLoading && <Carregando />}
       {lista.data && (
         <>
@@ -148,8 +148,8 @@ export function Insumos() {
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fraca" aria-hidden />
               <Input
                 type="search"
-                aria-label="Buscar Por Nome Ou Código"
-                placeholder="Buscar Por Nome Ou Código"
+                aria-label="Buscar por Nome ou Código"
+                placeholder="Buscar por Nome ou Código"
                 className="h-10 pl-9"
                 value={busca}
                 onChange={(e) => filtrar(() => setBusca(e.target.value))}
@@ -158,7 +158,7 @@ export function Insumos() {
             {/* nas telas menores, as categorias são uma lista de escolha (no computador largo, a lista ao lado) */}
             <div className="col-span-2 xl:hidden md:w-[13rem] md:shrink-0">
               <Seletor compacto aria-label="Categoria" value={categoria === null ? '' : `:${categoria}`} onChange={(e) => escolherCategoria(e.target.value === '' ? null : e.target.value.slice(1))}>
-                <option value="">Todas As Categorias ({numeroBR(insumos.length, 0)})</option>
+                <option value="">Todas as Categorias ({numeroBR(insumos.length, 0)})</option>
                 {grupos.map((g) => (
                   <option key={g.chave} value={`:${g.chave}`}>
                     {rotuloDaCategoria(g.nome)} ({numeroBR(g.quantidade, 0)})
@@ -169,7 +169,7 @@ export function Insumos() {
             {grupoAtual && grupoAtual.subcategorias.length > 0 && (
               <div className="col-span-2 md:w-[11rem] md:shrink-0">
                 <Seletor compacto aria-label="Subcategoria" value={subcategoria} onChange={(e) => filtrar(() => setSubcategoria(e.target.value))}>
-                  <option value="">Todas As Subcategorias</option>
+                  <option value="">Todas as Subcategorias</option>
                   {grupoAtual.subcategorias.map((s) => (
                     <option key={s.chave} value={s.chave}>
                       {rotuloDaCategoria(s.nome)} ({s.quantidade})
@@ -180,7 +180,7 @@ export function Insumos() {
             )}
             <div className="md:w-[9.5rem] md:shrink-0">
               <Seletor compacto aria-label="Preço" value={preco} onChange={(e) => filtrar(() => setPreco(e.target.value as SituacaoDoPreco | ''))}>
-                <option value="">Todos Os Preços</option>
+                <option value="">Todos os Preços</option>
                 {PRECOS.map((p) => (
                   <option key={p} value={p}>
                     {ROTULO_DO_PRECO[p]}
@@ -189,8 +189,8 @@ export function Insumos() {
               </Seletor>
             </div>
             <div className="md:w-[9.5rem] md:shrink-0">
-              <Seletor compacto aria-label="Situação Do Estoque" value={situacao} onChange={(e) => filtrar(() => setSituacao(e.target.value as SituacaoDoEstoque | ''))}>
-                <option value="">Todo O Estoque</option>
+              <Seletor compacto aria-label="Situação do Estoque" value={situacao} onChange={(e) => filtrar(() => setSituacao(e.target.value as SituacaoDoEstoque | ''))}>
+                <option value="">Todo o Estoque</option>
                 {SITUACOES.map((s) => (
                   <option key={s} value={s}>
                     Estoque {s}
@@ -233,7 +233,7 @@ export function Insumos() {
 
             <div className="min-w-0">
               <p aria-label="Contagem" className="numeros mb-2 text-[12px] text-fraca">
-                {numeroBR(insumos.length, 0)} {insumos.length === 1 ? 'Item' : 'Itens'}, {numeroBR(semPreco, 0)} Sem Preço
+                {numeroBR(insumos.length, 0)} {insumos.length === 1 ? 'Item' : 'Itens'}, {numeroBR(semPreco, 0)} sem Preço
                 {comFiltro && `. Mostrando ${numeroBR(visiveis.length, 0)}`}
               </p>
               {!insumos.length ? (
@@ -276,7 +276,7 @@ export function Insumos() {
                   {paginas > 1 && (
                     <nav aria-label="Páginas" className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
                       <p className="numeros text-[12.5px] text-muted-foreground">
-                        Mostrando {numeroBR((atual - 1) * ITENS_POR_PAGINA + 1, 0)} A {numeroBR((atual - 1) * ITENS_POR_PAGINA + daPagina.length, 0)} De {numeroBR(visiveis.length, 0)}
+                        Mostrando {numeroBR((atual - 1) * ITENS_POR_PAGINA + 1, 0)} A {numeroBR((atual - 1) * ITENS_POR_PAGINA + daPagina.length, 0)} de {numeroBR(visiveis.length, 0)}
                       </p>
                       <div className="flex items-center gap-2">
                         <Button variant="outline" size="sm" disabled={atual <= 1} onClick={() => setPagina(atual - 1)}>
@@ -284,7 +284,7 @@ export function Insumos() {
                           Anterior
                         </Button>
                         <p className="numeros min-w-[7.5rem] text-center text-[13px] font-medium">
-                          Página {atual} De {paginas}
+                          Página {atual} de {paginas}
                         </p>
                         <Button variant="outline" size="sm" disabled={atual >= paginas} onClick={() => setPagina(atual + 1)}>
                           Próxima
@@ -400,7 +400,7 @@ function LinhaDoInsumo({ insumo: i, abrir }: { insumo: Insumo; abrir(janela: Abe
         .replace(/\.(?=\d{3}(\D|$))/g, '')
         .trim(),
     );
-    if (numero === null || numero < 0) return setGravacao({ estado: 'erro', mensagem: 'Informe Um Preço Válido, Como 6,98.' });
+    if (numero === null || numero < 0) return setGravacao({ estado: 'erro', mensagem: 'Informe um Preço Válido, como 6,98.' });
     salvar.mutate(dadosComPrecoDeCompra(i, numero));
   }
   function aoTeclar(e: KeyboardEvent<HTMLInputElement>) {
@@ -450,17 +450,17 @@ function LinhaDoInsumo({ insumo: i, abrir }: { insumo: Insumo; abrir(janela: Abe
         <div className="relative">
           {/* o preço de base é só um ponto discreto dentro do campo (o nome inteiro fica para o leitor de tela e no mouse) */}
           {situacao === 'base' && (
-            <span data-preco-de-base title="Preço De Base" className="pointer-events-none absolute left-2 top-1/2 h-1.5 w-1.5 -translate-y-1/2 rounded-full bg-primary">
-              <span className="sr-only">Preço De Base</span>
+            <span data-preco-de-base title="Preço de Base" className="pointer-events-none absolute left-2 top-1/2 h-1.5 w-1.5 -translate-y-1/2 rounded-full bg-primary">
+              <span className="sr-only">Preço de Base</span>
             </span>
           )}
           <Input
             inputMode="decimal"
             autoComplete="off"
-            aria-label={`Preço De Compra Por Unidade: ${i.nome}`}
+            aria-label={`Preço de Compra por Unidade: ${i.nome}`}
             aria-invalid={gravacao.estado === 'erro' ? true : undefined}
             placeholder="Sem Preço"
-            title={situacao === 'base' ? 'Preço De Base' : undefined}
+            title={situacao === 'base' ? 'Preço de Base' : undefined}
             className={cn('numeros h-8 px-2 text-right text-[13px]', situacao === 'base' && 'pl-5', gravacao.estado === 'salvo' && 'pr-6')}
             value={texto}
             onChange={(e) => {

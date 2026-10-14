@@ -85,13 +85,13 @@ export function FormularioEmbalagem({ inicial, produtos, aoSalvar, aoCancelar, e
     e.target.value = ''; // permite escolher o mesmo arquivo de novo
     if (!arquivo) return;
     setErroImagem('');
-    if (!TIPOS_DA_IMAGEM.includes(arquivo.type)) return setErroImagem('Envie Uma Imagem JPG, PNG Ou WEBP');
-    if (arquivo.size > TAMANHO_MAXIMO_DA_IMAGEM) return setErroImagem('Imagem Maior Que 1 MB');
+    if (!TIPOS_DA_IMAGEM.includes(arquivo.type)) return setErroImagem('Envie uma Imagem JPG, PNG ou WEBP');
+    if (arquivo.size > TAMANHO_MAXIMO_DA_IMAGEM) return setErroImagem('Imagem Maior que 1 MB');
     setLendoImagem(true);
     try {
       setImagem(await lerComoDataUrl(arquivo));
     } catch {
-      setErroImagem('Não Foi Possível Ler A Imagem.');
+      setErroImagem('Não Foi Possível Ler a Imagem.');
     } finally {
       setLendoImagem(false);
     }
@@ -101,8 +101,8 @@ export function FormularioEmbalagem({ inicial, produtos, aoSalvar, aoCancelar, e
     ev.preventDefault();
     const valor = lerCusto(custo);
     const novos = {
-      nome: nome.trim() ? undefined : 'Informe O Nome',
-      custo: valor === null ? 'Informe O Custo, Por Exemplo 12,50' : undefined,
+      nome: nome.trim() ? undefined : 'Informe o Nome',
+      custo: valor === null ? 'Informe o Custo, por Exemplo 12,50' : undefined,
     };
     setErros(novos);
     if (novos.nome || valor === null) return;
@@ -141,12 +141,12 @@ export function FormularioEmbalagem({ inicial, produtos, aoSalvar, aoCancelar, e
           <option key={f.id} value={f.nome} />
         ))}
       </datalist>
-      <Campo rotulo="Tamanho (Opcional)" placeholder="Ex.: 25 cm Ou 20 x 20 x 8 cm" value={tamanho} onChange={(e) => setTamanho(e.target.value)} />
+      <Campo rotulo="Tamanho (Opcional)" placeholder="Ex.: 25 cm ou 20 x 20 x 8 cm" value={tamanho} onChange={(e) => setTamanho(e.target.value)} />
       <Campo rotulo="Descrição (Opcional)" value={descricao} onChange={(e) => setDescricao(e.target.value)} />
       <div className="grid gap-2">
         <p className="sobretitulo">Imagem</p>
         <div className="flex flex-wrap items-center gap-3">
-          {imagem && <img src={imagem} alt="Prévia Da Imagem" className="h-20 w-20 shrink-0 rounded-md border border-border/80 object-cover" />}
+          {imagem && <img src={imagem} alt="Prévia da Imagem" className="h-20 w-20 shrink-0 rounded-md border border-border/80 object-cover" />}
           <input id={idImagem} type="file" accept={TIPOS_DA_IMAGEM.join(',')} className="peer sr-only" onChange={escolherImagem} />
           <label
             htmlFor={idImagem}
@@ -172,7 +172,7 @@ export function FormularioEmbalagem({ inicial, produtos, aoSalvar, aoCancelar, e
       </div>
       {produtos && (
         <fieldset className="grid gap-3">
-          <legend className="sobretitulo mb-2">Usar Nos Produtos</legend>
+          <legend className="sobretitulo mb-2">Usar nos Produtos</legend>
           <div className="grid gap-3 rounded-md border border-border/80 p-3">
             {grupos.map((g) => (
               <fieldset key={g.categoria} className="grid gap-1">

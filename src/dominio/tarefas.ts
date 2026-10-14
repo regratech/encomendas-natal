@@ -150,7 +150,7 @@ export function preparoDaEtapa<T extends Pick<Preparo, 'receitaId' | 'blocoDaRec
 /** O que aconteceu com a tarefa, em ordem (o histórico que a tela mostra). */
 export interface EventoDaTarefa {
   em: string;
-  acao: 'Criada' | 'Liberada' | 'Voltou A Planejada' | 'Atribuída' | 'Sem Responsável' | 'Iniciada' | 'Concluída' | 'Cancelada';
+  acao: 'Criada' | 'Liberada' | 'Voltou a Planejada' | 'Atribuída' | 'Sem Responsável' | 'Iniciada' | 'Concluída' | 'Cancelada';
   responsavel?: string;
   /** Texto fixo do sistema (o que aconteceu com o estoque). */
   detalhe?: string;
