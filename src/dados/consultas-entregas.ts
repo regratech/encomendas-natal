@@ -8,6 +8,12 @@ export function useUsuarios() {
   return useQuery({ queryKey: ['usuarios'], queryFn: () => r.usuarios.listar() });
 }
 
+/** Os entregadores do cadastro (Entregas › Entregadores), com as contas de entregador de antes dele. */
+export function useEntregadores() {
+  const r = useRepositorios();
+  return useQuery({ queryKey: ['entregadores'], queryFn: () => r.entregadores.listar() });
+}
+
 /** O contato do responsável pelo buffet (Configurações); `null` = não configurado. */
 export function useContatoDoBuffet() {
   const r = useRepositorios();

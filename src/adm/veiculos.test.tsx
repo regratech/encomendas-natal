@@ -54,7 +54,10 @@ describe('ADM: Veículos dentro de Entregas', () => {
     const janela = await screen.findByRole('dialog', { name: 'Novo Veículo' });
     await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
     expect(within(janela).getByText('Informe o Nome ou Modelo.')).toBeInTheDocument();
+    expect(within(janela).getByText('Escolha Moto ou Carro.')).toBeInTheDocument();
     await u.type(within(janela).getByLabelText('Nome ou Modelo'), 'Fiorino branca');
+    expect(within(within(janela).getByLabelText('Tipo')).getAllByRole('option').map((o) => o.textContent)).toEqual(['Escolha Moto ou Carro', 'Moto', 'Carro']);
+    await u.selectOptions(within(janela).getByLabelText('Tipo'), 'Carro');
     await u.type(within(janela).getByLabelText('Placa'), 'abc1d23');
     expect(within(janela).getByLabelText('Placa')).toHaveValue('ABC1D23');
     await u.type(within(janela).getByLabelText('Motorista'), 'João');
@@ -64,7 +67,7 @@ describe('ADM: Veículos dentro de Entregas', () => {
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Novo Veículo' })).not.toBeInTheDocument());
     expect(await within(screen.getByRole('dialog', { name: 'Veículos' })).findByText('Fiorino branca')).toBeInTheDocument();
     let gravados = await repos.veiculos.listar();
-    expect(gravados).toMatchObject([{ nome: 'Fiorino branca', placa: 'ABC1D23', motorista: 'João', whatsappMotorista: '(11) 91234-5678' }]);
+    expect(gravados).toMatchObject([{ nome: 'Fiorino branca', tipo: 'carro', placa: 'ABC1D23', motorista: 'João', whatsappMotorista: '(11) 91234-5678' }]);
 
     await u.click(screen.getByRole('button', { name: 'Editar Fiorino branca' }));
     const edicao = await screen.findByRole('dialog', { name: 'Editar Veículo' });

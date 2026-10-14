@@ -1,33 +1,39 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Car, Pencil, Phone, Trash2, UserRound } from 'lucide-react';
+import { Bike, Car, Pencil, Phone, Trash2, UserRound } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Campo } from '@/componentes/campo';
 import { Alerta, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/componentes/ui/dialog';
+import { Label } from '@/componentes/ui/label';
+import { Seletor } from '@/componentes/ui/seletor';
 import { useVeiculos } from '@/dados/consultas';
 import { useRepositorios } from '@/dados/contexto';
 import { mascararTelefone } from '@/dominio/contas';
+import { NOME_DO_TIPO_DE_VEICULO, TIPOS_DE_VEICULO, type TipoDeVeiculo } from '@/dominio/entregadores';
 import { normalizarPlaca, type Veiculo } from '@/dominio/veiculos';
 
 function FormularioVeiculo({ inicial, aoSalvar, aoCancelar, salvando }: { inicial?: Veiculo; aoSalvar(v: Veiculo): void; aoCancelar(): void; salvando: boolean }) {
   const [nome, setNome] = useState(inicial?.nome ?? '');
+  const [tipo, setTipo] = useState<TipoDeVeiculo | ''>(inicial?.tipo ?? '');
   const [placa, setPlaca] = useState(inicial?.placa ?? '');
   const [motorista, setMotorista] = useState(inicial?.motorista ?? '');
   const [whatsapp, setWhatsapp] = useState(inicial?.whatsappMotorista ?? '');
-  const [erros, setErros] = useState<{ nome?: string; whatsapp?: string }>({});
+  const [erros, setErros] = useState<{ nome?: string; tipo?: string; whatsapp?: string }>({});
 
   function enviar(e: FormEvent) {
     e.preventDefault();
     const digitos = whatsapp.replace(/\D/g, '').length;
     const novos = {
       nome: nome.trim() ? undefined : 'Informe o Nome ou Modelo.',
+      tipo: tipo ? undefined : 'Escolha Moto ou Carro.',
       whatsapp: digitos === 0 || digitos >= 10 ? undefined : 'WhatsApp Incompleto.',
     };
     setErros(novos);
-    if (novos.nome || novos.whatsapp) return;
+    if (novos.nome || novos.tipo || novos.whatsapp) return;
     aoSalvar({
       id: inicial?.id ?? globalThis.crypto.randomUUID(),
+      ...(tipo && { tipo }),
       nome: nome.trim(),
       placa: normalizarPlaca(placa),
       motorista: motorista.trim(),
@@ -38,6 +44,18 @@ function FormularioVeiculo({ inicial, aoSalvar, aoCancelar, salvando }: { inicia
   return (
     <form onSubmit={enviar} noValidate className="grid gap-4">
       <Campo rotulo="Nome ou Modelo" value={nome} erro={erros.nome} placeholder="Ex.: Fiorino Branca" onChange={(e) => setNome(e.target.value)} />
+      <div className="space-y-1.5">
+        <Label htmlFor="tipo-do-veiculo">Tipo</Label>
+        <Seletor id="tipo-do-veiculo" value={tipo} aria-invalid={erros.tipo ? true : undefined} onChange={(e) => setTipo(e.target.value as TipoDeVeiculo | '')}>
+          <option value="">Escolha Moto ou Carro</option>
+          {TIPOS_DE_VEICULO.map((t) => (
+            <option key={t} value={t}>
+              {NOME_DO_TIPO_DE_VEICULO[t]}
+            </option>
+          ))}
+        </Seletor>
+        {erros.tipo && <p className="text-[13px] text-destructive">{erros.tipo}</p>}
+      </div>
       <Campo rotulo="Placa" value={placa} className="numeros uppercase" placeholder="ABC1D23" onChange={(e) => setPlaca(normalizarPlaca(e.target.value))} />
       <Campo rotulo="Motorista" value={motorista} onChange={(e) => setMotorista(e.target.value)} />
       <Campo
@@ -100,10 +118,13 @@ function Veiculos() {
           {lista.data.map((v) => (
             <li key={v.id} className="cartao flex items-start gap-4 p-4">
               <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-accent/60 text-primary-forte">
-                <Car className="h-5 w-5" aria-hidden />
+                {v.tipo === 'moto' ? <Bike className="h-5 w-5" aria-hidden /> : <Car className="h-5 w-5" aria-hidden />}
               </span>
               <div className="min-w-0 flex-1 text-sm">
-                <p className="font-semibold">{v.nome}</p>
+                <p className="font-semibold">
+                  <span>{v.nome}</span>
+                  {v.tipo && <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">{NOME_DO_TIPO_DE_VEICULO[v.tipo]}</span>}
+                </p>
                 {v.placa && <p className="numeros mt-0.5 w-fit rounded-sm border border-border/80 px-1.5 text-[12px] font-semibold tracking-wider">{v.placa}</p>}
                 {v.motorista && (
                   <p className="mt-1.5 flex items-center gap-1.5 text-muted-foreground">

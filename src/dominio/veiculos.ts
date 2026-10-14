@@ -1,6 +1,10 @@
+import type { TipoDeVeiculo } from './entregadores';
+
 /** Veículo da entrega, com o motorista que costuma levá-lo. */
 export interface Veiculo {
   id: string;
+  /** Moto ou carro (os cadastrados antes do tipo não têm: servem para os dois). */
+  tipo?: TipoDeVeiculo;
   /** Nome ou modelo (ex.: "Fiorino branca"). */
   nome: string;
   /** Em maiúsculas. */
@@ -14,6 +18,9 @@ export interface Veiculo {
 export function normalizarPlaca(v: string): string {
   return v.replace(/\s/g, '').toUpperCase().slice(0, 8);
 }
+
+/** Os veículos que servem para o tipo escolhido (os sem tipo servem para qualquer um); sem tipo, todos. */
+export const veiculosDoTipo = (veiculos: readonly Veiculo[], tipo: TipoDeVeiculo | undefined) => (tipo ? veiculos.filter((v) => !v.tipo || v.tipo === tipo) : [...veiculos]);
 
 /** "Fiorino · ABC1D23" (ou só o nome, sem placa). */
 export function rotuloDoVeiculo(v: Pick<Veiculo, 'nome' | 'placa'>): string {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { criarApp } from '../../server/app';
 import { criarArmazenamento } from '../../server/armazenamento';
-import { MENSAGEM_ENTREGA_DE_OUTRO } from '@/dominio/atribuicao';
+import { atribuicaoLida, MENSAGEM_ENTREGA_DE_OUTRO, rotuloDaAtribuicao } from '@/dominio/atribuicao';
 import { MENSAGEM_CONTA_DESATIVADA, MENSAGEM_LOGIN_OU_SENHA, MENSAGEM_SEM_ACESSO_AS_ENTREGAS, type PerfilDaEquipe } from '@/dominio/usuarios';
 import type { NovoPedido, SituacaoDoPagamento } from '@/dominio/pedidos';
 import { criarRepositoriosRemotos, type Buscar } from './remotos';
@@ -208,30 +208,35 @@ describe('acesso do entregador (pela API do servidor)', () => {
 });
 
 describe('atribuição da entrega (pela API do servidor)', () => {
-  it('guarda cada modalidade: entregador particular, aplicativo (nome e observações), carro e moto do buffet (com o veículo do cadastro)', async () => {
+  it('só duas modalidades: Entregador Particular (com o tipo de veículo e, se quiser, um veículo do cadastro desse tipo) e Serviço de Entrega (nome e observações)', async () => {
     const { repos, joao, deNinguem } = await cenario();
-    await repos.veiculos.salvar({ id: 'v1', nome: 'Fiorino', placa: 'ABC1D23', motorista: 'Pedro', whatsappMotorista: '' });
+    await repos.veiculos.salvar({ id: 'v1', tipo: 'moto', nome: 'CG 160', placa: 'ABC1D23', motorista: 'Pedro', whatsappMotorista: '' });
+    await repos.veiculos.salvar({ id: 'v2', tipo: 'carro', nome: 'Fiorino', placa: 'XYZ9K88', motorista: '', whatsappMotorista: '' });
+    await repos.veiculos.salvar({ id: 'v-velho', nome: 'Kombi', placa: '', motorista: '', whatsappMotorista: '' });
     const guardada = async () => (await repos.pedidos.obter(deNinguem.id))!;
 
     await repos.pedidos.atribuirEntrega(deNinguem.id, { modalidade: 'aplicativo', aplicativo: ' uber ', observacoes: '  Código  ABC123, Motorista Zé ' });
     expect(await guardada()).toMatchObject({ atribuicao: { modalidade: 'aplicativo', aplicativo: 'Uber', observacoes: 'Código ABC123, Motorista Zé' } });
     await repos.pedidos.atribuirEntrega(deNinguem.id, { modalidade: 'aplicativo', aplicativo: 'Lalamove' });
     expect((await guardada()).atribuicao).toEqual({ modalidade: 'aplicativo', aplicativo: 'Lalamove' });
-    // aplicativo não dá acesso a ninguém
+    // serviço de entrega não dá acesso a ninguém
     expect((await repos.entregador.painel(joao.id)).entregas.map((e) => e.id)).not.toContain(deNinguem.id);
 
-    await repos.pedidos.atribuirEntrega(deNinguem.id, { modalidade: 'carro', veiculoId: 'v1' });
-    expect(await guardada()).toMatchObject({ atribuicao: { modalidade: 'carro' }, veiculoId: 'v1' });
-    // trocar para moto sem falar do veículo deixa o que já estava; `null` tira
-    await repos.pedidos.atribuirEntrega(deNinguem.id, { modalidade: 'moto' });
-    expect(await guardada()).toMatchObject({ atribuicao: { modalidade: 'moto' }, veiculoId: 'v1' });
-    await repos.pedidos.atribuirEntrega(deNinguem.id, { modalidade: 'moto', veiculoId: null });
+    await repos.pedidos.atribuirEntrega(deNinguem.id, { modalidade: 'entregador', entregadorId: joao.id, tipoDeVeiculo: 'moto', veiculoId: 'v1' });
+    expect(await guardada()).toMatchObject({ atribuicao: { modalidade: 'entregador', entregadorId: joao.id, tipoDeVeiculo: 'moto' }, veiculoId: 'v1' });
+    expect((await repos.entregador.painel(joao.id)).entregas.map((e) => e.id)).toContain(deNinguem.id);
+    // trocar o tipo sem falar do veículo deixa o que já estava; `null` tira; o veículo sem tipo serve para os dois
+    await repos.pedidos.atribuirEntrega(deNinguem.id, { modalidade: 'entregador', entregadorId: joao.id, tipoDeVeiculo: 'moto' });
+    expect((await guardada()).veiculoId).toBe('v1');
+    await repos.pedidos.atribuirEntrega(deNinguem.id, { modalidade: 'entregador', entregadorId: joao.id, tipoDeVeiculo: 'carro', veiculoId: null });
     expect((await guardada()).veiculoId).toBeUndefined();
+    await repos.pedidos.atribuirEntrega(deNinguem.id, { modalidade: 'entregador', entregadorId: joao.id, tipoDeVeiculo: 'carro', veiculoId: 'v-velho' });
+    expect((await guardada()).veiculoId).toBe('v-velho');
+    // o veículo de outro tipo é recusado
+    await expect(repos.pedidos.atribuirEntrega(deNinguem.id, { modalidade: 'entregador', entregadorId: joao.id, tipoDeVeiculo: 'carro', veiculoId: 'v1' })).rejects.toThrow('O Veículo Não É do Tipo Escolhido.');
 
-    // entregador particular não guarda veículo
-    await repos.pedidos.atribuirEntrega(deNinguem.id, { modalidade: 'carro', veiculoId: 'v1' });
-    await repos.pedidos.atribuirEntrega(deNinguem.id, { modalidade: 'entregador', entregadorId: joao.id });
-    expect((await guardada()).atribuicao).toEqual({ modalidade: 'entregador', entregadorId: joao.id });
+    // o serviço de entrega não guarda veículo
+    await repos.pedidos.atribuirEntrega(deNinguem.id, { modalidade: 'aplicativo', aplicativo: '99' });
     expect((await guardada()).veiculoId).toBeUndefined();
 
     await repos.pedidos.atribuirEntrega(deNinguem.id, null);
@@ -241,23 +246,26 @@ describe('atribuição da entrega (pela API do servidor)', () => {
     expect((await guardada()).comprovante?.conteudo).toBe(COMPROVANTE_DE_TESTE.conteudo);
   });
 
-  it('recusa o que não existe: entregador de outro perfil ou desativado, aplicativo sem nome, veículo fora do cadastro, modalidade inventada, pedido na lixeira', async () => {
-    const { repos, maria, deNinguem } = await cenario();
+  it('recusa o que não existe: entregador fora do cadastro ou desativado, tipo inventado, aplicativo sem nome, veículo fora do cadastro, o carro e a moto do buffet de antes, pedido na lixeira', async () => {
+    const { repos, maria, joao, deNinguem } = await cenario();
     const cozinha = await membro(repos, 'Rita Cozinha', 'cozinha');
     await repos.usuarios.salvar({ id: maria.id, nome: maria.nome, contato: maria.contato, login: maria.login, perfil: maria.perfil, ativo: false });
     const tentativas = [
-      { modalidade: 'entregador', entregadorId: cozinha.id },
-      { modalidade: 'entregador', entregadorId: maria.id },
-      { modalidade: 'entregador', entregadorId: 'nao-existe' },
+      { modalidade: 'entregador', entregadorId: cozinha.id, tipoDeVeiculo: 'moto' },
+      { modalidade: 'entregador', entregadorId: maria.id, tipoDeVeiculo: 'moto' },
+      { modalidade: 'entregador', entregadorId: 'nao-existe', tipoDeVeiculo: 'moto' },
+      { modalidade: 'entregador', entregadorId: joao.id, tipoDeVeiculo: 'bicicleta' },
+      { modalidade: 'entregador', entregadorId: joao.id, tipoDeVeiculo: 'carro', veiculoId: 'nao-existe' },
       { modalidade: 'aplicativo', aplicativo: '   ' },
-      { modalidade: 'carro', veiculoId: 'nao-existe' },
+      { modalidade: 'carro', veiculoId: 'v1' },
+      { modalidade: 'moto' },
       { modalidade: 'bicicleta' },
     ];
     for (const t of tentativas) await expect(repos.pedidos.atribuirEntrega(deNinguem.id, t as never), JSON.stringify(t)).rejects.toBeInstanceOf(ErroDeAcesso);
-    await expect(repos.pedidos.atribuirEntrega('nao-existe', { modalidade: 'carro' })).rejects.toBeInstanceOf(ErroDeAcesso);
+    await expect(repos.pedidos.atribuirEntrega('nao-existe', { modalidade: 'aplicativo', aplicativo: 'Uber' })).rejects.toBeInstanceOf(ErroDeAcesso);
     expect((await repos.pedidos.obter(deNinguem.id))?.atribuicao).toBeUndefined();
     await repos.pedidos.excluir(deNinguem.id);
-    await expect(repos.pedidos.atribuirEntrega(deNinguem.id, { modalidade: 'carro' })).rejects.toBeInstanceOf(ErroDeAcesso);
+    await expect(repos.pedidos.atribuirEntrega(deNinguem.id, { modalidade: 'aplicativo', aplicativo: 'Uber' })).rejects.toBeInstanceOf(ErroDeAcesso);
   });
 
   it('atribuir a outro entregador tira o pedido da lista do anterior (e ele não consegue mais marcar)', async () => {
@@ -270,8 +278,8 @@ describe('atribuição da entrega (pela API do servidor)', () => {
     expect((await repos.pedidos.obter(doJoao.id))?.entregaConfirmada?.porNome).toBe('Maria Entregadora');
   });
 
-  it('pedido antigo, só com `veiculoId`, continua lendo e andando como antes', async () => {
-    const { repos, armazenamento, conta } = await cenario();
+  it('pedido antigo, só com `veiculoId`, continua lendo e andando como antes; ao atribuir, o veículo de antes fica se ninguém trocar', async () => {
+    const { repos, armazenamento, conta, joao } = await cenario();
     const antigo = await repos.pedidos.criar({ ...pedidoDe(conta.id, 'Eva Antiga'), veiculoId: 'v-antigo' });
     expect(JSON.parse(armazenamento.getItem('encomendas:pedidos')!).find((p: { id: string }) => p.id === antigo.id)).not.toHaveProperty('atribuicao');
     const lido = (await repos.pedidos.obter(antigo.id))!;
@@ -279,9 +287,94 @@ describe('atribuição da entrega (pela API do servidor)', () => {
     expect(lido.atribuicao).toBeUndefined();
     await repos.pedidos.salvar({ ...lido, situacaoDaEntrega: 'Em transporte' });
     expect(await repos.pedidos.obter(antigo.id)).toMatchObject({ situacaoDaEntrega: 'Em transporte', veiculoId: 'v-antigo' });
-    // ao escolher a modalidade, o veículo de antes (mesmo fora do cadastro) fica se ninguém trocar
-    await repos.pedidos.atribuirEntrega(antigo.id, { modalidade: 'carro' });
-    expect(await repos.pedidos.obter(antigo.id)).toMatchObject({ atribuicao: { modalidade: 'carro' }, veiculoId: 'v-antigo' });
+    await repos.pedidos.atribuirEntrega(antigo.id, { modalidade: 'entregador', entregadorId: joao.id, tipoDeVeiculo: 'carro' });
+    expect(await repos.pedidos.obter(antigo.id)).toMatchObject({ atribuicao: { modalidade: 'entregador', tipoDeVeiculo: 'carro' }, veiculoId: 'v-antigo' });
+  });
+
+  it('o carro e a moto do buffet de antes continuam guardados como estavam e são lidos como Entregador Particular com aquele tipo', async () => {
+    const { repos, armazenamento, conta } = await cenario();
+    await repos.veiculos.salvar({ id: 'v1', nome: 'Fiorino', placa: 'ABC1D23', motorista: 'Pedro', whatsappMotorista: '' });
+    const antigo = await repos.pedidos.criar(pedidoDe(conta.id, 'Eva Antiga'));
+    const todos = JSON.parse(armazenamento.getItem('encomendas:pedidos')!) as { id: string }[];
+    armazenamento.setItem('encomendas:pedidos', JSON.stringify(todos.map((p) => (p.id === antigo.id ? { ...p, atribuicao: { modalidade: 'carro' }, veiculoId: 'v1' } : p))));
+    const lido = (await repos.pedidos.obter(antigo.id))!;
+    expect(lido.atribuicao).toEqual({ modalidade: 'carro' });
+    expect(atribuicaoLida(lido.atribuicao)).toEqual({ modalidade: 'entregador', tipoDeVeiculo: 'carro' });
+    expect(rotuloDaAtribuicao(lido, await repos.veiculos.listar(), await repos.entregadores.listar())).toBe('Entregador Particular · Carro · Fiorino · ABC1D23');
+    expect(atribuicaoLida({ modalidade: 'moto' })).toEqual({ modalidade: 'entregador', tipoDeVeiculo: 'moto' });
+  });
+});
+
+describe('cadastro dos entregadores (pela API do servidor)', () => {
+  it('as contas de entregador de antes aparecem no cadastro (o id é o da conta), com o login; a cozinha não', async () => {
+    const { repos, joao, maria } = await cenario();
+    await membro(repos, 'Rita Cozinha', 'cozinha');
+    const lista = await repos.entregadores.listar();
+    expect(lista.map((e) => e.nome)).toEqual(['João Entregador', 'Maria Entregadora']);
+    expect(lista[0]).toMatchObject({ id: joao.id, contaId: joao.id, login: 'joão@equipe.com', telefones: ['(11) 91234-5678'], vinculo: 'particular', ativo: true });
+    expect(lista[1].id).toBe(maria.id);
+    expect(JSON.stringify(lista)).not.toContain('resumoDaSenha');
+  });
+
+  it('cadastra sem acesso; depois dá o acesso (a conta Entregador é criada uma vez só) e a pessoa entra e vê as entregas atribuídas ao cadastro', async () => {
+    const { repos, conta, armazenamento } = await cenario();
+    const paulo = await repos.entregadores.salvar({ nome: ' Paulo  Moto ', telefones: ['(11) 95555-4444', '', '(11) 3333-2222'], vinculo: 'buffet', tipoDeVeiculo: 'moto', observacoes: ' Só à Tarde ' });
+    expect(paulo).toMatchObject({ nome: 'Paulo Moto', telefones: ['(11) 95555-4444', '(11) 3333-2222'], vinculo: 'buffet', tipoDeVeiculo: 'moto', observacoes: 'Só à Tarde', ativo: true });
+    expect(paulo.contaId).toBeUndefined();
+    const contasAntes = (await repos.usuarios.listar()).length;
+
+    const pedido = await repos.pedidos.criar(pedidoDe(conta.id, 'Davi Rocha'));
+    await repos.pedidos.atribuirEntrega(pedido.id, { modalidade: 'entregador', entregadorId: paulo.id, tipoDeVeiculo: 'moto' });
+
+    // a senha é obrigatória na primeira vez
+    await expect(repos.entregadores.salvar({ ...paulo, login: 'paulo' })).rejects.toThrow('Use pelo Menos 6 Caracteres.');
+    const comAcesso = await repos.entregadores.salvar({ ...paulo, login: 'Paulo', senha: 'moto123' });
+    expect(comAcesso).toMatchObject({ id: paulo.id, login: 'paulo', contaId: expect.any(String) });
+    expect(await repos.usuarios.listar()).toHaveLength(contasAntes + 1);
+    const contaDoPaulo = await repos.usuarios.entrar('paulo', 'moto123');
+    expect(contaDoPaulo).toMatchObject({ id: comAcesso.contaId, nome: 'Paulo Moto', contato: '(11) 95555-4444', perfil: 'entregador', ativo: true });
+    expect((await repos.entregador.painel(contaDoPaulo.id)).entregas.map((e) => e.id)).toEqual([pedido.id]);
+    await repos.entregador.marcarComoEntregue(contaDoPaulo.id, pedido.id);
+
+    // editar muda a mesma conta (nome, telefone principal); senha em branco continua a mesma
+    await repos.entregadores.salvar({ ...comAcesso, nome: 'Paulo da Moto', telefones: ['(11) 94444-3333'] });
+    expect(await repos.usuarios.listar()).toHaveLength(contasAntes + 1);
+    expect(await repos.usuarios.entrar('paulo', 'moto123')).toMatchObject({ nome: 'Paulo da Moto', contato: '(11) 94444-3333' });
+    // tirar o login de quem tem acesso não vale: desativa-se
+    await expect(repos.entregadores.salvar({ ...comAcesso, login: '' })).rejects.toBeInstanceOf(ErroDeAcesso);
+
+    // desativar o cadastro desativa o acesso; reativar devolve
+    await repos.entregadores.salvar({ ...comAcesso, ativo: false });
+    await expect(repos.usuarios.entrar('paulo', 'moto123')).rejects.toThrow(MENSAGEM_CONTA_DESATIVADA);
+    await expect(repos.pedidos.atribuirEntrega(pedido.id, { modalidade: 'entregador', entregadorId: paulo.id, tipoDeVeiculo: 'moto' })).rejects.toThrow('Escolha um Entregador Ativo.');
+    await repos.entregadores.salvar({ ...comAcesso, ativo: true });
+    await repos.usuarios.entrar('paulo', 'moto123');
+    expect(JSON.parse(armazenamento.getItem('encomendas:entregadores')!)).toEqual(expect.arrayContaining([expect.objectContaining({ id: paulo.id, contaId: comAcesso.contaId })]));
+  });
+
+  it('a conta de antes, editada no cadastro, continua a mesma (as entregas atribuídas a ela continuam)', async () => {
+    const { repos, joao, doJoao } = await cenario();
+    const [doCadastro] = await repos.entregadores.listar();
+    const salvo = await repos.entregadores.salvar({ ...doCadastro, tipoDeVeiculo: 'carro', telefones: ['(11) 91234-5678', '(11) 92222-1111'], senha: 'nova123' });
+    expect(salvo).toMatchObject({ id: joao.id, contaId: joao.id, tipoDeVeiculo: 'carro' });
+    expect((await repos.entregadores.listar()).filter((e) => e.nome === 'João Entregador')).toHaveLength(1);
+    expect((await repos.entregador.painel(joao.id)).entregas.map((e) => e.id)).toEqual([doJoao.id]);
+    await repos.usuarios.entrar('joão@equipe.com', 'nova123');
+  });
+
+  it('recusa: sem nome, sem telefone, telefone sem DDD, login de outra pessoa, mais de 5 telefones; nada é gravado', async () => {
+    const { repos, armazenamento } = await cenario();
+    const base = { nome: 'Lia', telefones: ['(11) 95555-4444'], vinculo: 'particular' as const };
+    for (const d of [
+      { ...base, nome: '  ' },
+      { ...base, telefones: [''] },
+      { ...base, telefones: ['(11) 9555'] },
+      { ...base, login: 'joão@equipe.com', senha: 'segredo1' },
+      { ...base, telefones: Array(6).fill('(11) 95555-4444') },
+      { ...base, vinculo: 'outro' },
+    ])
+      await expect(repos.entregadores.salvar(d as never), JSON.stringify(d)).rejects.toBeInstanceOf(ErroDeAcesso);
+    expect(armazenamento.getItem('encomendas:entregadores')).toBeNull();
   });
 });
 

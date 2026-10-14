@@ -20,10 +20,10 @@ import { Label } from '@/componentes/ui/label';
 import { LinhasDoEndereco, RecebimentoDoPedido } from '@/componentes/recebimento-do-pedido';
 import { Voltar } from '@/componentes/voltar';
 import { useConfiguracao, useVeiculos } from '@/dados/consultas';
-import { useUsuarios } from '@/dados/consultas-entregas';
+import { useEntregadores } from '@/dados/consultas-entregas';
 import { useRepositorios } from '@/dados/contexto';
 import { rotuloDaEntrega } from '@/dominio/agenda';
-import { rotuloDaAtribuicao, usaVeiculo } from '@/dominio/atribuicao';
+import { perguntaVeiculo, rotuloDaAtribuicao } from '@/dominio/atribuicao';
 import { formatarReais } from '@/dominio/dinheiro';
 import { linkDeContatoComCliente } from '@/dominio/aviso-ao-cliente';
 import { nomeDaForma } from '@/dominio/pagamentos';
@@ -106,7 +106,7 @@ export function PedidoAdm() {
   const configuracao = useConfiguracao();
   const navegar = useNavigate();
   const veiculos = useVeiculos();
-  const equipe = useUsuarios();
+  const entregadores = useEntregadores();
   // Janela "Quem Leva A Entrega?" (modalidade da entrega).
   const [atribuindo, setAtribuindo] = useState(false);
   // Janela "Qual veículo leva?": ao ir para "Em transporte" ou ao trocar o veículo.
@@ -162,7 +162,7 @@ export function PedidoAdm() {
 
   function mudarEntrega(valor: string) {
     // quem vai com entregador particular ou por aplicativo não usa veículo do buffet: não pergunta
-    if (valor === 'Em transporte' && usaVeiculo(pedido.data?.atribuicao)) return setEscolhendo('transporte');
+    if (valor === 'Em transporte' && perguntaVeiculo(pedido.data?.atribuicao)) return setEscolhendo('transporte');
     trocar.mutate({ campo: 'situacaoDaEntrega', valor });
   }
 
@@ -350,7 +350,7 @@ export function PedidoAdm() {
           <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
             <Bike className="h-4 w-4 shrink-0 text-primary-forte" aria-hidden />
             <span className="sobretitulo">Quem Leva</span>
-            <span className="numeros min-w-0 break-words font-semibold">{rotuloDaAtribuicao(p, veiculos.data, equipe.data) ?? 'Sem Atribuição'}</span>
+            <span className="numeros min-w-0 break-words font-semibold">{rotuloDaAtribuicao(p, veiculos.data, entregadores.data) ?? 'Sem Atribuição'}</span>
           </p>
           <Button variant="ghost" size="sm" disabled={travado} onClick={() => setAtribuindo(true)}>
             Atribuir Entrega
@@ -366,7 +366,8 @@ export function PedidoAdm() {
             Entregue em <span className="numeros">{dataEHora(p.entregaConfirmada.em)}</span> por {p.entregaConfirmada.porNome}.
           </p>
         )}
-        {usaVeiculo(p.atribuicao) && (p.situacaoDaEntrega === 'Em transporte' || p.veiculoId) && (
+        {/* o veículo à parte só no pedido de antes; no Entregador Particular ele vem em "Quem Leva" */}
+        {perguntaVeiculo(p.atribuicao) && (p.situacaoDaEntrega === 'Em transporte' || p.veiculoId) && (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/70 bg-muted/40 px-3.5 py-2.5 text-sm">
             <p className="flex min-w-0 items-center gap-2">
               <Car className="h-4 w-4 shrink-0 text-primary-forte" aria-hidden />

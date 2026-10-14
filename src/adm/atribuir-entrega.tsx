@@ -8,9 +8,10 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Label } from '@/componentes/ui/label';
 import { Seletor } from '@/componentes/ui/seletor';
 import { useVeiculos } from '@/dados/consultas';
-import { useAtribuirEntrega, useUsuarios } from '@/dados/consultas-entregas';
+import { useAtribuirEntrega, useEntregadores } from '@/dados/consultas-entregas';
 import {
   APLICATIVOS_DE_ENTREGA,
+  atribuicaoLida,
   MAXIMO_DAS_OBSERVACOES_DA_ENTREGA,
   MODALIDADES_DE_ENTREGA,
   NOME_DA_MODALIDADE,
@@ -18,22 +19,24 @@ import {
   type ModalidadeDeEntrega,
   type NovaAtribuicao,
 } from '@/dominio/atribuicao';
-import type { ContaDaEquipe } from '@/dominio/usuarios';
+import { NOME_DO_TIPO_DE_VEICULO, NOME_DO_VINCULO, TIPOS_DE_VEICULO, type EntregadorNaTela, type TipoDeVeiculo } from '@/dominio/entregadores';
 import { ErroDeAcesso } from '@/dominio/erros';
 import { numeroDoPedido, type Pedido } from '@/dominio/pedidos';
-import { rotuloDoVeiculo, type Veiculo } from '@/dominio/veiculos';
+import { rotuloDoVeiculo, veiculosDoTipo, type Veiculo } from '@/dominio/veiculos';
 import { cn } from '@/lib/utils';
 
 const OUTRO = 'Outro';
 const LINK = 'font-medium text-primary-forte underline-offset-4 hover:underline';
 
 function Formulario({ pedido: p, aoFechar }: { pedido: Pedido; aoFechar(): void }) {
-  const equipe = useUsuarios();
+  const cadastro = useEntregadores();
   const veiculos = useVeiculos();
   const atribuir = useAtribuirEntrega();
-  const a = p.atribuicao;
+  // o carro e a moto do buffet de antes abrem como Entregador Particular, já com o tipo
+  const a = atribuicaoLida(p.atribuicao);
   const [modalidade, setModalidade] = useState<ModalidadeDeEntrega | ''>(a?.modalidade ?? '');
-  const [entregadorId, setEntregadorId] = useState(a?.modalidade === 'entregador' ? a.entregadorId : '');
+  const [entregadorId, setEntregadorId] = useState(a?.modalidade === 'entregador' ? (a.entregadorId ?? '') : '');
+  const [tipo, setTipo] = useState<TipoDeVeiculo | ''>(a?.modalidade === 'entregador' ? (a.tipoDeVeiculo ?? '') : '');
   const daLista = a?.modalidade === 'aplicativo' && (APLICATIVOS_DE_ENTREGA as readonly string[]).includes(a.aplicativo);
   const [aplicativo, setAplicativo] = useState<string>(a?.modalidade !== 'aplicativo' ? APLICATIVOS_DE_ENTREGA[0] : daLista ? a.aplicativo : OUTRO);
   const [outroAplicativo, setOutroAplicativo] = useState(a?.modalidade === 'aplicativo' && !daLista ? a.aplicativo : '');
@@ -41,20 +44,32 @@ function Formulario({ pedido: p, aoFechar }: { pedido: Pedido; aoFechar(): void 
   const [veiculoId, setVeiculoId] = useState(p.veiculoId ?? '');
   const [erro, setErro] = useState('');
 
-  // só contas ativas de entregador; a que já leva este pedido continua na lista mesmo desativada (para aparecer escolhida)
-  const entregadores = (equipe.data ?? []).filter((m: ContaDaEquipe) => m.perfil === 'entregador' && (m.ativo || m.id === entregadorId));
-  const listaDeVeiculos: Veiculo[] = veiculos.data ?? [];
-  const veiculoRemovido = !!veiculoId && !!veiculos.data && !listaDeVeiculos.some((v) => v.id === veiculoId);
+  // só os ativos; o que já leva este pedido continua na lista mesmo desativado (para aparecer escolhido)
+  const entregadores = (cadastro.data ?? []).filter((e: EntregadorNaTela) => e.ativo || e.id === entregadorId);
+  const todosOsVeiculos: Veiculo[] = veiculos.data ?? [];
+  const doTipo = veiculosDoTipo(todosOsVeiculos, tipo || undefined);
+  const veiculoRemovido = !!veiculoId && !!veiculos.data && !todosOsVeiculos.some((v) => v.id === veiculoId);
+  const veiculoDeOutroTipo = !!veiculoId && !veiculoRemovido && !doTipo.some((v) => v.id === veiculoId);
+
+  function escolherEntregador(id: string) {
+    setEntregadorId(id);
+    setErro('');
+    // o tipo de costume do entregador já vem escolhido (dá para trocar)
+    const habitual = entregadores.find((e) => e.id === id)?.tipoDeVeiculo;
+    if (!tipo && habitual) setTipo(habitual);
+  }
 
   function nova(): NovaAtribuicao | string {
     if (modalidade === '') return null;
-    if (modalidade === 'entregador') return entregadorId ? { modalidade, entregadorId } : 'Escolha o Entregador.';
-    if (modalidade === 'aplicativo') {
-      const nome = aplicativo === OUTRO ? outroAplicativo.trim() : aplicativo;
-      return nome ? { modalidade, aplicativo: nome, observacoes: observacoes.trim() } : 'Informe o Nome do Aplicativo.';
+    if (modalidade === 'entregador') {
+      if (!entregadorId) return 'Escolha o Entregador.';
+      if (!tipo) return 'Escolha o Tipo de Veículo: Moto ou Carro.';
+      if (veiculoDeOutroTipo) return 'O Veículo Não É do Tipo Escolhido.';
+      // o veículo removido do cadastro continua no pedido se ninguém trocar
+      return { modalidade, entregadorId, tipoDeVeiculo: tipo, veiculoId: veiculoRemovido ? undefined : veiculoId || null };
     }
-    // o veículo removido do cadastro continua no pedido se ninguém trocar
-    return { modalidade, veiculoId: veiculoRemovido ? undefined : veiculoId || null };
+    const nome = aplicativo === OUTRO ? outroAplicativo.trim() : aplicativo;
+    return nome ? { modalidade, aplicativo: nome, observacoes: observacoes.trim() } : 'Informe o Nome do Aplicativo.';
   }
 
   function enviar(e: FormEvent) {
@@ -87,34 +102,74 @@ function Formulario({ pedido: p, aoFechar }: { pedido: Pedido; aoFechar(): void 
       </div>
 
       {modalidade === 'entregador' && (
-        <div className="space-y-1.5">
-          <Label htmlFor="entregador-da-entrega">Entregador</Label>
-          <Seletor id="entregador-da-entrega" value={entregadorId} disabled={equipe.isLoading} onChange={(e) => (setEntregadorId(e.target.value), setErro(''))}>
-            <option value="">Escolha o Entregador</option>
-            {entregadores.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.ativo ? m.nome : `${m.nome} (Desativado)`}
-              </option>
-            ))}
-          </Seletor>
-          {equipe.isError && <p className="text-[13px] text-destructive">Não Foi Possível Carregar os Entregadores.</p>}
-          {equipe.data && entregadores.length === 0 && (
-            <p className="text-[13px] text-muted-foreground">
-              Nenhum Entregador Cadastrado. Cadastre em{' '}
-              <Link to="/adm/configuracoes/acessos" onClick={aoFechar} className={LINK}>
-                Configurações, Acessos da Equipe
+        <>
+          <div className="space-y-1.5">
+            <Label htmlFor="entregador-da-entrega">Entregador</Label>
+            <Seletor id="entregador-da-entrega" value={entregadorId} disabled={cadastro.isLoading} onChange={(e) => escolherEntregador(e.target.value)}>
+              <option value="">Escolha o Entregador</option>
+              {entregadores.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {`${m.nome} · ${NOME_DO_VINCULO[m.vinculo]}${m.ativo ? '' : ' (Desativado)'}`}
+                </option>
+              ))}
+            </Seletor>
+            {cadastro.isError && <p className="text-[13px] text-destructive">Não Foi Possível Carregar os Entregadores.</p>}
+            {cadastro.data && entregadores.length === 0 && (
+              <p className="text-[13px] text-muted-foreground">
+                Nenhum Entregador Cadastrado. Cadastre em{' '}
+                <Link to="/adm/entregas?entregadores=1" onClick={aoFechar} className={LINK}>
+                  Entregas, Entregadores
+                </Link>
+                .
+              </p>
+            )}
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="tipo-de-veiculo-da-entrega">Tipo de Veículo</Label>
+              <Seletor id="tipo-de-veiculo-da-entrega" value={tipo} onChange={(e) => (setTipo(e.target.value as TipoDeVeiculo | ''), setErro(''))}>
+                <option value="">Escolha Moto ou Carro</option>
+                {TIPOS_DE_VEICULO.map((t) => (
+                  <option key={t} value={t}>
+                    {NOME_DO_TIPO_DE_VEICULO[t]}
+                  </option>
+                ))}
+              </Seletor>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="veiculo-da-entrega">Veículo (Opcional)</Label>
+              <Seletor id="veiculo-da-entrega" value={veiculoId} disabled={veiculos.isLoading} onChange={(e) => (setVeiculoId(e.target.value), setErro(''))}>
+                <option value="">Sem Veículo do Cadastro</option>
+                {(veiculoRemovido || veiculoDeOutroTipo) && (
+                  <option value={veiculoId} disabled>
+                    {veiculoRemovido ? 'Veículo Removido' : 'Veículo de Outro Tipo'}
+                  </option>
+                )}
+                {doTipo.map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {v.motorista ? `${rotuloDoVeiculo(v)} · ${v.motorista}` : rotuloDoVeiculo(v)}
+                  </option>
+                ))}
+              </Seletor>
+            </div>
+          </div>
+          {veiculos.data && todosOsVeiculos.length === 0 && (
+            <p className="-mt-2 text-[13px] text-muted-foreground">
+              Nenhum Veículo Cadastrado. Cadastre em{' '}
+              <Link to="/adm/entregas?veiculos=1" onClick={aoFechar} className={LINK}>
+                Entregas, Veículos
               </Link>
               .
             </p>
           )}
-          <p className="text-[13px] text-muted-foreground">O Pedido Aparece no Acesso do Entregador Escolhido.</p>
-        </div>
+          <p className="-mt-2 text-[13px] text-muted-foreground">Vale para o Entregador do Buffet e para o de Fora. Quem Tem Acesso Vê o Pedido na Própria Tela.</p>
+        </>
       )}
 
       {modalidade === 'aplicativo' && (
         <>
           <div className="space-y-1.5">
-            <Label htmlFor="aplicativo-da-entrega">Aplicativo</Label>
+            <Label htmlFor="aplicativo-da-entrega">Aplicativo ou Empresa</Label>
             <Seletor id="aplicativo-da-entrega" value={aplicativo} onChange={(e) => (setAplicativo(e.target.value), setErro(''))}>
               {[...APLICATIVOS_DE_ENTREGA, OUTRO].map((nome) => (
                 <option key={nome} value={nome}>
@@ -135,34 +190,6 @@ function Formulario({ pedido: p, aoFechar }: { pedido: Pedido; aoFechar(): void 
         </>
       )}
 
-      {(modalidade === 'carro' || modalidade === 'moto') && (
-        <div className="space-y-1.5">
-          <Label htmlFor="veiculo-da-entrega">Veículo</Label>
-          <Seletor id="veiculo-da-entrega" value={veiculoId} disabled={veiculos.isLoading} onChange={(e) => setVeiculoId(e.target.value)}>
-            <option value="">Sem Veículo</option>
-            {veiculoRemovido && (
-              <option value={veiculoId} disabled>
-                Veículo Removido
-              </option>
-            )}
-            {listaDeVeiculos.map((v) => (
-              <option key={v.id} value={v.id}>
-                {v.motorista ? `${rotuloDoVeiculo(v)} · ${v.motorista}` : rotuloDoVeiculo(v)}
-              </option>
-            ))}
-          </Seletor>
-          {veiculos.data && listaDeVeiculos.length === 0 && (
-            <p className="text-[13px] text-muted-foreground">
-              Nenhum Veículo Cadastrado. Cadastre em{' '}
-              <Link to="/adm/entregas?veiculos=1" onClick={aoFechar} className={LINK}>
-                Entregas → Veículos
-              </Link>
-              .
-            </p>
-          )}
-        </div>
-      )}
-
       {erro && <Alerta className="mb-0">{erro}</Alerta>}
       {atribuir.isError && <Alerta className="mb-0">{atribuir.error instanceof ErroDeAcesso ? atribuir.error.message : 'Não Foi Possível Salvar.'}</Alerta>}
       <DialogFooter>
@@ -178,8 +205,9 @@ function Formulario({ pedido: p, aoFechar }: { pedido: Pedido; aoFechar(): void 
 }
 
 /**
- * Janela "Quem Leva A Entrega?": o administrador escolhe a modalidade (Entregador Particular, Aplicativo, Carro ou
- * Moto Do Próprio Buffet) e os dados dela. Fechar ou "Cancelar" não muda nada. `pedido` nulo = fechada.
+ * Janela "Quem Leva a Entrega?": o administrador escolhe entre Entregador Particular (do cadastro de Entregadores, com o
+ * tipo de veículo e, se quiser, um veículo do cadastro desse tipo) e Serviço de Entrega (Uber, 99 ou outro). Fechar ou
+ * "Cancelar" não muda nada. `pedido` nulo = fechada.
  */
 export function AtribuirEntrega({ pedido, aoFechar }: { pedido: Pedido | null; aoFechar(): void }) {
   return (
@@ -199,12 +227,12 @@ export function AtribuirEntrega({ pedido, aoFechar }: { pedido: Pedido | null; a
 }
 
 /**
- * A linha "quem leva" do cartão das Entregas: mostra a atribuição ("Entregador Particular · João") ou "Atribuir
+ * A linha "quem leva" do cartão das Entregas: mostra a atribuição ("Entregador Particular · João · Moto") ou "Atribuir
  * Entrega", e um toque abre a janela.
  */
-export function BotaoDaAtribuicao(props: { pedido: Pedido; veiculos: Veiculo[] | undefined; equipe: ContaDaEquipe[] | undefined; desativado?: boolean; aoAbrir(): void }) {
-  const { pedido: p, veiculos, equipe, desativado, aoAbrir } = props;
-  const rotulo = rotuloDaAtribuicao(p, veiculos, equipe);
+export function BotaoDaAtribuicao(props: { pedido: Pedido; veiculos: Veiculo[] | undefined; entregadores: EntregadorNaTela[] | undefined; desativado?: boolean; aoAbrir(): void }) {
+  const { pedido: p, veiculos, entregadores, desativado, aoAbrir } = props;
+  const rotulo = rotuloDaAtribuicao(p, veiculos, entregadores);
   return (
     <button
       type="button"

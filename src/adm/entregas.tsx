@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
-import { Car, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Car, ChevronLeft, ChevronRight, UsersRound } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { AtribuirEntrega, BotaoDaAtribuicao } from '@/adm/atribuir-entrega';
 import { EscolherVeiculo } from '@/adm/escolher-veiculo';
 import { useMudarEntrega } from '@/adm/usar-mudar-entrega';
+import { JanelaDeEntregadores } from '@/adm/entregadores';
 import { JanelaDeVeiculos } from '@/adm/veiculos';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { RecebimentoDoPedido } from '@/componentes/recebimento-do-pedido';
@@ -12,23 +13,26 @@ import { SeloDeSituacao } from '@/componentes/selo-de-situacao';
 import { Button } from '@/componentes/ui/button';
 import { Seletor } from '@/componentes/ui/seletor';
 import { useVeiculos } from '@/dados/consultas';
-import { useUsuarios } from '@/dados/consultas-entregas';
+import { useEntregadores } from '@/dados/consultas-entregas';
 import { useRepositorios } from '@/dados/contexto';
 import { rotuloDaEntrega } from '@/dominio/agenda';
-import { usaVeiculo } from '@/dominio/atribuicao';
-import type { ContaDaEquipe } from '@/dominio/usuarios';
+import { atribuicaoLida, perguntaVeiculo, usaVeiculo } from '@/dominio/atribuicao';
+import type { EntregadorNaTela } from '@/dominio/entregadores';
 import { formatarReais } from '@/dominio/dinheiro';
 import { MENSAGEM_AGUARDANDO_CONFIRMACAO, SITUACOES_DA_ENTREGA, numeroDoPedido, podeMudarEntrega, type Pedido, type SituacaoDaEntrega } from '@/dominio/pedidos';
-import { rotuloDoVeiculo, type Veiculo } from '@/dominio/veiculos';
+import { rotuloDoVeiculo, veiculosDoTipo, type Veiculo } from '@/dominio/veiculos';
 import { emTitulo } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
 
 /**
- * O veículo da entrega, trocado direto no cartão em qualquer situação: os veículos cadastrados e "Sem veículo"
- * (apagado quando não há). Se o veículo do pedido foi removido do cadastro, aparece "Veículo removido".
+ * O veículo da entrega, trocado direto no cartão em qualquer situação: os veículos cadastrados (no Entregador
+ * Particular, só os do tipo escolhido, Moto ou Carro) e "Sem veículo" (apagado quando não há). Se o veículo do pedido
+ * foi removido do cadastro, aparece "Veículo removido".
  */
 function SeletorDoVeiculo(props: { pedido: Pedido; veiculos: Veiculo[] | undefined; desativado: boolean; aoTrocar(veiculoId: string | null): void }) {
-  const { pedido: p, veiculos = [], desativado, aoTrocar } = props;
+  const { pedido: p, desativado, aoTrocar } = props;
+  const lida = atribuicaoLida(p.atribuicao);
+  const veiculos = veiculosDoTipo(props.veiculos ?? [], lida?.modalidade === 'entregador' ? lida.tipoDeVeiculo : undefined);
   const carregado = !!props.veiculos;
   const atual = p.veiculoId ?? '';
   const naoAchado = !!atual && !veiculos.some((v) => v.id === atual);
@@ -71,13 +75,13 @@ function CartaoDaEntrega(props: {
   indice: number;
   ocupado: boolean;
   veiculos: Veiculo[] | undefined;
-  equipe: ContaDaEquipe[] | undefined;
+  entregadores: EntregadorNaTela[] | undefined;
   aoMover(s: SituacaoDaEntrega): void;
   aoTrocarVeiculo(veiculoId: string | null): void;
   aoAtribuir(): void;
   aoArrastar(id: string | null): void;
 }) {
-  const { pedido: p, indice, ocupado, veiculos, equipe, aoMover, aoTrocarVeiculo, aoAtribuir, aoArrastar } = props;
+  const { pedido: p, indice, ocupado, veiculos, entregadores, aoMover, aoTrocarVeiculo, aoAtribuir, aoArrastar } = props;
   const anterior = SITUACOES_DA_ENTREGA[indice - 1];
   const proxima = SITUACOES_DA_ENTREGA[indice + 1];
   return (
@@ -103,9 +107,9 @@ function CartaoDaEntrega(props: {
       {p.entrega && <p className="numeros -mt-1 truncate text-[12px] text-muted-foreground">{emTitulo(rotuloDaEntrega(p.entrega))}</p>}
       {/* preferência de horário (não é horário confirmado) e quem recebe; pedidos antigos não têm */}
       <RecebimentoDoPedido pedido={p} compacto className="-mt-1" />
-      {/* quem leva: entregador particular, aplicativo, carro ou moto do buffet (um toque abre a janela) */}
-      <BotaoDaAtribuicao pedido={p} veiculos={veiculos} equipe={equipe} desativado={ocupado} aoAbrir={aoAtribuir} />
-      {/* o veículo só vale sem atribuição (pedidos de antes) ou com o carro ou a moto do buffet */}
+      {/* quem leva: entregador particular ou serviço de entrega (um toque abre a janela) */}
+      <BotaoDaAtribuicao pedido={p} veiculos={veiculos} entregadores={entregadores} desativado={ocupado} aoAbrir={aoAtribuir} />
+      {/* o veículo só vale sem atribuição (pedidos de antes) ou com o Entregador Particular */}
       {usaVeiculo(p.atribuicao) && <SeletorDoVeiculo pedido={p} veiculos={veiculos} desativado={ocupado} aoTrocar={aoTrocarVeiculo} />}
       {/* se o selo e as setas não couberem lado a lado, as setas descem e ficam à direita */}
       <div className="flex flex-wrap items-center gap-1">
@@ -155,7 +159,7 @@ const SETA_DA_COLUNA =
 /**
  * `/adm/entregas`: um quadro com uma coluna por situação da entrega; o pedido anda pelas setas ou arrastando.
  * Colunas fluidas que dividem o espaço; no celular, uma coluna por vez (pílulas com a contagem e setas); quando ainda
- * precisa rolar, a barra fina fica só dentro do quadro. O botão Veículos abre o cadastro dos veículos.
+ * precisa rolar, a barra fina fica só dentro do quadro. Os botões Entregadores e Veículos abrem os dois cadastros.
  */
 export function Entregas() {
   const { pedidos } = useRepositorios();
@@ -164,7 +168,7 @@ export function Entregas() {
   const [arrastando, setArrastando] = useState<string | null>(null);
   const [alvo, setAlvo] = useState<SituacaoDaEntrega | null>(null);
   const veiculos = useVeiculos();
-  const equipe = useUsuarios();
+  const entregadores = useEntregadores();
   // Pedido com a janela "Quem Leva A Entrega?" aberta.
   const [atribuindo, setAtribuindo] = useState<Pedido | null>(null);
   // Pedido que vai para "Em transporte" esperando a escolha do veículo.
@@ -186,16 +190,19 @@ export function Entregas() {
   // O cadastro de veículos abre pelo botão (ou pelo endereço antigo /adm/veiculos, que chega com ?veiculos=1).
   const [busca, setBusca] = useSearchParams();
   const veiculosAberto = busca.get('veiculos') === '1';
-  const mudarVeiculos = (aberto: boolean) =>
+  const entregadoresAberto = busca.get('entregadores') === '1';
+  const mudarJanela = (nome: 'veiculos' | 'entregadores', aberto: boolean) =>
     setBusca(
       (b) => {
         const nova = new URLSearchParams(b);
-        if (aberto) nova.set('veiculos', '1');
-        else nova.delete('veiculos');
+        if (aberto) nova.set(nome, '1');
+        else nova.delete(nome);
         return nova;
       },
       { replace: true },
     );
+  const mudarVeiculos = (aberto: boolean) => mudarJanela('veiculos', aberto);
+  const mudarEntregadores = (aberto: boolean) => mudarJanela('entregadores', aberto);
 
   function moverPara(id: string, situacao: SituacaoDaEntrega) {
     const p = lista.data?.find((x) => x.id === id);
@@ -204,9 +211,9 @@ export function Entregas() {
     if (!podeMudarEntrega(p, situacao)) return setAviso(emTitulo(MENSAGEM_AGUARDANDO_CONFIRMACAO));
     setAviso('');
     // Para "Em transporte" pergunta o veículo, a não ser que o pedido já tenha um que existe no cadastro.
-    // Quem vai com entregador particular ou por aplicativo não usa veículo do buffet: não pergunta.
+    // Com a atribuição de hoje (entregador particular ou serviço de entrega) o veículo já vem dela: não pergunta.
     const temVeiculo = !!p.veiculoId && !!veiculos.data?.some((v) => v.id === p.veiculoId);
-    if (situacao === 'Em transporte' && !temVeiculo && usaVeiculo(p.atribuicao)) return setIndoParaTransporte(p);
+    if (situacao === 'Em transporte' && !temVeiculo && perguntaVeiculo(p.atribuicao)) return setIndoParaTransporte(p);
     mover.mutate({ id, situacao });
   }
 
@@ -218,10 +225,16 @@ export function Entregas() {
       <Cabecalho
         titulo="Entregas"
         acao={
-          <Button variant="outline" onClick={() => mudarVeiculos(true)}>
-            <Car aria-hidden />
-            Veículos
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={() => mudarEntregadores(true)}>
+              <UsersRound aria-hidden />
+              Entregadores
+            </Button>
+            <Button variant="outline" onClick={() => mudarVeiculos(true)}>
+              <Car aria-hidden />
+              Veículos
+            </Button>
+          </div>
         }
       />
       {aviso && <Alerta tipo="aviso">{aviso}</Alerta>}
@@ -319,7 +332,7 @@ export function Entregas() {
                           indice={indice}
                           ocupado={mover.isPending}
                           veiculos={veiculos.data}
-                          equipe={equipe.data}
+                          entregadores={entregadores.data}
                           aoAtribuir={() => setAtribuindo(p)}
                           aoMover={(s) => moverPara(p.id, s)}
                           aoTrocarVeiculo={(veiculoId) => mover.mutate({ id: p.id, veiculoId })}
@@ -345,6 +358,7 @@ export function Entregas() {
       />
       <AtribuirEntrega pedido={atribuindo} aoFechar={() => setAtribuindo(null)} />
       <JanelaDeVeiculos aberta={veiculosAberto} aoMudar={mudarVeiculos} />
+      <JanelaDeEntregadores aberta={entregadoresAberto} aoMudar={mudarEntregadores} />
     </>
   );
 }

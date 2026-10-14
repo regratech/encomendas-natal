@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { CorpoDaSecao, SecaoDeConfiguracao } from '@/adm/secao-de-configuracao';
-import { AtSign, Pencil, Phone, Plus, UserRound, Users } from 'lucide-react';
+import { AtSign, Bike, Pencil, Phone, Plus, UserRound, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useState, type FormEvent } from 'react';
 import { Campo } from '@/componentes/campo';
@@ -8,8 +8,6 @@ import { Alerta, Carregando } from '@/componentes/pagina';
 import { Voltar } from '@/componentes/voltar';
 import { Button } from '@/componentes/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/componentes/ui/dialog';
-import { Label } from '@/componentes/ui/label';
-import { Seletor } from '@/componentes/ui/seletor';
 import { useUsuarios } from '@/dados/consultas-entregas';
 import { useRepositorios } from '@/dados/contexto';
 import { mascararTelefone } from '@/dominio/contas';
@@ -20,19 +18,18 @@ import { cn } from '@/lib/utils';
 
 function FormularioDoMembro(props: {
   inicial?: ContaDaEquipe;
-  /** O departamento já escolhido ao abrir um acesso novo. */
-  departamento?: PerfilDaEquipe;
   outros: ContaDaEquipe[];
   salvando: boolean;
   erro?: string;
   aoSalvar(d: DadosDaConta): void;
   aoCancelar(): void;
 }) {
-  const { inicial, departamento, outros, salvando, erro, aoSalvar, aoCancelar } = props;
+  const { inicial, outros, salvando, erro, aoSalvar, aoCancelar } = props;
   const [nome, setNome] = useState(inicial?.nome ?? '');
   const [contato, setContato] = useState(inicial?.contato ?? '');
   const [login, setLogin] = useState(inicial?.login ?? '');
-  const [perfil, setPerfil] = useState<PerfilDaEquipe>(inicial?.perfil ?? departamento ?? DEPARTAMENTOS[0]);
+  // os acessos novos daqui são da Cozinha; a conta que já existe fica com o perfil dela
+  const perfil: PerfilDaEquipe = inicial?.perfil ?? 'cozinha';
   const [senha, setSenha] = useState('');
   const [erros, setErros] = useState<ErrosDaConta>({});
 
@@ -58,16 +55,6 @@ function FormularioDoMembro(props: {
         autoComplete="off"
         onChange={(e) => setContato(mascararTelefone(e.target.value))}
       />
-      <div className="space-y-1.5">
-        <Label htmlFor="perfil-do-membro">Departamento</Label>
-        <Seletor id="perfil-do-membro" value={perfil} onChange={(e) => setPerfil(e.target.value as PerfilDaEquipe)}>
-          {DEPARTAMENTOS.map((p) => (
-            <option key={p} value={p}>
-              {NOME_DO_DEPARTAMENTO[p]}
-            </option>
-          ))}
-        </Seletor>
-      </div>
       <p className="-mb-1 text-[13px] text-muted-foreground">O E-mail e a Senha Abaixo São o Acesso Desta Pessoa à Tela Dela.</p>
       <Campo rotulo="E-mail ou Usuário" value={login} erro={erros.login} autoCapitalize="none" autoComplete="off" onChange={(e) => setLogin(e.target.value)} />
       <Campo
@@ -93,6 +80,9 @@ function FormularioDoMembro(props: {
 }
 
 const mensagemDoErro = (erro: unknown) => (erro instanceof ErroDeAcesso ? erro.message : 'Não Foi Possível Salvar.');
+
+/** Onde fica o cadastro dos entregadores, com o acesso de cada um: na página Entregas. */
+export const CAMINHO_DOS_ENTREGADORES = '/adm/entregas?entregadores=1';
 
 /** Onde ficam os acessos da equipe: dentro de Configurações. */
 export const CAMINHO_DOS_ACESSOS = AREAS.usuarios;
@@ -140,16 +130,17 @@ export function SecaoAcessosDaEquipe() {
 
 /**
  * `/adm/configuracoes/acessos` (Configurações › Acessos Da Equipe): as contas de quem trabalha no buffet, separadas por
- * departamento (Cozinha e Entrega). O administrador cadastra (sempre com o e-mail e a senha que ele mesmo cria), edita,
- * redefine a senha e desativa; conta desativada não entra mais. As contas não são apagadas, para os pedidos já
- * atribuídos continuarem mostrando o nome de quem levou.
+ * departamento (Cozinha e Entrega). Na Cozinha, o administrador cadastra (sempre com o e-mail e a senha que ele mesmo
+ * cria), edita, redefine a senha e desativa; conta desativada não entra mais. Na Entrega aparecem os mesmos acessos do
+ * cadastro dos entregadores (Entregas › Entregadores), que é onde eles são criados e mudados: uma conta só por pessoa.
+ * As contas não são apagadas, para os pedidos já atribuídos continuarem mostrando o nome de quem levou.
  */
 export function Usuarios() {
   const { usuarios } = useRepositorios();
   const consultas = useQueryClient();
   const lista = useUsuarios();
-  // `null` = fechado; `{ novo }` = cadastro (já no departamento); senão, a conta em edição.
-  const [aberto, setAberto] = useState<ContaDaEquipe | { novo: PerfilDaEquipe } | null>(null);
+  // `null` = fechado; `'novo'` = cadastro (da Cozinha); senão, a conta em edição.
+  const [aberto, setAberto] = useState<ContaDaEquipe | 'novo' | null>(null);
   const [aDesativar, setADesativar] = useState<ContaDaEquipe | null>(null);
   const atualizar = () => {
     void consultas.invalidateQueries({ queryKey: ['usuarios'] });
@@ -163,7 +154,7 @@ export function Usuarios() {
     onSuccess: atualizar,
   });
   const membros = lista.data ?? [];
-  const emEdicao = aberto && !('novo' in aberto) ? aberto : undefined;
+  const emEdicao = aberto && aberto !== 'novo' ? aberto : undefined;
 
   return (
     <>
@@ -189,11 +180,23 @@ export function Usuarios() {
                     {nome}
                     <span className="numeros text-[13px] font-normal text-muted-foreground">{contagemDeAcessos(doDepartamento.length)}</span>
                   </h2>
-                  <Button variant="outline" size="sm" aria-label={`Novo Acesso: ${nome}`} onClick={() => (salvar.reset(), setAberto({ novo: d }))}>
-                    <Plus aria-hidden />
-                    Novo Acesso
-                  </Button>
+                  {d === 'entregador' ? (
+                    <Button asChild variant="outline" size="sm">
+                      <Link to={CAMINHO_DOS_ENTREGADORES}>
+                        <Bike aria-hidden />
+                        Gerenciar em Entregadores
+                      </Link>
+                    </Button>
+                  ) : (
+                    <Button variant="outline" size="sm" aria-label={`Novo Acesso: ${nome}`} onClick={() => (salvar.reset(), setAberto('novo'))}>
+                      <Plus aria-hidden />
+                      Novo Acesso
+                    </Button>
+                  )}
                 </div>
+                {d === 'entregador' && (
+                  <p className="-mt-1 mb-3 text-[13px] text-muted-foreground">Os Acessos da Entrega São Criados e Mudados no Cadastro dos Entregadores, com os Dados de Cada Um.</p>
+                )}
                 {doDepartamento.length === 0 ? (
                   <p className="text-sm text-muted-foreground">Nenhum Acesso Neste Departamento Ainda.</p>
                 ) : (
@@ -208,9 +211,11 @@ export function Usuarios() {
                             <p className="break-words font-semibold">{m.nome}</p>
                             {!m.ativo && <span className="mt-1 inline-block rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">Desativado</span>}
                           </div>
-                          <Button variant="ghost" size="icon" aria-label={`Editar ${m.nome}`} onClick={() => (salvar.reset(), setAberto(m))}>
-                            <Pencil aria-hidden />
-                          </Button>
+                          {d !== 'entregador' && (
+                            <Button variant="ghost" size="icon" aria-label={`Editar ${m.nome}`} onClick={() => (salvar.reset(), setAberto(m))}>
+                              <Pencil aria-hidden />
+                            </Button>
+                          )}
                         </div>
                         <div className="grid gap-1 text-muted-foreground">
                           <p className="flex min-w-0 items-center gap-1.5">
@@ -222,6 +227,7 @@ export function Usuarios() {
                             {m.contato}
                           </p>
                         </div>
+                        {d !== 'entregador' && (
                         <div className="flex flex-wrap gap-2">
                           <Button variant="outline" size="sm" aria-label={`Redefinir Senha de ${m.nome}`} onClick={() => (salvar.reset(), setAberto(m))}>
                             Redefinir Senha
@@ -236,6 +242,7 @@ export function Usuarios() {
                             </Button>
                           )}
                         </div>
+                        )}
                       </li>
                     ))}
                   </ul>
@@ -254,7 +261,6 @@ export function Usuarios() {
           {aberto && (
             <FormularioDoMembro
               inicial={emEdicao}
-              departamento={'novo' in aberto ? aberto.novo : undefined}
               outros={membros}
               salvando={salvar.isPending}
               erro={salvar.isError ? mensagemDoErro(salvar.error) : undefined}
