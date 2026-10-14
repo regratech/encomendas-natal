@@ -20,31 +20,34 @@ async function fazer(r: Repositorios, tarefaId: string) {
   return r.tarefas.concluir(tarefaId);
 }
 
-describe('pedido pronto pela produção (todas as tarefas concluídas)', () => {
-  it('só passa a "Pronto" quando a última tarefa do pedido é concluída; fica registrado quando; repetir não muda nada', async () => {
+// Regra de 14/10/2026 (a cozinha decide o que fazer, o pedido chega inteiro): o pedido fica pronto quando a montagem de
+// cada produto está concluída em todas as unidades e nada do pedido está em curso. Concluir só a base não basta mais.
+describe('pedido pronto pela cozinha (a montagem concluída e nada em curso)', () => {
+  it('só passa a "Pronto" quando a montagem é concluída; fica registrado quando; repetir não muda nada', async () => {
     const r = novos();
     await abastecer(r, CHEIO);
     const pedido = await pedidoDeLimao(r, 1);
-    const [base, creme] = await planejar(r, pedido.id, [ETAPA.base, ETAPA.creme]);
+    const [base, creme, montagem] = await planejar(r, pedido.id, [ETAPA.base, ETAPA.creme, ETAPA.montagem]);
     await fazer(r, base.id);
+    await fazer(r, creme.id);
     expect(await entrega(r, pedido.id)).toBe('Em preparação');
     expect((await r.pedidos.obter(pedido.id))!.prontoPelaProducao).toBeUndefined();
-    await fazer(r, creme.id);
+    await fazer(r, montagem.id);
     const pronto = (await r.pedidos.obter(pedido.id))!;
     expect(pronto.situacaoDaEntrega).toBe('Pronto');
     expect(pronto.prontoPelaProducao?.em).toEqual(expect.any(String));
     expect(pronto.situacaoDoPagamento).toBe('Confirmado');
     // concluir de novo (recarregar, clicar duas vezes) devolve a tarefa e não regrava o pedido
-    await r.tarefas.concluir(creme.id);
+    await r.tarefas.concluir(montagem.id);
     expect(await r.pedidos.obter(pedido.id)).toEqual(pronto);
   });
 
-  it('tarefa cancelada não conta: com o resto concluído o pedido fica pronto; só com canceladas, não', async () => {
+  it('tarefa cancelada não conta: com a montagem concluída o pedido fica pronto; só com canceladas, não', async () => {
     const r = novos();
     const a = await pedidoDeLimao(r, 1);
-    const [base, creme] = await planejar(r, a.id, [ETAPA.base, ETAPA.creme]);
-    await fazer(r, base.id);
+    const [montagem, creme] = await planejar(r, a.id, [ETAPA.montagem, ETAPA.creme]);
     await r.tarefas.cancelar(creme.id);
+    await fazer(r, montagem.id);
     expect(await entrega(r, a.id)).toBe('Pronto');
 
     const b = await pedidoDeLimao(r, 1);

@@ -19,15 +19,24 @@ const PREFIXO_DA_RECEITA = 'receita:';
 export const origemDaReceita = (receitaId: string): OrigemDaCompra => `${PREFIXO_DA_RECEITA}${receitaId}`;
 export const receitaDaOrigem = (origem: OrigemDaCompra): string | null => (origem.startsWith(PREFIXO_DA_RECEITA) ? origem.slice(PREFIXO_DA_RECEITA.length) : null);
 
-export type TipoDaOrigem = 'produto' | 'receita' | 'estoque' | 'manual' | 'geral';
+/**
+ * "pedido:<id>" (14/10/2026): o que falta para UM pedido da Ordem de Produção, que agora é organizada só por pedido.
+ * As origens antigas por produto continuam valendo (aparecem como Produção, com o nome do produto).
+ */
+const PREFIXO_DO_PEDIDO = 'pedido:';
+export const origemDoPedido = (pedidoId: string): OrigemDaCompra => `${PREFIXO_DO_PEDIDO}${pedidoId}`;
+export const pedidoDaOrigem = (origem: OrigemDaCompra): string | null => (origem.startsWith(PREFIXO_DO_PEDIDO) ? origem.slice(PREFIXO_DO_PEDIDO.length) : null);
+
+export type TipoDaOrigem = 'pedido' | 'produto' | 'receita' | 'estoque' | 'manual' | 'geral';
 export function tipoDaOrigem(origem: OrigemDaCompra): TipoDaOrigem {
   if (origem === ORIGEM_ESTOQUE) return 'estoque';
   if (origem === ORIGEM_MANUAL) return 'manual';
   if (origem.startsWith(PREFIXO_DA_RECEITA)) return 'receita';
+  if (origem.startsWith(PREFIXO_DO_PEDIDO)) return 'pedido';
   return origem.startsWith('produto:') ? 'produto' : 'geral';
 }
-/** Origem da Produção (um produto, ou a geral antiga): só estas marcam "Falta" nas linhas da Produção. */
-export const origemDaProducao = (origem: OrigemDaCompra) => ['produto', 'geral'].includes(tipoDaOrigem(origem));
+/** Origem da Produção (um pedido, um produto ou a geral antiga): só estas marcam "Falta" nas linhas da Produção. */
+export const origemDaProducao = (origem: OrigemDaCompra) => ['pedido', 'produto', 'geral'].includes(tipoDaOrigem(origem));
 
 const PREFIXO = 'produto:';
 const SEPARADOR_ANTIGO = '::';

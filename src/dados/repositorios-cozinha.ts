@@ -1,10 +1,12 @@
+import { itensDaComanda, pedidoProntoNaCozinha, primeiroNome, type ItemDaComanda } from '@/dominio/comandas';
 import { ErroDeAcesso } from '@/dominio/erros';
 import type { Movimentacao, NovaMovimentacao } from '@/dominio/estoque';
 import type { Cadastro } from '@/dominio/fichas';
 import { converter, ehUnidade, type Unidade } from '@/dominio/insumos';
-import type { Pedido } from '@/dominio/pedidos';
+import type { Pedido, SituacaoDaEntrega } from '@/dominio/pedidos';
 import { entraNaProducao } from '@/dominio/producao';
 import type { Produto } from '@/dominio/produtos';
+import type { HorarioParaReceber } from '@/dominio/recebimento';
 import {
   chaveDaDevolucao,
   chaveDaProducao,
@@ -12,12 +14,13 @@ import {
   conferirTarefa,
   exigirTransicao,
   linhasBaixadas,
+  MENSAGEM_PEDIDO_FORA_DA_PRODUCAO,
   MENSAGEM_RESPONSAVEL_DO_CANCELAMENTO,
   novasTarefas,
   origemDaTarefa,
   planoDaBaixa,
   preparoDaEtapa,
-  todasConcluidas,
+  tarefaAberta,
   validarDevolucoes,
   validarMembro,
   type ConferenciaDaTarefa,
@@ -48,16 +51,67 @@ export interface TarefaNoQuadro extends TarefaDeProducao {
   preparoDaEtapa?: { id: string; nome: string; unidade: Unidade };
 }
 
+/**
+ * A comanda da cozinha (pedido da dona de 14/10/2026): o pedido inteiro, como a cozinha precisa dele. Do cliente, só o
+ * primeiro nome; nada de endereço, telefone, preço, custo ou pagamento. Cada produto vem com as etapas da receita, o
+ * que já está pronto no estoque e o que dá para fazer agora (`itensDaComanda`).
+ */
+export interface ComandaDaCozinha {
+  pedidoId: string;
+  numero: number;
+  /** Só o primeiro nome do cliente. */
+  cliente: string;
+  situacao: SituacaoDoPedidoDaTarefa;
+  situacaoDaEntrega: SituacaoDaEntrega;
+  tipo?: 'entrega' | 'retirada';
+  data?: string;
+  horario?: string;
+  /** A preferência de horário que o cliente informou (não é um horário confirmado). */
+  horarioParaReceber?: HorarioParaReceber;
+  observacoes?: string;
+  itens: ItemDaComanda<TarefaNoQuadro>[];
+  /** Todos os produtos prontos na cozinha (a montagem concluída em todas as unidades). */
+  pronta: boolean;
+}
+
+/** Quem está fazendo, quando a tela sabe (o nome da conta da cozinha que entrou); senão vale o responsável da tarefa. */
+export interface DadosDaEtapa {
+  pedidoId: string;
+  produtoId: string;
+  bloco: number;
+  responsavel?: string;
+}
+
 export interface RepositoriosDaCozinha {
   /**
    * Tarefas de produção. Cada uma é de um pedido, um produto e uma etapa da receita. Decisão da dona (13/10/2026): a
    * baixa do estoque fica no início da tarefa na cozinha, como está. O estoque só é baixado em
    * `iniciar` (Liberada → Em Andamento), uma vez só: cada linha tem a sua `chaveDaOperacao` e a tarefa guarda a baixa.
    * Repetir `liberar`, `iniciar`, `concluir` ou `cancelar` numa tarefa que já está no estado devolve a tarefa como está.
+   *
+   * Desde 14/10/2026 a cozinha trabalha pelas comandas: `comandas` traz os pedidos inteiros; `comecarEtapa` cria a
+   * tarefa da etapa (com as unidades que ainda não estão em tarefa) e a inicia; `concluirEtapa` conclui o que está em
+   * andamento. `planejar`, `liberar` e `recolher` ficam para os dados antigos.
    */
   tarefas: {
     /** Todas, a mais nova por último, prontas para as telas (`TarefaNoQuadro`). */
     listar(): Promise<TarefaNoQuadro[]>;
+    /**
+     * As comandas da cozinha: os pedidos com pagamento confirmado, fora da lixeira e ainda não entregues (e o pedido
+     * cancelado enquanto tiver tarefa em curso, para ela ser resolvida). As que faltam fazer primeiro, pela data.
+     */
+    comandas(): Promise<ComandaDaCozinha[]>;
+    /**
+     * A cozinha começa uma etapa: a etapa precisa estar "A Fazer" (o que ela usa já pronto). Cria a tarefa com as
+     * unidades sem tarefa (e inicia as antigas ainda paradas); baixa o estoque uma vez só. Com falta, recusa antes de
+     * mudar qualquer coisa, a não ser que `seFaltar` seja `baixar-o-que-existe`. Repetir não baixa de novo.
+     */
+    comecarEtapa(dados: DadosDaEtapa & { seFaltar?: DecisaoNaFalta }): Promise<TarefaDeProducao[]>;
+    /**
+     * Conclui o que está em andamento na etapa. Com `preparo`, o que foi feito entra em Preparos Prontos (dividido
+     * entre as tarefas da etapa, uma vez só cada). Repetir não muda nada.
+     */
+    concluirEtapa(dados: DadosDaEtapa & { preparo?: { quantidade: number; unidade?: string } }): Promise<TarefaDeProducao[]>;
     /** Cria as tarefas das etapas escolhidas de um produto de um pedido (Planejada, ou já Liberada com `liberar`). */
     planejar(nova: { pedidoId: string; produtoId: string; etapas: EtapaEscolhida[]; liberar?: boolean }): Promise<TarefaDeProducao[]>;
     liberar(id: string): Promise<TarefaDeProducao>;
@@ -83,6 +137,8 @@ export interface RepositoriosDaCozinha {
 }
 
 export const MENSAGEM_TAREFA_DE_PEDIDO_CANCELADO = 'O pedido desta tarefa está cancelado.';
+export const MENSAGEM_ETAPA_DO_ESTOQUE = 'Esta etapa vem pronta do estoque: não precisa ser feita.';
+export const MENSAGEM_ETAPA_NAO_COMECOU = 'Esta etapa ainda não começou.';
 export const CHAVES_DA_COZINHA = { tarefas: 'encomendas:tarefas-de-producao', equipe: 'encomendas:equipe-da-cozinha' };
 
 /** O que os repositórios de sempre emprestam: ler e gravar, os cadastros e o lançamento no estoque (o único que muda saldo). */
@@ -96,7 +152,7 @@ export interface BaseDaCozinha {
   lancar(nova: NovaMovimentacao): Movimentacao;
   /**
    * Leva o pedido a "Pronto" pelas regras de sempre da entrega, se ele puder ir (ver `prontoPelaProducao`). Chamado
-   * quando todas as tarefas do pedido estão concluídas; repetir não muda nada.
+   * quando a cozinha termina o pedido (`pedidoProntoNaCozinha`); repetir não muda nada.
    */
   aprontarPedido?(pedidoId: string): void | Promise<void>;
 }
@@ -121,7 +177,8 @@ export function criarRepositoriosDaCozinha(base: BaseDaCozinha): RepositoriosDaC
     estado,
     historico: [...t.historico, { em: agora(), ...evento }],
   });
-  const nomeDoResponsavel = (t: TarefaDeProducao) => equipe().find((m) => m.id === t.responsavelId)?.nome ?? '';
+  /** Quem fez: o nome que a tela mandou (a conta da cozinha) ou, sem ele, a pessoa da equipe encarregada da tarefa. */
+  const nomeDoResponsavel = (t: TarefaDeProducao, quem?: string) => (quem ?? '').trim() || equipe().find((m) => m.id === t.responsavelId)?.nome || '';
   const descricao = (t: TarefaDeProducao) => `Pedido #${t.pedidoNumero}: ${t.etapa}`;
 
   /** O que esta tarefa já tirou do estoque (pelas movimentações com a chave dela), na unidade do saldo de cada item. */
@@ -145,37 +202,212 @@ export function criarRepositoriosDaCozinha(base: BaseDaCozinha): RepositoriosDaC
   function exigirPedidoNaoCancelado(t: TarefaDeProducao): void {
     if (base.pedidos().find((p) => p.id === t.pedidoId)?.cancelamento) throw new ErroDeAcesso(MENSAGEM_TAREFA_DE_PEDIDO_CANCELADO);
   }
-  /** Depois de concluir ou cancelar uma tarefa: com todas as do pedido concluídas, o pedido passa a "Pronto". */
+  /** Depois de concluir ou cancelar uma tarefa: com o pedido todo pronto na cozinha, ele passa a "Pronto". */
   async function conferirPedidoPronto(t: TarefaDeProducao): Promise<TarefaDeProducao> {
-    if (todasConcluidas(tarefas().filter((x) => x.pedidoId === t.pedidoId))) await base.aprontarPedido?.(t.pedidoId);
+    const pedido = base.pedidos().find((p) => p.id === t.pedidoId);
+    if (pedido && pedidoProntoNaCozinha(pedido, tarefas())) await base.aprontarPedido?.(t.pedidoId);
     return t;
   }
 
+  /** As tarefas prontas para as telas: o retrato do pedido (sem cliente nem valores), o responsável e a conferência. */
+  function noQuadro(todas: readonly TarefaDeProducao[]): TarefaNoQuadro[] {
+    const cadastro = base.cadastro();
+    const pedidos = base.pedidos();
+    const pessoas = equipe();
+    return todas.map((t): TarefaNoQuadro => {
+      const pedido = pedidos.find((p) => p.id === t.pedidoId);
+      const responsavel = pessoas.find((m) => m.id === t.responsavelId);
+      const preparo = preparoDaEtapa(cadastro.preparos, t.receitaId, t.bloco);
+      return {
+        ...t,
+        pedido: {
+          numero: t.pedidoNumero,
+          situacao: situacaoDoPedido(pedido),
+          ...(pedido?.entrega?.tipo ? { tipo: pedido.entrega.tipo } : {}),
+          ...(pedido?.entrega?.data ? { data: pedido.entrega.data } : {}),
+          ...(pedido?.entrega?.horario ? { horario: pedido.entrega.horario } : {}),
+          ...(pedido?.observacoes ? { observacoes: pedido.observacoes } : {}),
+        },
+        ...(responsavel ? { responsavel: { id: responsavel.id, nome: responsavel.nome, funcao: responsavel.funcao } } : {}),
+        ...(t.estado === 'Planejada' || t.estado === 'Liberada' ? { conferencia: conferirTarefa(t, cadastro) } : {}),
+        ...(preparo ? { preparoDaEtapa: { id: preparo.id, nome: preparo.nome, unidade: preparo.unidade } } : {}),
+      };
+    });
+  }
+
+  async function liberar(id: string): Promise<TarefaDeProducao> {
+    const t = achar(id);
+    if (t.estado === 'Liberada') return t;
+    exigirTransicao(t.estado, 'Liberada');
+    exigirPedidoNaoCancelado(t);
+    return guardar(com(t, 'Liberada', { acao: 'Liberada' }));
+  }
+
+  async function iniciar(id: string, opcoes: { seFaltar?: DecisaoNaFalta } = {}, quem?: string): Promise<TarefaDeProducao> {
+    const t = achar(id);
+    // repetição (recarregar a página, clicar duas vezes, reprocessar): a baixa já está feita e não se repete
+    if (t.estado === 'Em Andamento') return t;
+    exigirTransicao(t.estado, 'Em Andamento');
+    exigirPedidoNaoCancelado(t);
+    const conferencia = conferirTarefa(t, base.cadastro(), jaBaixado(t));
+    const plano = planoDaBaixa(conferencia, opcoes?.seFaltar); // com falta e sem a decisão: recusa, nada muda
+    const responsavel = nomeDoResponsavel(t, quem);
+    const linhas = plano.linhas.map((l): LinhaDaBaixa => {
+      if (!(l.baixado > 0) || l.alvoId === null) return l;
+      const m = base.lancar({
+        alvo: l.alvo,
+        alvoId: l.alvoId,
+        tipo: 'consumo',
+        quantidade: l.baixado,
+        unidade: l.unidade as Unidade,
+        origem: origemDaTarefa(t.id),
+        chaveDaOperacao: chaveDoConsumo(t.id, l.alvo, l.alvoId),
+        responsavel,
+        observacao: descricao(t),
+      });
+      // o que de fato saiu é o que a movimentação diz (numa repetição, a movimentação antiga)
+      const baixado = Math.abs(converter(m.quantidade, m.unidade, l.unidade));
+      return { ...l, baixado, faltou: Math.max(0, l.necessario - baixado) };
+    });
+    const faltas = linhas.filter((l) => l.faltou > 1e-9 || l.problema).length;
+    return guardar(
+      com(
+        t,
+        'Em Andamento',
+        { acao: 'Iniciada', ...(responsavel ? { responsavel } : {}), detalhe: faltas ? `Estoque baixado com falta em ${faltas} ${faltas === 1 ? 'item' : 'itens'}, por decisão do responsável.` : 'Estoque baixado.' },
+        { baixa: { em: agora(), decisao: plano.decisao, linhas } },
+      ),
+    );
+  }
+
+  async function concluir(id: string, opcoes: { preparo?: { quantidade: number; unidade?: string } } = {}, quem?: string): Promise<TarefaDeProducao> {
+    const t = achar(id);
+    if (t.estado === 'Concluída') return t;
+    exigirTransicao(t.estado, 'Concluída');
+    const responsavel = nomeDoResponsavel(t, quem);
+    let producaoRegistrada: TarefaDeProducao['producaoRegistrada'];
+    if (opcoes?.preparo) {
+      const preparo = preparoDaEtapa(base.cadastro().preparos, t.receitaId, t.bloco);
+      if (!preparo) throw new ErroDeAcesso('Esta etapa não tem um preparo pronto cadastrado.');
+      const unidade = opcoes.preparo.unidade ?? preparo.unidade;
+      if (!ehUnidade(unidade)) throw new ErroDeAcesso('Informe a unidade (g, kg, ml, L ou und).');
+      const m = base.lancar({
+        alvo: 'preparo',
+        alvoId: preparo.id,
+        tipo: 'producao',
+        quantidade: opcoes.preparo.quantidade,
+        unidade,
+        origem: origemDaTarefa(t.id),
+        chaveDaOperacao: chaveDaProducao(t.id),
+        responsavel,
+        observacao: descricao(t),
+      });
+      producaoRegistrada = { em: m.data, preparoId: preparo.id, nome: preparo.nome, quantidade: Math.abs(m.quantidade), unidade: m.unidade };
+    }
+    return conferirPedidoPronto(
+      guardar(
+        com(
+          t,
+          'Concluída',
+          { acao: 'Concluída', ...(responsavel ? { responsavel } : {}), ...(producaoRegistrada ? { detalhe: `Entrou em Preparos Prontos: ${producaoRegistrada.nome}.` } : {}) },
+          producaoRegistrada ? { producaoRegistrada } : {},
+        ),
+      ),
+    );
+  }
+
+  /** O pedido de uma etapa pedida pela cozinha: existe, não está cancelado e está na produção. */
+  function pedidoDaEtapa(pedidoId: string): Pedido {
+    const pedido = base.pedidos().find((p) => p.id === pedidoId);
+    if (!pedido) throw new ErroDeAcesso('Pedido não encontrado.');
+    if (pedido.cancelamento) throw new ErroDeAcesso(MENSAGEM_TAREFA_DE_PEDIDO_CANCELADO);
+    if (!entraNaProducao(pedido)) throw new ErroDeAcesso(MENSAGEM_PEDIDO_FORA_DA_PRODUCAO);
+    return pedido;
+  }
+  const daEtapa = (d: DadosDaEtapa) => (t: TarefaDeProducao) => t.pedidoId === d.pedidoId && t.produtoId === d.produtoId && t.bloco === d.bloco;
+
   return {
     tarefas: {
-      listar: async () => {
+      listar: async () => noQuadro(tarefas()),
+      comandas: async () => {
         const cadastro = base.cadastro();
-        const pedidos = base.pedidos();
-        const pessoas = equipe();
-        return tarefas().map((t): TarefaNoQuadro => {
-          const pedido = pedidos.find((p) => p.id === t.pedidoId);
-          const responsavel = pessoas.find((m) => m.id === t.responsavelId);
-          const preparo = preparoDaEtapa(cadastro.preparos, t.receitaId, t.bloco);
-          return {
-            ...t,
-            pedido: {
-              numero: t.pedidoNumero,
-              situacao: situacaoDoPedido(pedido),
-              ...(pedido?.entrega?.tipo ? { tipo: pedido.entrega.tipo } : {}),
-              ...(pedido?.entrega?.data ? { data: pedido.entrega.data } : {}),
-              ...(pedido?.entrega?.horario ? { horario: pedido.entrega.horario } : {}),
-              ...(pedido?.observacoes ? { observacoes: pedido.observacoes } : {}),
-            },
-            ...(responsavel ? { responsavel: { id: responsavel.id, nome: responsavel.nome, funcao: responsavel.funcao } } : {}),
-            ...(t.estado === 'Planejada' || t.estado === 'Liberada' ? { conferencia: conferirTarefa(t, cadastro) } : {}),
-            ...(preparo ? { preparoDaEtapa: { id: preparo.id, nome: preparo.nome, unidade: preparo.unidade } } : {}),
-          };
-        });
+        const produtos = base.produtos();
+        const quadro = noQuadro(tarefas());
+        const conferir = (dados: Parameters<typeof conferirTarefa>[0]) => conferirTarefa(dados, cadastro);
+        // o pedido cancelado sai da cozinha, mas continua enquanto tiver tarefa em curso (para ela ser resolvida)
+        const comTarefaEmCurso = (p: Pedido) => !!p.cancelamento && !p.excluidoEm && quadro.some((t) => t.pedidoId === p.id && tarefaAberta(t));
+        return base
+          .pedidos()
+          .filter((p) => entraNaProducao(p) || comTarefaEmCurso(p))
+          .map((p): ComandaDaCozinha => {
+            const itens = itensDaComanda(p, produtos, cadastro.receitas, cadastro.preparos, quadro, conferir);
+            return {
+              pedidoId: p.id,
+              numero: p.numero,
+              cliente: primeiroNome(p.dados?.nomeCompleto),
+              situacao: situacaoDoPedido(p),
+              situacaoDaEntrega: p.situacaoDaEntrega,
+              ...(p.entrega?.tipo ? { tipo: p.entrega.tipo } : {}),
+              ...(p.entrega?.data ? { data: p.entrega.data } : {}),
+              ...(p.entrega?.horario ? { horario: p.entrega.horario } : {}),
+              ...(p.horarioParaReceber ? { horarioParaReceber: p.horarioParaReceber } : {}),
+              ...(p.observacoes ? { observacoes: p.observacoes } : {}),
+              itens,
+              pronta: pedidoProntoNaCozinha(p, quadro),
+            };
+          })
+          .sort((a, b) => Number(a.pronta) - Number(b.pronta) || (a.data ?? '9999').localeCompare(b.data ?? '9999') || a.numero - b.numero);
+      },
+      comecarEtapa: async (dados) => {
+        const pedido = pedidoDaEtapa(dados?.pedidoId);
+        const cadastro = base.cadastro();
+        const produto = base.produtos().find((p) => p.id === dados.produtoId);
+        const item = itensDaComanda(pedido, base.produtos(), cadastro.receitas, cadastro.preparos, tarefas()).find((i) => i.produtoId === dados.produtoId);
+        const etapa = item?.etapas.find((e) => e.bloco === dados.bloco);
+        if (!item || !etapa) throw new ErroDeAcesso('Etapa inválida para este produto.');
+        const dela = tarefas().filter(daEtapa(dados));
+        if (!etapa.podeComecar) {
+          // repetição: o que já começou fica como está, sem baixar de novo
+          if (etapa.situacao === 'Em Andamento' || etapa.situacao === 'Pronta') return dela.filter((t) => t.estado === 'Em Andamento' || t.estado === 'Concluída');
+          if (etapa.situacao === 'Aguardando') throw new ErroDeAcesso(`Antes desta etapa, termine: ${etapa.aguardando.join(', ')}.`);
+          throw new ErroDeAcesso(MENSAGEM_ETAPA_DO_ESTOQUE);
+        }
+        const receita = produto ? cadastro.receitas.find((r) => r.id === produto.receitaId) : undefined;
+        const pendentes = dela.filter((t) => t.estado === 'Planejada' || t.estado === 'Liberada');
+        const nova =
+          etapa.restantes > 0
+            ? novasTarefas(pedido, produto ?? { id: item.produtoId, nome: item.nome, pesoReceita: 0 }, receita, tarefas(), [{ bloco: etapa.bloco, unidades: etapa.restantes }], {
+                agora: agora(),
+                id: () => globalThis.crypto.randomUUID(),
+                liberar: true,
+              })[0]
+            : undefined;
+        const aComecar = [...pendentes, ...(nova ? [nova] : [])];
+        // a falta é conferida antes de mudar qualquer coisa: sem a decisão, nada é criado nem baixado
+        if (dados.seFaltar !== 'baixar-o-que-existe') for (const t of aComecar) planoDaBaixa(conferirTarefa(t, cadastro, jaBaixado(t)));
+        if (nova) base.gravar(CHAVES_DA_COZINHA.tarefas, [...tarefas(), nova]);
+        const comecadas: TarefaDeProducao[] = [];
+        for (const t of aComecar) {
+          if (t.estado === 'Planejada') await liberar(t.id);
+          comecadas.push(await iniciar(t.id, { seFaltar: dados.seFaltar }, dados.responsavel));
+        }
+        return comecadas;
+      },
+      concluirEtapa: async (dados) => {
+        const dela = tarefas().filter(daEtapa(dados ?? ({} as DadosDaEtapa)));
+        const emAndamento = dela.filter((t) => t.estado === 'Em Andamento');
+        if (!emAndamento.length) {
+          // repetição: a etapa já está concluída
+          if (dela.some((t) => t.estado === 'Concluída') && !dela.some(tarefaAberta)) return dela.filter((t) => t.estado === 'Concluída');
+          throw new ErroDeAcesso(MENSAGEM_ETAPA_NAO_COMECOU);
+        }
+        const total = emAndamento.reduce((s, t) => s + t.unidades, 0);
+        const concluidas: TarefaDeProducao[] = [];
+        for (const t of emAndamento) {
+          const parte = dados.preparo ? { preparo: { quantidade: (dados.preparo.quantidade * t.unidades) / total, unidade: dados.preparo.unidade } } : {};
+          concluidas.push(await concluir(t.id, parte, dados.responsavel));
+        }
+        return concluidas;
       },
       planejar: async (nova) => {
         const pedido = base.pedidos().find((p) => p.id === nova?.pedidoId);
@@ -188,13 +420,7 @@ export function criarRepositoriosDaCozinha(base: BaseDaCozinha): RepositoriosDaC
         base.gravar(CHAVES_DA_COZINHA.tarefas, [...todas, ...criadas]);
         return criadas;
       },
-      liberar: async (id) => {
-        const t = achar(id);
-        if (t.estado === 'Liberada') return t;
-        exigirTransicao(t.estado, 'Liberada');
-        exigirPedidoNaoCancelado(t);
-        return guardar(com(t, 'Liberada', { acao: 'Liberada' }));
-      },
+      liberar,
       recolher: async (id) => {
         const t = achar(id);
         if (t.estado === 'Planejada') return t;
@@ -212,75 +438,8 @@ export function criarRepositoriosDaCozinha(base: BaseDaCozinha): RepositoriosDaC
         if (!membro.ativo) throw new ErroDeAcesso(`${membro.nome} não está mais na equipe.`);
         return guardar(com(semResponsavel, t.estado, { acao: 'Atribuída', responsavel: membro.nome }, { responsavelId: membro.id }));
       },
-      iniciar: async (id, opcoes = {}) => {
-        const t = achar(id);
-        // repetição (recarregar a página, clicar duas vezes, reprocessar): a baixa já está feita e não se repete
-        if (t.estado === 'Em Andamento') return t;
-        exigirTransicao(t.estado, 'Em Andamento');
-        exigirPedidoNaoCancelado(t);
-        const conferencia = conferirTarefa(t, base.cadastro(), jaBaixado(t));
-        const plano = planoDaBaixa(conferencia, opcoes?.seFaltar); // com falta e sem a decisão: recusa, nada muda
-        const responsavel = nomeDoResponsavel(t);
-        const linhas = plano.linhas.map((l): LinhaDaBaixa => {
-          if (!(l.baixado > 0) || l.alvoId === null) return l;
-          const m = base.lancar({
-            alvo: l.alvo,
-            alvoId: l.alvoId,
-            tipo: 'consumo',
-            quantidade: l.baixado,
-            unidade: l.unidade as Unidade,
-            origem: origemDaTarefa(t.id),
-            chaveDaOperacao: chaveDoConsumo(t.id, l.alvo, l.alvoId),
-            responsavel,
-            observacao: descricao(t),
-          });
-          // o que de fato saiu é o que a movimentação diz (numa repetição, a movimentação antiga)
-          const baixado = Math.abs(converter(m.quantidade, m.unidade, l.unidade));
-          return { ...l, baixado, faltou: Math.max(0, l.necessario - baixado) };
-        });
-        const faltas = linhas.filter((l) => l.faltou > 1e-9 || l.problema).length;
-        return guardar(
-          com(
-            t,
-            'Em Andamento',
-            { acao: 'Iniciada', ...(responsavel ? { responsavel } : {}), detalhe: faltas ? `Estoque baixado com falta em ${faltas} ${faltas === 1 ? 'item' : 'itens'}, por decisão do responsável.` : 'Estoque baixado.' },
-            { baixa: { em: agora(), decisao: plano.decisao, linhas } },
-          ),
-        );
-      },
-      concluir: async (id, opcoes = {}) => {
-        const t = achar(id);
-        if (t.estado === 'Concluída') return t;
-        exigirTransicao(t.estado, 'Concluída');
-        const responsavel = nomeDoResponsavel(t);
-        let producaoRegistrada: TarefaDeProducao['producaoRegistrada'];
-        if (opcoes?.preparo) {
-          const preparo = preparoDaEtapa(base.cadastro().preparos, t.receitaId, t.bloco);
-          if (!preparo) throw new ErroDeAcesso('Esta etapa não tem um preparo pronto cadastrado.');
-          const unidade = opcoes.preparo.unidade ?? preparo.unidade;
-          if (!ehUnidade(unidade)) throw new ErroDeAcesso('Informe a unidade (g, kg, ml, L ou und).');
-          const m = base.lancar({
-            alvo: 'preparo',
-            alvoId: preparo.id,
-            tipo: 'producao',
-            quantidade: opcoes.preparo.quantidade,
-            unidade,
-            origem: origemDaTarefa(t.id),
-            chaveDaOperacao: chaveDaProducao(t.id),
-            responsavel,
-            observacao: descricao(t),
-          });
-          producaoRegistrada = { em: m.data, preparoId: preparo.id, nome: preparo.nome, quantidade: Math.abs(m.quantidade), unidade: m.unidade };
-        }
-        return conferirPedidoPronto(guardar(
-          com(
-            t,
-            'Concluída',
-            { acao: 'Concluída', ...(responsavel ? { responsavel } : {}), ...(producaoRegistrada ? { detalhe: `Entrou em Preparos Prontos: ${producaoRegistrada.nome}.` } : {}) },
-            producaoRegistrada ? { producaoRegistrada } : {},
-          ),
-        ));
-      },
+      iniciar: (id, opcoes) => iniciar(id, opcoes),
+      concluir: (id, opcoes) => concluir(id, opcoes),
       cancelar: async (id, dados = {}) => {
         const t = achar(id);
         if (t.estado === 'Cancelada') return t;
@@ -307,14 +466,16 @@ export function criarRepositoriosDaCozinha(base: BaseDaCozinha): RepositoriosDaC
         }
         const voltou = devolucoes.filter((d) => d.quantidade > 0).length;
         const detalhe = comBaixa ? (voltou ? `Voltou ao estoque: ${voltou} ${voltou === 1 ? 'item' : 'itens'}.` : 'Nada voltou ao estoque.') : '';
-        return conferirPedidoPronto(guardar(
-          com(
-            t,
-            'Cancelada',
-            { acao: 'Cancelada', ...(responsavel ? { responsavel } : {}), ...(detalhe ? { detalhe } : {}), ...(motivo ? { motivo } : {}) },
-            comBaixa ? { devolucao: { em: agora(), responsavel, ...(motivo ? { motivo } : {}), linhas: devolucoes } } : {},
+        return conferirPedidoPronto(
+          guardar(
+            com(
+              t,
+              'Cancelada',
+              { acao: 'Cancelada', ...(responsavel ? { responsavel } : {}), ...(detalhe ? { detalhe } : {}), ...(motivo ? { motivo } : {}) },
+              comBaixa ? { devolucao: { em: agora(), responsavel, ...(motivo ? { motivo } : {}), linhas: devolucoes } } : {},
+            ),
           ),
-        ));
+        );
       },
     },
     equipeDaCozinha: {

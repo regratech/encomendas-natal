@@ -164,3 +164,18 @@ describe('ingredientesPorProduto', () => {
     expect(p.ingredientes.semReceita).toEqual([]);
   });
 });
+
+describe('ingredientes de um pedido (Ordem de Produção por pedido)', () => {
+  it('soma os ingredientes dos produtos do pedido pelas unidades pedidas; o pedido por pessoa fica fora', async () => {
+    const { ingredientesDoPedido, ingredientesParaComprar } = await import('./producao');
+    const PRODUTOS = PRODUTOS_DA_PLANILHA;
+    const limao = PRODUTOS.find((p) => p.id === 'torta-de-limao-com-merengue-tostado-20cm')!;
+    const pedido = {
+      itens: [
+        { produtoId: limao.id, nome: limao.nome, modo: 'unidades' as const, quantidade: 2, precoAplicado: 1, valor: 2 },
+        { produtoId: limao.id, nome: limao.nome, modo: 'pessoas' as const, quantidade: 10, precoAplicado: 1, valor: 10 },
+      ],
+    };
+    expect(ingredientesDoPedido(pedido, PRODUTOS, RECEITAS, {})).toEqual(ingredientesParaComprar({ [limao.id]: 2 }, PRODUTOS, RECEITAS, {}));
+  });
+});

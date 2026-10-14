@@ -40,7 +40,7 @@ describe('notificações por e-mail desligadas (como o sistema sai de fábrica)'
     await r.pedidos.cancelar(cancelado.id, { motivo: 'Motivo Interno', por: 'Ana' });
 
     const retirada = await pedidoDeLimao(r, 1, { entrega: { tipo: 'retirada', enderecoRetirada: 'Rua do Buffet, 10' } });
-    const [t] = await r.tarefas.planejar({ pedidoId: retirada.id, produtoId: LIMAO.produtoId, etapas: [{ bloco: ETAPA.base, unidades: 1 }], liberar: true });
+    const [t] = await r.tarefas.planejar({ pedidoId: retirada.id, produtoId: LIMAO.produtoId, etapas: [{ bloco: ETAPA.montagem, unidades: 1 }], liberar: true }); // a montagem concluída deixa o pedido pronto
     await r.tarefas.iniciar(t.id, { seFaltar: 'baixar-o-que-existe' });
     await r.tarefas.concluir(t.id);
     expect((await r.pedidos.obter(retirada.id))?.situacaoDaEntrega).toBe('Pronto');

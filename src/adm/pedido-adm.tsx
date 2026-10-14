@@ -358,7 +358,7 @@ export function PedidoAdm() {
         </div>
         {p.situacaoDaEntrega === 'Pronto' && p.prontoPelaProducao && (
           <p className="-mt-2 text-[13px] text-muted-foreground">
-            Pronto em <span className="numeros">{dataEHora(p.prontoPelaProducao.em)}</span> pela Produção (Todas as Tarefas Concluídas).
+            Pronto em <span className="numeros">{dataEHora(p.prontoPelaProducao.em)}</span> pela Cozinha (Comanda Concluída).
           </p>
         )}
         {p.situacaoDaEntrega === 'Entregue' && p.entregaConfirmada && (

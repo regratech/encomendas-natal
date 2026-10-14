@@ -80,6 +80,13 @@ function preparoDaLinha(r: Receita, i: number, j: number): number | null {
   return alvo !== null && alvo !== i && r.blocos[alvo] !== undefined ? alvo : null;
 }
 
+/** Os outros preparos da receita que o preparo `bloco` usa diretamente (as etapas que vêm antes dele), sem repetir. */
+export function etapasUsadasPor(r: Receita, bloco: number): number[] {
+  const b = r.blocos[bloco];
+  if (!b) return [];
+  return [...new Set(b.ingredientes.map((_, j) => preparoDaLinha(r, bloco, j)).filter((x): x is number => x !== null))];
+}
+
 /**
  * As etapas de um produto, com quanto de cada uma (em gramas, como a planilha) uma unidade pede: a mesma conta da
  * Produção (`ingredientesParaComprar`): o preparo principal pesa `pesoReceita` e cada preparo ligado recebe a parte dele.

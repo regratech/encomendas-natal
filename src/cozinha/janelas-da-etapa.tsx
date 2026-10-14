@@ -1,0 +1,311 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
+import { Janela, ListaDeErros, RodapeDaJanela, textoDoNumero } from '@/adm/estoque-comum';
+import { mensagemDaRegra, quantidadeDaEtapa, TabelaDaConferencia } from '@/adm/tarefas-comum';
+import { Campo } from '@/componentes/campo';
+import { Alerta } from '@/componentes/pagina';
+import { Button } from '@/componentes/ui/button';
+import { invalidarTarefas } from '@/dados/consultas-cozinha';
+import { useRepositorios } from '@/dados/contexto';
+import type { ComandaDaCozinha, TarefaNoQuadro } from '@/dados/repositorios-cozinha';
+import type { EtapaDaComanda, ItemDaComanda } from '@/dominio/comandas';
+import { lerNumero } from '@/dominio/dinheiro';
+import { converter, mesmaGrandeza } from '@/dominio/insumos';
+import { AREAS } from '@/dominio/permissoes';
+import { linhasBaixadas, temFalta, type Devolucao, type TarefaDeProducao } from '@/dominio/tarefas';
+import { cn } from '@/lib/utils';
+
+
+/** Onde a comanda aparece: dentro do ADM (Produção › Cozinha) ou na tela própria da cozinha (`/cozinha`). */
+export type Modo = 'adm' | 'cozinha';
+
+export const MENSAGEM_PREPARO_DESCONTADO = 'Este Preparo Foi Descontado dos Preparos Prontos.';
+
+/** Os botões das janelas: na tela da cozinha, maiores (para o dedo, no tablet). */
+export const tamanhoDoBotao = (modo: Modo) => (modo === 'cozinha' ? 'h-12 px-5 text-[15px]' : '');
+
+/** Os nomes de uma etapa (para as mensagens não mexerem neles). */
+export function nomesDaEtapa(item: Pick<ItemDaComanda, 'nome'>, etapas: readonly EtapaDaComanda<TarefaNoQuadro>[]): string[] {
+  return [item.nome, ...etapas.flatMap((e) => [e.nome, ...(e.conferencia?.linhas ?? []).map((l) => l.nome), ...(e.prontoNoEstoque ? [e.prontoNoEstoque.nome] : [])])];
+}
+
+interface PropsDaJanela {
+  modo: Modo;
+  comanda: ComandaDaCozinha;
+  item: ItemDaComanda<TarefaNoQuadro>;
+  /** Uma etapa, ou várias ("Começar Tudo" / "Concluir Tudo"), na ordem de fazer. */
+  etapas: EtapaDaComanda<TarefaNoQuadro>[];
+  /** O nome de quem está fazendo (a conta da cozinha que entrou), para o histórico e as movimentações. */
+  responsavel?: string;
+  aoFechar(): void;
+  aoTerminar(mensagem: string): void;
+}
+
+/**
+ * Começar: mostra o que cada etapa usa do estoque (e os Preparos Prontos que serão descontados). Com tudo em estoque,
+ * confirma e baixa uma vez só. Faltando, nada é baixado sem decisão: seguir baixando o que existe ou voltar.
+ */
+export function JanelaDeComecar({ modo, comanda, item, etapas, responsavel, aoFechar, aoTerminar }: PropsDaJanela) {
+  const repos = useRepositorios();
+  const consultas = useQueryClient();
+  const comecar = useMutation({
+    mutationFn: async (comFalta: boolean) => {
+      const feitas: TarefaDeProducao[] = [];
+      for (const e of etapas)
+        feitas.push(
+          ...(await repos.tarefas.comecarEtapa({
+            pedidoId: comanda.pedidoId,
+            produtoId: item.produtoId,
+            bloco: e.bloco,
+            ...(responsavel ? { responsavel } : {}),
+            ...(comFalta ? { seFaltar: 'baixar-o-que-existe' as const } : {}),
+          })),
+        );
+      return feitas;
+    },
+    onSuccess: async (feitas) => {
+      await invalidarTarefas(consultas);
+      const descontou = feitas.some((t) => (t.baixa?.linhas ?? []).some((l) => l.alvo === 'preparo' && l.baixado > 1e-9));
+      const base = etapas.length === 1 ? 'Etapa Começada.' : 'Etapas Começadas.';
+      aoTerminar(`${base}${item.semConta ? '' : ' Estoque Baixado.'}${descontou ? ` ${MENSAGEM_PREPARO_DESCONTADO}` : ''}`);
+    },
+    // o estoque pode ter mudado desde que a tela foi lida: relê para mostrar a falta de agora
+    onError: () => invalidarTarefas(consultas),
+  });
+  const falta = etapas.some((e) => e.conferencia && temFalta(e.conferencia));
+  const usaPreparo = etapas.some((e) => (e.conferencia?.linhas ?? []).some((l) => l.alvo === 'preparo' && !l.semEstoque));
+  const botao = tamanhoDoBotao(modo);
+  return (
+    <Janela titulo={etapas.length === 1 ? `Começar: ${etapas[0].nome}` : `Começar Tudo: ${item.nome}`} aoFechar={aoFechar} larga>
+      <div className="grid gap-4 px-4 py-4 sm:px-6">
+        {etapas.map((e) => (
+          <section key={e.bloco} aria-label={`O que Usa: ${e.nome}`} className="grid gap-1.5">
+            <p className="flex flex-wrap items-baseline justify-between gap-x-3">
+              <span className="break-words font-semibold">{e.nome}</span>
+              <span className="numeros text-sm text-muted-foreground">Fazer: {quantidadeDaEtapa(e.quantidade, e.unidade)}</span>
+            </p>
+            {item.semConta ? (
+              <p className="text-[13px] text-muted-foreground">Esta Etapa Não Baixa o Estoque.</p>
+            ) : (
+              e.conferencia && <TabelaDaConferencia conferencia={e.conferencia} titulo={`Estoque para Começar: ${e.nome}`} />
+            )}
+          </section>
+        ))}
+        {usaPreparo && !falta && <p className="text-[13px] text-muted-foreground">Os Preparos Prontos da Lista Serão Descontados dos Preparos Prontos.</p>}
+        {falta ? (
+          <Alerta tipo="aviso" className="mb-0">
+            <p className="font-semibold">Não Há Saldo Suficiente no Estoque.</p>
+            <p>Nada Foi Baixado. Escolha como Seguir.</p>
+          </Alerta>
+        ) : (
+          !item.semConta && <p className="text-[13px] text-muted-foreground">Ao Começar, o Estoque É Baixado uma Vez Só.</p>
+        )}
+        {comecar.isError && <Alerta className="mb-0">{mensagemDaRegra(comecar.error, 'Não Foi Possível Começar.', nomesDaEtapa(item, etapas))}</Alerta>}
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
+          <Button variant="ghost" className={botao} onClick={aoFechar}>
+            Voltar
+          </Button>
+          {falta ? (
+            <>
+              {modo === 'adm' ? (
+                <Button asChild variant="outline" className={botao}>
+                  <Link to={AREAS.insumos}>Registrar Entrada Primeiro</Link>
+                </Button>
+              ) : (
+                <p className="self-center text-[13px] text-muted-foreground">Para Registrar a Entrada, Fale com Quem Cuida do Estoque.</p>
+              )}
+              <Button className={botao} disabled={comecar.isPending} onClick={() => comecar.mutate(true)}>
+                Prosseguir Baixando o que Existe
+              </Button>
+            </>
+          ) : (
+            <Button className={botao} disabled={comecar.isPending} onClick={() => comecar.mutate(false)}>
+              {comecar.isPending ? 'Começando…' : 'Começar'}
+            </Button>
+          )}
+        </div>
+      </div>
+    </Janela>
+  );
+}
+
+/** Quanto da etapa está em andamento (o que a cozinha está fazendo agora), na unidade da etapa. */
+const emAndamento = (e: EtapaDaComanda<TarefaNoQuadro>) => e.tarefas.filter((t) => t.estado === 'Em Andamento').reduce((s, t) => s + t.quantidade, 0);
+/** A etapa de antes (não a montagem) com Preparo Pronto: o que foi feito entra nele, para a etapa seguinte usar. */
+const entraNoEstoque = (e: EtapaDaComanda<TarefaNoQuadro>) => !e.principal && e.preparoDaEtapa !== undefined && mesmaGrandeza(e.unidade, e.preparoDaEtapa.unidade);
+
+/**
+ * Concluir: concluir não baixa o estoque de novo. A etapa de antes que tem um Preparo Pronto cadastrado registra o que
+ * foi feito nele (a quantidade vem preenchida e pode ser corrigida); é de lá que a etapa seguinte desconta.
+ */
+export function JanelaDeConcluir({ modo, comanda, item, etapas, responsavel, aoFechar, aoTerminar }: PropsDaJanela) {
+  const repos = useRepositorios();
+  const consultas = useQueryClient();
+  const [quantidades, setQuantidades] = useState<Record<number, string>>(() =>
+    Object.fromEntries(
+      etapas.filter(entraNoEstoque).map((e) => [e.bloco, textoDoNumero(Number(converter(emAndamento(e), e.unidade, e.preparoDaEtapa!.unidade).toFixed(3)))]),
+    ),
+  );
+  const [erros, setErros] = useState<string[]>([]);
+  const concluir = useMutation({
+    mutationFn: async (preparos: Record<number, number>) => {
+      for (const e of etapas)
+        await repos.tarefas.concluirEtapa({
+          pedidoId: comanda.pedidoId,
+          produtoId: item.produtoId,
+          bloco: e.bloco,
+          ...(responsavel ? { responsavel } : {}),
+          ...(preparos[e.bloco] !== undefined ? { preparo: { quantidade: preparos[e.bloco], unidade: e.preparoDaEtapa!.unidade } } : {}),
+        });
+    },
+    onSuccess: async () => {
+      await invalidarTarefas(consultas);
+      aoTerminar(etapas.length === 1 ? 'Etapa Concluída.' : 'Etapas Concluídas.');
+    },
+  });
+
+  function enviar(ev: FormEvent) {
+    ev.preventDefault();
+    if (concluir.isPending) return;
+    const recusas: string[] = [];
+    const preparos: Record<number, number> = {};
+    for (const e of etapas.filter(entraNoEstoque)) {
+      const n = lerNumero(quantidades[e.bloco] ?? '');
+      if (n === null || !(n > 0)) recusas.push(`Informe Quanto Entra em Preparos Prontos: ${e.preparoDaEtapa!.nome}.`);
+      else preparos[e.bloco] = n;
+    }
+    setErros(recusas);
+    if (!recusas.length) concluir.mutate(preparos);
+  }
+
+  const mensagens = erros.length ? erros : concluir.isError ? [mensagemDaRegra(concluir.error, 'Não Foi Possível Concluir.', nomesDaEtapa(item, etapas))] : [];
+  return (
+    <Janela titulo={etapas.length === 1 ? `Concluir: ${etapas[0].nome}` : `Concluir Tudo: ${item.nome}`} aoFechar={aoFechar}>
+      <form onSubmit={enviar} noValidate className="grid gap-4 px-6 pt-4">
+        <ul className="grid gap-1 text-sm">
+          {etapas.map((e) => (
+            <li key={e.bloco} className="flex flex-wrap items-baseline justify-between gap-x-3">
+              <span className="break-words font-semibold">{e.nome}</span>
+              <span className="numeros text-muted-foreground">{quantidadeDaEtapa(emAndamento(e), e.unidade)}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="text-[13px] text-muted-foreground">Concluir Não Baixa o Estoque de Novo.</p>
+        {etapas.filter(entraNoEstoque).map((e) => (
+          <Campo
+            key={e.bloco}
+            rotulo={`Entra em Preparos Prontos: ${e.preparoDaEtapa!.nome} (${e.preparoDaEtapa!.unidade})`}
+            inputMode="decimal"
+            autoComplete="off"
+            value={quantidades[e.bloco] ?? ''}
+            onChange={(ev) => setQuantidades((q) => ({ ...q, [e.bloco]: ev.target.value }))}
+          />
+        ))}
+        <ListaDeErros erros={mensagens} />
+        <div className={cn(modo === 'cozinha' && '[&_button]:h-12 [&_button]:px-5 [&_button]:text-[15px]')}>
+          <RodapeDaJanela aoCancelar={aoFechar} acao={concluir.isPending ? 'Concluindo…' : etapas.length === 1 ? 'Concluir Etapa' : 'Concluir Tudo'} ocupado={concluir.isPending} />
+        </div>
+      </form>
+    </Janela>
+  );
+}
+
+/**
+ * Cancelar a tarefa de uma etapa. Antes da baixa, é só confirmar. Depois da baixa, nada volta sozinho: quem cancela diz
+ * o nome e, item por item, quanto volta ao estoque (zero se foi usado ou perdido). Tudo fica no histórico. A etapa
+ * volta a "A Fazer" e pode começar de novo.
+ */
+export function JanelaDeCancelar({
+  modo,
+  tarefa: t,
+  responsavel: inicial,
+  aoFechar,
+  aoCancelar,
+}: {
+  modo: Modo;
+  tarefa: TarefaNoQuadro;
+  responsavel?: string;
+  aoFechar(): void;
+  aoCancelar(): void;
+}) {
+  const repos = useRepositorios();
+  const consultas = useQueryClient();
+  const baixadas = linhasBaixadas(t);
+  const [voltas, setVoltas] = useState<Record<string, string>>({});
+  const [responsavel, setResponsavel] = useState(inicial ?? '');
+  const [motivo, setMotivo] = useState('');
+  const [erros, setErros] = useState<string[]>([]);
+  const cancelar = useMutation({
+    mutationFn: (devolucoes: Devolucao[] | undefined) => repos.tarefas.cancelar(t.id, { responsavel, motivo, ...(devolucoes ? { devolucoes } : {}) }),
+    onSuccess: async () => {
+      await invalidarTarefas(consultas);
+      aoCancelar();
+    },
+  });
+  const chave = (l: { alvo: string; alvoId: string | null }) => `${l.alvo}|${l.alvoId}`;
+
+  function enviar(e: FormEvent) {
+    e.preventDefault();
+    if (cancelar.isPending) return;
+    if (!baixadas.length) return cancelar.mutate(undefined);
+    const recusas: string[] = [];
+    if (!responsavel.trim()) recusas.push('Informe o Nome de Quem Está Cancelando.');
+    const devolucoes = baixadas.map((l): Devolucao => {
+      const numero = lerNumero(voltas[chave(l)] ?? '');
+      if (numero === null || numero < 0) recusas.push(`Informe Quanto Volta ao Estoque: ${l.nome} (Pode Ser Zero).`);
+      else if (numero > l.baixado + 1e-9) recusas.push(`${l.nome}: Não Pode Voltar Mais do que Saiu (${quantidadeDaEtapa(l.baixado, l.unidade)}).`);
+      return { alvo: l.alvo, alvoId: l.alvoId!, quantidade: numero ?? 0, unidade: l.unidade };
+    });
+    setErros(recusas);
+    if (!recusas.length) cancelar.mutate(devolucoes);
+  }
+
+  const nomes = [t.etapa, t.produtoNome, ...(t.baixa?.linhas ?? []).map((l) => l.nome)];
+  const mensagens = erros.length ? erros : cancelar.isError ? [mensagemDaRegra(cancelar.error, 'Não Foi Possível Cancelar.', nomes)] : [];
+  const botao = tamanhoDoBotao(modo);
+  return (
+    <Janela titulo={`Cancelar: ${t.etapa}`} aoFechar={aoFechar} larga={baixadas.length > 0}>
+      <form onSubmit={enviar} noValidate className="grid gap-4 px-6 pt-4">
+        <p className="numeros text-sm">
+          <span className="font-semibold">{quantidadeDaEtapa(t.quantidade, t.unidade)}</span>
+        </p>
+        {baixadas.length > 0 ? (
+          <>
+            <Alerta tipo="aviso" className="mb-0">
+              <p className="font-semibold">O Estoque Desta Etapa Já Foi Baixado.</p>
+              <p>Nada Volta Sozinho. Informe Quanto Volta de Cada Item: Zero se Foi Usado ou Perdido.</p>
+            </Alerta>
+            <ul aria-label="Devolução ao Estoque" className="grid gap-3">
+              {baixadas.map((l) => (
+                <li key={chave(l)}>
+                  <Campo
+                    rotulo={`Volta ao Estoque: ${l.nome} (${l.unidade})`}
+                    inputMode="decimal"
+                    autoComplete="off"
+                    value={voltas[chave(l)] ?? ''}
+                    onChange={(e) => setVoltas((v) => ({ ...v, [chave(l)]: e.target.value }))}
+                  />
+                  <p className="numeros mt-1 text-[13px] text-muted-foreground">Baixado: {quantidadeDaEtapa(l.baixado, l.unidade)}</p>
+                </li>
+              ))}
+            </ul>
+            <Campo rotulo="Responsável pelo Cancelamento" autoComplete="off" value={responsavel} onChange={(e) => setResponsavel(e.target.value)} />
+          </>
+        ) : (
+          <p className="text-[13px] text-muted-foreground">O Estoque Desta Etapa Ainda Não Foi Baixado: Nada Muda no Estoque.</p>
+        )}
+        <Campo rotulo="Motivo (Opcional)" autoComplete="off" value={motivo} onChange={(e) => setMotivo(e.target.value)} />
+        <ListaDeErros erros={mensagens} />
+        <div className="sticky bottom-0 z-10 -mx-6 flex flex-col-reverse gap-2 border-t border-border/60 bg-card px-6 py-3 sm:flex-row sm:justify-end">
+          <Button type="button" variant="ghost" className={botao} onClick={aoFechar}>
+            Voltar
+          </Button>
+          <Button type="submit" variant="destructive" className={botao} disabled={cancelar.isPending}>
+            {cancelar.isPending ? 'Cancelando…' : 'Cancelar Etapa'}
+          </Button>
+        </div>
+      </form>
+    </Janela>
+  );
+}

@@ -43,69 +43,74 @@ afterEach(() => vi.restoreAllMocks());
 /** O item do menu lateral da página aberta. */
 const itemAtual = () => within(screen.getByRole('navigation', { name: 'Áreas da Administração' })).getByRole('link', { current: 'page' });
 
-/** O produto na lista do dia, e o painel de ingredientes dele (aberto pelo botão do produto). */
-const produtoNaLista = (nome: RegExp) => within(screen.getByRole('list', { name: 'Produtos' })).getByRole('listitem', { name: nome });
-/** Clicar no produto abre a janela dele (não expande a lista); devolve a tabela de ingredientes da janela. */
-async function abrirProduto(u: Usuario, nome: RegExp) {
-  await u.click(within(produtoNaLista(nome)).getByRole('button'));
-  return within(await screen.findByRole('dialog', { name: nome })).getByRole('table', { name: /^Ingredientes Necessários/ });
+/** O pedido na Ordem de Produção. */
+const pedidoNaLista = (numero: number) => within(screen.getByRole('list', { name: 'Pedidos em Produção' })).getByRole('listitem', { name: `Pedido #${String(numero).padStart(4, '0')}` });
+/** Clicar no pedido abre a janela dele; devolve a tabela de ingredientes da janela. */
+async function abrirPedido(u: Usuario, numero: number) {
+  await u.click(within(pedidoNaLista(numero)).getByRole('button'));
+  return within(await screen.findByRole('dialog')).getByRole('table', { name: /^Ingredientes Necessários/ });
 }
 
 describe('ADM: Produção', () => {
-  it('no menu, Produção → Ordem de Produção fica destacado; lista os produtos dos pedidos com pagamento confirmado não entregues, sem data', async () => {
+  it('Produção é um item só no menu, com as abas; a Ordem de Produção lista os pedidos com pagamento confirmado não entregues; cada um abre com os ingredientes dele', async () => {
     const u = userEvent.setup();
     const repos = criarRepositoriosLocais(localStorage);
-    await criarPedido(repos, { situacaoDoPagamento: 'Confirmado' });
-    await criarPedido(repos, { itens: [{ ...LIMAO, modo: 'unidades', quantidade: 1, precoAplicado: 100, valor: 100 }], situacaoDoPagamento: 'Confirmado' });
-    await criarPedido(repos, { itens: [{ ...ALHO, modo: 'unidades', quantidade: 3, precoAplicado: 100, valor: 300 }], entrega: { tipo: 'entrega', data: '2026-12-31' }, situacaoDoPagamento: 'Confirmado' });
-    await criarPedido(repos, { entrega: undefined, situacaoDaEntrega: 'Pronto', situacaoDoPagamento: 'Confirmado' });
-    await criarPedido(repos, { itens: [{ ...LIMAO, modo: 'unidades', quantidade: 5, precoAplicado: 100, valor: 500 }], situacaoDaEntrega: 'Entregue', situacaoDoPagamento: 'Confirmado' });
+    const a = await criarPedido(repos, { situacaoDoPagamento: 'Confirmado' });
+    const b = await criarPedido(repos, { itens: [{ ...LIMAO, modo: 'unidades', quantidade: 2, precoAplicado: 100, valor: 200 }], situacaoDoPagamento: 'Confirmado' });
+    const c = await criarPedido(repos, { itens: [{ ...ALHO, modo: 'unidades', quantidade: 3, precoAplicado: 100, valor: 300 }], entrega: { tipo: 'entrega', data: '2026-12-31' }, situacaoDoPagamento: 'Confirmado' });
+    const d = await criarPedido(repos, { entrega: undefined, situacaoDaEntrega: 'Pronto', situacaoDoPagamento: 'Confirmado' });
+    const entregue = await criarPedido(repos, { situacaoDaEntrega: 'Entregue', situacaoDoPagamento: 'Confirmado' });
     // pagamento ainda não confirmado (comprovante enviado ou em análise): fica fora
-    await criarPedido(repos, { itens: [{ ...LIMAO, modo: 'unidades', quantidade: 7, precoAplicado: 100, valor: 700 }], situacaoDoPagamento: 'Comprovante enviado' });
-    await criarPedido(repos, { itens: [{ ...ALHO, modo: 'unidades', quantidade: 7, precoAplicado: 100, valor: 700 }], situacaoDoPagamento: 'Em análise' });
-    const excluido = await criarPedido(repos, { itens: [{ ...LIMAO, modo: 'unidades', quantidade: 9, precoAplicado: 100, valor: 900 }], situacaoDoPagamento: 'Confirmado' });
+    const enviado = await criarPedido(repos, { situacaoDoPagamento: 'Comprovante enviado' });
+    const excluido = await criarPedido(repos, { situacaoDoPagamento: 'Confirmado' });
     await repos.pedidos.excluir(excluido.id);
     renderizarApp('/adm/producao', { repositorios: repos });
     await entrarNoAdm(u);
 
     expect(await screen.findByRole('heading', { name: 'Ordem de Produção', level: 1 })).toBeInTheDocument();
-    expect(itemAtual()).toHaveTextContent('Ordem de Produção');
+    expect(itemAtual()).toHaveTextContent('Produção');
+    const abas = within(screen.getByRole('navigation', { name: 'Produção' }));
+    expect(abas.getAllByRole('link').map((l) => l.textContent)).toEqual(['Ordem de Produção', 'Cozinha', 'Lista de Compras']);
+    expect(abas.getByRole('link', { name: 'Ordem de Produção' })).toHaveAttribute('aria-current', 'page');
 
-    // sem campo de data nem filtro: entram as duas datas e o sem data; fora o pagamento não confirmado, a lixeira e o entregue
-    await screen.findByRole('list', { name: 'Produtos' });
-    expect(screen.getByText('Entram na Produção os Pedidos com Pagamento Confirmado.')).toBeInTheDocument();
-    expect(screen.queryByLabelText('Data')).not.toBeInTheDocument();
-    expect(screen.queryByRole('checkbox', { name: 'Só pagamento confirmado' })).not.toBeInTheDocument();
-    expect(within(produtoNaLista(/Torta de Limão/)).getByText('3 Unidades · 3 Pedidos')).toBeInTheDocument();
-    expect(within(produtoNaLista(/Alho Poró/)).getByText('3 Unidades · 1 Pedido')).toBeInTheDocument();
+    await screen.findByRole('list', { name: 'Pedidos em Produção' });
+    expect(screen.getByText('Entram na Produção os Pedidos com Pagamento Confirmado. Cada Pedido Vai Inteiro para a Cozinha.')).toBeInTheDocument();
+    const numeros = within(screen.getByRole('list', { name: 'Pedidos em Produção' })).getAllByRole('listitem').map((l) => l.getAttribute('aria-label'));
+    expect(numeros).toEqual([a, b, c, d].map((p) => `Pedido #${String(p.numero).padStart(4, '0')}`));
+    for (const fora of [entregue, enviado, excluido]) expect(numeros).not.toContain(`Pedido #${String(fora.numero).padStart(4, '0')}`);
+    expect(pedidoNaLista(b.numero)).toHaveTextContent('2 Unidades · Torta de Limão');
+    expect(pedidoNaLista(b.numero)).toHaveTextContent('Entrega · Qui, 24/12 · 10:00–12:00');
 
-    // na página, só a lista de produtos; a janela do produto mostra, 3 tortas de 1.050 g de uma receita de 1.800 g: açúcar 840 g, claras 210 g
+    // a janela do pedido: 2 tortas de 1.050 g de uma receita de 1.800 g: açúcar 560 g, claras 140 g
     expect(screen.queryByRole('table', { name: /Ingredientes Necessários/ })).not.toBeInTheDocument();
-    const ingredientes = await abrirProduto(u, /Torta de Limão/);
+    const ingredientes = await abrirPedido(u, b.numero);
     expect(within(screen.getByRole('dialog')).getByRole('heading', { name: 'Ingredientes Necessários' })).toBeInTheDocument();
-    expect(within(within(ingredientes).getByRole('row', { name: /Açúcar refinado/ })).getByText('840 g')).toBeInTheDocument();
-    expect(within(within(ingredientes).getByRole('row', { name: /Claras/ })).getByText('210 g')).toBeInTheDocument();
+    expect(within(within(ingredientes).getByRole('row', { name: /Açúcar refinado/ })).getByText('560 g')).toBeInTheDocument();
+    expect(within(within(ingredientes).getByRole('row', { name: /Claras/ })).getByText('140 g')).toBeInTheDocument();
     expect(within(screen.getByRole('dialog')).getByText(/Custo Estimado:/)).toBeInTheDocument();
-    expect(screen.getByText(/Custo Estimado Total:/)).toBeInTheDocument();
 
-    // Fechar (rodapé) fecha a janela
     const fechar = within(screen.getByRole('dialog')).getAllByRole('button', { name: 'Fechar' });
     await u.click(fechar[fechar.length - 1]);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Imprimir' })).toBeInTheDocument();
   });
 
-  it('pedido antigo por pessoa aparece no produto como "N pessoas", fica fora da lista de compras e leva o aviso', async () => {
+  it('pedido antigo por pessoa fica fora da lista de compras e leva o aviso', async () => {
     const u = userEvent.setup();
     const repos = criarRepositoriosLocais(localStorage);
-    await criarPedido(repos, { itens: [{ ...LIMAO, modo: 'unidades', quantidade: 2, precoAplicado: 100, valor: 200 }], situacaoDoPagamento: 'Confirmado' });
-    await criarPedido(repos, { itens: [{ ...LIMAO, modo: 'pessoas', quantidade: 20, precoAplicado: 10, valor: 200 }], situacaoDoPagamento: 'Confirmado' });
+    const p = await criarPedido(repos, {
+      itens: [
+        { ...LIMAO, modo: 'unidades', quantidade: 2, precoAplicado: 100, valor: 200 },
+        { ...LIMAO, modo: 'pessoas', quantidade: 20, precoAplicado: 10, valor: 200 },
+      ],
+      situacaoDoPagamento: 'Confirmado',
+    });
     renderizarApp('/adm/producao', { repositorios: repos });
     await entrarNoAdm(u);
-    await screen.findByRole('list', { name: 'Produtos' });
-    expect(within(produtoNaLista(/Torta de Limão/)).getByText('2 Unidades · 20 Pessoas · 2 Pedidos')).toBeInTheDocument();
-    // só as 2 unidades entram: açúcar 560 g, igual ao pedido sem a linha por pessoa
-    const ingredientes = await abrirProduto(u, /Torta de Limão/);
+    await screen.findByRole('list', { name: 'Pedidos em Produção' });
+    expect(pedidoNaLista(p.numero)).toHaveTextContent('20 Pessoas');
+    // só as 2 unidades entram: açúcar 560 g
+    const ingredientes = await abrirPedido(u, p.numero);
     expect(within(screen.getByRole('dialog')).getByText('Pedidos Antigos por Pessoa Ficam Fora da Lista de Compras.')).toBeInTheDocument();
     expect(within(within(ingredientes).getByRole('row', { name: /Açúcar refinado/ })).getByText('560 g')).toBeInTheDocument();
   });
@@ -119,7 +124,7 @@ describe('ADM: Produção', () => {
     renderizarApp('/adm/producao', { repositorios: repos });
     await entrarNoAdm(u);
     expect(await screen.findByText('Nenhum Pedido para Produzir.')).toBeInTheDocument();
-    expect(screen.queryByRole('list', { name: 'Produtos' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Pedidos em Produção' })).not.toBeInTheDocument();
   });
 });
 

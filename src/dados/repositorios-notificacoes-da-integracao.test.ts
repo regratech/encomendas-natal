@@ -14,7 +14,7 @@ const novos = () => criarRepositoriosLocais(memoria());
 const eventos = async (r: Repositorios, pedidoId: string) => (await r.notificacoes.doPedido(pedidoId)).map((n) => n.evento).reverse();
 /** Planeja uma etapa, inicia (aceitando a falta) e conclui: a única tarefa do pedido fica concluída. */
 async function produzirTudo(r: Repositorios, pedidoId: string) {
-  const [t] = await r.tarefas.planejar({ pedidoId, produtoId: LIMAO.produtoId, etapas: [{ bloco: ETAPA.base, unidades: 1 }], liberar: true });
+  const [t] = await r.tarefas.planejar({ pedidoId, produtoId: LIMAO.produtoId, etapas: [{ bloco: ETAPA.montagem, unidades: 1 }], liberar: true }); // a montagem concluída deixa o pedido pronto
   await r.tarefas.iniciar(t.id, { seFaltar: 'baixar-o-que-existe' });
   await r.tarefas.concluir(t.id);
   return t;

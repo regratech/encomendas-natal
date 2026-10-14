@@ -38,16 +38,16 @@ describe('ADM: grupo Estoque no menu lateral', () => {
   it('todo nome do menu segue o padrão dos textos: cada palavra com maiúscula, as de ligação em minúscula', () => {
     const nomes = MENU_DO_ADM.flatMap((g) => [g.nome, ...(g.itens ?? []).map((i) => i.nome)]);
     expect(nomes).toContain('Todos os Pedidos');
-    expect(nomes).toContain('Lista de Compras');
-    expect(nomes).toContain('Ordem de Produção');
+    expect(nomes).toContain('Preparos Prontos');
+    expect(nomes).toContain('Produção');
     for (const nome of nomes) expect(emTitulo(nome), nome).toBe(nome);
   });
 });
 
 describe('ADM: o que cada perfil vê sai de permissoes.ts (menu e rotas)', () => {
-  it('o administrador vê o menu inteiro; a cozinha só vê a Cozinha; o entregador e um perfil desconhecido não veem nada', async () => {
+  it('o administrador vê o menu inteiro; a cozinha, o entregador e um perfil desconhecido não veem nada (a cozinha e o entregador têm a tela própria)', async () => {
     expect(menuDoPerfil('adm')).toEqual(MENU_DO_ADM);
-    expect(menuDoPerfil('cozinha').map((g) => g.nome)).toEqual(['Cozinha']);
+    expect(menuDoPerfil('cozinha')).toEqual([]);
     expect(menuDoPerfil('entregador')).toEqual([]);
     expect(menuDoPerfil('funcionario')).toEqual([]);
   });
@@ -57,7 +57,7 @@ describe('ADM: o que cada perfil vê sai de permissoes.ts (menu e rotas)', () =>
     const semAcesso: permissoes.Area[] = ['pedidos', 'insumos', 'preparos', 'movimentacoes'];
     vi.spyOn(permissoes, 'podeAcessar').mockImplementation((_perfil, area) => !semAcesso.includes(area));
 
-    expect(menuDoPerfil('adm').map((g) => g.nome)).toEqual(['Pedidos', 'Produção', 'Cozinha', 'Cardápio', 'Relatório', 'Configurações']);
+    expect(menuDoPerfil('adm').map((g) => g.nome)).toEqual(['Pedidos', 'Produção', 'Cardápio', 'Relatório', 'Configurações']);
     expect(menuDoPerfil('adm')[0].itens?.map((i) => i.nome)).toEqual(['Entregas']);
 
     const { unmount } = await abrirNoAdm('/adm/insumos');

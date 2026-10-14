@@ -1,7 +1,7 @@
 /**
  * O ponto único que diz quais áreas do sistema cada perfil acessa. O administrador abre todo o ADM; as contas da equipe
  * (etapa 2, cadastradas em Configurações › Acessos Da Equipe) têm o perfil `entregador` (só a tela própria de entregas, fora do ADM) ou `cozinha`
- * (só a área da cozinha). Um perfil novo é um nome a mais em `PERFIS` e a sua lista em `AREAS_DO_PERFIL`. O menu lateral
+ * (só a tela própria da cozinha, `/cozinha`, também fora do ADM). Um perfil novo é um nome a mais em `PERFIS` e a sua lista em `AREAS_DO_PERFIL`. O menu lateral
  * e as rotas devem perguntar a `podeAcessar`.
  */
 export const PERFIS = ['adm', 'entregador', 'cozinha'] as const;
@@ -13,7 +13,7 @@ export const AREAS = {
   entregas: '/adm/entregas',
   producao: '/adm/producao',
   compras: '/adm/compras',
-  /** A cozinha (etapa 2): tarefas de produção e a equipe da cozinha. É a área do perfil da cozinha; o administrador também abre. */
+  /** Produção › Cozinha no ADM: as comandas da cozinha e a equipe. Só o administrador (a cozinha tem a tela própria). */
   cozinha: '/adm/cozinha',
   produtos: '/adm/produtos',
   receitas: '/adm/receitas',
@@ -30,6 +30,8 @@ export const AREAS = {
   configuracoes: '/adm/configuracoes',
   /** A tela do entregador: fora do ADM, com acesso próprio; mostra só as entregas atribuídas a quem entrou. */
   'entregas-do-entregador': '/entregador',
+  /** A tela da cozinha (14/10/2026): fora do ADM, com acesso próprio, como a do entregador; mostra as comandas. */
+  'comandas-da-cozinha': '/cozinha',
 } as const;
 export type Area = keyof typeof AREAS;
 const TODAS = Object.keys(AREAS) as Area[];
@@ -37,11 +39,12 @@ const TODAS = Object.keys(AREAS) as Area[];
 const areas = (...nomes: string[]) => TODAS.filter((a) => nomes.includes(a));
 
 export const AREAS_DO_PERFIL: Record<Perfil, readonly Area[]> = {
-  // o administrador abre todo o ADM; a tela do entregador é só de quem tem entregas atribuídas
-  adm: TODAS.filter((a) => a !== 'entregas-do-entregador'),
+  // o administrador abre todo o ADM; as telas próprias do entregador e da cozinha são das contas da equipe (o
+  // administrador vê as mesmas comandas em Produção › Cozinha)
+  adm: TODAS.filter((a) => a !== 'entregas-do-entregador' && a !== 'comandas-da-cozinha'),
   entregador: areas('entregas-do-entregador'),
-  // a conta da cozinha só abre a área da cozinha (telas sem cliente, preço nem custo)
-  cozinha: areas('cozinha'),
+  // a conta da cozinha só abre a tela própria dela, fora do ADM (sem cliente além do primeiro nome, preço nem custo)
+  cozinha: areas('comandas-da-cozinha'),
 };
 
 export const ehPerfil = (p: unknown): p is Perfil => typeof p === 'string' && (PERFIS as readonly string[]).includes(p);

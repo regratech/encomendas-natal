@@ -130,3 +130,14 @@ export function ingredientesPorProduto(
 ): ProdutoComIngredientes[] {
   return producao.map((l) => ({ ...l, ingredientes: ingredientesParaComprar({ [l.produtoId]: unidadesParaProducao(l) }, produtos, receitas, precos) }));
 }
+
+/**
+ * Os ingredientes de UM pedido (a Ordem de Produção é organizada só por pedido desde 14/10/2026): a mesma conta de
+ * `ingredientesParaComprar`, com as unidades pedidas de cada produto daquele pedido.
+ * REGRA PENDENTE: pedidos antigos por pessoa ficam fora (como sempre).
+ */
+export function ingredientesDoPedido(pedido: Pick<Pedido, 'itens'>, produtos: readonly Produto[], receitas: readonly Receita[], precos: TabelaDePrecos): ListaDeCompras {
+  const unidades: Record<string, number> = {};
+  for (const i of pedido.itens) if (i.modo === 'unidades') unidades[i.produtoId] = (unidades[i.produtoId] ?? 0) + i.quantidade;
+  return ingredientesParaComprar(unidades, produtos, receitas, precos);
+}

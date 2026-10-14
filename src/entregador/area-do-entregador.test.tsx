@@ -290,7 +290,7 @@ describe('rotas por perfil', () => {
     }
   });
 
-  it('a conta da cozinha entra no ADM, cai na Cozinha e só vê a Cozinha no menu; Pedidos, Entregas, Usuários e Acessos e Configurações levam de volta a ela', async () => {
+  it('a conta da cozinha que entra pelo ADM vai para a tela própria da cozinha (/cozinha), sem nada do ADM; Pedidos, Entregas, Usuários e Acessos e Configurações levam de volta a ela', async () => {
     const u = userEvent.setup();
     const { repos } = await preparar();
     await membro(repos, 'Rita Cozinha', 'rita', 'cozinha');
@@ -301,10 +301,8 @@ describe('rotas por perfil', () => {
         await u.type(screen.getByLabelText('Senha'), SENHA);
         await u.click(screen.getByRole('button', { name: 'Entrar' }));
       }
-      expect(await screen.findByRole('heading', { name: 'Cozinha', level: 1 })).toBeInTheDocument();
-      const menu = within(screen.getAllByRole('navigation', { name: 'Áreas da Administração' })[0]);
-      expect(menu.getAllByRole('link').map((l) => l.textContent)).toEqual(['Cozinha']);
-      expect(menu.queryAllByRole('button')).toEqual([]);
+      expect(await screen.findByRole('heading', { name: 'Comandas', level: 1 })).toBeInTheDocument();
+      expect(screen.queryByRole('navigation', { name: 'Áreas da Administração' })).toBeNull();
       for (const titulo of ['Todos os Pedidos', 'Entregas', 'Acessos da Equipe', 'Relatório', 'Configurações']) expect(screen.queryByRole('heading', { name: titulo, level: 1 })).toBeNull();
       expect(screen.queryByText('Ana Souza')).toBeNull();
       expect(document.body.textContent).not.toContain('R$');
@@ -323,8 +321,8 @@ describe('rotas por perfil', () => {
     const menu = within(screen.getAllByRole('navigation', { name: 'Áreas da Administração' })[0]);
     expect(menu.queryByRole('link', { name: /Usuários/ })).toBeNull();
     expect(menu.getByRole('link', { name: 'Configurações' })).toHaveAttribute('aria-current', 'page');
-    expect(menu.getAllByRole('button').map((b) => b.textContent)).toEqual(['Pedidos', 'Produção', 'Estoque', 'Cardápio']);
-    expect(menu.getAllByRole('link').map((l) => l.textContent)).toEqual(['Cozinha', 'Relatório', 'Configurações']);
+    expect(menu.getAllByRole('button').map((b) => b.textContent)).toEqual(['Pedidos', 'Estoque', 'Cardápio']);
+    expect(menu.getAllByRole('link').map((l) => l.textContent)).toEqual(['Produção', 'Relatório', 'Configurações']);
     cleanup();
 
     renderizarApp('/adm/usuarios', { repositorios: repos });

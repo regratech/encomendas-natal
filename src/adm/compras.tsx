@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, ChevronDown, PackagePlus, Pencil, Plus, Printer, RotateCcw, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -14,6 +14,7 @@ import {
   itemComprado,
   itemPendente,
   parteADefinir,
+  pedidoDaOrigem,
   produtoDaOrigem,
   quantidadesDoItem,
   receitaDaOrigem,
@@ -24,25 +25,29 @@ import {
   type TipoDaOrigem,
 } from '@/dominio/compras';
 import { numeroBR } from '@/dominio/dinheiro';
+import { numeroDoPedido } from '@/dominio/pedidos';
 import { insumoPeloNome, type MotivoDoAlerta } from '@/dominio/insumos';
 import { cn } from '@/lib/utils';
+import { AbasDaProducao } from './abas-da-producao';
 import { JanelaDeEntrada, JanelaDeItemManual, JanelaDeQuantidade, mensagemDoErro, partePendente } from './compras-janelas';
 import { quantidadeDoIngrediente, TABELA } from './producao';
 
-/** As origens como a tela as mostra: a de um produto e a geral antiga são da Produção. */
+/** As origens como a tela as mostra: a de um pedido, a de um produto e a geral antiga são da Produção. */
 type Grupo = 'estoque' | 'manual' | 'receita' | 'producao';
 const GRUPOS: Grupo[] = ['estoque', 'manual', 'receita', 'producao'];
 const ROTULO_DO_GRUPO: Record<Grupo, string> = { estoque: 'Alerta Automático', manual: 'Manual', receita: 'Receita', producao: 'Produção' };
 const ROTULO_DO_MOTIVO: Record<MotivoDoAlerta, string> = { zerado: 'Estoque Zerado', minimo: 'Estoque Mínimo' };
-const grupoDoTipo = (tipo: TipoDaOrigem): Grupo => (tipo === 'produto' || tipo === 'geral' ? 'producao' : tipo);
+const grupoDoTipo = (tipo: TipoDaOrigem): Grupo => (tipo === 'pedido' || tipo === 'produto' || tipo === 'geral' ? 'producao' : tipo);
 const grupoDaParte = (p: ParteDaCompra) => grupoDoTipo(tipoDaOrigem(p.origem));
 const parteComprada = (p: ParteDaCompra) => p.comprada !== undefined;
 
 type Situacao = 'todos' | 'pendentes' | 'comprados';
-type Nomes = { produto(id: string): string | undefined; receita(id: string): string | undefined };
+type Nomes = { pedido(id: string): string | undefined; produto(id: string): string | undefined; receita(id: string): string | undefined };
 
-/** O nome do produto ou da receita de uma origem; alerta, manual e a marca antiga geral não têm nome. */
+/** O pedido, o produto ou a receita de uma origem; alerta, manual e a marca antiga geral não têm nome. */
 function nomeDaOrigem(p: ParteDaCompra, nomes: Nomes): string | undefined {
+  const pedido = pedidoDaOrigem(p.origem);
+  if (pedido) return nomes.pedido(pedido);
   const produto = produtoDaOrigem(p.origem);
   if (produto) return nomes.produto(produto);
   const receita = receitaDaOrigem(p.origem);
@@ -99,6 +104,7 @@ export function ListaDeCompras() {
   const produtos = useProdutos();
   const receitas = useReceitas();
   const insumos = useInsumos();
+  const pedidos = useQuery({ queryKey: ['pedidos-adm'], queryFn: () => repos.pedidos.listar() });
   const [verComprados, setVerComprados] = useState(false);
   const [situacao, setSituacao] = useState<Situacao>('todos');
   const [origem, setOrigem] = useState<Grupo | ''>('');
@@ -139,6 +145,10 @@ export function ListaDeCompras() {
   if (lista.isPending) return <Carregando />;
 
   const nomes: Nomes = {
+    pedido: (id) => {
+      const p = pedidos.data?.find((x) => x.id === id);
+      return p ? `Pedido ${numeroDoPedido(p.numero)}` : undefined;
+    },
     produto: (id) => produtos.data?.find((p) => p.id === id)?.nome,
     receita: (id) => receitas.data?.find((r) => r.id === id)?.titulo,
   };
@@ -167,6 +177,7 @@ export function ListaDeCompras() {
 
   return (
     <>
+      <AbasDaProducao />
       <Cabecalho
         titulo="Lista de Compras"
         acao={

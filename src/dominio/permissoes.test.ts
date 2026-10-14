@@ -8,8 +8,9 @@ describe('permissões por perfil', () => {
     const doAdm = (Object.keys(AREAS) as Area[]).filter((a) => AREAS[a].startsWith('/adm/'));
     for (const area of doAdm) expect(podeAcessar('adm', area), area).toBe(true);
     expect(AREAS_DO_PERFIL.adm).toEqual(doAdm);
-    // a tela do entregador é só de quem tem entregas atribuídas
+    // as telas próprias do entregador e da cozinha são das contas da equipe
     expect(podeAcessar('adm', 'entregas-do-entregador')).toBe(false);
+    expect(podeAcessar('adm', 'comandas-da-cozinha')).toBe(false);
   });
   it('o entregador só abre a tela própria dele (fora do ADM); nada do ADM', () => {
     expect(AREAS['entregas-do-entregador']).toBe('/entregador');
@@ -18,12 +19,14 @@ describe('permissões por perfil', () => {
     for (const area of Object.keys(AREAS) as Area[]) if (area !== 'entregas-do-entregador') expect(podeAcessar('entregador', area), area).toBe(false);
     expect(podeAbrirCaminho('entregador', '/adm/entregas')).toBe(false);
   });
-  it('a cozinha só abre a área da cozinha; nada de pedidos, entregas, usuários, relatório ou configurações', () => {
+  it('a cozinha só abre a tela própria dela (/cozinha, fora do ADM); nada do ADM, nem a aba Cozinha da Produção', () => {
     expect(ehPerfil('cozinha')).toBe(true);
+    expect(AREAS['comandas-da-cozinha']).toBe('/cozinha');
     expect(AREAS.cozinha).toBe('/adm/cozinha');
-    expect(AREAS_DO_PERFIL.cozinha).toEqual(['cozinha']);
-    expect(podeAbrirCaminho('cozinha', '/adm/cozinha')).toBe(true);
-    for (const area of Object.keys(AREAS) as Area[]) if (area !== 'cozinha') expect(podeAcessar('cozinha', area), area).toBe(false);
+    expect(AREAS_DO_PERFIL.cozinha).toEqual(['comandas-da-cozinha']);
+    expect(podeAbrirCaminho('cozinha', '/cozinha')).toBe(true);
+    expect(podeAbrirCaminho('cozinha', '/adm/cozinha')).toBe(false);
+    for (const area of Object.keys(AREAS) as Area[]) if (area !== 'comandas-da-cozinha') expect(podeAcessar('cozinha', area), area).toBe(false);
     expect(podeAbrirCaminho('cozinha', '/adm/configuracoes/acessos')).toBe(false);
   });
   it('Acessos da Equipe é uma área só do administrador, dentro de Configurações (/adm/configuracoes/acessos)', () => {
@@ -38,7 +41,7 @@ describe('permissões por perfil', () => {
     expect(areaDoCaminho('/adm/equipe')).toBeNull();
   });
   it('o menu lateral segue a ordem combinada', () => {
-    expect(MENU_DO_ADM.map((g) => g.nome)).toEqual(['Pedidos', 'Produção', 'Cozinha', 'Estoque', 'Cardápio', 'Relatório', 'Configurações']);
+    expect(MENU_DO_ADM.map((g) => g.nome)).toEqual(['Pedidos', 'Produção', 'Estoque', 'Cardápio', 'Relatório', 'Configurações']);
   });
   it('perfil desconhecido não acessa nada', () => {
     expect(ehPerfil('funcionario')).toBe(false);

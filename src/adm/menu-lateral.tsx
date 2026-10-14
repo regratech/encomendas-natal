@@ -9,12 +9,9 @@ import {
   ClipboardList,
   CookingPot,
   List,
-  ListChecks,
   Menu,
   Package,
   Settings,
-  Soup,
-  ShoppingCart,
   Truck,
   UtensilsCrossed,
   Warehouse,
@@ -57,14 +54,21 @@ const comeca =
 const item = (nome: string, area: Area, icone: LucideIcon): Item => ({ nome, area, para: AREAS[area], icone, ativo: comeca(AREAS[area]) });
 
 /**
- * As áreas do ADM, só com o que existe: Pedidos, Produção, Cozinha, Estoque, Cardápio, Relatório e Configurações (os acessos da equipe ficam dentro de Configurações).
+ * As áreas do ADM, só com o que existe: Pedidos, Produção, Estoque, Cardápio, Relatório e Configurações (os acessos da equipe ficam dentro de Configurações).
  * Os nomes seguem a regra dos textos desta etapa: a primeira letra de cada palavra em maiúscula.
  * A Lixeira não tem item no menu: fica só na lista "Mostrar" de Todos os pedidos (`?aba=lixeira` destaca "Todos Os Pedidos").
+ * Produção é uma área só (14/10/2026), com as abas Ordem de Produção, Cozinha e Lista de Compras dentro da página
+ * (`abas-da-producao.tsx`); os endereços de cada aba continuam os de sempre.
  */
 export const MENU_DO_ADM: Grupo[] = [
   { nome: 'Pedidos', icone: ClipboardList, itens: [item('Todos os Pedidos', 'pedidos', List), item('Entregas', 'entregas', Truck)] },
-  { nome: 'Produção', icone: ChefHat, itens: [item('Ordem de Produção', 'producao', ListChecks), item('Lista de Compras', 'compras', ShoppingCart)] },
-  { nome: 'Cozinha', icone: Soup, area: 'cozinha', para: AREAS.cozinha, ativo: comeca(AREAS.cozinha) },
+  {
+    nome: 'Produção',
+    icone: ChefHat,
+    area: 'producao',
+    para: AREAS.producao,
+    ativo: (caminho, busca) => [AREAS.producao, AREAS.cozinha, AREAS.compras].some((raiz) => comeca(raiz)(caminho, busca)),
+  },
   {
     nome: 'Estoque',
     icone: Warehouse,

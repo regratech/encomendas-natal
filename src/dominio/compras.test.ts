@@ -201,3 +201,20 @@ describe('dados antigos (origem com data)', () => {
     expect(tirarFaltasDoItem(faltas, 'manteiga')).toEqual({});
   });
 });
+
+describe('origem de um pedido (Ordem de Produção por pedido, 14/10/2026)', () => {
+  it('"pedido:<id>" é da Produção, não vira a geral nas migrações e soma com a de outro pedido num item só', async () => {
+    const { origemDoPedido, pedidoDaOrigem, tipoDaOrigem, origemDaProducao } = await import('./compras');
+    const a = origemDoPedido('p1');
+    const b = origemDoPedido('p2');
+    expect([tipoDaOrigem(a), pedidoDaOrigem(a), origemDaProducao(a)]).toEqual(['pedido', 'p1', true]);
+    const lista = adicionarNaLista(adicionarNaLista([], { nome: 'Açúcar', unidade: 'g', quantidade: 100 }, a), { nome: 'açúcar', unidade: 'g', quantidade: 50 }, b);
+    expect(lista).toHaveLength(1);
+    expect(migrarLista(lista)[0].partes.map((p) => [p.origem, p.quantidade])).toEqual([
+      [a, 100],
+      [b, 50],
+    ]);
+    expect(migrarFaltas({ [a]: ['acucar|g'] })).toEqual({ [a]: ['acucar|g'] });
+    expect(estadoDoIngrediente('acucar|g', a, { [a]: ['acucar|g'] }, lista)).toBe('Na lista de compras');
+  });
+});

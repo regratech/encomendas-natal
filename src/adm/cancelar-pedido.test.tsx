@@ -96,66 +96,53 @@ describe('ADM: cancelar e reabrir o pedido', () => {
     expect(fica.numero).not.toBe(sai.numero);
   });
 
-  it('concluir a última tarefa leva o pedido a "Pronto", e o detalhe diz que foi a produção', async () => {
+  it('concluir a montagem leva o pedido a "Pronto", e o detalhe diz que foi a cozinha', async () => {
     const repos = criarRepositoriosLocais(localStorage);
     const pedido = await pedidoDeLimao(repos, 1);
-    const [tarefa] = await repos.tarefas.planejar({ pedidoId: pedido.id, produtoId: LIMAO.produtoId, etapas: [{ bloco: ETAPA.base, unidades: 1 }], liberar: true });
+    const [tarefa] = await repos.tarefas.planejar({ pedidoId: pedido.id, produtoId: LIMAO.produtoId, etapas: [{ bloco: ETAPA.montagem, unidades: 1 }], liberar: true });
     await repos.tarefas.iniciar(tarefa.id, { seFaltar: 'baixar-o-que-existe' });
     await repos.tarefas.concluir(tarefa.id);
     await abrirNoAdm(`/adm/pedidos/${pedido.id}`, repos);
     expect(await screen.findByLabelText('Situação da Entrega')).toHaveValue('Pronto');
-    expect(screen.getByText(/pela Produção \(Todas as Tarefas Concluídas\)\./)).toHaveTextContent(/^Pronto em /);
+    expect(screen.getByText(/pela Cozinha \(Comanda Concluída\)\./)).toHaveTextContent(/^Pronto em /);
   });
 });
 
 describe('tarefas de um pedido cancelado', () => {
-  it('Cozinha: a tarefa em curso ganha a marca "Pedido Cancelado" e não tem "Iniciar"; reabrir o pedido devolve o botão', async () => {
+  it('Cozinha: a comanda com etapa em curso fica, com a marca "Pedido Cancelado" e sem "Começar"; reabrir o pedido devolve o botão', async () => {
     const repos = criarRepositoriosLocais(localStorage);
     const pedido = await pedidoDeLimao(repos, 1);
     await repos.tarefas.planejar({ pedidoId: pedido.id, produtoId: LIMAO.produtoId, etapas: [{ bloco: ETAPA.base, unidades: 1 }], liberar: true });
     await repos.pedidos.cancelar(pedido.id);
-    const nome = `${BASE}, Pedido #${pedido.numero}`;
-    const tela = await abrirNoAdm('/adm/cozinha', repos);
-    const cartao = within(await screen.findByRole('listitem', { name: nome }));
-    expect(cartao.getAllByText('Pedido Cancelado').length).toBeGreaterThan(0);
-    expect(cartao.queryByRole('button', { name: `Iniciar: ${nome}` })).toBeNull();
-    expect(cartao.getByRole('button', { name: `Cancelar: ${nome}` })).toBeInTheDocument();
+    const tela = await abrirNoAdm(`/adm/cozinha?pedido=${pedido.id}`, repos);
+    const etapa = () => within(within(screen.getByRole('list', { name: `Etapas: ${LIMAO.nome}` })).getByRole('listitem', { name: BASE }));
+    expect(await screen.findByText(/^Pedido Cancelado\. Nada Novo Começa/)).toBeInTheDocument();
+    expect(etapa().queryByRole('button', { name: `Começar: ${BASE}` })).toBeNull();
+    expect(etapa().getByRole('button', { name: `Cancelar: ${BASE}` })).toBeInTheDocument();
     tela.unmount();
 
     await repos.pedidos.reabrir(pedido.id);
-    renderizarApp('/adm/cozinha', { repositorios: repos });
-    const reaberto = within(await screen.findByRole('listitem', { name: nome }));
-    expect(reaberto.queryByText('Pedido Cancelado')).toBeNull();
-    expect(reaberto.getByRole('button', { name: `Iniciar: ${nome}` })).toBeInTheDocument();
+    renderizarApp(`/adm/cozinha?pedido=${pedido.id}`, { repositorios: repos });
+    await screen.findByRole('list', { name: `Etapas: ${LIMAO.nome}` });
+    expect(screen.queryByText(/^Pedido Cancelado\. Nada Novo Começa/)).toBeNull();
+    expect(etapa().getByRole('button', { name: `Começar: ${BASE}` })).toBeInTheDocument();
   });
 
-  it('Produção, por Pedido: o cancelado com tarefa em curso continua na lista com a marca, sem "Liberar" nem tarefa nova; sem tarefa em curso, some', async () => {
+  it('o pedido cancelado sai da Ordem de Produção; na Cozinha, só fica enquanto tiver etapa em curso', async () => {
     const repos = criarRepositoriosLocais(localStorage);
     const comTarefa = await pedidoDeLimao(repos, 1);
     const semTarefa = await pedidoDeLimao(repos, 1);
     await repos.tarefas.planejar({ pedidoId: comTarefa.id, produtoId: LIMAO.produtoId, etapas: [{ bloco: ETAPA.base, unidades: 1 }] });
     await repos.pedidos.cancelar(comTarefa.id);
     await repos.pedidos.cancelar(semTarefa.id);
-    const { u } = await abrirNoAdm('/adm/producao?visao=pedidos', repos);
+    const tela = await abrirNoAdm('/adm/producao', repos);
+    expect(await screen.findByText('Nenhum Pedido para Produzir.')).toBeInTheDocument();
+    tela.unmount();
 
-    const lista = await screen.findByRole('list', { name: 'Pedidos em Produção' });
-    const cartoes = within(lista).getAllByRole('listitem');
-    expect(cartoes.map((c) => c.getAttribute('aria-label'))).toEqual([`Pedido #${comTarefa.numero}`]);
+    renderizarApp('/adm/cozinha', { repositorios: repos });
+    const cartoes = within(await screen.findByRole('list', { name: 'Comandas para Fazer' })).getAllByRole('button');
+    expect(cartoes.map((c) => c.getAttribute('aria-label'))).toEqual([`Abrir a Comanda do Pedido ${numeroDoPedido(comTarefa.numero)}`]);
     expect(cartoes[0]).toHaveTextContent('Pedido Cancelado');
-
-    await u.click(screen.getByRole('button', { name: `Abrir Pedido #${comTarefa.numero}` }));
-    const janela = within(await screen.findByRole('dialog', { name: `Pedido #${comTarefa.numero}` }));
-    const tarefas = within(janela.getByRole('list', { name: `Tarefas: ${LIMAO.nome}` })).getAllByRole('listitem');
-    expect(tarefas[0]).toHaveTextContent('Pedido Cancelado');
-    expect(janela.queryByRole('button', { name: `Liberar: ${BASE}` })).toBeNull();
-    expect(janela.getByRole('button', { name: `Cancelar Tarefa: ${BASE}` })).toBeInTheDocument();
-    expect(janela.queryByRole('button', { name: 'Criar Tarefas' })).toBeNull();
-
-    // a soma da produção não conta o pedido cancelado
-    await u.click(janela.getByRole('button', { name: 'Fechar Pedido' }));
-    await u.click(screen.getByRole('button', { name: 'Total por Produto' }));
-    await waitFor(() => expect(screen.queryByRole('list', { name: 'Pedidos em Produção' })).toBeNull());
-    expect(screen.queryByText(/Unidade.* · \d+ Pedido/)).toBeNull();
   });
 });
 

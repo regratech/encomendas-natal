@@ -40,6 +40,7 @@ import { BarraDaSacola, ProvedorDaSacola, useSacola } from '@/cliente/sacola';
 import { RecuperarSenha } from '@/cliente/recuperar-senha';
 import { Alerta, Carregando } from '@/componentes/pagina';
 import { Topo } from '@/componentes/topo';
+import { AreaDaCozinha } from '@/cozinha/area-da-cozinha';
 import { AreaDoEntregador } from '@/entregador/area-do-entregador';
 import { areaDoCaminho, AREAS, podeAcessar, type Area } from '@/dominio/permissoes';
 import { cn } from '@/lib/utils';
@@ -178,6 +179,8 @@ export function RotasDoApp() {
     },
     // a tela do entregador: fora do ADM e da loja, com acesso próprio
     { path: '/entregador/*', element: <AreaDoEntregador /> },
+    // a tela da cozinha (14/10/2026): também fora do ADM, com acesso próprio (as comandas)
+    { path: '/cozinha/*', element: <AreaDaCozinha /> },
     {
       path: '/*',
       element: <LayoutCliente />,
