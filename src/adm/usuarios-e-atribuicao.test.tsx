@@ -187,12 +187,14 @@ describe('ADM: quem leva a entrega', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Quem Leva o Pedido #5400' })).toHaveTextContent('Entregador Particular · João Entregador'));
     expect(screen.queryByLabelText('Veículo do Pedido #5400')).toBeNull();
     expect((await repos.pedidos.obter(pedido.id))?.atribuicao).toEqual({ modalidade: 'entregador', entregadorId: joao.id });
-    expect((await repos.entregador.painel(joao.id)).entregas.map((e) => e.id)).toEqual([pedido.id]);
+    // ainda Pronto: não aparece para o entregador; só Em Transporte aparece
+    expect((await repos.entregador.painel(joao.id)).entregas).toEqual([]);
 
     // com entregador particular, "Em Transporte" não pergunta o veículo
     await u.click(within(coluna('Pronto')).getByRole('button', { name: 'Avançar para em Transporte' }));
     await waitFor(async () => expect((await repos.pedidos.obter(pedido.id))?.situacaoDaEntrega).toBe('Em transporte'));
     expect(screen.queryByRole('dialog')).toBeNull();
+    expect((await repos.entregador.painel(joao.id)).entregas.map((e) => e.id)).toEqual([pedido.id]);
   });
 
   it('aplicativo guarda o nome (da lista ou escrito) e as observações; carro e moto usam o cadastro de veículos; "Sem Atribuição" tira', async () => {

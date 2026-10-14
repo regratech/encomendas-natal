@@ -56,9 +56,10 @@ export interface RepositoriosDeEntregas {
   };
   /**
    * O acesso do entregador. `contaId` é a conta de quem está agindo: precisa existir, estar ativa e ter o perfil
-   * Entregador. `painel` devolve só as entregas atribuídas a ela, só com o necessário para entregar (sem valores nem
-   * pagamento). `marcarComoEntregue` é a única mudança possível: recusa o pedido de outra pessoa e a mudança que as
-   * regras da entrega não deixam; grava quando e quem.
+   * Entregador. `painel` devolve só as entregas atribuídas a ela que estão Em Transporte (as atribuídas que ainda não
+   * saíram não aparecem) e as que ela já entregou, só com o necessário para entregar (sem valores nem pagamento).
+   * `marcarComoEntregue` é a única mudança possível e só vale para o pedido dela Em Transporte: recusa o pedido de outra
+   * pessoa e o que ainda não saiu para entrega; grava quando e quem.
    */
   entregador: {
     painel(contaId: string): Promise<PainelDoEntregador>;
@@ -192,7 +193,8 @@ export function criarRepositoriosDeEntregas(base: Base): RepositoriosDeEntregas 
       painel: async (contaId) => {
         const membro = exigirEntregador(contaId);
         const dele = base.pedidos().filter((p) => ehDoEntregador(p, membro.id));
-        const aFazer = dele.filter((p) => p.situacaoDaEntrega !== 'Entregue').sort((a, b) => a.numero - b.numero);
+        // só o que já saiu para entrega: o pedido atribuído que ainda está na cozinha não aparece
+        const aFazer = dele.filter((p) => p.situacaoDaEntrega === 'Em transporte').sort((a, b) => a.numero - b.numero);
         const feitas = dele
           .filter((p) => p.situacaoDaEntrega === 'Entregue')
           .sort((a, b) => (b.entregaConfirmada?.em ?? '').localeCompare(a.entregaConfirmada?.em ?? '') || b.numero - a.numero);
@@ -203,6 +205,8 @@ export function criarRepositoriosDeEntregas(base: Base): RepositoriosDeEntregas 
         const pedido = base.pedidos().find((p) => p.id === pedidoId);
         // pedido que não existe, na lixeira ou de outra pessoa: a mesma recusa (não conta o que existe)
         if (!pedido || !ehDoEntregador(pedido, membro.id)) throw new ErroDeAcesso(MENSAGEM_ENTREGA_DE_OUTRO);
+        if (pedido.situacaoDaEntrega === 'Entregue') throw new ErroDeAcesso(MENSAGEM_JA_ENTREGUE);
+        if (pedido.situacaoDaEntrega !== 'Em transporte') throw new ErroDeAcesso(MENSAGEM_AINDA_NAO_PODE_ENTREGAR);
         const [resultado] = await base.mudarEmLote({ ids: [pedido.id], campo: 'situacaoDaEntrega', valor: 'Entregue' });
         if (!resultado?.alterado) throw new ErroDeAcesso(resultado?.motivo === MENSAGEM_JA_NESSA_SITUACAO ? MENSAGEM_JA_ENTREGUE : MENSAGEM_AINDA_NAO_PODE_ENTREGAR);
         const entregaConfirmada = { em: new Date().toISOString(), porId: membro.id, porNome: membro.nome };

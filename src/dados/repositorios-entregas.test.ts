@@ -25,7 +25,7 @@ const pedidoDe = (contaId: string, nome: string, pagamento: SituacaoDoPagamento 
   formaDePagamento: 'pix',
   comprovante: COMPROVANTE_DE_TESTE,
   situacaoDoPagamento: pagamento,
-  situacaoDaEntrega: pagamento === 'Confirmado' ? 'Pronto' : 'A preparar',
+  situacaoDaEntrega: pagamento === 'Confirmado' ? 'Em transporte' : 'A preparar',
   dados: { nomeCompleto: nome, email: `${nome.split(' ')[0].toLowerCase()}@ex.com`, whatsapp: '(11) 98765-4321' },
   endereco: { cep: '01234-567', logradouro: 'Rua das Flores', numero: '10', complemento: 'Apto 22', bairro: 'Centro', cidade: 'São Paulo', uf: 'SP', referencia: 'Ao Lado da Padaria' },
   entrega: { tipo: 'entrega' },
@@ -107,7 +107,7 @@ describe('acesso do entregador (pela API do servidor)', () => {
       {
         id: doJoao.id,
         numero: doJoao.numero,
-        situacaoDaEntrega: 'Pronto',
+        situacaoDaEntrega: 'Em transporte',
         cliente: { nome: 'Ana Souza', contato: '(11) 98765-4321' },
         endereco: { cep: '01234-567', logradouro: 'Rua das Flores', numero: '10', complemento: 'Apto 22', bairro: 'Centro', cidade: 'São Paulo', uf: 'SP', referencia: 'Ao Lado da Padaria' },
         horarioParaReceber: { periodo: 'personalizado', de: '13:00', ate: '15:00' },
@@ -163,7 +163,7 @@ describe('acesso do entregador (pela API do servidor)', () => {
     await expect(repos.entregador.marcarComoEntregue(joao.id, doJoao.id)).rejects.toThrow(MENSAGEM_ENTREGA_DE_OUTRO);
     expect((await repos.entregador.painel(joao.id)).entregas).toEqual([]);
     for (const p of await repos.pedidos.listar()) {
-      expect(p.situacaoDaEntrega).toBe('Pronto');
+      expect(p.situacaoDaEntrega).toBe('Em transporte');
       expect(p.entregaConfirmada).toBeUndefined();
     }
   });
@@ -178,6 +178,27 @@ describe('acesso do entregador (pela API do servidor)', () => {
     expect((recusa as Error).message).toBe(MENSAGEM_AINDA_NAO_PODE_ENTREGAR);
     expect(await repos.pedidos.obter(semPagamento.id)).toMatchObject({ situacaoDaEntrega: 'A preparar' });
     expect((await repos.pedidos.obter(semPagamento.id))?.entregaConfirmada).toBeUndefined();
+  });
+
+  it('só aparece o pedido "Em transporte": o atribuído que ainda está "A preparar", "Em preparação" ou "Pronto" não aparece e não pode ser marcado', async () => {
+    const { repos, conta, joao } = await cenario();
+    const ids = [];
+    for (const situacao of ['A preparar', 'Em preparação', 'Pronto'] as const) {
+      const p = await repos.pedidos.criar({ ...pedidoDe(conta.id, 'Eva Lima'), situacaoDaEntrega: situacao });
+      await repos.pedidos.atribuirEntrega(p.id, { modalidade: 'entregador', entregadorId: joao.id });
+      ids.push(p.id);
+    }
+    const doPainel = async () => (await repos.entregador.painel(joao.id)).entregas.map((e) => e.id);
+    for (const id of ids) {
+      expect(await doPainel()).not.toContain(id);
+      await expect(repos.entregador.marcarComoEntregue(joao.id, id)).rejects.toThrow(MENSAGEM_AINDA_NAO_PODE_ENTREGAR);
+    }
+    // ao sair para entrega, aparece
+    const pronto = ids[2];
+    await repos.pedidos.mudarEmLote({ ids: [pronto], campo: 'situacaoDaEntrega', valor: 'Em transporte' });
+    expect(await doPainel()).toContain(pronto);
+    await repos.entregador.marcarComoEntregue(joao.id, pronto);
+    expect((await repos.pedidos.obter(pronto))?.situacaoDaEntrega).toBe('Entregue');
   });
 
   it('o entregador não tem outra forma de mudar o pedido: os únicos métodos dele são o painel e o "Marcar como Entregue"', async () => {
@@ -216,7 +237,7 @@ describe('atribuição da entrega (pela API do servidor)', () => {
     await repos.pedidos.atribuirEntrega(deNinguem.id, null);
     expect((await guardada()).atribuicao).toBeUndefined();
     // o resto do pedido continua igual (o comprovante também)
-    expect(await guardada()).toMatchObject({ total: 987.6, situacaoDaEntrega: 'Pronto' });
+    expect(await guardada()).toMatchObject({ total: 987.6, situacaoDaEntrega: 'Em transporte' });
     expect((await guardada()).comprovante?.conteudo).toBe(COMPROVANTE_DE_TESTE.conteudo);
   });
 
