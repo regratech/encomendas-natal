@@ -119,14 +119,14 @@ describe('loja: apresentação do produto', () => {
     expect(video.querySelector('source')).toHaveAttribute('src', `/api/midia/${guardado.videos![0].id}`);
     expect(video.querySelector('source')).toHaveAttribute('type', 'video/mp4');
     // deslizar o dedo para a esquerda vai para a próxima parte (o segundo vídeo); o primeiro sai da página
-    fireEvent.touchStart(carrossel, { touches: [{ clientX: 300, clientY: 100 }] });
+    fireEvent.touchStart(carrossel, { touches: [{ clientX: 300, clientY: 100 }], changedTouches: [{ clientX: 300, clientY: 100 }] });
     fireEvent.touchEnd(carrossel, { changedTouches: [{ clientX: 120, clientY: 110 }] });
     video = janela.querySelector('video')!;
     expect(janela.querySelectorAll('video')).toHaveLength(1);
     expect(video.querySelector('source')).toHaveAttribute('src', `/api/midia/${guardado.videos![1].id}`);
     expect(within(carrossel).getByRole('button', { name: 'Próxima' })).toBeDisabled();
     // para a direita volta
-    fireEvent.touchStart(carrossel, { touches: [{ clientX: 100, clientY: 100 }] });
+    fireEvent.touchStart(carrossel, { touches: [{ clientX: 100, clientY: 100 }], changedTouches: [{ clientX: 100, clientY: 100 }] });
     fireEvent.touchEnd(carrossel, { changedTouches: [{ clientX: 260, clientY: 100 }] });
     expect(janela.querySelector('video source')).toHaveAttribute('src', `/api/midia/${guardado.videos![0].id}`);
     await u.click(within(carrossel).getByRole('button', { name: 'Ver Foto 1 de 3' }));
