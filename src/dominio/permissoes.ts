@@ -20,7 +20,6 @@ export const AREAS = {
   embalagens: '/adm/embalagens',
   insumos: '/adm/insumos',
   preparos: '/adm/preparos',
-  movimentacoes: '/adm/movimentacoes',
   relatorio: '/adm/relatorio',
   /**
    * Acessos Da Equipe: as contas de acesso dos departamentos (Cozinha e Entrega). Fica DENTRO de Configurações e só o

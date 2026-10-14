@@ -115,12 +115,13 @@ describe('ADM: Importar Planilha (dentro de Insumos)', () => {
     expect(depois.find((i) => i.id === manteigaAntes.id)).toEqual(manteigaAntes);
     expect(depois.some((i) => /Zeta/.test(i.nome) && i.nome !== 'Glucose Zeta')).toBe(false);
 
-    // dali, "Ver Insumos" mostra o item criado, com as contas da tabela
+    // dali, "Ver Insumos" mostra o item criado; aberto, a ficha traz as contas da tabela
     await u.click(screen.getByRole('link', { name: 'Ver Insumos' }));
     await u.type(await screen.findByRole('searchbox', { name: 'Buscar por Nome ou Código' }), 'mpzt001');
-    const linha = (await screen.findByRole('button', { name: 'Glucose Zeta' })).closest('tr') as HTMLElement;
-    expect(linha).toHaveTextContent('98%');
-    expect(linha).toHaveTextContent('R$ 20,40');
+    await u.click(await screen.findByRole('button', { name: /^Glucose Zeta/ }));
+    const ficha = await screen.findByRole('region', { name: 'Detalhes: Glucose Zeta' });
+    expect(ficha).toHaveTextContent('98%');
+    expect(ficha).toHaveTextContent('R$ 20,40');
   });
 
   it('atualizar um item que já existe só acontece quando a linha é marcada', async () => {

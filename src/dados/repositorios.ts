@@ -56,6 +56,7 @@ import {
   aplicarPrecosAntigos,
   atualizarInsumo,
   chaveDoInsumo,
+  comAvisoAtual,
   converter,
   criarId,
   insumoPeloNome,
@@ -89,7 +90,7 @@ import {
 } from '@/dominio/pedidos';
 import { errosDoHorario, errosDoResponsavel } from '@/dominio/recebimento';
 import { errosDoProduto, lerDataUrl, novoProduto, type DadosDoProdutoNovo } from '@/dominio/cadastro-de-produto';
-import { estaAVenda, PREFIXO_DAS_MIDIAS, type Embalagem, type Fornecedor, type Midia, type Produto, type Receita } from '@/dominio/produtos';
+import { estaAVenda, PREFIXO_DAS_MIDIAS, videosDoProduto, type Embalagem, type Fornecedor, type Midia, type Produto, type Receita } from '@/dominio/produtos';
 import type { Veiculo } from '@/dominio/veiculos';
 import { criarRepositoriosDaCozinha, type RepositoriosDaCozinha } from './repositorios-cozinha';
 import { criarRepositoriosDeEntregas, type AtribuirEntrega, type RepositoriosDeEntregas } from './repositorios-entregas';
@@ -404,8 +405,8 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
     else armazenamento.removeItem(chaveDaImagemDaEmbalagem(e.id));
     return resto;
   }
-  /** As fotos e o vídeo de um produto guardado. */
-  const midiasDe = (p?: Produto): Midia[] => (p ? [...(p.fotos ?? []), ...(p.video ? [p.video] : [])] : []);
+  /** As fotos e os vídeos de um produto guardado (também o vídeo único dos dados antigos). */
+  const midiasDe = (p?: Produto): Midia[] => (p ? [...(p.fotos ?? []), ...(p.videos ?? []), ...(p.video ? [p.video] : [])] : []);
   /**
    * O produto pronto para a lista: confere as regras, guarda cada arquivo novo numa chave própria (com id novo) e deixa
    * só `{ id, tipo }`. Um arquivo sem conteúdo só fica se já era deste produto. `apagar`: os arquivos que saíram.
@@ -420,10 +421,11 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
       gravar(PREFIXO_DAS_MIDIAS + nova.id, m.conteudo);
       return nova;
     };
-    const { fotos: _fotos, video: _video, ...resto } = p;
+    const { fotos: _fotos, video: _video, videos: _videos, ...resto } = p;
     const fotos = (p.fotos ?? []).map(guardarMidia).filter((m): m is Midia => !!m);
-    const video = p.video && guardarMidia(p.video);
-    const produto: Produto = { ...resto, ...(fotos.length > 0 && { fotos }), ...(video && { video }) };
+    // a lista `videos` manda; o vídeo único dos dados antigos (`video`) entra nela e o campo antigo sai
+    const videos = videosDoProduto(p).map(guardarMidia).filter((m): m is Midia => !!m);
+    const produto: Produto = { ...resto, ...(fotos.length > 0 && { fotos }), ...(videos.length > 0 && { videos }) };
     const ficaram = new Set(midiasDe(produto).map((m) => m.id));
     return { produto, apagar: antes.filter((m) => !ficaram.has(m.id)).map((m) => m.id) };
   }
@@ -450,7 +452,8 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
    */
   const insumos = (): Insumo[] => {
     const guardados = ler<Insumo[] | null>(CHAVES.insumos, () => null);
-    if (guardados) return [...guardados, ...insumosDasReceitas(receitas(), guardados)];
+    // o aviso antigo "ao ficar abaixo" passa a ser "quando restar a quantidade ou menos" (`comAvisoAtual`)
+    if (guardados) return [...guardados.map(comAvisoAtual), ...insumosDasReceitas(receitas(), guardados)];
     return aplicarPrecosAntigos(insumosDasReceitas(receitas()), ler<TabelaDePrecos>(CHAVES.precos, () => ({})));
   };
   const preparos = () => ler<Preparo[]>(CHAVES.preparos, () => []);

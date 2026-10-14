@@ -12,7 +12,6 @@ import { Usuarios } from '@/adm/usuarios';
 import { ImportarInsumos } from '@/adm/importar-insumos';
 import { Insumos } from '@/adm/insumos';
 import { BotaoDoMenu, MenuFixo, PainelDoMenu, useMenuLateral } from '@/adm/menu-lateral';
-import { Movimentacoes } from '@/adm/movimentacoes';
 import { Notificacoes } from '@/adm/notificacoes';
 import { NOTIFICACOES_POR_EMAIL_LIGADAS } from '@/dominio/notificacoes';
 import { PedidoAdm } from '@/adm/pedido-adm';
@@ -161,7 +160,8 @@ export function RotasDoApp() {
         { path: 'insumos', element: <Insumos /> },
         { path: 'insumos/importar', element: <ImportarInsumos /> },
         { path: 'preparos', element: <Preparos /> },
-        { path: 'movimentacoes', element: <Movimentacoes /> },
+        // a página Movimentações saiu (o histórico fica dentro de cada insumo): o endereço antigo leva a Insumos
+        { path: 'movimentacoes', element: <Navigate to={AREAS.insumos} replace /> },
         { path: 'receitas/:id/editar', element: <FormularioDaReceita /> },
         { path: 'relatorio', element: <Relatorio /> },
         { path: 'configuracoes', element: <Configuracoes /> },

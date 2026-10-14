@@ -61,9 +61,9 @@ describe('alerta automático do estoque', () => {
     expect(parteADefinir(noMinimo[0].partes[0])).toBe(true);
     expect(parteDoEstoque(verificarInsumoNaLista([], com(0.5)))).toMatchObject({ quantidade: 1.5, motivo: 'minimo' });
   });
-  it('modo "abaixo": só entra quando o saldo fica abaixo do mínimo', () => {
-    expect(verificarInsumoNaLista([], com(2, { alertaQuando: 'abaixo' }))).toEqual([]);
-    expect(parteDoEstoque(verificarInsumoNaLista([], com(1.9, { alertaQuando: 'abaixo' })))).toMatchObject({ motivo: 'minimo' });
+  it('o modo antigo "abaixo" vale como "atingir": o aviso é sempre "quando restar a quantidade ou menos"', () => {
+    expect(parteDoEstoque(verificarInsumoNaLista([], com(2, { alertaQuando: 'abaixo' })))).toMatchObject({ motivo: 'minimo' });
+    expect(verificarInsumoNaLista([], com(2.1, { alertaQuando: 'abaixo' }))).toEqual([]);
   });
   it('saldo zerado entra como "zerado"; insumo sem mínimo e nunca movimentado não entra', () => {
     expect(parteDoEstoque(verificarInsumoNaLista([], com(0)))).toMatchObject({ quantidade: 2, motivo: 'zerado' });

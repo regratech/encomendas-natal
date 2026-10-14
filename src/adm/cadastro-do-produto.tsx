@@ -6,18 +6,20 @@ import { buttonVariants } from '@/componentes/ui/button';
 import { Label } from '@/componentes/ui/label';
 import { Seletor } from '@/componentes/ui/seletor';
 import { useCadastro } from '@/dados/consultas-estoque';
-import { custoDaReceitaLigada, erroDaFoto, erroDoVideo, MENSAGEM_MAXIMO_DE_FOTOS, MENSAGEM_PRECO_INFORMADO } from '@/dominio/cadastro-de-produto';
+import { custoDaReceitaLigada, erroDaFoto, erroDoVideo, MENSAGEM_MAXIMO_DE_FOTOS, MENSAGEM_MAXIMO_DE_VIDEOS, MENSAGEM_PRECO_INFORMADO } from '@/dominio/cadastro-de-produto';
 import { formatarReais, lerNumero, numeroBR } from '@/dominio/dinheiro';
 import {
   CATEGORIAS,
   disponibilidadeDe,
   DISPONIBILIDADES,
   MAXIMO_DE_FOTOS,
+  MAXIMO_DE_VIDEOS,
   modoDePrecoDe,
   TAMANHO_MAXIMO_DA_IMAGEM,
   TAMANHO_MAXIMO_DO_VIDEO,
   TIPOS_DA_IMAGEM,
   TIPOS_DO_VIDEO,
+  videosDoProduto,
   type Categoria,
   type Disponibilidade,
   type Embalagem,
@@ -37,7 +39,7 @@ export interface RascunhoDoCadastro {
   descricao: string;
   categoria: Categoria;
   fotos: Midia[];
-  video?: Midia;
+  videos: Midia[];
   pesoOuQuantidade: string;
   servePessoas: string;
   disponibilidade: Disponibilidade;
@@ -49,7 +51,7 @@ export interface RascunhoDoCadastro {
 /** Os campos do produto que o cadastro grava. */
 export type DadosDoCadastro = Pick<
   Produto,
-  'nome' | 'descricao' | 'categoria' | 'fotos' | 'video' | 'pesoOuQuantidade' | 'servePessoas' | 'disponibilidade' | 'receitaId' | 'modoDePreco' | 'precoInformado'
+  'nome' | 'descricao' | 'categoria' | 'fotos' | 'videos' | 'pesoOuQuantidade' | 'servePessoas' | 'disponibilidade' | 'receitaId' | 'modoDePreco' | 'precoInformado'
 >;
 export type ErrosDoCadastro = Partial<Record<'nome' | 'servePessoas' | 'precoInformado' | 'disponibilidade', string>>;
 
@@ -57,7 +59,7 @@ const emTexto = (n: number | undefined) => (n === undefined ? '' : String(n).rep
 
 /** O cadastro de um produto novo: em branco, Preço Informado e À Venda. */
 export function cadastroEmBranco(): RascunhoDoCadastro {
-  return { nome: '', descricao: '', categoria: CATEGORIAS[0], fotos: [], pesoOuQuantidade: '', servePessoas: '', disponibilidade: 'a-venda', receitaId: '', modoDePreco: 'informado', precoInformado: '' };
+  return { nome: '', descricao: '', categoria: CATEGORIAS[0], fotos: [], videos: [], pesoOuQuantidade: '', servePessoas: '', disponibilidade: 'a-venda', receitaId: '', modoDePreco: 'informado', precoInformado: '' };
 }
 
 export function cadastroDe(p: Produto): RascunhoDoCadastro {
@@ -66,7 +68,7 @@ export function cadastroDe(p: Produto): RascunhoDoCadastro {
     descricao: p.descricao ?? '',
     categoria: p.categoria,
     fotos: p.fotos ?? [],
-    video: p.video,
+    videos: videosDoProduto(p),
     pesoOuQuantidade: p.pesoOuQuantidade ?? '',
     servePessoas: emTexto(p.servePessoas),
     disponibilidade: disponibilidadeDe(p),
@@ -95,7 +97,8 @@ export function lerCadastro(r: RascunhoDoCadastro, criadoNoAdm: boolean): { dado
       descricao: r.descricao.trim() || undefined,
       categoria: r.categoria,
       fotos: r.fotos.length ? r.fotos : undefined,
-      video: r.video,
+      // sempre a lista (vazia também): é ela que manda sobre o vídeo único dos dados antigos
+      videos: r.videos,
       pesoOuQuantidade: r.pesoOuQuantidade.trim() || undefined,
       servePessoas: typeof pessoas === 'number' ? pessoas : undefined,
       disponibilidade: r.disponibilidade,
@@ -176,9 +179,9 @@ export function CamposDoCadastro({ rascunho: r, aoMudar, erros, mostrarErros, cr
         </div>
       </Grupo>
 
-      <Grupo titulo="Fotos e Vídeo">
+      <Grupo titulo="Fotos e Vídeos">
         <Fotos fotos={r.fotos} nome={r.nome} aoMudar={(fotos) => aoMudar({ fotos })} aoLer={aoLer} />
-        <Video video={r.video} aoMudar={(video) => aoMudar({ video })} aoLer={aoLer} />
+        <Videos videos={r.videos} aoMudar={(videos) => aoMudar({ videos })} aoLer={aoLer} />
       </Grupo>
 
       <Grupo titulo="Preço de Venda">
@@ -355,22 +358,24 @@ function Fotos({ fotos, nome, aoMudar, aoLer }: { fotos: Midia[]; nome: string; 
   );
 }
 
-/** O vídeo do produto (um só, arquivo enviado): Enviar, Trocar ou Remover. */
-function Video({ video, aoMudar, aoLer }: { video?: Midia; aoMudar(video: Midia | undefined): void; aoLer?(lendo: boolean): void }) {
+/** Os vídeos do produto (vários, até `MAXIMO_DE_VIDEOS`): a lista com Remover em cada um e o botão que acrescenta. */
+function Videos({ videos, aoMudar, aoLer }: { videos: Midia[]; aoMudar(videos: Midia[]): void; aoLer?(lendo: boolean): void }) {
   const [erro, setErro] = useState('');
   const [lendo, setLendo] = useState(false);
 
   async function escolher(e: ChangeEvent<HTMLInputElement>) {
-    const arquivo = e.target.files?.[0];
-    e.target.value = '';
-    if (!arquivo) return;
+    const arquivos = [...(e.target.files ?? [])];
+    e.target.value = ''; // permite escolher o mesmo arquivo de novo
+    if (!arquivos.length) return;
     setErro('');
-    const recusado = erroDoVideo(arquivo.type, arquivo.size);
+    const recusado = arquivos.map((a) => erroDoVideo(a.type, a.size)).find(Boolean);
     if (recusado) return setErro(emTitulo(recusado));
+    if (videos.length + arquivos.length > MAXIMO_DE_VIDEOS) return setErro(emTitulo(MENSAGEM_MAXIMO_DE_VIDEOS));
     setLendo(true);
     aoLer?.(true);
     try {
-      aoMudar({ id: globalThis.crypto.randomUUID(), tipo: arquivo.type, conteudo: await lerComoDataUrl(arquivo) });
+      const novos = await Promise.all(arquivos.map(async (a): Promise<Midia> => ({ id: globalThis.crypto.randomUUID(), tipo: a.type, conteudo: await lerComoDataUrl(a) })));
+      aoMudar([...videos, ...novos]);
     } catch {
       setErro('Não Foi Possível Ler o Vídeo.');
     } finally {
@@ -381,24 +386,34 @@ function Video({ video, aoMudar, aoLer }: { video?: Midia; aoMudar(video: Midia 
 
   return (
     <div className="grid gap-2">
-      <p className="text-sm font-medium">Vídeo</p>
-      {video && (
-        <p className="flex items-center gap-2 rounded-md border border-border bg-card px-3 py-2 text-sm">
-          <Film className="h-4 w-4 shrink-0 text-primary" aria-hidden />
-          <span className="min-w-0 flex-1">{video.conteudo ? 'Vídeo Novo, Pronto para Salvar' : 'Vídeo Guardado'}</span>
-          <button type="button" onClick={() => aoMudar(undefined)} className="shrink-0 text-[13px] font-medium text-destructive underline-offset-4 hover:underline">
-            Remover Vídeo
-          </button>
-        </p>
+      <p className="text-sm font-medium">Vídeos</p>
+      {videos.length > 0 && (
+        <ul aria-label="Vídeos do Produto" className="grid gap-1.5">
+          {videos.map((v, i) => (
+            <li key={v.id} className="flex items-center gap-2 rounded-md border border-border bg-card px-3 py-2 text-sm">
+              <Film className="h-4 w-4 shrink-0 text-primary" aria-hidden />
+              <span className="font-medium">Vídeo {i + 1}</span>
+              <span className="min-w-0 flex-1 truncate text-[13px] text-muted-foreground">{v.conteudo ? 'Novo, Pronto para Salvar' : 'Guardado'}</span>
+              <button
+                type="button"
+                aria-label={`Remover Vídeo ${i + 1}`}
+                onClick={() => aoMudar(videos.filter((x) => x.id !== v.id))}
+                className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-destructive hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <Trash2 className="h-3.5 w-3.5" aria-hidden />
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <label className={BOTAO_DE_ARQUIVO}>
           <Film aria-hidden />
-          {lendo ? 'Lendo…' : video ? 'Trocar Vídeo' : 'Enviar Vídeo'}
-          <input type="file" accept={TIPOS_DO_VIDEO.join(',')} className="sr-only" aria-label={video ? 'Trocar Vídeo' : 'Enviar Vídeo'} disabled={lendo} onChange={(e) => void escolher(e)} />
+          {lendo ? 'Lendo…' : 'Adicionar Vídeos'}
+          <input type="file" multiple accept={TIPOS_DO_VIDEO.join(',')} className="sr-only" aria-label="Adicionar Vídeos" disabled={lendo} onChange={(e) => void escolher(e)} />
         </label>
         <span className="text-[12px] text-muted-foreground">
-          MP4 ou WEBM, até {Math.round(TAMANHO_MAXIMO_DO_VIDEO / 1024 / 1024)} MB
+          MP4 ou WEBM, até {Math.round(TAMANHO_MAXIMO_DO_VIDEO / 1024 / 1024)} MB Cada, no Máximo {MAXIMO_DE_VIDEOS}
         </span>
       </div>
       {erro && (

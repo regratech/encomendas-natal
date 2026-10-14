@@ -33,7 +33,8 @@ export const ESTILO = {
   linha: 'border-b border-border/60 last:border-b-0',
   rotulo: 'py-2 pr-3 text-left align-middle font-normal text-muted-foreground',
   valor: 'numeros py-2 text-right align-middle',
-  total: 'border-t-2 border-border font-semibold text-foreground',
+  // o total se destaca só pelo negrito: a borda de cima mais grossa, logo abaixo da Embalagem, parecia um risco quebrado
+  total: 'border-b border-border/60 font-semibold text-foreground last:border-b-0',
 };
 
 /** Uma seção da janela: o ícone no círculo, o título e a tabela de duas colunas (item · valor). */
@@ -64,7 +65,7 @@ function Secao({ titulo, icone: Icone, children }: { titulo: string; icone: Luci
   );
 }
 
-/** Linha só de leitura. `total`: a linha de total, em negrito e com a borda de cima mais forte. */
+/** Linha só de leitura. `total`: a linha de total, em negrito (com a mesma linha fina das outras). */
 function Linha({ rotulo, children, total }: { rotulo: ReactNode; children: ReactNode; total?: boolean }) {
   return (
     <tr className={total ? ESTILO.total : ESTILO.linha}>

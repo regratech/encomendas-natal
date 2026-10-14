@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   MENSAGEM_MAXIMO_DE_FOTOS,
+  MENSAGEM_MAXIMO_DE_VIDEOS,
   MENSAGEM_PRECO_INFORMADO,
   MENSAGEM_REGRA_DE_PRECO_PENDENTE,
   MENSAGEM_TAMANHO_DA_FOTO,
@@ -17,9 +18,11 @@ import {
   disponibilidadeDe,
   estaAVenda,
   MAXIMO_DE_FOTOS,
+  MAXIMO_DE_VIDEOS,
   PREFIXO_DAS_MIDIAS,
   TAMANHO_MAXIMO_DA_IMAGEM,
   TAMANHO_MAXIMO_DO_VIDEO,
+  videosDoProduto,
   type Disponibilidade,
   type Produto,
 } from '@/dominio/produtos';
@@ -189,38 +192,59 @@ describe('produtos: a foto não é obrigatória (decisão da dona)', () => {
 describe('produtos: fotos e vídeo guardados à parte', () => {
   it('cada arquivo vai para a sua chave; a lista de produtos guarda só id e tipo', async () => {
     const r = repos();
-    const p = await r.produtos.criar({ ...DADOS, fotos: [nova('image/jpeg'), nova('image/png')], video: nova('video/mp4') });
+    const p = await r.produtos.criar({ ...DADOS, fotos: [nova('image/jpeg'), nova('image/png')], videos: [nova('video/mp4'), nova('video/webm')] });
     expect(p.fotos).toHaveLength(2);
     expect(p.fotos!.map((f) => f.tipo)).toEqual(['image/jpeg', 'image/png']);
-    expect(p.video?.tipo).toBe('video/mp4');
-    expect(new Set([...p.fotos!.map((f) => f.id), p.video!.id]).size).toBe(3);
+    expect(p.videos?.map((v) => v.tipo)).toEqual(['video/mp4', 'video/webm']);
+    expect(new Set([...p.fotos!.map((f) => f.id), ...p.videos!.map((v) => v.id)]).size).toBe(4);
     expect(guardados.getItem('encomendas:produtos')).not.toContain('base64');
     expect(JSON.stringify(await r.produtos.listar())).not.toContain('base64');
-    expect(chavesDeMidia()).toHaveLength(3);
+    expect(chavesDeMidia()).toHaveLength(4);
     expect(await r.produtos.midia(p.fotos![1].id)).toBe(arquivo('image/png'));
     expect(await r.produtos.midia('nao-existe')).toBeUndefined();
   });
 
   it('remover uma foto e trocar o vídeo apagam os arquivos antigos; salvar outra coisa não mexe neles', async () => {
     const r = repos();
-    const p = await r.produtos.criar({ ...DADOS, fotos: [nova('image/jpeg'), nova('image/webp')], video: nova('video/mp4') });
+    const p = await r.produtos.criar({ ...DADOS, fotos: [nova('image/jpeg'), nova('image/webp')], videos: [nova('video/mp4')] });
     await r.produtos.salvar({ ...p, descricao: 'Nova descrição' });
     expect(chavesDeMidia()).toHaveLength(3);
     expect((await guardado(r, p.id)).fotos).toEqual(p.fotos);
+    expect((await guardado(r, p.id)).videos).toEqual(p.videos);
 
-    await r.produtos.salvar({ ...p, fotos: [p.fotos![1]], video: nova('video/webm') });
+    await r.produtos.salvar({ ...p, fotos: [p.fotos![1]], videos: [nova('video/webm')] });
     const depois = await guardado(r, p.id);
     expect(depois.fotos).toEqual([p.fotos![1]]);
-    expect(depois.video!.id).not.toBe(p.video!.id);
+    expect(depois.videos![0].id).not.toBe(p.videos![0].id);
     expect(await r.produtos.midia(p.fotos![0].id)).toBeUndefined();
-    expect(await r.produtos.midia(p.video!.id)).toBeUndefined();
+    expect(await r.produtos.midia(p.videos![0].id)).toBeUndefined();
     expect(chavesDeMidia()).toHaveLength(2);
 
-    await r.produtos.salvar({ ...depois, disponibilidade: 'oculto', fotos: [], video: undefined });
+    await r.produtos.salvar({ ...depois, disponibilidade: 'oculto', fotos: [], videos: [] });
     expect(chavesDeMidia()).toHaveLength(0);
     const limpo = await guardado(r, p.id);
     expect(limpo.fotos).toBeUndefined();
-    expect(limpo.video).toBeUndefined();
+    expect(limpo.videos).toBeUndefined();
+  });
+
+  it('até 3 vídeos por produto; o vídeo único dos dados antigos (`video`) vira o primeiro da lista ao gravar, sem perder o arquivo', async () => {
+    const r = repos();
+    await expect(r.produtos.criar({ ...DADOS, videos: Array.from({ length: MAXIMO_DE_VIDEOS + 1 }, () => nova('video/mp4')) })).rejects.toThrow(MENSAGEM_MAXIMO_DE_VIDEOS);
+    expect(MENSAGEM_MAXIMO_DE_VIDEOS).toBe('Um produto pode ter até 3 vídeos.');
+    // um produto gravado antes, com o vídeo no campo antigo
+    const p = await r.produtos.criar({ ...DADOS, videos: [nova('video/mp4')] });
+    const { videos, ...semLista } = p;
+    guardados.setItem('encomendas:produtos', JSON.stringify((await r.produtos.listar()).map((x) => (x.id === p.id ? { ...semLista, video: videos![0] } : x))));
+    expect(videosDoProduto(await guardado(r, p.id))).toEqual(videos);
+    await r.produtos.salvar({ ...(await guardado(r, p.id)), descricao: 'Outra' });
+    const depois = await guardado(r, p.id);
+    expect(depois.videos).toEqual(videos);
+    expect(depois).not.toHaveProperty('video');
+    expect(await r.produtos.midia(videos![0].id)).toBeDefined();
+    // a lista nova manda: com `videos: []`, o vídeo antigo também sai
+    await r.produtos.salvar({ ...(await guardado(r, p.id)), video: videos![0], videos: [] });
+    expect(videosDoProduto(await guardado(r, p.id))).toEqual([]);
+    expect(chavesDeMidia()).toEqual(p.fotos!.map((f) => PREFIXO_DAS_MIDIAS + f.id)); // só a foto do produto ficou
   });
 
   it('uma foto que não é deste produto (id inventado, sem arquivo) não entra', async () => {
@@ -234,9 +258,11 @@ describe('produtos: fotos e vídeo guardados à parte', () => {
     await expect(r.produtos.criar({ ...DADOS, fotos: [nova('image/gif')] })).rejects.toThrow(MENSAGEM_TIPO_DA_FOTO);
     await expect(r.produtos.criar({ ...DADOS, fotos: [nova('image/png', TAMANHO_MAXIMO_DA_IMAGEM + 3)] })).rejects.toThrow(MENSAGEM_TAMANHO_DA_FOTO);
     await expect(r.produtos.criar({ ...DADOS, fotos: Array.from({ length: MAXIMO_DE_FOTOS + 1 }, () => nova('image/png')) })).rejects.toThrow(MENSAGEM_MAXIMO_DE_FOTOS);
-    await expect(r.produtos.criar({ ...DADOS, video: nova('video/quicktime') })).rejects.toThrow(MENSAGEM_TIPO_DO_VIDEO);
-    await expect(r.produtos.criar({ ...DADOS, video: { id: 'x', tipo: 'video/mp4', conteudo: 'isto não é um arquivo' } })).rejects.toThrow(MENSAGEM_TIPO_DO_VIDEO);
-    await expect(r.produtos.criar({ ...DADOS, video: nova('video/mp4', TAMANHO_MAXIMO_DO_VIDEO + 3) })).rejects.toThrow(MENSAGEM_TAMANHO_DO_VIDEO);
+    await expect(r.produtos.criar({ ...DADOS, videos: [nova('video/quicktime')] })).rejects.toThrow(MENSAGEM_TIPO_DO_VIDEO);
+    await expect(r.produtos.criar({ ...DADOS, videos: [{ id: 'x', tipo: 'video/mp4', conteudo: 'isto não é um arquivo' }] })).rejects.toThrow(MENSAGEM_TIPO_DO_VIDEO);
+    await expect(r.produtos.criar({ ...DADOS, videos: [nova('video/mp4'), nova('video/mp4', TAMANHO_MAXIMO_DO_VIDEO + 3)] })).rejects.toThrow(MENSAGEM_TAMANHO_DO_VIDEO);
+    // o campo antigo também passa pelas mesmas regras
+    await expect(r.produtos.salvar({ ...(await guardado(r, 'beef-wellington')), video: nova('video/quicktime') })).rejects.toThrow(MENSAGEM_TIPO_DO_VIDEO);
     expect(MENSAGEM_TAMANHO_DO_VIDEO).toBe('O vídeo pode ter até 30 MB.');
     expect(chavesDeMidia()).toHaveLength(0);
     expect((await r.produtos.listar()).length).toBe(PRODUTOS_DA_PLANILHA.length);

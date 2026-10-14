@@ -1,37 +1,26 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Check, ChevronLeft, ChevronRight, FileSpreadsheet, Info, PanelLeftClose, PanelLeftOpen, Plus, Search, Warehouse } from 'lucide-react';
-import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
+import { ChevronDown, ChevronLeft, ChevronRight, FileSpreadsheet, Info, PanelLeftClose, PanelLeftOpen, Plus, Search } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { Input } from '@/componentes/ui/input';
 import { Seletor } from '@/componentes/ui/seletor';
-import { invalidarEstoque, useInsumos } from '@/dados/consultas-estoque';
-import { useRepositorios } from '@/dados/contexto';
-import { lerNumero, numeroBR } from '@/dominio/dinheiro';
+import { useInsumos } from '@/dados/consultas-estoque';
+import { numeroBR } from '@/dominio/dinheiro';
 import type { TipoDeMovimentacao } from '@/dominio/estoque';
 import {
   chaveDaCategoria,
-  custoLiquido,
-  dadosComPrecoDeCompra,
-  dadosComUnidade,
   gruposDeInsumos,
-  mesmaGrandeza,
   precoPorUnidade,
-  rendimentoPercentual,
   situacaoDoEstoque,
   situacaoDoPreco,
-  temFC,
-  UNIDADES,
-  type DadosDoInsumo,
   type Insumo,
   type SituacaoDoEstoque,
   type SituacaoDoPreco,
-  type Unidade,
 } from '@/dominio/insumos';
 import { cn } from '@/lib/utils';
-import { AvisoDeSucesso, JanelaDeMovimentacao, JanelaDoHistorico, mensagemDoErro, semAcento } from './estoque-comum';
-import { JanelaDoItem, JanelaDoNovoInsumo, reais, ROTULO_DO_PRECO, rotuloDaCategoria, textoDoPreco } from './formulario-insumo';
+import { AvisoDeSucesso, JanelaDeMovimentacao, semAcento } from './estoque-comum';
+import { DetalheDoInsumo, JanelaDoNovoInsumo, reais, ROTULO_DO_PRECO, rotuloDaCategoria } from './formulario-insumo';
 
 /** Quantos itens a lista desenha de cada vez: com quase dois mil insumos, a tela nunca monta todos. */
 export const ITENS_POR_PAGINA = 50;
@@ -40,23 +29,16 @@ export const AVISO_DOS_PRECOS = 'Os Preços São uma Base. Ajuste o Valor de Cad
 
 const SITUACOES: readonly SituacaoDoEstoque[] = ['Normal', 'Baixo', 'Zerado'];
 const PRECOS: readonly SituacaoDoPreco[] = ['sem', 'base', 'ajustado'];
-/** As sete colunas, na ordem da tabela modelo da dona, com o nome curto que cabe numa linha. */
-export const COLUNAS = ['Código', 'Descrição', 'Unidade', 'Preço de Compra', 'FC', 'Rendimento', 'Custo Líquido'] as const;
-/** O que cada nome curto quer dizer (aparece ao passar o mouse no cabeçalho). */
-const NOME_INTEIRO: Partial<Record<(typeof COLUNAS)[number], string>> = { 'Preço de Compra': 'Preço de Compra por Unidade (R$)', FC: 'Fator de Correção', Rendimento: 'Rendimento (%)' };
-/** A largura de cada coluna na tabela; a Descrição fica com o que sobra. */
-const LARGURA = ['md:w-[5.75rem]', '', 'md:w-[5rem]', 'md:w-[7.25rem]', 'md:w-[3.75rem]', 'md:w-[5.5rem]', 'md:w-[6.25rem]'] as const;
 
-type Aberta = { janela: 'novo' } | { janela: 'item'; id: string; aviso?: string } | { janela: 'historico'; id: string } | { janela: 'lancar'; id: string; tipo: TipoDeMovimentacao } | null;
+type Lancamento = { id: string; tipo: TipoDeMovimentacao };
 
 /**
- * `/adm/insumos`: o cadastro de insumos, numa tabela como a da planilha da dona: sete colunas numa linha compacta por
- * item (Código, Descrição, Unidade, Preço De Compra, FC, Rendimento e Custo Líquido), a partir da largura de um tablet;
- * abaixo disso, cada item é um cartão pequeno. Só a Unidade e o Preço De Compra são editados, na própria linha; as três
- * últimas colunas são contas, sombreadas. A busca e os filtros ficam numa barra só; as categorias, com a contagem, numa
- * lista ao lado no computador largo (dá para recolher) e numa lista de escolha nas telas menores. A lista vem em
- * páginas. O estoque de cada item (saldo, Entrada, Perda, Ajuste, Histórico e a quantidade mínima) fica na janela do
- * item, que abre pelo nome ou pelo botão do fim da linha.
+ * `/adm/insumos`: o cadastro de insumos numa lista limpa, uma linha por item com só a Descrição e o Preço De Compra
+ * (o ponto pequeno marca o Preço De Base). Clicar no item abre, ali mesmo, a ficha inteira da tabela da dona (Código,
+ * Unidade, Preço De Compra, Fator De Correção, Rendimento e Custo Líquido) e o Estoque (saldo, Entrada, Perda, Ajuste,
+ * o aviso de quando estiver acabando e o histórico); um item aberto de cada vez. A busca e os filtros ficam numa barra
+ * só; as categorias, com a contagem, numa lista ao lado no computador largo (dá para recolher) e numa lista de escolha
+ * nas telas menores. A lista vem em páginas.
  */
 export function Insumos() {
   const lista = useInsumos();
@@ -66,7 +48,10 @@ export function Insumos() {
   const [preco, setPreco] = useState<SituacaoDoPreco | ''>('');
   const [situacao, setSituacao] = useState<SituacaoDoEstoque | ''>('');
   const [pagina, setPagina] = useState(1);
-  const [aberta, setAberta] = useState<Aberta>(null);
+  const [novo, setNovo] = useState(false);
+  const [aberto, setAberto] = useState<string | null>(null);
+  const [lancamento, setLancamento] = useState<Lancamento | null>(null);
+  const [lancado, setLancado] = useState<string | null>(null);
   const [aviso, setAviso] = useState('');
   const [categoriasAbertas, setCategoriasAbertas] = useState(true);
 
@@ -92,7 +77,7 @@ export function Insumos() {
   const paginas = Math.max(1, Math.ceil(visiveis.length / ITENS_POR_PAGINA));
   const atual = Math.min(pagina, paginas);
   const daPagina = visiveis.slice((atual - 1) * ITENS_POR_PAGINA, atual * ITENS_POR_PAGINA);
-  const doItem = aberta && 'id' in aberta ? insumos.find((i) => i.id === aberta.id) : undefined;
+  const doLancamento = lancamento ? insumos.find((i) => i.id === lancamento.id) : undefined;
   const comFiltro = !!termo || categoria !== null || !!preco || !!situacao;
 
   /** Qualquer filtro novo volta à primeira página. */
@@ -106,9 +91,10 @@ export function Insumos() {
       setSubcategoria('');
     });
   }
-  function abrir(janela: Aberta) {
+  function alternar(id: string) {
     setAviso('');
-    setAberta(janela);
+    setLancado(null);
+    setAberto((a) => (a === id ? null : id));
   }
 
   return (
@@ -123,7 +109,12 @@ export function Insumos() {
                 Importar Planilha
               </Link>
             </Button>
-            <Button onClick={() => abrir({ janela: 'novo' })}>
+            <Button
+              onClick={() => {
+                setAviso('');
+                setNovo(true);
+              }}
+            >
               <Plus aria-hidden />
               Novo Insumo
             </Button>
@@ -242,36 +233,26 @@ export function Insumos() {
                 <p className="py-10 text-center text-muted-foreground">Nenhum Insumo Encontrado.</p>
               ) : (
                 <>
-                  <div className="cartao">
-                    <table aria-label="Insumos" className="block w-full border-separate border-spacing-0 text-[13px] md:table md:table-fixed">
-                      <thead className="sr-only md:not-sr-only md:table-header-group">
-                        <tr>
-                          {COLUNAS.map((c, n) => (
-                            <th
-                              key={c}
-                              scope="col"
-                              title={NOME_INTEIRO[c]}
-                              className={cn(
-                                'sobretitulo border-b border-border px-2 py-2 text-left align-middle font-semibold first:rounded-tl-lg first:pl-3 md:sticky md:top-[7.75rem] md:z-10',
-                                LARGURA[n],
-                                n >= 3 && 'text-right',
-                                n >= 4 ? 'bg-muted' : 'bg-card',
-                              )}
-                            >
-                              {c}
-                            </th>
-                          ))}
-                          <th scope="col" className="border-b border-border bg-card md:sticky md:top-[7.75rem] md:z-10 md:w-[2.75rem] md:rounded-tr-lg">
-                            <span className="sr-only">Estoque</span>
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody className="block md:table-row-group">
-                        {daPagina.map((i) => (
-                          <LinhaDoInsumo key={i.id} insumo={i} abrir={abrir} />
-                        ))}
-                      </tbody>
-                    </table>
+                  <div className="cartao overflow-hidden">
+                    <div aria-hidden className="sobretitulo flex items-center justify-between gap-3 border-b border-border bg-card px-4 py-2 sm:px-5">
+                      <span>Descrição</span>
+                      <span className="pr-7">Preço de Compra</span>
+                    </div>
+                    <ul aria-label="Insumos">
+                      {daPagina.map((i) => (
+                        <ItemDaLista
+                          key={i.id}
+                          insumo={i}
+                          aberto={aberto === i.id}
+                          aviso={lancado === i.id ? 'Movimentação Lançada.' : undefined}
+                          aoAlternar={() => alternar(i.id)}
+                          aoLancar={(tipo) => {
+                            setLancado(null);
+                            setLancamento({ id: i.id, tipo });
+                          }}
+                        />
+                      ))}
+                    </ul>
                   </div>
                   {paginas > 1 && (
                     <nav aria-label="Páginas" className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
@@ -300,36 +281,29 @@ export function Insumos() {
         </>
       )}
 
-      {aberta?.janela === 'novo' && (
+      {novo && (
         <JanelaDoNovoInsumo
           insumos={insumos}
-          aoFechar={() => setAberta(null)}
+          aoFechar={() => setNovo(false)}
           aoSalvar={() => {
-            setAberta(null);
+            setNovo(false);
             setAviso('Insumo Salvo.');
           }}
         />
       )}
-      {aberta?.janela === 'item' && doItem && (
-        <JanelaDoItem
-          insumo={doItem}
-          aviso={aberta.aviso}
-          aoFechar={() => setAberta(null)}
-          aoLancar={(tipo) => abrir({ janela: 'lancar', id: doItem.id, tipo })}
-          aoVerHistorico={() => abrir({ janela: 'historico', id: doItem.id })}
-        />
-      )}
-      {/* depois de lançar (ou de ver o histórico), a janela do item volta, já com o saldo novo */}
-      {aberta?.janela === 'lancar' && doItem && (
+      {/* depois de lançar, o item continua aberto, já com o saldo e o histórico novos */}
+      {lancamento && doLancamento && (
         <JanelaDeMovimentacao
           alvo="insumo"
-          item={doItem}
-          tipo={aberta.tipo}
-          aoFechar={() => setAberta({ janela: 'item', id: doItem.id })}
-          aoLancar={() => setAberta({ janela: 'item', id: doItem.id, aviso: 'Movimentação Lançada.' })}
+          item={doLancamento}
+          tipo={lancamento.tipo}
+          aoFechar={() => setLancamento(null)}
+          aoLancar={() => {
+            setLancamento(null);
+            setLancado(doLancamento.id);
+          }}
         />
       )}
-      {aberta?.janela === 'historico' && doItem && <JanelaDoHistorico alvo="insumo" item={doItem} aoFechar={() => setAberta({ janela: 'item', id: doItem.id })} />}
     </>
   );
 }
@@ -352,170 +326,54 @@ function Categoria({ nome, quantidade, ativa, aoEscolher }: { nome: string; quan
   );
 }
 
-/** O rótulo pequeno de um valor no cartão do celular; na tabela, quem diz é o cabeçalho. */
-const Rotulo = ({ children }: { children: string }) => (
-  <span data-rotulo className="mr-1 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-fraca md:hidden">
-    {children}
-  </span>
-);
-/** Uma célula: bloco no cartão do celular, célula de verdade na tabela (linha de 44 a 48 px). */
-const CELULA = 'block min-w-0 md:table-cell md:border-b md:border-border/60 md:px-2 md:py-1.5 md:align-middle md:group-last:border-b-0';
-/** As colunas que o sistema calcula: sombreadas, como na tabela modelo, alinhadas à direita e nunca um campo. */
-const CALCULADA = 'numeros text-[12px] text-muted-foreground md:bg-muted/50 md:text-right md:text-[13px] md:text-foreground';
-
-type Gravacao = { estado: 'parado' } | { estado: 'salvando' } | { estado: 'salvo' } | { estado: 'erro'; mensagem: string };
+interface PropsDoItem {
+  insumo: Insumo;
+  aberto: boolean;
+  aviso?: string;
+  aoAlternar(): void;
+  aoLancar(tipo: TipoDeMovimentacao): void;
+}
 
 /**
- * Uma linha da tabela: no computador, as sete colunas da dona; no celular, os mesmos valores empilhados com o rótulo
- * em cima. A Unidade e o Preço De Compra gravam ao sair do campo (ou com Enter) e dizem "Salvo" ou o erro ali mesmo.
+ * Uma linha da lista: só a Descrição e o Preço De Compra (por unidade do insumo), com o ponto pequeno do Preço De
+ * Base. A linha inteira é o botão que abre e fecha a ficha do item logo abaixo dela.
  */
-function LinhaDoInsumo({ insumo: i, abrir }: { insumo: Insumo; abrir(janela: Aberta): void }) {
-  const repos = useRepositorios();
-  const consultas = useQueryClient();
+function ItemDaLista({ insumo: i, aberto, aviso, aoAlternar, aoLancar }: PropsDoItem) {
   const situacao = situacaoDoPreco(i);
-  const porUnidade = precoPorUnidade(i);
-  const guardado = situacao === 'sem' ? '' : textoDoPreco(porUnidade);
-  const [texto, setTexto] = useState(guardado);
-  const [gravacao, setGravacao] = useState<Gravacao>({ estado: 'parado' });
-  // o preço mudou por fora (outra tela, a troca da unidade): o campo acompanha
-  useEffect(() => setTexto(guardado), [guardado]);
-
-  const salvar = useMutation({
-    mutationFn: (dados: DadosDoInsumo) => repos.insumos.salvar(dados),
-    onMutate: () => setGravacao({ estado: 'salvando' }),
-    onSuccess: async () => {
-      await invalidarEstoque(consultas);
-      setGravacao({ estado: 'salvo' });
-    },
-    onError: (erro) => setGravacao({ estado: 'erro', mensagem: mensagemDoErro(erro, 'Não Foi Possível Salvar.') }),
-  });
-
-  function gravarPreco() {
-    if (salvar.isPending || texto.trim() === guardado) return;
-    if (texto.trim() === '') return setTexto(guardado); // apagar o campo não apaga o preço
-    // aceita "6,98", "6.98", "R$ 6,98" e "1.234,56"
-    const numero = lerNumero(
-      texto
-        .replace(/^\s*R\$\s*/i, '')
-        .replace(/\.(?=\d{3}(\D|$))/g, '')
-        .trim(),
-    );
-    if (numero === null || numero < 0) return setGravacao({ estado: 'erro', mensagem: 'Informe um Preço Válido, como 6,98.' });
-    salvar.mutate(dadosComPrecoDeCompra(i, numero));
-  }
-  function aoTeclar(e: KeyboardEvent<HTMLInputElement>) {
-    if (e.key === 'Enter') e.currentTarget.blur();
-    if (e.key === 'Escape') {
-      setTexto(guardado);
-      setGravacao({ estado: 'parado' });
-    }
-  }
-  // com movimentações no estoque, a unidade só troca dentro da mesma medida (g e kg, ml e L)
-  const unidades = UNIDADES.filter((u) => i.ultimaMovimentacaoEm === undefined || mesmaGrandeza(u, i.unidade));
-  const estoque = situacaoDoEstoque(i);
-
+  const painel = `insumo-${i.id}`;
   return (
-    <tr
-      data-insumo={i.id}
-      className="group grid grid-cols-[4.75rem_minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1.5 border-b border-border/60 px-3 py-2.5 last:border-b-0 md:table-row md:h-[46px] md:p-0 md:hover:bg-accent/25"
-    >
-      <td className={cn(CELULA, 'numeros truncate text-[11px] text-fraca md:pl-3 md:text-[12px] md:text-muted-foreground')}>{i.codigo ?? <span className="text-fraca">Sem Código</span>}</td>
-      <td className={cn(CELULA, 'col-span-2')}>
-        <button
-          type="button"
-          onClick={() => abrir({ janela: 'item', id: i.id })}
-          title={i.nome}
-          className="block max-w-full truncate text-left text-[13.5px] font-semibold underline-offset-2 hover:underline focus-visible:underline focus-visible:outline-none md:text-[13px]"
-        >
+    <li data-insumo={i.id} className={cn('border-b border-border/60 last:border-b-0', aberto && 'bg-card')}>
+      <button
+        type="button"
+        aria-expanded={aberto}
+        aria-controls={aberto ? painel : undefined}
+        onClick={aoAlternar}
+        className={cn(
+          'flex min-h-[3.25rem] w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-accent/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-5',
+          aberto && 'bg-accent/30',
+        )}
+      >
+        <span title={i.nome} className="min-w-0 flex-1 truncate text-[14px] font-medium leading-snug">
           {i.nome}
-        </button>
-      </td>
-      <td className={cn(CELULA, 'order-2')}>
-        <Seletor
-          compacto
-          aria-label={`Unidade: ${i.nome}`}
-          value={i.unidade}
-          disabled={salvar.isPending}
-          className="h-8 text-[13px]"
-          onChange={(e) => e.target.value !== i.unidade && salvar.mutate(dadosComUnidade(i, e.target.value as Unidade))}
-        >
-          {unidades.map((u) => (
-            <option key={u} value={u}>
-              {u}
-            </option>
-          ))}
-        </Seletor>
-      </td>
-      <td className={cn(CELULA, 'order-2')}>
-        <div className="relative">
-          {/* o preço de base é só um ponto discreto dentro do campo (o nome inteiro fica para o leitor de tela e no mouse) */}
+        </span>
+        <span data-preco className="numeros flex shrink-0 items-center gap-2 text-[13.5px]">
           {situacao === 'base' && (
-            <span data-preco-de-base title="Preço de Base" className="pointer-events-none absolute left-2 top-1/2 h-1.5 w-1.5 -translate-y-1/2 rounded-full bg-primary">
+            <span data-preco-de-base title="Preço de Base" className="h-1.5 w-1.5 rounded-full bg-primary">
               <span className="sr-only">Preço de Base</span>
             </span>
           )}
-          <Input
-            inputMode="decimal"
-            autoComplete="off"
-            aria-label={`Preço de Compra por Unidade: ${i.nome}`}
-            aria-invalid={gravacao.estado === 'erro' ? true : undefined}
-            placeholder="Sem Preço"
-            title={situacao === 'base' ? 'Preço de Base' : undefined}
-            className={cn('numeros h-8 px-2 text-right text-[13px]', situacao === 'base' && 'pl-5', gravacao.estado === 'salvo' && 'pr-6')}
-            value={texto}
-            onChange={(e) => {
-              setTexto(e.target.value);
-              if (gravacao.estado !== 'salvando') setGravacao({ estado: 'parado' });
-            }}
-            onBlur={gravarPreco}
-            onKeyDown={aoTeclar}
-          />
-          {gravacao.estado === 'salvando' && (
-            <span role="status" className="sr-only">
-              Salvando…
+          {situacao === 'sem' ? (
+            <span className="text-fraca">Sem Preço</span>
+          ) : (
+            <span>
+              <span className="font-semibold">{reais(precoPorUnidade(i))}</span>
+              <span className="text-[12px] text-fraca"> / {i.unidade}</span>
             </span>
           )}
-          {gravacao.estado === 'salvo' && (
-            <span role="status" title="Salvo" className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 text-success">
-              <Check className="h-3.5 w-3.5" aria-hidden />
-              <span className="sr-only">Salvo</span>
-            </span>
-          )}
-        </div>
-        {gravacao.estado === 'erro' && (
-          <p role="alert" className="mt-0.5 break-words text-[11.5px] leading-tight text-destructive md:text-right">
-            {gravacao.mensagem}
-          </p>
-        )}
-      </td>
-      <td data-calculada className={cn(CELULA, CALCULADA, 'order-3 col-span-2', !temFC(i) && 'md:text-fraca')}>
-        <Rotulo>FC</Rotulo>
-        {temFC(i) ? numeroBR(i.fc, 2, 2) : 'Sem FC'}
-        <span className="md:hidden"> · </span>
-        <span className="md:hidden">
-          <Rotulo>Rendimento</Rotulo>
-          {temFC(i) ? `${rendimentoPercentual(i.fc)}%` : 'Sem FC'}
         </span>
-      </td>
-      <td data-calculada className={cn(CELULA, CALCULADA, 'hidden md:table-cell', !temFC(i) && 'md:text-fraca')}>
-        {temFC(i) ? `${rendimentoPercentual(i.fc)}%` : 'Sem FC'}
-      </td>
-      <td data-calculada className={cn(CELULA, CALCULADA, 'order-2 text-right text-[13px] font-semibold text-foreground md:font-medium', (!temFC(i) || situacao === 'sem') && 'font-normal text-fraca md:text-fraca')}>
-        <Rotulo>Custo Líquido</Rotulo>
-        {situacao === 'sem' ? 'Sem Preço' : temFC(i) ? reais(custoLiquido(porUnidade, i.fc)) : 'Sem FC'}
-      </td>
-      <td className={cn(CELULA, 'order-1 md:pr-1.5 md:text-right')}>
-        <button
-          type="button"
-          onClick={() => abrir({ janela: 'item', id: i.id })}
-          aria-label={`Estoque: ${i.nome}`}
-          title={`Estoque ${estoque}`}
-          className="relative grid h-8 w-8 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <Warehouse className="h-4 w-4" aria-hidden />
-          <span className={cn('absolute right-1 top-1 h-1.5 w-1.5 rounded-full ring-2 ring-card', estoque === 'Normal' ? 'bg-success' : estoque === 'Baixo' ? 'bg-primary' : 'bg-fraca')} aria-hidden />
-        </button>
-      </td>
-    </tr>
+        <ChevronDown aria-hidden className={cn('h-4 w-4 shrink-0 text-fraca transition-transform', aberto && 'rotate-180 text-primary-forte')} />
+      </button>
+      {aberto && <DetalheDoInsumo id={painel} insumo={i} aviso={aviso} aoLancar={aoLancar} />}
+    </li>
   );
 }

@@ -31,6 +31,9 @@ export interface Produto {
   descricao?: string; // curta, para o cliente (vazia na semente)
   foto?: string; // dado antigo, nunca usado; as fotos ficam em `fotos`
   fotos?: Midia[];
+  /** Os vídeos do produto (até `MAXIMO_DE_VIDEOS`), depois das fotos no carrossel da loja. */
+  videos?: Midia[];
+  /** Dado antigo: o vídeo único de antes de 14/10/2026. Vale como o primeiro de `videos` e sai na gravação seguinte. */
   video?: Midia;
   /** Peso ou quantidade do produto, como o cliente lê ("1,2 kg", "12 unidades"). Texto livre, opcional. */
   pesoOuQuantidade?: string;
@@ -112,6 +115,10 @@ export const TIPOS_DO_VIDEO = ['video/mp4', 'video/webm'];
 export const TAMANHO_MAXIMO_DO_VIDEO = 30 * 1024 * 1024;
 /** Quantas fotos um produto pode ter (limite técnico, para a janela do produto não pesar). */
 export const MAXIMO_DE_FOTOS = 8;
+/** Quantos vídeos um produto pode ter (cada um até `TAMANHO_MAXIMO_DO_VIDEO`). */
+export const MAXIMO_DE_VIDEOS = 3;
+/** Os vídeos do produto: a lista nova (`videos`) ou, nos dados antigos, o vídeo único (`video`). */
+export const videosDoProduto = (p: Pick<Produto, 'videos' | 'video'>): Midia[] => p.videos ?? (p.video ? [p.video] : []);
 /** As chaves em que os arquivos de fotos e vídeos ficam guardados, uma por arquivo (o servidor não as mantém na memória). */
 export const PREFIXO_DAS_MIDIAS = 'encomendas:produto-midia:';
 

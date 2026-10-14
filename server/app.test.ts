@@ -102,13 +102,13 @@ describe('API do servidor local', () => {
     const video = { id: 'novo', tipo: 'video/mp4', conteudo: `data:video/mp4;base64,${BYTES.toString('base64')}` };
     async function criar(app: App, extra: object) {
       const resposta = await postar(app, '/api/repositorio', { grupo: 'produtos', metodo: 'criar', args: [{ ...NOVO, ...extra }] });
-      return { resposta, produto: ((await resposta.clone().json()) as { resultado?: { id: string; video?: { id: string }; fotos?: { id: string }[] } }).resultado };
+      return { resposta, produto: ((await resposta.clone().json()) as { resultado?: { id: string; videos?: { id: string }[]; fotos?: { id: string }[] } }).resultado };
     }
 
     it('serve o arquivo com o tipo certo, inteiro ou em trechos (Range), e 404 para o que não existe', async () => {
       const app = criarApp(criarArmazenamento());
-      const { produto } = await criar(app, { video });
-      const endereco = `/api/midia/${produto!.video!.id}`;
+      const { produto } = await criar(app, { videos: [video] });
+      const endereco = `/api/midia/${produto!.videos![0].id}`;
 
       const inteiro = await app.request(endereco);
       expect(inteiro.status).toBe(200);
@@ -129,7 +129,7 @@ describe('API do servidor local', () => {
 
     it('o servidor recusa arquivo fora do limite com a mensagem das regras', async () => {
       const app = criarApp(criarArmazenamento());
-      const { resposta } = await criar(app, { video: { ...video, conteudo: 'data:video/quicktime;base64,AAAA' } });
+      const { resposta } = await criar(app, { videos: [{ ...video, conteudo: 'data:video/quicktime;base64,AAAA' }] });
       expect(resposta.status).toBe(400);
       expect(await resposta.json()).toEqual({ erro: 'Envie o vídeo em MP4 ou WEBM.', acesso: true });
     });
@@ -138,19 +138,19 @@ describe('API do servidor local', () => {
       const pasta = mkdtempSync(join(tmpdir(), 'encomendas-dados-'));
       pastas.push(pasta);
       const app = criarApp(criarArmazenamento(pasta));
-      const { produto } = await criar(app, { video });
+      const { produto } = await criar(app, { videos: [video] });
       const arquivosDeMidia = () => readdirSync(pasta).filter((a) => a.includes('produto-midia'));
       expect(arquivosDeMidia()).toHaveLength(1);
       expect(readFileSync(join(pasta, 'encomendas%3Aprodutos.json'), 'utf8')).not.toContain('base64');
 
       const religado = criarApp(criarArmazenamento(pasta));
-      expect(await (await religado.request(`/api/midia/${produto!.video!.id}`)).text()).toBe('0123456789');
+      expect(await (await religado.request(`/api/midia/${produto!.videos![0].id}`)).text()).toBe('0123456789');
 
       const lista = (await (await postar(religado, '/api/repositorio', { grupo: 'produtos', metodo: 'listar' })).json()) as { resultado: { id: string }[] };
       const guardado = lista.resultado.find((x) => x.id === produto!.id)!;
-      await postar(religado, '/api/repositorio', { grupo: 'produtos', metodo: 'salvar', args: [{ ...guardado, video: undefined }] });
+      await postar(religado, '/api/repositorio', { grupo: 'produtos', metodo: 'salvar', args: [{ ...guardado, videos: [] }] });
       expect(arquivosDeMidia()).toHaveLength(0);
-      expect((await religado.request(`/api/midia/${produto!.video!.id}`)).status).toBe(404);
+      expect((await religado.request(`/api/midia/${produto!.videos![0].id}`)).status).toBe(404);
     });
   });
 });

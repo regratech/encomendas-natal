@@ -85,8 +85,8 @@ export function useRascunhoDoProduto(guardado: ProdutoComCusto) {
     salvar.mutate(mudancas, {
       onSuccess: (gravado) => {
         setBase((b) => ({ ...b, ...mudancas }));
-        // as fotos e o vídeo novos voltam com o id definitivo e sem o arquivo
-        const novo = { ...cadastro, fotos: gravado?.fotos ?? [], video: gravado?.video };
+        // as fotos e os vídeos novos voltam com o id definitivo e sem o arquivo
+        const novo = { ...cadastro, fotos: gravado?.fotos ?? [], videos: gravado?.videos ?? [] };
         setCadastro(novo);
         setBaseDoCadastro(novo);
       },

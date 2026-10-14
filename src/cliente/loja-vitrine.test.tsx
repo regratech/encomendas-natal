@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { criarRepositoriosLocais } from '@/dados/repositorios';
@@ -17,7 +17,7 @@ async function comProdutoCompleto() {
     pesoOuQuantidade: '1,5 kg',
     servePessoas: 8,
     fotos: [arquivo('image/jpeg'), arquivo('image/png'), arquivo('image/webp')],
-    video: arquivo('video/mp4'),
+    videos: [arquivo('video/mp4'), arquivo('video/webm')],
   });
   const guardado = (await repositorios.produtos.listar()).find((p) => p.id === BEEF)!;
   return { repositorios, guardado };
@@ -70,18 +70,29 @@ describe('loja: apresentação do produto', () => {
     expect(within(linha).getByRole('button', { name: 'Adicionar' })).toBeInTheDocument();
   });
 
-  it('os detalhes: galeria com miniaturas, descrição inteira, preço, e dá para adicionar dali', async () => {
+  it('os detalhes: o carrossel começa pela foto de capa, com setas e pontinhos; descrição inteira, preço, e dá para adicionar dali', async () => {
     const u = userEvent.setup();
     const { repositorios, guardado } = await comProdutoCompleto();
     renderizarApp('/', { repositorios });
     await u.click(await screen.findByRole('button', { name: 'Beef Wellington' }));
     const janela = await screen.findByRole('dialog', { name: 'Beef Wellington' });
-    const grande = within(janela).getByRole('img', { name: 'Foto 1 de Beef Wellington' });
+    const carrossel = within(within(janela).getByRole('region', { name: 'Fotos e Vídeos de Beef Wellington' }));
+    const atual = () => carrossel.getAllByRole('group').find((g) => g.getAttribute('aria-hidden') !== 'true')!;
+    // 3 fotos e 2 vídeos: 5 partes, a primeira é sempre a foto de capa
+    expect(carrossel.getAllByRole('group', { hidden: true }).map((g) => g.getAttribute('aria-label'))).toEqual(['1 de 5', '2 de 5', '3 de 5', '4 de 5', '5 de 5']);
+    const grande = within(atual()).getByRole('img', { name: 'Foto 1 de Beef Wellington' });
     expect(grande).toHaveAttribute('src', `/api/midia/${guardado.fotos![0].id}`);
-    expect(grande).toHaveAttribute('loading', 'lazy');
-    expect(within(janela).getAllByRole('button', { name: /^Ver Foto \d de 3$/ })).toHaveLength(3);
-    await u.click(within(janela).getByRole('button', { name: 'Ver Foto 3 de 3' }));
-    expect(within(janela).getByRole('img', { name: 'Foto 3 de Beef Wellington' })).toHaveAttribute('src', `/api/midia/${guardado.fotos![2].id}`);
+    expect(carrossel.getAllByRole('button', { name: /^Ver Foto \d de 3$/ })).toHaveLength(3);
+    expect(carrossel.getAllByRole('button', { name: /^Ver Vídeo \d de 2$/ })).toHaveLength(2);
+    expect(carrossel.getByRole('button', { name: 'Ver Foto 1 de 3' })).toHaveAttribute('aria-current', 'true');
+    expect(carrossel.getByRole('button', { name: 'Anterior' })).toBeDisabled();
+    await u.click(carrossel.getByRole('button', { name: 'Próxima' }));
+    expect(within(atual()).getByRole('img', { name: 'Foto 2 de Beef Wellington' })).toBeInTheDocument();
+    await u.click(carrossel.getByRole('button', { name: 'Ver Foto 3 de 3' }));
+    expect(within(atual()).getByRole('img', { name: 'Foto 3 de Beef Wellington' })).toHaveAttribute('src', `/api/midia/${guardado.fotos![2].id}`);
+    // as setas do teclado também andam
+    fireEvent.keyDown(carrossel.getByRole('button', { name: 'Ver Foto 3 de 3' }), { key: 'ArrowLeft' });
+    expect(within(atual()).getByRole('img', { name: 'Foto 2 de Beef Wellington' })).toBeInTheDocument();
     expect(within(janela).getByText(/Acompanha molho/)).toBeInTheDocument();
     expect(within(janela).getByText('1,5 kg · Serve 8 Pessoas')).toBeInTheDocument();
     expect(janela).toHaveTextContent(/R\$\s880,37/); // o preço de hoje, igual à planilha
@@ -90,20 +101,64 @@ describe('loja: apresentação do produto', () => {
     expect(await within(janela).findByLabelText('Quantidade de Beef Wellington')).toHaveValue('1');
   });
 
-  it('o vídeo só entra na página quando o cliente pede, sem tocar sozinho e sem pré-carregar', async () => {
+  it('os vídeos vêm depois das fotos; cada um só carrega quando a sua parte aparece, nunca toca sozinho, e sai da página ao passar', async () => {
     const u = userEvent.setup();
     const { repositorios, guardado } = await comProdutoCompleto();
     renderizarApp('/', { repositorios });
     await u.click(await screen.findByRole('button', { name: 'Beef Wellington' }));
     const janela = await screen.findByRole('dialog', { name: 'Beef Wellington' });
+    const carrossel = within(janela).getByRole('region', { name: 'Fotos e Vídeos de Beef Wellington' });
     expect(janela.querySelector('video')).toBeNull();
-    await u.click(within(janela).getByRole('button', { name: 'Assistir ao Vídeo' }));
-    const video = janela.querySelector('video')!;
-    expect(video).toHaveAttribute('preload', 'none');
+    await u.click(within(carrossel).getByRole('button', { name: 'Ver Vídeo 1 de 2' }));
+    let video = janela.querySelector('video')!;
+    expect(janela.querySelectorAll('video')).toHaveLength(1);
+    expect(video).toHaveAttribute('aria-label', 'Vídeo 1 de Beef Wellington');
     expect(video).toHaveAttribute('controls');
+    expect(video).toHaveAttribute('playsinline');
     expect(video).not.toHaveAttribute('autoplay');
-    expect(video.querySelector('source')).toHaveAttribute('src', `/api/midia/${guardado.video!.id}`);
+    expect(video.querySelector('source')).toHaveAttribute('src', `/api/midia/${guardado.videos![0].id}`);
     expect(video.querySelector('source')).toHaveAttribute('type', 'video/mp4');
+    // deslizar o dedo para a esquerda vai para a próxima parte (o segundo vídeo); o primeiro sai da página
+    fireEvent.touchStart(carrossel, { touches: [{ clientX: 300, clientY: 100 }], changedTouches: [{ clientX: 300, clientY: 100 }] });
+    fireEvent.touchEnd(carrossel, { changedTouches: [{ clientX: 120, clientY: 110 }] });
+    video = janela.querySelector('video')!;
+    expect(janela.querySelectorAll('video')).toHaveLength(1);
+    expect(video.querySelector('source')).toHaveAttribute('src', `/api/midia/${guardado.videos![1].id}`);
+    expect(within(carrossel).getByRole('button', { name: 'Próxima' })).toBeDisabled();
+    // para a direita volta
+    fireEvent.touchStart(carrossel, { touches: [{ clientX: 100, clientY: 100 }], changedTouches: [{ clientX: 100, clientY: 100 }] });
+    fireEvent.touchEnd(carrossel, { changedTouches: [{ clientX: 260, clientY: 100 }] });
+    expect(janela.querySelector('video source')).toHaveAttribute('src', `/api/midia/${guardado.videos![0].id}`);
+    await u.click(within(carrossel).getByRole('button', { name: 'Ver Foto 1 de 3' }));
+    expect(janela.querySelector('video')).toBeNull();
+  });
+
+  it('produto só com uma foto mostra a foto sem setas nem pontinhos', async () => {
+    const u = userEvent.setup();
+    const repositorios = criarRepositoriosLocais(localStorage);
+    const beef = (await repositorios.produtos.listar()).find((p) => p.id === BEEF)!;
+    await repositorios.produtos.salvar({ ...beef, fotos: [arquivo('image/jpeg')] });
+    renderizarApp('/', { repositorios });
+    await u.click(await screen.findByRole('button', { name: 'Beef Wellington' }));
+    const janela = await screen.findByRole('dialog', { name: 'Beef Wellington' });
+    expect(within(janela).getByRole('img', { name: 'Foto 1 de Beef Wellington' })).toBeInTheDocument();
+    expect(within(janela).queryByRole('button', { name: 'Próxima' })).toBeNull();
+    expect(within(janela).queryByRole('button', { name: /^Ver / })).toBeNull();
+  });
+
+  it('o vídeo único dos dados antigos (campo `video`) continua aparecendo no carrossel', async () => {
+    const u = userEvent.setup();
+    const repositorios = criarRepositoriosLocais(localStorage);
+    const beef = (await repositorios.produtos.listar()).find((p) => p.id === BEEF)!;
+    await repositorios.produtos.salvar({ ...beef, fotos: [arquivo('image/jpeg')] });
+    const comFoto = (await repositorios.produtos.listar()).find((p) => p.id === BEEF)!;
+    const antigo = { ...comFoto, video: { id: 'video-antigo', tipo: 'video/mp4' } };
+    localStorage.setItem('encomendas:produtos', JSON.stringify((await repositorios.produtos.listar()).map((p) => (p.id === BEEF ? antigo : p))));
+    renderizarApp('/', { repositorios });
+    await u.click(await screen.findByRole('button', { name: 'Beef Wellington' }));
+    const janela = await screen.findByRole('dialog', { name: 'Beef Wellington' });
+    await u.click(within(janela).getByRole('button', { name: 'Ver Vídeo 1 de 1' }));
+    expect(janela.querySelector('video source')).toHaveAttribute('src', '/api/midia/video-antigo');
   });
 
   it('os detalhes de um produto sem nada a mais mostram só nome, preço e Adicionar', async () => {
@@ -112,7 +167,7 @@ describe('loja: apresentação do produto', () => {
     await u.click(await screen.findByRole('button', { name: 'Torta Mousse de Alho Poró' }));
     const janela = await screen.findByRole('dialog', { name: 'Torta Mousse de Alho Poró' });
     expect(janela.querySelector('img, video')).toBeNull();
-    expect(within(janela).queryByRole('button', { name: 'Assistir ao Vídeo' })).toBeNull();
+    expect(within(janela).queryByRole('region', { name: /^Fotos e Vídeos/ })).toBeNull();
     expect(janela).toHaveTextContent(/R\$\s164,40/);
     expect(within(janela).getByRole('button', { name: 'Adicionar' })).toBeInTheDocument();
   });

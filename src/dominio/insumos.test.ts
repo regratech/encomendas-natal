@@ -6,6 +6,7 @@ import {
   alertaDoInsumo,
   aplicarPrecosAntigos,
   atualizarInsumo,
+  comAvisoAtual,
   categoriasDosInsumos,
   converter,
   criarId,
@@ -136,11 +137,17 @@ describe('situação e alerta do estoque mínimo', () => {
     expect(alertaDoInsumo(com(500, { estoqueMinimo: 500 }))).toBe('minimo');
     expect(alertaDoInsumo(com(501, { estoqueMinimo: 500 }))).toBeNull();
   });
-  it('modo "abaixo": só avisa quando o saldo fica abaixo do mínimo', () => {
-    expect(situacaoDoEstoque(com(500, { estoqueMinimo: 500, alertaQuando: 'abaixo' }))).toBe('Normal');
-    expect(alertaDoInsumo(com(500, { estoqueMinimo: 500, alertaQuando: 'abaixo' }))).toBeNull();
-    expect(situacaoDoEstoque(com(499, { estoqueMinimo: 500, alertaQuando: 'abaixo' }))).toBe('Baixo');
-    expect(alertaDoInsumo(com(499, { estoqueMinimo: 500, alertaQuando: 'abaixo' }))).toBe('minimo');
+  it('o aviso é sempre "quando restar essa quantidade ou menos": o modo antigo "abaixo" vale igual ao "atingir" e some ao gravar', () => {
+    expect(situacaoDoEstoque(com(500, { estoqueMinimo: 500, alertaQuando: 'abaixo' }))).toBe('Baixo');
+    expect(alertaDoInsumo(com(500, { estoqueMinimo: 500, alertaQuando: 'abaixo' }))).toBe('minimo');
+    expect(situacaoDoEstoque(com(501, { estoqueMinimo: 500, alertaQuando: 'abaixo' }))).toBe('Normal');
+    expect(comAvisoAtual(com(10, { estoqueMinimo: 5, alertaQuando: 'abaixo' }))).toMatchObject({ estoqueMinimo: 5, alertaQuando: 'atingir' });
+    expect(novoInsumo({ ...dados, estoqueMinimo: 2, alertaQuando: 'abaixo' }, []).alertaQuando).toBe('atingir');
+    expect(atualizarInsumo(com(0, { alertaQuando: 'abaixo' }), { ...farinha, estoqueMinimo: 2, alertaQuando: 'abaixo' }).alertaQuando).toBe('atingir');
+  });
+  it('o aviso é opcional: sem quantidade, nunca fica Baixo', () => {
+    expect(situacaoDoEstoque(com(1))).toBe('Normal');
+    expect(alertaDoInsumo(com(1))).toBeNull();
   });
   it('saldo zerado avisa quando o insumo tem mínimo ou já foi movimentado; o que nunca foi movimentado não', () => {
     expect(situacaoDoEstoque(com(0))).toBe('Zerado');
