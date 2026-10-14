@@ -62,6 +62,9 @@ describe('loja: apresentação do produto', () => {
 
   it('produto sem foto, vídeo, descrição, peso nem pessoas continua uma linha limpa: o espaço neutro da foto, nome, preço e Adicionar', async () => {
     const { repositorios } = await comProdutoCompleto();
+    // a dona apagou a descrição que veio da semente
+    const torta = (await repositorios.produtos.listar()).find((p) => p.id === 'torta-mousse-de-alho-poro')!;
+    await repositorios.produtos.salvar({ ...torta, descricao: undefined });
     renderizarApp('/', { repositorios });
     const linha = (await screen.findByText('Torta Mousse de Alho Poró')).closest('article')!;
     expect(linha.querySelector('img, video')).toBeNull();
@@ -225,4 +228,18 @@ describe('loja: Esgotado Visível', () => {
     expect(await within((await screen.findByText('Beef Wellington')).closest('article')!).findByText('Esgotado')).toBeInTheDocument();
   });
 
+});
+
+describe('loja: descrições curtas dos produtos da planilha', () => {
+  it('na lista, a descrição fica em até duas linhas; na janela do produto, inteira', async () => {
+    const u = userEvent.setup();
+    const repositorios = criarRepositoriosLocais(localStorage);
+    renderizarApp('/', { repositorios });
+    const texto = 'Torta de 20 cm com base doce, creme de limão e merengue tostado.';
+    const linha = (await screen.findByText('Torta de Limão com Merengue Tostado - 20cm')).closest('article')!;
+    expect(within(linha).getByText(texto)).toHaveClass('line-clamp-2');
+    await u.click(screen.getByRole('button', { name: 'Torta de Limão com Merengue Tostado - 20cm' }));
+    const janela = await screen.findByRole('dialog', { name: 'Torta de Limão com Merengue Tostado - 20cm' });
+    expect(within(janela).getByText(texto)).not.toHaveClass('line-clamp-2');
+  });
 });

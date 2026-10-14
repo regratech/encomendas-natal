@@ -107,6 +107,7 @@ import {
 } from '@/dominio/identidade-visual';
 import { enviadorDesligado, maisNovaPrimeiro, MOTIVO_SEM_SERVICO, NOTIFICACOES_POR_EMAIL_LIGADAS, registrarNotificacoes, tentarEnviar, type EnviadorDeEmail, type Notificacao } from '@/dominio/notificacoes';
 import { EMBALAGEM_DA_PLANILHA, PRODUTOS_DA_PLANILHA, RECEITAS } from './semente';
+import { comDescricoesDaSemente } from './semente/descricoes';
 
 /**
  * O endereço de retirada como o cliente lê: as linhas do endereço e, se houver, o ponto de referência. Só o ponto de
@@ -365,6 +366,8 @@ const CHAVES = {
   veiculos: 'encomendas:veiculos',
   compras: 'encomendas:lista-de-compras',
   faltas: 'encomendas:producao-faltas',
+  /** Marca de que as descrições curtas da semente já entraram nos produtos (uma vez só). */
+  descricoesSemeadas: 'encomendas:descricoes-semeadas',
 };
 /** A imagem de cada embalagem fica numa chave própria, para não encher a lista de embalagens. */
 const chaveDaImagemDaEmbalagem = (id: string) => `encomendas:embalagem-imagem:${id}`;
@@ -391,7 +394,24 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
     return lista.some((x) => x.id === item.id) ? lista.map((x) => (x.id === item.id ? item : x)) : [...lista, item];
   }
 
-  const produtos = () => ler<Produto[]>(CHAVES.produtos, () => [...PRODUTOS_DA_PLANILHA]);
+  const produtos = () => ler<Produto[]>(CHAVES.produtos, () => comDescricoesDaSemente([...PRODUTOS_DA_PLANILHA]));
+  /**
+   * Uma vez só (ao abrir os repositórios, não ao ler: ler nunca grava), os produtos guardados da planilha com a
+   * descrição vazia ganham a descrição curta da semente (`DESCRICOES_DA_SEMENTE`, 14/10/2026). A marca
+   * `descricoesSemeadas` impede que uma descrição que a dona apagar depois volte; o que ela escreveu nunca é trocado.
+   * Sem produtos guardados não há o que preencher (a lista da semente já vem com as descrições) e nada é gravado: a
+   * marca entra junto com a primeira gravação dos produtos (`gravarProduto`).
+   */
+  if (armazenamento.getItem(CHAVES.descricoesSemeadas) === null && armazenamento.getItem(CHAVES.produtos) !== null) {
+    try {
+      const guardados = produtos();
+      const comDescricoes = comDescricoesDaSemente(guardados);
+      if (comDescricoes.some((p, i) => p !== guardados[i])) gravar(CHAVES.produtos, comDescricoes);
+      gravar(CHAVES.descricoesSemeadas, true);
+    } catch (erro) {
+      console.error('Não foi possível pôr as descrições da semente nos produtos.', erro);
+    }
+  }
   const embalagensSemImagem = () => ler<Embalagem[]>(CHAVES.embalagens, () => [EMBALAGEM_DA_PLANILHA]);
   const embalagens = () =>
     embalagensSemImagem().map((e) => {
@@ -433,6 +453,7 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
     const todos = produtos();
     const { produto, apagar } = produtoSemArquivos(p, todos.find((x) => x.id === p.id));
     gravar(CHAVES.produtos, guardar(todos, produto));
+    if (armazenamento.getItem(CHAVES.descricoesSemeadas) === null) gravar(CHAVES.descricoesSemeadas, true);
     for (const id of apagar) armazenamento.removeItem(PREFIXO_DAS_MIDIAS + id);
     return produto;
   }

@@ -27,6 +27,7 @@ import {
   type Produto,
 } from '@/dominio/produtos';
 import { EMBALAGEM_DA_PLANILHA, PRODUTOS_DA_PLANILHA } from './semente';
+import { DESCRICOES_DA_SEMENTE } from './semente/descricoes';
 import { criarRepositoriosLocais, ErroForaDeVenda } from './repositorios';
 
 /** Um dataURL do tipo pedido, com `bytes` de tamanho (múltiplo de 3, para não ter enchimento). */
@@ -266,5 +267,65 @@ describe('produtos: fotos e vídeo guardados à parte', () => {
     expect(MENSAGEM_TAMANHO_DO_VIDEO).toBe('O vídeo pode ter até 30 MB.');
     expect(chavesDeMidia()).toHaveLength(0);
     expect((await r.produtos.listar()).length).toBe(PRODUTOS_DA_PLANILHA.length);
+  });
+});
+
+describe('descrições dos produtos da planilha (rodada visual de 14/10)', () => {
+
+
+  it('os 14 produtos têm uma descrição curta, de uma ou duas frases, terminada em ponto', () => {
+    expect(Object.keys(DESCRICOES_DA_SEMENTE).sort()).toEqual(PRODUTOS_DA_PLANILHA.map((p) => p.id).sort());
+    for (const texto of Object.values(DESCRICOES_DA_SEMENTE)) {
+      expect(texto.length).toBeLessThanOrEqual(160);
+      expect(texto).toMatch(/\.$/);
+      expect(texto.split(/\.\s/).length).toBeLessThanOrEqual(2);
+      expect(texto).not.toMatch(/artesanal|o melhor|serve|alérg|glúten|lactose/i);
+    }
+  });
+
+  it('sem nada guardado, a loja já mostra as descrições; preço e o resto do produto não mudam', async () => {
+    const r = criarRepositoriosLocais(guardados);
+    const lista = await r.produtos.listar();
+    expect(lista).toHaveLength(14);
+    for (const p of lista) {
+      expect(p.descricao).toBe(DESCRICOES_DA_SEMENTE[p.id]);
+      const { descricao: _d, ...resto } = p;
+      expect(resto).toEqual(PRODUTOS_DA_PLANILHA.find((x) => x.id === p.id));
+    }
+  });
+
+  it('com produtos guardados: preenche uma vez só as descrições vazias, nunca troca o que a dona escreveu, e o que ela apagar depois não volta', async () => {
+    const iniciais: Produto[] = PRODUTOS_DA_PLANILHA.map((p) =>
+      p.id === 'beef-wellington' ? { ...p, descricao: 'Texto da dona.' } : p.id === 'torta-de-frango-20cm' ? { ...p, descricao: '   ' } : { ...p },
+    );
+    guardados.setItem('encomendas:produtos', JSON.stringify(iniciais));
+    const r = criarRepositoriosLocais(guardados);
+    const lista = await r.produtos.listar();
+    expect(lista.find((p) => p.id === 'beef-wellington')!.descricao).toBe('Texto da dona.');
+    expect(lista.find((p) => p.id === 'torta-de-frango-20cm')!.descricao).toBe(DESCRICOES_DA_SEMENTE['torta-de-frango-20cm']);
+    expect(lista.find((p) => p.id === 'cheesecake-de-frutas-vermelhas')!.descricao).toBe(DESCRICOES_DA_SEMENTE['cheesecake-de-frutas-vermelhas']);
+    // ficou gravado (o servidor e os outros aparelhos leem o mesmo)
+    expect((JSON.parse(guardados.getItem('encomendas:produtos')!) as Produto[]).every((p) => !!p.descricao)).toBe(true);
+    // preços e o resto iguais
+    for (const p of lista) {
+      const { descricao: _d, ...resto } = p;
+      const { descricao: _o, ...antes } = iniciais.find((x) => x.id === p.id)!;
+      expect(resto).toEqual(antes);
+    }
+
+    // a dona apaga a descrição de um produto: continua vazia nas próximas leituras
+    const cheesecake = lista.find((p) => p.id === 'cheesecake-de-frutas-vermelhas')!;
+    await r.produtos.salvar({ ...cheesecake, descricao: undefined });
+    expect((await r.produtos.listar()).find((p) => p.id === 'cheesecake-de-frutas-vermelhas')!.descricao).toBeUndefined();
+    expect((await criarRepositoriosLocais(guardados).produtos.listar()).find((p) => p.id === 'cheesecake-de-frutas-vermelhas')!.descricao).toBeUndefined();
+  });
+
+  it('instalação nova: a dona apaga uma descrição antes de qualquer outra gravação e ela não volta', async () => {
+    const r = criarRepositoriosLocais(guardados);
+    const torta = (await r.produtos.listar()).find((p) => p.id === 'torta-de-camarao-20cm')!;
+    await r.produtos.salvar({ ...torta, descricao: undefined });
+    const depois = await criarRepositoriosLocais(guardados).produtos.listar();
+    expect(depois.find((p) => p.id === 'torta-de-camarao-20cm')!.descricao).toBeUndefined();
+    expect(depois.find((p) => p.id === 'beef-wellington')!.descricao).toBe(DESCRICOES_DA_SEMENTE['beef-wellington']);
   });
 });
