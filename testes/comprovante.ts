@@ -27,6 +27,3 @@ export function comoPedidoAntigoSemComprovante(pedidoId: string) {
   localStorage.setItem('encomendas:pedidos', JSON.stringify(antigos));
   localStorage.removeItem(`encomendas:comprovante:${pedidoId}`);
 }
-
-/** Uma foto de produto para os testes: desde que a foto é obrigatória, só vai para a loja quem tem pelo menos uma. */
-export const FOTO_DE_TESTE = { id: 'foto-de-teste', tipo: 'image/png', conteudo: 'data:image/png;base64,iVBORw0KGgo=' };

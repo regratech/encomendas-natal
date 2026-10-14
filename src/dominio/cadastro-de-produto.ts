@@ -34,26 +34,6 @@ export const MENSAGEM_TAMANHO_DO_VIDEO = `O vídeo pode ter até ${emMB(TAMANHO_
 export const MENSAGEM_REGRA_DE_PRECO_PENDENTE =
   'A fórmula do preço de venda calculado ainda não foi definida. Para vender este produto, use o Preço Informado.';
 export const MENSAGEM_PRECO_INFORMADO = 'Informe o preço de venda, maior que zero.';
-/**
- * A foto é obrigatória para o produto aparecer na loja (decisão da dona): À Venda ou Esgotado Visível só com pelo menos
- * uma foto. Sem foto, o produto só pode ser guardado Fora Da Vitrine.
- */
-export const MENSAGEM_SEM_FOTO = 'Para ficar À Venda ou Esgotado Visível, o produto precisa de pelo menos uma foto. Sem foto, ele só pode ficar Fora da Vitrine.';
-
-type DadosDaFoto = Pick<Produto, 'fotos' | 'ativo' | 'disponibilidade'>;
-export const semFoto = (p: Pick<Produto, 'fotos'>) => !(p.fotos && p.fotos.length > 0);
-/** Produto que aparece na loja (À Venda ou Esgotado Visível) sem foto nenhuma: mostra a pendência "Sem Foto" no ADM. */
-export const naVitrineSemFoto = (p: DadosDaFoto) => semFoto(p) && disponibilidadeDe(p) !== 'oculto';
-/**
- * A foto está faltando para gravar este produto? Só quando ele vai aparecer na loja sem foto. CUIDADO DA MIGRAÇÃO: o
- * produto que JÁ estava na loja sem foto antes da regra (`guardado`) continua podendo ser gravado assim, para os produtos
- * de hoje não saírem de venda nem travarem a edição dos outros campos. A regra vale para o produto novo, para o que
- * sai de Fora Da Vitrine e para o que perde a última foto estando na loja.
- */
-export function faltaAFoto(p: DadosDaFoto, guardado?: DadosDaFoto): boolean {
-  return naVitrineSemFoto(p) && !(guardado && naVitrineSemFoto(guardado));
-}
-
 /** Tipo ("image/png") e tamanho em bytes do arquivo de um dataURL em base64; `null` se não for um. */
 export function lerDataUrl(conteudo: string): { tipo: string; tamanho: number } | null {
   const achado = /^data:([\w.+-]+\/[\w.+-]+);base64,/.exec(conteudo.slice(0, 200));
@@ -83,10 +63,10 @@ function erroDoArquivoNovo(m: Midia, conferir: (tipo: string, tamanho: number) =
 
 /**
  * O que impede gravar este produto. Vale no navegador e no servidor (os repositórios chamam antes de gravar): nome,
- * categoria, pessoas que serve, preço informado, fotos e vídeo dentro dos limites, o preço calculado sem regra e a foto
- * obrigatória de quem aparece na loja (`guardado`: o produto como está gravado hoje, para a dispensa de `faltaAFoto`).
+ * categoria, pessoas que serve, preço informado, fotos e vídeo dentro dos limites e o preço calculado sem regra. A foto
+ * não é obrigatória (decisão da dona): sem foto, o produto pode ficar em qualquer disponibilidade.
  */
-export function errosDoProduto(p: Produto, guardado?: Produto): string[] {
+export function errosDoProduto(p: Produto): string[] {
   const erros: string[] = [];
   if (!p.nome?.trim()) erros.push('Informe o nome do produto.');
   if (!CATEGORIAS.includes(p.categoria)) erros.push('Escolha a categoria do produto.');
@@ -95,7 +75,6 @@ export function errosDoProduto(p: Produto, guardado?: Produto): string[] {
   if (modoDePrecoDe(p) === 'informado') {
     if (!temPrecoDeVenda(p)) erros.push(MENSAGEM_PRECO_INFORMADO);
   } else if (!temRegraDePrecoCalculado(p) && disponibilidadeDe(p) !== 'oculto') erros.push(MENSAGEM_REGRA_DE_PRECO_PENDENTE);
-  if (faltaAFoto(p, guardado)) erros.push(MENSAGEM_SEM_FOTO);
   const fotos = p.fotos ?? [];
   if (fotos.length > MAXIMO_DE_FOTOS) erros.push(MENSAGEM_MAXIMO_DE_FOTOS);
   const dasFotos = new Set(fotos.map((f) => erroDoArquivoNovo(f, erroDaFoto, MENSAGEM_TIPO_DA_FOTO)).filter((e): e is string => !!e));

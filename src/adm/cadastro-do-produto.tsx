@@ -1,4 +1,4 @@
-import { Film, ImageOff, ImagePlus, Trash2 } from 'lucide-react';
+import { Film, ImagePlus, Trash2 } from 'lucide-react';
 import { useId, useState, type ChangeEvent, type ReactNode } from 'react';
 import { Campo } from '@/componentes/campo';
 import { Alerta } from '@/componentes/pagina';
@@ -6,7 +6,7 @@ import { buttonVariants } from '@/componentes/ui/button';
 import { Label } from '@/componentes/ui/label';
 import { Seletor } from '@/componentes/ui/seletor';
 import { useCadastro } from '@/dados/consultas-estoque';
-import { custoDaReceitaLigada, erroDaFoto, erroDoVideo, faltaAFoto, MENSAGEM_MAXIMO_DE_FOTOS, MENSAGEM_PRECO_INFORMADO } from '@/dominio/cadastro-de-produto';
+import { custoDaReceitaLigada, erroDaFoto, erroDoVideo, MENSAGEM_MAXIMO_DE_FOTOS, MENSAGEM_PRECO_INFORMADO } from '@/dominio/cadastro-de-produto';
 import { formatarReais, lerNumero, numeroBR } from '@/dominio/dinheiro';
 import {
   CATEGORIAS,
@@ -51,10 +51,7 @@ export type DadosDoCadastro = Pick<
   Produto,
   'nome' | 'descricao' | 'categoria' | 'fotos' | 'video' | 'pesoOuQuantidade' | 'servePessoas' | 'disponibilidade' | 'receitaId' | 'modoDePreco' | 'precoInformado'
 >;
-export type ErrosDoCadastro = Partial<Record<'nome' | 'servePessoas' | 'precoInformado' | 'disponibilidade' | 'fotos', string>>;
-
-/** O que a tela diz quando falta a foto de um produto que vai aparecer na loja. */
-export const ERRO_SEM_FOTO = 'Adicione pelo Menos uma Foto. Sem Foto, o Produto Só Pode Ficar Fora da Vitrine';
+export type ErrosDoCadastro = Partial<Record<'nome' | 'servePessoas' | 'precoInformado' | 'disponibilidade', string>>;
 
 const emTexto = (n: number | undefined) => (n === undefined ? '' : String(n).replace('.', ','));
 
@@ -82,9 +79,8 @@ export function cadastroDe(p: Produto): RascunhoDoCadastro {
 /**
  * O rascunho lido: os campos prontos para gravar e o que está errado em cada um. `criadoNoAdm`: produto cadastrado à
  * mão, que no Preço Calculado ainda não tem fórmula (REGRA PENDENTE) e por isso só fica Fora Da Vitrine.
- * `guardado`: o produto como está gravado (na edição): quem já estava na loja sem foto continua podendo salvar assim.
  */
-export function lerCadastro(r: RascunhoDoCadastro, criadoNoAdm: boolean, guardado?: Pick<Produto, 'fotos' | 'ativo' | 'disponibilidade'>): { dados: DadosDoCadastro; erros: ErrosDoCadastro } {
+export function lerCadastro(r: RascunhoDoCadastro, criadoNoAdm: boolean): { dados: DadosDoCadastro; erros: ErrosDoCadastro } {
   const erros: ErrosDoCadastro = {};
   const nome = r.nome.trim();
   if (!nome) erros.nome = 'Informe o Nome do Produto';
@@ -93,7 +89,6 @@ export function lerCadastro(r: RascunhoDoCadastro, criadoNoAdm: boolean, guardad
   const preco = r.precoInformado.trim() ? lerNumero(r.precoInformado) : undefined;
   if (r.modoDePreco === 'informado' && !(typeof preco === 'number' && preco > 0)) erros.precoInformado = emTitulo(MENSAGEM_PRECO_INFORMADO).replace(/\.$/, '');
   if (r.modoDePreco === 'calculado' && criadoNoAdm && r.disponibilidade !== 'oculto') erros.disponibilidade = 'Sem Preço de Venda, o Produto Só Pode Ficar Fora da Vitrine';
-  if (faltaAFoto({ fotos: r.fotos, disponibilidade: r.disponibilidade }, guardado)) erros.fotos = ERRO_SEM_FOTO;
   return {
     dados: {
       nome,
@@ -182,7 +177,7 @@ export function CamposDoCadastro({ rascunho: r, aoMudar, erros, mostrarErros, cr
       </Grupo>
 
       <Grupo titulo="Fotos e Vídeo">
-        <Fotos fotos={r.fotos} nome={r.nome} aoMudar={(fotos) => aoMudar({ fotos })} aoLer={aoLer} erroDoCadastro={erro('fotos')} />
+        <Fotos fotos={r.fotos} nome={r.nome} aoMudar={(fotos) => aoMudar({ fotos })} aoLer={aoLer} />
         <Video video={r.video} aoMudar={(video) => aoMudar({ video })} aoLer={aoLer} />
       </Grupo>
 
@@ -293,20 +288,10 @@ export function CamposDoCadastro({ rascunho: r, aoMudar, erros, mostrarErros, cr
   );
 }
 
-/** A marca da pendência: o produto ainda não tem foto. */
-export function SeloSemFoto({ className }: { className?: string }) {
-  return (
-    <span className={cn('inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-destructive/[0.09] px-2 py-0.5 text-[11px] font-semibold text-destructive', className)}>
-      <ImageOff className="h-3 w-3" aria-hidden />
-      Sem Foto
-    </span>
-  );
-}
-
 const BOTAO_DE_ARQUIVO = cn(buttonVariants({ variant: 'outline' }), 'cursor-pointer focus-within:ring-2 focus-within:ring-ring');
 
 /** As fotos do produto: miniaturas com Remover e o botão que acrescenta (várias de uma vez). */
-function Fotos({ fotos, nome, aoMudar, aoLer, erroDoCadastro }: { fotos: Midia[]; nome: string; aoMudar(fotos: Midia[]): void; aoLer?(lendo: boolean): void; erroDoCadastro?: string }) {
+function Fotos({ fotos, nome, aoMudar, aoLer }: { fotos: Midia[]; nome: string; aoMudar(fotos: Midia[]): void; aoLer?(lendo: boolean): void }) {
   const [erro, setErro] = useState('');
   const [lendo, setLendo] = useState(false);
 
@@ -333,17 +318,7 @@ function Fotos({ fotos, nome, aoMudar, aoLer, erroDoCadastro }: { fotos: Midia[]
 
   return (
     <div className="grid gap-2">
-      <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
-        Fotos
-        <span className="text-[12px] font-normal text-muted-foreground">Obrigatória para Vender</span>
-        {fotos.length === 0 && <SeloSemFoto />}
-      </p>
-      {fotos.length === 0 && <p className="text-[13px] text-muted-foreground">Este Produto Ainda Não Tem Foto. A Foto Aparece na Loja e É Obrigatória para o Produto Ficar à Venda ou Esgotado Visível.</p>}
-      {erroDoCadastro && (
-        <p role="alert" className="text-[13px] font-medium text-destructive">
-          {erroDoCadastro}
-        </p>
-      )}
+      <p className="text-sm font-medium">Fotos</p>
       {fotos.length > 0 && (
         <ul aria-label="Fotos do Produto" className="grid grid-cols-[repeat(auto-fill,minmax(5rem,1fr))] gap-2">
           {fotos.map((f, i) => (

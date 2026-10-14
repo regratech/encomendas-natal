@@ -7,7 +7,6 @@ import { Button } from '@/componentes/ui/button';
 import { Seletor } from '@/componentes/ui/seletor';
 import { useEmbalagens, useProdutos } from '@/dados/consultas';
 import { useRepositorios } from '@/dados/contexto';
-import { faltaAFoto, semFoto } from '@/dominio/cadastro-de-produto';
 import { arredondar, formatarReais, numeroBR } from '@/dominio/dinheiro';
 import { precoDeVenda, simulacao } from '@/dominio/precificacao';
 import {
@@ -23,7 +22,6 @@ import {
   type Produto,
 } from '@/dominio/produtos';
 import { cn } from '@/lib/utils';
-import { SeloSemFoto } from './cadastro-do-produto';
 import { JanelaDoProduto } from './janela-do-produto';
 import { JanelaDoProdutoNovo } from './novo-produto';
 
@@ -116,10 +114,7 @@ function ListaDaCategoria({
                 onClick={() => aoAbrir(p.id)}
                 className="flex min-w-0 flex-1 basis-full items-center gap-3 py-3 pl-4 pr-2 text-left transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:basis-0"
               >
-                <span className={cn('flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 font-medium leading-snug', !aVenda && 'text-muted-foreground')}>
-                  <span className="min-w-0">{p.nome}</span>
-                  {semFoto(p) && <SeloSemFoto />}
-                </span>
+                <span className={cn('min-w-0 flex-1 font-medium leading-snug', !aVenda && 'text-muted-foreground')}>{p.nome}</span>
                 <span className={cn('numeros flex shrink-0 flex-col items-end gap-0.5 text-[13px] leading-tight', !aVenda && 'opacity-60')}>
                   <span className="text-muted-foreground">
                     {preco === null ? <span className="font-semibold">Sem Preço de Venda</span> : <b className="font-semibold text-foreground">{formatarReais(arredondar(preco))}</b>}
@@ -145,8 +140,7 @@ function ListaDaCategoria({
                 >
                   {DISPONIBILIDADES.map((d) => (
                     // sem preço de venda (Preço Calculado ainda sem fórmula), o produto só fica Fora Da Vitrine
-                    // e sem foto, quem está Fora Da Vitrine não vai para a loja (a foto é obrigatória para vender)
-                    <option key={d.id} value={d.id} disabled={d.id !== 'oculto' && (!temPrecoDeVenda(p) || faltaAFoto({ ...p, disponibilidade: d.id }, p))}>
+                    <option key={d.id} value={d.id} disabled={d.id !== 'oculto' && !temPrecoDeVenda(p)}>
                       {d.nome}
                     </option>
                   ))}

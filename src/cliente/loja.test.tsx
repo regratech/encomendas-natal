@@ -109,7 +109,7 @@ describe('loja do cliente', () => {
     expect(screen.queryByText('Beef Wellington')).toBeNull();
     expect(screen.queryByText('Esgotado')).toBeNull();
     unmount();
-    await repositorios.produtos.salvar({ ...beef, ativo: true, fotos: [{ id: 'nova', tipo: 'image/png', conteudo: 'data:image/png;base64,iVBORw0KGgo=' }] }); // para voltar à loja, precisa da foto
+    await repositorios.produtos.salvar({ ...beef, ativo: true });
     renderizarApp('/', { repositorios });
     const linha = (await screen.findByText('Beef Wellington')).closest('article')!;
     expect(within(linha).getByRole('button', { name: 'Adicionar' })).toBeInTheDocument();
