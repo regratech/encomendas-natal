@@ -4,10 +4,12 @@ import { criarRepositoriosLocais, type Repositorios } from '@/dados/repositorios
 import type { ItemDaPlanilha } from '@/dominio/insumos-da-planilha';
 import { abrirNoAdm, criarInsumo, lancar, type Usuario } from '../../testes/estoque';
 
-const tabela = () => screen.getByRole('table', { name: 'Insumos' });
-/** A linha da tabela deste insumo (o nome é o botão que abre a janela do item). */
-const linhaDe = (nome: string) => within(tabela()).getByRole('button', { name: nome }).closest('tr') as HTMLElement;
-const nomesNaTabela = () => [...tabela().querySelectorAll('tbody tr')].map((tr) => within(tr as HTMLElement).getAllByRole('button')[0].textContent);
+const lista = () => screen.getByRole('list', { name: 'Insumos' });
+const escapar = (texto: string) => texto.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** O botão da linha deste insumo (o nome vem primeiro; depois, o preço). */
+const botaoDe = (nome: string) => within(lista()).getByRole('button', { name: new RegExp(`^${escapar(nome)}\\b`) });
+const linhaDe = (nome: string) => botaoDe(nome).closest('li') as HTMLElement;
+const nomesNaLista = () => [...lista().querySelectorAll(':scope > li')].map((li) => (li.querySelector('button > span') as HTMLElement).textContent);
 const campoDoPreco = (nome: string) => screen.getByRole('textbox', { name: `Preço de Compra por Unidade: ${nome}` });
 const buscar = async (u: Usuario, texto: string) => {
   await u.clear(screen.getByRole('searchbox', { name: 'Buscar por Nome ou Código' }));
@@ -15,6 +17,16 @@ const buscar = async (u: Usuario, texto: string) => {
 };
 const categoria = (nome: RegExp) => within(screen.getByRole('navigation', { name: 'Categorias' })).getByRole('button', { name: nome });
 const contagem = () => screen.getByLabelText('Contagem');
+const painelDe = (nome: string) => within(screen.getByRole('region', { name: `Detalhes: ${nome}` }));
+/** O valor de uma casa da ficha (ou de um dado do estoque), pelo rótulo. */
+const dado = (onde: ReturnType<typeof within>, rotulo: string) => onde.getByText(rotulo, { selector: 'dt' }).nextElementSibling as HTMLElement;
+/** Busca o insumo e abre a ficha dele (clicando na linha). */
+async function abrirItem(u: Usuario, nome: string) {
+  await screen.findByRole('list', { name: 'Insumos' });
+  await buscar(u, nome);
+  await u.click(botaoDe(nome));
+  return within(await screen.findByRole('region', { name: `Detalhes: ${nome}` }));
+}
 
 const item = (extra: Partial<ItemDaPlanilha> & { nome: string }): ItemDaPlanilha => ({ linha: 1, codigo: null, categoria: 'MASSAS ZETA', subcategoria: null, unidade: 'kg', embalagem: null, fc: 1, ...extra });
 /** As duas linhas do modelo da dona, vindas da planilha: Espaguete (FC 1,02) e Penne (FC 0,54), as duas ainda sem preço. */
@@ -26,104 +38,97 @@ async function comOModelo(repos: Repositorios) {
   ]);
 }
 const insumoDe = async (repos: Repositorios, nome: string) => (await repos.insumos.listar()).find((i) => i.nome === nome)!;
+const comPrecosDeBase = (repos: Repositorios) =>
+  repos.insumos.aplicarPrecosDeBase([
+    { nome: 'Espaguete Zeta', preco: 6.98, unidade: 'kg', fonte: 'Mercado Zeta', data: '2026-10-10' },
+    { nome: 'Penne Zeta', preco: 6, unidade: 'kg', fonte: 'Mercado Zeta', data: '2026-10-10' },
+  ]);
 
-describe('ADM: Insumos (a tabela da dona)', () => {
-  it('as colunas são as dela, na ordem dela, e as linhas do modelo batem: Espaguete 6,98 × 1,02 = 7,12 (98%) e Penne 6,00 × 0,54 = 3,24 (185%)', async () => {
+describe('ADM: Insumos (a lista limpa)', () => {
+  it('cada linha mostra só a Descrição e o Preço de Compra, com o ponto pequeno do Preço de Base; sem botão de estoque nem campos', async () => {
     const repos = criarRepositoriosLocais(localStorage);
     await comOModelo(repos);
-    await repos.insumos.aplicarPrecosDeBase([
-      { nome: 'Espaguete Zeta', preco: 6.98, unidade: 'kg', fonte: 'Mercado Zeta', data: '2026-10-10' },
-      { nome: 'Penne Zeta', preco: 6, unidade: 'kg', fonte: 'Mercado Zeta', data: '2026-10-10' },
-    ]);
+    await comPrecosDeBase(repos);
     const { u } = await abrirNoAdm('/adm/insumos', repos);
-    await screen.findByRole('table', { name: 'Insumos' });
-    expect(within(tabela()).getAllByRole('columnheader').map((th) => th.textContent)).toEqual([
+    await screen.findByRole('list', { name: 'Insumos' });
+    await buscar(u, 'zeta');
+    expect(nomesNaLista()).toEqual(['Espaguete Zeta', 'Licor Zeta', 'Penne Zeta']);
+    const espaguete = linhaDe('Espaguete Zeta');
+    expect(espaguete).toHaveTextContent(/^Espaguete ZetaPreço de BaseR\$ 6,98 \/ kg$/);
+    const marca = espaguete.querySelector('[data-preco-de-base]')!;
+    expect(marca).toHaveAttribute('title', 'Preço de Base');
+    expect(marca).toHaveClass('rounded-full');
+    expect(within(marca as HTMLElement).getByText('Preço de Base')).toHaveClass('sr-only');
+    expect(linhaDe('Penne Zeta')).toHaveTextContent(/R\$ 6,00 \/ kg$/);
+    expect(linhaDe('Licor Zeta')).toHaveTextContent(/^Licor ZetaSem Preço$/);
+    // nada além do nome e do preço: nem código, nem FC, nem o ícone do estoque, nem campos
+    for (const nome of ['Espaguete Zeta', 'Licor Zeta', 'Penne Zeta']) {
+      const linha = linhaDe(nome);
+      expect(within(linha).getAllByRole('button')).toHaveLength(1);
+      expect(linha.querySelectorAll('input, select, textarea')).toHaveLength(0);
+      expect(linha).not.toHaveTextContent(/MPZT|FC|Rendimento|Custo/);
+      expect(botaoDe(nome)).toHaveAttribute('aria-expanded', 'false');
+    }
+    expect(screen.queryByRole('button', { name: /^Estoque:/ })).toBeNull();
+    expect(screen.queryByRole('table')).toBeNull();
+  });
+
+  it('clicar no item abre ali mesmo a ficha inteira, como a tabela da dona: Espaguete 6,98 × 1,02 = 7,12 (98%) e Penne 6,00 × 0,54 = 3,24 (185%); um aberto de cada vez', async () => {
+    const repos = criarRepositoriosLocais(localStorage);
+    await comOModelo(repos);
+    await comPrecosDeBase(repos);
+    const { u } = await abrirNoAdm('/adm/insumos', repos);
+    const espaguete = await abrirItem(u, 'Espaguete Zeta');
+    expect(botaoDe('Espaguete Zeta')).toHaveAttribute('aria-expanded', 'true');
+    expect(botaoDe('Espaguete Zeta')).toHaveAttribute('aria-controls', screen.getByRole('region', { name: 'Detalhes: Espaguete Zeta' }).id);
+    const ficha = within(espaguete.getByLabelText('Ficha do Insumo'));
+    expect([...espaguete.getByLabelText('Ficha do Insumo').querySelectorAll('dt')].map((dt) => dt.textContent)).toEqual([
       'Código',
-      'Descrição',
       'Unidade',
       'Preço de Compra',
-      'FC',
+      'Fator de Correção',
       'Rendimento',
       'Custo Líquido',
-      'Estoque',
     ]);
-    // os nomes curtos cabem numa linha; o nome inteiro aparece ao passar o mouse
-    const cabecalhos = within(tabela()).getAllByRole('columnheader');
-    expect(cabecalhos.slice(3, 6).map((th) => th.getAttribute('title'))).toEqual(['Preço de Compra por Unidade (R$)', 'Fator de Correção', 'Rendimento (%)']);
-    await buscar(u, 'zeta');
-    const celulas = (nome: string) => within(linhaDe(nome)).getAllByRole('cell');
-    const espaguete = celulas('Espaguete Zeta');
-    expect(espaguete[0]).toHaveTextContent('MPZT001');
-    expect(within(espaguete[2]).getByRole('combobox', { name: 'Unidade: Espaguete Zeta' })).toHaveValue('kg');
+    expect(dado(ficha, 'Código')).toHaveTextContent('MPZT001');
+    expect(within(dado(ficha, 'Unidade')).getByRole('combobox', { name: 'Unidade: Espaguete Zeta' })).toHaveValue('kg');
     expect(campoDoPreco('Espaguete Zeta')).toHaveValue('6,98');
-    expect(espaguete[4]).toHaveTextContent('1,02');
-    expect(espaguete[5]).toHaveTextContent('98%');
-    expect(espaguete[6]).toHaveTextContent('R$ 7,12');
-    const penne = celulas('Penne Zeta');
-    expect(campoDoPreco('Penne Zeta')).toHaveValue('6,00');
-    expect(penne[4]).toHaveTextContent('0,54');
-    expect(penne[5]).toHaveTextContent('185%');
-    expect(penne[6]).toHaveTextContent('R$ 3,24');
-    // sem FC na planilha: a marca "Sem FC", nunca um fator presumido
-    const licor = celulas('Licor Zeta');
-    expect(licor[4]).toHaveTextContent('Sem FC');
-    expect(licor[5]).toHaveTextContent('Sem FC');
-    expect(licor[6]).toHaveTextContent('Sem Preço');
-    // o texto fixo das unidades fica como é
-    expect(within(espaguete[2]).getAllByRole('option').map((o) => o.textContent)).toEqual(['g', 'kg', 'ml', 'L', 'und']);
-  });
-
-  it('só a Unidade e o Preço de Compra são campos: as colunas calculadas são só leitura e vêm sombreadas', async () => {
-    const repos = criarRepositoriosLocais(localStorage);
-    await comOModelo(repos);
-    const { u } = await abrirNoAdm('/adm/insumos', repos);
-    await screen.findByRole('table', { name: 'Insumos' });
-    await buscar(u, 'espaguete zeta');
-    const linha = linhaDe('Espaguete Zeta');
-    expect(linha.querySelectorAll('input, select, textarea')).toHaveLength(2);
-    expect(within(linha).getAllByRole('combobox')).toHaveLength(1);
-    expect(within(linha).getAllByRole('textbox')).toHaveLength(1);
-    const calculadas = [...linha.querySelectorAll('[data-calculada]')] as HTMLElement[];
-    expect(calculadas).toHaveLength(3); // FC, Rendimento e Custo Líquido
-    for (const td of calculadas) {
-      expect(td.querySelector('input, select')).toBeNull();
-      expect(td.className).toMatch(/md:bg-muted/);
-      expect(td.className).toMatch(/md:text-right/);
-      expect(td).toHaveClass('numeros');
+    expect(dado(ficha, 'Fator de Correção')).toHaveTextContent('1,02');
+    expect(dado(ficha, 'Rendimento')).toHaveTextContent('98%');
+    expect(dado(ficha, 'Custo Líquido')).toHaveTextContent('R$ 7,12');
+    // só a Unidade e o Preço são campos; as três contas são só leitura e vêm sombreadas
+    expect(espaguete.getByLabelText('Ficha do Insumo').querySelectorAll('input, select')).toHaveLength(2);
+    const calculadas = [...espaguete.getByLabelText('Ficha do Insumo').querySelectorAll('[data-calculada]')] as HTMLElement[];
+    expect(calculadas.map((c) => c.querySelector('dt')!.textContent)).toEqual(['Fator de Correção', 'Rendimento', 'Custo Líquido']);
+    for (const c of calculadas) {
+      expect(c.querySelector('input, select')).toBeNull();
+      expect(c.className).toMatch(/bg-muted/);
     }
-    // no cabeçalho as três também vêm sombreadas; as outras não
-    const cabecalhos = within(tabela()).getAllByRole('columnheader');
-    expect(cabecalhos.map((th) => /\bbg-muted\b/.test(th.className))).toEqual([false, false, false, false, true, true, true, false]);
-  });
+    // os nomes inteiros aparecem ao passar o mouse
+    expect(espaguete.getByText('Preço de Compra', { selector: 'dt' })).toHaveAttribute('title', 'Preço de Compra por Unidade (R$)');
+    expect(espaguete.getByText('Rendimento', { selector: 'dt' })).toHaveAttribute('title', 'Rendimento (%)');
 
-  it('é uma tabela de verdade a partir do tablet: uma linha compacta por item, descrição flexível, números à direita, cabeçalho preso no alto e o estoque num botão pequeno no fim da linha', async () => {
-    const repos = criarRepositoriosLocais(localStorage);
-    await comOModelo(repos);
-    await repos.insumos.aplicarPrecosDeBase([{ nome: 'Espaguete Zeta', preco: 6.98, unidade: 'kg', fonte: 'Mercado Zeta', data: '2026-10-10' }]);
-    const { u } = await abrirNoAdm('/adm/insumos', repos);
-    await screen.findByRole('table', { name: 'Insumos' });
-    await buscar(u, 'espaguete zeta');
-    expect(tabela()).toHaveClass('md:table', 'md:table-fixed');
-    const cabecalhos = within(tabela()).getAllByRole('columnheader');
-    for (const th of cabecalhos) expect(th.className).toMatch(/md:sticky/);
-    // só a Descrição não tem largura fixa: ela fica com o que sobra
-    expect(cabecalhos.map((th) => /md:w-\[/.test(th.className))).toEqual([true, false, true, true, true, true, true, true]);
-    const linha = linhaDe('Espaguete Zeta');
-    expect(linha).toHaveClass('md:table-row', 'md:h-[46px]');
-    // o preço de base é um ponto discreto dentro da célula do preço, sem segunda linha: o nome fica para o leitor de tela
-    const preco = within(linha).getAllByRole('cell')[3];
-    const marca = preco.querySelector('[data-preco-de-base]')!;
-    expect(marca).toHaveAttribute('title', 'Preço de Base');
-    expect(marca).toHaveClass('absolute', 'rounded-full');
-    expect(within(marca as HTMLElement).getByText('Preço de Base')).toHaveClass('sr-only');
-    expect(campoDoPreco('Espaguete Zeta')).toHaveClass('text-right', 'h-8');
-    expect(campoDoPreco('Espaguete Zeta').parentElement!.children).toHaveLength(2); // o ponto e o campo, nada embaixo
-    // o estoque: um botão pequeno, só com o ícone, na última célula
-    const estoque = within(within(linha).getAllByRole('cell')[7]).getByRole('button', { name: 'Estoque: Espaguete Zeta' });
-    expect(estoque).toHaveClass('h-8', 'w-8');
-    expect(estoque.textContent).toBe('');
-    await u.click(estoque);
-    expect(await screen.findByRole('dialog', { name: /Espaguete Zeta/ })).toBeInTheDocument();
+    // abrir outro fecha o primeiro
+    await buscar(u, 'zeta');
+    await u.click(botaoDe('Penne Zeta'));
+    const penne = within(await screen.findByRole('region', { name: 'Detalhes: Penne Zeta' }));
+    expect(screen.queryByRole('region', { name: 'Detalhes: Espaguete Zeta' })).toBeNull();
+    expect(dado(penne, 'Fator de Correção')).toHaveTextContent('0,54');
+    expect(dado(penne, 'Rendimento')).toHaveTextContent('185%');
+    expect(dado(penne, 'Custo Líquido')).toHaveTextContent('R$ 3,24');
+    // clicar de novo fecha
+    await u.click(botaoDe('Penne Zeta'));
+    expect(screen.queryByRole('region', { name: 'Detalhes: Penne Zeta' })).toBeNull();
+
+    // sem FC na planilha: a marca "Sem FC", nunca um fator presumido
+    await u.click(botaoDe('Licor Zeta'));
+    const licor = within(await screen.findByRole('region', { name: 'Detalhes: Licor Zeta' }));
+    expect(dado(licor, 'Fator de Correção')).toHaveTextContent('Sem FC');
+    expect(dado(licor, 'Rendimento')).toHaveTextContent('Sem FC');
+    expect(dado(licor, 'Custo Líquido')).toHaveTextContent('Sem Preço');
+    expect(licor.getByText(/Categoria:/).closest('p')).toHaveTextContent('Categoria: Bebidas Zeta · Licores · Tipo de Embalagem: Caixa');
+    // o texto fixo das unidades fica como é
+    expect(within(licor.getByRole('combobox', { name: 'Unidade: Licor Zeta' })).getAllByRole('option').map((o) => o.textContent)).toEqual(['g', 'kg', 'ml', 'L', 'und']);
   });
 
   it('o aviso da região fica sempre à vista, e a contagem diz quantos itens há e quantos estão sem preço', async () => {
@@ -131,10 +136,9 @@ describe('ADM: Insumos (a tabela da dona)', () => {
     await comOModelo(repos);
     const total = (await repos.insumos.listar()).length;
     await abrirNoAdm('/adm/insumos', repos);
-    await screen.findByRole('table', { name: 'Insumos' });
+    await screen.findByRole('list', { name: 'Insumos' });
     expect(screen.getByRole('note')).toHaveTextContent('Os Preços São uma Base. Ajuste o Valor de Cada Insumo Conforme a Sua Região.');
     expect(contagem()).toHaveTextContent(`${total} Itens, 3 sem Preço`);
-    // o aviso é uma linha fina, sem caixa
     expect(screen.getByRole('note').className).not.toMatch(/\bborder\b|\bbg-accent\b|py-3/);
     expect(contagem().className).toMatch(/text-\[12px\]/);
     // a busca e os filtros ficam numa barra só, presa no alto da tela a partir do tablet
@@ -142,66 +146,67 @@ describe('ADM: Insumos (a tabela da dona)', () => {
     expect(barra.className).toMatch(/md:sticky/);
     expect(barra).toHaveClass('md:flex', 'md:items-center');
     expect(within(barra).getAllByRole('combobox').map((c) => c.getAttribute('aria-label'))).toEqual(['Categoria', 'Preço', 'Situação do Estoque']);
+    // nada obriga a página a rolar para o lado
+    for (let el: HTMLElement | null = lista(); el; el = el.parentElement) expect(el.className).not.toMatch(/overflow-x-(auto|scroll)|min-w-\[\d|w-max/);
   });
 
-  it('digitar o preço e sair do campo grava: diz "Salvo", o preço passa a ser da dona e some a marca "Sem Preço"; Enter também grava', async () => {
+  it('digitar o preço na ficha e sair do campo grava: diz "Salvo", o preço passa a ser da dona e a linha mostra o preço novo; Enter também grava', async () => {
     const repos = criarRepositoriosLocais(localStorage);
     await comOModelo(repos);
     const { u } = await abrirNoAdm('/adm/insumos', repos);
-    await screen.findByRole('table', { name: 'Insumos' });
-    await buscar(u, 'zeta');
-    expect(within(linhaDe('Espaguete Zeta')).getAllByText('Sem Preço').length).toBeGreaterThan(0);
+    let painel = await abrirItem(u, 'Espaguete Zeta');
     expect(campoDoPreco('Espaguete Zeta')).toHaveValue('');
+    expect(linhaDe('Espaguete Zeta')).toHaveTextContent('Sem Preço');
 
     await u.type(campoDoPreco('Espaguete Zeta'), '6,98');
     await u.tab();
-    expect(await within(linhaDe('Espaguete Zeta')).findByRole('status')).toHaveTextContent('Salvo');
-    await waitFor(() => expect(within(linhaDe('Espaguete Zeta')).getAllByRole('cell')[6]).toHaveTextContent('R$ 7,12'));
-    expect(within(linhaDe('Espaguete Zeta')).queryByText('Sem Preço')).toBeNull();
+    expect(await painel.findByRole('status')).toHaveTextContent('Salvo');
+    await waitFor(() => expect(dado(painel, 'Custo Líquido')).toHaveTextContent('R$ 7,12'));
+    expect(within(botaoDe('Espaguete Zeta')).queryByText('Sem Preço')).toBeNull();
+    expect(botaoDe('Espaguete Zeta')).toHaveTextContent('R$ 6,98 / kg');
     const salvo = await insumoDe(repos, 'Espaguete Zeta');
     expect(salvo).toMatchObject({ precoPorEmbalagem: 6.98, quantidadeNaEmbalagem: 1, precoDefinido: true });
     expect(salvo).not.toHaveProperty('semPreco');
     expect(contagem()).toHaveTextContent('2 sem Preço');
 
+    painel = await abrirItem(u, 'Penne Zeta');
     await u.type(campoDoPreco('Penne Zeta'), '6{Enter}');
-    await waitFor(() => expect(within(linhaDe('Penne Zeta')).getAllByRole('cell')[6]).toHaveTextContent('R$ 3,24'));
+    await waitFor(() => expect(dado(painel, 'Custo Líquido')).toHaveTextContent('R$ 3,24'));
     expect(campoDoPreco('Penne Zeta')).toHaveValue('6,00');
     expect(await insumoDe(repos, 'Penne Zeta')).toMatchObject({ precoPorEmbalagem: 6, precoDefinido: true });
   });
 
-  it('preço de base aparece marcado "Preço de Base"; ao digitar outro valor, a marca some e o preço é da dona', async () => {
+  it('preço de base vem marcado; ao digitar outro valor, a marca some (na ficha e na linha) e o preço é da dona', async () => {
     const repos = criarRepositoriosLocais(localStorage);
     await comOModelo(repos);
     await repos.insumos.aplicarPrecosDeBase([{ nome: 'Espaguete Zeta', preco: 6.98, unidade: 'kg', fonte: 'Mercado Zeta', data: '2026-10-10' }]);
     const { u } = await abrirNoAdm('/adm/insumos', repos);
-    await screen.findByRole('table', { name: 'Insumos' });
-    await buscar(u, 'espaguete zeta');
-    expect(within(linhaDe('Espaguete Zeta')).getByText('Preço de Base')).toBeInTheDocument();
+    const painel = await abrirItem(u, 'Espaguete Zeta');
+    expect(painel.getByText('Preço de Base', { selector: '.sr-only' })).toBeInTheDocument();
     // sair do campo sem mexer não grava nem tira a marca
     await u.click(campoDoPreco('Espaguete Zeta'));
     await u.tab();
-    expect(within(linhaDe('Espaguete Zeta')).getByText('Preço de Base')).toBeInTheDocument();
     expect(await insumoDe(repos, 'Espaguete Zeta')).toMatchObject({ precoDeBase: { fonte: 'Mercado Zeta', data: '2026-10-10' }, precoDefinido: false });
 
     await u.clear(campoDoPreco('Espaguete Zeta'));
     await u.type(campoDoPreco('Espaguete Zeta'), '7,50');
     await u.tab();
-    await waitFor(() => expect(within(linhaDe('Espaguete Zeta')).queryByText('Preço de Base')).toBeNull());
+    await waitFor(() => expect(linhaDe('Espaguete Zeta').querySelector('[data-preco-de-base]')).toBeNull());
+    expect(painel.queryByText('Preço de Base', { selector: '.sr-only' })).toBeNull();
     const salvo = await insumoDe(repos, 'Espaguete Zeta');
     expect(salvo).toMatchObject({ precoPorEmbalagem: 7.5, precoDefinido: true });
     expect(salvo).not.toHaveProperty('precoDeBase');
   });
 
-  it('preço que não é número avisa na linha e não grava; apagar o campo não apaga o preço; falha ao gravar avisa', async () => {
+  it('preço que não é número avisa na ficha e não grava; apagar o campo não apaga o preço; falha ao gravar avisa', async () => {
     const repos = criarRepositoriosLocais(localStorage);
     const insumo = await criarInsumo(repos, { nome: 'Glucose Zeta', unidade: 'kg', precoPorEmbalagem: 20, quantidadeNaEmbalagem: 1 });
     const { u } = await abrirNoAdm('/adm/insumos', repos);
-    await screen.findByRole('table', { name: 'Insumos' });
-    await buscar(u, 'glucose zeta');
+    const painel = await abrirItem(u, 'Glucose Zeta');
     await u.clear(campoDoPreco('Glucose Zeta'));
     await u.type(campoDoPreco('Glucose Zeta'), 'doze');
     await u.tab();
-    expect(await within(linhaDe('Glucose Zeta')).findByRole('alert')).toHaveTextContent('Informe um Preço Válido, como 6,98.');
+    expect(await painel.findByRole('alert')).toHaveTextContent('Informe um Preço Válido, como 6,98.');
     expect(campoDoPreco('Glucose Zeta')).toHaveAttribute('aria-invalid', 'true');
     await u.clear(campoDoPreco('Glucose Zeta'));
     await u.tab();
@@ -212,25 +217,27 @@ describe('ADM: Insumos (a tabela da dona)', () => {
     await u.clear(campoDoPreco('Glucose Zeta'));
     await u.type(campoDoPreco('Glucose Zeta'), '25');
     await u.tab();
-    expect(await within(linhaDe('Glucose Zeta')).findByRole('alert')).toHaveTextContent('Não Foi Possível Salvar.');
+    expect(await painel.findByRole('alert')).toHaveTextContent('Não Foi Possível Salvar.');
     expect(insumo.precoPorEmbalagem).toBe(20);
   });
 
-  it('trocar a Unidade na linha grava na hora; com movimentações no estoque, só dentro da mesma medida', async () => {
+  it('trocar a Unidade na ficha grava na hora; com movimentações no estoque, só dentro da mesma medida', async () => {
     const repos = criarRepositoriosLocais(localStorage);
     await comOModelo(repos);
     const glucose = await criarInsumo(repos, { nome: 'Glucose Zeta' }); // em g
     await lancar(repos, { alvo: 'insumo', alvoId: glucose.id, tipo: 'compra', quantidade: 500 });
     const { u } = await abrirNoAdm('/adm/insumos', repos);
-    await screen.findByRole('table', { name: 'Insumos' });
-    await buscar(u, 'zeta');
+    const licor = await abrirItem(u, 'Licor Zeta');
     await u.selectOptions(screen.getByRole('combobox', { name: 'Unidade: Licor Zeta' }), 'L');
-    expect(await within(linhaDe('Licor Zeta')).findByRole('status')).toHaveTextContent('Salvo');
+    expect(await licor.findByRole('status')).toHaveTextContent('Salvo');
     expect(await insumoDe(repos, 'Licor Zeta')).toMatchObject({ unidade: 'L', semPreco: true });
+
+    await abrirItem(u, 'Glucose Zeta');
     expect(within(screen.getByRole('combobox', { name: 'Unidade: Glucose Zeta' })).getAllByRole('option').map((o) => o.textContent)).toEqual(['g', 'kg']);
     // de g para kg: o preço acompanha (R$ 0,02 por g são R$ 20,00 por kg) e o saldo também
     await u.selectOptions(screen.getByRole('combobox', { name: 'Unidade: Glucose Zeta' }), 'kg');
     await waitFor(() => expect(campoDoPreco('Glucose Zeta')).toHaveValue('20,00'));
+    expect(botaoDe('Glucose Zeta')).toHaveTextContent('R$ 20,00 / kg');
     expect(await insumoDe(repos, 'Glucose Zeta')).toMatchObject({ unidade: 'kg', precoPorEmbalagem: 20, quantidadeNaEmbalagem: 1, saldo: 0.5 });
   });
 });
@@ -243,13 +250,13 @@ describe('ADM: Insumos (organização da lista)', () => {
     const noMinimo = await criarInsumo(repos, { nome: 'Zeta no Mínimo', categoria: 'Massas Zeta', estoqueMinimo: 200 });
     await lancar(repos, { alvo: 'insumo', alvoId: noMinimo.id, tipo: 'compra', quantidade: 200 });
     const { u } = await abrirNoAdm('/adm/insumos', repos);
-    await screen.findByRole('table', { name: 'Insumos' });
+    await screen.findByRole('list', { name: 'Insumos' });
 
     await buscar(u, 'zeta');
-    expect(nomesNaTabela()).toEqual(['Espaguete Zeta', 'Licor Zeta', 'Penne Zeta', 'Zeta no Mínimo']);
+    expect(nomesNaLista()).toEqual(['Espaguete Zeta', 'Licor Zeta', 'Penne Zeta', 'Zeta no Mínimo']);
     expect(contagem()).toHaveTextContent('Mostrando 4');
     await buscar(u, 'mpzt002');
-    expect(nomesNaTabela()).toEqual(['Penne Zeta']);
+    expect(nomesNaLista()).toEqual(['Penne Zeta']);
     await buscar(u, 'nada com este nome');
     expect(screen.getByText('Nenhum Insumo Encontrado.')).toBeInTheDocument();
     await u.clear(screen.getByRole('searchbox', { name: 'Buscar por Nome ou Código' }));
@@ -260,30 +267,30 @@ describe('ADM: Insumos (organização da lista)', () => {
     expect(categoria(/^Itens das Receitas/)).toHaveTextContent(/Itens das Receitas\d+/);
     await u.click(categoria(/^Massas Zeta/));
     expect(categoria(/^Massas Zeta/)).toHaveAttribute('aria-pressed', 'true');
-    expect(nomesNaTabela()).toEqual(['Espaguete Zeta', 'Penne Zeta', 'Zeta no Mínimo']);
+    expect(nomesNaLista()).toEqual(['Espaguete Zeta', 'Penne Zeta', 'Zeta no Mínimo']);
     expect(screen.queryByRole('combobox', { name: 'Subcategoria' })).toBeNull();
 
     await u.selectOptions(screen.getByRole('combobox', { name: 'Preço' }), 'Sem Preço');
-    expect(nomesNaTabela()).toEqual(['Espaguete Zeta']);
+    expect(nomesNaLista()).toEqual(['Espaguete Zeta']);
     await u.selectOptions(screen.getByRole('combobox', { name: 'Preço' }), 'Preço de Base');
-    expect(nomesNaTabela()).toEqual(['Penne Zeta']);
+    expect(nomesNaLista()).toEqual(['Penne Zeta']);
     await u.selectOptions(screen.getByRole('combobox', { name: 'Preço' }), 'Preço Ajustado');
-    expect(nomesNaTabela()).toEqual(['Zeta no Mínimo']);
+    expect(nomesNaLista()).toEqual(['Zeta no Mínimo']);
     await u.selectOptions(screen.getByRole('combobox', { name: 'Preço' }), 'Todos os Preços');
 
     await u.selectOptions(screen.getByRole('combobox', { name: 'Situação do Estoque' }), 'Estoque Baixo');
-    expect(nomesNaTabela()).toEqual(['Zeta no Mínimo']);
+    expect(nomesNaLista()).toEqual(['Zeta no Mínimo']);
     await u.selectOptions(screen.getByRole('combobox', { name: 'Situação do Estoque' }), 'Estoque Zerado');
-    expect(nomesNaTabela()).toEqual(['Espaguete Zeta', 'Penne Zeta']);
+    expect(nomesNaLista()).toEqual(['Espaguete Zeta', 'Penne Zeta']);
     await u.selectOptions(screen.getByRole('combobox', { name: 'Situação do Estoque' }), 'Todo o Estoque');
 
     // a categoria com subcategorias mostra o seletor delas
     await u.click(categoria(/^Bebidas Zeta/));
     expect(within(screen.getByRole('combobox', { name: 'Subcategoria' })).getAllByRole('option').map((o) => o.textContent)).toEqual(['Todas as Subcategorias', 'Licores (1)']);
     await u.selectOptions(screen.getByRole('combobox', { name: 'Subcategoria' }), 'Licores (1)');
-    expect(nomesNaTabela()).toEqual(['Licor Zeta']);
+    expect(nomesNaLista()).toEqual(['Licor Zeta']);
     await u.click(categoria(/^Todas/));
-    expect(nomesNaTabela().length).toBeGreaterThan(4);
+    expect(nomesNaLista().length).toBeGreaterThan(4);
   });
 
   it('com muitos itens a tela desenha só uma página (50 linhas) e anda com Anterior e Próxima', async () => {
@@ -291,69 +298,36 @@ describe('ADM: Insumos (organização da lista)', () => {
     await repos.insumos.registrarDaPlanilha(Array.from({ length: 400 }, (_, n) => item({ linha: n + 1, codigo: `MPZT${n}`, nome: `Zeta Item ${String(n + 1).padStart(3, '0')}` })));
     const total = (await repos.insumos.listar()).length;
     const { u } = await abrirNoAdm('/adm/insumos', repos);
-    await screen.findByRole('table', { name: 'Insumos' });
-    expect(tabela().querySelectorAll('tbody tr')).toHaveLength(50);
+    await screen.findByRole('list', { name: 'Insumos' });
+    expect(nomesNaLista()).toHaveLength(50);
     expect(contagem()).toHaveTextContent(`${total} Itens, 400 sem Preço`);
     const paginas = Math.ceil(total / 50);
     expect(within(screen.getByRole('navigation', { name: 'Páginas' })).getByText(`Página 1 de ${paginas}`)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Anterior' })).toBeDisabled();
 
     await u.click(categoria(/^Massas Zeta/));
-    expect(tabela().querySelectorAll('tbody tr')).toHaveLength(50);
-    expect(nomesNaTabela()[0]).toBe('Zeta Item 001');
+    expect(nomesNaLista()).toHaveLength(50);
+    expect(nomesNaLista()[0]).toBe('Zeta Item 001');
     await u.click(screen.getByRole('button', { name: 'Próxima' }));
-    expect(nomesNaTabela()[0]).toBe('Zeta Item 051');
+    expect(nomesNaLista()[0]).toBe('Zeta Item 051');
     expect(within(screen.getByRole('navigation', { name: 'Páginas' })).getByText('Página 2 de 8')).toBeInTheDocument();
     // filtrar de novo volta à primeira página; com poucos resultados não há páginas
     await buscar(u, 'item 399');
-    expect(nomesNaTabela()).toEqual(['Zeta Item 399']);
+    expect(nomesNaLista()).toEqual(['Zeta Item 399']);
     expect(screen.queryByRole('navigation', { name: 'Páginas' })).toBeNull();
   });
 
-  it('no celular cada item é um cartão pequeno: descrição e código em cima, unidade, preço e custo líquido embaixo, FC e rendimento menores; nada obriga a página a rolar para o lado', async () => {
+  it('categorias: no computador largo, uma lista ao lado com a contagem, que dá para recolher; nas telas menores, uma lista de escolha só', async () => {
     const repos = criarRepositoriosLocais(localStorage);
     await comOModelo(repos);
     const { u } = await abrirNoAdm('/adm/insumos', repos);
-    await screen.findByRole('table', { name: 'Insumos' });
-    await buscar(u, 'espaguete zeta');
-    const linha = linhaDe('Espaguete Zeta');
-    // a linha é uma grade no celular e vira linha de tabela a partir do tablet; o cabeçalho só aparece na tabela
-    expect(linha.className).toMatch(/\bgrid\b/);
-    expect(linha.className).toMatch(/md:table-row/);
-    expect(tabela().querySelector('thead')!.className).toMatch(/sr-only/);
-    // sem blocos grandes de rótulo e valor: só rótulos pequenos, na mesma linha do valor, nas contas
-    const rotulos = [...linha.querySelectorAll('[data-rotulo]')];
-    expect(rotulos.map((r) => r.textContent)).toEqual(['FC', 'Rendimento', 'Custo Líquido']);
-    for (const rotulo of rotulos) {
-      expect(rotulo.className).toMatch(/md:hidden/);
-      expect(rotulo.className).not.toMatch(/\bblock\b|mb-1/);
-    }
-    const [codigo, descricao, unidade, preco, fc, rendimento, custo, estoque] = within(linha).getAllByRole('cell');
-    // em cima: código, descrição e o botão do estoque; embaixo: unidade, preço e custo líquido; por último, menor, FC e rendimento
-    for (const celula of [codigo, descricao]) expect(celula.className).not.toMatch(/\border-[123]\b/);
-    expect(estoque).toHaveClass('order-1');
-    for (const celula of [unidade, preco, custo]) expect(celula).toHaveClass('order-2');
-    expect(fc).toHaveClass('order-3');
-    expect(fc).toHaveTextContent('FC1,02 · Rendimento98%');
-    expect(fc.className).toMatch(/text-\[12px\]/);
-    expect(rendimento).toHaveClass('hidden', 'md:table-cell'); // no celular o rendimento já está na linha do FC
-    // nem a tabela nem quem está em volta dela tem largura mínima ou rolagem lateral
-    for (let el: HTMLElement | null = tabela(); el; el = el.parentElement) expect(el.className).not.toMatch(/overflow-x-(auto|scroll)|min-w-\[\d|w-max/);
-  });
-
-  it('categorias: no computador largo, uma lista ao lado com a contagem, que dá para recolher; nas telas menores, uma lista de escolha só (sem a faixa comprida de pílulas)', async () => {
-    const repos = criarRepositoriosLocais(localStorage);
-    await comOModelo(repos);
-    const { u } = await abrirNoAdm('/adm/insumos', repos);
-    await screen.findByRole('table', { name: 'Insumos' });
-    const lista = screen.getByRole('navigation', { name: 'Categorias' });
-    expect(lista.className).not.toMatch(/overflow-x-auto|rounded-full/);
-    expect(lista.closest('aside')).toHaveClass('hidden', 'xl:block', 'xl:sticky');
-    expect(within(lista).getAllByRole('listitem').length).toBeGreaterThan(2);
+    await screen.findByRole('list', { name: 'Insumos' });
+    const navegacao = screen.getByRole('navigation', { name: 'Categorias' });
+    expect(navegacao.className).not.toMatch(/overflow-x-auto|rounded-full/);
+    expect(navegacao.closest('aside')).toHaveClass('hidden', 'xl:block', 'xl:sticky');
+    expect(within(navegacao).getAllByRole('listitem').length).toBeGreaterThan(2);
     expect(categoria(/^Massas Zeta/)).toHaveTextContent('Massas Zeta2');
-    expect(categoria(/^Massas Zeta/).className).not.toMatch(/rounded-full/);
 
-    // recolher e mostrar de novo
     const recolher = screen.getByRole('button', { name: 'Recolher Categorias' });
     expect(recolher).toHaveAttribute('aria-expanded', 'true');
     await u.click(recolher);
@@ -361,7 +335,6 @@ describe('ADM: Insumos (organização da lista)', () => {
     await u.click(screen.getByRole('button', { name: 'Mostrar Categorias' }));
     expect(screen.getByRole('navigation', { name: 'Categorias' })).toBeInTheDocument();
 
-    // a lista de escolha das telas menores: as mesmas categorias, com a contagem, e some no computador largo
     const escolha = screen.getByRole('combobox', { name: 'Categoria' });
     expect(escolha.closest('div.xl\\:hidden')).not.toBeNull();
     const opcoes = within(escolha).getAllByRole('option').map((o) => o.textContent);
@@ -369,8 +342,8 @@ describe('ADM: Insumos (organização da lista)', () => {
     expect(opcoes).toContain('Massas Zeta (2)');
     expect(opcoes).toContain('Bebidas Zeta (1)');
     await u.selectOptions(escolha, 'Massas Zeta (2)');
-    expect(nomesNaTabela()).toEqual(['Espaguete Zeta', 'Penne Zeta']);
-    expect(categoria(/^Massas Zeta/)).toHaveAttribute('aria-pressed', 'true'); // as duas andam juntas
+    expect(nomesNaLista()).toEqual(['Espaguete Zeta', 'Penne Zeta']);
+    expect(categoria(/^Massas Zeta/)).toHaveAttribute('aria-pressed', 'true');
     await u.click(categoria(/^Todas/));
     expect(escolha).toHaveValue('');
   });
@@ -390,7 +363,6 @@ describe('ADM: Insumos (Novo Insumo)', () => {
     const { u } = await abrirNoAdm('/adm/insumos', repos);
     await u.click(await screen.findByRole('button', { name: 'Novo Insumo' }));
     const janela = within(await screen.findByRole('dialog', { name: 'Novo Insumo' }));
-    // os campos antigos saíram da ficha
     for (const antigo of [/Embalagem/, /Peso/, /Mínima/, /Subcategoria/, /Saldo/]) expect(janela.queryByLabelText(antigo)).toBeNull();
     await u.type(janela.getByLabelText('Descrição'), 'Fusilli Zeta');
     await u.selectOptions(janela.getByLabelText('Unidade'), 'kg');
@@ -401,11 +373,10 @@ describe('ADM: Insumos (Novo Insumo)', () => {
 
     expect(await screen.findByRole('status')).toHaveTextContent('Insumo Salvo.');
     expect(screen.queryByRole('dialog')).toBeNull();
-    await buscar(u, 'fusilli');
-    const celulas = within(linhaDe('Fusilli Zeta')).getAllByRole('cell');
-    expect(celulas[0]).toHaveTextContent('Sem Código');
-    expect(celulas[4]).toHaveTextContent('1,02');
-    expect(celulas[6]).toHaveTextContent('Sem Preço');
+    const painel = await abrirItem(u, 'Fusilli Zeta');
+    expect(dado(painel, 'Código')).toHaveTextContent('Sem Código');
+    expect(dado(painel, 'Fator de Correção')).toHaveTextContent('1,02');
+    expect(dado(painel, 'Custo Líquido')).toHaveTextContent('Sem Preço');
     expect(await insumoDe(repos, 'Fusilli Zeta')).toMatchObject({ categoria: 'MASSAS ZETA', unidade: 'kg', fc: 1.02, semPreco: true, precoDefinido: false, quantidadeNaEmbalagem: 1, saldo: 0 });
   });
 
@@ -442,48 +413,25 @@ describe('ADM: Insumos (Novo Insumo)', () => {
   });
 });
 
-describe('ADM: Insumos (janela do item e estoque)', () => {
-  async function abrirItem(u: Usuario, nome: string) {
-    await screen.findByRole('table', { name: 'Insumos' });
-    await buscar(u, nome);
-    await u.click(screen.getByRole('button', { name: `Estoque: ${nome}` }));
-    return within(await screen.findByRole('dialog', { name: nome }));
-  }
-  const dado = (janela: ReturnType<typeof within>, rotulo: string) => janela.getByText(rotulo, { selector: 'dt' }).nextElementSibling;
-
-  it('mostra os campos da tabela só para leitura, a fonte e a data do preço de base e o tipo de embalagem; "Confirmar Este Preço" torna o preço da dona', async () => {
+describe('ADM: Insumos (ficha aberta: preço de base e estoque)', () => {
+  it('mostra a fonte e a data do preço de base; "Confirmar Este Preço" torna o preço da dona', async () => {
     const repos = criarRepositoriosLocais(localStorage);
     await comOModelo(repos);
     await repos.insumos.aplicarPrecosDeBase([{ nome: 'Espaguete Zeta', preco: 6.98, unidade: 'kg', fonte: 'Mercado Zeta', data: '2026-10-10' }]);
     const { u } = await abrirNoAdm('/adm/insumos', repos);
-    let janela = await abrirItem(u, 'Espaguete Zeta');
-    const ficha = within(janela.getByLabelText('Ficha do Insumo'));
-    expect(dado(ficha, 'Código')).toHaveTextContent('MPZT001');
-    expect(dado(ficha, 'Descrição')).toHaveTextContent('Espaguete Zeta');
-    expect(dado(ficha, 'Unidade')).toHaveTextContent('kg');
-    expect(dado(ficha, 'Preço de Compra por Unidade (R$)')).toHaveTextContent('R$ 6,98Preço de Base');
-    expect(dado(ficha, 'Fator de Correção')).toHaveTextContent('1,02');
-    expect(dado(ficha, 'Rendimento (%)')).toHaveTextContent('98%');
-    expect(dado(ficha, 'Custo Líquido')).toHaveTextContent('R$ 7,12');
-    expect(dado(ficha, 'Categoria')).toHaveTextContent('Massas Zeta');
-    expect(janela.getByText('Preço de Base. Fonte: Mercado Zeta. Pesquisa de 10/10/2026.')).toBeInTheDocument();
-    // nenhum campo da ficha é editável aqui; o aviso do estoque começa desligado, sem campo nenhum
-    expect(janela.queryAllByRole('textbox')).toHaveLength(0);
-    expect(janela.getByRole('switch', { name: 'Avisar quando Estiver Acabando' })).toHaveAttribute('aria-checked', 'false');
+    const painel = await abrirItem(u, 'Espaguete Zeta');
+    expect(painel.getByText('Preço de Base. Fonte: Mercado Zeta. Pesquisa de 10/10/2026.')).toBeInTheDocument();
+    expect(painel.getByText(/Categoria:/).closest('p')).toHaveTextContent('Categoria: Massas Zeta');
+    // o aviso do estoque começa desligado, sem campo nenhum
+    expect(painel.getByRole('switch', { name: 'Avisar quando Estiver Acabando' })).toHaveAttribute('aria-checked', 'false');
+    expect(painel.queryByLabelText('Avisar quando Restarem')).toBeNull();
 
-    await u.click(janela.getByRole('button', { name: 'Confirmar Este Preço' }));
-    expect(await janela.findByRole('status')).toHaveTextContent('Preço Confirmado.');
-    expect(janela.queryByRole('button', { name: 'Confirmar Este Preço' })).toBeNull();
+    await u.click(painel.getByRole('button', { name: 'Confirmar Este Preço' }));
+    expect(await painel.findByText('Preço Confirmado.')).toBeInTheDocument();
+    await waitFor(() => expect(painel.queryByRole('button', { name: 'Confirmar Este Preço' })).toBeNull());
     const confirmado = await insumoDe(repos, 'Espaguete Zeta');
     expect(confirmado).toMatchObject({ precoPorEmbalagem: 6.98, precoDefinido: true });
     expect(confirmado).not.toHaveProperty('precoDeBase');
-    await u.keyboard('{Escape}');
-
-    janela = await abrirItem(u, 'Licor Zeta');
-    expect(dado(janela, 'Tipo de Embalagem')).toHaveTextContent('Caixa');
-    expect(dado(janela, 'Categoria')).toHaveTextContent('Bebidas Zeta · Licores');
-    expect(dado(janela, 'Fator de Correção')).toHaveTextContent('Sem FC');
-    expect(dado(janela, 'Preço de Compra por Unidade (R$)')).toHaveTextContent('Sem Preço');
   });
 
   it('o aviso do estoque é opcional e diz "quando restarem X": ligar, digitar, ver a frase e salvar; desligar apaga o aviso; nada mexe no preço nem no saldo', async () => {
@@ -491,15 +439,14 @@ describe('ADM: Insumos (janela do item e estoque)', () => {
     const insumo = await criarInsumo(repos, { nome: 'Glucose Zeta' });
     await lancar(repos, { alvo: 'insumo', alvoId: insumo.id, tipo: 'compra', quantidade: 500 });
     const { u } = await abrirNoAdm('/adm/insumos', repos);
-    const janela = await abrirItem(u, 'Glucose Zeta');
-    const estoque = within(janela.getByRole('region', { name: 'Estoque' }));
+    const painel = await abrirItem(u, 'Glucose Zeta');
+    const estoque = within(painel.getByRole('region', { name: 'Estoque' }));
     expect(estoque.getByText('Normal')).toBeInTheDocument();
     expect(dado(estoque, 'Saldo')).toHaveTextContent('500 g');
     // os controles antigos saíram: nada de "mínimo", nem "ao atingir" ou "ao ficar abaixo"
     expect(estoque.queryByText(/Mínim|Ao Atingir|Ao Ficar Abaixo/)).toBeNull();
     const chave = estoque.getByRole('switch', { name: 'Avisar quando Estiver Acabando' });
     expect(chave).toHaveAttribute('aria-checked', 'false');
-    expect(estoque.queryByLabelText('Avisar quando Restarem')).toBeNull();
 
     await u.click(chave);
     expect(chave).toHaveAttribute('aria-checked', 'true');
@@ -508,23 +455,24 @@ describe('ADM: Insumos (janela do item e estoque)', () => {
     await u.type(estoque.getByLabelText('Avisar quando Restarem'), '500');
     expect(estoque.getByText('Você Será Avisada quando Restarem 500 g.')).toBeInTheDocument();
     await u.click(estoque.getByRole('button', { name: 'Salvar Aviso' }));
-    expect(await estoque.findByRole('status')).toHaveTextContent('Aviso Salvo.');
+    expect(await estoque.findByText('Aviso Salvo.')).toBeInTheDocument();
     await waitFor(() => expect(estoque.getByText('Baixo')).toBeInTheDocument());
     expect(await insumoDe(repos, 'Glucose Zeta')).toMatchObject({ estoqueMinimo: 500, alertaQuando: 'atingir', saldo: 500, precoPorEmbalagem: 20, quantidadeNaEmbalagem: 1000 });
 
     await u.click(chave);
-    expect(await estoque.findByRole('status')).toHaveTextContent('Aviso Desligado.');
+    expect(await estoque.findByText('Aviso Desligado.')).toBeInTheDocument();
     await waitFor(() => expect(estoque.getByText('Normal')).toBeInTheDocument());
     expect(await insumoDe(repos, 'Glucose Zeta')).not.toHaveProperty('estoqueMinimo');
   });
 
-  it('Entrada, Perda e Ajuste mudam o saldo e voltam para a janela do item; o histórico mostra tudo, do mais novo ao mais antigo', async () => {
+  it('Entrada, Perda e Ajuste mudam o saldo e a ficha continua aberta; o histórico aparece ali mesmo, do mais novo ao mais antigo', async () => {
     const repos = criarRepositoriosLocais(localStorage);
     const insumo = await criarInsumo(repos, { nome: 'Glucose Zeta' });
     const { u } = await abrirNoAdm('/adm/insumos', repos);
     await abrirItem(u, 'Glucose Zeta');
-    const doItem = () => within(screen.getByRole('dialog', { name: 'Glucose Zeta' }));
+    const doItem = () => painelDe('Glucose Zeta');
     const saldo = () => dado(doItem(), 'Saldo');
+    expect(await doItem().findByText('Nenhuma Movimentação.')).toBeInTheDocument();
 
     // entrada de 2 kg num insumo guardado em gramas
     await u.click(doItem().getByRole('button', { name: 'Entrada' }));
@@ -535,7 +483,7 @@ describe('ADM: Insumos (janela do item e estoque)', () => {
     await u.selectOptions(janela.getByLabelText('Unidade'), 'kg');
     await u.click(janela.getByRole('button', { name: 'Lançar' }));
     await waitFor(() => expect(saldo()).toHaveTextContent('2.000 g'));
-    expect(doItem().getByRole('status')).toHaveTextContent('Movimentação Lançada.');
+    expect(doItem().getByText('Movimentação Lançada.')).toBeInTheDocument();
     expect(doItem().getByText('Normal')).toBeInTheDocument();
 
     // perda: sem responsável é recusada; maior que o saldo também
@@ -567,11 +515,10 @@ describe('ADM: Insumos (janela do item e estoque)', () => {
     await u.click(janela.getByRole('button', { name: 'Lançar' }));
     await waitFor(() => expect(saldo()).toHaveTextContent('1.500 g'));
 
-    // histórico do item
-    await u.click(doItem().getByRole('button', { name: 'Histórico' }));
-    const historico = within(await screen.findByRole('dialog', { name: 'Histórico: Glucose Zeta' }));
-    const linhas = within(await historico.findByRole('list', { name: 'Movimentações' })).getAllByRole('listitem');
-    expect(linhas).toHaveLength(3);
+    // o histórico do item, dentro da ficha (a página Movimentações saiu do menu)
+    const historico = within(doItem().getByRole('region', { name: 'Histórico' }));
+    await waitFor(() => expect(within(historico.getByRole('list', { name: 'Movimentações' })).getAllByRole('listitem')).toHaveLength(3));
+    const linhas = within(historico.getByRole('list', { name: 'Movimentações' })).getAllByRole('listitem');
     expect(linhas[0]).toHaveTextContent('Ajuste');
     expect(linhas[0]).toHaveTextContent('−300 g');
     expect(linhas[0]).toHaveTextContent('Saldo Depois: 1.500 g');
@@ -590,15 +537,6 @@ describe('ADM: Insumos (janela do item e estoque)', () => {
     expect(await repos.estoque.conferir()).toEqual([]);
   });
 
-  it('histórico vazio avisa que não há movimentação', async () => {
-    const repos = criarRepositoriosLocais(localStorage);
-    await criarInsumo(repos, { nome: 'Glucose Zeta' });
-    const { u } = await abrirNoAdm('/adm/insumos', repos);
-    const janela = await abrirItem(u, 'Glucose Zeta');
-    await u.click(janela.getByRole('button', { name: 'Histórico' }));
-    expect(await within(await screen.findByRole('dialog', { name: 'Histórico: Glucose Zeta' })).findByText('Nenhuma Movimentação.')).toBeInTheDocument();
-  });
-
   it('clicar duas vezes em Lançar lança uma vez só', async () => {
     const repos = criarRepositoriosLocais(localStorage);
     const insumo = await criarInsumo(repos, { nome: 'Glucose Zeta' });
@@ -614,7 +552,7 @@ describe('ADM: Insumos (janela do item e estoque)', () => {
     const janela = within(await screen.findByRole('dialog', { name: 'Entrada: Glucose Zeta' }));
     await u.type(janela.getByLabelText('Quantidade'), '500');
     await u.dblClick(janela.getByRole('button', { name: 'Lançar' }));
-    await screen.findByRole('dialog', { name: 'Glucose Zeta' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(new Set(chaves).size).toBe(1);
     expect(await repos.estoque.movimentacoes({ alvo: 'insumo', alvoId: insumo.id })).toHaveLength(1);
     expect((await repos.insumos.listar()).find((i) => i.id === insumo.id)?.saldo).toBe(500);
@@ -642,20 +580,20 @@ describe('ADM: Insumos (janela do item e estoque)', () => {
     await u.click(janela.getByRole('button', { name: 'Lançar' }));
     expect(await janela.findByRole('alert')).toHaveTextContent('Não Foi Possível Lançar a Movimentação.');
     await u.click(janela.getByRole('button', { name: 'Lançar' }));
-    const doItem = within(await screen.findByRole('dialog', { name: 'Glucose Zeta' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 
     expect(chaves).toHaveLength(2);
     expect(chaves[0]).toBe(chaves[1]);
     expect(await repos.estoque.movimentacoes({ alvo: 'insumo', alvoId: insumo.id })).toHaveLength(1);
     expect((await repos.insumos.listar()).find((i) => i.id === insumo.id)?.saldo).toBe(500);
-    await waitFor(() => expect(dado(doItem, 'Saldo')).toHaveTextContent('500 g'));
+    await waitFor(() => expect(dado(painelDe('Glucose Zeta'), 'Saldo')).toHaveTextContent('500 g'));
 
     // outra janela é outra operação: chave nova
-    await u.click(doItem.getByRole('button', { name: 'Entrada' }));
+    await u.click(painelDe('Glucose Zeta').getByRole('button', { name: 'Entrada' }));
     const outra = within(await screen.findByRole('dialog', { name: 'Entrada: Glucose Zeta' }));
     await u.type(outra.getByLabelText('Quantidade'), '100');
     await u.click(outra.getByRole('button', { name: 'Lançar' }));
-    await screen.findByRole('dialog', { name: 'Glucose Zeta' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(chaves[2]).not.toBe(chaves[0]);
     expect((await repos.insumos.listar()).find((i) => i.id === insumo.id)?.saldo).toBe(600);
   });
