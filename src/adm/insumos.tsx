@@ -1,6 +1,5 @@
-import { ChevronDown, ChevronLeft, ChevronRight, FileSpreadsheet, Info, PanelLeftClose, PanelLeftOpen, Plus, Search } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Info, PanelLeftClose, PanelLeftOpen, Plus, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { Input } from '@/componentes/ui/input';
@@ -102,23 +101,15 @@ export function Insumos() {
       <Cabecalho
         titulo="Insumos"
         acao={
-          <div className="flex flex-wrap gap-2">
-            <Button asChild variant="outline">
-              <Link to="/adm/insumos/importar">
-                <FileSpreadsheet aria-hidden />
-                Importar Planilha
-              </Link>
-            </Button>
-            <Button
-              onClick={() => {
-                setAviso('');
-                setNovo(true);
-              }}
-            >
-              <Plus aria-hidden />
-              Novo Insumo
-            </Button>
-          </div>
+          <Button
+            onClick={() => {
+              setAviso('');
+              setNovo(true);
+            }}
+          >
+            <Plus aria-hidden />
+            Novo Insumo
+          </Button>
         }
       />
       <p role="note" className="mb-3 flex items-center gap-2 text-[12.5px] leading-snug text-muted-foreground">

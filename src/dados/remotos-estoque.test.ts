@@ -118,32 +118,4 @@ describe('repositórios remotos: insumos, estoque, preparos, receitas novas, com
     await repos.compras.adicionarFaltasDaReceita('torta-de-limao-e-merengue', 2);
     expect(await repos.compras.listar()).toEqual(lista);
   });
-
-  it('importação: a prévia não grava; confirmar grava e devolve o relatório', async () => {
-    const { repos, outroNavegador, buscar } = servidor();
-    const linhas = [
-      ['Item', 'Grupo', 'Un', 'Qtd', 'Custo'],
-      ['Açúcar cristal', 'Secos', 'kg', 5, 'R$ 24,50'],
-      ['Manteiga sem sal', 'Laticínios', 'kg', '1', '62,00'],
-      ['Fermento', 'Secos', 'pote', '1', '8'],
-      ['Açúcar Cristal', 'Secos', 'kg', '1', '6'],
-      [null, null, null, null, null],
-    ];
-    const mapa = { colunas: { nome: 0, categoria: 1, unidade: 2, precoPorEmbalagem: 4 }, primeiraLinha: 1 };
-    const versao = await versaoDoServidor('/api', buscar);
-    const previa = await repos.importacao.previa(linhas, mapa);
-    expect(previa).toMatchObject({ criar: 1, atualizar: 1, rejeitar: 2 });
-    expect(previa.linhas.map((l) => [l.linha, l.acao])).toEqual([[2, 'criar'], [3, 'atualizar'], [4, 'rejeitar'], [5, 'rejeitar']]);
-    expect(previa.linhas[3].erros).toEqual(['Nome repetido no arquivo (já está na linha 2).']);
-    expect(await versaoDoServidor('/api', buscar)).toBe(versao);
-
-    const relatorio = await repos.importacao.confirmar(linhas, mapa, [3]);
-    expect(relatorio.criados).toEqual([{ linha: 2, nome: 'Açúcar cristal' }]);
-    expect(relatorio.atualizados).toEqual([{ linha: 3, nome: 'Manteiga sem sal' }]);
-    expect(relatorio.rejeitados.map((r) => r.linha)).toEqual([4, 5]);
-    const precos = await outroNavegador.precos.obter();
-    expect(precos['acucar cristal']).toBe(24.5); // preço por unidade
-    expect(precos['manteiga sem sal']).toBe(62);
-    expect((await outroNavegador.insumos.listar()).filter((i) => i.precoDefinido)).toHaveLength(2);
-  });
 });

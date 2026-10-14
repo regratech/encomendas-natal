@@ -43,7 +43,6 @@ import {
   type PreparoComCusto,
 } from '@/dominio/estoque';
 import { custoDoPreparo, ehReceitaNova, faltasDaReceita, validarReceita, type Cadastro, type FaltaDaReceita } from '@/dominio/fichas';
-import { aplicarImportacao, previaDaImportacao, type Celula, type MapeamentoDeColunas, type PreviaDaImportacao, type RelatorioDaImportacao } from '@/dominio/importacao';
 import {
   aplicarPrecosDeBase,
   registrarItensDaPlanilha,
@@ -219,12 +218,6 @@ export interface Repositorios extends RepositoriosDaCozinha, RepositoriosDeEntre
     movimentacoes(filtro?: { alvo?: AlvoDoEstoque; alvoId?: string }): Promise<Movimentacao[]>;
     lancar(nova: NovaMovimentacao): Promise<Movimentacao>;
     conferir(): Promise<{ alvo: AlvoDoEstoque; alvoId: string; nome: string; saldo: number; pelasMovimentacoes: number }[]>;
-  };
-  /** Importação de insumos por planilha: `previa` não grava nada; `confirmar` grava e devolve o relatório. */
-  importacao: {
-    previa(linhas: Celula[][], mapeamento: MapeamentoDeColunas): Promise<PreviaDaImportacao>;
-    /** `linhasParaAtualizar`: os números das linhas (da prévia) de insumos já existentes que a dona marcou para atualizar. */
-    confirmar(linhas: Celula[][], mapeamento: MapeamentoDeColunas, linhasParaAtualizar?: number[]): Promise<RelatorioDaImportacao>;
   };
   pedidos: {
     listar(): Promise<Pedido[]>; // mais novo primeiro
@@ -739,18 +732,6 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
         return alvos
           .map(({ alvo, x }) => ({ alvo, alvoId: x.id, nome: x.nome, saldo: x.saldo, pelasMovimentacoes: saldoPelasMovimentacoes(todas, alvo, x.id, x.unidade) }))
           .filter((c) => Math.abs(c.saldo - c.pelasMovimentacoes) > 1e-6);
-      },
-    },
-    importacao: {
-      previa: async (linhas, mapeamento) => previaDaImportacao(linhas, mapeamento, insumos()),
-      confirmar: async (linhas, mapeamento, linhasParaAtualizar = []) => {
-        const atuais = insumos();
-        const { insumos: novos, relatorio } = aplicarImportacao(previaDaImportacao(linhas, mapeamento, atuais), atuais, linhasParaAtualizar);
-        if (relatorio.criados.length || relatorio.atualizados.length) {
-          gravar(CHAVES.insumos, novos);
-          gravarLista(verificarEstoqueNaLista(listaDeCompras(), novos));
-        }
-        return relatorio;
       },
     },
     pedidos: {

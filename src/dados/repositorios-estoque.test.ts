@@ -389,35 +389,3 @@ describe('lista de compras com o estoque', () => {
     expect(daPlanilha.find((f) => f.nome === 'Farinha de trigo')).toMatchObject({ unidade: 'kg', saldo: 0, falta: expect.closeTo(0.2, 9) });
   });
 });
-
-describe('importação de insumos', () => {
-  const linhas = [
-    ['Item', 'Grupo', 'Un', 'Qtd', 'Custo'],
-    ['Açúcar cristal', 'Secos', 'kg', '5', 'R$ 24,50'],
-    ['Manteiga sem sal', 'Laticínios', 'kg', '1', '62,00'],
-    ['Fermento', 'Secos', 'pote', '1', '8'],
-  ];
-  const mapa = { colunas: { nome: 0, categoria: 1, unidade: 2, precoPorEmbalagem: 4 }, primeiraLinha: 1 };
-  it('a prévia não grava nada', async () => {
-    const m = memoria();
-    const r = criarRepositoriosLocais(m);
-    const previa = await r.importacao.previa(linhas, mapa);
-    expect(previa.linhas.map((l) => [l.linha, l.acao])).toEqual([[2, 'criar'], [3, 'atualizar'], [4, 'rejeitar']]);
-    expect(m.length).toBe(0);
-    expect(await r.precos.obter()).toEqual({});
-  });
-  it('confirmar cria os novos e só atualiza os existentes marcados; o relatório conta tudo', async () => {
-    const r = criarRepositoriosLocais(memoria());
-    const semMarcar = await r.importacao.confirmar(linhas, mapa);
-    expect([semMarcar.criados.length, semMarcar.atualizados.length, semMarcar.rejeitados.length]).toEqual([1, 0, 2]);
-    expect(await r.precos.obter()).toEqual({ 'acucar cristal': 24.5 }); // o preço é por unidade (a coluna de quantidade não é lida); a manteiga da planilha ficou como estava
-    // importar de novo: o açúcar agora já existe (não duplica); marcando as duas linhas, atualiza as duas
-    const marcadas = await r.importacao.confirmar(linhas, mapa, [2, 3]);
-    expect(marcadas).toMatchObject({ criados: [], atualizados: [{ linha: 2, nome: 'Açúcar cristal' }, { linha: 3, nome: 'Manteiga sem sal' }] });
-    expect(marcadas.rejeitados).toEqual([{ linha: 4, nome: 'Fermento', motivos: ['Unidade desconhecida: "pote" (use g, kg, ml, L ou und).'] }]);
-    const insumos = await r.insumos.listar();
-    expect(insumos.filter((i) => i.nome === 'Açúcar cristal')).toHaveLength(1);
-    expect(insumos.find((i) => i.nome === 'Manteiga sem sal')).toMatchObject({ categoria: 'Laticínios', precoPorEmbalagem: 62, precoDefinido: true });
-    expect((await r.precos.obter())['manteiga sem sal']).toBe(62);
-  });
-});

@@ -4,7 +4,6 @@ import { MENU_DO_ADM, menuDoPerfil } from '@/adm/menu-lateral';
 import { emTitulo } from '@/lib/titulo';
 import * as permissoes from '@/dominio/permissoes';
 import { abrirNoAdm } from '../../testes/estoque';
-import { renderizarApp } from '../../testes/renderizar';
 
 const menu = () => within(screen.getAllByRole('navigation', { name: 'Áreas da Administração' })[0]);
 
@@ -67,11 +66,6 @@ describe('ADM: o que cada perfil vê sai de permissoes.ts (menu e rotas)', () =>
     expect(menu().queryByRole('link', { name: 'Todos os Pedidos' })).toBeNull();
     expect(menu().getByRole('link', { name: 'Entregas' })).toHaveAttribute('aria-current', 'page');
     unmount();
-
-    // a importação é da área Insumos: também fica fechada (a sessão continua aberta)
-    renderizarApp('/adm/insumos/importar');
-    expect(await screen.findByRole('heading', { name: 'Entregas', level: 1 })).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Importar Planilha' })).toBeNull();
   });
 
   it('perfil sem área nenhuma vê o aviso, e nenhuma página', async () => {
