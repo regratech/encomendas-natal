@@ -1,0 +1,2444 @@
+{
+ "rodada": 2,
+ "precos": [
+  {
+   "codigo": "MPCG048",
+   "nome": "Mini Sirio Mussarela Bufala e pesto de rúcula",
+   "unidade": "und",
+   "preco": 1.5,
+   "fonte": "Padaria Paris (Jacareí-SP) - https://www.padariaparis.com/encomendas",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: \"Mini Sanduíches\" para festa da Padaria Paris (Jacareí-SP), R$ 150,00 o cento (recheio não especificado). Não achei mini sanduíche gourmet com preço público em SP capital. Mini sanduíche em pão sírio; recheio de búfala e pesto da casa.",
+   "cotacoes": [
+    {
+     "loja": "Padaria Paris (Jacareí-SP)",
+     "preco": 1.5,
+     "url": "https://www.padariaparis.com/encomendas"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG049",
+   "nome": "Bun De Costelinha Barbecue",
+   "unidade": "und",
+   "preco": 8,
+   "fonte": "Magia dos Sabores (Guarulhos-SP) - https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: \"Mini carne louca\" (mini pão francês com carne desfiada ao molho) da Magia dos Sabores, R$ 8,00 a unidade no cartão (R$ 7,00 no PIX); usado como equivalente de mini pão com carne desfiada.",
+   "cotacoes": [
+    {
+     "loja": "Magia dos Sabores (Guarulhos-SP)",
+     "preco": 8,
+     "url": "https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG050",
+   "nome": "Croque Mounsier Cogumelos 20g",
+   "unidade": "und",
+   "preco": 1.5,
+   "fonte": "Padaria Paris (Jacareí-SP) - https://www.padariaparis.com/encomendas",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: \"Mini Sanduíches\" para festa da Padaria Paris (Jacareí-SP), R$ 150,00 o cento (recheio não especificado). Não achei mini sanduíche gourmet com preço público em SP capital. Mini croque de cogumelos (20 g); o cento de mini sanduíches não declara peso.",
+   "cotacoes": [
+    {
+     "loja": "Padaria Paris (Jacareí-SP)",
+     "preco": 1.5,
+     "url": "https://www.padariaparis.com/encomendas"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG052",
+   "nome": "Mini Burguer Fraldinha",
+   "unidade": "und",
+   "preco": 8,
+   "fonte": "Magia dos Sabores (Guarulhos-SP) - https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: \"Mini hambúrguer (assado) caseiro\" da Magia dos Sabores, R$ 8,00 a unidade no cartão (R$ 7,00 no PIX). Carne da casa é fraldinha; o mini hambúrguer cotado não informa o corte.",
+   "cotacoes": [
+    {
+     "loja": "Magia dos Sabores (Guarulhos-SP)",
+     "preco": 8,
+     "url": "https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG053",
+   "nome": "Coxinha de Cogumelos (VEGAN) 25g",
+   "unidade": "und",
+   "preco": 0.62,
+   "fonte": "Tenda Atacado - https://tendaatacado.com.br/produto/mini-coxinha-select-1kg",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Mini Coxinha Select 1kg a R$ 24,90 (preço cheio; R$ 23,90 a partir de 3 unidades). Convertido pelo peso declarado no nome do item (25 g): R$ 24,90/kg x 25 g. Coxinha industrial de frango; não achei coxinha vegana de cogumelos com preço por peso.",
+   "cotacoes": [
+    {
+     "loja": "Tenda Atacado",
+     "preco": 0.62,
+     "url": "https://tendaatacado.com.br/produto/mini-coxinha-select-1kg"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG054",
+   "nome": "Croquete de Abobora Carne Seca 35g",
+   "unidade": "und",
+   "preco": 3.38,
+   "fonte": "Mambo - https://www.mambo.com.br/mini-bolinho-de-carne-seca-recheado-catupiry-300g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Mini Bolinho de Carne Seca Recheado Catupiry 300g, preço cheio R$ 28,98 (estava em oferta a R$ 17,98; usado o preço cheio). Convertido pelo peso declarado no nome do item (35 g): R$ 96,60/kg x 35 g. Bolinho de carne seca com Catupiry (sem abóbora).",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 3.38,
+     "url": "https://www.mambo.com.br/mini-bolinho-de-carne-seca-recheado-catupiry-300g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG055",
+   "nome": "Kibe com Coalhada (35g)",
+   "unidade": "und",
+   "preco": 0.87,
+   "fonte": "Tenda Atacado - https://tendaatacado.com.br/produto/mini-kibe-select-1kg",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Mini Kibe Select 1kg a R$ 24,90 (preço cheio). Convertido pelo peso declarado no nome do item (35 g): R$ 24,90/kg x 35 g. Kibe industrial sem coalhada.",
+   "cotacoes": [
+    {
+     "loja": "Tenda Atacado",
+     "preco": 0.87,
+     "url": "https://tendaatacado.com.br/produto/mini-kibe-select-1kg"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG057",
+   "nome": "Pão de Queijo de Chia 25-30g",
+   "unidade": "und",
+   "preco": 1.15,
+   "fonte": "Tenda Atacado - https://tendaatacado.com.br/produto/pao-de-queijo-tradicional-forno-de-minas-1kg-4942",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Pão de Queijo Tradicional Forno de Minas 1kg a R$ 41,90 (preço cheio). Convertido pelo peso declarado no nome do item (27.5 g): R$ 41,90/kg x 27.5 g. Peso médio da faixa 25-30 g; pão de queijo tradicional, sem chia.",
+   "cotacoes": [
+    {
+     "loja": "Tenda Atacado",
+     "preco": 1.15,
+     "url": "https://tendaatacado.com.br/produto/pao-de-queijo-tradicional-forno-de-minas-1kg-4942"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG060",
+   "nome": "Bolinho de Arroz",
+   "unidade": "und",
+   "preco": 0.82,
+   "fonte": "Lú Quitutes (WhatsApp 11) - https://luquitutes.com.br/tabela-de-precos/ ; Magia dos Sabores (Guarulhos-SP) - https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: cento de salgados fritos congelados (sem fritar) para festa, sem peso declarado — Lú Quitutes R$ 85,00/cento (congelados: coxinha, kibe, bolinha de queijo, croquete, bolinho de carne) e Magia dos Sabores R$ 78,00/cento sem fritar no cartão (R$ 73,00 no PIX). Média por unidade. Não há bolinho de arroz com contagem declarada (Bolinho de Arroz com Parmesão Repeat 200g a R$ 34,49 no Mambo, sem contagem).",
+   "cotacoes": [
+    {
+     "loja": "Lú Quitutes (WhatsApp 11)",
+     "preco": 0.85,
+     "url": "https://luquitutes.com.br/tabela-de-precos/"
+    },
+    {
+     "loja": "Magia dos Sabores (Guarulhos-SP)",
+     "preco": 0.78,
+     "url": "https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG061",
+   "nome": "Bolinho de 4 Queijos",
+   "unidade": "kg",
+   "preco": 24.9,
+   "fonte": "Tenda Atacado - https://tendaatacado.com.br/produto/mini-bolinha-queijo-select-1kg",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Mini Bolinha de Queijo Select 1kg a R$ 24,90 (preço cheio; R$ 23,90 a partir de 3). Bolinha de queijo industrial (não 4 queijos).",
+   "cotacoes": [
+    {
+     "loja": "Tenda Atacado",
+     "preco": 24.9,
+     "url": "https://tendaatacado.com.br/produto/mini-bolinha-queijo-select-1kg"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG076",
+   "nome": "Mini Empanadita de Frango",
+   "unidade": "und",
+   "preco": 1.55,
+   "fonte": "Magia dos Sabores (Guarulhos-SP) - https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: cento de \"Salgadinhos Assados\" (calzone de frango, trouxinha de calabresa, enroladinhos, esfihas) da Magia dos Sabores, R$ 155,00/cento no cartão (R$ 145,00 no PIX). Sem peso declarado. Mini salgado assado fechado equivalente à empanadita.",
+   "cotacoes": [
+    {
+     "loja": "Magia dos Sabores (Guarulhos-SP)",
+     "preco": 1.55,
+     "url": "https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG077",
+   "nome": "Mini Empanadita de Palmito",
+   "unidade": "und",
+   "preco": 1.55,
+   "fonte": "Magia dos Sabores (Guarulhos-SP) - https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: cento de \"Salgadinhos Assados\" (calzone de frango, trouxinha de calabresa, enroladinhos, esfihas) da Magia dos Sabores, R$ 155,00/cento no cartão (R$ 145,00 no PIX). Sem peso declarado. Mini salgado assado fechado equivalente à empanadita.",
+   "cotacoes": [
+    {
+     "loja": "Magia dos Sabores (Guarulhos-SP)",
+     "preco": 1.55,
+     "url": "https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG082",
+   "nome": "Pão de Queijo Multigrãos Recheado com Catupiry 25-35g",
+   "unidade": "kg",
+   "preco": 65.23,
+   "fonte": "Varanda Frutas - https://www.varanda.com.br/pao-de-queijo-recheado-com-catupiry-original-catupiry-390g-7896353300552/p ; Mambo - https://www.mambo.com.br/pao-de-queijo-recheado-catupiry-390g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Pão de Queijo Recheado com Catupiry Original Catupiry 390g — Varanda R$ 26,90 e Mambo R$ 23,98 (preços cheios), convertidos para kg e feita a média. Pão de queijo comum (não multigrãos) recheado com Catupiry.",
+   "cotacoes": [
+    {
+     "loja": "Varanda Frutas",
+     "preco": 68.97,
+     "url": "https://www.varanda.com.br/pao-de-queijo-recheado-com-catupiry-original-catupiry-390g-7896353300552/p"
+    },
+    {
+     "loja": "Mambo",
+     "preco": 61.49,
+     "url": "https://www.mambo.com.br/pao-de-queijo-recheado-catupiry-390g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG087",
+   "nome": "Mini tostex de peito de peru e mussarela de búfala",
+   "unidade": "und",
+   "preco": 1.5,
+   "fonte": "Padaria Paris (Jacareí-SP) - https://www.padariaparis.com/encomendas",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: \"Mini Sanduíches\" para festa da Padaria Paris (Jacareí-SP), R$ 150,00 o cento (recheio não especificado). Não achei mini sanduíche gourmet com preço público em SP capital.",
+   "cotacoes": [
+    {
+     "loja": "Padaria Paris (Jacareí-SP)",
+     "preco": 1.5,
+     "url": "https://www.padariaparis.com/encomendas"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG094",
+   "nome": "Paninni vegetariano",
+   "unidade": "und",
+   "preco": 1.5,
+   "fonte": "Padaria Paris (Jacareí-SP) - https://www.padariaparis.com/encomendas",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: \"Mini Sanduíches\" para festa da Padaria Paris (Jacareí-SP), R$ 150,00 o cento (recheio não especificado). Não achei mini sanduíche gourmet com preço público em SP capital. Tamanho do panini não informado na lista.",
+   "cotacoes": [
+    {
+     "loja": "Padaria Paris (Jacareí-SP)",
+     "preco": 1.5,
+     "url": "https://www.padariaparis.com/encomendas"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG100",
+   "nome": "Mini croque monsieur presunto e queijo",
+   "unidade": "und",
+   "preco": 1.5,
+   "fonte": "Padaria Paris (Jacareí-SP) - https://www.padariaparis.com/encomendas",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: \"Mini Sanduíches\" para festa da Padaria Paris (Jacareí-SP), R$ 150,00 o cento (recheio não especificado). Não achei mini sanduíche gourmet com preço público em SP capital.",
+   "cotacoes": [
+    {
+     "loja": "Padaria Paris (Jacareí-SP)",
+     "preco": 1.5,
+     "url": "https://www.padariaparis.com/encomendas"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG114",
+   "nome": "Mini empanadita de carne caramelizada",
+   "unidade": "und",
+   "preco": 1.55,
+   "fonte": "Magia dos Sabores (Guarulhos-SP) - https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: cento de \"Salgadinhos Assados\" (calzone de frango, trouxinha de calabresa, enroladinhos, esfihas) da Magia dos Sabores, R$ 155,00/cento no cartão (R$ 145,00 no PIX). Sem peso declarado. Mini salgado assado fechado equivalente à empanadita.",
+   "cotacoes": [
+    {
+     "loja": "Magia dos Sabores (Guarulhos-SP)",
+     "preco": 1.55,
+     "url": "https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG115",
+   "nome": "Mini empanadita de queijo com cebola",
+   "unidade": "und",
+   "preco": 1.55,
+   "fonte": "Magia dos Sabores (Guarulhos-SP) - https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: cento de \"Salgadinhos Assados\" (calzone de frango, trouxinha de calabresa, enroladinhos, esfihas) da Magia dos Sabores, R$ 155,00/cento no cartão (R$ 145,00 no PIX). Sem peso declarado. Mini salgado assado fechado equivalente à empanadita.",
+   "cotacoes": [
+    {
+     "loja": "Magia dos Sabores (Guarulhos-SP)",
+     "preco": 1.55,
+     "url": "https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG116",
+   "nome": "Mini empanadita de queijo",
+   "unidade": "und",
+   "preco": 1.55,
+   "fonte": "Magia dos Sabores (Guarulhos-SP) - https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: cento de \"Salgadinhos Assados\" (calzone de frango, trouxinha de calabresa, enroladinhos, esfihas) da Magia dos Sabores, R$ 155,00/cento no cartão (R$ 145,00 no PIX). Sem peso declarado. Mini salgado assado fechado equivalente à empanadita.",
+   "cotacoes": [
+    {
+     "loja": "Magia dos Sabores (Guarulhos-SP)",
+     "preco": 1.55,
+     "url": "https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG117",
+   "nome": "Mini empanadita de queijo roquefort",
+   "unidade": "und",
+   "preco": 1.55,
+   "fonte": "Magia dos Sabores (Guarulhos-SP) - https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: cento de \"Salgadinhos Assados\" (calzone de frango, trouxinha de calabresa, enroladinhos, esfihas) da Magia dos Sabores, R$ 155,00/cento no cartão (R$ 145,00 no PIX). Sem peso declarado. Mini salgado assado fechado equivalente à empanadita; recheio de roquefort encarece o item da casa.",
+   "cotacoes": [
+    {
+     "loja": "Magia dos Sabores (Guarulhos-SP)",
+     "preco": 1.55,
+     "url": "https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG118",
+   "nome": "Mini empanadita de carne simples",
+   "unidade": "und",
+   "preco": 1.55,
+   "fonte": "Magia dos Sabores (Guarulhos-SP) - https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: cento de \"Salgadinhos Assados\" (calzone de frango, trouxinha de calabresa, enroladinhos, esfihas) da Magia dos Sabores, R$ 155,00/cento no cartão (R$ 145,00 no PIX). Sem peso declarado. Mini salgado assado fechado equivalente à empanadita.",
+   "cotacoes": [
+    {
+     "loja": "Magia dos Sabores (Guarulhos-SP)",
+     "preco": 1.55,
+     "url": "https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG119",
+   "nome": "Mini quiche de ricota com espinafre",
+   "unidade": "und",
+   "preco": 1.53,
+   "fonte": "Magia dos Sabores (Guarulhos-SP) - https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php ; Padaria Paris (Jacareí-SP) - https://www.padariaparis.com/encomendas",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: cento de mini quiches para festa — Magia dos Sabores \"Empadinhas e Quiches\" (quiche de alho-poró, lorraine, tomate seco) R$ 155,00/cento no cartão (R$ 145,00 no PIX) e Padaria Paris \"Mini Quiche\" R$ 150,00/cento. Média por unidade.",
+   "cotacoes": [
+    {
+     "loja": "Magia dos Sabores (Guarulhos-SP)",
+     "preco": 1.55,
+     "url": "https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php"
+    },
+    {
+     "loja": "Padaria Paris (Jacareí-SP)",
+     "preco": 1.5,
+     "url": "https://www.padariaparis.com/encomendas"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG125",
+   "nome": "Panini de rosbife e cebola caramelizada",
+   "unidade": "und",
+   "preco": 1.5,
+   "fonte": "Padaria Paris (Jacareí-SP) - https://www.padariaparis.com/encomendas",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: \"Mini Sanduíches\" para festa da Padaria Paris (Jacareí-SP), R$ 150,00 o cento (recheio não especificado). Não achei mini sanduíche gourmet com preço público em SP capital. Tamanho do panini não informado na lista.",
+   "cotacoes": [
+    {
+     "loja": "Padaria Paris (Jacareí-SP)",
+     "preco": 1.5,
+     "url": "https://www.padariaparis.com/encomendas"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG127",
+   "nome": "Mini Tostex de presunto e queijo",
+   "unidade": "und",
+   "preco": 1.5,
+   "fonte": "Padaria Paris (Jacareí-SP) - https://www.padariaparis.com/encomendas",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: \"Mini Sanduíches\" para festa da Padaria Paris (Jacareí-SP), R$ 150,00 o cento (recheio não especificado). Não achei mini sanduíche gourmet com preço público em SP capital.",
+   "cotacoes": [
+    {
+     "loja": "Padaria Paris (Jacareí-SP)",
+     "preco": 1.5,
+     "url": "https://www.padariaparis.com/encomendas"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG128",
+   "nome": "Mini Esfiha de frango c catupiry",
+   "unidade": "und",
+   "preco": 1.33,
+   "fonte": "Lú Quitutes (WhatsApp 11) - https://luquitutes.com.br/tabela-de-precos/ ; Magia dos Sabores (Guarulhos-SP) - https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: cento de esfihas assadas para festa — Lú Quitutes R$ 110,00/cento e Magia dos Sabores R$ 155,00/cento (cartão; R$ 145,00 PIX). Média por unidade. No varejo, Mini Esfiha Almanara (marca de restaurante) sai bem mais cara: 300g a R$ 76,98 no Mambo, sem contagem.",
+   "cotacoes": [
+    {
+     "loja": "Lú Quitutes (WhatsApp 11)",
+     "preco": 1.1,
+     "url": "https://luquitutes.com.br/tabela-de-precos/"
+    },
+    {
+     "loja": "Magia dos Sabores (Guarulhos-SP)",
+     "preco": 1.55,
+     "url": "https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG129",
+   "nome": "Toast de caponata com pesto vegan",
+   "unidade": "und",
+   "preco": 1.5,
+   "fonte": "Padaria Paris (Jacareí-SP) - https://www.padariaparis.com/encomendas",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: \"Canapés\" para festa da Padaria Paris (Jacareí-SP), R$ 150,00 o cento (recheio não especificado).",
+   "cotacoes": [
+    {
+     "loja": "Padaria Paris (Jacareí-SP)",
+     "preco": 1.5,
+     "url": "https://www.padariaparis.com/encomendas"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG131",
+   "nome": "Toast Aerata de Presunto, Queijo, Tomate e Orégano Mini",
+   "unidade": "und",
+   "preco": 1.5,
+   "fonte": "Padaria Paris (Jacareí-SP) - https://www.padariaparis.com/encomendas",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: \"Mini Sanduíches\" para festa da Padaria Paris (Jacareí-SP), R$ 150,00 o cento (recheio não especificado). Não achei mini sanduíche gourmet com preço público em SP capital.",
+   "cotacoes": [
+    {
+     "loja": "Padaria Paris (Jacareí-SP)",
+     "preco": 1.5,
+     "url": "https://www.padariaparis.com/encomendas"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG136",
+   "nome": "Panini de azeitona",
+   "unidade": "und",
+   "preco": 1.5,
+   "fonte": "Padaria Paris (Jacareí-SP) - https://www.padariaparis.com/encomendas",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: \"Mini Sanduíches\" para festa da Padaria Paris (Jacareí-SP), R$ 150,00 o cento (recheio não especificado). Não achei mini sanduíche gourmet com preço público em SP capital. Tamanho do panini não informado na lista.",
+   "cotacoes": [
+    {
+     "loja": "Padaria Paris (Jacareí-SP)",
+     "preco": 1.5,
+     "url": "https://www.padariaparis.com/encomendas"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG138",
+   "nome": "Mini pão de batata com parmesão",
+   "unidade": "und",
+   "preco": 0.75,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/mini-pao-frances-oba/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Mini Pão Francês Oba, vendido por unidade com peso declarado de 34 g a R$ 21,99/kg = R$ 0,75 a unidade. Não achei mini pão de batata com contagem declarada (Pão Mini de Batata Casa do Pão 280g a R$ 12,99 no Oba, sem contagem).",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 0.75,
+     "url": "https://www.obahortifruti.com.br/mini-pao-frances-oba/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG140",
+   "nome": "Bolinha de 4 queijos (Bendita Filó)",
+   "unidade": "und",
+   "preco": 0.82,
+   "fonte": "Lú Quitutes (WhatsApp 11) - https://luquitutes.com.br/tabela-de-precos/ ; Magia dos Sabores (Guarulhos-SP) - https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: cento de salgados fritos congelados (sem fritar) para festa, sem peso declarado — Lú Quitutes R$ 85,00/cento (congelados: coxinha, kibe, bolinha de queijo, croquete, bolinho de carne) e Magia dos Sabores R$ 78,00/cento sem fritar no cartão (R$ 73,00 no PIX). Média por unidade. Fornecedor Bendita Filó sem preço público.",
+   "cotacoes": [
+    {
+     "loja": "Lú Quitutes (WhatsApp 11)",
+     "preco": 0.85,
+     "url": "https://luquitutes.com.br/tabela-de-precos/"
+    },
+    {
+     "loja": "Magia dos Sabores (Guarulhos-SP)",
+     "preco": 0.78,
+     "url": "https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG142",
+   "nome": "Bagel europa",
+   "unidade": "und",
+   "preco": 1.5,
+   "fonte": "Padaria Paris (Jacareí-SP) - https://www.padariaparis.com/encomendas",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: \"Mini Sanduíches\" para festa da Padaria Paris (Jacareí-SP), R$ 150,00 o cento (recheio não especificado). Não achei mini sanduíche gourmet com preço público em SP capital. Não achei bagel recheado com preço público.",
+   "cotacoes": [
+    {
+     "loja": "Padaria Paris (Jacareí-SP)",
+     "preco": 1.5,
+     "url": "https://www.padariaparis.com/encomendas"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG145",
+   "nome": "Mini Bagel Lemon Pepper com Salame Hamburgues",
+   "unidade": "und",
+   "preco": 1.5,
+   "fonte": "Padaria Paris (Jacareí-SP) - https://www.padariaparis.com/encomendas",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: \"Mini Sanduíches\" para festa da Padaria Paris (Jacareí-SP), R$ 150,00 o cento (recheio não especificado). Não achei mini sanduíche gourmet com preço público em SP capital. Não achei mini bagel com preço público.",
+   "cotacoes": [
+    {
+     "loja": "Padaria Paris (Jacareí-SP)",
+     "preco": 1.5,
+     "url": "https://www.padariaparis.com/encomendas"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG150",
+   "nome": "One Bite Cheeseburguer",
+   "unidade": "und",
+   "preco": 8,
+   "fonte": "Magia dos Sabores (Guarulhos-SP) - https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: \"Mini hambúrguer (assado) caseiro\" da Magia dos Sabores, R$ 8,00 a unidade no cartão (R$ 7,00 no PIX).",
+   "cotacoes": [
+    {
+     "loja": "Magia dos Sabores (Guarulhos-SP)",
+     "preco": 8,
+     "url": "https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG156",
+   "nome": "Baked Potato de Queijos Cremosos Trufados",
+   "unidade": "und",
+   "preco": 1.5,
+   "fonte": "Padaria Paris (Jacareí-SP) - https://www.padariaparis.com/encomendas",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: \"Canapés\" para festa da Padaria Paris (Jacareí-SP), R$ 150,00 o cento (recheio não especificado). Finger food da casa; não achei mini batata recheada com preço público.",
+   "cotacoes": [
+    {
+     "loja": "Padaria Paris (Jacareí-SP)",
+     "preco": 1.5,
+     "url": "https://www.padariaparis.com/encomendas"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG157",
+   "nome": "One Bite Bagel de Salmão Defumado com Dill e Picles de Cebola Roxa",
+   "unidade": "und",
+   "preco": 1.5,
+   "fonte": "Padaria Paris (Jacareí-SP) - https://www.padariaparis.com/encomendas",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: \"Mini Sanduíches\" para festa da Padaria Paris (Jacareí-SP), R$ 150,00 o cento (recheio não especificado). Não achei mini sanduíche gourmet com preço público em SP capital. Recheio de salmão defumado encarece o item da casa.",
+   "cotacoes": [
+    {
+     "loja": "Padaria Paris (Jacareí-SP)",
+     "preco": 1.5,
+     "url": "https://www.padariaparis.com/encomendas"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG158",
+   "nome": "Mini Pizza de Mussarela",
+   "unidade": "und",
+   "preco": 1.55,
+   "fonte": "Magia dos Sabores (Guarulhos-SP) - https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: cento de mini pizzas (calabresa / mussarela) da Magia dos Sabores, R$ 155,00/cento no cartão (R$ 145,00 no PIX). Sem peso declarado.",
+   "cotacoes": [
+    {
+     "loja": "Magia dos Sabores (Guarulhos-SP)",
+     "preco": 1.55,
+     "url": "https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG163",
+   "nome": "Mini-Bagel de parmesão com brie e pesto de tomate",
+   "unidade": "und",
+   "preco": 1.5,
+   "fonte": "Padaria Paris (Jacareí-SP) - https://www.padariaparis.com/encomendas",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: \"Mini Sanduíches\" para festa da Padaria Paris (Jacareí-SP), R$ 150,00 o cento (recheio não especificado). Não achei mini sanduíche gourmet com preço público em SP capital.",
+   "cotacoes": [
+    {
+     "loja": "Padaria Paris (Jacareí-SP)",
+     "preco": 1.5,
+     "url": "https://www.padariaparis.com/encomendas"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG168",
+   "nome": "Mini-Croque Monsieur de Peito de Peru e Queijo",
+   "unidade": "und",
+   "preco": 1.5,
+   "fonte": "Padaria Paris (Jacareí-SP) - https://www.padariaparis.com/encomendas",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: \"Mini Sanduíches\" para festa da Padaria Paris (Jacareí-SP), R$ 150,00 o cento (recheio não especificado). Não achei mini sanduíche gourmet com preço público em SP capital.",
+   "cotacoes": [
+    {
+     "loja": "Padaria Paris (Jacareí-SP)",
+     "preco": 1.5,
+     "url": "https://www.padariaparis.com/encomendas"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG169",
+   "nome": "Bolinho de Feijoada",
+   "unidade": "und",
+   "preco": 0.82,
+   "fonte": "Lú Quitutes (WhatsApp 11) - https://luquitutes.com.br/tabela-de-precos/ ; Magia dos Sabores (Guarulhos-SP) - https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: cento de salgados fritos congelados (sem fritar) para festa, sem peso declarado — Lú Quitutes R$ 85,00/cento (congelados: coxinha, kibe, bolinha de queijo, croquete, bolinho de carne) e Magia dos Sabores R$ 78,00/cento sem fritar no cartão (R$ 73,00 no PIX). Média por unidade.",
+   "cotacoes": [
+    {
+     "loja": "Lú Quitutes (WhatsApp 11)",
+     "preco": 0.85,
+     "url": "https://luquitutes.com.br/tabela-de-precos/"
+    },
+    {
+     "loja": "Magia dos Sabores (Guarulhos-SP)",
+     "preco": 0.78,
+     "url": "https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG170",
+   "nome": "Mini Croissant de Queijo 25g a 35g",
+   "unidade": "und",
+   "preco": 3.83,
+   "fonte": "Mambo - https://www.mambo.com.br/croissant-original-catupiry-180g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Croissant Original Catupiry 180g a R$ 22,98 (preço cheio). Convertido pelo peso declarado no nome do item (30 g): R$ 127,67/kg x 30 g. Peso médio da faixa 25-35 g; croissant recheado com Catupiry.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 3.83,
+     "url": "https://www.mambo.com.br/croissant-original-catupiry-180g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG172",
+   "nome": "Mini Pizza de Calabresa",
+   "unidade": "und",
+   "preco": 1.55,
+   "fonte": "Magia dos Sabores (Guarulhos-SP) - https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: cento de mini pizzas (calabresa / mussarela) da Magia dos Sabores, R$ 155,00/cento no cartão (R$ 145,00 no PIX). Sem peso declarado.",
+   "cotacoes": [
+    {
+     "loja": "Magia dos Sabores (Guarulhos-SP)",
+     "preco": 1.55,
+     "url": "https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG173",
+   "nome": "MIni Pizza de Pepperoni",
+   "unidade": "und",
+   "preco": 1.55,
+   "fonte": "Magia dos Sabores (Guarulhos-SP) - https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: cento de mini pizzas (calabresa / mussarela) da Magia dos Sabores, R$ 155,00/cento no cartão (R$ 145,00 no PIX). Sem peso declarado.",
+   "cotacoes": [
+    {
+     "loja": "Magia dos Sabores (Guarulhos-SP)",
+     "preco": 1.55,
+     "url": "https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG174",
+   "nome": "MIni Pizza de Presunto e Queijo",
+   "unidade": "und",
+   "preco": 1.55,
+   "fonte": "Magia dos Sabores (Guarulhos-SP) - https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: cento de mini pizzas (calabresa / mussarela) da Magia dos Sabores, R$ 155,00/cento no cartão (R$ 145,00 no PIX). Sem peso declarado.",
+   "cotacoes": [
+    {
+     "loja": "Magia dos Sabores (Guarulhos-SP)",
+     "preco": 1.55,
+     "url": "https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG175",
+   "nome": "Nuggets tradional rústico",
+   "unidade": "und",
+   "preco": 0.82,
+   "fonte": "Lú Quitutes (WhatsApp 11) - https://luquitutes.com.br/tabela-de-precos/ ; Magia dos Sabores (Guarulhos-SP) - https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: cento de salgados fritos congelados (sem fritar) para festa, sem peso declarado — Lú Quitutes R$ 85,00/cento (congelados: coxinha, kibe, bolinha de queijo, croquete, bolinho de carne) e Magia dos Sabores R$ 78,00/cento sem fritar no cartão (R$ 73,00 no PIX). Média por unidade. Nuggets de varejo não declaram contagem (Nuggets Sadia 1,5 kg a R$ 48,90 no Tenda = R$ 32,60/kg).",
+   "cotacoes": [
+    {
+     "loja": "Lú Quitutes (WhatsApp 11)",
+     "preco": 0.85,
+     "url": "https://luquitutes.com.br/tabela-de-precos/"
+    },
+    {
+     "loja": "Magia dos Sabores (Guarulhos-SP)",
+     "preco": 0.78,
+     "url": "https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG179",
+   "nome": "Coxinha Espinafre com Ricota, Parmesão e Brócolis 35g",
+   "unidade": "und",
+   "preco": 0.87,
+   "fonte": "Tenda Atacado - https://tendaatacado.com.br/produto/mini-coxinha-select-1kg",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Mini Coxinha Select 1kg a R$ 24,90 (preço cheio). Convertido pelo peso declarado no nome do item (35 g): R$ 24,90/kg x 35 g. Coxinha industrial de frango (recheio diferente).",
+   "cotacoes": [
+    {
+     "loja": "Tenda Atacado",
+     "preco": 0.87,
+     "url": "https://tendaatacado.com.br/produto/mini-coxinha-select-1kg"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG180",
+   "nome": "Bolinho de bobó de camarão",
+   "unidade": "und",
+   "preco": 0.82,
+   "fonte": "Lú Quitutes (WhatsApp 11) - https://luquitutes.com.br/tabela-de-precos/ ; Magia dos Sabores (Guarulhos-SP) - https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: cento de salgados fritos congelados (sem fritar) para festa, sem peso declarado — Lú Quitutes R$ 85,00/cento (congelados: coxinha, kibe, bolinha de queijo, croquete, bolinho de carne) e Magia dos Sabores R$ 78,00/cento sem fritar no cartão (R$ 73,00 no PIX). Média por unidade. Recheio de camarão encarece o item da casa.",
+   "cotacoes": [
+    {
+     "loja": "Lú Quitutes (WhatsApp 11)",
+     "preco": 0.85,
+     "url": "https://luquitutes.com.br/tabela-de-precos/"
+    },
+    {
+     "loja": "Magia dos Sabores (Guarulhos-SP)",
+     "preco": 0.78,
+     "url": "https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG186",
+   "nome": "Mini Empanadita de Alho Poro 35g (Vegetariana)",
+   "unidade": "und",
+   "preco": 3.5,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/empanada-de-cebola-e-queijo-casa-gringa-400-g-com-4-unidades/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Empanada de Cebola e Queijo Casa Gringa 400g com 4 unidades a R$ 39,99 (preço cheio). Convertido pelo peso declarado no nome do item (35 g): R$ 99,98/kg x 35 g. Empanada vegetariana industrial (cebola e queijo).",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 3.5,
+     "url": "https://www.obahortifruti.com.br/empanada-de-cebola-e-queijo-casa-gringa-400-g-com-4-unidades/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG188",
+   "nome": "Mini Folhado de Quatro Queijos",
+   "unidade": "und",
+   "preco": 1.55,
+   "fonte": "Magia dos Sabores (Guarulhos-SP) - https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: cento de \"Salgadinhos de Massa Folhada\" (folhados de queijo mussarela e alecrim, frango com catupiry etc.) da Magia dos Sabores, R$ 155,00/cento no cartão (R$ 145,00 no PIX).",
+   "cotacoes": [
+    {
+     "loja": "Magia dos Sabores (Guarulhos-SP)",
+     "preco": 1.55,
+     "url": "https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG196",
+   "nome": "Mini Quiche de 4 Queijos",
+   "unidade": "und",
+   "preco": 1.53,
+   "fonte": "Magia dos Sabores (Guarulhos-SP) - https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php ; Padaria Paris (Jacareí-SP) - https://www.padariaparis.com/encomendas",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: cento de mini quiches para festa — Magia dos Sabores \"Empadinhas e Quiches\" (quiche de alho-poró, lorraine, tomate seco) R$ 155,00/cento no cartão (R$ 145,00 no PIX) e Padaria Paris \"Mini Quiche\" R$ 150,00/cento. Média por unidade.",
+   "cotacoes": [
+    {
+     "loja": "Magia dos Sabores (Guarulhos-SP)",
+     "preco": 1.55,
+     "url": "https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php"
+    },
+    {
+     "loja": "Padaria Paris (Jacareí-SP)",
+     "preco": 1.5,
+     "url": "https://www.padariaparis.com/encomendas"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG197",
+   "nome": "Dadinho de Tapioca Vegano",
+   "unidade": "und",
+   "preco": 0.82,
+   "fonte": "Lú Quitutes (WhatsApp 11) - https://luquitutes.com.br/tabela-de-precos/ ; Magia dos Sabores (Guarulhos-SP) - https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: cento de salgados fritos congelados (sem fritar) para festa, sem peso declarado — Lú Quitutes R$ 85,00/cento (congelados: coxinha, kibe, bolinha de queijo, croquete, bolinho de carne) e Magia dos Sabores R$ 78,00/cento sem fritar no cartão (R$ 73,00 no PIX). Média por unidade. Dadinho de tapioca de varejo não declara contagem (Haru's 300g, preço cheio R$ 21,98 no Mambo).",
+   "cotacoes": [
+    {
+     "loja": "Lú Quitutes (WhatsApp 11)",
+     "preco": 0.85,
+     "url": "https://luquitutes.com.br/tabela-de-precos/"
+    },
+    {
+     "loja": "Magia dos Sabores (Guarulhos-SP)",
+     "preco": 0.78,
+     "url": "https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG200",
+   "nome": "Mini Tostex de Mussarela de Búfala",
+   "unidade": "und",
+   "preco": 1.5,
+   "fonte": "Padaria Paris (Jacareí-SP) - https://www.padariaparis.com/encomendas",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: \"Mini Sanduíches\" para festa da Padaria Paris (Jacareí-SP), R$ 150,00 o cento (recheio não especificado). Não achei mini sanduíche gourmet com preço público em SP capital.",
+   "cotacoes": [
+    {
+     "loja": "Padaria Paris (Jacareí-SP)",
+     "preco": 1.5,
+     "url": "https://www.padariaparis.com/encomendas"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG201",
+   "nome": "Mini Quiche de Cebola Caramelizada (Gluten Free / Veg)",
+   "unidade": "und",
+   "preco": 1.3,
+   "fonte": "Paixão Vegan (Rio de Janeiro) - https://www.paixaovegan.com.br/product-page/cento-salgados-assados",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: \"Cento de Salgados Assados\" veganos da Paixão Vegan (mini quiche de alho-poró, mini empadas de palmito e de chuchu, enroladinho, mini pastel de cogumelo), R$ 130,00 o cento, entregue pré-assado e congelado. Loja do Rio de Janeiro (não achei salgaderia vegana de SP com preço público).",
+   "cotacoes": [
+    {
+     "loja": "Paixão Vegan (Rio de Janeiro)",
+     "preco": 1.3,
+     "url": "https://www.paixaovegan.com.br/product-page/cento-salgados-assados"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG210",
+   "nome": "Mini Pão de Batata com catupiry",
+   "unidade": "kg",
+   "preco": 126.38,
+   "fonte": "Mambo - https://www.mambo.com.br/pao-de-batata-casa-victoriana-170g/p ; Oba Hortifruti - https://www.obahortifruti.com.br/pao-de-batata-casa-victoriana-170-g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Pão de Batata Artesanal Casa Victoriana 170g — Mambo preço cheio R$ 20,98 (estava em oferta a R$ 14,98) e Oba R$ 21,99, convertidos para kg e feita a média. Pão de batata sem recheio de catupiry.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 123.41,
+     "url": "https://www.mambo.com.br/pao-de-batata-casa-victoriana-170g/p"
+    },
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 129.35,
+     "url": "https://www.obahortifruti.com.br/pao-de-batata-casa-victoriana-170-g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG216",
+   "nome": "Mini Profiterole de Siri com Leite de Coco",
+   "unidade": "und",
+   "preco": 1.5,
+   "fonte": "Padaria Paris (Jacareí-SP) - https://www.padariaparis.com/encomendas",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: \"Canapés\" para festa da Padaria Paris (Jacareí-SP), R$ 150,00 o cento (recheio não especificado). Não achei profiterole salgado com preço público; recheio de siri encarece o item da casa.",
+   "cotacoes": [
+    {
+     "loja": "Padaria Paris (Jacareí-SP)",
+     "preco": 1.5,
+     "url": "https://www.padariaparis.com/encomendas"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG217",
+   "nome": "Mini Quiche de Tomate Seco",
+   "unidade": "und",
+   "preco": 1.53,
+   "fonte": "Magia dos Sabores (Guarulhos-SP) - https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php ; Padaria Paris (Jacareí-SP) - https://www.padariaparis.com/encomendas",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: cento de mini quiches para festa — Magia dos Sabores \"Empadinhas e Quiches\" (quiche de alho-poró, lorraine, tomate seco) R$ 155,00/cento no cartão (R$ 145,00 no PIX) e Padaria Paris \"Mini Quiche\" R$ 150,00/cento. Média por unidade. A Magia dos Sabores lista exatamente \"Quiche de tomate seco\".",
+   "cotacoes": [
+    {
+     "loja": "Magia dos Sabores (Guarulhos-SP)",
+     "preco": 1.55,
+     "url": "https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php"
+    },
+    {
+     "loja": "Padaria Paris (Jacareí-SP)",
+     "preco": 1.5,
+     "url": "https://www.padariaparis.com/encomendas"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG220",
+   "nome": "Mini Sanduíche Egg Bacon",
+   "unidade": "und",
+   "preco": 1.5,
+   "fonte": "Padaria Paris (Jacareí-SP) - https://www.padariaparis.com/encomendas",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: \"Mini Sanduíches\" para festa da Padaria Paris (Jacareí-SP), R$ 150,00 o cento (recheio não especificado). Não achei mini sanduíche gourmet com preço público em SP capital.",
+   "cotacoes": [
+    {
+     "loja": "Padaria Paris (Jacareí-SP)",
+     "preco": 1.5,
+     "url": "https://www.padariaparis.com/encomendas"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG236",
+   "nome": "Mini Profiterole de Pato Confit",
+   "unidade": "und",
+   "preco": 1.5,
+   "fonte": "Padaria Paris (Jacareí-SP) - https://www.padariaparis.com/encomendas",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: \"Canapés\" para festa da Padaria Paris (Jacareí-SP), R$ 150,00 o cento (recheio não especificado). Não achei profiterole salgado com preço público; recheio de pato encarece o item da casa.",
+   "cotacoes": [
+    {
+     "loja": "Padaria Paris (Jacareí-SP)",
+     "preco": 1.5,
+     "url": "https://www.padariaparis.com/encomendas"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG243",
+   "nome": "Empanadita de Calabresa com Mussarela",
+   "unidade": "und",
+   "preco": 1.55,
+   "fonte": "Magia dos Sabores (Guarulhos-SP) - https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: cento de \"Salgadinhos Assados\" (calzone de frango, trouxinha de calabresa, enroladinhos, esfihas) da Magia dos Sabores, R$ 155,00/cento no cartão (R$ 145,00 no PIX). Sem peso declarado. Inclui trouxinha de calabresa; tamanho da empanadita não informado.",
+   "cotacoes": [
+    {
+     "loja": "Magia dos Sabores (Guarulhos-SP)",
+     "preco": 1.55,
+     "url": "https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG244",
+   "nome": "Quiche Vegana de Alho Poró",
+   "unidade": "und",
+   "preco": 43.98,
+   "fonte": "Mambo - https://www.mambo.com.br/torta-de-palmito-vegana-momento-mambo-550g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Torta de Palmito Vegana Momento Mambo 550g a R$ 43,98 (preço cheio), por unidade. Tamanho da quiche da lista não informado; não achei quiche vegana inteira com preço público.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 43.98,
+     "url": "https://www.mambo.com.br/torta-de-palmito-vegana-momento-mambo-550g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG026",
+   "nome": "Tortelli de Brie",
+   "unidade": "kg",
+   "preco": 99.98,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/ravioli-de-4-queijos-art-sabor-500-g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Ravioli de 4 Queijos Art Sabor 500g a R$ 49,99 (preço cheio), massa fresca recheada de marca de varejo. Não achei massa recheada de brie à venda; usado recheio de queijos.",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 99.98,
+     "url": "https://www.obahortifruti.com.br/ravioli-de-4-queijos-art-sabor-500-g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG027",
+   "nome": "Tortelli de Burrata Verde",
+   "unidade": "kg",
+   "preco": 191.96,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/girasoli-com-burrata-tomate--molho-de-manjericao-oba-bem-querer-250-g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Girasoli com Burrata e Tomate ao Molho de Manjericão Oba Bem Querer 250g a R$ 47,99 (preço cheio); massa fresca recheada de burrata (a embalagem inclui molho). Massa comum (não verde).",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 191.96,
+     "url": "https://www.obahortifruti.com.br/girasoli-com-burrata-tomate--molho-de-manjericao-oba-bem-querer-250-g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG029",
+   "nome": "Agnolotti de Brie",
+   "unidade": "kg",
+   "preco": 99.98,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/ravioli-de-4-queijos-art-sabor-500-g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Ravioli de 4 Queijos Art Sabor 500g a R$ 49,99 (preço cheio), massa fresca recheada de marca de varejo. Não achei massa recheada de brie à venda; usado recheio de queijos.",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 99.98,
+     "url": "https://www.obahortifruti.com.br/ravioli-de-4-queijos-art-sabor-500-g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG034",
+   "nome": "Tortelli de Burrata",
+   "unidade": "kg",
+   "preco": 191.96,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/girasoli-com-burrata-tomate--molho-de-manjericao-oba-bem-querer-250-g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Girasoli com Burrata e Tomate ao Molho de Manjericão Oba Bem Querer 250g a R$ 47,99 (preço cheio); massa fresca recheada de burrata (a embalagem inclui molho).",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 191.96,
+     "url": "https://www.obahortifruti.com.br/girasoli-com-burrata-tomate--molho-de-manjericao-oba-bem-querer-250-g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG036",
+   "nome": "Sorrentini Carbonara",
+   "unidade": "kg",
+   "preco": 159.96,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/tortellini-massa-italiana-al-prosciutto-di-parma-bertagni-250g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Tortellini Italiano com Presunto de Parma Bertagni 250g a R$ 39,99 (preço cheio); recheio de presunto e queijo como equivalente ao carbonara.",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 159.96,
+     "url": "https://www.obahortifruti.com.br/tortellini-massa-italiana-al-prosciutto-di-parma-bertagni-250g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG036",
+   "nome": "Sorrentini Linguiça Defumada",
+   "unidade": "kg",
+   "preco": 140.96,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/ravioli-massa-italiana-com-carne-rana-250-g/p ; Mambo - https://www.mambo.com.br/ravioli-classici-carne-giovanni-rana-250g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Ravioli de Carne Giovanni Rana 250g — Oba R$ 29,99 e Mambo R$ 40,49 (preços cheios), convertidos para kg e feita a média. Recheio de carne (não linguiça defumada).",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 119.96,
+     "url": "https://www.obahortifruti.com.br/ravioli-massa-italiana-com-carne-rana-250-g/p"
+    },
+    {
+     "loja": "Mambo",
+     "preco": 161.96,
+     "url": "https://www.mambo.com.br/ravioli-classici-carne-giovanni-rana-250g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG086",
+   "nome": "Mini agnolotti creme de mussarela opção 2 (Gomama)",
+   "unidade": "kg",
+   "preco": 99.98,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/ravioli-de-mucarela-art-sabor-500g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Ravioli de Muçarela Art Sabor 500g a R$ 49,99 (preço cheio). Fornecedor Gomama sem preço público.",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 99.98,
+     "url": "https://www.obahortifruti.com.br/ravioli-de-mucarela-art-sabor-500g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG091",
+   "nome": "Mini Agnolotti de Creme de Mussarela",
+   "unidade": "kg",
+   "preco": 99.98,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/ravioli-de-mucarela-art-sabor-500g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Ravioli de Muçarela Art Sabor 500g a R$ 49,99 (preço cheio).",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 99.98,
+     "url": "https://www.obahortifruti.com.br/ravioli-de-mucarela-art-sabor-500g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG092",
+   "nome": "Mini agnolotti de queijo brie",
+   "unidade": "kg",
+   "preco": 99.98,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/ravioli-de-4-queijos-art-sabor-500-g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Ravioli de 4 Queijos Art Sabor 500g a R$ 49,99 (preço cheio), massa fresca recheada de marca de varejo. Não achei massa recheada de brie à venda; usado recheio de queijos.",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 99.98,
+     "url": "https://www.obahortifruti.com.br/ravioli-de-4-queijos-art-sabor-500-g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG101",
+   "nome": "Mini panzotti verde de mussarela de búfala",
+   "unidade": "kg",
+   "preco": 109.98,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/ravioli-de-mucarela-de-bufala-art-sabor-500-g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Ravioli de Muçarela de Búfala Art Sabor 500g a R$ 54,99 (preço cheio). Massa comum (não verde).",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 109.98,
+     "url": "https://www.obahortifruti.com.br/ravioli-de-mucarela-de-bufala-art-sabor-500-g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG104",
+   "nome": "Mini sorrentini de queijo brie",
+   "unidade": "kg",
+   "preco": 99.98,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/ravioli-de-4-queijos-art-sabor-500-g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Ravioli de 4 Queijos Art Sabor 500g a R$ 49,99 (preço cheio), massa fresca recheada de marca de varejo. Não achei massa recheada de brie à venda; usado recheio de queijos.",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 99.98,
+     "url": "https://www.obahortifruti.com.br/ravioli-de-4-queijos-art-sabor-500-g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG105",
+   "nome": "Mini sorrentini de ricota com espinafre",
+   "unidade": "kg",
+   "preco": 119.98,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/ravioli-de-ricota-com-espinafre-oba-bem-querer-500-g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Ravioli de Ricota com Espinafre Oba Bem Querer 500g, preço cheio R$ 59,99 (estava em oferta a R$ 39,99; usado o preço cheio). Mesmo recheio; formato ravioli.",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 119.98,
+     "url": "https://www.obahortifruti.com.br/ravioli-de-ricota-com-espinafre-oba-bem-querer-500-g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG106",
+   "nome": "Mini tortelli de queijo burrata c/ limão siciliano",
+   "unidade": "kg",
+   "preco": 191.96,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/girasoli-com-burrata-tomate--molho-de-manjericao-oba-bem-querer-250-g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Girasoli com Burrata e Tomate ao Molho de Manjericão Oba Bem Querer 250g a R$ 47,99 (preço cheio); massa fresca recheada de burrata (a embalagem inclui molho). Sem limão siciliano.",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 191.96,
+     "url": "https://www.obahortifruti.com.br/girasoli-com-burrata-tomate--molho-de-manjericao-oba-bem-querer-250-g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG109",
+   "nome": "Mini Panzotti de Quatro Queijos",
+   "unidade": "kg",
+   "preco": 99.98,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/ravioli-de-4-queijos-art-sabor-500-g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Ravioli de 4 Queijos Art Sabor 500g a R$ 49,99 (preço cheio), massa fresca recheada de marca de varejo. Mesmo recheio; formato ravioli.",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 99.98,
+     "url": "https://www.obahortifruti.com.br/ravioli-de-4-queijos-art-sabor-500-g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG112",
+   "nome": "Mini Sorrentini de burrata com limão",
+   "unidade": "kg",
+   "preco": 191.96,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/girasoli-com-burrata-tomate--molho-de-manjericao-oba-bem-querer-250-g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Girasoli com Burrata e Tomate ao Molho de Manjericão Oba Bem Querer 250g a R$ 47,99 (preço cheio); massa fresca recheada de burrata (a embalagem inclui molho). Sem limão.",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 191.96,
+     "url": "https://www.obahortifruti.com.br/girasoli-com-burrata-tomate--molho-de-manjericao-oba-bem-querer-250-g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG133",
+   "nome": "Agnolotti de Mussarela de Búfala",
+   "unidade": "kg",
+   "preco": 109.98,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/ravioli-de-mucarela-de-bufala-art-sabor-500-g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Ravioli de Muçarela de Búfala Art Sabor 500g a R$ 54,99 (preço cheio).",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 109.98,
+     "url": "https://www.obahortifruti.com.br/ravioli-de-mucarela-de-bufala-art-sabor-500-g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG148",
+   "nome": "Mini Florete de Brie com Laranja Caramelizada (massa fresca)",
+   "unidade": "kg",
+   "preco": 99.98,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/ravioli-de-4-queijos-art-sabor-500-g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Ravioli de 4 Queijos Art Sabor 500g a R$ 49,99 (preço cheio), massa fresca recheada de marca de varejo. Não achei massa recheada de brie/laranja à venda; usado recheio de queijos.",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 99.98,
+     "url": "https://www.obahortifruti.com.br/ravioli-de-4-queijos-art-sabor-500-g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG152",
+   "nome": "Torta de Frango com Cream Cheese 1,6 KG Biscoito Fino",
+   "unidade": "und",
+   "preco": 129.43,
+   "fonte": "Mambo - https://www.mambo.com.br/torta-de-frango-com-requeijao-momento-mambo-550g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Torta de Frango com Requeijão Momento Mambo 550g a R$ 44,49 (preço cheio) = R$ 80,89/kg, convertida pelo peso declarado no nome (1,6 kg). Fornecedor Biscoito Fino sem preço público.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 129.43,
+     "url": "https://www.mambo.com.br/torta-de-frango-com-requeijao-momento-mambo-550g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG154",
+   "nome": "Mini sorrentini de pecorino",
+   "unidade": "kg",
+   "preco": 159.96,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/mezzaluna-parmeggiano-reggiano-bertagni-250-g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Mezzelune Italiana de Parmigiano Reggiano Bertagni 250g a R$ 39,99 (preço cheio); recheio de queijo curado como equivalente ao pecorino.",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 159.96,
+     "url": "https://www.obahortifruti.com.br/mezzaluna-parmeggiano-reggiano-bertagni-250-g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG155",
+   "nome": "Mini sorrentini de abóbora",
+   "unidade": "kg",
+   "preco": 119.98,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/massa-fresca-grandi-girasoli-de-abobora-e-queijo-oba-bem-querer-500g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Massa Fresca Grandi Girasoli de Abóbora e Queijo Oba Bem Querer 500g, preço cheio R$ 59,99 (estava em oferta a R$ 39,99; usado o preço cheio).",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 119.98,
+     "url": "https://www.obahortifruti.com.br/massa-fresca-grandi-girasoli-de-abobora-e-queijo-oba-bem-querer-500g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG162",
+   "nome": "Panzotti de abóbora com ricota defumada",
+   "unidade": "kg",
+   "preco": 119.98,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/massa-fresca-grandi-girasoli-de-abobora-e-queijo-oba-bem-querer-500g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Massa Fresca Grandi Girasoli de Abóbora e Queijo Oba Bem Querer 500g, preço cheio R$ 59,99 (estava em oferta a R$ 39,99; usado o preço cheio). Abóbora com queijo (sem ricota defumada).",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 119.98,
+     "url": "https://www.obahortifruti.com.br/massa-fresca-grandi-girasoli-de-abobora-e-queijo-oba-bem-querer-500g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG166",
+   "nome": "Panzotti de Ricota Defumada",
+   "unidade": "kg",
+   "preco": 119.98,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/ravioli-de-ricota-com-espinafre-oba-bem-querer-500-g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Ravioli de Ricota com Espinafre Oba Bem Querer 500g, preço cheio R$ 59,99 (estava em oferta a R$ 39,99; usado o preço cheio). Ricota com espinafre (não defumada).",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 119.98,
+     "url": "https://www.obahortifruti.com.br/ravioli-de-ricota-com-espinafre-oba-bem-querer-500-g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG184",
+   "nome": "Panzotti Verde de Quatro Queijos",
+   "unidade": "kg",
+   "preco": 179.95,
+   "fonte": "Mambo - https://www.mambo.com.br/capeletti-verdi-quatro-queijos-momento-mambo-400g-1/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Capeletti Verdi Quatro Queijos Momento Mambo 400g, preço cheio R$ 71,98 (estava em oferta a R$ 49,98; usado o preço cheio). Massa verde de 4 queijos, formato capeletti.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 179.95,
+     "url": "https://www.mambo.com.br/capeletti-verdi-quatro-queijos-momento-mambo-400g-1/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG187",
+   "nome": "Agnolotti de Ricota",
+   "unidade": "kg",
+   "preco": 119.98,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/ravioli-de-ricota-com-espinafre-oba-bem-querer-500-g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Ravioli de Ricota com Espinafre Oba Bem Querer 500g, preço cheio R$ 59,99 (estava em oferta a R$ 39,99; usado o preço cheio). Ricota com espinafre.",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 119.98,
+     "url": "https://www.obahortifruti.com.br/ravioli-de-ricota-com-espinafre-oba-bem-querer-500-g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG199",
+   "nome": "Agnolotti de Brie com Laranja Caramelizada",
+   "unidade": "und",
+   "preco": 49.99,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/ravioli-de-4-queijos-art-sabor-500-g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Ravioli de 4 Queijos Art Sabor 500g a R$ 49,99 (preço cheio), preço do pacote. A unidade da lista é \"und\" sem peso; considerado 1 pacote de 500 g. Não achei massa recheada de brie/laranja à venda. Por kg: R$ 99,98.",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 49.99,
+     "url": "https://www.obahortifruti.com.br/ravioli-de-4-queijos-art-sabor-500-g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG205",
+   "nome": "Tortelli de Brie com Laranja Caramelizada",
+   "unidade": "kg",
+   "preco": 99.98,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/ravioli-de-4-queijos-art-sabor-500-g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Ravioli de 4 Queijos Art Sabor 500g a R$ 49,99 (preço cheio), massa fresca recheada de marca de varejo. Não achei massa recheada de brie/laranja à venda; usado recheio de queijos.",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 99.98,
+     "url": "https://www.obahortifruti.com.br/ravioli-de-4-queijos-art-sabor-500-g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG208",
+   "nome": "Agnolotti de Abóbora",
+   "unidade": "kg",
+   "preco": 119.98,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/massa-fresca-grandi-girasoli-de-abobora-e-queijo-oba-bem-querer-500g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Massa Fresca Grandi Girasoli de Abóbora e Queijo Oba Bem Querer 500g, preço cheio R$ 59,99 (estava em oferta a R$ 39,99; usado o preço cheio).",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 119.98,
+     "url": "https://www.obahortifruti.com.br/massa-fresca-grandi-girasoli-de-abobora-e-queijo-oba-bem-querer-500g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG211",
+   "nome": "Panzotti 3 Queijos",
+   "unidade": "kg",
+   "preco": 99.98,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/ravioli-de-4-queijos-art-sabor-500-g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Ravioli de 4 Queijos Art Sabor 500g a R$ 49,99 (preço cheio), massa fresca recheada de marca de varejo. Recheio de 4 queijos.",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 99.98,
+     "url": "https://www.obahortifruti.com.br/ravioli-de-4-queijos-art-sabor-500-g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG214",
+   "nome": "Sorrentini de 3 Queijos",
+   "unidade": "kg",
+   "preco": 99.98,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/ravioli-de-4-queijos-art-sabor-500-g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Ravioli de 4 Queijos Art Sabor 500g a R$ 49,99 (preço cheio), massa fresca recheada de marca de varejo. Recheio de 4 queijos.",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 99.98,
+     "url": "https://www.obahortifruti.com.br/ravioli-de-4-queijos-art-sabor-500-g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG225",
+   "nome": "Sorrentini de Abóbora",
+   "unidade": "kg",
+   "preco": 119.98,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/massa-fresca-grandi-girasoli-de-abobora-e-queijo-oba-bem-querer-500g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Massa Fresca Grandi Girasoli de Abóbora e Queijo Oba Bem Querer 500g, preço cheio R$ 59,99 (estava em oferta a R$ 39,99; usado o preço cheio).",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 119.98,
+     "url": "https://www.obahortifruti.com.br/massa-fresca-grandi-girasoli-de-abobora-e-queijo-oba-bem-querer-500g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG235",
+   "nome": "Mini Florete de Brie com Laranja Caramelizada (VERDE)",
+   "unidade": "kg",
+   "preco": 99.98,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/ravioli-de-4-queijos-art-sabor-500-g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Ravioli de 4 Queijos Art Sabor 500g a R$ 49,99 (preço cheio), massa fresca recheada de marca de varejo. Massa comum (não verde); não achei massa recheada de brie/laranja à venda.",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 99.98,
+     "url": "https://www.obahortifruti.com.br/ravioli-de-4-queijos-art-sabor-500-g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG245",
+   "nome": "Panzotti de Abóbora",
+   "unidade": "kg",
+   "preco": 119.98,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/massa-fresca-grandi-girasoli-de-abobora-e-queijo-oba-bem-querer-500g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Massa Fresca Grandi Girasoli de Abóbora e Queijo Oba Bem Querer 500g, preço cheio R$ 59,99 (estava em oferta a R$ 39,99; usado o preço cheio).",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 119.98,
+     "url": "https://www.obahortifruti.com.br/massa-fresca-grandi-girasoli-de-abobora-e-queijo-oba-bem-querer-500g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG246",
+   "nome": "Tortelli de Abóbora",
+   "unidade": "kg",
+   "preco": 119.98,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/massa-fresca-grandi-girasoli-de-abobora-e-queijo-oba-bem-querer-500g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Massa Fresca Grandi Girasoli de Abóbora e Queijo Oba Bem Querer 500g, preço cheio R$ 59,99 (estava em oferta a R$ 39,99; usado o preço cheio).",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 119.98,
+     "url": "https://www.obahortifruti.com.br/massa-fresca-grandi-girasoli-de-abobora-e-queijo-oba-bem-querer-500g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG247",
+   "nome": "Mini Agnolotti de Mussarela de Búfala",
+   "unidade": "kg",
+   "preco": 109.98,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/ravioli-de-mucarela-de-bufala-art-sabor-500-g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Ravioli de Muçarela de Búfala Art Sabor 500g a R$ 54,99 (preço cheio).",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 109.98,
+     "url": "https://www.obahortifruti.com.br/ravioli-de-mucarela-de-bufala-art-sabor-500-g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG248",
+   "nome": "Agnolotti Verde de Burrata",
+   "unidade": "kg",
+   "preco": 191.96,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/girasoli-com-burrata-tomate--molho-de-manjericao-oba-bem-querer-250-g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Girasoli com Burrata e Tomate ao Molho de Manjericão Oba Bem Querer 250g a R$ 47,99 (preço cheio); massa fresca recheada de burrata (a embalagem inclui molho). Massa comum (não verde).",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 191.96,
+     "url": "https://www.obahortifruti.com.br/girasoli-com-burrata-tomate--molho-de-manjericao-oba-bem-querer-250-g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMAC004",
+   "nome": "Massa de Panqueca",
+   "unidade": "kg",
+   "preco": 89.84,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/mix-de-panqueca-hungry-jack-907-g/p ; Mambo - https://www.mambo.com.br/mistura-para-panqueca-original-hungry-jack-907g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Mistura para Panquecas e Waffles Original Hungry Jack 907g — Oba R$ 76,99 e Mambo R$ 85,98 (preços cheios), convertidos para kg e feita a média. É mistura em pó (rende mais que 1 kg de massa pronta); não achei massa pronta à venda.",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 84.88,
+     "url": "https://www.obahortifruti.com.br/mix-de-panqueca-hungry-jack-907-g/p"
+    },
+    {
+     "loja": "Mambo",
+     "preco": 94.8,
+     "url": "https://www.mambo.com.br/mistura-para-panqueca-original-hungry-jack-907g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SCMS002",
+   "nome": "Massa de Crepe",
+   "unidade": "kg",
+   "preco": 89.84,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/mix-de-panqueca-hungry-jack-907-g/p ; Mambo - https://www.mambo.com.br/mistura-para-panqueca-original-hungry-jack-907g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Mistura para Panquecas e Waffles Original Hungry Jack 907g — Oba R$ 76,99 e Mambo R$ 85,98 (preços cheios), convertidos para kg e feita a média. É mistura em pó (rende mais que 1 kg de massa pronta); não achei massa pronta à venda. Mistura de panqueca usada também para crepe; não achei mistura específica de crepe.",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 84.88,
+     "url": "https://www.obahortifruti.com.br/mix-de-panqueca-hungry-jack-907-g/p"
+    },
+    {
+     "loja": "Mambo",
+     "preco": 94.8,
+     "url": "https://www.mambo.com.br/mistura-para-panqueca-original-hungry-jack-907g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG229",
+   "nome": "Inulina",
+   "unidade": "kg",
+   "preco": 147.96,
+   "fonte": "Zona Cerealista - https://zonacerealista.com.br/products/inulina-de-chicoria-em-po-granel-250g",
+   "data": "2026-10-14",
+   "confianca": "alta",
+   "observacao": "Produto cotado: Inulina de Chicória em Pó (Granel 250g) a R$ 36,99 (preço cheio; estava em oferta a R$ 31,39).",
+   "cotacoes": [
+    {
+     "loja": "Zona Cerealista",
+     "preco": 147.96,
+     "url": "https://zonacerealista.com.br/products/inulina-de-chicoria-em-po-granel-250g"
+    }
+   ]
+  },
+  {
+   "codigo": "MPDG067",
+   "nome": "Essência de capim santo",
+   "unidade": "kg",
+   "preco": 35.48,
+   "fonte": "Zona Cerealista - https://zonacerealista.com.br/products/capim-cidreira-com-laudo-tecnico",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Capim Cidreira desidratado (Granel 250g) a R$ 8,87 (preço cheio; em oferta a R$ 8,39). Capim-cidreira é a mesma planta do capim-santo; cotada a erva seca porque não achei essência alimentícia de capim-santo à venda (só óleo essencial de aromaterapia, em ml).",
+   "cotacoes": [
+    {
+     "loja": "Zona Cerealista",
+     "preco": 35.48,
+     "url": "https://zonacerealista.com.br/products/capim-cidreira-com-laudo-tecnico"
+    }
+   ]
+  },
+  {
+   "codigo": "MPDG111",
+   "nome": "Mini Vol au vent",
+   "unidade": "und",
+   "preco": 1.55,
+   "fonte": "Magia dos Sabores (Guarulhos-SP) - https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: cento de \"Salgadinhos de Massa Folhada\" (folhados de queijo mussarela e alecrim, frango com catupiry etc.) da Magia dos Sabores, R$ 155,00/cento no cartão (R$ 145,00 no PIX). Não há vol-au-vent com contagem declarada (Massa Folhada Vol-Au-Vent Arosa 200g a R$ 35,49 no Mambo, sem contagem); o folhado cotado já vem recheado, então tende a ser mais caro que a casquinha.",
+   "cotacoes": [
+    {
+     "loja": "Magia dos Sabores (Guarulhos-SP)",
+     "preco": 1.55,
+     "url": "https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php"
+    }
+   ]
+  },
+  {
+   "codigo": "MPDG523",
+   "nome": "Mini Trufas",
+   "unidade": "kg",
+   "preco": 293.2,
+   "fonte": "Mambo - https://www.mambo.com.br/trufa-belga-original-the-belgian-150g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Trufa Belga Original The Belgian 150g a R$ 43,98 (preço cheio), trufa de chocolate. A lista não diz o tipo; se for trufa (cogumelo), a referência é Trufa Inteira em Conserva Tartufi Jimmy 30g a R$ 159,98 no Mambo (R$ 5.332,67/kg).",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 293.2,
+     "url": "https://www.mambo.com.br/trufa-belga-original-the-belgian-150g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPIP001",
+   "nome": "Açucar Violeta",
+   "unidade": "kg",
+   "preco": 21.98,
+   "fonte": "Loja Santo Antonio - https://www.lojasantoantonio.com.br/acucar-cristal-lilas-500g-mix-48369/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Açúcar Cristal Lilás 500g MIX a R$ 10,99 (preço cheio); açúcar cristal colorido lilás como equivalente ao violeta.",
+   "cotacoes": [
+    {
+     "loja": "Loja Santo Antonio",
+     "preco": 21.98,
+     "url": "https://www.lojasantoantonio.com.br/acucar-cristal-lilas-500g-mix-48369/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPIP003",
+   "nome": "Albumina",
+   "unidade": "kg",
+   "preco": 166.43,
+   "fonte": "Drogaria São Paulo - https://www.drogariasaopaulo.com.br/albumina-natural-420g-naturovos-17743709n4409vf5/p",
+   "data": "2026-10-14",
+   "confianca": "media",
+   "observacao": "Produto cotado: Albumina Natural 420g Naturovos a R$ 69,90 (preço cheio). Outras: Albumina Voxx sem sabor 500g R$ 69,99; Lavitan sem sabor 500g R$ 81,99.",
+   "cotacoes": [
+    {
+     "loja": "Drogaria São Paulo",
+     "preco": 166.43,
+     "url": "https://www.drogariasaopaulo.com.br/albumina-natural-420g-naturovos-17743709n4409vf5/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPIP006",
+   "nome": "Gluco",
+   "unidade": "kg",
+   "preco": 321.52,
+   "fonte": "Gastronomy Lab - https://loja.gastronomylab.com/produtos/lactato-de-calcio1/",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Lactato de Cálcio 1kg a R$ 321,52 (preço cheio). \"Gluco\" (Texturas) é gluconolactato de cálcio, não achado à venda; o lactato de cálcio é o sal de cálcio usado no mesmo processo (esferificação). Embalagens menores: 500g R$ 163,26.",
+   "cotacoes": [
+    {
+     "loja": "Gastronomy Lab",
+     "preco": 321.52,
+     "url": "https://loja.gastronomylab.com/produtos/lactato-de-calcio1/"
+    }
+   ]
+  },
+  {
+   "codigo": "MPIP007",
+   "nome": "Kappa",
+   "unidade": "kg",
+   "preco": 978.88,
+   "fonte": "Gastronomy Lab - https://loja.gastronomylab.com/produtos/agar-agar1/",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Agar Agar 1kg a R$ 978,88 (preço cheio). Não achei carragena kappa à venda nas lojas consultadas; usado outro gelificante de gastronomia molecular da mesma loja.",
+   "cotacoes": [
+    {
+     "loja": "Gastronomy Lab",
+     "preco": 978.88,
+     "url": "https://loja.gastronomylab.com/produtos/agar-agar1/"
+    }
+   ]
+  },
+  {
+   "codigo": "MPIP011",
+   "nome": "Power Coffe Pura Vida",
+   "unidade": "kg",
+   "preco": 567.73,
+   "fonte": "Mundo Verde - https://www.mundoverde.com.br/950000194929_power_coffee_puravida_220g/p",
+   "data": "2026-10-14",
+   "confianca": "alta",
+   "observacao": "Produto cotado: Power Coffee Puravida 220g a R$ 124,90 (preço cheio).",
+   "cotacoes": [
+    {
+     "loja": "Mundo Verde",
+     "preco": 567.73,
+     "url": "https://www.mundoverde.com.br/950000194929_power_coffee_puravida_220g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPIP013",
+   "nome": "Bacon Bits Vegan",
+   "unidade": "kg",
+   "preco": 47.96,
+   "fonte": "Zona Cerealista - https://zonacerealista.com.br/products/proteina-de-soja-texturizada-pts-moida-bacon-vegetal-granel-250g",
+   "data": "2026-10-14",
+   "confianca": "media",
+   "observacao": "Produto cotado: Proteína de Soja PTS Moída Bacon Vegetal (Granel 250g) a R$ 11,99 (preço cheio). Outra opção: Bacon Bits Bombay 180g a R$ 24,90 no Mundo Verde (R$ 138,33/kg).",
+   "cotacoes": [
+    {
+     "loja": "Zona Cerealista",
+     "preco": 47.96,
+     "url": "https://zonacerealista.com.br/products/proteina-de-soja-texturizada-pts-moida-bacon-vegetal-granel-250g"
+    }
+   ]
+  },
+  {
+   "codigo": "MPIP019",
+   "nome": "Mini Broa de Erva Doce",
+   "unidade": "und",
+   "preco": 0.75,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/mini-pao-frances-oba/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Mini Pão Francês Oba, vendido por unidade com peso declarado de 34 g a R$ 21,99/kg = R$ 0,75 a unidade. Não há mini broa com contagem declarada (Broa de Fubá com Erva-Doce Casa do Pão 280g a R$ 12,99 no Oba, sem contagem).",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 0.75,
+     "url": "https://www.obahortifruti.com.br/mini-pao-frances-oba/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPIP020",
+   "nome": "Kappa Carragena",
+   "unidade": "kg",
+   "preco": 978.88,
+   "fonte": "Gastronomy Lab - https://loja.gastronomylab.com/produtos/agar-agar1/",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Agar Agar 1kg a R$ 978,88 (preço cheio). Não achei carragena kappa à venda nas lojas consultadas; usado outro gelificante de gastronomia molecular da mesma loja.",
+   "cotacoes": [
+    {
+     "loja": "Gastronomy Lab",
+     "preco": 978.88,
+     "url": "https://loja.gastronomylab.com/produtos/agar-agar1/"
+    }
+   ]
+  },
+  {
+   "codigo": "MPIP027",
+   "nome": "Mini Cheesecake com Calda de Frutas Vermelhas Veggy 55g",
+   "unidade": "und",
+   "preco": 6.23,
+   "fonte": "Mambo - https://www.mambo.com.br/cheesecake-de-bolacha-momento-mambo-450g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Cheesecake de Bolacha Momento Mambo 450g, preço cheio R$ 50,98 (estava em oferta a R$ 34,90; usado o preço cheio). Convertido pelo peso declarado no nome do item (55 g): R$ 113,29/kg x 55 g. Cheesecake comum (não vegano, sem calda de frutas vermelhas).",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 6.23,
+     "url": "https://www.mambo.com.br/cheesecake-de-bolacha-momento-mambo-450g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPLT062",
+   "nome": "Base de Macaron Rosa",
+   "unidade": "und",
+   "preco": 2.8,
+   "fonte": "Padaria Paris (Jacareí-SP) - https://www.padariaparis.com/encomendas",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: \"Camafeu\" (docinho fino) da Padaria Paris (Jacareí-SP), R$ 280,00 o cento. Não achei casquinha de macaron com contagem declarada (Macarons Le Tarti 60g a R$ 25,49 no Mambo, sem contagem).",
+   "cotacoes": [
+    {
+     "loja": "Padaria Paris (Jacareí-SP)",
+     "preco": 2.8,
+     "url": "https://www.padariaparis.com/encomendas"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG098",
+   "nome": "Mini pão de mandioquinha com chia (Gluten Free / Veg)",
+   "unidade": "und",
+   "preco": 6.19,
+   "fonte": "Mambo - https://www.mambo.com.br/mini-pao-sem-gluten-grani-amici-70g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Mini pão Sem Glúten Grani Amici 70g, preço cheio R$ 6,19 a unidade (estava em oferta a R$ 3,79). Pão sem glúten de 70 g (maior que um mini pão de festa).",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 6.19,
+     "url": "https://www.mambo.com.br/mini-pao-sem-gluten-grani-amici-70g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG110",
+   "nome": "Mini Pão de Chia com batata doce (Vegano / Glúten Free)",
+   "unidade": "und",
+   "preco": 6.19,
+   "fonte": "Mambo - https://www.mambo.com.br/mini-pao-sem-gluten-grani-amici-70g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Mini pão Sem Glúten Grani Amici 70g, preço cheio R$ 6,19 a unidade (estava em oferta a R$ 3,79). Pão sem glúten de 70 g (maior que um mini pão de festa).",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 6.19,
+     "url": "https://www.mambo.com.br/mini-pao-sem-gluten-grani-amici-70g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG111",
+   "nome": "Mini quiche de cogumelos (Vegana / Gluten Free)",
+   "unidade": "und",
+   "preco": 1.3,
+   "fonte": "Paixão Vegan (Rio de Janeiro) - https://www.paixaovegan.com.br/product-page/cento-salgados-assados",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: \"Cento de Salgados Assados\" veganos da Paixão Vegan (mini quiche de alho-poró, mini empadas de palmito e de chuchu, enroladinho, mini pastel de cogumelo), R$ 130,00 o cento, entregue pré-assado e congelado. Loja do Rio de Janeiro (não achei salgaderia vegana de SP com preço público).",
+   "cotacoes": [
+    {
+     "loja": "Paixão Vegan (Rio de Janeiro)",
+     "preco": 1.3,
+     "url": "https://www.paixaovegan.com.br/product-page/cento-salgados-assados"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG164",
+   "nome": "Mini Pão de Abóbora com Chia (Gluten Free / Vegano)",
+   "unidade": "und",
+   "preco": 6.19,
+   "fonte": "Mambo - https://www.mambo.com.br/mini-pao-sem-gluten-grani-amici-70g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Mini pão Sem Glúten Grani Amici 70g, preço cheio R$ 6,19 a unidade (estava em oferta a R$ 3,79). Pão sem glúten de 70 g (maior que um mini pão de festa).",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 6.19,
+     "url": "https://www.mambo.com.br/mini-pao-sem-gluten-grani-amici-70g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG165",
+   "nome": "Empada de Frango sem glúten e sem lactose",
+   "unidade": "und",
+   "preco": 1.3,
+   "fonte": "Magia dos Sabores (Guarulhos-SP) - https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php ; Lú Quitutes (WhatsApp 11) - https://luquitutes.com.br/tabela-de-precos/ ; Padaria Paris (Jacareí-SP) - https://www.padariaparis.com/encomendas",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: cento de empadinhas de frango para festa — Magia dos Sabores R$ 155,00/cento (cartão; R$ 145,00 PIX), Lú Quitutes empada assada R$ 110,00/cento e Padaria Paris mini empada de frango/palmito R$ 125,00/cento. Média por unidade. Empadas comuns (com glúten e lactose).",
+   "cotacoes": [
+    {
+     "loja": "Magia dos Sabores (Guarulhos-SP)",
+     "preco": 1.55,
+     "url": "https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php"
+    },
+    {
+     "loja": "Lú Quitutes (WhatsApp 11)",
+     "preco": 1.1,
+     "url": "https://luquitutes.com.br/tabela-de-precos/"
+    },
+    {
+     "loja": "Padaria Paris (Jacareí-SP)",
+     "preco": 1.25,
+     "url": "https://www.padariaparis.com/encomendas"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG174",
+   "nome": "Mini Coxinha de Jaca 20g a 30g",
+   "unidade": "und",
+   "preco": 0.62,
+   "fonte": "Tenda Atacado - https://tendaatacado.com.br/produto/mini-coxinha-select-1kg",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Mini Coxinha Select 1kg a R$ 24,90 (preço cheio). Convertido pelo peso declarado no nome do item (25 g): R$ 24,90/kg x 25 g. Peso médio da faixa 20-30 g; coxinha industrial de frango (não de jaca).",
+   "cotacoes": [
+    {
+     "loja": "Tenda Atacado",
+     "preco": 0.62,
+     "url": "https://tendaatacado.com.br/produto/mini-coxinha-select-1kg"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG204",
+   "nome": "Mini Pão de Mandioquinha com Catupiry (Gluten Free)",
+   "unidade": "kg",
+   "preco": 65.23,
+   "fonte": "Varanda Frutas - https://www.varanda.com.br/pao-de-queijo-recheado-com-catupiry-original-catupiry-390g-7896353300552/p ; Mambo - https://www.mambo.com.br/pao-de-queijo-recheado-catupiry-390g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Pão de Queijo Recheado com Catupiry Original Catupiry 390g — Varanda R$ 26,90 e Mambo R$ 23,98 (preços cheios), convertidos para kg e feita a média. Pão de queijo (sem glúten) recheado com Catupiry como equivalente.",
+   "cotacoes": [
+    {
+     "loja": "Varanda Frutas",
+     "preco": 68.97,
+     "url": "https://www.varanda.com.br/pao-de-queijo-recheado-com-catupiry-original-catupiry-390g-7896353300552/p"
+    },
+    {
+     "loja": "Mambo",
+     "preco": 61.49,
+     "url": "https://www.mambo.com.br/pao-de-queijo-recheado-catupiry-390g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG239",
+   "nome": "Torta Ratatouille VEGAN e GLÚTEN FREE",
+   "unidade": "und",
+   "preco": 43.98,
+   "fonte": "Mambo - https://www.mambo.com.br/torta-de-palmito-vegana-momento-mambo-550g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Torta de Palmito Vegana Momento Mambo 550g a R$ 43,98 (preço cheio), por unidade. Não é sem glúten; tamanho da torta da lista não informado.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 43.98,
+     "url": "https://www.mambo.com.br/torta-de-palmito-vegana-momento-mambo-550g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG241",
+   "nome": "Quiche de Cebola Caramelizada VEGANA e GLÚTEN FREE",
+   "unidade": "und",
+   "preco": 43.98,
+   "fonte": "Mambo - https://www.mambo.com.br/torta-de-palmito-vegana-momento-mambo-550g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Torta de Palmito Vegana Momento Mambo 550g a R$ 43,98 (preço cheio), por unidade. Não é sem glúten; tamanho da quiche da lista não informado.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 43.98,
+     "url": "https://www.mambo.com.br/torta-de-palmito-vegana-momento-mambo-550g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG189",
+   "nome": "Gnocchi de Batata VEGANO",
+   "unidade": "kg",
+   "preco": 31.48,
+   "fonte": "Mambo - https://www.mambo.com.br/gnocchi-de-batata-la-molisana-500g/p ; Oba Hortifruti - https://www.obahortifruti.com.br/nhoque-de-batata-la-molisana-500-g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Nhoque/Gnocchi de Batata Italiano La Molisana 500g — Mambo preço cheio R$ 14,49 (estava em oferta a R$ 9,99) e Oba R$ 16,99, convertidos para kg e feita a média. Não confirmei no rótulo se é sem ovo.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 28.98,
+     "url": "https://www.mambo.com.br/gnocchi-de-batata-la-molisana-500g/p"
+    },
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 33.98,
+     "url": "https://www.obahortifruti.com.br/nhoque-de-batata-la-molisana-500-g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG190",
+   "nome": "Gnocchi de Abóbora VEGANO",
+   "unidade": "kg",
+   "preco": 82.45,
+   "fonte": "Mambo - https://www.mambo.com.br/gnocchi-gioiaverde-abobora-com-batata-giovanni-rana-400g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Gnocchi Gioiaverde Abóbora com Batata Giovanni Rana 400g a R$ 32,98 (preço cheio). Não confirmei no rótulo se é sem ovo.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 82.45,
+     "url": "https://www.mambo.com.br/gnocchi-gioiaverde-abobora-com-batata-giovanni-rana-400g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPLT015",
+   "nome": "Massa de rolinho primavera",
+   "unidade": "und",
+   "preco": 8.29,
+   "fonte": "Mambo - https://www.mambo.com.br/massa-de-pastel-fresca-resfriada-rolinho-massa-leve-400g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Massa de Pastel Fresca Resfriada Rolinho Massa Leve 400g a R$ 8,29 (preço cheio), preço do pacote. A lista não diz o que é 1 unidade; considerado 1 pacote. Não achei massa própria de harumaki à venda (Papel de Arroz Towa 340g a R$ 36,99 no Oba, para rolinho vietnamita).",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 8.29,
+     "url": "https://www.mambo.com.br/massa-de-pastel-fresca-resfriada-rolinho-massa-leve-400g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG000",
+   "nome": "Mini pão da casa",
+   "unidade": "und",
+   "preco": 0.75,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/mini-pao-frances-oba/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Mini Pão Francês Oba, vendido por unidade com peso declarado de 34 g a R$ 21,99/kg = R$ 0,75 a unidade.",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 0.75,
+     "url": "https://www.obahortifruti.com.br/mini-pao-frances-oba/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG0000",
+   "nome": "Snack da casa",
+   "unidade": "und",
+   "preco": 0.82,
+   "fonte": "Lú Quitutes (WhatsApp 11) - https://luquitutes.com.br/tabela-de-precos/ ; Magia dos Sabores (Guarulhos-SP) - https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: cento de salgados fritos congelados (sem fritar) para festa, sem peso declarado — Lú Quitutes R$ 85,00/cento (congelados: coxinha, kibe, bolinha de queijo, croquete, bolinho de carne) e Magia dos Sabores R$ 78,00/cento sem fritar no cartão (R$ 73,00 no PIX). Média por unidade. Item genérico; usado o cento de salgados congelados.",
+   "cotacoes": [
+    {
+     "loja": "Lú Quitutes (WhatsApp 11)",
+     "preco": 0.85,
+     "url": "https://luquitutes.com.br/tabela-de-precos/"
+    },
+    {
+     "loja": "Magia dos Sabores (Guarulhos-SP)",
+     "preco": 0.78,
+     "url": "https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG160",
+   "nome": "Almôndega vegetariana c/ 13 und",
+   "unidade": "und",
+   "preco": 32.49,
+   "fonte": "Mambo - https://www.mambo.com.br/almondega-vegetarina-fazenda-futuro-275g/p ; Oba Hortifruti - https://www.obahortifruti.com.br/almondega-vegana-congelada-fazenda-do-futuro-275-g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Almôndega Vegetal Fazenda Futuro 275g — Mambo R$ 34,98 e Oba R$ 29,99 (preços cheios), preço do pacote e média. A embalagem não declara quantas almôndegas tem; considerado 1 pacote = 1 unidade do item \"c/ 13 und\".",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 34.98,
+     "url": "https://www.mambo.com.br/almondega-vegetarina-fazenda-futuro-275g/p"
+    },
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 29.99,
+     "url": "https://www.obahortifruti.com.br/almondega-vegana-congelada-fazenda-do-futuro-275-g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMVG002",
+   "nome": "Abobrinha Empanada",
+   "unidade": "und",
+   "preco": 0.82,
+   "fonte": "Lú Quitutes (WhatsApp 11) - https://luquitutes.com.br/tabela-de-precos/ ; Magia dos Sabores (Guarulhos-SP) - https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: cento de salgados fritos congelados (sem fritar) para festa, sem peso declarado — Lú Quitutes R$ 85,00/cento (congelados: coxinha, kibe, bolinha de queijo, croquete, bolinho de carne) e Magia dos Sabores R$ 78,00/cento sem fritar no cartão (R$ 73,00 no PIX). Média por unidade. Não achei abobrinha empanada à venda; usado salgadinho frito congelado de festa.",
+   "cotacoes": [
+    {
+     "loja": "Lú Quitutes (WhatsApp 11)",
+     "preco": 0.85,
+     "url": "https://luquitutes.com.br/tabela-de-precos/"
+    },
+    {
+     "loja": "Magia dos Sabores (Guarulhos-SP)",
+     "preco": 0.78,
+     "url": "https://www.magiadossabores.com.br/tabela_de_precos_dos_salgados.php"
+    }
+   ]
+  },
+  {
+   "codigo": "SMGL001",
+   "nome": "Geleia De Pera",
+   "unidade": "kg",
+   "preco": 183.89,
+   "fonte": "Mambo - https://www.mambo.com.br/geleia-quinta-jugais-280g-pera-com-vinho-do-porto/p",
+   "data": "2026-10-14",
+   "confianca": "media",
+   "observacao": "Produto cotado: Geleia Pêra com Vinho do Porto Quinta de Jugais 280g a R$ 51,49 (preço cheio).",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 183.89,
+     "url": "https://www.mambo.com.br/geleia-quinta-jugais-280g-pera-com-vinho-do-porto/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCH000",
+   "nome": "Chás Variados",
+   "unidade": "und",
+   "preco": 0.8,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/cha-de-capim-cidreira-matte-leao-15-g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Chá Leão Capim-Cidreira 15g com 15 sachês a R$ 11,99 (preço cheio), preço por sachê. Outros: Chá de Hortelã Dr. Oetker 15 sachês R$ 12,99 (R$ 0,87/sachê); Chá de Camomila Twinings 10 sachês R$ 24,99 (R$ 2,50/sachê).",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 0.8,
+     "url": "https://www.obahortifruti.com.br/cha-de-capim-cidreira-matte-leao-15-g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPFL001",
+   "nome": "Ervas frescas da casa",
+   "unidade": "kg",
+   "preco": 333,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/manjericao-oba-bem-querer-30g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Manjericão fresco Oba Bem Querer 30g a R$ 9,99 (preço cheio). Erva não especificada na lista; outras no Oba: Tomilho 45g R$ 16,99 (R$ 377,56/kg), Sálvia 25g R$ 15,99 (R$ 639,60/kg), Salsa 15g R$ 14,99 (R$ 999,33/kg).",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 333,
+     "url": "https://www.obahortifruti.com.br/manjericao-oba-bem-querer-30g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMMC056",
+   "nome": "Azeite de Manjericão",
+   "unidade": "kg",
+   "preco": 609,
+   "fonte": "Varanda Frutas - https://www.varanda.com.br/condimento-azeite-de-limao-siciliano-savitar-100g-639824100148/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Condimento Azeite de Limão Siciliano Savitar 100g a R$ 60,90 (preço cheio), azeite aromatizado vendido por peso. Os azeites de manjericão achados são vendidos em ml (Óleo Composto Aroma de Manjericão Gallo 250ml a R$ 60,98 no Mambo), sem densidade no rótulo.",
+   "cotacoes": [
+    {
+     "loja": "Varanda Frutas",
+     "preco": 609,
+     "url": "https://www.varanda.com.br/condimento-azeite-de-limao-siciliano-savitar-100g-639824100148/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMOT001",
+   "nome": "Óleo Chili",
+   "unidade": "kg",
+   "preco": 202.5,
+   "fonte": "Varanda Frutas - https://www.varanda.com.br/pimenta-em-azeite-de-oliva-taratur-200g-630941233436/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Pimenta em Azeite de Oliva Taratur 200g a R$ 40,50 (preço cheio), pimenta conservada em azeite vendida por peso.",
+   "cotacoes": [
+    {
+     "loja": "Varanda Frutas",
+     "preco": 202.5,
+     "url": "https://www.varanda.com.br/pimenta-em-azeite-de-oliva-taratur-200g-630941233436/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMOT002",
+   "nome": "Azeite Defumado",
+   "unidade": "kg",
+   "preco": 609,
+   "fonte": "Varanda Frutas - https://www.varanda.com.br/condimento-azeite-de-limao-siciliano-savitar-100g-639824100148/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Condimento Azeite de Limão Siciliano Savitar 100g a R$ 60,90 (preço cheio), azeite aromatizado vendido por peso. Não achei azeite defumado à venda.",
+   "cotacoes": [
+    {
+     "loja": "Varanda Frutas",
+     "preco": 609,
+     "url": "https://www.varanda.com.br/condimento-azeite-de-limao-siciliano-savitar-100g-639824100148/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMOT003",
+   "nome": "Manteiga de Alcaparras",
+   "unidade": "kg",
+   "preco": 236.32,
+   "fonte": "Mundo Verde - https://www.mundoverde.com.br/ghee-trufas-190g-950000087953/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Manteiga Ghee com Trufas Dom Afonso 190g a R$ 44,90 (preço cheio), manteiga aromatizada. Não achei manteiga de alcaparras à venda; base simples: Manteiga sem Sal Président 200g a R$ 18,98 no Mambo (R$ 94,90/kg).",
+   "cotacoes": [
+    {
+     "loja": "Mundo Verde",
+     "preco": 236.32,
+     "url": "https://www.mundoverde.com.br/ghee-trufas-190g-950000087953/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPSV002",
+   "nome": "Sorvete de limão",
+   "unidade": "kg",
+   "preco": 119.7,
+   "fonte": "Varanda Frutas - https://www.varanda.com.br/picole-sabor-limao-la-frutta-nestle-66g-7899975802718/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Picolé Sabor Limão La Frutta Nestlé 66g a R$ 7,90 (preço cheio), único sorvete de limão com peso declarado; os potes de limão achados são vendidos em ml.",
+   "cotacoes": [
+    {
+     "loja": "Varanda Frutas",
+     "preco": 119.7,
+     "url": "https://www.varanda.com.br/picole-sabor-limao-la-frutta-nestle-66g-7899975802718/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPSV003",
+   "nome": "Sorvete de pitaya rosa",
+   "unidade": "kg",
+   "preco": 142.12,
+   "fonte": "Varanda Frutas - https://www.varanda.com.br/sorvete-blueberry-delicari-330g-7898951336568/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Sorvete Blueberry Delicari 330g a R$ 46,90 (preço cheio), sorvete de fruta com peso declarado; o de pitaya achado (Sorbet Frooty 700 ml) é vendido em ml.",
+   "cotacoes": [
+    {
+     "loja": "Varanda Frutas",
+     "preco": 142.12,
+     "url": "https://www.varanda.com.br/sorvete-blueberry-delicari-330g-7898951336568/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPSV004",
+   "nome": "Sorvete de doce de leite",
+   "unidade": "kg",
+   "preco": 224.75,
+   "fonte": "Varanda Frutas - https://www.varanda.com.br/sorvete-dulce-de-leche-argentino-artisano-400g-618231539697/p",
+   "data": "2026-10-14",
+   "confianca": "media",
+   "observacao": "Produto cotado: Sorvete Dulce de Leche Argentino Artisano 400g a R$ 89,90 (preço cheio). Outro com peso: Sorvete Cremoso de Doce de Leite Delicari 110g a R$ 19,50 (R$ 177,27/kg).",
+   "cotacoes": [
+    {
+     "loja": "Varanda Frutas",
+     "preco": 224.75,
+     "url": "https://www.varanda.com.br/sorvete-dulce-de-leche-argentino-artisano-400g-618231539697/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPSV004",
+   "nome": "Sorvete de Creme",
+   "unidade": "kg",
+   "preco": 177.27,
+   "fonte": "Varanda Frutas - https://www.varanda.com.br/sorvete-baunilha-delicari-110g-7898951336230/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Sorvete Baunilha Delicari 110g a R$ 19,50 (preço cheio), sorvete de baunilha com peso declarado; os de creme achados são vendidos em litro (ex.: Kibon Cremosíssimo Creme 1,5 L).",
+   "cotacoes": [
+    {
+     "loja": "Varanda Frutas",
+     "preco": 177.27,
+     "url": "https://www.varanda.com.br/sorvete-baunilha-delicari-110g-7898951336230/p"
+    }
+   ]
+  }
+ ]
+}

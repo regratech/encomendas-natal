@@ -1,0 +1,3162 @@
+{
+ "rodada": 2,
+ "precos": [
+  {
+   "codigo": "MPCG063",
+   "nome": "Cestinha Filo",
+   "unidade": "und",
+   "preco": 8.87,
+   "fonte": "Mambo - https://www.mambo.com.br/massa-vol-au-vent-arosa-200g/p ; Arosa (contagem) - https://arosa.com.br/produtos/vol-au-vent/",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Massa Folhada Congelada Vol-Au-Vent Arosa 200g (código Arosa 7005, EAN 7896091270056) a R$ 35,49 (preço cheio) no Mambo. Não foi achada cestinha de massa filo pronta vendida por unidade; a Massa Fillo Arosa 300g (R$ 21,99 Oba / R$ 19,90 Varanda / R$ 22,98 Mambo) não declara número de folhas nem rendimento, então não dá para converter por unidade. Usada a casquinha folhada pronta para rechear mais próxima: a página da Arosa (https://arosa.com.br/produtos/vol-au-vent/) declara 4 unidades em 200 g (50 g cada) => R$ 35,49 / 4 = R$ 8,87 por unidade. A cestinha de filo da casa é bem menor; o valor tende a ficar acima do real.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 8.87,
+     "url": "https://www.mambo.com.br/massa-vol-au-vent-arosa-200g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG064",
+   "nome": "Cestinha Vou au Vent",
+   "unidade": "und",
+   "preco": 8.87,
+   "fonte": "Mambo - https://www.mambo.com.br/massa-vol-au-vent-arosa-200g/p ; Arosa (contagem) - https://arosa.com.br/produtos/vol-au-vent/",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Massa Folhada Congelada Vol-Au-Vent Arosa 200g (código Arosa 7005, EAN 7896091270056) a R$ 35,49 (preço cheio) no Mambo. A página da Arosa (https://arosa.com.br/produtos/vol-au-vent/) declara 4 unidades sextavadas em 200 g (50 g cada) => R$ 35,49 / 4 = R$ 8,87 por unidade (massa crua congelada, sem recheio). A Arosa também tem Mini Vol-au-vent (18 un em 200 g), mas não foi encontrado à venda nas lojas consultadas.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 8.87,
+     "url": "https://www.mambo.com.br/massa-vol-au-vent-arosa-200g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG069",
+   "nome": "Bauruzinho de Presunto e quejio",
+   "unidade": "und",
+   "preco": 2.42,
+   "fonte": "Mambo - https://www.mambo.com.br/bauru-napolitano-congelado-momento-mambo-240g-com-12-unidades/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Bauru Napolitano Congelado Momento Mambo 240g com 12 Unidades a R$ 28,98 (preço cheio). R$ 28,98 / 12 = R$ 2,42 por unidade (20 g cada). Oferta: Mambo estava a R$ 18,98; usado o preço cheio R$ 28,98.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 2.42,
+     "url": "https://www.mambo.com.br/bauru-napolitano-congelado-momento-mambo-240g-com-12-unidades/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG070",
+   "nome": "Carolina de Limão 20G",
+   "unidade": "und",
+   "preco": 4.5,
+   "fonte": "Mambo - https://www.mambo.com.br/carolinas-glaceadas-dulca-100g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Carolinas Glaceadas Dulca 100g (carolinas recheadas com creme de confeiteiro e cobertura de chocolate) a R$ 22,49 (preço cheio) no Mambo. Não há carolina de limão pronta à venda; R$ 22,49 / 0,1 kg = R$ 224,90/kg x 0,020 kg = R$ 4,50 por unidade de 20 g.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 4.5,
+     "url": "https://www.mambo.com.br/carolinas-glaceadas-dulca-100g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG072",
+   "nome": "Carolina de Doce de Leite 20G",
+   "unidade": "und",
+   "preco": 4.5,
+   "fonte": "Mambo - https://www.mambo.com.br/carolinas-glaceadas-dulca-100g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Carolinas Glaceadas Dulca 100g a R$ 22,49 (preço cheio) no Mambo. R$ 224,90/kg x 0,020 kg = R$ 4,50 por unidade de 20 g. A \"Carolina Doce de Leite Mambo Kg\" (https://www.mambo.com.br/carolina-doce-de-leite-mambo-kg/p) existe no site, mas está sem preço (indisponível), por isso não foi usada.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 4.5,
+     "url": "https://www.mambo.com.br/carolinas-glaceadas-dulca-100g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG078",
+   "nome": "Focaccia",
+   "unidade": "kg",
+   "preco": 44.9,
+   "fonte": "Mambo - https://www.mambo.com.br/pao-italiano-panhoca-assada-mambo-kg/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Pão Italiano Panhoca Assada Mambo Kg (descrito no site como \"cuca tipo focaccia\") a R$ 44,90/kg (preço cheio). Oferta: estava a R$ 35,92/kg; usado o preço cheio. A \"Focaccia Salgada com Alecrim Assada Mambo Kg\" está no site sem preço (indisponível) e a Focaccia com Alecrim Pani do Oba (R$ 14,99 a unidade) não declara peso, por isso não dá para converter para kg.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 44.9,
+     "url": "https://www.mambo.com.br/pao-italiano-panhoca-assada-mambo-kg/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG079",
+   "nome": "Mini Pao de Hamburguer",
+   "unidade": "und",
+   "preco": 1,
+   "fonte": "Mambo - https://www.mambo.com.br/mini-pao-hambuerguer-casa-victoriana-180g-gergelim/p ; Casa Victoriana (catálogo, contagem) - https://casavictoriana.com.br/wp-content/uploads/2026/07/Catalogo-Varejo-sem-preco-oficial-2025_.pdf",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Mini Pão de Hambúrguer com Gergelim Casa Victoriana 180g a R$ 11,98 (preço cheio) no Mambo. A página da loja não declara a contagem; o catálogo oficial da Casa Victoriana (https://casavictoriana.com.br/wp-content/uploads/2026/07/Catalogo-Varejo-sem-preco-oficial-2025_.pdf) declara 12 unidades em 180 g (cód. 1130). R$ 11,98 / 12 = R$ 1,00 por unidade (15 g cada).",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 1,
+     "url": "https://www.mambo.com.br/mini-pao-hambuerguer-casa-victoriana-180g-gergelim/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG080",
+   "nome": "Micro Bisnaga Cenoura",
+   "unidade": "und",
+   "preco": 1.45,
+   "fonte": "Mambo - https://www.mambo.com.br/bisnaga-tradicional-casa-victoriana-240g/p ; Casa Victoriana (catálogo, contagem) - https://casavictoriana.com.br/wp-content/uploads/2026/07/Catalogo-Varejo-sem-preco-oficial-2025_.pdf",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Bisnaga Tradicional Casa Victoriana 240g a R$ 14,49 (preço cheio) no Mambo. Contagem pelo catálogo oficial da Casa Victoriana (https://casavictoriana.com.br/wp-content/uploads/2026/07/Catalogo-Varejo-sem-preco-oficial-2025_.pdf): 10 unidades em 240 g (cód. 1138). R$ 14,49 / 10 = R$ 1,45 por unidade de 24 g. Não há micro bisnaga de cenoura com contagem declarada; as bisnaguinhas de cenoura (ex.: Bisnaguinha Integral de Cenoura Nutrivida 300g, R$ 13,98 no Mambo) não declaram a quantidade. A micro bisnaga da casa é menor que 24 g.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 1.45,
+     "url": "https://www.mambo.com.br/bisnaga-tradicional-casa-victoriana-240g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG089",
+   "nome": "Base copo baunilha 40x30 (P)",
+   "unidade": "und",
+   "preco": 3.4,
+   "fonte": "Varanda - https://www.varanda.com.br/bolinho-ana-maria-baunilha-pullman-35g-7896002303781/p ; Mambo - https://www.mambo.com.br/bolo-de-baunilha-ana-maria-35g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Bolinho Ana Maria Baunilha Pullman 35g (unidade) a R$ 3,50 no Varanda e Bolo de Baunilha Ana Maria 35g a R$ 3,29 no Mambo (preços cheios). Média R$ 3,40 por unidade de 35 g. Não há base de pão de ló para copo vendida pronta; o bolinho individual de baunilha é o comparável mais próximo do tamanho P (40x30).",
+   "cotacoes": [
+    {
+     "loja": "Varanda",
+     "preco": 3.5,
+     "url": "https://www.varanda.com.br/bolinho-ana-maria-baunilha-pullman-35g-7896002303781/p"
+    },
+    {
+     "loja": "Mambo",
+     "preco": 3.29,
+     "url": "https://www.mambo.com.br/bolo-de-baunilha-ana-maria-35g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG090",
+   "nome": "Base copo baunilha 65x45 (G)",
+   "unidade": "und",
+   "preco": 5.99,
+   "fonte": "Mambo - https://www.mambo.com.br/bolo-de-baunilha-ana-maria-70g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Bolo de Baunilha Ana Maria 70g (unidade) a R$ 5,99 (preço cheio) no Mambo. Oferta: estava a R$ 3,49; usado o preço cheio R$ 5,99. Usado para o tamanho G (65x45) por ser o maior bolinho individual de baunilha encontrado.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 5.99,
+     "url": "https://www.mambo.com.br/bolo-de-baunilha-ana-maria-70g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG096",
+   "nome": "Base copo baunilha 50x35 (M)",
+   "unidade": "und",
+   "preco": 4.7,
+   "fonte": "Varanda - https://www.varanda.com.br/bolinho-ana-maria-baunilha-pullman-35g-7896002303781/p ; Mambo - https://www.mambo.com.br/bolo-de-baunilha-ana-maria-35g/p ; Mambo - https://www.mambo.com.br/bolo-de-baunilha-ana-maria-70g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Bolinho Ana Maria Baunilha 35g (R$ 3,50 Varanda / R$ 3,29 Mambo, média R$ 3,40) e Bolo de Baunilha Ana Maria 70g (R$ 5,99 Mambo, preço cheio; oferta a R$ 3,49 não usada). O tamanho M (50x35) fica entre o P e o G e não há bolinho intermediário à venda; usado o meio-termo entre o bolinho de 35 g e o de 70 g: (R$ 3,40 + R$ 5,99) / 2 = R$ 4,70 por unidade. Atenção: o preço deste item é esse meio-termo, não a média simples das cotações listadas.",
+   "cotacoes": [
+    {
+     "loja": "Varanda",
+     "preco": 3.5,
+     "url": "https://www.varanda.com.br/bolinho-ana-maria-baunilha-pullman-35g-7896002303781/p"
+    },
+    {
+     "loja": "Mambo",
+     "preco": 3.29,
+     "url": "https://www.mambo.com.br/bolo-de-baunilha-ana-maria-35g/p"
+    },
+    {
+     "loja": "Mambo",
+     "preco": 5.99,
+     "url": "https://www.mambo.com.br/bolo-de-baunilha-ana-maria-70g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG107",
+   "nome": "Mini donuts de doce de leite 25g",
+   "unidade": "und",
+   "preco": 3.39,
+   "fonte": "Mambo - https://www.mambo.com.br/donuts-de-doce-de-leite-congelado-melhor-bocado-280g-com-4-unidades/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Donuts de Doce de Leite Congelado Melhor Bocado 280g com 4 Unidades a R$ 37,98 (preço cheio). R$ 37,98 / 0,28 kg = R$ 135,64/kg x 0,025 kg = R$ 3,39 por unidade de 25 g (o donut cotado tem 70 g).",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 3.39,
+     "url": "https://www.mambo.com.br/donuts-de-doce-de-leite-congelado-melhor-bocado-280g-com-4-unidades/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG108",
+   "nome": "Mini sonho de creme",
+   "unidade": "und",
+   "preco": 3.49,
+   "fonte": "Mambo - https://www.mambo.com.br/sonho-tradicional-mambo-kg/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Sonho Tradicional Mambo Kg (recheado com creme de baunilha) a R$ 34,90/kg (preço cheio); a página informa \"Aproximadamente 100g\" por unidade => R$ 3,49 por unidade de 100 g. Não foi achado mini sonho à venda; o mini sonho da casa é menor, então o valor tende a ficar acima do real.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 3.49,
+     "url": "https://www.mambo.com.br/sonho-tradicional-mambo-kg/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG120",
+   "nome": "Mini donuts de chocolate 25g",
+   "unidade": "und",
+   "preco": 3.39,
+   "fonte": "Mambo - https://www.mambo.com.br/donuts-de-chocolate-congelado-melhor-bocado-280g-com-4-unidades/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Donuts de Chocolate Congelado Melhor Bocado 280g com 4 Unidades a R$ 37,98 (preço cheio). R$ 37,98 / 0,28 kg = R$ 135,64/kg x 0,025 kg = R$ 3,39 por unidade de 25 g.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 3.39,
+     "url": "https://www.mambo.com.br/donuts-de-chocolate-congelado-melhor-bocado-280g-com-4-unidades/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG121",
+   "nome": "Mini sonho de doce de leite",
+   "unidade": "und",
+   "preco": 3.79,
+   "fonte": "Mambo - https://www.mambo.com.br/sonho-doce-de-leite-mambo-kg/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Sonho Doce de Leite Mambo Kg a R$ 37,90/kg (preço cheio); o site vende por kg e considera 0,1 kg por unidade (o sonho tradicional da mesma linha declara \"aproximadamente 100g\") => R$ 3,79 por unidade de ~100 g. Não foi achado mini sonho à venda; o mini da casa é menor.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 3.79,
+     "url": "https://www.mambo.com.br/sonho-doce-de-leite-mambo-kg/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG124",
+   "nome": "Pão de azeitona",
+   "unidade": "und",
+   "preco": 3.49,
+   "fonte": "Mambo - https://www.mambo.com.br/pao-bola-com-queijo-mambo-kg/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Pão Bola com Queijo Mambo Kg (pão salgado de padaria vendido por unidade) a R$ 34,90/kg (preço cheio); o site considera 0,1 kg por unidade => R$ 3,49 por unidade de ~100 g. Não foi achado pão de azeitona à venda em Mambo, Oba, Varanda, Loja Santo Antônio ou Tenda.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 3.49,
+     "url": "https://www.mambo.com.br/pao-bola-com-queijo-mambo-kg/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG143",
+   "nome": "Mini Donuts de frutas vermelhas 25g",
+   "unidade": "und",
+   "preco": 3.39,
+   "fonte": "Mambo - https://www.mambo.com.br/donuts-de-creme-congelado-melhor-bocado-280g-com-4-unidades/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Donuts de Creme Congelado Melhor Bocado 280g com 4 Unidades a R$ 37,98 (preço cheio). Não foi achado donut de frutas vermelhas à venda. R$ 37,98 / 0,28 kg = R$ 135,64/kg x 0,025 kg = R$ 3,39 por unidade de 25 g.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 3.39,
+     "url": "https://www.mambo.com.br/donuts-de-creme-congelado-melhor-bocado-280g-com-4-unidades/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG144",
+   "nome": "Mini Donuts de creme 25g",
+   "unidade": "und",
+   "preco": 3.39,
+   "fonte": "Mambo - https://www.mambo.com.br/donuts-de-creme-congelado-melhor-bocado-280g-com-4-unidades/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Donuts de Creme Congelado Melhor Bocado 280g com 4 Unidades a R$ 37,98 (preço cheio). R$ 37,98 / 0,28 kg = R$ 135,64/kg x 0,025 kg = R$ 3,39 por unidade de 25 g.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 3.39,
+     "url": "https://www.mambo.com.br/donuts-de-creme-congelado-melhor-bocado-280g-com-4-unidades/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG151",
+   "nome": "Guioza Suíno",
+   "unidade": "und",
+   "preco": 2.26,
+   "fonte": "Oba - https://www.obahortifruti.com.br/guioza-legumes-long-way-240g/p ; Varanda - https://www.varanda.com.br/guioza-de-legumes-long-way-240g-7898015781129/p ; Mambo - https://www.mambo.com.br/guioza-de-legumes-long-way-240g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Guioza de Legumes Long Way 240g, que declara 10 unidades na página do Oba (\"240g 10 Unidades\"), a R$ 22,99 (Oba), R$ 22,90 (Varanda) e R$ 21,98 (Mambo), preços cheios => R$ 2,30 / R$ 2,29 / R$ 2,20 por unidade; média R$ 2,26. A versão suína da mesma linha (Guioza de Carne Suína Long Way 240g: R$ 22,99 Oba, R$ 24,90 Varanda) não declara a quantidade em nenhuma página, por isso foi usada a de legumes, que tem contagem declarada; se a suína também tiver 10 unidades, daria de R$ 2,30 a R$ 2,49 por unidade.",
+   "cotacoes": [
+    {
+     "loja": "Oba",
+     "preco": 2.3,
+     "url": "https://www.obahortifruti.com.br/guioza-legumes-long-way-240g/p"
+    },
+    {
+     "loja": "Varanda",
+     "preco": 2.29,
+     "url": "https://www.varanda.com.br/guioza-de-legumes-long-way-240g-7898015781129/p"
+    },
+    {
+     "loja": "Mambo",
+     "preco": 2.2,
+     "url": "https://www.mambo.com.br/guioza-de-legumes-long-way-240g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG177",
+   "nome": "Medialunas com Toppings de Doce de Leite Argentino",
+   "unidade": "und",
+   "preco": 2.97,
+   "fonte": "Mambo - https://www.mambo.com.br/croissant-especial-casa-victoriana-250g/p ; Oba - https://www.obahortifruti.com.br/croissant-casa-victoriana-250-g/p ; Casa Victoriana (catálogo, contagem) - https://casavictoriana.com.br/wp-content/uploads/2026/07/Catalogo-Varejo-sem-preco-oficial-2025_.pdf",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Croissant Casa Victoriana 250g (EAN 7896903813013; \"Croissant Especial\" no Mambo a R$ 24,49 e \"Croissant Natural\" no Oba a R$ 22,99, preços cheios). Contagem pelo catálogo oficial da Casa Victoriana (https://casavictoriana.com.br/wp-content/uploads/2026/07/Catalogo-Varejo-sem-preco-oficial-2025_.pdf): 8 unidades em 250 g (cód. 1301) => R$ 3,06 e R$ 2,87 por unidade; média R$ 2,97 por unidade de ~31 g, sem doce de leite nem cobertura. Oferta: Mambo estava a R$ 17,98; usado o preço cheio R$ 24,49. Não foi achada medialuna pronta para compra em supermercado.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 3.06,
+     "url": "https://www.mambo.com.br/croissant-especial-casa-victoriana-250g/p"
+    },
+    {
+     "loja": "Oba",
+     "preco": 2.87,
+     "url": "https://www.obahortifruti.com.br/croissant-casa-victoriana-250-g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG181",
+   "nome": "Tortano",
+   "unidade": "und",
+   "preco": 17.96,
+   "fonte": "Mambo - https://www.mambo.com.br/pao-italiano-panhoca-assada-mambo-kg/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Pão Italiano Panhoca Assada Mambo Kg a R$ 44,90/kg (preço cheio); o site considera 0,4 kg por unidade => R$ 17,96 por unidade de ~400 g. Oferta: estava a R$ 35,92/kg; usado o preço cheio. Não foi achado tortano à venda nas lojas consultadas.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 17.96,
+     "url": "https://www.mambo.com.br/pao-italiano-panhoca-assada-mambo-kg/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG182",
+   "nome": "Pão de Fermentação Natural",
+   "unidade": "und",
+   "preco": 29.99,
+   "fonte": "Oba - https://www.obahortifruti.com.br/pao-italiano-congelado-le-pain-500-g/p",
+   "data": "2026-10-14",
+   "confianca": "media",
+   "observacao": "Produto cotado: Pão Italiano de Fermentação Natural Congelado Le Pain 500g (pré-assado) a R$ 29,99 (preço cheio) a unidade no Oba. Usado 1 pão = 1 unidade (500 g).",
+   "cotacoes": [
+    {
+     "loja": "Oba",
+     "preco": 29.99,
+     "url": "https://www.obahortifruti.com.br/pao-italiano-congelado-le-pain-500-g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG185",
+   "nome": "Waffle de Pão de Queijo",
+   "unidade": "und",
+   "preco": 6.23,
+   "fonte": "Varanda - https://www.varanda.com.br/waffle-de-pao-de-queijo-forno-de-minas-200g-7896074606216/p ; Forno de Minas (peso da unidade) - https://www.fornodeminas.com.br/produto/pao-de-queijo-formato-waffle-assado-congelado-200gr/",
+   "data": "2026-10-14",
+   "confianca": "media",
+   "observacao": "Produto cotado: Waffle de Pão de Queijo Forno de Minas 200g a R$ 24,90 (preço cheio) no Varanda. A página da Forno de Minas (https://www.fornodeminas.com.br/produto/pao-de-queijo-formato-waffle-assado-congelado-200gr/) declara \"Porção 50g (1 unidade)\", ou seja, 4 unidades em 200 g => R$ 24,90 / 4 = R$ 6,23 por unidade de 50 g.",
+   "cotacoes": [
+    {
+     "loja": "Varanda",
+     "preco": 6.23,
+     "url": "https://www.varanda.com.br/waffle-de-pao-de-queijo-forno-de-minas-200g-7896074606216/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG191",
+   "nome": "Mini Pão Delicia de Azeitona",
+   "unidade": "und",
+   "preco": 2.62,
+   "fonte": "Mambo - https://www.mambo.com.br/pao-de-batata-casa-victoriana-170g/p ; Oba - https://www.obahortifruti.com.br/pao-de-batata-casa-victoriana-170-g/p ; Varanda - https://www.varanda.com.br/pao-de-batata-casa-victoriana-170g-7896903812108/p ; Casa Victoriana (catálogo, contagem) - https://casavictoriana.com.br/wp-content/uploads/2026/07/Catalogo-Varejo-sem-preco-oficial-2025_.pdf",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Pão de Batata Casa Victoriana 170g a R$ 20,98 (Mambo), R$ 21,99 (Oba) e R$ 19,90 (Varanda), preços cheios. Contagem pelo catálogo oficial da Casa Victoriana (https://casavictoriana.com.br/wp-content/uploads/2026/07/Catalogo-Varejo-sem-preco-oficial-2025_.pdf): 8 unidades em 170 g (cód. 1210) => R$ 2,62 / R$ 2,75 / R$ 2,49 por unidade de ~21 g; média R$ 2,62. Pão macio comparável ao pão delícia, sem azeitona. Oferta: Mambo estava a R$ 14,98; usado o preço cheio R$ 20,98.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 2.62,
+     "url": "https://www.mambo.com.br/pao-de-batata-casa-victoriana-170g/p"
+    },
+    {
+     "loja": "Oba",
+     "preco": 2.75,
+     "url": "https://www.obahortifruti.com.br/pao-de-batata-casa-victoriana-170-g/p"
+    },
+    {
+     "loja": "Varanda",
+     "preco": 2.49,
+     "url": "https://www.varanda.com.br/pao-de-batata-casa-victoriana-170g-7896903812108/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG195",
+   "nome": "Mini Sonho de Chocolate",
+   "unidade": "und",
+   "preco": 3.49,
+   "fonte": "Mambo - https://www.mambo.com.br/sonho-tradicional-mambo-kg/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Sonho Tradicional Mambo Kg a R$ 34,90/kg (preço cheio), \"Aproximadamente 100g\" por unidade => R$ 3,49 por unidade. Não há sonho de chocolate à venda (o Sonho Avelã Mambo está sem preço); o mini sonho da casa é menor.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 3.49,
+     "url": "https://www.mambo.com.br/sonho-tradicional-mambo-kg/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG198",
+   "nome": "Mini Pão Integral",
+   "unidade": "und",
+   "preco": 2.34,
+   "fonte": "Mambo - https://www.mambo.com.br/pao-de-hamburguer-integral-casa-victoriana-300g-com-6-unidades-1/p ; Varanda - https://www.varanda.com.br/pao-especial-integral-para-lanche-casa-victoriana-300g-7896903811811/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Pão para Lanche Integral Casa Victoriana 300g (EAN 7896903811811) a R$ 14,49 (Mambo) e R$ 13,50 (Varanda), preços cheios. A página do Mambo declara \"com 6 Unidades\" => R$ 2,42 e R$ 2,25 por unidade de 50 g; média R$ 2,34. Atenção: o catálogo da Casa Victoriana (https://casavictoriana.com.br/wp-content/uploads/2026/07/Catalogo-Varejo-sem-preco-oficial-2025_.pdf) indica 12 unidades em 300 g para o pão integral para lanche (cód. 1181); se forem 12, o valor cai para cerca de R$ 1,17 por unidade.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 2.42,
+     "url": "https://www.mambo.com.br/pao-de-hamburguer-integral-casa-victoriana-300g-com-6-unidades-1/p"
+    },
+    {
+     "loja": "Varanda",
+     "preco": 2.25,
+     "url": "https://www.varanda.com.br/pao-especial-integral-para-lanche-casa-victoriana-300g-7896903811811/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG207",
+   "nome": "Mini Pão Rosa",
+   "unidade": "und",
+   "preco": 1.78,
+   "fonte": "Oba - https://www.obahortifruti.com.br/pao-de-leite-paderri-280-g/p ; Mambo - https://www.mambo.com.br/pao-de-leite-paderri-280g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Pão de Leite Paderrí 280g com 8 Unidades (contagem declarada na página do Oba) a R$ 13,99 (Oba) e R$ 14,49 (Mambo), preços cheios => R$ 1,75 e R$ 1,81 por unidade de 35 g; média R$ 1,78. Não foi achado mini pão rosa à venda. Oferta: Mambo estava a R$ 9,98; usado o preço cheio R$ 14,49.",
+   "cotacoes": [
+    {
+     "loja": "Oba",
+     "preco": 1.75,
+     "url": "https://www.obahortifruti.com.br/pao-de-leite-paderri-280-g/p"
+    },
+    {
+     "loja": "Mambo",
+     "preco": 1.81,
+     "url": "https://www.mambo.com.br/pao-de-leite-paderri-280g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG215",
+   "nome": "Mini Carolina de Chocolate com Doce de Leite",
+   "unidade": "und",
+   "preco": 17.49,
+   "fonte": "Mambo - https://www.mambo.com.br/bomba-de-chocolate-congelada-berrybites-150g-com-2-unidades/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Bomba de Chocolate Congelada Berrybites 150g com 2 Unidades a R$ 34,98 (preço cheio) => R$ 17,49 por unidade de 75 g. É uma bomba grande; a mini carolina da casa é bem menor. Alternativa por peso: as Carolinas Glaceadas Dulca 100g (R$ 224,90/kg) dariam R$ 4,50 por unidade de 20 g.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 17.49,
+     "url": "https://www.mambo.com.br/bomba-de-chocolate-congelada-berrybites-150g-com-2-unidades/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG218",
+   "nome": "Mini Pão de Hot Dog",
+   "unidade": "und",
+   "preco": 1.47,
+   "fonte": "Mambo - https://www.mambo.com.br/mini-pao-hot-dog-casa-victoriana-250g/p ; Varanda - https://www.varanda.com.br/pao-mini-de-hot-dog-casa-victoriana-250g-7896903811149/p ; Casa Victoriana (catálogo, contagem) - https://casavictoriana.com.br/wp-content/uploads/2026/07/Catalogo-Varejo-sem-preco-oficial-2025_.pdf",
+   "data": "2026-10-14",
+   "confianca": "media",
+   "observacao": "Produto cotado: Mini Pão Hot Dog Casa Victoriana 250g a R$ 15,49 (Mambo) e R$ 13,90 (Varanda), preços cheios. Contagem pelo catálogo oficial da Casa Victoriana (https://casavictoriana.com.br/wp-content/uploads/2026/07/Catalogo-Varejo-sem-preco-oficial-2025_.pdf): 10 unidades em 250 g (cód. 1114) => R$ 1,55 e R$ 1,39 por unidade de 25 g; média R$ 1,47.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 1.55,
+     "url": "https://www.mambo.com.br/mini-pao-hot-dog-casa-victoriana-250g/p"
+    },
+    {
+     "loja": "Varanda",
+     "preco": 1.39,
+     "url": "https://www.varanda.com.br/pao-mini-de-hot-dog-casa-victoriana-250g-7896903811149/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG219",
+   "nome": "Mini Pão de Espinafre",
+   "unidade": "kg",
+   "preco": 20.95,
+   "fonte": "Mambo - https://www.mambo.com.br/mini-pao-frances-mambo-kg/p ; Oba - https://www.obahortifruti.com.br/mini-pao-frances-oba/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Mini Pão Francês vendido por kg, Mambo (R$ 19,90/kg) e Oba (R$ 21,99/kg), preços cheios; média R$ 20,95/kg. Não foi achado pão de espinafre à venda nas lojas consultadas.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 19.9,
+     "url": "https://www.mambo.com.br/mini-pao-frances-mambo-kg/p"
+    },
+    {
+     "loja": "Oba",
+     "preco": 21.99,
+     "url": "https://www.obahortifruti.com.br/mini-pao-frances-oba/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN002",
+   "nome": "Broa portuguesa",
+   "unidade": "kg",
+   "preco": 46.39,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/pao-broa-de-fuba-com-erva-doce-casa-do-pao-280g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Broa de Fubá com Erva-Doce Casa do Pão, pacote 280g, a R$ 12,99 (preço cheio). Convertido: 12,99 / 0,28 kg = R$ 46,39/kg. Não foi achada broa portuguesa de milho à venda com preço online; a broa de fubá é a mais próxima.",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 46.39,
+     "url": "https://www.obahortifruti.com.br/pao-broa-de-fuba-com-erva-doce-casa-do-pao-280g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN003",
+   "nome": "Folhado de brie com damasco",
+   "unidade": "kg",
+   "preco": 89.99,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/croissant-de-frango-panidor-kg/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Croissant de Frango Panidor, vendido por kg (unidade aprox. 98g), a R$ 89,99/kg (preço cheio). Usado como massa folhada salgada recheada vendida por kg; não foi achado folhado de brie com damasco à venda. O \"Folhado de Presunto e Queijo Assado Mambo Kg\" existe mas está indisponível e sem preço.",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 89.99,
+     "url": "https://www.obahortifruti.com.br/croissant-de-frango-panidor-kg/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN004",
+   "nome": "Folhado de frango",
+   "unidade": "und",
+   "preco": 3.58,
+   "fonte": "Meus Congelados - https://www.meuscongelados.com.br/folhado-de-frango-com-requeijao-12-unidades",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Folhado de Frango com Requeijão (Kop Queijo / Kollys), caixa com 12 unidades, a R$ 42,90 (preço cheio). Convertido: 42,90 / 12 = R$ 3,58 por unidade. Meus Congelados é loja online de congelados com telefone (11) de São Paulo; a página não informa o peso. Produto cru congelado, para assar.",
+   "cotacoes": [
+    {
+     "loja": "Meus Congelados",
+     "preco": 3.58,
+     "url": "https://www.meuscongelados.com.br/folhado-de-frango-com-requeijao-12-unidades"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN005",
+   "nome": "Folhado de presunto e queijo",
+   "unidade": "und",
+   "preco": 3.58,
+   "fonte": "Meus Congelados - https://www.meuscongelados.com.br/folhado-de-quatro-queijos-12-unidades",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Folhado de Quatro Queijos (Kop Queijo / Kollys), caixa com 12 unidades, a R$ 42,90 (preço cheio). Convertido: 42,90 / 12 = R$ 3,58 por unidade. Não há folhado de presunto e queijo na loja; o de queijos é o mais próximo. Meus Congelados é loja online de congelados com telefone (11) de São Paulo; a página não informa o peso.",
+   "cotacoes": [
+    {
+     "loja": "Meus Congelados",
+     "preco": 3.58,
+     "url": "https://www.meuscongelados.com.br/folhado-de-quatro-queijos-12-unidades"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN006",
+   "nome": "Folhado de ricota com espinafre",
+   "unidade": "und",
+   "preco": 3.58,
+   "fonte": "Meus Congelados - https://www.meuscongelados.com.br/folhado-de-palmito-12-unidades",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Folhado de Palmito (Kop Queijo / Kollys), caixa com 12 unidades, a R$ 42,90 (preço cheio). Convertido: 42,90 / 12 = R$ 3,58 por unidade. Não foi achado folhado de ricota com espinafre; usado outro folhado salgado da mesma linha (todos custam o mesmo). Meus Congelados é loja online de congelados com telefone (11) de São Paulo; a página não informa o peso.",
+   "cotacoes": [
+    {
+     "loja": "Meus Congelados",
+     "preco": 3.58,
+     "url": "https://www.meuscongelados.com.br/folhado-de-palmito-12-unidades"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN007",
+   "nome": "Folhado de tomate seco com queijo",
+   "unidade": "und",
+   "preco": 3.58,
+   "fonte": "Meus Congelados - https://www.meuscongelados.com.br/folhado-frango-requeijao-kopkollys-12unidades",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Folhado de Pizza com Requeijão (Kop Queijo / Kollys), caixa com 12 unidades, a R$ 42,90 (preço cheio). Convertido: 42,90 / 12 = R$ 3,58 por unidade. Escolhido por ter tomate e queijo no recheio. Meus Congelados é loja online de congelados com telefone (11) de São Paulo; a página não informa o peso.",
+   "cotacoes": [
+    {
+     "loja": "Meus Congelados",
+     "preco": 3.58,
+     "url": "https://www.meuscongelados.com.br/folhado-frango-requeijao-kopkollys-12unidades"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN011",
+   "nome": "Mini baguete de parmesão",
+   "unidade": "und",
+   "preco": 7.3,
+   "fonte": "Casa Santa Luzia - https://www.santaluzia.com.br/pao-baguete-especial-mini-casa-santa-luzia--90g-430420/p ; Casa Santa Luzia - https://www.santaluzia.com.br/pao-baguete-simples-mini-casa-santa-luzia--100g-107573/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Pão Baguete Especial Mini Casa Santa Luzia, 1 unidade de 90g, a R$ 7,20 (preço cheio); e Pão Baguete Simples Mini Casa Santa Luzia, 1 unidade de 100g, a R$ 7,40 (preço cheio). Média por unidade = R$ 7,30. Nenhuma mini baguete de parmesão vendida por unidade foi achada; a \"Baguete de Parmesão Congelada Le Pain 500g\" (Oba, R$ 29,99) não informa quantas unidades tem.",
+   "cotacoes": [
+    {
+     "loja": "Casa Santa Luzia",
+     "preco": 7.2,
+     "url": "https://www.santaluzia.com.br/pao-baguete-especial-mini-casa-santa-luzia--90g-430420/p"
+    },
+    {
+     "loja": "Casa Santa Luzia",
+     "preco": 7.4,
+     "url": "https://www.santaluzia.com.br/pao-baguete-simples-mini-casa-santa-luzia--100g-107573/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN012",
+   "nome": "Pão de ciabata 20g a 25g",
+   "unidade": "und",
+   "preco": 1.37,
+   "fonte": "Mambo - https://www.mambo.com.br/ciabatta-com-azeite-assada-mambo-kg/p ; Mambo - https://www.mambo.com.br/mini-ciabatta-tradicional-congelada-brico-bread-300g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Ciabatta com Azeite Assada Mambo, por kg, a R$ 51,90/kg (preço cheio; oferta: estava a R$ 41,52); e Mini Ciabatta Tradicional Congelada Brico Bread, pacote 300g, a R$ 20,98 (preço cheio = R$ 69,93/kg). Convertido pelo peso do item (média de 20g a 25g = 22,5g): Mambo R$ 1,17 e Brico Bread R$ 1,57 por unidade; média R$ 1,37.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 1.17,
+     "url": "https://www.mambo.com.br/ciabatta-com-azeite-assada-mambo-kg/p"
+    },
+    {
+     "loja": "Mambo",
+     "preco": 1.57,
+     "url": "https://www.mambo.com.br/mini-ciabatta-tradicional-congelada-brico-bread-300g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN013",
+   "nome": "Mini croissant",
+   "unidade": "und",
+   "preco": 8.99,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/croissant-frances-manteiga-bridor-50g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Croissant Francês de Manteiga Bridor, 1 unidade de 50g, a R$ 8,99 (preço cheio). Usado o preço da unidade de 50g (maior que um mini croissant). Também há o pacote com 3 unidades a R$ 24,99 (R$ 8,33 cada) na mesma loja. Não foi achado mini croissant simples com contagem declarada: o \"Mini Croissant Mambo 180g\" está indisponível e sem preço.",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 8.99,
+     "url": "https://www.obahortifruti.com.br/croissant-frances-manteiga-bridor-50g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN014",
+   "nome": "Mini croissant chocolate meio amargo",
+   "unidade": "kg",
+   "preco": 213.17,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/pao-croissant-recheado-chocolate-dark-to-go-60-g/p ; Oba Hortifruti - https://www.obahortifruti.com.br/folhado-frances-chocolate-bridor-60-g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Pão Croissant Recheado Chocolate Dark To Go, 1 unidade de 60g, a R$ 15,59 (preço cheio; produto sem estoque na hora) = R$ 259,83/kg; e Folhado Francês com Chocolate Bridor, 1 unidade de 60g, a R$ 9,99 (preço cheio; oferta: estava a R$ 7,99) = R$ 166,50/kg. Convertido pelo peso declarado; média R$ 213,17/kg.",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 259.83,
+     "url": "https://www.obahortifruti.com.br/pao-croissant-recheado-chocolate-dark-to-go-60-g/p"
+    },
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 166.5,
+     "url": "https://www.obahortifruti.com.br/folhado-frances-chocolate-bridor-60-g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN015",
+   "nome": "Mini croissant de calabresa",
+   "unidade": "und",
+   "preco": 3.58,
+   "fonte": "Meus Congelados - https://www.meuscongelados.com.br/croissant-de-calabresa-com-requeijao-12-unidades",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Croissant de Calabresa com Requeijão (Kop Queijo / Kollys), caixa com 12 unidades, a R$ 42,90 (preço cheio). Convertido: 42,90 / 12 = R$ 3,58 por unidade. A página não diz se é mini. Meus Congelados é loja online de congelados com telefone (11) de São Paulo; a página não informa o peso.",
+   "cotacoes": [
+    {
+     "loja": "Meus Congelados",
+     "preco": 3.58,
+     "url": "https://www.meuscongelados.com.br/croissant-de-calabresa-com-requeijao-12-unidades"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN016",
+   "nome": "Mini croissant de mix de queijos",
+   "unidade": "und",
+   "preco": 3.58,
+   "fonte": "Meus Congelados - https://www.meuscongelados.com.br/croissant-quatro-queijos-12-unidades",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Croissant Quatro Queijos (Kop Queijo / Kollys), caixa com 12 unidades, a R$ 42,90 (preço cheio). Convertido: 42,90 / 12 = R$ 3,58 por unidade. A página não diz se é mini. Meus Congelados é loja online de congelados com telefone (11) de São Paulo; a página não informa o peso.",
+   "cotacoes": [
+    {
+     "loja": "Meus Congelados",
+     "preco": 3.58,
+     "url": "https://www.meuscongelados.com.br/croissant-quatro-queijos-12-unidades"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN017",
+   "nome": "Mini croissant de peito de peru e queijo minas",
+   "unidade": "und",
+   "preco": 2.79,
+   "fonte": "Mama Cida (SP) - https://mamacida.com.br/produto/croissant-de-presunto-e-queijo-unidade/ ; Meus Congelados - https://www.meuscongelados.com.br/croissant-de-presunto-e-queijo-12-unidades",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Croissant de Presunto e Queijo (mini, massa semi folhada) Mama Cida, por unidade, a R$ 2,00 (preço cheio; peso não informado); e Croissant de Presunto e Queijo (Kop Queijo / Kollys) Meus Congelados, caixa com 12 unidades, a R$ 42,90 (preço cheio) = R$ 3,58 por unidade (peso não informado). Média R$ 2,79. Não foi achado croissant de peito de peru com queijo minas; usado o de presunto e queijo.",
+   "cotacoes": [
+    {
+     "loja": "Mama Cida (SP)",
+     "preco": 2,
+     "url": "https://mamacida.com.br/produto/croissant-de-presunto-e-queijo-unidade/"
+    },
+    {
+     "loja": "Meus Congelados",
+     "preco": 3.58,
+     "url": "https://www.meuscongelados.com.br/croissant-de-presunto-e-queijo-12-unidades"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN018",
+   "nome": "Mini croissant de presunto e queijo",
+   "unidade": "und",
+   "preco": 2.79,
+   "fonte": "Mama Cida (SP) - https://mamacida.com.br/produto/croissant-de-presunto-e-queijo-unidade/ ; Meus Congelados - https://www.meuscongelados.com.br/croissant-de-presunto-e-queijo-12-unidades",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Croissant de Presunto e Queijo (mini, massa semi folhada) Mama Cida, por unidade, a R$ 2,00 (preço cheio; peso não informado); e Croissant de Presunto e Queijo (Kop Queijo / Kollys) Meus Congelados, caixa com 12 unidades, a R$ 42,90 (preço cheio) = R$ 3,58 por unidade (peso não informado). Média R$ 2,79.",
+   "cotacoes": [
+    {
+     "loja": "Mama Cida (SP)",
+     "preco": 2,
+     "url": "https://mamacida.com.br/produto/croissant-de-presunto-e-queijo-unidade/"
+    },
+    {
+     "loja": "Meus Congelados",
+     "preco": 3.58,
+     "url": "https://www.meuscongelados.com.br/croissant-de-presunto-e-queijo-12-unidades"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN019",
+   "nome": "Mini hot dog australiano 6cm",
+   "unidade": "und",
+   "preco": 6.5,
+   "fonte": "Mama Cida (SP) - https://mamacida.com.br/produto/mini-hot-dog-unidade/",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Mini Hot Dog Mama Cida, por unidade (pronto, com salsicha), a R$ 6,50 (preço cheio). A página não informa o tamanho nem o tipo de pão (não diz se é australiano).",
+   "cotacoes": [
+    {
+     "loja": "Mama Cida (SP)",
+     "preco": 6.5,
+     "url": "https://mamacida.com.br/produto/mini-hot-dog-unidade/"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN021",
+   "nome": "Mini quiche de alho poró",
+   "unidade": "und",
+   "preco": 2,
+   "fonte": "Mama Cida (SP) - https://www.mamacida.com.br/mini-quiches-unidade",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Mini Quiches Mama Cida, por unidade, sabor alho poró, a R$ 2,00 (preço cheio). Peso da unidade não informado na página.",
+   "cotacoes": [
+    {
+     "loja": "Mama Cida (SP)",
+     "preco": 2,
+     "url": "https://www.mamacida.com.br/mini-quiches-unidade"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN022",
+   "nome": "Mini quiche de calabresa com catupiry",
+   "unidade": "kg",
+   "preco": 120.25,
+   "fonte": "Meus Congelados - https://www.meuscongelados.com.br/mini-quiche-de-4-queijos-assados-300g-25-unidades ; Mambo - https://www.mambo.com.br/quiche-lorraine-recheado-catupiry-200g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Mini Quiche de 4 Queijos Assados, Meus Congelados, pacote 250g, a R$ 28,90 (preço cheio) = R$ 115,60/kg; e Quiche Lorraine Recheado Catupiry, 200g, Mambo, a R$ 24,98 (preço cheio; oferta: estava a R$ 14,98) = R$ 124,90/kg. Convertido pelo peso declarado; média R$ 120,25/kg. Não foi achada mini quiche de calabresa com catupiry.",
+   "cotacoes": [
+    {
+     "loja": "Meus Congelados",
+     "preco": 115.6,
+     "url": "https://www.meuscongelados.com.br/mini-quiche-de-4-queijos-assados-300g-25-unidades"
+    },
+    {
+     "loja": "Mambo",
+     "preco": 124.9,
+     "url": "https://www.mambo.com.br/quiche-lorraine-recheado-catupiry-200g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN023",
+   "nome": "Mini quiche de frango com catupiry e bacon",
+   "unidade": "kg",
+   "preco": 120.25,
+   "fonte": "Meus Congelados - https://www.meuscongelados.com.br/mini-quiche-de-4-queijos-assados-300g-25-unidades ; Mambo - https://www.mambo.com.br/quiche-lorraine-recheado-catupiry-200g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Mini Quiche de 4 Queijos Assados, Meus Congelados, pacote 250g, a R$ 28,90 (preço cheio) = R$ 115,60/kg; e Quiche Lorraine Recheado Catupiry (queijo, bacon e Catupiry), 200g, Mambo, a R$ 24,98 (preço cheio; oferta: estava a R$ 14,98) = R$ 124,90/kg. Convertido pelo peso declarado; média R$ 120,25/kg.",
+   "cotacoes": [
+    {
+     "loja": "Meus Congelados",
+     "preco": 115.6,
+     "url": "https://www.meuscongelados.com.br/mini-quiche-de-4-queijos-assados-300g-25-unidades"
+    },
+    {
+     "loja": "Mambo",
+     "preco": 124.9,
+     "url": "https://www.mambo.com.br/quiche-lorraine-recheado-catupiry-200g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN024",
+   "nome": "Mini quiche de lorraine",
+   "unidade": "und",
+   "preco": 2,
+   "fonte": "Mama Cida (SP) - https://www.mamacida.com.br/mini-quiches-unidade",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Mini Quiches Mama Cida, por unidade, sabor Lorraine (queijo e bacon), a R$ 2,00 (preço cheio). Peso da unidade não informado na página.",
+   "cotacoes": [
+    {
+     "loja": "Mama Cida (SP)",
+     "preco": 2,
+     "url": "https://www.mamacida.com.br/mini-quiches-unidade"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN025",
+   "nome": "Mini quiche de palmito",
+   "unidade": "und",
+   "preco": 2,
+   "fonte": "Mama Cida (SP) - https://www.mamacida.com.br/mini-quiches-unidade",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Mini Quiches Mama Cida, por unidade, a R$ 2,00 (preço cheio). A loja não tem sabor palmito (tem queijo, alho poró, Lorraine e espinafre). Peso da unidade não informado na página.",
+   "cotacoes": [
+    {
+     "loja": "Mama Cida (SP)",
+     "preco": 2,
+     "url": "https://www.mamacida.com.br/mini-quiches-unidade"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN026",
+   "nome": "Mini Quiche de peito de peru com queijo",
+   "unidade": "und",
+   "preco": 2,
+   "fonte": "Mama Cida (SP) - https://www.mamacida.com.br/mini-quiches-unidade",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Mini Quiches Mama Cida, por unidade, a R$ 2,00 (preço cheio). A loja não tem sabor peito de peru (tem queijo, alho poró, Lorraine e espinafre). Peso da unidade não informado na página.",
+   "cotacoes": [
+    {
+     "loja": "Mama Cida (SP)",
+     "preco": 2,
+     "url": "https://www.mamacida.com.br/mini-quiches-unidade"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN028",
+   "nome": "Pão amanhecido",
+   "unidade": "kg",
+   "preco": 21.45,
+   "fonte": "Mambo - https://www.mambo.com.br/pao-frances-mambo-kg/p ; Oba Hortifruti - https://www.obahortifruti.com.br/pao-frances-oba-unidade-aprox--60g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Pão Francês Mambo, por kg, a R$ 19,90/kg (preço cheio); e Pão Francês Oba (unidade aprox. 60g), a R$ 22,99/kg (preço cheio). Média R$ 21,45/kg. Pão amanhecido não é vendido; cotado o pão francês do dia. Preço por kg obtido na API pública VTEX da loja (a página do produto pede CEP para mostrar o preço).",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 19.9,
+     "url": "https://www.mambo.com.br/pao-frances-mambo-kg/p"
+    },
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 22.99,
+     "url": "https://www.obahortifruti.com.br/pao-frances-oba-unidade-aprox--60g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN029",
+   "nome": "Pão d'água",
+   "unidade": "kg",
+   "preco": 21.45,
+   "fonte": "Mambo - https://www.mambo.com.br/pao-frances-mambo-kg/p ; Oba Hortifruti - https://www.obahortifruti.com.br/pao-frances-oba-unidade-aprox--60g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Pão Francês Mambo, por kg, a R$ 19,90/kg (preço cheio); e Pão Francês Oba (unidade aprox. 60g), a R$ 22,99/kg (preço cheio). Média R$ 21,45/kg. Não foi achado pão d'água à venda com preço online; o pão francês é o mais próximo. Preço por kg obtido na API pública VTEX da loja (a página do produto pede CEP para mostrar o preço).",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 19.9,
+     "url": "https://www.mambo.com.br/pao-frances-mambo-kg/p"
+    },
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 22.99,
+     "url": "https://www.obahortifruti.com.br/pao-frances-oba-unidade-aprox--60g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN030",
+   "nome": "Mini pão de batata com calabresa e catupiry",
+   "unidade": "und",
+   "preco": 3.54,
+   "fonte": "Meus Congelados - https://www.meuscongelados.com.br/pao-de-batata-de-calabresa-com-requeijao-12-unidades ; Mama Cida (SP) - https://mamacida.com.br/produto/mini-pao-de-batata-recheado-un/",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Pão de Batata de Calabresa com Requeijão (Kop Queijo / Kollys), Meus Congelados, caixa com 12 unidades, a R$ 42,90 (preço cheio) = R$ 3,58 por unidade (peso não informado); e Mini Pão de Batata Recheado Mama Cida, por unidade, a R$ 3,50 (preço cheio; fora de estoque; recheio e peso não informados). Média R$ 3,54.",
+   "cotacoes": [
+    {
+     "loja": "Meus Congelados",
+     "preco": 3.58,
+     "url": "https://www.meuscongelados.com.br/pao-de-batata-de-calabresa-com-requeijao-12-unidades"
+    },
+    {
+     "loja": "Mama Cida (SP)",
+     "preco": 3.5,
+     "url": "https://mamacida.com.br/produto/mini-pao-de-batata-recheado-un/"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN031",
+   "nome": "Pão de batata com catupiry",
+   "unidade": "und",
+   "preco": 3.58,
+   "fonte": "Meus Congelados - https://www.meuscongelados.com.br/pao-de-batata-com-requeijao-12-unidades",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Pão de Batata com Requeijão (Kop Queijo / Kollys), caixa com 12 unidades, a R$ 42,90 (preço cheio). Convertido: 42,90 / 12 = R$ 3,58 por unidade. Meus Congelados é loja online de congelados com telefone (11) de São Paulo; a página não informa o peso.",
+   "cotacoes": [
+    {
+     "loja": "Meus Congelados",
+     "preco": 3.58,
+     "url": "https://www.meuscongelados.com.br/pao-de-batata-com-requeijao-12-unidades"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN034",
+   "nome": "Pão de mandioquinha com catupiry",
+   "unidade": "kg",
+   "preco": 41.9,
+   "fonte": "Meus Congelados - https://www.meuscongelados.com.br/mini-pao-de-batata-requeijao-assados-1kg",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Mini Pão de Batata Requeijão (assados), Meus Congelados, pacote 1kg, a R$ 41,90 (preço cheio) = R$ 41,90/kg. Não foi achado pão de mandioquinha recheado com preço; o \"Mini Pão de Mandioquinha Mambo 180g\" está indisponível e sem preço.",
+   "cotacoes": [
+    {
+     "loja": "Meus Congelados",
+     "preco": 41.9,
+     "url": "https://www.meuscongelados.com.br/mini-pao-de-batata-requeijao-assados-1kg"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN035",
+   "nome": "Pão de mandioquinha com creme de azeitona",
+   "unidade": "kg",
+   "preco": 41.9,
+   "fonte": "Meus Congelados - https://www.meuscongelados.com.br/mini-pao-de-batata-requeijao-assados-1kg",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Mini Pão de Batata Requeijão (assados), Meus Congelados, pacote 1kg, a R$ 41,90 (preço cheio) = R$ 41,90/kg. Não foi achado pão de mandioquinha com creme de azeitona; usado pão de batata recheado vendido por kg.",
+   "cotacoes": [
+    {
+     "loja": "Meus Congelados",
+     "preco": 41.9,
+     "url": "https://www.meuscongelados.com.br/mini-pao-de-batata-requeijao-assados-1kg"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN036",
+   "nome": "Pão de mandioquinha com frango e catupiry",
+   "unidade": "kg",
+   "preco": 41.9,
+   "fonte": "Meus Congelados - https://www.meuscongelados.com.br/mini-pao-de-batata-requeijao-assados-1kg",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Mini Pão de Batata Requeijão (assados), Meus Congelados, pacote 1kg, a R$ 41,90 (preço cheio) = R$ 41,90/kg. Não foi achado pão de mandioquinha com frango e catupiry; usado pão de batata recheado vendido por kg.",
+   "cotacoes": [
+    {
+     "loja": "Meus Congelados",
+     "preco": 41.9,
+     "url": "https://www.meuscongelados.com.br/mini-pao-de-batata-requeijao-assados-1kg"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN038",
+   "nome": "Pão de miga preto",
+   "unidade": "kg",
+   "preco": 87.67,
+   "fonte": "Casa Santa Luzia - https://www.santaluzia.com.br/pao-de-miga-preto-the-bagel-factory--300g-667676/p",
+   "data": "2026-10-14",
+   "confianca": "alta",
+   "observacao": "Produto cotado: Pão de Miga Preto The Bagel Factory, pacote 300g, a R$ 26,30 (preço cheio). Convertido: 26,30 / 0,3 kg = R$ 87,67/kg.",
+   "cotacoes": [
+    {
+     "loja": "Casa Santa Luzia",
+     "preco": 87.67,
+     "url": "https://www.santaluzia.com.br/pao-de-miga-preto-the-bagel-factory--300g-667676/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN042",
+   "nome": "Quiche de mix de cogumelos",
+   "unidade": "und",
+   "preco": 55.98,
+   "fonte": "Mambo - https://www.mambo.com.br/quiche-de-alho-poro-momento-mambo-550g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Quiche de Alho Poró Momento Mambo 550g, quiche inteira 550g a R$ 55,98 (preço cheio). Cotada 1 quiche inteira de 550 g como 1 und; não há quiche de cogumelos pronta nas lojas consultadas, usado o sabor de vegetal mais próximo. Se a und da casa for individual ou mini, este valor não se aplica.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 55.98,
+     "url": "https://www.mambo.com.br/quiche-de-alho-poro-momento-mambo-550g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN043",
+   "nome": "Quiche de peito de peru e queijo branco",
+   "unidade": "und",
+   "preco": 55.98,
+   "fonte": "Mambo - https://www.mambo.com.br/quiche-lorraine-momento-mambo-550g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Quiche Lorraine Momento Mambo 550g, quiche inteira 550g a R$ 55,98 (preço cheio). Cotada 1 quiche inteira de 550 g como 1 und; não há quiche de peito de peru pronta nas lojas consultadas, usada a Lorraine (queijo e bacon). Se a und da casa for individual ou mini, este valor não se aplica.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 55.98,
+     "url": "https://www.mambo.com.br/quiche-lorraine-momento-mambo-550g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN045",
+   "nome": "Torta de calabresa com catupiry",
+   "unidade": "und",
+   "preco": 26.95,
+   "fonte": "Varanda - https://www.varanda.com.br/torta-de-frango-com-catupiry-sadia-500g-7893000012509/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Torta de Frango com Catupiry Sadia 500g a R$ 26,95 (preço cheio). Não há torta de calabresa pronta nas lojas consultadas; usada torta inteira com Catupiry de 500 g como 1 und.",
+   "cotacoes": [
+    {
+     "loja": "Varanda",
+     "preco": 26.95,
+     "url": "https://www.varanda.com.br/torta-de-frango-com-catupiry-sadia-500g-7893000012509/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN046",
+   "nome": "Torta de escarola com queijos cremosos",
+   "unidade": "und",
+   "preco": 44.49,
+   "fonte": "Mambo - https://www.mambo.com.br/torta-de-palmito-com-requijao-momento-mambo-550g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Torta de Palmito com Requeijão Momento Mambo 550g a R$ 44,49 (preço cheio). Não há torta de escarola pronta nas lojas consultadas; usada torta de vegetal com requeijão (queijo cremoso), inteira de 550 g = 1 und.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 44.49,
+     "url": "https://www.mambo.com.br/torta-de-palmito-com-requijao-momento-mambo-550g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN047",
+   "nome": "Torta de frango com cream cheese e bacon",
+   "unidade": "und",
+   "preco": 43.7,
+   "fonte": "Mambo - https://www.mambo.com.br/torta-de-frango-com-requeijao-momento-mambo-550g/p ; Varanda - https://www.varanda.com.br/torta-de-frango-com-requeijao-mambo-550g-70341982273/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Torta de Frango com Requeijão Momento Mambo 550g a R$ 44,49 (Mambo) e R$ 42,90 (Varanda) (preços cheios). Média das duas lojas; torta inteira de 550 g = 1 und. O produto cotado não tem cream cheese nem bacon.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 44.49,
+     "url": "https://www.mambo.com.br/torta-de-frango-com-requeijao-momento-mambo-550g/p"
+    },
+    {
+     "loja": "Varanda",
+     "preco": 42.9,
+     "url": "https://www.varanda.com.br/torta-de-frango-com-requeijao-mambo-550g-70341982273/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN048",
+   "nome": "Torta de palmito",
+   "unidade": "und",
+   "preco": 44.49,
+   "fonte": "Mambo - https://www.mambo.com.br/torta-de-palmito-com-requijao-momento-mambo-550g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Torta de Palmito com Requeijão Momento Mambo 550g a R$ 44,49 (preço cheio). Torta inteira de 550 g = 1 und. Outras opções vistas: Torta de Palmito LovePie 440g R$ 49,90 (Varanda); Torta de Palmito com Requeijão Dom Massas 550g R$ 42,99 (Oba).",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 44.49,
+     "url": "https://www.mambo.com.br/torta-de-palmito-com-requijao-momento-mambo-550g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN049",
+   "nome": "Bisnaguinha australiano 20g a 25g",
+   "unidade": "und",
+   "preco": 1.33,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/pao-mini-brioche-australiano-s-oui-270-g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Mini Pão Brioche Australiano S'Oui 270g a R$ 15,99 (preço cheio). A página não declara a contagem; convertido pelo R$/kg (R$ 59,22/kg) x 22,5 g (meio da faixa 20g a 25g) = R$ 1,33.",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 1.33,
+     "url": "https://www.obahortifruti.com.br/pao-mini-brioche-australiano-s-oui-270-g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN050",
+   "nome": "Mini bisnaguinha vegana",
+   "unidade": "und",
+   "preco": 0.74,
+   "fonte": "Mambo - https://www.mambo.com.br/bisnaguinha-integral-de-cenoura-kids-nutrivida-300g-1/p ; Oba Hortifruti - https://www.obahortifruti.com.br/bisnaguinha-com-cenoura-integral-nutrivida-300-g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Bisnaguinha Integral de Cenoura Kids Nutrivida 300g a R$ 13,98 (Mambo; oferta R$ 10,79, usado o preço cheio) e Bisnaguinha Integral com Cenoura Nutri Vida 300g a R$ 12,49 (Oba). As páginas não declaram contagem e não dizem que é vegana (a marca Nutrivida tem linha vegana, mas não está confirmado para esta bisnaguinha). Peso da unidade: 16,7 g, tirado da porção declarada da Bisnaguinha Seven Boys 300g no Pão de Açúcar (50 g = 3 unidades). Conta: R$/kg de cada loja x 16,7 g; média das duas lojas.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 0.78,
+     "url": "https://www.mambo.com.br/bisnaguinha-integral-de-cenoura-kids-nutrivida-300g-1/p"
+    },
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 0.69,
+     "url": "https://www.obahortifruti.com.br/bisnaguinha-com-cenoura-integral-nutrivida-300-g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN051",
+   "nome": "Pão de beterraba 20g",
+   "unidade": "und",
+   "preco": 0.96,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/pao-de-cenoura-casa-do-pao-270-g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Pão de Cenoura Casa do Pão 270g a R$ 12,99 (preço cheio). Não há pão de beterraba pronto nas lojas consultadas; usado o pão de legume mais próximo. Convertido pelo R$/kg (R$ 48,11/kg) x 20 g = R$ 0,96.",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 0.96,
+     "url": "https://www.obahortifruti.com.br/pao-de-cenoura-casa-do-pao-270-g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN052",
+   "nome": "Mini torta de palmito com cream cheese",
+   "unidade": "und",
+   "preco": 1.71,
+   "fonte": "Mambo - https://www.mambo.com.br/empadinha-de-frango-congelada-momento-mambo-300g-com-12-unidades/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Empadinha de Frango Congelada Momento Mambo 300g com 12 Unidades a R$ 20,49 (preço cheio; oferta R$ 12,98). R$ 20,49 / 12 = R$ 1,71 por unidade de 25 g. Não há mini torta de palmito com contagem declarada; a Tortinha de Palmito Recheada Catupiry 200g (Mambo, R$ 24,49) não informa quantas unidades tem.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 1.71,
+     "url": "https://www.mambo.com.br/empadinha-de-frango-congelada-momento-mambo-300g-com-12-unidades/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN053",
+   "nome": "Mini torta de frango com cream cheese",
+   "unidade": "und",
+   "preco": 1.71,
+   "fonte": "Mambo - https://www.mambo.com.br/empadinha-de-frango-congelada-momento-mambo-300g-com-12-unidades/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Empadinha de Frango Congelada Momento Mambo 300g com 12 Unidades a R$ 20,49 (preço cheio; oferta R$ 12,98). R$ 20,49 / 12 = R$ 1,71 por unidade de 25 g. A Tortinha Frango com Catupiry 200g (Mambo, R$ 24,98) não informa quantas unidades tem, por isso foi usada a empadinha.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 1.71,
+     "url": "https://www.mambo.com.br/empadinha-de-frango-congelada-momento-mambo-300g-com-12-unidades/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN054",
+   "nome": "Pão de chia",
+   "unidade": "und",
+   "preco": 9.99,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/pao-baguete-com-graos-pani-100g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Pão Baguete Com Grãos Pani 100g a R$ 9,99 (preço cheio), vendido por unidade de 100 g. Não há pãozinho de chia vendido por unidade nas lojas consultadas (só pão de forma, ex. Pão de Proteína com Chia Fit Backstube 250g a R$ 24,49 na Mambo). Atenção: se a unidade da casa for mini (cerca de 20 g), o valor proporcional seria cerca de R$ 2,00.",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 9.99,
+     "url": "https://www.obahortifruti.com.br/pao-baguete-com-graos-pani-100g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN055",
+   "nome": "Pão de cenoura 20g",
+   "unidade": "und",
+   "preco": 0.96,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/pao-de-cenoura-casa-do-pao-270-g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Pão de Cenoura Casa do Pão 270g a R$ 12,99 (preço cheio). Convertido pelo R$/kg (R$ 48,11/kg) x 20 g = R$ 0,96.",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 0.96,
+     "url": "https://www.obahortifruti.com.br/pao-de-cenoura-casa-do-pao-270-g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN056",
+   "nome": "Mini pain au chocolat",
+   "unidade": "und",
+   "preco": 9.5,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/folhado-frances-chocolate-bridor-60-g/p ; Oba Hortifruti - https://www.obahortifruti.com.br/folhado-frances-de-chocolate-3-unidades-180-g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Folhado Francês com Chocolate Bridor 60g a R$ 9,99 (preço cheio; oferta R$ 7,99) e Folhado Francês de Chocolate 3 Unidades 180g a R$ 26,99 (R$ 9,00/und). Unidade cotada de 60 g (pain au chocolat normal, não mini; não há mini à venda nas lojas consultadas). Média das duas embalagens.",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 9.99,
+     "url": "https://www.obahortifruti.com.br/folhado-frances-chocolate-bridor-60-g/p"
+    },
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 9,
+     "url": "https://www.obahortifruti.com.br/folhado-frances-de-chocolate-3-unidades-180-g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN057",
+   "nome": "Folhado de calabresa 20g a 25g",
+   "unidade": "und",
+   "preco": 2.87,
+   "fonte": "Mambo - https://www.mambo.com.br/croissant-de-frango-catupiry-180g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Croissant de Frango Catupiry 180g a R$ 22,98 (preço cheio). Não há folhado de calabresa pronto nas lojas consultadas. Convertido pelo R$/kg (R$ 127,67/kg) x 22,5 g (meio da faixa 20g a 25g) = R$ 2,87.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 2.87,
+     "url": "https://www.mambo.com.br/croissant-de-frango-catupiry-180g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN058",
+   "nome": "Tortano de Calabresa",
+   "unidade": "und",
+   "preco": 17.49,
+   "fonte": "Mambo - https://www.mambo.com.br/baguete-calabresa-com-requeijao-congelada-brico-bread-366g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Baguete Calabresa com Requeijão Congelada Brico Bread 366g a R$ 17,49 (preço cheio). Cotada a embalagem de 366 g como 1 und. Não há tortano pronto nas lojas consultadas; o tortano de padaria costuma ser maior.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 17.49,
+     "url": "https://www.mambo.com.br/baguete-calabresa-com-requeijao-congelada-brico-bread-366g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN059",
+   "nome": "Pão de Açafrão 500g a 700g",
+   "unidade": "und",
+   "preco": 26.94,
+   "fonte": "Mambo - https://www.mambo.com.br/pao-italiano-panhoca-assada-mambo-kg/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Pão Italiano Panhoca Assada Mambo, vendido por kg, a R$ 44,90/kg (preço cheio; oferta R$ 35,92). Não há pão de açafrão pronto nas lojas consultadas; usado pão italiano simples. Convertido para 600 g (meio da faixa 500g a 700g): R$ 44,90 x 0,6 = R$ 26,94.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 26.94,
+     "url": "https://www.mambo.com.br/pao-italiano-panhoca-assada-mambo-kg/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN060",
+   "nome": "Pão de Azeitona 500g a 700g",
+   "unidade": "und",
+   "preco": 57.59,
+   "fonte": "Mambo - https://www.mambo.com.br/baguete-parisiense-com-azeitonas-assada-mambo-kg/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Baguete Parisiense com Azeitonas Assada Mambo, vendida por kg, a R$ 95,98/kg (preço cheio). Convertido para 600 g (meio da faixa 500g a 700g): R$ 95,98 x 0,6 = R$ 57,59.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 57.59,
+     "url": "https://www.mambo.com.br/baguete-parisiense-com-azeitonas-assada-mambo-kg/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN061",
+   "nome": "Pão de Gorgonzola 500g a 700g",
+   "unidade": "und",
+   "preco": 57.59,
+   "fonte": "Mambo - https://www.mambo.com.br/baguete-parisiense-com-gorgonzola-assada-mambo-kg/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Baguete Parisiense com Gorgonzola Assada Mambo, vendida por kg, a R$ 95,98/kg (preço cheio). Convertido para 600 g (meio da faixa 500g a 700g): R$ 95,98 x 0,6 = R$ 57,59.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 57.59,
+     "url": "https://www.mambo.com.br/baguete-parisiense-com-gorgonzola-assada-mambo-kg/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN062",
+   "nome": "Pão de Parmesão 500g a 700g",
+   "unidade": "und",
+   "preco": 29.99,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/baguete-de-parmesao-congelada-le-pain-500-g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Baguete de Parmesão Congelada Le Pain 500g a R$ 29,99 (preço cheio). O peso de 500 g está dentro da faixa 500g a 700g; 1 embalagem = 1 und, sem conversão.",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 29.99,
+     "url": "https://www.obahortifruti.com.br/baguete-de-parmesao-congelada-le-pain-500-g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN063",
+   "nome": "Mini quiche de frango c/ catupiry",
+   "unidade": "und",
+   "preco": 1.71,
+   "fonte": "Mambo - https://www.mambo.com.br/empadinha-de-frango-congelada-momento-mambo-300g-com-12-unidades/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Empadinha de Frango Congelada Momento Mambo 300g com 12 Unidades a R$ 20,49 (preço cheio; oferta R$ 12,98). R$ 20,49 / 12 = R$ 1,71 por unidade de 25 g. Não foi encontrada mini quiche pronta com contagem em página que abrisse; usada a empadinha (mini salgado de massa com frango). Referência não usada no preço: Kroke Salgados (Vila Guilherme, 99Food) aparece na busca com Mini Quiche de Frango 10 unidades a R$ 21,90 (R$ 2,19/und), mas a página bloqueou a leitura (erro 429) e não pôde ser conferida.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 1.71,
+     "url": "https://www.mambo.com.br/empadinha-de-frango-congelada-momento-mambo-300g-com-12-unidades/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN064",
+   "nome": "Torta de frango com cream cheese gratinado",
+   "unidade": "und",
+   "preco": 43.7,
+   "fonte": "Mambo - https://www.mambo.com.br/torta-de-frango-com-requeijao-momento-mambo-550g/p ; Varanda - https://www.varanda.com.br/torta-de-frango-com-requeijao-mambo-550g-70341982273/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Torta de Frango com Requeijão Momento Mambo 550g a R$ 44,49 (Mambo) e R$ 42,90 (Varanda) (preços cheios). Média das duas lojas; torta inteira de 550 g = 1 und. O produto cotado não tem cream cheese nem é gratinado.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 44.49,
+     "url": "https://www.mambo.com.br/torta-de-frango-com-requeijao-momento-mambo-550g/p"
+    },
+    {
+     "loja": "Varanda",
+     "preco": 42.9,
+     "url": "https://www.varanda.com.br/torta-de-frango-com-requeijao-mambo-550g-70341982273/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN065",
+   "nome": "Quiche de 4 Queijos",
+   "unidade": "und",
+   "preco": 55.98,
+   "fonte": "Mambo - https://www.mambo.com.br/quiche-lorraine-momento-mambo-550g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Quiche Lorraine Momento Mambo 550g, quiche inteira 550g a R$ 55,98 (preço cheio). Cotada 1 quiche inteira de 550 g como 1 und; não há quiche de 4 queijos pronta nas lojas consultadas, usada a Lorraine (queijo e bacon). Se a und da casa for individual ou mini, este valor não se aplica.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 55.98,
+     "url": "https://www.mambo.com.br/quiche-lorraine-momento-mambo-550g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN066",
+   "nome": "Mini Palha Italiana",
+   "unidade": "und",
+   "preco": 9.99,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/palha-italiana-zero-acucar-doce-de-leite-germanos-30-g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Palha Italiana de Doce de Leite Zero Açúcar Germanos 30g a R$ 9,99 (preço cheio), porção individual de 30 g. É versão zero açúcar (não há palha italiana comum vendida por unidade nas lojas consultadas). Outros sabores da mesma linha: pistache R$ 9,99; churros e banoffee de R$ 9,99 em oferta a R$ 5,99.",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 9.99,
+     "url": "https://www.obahortifruti.com.br/palha-italiana-zero-acucar-doce-de-leite-germanos-30-g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN067",
+   "nome": "Pão de Alecrim 500g a 700g",
+   "unidade": "und",
+   "preco": 26.94,
+   "fonte": "Mambo - https://www.mambo.com.br/pao-italiano-panhoca-assada-mambo-kg/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Pão Italiano Panhoca Assada Mambo, vendido por kg, a R$ 44,90/kg (preço cheio; oferta R$ 35,92). Não há pão de alecrim de 500g a 700g nas lojas consultadas (a Focaccia com Alecrim Pani, Oba, R$ 14,99, não informa peso). Convertido para 600 g: R$ 44,90 x 0,6 = R$ 26,94.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 26.94,
+     "url": "https://www.mambo.com.br/pao-italiano-panhoca-assada-mambo-kg/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN068",
+   "nome": "Folhado de Queijo",
+   "unidade": "und",
+   "preco": 8.66,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/croissant-frances-manteiga-bridor-50g/p ; Oba Hortifruti - https://www.obahortifruti.com.br/croissant-frances-de-manteiga-pacote-com-3-unidades/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Croissant Francês de Manteiga Bridor 50g a R$ 8,99 (unidade) e Croissant Francês de Manteiga Bridor 3 Unidades a R$ 24,99 (R$ 8,33/und) (preços cheios). Unidade cotada de 50 g, sem queijo; não há folhado de queijo vendido por unidade nas lojas consultadas (o Croissant Original Catupiry 180g da Mambo, R$ 22,98, não informa contagem). Média das duas embalagens.",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 8.99,
+     "url": "https://www.obahortifruti.com.br/croissant-frances-manteiga-bridor-50g/p"
+    },
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 8.33,
+     "url": "https://www.obahortifruti.com.br/croissant-frances-de-manteiga-pacote-com-3-unidades/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN069",
+   "nome": "Pão Grissinis Folhados",
+   "unidade": "und",
+   "preco": 0.28,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/grissini-natural-florio-120-g/p ; Varanda - https://www.varanda.com.br/grissini-natural-florio-120g-7896207802485/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Grissini Natural Florio 120g a R$ 11,99 (Oba) e R$ 12,30 (Varanda) (preços cheios). Grissini comum, não folhado (não há grissini folhado à venda nas lojas consultadas). As páginas das lojas não informam a contagem; usada a porção de 30 g = 11 unidades informada no FatSecret para Grissini Florio (https://www.fatsecret.com.br/calorias-nutri%C3%A7%C3%A3o/florio/grissini/11-unidades), logo 120 g = 44 unidades; preço / 44; média das duas lojas. Grissini folhado de padaria costuma ser maior.",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 0.27,
+     "url": "https://www.obahortifruti.com.br/grissini-natural-florio-120-g/p"
+    },
+    {
+     "loja": "Varanda",
+     "preco": 0.28,
+     "url": "https://www.varanda.com.br/grissini-natural-florio-120g-7896207802485/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN070",
+   "nome": "Baguete Italiana 15cm",
+   "unidade": "und",
+   "preco": 9.99,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/pao-baguete-pani-da-casa-100-g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Pão Baguete Pani da Casa 100g a R$ 9,99 (preço cheio), vendido por unidade de 100 g. Comprimento não informado na página. Outras opções vistas: Mini Baguete Francesa Leviassa 240g a R$ 13,19 (Oba) e R$ 14,98 (Mambo), sem contagem declarada.",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 9.99,
+     "url": "https://www.obahortifruti.com.br/pao-baguete-pani-da-casa-100-g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN075",
+   "nome": "Bisnaguinha australiano Redonda 20g a 25g",
+   "unidade": "und",
+   "preco": 1.33,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/pao-mini-brioche-australiano-s-oui-270-g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Mini Pão Brioche Australiano S'Oui 270g a R$ 15,99 (preço cheio). A página não declara a contagem; convertido pelo R$/kg (R$ 59,22/kg) x 22,5 g (meio da faixa 20g a 25g) = R$ 1,33. O formato redondo não muda a cotação.",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 1.33,
+     "url": "https://www.obahortifruti.com.br/pao-mini-brioche-australiano-s-oui-270-g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN076",
+   "nome": "Bisnaguinha Vegana",
+   "unidade": "und",
+   "preco": 0.74,
+   "fonte": "Mambo - https://www.mambo.com.br/bisnaguinha-integral-de-cenoura-kids-nutrivida-300g-1/p ; Oba Hortifruti - https://www.obahortifruti.com.br/bisnaguinha-com-cenoura-integral-nutrivida-300-g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Bisnaguinha Integral de Cenoura Kids Nutrivida 300g a R$ 13,98 (Mambo; oferta R$ 10,79, usado o preço cheio) e Bisnaguinha Integral com Cenoura Nutri Vida 300g a R$ 12,49 (Oba). As páginas não declaram contagem e não dizem que é vegana (a marca Nutrivida tem linha vegana, mas não está confirmado para esta bisnaguinha). Peso da unidade: 16,7 g, tirado da porção declarada da Bisnaguinha Seven Boys 300g no Pão de Açúcar (50 g = 3 unidades). Conta: R$/kg de cada loja x 16,7 g; média das duas lojas. Mesmo comparável da Mini bisnaguinha vegana (MPPN050), pois o item não informa tamanho.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 0.78,
+     "url": "https://www.mambo.com.br/bisnaguinha-integral-de-cenoura-kids-nutrivida-300g-1/p"
+    },
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 0.69,
+     "url": "https://www.obahortifruti.com.br/bisnaguinha-com-cenoura-integral-nutrivida-300-g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN077",
+   "nome": "Mini Quiche de Frango",
+   "unidade": "und",
+   "preco": 1.71,
+   "fonte": "Mambo - https://www.mambo.com.br/empadinha-de-frango-congelada-momento-mambo-300g-com-12-unidades/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Empadinha de Frango Congelada Momento Mambo 300g com 12 Unidades a R$ 20,49 (preço cheio; oferta R$ 12,98). R$ 20,49 / 12 = R$ 1,71 por unidade de 25 g. Não foi encontrada mini quiche pronta com contagem em página que abrisse; usada a empadinha (mini salgado de massa com frango). Referência não usada no preço: Kroke Salgados (Vila Guilherme, 99Food) aparece na busca com Mini Quiche de Frango 10 unidades a R$ 21,90 (R$ 2,19/und), mas a página bloqueou a leitura (erro 429) e não pôde ser conferida.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 1.71,
+     "url": "https://www.mambo.com.br/empadinha-de-frango-congelada-momento-mambo-300g-com-12-unidades/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPPN078",
+   "nome": "Mini Bisnaguinha de Leite",
+   "unidade": "und",
+   "preco": 0.51,
+   "fonte": "Pão de Açúcar - https://www.paodeacucar.com/produto/18351/pao-bisnaguinha-original-seven-boys-pacote-300g ; Mambo - https://www.mambo.com.br/bisnaguinha-original-seven-boys-300g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Bisnaguinha Original Seven Boys 300g a R$ 7,29 (Pão de Açúcar; oferta R$ 6,49, usado o preço cheio) e R$ 10,98 (Mambo; oferta R$ 5,99, usado o preço cheio). Contém soro de leite. Contagem: a página do Pão de Açúcar declara porção de 50 g = 3 unidades, logo 300 g = 18 unidades; preço do pacote / 18; média das duas lojas.",
+   "cotacoes": [
+    {
+     "loja": "Pão de Açúcar",
+     "preco": 0.41,
+     "url": "https://www.paodeacucar.com/produto/18351/pao-bisnaguinha-original-seven-boys-pacote-300g"
+    },
+    {
+     "loja": "Mambo",
+     "preco": 0.61,
+     "url": "https://www.mambo.com.br/bisnaguinha-original-seven-boys-300g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "MPCG940",
+   "nome": "Carolina de Chocolate",
+   "unidade": "und",
+   "preco": 17.49,
+   "fonte": "Mambo - https://www.mambo.com.br/bomba-de-chocolate-congelada-berrybites-150g-com-2-unidades/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Bomba de Chocolate Congelada Berrybites 150g com 2 Unidades a R$ 34,98 (preço cheio) => R$ 17,49 por unidade de 75 g. Alternativa por peso: as Carolinas Glaceadas Dulca 100g (cobertura de chocolate, R$ 224,90/kg) dariam R$ 4,50 por unidade de 20 g.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 17.49,
+     "url": "https://www.mambo.com.br/bomba-de-chocolate-congelada-berrybites-150g-com-2-unidades/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF004",
+   "nome": "Compota de Maçã",
+   "unidade": "kg",
+   "preco": 41.03,
+   "fonte": "Doce Malu - https://www.docemalu.com.br/recheio-e-cobertura-de-frutas-maca-e-canela-400g---di-caramella/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Recheio e Cobertura de Frutas Maçã e Canela Di Caramella, pote 400 g, a R$ 16,41 (preço cheio). Convertido pelo peso declarado: 16,41 / 0,4 kg = R$ 41,03/kg. Produto aparece indisponível no site no dia, mas com preço publicado.",
+   "cotacoes": [
+    {
+     "loja": "Doce Malu",
+     "preco": 41.03,
+     "url": "https://www.docemalu.com.br/recheio-e-cobertura-de-frutas-maca-e-canela-400g---di-caramella/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF005",
+   "nome": "Farofa Crumble",
+   "unidade": "kg",
+   "preco": 27.99,
+   "fonte": "Loja Santo Antônio - https://www.lojasantoantonio.com.br/88652-biscoito-granulado-baunilha-1kg-vabene/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Cookies Granulados Baunilha VaBene, pacote 1 kg, a R$ 27,99 (preço cheio). Biscoito triturado de baunilha usado como farofa/crumble pronto; 1 kg = R$ 27,99/kg. Não foi encontrado crumble pronto à venda.",
+   "cotacoes": [
+    {
+     "loja": "Loja Santo Antônio",
+     "preco": 27.99,
+     "url": "https://www.lojasantoantonio.com.br/88652-biscoito-granulado-baunilha-1kg-vabene/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF006",
+   "nome": "Espuma De Iogurte",
+   "unidade": "kg",
+   "preco": 28.98,
+   "fonte": "Mambo - https://www.mambo.com.br/iogurte-grego-tradicional-batavo-pote-500g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Iogurte Grego Tradicional Batavo, pote 500 g, a R$ 14,49 (preço cheio). Convertido pelo peso declarado: 14,49 / 0,5 kg = R$ 28,98/kg. Não foi encontrada espuma de iogurte pronta.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 28.98,
+     "url": "https://www.mambo.com.br/iogurte-grego-tradicional-batavo-pote-500g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF012",
+   "nome": "Aparas De Brownie",
+   "unidade": "kg",
+   "preco": 99.93,
+   "fonte": "Mambo - https://www.mambo.com.br/brownie-chocolate-sem-nozes-finarte-300g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Brownie Chocolate Sem Nozes Finarte, 300 g, a R$ 29,98 (preço cheio). Convertido pelo peso declarado: 29,98 / 0,3 kg = R$ 99,93/kg (brownie inteiro no lugar de aparas).",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 99.93,
+     "url": "https://www.mambo.com.br/brownie-chocolate-sem-nozes-finarte-300g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF016",
+   "nome": "Coulis de Frutas Vermelhas",
+   "unidade": "kg",
+   "preco": 38.23,
+   "fonte": "Loja Santo Antônio - https://www.lojasantoantonio.com.br/42860-preparado-de-frutas-vermelhas-102kg-ricaeli/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Preparado de Frutas Vermelhas Ricaeli, 1,02 kg, a R$ 38,99 (preço cheio). Convertido pelo peso declarado: 38,99 / 1,02 kg = R$ 38,23/kg. Não foi encontrado coulis pronto.",
+   "cotacoes": [
+    {
+     "loja": "Loja Santo Antônio",
+     "preco": 38.23,
+     "url": "https://www.lojasantoantonio.com.br/42860-preparado-de-frutas-vermelhas-102kg-ricaeli/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF017",
+   "nome": "Eclair",
+   "unidade": "und",
+   "preco": 17.49,
+   "fonte": "Mambo - https://www.mambo.com.br/bomba-de-chocolate-congelada-berrybites-150g-com-2-unidades/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Bomba de Chocolate Congelada Berrybites, caixa 150 g com 2 unidades, a R$ 34,98 (preço cheio). Por unidade: 34,98 / 2 = R$ 17,49 (unidade de cerca de 75 g).",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 17.49,
+     "url": "https://www.mambo.com.br/bomba-de-chocolate-congelada-berrybites-150g-com-2-unidades/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF022",
+   "nome": "Mousse De Limão",
+   "unidade": "kg",
+   "preco": 29.69,
+   "fonte": "Loja Santo Antônio - https://www.lojasantoantonio.com.br/92286-recheio-forneavel-de-limao-101kg-bom-principio/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Bisnaga Recheio e Cobertura Forneável de Limão Bom Princípio, 1,01 kg, a R$ 29,99 (preço cheio). Convertido pelo peso declarado: 29,99 / 1,01 kg = R$ 29,69/kg. Não foi encontrado mousse de limão pronto vendido por peso.",
+   "cotacoes": [
+    {
+     "loja": "Loja Santo Antônio",
+     "preco": 29.69,
+     "url": "https://www.lojasantoantonio.com.br/92286-recheio-forneavel-de-limao-101kg-bom-principio/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF023",
+   "nome": "Mousse De Maracujá",
+   "unidade": "kg",
+   "preco": 40,
+   "fonte": "Loja Santo Antônio - https://www.lojasantoantonio.com.br/recheio-de-maracuja-2kg-1416-doremus/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Recheio de Maracujá Doremus, embalagem 2 kg, a R$ 79,99 (preço cheio). Convertido pelo peso declarado: 79,99 / 2 kg = R$ 40,00/kg. Não foi encontrado mousse de maracujá pronto vendido por peso (referência: Torta Mousse de Maracujá Sadia 470 g no Mambo, preço cheio R$ 49,98, oferta R$ 34,98).",
+   "cotacoes": [
+    {
+     "loja": "Loja Santo Antônio",
+     "preco": 40,
+     "url": "https://www.lojasantoantonio.com.br/recheio-de-maracuja-2kg-1416-doremus/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF025",
+   "nome": "Calda Para Tapioca",
+   "unidade": "kg",
+   "preco": 23.39,
+   "fonte": "Doce Malu - https://www.docemalu.com.br/calda-sabor-leite-condensado-cesibon-1l---richs-153265/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Calda Sabor Leite Condensado CeSiBon Rich's, 1 L, a R$ 23,39 (preço cheio). Sem peso declarado na página: considerado 1 L = 1 kg por falta de peso declarado = R$ 23,39/kg.",
+   "cotacoes": [
+    {
+     "loja": "Doce Malu",
+     "preco": 23.39,
+     "url": "https://www.docemalu.com.br/calda-sabor-leite-condensado-cesibon-1l---richs-153265/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF026",
+   "nome": "Farofa Cuca",
+   "unidade": "kg",
+   "preco": 27.99,
+   "fonte": "Loja Santo Antônio - https://www.lojasantoantonio.com.br/88652-biscoito-granulado-baunilha-1kg-vabene/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Cookies Granulados Baunilha VaBene, pacote 1 kg, a R$ 27,99 (preço cheio). Biscoito triturado de baunilha usado como farofa de cuca pronta; 1 kg = R$ 27,99/kg. Não foi encontrada farofa para cuca pronta.",
+   "cotacoes": [
+    {
+     "loja": "Loja Santo Antônio",
+     "preco": 27.99,
+     "url": "https://www.lojasantoantonio.com.br/88652-biscoito-granulado-baunilha-1kg-vabene/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF027",
+   "nome": "Massa Sable G",
+   "unidade": "und",
+   "preco": 3.17,
+   "fonte": "Loja Santo Antônio - https://www.lojasantoantonio.com.br/79105-base-torta-circular-doce-84mm-6-cavidades--bt55--art-tart/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Base Torta Circular Doce 84 mm Art Tart (categoria \"Bases prontas\"), bandeja com 6 unidades, a R$ 18,99 (preço cheio). Por unidade: 18,99 / 6 = R$ 3,17. Tamanho G associado à base de 84 mm; o tamanho real da massa da casa não foi informado.",
+   "cotacoes": [
+    {
+     "loja": "Loja Santo Antônio",
+     "preco": 3.17,
+     "url": "https://www.lojasantoantonio.com.br/79105-base-torta-circular-doce-84mm-6-cavidades--bt55--art-tart/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF028",
+   "nome": "Massa Sable M",
+   "unidade": "und",
+   "preco": 2.1,
+   "fonte": "Loja Santo Antônio - https://www.lojasantoantonio.com.br/76344-base-torta-circular-doce-70mm-8-cavidades--bt54--art-tart/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Base Torta Circular Doce 70 mm Art Tart (categoria \"Bases prontas\"), bandeja com 8 unidades, a R$ 16,79 (preço cheio). Por unidade: 16,79 / 8 = R$ 2,10. Tamanho M associado à base de 70 mm; o tamanho real da massa da casa não foi informado.",
+   "cotacoes": [
+    {
+     "loja": "Loja Santo Antônio",
+     "preco": 2.1,
+     "url": "https://www.lojasantoantonio.com.br/76344-base-torta-circular-doce-70mm-8-cavidades--bt54--art-tart/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF029",
+   "nome": "Massa Sable P",
+   "unidade": "und",
+   "preco": 0.87,
+   "fonte": "Loja Santo Antônio - https://www.lojasantoantonio.com.br/76345-base-torta-circular-doce-40mm-24-cavidades--bt53--art-tart/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Base Torta Circular Doce 40 mm Art Tart (categoria \"Bases prontas\"), bandeja com 24 unidades, a R$ 20,99 (preço cheio). Por unidade: 20,99 / 24 = R$ 0,87. Tamanho P associado à base de 40 mm; o tamanho real da massa da casa não foi informado.",
+   "cotacoes": [
+    {
+     "loja": "Loja Santo Antônio",
+     "preco": 0.87,
+     "url": "https://www.lojasantoantonio.com.br/76345-base-torta-circular-doce-40mm-24-cavidades--bt53--art-tart/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF030",
+   "nome": "Massa Sable PP",
+   "unidade": "und",
+   "preco": 0.87,
+   "fonte": "Loja Santo Antônio - https://www.lojasantoantonio.com.br/76345-base-torta-circular-doce-40mm-24-cavidades--bt53--art-tart/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Base Torta Circular Doce 40 mm Art Tart (categoria \"Bases prontas\"), bandeja com 24 unidades, a R$ 20,99 (preço cheio). Por unidade: 20,99 / 24 = R$ 0,87. Tamanho PP associado à base de 40 mm (menor tamanho encontrado, o mesmo usado para P); o tamanho real da massa da casa não foi informado.",
+   "cotacoes": [
+    {
+     "loja": "Loja Santo Antônio",
+     "preco": 0.87,
+     "url": "https://www.lojasantoantonio.com.br/76345-base-torta-circular-doce-40mm-24-cavidades--bt53--art-tart/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF031",
+   "nome": "Massa Sable Vegana G",
+   "unidade": "und",
+   "preco": 3.17,
+   "fonte": "Loja Santo Antônio - https://www.lojasantoantonio.com.br/79105-base-torta-circular-doce-84mm-6-cavidades--bt55--art-tart/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Base Torta Circular Doce 84 mm Art Tart (categoria \"Bases prontas\"), bandeja com 6 unidades, a R$ 18,99 (preço cheio). Por unidade: 18,99 / 6 = R$ 3,17. Tamanho G associado à base de 84 mm; o tamanho real da massa da casa não foi informado. Não foi encontrada base vegana pronta; cotada a base doce comum (não declarada vegana).",
+   "cotacoes": [
+    {
+     "loja": "Loja Santo Antônio",
+     "preco": 3.17,
+     "url": "https://www.lojasantoantonio.com.br/79105-base-torta-circular-doce-84mm-6-cavidades--bt55--art-tart/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF032",
+   "nome": "Massa Sable Vegana M",
+   "unidade": "und",
+   "preco": 2.1,
+   "fonte": "Loja Santo Antônio - https://www.lojasantoantonio.com.br/76344-base-torta-circular-doce-70mm-8-cavidades--bt54--art-tart/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Base Torta Circular Doce 70 mm Art Tart (categoria \"Bases prontas\"), bandeja com 8 unidades, a R$ 16,79 (preço cheio). Por unidade: 16,79 / 8 = R$ 2,10. Tamanho M associado à base de 70 mm; o tamanho real da massa da casa não foi informado. Não foi encontrada base vegana pronta; cotada a base doce comum (não declarada vegana).",
+   "cotacoes": [
+    {
+     "loja": "Loja Santo Antônio",
+     "preco": 2.1,
+     "url": "https://www.lojasantoantonio.com.br/76344-base-torta-circular-doce-70mm-8-cavidades--bt54--art-tart/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF033",
+   "nome": "Cheesecake G",
+   "unidade": "und",
+   "preco": 50.98,
+   "fonte": "Mambo - https://www.mambo.com.br/cheesecake-de-bolacha-momento-mambo-450g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Cheesecake de Bolacha Momento Mambo, 450 g, a R$ 50,98 (preço cheio). Oferta: Mambo estava a R$ 34,90; usado o preço cheio R$ 50,98. Cotado por unidade (cheesecake inteiro de 450 g); o tamanho do \"G\" da casa não foi informado.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 50.98,
+     "url": "https://www.mambo.com.br/cheesecake-de-bolacha-momento-mambo-450g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF034",
+   "nome": "Torta No Palito Rubi",
+   "unidade": "und",
+   "preco": 14.9,
+   "fonte": "Varanda - https://www.varanda.com.br/picole-cheesecake-morango-los-los-90g-7898958870898/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Picolé Cheesecake Morango Los Los, 90 g, a R$ 14,90 (preço cheio). Sobremesa no palito comparável; R$ 14,90 por unidade de 90 g. Não foi encontrada torta no palito de rubi.",
+   "cotacoes": [
+    {
+     "loja": "Varanda",
+     "preco": 14.9,
+     "url": "https://www.varanda.com.br/picole-cheesecake-morango-los-los-90g-7898958870898/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF035",
+   "nome": "Sorvete De Limão Com Caipirinha",
+   "unidade": "kg",
+   "preco": 61.96,
+   "fonte": "Mambo - https://www.mambo.com.br/sorbet-limao-siciliano-momento-mambo-500ml-/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Sorbet Limão Siciliano Vegano Momento Mambo, pote 500 ml, a R$ 30,98 (preço cheio). Oferta: Mambo estava a R$ 22,98; usado o preço cheio R$ 30,98. Sem peso declarado na página: considerado 1 L = 1 kg por falta de peso declarado; 30,98 / 0,5 = R$ 61,96/kg. Sem a caipirinha (não foi encontrado sorvete de limão com caipirinha).",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 61.96,
+     "url": "https://www.mambo.com.br/sorbet-limao-siciliano-momento-mambo-500ml-/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF036",
+   "nome": "Sorbet De Frutas Vermelhas",
+   "unidade": "kg",
+   "preco": 61.96,
+   "fonte": "Mambo - https://www.mambo.com.br/sorbet-frutas-vermelhas-momento-mambo-500ml-/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Sorbet Frutas Vermelhas Vegano Momento Mambo, pote 500 ml, a R$ 30,98 (preço cheio). Oferta: Mambo estava a R$ 22,98; usado o preço cheio R$ 30,98. Sem peso declarado na página: considerado 1 L = 1 kg por falta de peso declarado; 30,98 / 0,5 = R$ 61,96/kg.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 61.96,
+     "url": "https://www.mambo.com.br/sorbet-frutas-vermelhas-momento-mambo-500ml-/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF037",
+   "nome": "Gelato De Chia",
+   "unidade": "kg",
+   "preco": 157.87,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/gelato-creme-de-maracuja-bacio-di-latte-380g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Gelato Creme de Maracujá ao Leite Bacio di Latte, pote 380 g, a R$ 59,99 (preço cheio). Convertido pelo peso declarado: 59,99 / 0,38 kg = R$ 157,87/kg. Não foi encontrado gelato de chia; usado gelato cremoso da mesma linha vendido por peso.",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 157.87,
+     "url": "https://www.obahortifruti.com.br/gelato-creme-de-maracuja-bacio-di-latte-380g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF038",
+   "nome": "Sorvete De Manga",
+   "unidade": "kg",
+   "preco": 61.96,
+   "fonte": "Mambo - https://www.mambo.com.br/sorbet-manga-uba-momento-mambo-500ml-/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Sorbet Manga Ubá Vegano Momento Mambo, pote 500 ml, a R$ 30,98 (preço cheio). Oferta: Mambo estava a R$ 22,98; usado o preço cheio R$ 30,98. Sem peso declarado na página: considerado 1 L = 1 kg por falta de peso declarado; 30,98 / 0,5 = R$ 61,96/kg.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 61.96,
+     "url": "https://www.mambo.com.br/sorbet-manga-uba-momento-mambo-500ml-/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF039",
+   "nome": "Sorvete Iogurte Com Frutas Vermelhas Staff",
+   "unidade": "kg",
+   "preco": 26.97,
+   "fonte": "Mambo - https://www.mambo.com.br/sorvete-cremosissimo-creme-kibon-15-litro/p ; Oba Hortifruti - https://www.obahortifruti.com.br/sorvete-de-creme-cremosissimo-kibon-1-5l/p ; Varanda - https://www.varanda.com.br/sorvete-creme-kibon-1-5l-7891150050235/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Sorvete Cremosíssimo Creme Kibon, pote 1,5 L, a R$ 40,49 no Mambo (preço cheio; oferta R$ 23,98), R$ 39,99 no Oba e R$ 40,90 na Varanda. Sem peso líquido declarado (a Varanda informa porção de 60 ml = 60 g): considerado 1 L = 1 kg; por kg R$ 26,99, R$ 26,66 e R$ 27,27; média R$ 26,97/kg. Sorvete comum de linha (para staff); não foi encontrado sorvete de iogurte com frutas vermelhas.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 26.99,
+     "url": "https://www.mambo.com.br/sorvete-cremosissimo-creme-kibon-15-litro/p"
+    },
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 26.66,
+     "url": "https://www.obahortifruti.com.br/sorvete-de-creme-cremosissimo-kibon-1-5l/p"
+    },
+    {
+     "loja": "Varanda",
+     "preco": 27.27,
+     "url": "https://www.varanda.com.br/sorvete-creme-kibon-1-5l-7891150050235/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF040",
+   "nome": "Entremet De Pistache",
+   "unidade": "und",
+   "preco": 76.98,
+   "fonte": "Mambo - https://www.mambo.com.br/bolo-de-pistache-momento-mambo-1kg/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Bolo de Pistache Momento Mambo, 1 kg, a R$ 76,98 (preço cheio). Oferta: Mambo estava a R$ 59,90; usado o preço cheio R$ 76,98. Cotado por unidade (bolo inteiro de 1 kg); o tamanho do entremet da casa não foi informado.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 76.98,
+     "url": "https://www.mambo.com.br/bolo-de-pistache-momento-mambo-1kg/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF041",
+   "nome": "Namelaka De Rubi (Decoração)",
+   "unidade": "und",
+   "preco": 0.99,
+   "fonte": "Loja Santo Antônio - https://www.lojasantoantonio.com.br/97719-confeito-de-acucar-rosa-p-vermelha--d10--com-8-un-abelha-confeiteira/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Confeitos de Açúcar Rosa P Vermelha Abelha Confeiteira, embalagem com 8 unidades, a R$ 7,89 (preço cheio). Por unidade: 7,89 / 8 = R$ 0,99 (peça pequena de decoração). Não foi encontrada decoração de namelaka/chocolate rubi vendida por unidade.",
+   "cotacoes": [
+    {
+     "loja": "Loja Santo Antônio",
+     "preco": 0.99,
+     "url": "https://www.lojasantoantonio.com.br/97719-confeito-de-acucar-rosa-p-vermelha--d10--com-8-un-abelha-confeiteira/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF042",
+   "nome": "Namelaka De Baunilha (Decoração)",
+   "unidade": "und",
+   "preco": 33.99,
+   "fonte": "Loja Santo Antônio - https://www.lojasantoantonio.com.br/34898-creme-ganache-de-chocolate-branco-1kg-melken-harald/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Creme Ganache de Chocolate Branco Melken HARALD, pote 1kg a R$ 33,99 (preço cheio). Namelaka é creme de chocolate branco; não há namelaka pronta à venda. Cotado 1 und = 1 pote de 1kg (a unidade de decoração da casa não tem peso declarado; ajustar pela porção usada).",
+   "cotacoes": [
+    {
+     "loja": "Loja Santo Antônio",
+     "preco": 33.99,
+     "url": "https://www.lojasantoantonio.com.br/34898-creme-ganache-de-chocolate-branco-1kg-melken-harald/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF043",
+   "nome": "Gelato De Limão",
+   "unidade": "kg",
+   "preco": 61.96,
+   "fonte": "Mambo - https://www.mambo.com.br/sorbet-limao-siciliano-momento-mambo-500ml-/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Sorbet Limão Siciliano Vegano Momento Mambo, pote 500ml a R$ 30,98 (preço cheio). Oferta: Mambo estava a R$ 22,98; usado o preço cheio R$ 30,98. A página não declara peso líquido: considerado 1 L = 1 kg por falta de peso declarado (R$ 30,98 / 0,5 = R$ 61,96/kg).",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 61.96,
+     "url": "https://www.mambo.com.br/sorbet-limao-siciliano-momento-mambo-500ml-/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF044",
+   "nome": "Namelaka De Chocolate (Decoração)",
+   "unidade": "und",
+   "preco": 46.99,
+   "fonte": "Loja Santo Antônio - https://www.lojasantoantonio.com.br/34899-creme-ganache-de-chocolate-ao-leite-1kg-melken-harald/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Creme Ganache Melken de Chocolate ao Leite HARALD, pote 1kg a R$ 46,99 (preço cheio). Não há namelaka de chocolate pronta à venda. Cotado 1 und = 1 pote de 1kg (a unidade de decoração não tem peso declarado; ajustar pela porção usada).",
+   "cotacoes": [
+    {
+     "loja": "Loja Santo Antônio",
+     "preco": 46.99,
+     "url": "https://www.lojasantoantonio.com.br/34899-creme-ganache-de-chocolate-ao-leite-1kg-melken-harald/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF045",
+   "nome": "Gelato De Canela",
+   "unidade": "kg",
+   "preco": 129.56,
+   "fonte": "Mambo - https://www.mambo.com.br/sorvete-de-leite-e-creme-de-leite-bacio-di-latte-490ml/p ; Oba Hortifruti - https://www.obahortifruti.com.br/sorvete-bacio-di-latte-leite-e-creme-de-leite-490ml/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Sorvete/Gelato de Leite e Creme de Leite Bacio di Latte, pote 490ml a R$ 66,98 (Mambo, preço cheio; oferta R$ 49,98) e R$ 59,99 (Oba). Não foi encontrado gelato de canela à venda; cotada a base de creme (fior di latte) da mesma marca. Sem peso líquido declarado nas páginas: considerado 1 L = 1 kg por falta de peso declarado (preço / 0,49). Média das duas lojas.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 136.69,
+     "url": "https://www.mambo.com.br/sorvete-de-leite-e-creme-de-leite-bacio-di-latte-490ml/p"
+    },
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 122.43,
+     "url": "https://www.obahortifruti.com.br/sorvete-bacio-di-latte-leite-e-creme-de-leite-490ml/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF047",
+   "nome": "Sorvete De Caramelo",
+   "unidade": "kg",
+   "preco": 139.67,
+   "fonte": "Mambo - https://www.mambo.com.br/sorvete-caramelo-salgado-bacio-di-latte-490ml/p ; Varanda - https://www.varanda.com.br/sorvete-caramelo-salgado-bacio-di-latte-490ml-7898967660695/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Sorvete Caramelo Salgado Bacio di Latte, pote 490ml a R$ 66,98 (Mambo, preço cheio; oferta R$ 49,98) e R$ 69,90 (Varanda). Sem peso líquido declarado nas páginas: considerado 1 L = 1 kg por falta de peso declarado (preço / 0,49). Média das duas lojas. A Oba vende o mesmo sabor como '380ml' a R$ 59,99 (tamanho divergente); não entrou na média.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 136.69,
+     "url": "https://www.mambo.com.br/sorvete-caramelo-salgado-bacio-di-latte-490ml/p"
+    },
+    {
+     "loja": "Varanda",
+     "preco": 142.65,
+     "url": "https://www.varanda.com.br/sorvete-caramelo-salgado-bacio-di-latte-490ml-7898967660695/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF048",
+   "nome": "Entremet De Chocolate",
+   "unidade": "und",
+   "preco": 80.98,
+   "fonte": "Mambo - https://www.mambo.com.br/torta-mousse-de-chocolate-momento-mambo-500g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Torta Mousse de Chocolate Momento Mambo, 500g a R$ 80,98 (preço cheio). Não há entremet pronto à venda; cotada torta mousse inteira (1 und = 1 torta de 500g).",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 80.98,
+     "url": "https://www.mambo.com.br/torta-mousse-de-chocolate-momento-mambo-500g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF049",
+   "nome": "Entremet De Cheesecake Redonda",
+   "unidade": "und",
+   "preco": 50.98,
+   "fonte": "Mambo - https://www.mambo.com.br/cheesecake-de-bolacha-momento-mambo-450g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Cheesecake de Bolacha Momento Mambo, 450g a R$ 50,98 (preço cheio). Oferta: Mambo estava a R$ 34,90; usado o preço cheio R$ 50,98. 1 und = 1 cheesecake redonda de 450g.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 50.98,
+     "url": "https://www.mambo.com.br/cheesecake-de-bolacha-momento-mambo-450g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF050",
+   "nome": "Entremet Floresta Negra",
+   "unidade": "und",
+   "preco": 80.98,
+   "fonte": "Mambo - https://www.mambo.com.br/torta-mousse-de-chocolate-momento-mambo-500g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Torta Mousse de Chocolate Momento Mambo, 500g a R$ 80,98 (preço cheio). Não foi encontrada torta Floresta Negra à venda nas lojas pesquisadas; usada a torta mousse de chocolate mais próxima (1 und = 1 torta de 500g).",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 80.98,
+     "url": "https://www.mambo.com.br/torta-mousse-de-chocolate-momento-mambo-500g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF051",
+   "nome": "Entremet De Cheesecake",
+   "unidade": "und",
+   "preco": 50.98,
+   "fonte": "Mambo - https://www.mambo.com.br/cheesecake-de-bombom-momento-mambo-450g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Cheesecake de Bombom Momento Mambo, 450g a R$ 50,98 (preço cheio). Oferta: Mambo estava a R$ 34,90; usado o preço cheio R$ 50,98. 1 und = 1 cheesecake de 450g.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 50.98,
+     "url": "https://www.mambo.com.br/cheesecake-de-bombom-momento-mambo-450g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF053",
+   "nome": "Brownie com açúcar de coco",
+   "unidade": "und",
+   "preco": 9.66,
+   "fonte": "Mambo - https://www.mambo.com.br/brownie-chocolate-e-coco-sem-gluten-belive-40g/p ; Oba Hortifruti - https://www.obahortifruti.com.br/brownie-chocolate-com-coco-sem-gluten-e-sem-lactose-belive-40-g/p ; Varanda - https://www.varanda.com.br/brownie-chocolate-com-coco-sem-gluten-belive-40g-7898380411164/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Brownie Chocolate e Coco Sem Glúten Belive, unidade de 40g a R$ 9,49 (Mambo, preço cheio; oferta R$ 7,79), R$ 9,99 (Oba) e R$ 9,50 (Varanda). Não foi encontrado brownie com açúcar de coco; este é adoçado com estévia (linha saudável). Média das três lojas por unidade de 40g.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 9.49,
+     "url": "https://www.mambo.com.br/brownie-chocolate-e-coco-sem-gluten-belive-40g/p"
+    },
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 9.99,
+     "url": "https://www.obahortifruti.com.br/brownie-chocolate-com-coco-sem-gluten-e-sem-lactose-belive-40-g/p"
+    },
+    {
+     "loja": "Varanda",
+     "preco": 9.5,
+     "url": "https://www.varanda.com.br/brownie-chocolate-com-coco-sem-gluten-belive-40g-7898380411164/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF054",
+   "nome": "Bolo de Chocolate",
+   "unidade": "und",
+   "preco": 15.49,
+   "fonte": "Mambo - https://www.mambo.com.br/bolo-de-chocolate-panco-300g/p ; Oba Hortifruti - https://www.obahortifruti.com.br/bolo-de-chocolate-panco-300-g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Bolo de Chocolate Panco, 300g a R$ 14,98 (Mambo) e R$ 15,99 (Oba), preço cheio. 1 und = 1 bolo de 300g. Média das duas lojas.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 14.98,
+     "url": "https://www.mambo.com.br/bolo-de-chocolate-panco-300g/p"
+    },
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 15.99,
+     "url": "https://www.obahortifruti.com.br/bolo-de-chocolate-panco-300-g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF055",
+   "nome": "Bolo de Fubá",
+   "unidade": "und",
+   "preco": 12.98,
+   "fonte": "Mambo - https://www.mambo.com.br/bolo-de-fuba-fin--arte-300g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Bolo de Fubá Fin' Arte, 300g a R$ 12,98 (preço cheio). 1 und = 1 bolo de 300g.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 12.98,
+     "url": "https://www.mambo.com.br/bolo-de-fuba-fin--arte-300g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF056",
+   "nome": "Bolo de milho cremoso",
+   "unidade": "und",
+   "preco": 14.9,
+   "fonte": "Varanda - https://www.varanda.com.br/bolo-de-milho-panco-300g-7891203059482/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Bolo de Milho Panco, 300g a R$ 14,90 (preço cheio). 1 und = 1 bolo de 300g. Referência: a Varanda vende o Bolo de Milho da casa a R$ 69,90/kg (https://www.varanda.com.br/bolo-de-milho-varanda-kg-8446/p), sem unidade declarada.",
+   "cotacoes": [
+    {
+     "loja": "Varanda",
+     "preco": 14.9,
+     "url": "https://www.varanda.com.br/bolo-de-milho-panco-300g-7891203059482/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF057",
+   "nome": "Tortinha vegana",
+   "unidade": "und",
+   "preco": 8.19,
+   "fonte": "Mambo - https://www.mambo.com.br/mini-bolo-suavipan-vegano-40g-laranja-com-cenoura/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Mini Bolo de Laranja com Cenoura Suavipan (vegano, sem lactose), unidade de 40g a R$ 8,19 (preço cheio). Não foi encontrada tortinha doce vegana à venda; usado o doce vegano individual mais próximo.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 8.19,
+     "url": "https://www.mambo.com.br/mini-bolo-suavipan-vegano-40g-laranja-com-cenoura/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF058",
+   "nome": "Massa Sable GG",
+   "unidade": "und",
+   "preco": 3.16,
+   "fonte": "Loja Santo Antônio - https://www.lojasantoantonio.com.br/79105-base-torta-circular-doce-84mm-6-cavidades--bt55--art-tart/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Base Torta Circular Doce 84mm 6 Cavidades ART TART, embalagem com 6 bases de 8,4 cm x 1,5 cm a R$ 18,99 (preço cheio). R$ 18,99 / 6 = R$ 3,16 por base. É o maior tamanho pronto encontrado; o tamanho GG da casa não tem medida declarada.",
+   "cotacoes": [
+    {
+     "loja": "Loja Santo Antônio",
+     "preco": 3.16,
+     "url": "https://www.lojasantoantonio.com.br/79105-base-torta-circular-doce-84mm-6-cavidades--bt55--art-tart/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF059",
+   "nome": "Mini bolo de Cenoura com Ganache de Chocolate 70% - GLUTEN FREE",
+   "unidade": "und",
+   "preco": 44.49,
+   "fonte": "Mambo - https://www.mambo.com.br/bolo-de-cenoura-com-chocolate-sem-gluten-belive-290g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Bolo de Cenoura com Chocolate Sem Glúten Belive, 290g a R$ 44,49 (preço cheio). Não foi encontrado mini bolo de cenoura sem glúten; cotado o bolo sem glúten inteiro de 290g (1 und = 1 bolo de 290g, maior que um mini bolo; ajustar pelo peso do mini da casa).",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 44.49,
+     "url": "https://www.mambo.com.br/bolo-de-cenoura-com-chocolate-sem-gluten-belive-290g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF060",
+   "nome": "Bolo de Cenoura",
+   "unidade": "und",
+   "preco": 76.98,
+   "fonte": "Mambo - https://www.mambo.com.br/bolo-de-cenoura-com-cobertura-de-chocolate-momento-mambo-1kg/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Bolo de Cenoura com Cobertura de Chocolate Momento Mambo, 1kg a R$ 76,98 (preço cheio). Oferta: Mambo estava a R$ 59,90; usado o preço cheio R$ 76,98. 1 und = 1 bolo de 1kg.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 76.98,
+     "url": "https://www.mambo.com.br/bolo-de-cenoura-com-cobertura-de-chocolate-momento-mambo-1kg/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF061",
+   "nome": "Mini Muffin de Laranja com Ganache de Chocolate",
+   "unidade": "und",
+   "preco": 7.59,
+   "fonte": "Mambo - https://www.mambo.com.br/muffin-de-laranja-organico-suavipan-40g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Muffin de Laranja Orgânico Suavipan, unidade de 40g a R$ 7,59 (preço cheio). Sem ganache de chocolate. 1 und = 1 muffin de 40g.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 7.59,
+     "url": "https://www.mambo.com.br/muffin-de-laranja-organico-suavipan-40g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF062",
+   "nome": "Bolo Branco",
+   "unidade": "und",
+   "preco": 5.99,
+   "fonte": "Mambo - https://www.mambo.com.br/bolo-de-baunilha-ana-maria-70g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Bolo de Baunilha Ana Maria, 70g a R$ 5,99 (preço cheio). Oferta: Mambo estava a R$ 3,49; usado o preço cheio R$ 5,99. Não foi encontrado bolo branco inteiro com peso declarado; 1 und = 1 bolinho de 70g.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 5.99,
+     "url": "https://www.mambo.com.br/bolo-de-baunilha-ana-maria-70g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF063",
+   "nome": "Recheio de Verrine de Maçã",
+   "unidade": "kg",
+   "preco": 41.03,
+   "fonte": "Doce Malu - https://www.docemalu.com.br/recheio-e-cobertura-de-frutas-maca-e-canela-400g---di-caramella/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Recheio e Cobertura de Frutas Maçã e Canela Di Caramella, 400g a R$ 16,41 (preço cheio). R$ 16,41 / 0,4 kg = R$ 41,03/kg. Na data, a página mostrava o produto sem estoque.",
+   "cotacoes": [
+    {
+     "loja": "Doce Malu",
+     "preco": 41.03,
+     "url": "https://www.docemalu.com.br/recheio-e-cobertura-de-frutas-maca-e-canela-400g---di-caramella/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF064",
+   "nome": "Mousse de maracujá com chocolate 18º",
+   "unidade": "und",
+   "preco": 49.99,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/torta-mousse-de-maracuja-miss-daisy-470g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Torta Mousse de Maracujá Miss Daisy, 470g a R$ 49,99 (preço cheio). Sem a camada de chocolate. 1 und = 1 torta de 470g.",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 49.99,
+     "url": "https://www.obahortifruti.com.br/torta-mousse-de-maracuja-miss-daisy-470g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF065",
+   "nome": "Recheio de Verrine de Limão",
+   "unidade": "kg",
+   "preco": 29.69,
+   "fonte": "Loja Santo Antônio - https://www.lojasantoantonio.com.br/92286-recheio-forneavel-de-limao-101kg-bom-principio/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Bisnaga Recheio e Cobertura Forneável de Limão BOM PRINCÍPIO, 1,01kg a R$ 29,99 (preço cheio). R$ 29,99 / 1,01 kg = R$ 29,69/kg.",
+   "cotacoes": [
+    {
+     "loja": "Loja Santo Antônio",
+     "preco": 29.69,
+     "url": "https://www.lojasantoantonio.com.br/92286-recheio-forneavel-de-limao-101kg-bom-principio/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF066",
+   "nome": "Bolo de laranja com iogurte",
+   "unidade": "und",
+   "preco": 15.45,
+   "fonte": "Varanda - https://www.varanda.com.br/bolo-de-laranja-panco-300g-7891203059314/p ; Oba Hortifruti - https://www.obahortifruti.com.br/bolo-de-laranja-panco-300-g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Bolo de Laranja Panco, 300g a R$ 14,90 (Varanda) e R$ 15,99 (Oba), preço cheio. Sem iogurte. 1 und = 1 bolo de 300g. Média das duas lojas.",
+   "cotacoes": [
+    {
+     "loja": "Varanda",
+     "preco": 14.9,
+     "url": "https://www.varanda.com.br/bolo-de-laranja-panco-300g-7891203059314/p"
+    },
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 15.99,
+     "url": "https://www.obahortifruti.com.br/bolo-de-laranja-panco-300-g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF067",
+   "nome": "Bolo de Canela",
+   "unidade": "und",
+   "preco": 8.19,
+   "fonte": "Mambo - https://www.mambo.com.br/mini-bolo-maca-com-canela-suavipan-vegano-40g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Mini Bolo de Maçã com Canela Suavipan, unidade de 40g a R$ 8,19 (preço cheio). Não foi encontrado bolo de canela inteiro; 1 und = 1 mini bolo de 40g.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 8.19,
+     "url": "https://www.mambo.com.br/mini-bolo-maca-com-canela-suavipan-vegano-40g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF068",
+   "nome": "Bolo de Fubá com Erva Doce",
+   "unidade": "und",
+   "preco": 15.99,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/bolo-de-milho-panco-300-g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Bolo de Milho com Erva-Doce Panco, 300g a R$ 15,99 (preço cheio). Não foi encontrado bolo de fubá com erva-doce. 1 und = 1 bolo de 300g.",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 15.99,
+     "url": "https://www.obahortifruti.com.br/bolo-de-milho-panco-300-g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF069",
+   "nome": "Muffin blueberry",
+   "unidade": "und",
+   "preco": 6.98,
+   "fonte": "Mambo - https://www.mambo.com.br/muffin-baunilha-com-gotas-de-chocolate-mambo-80g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Muffin Baunilha com Gotas de Chocolate Mambo, unidade de 80g a R$ 6,98 (preço cheio). Não foi encontrado muffin de blueberry à venda. 1 und = 1 muffin de 80g.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 6.98,
+     "url": "https://www.mambo.com.br/muffin-baunilha-com-gotas-de-chocolate-mambo-80g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF070",
+   "nome": "Brownie",
+   "unidade": "und",
+   "preco": 8.75,
+   "fonte": "Oba Hortifruti - https://www.obahortifruti.com.br/brownie-original-brownie-do-luiz-50-g/p ; Varanda - https://www.varanda.com.br/brownie-original-do-luiz-50g-7898994316923/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Brownie Original Brownie do Luiz, unidade de 50g a R$ 8,99 (Oba) e R$ 8,50 (Varanda), preço cheio. Média das duas lojas por unidade de 50g.",
+   "cotacoes": [
+    {
+     "loja": "Oba Hortifruti",
+     "preco": 8.99,
+     "url": "https://www.obahortifruti.com.br/brownie-original-brownie-do-luiz-50-g/p"
+    },
+    {
+     "loja": "Varanda",
+     "preco": 8.5,
+     "url": "https://www.varanda.com.br/brownie-original-do-luiz-50g-7898994316923/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF071",
+   "nome": "Muffin baunilha",
+   "unidade": "kg",
+   "preco": 87.25,
+   "fonte": "Mambo - https://www.mambo.com.br/muffin-baunilha-com-gotas-de-chocolate-mambo-80g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Muffin Baunilha com Gotas de Chocolate Mambo, unidade de 80g a R$ 6,98 (preço cheio). R$ 6,98 / 0,08 kg = R$ 87,25/kg.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 87.25,
+     "url": "https://www.mambo.com.br/muffin-baunilha-com-gotas-de-chocolate-mambo-80g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF072",
+   "nome": "Cuca de Banana",
+   "unidade": "und",
+   "preco": 56.45,
+   "fonte": "Varanda - https://www.varanda.com.br/bolo-de-banana-feito-em-casa-180g-618231093687/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Bolo de Banana Feito em Casa 180g (Varanda) a R$ 56,45 (preço cheio). Não foi encontrada cuca à venda nas lojas consultadas; usado o preço de 1 unidade do bolo de banana comparável (unidade de 180 g). A cuca da casa pode ter peso diferente.",
+   "cotacoes": [
+    {
+     "loja": "Varanda",
+     "preco": 56.45,
+     "url": "https://www.varanda.com.br/bolo-de-banana-feito-em-casa-180g-618231093687/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF074",
+   "nome": "Mini entremet de limão com chá mate",
+   "unidade": "kg",
+   "preco": 113.29,
+   "fonte": "Mambo - https://www.mambo.com.br/torta-de-limao-momento-mambo-450g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Torta de Limão Momento Mambo 450g a R$ 50,98 (preço cheio). R$ 50,98 / 0,45 kg = R$ 113,29/kg. Oferta: Mambo estava a R$ 34,90; usado o preço cheio.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 113.29,
+     "url": "https://www.mambo.com.br/torta-de-limao-momento-mambo-450g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF075",
+   "nome": "Entremet de pão de mel",
+   "unidade": "kg",
+   "preco": 161.96,
+   "fonte": "Mambo - https://www.mambo.com.br/torta-mousse-de-chocolate-momento-mambo-500g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Torta Mousse de Chocolate Momento Mambo 500g a R$ 80,98 (preço cheio). R$ 80,98 / 0,5 kg = R$ 161,96/kg. Não há entremet de pão de mel pronto; usada sobremesa de mousse de chocolate de peso declarado.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 161.96,
+     "url": "https://www.mambo.com.br/torta-mousse-de-chocolate-momento-mambo-500g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF076",
+   "nome": "Palha italiana",
+   "unidade": "kg",
+   "preco": 333,
+   "fonte": "Oba - https://www.obahortifruti.com.br/palha-italiana-zero-acucar-doce-de-leite-germanos-30-g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Palha Italiana de Doce de Leite Zero Açúcar Germanos 30g (Oba) a R$ 9,99 (preço cheio). R$ 9,99 / 0,03 kg = R$ 333,00/kg. Única palha italiana pronta encontrada; é versão zero açúcar em porção individual, o que encarece o quilo em relação à palha italiana comum.",
+   "cotacoes": [
+    {
+     "loja": "Oba",
+     "preco": 333,
+     "url": "https://www.obahortifruti.com.br/palha-italiana-zero-acucar-doce-de-leite-germanos-30-g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF079",
+   "nome": "Bolo de limão",
+   "unidade": "kg",
+   "preco": 51.04,
+   "fonte": "Mambo - https://www.mambo.com.br/bolo-de-laranja-pullman-250g/p ; Varanda - https://www.varanda.com.br/bolo-de-laranja-pullman-250g-7896002361033/p ; Doce Malu - https://www.docemalu.com.br/bolo-laranja-250g---pullman-101261/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Bolo de Laranja Pullman 250g a R$ 13,49 (Mambo), R$ 13,90 (Varanda) e R$ 10,89 (Doce Malu) (preços cheios). Convertido pelo peso de 0,25 kg e feita a média. Não foi encontrado bolo de limão pronto; usado bolo cítrico simples. Oferta: Mambo estava a R$ 8,29; usado o preço cheio R$ 13,49.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 53.96,
+     "url": "https://www.mambo.com.br/bolo-de-laranja-pullman-250g/p"
+    },
+    {
+     "loja": "Varanda",
+     "preco": 55.6,
+     "url": "https://www.varanda.com.br/bolo-de-laranja-pullman-250g-7896002361033/p"
+    },
+    {
+     "loja": "Doce Malu",
+     "preco": 43.56,
+     "url": "https://www.docemalu.com.br/bolo-laranja-250g---pullman-101261/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF081",
+   "nome": "Bolo red velvet",
+   "unidade": "kg",
+   "preco": 76.98,
+   "fonte": "Mambo - https://www.mambo.com.br/bolo-red-velvet-momento-mambo-1kg-1/p",
+   "data": "2026-10-14",
+   "confianca": "media",
+   "observacao": "Produto cotado: Bolo Red Velvet Momento Mambo 1kg a R$ 76,98 (preço cheio) = R$ 76,98/kg. Oferta: Mambo estava a R$ 59,90; usado o preço cheio.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 76.98,
+     "url": "https://www.mambo.com.br/bolo-red-velvet-momento-mambo-1kg-1/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF083",
+   "nome": "Bolo de milho",
+   "unidade": "kg",
+   "preco": 69.9,
+   "fonte": "Varanda - https://www.varanda.com.br/bolo-de-milho-varanda-kg-8446/p",
+   "data": "2026-10-14",
+   "confianca": "media",
+   "observacao": "Produto cotado: Bolo de Milho Varanda (vendido por kg, conforme o nome e o cadastro da loja) a R$ 69,90/kg (preço cheio). Referência mais barata vista: Bolo Milla Milho 1kg no Atacadão a R$ 29,90 (bolo industrial, produto diferente, não entrou na média).",
+   "cotacoes": [
+    {
+     "loja": "Varanda",
+     "preco": 69.9,
+     "url": "https://www.varanda.com.br/bolo-de-milho-varanda-kg-8446/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF084",
+   "nome": "Polpa de iogurte",
+   "unidade": "kg",
+   "preco": 30.99,
+   "fonte": "Mambo - https://www.mambo.com.br/iogurte-grego-tradicional-batavo-pote-500g/p ; Varanda - https://www.varanda.com.br/iogurte-tradicional-grego-batavo-500g-7891097000133/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Iogurte Grego Tradicional Batavo 500g a R$ 14,49 (Mambo) e R$ 16,50 (Varanda) (preços cheios). Convertido pelo peso de 0,5 kg (R$ 28,98/kg e R$ 33,00/kg) e feita a média. Não foi encontrada polpa/recheio de iogurte pronta.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 28.98,
+     "url": "https://www.mambo.com.br/iogurte-grego-tradicional-batavo-pote-500g/p"
+    },
+    {
+     "loja": "Varanda",
+     "preco": 33,
+     "url": "https://www.varanda.com.br/iogurte-tradicional-grego-batavo-500g-7891097000133/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF085",
+   "nome": "Mini pão de mel",
+   "unidade": "kg",
+   "preco": 116.34,
+   "fonte": "Mambo - https://www.mambo.com.br/pao-de-mel-bauducco-30g/p ; Oba - https://www.obahortifruti.com.br/pao-de-mel-bauducco-30-g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Pão de Mel Bauducco 30g a R$ 2,99 (Mambo) e R$ 3,99 (Oba) (preços cheios). Convertido pelo peso de 0,03 kg (R$ 99,67/kg e R$ 133,00/kg) e feita a média.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 99.67,
+     "url": "https://www.mambo.com.br/pao-de-mel-bauducco-30g/p"
+    },
+    {
+     "loja": "Oba",
+     "preco": 133,
+     "url": "https://www.obahortifruti.com.br/pao-de-mel-bauducco-30-g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF086",
+   "nome": "Bolo de Baunilha",
+   "unidade": "kg",
+   "preco": 97,
+   "fonte": "Mambo - https://www.mambo.com.br/bolo-de-baunilha-ana-maria-35g/p ; Varanda - https://www.varanda.com.br/bolinho-ana-maria-baunilha-pullman-35g-7896002303781/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Bolo de Baunilha Ana Maria 35g a R$ 3,29 (Mambo) e R$ 3,50 (Varanda) (preços cheios). Convertido pelo peso de 0,035 kg (R$ 94,00/kg e R$ 100,00/kg) e feita a média. Não foi encontrado bolo de baunilha inteiro vendido por kg; é bolinho individual, o que encarece o quilo.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 94,
+     "url": "https://www.mambo.com.br/bolo-de-baunilha-ana-maria-35g/p"
+    },
+    {
+     "loja": "Varanda",
+     "preco": 100,
+     "url": "https://www.varanda.com.br/bolinho-ana-maria-baunilha-pullman-35g-7896002303781/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF088",
+   "nome": "Crumble de Ceesecake",
+   "unidade": "kg",
+   "preco": 152.11,
+   "fonte": "Varanda - https://www.varanda.com.br/farofa-crock-mix-ingredient-190g-7896396800101/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Farofa Crock Mix Ingredient 190g (Varanda) a R$ 28,90 (preço cheio). R$ 28,90 / 0,19 kg = R$ 152,11/kg. Farofa doce crocante para sobremesa usada como comparável do crumble. Na Mambo há Farofa Para Sorvete Ingredient 190g a R$ 28,49 (não entrou na média por ter nome diferente).",
+   "cotacoes": [
+    {
+     "loja": "Varanda",
+     "preco": 152.11,
+     "url": "https://www.varanda.com.br/farofa-crock-mix-ingredient-190g-7896396800101/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF089",
+   "nome": "Banana chef ruth",
+   "unidade": "kg",
+   "preco": 56.15,
+   "fonte": "Varanda - https://www.varanda.com.br/doce-de-banana-cremoso-doces-david-650g-7896545800167/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Doce de Banana Cremoso Doces David 650g (Varanda) a R$ 36,50 (preço cheio). R$ 36,50 / 0,65 kg = R$ 56,15/kg. Considerado que a \"banana chef ruth\" é um preparo de banana cozida/caramelizada; confirmar com a dona.",
+   "cotacoes": [
+    {
+     "loja": "Varanda",
+     "preco": 56.15,
+     "url": "https://www.varanda.com.br/doce-de-banana-cremoso-doces-david-650g-7896545800167/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF090",
+   "nome": "Concentrado de Maracujá",
+   "unidade": "kg",
+   "preco": 29.73,
+   "fonte": "Mambo - https://www.mambo.com.br/suco-de-maracuja-concentrado-maguary-500ml/p ; Varanda - https://www.varanda.com.br/suco-concentrado-de-maracuja-maguary-500ml-7896000555359/p ; Oba - https://www.obahortifruti.com.br/suco-de-maracuja-concentrado-maguary-500-ml/p ; Doce Malu - https://www.docemalu.com.br/suco-concentrado-maracuja-500ml---maguary-106564/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Suco Concentrado de Maracujá Maguary 500ml a R$ 13,98 (Mambo), R$ 17,90 (Varanda), R$ 14,99 (Oba) e R$ 12,59 (Doce Malu) (preços cheios). Convertido por litro (x2) e considerado 1 L ≈ 1 kg por falta de peso líquido declarado na página; feita a média. Oferta: Mambo estava a R$ 10,99; usado o preço cheio. Referência por peso: Polpa de Maracujá Processados Mambo a R$ 55,98/kg.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 27.96,
+     "url": "https://www.mambo.com.br/suco-de-maracuja-concentrado-maguary-500ml/p"
+    },
+    {
+     "loja": "Varanda",
+     "preco": 35.8,
+     "url": "https://www.varanda.com.br/suco-concentrado-de-maracuja-maguary-500ml-7896000555359/p"
+    },
+    {
+     "loja": "Oba",
+     "preco": 29.98,
+     "url": "https://www.obahortifruti.com.br/suco-de-maracuja-concentrado-maguary-500-ml/p"
+    },
+    {
+     "loja": "Doce Malu",
+     "preco": 25.18,
+     "url": "https://www.docemalu.com.br/suco-concentrado-maracuja-500ml---maguary-106564/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF091",
+   "nome": "Concentrado de Tangerina",
+   "unidade": "kg",
+   "preco": 69.96,
+   "fonte": "Mambo - https://www.mambo.com.br/suco-de-tangerina-concentrado-tanjal-500ml/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Suco de Tangerina Concentrado Tanjal 500ml (Mambo) a R$ 34,98 (preço cheio). Convertido por litro (x2) = R$ 69,96/L e considerado 1 L ≈ 1 kg por falta de peso líquido declarado na página.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 69.96,
+     "url": "https://www.mambo.com.br/suco-de-tangerina-concentrado-tanjal-500ml/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF093",
+   "nome": "Compota de Banana",
+   "unidade": "kg",
+   "preco": 56.15,
+   "fonte": "Varanda - https://www.varanda.com.br/doce-de-banana-cremoso-doces-david-650g-7896545800167/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Doce de Banana Cremoso Doces David 650g (Varanda) a R$ 36,50 (preço cheio). R$ 36,50 / 0,65 kg = R$ 56,15/kg. Não foi encontrada compota de banana pronta.",
+   "cotacoes": [
+    {
+     "loja": "Varanda",
+     "preco": 56.15,
+     "url": "https://www.varanda.com.br/doce-de-banana-cremoso-doces-david-650g-7896545800167/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF097",
+   "nome": "Gelato de lichia",
+   "unidade": "kg",
+   "preco": 157.87,
+   "fonte": "Oba - https://www.obahortifruti.com.br/gelato-creme-de-maracuja-bacio-di-latte-380g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Gelato Creme de Maracujá ao Leite Bacio di Latte 380g (Oba) a R$ 59,99 (preço cheio). R$ 59,99 / 0,38 kg = R$ 157,87/kg (peso declarado). Não foi encontrado sorvete de lichia; usado gelato de fruta da mesma linha.",
+   "cotacoes": [
+    {
+     "loja": "Oba",
+     "preco": 157.87,
+     "url": "https://www.obahortifruti.com.br/gelato-creme-de-maracuja-bacio-di-latte-380g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF098",
+   "nome": "Gelato de manga",
+   "unidade": "kg",
+   "preco": 199.75,
+   "fonte": "Varanda - https://www.varanda.com.br/sorvete-manga-zero-artisano-400ml-618231539758/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Sorvete Manga Zero Artisano 400ml (Varanda) a R$ 79,90 (preço cheio). R$ 79,90 / 0,4 L = R$ 199,75/L; considerado 1 L ≈ 1 kg por falta de peso líquido declarado na página. É sorbet de manga zero açúcar (premium).",
+   "cotacoes": [
+    {
+     "loja": "Varanda",
+     "preco": 199.75,
+     "url": "https://www.varanda.com.br/sorvete-manga-zero-artisano-400ml-618231539758/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF099",
+   "nome": "Bolo de Cenoura Sem Glúten",
+   "unidade": "kg",
+   "preco": 153.41,
+   "fonte": "Mambo - https://www.mambo.com.br/bolo-de-cenoura-com-chocolate-sem-gluten-belive-290g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Bolo de Cenoura com Chocolate Sem Glúten Belive 290g (Mambo) a R$ 44,49 (preço cheio). R$ 44,49 / 0,29 kg = R$ 153,41/kg.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 153.41,
+     "url": "https://www.mambo.com.br/bolo-de-cenoura-com-chocolate-sem-gluten-belive-290g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF101",
+   "nome": "Creme de rapadura",
+   "unidade": "kg",
+   "preco": 32.95,
+   "fonte": "Mambo - https://www.mambo.com.br/rapadura-puxa-santo-antonio-200g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Rapadura Puxa Santo Antônio 200g (Mambo) a R$ 6,59 (preço cheio). R$ 6,59 / 0,2 kg = R$ 32,95/kg. Não foi encontrado creme de rapadura pronto; usada rapadura mole (puxa).",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 32.95,
+     "url": "https://www.mambo.com.br/rapadura-puxa-santo-antonio-200g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF102",
+   "nome": "Base de banoffe",
+   "unidade": "kg",
+   "preco": 36.05,
+   "fonte": "Loja Santo Antônio - https://www.lojasantoantonio.com.br/62353-doce-de-leite-tradicional-800g-itambe/p ; Doce Malu - https://www.docemalu.com.br/doce-de-leite-800g---itambe-136107/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Doce de Leite Tradicional Itambé 800g a R$ 26,79 (Loja Santo Antônio) e R$ 30,89 (Doce Malu) (preços cheios). Convertido pelo peso de 0,8 kg (R$ 33,49/kg e R$ 38,61/kg) e feita a média. Considerado que a base de banoffee é a camada de doce de leite; se for a base de biscoito, o comparável muda. Referência: Torta Banoffee Momento Mambo 500g a R$ 80,98.",
+   "cotacoes": [
+    {
+     "loja": "Loja Santo Antônio",
+     "preco": 33.49,
+     "url": "https://www.lojasantoantonio.com.br/62353-doce-de-leite-tradicional-800g-itambe/p"
+    },
+    {
+     "loja": "Doce Malu",
+     "preco": 38.61,
+     "url": "https://www.docemalu.com.br/doce-de-leite-800g---itambe-136107/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF103",
+   "nome": "Bolo de Chocolate Vegano",
+   "unidade": "kg",
+   "preco": 134.93,
+   "fonte": "Mambo - https://www.mambo.com.br/bolo-de-chocolate-sem-gluten-schar-200g/p ; Oba - https://www.obahortifruti.com.br/bolo-de-chocolate-schar-sem-gluten-sem-lactose-200-g/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Bolo de Chocolate Sem Glúten Schär 200g a R$ 27,98 (Mambo) e R$ 25,99 (Oba) (preços cheios). Convertido pelo peso de 0,2 kg (R$ 139,90/kg e R$ 129,95/kg) e feita a média. Não foi encontrado bolo de chocolate vegano pronto; o Schär é sem glúten e sem lactose, mas a página não o declara vegano.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 139.9,
+     "url": "https://www.mambo.com.br/bolo-de-chocolate-sem-gluten-schar-200g/p"
+    },
+    {
+     "loja": "Oba",
+     "preco": 129.95,
+     "url": "https://www.obahortifruti.com.br/bolo-de-chocolate-schar-sem-gluten-sem-lactose-200-g/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF104",
+   "nome": "Creme de Limão Siciliano",
+   "unidade": "kg",
+   "preco": 39.15,
+   "fonte": "Doce Malu - https://www.docemalu.com.br/recheio-e-cobertura-de-frutas-limao-siciliano-400g---di-caramella/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Recheio e Cobertura de Frutas Limão Siciliano 400g Di Caramella (Doce Malu) a R$ 15,66 (preço cheio). R$ 15,66 / 0,4 kg = R$ 39,15/kg.",
+   "cotacoes": [
+    {
+     "loja": "Doce Malu",
+     "preco": 39.15,
+     "url": "https://www.docemalu.com.br/recheio-e-cobertura-de-frutas-limao-siciliano-400g---di-caramella/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF105",
+   "nome": "Gelato Crocante",
+   "unidade": "kg",
+   "preco": 134.39,
+   "fonte": "Mambo - https://www.mambo.com.br/sorvete-cafe-crocante-la-basque-500ml/p ; Varanda - https://www.varanda.com.br/sorvete-cafe-crocante-la-basque-500ml-7896209256422/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Sorvete Café Crocante La Basque 500ml a R$ 69,49 (Mambo) e R$ 64,90 (Varanda) (preços cheios). Convertido por litro (x2) e considerado 1 L ≈ 1 kg por falta de peso líquido declarado na página; feita a média. Oferta: Mambo estava a R$ 47,98; usado o preço cheio.",
+   "cotacoes": [
+    {
+     "loja": "Mambo",
+     "preco": 138.98,
+     "url": "https://www.mambo.com.br/sorvete-cafe-crocante-la-basque-500ml/p"
+    },
+    {
+     "loja": "Varanda",
+     "preco": 129.8,
+     "url": "https://www.varanda.com.br/sorvete-cafe-crocante-la-basque-500ml-7896209256422/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF106",
+   "nome": "Coulis de Morango",
+   "unidade": "kg",
+   "preco": 30.85,
+   "fonte": "Doce Malu - https://www.docemalu.com.br/recheio-e-cobertura-de-frutas-morango-1-2kg---di-caramella/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Recheio e Cobertura de Frutas Morango 1,2kg Di Caramella (Doce Malu) a R$ 37,02 (preço cheio). R$ 37,02 / 1,2 kg = R$ 30,85/kg.",
+   "cotacoes": [
+    {
+     "loja": "Doce Malu",
+     "preco": 30.85,
+     "url": "https://www.docemalu.com.br/recheio-e-cobertura-de-frutas-morango-1-2kg---di-caramella/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF107",
+   "nome": "Coulis de Amora",
+   "unidade": "kg",
+   "preco": 53.15,
+   "fonte": "Doce Malu - https://www.docemalu.com.br/recheio-e-cobertura-de-frutas-amora-400g---di-caramella/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Recheio e Cobertura de Frutas Amora 400g Di Caramella (Doce Malu) a R$ 21,26 (preço cheio). R$ 21,26 / 0,4 kg = R$ 53,15/kg.",
+   "cotacoes": [
+    {
+     "loja": "Doce Malu",
+     "preco": 53.15,
+     "url": "https://www.docemalu.com.br/recheio-e-cobertura-de-frutas-amora-400g---di-caramella/p"
+    }
+   ]
+  },
+  {
+   "codigo": "SMCF108",
+   "nome": "Calda de Cacau VEG",
+   "unidade": "kg",
+   "preco": 25.45,
+   "fonte": "Doce Malu - https://www.docemalu.com.br/cobertura-para-sorvete-chocolate-1-3kg---selecta-18044/p",
+   "data": "2026-10-14",
+   "confianca": "baixa",
+   "observacao": "Produto cotado: Cobertura para Sorvete Chocolate 1,3kg Selecta (Doce Malu) a R$ 33,09 (preço cheio). R$ 33,09 / 1,3 kg = R$ 25,45/kg. A página não declara o produto como vegano; não foi encontrada calda de cacau vegana pronta.",
+   "cotacoes": [
+    {
+     "loja": "Doce Malu",
+     "preco": 25.45,
+     "url": "https://www.docemalu.com.br/cobertura-para-sorvete-chocolate-1-3kg---selecta-18044/p"
+    }
+   ]
+  }
+ ]
+}
