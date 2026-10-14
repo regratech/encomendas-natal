@@ -30,13 +30,13 @@ export function useAvisoDePedidoNovo(pedidos: Pedido[] | undefined) {
 
   function avisar(novos: Pedido[]) {
     apitar();
-    document.title = `(${novos.length}) Novo pedido!`;
+    document.title = `(${novos.length}) Novo Pedido!`;
     if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-      const n = new Notification('Novo pedido!', {
+      const n = new Notification('Novo Pedido!', {
         body:
           novos.length === 1
             ? `${numeroDoPedido(novos[0].numero)} · ${novos[0].dados.nomeCompleto}`
-            : `${novos.length} novos pedidos chegaram`,
+            : `${novos.length} Novos Pedidos Chegaram.`,
       });
       n.onclick = () => window.focus();
     }

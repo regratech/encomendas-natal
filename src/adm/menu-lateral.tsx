@@ -266,7 +266,7 @@ export function PainelDoMenu({ aberto, aoMudar }: { aberto: boolean; aoMudar(abe
             <DialogPrimitive.Title className="sr-only">Menu</DialogPrimitive.Title>
             <Logo altura={22} decorativa />
             <DialogPrimitive.Close
-              aria-label="Fechar menu"
+              aria-label="Fechar Menu"
               className="ml-auto grid h-9 w-9 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <X className="h-4 w-4" aria-hidden />

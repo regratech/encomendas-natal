@@ -53,7 +53,7 @@ describe('ADM: Veículos dentro de Entregas', () => {
     await u.click(within(painel).getByRole('button', { name: 'Novo Veículo' }));
     const janela = await screen.findByRole('dialog', { name: 'Novo Veículo' });
     await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
-    expect(within(janela).getByText('Informe o Nome ou Modelo')).toBeInTheDocument();
+    expect(within(janela).getByText('Informe o Nome ou Modelo.')).toBeInTheDocument();
     await u.type(within(janela).getByLabelText('Nome ou Modelo'), 'Fiorino branca');
     await u.type(within(janela).getByLabelText('Placa'), 'abc1d23');
     expect(within(janela).getByLabelText('Placa')).toHaveValue('ABC1D23');

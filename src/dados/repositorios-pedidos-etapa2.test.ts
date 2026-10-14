@@ -108,9 +108,9 @@ describe('pedido com preferência de horário, responsável e ponto de referênc
 
   it('recusa horário personalizado com o fim antes do começo e responsável sem contato (nada é gravado)', async () => {
     const r = criarRepositoriosLocais(criarArmazenamento());
-    await expect(r.pedidos.criar({ ...novo, horarioParaReceber: { periodo: 'personalizado', de: '15:00', ate: '13:00' } })).rejects.toThrow('O Horário Final Precisa Ser Depois do Inicial');
+    await expect(r.pedidos.criar({ ...novo, horarioParaReceber: { periodo: 'personalizado', de: '15:00', ate: '13:00' } })).rejects.toThrow('O Horário Final Precisa Ser Depois do Inicial.');
     await expect(r.pedidos.criar({ ...novo, horarioParaReceber: { periodo: 'personalizado', de: '15h', ate: '16:00' } })).rejects.toBeInstanceOf(ErroDeAcesso);
-    await expect(r.pedidos.criar({ ...novo, responsavelPeloRecebimento: { nome: 'Maria', contato: '' } })).rejects.toThrow('Contato com DDD');
+    await expect(r.pedidos.criar({ ...novo, responsavelPeloRecebimento: { nome: 'Maria', contato: '' } })).rejects.toThrow('Contato com DDD.');
     expect(await r.pedidos.listar()).toEqual([]);
   });
 });

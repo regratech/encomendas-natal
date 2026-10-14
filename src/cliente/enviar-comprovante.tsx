@@ -11,8 +11,8 @@ import { cn } from '@/lib/utils';
 
 /** Por que o arquivo não serve de comprovante (foto ou PDF até 2 MB); vazio quando serve. */
 export function erroDoComprovante(arquivo: File): string {
-  if (!TIPOS_DO_COMPROVANTE.includes(arquivo.type)) return 'Envie uma Foto ou PDF';
-  if (arquivo.size > TAMANHO_MAXIMO_DO_COMPROVANTE) return 'Arquivo Maior que 2 MB';
+  if (!TIPOS_DO_COMPROVANTE.includes(arquivo.type)) return 'Envie uma Foto ou PDF.';
+  if (arquivo.size > TAMANHO_MAXIMO_DO_COMPROVANTE) return 'Arquivo Maior que 2 MB.';
   return '';
 }
 

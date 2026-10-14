@@ -74,7 +74,7 @@ describe('ADM: salvar manual na janela do produto', () => {
     const { u, repos, janela } = await abrirJanela();
     await digitar(u, within(janela).getByLabelText('% De Venda'), '100');
     await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
-    expect(await within(janela).findByText('Use um Valor de 0 a 99,9')).toBeInTheDocument();
+    expect(await within(janela).findByText('Use um Valor de 0 a 99,9.')).toBeInTheDocument();
     expect((await guardado(repos))?.percentualVenda).toBe(80);
   });
 

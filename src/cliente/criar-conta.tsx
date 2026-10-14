@@ -24,10 +24,10 @@ export function CriarConta() {
   async function enviar(e: FormEvent) {
     e.preventDefault();
     const novos: Erros = {};
-    if (!dados.nome.trim()) novos.nome = 'Informe o nome';
-    if (!dados.sobrenome.trim()) novos.sobrenome = 'Informe o sobrenome';
-    if (!emailValido(dados.email)) novos.email = 'E-mail inválido';
-    if (dados.senha.length < 6) novos.senha = 'Use pelo menos 6 caracteres';
+    if (!dados.nome.trim()) novos.nome = 'Informe o nome.';
+    if (!dados.sobrenome.trim()) novos.sobrenome = 'Informe o sobrenome.';
+    if (!emailValido(dados.email)) novos.email = 'E-mail inválido.';
+    if (dados.senha.length < 6) novos.senha = 'Use pelo menos 6 caracteres.';
     setErros(novos);
     setErroGeral('');
     if (Object.keys(novos).length > 0) return;

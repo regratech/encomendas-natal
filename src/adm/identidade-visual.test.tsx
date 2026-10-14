@@ -114,7 +114,7 @@ describe('Configurações › Identidade Visual: logo do buffet', () => {
     const { secao, previa } = await abrir();
     expect(logoDoTopo()).toHaveAttribute('src', '/logo-regra3-escuro.png');
     expect(within(previa).getByRole('img', { name: 'Regra 3' })).toBeInTheDocument();
-    expect(within(secao).getByText('Sem Logo Próprio, Aparece o Logo do Sistema. JPG, PNG ou WebP, até 500 KB.')).toBeInTheDocument();
+    expect(within(secao).getByText('Sem Logo Próprio, Aparece o Logo do Sistema. JPG, PNG ou WEBP, até 500 KB.')).toBeInTheDocument();
     expect(within(secao).queryByRole('button', { name: 'Remover Logo' })).toBeNull();
   });
 
@@ -178,7 +178,7 @@ describe('Configurações › Identidade Visual: logo do buffet', () => {
     expect(within(secao).getByRole('button', { name: 'Salvar Identidade Visual' })).toBeDisabled();
   });
 
-  it('recusa arquivo que não é JPG, PNG ou WebP (SVG, PDF) e arquivo acima de 500 KB, com a mensagem; nada muda', async () => {
+  it('recusa arquivo que não é JPG, PNG ou WEBP (SVG, PDF) e arquivo acima de 500 KB, com a mensagem; nada muda', async () => {
     // sem o filtro do próprio campo, para provar que a tela também confere
     const u = userEvent.setup({ applyAccept: false });
     const { repos, secao, previa } = await abrir(undefined, u);
@@ -188,7 +188,7 @@ describe('Configurações › Identidade Visual: logo do buffet', () => {
     await u.upload(campo, new File(['<svg xmlns="http://www.w3.org/2000/svg"/>'], 'logo.svg', { type: 'image/svg+xml' }));
     expect(await within(secao).findByRole('alert')).toHaveTextContent(MENSAGEM_TIPO_DO_LOGO);
     await u.upload(campo, new File(['%PDF'], 'logo.pdf', { type: 'application/pdf' }));
-    expect(within(secao).getByRole('alert')).toHaveTextContent('Envie o Logo em JPG, PNG ou WebP.');
+    expect(within(secao).getByRole('alert')).toHaveTextContent('Envie o Logo em JPG, PNG ou WEBP.');
     await u.upload(campo, png('grande.png', TAMANHO_MAXIMO_DO_LOGO + 1));
     await waitFor(() => expect(within(secao).getByRole('alert')).toHaveTextContent(MENSAGEM_TAMANHO_DO_LOGO));
     expect(within(secao).getByRole('alert')).toHaveTextContent('O Logo Pode Ter no Máximo 500 KB.');

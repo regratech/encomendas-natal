@@ -33,6 +33,7 @@ export interface ItemDaPlanilha {
  * Categorias que são a mesma com outro nome (a regra que a dona já usou: PROTEÍNAS BOVINAS → BOVINO, com o nome
  * original guardado na subcategoria). Chave: o nome normalizado.
  */
+// padrão-dos-textos: manter (a chave é o nome normalizado, sem acento de propósito)
 const CATEGORIAS_UNIDAS: Record<string, string> = { 'bebidas nao alcoolicas': 'BEBIDAS NÃO ALC' };
 
 /**

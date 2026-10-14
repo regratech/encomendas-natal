@@ -167,7 +167,7 @@ export function criarRepositoriosDeEntregas(base: Base): RepositoriosDeEntregas 
       salvar: async (dados) => {
         const d = dados ?? ({} as DadosDaConta);
         const erros = Object.values(errosDaConta(d, equipe()));
-        if (erros.length) throw new ErroDeAcesso(`${erros.join('. ')}.`);
+        if (erros.length) throw new ErroDeAcesso(erros.join(' '));
         const resumo = d.senha ? await resumoDaSenha(d.senha) : undefined;
         const todos = equipe(); // lido depois do await, para não perder conta criada no intervalo
         const atual = d.id === undefined ? undefined : todos.find((m) => m.id === d.id);

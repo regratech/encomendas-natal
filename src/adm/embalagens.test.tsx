@@ -58,7 +58,7 @@ describe('ADM: embalagens', () => {
     const janela = await screen.findByRole('dialog');
     expect(within(janela).queryByLabelText('Unidade')).toBeNull();
     await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
-    expect(await within(janela).findByText('Informe o Nome')).toBeInTheDocument();
+    expect(await within(janela).findByText('Informe o Nome.')).toBeInTheDocument();
     expect(within(janela).getByText(/Informe o Custo/)).toBeInTheDocument();
     expect(await repos.embalagens.listar()).toHaveLength(1);
   });
@@ -162,10 +162,10 @@ describe('ADM: embalagens', () => {
     const janela = await screen.findByRole('dialog');
     const campo = within(janela).getByLabelText('Enviar Imagem');
     fireEvent.change(campo, { target: { files: [new File([new Uint8Array(1024 * 1024 + 1)], 'grande.png', { type: 'image/png' })] } });
-    expect(await within(janela).findByRole('alert')).toHaveTextContent('Imagem Maior que 1 MB');
+    expect(await within(janela).findByRole('alert')).toHaveTextContent('Imagem Maior que 1 MB.');
     expect(within(janela).queryByRole('img', { name: 'Prévia da Imagem' })).not.toBeInTheDocument();
     fireEvent.change(campo, { target: { files: [new File(['x'], 'a.pdf', { type: 'application/pdf' })] } });
-    expect(await within(janela).findByRole('alert')).toHaveTextContent('Envie uma Imagem JPG, PNG ou WEBP');
+    expect(await within(janela).findByRole('alert')).toHaveTextContent('Envie uma Imagem JPG, PNG ou WEBP.');
   });
 
   it('ao reabrir a janela não sobra o aviso de erro da vez anterior', async () => {

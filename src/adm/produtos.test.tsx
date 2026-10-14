@@ -182,12 +182,12 @@ describe('ADM: produtos', () => {
       await u.clear(campo);
       await u.type(campo, '100');
       await u.tab();
-      expect(await within(janela).findByText('Use um Valor de 0 a 99,9')).toBeInTheDocument();
+      expect(await within(janela).findByText('Use um Valor de 0 a 99,9.')).toBeInTheDocument();
       const peso = within(janela).getByLabelText('Peso Unitário');
       await u.clear(peso);
       await u.type(peso, '0');
       await u.tab();
-      expect(await within(janela).findByText('Use um Valor Maior que Zero')).toBeInTheDocument();
+      expect(await within(janela).findByText('Use um Valor Maior que Zero.')).toBeInTheDocument();
       const gravado = (await repos.produtos.listar()).find((p) => p.id === TORTA)!;
       expect([gravado.percentualVenda, gravado.pesoUnitario]).toEqual([80, 70]);
     });
@@ -306,7 +306,7 @@ describe('ADM: produtos', () => {
     await u.clear(pv);
     await u.type(pv, '100');
     await u.tab();
-    expect(await screen.findByText('Use um Valor de 0 a 99,9')).toBeInTheDocument();
+    expect(await screen.findByText('Use um Valor de 0 a 99,9.')).toBeInTheDocument();
     const pax = screen.getByLabelText('Por Pax');
     await u.clear(pax);
     await u.type(pax, '0');
@@ -315,7 +315,7 @@ describe('ADM: produtos', () => {
     await u.clear(peso);
     await u.type(peso, '-5');
     await u.tab();
-    expect(screen.getAllByText('Use um Valor Maior que Zero')).toHaveLength(2);
+    expect(screen.getAllByText('Use um Valor Maior que Zero.')).toHaveLength(2);
     const gravado = (await repos.produtos.listar()).find((p) => p.id === TORTA)!;
     expect([gravado.percentualVenda, gravado.porPax, gravado.pesoUnitario]).toEqual([80, 1, 70]);
   });

@@ -87,10 +87,10 @@ describe('finalizar encomenda', () => {
     expect(screen.getByText('Anexe o Comprovante do PIX para Confirmar.')).toBeInTheDocument();
     // arquivo que não serve: o erro em português e o botão continua desligado
     await userEvent.setup({ applyAccept: false }).upload(screen.getByLabelText('Enviar Comprovante'), new File(['x'], 'nota.txt', { type: 'text/plain' }));
-    expect(await screen.findByText('Envie uma Foto ou PDF')).toBeInTheDocument();
+    expect(await screen.findByText('Envie uma Foto ou PDF.')).toBeInTheDocument();
     const grande = new File([new Uint8Array(TAMANHO_MAXIMO_DO_COMPROVANTE + 1)], 'grande.png', { type: 'image/png' });
     await u.upload(screen.getByLabelText('Enviar Comprovante'), grande);
-    expect(await screen.findByText('Arquivo Maior que 2 MB')).toBeInTheDocument();
+    expect(await screen.findByText('Arquivo Maior que 2 MB.')).toBeInTheDocument();
     expect(confirmar).toBeDisabled();
     expect(await repos.pedidos.listar()).toEqual([]);
 
@@ -283,7 +283,7 @@ describe('finalizar encomenda', () => {
 
     const grande = new File([new Uint8Array(TAMANHO_MAXIMO_DO_COMPROVANTE + 1)], 'grande.png', { type: 'image/png' });
     await u.upload(await screen.findByLabelText('Enviar Comprovante'), grande);
-    expect(await screen.findByText('Arquivo Maior que 2 MB')).toBeInTheDocument();
+    expect(await screen.findByText('Arquivo Maior que 2 MB.')).toBeInTheDocument();
     expect((await repos.pedidos.obter(pedido.id))?.situacaoDoPagamento).toBe('Aguardando pagamento');
 
     await u.upload(screen.getByLabelText('Enviar Comprovante'), new File(['x'], 'pix.png', { type: 'image/png' }));
@@ -344,7 +344,7 @@ describe('finalizar encomenda', () => {
     renderizarApp('/finalizar', { repositorios: repos });
     await screen.findByLabelText('Nome Completo');
     await u.click(screen.getByRole('button', { name: 'Continuar' }));
-    expect(screen.getByText('WhatsApp com DDD')).toBeInTheDocument();
+    expect(screen.getByText('WhatsApp com DDD.')).toBeInTheDocument();
     expect(screen.queryByLabelText('CEP')).toBeNull();
   });
 

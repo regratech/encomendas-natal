@@ -21,8 +21,8 @@ function FormularioVeiculo({ inicial, aoSalvar, aoCancelar, salvando }: { inicia
     e.preventDefault();
     const digitos = whatsapp.replace(/\D/g, '').length;
     const novos = {
-      nome: nome.trim() ? undefined : 'Informe o Nome ou Modelo',
-      whatsapp: digitos === 0 || digitos >= 10 ? undefined : 'WhatsApp Incompleto',
+      nome: nome.trim() ? undefined : 'Informe o Nome ou Modelo.',
+      whatsapp: digitos === 0 || digitos >= 10 ? undefined : 'WhatsApp Incompleto.',
     };
     setErros(novos);
     if (novos.nome || novos.whatsapp) return;

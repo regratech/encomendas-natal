@@ -335,7 +335,7 @@ export function SecaoIdentidadeVisual() {
             </Button>
           )}
         </div>
-        <p className="text-[13px] text-muted-foreground">{logoDaPrevia ? 'JPG, PNG ou WebP, até 500 KB.' : 'Sem Logo Próprio, Aparece o Logo do Sistema. JPG, PNG ou WebP, até 500 KB.'}</p>
+        <p className="text-[13px] text-muted-foreground">{logoDaPrevia ? 'JPG, PNG ou WEBP, até 500 KB.' : 'Sem Logo Próprio, Aparece o Logo do Sistema. JPG, PNG ou WEBP, até 500 KB.'}</p>
         {erroDoArquivo && (
           <p role="alert" className="text-[13px] text-destructive">
             {erroDoArquivo}

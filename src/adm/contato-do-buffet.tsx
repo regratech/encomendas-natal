@@ -59,8 +59,8 @@ export function ContatoDoResponsavelPeloBuffet() {
     const novos = vazio
       ? {}
       : {
-          nome: nome.trim() ? undefined : 'Informe o Nome',
-          telefones: preenchidos.map((t) => ([10, 11].includes(digitos(t)) ? undefined : 'Telefone com DDD')),
+          nome: nome.trim() ? undefined : 'Informe o Nome.',
+          telefones: preenchidos.map((t) => ([10, 11].includes(digitos(t)) ? undefined : 'Telefone com DDD.')),
         };
     if (preenchidos.length !== telefones.length) setTelefones(preenchidos.length ? preenchidos : ['']);
     setErros(novos);

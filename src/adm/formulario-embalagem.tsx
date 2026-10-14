@@ -85,8 +85,8 @@ export function FormularioEmbalagem({ inicial, produtos, aoSalvar, aoCancelar, e
     e.target.value = ''; // permite escolher o mesmo arquivo de novo
     if (!arquivo) return;
     setErroImagem('');
-    if (!TIPOS_DA_IMAGEM.includes(arquivo.type)) return setErroImagem('Envie uma Imagem JPG, PNG ou WEBP');
-    if (arquivo.size > TAMANHO_MAXIMO_DA_IMAGEM) return setErroImagem('Imagem Maior que 1 MB');
+    if (!TIPOS_DA_IMAGEM.includes(arquivo.type)) return setErroImagem('Envie uma Imagem JPG, PNG ou WEBP.');
+    if (arquivo.size > TAMANHO_MAXIMO_DA_IMAGEM) return setErroImagem('Imagem Maior que 1 MB.');
     setLendoImagem(true);
     try {
       setImagem(await lerComoDataUrl(arquivo));
@@ -101,8 +101,8 @@ export function FormularioEmbalagem({ inicial, produtos, aoSalvar, aoCancelar, e
     ev.preventDefault();
     const valor = lerCusto(custo);
     const novos = {
-      nome: nome.trim() ? undefined : 'Informe o Nome',
-      custo: valor === null ? 'Informe o Custo, por Exemplo 12,50' : undefined,
+      nome: nome.trim() ? undefined : 'Informe o Nome.',
+      custo: valor === null ? 'Informe o Custo, por Exemplo 12,50.' : undefined,
     };
     setErros(novos);
     if (novos.nome || valor === null) return;

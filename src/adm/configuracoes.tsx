@@ -59,7 +59,7 @@ function SecaoPagamento() {
     setSalvo(false);
     // Vazio é permitido (não configurado); preenchido precisa ser um número com DDD.
     const whatsappRuim = whatsapp !== '' && linkDoWhatsApp(whatsapp, '') === null;
-    setErro(whatsappRuim ? 'WhatsApp com DDD' : undefined);
+    setErro(whatsappRuim ? 'WhatsApp com DDD.' : undefined);
     if (whatsappRuim) return;
     salvar.mutate({ chavePix: chavePix.trim(), whatsapp });
   }
@@ -118,7 +118,7 @@ function SecaoEnderecoDeRetirada() {
     setSalvo(false);
     // O CEP pode ficar vazio; preenchido, tem 8 números.
     const cepRuim = retirada.cep.trim() !== '' && retirada.cep.replace(/\D/g, '').length !== 8;
-    setErroDoCep(cepRuim ? 'CEP com 8 Números' : undefined);
+    setErroDoCep(cepRuim ? 'CEP com 8 Números.' : undefined);
     if (cepRuim) return;
     salvar.mutate({ retirada: aparar(retirada) });
   }
@@ -137,7 +137,7 @@ function SecaoEnderecoDeRetirada() {
               }}
               erros={{ cep: erroDoCep }}
               manterDigitado
-              avisoDeCepNaoEncontrado="CEP Não Encontrado"
+              avisoDeCepNaoEncontrado="CEP Não Encontrado."
             />
             {salvar.isError && <Alerta className="mb-0 sm:col-span-2">Não Foi Possível Salvar.</Alerta>}
           </CorpoDaSecao>

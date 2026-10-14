@@ -39,11 +39,11 @@ export interface FormularioDoRecebimento {
 
 export const RECEBIMENTO_VAZIO: FormularioDoRecebimento = { periodo: '', de: '', ate: '', outraPessoa: false, nome: '', contato: '' };
 
-export const MENSAGEM_ESCOLHA_O_HORARIO = 'Escolha o Horário para Receber o Pedido';
-export const MENSAGEM_HORA_INVALIDA = 'Informe o Horário no Formato 13:00';
-export const MENSAGEM_FIM_ANTES_DO_INICIO = 'O Horário Final Precisa Ser Depois do Inicial';
-export const MENSAGEM_NOME_DE_QUEM_RECEBE = 'Informe o Nome de Quem Vai Receber';
-export const MENSAGEM_CONTATO_DE_QUEM_RECEBE = 'Contato com DDD';
+export const MENSAGEM_ESCOLHA_O_HORARIO = 'Escolha o Horário para Receber o Pedido.';
+export const MENSAGEM_HORA_INVALIDA = 'Informe o Horário no Formato 13:00.';
+export const MENSAGEM_FIM_ANTES_DO_INICIO = 'O Horário Final Precisa Ser Depois do Inicial.';
+export const MENSAGEM_NOME_DE_QUEM_RECEBE = 'Informe o Nome de Quem Vai Receber.';
+export const MENSAGEM_CONTATO_DE_QUEM_RECEBE = 'Contato com DDD.';
 
 /** Funciona enquanto a pessoa digita: "1300" vira "13:00". */
 export function mascararHora(v: string): string {

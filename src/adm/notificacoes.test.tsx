@@ -44,7 +44,7 @@ describe('Configurações › Notificações por E-mail', () => {
     expect(await within(secao).findByText('Envio Desligado')).toBeInTheDocument();
     expect(within(secao).getByText('O Envio de E-mails Está Desligado.')).toBeInTheDocument();
     expect(within(secao).getByText('Nenhum E-mail É Enviado aos Clientes. O Sistema Só Guarda as Mensagens.')).toBeInTheDocument();
-    expect(within(secao).getByText('Para Ligar o Envio É Preciso')).toBeInTheDocument();
+    expect(within(secao).getByText('Para Ligar o Envio, É Preciso')).toBeInTheDocument();
     expect(within(secao).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
       'Contratar um Serviço de Envio de E-mail.',
       'Ter a Chave de Acesso Desse Serviço.',

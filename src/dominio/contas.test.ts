@@ -13,14 +13,14 @@ describe('contas', () => {
   });
   it('dados pessoais', () => {
     expect(errosDosDados({ nomeCompleto: 'Ana', email: 'x', whatsapp: '119' })).toEqual({
-      nomeCompleto: 'Informe seu nome completo', email: 'E-mail inválido', whatsapp: 'WhatsApp com DDD',
+      nomeCompleto: 'Informe seu nome completo.', email: 'E-mail inválido.', whatsapp: 'WhatsApp com DDD.',
     });
     expect(errosDosDados({ nomeCompleto: 'Ana Souza', email: 'ana@ex.com', whatsapp: '(11) 98765-4321' })).toEqual({});
   });
   it('endereço: complemento é opcional', () => {
     const ok = { cep: '01234-567', logradouro: 'Rua A', numero: '10', complemento: '', bairro: 'Centro', cidade: 'São Paulo', uf: 'SP' };
     expect(errosDoEndereco(ok)).toEqual({});
-    expect(errosDoEndereco({ ...ok, cep: '0123', uf: '' })).toEqual({ cep: 'CEP com 8 números', uf: 'Escolha o estado' });
+    expect(errosDoEndereco({ ...ok, cep: '0123', uf: '' })).toEqual({ cep: 'CEP com 8 números.', uf: 'Escolha o estado.' });
   });
   it('máscaras funcionam enquanto digita', () => {
     expect(mascararTelefone('')).toBe('');

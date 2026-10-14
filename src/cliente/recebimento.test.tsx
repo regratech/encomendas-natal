@@ -82,12 +82,12 @@ describe('Finalizar: horário para receber o pedido', () => {
   it('sem escolher o horário não avança; escolhido "Tarde", o pedido guarda a preferência e a confirmação a mostra como preferência', async () => {
     const { u, repos } = await abrirNoPassoEntrega({ endereco: ENDERECO });
     await u.click(screen.getByRole('button', { name: 'Continuar' }));
-    expect(await screen.findByText('Escolha o Horário para Receber o Pedido')).toBeInTheDocument();
+    expect(await screen.findByText('Escolha o Horário para Receber o Pedido.')).toBeInTheDocument();
     expect(screen.getByLabelText(HORARIO)).toHaveAttribute('aria-invalid', 'true');
     expect(pagamento()).toBeNull();
 
     await u.selectOptions(screen.getByLabelText(HORARIO), 'Tarde');
-    expect(screen.queryByText('Escolha o Horário para Receber o Pedido')).toBeNull();
+    expect(screen.queryByText('Escolha o Horário para Receber o Pedido.')).toBeNull();
     const pedido = await concluir(u, repos);
     expect(pedido.horarioParaReceber).toEqual({ periodo: 'tarde' });
     expect(pedido.responsavelPeloRecebimento).toBeUndefined();
@@ -105,7 +105,7 @@ describe('Finalizar: horário para receber o pedido', () => {
 
     // vazio: pede as duas horas
     await u.click(screen.getByRole('button', { name: 'Continuar' }));
-    expect(await screen.findAllByText('Informe o Horário no Formato 13:00')).toHaveLength(2);
+    expect(await screen.findAllByText('Informe o Horário no Formato 13:00.')).toHaveLength(2);
     expect(pagamento()).toBeNull();
 
     // hora que não existe
@@ -113,19 +113,19 @@ describe('Finalizar: horário para receber o pedido', () => {
     expect(inicial).toHaveValue('25:00');
     await u.type(final, '1500');
     expect(final).toHaveValue('15:00');
-    expect(screen.getAllByText('Informe o Horário no Formato 13:00')).toHaveLength(1);
+    expect(screen.getAllByText('Informe o Horário no Formato 13:00.')).toHaveLength(1);
     expect(inicial).toHaveAttribute('aria-invalid', 'true');
 
     // final antes do inicial
     await u.clear(inicial);
     await u.type(inicial, '1600');
-    expect(screen.getByText('O Horário Final Precisa Ser Depois do Inicial')).toBeInTheDocument();
+    expect(screen.getByText('O Horário Final Precisa Ser Depois do Inicial.')).toBeInTheDocument();
     await u.click(screen.getByRole('button', { name: 'Continuar' }));
     expect(pagamento()).toBeNull();
 
     await u.clear(inicial);
     await u.type(inicial, '13:00');
-    expect(screen.queryByText('O Horário Final Precisa Ser Depois do Inicial')).toBeNull();
+    expect(screen.queryByText('O Horário Final Precisa Ser Depois do Inicial.')).toBeNull();
     const pedido = await concluir(u, repos);
     expect(pedido.horarioParaReceber).toEqual({ periodo: 'personalizado', de: '13:00', ate: '15:00' });
     expect(within(screen.getByRole('region', { name: 'Sua Encomenda' })).getByText('Preferência:')).toHaveTextContent('Preferência: Das 13:00 às 15:00');
@@ -152,15 +152,15 @@ describe('Finalizar: responsável pelo recebimento', () => {
 
     await u.click(caixa);
     await u.click(screen.getByRole('button', { name: 'Continuar' }));
-    expect(await screen.findByText('Informe o Nome de Quem Vai Receber')).toBeInTheDocument();
-    expect(screen.getByText('Contato com DDD')).toBeInTheDocument();
+    expect(await screen.findByText('Informe o Nome de Quem Vai Receber.')).toBeInTheDocument();
+    expect(screen.getByText('Contato com DDD.')).toBeInTheDocument();
     expect(pagamento()).toBeNull();
 
     await u.type(screen.getByLabelText('Nome de Quem Vai Receber'), 'Maria Lima');
     await u.type(screen.getByLabelText('Contato de Quem Vai Receber'), '1191234');
     expect(screen.getByLabelText('Contato de Quem Vai Receber')).toHaveValue('(11) 9123-4');
     await u.click(screen.getByRole('button', { name: 'Continuar' }));
-    expect(screen.getByText('Contato com DDD')).toBeInTheDocument();
+    expect(screen.getByText('Contato com DDD.')).toBeInTheDocument();
     expect(pagamento()).toBeNull();
 
     await u.type(screen.getByLabelText('Contato de Quem Vai Receber'), '5678');
@@ -242,7 +242,7 @@ describe('Finalizar: CEP sem escrever por cima do que o cliente digitou', () => 
     await waitFor(() => expect(screen.getByLabelText('Cidade')).toHaveValue('Cunha'));
     expect(screen.getByLabelText('Endereço')).toHaveValue('');
     expect(screen.getByLabelText('Bairro')).toHaveValue('');
-    expect(screen.queryByText('CEP Não Encontrado')).toBeNull();
+    expect(screen.queryByText('CEP Não Encontrado.')).toBeNull();
     await u.type(screen.getByLabelText('Endereço'), 'Rua um');
     await u.type(screen.getByLabelText('Número'), '7');
     await u.type(screen.getByLabelText('Bairro'), 'Centro');
@@ -256,7 +256,7 @@ describe('Finalizar: CEP sem escrever por cima do que o cliente digitou', () => 
     const { u } = await abrirNoPassoEntrega();
     await u.type(screen.getByLabelText('Endereço'), 'Rua Antes');
     await u.type(screen.getByLabelText('CEP'), '99999999');
-    expect(await screen.findByText('CEP Não Encontrado')).toBeInTheDocument();
+    expect(await screen.findByText('CEP Não Encontrado.')).toBeInTheDocument();
     expect(screen.getByLabelText('Endereço')).toHaveValue('Rua Antes');
     for (const campo of ['CEP', 'Endereço', 'Número', 'Complemento', 'Bairro', 'Cidade', 'Estado', 'Ponto de Referência']) expect(screen.getByLabelText(campo)).toBeEnabled();
     await u.type(screen.getByLabelText('Bairro'), 'Centro');
@@ -303,7 +303,7 @@ describe('Finalizar: ponto de referência e retirada', () => {
 
     // o endereço vazio não trava; a preferência de horário, sim
     await u.click(screen.getByRole('button', { name: 'Continuar' }));
-    expect(await screen.findByText('Escolha o Horário para Receber o Pedido')).toBeInTheDocument();
+    expect(await screen.findByText('Escolha o Horário para Receber o Pedido.')).toBeInTheDocument();
     expect(screen.queryByText('Informe o Endereço')).toBeNull();
     expect(pagamento()).toBeNull();
 

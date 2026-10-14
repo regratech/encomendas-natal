@@ -333,7 +333,7 @@ export interface NovaIdentidadeVisual {
 /** SVG fica de fora: um SVG pode trazer código dentro, e o arquivo é servido pelo próprio sistema. */
 export const TIPOS_DO_LOGO: readonly string[] = ['image/jpeg', 'image/png', 'image/webp'];
 export const TAMANHO_MAXIMO_DO_LOGO = 500 * 1024;
-export const MENSAGEM_TIPO_DO_LOGO = 'Envie o Logo em JPG, PNG ou WebP.';
+export const MENSAGEM_TIPO_DO_LOGO = 'Envie o Logo em JPG, PNG ou WEBP.';
 export const MENSAGEM_TAMANHO_DO_LOGO = 'O Logo Pode Ter no Máximo 500 KB.';
 export const MENSAGEM_CONJUNTO_DESCONHECIDO = 'Escolha um dos Conjuntos de Cores da Lista.';
 

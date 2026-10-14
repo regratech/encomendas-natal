@@ -65,7 +65,7 @@ describe('ADM: Importar Planilha (dentro de Insumos)', () => {
     expect(screen.getByLabelText('Descrição')).toHaveValue('');
     expect(screen.getByLabelText('Primeira Linha de Dados')).toHaveValue('2');
     await u.click(screen.getByRole('button', { name: 'Ver Prévia' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Escolha a Coluna ou o Valor Fixo De: Descrição, Unidade.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Escolha a Coluna ou o Valor Fixo de: Descrição, Unidade.');
     await mapear(u, COLUNAS_DO_CSV);
     await u.click(screen.getByRole('button', { name: 'Ver Prévia' }));
 
@@ -163,7 +163,7 @@ describe('ADM: Importar Planilha (dentro de Insumos)', () => {
     await u.selectOptions(screen.getByLabelText('Unidade'), 'Valor Fixo');
     // valor fixo escolhido mas vazio ainda não serve
     await u.click(screen.getByRole('button', { name: 'Ver Prévia' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Escolha a Coluna ou o Valor Fixo De: Unidade.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Escolha a Coluna ou o Valor Fixo de: Unidade.');
     await u.selectOptions(screen.getByRole('combobox', { name: 'Valor Fixo: Unidade' }), 'kg');
     await u.click(screen.getByRole('button', { name: 'Ver Prévia' }));
 

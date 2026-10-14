@@ -83,12 +83,12 @@ export function cadastroDe(p: Produto): RascunhoDoCadastro {
 export function lerCadastro(r: RascunhoDoCadastro, criadoNoAdm: boolean): { dados: DadosDoCadastro; erros: ErrosDoCadastro } {
   const erros: ErrosDoCadastro = {};
   const nome = r.nome.trim();
-  if (!nome) erros.nome = 'Informe o Nome do Produto';
+  if (!nome) erros.nome = 'Informe o Nome do Produto.';
   const pessoas = r.servePessoas.trim() ? lerNumero(r.servePessoas) : undefined;
-  if (pessoas === null || (pessoas !== undefined && !(Number.isInteger(pessoas) && pessoas > 0))) erros.servePessoas = 'Use um Número Inteiro Maior que Zero';
+  if (pessoas === null || (pessoas !== undefined && !(Number.isInteger(pessoas) && pessoas > 0))) erros.servePessoas = 'Use um Número Inteiro Maior que Zero.';
   const preco = r.precoInformado.trim() ? lerNumero(r.precoInformado) : undefined;
-  if (r.modoDePreco === 'informado' && !(typeof preco === 'number' && preco > 0)) erros.precoInformado = emTitulo(MENSAGEM_PRECO_INFORMADO).replace(/\.$/, '');
-  if (r.modoDePreco === 'calculado' && criadoNoAdm && r.disponibilidade !== 'oculto') erros.disponibilidade = 'Sem Preço de Venda, o Produto Só Pode Ficar Fora da Vitrine';
+  if (r.modoDePreco === 'informado' && !(typeof preco === 'number' && preco > 0)) erros.precoInformado = emTitulo(MENSAGEM_PRECO_INFORMADO);
+  if (r.modoDePreco === 'calculado' && criadoNoAdm && r.disponibilidade !== 'oculto') erros.disponibilidade = 'Sem Preço de Venda, o Produto Só Pode Ficar Fora da Vitrine.';
   return {
     dados: {
       nome,

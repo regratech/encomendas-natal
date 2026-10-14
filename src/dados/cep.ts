@@ -2,7 +2,7 @@ import { UFS, type Endereco } from '@/dominio/contas';
 
 export type EnderecoDoCep = Pick<Endereco, 'logradouro' | 'bairro' | 'cidade' | 'uf'>;
 
-export const CEP_NAO_ENCONTRADO = 'CEP não encontrado';
+export const CEP_NAO_ENCONTRADO = 'CEP não encontrado.';
 
 /**
  * Busca o CEP no ViaCEP. Qualquer falha (CEP inexistente, rede, resposta ruim) devolve `null`: a tela mostra

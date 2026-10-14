@@ -8,6 +8,9 @@
  *   node scripts/padrao-dos-textos.mjs              confere e lista o que está fora do padrão (sai com erro se houver)
  *   node scripts/padrao-dos-textos.mjs --corrigir   corrige os arquivos
  *
+ * Também confere a acentuação (`--acentos`): as palavras comuns escritas sem acento ("nao", "voce", "configuracoes") não
+ * podem aparecer em texto nenhum (`palavrasSemAcento`).
+ *
  * Fica de fora: a linha marcada com o comentário `padrão-dos-textos: manter` (um valor guardado nos dados, por exemplo)
  * e os arquivos de `FORA` (os testes da própria regra, que escrevem o padrão antigo de propósito).
  */
@@ -147,6 +150,72 @@ function arquivosDe(pasta) {
   return saida;
 }
 
+/**
+ * Palavras comuns que aparecem sem acento por descuido, com a forma certa. Só entram palavras que, sem acento, não são
+ * outra palavra do português ("e"/"é", "esta"/"está", "pais"/"país" ficam de fora: dependem da frase).
+ */
+export const SEM_ACENTO = Object.fromEntries(
+  `não nao|você voce|vocês voces|são sao|já ja|até ate|também tambem|além alem|porém porem|então entao|após apos|próximo proximo|próxima proxima|próximos proximos|próximas proximas|último ultimo|última ultima|últimos ultimos|últimas ultimas|página pagina|páginas paginas|código codigo|códigos codigos|único unico|única unica|possível possivel|possíveis possiveis|impossível impossivel|disponível disponivel|disponíveis disponiveis|indisponível indisponivel|mínimo minimo|mínima minima|máximo maximo|máxima maxima|horário horario|horários horarios|usuário usuario|usuários usuarios|relatório relatorio|relatórios relatorios|veículo veiculo|veículos veiculos|vídeo video|vídeos videos|preço preco|preços precos|saída saida|saídas saidas|conteúdo conteudo|referência referencia|sábado sabado|terça terca|três tres|rápido rapido|fácil facil|difícil dificil|automático automatico|automática automatica|período periodo|cartão cartao|cartões cartoes|sessão sessao|padrão padrao|botão botao|botões botoes|área area|áreas areas|histórico historico|porção porcao|porções porcoes|edição edicao|exclusão exclusao|confirmação confirmacao|alteração alteracao|alterações alteracoes|mudança mudanca|mudanças mudancas|configuração configuracao|configurações configuracoes|preparação preparacao|produção producao|informação informacao|informações informacoes|situação situacao|situações situacoes|atenção atencao|opção opcao|opções opcoes|descrição descricao|observação observacao|observações observacoes|atribuição atribuicao|notificação notificacao|notificações notificacoes|endereço endereco|endereços enderecos|água agua|açúcar acucar|administração administracao|condição condicao|condições condicoes|função funcao|impressão impressao|permissão permissao|permissões permissoes|seção secao|ação acao|ações acoes|movimentação movimentacao|movimentações movimentacoes|obrigatório obrigatorio|obrigatória obrigatoria|necessário necessario|necessária necessaria|olá ola|alguém alguem|ninguém ninguem|concluído concluido|concluída concluida|excluído excluido|excluída excluida|mês mes|útil util`
+    .split('|')
+    .map((par) => par.split(' '))
+    .filter(([certo, errado]) => certo !== errado)
+    .map(([certo, errado]) => [errado, certo]),
+);
+const PROCURA_SEM_ACENTO = new RegExp(`(?<![\\p{L}\\p{N}/:_.\\-])(${Object.keys(SEM_ACENTO).join('|')})(?![\\p{L}\\p{N}/_\\-])`, 'giu');
+/**
+ * Fora da conferência da acentuação: os dados da planilha da dona (nomes como ela escreveu) e os testes (que usam chaves
+ * normalizadas, sem acento de propósito, como "acucar refinado").
+ */
+const FORA_DOS_ACENTOS = (nome) => nome.startsWith('src/dados/semente/') || nome.startsWith('testes/') || /.test.tsx?$/.test(nome);
+
+/** A palavra certa com as mesmas maiúsculas da escrita ("Nao" → "Não", "NAO" → "NÃO"). */
+function comAsMesmasMaiusculas(escrita, certo) {
+  if (escrita === escrita.toLocaleUpperCase('pt-BR')) return certo.toLocaleUpperCase('pt-BR');
+  if (escrita[0] === escrita[0].toLocaleUpperCase('pt-BR')) return certo[0].toLocaleUpperCase('pt-BR') + certo.slice(1);
+  return certo;
+}
+
+/**
+ * As palavras comuns escritas sem acento nos textos de um arquivo (aspas, modelos de texto e JSX; nunca nomes do código
+ * nem comentários). Um texto todo em minúsculas de uma palavra só é uma chave ("configuracao"), e com hífens ou dois-pontos
+ * é a lista de classes do visual ("cartao grid gap-3"): nenhum dos dois é texto de tela.
+ */
+export function palavrasSemAcento(fonte, caminho) {
+  const linhas = fonte.split('\n');
+  const marcadas = new Set();
+  linhas.forEach((l, n) => {
+    if (l.includes(MARCA)) marcadas.add(n).add(n + 1);
+  });
+  const achados = [];
+  for (const { inicio, fim } of trechosDeTexto(fonte, caminho)) {
+    if (fim <= inicio) continue;
+    const texto = fonte.slice(inicio, fim);
+    // chave ("configuracao") ou lista de classes do visual ("cartao grid gap-3"): não é texto de tela
+    if (texto === texto.toLowerCase() && (!/\s/.test(texto.trim()) || /[-:[\]/]/.test(texto))) continue;
+    for (const m of texto.matchAll(PROCURA_SEM_ACENTO)) {
+      const posicao = inicio + m.index;
+      const linha = fonte.slice(0, posicao).split('\n').length - 1;
+      if (marcadas.has(linha)) continue;
+      const certo = comAsMesmasMaiusculas(m[0], SEM_ACENTO[m[0].toLocaleLowerCase('pt-BR')]);
+      achados.push({ palavra: m[0], certo, linha: linha + 1, texto: linhas[linha].trim() });
+    }
+  }
+  return achados;
+}
+
+/** Confere a acentuação de todos os arquivos das pastas do projeto. */
+export function conferirAcentosDoProjeto(raiz = RAIZ) {
+  const resultado = [];
+  for (const pasta of PASTAS) {
+    for (const caminho of arquivosDe(join(raiz, pasta))) {
+      const nome = relative(raiz, caminho).split(sep).join('/');
+      if (FORA_DOS_ACENTOS(nome)) continue;
+      for (const a of palavrasSemAcento(readFileSync(caminho, 'utf8'), nome)) resultado.push({ arquivo: nome, ...a });
+    }
+  }
+  return resultado;
+}
+
 /** Confere todos os arquivos das pastas do projeto. `corrigir`: grava as correções. */
 export function conferirProjeto(corrigir = false, raiz = RAIZ) {
   const resultado = [];
@@ -163,7 +232,12 @@ export function conferirProjeto(corrigir = false, raiz = RAIZ) {
   return resultado;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1] && process.argv.includes('--acentos')) {
+  const achados = conferirAcentosDoProjeto();
+  for (const a of achados) console.log(`${a.arquivo}:${a.linha}: "${a.palavra}" (o certo é "${a.certo}") em: ${a.texto.slice(0, 160)}`);
+  console.log(`${achados.length} palavras sem acento em ${new Set(achados.map((a) => a.arquivo)).size} arquivos.`);
+  if (achados.length) process.exit(1);
+} else if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const corrigir = process.argv.includes('--corrigir');
   const achados = conferirProjeto(corrigir);
   if (!process.argv.includes('--resumo')) for (const a of achados) console.log(`${a.arquivo}:${a.linha}: "${a.palavra}" em: ${a.texto.slice(0, 160)}`);

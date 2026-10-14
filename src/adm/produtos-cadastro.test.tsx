@@ -111,8 +111,8 @@ describe('ADM: Novo Produto', () => {
   it('sem nome ou sem o preço informado, não grava e mostra o que falta', async () => {
     const { u, repos, janela } = await abrirNovo();
     await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
-    expect(await within(janela).findByText('Informe o Nome do Produto')).toBeInTheDocument();
-    expect(within(janela).getByText('Informe o Preço de Venda, Maior que Zero')).toBeInTheDocument();
+    expect(await within(janela).findByText('Informe o Nome do Produto.')).toBeInTheDocument();
+    expect(within(janela).getByText('Informe o Preço de Venda, Maior que Zero.')).toBeInTheDocument();
     expect(screen.getByRole('dialog', { name: 'Novo Produto' })).toBeInTheDocument();
     expect((await repos.produtos.listar()).some((p) => p.criadoNoAdm)).toBe(false);
   });
@@ -130,7 +130,7 @@ describe('ADM: Novo Produto', () => {
 
     // À Venda sem preço: recusa
     await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
-    expect(await within(janela).findByText('Sem Preço de Venda, o Produto Só Pode Ficar Fora da Vitrine')).toBeInTheDocument();
+    expect(await within(janela).findByText('Sem Preço de Venda, o Produto Só Pode Ficar Fora da Vitrine.')).toBeInTheDocument();
     expect(await peloNome(repos, 'Torta Nova')).toBeUndefined();
 
     await u.selectOptions(within(janela).getByLabelText('Disponibilidade'), 'Fora da Vitrine');

@@ -72,20 +72,20 @@ export function mascararCep(v: string): string {
 
 export function errosDosDados(d: DadosPessoais): Partial<Record<keyof DadosPessoais, string>> {
   const erros: Partial<Record<keyof DadosPessoais, string>> = {};
-  if (d.nomeCompleto.trim().split(/\s+/).filter(Boolean).length < 2) erros.nomeCompleto = 'Informe seu nome completo';
-  if (!emailValido(d.email)) erros.email = 'E-mail inválido';
+  if (d.nomeCompleto.trim().split(/\s+/).filter(Boolean).length < 2) erros.nomeCompleto = 'Informe seu nome completo.';
+  if (!emailValido(d.email)) erros.email = 'E-mail inválido.';
   const tel = soDigitos(d.whatsapp).length;
-  if (tel !== 10 && tel !== 11) erros.whatsapp = 'WhatsApp com DDD';
+  if (tel !== 10 && tel !== 11) erros.whatsapp = 'WhatsApp com DDD.';
   return erros;
 }
 
 export function errosDoEndereco(e: Endereco): Partial<Record<keyof Endereco, string>> {
   const erros: Partial<Record<keyof Endereco, string>> = {};
-  if (soDigitos(e.cep).length !== 8) erros.cep = 'CEP com 8 números';
-  if (!e.logradouro.trim()) erros.logradouro = 'Informe o endereço';
-  if (!e.numero.trim()) erros.numero = 'Informe o número';
-  if (!e.bairro.trim()) erros.bairro = 'Informe o bairro';
-  if (!e.cidade.trim()) erros.cidade = 'Informe a cidade';
-  if (!UFS.includes(e.uf)) erros.uf = 'Escolha o estado';
+  if (soDigitos(e.cep).length !== 8) erros.cep = 'CEP com 8 números.';
+  if (!e.logradouro.trim()) erros.logradouro = 'Informe o endereço.';
+  if (!e.numero.trim()) erros.numero = 'Informe o número.';
+  if (!e.bairro.trim()) erros.bairro = 'Informe o bairro.';
+  if (!e.cidade.trim()) erros.cidade = 'Informe a cidade.';
+  if (!UFS.includes(e.uf)) erros.uf = 'Escolha o estado.';
   return erros;
 }

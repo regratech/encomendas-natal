@@ -67,17 +67,17 @@ export type ErrosDaConta = Partial<Record<'nome' | 'contato' | 'login' | 'perfil
 export function errosDaConta(d: Partial<Record<keyof DadosDaConta, unknown>>, outros: readonly Pick<ContaDaEquipe, 'id' | 'login'>[]): ErrosDaConta {
   const erros: ErrosDaConta = {};
   const texto = (v: unknown) => (typeof v === 'string' ? v : '');
-  if (!texto(d.nome).trim()) erros.nome = 'Informe o Nome';
+  if (!texto(d.nome).trim()) erros.nome = 'Informe o Nome.';
   const digitos = texto(d.contato).replace(/\D/g, '').length;
-  if (digitos !== 10 && digitos !== 11) erros.contato = 'Contato com DDD';
+  if (digitos !== 10 && digitos !== 11) erros.contato = 'Contato com DDD.';
   const login = normalizarLogin(texto(d.login));
-  if (!login) erros.login = 'Informe o E-mail ou o Nome de Usuário';
-  else if (/\s/.test(login)) erros.login = 'O E-mail ou Usuário Não Pode Ter Espaços';
-  else if (outros.some((o) => o.id !== d.id && o.login === login)) erros.login = 'Já Existe um Usuário com Esse E-mail ou Nome de Usuário';
-  if (!ehPerfilDaEquipe(d.perfil)) erros.perfil = 'Escolha o Perfil';
+  if (!login) erros.login = 'Informe o E-mail ou o Nome de Usuário.';
+  else if (/\s/.test(login)) erros.login = 'O E-mail ou Usuário Não Pode Ter Espaços.';
+  else if (outros.some((o) => o.id !== d.id && o.login === login)) erros.login = 'Já Existe um Usuário com Esse E-mail ou Nome de Usuário.';
+  if (!ehPerfilDaEquipe(d.perfil)) erros.perfil = 'Escolha o Perfil.';
   const senha = texto(d.senha);
   // ao editar, a senha em branco continua a mesma
-  if ((d.id === undefined || senha !== '') && senha.length < MINIMO_DA_SENHA) erros.senha = `Use pelo Menos ${MINIMO_DA_SENHA} Caracteres`;
+  if ((d.id === undefined || senha !== '') && senha.length < MINIMO_DA_SENHA) erros.senha = `Use pelo Menos ${MINIMO_DA_SENHA} Caracteres.`;
   return erros;
 }
 

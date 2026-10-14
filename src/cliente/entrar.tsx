@@ -23,8 +23,8 @@ export function Entrar() {
   async function enviar(e: FormEvent) {
     e.preventDefault();
     const novos: { email?: string; senha?: string } = {};
-    if (!emailValido(email)) novos.email = 'E-mail inválido';
-    if (!senha) novos.senha = 'Informe a senha';
+    if (!emailValido(email)) novos.email = 'E-mail inválido.';
+    if (!senha) novos.senha = 'Informe a senha.';
     setErros(novos);
     setErroGeral('');
     if (novos.email || novos.senha) return;

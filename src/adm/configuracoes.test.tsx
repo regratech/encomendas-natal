@@ -210,10 +210,10 @@ describe('ADM: Configurações', () => {
     expect(screen.getByLabelText('Bairro')).toHaveValue('Centro');
   });
 
-  it('CEP sem resposta: avisa "CEP Não Encontrado", os campos continuam livres e o endereço é salvo', async () => {
+  it('CEP sem resposta: avisa "CEP Não Encontrado.", os campos continuam livres e o endereço é salvo', async () => {
     const { u, repos } = await abrirConfiguracoes();
     await preencherRetirada(u);
-    expect(await screen.findByText('CEP Não Encontrado')).toBeInTheDocument();
+    expect(await screen.findByText('CEP Não Encontrado.')).toBeInTheDocument();
     expect(screen.getByLabelText('Endereço')).toHaveValue('Rua do Buffet');
     await u.click(screen.getByRole('button', { name: 'Salvar Endereço' }));
     expect(await screen.findByText('Salvo')).toBeInTheDocument();
@@ -225,7 +225,7 @@ describe('ADM: Configurações', () => {
     await u.type(screen.getByLabelText('Endereço'), 'Rua do Buffet');
     await u.type(screen.getByLabelText('CEP'), '0100');
     await u.click(screen.getByRole('button', { name: 'Salvar Endereço' }));
-    expect(await screen.findByText('CEP com 8 Números')).toBeInTheDocument();
+    expect(await screen.findByText('CEP com 8 Números.')).toBeInTheDocument();
     expect(screen.queryByText('Salvo')).toBeNull();
     expect((await repos.configuracao.obter()).enderecoRetirada).toBe('');
     await u.clear(screen.getByLabelText('CEP'));
@@ -265,7 +265,7 @@ describe('ADM: Configurações', () => {
     const { u, repos } = await abrirConfiguracoes();
     await u.type(screen.getByLabelText('WhatsApp para Contato'), '1191');
     await u.click(screen.getByRole('button', { name: 'Salvar Pagamento' }));
-    expect(await screen.findByText('WhatsApp com DDD')).toBeInTheDocument();
+    expect(await screen.findByText('WhatsApp com DDD.')).toBeInTheDocument();
     expect(screen.queryByText('Salvo')).toBeNull();
     expect((await repos.configuracao.obter()).whatsapp).toBe('');
   });

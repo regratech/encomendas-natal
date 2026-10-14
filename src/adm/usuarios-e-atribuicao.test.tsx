@@ -72,10 +72,10 @@ describe('ADM: Configurações › Acessos da Equipe', () => {
     await u.click(entrega.getByRole('button', { name: 'Novo Acesso: Entrega' }));
     const janela = within(await screen.findByRole('dialog', { name: 'Novo Acesso' }));
     await u.click(janela.getByRole('button', { name: 'Salvar' }));
-    expect(janela.getByText('Informe o Nome')).toBeInTheDocument();
-    expect(janela.getByText('Contato com DDD')).toBeInTheDocument();
-    expect(janela.getByText('Informe o E-mail ou o Nome de Usuário')).toBeInTheDocument();
-    expect(janela.getByText('Use pelo Menos 6 Caracteres')).toBeInTheDocument();
+    expect(janela.getByText('Informe o Nome.')).toBeInTheDocument();
+    expect(janela.getByText('Contato com DDD.')).toBeInTheDocument();
+    expect(janela.getByText('Informe o E-mail ou o Nome de Usuário.')).toBeInTheDocument();
+    expect(janela.getByText('Use pelo Menos 6 Caracteres.')).toBeInTheDocument();
     expect(await repos.usuarios.listar()).toEqual([]);
 
     await u.type(janela.getByLabelText('Nome'), 'João Entregador');
@@ -127,7 +127,7 @@ describe('ADM: Configurações › Acessos da Equipe', () => {
     await u.clear(janela.getByLabelText('E-mail ou Usuário'));
     await u.type(janela.getByLabelText('E-mail ou Usuário'), 'RITA');
     await u.click(janela.getByRole('button', { name: 'Salvar' }));
-    expect(janela.getByText('Já Existe um Usuário com Esse E-mail ou Nome de Usuário')).toBeInTheDocument();
+    expect(janela.getByText('Já Existe um Usuário com Esse E-mail ou Nome de Usuário.')).toBeInTheDocument();
     await u.clear(janela.getByLabelText('E-mail ou Usuário'));
     await u.type(janela.getByLabelText('E-mail ou Usuário'), 'joao');
     await u.clear(janela.getByLabelText('Nome'));
@@ -230,7 +230,7 @@ describe('ADM: quem leva a entrega', () => {
     janela = await abrir();
     await u.selectOptions(janela.getByLabelText('Aplicativo'), 'Outro');
     await u.click(janela.getByRole('button', { name: 'Salvar' }));
-    expect(janela.getByRole('alert')).toHaveTextContent('Informe o Nome do Aplicativo');
+    expect(janela.getByRole('alert')).toHaveTextContent('Informe o Nome do Aplicativo.');
     await u.type(janela.getByLabelText('Nome do Aplicativo'), 'Lalamove');
     await u.clear(janela.getByLabelText('Observações'));
     await salvar(janela);
@@ -353,8 +353,8 @@ describe('ADM: Configurações, Contato do Responsável pelo Buffet', () => {
 
     await u.type(parte.getByLabelText('Telefone Principal'), '1195555');
     await u.click(parte.getByRole('button', { name: 'Salvar Contato' }));
-    expect(parte.getByText('Informe o Nome')).toBeInTheDocument();
-    expect(parte.getByText('Telefone com DDD')).toBeInTheDocument();
+    expect(parte.getByText('Informe o Nome.')).toBeInTheDocument();
+    expect(parte.getByText('Telefone com DDD.')).toBeInTheDocument();
     expect(await repos.contatoDoBuffet.obter()).toBeNull();
 
     await u.type(parte.getByLabelText('Nome do Responsável'), 'Regina');
@@ -386,7 +386,7 @@ describe('ADM: Configurações, Contato do Responsável pelo Buffet', () => {
     await u.clear(parte.getByLabelText('Telefone Reserva 1'));
     await u.type(parte.getByLabelText('Telefone Reserva 1'), '1193');
     await u.click(parte.getByRole('button', { name: 'Salvar Contato' }));
-    expect(parte.getByText('Telefone com DDD')).toBeInTheDocument();
+    expect(parte.getByText('Telefone com DDD.')).toBeInTheDocument();
     expect(await repos.contatoDoBuffet.obter()).toBeNull();
     await u.type(parte.getByLabelText('Telefone Reserva 1'), '3332222');
     await u.click(parte.getByRole('button', { name: 'Salvar Contato' }));

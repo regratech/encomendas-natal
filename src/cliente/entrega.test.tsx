@@ -198,14 +198,14 @@ describe('CEP', () => {
     expect(screen.getByLabelText('Estado')).toHaveValue('SP');
   });
 
-  it('sem resposta: "CEP não encontrado", os campos continuam livres e a encomenda segue', async () => {
+  it('sem resposta: "CEP não encontrado.", os campos continuam livres e a encomenda segue', async () => {
     const u = userEvent.setup();
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('rede')));
     const { repos } = await preparar();
     renderizarApp('/finalizar', { repositorios: repos });
     await passarDosDados(u);
     await preencherEndereco(u);
-    expect(await screen.findByText('CEP Não Encontrado')).toBeInTheDocument();
+    expect(await screen.findByText('CEP Não Encontrado.')).toBeInTheDocument();
     expect(screen.getByLabelText('Endereço')).toHaveValue('Rua das Flores');
     await u.click(screen.getByRole('button', { name: 'Continuar' }));
     expect(await screen.findByRole('button', { name: 'Confirmar Encomenda' })).toBeInTheDocument();

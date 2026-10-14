@@ -215,7 +215,7 @@ describe('identidade visual guardada no servidor', () => {
     expect(await repos.identidade.obter()).toEqual({ conjunto: 'vinho' });
   });
 
-  it('só aceita conjunto da lista (nenhuma cor livre) e logo em JPG, PNG ou WebP de até 500 KB', async () => {
+  it('só aceita conjunto da lista (nenhuma cor livre) e logo em JPG, PNG ou WEBP de até 500 KB', async () => {
     const { repos, armazenamento } = servidor();
     const recusa = async (nova: Parameters<typeof repos.identidade.salvar>[0], mensagem: string) => {
       const erro = await repos.identidade.salvar(nova).catch((e: unknown) => e);

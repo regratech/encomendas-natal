@@ -48,10 +48,10 @@ function Formulario({ pedido: p, aoFechar }: { pedido: Pedido; aoFechar(): void 
 
   function nova(): NovaAtribuicao | string {
     if (modalidade === '') return null;
-    if (modalidade === 'entregador') return entregadorId ? { modalidade, entregadorId } : 'Escolha o Entregador';
+    if (modalidade === 'entregador') return entregadorId ? { modalidade, entregadorId } : 'Escolha o Entregador.';
     if (modalidade === 'aplicativo') {
       const nome = aplicativo === OUTRO ? outroAplicativo.trim() : aplicativo;
-      return nome ? { modalidade, aplicativo: nome, observacoes: observacoes.trim() } : 'Informe o Nome do Aplicativo';
+      return nome ? { modalidade, aplicativo: nome, observacoes: observacoes.trim() } : 'Informe o Nome do Aplicativo.';
     }
     // o veículo removido do cadastro continua no pedido se ninguém trocar
     return { modalidade, veiculoId: veiculoRemovido ? undefined : veiculoId || null };

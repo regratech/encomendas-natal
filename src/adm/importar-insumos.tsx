@@ -164,7 +164,7 @@ export function ImportarInsumos() {
   function pedirPrevia() {
     setErro('');
     const faltam = CAMPOS_OBRIGATORIOS.filter((c) => escolhas[c] === '' || (escolhas[c] === FIXO && !(fixos[c] ?? '').trim()));
-    if (faltam.length) return setErro(`Escolha a Coluna ou o Valor Fixo De: ${faltam.map((c) => ROTULOS[c]).join(', ')}.`);
+    if (faltam.length) return setErro(`Escolha a Coluna ou o Valor Fixo de: ${faltam.map((c) => ROTULOS[c]).join(', ')}.`);
     verPrevia.mutate();
   }
 

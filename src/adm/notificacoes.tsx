@@ -158,7 +158,7 @@ export function SecaoNotificacoesPorEmail() {
           <AvisoDeEnvioDesligado />
           <div className="grid gap-1.5 text-sm">
             <p>Quando o Pagamento É Confirmado, o Preparo Começa, o Pedido Sai para Transporte ou É Entregue, a Mensagem Fica Guardada como Pendente. Na Retirada, o Aviso É de Pedido Pronto para Retirada e de Pedido Retirado.</p>
-            <p className="sobretitulo mt-2">Para Ligar o Envio É Preciso</p>
+            <p className="sobretitulo mt-2">Para Ligar o Envio, É Preciso</p>
             <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
               <li>Contratar um Serviço de Envio de E-mail.</li>
               <li>Ter a Chave de Acesso Desse Serviço.</li>

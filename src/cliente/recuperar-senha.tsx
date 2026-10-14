@@ -14,7 +14,7 @@ export function RecuperarSenha() {
   function enviar(e: FormEvent) {
     e.preventDefault();
     if (!emailValido(email)) {
-      setErro('E-mail inválido');
+      setErro('E-mail inválido.');
       return;
     }
     // REGRA PENDENTE: envio real do e-mail depende do servidor.
