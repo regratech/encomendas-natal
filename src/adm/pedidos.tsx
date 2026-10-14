@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bell, ChevronRight, RotateCcw, Trash2 } from 'lucide-react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useLixeira } from '@/adm/usar-lixeira';
 import { useAvisoDePedidoNovo } from '@/adm/usar-aviso-de-pedido';
@@ -8,6 +8,7 @@ import { dataCurta } from '@/cliente/meus-pedidos';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { SeloDeSituacao } from '@/componentes/selo-de-situacao';
 import { Button } from '@/componentes/ui/button';
+import { CaixaDeSelecao } from '@/componentes/ui/caixa-de-selecao';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/componentes/ui/dialog';
 import { Label } from '@/componentes/ui/label';
 import { Seletor } from '@/componentes/ui/seletor';
@@ -55,8 +56,6 @@ const noEndereco = (a: string) =>
 const MODALIDADES: TipoDeEntrega[] = ['entrega', 'retirada'];
 /** Pedidos antigos (de antes da retirada no local) não guardam a modalidade: eram todos de entrega. */
 const modalidadeDoPedido = (p: Pedido): TipoDeEntrega => p.entrega?.tipo ?? 'entrega';
-
-const CAIXA_DE_MARCAR = 'h-5 w-5 shrink-0 cursor-pointer rounded border-input accent-[hsl(var(--primary))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 const NOME_DO_CAMPO: Record<CampoDeSituacao, string> = { situacaoDoPagamento: 'Situação do Pagamento', situacaoDaEntrega: 'Situação da Entrega' };
 
@@ -108,10 +107,6 @@ export function Pedidos() {
   const [marcados, setMarcados] = useState<ReadonlySet<string>>(new Set());
   const selecionados = aba === 'Lixeira' ? [] : daVez.filter((p) => marcados.has(p.id));
   const todosMarcados = daVez.length > 0 && selecionados.length === daVez.length;
-  const caixaDeTodos = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    if (caixaDeTodos.current) caixaDeTodos.current.indeterminate = selecionados.length > 0 && !todosMarcados;
-  }, [selecionados.length, todosMarcados]);
   const marcar = (id: string, sim: boolean) =>
     setMarcados((antes) => {
       const novo = new Set(antes);
@@ -191,16 +186,13 @@ export function Pedidos() {
           ) : (
             <>
               <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-2">
-                <label className="flex cursor-pointer items-center gap-2 text-[13px] font-medium">
-                  <input
-                    ref={caixaDeTodos}
-                    type="checkbox"
-                    className={CAIXA_DE_MARCAR}
-                    checked={todosMarcados}
-                    onChange={(e) => setMarcados(e.target.checked ? new Set(daVez.map((p) => p.id)) : new Set())}
-                  />
-                  Selecionar Todos os Visíveis
-                </label>
+                <CaixaDeSelecao
+                  rotulo="Selecionar Todos os Visíveis"
+                  classeDoContorno="items-center text-[13px] font-medium"
+                  checked={todosMarcados}
+                  indeterminado={selecionados.length > 0 && !todosMarcados}
+                  onChange={(e) => setMarcados(e.target.checked ? new Set(daVez.map((p) => p.id)) : new Set())}
+                />
                 <p role="status" className="numeros text-[13px] text-muted-foreground">
                   {selecionados.length === 0 ? 'Nenhum Selecionado' : selecionados.length === 1 ? '1 Selecionado' : `${selecionados.length} Selecionados`}
                 </p>
@@ -215,7 +207,7 @@ export function Pedidos() {
               </div>
               <div className="cartao overflow-hidden">
                 <div aria-hidden className={cn('sobretitulo hidden items-center gap-x-3 border-b border-border/80 bg-muted/50 px-3 py-2 lg:grid', COLUNAS)}>
-                  <span className="w-[1.125rem]" />
+                  <span className="w-5" />
                   <span>Pedido</span>
                   <span>Cliente</span>
                   <span>Data · Modalidade</span>
@@ -253,10 +245,9 @@ function LinhaDoPedido({ pedido: p, marcado, aoMarcar }: { pedido: Pedido; marca
         marcado && 'bg-accent/40 hover:bg-accent/50',
       )}
     >
-      <input
-        type="checkbox"
+      <CaixaDeSelecao
         aria-label={`Selecionar Pedido ${numero}`}
-        className={cn(CAIXA_DE_MARCAR, 'row-span-2 h-[1.125rem] w-[1.125rem] self-start mt-0.5 lg:row-span-1 lg:mt-0 lg:self-center')}
+        classeDoContorno="row-span-2 self-start lg:row-span-1 lg:self-center"
         checked={marcado}
         onChange={(e) => aoMarcar(e.target.checked)}
       />

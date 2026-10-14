@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { TrilhaDePassos } from '@/componentes/trilha-de-passos';
 import { Button, buttonVariants } from '@/componentes/ui/button';
+import { CaixaDeSelecao } from '@/componentes/ui/caixa-de-selecao';
 import { Input } from '@/componentes/ui/input';
 import { Seletor } from '@/componentes/ui/seletor';
 import { Voltar } from '@/componentes/voltar';
@@ -330,15 +331,12 @@ export function ImportarInsumos() {
                 ))}
               </Seletor>
               {paraAtualizar.length > 0 && (
-                <label className="flex cursor-pointer items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    className="h-4 w-4 shrink-0 accent-primary"
-                    checked={marcadas.size === paraAtualizar.length}
-                    onChange={(e) => setMarcadas(new Set(e.target.checked ? paraAtualizar.map((l) => l.linha) : []))}
-                  />
-                  Atualizar Todos os que Já Existem
-                </label>
+                <CaixaDeSelecao
+                  rotulo="Atualizar Todos os que Já Existem"
+                  classeDoContorno="items-center"
+                  checked={marcadas.size === paraAtualizar.length}
+                  onChange={(e) => setMarcadas(new Set(e.target.checked ? paraAtualizar.map((l) => l.linha) : []))}
+                />
               )}
             </div>
           </div>
@@ -476,10 +474,7 @@ function LinhaDaImportacao({ linha: l, marcada, aoAlternar }: { linha: LinhaDaPr
           <p className="break-words text-[13px] text-muted-foreground">
             Já Existe no Cadastro. {l.mudancas?.length ? `Muda: ${l.mudancas.map((c) => ROTULOS[c]).join(', ')}.` : 'Sem Mudanças.'}
           </p>
-          <label className="flex w-fit cursor-pointer items-center gap-2 text-sm">
-            <input type="checkbox" className="h-4 w-4 shrink-0 accent-primary" checked={marcada} onChange={aoAlternar} aria-label={`Atualizar: ${l.nome}`} />
-            Atualizar Este Item
-          </label>
+          <CaixaDeSelecao rotulo="Atualizar Este Item" classeDoContorno="w-fit items-center" checked={marcada} onChange={aoAlternar} aria-label={`Atualizar: ${l.nome}`} />
         </>
       )}
     </li>

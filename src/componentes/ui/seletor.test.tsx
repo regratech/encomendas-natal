@@ -39,6 +39,19 @@ describe('Seletor', () => {
     container.querySelectorAll('svg').forEach((svg) => expect(svg.closest('[aria-hidden="true"], svg[aria-hidden="true"]')).not.toBeNull());
   });
 
+  it('tem o visual próprio: a seta nativa some, a do sistema fica ocre no hover e gira no foco; a lista aberta usa as cores do sistema', () => {
+    const { container } = render(
+      <Seletor aria-label="Mostrar">
+        <option>Ativos</option>
+      </Seletor>,
+    );
+    const seletor = screen.getByRole('combobox', { name: 'Mostrar' });
+    expect(seletor).toHaveClass('appearance-none', 'h-11', '[&_option]:bg-card');
+    const seta = container.querySelector('svg')!;
+    expect(seta).toHaveClass('group-hover/seletor:text-primary-forte', 'group-focus-within/seletor:rotate-180');
+    expect(container.firstElementChild).toHaveClass('group/seletor');
+  });
+
   it('desativado e com erro (aria-invalid) passam para o select', () => {
     render(
       <Seletor aria-label="Estado" disabled aria-invalid>

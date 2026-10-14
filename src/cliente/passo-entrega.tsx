@@ -2,6 +2,7 @@ import { Check, MapPin } from 'lucide-react';
 import { useId, useState, type FormEvent, type MutableRefObject } from 'react';
 import { Campo } from '@/componentes/campo';
 import { Button } from '@/componentes/ui/button';
+import { CaixaDeSelecao } from '@/componentes/ui/caixa-de-selecao';
 import { Label } from '@/componentes/ui/label';
 import { Seletor } from '@/componentes/ui/seletor';
 import type { TipoDeEntrega } from '@/dominio/agenda';
@@ -126,16 +127,13 @@ export function PassoEntrega(props: {
 
       <div className="grid gap-4 border-t border-border/80 pt-5">
         <h3 className="sobretitulo">Responsável pelo Recebimento</h3>
-        <label htmlFor={idOutraPessoa} className="flex cursor-pointer items-center gap-3 text-sm font-medium">
-          <input
-            id={idOutraPessoa}
-            type="checkbox"
-            checked={recebimento.outraPessoa}
-            onChange={(e) => mudar({ outraPessoa: e.target.checked })}
-            className="h-5 w-5 shrink-0 cursor-pointer rounded border-input accent-[hsl(var(--primary))]"
-          />
-          Outra Pessoa Vai Receber
-        </label>
+        <CaixaDeSelecao
+          id={idOutraPessoa}
+          rotulo="Outra Pessoa Vai Receber"
+          classeDoContorno="w-fit items-center gap-3 font-medium"
+          checked={recebimento.outraPessoa}
+          onChange={(e) => mudar({ outraPessoa: e.target.checked })}
+        />
         {recebimento.outraPessoa && (
           <>
             <Campo rotulo="Nome de Quem Vai Receber" autoComplete="off" value={recebimento.nome} onChange={(e) => mudar({ nome: e.target.value })} erro={erros.nome} />

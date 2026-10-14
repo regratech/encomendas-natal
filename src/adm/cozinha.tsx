@@ -6,6 +6,7 @@ import { useSessaoAdm } from '@/autenticacao/sessao';
 import { Campo } from '@/componentes/campo';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
+import { CaixaDeSelecao } from '@/componentes/ui/caixa-de-selecao';
 import { Seletor } from '@/componentes/ui/seletor';
 import { invalidarTarefas, useEquipeDaCozinha, useTarefas } from '@/dados/consultas-cozinha';
 import { useRepositorios } from '@/dados/contexto';
@@ -419,10 +420,8 @@ function JanelaDeConcluir({ tarefa: t, aoFechar, aoConcluir }: { tarefa: TarefaN
         <p className="text-[13px] text-muted-foreground">Concluir Não Baixa o Estoque de Novo.</p>
         {preparo && (
           <>
-            <label className="flex items-start gap-2.5 text-sm">
-              <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-primary" checked={guardar} onChange={(e) => setGuardar(e.target.checked)} />
-              <span className="min-w-0 break-words">Registrar em Preparos Prontos: {preparo.nome}</span>
-            </label>
+            <CaixaDeSelecao rotulo={`Registrar em Preparos Prontos: ${preparo.nome}`} checked={guardar} onChange={(e) => setGuardar(e.target.checked)} />
+
             {guardar && (
               <div className="grid grid-cols-[minmax(0,1fr)_7rem] gap-3">
                 <Campo rotulo="Quantidade Produzida" inputMode="decimal" autoComplete="off" value={quantidade} onChange={(e) => setQuantidade(e.target.value)} />
@@ -651,10 +650,7 @@ function JanelaDaPessoa({ inicial, aoFechar, aoSalvar }: { inicial?: MembroDaCoz
         <Campo rotulo="Nome" autoComplete="off" value={nome} onChange={(e) => setNome(e.target.value)} />
         <Campo rotulo="Função" autoComplete="off" value={funcao} onChange={(e) => setFuncao(e.target.value)} />
         {inicial && (
-          <label className="flex items-center gap-2.5 text-sm">
-            <input type="checkbox" className="h-5 w-5 shrink-0 accent-primary" checked={ativo} onChange={(e) => setAtivo(e.target.checked)} />
-            Na Equipe (Pode Receber Tarefas)
-          </label>
+          <CaixaDeSelecao rotulo="Na Equipe (Pode Receber Tarefas)" checked={ativo} onChange={(e) => setAtivo(e.target.checked)} />
         )}
         <ListaDeErros erros={mensagens} />
         <RodapeDaJanela aoCancelar={aoFechar} acao={salvar.isPending ? 'Salvando…' : 'Salvar'} ocupado={salvar.isPending} />
