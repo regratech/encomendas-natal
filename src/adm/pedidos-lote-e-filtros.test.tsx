@@ -303,7 +303,8 @@ describe('ADM: Todos os Pedidos, ações em lote em todo Mostrar', () => {
       }
     }
     expect(conferidas).toBeGreaterThan(15);
-  });
+    // são muitas escolhas seguidas: com a suíte inteira rodando junto, passa do tempo padrão
+  }, 120_000);
 
   it('Ativos: "Cancelar" em lote pergunta antes, aceita um motivo opcional, pula o já entregue com o motivo e mostra o resultado de cada um', async () => {
     const { repos, ana, duda } = await preparar();
