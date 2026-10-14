@@ -66,12 +66,14 @@ function Formulario({ cadastro, receita }: { cadastro: Cadastro; receita?: Recei
 
   const itens = [
     ...cadastro.insumos.map((i) => ({ tipo: 'insumo' as const, id: i.id, nome: i.nome, unidade: i.unidade })),
-    ...cadastro.preparos.map((p) => ({ tipo: 'preparo' as const, id: p.id, nome: p.nome, unidade: p.unidade })),
+    ...cadastro.preparos.map((p) => ({ tipo: 'preparo' as const, id: p.id, nome: p.nome, unidade: p.unidade, ativo: p.ativo !== false })),
   ];
   const itemDe = (l: Pick<Linha, 'tipo' | 'id'>) => itens.find((i) => i.tipo === l.tipo && i.id === l.id);
+  // o preparo desativado continua nas linhas que já o usam, mas não é oferecido na busca
+  const oferecidos = itens.filter((i) => !('ativo' in i) || i.ativo);
   const nomes = itens.map((i) => i.nome);
   const termo = normalizarNome(busca);
-  const achados = termo ? itens.filter((i) => normalizarNome(i.nome).includes(termo)).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')) : [];
+  const achados = termo ? oferecidos.filter((i) => normalizarNome(i.nome).includes(termo)).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')) : [];
 
   /** A receita como está na tela, para as contas e para a conferência das regras. */
   const rascunho = {

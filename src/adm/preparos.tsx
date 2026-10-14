@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Search } from 'lucide-react';
+import { Pencil, Plus, RotateCcw, Search, Trash2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Campo } from '@/componentes/campo';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
@@ -9,34 +9,19 @@ import { useReceitas } from '@/dados/consultas';
 import { invalidarEstoque, usePreparos } from '@/dados/consultas-estoque';
 import { useRepositorios } from '@/dados/contexto';
 import { formatarReais, lerNumero } from '@/dominio/dinheiro';
-import { validarPreparo, type DadosDoPreparo, type PreparoComCusto, type TipoDeMovimentacao } from '@/dominio/estoque';
+import { preparoAtivo, validarPreparo, type DadosDoPreparo, type PreparoComCusto } from '@/dominio/estoque';
 import { UNIDADES, type Unidade } from '@/dominio/insumos';
 import type { Receita } from '@/dominio/produtos';
 import { emTitulo } from '@/lib/titulo';
-import {
-  AcoesDoEstoque,
-  AvisoDeSucesso,
-  CampoSeletor,
-  Dado,
-  Janela,
-  JanelaDeMovimentacao,
-  JanelaDoHistorico,
-  ListaDeErros,
-  mensagemDoErro,
-  quantidadeComUnidade,
-  RodapeDaJanela,
-  semAcento,
-  textoDoNumero,
-} from './estoque-comum';
+import { AvisoDeSucesso, CampoSeletor, Dado, Janela, ListaDeErros, mensagemDoErro, quantidadeComUnidade, RodapeDaJanela, semAcento, textoDoNumero } from './estoque-comum';
 
-/** Os lançamentos de um preparo pronto: o que foi produzido, o que foi usado, o que se perdeu e o acerto da contagem. */
-const LANCAMENTOS: readonly TipoDeMovimentacao[] = ['producao', 'consumo', 'perda', 'ajuste'];
-
-type Aberta = { janela: 'novo' } | { janela: 'editar' | 'historico'; id: string } | { janela: 'lancar'; id: string; tipo: TipoDeMovimentacao } | null;
+type Aberta = { janela: 'novo' } | { janela: 'editar' | 'excluir'; id: string } | null;
 
 /**
  * `/adm/preparos`: os preparos prontos (o que já foi produzido e está guardado), com estoque separado do dos insumos.
- * Cadastro e edição numa janela; o saldo só muda por Produção, Consumo, Perda e Ajuste; cada item tem o seu histórico.
+ * As ações são só Editar e Excluir (decisão da dona de 14/10/2026): o saldo muda sozinho, pela cozinha (a etapa que usa
+ * o preparo o desconta; a etapa que o produz o registra). O histórico fica em Movimentações. Excluir só vale para o
+ * preparo nunca usado; o usado pode ser desativado (e reativado depois).
  */
 export function Preparos() {
   const lista = usePreparos();
@@ -47,7 +32,9 @@ export function Preparos() {
 
   const preparos = lista.data ?? [];
   const termo = semAcento(busca.trim());
-  const visiveis = preparos.filter((p) => !termo || semAcento(p.nome).includes(termo)).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+  const visiveis = preparos
+    .filter((p) => !termo || semAcento(p.nome).includes(termo))
+    .sort((a, b) => Number(preparoAtivo(b)) - Number(preparoAtivo(a)) || a.nome.localeCompare(b.nome, 'pt-BR'));
   const doItem = aberta && 'id' in aberta ? preparos.find((p) => p.id === aberta.id) : undefined;
   const tituloDaReceita = (id: string | undefined) => (id ? receitas.data?.find((r) => r.id === id)?.titulo : undefined);
 
@@ -79,38 +66,49 @@ export function Preparos() {
           <p className="cartao p-5 text-muted-foreground">Nenhum Preparo Pronto Cadastrado.</p>
         ) : (
           <>
-            <div className="relative mb-5">
+            <div className="relative mb-2">
               <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-fraca" aria-hidden />
               <Input type="search" aria-label="Buscar Preparo" placeholder="Buscar Preparo" className="pl-10" value={busca} onChange={(e) => setBusca(e.target.value)} />
             </div>
+            <p className="mb-5 text-[13px] text-muted-foreground">O Saldo Muda Sozinho: a Cozinha Desconta o que Usa e Registra o que Produz.</p>
             {!visiveis.length ? (
               <p className="py-10 text-center text-muted-foreground">Nenhum Preparo Encontrado.</p>
             ) : (
               <ul aria-label="Preparos Prontos" className="grid gap-3">
-                {visiveis.map((p) => (
-                  <li key={p.id} className="cartao p-4 sm:p-5">
-                    <p className="break-words font-semibold">{p.nome}</p>
-                    <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
-                      <Dado rotulo="Unidade de Controle">{p.unidade}</Dado>
-                      <Dado rotulo={p.custoCalculado ? 'Custo Calculado' : 'Custo Registrado'}>
-                        {formatarReais(p.custoAtual)} / {p.unidade}
-                      </Dado>
-                      <Dado rotulo="Receita de Origem">{tituloDaReceita(p.receitaId) ?? 'Sem Receita'}</Dado>
-                      <Dado rotulo="Saldo">
-                        <span className="font-semibold">{quantidadeComUnidade(p.saldo, p.unidade)}</span>
-                      </Dado>
-                      {p.armazenamento && <Dado rotulo="Armazenamento">{p.armazenamento}</Dado>}
-                      {p.validade && <Dado rotulo="Validade">{p.validade}</Dado>}
-                    </dl>
-                    <AcoesDoEstoque
-                      nome={p.nome}
-                      tipos={LANCAMENTOS}
-                      aoLancar={(tipo) => abrir({ janela: 'lancar', id: p.id, tipo })}
-                      aoVerHistorico={() => abrir({ janela: 'historico', id: p.id })}
-                      aoEditar={() => abrir({ janela: 'editar', id: p.id })}
-                    />
-                  </li>
-                ))}
+                {visiveis.map((p) => {
+                  const ativo = preparoAtivo(p);
+                  return (
+                    <li key={p.id} aria-label={p.nome} className="cartao p-4 sm:p-5">
+                      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+                        <p className="min-w-0 break-words font-semibold">{p.nome}</p>
+                        {!ativo && <span className="rounded-full bg-muted px-2.5 py-0.5 text-[12px] font-semibold text-muted-foreground">Inativo</span>}
+                      </div>
+                      <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
+                        <Dado rotulo="Unidade de Controle">{p.unidade}</Dado>
+                        <Dado rotulo={p.custoCalculado ? 'Custo Calculado' : 'Custo Registrado'}>
+                          {formatarReais(p.custoAtual)} / {p.unidade}
+                        </Dado>
+                        <Dado rotulo="Receita de Origem">{tituloDaReceita(p.receitaId) ?? 'Sem Receita'}</Dado>
+                        <Dado rotulo="Saldo">
+                          <span className="font-semibold">{quantidadeComUnidade(p.saldo, p.unidade)}</span>
+                        </Dado>
+                        {p.armazenamento && <Dado rotulo="Formato de Armazenamento">{p.armazenamento}</Dado>}
+                        {p.validade && <Dado rotulo="Validade">{p.validade}</Dado>}
+                      </dl>
+                      <div className="mt-3 flex flex-wrap gap-1.5">
+                        <Button variant="outline" size="sm" aria-label={`Editar: ${p.nome}`} onClick={() => abrir({ janela: 'editar', id: p.id })}>
+                          <Pencil aria-hidden />
+                          Editar
+                        </Button>
+                        <Button variant="ghost" size="sm" aria-label={`Excluir: ${p.nome}`} onClick={() => abrir({ janela: 'excluir', id: p.id })}>
+                          <Trash2 aria-hidden />
+                          Excluir
+                        </Button>
+                        {!ativo && <BotaoReativar preparo={p} aoReativar={() => concluir('Preparo Reativado.')} />}
+                      </div>
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </>
@@ -125,11 +123,80 @@ export function Preparos() {
           aoSalvar={() => concluir('Preparo Salvo.')}
         />
       )}
-      {aberta?.janela === 'lancar' && doItem && (
-        <JanelaDeMovimentacao alvo="preparo" item={doItem} tipo={aberta.tipo} aoFechar={() => setAberta(null)} aoLancar={() => concluir('Movimentação Lançada.')} />
-      )}
-      {aberta?.janela === 'historico' && doItem && <JanelaDoHistorico alvo="preparo" item={doItem} aoFechar={() => setAberta(null)} />}
+      {aberta?.janela === 'excluir' && doItem && <JanelaDeExcluir preparo={doItem} aoFechar={() => setAberta(null)} aoConcluir={concluir} />}
     </>
+  );
+}
+
+/** Reativar um preparo desativado: ele volta para as receitas novas e para a cozinha. */
+function BotaoReativar({ preparo, aoReativar }: { preparo: PreparoComCusto; aoReativar(): void }) {
+  const repos = useRepositorios();
+  const consultas = useQueryClient();
+  const reativar = useMutation({
+    mutationFn: () => repos.preparos.definirAtivo(preparo.id, true),
+    onSuccess: async () => {
+      await invalidarEstoque(consultas);
+      aoReativar();
+    },
+  });
+  return (
+    <Button variant="ghost" size="sm" aria-label={`Reativar: ${preparo.nome}`} disabled={reativar.isPending} onClick={() => reativar.mutate()}>
+      <RotateCcw aria-hidden />
+      Reativar
+    </Button>
+  );
+}
+
+/**
+ * Excluir, com confirmação. O preparo nunca usado é excluído de vez. O que tem histórico ou é usado por uma receita não
+ * pode ser excluído: a janela explica por que e oferece desativar (o histórico e o saldo ficam guardados).
+ */
+function JanelaDeExcluir({ preparo, aoFechar, aoConcluir }: { preparo: PreparoComCusto; aoFechar(): void; aoConcluir(mensagem: string): void }) {
+  const repos = useRepositorios();
+  const consultas = useQueryClient();
+  const titulos = (useReceitas().data ?? []).map((r) => r.titulo);
+  const emUso = preparo.usos.length > 0;
+  const ativo = preparoAtivo(preparo);
+  const agir = useMutation({
+    mutationFn: async () => (emUso ? void (await repos.preparos.definirAtivo(preparo.id, false)) : repos.preparos.excluir(preparo.id)),
+    onSuccess: async () => {
+      await invalidarEstoque(consultas);
+      aoConcluir(emUso ? 'Preparo Desativado.' : 'Preparo Excluído.');
+    },
+  });
+  return (
+    <Janela titulo={`Excluir: ${preparo.nome}`} aoFechar={aoFechar}>
+      <div className="grid gap-4 px-6 pt-4">
+        {emUso ? (
+          <Alerta tipo="aviso" className="mb-0">
+            <p className="font-semibold">Este Preparo Não Pode Ser Excluído.</p>
+            <ul className="mt-1 grid gap-0.5">
+              {preparo.usos.map((u) => (
+                <li key={u}>{emTitulo(u, titulos)}</li>
+              ))}
+            </ul>
+            <p className="mt-2">
+              {ativo
+                ? 'Você Pode Desativar: Ele Sai das Receitas Novas e da Cozinha, e o Histórico Fica Guardado.'
+                : 'Ele Já Está Desativado: o Histórico Fica Guardado.'}
+            </p>
+          </Alerta>
+        ) : (
+          <p className="text-sm">O Preparo Será Excluído de Vez. Ele Nunca Foi Usado, Então Nenhum Histórico se Perde.</p>
+        )}
+        {agir.isError && <Alerta className="mb-0">{mensagemDoErro(agir.error, 'Não Foi Possível Excluir o Preparo.')}</Alerta>}
+        <div className="sticky bottom-0 z-10 -mx-6 flex flex-col-reverse gap-2 border-t border-border/60 bg-card px-6 py-3 sm:flex-row sm:justify-end">
+          <Button type="button" variant="ghost" onClick={aoFechar}>
+            Voltar
+          </Button>
+          {(!emUso || ativo) && (
+            <Button type="button" variant={emUso ? 'default' : 'destructive'} disabled={agir.isPending} onClick={() => agir.mutate()}>
+              {emUso ? 'Desativar' : 'Excluir'}
+            </Button>
+          )}
+        </div>
+      </div>
+    </Janela>
   );
 }
 
@@ -230,7 +297,7 @@ function JanelaDoPreparo({ inicial, preparos, receitas, aoFechar, aoSalvar }: Pr
           </dl>
         )}
         <Campo rotulo="Custo Registrado (R$)" inputMode="decimal" autoComplete="off" value={custo} onChange={(e) => setCusto(e.target.value)} />
-        <Campo rotulo="Armazenamento (Opcional)" autoComplete="off" value={armazenamento} onChange={(e) => setArmazenamento(e.target.value)} />
+        <Campo rotulo="Formato de Armazenamento (Opcional)" autoComplete="off" value={armazenamento} onChange={(e) => setArmazenamento(e.target.value)} />
         <Campo rotulo="Validade (Opcional)" autoComplete="off" value={validade} onChange={(e) => setValidade(e.target.value)} />
         {inicial && (
           <dl>

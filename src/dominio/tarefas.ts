@@ -141,10 +141,13 @@ export function linhasDaEtapa(receita: Receita, bloco: number, gramas: number): 
   });
 }
 
-/** O preparo pronto (estoque de Preparos Prontos) que guarda o que esta etapa produz, quando a dona cadastrou um. */
-export function preparoDaEtapa<T extends Pick<Preparo, 'receitaId' | 'blocoDaReceita'>>(preparos: readonly T[], receitaId: string | undefined, bloco: number): T | undefined {
+/**
+ * O preparo pronto (estoque de Preparos Prontos) que guarda o que esta etapa produz, quando a dona cadastrou um. O
+ * preparo desativado não conta: a cozinha não o consome nem registra nele.
+ */
+export function preparoDaEtapa<T extends Pick<Preparo, 'receitaId' | 'blocoDaReceita' | 'ativo'>>(preparos: readonly T[], receitaId: string | undefined, bloco: number): T | undefined {
   if (!receitaId) return undefined;
-  return preparos.find((p) => p.receitaId === receitaId && (p.blocoDaReceita ?? 0) === bloco);
+  return preparos.find((p) => p.ativo !== false && p.receitaId === receitaId && (p.blocoDaReceita ?? 0) === bloco);
 }
 
 /** O que aconteceu com a tarefa, em ordem (o histórico que a tela mostra). */

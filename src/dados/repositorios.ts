@@ -31,7 +31,9 @@ import { enderecoDoTextoAntigo, ENDERECO_VAZIO, formatarEndereco, type DadosPess
 import { ErroDeAcesso } from '@/dominio/erros';
 import {
   aplicarMovimentacao,
+  MENSAGEM_PREPARO_EM_USO,
   saldoPelasMovimentacoes,
+  usosDoPreparo,
   validarPreparo,
   type AlvoDoEstoque,
   type DadosDoPreparo,
@@ -198,7 +200,14 @@ export interface Repositorios extends RepositoriosDaCozinha, RepositoriosDeEntre
     aplicarPrecosDeBase(precos: PrecoDeBaseDoArquivo[]): Promise<RelatorioDosPrecosDeBase>;
   };
   /** Preparos prontos (estoque separado do dos insumos). `listar` traz o custo em uso de cada um. */
-  preparos: { listar(): Promise<PreparoComCusto[]>; salvar(dados: DadosDoPreparo): Promise<Preparo> };
+  preparos: {
+    listar(): Promise<PreparoComCusto[]>;
+    salvar(dados: DadosDoPreparo): Promise<Preparo>;
+    /** Exclui de vez, só o preparo que nunca foi usado (`usosDoPreparo` vazio); senão recusa e sugere desativar. */
+    excluir(id: string): Promise<void>;
+    /** Desativa (`false`) ou reativa (`true`) o preparo; o histórico e o saldo ficam como estão. */
+    definirAtivo(id: string, ativo: boolean): Promise<Preparo>;
+  };
   /**
    * Movimentações do estoque: a única forma de mudar um saldo. `lancar` repetido com a mesma `chaveDaOperacao` não
    * lança de novo (devolve a movimentação já feita); recusa saída maior que o saldo e ajuste/perda sem responsável.
@@ -663,10 +672,27 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
     preparos: {
       listar: async () => {
         const c = cadastro();
+        const todas = movimentacoes();
         return c.preparos.map((p) => {
           const { custoUnitario, calculado } = custoDoPreparo(p, c);
-          return { ...p, custoAtual: custoUnitario, custoCalculado: calculado };
+          return { ...p, custoAtual: custoUnitario, custoCalculado: calculado, usos: usosDoPreparo(p, c.receitas, todas) };
         });
+      },
+      excluir: async (id) => {
+        const todos = preparos();
+        const preparo = todos.find((p) => p.id === id);
+        if (!preparo) throw new ErroDeAcesso('Preparo pronto não encontrado.');
+        if (usosDoPreparo(preparo, receitas(), movimentacoes()).length) throw new ErroDeAcesso(MENSAGEM_PREPARO_EM_USO);
+        gravar(CHAVES.preparos, todos.filter((p) => p.id !== id));
+      },
+      definirAtivo: async (id, ativo) => {
+        const todos = preparos();
+        const atual = todos.find((p) => p.id === id);
+        if (!atual) throw new ErroDeAcesso('Preparo pronto não encontrado.');
+        const { ativo: _antigo, ...semMarca } = atual;
+        const salvo: Preparo = ativo === false ? { ...semMarca, ativo: false } : semMarca;
+        gravar(CHAVES.preparos, guardar(todos, salvo));
+        return salvo;
       },
       salvar: async (dados) => {
         const todos = preparos();
@@ -691,6 +717,8 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
           ...(armazenamento ? { armazenamento } : {}),
           saldo: atual && mesma ? converter(atual.saldo, atual.unidade, dados.unidade) : 0,
           ...(atual?.ultimaMovimentacaoEm !== undefined ? { ultimaMovimentacaoEm: atual.ultimaMovimentacaoEm } : {}),
+          // editar não reativa: o desativado continua desativado
+          ...(atual?.ativo === false ? { ativo: false } : {}),
         };
         gravar(CHAVES.preparos, guardar(todos, salvo));
         return salvo;

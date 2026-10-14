@@ -154,16 +154,44 @@ export interface Preparo {
   /** R$ por `unidade`, registrado pela dona. O custo em uso (o da receita ligada, quando dá para calcular) vem em `PreparoComCusto`. */
   custoUnitario: number;
   validade?: string;
+  /** O formato de armazenamento ("saco", "pote na geladeira"); a tela chama de "Formato de Armazenamento". */
   armazenamento?: string;
   /** Saldo na unidade do preparo. Só muda por movimentação. */
   saldo: number;
   ultimaMovimentacaoEm?: string;
+  /**
+   * `false`: desativado (o preparo tem histórico ou é usado por uma receita, então não pode ser excluído). Fica na
+   * lista como Inativo, não aparece para receitas novas e a cozinha não o usa nem o registra. Sem o campo, está ativo.
+   */
+  ativo?: boolean;
 }
 
-export type DadosDoPreparo = Omit<Preparo, 'id' | 'saldo' | 'ultimaMovimentacaoEm' | 'custoUnitario'> & { id?: string; custoUnitario?: number };
+export type DadosDoPreparo = Omit<Preparo, 'id' | 'saldo' | 'ultimaMovimentacaoEm' | 'custoUnitario' | 'ativo'> & { id?: string; custoUnitario?: number };
 
-/** O preparo como as telas o leem: com o custo em uso (R$ por `unidade`) e se ele veio da receita ou do registrado. */
-export type PreparoComCusto = Preparo & { custoAtual: number; custoCalculado: boolean };
+/**
+ * O preparo como as telas o leem: com o custo em uso (R$ por `unidade`), se ele veio da receita ou do registrado e
+ * por que ele não pode ser excluído (`usos`; vazio = pode).
+ */
+export type PreparoComCusto = Preparo & { custoAtual: number; custoCalculado: boolean; usos: string[] };
+
+export const preparoAtivo = (p: Pick<Preparo, 'ativo'>): boolean => p.ativo !== false;
+
+export const MENSAGEM_PREPARO_EM_USO = 'Este preparo não pode ser excluído: ele tem histórico ou é usado por uma receita. Você pode desativá-lo.';
+
+/**
+ * Por que o preparo não pode ser excluído (vazio = pode): ele tem movimentações (histórico, saldo) ou alguma receita
+ * nova o usa como ingrediente. Excluir só o que nunca foi usado é o mais seguro: o histórico nunca fica sem dono.
+ */
+export function usosDoPreparo(
+  preparo: Pick<Preparo, 'id' | 'saldo'>,
+  receitas: readonly { titulo: string; componentes?: readonly { tipo: string; id: string }[] }[],
+  movimentacoes: readonly Pick<Movimentacao, 'alvo' | 'alvoId'>[],
+): string[] {
+  const usos: string[] = [];
+  if (movimentacoes.some((m) => m.alvo === 'preparo' && m.alvoId === preparo.id) || Math.abs(preparo.saldo) > FOLGA) usos.push('Tem histórico de movimentações.');
+  for (const r of receitas) if ((r.componentes ?? []).some((c) => c.tipo === 'preparo' && c.id === preparo.id)) usos.push(`Usado na receita ${r.titulo}.`);
+  return usos;
+}
 
 /** Os erros do cadastro do preparo pronto (vazio = pode salvar). */
 export function validarPreparo(dados: Partial<DadosDoPreparo>, existentes: readonly Pick<Preparo, 'id' | 'nome'>[] = []): string[] {
