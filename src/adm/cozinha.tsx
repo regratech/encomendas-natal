@@ -5,6 +5,7 @@ import { useSearchParams } from 'react-router-dom';
 import { Campo } from '@/componentes/campo';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
+import { CaixaDeSelecao } from '@/componentes/ui/caixa-de-selecao';
 import { QuadroDeComandas } from '@/cozinha/comandas';
 import { invalidarTarefas, useEquipeDaCozinha, useTarefas } from '@/dados/consultas-cozinha';
 import { useRepositorios } from '@/dados/contexto';
@@ -164,10 +165,7 @@ function JanelaDaPessoa({ inicial, aoFechar, aoSalvar }: { inicial?: MembroDaCoz
         <Campo rotulo="Nome" autoComplete="off" value={nome} onChange={(e) => setNome(e.target.value)} />
         <Campo rotulo="Função" autoComplete="off" value={funcao} onChange={(e) => setFuncao(e.target.value)} />
         {inicial && (
-          <label className="flex items-center gap-2.5 text-sm">
-            <input type="checkbox" className="h-5 w-5 shrink-0 accent-primary" checked={ativo} onChange={(e) => setAtivo(e.target.checked)} />
-            Na Equipe (Pode Receber Tarefas)
-          </label>
+          <CaixaDeSelecao rotulo="Na Equipe (Pode Receber Tarefas)" checked={ativo} onChange={(e) => setAtivo(e.target.checked)} />
         )}
         <ListaDeErros erros={mensagens} />
         <RodapeDaJanela aoCancelar={aoFechar} acao={salvar.isPending ? 'Salvando…' : 'Salvar'} ocupado={salvar.isPending} />

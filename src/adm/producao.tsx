@@ -4,6 +4,7 @@ import { useId, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
+import { CaixaDeSelecao } from '@/componentes/ui/caixa-de-selecao';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/componentes/ui/dialog';
 import { invalidarCompras, useFaltasDaProducao, useListaDeCompras, usePrecos, useProdutos, useReceitas } from '@/dados/consultas';
 import { useComandas } from '@/dados/consultas-cozinha';
@@ -324,9 +325,7 @@ function JanelaDoPedido({
                       return (
                         <tr key={`${l.nome}|${l.unidade}`}>
                           <td className={`${TABELA.celula} w-9 align-middle`}>
-                            <input
-                              type="checkbox"
-                              className="h-5 w-5 accent-primary"
+                            <CaixaDeSelecao
                               aria-label={`Falta: ${l.nome}`}
                               checked={marcada}
                               disabled={mudar.isPending || e === 'Comprado'}
