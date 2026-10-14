@@ -68,14 +68,15 @@ const CELULA = 'border-t border-border/60 py-2 align-baseline';
 
 /**
  * O que a tarefa usa, comparado com o estoque de agora: necessário, em estoque (embaixo do nome, para caber no celular)
- * e o que falta. Sem preços nem custos.
+ * e o que falta. Sem preços nem custos. A tabela não alarga a comanda no celular (`w-0 min-w-full`): quando não cabe, rola
+ * dentro da própria caixa.
  * A linha de outro preparo da receita sem Preparo Pronto cadastrado aparece só informada (é feita na tarefa dela).
  */
 export function TabelaDaConferencia({ conferencia, titulo }: { conferencia: ConferenciaDaTarefa; titulo: string }) {
   if (conferencia.aviso) return <p className="text-[13px] text-muted-foreground">{emTitulo(conferencia.aviso)}</p>;
   if (!conferencia.linhas.length) return <p className="text-[13px] text-muted-foreground">Esta Etapa Não Usa Itens do Estoque.</p>;
   return (
-    <div className="overflow-x-auto">
+    <div className="w-0 min-w-full overflow-x-auto">
       <table aria-label={titulo} className="w-full text-sm">
         <thead>
           <tr className="sobretitulo text-left">
