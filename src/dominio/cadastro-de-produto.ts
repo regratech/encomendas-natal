@@ -5,6 +5,7 @@ import {
   CATEGORIAS,
   disponibilidadeDe,
   MAXIMO_DE_FOTOS,
+  MAXIMO_DE_VIDEOS,
   modoDePrecoDe,
   TAMANHO_MAXIMO_DA_IMAGEM,
   TAMANHO_MAXIMO_DO_VIDEO,
@@ -12,6 +13,7 @@ import {
   temRegraDePrecoCalculado,
   TIPOS_DA_IMAGEM,
   TIPOS_DO_VIDEO,
+  videosDoProduto,
   type Categoria,
   type Disponibilidade,
   type Midia,
@@ -27,6 +29,7 @@ export const MENSAGEM_TAMANHO_DA_FOTO = `Cada foto pode ter até ${emMB(TAMANHO_
 export const MENSAGEM_MAXIMO_DE_FOTOS = `Um produto pode ter até ${MAXIMO_DE_FOTOS} fotos.`;
 export const MENSAGEM_TIPO_DO_VIDEO = 'Envie o vídeo em MP4 ou WEBM.';
 export const MENSAGEM_TAMANHO_DO_VIDEO = `O vídeo pode ter até ${emMB(TAMANHO_MAXIMO_DO_VIDEO)} MB.`;
+export const MENSAGEM_MAXIMO_DE_VIDEOS = `Um produto pode ter até ${MAXIMO_DE_VIDEOS} vídeos.`;
 /**
  * REGRA PENDENTE: a dona ainda não definiu a fórmula do preço de venda calculado dos produtos novos (margem, impostos…).
  * Até lá, um produto novo no modo Preço Calculado mostra o custo da receita e fica Fora Da Vitrine.
@@ -79,8 +82,10 @@ export function errosDoProduto(p: Produto): string[] {
   if (fotos.length > MAXIMO_DE_FOTOS) erros.push(MENSAGEM_MAXIMO_DE_FOTOS);
   const dasFotos = new Set(fotos.map((f) => erroDoArquivoNovo(f, erroDaFoto, MENSAGEM_TIPO_DA_FOTO)).filter((e): e is string => !!e));
   erros.push(...dasFotos);
-  const doVideo = p.video && erroDoArquivoNovo(p.video, erroDoVideo, MENSAGEM_TIPO_DO_VIDEO);
-  if (doVideo) erros.push(doVideo);
+  // os vídeos que valem: a lista nova ou, nos dados antigos, o vídeo único
+  const videos = videosDoProduto(p);
+  if (videos.length > MAXIMO_DE_VIDEOS) erros.push(MENSAGEM_MAXIMO_DE_VIDEOS);
+  erros.push(...new Set(videos.map((v) => erroDoArquivoNovo(v, erroDoVideo, MENSAGEM_TIPO_DO_VIDEO)).filter((e): e is string => !!e)));
   return erros;
 }
 
@@ -90,7 +95,7 @@ export interface DadosDoProdutoNovo {
   categoria: Categoria;
   descricao?: string;
   fotos?: Midia[];
-  video?: Midia;
+  videos?: Midia[];
   pesoOuQuantidade?: string;
   servePessoas?: number;
   disponibilidade: Disponibilidade;

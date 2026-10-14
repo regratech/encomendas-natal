@@ -238,31 +238,32 @@ describe('ADM: disponibilidade em três estados', () => {
 });
 
 describe('ADM: fotos e vídeo do produto', () => {
-  it('adiciona fotos e vídeo, grava cada arquivo à parte e mostra as miniaturas; remover apaga o arquivo', async () => {
+  it('adiciona fotos e vídeos (vários), grava cada arquivo à parte e mostra as miniaturas; remover apaga o arquivo', async () => {
     const { u, repos, janela } = await abrirJanelaDe(NOME_DA_TORTA);
     await u.upload(within(janela).getByLabelText('Adicionar Fotos'), [foto('a.png'), foto('b.jpg', 'image/jpeg')]);
     expect(await within(janela).findAllByRole('img', { name: /^Foto \d de / })).toHaveLength(2);
-    await u.upload(within(janela).getByLabelText('Enviar Vídeo'), new File(['video'], 'torta.mp4', { type: 'video/mp4' }));
-    expect(await within(janela).findByText('Vídeo Novo, Pronto para Salvar')).toBeInTheDocument();
+    await u.upload(within(janela).getByLabelText('Adicionar Vídeos'), [new File(['video'], 'torta.mp4', { type: 'video/mp4' }), new File(['video'], 'corte.webm', { type: 'video/webm' })]);
+    expect(await within(janela).findAllByText('Novo, Pronto para Salvar')).toHaveLength(2);
+    expect(within(janela).getByText('MP4 ou WEBM, até 30 MB Cada, no Máximo 3')).toBeInTheDocument();
     expect(chavesDeMidia()).toHaveLength(0); // nada se grava antes de Salvar
 
     await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
     await waitFor(async () => expect((await peloId(repos, TORTA)).fotos).toHaveLength(2));
     const guardado = await peloId(repos, TORTA);
     expect(guardado.fotos!.map((f) => f.tipo)).toEqual(['image/png', 'image/jpeg']);
-    expect(guardado.video?.tipo).toBe('video/mp4');
-    expect(chavesDeMidia()).toHaveLength(3);
+    expect(guardado.videos?.map((v) => v.tipo)).toEqual(['video/mp4', 'video/webm']);
+    expect(chavesDeMidia()).toHaveLength(4);
     expect(localStorage.getItem('encomendas:produtos')).not.toContain('base64');
-    expect(await within(janela).findByText('Vídeo Guardado')).toBeInTheDocument();
+    expect(await within(janela).findAllByText('Guardado')).toHaveLength(2);
     // as miniaturas passam a vir do servidor, um arquivo por pedido
     await waitFor(() => expect(within(janela).getAllByRole('img', { name: /^Foto \d de / })[0]).toHaveAttribute('src', `/api/midia/${guardado.fotos![0].id}`));
 
     await u.click(within(janela).getByRole('button', { name: 'Remover Foto 1' }));
-    await u.click(within(janela).getByRole('button', { name: 'Remover Vídeo' }));
+    await u.click(within(janela).getByRole('button', { name: 'Remover Vídeo 1' }));
     await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
     await waitFor(async () => expect((await peloId(repos, TORTA)).fotos).toEqual([guardado.fotos![1]]));
-    expect((await peloId(repos, TORTA)).video).toBeUndefined();
-    expect(chavesDeMidia()).toEqual([PREFIXO_DAS_MIDIAS + guardado.fotos![1].id]);
+    expect((await peloId(repos, TORTA)).videos).toEqual([guardado.videos![1]]);
+    expect(chavesDeMidia().sort()).toEqual([PREFIXO_DAS_MIDIAS + guardado.fotos![1].id, PREFIXO_DAS_MIDIAS + guardado.videos![1].id].sort());
   });
 
   it('recusa na hora o arquivo de tipo errado e o vídeo grande demais, com mensagem clara', async () => {
@@ -276,13 +277,17 @@ describe('ADM: fotos e vídeo do produto', () => {
     await u.upload(within(janela).getByLabelText('Adicionar Fotos'), grande);
     expect(await within(janela).findByText('Cada Foto Pode Ter até 1 MB.')).toBeInTheDocument();
 
-    await u.upload(within(janela).getByLabelText('Enviar Vídeo'), new File(['v'], 'filme.mov', { type: 'video/quicktime' }));
+    await u.upload(within(janela).getByLabelText('Adicionar Vídeos'), new File(['v'], 'filme.mov', { type: 'video/quicktime' }));
     expect(await within(janela).findByText('Envie o Vídeo em MP4 ou WEBM.')).toBeInTheDocument();
 
     const longo = new File(['v'], 'longo.mp4', { type: 'video/mp4' });
     Object.defineProperty(longo, 'size', { value: TAMANHO_MAXIMO_DO_VIDEO + 1 });
-    await u.upload(within(janela).getByLabelText('Enviar Vídeo'), longo);
+    await u.upload(within(janela).getByLabelText('Adicionar Vídeos'), longo);
     expect(await within(janela).findByText('O Vídeo Pode Ter até 30 MB.')).toBeInTheDocument();
+
+    const video = () => new File(['v'], 'curto.mp4', { type: 'video/mp4' });
+    await u.upload(within(janela).getByLabelText('Adicionar Vídeos'), [video(), video(), video(), video()]);
+    expect(await within(janela).findByText('Um Produto Pode Ter até 3 Vídeos.')).toBeInTheDocument();
 
     expect(within(janela).queryByRole('img', { name: /^Foto/ })).toBeNull();
     expect(within(janela).getByRole('button', { name: 'Salvar' })).toBeDisabled(); // nada mudou
