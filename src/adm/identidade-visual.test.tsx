@@ -101,11 +101,11 @@ describe('Configurações › Identidade Visual: conjuntos de cores', () => {
     const consultas = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     renderizarApp('/', { repositorios: repos, consultas });
     await waitFor(() => expect(conjuntoAplicado()).toBe('ocre'));
-    await repos.identidade.salvar({ conjunto: 'grafite' });
+    await repos.identidade.salvar({ conjunto: 'preto-e-cinza' });
     expect(conjuntoAplicado()).toBe('ocre');
     // é o que a pergunta de versão ao servidor faz quando algo muda (AtualizacaoAoVivo): relê todas as consultas
     await consultas.invalidateQueries();
-    await waitFor(() => expect(conjuntoAplicado()).toBe('grafite'));
+    await waitFor(() => expect(conjuntoAplicado()).toBe('preto-e-cinza'));
   });
 });
 

@@ -243,13 +243,13 @@ describe('identidade visual guardada no servidor', () => {
     expect(Buffer.from(await resposta.arrayBuffer()).toString('base64')).toBe(PNG.split(',')[1]);
 
     // trocar só o conjunto mantém o logo e a versão dele
-    expect(await repos.identidade.salvar({ conjunto: 'grafite' })).toEqual({ conjunto: 'grafite', logo: comLogo.logo });
+    expect(await repos.identidade.salvar({ conjunto: 'preto-e-cinza' })).toEqual({ conjunto: 'preto-e-cinza', logo: comLogo.logo });
     // logo novo: versão nova (o navegador busca o arquivo novo)
-    const trocado = await repos.identidade.salvar({ conjunto: 'grafite', logo: dataUrl('image/webp', 400) });
+    const trocado = await repos.identidade.salvar({ conjunto: 'preto-e-cinza', logo: dataUrl('image/webp', 400) });
     expect(trocado.logo).toMatchObject({ tipo: 'image/webp' });
     expect(trocado.logo!.versao).not.toBe(comLogo.logo!.versao);
 
-    expect(await repos.identidade.salvar({ conjunto: 'grafite', logo: null })).toEqual({ conjunto: 'grafite' });
+    expect(await repos.identidade.salvar({ conjunto: 'preto-e-cinza', logo: null })).toEqual({ conjunto: 'preto-e-cinza' });
     expect(armazenamento.getItem(CHAVE_DO_LOGO_DO_BUFFET)).toBeNull();
     expect((await app.request('/api/logo-do-buffet')).status).toBe(404);
   });
@@ -260,6 +260,13 @@ describe('identidade visual guardada no servidor', () => {
     expect((await app.request('/api/logo-do-buffet')).status).toBe(404);
     armazenamento.setItem('encomendas:identidade-visual', JSON.stringify({ conjunto: 'nao-existe' }));
     expect(await repos.identidade.obter()).toEqual({ conjunto: 'ocre' });
+  });
+
+  it('a identidade guardada com o antigo "grafite" é lida como "Preto e Cinza", mantendo o logo', async () => {
+    const { repos, armazenamento } = servidor();
+    const logo = { tipo: 'image/png', versao: 'v1' };
+    armazenamento.setItem('encomendas:identidade-visual', JSON.stringify({ conjunto: 'grafite', logo }));
+    expect(await repos.identidade.obter()).toEqual({ conjunto: 'preto-e-cinza', logo });
   });
 });
 
