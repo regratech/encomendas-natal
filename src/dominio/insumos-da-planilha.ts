@@ -307,6 +307,80 @@ export interface PrecoDeBaseDoArquivo {
 
 type Entrada = { nome: string; codigo: string };
 
+/**
+ * Um arquivo de preços de base como o servidor leu: o nome do arquivo, a rodada da pesquisa (o arquivo pode trazer
+ * `{ "rodada": 2, "precos": [...] }`; cada entrada também pode trazer a sua `rodada`) e as entradas.
+ */
+export interface ArquivoDePrecos {
+  arquivo: string;
+  rodada?: number;
+  precos: readonly (PrecoDeBaseDoArquivo & { rodada?: number })[];
+}
+
+/** Como achar o insumo de uma entrada de preço: pelo nome (normalizado) ou, sem ele, pelo código quando só um insumo o tem. */
+function localizadorDePrecos(lista: readonly Insumo[]) {
+  const porChave = new Map<string, number>();
+  const porCodigo = new Map<string, number[]>();
+  lista.forEach((i, indice) => {
+    chavesDoInsumo(i).forEach((chave) => porChave.has(chave) || porChave.set(chave, indice));
+    if (i.codigo) porCodigo.set(i.codigo, [...(porCodigo.get(i.codigo) ?? []), indice]);
+  });
+  return (entrada: Entrada): { indice: number; peloNome: boolean } | undefined => {
+    const doNome = entrada.nome ? porChave.get(chaveDoInsumo(entrada.nome)) : undefined;
+    if (doNome !== undefined) return { indice: doNome, peloNome: true };
+    const doCodigo = entrada.codigo ? (porCodigo.get(entrada.codigo) ?? []) : [];
+    return doCodigo.length === 1 ? { indice: doCodigo[0], peloNome: false } : undefined;
+  };
+}
+
+const rodadaDe = (p: { rodada?: number }, arquivo: { rodada?: number }) =>
+  typeof p.rodada === 'number' && Number.isFinite(p.rodada) ? p.rodada : typeof arquivo.rodada === 'number' && Number.isFinite(arquivo.rodada) ? arquivo.rodada : 1;
+/** Compara duas ordens de preferência (a maior vence), posição por posição. */
+const compararOrdem = (a: readonly (number | string)[], b: readonly (number | string)[]) => {
+  for (let n = 0; n < a.length; n++) if (a[n] !== b[n]) return a[n] > b[n] ? 1 : -1;
+  return 0;
+};
+
+/**
+ * Quando mais de uma entrada de preço (no mesmo arquivo ou em arquivos diferentes) cai no mesmo insumo, só UMA vale, e
+ * sempre a mesma: assim o preço não vai e volta a cada vez que o servidor liga. A ordem de preferência é:
+ *   1. a entrada achada pelo nome vale mais que a achada só pelo código;
+ *   2. a rodada mais nova da pesquisa (`rodada` na entrada ou no arquivo; sem ela, rodada 1);
+ *   3. a pesquisa mais nova (`data`, AAAA-MM-DD);
+ *   4. o arquivo que vem depois na ordem alfabética; 5. a entrada que vem depois no arquivo.
+ * Só disputam as entradas válidas cuja unidade converte para a do insumo. Devolve, por arquivo, as entradas que
+ * continuam (as vencedoras e as que não disputaram nada) e as que perderam (`substituidos`).
+ */
+export function escolherPrecosDeBase(insumos: readonly Insumo[], arquivos: readonly ArquivoDePrecos[]): { arquivo: string; precos: PrecoDeBaseDoArquivo[]; substituidos: Entrada[] }[] {
+  const achar = localizadorDePrecos(insumos);
+  const melhor = new Map<number, { onde: string; ordem: (number | string)[] }>();
+  const disputam = new Set<string>();
+  arquivos.forEach((arquivo, a) =>
+    arquivo.precos.forEach((p, e) => {
+      const unidade = lerUnidade(p?.unidade);
+      if (!(typeof p?.preco === 'number' && Number.isFinite(p.preco) && p.preco > 0) || !unidade) return;
+      const achado = achar({ nome: limpo(p.nome), codigo: limpo(p.codigo) });
+      if (!achado || !mesmaGrandeza(unidade, insumos[achado.indice].unidade)) return;
+      const onde = `${a}:${e}`;
+      disputam.add(onde);
+      const ordem = [achado.peloNome ? 1 : 0, rodadaDe(p, arquivo), limpo(p.data), a, e];
+      const atual = melhor.get(achado.indice);
+      if (!atual || compararOrdem(ordem, atual.ordem) > 0) melhor.set(achado.indice, { onde, ordem });
+    }),
+  );
+  const vencedoras = new Set([...melhor.values()].map((m) => m.onde));
+  return arquivos.map((arquivo, a) => {
+    const precos: PrecoDeBaseDoArquivo[] = [];
+    const substituidos: Entrada[] = [];
+    arquivo.precos.forEach((p, e) => {
+      const onde = `${a}:${e}`;
+      if (disputam.has(onde) && !vencedoras.has(onde)) substituidos.push({ nome: limpo(p.nome), codigo: limpo(p.codigo) });
+      else precos.push(p);
+    });
+    return { arquivo: arquivo.arquivo, precos, substituidos };
+  });
+}
+
 export interface RelatorioDosPrecosDeBase {
   /** Entradas recebidas. */
   total: number;
@@ -332,12 +406,7 @@ export interface RelatorioDosPrecosDeBase {
  */
 export function aplicarPrecosDeBase(insumos: readonly Insumo[], precos: readonly PrecoDeBaseDoArquivo[]): { insumos: Insumo[]; relatorio: RelatorioDosPrecosDeBase; mudou: boolean } {
   const lista = [...insumos];
-  const porChave = new Map<string, number>();
-  const porCodigo = new Map<string, number[]>();
-  lista.forEach((i, indice) => {
-    chavesDoInsumo(i).forEach((chave) => porChave.has(chave) || porChave.set(chave, indice));
-    if (i.codigo) porCodigo.set(i.codigo, [...(porCodigo.get(i.codigo) ?? []), indice]);
-  });
+  const achar = localizadorDePrecos(lista);
   const relatorio: RelatorioDosPrecosDeBase = { total: precos.length, aplicados: [], iguais: 0, mantidos: [], semInsumo: [], unidadeDiferente: [], invalidos: [] };
   let mudou = false;
 
@@ -348,8 +417,7 @@ export function aplicarPrecosDeBase(insumos: readonly Insumo[], precos: readonly
       relatorio.invalidos.push(entrada);
       continue;
     }
-    const doCodigo = entrada.codigo ? (porCodigo.get(entrada.codigo) ?? []) : [];
-    const indice = (entrada.nome ? porChave.get(chaveDoInsumo(entrada.nome)) : undefined) ?? (doCodigo.length === 1 ? doCodigo[0] : undefined);
+    const indice = achar(entrada)?.indice;
     if (indice === undefined) {
       relatorio.semInsumo.push(entrada);
       continue;

@@ -33,18 +33,21 @@ describe('insumos da planilha e preços de base ao ligar o servidor (e em `npm r
     const pasta = origem(ITENS, { 'a-mercado.json': [preco('Espaguete', 6.5), preco('Penne', 6)], 'b-atacado.json': { precos: [preco('Espaguete', 6.98, '2026-10-12')] } });
     const primeiro = await semearInsumos(armazenamento, pasta);
     expect(primeiro.registro).toMatchObject({ total: 2, criados: 2 });
-    expect(primeiro.precos.map((p) => [p.arquivo, p.relatorio?.aplicados.length])).toEqual([['a-mercado.json', 2], ['b-atacado.json', 1]]);
+    // o Espaguete está nos dois arquivos: vale só a pesquisa mais nova (a do atacado); o do mercado fica como substituído
+    expect(primeiro.precos.map((p) => [p.arquivo, p.relatorio?.aplicados.length])).toEqual([['a-mercado.json', 1], ['b-atacado.json', 1]]);
+    expect(primeiro.precos[0].substituidos?.map((s) => s.nome)).toEqual(['Espaguete']);
     const repos = criarRepositoriosLocais(armazenamento);
     const espaguete = (await repos.insumos.listar()).find((i) => i.nome === 'Espaguete')!;
     expect(espaguete).toMatchObject({ precoPorEmbalagem: 6.98, precoDeBase: { fonte: 'Mercado Central', data: '2026-10-12' }, precoDefinido: false });
     expect(resumoDoResultado(primeiro)).toContain('2 linhas');
 
-    // a dona digita o preço do Penne; ligar de novo não o troca. O Espaguete volta a passar pelos dois arquivos e termina igual.
+    // a dona digita o preço do Penne; ligar de novo não o troca, e o Espaguete não vai e volta entre os dois arquivos.
     await repos.insumos.salvar(dadosComPrecoDeCompra((await repos.insumos.listar()).find((i) => i.nome === 'Penne')!, 7.77));
     const antes = armazenamento.getItem('encomendas:insumos');
     const segundo = await semearInsumos(armazenamento, pasta);
     expect(segundo.registro).toMatchObject({ criados: 0, jaRegistrados: 2 });
     expect(segundo.precos[0].relatorio?.mantidos.map((m) => m.nome)).toEqual(['Penne']);
+    expect(segundo.precos.flatMap((p) => p.relatorio?.aplicados ?? [])).toEqual([]);
     expect(JSON.parse(armazenamento.getItem('encomendas:insumos')!)).toEqual(JSON.parse(antes!));
     expect((await repos.insumos.listar()).find((i) => i.nome === 'Penne')).toMatchObject({ precoPorEmbalagem: 7.77, precoDefinido: true });
   });
@@ -98,6 +101,43 @@ describe('insumos da planilha e preços de base ao ligar o servidor (e em `npm r
     expect(armazenamento.getItem('encomendas:insumos')).toBe(guardado);
     expect(segundo.registro).toMatchObject({ criados: 0, removidos: [], categoriasCorrigidas: [], excluidosMantidos: [{ nome: '18º - Iscas de Frango 130g' }] });
     expect(await repos.estoque.conferir()).toEqual([]);
+  });
+
+  it('o mesmo item em mais de um arquivo: vale a rodada mais nova (campo `rodada`), depois a pesquisa mais nova (`data`), sem depender do nome do arquivo; rodar de novo não troca nada', async () => {
+    const armazenamento = criarArmazenamento();
+    const pasta = origem(ITENS, {
+      // a segunda rodada da pesquisa (GRUPO_A.json etc.) pode vir com a rodada no arquivo e um nome que fica antes na ordem alfabética
+      'GRUPO_A.json': { rodada: 2, precos: [preco('Espaguete', 7.5, '2026-10-01')] },
+      'b-mais-nova.json': [preco('Penne', 6.2, '2026-10-20')],
+      'z-primeira.json': [preco('Espaguete', 6.5, '2026-10-12'), preco('Penne', 6, '2026-10-10')],
+    });
+    const primeiro = await semearInsumos(armazenamento, pasta);
+    const repos = criarRepositoriosLocais(armazenamento);
+    const de = async (nome: string) => (await repos.insumos.listar()).find((i) => i.nome === nome)!;
+    expect(await de('Espaguete')).toMatchObject({ precoPorEmbalagem: 7.5, precoDeBase: { data: '2026-10-01' } });
+    expect(await de('Penne')).toMatchObject({ precoPorEmbalagem: 6.2, precoDeBase: { data: '2026-10-20' } });
+    expect(primeiro.precos.find((p) => p.arquivo === 'z-primeira.json')?.substituidos?.map((s) => s.nome)).toEqual(['Espaguete', 'Penne']);
+    expect(textoDoResultado(primeiro)).toContain('2 substituídas por outra entrada do mesmo insumo');
+
+    const guardado = armazenamento.getItem('encomendas:insumos');
+    const segundo = await semearInsumos(armazenamento, pasta);
+    expect(segundo.precos.flatMap((p) => p.relatorio?.aplicados ?? [])).toEqual([]);
+    expect(armazenamento.getItem('encomendas:insumos')).toBe(guardado);
+  });
+
+  it('o preço achado pelo nome vale mais que o achado só pelo código, em qualquer ordem (um "18º" com o código do item não troca o preço dele)', async () => {
+    for (const ordem of [0, 1]) {
+      const armazenamento = criarArmazenamento();
+      const entradas = [
+        { codigo: 'MPMS002', nome: '18º - Penne 90g', preco: 3, unidade: 'kg', fonte: 'Mercado Central', data: '2026-10-13' },
+        { codigo: 'MPMS002', nome: 'Penne', preco: 6, unidade: 'kg', fonte: 'Mercado Central', data: '2026-10-13' },
+      ];
+      await semearInsumos(armazenamento, origem(ITENS, { 'a.json': ordem ? entradas.reverse() : entradas }));
+      const penne = (await criarRepositoriosLocais(armazenamento).insumos.listar()).find((i) => i.nome === 'Penne');
+      expect(penne).toMatchObject({ precoPorEmbalagem: 6 });
+      const segundo = await semearInsumos(armazenamento, origem(ITENS, { 'a.json': entradas }));
+      expect(segundo.precos[0].relatorio?.aplicados).toEqual([]);
+    }
   });
 
   it('sem a planilha e sem a pasta de preços, não faz nada; arquivo de preços estragado é relatado e não impede os outros', async () => {
