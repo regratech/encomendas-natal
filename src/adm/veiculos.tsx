@@ -123,7 +123,12 @@ function Veiculos() {
               <div className="min-w-0 flex-1 text-sm">
                 <p className="font-semibold">
                   <span>{v.nome}</span>
-                  {v.tipo && <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">{NOME_DO_TIPO_DE_VEICULO[v.tipo]}</span>}
+                  {v.tipo ? (
+                    <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">{NOME_DO_TIPO_DE_VEICULO[v.tipo]}</span>
+                  ) : (
+                    // os de antes do tipo: avisam até alguém escolher Moto ou Carro (não servem para atribuir antes disso)
+                    <span className="ml-2 rounded-full border border-warning/40 bg-accent px-2 py-0.5 text-[11px] font-semibold text-warning">Tipo Pendente</span>
+                  )}
                 </p>
                 {v.placa && <p className="numeros mt-0.5 w-fit rounded-sm border border-border/80 px-1.5 text-[12px] font-semibold tracking-wider">{v.placa}</p>}
                 {v.motorista && (

@@ -3,7 +3,10 @@ import type { TipoDeVeiculo } from './entregadores';
 /** Veículo da entrega, com o motorista que costuma levá-lo. */
 export interface Veiculo {
   id: string;
-  /** Moto ou carro (os cadastrados antes do tipo não têm: servem para os dois). */
+  /**
+   * Moto ou carro. Os cadastrados antes do tipo não têm: aparecem como "Tipo Pendente" e não servem para atribuir até
+   * ganharem o tipo (nada é adivinhado).
+   */
   tipo?: TipoDeVeiculo;
   /** Nome ou modelo (ex.: "Fiorino branca"). */
   nome: string;
@@ -19,8 +22,13 @@ export function normalizarPlaca(v: string): string {
   return v.replace(/\s/g, '').toUpperCase().slice(0, 8);
 }
 
-/** Os veículos que servem para o tipo escolhido (os sem tipo servem para qualquer um); sem tipo, todos. */
-export const veiculosDoTipo = (veiculos: readonly Veiculo[], tipo: TipoDeVeiculo | undefined) => (tipo ? veiculos.filter((v) => !v.tipo || v.tipo === tipo) : [...veiculos]);
+/**
+ * Os veículos do tipo escolhido (o sem tipo não serve para nenhum até ganhar o tipo em Veículos); sem tipo escolhido (o
+ * pedido de antes, sem atribuição), todos, como antes.
+ */
+export const veiculosDoTipo = (veiculos: readonly Veiculo[], tipo: TipoDeVeiculo | undefined) => (tipo ? veiculos.filter((v) => v.tipo === tipo) : [...veiculos]);
+
+export const MENSAGEM_VEICULO_SEM_TIPO = 'Defina o Tipo do Veículo em Veículos.';
 
 /** "Fiorino · ABC1D23" (ou só o nome, sem placa). */
 export function rotuloDoVeiculo(v: Pick<Veiculo, 'nome' | 'placa'>): string {
