@@ -1,7 +1,7 @@
 import { normalizarNome, pesoDoPreparo } from './custos';
 import { ErroDeAcesso } from './erros';
 import type { Preparo } from './estoque';
-import { ehReceitaNova, type Cadastro } from './fichas';
+import { ehReceitaNova, necessidadesDaReceita, type Cadastro } from './fichas';
 import { converter, ehUnidade, insumoPeloNome, lerUnidade, mesmaGrandeza, type Unidade } from './insumos';
 import type { Pedido } from './pedidos';
 import { entraNaProducao } from './producao';
@@ -60,13 +60,26 @@ export interface EtapaDoProduto {
   unidade: string;
 }
 
-/** Por que o produto não tem etapas com conta de estoque. */
-export type MotivoSemConta = 'sem-receita' | 'receita-nova';
+/**
+ * Por que o produto não tem etapas com conta de estoque. `receita-nova` é das tarefas antigas, de antes da regra do
+ * peso (14/10/2026): elas continuam sem baixa.
+ */
+export type MotivoSemConta = 'sem-receita' | 'receita-nova' | 'receita-nova-sem-peso' | 'receita-nova-sem-rendimento';
 
 export const MENSAGEM_SEM_CONTA: Record<MotivoSemConta, string> = {
   'sem-receita': 'Produto sem receita da planilha: a tarefa não baixa o estoque.',
   'receita-nova': 'Receita nova sem proporção por unidade do produto: a tarefa não baixa o estoque.',
+  'receita-nova-sem-peso': 'Receita nova: falta o peso de 1 unidade do produto (g) para saber quanto da receita cada unidade usa. A tarefa não baixa o estoque.',
+  'receita-nova-sem-rendimento':
+    'Receita nova sem rendimento em peso (g ou kg): não dá para saber quanto da receita cada unidade do produto usa. A tarefa não baixa o estoque.',
 };
+
+/** O rendimento de uma receita nova em gramas; `null` quando não é peso (ml, L, und) ou não é maior que zero. */
+export function rendimentoEmGramas(receita: Pick<Receita, 'rendimento'>): number | null {
+  const r = receita.rendimento;
+  if (!r || !(r.quantidade > 0) || !mesmaGrandeza(r.unidade, 'g')) return null;
+  return converter(r.quantidade, r.unidade, 'g');
+}
 
 export interface EtapasDoProduto {
   etapas: EtapaDoProduto[];
@@ -90,16 +103,24 @@ export function etapasUsadasPor(r: Receita, bloco: number): number[] {
 /**
  * As etapas de um produto, com quanto de cada uma (em gramas, como a planilha) uma unidade pede: a mesma conta da
  * Produção (`ingredientesParaComprar`): o preparo principal pesa `pesoReceita` e cada preparo ligado recebe a parte dele.
- * Produto sem receita da planilha (ou com receita nova) fica com uma etapa só, o produto inteiro, sem baixa de estoque.
- * REGRA PENDENTE: quantas receitas novas (com rendimento) uma unidade do produto pede.
+ * Produto sem receita da planilha fica com uma etapa só, o produto inteiro, sem baixa de estoque.
+ *
+ * Receita nova (regra da dona de 14/10/2026): uma etapa só, o produto inteiro, medida em gramas pelo peso de 1 unidade
+ * do produto (`pesoUnitario`). Uma unidade usa (peso ÷ rendimento) da receita: a torta de 500 g de uma receita que
+ * rende 2 kg usa 1/4 de cada componente (ver `conferirTarefa`). Sem o peso do produto, ou com o rendimento em outra
+ * medida (ml, L, und), fica sem baixa e o aviso diz o que falta.
  */
-export function etapasDoProduto(produto: Pick<Produto, 'nome' | 'pesoReceita'>, receita: Receita | undefined): EtapasDoProduto {
+export function etapasDoProduto(produto: Pick<Produto, 'nome' | 'pesoReceita'> & Partial<Pick<Produto, 'pesoUnitario'>>, receita: Receita | undefined): EtapasDoProduto {
   const inteiro = (semConta: MotivoSemConta): EtapasDoProduto => ({
     etapas: [{ bloco: 0, nome: produto.nome, principal: true, quantidadePorUnidade: 1, unidade: 'und' }],
     semConta,
   });
   if (!receita) return inteiro('sem-receita');
-  if (ehReceitaNova(receita)) return inteiro('receita-nova');
+  if (ehReceitaNova(receita)) {
+    if (!((produto.pesoUnitario ?? 0) > 0)) return inteiro('receita-nova-sem-peso');
+    if (rendimentoEmGramas(receita) === null) return inteiro('receita-nova-sem-rendimento');
+    return { etapas: [{ bloco: 0, nome: produto.nome, principal: true, quantidadePorUnidade: produto.pesoUnitario!, unidade: 'g' }] };
+  }
   const peso = receita.blocos.length ? pesoDoPreparo(receita.blocos[0]) : 0;
   if (!(peso > 0) || !(produto.pesoReceita > 0)) return inteiro('sem-receita');
 
@@ -254,7 +275,7 @@ export const MENSAGEM_PEDIDO_FORA_DA_PRODUCAO = 'Só entram na produção os ped
  */
 export function novasTarefas(
   pedido: Pedido,
-  produto: Pick<Produto, 'id' | 'nome' | 'pesoReceita' | 'receitaId'>,
+  produto: Pick<Produto, 'id' | 'nome' | 'pesoReceita' | 'receitaId'> & Partial<Pick<Produto, 'pesoUnitario'>>,
   receita: Receita | undefined,
   existentes: readonly TarefaDeProducao[],
   escolhidas: readonly EtapaEscolhida[],
@@ -330,7 +351,8 @@ type DadosDaConferencia = Pick<TarefaDeProducao, 'receitaId' | 'bloco' | 'quanti
 export function conferirTarefa(tarefa: DadosDaConferencia, cadastro: Cadastro, jaBaixado: Readonly<Record<string, number>> = {}): ConferenciaDaTarefa {
   if (tarefa.semConta) return { linhas: [], aviso: MENSAGEM_SEM_CONTA[tarefa.semConta] };
   const receita = cadastro.receitas.find((r) => r.id === tarefa.receitaId);
-  if (!receita || !receita.blocos[tarefa.bloco]) return { linhas: [], aviso: 'A receita desta tarefa não existe mais: nada é baixado do estoque.' };
+  const SEM_RECEITA = { linhas: [], aviso: 'A receita desta tarefa não existe mais: nada é baixado do estoque.' };
+  if (!receita) return SEM_RECEITA;
 
   const soma = new Map<string, LinhaDaConferencia>();
   const somar = (l: LinhaDaConferencia) => {
@@ -339,6 +361,20 @@ export function conferirTarefa(tarefa: DadosDaConferencia, cadastro: Cadastro, j
     if (atual) atual.necessario += l.necessario;
     else soma.set(chave, l);
   };
+  if (ehReceitaNova(receita)) {
+    // a tarefa mede o produto em gramas: usa (gramas ÷ rendimento) da receita, com o FC dos insumos
+    const rende = rendimentoEmGramas(receita);
+    if (rende === null) return { linhas: [], aviso: MENSAGEM_SEM_CONTA['receita-nova-sem-rendimento'] };
+    for (const n of necessidadesDaReceita(receita, cadastro, tarefa.quantidade / rende)) {
+      const item = n.tipo === 'insumo' ? cadastro.insumos.find((i) => i.id === n.id) : cadastro.preparos.find((p) => p.id === n.id);
+      if (!item) {
+        const problema = `${n.nome}: ${n.tipo === 'insumo' ? 'insumo' : 'preparo pronto'} sem cadastro.`;
+        somar({ alvo: n.tipo, alvoId: null, nome: n.nome, necessario: n.quantidade, unidade: n.unidade, saldo: null, falta: n.quantidade, problema });
+      } else somar(comEstoque(n.tipo, item, n.quantidade, n.unidade));
+    }
+    return { linhas: comSaldo([...soma.values()], jaBaixado) };
+  }
+  if (!receita.blocos[tarefa.bloco]) return SEM_RECEITA;
   for (const l of linhasDaEtapa(receita, tarefa.bloco, tarefa.quantidade)) {
     if (l.tipo === 'interno') {
       const preparo = preparoDaEtapa(cadastro.preparos, receita.id, l.bloco!);
@@ -351,13 +387,17 @@ export function conferirTarefa(tarefa: DadosDaConferencia, cadastro: Cadastro, j
       somar({ alvo: 'insumo', alvoId: null, nome: l.nome, necessario: l.quantidade, unidade: l.unidade, saldo: null, falta: l.quantidade, problema: `${l.nome}: insumo sem cadastro.` });
     else somar(comEstoque('insumo', insumo, l.quantidade, l.unidade));
   }
-  const linhas = [...soma.values()].map((l) => {
+  return { linhas: comSaldo([...soma.values()], jaBaixado) };
+}
+
+/** A falta de cada linha, com o que a própria tarefa já baixou devolvido ao saldo (a repetição não enxerga falta nisso). */
+function comSaldo(linhas: LinhaDaConferencia[], jaBaixado: Readonly<Record<string, number>>): LinhaDaConferencia[] {
+  return linhas.map((l) => {
     if (l.saldo === null) return l.problema ? { ...l, falta: l.necessario } : l;
     const saldo = l.saldo + (jaBaixado[`${l.alvo}|${l.alvoId}`] ?? 0);
     const falta = l.necessario - saldo;
     return { ...l, saldo, falta: falta > FOLGA ? falta : 0 };
   });
-  return { linhas };
 }
 
 function comEstoque(alvo: 'insumo' | 'preparo', item: { id: string; nome: string; unidade: Unidade; saldo: number }, quantidade: number, unidade: string): LinhaDaConferencia {
@@ -472,7 +512,7 @@ export interface ItemDaComposicao<T extends TarefaDeProducao = TarefaDeProducao>
  */
 export function composicaoDoPedido<T extends TarefaDeProducao>(
   pedido: Pick<Pedido, 'id' | 'itens'>,
-  produtos: readonly Pick<Produto, 'id' | 'nome' | 'pesoReceita' | 'receitaId'>[],
+  produtos: readonly (Pick<Produto, 'id' | 'nome' | 'pesoReceita' | 'receitaId'> & Partial<Pick<Produto, 'pesoUnitario'>>)[],
   receitas: readonly Receita[],
   tarefas: readonly T[],
 ): ItemDaComposicao<T>[] {

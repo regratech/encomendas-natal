@@ -5,6 +5,7 @@ import type { Preparo } from './estoque';
 import type { Cadastro } from './fichas';
 import { insumosDasReceitas, type Insumo } from './insumos';
 import type { Pedido } from './pedidos';
+import type { Receita } from './produtos';
 import { ingredientesParaComprar } from './producao';
 import {
   composicaoDoPedido,
@@ -13,6 +14,7 @@ import {
   etapasDoProduto,
   exigirTransicao,
   linhasDaEtapa,
+  MENSAGEM_SEM_CONTA,
   novasTarefas,
   planoDaBaixa,
   podeMudarEstado,
@@ -72,11 +74,10 @@ describe('etapas do produto', () => {
     const { etapas } = etapasDoProduto(alho, RECEITAS.find((r) => r.id === alho.receitaId));
     expect(etapas.map((e) => e.bloco)).toEqual([0, 1, 2, 3, 4, 5]);
   });
-  it('produto sem receita da planilha, ou com receita nova, tem uma etapa só e não baixa o estoque', () => {
+  it('produto sem receita da planilha tem uma etapa só e não baixa o estoque', () => {
     expect(etapasDoProduto(LIMAO, undefined)).toEqual({ etapas: [{ bloco: 0, nome: LIMAO.nome, principal: true, quantidadePorUnidade: 1, unidade: 'und' }], semConta: 'sem-receita' });
-    const nova = { id: 'n', titulo: 'Nova', categoria: '', blocos: [], componentes: [], rendimento: { quantidade: 1, unidade: 'kg' as const } };
-    expect(etapasDoProduto(LIMAO, nova).semConta).toBe('receita-nova');
   });
+
   it('a soma das linhas diretas de todas as etapas é a lista de ingredientes da Produção (nada conta duas vezes)', () => {
     const { etapas } = etapasDoProduto(LIMAO, RECEITA);
     const soma = new Map<string, number>();
@@ -259,5 +260,71 @@ describe('equipe', () => {
     const base = novasTarefas(pedido(5400, 2), LIMAO, RECEITA, [], [{ bloco: 1, unidades: 2 }, { bloco: 2, unidades: 2 }], retrato());
     const tarefas: TarefaDeProducao[] = [{ ...base[0], responsavelId: 'bia' }, { ...base[1], responsavelId: 'bia', estado: 'Concluída' }];
     expect(tarefasDoMembro(tarefas, 'bia').map((t) => t.etapa)).toEqual(['Base doce assada 25cm']);
+  });
+});
+
+/**
+ * Regra da dona (14/10/2026): o produto feito com uma receita nova usa a receita pelo peso. Uma unidade consome
+ * (peso de 1 unidade do produto ÷ rendimento da receita) de cada componente: a torta de 500 g de uma receita que rende
+ * 2 kg usa 1/4 de cada um (a quantidade líquida × FC do insumo, como as necessidades do estoque).
+ */
+describe('produto com receita nova: baixa pelo peso do produto', () => {
+  const FARINHA: Insumo = { id: 'farinha', nome: 'Farinha Nova', categoria: '', unidade: 'kg', fc: 1.2, precoPorEmbalagem: 5, quantidadeNaEmbalagem: 1, saldo: 10 } as Insumo;
+  const AGUA: Insumo = { id: 'agua', nome: 'Água Nova', categoria: '', unidade: 'kg', precoPorEmbalagem: 1, quantidadeNaEmbalagem: 1, saldo: 10 } as Insumo;
+  const RECHEIO: Preparo = { id: 'recheio-pronto', nome: 'Recheio Pronto', unidade: 'g', custoUnitario: 0, saldo: 100 };
+  const nova = (extra: Partial<Receita> = {}): Receita => ({
+    id: 'massa-nova',
+    titulo: 'Massa Nova',
+    categoria: '',
+    blocos: [],
+    componentes: [
+      { tipo: 'insumo', id: 'farinha', quantidade: 1000, unidade: 'g' },
+      { tipo: 'preparo', id: 'recheio-pronto', quantidade: 400, unidade: 'g' },
+    ],
+    rendimento: { quantidade: 2, unidade: 'kg' },
+    ...extra,
+  });
+  const cadastroNovo = (r: Receita): Cadastro => ({ insumos: [FARINHA, AGUA], preparos: [RECHEIO], receitas: [r] });
+  const TORTA = { ...LIMAO, pesoUnitario: 500 };
+
+  it('a etapa é o produto inteiro, em gramas: o peso de 1 unidade', () => {
+    expect(etapasDoProduto(TORTA, nova())).toEqual({ etapas: [{ bloco: 0, nome: LIMAO.nome, principal: true, quantidadePorUnidade: 500, unidade: 'g' }] });
+  });
+
+  it('500 g de uma receita que rende 2 kg usam 1/4 de cada componente (o insumo com o FC; o preparo pronto do estoque dele)', () => {
+    const c = conferirTarefa({ receitaId: 'massa-nova', bloco: 0, quantidade: 500 }, cadastroNovo(nova()));
+    expect(c.aviso).toBeUndefined();
+    expect(c.linhas.map((l) => [l.alvo, l.alvoId, l.necessario, l.unidade])).toEqual([
+      ['insumo', 'farinha', 0.25 * 1.2, 'kg'],
+      ['preparo', 'recheio-pronto', 100, 'g'],
+    ]);
+    expect(temFalta(c)).toBe(false);
+    // duas tortas: o dobro, e o recheio passa do saldo
+    const duas = conferirTarefa({ receitaId: 'massa-nova', bloco: 0, quantidade: 1000 }, cadastroNovo(nova()));
+    expect(duas.linhas.find((l) => l.alvo === 'preparo')).toMatchObject({ necessario: 200, saldo: 100, falta: 100 });
+    expect(planoDaBaixa(duas, 'baixar-o-que-existe').linhas.find((l) => l.alvo === 'preparo')).toMatchObject({ baixado: 100, faltou: 100 });
+  });
+
+  it('sem o peso do produto ou com rendimento que não é peso, a tarefa não baixa e o aviso diz o que falta', () => {
+    expect(etapasDoProduto({ ...LIMAO, pesoUnitario: 0 }, nova()).semConta).toBe('receita-nova-sem-peso');
+    expect(etapasDoProduto(TORTA, nova({ rendimento: { quantidade: 10, unidade: 'und' } })).semConta).toBe('receita-nova-sem-rendimento');
+    expect(etapasDoProduto(TORTA, nova({ rendimento: { quantidade: 2, unidade: 'L' } })).semConta).toBe('receita-nova-sem-rendimento');
+    expect(MENSAGEM_SEM_CONTA['receita-nova-sem-peso']).toMatch(/peso de 1 unidade do produto/);
+    expect(MENSAGEM_SEM_CONTA['receita-nova-sem-rendimento']).toMatch(/rendimento em peso/);
+    const t = novasTarefas(pedido(1, 2), { ...LIMAO, pesoUnitario: 0 }, nova(), [], [{ bloco: 0, unidades: 2 }], retrato());
+    expect(t[0]).toMatchObject({ quantidade: 2, unidade: 'und', semConta: 'receita-nova-sem-peso' });
+    expect(t[0].receitaId).toBeUndefined();
+    expect(conferirTarefa(t[0], cadastroNovo(nova()))).toEqual({ linhas: [], aviso: MENSAGEM_SEM_CONTA['receita-nova-sem-peso'] });
+  });
+
+  it('a tarefa nova leva a receita e a quantidade em gramas; componente em unidade de outra medida vira problema, nunca palpite', () => {
+    const [t] = novasTarefas(pedido(1, 3), TORTA, nova(), [], [{ bloco: 0, unidades: 3 }], retrato());
+    expect(t).toMatchObject({ receitaId: 'massa-nova', quantidade: 1500, unidade: 'g', principal: true });
+    expect(t.semConta).toBeUndefined();
+    // a água da receita em ml e o cadastro em kg
+    const comAgua = nova({ componentes: [{ tipo: 'insumo', id: 'agua', quantidade: 800, unidade: 'ml' }] });
+    const c = conferirTarefa({ receitaId: 'massa-nova', bloco: 0, quantidade: 500 }, cadastroNovo(comAgua));
+    expect(c.linhas).toEqual([expect.objectContaining({ alvo: 'insumo', alvoId: 'agua', necessario: 200, unidade: 'ml', saldo: null, problema: expect.stringContaining('não combina') })]);
+    expect(temFalta(c)).toBe(true);
   });
 });

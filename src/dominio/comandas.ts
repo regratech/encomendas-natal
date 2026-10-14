@@ -86,7 +86,7 @@ export interface ItemDaComanda<T extends TarefaDeProducao = TarefaDeProducao> {
   etapas: EtapaDaComanda<T>[];
 }
 
-type ProdutoDaComanda = Pick<Produto, 'id' | 'nome' | 'pesoReceita' | 'receitaId'>;
+type ProdutoDaComanda = Pick<Produto, 'id' | 'nome' | 'pesoReceita' | 'receitaId'> & Partial<Pick<Produto, 'pesoUnitario'>>;
 type PreparoDaComanda = Pick<Preparo, 'id' | 'nome' | 'unidade' | 'saldo' | 'receitaId' | 'blocoDaReceita' | 'ativo'>;
 
 /** O que a comanda pergunta ao estoque para mostrar o que a etapa vai usar (a conferência da tarefa, sem gravar nada). */

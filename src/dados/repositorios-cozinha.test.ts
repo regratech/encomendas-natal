@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { criarApp } from '../../server/app';
 import { criarArmazenamento } from '../../server/armazenamento';
 import { ORIGEM_ESTOQUE } from '@/dominio/compras';
+import { fatorDeCorrecao } from '@/dominio/fichas';
 import { produtosDaProducao } from '@/dominio/producao';
+import { MENSAGEM_SEM_CONTA } from '@/dominio/tarefas';
 import { abastecer, ETAPA, FATOR_DA_BASE, INSUMOS_DA_BASE, LIMAO, pedidoDeLimao, RECEITA_DO_LIMAO, saldoEmGramas } from '../../testes/cozinha';
 import { criarRepositoriosRemotos, type Buscar } from './remotos';
 import { criarRepositoriosLocais, ErroDeAcesso, type Repositorios } from './repositorios';
@@ -327,5 +329,62 @@ describe('pelo servidor (chamada genérica)', () => {
     expect((await r.tarefas.atribuir(tarefa.id, bia.id)).responsavelId).toBe(bia.id);
     expect((await r.tarefas.concluir(tarefa.id)).estado).toBe('Concluída');
     expect((await r.tarefas.listar())[0]).toMatchObject({ estado: 'Concluída', responsavel: { nome: 'Bia' } });
+  });
+});
+
+/**
+ * Regra da dona (14/10/2026): o produto feito com uma receita nova baixa pelo peso. A torta de 500 g de uma receita que
+ * rende 2 kg usa 1/4 de cada componente (a quantidade líquida × FC), com a mesma chave por operação das receitas da
+ * planilha: iniciar de novo não baixa outra vez.
+ */
+describe('tarefas de produção: produto com receita nova', () => {
+  it('500 g de uma receita que rende 2 kg baixam 1/4 de cada insumo (com o FC), uma vez só', async () => {
+    const r = novos();
+    await abastecer(r, CHEIO);
+    const insumos = await r.insumos.listar();
+    const farinha = insumos.find((i) => i.nome === 'Farinha de trigo')!;
+    const acucar = insumos.find((i) => i.nome === 'Açúcar refinado')!;
+    const receita = await r.receitas.criar({
+      titulo: 'Massa Nova da Torta',
+      categoria: '',
+      componentes: [
+        { tipo: 'insumo', id: farinha.id, quantidade: 1000, unidade: 'g' },
+        { tipo: 'insumo', id: acucar.id, quantidade: 400, unidade: 'g' },
+      ],
+      rendimento: { quantidade: 2, unidade: 'kg' },
+    });
+    const produto = (await r.produtos.listar()).find((p) => p.id === LIMAO.produtoId)!;
+    await r.produtos.salvar({ ...produto, receitaId: receita.id, pesoUnitario: 500 });
+    const pedido = await pedidoDeLimao(r, 1);
+    const [tarefa] = await r.tarefas.planejar({ pedidoId: pedido.id, produtoId: LIMAO.produtoId, etapas: [{ bloco: 0, unidades: 1 }], liberar: true });
+    expect(tarefa).toMatchObject({ receitaId: receita.id, quantidade: 500, unidade: 'g' });
+    expect(tarefa.semConta).toBeUndefined();
+
+    const iniciada = await r.tarefas.iniciar(tarefa.id);
+    expect(iniciada.baixa?.decisao).toBe('completa');
+    expect(await saldoEmGramas(r, 'Farinha de trigo')).toBeCloseTo(5000 - (1000 / 4) * fatorDeCorrecao(farinha), 6);
+    expect(await saldoEmGramas(r, 'Açúcar refinado')).toBeCloseTo(5000 - (400 / 4) * fatorDeCorrecao(acucar), 6);
+    expect(await consumos(r)).toHaveLength(2);
+
+    // repetir o início e concluir: nenhum consumo novo
+    expect(await r.tarefas.iniciar(tarefa.id)).toEqual(iniciada);
+    await r.tarefas.concluir(tarefa.id);
+    expect(await consumos(r)).toHaveLength(2);
+    expect(await r.estoque.conferir()).toEqual([]);
+  });
+
+  it('sem o peso do produto, a tarefa avisa o que falta e não baixa nada', async () => {
+    const r = novos();
+    await abastecer(r, CHEIO);
+    const farinha = (await r.insumos.listar()).find((i) => i.nome === 'Farinha de trigo')!;
+    const receita = await r.receitas.criar({ titulo: 'Massa sem Peso', categoria: '', componentes: [{ tipo: 'insumo', id: farinha.id, quantidade: 1000, unidade: 'g' }], rendimento: { quantidade: 2, unidade: 'kg' } });
+    const produto = (await r.produtos.listar()).find((p) => p.id === LIMAO.produtoId)!;
+    await r.produtos.salvar({ ...produto, receitaId: receita.id, pesoUnitario: 0 });
+    const pedido = await pedidoDeLimao(r, 1);
+    const [tarefa] = await r.tarefas.planejar({ pedidoId: pedido.id, produtoId: LIMAO.produtoId, etapas: [{ bloco: 0, unidades: 1 }], liberar: true });
+    expect(tarefa.semConta).toBe('receita-nova-sem-peso');
+    expect((await r.tarefas.listar())[0].conferencia).toEqual({ linhas: [], aviso: MENSAGEM_SEM_CONTA['receita-nova-sem-peso'] });
+    await r.tarefas.iniciar(tarefa.id);
+    expect(await consumos(r)).toEqual([]);
   });
 });
