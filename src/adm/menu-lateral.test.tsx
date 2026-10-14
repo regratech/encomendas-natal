@@ -61,7 +61,7 @@ describe('ADM: menu lateral', () => {
     await entrarNoAdm(u);
     await screen.findByRole('heading', { name: 'Todos os Pedidos', level: 1 });
     expect(menu().getByRole('button', { name: 'Produção' })).toHaveAttribute('aria-expanded', 'false');
-    for (const nome of ['Ordem de Produção', 'Lista de Compras', 'Produtos', 'Receitas', 'Embalagens', 'Insumos', 'Preparos Prontos', 'Movimentações']) {
+    for (const nome of ['Ordem de Produção', 'Lista de Compras', 'Produtos', 'Receitas', 'Embalagens', 'Insumos', 'Preparos Prontos']) {
       expect(menu().queryByRole('link', { name: nome })).toBeNull();
       expect(menu().queryByText(nome)).toBeNull();
     }

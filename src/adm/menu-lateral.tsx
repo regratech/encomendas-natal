@@ -1,6 +1,5 @@
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import {
-  ArrowLeftRight,
   BarChart3,
   BookOpen,
   Box,
@@ -68,7 +67,8 @@ export const MENU_DO_ADM: Grupo[] = [
   {
     nome: 'Estoque',
     icone: Warehouse,
-    itens: [item('Insumos', 'insumos', Wheat), item('Preparos Prontos', 'preparos', CookingPot), item('Movimentações', 'movimentacoes', ArrowLeftRight)],
+    // Movimentações saiu do menu (decisão da dona em 14/10/2026): o histórico fica dentro de cada insumo
+    itens: [item('Insumos', 'insumos', Wheat), item('Preparos Prontos', 'preparos', CookingPot)],
   },
   { nome: 'Cardápio', icone: UtensilsCrossed, itens: [item('Produtos', 'produtos', Package), item('Receitas', 'receitas', BookOpen), item('Embalagens', 'embalagens', Box)] },
   { nome: 'Relatório', icone: BarChart3, area: 'relatorio', para: AREAS.relatorio, ativo: comeca(AREAS.relatorio) },

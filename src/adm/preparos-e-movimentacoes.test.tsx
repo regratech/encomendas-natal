@@ -102,69 +102,22 @@ describe('ADM: Preparos Prontos', () => {
   });
 });
 
-describe('ADM: Movimentações', () => {
-  it('sem movimentações, avisa', async () => {
-    await abrirNoAdm('/adm/movimentacoes');
-    expect(await screen.findByRole('heading', { name: 'Movimentações', level: 1 })).toBeInTheDocument();
-    expect(await screen.findByText('Nenhuma Movimentação.')).toBeInTheDocument();
-  });
-
-  it('histórico completo, a mais nova primeiro, com data, item, tipo, quantidade com sinal, origem, responsável e saldo depois; filtros', async () => {
+describe('ADM: Movimentações (saiu do menu)', () => {
+  it('o endereço antigo leva a Insumos; as movimentações continuam guardadas e aparecem no histórico de cada item', async () => {
     const repos = criarRepositoriosLocais(localStorage);
     const glucose = await criarInsumo(repos, { nome: 'Glucose Zeta' });
-    const creme = await repos.preparos.salvar({ nome: 'Creme Zeta', unidade: 'kg', custoUnitario: 12.5 });
     await lancar(repos, { alvo: 'insumo', alvoId: glucose.id, tipo: 'compra', quantidade: 2, unidade: 'kg', responsavel: 'Ana' });
-    await lancar(repos, { alvo: 'preparo', alvoId: creme.id, tipo: 'producao', quantidade: 4 });
-    await lancar(repos, { alvo: 'insumo', alvoId: glucose.id, tipo: 'perda', quantidade: 500, responsavel: 'Bia', observacao: 'Vencido' });
     const { u } = await abrirNoAdm('/adm/movimentacoes', repos);
-    const linhas = () => within(screen.getByRole('list', { name: 'Movimentações' })).getAllByRole('listitem');
+    expect(await screen.findByRole('heading', { name: 'Insumos', level: 1 })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Movimentações' })).toBeNull();
+    expect(await repos.estoque.movimentacoes()).toHaveLength(1);
 
-    await screen.findByRole('list', { name: 'Movimentações' });
-    expect(linhas()).toHaveLength(3);
-    const [perda, producao, entrada] = linhas();
-    expect(perda).toHaveTextContent('Glucose Zeta');
-    expect(perda).toHaveTextContent('Perda');
-    expect(perda).toHaveTextContent('−500 g');
-    expect(perda).toHaveTextContent('Origem: Manual');
-    expect(perda).toHaveTextContent('Responsável: Bia');
-    expect(perda).toHaveTextContent('Saldo Depois: 1.500 g');
-    expect(perda).toHaveTextContent(/\d{2}\/\d{2}\/\d{4},? \d{2}:\d{2}/);
-    expect(producao).toHaveTextContent('Creme Zeta');
-    expect(producao).toHaveTextContent('Produção');
-    expect(producao).toHaveTextContent('+4 kg');
-    expect(entrada).toHaveTextContent('Entrada (Compra)');
-    expect(entrada).toHaveTextContent('+2 kg');
-    expect(entrada).toHaveTextContent('Saldo Depois: 2.000 g');
-
-    await u.selectOptions(screen.getByRole('combobox', { name: 'Insumo ou Preparo' }), 'Preparos Prontos');
-    expect(linhas()).toHaveLength(1);
-    expect(linhas()[0]).toHaveTextContent('Creme Zeta');
-    await u.selectOptions(screen.getByRole('combobox', { name: 'Insumo ou Preparo' }), 'Insumos');
-    expect(linhas()).toHaveLength(2);
-    await u.selectOptions(screen.getByRole('combobox', { name: 'Tipo' }), 'Perda');
-    expect(linhas()).toHaveLength(1);
-    expect(linhas()[0]).toHaveTextContent('−500 g');
-    await u.selectOptions(screen.getByRole('combobox', { name: 'Tipo' }), 'Produção');
-    expect(screen.getByText('Nenhuma Movimentação Encontrada.')).toBeInTheDocument();
-
-    await u.selectOptions(screen.getByRole('combobox', { name: 'Tipo' }), 'Todos os Tipos');
-    await u.selectOptions(screen.getByRole('combobox', { name: 'Insumo ou Preparo' }), 'Insumos e Preparos');
-    await u.type(screen.getByRole('searchbox', { name: 'Buscar Movimentação' }), 'ana');
-    expect(linhas()).toHaveLength(1);
-    expect(linhas()[0]).toHaveTextContent('Responsável: Ana');
-    await u.clear(screen.getByRole('searchbox', { name: 'Buscar Movimentação' }));
-    await u.type(screen.getByRole('searchbox', { name: 'Buscar Movimentação' }), 'creme');
-    expect(linhas()).toHaveLength(1);
-    await u.clear(screen.getByRole('searchbox', { name: 'Buscar Movimentação' }));
-    await u.type(screen.getByRole('searchbox', { name: 'Buscar Movimentação' }), 'vencido');
-    expect(linhas()).toHaveLength(1);
-    expect(linhas()[0]).toHaveTextContent('Observação: Vencido');
-  });
-
-  it('erro ao carregar avisa', async () => {
-    const repos = criarRepositoriosLocais(localStorage);
-    repos.estoque.movimentacoes = () => Promise.reject(new Error('sem conexão'));
-    await abrirNoAdm('/adm/movimentacoes', repos);
-    expect(await screen.findByRole('alert')).toHaveTextContent('Não Foi Possível Carregar as Movimentações.');
+    await u.type(screen.getByRole('searchbox', { name: 'Buscar por Nome ou Código' }), 'glucose zeta');
+    await u.click(within(screen.getByRole('list', { name: 'Insumos' })).getByRole('button', { name: /^Glucose Zeta/ }));
+    const historico = within(await screen.findByRole('region', { name: 'Histórico' }));
+    const linhas = within(await historico.findByRole('list', { name: 'Movimentações' })).getAllByRole('listitem');
+    expect(linhas).toHaveLength(1);
+    expect(linhas[0]).toHaveTextContent('Entrada (Compra)');
+    expect(linhas[0]).toHaveTextContent('Responsável: Ana');
   });
 });

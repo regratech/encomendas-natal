@@ -11,7 +11,7 @@ const menu = () => within(screen.getAllByRole('navigation', { name: 'Áreas da A
 afterEach(() => vi.restoreAllMocks());
 
 describe('ADM: grupo Estoque no menu lateral', () => {
-  it('Estoque tem Insumos, Preparos Prontos e Movimentações, cada um abrindo a sua página', async () => {
+  it('Estoque tem Insumos e Preparos Prontos, cada um abrindo a sua página (Movimentações saiu do menu)', async () => {
     const { u } = await abrirNoAdm('/adm/pedidos');
     await screen.findByRole('heading', { name: 'Todos os Pedidos', level: 1 });
     expect(menu().getByRole('button', { name: 'Estoque' })).toHaveAttribute('aria-expanded', 'false');
@@ -19,20 +19,20 @@ describe('ADM: grupo Estoque no menu lateral', () => {
     for (const [nome, rota] of [
       ['Insumos', '/adm/insumos'],
       ['Preparos Prontos', '/adm/preparos'],
-      ['Movimentações', '/adm/movimentacoes'],
     ]) {
       expect(menu().getByRole('link', { name: nome })).toHaveAttribute('href', rota);
       await u.click(menu().getByRole('link', { name: nome }));
       expect(await screen.findByRole('heading', { name: nome, level: 1 })).toBeInTheDocument();
       expect(menu().getByRole('link', { name: nome })).toHaveAttribute('aria-current', 'page');
     }
+    expect(menu().queryByRole('link', { name: 'Movimentações' })).toBeNull();
   });
 
   it('aberta direto, a página de Estoque já vem com o grupo aberto', async () => {
-    await abrirNoAdm('/adm/movimentacoes');
-    await screen.findByRole('heading', { name: 'Movimentações', level: 1 });
+    await abrirNoAdm('/adm/preparos');
+    await screen.findByRole('heading', { name: 'Preparos Prontos', level: 1 });
     expect(menu().getByRole('button', { name: 'Estoque' })).toHaveAttribute('aria-expanded', 'true');
-    expect(menu().getByRole('link', { name: 'Movimentações' })).toHaveAttribute('aria-current', 'page');
+    expect(menu().getByRole('link', { name: 'Preparos Prontos' })).toHaveAttribute('aria-current', 'page');
   });
 
   it('todo nome do menu segue o padrão dos textos: cada palavra com maiúscula, as de ligação em minúscula', () => {
@@ -54,7 +54,7 @@ describe('ADM: o que cada perfil vê sai de permissoes.ts (menu e rotas)', () =>
 
   it('área que o perfil não acessa some do menu (o grupo vazio também) e a rota leva à primeira área permitida', async () => {
     // um perfil que só não acessa Pedidos nem o Estoque (os perfis de verdade chegam na etapa 2)
-    const semAcesso: permissoes.Area[] = ['pedidos', 'insumos', 'preparos', 'movimentacoes'];
+    const semAcesso: permissoes.Area[] = ['pedidos', 'insumos', 'preparos'];
     vi.spyOn(permissoes, 'podeAcessar').mockImplementation((_perfil, area) => !semAcesso.includes(area));
 
     expect(menuDoPerfil('adm').map((g) => g.nome)).toEqual(['Pedidos', 'Produção', 'Cozinha', 'Cardápio', 'Relatório', 'Configurações']);
