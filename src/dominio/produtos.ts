@@ -134,6 +134,11 @@ export interface ComponenteDaReceita {
   quantidade: number;
   unidade: Unidade;
   descricao?: string;
+  /**
+   * Só na linha em "und" de um insumo comprado por peso ou volume ("3 tomates", tomate por kg): quanto pesa (g) ou
+   * mede (ml) 1 unidade. É com ele que o custo e a quantidade a comprar saem.
+   */
+  pesoDaUnidade?: number;
 }
 export interface Rendimento {
   quantidade: number;

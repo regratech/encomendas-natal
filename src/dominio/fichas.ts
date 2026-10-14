@@ -1,6 +1,6 @@
 import { calcularReceita, pesoDoPreparo } from './custos';
 import type { Preparo } from './estoque';
-import { chaveDoInsumo, converter, custoProporcional, ehUnidade, insumoPeloNome, lerUnidade, mesmaGrandeza, tabelaDePrecosDosInsumos, temFC, type Insumo, type Unidade } from './insumos';
+import { chaveDoInsumo, converter, custoProporcional, ehUnidade, grandezaDe, insumoPeloNome, lerUnidade, mesmaGrandeza, tabelaDePrecosDosInsumos, temFC, type Insumo, type Unidade } from './insumos';
 import type { ComponenteDaReceita, Receita, Rendimento } from './produtos';
 
 /** O cadastro de que as contas das receitas novas e dos preparos prontos precisam. */
@@ -44,6 +44,24 @@ export interface FichaCalculada {
 const MENSAGEM_UNIDADE = (nome: string, usada: string, cadastro: string) => `${nome}: a unidade ${usada} não combina com a do cadastro (${cadastro}).`;
 
 /**
+ * A linha está em "und" e o insumo é comprado por peso ou volume ("3 tomates", tomate por kg): o custo e a quantidade
+ * a comprar precisam do peso (g) ou do volume (ml) de 1 unidade, informado uma vez na linha (pedido de 14/10/2026).
+ */
+export const pedePesoDaUnidade = (c: Pick<ComponenteDaReceita, 'unidade'>, insumo: Pick<Insumo, 'unidade'>): boolean =>
+  c.unidade === 'und' && ehUnidade(insumo.unidade) && grandezaDe(insumo.unidade) !== 'unidade';
+/** "g" para o insumo por peso, "ml" para o por volume: a medida em que o peso de 1 unidade é pedido. */
+export const medidaDoPesoDaUnidade = (insumo: Pick<Insumo, 'unidade'>): 'g' | 'ml' => (grandezaDe(insumo.unidade) === 'volume' ? 'ml' : 'g');
+export const mensagemDoPesoDaUnidade = (insumo: Pick<Insumo, 'nome' | 'unidade'>) =>
+  medidaDoPesoDaUnidade(insumo) === 'ml' ? `${insumo.nome}: informe o volume de 1 unidade (ml).` : `${insumo.nome}: informe o peso de 1 unidade (g).`;
+
+/** A quantidade da linha numa unidade que o insumo entende (em "und" com o peso: unidades × peso); `null` se não dá. */
+function medidaNoInsumo(c: Pick<ComponenteDaReceita, 'quantidade' | 'unidade' | 'pesoDaUnidade'>, insumo: Pick<Insumo, 'unidade'>): { quantidade: number; unidade: string } | null {
+  if (mesmaGrandeza(c.unidade, insumo.unidade)) return { quantidade: c.quantidade, unidade: c.unidade };
+  if (pedePesoDaUnidade(c, insumo) && c.pesoDaUnidade! > 0) return { quantidade: c.quantidade * c.pesoDaUnidade!, unidade: medidaDoPesoDaUnidade(insumo) };
+  return null;
+}
+
+/**
  * O custo de um preparo pronto, em R$ por `unidade` dele: calculado da receita ligada quando dá (receita nova: custo
  * por rendimento; receita da planilha: custo por kg do preparo indicado), senão o custo registrado no cadastro.
  */
@@ -73,14 +91,17 @@ export function calcularFicha(r: Receita, cadastro: Cadastro, emCurso: ReadonlyS
     if (c.tipo === 'insumo') {
       const insumo = cadastro.insumos.find((i) => i.id === c.id);
       if (!insumo) return falha(c.id, 'Insumo não encontrado no cadastro.');
-      if (!mesmaGrandeza(c.unidade, insumo.unidade)) return falha(insumo.nome, MENSAGEM_UNIDADE(insumo.nome, c.unidade, insumo.unidade));
+      if (pedePesoDaUnidade(c, insumo) && !(c.pesoDaUnidade! > 0)) return falha(insumo.nome, mensagemDoPesoDaUnidade(insumo));
+      const umaUnidade = medidaNoInsumo({ ...c, quantidade: 1 }, insumo);
+      const medida = medidaNoInsumo(c, insumo);
+      if (!umaUnidade || !medida) return falha(insumo.nome, MENSAGEM_UNIDADE(insumo.nome, c.unidade, insumo.unidade));
       // Custo Líquido: Preço De Compra × FC (1 kg a R$ 6,33 com FC 1,24 custa R$ 7,85 na receita)
       const fc = fatorDeCorrecao(insumo);
       return {
         ...c,
         nome: insumo.nome,
-        custoUnitario: custoProporcional(insumo, 1, c.unidade) * fc,
-        custo: custoProporcional(insumo, c.quantidade, c.unidade) * fc,
+        custoUnitario: custoProporcional(insumo, umaUnidade.quantidade, umaUnidade.unidade) * fc,
+        custo: custoProporcional(insumo, medida.quantidade, medida.unidade) * fc,
         ...(temFC(insumo) ? {} : { semFC: true }),
       };
     }
@@ -108,6 +129,8 @@ export function validarReceita(r: Partial<Receita>, cadastro: Cadastro): string[
     if (c.tipo !== 'insumo' && c.tipo !== 'preparo') erros.push('Componente inválido.');
     else if (!ehUnidade(c.unidade)) erros.push('Informe a unidade de cada componente (g, kg, ml, L ou und).');
     else if (!(typeof c.quantidade === 'number' && Number.isFinite(c.quantidade) && c.quantidade > 0)) erros.push('A quantidade de cada componente precisa ser maior que zero.');
+    else if (c.pesoDaUnidade !== undefined && !(typeof c.pesoDaUnidade === 'number' && Number.isFinite(c.pesoDaUnidade) && c.pesoDaUnidade > 0))
+      erros.push('O peso de 1 unidade precisa ser maior que zero.');
     // o preparo produzido por esta receita não pode ser ingrediente dela
     else if (c.tipo === 'preparo' && r.id !== undefined && cadastro.preparos.find((p) => p.id === c.id)?.receitaId === r.id)
       erros.push('A receita não pode usar o preparo pronto que ela mesma produz.');
@@ -149,8 +172,10 @@ export function necessidadesDaReceita(r: Receita, cadastro: Cadastro, fator = 1)
     for (const c of r.componentes) {
       const insumo = c.tipo === 'insumo' ? cadastro.insumos.find((i) => i.id === c.id) : undefined;
       const nome = (c.tipo === 'insumo' ? insumo?.nome : cadastro.preparos.find((p) => p.id === c.id)?.nome) ?? c.id;
+      // em "und" com o peso de 1 unidade (tomate por kg), sai o peso: unidades × peso
+      const medida = insumo ? (medidaNoInsumo(c, insumo) ?? c) : c;
       // a receita escreve a quantidade líquida; do estoque (e das compras) sai a bruta: × FC do insumo
-      somar({ tipo: c.tipo, id: c.id, nome, quantidade: c.quantidade * fator * fatorDeCorrecao(insumo), unidade: c.unidade });
+      somar({ tipo: c.tipo, id: c.id, nome, quantidade: medida.quantidade * fator * fatorDeCorrecao(insumo), unidade: medida.unidade });
     }
     return [...soma.values()];
   }

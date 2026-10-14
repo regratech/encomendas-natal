@@ -14,7 +14,7 @@ import { useRepositorios } from '@/dados/contexto';
 import { normalizarNome } from '@/dominio/custos';
 import { formatarReais, lerNumero } from '@/dominio/dinheiro';
 import { ErroDeAcesso } from '@/dominio/erros';
-import { calcularFicha, ehReceitaNova, validarReceita, type Cadastro } from '@/dominio/fichas';
+import { calcularFicha, ehReceitaNova, medidaDoPesoDaUnidade, pedePesoDaUnidade, validarReceita, type Cadastro } from '@/dominio/fichas';
 import { mesmaGrandeza, UNIDADES, type Unidade } from '@/dominio/insumos';
 import type { ComponenteDaReceita, Receita } from '@/dominio/produtos';
 import { emTitulo } from '@/lib/titulo';
@@ -27,6 +27,8 @@ interface Linha {
   id: string;
   quantidade: string;
   unidade: Unidade;
+  /** O peso (g) ou volume (ml) de 1 unidade, pedido só na linha em "und" de um insumo comprado por peso ou volume. */
+  peso: string;
 }
 
 /** Quantos itens a busca mostra de cada vez. */
@@ -57,7 +59,14 @@ function Formulario({ cadastro, receita }: { cadastro: Cadastro; receita?: Recei
   const [titulo, setTitulo] = useState(receita?.titulo ?? '');
   const [descricao, setDescricao] = useState(receita?.descricao ?? '');
   const [linhas, setLinhas] = useState<Linha[]>(() =>
-    (receita?.componentes ?? []).map((c) => ({ chave: proxima.current++, tipo: c.tipo, id: c.id, quantidade: numeroNoCampo(c.quantidade), unidade: c.unidade })),
+    (receita?.componentes ?? []).map((c) => ({
+      chave: proxima.current++,
+      tipo: c.tipo,
+      id: c.id,
+      quantidade: numeroNoCampo(c.quantidade),
+      unidade: c.unidade,
+      peso: c.pesoDaUnidade ? numeroNoCampo(c.pesoDaUnidade) : '',
+    })),
   );
   const [rende, setRende] = useState(receita?.rendimento ? numeroNoCampo(receita.rendimento.quantidade) : '');
   const [unidadeDoRendimento, setUnidadeDoRendimento] = useState<Unidade | ''>(receita?.rendimento?.unidade ?? '');
@@ -72,6 +81,12 @@ function Formulario({ cadastro, receita }: { cadastro: Cadastro; receita?: Recei
   // o preparo desativado continua nas linhas que já o usam, mas não é oferecido na busca
   const oferecidos = itens.filter((i) => !('ativo' in i) || i.ativo);
   const nomes = itens.map((i) => i.nome);
+  const insumoDa = (l: Pick<Linha, 'tipo' | 'id'>) => (l.tipo === 'insumo' ? cadastro.insumos.find((i) => i.id === l.id) : undefined);
+  /** "3 tomates" com o tomate por kg: a linha pede o peso de 1 unidade. */
+  const pedePeso = (l: Pick<Linha, 'tipo' | 'id' | 'unidade'>) => {
+    const insumo = insumoDa(l);
+    return !!insumo && pedePesoDaUnidade(l, insumo);
+  };
   const termo = normalizarNome(busca);
   const achados = termo ? oferecidos.filter((i) => normalizarNome(i.nome).includes(termo)).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')) : [];
 
@@ -82,7 +97,10 @@ function Formulario({ cadastro, receita }: { cadastro: Cadastro; receita?: Recei
     categoria: receita?.categoria ?? '',
     blocos: receita?.blocos ?? [],
     ...(descricao.trim() ? { descricao: descricao.trim() } : {}),
-    componentes: linhas.map((l): ComponenteDaReceita => ({ tipo: l.tipo, id: l.id, quantidade: lerQuantidade(l.quantidade), unidade: l.unidade })),
+    componentes: linhas.map((l): ComponenteDaReceita => {
+      const peso = pedePeso(l) && l.peso.trim() ? { pesoDaUnidade: lerNumero(l.peso) ?? Number.NaN } : {};
+      return { tipo: l.tipo, id: l.id, quantidade: lerQuantidade(l.quantidade), unidade: l.unidade, ...peso };
+    }),
     rendimento: { quantidade: lerQuantidade(rende), unidade: unidadeDoRendimento as Unidade },
   };
   const ficha = calcularFicha(rascunho as Receita, cadastro);
@@ -159,7 +177,7 @@ function Formulario({ cadastro, receita }: { cadastro: Cadastro; receita?: Recei
                       aria-label={`Adicionar ${i.nome}`}
                       className="flex w-full items-center gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                       onClick={() => {
-                        setLinhas((ls) => [...ls, { chave: proxima.current++, tipo: i.tipo, id: i.id, quantidade: '', unidade: i.unidade }]);
+                        setLinhas((ls) => [...ls, { chave: proxima.current++, tipo: i.tipo, id: i.id, quantidade: '', unidade: i.unidade, peso: '' }]);
                         setBusca('');
                       }}
                     >
@@ -183,7 +201,14 @@ function Formulario({ cadastro, receita }: { cadastro: Cadastro; receita?: Recei
               const item = itemDe(l);
               const nome = item?.nome ?? l.id;
               const calculado = ficha.componentes[n];
-              const unidades = item ? UNIDADES.filter((u) => u === l.unidade || mesmaGrandeza(u, item.unidade)) : UNIDADES;
+              // insumo comprado por peso ou volume também aceita "und" (3 tomates), com o peso de 1 unidade
+              const unidades = item
+                ? UNIDADES.filter((u) => u === l.unidade || mesmaGrandeza(u, item.unidade) || (u === 'und' && l.tipo === 'insumo'))
+                : UNIDADES;
+              const insumo = insumoDa(l);
+              const comPeso = pedePeso(l) && insumo;
+              const medida = insumo ? medidaDoPesoDaUnidade(insumo) : 'g';
+              const rotuloDoPeso = medida === 'ml' ? 'Volume de 1 Unidade (ml)' : 'Peso de 1 Unidade (g)';
               return (
                 <li key={l.chave} aria-label={nome} className="grid gap-2.5 border-b border-border/60 py-4 first:pt-0 last:border-b-0 last:pb-0">
                   <div className="flex items-start justify-between gap-3">
@@ -218,6 +243,20 @@ function Formulario({ cadastro, receita }: { cadastro: Cadastro; receita?: Recei
                         ))}
                       </Seletor>
                     </div>
+                    {comPeso && (
+                      <div className="grid w-44 gap-1">
+                        <Label htmlFor={`peso-${l.chave}`}>{rotuloDoPeso}</Label>
+                        <Input
+                          id={`peso-${l.chave}`}
+                          aria-label={`${rotuloDoPeso}: ${nome}`}
+                          inputMode="decimal"
+                          autoComplete="off"
+                          className="numeros"
+                          value={l.peso}
+                          onChange={(e) => mudarLinha(l.chave, { peso: e.target.value })}
+                        />
+                      </div>
+                    )}
                     <dl className="ml-auto flex gap-5 text-right">
                       <div>
                         <dt className="sobretitulo">Custo por Unidade</dt>
@@ -229,7 +268,10 @@ function Formulario({ cadastro, receita }: { cadastro: Cadastro; receita?: Recei
                       </div>
                     </dl>
                   </div>
-                  {calculado.erro && (
+                  {/* antes de digitar o peso, é só a dica do que falta (sem o vermelho de erro) */}
+                  {calculado.erro && comPeso && !l.peso.trim() ? (
+                    <p className="text-[13px] text-muted-foreground">Informe o {medida === 'ml' ? 'Volume' : 'Peso'} de 1 Unidade para Ver o Custo.</p>
+                  ) : calculado.erro && (
                     <p role="alert" className="text-[13px] text-destructive">
                       {emTitulo(calculado.erro, nomes)}
                     </p>

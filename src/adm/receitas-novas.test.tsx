@@ -126,7 +126,41 @@ describe('ADM: receitas novas (insumos e preparos prontos)', () => {
     expect(await repos.receitas.listar()).toHaveLength(antes);
   });
 
-  it('unidade incompatível: o seletor só oferece as da mesma medida, a regra recusa a gravação e a ficha e a edição mostram o erro da regra', async () => {
+  it('"3 tomates": a linha em und de um insumo por kg pede o peso de 1 unidade uma vez e o custo, o total e o custo por rendimento aparecem na hora', async () => {
+    const u = userEvent.setup();
+    const repos = criarRepositoriosLocais(localStorage);
+    await repos.insumos.salvar({ categoria: 'Teste', alertaQuando: 'atingir', fc: 1.25, nome: 'Tomate do teste', unidade: 'kg', precoPorEmbalagem: 8, quantidadeNaEmbalagem: 1 });
+    renderizarApp('/adm/receitas/nova', { repositorios: repos });
+    await entrarNoAdm(u);
+    await screen.findByRole('heading', { name: 'Nova Receita', level: 1 });
+    await u.type(screen.getByLabelText('Nome'), 'Molho do teste');
+    await escolher(u, 'Tomate do teste', '200', 'g');
+    const linha = () => within(screen.getByRole('listitem', { name: 'Tomate do teste' }));
+    // em g o custo sai na hora: 0,2 kg × R$ 8 × FC 1,25
+    expect(linha().getByText('R$ 2,00')).toBeInTheDocument();
+    expect(linha().queryByLabelText(/Peso de 1 Unidade/)).toBeNull();
+
+    await u.clear(screen.getByRole('textbox', { name: 'Quantidade de Tomate do teste' }));
+    await u.type(screen.getByRole('textbox', { name: 'Quantidade de Tomate do teste' }), '3');
+    await u.selectOptions(screen.getByRole('combobox', { name: 'Unidade de Tomate do teste' }), 'und');
+    expect(linha().getByText('Informe o Peso de 1 Unidade para Ver o Custo.')).toBeInTheDocument();
+    await u.type(screen.getByRole('textbox', { name: 'Peso de 1 Unidade (g): Tomate do teste' }), '150');
+    expect(linha().getByText('R$ 4,50')).toBeInTheDocument();
+    expect(linha().getByText('R$ 1,50/und')).toBeInTheDocument();
+
+    await u.type(screen.getByRole('textbox', { name: 'Quantidade do Rendimento' }), '2');
+    await u.selectOptions(screen.getByRole('combobox', { name: 'Unidade do Rendimento' }), 'und');
+    const custo = screen.getByRole('region', { name: 'Rendimento e Custo' });
+    expect(within(custo).getByText('R$ 4,50')).toBeInTheDocument();
+    expect(within(custo).getByText('R$ 2,25/und')).toBeInTheDocument();
+
+    await u.click(screen.getByRole('button', { name: 'Salvar Receita' }));
+    expect(await screen.findByRole('heading', { name: 'Molho do teste', level: 1 })).toBeInTheDocument();
+    const guardada = (await repos.receitas.listar()).find((r) => r.titulo === 'Molho do teste')!;
+    expect(guardada.componentes).toEqual([expect.objectContaining({ quantidade: 3, unidade: 'und', pesoDaUnidade: 150 })]);
+  });
+
+  it('unidade incompatível: o seletor só oferece as da mesma medida (e und, com o peso de 1 unidade), a regra recusa a gravação e a ficha e a edição mostram o erro da regra', async () => {
     const u = userEvent.setup();
     const repos = criarRepositoriosLocais(localStorage);
     const { chocolate, receita } = await receitaGuardada(repos);
@@ -137,7 +171,7 @@ describe('ADM: receitas novas (insumos e preparos prontos)', () => {
     const tela = renderizarApp(`/adm/receitas/${receita.id}/editar`, { repositorios: repos });
     await entrarNoAdm(u);
     const unidade = await screen.findByRole('combobox', { name: 'Unidade de Chocolate do teste' });
-    expect(within(unidade).getAllByRole('option').map((o) => o.textContent)).toEqual(['g', 'kg']);
+    expect(within(unidade).getAllByRole('option').map((o) => o.textContent)).toEqual(['g', 'kg', 'und']);
     expect(within(screen.getByRole('combobox', { name: 'Unidade de Ovo do teste' })).getAllByRole('option').map((o) => o.textContent)).toEqual(['und']);
     tela.unmount();
 
