@@ -60,6 +60,16 @@ async function selecionar(u: Usuario, ...numeros: string[]) {
   for (const n of numeros) await u.click(caixa(n));
 }
 
+/** Escolhe a opção de um filtro pelo nome (a opção mostra a contagem: "Confirmado (2)"). */
+async function escolher(u: Usuario, rotulo: string, nome: string) {
+  const seletor = screen.getByLabelText(rotulo);
+  const opcao = within(seletor)
+    .getAllByRole('option')
+    .find((o) => new RegExp(`^${nome} \\(\\d+\\)$`).test(o.textContent ?? ''));
+  if (!opcao) throw new Error(`Opção "${nome}" não encontrada em ${rotulo}.`);
+  await u.selectOptions(seletor, opcao as HTMLOptionElement);
+}
+
 describe('ADM: Todos os Pedidos, seleção', () => {
   it('cada pedido tem a caixa de seleção; "Selecionar Todos os Visíveis" marca e desmarca os da tela; a contagem acompanha', async () => {
     const { repos } = await preparar();
@@ -91,19 +101,19 @@ describe('ADM: Todos os Pedidos, seleção', () => {
   it('"Selecionar Todos os Visíveis" vale só para o que o filtro mostra; o que sai da tela sai da conta', async () => {
     const { repos } = await preparar();
     const u = await abrir(repos);
-    await u.selectOptions(screen.getByLabelText('Pagamento'), 'Confirmado');
+    await escolher(u, 'Pagamento', 'Confirmado');
     expect(numerosNaLista()).toEqual(['#5403', '#5402']);
     await u.click(todos());
     expect(screen.getByText('2 Selecionados')).toBeInTheDocument();
 
     // sem o filtro, os outros dois aparecem desmarcados
-    await u.selectOptions(screen.getByLabelText('Pagamento'), 'Todos os Pagamentos');
+    await escolher(u, 'Pagamento', 'Todos os Pagamentos');
     expect(screen.getByText('2 Selecionados')).toBeInTheDocument();
     expect(caixa('#5400')).not.toBeChecked();
     expect(caixa('#5403')).toBeChecked();
 
     // com outro filtro, os selecionados que saíram da tela não entram na conta nem no lote
-    await u.selectOptions(screen.getByLabelText('Entrega'), 'A Preparar');
+    await escolher(u, 'Entrega', 'A Preparar');
     expect(numerosNaLista()).toEqual(['#5401', '#5400']);
     expect(screen.getByText('Nenhum Selecionado')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Mudar Entrega' })).toBeDisabled();
@@ -254,14 +264,134 @@ describe('ADM: Todos os Pedidos, mudança em lote', () => {
     expect((await guardado(repos, caio)).situacaoDaEntrega).toBe('Em preparação');
   });
 
-  it('na Lixeira não há seleção nem ações em lote', async () => {
-    const { repos, ana } = await preparar();
-    await repos.pedidos.excluir(ana.id);
+});
+
+describe('ADM: Todos os Pedidos, ações em lote em todo Mostrar', () => {
+  const botoesDaBarra = () =>
+    within(screen.getByRole('group', { name: 'Ações em Lote' }))
+      .getAllByRole('button')
+      .map((b) => b.textContent);
+
+  it('em todo Mostrar e em toda opção de filtro com pedidos à vista há a seleção e as ações daquele Mostrar', async () => {
+    const { repos, bia, caio } = await preparar();
+    // Ana e Duda ativos, Bia cancelada, Caio na lixeira, Eva entregue
+    await repos.pedidos.cancelar(bia.id);
+    await repos.pedidos.excluir(caio.id);
+    const eva = await repos.pedidos.criar(novo('Eva'));
+    await repos.pedidos.salvar({ ...eva, situacaoDoPagamento: 'Confirmado', situacaoDaEntrega: 'Entregue' });
     const u = await abrir(repos);
-    await u.selectOptions(screen.getByLabelText('Mostrar'), 'Lixeira');
-    await screen.findByRole('button', { name: 'Restaurar' });
-    expect(screen.queryByRole('checkbox')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Mudar Pagamento' })).toBeNull();
+    const esperado = { Ativos: ['Mudar Pagamento', 'Mudar Entrega', 'Cancelar'], Cancelados: ['Reabrir', 'Mover para a Lixeira'], Lixeira: ['Restaurar', 'Apagar de Vez'] };
+    const filtros = [
+      ['Pagamento', ['Todos os Pagamentos', 'Aguardando Pagamento', 'Comprovante Enviado', 'Em Análise', 'Confirmado']],
+      ['Entrega', ['Todas as Situações da Entrega', 'A Preparar', 'Em Preparação', 'Pronto', 'Em Transporte', 'Entregue']],
+      ['Modalidade', ['Entrega e Retirada', 'Entrega', 'Retirada']],
+    ] as const;
+    let conferidas = 0;
+    for (const aba of ['Ativos', 'Cancelados', 'Lixeira'] as const) {
+      await u.selectOptions(screen.getByLabelText('Mostrar'), aba);
+      for (const [rotulo, nomes] of filtros) {
+        for (const nome of nomes) {
+          await escolher(u, rotulo, nome);
+          if (screen.queryByText(/^Nenhum Pedido|^A Lixeira Está Vazia/)) continue;
+          conferidas++;
+          expect(todos()).toBeInTheDocument();
+          expect(botoesDaBarra()).toEqual(esperado[aba]);
+          const listaDaVez = screen.getByRole('list', { name: aba === 'Lixeira' ? 'Pedidos na Lixeira' : 'Lista de Pedidos' });
+          for (const item of within(listaDaVez).getAllByRole('listitem')) expect(within(item).getByRole('checkbox')).toBeInTheDocument();
+        }
+        await escolher(u, rotulo, nomes[0]);
+      }
+    }
+    expect(conferidas).toBeGreaterThan(15);
+    // são muitas escolhas seguidas: com a suíte inteira rodando junto, passa do tempo padrão
+  }, 120_000);
+
+  it('Ativos: "Cancelar" em lote pergunta antes, aceita um motivo opcional, pula o já entregue com o motivo e mostra o resultado de cada um', async () => {
+    const { repos, ana, duda } = await preparar();
+    await repos.pedidos.salvar({ ...(await guardado(repos, duda)), situacaoDaEntrega: 'Entregue' });
+    const u = await abrir(repos);
+    await selecionar(u, '#5400', '#5403');
+    await u.click(screen.getByRole('button', { name: 'Cancelar os Selecionados' }));
+    let janela = await screen.findByRole('dialog', { name: 'Cancelar Pedidos' });
+    expect(within(janela).getByRole('status')).toHaveTextContent('1 Pedido Será Cancelado · 1 Não Será Alterado');
+    expect(linhaDaJanela(janela, '#5403')).toHaveTextContent('Não Será Alterado: O Pedido Já Foi Entregue.');
+    // voltar não cancela nada e mantém a seleção
+    await u.click(within(janela).getByRole('button', { name: 'Voltar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect((await guardado(repos, ana)).cancelamento).toBeUndefined();
+    expect(screen.getByText('2 Selecionados')).toBeInTheDocument();
+
+    await u.click(screen.getByRole('button', { name: 'Cancelar os Selecionados' }));
+    janela = await screen.findByRole('dialog', { name: 'Cancelar Pedidos' });
+    await u.type(within(janela).getByLabelText('Motivo (Opcional)'), 'Cliente Desistiu');
+    await u.click(within(janela).getByRole('button', { name: 'Cancelar Pedidos' }));
+    const resultado = await screen.findByRole('dialog', { name: 'Resultado' });
+    expect(linhaDaJanela(resultado, '#5400')).toHaveTextContent('Cancelado');
+    expect(linhaDaJanela(resultado, '#5403')).toHaveTextContent('Não Alterado: O Pedido Já Foi Entregue.');
+    expect((await guardado(repos, ana)).cancelamento).toMatchObject({ motivo: 'Cliente Desistiu', por: 'Administrador' });
+    expect((await guardado(repos, duda)).cancelamento).toBeUndefined();
+    await u.click(within(resultado).getByRole('button', { name: 'Concluir' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.getByText('Nenhum Selecionado')).toBeInTheDocument();
+    await waitFor(() => expect(numerosNaLista()).toEqual(['#5403', '#5402', '#5401']));
+  });
+
+  it('Cancelados: "Reabrir" e "Mover para a Lixeira" em lote', async () => {
+    const { repos, ana, bia, caio } = await preparar();
+    for (const p of [ana, bia, caio]) await repos.pedidos.cancelar(p.id);
+    const u = await abrir(repos, '/adm/pedidos?aba=cancelados');
+    await selecionar(u, '#5400', '#5401');
+    await u.click(screen.getByRole('button', { name: 'Reabrir os Selecionados' }));
+    let janela = await screen.findByRole('dialog', { name: 'Reabrir Pedidos' });
+    expect(within(janela).getByRole('status')).toHaveTextContent('2 Pedidos Serão Reabertos · 0 Não Serão Alterados');
+    await u.click(within(janela).getByRole('button', { name: 'Reabrir Pedidos' }));
+    let resultado = await screen.findByRole('dialog', { name: 'Resultado' });
+    expect(linhaDaJanela(resultado, '#5401')).toHaveTextContent('Reaberto');
+    await u.click(within(resultado).getByRole('button', { name: 'Concluir' }));
+    expect((await guardado(repos, ana)).cancelamento).toBeUndefined();
+    expect((await guardado(repos, bia)).cancelamento).toBeUndefined();
+
+    await waitFor(() => expect(numerosNaLista()).toEqual(['#5402']));
+    await u.click(todos());
+    await u.click(screen.getByRole('button', { name: 'Mover para a Lixeira os Selecionados' }));
+    janela = await screen.findByRole('dialog', { name: 'Mover para a Lixeira' });
+    await u.click(within(janela).getByRole('button', { name: 'Mover para a Lixeira' }));
+    resultado = await screen.findByRole('dialog', { name: 'Resultado' });
+    expect(linhaDaJanela(resultado, '#5402')).toHaveTextContent('Movido para a Lixeira');
+    expect((await guardado(repos, caio)).excluidoEm).toEqual(expect.any(String));
+  });
+
+  it('Lixeira: seleção com "Selecionar Todos os Visíveis"; "Restaurar" em lote; "Apagar de Vez" em lote pergunta antes', async () => {
+    const { repos, ana, bia, caio } = await preparar();
+    for (const p of [ana, bia, caio]) await repos.pedidos.excluir(p.id);
+    const { u } = await abrirNoAdm('/adm/pedidos?aba=lixeira', repos);
+    await screen.findByRole('list', { name: 'Pedidos na Lixeira' });
+    await selecionar(u, '#5400');
+    expect(todos()).toBePartiallyChecked();
+    await u.click(screen.getByRole('button', { name: 'Restaurar os Selecionados' }));
+    let janela = await screen.findByRole('dialog', { name: 'Restaurar' });
+    await u.click(within(janela).getByRole('button', { name: 'Restaurar Pedidos' }));
+    const resultado = await screen.findByRole('dialog', { name: 'Resultado' });
+    expect(linhaDaJanela(resultado, '#5400')).toHaveTextContent('Restaurado');
+    await u.click(within(resultado).getByRole('button', { name: 'Concluir' }));
+    expect((await guardado(repos, ana)).excluidoEm).toBeUndefined();
+
+    await waitFor(() => expect(screen.queryByRole('checkbox', { name: 'Selecionar Pedido #5400' })).toBeNull());
+    await u.click(todos());
+    expect(screen.getByText('2 Selecionados')).toBeInTheDocument();
+    await u.click(screen.getByRole('button', { name: 'Apagar de Vez os Selecionados' }));
+    janela = await screen.findByRole('dialog', { name: 'Apagar de Vez' });
+    expect(janela).toHaveTextContent('Não Dá para Desfazer.');
+    await u.click(within(janela).getByRole('button', { name: 'Voltar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(await repos.pedidos.obter(bia.id)).toBeDefined();
+
+    await u.click(screen.getByRole('button', { name: 'Apagar de Vez os Selecionados' }));
+    janela = await screen.findByRole('dialog', { name: 'Apagar de Vez' });
+    await u.click(within(janela).getByRole('button', { name: 'Apagar de Vez' }));
+    expect(linhaDaJanela(await screen.findByRole('dialog', { name: 'Resultado' }), '#5402')).toHaveTextContent('Apagado');
+    expect(await repos.pedidos.obter(bia.id)).toBeUndefined();
+    expect(await repos.pedidos.obter(caio.id)).toBeUndefined();
   });
 });
 
@@ -277,10 +407,30 @@ describe('ADM: Todos os Pedidos, filtros em lista', () => {
       expect(campo).toHaveClass('appearance-none', 'h-11'); // o visual do Seletor
       expect(campo).toHaveValue('');
     }
-    expect(opcoes('Pagamento')).toEqual(['Todos os Pagamentos', 'Aguardando Pagamento', 'Comprovante Enviado', 'Em Análise', 'Confirmado']);
-    expect(opcoes('Entrega')).toEqual(['Todas as Situações da Entrega', 'A Preparar', 'Em Preparação', 'Pronto', 'Em Transporte', 'Entregue']);
-    expect(opcoes('Modalidade')).toEqual(['Entrega e Retirada', 'Entrega', 'Retirada']);
+    // todas as opções, sempre, cada uma com quantos pedidos traria
+    expect(opcoes('Pagamento')).toEqual(['Todos os Pagamentos (4)', 'Aguardando Pagamento (1)', 'Comprovante Enviado (1)', 'Em Análise (0)', 'Confirmado (2)']);
+    expect(opcoes('Entrega')).toEqual(['Todas as Situações da Entrega (4)', 'A Preparar (2)', 'Em Preparação (1)', 'Pronto (1)', 'Em Transporte (0)', 'Entregue (0)']);
+    expect(opcoes('Modalidade')).toEqual(['Entrega e Retirada (4)', 'Entrega (3)', 'Retirada (1)']);
     expect(within(filtros).queryByRole('textbox')).toBeNull();
+  });
+
+  it('a contagem de cada opção acompanha os outros filtros e o Mostrar', async () => {
+    const { repos, caio } = await preparar();
+    await repos.pedidos.cancelar(caio.id);
+    const u = await abrir(repos);
+    const filtros = screen.getByRole('group', { name: 'Filtros' });
+    const opcoes = (rotulo: string) => within(within(filtros).getByLabelText(rotulo)).getAllByRole('option').map((o) => o.textContent);
+    expect(opcoes('Pagamento')).toEqual(['Todos os Pagamentos (3)', 'Aguardando Pagamento (1)', 'Comprovante Enviado (1)', 'Em Análise (0)', 'Confirmado (1)']);
+    await escolher(u, 'Modalidade', 'Entrega');
+    expect(opcoes('Pagamento')).toEqual(['Todos os Pagamentos (2)', 'Aguardando Pagamento (0)', 'Comprovante Enviado (1)', 'Em Análise (0)', 'Confirmado (1)']);
+    // a opção escolhida não some, mesmo com zero
+    await escolher(u, 'Pagamento', 'Aguardando Pagamento');
+    expect(screen.getByText('Nenhum Pedido com Estes Filtros.')).toBeInTheDocument();
+    expect(opcoes('Modalidade')).toEqual(['Entrega e Retirada (1)', 'Entrega (0)', 'Retirada (1)']);
+    await escolher(u, 'Pagamento', 'Todos os Pagamentos');
+    await escolher(u, 'Modalidade', 'Entrega e Retirada');
+    await u.selectOptions(screen.getByLabelText('Mostrar'), 'Cancelados');
+    expect(opcoes('Entrega')).toEqual(['Todas as Situações da Entrega (1)', 'A Preparar (0)', 'Em Preparação (1)', 'Pronto (0)', 'Em Transporte (0)', 'Entregue (0)']);
   });
 
   it('cada filtro mostra só os pedidos dele; juntos, valem os dois', async () => {
@@ -288,25 +438,25 @@ describe('ADM: Todos os Pedidos, filtros em lista', () => {
     const u = await abrir(repos);
     expect(numerosNaLista()).toEqual(['#5403', '#5402', '#5401', '#5400']);
 
-    await u.selectOptions(screen.getByLabelText('Pagamento'), 'Aguardando Pagamento');
+    await escolher(u, 'Pagamento', 'Aguardando Pagamento');
     expect(numerosNaLista()).toEqual(['#5401']);
-    await u.selectOptions(screen.getByLabelText('Pagamento'), 'Todos os Pagamentos');
+    await escolher(u, 'Pagamento', 'Todos os Pagamentos');
 
-    await u.selectOptions(screen.getByLabelText('Entrega'), 'A Preparar');
+    await escolher(u, 'Entrega', 'A Preparar');
     expect(numerosNaLista()).toEqual(['#5401', '#5400']);
-    await u.selectOptions(screen.getByLabelText('Modalidade'), 'Retirada');
+    await escolher(u, 'Modalidade', 'Retirada');
     expect(numerosNaLista()).toEqual(['#5401']);
-    await u.selectOptions(screen.getByLabelText('Modalidade'), 'Entrega');
+    await escolher(u, 'Modalidade', 'Entrega');
     expect(numerosNaLista()).toEqual(['#5400']);
 
-    await u.selectOptions(screen.getByLabelText('Entrega'), 'Entregue');
+    await escolher(u, 'Entrega', 'Entregue');
     expect(screen.getByText('Nenhum Pedido com Estes Filtros.')).toBeInTheDocument();
-    await u.selectOptions(screen.getByLabelText('Entrega'), 'Todas as Situações da Entrega');
-    await u.selectOptions(screen.getByLabelText('Modalidade'), 'Entrega e Retirada');
+    await escolher(u, 'Entrega', 'Todas as Situações da Entrega');
+    await escolher(u, 'Modalidade', 'Entrega e Retirada');
 
-    await u.selectOptions(screen.getByLabelText('Pagamento'), 'Confirmado');
+    await escolher(u, 'Pagamento', 'Confirmado');
     expect(numerosNaLista()).toEqual(['#5403', '#5402']);
-    await u.selectOptions(screen.getByLabelText('Entrega'), 'Pronto');
+    await escolher(u, 'Entrega', 'Pronto');
     expect(numerosNaLista()).toEqual(['#5403']);
   });
 
@@ -328,9 +478,9 @@ describe('ADM: Todos os Pedidos, filtros em lista', () => {
     const repos = criarRepositoriosLocais(localStorage);
     await repos.pedidos.criar(novo('Zé', { entrega: undefined }));
     const u = await abrir(repos);
-    await u.selectOptions(screen.getByLabelText('Modalidade'), 'Entrega');
+    await escolher(u, 'Modalidade', 'Entrega');
     expect(numerosNaLista()).toEqual(['#5400']);
-    await u.selectOptions(screen.getByLabelText('Modalidade'), 'Retirada');
+    await escolher(u, 'Modalidade', 'Retirada');
     expect(screen.getByText('Nenhum Pedido com Estes Filtros.')).toBeInTheDocument();
   });
 });

@@ -9,7 +9,7 @@ import { LinhasDoEndereco } from '@/componentes/recebimento-do-pedido';
 import { Voltar } from '@/componentes/voltar';
 import { nomeDoVeiculo } from '@/adm/escolher-veiculo';
 import { useConfiguracao, useVeiculos } from '@/dados/consultas';
-import { useUsuarios } from '@/dados/consultas-entregas';
+import { useEntregadores } from '@/dados/consultas-entregas';
 import { useRepositorios } from '@/dados/contexto';
 import { rotuloDaEntrega } from '@/dominio/agenda';
 import { rotuloDaAtribuicao } from '@/dominio/atribuicao';
@@ -37,7 +37,7 @@ export function Comanda() {
   const pedido = useQuery({ queryKey: ['pedido', id], queryFn: async () => (await pedidos.obter(id)) ?? null });
   const configuracao = useConfiguracao();
   const veiculos = useVeiculos();
-  const equipe = useUsuarios();
+  const entregadores = useEntregadores();
 
   if (pedido.isLoading) return <Carregando />;
   const p = pedido.data;
@@ -45,7 +45,7 @@ export function Comanda() {
 
   // As observações não aparecem mais (decisão da dona); o campo fica no pedido só pelos dados antigos.
   // Com a entrega atribuída, "Quem Leva" já diz o veículo; o pedido de antes (só com veículo) continua como era.
-  const quemLeva = rotuloDaAtribuicao(p, veiculos.data, equipe.data);
+  const quemLeva = rotuloDaAtribuicao(p, veiculos.data, entregadores.data);
   const veiculo = quemLeva ? null : nomeDoVeiculo(p.veiculoId, veiculos.data);
   const e = p.endereco;
   const retirada = p.entrega?.tipo === 'retirada';

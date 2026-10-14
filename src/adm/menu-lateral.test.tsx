@@ -107,7 +107,7 @@ describe('ADM: menu lateral', () => {
     expect(await screen.findByLabelText('Mostrar')).toHaveValue('Lixeira');
     expect(menu().queryByRole('link', { name: /Lixeira/ })).toBeNull();
     expect(menu().getByRole('link', { name: 'Todos os Pedidos' })).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByRole('button', { name: /Restaurar/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Restaurar' })).toBeInTheDocument();
     await u.selectOptions(screen.getByLabelText('Mostrar'), 'Ativos');
     expect(menu().getByRole('link', { name: 'Todos os Pedidos' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByLabelText('Mostrar')).toHaveValue('Ativos');

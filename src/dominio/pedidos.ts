@@ -1,5 +1,5 @@
 import type { EntregaDoPedido } from './agenda';
-import type { AtribuicaoDaEntrega, EntregaConfirmada } from './atribuicao';
+import type { AtribuicaoGuardada, EntregaConfirmada } from './atribuicao';
 import type { DadosPessoais, Endereco } from './contas';
 import { arredondar } from './dinheiro';
 import type { FormaDePagamentoId } from './pagamentos';
@@ -59,7 +59,7 @@ export interface Pedido {
   /** Veículo que leva o pedido (escolhido ao ir para "Em transporte"); pode apontar para um veículo já removido. */
   veiculoId?: string;
   /** Quem leva a entrega (modalidade e dados dela); pedidos antigos não têm e mostram só o veículo. */
-  atribuicao?: AtribuicaoDaEntrega;
+  atribuicao?: AtribuicaoGuardada;
   /** Quando e por quem o entregador marcou o pedido como entregue. */
   entregaConfirmada?: EntregaConfirmada;
   /** O pedido foi cancelado pelo administrador (campo à parte: as situações ficam como estavam). Sem o campo, não está cancelado. */

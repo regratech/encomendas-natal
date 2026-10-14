@@ -1,5 +1,5 @@
 /**
- * A parte dos repositórios que cuida dos usuários (as contas de acesso da equipe), da atribuição das entregas e do acesso do entregador (etapa 2). Fica
+ * A parte dos repositórios que cuida dos usuários (as contas de acesso da equipe), do cadastro dos entregadores, da atribuição das entregas e do acesso do entregador (etapa 2). Fica
  * num arquivo próprio e é montada dentro de `criarRepositoriosLocais`, por isso roda no servidor como o resto.
  *
  * As regras do entregador valem AQUI, não só na tela: os métodos de `entregador` recebem o id da conta de quem está
@@ -20,6 +20,18 @@ import {
   type NovaAtribuicao,
   type PainelDoEntregador,
 } from '@/dominio/atribuicao';
+import {
+  ehTipoDeVeiculo,
+  entregadoresLidos,
+  errosDoEntregador,
+  MAXIMO_DAS_OBSERVACOES_DO_ENTREGADOR,
+  mensagensDosErros,
+  telefonesPreenchidos,
+  temErros,
+  type DadosDoEntregador,
+  type Entregador,
+  type EntregadorNaTela,
+} from '@/dominio/entregadores';
 import { ErroDeAcesso } from '@/dominio/erros';
 import {
   errosDaConta,
@@ -57,6 +69,17 @@ export interface RepositoriosDeEntregas {
     entrar(login: string, senha: string): Promise<ContaDaEquipe>;
   };
   /**
+   * O cadastro dos entregadores (Entregas › Entregadores), com todos os dados de cada um. `listar` traz também as contas
+   * de entregador de antes do cadastro (o id é o da conta) e o login de quem tem acesso, nunca a senha. `salvar`
+   * cadastra (sem `id`) ou edita, e cria ou atualiza o acesso à tela do entregador (a conta da equipe com o perfil
+   * Entregador): o login preenchido dá o acesso (a senha é obrigatória na primeira vez); o nome, o primeiro telefone e o
+   * ativo do cadastro valem também para a conta. Ninguém é apagado: desativado, sai da lista de atribuir e não entra.
+   */
+  entregadores: {
+    listar(): Promise<EntregadorNaTela[]>;
+    salvar(dados: DadosDoEntregador): Promise<EntregadorNaTela>;
+  };
+  /**
    * O acesso do entregador. `contaId` é a conta de quem está agindo: precisa existir, estar ativa e ter o perfil
    * Entregador. `painel` devolve só as entregas atribuídas a ela que estão Em Transporte (as atribuídas que ainda não
    * saíram não aparecem) e as que ela já entregou, só com o necessário para entregar (sem valores nem pagamento).
@@ -83,6 +106,7 @@ export type AtribuirEntrega = (pedidoId: string, nova: NovaAtribuicao) => Promis
 
 export const CHAVE_DA_EQUIPE = 'encomendas:equipe';
 export const CHAVE_DO_CONTATO_DO_BUFFET = 'encomendas:contato-do-buffet';
+export const CHAVE_DOS_ENTREGADORES = 'encomendas:entregadores';
 
 export const MENSAGEM_AINDA_NAO_PODE_ENTREGAR = 'Este Pedido Ainda Não Pode Ser Marcado como Entregue. Fale com o Responsável pelo Buffet.';
 export const MENSAGEM_JA_ENTREGUE = 'Este Pedido Já Foi Marcado como Entregue.';
@@ -102,8 +126,9 @@ interface Base {
 const texto = (v: unknown) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '');
 const telefoneValido = (v: string) => [10, 11].includes(v.replace(/\D/g, '').length);
 
-/** O pedido está atribuído a esta conta de entregador? */
-const ehDoEntregador = (p: Pedido, contaId: string) => !p.excluidoEm && !p.cancelamento && p.atribuicao?.modalidade === 'entregador' && p.atribuicao.entregadorId === contaId;
+/** O pedido está atribuído a este entregador? `ids`: o id da conta e os dos cadastros ligados a ela. */
+const ehDoEntregador = (p: Pedido, ids: ReadonlySet<string>) =>
+  !p.excluidoEm && !p.cancelamento && p.atribuicao?.modalidade === 'entregador' && !!p.atribuicao.entregadorId && ids.has(p.atribuicao.entregadorId);
 
 /** O pedido como o entregador recebe: nada de valores, pagamento, comprovante ou e-mail do cliente. */
 function paraOEntregador(p: Pedido): EntregaDoEntregador {
@@ -129,6 +154,12 @@ export function criarRepositoriosDeEntregas(base: Base): RepositoriosDeEntregas 
   // o contato guardado antes, com um telefone só, vira a lista de um telefone
   const contato = () => contatoDoBuffetLido(ler<unknown>(CHAVE_DO_CONTATO_DO_BUFFET, () => null));
 
+  const guardados = () => ler<Entregador[]>(CHAVE_DOS_ENTREGADORES, () => []);
+  /** Os entregadores do cadastro e as contas de entregador de antes dele. */
+  const entregadores = () => entregadoresLidos(guardados(), equipe().map(semSenha));
+  /** O id da conta e os dos cadastros ligados a ela: as entregas atribuídas a qualquer um são desta pessoa. */
+  const idsDaPessoa = (contaId: string) => new Set([contaId, ...entregadores().filter((e) => e.contaId === contaId).map((e) => e.id)]);
+
   /** A conta de quem está agindo: existe, está ativa e é de entregador. Senão, nada feito. */
   function exigirEntregador(contaId: unknown): ContaGuardada {
     const membro = typeof contaId === 'string' ? equipe().find((m) => m.id === contaId) : undefined;
@@ -141,9 +172,10 @@ export function criarRepositoriosDeEntregas(base: Base): RepositoriosDeEntregas 
   /** A atribuição conferida e limpa, pronta para o pedido. */
   function atribuicaoConferida(nova: NonNullable<NovaAtribuicao>): AtribuicaoDaEntrega {
     if (nova.modalidade === 'entregador') {
-      const quem = equipe().find((m) => m.id === nova.entregadorId);
-      if (!quem || quem.perfil !== 'entregador' || !quem.ativo) throw new ErroDeAcesso('Escolha um Entregador Ativo.');
-      return { modalidade: 'entregador', entregadorId: quem.id };
+      const quem = entregadores().find((e) => e.id === nova.entregadorId);
+      if (!quem || !quem.ativo) throw new ErroDeAcesso('Escolha um Entregador Ativo.');
+      if (nova.tipoDeVeiculo !== undefined && !ehTipoDeVeiculo(nova.tipoDeVeiculo)) throw new ErroDeAcesso('Escolha Moto ou Carro.');
+      return { modalidade: 'entregador', entregadorId: quem.id, ...(nova.tipoDeVeiculo && { tipoDeVeiculo: nova.tipoDeVeiculo }) };
     }
     if (nova.modalidade === 'aplicativo') {
       const aplicativo = texto(nova.aplicativo).slice(0, 40);
@@ -153,40 +185,79 @@ export function criarRepositoriosDeEntregas(base: Base): RepositoriosDeEntregas 
       const observacoes = texto(nova.observacoes).slice(0, MAXIMO_DAS_OBSERVACOES_DA_ENTREGA).trim();
       return { modalidade: 'aplicativo', aplicativo: daLista ?? aplicativo, ...(observacoes && { observacoes }) };
     }
-    if (nova.modalidade === 'carro' || nova.modalidade === 'moto') return { modalidade: nova.modalidade };
     throw new ErroDeAcesso('Atribuição Inválida.');
   }
 
+  /** Cria ou edita a conta da equipe (a mesma regra para Acessos da Equipe e para o acesso do entregador). */
+  async function salvarConta(dados: DadosDaConta): Promise<ContaDaEquipe> {
+    const d = dados ?? ({} as DadosDaConta);
+    const erros = Object.values(errosDaConta(d, equipe()));
+    if (erros.length) throw new ErroDeAcesso(erros.join(' '));
+    const resumo = d.senha ? await resumoDaSenha(d.senha) : undefined;
+    const todos = equipe(); // lido depois do await, para não perder conta criada no intervalo
+    const atual = d.id === undefined ? undefined : todos.find((m) => m.id === d.id);
+    if (d.id !== undefined && !atual) throw new ErroDeAcesso(MENSAGEM_MEMBRO_NAO_ENCONTRADO);
+    const login = normalizarLogin(d.login);
+    if (todos.some((m) => m.id !== atual?.id && m.login === login)) throw new ErroDeAcesso('Já Existe um Usuário com Esse E-mail ou Nome de Usuário.');
+    const salvo: ContaGuardada = {
+      id: atual?.id ?? globalThis.crypto.randomUUID(),
+      nome: texto(d.nome),
+      contato: d.contato.trim(),
+      login,
+      perfil: d.perfil,
+      ativo: typeof d.ativo === 'boolean' ? d.ativo : (atual?.ativo ?? true),
+      criadoEm: atual?.criadoEm ?? new Date().toISOString(),
+      resumoDaSenha: resumo ?? atual!.resumoDaSenha,
+    };
+    gravar(CHAVE_DA_EQUIPE, atual ? todos.map((m) => (m.id === salvo.id ? salvo : m)) : [...todos, salvo]);
+    return semSenha(salvo);
+  }
+
   return {
+    entregadores: {
+      listar: async () => entregadores(),
+      salvar: async (dados) => {
+        const d = (dados ?? {}) as DadosDoEntregador;
+        const atual = d.id === undefined ? undefined : entregadores().find((e) => e.id === d.id);
+        if (d.id !== undefined && !atual) throw new ErroDeAcesso('Entregador Não Encontrado.');
+        const erros = errosDoEntregador(d, equipe(), atual?.contaId);
+        if (temErros(erros)) throw new ErroDeAcesso(mensagensDosErros(erros).join(' '));
+        const telefones = telefonesPreenchidos(d.telefones);
+        const ativo = typeof d.ativo === 'boolean' ? d.ativo : (atual?.ativo ?? true);
+        const nome = texto(d.nome);
+        // o acesso: a conta da equipe com o perfil Entregador, criada ou atualizada com os dados do cadastro
+        const login = texto(d.login);
+        const conta = login
+          ? await salvarConta({ ...(atual?.contaId && { id: atual.contaId }), nome, contato: telefones[0], login, perfil: 'entregador', ...(d.senha && { senha: d.senha }), ativo })
+          : undefined;
+        const observacoes = texto(d.observacoes).slice(0, MAXIMO_DAS_OBSERVACOES_DO_ENTREGADOR);
+        const salvo: Entregador = {
+          id: atual?.id ?? globalThis.crypto.randomUUID(),
+          nome,
+          telefones,
+          ...(ehTipoDeVeiculo(d.tipoDeVeiculo) && { tipoDeVeiculo: d.tipoDeVeiculo }),
+          vinculo: d.vinculo,
+          ...(observacoes && { observacoes }),
+          ativo,
+          ...(conta && { contaId: conta.id }),
+          criadoEm: atual?.criadoEm ?? new Date().toISOString(),
+        };
+        // lido de novo depois do await; as contas de antes do cadastro passam a ser guardadas aqui também (a conta que
+        // acabou de ser criada para este cadastro não vira outro entregador)
+        const todos = entregadores()
+          .filter((e) => e.id === salvo.id || !salvo.contaId || e.contaId !== salvo.contaId)
+          .map(({ login: _login, ...e }) => e);
+        gravar(CHAVE_DOS_ENTREGADORES, todos.some((e) => e.id === salvo.id) ? todos.map((e) => (e.id === salvo.id ? salvo : e)) : [...todos, salvo]);
+        return entregadores().find((e) => e.id === salvo.id)!;
+      },
+    },
     usuarios: {
       listar: async () => equipe().map(semSenha),
       obter: async (id) => {
         const membro = equipe().find((m) => m.id === id);
         return membro && semSenha(membro);
       },
-      salvar: async (dados) => {
-        const d = dados ?? ({} as DadosDaConta);
-        const erros = Object.values(errosDaConta(d, equipe()));
-        if (erros.length) throw new ErroDeAcesso(erros.join(' '));
-        const resumo = d.senha ? await resumoDaSenha(d.senha) : undefined;
-        const todos = equipe(); // lido depois do await, para não perder conta criada no intervalo
-        const atual = d.id === undefined ? undefined : todos.find((m) => m.id === d.id);
-        if (d.id !== undefined && !atual) throw new ErroDeAcesso(MENSAGEM_MEMBRO_NAO_ENCONTRADO);
-        const login = normalizarLogin(d.login);
-        if (todos.some((m) => m.id !== atual?.id && m.login === login)) throw new ErroDeAcesso('Já Existe um Usuário com Esse E-mail ou Nome de Usuário.');
-        const salvo: ContaGuardada = {
-          id: atual?.id ?? globalThis.crypto.randomUUID(),
-          nome: texto(d.nome),
-          contato: d.contato.trim(),
-          login,
-          perfil: d.perfil,
-          ativo: typeof d.ativo === 'boolean' ? d.ativo : (atual?.ativo ?? true),
-          criadoEm: atual?.criadoEm ?? new Date().toISOString(),
-          resumoDaSenha: resumo ?? atual!.resumoDaSenha,
-        };
-        gravar(CHAVE_DA_EQUIPE, atual ? todos.map((m) => (m.id === salvo.id ? salvo : m)) : [...todos, salvo]);
-        return semSenha(salvo);
-      },
+      salvar: salvarConta,
       entrar: async (login, senha) => {
         const resumo = await resumoDaSenha(typeof senha === 'string' ? senha : '');
         const membro = equipe().find((m) => m.login === normalizarLogin(typeof login === 'string' ? login : '') && m.resumoDaSenha === resumo);
@@ -198,7 +269,8 @@ export function criarRepositoriosDeEntregas(base: Base): RepositoriosDeEntregas 
     entregador: {
       painel: async (contaId) => {
         const membro = exigirEntregador(contaId);
-        const dele = base.pedidos().filter((p) => ehDoEntregador(p, membro.id));
+        const ids = idsDaPessoa(membro.id);
+        const dele = base.pedidos().filter((p) => ehDoEntregador(p, ids));
         // só o que já saiu para entrega: o pedido atribuído que ainda está na cozinha não aparece
         const aFazer = dele.filter((p) => p.situacaoDaEntrega === 'Em transporte').sort((a, b) => a.numero - b.numero);
         const feitas = dele
@@ -210,7 +282,7 @@ export function criarRepositoriosDeEntregas(base: Base): RepositoriosDeEntregas 
         const membro = exigirEntregador(contaId);
         const pedido = base.pedidos().find((p) => p.id === pedidoId);
         // pedido que não existe, na lixeira ou de outra pessoa: a mesma recusa (não conta o que existe)
-        if (!pedido || !ehDoEntregador(pedido, membro.id)) throw new ErroDeAcesso(MENSAGEM_ENTREGA_DE_OUTRO);
+        if (!pedido || !ehDoEntregador(pedido, idsDaPessoa(membro.id))) throw new ErroDeAcesso(MENSAGEM_ENTREGA_DE_OUTRO);
         if (pedido.situacaoDaEntrega === 'Entregue') throw new ErroDeAcesso(MENSAGEM_JA_ENTREGUE);
         if (pedido.situacaoDaEntrega !== 'Em transporte') throw new ErroDeAcesso(MENSAGEM_AINDA_NAO_PODE_ENTREGAR);
         const [resultado] = await base.mudarEmLote({ ids: [pedido.id], campo: 'situacaoDaEntrega', valor: 'Entregue' });
@@ -246,10 +318,14 @@ export function criarRepositoriosDeEntregas(base: Base): RepositoriosDeEntregas 
       if (nova) {
         const atribuicao = atribuicaoConferida(nova);
         novo = { ...sem, atribuicao };
-        // só o carro e a moto do buffet guardam veículo: `null` tira, sem o campo fica o que o pedido já tinha
-        if (atribuicao.modalidade === 'carro' || atribuicao.modalidade === 'moto') {
+        // só o Entregador Particular guarda veículo (do tipo escolhido): `null` tira, sem o campo fica o que o pedido já tinha
+        if (atribuicao.modalidade === 'entregador' && nova.modalidade === 'entregador') {
           const veiculoId = nova.veiculoId === undefined ? veiculoAtual : nova.veiculoId;
-          if (typeof nova.veiculoId === 'string' && !base.veiculos().some((v) => v.id === nova.veiculoId)) throw new ErroDeAcesso('Veículo Não Encontrado.');
+          if (typeof nova.veiculoId === 'string') {
+            const veiculo = base.veiculos().find((v) => v.id === nova.veiculoId);
+            if (!veiculo) throw new ErroDeAcesso('Veículo Não Encontrado.');
+            if (veiculo.tipo && veiculo.tipo !== atribuicao.tipoDeVeiculo) throw new ErroDeAcesso('O Veículo Não É do Tipo Escolhido.');
+          }
           if (veiculoId) novo = { ...novo, veiculoId };
         }
       }

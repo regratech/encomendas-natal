@@ -127,6 +127,22 @@ describe('ADM: Configurações', () => {
     expect(within(estado).getAllByRole('option')).toHaveLength(28);
   });
 
+  it('um índice curto das partes leva a cada uma; a parte escolhida fica marcada', async () => {
+    const { u } = await abrirConfiguracoes();
+    const indice = within(screen.getByRole('navigation', { name: 'Partes das Configurações' }));
+    const links = indice.getAllByRole('link');
+    expect(links.map((l) => l.textContent)).toEqual(['Pagamento', 'Endereço de Retirada', 'Contato do Responsável pelo Buffet', 'Acessos da Equipe', 'Identidade Visual']);
+    // cada link aponta para a própria parte
+    for (const link of links) {
+      const alvo = document.getElementById(link.getAttribute('href')!.slice(1));
+      expect(alvo).toBe(parte(link.textContent!));
+    }
+    expect(links[0]).toHaveAttribute('aria-current', 'true');
+    await u.click(indice.getByRole('link', { name: 'Identidade Visual' }));
+    expect(indice.getByRole('link', { name: 'Identidade Visual' })).toHaveAttribute('aria-current', 'true');
+    expect(indice.getByRole('link', { name: 'Pagamento' })).not.toHaveAttribute('aria-current');
+  });
+
   it('salvar uma parte não mexe na outra: o Salvar do pagamento não grava o endereço que ainda está sendo digitado', async () => {
     const { u, repos } = await abrirConfiguracoes();
     await u.type(screen.getByLabelText('Endereço'), 'Rua Nova');

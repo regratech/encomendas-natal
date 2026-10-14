@@ -234,7 +234,7 @@ describe('ADM: acesso, painel e pedidos', () => {
     expect(within(mostrar).getAllByRole('option').map((o) => o.textContent)).toEqual(['Ativos (3)', 'Cancelados (0)', 'Lixeira (0)']);
     for (const n of [pedido.numero, pago.numero, indo.numero]) expect(linha(n)).toBeInTheDocument();
 
-    await u.selectOptions(screen.getByLabelText('Pagamento'), 'Comprovante Enviado');
+    await u.selectOptions(screen.getByLabelText('Pagamento'), 'Comprovante enviado');
     expect(linha(pedido.numero)).toBeInTheDocument();
     expect(linha(pago.numero)).not.toBeInTheDocument();
 
@@ -242,15 +242,15 @@ describe('ADM: acesso, painel e pedidos', () => {
     expect(linha(pago.numero)).toBeInTheDocument();
     expect(linha(pedido.numero)).not.toBeInTheDocument();
 
-    await u.selectOptions(screen.getByLabelText('Entrega'), 'Em Transporte');
+    await u.selectOptions(screen.getByLabelText('Entrega'), 'Em transporte');
     expect(linha(indo.numero)).toBeInTheDocument();
     expect(linha(pago.numero)).not.toBeInTheDocument();
 
     await u.selectOptions(screen.getByLabelText('Entrega'), 'Entregue');
     expect(screen.getByText('Nenhum Pedido com Estes Filtros.')).toBeInTheDocument();
 
-    await u.selectOptions(screen.getByLabelText('Pagamento'), 'Todos os Pagamentos');
-    await u.selectOptions(screen.getByLabelText('Entrega'), 'Todas as Situações da Entrega');
+    await u.selectOptions(screen.getByLabelText('Pagamento'), '');
+    await u.selectOptions(screen.getByLabelText('Entrega'), '');
     await u.selectOptions(mostrar, 'Cancelados');
     expect(screen.getByText('Nenhum Pedido Cancelado.')).toBeInTheDocument();
   });

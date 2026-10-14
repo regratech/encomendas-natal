@@ -3,6 +3,7 @@ import { useId, useState, type ChangeEvent, type FormEvent, type ReactNode } fro
 import { Campo } from '@/componentes/campo';
 import { Alerta } from '@/componentes/pagina';
 import { Button, buttonVariants } from '@/componentes/ui/button';
+import { CaixaDeSelecao } from '@/componentes/ui/caixa-de-selecao';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/componentes/ui/dialog';
 import { useFornecedores } from '@/dados/consultas';
 import { CATEGORIAS, TAMANHO_MAXIMO_DA_IMAGEM, TIPOS_DA_IMAGEM, type Embalagem, type Produto } from '@/dominio/produtos';
@@ -178,10 +179,7 @@ export function FormularioEmbalagem({ inicial, produtos, aoSalvar, aoCancelar, e
               <fieldset key={g.categoria} className="grid gap-1">
                 <legend className="mb-1 text-[12px] font-semibold text-muted-foreground">{g.categoria}</legend>
                 {g.itens.map((p) => (
-                  <label key={p.id} className="flex cursor-pointer items-start gap-2 text-[13px] leading-snug">
-                    <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-primary" checked={marcados.has(p.id)} onChange={() => alternar(p.id)} />
-                    {p.nome}
-                  </label>
+                  <CaixaDeSelecao key={p.id} rotulo={p.nome} classeDoContorno="text-[13px]" checked={marcados.has(p.id)} onChange={() => alternar(p.id)} />
                 ))}
               </fieldset>
             ))}
