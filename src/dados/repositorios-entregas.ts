@@ -10,7 +10,9 @@
 import { resumoDaSenha } from '@/autenticacao/senha';
 import {
   APLICATIVOS_DE_ENTREGA,
+  contatoDoBuffetLido,
   MAXIMO_DAS_OBSERVACOES_DA_ENTREGA,
+  MAXIMO_DE_TELEFONES_DO_BUFFET,
   MENSAGEM_ENTREGA_DE_OUTRO,
   type AtribuicaoDaEntrega,
   type ContatoDoBuffet,
@@ -65,7 +67,10 @@ export interface RepositoriosDeEntregas {
     painel(contaId: string): Promise<PainelDoEntregador>;
     marcarComoEntregue(contaId: string, pedidoId: string): Promise<EntregaDoEntregador>;
   };
-  /** O contato do responsável pelo buffet (Configurações); `null` = não configurado. Nome e telefone vazios apagam. */
+  /**
+   * O contato do responsável pelo buffet (Configurações); `null` = não configurado. Nome e telefones vazios apagam;
+   * preenchido, precisa do nome e de pelo menos um telefone com DDD (o primeiro é o principal; a ordem fica).
+   */
   contatoDoBuffet: { obter(): Promise<ContatoDoBuffet | null>; salvar(c: ContatoDoBuffet | null): Promise<void> };
 }
 
@@ -121,7 +126,8 @@ function paraOEntregador(p: Pedido): EntregaDoEntregador {
 export function criarRepositoriosDeEntregas(base: Base): RepositoriosDeEntregas & { atribuirEntrega: AtribuirEntrega } {
   const { ler, gravar } = base;
   const equipe = () => ler<ContaGuardada[]>(CHAVE_DA_EQUIPE, () => []);
-  const contato = () => ler<ContatoDoBuffet | null>(CHAVE_DO_CONTATO_DO_BUFFET, () => null);
+  // o contato guardado antes, com um telefone só, vira a lista de um telefone
+  const contato = () => contatoDoBuffetLido(ler<unknown>(CHAVE_DO_CONTATO_DO_BUFFET, () => null));
 
   /** A conta de quem está agindo: existe, está ativa e é de entregador. Senão, nada feito. */
   function exigirEntregador(contaId: unknown): ContaGuardada {
@@ -219,11 +225,14 @@ export function criarRepositoriosDeEntregas(base: Base): RepositoriosDeEntregas 
       obter: async () => contato(),
       salvar: async (c) => {
         const nome = texto(c?.nome);
-        const telefone = texto(c?.telefone);
-        if (!nome && !telefone) return gravar(CHAVE_DO_CONTATO_DO_BUFFET, null);
+        const lista: unknown[] = Array.isArray(c?.telefones) ? c.telefones : [];
+        const telefones = lista.map(texto).filter(Boolean);
+        if (!nome && !telefones.length) return gravar(CHAVE_DO_CONTATO_DO_BUFFET, null);
         if (!nome) throw new ErroDeAcesso('Informe o Nome do Responsável.');
-        if (!telefoneValido(telefone)) throw new ErroDeAcesso('Telefone com DDD.');
-        gravar(CHAVE_DO_CONTATO_DO_BUFFET, { nome, telefone });
+        if (!telefones.length) throw new ErroDeAcesso('Informe pelo Menos um Telefone com DDD.');
+        if (telefones.length > MAXIMO_DE_TELEFONES_DO_BUFFET) throw new ErroDeAcesso(`No Máximo ${MAXIMO_DE_TELEFONES_DO_BUFFET} Telefones.`);
+        if (!telefones.every(telefoneValido)) throw new ErroDeAcesso('Telefone com DDD.');
+        gravar(CHAVE_DO_CONTATO_DO_BUFFET, { nome, telefones });
       },
     },
     atribuirEntrega: async (pedidoId, nova) => {

@@ -89,7 +89,7 @@ describe('tela do entregador', () => {
   it('tocar no cartão abre a comanda do entregador: tudo para entregar e nenhum valor; "Voltar" volta aos cartões', async () => {
     const u = userEvent.setup();
     const { repos } = await preparar();
-    await repos.contatoDoBuffet.salvar({ nome: 'Regina', telefone: '(11) 95555-4444' });
+    await repos.contatoDoBuffet.salvar({ nome: 'Regina', telefones: ['(11) 95555-4444'] });
     renderizarApp('/entregador', { repositorios: repos });
     await entrar(u, 'joao');
     await u.click(await screen.findByRole('button', { name: /^Abrir a Comanda do Pedido #5400/ }));
@@ -207,14 +207,27 @@ describe('tela do entregador', () => {
     expect(contato.queryByRole('link')).toBeNull();
     primeira.unmount();
 
-    await repos.contatoDoBuffet.salvar({ nome: 'Regina', telefone: '(11) 95555-4444' });
+    await repos.contatoDoBuffet.salvar({ nome: 'Regina', telefones: ['(11) 95555-4444', '(11) 93333-2222'] });
     // a sessão continua neste aparelho
-    renderizarApp('/entregador', { repositorios: repos });
+    const segunda = renderizarApp('/entregador', { repositorios: repos });
     contato = within(await screen.findByRole('region', { name: 'Contato do Responsável pelo Buffet' }));
     expect(contato.getByText('Regina')).toBeInTheDocument();
+    // todos os telefones, cada um com Ligar e WhatsApp; o primeiro é o principal
     expect(contato.getByText('(11) 95555-4444')).toBeInTheDocument();
+    expect(contato.getByText('Principal')).toBeInTheDocument();
     expect(contato.getByRole('link', { name: 'Ligar para Regina' })).toHaveAttribute('href', 'tel:+5511955554444');
     expect(contato.getByRole('link', { name: 'WhatsApp de Regina' })).toHaveAttribute('href', 'https://wa.me/5511955554444');
+    expect(contato.getByText('(11) 93333-2222')).toBeInTheDocument();
+    expect(contato.getByText('Reserva')).toBeInTheDocument();
+    expect(contato.getByRole('link', { name: 'Ligar para Regina, Reserva 1' })).toHaveAttribute('href', 'tel:+5511933332222');
+    expect(contato.getByRole('link', { name: 'WhatsApp de Regina, Reserva 1' })).toHaveAttribute('href', 'https://wa.me/5511933332222');
+    segunda.unmount();
+
+    // e na comanda também
+    renderizarApp('/entregador', { repositorios: repos });
+    await u.click(await screen.findByRole('button', { name: /^Abrir a Comanda do Pedido #5400/ }));
+    const comanda = within(await screen.findByRole('article', { name: 'Comanda do Pedido #5400' }));
+    expect(comanda.getByRole('link', { name: 'Ligar para Regina, Reserva 1' })).toHaveAttribute('href', 'tel:+5511933332222');
   });
 
   it('sem entregas, diz que não há nenhuma; "Sair" volta para o acesso', async () => {

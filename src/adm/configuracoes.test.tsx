@@ -28,6 +28,9 @@ const BUFFET = { cep: '01001-000', logradouro: 'Rua do Buffet', numero: '100', c
 /** Como as telas mostram o endereço (as duas linhas, lidas em sequência). */
 const TEXTO_DO_BUFFET = 'Rua do Buffet, 100, Fundos Centro · São Paulo/SP · CEP 01001-000';
 
+/** Uma parte (seção) da página de Configurações, pelo título. */
+const parte = (titulo: string) => screen.getByRole('region', { name: titulo });
+
 const viaCep = (corpo: unknown) => vi.fn().mockResolvedValue({ ok: true, json: async () => corpo });
 
 async function preencherRetirada(u: Usuario) {
@@ -77,8 +80,11 @@ describe('ADM: Configurações', () => {
     expect(screen.getByLabelText('WhatsApp para Contato')).toHaveValue('(11) 91234-5678');
     await preencherRetirada(u);
     expect(screen.getByLabelText('CEP')).toHaveValue('01001-000');
-    await u.click(screen.getByRole('button', { name: 'Salvar' }));
-    expect(await screen.findByText('Salvo')).toBeInTheDocument();
+    // cada parte tem o próprio Salvar
+    await u.click(screen.getByRole('button', { name: 'Salvar Pagamento' }));
+    expect(await within(parte('Pagamento')).findByText('Salvo')).toBeInTheDocument();
+    await u.click(screen.getByRole('button', { name: 'Salvar Endereço' }));
+    expect(await within(parte('Endereço de Retirada')).findByText('Salvo')).toBeInTheDocument();
     await waitFor(async () =>
       expect(await repos.configuracao.obter()).toEqual({
         chavePix: 'pix@buffet.com',
@@ -97,10 +103,46 @@ describe('ADM: Configurações', () => {
     expect(await screen.findByText('pix@buffet.com')).toBeInTheDocument();
   });
 
+  it('a página é organizada em partes, na ordem combinada, cada uma com título, explicação curta e o próprio Salvar', async () => {
+    await abrirConfiguracoes();
+    const titulos = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+    expect(titulos).toEqual(['Pagamento', 'Endereço de Retirada', 'Contato do Responsável pelo Buffet', 'Acessos da Equipe', 'Identidade Visual']);
+    for (const [titulo, botao] of [
+      ['Pagamento', 'Salvar Pagamento'],
+      ['Endereço de Retirada', 'Salvar Endereço'],
+      ['Contato do Responsável pelo Buffet', 'Salvar Contato'],
+      ['Identidade Visual', 'Salvar Identidade Visual'],
+    ]) {
+      const secao = within(parte(titulo));
+      expect(secao.getByRole('button', { name: botao })).toBeInTheDocument();
+      // a explicação curta logo abaixo do título termina com ponto
+      expect(parte(titulo).querySelector('[data-cabecalho-da-secao] p')?.textContent).toMatch(/\.$/);
+    }
+    expect(within(parte('Pagamento')).getByLabelText('Chave PIX')).toBeInTheDocument();
+    expect(within(parte('Pagamento')).getByLabelText('WhatsApp para Contato')).toBeInTheDocument();
+    expect(within(parte('Acessos da Equipe')).getByRole('link', { name: 'Gerenciar Acessos' })).toBeInTheDocument();
+    // o Estado é um seletor fechado (a lista das 27 UFs só abre ao tocar)
+    const estado = within(parte('Endereço de Retirada')).getByRole('combobox', { name: 'Estado' });
+    expect(estado.tagName).toBe('SELECT');
+    expect(within(estado).getAllByRole('option')).toHaveLength(28);
+  });
+
+  it('salvar uma parte não mexe na outra: o Salvar do pagamento não grava o endereço que ainda está sendo digitado', async () => {
+    const { u, repos } = await abrirConfiguracoes();
+    await u.type(screen.getByLabelText('Endereço'), 'Rua Nova');
+    await u.type(screen.getByLabelText('Chave PIX'), 'pix@buffet.com');
+    await u.click(screen.getByRole('button', { name: 'Salvar Pagamento' }));
+    expect(await within(parte('Pagamento')).findByText('Salvo')).toBeInTheDocument();
+    expect(await repos.configuracao.obter()).toMatchObject({ chavePix: 'pix@buffet.com', enderecoRetirada: '' });
+    expect(within(parte('Endereço de Retirada')).queryByText('Salvo')).toBeNull();
+    // o que estava sendo digitado continua no campo
+    expect(screen.getByLabelText('Endereço')).toHaveValue('Rua Nova');
+  });
+
   it('os textos da tela vêm com a Primeira Letra de Cada Palavra em Maiúscula', async () => {
     await abrirConfiguracoes();
-    const retirada = screen.getByRole('group', { name: 'Endereço de Retirada' });
-    expect(within(retirada).getByText('Vazio: Sem Retirada no Local.')).toBeInTheDocument();
+    const retirada = parte('Endereço de Retirada');
+    expect(within(retirada).getByText('Onde o Cliente Retira o Pedido. Vazio: Sem Retirada no Local.')).toBeInTheDocument();
     for (const rotulo of ['CEP', 'Endereço', 'Número', 'Complemento', 'Bairro', 'Cidade', 'Estado', 'Ponto de Referência']) expect(within(retirada).getByLabelText(rotulo)).toBeInTheDocument();
     expect(screen.getByLabelText('WhatsApp para Contato')).toBeInTheDocument();
     expect(screen.queryByLabelText('Endereço de retirada')).toBeNull();
@@ -110,7 +152,7 @@ describe('ADM: Configurações', () => {
     const { u, repos } = await abrirConfiguracoes();
     await preencherRetirada(u);
     await u.type(screen.getByLabelText('Ponto de Referência'), 'Portão azul');
-    await u.click(screen.getByRole('button', { name: 'Salvar' }));
+    await u.click(screen.getByRole('button', { name: 'Salvar Endereço' }));
     expect(await screen.findByText('Salvo')).toBeInTheDocument();
     const gravado = await repos.configuracao.obter();
     expect(gravado.retirada).toEqual({ ...BUFFET, referencia: 'Portão azul' });
@@ -131,7 +173,7 @@ describe('ADM: Configurações', () => {
     await u.clear(screen.getByLabelText('Número'));
     await u.type(screen.getByLabelText('Número'), '200');
     await u.clear(screen.getByLabelText('Complemento'));
-    await u.click(screen.getByRole('button', { name: 'Salvar' }));
+    await u.click(screen.getByRole('button', { name: 'Salvar Endereço' }));
     expect(await screen.findByText('Salvo')).toBeInTheDocument();
     const lida = await repos.configuracao.obter();
     expect(lida.retirada).toEqual({ ...BUFFET, numero: '200', complemento: '' });
@@ -146,7 +188,7 @@ describe('ADM: Configurações', () => {
     await waitFor(() => expect(screen.getByLabelText('Endereço')).toHaveValue('Rua do Buffet'));
     await u.clear(screen.getByLabelText('Endereço'));
     await u.clear(screen.getByLabelText('Número'));
-    await u.click(screen.getByRole('button', { name: 'Salvar' }));
+    await u.click(screen.getByRole('button', { name: 'Salvar Endereço' }));
     expect(await screen.findByText('Salvo')).toBeInTheDocument();
     expect((await repos.configuracao.obter()).enderecoRetirada).toBe('');
   });
@@ -173,7 +215,7 @@ describe('ADM: Configurações', () => {
     await preencherRetirada(u);
     expect(await screen.findByText('CEP Não Encontrado')).toBeInTheDocument();
     expect(screen.getByLabelText('Endereço')).toHaveValue('Rua do Buffet');
-    await u.click(screen.getByRole('button', { name: 'Salvar' }));
+    await u.click(screen.getByRole('button', { name: 'Salvar Endereço' }));
     expect(await screen.findByText('Salvo')).toBeInTheDocument();
     expect((await repos.configuracao.obter()).retirada).toEqual(BUFFET);
   });
@@ -182,12 +224,12 @@ describe('ADM: Configurações', () => {
     const { u, repos } = await abrirConfiguracoes();
     await u.type(screen.getByLabelText('Endereço'), 'Rua do Buffet');
     await u.type(screen.getByLabelText('CEP'), '0100');
-    await u.click(screen.getByRole('button', { name: 'Salvar' }));
+    await u.click(screen.getByRole('button', { name: 'Salvar Endereço' }));
     expect(await screen.findByText('CEP com 8 Números')).toBeInTheDocument();
     expect(screen.queryByText('Salvo')).toBeNull();
     expect((await repos.configuracao.obter()).enderecoRetirada).toBe('');
     await u.clear(screen.getByLabelText('CEP'));
-    await u.click(screen.getByRole('button', { name: 'Salvar' }));
+    await u.click(screen.getByRole('button', { name: 'Salvar Endereço' }));
     expect(await screen.findByText('Salvo')).toBeInTheDocument();
     expect((await repos.configuracao.obter()).enderecoRetirada).toBe('Rua do Buffet');
   });
@@ -208,21 +250,21 @@ describe('ADM: Configurações', () => {
     await waitFor(() => expect(screen.getByLabelText('Endereço')).toHaveValue('Rua do Buffet, 100 - Centro'));
     expect(screen.getByLabelText('CEP')).toHaveValue('');
     await u.type(screen.getByLabelText('Chave PIX'), 'pix@buffet.com');
-    await u.click(screen.getByRole('button', { name: 'Salvar' }));
+    await u.click(screen.getByRole('button', { name: 'Salvar Pagamento' }));
     expect(await screen.findByText('Salvo')).toBeInTheDocument();
     const lida = await repos.configuracao.obter();
     expect(lida.chavePix).toBe('pix@buffet.com');
     expect(lida.enderecoRetirada).toBe('Rua do Buffet, 100 - Centro');
     // e ela pode completar os campos novos depois
     await u.type(screen.getByLabelText('Cidade'), 'Santos');
-    await u.click(screen.getByRole('button', { name: 'Salvar' }));
+    await u.click(screen.getByRole('button', { name: 'Salvar Endereço' }));
     await waitFor(async () => expect((await repos.configuracao.obter()).enderecoRetirada).toBe('Rua do Buffet, 100 - Centro\nSantos'));
   });
 
   it('WhatsApp incompleto não salva', async () => {
     const { u, repos } = await abrirConfiguracoes();
     await u.type(screen.getByLabelText('WhatsApp para Contato'), '1191');
-    await u.click(screen.getByRole('button', { name: 'Salvar' }));
+    await u.click(screen.getByRole('button', { name: 'Salvar Pagamento' }));
     expect(await screen.findByText('WhatsApp com DDD')).toBeInTheDocument();
     expect(screen.queryByText('Salvo')).toBeNull();
     expect((await repos.configuracao.obter()).whatsapp).toBe('');
@@ -234,8 +276,9 @@ describe('o cliente vê o endereço de retirada gravado em Configurações', () 
     const { u, repos } = await abrirConfiguracoes();
     await u.type(screen.getByLabelText('Chave PIX'), 'pix@buffet.com');
     await preencherRetirada(u);
-    await u.click(screen.getByRole('button', { name: 'Salvar' }));
-    expect(await screen.findByText('Salvo')).toBeInTheDocument();
+    await u.click(screen.getByRole('button', { name: 'Salvar Pagamento' }));
+    await u.click(screen.getByRole('button', { name: 'Salvar Endereço' }));
+    await waitFor(() => expect(screen.getAllByText('Salvo')).toHaveLength(2));
     cleanup();
 
     const conta = await entrarComoCliente(repos);

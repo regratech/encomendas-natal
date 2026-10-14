@@ -1,14 +1,15 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState, type FormEvent } from 'react';
+import { MapPin, Wallet } from 'lucide-react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ContatoDoResponsavelPeloBuffet } from '@/adm/contato-do-buffet';
 import { SecaoIdentidadeVisual } from '@/adm/identidade-visual';
 import { SecaoNotificacoesPorEmail } from '@/adm/notificacoes';
+import { CorpoDaSecao, RodapeDaSecao, SecaoDeConfiguracao } from '@/adm/secao-de-configuracao';
 import { SecaoAcessosDaEquipe } from '@/adm/usuarios';
 import { NOTIFICACOES_POR_EMAIL_LIGADAS } from '@/dominio/notificacoes';
 import { CamposDoEndereco } from '@/cliente/campos-do-endereco';
 import { Campo } from '@/componentes/campo';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
-import { Button } from '@/componentes/ui/button';
 import { useConfiguracao } from '@/dados/consultas';
 import { useRepositorios } from '@/dados/contexto';
 import { ENDERECO_VAZIO, mascararTelefone, type Endereco } from '@/dominio/contas';
@@ -17,80 +18,116 @@ import { linkDoWhatsApp } from '@/dominio/pagamentos';
 /** Cada campo sem os espaços das pontas. */
 const aparar = (e: Endereco) => Object.fromEntries(Object.entries(e).map(([campo, texto]) => [campo, texto.trim()])) as unknown as Endereco;
 
-/** `/adm/configuracoes`: a chave PIX, o WhatsApp e o endereço de retirada que os clientes veem. */
-export function Configuracoes() {
+type Configuracao = Awaited<ReturnType<ReturnType<typeof useRepositorios>['configuracao']['obter']>>;
+
+/**
+ * Grava uma parte da configuração; o resto é relido na hora de gravar e continua como está guardado (a outra parte
+ * pode ter acabado de ser salva).
+ */
+function useSalvarConfiguracao(aoSalvar: () => void) {
   const { configuracao } = useRepositorios();
   const consultas = useQueryClient();
-  const atual = useConfiguracao();
-  const [chavePix, setChavePix] = useState('');
-  const [whatsapp, setWhatsapp] = useState('');
-  // Os mesmos campos do endereço do cliente. Todos vazios: sem retirada no local.
-  const [retirada, setRetirada] = useState<Endereco>(ENDERECO_VAZIO);
-  const [erro, setErro] = useState<string>();
-  const [erroDoCep, setErroDoCep] = useState<string>();
-  const [salvo, setSalvo] = useState(false);
-
-  useEffect(() => {
-    if (atual.data) {
-      setChavePix(atual.data.chavePix);
-      setWhatsapp(atual.data.whatsapp ? mascararTelefone(atual.data.whatsapp) : '');
-      setRetirada(atual.data.retirada);
-    }
-  }, [atual.data]);
-
-  const salvar = useMutation({
-    // O que a tela não edita (guardado por outras telas) continua como está.
-    mutationFn: () => configuracao.salvar({ ...atual.data, chavePix: chavePix.trim(), whatsapp, retirada: aparar(retirada) }),
+  return useMutation({
+    mutationFn: async (parte: Partial<Configuracao>) => configuracao.salvar({ ...(await configuracao.obter()), ...parte }),
     onSuccess: () => {
-      setSalvo(true);
+      aoSalvar();
       void consultas.invalidateQueries({ queryKey: ['configuracao'] });
     },
   });
+}
+
+/** Pagamento: a chave PIX e o WhatsApp que o cliente vê. */
+function SecaoPagamento() {
+  const atual = useConfiguracao();
+  const [chavePix, setChavePix] = useState('');
+  const [whatsapp, setWhatsapp] = useState('');
+  const [erro, setErro] = useState<string>();
+  const [salvo, setSalvo] = useState(false);
+  const salvar = useSalvarConfiguracao(() => setSalvo(true));
+
+  // os campos vêm do que está guardado uma vez só: salvar a outra parte não apaga o que ainda está sendo digitado aqui
+  const carregado = useRef(false);
+  useEffect(() => {
+    if (!atual.data || carregado.current) return;
+    carregado.current = true;
+    setChavePix(atual.data.chavePix);
+    setWhatsapp(atual.data.whatsapp ? mascararTelefone(atual.data.whatsapp) : '');
+  }, [atual.data]);
 
   function enviar(e: FormEvent) {
     e.preventDefault();
     setSalvo(false);
     // Vazio é permitido (não configurado); preenchido precisa ser um número com DDD.
     const whatsappRuim = whatsapp !== '' && linkDoWhatsApp(whatsapp, '') === null;
-    // O CEP também pode ficar vazio; preenchido, tem 8 números.
-    const cepRuim = retirada.cep.trim() !== '' && retirada.cep.replace(/\D/g, '').length !== 8;
     setErro(whatsappRuim ? 'WhatsApp com DDD' : undefined);
-    setErroDoCep(cepRuim ? 'CEP com 8 Números' : undefined);
-    if (whatsappRuim || cepRuim) return;
-    salvar.mutate();
+    if (whatsappRuim) return;
+    salvar.mutate({ chavePix: chavePix.trim(), whatsapp });
   }
 
   return (
-    <>
-      <Cabecalho titulo="Configurações" />
-      {/* os responsáveis por cada departamento (Cozinha e Entrega) e os acessos deles */}
-      <SecaoAcessosDaEquipe />
-      {atual.isLoading ? (
-        <Carregando />
-      ) : (
-        <form onSubmit={enviar} className="cartao grid max-w-lg gap-4 p-5" noValidate>
-          <Campo
-            rotulo="Chave PIX"
-            value={chavePix}
-            onChange={(e) => {
-              setChavePix(e.target.value);
-              setSalvo(false);
-            }}
-          />
-          <Campo
-            rotulo="WhatsApp para Contato"
-            type="tel"
-            inputMode="tel"
-            value={whatsapp}
-            onChange={(e) => {
-              setWhatsapp(mascararTelefone(e.target.value));
-              setSalvo(false);
-            }}
-            erro={erro}
-          />
-          <fieldset className="grid gap-4">
-            <legend className="sobretitulo mb-1">Endereço de Retirada</legend>
-            <p className="text-[13px] text-muted-foreground">Vazio: Sem Retirada no Local.</p>
+    <SecaoDeConfiguracao titulo="Pagamento" icone={Wallet} descricao="A Chave PIX e o WhatsApp que o Cliente Vê para Pagar e Falar com o Buffet.">
+      {(id) => (
+        <form onSubmit={enviar} noValidate aria-labelledby={id}>
+          <CorpoDaSecao className="sm:grid-cols-2">
+            <Campo
+              rotulo="Chave PIX"
+              value={chavePix}
+              onChange={(e) => {
+                setChavePix(e.target.value);
+                setSalvo(false);
+              }}
+            />
+            <Campo
+              rotulo="WhatsApp para Contato"
+              type="tel"
+              inputMode="tel"
+              className="numeros"
+              value={whatsapp}
+              onChange={(e) => {
+                setWhatsapp(mascararTelefone(e.target.value));
+                setSalvo(false);
+              }}
+              erro={erro}
+            />
+            {salvar.isError && <Alerta className="mb-0 sm:col-span-2">Não Foi Possível Salvar.</Alerta>}
+          </CorpoDaSecao>
+          <RodapeDaSecao rotulo="Salvar Pagamento" salvo={salvo} desabilitado={salvar.isPending} />
+        </form>
+      )}
+    </SecaoDeConfiguracao>
+  );
+}
+
+/** Endereço de Retirada: os mesmos campos do endereço do cliente. Todos vazios: sem retirada no local. */
+function SecaoEnderecoDeRetirada() {
+  const atual = useConfiguracao();
+  const [retirada, setRetirada] = useState<Endereco>(ENDERECO_VAZIO);
+  const [erroDoCep, setErroDoCep] = useState<string>();
+  const [salvo, setSalvo] = useState(false);
+  const salvar = useSalvarConfiguracao(() => setSalvo(true));
+
+  const carregado = useRef(false);
+  useEffect(() => {
+    if (!atual.data || carregado.current) return;
+    carregado.current = true;
+    setRetirada(atual.data.retirada);
+  }, [atual.data]);
+
+  function enviar(e: FormEvent) {
+    e.preventDefault();
+    setSalvo(false);
+    // O CEP pode ficar vazio; preenchido, tem 8 números.
+    const cepRuim = retirada.cep.trim() !== '' && retirada.cep.replace(/\D/g, '').length !== 8;
+    setErroDoCep(cepRuim ? 'CEP com 8 Números' : undefined);
+    if (cepRuim) return;
+    salvar.mutate({ retirada: aparar(retirada) });
+  }
+
+  return (
+    <SecaoDeConfiguracao titulo="Endereço de Retirada" icone={MapPin} descricao="Onde o Cliente Retira o Pedido. Vazio: Sem Retirada no Local.">
+      {(id) => (
+        <form onSubmit={enviar} noValidate aria-labelledby={id}>
+          <CorpoDaSecao className="sm:grid-cols-2">
             <CamposDoEndereco
               valor={retirada}
               aoMudar={(novo) => {
@@ -102,25 +139,41 @@ export function Configuracoes() {
               manterDigitado
               avisoDeCepNaoEncontrado="CEP Não Encontrado"
             />
-          </fieldset>
-          {salvar.isError && <Alerta>Não Foi Possível Salvar.</Alerta>}
-          <div className="flex items-center gap-3">
-            <Button type="submit" disabled={salvar.isPending}>
-              Salvar
-            </Button>
-            {salvo && (
-              <span role="status" className="text-sm text-muted-foreground">
-                Salvo
-              </span>
-            )}
-          </div>
+            {salvar.isError && <Alerta className="mb-0 sm:col-span-2">Não Foi Possível Salvar.</Alerta>}
+          </CorpoDaSecao>
+          <RodapeDaSecao rotulo="Salvar Endereço" salvo={salvo} desabilitado={salvar.isPending} />
         </form>
       )}
-      {/* parte separada, com o próprio Salvar: o contato que o entregador vê */}
-      <ContatoDoResponsavelPeloBuffet />
-      <SecaoIdentidadeVisual />
-      {/* pendente: só aparece quando a chave das notificações por e-mail for ligada */}
-      {NOTIFICACOES_POR_EMAIL_LIGADAS && <SecaoNotificacoesPorEmail />}
+    </SecaoDeConfiguracao>
+  );
+}
+
+/**
+ * `/adm/configuracoes`: as partes da configuração, na ordem combinada, cada uma com o próprio Salvar: Pagamento,
+ * Endereço de Retirada, Contato do Responsável pelo Buffet, Acessos da Equipe e Identidade Visual.
+ */
+export function Configuracoes() {
+  const atual = useConfiguracao();
+  return (
+    <>
+      <Cabecalho titulo="Configurações" texto="Os Dados do Buffet que Aparecem para os Clientes e para a Equipe." />
+      <div className="grid min-w-0 max-w-3xl gap-6">
+        {atual.isLoading ? (
+          <Carregando />
+        ) : (
+          <>
+            <SecaoPagamento />
+            <SecaoEnderecoDeRetirada />
+          </>
+        )}
+        {/* o contato que o entregador vê, guardado à parte */}
+        <ContatoDoResponsavelPeloBuffet />
+        {/* os responsáveis por cada departamento (Cozinha e Entrega) e os acessos deles */}
+        <SecaoAcessosDaEquipe />
+        <SecaoIdentidadeVisual />
+        {/* pendente: só aparece quando a chave das notificações por e-mail for ligada */}
+        {NOTIFICACOES_POR_EMAIL_LIGADAS && <SecaoNotificacoesPorEmail />}
+      </div>
     </>
   );
 }

@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { AtSign, Pencil, Phone, Plus, UserRound } from 'lucide-react';
+import { CorpoDaSecao, SecaoDeConfiguracao } from '@/adm/secao-de-configuracao';
+import { AtSign, Pencil, Phone, Plus, UserRound, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useState, type FormEvent } from 'react';
 import { Campo } from '@/componentes/campo';
@@ -106,9 +107,13 @@ export function SecaoAcessosDaEquipe() {
   const lista = useUsuarios();
   const ativos = (lista.data ?? []).filter((m) => m.ativo);
   return (
-    <section aria-label="Acessos da Equipe" className="cartao mb-6 grid max-w-lg gap-3 p-5">
-      <h2 className="font-titulo text-lg font-semibold">Acessos da Equipe</h2>
-      <p className="text-sm text-muted-foreground">Os Responsáveis por Cada Departamento. O Administrador Cria o E-mail e a Senha que Dão Acesso à Tela de Cada Um.</p>
+    <SecaoDeConfiguracao
+      titulo="Acessos da Equipe"
+      icone={Users}
+      descricao="Os Responsáveis por Cada Departamento. O Administrador Cria o E-mail e a Senha que Dão Acesso à Tela de Cada Um."
+    >
+      {() => (
+        <CorpoDaSecao>
       {lista.isError ? (
         <Alerta className="mb-0">Não Foi Possível Carregar os Acessos.</Alerta>
       ) : (
@@ -127,7 +132,9 @@ export function SecaoAcessosDaEquipe() {
       >
         Gerenciar Acessos
       </Link>
-    </section>
+        </CorpoDaSecao>
+      )}
+    </SecaoDeConfiguracao>
   );
 }
 

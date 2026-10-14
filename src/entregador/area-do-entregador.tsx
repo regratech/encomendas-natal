@@ -31,14 +31,20 @@ export function linkParaLigar(telefone: string): string | null {
   return d.length === 10 || d.length === 11 ? `tel:+55${d}` : null;
 }
 
-/** O telefone escrito e, ao lado, os botões de um toque: ligar e abrir a conversa no WhatsApp. */
-function Contato({ telefone, de }: { telefone: string; de: string }) {
+/**
+ * O telefone escrito e, ao lado, os botões de um toque: ligar e abrir a conversa no WhatsApp. `de`: de quem é (o nome
+ * que os botões dizem); `marca`: "Principal" ou "Reserva", nos telefones do buffet.
+ */
+function Contato({ telefone, de, marca }: { telefone: string; de: string; marca?: string }) {
   const ligar = linkParaLigar(telefone);
   const whatsapp = linkDeContatoComCliente(telefone);
   const botao = cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'h-10 flex-1 sm:flex-none');
   return (
     <div className="grid gap-2">
-      <p className="numeros font-semibold">{telefone}</p>
+      <p className="flex flex-wrap items-center gap-2">
+        <span className="numeros font-semibold">{telefone}</span>
+        {marca && <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">{marca}</span>}
+      </p>
       {(ligar || whatsapp) && (
         <div className="flex gap-2">
           {ligar && (
@@ -106,13 +112,23 @@ function CartaoDaEntrega({ entrega: e, aoAbrir }: { entrega: EntregaDoEntregador
   );
 }
 
-/** O contato do responsável pelo buffet, para quando o cliente não for encontrado. */
+/** O contato do responsável pelo buffet, para quando o cliente não for encontrado: todos os telefones, o principal primeiro. */
 function ContatoDoBuffetDoEntregador({ contato }: { contato: ContatoDoBuffet | null }) {
   if (!contato) return <p className="font-semibold">Contato Não Configurado. Peça ao Administrador para Cadastrar em Configurações.</p>;
   return (
     <>
       <p className="break-words font-semibold">{contato.nome}</p>
-      <Contato telefone={contato.telefone} de={contato.nome} />
+      <ul className="grid gap-3">
+        {contato.telefones.map((telefone, i) => (
+          <li key={i}>
+            <Contato
+              telefone={telefone}
+              de={i === 0 ? contato.nome : `${contato.nome}, Reserva ${i}`}
+              marca={contato.telefones.length > 1 ? (i === 0 ? 'Principal' : 'Reserva') : undefined}
+            />
+          </li>
+        ))}
+      </ul>
     </>
   );
 }

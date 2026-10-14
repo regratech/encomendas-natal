@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Pencil, Plus, Trash2, Upload } from 'lucide-react';
-import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { Palette, Pencil, Plus, Trash2, Upload } from 'lucide-react';
+import { CorpoDaSecao, RodapeDaSecao, SecaoDeConfiguracao } from '@/adm/secao-de-configuracao';
+import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
 import { CHAVE_DA_CONSULTA_DA_IDENTIDADE, useIdentidadeVisual } from '@/componentes/identidade-visual';
 import { ImagemDoLogoDoBuffet, LogoDoSistema } from '@/componentes/logo';
 import { Alerta, Carregando } from '@/componentes/pagina';
@@ -274,23 +275,23 @@ export function SecaoIdentidadeVisual() {
     }
   }
 
-  const titulo = <h2 className="font-titulo text-lg font-semibold">Identidade Visual</h2>;
-  if (atual.isLoading) {
-    return (
-      <section className="cartao mt-6 max-w-lg p-5">
-        {titulo}
+  const secao = (conteudo: ReactNode) => (
+    <SecaoDeConfiguracao titulo="Identidade Visual" icone={Palette} descricao="O Logo e as Cores que Aparecem nas Telas do Cliente e da Equipe.">
+      {() => conteudo}
+    </SecaoDeConfiguracao>
+  );
+  if (atual.isLoading)
+    return secao(
+      <CorpoDaSecao>
         <Carregando />
-      </section>
+      </CorpoDaSecao>,
     );
-  }
-  if (!guardado || conjunto === undefined) {
-    return (
-      <section className="cartao mt-6 grid max-w-lg gap-3 p-5">
-        {titulo}
+  if (!guardado || conjunto === undefined)
+    return secao(
+      <CorpoDaSecao>
         <Alerta className="mb-0">Não Foi Possível Carregar a Identidade Visual.</Alerta>
-      </section>
+      </CorpoDaSecao>,
     );
-  }
 
   const dosProprios = proprios.map(conjuntoDoProprio);
   const marcado = [...CONJUNTOS_LEGIVEIS, ...dosProprios].find((c) => c.id === conjunto) ?? conjuntoDeCores(CONJUNTO_PADRAO);
@@ -300,9 +301,9 @@ export function SecaoIdentidadeVisual() {
   const aExcluir = proprios.find((p) => p.id === excluindo);
   const aEditar = proprios.find((p) => p.id === editando);
 
-  return (
-    <section aria-label="Identidade Visual" className="cartao mt-6 grid max-w-lg gap-5 p-5">
-      {titulo}
+  return secao(
+    <>
+      <CorpoDaSecao className="gap-5">
 
       <div className="grid gap-2">
         <p className="sobretitulo">Logo do Buffet</p>
@@ -456,16 +457,8 @@ export function SecaoIdentidadeVisual() {
       </div>
 
       {salvar.isError && <Alerta className="mb-0">{salvar.error instanceof ErroDeAcesso ? salvar.error.message : 'Não Foi Possível Salvar.'}</Alerta>}
-      <div className="flex items-center gap-3">
-        <Button type="button" disabled={salvar.isPending || !mudou} onClick={() => salvar.mutate()}>
-          Salvar Identidade Visual
-        </Button>
-        {salvo && !mudou && (
-          <span role="status" className="text-sm text-muted-foreground">
-            Salvo
-          </span>
-        )}
-      </div>
-    </section>
+      </CorpoDaSecao>
+      <RodapeDaSecao rotulo="Salvar Identidade Visual" salvo={salvo && !mudou} desabilitado={salvar.isPending || !mudou} aoClicar={() => salvar.mutate()} />
+    </>,
   );
 }

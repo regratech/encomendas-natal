@@ -333,35 +333,81 @@ describe('ADM: quem leva a entrega', () => {
 });
 
 describe('ADM: Configurações, Contato do Responsável pelo Buffet', () => {
-  it('começa vazio; pede nome e telefone com DDD; salva à parte, sem mexer na chave PIX; dá para apagar', async () => {
+  async function abrir(repos = criarRepositoriosLocais(localStorage)) {
     const u = userEvent.setup();
-    const repos = criarRepositoriosLocais(localStorage);
-    await repos.configuracao.salvar({ chavePix: 'chave-123', whatsapp: '(11) 90000-0000' });
     renderizarApp('/adm/configuracoes', { repositorios: repos });
     await entrarNoAdm(u);
     const parte = within(await screen.findByRole('form', { name: 'Contato do Responsável pelo Buffet' }));
     await waitFor(() => expect(parte.getByLabelText('Nome do Responsável')).toBeEnabled());
-    expect(parte.getByLabelText('Nome do Responsável')).toHaveValue('');
-    expect(parte.getByLabelText('Telefone do Responsável')).toHaveValue('');
+    return { u, repos, parte };
+  }
 
-    await u.type(parte.getByLabelText('Telefone do Responsável'), '1195555');
+  it('começa vazio; pede nome e telefone com DDD; salva à parte, sem mexer na chave PIX; dá para apagar', async () => {
+    const repos = criarRepositoriosLocais(localStorage);
+    await repos.configuracao.salvar({ chavePix: 'chave-123', whatsapp: '(11) 90000-0000' });
+    const { u, parte } = await abrir(repos);
+    expect(parte.getByLabelText('Nome do Responsável')).toHaveValue('');
+    expect(parte.getByLabelText('Telefone Principal')).toHaveValue('');
+    // um telefone só: nada para remover
+    expect(parte.queryByRole('button', { name: /^Remover/ })).toBeNull();
+
+    await u.type(parte.getByLabelText('Telefone Principal'), '1195555');
     await u.click(parte.getByRole('button', { name: 'Salvar Contato' }));
     expect(parte.getByText('Informe o Nome')).toBeInTheDocument();
     expect(parte.getByText('Telefone com DDD')).toBeInTheDocument();
     expect(await repos.contatoDoBuffet.obter()).toBeNull();
 
     await u.type(parte.getByLabelText('Nome do Responsável'), 'Regina');
-    await u.type(parte.getByLabelText('Telefone do Responsável'), '4444');
-    expect(parte.getByLabelText('Telefone do Responsável')).toHaveValue('(11) 95555-4444');
+    await u.type(parte.getByLabelText('Telefone Principal'), '4444');
+    expect(parte.getByLabelText('Telefone Principal')).toHaveValue('(11) 95555-4444');
     await u.click(parte.getByRole('button', { name: 'Salvar Contato' }));
     expect(await parte.findByText('Contato Salvo')).toBeInTheDocument();
-    expect(await repos.contatoDoBuffet.obter()).toEqual({ nome: 'Regina', telefone: '(11) 95555-4444' });
+    expect(await repos.contatoDoBuffet.obter()).toEqual({ nome: 'Regina', telefones: ['(11) 95555-4444'] });
     expect(await repos.configuracao.obter()).toMatchObject({ chavePix: 'chave-123', whatsapp: '(11) 90000-0000' });
     expect(screen.getByLabelText('Chave PIX')).toHaveValue('chave-123');
 
     await u.clear(parte.getByLabelText('Nome do Responsável'));
-    await u.clear(parte.getByLabelText('Telefone do Responsável'));
+    await u.clear(parte.getByLabelText('Telefone Principal'));
     await u.click(parte.getByRole('button', { name: 'Salvar Contato' }));
     await waitFor(async () => expect(await repos.contatoDoBuffet.obter()).toBeNull());
+  });
+
+  it('aceita mais de um telefone: o primeiro é o Principal e os outros, Reserva; adicionar, remover e a ordem ficam guardados', async () => {
+    const { u, repos, parte } = await abrir();
+    await u.type(parte.getByLabelText('Nome do Responsável'), 'Regina');
+    await u.type(parte.getByLabelText('Telefone Principal'), '11955554444');
+    await u.click(parte.getByRole('button', { name: 'Adicionar Telefone' }));
+    // o telefone novo tem a mesma máscara
+    await u.type(parte.getByLabelText('Telefone Reserva 1'), '11933332222');
+    expect(parte.getByLabelText('Telefone Reserva 1')).toHaveValue('(11) 93333-2222');
+    await u.click(parte.getByRole('button', { name: 'Adicionar Telefone' }));
+    await u.type(parte.getByLabelText('Telefone Reserva 2'), '1131112222');
+    // um reserva incompleto não salva
+    await u.clear(parte.getByLabelText('Telefone Reserva 1'));
+    await u.type(parte.getByLabelText('Telefone Reserva 1'), '1193');
+    await u.click(parte.getByRole('button', { name: 'Salvar Contato' }));
+    expect(parte.getByText('Telefone com DDD')).toBeInTheDocument();
+    expect(await repos.contatoDoBuffet.obter()).toBeNull();
+    await u.type(parte.getByLabelText('Telefone Reserva 1'), '3332222');
+    await u.click(parte.getByRole('button', { name: 'Salvar Contato' }));
+    expect(await parte.findByText('Contato Salvo')).toBeInTheDocument();
+    expect(await repos.contatoDoBuffet.obter()).toEqual({ nome: 'Regina', telefones: ['(11) 95555-4444', '(11) 93333-2222', '(11) 3111-2222'] });
+
+    // remover o primeiro reserva: o segundo sobe
+    await u.click(parte.getByRole('button', { name: 'Remover o Telefone Reserva 1' }));
+    expect(parte.getByLabelText('Telefone Reserva 1')).toHaveValue('(11) 3111-2222');
+    expect(parte.queryByLabelText('Telefone Reserva 2')).toBeNull();
+    // um reserva em branco não conta
+    await u.click(parte.getByRole('button', { name: 'Adicionar Telefone' }));
+    await u.click(parte.getByRole('button', { name: 'Salvar Contato' }));
+    await waitFor(async () => expect(await repos.contatoDoBuffet.obter()).toEqual({ nome: 'Regina', telefones: ['(11) 95555-4444', '(11) 3111-2222'] }));
+  });
+
+  it('o contato antigo, com um telefone só, aparece como o Telefone Principal', async () => {
+    localStorage.setItem('encomendas:contato-do-buffet', JSON.stringify({ nome: 'Regina', telefone: '(11) 95555-4444' }));
+    const { parte } = await abrir();
+    await waitFor(() => expect(parte.getByLabelText('Nome do Responsável')).toHaveValue('Regina'));
+    expect(parte.getByLabelText('Telefone Principal')).toHaveValue('(11) 95555-4444');
+    expect(parte.queryByLabelText('Telefone Reserva 1')).toBeNull();
   });
 });

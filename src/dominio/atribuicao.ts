@@ -49,11 +49,34 @@ export interface EntregaConfirmada {
   porNome: string;
 }
 
-/** O contato do responsável pelo buffet (Configurações), para o entregador chamar quando não encontra o cliente. */
+/**
+ * O contato do responsável pelo buffet (Configurações), para o entregador chamar quando não encontra o cliente. Pode ter
+ * mais de um telefone: o primeiro é o Principal e os outros são Reserva, na ordem em que o administrador deixou.
+ */
 export interface ContatoDoBuffet {
   nome: string;
-  /** Telefone com máscara. */
-  telefone: string;
+  /** Os telefones com máscara; pelo menos um. */
+  telefones: string[];
+}
+
+/** Quantos telefones o contato do buffet pode ter (o principal e os de reserva). */
+export const MAXIMO_DE_TELEFONES_DO_BUFFET = 5;
+
+/**
+ * O contato como foi guardado, no formato de hoje: o guardado antes (`{ nome, telefone }`, um telefone só) vira a lista
+ * de um telefone. `null` quando não há contato.
+ */
+export function contatoDoBuffetLido(guardado: unknown): ContatoDoBuffet | null {
+  if (!guardado || typeof guardado !== 'object') return null;
+  const g = guardado as { nome?: unknown; telefone?: unknown; telefones?: unknown };
+  const nome = typeof g.nome === 'string' ? g.nome : '';
+  const telefones = Array.isArray(g.telefones)
+    ? g.telefones.filter((t): t is string => typeof t === 'string' && t.trim() !== '')
+    : typeof g.telefone === 'string' && g.telefone.trim()
+      ? [g.telefone]
+      : [];
+  if (!nome && !telefones.length) return null;
+  return { nome, telefones };
 }
 
 /**

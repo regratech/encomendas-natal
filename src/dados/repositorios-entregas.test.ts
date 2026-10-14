@@ -286,20 +286,43 @@ describe('atribuição da entrega (pela API do servidor)', () => {
 });
 
 describe('contato do responsável pelo buffet (pela API do servidor)', () => {
-  it('vazio até o administrador configurar; o entregador recebe o contato configurado; apagar volta a ficar vazio', async () => {
+  it('vazio até o administrador configurar; guarda mais de um telefone, na ordem (o primeiro é o principal); apagar volta a ficar vazio', async () => {
     const { repos, joao } = await cenario();
     expect(await repos.contatoDoBuffet.obter()).toBeNull();
     expect((await repos.entregador.painel(joao.id)).contatoDoBuffet).toBeNull();
 
-    await repos.contatoDoBuffet.salvar({ nome: ' Regina ', telefone: '(11) 95555-4444' });
-    expect(await repos.contatoDoBuffet.obter()).toEqual({ nome: 'Regina', telefone: '(11) 95555-4444' });
-    expect((await repos.entregador.painel(joao.id)).contatoDoBuffet).toEqual({ nome: 'Regina', telefone: '(11) 95555-4444' });
+    await repos.contatoDoBuffet.salvar({ nome: ' Regina ', telefones: ['(11) 95555-4444', ' (11) 93333-2222 '] });
+    const esperado = { nome: 'Regina', telefones: ['(11) 95555-4444', '(11) 93333-2222'] };
+    expect(await repos.contatoDoBuffet.obter()).toEqual(esperado);
+    expect((await repos.entregador.painel(joao.id)).contatoDoBuffet).toEqual(esperado);
     // o contato fica à parte: Configurações continua como estava
     expect(await repos.configuracao.obter()).toMatchObject({ chavePix: '', whatsapp: '' });
 
-    await expect(repos.contatoDoBuffet.salvar({ nome: '', telefone: '(11) 95555-4444' })).rejects.toBeInstanceOf(ErroDeAcesso);
-    await expect(repos.contatoDoBuffet.salvar({ nome: 'Regina', telefone: '9555' })).rejects.toBeInstanceOf(ErroDeAcesso);
-    await repos.contatoDoBuffet.salvar({ nome: '', telefone: '' });
+    // a ordem é a do administrador: trocar a ordem troca o principal
+    await repos.contatoDoBuffet.salvar({ nome: 'Regina', telefones: ['(11) 93333-2222', '(11) 95555-4444'] });
+    expect((await repos.contatoDoBuffet.obter())?.telefones).toEqual(['(11) 93333-2222', '(11) 95555-4444']);
+
+    await repos.contatoDoBuffet.salvar({ nome: '', telefones: [] });
     expect(await repos.contatoDoBuffet.obter()).toBeNull();
+  });
+
+  it('recusa: sem nome, sem nenhum telefone, telefone sem DDD; nada é gravado', async () => {
+    const { repos } = await cenario();
+    for (const errado of [
+      { nome: '', telefones: ['(11) 95555-4444'] },
+      { nome: 'Regina', telefones: [] },
+      { nome: 'Regina', telefones: ['   '] },
+      { nome: 'Regina', telefones: ['(11) 95555-4444', '9555'] },
+    ])
+      await expect(repos.contatoDoBuffet.salvar(errado)).rejects.toBeInstanceOf(ErroDeAcesso);
+    expect(await repos.contatoDoBuffet.obter()).toBeNull();
+  });
+
+  it('o contato guardado antes, com um telefone só, vira a lista de um telefone ao ler', async () => {
+    const { repos, armazenamento, joao } = await cenario();
+    armazenamento.setItem('encomendas:contato-do-buffet', JSON.stringify({ nome: 'Regina', telefone: '(11) 95555-4444' }));
+    const esperado = { nome: 'Regina', telefones: ['(11) 95555-4444'] };
+    expect(await repos.contatoDoBuffet.obter()).toEqual(esperado);
+    expect((await repos.entregador.painel(joao.id)).contatoDoBuffet).toEqual(esperado);
   });
 });
