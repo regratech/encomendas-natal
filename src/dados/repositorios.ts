@@ -55,9 +55,11 @@ import {
   aplicarPrecosAntigos,
   atualizarInsumo,
   chaveDoInsumo,
+  chavesDoInsumo,
   comAvisoAtual,
   converter,
   criarId,
+  insumoAtivo,
   insumoPeloNome,
   insumosDasReceitas,
   mesmaGrandeza,
@@ -65,7 +67,9 @@ import {
   precoPorUnidade,
   tabelaDePrecosDosInsumos,
   validarInsumo,
+  MENSAGEM_INSUMO_EM_USO,
   MENSAGEM_UNIDADE_COM_MOVIMENTACAO,
+  usosDoInsumo,
   type DadosDoInsumo,
   type Insumo,
   type Unidade,
@@ -90,8 +94,9 @@ import {
 import { errosDoHorario, errosDoResponsavel } from '@/dominio/recebimento';
 import { errosDoProduto, lerDataUrl, novoProduto, type DadosDoProdutoNovo } from '@/dominio/cadastro-de-produto';
 import { estaAVenda, PREFIXO_DAS_MIDIAS, videosDoProduto, type Embalagem, type Fornecedor, type Midia, type Produto, type Receita } from '@/dominio/produtos';
+import type { TarefaDeProducao } from '@/dominio/tarefas';
 import type { Veiculo } from '@/dominio/veiculos';
-import { criarRepositoriosDaCozinha, type RepositoriosDaCozinha } from './repositorios-cozinha';
+import { CHAVES_DA_COZINHA, criarRepositoriosDaCozinha, type RepositoriosDaCozinha } from './repositorios-cozinha';
 import { criarRepositoriosDeEntregas, type AtribuirEntrega, type RepositoriosDeEntregas } from './repositorios-entregas';
 import {
   CONJUNTO_PADRAO,
@@ -198,6 +203,15 @@ export interface Repositorios extends RepositoriosDaCozinha, RepositoriosDeEntre
     salvar(dados: DadosDoInsumo): Promise<Insumo>;
     registrarDaPlanilha(itens: ItemDaPlanilha[]): Promise<RelatorioDoRegistro>;
     aplicarPrecosDeBase(precos: PrecoDeBaseDoArquivo[]): Promise<RelatorioDosPrecosDeBase>;
+    /** Por que o insumo não pode ser excluído (`usosDoInsumo`); vazio = pode. */
+    usos(id: string): Promise<string[]>;
+    /**
+     * Exclui de vez, só o insumo sem ligação nenhuma (`usos` vazio); senão recusa e sugere desativar. O nome excluído
+     * fica anotado: o registro da planilha (ao ligar o servidor) não o cria de novo.
+     */
+    excluir(id: string): Promise<void>;
+    /** Desativa (`false`) ou reativa (`true`); o histórico e o saldo ficam como estão. Desativado não pede compra. */
+    definirAtivo(id: string, ativo: boolean): Promise<Insumo>;
   };
   /** Preparos prontos (estoque separado do dos insumos). `listar` traz o custo em uso de cada um. */
   preparos: {
@@ -351,6 +365,8 @@ const CHAVES = {
   /** Tabela antiga dos preços editados nas receitas: desde 13/10/2026 só é lida para nascerem os insumos (nada é apagado). */
   precos: 'encomendas:precos-ingredientes',
   insumos: 'encomendas:insumos',
+  /** Nomes (normalizados) dos insumos excluídos pela dona: o registro da planilha não os cria de novo. */
+  insumosExcluidos: 'encomendas:insumos-excluidos',
   preparos: 'encomendas:preparos',
   movimentacoes: 'encomendas:movimentacoes',
   /** Da antiga Agenda (saiu em 07/10/2026): só é lida para trazer o endereço de retirada. */
@@ -452,6 +468,19 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
   const preparos = () => ler<Preparo[]>(CHAVES.preparos, () => []);
   const movimentacoes = () => ler<Movimentacao[]>(CHAVES.movimentacoes, () => []);
   const cadastro = (): Cadastro => ({ insumos: insumos(), preparos: preparos(), receitas: receitas() });
+  const insumosExcluidos = () => ler<string[]>(CHAVES.insumosExcluidos, () => []);
+  function acharInsumo(id: string): Insumo {
+    const insumo = insumos().find((i) => i.id === id);
+    if (!insumo) throw new ErroDeAcesso('Insumo não encontrado.');
+    return insumo;
+  }
+  /** Tudo o que pode prender um insumo (receitas, estoque, tarefas da cozinha, lista de compras): ver `usosDoInsumo`. */
+  const ligacoesDosInsumos = () => ({
+    receitas: receitas(),
+    movimentacoes: movimentacoes(),
+    tarefas: ler<TarefaDeProducao[]>(CHAVES_DA_COZINHA.tarefas, () => []),
+    listaDeCompras: listaDeCompras(),
+  });
   /** Recusa com todos os erros da regra numa mensagem só. */
   const exigir = (erros: string[]) => {
     if (erros.length) throw new ErroDeAcesso(erros.join(' '));
@@ -654,7 +683,11 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
         if (!Array.isArray(itens)) throw new ErroDeAcesso('Lista de itens inválida.');
         const dasReceitas = new Set(insumosDasReceitas(receitas()).map((i) => chaveDoInsumo(i.nome)));
         const comMovimentacao = new Set(movimentacoes().filter((m) => m.alvo === 'insumo').map((m) => m.alvoId));
-        const { insumos: novos, relatorio, mudou } = registrarItensDaPlanilha(insumos(), itens, dasReceitas, comMovimentacao);
+        // o que a dona excluiu não volta (a menos que ela o crie de novo pela tela)
+        const excluidos = new Set(insumosExcluidos());
+        const presentes = new Set(insumos().flatMap(chavesDoInsumo));
+        const aRegistrar = itens.filter((i) => !(excluidos.has(chaveDoInsumo(String(i?.nome ?? ''))) && !presentes.has(chaveDoInsumo(String(i?.nome ?? '')))));
+        const { insumos: novos, relatorio, mudou } = registrarItensDaPlanilha(insumos(), aRegistrar, dasReceitas, comMovimentacao);
         if (mudou) gravar(CHAVES.insumos, novos);
         return relatorio;
       },
@@ -663,6 +696,23 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
         const { insumos: novos, relatorio, mudou } = aplicarPrecosDeBase(insumos(), precos);
         if (mudou) gravar(CHAVES.insumos, novos);
         return relatorio;
+      },
+      usos: async (id) => usosDoInsumo(acharInsumo(id), ligacoesDosInsumos()),
+      excluir: async (id) => {
+        const insumo = acharInsumo(id);
+        if (usosDoInsumo(insumo, ligacoesDosInsumos()).length) throw new ErroDeAcesso(MENSAGEM_INSUMO_EM_USO);
+        gravar(CHAVES.insumos, insumos().filter((i) => i.id !== id));
+        gravar(CHAVES.insumosExcluidos, [...new Set([...insumosExcluidos(), ...chavesDoInsumo(insumo)])]);
+      },
+      definirAtivo: async (id, ativo) => {
+        const todos = insumos();
+        const atual = acharInsumo(id);
+        const { ativo: _marca, ...semMarca } = atual;
+        const salvo: Insumo = ativo === false ? { ...semMarca, ativo: false } : semMarca;
+        gravar(CHAVES.insumos, guardar(todos, salvo));
+        // desativado não pede compra: o alerta pendente do estoque sai; reativado, volta a ser conferido
+        gravarLista(ativo === false ? tirarOrigem(listaDeCompras(), chaveDoInsumo(salvo.nome), ORIGEM_ESTOQUE) : verificarInsumoNaLista(listaDeCompras(), salvo));
+        return salvo;
       },
     },
     preparos: {
@@ -911,7 +961,7 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
       faltas: async () => faltas(),
       adicionarManual: async (item) => gravar(CHAVES.compras, adicionarManual(listaDeCompras(), item)),
       definirQuantidade: async (chave, origem, unidade, quantidade) => gravar(CHAVES.compras, definirQuantidade(listaDeCompras(), chave, origem, unidade, quantidade)),
-      verificarEstoque: async () => gravarLista(verificarEstoqueNaLista(listaDeCompras(), insumos())),
+      verificarEstoque: async () => gravarLista(verificarEstoqueNaLista(listaDeCompras(), insumos().filter(insumoAtivo))),
       registrarEntrada: async (chave, entrada = {}) => {
         const item = listaDeCompras().find((i) => i.chave === chave);
         if (!item) throw new ErroDeAcesso('Este item não está mais na lista de compras.');

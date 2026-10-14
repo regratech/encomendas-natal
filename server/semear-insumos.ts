@@ -2,6 +2,8 @@
  * Os insumos da planilha da dona e os preços de base da pesquisa de mercado entram no cadastro a partir da pasta
  * `dados-origem/` do projeto:
  *   - `insumos-da-planilha.json`: os itens (alimentos e bebidas) extraídos da planilha de insumos;
+ *   - `insumos-basicos.json`: o básico da cozinha que faltava no cadastro (no mesmo formato, sem código, sem FC e sem
+ *     preço: entram "Sem Preço"); o que já existe com o mesmo nome não se repete;
  *   - `precos/*.json`: listas de `{ codigo, nome, preco, unidade, fonte, data }` (ou `{ "rodada": 2, "precos": [...] }`).
  * Roda quando o servidor liga e pelo comando `npm run insumos`. Pode rodar quantas vezes for: não duplica, não mexe em
  * saldo nem em movimentação e NUNCA troca um preço da dona (as regras estão em `dominio/insumos-da-planilha.ts`).
@@ -19,11 +21,14 @@ import { criarRepositoriosLocais } from '@/dados/repositorios';
 import { escolherPrecosDeBase, type ArquivoDePrecos, type ItemDaPlanilha, type PrecoDeBaseDoArquivo, type RelatorioDoRegistro, type RelatorioDosPrecosDeBase } from '@/dominio/insumos-da-planilha';
 
 export const ARQUIVO_DOS_INSUMOS = 'insumos-da-planilha.json';
+export const ARQUIVO_DOS_BASICOS = 'insumos-basicos.json';
 export const PASTA_DOS_PRECOS = 'precos';
 
 export interface ResultadoDaSemente {
   /** `undefined` quando o arquivo dos insumos não existe na pasta. */
   registro?: RelatorioDoRegistro;
+  /** O registro dos insumos básicos; `undefined` quando o arquivo não existe. */
+  basicos?: RelatorioDoRegistro;
   /** `substituidos`: entradas deste arquivo que perderam para outra entrada do mesmo insumo (ver `escolherPrecosDeBase`). */
   precos: { arquivo: string; relatorio?: RelatorioDosPrecosDeBase; substituidos?: { nome: string; codigo: string }[]; erro?: string }[];
 }
@@ -48,6 +53,12 @@ export async function semearInsumos(armazenamento: Storage, pastaDeOrigem: strin
   if (existsSync(arquivoDosInsumos)) {
     const itens = comoLista(lerJson(arquivoDosInsumos));
     if (itens) resultado.registro = await repos.insumos.registrarDaPlanilha(itens as ItemDaPlanilha[]);
+  }
+  // depois da planilha (que manda nos nomes dela) e antes dos preços (que podem trazer o preço de um básico)
+  const arquivoDosBasicos = join(pastaDeOrigem, ARQUIVO_DOS_BASICOS);
+  if (existsSync(arquivoDosBasicos)) {
+    const itens = comoLista(lerJson(arquivoDosBasicos));
+    if (itens) resultado.basicos = await repos.insumos.registrarDaPlanilha(itens as ItemDaPlanilha[]);
   }
   const pastaDosPrecos = join(pastaDeOrigem, PASTA_DOS_PRECOS);
   if (existsSync(pastaDosPrecos)) {
@@ -118,6 +129,10 @@ export function textoDoResultado(r: ResultadoDaSemente): string {
     if (g.categoriasUnidas.length) partes.push(`  Categorias unidas:\n${g.categoriasUnidas.map((l) => `    ${l.nome}: ${l.de} → ${l.para}`).join('\n')}`);
     if (g.codigosRepetidos.length) partes.push(`  Códigos repetidos (${g.codigosRepetidos.length}; os itens ficam):\n${g.codigosRepetidos.map((c) => `    ${c.codigo}: ${c.nomes.join(' | ')}`).join('\n')}`);
   }
+  if (r.basicos)
+    partes.push(
+      `Insumos básicos: ${r.basicos.total} linhas, ${r.basicos.criados} criados (Sem Preço), ${r.basicos.jaRegistrados + r.basicos.unidos.length} já estavam no cadastro.`,
+    );
   if (!r.precos.length) partes.push(`Preços de base: nenhum arquivo em ${PASTA_DOS_PRECOS}/.`);
   for (const { arquivo, relatorio: p, erro, substituidos = [] } of r.precos) {
     if (erro || !p) {
