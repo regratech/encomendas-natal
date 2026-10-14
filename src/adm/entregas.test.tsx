@@ -117,7 +117,7 @@ describe('ADM: entregas em Kanban', () => {
     }
 
     await u.click(within(screen.getByRole('navigation', { name: 'Áreas da Administração' })).getByRole('link', { name: 'Todos os Pedidos' }));
-    await u.selectOptions(await screen.findByLabelText('Entrega'), 'Em Transporte');
+    await u.selectOptions(await screen.findByLabelText('Entrega'), 'Em transporte'); // pelo valor: a opção mostra a contagem
     expect(await screen.findByRole('link', { name: /#5400/ })).toBeInTheDocument();
   });
 

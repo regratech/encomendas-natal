@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Bell, ChevronRight, RotateCcw, Trash2 } from 'lucide-react';
+import { Ban, Bell, ChevronRight, RotateCcw, Trash2, type LucideIcon } from 'lucide-react';
 import { useId, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { JanelaDaAcaoEmLote, type AcaoEmLote } from '@/adm/acoes-em-lote';
 import { useLixeira } from '@/adm/usar-lixeira';
 import { useAvisoDePedidoNovo } from '@/adm/usar-aviso-de-pedido';
 import { dataCurta } from '@/cliente/meus-pedidos';
@@ -57,6 +58,27 @@ const MODALIDADES: TipoDeEntrega[] = ['entrega', 'retirada'];
 /** Pedidos antigos (de antes da retirada no local) não guardam a modalidade: eram todos de entrega. */
 const modalidadeDoPedido = (p: Pedido): TipoDeEntrega => p.entrega?.tipo ?? 'entrega';
 
+/** Os filtros da lista, além do Mostrar. */
+type Filtro = 'pagamento' | 'entrega' | 'modalidade';
+const FILTROS: Filtro[] = ['pagamento', 'entrega', 'modalidade'];
+const valorDoFiltro = (p: Pedido, f: Filtro): string => (f === 'pagamento' ? p.situacaoDoPagamento : f === 'entrega' ? p.situacaoDaEntrega : modalidadeDoPedido(p));
+
+/**
+ * As ações em lote de cada Mostrar (além de Mudar Pagamento e Mudar Entrega, que só valem nos Ativos): nos Ativos,
+ * cancelar; nos Cancelados, reabrir e mover para a lixeira; na Lixeira, restaurar e apagar de vez.
+ */
+const ACOES_DA_ABA: Record<Aba, { acao: AcaoEmLote; rotulo: string; icone: LucideIcon; perigo?: boolean }[]> = {
+  Ativos: [{ acao: 'cancelar', rotulo: 'Cancelar', icone: Ban, perigo: true }],
+  Cancelados: [
+    { acao: 'reabrir', rotulo: 'Reabrir', icone: RotateCcw },
+    { acao: 'lixeira', rotulo: 'Mover para a Lixeira', icone: Trash2 },
+  ],
+  Lixeira: [
+    { acao: 'restaurar', rotulo: 'Restaurar', icone: RotateCcw },
+    { acao: 'apagar', rotulo: 'Apagar de Vez', icone: Trash2, perigo: true },
+  ],
+};
+
 const NOME_DO_CAMPO: Record<CampoDeSituacao, string> = { situacaoDoPagamento: 'Situação do Pagamento', situacaoDaEntrega: 'Situação da Entrega' };
 
 /** As colunas da lista no computador (a mesma grade no cabeçalho e em cada linha). */
@@ -66,9 +88,11 @@ const COLUNAS = 'lg:grid-cols-[auto_4.5rem_minmax(0,1.5fr)_minmax(0,1.1fr)_6.5re
  * `/adm/pedidos`: só listas de escolha no topo (Mostrar: Ativos, Cancelados ou Lixeira; Pagamento; Entrega; Modalidade),
  * sem pílulas. Os pedidos vêm numa lista compacta, do mais novo para o mais antigo: no computador, uma linha por pedido
  * (caixa, número, cliente, data e modalidade, total, pagamento, entrega e abrir); no celular, um cartão pequeno de duas
- * linhas, sem rolar para o lado. Com pedidos selecionados dá para mudar a situação do pagamento ou da entrega de todos
- * de uma vez (com revisão antes e o resultado de cada um). As escolhas ficam no endereço (`?aba=lixeira`,
- * `?pagamento=…`): ao voltar de um pedido, continuam as mesmas.
+ * linhas, sem rolar para o lado. Cada opção dos filtros mostra quantos pedidos traria. Em todo Mostrar e em toda
+ * combinação de filtros dá para selecionar os pedidos e agir em todos de uma vez (com revisão antes e o resultado de
+ * cada um): nos Ativos, mudar o pagamento, mudar a entrega e cancelar; nos Cancelados, reabrir e mover para a lixeira;
+ * na Lixeira, restaurar e apagar de vez. As escolhas ficam no endereço (`?aba=lixeira`, `?pagamento=…`): ao voltar de
+ * um pedido, continuam as mesmas.
  */
 export function Pedidos() {
   const { pedidos } = useRepositorios();
@@ -98,14 +122,18 @@ export function Pedidos() {
     );
   }
   const todos = lista.data ?? [];
-  const daVez = daAba(aba, todos).filter(
-    (p) => (!pagamento || p.situacaoDoPagamento === pagamento) && (!entrega || p.situacaoDaEntrega === entrega) && (!modalidade || modalidadeDoPedido(p) === modalidade),
-  );
+  const escolhidos: Record<Filtro, string> = { pagamento, entrega, modalidade };
+  const daAbaAtual = daAba(aba, todos);
+  /** O pedido passa nos filtros escolhidos? `menos`: um filtro que não conta (para a contagem das opções dele). */
+  const passa = (p: Pedido, menos?: Filtro) => FILTROS.every((f) => f === menos || !escolhidos[f] || valorDoFiltro(p, f) === escolhidos[f]);
+  const daVez = daAbaAtual.filter((p) => passa(p));
   const filtrando = !!(pagamento || entrega || modalidade);
+  /** Quantos pedidos a opção traria, com os outros filtros como estão (vazio = todas as opções do filtro). */
+  const quantos = (f: Filtro, valor: string) => daAbaAtual.filter((p) => passa(p, f) && (!valor || valorDoFiltro(p, f) === valor)).length;
 
-  // Seleção: só vale o que está à vista (mudar um filtro tira da conta os que saíram da tela).
+  // Seleção: só vale o que está à vista (mudar um filtro ou o Mostrar tira da conta os que saíram da tela).
   const [marcados, setMarcados] = useState<ReadonlySet<string>>(new Set());
-  const selecionados = aba === 'Lixeira' ? [] : daVez.filter((p) => marcados.has(p.id));
+  const selecionados = daVez.filter((p) => marcados.has(p.id));
   const todosMarcados = daVez.length > 0 && selecionados.length === daVez.length;
   const marcar = (id: string, sim: boolean) =>
     setMarcados((antes) => {
@@ -115,6 +143,8 @@ export function Pedidos() {
       return novo;
     });
   const [lote, setLote] = useState<CampoDeSituacao | null>(null);
+  const [acao, setAcao] = useState<AcaoEmLote | null>(null);
+  const limparSelecao = () => setMarcados(new Set());
 
   return (
     <>
@@ -147,10 +177,10 @@ export function Pedidos() {
             <div className="space-y-1">
               <Label htmlFor={`${idFiltros}-pagamento`}>Pagamento</Label>
               <Seletor id={`${idFiltros}-pagamento`} value={pagamento} onChange={(e) => filtrar('pagamento', e.target.value && noEndereco(e.target.value))}>
-                <option value="">Todos os Pagamentos</option>
+                <option value="">{`Todos os Pagamentos (${quantos('pagamento', '')})`}</option>
                 {SITUACOES_DO_PAGAMENTO.map((s) => (
                   <option key={s} value={s}>
-                    {emTitulo(s)}
+                    {`${emTitulo(s)} (${quantos('pagamento', s)})`}
                   </option>
                 ))}
               </Seletor>
@@ -158,10 +188,10 @@ export function Pedidos() {
             <div className="space-y-1">
               <Label htmlFor={`${idFiltros}-entrega`}>Entrega</Label>
               <Seletor id={`${idFiltros}-entrega`} value={entrega} onChange={(e) => filtrar('entrega', e.target.value && noEndereco(e.target.value))}>
-                <option value="">Todas as Situações da Entrega</option>
+                <option value="">{`Todas as Situações da Entrega (${quantos('entrega', '')})`}</option>
                 {SITUACOES_DA_ENTREGA.map((s) => (
                   <option key={s} value={s}>
-                    {emTitulo(s)}
+                    {`${emTitulo(s)} (${quantos('entrega', s)})`}
                   </option>
                 ))}
               </Seletor>
@@ -169,10 +199,10 @@ export function Pedidos() {
             <div className="space-y-1">
               <Label htmlFor={`${idFiltros}-modalidade`}>Modalidade</Label>
               <Seletor id={`${idFiltros}-modalidade`} value={modalidade} onChange={(e) => filtrar('modalidade', e.target.value)}>
-                <option value="">Entrega e Retirada</option>
+                <option value="">{`Entrega e Retirada (${quantos('modalidade', '')})`}</option>
                 {MODALIDADES.map((m) => (
                   <option key={m} value={m}>
-                    {NOME_DO_TIPO[m]}
+                    {`${NOME_DO_TIPO[m]} (${quantos('modalidade', m)})`}
                   </option>
                 ))}
               </Seletor>
@@ -181,11 +211,9 @@ export function Pedidos() {
 
           {!daVez.length ? (
             <p className="cartao p-5 text-muted-foreground">{filtrando ? 'Nenhum Pedido com Estes Filtros.' : aba === 'Lixeira' ? 'A Lixeira Está Vazia.' : aba === 'Cancelados' ? 'Nenhum Pedido Cancelado.' : 'Nenhum Pedido Aqui.'}</p>
-          ) : aba === 'Lixeira' ? (
-            <Lixeira pedidos={daVez} />
           ) : (
             <>
-              <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-2">
+              <div role="group" aria-label="Ações em Lote" className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-2">
                 <CaixaDeSelecao
                   rotulo="Selecionar Todos os Visíveis"
                   classeDoContorno="items-center text-[13px] font-medium"
@@ -197,14 +225,35 @@ export function Pedidos() {
                   {selecionados.length === 0 ? 'Nenhum Selecionado' : selecionados.length === 1 ? '1 Selecionado' : `${selecionados.length} Selecionados`}
                 </p>
                 <div className="flex w-full flex-wrap gap-2 sm:ml-auto sm:w-auto">
-                  <Button variant="outline" size="sm" className="flex-1 sm:flex-none" disabled={!selecionados.length} onClick={() => setLote('situacaoDoPagamento')}>
-                    Mudar Pagamento
-                  </Button>
-                  <Button variant="outline" size="sm" className="flex-1 sm:flex-none" disabled={!selecionados.length} onClick={() => setLote('situacaoDaEntrega')}>
-                    Mudar Entrega
-                  </Button>
+                  {aba === 'Ativos' && (
+                    <>
+                      <Button variant="outline" size="sm" className="flex-1 sm:flex-none" disabled={!selecionados.length} onClick={() => setLote('situacaoDoPagamento')}>
+                        Mudar Pagamento
+                      </Button>
+                      <Button variant="outline" size="sm" className="flex-1 sm:flex-none" disabled={!selecionados.length} onClick={() => setLote('situacaoDaEntrega')}>
+                        Mudar Entrega
+                      </Button>
+                    </>
+                  )}
+                  {ACOES_DA_ABA[aba].map(({ acao: a, rotulo, icone: Icone, perigo }) => (
+                    <Button
+                      key={a}
+                      variant="outline"
+                      size="sm"
+                      aria-label={`${rotulo} os Selecionados`}
+                      className={cn('flex-1 sm:flex-none', perigo && 'text-destructive hover:bg-destructive/10 hover:text-destructive')}
+                      disabled={!selecionados.length}
+                      onClick={() => setAcao(a)}
+                    >
+                      <Icone aria-hidden />
+                      {rotulo}
+                    </Button>
+                  ))}
                 </div>
               </div>
+              {aba === 'Lixeira' ? (
+                <Lixeira pedidos={daVez} marcados={marcados} aoMarcar={marcar} />
+              ) : (
               <div className="cartao overflow-hidden">
                 <div aria-hidden className={cn('sobretitulo hidden items-center gap-x-3 border-b border-border/80 bg-muted/50 px-3 py-2 lg:grid', COLUNAS)}>
                   <span className="w-5" />
@@ -222,11 +271,13 @@ export function Pedidos() {
                   ))}
                 </ul>
               </div>
+              )}
             </>
           )}
         </>
       )}
-      {lote && <JanelaDoLote campo={lote} pedidos={selecionados} aoFechar={() => setLote(null)} aoAplicar={() => setMarcados(new Set())} />}
+      {lote && <JanelaDoLote campo={lote} pedidos={selecionados} aoFechar={() => setLote(null)} aoAplicar={limparSelecao} />}
+      {acao && <JanelaDaAcaoEmLote acao={acao} pedidos={selecionados} aoFechar={() => setAcao(null)} aoAplicar={limparSelecao} />}
     </>
   );
 }
@@ -389,8 +440,8 @@ function JanelaDoLote({ campo, pedidos: selecionados, aoFechar, aoAplicar }: { c
   );
 }
 
-/** Os pedidos excluídos: cada um com Restaurar e Apagar de vez (este pergunta antes). */
-function Lixeira({ pedidos }: { pedidos: Pedido[] }) {
+/** Os pedidos excluídos: cada um com a caixa de seleção, Restaurar e Apagar de vez (este pergunta antes). */
+function Lixeira({ pedidos, marcados, aoMarcar }: { pedidos: Pedido[]; marcados: ReadonlySet<string>; aoMarcar(id: string, sim: boolean): void }) {
   const { restaurar, apagar } = useLixeira();
   const [aApagar, setAApagar] = useState<Pedido | null>(null);
   const ocupado = restaurar.isPending || apagar.isPending;
@@ -400,10 +451,11 @@ function Lixeira({ pedidos }: { pedidos: Pedido[] }) {
       {(restaurar.isError || apagar.isError) && <Alerta>Não Foi Possível Salvar.</Alerta>}
       <ul aria-label="Pedidos na Lixeira" className="cartao divide-y divide-border/70 overflow-hidden text-sm">
         {pedidos.map((p) => (
-          <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3 py-2.5">
+          <li key={p.id} className={cn('flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3 py-2.5', marcados.has(p.id) && 'bg-accent/40')}>
+            <CaixaDeSelecao aria-label={`Selecionar Pedido ${numeroDoPedido(p.numero)}`} checked={marcados.has(p.id)} onChange={(e) => aoMarcar(p.id, e.target.checked)} />
             <Link
               to={`/adm/pedidos/${p.id}`}
-              className="grid min-w-0 gap-0.5 rounded-sm transition-colors hover:text-primary-forte focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="mr-auto grid min-w-0 gap-0.5 rounded-sm transition-colors hover:text-primary-forte focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <span className="flex items-baseline gap-3">
                 <span className="numeros font-semibold">{numeroDoPedido(p.numero)}</span>

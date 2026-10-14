@@ -75,13 +75,12 @@ describe('ADM: cancelar e reabrir o pedido', () => {
     await waitFor(() => expect(cartao(ativo.numero)).toBeNull());
     expect(within(cartao(cancelado.numero)!).getByText('Cancelado')).toBeInTheDocument();
 
-    // em lote, o cancelado fica como está, com o motivo
-    await u.click(screen.getByRole('checkbox', { name: `Selecionar Pedido ${numeroDoPedido(cancelado.numero)}` }));
-    await u.click(screen.getByRole('button', { name: 'Mudar Entrega' }));
-    const lote = within(await screen.findByRole('dialog'));
-    await u.selectOptions(lote.getByRole('combobox'), 'Pronto');
-    await u.click(lote.getByRole('button', { name: /Aplicar|Confirmar|Mudar/ }));
-    expect(await lote.findByText(/O Pedido Está Cancelado\./)).toBeInTheDocument();
+    // nos Cancelados o lote é reabrir ou mover para a lixeira (mudar a situação não vale para cancelado)
+    expect(screen.queryByRole('button', { name: 'Mudar Entrega' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Reabrir os Selecionados' })).toBeDisabled();
+    // em lote, pelo repositório, o cancelado fica como está, com o motivo
+    const [resultado] = await repos.pedidos.mudarEmLote({ ids: [cancelado.id], campo: 'situacaoDaEntrega', valor: 'Pronto' });
+    expect(resultado).toMatchObject({ alterado: false, motivo: 'O Pedido Está Cancelado.' });
     expect((await repos.pedidos.obter(cancelado.id))!.situacaoDaEntrega).toBe('Em preparação');
   });
 
