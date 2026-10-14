@@ -225,11 +225,17 @@ describe('atribuição da entrega (pela API do servidor)', () => {
     await repos.pedidos.atribuirEntrega(deNinguem.id, { modalidade: 'entregador', entregadorId: joao.id, tipoDeVeiculo: 'moto', veiculoId: 'v1' });
     expect(await guardada()).toMatchObject({ atribuicao: { modalidade: 'entregador', entregadorId: joao.id, tipoDeVeiculo: 'moto' }, veiculoId: 'v1' });
     expect((await repos.entregador.painel(joao.id)).entregas.map((e) => e.id)).toContain(deNinguem.id);
-    // trocar o tipo sem falar do veículo deixa o que já estava; `null` tira; o veículo sem tipo serve para os dois
+    // trocar o tipo sem falar do veículo deixa o que já estava; `null` tira
     await repos.pedidos.atribuirEntrega(deNinguem.id, { modalidade: 'entregador', entregadorId: joao.id, tipoDeVeiculo: 'moto' });
     expect((await guardada()).veiculoId).toBe('v1');
     await repos.pedidos.atribuirEntrega(deNinguem.id, { modalidade: 'entregador', entregadorId: joao.id, tipoDeVeiculo: 'carro', veiculoId: null });
     expect((await guardada()).veiculoId).toBeUndefined();
+    // o veículo sem tipo não vale até ganhar o tipo em Veículos
+    await expect(
+      repos.pedidos.atribuirEntrega(deNinguem.id, { modalidade: 'entregador', entregadorId: joao.id, tipoDeVeiculo: 'carro', veiculoId: 'v-velho' }),
+    ).rejects.toThrow('Defina o Tipo do Veículo em Veículos.');
+    expect((await guardada()).veiculoId).toBeUndefined();
+    await repos.veiculos.salvar({ id: 'v-velho', tipo: 'carro', nome: 'Kombi', placa: '', motorista: '', whatsappMotorista: '' });
     await repos.pedidos.atribuirEntrega(deNinguem.id, { modalidade: 'entregador', entregadorId: joao.id, tipoDeVeiculo: 'carro', veiculoId: 'v-velho' });
     expect((await guardada()).veiculoId).toBe('v-velho');
     // o veículo de outro tipo é recusado

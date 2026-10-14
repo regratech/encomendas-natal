@@ -208,7 +208,9 @@ describe('ADM: quem leva a entrega', () => {
   it('só duas escolhas; no Entregador Particular, o entregador do cadastro, o tipo (Moto ou Carro) e, se quiser, um veículo do tipo; o cartão mostra tudo e "Em Transporte" não pergunta de novo', async () => {
     const u = userEvent.setup();
     const { repos, pedido, joao } = await preparar();
+    await repos.veiculos.salvar({ id: 'v1', tipo: 'moto', nome: 'CG 160', placa: 'ABC1D23', motorista: 'Pedro', whatsappMotorista: '' });
     await repos.veiculos.salvar({ id: 'v2', tipo: 'carro', nome: 'Fiorino', placa: 'XYZ9K88', motorista: '', whatsappMotorista: '' });
+    await repos.veiculos.salvar({ id: 'v3', nome: 'Kombi', placa: '', motorista: '', whatsappMotorista: '' });
     renderizarApp('/adm/entregas', { repositorios: repos });
     await entrarNoAdm(u);
     const botao = await screen.findByRole('button', { name: 'Quem Leva o Pedido #5400' });
@@ -227,8 +229,9 @@ describe('ADM: quem leva a entrega', () => {
     expect(janela.getByRole('alert')).toHaveTextContent('Escolha o Tipo de Veículo: Moto ou Carro.');
     expect(within(janela.getByLabelText('Tipo de Veículo')).getAllByRole('option').map((o) => o.textContent)).toEqual(['Escolha Moto ou Carro', 'Moto', 'Carro']);
     await u.selectOptions(janela.getByLabelText('Tipo de Veículo'), 'Moto');
-    // só os veículos do tipo (o sem tipo, de antes, serve para os dois)
+    // só os veículos do tipo; o sem tipo não aparece até ganhar o tipo em Veículos
     expect(within(janela.getByLabelText('Veículo (Opcional)')).getAllByRole('option').map((o) => o.textContent)).toEqual(['Sem Veículo do Cadastro', 'CG 160 · ABC1D23 · Pedro']);
+    expect(janela.queryByText('Defina o Tipo em Veículos.')).toBeNull();
     await u.selectOptions(janela.getByLabelText('Veículo (Opcional)'), 'v1');
     await u.click(janela.getByRole('button', { name: 'Salvar' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
@@ -368,6 +371,20 @@ describe('ADM: quem leva a entrega', () => {
     expect(folha.queryByText('Quem Leva')).toBeNull();
   });
 
+  it('sem nenhum veículo com o tipo escolhido (só os sem tipo), a janela avisa para definir o tipo em Veículos', async () => {
+    const u = userEvent.setup();
+    const { repos, joao } = await preparar();
+    renderizarApp('/adm/entregas', { repositorios: repos });
+    await entrarNoAdm(u);
+    await u.click(await screen.findByRole('button', { name: 'Quem Leva o Pedido #5400' }));
+    const janela = within(await screen.findByRole('dialog', { name: 'Quem Leva a Entrega?' }));
+    await u.selectOptions(janela.getByLabelText('Modalidade'), 'Entregador Particular');
+    await u.selectOptions(janela.getByLabelText('Entregador'), joao.id);
+    await u.selectOptions(janela.getByLabelText('Tipo de Veículo'), 'Moto');
+    expect(within(janela.getByLabelText('Veículo (Opcional)')).getAllByRole('option').map((o) => o.textContent)).toEqual(['Sem Veículo do Cadastro']);
+    expect(janela.getByText('Defina o Tipo em Veículos.')).toBeInTheDocument();
+  });
+
   it('pedido antigo com o carro do buffet: aparece como Entregador Particular com Carro e a janela abre já assim, pedindo só o entregador', async () => {
     const u = userEvent.setup();
     const { repos, pedido, joao } = await preparar('Pronto', 'v1');
@@ -382,9 +399,22 @@ describe('ADM: quem leva a entrega', () => {
     const janela = within(await screen.findByRole('dialog', { name: 'Quem Leva a Entrega?' }));
     expect(janela.getByLabelText('Modalidade')).toHaveValue('entregador');
     expect(janela.getByLabelText('Tipo de Veículo')).toHaveValue('carro');
+    // o veículo do pedido ainda não tem tipo: aparece marcado, mas não dá para guardar com ele
     expect(janela.getByLabelText('Veículo (Opcional)')).toHaveValue('v1');
+    expect(within(janela.getByLabelText('Veículo (Opcional)')).getByRole('option', { name: 'Veículo sem Tipo' })).toBeDisabled();
+    expect(janela.getByText('Defina o Tipo em Veículos.')).toBeInTheDocument();
     await u.selectOptions(janela.getByLabelText('Entregador'), joao.id);
     await u.click(janela.getByRole('button', { name: 'Salvar' }));
+    expect(janela.getByRole('alert')).toHaveTextContent('Defina o Tipo do Veículo em Veículos.');
+    expect((await repos.pedidos.obter(pedido.id))?.atribuicao).toEqual({ modalidade: 'carro' });
+    // com o tipo definido em Veículos, guarda
+    await repos.veiculos.salvar({ id: 'v1', tipo: 'carro', nome: 'CG 160', placa: 'ABC1D23', motorista: 'Pedro', whatsappMotorista: '' });
+    await u.click(janela.getByRole('button', { name: 'Cancelar' }));
+    await u.click(await screen.findByRole('button', { name: 'Quem Leva o Pedido #5400' }));
+    const outra = within(await screen.findByRole('dialog', { name: 'Quem Leva a Entrega?' }));
+    await waitFor(() => expect(within(outra.getByLabelText('Veículo (Opcional)')).getAllByRole('option').map((o) => o.textContent)).toEqual(['Sem Veículo do Cadastro', 'CG 160 · ABC1D23 · Pedro']));
+    await u.selectOptions(outra.getByLabelText('Entregador'), joao.id);
+    await u.click(outra.getByRole('button', { name: 'Salvar' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(await repos.pedidos.obter(pedido.id)).toMatchObject({ atribuicao: { modalidade: 'entregador', entregadorId: joao.id, tipoDeVeiculo: 'carro' }, veiculoId: 'v1' });
   });

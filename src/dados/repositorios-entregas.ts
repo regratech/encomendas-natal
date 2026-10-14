@@ -54,7 +54,7 @@ import {
   type Pedido,
   type ResultadoDaMudanca,
 } from '@/dominio/pedidos';
-import type { Veiculo } from '@/dominio/veiculos';
+import { MENSAGEM_VEICULO_SEM_TIPO, type Veiculo } from '@/dominio/veiculos';
 
 export interface RepositoriosDeEntregas {
   /**
@@ -324,7 +324,9 @@ export function criarRepositoriosDeEntregas(base: Base): RepositoriosDeEntregas 
           if (typeof nova.veiculoId === 'string') {
             const veiculo = base.veiculos().find((v) => v.id === nova.veiculoId);
             if (!veiculo) throw new ErroDeAcesso('Veículo Não Encontrado.');
-            if (veiculo.tipo && veiculo.tipo !== atribuicao.tipoDeVeiculo) throw new ErroDeAcesso('O Veículo Não É do Tipo Escolhido.');
+            // o veículo sem tipo não vale até ganhar o tipo em Veículos (nada é adivinhado)
+            if (!veiculo.tipo) throw new ErroDeAcesso(MENSAGEM_VEICULO_SEM_TIPO);
+            if (atribuicao.tipoDeVeiculo && veiculo.tipo !== atribuicao.tipoDeVeiculo) throw new ErroDeAcesso('O Veículo Não É do Tipo Escolhido.');
           }
           if (veiculoId) novo = { ...novo, veiculoId };
         }
