@@ -39,17 +39,31 @@ describe('Seletor', () => {
     container.querySelectorAll('svg').forEach((svg) => expect(svg.closest('[aria-hidden="true"], svg[aria-hidden="true"]')).not.toBeNull());
   });
 
-  it('tem o visual próprio: a seta nativa some, a do sistema fica ocre no hover e gira no foco; a lista aberta usa as cores do sistema', () => {
+  it('tem o visual próprio: folha clara com borda fina, seta da cor de destaque numa pastilha suave que gira no foco; a lista aberta tem o visual do sistema (classe "seletor")', () => {
     const { container } = render(
       <Seletor aria-label="Mostrar">
         <option>Ativos</option>
       </Seletor>,
     );
     const seletor = screen.getByRole('combobox', { name: 'Mostrar' });
-    expect(seletor).toHaveClass('appearance-none', 'h-11', '[&_option]:bg-card');
+    // a classe `seletor` (index.css) desenha a lista aberta nos navegadores que permitem (appearance: base-select)
+    expect(seletor).toHaveClass('seletor', 'appearance-none', 'h-11', 'bg-card', 'text-foreground', '[&_option]:bg-card');
+    expect(seletor).not.toHaveClass('hover:bg-accent/20');
     const seta = container.querySelector('svg')!;
-    expect(seta).toHaveClass('group-hover/seletor:text-primary-forte', 'group-focus-within/seletor:rotate-180');
+    expect(seta).toHaveClass('text-primary-forte', 'group-focus-within/seletor:rotate-180');
+    const pastilha = seta.parentElement!;
+    expect(pastilha).toHaveAttribute('aria-hidden', 'true');
+    expect(pastilha).toHaveClass('bg-accent', 'rounded-full');
     expect(container.firstElementChild).toHaveClass('group/seletor');
+  });
+
+  it('a folha de estilos desenha a lista aberta: fundo de folha, borda, sombra, item escolhido e item com o mouse em cima na cor de destaque', async () => {
+    const { readFileSync } = await import('node:fs');
+    const css = readFileSync('src/index.css', 'utf8');
+    expect(css).toContain('appearance: base-select');
+    expect(css).toMatch(/\.seletor::picker\(select\)\s*\{[^}]*background:\s*hsl\(var\(--folha\)\)/);
+    expect(css).toMatch(/\.seletor option:checked\s*\{[^}]*color:\s*hsl\(var\(--destaque-forte\)\)/);
+    expect(css).toMatch(/\.seletor option:hover[^{]*\{[^}]*background:\s*hsl\(var\(--destaque-suave\)\)/);
   });
 
   it('desativado e com erro (aria-invalid) passam para o select', () => {

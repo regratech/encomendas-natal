@@ -111,3 +111,92 @@
     font-variant-numeric: tabular-nums;
   }
 }
+
+/*
+ * A lista aberta do Seletor (rodada visual de 14/10): nos navegadores que deixam desenhá-la (`appearance: base-select`,
+ * Chrome e Edge recentes) ela vira uma folha do app, com as cores da identidade, no claro e no escuro. Nos outros nada
+ * disto vale e fica a lista do sistema (com as cores das opções que o próprio Seletor já põe).
+ */
+@supports (appearance: base-select) {
+  .seletor,
+  .seletor::picker(select) {
+    appearance: base-select;
+  }
+
+  .seletor {
+    display: flex;
+    align-items: center;
+  }
+
+  /* a seta é a do Seletor (na pastilha), não a do navegador */
+  .seletor::picker-icon {
+    display: none;
+  }
+
+  .seletor::picker(select) {
+    margin-block: 6px;
+    padding: 6px;
+    min-width: anchor-size(width);
+    max-height: min(22rem, 60vh);
+    border: 1px solid hsl(var(--borda-forte));
+    border-radius: 12px;
+    background: hsl(var(--folha));
+    color: hsl(var(--tinta));
+    box-shadow: 0 2px 4px hsl(var(--sombra) / 0.06), 0 16px 36px -12px hsl(var(--sombra) / 0.22);
+  }
+
+  .seletor option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 40px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: transparent;
+    color: hsl(var(--tinta));
+    font-weight: 400;
+    cursor: pointer;
+  }
+
+  .seletor option:hover,
+  .seletor option:focus-visible {
+    background: hsl(var(--destaque-suave));
+    color: hsl(var(--tinta));
+    outline: none;
+  }
+
+  .seletor option:checked {
+    color: hsl(var(--destaque-forte));
+    font-weight: 600;
+  }
+
+  .seletor option::checkmark {
+    order: 1;
+    margin-inline-start: auto;
+    color: hsl(var(--destaque));
+  }
+
+  .seletor option:disabled {
+    color: hsl(var(--tinta-3));
+    cursor: not-allowed;
+  }
+
+  .seletor option:disabled:hover {
+    background: transparent;
+  }
+
+  .seletor optgroup {
+    padding-top: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: hsl(var(--tinta-3));
+  }
+
+  .seletor optgroup option {
+    font-size: 15px;
+    letter-spacing: normal;
+    text-transform: none;
+  }
+}
