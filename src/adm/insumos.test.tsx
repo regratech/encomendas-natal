@@ -467,9 +467,9 @@ describe('ADM: Insumos (janela do item e estoque)', () => {
     expect(dado(ficha, 'Custo Líquido')).toHaveTextContent('R$ 7,12');
     expect(dado(ficha, 'Categoria')).toHaveTextContent('Massas Zeta');
     expect(janela.getByText('Preço de Base. Fonte: Mercado Zeta. Pesquisa de 10/10/2026.')).toBeInTheDocument();
-    // nenhum campo da ficha é editável aqui: os únicos campos da janela são os do estoque mínimo
-    expect(janela.getAllByRole('textbox').map((c) => c.getAttribute('id')).length).toBe(1);
-    expect(janela.getByLabelText('Quantidade Mínima para Alerta (kg)')).toBeInTheDocument();
+    // nenhum campo da ficha é editável aqui; o aviso do estoque começa desligado, sem campo nenhum
+    expect(janela.queryAllByRole('textbox')).toHaveLength(0);
+    expect(janela.getByRole('switch', { name: 'Avisar quando Estiver Acabando' })).toHaveAttribute('aria-checked', 'false');
 
     await u.click(janela.getByRole('button', { name: 'Confirmar Este Preço' }));
     expect(await janela.findByRole('status')).toHaveTextContent('Preço Confirmado.');
@@ -486,7 +486,7 @@ describe('ADM: Insumos (janela do item e estoque)', () => {
     expect(dado(janela, 'Preço de Compra por Unidade (R$)')).toHaveTextContent('Sem Preço');
   });
 
-  it('a quantidade mínima para alerta fica na parte de Estoque do item, e salvar não mexe no preço nem no saldo', async () => {
+  it('o aviso do estoque é opcional e diz "quando restarem X": ligar, digitar, ver a frase e salvar; desligar apaga o aviso; nada mexe no preço nem no saldo', async () => {
     const repos = criarRepositoriosLocais(localStorage);
     const insumo = await criarInsumo(repos, { nome: 'Glucose Zeta' });
     await lancar(repos, { alvo: 'insumo', alvoId: insumo.id, tipo: 'compra', quantidade: 500 });
@@ -495,16 +495,27 @@ describe('ADM: Insumos (janela do item e estoque)', () => {
     const estoque = within(janela.getByRole('region', { name: 'Estoque' }));
     expect(estoque.getByText('Normal')).toBeInTheDocument();
     expect(dado(estoque, 'Saldo')).toHaveTextContent('500 g');
-    await u.type(estoque.getByLabelText('Quantidade Mínima para Alerta (g)'), '-1');
-    await u.click(estoque.getByRole('button', { name: 'Salvar Mínimo' }));
-    expect(await janela.findByRole('alert')).toHaveTextContent('O Estoque Mínimo Não Pode Ser Negativo.');
-    await u.clear(estoque.getByLabelText('Quantidade Mínima para Alerta (g)'));
-    await u.type(estoque.getByLabelText('Quantidade Mínima para Alerta (g)'), '500');
-    await u.selectOptions(estoque.getByLabelText('Alertar'), 'Ao Atingir');
-    await u.click(estoque.getByRole('button', { name: 'Salvar Mínimo' }));
-    expect(await janela.findByRole('status')).toHaveTextContent('Estoque Mínimo Salvo.');
+    // os controles antigos saíram: nada de "mínimo", nem "ao atingir" ou "ao ficar abaixo"
+    expect(estoque.queryByText(/Mínim|Ao Atingir|Ao Ficar Abaixo/)).toBeNull();
+    const chave = estoque.getByRole('switch', { name: 'Avisar quando Estiver Acabando' });
+    expect(chave).toHaveAttribute('aria-checked', 'false');
+    expect(estoque.queryByLabelText('Avisar quando Restarem')).toBeNull();
+
+    await u.click(chave);
+    expect(chave).toHaveAttribute('aria-checked', 'true');
+    await u.click(estoque.getByRole('button', { name: 'Salvar Aviso' }));
+    expect(await estoque.findByRole('alert')).toHaveTextContent('Informe Quanto Pode Restar, como 2.');
+    await u.type(estoque.getByLabelText('Avisar quando Restarem'), '500');
+    expect(estoque.getByText('Você Será Avisada quando Restarem 500 g.')).toBeInTheDocument();
+    await u.click(estoque.getByRole('button', { name: 'Salvar Aviso' }));
+    expect(await estoque.findByRole('status')).toHaveTextContent('Aviso Salvo.');
     await waitFor(() => expect(estoque.getByText('Baixo')).toBeInTheDocument());
     expect(await insumoDe(repos, 'Glucose Zeta')).toMatchObject({ estoqueMinimo: 500, alertaQuando: 'atingir', saldo: 500, precoPorEmbalagem: 20, quantidadeNaEmbalagem: 1000 });
+
+    await u.click(chave);
+    expect(await estoque.findByRole('status')).toHaveTextContent('Aviso Desligado.');
+    await waitFor(() => expect(estoque.getByText('Normal')).toBeInTheDocument());
+    expect(await insumoDe(repos, 'Glucose Zeta')).not.toHaveProperty('estoqueMinimo');
   });
 
   it('Entrada, Perda e Ajuste mudam o saldo e voltam para a janela do item; o histórico mostra tudo, do mais novo ao mais antigo', async () => {

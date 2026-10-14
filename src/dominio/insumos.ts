@@ -83,8 +83,15 @@ export function converter(quantidade: number, de: string, para: string): number 
 }
 
 export const ALERTAS = ['atingir', 'abaixo'] as const;
-/** Quando o estoque mínimo avisa: ao atingir o mínimo (saldo ≤ mínimo) ou só ao ficar abaixo dele (saldo < mínimo). */
+/**
+ * O aviso do estoque é opcional e sempre diz "quando restar esta quantidade ou menos" (`estoqueMinimo`, saldo ≤
+ * quantidade): é o modo 'atingir'. O modo 'abaixo' (saldo < mínimo) é de dados antigos: vale como 'atingir' e sai ao
+ * ler e ao gravar (decisão da dona em 14/10/2026). O tipo fica para os dados guardados continuarem válidos.
+ */
 export type AlertaQuando = (typeof ALERTAS)[number];
+
+/** O insumo com o aviso do jeito de hoje: o modo antigo 'abaixo' vira 'atingir' (a quantidade fica). */
+export const comAvisoAtual = <T extends Pick<Insumo, 'alertaQuando'>>(i: T): T => (i.alertaQuando === 'atingir' ? i : { ...i, alertaQuando: 'atingir' });
 
 /** Os insumos que nasceram dos ingredientes das receitas da planilha e não estão na planilha de insumos ficam neste grupo. */
 // padrão-dos-textos: manter (é o valor guardado nos insumos; na tela ele passa por `rotuloDaCategoria`)
@@ -251,7 +258,8 @@ function camposDoCadastro(d: DadosDoInsumo) {
     precoPorEmbalagem: d.precoPorEmbalagem,
     quantidadeNaEmbalagem: d.quantidadeNaEmbalagem,
     ...(d.estoqueMinimo !== undefined ? { estoqueMinimo: d.estoqueMinimo } : {}),
-    alertaQuando: d.alertaQuando ?? 'atingir',
+    // o aviso é sempre "quando restar a quantidade ou menos" (ver `AlertaQuando`)
+    alertaQuando: 'atingir' as const,
   };
 }
 
@@ -322,12 +330,11 @@ type Saldo = Pick<Insumo, 'saldo' | 'estoqueMinimo' | 'alertaQuando'>;
 /** Folga das contas com quantidades quebradas. */
 const FOLGA = 1e-9;
 
-/** Zerado (saldo zero), Baixo (atingiu ou ficou abaixo do mínimo, conforme `alertaQuando`) ou Normal. */
+/** Zerado (saldo zero), Baixo (restou a quantidade do aviso ou menos) ou Normal (também quando não há aviso). */
 export function situacaoDoEstoque(i: Saldo): SituacaoDoEstoque {
   if (!(i.saldo > FOLGA)) return 'Zerado';
   if (i.estoqueMinimo === undefined) return 'Normal';
-  const baixo = i.alertaQuando === 'abaixo' ? i.saldo < i.estoqueMinimo - FOLGA : i.saldo <= i.estoqueMinimo + FOLGA;
-  return baixo ? 'Baixo' : 'Normal';
+  return i.saldo <= i.estoqueMinimo + FOLGA ? 'Baixo' : 'Normal';
 }
 
 export type MotivoDoAlerta = 'zerado' | 'minimo';

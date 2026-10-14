@@ -94,6 +94,13 @@ describe('insumos ligados às receitas da planilha', () => {
 });
 
 describe('cadastro de insumos', () => {
+  it('o aviso antigo "ao ficar abaixo" é lido como "quando restar a quantidade ou menos" (a quantidade fica)', async () => {
+    const guardado = memoria();
+    const r = criarRepositoriosLocais(guardado);
+    const criado = await r.insumos.salvar({ ...acucar, estoqueMinimo: 5 });
+    guardado.setItem('encomendas:insumos', JSON.stringify((await r.insumos.listar()).filter((i) => i.id === criado.id).map((i) => ({ ...i, alertaQuando: 'abaixo' }))));
+    expect((await r.insumos.listar()).find((i) => i.id === criado.id)).toMatchObject({ estoqueMinimo: 5, alertaQuando: 'atingir' });
+  });
   it('cria com id próprio, valida e recusa nome repetido', async () => {
     const r = criarRepositoriosLocais(memoria());
     const criado = await r.insumos.salvar(acucar);

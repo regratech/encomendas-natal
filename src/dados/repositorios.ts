@@ -54,6 +54,7 @@ import {
   aplicarPrecosAntigos,
   atualizarInsumo,
   chaveDoInsumo,
+  comAvisoAtual,
   converter,
   criarId,
   insumoPeloNome,
@@ -441,7 +442,8 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
    */
   const insumos = (): Insumo[] => {
     const guardados = ler<Insumo[] | null>(CHAVES.insumos, () => null);
-    if (guardados) return [...guardados, ...insumosDasReceitas(receitas(), guardados)];
+    // o aviso antigo "ao ficar abaixo" passa a ser "quando restar a quantidade ou menos" (`comAvisoAtual`)
+    if (guardados) return [...guardados.map(comAvisoAtual), ...insumosDasReceitas(receitas(), guardados)];
     return aplicarPrecosAntigos(insumosDasReceitas(receitas()), ler<TabelaDePrecos>(CHAVES.precos, () => ({})));
   };
   const preparos = () => ler<Preparo[]>(CHAVES.preparos, () => []);

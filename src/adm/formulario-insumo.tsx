@@ -1,7 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { Campo } from '@/componentes/campo';
 import { Button } from '@/componentes/ui/button';
+import { Input } from '@/componentes/ui/input';
 import { invalidarEstoque } from '@/dados/consultas-estoque';
 import { useRepositorios } from '@/dados/contexto';
 import { formatarReais, lerNumero, numeroBR } from '@/dominio/dinheiro';
@@ -16,16 +17,15 @@ import {
   temFC,
   UNIDADES,
   validarInsumo,
-  type AlertaQuando,
   type DadosDoInsumo,
   type Insumo,
   type SituacaoDoPreco,
   type Unidade,
 } from '@/dominio/insumos';
 import { emTitulo } from '@/lib/titulo';
+import { cn } from '@/lib/utils';
 import { AvisoDeSucesso, CampoSeletor, Dado, Janela, ListaDeErros, mensagemDoErro, quantidadeComUnidade, RodapeDaJanela, ROTULO_DA_ACAO, SeloDoEstoque, textoDoNumero } from './estoque-comum';
 
-export const ROTULO_DO_ALERTA: Record<AlertaQuando, string> = { atingir: 'Ao Atingir', abaixo: 'Ao Ficar Abaixo' };
 export const ROTULO_DO_PRECO: Record<SituacaoDoPreco, string> = { sem: 'Sem Preço', base: 'Preço de Base', ajustado: 'Preço Ajustado' };
 /** Os lançamentos que a dona faz à mão num insumo (o consumo fica para a baixa da cozinha). */
 const LANCAMENTOS: readonly TipoDeMovimentacao[] = ['compra', 'perda', 'ajuste'];
@@ -136,8 +136,6 @@ interface PropsDoItem {
 export function JanelaDoItem({ insumo: i, aviso, aoFechar, aoLancar, aoVerHistorico }: PropsDoItem) {
   const repos = useRepositorios();
   const consultas = useQueryClient();
-  const [minimo, setMinimo] = useState(textoDoNumero(i.estoqueMinimo));
-  const [alertaQuando, setAlertaQuando] = useState<AlertaQuando>(i.alertaQuando ?? 'atingir');
   const [erros, setErros] = useState<string[]>([]);
   const [sucesso, setSucesso] = useState(aviso ?? '');
   const salvar = useMutation({
@@ -147,17 +145,6 @@ export function JanelaDoItem({ insumo: i, aviso, aoFechar, aoLancar, aoVerHistor
   const situacao = situacaoDoPreco(i);
   const porUnidade = precoPorUnidade(i);
 
-  function salvarMinimo(e: FormEvent) {
-    e.preventDefault();
-    if (salvar.isPending) return;
-    setSucesso('');
-    const { estoqueMinimo: _antigo, ...resto } = i;
-    const estoqueMinimo = opcional(minimo);
-    const dados: DadosDoInsumo = { ...resto, ...(estoqueMinimo !== undefined ? { estoqueMinimo } : {}), alertaQuando };
-    const recusas = validarInsumo(dados).map((m) => emTitulo(m));
-    setErros(recusas);
-    if (!recusas.length) salvar.mutate(dados, { onSuccess: () => setSucesso('Estoque Mínimo Salvo.') });
-  }
   function confirmarPreco() {
     if (salvar.isPending) return;
     setSucesso('');
@@ -226,22 +213,121 @@ export function JanelaDoItem({ insumo: i, aviso, aoFechar, aoLancar, aoVerHistor
               Histórico
             </Button>
           </div>
-          <form onSubmit={salvarMinimo} noValidate className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
-            <Campo rotulo={`Quantidade Mínima para Alerta (${i.unidade})`} inputMode="decimal" autoComplete="off" value={minimo} onChange={(e) => setMinimo(e.target.value)} />
-            <CampoSeletor rotulo="Alertar" value={alertaQuando} onChange={(e) => setAlertaQuando(e.target.value as AlertaQuando)}>
-              {(Object.keys(ROTULO_DO_ALERTA) as AlertaQuando[]).map((a) => (
-                <option key={a} value={a}>
-                  {ROTULO_DO_ALERTA[a]}
-                </option>
-              ))}
-            </CampoSeletor>
-            <Button type="submit" variant="outline" disabled={salvar.isPending}>
-              {salvar.isPending ? 'Salvando…' : 'Salvar Mínimo'}
-            </Button>
-          </form>
+          <AvisoDoEstoque insumo={i} />
         </section>
         <ListaDeErros erros={mensagens} />
       </div>
     </Janela>
+  );
+}
+
+/** A frase que confirma o aviso: "Você Será Avisada quando Restarem 2 kg." */
+export const fraseDoAviso = (quantidade: number, unidade: string) => `Você Será Avisada quando Restarem ${quantidadeComUnidade(quantidade, unidade)}.`;
+
+/**
+ * O aviso do estoque, sempre opcional (desligado de início): a chave "Avisar quando Estiver Acabando" e, ligada, a
+ * quantidade que pode restar, na unidade do insumo. O aviso vale quando o saldo fica nessa quantidade ou menos (é o
+ * `estoqueMinimo`, no modo 'atingir'). Desligar um aviso guardado grava na hora; ligar só grava em "Salvar Aviso".
+ */
+export function AvisoDoEstoque({ insumo: i }: { insumo: Insumo }) {
+  const repos = useRepositorios();
+  const consultas = useQueryClient();
+  const id = useId();
+  const guardado = i.estoqueMinimo !== undefined;
+  const [ligado, setLigado] = useState(guardado);
+  const [quantidade, setQuantidade] = useState(textoDoNumero(i.estoqueMinimo));
+  const [erro, setErro] = useState('');
+  const [sucesso, setSucesso] = useState('');
+  const salvar = useMutation({
+    mutationFn: (dados: DadosDoInsumo) => repos.insumos.salvar(dados),
+    onSuccess: () => invalidarEstoque(consultas),
+    onError: (e) => setErro(mensagemDoErro(e, 'Não Foi Possível Salvar o Aviso.')),
+  });
+
+  function gravar(estoqueMinimo: number | undefined) {
+    const { estoqueMinimo: _antigo, ...resto } = i;
+    setErro('');
+    setSucesso('');
+    salvar.mutate(
+      { ...resto, ...(estoqueMinimo !== undefined ? { estoqueMinimo } : {}), alertaQuando: 'atingir' },
+      { onSuccess: () => setSucesso(estoqueMinimo === undefined ? 'Aviso Desligado.' : 'Aviso Salvo.') },
+    );
+  }
+  function alternar() {
+    if (salvar.isPending) return;
+    setErro('');
+    setSucesso('');
+    if (!ligado) return setLigado(true);
+    setLigado(false);
+    if (guardado) gravar(undefined);
+  }
+  function enviar(e: FormEvent) {
+    e.preventDefault();
+    if (salvar.isPending) return;
+    const n = lerNumero(quantidade);
+    if (n === null || !(n > 0)) return setErro('Informe Quanto Pode Restar, como 2.');
+    gravar(n);
+  }
+  const previa = lerNumero(quantidade);
+
+  return (
+    <div data-aviso-do-estoque className="grid gap-3 rounded-lg border border-border/70 bg-muted/30 px-4 py-3">
+      <div className="flex items-center justify-between gap-3">
+        <p id={`${id}-titulo`} className="text-[14px] font-semibold leading-snug">
+          Avisar quando Estiver Acabando
+        </p>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={ligado}
+          aria-labelledby={`${id}-titulo`}
+          onClick={alternar}
+          disabled={salvar.isPending}
+          className={cn(
+            'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-60',
+            ligado ? 'bg-primary' : 'bg-input',
+          )}
+        >
+          <span aria-hidden className={cn('h-5 w-5 rounded-full bg-card shadow-sm transition-transform', ligado ? 'translate-x-[1.375rem]' : 'translate-x-0.5')} />
+        </button>
+      </div>
+      {ligado && (
+        <form onSubmit={enviar} noValidate className="grid gap-2">
+          <label htmlFor={`${id}-quantidade`} className="text-[13px] font-medium text-muted-foreground">
+            Avisar quando Restarem
+          </label>
+          <div className="flex flex-wrap items-center gap-2">
+            <Input
+              id={`${id}-quantidade`}
+              inputMode="decimal"
+              autoComplete="off"
+              aria-invalid={erro ? true : undefined}
+              className="numeros h-10 w-28 text-right"
+              value={quantidade}
+              onChange={(e) => {
+                setQuantidade(e.target.value);
+                setErro('');
+                setSucesso('');
+              }}
+            />
+            <span className="text-[14px] text-muted-foreground">{i.unidade}</span>
+            <Button type="submit" variant="outline" size="sm" className="ml-auto" disabled={salvar.isPending}>
+              {salvar.isPending ? 'Salvando…' : 'Salvar Aviso'}
+            </Button>
+          </div>
+          {previa !== null && previa > 0 && <p className="numeros text-[13px] text-muted-foreground">{fraseDoAviso(previa, i.unidade)}</p>}
+        </form>
+      )}
+      {erro && (
+        <p role="alert" className="text-[13px] text-destructive">
+          {erro}
+        </p>
+      )}
+      {sucesso && (
+        <p role="status" className="text-[13px] font-medium text-success">
+          {sucesso}
+        </p>
+      )}
+    </div>
   );
 }
