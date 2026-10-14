@@ -1,10 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { MapPin, Wallet } from 'lucide-react';
+import { MapPin, Palette, PhoneCall, Users, Wallet } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ContatoDoResponsavelPeloBuffet } from '@/adm/contato-do-buffet';
 import { SecaoIdentidadeVisual } from '@/adm/identidade-visual';
 import { SecaoNotificacoesPorEmail } from '@/adm/notificacoes';
-import { CorpoDaSecao, RodapeDaSecao, SecaoDeConfiguracao } from '@/adm/secao-de-configuracao';
+import { CorpoDaSecao, IndiceDasSecoes, RodapeDaSecao, SecaoDeConfiguracao } from '@/adm/secao-de-configuracao';
 import { SecaoAcessosDaEquipe } from '@/adm/usuarios';
 import { NOTIFICACOES_POR_EMAIL_LIGADAS } from '@/dominio/notificacoes';
 import { CamposDoEndereco } from '@/cliente/campos-do-endereco';
@@ -148,16 +148,28 @@ function SecaoEnderecoDeRetirada() {
   );
 }
 
+/** As partes da página, na ordem combinada (o índice e as seções seguem a mesma ordem). */
+const PARTES = [
+  { titulo: 'Pagamento', icone: Wallet },
+  { titulo: 'Endereço de Retirada', icone: MapPin },
+  { titulo: 'Contato do Responsável pelo Buffet', icone: PhoneCall },
+  { titulo: 'Acessos da Equipe', icone: Users },
+  { titulo: 'Identidade Visual', icone: Palette },
+];
+
 /**
- * `/adm/configuracoes`: as partes da configuração, na ordem combinada, cada uma com o próprio Salvar: Pagamento,
- * Endereço de Retirada, Contato do Responsável pelo Buffet, Acessos da Equipe e Identidade Visual.
+ * `/adm/configuracoes`: as partes da configuração, na ordem combinada, cada uma num cartão com o próprio Salvar:
+ * Pagamento, Endereço de Retirada, Contato do Responsável pelo Buffet, Acessos da Equipe e Identidade Visual. No
+ * computador, um índice curto à esquerda acompanha a rolagem; no celular, o índice vira pílulas logo abaixo do título.
  */
 export function Configuracoes() {
   const atual = useConfiguracao();
   return (
     <>
       <Cabecalho titulo="Configurações" texto="Os Dados do Buffet que Aparecem para os Clientes e para a Equipe." />
-      <div className="grid min-w-0 max-w-3xl gap-6">
+      <div className="min-w-0 lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:items-start lg:gap-8">
+        <IndiceDasSecoes partes={PARTES} />
+        <div className="grid min-w-0 max-w-3xl gap-5">
         {atual.isLoading ? (
           <Carregando />
         ) : (
@@ -173,6 +185,7 @@ export function Configuracoes() {
         <SecaoIdentidadeVisual />
         {/* pendente: só aparece quando a chave das notificações por e-mail for ligada */}
         {NOTIFICACOES_POR_EMAIL_LIGADAS && <SecaoNotificacoesPorEmail />}
+        </div>
       </div>
     </>
   );
