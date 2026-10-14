@@ -9,8 +9,8 @@ describe('acesso do cliente', () => {
   it('Entrar leva a Criar conta e Criar conta volta a Entrar, pelos links abaixo do cartão', async () => {
     const u = userEvent.setup();
     renderizarApp('/entrar');
-    await u.click(screen.getByRole('link', { name: 'Criar conta' }));
-    expect(await screen.findByRole('heading', { name: 'Criar conta', level: 1 })).toBeInTheDocument();
+    await u.click(screen.getByRole('link', { name: 'Criar Conta' }));
+    expect(await screen.findByRole('heading', { name: 'Criar Conta', level: 1 })).toBeInTheDocument();
     await u.click(within(screen.getByRole('main')).getByRole('link', { name: 'Entrar' }));
     expect(await screen.findByRole('heading', { name: 'Entrar', level: 1 })).toBeInTheDocument();
   });
@@ -41,7 +41,7 @@ describe('acesso do cliente', () => {
     await u.type(screen.getByLabelText('Sobrenome'), 'Souza');
     await u.type(screen.getByLabelText('E-mail'), 'ana@ex.com');
     await u.type(screen.getByLabelText('Senha'), 'segredo1');
-    await u.click(screen.getByRole('button', { name: 'Criar conta' }));
+    await u.click(screen.getByRole('button', { name: 'Criar Conta' }));
     expect(await screen.findByRole('heading', { name: 'Produtos', level: 1 })).toBeInTheDocument();
   });
 
@@ -52,16 +52,16 @@ describe('acesso do cliente', () => {
     await u.type(screen.getByLabelText('E-mail'), 'ana@ex.com');
     await u.type(screen.getByLabelText('Senha'), 'outra-senha');
     await u.click(screen.getByRole('button', { name: 'Entrar' }));
-    expect(await screen.findByText('E-mail ou senha incorretos.')).toBeInTheDocument();
+    expect(await screen.findByText('E-mail ou Senha Incorretos.')).toBeInTheDocument();
   });
 
   it('recuperar senha mostra a mensagem neutra', async () => {
     const u = userEvent.setup();
     renderizarApp('/recuperar-senha');
     await u.type(screen.getByLabelText('E-mail'), 'quem@ex.com');
-    await u.click(screen.getByRole('button', { name: 'Enviar link' }));
-    expect(await screen.findByText(/Se houver conta com esse e-mail/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Voltar para entrar' })).toBeInTheDocument();
+    await u.click(screen.getByRole('button', { name: 'Enviar Link' }));
+    expect(await screen.findByText(/Se Houver Conta com Esse E-mail/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Voltar para Entrar' })).toBeInTheDocument();
   });
 
   it('Entrar e Criar conta mostram a logo acima do cartão e o botão do Google desligado, sem aviso de "em breve"', () => {
@@ -76,7 +76,7 @@ describe('acesso do cliente', () => {
     unmount();
     renderizarApp('/criar-conta');
     expect(screen.getAllByAltText('Regra 3')).toHaveLength(1);
-    const googleNaConta = screen.getByRole('button', { name: 'Criar conta com o Google' });
+    const googleNaConta = screen.getByRole('button', { name: 'Criar Conta com o Google' });
     expect(googleNaConta).toBeDisabled();
     expect(googleNaConta).toHaveAttribute('aria-disabled', 'true');
     expect(screen.queryByText(/Disponível em breve/)).toBeNull();

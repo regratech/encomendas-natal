@@ -11,6 +11,10 @@
  * Também confere a acentuação (`--acentos`): as palavras comuns escritas sem acento ("nao", "voce", "configuracoes") não
  * podem aparecer em texto nenhum (`palavrasSemAcento`).
  *
+ * E, nos textos de tela (fora os testes e os dados da planilha):
+ *   --tracos       os traços como pontuação (" — ", " - " entre palavras, o "—" de valor vazio, "13:00-15:00")
+ *   --maiusculas   as palavras em minúscula nos textos fixos das telas ("Criar conta" em vez de "Criar Conta")
+ *
  * Fica de fora: a linha marcada com o comentário `padrão-dos-textos: manter` (um valor guardado nos dados, por exemplo)
  * e os arquivos de `FORA` (os testes da própria regra, que escrevem o padrão antigo de propósito).
  */
@@ -232,7 +236,176 @@ export function conferirProjeto(corrigir = false, raiz = RAIZ) {
   return resultado;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1] && process.argv.includes('--acentos')) {
+/** Os testes e os dados da planilha da dona não são texto de tela: ficam fora das conferências dos traços e das maiúsculas. */
+const FORA_DA_TELA = (nome) => nome.startsWith('src/dados/semente/') || nome.startsWith('testes/') || /\.test\.tsx?$/.test(nome) || FORA.has(nome);
+
+/** As linhas marcadas com `padrão-dos-textos: manter` (a marca vale para a própria linha e a de baixo). */
+function linhasComMarca(linhas) {
+  const marcadas = new Set();
+  linhas.forEach((l, n) => {
+    if (l.includes(MARCA)) marcadas.add(n).add(n + 1);
+  });
+  return marcadas;
+}
+
+/**
+ * Os traços usados como pontuação nos textos (aspas, modelos de texto e JSX; nunca comentários nem expressões regulares):
+ * o travessão e a meia-risca entre palavras (" — ", " – "), o hífen solto entre palavras (" - "), o "—" sozinho (valor
+ * vazio) e os intervalos com traço ("13:00-15:00", "13h – 15h"). O padrão é escrever com palavras: "Sem Valor",
+ * "13:00 a 15:00". O hífen dentro da palavra ("E-mail"), as classes do visual, as chaves e os telefones ficam em paz.
+ */
+export function tracosComoPontuacao(fonte, caminho) {
+  const linhas = fonte.split('\n');
+  const marcadas = linhasComMarca(linhas);
+  const achados = [];
+  for (const { inicio, fim, tipo } of trechosDeTexto(fonte, caminho)) {
+    if (fim <= inicio) continue;
+    const no = fonte.slice(inicio - 1, inicio);
+    if (no === '/') continue; // expressão regular
+    const texto = fonte.slice(inicio, fim);
+    // lista de classes do visual ("grid gap-3 max-sm:-mx-4", "calc(100% - 2rem)"): não é texto de tela
+    if (texto === texto.toLowerCase() && /[-:[\]/(]/.test(texto) && !/[—–]/.test(texto)) continue;
+    const procuras = [
+      /^\s*[—–-]\s*$/u, // o traço sozinho: valor vazio
+      /\s[—–]\s|[\p{L}\p{N})][—–]\s|\s[—–][\p{L}\p{N}(]/u, // travessão ou meia-risca entre palavras
+      /[\p{L}\p{N})]\s+-\s+[\p{L}\p{N}(]/u, // hífen solto entre palavras
+      /\d\s*[—–]\s*\d/u, // intervalo com travessão ou meia-risca
+      /\d{1,2}(?::\d{2}|h)\s*-\s*\d{1,2}(?::\d{2}|h)/u, // intervalo de horas com hífen
+    ];
+    if (tipo === 'jsx' && !texto.trim()) continue;
+    const m = procuras.map((p) => texto.match(p)).find(Boolean);
+    if (!m) continue;
+    const linha = fonte.slice(0, inicio + m.index).split('\n').length - 1;
+    if (marcadas.has(linha)) continue;
+    achados.push({ trecho: m[0].trim() || m[0], linha: linha + 1, texto: linhas[linha].trim() });
+  }
+  return achados;
+}
+
+/**
+ * Os atributos do JSX e as propriedades de objeto que levam texto de tela: os do HTML (`title`, `placeholder`, `alt`,
+ * `aria-label`) e os dos componentes do sistema (`rotulo`, `titulo`, `texto`, `descricao`, `erro`…). Os outros
+ * (`className`, `to`, `autoComplete`, `scope`, `situacao`…) são código ou valor guardado.
+ */
+const TEXTO_DE_TELA = /^(title|placeholder|alt|aria-label|aria-valuetext|aria-description)$|^(rotulo|titulo|texto|descricao|subtitulo|dica|legenda|mensagem|acao|vazio|aviso|pergunta|explicacao|erro|confirmar)/i;
+/** Palavras que ficam em minúscula no texto: unidades e abreviações. */
+const MINUSCULAS_PERMITIDAS = new Set(['g', 'kg', 'ml', 'L', 'l', 'und', 'un', 'cm', 'mm', 'mg', 'x', 'h', 'min', 'ex', 'etc']);
+
+/**
+ * O trecho de texto (`no`) aparece na tela? Sobe pelos parênteses, pelos dois lados de um `?:`, pelo `&&`/`||`/`??` e
+ * pelos modelos de texto até achar onde o valor é usado: dentro do JSX (filho ou atributo que não é de código), na
+ * chamada de um `setAlgo(...)` (o erro de um campo), numa atribuição, numa constante, num `return`, como valor de uma
+ * propriedade de texto (`titulo: '…'`) ou item de uma lista. Comparações (`=== 'Em transporte'`), chaves de objeto, tipos, `case` e argumentos das
+ * outras funções (inclusive `emTitulo`, que já corrige o texto) não são tela.
+ */
+function naTela(no, arvore) {
+  let atual = no;
+  if (ts.isTemplateHead(no) || ts.isTemplateMiddle(no) || ts.isTemplateTail(no)) {
+    while (atual && !ts.isTemplateExpression(atual)) atual = atual.parent;
+    if (!atual) return false;
+  }
+  for (;;) {
+    const pai = atual.parent;
+    if (!pai) return false;
+    if (ts.isParenthesizedExpression(pai) || ts.isAsExpression(pai) || ts.isTemplateSpan(pai) || ts.isTemplateExpression(pai)) {
+      atual = pai;
+      continue;
+    }
+    if (ts.isConditionalExpression(pai) && pai.condition !== atual) {
+      atual = pai;
+      continue;
+    }
+    if (ts.isBinaryExpression(pai) && [ts.SyntaxKind.AmpersandAmpersandToken, ts.SyntaxKind.BarBarToken, ts.SyntaxKind.QuestionQuestionToken].includes(pai.operatorToken.kind)) {
+      atual = pai;
+      continue;
+    }
+    if (ts.isJsxAttribute(pai)) return TEXTO_DE_TELA.test(pai.name.getText(arvore));
+    if (ts.isJsxExpression(pai)) return pai.parent && ts.isJsxAttribute(pai.parent) ? TEXTO_DE_TELA.test(pai.parent.name.getText(arvore)) : true;
+    if (ts.isCallExpression(pai)) return pai.arguments.includes(atual) && /^set[A-Z]/.test(pai.expression.getText(arvore));
+    if (ts.isBinaryExpression(pai)) return pai.operatorToken.kind === ts.SyntaxKind.EqualsToken && pai.right === atual;
+    if (ts.isVariableDeclaration(pai) || ts.isReturnStatement(pai) || ts.isArrowFunction(pai)) return true;
+    if (ts.isPropertyAssignment(pai)) return pai.initializer === atual && TEXTO_DE_TELA.test(pai.name.getText(arvore));
+    if (ts.isArrayLiteralExpression(pai)) return !(pai.parent && ts.isPropertyAccessExpression(pai.parent));
+    return false;
+  }
+}
+
+/** As palavras que começam com minúscula num texto de tela, fora as de ligação, as unidades, os códigos e o que vem entre aspas. */
+function minusculasDoTexto(texto) {
+  const limpo = texto
+    .replace(/"[^"]*"|“[^”]*”|‘[^’]*’/g, (t) => ' '.repeat(t.length))
+    .replace(/\S+:\/\/\S*/g, (t) => ' '.repeat(t.length));
+  const achados = [];
+  for (const m of limpo.matchAll(/(?<![\p{L}\p{N}_@/.\-'’#&])\p{Ll}[\p{L}\p{M}]*(?![\p{L}\p{N}_@\-'’/]|\.\p{L})/gu)) {
+    const p = m[0];
+    if (LIGACAO.includes(p) || MINUSCULAS_PERMITIDAS.has(p)) continue;
+    achados.push({ posicao: m.index, palavra: p });
+  }
+  return achados;
+}
+
+/**
+ * As palavras em minúscula nos textos fixos das telas (só arquivos `.tsx`): pelo padrão, toda palavra que não é de
+ * ligação começa com maiúscula ("Criar Conta"). Olha o texto do JSX, os atributos que aparecem (rótulo, título, dica,
+ * `aria-label`…) e os textos que chegam à tela (ver `naTela`); um texto entre aspas simples fora do JSX só conta se
+ * começa com maiúscula (os que começam com minúscula são chaves e classes). As mensagens das regras (`.ts`) são frases
+ * e passam por `emTitulo` na tela, e os valores guardados ("A preparar") são comparados no código: ficam de fora.
+ */
+export function palavrasEmMinuscula(fonte, caminho) {
+  if (!caminho.endsWith('.tsx')) return [];
+  const arvore = ts.createSourceFile(caminho, fonte, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const linhas = fonte.split('\n');
+  const marcadas = linhasComMarca(linhas);
+  const achados = [];
+  const conferir = (inicio, texto) => {
+    for (const a of minusculasDoTexto(texto)) {
+      const linha = fonte.slice(0, inicio + a.posicao).split('\n').length - 1;
+      if (marcadas.has(linha)) continue;
+      achados.push({ palavra: a.palavra, linha: linha + 1, texto: linhas[linha].trim() });
+    }
+  };
+  const visitar = (no) => {
+    if (no.kind === ts.SyntaxKind.JsxText) conferir(no.pos, fonte.slice(no.pos, no.end));
+    else if (ts.isStringLiteral(no) || ts.isNoSubstitutionTemplateLiteral(no) || ts.isTemplateHead(no) || ts.isTemplateMiddle(no) || ts.isTemplateTail(no)) {
+      const noAtributo = no.parent && ts.isJsxAttribute(no.parent);
+      const inicioDoTexto = ts.isTemplateHead(no) || ts.isNoSubstitutionTemplateLiteral(no) || ts.isStringLiteral(no);
+      const texto = no.text;
+      const pareceTela = noAtributo || !inicioDoTexto || /^\s*\p{Lu}/u.test(texto);
+      if (pareceTela && /\p{L}/u.test(texto) && naTela(no, arvore)) conferir(no.getStart(arvore) + 1, texto);
+    }
+    ts.forEachChild(no, visitar);
+  };
+  visitar(arvore);
+  return achados;
+}
+
+/** Roda uma conferência (`traços` ou `maiúsculas`) em todos os arquivos de tela do projeto. */
+function conferirTelasDoProjeto(conferencia, raiz = RAIZ) {
+  const resultado = [];
+  for (const pasta of PASTAS) {
+    for (const caminho of arquivosDe(join(raiz, pasta))) {
+      const nome = relative(raiz, caminho).split(sep).join('/');
+      if (FORA_DA_TELA(nome)) continue;
+      for (const a of conferencia(readFileSync(caminho, 'utf8'), nome)) resultado.push({ arquivo: nome, ...a });
+    }
+  }
+  return resultado;
+}
+export const conferirTracosDoProjeto = (raiz) => conferirTelasDoProjeto(tracosComoPontuacao, raiz);
+export const conferirMaiusculasDoProjeto = (raiz) => conferirTelasDoProjeto(palavrasEmMinuscula, raiz);
+
+const ESTE_SCRIPT = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
+if (ESTE_SCRIPT && process.argv.includes('--tracos')) {
+  const achados = conferirTracosDoProjeto();
+  for (const a of achados) console.log(`${a.arquivo}:${a.linha}: "${a.trecho}" em: ${a.texto.slice(0, 160)}`);
+  console.log(`${achados.length} traços como pontuação em ${new Set(achados.map((a) => a.arquivo)).size} arquivos.`);
+  if (achados.length) process.exit(1);
+} else if (ESTE_SCRIPT && process.argv.includes('--maiusculas')) {
+  const achados = conferirMaiusculasDoProjeto();
+  for (const a of achados) console.log(`${a.arquivo}:${a.linha}: "${a.palavra}" em: ${a.texto.slice(0, 160)}`);
+  console.log(`${achados.length} palavras em minúscula fora do padrão em ${new Set(achados.map((a) => a.arquivo)).size} arquivos.`);
+  if (achados.length) process.exit(1);
+} else if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1] && process.argv.includes('--acentos')) {
   const achados = conferirAcentosDoProjeto();
   for (const a of achados) console.log(`${a.arquivo}:${a.linha}: "${a.palavra}" (o certo é "${a.certo}") em: ${a.texto.slice(0, 160)}`);
   console.log(`${achados.length} palavras sem acento em ${new Set(achados.map((a) => a.arquivo)).size} arquivos.`);

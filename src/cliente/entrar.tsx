@@ -7,6 +7,7 @@ import { EntrarComGoogle } from '@/componentes/entrar-com-google';
 import { Alerta } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { emailValido } from '@/dominio/contas';
+import { emTitulo } from '@/lib/titulo';
 import { CartaoDeAcesso, destinoDepoisDeEntrar, LINK_DO_RODAPE, Separador } from './area-de-acesso';
 
 export function Entrar() {
@@ -23,8 +24,8 @@ export function Entrar() {
   async function enviar(e: FormEvent) {
     e.preventDefault();
     const novos: { email?: string; senha?: string } = {};
-    if (!emailValido(email)) novos.email = 'E-mail inválido.';
-    if (!senha) novos.senha = 'Informe a senha.';
+    if (!emailValido(email)) novos.email = 'E-mail Inválido.';
+    if (!senha) novos.senha = 'Informe a Senha.';
     setErros(novos);
     setErroGeral('');
     if (novos.email || novos.senha) return;
@@ -33,7 +34,7 @@ export function Entrar() {
       await entrar(email, senha);
       navegar(destinoDepoisDeEntrar(state), { replace: true });
     } catch (erro) {
-      setErroGeral(erro instanceof Error ? erro.message : 'Não foi possível entrar.');
+      setErroGeral(erro instanceof Error ? emTitulo(erro.message) : 'Não Foi Possível Entrar.');
       setEnviando(false);
     }
   }
@@ -43,9 +44,9 @@ export function Entrar() {
       titulo="Entrar"
       rodape={
         <>
-          Não tem conta?{' '}
+          Não Tem Conta?{' '}
           <Link to="/criar-conta" state={state} className={LINK_DO_RODAPE}>
-            Criar conta
+            Criar Conta
           </Link>
         </>
       }
@@ -61,14 +62,14 @@ export function Entrar() {
           onChange={(e) => setSenha(e.target.value)}
           erro={erros.senha}
           acao={
-            <Button type="button" variant="ghost" size="icon" aria-label={verSenha ? 'Esconder senha' : 'Mostrar senha'} onClick={() => setVerSenha((v) => !v)}>
+            <Button type="button" variant="ghost" size="icon" aria-label={verSenha ? 'Esconder Senha' : 'Mostrar Senha'} onClick={() => setVerSenha((v) => !v)}>
               {verSenha ? <EyeOff /> : <Eye />}
             </Button>
           }
         />
         <div className="text-right">
           <Button asChild variant="link" size="sm">
-            <Link to="/recuperar-senha">Esqueceu sua senha?</Link>
+            <Link to="/recuperar-senha">Esqueceu Sua Senha?</Link>
           </Button>
         </div>
         <Button type="submit" size="lg" className="w-full" disabled={enviando}>

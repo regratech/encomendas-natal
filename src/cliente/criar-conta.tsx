@@ -6,6 +6,7 @@ import { EntrarComGoogle } from '@/componentes/entrar-com-google';
 import { Alerta } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { emailValido } from '@/dominio/contas';
+import { emTitulo } from '@/lib/titulo';
 import { CartaoDeAcesso, destinoDepoisDeEntrar, LINK_DO_RODAPE, Separador } from './area-de-acesso';
 
 type Erros = Partial<Record<'nome' | 'sobrenome' | 'email' | 'senha', string>>;
@@ -24,10 +25,10 @@ export function CriarConta() {
   async function enviar(e: FormEvent) {
     e.preventDefault();
     const novos: Erros = {};
-    if (!dados.nome.trim()) novos.nome = 'Informe o nome.';
-    if (!dados.sobrenome.trim()) novos.sobrenome = 'Informe o sobrenome.';
-    if (!emailValido(dados.email)) novos.email = 'E-mail inválido.';
-    if (dados.senha.length < 6) novos.senha = 'Use pelo menos 6 caracteres.';
+    if (!dados.nome.trim()) novos.nome = 'Informe o Nome.';
+    if (!dados.sobrenome.trim()) novos.sobrenome = 'Informe o Sobrenome.';
+    if (!emailValido(dados.email)) novos.email = 'E-mail Inválido.';
+    if (dados.senha.length < 6) novos.senha = 'Use pelo Menos 6 Caracteres.';
     setErros(novos);
     setErroGeral('');
     if (Object.keys(novos).length > 0) return;
@@ -36,17 +37,17 @@ export function CriarConta() {
       await criarConta({ ...dados, nome: dados.nome.trim(), sobrenome: dados.sobrenome.trim() });
       navegar(destinoDepoisDeEntrar(state), { replace: true });
     } catch (erro) {
-      setErroGeral(erro instanceof Error ? erro.message : 'Não foi possível criar a conta.');
+      setErroGeral(erro instanceof Error ? emTitulo(erro.message) : 'Não Foi Possível Criar a Conta.');
       setEnviando(false);
     }
   }
 
   return (
     <CartaoDeAcesso
-      titulo="Criar conta"
+      titulo="Criar Conta"
       rodape={
         <>
-          Já tem conta?{' '}
+          Já Tem Conta?{' '}
           <Link to="/entrar" state={state} className={LINK_DO_RODAPE}>
             Entrar
           </Link>
@@ -60,13 +61,13 @@ export function CriarConta() {
           <Campo rotulo="Sobrenome" autoComplete="family-name" value={dados.sobrenome} onChange={mudar('sobrenome')} erro={erros.sobrenome} />
         </div>
         <Campo rotulo="E-mail" type="email" autoComplete="email" value={dados.email} onChange={mudar('email')} erro={erros.email} />
-        <Campo rotulo="Senha" type="password" autoComplete="new-password" value={dados.senha} onChange={mudar('senha')} erro={erros.senha} placeholder="Use pelo menos 6 caracteres" />
+        <Campo rotulo="Senha" type="password" autoComplete="new-password" value={dados.senha} onChange={mudar('senha')} erro={erros.senha} placeholder="Use pelo Menos 6 Caracteres" />
         <Button type="submit" size="lg" className="w-full" disabled={enviando}>
-          Criar conta
+          Criar Conta
         </Button>
       </form>
       <Separador />
-      <EntrarComGoogle texto="Criar conta com o Google" />
+      <EntrarComGoogle texto="Criar Conta com o Google" />
     </CartaoDeAcesso>
   );
 }

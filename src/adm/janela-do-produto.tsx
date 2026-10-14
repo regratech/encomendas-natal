@@ -182,7 +182,7 @@ export function JanelaDoProduto({ produto: guardado, embalagens, aoFechar }: { p
             >
               {formatarReais(l.custo)}
             </Linha>
-            <Linha rotulo="Mark Up">{l.markup === null ? '—' : numeroBR(l.markup, 2, 2)}</Linha>
+            <Linha rotulo="Mark Up">{l.markup === null ? 'Sem Valor' : numeroBR(l.markup, 2, 2)}</Linha>
             <LinhaEditavel campo="percentualVenda" rascunho={r} />
             <Linha rotulo="Lucro por Item">{formatarReais(l.lucro)}</Linha>
           </Secao>

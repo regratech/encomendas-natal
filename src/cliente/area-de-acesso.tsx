@@ -10,7 +10,7 @@ export function CartaoDeAcesso(props: {
   children: ReactNode;
   /** Seta de voltar acima da logo. */
   voltar?: ReactNode;
-  /** Linha abaixo do cartão (ex.: "Não tem conta? Criar conta"). */
+  /** Linha abaixo do cartão (ex.: "Não Tem Conta? Criar Conta"). */
   rodape?: ReactNode;
 }) {
   const { titulo, children, voltar, rodape } = props;
@@ -29,7 +29,7 @@ export function CartaoDeAcesso(props: {
   );
 }
 
-/** Link de texto abaixo do cartão de acesso ("Criar conta", "Entrar"). */
+/** Link de texto abaixo do cartão de acesso ("Criar Conta", "Entrar"). */
 export const LINK_DO_RODAPE =
   'font-semibold text-primary-forte underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 

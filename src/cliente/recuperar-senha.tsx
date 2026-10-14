@@ -14,7 +14,7 @@ export function RecuperarSenha() {
   function enviar(e: FormEvent) {
     e.preventDefault();
     if (!emailValido(email)) {
-      setErro('E-mail inválido.');
+      setErro('E-mail Inválido.');
       return;
     }
     // REGRA PENDENTE: envio real do e-mail depende do servidor.
@@ -23,20 +23,20 @@ export function RecuperarSenha() {
   }
 
   return (
-    <CartaoDeAcesso titulo="Recuperar senha" voltar={<Voltar destino="/entrar" />}>
+    <CartaoDeAcesso titulo="Recuperar Senha" voltar={<Voltar destino="/entrar" />}>
       {enviado ? (
         <div className="space-y-4">
-          <p role="status">Se houver conta com esse e-mail, o link para trocar a senha chega em instantes.</p>
+          <p role="status">Se Houver Conta com Esse E-mail, o Link para Trocar a Senha Chega em Instantes.</p>
           <Button asChild variant="outline" size="lg" className="w-full">
-            <Link to="/entrar">Voltar para entrar</Link>
+            <Link to="/entrar">Voltar para Entrar</Link>
           </Button>
         </div>
       ) : (
         <form onSubmit={enviar} noValidate className="space-y-4">
-          <p className="text-muted-foreground">Informe o e-mail usado no cadastro.</p>
+          <p className="text-muted-foreground">Informe o E-mail Usado no Cadastro.</p>
           <Campo rotulo="E-mail" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} erro={erro} />
           <Button type="submit" size="lg" className="w-full">
-            Enviar link
+            Enviar Link
           </Button>
         </form>
       )}

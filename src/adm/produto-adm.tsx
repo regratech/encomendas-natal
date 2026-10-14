@@ -133,9 +133,9 @@ function Ficha({ produto: guardado, embalagens }: { produto: ProdutoComCusto; em
             <Grupo>Quantidades</Grupo>
             <Linha rotulo="UND">{produto.unidade}</Linha>
             <LinhaEditavel campo="porPax" rascunho={r} />
-            <Linha rotulo="Qtde Total">{qtdeTotal === null ? '—' : numeroBR(qtdeTotal, 2)}</Linha>
+            <Linha rotulo="Qtde Total">{qtdeTotal === null ? 'Sem Valor' : numeroBR(qtdeTotal, 2)}</Linha>
             <LinhaEditavel campo="pesoUnitario" rascunho={r} />
-            <Linha rotulo="Total">{qtdeTotal === null ? '—' : `${numeroBR(qtdeTotal * produto.pesoUnitario, 0)} g`}</Linha>
+            <Linha rotulo="Total">{qtdeTotal === null ? 'Sem Valor' : `${numeroBR(qtdeTotal * produto.pesoUnitario, 0)} g`}</Linha>
             <Linha rotulo="FC">1</Linha>
             <Linha rotulo="Peso da Receita">{numeroBR(produto.pesoReceita, 0)} g</Linha>
             <Linha rotulo="Rendimento por Pessoas">{numeroBR(linha.rendimento, 1)}</Linha>
@@ -150,7 +150,7 @@ function Ficha({ produto: guardado, embalagens }: { produto: ProdutoComCusto; em
             >
               {formatarReais(linha.custo)}
             </Linha>
-            <Linha rotulo="Mark Up">{linha.markup === null ? '—' : numeroBR(linha.markup, 2, 2)}</Linha>
+            <Linha rotulo="Mark Up">{linha.markup === null ? 'Sem Valor' : numeroBR(linha.markup, 2, 2)}</Linha>
             <LinhaEditavel campo="percentualVenda" rascunho={r} />
             <Linha rotulo="Lucro por Item">{formatarReais(linha.lucro)}</Linha>
 
