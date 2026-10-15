@@ -150,7 +150,8 @@ function Filtro({ ligado, aoClicar, children }: { ligado: boolean; aoClicar(): v
       onClick={aoClicar}
       className={cn(
         'h-9 shrink-0 whitespace-nowrap rounded-full border px-4 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-        ligado ? 'border-foreground bg-foreground text-background' : 'border-input bg-card text-muted-foreground hover:border-primary/50 hover:text-foreground',
+        // a escolhida segue o tema ativo: o fundo é o destaque e o texto, o "sobre o destaque" (nada de cor fixa)
+        ligado ? 'border-primary bg-primary text-primary-foreground shadow-sm hover:border-primary-forte hover:bg-primary-forte' :'border-input bg-card text-muted-foreground hover:border-primary/50 hover:text-foreground',
       )}
     >
       {children}

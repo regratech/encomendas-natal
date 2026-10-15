@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, ChefHat, ChevronRight, ListChecks, ListX, Printer, ShoppingBasket, ShoppingCart } from 'lucide-react';
+import { Check, ChefHat, ChevronRight, ListChecks, ListX, Printer, ShoppingBasket, ShoppingCart, UserRound } from 'lucide-react';
 import { useId, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
@@ -9,18 +9,19 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { invalidarCompras, useFaltasDaProducao, useListaDeCompras, usePrecos, useProdutos, useReceitas } from '@/dados/consultas';
 import { useComandas } from '@/dados/consultas-cozinha';
 import { useRepositorios } from '@/dados/contexto';
-import type { ComandaDaCozinha } from '@/dados/repositorios-cozinha';
+import type { ComandaDaCozinha, TarefaNoQuadro } from '@/dados/repositorios-cozinha';
+import type { EtapaDaComanda } from '@/dominio/comandas';
 import { formatarDataCurta, NOME_DO_TIPO } from '@/dominio/agenda';
 import { chaveDoIngrediente, estadoDoIngrediente, origemDoPedido, type EstadoDoIngrediente } from '@/dominio/compras';
 import { normalizarNome, porUnidade } from '@/dominio/custos';
 import { formatarReais, numeroBR } from '@/dominio/dinheiro';
 import { numeroDoPedido, rotuloDaQuantidade, type Pedido } from '@/dominio/pedidos';
-import { entraNaProducao, ingredientesDoPedido, type IngredienteParaComprar, type ListaDeCompras, type ProdutoDaProducao } from '@/dominio/producao';
+import { entraNaProducao, ingredientesDoPedido, produtosDoPedido, type IngredienteParaComprar, type ListaDeCompras, type ProdutoDaProducao, type ProdutoDoPedido } from '@/dominio/producao';
 import { AREAS } from '@/dominio/permissoes';
 import { emTitulo } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
-import { AbasDaProducao } from './abas-da-producao';
 import { ESTILO } from './janela-do-produto';
+import { quantidadeDaEtapa } from './tarefas-comum';
 
 /** As células das tabelas simples do ADM (Produção, Lista de compras e Relatório). */
 export const TABELA = {
@@ -97,7 +98,6 @@ export function Producao() {
   const consultas = [pedidos, produtos, receitas, precos, compras, faltas];
   const cabecalho = (
     <>
-      <AbasDaProducao />
       <Cabecalho
         titulo="Ordem de Produção"
         acao={
@@ -128,6 +128,7 @@ export function Producao() {
     .filter(entraNaProducao)
     .sort((a, b) => (a.entrega?.data ?? '9999').localeCompare(b.entrega?.data ?? '9999') || a.numero - b.numero);
   const ingredientes = (p: Pedido) => ingredientesDoPedido(p, produtos.data ?? [], receitas.data ?? [], precos.data ?? {});
+  const porProduto = (p: Pedido) => produtosDoPedido(p, produtos.data ?? [], receitas.data ?? [], precos.data ?? {});
   const estado = (p: Pedido, l: IngredienteParaComprar) => estadoDoIngrediente(chaveDoIngrediente(l.nome, l.unidade), origemDoPedido(p.id), faltas.data ?? {}, compras.data ?? []);
   const comandaDe = (p: Pedido) => comandas.data?.find((c) => c.pedidoId === p.id);
   const pedidoAberto = emProducao.find((p) => p.id === aberto);
@@ -183,33 +184,36 @@ export function Producao() {
             })}
           </ul>
 
-          {/* Na impressão, cada pedido sai com os ingredientes dele (na tela, eles ficam na janela do pedido). */}
+          {/* Na impressão, cada pedido sai com os ingredientes de cada produto, um bloco por produto (na tela, eles ficam na janela do pedido). */}
           <div data-testid="producao-impressa" className="hidden print:block">
-            {emProducao.map((p) => {
-              const lista = ingredientes(p);
-              return (
-                <section key={p.id} className="break-inside-avoid border-b border-border/60 py-3">
-                  <h3 className="numeros font-semibold">
-                    Pedido {numeroDoPedido(p.numero)}
-                    {quandoSai(p) && ` · ${quandoSai(p)}`}
-                  </h3>
-                  <p className="numeros text-[13px] text-muted-foreground">{p.itens.map((i) => `${emTitulo(rotuloDaQuantidade(i))} · ${i.nome}`).join('; ')}</p>
-                  {lista.linhas.length > 0 && (
-                    <table aria-label={`Ingredientes do Pedido ${numeroDoPedido(p.numero)}`} className={`${TABELA.tabela} mt-1`}>
-                      <tbody>
-                        {lista.linhas.map((l) => (
-                          <tr key={`${l.nome}|${l.unidade}`}>
-                            <td className={`${TABELA.celula} pr-3`}>{l.nome}</td>
-                            <td className={`${TABELA.celula} ${TABELA.numero} pr-3`}>{quantidadeDoIngrediente(l.quantidade, l.unidade)}</td>
-                            <td className={`${TABELA.celula} text-right`}>{emTitulo(estado(p, l))}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  )}
-                </section>
-              );
-            })}
+            {emProducao.map((p) => (
+              <section key={p.id} className="break-inside-avoid border-b border-border/60 py-3">
+                <h3 className="numeros font-semibold">
+                  Pedido {numeroDoPedido(p.numero)}
+                  {quandoSai(p) && ` · ${quandoSai(p)}`}
+                </h3>
+                {porProduto(p).map((b) => (
+                  <div key={b.produtoId} className="mt-2">
+                    <h4 className="numeros text-sm font-semibold">
+                      Produto: {b.nome} · {rotuloDoBloco(b)}
+                    </h4>
+                    {b.ingredientes.linhas.length > 0 && (
+                      <table aria-label={`Ingredientes do Pedido ${numeroDoPedido(p.numero)}: ${b.nome}`} className={`${TABELA.tabela} mt-1`}>
+                        <tbody>
+                          {b.ingredientes.linhas.map((l) => (
+                            <tr key={`${l.nome}|${l.unidade}`}>
+                              <td className={`${TABELA.celula} pr-3`}>{l.nome}</td>
+                              <td className={`${TABELA.celula} ${TABELA.numero} pr-3`}>{quantidadeDoIngrediente(l.quantidade, l.unidade)}</td>
+                              <td className={`${TABELA.celula} text-right`}>{emTitulo(estado(p, l))}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    )}
+                  </div>
+                ))}
+              </section>
+            ))}
           </div>
         </>
       )}
@@ -217,6 +221,7 @@ export function Producao() {
         <JanelaDoPedido
           pedido={pedidoAberto}
           lista={ingredientes(pedidoAberto)}
+          blocos={porProduto(pedidoAberto)}
           estado={(l) => estado(pedidoAberto, l)}
           comanda={comandaDe(pedidoAberto)}
           aoFechar={() => setAberto(null)}
@@ -226,26 +231,35 @@ export function Producao() {
   );
 }
 
+/** "2 Unidades" (e as pessoas dos pedidos antigos, se houver). */
+const rotuloDoBloco = (b: Pick<ProdutoDoPedido, 'unidades' | 'pessoas'>) => rotuloDasQuantidades(b);
+
 /**
- * O pedido aberto: os produtos, como ele está na cozinha e os ingredientes necessários, cada um Disponível ou, marcado
- * como Falta, na Lista de Compras com a origem deste pedido. Comprado na lista, fica "Comprado".
+ * O pedido aberto: os produtos, como ele está na cozinha e, para CADA produto, um bloco próprio ("Produto: Cuscuz"):
+ * os ingredientes e materiais só dele, com as quantidades só dele, e as etapas de produção com o responsável de cada
+ * uma (pedido da dona de 15/10/2026: nada misturado entre produtos). Cada ingrediente fica Disponível ou, marcado como
+ * Falta, na Lista de Compras com a origem deste pedido; o mesmo ingrediente em dois produtos é UMA linha na lista (a
+ * soma do pedido), então marcar num bloco marca nos dois e nada é contado duas vezes. Comprado na lista, fica "Comprado".
  */
 function JanelaDoPedido({
   pedido: p,
   lista,
+  blocos,
   estado,
   comanda,
   aoFechar,
 }: {
   pedido: Pedido;
+  /** A soma do pedido (o que vai para a Lista de Compras). */
   lista: ListaDeCompras;
+  /** Os produtos do pedido, cada um com os ingredientes só dele. */
+  blocos: ProdutoDoPedido[];
   estado(l: IngredienteParaComprar): EstadoDoIngrediente;
   comanda: ComandaDaCozinha | undefined;
   aoFechar(): void;
 }) {
   const repos = useRepositorios();
   const consultas = useQueryClient();
-  const id = useId();
   const origem = origemDoPedido(p.id);
   const mudar = useMutation({
     mutationFn: async (mudancas: Mudanca[]) => {
@@ -261,7 +275,13 @@ function JanelaDoPedido({
   const situacoes = lista.linhas.map(estado);
   const foraDaLista = lista.linhas.filter((_, i) => situacoes[i] === 'Disponível');
   const emFalta = lista.linhas.filter((_, i) => situacoes[i] === 'Falta' || situacoes[i] === 'Na lista de compras');
-  const temPessoas = p.itens.some((i) => i.modo === 'pessoas');
+  /** A linha do pedido (a soma) de um ingrediente de um produto: é ela que entra na Lista de Compras. */
+  const doPedido = (l: IngredienteParaComprar) => lista.linhas.find((x) => chaveDoIngrediente(x.nome, x.unidade) === chaveDoIngrediente(l.nome, l.unidade)) ?? l;
+  const alternar = (l: IngredienteParaComprar) => {
+    const soma = doPedido(l);
+    if (estado(soma) === 'Disponível') marcar([soma]);
+    else desmarcar([soma]);
+  };
 
   return (
     <Dialog open onOpenChange={(aberta) => !aberta && aoFechar()}>
@@ -297,76 +317,39 @@ function JanelaDoPedido({
             </p>
           </section>
 
-          <section aria-labelledby={id} className={ESTILO.bloco}>
-            <h3 id={id} className={ESTILO.tituloDoBloco}>
-              <span className={ESTILO.icone}>
-                <ShoppingBasket aria-hidden />
-              </span>
-              Ingredientes Necessários
-            </h3>
-            {lista.semReceita.length > 0 && <Alerta tipo="aviso">Sem Receita: {lista.semReceita.join(', ')}. Fica Fora da Lista de Compras.</Alerta>}
-            {/* REGRA PENDENTE: como converter pedidos antigos por pessoa em produção. */}
-            {temPessoas && <p className="mb-1 text-[13px] text-muted-foreground">Pedidos Antigos por Pessoa Ficam Fora da Lista de Compras.</p>}
-            {mudar.isError && <Alerta>Não Foi Possível Salvar.</Alerta>}
-            {lista.linhas.length > 0 ? (
-              <>
-                <table aria-label={`Ingredientes Necessários: Pedido ${numeroDoPedido(p.numero)}`} className={TABELA.tabela}>
-                  <thead className="sr-only">
-                    <tr>
-                      <th>Falta</th>
-                      <th>Ingrediente</th>
-                      <th>Quantidade</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {lista.linhas.map((l, i) => {
-                      const e = situacoes[i];
-                      const marcada = e !== 'Disponível';
-                      return (
-                        <tr key={`${l.nome}|${l.unidade}`}>
-                          <td className={`${TABELA.celula} w-9 align-middle`}>
-                            <CaixaDeSelecao
-                              aria-label={`Falta: ${l.nome}`}
-                              checked={marcada}
-                              disabled={mudar.isPending || e === 'Comprado'}
-                              title={e === 'Comprado' ? 'Comprado: Desfaça na Lista de Compras' : undefined}
-                              onChange={() => (marcada ? desmarcar([l]) : marcar([l]))}
-                            />
-                          </td>
-                          <td className={`${TABELA.celula} pr-3`}>
-                            <span className="block">{l.nome}</span>
-                            <SeloDoIngrediente estado={e} />
-                          </td>
-                          <td className={`${TABELA.celula} ${TABELA.numero}`}>{quantidadeDoIngrediente(l.quantidade, l.unidade)}</td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-                  <div className="-ml-3 flex flex-wrap gap-x-2">
-                    {foraDaLista.length > 0 && (
-                      <Button variant="ghost" size="sm" disabled={mudar.isPending} onClick={() => marcar(foraDaLista)}>
-                        <ListChecks aria-hidden />
-                        Marcar Todos como Faltando
-                      </Button>
-                    )}
-                    {emFalta.length > 0 && (
-                      <Button variant="ghost" size="sm" disabled={mudar.isPending} onClick={() => desmarcar(emFalta)}>
-                        <ListX aria-hidden />
-                        Desmarcar Todos
-                      </Button>
-                    )}
-                  </div>
-                  <p className="text-sm text-muted-foreground">
-                    Custo Estimado: <span className="numeros font-semibold text-primary-forte">{formatarReais(lista.total)}</span>
-                  </p>
-                </div>
-              </>
-            ) : (
-              !lista.semReceita.length && !temPessoas && <p className="text-sm text-muted-foreground">Nenhum Ingrediente.</p>
-            )}
-          </section>
+          {mudar.isError && <Alerta className="mb-0">Não Foi Possível Salvar.</Alerta>}
+          {blocos.map((b) => (
+            <BlocoDoProduto
+              key={b.produtoId}
+              bloco={b}
+              etapas={comanda?.itens.find((i) => i.produtoId === b.produtoId)?.etapas ?? []}
+              estado={(l) => estado(doPedido(l))}
+              ocupado={mudar.isPending}
+              aoAlternar={alternar}
+            />
+          ))}
+
+          {lista.linhas.length > 0 && (
+            <section aria-label="Faltas do Pedido" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-1">
+              <div className="-ml-3 flex flex-wrap gap-x-2">
+                {foraDaLista.length > 0 && (
+                  <Button variant="ghost" size="sm" disabled={mudar.isPending} onClick={() => marcar(foraDaLista)}>
+                    <ListChecks aria-hidden />
+                    Marcar Todos como Faltando
+                  </Button>
+                )}
+                {emFalta.length > 0 && (
+                  <Button variant="ghost" size="sm" disabled={mudar.isPending} onClick={() => desmarcar(emFalta)}>
+                    <ListX aria-hidden />
+                    Desmarcar Todos
+                  </Button>
+                )}
+              </div>
+              <p className="text-sm text-muted-foreground">
+                Custo Estimado do Pedido: <span className="numeros font-semibold text-primary-forte">{formatarReais(lista.total)}</span>
+              </p>
+            </section>
+          )}
         </div>
         <DialogFooter className={ESTILO.rodape}>
           <Button asChild variant="ghost">
@@ -381,5 +364,105 @@ function JanelaDoPedido({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/**
+ * O bloco de UM produto do pedido: os ingredientes e materiais com as quantidades só dele, e as etapas de produção (a
+ * situação e o responsável de cada uma, escolhido na comanda da cozinha).
+ */
+function BlocoDoProduto({
+  bloco: b,
+  etapas,
+  estado,
+  ocupado,
+  aoAlternar,
+}: {
+  bloco: ProdutoDoPedido;
+  etapas: EtapaDaComanda<TarefaNoQuadro>[];
+  estado(l: IngredienteParaComprar): EstadoDoIngrediente;
+  ocupado: boolean;
+  aoAlternar(l: IngredienteParaComprar): void;
+}) {
+  const id = useId();
+  const linhas = b.ingredientes.linhas;
+  return (
+    <section aria-labelledby={id} className={ESTILO.bloco}>
+      <h3 id={id} className={cn(ESTILO.tituloDoBloco, 'flex-wrap')}>
+        <span className={ESTILO.icone}>
+          <ShoppingBasket aria-hidden />
+        </span>
+        <span className="min-w-0 break-words">Produto: {b.nome}</span>
+        <span className="numeros ml-auto font-sans text-sm font-semibold text-muted-foreground">{rotuloDoBloco(b)}</span>
+      </h3>
+      {b.ingredientes.semReceita.length > 0 && <Alerta tipo="aviso">Sem Receita: Fica Fora da Lista de Compras.</Alerta>}
+      {/* REGRA PENDENTE: como converter pedidos antigos por pessoa em produção. */}
+      {b.pessoas > 0 && <p className="mb-1 text-[13px] text-muted-foreground">Pedido Antigo por Pessoa: Fica Fora da Lista de Compras.</p>}
+
+      <p className="sobretitulo mb-1">Ingredientes e Materiais</p>
+      {linhas.length > 0 ? (
+        <table aria-label={`Ingredientes e Materiais: ${b.nome}`} className={TABELA.tabela}>
+          <thead className="sr-only">
+            <tr>
+              <th>Falta</th>
+              <th>Ingrediente</th>
+              <th>Quantidade</th>
+            </tr>
+          </thead>
+          <tbody>
+            {linhas.map((l) => {
+              const e = estado(l);
+              const marcada = e !== 'Disponível';
+              return (
+                <tr key={`${l.nome}|${l.unidade}`}>
+                  <td className={`${TABELA.celula} w-9 align-middle`}>
+                    <CaixaDeSelecao
+                      aria-label={`Falta: ${l.nome}`}
+                      checked={marcada}
+                      disabled={ocupado || e === 'Comprado'}
+                      title={e === 'Comprado' ? 'Comprado: Desfaça na Lista de Compras' : undefined}
+                      onChange={() => aoAlternar(l)}
+                    />
+                  </td>
+                  <td className={`${TABELA.celula} pr-3`}>
+                    <span className="block">{l.nome}</span>
+                    <SeloDoIngrediente estado={e} />
+                  </td>
+                  <td className={`${TABELA.celula} ${TABELA.numero}`}>{quantidadeDoIngrediente(l.quantidade, l.unidade)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      ) : (
+        <p className="text-sm text-muted-foreground">Nenhum Ingrediente.</p>
+      )}
+
+      {etapas.length > 0 && (
+        <>
+          <p className="sobretitulo mb-1 mt-4">Etapas de Produção</p>
+          <ol aria-label={`Etapas de Produção: ${b.nome}`} className="grid gap-1.5">
+            {etapas.map((e, n) => (
+              <li key={e.bloco} aria-label={e.nome} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 rounded-md bg-muted/60 px-3 py-2 text-sm">
+                <span className="min-w-0 break-words">
+                  <span className="numeros mr-1.5 text-muted-foreground">{n + 1}.</span>
+                  <span className="font-semibold">{e.nome}</span>
+                  {e.situacao !== 'Não Precisa' && <span className="numeros text-muted-foreground"> · {quantidadeDaEtapa(e.quantidade, e.unidade)}</span>}
+                </span>
+                <span className="flex flex-wrap items-baseline gap-x-2 text-[13px]">
+                  <span className="font-semibold">{e.situacao}</span>
+                  {e.situacao !== 'Não Precisa' && e.situacao !== 'Pronto no Estoque' && (
+                    <span className="inline-flex items-center gap-1 text-muted-foreground">
+                      <UserRound className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                      {e.responsavel ? `Responsável: ${e.responsavel.nome}` : 'Sem Responsável'}
+                    </span>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+    </section>
   );
 }

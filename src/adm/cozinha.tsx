@@ -11,7 +11,6 @@ import { invalidarTarefas, useEquipeDaCozinha, useTarefas } from '@/dados/consul
 import { useRepositorios } from '@/dados/contexto';
 import { tarefasDoMembro, validarMembro, type DadosDoMembro, type MembroDaCozinha } from '@/dominio/tarefas';
 import { emTitulo } from '@/lib/titulo';
-import { AbasDaProducao } from './abas-da-producao';
 import { AvisoDeSucesso, Janela, ListaDeErros, RodapeDaJanela } from './estoque-comum';
 import { mensagemDaRegra, quantidadeDaEtapa, rotuloDoPedido, SeloDaTarefa, Vazio, Visoes } from './tarefas-comum';
 
@@ -31,7 +30,6 @@ export function Cozinha() {
   const aba = busca.get('aba') === 'equipe' ? 'equipe' : 'comandas';
   return (
     <>
-      <AbasDaProducao />
       <Cabecalho titulo="Cozinha" />
       {!busca.has('pedido') && (
         <div className="mb-4">

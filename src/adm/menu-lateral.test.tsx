@@ -18,23 +18,24 @@ async function entrarNoAdm(u: Usuario) {
 const menu = () => within(screen.getAllByRole('navigation', { name: 'Áreas da Administração' })[0]);
 
 describe('ADM: menu lateral', () => {
-  it('grupos Pedidos, Estoque e Cardápio, e os links Produção (com as abas dentro), Relatório e Configurações (sem Usuários e Acessos, que foi para dentro de Configurações); sem Agenda, Veículos nem Pagamento', async () => {
+  it('grupos Pedidos, Produção, Estoque e Cardápio, e os links Relatório e Configurações (sem Usuários e Acessos, que foi para dentro de Configurações); sem Agenda, Veículos nem Pagamento', async () => {
     const u = userEvent.setup();
     renderizarApp('/adm/pedidos');
     await entrarNoAdm(u);
     await screen.findByRole('heading', { name: 'Todos os Pedidos', level: 1 });
-    expect(menu().getAllByRole('button').map((b) => b.textContent)).toEqual(['Pedidos', 'Estoque', 'Cardápio']);
+    expect(menu().getAllByRole('button').map((b) => b.textContent)).toEqual(['Pedidos', 'Produção', 'Estoque', 'Cardápio']);
     expect(menu().getByRole('link', { name: 'Relatório' })).toHaveAttribute('href', '/adm/relatorio');
     expect(menu().getByRole('link', { name: 'Configurações' })).toHaveAttribute('href', '/adm/configuracoes');
     for (const fora of [/Agenda/, /Veículos/, /Pagamento/]) expect(menu().queryByRole('link', { name: fora })).toBeNull();
 
     // o grupo da página atual vem aberto, com o item destacado; os outros fechados
     expect(menu().getByRole('button', { name: 'Pedidos' })).toHaveAttribute('aria-expanded', 'true');
+    expect(menu().getByRole('button', { name: 'Produção' })).toHaveAttribute('aria-expanded', 'false');
     expect(menu().getByRole('button', { name: 'Cardápio' })).toHaveAttribute('aria-expanded', 'false');
-    expect(menu().getAllByRole('link').map((l) => l.textContent)).toEqual(['Todos os Pedidos', 'Entregas', 'Produção', 'Relatório', 'Configurações']);
+    expect(menu().getAllByRole('link').map((l) => l.textContent)).toEqual(['Todos os Pedidos', 'Entregas', 'Relatório', 'Configurações']);
     expect(menu().getByRole('link', { name: 'Todos os Pedidos' })).toHaveAttribute('aria-current', 'page');
 
-    // abrir Cardápio mostra Produtos, Receitas e Embalagens; Produção é um link só, e as abas ficam dentro da página
+    // abrir Cardápio mostra Produtos, Receitas e Embalagens
     await u.click(menu().getByRole('button', { name: 'Cardápio' }));
     expect(menu().getByRole('button', { name: 'Cardápio' })).toHaveAttribute('aria-expanded', 'true');
     for (const [nome, rota] of [
@@ -44,16 +45,42 @@ describe('ADM: menu lateral', () => {
     ]) {
       expect(menu().getByRole('link', { name: nome })).toHaveAttribute('href', rota);
     }
-    expect(menu().getByRole('link', { name: 'Produção' })).toHaveAttribute('href', '/adm/producao');
-    await u.click(menu().getByRole('link', { name: 'Produção' }));
-    expect(await screen.findByRole('heading', { name: 'Ordem de Produção', level: 1 })).toBeInTheDocument();
-    await u.click(within(screen.getByRole('navigation', { name: 'Produção' })).getByRole('link', { name: 'Lista de Compras' }));
-    expect(await screen.findByRole('heading', { name: /^Lista de compras$/i, level: 1 })).toBeInTheDocument();
-    expect(menu().getByRole('link', { name: 'Produção' })).toHaveAttribute('aria-current', 'page');
 
     // fechar um grupo esconde os subitens
     await u.click(menu().getByRole('button', { name: 'Cardápio' }));
     expect(menu().queryByRole('link', { name: 'Produtos' })).toBeNull();
+  });
+
+  it('Produção é um grupo com Ordem de Produção, Lista de Compras e Cozinha: cada item abre a sua página, sem abas repetidas dentro dela', async () => {
+    const u = userEvent.setup();
+    renderizarApp('/adm/pedidos');
+    await entrarNoAdm(u);
+    await screen.findByRole('heading', { name: 'Todos os Pedidos', level: 1 });
+    await u.click(menu().getByRole('button', { name: 'Produção' }));
+    const producao = () => within(menu().getByRole('button', { name: 'Produção' }).parentElement!);
+    expect(producao().getAllByRole('link').map((l) => [l.textContent, l.getAttribute('href')])).toEqual([
+      ['Ordem de Produção', '/adm/producao'],
+      ['Lista de Compras', '/adm/compras'],
+      ['Cozinha', '/adm/cozinha'],
+    ]);
+    for (const [item, titulo] of [
+      ['Ordem de Produção', 'Ordem de Produção'],
+      ['Lista de Compras', 'Lista de Compras'],
+      ['Cozinha', 'Cozinha'],
+    ]) {
+      await u.click(producao().getByRole('link', { name: item }));
+      expect(await screen.findByRole('heading', { name: titulo, level: 1 })).toBeInTheDocument();
+      // o item da página aberta fica destacado e o grupo continua aberto; as abas de antes saíram da página
+      expect(producao().getByRole('link', { name: item })).toHaveAttribute('aria-current', 'page');
+      expect(menu().getByRole('button', { name: 'Produção' })).toHaveAttribute('aria-expanded', 'true');
+      expect(screen.queryByRole('navigation', { name: 'Produção' })).toBeNull();
+    }
+    // no painel do ☰ (celular), o mesmo grupo
+    await u.click(screen.getByRole('button', { name: 'Menu' }));
+    const painel = within(await screen.findByRole('dialog', { name: 'Menu' }));
+    await u.click(painel.getByRole('link', { name: 'Lista de Compras' }));
+    expect(await screen.findByRole('heading', { name: 'Lista de Compras', level: 1 })).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Menu' })).not.toBeInTheDocument());
   });
 
   it('grupo recolhido esconde os subitens de verdade (fora da árvore de acessibilidade); abrir mostra', async () => {

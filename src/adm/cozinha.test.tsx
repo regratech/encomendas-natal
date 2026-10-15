@@ -11,18 +11,17 @@ const BASE = 'Base doce assada 25cm';
 const MONTAGEM = 'Torta de limão com merengue tostado';
 const TUDO = Object.fromEntries([...INSUMOS_DA_BASE, 'Leite condensado', 'Limão tahiti sumo', 'Claras', 'Água'].map((n) => [n, 50000]));
 const menu = () => within(screen.getAllByRole('navigation', { name: 'Áreas da Administração' })[0]);
-const abas = () => within(screen.getByRole('navigation', { name: 'Produção' }));
 const consumos = async (repos: Repositorios) => (await repos.estoque.movimentacoes()).filter((m) => m.tipo === 'consumo');
 const etapa = (nome: string) => within(screen.getByRole('list', { name: `Etapas: ${LIMAO.nome}` })).getByRole('listitem', { name: nome });
 const SENHA = 'cozinha1';
 
 describe('ADM: Produção › Cozinha (as comandas)', () => {
-  it('Cozinha é uma aba da Produção (fora do menu); sem pedidos, avisa; a Equipe fica só aqui', async () => {
+  it('Cozinha é um item do grupo Produção no menu (sem abas na página); sem pedidos, avisa; a Equipe fica só aqui', async () => {
     const { u } = await abrirNoAdm('/adm/cozinha');
     expect(await screen.findByRole('heading', { name: 'Cozinha', level: 1 })).toBeInTheDocument();
-    expect(abas().getByRole('link', { name: 'Cozinha' })).toHaveAttribute('aria-current', 'page');
-    expect(menu().getByRole('link', { name: 'Produção' })).toHaveAttribute('aria-current', 'page');
-    expect(menu().queryByRole('link', { name: 'Cozinha' })).toBeNull();
+    expect(menu().getByRole('link', { name: 'Cozinha' })).toHaveAttribute('aria-current', 'page');
+    expect(menu().getByRole('button', { name: 'Produção' })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.queryByRole('navigation', { name: 'Produção' })).toBeNull();
     expect(await screen.findByText('Nenhuma Comanda para Fazer. Os Pedidos com Pagamento Confirmado Chegam Aqui Sozinhos.')).toBeInTheDocument();
     // sem os seletores antigos (situação e responsável)
     expect(screen.queryByRole('combobox')).toBeNull();
@@ -78,7 +77,7 @@ describe('ADM: Produção › Cozinha (as comandas)', () => {
     expect(await screen.findByRole('button', { name: /Abrir a Comanda/ })).toHaveTextContent('1 de 4 Etapas Prontas');
   });
 
-  it('"Concluir Tudo da Comanda" faz o pedido inteiro de uma vez, com a mesma baixa; etapa por etapa continua; sem histórico na comanda', async () => {
+  it('"Concluir Comanda" faz o pedido inteiro de uma vez, com a mesma baixa; etapa por etapa continua; sem histórico na comanda', async () => {
     const repos = criarRepositoriosLocais(localStorage);
     await abastecer(repos, TUDO);
     const pedido = await pedidoDeLimao(repos, 1);
@@ -89,17 +88,17 @@ describe('ADM: Produção › Cozinha (as comandas)', () => {
     expect(screen.queryByRole('button', { name: /Histórico/ })).toBeNull();
     const farinha = await saldoEmGramas(repos, 'Farinha de trigo');
 
-    await u.click(screen.getByRole('button', { name: 'Concluir Tudo da Comanda' }));
-    const janela = within(await screen.findByRole('dialog', { name: 'Concluir Tudo da Comanda' }));
+    await u.click(screen.getByRole('button', { name: 'Concluir Comanda' }));
+    const janela = within(await screen.findByRole('dialog', { name: 'Concluir Comanda' }));
     expect(janela.getByText(MONTAGEM)).toBeInTheDocument();
     await u.click(janela.getByRole('button', { name: 'Voltar' }));
     expect(await consumos(repos)).toHaveLength(0);
 
-    await u.click(screen.getByRole('button', { name: 'Concluir Tudo da Comanda' }));
-    await u.click(within(await screen.findByRole('dialog', { name: 'Concluir Tudo da Comanda' })).getByRole('button', { name: 'Concluir Tudo' }));
+    await u.click(screen.getByRole('button', { name: 'Concluir Comanda' }));
+    await u.click(within(await screen.findByRole('dialog', { name: 'Concluir Comanda' })).getByRole('button', { name: 'Concluir Comanda' }));
     expect(await screen.findByText('Comanda Concluída.')).toBeInTheDocument();
     expect(await screen.findByText('Pedido Pronto na Cozinha.')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Concluir Tudo da Comanda' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Concluir Comanda' })).toBeNull();
     expect(await saldoEmGramas(repos, 'Farinha de trigo')).toBeCloseTo(farinha - 200 * FATOR_DA_BASE, 6);
     expect(screen.queryByRole('button', { name: /Histórico/ })).toBeNull();
   });
@@ -218,5 +217,80 @@ describe('tela própria da cozinha (/cozinha)', () => {
     await u.type(screen.getByLabelText('Senha'), ACESSO_ADM.senha);
     await u.click(screen.getByRole('button', { name: 'Entrar' }));
     expect(await screen.findByRole('heading', { name: 'Todos os Pedidos', level: 1 })).toBeInTheDocument();
+  });
+});
+
+describe('Responsável de cada etapa e "Concluir Comanda" (15/10/2026)', () => {
+  const combo = (nome: string) => within(etapa(nome)).getByRole('combobox', { name: `Responsável: ${nome}` });
+
+  it('escolhe o responsável da etapa entre as pessoas ativas da equipe; fica guardado, passa para a tarefa e não começa nem conclui nada', async () => {
+    const repos = criarRepositoriosLocais(localStorage);
+    await abastecer(repos, TUDO);
+    const bia = await repos.equipeDaCozinha.salvar({ nome: 'Bia Lima', funcao: 'Confeiteira' });
+    const caio = await repos.equipeDaCozinha.salvar({ nome: 'Caio Reis', funcao: 'Auxiliar' });
+    await repos.equipeDaCozinha.salvar({ nome: 'Davi Fora', funcao: 'Auxiliar', ativo: false });
+    const pedido = await pedidoDeLimao(repos, 1);
+    const { u, unmount } = await abrirNoAdm(`/adm/cozinha?pedido=${pedido.id}`, repos);
+    await screen.findByRole('list', { name: `Etapas: ${LIMAO.nome}` });
+
+    // só quem está ativo na equipe; a etapa começa sem responsável
+    await waitFor(() => expect([...(combo(BASE) as HTMLSelectElement).options].map((o) => o.text)).toEqual(['Sem Responsável', 'Bia Lima · Confeiteira', 'Caio Reis · Auxiliar']));
+    expect(combo(BASE)).toHaveValue('');
+    await u.selectOptions(combo(BASE), bia.id);
+    await waitFor(() => expect(combo(BASE)).toHaveValue(bia.id));
+    // nada começou nem mudou nas outras etapas
+    expect(await repos.tarefas.listar()).toEqual([]);
+    expect(combo('Creme de limão')).toHaveValue('');
+    expect(within(etapa(BASE)).getByText('A Fazer')).toBeInTheDocument();
+    expect(within(etapa(BASE)).getByRole('button', { name: `Começar: ${BASE}` })).toBeInTheDocument();
+
+    // guardado: abrindo de novo (outro aparelho lê o mesmo banco), o nome continua lá
+    unmount();
+    const tela = { u: userEvent.setup(), ...renderizarApp(`/adm/cozinha?pedido=${pedido.id}`, { repositorios: repos }) };
+    await screen.findByRole('list', { name: `Etapas: ${LIMAO.nome}` });
+    await waitFor(() => expect(combo(BASE)).toHaveValue(bia.id));
+
+    // começar a etapa: a tarefa nasce com o responsável escolhido
+    await tela.u.click(within(etapa(BASE)).getByRole('button', { name: `Começar: ${BASE}` }));
+    await tela.u.click(within(await screen.findByRole('dialog', { name: `Começar: ${BASE}` })).getByRole('button', { name: 'Começar' }));
+    await waitFor(async () => expect((await repos.tarefas.listar()).map((t) => [t.etapa, t.estado, t.responsavelId])).toEqual([[BASE, 'Em Andamento', bia.id]]));
+
+    // trocar e tirar o responsável só muda o responsável (a etapa continua em andamento)
+    await tela.u.selectOptions(combo(BASE), caio.id);
+    await waitFor(async () => expect((await repos.tarefas.listar()).map((t) => [t.estado, t.responsavelId])).toEqual([['Em Andamento', caio.id]]));
+    await tela.u.selectOptions(combo(BASE), '');
+    await waitFor(async () => expect((await repos.tarefas.listar()).map((t) => [t.estado, t.responsavelId])).toEqual([['Em Andamento', undefined]]));
+    expect(combo(BASE)).toHaveValue('');
+  });
+
+  it('a Ordem de Produção mostra, no bloco de cada produto, as etapas com o responsável de cada uma', async () => {
+    const repos = criarRepositoriosLocais(localStorage);
+    const bia = await repos.equipeDaCozinha.salvar({ nome: 'Bia Lima', funcao: 'Confeiteira' });
+    const pedido = await pedidoDeLimao(repos, 1);
+    await repos.tarefas.atribuirEtapa({ pedidoId: pedido.id, produtoId: LIMAO.produtoId, bloco: ETAPA.base, membroId: bia.id });
+    const { u } = await abrirNoAdm('/adm/producao', repos);
+    await u.click(await screen.findByRole('button', { name: `Abrir o Pedido #${String(pedido.numero).padStart(4, '0')}` }));
+    const bloco = within(await screen.findByRole('region', { name: `Produto: ${LIMAO.nome} 1 Unidade` }));
+    const etapas = within(bloco.getByRole('list', { name: `Etapas de Produção: ${LIMAO.nome}` }));
+    expect(etapas.getAllByRole('listitem').map((l) => l.getAttribute('aria-label'))).toEqual([BASE, 'Creme de limão', 'Merengue', MONTAGEM]);
+    expect(etapas.getByRole('listitem', { name: BASE })).toHaveTextContent('Responsável: Bia Lima');
+    expect(etapas.getByRole('listitem', { name: 'Merengue' })).toHaveTextContent('Sem Responsável');
+  });
+
+  it('"Concluir Comanda" sem saldo: avisa antes o que falta e só segue com a decisão; nada é baixado ao voltar', async () => {
+    const repos = criarRepositoriosLocais(localStorage);
+    const pedido = await pedidoDeLimao(repos, 1);
+    const { u } = await abrirNoAdm(`/adm/cozinha?pedido=${pedido.id}`, repos);
+    await u.click(await screen.findByRole('button', { name: 'Concluir Comanda' }));
+    const janela = within(await screen.findByRole('dialog', { name: 'Concluir Comanda' }));
+    expect(janela.getByText('Não Há Saldo Suficiente no Estoque para Concluir a Comanda.')).toBeInTheDocument();
+    expect(janela.getByText(/^Falta: .*Farinha de trigo \(faltam/)).toBeInTheDocument();
+    expect(janela.getByRole('link', { name: 'Registrar Entrada Primeiro' })).toBeInTheDocument();
+    // não há como concluir "sem querer": o botão é a decisão de seguir baixando o que existe
+    expect(janela.queryByRole('button', { name: 'Concluir Comanda' })).toBeNull();
+    expect(janela.getByRole('button', { name: 'Prosseguir Baixando o que Existe' })).toBeInTheDocument();
+    await u.click(janela.getByRole('button', { name: 'Voltar' }));
+    expect(await repos.tarefas.listar()).toEqual([]);
+    expect(await consumos(repos)).toHaveLength(0);
   });
 });

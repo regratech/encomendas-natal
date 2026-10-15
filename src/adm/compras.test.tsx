@@ -50,19 +50,19 @@ async function fecharJanela(u: Usuario) {
   const botoes = within(aberta).getAllByRole('button', { name: 'Fechar' });
   await u.click(botoes[botoes.length - 1]);
 }
-/** Abre a janela do pedido (fechando a de outro, se aberta) e devolve a tabela de ingredientes necessários dele. */
+/** Abre a janela do pedido (fechando a de outro, se aberta) e devolve a tabela de ingredientes do produto dele. */
 async function ingredientesDe(u: Usuario, p: Pedido) {
   await fecharJanela(u);
   await screen.findByRole('list', { name: 'Pedidos em Produção' });
   await u.click(within(pedidoNaLista(p)).getByRole('button'));
-  return within(await screen.findByRole('dialog')).getByRole('table', { name: `Ingredientes Necessários: Pedido ${numeroDoPedido(p.numero)}` });
+  return within(await screen.findByRole('dialog')).getByRole('table', { name: /^Ingredientes e Materiais: / }); // um produto por pedido nestes testes
 }
 const linhaEm = (tabela: HTMLElement, nome: RegExp) => within(tabela).getByRole('row', { name: nome });
 const linhaDaLista = (nome: RegExp) => within(screen.getByRole('table', { name: 'Lista de Compras' })).getByRole('row', { name: nome });
-/** Troca de aba dentro da Produção (as abas Ordem de Produção, Cozinha e Lista de Compras). */
+/** Troca de página dentro da Produção, pelo menu (o grupo Produção: Ordem de Produção, Lista de Compras e Cozinha). */
 async function irPara(u: Usuario, aba: string) {
   await fecharJanela(u);
-  await u.click(within(screen.getByRole('navigation', { name: 'Produção' })).getByRole('link', { name: aba }));
+  await u.click(within(screen.getAllByRole('navigation', { name: 'Áreas da Administração' })[0]).getByRole('link', { name: aba }));
 }
 
 describe('ADM: Ordem de Produção por pedido → Lista de Compras', () => {
@@ -108,7 +108,7 @@ describe('ADM: Ordem de Produção por pedido → Lista de Compras', () => {
 
     await u.click(within(screen.getByRole('dialog')).getByRole('link', { name: 'Ver Lista de Compras' }));
     expect(await screen.findByRole('heading', { name: 'Lista de Compras', level: 1 })).toBeInTheDocument();
-    expect(within(screen.getByRole('navigation', { name: 'Produção' })).getByRole('link', { name: 'Lista de Compras' })).toHaveAttribute('aria-current', 'page');
+    expect(within(screen.getAllByRole('navigation', { name: 'Áreas da Administração' })[0]).getByRole('link', { name: 'Lista de Compras' })).toHaveAttribute('aria-current', 'page');
     expect(within(linhaDaLista(/Manteiga sem sal/i)).getByText('263,7 g')).toBeInTheDocument();
     expect(await within(linhaDaLista(/Manteiga sem sal/i)).findByText(`Pedido ${numeroDoPedido(a.numero)}, Pedido ${numeroDoPedido(b.numero)}`)).toBeInTheDocument();
     expect(within(linhaDaLista(/Claras/)).getByText('140 g')).toBeInTheDocument();
@@ -162,7 +162,7 @@ describe('ADM: Ordem de Produção por pedido → Lista de Compras', () => {
     expect(await screen.findByRole('heading', { name: `Comanda ${numeroDoPedido(a.numero)}` })).toBeInTheDocument();
 
     await repos.pedidos.mudarEmLote({ ids: [a.id], campo: 'situacaoDaEntrega', valor: 'Entregue' });
-    await u.click(within(screen.getByRole('navigation', { name: 'Produção' })).getByRole('link', { name: 'Ordem de Produção' }));
+    await u.click(within(screen.getAllByRole('navigation', { name: 'Áreas da Administração' })[0]).getByRole('link', { name: 'Ordem de Produção' }));
     expect(await screen.findByText('Nenhum Pedido para Produzir.')).toBeInTheDocument();
   });
 
@@ -179,7 +179,7 @@ describe('ADM: Ordem de Produção por pedido → Lista de Compras', () => {
     expect(within(linhaDaLista(/Manteiga sem sal/)).getByText('Torta Mousse de Alho Poró')).toBeInTheDocument();
   });
 
-  it('Imprimir na Produção: um bloco só da impressão traz cada pedido com os ingredientes (nome, quantidade e estado)', async () => {
+  it('Imprimir na Produção: um bloco só da impressão traz cada pedido com um bloco por produto e os ingredientes dele (nome, quantidade e estado)', async () => {
     const u = userEvent.setup();
     const repos = criarRepositoriosLocais(localStorage);
     const a = await criarPedido(repos, 2, '2026-12-24');
@@ -188,7 +188,8 @@ describe('ADM: Ordem de Produção por pedido → Lista de Compras', () => {
     await entrarNoAdm(u);
     await screen.findByRole('list', { name: 'Pedidos em Produção' });
     const impressa = screen.getByTestId('producao-impressa');
-    const tabela = within(impressa).getByRole('table', { name: `Ingredientes do Pedido ${numeroDoPedido(a.numero)}` });
+    expect(within(impressa).getByRole('heading', { name: `Produto: ${LIMAO.nome} · 2 Unidades` })).toBeInTheDocument();
+    const tabela = within(impressa).getByRole('table', { name: `Ingredientes do Pedido ${numeroDoPedido(a.numero)}: ${LIMAO.nome}` });
     expect(within(tabela).getByRole('row', { name: /Claras/ })).toHaveTextContent('140 g');
     expect(within(tabela).getByRole('row', { name: /Claras/ })).toHaveTextContent('Na Lista de Compras');
     expect(within(tabela).getByRole('row', { name: /Manteiga sem sal/ })).toHaveTextContent('Disponível');
