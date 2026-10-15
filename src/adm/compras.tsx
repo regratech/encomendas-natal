@@ -400,7 +400,7 @@ export function ListaDeCompras() {
         </Dialog>
       )}
       {janela?.qual === 'manual' && <JanelaDeItemManual insumos={cadastro} aoFechar={() => setJanela(null)} />}
-      {janela?.qual === 'quantidade' && itemDaJanela && <JanelaDeQuantidade item={itemDaJanela} rotuloDaParte={rotuloDaParte} aoFechar={() => setJanela(null)} />}
+      {janela?.qual === 'quantidade' && itemDaJanela && <JanelaDeQuantidade item={itemDaJanela} insumo={insumoDaJanela} rotuloDaParte={rotuloDaParte} aoFechar={() => setJanela(null)} />}
       {janela?.qual === 'entrada' && itemDaJanela && insumoDaJanela && <JanelaDeEntrada item={itemDaJanela} insumo={insumoDaJanela} aoFechar={() => setJanela(null)} />}
     </>
   );

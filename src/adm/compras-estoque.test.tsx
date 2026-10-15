@@ -199,3 +199,37 @@ describe('ADM: Lista de Compras — itens manuais, quantidade, alertas do estoqu
     expect(screen.queryByRole('button', { name: /Comprados/ })).toBeNull();
   });
 });
+
+describe('Editar Quantidade na unidade do insumo (rodada de 14/10)', () => {
+  it('o que veio da Ordem de Produção em g aparece em kg (a unidade do insumo); dá para usar g ou kg; grava convertido na mesma parte, sem duplicar', async () => {
+    const repos = criarRepositoriosLocais(localStorage);
+    await insumoDoTeste(repos, 'Chocolate do teste'); // em kg
+    const origem = `produto:${LIMAO.produtoId}`;
+    await repos.compras.adicionar({ nome: 'Chocolate do teste', unidade: 'g', quantidade: 560 }, origem);
+    const u = await abrirLista(repos);
+
+    await u.click(await screen.findByRole('button', { name: 'Editar Quantidade: Chocolate do teste' }));
+    let janela = within(await screen.findByRole('dialog', { name: 'Editar Quantidade: Chocolate do teste' }));
+    const campo = janela.getByRole('textbox');
+    expect(campo).toHaveValue('0,56');
+    const unidade = janela.getByRole('combobox', { name: /^Unidade: / });
+    expect(unidade).toHaveValue('kg');
+    expect([...(unidade as HTMLSelectElement).options].map((o) => o.value)).toEqual(['g', 'kg']);
+    await u.clear(campo);
+    await u.type(campo, '0,8');
+    await u.click(janela.getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(async () => expect((await repos.compras.listar())[0].partes).toEqual([{ origem, unidade: 'g', quantidade: 800, editada: true }]));
+
+    // noutra unidade da mesma medida: 900 g
+    await u.click(screen.getByRole('button', { name: 'Editar Quantidade: Chocolate do teste' }));
+    janela = within(await screen.findByRole('dialog', { name: 'Editar Quantidade: Chocolate do teste' }));
+    await u.selectOptions(janela.getByRole('combobox', { name: /^Unidade: / }), 'g');
+    await u.clear(janela.getByRole('textbox'));
+    await u.type(janela.getByRole('textbox'), '900');
+    await u.click(janela.getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(async () => expect((await repos.compras.listar())[0].partes).toEqual([{ origem, unidade: 'g', quantidade: 900, editada: true }]));
+    await waitFor(() => expect(linha(/Chocolate do teste/)).toHaveTextContent('900 g'));
+  });
+});
