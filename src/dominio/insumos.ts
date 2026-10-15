@@ -137,8 +137,13 @@ export interface Insumo {
    * a dona digita ou confirma o preço. Um preço de base nunca liga `precoDefinido`.
    */
   precoDeBase?: OrigemDoPrecoDeBase;
-  /** Quantidade mínima para alerta: fica na parte de Estoque do item. */
+  /** Quantidade mínima para alerta, SEMPRE na unidade do insumo (as contas comparam com o saldo, também nela). */
   estoqueMinimo?: number;
+  /**
+   * A unidade em que a dona escreveu o aviso (500 g num insumo em kg): só para mostrar. A quantidade fica guardada em
+   * `estoqueMinimo`, já convertida para a unidade do insumo. Só existe com o aviso e dentro da mesma medida.
+   */
+  unidadeDoAviso?: Unidade;
   alertaQuando: AlertaQuando;
   /**
    * O preço foi editado ou importado pela dona. Só então ele entra na conta das receitas; sem isso (insumo nascido da
@@ -151,6 +156,11 @@ export interface Insumo {
   saldo: number;
   /** Data da última movimentação; ausente = nunca movimentado. */
   ultimaMovimentacaoEm?: string;
+  /**
+   * `false`: desativado (o insumo tem histórico ou ligações, então não pode ser excluído). Some das listas de escolha e,
+   * de início, da lista de Insumos (um filtro mostra); pode ser reativado. Sem o campo, está ativo.
+   */
+  ativo?: boolean;
 }
 
 /** O que a dona preenche no cadastro (o saldo não é campo editável). */
@@ -258,6 +268,7 @@ function camposDoCadastro(d: DadosDoInsumo) {
     precoPorEmbalagem: d.precoPorEmbalagem,
     quantidadeNaEmbalagem: d.quantidadeNaEmbalagem,
     ...(d.estoqueMinimo !== undefined ? { estoqueMinimo: d.estoqueMinimo } : {}),
+    ...(d.estoqueMinimo !== undefined && ehUnidade(d.unidadeDoAviso) && mesmaGrandeza(d.unidadeDoAviso, d.unidade) ? { unidadeDoAviso: d.unidadeDoAviso } : {}),
     // o aviso é sempre "quando restar a quantidade ou menos" (ver `AlertaQuando`)
     alertaQuando: 'atingir' as const,
   };
@@ -320,6 +331,8 @@ export function atualizarInsumo(atual: Insumo, dados: DadosDoInsumo): Insumo {
     ...(outrosNomes.length ? { outrosNomes } : {}),
     saldo: mesma ? converter(atual.saldo, atual.unidade, campos.unidade) : 0,
     ...(atual.ultimaMovimentacaoEm !== undefined ? { ultimaMovimentacaoEm: atual.ultimaMovimentacaoEm } : {}),
+    // salvar o cadastro não reativa: só `insumos.definirAtivo` muda isso
+    ...(atual.ativo === false ? { ativo: false } : {}),
   };
 }
 const precoBaseSeguro = (i: Preco) => (ehUnidade(i.unidade) ? precoBase(i) : 0);
@@ -502,4 +515,149 @@ export function aplicarPrecosAntigos(insumos: readonly Insumo[], antigos: Tabela
       });
   }
   return lista;
+}
+
+/** O prazo da referência dos preços (pedido da dona: conferir a cada 30 dias). */
+export const REFERENCIA_VALE_DIAS = 30;
+
+/**
+ * A data da pesquisa mais nova entre os itens que estão com o "Preço De Referência" em uso (AAAA-MM-DD); `null` quando
+ * nenhum está. É a data que a tela mostra em "Atualizado em …".
+ */
+export function dataDaReferencia(insumos: readonly Pick<Insumo, 'semPreco' | 'precoDeBase'>[]): string | null {
+  let maisNova: string | null = null;
+  for (const i of insumos) {
+    const data = i.precoDeBase?.data ?? '';
+    if (situacaoDoPreco(i) !== 'base' || !/^\d{4}-\d{2}-\d{2}$/.test(data)) continue;
+    if (maisNova === null || data > maisNova) maisNova = data;
+  }
+  return maisNova;
+}
+
+/** Quantos dias se passaram da data da pesquisa (AAAA-MM-DD) até `hoje`, pelo calendário (as horas não contam). */
+export function diasDaReferencia(data: string, hoje: Date): number {
+  const [a, m, d] = data.split('-').map(Number);
+  return Math.round((Date.UTC(hoje.getFullYear(), hoje.getMonth(), hoje.getDate()) - Date.UTC(a, m - 1, d)) / 86_400_000);
+}
+
+/** A referência passou do prazo (mais de `REFERENCIA_VALE_DIAS` dias)? Sem data, não há aviso. */
+export const referenciaAntiga = (data: string | null, hoje: Date): boolean => data !== null && diasDaReferencia(data, hoje) > REFERENCIA_VALE_DIAS;
+
+/**
+ * Os grupos principais da tela de Insumos: só organizam a navegação (as categorias guardadas não mudam). A ordem é a
+ * da barra de grupos.
+ */
+export const GRUPOS_PRINCIPAIS = ['Hortifruti', 'Carnes e Peixes', 'Laticínios e Frios', 'Secos e Mercearia', 'Panificação e Confeitaria', 'Bebidas', 'Congelados', 'Outros'] as const;
+export type GrupoPrincipal = (typeof GRUPOS_PRINCIPAIS)[number];
+
+/** Grupo principal → as categorias guardadas dele. O que não está aqui (Snacks, Especiais, Itens das Receitas…) vai para "Outros". */
+const CATEGORIAS_DOS_GRUPOS: [GrupoPrincipal, string[]][] = [
+  ['Hortifruti', ['HORTIFRUTI', 'FLORES']],
+  ['Carnes e Peixes', ['BOVINO', 'AVES', 'SUÍNO', 'OVINO', 'PEIXES / FRUTOS DO MAR']],
+  ['Laticínios e Frios', ['LATICÍNIOS', 'EMBUTIDOS']],
+  ['Secos e Mercearia', ['SECOS', 'AZEITES, ÓLEOS E TEMPEROS', 'MASSAS', 'MASSAS VEGANAS', 'DRY GOODS', 'GELÉIAS']],
+  ['Panificação e Confeitaria', ['PANIFICAÇÃO', 'CONFEITARIA', 'MASSA BASE']],
+  ['Bebidas', ['BEBIDAS ALC', 'BEBIDAS NÃO ALC', 'BEBIDAS NÃO ALC CONGELADA']],
+  ['Congelados', ['CONGELADOS', 'FRUTA/POLPA CONGELADA', 'LEGUMES/VERDURAS CONG', 'SORVETES']],
+];
+const GRUPO_DA_CATEGORIA = new Map(CATEGORIAS_DOS_GRUPOS.flatMap(([grupo, categorias]) => categorias.map((c) => [chaveDaCategoria(c), grupo] as const)));
+
+/** O grupo principal de uma categoria guardada (maiúsculas, acentos e espaços não contam). */
+export const grupoPrincipal = (categoria: string | undefined): GrupoPrincipal => GRUPO_DA_CATEGORIA.get(chaveDaCategoria(categoria)) ?? 'Outros';
+
+export interface GrupoPrincipalEmUso {
+  nome: GrupoPrincipal;
+  quantidade: number;
+  /** As categorias guardadas que caem neste grupo, com as subcategorias (as de `gruposDeInsumos`). */
+  categorias: GrupoDeInsumos[];
+}
+
+/** Os grupos principais em uso, na ordem de `GRUPOS_PRINCIPAIS`, com a contagem e as categorias de cada um. */
+export function gruposPrincipais(insumos: readonly Pick<Insumo, 'categoria' | 'subcategoria'>[]): GrupoPrincipalEmUso[] {
+  const categorias = gruposDeInsumos(insumos);
+  return GRUPOS_PRINCIPAIS.map((nome) => {
+    const doGrupo = categorias.filter((c) => grupoPrincipal(c.nome) === nome);
+    return { nome, quantidade: doGrupo.reduce((s, c) => s + c.quantidade, 0), categorias: doGrupo };
+  }).filter((g) => g.quantidade > 0);
+}
+
+/** Grafias da mesma palavra que a busca trata como uma só (já normalizadas: sem acento e em minúsculas). */
+const SINONIMOS_DA_BUSCA: [RegExp, string][] = [[/\b(mucarela|muzarela|mozarela|mozzarella|muzzarela|mussarella)\b/g, 'mussarela']];
+const paraBusca = (texto: string) => SINONIMOS_DA_BUSCA.reduce((t, [de, para]) => t.replace(de, para), normalizarNome(texto));
+
+/**
+ * A busca da tela de Insumos, pelo nome ou pelo código (sem acento, sem caixa, com as grafias da muçarela). Os mais
+ * parecidos vêm primeiro: o nome igual ao termo, depois os que começam por ele, depois os que o têm no meio e, por fim,
+ * os achados pelo código; dentro de cada grupo, em ordem alfabética. Sem termo, todos em ordem alfabética.
+ */
+export function buscarInsumos<T extends Pick<Insumo, 'nome' | 'codigo'>>(insumos: readonly T[], termo: string): T[] {
+  const alvo = paraBusca(termo);
+  const alfabetica = (a: T, b: T) => a.nome.localeCompare(b.nome, 'pt-BR');
+  if (!alvo) return [...insumos].sort(alfabetica);
+  const nivel = (i: T): number => {
+    const nome = paraBusca(i.nome);
+    if (nome === alvo) return 0;
+    if (nome.startsWith(alvo)) return 1;
+    if (nome.includes(alvo)) return 2;
+    return paraBusca(i.codigo ?? '').includes(alvo) ? 3 : -1;
+  };
+  return insumos
+    .map((i) => ({ i, n: nivel(i) }))
+    .filter((x) => x.n >= 0)
+    .sort((a, b) => a.n - b.n || alfabetica(a.i, b.i))
+    .map((x) => x.i);
+}
+
+/** A quantidade do aviso digitada em `unidadeDoAviso` (500 g) na unidade do insumo (0,5 kg): é o `estoqueMinimo`. */
+export const estoqueMinimoPeloAviso = (quantidade: number, unidadeDoAviso: string, unidadeDoInsumo: string): number =>
+  converter(quantidade, unidadeDoAviso, unidadeDoInsumo);
+
+/** O aviso como a tela mostra: na unidade em que a dona o escreveu (ou na do insumo); `null` sem aviso. */
+export function avisoNaUnidade(i: Pick<Insumo, 'estoqueMinimo' | 'unidade' | 'unidadeDoAviso'>): { quantidade: number; unidade: Unidade } | null {
+  if (i.estoqueMinimo === undefined) return null;
+  const unidade = i.unidadeDoAviso && mesmaGrandeza(i.unidadeDoAviso, i.unidade) ? i.unidadeDoAviso : i.unidade;
+  return { quantidade: converter(i.estoqueMinimo, i.unidade, unidade), unidade };
+}
+
+export const insumoAtivo = (i: Pick<Insumo, 'ativo'>): boolean => i.ativo !== false;
+
+export const MENSAGEM_INSUMO_EM_USO = 'Este insumo não pode ser excluído: ele tem histórico ou ligações. Você pode desativá-lo.';
+
+/** O que `usosDoInsumo` olha: só as partes que importam de cada cadastro. */
+export interface LigacoesDoInsumo {
+  receitas: readonly {
+    titulo: string;
+    blocos: readonly { ingredientes: readonly (readonly unknown[])[]; ligacoes?: readonly (number | null)[] }[];
+    componentes?: readonly { tipo: string; id: string }[];
+  }[];
+  movimentacoes: readonly { alvo: string; alvoId: string }[];
+  tarefas: readonly { baixa?: { linhas: readonly { alvo: string; alvoId: string | null }[] }; devolucoes?: readonly { alvo: string; alvoId: string }[] }[];
+  listaDeCompras: readonly { chave: string }[];
+}
+
+/**
+ * Por que o insumo não pode ser excluído (vazio = pode): é ingrediente de uma receita (da planilha, pelo nome e pelos
+ * nomes antigos; ou nova, pelo id), tem histórico no estoque (movimentação, saldo ou data da última), aparece numa
+ * tarefa de produção ou está na lista de compras. Com qualquer motivo, a saída é desativar: nada fica sem dono.
+ */
+export function usosDoInsumo(insumo: Pick<Insumo, 'id' | 'nome' | 'outrosNomes' | 'saldo' | 'ultimaMovimentacaoEm'>, ligacoes: LigacoesDoInsumo): string[] {
+  const usos: string[] = [];
+  const chaves = new Set(chavesDoInsumo(insumo));
+  for (const r of ligacoes.receitas) {
+    const naPlanilha = r.blocos.some((b, i) =>
+      b.ingredientes.some((l, j) => {
+        const alvo = b.ligacoes?.[j] ?? null;
+        if (alvo !== null && alvo !== i) return false; // a linha usa outro preparo da receita
+        return typeof l[0] === 'string' && chaves.has(chaveDoInsumo(l[0]));
+      }),
+    );
+    const naNova = (r.componentes ?? []).some((c) => c.tipo === 'insumo' && c.id === insumo.id);
+    if (naPlanilha || naNova) usos.push(`Usado na receita ${r.titulo}.`);
+  }
+  const temHistorico = ligacoes.movimentacoes.some((m) => m.alvo === 'insumo' && m.alvoId === insumo.id);
+  if (temHistorico || Math.abs(insumo.saldo) > FOLGA || insumo.ultimaMovimentacaoEm !== undefined) usos.push('Tem histórico de movimentações.');
+  const daTarefa = (l: { alvo: string; alvoId: string | null }) => l.alvo === 'insumo' && l.alvoId === insumo.id;
+  if (ligacoes.tarefas.some((t) => (t.baixa?.linhas ?? []).some(daTarefa) || (t.devolucoes ?? []).some(daTarefa))) usos.push('Aparece em tarefas de produção.');
+  if (ligacoes.listaDeCompras.some((i) => chaves.has(i.chave))) usos.push('Está na lista de compras.');
+  return usos;
 }

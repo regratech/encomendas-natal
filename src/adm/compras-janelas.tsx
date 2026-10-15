@@ -12,7 +12,7 @@ import { useRepositorios } from '@/dados/contexto';
 import { aguardandoEntrada, parteADefinir, pendenteDaParte, type ItemDaLista, type ParteDaCompra } from '@/dominio/compras';
 import { lerNumero } from '@/dominio/dinheiro';
 import { ErroDeAcesso } from '@/dominio/erros';
-import { converter, insumoPeloNome, mesmaGrandeza, UNIDADES, type Insumo } from '@/dominio/insumos';
+import { converter, insumoAtivo, insumoPeloNome, mesmaGrandeza, UNIDADES, type Insumo } from '@/dominio/insumos';
 import { emTitulo } from '@/lib/titulo';
 
 const numeroNoCampo = (n: number) => String(Number(n.toFixed(3))).replace('.', ',');
@@ -80,7 +80,8 @@ export function JanelaDeItemManual({ insumos, aoFechar }: { insumos: readonly In
         <Label htmlFor={`${id}-nome`}>Nome</Label>
         <Input id={`${id}-nome`} list={`${id}-insumos`} autoComplete="off" value={nome} onChange={(e) => mudarNome(e.target.value)} />
         <datalist id={`${id}-insumos`}>
-          {insumos.map((i) => (
+          {/* o insumo desativado não é sugerido */}
+          {insumos.filter(insumoAtivo).map((i) => (
             <option key={i.id} value={i.nome} />
           ))}
         </datalist>

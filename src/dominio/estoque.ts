@@ -132,6 +132,33 @@ export function ajusteParaSaldo(saldoAtual: number, saldoContado: number): { sen
   return { sentido: diferenca > 0 ? 'entrada' : 'saida', quantidade: Math.abs(diferenca) };
 }
 
+export type PreviaDoSaldo = { novo: number; diferenca: number } | { erro: string };
+
+/**
+ * O que um lançamento vai fazer com o saldo, para a tela mostrar antes de confirmar ("Saldo Atual 2 kg → Novo Saldo
+ * 5 kg"): o saldo novo e a diferença, na unidade do saldo. `quantidade` é a digitada (no ajuste, o saldo contado), em
+ * `unidade`; `null` (campo vazio) não tem prévia. As recusas são as mesmas de `aplicarMovimentacao`, ditas antes.
+ */
+export function previaDoSaldo(atual: SaldoDoAlvo, tipo: TipoDeMovimentacao, quantidade: number | null, unidade: Unidade): PreviaDoSaldo | null {
+  if (quantidade === null || !Number.isFinite(quantidade)) return null;
+  let noSaldo: number;
+  try {
+    noSaldo = converter(quantidade, unidade, atual.unidade);
+  } catch (erro) {
+    return { erro: erro instanceof Error ? erro.message : String(erro) };
+  }
+  if (tipo === 'ajuste') {
+    if (quantidade < 0) return { erro: 'Informe o saldo contado.' };
+    if (Math.abs(noSaldo - atual.saldo) < FOLGA) return { erro: 'O saldo contado é igual ao saldo atual.' };
+    return { novo: noSaldo, diferenca: noSaldo - atual.saldo };
+  }
+  if (!(quantidade > 0)) return { erro: 'A quantidade precisa ser maior que zero.' };
+  const diferenca = SENTIDO_DO_TIPO[tipo] === 'saida' ? -noSaldo : noSaldo;
+  const novo = atual.saldo + diferenca;
+  if (novo < -FOLGA) return { erro: MENSAGEM_SALDO_INSUFICIENTE };
+  return { novo: Math.abs(novo) < FOLGA ? 0 : novo, diferenca };
+}
+
 /** As movimentações de um insumo/preparo, da mais antiga para a mais nova (a ordem em que foram lançadas). */
 export const movimentacoesDoAlvo = (todas: readonly Movimentacao[], alvo: AlvoDoEstoque, alvoId: string) => todas.filter((m) => m.alvo === alvo && m.alvoId === alvoId);
 

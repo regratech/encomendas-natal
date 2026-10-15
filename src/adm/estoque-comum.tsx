@@ -1,16 +1,17 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { ArrowDownToLine, ArrowRight, Scale, Trash2, type LucideIcon } from 'lucide-react';
 import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { Campo } from '@/componentes/campo';
-import { Alerta, Carregando } from '@/componentes/pagina';
+import { Alerta } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/componentes/ui/dialog';
 import { Label } from '@/componentes/ui/label';
 import { Seletor } from '@/componentes/ui/seletor';
-import { invalidarEstoque, useMovimentacoes } from '@/dados/consultas-estoque';
+import { invalidarEstoque } from '@/dados/consultas-estoque';
 import { useRepositorios } from '@/dados/contexto';
 import { lerNumero, numeroBR } from '@/dominio/dinheiro';
 import { ErroDeAcesso } from '@/dominio/erros';
-import { ajusteParaSaldo, type AlvoDoEstoque, type Movimentacao, type NovaMovimentacao, type TipoDeMovimentacao } from '@/dominio/estoque';
+import { ajusteParaSaldo, previaDoSaldo, type AlvoDoEstoque, type Movimentacao, type NovaMovimentacao, type TipoDeMovimentacao } from '@/dominio/estoque';
 import { converter, mesmaGrandeza, UNIDADES, type SituacaoDoEstoque, type Unidade } from '@/dominio/insumos';
 import { emTitulo } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
@@ -143,22 +144,90 @@ export interface ItemDoEstoque {
   saldo: number;
 }
 
+/** Os lançamentos que a dona faz à mão no estoque (o consumo e a produção ficam para a cozinha). */
+export const LANCAMENTOS_MANUAIS = ['compra', 'perda', 'ajuste'] as const;
+export type LancamentoManual = (typeof LANCAMENTOS_MANUAIS)[number];
+
+/**
+ * A cara de cada lançamento: o ícone, o que ele faz com o saldo e o tom (Entrada no verde do "ok", Perda no vermelho
+ * do erro, Ajuste no ocre da marca). Os tons são os do sistema, no claro e no escuro.
+ */
+export const ESTILO_DO_LANCAMENTO: Record<LancamentoManual, { Icone: LucideIcon; efeito: string; tom: string; botao: string }> = {
+  compra: {
+    Icone: ArrowDownToLine,
+    efeito: 'Soma ao Saldo',
+    tom: 'border-success/30 bg-success-suave text-success',
+    botao: 'hover:border-success/50 hover:bg-success-suave/60 aria-[expanded=true]:border-success/60 aria-[expanded=true]:bg-success-suave',
+  },
+  perda: {
+    Icone: Trash2,
+    efeito: 'Tira do Saldo',
+    tom: 'border-destructive/30 bg-destructive/10 text-destructive',
+    botao: 'hover:border-destructive/45 hover:bg-destructive/5 aria-[expanded=true]:border-destructive/55 aria-[expanded=true]:bg-destructive/10',
+  },
+  ajuste: {
+    Icone: Scale,
+    efeito: 'Corrige pela Contagem',
+    tom: 'border-primary/30 bg-accent text-primary-forte',
+    botao: 'hover:border-primary/50 hover:bg-accent/60 aria-[expanded=true]:border-primary/60 aria-[expanded=true]:bg-accent',
+  },
+};
+
+/**
+ * Os três botões dos lançamentos (Entrada, Perda e Ajuste), lado a lado e bem diferentes entre si: ícone, nome e o que
+ * fazem com o saldo. O aberto fica marcado (`aria-expanded`); clicar de novo fecha.
+ */
+export function BotoesDeLancamento({ aberto, controla, aoEscolher }: { aberto: LancamentoManual | null; controla?: string; aoEscolher(tipo: LancamentoManual | null): void }) {
+  return (
+    <div role="group" aria-label="Lançar no Estoque" className="grid grid-cols-3 gap-2">
+      {LANCAMENTOS_MANUAIS.map((tipo) => {
+        const { Icone, efeito, tom, botao } = ESTILO_DO_LANCAMENTO[tipo];
+        return (
+          <button
+            key={tipo}
+            type="button"
+            aria-expanded={aberto === tipo}
+            aria-controls={aberto === tipo ? controla : undefined}
+            onClick={() => aoEscolher(aberto === tipo ? null : tipo)}
+            className={cn(
+              'group flex min-w-0 flex-col items-center gap-1.5 rounded-lg border border-border bg-card px-2 py-3 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:flex-row sm:gap-2.5 sm:px-3 sm:text-left',
+              botao,
+            )}
+          >
+            <span aria-hidden className={cn('grid h-9 w-9 shrink-0 place-items-center rounded-full border', tom)}>
+              <Icone className="h-[1.1rem] w-[1.1rem]" />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-[14px] font-semibold leading-tight">{ROTULO_DA_ACAO[tipo]}</span>
+              <span className="block text-[11.5px] leading-tight text-muted-foreground">{efeito}</span>
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 interface PropsDaMovimentacao {
   alvo: AlvoDoEstoque;
   item: ItemDoEstoque;
-  tipo: TipoDeMovimentacao;
+  tipo: LancamentoManual;
+  /** id do painel (o botão do lançamento aponta para ele). */
+  id?: string;
   aoFechar(): void;
   aoLancar(movimentacao: Movimentacao): void;
 }
 
 /**
- * Lançar uma movimentação (entrada, produção, consumo, perda ou ajuste): a única forma de mudar o saldo. O ajuste pede
- * o saldo contado e lança a diferença. A chave da operação nasce quando a janela abre: clicar duas vezes, ou tentar de
- * novo depois de uma falha de conexão, nunca lança duas vezes.
+ * Lançar uma Entrada, uma Perda ou um Ajuste: a única forma de mudar o saldo à mão. Antes de confirmar, o painel mostra
+ * o que vai mudar ("Saldo Atual 2 kg → Novo Saldo 5 kg"); a Perda e o Ajuste pedem o nome de quem faz. O Ajuste pede o
+ * saldo contado e lança a diferença. A chave da operação nasce quando o painel abre: clicar duas vezes, ou tentar de
+ * novo depois de uma falha de conexão, nunca lança duas vezes (cada abertura é um painel novo).
  */
-export function JanelaDeMovimentacao({ alvo, item, tipo, aoFechar, aoLancar }: PropsDaMovimentacao) {
+export function PainelDeMovimentacao({ alvo, item, tipo, id, aoFechar, aoLancar }: PropsDaMovimentacao) {
   const repos = useRepositorios();
   const consultas = useQueryClient();
+  const campo = useId();
   const [chaveDaOperacao] = useState(() => globalThis.crypto.randomUUID());
   const [quantidade, setQuantidade] = useState('');
   const [unidade, setUnidade] = useState<Unidade>(item.unidade);
@@ -174,12 +243,14 @@ export function JanelaDeMovimentacao({ alvo, item, tipo, aoFechar, aoLancar }: P
   });
   const ehAjuste = tipo === 'ajuste';
   const exigeResponsavel = ehAjuste || tipo === 'perda';
+  const { Icone, tom } = ESTILO_DO_LANCAMENTO[tipo];
+  const numero = lerNumero(quantidade);
+  const previa = previaDoSaldo(item, tipo, numero, unidade);
 
   function enviar(e: FormEvent) {
     e.preventDefault();
     if (lancar.isPending) return;
     setErroDoCampo('');
-    const numero = lerNumero(quantidade);
     const comum = { alvo, alvoId: item.id, tipo, chaveDaOperacao, responsavel, observacao };
     if (!ehAjuste) return lancar.mutate({ ...comum, quantidade: numero ?? Number.NaN, unidade });
     if (numero === null || numero < 0) return setErroDoCampo('Informe o Saldo Contado.');
@@ -189,14 +260,26 @@ export function JanelaDeMovimentacao({ alvo, item, tipo, aoFechar, aoLancar }: P
   }
 
   const erro = erroDoCampo || (lancar.isError ? mensagemDoErro(lancar.error, 'Não Foi Possível Lançar a Movimentação.') : '');
+  const novo = previa && 'novo' in previa ? previa : null;
   return (
-    <Janela titulo={`${ROTULO_DA_ACAO[tipo]}: ${item.nome}`} aoFechar={aoFechar}>
-      <form onSubmit={enviar} noValidate className="grid gap-4 px-6 pt-4">
-        <dl>
-          <Dado rotulo="Saldo Atual">{quantidadeComUnidade(item.saldo, item.unidade)}</Dado>
-        </dl>
-        <div className="grid grid-cols-[minmax(0,1fr)_7rem] gap-3">
-          <Campo rotulo={ehAjuste ? 'Saldo Contado' : 'Quantidade'} inputMode="decimal" autoComplete="off" value={quantidade} onChange={(e) => setQuantidade(e.target.value)} />
+    <section id={id} aria-label={`${ROTULO_DA_ACAO[tipo]}: ${item.nome}`} className="rounded-lg border border-border bg-card shadow-cartao">
+      <div className="flex items-center gap-2.5 border-b border-border/70 px-4 py-2.5">
+        <span aria-hidden className={cn('grid h-7 w-7 place-items-center rounded-full border', tom)}>
+          <Icone className="h-4 w-4" />
+        </span>
+        <h4 className="text-[15px] font-semibold leading-snug">{ROTULO_DA_ACAO[tipo]}</h4>
+      </div>
+      <form onSubmit={enviar} noValidate className="grid gap-3.5 px-4 pb-4 pt-3.5">
+        <div className="grid grid-cols-[minmax(0,1fr)_6.5rem] gap-3">
+          <Campo
+            id={`${campo}-quantidade`}
+            rotulo={ehAjuste ? 'Saldo Contado' : 'Quantidade'}
+            inputMode="decimal"
+            autoComplete="off"
+            className="numeros"
+            value={quantidade}
+            onChange={(e) => setQuantidade(e.target.value)}
+          />
           <CampoSeletor rotulo="Unidade" value={unidade} onChange={(e) => setUnidade(e.target.value as Unidade)}>
             {UNIDADES.filter((u) => mesmaGrandeza(u, item.unidade)).map((u) => (
               <option key={u} value={u}>
@@ -205,12 +288,39 @@ export function JanelaDeMovimentacao({ alvo, item, tipo, aoFechar, aoLancar }: P
             ))}
           </CampoSeletor>
         </div>
-        <Campo rotulo={exigeResponsavel ? 'Responsável' : 'Responsável (Opcional)'} autoComplete="off" value={responsavel} onChange={(e) => setResponsavel(e.target.value)} />
+        {/* o que vai mudar, antes de confirmar */}
+        <div aria-label="O que Vai Mudar" role="group" className="numeros grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 rounded-md bg-muted/60 px-3 py-2.5">
+          <div className="min-w-0">
+            <p className="sobretitulo">Saldo Atual</p>
+            <p className="text-[15px] font-semibold">{quantidadeComUnidade(item.saldo, item.unidade)}</p>
+          </div>
+          <ArrowRight aria-hidden className="h-4 w-4 text-fraca" />
+          <div className="min-w-0 text-right">
+            <p className="sobretitulo">Novo Saldo</p>
+            <p data-novo-saldo className="text-[15px] font-semibold">
+              {novo ? quantidadeComUnidade(novo.novo, item.unidade) : <span className="text-fraca">—</span>}
+            </p>
+            {novo && (
+              <p className={cn('text-[12px] font-medium', novo.diferenca < 0 ? 'text-destructive' : 'text-success')}>{quantidadeComSinal(novo.diferenca, item.unidade)}</p>
+            )}
+          </div>
+          {previa && 'erro' in previa && (
+            <p className="col-span-3 text-[12.5px] leading-snug text-destructive">{emTitulo(previa.erro)}</p>
+          )}
+        </div>
+        <Campo rotulo={exigeResponsavel ? 'Responsável' : 'Responsável (Opcional)'} autoComplete="name" value={responsavel} onChange={(e) => setResponsavel(e.target.value)} />
         <Campo rotulo="Observação (Opcional)" autoComplete="off" value={observacao} onChange={(e) => setObservacao(e.target.value)} />
         {erro && <Alerta className="mb-0">{erro}</Alerta>}
-        <RodapeDaJanela aoCancelar={aoFechar} acao={lancar.isPending ? 'Lançando…' : 'Lançar'} ocupado={lancar.isPending} />
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button type="button" variant="ghost" onClick={aoFechar}>
+            Cancelar
+          </Button>
+          <Button type="submit" disabled={lancar.isPending}>
+            {lancar.isPending ? 'Lançando…' : `Confirmar ${ROTULO_DA_ACAO[tipo]}`}
+          </Button>
+        </div>
       </form>
-    </Janela>
+    </section>
   );
 }
 
@@ -238,44 +348,6 @@ export function ListaDeMovimentacoes({ movimentacoes, nomeDoAlvo }: { movimentac
         </li>
       ))}
     </ul>
-  );
-}
-
-/** O histórico de um insumo ou preparo: todas as movimentações dele, a mais nova primeiro. */
-export function JanelaDoHistorico({ alvo, item, aoFechar }: { alvo: AlvoDoEstoque; item: ItemDoEstoque; aoFechar(): void }) {
-  const historico = useMovimentacoes({ alvo, alvoId: item.id });
-  return (
-    <Janela titulo={`Histórico: ${item.nome}`} aoFechar={aoFechar} larga>
-      <div className="px-6 py-4">
-        <dl className="mb-2">
-          <Dado rotulo="Saldo Atual">{quantidadeComUnidade(item.saldo, item.unidade)}</Dado>
-        </dl>
-        {historico.isLoading && <Carregando />}
-        {historico.isError && <Alerta className="mb-0">Não Foi Possível Carregar o Histórico.</Alerta>}
-        {historico.data &&
-          (historico.data.length ? <ListaDeMovimentacoes movimentacoes={historico.data} /> : <p className="py-6 text-center text-muted-foreground">Nenhuma Movimentação.</p>)}
-      </div>
-    </Janela>
-  );
-}
-
-/** Os botões dos lançamentos de um item (e o histórico). */
-export function AcoesDoEstoque(props: { nome: string; tipos: readonly TipoDeMovimentacao[]; aoLancar(tipo: TipoDeMovimentacao): void; aoVerHistorico(): void; aoEditar(): void }) {
-  const { nome, tipos, aoLancar, aoVerHistorico, aoEditar } = props;
-  return (
-    <div className="mt-3 flex flex-wrap gap-1.5">
-      {tipos.map((t) => (
-        <Button key={t} variant="outline" size="sm" onClick={() => aoLancar(t)} aria-label={`${ROTULO_DA_ACAO[t]}: ${nome}`}>
-          {ROTULO_DA_ACAO[t]}
-        </Button>
-      ))}
-      <Button variant="ghost" size="sm" onClick={aoVerHistorico} aria-label={`Histórico: ${nome}`}>
-        Histórico
-      </Button>
-      <Button variant="ghost" size="sm" onClick={aoEditar} aria-label={`Editar: ${nome}`}>
-        Editar
-      </Button>
-    </div>
   );
 }
 

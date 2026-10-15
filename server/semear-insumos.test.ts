@@ -152,4 +152,27 @@ describe('insumos da planilha e preços de base ao ligar o servidor (e em `npm r
     expect(resultado.precos[1].relatorio?.aplicados).toHaveLength(1);
     expect(textoDoResultado(resultado)).toContain('não foi possível ler');
   });
+
+  it('os insumos básicos (`insumos-basicos.json`) entram "Sem Preço" na categoria certa, sem duplicar o que já existe; ligar de novo não repete', async () => {
+    const armazenamento = criarArmazenamento();
+    const pasta = origem(ITENS);
+    const basicos = [
+      { linha: 1, codigo: null, nome: 'Chuchu', categoria: 'HORTIFRUTI', subcategoria: null, unidade: 'kg', embalagem: null, fc: null },
+      // o Espaguete já veio da planilha: não duplica nem troca nada nele
+      { linha: 2, codigo: null, nome: 'espaguete', categoria: 'SECOS', subcategoria: null, unidade: 'kg', embalagem: null, fc: null },
+    ];
+    writeFileSync(join(pasta, 'insumos-basicos.json'), JSON.stringify(basicos));
+    const primeiro = await semearInsumos(armazenamento, pasta);
+    expect(primeiro.basicos).toMatchObject({ total: 2, criados: 1, jaRegistrados: 1 });
+    const repos = criarRepositoriosLocais(armazenamento);
+    const lista = await repos.insumos.listar();
+    expect(lista.find((i) => i.nome === 'Chuchu')).toMatchObject({ categoria: 'HORTIFRUTI', unidade: 'kg', semPreco: true, precoDefinido: false, saldo: 0 });
+    expect(lista.find((i) => i.nome === 'Chuchu')).not.toHaveProperty('fc');
+    expect(lista.filter((i) => i.nome.toLowerCase() === 'espaguete')).toHaveLength(1);
+    expect(lista.find((i) => i.nome === 'Espaguete')).toMatchObject({ categoria: 'MASSAS', codigo: 'MPMS001' });
+    expect(textoDoResultado(primeiro)).toContain('Insumos básicos: 2 linhas, 1 criados');
+
+    const segundo = await semearInsumos(armazenamento, pasta);
+    expect(segundo.basicos).toMatchObject({ criados: 0, jaRegistrados: 2 });
+  });
 });

@@ -74,12 +74,12 @@ function Formulario({ cadastro, receita }: { cadastro: Cadastro; receita?: Recei
   const [erros, setErros] = useState<string[]>([]);
 
   const itens = [
-    ...cadastro.insumos.map((i) => ({ tipo: 'insumo' as const, id: i.id, nome: i.nome, unidade: i.unidade })),
+    ...cadastro.insumos.map((i) => ({ tipo: 'insumo' as const, id: i.id, nome: i.nome, unidade: i.unidade, ativo: i.ativo !== false })),
     ...cadastro.preparos.map((p) => ({ tipo: 'preparo' as const, id: p.id, nome: p.nome, unidade: p.unidade, ativo: p.ativo !== false })),
   ];
   const itemDe = (l: Pick<Linha, 'tipo' | 'id'>) => itens.find((i) => i.tipo === l.tipo && i.id === l.id);
-  // o preparo desativado continua nas linhas que já o usam, mas não é oferecido na busca
-  const oferecidos = itens.filter((i) => !('ativo' in i) || i.ativo);
+  // o preparo ou o insumo desativado continua nas linhas que já o usam, mas não é oferecido na busca
+  const oferecidos = itens.filter((i) => i.ativo);
   const nomes = itens.map((i) => i.nome);
   const insumoDa = (l: Pick<Linha, 'tipo' | 'id'>) => (l.tipo === 'insumo' ? cadastro.insumos.find((i) => i.id === l.id) : undefined);
   /** "3 tomates" com o tomate por kg: a linha pede o peso de 1 unidade. */
