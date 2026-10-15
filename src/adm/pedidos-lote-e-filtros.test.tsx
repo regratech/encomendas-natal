@@ -280,7 +280,7 @@ describe('ADM: Todos os Pedidos, ações em lote em todo Mostrar', () => {
     const eva = await repos.pedidos.criar(novo('Eva'));
     await repos.pedidos.salvar({ ...eva, situacaoDoPagamento: 'Confirmado', situacaoDaEntrega: 'Entregue' });
     const u = await abrir(repos);
-    const esperado = { Ativos: ['Mudar Pagamento', 'Mudar Entrega', 'Cancelar'], Cancelados: ['Reabrir', 'Mover para a Lixeira'], Lixeira: ['Restaurar', 'Apagar de Vez'] };
+    const esperado = { Ativos: ['Mudar Pagamento', 'Mudar Entrega', 'Cancelar', 'Mover para a Lixeira'], Cancelados: ['Reabrir', 'Mover para a Lixeira'], Lixeira: ['Restaurar', 'Apagar de Vez'] };
     const filtros = [
       ['Pagamento', ['Todos os Pagamentos', 'Aguardando Pagamento', 'Comprovante Enviado', 'Em Análise', 'Confirmado']],
       ['Entrega', ['Todas as Situações da Entrega', 'A Preparar', 'Em Preparação', 'Pronto', 'Em Transporte', 'Entregue']],
@@ -334,6 +334,25 @@ describe('ADM: Todos os Pedidos, ações em lote em todo Mostrar', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(screen.getByText('Nenhum Selecionado')).toBeInTheDocument();
     await waitFor(() => expect(numerosNaLista()).toEqual(['#5403', '#5402', '#5401']));
+  });
+
+  it('Ativos: "Mover para a Lixeira" em lote revisa, confirma e mostra o resultado de cada um', async () => {
+    const { repos, ana, bia } = await preparar();
+    const u = await abrir(repos);
+    await selecionar(u, '#5400', '#5401');
+    await u.click(screen.getByRole('button', { name: 'Mover para a Lixeira os Selecionados' }));
+    const janela = await screen.findByRole('dialog', { name: 'Mover para a Lixeira' });
+    expect(within(janela).getByRole('status')).toHaveTextContent('2 Pedidos Vão para a Lixeira · 0 Não Serão Alterados');
+    expect(linhaDaJanela(janela, '#5400')).toHaveTextContent('Vai para a Lixeira');
+    await u.click(within(janela).getByRole('button', { name: 'Mover para a Lixeira' }));
+    const resultado = await screen.findByRole('dialog', { name: 'Resultado' });
+    expect(linhaDaJanela(resultado, '#5400')).toHaveTextContent('Movido para a Lixeira');
+    expect(linhaDaJanela(resultado, '#5401')).toHaveTextContent('Movido para a Lixeira');
+    expect((await guardado(repos, ana)).excluidoEm).toEqual(expect.any(String));
+    expect((await guardado(repos, bia)).excluidoEm).toEqual(expect.any(String));
+    await u.click(within(resultado).getByRole('button', { name: 'Concluir' }));
+    await waitFor(() => expect(numerosNaLista()).toEqual(['#5403', '#5402']));
+    expect(within(screen.getByLabelText('Mostrar')).getAllByRole('option').map((o) => o.textContent)).toEqual(['Ativos (2)', 'Cancelados (0)', 'Lixeira (2)']);
   });
 
   it('Cancelados: "Reabrir" e "Mover para a Lixeira" em lote', async () => {

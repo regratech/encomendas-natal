@@ -4,6 +4,7 @@ import { criarArmazenamento } from '../../server/armazenamento';
 import { ENDERECO_VAZIO } from '@/dominio/contas';
 import { criarRepositoriosRemotos, type Buscar } from './remotos';
 import { criarRepositoriosLocais, ErroDeAcesso, type Repositorios } from './repositorios';
+import { buscarComoAdm } from '../../testes/navegador';
 
 function memoria(): Storage {
   const m = new Map<string, string>();
@@ -12,7 +13,7 @@ function memoria(): Storage {
 /** O app inteiro do servidor, em memória: as chamadas das telas vão direto para ele. */
 function remotos(): Repositorios {
   const app = criarApp(criarArmazenamento());
-  const buscar: Buscar = async (endereco, opcoes) => app.request(endereco, opcoes);
+  const buscar: Buscar = buscarComoAdm(app); // como o administrador (quem pode o quê: server/acessos.test.ts)
   return criarRepositoriosRemotos('/api', buscar);
 }
 const BUFFET = { cep: '01001-000', logradouro: 'Rua do Buffet', numero: '100', complemento: 'Fundos', bairro: 'Centro', cidade: 'São Paulo', uf: 'SP' };

@@ -4,8 +4,8 @@
  *
  * As regras do entregador valem AQUI, não só na tela: os métodos de `entregador` recebem o id da conta de quem está
  * agindo e só devolvem ou mudam o que está atribuído a essa conta (conta desativada ou de outro perfil não recebe nada).
- * AVISO: o servidor local ainda não confere quem faz o pedido (não há login de verdade na API); a proteção completa vem
- * com a hospedagem. Até lá, o id da conta é o que identifica o entregador.
+ * Desde 14/10/2026 o servidor confere quem pede (`server/politica.ts`): para o entregador, esse id vem SEMPRE da sessão
+ * dele no servidor, nunca do que a tela manda; e ele não chama nenhum outro método.
  */
 import { resumoDaSenha } from '@/autenticacao/senha';
 import {
@@ -17,6 +17,7 @@ import {
   type AtribuicaoDaEntrega,
   type ContatoDoBuffet,
   type EntregaDoEntregador,
+  type IdentificacaoDoBuffet,
   type NovaAtribuicao,
   type PainelDoEntregador,
 } from '@/dominio/atribuicao';
@@ -54,7 +55,7 @@ import {
   type Pedido,
   type ResultadoDaMudanca,
 } from '@/dominio/pedidos';
-import type { Veiculo } from '@/dominio/veiculos';
+import { MENSAGEM_VEICULO_SEM_TIPO, type Veiculo } from '@/dominio/veiculos';
 
 export interface RepositoriosDeEntregas {
   /**
@@ -121,6 +122,8 @@ interface Base {
   veiculos(): Veiculo[];
   /** A troca de situação de sempre (`pedidos.mudarEmLote`): as regras da entrega ficam num lugar só. */
   mudarEmLote(mudanca: MudancaEmLote): Promise<ResultadoDaMudanca[]>;
+  /** O nome do buffet (Configurações) e o logo, para o topo da tela do entregador. */
+  buffet(): IdentificacaoDoBuffet;
 }
 
 const texto = (v: unknown) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '');
@@ -276,7 +279,7 @@ export function criarRepositoriosDeEntregas(base: Base): RepositoriosDeEntregas 
         const feitas = dele
           .filter((p) => p.situacaoDaEntrega === 'Entregue')
           .sort((a, b) => (b.entregaConfirmada?.em ?? '').localeCompare(a.entregaConfirmada?.em ?? '') || b.numero - a.numero);
-        return { entregas: [...aFazer, ...feitas].map(paraOEntregador), contatoDoBuffet: contato() };
+        return { entregas: [...aFazer, ...feitas].map(paraOEntregador), contatoDoBuffet: contato(), buffet: base.buffet() };
       },
       marcarComoEntregue: async (contaId, pedidoId) => {
         const membro = exigirEntregador(contaId);
@@ -324,7 +327,9 @@ export function criarRepositoriosDeEntregas(base: Base): RepositoriosDeEntregas 
           if (typeof nova.veiculoId === 'string') {
             const veiculo = base.veiculos().find((v) => v.id === nova.veiculoId);
             if (!veiculo) throw new ErroDeAcesso('Veículo Não Encontrado.');
-            if (veiculo.tipo && veiculo.tipo !== atribuicao.tipoDeVeiculo) throw new ErroDeAcesso('O Veículo Não É do Tipo Escolhido.');
+            // o veículo sem tipo não vale até ganhar o tipo em Veículos (nada é adivinhado)
+            if (!veiculo.tipo) throw new ErroDeAcesso(MENSAGEM_VEICULO_SEM_TIPO);
+            if (atribuicao.tipoDeVeiculo && veiculo.tipo !== atribuicao.tipoDeVeiculo) throw new ErroDeAcesso('O Veículo Não É do Tipo Escolhido.');
           }
           if (veiculoId) novo = { ...novo, veiculoId };
         }

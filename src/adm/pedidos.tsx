@@ -65,10 +65,13 @@ const valorDoFiltro = (p: Pedido, f: Filtro): string => (f === 'pagamento' ? p.s
 
 /**
  * As ações em lote de cada Mostrar (além de Mudar Pagamento e Mudar Entrega, que só valem nos Ativos): nos Ativos,
- * cancelar; nos Cancelados, reabrir e mover para a lixeira; na Lixeira, restaurar e apagar de vez.
+ * cancelar e mover para a lixeira; nos Cancelados, reabrir e mover para a lixeira; na Lixeira, restaurar e apagar de vez.
  */
 const ACOES_DA_ABA: Record<Aba, { acao: AcaoEmLote; rotulo: string; icone: LucideIcon; perigo?: boolean }[]> = {
-  Ativos: [{ acao: 'cancelar', rotulo: 'Cancelar', icone: Ban, perigo: true }],
+  Ativos: [
+    { acao: 'cancelar', rotulo: 'Cancelar', icone: Ban, perigo: true },
+    { acao: 'lixeira', rotulo: 'Mover para a Lixeira', icone: Trash2 },
+  ],
   Cancelados: [
     { acao: 'reabrir', rotulo: 'Reabrir', icone: RotateCcw },
     { acao: 'lixeira', rotulo: 'Mover para a Lixeira', icone: Trash2 },
@@ -90,7 +93,8 @@ const COLUNAS = 'lg:grid-cols-[auto_4.5rem_minmax(0,1.5fr)_minmax(0,1.1fr)_6.5re
  * (caixa, número, cliente, data e modalidade, total, pagamento, entrega e abrir); no celular, um cartão pequeno de duas
  * linhas, sem rolar para o lado. Cada opção dos filtros mostra quantos pedidos traria. Em todo Mostrar e em toda
  * combinação de filtros dá para selecionar os pedidos e agir em todos de uma vez (com revisão antes e o resultado de
- * cada um): nos Ativos, mudar o pagamento, mudar a entrega e cancelar; nos Cancelados, reabrir e mover para a lixeira;
+ * cada um): nos Ativos, mudar o pagamento, mudar a entrega, cancelar e mover para a lixeira; nos Cancelados, reabrir e
+ * mover para a lixeira;
  * na Lixeira, restaurar e apagar de vez. As escolhas ficam no endereço (`?aba=lixeira`, `?pagamento=…`): ao voltar de
  * um pedido, continuam as mesmas.
  */

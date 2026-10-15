@@ -1,38 +1,28 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { useRepositorios } from '@/dados/contexto';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useAcesso, useRepositorios } from '@/dados/contexto';
+import { aoPerderASessao } from '@/dados/remotos';
 import type { Conta } from '@/dados/repositorios';
-import { ACESSO_ADM } from '@/dados/semente';
 import type { ContaDaEquipe } from '@/dominio/usuarios';
 import type { Perfil } from '@/dominio/permissoes';
+import type { NovaContaDoCliente } from './acesso';
 
-const CHAVE_CLIENTE = 'encomendas:sessao-cliente';
-const CHAVE_ADM = 'encomendas:sessao-adm';
-/** A conta da equipe (entregador ou cozinha) que entrou neste navegador. */
-const CHAVE_EQUIPE = 'encomendas:sessao-equipe';
-
-interface NovaConta {
-  nome: string;
-  sobrenome: string;
-  email: string;
-  senha: string;
-}
 interface SessaoDoCliente {
   conta: Conta | null;
   carregando: boolean;
   entrar(email: string, senha: string): Promise<void>;
-  criarConta(d: NovaConta): Promise<void>;
+  criarConta(d: NovaContaDoCliente): Promise<void>;
   sair(): void;
   atualizar(c: Conta): Promise<void>;
 }
 interface SessaoDoAdm {
   /** Alguém entrou: o administrador ou uma conta da equipe (o que ela abre sai de `permissoes.ts`). */
   logado: boolean;
-  /** Recuperando a conta da equipe guardada neste navegador (só quando há uma). */
+  /** Ainda perguntando quem entrou neste navegador. */
   carregando: boolean;
   /** O perfil de quem entrou: o administrador ou o perfil da conta da equipe. */
   perfil: Perfil;
-  /** O acesso do administrador. As contas da equipe entram por `useSessaoDaEquipe().entrar`. */
-  entrar(email: string, senha: string): boolean;
+  /** O acesso do administrador (conferido pelo servidor). As contas da equipe entram por `useSessaoDaEquipe().entrar`. */
+  entrar(email: string, senha: string): Promise<boolean>;
   /** Sai do administrador e da conta da equipe. */
   sair(): void;
 }
@@ -48,124 +38,130 @@ const ContextoCliente = createContext<SessaoDoCliente | null>(null);
 const ContextoAdm = createContext<SessaoDoAdm | null>(null);
 const ContextoEquipe = createContext<SessaoDaEquipe | null>(null);
 
-function lerChave(chave: string): string | null {
-  try {
-    return localStorage.getItem(chave);
-  } catch {
-    return null;
-  }
-}
-
+/**
+ * As três sessões do navegador (administrador, equipe e cliente). Quem confere é o servidor (`useAcesso`): ao abrir, as
+ * telas perguntam quem entrou; quando o servidor responde que a sessão acabou (venceu, conta desativada), perguntam de
+ * novo e cada área volta para o próprio acesso.
+ */
 export function ProvedorDeSessao({ children }: { children: ReactNode }) {
-  const { contas, usuarios } = useRepositorios();
+  const acesso = useAcesso();
+  const { contas } = useRepositorios();
+  const [imediato] = useState(() => acesso.imediato?.());
   const [conta, setConta] = useState<Conta | null>(null);
   const [carregando, setCarregando] = useState(true);
-  const [logado, setLogado] = useState(() => localStorage.getItem(CHAVE_ADM) === '1');
+  const [logado, setLogado] = useState(imediato?.adm ?? false);
   const [membro, setMembro] = useState<ContaDaEquipe | null>(null);
-  const [carregandoEquipe, setCarregandoEquipe] = useState(() => lerChave(CHAVE_EQUIPE) !== null);
+  const [carregandoEquipe, setCarregandoEquipe] = useState(imediato ? imediato.esperarEquipe : true);
+  const [carregandoAdm, setCarregandoAdm] = useState(!imediato);
+  // uma pergunta mais nova vale mais que uma antiga (entrar ou sair durante a pergunta não é desfeito por ela)
+  const pergunta = useRef(0);
 
-  // Recupera a conta da equipe guardada no navegador; se foi desativada ou não existe mais, a sessão acaba.
-  useEffect(() => {
-    const id = lerChave(CHAVE_EQUIPE);
-    if (!id) return;
-    let ativo = true;
-    usuarios
-      .obter(id)
-      .then((m) => {
-        if (!ativo) return;
-        if (m?.ativo) setMembro(m);
-        else localStorage.removeItem(CHAVE_EQUIPE);
+  const relerSessoes = useCallback(() => {
+    const esta = ++pergunta.current;
+    acesso
+      .estado()
+      .then((e) => {
+        if (esta !== pergunta.current) return;
+        setLogado(e.adm);
+        setMembro(e.equipe);
+        setConta(e.cliente);
       })
-      .catch(() => undefined)
+      .catch(() => undefined) // sem conexão agora: as telas mostram o acesso e tentam de novo depois
       .finally(() => {
-        if (ativo) setCarregandoEquipe(false);
+        if (esta !== pergunta.current) return;
+        setCarregando(false);
+        setCarregandoEquipe(false);
+        setCarregandoAdm(false);
       });
+  }, [acesso]);
+
+  useEffect(() => {
+    relerSessoes();
     return () => {
-      ativo = false;
+      pergunta.current++;
     };
-  }, [usuarios]);
+  }, [relerSessoes]);
+  // a sessão acabou no servidor: pergunta de novo quem ainda está dentro (cada área volta para o próprio acesso)
+  useEffect(() => aoPerderASessao(relerSessoes), [relerSessoes]);
+
+  /** Entrar ou sair muda a sessão na hora: a pergunta que estava a caminho não vale mais. */
+  const mudou = useCallback(() => {
+    pergunta.current++;
+    setCarregando(false);
+    setCarregandoEquipe(false);
+    setCarregandoAdm(false);
+  }, []);
 
   const sairDaEquipe = useCallback(() => {
-    localStorage.removeItem(CHAVE_EQUIPE);
+    mudou();
     setMembro(null);
-  }, []);
+    void acesso.sair('equipe').catch(() => undefined);
+  }, [acesso, mudou]);
 
   const daEquipe = useMemo<SessaoDaEquipe>(
     () => ({
       membro,
       carregando: carregandoEquipe,
       entrar: async (login, senha) => {
-        const m = await usuarios.entrar(login, senha);
-        localStorage.setItem(CHAVE_EQUIPE, m.id);
+        const m = await acesso.entrarEquipe(login, senha);
+        mudou();
         setMembro(m);
         return m;
       },
       sair: sairDaEquipe,
     }),
-    [membro, carregandoEquipe, usuarios, sairDaEquipe],
+    [membro, carregandoEquipe, acesso, sairDaEquipe, mudou],
   );
 
-  // Recupera a conta guardada no navegador; `carregando` fica ligado até terminar.
-  useEffect(() => {
-    let ativo = true;
-    const id = localStorage.getItem(CHAVE_CLIENTE);
-    (id ? contas.obter(id) : Promise.resolve(undefined))
-      .then((c) => {
-        if (ativo) setConta(c ?? null);
-      })
-      .catch(() => undefined)
-      .finally(() => {
-        if (ativo) setCarregando(false);
-      });
-    return () => {
-      ativo = false;
-    };
-  }, [contas]);
-
-  const iniciar = useCallback((c: Conta) => {
-    localStorage.setItem(CHAVE_CLIENTE, c.id);
-    setConta(c);
-  }, []);
+  const iniciar = useCallback(
+    (c: Conta) => {
+      mudou();
+      setConta(c);
+    },
+    [mudou],
+  );
 
   const cliente = useMemo<SessaoDoCliente>(
     () => ({
       conta,
       carregando,
-      entrar: async (email, senha) => iniciar(await contas.entrar(email, senha)),
-      criarConta: async (d) => iniciar(await contas.criar(d)),
+      entrar: async (email, senha) => iniciar(await acesso.entrarCliente(email, senha)),
+      criarConta: async (d) => iniciar(await acesso.criarConta(d)),
       sair: () => {
-        localStorage.removeItem(CHAVE_CLIENTE);
+        mudou();
         setConta(null);
+        void acesso.sair('cliente').catch(() => undefined);
       },
       atualizar: async (c) => {
         await contas.salvar(c);
         setConta(c);
       },
     }),
-    [conta, carregando, contas, iniciar],
+    [conta, carregando, contas, acesso, iniciar, mudou],
   );
 
   const adm = useMemo<SessaoDoAdm>(
     () => ({
       // o administrador vale primeiro; sem ele, quem entrou foi a conta da equipe
       logado: logado || !!membro,
-      carregando: !logado && carregandoEquipe,
+      carregando: !logado && (carregandoAdm || carregandoEquipe),
       perfil: logado ? 'adm' : (membro?.perfil ?? 'adm'),
-      entrar: (email, senha) => {
-        const ok = email.trim().toLowerCase() === ACESSO_ADM.email.toLowerCase() && senha === ACESSO_ADM.senha;
+      entrar: async (email, senha) => {
+        const ok = await acesso.entrarAdm(email, senha);
         if (ok) {
-          localStorage.setItem(CHAVE_ADM, '1');
+          mudou();
           setLogado(true);
         }
         return ok;
       },
       sair: () => {
-        localStorage.removeItem(CHAVE_ADM);
+        mudou();
         setLogado(false);
+        void acesso.sair('adm').catch(() => undefined);
         sairDaEquipe();
       },
     }),
-    [logado, membro, carregandoEquipe, sairDaEquipe],
+    [logado, membro, carregandoAdm, carregandoEquipe, acesso, sairDaEquipe, mudou],
   );
 
   return (

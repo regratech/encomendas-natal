@@ -112,10 +112,21 @@ export interface EntregaDoEntregador {
   entregaConfirmada?: Pick<EntregaConfirmada, 'em' | 'porNome'>;
 }
 
-/** O que a tela do entregador recebe de uma vez: as entregas dele e o contato do buffet (`null` = não configurado). */
+/**
+ * O que a tela do entregador recebe de uma vez: as entregas dele, o contato do buffet (`null` = não configurado) e a
+ * identificação do buffet para o topo da tela (o nome de Configurações e o logo, quando há), vinda do servidor para a
+ * sessão de quem entrou.
+ */
 export interface PainelDoEntregador {
   entregas: EntregaDoEntregador[];
   contatoDoBuffet: ContatoDoBuffet | null;
+  buffet: IdentificacaoDoBuffet;
+}
+
+/** O nome do buffet (vazio = não configurado) e os dados do logo (sem o campo = sem logo). */
+export interface IdentificacaoDoBuffet {
+  nome: string;
+  logo?: { tipo: string; versao: string };
 }
 
 export const MENSAGEM_ENTREGA_DE_OUTRO = 'Este Pedido Não Está Atribuído a Você.';

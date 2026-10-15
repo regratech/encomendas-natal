@@ -5,6 +5,7 @@ import type { NovoPedido, Pedido } from '@/dominio/pedidos';
 import { criarRepositoriosRemotos, type Buscar } from './remotos';
 import { criarRepositoriosLocais, ErroDeAcesso } from './repositorios';
 import { COMPROVANTE_DE_TESTE } from '../../testes/comprovante';
+import { buscarComoAdm } from '../../testes/navegador';
 
 const novo: NovoPedido = {
   contaId: 'c1',
@@ -27,7 +28,7 @@ function servidor(guardado: Record<string, unknown> = {}) {
   const armazenamento = criarArmazenamento();
   for (const [chave, valor] of Object.entries(guardado)) armazenamento.setItem(chave, JSON.stringify(valor));
   const app = criarApp(armazenamento);
-  const buscar: Buscar = async (endereco, opcoes) => app.request(endereco, opcoes);
+  const buscar: Buscar = buscarComoAdm(app); // como o administrador (quem pode o quê: server/acessos.test.ts)
   return { repos: criarRepositoriosRemotos('/api', buscar), armazenamento };
 }
 

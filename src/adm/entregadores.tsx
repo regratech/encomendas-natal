@@ -243,10 +243,10 @@ function CartaoDoEntregador({ e, aoEditar, aoAtivar }: { e: EntregadorNaTela; ao
 
 /**
  * O cadastro dos entregadores: todos os dados de cada um (nome, telefones, do buffet ou particular, veículo de costume,
- * observações, ativo) e o acesso à tela do entregador, que o administrador cria aqui (o mesmo acesso que Configurações ›
- * Acessos da Equipe mostra na Entrega). Ninguém é apagado, para os pedidos já atribuídos continuarem com o nome.
+ * observações, ativo) e o acesso à tela do entregador, que o administrador cria aqui. Fica em Configurações › Acessos da
+ * Equipe, na Entrega (14/10/2026: saiu de Entregas). Ninguém é apagado, para os pedidos já atribuídos continuarem com o nome.
  */
-function Entregadores() {
+export function CadastroDosEntregadores() {
   const { entregadores } = useRepositorios();
   const consultas = useQueryClient();
   const lista = useEntregadores();
@@ -325,20 +325,5 @@ function Entregadores() {
         </DialogContent>
       </Dialog>
     </>
-  );
-}
-
-/** Janela "Entregadores" da página Entregas (ao lado de Veículos): o cadastro de quem leva as entregas. */
-export function JanelaDeEntregadores({ aberta, aoMudar }: { aberta: boolean; aoMudar(aberta: boolean): void }) {
-  return (
-    <Dialog open={aberta} onOpenChange={aoMudar}>
-      <DialogContent className="max-h-[calc(100dvh-2rem)] max-w-3xl overflow-y-auto">
-        <DialogHeader className="pr-6">
-          <DialogTitle>Entregadores</DialogTitle>
-          <DialogDescription>Quem Leva as Entregas, do Buffet ou Particular, com os Contatos e o Acesso à Tela do Entregador.</DialogDescription>
-        </DialogHeader>
-        <Entregadores />
-      </DialogContent>
-    </Dialog>
   );
 }

@@ -12,12 +12,13 @@ import {
 } from '@/dominio/identidade-visual';
 import { criarRepositoriosRemotos, type Buscar } from './remotos';
 import { CHAVE_DOS_CONJUNTOS_PROPRIOS, ErroDeAcesso } from './repositorios';
+import { buscarComoAdm } from '../../testes/navegador';
 
 /** O servidor inteiro em memória: as telas falam com ele como no app de verdade. */
 function servidor() {
   const armazenamento = criarArmazenamento();
   const app = criarApp(armazenamento);
-  const buscar: Buscar = async (endereco, opcoes) => app.request(endereco, opcoes);
+  const buscar: Buscar = buscarComoAdm(app); // como o administrador (quem pode o quê: server/acessos.test.ts)
   return { repos: criarRepositoriosRemotos('/api', buscar), armazenamento };
 }
 

@@ -49,13 +49,13 @@ describe('sessão do ADM', () => {
       <ProvedorDeSessao>{children}</ProvedorDeSessao>
     </ProvedorDeDados>
   );
-  it('entra só com o acesso certo e sai', () => {
+  it('entra só com o acesso certo e sai', async () => {
     const { result } = renderHook(() => useSessaoAdm(), { wrapper: envolver });
     let ok = true;
-    act(() => { ok = result.current.entrar(ACESSO_ADM.email, 'errada'); });
+    await act(async () => { ok = await result.current.entrar(ACESSO_ADM.email, 'errada'); });
     expect(ok).toBe(false);
     expect(result.current.logado).toBe(false);
-    act(() => { ok = result.current.entrar(ACESSO_ADM.email, ACESSO_ADM.senha); });
+    await act(async () => { ok = await result.current.entrar(ACESSO_ADM.email, ACESSO_ADM.senha); });
     expect(ok).toBe(true);
     expect(result.current.logado).toBe(true);
     expect(localStorage.getItem('encomendas:sessao-adm')).toBe('1');

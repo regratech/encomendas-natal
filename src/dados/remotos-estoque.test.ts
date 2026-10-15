@@ -6,11 +6,12 @@ import { calcularFicha } from '@/dominio/fichas';
 import type { DadosDoInsumo } from '@/dominio/insumos';
 import { criarRepositoriosRemotos, versaoDoServidor, type Buscar } from './remotos';
 import { ErroDeAcesso } from './repositorios';
+import { buscarComoAdm } from '../../testes/navegador';
 
 /** O app inteiro do servidor, em memória: o "fetch" das telas vai direto para ele. */
 function servidor() {
   const app = criarApp(criarArmazenamento());
-  const buscar: Buscar = async (endereco, opcoes) => app.request(endereco, opcoes);
+  const buscar: Buscar = buscarComoAdm(app); // como o administrador (quem pode o quê: server/acessos.test.ts)
   return { repos: criarRepositoriosRemotos('/api', buscar), outroNavegador: criarRepositoriosRemotos('/api', buscar), buscar };
 }
 const acucar: DadosDoInsumo = { nome: 'Açúcar cristal', categoria: 'Secos', unidade: 'g', precoPorEmbalagem: 20, quantidadeNaEmbalagem: 1000, estoqueMinimo: 500, alertaQuando: 'atingir' };

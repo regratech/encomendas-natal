@@ -1,6 +1,7 @@
 import { Bike } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
+import { CAMINHO_DOS_ENTREGADORES } from '@/adm/usuarios';
 import { Campo } from '@/componentes/campo';
 import { Alerta } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
@@ -22,7 +23,7 @@ import {
 import { NOME_DO_TIPO_DE_VEICULO, NOME_DO_VINCULO, TIPOS_DE_VEICULO, type EntregadorNaTela, type TipoDeVeiculo } from '@/dominio/entregadores';
 import { ErroDeAcesso } from '@/dominio/erros';
 import { numeroDoPedido, type Pedido } from '@/dominio/pedidos';
-import { rotuloDoVeiculo, veiculosDoTipo, type Veiculo } from '@/dominio/veiculos';
+import { MENSAGEM_VEICULO_SEM_TIPO, rotuloDoVeiculo, veiculosDoTipo, type Veiculo } from '@/dominio/veiculos';
 import { cn } from '@/lib/utils';
 
 const OUTRO = 'Outro';
@@ -47,9 +48,11 @@ function Formulario({ pedido: p, aoFechar }: { pedido: Pedido; aoFechar(): void 
   // só os ativos; o que já leva este pedido continua na lista mesmo desativado (para aparecer escolhido)
   const entregadores = (cadastro.data ?? []).filter((e: EntregadorNaTela) => e.ativo || e.id === entregadorId);
   const todosOsVeiculos: Veiculo[] = veiculos.data ?? [];
-  const doTipo = veiculosDoTipo(todosOsVeiculos, tipo || undefined);
+  // só os veículos com o tipo (o sem tipo não aparece até ganhar o tipo em Veículos)
+  const doTipo = tipo ? veiculosDoTipo(todosOsVeiculos, tipo) : todosOsVeiculos.filter((v) => v.tipo);
   const veiculoRemovido = !!veiculoId && !!veiculos.data && !todosOsVeiculos.some((v) => v.id === veiculoId);
-  const veiculoDeOutroTipo = !!veiculoId && !veiculoRemovido && !doTipo.some((v) => v.id === veiculoId);
+  const veiculoSemTipo = !!veiculoId && todosOsVeiculos.some((v) => v.id === veiculoId && !v.tipo);
+  const veiculoDeOutroTipo = !!veiculoId && !veiculoRemovido && !veiculoSemTipo && !doTipo.some((v) => v.id === veiculoId);
 
   function escolherEntregador(id: string) {
     setEntregadorId(id);
@@ -64,6 +67,7 @@ function Formulario({ pedido: p, aoFechar }: { pedido: Pedido; aoFechar(): void 
     if (modalidade === 'entregador') {
       if (!entregadorId) return 'Escolha o Entregador.';
       if (!tipo) return 'Escolha o Tipo de Veículo: Moto ou Carro.';
+      if (veiculoSemTipo) return MENSAGEM_VEICULO_SEM_TIPO;
       if (veiculoDeOutroTipo) return 'O Veículo Não É do Tipo Escolhido.';
       // o veículo removido do cadastro continua no pedido se ninguém trocar
       return { modalidade, entregadorId, tipoDeVeiculo: tipo, veiculoId: veiculoRemovido ? undefined : veiculoId || null };
@@ -117,8 +121,8 @@ function Formulario({ pedido: p, aoFechar }: { pedido: Pedido; aoFechar(): void 
             {cadastro.data && entregadores.length === 0 && (
               <p className="text-[13px] text-muted-foreground">
                 Nenhum Entregador Cadastrado. Cadastre em{' '}
-                <Link to="/adm/entregas?entregadores=1" onClick={aoFechar} className={LINK}>
-                  Entregas, Entregadores
+                <Link to={CAMINHO_DOS_ENTREGADORES} onClick={aoFechar} className={LINK}>
+                  Configurações, Acessos da Equipe
                 </Link>
                 .
               </p>
@@ -140,9 +144,9 @@ function Formulario({ pedido: p, aoFechar }: { pedido: Pedido; aoFechar(): void 
               <Label htmlFor="veiculo-da-entrega">Veículo (Opcional)</Label>
               <Seletor id="veiculo-da-entrega" value={veiculoId} disabled={veiculos.isLoading} onChange={(e) => (setVeiculoId(e.target.value), setErro(''))}>
                 <option value="">Sem Veículo do Cadastro</option>
-                {(veiculoRemovido || veiculoDeOutroTipo) && (
+                {(veiculoRemovido || veiculoSemTipo || veiculoDeOutroTipo) && (
                   <option value={veiculoId} disabled>
-                    {veiculoRemovido ? 'Veículo Removido' : 'Veículo de Outro Tipo'}
+                    {veiculoRemovido ? 'Veículo Removido' : veiculoSemTipo ? 'Veículo sem Tipo' : 'Veículo de Outro Tipo'}
                   </option>
                 )}
                 {doTipo.map((v) => (
@@ -153,6 +157,13 @@ function Formulario({ pedido: p, aoFechar }: { pedido: Pedido; aoFechar(): void 
               </Seletor>
             </div>
           </div>
+          {veiculos.data && todosOsVeiculos.length > 0 && doTipo.length === 0 && (
+            <p className="-mt-2 text-[13px] text-muted-foreground">
+              <Link to="/adm/entregas?veiculos=1" onClick={aoFechar} className={LINK}>
+                Defina o Tipo em Veículos.
+              </Link>
+            </p>
+          )}
           {veiculos.data && todosOsVeiculos.length === 0 && (
             <p className="-mt-2 text-[13px] text-muted-foreground">
               Nenhum Veículo Cadastrado. Cadastre em{' '}

@@ -1,8 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { CorpoDaSecao, SecaoDeConfiguracao } from '@/adm/secao-de-configuracao';
-import { AtSign, Bike, Pencil, Phone, Plus, UserRound, Users } from 'lucide-react';
+import { AtSign, Pencil, Phone, Plus, UserRound, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useState, type FormEvent } from 'react';
+import { CadastroDosEntregadores } from '@/adm/entregadores';
 import { Campo } from '@/componentes/campo';
 import { Alerta, Carregando } from '@/componentes/pagina';
 import { Voltar } from '@/componentes/voltar';
@@ -81,8 +82,8 @@ function FormularioDoMembro(props: {
 
 const mensagemDoErro = (erro: unknown) => (erro instanceof ErroDeAcesso ? erro.message : 'Não Foi Possível Salvar.');
 
-/** Onde fica o cadastro dos entregadores, com o acesso de cada um: na página Entregas. */
-export const CAMINHO_DOS_ENTREGADORES = '/adm/entregas?entregadores=1';
+/** Onde fica o cadastro dos entregadores, com o acesso de cada um: em Configurações › Acessos da Equipe (14/10/2026). */
+export const CAMINHO_DOS_ENTREGADORES = '/adm/configuracoes/acessos';
 
 /** Onde ficam os acessos da equipe: dentro de Configurações. */
 export const CAMINHO_DOS_ACESSOS = AREAS.usuarios;
@@ -131,8 +132,8 @@ export function SecaoAcessosDaEquipe() {
 /**
  * `/adm/configuracoes/acessos` (Configurações › Acessos Da Equipe): as contas de quem trabalha no buffet, separadas por
  * departamento (Cozinha e Entrega). Na Cozinha, o administrador cadastra (sempre com o e-mail e a senha que ele mesmo
- * cria), edita, redefine a senha e desativa; conta desativada não entra mais. Na Entrega aparecem os mesmos acessos do
- * cadastro dos entregadores (Entregas › Entregadores), que é onde eles são criados e mudados: uma conta só por pessoa.
+ * cria), edita, redefine a senha e desativa; conta desativada não entra mais. Na Entrega fica o cadastro dos
+ * entregadores (os dados e o acesso de cada um; saiu de Entregas em 14/10/2026): uma conta só por pessoa.
  * As contas não são apagadas, para os pedidos já atribuídos continuarem mostrando o nome de quem levou.
  */
 export function Usuarios() {
@@ -180,24 +181,20 @@ export function Usuarios() {
                     {nome}
                     <span className="numeros text-[13px] font-normal text-muted-foreground">{contagemDeAcessos(doDepartamento.length)}</span>
                   </h2>
-                  {d === 'entregador' ? (
-                    <Button asChild variant="outline" size="sm">
-                      <Link to={CAMINHO_DOS_ENTREGADORES}>
-                        <Bike aria-hidden />
-                        Gerenciar em Entregadores
-                      </Link>
-                    </Button>
-                  ) : (
+                  {d !== 'entregador' && (
                     <Button variant="outline" size="sm" aria-label={`Novo Acesso: ${nome}`} onClick={() => (salvar.reset(), setAberto('novo'))}>
                       <Plus aria-hidden />
                       Novo Acesso
                     </Button>
                   )}
                 </div>
-                {d === 'entregador' && (
-                  <p className="-mt-1 mb-3 text-[13px] text-muted-foreground">Os Acessos da Entrega São Criados e Mudados no Cadastro dos Entregadores, com os Dados de Cada Um.</p>
-                )}
-                {doDepartamento.length === 0 ? (
+                {d === 'entregador' ? (
+                  // o cadastro dos entregadores (dados e acesso de cada um) fica aqui desde 14/10/2026
+                  <div id="entregadores" className="grid gap-3">
+                    <p className="-mt-1 text-[13px] text-muted-foreground">Quem Leva as Entregas, do Buffet ou Particular, com os Contatos e o Acesso à Tela do Entregador.</p>
+                    <CadastroDosEntregadores />
+                  </div>
+                ) : doDepartamento.length === 0 ? (
                   <p className="text-sm text-muted-foreground">Nenhum Acesso Neste Departamento Ainda.</p>
                 ) : (
                   <ul className="grid gap-3 sm:grid-cols-2">
@@ -211,11 +208,9 @@ export function Usuarios() {
                             <p className="break-words font-semibold">{m.nome}</p>
                             {!m.ativo && <span className="mt-1 inline-block rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">Desativado</span>}
                           </div>
-                          {d !== 'entregador' && (
-                            <Button variant="ghost" size="icon" aria-label={`Editar ${m.nome}`} onClick={() => (salvar.reset(), setAberto(m))}>
-                              <Pencil aria-hidden />
-                            </Button>
-                          )}
+                          <Button variant="ghost" size="icon" aria-label={`Editar ${m.nome}`} onClick={() => (salvar.reset(), setAberto(m))}>
+                            <Pencil aria-hidden />
+                          </Button>
                         </div>
                         <div className="grid gap-1 text-muted-foreground">
                           <p className="flex min-w-0 items-center gap-1.5">
@@ -227,7 +222,6 @@ export function Usuarios() {
                             {m.contato}
                           </p>
                         </div>
-                        {d !== 'entregador' && (
                         <div className="flex flex-wrap gap-2">
                           <Button variant="outline" size="sm" aria-label={`Redefinir Senha de ${m.nome}`} onClick={() => (salvar.reset(), setAberto(m))}>
                             Redefinir Senha
@@ -242,7 +236,6 @@ export function Usuarios() {
                             </Button>
                           )}
                         </div>
-                        )}
                       </li>
                     ))}
                   </ul>

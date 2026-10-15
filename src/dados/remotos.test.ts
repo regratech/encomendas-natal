@@ -7,11 +7,12 @@ import { CHAVE_DA_MIGRACAO, dadosAntigosDoNavegador } from './migracao';
 import { criarRepositoriosRemotos, enviarDadosAntigos, versaoDoServidor, type Buscar } from './remotos';
 import { ErroDeAcesso, ErroForaDeVenda } from './repositorios';
 import { COMPROVANTE_DE_TESTE } from '../../testes/comprovante';
+import { buscarComoAdm } from '../../testes/navegador';
 
 /** O app inteiro do servidor, em memória: o "fetch" das telas vai direto para ele. */
 function servidor() {
   const app = criarApp(criarArmazenamento());
-  const buscar: Buscar = async (endereco, opcoes) => app.request(endereco, opcoes);
+  const buscar: Buscar = buscarComoAdm(app); // como o administrador (quem pode o quê: server/acessos.test.ts)
   return { repos: criarRepositoriosRemotos('/api', buscar), buscar };
 }
 

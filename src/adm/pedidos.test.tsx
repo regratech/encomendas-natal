@@ -227,7 +227,7 @@ describe('ADM: acesso, painel e pedidos', () => {
     const filtros = await screen.findByRole('group', { name: 'Filtros' });
     const linha = (n: number) => screen.queryByRole('link', { name: new RegExp(numeroDoPedido(n)) });
     expect(screen.queryByRole('group', { name: 'Grupos de Pedidos' })).toBeNull();
-    for (const nome of [/^Todos/, /Aguardando Pagamento/, /Pagamento Feito/, /Em Transporte/, /Finalizado/, /Cancelados/, /Lixeira/]) expect(screen.queryByRole('button', { name: nome })).toBeNull();
+    for (const nome of [/^Todos/, /Aguardando Pagamento/, /Pagamento Feito/, /Em Transporte/, /Finalizado/, /Cancelados/, /^Lixeira/]) expect(screen.queryByRole('button', { name: nome })).toBeNull();
     expect(within(filtros).getAllByRole('combobox').map((c) => (c as HTMLSelectElement).labels[0]?.textContent)).toEqual(['Mostrar', 'Pagamento', 'Entrega', 'Modalidade']);
     const mostrar = within(filtros).getByLabelText('Mostrar');
     expect(mostrar).toHaveValue('Ativos');

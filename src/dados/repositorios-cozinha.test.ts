@@ -8,6 +8,7 @@ import { MENSAGEM_SEM_CONTA } from '@/dominio/tarefas';
 import { abastecer, ETAPA, FATOR_DA_BASE, INSUMOS_DA_BASE, LIMAO, pedidoDeLimao, RECEITA_DO_LIMAO, saldoEmGramas } from '../../testes/cozinha';
 import { criarRepositoriosRemotos, type Buscar } from './remotos';
 import { criarRepositoriosLocais, ErroDeAcesso, type Repositorios } from './repositorios';
+import { buscarComoAdm } from '../../testes/navegador';
 
 function memoria(): Storage {
   const m = new Map<string, string>();
@@ -315,7 +316,7 @@ describe('equipe da cozinha e atribuição', () => {
 describe('pelo servidor (chamada genérica)', () => {
   it('planejar, iniciar com falta (mesma mensagem e tipo de erro), decidir e concluir', async () => {
     const app = criarApp(criarArmazenamento());
-    const buscar: Buscar = async (endereco, opcoes) => app.request(endereco, opcoes);
+    const buscar: Buscar = buscarComoAdm(app); // como o administrador (quem pode o quê: server/acessos.test.ts)
     const r = criarRepositoriosRemotos('/api', buscar);
     const pedido = await pedidoDeLimao(r, 1);
     const [tarefa] = await r.tarefas.planejar({ pedidoId: pedido.id, produtoId: LIMAO.produtoId, etapas: [{ bloco: ETAPA.base, unidades: 1 }], liberar: true });

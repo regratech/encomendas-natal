@@ -20,8 +20,8 @@ export function EntrarAdm() {
 
   async function enviar(e: FormEvent) {
     e.preventDefault();
-    if (entrar(email, senha)) return setErro('');
     setEntrando(true);
+    if (await entrar(email, senha).catch(() => false)) return setErro('');
     try {
       await equipe.entrar(email, senha);
     } catch (falha) {

@@ -6,6 +6,7 @@ import { MENSAGEM_CONJUNTO_DESCONHECIDO, MENSAGEM_TAMANHO_DO_LOGO, MENSAGEM_TIPO
 import type { EnviadorDeEmail } from '@/dominio/notificacoes';
 import { criarRepositoriosRemotos, type Buscar } from './remotos';
 import { CHAVE_DAS_NOTIFICACOES, CHAVE_DO_LOGO_DO_BUFFET, criarRepositoriosLocais, ErroDeAcesso } from './repositorios';
+import { buscarComoAdm } from '../../testes/navegador';
 
 // a parte que está dormindo (pendente por decisão da dona) é testada com a chave ligada só aqui dentro
 vi.mock('@/dominio/notificacoes', async (original) => ({ ...(await original<typeof import('@/dominio/notificacoes')>()), NOTIFICACOES_POR_EMAIL_LIGADAS: true }));
@@ -28,7 +29,7 @@ const novo: NovoPedido = {
 function servidor() {
   const armazenamento = criarArmazenamento();
   const app = criarApp(armazenamento);
-  const buscar: Buscar = async (endereco, opcoes) => app.request(endereco, opcoes);
+  const buscar: Buscar = buscarComoAdm(app); // como o administrador (quem pode o quê: server/acessos.test.ts)
   return { repos: criarRepositoriosRemotos('/api', buscar), armazenamento, app };
 }
 

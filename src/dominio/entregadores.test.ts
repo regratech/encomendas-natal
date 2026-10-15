@@ -70,7 +70,10 @@ describe('atribuição: duas modalidades, e as de antes lidas no formato de hoje
     expect(perguntaVeiculo(undefined)).toBe(true);
     expect(perguntaVeiculo({ modalidade: 'carro' })).toBe(true);
     expect(perguntaVeiculo({ modalidade: 'entregador', entregadorId: 'e1', tipoDeVeiculo: 'moto' })).toBe(false);
-    expect(veiculosDoTipo(veiculos, 'moto').map((v) => v.id)).toEqual(['v1', 'v3']);
+    // o veículo sem tipo não serve para nenhum até ganhar o tipo (sem adivinhar)
+    expect(veiculosDoTipo(veiculos, 'moto').map((v) => v.id)).toEqual(['v1']);
+    expect(veiculosDoTipo(veiculos, 'carro').map((v) => v.id)).toEqual(['v2']);
+    // sem tipo escolhido (o pedido de antes), todos, como antes
     expect(veiculosDoTipo(veiculos, undefined)).toHaveLength(3);
   });
 });

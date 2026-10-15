@@ -95,6 +95,31 @@ describe('ADM: Veículos dentro de Entregas', () => {
   });
 });
 
+describe('ADM: veículo sem tipo', () => {
+  it('aparece como "Tipo Pendente" em Veículos e editar exige escolher Moto ou Carro (nada é adivinhado)', async () => {
+    const u = userEvent.setup();
+    const { repos } = await preparar();
+    await repos.veiculos.salvar(FIORINO);
+    renderizarApp('/adm/entregas?veiculos=1', { repositorios: repos });
+    await entrarNoAdm(u);
+    const painel = await screen.findByRole('dialog', { name: 'Veículos' });
+    const cartao = (await within(painel).findByText('Fiorino')).closest('li')!;
+    expect(within(cartao).getByText('Tipo Pendente')).toBeInTheDocument();
+    await u.click(within(cartao).getByRole('button', { name: 'Editar Fiorino' }));
+    const edicao = await screen.findByRole('dialog', { name: 'Editar Veículo' });
+    expect(within(edicao).getByLabelText('Tipo')).toHaveValue('');
+    await u.click(within(edicao).getByRole('button', { name: 'Salvar' }));
+    expect(within(edicao).getByText('Escolha Moto ou Carro.')).toBeInTheDocument();
+    expect((await repos.veiculos.listar())[0].tipo).toBeUndefined();
+    await u.selectOptions(within(edicao).getByLabelText('Tipo'), 'Carro');
+    await u.click(within(edicao).getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Editar Veículo' })).not.toBeInTheDocument());
+    expect((await repos.veiculos.listar())[0].tipo).toBe('carro');
+    await waitFor(() => expect(within(cartao).queryByText('Tipo Pendente')).toBeNull());
+    expect(within(cartao).getByText('Carro')).toBeInTheDocument();
+  });
+});
+
 describe('ADM: veículo ao ir para "Em transporte"', () => {
   it('no Kanban, "Avançar" para em transporte pergunta o veículo; cancelar não move', async () => {
     const u = userEvent.setup();
