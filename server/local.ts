@@ -1,23 +1,75 @@
-/** O app da API sobre a pasta `dados/` do projeto (uma só instância por processo: `npm run dev` e `npm start`). */
+/**
+ * O app da API do projeto (uma só instância por processo: `npm run dev` e `npm start`).
+ *
+ * Onde ficam os dados: com `SUPABASE_URL` e `SUPABASE_SECRET_KEY` (no ambiente ou no arquivo `.env`, que fica fora do
+ * git), no Supabase (`armazenamento-supabase.ts`); sem elas, nos arquivos da pasta `dados/`, como sempre.
+ */
 import { join } from 'node:path';
+import { Hono } from 'hono';
 import { criarApp } from './app';
-import { criarArmazenamento } from './armazenamento';
+import { criarArmazenamento, type ArmazenamentoDoServidor } from './armazenamento';
+import { abrirArmazenamentoSupabase, configuracaoDoSupabase, lerArquivoDeAmbiente, criarClienteDoServidor, criarPersistenciaSupabase, type ArmazenamentoSupabase } from './armazenamento-supabase';
 import { resumoDoResultado, semearInsumos } from './semear-insumos';
 import { criarSessoes } from './sessoes';
 
-let app: ReturnType<typeof criarApp> | undefined;
+let app: Hono | undefined;
 
-export function criarAppLocal(raiz: string) {
-  if (!app) {
+/**
+ * Ao ligar: os insumos da planilha da dona e os preços de base (`dados-origem/`) entram no cadastro. Pode repetir a cada
+ * vez que liga: não duplica nem troca preço da dona. As gravações do repositório local são feitas na hora (antes de a
+ * promessa voltar), então terminam antes do primeiro pedido das telas.
+ */
+function semear(armazenamento: ArmazenamentoDoServidor, raiz: string) {
+  return semearInsumos(armazenamento, join(raiz, 'dados-origem'))
+    .then((resultado) => console.log(resumoDoResultado(resultado)))
+    .catch((erro: unknown) => console.error('Não foi possível registrar os insumos da planilha.', erro));
+}
+
+/** Ao desligar (Ctrl+C), espera as últimas mudanças chegarem ao Supabase. */
+function esvaziarAoDesligar(armazenamento: ArmazenamentoSupabase) {
+  let desligando = false;
+  const desligar = () => {
+    if (desligando) return;
+    desligando = true;
+    console.log('Gravando as últimas mudanças no Supabase antes de desligar.');
+    void armazenamento.esvaziar(20_000).then((tudo) => {
+      if (!tudo) console.error(`Ficaram ${armazenamento.pendentes()} mudança(s) sem gravar no Supabase.`);
+      process.exit(0);
+    });
+  };
+  process.once('SIGINT', desligar);
+  process.once('SIGTERM', desligar);
+}
+
+/** As sessões ficam numa subpasta de `dados/` (o armazenamento lê só os .json da pasta): religar não tira ninguém. */
+const sessoesDoServidor = (raiz: string) => criarSessoes({ arquivo: join(raiz, 'dados', 'sessoes', 'sessoes.json') });
+
+export function criarAppLocal(raiz: string): Hono {
+  if (app) return app;
+  lerArquivoDeAmbiente(raiz);
+  const supabase = configuracaoDoSupabase();
+  if (!supabase) {
     const armazenamento = criarArmazenamento(join(raiz, 'dados'));
-    // Ao ligar: os insumos da planilha da dona e os preços de base (`dados-origem/`) entram no cadastro. Pode repetir a
-    // cada vez que liga: não duplica nem troca preço da dona. As gravações do repositório local são feitas na hora
-    // (antes de a promessa voltar), então terminam antes do primeiro pedido das telas.
-    semearInsumos(armazenamento, join(raiz, 'dados-origem'))
-      .then((resultado) => console.log(resumoDoResultado(resultado)))
-      .catch((erro: unknown) => console.error('Não foi possível registrar os insumos da planilha.', erro));
-    // as sessões ficam numa subpasta (o armazenamento lê só os .json da pasta `dados/`): religar não tira ninguém
-    app = criarApp(armazenamento, { sessoes: criarSessoes({ arquivo: join(raiz, 'dados', 'sessoes', 'sessoes.json') }) });
+    void semear(armazenamento, raiz);
+    app = criarApp(armazenamento, { sessoes: sessoesDoServidor(raiz) });
+    return app;
   }
+  console.log('Dados no Supabase.');
+  const pronto = abrirArmazenamentoSupabase(criarPersistenciaSupabase(criarClienteDoServidor(supabase.url, supabase.chaveSecreta))).then(async (armazenamento) => {
+    esvaziarAoDesligar(armazenamento);
+    await semear(armazenamento, raiz);
+    return criarApp(armazenamento, { sessoes: sessoesDoServidor(raiz) });
+  });
+  pronto.catch((erro: unknown) => console.error('Não foi possível abrir os dados no Supabase.', erro instanceof Error ? erro.message : erro));
+  // Enquanto os dados carregam, os pedidos da API esperam; se não carregarem, cada pedido volta com o erro.
+  const casca = new Hono();
+  casca.all('/api/*', async (c) => {
+    try {
+      return await (await pronto).fetch(c.req.raw);
+    } catch {
+      return c.json({ erro: 'Não foi possível abrir os dados do sistema.' }, 503);
+    }
+  });
+  app = casca;
   return app;
 }
