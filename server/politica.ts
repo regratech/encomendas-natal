@@ -9,7 +9,10 @@
  *                    andamento de um pedido pelo link (sem itens, valores ou contatos)
  *   cliente          a própria conta e os próprios pedidos; criar pedido (preços refeitos aqui) e enviar o comprovante
  *   entregador       só o painel e o "Marcar como Entregue" dele
- *   cozinha          só as comandas e as três ações da cozinha (começar, concluir, cancelar a etapa)
+ *   cozinha          só as comandas e as ações da cozinha (começar, concluir e cancelar a etapa; concluir tudo da comanda)
+ *
+ * O que entrou depois na tela do ADM (ver os usos, excluir ou desativar um insumo; desfazer, apagar ou limpar os
+ * comprados da Lista de Compras; registrar um preparo pronto) não está na tabela: fica só com o administrador.
  */
 import { MENSAGEM_PEDIDO_NAO_ENCONTRADO, comComprovante, montarItem, observacoesLimpas, totais, TAMANHO_MAXIMO_DO_COMPROVANTE, TIPOS_DO_COMPROVANTE, type ItemDoPedido, type NovoPedido, type Pedido } from '@/dominio/pedidos';
 import { comCustoEmUso, embalagemDaVitrine, pedidoPublico, produtoDaVitrine } from '@/dominio/vitrine';
@@ -78,8 +81,8 @@ async function pedidoDoCliente(r: Repositorios, novo: unknown, contaId: string):
 /** O pedido do cliente: o dono vê inteiro; outra pessoa, só o andamento (como pelo link). */
 const pedidoPara = (p: Pedido | undefined, contaId?: string) => (p ? (contaId && p.contaId === contaId ? p : pedidoPublico(p)) : undefined);
 
-/** Os três métodos da tela da cozinha, além das comandas. */
-const daCozinha = (metodo: 'comandas' | 'comecarEtapa' | 'concluirEtapa' | 'cancelar'): Regra => (r, args) =>
+/** Os métodos da tela da cozinha, além das comandas. */
+const daCozinha = (metodo: 'comandas' | 'comecarEtapa' | 'concluirEtapa' | 'cancelar' | 'concluirComanda'): Regra => (r, args) =>
   (r.tarefas[metodo] as (...a: unknown[]) => Promise<unknown>)(...args);
 
 export const POLITICA: Record<string, Partial<Record<Papel, Regra>>> = {
@@ -138,6 +141,7 @@ export const POLITICA: Record<string, Partial<Record<Papel, Regra>>> = {
   'tarefas.comecarEtapa': { cozinha: daCozinha('comecarEtapa') },
   'tarefas.concluirEtapa': { cozinha: daCozinha('concluirEtapa') },
   'tarefas.cancelar': { cozinha: daCozinha('cancelar') },
+  'tarefas.concluirComanda': { cozinha: daCozinha('concluirComanda') },
 };
 
 /**

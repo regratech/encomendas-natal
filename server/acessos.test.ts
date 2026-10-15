@@ -256,6 +256,41 @@ describe('cozinha', () => {
     // um pedido pelo id: só o andamento público
     expect(await resultado<Pedido>(cozinha.chamar('pedidos', 'obter', pedidos[0].id))).toMatchObject({ itens: [], total: 0 });
   });
+
+  it('"Concluir Tudo da Comanda" vale para a cozinha (e o cliente e o entregador não chamam)', async () => {
+    const { cozinha, ana, aparelhos, pedidos } = await cenario();
+    for (const quem of [ana, aparelhos[0]])
+      expect((await status(quem.chamar('tarefas', 'concluirComanda', { pedidoId: pedidos[0].id }))).status).toBe(403);
+    // a cozinha conclui as etapas abertas da comanda (sem saldo no estoque vazio: baixa o que existe)
+    const feitas = await resultado<{ estado: string; responsavel?: string }[]>(
+      cozinha.chamar('tarefas', 'concluirComanda', { pedidoId: pedidos[0].id, responsavel: 'Rita Cozinha', seFaltar: 'baixar-o-que-existe' }),
+    );
+    expect(feitas.length).toBeGreaterThan(0);
+    expect(feitas.every((t) => t.estado === 'Concluída')).toBe(true);
+  });
+});
+
+describe('os métodos novos do administrador (insumos, Lista de Compras)', () => {
+  it('cliente, entregador e cozinha recebem 403; quem não entrou, 401', async () => {
+    const { app, ana, aparelhos, cozinha } = await cenario();
+    const novos: [string, string, ...unknown[]][] = [
+      ['insumos', 'usos', 'x'],
+      ['insumos', 'excluir', 'x'],
+      ['insumos', 'definirAtivo', 'x', false],
+      ['compras', 'apagarComprado', 'x'],
+      ['compras', 'limparComprados'],
+      ['compras', 'desfazerCompra', 'x'],
+      ['preparos', 'salvar', { nome: 'X' }],
+      ['estoque', 'lancar', { insumoId: 'x' }],
+    ];
+    for (const quem of [ana, aparelhos[0], cozinha])
+      for (const [grupo, metodo, ...args] of novos) {
+        const r = await status(quem.chamar(grupo, metodo, ...args));
+        expect({ grupo, metodo, ...r }).toEqual({ grupo, metodo, status: 403, corpo: { erro: MENSAGEM_SEM_PERMISSAO, acesso: true } });
+      }
+    const anonimo = navegador(app);
+    for (const [grupo, metodo, ...args] of novos) expect((await status(anonimo.chamar(grupo, metodo, ...args))).status).toBe(401);
+  });
 });
 
 describe('clientes', () => {
