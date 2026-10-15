@@ -33,6 +33,11 @@ export interface Movimentacao {
   /** A mesma chave nunca lança duas vezes: repetir a operação devolve a movimentação já feita. */
   chaveDaOperacao: string;
   responsavel: string;
+  /**
+   * Por que a perda ou o ajuste foi lançado (16/10/2026): na perda, um de `MOTIVOS_DA_PERDA` (com o texto da pessoa, se
+   * houver); no ajuste, o que a pessoa escreveu. Movimentações antigas e automáticas não têm.
+   */
+  motivo?: string;
   /** Retrato do custo no momento, em R$ por `unidadeDoSaldo`. */
   custoUnitario: number;
   /** Saldo depois da movimentação, em `unidadeDoSaldo`. */
@@ -50,8 +55,16 @@ export interface NovaMovimentacao {
   quantidade: number;
   /** Sem unidade, vale a do insumo/preparo. */
   unidade?: Unidade;
-  /** Só para `ajuste`. */
+  /** Só para `ajuste` com a quantidade da diferença (as devoluções da cozinha). */
   sentido?: Sentido;
+  /**
+   * Só para `ajuste`: a quantidade FINAL contada no estoque, em `unidade` (16/10/2026). Quem lança compara com o saldo
+   * de agora e lança a diferença (a `quantidade` não vale). É assim que a tela lança o ajuste: o saldo pode ter mudado
+   * entre abrir a janela e confirmar, e o que fica é sempre o contado.
+   */
+  saldoContado?: number;
+  /** Obrigatório na perda e no ajuste lançados à mão (ver `motivo` em `Movimentacao`). */
+  motivo?: string;
   origem?: string;
   chaveDaOperacao: string;
   responsavel?: string;
@@ -63,6 +76,29 @@ export interface NovaMovimentacao {
 export const ORIGEM_MANUAL_DO_ESTOQUE = 'manual';
 export const MENSAGEM_SALDO_INSUFICIENTE = 'Saldo insuficiente: a saída é maior que o saldo em estoque.';
 export const MENSAGEM_SEM_RESPONSAVEL = 'Informe o nome de quem está fazendo o ajuste ou a perda.';
+export const MENSAGEM_SEM_MOTIVO_DA_PERDA = 'Informe o motivo da perda.';
+export const MENSAGEM_SEM_MOTIVO_DO_AJUSTE = 'Informe o motivo do ajuste.';
+export const MENSAGEM_CONTADO_IGUAL = 'O saldo contado é igual ao saldo atual.';
+/** Os motivos de uma perda (pedido da dona de 16/10/2026). "Outro Motivo" pede o texto. */
+export const MOTIVOS_DA_PERDA = ['Descarte', 'Vencimento', 'Deterioração', 'Outro Motivo'] as const;
+export const OUTRO_MOTIVO = 'Outro Motivo';
+
+/**
+ * O motivo da perda como fica guardado: o escolhido e, se houver, o texto da pessoa ("Vencimento: lote de 10/10").
+ * Em "Outro Motivo", só o texto vale (sem ele, fica vazio e a regra recusa).
+ */
+export function motivoDaPerda(escolhido: string, texto: string): string {
+  const livre = texto.trim();
+  if (!escolhido || escolhido === OUTRO_MOTIVO) return livre;
+  return livre ? `${escolhido}: ${livre}` : escolhido;
+}
+
+/**
+ * A perda maior que o saldo é recusada (não existe saldo negativo, e não há regra que deixe passar): a mensagem diz
+ * quanto há, para a pessoa conferir.
+ */
+export const mensagemDaPerdaMaior = (atual: SaldoDoAlvo) =>
+  `A perda é maior que o saldo em estoque (${String(Math.round(atual.saldo * 1000) / 1000).replace('.', ',')} ${atual.unidade}). Se a contagem está diferente, use o Ajuste.`;
 
 /** Folga das contas com quantidades quebradas (uma saída do saldo inteiro convertido zera, não fica -0,0000001). */
 const FOLGA = 1e-9;
@@ -90,19 +126,33 @@ export function aplicarMovimentacao(
 
   if (!(ALVOS as readonly string[]).includes(nova.alvo)) throw new ErroDeAcesso('Movimentação inválida.');
   if (!(TIPOS_DE_MOVIMENTACAO as readonly string[]).includes(nova.tipo)) throw new ErroDeAcesso('Tipo de movimentação inválido.');
-  if (!(typeof nova.quantidade === 'number' && Number.isFinite(nova.quantidade) && nova.quantidade > 0))
-    throw new ErroDeAcesso('A quantidade precisa ser maior que zero.');
   const unidade = nova.unidade ?? atual.unidade;
   if (!ehUnidade(unidade)) throw new ErroDeAcesso('Informe a unidade (g, kg, ml, L ou und).');
-  const sentido = SENTIDO_DO_TIPO[nova.tipo] ?? nova.sentido;
+  // ajuste pela contagem: a diferença entre o contado e o saldo de agora vira a quantidade e o sentido
+  let quantidade = nova.quantidade;
+  let sentidoDoAjuste = nova.sentido;
+  if (nova.tipo === 'ajuste' && nova.saldoContado !== undefined) {
+    if (!(typeof nova.saldoContado === 'number' && Number.isFinite(nova.saldoContado) && nova.saldoContado >= 0)) throw new ErroDeAcesso('Informe o saldo contado (zero ou mais).');
+    const diferenca = ajusteParaSaldo(atual.saldo, converter(nova.saldoContado, unidade, atual.unidade));
+    if (!diferenca) throw new ErroDeAcesso(MENSAGEM_CONTADO_IGUAL);
+    quantidade = converter(diferenca.quantidade, atual.unidade, unidade);
+    sentidoDoAjuste = diferenca.sentido;
+  }
+  if (!(typeof quantidade === 'number' && Number.isFinite(quantidade) && quantidade > 0)) throw new ErroDeAcesso('A quantidade precisa ser maior que zero.');
+  const sentido = SENTIDO_DO_TIPO[nova.tipo] ?? sentidoDoAjuste;
   if (sentido !== 'entrada' && sentido !== 'saida') throw new ErroDeAcesso('Informe se o ajuste é uma entrada ou uma saída.');
   const responsavel = (nova.responsavel ?? '').trim();
   if (EXIGE_RESPONSAVEL.includes(nova.tipo) && !responsavel) throw new ErroDeAcesso(MENSAGEM_SEM_RESPONSAVEL);
+  // a perda e o ajuste feitos à mão dizem o porquê (as devoluções e baixas automáticas têm a origem delas)
+  const motivo = (nova.motivo ?? '').trim();
+  const origem = (nova.origem ?? '').trim() || ORIGEM_MANUAL_DO_ESTOQUE;
+  if (origem === ORIGEM_MANUAL_DO_ESTOQUE && nova.tipo === 'perda' && !motivo) throw new ErroDeAcesso(MENSAGEM_SEM_MOTIVO_DA_PERDA);
+  if (origem === ORIGEM_MANUAL_DO_ESTOQUE && nova.tipo === 'ajuste' && !motivo) throw new ErroDeAcesso(MENSAGEM_SEM_MOTIVO_DO_AJUSTE);
   if (nova.custoUnitario !== undefined && !(Number.isFinite(nova.custoUnitario) && nova.custoUnitario >= 0)) throw new ErroDeAcesso('O custo não pode ser negativo.');
 
-  const noSaldo = converter(nova.quantidade, unidade, atual.unidade); // outra grandeza: ErroDeUnidade
+  const noSaldo = converter(quantidade, unidade, atual.unidade); // outra grandeza: ErroDeUnidade
   let saldo = sentido === 'entrada' ? atual.saldo + noSaldo : atual.saldo - noSaldo;
-  if (saldo < -FOLGA) throw new ErroDeAcesso(MENSAGEM_SALDO_INSUFICIENTE);
+  if (saldo < -FOLGA) throw new ErroDeAcesso(nova.tipo === 'perda' ? mensagemDaPerdaMaior(atual) : MENSAGEM_SALDO_INSUFICIENTE);
   if (Math.abs(saldo) < FOLGA) saldo = 0;
 
   const observacao = nova.observacao?.trim();
@@ -111,15 +161,16 @@ export function aplicarMovimentacao(
     alvo: nova.alvo,
     alvoId: nova.alvoId,
     tipo: nova.tipo,
-    quantidade: sentido === 'entrada' ? nova.quantidade : -nova.quantidade,
+    quantidade: sentido === 'entrada' ? quantidade : -quantidade,
     unidade,
     data: retrato.data,
-    origem: (nova.origem ?? '').trim() || ORIGEM_MANUAL_DO_ESTOQUE,
+    origem,
     chaveDaOperacao: chave,
     responsavel,
     custoUnitario: nova.custoUnitario ?? retrato.custoUnitario,
     saldoDepois: saldo,
     unidadeDoSaldo: atual.unidade,
+    ...(motivo ? { motivo } : {}),
     ...(observacao ? { observacao } : {}),
   };
   return { movimentacao, saldo, repetida: false };
@@ -149,13 +200,13 @@ export function previaDoSaldo(atual: SaldoDoAlvo, tipo: TipoDeMovimentacao, quan
   }
   if (tipo === 'ajuste') {
     if (quantidade < 0) return { erro: 'Informe o saldo contado.' };
-    if (Math.abs(noSaldo - atual.saldo) < FOLGA) return { erro: 'O saldo contado é igual ao saldo atual.' };
+    if (Math.abs(noSaldo - atual.saldo) < FOLGA) return { erro: MENSAGEM_CONTADO_IGUAL };
     return { novo: noSaldo, diferenca: noSaldo - atual.saldo };
   }
   if (!(quantidade > 0)) return { erro: 'A quantidade precisa ser maior que zero.' };
   const diferenca = SENTIDO_DO_TIPO[tipo] === 'saida' ? -noSaldo : noSaldo;
   const novo = atual.saldo + diferenca;
-  if (novo < -FOLGA) return { erro: MENSAGEM_SALDO_INSUFICIENTE };
+  if (novo < -FOLGA) return { erro: tipo === 'perda' ? mensagemDaPerdaMaior(atual) : MENSAGEM_SALDO_INSUFICIENTE };
   return { novo: Math.abs(novo) < FOLGA ? 0 : novo, diferenca };
 }
 
@@ -185,6 +236,17 @@ export interface Preparo {
   armazenamento?: string;
   /** Saldo na unidade do preparo. Só muda por movimentação. */
   saldo: number;
+  /**
+   * Opcional (16/10/2026): abaixo disto, o preparo aparece em "Precisa Produzir". Na unidade do preparo. Sem ele, só
+   * a demanda dos pedidos conta.
+   */
+  estoqueMinimo?: number;
+  /**
+   * O custo REAL do que está guardado, em R$ por `unidade` (16/10/2026): a média ponderada de cada produção (custo dos
+   * insumos baixados ÷ quantidade que de fato saiu). É o custo usado quando o preparo é consumido. Sem produção
+   * registrada, vale o custo da receita ou o registrado.
+   */
+  custoReal?: number;
   ultimaMovimentacaoEm?: string;
   /**
    * `false`: desativado (o preparo tem histórico ou é usado por uma receita, então não pode ser excluído). Fica na
@@ -193,13 +255,31 @@ export interface Preparo {
   ativo?: boolean;
 }
 
-export type DadosDoPreparo = Omit<Preparo, 'id' | 'saldo' | 'ultimaMovimentacaoEm' | 'custoUnitario' | 'ativo'> & { id?: string; custoUnitario?: number };
+export type DadosDoPreparo = Omit<Preparo, 'id' | 'saldo' | 'ultimaMovimentacaoEm' | 'custoUnitario' | 'ativo' | 'custoReal'> & { id?: string; custoUnitario?: number };
 
 /**
  * O preparo como as telas o leem: com o custo em uso (R$ por `unidade`), se ele veio da receita ou do registrado e
  * por que ele não pode ser excluído (`usos`; vazio = pode).
  */
-export type PreparoComCusto = Preparo & { custoAtual: number; custoCalculado: boolean; usos: string[] };
+export type PreparoComCusto = Preparo & {
+  custoAtual: number;
+  custoCalculado: boolean;
+  usos: string[];
+  /** De onde vem o custo em uso: das produções registradas (real), da receita ligada ou o registrado no cadastro. */
+  origemDoCusto?: 'producao' | 'receita' | 'registrado';
+  /** Quanto a receita do preparo rende feita uma vez, na unidade do preparo; `null` sem receita ou sem rendimento. */
+  rendimento?: { quantidade: number; unidade: Unidade } | null;
+  /** As receitas e os produtos que usam o preparo. */
+  usadoEm?: string[];
+  /** O que os pedidos em produção ainda vão consumir dele, na unidade do preparo. */
+  demanda?: number;
+  /** Quanto produzir para atender a demanda e manter o mínimo (zero = não precisa). */
+  aProduzir?: number;
+  /** Por que precisa produzir ("Abaixo do Mínimo", "Pedidos Precisam de…"). */
+  motivosParaProduzir?: string[];
+  /** O histórico somado: quanto foi produzido, consumido e perdido (na unidade do preparo). */
+  resumo?: { produzido: number; consumido: number; perdido: number };
+};
 
 export const preparoAtivo = (p: Pick<Preparo, 'ativo'>): boolean => p.ativo !== false;
 
@@ -235,5 +315,7 @@ export function validarPreparo(dados: Partial<DadosDoPreparo>, existentes: reado
   if (dados.custoUnitario !== undefined && !(typeof dados.custoUnitario === 'number' && Number.isFinite(dados.custoUnitario) && dados.custoUnitario >= 0))
     erros.push('O custo não pode ser negativo.');
   if (dados.blocoDaReceita !== undefined && !(Number.isInteger(dados.blocoDaReceita) && dados.blocoDaReceita >= 0)) erros.push('Preparo da receita inválido.');
+  if (dados.estoqueMinimo !== undefined && !(typeof dados.estoqueMinimo === 'number' && Number.isFinite(dados.estoqueMinimo) && dados.estoqueMinimo >= 0))
+    erros.push('O estoque mínimo não pode ser negativo.');
   return erros;
 }

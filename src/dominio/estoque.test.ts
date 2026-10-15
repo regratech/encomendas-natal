@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
   ajusteParaSaldo,
   aplicarMovimentacao,
+  MENSAGEM_CONTADO_IGUAL,
   MENSAGEM_SALDO_INSUFICIENTE,
+  MENSAGEM_SEM_MOTIVO_DA_PERDA,
+  MENSAGEM_SEM_MOTIVO_DO_AJUSTE,
+  MOTIVOS_DA_PERDA,
+  motivoDaPerda,
+  previaDoSaldo,
   MENSAGEM_SEM_RESPONSAVEL,
   movimentacoesDoAlvo,
   saldoPelasMovimentacoes,
@@ -46,8 +52,8 @@ describe('movimentações do estoque', () => {
   it('o saldo é sempre a soma das movimentações (histórico íntegro)', () => {
     const e = estoque();
     e.lancar({ tipo: 'compra', quantidade: 2, unidade: 'kg' });
-    e.lancar({ tipo: 'perda', quantidade: 150, responsavel: 'Ana' });
-    e.lancar({ tipo: 'ajuste', sentido: 'entrada', quantidade: 30, responsavel: 'Ana' });
+    e.lancar({ tipo: 'perda', quantidade: 150, responsavel: 'Ana', motivo: 'Descarte' });
+    e.lancar({ tipo: 'ajuste', sentido: 'entrada', quantidade: 30, responsavel: 'Ana', motivo: 'Contagem' });
     e.lancar({ tipo: 'consumo', quantidade: 0.5, unidade: 'kg' });
     expect(e.saldo()).toBe(1380);
     expect(saldoPelasMovimentacoes(e.historico, 'insumo', 'farinha', 'g')).toBeCloseTo(1380, 9);
@@ -68,8 +74,8 @@ describe('movimentações do estoque', () => {
   it('saída maior que o saldo é recusada: não existe saldo negativo', () => {
     const e = estoque({ saldo: 100, unidade: 'g' });
     expect(() => e.lancar({ tipo: 'consumo', quantidade: 101 })).toThrow(MENSAGEM_SALDO_INSUFICIENTE);
-    expect(() => e.lancar({ tipo: 'perda', quantidade: 1, unidade: 'kg', responsavel: 'Ana' })).toThrow(MENSAGEM_SALDO_INSUFICIENTE);
-    expect(() => e.lancar({ tipo: 'ajuste', sentido: 'saida', quantidade: 500, responsavel: 'Ana' })).toThrow(MENSAGEM_SALDO_INSUFICIENTE);
+    expect(() => e.lancar({ tipo: 'perda', quantidade: 1, unidade: 'kg', responsavel: 'Ana', motivo: 'Descarte' })).toThrow('A perda é maior que o saldo em estoque (100 g).');
+    expect(() => e.lancar({ tipo: 'ajuste', sentido: 'saida', quantidade: 500, responsavel: 'Ana', motivo: 'Contagem' })).toThrow(MENSAGEM_SALDO_INSUFICIENTE);
     expect(e.saldo()).toBe(100);
     expect(e.lancar({ tipo: 'consumo', quantidade: 0.1, unidade: 'kg' }).saldoDepois).toBe(0); // sair o saldo inteiro pode
     expect(e.historico).toHaveLength(1);
@@ -78,8 +84,8 @@ describe('movimentações do estoque', () => {
     const e = estoque({ saldo: 100, unidade: 'g' });
     expect(() => e.lancar({ tipo: 'perda', quantidade: 10 })).toThrow(MENSAGEM_SEM_RESPONSAVEL);
     expect(() => e.lancar({ tipo: 'ajuste', sentido: 'entrada', quantidade: 10, responsavel: '   ' })).toThrow(MENSAGEM_SEM_RESPONSAVEL);
-    expect(() => e.lancar({ tipo: 'ajuste', quantidade: 10, responsavel: 'Ana' })).toThrow('entrada ou uma saída');
-    expect(e.lancar({ tipo: 'perda', quantidade: 10, responsavel: ' Ana ', observacao: ' caiu ' })).toMatchObject({ responsavel: 'Ana', quantidade: -10, observacao: 'caiu' });
+    expect(() => e.lancar({ tipo: 'ajuste', quantidade: 10, responsavel: 'Ana', motivo: 'Contagem' })).toThrow('entrada ou uma saída');
+    expect(e.lancar({ tipo: 'perda', quantidade: 10, responsavel: ' Ana ', motivo: ' Descarte ', observacao: ' caiu ' })).toMatchObject({ responsavel: 'Ana', quantidade: -10, motivo: 'Descarte', observacao: 'caiu' });
     expect(e.historico).toHaveLength(1);
   });
   it('recusa quantidade que não é positiva e unidade de outra grandeza', () => {
@@ -108,5 +114,52 @@ describe('preparo pronto', () => {
     expect(validarPreparo({ nome: 'Massa', unidade: 'g', custoUnitario: -1 })).toContain('O custo não pode ser negativo.');
     expect(validarPreparo({ nome: 'massa DOCE', unidade: 'g' }, [{ id: 'massa-doce', nome: 'Massa doce' }])).toContain('Já existe um preparo pronto com esse nome.');
     expect(validarPreparo({ id: 'massa-doce', nome: 'Massa doce', unidade: 'g' }, [{ id: 'massa-doce', nome: 'Massa doce' }])).toEqual([]);
+  });
+});
+
+describe('Entrada, Perda e Ajuste (pedido de 16/10/2026)', () => {
+  it('a perda pede o motivo (feita à mão); a automática, com origem própria, não', () => {
+    const e = estoque({ saldo: 1000, unidade: 'g' });
+    expect(() => e.lancar({ tipo: 'perda', quantidade: 10, responsavel: 'Ana' })).toThrow(MENSAGEM_SEM_MOTIVO_DA_PERDA);
+    expect(() => e.lancar({ tipo: 'perda', quantidade: 10, responsavel: 'Ana', motivo: '   ' })).toThrow(MENSAGEM_SEM_MOTIVO_DA_PERDA);
+    expect(e.lancar({ tipo: 'perda', quantidade: 10, responsavel: 'Ana', motivo: motivoDaPerda('Vencimento', 'lote de 10/10') })).toMatchObject({ motivo: 'Vencimento: lote de 10/10', quantidade: -10 });
+    // a devolução da cozinha é um ajuste com origem própria: o motivo vem da observação, não é pedido
+    expect(e.lancar({ tipo: 'ajuste', sentido: 'entrada', quantidade: 5, responsavel: 'Bia', origem: 'tarefa:t1' }).quantidade).toBe(5);
+  });
+  it('os motivos da perda: os da dona, e em "Outro Motivo" só o texto vale', () => {
+    expect(MOTIVOS_DA_PERDA).toEqual(['Descarte', 'Vencimento', 'Deterioração', 'Outro Motivo']);
+    expect(motivoDaPerda('Descarte', '')).toBe('Descarte');
+    expect(motivoDaPerda('Deterioração', ' mofo ')).toBe('Deterioração: mofo');
+    expect(motivoDaPerda('Outro Motivo', '')).toBe('');
+    expect(motivoDaPerda('Outro Motivo', 'Caiu no chão')).toBe('Caiu no chão');
+  });
+  it('a perda nunca passa do saldo: a recusa diz quanto há (em kg também, convertido)', () => {
+    const e = estoque({ saldo: 1.5, unidade: 'kg' });
+    expect(() => e.lancar({ tipo: 'perda', quantidade: 1600, unidade: 'g', responsavel: 'Ana', motivo: 'Descarte' })).toThrow('A perda é maior que o saldo em estoque (1,5 kg).');
+    expect(e.lancar({ tipo: 'perda', quantidade: 1500, unidade: 'g', responsavel: 'Ana', motivo: 'Descarte' }).saldoDepois).toBe(0);
+    expect(previaDoSaldo({ saldo: 1, unidade: 'kg' }, 'perda', 2, 'kg')).toEqual({ erro: 'A perda é maior que o saldo em estoque (1 kg). Se a contagem está diferente, use o Ajuste.' });
+  });
+  it('ajuste pela quantidade FINAL contada: o sistema lança a diferença (para cima ou para baixo), em outra unidade da mesma medida', () => {
+    const e = estoque({ saldo: 1800, unidade: 'g' });
+    const baixa = e.lancar({ tipo: 'ajuste', saldoContado: 1.5, unidade: 'kg', quantidade: 0, responsavel: 'Ana', motivo: 'Contagem do estoque' });
+    expect(baixa).toMatchObject({ tipo: 'ajuste', quantidade: -0.3, unidade: 'kg', saldoDepois: 1500, motivo: 'Contagem do estoque' });
+    const sobe = e.lancar({ tipo: 'ajuste', saldoContado: 2000, quantidade: 0, responsavel: 'Ana', motivo: 'Contagem' });
+    expect(sobe).toMatchObject({ quantidade: 500, saldoDepois: 2000 });
+    expect(e.lancar({ tipo: 'ajuste', saldoContado: 0, quantidade: 0, responsavel: 'Ana', motivo: 'Tudo estragou' }).saldoDepois).toBe(0);
+    expect(() => e.lancar({ tipo: 'ajuste', saldoContado: 0, quantidade: 0, responsavel: 'Ana', motivo: 'De novo' })).toThrow(MENSAGEM_CONTADO_IGUAL);
+    expect(() => e.lancar({ tipo: 'ajuste', saldoContado: 10, quantidade: 0, responsavel: 'Ana' })).toThrow(MENSAGEM_SEM_MOTIVO_DO_AJUSTE);
+    expect(() => e.lancar({ tipo: 'ajuste', saldoContado: -1, quantidade: 0, responsavel: 'Ana', motivo: 'x' })).toThrow('saldo contado');
+    expect(() => e.lancar({ tipo: 'ajuste', saldoContado: 1, unidade: 'L', quantidade: 0, responsavel: 'Ana', motivo: 'x' })).toThrow(ErroDeUnidade);
+    expect(saldoPelasMovimentacoes(e.historico, 'insumo', 'farinha', 'g')).toBeCloseTo(0 - 1800, 9); // começou com 1800 fora do histórico
+  });
+  it('a mesma chave do ajuste pela contagem não lança duas vezes, mesmo que o saldo mude no meio', () => {
+    const e = estoque({ saldo: 100, unidade: 'g' });
+    const primeira = e.lancar({ tipo: 'ajuste', saldoContado: 80, quantidade: 0, responsavel: 'Ana', motivo: 'Contagem', chaveDaOperacao: 'aj-1' });
+    expect(e.lancar({ tipo: 'ajuste', saldoContado: 80, quantidade: 0, responsavel: 'Ana', motivo: 'Contagem', chaveDaOperacao: 'aj-1' })).toBe(primeira);
+    expect(e.saldo()).toBe(80);
+  });
+  it('preparo: o estoque mínimo não pode ser negativo', () => {
+    expect(validarPreparo({ nome: 'Creme Base', unidade: 'kg', estoqueMinimo: -1 })).toContain('O estoque mínimo não pode ser negativo.');
+    expect(validarPreparo({ nome: 'Creme Base', unidade: 'kg', estoqueMinimo: 2 })).toEqual([]);
   });
 });

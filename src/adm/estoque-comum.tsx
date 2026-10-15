@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowDownToLine, ArrowRight, Scale, Trash2, type LucideIcon } from 'lucide-react';
 import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { Campo } from '@/componentes/campo';
@@ -8,10 +8,10 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/componentes/
 import { Label } from '@/componentes/ui/label';
 import { Seletor } from '@/componentes/ui/seletor';
 import { invalidarEstoque } from '@/dados/consultas-estoque';
-import { useRepositorios } from '@/dados/contexto';
+import { useAcesso, useRepositorios } from '@/dados/contexto';
 import { lerNumero, numeroBR } from '@/dominio/dinheiro';
 import { ErroDeAcesso } from '@/dominio/erros';
-import { ajusteParaSaldo, previaDoSaldo, type AlvoDoEstoque, type Movimentacao, type NovaMovimentacao, type TipoDeMovimentacao } from '@/dominio/estoque';
+import { ajusteParaSaldo, motivoDaPerda, MOTIVOS_DA_PERDA, OUTRO_MOTIVO, previaDoSaldo, type AlvoDoEstoque, type Movimentacao, type NovaMovimentacao, type TipoDeMovimentacao } from '@/dominio/estoque';
 import { converter, mesmaGrandeza, UNIDADES, type SituacaoDoEstoque, type Unidade } from '@/dominio/insumos';
 import { emTitulo } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
@@ -50,6 +50,7 @@ export function rotuloDaOrigem(origem: string): string {
   if (origem.startsWith('compra:')) return 'Lista de Compras';
   if (origem.startsWith('receita:')) return 'Receita';
   if (origem.startsWith('tarefa:')) return 'Tarefa de Produção';
+  if (origem.startsWith('producao-do-preparo:')) return 'Produção do Preparo';
   return origem;
 }
 
@@ -152,22 +153,25 @@ export type LancamentoManual = (typeof LANCAMENTOS_MANUAIS)[number];
  * A cara de cada lançamento: o ícone, o que ele faz com o saldo e o tom (Entrada no verde do "ok", Perda no vermelho
  * do erro, Ajuste no ocre da marca). Os tons são os do sistema, no claro e no escuro.
  */
-export const ESTILO_DO_LANCAMENTO: Record<LancamentoManual, { Icone: LucideIcon; efeito: string; tom: string; botao: string }> = {
+export const ESTILO_DO_LANCAMENTO: Record<LancamentoManual, { Icone: LucideIcon; efeito: string; descricao: string; tom: string; botao: string }> = {
   compra: {
     Icone: ArrowDownToLine,
     efeito: 'Soma ao Saldo',
+    descricao: 'Recebimento ou Compra: a Quantidade que Chegou Soma ao Saldo.',
     tom: 'border-success/30 bg-success-suave text-success',
     botao: 'hover:border-success/50 hover:bg-success-suave/60 aria-[expanded=true]:border-success/60 aria-[expanded=true]:bg-success-suave',
   },
   perda: {
     Icone: Trash2,
     efeito: 'Tira do Saldo',
+    descricao: 'Descarte, Vencimento, Deterioração ou Outro Motivo: a Quantidade Perdida Sai do Saldo, Nunca Mais que o Saldo.',
     tom: 'border-destructive/30 bg-destructive/10 text-destructive',
     botao: 'hover:border-destructive/45 hover:bg-destructive/5 aria-[expanded=true]:border-destructive/55 aria-[expanded=true]:bg-destructive/10',
   },
   ajuste: {
     Icone: Scale,
     efeito: 'Corrige pela Contagem',
+    descricao: 'Digite a Quantidade Final Contada no Estoque: o Saldo Passa a Ser Esse Número, e a Diferença Fica no Histórico.',
     tom: 'border-primary/30 bg-accent text-primary-forte',
     botao: 'hover:border-primary/50 hover:bg-accent/60 aria-[expanded=true]:border-primary/60 aria-[expanded=true]:bg-accent',
   },
@@ -177,10 +181,21 @@ export const ESTILO_DO_LANCAMENTO: Record<LancamentoManual, { Icone: LucideIcon;
  * Os três botões dos lançamentos (Entrada, Perda e Ajuste), lado a lado e bem diferentes entre si: ícone, nome e o que
  * fazem com o saldo. O aberto fica marcado (`aria-expanded`); clicar de novo fecha.
  */
-export function BotoesDeLancamento({ aberto, controla, aoEscolher }: { aberto: LancamentoManual | null; controla?: string; aoEscolher(tipo: LancamentoManual | null): void }) {
+export function BotoesDeLancamento({
+  aberto,
+  controla,
+  aoEscolher,
+  tipos = LANCAMENTOS_MANUAIS,
+}: {
+  aberto: LancamentoManual | null;
+  controla?: string;
+  aoEscolher(tipo: LancamentoManual | null): void;
+  /** Os lançamentos oferecidos (o preparo pronto não tem Entrada: ele entra por "Produzir"). */
+  tipos?: readonly LancamentoManual[];
+}) {
   return (
-    <div role="group" aria-label="Lançar no Estoque" className="grid grid-cols-3 gap-2">
-      {LANCAMENTOS_MANUAIS.map((tipo) => {
+    <div role="group" aria-label="Lançar no Estoque" className={cn('grid gap-2', tipos.length === 2 ? 'grid-cols-2' : 'grid-cols-3')}>
+      {tipos.map((tipo) => {
         const { Icone, efeito, tom, botao } = ESTILO_DO_LANCAMENTO[tipo];
         return (
           <button
@@ -219,19 +234,36 @@ interface PropsDaMovimentacao {
 }
 
 /**
- * Lançar uma Entrada, uma Perda ou um Ajuste: a única forma de mudar o saldo à mão. Antes de confirmar, o painel mostra
- * o que vai mudar ("Saldo Atual 2 kg → Novo Saldo 5 kg"); a Perda e o Ajuste pedem o nome de quem faz. O Ajuste pede o
- * saldo contado e lança a diferença. A chave da operação nasce quando o painel abre: clicar duas vezes, ou tentar de
- * novo depois de uma falha de conexão, nunca lança duas vezes (cada abertura é um painel novo).
+ * O nome de quem entrou como administrador, pelo servidor (o responsável dos lançamentos). `undefined` quando não se sabe
+ * (sem servidor, nos testes de tela): então a tela pede o nome digitado, como reserva.
+ */
+export function useNomeDoAdm(): string | undefined {
+  const acesso = useAcesso();
+  const q = useQuery({ queryKey: ['sessao', 'nome-do-adm'], queryFn: async () => (await acesso.estado()).nomeDoAdm ?? null, staleTime: 5 * 60_000 });
+  return q.data ?? undefined;
+}
+
+/**
+ * Lançar uma Entrada, uma Perda ou um Ajuste: a única forma de mudar o saldo à mão (revisto em 16/10/2026).
+ *  - Entrada: recebimento ou compra; soma ao saldo.
+ *  - Perda: descarte, vencimento, deterioração ou outro motivo (o motivo é obrigatório); tira do saldo, nunca mais que
+ *    o saldo (a regra recusa e diz quanto há).
+ *  - Ajuste: a pessoa digita a quantidade FINAL contada; a tela mostra Saldo Atual → Novo Saldo e a diferença, e quem
+ *    lança a diferença é o servidor (`saldoContado`), pelo saldo de agora. O motivo é obrigatório.
+ * O responsável é quem entrou (o nome da sessão); sem ele, o nome digitado. A chave da operação nasce quando o painel
+ * abre: clicar duas vezes, ou tentar de novo depois de uma falha, nunca lança duas vezes.
  */
 export function PainelDeMovimentacao({ alvo, item, tipo, id, aoFechar, aoLancar }: PropsDaMovimentacao) {
   const repos = useRepositorios();
   const consultas = useQueryClient();
   const campo = useId();
+  const nomeDaSessao = useNomeDoAdm();
   const [chaveDaOperacao] = useState(() => globalThis.crypto.randomUUID());
   const [quantidade, setQuantidade] = useState('');
   const [unidade, setUnidade] = useState<Unidade>(item.unidade);
   const [responsavel, setResponsavel] = useState('');
+  const [motivoEscolhido, setMotivoEscolhido] = useState('');
+  const [motivoTexto, setMotivoTexto] = useState('');
   const [observacao, setObservacao] = useState('');
   const [erroDoCampo, setErroDoCampo] = useState('');
   const lancar = useMutation({
@@ -242,21 +274,23 @@ export function PainelDeMovimentacao({ alvo, item, tipo, id, aoFechar, aoLancar 
     },
   });
   const ehAjuste = tipo === 'ajuste';
-  const exigeResponsavel = ehAjuste || tipo === 'perda';
-  const { Icone, tom } = ESTILO_DO_LANCAMENTO[tipo];
+  const ehPerda = tipo === 'perda';
+  const exigeResponsavel = ehAjuste || ehPerda;
+  const { Icone, tom, descricao } = ESTILO_DO_LANCAMENTO[tipo];
   const numero = lerNumero(quantidade);
   const previa = previaDoSaldo(item, tipo, numero, unidade);
+  const motivo = ehPerda ? motivoDaPerda(motivoEscolhido, motivoTexto) : motivoTexto.trim();
 
   function enviar(e: FormEvent) {
     e.preventDefault();
     if (lancar.isPending) return;
     setErroDoCampo('');
-    const comum = { alvo, alvoId: item.id, tipo, chaveDaOperacao, responsavel, observacao };
+    const comum = { alvo, alvoId: item.id, tipo, chaveDaOperacao, responsavel: nomeDaSessao ?? responsavel, observacao, ...(motivo ? { motivo } : {}) };
     if (!ehAjuste) return lancar.mutate({ ...comum, quantidade: numero ?? Number.NaN, unidade });
-    if (numero === null || numero < 0) return setErroDoCampo('Informe o Saldo Contado.');
-    const ajuste = ajusteParaSaldo(item.saldo, converter(numero, unidade, item.unidade));
-    if (!ajuste) return setErroDoCampo('O Saldo Contado É Igual ao Saldo Atual.');
-    lancar.mutate({ ...comum, quantidade: ajuste.quantidade, unidade: item.unidade, sentido: ajuste.sentido });
+    if (numero === null || numero < 0) return setErroDoCampo('Informe a Quantidade Contada.');
+    if (!ajusteParaSaldo(item.saldo, converter(numero, unidade, item.unidade))) return setErroDoCampo('O Saldo Contado É Igual ao Saldo Atual.');
+    // o servidor lança a diferença pelo saldo de agora: o que fica é sempre o contado
+    lancar.mutate({ ...comum, quantidade: numero, saldoContado: numero, unidade });
   }
 
   const erro = erroDoCampo || (lancar.isError ? mensagemDoErro(lancar.error, 'Não Foi Possível Lançar a Movimentação.') : '');
@@ -270,10 +304,11 @@ export function PainelDeMovimentacao({ alvo, item, tipo, id, aoFechar, aoLancar 
         <h4 className="text-[15px] font-semibold leading-snug">{ROTULO_DA_ACAO[tipo]}</h4>
       </div>
       <form onSubmit={enviar} noValidate className="grid gap-3.5 px-4 pb-4 pt-3.5">
+        <p className="text-[13px] leading-snug text-muted-foreground">{descricao}</p>
         <div className="grid grid-cols-[minmax(0,1fr)_6.5rem] gap-3">
           <Campo
             id={`${campo}-quantidade`}
-            rotulo={ehAjuste ? 'Saldo Contado' : 'Quantidade'}
+            rotulo={ehAjuste ? 'Quantidade Contada (Final)' : ehPerda ? 'Quantidade Perdida' : 'Quantidade Recebida'}
             inputMode="decimal"
             autoComplete="off"
             className="numeros"
@@ -308,7 +343,32 @@ export function PainelDeMovimentacao({ alvo, item, tipo, id, aoFechar, aoLancar 
             <p className="col-span-3 text-[12.5px] leading-snug text-destructive">{emTitulo(previa.erro)}</p>
           )}
         </div>
-        <Campo rotulo={exigeResponsavel ? 'Responsável' : 'Responsável (Opcional)'} autoComplete="name" value={responsavel} onChange={(e) => setResponsavel(e.target.value)} />
+        {ehPerda && (
+          <div className="grid gap-3 sm:grid-cols-2">
+            <CampoSeletor rotulo="Motivo da Perda" value={motivoEscolhido} onChange={(e) => setMotivoEscolhido(e.target.value)}>
+              <option value="">Escolha</option>
+              {MOTIVOS_DA_PERDA.map((m) => (
+                <option key={m} value={m}>
+                  {m}
+                </option>
+              ))}
+            </CampoSeletor>
+            <Campo
+              rotulo={motivoEscolhido === OUTRO_MOTIVO ? 'Qual Motivo' : 'Detalhe do Motivo (Opcional)'}
+              autoComplete="off"
+              value={motivoTexto}
+              onChange={(e) => setMotivoTexto(e.target.value)}
+            />
+          </div>
+        )}
+        {ehAjuste && <Campo rotulo="Motivo do Ajuste" autoComplete="off" placeholder="Ex.: Contagem do Estoque" value={motivoTexto} onChange={(e) => setMotivoTexto(e.target.value)} />}
+        {nomeDaSessao ? (
+          <p className="text-[13px] text-muted-foreground">
+            Responsável: <span className="font-semibold text-foreground">{nomeDaSessao}</span> (Quem Entrou).
+          </p>
+        ) : (
+          <Campo rotulo={exigeResponsavel ? 'Responsável' : 'Responsável (Opcional)'} autoComplete="name" value={responsavel} onChange={(e) => setResponsavel(e.target.value)} />
+        )}
         <Campo rotulo="Observação (Opcional)" autoComplete="off" value={observacao} onChange={(e) => setObservacao(e.target.value)} />
         {erro && <Alerta className="mb-0">{erro}</Alerta>}
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
@@ -338,6 +398,7 @@ export function ListaDeMovimentacoes({ movimentacoes, nomeDoAlvo }: { movimentac
             <p className={cn('text-sm', !nomeDoAlvo && 'font-semibold')}>{ROTULO_DO_TIPO[m.tipo]}</p>
             <p className="numeros text-[13px] text-muted-foreground">{dataEHora(m.data)}</p>
             <p className="break-words text-[13px] text-muted-foreground">Origem: {rotuloDaOrigem(m.origem)}</p>
+            {m.motivo && <p className="break-words text-[13px] text-muted-foreground">Motivo: {m.motivo}</p>}
             {m.responsavel && <p className="break-words text-[13px] text-muted-foreground">Responsável: {m.responsavel}</p>}
             {m.observacao && <p className="break-words text-[13px] text-muted-foreground">Observação: {m.observacao}</p>}
           </div>

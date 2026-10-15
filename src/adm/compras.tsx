@@ -12,6 +12,7 @@ import { useRepositorios } from '@/dados/contexto';
 import {
   consolidarCompras,
   esperaEntrada,
+  eventoDaOrigem,
   itemComprado,
   itemPendente,
   parteADefinir,
@@ -33,16 +34,23 @@ import { JanelaDeEntrada, JanelaDeItemManual, mensagemDoErro, partePendente, Qua
 import { quantidadeDoIngrediente, TABELA } from './producao';
 
 /** As origens como a tela as mostra: a de um pedido, a de um produto e a geral antiga são da Produção. */
-type Grupo = 'estoque' | 'manual' | 'ajuste' | 'receita' | 'producao';
-const GRUPOS: Grupo[] = ['estoque', 'manual', 'ajuste', 'receita', 'producao'];
-const ROTULO_DO_GRUPO: Record<Grupo, string> = { estoque: 'Alerta Automático', manual: 'Manual', ajuste: 'Ajuste Manual', receita: 'Receita', producao: 'Produção' };
+type Grupo = 'estoque' | 'manual' | 'ajuste' | 'receita' | 'evento' | 'producao';
+const GRUPOS: Grupo[] = ['estoque', 'manual', 'ajuste', 'receita', 'evento', 'producao'];
+const ROTULO_DO_GRUPO: Record<Grupo, string> = {
+  estoque: 'Alerta Automático',
+  manual: 'Manual',
+  ajuste: 'Ajuste Manual',
+  receita: 'Receita',
+  evento: 'Evento',
+  producao: 'Produção',
+};
 const ROTULO_DO_MOTIVO: Record<MotivoDoAlerta, string> = { zerado: 'Estoque Zerado', minimo: 'Estoque Mínimo' };
 const grupoDoTipo = (tipo: TipoDaOrigem): Grupo => (tipo === 'pedido' || tipo === 'produto' || tipo === 'geral' ? 'producao' : tipo);
 const grupoDaParte = (p: ParteDaCompra) => grupoDoTipo(tipoDaOrigem(p.origem));
 const parteComprada = (p: ParteDaCompra) => p.comprada !== undefined;
 
 type Situacao = 'todos' | 'pendentes' | 'comprados';
-type Nomes = { pedido(id: string): string | undefined; produto(id: string): string | undefined; receita(id: string): string | undefined };
+type Nomes = { pedido(id: string): string | undefined; produto(id: string): string | undefined; receita(id: string): string | undefined; evento(id: string): string | undefined };
 
 /** O pedido, o produto ou a receita de uma origem; alerta, manual e a marca antiga geral não têm nome. */
 function nomeDaOrigem(p: ParteDaCompra, nomes: Nomes): string | undefined {
@@ -50,6 +58,8 @@ function nomeDaOrigem(p: ParteDaCompra, nomes: Nomes): string | undefined {
   if (pedido) return nomes.pedido(pedido);
   const produto = produtoDaOrigem(p.origem);
   if (produto) return nomes.produto(produto);
+  const evento = eventoDaOrigem(p.origem);
+  if (evento) return nomes.evento(evento);
   const receita = receitaDaOrigem(p.origem);
   return receita ? nomes.receita(receita) : undefined;
 }
@@ -106,6 +116,7 @@ export function ListaDeCompras() {
   const receitas = useReceitas();
   const insumos = useInsumos();
   const pedidos = useQuery({ queryKey: ['pedidos-adm'], queryFn: () => repos.pedidos.listar() });
+  const planos = useQuery({ queryKey: ['planos-de-evento'], queryFn: () => repos.planosDeEvento.listar() });
   const [verComprados, setVerComprados] = useState(false);
   const [situacao, setSituacao] = useState<Situacao>('todos');
   const [origem, setOrigem] = useState<Grupo | ''>('');
@@ -163,6 +174,7 @@ export function ListaDeCompras() {
     },
     produto: (id) => produtos.data?.find((p) => p.id === id)?.nome,
     receita: (id) => receitas.data?.find((r) => r.id === id)?.titulo,
+    evento: (id) => planos.data?.find((p) => p.id === id)?.nome,
   };
   const cadastro = insumos.data ?? [];
   const consolidadas = new Map(consolidarCompras(lista.data ?? [], cadastro).map((c) => [c.chave, c]));

@@ -11,6 +11,7 @@ import {
   ListChecks,
   Menu,
   Package,
+  PartyPopper,
   Settings,
   ShoppingCart,
   Soup,
@@ -54,12 +55,14 @@ const comeca =
 
 /** Um item do menu para uma área: o caminho vem de `AREAS` (o mesmo que as rotas e as permissões usam). */
 const item = (nome: string, area: Area, icone: LucideIcon): Item => ({ nome, area, para: AREAS[area], icone, ativo: comeca(AREAS[area]) });
+/** Planejar Evento: uma página dentro da área da Produção (só o administrador abre a Produção). */
+const EVENTO = `${AREAS.producao}/evento`;
 
 /**
  * As áreas do ADM, só com o que existe: Pedidos, Produção, Estoque, Cardápio, Relatório e Configurações (os acessos da equipe ficam dentro de Configurações).
  * Os nomes seguem a regra dos textos desta etapa: a primeira letra de cada palavra em maiúscula.
  * A Lixeira não tem item no menu: fica só na lista "Mostrar" de Todos os pedidos (`?aba=lixeira` destaca "Todos Os Pedidos").
- * Produção é um grupo (15/10/2026), com Ordem de Produção, Lista de Compras e Cozinha, cada um abrindo a sua página: as
+ * Produção é um grupo (15/10/2026), com Ordem de Produção, Lista de Compras, Cozinha e Planejar Evento (16/10/2026), cada um abrindo a sua página: as
  * abas que havia dentro das páginas saíram (o menu é que navega). Os endereços continuam os de sempre.
  */
 export const MENU_DO_ADM: Grupo[] = [
@@ -67,7 +70,13 @@ export const MENU_DO_ADM: Grupo[] = [
   {
     nome: 'Produção',
     icone: ChefHat,
-    itens: [item('Ordem de Produção', 'producao', ListChecks), item('Lista de Compras', 'compras', ShoppingCart), item('Cozinha', 'cozinha', Soup)],
+    itens: [
+      // Planejar Evento (16/10/2026) fica dentro do endereço da Ordem de Produção: a Ordem não acende nele
+      { ...item('Ordem de Produção', 'producao', ListChecks), ativo: (caminho, busca) => comeca(AREAS.producao)(caminho, busca) && !comeca(EVENTO)(caminho, busca) },
+      item('Lista de Compras', 'compras', ShoppingCart),
+      item('Cozinha', 'cozinha', Soup),
+      { nome: 'Planejar Evento', area: 'producao', para: EVENTO, icone: PartyPopper, ativo: comeca(EVENTO) },
+    ],
   },
   {
     nome: 'Estoque',

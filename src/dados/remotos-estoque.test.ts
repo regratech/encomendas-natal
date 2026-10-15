@@ -7,6 +7,7 @@ import type { DadosDoInsumo } from '@/dominio/insumos';
 import { criarRepositoriosRemotos, versaoDoServidor, type Buscar } from './remotos';
 import { ErroDeAcesso } from './repositorios';
 import { buscarComoAdm } from '../../testes/navegador';
+import { ACESSO_ADM_DE_TESTE } from '@/autenticacao/acesso-local';
 
 /** O app inteiro do servidor, em memória: o "fetch" das telas vai direto para ele. */
 function servidor() {
@@ -40,18 +41,22 @@ describe('repositórios remotos: insumos, estoque, preparos, receitas novas, com
     const primeira = await repos.estoque.lancar(compra);
     const repetida = await outroNavegador.estoque.lancar(compra); // o outro navegador reenviou a mesma operação
     expect(repetida).toEqual(primeira);
-    expect(primeira).toMatchObject({ saldoDepois: 2000, custoUnitario: 0.02, origem: 'manual', responsavel: '' });
+    // o responsável é quem entrou (a sessão do administrador), não o que a tela manda (16/10/2026)
+    expect(primeira).toMatchObject({ saldoDepois: 2000, custoUnitario: 0.02, origem: 'manual', responsavel: ACESSO_ADM_DE_TESTE.email });
     for (const [nova, mensagem] of [
       [{ ...compra, tipo: 'consumo' as const, quantidade: 3, chaveDaOperacao: 'a' }, 'Saldo insuficiente: a saída é maior que o saldo em estoque.'],
-      [{ ...compra, tipo: 'perda' as const, chaveDaOperacao: 'b' }, 'Informe o nome de quem está fazendo o ajuste ou a perda.'],
-      [{ ...compra, tipo: 'ajuste' as const, sentido: 'saida' as const, chaveDaOperacao: 'c' }, 'Informe o nome de quem está fazendo o ajuste ou a perda.'],
+      [{ ...compra, tipo: 'perda' as const, chaveDaOperacao: 'b' }, 'Informe o motivo da perda.'],
+      [{ ...compra, tipo: 'perda' as const, quantidade: 3, motivo: 'Descarte', chaveDaOperacao: 'b2' }, 'A perda é maior que o saldo em estoque (2000 g). Se a contagem está diferente, use o Ajuste.'],
+      [{ ...compra, tipo: 'ajuste' as const, sentido: 'saida' as const, chaveDaOperacao: 'c' }, 'Informe o motivo do ajuste.'],
       [{ ...compra, unidade: 'L' as const, chaveDaOperacao: 'd' }, 'Não dá para converter L em g: são medidas diferentes.'],
     ] as const) {
       const falha = await repos.estoque.lancar(nova).catch((e: unknown) => e);
       expect(falha).toBeInstanceOf(ErroDeAcesso);
       expect((falha as Error).message).toBe(mensagem);
     }
-    await repos.estoque.lancar({ ...compra, tipo: 'ajuste', sentido: 'saida', quantidade: 0.5, responsavel: 'Ana', chaveDaOperacao: 'e' });
+    // ajuste pela contagem final: o servidor lança a diferença; o nome digitado na tela não vale com a sessão
+    const ajuste = await repos.estoque.lancar({ ...compra, tipo: 'ajuste', saldoContado: 1.5, quantidade: 1.5, responsavel: 'Digitado', motivo: 'Contagem', chaveDaOperacao: 'e' });
+    expect(ajuste).toMatchObject({ responsavel: ACESSO_ADM_DE_TESTE.email, motivo: 'Contagem' });
     expect((await outroNavegador.estoque.movimentacoes({ alvo: 'insumo', alvoId: id })).map((m) => [m.tipo, m.quantidade, m.saldoDepois])).toEqual([['ajuste', -0.5, 1500], ['compra', 2, 2000]]);
     expect(await outroNavegador.estoque.movimentacoes()).toHaveLength(2); // sem filtro: todas
     expect((await repos.insumos.listar()).find((i) => i.id === id)!.saldo).toBe(1500);
@@ -70,7 +75,8 @@ describe('repositórios remotos: insumos, estoque, preparos, receitas novas, com
     expect(producao).toMatchObject({ saldoDepois: 2000, origem: 'receita:massa-especial', custoUnitario: expect.closeTo(0.01, 9) });
     await repos.insumos.salvar({ ...farinha, precoPorEmbalagem: 30 });
     const [lido] = await outroNavegador.preparos.listar();
-    expect(lido).toMatchObject({ saldo: 2000, custoCalculado: true, custoAtual: expect.closeTo(0.015, 9) });
+    // o que está guardado custou R$ 0,01/g (o custo real da produção): o preço novo da farinha só vale para a próxima produção
+    expect(lido).toMatchObject({ saldo: 2000, custoCalculado: true, origemDoCusto: 'producao', custoAtual: expect.closeTo(0.01, 9) });
     const cadastro = { insumos: await outroNavegador.insumos.listar(), preparos: await outroNavegador.preparos.listar(), receitas: await outroNavegador.receitas.listar() };
     expect(calcularFicha(cadastro.receitas.find((r) => r.id === receita.id)!, cadastro).total).toBeCloseTo(30, 9);
     expect((await outroNavegador.estoque.movimentacoes({ alvo: 'preparo' }))[0].custoUnitario).toBeCloseTo(0.01, 9); // o custo da época fica
@@ -95,7 +101,7 @@ describe('repositórios remotos: insumos, estoque, preparos, receitas novas, com
     await expect(repos.compras.registrarEntrada('acucar cristal')).rejects.toThrow('Não há compra deste item esperando a entrada no estoque.');
     await repos.compras.comprar('acucar cristal');
     const entrada = await repos.compras.registrarEntrada('acucar cristal', { responsavel: 'Ana' });
-    expect(entrada).toMatchObject({ tipo: 'compra', quantidade: 2500, saldoDepois: 2500, responsavel: 'Ana', origem: 'compra:acucar cristal' });
+    expect(entrada).toMatchObject({ tipo: 'compra', quantidade: 2500, saldoDepois: 2500, responsavel: ACESSO_ADM_DE_TESTE.email, origem: 'compra:acucar cristal' });
     const segunda = await outroNavegador.compras.registrarEntrada('acucar cristal').catch((e: unknown) => e);
     expect(segunda).toBeInstanceOf(ErroDeAcesso);
     expect((await repos.insumos.listar()).find((i) => i.id === id)!.saldo).toBe(2500);

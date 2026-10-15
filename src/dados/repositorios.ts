@@ -25,6 +25,7 @@ import {
   ORIGEM_ESTOQUE,
   origemDaProducao,
   origemDaReceita,
+  origemDoEvento,
   verificarEstoqueNaLista,
   verificarInsumoNaLista,
   type FaltasDaProducao,
@@ -35,6 +36,7 @@ import { enderecoDoTextoAntigo, ENDERECO_VAZIO, formatarEndereco, type DadosPess
 import { ErroDeAcesso } from '@/dominio/erros';
 import {
   aplicarMovimentacao,
+  preparoAtivo,
   MENSAGEM_PREPARO_EM_USO,
   saldoPelasMovimentacoes,
   usosDoPreparo,
@@ -47,6 +49,19 @@ import {
   type PreparoComCusto,
 } from '@/dominio/estoque';
 import { custoDoPreparo, ehReceitaNova, faltasDaReceita, validarReceita, type Cadastro, type FaltaDaReceita } from '@/dominio/fichas';
+import { listaComOEvento, planoParaGuardar, type DadosDoPlanoDeEvento, type PlanoDeEvento } from '@/dominio/evento';
+import {
+  chaveDaBaixaDaProducao,
+  custoMedio,
+  demandaDosPreparos,
+  ondeOPreparoEUsado,
+  origemDaProducaoDoPreparo,
+  planejarProducao,
+  precisaProduzir,
+  rendimentoDoPreparo,
+  resumoDoPreparo,
+  type DadosDaProducao,
+} from '@/dominio/preparos';
 import {
   aplicarPrecosDeBase,
   registrarItensDaPlanilha,
@@ -220,7 +235,10 @@ export interface Repositorios extends RepositoriosDaCozinha, RepositoriosDeEntre
     /** Desativa (`false`) ou reativa (`true`); o histórico e o saldo ficam como estão. Desativado não pede compra. */
     definirAtivo(id: string, ativo: boolean): Promise<Insumo>;
   };
-  /** Preparos prontos (estoque separado do dos insumos). `listar` traz o custo em uso de cada um. */
+  /**
+   * Preparos prontos: preparações intermediárias com saldo próprio e a receita delas (`dominio/preparos.ts`). `listar`
+   * traz o custo em uso, o rendimento, quem usa, a demanda dos pedidos e o que produzir.
+   */
   preparos: {
     listar(): Promise<PreparoComCusto[]>;
     salvar(dados: DadosDoPreparo): Promise<Preparo>;
@@ -228,6 +246,22 @@ export interface Repositorios extends RepositoriosDaCozinha, RepositoriosDeEntre
     excluir(id: string): Promise<void>;
     /** Desativa (`false`) ou reativa (`true`) o preparo; o histórico e o saldo ficam como estão. */
     definirAtivo(id: string, ativo: boolean): Promise<Preparo>;
+    /**
+     * "Produzir" (16/10/2026): baixa os insumos (e preparos) da receita feita `vezes` vezes e põe no saldo a quantidade
+     * que de fato saiu, com o custo real de 1 unidade (custo baixado ÷ produzido). Tudo é conferido antes (com falta,
+     * recusa sem mudar nada); repetir a mesma `chaveDaOperacao` não baixa nem produz de novo (`repetida`).
+     */
+    produzir(dados: DadosDaProducao): Promise<{ producao: Movimentacao; baixas: Movimentacao[]; custoUnitario: number; repetida: boolean }>;
+  };
+  /**
+   * Planejar Evento (16/10/2026): os planos guardados (nome, data, convidados, produtos), para reabrir. Planejar nunca
+   * mexe no estoque. `gerarListaDeCompras` põe na lista o que o plano manda comprar, pela origem do evento, sem duplicar.
+   */
+  planosDeEvento: {
+    listar(): Promise<PlanoDeEvento[]>;
+    salvar(dados: DadosDoPlanoDeEvento): Promise<PlanoDeEvento>;
+    excluir(id: string): Promise<void>;
+    gerarListaDeCompras(id: string, linhas: { nome: string; unidade: string; quantidade: number }[]): Promise<PlanoDeEvento>;
   };
   /**
    * Movimentações do estoque: a única forma de mudar um saldo. `lancar` repetido com a mesma `chaveDaOperacao` não
@@ -373,6 +407,12 @@ export const CHAVE_DO_LOGO_DO_BUFFET = 'encomendas:logo-do-buffet';
 /** Uma receita nova, ainda sem id (o servidor cria). */
 export type NovaReceita = Pick<Receita, 'titulo' | 'categoria' | 'descricao' | 'rendimento'> & { componentes: NonNullable<Receita['componentes']> };
 
+/**
+ * Os planos de evento. Nos dados em tabelas (fase B2), uma chave que não está em `COLECOES` (`server/tabelas.ts`) fica
+ * inteira em `configuracoes`, sem migração; passar para uma tabela própria pede uma migração no Supabase.
+ */
+export const CHAVE_DOS_PLANOS_DE_EVENTO = 'encomendas:planos-de-evento';
+
 /** Chave dos produtos no navegador: a loja escuta mudanças nela feitas em outra aba (o ADM esgotou um produto, por exemplo). */
 export const CHAVE_DOS_PRODUTOS = 'encomendas:produtos';
 /** As contas dos clientes (o servidor confere se um e-mail já tem conta antes de criar uma pelo Google). */
@@ -401,6 +441,8 @@ const CHAVES = {
   faltas: 'encomendas:producao-faltas',
   /** Marca de que as descrições curtas da semente já entraram nos produtos (uma vez só). */
   descricoesSemeadas: 'encomendas:descricoes-semeadas',
+  /** Os planos de evento (Planejar Evento, 16/10/2026). */
+  planosDeEvento: CHAVE_DOS_PLANOS_DE_EVENTO,
 };
 /** A imagem de cada embalagem fica numa chave própria, para não encher a lista de embalagens. */
 const chaveDaImagemDaEmbalagem = (id: string) => `encomendas:embalagem-imagem:${id}`;
@@ -511,6 +553,7 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
     return aplicarPrecosAntigos(insumosDasReceitas(receitas()), ler<TabelaDePrecos>(CHAVES.precos, () => ({})));
   };
   const preparos = () => ler<Preparo[]>(CHAVES.preparos, () => []);
+  const planosDeEvento = () => ler<PlanoDeEvento[]>(CHAVES.planosDeEvento, () => []);
   const movimentacoes = () => ler<Movimentacao[]>(CHAVES.movimentacoes, () => []);
   const cadastro = (): Cadastro => ({ insumos: insumos(), preparos: preparos(), receitas: receitas() });
   const insumosExcluidos = () => ler<string[]>(CHAVES.insumosExcluidos, () => []);
@@ -580,7 +623,11 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
     const lista: (Insumo | Preparo)[] = doInsumo ? insumos() : preparos();
     const alvo = lista.find((x) => x.id === nova?.alvoId);
     if (!alvo) throw new ErroDeAcesso(doInsumo ? 'Insumo não encontrado.' : 'Preparo pronto não encontrado.');
-    const custoUnitario = doInsumo ? precoPorUnidade(alvo as Insumo) : custoDoPreparo(alvo as Preparo, cadastro()).custoUnitario;
+    // o custo do que está guardado; numa produção sem custo informado (a da cozinha), o retrato é o da receita de agora
+    // (não o médio guardado, senão o custo nunca acompanharia o preço dos insumos)
+    const custoGuardado = doInsumo ? precoPorUnidade(alvo as Insumo) : custoDoPreparo(alvo as Preparo, cadastro()).custoUnitario;
+    const producaoDePreparo = !doInsumo && nova?.tipo === 'producao';
+    const custoUnitario = producaoDePreparo ? custoDoPreparo({ ...(alvo as Preparo), custoReal: undefined }, cadastro()).custoUnitario : custoGuardado;
     const { movimentacao, saldo, repetida } = aplicarMovimentacao({ saldo: alvo.saldo, unidade: alvo.unidade }, todas, nova, {
       id: globalThis.crypto.randomUUID(),
       data: new Date().toISOString(),
@@ -588,6 +635,11 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
     });
     if (repetida) return movimentacao;
     const atualizado = { ...alvo, saldo, ultimaMovimentacaoEm: movimentacao.data };
+    // a produção de um preparo refaz o custo real do que fica guardado (média ponderada com o que já havia)
+    if (producaoDePreparo && movimentacao.quantidade > 0) {
+      const produzido = converter(movimentacao.quantidade, movimentacao.unidade, alvo.unidade);
+      (atualizado as Preparo).custoReal = custoMedio(alvo.saldo, custoGuardado, produzido, movimentacao.custoUnitario);
+    }
     gravar(CHAVES.movimentacoes, [...todas, movimentacao]);
     gravar(doInsumo ? CHAVES.insumos : CHAVES.preparos, guardar(lista, atualizado));
     if (doInsumo) gravarLista(verificarInsumoNaLista(listaDeCompras(), atualizado as Insumo));
@@ -779,10 +831,67 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
       listar: async () => {
         const c = cadastro();
         const todas = movimentacoes();
-        return c.preparos.map((p) => {
-          const { custoUnitario, calculado } = custoDoPreparo(p, c);
-          return { ...p, custoAtual: custoUnitario, custoCalculado: calculado, usos: usosDoPreparo(p, c.receitas, todas) };
+        const todosOsProdutos = produtos();
+        const demanda = demandaDosPreparos(pedidosSemArquivo(), todosOsProdutos, c, ler<TarefaDeProducao[]>(CHAVES_DA_COZINHA.tarefas, () => []));
+        return c.preparos.map((p): PreparoComCusto => {
+          const { custoUnitario, calculado, origem } = custoDoPreparo(p, c);
+          const daDemanda = demanda[p.id] ?? 0;
+          const { aProduzir, motivos } = preparoAtivo(p) ? precisaProduzir(p, daDemanda) : { aProduzir: 0, motivos: [] };
+          return {
+            ...p,
+            custoAtual: custoUnitario,
+            custoCalculado: calculado,
+            origemDoCusto: origem,
+            usos: usosDoPreparo(p, c.receitas, todas),
+            rendimento: rendimentoDoPreparo(p, c.receitas),
+            usadoEm: ondeOPreparoEUsado(p, c.receitas, todosOsProdutos),
+            demanda: daDemanda,
+            aProduzir,
+            motivosParaProduzir: motivos,
+            resumo: resumoDoPreparo(p, todas),
+          };
         });
+      },
+      produzir: async (dados) => {
+        const chave = (dados?.chaveDaOperacao ?? '').trim();
+        if (!chave) throw new ErroDeAcesso('A produção precisa da chave da operação.');
+        // repetição (dois cliques, tentar de novo depois de uma falha): a produção já lançada volta como está
+        const ja = movimentacoes().find((m) => m.chaveDaOperacao === chave);
+        if (ja) {
+          const baixas = movimentacoes().filter((m) => m.chaveDaOperacao.startsWith(`${chave}|baixa|`));
+          return { producao: ja, baixas, custoUnitario: ja.custoUnitario, repetida: true };
+        }
+        // tudo conferido antes (falta, unidade, receita sem rendimento): uma recusa não muda nada
+        const plano = planejarProducao(dados, cadastro());
+        const origem = origemDaProducaoDoPreparo(plano.preparo.id);
+        const responsavel = dados.responsavel;
+        const observacao = `Produção de ${plano.preparo.nome}${plano.vezes ? ` (receita feita ${String(plano.vezes).replace('.', ',')} ${plano.vezes === 1 ? 'vez' : 'vezes'})` : ' (sem receita: nenhum insumo baixado)'}.`;
+        const baixas = plano.baixas.map((b) =>
+          lancar({
+            alvo: b.tipo,
+            alvoId: b.id!,
+            tipo: 'consumo',
+            quantidade: b.quantidade,
+            unidade: b.unidade as Unidade,
+            origem,
+            chaveDaOperacao: chaveDaBaixaDaProducao(chave, b.tipo, b.id!),
+            responsavel,
+            observacao,
+          }),
+        );
+        const producao = lancar({
+          alvo: 'preparo',
+          alvoId: plano.preparo.id,
+          tipo: 'producao',
+          quantidade: plano.produzido,
+          unidade: plano.preparo.unidade,
+          origem,
+          chaveDaOperacao: chave,
+          responsavel,
+          ...(plano.custoUnitario !== null ? { custoUnitario: plano.custoUnitario } : {}),
+          observacao: [observacao, dados.observacao?.trim()].filter(Boolean).join(' '),
+        });
+        return { producao, baixas, custoUnitario: producao.custoUnitario, repetida: false };
       },
       excluir: async (id) => {
         const todos = preparos();
@@ -821,6 +930,9 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
           custoUnitario: dados.custoUnitario ?? atual?.custoUnitario ?? 0,
           ...(validade ? { validade } : {}),
           ...(armazenamento ? { armazenamento } : {}),
+          ...(dados.estoqueMinimo !== undefined ? { estoqueMinimo: dados.estoqueMinimo } : {}),
+          // o custo real das produções fica (convertido para a unidade nova, na mesma medida)
+          ...(atual?.custoReal !== undefined && mesma ? { custoReal: atual.custoReal / converter(1, atual.unidade, dados.unidade) } : {}),
           saldo: atual && mesma ? converter(atual.saldo, atual.unidade, dados.unidade) : 0,
           ...(atual?.ultimaMovimentacaoEm !== undefined ? { ultimaMovimentacaoEm: atual.ultimaMovimentacaoEm } : {}),
           // editar não reativa: o desativado continua desativado
@@ -842,6 +954,38 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
         return alvos
           .map(({ alvo, x }) => ({ alvo, alvoId: x.id, nome: x.nome, saldo: x.saldo, pelasMovimentacoes: saldoPelasMovimentacoes(todas, alvo, x.id, x.unidade) }))
           .filter((c) => Math.abs(c.saldo - c.pelasMovimentacoes) > 1e-6);
+      },
+    },
+    planosDeEvento: {
+      listar: async () => [...planosDeEvento()].sort((a, b) => b.atualizadoEm.localeCompare(a.atualizadoEm)),
+      salvar: async (dados) => {
+        const todos = planosDeEvento();
+        const existente = dados?.id === undefined ? undefined : todos.find((p) => p.id === dados.id);
+        if (dados?.id !== undefined && !existente) throw new ErroDeAcesso('Plano de evento não encontrado.');
+        const salvo = planoParaGuardar(dados, existente, { id: globalThis.crypto.randomUUID(), agora: new Date().toISOString() });
+        gravar(CHAVES.planosDeEvento, guardar(todos, salvo));
+        return salvo;
+      },
+      excluir: async (id) => {
+        const todos = planosDeEvento();
+        if (!todos.some((p) => p.id === id)) throw new ErroDeAcesso('Plano de evento não encontrado.');
+        gravar(CHAVES.planosDeEvento, todos.filter((p) => p.id !== id));
+        // o que ainda falta comprar só por causa dele sai da lista (o já comprado fica)
+        const origem = origemDoEvento(id);
+        gravarLista(listaComOEvento(listaDeCompras(), [], origem));
+      },
+      gerarListaDeCompras: async (id, linhas) => {
+        const todos = planosDeEvento();
+        const plano = todos.find((p) => p.id === id);
+        if (!plano) throw new ErroDeAcesso('Plano de evento não encontrado.');
+        if (!Array.isArray(linhas)) throw new ErroDeAcesso('Lista de compras inválida.');
+        for (const l of linhas)
+          if (!(l && typeof l.nome === 'string' && l.nome.trim() && typeof l.unidade === 'string' && l.unidade.trim() && typeof l.quantidade === 'number' && Number.isFinite(l.quantidade) && l.quantidade >= 0))
+            throw new ErroDeAcesso('Cada item precisa de nome, unidade e quantidade (zero ou mais).');
+        gravarLista(listaComOEvento(listaDeCompras(), linhas, origemDoEvento(id)));
+        const marcado = { ...plano, listaGeradaEm: new Date().toISOString() };
+        gravar(CHAVES.planosDeEvento, guardar(todos, marcado));
+        return marcado;
       },
     },
     pedidos: {

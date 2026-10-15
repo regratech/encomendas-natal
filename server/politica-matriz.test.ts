@@ -31,7 +31,8 @@ const LIBERADOS: Record<Papel, string[]> = {
   anonimo: PUBLICOS,
   cliente: [...PUBLICOS, 'pedidos.daConta', 'pedidos.criar', 'pedidos.salvar', 'contas.obter', 'contas.salvar'],
   entregador: [...PUBLICOS, 'entregador.painel', 'entregador.marcarComoEntregue'],
-  cozinha: [...PUBLICOS, 'tarefas.comandas', 'tarefas.comecarEtapa', 'tarefas.concluirEtapa', 'tarefas.cancelar', 'tarefas.concluirComanda'],
+  // o responsável da etapa (15/10/2026): atribuir a etapa e ler a Equipe da Cozinha (só as pessoas ativas, só nome e função)
+  cozinha: [...PUBLICOS, 'tarefas.comandas', 'tarefas.comecarEtapa', 'tarefas.concluirEtapa', 'tarefas.cancelar', 'tarefas.concluirComanda', 'tarefas.atribuirEtapa', 'equipeDaCozinha.listar'],
 };
 
 const membro = (perfil: 'entregador' | 'cozinha'): ContaDaEquipe => ({ id: 'm', nome: 'M', contato: '', login: 'm@ex.com', perfil, ativo: true, criadoEm: '' });

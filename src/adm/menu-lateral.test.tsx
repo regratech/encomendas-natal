@@ -51,7 +51,7 @@ describe('ADM: menu lateral', () => {
     expect(menu().queryByRole('link', { name: 'Produtos' })).toBeNull();
   });
 
-  it('Produção é um grupo com Ordem de Produção, Lista de Compras e Cozinha: cada item abre a sua página, sem abas repetidas dentro dela', async () => {
+  it('Produção é um grupo com Ordem de Produção, Lista de Compras, Cozinha e Planejar Evento: cada item abre a sua página, sem abas repetidas dentro dela', async () => {
     const u = userEvent.setup();
     renderizarApp('/adm/pedidos');
     await entrarNoAdm(u);
@@ -62,16 +62,19 @@ describe('ADM: menu lateral', () => {
       ['Ordem de Produção', '/adm/producao'],
       ['Lista de Compras', '/adm/compras'],
       ['Cozinha', '/adm/cozinha'],
+      ['Planejar Evento', '/adm/producao/evento'],
     ]);
     for (const [item, titulo] of [
       ['Ordem de Produção', 'Ordem de Produção'],
       ['Lista de Compras', 'Lista de Compras'],
       ['Cozinha', 'Cozinha'],
+      ['Planejar Evento', 'Planejar Evento'],
     ]) {
       await u.click(producao().getByRole('link', { name: item }));
       expect(await screen.findByRole('heading', { name: titulo, level: 1 })).toBeInTheDocument();
-      // o item da página aberta fica destacado e o grupo continua aberto; as abas de antes saíram da página
+      // o item da página aberta fica destacado (só ele) e o grupo continua aberto; as abas de antes saíram da página
       expect(producao().getByRole('link', { name: item })).toHaveAttribute('aria-current', 'page');
+      expect(producao().getAllByRole('link').filter((l) => l.getAttribute('aria-current') === 'page')).toHaveLength(1);
       expect(menu().getByRole('button', { name: 'Produção' })).toHaveAttribute('aria-expanded', 'true');
       expect(screen.queryByRole('navigation', { name: 'Produção' })).toBeNull();
     }

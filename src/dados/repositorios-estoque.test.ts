@@ -128,7 +128,7 @@ describe('estoque por movimentações', () => {
     const { id } = await r.insumos.salvar(acucar);
     const compra = await r.estoque.lancar({ alvo: 'insumo', alvoId: id, tipo: 'compra', quantidade: 2, unidade: 'kg', chaveDaOperacao: op(), origem: 'nota 123' });
     expect(compra).toMatchObject({ quantidade: 2, unidade: 'kg', saldoDepois: 2000, unidadeDoSaldo: 'g', custoUnitario: 0.02, origem: 'nota 123' });
-    await r.estoque.lancar({ alvo: 'insumo', alvoId: id, tipo: 'perda', quantidade: 100, responsavel: 'Ana', chaveDaOperacao: op() });
+    await r.estoque.lancar({ alvo: 'insumo', alvoId: id, tipo: 'perda', quantidade: 100, responsavel: 'Ana', motivo: 'Descarte', chaveDaOperacao: op() });
     const outro = criarRepositoriosLocais(m);
     expect((await outro.insumos.listar()).find((i) => i.id === id)).toMatchObject({ saldo: 1900 });
     const historico = await outro.estoque.movimentacoes({ alvo: 'insumo', alvoId: id });
@@ -180,7 +180,7 @@ describe('preparos prontos (estoque separado)', () => {
     expect(producao).toMatchObject({ alvo: 'preparo', quantidade: 1, saldoDepois: 1000, custoUnitario: 0.03 });
     await r.estoque.lancar({ alvo: 'preparo', alvoId: massa.id, tipo: 'consumo', quantidade: 400, chaveDaOperacao: op() });
     await expect(r.estoque.lancar({ alvo: 'preparo', alvoId: massa.id, tipo: 'consumo', quantidade: 601, chaveDaOperacao: op() })).rejects.toThrow('Saldo insuficiente');
-    expect(await r.preparos.listar()).toEqual([expect.objectContaining({ id: massa.id, saldo: 600, custoAtual: 0.03, custoCalculado: false })]);
+    expect(await r.preparos.listar()).toEqual([expect.objectContaining({ id: massa.id, saldo: 600, custoAtual: 0.03, custoCalculado: true, origemDoCusto: 'producao' })]);
     // não mexe no estoque dos insumos
     expect(await r.estoque.movimentacoes({ alvo: 'insumo' })).toEqual([]);
   });
@@ -348,7 +348,7 @@ describe('lista de compras com o estoque', () => {
     const saldo = async () => (await r.insumos.listar()).find((i) => i.id === id)!.saldo;
     await r.compras.comprar('acucar cristal');
     await r.compras.registrarEntrada('acucar cristal', { quantidade: 400 }); // saldo 400: o alerta recomeça
-    await r.estoque.lancar({ alvo: 'insumo', alvoId: id, tipo: 'ajuste', sentido: 'entrada', quantidade: 600, responsavel: 'Ana', chaveDaOperacao: op() }); // saldo 1000
+    await r.estoque.lancar({ alvo: 'insumo', alvoId: id, tipo: 'ajuste', sentido: 'entrada', quantidade: 600, responsavel: 'Ana', motivo: 'Contagem', chaveDaOperacao: op() }); // saldo 1000
     expect(await r.compras.listar()).toEqual([]); // sem alerta, o item sai da lista
     await r.estoque.lancar({ alvo: 'insumo', alvoId: id, tipo: 'consumo', quantidade: 900, chaveDaOperacao: op() }); // saldo 100: alerta de novo
     await r.compras.comprar('acucar cristal');

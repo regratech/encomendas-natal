@@ -85,7 +85,7 @@ describe('ficha técnica da receita nova', () => {
 
 describe('custo do preparo pronto', () => {
   it('sem receita, vale o custo registrado', () => {
-    expect(custoDoPreparo(massa, cadastro)).toEqual({ custoUnitario: 0.03, calculado: false });
+    expect(custoDoPreparo(massa, cadastro)).toEqual({ custoUnitario: 0.03, calculado: false, origem: 'registrado' });
   });
   it('com receita nova, é o custo por rendimento, na unidade do preparo', () => {
     const recheio: Receita = { id: 'recheio', titulo: 'Recheio', categoria: '', blocos: [], componentes: [{ tipo: 'insumo', id: 'leite', quantidade: 1, unidade: 'L' }], rendimento: { quantidade: 2, unidade: 'kg' } };
@@ -95,7 +95,7 @@ describe('custo do preparo pronto', () => {
     expect(custo.calculado).toBe(true);
     expect(custo.custoUnitario).toBeCloseTo(0.003, 12); // R$ 6 ÷ 2000 g
     // rendimento em outra grandeza: não dá para calcular, fica o registrado
-    expect(custoDoPreparo({ ...pronto, unidade: 'und' }, c)).toEqual({ custoUnitario: 9, calculado: false });
+    expect(custoDoPreparo({ ...pronto, unidade: 'und' }, c)).toEqual({ custoUnitario: 9, calculado: false, origem: 'registrado' });
   });
   it('com receita da planilha, é o custo por kg do preparo indicado', () => {
     const receita = RECEITAS.find((r) => r.id === 'torta-de-limao-e-merengue')!;
@@ -111,7 +111,7 @@ describe('custo do preparo pronto', () => {
     const pCiclo: Preparo = { id: 'p-ciclo', nome: 'Em ciclo', unidade: 'g', receitaId: 'ciclo', custoUnitario: 1, saldo: 0 };
     const c: Cadastro = { insumos: [], preparos: [pCiclo], receitas: [emCiclo] };
     expect(validarReceita(emCiclo, c)).toContain('A receita não pode usar o preparo pronto que ela mesma produz.');
-    expect(custoDoPreparo(pCiclo, c)).toEqual({ custoUnitario: 1, calculado: false });
+    expect(custoDoPreparo(pCiclo, c)).toEqual({ custoUnitario: 1, calculado: false, origem: 'registrado' });
   });
 });
 

@@ -1,21 +1,20 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ChevronRight, Plus } from 'lucide-react';
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
-import { Campo } from '@/componentes/campo';
 import { Button } from '@/componentes/ui/button';
 import { Seletor } from '@/componentes/ui/seletor';
 import { useEmbalagens, useProdutos } from '@/dados/consultas';
 import { useRepositorios } from '@/dados/contexto';
-import { arredondar, formatarReais, numeroBR } from '@/dominio/dinheiro';
-import { precoDeVenda, simulacao } from '@/dominio/precificacao';
+import { arredondar, formatarReais } from '@/dominio/dinheiro';
+import { precoDeVenda } from '@/dominio/precificacao';
 import {
   CATEGORIAS,
   comDisponibilidade,
   disponibilidadeDe,
   DISPONIBILIDADES,
   estaAVenda,
-  modoDePrecoDe,
   temPrecoDeVenda,
   type Disponibilidade,
   type Embalagem,
@@ -47,9 +46,6 @@ export function Produtos() {
   const embalagens = useEmbalagens();
   const [aberto, setAberto] = useState<string | null>(null);
   const [novo, setNovo] = useState(false);
-  // PAX (pessoas): só visualização; vazio = desligado.
-  const [pax, setPax] = useState('');
-  const pessoas = Number(pax) > 0 ? Number(pax) : null;
   const pronto = !!produtos.data && !!embalagens.data;
   const erro = produtos.isError || embalagens.isError;
   const secoes = CATEGORIAS.map((categoria) => ({ categoria, itens: (pronto ? produtos.data! : []).filter((p) => p.categoria === categoria) })).filter((s) => s.itens.length > 0);
@@ -69,13 +65,18 @@ export function Produtos() {
         }
       />
       {pronto ? null : erro ? <Alerta>Não Foi Possível Carregar os Produtos.</Alerta> : <Carregando />}
+      {/* o campo PAX daqui só multiplicava 1 unidade por pessoa: as contas de um evento ficam em Planejar Evento (16/10/2026) */}
       {pronto && (
-        <div className="mb-6 w-40">
-          <Campo rotulo="PAX (Pessoas)" inputMode="numeric" placeholder="Ex.: 30" value={pax} onChange={(e) => setPax(e.target.value.replace(/\D/g, '').slice(0, 5))} />
-        </div>
+        <p className="mb-6 text-[13.5px] text-muted-foreground">
+          Quantidades para um Evento (Convidados, Consumo por Pessoa e Compras):{' '}
+          <Link to="/adm/producao/evento" className="font-semibold text-primary-forte underline-offset-4 hover:underline">
+            Planejar Evento
+          </Link>
+          .
+        </p>
       )}
       {secoes.map((s) => (
-        <ListaDaCategoria key={s.categoria} categoria={s.categoria} produtos={s.itens} embalagens={embalagens.data!} pessoas={pessoas} aoAbrir={setAberto} />
+        <ListaDaCategoria key={s.categoria} categoria={s.categoria} produtos={s.itens} embalagens={embalagens.data!} aoAbrir={setAberto} />
       ))}
       {produtoAberto && <JanelaDoProduto key={produtoAberto.id} produto={produtoAberto} embalagens={embalagens.data!} aoFechar={() => setAberto(null)} />}
       {novo && pronto && <JanelaDoProdutoNovo embalagens={embalagens.data!} aoFechar={() => setNovo(false)} />}
@@ -87,13 +88,11 @@ function ListaDaCategoria({
   categoria,
   produtos,
   embalagens,
-  pessoas,
   aoAbrir,
 }: {
   categoria: string;
   produtos: Produto[];
   embalagens: Embalagem[];
-  pessoas: number | null;
   aoAbrir(id: string): void;
 }) {
   const mudar = useMudarDisponibilidade();
@@ -104,8 +103,6 @@ function ListaDaCategoria({
         {produtos.map((p) => {
           const embalagem = embalagens.find((e) => e.id === p.embalagemId);
           const preco = precoDeVenda(p, embalagem);
-          // A conta "para N pessoas" é a da planilha: só para os produtos da planilha no Preço Calculado.
-          const conta = pessoas && !p.criadoNoAdm && modoDePrecoDe(p) === 'calculado' ? simulacao(p, embalagem, pessoas) : null;
           const aVenda = estaAVenda(p);
           return (
             <li key={p.id} className="flex flex-wrap items-stretch border-t border-border/60 first:border-t-0 sm:flex-nowrap">
@@ -119,14 +116,6 @@ function ListaDaCategoria({
                   <span className="text-muted-foreground">
                     {preco === null ? <span className="font-semibold">Sem Preço de Venda</span> : <b className="font-semibold text-foreground">{formatarReais(arredondar(preco))}</b>}
                   </span>
-                  {conta && (
-                    <>
-                      <span className="text-muted-foreground">
-                        Para {pessoas} Pessoas: <b className="font-semibold text-primary-forte">{formatarReais(conta.precoDeVenda)}</b>
-                      </span>
-                      <span className="text-fraca">≈ {numeroBR(conta.quantidade, 1)} {conta.quantidade === 1 ? 'Unidade' : 'Unidades'}</span>
-                    </>
-                  )}
                 </span>
                 <ChevronRight className="h-4 w-4 shrink-0 text-fraca" aria-hidden />
               </button>
