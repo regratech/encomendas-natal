@@ -111,6 +111,19 @@ describe('ADM: receitas novas (insumos e preparos prontos)', () => {
     expect(screen.queryByRole('link', { name: /Torta de limão com merengue tostado/ })).toBeNull();
   });
 
+  it('o insumo desativado não é oferecido na busca de ingredientes', async () => {
+    const u = userEvent.setup();
+    const repos = criarRepositoriosLocais(localStorage);
+    const { leite } = await cadastro(repos);
+    await repos.insumos.definirAtivo(leite.id, false);
+    renderizarApp('/adm/receitas', { repositorios: repos });
+    await entrarNoAdm(u);
+    await u.click(await screen.findByRole('link', { name: 'Nova Receita' }));
+    await u.type(await screen.findByRole('searchbox', { name: 'Buscar Insumo ou Preparo Pronto' }), 'do teste');
+    expect(await screen.findByRole('button', { name: 'Adicionar Chocolate do teste' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Adicionar Leite do teste' })).toBeNull();
+  });
+
   it('salvar sem preencher mostra as mensagens da regra e não grava nada', async () => {
     const u = userEvent.setup();
     const repos = criarRepositoriosLocais(localStorage);

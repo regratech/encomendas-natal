@@ -1,99 +1,117 @@
-import { ChevronDown, ChevronLeft, ChevronRight, Info, PanelLeftClose, PanelLeftOpen, Plus, Search } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { AlertTriangle, ChevronLeft, ChevronRight, Info, Plus, Search, X } from 'lucide-react';
+import { useId, useMemo, useState } from 'react';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { Input } from '@/componentes/ui/input';
 import { Seletor } from '@/componentes/ui/seletor';
 import { useInsumos } from '@/dados/consultas-estoque';
 import { numeroBR } from '@/dominio/dinheiro';
-import type { TipoDeMovimentacao } from '@/dominio/estoque';
 import {
+  buscarInsumos,
   chaveDaCategoria,
+  dataDaReferencia,
+  grupoPrincipal,
   gruposDeInsumos,
+  gruposPrincipais,
+  insumoAtivo,
   precoPorUnidade,
+  referenciaAntiga,
   situacaoDoEstoque,
   situacaoDoPreco,
+  type GrupoPrincipal,
   type Insumo,
   type SituacaoDoEstoque,
   type SituacaoDoPreco,
 } from '@/dominio/insumos';
 import { cn } from '@/lib/utils';
-import { AvisoDeSucesso, JanelaDeMovimentacao, semAcento } from './estoque-comum';
-import { DetalheDoInsumo, JanelaDoNovoInsumo, reais, ROTULO_DO_PRECO, rotuloDaCategoria } from './formulario-insumo';
+import { AvisoDeSucesso } from './estoque-comum';
+import { dataBR, JanelaDoNovoInsumo, reais, ROTULO_DO_PRECO, rotuloDaCategoria } from './formulario-insumo';
+import { JanelaDoInsumo } from './janela-do-insumo';
 
 /** Quantos itens a lista desenha de cada vez: com quase dois mil insumos, a tela nunca monta todos. */
 export const ITENS_POR_PAGINA = 50;
 /** O aviso fixo da tela: o sistema só traz uma base de preços. */
 export const AVISO_DOS_PRECOS = 'Os Preços São uma Base. Ajuste o Valor de Cada Insumo Conforme a Sua Região.';
+/** O aviso de quando a referência passou de 30 dias (texto da dona). */
+export const AVISO_DA_REFERENCIA_ANTIGA = 'Referência com mais de 30 Dias. Confira os Valores da Sua Região.';
 
 const SITUACOES: readonly SituacaoDoEstoque[] = ['Normal', 'Baixo', 'Zerado'];
 const PRECOS: readonly SituacaoDoPreco[] = ['sem', 'base', 'ajustado'];
 
-type Lancamento = { id: string; tipo: TipoDeMovimentacao };
-
 /**
  * `/adm/insumos`: o cadastro de insumos numa lista limpa, uma linha por item com só a Descrição e o Preço De Compra
- * (o ponto pequeno marca o Preço De Base). Clicar no item abre, ali mesmo, a ficha inteira da tabela da dona (Código,
- * Unidade, Preço De Compra, Fator De Correção, Rendimento e Custo Líquido) e o Estoque (saldo, Entrada, Perda, Ajuste,
- * o aviso de quando estiver acabando e o histórico); um item aberto de cada vez. A busca e os filtros ficam numa barra
- * só; as categorias, com a contagem, numa lista ao lado no computador largo (dá para recolher) e numa lista de escolha
- * nas telas menores. A lista vem em páginas.
+ * (o ponto pequeno marca o Preço De Referência). Clicar no item abre a janela própria dele (`JanelaDoInsumo`).
+ *
+ * No alto, o cartão do aviso dos preços, com a data da referência. A navegação é em dois níveis: os grupos principais
+ * (Hortifruti, Carnes e Peixes…) numa faixa de botões com a contagem, que cabe numa linha no computador e corre de lado
+ * no celular, e a categoria exata num campo com busca (as sugestões são as categorias do grupo escolhido). Os
+ * desativados ficam de fora até ligar "Mostrar Inativos". A lista vem em páginas.
  */
-export function Insumos() {
+export function Insumos({ hoje = new Date() }: { hoje?: Date } = {}) {
   const lista = useInsumos();
+  const id = useId();
   const [busca, setBusca] = useState('');
-  const [categoria, setCategoria] = useState<string | null>(null);
+  const [grupo, setGrupo] = useState<GrupoPrincipal | null>(null);
+  const [textoDaCategoria, setTextoDaCategoria] = useState('');
   const [subcategoria, setSubcategoria] = useState('');
   const [preco, setPreco] = useState<SituacaoDoPreco | ''>('');
   const [situacao, setSituacao] = useState<SituacaoDoEstoque | ''>('');
+  const [inativos, setInativos] = useState(false);
   const [pagina, setPagina] = useState(1);
   const [novo, setNovo] = useState(false);
   const [aberto, setAberto] = useState<string | null>(null);
-  const [lancamento, setLancamento] = useState<Lancamento | null>(null);
-  const [lancado, setLancado] = useState<string | null>(null);
   const [aviso, setAviso] = useState('');
-  const [categoriasAbertas, setCategoriasAbertas] = useState(true);
 
-  const insumos = useMemo(() => lista.data ?? [], [lista.data]);
-  const grupos = useMemo(() => gruposDeInsumos(insumos), [insumos]);
+  const todos = useMemo(() => lista.data ?? [], [lista.data]);
+  const quantosInativos = useMemo(() => todos.filter((i) => !insumoAtivo(i)).length, [todos]);
+  const insumos = useMemo(() => (inativos ? todos : todos.filter(insumoAtivo)), [todos, inativos]);
+  const principais = useMemo(() => gruposPrincipais(insumos), [insumos]);
+  const categorias = useMemo(() => gruposDeInsumos(insumos).filter((g) => grupo === null || grupoPrincipal(g.nome) === grupo), [insumos, grupo]);
   const semPreco = useMemo(() => insumos.filter((i) => situacaoDoPreco(i) === 'sem').length, [insumos]);
-  const grupoAtual = categoria === null ? undefined : grupos.find((g) => g.chave === categoria);
-  const termo = semAcento(busca.trim());
+  const referencia = useMemo(() => dataDaReferencia(todos), [todos]);
+  const antiga = referenciaAntiga(referencia, hoje);
+
+  // a categoria exata vale quando o texto é o nome de uma delas (maiúsculas e acentos não contam)
+  const categoriaAtual = textoDaCategoria.trim() ? categorias.find((g) => chaveDaCategoria(g.nome) === chaveDaCategoria(textoDaCategoria)) : undefined;
+  const categoriaInvalida = textoDaCategoria.trim() !== '' && !categoriaAtual;
   const visiveis = useMemo(
     () =>
-      insumos
-        .filter(
-          (i) =>
-            (!termo || semAcento(`${i.nome} ${i.codigo ?? ''}`).includes(termo)) &&
-            (categoria === null || chaveDaCategoria(i.categoria) === categoria) &&
-            (!subcategoria || chaveDaCategoria(i.subcategoria) === subcategoria) &&
-            (!preco || situacaoDoPreco(i) === preco) &&
-            (!situacao || situacaoDoEstoque(i) === situacao),
-        )
-        .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')),
-    [insumos, termo, categoria, subcategoria, preco, situacao],
+      buscarInsumos(insumos, busca).filter(
+        (i) =>
+          (grupo === null || grupoPrincipal(i.categoria) === grupo) &&
+          (!categoriaAtual || chaveDaCategoria(i.categoria) === categoriaAtual.chave) &&
+          (!subcategoria || chaveDaCategoria(i.subcategoria) === subcategoria) &&
+          (!preco || situacaoDoPreco(i) === preco) &&
+          (!situacao || situacaoDoEstoque(i) === situacao),
+      ),
+    [insumos, busca, grupo, categoriaAtual, subcategoria, preco, situacao],
   );
   const paginas = Math.max(1, Math.ceil(visiveis.length / ITENS_POR_PAGINA));
   const atual = Math.min(pagina, paginas);
   const daPagina = visiveis.slice((atual - 1) * ITENS_POR_PAGINA, atual * ITENS_POR_PAGINA);
-  const doLancamento = lancamento ? insumos.find((i) => i.id === lancamento.id) : undefined;
-  const comFiltro = !!termo || categoria !== null || !!preco || !!situacao;
+  const doAberto = aberto ? todos.find((i) => i.id === aberto) : undefined;
+  const comFiltro = !!busca.trim() || grupo !== null || !!categoriaAtual || !!preco || !!situacao;
 
   /** Qualquer filtro novo volta à primeira página. */
   function filtrar(mudar: () => void) {
     mudar();
     setPagina(1);
   }
-  function escolherCategoria(chave: string | null) {
+  function escolherGrupo(g: GrupoPrincipal | null) {
     filtrar(() => {
-      setCategoria(chave);
+      setGrupo(g);
+      setTextoDaCategoria('');
       setSubcategoria('');
     });
   }
-  function alternar(id: string) {
-    setAviso('');
-    setLancado(null);
-    setAberto((a) => (a === id ? null : id));
+  function escreverCategoria(texto: string) {
+    filtrar(() => {
+      setTextoDaCategoria(texto);
+      setSubcategoria('');
+      // escolher uma categoria de outro grupo (com "Todos" marcado) já marca o grupo dela
+      const achada = gruposDeInsumos(insumos).find((g) => chaveDaCategoria(g.nome) === chaveDaCategoria(texto));
+      if (achada && grupo !== null && grupoPrincipal(achada.nome) !== grupo) setGrupo(grupoPrincipal(achada.nome));
+    });
   }
 
   return (
@@ -112,21 +130,29 @@ export function Insumos() {
           </Button>
         }
       />
-      <p role="note" className="mb-3 flex items-center gap-2 text-[12.5px] leading-snug text-muted-foreground">
-        <Info className="h-3.5 w-3.5 shrink-0 text-primary-forte" aria-hidden />
-        <span>{AVISO_DOS_PRECOS}</span>
-      </p>
+      <AvisoDosPrecos referencia={referencia} antiga={antiga} />
       {aviso && <AvisoDeSucesso>{aviso}</AvisoDeSucesso>}
       {lista.isError && <Alerta>Não Foi Possível Carregar os Insumos.</Alerta>}
       {lista.isLoading && <Carregando />}
       {lista.data && (
         <>
-          {/* a barra: busca e filtros alinhados numa linha só (presa no alto a partir do tablet) */}
-          <div
-            data-filtros
-            className="z-20 -mx-4 mb-2 grid grid-cols-2 gap-2 border-b border-border/60 bg-background/95 px-4 py-2.5 backdrop-blur sm:-mx-6 sm:px-6 md:sticky md:top-16 md:flex md:h-[3.75rem] md:items-center"
-          >
-            <div className="relative col-span-2 md:min-w-0 md:flex-1">
+          {/* os grupos principais: a navegação de primeiro nível, com a contagem */}
+          <nav aria-label="Grupos" className="-mx-4 mb-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:-mx-6 sm:px-6">
+            <ul className="flex w-max gap-1.5 lg:w-auto lg:flex-wrap">
+              <li>
+                <BotaoDoGrupo nome="Todos" quantidade={insumos.length} ativo={grupo === null} aoEscolher={() => escolherGrupo(null)} />
+              </li>
+              {principais.map((g) => (
+                <li key={g.nome}>
+                  <BotaoDoGrupo nome={g.nome} quantidade={g.quantidade} ativo={grupo === g.nome} aoEscolher={() => escolherGrupo(grupo === g.nome ? null : g.nome)} />
+                </li>
+              ))}
+            </ul>
+          </nav>
+
+          {/* a barra: busca, categoria exata e filtros */}
+          <div data-filtros className="mb-2 grid grid-cols-2 gap-2 md:flex md:flex-wrap md:items-center">
+            <div className="relative col-span-2 md:min-w-[14rem] md:flex-1">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fraca" aria-hidden />
               <Input
                 type="search"
@@ -137,22 +163,41 @@ export function Insumos() {
                 onChange={(e) => filtrar(() => setBusca(e.target.value))}
               />
             </div>
-            {/* nas telas menores, as categorias são uma lista de escolha (no computador largo, a lista ao lado) */}
-            <div className="col-span-2 xl:hidden md:w-[13rem] md:shrink-0">
-              <Seletor compacto aria-label="Categoria" value={categoria === null ? '' : `:${categoria}`} onChange={(e) => escolherCategoria(e.target.value === '' ? null : e.target.value.slice(1))}>
-                <option value="">Todas as Categorias ({numeroBR(insumos.length, 0)})</option>
-                {grupos.map((g) => (
-                  <option key={g.chave} value={`:${g.chave}`}>
-                    {rotuloDaCategoria(g.nome)} ({numeroBR(g.quantidade, 0)})
+            <div className="relative col-span-2 md:w-[14rem] md:shrink-0">
+              <Input
+                aria-label="Categoria"
+                list={`${id}-categorias`}
+                autoComplete="off"
+                placeholder={grupo ? `Categorias de ${grupo}` : 'Todas as Categorias'}
+                aria-invalid={categoriaInvalida || undefined}
+                className={cn('h-10 pr-9', categoriaAtual && 'border-primary/60 font-medium text-primary-forte')}
+                value={textoDaCategoria}
+                onChange={(e) => escreverCategoria(e.target.value)}
+              />
+              <datalist id={`${id}-categorias`}>
+                {categorias.map((g) => (
+                  <option key={g.chave} value={rotuloDaCategoria(g.nome)}>
+                    {numeroBR(g.quantidade, 0)} {g.quantidade === 1 ? 'Item' : 'Itens'}
                   </option>
                 ))}
-              </Seletor>
+              </datalist>
+              {textoDaCategoria && (
+                <button
+                  type="button"
+                  aria-label="Limpar Categoria"
+                  title="Limpar Categoria"
+                  onClick={() => escreverCategoria('')}
+                  className="absolute right-1.5 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-md text-fraca hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <X className="h-4 w-4" aria-hidden />
+                </button>
+              )}
             </div>
-            {grupoAtual && grupoAtual.subcategorias.length > 0 && (
+            {categoriaAtual && categoriaAtual.subcategorias.length > 0 && (
               <div className="col-span-2 md:w-[11rem] md:shrink-0">
                 <Seletor compacto aria-label="Subcategoria" value={subcategoria} onChange={(e) => filtrar(() => setSubcategoria(e.target.value))}>
                   <option value="">Todas as Subcategorias</option>
-                  {grupoAtual.subcategorias.map((s) => (
+                  {categoriaAtual.subcategorias.map((s) => (
                     <option key={s.chave} value={s.chave}>
                       {rotuloDaCategoria(s.nome)} ({s.quantidade})
                     </option>
@@ -160,7 +205,7 @@ export function Insumos() {
                 </Seletor>
               </div>
             )}
-            <div className="md:w-[9.5rem] md:shrink-0">
+            <div className="md:w-[10rem] md:shrink-0">
               <Seletor compacto aria-label="Preço" value={preco} onChange={(e) => filtrar(() => setPreco(e.target.value as SituacaoDoPreco | ''))}>
                 <option value="">Todos os Preços</option>
                 {PRECOS.map((p) => (
@@ -181,100 +226,78 @@ export function Insumos() {
               </Seletor>
             </div>
           </div>
+          {categoriaInvalida && <p className="mb-2 text-[12.5px] text-muted-foreground">Escolha uma Categoria da Lista.</p>}
 
-          <div className={cn('xl:grid xl:items-start xl:gap-5', categoriasAbertas ? 'xl:grid-cols-[13.5rem_minmax(0,1fr)]' : 'xl:grid-cols-[2.25rem_minmax(0,1fr)]')}>
-            {/* no computador largo: as categorias numa lista ao lado, com a contagem; dá para recolher */}
-            <aside className="hidden xl:sticky xl:top-[8.25rem] xl:block">
-              <div className={cn('mb-1.5 flex items-center', categoriasAbertas ? 'justify-between' : 'justify-center')}>
-                {categoriasAbertas && <p className="sobretitulo">Categorias</p>}
-                <button
-                  type="button"
-                  aria-expanded={categoriasAbertas}
-                  aria-controls="categorias-dos-insumos"
-                  aria-label={categoriasAbertas ? 'Recolher Categorias' : 'Mostrar Categorias'}
-                  title={categoriasAbertas ? 'Recolher Categorias' : 'Mostrar Categorias'}
-                  onClick={() => setCategoriasAbertas((a) => !a)}
-                  className="grid h-8 w-8 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  {categoriasAbertas ? <PanelLeftClose className="h-4 w-4" aria-hidden /> : <PanelLeftOpen className="h-4 w-4" aria-hidden />}
-                </button>
-              </div>
-              <nav id="categorias-dos-insumos" aria-label="Categorias" hidden={!categoriasAbertas} className="max-h-[calc(100dvh-11.5rem)] overflow-y-auto pr-1 [scrollbar-width:thin]">
-                <ul className="grid gap-px">
-                  <li>
-                    <Categoria nome="Todas" quantidade={insumos.length} ativa={categoria === null} aoEscolher={() => escolherCategoria(null)} />
-                  </li>
-                  {grupos.map((g) => (
-                    <li key={g.chave}>
-                      <Categoria nome={rotuloDaCategoria(g.nome)} quantidade={g.quantidade} ativa={categoria === g.chave} aoEscolher={() => escolherCategoria(g.chave)} />
-                    </li>
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+            <p aria-label="Contagem" className="numeros text-[12px] text-fraca">
+              {numeroBR(insumos.length, 0)} {insumos.length === 1 ? 'Item' : 'Itens'}, {numeroBR(semPreco, 0)} sem Preço
+              {comFiltro && `. Mostrando ${numeroBR(visiveis.length, 0)}`}
+            </p>
+            {quantosInativos > 0 && (
+              <label className="flex cursor-pointer items-center gap-2 text-[12.5px] text-muted-foreground">
+                <input
+                  type="checkbox"
+                  className="h-4 w-4 accent-primary"
+                  checked={inativos}
+                  onChange={(e) => filtrar(() => setInativos(e.target.checked))}
+                />
+                Mostrar Inativos ({numeroBR(quantosInativos, 0)})
+              </label>
+            )}
+          </div>
+          {!insumos.length ? (
+            <p className="cartao p-5 text-muted-foreground">Nenhum Insumo Cadastrado.</p>
+          ) : !visiveis.length ? (
+            <p className="py-10 text-center text-muted-foreground">Nenhum Insumo Encontrado.</p>
+          ) : (
+            <>
+              <div className="cartao overflow-hidden">
+                <div aria-hidden className="sobretitulo flex items-center justify-between gap-3 border-b border-border bg-card px-4 py-2 sm:px-5">
+                  <span>Descrição</span>
+                  <span>Preço de Compra</span>
+                </div>
+                <ul aria-label="Insumos">
+                  {daPagina.map((i) => (
+                    <ItemDaLista
+                      key={i.id}
+                      insumo={i}
+                      aberto={aberto === i.id}
+                      aoAbrir={() => {
+                        setAviso('');
+                        setAberto(i.id);
+                      }}
+                    />
                   ))}
                 </ul>
-              </nav>
-            </aside>
-
-            <div className="min-w-0">
-              <p aria-label="Contagem" className="numeros mb-2 text-[12px] text-fraca">
-                {numeroBR(insumos.length, 0)} {insumos.length === 1 ? 'Item' : 'Itens'}, {numeroBR(semPreco, 0)} sem Preço
-                {comFiltro && `. Mostrando ${numeroBR(visiveis.length, 0)}`}
-              </p>
-              {!insumos.length ? (
-                <p className="cartao p-5 text-muted-foreground">Nenhum Insumo Cadastrado.</p>
-              ) : !visiveis.length ? (
-                <p className="py-10 text-center text-muted-foreground">Nenhum Insumo Encontrado.</p>
-              ) : (
-                <>
-                  <div className="cartao overflow-hidden">
-                    <div aria-hidden className="sobretitulo flex items-center justify-between gap-3 border-b border-border bg-card px-4 py-2 sm:px-5">
-                      <span>Descrição</span>
-                      <span className="pr-7">Preço de Compra</span>
-                    </div>
-                    <ul aria-label="Insumos">
-                      {daPagina.map((i) => (
-                        <ItemDaLista
-                          key={i.id}
-                          insumo={i}
-                          aberto={aberto === i.id}
-                          aviso={lancado === i.id ? 'Movimentação Lançada.' : undefined}
-                          aoAlternar={() => alternar(i.id)}
-                          aoLancar={(tipo) => {
-                            setLancado(null);
-                            setLancamento({ id: i.id, tipo });
-                          }}
-                        />
-                      ))}
-                    </ul>
+              </div>
+              {paginas > 1 && (
+                <nav aria-label="Páginas" className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                  <p className="numeros text-[12.5px] text-muted-foreground">
+                    Mostrando {numeroBR((atual - 1) * ITENS_POR_PAGINA + 1, 0)} A {numeroBR((atual - 1) * ITENS_POR_PAGINA + daPagina.length, 0)} de {numeroBR(visiveis.length, 0)}
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <Button variant="outline" size="sm" disabled={atual <= 1} onClick={() => setPagina(atual - 1)}>
+                      <ChevronLeft aria-hidden />
+                      Anterior
+                    </Button>
+                    <p className="numeros min-w-[7.5rem] text-center text-[13px] font-medium">
+                      Página {atual} de {paginas}
+                    </p>
+                    <Button variant="outline" size="sm" disabled={atual >= paginas} onClick={() => setPagina(atual + 1)}>
+                      Próxima
+                      <ChevronRight aria-hidden />
+                    </Button>
                   </div>
-                  {paginas > 1 && (
-                    <nav aria-label="Páginas" className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-                      <p className="numeros text-[12.5px] text-muted-foreground">
-                        Mostrando {numeroBR((atual - 1) * ITENS_POR_PAGINA + 1, 0)} A {numeroBR((atual - 1) * ITENS_POR_PAGINA + daPagina.length, 0)} de {numeroBR(visiveis.length, 0)}
-                      </p>
-                      <div className="flex items-center gap-2">
-                        <Button variant="outline" size="sm" disabled={atual <= 1} onClick={() => setPagina(atual - 1)}>
-                          <ChevronLeft aria-hidden />
-                          Anterior
-                        </Button>
-                        <p className="numeros min-w-[7.5rem] text-center text-[13px] font-medium">
-                          Página {atual} de {paginas}
-                        </p>
-                        <Button variant="outline" size="sm" disabled={atual >= paginas} onClick={() => setPagina(atual + 1)}>
-                          Próxima
-                          <ChevronRight aria-hidden />
-                        </Button>
-                      </div>
-                    </nav>
-                  )}
-                </>
+                </nav>
               )}
-            </div>
-          </div>
+            </>
+          )}
         </>
       )}
 
       {novo && (
         <JanelaDoNovoInsumo
-          insumos={insumos}
+          insumos={todos}
           aoFechar={() => setNovo(false)}
           aoSalvar={() => {
             setNovo(false);
@@ -282,16 +305,15 @@ export function Insumos() {
           }}
         />
       )}
-      {/* depois de lançar, o item continua aberto, já com o saldo e o histórico novos */}
-      {lancamento && doLancamento && (
-        <JanelaDeMovimentacao
-          alvo="insumo"
-          item={doLancamento}
-          tipo={lancamento.tipo}
-          aoFechar={() => setLancamento(null)}
-          aoLancar={() => {
-            setLancamento(null);
-            setLancado(doLancamento.id);
+      {doAberto && (
+        <JanelaDoInsumo
+          key={doAberto.id}
+          insumo={doAberto}
+          insumos={todos}
+          aoFechar={() => setAberto(null)}
+          aoExcluir={() => {
+            setAberto(null);
+            setAviso('Insumo Excluído.');
           }}
         />
       )}
@@ -299,58 +321,78 @@ export function Insumos() {
   );
 }
 
-/** Uma categoria na lista ao lado: o nome à esquerda e a contagem à direita. */
-function Categoria({ nome, quantidade, ativa, aoEscolher }: { nome: string; quantidade: number; ativa: boolean; aoEscolher(): void }) {
+/**
+ * O cartão do aviso dos preços: o ícone, o aviso da dona em destaque e, embaixo, a data da referência ("Atualizado em
+ * …"). Passados 30 dias, o cartão muda para o tom de atenção e pede para conferir os valores.
+ */
+function AvisoDosPrecos({ referencia, antiga }: { referencia: string | null; antiga: boolean }) {
+  const Icone = antiga ? AlertTriangle : Info;
+  return (
+    <section
+      role="note"
+      aria-label="Aviso dos Preços"
+      data-antiga={antiga || undefined}
+      className={cn('mb-4 flex gap-3 rounded-xl border px-4 py-3.5 sm:items-center sm:px-5', antiga ? 'border-warning/40 bg-warning/10' : 'border-primary/20 bg-accent/70')}
+    >
+      <span aria-hidden className={cn('grid h-9 w-9 shrink-0 place-items-center rounded-full', antiga ? 'bg-warning/20 text-foreground' : 'bg-card text-primary-forte shadow-cartao')}>
+        <Icone className="h-[1.1rem] w-[1.1rem]" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="text-[14.5px] font-semibold leading-snug text-foreground">{AVISO_DOS_PRECOS}</p>
+        <p className="numeros mt-0.5 text-[12.5px] leading-snug text-muted-foreground">
+          {referencia ? <>Preço de Referência (Estimativa, Não Garantido). Atualizado em {dataBR(referencia)}.</> : 'Nenhum Preço de Referência em Uso.'}
+          {antiga && <span className="mt-0.5 block font-semibold text-foreground">{AVISO_DA_REFERENCIA_ANTIGA}</span>}
+        </p>
+      </div>
+    </section>
+  );
+}
+
+/** Um botão da faixa dos grupos principais: o nome e a contagem; o escolhido fica preenchido. */
+function BotaoDoGrupo({ nome, quantidade, ativo, aoEscolher }: { nome: string; quantidade: number; ativo: boolean; aoEscolher(): void }) {
   return (
     <button
       type="button"
-      aria-pressed={ativa}
+      aria-pressed={ativo}
       onClick={aoEscolher}
       className={cn(
-        'flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
-        ativa ? 'bg-accent font-semibold text-primary-forte' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+        'flex h-9 items-center gap-2 whitespace-nowrap rounded-full border px-3.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        ativo ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-foreground hover:border-primary/40 hover:bg-accent/50',
       )}
     >
-      <span className="min-w-0 truncate">{nome}</span>
-      <span className={cn('numeros shrink-0 text-[11.5px]', ativa ? 'text-primary-forte' : 'text-fraca')}>{numeroBR(quantidade, 0)}</span>
+      {nome}
+      <span className={cn('numeros rounded-full px-1.5 text-[11.5px]', ativo ? 'bg-primary-foreground/20' : 'bg-muted text-muted-foreground')}>{numeroBR(quantidade, 0)}</span>
     </button>
   );
 }
 
-interface PropsDoItem {
-  insumo: Insumo;
-  aberto: boolean;
-  aviso?: string;
-  aoAlternar(): void;
-  aoLancar(tipo: TipoDeMovimentacao): void;
-}
-
 /**
  * Uma linha da lista: só a Descrição e o Preço De Compra (por unidade do insumo), com o ponto pequeno do Preço De
- * Base. A linha inteira é o botão que abre e fecha a ficha do item logo abaixo dela.
+ * Referência e o selo "Inativo" do desativado. A linha inteira é o botão que abre a janela do item.
  */
-function ItemDaLista({ insumo: i, aberto, aviso, aoAlternar, aoLancar }: PropsDoItem) {
+function ItemDaLista({ insumo: i, aberto, aoAbrir }: { insumo: Insumo; aberto: boolean; aoAbrir(): void }) {
   const situacao = situacaoDoPreco(i);
-  const painel = `insumo-${i.id}`;
+  const inativo = !insumoAtivo(i);
   return (
-    <li data-insumo={i.id} className={cn('border-b border-border/60 last:border-b-0', aberto && 'bg-card')}>
+    <li data-insumo={i.id} className="border-b border-border/60 last:border-b-0">
       <button
         type="button"
+        aria-haspopup="dialog"
         aria-expanded={aberto}
-        aria-controls={aberto ? painel : undefined}
-        onClick={aoAlternar}
+        onClick={aoAbrir}
         className={cn(
           'flex min-h-[3.25rem] w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-accent/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-5',
           aberto && 'bg-accent/30',
         )}
       >
-        <span title={i.nome} className="min-w-0 flex-1 truncate text-[14px] font-medium leading-snug">
+        <span title={i.nome} className={cn('min-w-0 flex-1 truncate text-[14px] font-medium leading-snug', inativo && 'text-muted-foreground')}>
           {i.nome}
         </span>
+        {inativo && <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[11.5px] font-semibold text-muted-foreground">Inativo</span>}
         <span data-preco className="numeros flex shrink-0 items-center gap-2 text-[13.5px]">
           {situacao === 'base' && (
-            <span data-preco-de-base title="Preço de Base" className="h-1.5 w-1.5 rounded-full bg-primary">
-              <span className="sr-only">Preço de Base</span>
+            <span data-preco-de-referencia title="Preço de Referência" className="h-1.5 w-1.5 rounded-full bg-primary">
+              <span className="sr-only">Preço de Referência</span>
             </span>
           )}
           {situacao === 'sem' ? (
@@ -362,9 +404,7 @@ function ItemDaLista({ insumo: i, aberto, aviso, aoAlternar, aoLancar }: PropsDo
             </span>
           )}
         </span>
-        <ChevronDown aria-hidden className={cn('h-4 w-4 shrink-0 text-fraca transition-transform', aberto && 'rotate-180 text-primary-forte')} />
       </button>
-      {aberto && <DetalheDoInsumo id={painel} insumo={i} aviso={aviso} aoLancar={aoLancar} />}
     </li>
   );
 }

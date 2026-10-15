@@ -1,8 +1,10 @@
 [
- { "linha": 1, "codigo": null, "nome": "Chuchu", "categoria": "HORTIFRUTI", "subcategoria": null, "unidade": "kg", "embalagem": null, "fc": null },
- { "linha": 2, "codigo": null, "nome": "Extrato de tomate", "categoria": "SECOS", "subcategoria": null, "unidade": "kg", "embalagem": null, "fc": null },
- { "linha": 3, "codigo": null, "nome": "Molho de tomate", "categoria": "SECOS", "subcategoria": null, "unidade": "kg", "embalagem": null, "fc": null },
- { "linha": 4, "codigo": null, "nome": "Caldo de galinha em pó", "categoria": "SECOS", "subcategoria": null, "unidade": "kg", "embalagem": null, "fc": null },
- { "linha": 5, "codigo": null, "nome": "Caldo de carne em pó", "categoria": "SECOS", "subcategoria": null, "unidade": "kg", "embalagem": null, "fc": null },
- { "linha": 6, "codigo": null, "nome": "Margarina", "categoria": "LATICÍNIOS", "subcategoria": null, "unidade": "kg", "embalagem": null, "fc": null }
+ { "linha": 1, "codigo": null, "nome": "Tomate", "categoria": "HORTIFRUTI", "subcategoria": null, "unidade": "kg", "embalagem": null, "fc": null },
+ { "linha": 2, "codigo": null, "nome": "Chuchu", "categoria": "HORTIFRUTI", "subcategoria": null, "unidade": "kg", "embalagem": null, "fc": null },
+ { "linha": 3, "codigo": null, "nome": "Inhame", "categoria": "HORTIFRUTI", "subcategoria": null, "unidade": "kg", "embalagem": null, "fc": null },
+ { "linha": 4, "codigo": null, "nome": "Extrato de tomate", "categoria": "SECOS", "subcategoria": null, "unidade": "kg", "embalagem": null, "fc": null },
+ { "linha": 5, "codigo": null, "nome": "Molho de tomate", "categoria": "SECOS", "subcategoria": null, "unidade": "kg", "embalagem": null, "fc": null },
+ { "linha": 6, "codigo": null, "nome": "Caldo de galinha em pó", "categoria": "SECOS", "subcategoria": null, "unidade": "kg", "embalagem": null, "fc": null },
+ { "linha": 7, "codigo": null, "nome": "Caldo de carne em pó", "categoria": "SECOS", "subcategoria": null, "unidade": "kg", "embalagem": null, "fc": null },
+ { "linha": 8, "codigo": null, "nome": "Margarina", "categoria": "LATICÍNIOS", "subcategoria": null, "unidade": "kg", "embalagem": null, "fc": null }
 ]

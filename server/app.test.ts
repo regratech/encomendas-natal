@@ -38,6 +38,22 @@ describe('API do servidor local', () => {
     expect(await resposta.json()).toEqual({ erro: 'E-mail ou senha incorretos.', acesso: true });
   });
 
+  it('o servidor recusa excluir insumo com histórico (mesmo pedido direto), e desativar funciona', async () => {
+    const app = criarApp(criarArmazenamento());
+    const chamar = async (metodo: string, args: unknown[], grupo = 'insumos') => postar(app, '/api/repositorio', { grupo, metodo, args });
+    const salvo = (await (await chamar('salvar', [{ nome: 'Glucose Zeta', categoria: 'SECOS', unidade: 'g', precoPorEmbalagem: 20, quantidadeNaEmbalagem: 1000, alertaQuando: 'atingir' }])).json()) as {
+      resultado: { id: string };
+    };
+    const id = salvo.resultado.id;
+    await chamar('lancar', [{ alvo: 'insumo', alvoId: id, tipo: 'compra', quantidade: 100, chaveDaOperacao: 'servidor-1' }], 'estoque');
+    const recusa = await chamar('excluir', [id]);
+    expect(recusa.status).toBe(400);
+    expect(await recusa.json()).toEqual({ erro: 'Este insumo não pode ser excluído: ele tem histórico ou ligações. Você pode desativá-lo.', acesso: true });
+    expect((await chamar('definirAtivo', [id, false])).status).toBe(200);
+    const lista = (await (await chamar('listar', [])).json()) as { resultado: { id: string; ativo?: boolean; saldo: number }[] };
+    expect(lista.resultado.find((i) => i.id === id)).toMatchObject({ ativo: false, saldo: 100 });
+  });
+
   it('produto fora de venda volta como erro próprio (409), não como erro de acesso', async () => {
     const app = criarApp(criarArmazenamento());
     const item = { produtoId: 'saiu-do-catalogo', nome: 'X', modo: 'unidades', quantidade: 1, precoAplicado: 1, valor: 1 };
