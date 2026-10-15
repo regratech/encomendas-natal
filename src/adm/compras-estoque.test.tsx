@@ -131,7 +131,7 @@ describe('ADM: Lista de Compras — itens manuais, quantidade, alertas do estoqu
     const u = await abrirLista(repos);
     await u.click(await screen.findByRole('button', { name: 'Marcar como Comprado: Chocolate do teste' }));
     await u.click(await screen.findByRole('button', { name: 'Marcar como Comprado: Fita de cetim' }));
-    await u.click(await screen.findByRole('button', { name: /Comprados/ }));
+    await screen.findByRole('button', { name: 'Desfazer: Fita de cetim' }); // "Comprados" já aberto depois de marcar
 
     // sem insumo no cadastro: a mensagem da regra, e nada entra no estoque
     await u.click(within(comprado(/Fita de cetim/)).getByRole('button', { name: 'Registrar Entrada no Estoque: Fita de cetim' }));
@@ -144,7 +144,8 @@ describe('ADM: Lista de Compras — itens manuais, quantidade, alertas do estoqu
     await u.click(within(janela).getByRole('button', { name: 'Registrar Entrada' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(await within(comprado(/Chocolate do teste/)).findByText('Entrada Registrada no Estoque')).toBeInTheDocument();
-    expect(within(comprado(/Chocolate do teste/)).queryByRole('button')).toBeNull(); // nem registrar de novo, nem desfazer
+    // nem registrar de novo, nem desfazer: só "Apagar dos Concluídos"
+    expect(within(comprado(/Chocolate do teste/)).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Apagar dos Concluídos: Chocolate do teste']);
     expect(await saldoDe(repos, chocolate.id)).toBe(2.5);
     const movimentacoes = await repos.estoque.movimentacoes({ alvo: 'insumo', alvoId: chocolate.id });
     expect(movimentacoes.map((m) => [m.tipo, m.quantidade, m.unidade, m.origem])).toEqual([['compra', 2.5, 'kg', 'compra:chocolate do teste']]);

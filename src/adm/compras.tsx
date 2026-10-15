@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, ChevronDown, PackagePlus, Pencil, Plus, Printer, RotateCcw, Trash2 } from 'lucide-react';
+import { Check, ChevronDown, Eraser, PackagePlus, Pencil, Plus, Printer, RotateCcw, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/componentes/ui/dialog';
 import { Seletor } from '@/componentes/ui/seletor';
 import { invalidarCompras, useListaDeCompras, useProdutos, useReceitas } from '@/dados/consultas';
 import { invalidarEstoque, useInsumos } from '@/dados/consultas-estoque';
@@ -94,8 +95,9 @@ const SEM_BORDA_NO_CELULAR = 'max-sm:border-b-0 max-sm:pb-1 print:border-b print
 /**
  * `/adm/compras`: o que falta comprar, cada item uma vez, somado, com o motivo: alerta automático do estoque (saldo
  * zerado ou no mínimo), item acrescentado à mão, falta de uma receita ou falta marcada na Produção. "Marcar Como
- * Comprado" tira o item da lista e o guarda em "Comprados" (com "Desfazer"); de lá, "Registrar Entrada No Estoque"
- * lança a compra no estoque do insumo, uma vez só. Ao abrir, a verificação do estoque roda de novo.
+ * Comprado" tira o item da lista e o guarda em "Comprados" (com "Desfazer", que devolve tudo como estava, e "Apagar dos
+ * Concluídos"; "Limpar Comprados" apaga todos depois de perguntar); de lá, "Registrar Entrada No Estoque" lança a
+ * compra no estoque do insumo, uma vez só. Ao abrir, a verificação do estoque roda de novo.
  */
 export function ListaDeCompras() {
   const repos = useRepositorios();
@@ -111,6 +113,7 @@ export function ListaDeCompras() {
   const [janela, setJanela] = useState<{ qual: 'manual' } | { qual: 'quantidade' | 'entrada'; chave: string } | null>(null);
   const [erroDaEntrada, setErroDaEntrada] = useState<{ chave: string; mensagem: string } | null>(null);
   const [falhaNaVerificacao, setFalhaNaVerificacao] = useState(false);
+  const [confirmarLimpeza, setConfirmarLimpeza] = useState(false);
 
   // ao abrir a página: o alerta automático do estoque é refeito (não duplica nada). A primeira leitura da lista, que
   // pode ter saído antes da verificação, é descartada e refeita.
@@ -129,8 +132,18 @@ export function ListaDeCompras() {
   }, [repos, consultas]);
 
   const mudar = useMutation({
-    mutationFn: ({ acao, chave }: { acao: 'remover' | 'comprar' | 'desfazer'; chave: string }) =>
-      acao === 'remover' ? repos.compras.remover(chave) : acao === 'comprar' ? repos.compras.comprar(chave) : repos.compras.desfazerCompra(chave),
+    mutationFn: ({ acao, chave }: { acao: 'remover' | 'comprar' | 'desfazer' | 'apagar' | 'limpar'; chave: string }) => {
+      if (acao === 'remover') return repos.compras.remover(chave);
+      if (acao === 'comprar') return repos.compras.comprar(chave);
+      if (acao === 'desfazer') return repos.compras.desfazerCompra(chave);
+      if (acao === 'apagar') return repos.compras.apagarComprado(chave);
+      return repos.compras.limparComprados();
+    },
+    // o que acabou de ser comprado aparece logo em "Comprados", já aberto
+    onSuccess: (_r, { acao }) => {
+      if (acao === 'comprar') setVerComprados(true);
+      if (acao === 'limpar') setConfirmarLimpeza(false);
+    },
     onSettled: () => invalidarCompras(consultas),
   });
   /** Sem insumo no cadastro não há onde lançar a entrada: quem responde é a regra, com a mensagem dela. */
@@ -303,6 +316,12 @@ export function ListaDeCompras() {
             <span className="numeros text-sm text-muted-foreground">({comprados.length})</span>
           </button>
           <div id="lista-de-comprados" hidden={!compradosAbertos} className="mt-2">
+            <div className="flex justify-end">
+              <Button variant="ghost" size="sm" disabled={ocupado} onClick={() => setConfirmarLimpeza(true)}>
+                <Eraser aria-hidden />
+                Limpar Comprados
+              </Button>
+            </div>
             <table aria-label="Comprados" className={cn(TABELA.tabela, 'block sm:table')}>
               <tbody className="block sm:table-row-group">
                 {comprados.map((i) => {
@@ -342,6 +361,16 @@ export function ListaDeCompras() {
                             Entrada Registrada no Estoque
                           </span>
                         )}
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`Apagar dos Concluídos: ${i.nome}`}
+                          title="Apagar dos Concluídos"
+                          disabled={ocupado}
+                          onClick={() => mudar.mutate({ acao: 'apagar', chave: i.chave })}
+                        >
+                          <Trash2 aria-hidden />
+                        </Button>
                       </td>
                     </tr>
                   );
@@ -352,6 +381,24 @@ export function ListaDeCompras() {
         </section>
       )}
 
+      {confirmarLimpeza && (
+        <Dialog open onOpenChange={(aberta) => !aberta && !mudar.isPending && setConfirmarLimpeza(false)}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Limpar Comprados?</DialogTitle>
+              <DialogDescription>Todos os Itens Comprados Saem da Lista. O que Ainda Falta Comprar Continua na Lista.</DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button variant="outline" disabled={mudar.isPending} onClick={() => setConfirmarLimpeza(false)}>
+                Voltar
+              </Button>
+              <Button variant="destructive" disabled={mudar.isPending} onClick={() => mudar.mutate({ acao: 'limpar', chave: '' })}>
+                Limpar Comprados
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
       {janela?.qual === 'manual' && <JanelaDeItemManual insumos={cadastro} aoFechar={() => setJanela(null)} />}
       {janela?.qual === 'quantidade' && itemDaJanela && <JanelaDeQuantidade item={itemDaJanela} rotuloDaParte={rotuloDaParte} aoFechar={() => setJanela(null)} />}
       {janela?.qual === 'entrada' && itemDaJanela && insumoDaJanela && <JanelaDeEntrada item={itemDaJanela} insumo={insumoDaJanela} aoFechar={() => setJanela(null)} />}

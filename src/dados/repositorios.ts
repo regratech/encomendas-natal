@@ -3,7 +3,10 @@ import { normalizarNome, type TabelaDePrecos } from '@/dominio/custos';
 import {
   adicionarNaLista,
   chaveDoIngrediente,
+  apagarComprado,
   desfazerCompra,
+  limparComprados,
+  partesApagadas,
   marcarComoComprado,
   migrarFaltas,
   migrarLista,
@@ -280,6 +283,12 @@ export interface Repositorios extends RepositoriosDaCozinha, RepositoriosDeEntre
     removerOrigem(chave: string, origem: OrigemDaCompra, unidade?: string): Promise<void>;
     comprar(chave: string): Promise<void>;
     desfazerCompra(chave: string): Promise<void>;
+    /**
+     * "Apagar dos Concluídos": o comprado do item sai da lista (o pendente fica) e a falta das partes que saíram é
+     * desmarcada na Produção. `limparComprados` faz o mesmo com todos os itens comprados.
+     */
+    apagarComprado(chave: string): Promise<void>;
+    limparComprados(): Promise<void>;
     faltas(): Promise<FaltasDaProducao>;
     /** Item que a dona acrescenta à mão (origem `ORIGEM_MANUAL`); nunca duplica. */
     adicionarManual(item: { nome: string; unidade: string; quantidade: number }): Promise<void>;
@@ -516,6 +525,16 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
     if (JSON.stringify(nova) !== JSON.stringify(listaDeCompras())) gravar(CHAVES.compras, nova);
     return nova;
   };
+  /** "Apagar dos Concluídos" destes itens: o comprado sai e a falta das partes que saíram por inteiro é desmarcada. */
+  function apagarDosConcluidos(chaves: string[]) {
+    const atual = listaDeCompras();
+    const itens = atual.filter((i) => chaves.includes(i.chave));
+    if (!itens.length) return;
+    gravarLista(itens.reduce((l, i) => apagarComprado(l, i.chave), atual));
+    const saem = itens.flatMap((i) => partesApagadas(i).filter((p) => origemDaProducao(p.origem)).map((p) => ({ origem: p.origem, linha: chaveDoIngrediente(i.nome, p.unidade) })));
+    const novas = saem.reduce((f, s) => tirarFalta(f, s.origem, s.linha), faltas());
+    if (JSON.stringify(novas) !== JSON.stringify(faltas())) gravar(CHAVES.faltas, novas);
+  }
 
   /** Lança no estoque: grava a movimentação, o saldo novo e, num insumo, refaz o alerta dele na lista de compras. */
   function lancar(nova: NovaMovimentacao): Movimentacao {
@@ -948,6 +967,8 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
         const daProducao = item.partes.filter((p) => origemDaProducao(p.origem));
         gravar(CHAVES.faltas, daProducao.reduce((f, p) => porFalta(f, p.origem, chaveDoIngrediente(item.nome, p.unidade)), faltas()));
       },
+      apagarComprado: async (chave) => apagarDosConcluidos([chave]),
+      limparComprados: async () => apagarDosConcluidos(listaDeCompras().map((i) => i.chave)),
       faltas: async () => faltas(),
       adicionarManual: async (item) => gravar(CHAVES.compras, adicionarManual(listaDeCompras(), item)),
       definirQuantidade: async (chave, origem, unidade, quantidade) => gravar(CHAVES.compras, definirQuantidade(listaDeCompras(), chave, origem, unidade, quantidade)),
