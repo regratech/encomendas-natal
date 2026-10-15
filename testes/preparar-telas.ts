@@ -6,6 +6,8 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterEach, beforeEach, vi } from 'vitest';
+import { registrarAcessoLocal } from '@/autenticacao/acesso';
+import { criarAcessoLocal } from '@/autenticacao/acesso-local';
 
 class ResizeObserverDeTeste {
   observe() {}
@@ -38,3 +40,6 @@ afterEach(() => {
   localStorage.clear();
   vi.unstubAllGlobals();
 });
+
+// As telas dos testes usam os repositórios locais: o acesso (quem entrou) fica guardado no navegador do teste.
+registrarAcessoLocal(criarAcessoLocal);

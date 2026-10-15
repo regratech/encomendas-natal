@@ -1,11 +1,14 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { X } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { acessoLocal, type Acesso } from '@/autenticacao/acesso';
 import { AVISO_DA_MIGRACAO, CHAVE_DA_MIGRACAO, dadosAntigosDoNavegador } from './migracao';
-import { criarRepositoriosRemotos, enviarDadosAntigos, versaoDoServidor } from './remotos';
+import { criarAcessoRemoto, criarRepositoriosRemotos, enviarDadosAntigos, versaoDoServidor } from './remotos';
 import type { Repositorios } from './repositorios';
 
 const ContextoDeDados = createContext<Repositorios | null>(null);
+/** Como entrar e sair: pelo servidor no app de verdade; guardado no navegador nos testes (repositórios locais). */
+const ContextoDoAcesso = createContext<Acesso | null>(null);
 
 /** De quanto em quanto tempo a tela pergunta ao servidor se algo mudou (esgotado, pedido novo…). */
 export const INTERVALO_DA_VERSAO = 4_000;
@@ -14,12 +17,22 @@ export const INTERVALO_DA_VERSAO = 4_000;
  * Dados do app. Sem `repositorios` (o app de verdade), tudo fica no servidor local: todos os navegadores e o celular
  * veem os mesmos dados. Os testes passam repositórios locais.
  */
-export function ProvedorDeDados({ repositorios, children }: { repositorios?: Repositorios; children: ReactNode }) {
-  if (repositorios) return <ContextoDeDados.Provider value={repositorios}>{children}</ContextoDeDados.Provider>;
+export function ProvedorDeDados({ repositorios, acesso, children }: { repositorios?: Repositorios; acesso?: Acesso; children: ReactNode }) {
+  if (repositorios) return <DadosLocais repositorios={repositorios} acesso={acesso}>{children}</DadosLocais>;
   return <DadosDoServidor>{children}</DadosDoServidor>;
 }
 
+function DadosLocais({ repositorios, acesso, children }: { repositorios: Repositorios; acesso?: Acesso; children: ReactNode }) {
+  const [local] = useState(() => acesso ?? acessoLocal(repositorios));
+  return (
+    <ContextoDeDados.Provider value={repositorios}>
+      <ContextoDoAcesso.Provider value={acesso ?? local}>{children}</ContextoDoAcesso.Provider>
+    </ContextoDeDados.Provider>
+  );
+}
+
 const remotos = criarRepositoriosRemotos();
+const acessoRemoto = criarAcessoRemoto();
 
 function semFalhar<T>(acao: () => T, padrao: T): T {
   try {
@@ -55,9 +68,11 @@ function DadosDoServidor({ children }: { children: ReactNode }) {
   if (!pronto) return null;
   return (
     <ContextoDeDados.Provider value={remotos}>
-      <AtualizacaoAoVivo />
-      {aviso && <AvisoDaMigracao fechar={fecharAviso} />}
-      {children}
+      <ContextoDoAcesso.Provider value={acessoRemoto}>
+        <AtualizacaoAoVivo />
+        {aviso && <AvisoDaMigracao fechar={fecharAviso} />}
+        {children}
+      </ContextoDoAcesso.Provider>
     </ContextoDeDados.Provider>
   );
 }
@@ -113,4 +128,10 @@ export function useRepositorios(): Repositorios {
   const r = useContext(ContextoDeDados);
   if (!r) throw new Error('useRepositorios precisa estar dentro de ProvedorDeDados.');
   return r;
+}
+
+export function useAcesso(): Acesso {
+  const a = useContext(ContextoDoAcesso);
+  if (!a) throw new Error('useAcesso precisa estar dentro de ProvedorDeDados.');
+  return a;
 }

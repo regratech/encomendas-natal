@@ -8,12 +8,13 @@ import { criarRepositoriosRemotos, type Buscar } from './remotos';
 import { ErroDeAcesso, type Repositorios } from './repositorios';
 import { MENSAGEM_AINDA_NAO_PODE_ENTREGAR, MENSAGEM_JA_ENTREGUE } from './repositorios-entregas';
 import { COMPROVANTE_DE_TESTE } from '../../testes/comprovante';
+import { buscarComoAdm } from '../../testes/navegador';
 
 /** O app inteiro do servidor, em memória: tudo aqui passa pela API, como as telas de verdade. */
 function servidor() {
   const armazenamento = criarArmazenamento();
   const app = criarApp(armazenamento);
-  const buscar: Buscar = async (endereco, opcoes) => app.request(endereco, opcoes);
+  const buscar: Buscar = buscarComoAdm(app); // como o administrador (quem pode o quê: server/acessos.test.ts)
   return { repos: criarRepositoriosRemotos('/api', buscar), armazenamento };
 }
 

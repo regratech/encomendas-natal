@@ -4,10 +4,16 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { criarApp } from './app';
 import { criarArmazenamento } from './armazenamento';
+import type { Buscar } from '@/dados/remotos';
+import { buscarComoAdm } from '../testes/navegador';
 
 type App = ReturnType<typeof criarApp>;
-const postar = (app: App, caminho: string, corpo: unknown) =>
-  app.request(caminho, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
+/** Como o administrador (entra uma vez por app); quem pode o quê fica em `acessos.test.ts`. */
+const comoAdm = new WeakMap<App, Buscar>();
+const postar = (app: App, caminho: string, corpo: unknown) => {
+  if (!comoAdm.has(app)) comoAdm.set(app, buscarComoAdm(app));
+  return comoAdm.get(app)!(caminho, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
+};
 const versao = async (app: App) => ((await (await app.request('/api/versao')).json()) as { versao: number }).versao;
 
 const pastas: string[] = [];

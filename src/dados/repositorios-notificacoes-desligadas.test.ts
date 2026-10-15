@@ -6,6 +6,7 @@ import { comPagamento } from '@/dominio/pedidos';
 import { ETAPA, LIMAO, pedidoDeLimao } from '../../testes/cozinha';
 import { criarRepositoriosRemotos, type Buscar } from './remotos';
 import { CHAVE_DAS_NOTIFICACOES, criarRepositoriosLocais } from './repositorios';
+import { buscarComoAdm } from '../../testes/navegador';
 
 /**
  * As notificações por e-mail estão PENDENTES (decisão da dona): com a chave no valor de fábrica (desligada), nenhuma
@@ -53,7 +54,7 @@ describe('notificações por e-mail desligadas (como o sistema sai de fábrica)'
   it('pelo servidor (como as telas falam com ele): mudar a situação não escreve a fila', async () => {
     const armazenamento = criarArmazenamento();
     const app = criarApp(armazenamento);
-    const buscar: Buscar = async (endereco, opcoes) => app.request(endereco, opcoes);
+    const buscar: Buscar = buscarComoAdm(app); // como o administrador (quem pode o quê: server/acessos.test.ts)
     const repos = criarRepositoriosRemotos('/api', buscar);
     const local = criarRepositoriosLocais(armazenamento);
     const pedido = await pedidoDeLimao(local, 1, { situacaoDoPagamento: 'Aguardando pagamento', situacaoDaEntrega: 'A preparar' });

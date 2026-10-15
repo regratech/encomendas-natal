@@ -1,0 +1,75 @@
+/**
+ * O que sai do servidor para quem não é o administrador (rodada de segurança de 14/10/2026): a loja e o cliente recebem
+ * os produtos SEM custo, % de venda, peso da receita nem valor da embalagem. O preço de venda já vem pronto, calculado
+ * no servidor pela mesma conta da tela do ADM (`custoDoProduto` + `precoDeVenda`), como um preço informado: a loja
+ * mostra e cobra exatamente o mesmo valor de antes, sem receber de onde ele veio.
+ */
+import { custoDoProduto, type TabelaDePrecos } from './custos';
+import type { Pedido } from './pedidos';
+import { precoDeVenda } from './precificacao';
+import { disponibilidadeDe, type Embalagem, type Produto, type Receita } from './produtos';
+
+/** O produto completo com o custo em uso (o da receita, quando ela já tem os preços; senão, o da planilha). */
+export function comCustoEmUso(p: Produto, receitas: readonly Receita[], precos: TabelaDePrecos): Produto {
+  return { ...p, custo: custoDoProduto(p, receitas.find((r) => r.id === p.receitaId), precos) };
+}
+
+/** O preço de venda de uma unidade, como o ADM e a loja calculavam (ou `null`, sem preço). */
+export function precoDaVitrine(p: Produto, receitas: readonly Receita[], precos: TabelaDePrecos, embalagens: readonly Embalagem[]): number | null {
+  return precoDeVenda(comCustoEmUso(p, receitas, precos), embalagens.find((e) => e.id === p.embalagemId));
+}
+
+/** O produto como a loja recebe: o que o cliente vê e o preço pronto; os números da planilha ficam zerados. */
+export function produtoDaVitrine(p: Produto, receitas: readonly Receita[], precos: TabelaDePrecos, embalagens: readonly Embalagem[]): Produto {
+  const preco = precoDaVitrine(p, receitas, precos, embalagens);
+  return {
+    id: p.id,
+    nome: p.nome,
+    categoria: p.categoria,
+    ...(p.descricao !== undefined && { descricao: p.descricao }),
+    ...(p.fotos && { fotos: p.fotos }),
+    ...(p.videos && { videos: p.videos }),
+    ...(p.video && { video: p.video }),
+    ...(p.pesoOuQuantidade !== undefined && { pesoOuQuantidade: p.pesoOuQuantidade }),
+    ...(p.servePessoas !== undefined && { servePessoas: p.servePessoas }),
+    unidade: p.unidade,
+    porPax: 0,
+    pesoUnitario: 0,
+    pesoReceita: 0,
+    custo: 0,
+    percentualVenda: 0,
+    embalagemId: p.embalagemId,
+    disponibilidade: disponibilidadeDe(p),
+    modoDePreco: 'informado',
+    ...(preco !== null && { precoInformado: preco }),
+  };
+}
+
+/** A embalagem como a loja recebe: só o nome (nada de valor, fornecedor ou imagem). */
+export function embalagemDaVitrine(e: Embalagem): Embalagem {
+  return { id: e.id, nome: e.nome, custo: 0 };
+}
+
+/**
+ * O pedido para quem só tem o link (`/acompanhar/:id`) ou não é o dono: o número, as situações, como e quando sai e o
+ * primeiro nome do cliente. Nada de itens, valores, contatos, endereço ou comprovante.
+ */
+export function pedidoPublico(p: Pedido): Pedido {
+  const primeiroNome = (p.dados?.nomeCompleto ?? '').trim().split(/\s+/)[0] ?? '';
+  return {
+    id: p.id,
+    numero: p.numero,
+    contaId: '',
+    criadoEm: p.criadoEm,
+    itens: [],
+    subtotal: 0,
+    total: 0,
+    formaDePagamento: p.formaDePagamento,
+    situacaoDoPagamento: p.situacaoDoPagamento,
+    situacaoDaEntrega: p.situacaoDaEntrega,
+    dados: { nomeCompleto: primeiroNome, email: '', whatsapp: '' },
+    ...(p.entrega && { entrega: { tipo: p.entrega.tipo, ...(p.entrega.data && { data: p.entrega.data }), ...(p.entrega.horario && { horario: p.entrega.horario }) } }),
+    ...(p.cancelamento && { cancelamento: { em: p.cancelamento.em } }),
+    ...(p.excluidoEm && { excluidoEm: p.excluidoEm }),
+  };
+}

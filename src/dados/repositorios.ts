@@ -130,6 +130,8 @@ export interface Conta {
 export interface Configuracao {
   chavePix: string;
   whatsapp: string;
+  /** O nome do buffet (14/10/2026), mostrado no topo da tela do entregador. Sem o campo, não configurado. */
+  nomeDoBuffet?: string;
   /**
    * O endereço de retirada como texto pronto para mostrar. Vazio = retirada no local desligada. Ao ler, sempre vem
    * preenchido: o texto de `retirada` ou, em dados antigos, o texto único guardado (ou o da antiga Agenda).
@@ -161,7 +163,7 @@ export class ErroForaDeVenda extends Error {
  * usuários (as contas de acesso), o acesso do entregador e o contato do buffet vêm de `repositorios-entregas.ts`.
  */
 export interface Repositorios extends RepositoriosDaCozinha, RepositoriosDeEntregas {
-  // Quando isto virar API, o cliente deve receber uma visão sem custo, percentualVenda e valores de embalagem.
+  // Fora do ADM, o servidor entrega a vitrine (`dominio/vitrine.ts`): sem custo, percentualVenda e valores de embalagem.
   produtos: {
     listar(): Promise<Produto[]>;
     /**
@@ -564,6 +566,11 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
     gravarPedidos: (todos) => gravar(CHAVES.pedidos, todos),
     veiculos,
     mudarEmLote: (mudanca) => repositorios.pedidos.mudarEmLote(mudanca),
+    buffet: () => {
+      const logo = identidade().logo;
+      const nome = ler<Partial<Configuracao>>(CHAVES.configuracao, () => ({})).nomeDoBuffet?.trim() ?? '';
+      return { nome, ...(logo && { logo }) };
+    },
   });
   const { atribuirEntrega, ...gruposDeEntregas } = entregas;
 
