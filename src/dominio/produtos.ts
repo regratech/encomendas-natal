@@ -28,7 +28,7 @@ export interface Produto {
   id: string; // slug do nome, ex.: 'torta-mousse-de-alho-poro'
   nome: string;
   categoria: Categoria;
-  descricao?: string; // curta, para o cliente (vazia na semente)
+  descricao?: string; // curta, para o cliente (a da semente vem de `src/dados/semente/descricoes.ts`)
   foto?: string; // dado antigo, nunca usado; as fotos ficam em `fotos`
   fotos?: Midia[];
   /** Os vídeos do produto (até `MAXIMO_DE_VIDEOS`), depois das fotos no carrossel da loja. */

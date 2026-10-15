@@ -194,10 +194,15 @@ export function usosDoPreparo(
 }
 
 /** Os erros do cadastro do preparo pronto (vazio = pode salvar). */
+/** O preparo pronto independente (sem receita) precisa de um nome que diga o que ele é. */
+export const MENSAGEM_NOME_DO_INDEPENDENTE = 'Sem receita, dê ao preparo um nome claro, que diga o que ele é (ao menos 3 letras).';
+
 export function validarPreparo(dados: Partial<DadosDoPreparo>, existentes: readonly Pick<Preparo, 'id' | 'nome'>[] = []): string[] {
   const erros: string[] = [];
   const nome = (dados.nome ?? '').trim();
   if (!nome) erros.push('Informe o nome.');
+  // o preparo sem receita é reconhecido só pelo nome: ele precisa dizer o que é (pedido da dona de 14/10/2026)
+  else if (!dados.receitaId && (nome.match(/\p{L}/gu) ?? []).length < 3) erros.push(MENSAGEM_NOME_DO_INDEPENDENTE);
   else if (existentes.some((e) => e.id !== dados.id && normalizarNome(e.nome) === normalizarNome(nome))) erros.push('Já existe um preparo pronto com esse nome.');
   if (!ehUnidade(dados.unidade)) erros.push('Informe a unidade (g, kg, ml, L ou und).');
   if (dados.custoUnitario !== undefined && !(typeof dados.custoUnitario === 'number' && Number.isFinite(dados.custoUnitario) && dados.custoUnitario >= 0))

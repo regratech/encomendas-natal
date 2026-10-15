@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   adicionarNaLista,
+  apagarComprado,
+  limparComprados,
   chaveDoIngrediente,
   desfazerCompra,
   estadoDoIngrediente,
@@ -216,5 +218,54 @@ describe('origem de um pedido (Ordem de Produção por pedido, 14/10/2026)', () 
     ]);
     expect(migrarFaltas({ [a]: ['acucar|g'] })).toEqual({ [a]: ['acucar|g'] });
     expect(estadoDoIngrediente('acucar|g', a, { [a]: ['acucar|g'] }, lista)).toBe('Na lista de compras');
+  });
+});
+
+describe('Comprados: desfazer exato e apagar dos concluídos (rodada de 14/10)', () => {
+  const chave = chaveDoIngrediente('Açúcar refinado', 'g');
+
+  it('desfazer devolve cada parte exatamente como estava antes de marcar: a compra parcial anterior continua, a já comprada antes continua comprada', () => {
+    // A: 560 g já comprados antes; depois A pede 840 (280 pendentes); B pede 100
+    let lista = marcarComoComprado(adicionarNaLista([], acucar, A), 'acucar refinado');
+    lista = adicionarNaLista(lista, { ...acucar, quantidade: 840 }, A);
+    lista = adicionarNaLista(lista, { ...acucar, quantidade: 100 }, B);
+    const antes = lista;
+    const comprado = marcarComoComprado(lista, 'acucar refinado');
+    expect(itemPendente(comprado[0])).toBe(false);
+    const desfeito = desfazerCompra(comprado, 'acucar refinado');
+    expect(desfeito[0].partes).toEqual(antes[0].partes);
+    expect(desfeito[0].antesDaCompra).toBeUndefined();
+    expect(quantidadesDoItem(desfeito[0])).toEqual([{ unidade: 'g', quantidade: 380 }]);
+    expect(estadoDoIngrediente(chave, A, { [A]: [chave] }, desfeito)).toBe('Na lista de compras');
+  });
+
+  it('desfazer duas vezes não muda mais nada; desfazer sem compra não muda nada', () => {
+    const lista = adicionarNaLista([], acucar, A);
+    expect(desfazerCompra(lista, 'acucar refinado')).toEqual(lista);
+    const uma = desfazerCompra(marcarComoComprado(lista, 'acucar refinado'), 'acucar refinado');
+    expect(desfazerCompra(uma, 'acucar refinado')).toEqual(lista);
+  });
+
+  it('apagar dos concluídos tira só o que foi comprado; o pendente de outra origem fica; o item sem nada sai', () => {
+    let lista = marcarComoComprado(adicionarNaLista([], acucar, A), 'acucar refinado');
+    lista = adicionarNaLista(lista, { ...acucar, quantidade: 100 }, B);
+    const depois = apagarComprado(lista, 'acucar refinado');
+    expect(depois[0].partes).toEqual([{ origem: B, unidade: 'g', quantidade: 100 }]);
+    expect(itemComprado(depois[0])).toBe(false);
+    expect(itemPendente(depois[0])).toBe(true);
+    expect(apagarComprado(marcarComoComprado(adicionarNaLista([], acucar, A), 'acucar refinado'), 'acucar refinado')).toEqual([]);
+  });
+
+  it('apagar uma parte comprada só em parte deixa pendente só o que faltava comprar', () => {
+    let lista = marcarComoComprado(adicionarNaLista([], acucar, A), 'acucar refinado');
+    lista = adicionarNaLista(lista, { ...acucar, quantidade: 840 }, A);
+    expect(apagarComprado(lista, 'acucar refinado')[0].partes).toEqual([{ origem: A, unidade: 'g', quantidade: 280 }]);
+  });
+
+  it('limpar os comprados apaga os concluídos de todos os itens; os só pendentes ficam iguais', () => {
+    const ovos = { nome: 'Ovos', unidade: 'und', quantidade: 12 };
+    let lista = adicionarNaLista(adicionarNaLista([], acucar, A), ovos, A);
+    lista = marcarComoComprado(lista, 'acucar refinado');
+    expect(limparComprados(lista)).toEqual([adicionarNaLista([], ovos, A)[0]]);
   });
 });

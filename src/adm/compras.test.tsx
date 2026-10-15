@@ -215,3 +215,60 @@ describe('ADM: Ordem de Produção por pedido → Lista de Compras', () => {
     expect(within(desfazer).getByText('Desfazer')).toHaveClass('hidden', 'sm:inline');
   });
 });
+
+describe('Lista de Compras: Comprados (rodada de 14/10)', () => {
+  beforeEach(() => localStorage.clear());
+
+  async function preparar() {
+    const u = userEvent.setup();
+    const repos = criarRepositoriosLocais(localStorage);
+    await repos.compras.adicionarManual({ nome: 'Papel Manteiga', unidade: 'und', quantidade: 3 });
+    await repos.compras.adicionarManual({ nome: 'Fita de Cetim', unidade: 'und', quantidade: 5 });
+    await repos.compras.adicionarManual({ nome: 'Barbante', unidade: 'und', quantidade: 2 });
+    renderizarApp('/adm/compras', { repositorios: repos });
+    await entrarNoAdm(u);
+    await screen.findByRole('button', { name: 'Marcar como Comprado: Papel Manteiga' });
+    return { u, repos };
+  }
+  const comprados = () => screen.getByRole('table', { name: 'Comprados' });
+  const linhaComprada = (nome: string) => within(comprados()).getByText(nome).closest('tr')!;
+
+  it('marcar como comprado tira da lista e põe em "Comprados" só com "Desfazer" e "Apagar dos Concluídos"; desfazer devolve igual', async () => {
+    const { u, repos } = await preparar();
+    const antes = (await repos.compras.listar()).find((i) => i.chave === 'papel manteiga');
+    await u.click(screen.getByRole('button', { name: 'Marcar como Comprado: Papel Manteiga' }));
+    expect(await screen.findByRole('button', { name: 'Desfazer: Papel Manteiga' })).toBeInTheDocument();
+    expect(within(screen.getByRole('table', { name: 'Lista de Compras' })).queryByText('Papel Manteiga')).toBeNull();
+    // Comprados já aberto depois de marcar; sem insumo cadastrado o item manual não pede entrada no estoque
+    const botoes = within(linhaComprada('Papel Manteiga')).getAllByRole('button').map((b) => b.getAttribute('aria-label'));
+    expect(botoes).toContain('Desfazer: Papel Manteiga');
+    expect(botoes).toContain('Apagar dos Concluídos: Papel Manteiga');
+    expect(botoes.some((b) => /Editar|Remover|Marcar como Comprado/.test(b ?? ''))).toBe(false);
+
+    await u.click(screen.getByRole('button', { name: 'Desfazer: Papel Manteiga' }));
+    expect(await screen.findByRole('button', { name: 'Marcar como Comprado: Papel Manteiga' })).toBeInTheDocument();
+    expect((await repos.compras.listar()).find((i) => i.chave === 'papel manteiga')).toEqual(antes);
+  });
+
+  it('"Apagar dos Concluídos" tira um item; "Limpar Comprados" pergunta antes e tira todos; os pendentes ficam', async () => {
+    const { u, repos } = await preparar();
+    await u.click(screen.getByRole('button', { name: 'Marcar como Comprado: Papel Manteiga' }));
+    await u.click(await screen.findByRole('button', { name: 'Marcar como Comprado: Fita de Cetim' }));
+    await screen.findByRole('button', { name: 'Desfazer: Fita de Cetim' });
+
+    await u.click(screen.getByRole('button', { name: 'Apagar dos Concluídos: Papel Manteiga' }));
+    await vi.waitFor(async () => expect((await repos.compras.listar()).map((i) => i.chave)).toEqual(['fita de cetim', 'barbante']));
+    expect(within(comprados()).queryByText('Papel Manteiga')).toBeNull();
+
+    await u.click(screen.getByRole('button', { name: 'Limpar Comprados' }));
+    const janela = await screen.findByRole('dialog', { name: 'Limpar Comprados?' });
+    await u.click(within(janela).getByRole('button', { name: 'Voltar' }));
+    expect((await repos.compras.listar()).map((i) => i.chave)).toEqual(['fita de cetim', 'barbante']);
+
+    await u.click(screen.getByRole('button', { name: 'Limpar Comprados' }));
+    await u.click(within(await screen.findByRole('dialog', { name: 'Limpar Comprados?' })).getByRole('button', { name: 'Limpar Comprados' }));
+    await vi.waitFor(async () => expect((await repos.compras.listar()).map((i) => i.chave)).toEqual(['barbante']));
+    expect(await screen.findByRole('button', { name: 'Marcar como Comprado: Barbante' })).toBeInTheDocument();
+    expect(screen.queryByRole('table', { name: 'Comprados' })).toBeNull();
+  });
+});

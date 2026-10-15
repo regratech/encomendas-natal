@@ -64,20 +64,32 @@ export const CONJUNTOS_DE_CORES: readonly ConjuntoDeCores[] = [
     escuro: { destaque: '194 52% 58%', destaqueForte: '193 62% 68%', destaqueSuave: '195 40% 15%', sobreDestaque: '196 60% 6%' },
   },
   {
-    id: 'grafite',
-    nome: 'Grafite',
-    claro: { destaque: '220 14% 32%', destaqueForte: '222 20% 22%', destaqueSuave: '220 18% 93%', sobreDestaque: '0 0% 100%' },
-    escuro: { destaque: '220 14% 70%', destaqueForte: '220 20% 80%', destaqueSuave: '220 12% 19%', sobreDestaque: '222 28% 8%' },
+    // preto no tema claro (botão quase preto, selo cinza-claro); cinza-claro no escuro (botão cinza, selo grafite)
+    id: 'preto-e-cinza',
+    nome: 'Preto e Cinza',
+    claro: { destaque: '0 0% 15%', destaqueForte: '0 0% 7%', destaqueSuave: '0 0% 92%', sobreDestaque: '0 0% 100%' },
+    escuro: { destaque: '0 0% 76%', destaqueForte: '0 0% 87%', destaqueSuave: '0 0% 18%', sobreDestaque: '0 0% 7%' },
+  },
+  {
+    id: 'roxo',
+    nome: 'Roxo',
+    claro: { destaque: '272 42% 40%', destaqueForte: '272 50% 31%', destaqueSuave: '272 60% 95%', sobreDestaque: '0 0% 100%' },
+    escuro: { destaque: '271 60% 74%', destaqueForte: '271 72% 82%', destaqueSuave: '272 32% 17%', sobreDestaque: '272 50% 7%' },
   },
 ];
 
 export const CONJUNTO_PADRAO = 'ocre';
 
-/** O conjunto com este id; um id desconhecido (ou nenhum) devolve o padrão. */
+/** Ids de conjuntos que saíram da lista e o conjunto que ocupa o lugar deles ("Grafite" virou "Preto e Cinza"). */
+const CONJUNTOS_SUBSTITUIDOS: Readonly<Record<string, string>> = { grafite: 'preto-e-cinza' };
+const idAtual = (id: unknown): unknown => (typeof id === 'string' && Object.hasOwn(CONJUNTOS_SUBSTITUIDOS, id) ? CONJUNTOS_SUBSTITUIDOS[id] : id);
+
+/** O conjunto com este id; um id que saiu da lista leva ao substituto; um id desconhecido (ou nenhum) devolve o padrão. */
 export function conjuntoDeCores(id: unknown): ConjuntoDeCores {
-  return CONJUNTOS_DE_CORES.find((c) => c.id === id) ?? CONJUNTOS_DE_CORES.find((c) => c.id === CONJUNTO_PADRAO)!;
+  const atual = idAtual(id);
+  return CONJUNTOS_DE_CORES.find((c) => c.id === atual) ?? CONJUNTOS_DE_CORES.find((c) => c.id === CONJUNTO_PADRAO)!;
 }
-export const conjuntoExiste = (id: unknown): id is string => CONJUNTOS_DE_CORES.some((c) => c.id === id);
+export const conjuntoExiste = (id: unknown): id is string => CONJUNTOS_DE_CORES.some((c) => c.id === idAtual(id));
 
 /**
  * As cores do app que os conjuntos NÃO trocam, copiadas de `index.css` (um teste confere que continuam iguais às de lá):

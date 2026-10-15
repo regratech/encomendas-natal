@@ -16,6 +16,7 @@ import {
   MENSAGEM_TIPO_DO_LOGO,
   paresDeContraste,
   problemasDeContraste,
+  resolverConjunto,
   TAMANHO_MAXIMO_DO_LOGO,
   type ConjuntoDeCores,
 } from './identidade-visual';
@@ -55,6 +56,17 @@ describe('conjuntos de cores', () => {
     expect(pares).toHaveLength(20);
     for (const par of pares) expect(par.contraste, `${par.tema}: ${par.uso}`).toBeGreaterThanOrEqual(CONTRASTE_MINIMO);
     expect(problemasDeContraste(conjunto)).toEqual([]);
+  });
+
+  it('são exatamente seis conjuntos prontos, nesta ordem, e "Grafite" saiu', () => {
+    expect(CONJUNTOS_DE_CORES.map((c) => c.nome)).toEqual(['Ocre', 'Verde Oliva', 'Vinho', 'Azul Petróleo', 'Preto e Cinza', 'Roxo']);
+    expect(CONJUNTOS_DE_CORES.some((c) => c.id === 'grafite')).toBe(false);
+  });
+
+  it('o "grafite" guardado antes vira "Preto e Cinza" ao ler (e ainda é aceito ao gravar)', () => {
+    expect(conjuntoDeCores('grafite').id).toBe('preto-e-cinza');
+    expect(resolverConjunto('grafite').nome).toBe('Preto e Cinza');
+    expect(errosDaIdentidade({ conjunto: 'grafite' })).toEqual([]);
   });
 
   it('a conferência acusa um conjunto ilegível (o ocre antigo, 42% de luz, com texto branco no botão)', () => {

@@ -90,7 +90,9 @@ describe('repositórios remotos (servidor local)', () => {
     const bolo = origemDoProduto('bolo');
     await repos.compras.adicionar({ nome: 'Ovos', unidade: 'un', quantidade: 6 }, bolo);
     await repos.compras.comprar('ovos');
-    expect(await repos.compras.listar()).toEqual([{ chave: 'ovos', nome: 'Ovos', partes: [{ origem: bolo, unidade: 'un', quantidade: 6, comprada: 6 }] }]);
+    expect(await repos.compras.listar()).toEqual([
+      { chave: 'ovos', nome: 'Ovos', partes: [{ origem: bolo, unidade: 'un', quantidade: 6, comprada: 6 }], antesDaCompra: [{ origem: bolo, unidade: 'un' }] },
+    ]);
 
     await repos.compras.desfazerCompra('ovos');
     expect(await repos.compras.listar()).toEqual([{ chave: 'ovos', nome: 'Ovos', partes: [{ origem: bolo, unidade: 'un', quantidade: 6 }] }]);
@@ -100,6 +102,27 @@ describe('repositórios remotos (servidor local)', () => {
     await repos.compras.remover('ovos');
     expect(await repos.compras.listar()).toEqual([]);
     expect(await repos.compras.faltas()).toEqual({});
+  });
+
+  it('apagar dos concluídos (um item ou todos) tira o comprado e desmarca a falta só do que saiu; o pendente fica', async () => {
+    const { repos } = servidor();
+    const bolo = origemDoProduto('bolo');
+    const torta = origemDoProduto('torta');
+    await repos.compras.adicionar({ nome: 'Ovos', unidade: 'un', quantidade: 6 }, bolo);
+    await repos.compras.comprar('ovos');
+    await repos.compras.adicionar({ nome: 'Ovos', unidade: 'un', quantidade: 4 }, torta);
+    await repos.compras.adicionar({ nome: 'Leite', unidade: 'L', quantidade: 2 }, bolo);
+    await repos.compras.comprar('leite');
+    await repos.compras.adicionar({ nome: 'Sal', unidade: 'g', quantidade: 10 }, bolo);
+
+    await repos.compras.apagarComprado('ovos');
+    expect((await repos.compras.listar()).find((i) => i.chave === 'ovos')!.partes).toEqual([{ origem: torta, unidade: 'un', quantidade: 4 }]);
+    expect(await repos.compras.faltas()).toEqual({ [bolo]: ['leite|l', 'sal|g'], [torta]: ['ovos|un'] });
+
+    await repos.compras.limparComprados();
+    expect((await repos.compras.listar()).map((i) => i.chave)).toEqual(['ovos', 'sal']);
+    expect(await repos.compras.faltas()).toEqual({ [bolo]: ['sal|g'], [torta]: ['ovos|un'] });
+    await expect(repos.compras.apagarComprado('nao-existe')).resolves.toBeUndefined();
   });
 
   it('migração pelo cliente não troca o que o servidor já tem', async () => {

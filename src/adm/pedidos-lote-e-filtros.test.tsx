@@ -75,15 +75,23 @@ describe('ADM: Todos os Pedidos, seleção', () => {
     const { repos } = await preparar();
     const u = await abrir(repos);
     expect(screen.getByText('Nenhum Selecionado')).toBeInTheDocument();
-    // sem seleção, as ações em lote ficam desligadas
-    expect(screen.getByRole('button', { name: 'Mudar Pagamento' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Mudar Entrega' })).toBeDisabled();
+    // sem seleção, as ações em lote nem aparecem
+    expect(screen.queryByRole('group', { name: 'Ações em Lote' })).toBeNull();
+    for (const nome of ['Mudar Pagamento', 'Mudar Entrega', 'Cancelar os Selecionados', 'Mover para a Lixeira os Selecionados', 'Limpar Seleção'])
+      expect(screen.queryByRole('button', { name: nome })).toBeNull();
 
     await u.click(caixa('#5400'));
     expect(screen.getByText('1 Selecionado')).toBeInTheDocument();
     expect(todos()).not.toBeChecked();
     expect(todos()).toBePartiallyChecked();
+    // com um selecionado, a barra aparece: a contagem, as ações e "Limpar Seleção"
+    expect(screen.getByRole('group', { name: 'Ações em Lote' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Mudar Pagamento' })).toBeEnabled();
+    await u.click(screen.getByRole('button', { name: 'Limpar Seleção' }));
+    expect(screen.getByText('Nenhum Selecionado')).toBeInTheDocument();
+    expect(caixa('#5400')).not.toBeChecked();
+    expect(screen.queryByRole('group', { name: 'Ações em Lote' })).toBeNull();
+    await u.click(caixa('#5400'));
 
     await u.click(todos());
     expect(screen.getByText('4 Selecionados')).toBeInTheDocument();
@@ -116,7 +124,7 @@ describe('ADM: Todos os Pedidos, seleção', () => {
     await escolher(u, 'Entrega', 'A Preparar');
     expect(numerosNaLista()).toEqual(['#5401', '#5400']);
     expect(screen.getByText('Nenhum Selecionado')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Mudar Entrega' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Mudar Entrega' })).toBeNull();
   });
 });
 
@@ -295,7 +303,11 @@ describe('ADM: Todos os Pedidos, ações em lote em todo Mostrar', () => {
           if (screen.queryByText(/^Nenhum Pedido|^A Lixeira Está Vazia/)) continue;
           conferidas++;
           expect(todos()).toBeInTheDocument();
-          expect(botoesDaBarra()).toEqual(esperado[aba]);
+          // a barra só aparece com algum selecionado
+          if ((todos() as HTMLInputElement).checked || (todos() as HTMLInputElement).indeterminate) await u.click(screen.getByRole('button', { name: 'Limpar Seleção' }));
+          expect(screen.queryByRole('group', { name: 'Ações em Lote' })).toBeNull();
+          await u.click(todos());
+          expect(botoesDaBarra()).toEqual([...esperado[aba], 'Limpar Seleção']);
           const listaDaVez = screen.getByRole('list', { name: aba === 'Lixeira' ? 'Pedidos na Lixeira' : 'Lista de Pedidos' });
           for (const item of within(listaDaVez).getAllByRole('listitem')) expect(within(item).getByRole('checkbox')).toBeInTheDocument();
         }

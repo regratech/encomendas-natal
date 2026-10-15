@@ -3,7 +3,10 @@ import { normalizarNome, type TabelaDePrecos } from '@/dominio/custos';
 import {
   adicionarNaLista,
   chaveDoIngrediente,
+  apagarComprado,
   desfazerCompra,
+  limparComprados,
+  partesApagadas,
   marcarComoComprado,
   migrarFaltas,
   migrarLista,
@@ -107,6 +110,7 @@ import {
 } from '@/dominio/identidade-visual';
 import { enviadorDesligado, maisNovaPrimeiro, MOTIVO_SEM_SERVICO, NOTIFICACOES_POR_EMAIL_LIGADAS, registrarNotificacoes, tentarEnviar, type EnviadorDeEmail, type Notificacao } from '@/dominio/notificacoes';
 import { EMBALAGEM_DA_PLANILHA, PRODUTOS_DA_PLANILHA, RECEITAS } from './semente';
+import { comDescricoesDaSemente } from './semente/descricoes';
 
 /**
  * O endereço de retirada como o cliente lê: as linhas do endereço e, se houver, o ponto de referência. Só o ponto de
@@ -281,6 +285,12 @@ export interface Repositorios extends RepositoriosDaCozinha, RepositoriosDeEntre
     removerOrigem(chave: string, origem: OrigemDaCompra, unidade?: string): Promise<void>;
     comprar(chave: string): Promise<void>;
     desfazerCompra(chave: string): Promise<void>;
+    /**
+     * "Apagar dos Concluídos": o comprado do item sai da lista (o pendente fica) e a falta das partes que saíram é
+     * desmarcada na Produção. `limparComprados` faz o mesmo com todos os itens comprados.
+     */
+    apagarComprado(chave: string): Promise<void>;
+    limparComprados(): Promise<void>;
     faltas(): Promise<FaltasDaProducao>;
     /** Item que a dona acrescenta à mão (origem `ORIGEM_MANUAL`); nunca duplica. */
     adicionarManual(item: { nome: string; unidade: string; quantidade: number }): Promise<void>;
@@ -367,6 +377,8 @@ const CHAVES = {
   veiculos: 'encomendas:veiculos',
   compras: 'encomendas:lista-de-compras',
   faltas: 'encomendas:producao-faltas',
+  /** Marca de que as descrições curtas da semente já entraram nos produtos (uma vez só). */
+  descricoesSemeadas: 'encomendas:descricoes-semeadas',
 };
 /** A imagem de cada embalagem fica numa chave própria, para não encher a lista de embalagens. */
 const chaveDaImagemDaEmbalagem = (id: string) => `encomendas:embalagem-imagem:${id}`;
@@ -393,7 +405,24 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
     return lista.some((x) => x.id === item.id) ? lista.map((x) => (x.id === item.id ? item : x)) : [...lista, item];
   }
 
-  const produtos = () => ler<Produto[]>(CHAVES.produtos, () => [...PRODUTOS_DA_PLANILHA]);
+  const produtos = () => ler<Produto[]>(CHAVES.produtos, () => comDescricoesDaSemente([...PRODUTOS_DA_PLANILHA]));
+  /**
+   * Uma vez só (ao abrir os repositórios, não ao ler: ler nunca grava), os produtos guardados da planilha com a
+   * descrição vazia ganham a descrição curta da semente (`DESCRICOES_DA_SEMENTE`, 14/10/2026). A marca
+   * `descricoesSemeadas` impede que uma descrição que a dona apagar depois volte; o que ela escreveu nunca é trocado.
+   * Sem produtos guardados não há o que preencher (a lista da semente já vem com as descrições) e nada é gravado: a
+   * marca entra junto com a primeira gravação dos produtos (`gravarProduto`).
+   */
+  if (armazenamento.getItem(CHAVES.descricoesSemeadas) === null && armazenamento.getItem(CHAVES.produtos) !== null) {
+    try {
+      const guardados = produtos();
+      const comDescricoes = comDescricoesDaSemente(guardados);
+      if (comDescricoes.some((p, i) => p !== guardados[i])) gravar(CHAVES.produtos, comDescricoes);
+      gravar(CHAVES.descricoesSemeadas, true);
+    } catch (erro) {
+      console.error('Não foi possível pôr as descrições da semente nos produtos.', erro);
+    }
+  }
   const embalagensSemImagem = () => ler<Embalagem[]>(CHAVES.embalagens, () => [EMBALAGEM_DA_PLANILHA]);
   const embalagens = () =>
     embalagensSemImagem().map((e) => {
@@ -435,6 +464,7 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
     const todos = produtos();
     const { produto, apagar } = produtoSemArquivos(p, todos.find((x) => x.id === p.id));
     gravar(CHAVES.produtos, guardar(todos, produto));
+    if (armazenamento.getItem(CHAVES.descricoesSemeadas) === null) gravar(CHAVES.descricoesSemeadas, true);
     for (const id of apagar) armazenamento.removeItem(PREFIXO_DAS_MIDIAS + id);
     return produto;
   }
@@ -497,6 +527,16 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
     if (JSON.stringify(nova) !== JSON.stringify(listaDeCompras())) gravar(CHAVES.compras, nova);
     return nova;
   };
+  /** "Apagar dos Concluídos" destes itens: o comprado sai e a falta das partes que saíram por inteiro é desmarcada. */
+  function apagarDosConcluidos(chaves: string[]) {
+    const atual = listaDeCompras();
+    const itens = atual.filter((i) => chaves.includes(i.chave));
+    if (!itens.length) return;
+    gravarLista(itens.reduce((l, i) => apagarComprado(l, i.chave), atual));
+    const saem = itens.flatMap((i) => partesApagadas(i).filter((p) => origemDaProducao(p.origem)).map((p) => ({ origem: p.origem, linha: chaveDoIngrediente(i.nome, p.unidade) })));
+    const novas = saem.reduce((f, s) => tirarFalta(f, s.origem, s.linha), faltas());
+    if (JSON.stringify(novas) !== JSON.stringify(faltas())) gravar(CHAVES.faltas, novas);
+  }
 
   /** Lança no estoque: grava a movimentação, o saldo novo e, num insumo, refaz o alerta dele na lista de compras. */
   function lancar(nova: NovaMovimentacao): Movimentacao {
@@ -934,6 +974,8 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
         const daProducao = item.partes.filter((p) => origemDaProducao(p.origem));
         gravar(CHAVES.faltas, daProducao.reduce((f, p) => porFalta(f, p.origem, chaveDoIngrediente(item.nome, p.unidade)), faltas()));
       },
+      apagarComprado: async (chave) => apagarDosConcluidos([chave]),
+      limparComprados: async () => apagarDosConcluidos(listaDeCompras().map((i) => i.chave)),
       faltas: async () => faltas(),
       adicionarManual: async (item) => gravar(CHAVES.compras, adicionarManual(listaDeCompras(), item)),
       definirQuantidade: async (chave, origem, unidade, quantidade) => gravar(CHAVES.compras, definirQuantidade(listaDeCompras(), chave, origem, unidade, quantidade)),

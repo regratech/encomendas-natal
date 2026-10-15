@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Ban, Bell, ChevronRight, RotateCcw, Trash2, type LucideIcon } from 'lucide-react';
+import { Ban, Bell, ChevronRight, RotateCcw, Trash2, X, type LucideIcon } from 'lucide-react';
 import { useId, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { JanelaDaAcaoEmLote, type AcaoEmLote } from '@/adm/acoes-em-lote';
@@ -217,7 +217,13 @@ export function Pedidos() {
             <p className="cartao p-5 text-muted-foreground">{filtrando ? 'Nenhum Pedido com Estes Filtros.' : aba === 'Lixeira' ? 'A Lixeira Está Vazia.' : aba === 'Cancelados' ? 'Nenhum Pedido Cancelado.' : 'Nenhum Pedido Aqui.'}</p>
           ) : (
             <>
-              <div role="group" aria-label="Ações em Lote" className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-2">
+              {/* A seleção fica sempre à mão; as ações em lote só aparecem com algum pedido selecionado, numa barra própria. */}
+              <div
+                className={cn(
+                  'mb-2 flex min-h-11 flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border px-3 py-1.5 transition-colors',
+                  selecionados.length > 0 ? 'border-primary/30 bg-accent/70 shadow-cartao' : 'border-transparent',
+                )}
+              >
                 <CaixaDeSelecao
                   rotulo="Selecionar Todos os Visíveis"
                   classeDoContorno="items-center text-[13px] font-medium"
@@ -225,35 +231,41 @@ export function Pedidos() {
                   indeterminado={selecionados.length > 0 && !todosMarcados}
                   onChange={(e) => setMarcados(e.target.checked ? new Set(daVez.map((p) => p.id)) : new Set())}
                 />
-                <p role="status" className="numeros text-[13px] text-muted-foreground">
+                <p role="status" className={cn('numeros text-[13px]', selecionados.length > 0 ? 'font-semibold text-primary-forte' : 'text-muted-foreground')}>
                   {selecionados.length === 0 ? 'Nenhum Selecionado' : selecionados.length === 1 ? '1 Selecionado' : `${selecionados.length} Selecionados`}
                 </p>
-                <div className="flex w-full flex-wrap gap-2 sm:ml-auto sm:w-auto">
-                  {aba === 'Ativos' && (
-                    <>
-                      <Button variant="outline" size="sm" className="flex-1 sm:flex-none" disabled={!selecionados.length} onClick={() => setLote('situacaoDoPagamento')}>
-                        Mudar Pagamento
+                {selecionados.length > 0 && (
+                  <div role="group" aria-label="Ações em Lote" className="flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto">
+                    {aba === 'Ativos' && (
+                      <>
+                        <Button variant="outline" size="sm" className="flex-1 bg-card sm:flex-none" onClick={() => setLote('situacaoDoPagamento')}>
+                          Mudar Pagamento
+                        </Button>
+                        <Button variant="outline" size="sm" className="flex-1 bg-card sm:flex-none" onClick={() => setLote('situacaoDaEntrega')}>
+                          Mudar Entrega
+                        </Button>
+                      </>
+                    )}
+                    {ACOES_DA_ABA[aba].map(({ acao: a, rotulo, icone: Icone, perigo }) => (
+                      <Button
+                        key={a}
+                        variant="outline"
+                        size="sm"
+                        aria-label={`${rotulo} os Selecionados`}
+                        className={cn('flex-1 bg-card sm:flex-none', perigo && 'text-destructive hover:bg-destructive/10 hover:text-destructive')}
+                        onClick={() => setAcao(a)}
+                      >
+                        <Icone aria-hidden />
+                        {rotulo}
                       </Button>
-                      <Button variant="outline" size="sm" className="flex-1 sm:flex-none" disabled={!selecionados.length} onClick={() => setLote('situacaoDaEntrega')}>
-                        Mudar Entrega
-                      </Button>
-                    </>
-                  )}
-                  {ACOES_DA_ABA[aba].map(({ acao: a, rotulo, icone: Icone, perigo }) => (
-                    <Button
-                      key={a}
-                      variant="outline"
-                      size="sm"
-                      aria-label={`${rotulo} os Selecionados`}
-                      className={cn('flex-1 sm:flex-none', perigo && 'text-destructive hover:bg-destructive/10 hover:text-destructive')}
-                      disabled={!selecionados.length}
-                      onClick={() => setAcao(a)}
-                    >
-                      <Icone aria-hidden />
-                      {rotulo}
+                    ))}
+                    <span aria-hidden className="mx-0.5 hidden h-5 w-px bg-primary/20 sm:block" />
+                    <Button variant="ghost" size="sm" className="flex-1 text-primary-forte sm:flex-none" onClick={limparSelecao}>
+                      <X aria-hidden />
+                      Limpar Seleção
                     </Button>
-                  ))}
-                </div>
+                  </div>
+                )}
               </div>
               {aba === 'Lixeira' ? (
                 <Lixeira pedidos={daVez} marcados={marcados} aoMarcar={marcar} />

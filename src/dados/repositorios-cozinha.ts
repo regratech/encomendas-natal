@@ -2,7 +2,7 @@ import { itensDaComanda, pedidoProntoNaCozinha, primeiroNome, type ItemDaComanda
 import { ErroDeAcesso } from '@/dominio/erros';
 import type { Movimentacao, NovaMovimentacao } from '@/dominio/estoque';
 import type { Cadastro } from '@/dominio/fichas';
-import { converter, ehUnidade, type Unidade } from '@/dominio/insumos';
+import { converter, ehUnidade, mesmaGrandeza, type Unidade } from '@/dominio/insumos';
 import type { Pedido, SituacaoDaEntrega } from '@/dominio/pedidos';
 import { entraNaProducao } from '@/dominio/producao';
 import type { Produto } from '@/dominio/produtos';
@@ -112,6 +112,13 @@ export interface RepositoriosDaCozinha {
      * entre as tarefas da etapa, uma vez só cada). Repetir não muda nada.
      */
     concluirEtapa(dados: DadosDaEtapa & { preparo?: { quantidade: number; unidade?: string } }): Promise<TarefaDeProducao[]>;
+    /**
+     * "Concluir Tudo" da comanda inteira: etapa por etapa, na ordem de fazer, começa o que está "A Fazer" (com a baixa
+     * de sempre, uma vez só, por `comecarEtapa`) e conclui o que está em andamento (por `concluirEtapa`; a etapa com
+     * Preparo Pronto registra nele o que foi feito). Com falta no estoque, para ali (o que já foi feito fica feito), a
+     * não ser que `seFaltar` seja `baixar-o-que-existe`. Repetir não baixa nada de novo.
+     */
+    concluirComanda(dados: { pedidoId: string; responsavel?: string; seFaltar?: DecisaoNaFalta }): Promise<TarefaDeProducao[]>;
     /** Cria as tarefas das etapas escolhidas de um produto de um pedido (Planejada, ou já Liberada com `liberar`). */
     planejar(nova: { pedidoId: string; produtoId: string; etapas: EtapaEscolhida[]; liberar?: boolean }): Promise<TarefaDeProducao[]>;
     liberar(id: string): Promise<TarefaDeProducao>;
@@ -326,7 +333,7 @@ export function criarRepositoriosDaCozinha(base: BaseDaCozinha): RepositoriosDaC
   }
   const daEtapa = (d: DadosDaEtapa) => (t: TarefaDeProducao) => t.pedidoId === d.pedidoId && t.produtoId === d.produtoId && t.bloco === d.bloco;
 
-  return {
+  const repositorios: RepositoriosDaCozinha = {
     tarefas: {
       listar: async () => noQuadro(tarefas()),
       comandas: async () => {
@@ -408,6 +415,32 @@ export function criarRepositoriosDaCozinha(base: BaseDaCozinha): RepositoriosDaC
           concluidas.push(await concluir(t.id, parte, dados.responsavel));
         }
         return concluidas;
+      },
+      concluirComanda: async (dados) => {
+        const pedidoId = dados?.pedidoId;
+        if (!base.pedidos().some((p) => p.id === pedidoId)) throw new ErroDeAcesso('Pedido não encontrado.');
+        const feitas: TarefaDeProducao[] = [];
+        // uma etapa por volta, sempre relendo a comanda: a etapa seguinte só pode começar depois da de antes concluída
+        for (let volta = 0; volta < 200; volta++) {
+          const cadastro = base.cadastro();
+          const pedido = base.pedidos().find((p) => p.id === pedidoId)!;
+          const itens = itensDaComanda(pedido, base.produtos(), cadastro.receitas, cadastro.preparos, tarefas());
+          const proxima = itens.flatMap((i) => i.etapas.map((e) => ({ produtoId: i.produtoId, e }))).find(({ e }) => e.podeConcluir || e.podeComecar);
+          if (!proxima) break;
+          const { produtoId, e } = proxima;
+          const etapa = { pedidoId, produtoId, bloco: e.bloco, ...(dados.responsavel ? { responsavel: dados.responsavel } : {}) };
+          if (!e.podeConcluir) await repositorios.tarefas.comecarEtapa({ ...etapa, ...(dados.seFaltar ? { seFaltar: dados.seFaltar } : {}) });
+          // o que foi feito entra no Preparo Pronto da etapa (como a janela de concluir sugere: o que está em andamento)
+          const feito = tarefas()
+            .filter(daEtapa(etapa))
+            .filter((t) => t.estado === 'Em Andamento')
+            .reduce((s, t) => s + t.quantidade, 0);
+          const destino = !e.principal && e.preparoDaEtapa && mesmaGrandeza(e.unidade, e.preparoDaEtapa.unidade) ? e.preparoDaEtapa : undefined;
+          // sem arredondar: a etapa seguinte desconta exatamente o que esta fez
+          const quantidade = destino ? converter(feito, e.unidade, destino.unidade) : 0;
+          feitas.push(...(await repositorios.tarefas.concluirEtapa({ ...etapa, ...(destino && quantidade > 0 ? { preparo: { quantidade, unidade: destino.unidade } } : {}) })));
+        }
+        return feitas;
       },
       planejar: async (nova) => {
         const pedido = base.pedidos().find((p) => p.id === nova?.pedidoId);
@@ -493,4 +526,5 @@ export function criarRepositoriosDaCozinha(base: BaseDaCozinha): RepositoriosDaC
       },
     },
   };
+  return repositorios;
 }

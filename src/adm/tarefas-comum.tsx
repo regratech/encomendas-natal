@@ -7,7 +7,6 @@ import { numeroDoPedido } from '@/dominio/pedidos';
 import { MENSAGEM_SEM_CONTA, type ConferenciaDaTarefa, type EstadoDaTarefa, type LinhaDaBaixa, type LinhaDaConferencia, type TarefaDeProducao } from '@/dominio/tarefas';
 import { emTitulo } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
-import { dataEHora } from './estoque-comum';
 
 /** Cada estado com a sua cor, para ninguém confundir o que está só planejado com o que a cozinha já pode fazer. */
 const TOM_DO_ESTADO: Record<EstadoDaTarefa, string> = {
@@ -136,24 +135,6 @@ export function ListaDaBaixa({ linhas }: { linhas: readonly LinhaDaBaixa[] }) {
         </li>
       ))}
     </ul>
-  );
-}
-
-/** O histórico da tarefa: cada mudança, quando, por quem e o detalhe. */
-export function HistoricoDaTarefa({ tarefa }: { tarefa: Pick<TarefaDeProducao, 'historico' | 'etapa' | 'baixa'> }) {
-  const nomes = [tarefa.etapa, ...(tarefa.baixa?.linhas ?? []).map((l) => l.nome)];
-  return (
-    <ol aria-label="Histórico da Tarefa" className="grid gap-1 text-[13px]">
-      {tarefa.historico.map((h, i) => (
-        <li key={i} className="flex flex-wrap gap-x-2">
-          <span className="font-semibold">{h.acao}</span>
-          <span className="numeros text-muted-foreground">{dataEHora(h.em)}</span>
-          {h.responsavel && <span className="break-words text-muted-foreground">Por: {h.responsavel}</span>}
-          {h.detalhe && <span className="w-full break-words text-muted-foreground">{emTitulo(h.detalhe, nomes)}</span>}
-          {h.motivo && <span className="w-full break-words text-muted-foreground">Motivo: {h.motivo}</span>}
-        </li>
-      ))}
-    </ol>
   );
 }
 

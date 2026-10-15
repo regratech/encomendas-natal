@@ -2,7 +2,7 @@ import { ArrowLeft, CalendarClock, Check, ChefHat, ChevronRight, Clock, Package,
 import { useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { AvisoDeSucesso } from '@/adm/estoque-comum';
-import { HistoricoDaTarefa, ListaDaBaixa, quantidadeDaEtapa, rotuloDasUnidades, TabelaDaConferencia } from '@/adm/tarefas-comum';
+import { ListaDaBaixa, quantidadeDaEtapa, rotuloDasUnidades, TabelaDaConferencia } from '@/adm/tarefas-comum';
 import { Alerta, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { useComandas } from '@/dados/consultas-cozinha';
@@ -14,7 +14,7 @@ import { numeroDoPedido } from '@/dominio/pedidos';
 import { rotuloDoHorario } from '@/dominio/recebimento';
 import { emTitulo } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
-import { JanelaDeCancelar, JanelaDeComecar, JanelaDeConcluir, MENSAGEM_PREPARO_DESCONTADO, tamanhoDoBotao, type Modo } from './janelas-da-etapa';
+import { JanelaDeCancelar, JanelaDeComecar, JanelaDeConcluir, JanelaDeConcluirComanda, MENSAGEM_PREPARO_DESCONTADO, tamanhoDoBotao, type Modo } from './janelas-da-etapa';
 
 /**
  * O quadro das comandas da cozinha (pedido da dona de 14/10/2026). Cada pedido com pagamento confirmado chega inteiro,
@@ -180,6 +180,7 @@ function CartaoDaComanda({ comanda: c, modo, aoAbrir }: { comanda: ComandaDaCozi
 type Janela =
   | { qual: 'comecar' | 'concluir'; produtoId: string; blocos: number[] }
   | { qual: 'cancelar'; tarefaId: string }
+  | { qual: 'comanda' }
   | null;
 
 /** A comanda aberta: o cabeçalho do pedido e, para cada produto, o passo a passo do que vai ser feito. */
@@ -261,6 +262,15 @@ function ComandaAberta({
           {c.situacao === 'cancelado' && (
             <Alerta className="mb-0">Pedido Cancelado. Nada Novo Começa; o que Já Está em Andamento Pode Ser Concluído ou Cancelado.</Alerta>
           )}
+          {c.itens.some((i) => i.etapas.some((e) => e.podeComecar || e.podeConcluir)) && (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1">
+              <Button className={cn('min-h-10', tamanhoDoBotao(modo))} onClick={() => abrir({ qual: 'comanda' })}>
+                <Check aria-hidden />
+                Concluir Tudo da Comanda
+              </Button>
+              <span className="text-[13px] text-muted-foreground">Ou Etapa por Etapa, Abaixo.</span>
+            </div>
+          )}
           {c.pronta && (
             <p role="status" className="flex items-center gap-2 rounded-md bg-success-suave px-3 py-2 text-sm font-semibold text-success">
               <PackageCheck className="h-4 w-4 shrink-0" aria-hidden />
@@ -279,6 +289,7 @@ function ComandaAberta({
       {janela?.qual === 'concluir' && itemDaJanela && etapasDaJanela.length > 0 && (
         <JanelaDeConcluir modo={modo} comanda={c} item={itemDaJanela} etapas={etapasDaJanela} responsavel={responsavel} aoFechar={() => setJanela(null)} aoTerminar={terminar} />
       )}
+      {janela?.qual === 'comanda' && <JanelaDeConcluirComanda modo={modo} comanda={c} responsavel={responsavel} aoFechar={() => setJanela(null)} aoTerminar={terminar} />}
       {tarefaDaJanela && (
         <JanelaDeCancelar modo={modo} tarefa={tarefaDaJanela} responsavel={responsavel} aoFechar={() => setJanela(null)} aoCancelar={() => terminar('Etapa Cancelada. Ela Volta para Fazer.')} />
       )}
@@ -346,7 +357,6 @@ function Linha({ icone, children, tom = 'neutro' }: { icone?: ReactNode; childre
 
 /** Uma etapa do passo a passo: o que fazer, quanto, o que já está pronto e as ações (começar, concluir, cancelar). */
 function EtapaAberta({ etapa: e, numero, item, modo, aoAbrir }: { etapa: EtapaDaComanda<TarefaNoQuadro>; numero: number; item: ItemDaComanda<TarefaNoQuadro>; modo: Modo; aoAbrir(j: NonNullable<Janela>): void }) {
-  const [historico, setHistorico] = useState(false);
   const grande = modo === 'cozinha';
   const botao = tamanhoDoBotao(modo);
   const abertas = e.tarefas.filter(tarefaAberta);
@@ -423,7 +433,7 @@ function EtapaAberta({ etapa: e, numero, item, modo, aoAbrir }: { etapa: EtapaDa
             </p>
           ))}
 
-          {(e.podeComecar || e.podeConcluir || abertas.length > 0 || (modo === 'adm' && e.tarefas.length > 0)) && (
+          {(e.podeComecar || e.podeConcluir || abertas.length > 0) && (
             <div className="flex flex-wrap gap-2 pt-1">
               {e.podeComecar && (
                 <Button className={cn('min-h-10', botao)} aria-label={`Começar: ${e.nome}`} onClick={() => aoAbrir({ qual: 'comecar', produtoId: item.produtoId, blocos: [e.bloco] })}>
@@ -440,14 +450,8 @@ function EtapaAberta({ etapa: e, numero, item, modo, aoAbrir }: { etapa: EtapaDa
                   Cancelar
                 </Button>
               )}
-              {modo === 'adm' && e.tarefas.length > 0 && (
-                <Button variant="ghost" className="min-h-10" aria-expanded={historico} aria-label={`Histórico: ${e.nome}`} onClick={() => setHistorico((h) => !h)}>
-                  Histórico
-                </Button>
-              )}
             </div>
           )}
-          {historico && e.tarefas.map((t) => <HistoricoDaTarefa key={t.id} tarefa={t} />)}
         </div>
       </div>
     </li>

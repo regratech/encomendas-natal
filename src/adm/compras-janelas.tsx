@@ -110,18 +110,33 @@ export function JanelaDeItemManual({ insumos, aoFechar }: { insumos: readonly In
 export const partePendente = (p: ParteDaCompra) => pendenteDaParte(p) > 1e-3 || parteADefinir(p);
 
 /**
- * "Editar Quantidade": a quantidade que cada origem pede do item (um campo por origem e unidade). Só grava as que mudaram.
+ * "Editar Quantidade": a quantidade que cada origem pede do item (um campo por origem e unidade). Com o insumo no
+ * cadastro, o campo vem na unidade dele (o que a Ordem de Produção mandou em g aparece em kg, se o insumo é em kg), e
+ * dá para escolher outra unidade da mesma medida; o que é gravado volta para a unidade da parte (a mesma parte, sem
+ * duplicar). Só grava as que mudaram.
  */
-export function JanelaDeQuantidade({ item, rotuloDaParte, aoFechar }: { item: ItemDaLista; rotuloDaParte(p: ParteDaCompra): string; aoFechar(): void }) {
+export function JanelaDeQuantidade({ item, insumo, rotuloDaParte, aoFechar }: { item: ItemDaLista; insumo?: Pick<Insumo, 'unidade'>; rotuloDaParte(p: ParteDaCompra): string; aoFechar(): void }) {
   const repos = useRepositorios();
   const consultas = useQueryClient();
   const id = useId();
   const partes = item.partes.filter(partePendente);
-  const inicial = (p: ParteDaCompra) => (parteADefinir(p) ? '' : numeroNoCampo(p.quantidade));
+  const unidadeInicial = (p: ParteDaCompra) => (insumo && mesmaGrandeza(p.unidade, insumo.unidade) ? insumo.unidade : p.unidade);
+  const inicial = (p: ParteDaCompra) => (parteADefinir(p) ? '' : numeroNoCampo(converter(p.quantidade, p.unidade, unidadeInicial(p))));
   const [textos, setTextos] = useState(() => partes.map(inicial));
+  const [unidades, setUnidades] = useState(() => partes.map(unidadeInicial));
+  /** As unidades da mesma medida da parte (g e kg; ml e L; und). Unidade fora da lista fica só ela. */
+  const opcoes = (p: ParteDaCompra) => {
+    const mesmas = UNIDADES.filter((u) => mesmaGrandeza(u, p.unidade));
+    return mesmas.length ? mesmas : [p.unidade];
+  };
   const salvar = useMutation({
     mutationFn: async () => {
-      for (const [i, p] of partes.entries()) if (textos[i].trim() !== inicial(p)) await repos.compras.definirQuantidade(item.chave, p.origem, p.unidade, lerQuantidade(textos[i]));
+      for (const [i, p] of partes.entries()) {
+        if (textos[i].trim() === inicial(p) && unidades[i] === unidadeInicial(p)) continue;
+        const n = lerQuantidade(textos[i]);
+        const naParte = Number.isFinite(n) ? Number(converter(n, unidades[i], p.unidade).toFixed(6)) : n;
+        await repos.compras.definirQuantidade(item.chave, p.origem, p.unidade, naParte);
+      }
     },
     onSuccess: aoFechar,
     onSettled: () => invalidarCompras(consultas),
@@ -141,7 +156,17 @@ export function JanelaDeQuantidade({ item, rotuloDaParte, aoFechar }: { item: It
               value={textos[i]}
               onChange={(e) => setTextos((ts) => ts.map((t, j) => (j === i ? e.target.value : t)))}
             />
-            <span className="text-muted-foreground">{p.unidade}</span>
+            {opcoes(p).length > 1 ? (
+              <Seletor aria-label={`Unidade: ${rotuloDaParte(p)}`} classeDoContorno="w-24" value={unidades[i]} onChange={(e) => setUnidades((us) => us.map((u, j) => (j === i ? e.target.value : u)))}>
+                {opcoes(p).map((u) => (
+                  <option key={u} value={u}>
+                    {u}
+                  </option>
+                ))}
+              </Seletor>
+            ) : (
+              <span className="text-muted-foreground">{unidades[i]}</span>
+            )}
           </div>
         </div>
       ))}

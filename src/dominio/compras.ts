@@ -78,6 +78,8 @@ export interface ItemDaLista {
   partes: ParteDaCompra[];
   /** Quantas entradas no estoque já foram registradas a partir deste item (faz a chave de cada operação). */
   entradas?: number;
+  /** Como cada parte estava antes do último "Marcar como Comprado" (o "Desfazer" devolve exatamente isso). */
+  antesDaCompra?: { origem: OrigemDaCompra; unidade: string; comprada?: number }[];
 }
 
 /** Para cada origem, as linhas de ingrediente marcadas como "Falta" (`chaveDoIngrediente`). */
@@ -158,15 +160,71 @@ export function tirarOrigem(lista: readonly ItemDaLista[], chave: string, origem
 /** Remover da lista: tira o que falta comprar do item, em todas as origens; o que já foi comprado fica. */
 export const tirarItem = (lista: readonly ItemDaLista[], chave: string): ItemDaLista[] => tirarPendentes(lista, chave, () => true);
 
-/** "Marcar como comprado": tudo o que o item pede fica comprado (sai da lista pendente). */
+/**
+ * "Marcar como comprado": tudo o que o item pede fica comprado (sai da lista pendente). O item guarda como cada parte
+ * estava (`antesDaCompra`: o que já tinha sido comprado antes), para o "Desfazer" devolver tudo exatamente igual.
+ */
 export function marcarComoComprado(lista: readonly ItemDaLista[], chave: string): ItemDaLista[] {
-  return lista.map((i) => (i.chave !== chave ? i : { ...i, partes: i.partes.map((p) => ({ ...p, comprada: p.quantidade })) }));
+  return lista.map((i) =>
+    i.chave !== chave
+      ? i
+      : {
+          ...i,
+          antesDaCompra: i.partes.map((p) => ({ origem: p.origem, unidade: p.unidade, ...(p.comprada !== undefined && { comprada: p.comprada }) })),
+          partes: i.partes.map((p) => ({ ...p, comprada: p.quantidade })),
+        },
+  );
 }
 
-/** "Desfazer" a compra: o item volta inteiro para a lista pendente. O que já entrou no estoque continua comprado. */
+/**
+ * "Desfazer" a compra: o item volta para a lista pendente exatamente como estava antes de "Marcar como Comprado" (a
+ * parte que já tinha sido comprada antes, toda ou em parte, continua assim). O que já entrou no estoque continua
+ * comprado. Sem a memória de antes (dados de antes de 14/10/2026), a compra sai de todas as partes, como era.
+ */
 export function desfazerCompra(lista: readonly ItemDaLista[], chave: string): ItemDaLista[] {
-  const semCompra = ({ comprada: _fora, ...parte }: ParteDaCompra): ParteDaCompra => parte;
-  return lista.map((i) => (i.chave !== chave ? i : { ...i, partes: i.partes.map((p) => (entradaFeita(p) ? p : semCompra(p))) }));
+  return lista.map((i) => {
+    // nada a desfazer (sem compra, ou tudo já entrou no estoque): o item fica como está
+    if (i.chave !== chave || !i.partes.some((p) => temComprada(p) && !entradaFeita(p))) return i;
+    const { antesDaCompra, ...item } = i;
+    const partes = i.partes.map((p) => {
+      if (entradaFeita(p)) return p;
+      const { comprada: _fora, ...semCompra } = p;
+      const antes = antesDaCompra?.find((a) => mesmaParte(p, a.origem, a.unidade));
+      return antes?.comprada !== undefined ? { ...semCompra, comprada: antes.comprada } : semCompra;
+    });
+    return { ...item, partes };
+  });
+}
+
+/**
+ * "Apagar dos Concluídos": o que foi comprado do item sai da lista (a parte toda comprada sai; a comprada só em parte
+ * fica só com o que faltava comprar, pendente). O pendente das outras origens fica; o item sem parte sai.
+ */
+export function apagarComprado(lista: readonly ItemDaLista[], chave: string): ItemDaLista[] {
+  return lista
+    .map((i) => {
+      if (i.chave !== chave) return i;
+      const { antesDaCompra: _fora, ...item } = i;
+      const partes = i.partes.flatMap((p): ParteDaCompra[] => {
+        if (!temComprada(p)) return [p];
+        const falta = pendenteDaParte(p);
+        if (!(falta > FOLGA)) return [];
+        const { comprada: _c, entrada: _e, ...resto } = p;
+        return [{ ...resto, quantidade: falta }];
+      });
+      return { ...item, partes };
+    })
+    .filter((i) => i.partes.length > 0);
+}
+
+/** "Limpar Comprados": apaga dos concluídos tudo o que foi comprado, em todos os itens (ver `apagarComprado`). */
+export function limparComprados(lista: readonly ItemDaLista[]): ItemDaLista[] {
+  return lista.filter(itemComprado).reduce((l, i) => apagarComprado(l, i.chave), [...lista]);
+}
+
+/** As partes que `apagarComprado` tira do item por inteiro (para desmarcar a falta delas na Produção). */
+export function partesApagadas(item: ItemDaLista): ParteDaCompra[] {
+  return item.partes.filter((p) => temComprada(p) && !(pendenteDaParte(p) > FOLGA));
 }
 
 /**

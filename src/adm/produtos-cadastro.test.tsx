@@ -167,10 +167,12 @@ describe('ADM: editar o cadastro de um produto da planilha', () => {
     const { u, repos, janela } = await abrirJanelaDe(NOME_DA_TORTA);
     expect(within(janela).getByRole('radio', { name: /Preço Calculado/ })).toBeChecked();
     expect(within(janela).getByText(/Pela Conta da Planilha:/)).toHaveTextContent(/R\$\s164,40/);
+    // a descrição curta da semente já vem no campo (14/10): troca-se pelo texto da dona
+    await u.clear(within(janela).getByLabelText('Descrição'));
     await u.type(within(janela).getByLabelText('Descrição'), 'Massa amanteigada');
     await u.type(within(janela).getByLabelText('Peso ou Quantidade'), '1,2 kg');
     await u.type(within(janela).getByLabelText('Serve Quantas Pessoas'), '10');
-    expect((await peloId(repos, TORTA)).descricao).toBeFalsy();
+    expect((await peloId(repos, TORTA)).descricao).toMatch(/^Massa brisée/); // nada gravado antes de Salvar
     await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
     await waitFor(async () => expect(await peloId(repos, TORTA)).toMatchObject({ descricao: 'Massa amanteigada', pesoOuQuantidade: '1,2 kg', servePessoas: 10 }));
     const p = await peloId(repos, TORTA);
@@ -231,6 +233,8 @@ describe('ADM: disponibilidade em três estados', () => {
     await u.click(screen.getByRole('button', { name: new RegExp(NOME_DA_TORTA) }));
     const janela = await screen.findByRole('dialog', { name: NOME_DA_TORTA });
     expect(within(janela).queryByText(/Ainda Não Tem Foto/i)).toBeNull();
+    // a descrição curta da semente já vem no campo (14/10): troca-se pelo texto da dona
+    await u.clear(within(janela).getByLabelText('Descrição'));
     await u.type(within(janela).getByLabelText('Descrição'), 'Massa amanteigada');
     await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
     await waitFor(async () => expect(await peloId(repos, TORTA)).toMatchObject({ descricao: 'Massa amanteigada' }));

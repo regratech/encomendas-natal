@@ -78,6 +78,32 @@ describe('ADM: Produção › Cozinha (as comandas)', () => {
     expect(await screen.findByRole('button', { name: /Abrir a Comanda/ })).toHaveTextContent('1 de 4 Etapas Prontas');
   });
 
+  it('"Concluir Tudo da Comanda" faz o pedido inteiro de uma vez, com a mesma baixa; etapa por etapa continua; sem histórico na comanda', async () => {
+    const repos = criarRepositoriosLocais(localStorage);
+    await abastecer(repos, TUDO);
+    const pedido = await pedidoDeLimao(repos, 1);
+    const { u } = await abrirNoAdm('/adm/cozinha', repos);
+    await u.click(await screen.findByRole('button', { name: `Abrir a Comanda do Pedido #${String(pedido.numero).padStart(4, '0')}` }));
+    // os dois jeitos convivem: o botão da comanda e os de cada etapa
+    expect(await within(etapa(BASE)).findByRole('button', { name: `Começar: ${BASE}` })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Histórico/ })).toBeNull();
+    const farinha = await saldoEmGramas(repos, 'Farinha de trigo');
+
+    await u.click(screen.getByRole('button', { name: 'Concluir Tudo da Comanda' }));
+    const janela = within(await screen.findByRole('dialog', { name: 'Concluir Tudo da Comanda' }));
+    expect(janela.getByText(MONTAGEM)).toBeInTheDocument();
+    await u.click(janela.getByRole('button', { name: 'Voltar' }));
+    expect(await consumos(repos)).toHaveLength(0);
+
+    await u.click(screen.getByRole('button', { name: 'Concluir Tudo da Comanda' }));
+    await u.click(within(await screen.findByRole('dialog', { name: 'Concluir Tudo da Comanda' })).getByRole('button', { name: 'Concluir Tudo' }));
+    expect(await screen.findByText('Comanda Concluída.')).toBeInTheDocument();
+    expect(await screen.findByText('Pedido Pronto na Cozinha.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Concluir Tudo da Comanda' })).toBeNull();
+    expect(await saldoEmGramas(repos, 'Farinha de trigo')).toBeCloseTo(farinha - 200 * FATOR_DA_BASE, 6);
+    expect(screen.queryByRole('button', { name: /Histórico/ })).toBeNull();
+  });
+
   it('preparo pronto no estoque: a etapa aparece "Pronto no Estoque" e, quando a montagem começa, avisa que foi descontado dos Preparos Prontos', async () => {
     const repos = criarRepositoriosLocais(localStorage);
     await abastecer(repos, TUDO);
