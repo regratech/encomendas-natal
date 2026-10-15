@@ -12,6 +12,7 @@
     "ligar": "node scripts/ligar-preparos.mjs",
     "insumos": "tsx scripts/registrar-insumos.ts",
     "migrar:supabase": "tsx scripts/migrar-para-supabase.ts",
+    "migrar:tabelas": "tsx scripts/migrar-para-tabelas.ts",
     "start": "tsx server/index.ts"
   },
   "dependencies": {

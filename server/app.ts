@@ -24,10 +24,12 @@ export const MENSAGEM_ADM_INCORRETO = 'E-mail ou Senha Incorretos.';
 export interface OpcoesDoApp {
   /** As sessões (testes trocam o relógio; o servidor do dia a dia grava num arquivo); sem ela, só na memória. */
   sessoes?: Sessoes;
+  /** O número do pedido novo pelo contador do banco (dados em tabelas, fase B2); sem ele, sai dos dados guardados. */
+  reservarNumeroDoPedido?: (minimo: number) => Promise<number>;
 }
 
 export function criarApp(armazenamento: ArmazenamentoDoServidor, opcoes: OpcoesDoApp = {}) {
-  const repos = criarRepositoriosLocais(armazenamento, { enviador: criarEnviadorDeEmail() });
+  const repos = criarRepositoriosLocais(armazenamento, { enviador: criarEnviadorDeEmail(), reservarNumeroDoPedido: opcoes.reservarNumeroDoPedido });
   const repositorios = repos as unknown as Record<string, Record<string, unknown>>;
   const sessoes = opcoes.sessoes ?? criarSessoes();
   // Um pedido por vez: duas gravações (dois clientes encomendando juntos) nunca se misturam.

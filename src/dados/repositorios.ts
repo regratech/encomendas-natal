@@ -348,6 +348,11 @@ export interface Repositorios extends RepositoriosDaCozinha, RepositoriosDeEntre
 export interface OpcoesDosRepositorios {
   /** Quem envia os e-mails das notificações; sem ele, o envio fica desligado (`enviadorDesligado`). */
   enviador?: EnviadorDeEmail;
+  /**
+   * O número do pedido novo por um contador de fora (o do banco, na fase B2), a partir do próximo pelos dados
+   * (`minimo`). Sem ele, o número sai só dos dados guardados.
+   */
+  reservarNumeroDoPedido?: (minimo: number) => Promise<number>;
 }
 
 /** A fila das notificações por e-mail. */
@@ -848,12 +853,15 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
         // O que o cliente informou sobre o recebimento é conferido de novo aqui (a tela já confere antes).
         if (novo.horarioParaReceber !== undefined) exigir(Object.values(errosDoHorario(novo.horarioParaReceber ?? {})));
         if (novo.responsavelPeloRecebimento !== undefined) exigir(Object.values(errosDoResponsavel(novo.responsavelPeloRecebimento ?? {})));
-        const todos = pedidosSemArquivo();
         // Contador permanente: o número de um pedido apagado de vez (ou na lixeira) nunca volta. Sem contador, parte do
         // maior número guardado. Os pedidos novos começam em 5400; os que já existem ficam com o número que têm.
-        // Não há espera entre ler o contador e gravar: duas criações juntas nunca levam o mesmo número.
-        const maiorGuardado = todos.reduce((maior, p) => Math.max(maior, p.numero), 0);
-        const numero = proximoNumeroDoPedido(Math.max(ler<number>(CHAVES.ultimoNumero, () => 0), maiorGuardado));
+        const proximoPelosDados = () =>
+          proximoNumeroDoPedido(Math.max(ler<number>(CHAVES.ultimoNumero, () => 0), pedidosSemArquivo().reduce((maior, p) => Math.max(maior, p.numero), 0)));
+        // Com o contador do banco (fase B2), o número vem dele, nunca abaixo do próximo pelos dados. A lista é lida depois
+        // dessa espera e não há outra espera até gravar: duas criações juntas nunca levam o mesmo número.
+        const reservado = opcoes.reservarNumeroDoPedido ? await opcoes.reservarNumeroDoPedido(proximoPelosDados()) : 0;
+        const todos = pedidosSemArquivo();
+        const numero = Math.max(reservado, proximoPelosDados());
         const pedido: Pedido = {
           ...novo,
           id: globalThis.crypto.randomUUID(),

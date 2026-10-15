@@ -2,12 +2,14 @@
  * O app da API do projeto (uma só instância por processo: `npm run dev` e `npm start`).
  *
  * Onde ficam os dados: com `SUPABASE_URL` e `SUPABASE_SECRET_KEY` (no ambiente ou no arquivo `.env`, que fica fora do
- * git), no Supabase (`armazenamento-supabase.ts`); sem elas, nos arquivos da pasta `dados/`, como sempre.
+ * git), no Supabase (`armazenamento-supabase.ts`, a tabela `documentos`); com `SUPABASE_TABELAS=1` também, nas tabelas
+ * de cada coleção (`armazenamento-em-tabelas.ts`, fase B2); sem elas, nos arquivos da pasta `dados/`, como sempre.
  */
 import { join } from 'node:path';
 import { Hono } from 'hono';
 import { criarApp } from './app';
 import { criarArmazenamento, type ArmazenamentoDoServidor } from './armazenamento';
+import { abrirArmazenamentoEmTabelas, criarPersistenciaEmTabelas } from './armazenamento-em-tabelas';
 import { abrirArmazenamentoSupabase, configuracaoDoSupabase, lerArquivoDeAmbiente, criarClienteDoServidor, criarPersistenciaSupabase, type ArmazenamentoSupabase } from './armazenamento-supabase';
 import { resumoDoResultado, semearInsumos } from './semear-insumos';
 import { criarSessoes } from './sessoes';
@@ -26,7 +28,7 @@ function semear(armazenamento: ArmazenamentoDoServidor, raiz: string) {
 }
 
 /** Ao desligar (Ctrl+C), espera as últimas mudanças chegarem ao Supabase. */
-function esvaziarAoDesligar(armazenamento: ArmazenamentoSupabase) {
+function esvaziarAoDesligar(armazenamento: Pick<ArmazenamentoSupabase, 'esvaziar' | 'pendentes'>) {
   let desligando = false;
   const desligar = () => {
     if (desligando) return;
@@ -54,12 +56,20 @@ export function criarAppLocal(raiz: string): Hono {
     app = criarApp(armazenamento, { sessoes: sessoesDoServidor(raiz) });
     return app;
   }
-  console.log('Dados no Supabase.');
-  const pronto = abrirArmazenamentoSupabase(criarPersistenciaSupabase(criarClienteDoServidor(supabase.url, supabase.chaveSecreta))).then(async (armazenamento) => {
-    esvaziarAoDesligar(armazenamento);
-    await semear(armazenamento, raiz);
-    return criarApp(armazenamento, { sessoes: sessoesDoServidor(raiz) });
-  });
+  const cliente = criarClienteDoServidor(supabase.url, supabase.chaveSecreta);
+  const emTabelas = process.env.SUPABASE_TABELAS?.trim() === '1';
+  console.log(emTabelas ? 'Dados no Supabase, nas tabelas de cada coleção.' : 'Dados no Supabase.');
+  const pronto = emTabelas
+    ? abrirArmazenamentoEmTabelas(criarPersistenciaEmTabelas(cliente, criarPersistenciaSupabase(cliente))).then(async (armazenamento) => {
+        esvaziarAoDesligar(armazenamento);
+        await semear(armazenamento, raiz);
+        return criarApp(armazenamento, { sessoes: sessoesDoServidor(raiz), reservarNumeroDoPedido: armazenamento.reservarNumeroDoPedido });
+      })
+    : abrirArmazenamentoSupabase(criarPersistenciaSupabase(cliente)).then(async (armazenamento) => {
+        esvaziarAoDesligar(armazenamento);
+        await semear(armazenamento, raiz);
+        return criarApp(armazenamento, { sessoes: sessoesDoServidor(raiz) });
+      });
   pronto.catch((erro: unknown) => console.error('Não foi possível abrir os dados no Supabase.', erro instanceof Error ? erro.message : erro));
   // Enquanto os dados carregam, os pedidos da API esperam; se não carregarem, cada pedido volta com o erro.
   const casca = new Hono();
