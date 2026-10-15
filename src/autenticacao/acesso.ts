@@ -13,6 +13,20 @@ export interface EstadoDaSessao {
   adm: boolean;
   equipe: ContaDaEquipe | null;
   cliente: Conta | null;
+  /** A conta Google de cada sessão já está conectada (para o "Conectar Conta Google"). */
+  google?: Partial<Record<TipoDeSessao, boolean>>;
+}
+
+/** Depois de entrar pela página única (rodada 5): o papel de quem entrou e para onde ir (o servidor decide). */
+export interface ResultadoDeEntrar {
+  papel: PapelDaConta;
+  destino: string;
+}
+
+/** A conta nova pelo Google esperando a confirmação: o que o Google mandou, para preencher. */
+export interface CadastroPendenteDoGoogle {
+  email: string;
+  nome: string;
 }
 
 export type TipoDeSessao = 'adm' | 'equipe' | 'cliente';
@@ -35,6 +49,23 @@ export interface Acesso {
   imediato?(): { adm: boolean; esperarEquipe: boolean };
   /** As sessões abertas neste navegador. */
   estado(): Promise<EstadoDaSessao>;
+  /**
+   * A página única de entrar: qualquer papel. O servidor descobre o papel pela conta e devolve para onde ir (`voltar`,
+   * se for da área do papel). Recusa com `ErroDeAcesso`.
+   */
+  entrar(email: string, senha: string, voltar?: string): Promise<ResultadoDeEntrar>;
+  /** Entrar com Google: o provedor está ligado? */
+  googleDisponivel(): Promise<boolean>;
+  /** Começa a entrar pelo Google: o endereço do Google (a tela leva o navegador até lá). */
+  entrarComGoogle(voltar?: string): Promise<string>;
+  /** "Conectar Conta Google" de quem já entrou com a senha (`tipo`: a sessão da tela). */
+  conectarGoogle(tipo: TipoDeSessao, voltar: string): Promise<string>;
+  /** A conta nova pelo Google esperando a confirmação. */
+  googlePendente(): Promise<CadastroPendenteDoGoogle>;
+  /** Confirma o nome e o telefone: vira conta de cliente e já entra. */
+  concluirGoogle(dados: { nome: string; sobrenome: string; whatsapp: string }): Promise<ResultadoDeEntrar>;
+  /** Desiste da conta nova pelo Google. */
+  cancelarGoogle(): Promise<void>;
   /** O administrador; `false` quando o e-mail ou a senha não conferem. */
   entrarAdm(email: string, senha: string): Promise<boolean>;
   /** Uma conta da equipe (entregador ou cozinha). Recusa com `ErroDeAcesso` e a mensagem da regra. */

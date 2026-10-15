@@ -12,7 +12,7 @@ const SENHA = 'celular1';
 const numero = (n: number) => `#${String(n).padStart(4, '0')}`;
 
 async function entrarNaEquipe(u: ReturnType<typeof userEvent.setup>, login: string) {
-  await u.type(await screen.findByLabelText('E-mail ou Usuário'), login);
+  await u.type(await screen.findByLabelText('E-mail'), login);
   await u.type(screen.getByLabelText('Senha'), SENHA);
   await u.click(screen.getByRole('button', { name: 'Entrar' }));
 }
@@ -43,10 +43,10 @@ describe('cozinha e entregador no celular (360 px)', () => {
   it('/cozinha: as comandas e a comanda aberta cabem na tela', async () => {
     const u = userEvent.setup();
     const repos = criarRepositoriosLocais(localStorage);
-    await repos.usuarios.salvar({ nome: 'Cozinha Central', contato: '(11) 91234-5678', login: 'cozinha', perfil: 'cozinha', senha: SENHA });
+    await repos.usuarios.salvar({ nome: 'Cozinha Central', contato: '(11) 91234-5678', login: 'cozinha@equipe.com', perfil: 'cozinha', senha: SENHA });
     await pedidoDeLimao(repos, 1);
     renderizarApp('/cozinha', { repositorios: repos });
-    await entrarNaEquipe(u, 'cozinha');
+    await entrarNaEquipe(u, 'cozinha@equipe.com');
     const cartao = await screen.findByRole('button', { name: /Abrir a Comanda do Pedido/ });
     cabeNoCelular(screen.getByRole('main'));
     await u.click(cartao);
@@ -58,7 +58,7 @@ describe('cozinha e entregador no celular (360 px)', () => {
     const u = userEvent.setup();
     const repos = criarRepositoriosLocais(localStorage);
     const conta = await repos.contas.criar({ nome: 'Ana', sobrenome: 'Souza', email: 'ana@ex.com', senha: 'segredo1' });
-    const joao = await repos.usuarios.salvar({ nome: 'João Entregador', contato: '(11) 91234-5678', login: 'joao', perfil: 'entregador', senha: SENHA });
+    const joao = await repos.usuarios.salvar({ nome: 'João Entregador', contato: '(11) 91234-5678', login: 'joao@equipe.com', perfil: 'entregador', senha: SENHA });
     const pedido = await repos.pedidos.criar({
       contaId: conta.id,
       itens: [{ produtoId: 'torta-mousse-de-alho-poro', nome: 'Torta Mousse de Alho Poró', modo: 'unidades', quantidade: 2, precoAplicado: 164.4, valor: 328.8 }],
@@ -74,7 +74,7 @@ describe('cozinha e entregador no celular (360 px)', () => {
     });
     await repos.pedidos.atribuirEntrega(pedido.id, { modalidade: 'entregador', entregadorId: joao.id });
     renderizarApp('/entregador', { repositorios: repos });
-    await entrarNaEquipe(u, 'joao');
+    await entrarNaEquipe(u, 'joao@equipe.com');
     const lista = await screen.findByRole('list', { name: 'Entregas em Transporte' });
     cabeNoCelular(screen.getByRole('main'));
     expect(lista.getAttribute('class') ?? '').not.toMatch(/(^|\s)grid-cols-[2-9]/);

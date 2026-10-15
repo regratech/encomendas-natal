@@ -54,7 +54,16 @@ export function motivoDoErro(erro: { code?: string; status?: number; message?: s
     case 'over_email_send_rate_limit':
       return 'limite';
     case 'email_address_not_authorized':
+    case 'manual_linking_disabled':
+    case 'provider_disabled':
+    case 'validation_failed':
       return 'nao-autorizado';
+    case 'signup_disabled':
+      return 'cadastro-fechado';
+    case 'identity_already_exists':
+      return 'ja-existe';
+    case 'bad_code_verifier':
+      return 'link';
   }
   if (erro?.status === 429) return 'limite';
   if (erro?.status === 400 && /invalid login credentials/i.test(erro.message ?? '')) return 'credenciais';
@@ -72,12 +81,18 @@ function sessaoDe(dados: { session: { access_token: string; refresh_token: strin
 
 export function usuarioDe(u: User): UsuarioDoSupabase {
   const banidoAte = (u as User & { banned_until?: string | null }).banned_until;
+  const doApp = (u.app_metadata ?? {}) as MetadadosDoApp & { providers?: unknown };
+  const listados = Array.isArray(doApp.providers) ? (doApp.providers as unknown[]) : [];
+  const provedores = [...new Set([...listados, ...(u.identities ?? []).map((i) => i.provider)])].filter((p): p is string => typeof p === 'string');
+  const atualizado = u.updated_at ? Date.parse(u.updated_at) : NaN;
   return {
     id: u.id,
     email: (u.email ?? '').toLowerCase(),
-    appMetadata: (u.app_metadata ?? {}) as MetadadosDoApp,
+    appMetadata: doApp,
     bloqueado: !!banidoAte && Date.parse(banidoAte) > Date.now(),
     jaEntrou: !!u.last_sign_in_at,
+    provedores,
+    ...(Number.isFinite(atualizado) && { atualizadoEm: Math.floor(atualizado / 1000) }),
   };
 }
 
@@ -85,14 +100,60 @@ export function usuarioDe(u: User): UsuarioDoSupabase {
  * `app_metadata` do Supabase guarda também o provedor (`provider`, `providers`). Ao gravar, vão só os campos deste
  * sistema; os que ficarem `undefined` são apagados (o Supabase junta o que vai com o que já existe).
  */
-const metadadosParaGravar = (m: MetadadosDoApp) => ({ papel: m.papel ?? null, conta_id: m.conta_id ?? null, valido_desde: m.valido_desde ?? null });
+const metadadosParaGravar = (m: MetadadosDoApp) => ({
+  papel: m.papel ?? null,
+  conta_id: m.conta_id ?? null,
+  valido_desde: m.valido_desde ?? null,
+  // só quando vem: nenhuma outra gravação apaga a ligação com o Google sem querer
+  ...(m.google_conectado !== undefined && { google_conectado: m.google_conectado }),
+});
 
-export function criarAutenticacaoSupabase(config: ConfiguracaoDaAutenticacao, opcoes: { criarCliente?: (url: string, chave: string) => SupabaseClient } = {}): ServicoDeAutenticacao {
+/** Quanto tempo vale a resposta "o Google está ligado no projeto?" (ms). */
+const VALIDADE_DO_PROVEDOR = 60_000;
+
+type Buscar = (endereco: string, init?: RequestInit) => Promise<Response>;
+
+export function criarAutenticacaoSupabase(
+  config: ConfiguracaoDaAutenticacao,
+  opcoes: { criarCliente?: (url: string, chave: string) => SupabaseClient; buscar?: Buscar } = {},
+): ServicoDeAutenticacao {
   const criar = opcoes.criarCliente ?? ((url: string, chave: string) => createClient(url, chave, semSessaoGuardada));
   const publico = () => criar(config.url, config.chavePublicavel);
   // um cliente só para conferir os tokens: a chave pública do projeto fica guardada nele entre os pedidos
   const conferidor = publico();
   const admin = criar(config.url, config.chaveSecreta).auth.admin;
+  const buscar: Buscar = opcoes.buscar ?? ((endereco, init) => globalThis.fetch(endereco, init));
+  const auth = `${config.url.replace(/\/+$/, '')}/auth/v1`;
+  let provedor: { ligado: boolean; ate: number } | undefined;
+
+  /**
+   * Um pedido direto ao Supabase Auth (o fluxo do Google, que a biblioteca só faz no navegador): a chave publicável e,
+   * quando há, o token da pessoa. A recusa vira `ErroDeAutenticacao` com o motivo pelo código do Supabase.
+   */
+  async function pedirAoAuth<T>(acao: string, caminho: string, init: RequestInit & { token?: string } = {}): Promise<T> {
+    const { token, ...resto } = init;
+    let resposta: Response;
+    try {
+      resposta = await buscar(`${auth}${caminho}`, {
+        ...resto,
+        headers: { apikey: config.chavePublicavel, ...(token && { Authorization: `Bearer ${token}` }), ...(resto.body ? { 'Content-Type': 'application/json' } : {}) },
+      });
+    } catch (erro) {
+      throw new ErroDeAutenticacao('indisponivel', `${acao}: ${erro instanceof Error ? erro.message : 'sem conexão'}`);
+    }
+    const corpo = (await resposta.json().catch(() => ({}))) as Record<string, unknown>;
+    if (!resposta.ok) {
+      const texto = (v: unknown) => (typeof v === 'string' ? v : undefined);
+      const codigo = texto(corpo.error_code) ?? texto(corpo.code);
+      const mensagem = texto(corpo.msg) ?? texto(corpo.message) ?? texto(corpo.error_description) ?? `HTTP ${resposta.status}`;
+      throw falha(acao, { code: codigo, status: resposta.status, message: mensagem });
+    }
+    return corpo as T;
+  }
+
+  /** O caminho do Supabase Auth que começa o Google (PKCE com S256), voltando para `retorno`. */
+  const caminhoDoGoogle = (base: string, retorno: string, desafio: string, extra: Record<string, string> = {}) =>
+    `${base}?${new URLSearchParams({ provider: 'google', redirect_to: retorno, code_challenge: desafio, code_challenge_method: 's256', ...extra })}`;
 
   return {
     async entrar(email, senha) {
@@ -135,7 +196,50 @@ export function criarAutenticacaoSupabase(config: ConfiguracaoDaAutenticacao, op
       const { error } = await publico().auth.resetPasswordForEmail(email, { redirectTo: enderecoDaPagina });
       if (error) throw falha('Enviar o link', error);
     },
+    google: {
+      async disponivel() {
+        if (provedor && provedor.ate > Date.now()) return provedor.ligado;
+        try {
+          const ajustes = await pedirAoAuth<{ external?: Record<string, unknown> }>('Ler os provedores', '/settings');
+          provedor = { ligado: ajustes.external?.google === true, ate: Date.now() + VALIDADE_DO_PROVEDOR };
+        } catch {
+          provedor = { ligado: false, ate: Date.now() + 5_000 };
+        }
+        return provedor.ligado;
+      },
+      async enderecoParaEntrar(retorno, desafio) {
+        return `${auth}${caminhoDoGoogle('/authorize', retorno, desafio)}`;
+      },
+      async enderecoParaConectar(tokenDeAcesso, retorno, desafio) {
+        const caminho = caminhoDoGoogle('/user/identities/authorize', retorno, desafio, { skip_http_redirect: 'true' });
+        const { url } = await pedirAoAuth<{ url?: unknown }>('Conectar o Google', caminho, { token: tokenDeAcesso });
+        if (typeof url !== 'string' || !url.startsWith('https://')) throw new ErroDeAutenticacao('outro', 'Conectar o Google: o Supabase não devolveu o endereço');
+        return url;
+      },
+      async trocarCodigo(codigo, verificador) {
+        const corpo = await pedirAoAuth<{ access_token?: unknown; refresh_token?: unknown }>('Trocar o código do Google', '/token?grant_type=pkce', {
+          method: 'POST',
+          body: JSON.stringify({ auth_code: codigo, code_verifier: verificador }),
+        });
+        if (typeof corpo.access_token !== 'string' || typeof corpo.refresh_token !== 'string')
+          throw new ErroDeAutenticacao('outro', 'Trocar o código do Google: o Supabase não devolveu a sessão');
+        return { tokenDeAcesso: corpo.access_token, tokenDeRenovacao: corpo.refresh_token };
+      },
+      async desligar(tokenDeAcesso) {
+        const usuario = await pedirAoAuth<{ identities?: { identity_id?: unknown; provider?: unknown }[] }>('Ler as identidades', '/user', { token: tokenDeAcesso });
+        for (const identidade of usuario.identities ?? []) {
+          if (identidade.provider !== 'google' || typeof identidade.identity_id !== 'string') continue;
+          await pedirAoAuth('Desligar o Google', `/user/identities/${encodeURIComponent(identidade.identity_id)}`, { method: 'DELETE', token: tokenDeAcesso });
+        }
+      },
+    },
     admin: {
+      async obter(id) {
+        const { data, error } = await admin.getUserById(id);
+        if (error?.status === 404 || (!error && !data.user)) return undefined;
+        if (error) throw falha('Ler o usuário', error);
+        return usuarioDe(data.user);
+      },
       async listar() {
         const todos: UsuarioDoSupabase[] = [];
         for (let pagina = 1; ; pagina++) {

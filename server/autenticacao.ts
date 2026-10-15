@@ -27,6 +27,12 @@ export interface MetadadosDoApp {
   conta_id?: string;
   /** Sessões abertas antes deste instante (segundos) não valem mais: senha redefinida pelo administrador. */
   valido_desde?: number;
+  /**
+   * A conta Google desta pessoa foi ligada de propósito (rodada 5, 15/10/2026): ela conectou estando dentro com a senha
+   * ("Conectar Conta Google") ou criou a conta de cliente pelo Google. Sem isso, entrar pelo Google é recusado, mesmo
+   * que o Supabase tenha ligado o Google sozinho por ser o mesmo e-mail.
+   */
+  google_conectado?: boolean;
 }
 
 /** A sessão do Supabase que o servidor guarda no cookie. */
@@ -56,9 +62,23 @@ export interface UsuarioDoSupabase {
   bloqueado: boolean;
   /** Já entrou alguma vez (criou a senha). */
   jaEntrou: boolean;
+  /** Os provedores ligados ao usuário ('email', 'google'). */
+  provedores?: string[];
+  /** A última mudança no usuário, pelo relógio do Supabase (segundos). */
+  atualizadoEm?: number;
 }
 
-export type MotivoDoErro = 'credenciais' | 'bloqueado' | 'link' | 'senha-fraca' | 'ja-existe' | 'limite' | 'nao-autorizado' | 'indisponivel' | 'outro';
+export type MotivoDoErro =
+  | 'credenciais'
+  | 'bloqueado'
+  | 'link'
+  | 'senha-fraca'
+  | 'ja-existe'
+  | 'limite'
+  | 'nao-autorizado'
+  | 'indisponivel'
+  | 'cadastro-fechado'
+  | 'outro';
 
 /** Uma recusa do serviço de autenticação, com o motivo em que o servidor se baseia (a mensagem original fica no log). */
 export class ErroDeAutenticacao extends Error {
@@ -86,9 +106,26 @@ export interface ServicoDeAutenticacao {
   criarSenha(tokenHash: string, tipo: TipoDoLink, senha: string): Promise<SessaoDoSupabase>;
   /** Manda o e-mail com o link para criar ou trocar a senha (só chega se a conta existir). */
   enviarLinkDeSenha(email: string, enderecoDaPagina: string): Promise<void>;
+  /**
+   * Entrar pelo Google (rodada 5): o fluxo PKCE feito pelo servidor. O navegador só é levado ao endereço do Google; o
+   * código que volta é trocado aqui, com o verificador guardado no cookie deste navegador.
+   */
+  google: {
+    /** O provedor Google está ligado no projeto do Supabase? */
+    disponivel(): Promise<boolean>;
+    /** O endereço para entrar pelo Google, voltando para `retorno` (PKCE: `desafio` = SHA-256 do verificador). */
+    enderecoParaEntrar(retorno: string, desafio: string): Promise<string>;
+    /** O endereço para LIGAR o Google ao usuário desta sessão (ligação manual do Supabase). */
+    enderecoParaConectar(tokenDeAcesso: string, retorno: string, desafio: string): Promise<string>;
+    /** Troca o código que voltou pela sessão do Supabase. */
+    trocarCodigo(codigo: string, verificador: string): Promise<SessaoDoSupabase>;
+    /** Desliga a identidade Google do usuário desta sessão (a ligação que o Supabase fez sozinho, pelo e-mail). */
+    desligar(tokenDeAcesso: string): Promise<void>;
+  };
   /** Só o servidor (chave secreta). */
   admin: {
     listar(): Promise<UsuarioDoSupabase[]>;
+    obter(id: string): Promise<UsuarioDoSupabase | undefined>;
     criar(dados: { email: string; senha?: string; appMetadata: MetadadosDoApp; bloqueado?: boolean }): Promise<UsuarioDoSupabase>;
     atualizar(id: string, dados: { email?: string; senha?: string; appMetadata?: MetadadosDoApp; bloqueado?: boolean }): Promise<UsuarioDoSupabase>;
     apagar(id: string): Promise<void>;
@@ -107,19 +144,38 @@ export const autenticacaoIndisponivel: ServicoDeAutenticacao = (() => {
     sair: async () => undefined,
     criarSenha: falhar,
     enviarLinkDeSenha: falhar,
-    admin: { listar: falhar, criar: falhar, atualizar: falhar, apagar: falhar },
+    google: { disponivel: async () => false, enderecoParaEntrar: falhar, enderecoParaConectar: falhar, trocarCodigo: falhar, desligar: falhar },
+    admin: { listar: falhar, obter: falhar, criar: falhar, atualizar: falhar, apagar: falhar },
   };
 })();
 
 /** O papel e a conta de quem entrou, lidos SÓ de `app_metadata`. */
-export function identidadeDasDeclaracoes(d: Declaracoes): { usuarioId: string; papel?: PapelDoUsuario; contaId?: string; validoDesde?: number } {
+export function identidadeDasDeclaracoes(d: Declaracoes): {
+  usuarioId: string;
+  papel?: PapelDoUsuario;
+  contaId?: string;
+  validoDesde?: number;
+  googleConectado: boolean;
+} {
   const app = d.app_metadata ?? {};
   return {
     usuarioId: d.sub,
     ...(ehPapel(app.papel) && { papel: app.papel }),
     ...(typeof app.conta_id === 'string' && app.conta_id && { contaId: app.conta_id }),
     ...(typeof app.valido_desde === 'number' && { validoDesde: app.valido_desde }),
+    googleConectado: app.google_conectado === true,
   };
+}
+
+/** O verificador e o desafio do PKCE (RFC 7636, S256). */
+export async function parDoPkce(): Promise<{ verificador: string; desafio: string }> {
+  const verificador = Buffer.from(globalThis.crypto.getRandomValues(new Uint8Array(48))).toString('base64url');
+  return { verificador, desafio: await desafioDoVerificador(verificador) };
+}
+
+export async function desafioDoVerificador(verificador: string): Promise<string> {
+  const resumo = await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(verificador));
+  return Buffer.from(resumo).toString('base64url');
 }
 
 /** Quando a pessoa entrou (segundos): o horário mais antigo de `amr`; sem ele, quando o token foi emitido. */

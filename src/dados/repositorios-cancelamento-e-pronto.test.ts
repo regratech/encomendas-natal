@@ -131,7 +131,7 @@ describe('cancelar e reabrir o pedido', () => {
     const r = novos();
     const fica = await pedidoDeLimao(r, 1);
     const sai = await pedidoDeLimao(r, 2, { situacaoDaEntrega: 'Em transporte', entrega: { tipo: 'entrega' } });
-    const joao = await r.usuarios.salvar({ nome: 'João', contato: '(11) 91234-5678', login: 'joao', perfil: 'entregador', senha: 'entrega1' });
+    const joao = await r.usuarios.salvar({ nome: 'João', contato: '(11) 91234-5678', login: 'joao@equipe.com', perfil: 'entregador', senha: 'entrega1' });
     await r.pedidos.atribuirEntrega(sai.id, { modalidade: 'entregador', entregadorId: joao.id });
     const painel = async () => JSON.stringify(await r.entregador.painel(joao.id));
     expect(await painel()).toContain(`"numero":${sai.numero}`);

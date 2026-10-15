@@ -37,6 +37,7 @@ import { ErroDeAcesso } from '@/dominio/erros';
 import {
   errosDaConta,
   MENSAGEM_CONTA_DESATIVADA,
+  MENSAGEM_EMAIL_REPETIDO,
   MENSAGEM_LOGIN_OU_SENHA,
   MENSAGEM_MEMBRO_NAO_ENCONTRADO,
   MENSAGEM_SEM_ACESSO_AS_ENTREGAS,
@@ -201,7 +202,7 @@ export function criarRepositoriosDeEntregas(base: Base): RepositoriosDeEntregas 
     const atual = d.id === undefined ? undefined : todos.find((m) => m.id === d.id);
     if (d.id !== undefined && !atual) throw new ErroDeAcesso(MENSAGEM_MEMBRO_NAO_ENCONTRADO);
     const login = normalizarLogin(d.login);
-    if (todos.some((m) => m.id !== atual?.id && m.login === login)) throw new ErroDeAcesso('Já Existe um Usuário com Esse E-mail ou Nome de Usuário.');
+    if (todos.some((m) => m.id !== atual?.id && m.login === login)) throw new ErroDeAcesso(MENSAGEM_EMAIL_REPETIDO);
     const salvo: ContaGuardada = {
       id: atual?.id ?? globalThis.crypto.randomUUID(),
       nome: texto(d.nome),

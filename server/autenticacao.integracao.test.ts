@@ -83,4 +83,34 @@ describe.skipIf(!ligado)('Supabase Auth de verdade', () => {
     expect((await pagina.chamar('tarefas', 'comandas')).status).toBe(200);
     expect((await navegador(app).entrarDaEquipe(email('cozinha'), 'senha-nova-de-teste')).status).toBe(200);
   });
+
+  it('rodada 5: a página única leva cada papel à própria tela; a senha redefinida da cozinha e do entregador vale na hora; o Google responde se está ligado', async () => {
+    const autenticacao = criarAutenticacaoSupabase(config!);
+    const app = criarApp(criarArmazenamento(), { autenticacao });
+    await autenticacao.admin.criar({ email: email('adm5'), senha: 'senha-de-teste-5', appMetadata: { papel: 'adm' } });
+    const adm = navegador(app);
+    const entrou = await adm.postar('/api/sessao/entrar', { email: email('adm5'), senha: 'senha-de-teste-5' });
+    expect(await entrou.json()).toMatchObject({ papel: 'adm', destino: '/adm/pedidos' });
+    const repos = criarRepositoriosRemotos('/api', adm.buscar);
+    const rita = await repos.usuarios.salvar({ nome: 'Rita', contato: '(11) 92222-3333', login: email('cozinha5'), perfil: 'cozinha', senha: 'senha-de-teste-6' });
+    const ze = await repos.entregadores.salvar({ nome: 'Zé', telefones: ['(11) 91111-1111'], vinculo: 'buffet', login: email('entregador5'), senha: 'senha-de-teste-7' });
+    const entrar = async (quem: string, senha: string, voltar?: string) => {
+      const r = await navegador(app).postar('/api/sessao/entrar', { email: email(quem), senha, ...(voltar && { voltar }) });
+      return { status: r.status, corpo: (await r.json()) as Record<string, unknown> };
+    };
+    expect((await entrar('cozinha5', 'senha-de-teste-6', '/entregador')).corpo).toMatchObject({ papel: 'cozinha', destino: '/cozinha' });
+    expect((await entrar('entregador5', 'senha-de-teste-7')).corpo).toMatchObject({ papel: 'entregador', destino: '/entregador' });
+
+    // a senha nova, gravada no Supabase pela API de administrador, vale logo em seguida (relógio do Supabase)
+    await repos.usuarios.salvar({ ...rita, senha: 'senha-nova-cozinha' });
+    await repos.entregadores.salvar({ ...ze, senha: 'senha-nova-entrega' });
+    expect((await entrar('cozinha5', 'senha-de-teste-6')).status).toBe(400);
+    expect((await entrar('entregador5', 'senha-de-teste-7')).status).toBe(400);
+    expect((await entrar('cozinha5', 'senha-nova-cozinha')).corpo).toMatchObject({ papel: 'cozinha' });
+    expect((await entrar('entregador5', 'senha-nova-entrega')).corpo).toMatchObject({ papel: 'entregador' });
+
+    // o servidor pergunta ao Supabase se o Google está ligado (só leitura)
+    const google = (await (await navegador(app).buscar('/api/sessao/google')).json()) as { disponivel: unknown };
+    expect(typeof google.disponivel).toBe('boolean');
+  });
 });

@@ -148,7 +148,7 @@ describe('Configurações › Identidade Visual: logo do buffet', () => {
     cleanup();
     localStorage.removeItem('encomendas:sessao-adm');
     renderizarApp('/adm', { repositorios: repos });
-    await screen.findByRole('heading', { name: 'Acesso Administrativo' });
+    await screen.findByRole('heading', { name: 'Entrar', level: 1 });
     await waitFor(() => expect(document.querySelectorAll(`img[data-logo-do-buffet][src="${endereco}"]`)).toHaveLength(2));
   });
 

@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react';
 import { Campo } from '@/componentes/campo';
 import { Alerta, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
+import { CaixaDeSelecao } from '@/componentes/ui/caixa-de-selecao';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/componentes/ui/dialog';
 import { Label } from '@/componentes/ui/label';
 import { Seletor } from '@/componentes/ui/seletor';
@@ -35,9 +36,21 @@ const mensagemDoErro = (erro: unknown) => (erro instanceof ErroDeAcesso ? erro.m
 
 const SELO = 'inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold';
 
-/** O cadastro (ou a edição) de um entregador: os dados dele e, embaixo, o acesso à tela do entregador. */
-function FormularioDoEntregador(props: { inicial?: EntregadorNaTela; salvando: boolean; erro?: string; aoSalvar(d: DadosDoEntregador): void; aoCancelar(): void }) {
-  const { inicial, salvando, erro, aoSalvar, aoCancelar } = props;
+/**
+ * O cadastro (ou a edição) de um entregador: os dados dele e, embaixo, o acesso à tela do entregador. `novoAcesso`
+ * (rodada 5, "Novo Acesso › Entregador"): o e-mail e a senha são obrigatórios e dá para marcar se já começa ativo.
+ * `focarSenha`: aberto pelo "Redefinir Senha", o cursor já fica na senha nova.
+ */
+export function FormularioDoEntregador(props: {
+  inicial?: EntregadorNaTela;
+  salvando: boolean;
+  erro?: string;
+  novoAcesso?: boolean;
+  focarSenha?: boolean;
+  aoSalvar(d: DadosDoEntregador): void;
+  aoCancelar(): void;
+}) {
+  const { inicial, salvando, erro, novoAcesso = false, focarSenha = false, aoSalvar, aoCancelar } = props;
   const contas = useUsuarios();
   const [nome, setNome] = useState(inicial?.nome ?? '');
   const [telefones, setTelefones] = useState<string[]>(inicial?.telefones.length ? inicial.telefones : ['']);
@@ -46,6 +59,7 @@ function FormularioDoEntregador(props: { inicial?: EntregadorNaTela; salvando: b
   const [observacoes, setObservacoes] = useState(inicial?.observacoes ?? '');
   const [login, setLogin] = useState(inicial?.login ?? '');
   const [senha, setSenha] = useState('');
+  const [ativo, setAtivo] = useState(true);
   const [erros, setErros] = useState<ErrosDoEntregador>({});
   const temAcesso = !!inicial?.contaId;
 
@@ -60,8 +74,9 @@ function FormularioDoEntregador(props: { inicial?: EntregadorNaTela; salvando: b
       observacoes: observacoes.trim(),
       login: login.trim(),
       ...(senha && { senha }),
+      ...(!inicial && { ativo }),
     };
-    const novos = errosDoEntregador(dados, contas.data ?? [], inicial?.contaId);
+    const novos = errosDoEntregador(dados, contas.data ?? [], inicial?.contaId, novoAcesso);
     setErros(novos);
     if (!temErros(novos)) aoSalvar(dados);
   }
@@ -150,13 +165,16 @@ function FormularioDoEntregador(props: { inicial?: EntregadorNaTela; salvando: b
         <p className="-mt-1 text-[13px] text-muted-foreground">
           {temAcesso
             ? 'Com Este E-mail e a Senha, a Pessoa Vê as Próprias Entregas. Senha em Branco Continua a Mesma.'
-            : 'Opcional. Preencha para a Pessoa Ver as Próprias Entregas no Celular.'}
+            : novoAcesso
+              ? 'Com Este E-mail e a Senha, a Pessoa Entra e Vê as Próprias Entregas no Celular.'
+              : 'Opcional. Preencha para a Pessoa Ver as Próprias Entregas no Celular.'}
         </p>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Campo rotulo="E-mail ou Usuário" value={login} erro={erros.login} autoCapitalize="none" autoComplete="off" onChange={(e) => setLogin(e.target.value)} />
+          <Campo rotulo="E-mail" type="email" value={login} erro={erros.login} autoCapitalize="none" autoComplete="off" onChange={(e) => setLogin(e.target.value)} />
           <Campo
             rotulo={temAcesso ? 'Nova Senha' : 'Senha'}
             type="password"
+            autoFocus={focarSenha}
             value={senha}
             erro={erros.senha}
             autoComplete="new-password"
@@ -165,6 +183,8 @@ function FormularioDoEntregador(props: { inicial?: EntregadorNaTela; salvando: b
           />
         </div>
       </fieldset>
+
+      {!inicial && <CaixaDeSelecao rotulo="Ativo (Pode Receber Entregas e Entrar)" checked={ativo} onChange={(e) => setAtivo(e.target.checked)} />}
 
       {erro && <Alerta className="mb-0">{erro}</Alerta>}
       <DialogFooter>
@@ -192,7 +212,7 @@ const comAtivo = (e: EntregadorNaTela, ativo: boolean): DadosDoEntregador => ({
 });
 
 /** Um entregador na lista: o nome, as marcas (do buffet ou particular, veículo de costume, acesso) e os contatos. */
-function CartaoDoEntregador({ e, aoEditar, aoAtivar }: { e: EntregadorNaTela; aoEditar(): void; aoAtivar(ativo: boolean): void }) {
+function CartaoDoEntregador({ e, aoEditar, aoRedefinir, aoAtivar }: { e: EntregadorNaTela; aoEditar(): void; aoRedefinir(): void; aoAtivar(ativo: boolean): void }) {
   const Icone = e.tipoDeVeiculo === 'moto' ? Bike : e.tipoDeVeiculo === 'carro' ? Car : UserRound;
   return (
     <li aria-label={e.nome} className={cn('cartao grid gap-2.5 p-4 text-sm', !e.ativo && 'opacity-75')}>
@@ -227,6 +247,12 @@ function CartaoDoEntregador({ e, aoEditar, aoAtivar }: { e: EntregadorNaTela; ao
         {e.observacoes && <p className="break-words text-[13px]">{e.observacoes}</p>}
       </div>
       <div className="flex flex-wrap gap-2">
+        {/* a mesma ação da Cozinha (rodada 5: o entregador não tinha, e a senha só mudava escondida no Editar) */}
+        {e.contaId && (
+          <Button variant="outline" size="sm" aria-label={`Redefinir Senha de ${e.nome}`} onClick={aoRedefinir}>
+            Redefinir Senha
+          </Button>
+        )}
         {e.ativo ? (
           <Button variant="outline" size="sm" aria-label={`Desativar ${e.nome}`} onClick={() => aoAtivar(false)}>
             Desativar
@@ -243,15 +269,17 @@ function CartaoDoEntregador({ e, aoEditar, aoAtivar }: { e: EntregadorNaTela; ao
 
 /**
  * O cadastro dos entregadores: todos os dados de cada um (nome, telefones, do buffet ou particular, veículo de costume,
- * observações, ativo) e o acesso à tela do entregador, que o administrador cria aqui. Fica em Configurações › Acessos da
+ * observações, ativo) e o acesso à tela do entregador. O cadastro novo é pelo "Novo Acesso" da página (rodada 5); aqui
+ * ficam a edição, o "Redefinir Senha", desativar e reativar. Fica em Configurações › Acessos da
  * Equipe, na Entrega (14/10/2026: saiu de Entregas). Ninguém é apagado, para os pedidos já atribuídos continuarem com o nome.
  */
 export function CadastroDosEntregadores() {
   const { entregadores } = useRepositorios();
   const consultas = useQueryClient();
   const lista = useEntregadores();
-  // `null` = fechado; `'novo'` = cadastro; senão, o entregador em edição.
-  const [aberto, setAberto] = useState<EntregadorNaTela | 'novo' | null>(null);
+  // `null` = fechado; senão, o entregador em edição (`senha`: aberto pelo "Redefinir Senha"). O cadastro novo é pelo
+  // "Novo Acesso" da página (rodada 5).
+  const [aberto, setAberto] = useState<{ entregador: EntregadorNaTela; senha: boolean } | null>(null);
   const [aDesativar, setADesativar] = useState<EntregadorNaTela | null>(null);
   const atualizar = () => {
     for (const chave of ['entregadores', 'usuarios', 'entregador']) void consultas.invalidateQueries({ queryKey: [chave] });
@@ -264,10 +292,6 @@ export function CadastroDosEntregadores() {
 
   return (
     <>
-      <Button className="w-fit" onClick={() => (salvar.reset(), setAberto('novo'))}>
-        <Plus aria-hidden />
-        Novo Entregador
-      </Button>
       {ativar.isError && <Alerta className="mb-0">{mensagemDoErro(ativar.error)}</Alerta>}
       {lista.isLoading ? (
         <Carregando />
@@ -279,7 +303,8 @@ export function CadastroDosEntregadores() {
             <CartaoDoEntregador
               key={e.id}
               e={e}
-              aoEditar={() => (salvar.reset(), setAberto(e))}
+              aoEditar={() => (salvar.reset(), setAberto({ entregador: e, senha: false }))}
+              aoRedefinir={() => (salvar.reset(), setAberto({ entregador: e, senha: true }))}
               aoAtivar={(ativo) => (ativo ? ativar.mutate({ e, ativo }) : (ativar.reset(), setADesativar(e)))}
             />
           ))}
@@ -294,11 +319,12 @@ export function CadastroDosEntregadores() {
       <Dialog open={aberto !== null} onOpenChange={(o) => !o && setAberto(null)}>
         <DialogContent aria-describedby={undefined} className="max-h-[calc(100dvh-2rem)] max-w-xl overflow-y-auto">
           <DialogHeader className="pr-6">
-            <DialogTitle>{aberto === 'novo' ? 'Novo Entregador' : 'Editar Entregador'}</DialogTitle>
+            <DialogTitle>{aberto?.senha ? 'Redefinir Senha' : 'Editar Entregador'}</DialogTitle>
           </DialogHeader>
           {aberto && (
             <FormularioDoEntregador
-              inicial={aberto === 'novo' ? undefined : aberto}
+              inicial={aberto.entregador}
+              focarSenha={aberto.senha}
               salvando={salvar.isPending}
               erro={salvar.isError ? mensagemDoErro(salvar.error) : undefined}
               aoCancelar={() => setAberto(null)}

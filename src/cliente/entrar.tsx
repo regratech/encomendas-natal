@@ -1,25 +1,36 @@
 import { Eye, EyeOff } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { useSessaoCliente } from '@/autenticacao/sessao';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useSessao } from '@/autenticacao/sessao';
 import { Campo } from '@/componentes/campo';
-import { EntrarComGoogle } from '@/componentes/entrar-com-google';
+import { AvisoDoGoogle, EntrarComGoogle } from '@/componentes/entrar-com-google';
 import { Alerta } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { emailValido } from '@/dominio/contas';
+import { ErroSemConta } from '@/dominio/erros';
 import { emTitulo } from '@/lib/titulo';
-import { CartaoDeAcesso, destinoDepoisDeEntrar, LINK_DO_RODAPE, Separador } from './area-de-acesso';
+import { CartaoDeAcesso, comVoltar, LINK_DO_RODAPE, semAnterior, Separador, voltarDoEndereco } from './area-de-acesso';
 
+/**
+ * `/entrar`: a PÁGINA ÚNICA de entrar (rodada 5, 15/10/2026), para todo mundo: cliente, administrador, cozinha e
+ * entregador. Quem decide o papel é o servidor, pela conta que entrou; a tela só vai para onde ele mandar (o início
+ * da tela de cada um, ou o `?voltar=` quando é da área de quem entrou). As telas que antes tinham o próprio acesso
+ * (o ADM, a cozinha, o entregador) trazem para cá, com o `?voltar=`.
+ */
 export function Entrar() {
-  const { entrar } = useSessaoCliente();
+  const { entrar } = useSessao();
   const navegar = useNavigate();
-  const { state } = useLocation();
+  const local = useLocation();
+  const [parametros] = useSearchParams();
+  const voltar = voltarDoEndereco(parametros, local.state);
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
   const [verSenha, setVerSenha] = useState(false);
   const [erros, setErros] = useState<{ email?: string; senha?: string }>({});
   const [erroGeral, setErroGeral] = useState('');
+  const [semConta, setSemConta] = useState(false);
   const [enviando, setEnviando] = useState(false);
+  const criarConta = comVoltar('/criar-conta', voltar);
 
   async function enviar(e: FormEvent) {
     e.preventDefault();
@@ -28,12 +39,14 @@ export function Entrar() {
     if (!senha) novos.senha = 'Informe a Senha.';
     setErros(novos);
     setErroGeral('');
+    setSemConta(false);
     if (novos.email || novos.senha) return;
     setEnviando(true);
     try {
-      await entrar(email, senha);
-      navegar(destinoDepoisDeEntrar(state), { replace: true });
+      const { destino } = await entrar(email, senha, voltar);
+      navegar(destino, { replace: true, ...(semAnterior(local) && { state: { semAnterior: true } }) });
     } catch (erro) {
+      setSemConta(erro instanceof ErroSemConta);
       setErroGeral(erro instanceof Error ? emTitulo(erro.message) : 'Não Foi Possível Entrar.');
       setEnviando(false);
     }
@@ -45,15 +58,28 @@ export function Entrar() {
       rodape={
         <>
           Não Tem Conta?{' '}
-          <Link to="/criar-conta" state={state} className={LINK_DO_RODAPE}>
+          <Link to={criarConta} className={LINK_DO_RODAPE}>
             Criar Conta
           </Link>
         </>
       }
     >
       <form onSubmit={enviar} noValidate className="space-y-4">
-        {erroGeral && <Alerta>{erroGeral}</Alerta>}
-        <Campo rotulo="E-mail" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} erro={erros.email} />
+        {!erroGeral && <AvisoDoGoogle />}
+        {erroGeral && (
+          <Alerta>
+            {erroGeral}
+            {semConta && (
+              <>
+                {' '}
+                <Link to={criarConta} className={LINK_DO_RODAPE}>
+                  Criar Conta
+                </Link>
+              </>
+            )}
+          </Alerta>
+        )}
+        <Campo rotulo="E-mail" type="email" autoComplete="username" autoCapitalize="none" value={email} onChange={(e) => setEmail(e.target.value)} erro={erros.email} />
         <Campo
           rotulo="Senha"
           type={verSenha ? 'text' : 'password'}
@@ -77,7 +103,7 @@ export function Entrar() {
         </Button>
       </form>
       <Separador />
-      <EntrarComGoogle texto="Entrar com o Google" />
+      <EntrarComGoogle voltar={voltar} />
     </CartaoDeAcesso>
   );
 }

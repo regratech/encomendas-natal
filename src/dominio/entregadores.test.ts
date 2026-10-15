@@ -22,8 +22,8 @@ describe('cadastro dos entregadores', () => {
     expect(errosDoEntregador({ ...certo, telefones: ['(11) 9555', '(11) 95555-4444'] }, []).porTelefone).toEqual(['Telefone com DDD.', undefined]);
     expect(errosDoEntregador({ ...certo, tipoDeVeiculo: 'bicicleta' }, []).tipoDeVeiculo).toBe('Escolha Moto ou Carro.');
     // acesso: login sem repetir e senha na primeira vez; depois, em branco continua
-    expect(errosDoEntregador({ ...certo, login: 'a@equipe.com', senha: 'segredo1' }, [conta('a')]).login).toBe('Já Existe um Usuário com Esse E-mail ou Nome de Usuário.');
-    expect(errosDoEntregador({ ...certo, login: 'lia' }, []).senha).toBe('Use pelo Menos 6 Caracteres.');
+    expect(errosDoEntregador({ ...certo, login: 'a@equipe.com', senha: 'segredo1' }, [conta('a')]).login).toBe('Já Existe um Acesso com Esse E-mail.');
+    expect(errosDoEntregador({ ...certo, login: 'lia@equipe.com' }, []).senha).toBe('Use pelo Menos 6 Caracteres.');
     expect(temErros(errosDoEntregador({ ...certo, login: 'a@equipe.com' }, [conta('a')], 'a'))).toBe(false);
     expect(errosDoEntregador({ ...certo, login: '' }, [conta('a')], 'a').login).toMatch(/Desative o Entregador/);
   });

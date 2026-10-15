@@ -369,6 +369,8 @@ export type NovaReceita = Pick<Receita, 'titulo' | 'categoria' | 'descricao' | '
 
 /** Chave dos produtos no navegador: a loja escuta mudanças nela feitas em outra aba (o ADM esgotou um produto, por exemplo). */
 export const CHAVE_DOS_PRODUTOS = 'encomendas:produtos';
+/** As contas dos clientes (o servidor confere se um e-mail já tem conta antes de criar uma pelo Google). */
+export const CHAVE_DAS_CONTAS = 'encomendas:contas';
 
 const CHAVES = {
   produtos: CHAVE_DOS_PRODUTOS,
@@ -376,7 +378,7 @@ const CHAVES = {
   fornecedores: 'encomendas:fornecedores',
   pedidos: 'encomendas:pedidos',
   ultimoNumero: 'encomendas:ultimo-numero',
-  contas: 'encomendas:contas',
+  contas: CHAVE_DAS_CONTAS,
   configuracao: 'encomendas:configuracao',
   receitas: 'encomendas:receitas',
   /** Tabela antiga dos preços editados nas receitas: desde 13/10/2026 só é lida para nascerem os insumos (nada é apagado). */

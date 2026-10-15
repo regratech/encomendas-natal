@@ -1,10 +1,11 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { CorpoDaSecao, SecaoDeConfiguracao } from '@/adm/secao-de-configuracao';
-import { AtSign, Pencil, Phone, Plus, UserRound, Users } from 'lucide-react';
+import { ArrowLeft, AtSign, Bike, ChefHat, Pencil, Phone, Plus, UserRound, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useState, type FormEvent } from 'react';
-import { CadastroDosEntregadores } from '@/adm/entregadores';
+import { CadastroDosEntregadores, FormularioDoEntregador } from '@/adm/entregadores';
 import { Campo } from '@/componentes/campo';
+import { ConectarGoogle } from '@/componentes/entrar-com-google';
 import { Alerta, Carregando } from '@/componentes/pagina';
 import { Voltar } from '@/componentes/voltar';
 import { Button } from '@/componentes/ui/button';
@@ -12,11 +13,13 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { useUsuarios } from '@/dados/consultas-entregas';
 import { useRepositorios } from '@/dados/contexto';
 import { mascararTelefone } from '@/dominio/contas';
+import type { DadosDoEntregador } from '@/dominio/entregadores';
 import { DEPARTAMENTOS, errosDaConta, MINIMO_DA_SENHA, NOME_DO_DEPARTAMENTO, type DadosDaConta, type ErrosDaConta, type ContaDaEquipe, type PerfilDaEquipe } from '@/dominio/usuarios';
 import { ErroDeAcesso } from '@/dominio/erros';
 import { AREAS } from '@/dominio/permissoes';
 import { cn } from '@/lib/utils';
 
+/** O cadastro (ou a edição) de uma conta da Cozinha: nome, contato e o acesso (e-mail e senha). */
 function FormularioDoMembro(props: {
   inicial?: ContaDaEquipe;
   outros: ContaDaEquipe[];
@@ -57,7 +60,7 @@ function FormularioDoMembro(props: {
         onChange={(e) => setContato(mascararTelefone(e.target.value))}
       />
       <p className="-mb-1 text-[13px] text-muted-foreground">O E-mail e a Senha Abaixo São o Acesso Desta Pessoa à Tela Dela.</p>
-      <Campo rotulo="E-mail ou Usuário" value={login} erro={erros.login} autoCapitalize="none" autoComplete="off" onChange={(e) => setLogin(e.target.value)} />
+      <Campo rotulo="E-mail" type="email" value={login} erro={erros.login} autoCapitalize="none" autoComplete="off" onChange={(e) => setLogin(e.target.value)} />
       <Campo
         rotulo={inicial ? 'Nova Senha' : 'Senha'}
         type="password"
@@ -89,6 +92,90 @@ export const CAMINHO_DOS_ENTREGADORES = '/adm/configuracoes/acessos';
 export const CAMINHO_DOS_ACESSOS = AREAS.usuarios;
 
 const contagemDeAcessos = (n: number) => (n === 0 ? 'Nenhum Acesso' : n === 1 ? '1 Acesso' : `${n} Acessos`);
+
+const TIPOS_DO_NOVO_ACESSO: { perfil: PerfilDaEquipe; nome: string; descricao: string; Icone: typeof ChefHat }[] = [
+  { perfil: 'cozinha', nome: 'Cozinha', descricao: 'Vê as Comandas e Faz as Etapas.', Icone: ChefHat },
+  { perfil: 'entregador', nome: 'Entregador', descricao: 'Vê as Próprias Entregas no Celular.', Icone: Bike },
+];
+
+/**
+ * "Novo Acesso" (rodada 5, 15/10/2026): um botão só na página. A janela pergunta primeiro o tipo (Cozinha ou
+ * Entregador) e depois mostra só os campos daquele perfil: na Cozinha, os da conta (nome, contato, e-mail e senha); no
+ * Entregador, o cadastro inteiro dele (nome, telefones, do buffet ou particular, veículo de costume, observações, ativo)
+ * com o e-mail e a senha obrigatórios. O servidor confere o e-mail (não pode ser de outra conta) e cria o acesso no
+ * Supabase com o papel certo.
+ */
+function JanelaNovoAcesso({ aberta, aoFechar, membros }: { aberta: boolean; aoFechar(): void; membros: ContaDaEquipe[] }) {
+  const { usuarios, entregadores } = useRepositorios();
+  const consultas = useQueryClient();
+  const [tipo, setTipo] = useState<PerfilDaEquipe | null>(null);
+  const atualizar = () => {
+    for (const chave of ['usuarios', 'entregadores', 'entregador']) void consultas.invalidateQueries({ queryKey: [chave] });
+  };
+  const daCozinha = useMutation({ mutationFn: (d: DadosDaConta) => usuarios.salvar(d), onSuccess: atualizar });
+  const doEntregador = useMutation({ mutationFn: (d: DadosDoEntregador) => entregadores.salvar(d), onSuccess: atualizar });
+  const fechar = () => {
+    setTipo(null);
+    daCozinha.reset();
+    doEntregador.reset();
+    aoFechar();
+  };
+  const escolhido = TIPOS_DO_NOVO_ACESSO.find((t) => t.perfil === tipo);
+
+  return (
+    <Dialog open={aberta} onOpenChange={(o) => !o && fechar()}>
+      <DialogContent aria-describedby={undefined} className={cn('max-h-[calc(100dvh-2rem)] overflow-y-auto', tipo === 'entregador' && 'max-w-xl')}>
+        <DialogHeader className="pr-6">
+          <DialogTitle>Novo Acesso</DialogTitle>
+          {escolhido && <p className="text-sm text-muted-foreground">{escolhido.nome}</p>}
+        </DialogHeader>
+        {!tipo ? (
+          <fieldset className="grid gap-3">
+            <legend className="sobretitulo mb-3">Que Tipo de Acesso?</legend>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {TIPOS_DO_NOVO_ACESSO.map(({ perfil, nome, descricao, Icone }) => (
+                <button
+                  key={perfil}
+                  type="button"
+                  onClick={() => setTipo(perfil)}
+                  className="cartao grid justify-items-start gap-1.5 p-4 text-left text-sm transition-colors hover:border-primary/40 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <Icone className="h-5 w-5 text-primary-forte" aria-hidden />
+                  <span className="font-semibold">{nome}</span>
+                  <span className="text-muted-foreground">{descricao}</span>
+                </button>
+              ))}
+            </div>
+          </fieldset>
+        ) : (
+          <div className="grid gap-4">
+            <Button type="button" variant="ghost" size="sm" className="-ml-2 w-fit" onClick={() => (daCozinha.reset(), doEntregador.reset(), setTipo(null))}>
+              <ArrowLeft aria-hidden />
+              Trocar o Tipo
+            </Button>
+            {tipo === 'cozinha' ? (
+              <FormularioDoMembro
+                outros={membros}
+                salvando={daCozinha.isPending}
+                erro={daCozinha.isError ? mensagemDoErro(daCozinha.error) : undefined}
+                aoCancelar={fechar}
+                aoSalvar={(d) => daCozinha.mutate(d, { onSuccess: fechar })}
+              />
+            ) : (
+              <FormularioDoEntregador
+                novoAcesso
+                salvando={doEntregador.isPending}
+                erro={doEntregador.isError ? mensagemDoErro(doEntregador.error) : undefined}
+                aoCancelar={fechar}
+                aoSalvar={(d) => doEntregador.mutate(d, { onSuccess: fechar })}
+              />
+            )}
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 /**
  * Configurações › Acessos Da Equipe: o resumo por departamento (Cozinha e Entrega) e o caminho para a página onde o
@@ -140,8 +227,9 @@ export function Usuarios() {
   const { usuarios } = useRepositorios();
   const consultas = useQueryClient();
   const lista = useUsuarios();
-  // `null` = fechado; `'novo'` = cadastro (da Cozinha); senão, a conta em edição.
-  const [aberto, setAberto] = useState<ContaDaEquipe | 'novo' | null>(null);
+  // `null` = fechado; senão, a conta da Cozinha em edição. O cadastro novo é pelo "Novo Acesso" (rodada 5).
+  const [aberto, setAberto] = useState<ContaDaEquipe | null>(null);
+  const [novo, setNovo] = useState(false);
   const [aDesativar, setADesativar] = useState<ContaDaEquipe | null>(null);
   const atualizar = () => {
     void consultas.invalidateQueries({ queryKey: ['usuarios'] });
@@ -155,15 +243,19 @@ export function Usuarios() {
     onSuccess: atualizar,
   });
   const membros = lista.data ?? [];
-  const emEdicao = aberto && aberto !== 'novo' ? aberto : undefined;
+  const emEdicao = aberto ?? undefined;
 
   return (
     <>
       <Voltar destino="/adm/configuracoes" className="mt-8" />
       <h1 className="mt-3 text-[26px] font-semibold leading-tight sm:text-[30px]">Acessos da Equipe</h1>
-      <p className="mb-6 mt-1.5 max-w-2xl text-sm text-muted-foreground">
+      <p className="mb-4 mt-1.5 max-w-2xl text-sm text-muted-foreground">
         Os Responsáveis por Cada Departamento. O Administrador Cria o E-mail e a Senha de Cada Pessoa, e É com Eles que Ela Entra na Própria Tela.
       </p>
+      <Button className="mb-6 w-fit" onClick={() => setNovo(true)}>
+        <Plus aria-hidden />
+        Novo Acesso
+      </Button>
       {ativar.isError && <Alerta>{mensagemDoErro(ativar.error)}</Alerta>}
       {lista.isLoading ? (
         <Carregando />
@@ -181,12 +273,6 @@ export function Usuarios() {
                     {nome}
                     <span className="numeros text-[13px] font-normal text-muted-foreground">{contagemDeAcessos(doDepartamento.length)}</span>
                   </h2>
-                  {d !== 'entregador' && (
-                    <Button variant="outline" size="sm" aria-label={`Novo Acesso: ${nome}`} onClick={() => (salvar.reset(), setAberto('novo'))}>
-                      <Plus aria-hidden />
-                      Novo Acesso
-                    </Button>
-                  )}
                 </div>
                 {d === 'entregador' ? (
                   // o cadastro dos entregadores (dados e acesso de cada um) fica aqui desde 14/10/2026
@@ -249,7 +335,7 @@ export function Usuarios() {
       <Dialog open={aberto !== null} onOpenChange={(o) => !o && setAberto(null)}>
         <DialogContent aria-describedby={undefined} className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
           <DialogHeader className="pr-6">
-            <DialogTitle>{emEdicao ? 'Editar Acesso' : 'Novo Acesso'}</DialogTitle>
+            <DialogTitle>Editar Acesso</DialogTitle>
           </DialogHeader>
           {aberto && (
             <FormularioDoMembro
@@ -263,6 +349,14 @@ export function Usuarios() {
           )}
         </DialogContent>
       </Dialog>
+
+      <JanelaNovoAcesso aberta={novo} aoFechar={() => setNovo(false)} membros={membros} />
+
+      {/* o acesso do próprio administrador: conectar a conta Google (rodada 5) */}
+      <div className="mt-10">
+        <h2 className="mb-3 border-b border-border/80 pb-2 font-titulo text-lg font-semibold">Seu Acesso</h2>
+        <ConectarGoogle tipo="adm" />
+      </div>
 
       <Dialog open={!!aDesativar} onOpenChange={(o) => !o && setADesativar(null)}>
         <DialogContent>

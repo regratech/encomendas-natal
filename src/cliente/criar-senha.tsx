@@ -1,17 +1,14 @@
 import { Eye, EyeOff } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import type { PapelDaConta } from '@/autenticacao/acesso';
 import { Campo } from '@/componentes/campo';
 import { Alerta } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { useAcesso } from '@/dados/contexto';
+import { INICIO_DO_PAPEL as DESTINO } from '@/dominio/destinos';
 import { ErroDeAcesso } from '@/dominio/erros';
 import { MINIMO_DA_SENHA } from '@/dominio/usuarios';
 import { CartaoDeAcesso } from './area-de-acesso';
-
-/** Para onde cada papel vai depois de criar a senha. */
-const DESTINO: Record<PapelDaConta, string> = { adm: '/adm', entregador: '/entregador', cozinha: '/cozinha', cliente: '/' };
 
 /**
  * Criar Senha (fase B1): a página do link do e-mail (o da troca do acesso, para a equipe, e o de Esqueci Minha Senha,

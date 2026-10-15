@@ -63,7 +63,7 @@ describe('equipe (pela API do servidor)', () => {
     expect(armazenamento.getItem('encomendas:equipe')).not.toContain('entrega1');
     expect(armazenamento.getItem('encomendas:equipe')).toContain('resumoDaSenha');
 
-    await expect(repos.usuarios.salvar({ nome: 'Outro', contato: '(11) 91234-5678', login: 'JOAO@equipe.com', perfil: 'cozinha', senha: 'cozinha1' })).rejects.toThrow(/Já Existe um Usuário/);
+    await expect(repos.usuarios.salvar({ nome: 'Outro', contato: '(11) 91234-5678', login: 'JOAO@equipe.com', perfil: 'cozinha', senha: 'cozinha1' })).rejects.toThrow(/Este E-mail Já É Usado por Outra Conta/);
     await expect(repos.usuarios.salvar({ nome: '', contato: '11', login: 'com espaço', perfil: 'adm' as PerfilDaEquipe, senha: '123' })).rejects.toBeInstanceOf(ErroDeAcesso);
     expect(await repos.usuarios.listar()).toHaveLength(1);
   });

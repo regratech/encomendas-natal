@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ChevronRight, ShoppingBag } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useSessaoCliente } from '@/autenticacao/sessao';
+import { ConectarGoogle } from '@/componentes/entrar-com-google';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { SeloDeSituacao } from '@/componentes/selo-de-situacao';
 import { Button } from '@/componentes/ui/button';
@@ -82,6 +83,8 @@ export function MeusPedidos() {
           ))}
         </ul>
       )}
+      {/* entrar pelo Google nas próximas vezes (rodada 5): só depois de conectar aqui, com a senha */}
+      <ConectarGoogle tipo="cliente" className="mt-8" />
     </div>
   );
 }

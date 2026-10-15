@@ -4,6 +4,9 @@
  * publicadas usam o acesso do servidor e nunca levam o acesso de teste do administrador.
  */
 import type { Repositorios } from '@/dados/repositorios';
+import { destinoDepoisDeEntrar } from '@/dominio/destinos';
+import { ErroDeAcesso } from '@/dominio/erros';
+import { MENSAGEM_CONTA_DESATIVADA, MENSAGEM_LOGIN_OU_SENHA } from '@/dominio/usuarios';
 import type { Acesso } from './acesso';
 
 /**
@@ -26,6 +29,11 @@ function lerChave(chave: string): string | null {
   }
 }
 
+/** Nos testes de tela (sem servidor) o Google nunca está ligado. */
+const semGoogle = async (): Promise<never> => {
+  throw new ErroDeAcesso('Entrar com Google Ainda Não Está Disponível.');
+};
+
 export function criarAcessoLocal({ contas, usuarios }: Repositorios): Acesso {
   return {
     imediato: () => ({ adm: lerChave(CHAVE_ADM) === '1', esperarEquipe: lerChave(CHAVE_EQUIPE) !== null }),
@@ -40,6 +48,37 @@ export function criarAcessoLocal({ contas, usuarios }: Repositorios): Acesso {
       if (idDaEquipe && !membro?.ativo) localStorage.removeItem(CHAVE_EQUIPE);
       return { adm: lerChave(CHAVE_ADM) === '1', equipe: membro?.ativo ? membro : null, cliente: conta ?? null };
     },
+    // a página única de entrar: o administrador, depois a equipe, depois o cliente; uma sessão só por vez
+    entrar: async (email, senha, voltar) => {
+      const so = (chave: string, valor: string) => {
+        for (const k of [CHAVE_ADM, CHAVE_EQUIPE, CHAVE_CLIENTE]) localStorage.removeItem(k);
+        localStorage.setItem(chave, valor);
+      };
+      if (email.trim().toLowerCase() === ACESSO_ADM.email.toLowerCase() && senha === ACESSO_ADM.senha) {
+        so(CHAVE_ADM, '1');
+        return { papel: 'adm', destino: destinoDepoisDeEntrar('adm', voltar) };
+      }
+      try {
+        const m = await usuarios.entrar(email, senha);
+        so(CHAVE_EQUIPE, m.id);
+        return { papel: m.perfil, destino: destinoDepoisDeEntrar(m.perfil, voltar) };
+      } catch (erro) {
+        if (erro instanceof Error && erro.message === MENSAGEM_CONTA_DESATIVADA) throw erro;
+      }
+      try {
+        const c = await contas.entrar(email, senha);
+        so(CHAVE_CLIENTE, c.id);
+        return { papel: 'cliente', destino: destinoDepoisDeEntrar('cliente', voltar) };
+      } catch {
+        throw new ErroDeAcesso(MENSAGEM_LOGIN_OU_SENHA);
+      }
+    },
+    googleDisponivel: async () => false,
+    entrarComGoogle: semGoogle,
+    conectarGoogle: semGoogle,
+    googlePendente: semGoogle,
+    concluirGoogle: semGoogle,
+    cancelarGoogle: async () => undefined,
     entrarAdm: async (email, senha) => {
       const ok = email.trim().toLowerCase() === ACESSO_ADM.email.toLowerCase() && senha === ACESSO_ADM.senha;
       if (ok) localStorage.setItem(CHAVE_ADM, '1');
