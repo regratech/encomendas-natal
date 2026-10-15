@@ -1,0 +1,108 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import { criarRepositoriosLocais } from '@/dados/repositorios';
+import type { Endereco } from '@/dominio/contas';
+import type { FreteDoPedido, MedidorDeDistancia } from '@/dominio/frete';
+import { anexarComprovanteNoFinalizar } from '../../testes/comprovante';
+import { pedidoDeLimao } from '../../testes/cozinha';
+import { abrirNoAdm } from '../../testes/estoque';
+import { renderizarApp } from '../../testes/renderizar';
+
+const TORTA = 'torta-mousse-de-alho-poro'; // 1 unidade = R$ 164,40 (planilha)
+const RETIRADA: Endereco = { cep: '01310-100', logradouro: 'Avenida Paulista', numero: '1000', complemento: '', bairro: 'Bela Vista', cidade: 'São Paulo', uf: 'SP' };
+
+/** Repositórios com um medidor de distância de mentira (10 km, ou o que o teste mandar) e o endereço de retirada. */
+async function preparar(medida: Awaited<ReturnType<MedidorDeDistancia['medir']>> = { km: 10 }) {
+  const medidor: MedidorDeDistancia = { medir: async () => medida };
+  const repos = criarRepositoriosLocais(localStorage, { medidorDeDistancia: medidor });
+  const conta = await repos.contas.criar({ nome: 'Ana', sobrenome: 'Souza', email: 'ana@ex.com', senha: 'segredo1' });
+  localStorage.setItem('encomendas:sessao-cliente', conta.id);
+  await repos.configuracao.salvar({ chavePix: 'pix@buffet.com', whatsapp: '11912345678', retirada: RETIRADA });
+  localStorage.setItem('encomendas:sacola', JSON.stringify([{ produtoId: TORTA, modo: 'unidades', quantidade: 1 }]));
+  return repos;
+}
+
+async function preencherAteAEntrega(u: ReturnType<typeof userEvent.setup>) {
+  await u.type(await screen.findByLabelText('WhatsApp'), '11987654321');
+  await u.click(screen.getByRole('button', { name: 'Continuar' }));
+  await u.type(await screen.findByLabelText('CEP'), '04538133');
+  await u.type(screen.getByLabelText('Endereço'), 'Avenida Brigadeiro Faria Lima');
+  await u.type(screen.getByLabelText('Número'), '3477');
+  await u.type(screen.getByLabelText('Bairro'), 'Itaim Bibi');
+  await u.type(screen.getByLabelText('Cidade'), 'São Paulo');
+  await u.selectOptions(screen.getByLabelText('Estado'), 'SP');
+  await u.selectOptions(screen.getByLabelText('Horário para Receber o Pedido'), 'Manhã');
+}
+
+describe('frete no Finalizar', () => {
+  it('mostra o frete do endereço antes de confirmar, soma no total e o pedido guarda o frete', async () => {
+    const u = userEvent.setup();
+    const repos = await preparar();
+    renderizarApp('/finalizar', { repositorios: repos });
+    await preencherAteAEntrega(u);
+
+    // 10 km de carro: (12 + 6 × 2) × 1,3 = 31,20 → R$ 31,50
+    const frete = await screen.findByRole('status', { name: 'Frete' }, { timeout: 4000 });
+    await waitFor(() => expect(frete).toHaveTextContent(/10,0 km/), { timeout: 4000 });
+    expect(frete).toHaveTextContent(/R\$\s31,50/);
+    const resumo = screen.getByRole('complementary', { name: 'Resumo' });
+    expect(within(resumo).getByText('Entrega').nextSibling).toHaveTextContent(/R\$\s31,50 \(10,0 km\)/);
+    expect(within(resumo).getByText('Total').nextSibling).toHaveTextContent(/R\$\s195,90/);
+
+    await u.click(screen.getByRole('button', { name: 'Continuar' }));
+    await anexarComprovanteNoFinalizar(u);
+    await u.click(screen.getByRole('button', { name: 'Confirmar Encomenda' }));
+    await waitFor(async () => expect(await repos.pedidos.listar()).toHaveLength(1));
+    const [pedido] = await repos.pedidos.listar();
+    expect(pedido.frete).toMatchObject({ situacao: 'calculado', valor: 31.5, distanciaKm: 10, regra: { taxaDeSaida: 12 } });
+    expect(pedido.total).toBe(195.9);
+  });
+
+  it('endereço não encontrado: avisa e a encomenda segue com o frete a combinar', async () => {
+    const u = userEvent.setup();
+    const repos = await preparar({ motivo: 'nao-encontrado' });
+    renderizarApp('/finalizar', { repositorios: repos });
+    await preencherAteAEntrega(u);
+    expect(await screen.findByText('Não Encontramos Este Endereço no Mapa. Confira os Dados ou Siga com o Frete a Combinar.', {}, { timeout: 4000 })).toBeInTheDocument();
+    const resumo = screen.getByRole('complementary', { name: 'Resumo' });
+    expect(within(resumo).getByText('Entrega').nextSibling).toHaveTextContent('A Combinar');
+    expect(within(resumo).getByText('Total').nextSibling).toHaveTextContent(/R\$\s164,40/);
+  });
+
+  it('na retirada, sem frete', async () => {
+    const u = userEvent.setup();
+    const repos = await preparar();
+    renderizarApp('/finalizar', { repositorios: repos });
+    await u.type(await screen.findByLabelText('WhatsApp'), '11987654321');
+    await u.click(screen.getByRole('button', { name: 'Continuar' }));
+    await u.click(await screen.findByRole('radio', { name: 'Retirar no Local' }));
+    const resumo = screen.getByRole('complementary', { name: 'Resumo' });
+    expect(within(resumo).getByText('Entrega').nextSibling).toHaveTextContent('Sem Frete (Retirada)');
+    expect(screen.queryByRole('status', { name: 'Frete' })).toBeNull();
+  });
+});
+
+describe('frete no ADM', () => {
+  it('o pedido de antes do frete mostra "A Combinar"', async () => {
+    const repos = criarRepositoriosLocais(localStorage);
+    const antigo = await pedidoDeLimao(repos, 1, { entrega: { tipo: 'entrega' } });
+    await abrirNoAdm(`/adm/pedidos/${antigo.id}`, repos);
+    expect((await screen.findByText('Frete')).nextSibling).toHaveTextContent('A Combinar');
+  });
+
+  it('o detalhe mostra o frete guardado, com a regra usada', async () => {
+    const repos = criarRepositoriosLocais(localStorage);
+    const frete: FreteDoPedido = {
+      situacao: 'calculado',
+      valor: 31.5,
+      distanciaKm: 10,
+      regra: { taxaDeSaida: 12, kmIncluidos: 4, valorPorKm: 2, valorMinimo: 12, limiteKm: 30, arredondarPara: 0.5, veiculo: 'carro', multiplicadorDoCarro: 1.3 },
+      calculadoEm: '2026-10-15T13:00:00.000Z',
+    };
+    const comFrete = await pedidoDeLimao(repos, 1, { frete, entrega: { tipo: 'entrega' } });
+    await abrirNoAdm(`/adm/pedidos/${comFrete.id}`, repos);
+    expect((await screen.findByText('Frete')).nextSibling).toHaveTextContent(/R\$\s31,50 \(10,0 km\)/);
+    expect(screen.getByText(/Calculado em/)).toHaveTextContent(/R\$\s12,00 até 4 Km e R\$\s2,00 por Km a Mais, Carro × 1,3\./);
+  });
+});

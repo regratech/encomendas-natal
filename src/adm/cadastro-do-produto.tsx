@@ -6,8 +6,18 @@ import { buttonVariants } from '@/componentes/ui/button';
 import { Label } from '@/componentes/ui/label';
 import { Seletor } from '@/componentes/ui/seletor';
 import { useCadastro } from '@/dados/consultas-estoque';
-import { custoDaReceitaLigada, erroDaFoto, erroDoVideo, MENSAGEM_MAXIMO_DE_FOTOS, MENSAGEM_MAXIMO_DE_VIDEOS, MENSAGEM_PRECO_INFORMADO } from '@/dominio/cadastro-de-produto';
-import { formatarReais, lerNumero, numeroBR } from '@/dominio/dinheiro';
+import {
+  custoDaReceitaLigada,
+  erroDaFoto,
+  erroDoVideo,
+  MENSAGEM_MAXIMO_DE_FOTOS,
+  MENSAGEM_MAXIMO_DE_VIDEOS,
+  MENSAGEM_PERCENTUAL_DE_VENDA,
+  MENSAGEM_PRECO_CALCULADO_SEM_RECEITA,
+  MENSAGEM_PRECO_INFORMADO,
+  percentualDeVendaValido,
+} from '@/dominio/cadastro-de-produto';
+import { arredondar, formatarReais, lerNumero, numeroBR } from '@/dominio/dinheiro';
 import {
   CATEGORIAS,
   disponibilidadeDe,
@@ -46,20 +56,36 @@ export interface RascunhoDoCadastro {
   receitaId: string;
   modoDePreco: ModoDePreco;
   precoInformado: string;
+  /** A % de venda do Preço Calculado (só nos produtos cadastrados à mão: nos da planilha ela fica na seção Custo e Margem). */
+  percentualVenda: string;
 }
 
 /** Os campos do produto que o cadastro grava. */
 export type DadosDoCadastro = Pick<
   Produto,
   'nome' | 'descricao' | 'categoria' | 'fotos' | 'videos' | 'pesoOuQuantidade' | 'servePessoas' | 'disponibilidade' | 'receitaId' | 'modoDePreco' | 'precoInformado'
->;
-export type ErrosDoCadastro = Partial<Record<'nome' | 'servePessoas' | 'precoInformado' | 'disponibilidade', string>>;
+> &
+  Partial<Pick<Produto, 'percentualVenda'>>;
+export type ErrosDoCadastro = Partial<Record<'nome' | 'servePessoas' | 'precoInformado' | 'disponibilidade' | 'receita' | 'percentualVenda', string>>;
 
 const emTexto = (n: number | undefined) => (n === undefined ? '' : String(n).replace('.', ','));
 
 /** O cadastro de um produto novo: em branco, Preço Informado e À Venda. */
 export function cadastroEmBranco(): RascunhoDoCadastro {
-  return { nome: '', descricao: '', categoria: CATEGORIAS[0], fotos: [], videos: [], pesoOuQuantidade: '', servePessoas: '', disponibilidade: 'a-venda', receitaId: '', modoDePreco: 'informado', precoInformado: '' };
+  return {
+    nome: '',
+    descricao: '',
+    categoria: CATEGORIAS[0],
+    fotos: [],
+    videos: [],
+    pesoOuQuantidade: '',
+    servePessoas: '',
+    disponibilidade: 'a-venda',
+    receitaId: '',
+    modoDePreco: 'informado',
+    precoInformado: '',
+    percentualVenda: '',
+  };
 }
 
 export function cadastroDe(p: Produto): RascunhoDoCadastro {
@@ -75,12 +101,13 @@ export function cadastroDe(p: Produto): RascunhoDoCadastro {
     receitaId: p.receitaId ?? '',
     modoDePreco: modoDePrecoDe(p),
     precoInformado: emTexto(p.precoInformado),
+    percentualVenda: p.criadoNoAdm && !p.percentualVenda ? '' : emTexto(p.percentualVenda),
   };
 }
 
 /**
  * O rascunho lido: os campos prontos para gravar e o que está errado em cada um. `criadoNoAdm`: produto cadastrado à
- * mão, que no Preço Calculado ainda não tem fórmula (REGRA PENDENTE) e por isso só fica Fora Da Vitrine.
+ * mão, que no Preço Calculado tira o custo da receita (sem receita, só fica Fora da Vitrine) e tem a % de venda aqui.
  */
 export function lerCadastro(r: RascunhoDoCadastro, criadoNoAdm: boolean): { dados: DadosDoCadastro; erros: ErrosDoCadastro } {
   const erros: ErrosDoCadastro = {};
@@ -90,7 +117,10 @@ export function lerCadastro(r: RascunhoDoCadastro, criadoNoAdm: boolean): { dado
   if (pessoas === null || (pessoas !== undefined && !(Number.isInteger(pessoas) && pessoas > 0))) erros.servePessoas = 'Use um Número Inteiro Maior que Zero.';
   const preco = r.precoInformado.trim() ? lerNumero(r.precoInformado) : undefined;
   if (r.modoDePreco === 'informado' && !(typeof preco === 'number' && preco > 0)) erros.precoInformado = emTitulo(MENSAGEM_PRECO_INFORMADO);
-  if (r.modoDePreco === 'calculado' && criadoNoAdm && r.disponibilidade !== 'oculto') erros.disponibilidade = 'Sem Preço de Venda, o Produto Só Pode Ficar Fora da Vitrine.';
+  const calculadoAMao = r.modoDePreco === 'calculado' && criadoNoAdm;
+  if (calculadoAMao && !r.receitaId && r.disponibilidade !== 'oculto') erros.receita = MENSAGEM_PRECO_CALCULADO_SEM_RECEITA;
+  const percentual = r.percentualVenda.trim() ? lerNumero(r.percentualVenda) : 0;
+  if (calculadoAMao && !percentualDeVendaValido(percentual)) erros.percentualVenda = emTitulo(MENSAGEM_PERCENTUAL_DE_VENDA);
   return {
     dados: {
       nome,
@@ -106,6 +136,8 @@ export function lerCadastro(r: RascunhoDoCadastro, criadoNoAdm: boolean): { dado
       modoDePreco: r.modoDePreco,
       // o preço digitado fica guardado mesmo no modo calculado: voltar ao informado não o perde
       precoInformado: typeof preco === 'number' && preco > 0 ? preco : undefined,
+      // a % de venda do produto cadastrado à mão (fica guardada também no Preço Informado)
+      ...(criadoNoAdm && { percentualVenda: percentualDeVendaValido(percentual) ? percentual : 0 }),
     },
     erros,
   };
@@ -148,6 +180,7 @@ export function CamposDoCadastro({ rascunho: r, aoMudar, erros, mostrarErros, cr
   const erro = (campo: keyof ErrosDoCadastro) => (mostrarErros ? erros[campo] : undefined);
   const receita = cadastro?.receitas.find((x) => x.id === r.receitaId);
   const custo = cadastro && receita ? custoDaReceitaLigada(receita, cadastro) : null;
+  const embalagemEscolhida = embalagem?.embalagens.find((e) => e.id === embalagem.valor);
 
   return (
     <div className="grid gap-6">
@@ -220,22 +253,15 @@ export function CamposDoCadastro({ rascunho: r, aoMudar, erros, mostrarErros, cr
             />
           </div>
         ) : criadoNoAdm ? (
-          <Alerta tipo="aviso" className="mb-0">
-            <p className="font-semibold">A Fórmula do Preço de Venda Calculado Ainda Não Foi Definida.</p>
-            <p className="mt-1">Para Vender Este Produto, Use o Preço Informado. Até Lá, Ele Fica Fora da Vitrine.</p>
-            <p className="numeros mt-2">
-              {custo ? (
-                <>
-                  Custo da Receita: <b className="font-semibold">{formatarReais(custo.total)}</b>
-                  {custo.rendimento && ` (Rende ${numeroBR(custo.rendimento.quantidade, 3)} ${custo.rendimento.unidade})`}
-                </>
-              ) : receita ? (
-                'Não Foi Possível Calcular o Custo Desta Receita.'
-              ) : (
-                'Escolha uma Receita para Ver o Custo.'
-              )}
-            </p>
-          </Alerta>
+          <ContaDoPrecoCalculado
+            id={id}
+            percentual={r.percentualVenda}
+            aoMudarPercentual={(percentualVenda) => aoMudar({ percentualVenda })}
+            erroDoPercentual={erro('percentualVenda')}
+            custo={custo}
+            temReceita={!!receita}
+            embalagem={embalagemEscolhida}
+          />
         ) : (
           precoDaPlanilha !== undefined && (
             <p className="numeros text-sm text-muted-foreground">
@@ -276,7 +302,13 @@ export function CamposDoCadastro({ rascunho: r, aoMudar, erros, mostrarErros, cr
         {criadoNoAdm && (
           <div className="space-y-1.5">
             <Label htmlFor={`${id}-receita`}>Receita</Label>
-            <Seletor id={`${id}-receita`} value={r.receitaId} onChange={(e) => aoMudar({ receitaId: e.target.value })}>
+            <Seletor
+              id={`${id}-receita`}
+              value={r.receitaId}
+              onChange={(e) => aoMudar({ receitaId: e.target.value })}
+              aria-invalid={erro('receita') ? true : undefined}
+              aria-describedby={erro('receita') ? `${id}-receita-erro` : undefined}
+            >
               <option value="">Sem Receita</option>
               {(cadastro?.receitas ?? []).map((x) => (
                 <option key={x.id} value={x.id}>
@@ -284,9 +316,74 @@ export function CamposDoCadastro({ rascunho: r, aoMudar, erros, mostrarErros, cr
                 </option>
               ))}
             </Seletor>
+            {erro('receita') && (
+              <p id={`${id}-receita-erro`} className="text-[13px] text-destructive">
+                {erro('receita')}
+              </p>
+            )}
           </div>
         )}
       </Grupo>
+    </div>
+  );
+}
+
+/**
+ * O Preço Calculado de um produto cadastrado à mão (decisão da dona de 15/10/2026, a conta da planilha dela): a % de
+ * venda e a conta aberta, linha a linha: custo da receita ÷ (1 − % de venda) = preço sem embalagem; mais a embalagem =
+ * preço de venda.
+ */
+function ContaDoPrecoCalculado(props: {
+  id: string;
+  percentual: string;
+  aoMudarPercentual(texto: string): void;
+  erroDoPercentual?: string;
+  custo: ReturnType<typeof custoDaReceitaLigada>;
+  temReceita: boolean;
+  embalagem?: Embalagem;
+}) {
+  const { id, percentual, aoMudarPercentual, erroDoPercentual, custo, temReceita, embalagem } = props;
+  const lido = percentual.trim() ? lerNumero(percentual) : 0;
+  const pct = percentualDeVendaValido(lido) ? lido : null;
+  const semEmbalagem = custo && custo.total > 0 && pct !== null ? custo.total / (1 - pct / 100) : null;
+  const linha = (rotulo: string, valor: string, forte?: boolean) => (
+    <div className={cn('flex items-baseline justify-between gap-3 border-b border-border/60 py-1.5 last:border-b-0', forte && 'font-semibold')}>
+      <dt className={forte ? 'text-foreground' : 'text-muted-foreground'}>{rotulo}</dt>
+      <dd className="numeros text-right">{valor}</dd>
+    </div>
+  );
+  return (
+    <div className="grid gap-3">
+      <div className="sm:max-w-[14rem]">
+        <Campo
+          id={`${id}-percentual`}
+          rotulo="% De Venda"
+          inputMode="decimal"
+          placeholder="0"
+          className="numeros"
+          value={percentual}
+          onChange={(e) => aoMudarPercentual(e.target.value.replace(/[^\d.,]/g, '').slice(0, 5))}
+          erro={erroDoPercentual}
+        />
+      </div>
+      <section aria-label="Conta do Preço de Venda" className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm">
+        {!temReceita ? (
+          <p className="py-1 text-muted-foreground">Escolha a Receita para Ver o Custo e o Preço.</p>
+        ) : !custo || !(custo.total > 0) ? (
+          <p className="py-1 text-muted-foreground">Não Foi Possível Calcular o Custo Desta Receita. Sem Custo, o Produto Não Aparece na Loja.</p>
+        ) : (
+          <dl>
+            {linha(
+              'Custo da Receita',
+              formatarReais(custo.total) + (custo.rendimento ? ` (Rende ${numeroBR(custo.rendimento.quantidade, 3)} ${custo.rendimento.unidade})` : ''),
+            )}
+            {linha('% De Venda', pct === null ? 'Sem Valor' : `${numeroBR(pct, 1)}%`)}
+            {linha('Preço sem Embalagem', semEmbalagem === null ? 'Sem Valor' : formatarReais(semEmbalagem))}
+            {linha('Embalagem', embalagem ? formatarReais(embalagem.custo) : 'Sem Embalagem')}
+            {linha('Preço de Venda', semEmbalagem === null ? 'Sem Valor' : formatarReais(arredondar(semEmbalagem + (embalagem?.custo ?? 0))), true)}
+          </dl>
+        )}
+      </section>
     </div>
   );
 }

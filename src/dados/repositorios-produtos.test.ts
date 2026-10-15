@@ -3,7 +3,7 @@ import {
   MENSAGEM_MAXIMO_DE_FOTOS,
   MENSAGEM_MAXIMO_DE_VIDEOS,
   MENSAGEM_PRECO_INFORMADO,
-  MENSAGEM_REGRA_DE_PRECO_PENDENTE,
+  MENSAGEM_PRECO_CALCULADO_SEM_RECEITA,
   MENSAGEM_TAMANHO_DA_FOTO,
   MENSAGEM_TAMANHO_DO_VIDEO,
   MENSAGEM_TIPO_DA_FOTO,
@@ -112,11 +112,11 @@ describe('produtos: os dois modos de preço', () => {
     }
   });
 
-  it('produto novo no Preço Calculado: sem regra definida não tem preço, não vai à venda e o pedido é recusado', async () => {
+  it('produto novo no Preço Calculado sem receita: não tem preço, não vai à venda e o pedido é recusado', async () => {
     const r = repos();
-    const dados: DadosDoProdutoNovo = { ...DADOS, modoDePreco: 'calculado', precoInformado: undefined };
-    await expect(r.produtos.criar(dados)).rejects.toThrow(MENSAGEM_REGRA_DE_PRECO_PENDENTE);
-    await expect(r.produtos.criar({ ...dados, disponibilidade: 'esgotado' })).rejects.toThrow(MENSAGEM_REGRA_DE_PRECO_PENDENTE);
+    const dados: DadosDoProdutoNovo = { ...DADOS, modoDePreco: 'calculado', precoInformado: undefined, receitaId: undefined };
+    await expect(r.produtos.criar(dados)).rejects.toThrow(MENSAGEM_PRECO_CALCULADO_SEM_RECEITA);
+    await expect(r.produtos.criar({ ...dados, disponibilidade: 'esgotado' })).rejects.toThrow(MENSAGEM_PRECO_CALCULADO_SEM_RECEITA);
     const p = await r.produtos.criar({ ...dados, disponibilidade: 'oculto' });
     expect(precoDeVenda(p)).toBeNull();
     expect(estaAVenda(p)).toBe(false);

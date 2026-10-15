@@ -108,7 +108,7 @@ describe('ADM: Configurações', () => {
   it('a página é organizada em partes, na ordem combinada, cada uma com título, explicação curta e o próprio Salvar', async () => {
     await abrirConfiguracoes();
     const titulos = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
-    expect(titulos).toEqual(['Pagamento', 'Endereço de Retirada', 'Contato do Responsável pelo Buffet', 'Acessos da Equipe', 'Identidade Visual']);
+    expect(titulos).toEqual(['Pagamento', 'Endereço de Retirada', 'Frete', 'Contato do Responsável pelo Buffet', 'Acessos da Equipe', 'Identidade Visual']);
     for (const [titulo, botao] of [
       ['Pagamento', 'Salvar Pagamento'],
       ['Endereço de Retirada', 'Salvar Endereço'],
@@ -133,7 +133,7 @@ describe('ADM: Configurações', () => {
     const { u } = await abrirConfiguracoes();
     const indice = within(screen.getByRole('navigation', { name: 'Partes das Configurações' }));
     const links = indice.getAllByRole('link');
-    expect(links.map((l) => l.textContent)).toEqual(['Pagamento', 'Endereço de Retirada', 'Contato do Responsável pelo Buffet', 'Acessos da Equipe', 'Identidade Visual']);
+    expect(links.map((l) => l.textContent)).toEqual(['Pagamento', 'Endereço de Retirada', 'Frete', 'Contato do Responsável pelo Buffet', 'Acessos da Equipe', 'Identidade Visual']);
     // cada link aponta para a própria parte
     for (const link of links) {
       const alvo = document.getElementById(link.getAttribute('href')!.slice(1));

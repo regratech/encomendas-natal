@@ -30,12 +30,11 @@ export const MENSAGEM_MAXIMO_DE_FOTOS = `Um produto pode ter até ${MAXIMO_DE_FO
 export const MENSAGEM_TIPO_DO_VIDEO = 'Envie o vídeo em MP4 ou WEBM.';
 export const MENSAGEM_TAMANHO_DO_VIDEO = `O vídeo pode ter até ${emMB(TAMANHO_MAXIMO_DO_VIDEO)} MB.`;
 export const MENSAGEM_MAXIMO_DE_VIDEOS = `Um produto pode ter até ${MAXIMO_DE_VIDEOS} vídeos.`;
-/**
- * REGRA PENDENTE: a dona ainda não definiu a fórmula do preço de venda calculado dos produtos novos (margem, impostos…).
- * Até lá, um produto novo no modo Preço Calculado mostra o custo da receita e fica Fora Da Vitrine.
- */
-export const MENSAGEM_REGRA_DE_PRECO_PENDENTE =
-  'A fórmula do preço de venda calculado ainda não foi definida. Para vender este produto, use o Preço Informado.';
+/** O produto cadastrado à mão no Preço Calculado tira o custo da receita: sem receita, só pode ficar Fora da Vitrine. */
+export const MENSAGEM_PRECO_CALCULADO_SEM_RECEITA = 'Escolha a Receita para Calcular o Preço de Venda.';
+export const MENSAGEM_PERCENTUAL_DE_VENDA = 'Use uma % de Venda de 0 a 99,9.';
+/** A % de venda vale de 0 a 99,9 (100 dividiria por zero). */
+export const percentualDeVendaValido = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= 99.9;
 export const MENSAGEM_PRECO_INFORMADO = 'Informe o preço de venda, maior que zero.';
 /** Tipo ("image/png") e tamanho em bytes do arquivo de um dataURL em base64; `null` se não for um. */
 export function lerDataUrl(conteudo: string): { tipo: string; tamanho: number } | null {
@@ -77,7 +76,8 @@ export function errosDoProduto(p: Produto): string[] {
     erros.push('O número de pessoas que o produto serve deve ser inteiro e maior que zero.');
   if (modoDePrecoDe(p) === 'informado') {
     if (!temPrecoDeVenda(p)) erros.push(MENSAGEM_PRECO_INFORMADO);
-  } else if (!temRegraDePrecoCalculado(p) && disponibilidadeDe(p) !== 'oculto') erros.push(MENSAGEM_REGRA_DE_PRECO_PENDENTE);
+  } else if (!temRegraDePrecoCalculado(p) && disponibilidadeDe(p) !== 'oculto') erros.push(MENSAGEM_PRECO_CALCULADO_SEM_RECEITA);
+  if (!percentualDeVendaValido(p.percentualVenda ?? 0)) erros.push(MENSAGEM_PERCENTUAL_DE_VENDA);
   const fotos = p.fotos ?? [];
   if (fotos.length > MAXIMO_DE_FOTOS) erros.push(MENSAGEM_MAXIMO_DE_FOTOS);
   const dasFotos = new Set(fotos.map((f) => erroDoArquivoNovo(f, erroDaFoto, MENSAGEM_TIPO_DA_FOTO)).filter((e): e is string => !!e));
@@ -103,11 +103,14 @@ export interface DadosDoProdutoNovo {
   receitaId?: string;
   modoDePreco: ModoDePreco;
   precoInformado?: number;
+  /** A % de venda do Preço Calculado (0 a 99,9); sem ela, 0. */
+  percentualVenda?: number;
 }
 
 /**
- * O produto novo, com o id tirado do nome (sem repetir os que já existem). Os campos da planilha (por pax, pesos, custo,
- * % de venda) ficam zerados: um produto cadastrado à mão não tem a conta da planilha.
+ * O produto novo, com o id tirado do nome (sem repetir os que já existem). Os campos da planilha (por pax, pesos, custo)
+ * ficam zerados: o custo de um produto cadastrado à mão sai da receita ligada (`custoDoProdutoNovo`); a % de venda é
+ * a que o ADM digitou.
  */
 export function novoProduto(dados: DadosDoProdutoNovo, idsUsados: readonly string[]): Produto {
   return {
@@ -119,7 +122,7 @@ export function novoProduto(dados: DadosDoProdutoNovo, idsUsados: readonly strin
     pesoUnitario: 0,
     pesoReceita: 0,
     custo: 0,
-    percentualVenda: 0,
+    percentualVenda: dados.percentualVenda ?? 0,
     criadoNoAdm: true,
   };
 }
@@ -136,4 +139,15 @@ export function custoDaReceitaLigada(receita: Receita | undefined, cadastro: Cad
   }
   const principal = calcularReceita(receita, tabelaDePrecosDosInsumos(cadastro.insumos))[0];
   return principal ? { total: principal.total } : null;
+}
+
+/**
+ * O custo de um produto cadastrado à mão (15/10/2026): o custo da receita ligada (`custoDaReceitaLigada`: receita nova
+ * pelo Custo Líquido dos insumos; receita da planilha pelo preparo principal, como sempre). Sem receita ou sem conta, 0
+ * (e o Preço Calculado fica sem preço).
+ */
+export function custoDoProdutoNovo(p: Pick<Produto, 'receitaId'>, cadastro: Cadastro): number {
+  const receita = p.receitaId ? cadastro.receitas.find((r) => r.id === p.receitaId) : undefined;
+  const total = custoDaReceitaLigada(receita, cadastro)?.total;
+  return typeof total === 'number' && Number.isFinite(total) ? total : 0;
 }

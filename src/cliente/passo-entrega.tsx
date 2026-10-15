@@ -1,5 +1,5 @@
 import { Check, MapPin } from 'lucide-react';
-import { useId, useState, type FormEvent, type MutableRefObject } from 'react';
+import { useId, useState, type FormEvent, type MutableRefObject, type ReactNode } from 'react';
 import { Campo } from '@/componentes/campo';
 import { Button } from '@/componentes/ui/button';
 import { CaixaDeSelecao } from '@/componentes/ui/caixa-de-selecao';
@@ -35,6 +35,8 @@ export function PassoEntrega(props: {
   enderecoRetirada: string;
   aoContinuar(): void;
   aoVoltar?(): void;
+  /** O frete do endereço (na entrega em casa), logo abaixo dele. */
+  avisoDoFrete?: ReactNode;
 }) {
   const { escolha, aoMudarEscolha, endereco, aoMudarEndereco, recebimento, aoMudarRecebimento, enderecoRetirada, aoContinuar, aoVoltar } = props;
   const [tentou, setTentou] = useState(false);
@@ -88,6 +90,7 @@ export function PassoEntrega(props: {
         <div className={cn('grid gap-4', retiradaLigada && 'border-t border-border/80 pt-5')}>
           <h3 className="sobretitulo">Endereço de Entrega</h3>
           <CamposDoEndereco valor={endereco} aoMudar={aoMudarEndereco} erros={errosDoLugar} digitados={props.digitados} />
+          {props.avisoDoFrete}
         </div>
       )}
 

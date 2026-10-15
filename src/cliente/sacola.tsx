@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/componentes/
 import { useEmbalagens, useProdutos } from '@/dados/consultas';
 import { useRepositorios } from '@/dados/contexto';
 import { formatarReais } from '@/dominio/dinheiro';
+import { textoDoFrete, type FreteDoPedido } from '@/dominio/frete';
 import { montarItem, rotuloDaQuantidade, totais, type ItemDoPedido } from '@/dominio/pedidos';
 import { estaAVenda } from '@/dominio/produtos';
 import { emTitulo } from '@/lib/titulo';
@@ -176,7 +177,22 @@ export function useItensDaSacola(): { itens: ItemDoPedido[]; subtotal: number; t
   }, [linhas, produtos.data, embalagens.data, produtos.isLoading, embalagens.isLoading]);
 }
 
-export function ResumoDosValores({ subtotal, total }: { itens: ItemDoPedido[]; subtotal: number; total: number }) {
+/**
+ * Subtotal, entrega e total. `frete`: o calculado (o valor e a distância), "calculando" enquanto o Finalizar pergunta,
+ * ou nada ("A Combinar": a sacola, que ainda não tem endereço, e os pedidos de antes do frete). `retirada`: sem frete.
+ */
+export function ResumoDosValores({
+  subtotal,
+  total,
+  frete,
+  retirada,
+}: {
+  itens: ItemDoPedido[];
+  subtotal: number;
+  total: number;
+  frete?: FreteDoPedido | 'calculando';
+  retirada?: boolean;
+}) {
   return (
     <dl className="grid gap-2 text-sm">
       <div className="flex justify-between gap-4">
@@ -185,7 +201,7 @@ export function ResumoDosValores({ subtotal, total }: { itens: ItemDoPedido[]; s
       </div>
       <div className="flex justify-between gap-4 text-muted-foreground">
         <dt>Entrega</dt>
-        <dd>A Combinar</dd>
+        <dd className="numeros text-right">{frete === 'calculando' ? 'Calculando…' : textoDoFrete(frete, retirada, formatarReais)}</dd>
       </div>
       <div className="mt-1 flex items-baseline justify-between gap-4 border-t pt-3">
         <dt className="font-semibold">Total</dt>

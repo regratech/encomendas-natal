@@ -1,4 +1,4 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronDown } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
@@ -11,12 +11,14 @@ import { useRepositorios } from '@/dados/contexto';
 import { ErroDeAcesso, ErroForaDeVenda } from '@/dados/repositorios';
 import type { EntregaDoPedido } from '@/dominio/agenda';
 import type { DadosPessoais, Endereco } from '@/dominio/contas';
-import { formatarReais } from '@/dominio/dinheiro';
+import { arredondar, formatarReais } from '@/dominio/dinheiro';
+import { chaveDoEnderecoDoFrete, enderecoCompletoParaOFrete, MENSAGEM_DO_MOTIVO, textoDaDistancia, valorQueEntraNoTotal, type FreteDoPedido } from '@/dominio/frete';
 import { rotuloDaQuantidade, type Comprovante, type ItemDoPedido } from '@/dominio/pedidos';
 import { RECEBIMENTO_VAZIO, errosDoRecebimento, horarioDoFormulario, responsavelDoFormulario, type FormularioDoRecebimento } from '@/dominio/recebimento';
 import { emTitulo } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
 import { erroDoComprovante, lerComprovante } from './enviar-comprovante';
+import { MENSAGEM_FRETE_MUDOU } from '@/dominio/frete';
 import { PassoDados } from './passo-dados';
 import { PassoEntrega, type EscolhaDaEntrega } from './passo-entrega';
 import { PassoPagamento, type EscolhaDoPagamento } from './passo-pagamento';
@@ -36,7 +38,7 @@ const ENDERECO_VAZIO: Endereco = { cep: '', logradouro: '', numero: '', compleme
  */
 export function Finalizar() {
   const { conta, atualizar } = useSessaoCliente();
-  const { pedidos, configuracao: repositorioDaConfiguracao } = useRepositorios();
+  const { pedidos, configuracao: repositorioDaConfiguracao, frete: repositorioDoFrete } = useRepositorios();
   const { limpar, definir, saiuEsgotado: saiuAoLerASacola } = useSacola();
   const esgotadosNoCatalogo = useEsgotadosNoCatalogo();
   useProdutosAoVivo();
@@ -67,6 +69,31 @@ export function Finalizar() {
   useEffect(() => {
     if (retiradaLigada === false) setEscolha((e) => (e.tipo === 'retirada' ? { tipo: 'entrega' } : e));
   }, [retiradaLigada]);
+  // O frete do endereço (entrega em casa), perguntado ao servidor um pouco depois de o endereço parar de mudar. Sem
+  // resposta (o mapa fora do ar), fica "A Combinar" e a encomenda segue.
+  const [enderecoDoFrete, setEnderecoDoFrete] = useState(endereco);
+  useEffect(() => {
+    const espera = setTimeout(() => setEnderecoDoFrete(endereco), 600);
+    return () => clearTimeout(espera);
+  }, [endereco]);
+  const emCasa = escolha.tipo === 'entrega';
+  const perguntarFrete = emCasa && enderecoCompletoParaOFrete(enderecoDoFrete);
+  const perguntaDoFrete = (e: Endereco) => ({
+    queryKey: ['frete', chaveDoEnderecoDoFrete(e)],
+    queryFn: async (): Promise<FreteDoPedido> => {
+      try {
+        return await repositorioDoFrete.calcular(e);
+      } catch {
+        return { situacao: 'a-combinar', motivo: 'falha', calculadoEm: new Date().toISOString() };
+      }
+    },
+    staleTime: 5 * 60 * 1000,
+  });
+  const consultaDoFrete = useQuery({ ...perguntaDoFrete(enderecoDoFrete), enabled: perguntarFrete });
+  const mudandoEndereco = emCasa && chaveDoEnderecoDoFrete(endereco) !== chaveDoEnderecoDoFrete(enderecoDoFrete);
+  const frete: FreteDoPedido | 'calculando' | undefined = !emCasa ? undefined : !perguntarFrete && !mudandoEndereco ? undefined : mudandoEndereco || !consultaDoFrete.data ? 'calculando' : consultaDoFrete.data;
+  const freteCalculado = frete === 'calculando' ? undefined : frete;
+  const totalComFrete = arredondar(total + valorQueEntraNoTotal(freteCalculado));
   // Depois de registrar, a sacola esvazia: isso não pode mandar de volta para a loja.
   const concluido = useRef(false);
   // Itens que esgotaram depois de entrar na sacola saem dela aqui, com um aviso curto.
@@ -132,6 +159,15 @@ export function Finalizar() {
     const responsavelPeloRecebimento = responsavelDoFormulario(recebimento);
     const entrega: EntregaDoPedido = { tipo: escolha.tipo };
     try {
+      // o frete do endereço que vai no pedido (do cache das consultas; se ainda não veio, espera por ele)
+      const freteDoPedido = recebeEmCasa && enderecoCompletoParaOFrete(enderecoLimpo) ? await consultas.fetchQuery(perguntaDoFrete(enderecoLimpo)) : undefined;
+      if (freteDoPedido?.situacao === 'calculado' && (freteCalculado?.situacao !== 'calculado' || freteCalculado.valor !== freteDoPedido.valor)) {
+        // o cliente ainda não viu este frete no total: mostra antes de registrar
+        setEnderecoDoFrete(endereco);
+        setErro('O Frete Foi Calculado. Confira o Novo Total e Confirme de Novo.');
+        setEnviando(false);
+        return;
+      }
       if (entrega.tipo === 'retirada') {
         // Confere na hora de registrar: enquanto o cliente pagava, a retirada pode ter sido desligada em Configurações.
         const enderecoRetirada = (await repositorioDaConfiguracao.obter()).enderecoRetirada.trim();
@@ -162,7 +198,9 @@ export function Finalizar() {
         contaId: conta.id,
         itens,
         subtotal,
-        total,
+        total: arredondar(total + valorQueEntraNoTotal(freteDoPedido)),
+        // o servidor calcula o frete de novo; se der outro valor, a encomenda volta para conferir
+        ...(freteDoPedido && { frete: freteDoPedido }),
         formaDePagamento: pix ? 'pix' : 'a-combinar',
         situacaoDoPagamento: pix ? 'Comprovante enviado' : 'Aguardando pagamento',
         ...(pix && comprovante && { comprovante: { ...comprovante, enviadoEm: new Date().toISOString() } }),
@@ -179,6 +217,7 @@ export function Finalizar() {
       limpar();
     } catch (falha) {
       void consultas.invalidateQueries({ queryKey: ['produtos'] }); // se algo esgotou, a sacola o tira (com aviso)
+      if (falha instanceof ErroDeAcesso && falha.message === MENSAGEM_FRETE_MUDOU) void consultas.invalidateQueries({ queryKey: ['frete'] });
       setErro(falha instanceof ErroForaDeVenda || falha instanceof ErroDeAcesso ? emTitulo(falha.message) : 'Não Foi Possível Registrar a Encomenda.');
       setEnviando(false);
     }
@@ -188,7 +227,7 @@ export function Finalizar() {
     <>
       <ItensDoResumo itens={itens} />
       <div className="mt-4 border-t pt-4">
-        <ResumoDosValores itens={itens} subtotal={subtotal} total={total} />
+        <ResumoDosValores itens={itens} subtotal={subtotal} total={totalComFrete} frete={frete} retirada={!emCasa} />
       </div>
     </>
   );
@@ -211,7 +250,7 @@ export function Finalizar() {
               <span className="text-muted-foreground"> · {itens.length === 1 ? '1 Item' : `${itens.length} Itens`}</span>
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="numeros font-titulo text-lg font-semibold">{formatarReais(total)}</span>
+              <span className="numeros font-titulo text-lg font-semibold">{formatarReais(totalComFrete)}</span>
               <ChevronDown className={cn('h-4 w-4 text-muted-foreground transition-transform', resumoAberto && 'rotate-180')} aria-hidden />
             </span>
           </button>
@@ -231,11 +270,12 @@ export function Finalizar() {
               enderecoRetirada={configuracao.data?.enderecoRetirada ?? ''}
               aoContinuar={() => setPasso(3)}
               aoVoltar={() => setPasso(1)}
+              avisoDoFrete={emCasa && <AvisoDoFrete frete={frete} />}
             />
           )}
           {passo === 3 && (
             <PassoPagamento
-              total={total}
+              total={totalComFrete}
               whatsapp={configuracao.data?.whatsapp ?? ''}
               chavePix={configuracao.data?.chavePix ?? ''}
               comprovante={comprovante}
@@ -256,6 +296,30 @@ export function Finalizar() {
           {resumo}
         </aside>
       </div>
+    </div>
+  );
+}
+
+/** O frete no passo Entrega: o valor e a distância, "calculando" ou por que ficou a combinar. */
+function AvisoDoFrete({ frete }: { frete: FreteDoPedido | 'calculando' | undefined }) {
+  const texto =
+    frete === undefined
+      ? MENSAGEM_DO_MOTIVO['endereco-incompleto']
+      : frete === 'calculando'
+        ? 'Calculando o Frete…'
+        : frete.situacao === 'calculado'
+          ? null
+          : MENSAGEM_DO_MOTIVO[frete.motivo];
+  return (
+    <div role="status" aria-label="Frete" className="rounded-md border border-border/80 bg-muted/50 px-4 py-3 text-sm">
+      {texto ?? (
+        <p className="flex items-baseline justify-between gap-3">
+          <span>
+            Frete <span className="numeros text-muted-foreground">({textoDaDistancia((frete as Extract<FreteDoPedido, { situacao: 'calculado' }>).distanciaKm)})</span>
+          </span>
+          <b className="numeros font-semibold">{formatarReais((frete as Extract<FreteDoPedido, { situacao: 'calculado' }>).valor)}</b>
+        </p>
+      )}
     </div>
   );
 }

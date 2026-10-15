@@ -19,6 +19,7 @@ import { autenticacaoIndisponivel, ehPapel, ErroDeAutenticacao, normalizarEmail,
 import { contaDoMembro, garantirUsuario, MENSAGEM_LOGIN_SEM_EMAIL, recusaDoEmail } from './contas-de-acesso';
 import { criarEnviadorDeEmail } from './enviador-de-email';
 import { googleConectado, rotasDoGoogle } from './google';
+import type { MedidorDeDistancia } from '@/dominio/frete';
 import { contaSemSenha, regraPara, type QuemPede } from './politica';
 import { comResponsavelDaSessao, nomeDasDeclaracoes } from './responsavel-da-sessao';
 import { criarSessoes, tipoDoPapel, TIPOS_DE_SESSAO, type SessaoConferida, type TipoDeSessao } from './sessoes';
@@ -51,10 +52,16 @@ export interface OpcoesDoApp {
   agora?: () => number;
   /** O número do pedido novo pelo contador do banco (dados em tabelas, fase B2); sem ele, sai dos dados guardados. */
   reservarNumeroDoPedido?: (minimo: number) => Promise<number>;
+  /** Quem mede a distância do frete (o OpenRouteService, com `ORS_API_KEY`); sem ele, o frete fica "A Combinar". */
+  medidorDeDistancia?: MedidorDeDistancia;
 }
 
 export function criarApp(armazenamento: ArmazenamentoDoServidor, opcoes: OpcoesDoApp = {}) {
-  const repos = criarRepositoriosLocais(armazenamento, { enviador: criarEnviadorDeEmail(), reservarNumeroDoPedido: opcoes.reservarNumeroDoPedido });
+  const repos = criarRepositoriosLocais(armazenamento, {
+    enviador: criarEnviadorDeEmail(),
+    reservarNumeroDoPedido: opcoes.reservarNumeroDoPedido,
+    medidorDeDistancia: opcoes.medidorDeDistancia,
+  });
   const repositorios = repos as unknown as Record<string, Record<string, unknown>>;
   const autenticacao = opcoes.autenticacao ?? autenticacaoIndisponivel;
   const agora = opcoes.agora ?? Date.now;
