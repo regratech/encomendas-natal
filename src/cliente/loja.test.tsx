@@ -185,6 +185,23 @@ describe('loja: busca e categorias', () => {
     expect(screen.getByText('Beef Wellington')).toBeInTheDocument();
   });
 
+  it('a categoria escolhida tem o fundo da cor de destaque do tema e o texto "sobre o destaque" (sem cor fixa); a outra fica clara', async () => {
+    const u = userEvent.setup();
+    renderizarApp('/');
+    await screen.findByText('Beef Wellington');
+    const grupo = within(screen.getByRole('group', { name: 'Categorias' }));
+    const tortas = grupo.getByRole('button', { name: 'Tortas' });
+    expect(tortas).toHaveClass('bg-card', 'text-muted-foreground');
+    expect(tortas).not.toHaveClass('bg-primary');
+    await u.click(tortas);
+    expect(tortas).toHaveClass('bg-primary', 'text-primary-foreground', 'border-primary');
+    expect(tortas).not.toHaveClass('bg-foreground', 'text-background');
+    expect(grupo.getByRole('button', { name: 'Todas' })).not.toHaveClass('bg-primary');
+    // as classes vêm das variáveis do tema (as que a Identidade Visual troca), então mudam junto com ele
+    const { readFileSync } = await import('node:fs');
+    expect(readFileSync('tailwind.config.ts', 'utf8')).toMatch(/primary: \{ DEFAULT: cor\('destaque'\), foreground: cor\('sobre-destaque'\)/);
+  });
+
   it('o filtro só oferece categorias com produto à venda', async () => {
     const repositorios = criarRepositoriosLocais(localStorage);
     for (const p of await repositorios.produtos.listar()) if (p.categoria === 'Saladas') await repositorios.produtos.salvar({ ...p, ativo: false });

@@ -1,4 +1,4 @@
-import { itensDaComanda, pedidoProntoNaCozinha, primeiroNome, type ItemDaComanda } from '@/dominio/comandas';
+import { itensDaComanda, pedidoProntoNaCozinha, pendenciasDaComanda, primeiroNome, type ItemDaComanda } from '@/dominio/comandas';
 import { ErroDeAcesso } from '@/dominio/erros';
 import type { Movimentacao, NovaMovimentacao } from '@/dominio/estoque';
 import type { Cadastro } from '@/dominio/fichas';
@@ -116,7 +116,9 @@ export interface RepositoriosDaCozinha {
      * "Concluir Tudo" da comanda inteira: etapa por etapa, na ordem de fazer, começa o que está "A Fazer" (com a baixa
      * de sempre, uma vez só, por `comecarEtapa`) e conclui o que está em andamento (por `concluirEtapa`; a etapa com
      * Preparo Pronto registra nele o que foi feito). Com falta no estoque, para ali (o que já foi feito fica feito), a
-     * não ser que `seFaltar` seja `baixar-o-que-existe`. Repetir não baixa nada de novo.
+     * não ser que `seFaltar` seja `baixar-o-que-existe`. Repetir não baixa nada de novo. "Concluir Comanda" desde
+     * 15/10/2026: se no fim ainda sobrar etapa por fazer, recusa dizendo qual (`MENSAGEM_COMANDA_INCOMPLETA`), em vez de
+     * deixar a tela dizer "Concluída" pela metade.
      */
     concluirComanda(dados: { pedidoId: string; responsavel?: string; seFaltar?: DecisaoNaFalta }): Promise<TarefaDeProducao[]>;
     /** Cria as tarefas das etapas escolhidas de um produto de um pedido (Planejada, ou já Liberada com `liberar`). */
@@ -126,6 +128,12 @@ export interface RepositoriosDaCozinha {
     recolher(id: string): Promise<TarefaDeProducao>;
     /** Encarrega alguém da equipe (ou ninguém, com `null`). */
     atribuir(id: string, membroId: string | null): Promise<TarefaDeProducao>;
+    /**
+     * O responsável de UMA etapa da comanda (15/10/2026): alguém ativo da Equipe da Cozinha, ou ninguém com `null`.
+     * Fica guardado com a etapa (vale também para a tarefa que ainda vai nascer ao começar) e passa para as tarefas em
+     * curso dela. Não começa, não conclui e não muda nenhuma outra etapa. Etapa pronta ou que não precisa ser feita recusa.
+     */
+    atribuirEtapa(dados: { pedidoId: string; produtoId: string; bloco: number; membroId: string | null }): Promise<ResponsavelDaEtapa | null>;
     /**
      * A cozinha começa: baixa do estoque o que a etapa usa (insumos, e Preparos Prontos no lugar dos insumos deles).
      * Com falta, recusa com a lista do que falta, a não ser que `seFaltar` seja `baixar-o-que-existe`.
@@ -146,7 +154,27 @@ export interface RepositoriosDaCozinha {
 export const MENSAGEM_TAREFA_DE_PEDIDO_CANCELADO = 'O pedido desta tarefa está cancelado.';
 export const MENSAGEM_ETAPA_DO_ESTOQUE = 'Esta etapa vem pronta do estoque: não precisa ser feita.';
 export const MENSAGEM_ETAPA_NAO_COMECOU = 'Esta etapa ainda não começou.';
-export const CHAVES_DA_COZINHA = { tarefas: 'encomendas:tarefas-de-producao', equipe: 'encomendas:equipe-da-cozinha' };
+export const MENSAGEM_COMANDA_INCOMPLETA = 'A comanda não ficou pronta. Ainda falta:';
+export const MENSAGEM_ETAPA_PRONTA_SEM_RESPONSAVEL = 'Esta etapa já está pronta: o responsável não muda mais.';
+export const MENSAGEM_ETAPA_SEM_FAZER = 'Esta etapa não precisa ser feita: não tem responsável.';
+/**
+ * `responsaveis`: quem responde por cada etapa da comanda (pedido, produto e etapa), escolhido antes ou durante o
+ * trabalho. Uma lista pequena, guardada no banco com os outros dados da cozinha.
+ */
+export const CHAVES_DA_COZINHA = { tarefas: 'encomendas:tarefas-de-producao', equipe: 'encomendas:equipe-da-cozinha', responsaveis: 'encomendas:responsaveis-das-etapas' };
+
+/** A pessoa da equipe que responde pela etapa, como as telas a mostram. */
+export type ResponsavelDaEtapa = Pick<MembroDaCozinha, 'id' | 'nome' | 'funcao'>;
+/** Uma etapa com responsável escolhido. */
+interface ResponsavelGuardado {
+  id: string;
+  pedidoId: string;
+  produtoId: string;
+  bloco: number;
+  membroId: string;
+  em: string;
+}
+const idDaEtapa = (d: { pedidoId: string; produtoId: string; bloco: number }) => `${d.pedidoId}|${d.produtoId}|${d.bloco}`;
 
 /** O que os repositórios de sempre emprestam: ler e gravar, os cadastros e o lançamento no estoque (o único que muda saldo). */
 export interface BaseDaCozinha {
@@ -167,7 +195,20 @@ export interface BaseDaCozinha {
 export function criarRepositoriosDaCozinha(base: BaseDaCozinha): RepositoriosDaCozinha {
   const tarefas = () => base.ler<TarefaDeProducao[]>(CHAVES_DA_COZINHA.tarefas, () => []);
   const equipe = () => base.ler<MembroDaCozinha[]>(CHAVES_DA_COZINHA.equipe, () => []);
+  const responsaveis = () => base.ler<ResponsavelGuardado[]>(CHAVES_DA_COZINHA.responsaveis, () => []);
   const agora = () => new Date().toISOString();
+  const comoResponsavel = (m: MembroDaCozinha): ResponsavelDaEtapa => ({ id: m.id, nome: m.nome, funcao: m.funcao });
+  /**
+   * Quem responde pela etapa: o escolhido para ela; sem escolha, o da tarefa mais nova da etapa (dados de antes de
+   * 15/10/2026, quando se encarregava só a tarefa).
+   */
+  function responsavelDaEtapa(d: { pedidoId: string; produtoId: string; bloco: number }, dela: readonly TarefaDeProducao[]): ResponsavelDaEtapa | undefined {
+    const pessoas = equipe();
+    const escolhido = responsaveis().find((r) => r.id === idDaEtapa(d));
+    const membroId = escolhido?.membroId ?? [...dela].reverse().find((t) => t.estado !== 'Cancelada' && t.responsavelId)?.responsavelId;
+    const membro = membroId ? pessoas.find((m) => m.id === membroId) : undefined;
+    return membro ? comoResponsavel(membro) : undefined;
+  }
 
   function achar(id: string): TarefaDeProducao {
     const tarefa = tarefas().find((t) => t.id === id);
@@ -347,7 +388,13 @@ export function criarRepositoriosDaCozinha(base: BaseDaCozinha): RepositoriosDaC
           .pedidos()
           .filter((p) => entraNaProducao(p) || comTarefaEmCurso(p))
           .map((p): ComandaDaCozinha => {
-            const itens = itensDaComanda(p, produtos, cadastro.receitas, cadastro.preparos, quadro, conferir);
+            const itens = itensDaComanda(p, produtos, cadastro.receitas, cadastro.preparos, quadro, conferir).map((i) => ({
+              ...i,
+              etapas: i.etapas.map((e) => {
+                const responsavel = responsavelDaEtapa({ pedidoId: p.id, produtoId: i.produtoId, bloco: e.bloco }, e.tarefas);
+                return responsavel ? { ...e, responsavel } : e;
+              }),
+            }));
             return {
               pedidoId: p.id,
               numero: p.numero,
@@ -381,7 +428,7 @@ export function criarRepositoriosDaCozinha(base: BaseDaCozinha): RepositoriosDaC
         }
         const receita = produto ? cadastro.receitas.find((r) => r.id === produto.receitaId) : undefined;
         const pendentes = dela.filter((t) => t.estado === 'Planejada' || t.estado === 'Liberada');
-        const nova =
+        const criada =
           etapa.restantes > 0
             ? novasTarefas(pedido, produto ?? { id: item.produtoId, nome: item.nome, pesoReceita: 0 }, receita, tarefas(), [{ bloco: etapa.bloco, unidades: etapa.restantes }], {
                 agora: agora(),
@@ -389,6 +436,10 @@ export function criarRepositoriosDaCozinha(base: BaseDaCozinha): RepositoriosDaC
                 liberar: true,
               })[0]
             : undefined;
+        // o responsável escolhido para a etapa passa para a tarefa que nasce (só quem continua na equipe)
+        const escolhido = responsaveis().find((r) => r.id === idDaEtapa(dados));
+        const daEquipe = escolhido && equipe().find((m) => m.id === escolhido.membroId && m.ativo);
+        const nova = criada && daEquipe ? { ...criada, responsavelId: daEquipe.id } : criada;
         const aComecar = [...pendentes, ...(nova ? [nova] : [])];
         // a falta é conferida antes de mudar qualquer coisa: sem a decisão, nada é criado nem baixado
         if (dados.seFaltar !== 'baixar-o-que-existe') for (const t of aComecar) planoDaBaixa(conferirTarefa(t, cadastro, jaBaixado(t)));
@@ -440,7 +491,36 @@ export function criarRepositoriosDaCozinha(base: BaseDaCozinha): RepositoriosDaC
           const quantidade = destino ? converter(feito, e.unidade, destino.unidade) : 0;
           feitas.push(...(await repositorios.tarefas.concluirEtapa({ ...etapa, ...(destino && quantidade > 0 ? { preparo: { quantidade, unidade: destino.unidade } } : {}) })));
         }
+        // nunca "concluída" pela metade: se ainda sobrou etapa por fazer, diz qual (o que já foi feito fica feito)
+        const pedido = base.pedidos().find((p) => p.id === pedidoId)!;
+        if (!pedido.cancelamento) {
+          const cadastro = base.cadastro();
+          const faltam = pendenciasDaComanda(itensDaComanda(pedido, base.produtos(), cadastro.receitas, cadastro.preparos, tarefas()));
+          if (faltam.length) throw new ErroDeAcesso(`${MENSAGEM_COMANDA_INCOMPLETA} ${faltam.map((f) => `${f.produto}: ${f.etapa}`).join('; ')}.`);
+        }
         return feitas;
+      },
+      atribuirEtapa: async (dados) => {
+        const pedido = pedidoDaEtapa(dados?.pedidoId);
+        const cadastro = base.cadastro();
+        const item = itensDaComanda(pedido, base.produtos(), cadastro.receitas, cadastro.preparos, tarefas()).find((i) => i.produtoId === dados.produtoId);
+        const etapa = item?.etapas.find((e) => e.bloco === dados.bloco);
+        if (!item || !etapa) throw new ErroDeAcesso('Etapa inválida para este produto.');
+        if (etapa.situacao === 'Pronta') throw new ErroDeAcesso(MENSAGEM_ETAPA_PRONTA_SEM_RESPONSAVEL);
+        if (etapa.situacao === 'Não Precisa' || etapa.situacao === 'Pronto no Estoque') throw new ErroDeAcesso(MENSAGEM_ETAPA_SEM_FAZER);
+        const membroId = dados.membroId ?? null;
+        const membro = membroId === null ? undefined : equipe().find((m) => m.id === membroId);
+        if (membroId !== null && !membro) throw new ErroDeAcesso('Pessoa da equipe não encontrada.');
+        if (membro && !membro.ativo) throw new ErroDeAcesso(`${membro.nome} não está mais na equipe.`);
+        const id = idDaEtapa(dados);
+        const outras = responsaveis().filter((r) => r.id !== id);
+        base.gravar(
+          CHAVES_DA_COZINHA.responsaveis,
+          membro ? [...outras, { id, pedidoId: pedido.id, produtoId: item.produtoId, bloco: etapa.bloco, membroId: membro.id, em: agora() }] : outras,
+        );
+        // as tarefas em curso da etapa passam a ter o mesmo responsável (só o responsável muda; a situação, nunca)
+        for (const t of tarefas().filter(daEtapa(dados)).filter(tarefaAberta)) await repositorios.tarefas.atribuir(t.id, membro?.id ?? null);
+        return membro ? comoResponsavel(membro) : null;
       },
       planejar: async (nova) => {
         const pedido = base.pedidos().find((p) => p.id === nova?.pedidoId);

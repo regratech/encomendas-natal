@@ -1,11 +1,14 @@
-import { ArrowLeft, CalendarClock, Check, ChefHat, ChevronRight, Clock, Package, PackageCheck } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { ArrowLeft, CalendarClock, Check, ChefHat, ChevronRight, Clock, Package, PackageCheck, UserRound } from 'lucide-react';
+import { useId, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { AvisoDeSucesso } from '@/adm/estoque-comum';
-import { ListaDaBaixa, quantidadeDaEtapa, rotuloDasUnidades, TabelaDaConferencia } from '@/adm/tarefas-comum';
+import { ListaDaBaixa, mensagemDaRegra, quantidadeDaEtapa, rotuloDasUnidades, TabelaDaConferencia } from '@/adm/tarefas-comum';
 import { Alerta, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
-import { useComandas } from '@/dados/consultas-cozinha';
+import { Seletor } from '@/componentes/ui/seletor';
+import { invalidarTarefas, useComandas, useEquipeDaCozinha } from '@/dados/consultas-cozinha';
+import { useRepositorios } from '@/dados/contexto';
 import type { ComandaDaCozinha, TarefaNoQuadro } from '@/dados/repositorios-cozinha';
 import { formatarDataCurta, NOME_DO_TIPO } from '@/dominio/agenda';
 import { MENSAGEM_SEM_CONTA, tarefaAberta } from '@/dominio/tarefas';
@@ -266,7 +269,7 @@ function ComandaAberta({
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1">
               <Button className={cn('min-h-10', tamanhoDoBotao(modo))} onClick={() => abrir({ qual: 'comanda' })}>
                 <Check aria-hidden />
-                Concluir Tudo da Comanda
+                Concluir Comanda
               </Button>
               <span className="text-[13px] text-muted-foreground">Ou Etapa por Etapa, Abaixo.</span>
             </div>
@@ -279,7 +282,7 @@ function ComandaAberta({
           )}
         </header>
         {c.itens.map((i) => (
-          <ItemDaComandaAberta key={i.produtoId} item={i} modo={modo} aoAbrir={abrir} />
+          <ItemDaComandaAberta key={i.produtoId} pedidoId={c.pedidoId} item={i} modo={modo} aoAbrir={abrir} />
         ))}
       </article>
 
@@ -298,7 +301,7 @@ function ComandaAberta({
 }
 
 /** Um produto da comanda: quantas unidades, se é feito de uma vez ou em etapas, e o passo a passo. */
-function ItemDaComandaAberta({ item, modo, aoAbrir }: { item: ItemDaComanda<TarefaNoQuadro>; modo: Modo; aoAbrir(j: NonNullable<Janela>): void }) {
+function ItemDaComandaAberta({ pedidoId, item, modo, aoAbrir }: { pedidoId: string; item: ItemDaComanda<TarefaNoQuadro>; modo: Modo; aoAbrir(j: NonNullable<Janela>): void }) {
   const grande = modo === 'cozinha';
   const paraComecar = item.etapas.filter((e) => e.podeComecar);
   const paraConcluir = item.etapas.filter((e) => e.podeConcluir);
@@ -338,7 +341,7 @@ function ItemDaComandaAberta({ item, modo, aoAbrir }: { item: ItemDaComanda<Tare
       {item.etapas.length > 0 && (
         <ol aria-label={`Etapas: ${item.nome}`} className="grid gap-3">
           {item.etapas.map((e, n) => (
-            <EtapaAberta key={e.bloco} etapa={e} numero={n + 1} item={item} modo={modo} aoAbrir={aoAbrir} />
+            <EtapaAberta key={e.bloco} pedidoId={pedidoId} etapa={e} numero={n + 1} item={item} modo={modo} aoAbrir={aoAbrir} />
           ))}
         </ol>
       )}
@@ -356,7 +359,21 @@ function Linha({ icone, children, tom = 'neutro' }: { icone?: ReactNode; childre
 }
 
 /** Uma etapa do passo a passo: o que fazer, quanto, o que já está pronto e as ações (começar, concluir, cancelar). */
-function EtapaAberta({ etapa: e, numero, item, modo, aoAbrir }: { etapa: EtapaDaComanda<TarefaNoQuadro>; numero: number; item: ItemDaComanda<TarefaNoQuadro>; modo: Modo; aoAbrir(j: NonNullable<Janela>): void }) {
+function EtapaAberta({
+  pedidoId,
+  etapa: e,
+  numero,
+  item,
+  modo,
+  aoAbrir,
+}: {
+  pedidoId: string;
+  etapa: EtapaDaComanda<TarefaNoQuadro>;
+  numero: number;
+  item: ItemDaComanda<TarefaNoQuadro>;
+  modo: Modo;
+  aoAbrir(j: NonNullable<Janela>): void;
+}) {
   const grande = modo === 'cozinha';
   const botao = tamanhoDoBotao(modo);
   const abertas = e.tarefas.filter(tarefaAberta);
@@ -390,6 +407,7 @@ function EtapaAberta({ etapa: e, numero, item, modo, aoAbrir }: { etapa: EtapaDa
               {item.unidades > 1 && <span className="text-muted-foreground"> · Por Unidade: {quantidadeDaEtapa(e.quantidadePorUnidade, e.unidade)}</span>}
             </p>
           )}
+          {!apagada && e.situacao !== 'Pronto no Estoque' && <ResponsavelDaEtapa pedidoId={pedidoId} etapa={e} item={item} modo={modo} />}
 
           {e.situacao === 'Aguardando' && <Linha>Antes, Termine: {e.aguardando.join(', ')}.</Linha>}
           {e.situacao === 'Não Precisa' && <Linha>Não Precisa Fazer: a Etapa Seguinte Vem Pronta do Estoque.</Linha>}
@@ -455,5 +473,67 @@ function EtapaAberta({ etapa: e, numero, item, modo, aoAbrir }: { etapa: EtapaDa
         </div>
       </div>
     </li>
+  );
+}
+
+const SEM_RESPONSAVEL = '';
+
+/**
+ * O responsável da etapa (15/10/2026): escolhido entre as pessoas ativas da Equipe da Cozinha (Cozinha › Equipe, no
+ * ADM). Fica guardado no banco com a etapa, aparece em qualquer aparelho e passa para a tarefa quando ela começa. Trocar
+ * ou tirar o responsável não começa, não conclui e não muda nenhuma outra etapa. Na etapa pronta, só mostra o nome.
+ */
+function ResponsavelDaEtapa({ pedidoId, etapa: e, item, modo }: { pedidoId: string; etapa: EtapaDaComanda<TarefaNoQuadro>; item: ItemDaComanda<TarefaNoQuadro>; modo: Modo }) {
+  const repos = useRepositorios();
+  const consultas = useQueryClient();
+  const equipe = useEquipeDaCozinha();
+  const id = useId();
+  const atribuir = useMutation({
+    mutationFn: (membroId: string | null) => repos.tarefas.atribuirEtapa({ pedidoId, produtoId: item.produtoId, bloco: e.bloco, membroId }),
+    onSettled: () => invalidarTarefas(consultas),
+  });
+  const grande = modo === 'cozinha';
+  if (e.situacao === 'Pronta')
+    return e.responsavel ? (
+      <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+        <UserRound className="h-4 w-4 shrink-0" aria-hidden />
+        Responsável: <span className="font-semibold text-foreground">{e.responsavel.nome}</span>
+      </p>
+    ) : null;
+  const ativos = (equipe.data ?? []).filter((m) => m.ativo).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+  // quem já responde e saiu da equipe continua aparecendo (com o nome), até alguém trocar
+  const opcoes = e.responsavel && !ativos.some((m) => m.id === e.responsavel!.id) ? [...ativos, { ...e.responsavel, ativo: false }] : ativos;
+  return (
+    <div className="grid gap-1">
+      <div className={cn('flex flex-wrap items-center gap-x-3 gap-y-1.5', grande ? 'text-[15px]' : 'text-sm')}>
+        <label htmlFor={id} className="flex items-center gap-1.5 font-medium text-muted-foreground">
+          <UserRound className="h-4 w-4 shrink-0" aria-hidden />
+          Responsável
+        </label>
+        {equipe.isLoading ? (
+          <span className="text-muted-foreground">Carregando…</span>
+        ) : !opcoes.length ? (
+          <span className="text-[13px] text-muted-foreground">Nenhuma Pessoa na Equipe da Cozinha.</span>
+        ) : (
+          <Seletor
+            id={id}
+            aria-label={`Responsável: ${e.nome}`}
+            compacto={!grande}
+            classeDoContorno={grande ? 'w-full sm:w-64' : 'w-full sm:w-56'}
+            value={e.responsavel?.id ?? SEM_RESPONSAVEL}
+            disabled={atribuir.isPending}
+            onChange={(ev) => atribuir.mutate(ev.target.value === SEM_RESPONSAVEL ? null : ev.target.value)}
+          >
+            <option value={SEM_RESPONSAVEL}>Sem Responsável</option>
+            {opcoes.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.funcao ? `${m.nome} · ${m.funcao}` : m.nome}
+              </option>
+            ))}
+          </Seletor>
+        )}
+      </div>
+      {atribuir.isError && <Alerta className="mb-0">{mensagemDaRegra(atribuir.error, 'Não Foi Possível Salvar o Responsável.', [e.nome])}</Alerta>}
+    </div>
   );
 }

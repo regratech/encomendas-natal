@@ -9,7 +9,8 @@
  *                    andamento de um pedido pelo link (sem itens, valores ou contatos)
  *   cliente          a própria conta e os próprios pedidos; criar pedido (preços refeitos aqui) e enviar o comprovante
  *   entregador       só o painel e o "Marcar como Entregue" dele
- *   cozinha          só as comandas e as ações da cozinha (começar, concluir e cancelar a etapa; concluir tudo da comanda)
+ *   cozinha          só as comandas e as ações da cozinha (começar, concluir e cancelar a etapa; concluir a comanda;
+ *                    escolher o responsável da etapa, entre as pessoas ativas da Equipe da Cozinha)
  *
  * O que entrou depois na tela do ADM (ver os usos, excluir ou desativar um insumo; desfazer, apagar ou limpar os
  * comprados da Lista de Compras; registrar um preparo pronto) não está na tabela: fica só com o administrador.
@@ -82,7 +83,7 @@ async function pedidoDoCliente(r: Repositorios, novo: unknown, contaId: string):
 const pedidoPara = (p: Pedido | undefined, contaId?: string) => (p ? (contaId && p.contaId === contaId ? p : pedidoPublico(p)) : undefined);
 
 /** Os métodos da tela da cozinha, além das comandas. */
-const daCozinha = (metodo: 'comandas' | 'comecarEtapa' | 'concluirEtapa' | 'cancelar' | 'concluirComanda'): Regra => (r, args) =>
+const daCozinha = (metodo: 'comandas' | 'comecarEtapa' | 'concluirEtapa' | 'cancelar' | 'concluirComanda' | 'atribuirEtapa'): Regra => (r, args) =>
   (r.tarefas[metodo] as (...a: unknown[]) => Promise<unknown>)(...args);
 
 export const POLITICA: Record<string, Partial<Record<Papel, Regra>>> = {
@@ -142,6 +143,11 @@ export const POLITICA: Record<string, Partial<Record<Papel, Regra>>> = {
   'tarefas.concluirEtapa': { cozinha: daCozinha('concluirEtapa') },
   'tarefas.cancelar': { cozinha: daCozinha('cancelar') },
   'tarefas.concluirComanda': { cozinha: daCozinha('concluirComanda') },
+  // o responsável de cada etapa da comanda (15/10/2026): só gente ativa da Equipe da Cozinha, só o nome e a função
+  'tarefas.atribuirEtapa': { cozinha: daCozinha('atribuirEtapa') },
+  'equipeDaCozinha.listar': {
+    cozinha: async (r) => (await r.equipeDaCozinha.listar()).filter((m) => m.ativo).map(({ id, nome, funcao, ativo }) => ({ id, nome, funcao, ativo })),
+  },
 };
 
 /**

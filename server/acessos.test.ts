@@ -271,6 +271,27 @@ describe('cozinha', () => {
   });
 });
 
+describe('cozinha: o responsável de cada etapa (15/10/2026)', () => {
+  it('a cozinha lista só as pessoas ativas da equipe (nome e função) e escolhe o responsável da etapa; cliente e entregador não', async () => {
+    const { cozinha, ana, aparelhos, repos, pedidos } = await cenario();
+    const bia = await repos.equipeDaCozinha.salvar({ nome: 'Bia Lima', funcao: 'Confeiteira' });
+    await repos.equipeDaCozinha.salvar({ nome: 'Davi Fora', funcao: 'Auxiliar', ativo: false });
+    expect(await resultado(cozinha.chamar('equipeDaCozinha', 'listar'))).toEqual([{ id: bia.id, nome: 'Bia Lima', funcao: 'Confeiteira', ativo: true }]);
+
+    const comandas = await resultado<{ pedidoId: string; itens: { produtoId: string; etapas: { bloco: number; situacao: string }[] }[] }[]>(cozinha.chamar('tarefas', 'comandas'));
+    const comanda = comandas.find((c) => c.pedidoId === pedidos[0].id)!;
+    const item = comanda.itens.find((i) => i.etapas.some((e) => e.situacao === 'A Fazer'))!;
+    const etapa = { pedidoId: comanda.pedidoId, produtoId: item.produtoId, bloco: item.etapas.find((e) => e.situacao === 'A Fazer')!.bloco };
+    for (const quem of [ana, aparelhos[0]]) {
+      expect((await status(quem.chamar('tarefas', 'atribuirEtapa', { ...etapa, membroId: bia.id }))).status).toBe(403);
+      expect((await status(quem.chamar('equipeDaCozinha', 'listar'))).status).toBe(403);
+    }
+    expect(await resultado(cozinha.chamar('tarefas', 'atribuirEtapa', { ...etapa, membroId: bia.id }))).toEqual({ id: bia.id, nome: 'Bia Lima', funcao: 'Confeiteira' });
+    // a cozinha não cadastra nem muda a equipe
+    expect((await status(cozinha.chamar('equipeDaCozinha', 'salvar', { nome: 'X', funcao: 'Y' }))).status).toBe(403);
+  });
+});
+
 describe('os métodos novos do administrador (insumos, Lista de Compras)', () => {
   it('cliente, entregador e cozinha recebem 403; quem não entrou, 401', async () => {
     const { app, ana, aparelhos, cozinha } = await cenario();

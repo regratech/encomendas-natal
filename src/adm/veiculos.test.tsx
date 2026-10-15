@@ -216,13 +216,13 @@ describe('ADM: veículo ao ir para "Em transporte"', () => {
     const seletor = within(coluna('A Preparar')).getByRole('combobox', { name: 'Veículo do Pedido #5400' });
     // sem veículo: "Sem veículo", apagado
     await waitFor(() => expect(seletor).toHaveDisplayValue('Sem Veículo'));
-    expect(seletor).toHaveClass('text-muted-foreground');
+    expect(seletor.closest('[data-seletor]')).toHaveClass('after:text-muted-foreground');
     expect(within(seletor).getAllByRole('option').map((o) => o.textContent)).toEqual(['Sem Veículo', 'Fiorino · ABC1D23', 'Moto · XYZ9A87']);
 
     await u.selectOptions(seletor, 'v1');
     await waitFor(async () => expect((await repos.pedidos.obter(pedido.id))?.veiculoId).toBe('v1'));
     await waitFor(() => expect(within(coluna('A Preparar')).getByRole('combobox', { name: 'Veículo do Pedido #5400' })).toHaveDisplayValue('Fiorino · ABC1D23'));
-    expect(within(coluna('A Preparar')).getByRole('combobox', { name: 'Veículo do Pedido #5400' })).not.toHaveClass('text-muted-foreground');
+    expect(within(coluna('A Preparar')).getByRole('combobox', { name: 'Veículo do Pedido #5400' }).closest('[data-seletor]')).not.toHaveClass('after:text-muted-foreground');
     let gravado = await repos.pedidos.obter(pedido.id);
     // só o veículo mudou: a situação e o resto do pedido ficam iguais
     expect(gravado).toEqual({ ...pedido, veiculoId: 'v1' });
@@ -268,7 +268,7 @@ describe('ADM: veículo ao ir para "Em transporte"', () => {
     await entrarNoAdm(u);
     const seletor = await within(coluna('Pronto')).findByRole('combobox', { name: 'Veículo do Pedido #5400' });
     await waitFor(() => expect(seletor).toHaveDisplayValue('Veículo Removido'));
-    expect(seletor).toHaveClass('text-muted-foreground');
+    expect(seletor.closest('[data-seletor]')).toHaveClass('after:text-muted-foreground');
 
     await u.click(within(coluna('Pronto')).getByRole('button', { name: 'Avançar para em Transporte' }));
     const janela = await screen.findByRole('dialog', { name: 'Qual Veículo Leva?' });

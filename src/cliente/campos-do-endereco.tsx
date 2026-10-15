@@ -94,7 +94,6 @@ export function CamposDoEndereco(props: {
           <Label htmlFor={idEstado}>Estado</Label>
           <Seletor
             id={idEstado}
-            className="pl-3 pr-8"
             autoComplete="address-level1"
             value={valor.uf}
             onChange={(e) => mudar('uf', e.target.value)}
