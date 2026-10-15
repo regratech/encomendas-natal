@@ -30,8 +30,8 @@ async function preparar(situacao: SituacaoDaEntrega = 'Pronto', veiculoId?: stri
   const repos = criarRepositoriosLocais(localStorage);
   const conta = await repos.contas.criar({ nome: 'Ana', sobrenome: 'Souza', email: 'ana@ex.com', senha: 'segredo1' });
   const pedido = await repos.pedidos.criar(novoPedido(conta.id, situacao, veiculoId));
-  const joao = await repos.usuarios.salvar({ nome: 'João Entregador', contato: '(11) 91234-5678', login: 'joao', perfil: 'entregador', senha: 'entrega1' });
-  await repos.usuarios.salvar({ nome: 'Rita Cozinha', contato: '(11) 91234-0000', login: 'rita', perfil: 'cozinha', senha: 'cozinha1' });
+  const joao = await repos.usuarios.salvar({ nome: 'João Entregador', contato: '(11) 91234-5678', login: 'joao@equipe.com', perfil: 'entregador', senha: 'entrega1' });
+  await repos.usuarios.salvar({ nome: 'Rita Cozinha', contato: '(11) 91234-0000', login: 'rita@equipe.com', perfil: 'cozinha', senha: 'cozinha1' });
   await repos.veiculos.salvar({ id: 'v1', nome: 'CG 160', placa: 'ABC1D23', motorista: 'Pedro', whatsappMotorista: '' });
   return { repos, conta, pedido, joao };
 }
@@ -46,7 +46,7 @@ const coluna = (nome: string) => screen.getByRole('region', { name: emTitulo(nom
 const menu = () => within(screen.getAllByRole('navigation', { name: 'Áreas da Administração' })[0]);
 
 describe('ADM: Configurações › Acessos da Equipe', () => {
-  it('o menu não tem Usuários: os acessos ficam em Configurações, por departamento; a Cozinha cria o acesso aqui e a Entrega aponta para o cadastro dos Entregadores', async () => {
+  it('o menu não tem Usuários: os acessos ficam em Configurações, por departamento; um "Novo Acesso" só, que pergunta o tipo e cria a conta da Cozinha', async () => {
     const u = userEvent.setup();
     const repos = criarRepositoriosLocais(localStorage);
     renderizarApp('/adm/pedidos', { repositorios: repos });
@@ -69,15 +69,23 @@ describe('ADM: Configurações › Acessos da Equipe', () => {
     expect(cozinha.getByText('Nenhum Acesso Neste Departamento Ainda.')).toBeInTheDocument();
     // a Entrega é o cadastro dos entregadores (os dados e o acesso de cada um), que saiu de Entregas em 14/10/2026
     expect(await entrega.findByText('Nenhum Entregador Ainda.')).toBeInTheDocument();
-    expect(entrega.queryByRole('button', { name: 'Novo Acesso: Entrega' })).toBeNull();
-    expect(entrega.getByRole('button', { name: 'Novo Entregador' })).toBeInTheDocument();
+    // um botão só (rodada 5): sem "Novo Entregador" nem um "Novo Acesso" por departamento
+    expect(screen.queryByRole('button', { name: 'Novo Entregador' })).toBeNull();
+    expect(screen.getAllByRole('button', { name: /Novo Acesso/ })).toHaveLength(1);
 
-    await u.click(cozinha.getByRole('button', { name: 'Novo Acesso: Cozinha' }));
+    await u.click(screen.getByRole('button', { name: 'Novo Acesso' }));
     const janela = within(await screen.findByRole('dialog', { name: 'Novo Acesso' }));
+    // primeiro o tipo; nenhum campo antes de escolher
+    expect(janela.getByRole('group', { name: 'Que Tipo de Acesso?' })).toBeInTheDocument();
+    expect(janela.queryByLabelText('Nome')).toBeNull();
+    await u.click(janela.getByRole('button', { name: /^Cozinha/ }));
+    // só os campos da conta da Cozinha (nada de telefones nem veículo do entregador)
+    expect(janela.queryByLabelText('Telefone Principal')).toBeNull();
+    expect(janela.queryByLabelText('Veículo de Costume')).toBeNull();
     await u.click(janela.getByRole('button', { name: 'Salvar' }));
     expect(janela.getByText('Informe o Nome.')).toBeInTheDocument();
     expect(janela.getByText('Contato com DDD.')).toBeInTheDocument();
-    expect(janela.getByText('Informe o E-mail ou o Nome de Usuário.')).toBeInTheDocument();
+    expect(janela.getByText('Informe o E-mail.')).toBeInTheDocument();
     expect(janela.getByText('Use pelo Menos 6 Caracteres.')).toBeInTheDocument();
     expect(janela.queryByLabelText('Departamento')).toBeNull();
     expect(await repos.usuarios.listar()).toEqual([]);
@@ -85,8 +93,13 @@ describe('ADM: Configurações › Acessos da Equipe', () => {
     await u.type(janela.getByLabelText('Nome'), 'Rita da Cozinha');
     await u.type(janela.getByLabelText('Contato'), '11912345679');
     expect(janela.getByLabelText('Contato')).toHaveValue('(11) 91234-5679');
-    await u.type(janela.getByLabelText('E-mail ou Usuário'), 'Rita@Equipe.com');
+    // o acesso é o e-mail (nome de usuário não serve mais)
+    await u.type(janela.getByLabelText('E-mail'), 'rita');
     await u.type(janela.getByLabelText('Senha'), 'cozinha1');
+    await u.click(janela.getByRole('button', { name: 'Salvar' }));
+    expect(janela.getByText('Informe um E-mail Válido.')).toBeInTheDocument();
+    await u.clear(janela.getByLabelText('E-mail'));
+    await u.type(janela.getByLabelText('E-mail'), 'Rita@Equipe.com');
     expect(janela.getByLabelText('Senha')).toHaveAttribute('type', 'password');
     await u.click(janela.getByRole('button', { name: 'Salvar' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
@@ -98,6 +111,18 @@ describe('ADM: Configurações › Acessos da Equipe', () => {
     // a senha não aparece em lugar nenhum da página
     expect(document.body.textContent).not.toContain('cozinha1');
     expect(await repos.usuarios.entrar('rita@equipe.com', 'cozinha1')).toMatchObject({ nome: 'Rita da Cozinha', perfil: 'cozinha', ativo: true });
+
+    // o mesmo e-mail não serve para outro acesso
+    await u.click(screen.getByRole('button', { name: 'Novo Acesso' }));
+    const outra = within(await screen.findByRole('dialog', { name: 'Novo Acesso' }));
+    await u.click(outra.getByRole('button', { name: /^Cozinha/ }));
+    await u.type(outra.getByLabelText('Nome'), 'Outra Pessoa');
+    await u.type(outra.getByLabelText('Contato'), '11912345670');
+    await u.type(outra.getByLabelText('E-mail'), 'rita@equipe.com');
+    await u.type(outra.getByLabelText('Senha'), 'cozinha2');
+    await u.click(outra.getByRole('button', { name: 'Salvar' }));
+    expect(outra.getByText('Já Existe um Acesso com Esse E-mail.')).toBeInTheDocument();
+    expect(await repos.usuarios.listar()).toHaveLength(1);
   });
 
   it('Cozinha: edita (senha em branco continua a mesma), redefine a senha, desativa com confirmação e reativa; a Entrega é o cadastro dos entregadores, mudado ali mesmo', async () => {
@@ -107,49 +132,73 @@ describe('ADM: Configurações › Acessos da Equipe', () => {
     await entrarNoAdm(u);
     const entrega = within(await screen.findByRole('region', { name: 'Entrega' }));
     const joao = within(await entrega.findByRole('listitem', { name: 'João Entregador' }));
-    expect(joao.getByText('joao')).toBeInTheDocument();
+    expect(joao.getByText('joao@equipe.com')).toBeInTheDocument();
     expect(joao.getByRole('button', { name: 'Desativar João Entregador' })).toBeInTheDocument();
 
     await u.click(await screen.findByRole('button', { name: 'Editar Rita Cozinha' }));
     let janela = within(await screen.findByRole('dialog', { name: 'Editar Acesso' }));
-    expect(janela.getByLabelText('E-mail ou Usuário')).toHaveValue('rita');
+    expect(janela.getByLabelText('E-mail')).toHaveValue('rita@equipe.com');
     expect(janela.getByLabelText('Nova Senha')).toHaveValue('');
-    // login de outra pessoa não serve
-    await u.clear(janela.getByLabelText('E-mail ou Usuário'));
-    await u.type(janela.getByLabelText('E-mail ou Usuário'), 'JOAO');
+    // o e-mail de outra pessoa não serve
+    await u.clear(janela.getByLabelText('E-mail'));
+    await u.type(janela.getByLabelText('E-mail'), 'JOAO@EQUIPE.COM');
     await u.click(janela.getByRole('button', { name: 'Salvar' }));
-    expect(janela.getByText('Já Existe um Usuário com Esse E-mail ou Nome de Usuário.')).toBeInTheDocument();
-    await u.clear(janela.getByLabelText('E-mail ou Usuário'));
-    await u.type(janela.getByLabelText('E-mail ou Usuário'), 'rita');
+    expect(janela.getByText('Já Existe um Acesso com Esse E-mail.')).toBeInTheDocument();
+    await u.clear(janela.getByLabelText('E-mail'));
+    await u.type(janela.getByLabelText('E-mail'), 'rita@equipe.com');
     await u.clear(janela.getByLabelText('Nome'));
     await u.type(janela.getByLabelText('Nome'), 'Rita da Cozinha');
     await u.click(janela.getByRole('button', { name: 'Salvar' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(await screen.findByRole('listitem', { name: 'Rita da Cozinha' })).toBeInTheDocument();
-    await repos.usuarios.entrar('rita', 'cozinha1');
+    await repos.usuarios.entrar('rita@equipe.com', 'cozinha1');
 
     await u.click(screen.getByRole('button', { name: 'Redefinir Senha de Rita da Cozinha' }));
     janela = within(await screen.findByRole('dialog', { name: 'Editar Acesso' }));
     await u.type(janela.getByLabelText('Nova Senha'), 'outrasenha');
     await u.click(janela.getByRole('button', { name: 'Salvar' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    await expect(repos.usuarios.entrar('rita', 'cozinha1')).rejects.toThrow();
-    await repos.usuarios.entrar('rita', 'outrasenha');
+    await expect(repos.usuarios.entrar('rita@equipe.com', 'cozinha1')).rejects.toThrow();
+    await repos.usuarios.entrar('rita@equipe.com', 'outrasenha');
 
     await u.click(screen.getByRole('button', { name: 'Desativar Rita da Cozinha' }));
     const confirmar = within(await screen.findByRole('dialog', { name: 'Desativar Rita da Cozinha?' }));
     await u.click(confirmar.getByRole('button', { name: 'Desativar' }));
     expect(await within(screen.getByRole('listitem', { name: 'Rita da Cozinha' })).findByText('Desativado')).toBeInTheDocument();
-    await expect(repos.usuarios.entrar('rita', 'outrasenha')).rejects.toThrow(MENSAGEM_CONTA_DESATIVADA);
+    await expect(repos.usuarios.entrar('rita@equipe.com', 'outrasenha')).rejects.toThrow(MENSAGEM_CONTA_DESATIVADA);
 
     await u.click(screen.getByRole('button', { name: 'Reativar Rita da Cozinha' }));
     await waitFor(() => expect(within(screen.getByRole('listitem', { name: 'Rita da Cozinha' })).queryByText('Desativado')).toBeNull());
-    await repos.usuarios.entrar('rita', 'outrasenha');
+    await repos.usuarios.entrar('rita@equipe.com', 'outrasenha');
+  });
+
+  it('Entregador: "Redefinir Senha" no cartão, como na Cozinha; a senha nova vale e a antiga não', async () => {
+    const u = userEvent.setup();
+    const { repos } = await preparar();
+    renderizarApp('/adm/configuracoes/acessos', { repositorios: repos });
+    await entrarNoAdm(u);
+    const entrega = within(await screen.findByRole('region', { name: 'Entrega' }));
+    const joao = within(await entrega.findByRole('listitem', { name: 'João Entregador' }));
+    await u.click(joao.getByRole('button', { name: 'Redefinir Senha de João Entregador' }));
+    const janela = within(await screen.findByRole('dialog', { name: 'Redefinir Senha' }));
+    // o cursor já fica na senha nova; o resto do cadastro continua como está
+    expect(janela.getByLabelText('Nova Senha')).toHaveFocus();
+    expect(janela.getByLabelText('E-mail')).toHaveValue('joao@equipe.com');
+    await u.type(janela.getByLabelText('Nova Senha'), '123');
+    await u.click(janela.getByRole('button', { name: 'Salvar' }));
+    expect(janela.getByText('Use pelo Menos 6 Caracteres.')).toBeInTheDocument();
+    await u.clear(janela.getByLabelText('Nova Senha'));
+    await u.type(janela.getByLabelText('Nova Senha'), 'entrega-nova');
+    await u.click(janela.getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(document.body.textContent).not.toContain('entrega-nova');
+    await expect(repos.usuarios.entrar('joao@equipe.com', 'entrega1')).rejects.toThrow();
+    expect(await repos.usuarios.entrar('joao@equipe.com', 'entrega-nova')).toMatchObject({ nome: 'João Entregador', perfil: 'entregador' });
   });
 });
 
 describe('ADM: Configurações › Acessos da Equipe › Entrega (os entregadores)', () => {
-  it('Entregas fica só com Veículos (o endereço antigo leva a Configurações); a conta de entregador de antes aparece; o cadastro novo guarda todos os dados e cria o acesso', async () => {
+  it('Entregas fica só com Veículos (o endereço antigo leva a Configurações); a conta de entregador de antes aparece; o "Novo Acesso › Entregador" guarda todos os dados e cria o acesso', async () => {
     const u = userEvent.setup();
     const { repos } = await preparar();
     const primeira = renderizarApp('/adm/entregas', { repositorios: repos });
@@ -162,14 +211,21 @@ describe('ADM: Configurações › Acessos da Equipe › Entrega (os entregadore
     const janela = within(await screen.findByRole('region', { name: 'Entrega' }));
     const joao = within(await janela.findByRole('listitem', { name: 'João Entregador' }));
     expect(joao.getByText('Particular')).toBeInTheDocument();
-    expect(joao.getByText('joao')).toBeInTheDocument();
+    expect(joao.getByText('joao@equipe.com')).toBeInTheDocument();
     expect(joao.getByText('(11) 91234-5678')).toBeInTheDocument();
 
-    await u.click(janela.getByRole('button', { name: 'Novo Entregador' }));
-    const form = within(await screen.findByRole('dialog', { name: 'Novo Entregador' }));
+    await u.click(screen.getByRole('button', { name: 'Novo Acesso' }));
+    let form = within(await screen.findByRole('dialog', { name: 'Novo Acesso' }));
+    await u.click(form.getByRole('button', { name: /^Entregador/ }));
+    form = within(await screen.findByRole('dialog', { name: 'Novo Acesso' }));
+    // só os campos do entregador (nada do "Contato" da conta da Cozinha)
+    expect(form.queryByLabelText('Contato')).toBeNull();
     await u.click(form.getByRole('button', { name: 'Salvar' }));
     expect(form.getByText('Informe o Nome.')).toBeInTheDocument();
     expect(form.getByText('Informe pelo Menos um Telefone com DDD.')).toBeInTheDocument();
+    // no "Novo Acesso", o e-mail e a senha são obrigatórios
+    expect(form.getByText('Informe o E-mail.')).toBeInTheDocument();
+    expect(form.getByText('Use pelo Menos 6 Caracteres.')).toBeInTheDocument();
 
     await u.type(form.getByLabelText('Nome'), 'Paulo da Moto');
     await u.type(form.getByLabelText('Telefone Principal'), '11955554444');
@@ -179,30 +235,50 @@ describe('ADM: Configurações › Acessos da Equipe › Entrega (os entregadore
     expect(form.getByLabelText('Do Buffet ou Particular')).toHaveValue('buffet');
     await u.selectOptions(form.getByLabelText('Veículo de Costume'), 'Moto');
     await u.type(form.getByLabelText('Observações (Opcional)'), 'Só à Tarde');
-    await u.type(form.getByLabelText('E-mail ou Usuário'), 'paulo');
-    await u.click(form.getByRole('button', { name: 'Salvar' }));
-    // a senha é obrigatória para dar o acesso
-    expect(form.getByText('Use pelo Menos 6 Caracteres.')).toBeInTheDocument();
+    expect(form.getByRole('checkbox', { name: 'Ativo (Pode Receber Entregas e Entrar)' })).toBeChecked();
+    await u.type(form.getByLabelText('E-mail'), 'paulo');
     await u.type(form.getByLabelText('Senha'), 'moto123');
     await u.click(form.getByRole('button', { name: 'Salvar' }));
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Novo Entregador' })).toBeNull());
+    expect(form.getByText('Informe um E-mail Válido.')).toBeInTheDocument();
+    await u.type(form.getByLabelText('E-mail'), '@equipe.com');
+    await u.click(form.getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Novo Acesso' })).toBeNull());
 
     const paulo = within(await janela.findByRole('listitem', { name: 'Paulo da Moto' }));
     expect(paulo.getByText('Do Buffet')).toBeInTheDocument();
     expect(paulo.getByText('Moto')).toBeInTheDocument();
     expect(paulo.getByText('(11) 3333-2222')).toBeInTheDocument();
     expect(paulo.getByText('Só à Tarde')).toBeInTheDocument();
-    expect(paulo.getByText('paulo')).toBeInTheDocument();
+    expect(paulo.getByText('paulo@equipe.com')).toBeInTheDocument();
     expect(document.body.textContent).not.toContain('moto123');
     const contas = await repos.usuarios.listar();
     expect(contas.filter((c) => c.perfil === 'entregador').map((c) => c.nome)).toEqual(['João Entregador', 'Paulo da Moto']);
-    expect(await repos.usuarios.entrar('paulo', 'moto123')).toMatchObject({ perfil: 'entregador', contato: '(11) 95555-4444' });
+    expect(await repos.usuarios.entrar('paulo@equipe.com', 'moto123')).toMatchObject({ perfil: 'entregador', contato: '(11) 95555-4444' });
 
     // desativar pergunta antes e tira o acesso
     await u.click(paulo.getByRole('button', { name: 'Desativar Paulo da Moto' }));
     await u.click(within(await screen.findByRole('dialog', { name: 'Desativar Paulo da Moto?' })).getByRole('button', { name: 'Desativar' }));
     expect(await paulo.findByText('Desativado')).toBeInTheDocument();
-    await expect(repos.usuarios.entrar('paulo', 'moto123')).rejects.toThrow(MENSAGEM_CONTA_DESATIVADA);
+    await expect(repos.usuarios.entrar('paulo@equipe.com', 'moto123')).rejects.toThrow(MENSAGEM_CONTA_DESATIVADA);
+  });
+
+  it('"Novo Acesso › Entregador" desmarcando "Ativo" cria o entregador já desativado', async () => {
+    const u = userEvent.setup();
+    const repos = criarRepositoriosLocais(localStorage);
+    renderizarApp('/adm/configuracoes/acessos', { repositorios: repos });
+    await entrarNoAdm(u);
+    await u.click(await screen.findByRole('button', { name: 'Novo Acesso' }));
+    const form = within(await screen.findByRole('dialog', { name: 'Novo Acesso' }));
+    await u.click(form.getByRole('button', { name: /^Entregador/ }));
+    await u.type(form.getByLabelText('Nome'), 'Lia');
+    await u.type(form.getByLabelText('Telefone Principal'), '11955554444');
+    await u.type(form.getByLabelText('E-mail'), 'lia@equipe.com');
+    await u.type(form.getByLabelText('Senha'), 'entrega1');
+    await u.click(form.getByRole('checkbox', { name: 'Ativo (Pode Receber Entregas e Entrar)' }));
+    await u.click(form.getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(await within(screen.getByRole('region', { name: 'Entrega' })).findByText('Desativado')).toBeInTheDocument();
+    await expect(repos.usuarios.entrar('lia@equipe.com', 'entrega1')).rejects.toThrow(MENSAGEM_CONTA_DESATIVADA);
   });
 });
 

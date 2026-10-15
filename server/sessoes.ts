@@ -51,6 +51,10 @@ export interface SessaoConferida {
   usuarioId: string;
   papel: PapelDoUsuario;
   contaId?: string;
+  /** A conta Google foi ligada de propósito (`app_metadata.google_conectado`). */
+  googleConectado: boolean;
+  /** Os tokens em uso (só o servidor vê; para conectar o Google com a sessão desta pessoa). */
+  tokens?: SessaoDoSupabase;
 }
 
 const codificar = (s: SessaoDoSupabase) => Buffer.from(JSON.stringify([s.tokenDeAcesso, s.tokenDeRenovacao]), 'utf8').toString('base64url');
@@ -108,7 +112,7 @@ export function criarSessoes(autenticacao: ServicoDeAutenticacao, opcoes: { agor
       doUsuario.add(d.session_id);
       vistas.set(id.usuarioId, doUsuario);
     }
-    return { declaracoes: d, usuarioId: id.usuarioId, papel: id.papel, ...(id.contaId && { contaId: id.contaId }) };
+    return { declaracoes: d, usuarioId: id.usuarioId, papel: id.papel, ...(id.contaId && { contaId: id.contaId }), googleConectado: id.googleConectado };
   }
 
   const restante = (tipo: TipoDeSessao, d: Declaracoes) => DURACAO_DA_SESSAO[tipo] - (agora() - entrouEm(d) * 1000);
@@ -137,7 +141,7 @@ export function criarSessoes(autenticacao: ServicoDeAutenticacao, opcoes: { agor
       }
       await fechar(c, tipo); // a sessão anterior deste navegador acaba
       gravarCookie(c, tipo, sessao, restante(tipo, d));
-      return conferida;
+      return { ...conferida, tokens: sessao };
     },
 
     /** Uma sessão do Supabase que não vai virar cookie (o papel não serve, a conta está desativada). */
@@ -156,12 +160,14 @@ export function criarSessoes(autenticacao: ServicoDeAutenticacao, opcoes: { agor
       const sessao = decodificar(valor);
       let d = sessao ? await autenticacao.verificar(sessao.tokenDeAcesso) : null;
       let conferida = d ? conferir(tipo, d) : undefined;
+      let tokens = sessao;
       if (sessao && !d) {
         // o token de acesso venceu: renova (o Supabase recusa se a pessoa saiu ou foi bloqueada)
         try {
           const nova = await autenticacao.renovar(sessao.tokenDeRenovacao);
           d = await autenticacao.verificar(nova.tokenDeAcesso);
           conferida = d ? conferir(tipo, d) : undefined;
+          tokens = nova;
           if (d && conferida) gravarCookie(c, tipo, nova, restante(tipo, d));
         } catch {
           conferida = undefined;
@@ -171,7 +177,7 @@ export function criarSessoes(autenticacao: ServicoDeAutenticacao, opcoes: { agor
         apagarCookie(c, tipo);
         return 'perdida';
       }
-      return conferida;
+      return { ...conferida, ...(tokens && { tokens }) };
     },
 
     fechar,

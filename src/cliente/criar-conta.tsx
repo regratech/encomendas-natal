@@ -1,13 +1,14 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useSessaoCliente } from '@/autenticacao/sessao';
 import { Campo } from '@/componentes/campo';
 import { EntrarComGoogle } from '@/componentes/entrar-com-google';
 import { Alerta } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { emailValido } from '@/dominio/contas';
+import { destinoDepoisDeEntrar } from '@/dominio/destinos';
 import { emTitulo } from '@/lib/titulo';
-import { CartaoDeAcesso, destinoDepoisDeEntrar, LINK_DO_RODAPE, Separador } from './area-de-acesso';
+import { CartaoDeAcesso, comVoltar, LINK_DO_RODAPE, Separador, voltarDoEndereco } from './area-de-acesso';
 
 type Erros = Partial<Record<'nome' | 'sobrenome' | 'email' | 'senha', string>>;
 
@@ -15,6 +16,8 @@ export function CriarConta() {
   const { criarConta } = useSessaoCliente();
   const navegar = useNavigate();
   const { state } = useLocation();
+  const [parametros] = useSearchParams();
+  const voltar = voltarDoEndereco(parametros, state);
   const [dados, setDados] = useState({ nome: '', sobrenome: '', email: '', senha: '' });
   const [erros, setErros] = useState<Erros>({});
   const [erroGeral, setErroGeral] = useState('');
@@ -35,7 +38,7 @@ export function CriarConta() {
     setEnviando(true);
     try {
       await criarConta({ ...dados, nome: dados.nome.trim(), sobrenome: dados.sobrenome.trim() });
-      navegar(destinoDepoisDeEntrar(state), { replace: true });
+      navegar(destinoDepoisDeEntrar('cliente', voltar), { replace: true });
     } catch (erro) {
       setErroGeral(erro instanceof Error ? emTitulo(erro.message) : 'Não Foi Possível Criar a Conta.');
       setEnviando(false);
@@ -48,7 +51,7 @@ export function CriarConta() {
       rodape={
         <>
           Já Tem Conta?{' '}
-          <Link to="/entrar" state={state} className={LINK_DO_RODAPE}>
+          <Link to={comVoltar('/entrar', voltar)} className={LINK_DO_RODAPE}>
             Entrar
           </Link>
         </>
@@ -67,7 +70,7 @@ export function CriarConta() {
         </Button>
       </form>
       <Separador />
-      <EntrarComGoogle texto="Criar Conta com o Google" />
+      <EntrarComGoogle voltar={voltar} />
     </CartaoDeAcesso>
   );
 }

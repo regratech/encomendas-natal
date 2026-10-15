@@ -87,7 +87,7 @@ describe('o papel vem só de app_metadata', () => {
     expect((await status(ana.postar('/api/sessao/adm', { email: 'ana@ex.com', senha: 'segredo1' }))).status).toBe(400);
     expect(ana.cookies.has('encomendas_sessao_adm')).toBe(false);
     expect(await status(ana.chamar('pedidos', 'listar'))).toEqual({ status: 403, corpo: { erro: MENSAGEM_SEM_PERMISSAO, acesso: true } });
-    expect(identidadeDasDeclaracoes({ sub: 'u', exp: 1, user_metadata: { papel: 'adm' }, app_metadata: {} })).toEqual({ usuarioId: 'u' });
+    expect(identidadeDasDeclaracoes({ sub: 'u', exp: 1, user_metadata: { papel: 'adm' }, app_metadata: {} })).toEqual({ usuarioId: 'u', googleConectado: false });
   });
 
   it('cada área aceita só o seu papel: a equipe não entra como administrador nem como cliente', async () => {

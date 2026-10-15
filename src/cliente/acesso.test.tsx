@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { destinoDepoisDeEntrar } from './area-de-acesso';
+import { destinoDepoisDeEntrar } from '@/dominio/destinos';
 import { criarRepositoriosLocais } from '@/dados/repositorios';
 import { renderizarApp } from '../../testes/renderizar';
 
@@ -16,10 +16,10 @@ describe('acesso do cliente', () => {
   });
 
   it('só volta para caminhos do próprio site', () => {
-    expect(destinoDepoisDeEntrar({ voltar: '/finalizar' })).toBe('/finalizar');
-    expect(destinoDepoisDeEntrar({ voltar: '//outro.com' })).toBe('/');
-    expect(destinoDepoisDeEntrar({ voltar: '/\\outro.com' })).toBe('/');
-    expect(destinoDepoisDeEntrar(null)).toBe('/');
+    expect(destinoDepoisDeEntrar('cliente', '/finalizar')).toBe('/finalizar');
+    expect(destinoDepoisDeEntrar('cliente', '//outro.com')).toBe('/');
+    expect(destinoDepoisDeEntrar('cliente', '/\\outro.com')).toBe('/');
+    expect(destinoDepoisDeEntrar('cliente', null)).toBe('/');
   });
 
   it('sair limpa a sacola', async () => {
@@ -64,22 +64,22 @@ describe('acesso do cliente', () => {
     expect(screen.getByRole('link', { name: 'Voltar para Entrar' })).toBeInTheDocument();
   });
 
-  it('Entrar e Criar conta mostram a logo acima do cartão e o botão do Google desligado, sem aviso de "em breve"', () => {
+  it('Entrar e Criar conta mostram a logo acima do cartão e "Entrar com Google" desligado, com o aviso claro, quando o Google não está ligado', async () => {
     const { unmount } = renderizarApp('/entrar');
     expect(screen.getAllByAltText('Regra 3')).toHaveLength(1); // só o do topo; a de cima do cartão é decorativa
     expect(document.querySelectorAll('main img[aria-hidden="true"]')).toHaveLength(1);
-    const google = screen.getByRole('button', { name: 'Entrar com o Google' });
+    expect(within(screen.getByRole('main')).getByRole('link', { name: 'Início' })).toHaveAttribute('href', '/');
+    const google = screen.getByRole('button', { name: 'Entrar com Google' });
     expect(google).toBeDisabled();
-    expect(google).toHaveAttribute('aria-disabled', 'true');
     expect(google).toHaveClass('disabled:cursor-not-allowed');
-    expect(screen.queryByText(/Disponível em breve/)).toBeNull();
+    expect(await screen.findByText('Entrar com Google Ainda Não Está Disponível.')).toBeInTheDocument();
+    expect(google).toHaveAccessibleDescription('Entrar com Google Ainda Não Está Disponível.');
     unmount();
     renderizarApp('/criar-conta');
     expect(screen.getAllByAltText('Regra 3')).toHaveLength(1);
-    const googleNaConta = screen.getByRole('button', { name: 'Criar Conta com o Google' });
+    const googleNaConta = screen.getByRole('button', { name: 'Entrar com Google' });
     expect(googleNaConta).toBeDisabled();
-    expect(googleNaConta).toHaveAttribute('aria-disabled', 'true');
-    expect(screen.queryByText(/Disponível em breve/)).toBeNull();
+    expect(await screen.findByText('Entrar com Google Ainda Não Está Disponível.')).toBeInTheDocument();
   });
 });
 

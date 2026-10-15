@@ -1,14 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, ChevronRight, Clock, LogOut, MapPin, MessageCircle, PackageCheck, Phone } from 'lucide-react';
-import { useState, type FormEvent, type ReactNode } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useState, type ReactNode } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useSessaoDaEquipe } from '@/autenticacao/sessao';
-import { CartaoDeAcesso } from '@/cliente/area-de-acesso';
-import { Campo } from '@/componentes/campo';
+import { useGuardaDoPapel } from '@/cliente/area-de-acesso';
+import { ConectarGoogle } from '@/componentes/entrar-com-google';
 import { ImagemDoLogoDoBuffet, Logo } from '@/componentes/logo';
 import { Alerta, Carregando } from '@/componentes/pagina';
 import { LinhasDoEndereco } from '@/componentes/recebimento-do-pedido';
 import { SeloDeSituacao } from '@/componentes/selo-de-situacao';
+import { LogoDoInicio } from '@/componentes/topo';
 import { Button, buttonVariants } from '@/componentes/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/componentes/ui/dialog';
 import { Voltar } from '@/componentes/voltar';
@@ -364,46 +365,9 @@ function MinhasEntregas({ membro, sair }: { membro: ContaDaEquipe; sair(): void 
           </ul>
         </section>
       )}
+      <ConectarGoogle tipo="equipe" className="mt-6" />
       {janela}
     </>
-  );
-}
-
-/** O acesso do entregador: e-mail ou usuário e a senha cadastrados pelo administrador em Equipe. */
-function EntrarDoEntregador() {
-  const { entrar } = useSessaoDaEquipe();
-  const [login, setLogin] = useState('');
-  const [senha, setSenha] = useState('');
-  const [erro, setErro] = useState('');
-  const [entrando, setEntrando] = useState(false);
-
-  async function enviar(e: FormEvent) {
-    e.preventDefault();
-    setEntrando(true);
-    try {
-      await entrar(login, senha);
-    } catch (falha) {
-      setErro(mensagemDoErro(falha, 'Não Foi Possível Entrar. Tente de Novo.'));
-      setEntrando(false);
-    }
-  }
-
-  return (
-    <CartaoDeAcesso titulo="Acesso do Entregador">
-      <form onSubmit={(e) => void enviar(e)} noValidate className="space-y-4">
-        {erro && <Alerta>{erro}</Alerta>}
-        <Campo rotulo="E-mail ou Usuário" autoCapitalize="none" autoComplete="username" value={login} onChange={(e) => setLogin(e.target.value)} />
-        <Campo rotulo="Senha" type="password" autoComplete="current-password" value={senha} onChange={(e) => setSenha(e.target.value)} />
-        <div className="text-right">
-          <Button asChild variant="link" size="sm">
-            <Link to="/recuperar-senha">Esqueci Minha Senha</Link>
-          </Button>
-        </div>
-        <Button type="submit" size="lg" className="w-full" disabled={entrando}>
-          Entrar
-        </Button>
-      </form>
-    </CartaoDeAcesso>
   );
 }
 
@@ -430,18 +394,21 @@ function IdentificacaoDoBuffetNoTopo({ membro }: { membro: ContaDaEquipe }) {
 }
 
 /**
- * `/entregador`: a tela própria do entregador, fora do ADM e da loja, pensada para o celular. Sem conta, mostra o
- * acesso; com conta de outro perfil, avisa que não há acesso (quem decide é `permissoes.ts`); com conta de entregador,
+ * `/entregador`: a tela própria do entregador, fora do ADM e da loja, pensada para o celular. Sem conta, leva à página
+ * única de entrar (rodada 5), que volta para cá; com conta de outro perfil, ao início da tela dela (quem decide é
+ * `permissoes.ts`); com conta de entregador,
  * mostra só as entregas atribuídas a ela que estão Em Transporte. Nada do ADM aparece aqui.
  */
 export function AreaDoEntregador() {
   const { membro, carregando, sair } = useSessaoDaEquipe();
   const podeVer = !!membro && podeAcessar(membro.perfil, 'entregas-do-entregador');
+  const guarda = useGuardaDoPapel(podeVer);
   return (
     <>
       <header className="sticky top-0 z-30 h-14 border-b border-border/80 bg-card/95 backdrop-blur">
         <div className="mx-auto flex h-full w-full max-w-xl items-center gap-3 px-4">
-          {podeVer ? <IdentificacaoDoBuffetNoTopo membro={membro} /> : <Logo altura={22} />}
+          {/* o logo (ou o do buffet) leva ao início da tela de quem está usando */}
+          <LogoDoInicio rotulo="Início" classeDoLink="min-w-0 shrink">{podeVer ? <IdentificacaoDoBuffetNoTopo membro={membro} /> : <Logo altura={22} decorativa />}</LogoDoInicio>
           <span className="shrink-0 rounded-full bg-foreground px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-background">Entregas</span>
           {membro && (
             <Button variant="ghost" size="sm" className="ml-auto shrink-0" onClick={sair} aria-label="Sair">
@@ -452,12 +419,10 @@ export function AreaDoEntregador() {
         </div>
       </header>
       <main className="mx-auto w-full max-w-xl px-4 pb-16">
-        {carregando ? (
+        {carregando && !podeVer ? (
           <Carregando />
-        ) : !membro ? (
-          <EntrarDoEntregador />
-        ) : !podeVer ? (
-          <Alerta className="mt-8">Você Não Tem Acesso a Esta Área.</Alerta>
+        ) : !podeVer || !membro ? (
+          guarda
         ) : (
           <MinhasEntregas membro={membro} sair={sair} />
         )}

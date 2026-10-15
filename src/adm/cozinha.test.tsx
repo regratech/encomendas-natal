@@ -164,22 +164,22 @@ describe('ADM: Produção › Cozinha (as comandas)', () => {
 describe('tela própria da cozinha (/cozinha)', () => {
   async function preparar() {
     const repos = criarRepositoriosLocais(localStorage);
-    await repos.usuarios.salvar({ nome: 'Cozinha Central', contato: '(11) 91234-5678', login: 'cozinha', perfil: 'cozinha', senha: SENHA });
+    await repos.usuarios.salvar({ nome: 'Cozinha Central', contato: '(11) 91234-5678', login: 'cozinha@equipe.com', perfil: 'cozinha', senha: SENHA });
     await abastecer(repos, TUDO);
     const pedido = await pedidoDeLimao(repos, 2);
     return { repos, pedido };
   }
-  async function entrar(u: ReturnType<typeof userEvent.setup>, rotulo = 'E-mail ou Usuário') {
-    await u.type(await screen.findByLabelText(rotulo), 'cozinha');
+  async function entrar(u: ReturnType<typeof userEvent.setup>) {
+    await u.type(await screen.findByLabelText('E-mail'), 'cozinha@equipe.com');
     await u.type(screen.getByLabelText('Senha'), SENHA);
     await u.click(screen.getByRole('button', { name: 'Entrar' }));
   }
 
-  it('tem acesso próprio, sem nada do ADM: só as comandas, com botões grandes; o que é feito fica com o nome da conta', async () => {
+  it('entra pela página única e volta para cá, sem nada do ADM: só as comandas, com botões grandes; o que é feito fica com o nome da conta', async () => {
     const u = userEvent.setup();
     const { repos, pedido } = await preparar();
     renderizarApp('/cozinha', { repositorios: repos });
-    expect(await screen.findByRole('heading', { name: 'Acesso da Cozinha' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Entrar', level: 1 })).toBeInTheDocument();
     await entrar(u);
     expect(await screen.findByRole('heading', { name: 'Comandas', level: 1 })).toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'Áreas da Administração' })).toBeNull();
@@ -207,7 +207,7 @@ describe('tela própria da cozinha (/cozinha)', () => {
     const u = userEvent.setup();
     const { repos } = await preparar();
     const tela = renderizarApp('/adm/pedidos', { repositorios: repos });
-    await entrar(u, 'E-mail');
+    await entrar(u);
     expect(await screen.findByRole('heading', { name: 'Comandas', level: 1 })).toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'Áreas da Administração' })).toBeNull();
     await u.click(screen.getByRole('button', { name: 'Sair' }));

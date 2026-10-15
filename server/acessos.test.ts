@@ -130,7 +130,7 @@ describe('sessões do servidor', () => {
     expect((await status(copiaDoAdm.chamar('pedidos', 'listar'))).status).toBe(401);
     await aparelhos[0].sair();
     expect((await status(copiaDoA.chamar('entregador', 'painel', 'x'))).status).toBe(401);
-    expect(await (await aparelhos[0].buscar('/api/sessao')).json()).toEqual({ adm: false, equipe: null, cliente: null });
+    expect(await (await aparelhos[0].buscar('/api/sessao')).json()).toMatchObject({ adm: false, equipe: null, cliente: null });
   });
 
   it('GET /api/sessao diz quem entrou neste navegador, sem o resumo da senha', async () => {
@@ -377,7 +377,7 @@ describe('o acesso das telas pelo servidor (criarAcessoRemoto)', () => {
     const n = navegador(app);
     const acesso = criarAcessoRemoto('/api', n.buscar);
     const repos = criarRepositoriosRemotos('/api', n.buscar);
-    expect(await acesso.estado()).toEqual({ adm: false, equipe: null, cliente: null });
+    expect(await acesso.estado()).toMatchObject({ adm: false, equipe: null, cliente: null });
     expect(await acesso.entrarAdm(ACESSO_ADM.email, 'errada')).toBe(false);
 
     let avisos = 0;
@@ -397,7 +397,7 @@ describe('o acesso das telas pelo servidor (criarAcessoRemoto)', () => {
     await acesso.sair('adm');
     expect(await acesso.estado()).toMatchObject({ adm: false, cliente: { email: 'ana@ex.com' } });
     await acesso.sair('cliente');
-    expect(await acesso.estado()).toEqual({ adm: false, equipe: null, cliente: null });
+    expect(await acesso.estado()).toMatchObject({ adm: false, equipe: null, cliente: null });
     parar();
   });
 });

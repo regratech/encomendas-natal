@@ -1,0 +1,63 @@
+/**
+ * Para onde cada pessoa vai (rodada 5, 15/10/2026): a página única de entrar leva cada papel ao início da própria tela,
+ * e o logo de todas as telas leva ao início da tela de quem está usando. O mesmo arquivo vale para o servidor (que
+ * decide o destino depois de entrar) e para as telas.
+ *
+ *   cliente (ou quem não entrou)  a loja, `/`
+ *   adm                           o painel do administrador, `/adm/pedidos`
+ *   cozinha                       `/cozinha`
+ *   entregador                    `/entregador`
+ *
+ * `?voltar=` (o endereço que a pessoa tentava abrir antes de entrar) só vale quando é um caminho deste site e da área
+ * do papel de quem entrou; senão, vale o início.
+ */
+export type PapelDeQuemUsa = 'adm' | 'entregador' | 'cozinha' | 'cliente';
+
+export const INICIO_DO_PAPEL: Record<PapelDeQuemUsa, string> = {
+  adm: '/adm/pedidos',
+  cozinha: '/cozinha',
+  entregador: '/entregador',
+  cliente: '/',
+};
+
+/** A página única de entrar. */
+export const PAGINA_DE_ENTRAR = '/entrar';
+
+/** O início da tela de quem está usando (sem ninguém dentro, a loja). */
+export const inicioDe = (papel: PapelDeQuemUsa | null | undefined): string => (papel ? INICIO_DO_PAPEL[papel] : INICIO_DO_PAPEL.cliente);
+
+/** Um caminho deste mesmo site ("/adm/pedidos"), nunca outro endereço ("//outro.site", "https://…", "/\\outro"). */
+export function caminhoInterno(v: unknown): string | undefined {
+  if (typeof v !== 'string' || v.length > 500) return undefined;
+  if (!v.startsWith('/') || v.startsWith('//') || v.startsWith('/\\') || /[\r\n\t]/.test(v)) return undefined;
+  return v;
+}
+
+/** As páginas de acesso: depois de entrar, voltar para elas não faz sentido. */
+const PAGINAS_DE_ACESSO = ['/entrar', '/criar-conta', '/recuperar-senha', '/criar-senha', '/completar-cadastro'];
+
+const semConsulta = (caminho: string) => caminho.replace(/[?#].*$/, '').replace(/\/+$/, '') || '/';
+const dentroDe = (caminho: string, raiz: string) => caminho === raiz || caminho.startsWith(`${raiz}/`);
+
+/** O caminho é da área deste papel? */
+export function caminhoDoPapel(papel: PapelDeQuemUsa, caminho: string): boolean {
+  const limpo = semConsulta(caminho);
+  if (PAGINAS_DE_ACESSO.some((p) => dentroDe(limpo, p))) return false;
+  if (papel === 'adm') return dentroDe(limpo, '/adm');
+  if (papel === 'cozinha') return dentroDe(limpo, '/cozinha');
+  if (papel === 'entregador') return dentroDe(limpo, '/entregador');
+  // o cliente: a loja e as páginas dele, nunca as telas da equipe
+  return !dentroDe(limpo, '/adm') && !dentroDe(limpo, '/cozinha') && !dentroDe(limpo, '/entregador');
+}
+
+/** Para onde ir depois de entrar: `voltar`, quando é deste site e da área do papel; senão, o início do papel. */
+export function destinoDepoisDeEntrar(papel: PapelDeQuemUsa, voltar?: unknown): string {
+  const caminho = caminhoInterno(voltar);
+  return caminho && caminhoDoPapel(papel, caminho) ? caminho : INICIO_DO_PAPEL[papel];
+}
+
+/** O endereço da página de entrar levando o destino ("/entrar?voltar=%2Fadm%2Fpedidos"). */
+export function paginaDeEntrar(voltar?: string): string {
+  const caminho = caminhoInterno(voltar);
+  return caminho && caminho !== '/' ? `${PAGINA_DE_ENTRAR}?${new URLSearchParams({ voltar: caminho })}` : PAGINA_DE_ENTRAR;
+}

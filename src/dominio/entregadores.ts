@@ -74,7 +74,13 @@ export const telefonesPreenchidos = (telefones: unknown): string[] => (Array.isA
  * O que falta no cadastro (vazio = está certo). `contas`: as contas da equipe que já existem (o login não repete);
  * `contaAtual`: a conta deste entregador, quando ele já tem acesso.
  */
-export function errosDoEntregador(d: Partial<Record<keyof DadosDoEntregador, unknown>>, contas: readonly Pick<ContaDaEquipe, 'id' | 'login'>[], contaAtual?: string): ErrosDoEntregador {
+export function errosDoEntregador(
+  d: Partial<Record<keyof DadosDoEntregador, unknown>>,
+  contas: readonly Pick<ContaDaEquipe, 'id' | 'login'>[],
+  contaAtual?: string,
+  /** "Novo Acesso" (rodada 5): o e-mail e a senha do acesso são obrigatórios. */
+  exigirAcesso = false,
+): ErrosDoEntregador {
   const erros: ErrosDoEntregador = {};
   if (!texto(d.nome).trim()) erros.nome = 'Informe o Nome.';
   const lista = Array.isArray(d.telefones) ? d.telefones.map(texto) : [];
@@ -88,10 +94,11 @@ export function errosDoEntregador(d: Partial<Record<keyof DadosDoEntregador, unk
   if (texto(d.observacoes).trim().length > MAXIMO_DAS_OBSERVACOES_DO_ENTREGADOR) erros.observacoes = `No Máximo ${MAXIMO_DAS_OBSERVACOES_DO_ENTREGADOR} Letras.`;
   const login = texto(d.login).trim();
   if (!login) {
-    if (contaAtual) erros.login = 'Informe o E-mail ou Usuário do Acesso. Para Tirar o Acesso, Desative o Entregador.';
-    else if (texto(d.senha)) erros.login = 'Informe o E-mail ou o Nome de Usuário.';
+    if (contaAtual) erros.login = 'Informe o E-mail do Acesso. Para Tirar o Acesso, Desative o Entregador.';
+    else if (texto(d.senha) || exigirAcesso) erros.login = 'Informe o E-mail.';
+    if (exigirAcesso && !contaAtual && texto(d.senha).length < MINIMO_DA_SENHA) erros.senha = `Use pelo Menos ${MINIMO_DA_SENHA} Caracteres.`;
   } else {
-    // as mesmas regras da conta da equipe (login sem espaço e sem repetir, senha com o mínimo)
+    // as mesmas regras da conta da equipe (o e-mail válido e sem repetir, a senha com o mínimo)
     const daConta = errosDaConta(
       { ...(contaAtual && { id: contaAtual }), nome: 'x', contato: '(11) 91234-5678', login, perfil: 'entregador', senha: texto(d.senha) },
       contas,

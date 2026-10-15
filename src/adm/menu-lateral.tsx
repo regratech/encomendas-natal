@@ -21,7 +21,7 @@ import {
 import { useEffect, useId, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useSessaoAdm } from '@/autenticacao/sessao';
-import { Logo } from '@/componentes/logo';
+import { LogoDoInicio } from '@/componentes/topo';
 import { AREAS, podeAcessar, type Area } from '@/dominio/permissoes';
 import { cn } from '@/lib/utils';
 
@@ -268,7 +268,8 @@ export function PainelDoMenu({ aberto, aoMudar }: { aberto: boolean; aoMudar(abe
         >
           <div className="flex h-16 shrink-0 items-center gap-3 border-b border-border/80 px-4">
             <DialogPrimitive.Title className="sr-only">Menu</DialogPrimitive.Title>
-            <Logo altura={22} decorativa />
+            {/* o logo leva ao início do administrador (e fecha o painel) */}
+            <LogoDoInicio rotulo="Início" aoClicar={() => aoMudar(false)} />
             <DialogPrimitive.Close
               aria-label="Fechar Menu"
               className="ml-auto grid h-9 w-9 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"

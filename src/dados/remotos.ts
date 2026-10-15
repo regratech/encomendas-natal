@@ -1,4 +1,5 @@
-import type { Acesso, EstadoDaSessao, PapelDaConta } from '@/autenticacao/acesso';
+import type { Acesso, CadastroPendenteDoGoogle, EstadoDaSessao, PapelDaConta, ResultadoDeEntrar } from '@/autenticacao/acesso';
+import { ErroSemConta } from '@/dominio/erros';
 import type { ContaDaEquipe } from '@/dominio/usuarios';
 import { ErroDeAcesso, ErroForaDeVenda, type Conta, type Repositorios } from './repositorios';
 
@@ -34,6 +35,7 @@ async function lerResposta(resposta: Response): Promise<Record<string, unknown>>
   // sem permissão (ex.: a sessão do administrador acabou, mas a do cliente segue no mesmo navegador): as telas
   // perguntam de novo quem entrou, e a área que perdeu o acesso volta para a tela de entrar
   if (resposta.status === 403) for (const avisar of [...aoPerder]) avisar();
+  if (corpo.semConta) throw new ErroSemConta(mensagem);
   throw corpo.acesso ? new ErroDeAcesso(mensagem) : new Error(mensagem);
 }
 
@@ -95,6 +97,17 @@ export async function enviarDadosAntigos(dados: Record<string, string>, base = '
  * Entrar e sair pelo servidor: ele confere o acesso e devolve um cookie de sessão (HttpOnly, que as telas nem leem). A
  * partir daí o servidor sabe quem é cada um em todo pedido; o que a tela manda como "quem sou eu" não vale.
  */
+const resultadoDeEntrar = (corpo: Record<string, unknown>): ResultadoDeEntrar => ({
+  papel: corpo.papel as PapelDaConta,
+  destino: typeof corpo.destino === 'string' ? corpo.destino : '/',
+});
+
+/** O endereço do Google que o servidor devolveu (só `https://`: a tela nunca é levada a outro tipo de endereço). */
+function enderecoDoGoogle(corpo: Record<string, unknown>): string {
+  if (typeof corpo.url !== 'string' || !/^https:\/\//.test(corpo.url)) throw new ErroDeAcesso('Não Foi Possível Abrir o Google Agora. Tente de Novo.');
+  return corpo.url;
+}
+
 export function criarAcessoRemoto(base = '/api', buscar: Buscar = buscarPadrao): Acesso {
   const sessao = (caminho: string, corpo?: unknown) => pedir(buscar, `${base}/sessao${caminho}`, corpo);
   return {
@@ -104,7 +117,20 @@ export function criarAcessoRemoto(base = '/api', buscar: Buscar = buscarPadrao):
         adm: corpo.adm === true,
         equipe: (corpo.equipe as ContaDaEquipe | null) ?? null,
         cliente: (corpo.cliente as Conta | null) ?? null,
+        google: (corpo.google as EstadoDaSessao['google']) ?? {},
       } satisfies EstadoDaSessao;
+    },
+    entrar: async (email, senha, voltar) => resultadoDeEntrar(await sessao('/entrar', { email, senha, ...(voltar && { voltar }) })),
+    googleDisponivel: async () => (await sessao('/google')).disponivel === true,
+    entrarComGoogle: async (voltar) => enderecoDoGoogle(await sessao('/google/entrar', { ...(voltar && { voltar }) })),
+    conectarGoogle: async (tipo, voltar) => enderecoDoGoogle(await sessao('/google/conectar', { tipo, voltar })),
+    googlePendente: async () => {
+      const corpo = await sessao('/google/pendente');
+      return { email: String(corpo.email ?? ''), nome: String(corpo.nome ?? '') } satisfies CadastroPendenteDoGoogle;
+    },
+    concluirGoogle: async (dados) => resultadoDeEntrar(await sessao('/google/concluir', dados)),
+    cancelarGoogle: async () => {
+      await sessao('/google/cancelar', {});
     },
     entrarAdm: async (email, senha) => {
       try {

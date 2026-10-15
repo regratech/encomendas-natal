@@ -174,11 +174,16 @@ enable_refresh_token_rotation = true
 # Requires enable_refresh_token_rotation = true.
 refresh_token_reuse_interval = 10
 # Allow/disallow new user signups to your project.
+# Fica desligado: quem cria contas é o servidor. Para um Google NOVO virar conta de cliente, o Supabase precisa deixar
+# criar o usuário (Authentication › Sign In / Providers › "Allow new users to sign up"): veja docs/configurar-login-google.md.
+# Desligado, o Google continua valendo para quem já conectou e o Google novo volta com o aviso "cadastro-fechado".
 enable_signup = false
 # Allow/disallow anonymous sign-ins to your project.
 enable_anonymous_sign_ins = false
 # Allow/disallow testing manual linking of accounts
-enable_manual_linking = false
+# Rodada 5: ligado para o "Conectar Conta Google" (quem já entrou com a senha liga o Google ao próprio acesso). Só o
+# servidor fala com o Supabase (os tokens ficam em cookie HttpOnly), então ninguém liga contas pelo navegador.
+enable_manual_linking = true
 # Passwords shorter than this value will be rejected as weak. Minimum 6, recommended 8 or more.
 minimum_password_length = 6
 # Passwords that do not meet the following requirements will be rejected as weak. Supported values
@@ -348,6 +353,22 @@ email_optional = false
 
 # Allow Solana wallet holders to sign in to your project via the Sign in with Solana (SIWS, EIP-4361) standard.
 # You can configure "web3" rate limit in the [auth.rate_limit] section and set up [auth.captcha] if self-hosting.
+# Entrar com Google (rodada 5). Fica DESLIGADO aqui até a dona criar o cliente OAuth no Google Cloud (passo a passo em
+# docs/configurar-login-google.md). Para ligar por este arquivo, as duas variáveis precisam estar no ambiente, nunca
+# escritas aqui:
+#   SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID  e  SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET
+# O endereço de volta autorizado no Google é o do Supabase: https://rsopsqzzeujvzoakcvwv.supabase.co/auth/v1/callback
+# Nunca enviar (config push) com enabled = true sem as duas variáveis preenchidas.
+[auth.external.google]
+enabled = false
+client_id = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID)"
+secret = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET)"
+# Vazio: o endereço de volta padrão do Supabase (o de cima).
+redirect_uri = ""
+url = ""
+skip_nonce_check = false
+email_optional = false
+
 [auth.web3.solana]
 enabled = false
 

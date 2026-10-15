@@ -6,7 +6,6 @@ import { Configuracoes } from '@/adm/configuracoes';
 import { Cozinha } from '@/adm/cozinha';
 import { Embalagens } from '@/adm/embalagens';
 import { FormularioDaReceita } from '@/adm/formulario-receita';
-import { EntrarAdm } from '@/adm/entrar-adm';
 import { Entregas } from '@/adm/entregas';
 import { Usuarios } from '@/adm/usuarios';
 import { Insumos } from '@/adm/insumos';
@@ -26,7 +25,8 @@ import { Relatorio } from '@/adm/relatorio';
 import { useSessaoAdm, useSessaoCliente } from '@/autenticacao/sessao';
 import { Button } from '@/componentes/ui/button';
 import { Acompanhar } from '@/cliente/acompanhar';
-import { ExigeCliente } from '@/cliente/area-de-acesso';
+import { ExigeCliente, useGuardaDoPapel } from '@/cliente/area-de-acesso';
+import { CompletarCadastro } from '@/cliente/completar-cadastro';
 import { Confirmacao } from '@/cliente/confirmacao';
 import { CriarConta } from '@/cliente/criar-conta';
 import { Entrar } from '@/cliente/entrar';
@@ -101,13 +101,15 @@ function BotaoSairDoAdm({ sair }: { sair(): void }) {
 }
 
 /**
- * Área do ADM, separada da do cliente: sem sessão do ADM, qualquer rota de `/adm` mostra o formulário de acesso.
+ * Área do ADM, separada da do cliente: sem sessão, qualquer rota de `/adm` leva à página única de entrar (com
+ * `?voltar=`, para voltar aqui depois); com a sessão de um cliente, à loja (rodada 5).
  * Com sessão: o menu lateral (fixo no computador largo; painel pelo ☰ nas telas menores) e a página ao lado.
  * Quem decide o que o perfil abre é `permissoes.ts` (o mesmo ponto que o menu usa): uma área que o perfil não acessa
  * leva à primeira que ele acessa.
  */
 function LayoutAdm() {
-  const { logado, carregando, sair, perfil } = useSessaoAdm();
+  const { logado, sair, perfil } = useSessaoAdm();
+  const guarda = useGuardaDoPapel(logado);
   const { pathname } = useLocation();
   const menu = useMenuLateral();
   // só o quadro de Entregas usa a largura toda; nas outras páginas nada é cortado em silêncio
@@ -127,7 +129,7 @@ function LayoutAdm() {
         {logado && <MenuFixo recolhido={menu.recolhido} />}
         {/* em Entregas, corta o que passar da tela, sem criar rolagem lateral na página (o quadro rola por dentro) */}
         <div className={cn('min-w-0 flex-1', noQuadro && 'overflow-x-clip')}>
-          <main className={cn('mx-auto px-4 pb-28 sm:px-6', noQuadro ? 'max-w-none lg:px-8' : 'max-w-5xl')}>{logado ? pagina : carregando ? <Carregando /> : <EntrarAdm />}</main>
+          <main className={cn('mx-auto px-4 pb-28 sm:px-6', noQuadro ? 'max-w-none lg:px-8' : 'max-w-5xl')}>{logado ? pagina : guarda}</main>
         </div>
       </div>
       {logado && <PainelDoMenu aberto={menu.painelAberto} aoMudar={menu.setPainelAberto} />}
@@ -189,6 +191,8 @@ export function RotasDoApp() {
         { path: 'recuperar-senha', element: <RecuperarSenha /> },
         // o link do e-mail (Esqueci Minha Senha e a troca do acesso): público, como a página de entrar
         { path: 'criar-senha', element: <CriarSenha /> },
+        // quem entrou pelo Google pela primeira vez confirma o nome e o telefone (vira cliente)
+        { path: 'completar-cadastro', element: <CompletarCadastro /> },
         // público: quem tem o link acompanha o pedido sem conta
         { path: 'acompanhar/:id', element: <Acompanhar /> },
         {

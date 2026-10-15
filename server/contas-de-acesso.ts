@@ -53,33 +53,52 @@ export function diferencas(u: UsuarioDoSupabase | undefined, conta: ContaDeAcess
 }
 
 /**
+ * O e-mail serve para esta conta? Recusa (com a mensagem) quando ele já é de OUTRO cadastro no Supabase: outra conta da
+ * equipe, uma cliente ou o administrador. Conferido ANTES de gravar o cadastro, para nunca ficar um cadastro com um
+ * acesso que não existe (rodada 5).
+ */
+export function recusaDoEmail(usuarios: readonly UsuarioDoSupabase[], conta: Pick<ContaDeAcesso, 'email' | 'papel' | 'contaId'>): string | undefined {
+  const email = normalizarEmail(conta.email);
+  if (!pareceEmail(email)) return MENSAGEM_LOGIN_SEM_EMAIL;
+  const atual = usuarioDaConta(usuarios, { ...conta, email });
+  if (atual && ehDeOutraConta(atual, conta)) return MENSAGEM_EMAIL_DE_OUTRA_CONTA;
+  if (atual && atual.email !== email && usuarios.some((u) => u.id !== atual.id && u.email === email)) return MENSAGEM_EMAIL_DE_OUTRA_CONTA;
+  return undefined;
+}
+
+/**
  * Deixa o usuário do Supabase igual à conta: cria ou atualiza (e-mail, papel, cadastro, bloqueio). Com `senha`, grava
- * também a senha e marca `valido_desde` (as sessões abertas antes deixam de valer). `usuarios`: a lista já lida.
+ * também a senha (pela API de administrador do Supabase; a senha nunca é guardada nem mostrada aqui) e marca
+ * `valido_desde`: as sessões abertas antes deixam de valer. `usuarios`: a lista já lida.
+ *
+ * `valido_desde` sai do relógio do SUPABASE (a hora da troca da senha lá), não do relógio deste computador: com o
+ * relógio do computador adiantado, quem entrava logo depois da senha nova era recusado como "senha errada" (rodada 5,
+ * a senha redefinida do entregador que "não funcionava").
  */
 export async function garantirUsuario(
   auth: ServicoDeAutenticacao,
   conta: ContaDeAcesso,
   opcoes: { senha?: string; usuarios?: UsuarioDoSupabase[]; agora?: () => number } = {},
-): Promise<{ usuario: UsuarioDoSupabase; acao: AcaoNaConta }> {
+): Promise<{ usuario: UsuarioDoSupabase; acao: AcaoNaConta; validoDesde?: number }> {
   const email = normalizarEmail(conta.email);
-  if (!pareceEmail(email)) throw new ErroDeAutenticacao('outro', MENSAGEM_LOGIN_SEM_EMAIL);
   const usuarios = opcoes.usuarios ?? (await auth.admin.listar());
+  const recusa = recusaDoEmail(usuarios, { ...conta, email });
+  if (recusa) throw new ErroDeAutenticacao(recusa === MENSAGEM_LOGIN_SEM_EMAIL ? 'outro' : 'ja-existe', recusa);
   const atual = usuarioDaConta(usuarios, { ...conta, email });
-  if (atual && ehDeOutraConta(atual, conta)) throw new ErroDeAutenticacao('ja-existe', MENSAGEM_EMAIL_DE_OUTRA_CONTA);
-  // o e-mail novo não pode ser de outro usuário
-  if (atual && atual.email !== email && usuarios.some((u) => u.id !== atual.id && u.email === email)) throw new ErroDeAutenticacao('ja-existe', MENSAGEM_EMAIL_DE_OUTRA_CONTA);
   const { acao, appMetadata } = diferencas(atual, { ...conta, email });
-  const agora = opcoes.agora ?? Date.now;
-  const metadados = opcoes.senha ? { ...appMetadata, valido_desde: Math.floor(agora() / 1000) } : appMetadata;
-  if (!atual) return { usuario: await auth.admin.criar({ email, senha: opcoes.senha, appMetadata: metadados, bloqueado: !conta.ativo }), acao: 'criar' };
+  if (!atual) return { usuario: await auth.admin.criar({ email, senha: opcoes.senha, appMetadata, bloqueado: !conta.ativo }), acao: 'criar' };
   if (acao === 'igual' && !opcoes.senha) return { usuario: atual, acao };
   const usuario = await auth.admin.atualizar(atual.id, {
     ...(atual.email !== email && { email }),
     ...(opcoes.senha && { senha: opcoes.senha }),
-    appMetadata: metadados,
+    appMetadata,
     ...(atual.bloqueado !== !conta.ativo && { bloqueado: !conta.ativo }),
   });
-  return { usuario, acao: 'atualizar' };
+  if (!opcoes.senha) return { usuario, acao: 'atualizar' };
+  // a hora da senha nova pelo Supabase (sem ela, a deste computador)
+  const validoDesde = usuario.atualizadoEm ?? Math.floor((opcoes.agora ?? Date.now)() / 1000);
+  const marcado = await auth.admin.atualizar(atual.id, { appMetadata: { ...appMetadata, valido_desde: validoDesde } });
+  return { usuario: marcado, acao: 'atualizar', validoDesde };
 }
 
 /** A conta da equipe como conta de acesso. */

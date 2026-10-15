@@ -4,7 +4,26 @@ import { aoPerderASessao } from '@/dados/remotos';
 import type { Conta } from '@/dados/repositorios';
 import type { ContaDaEquipe } from '@/dominio/usuarios';
 import type { Perfil } from '@/dominio/permissoes';
-import type { NovaContaDoCliente } from './acesso';
+import { inicioDe } from '@/dominio/destinos';
+import type { EstadoDaSessao, NovaContaDoCliente, PapelDaConta, ResultadoDeEntrar, TipoDeSessao } from './acesso';
+
+/**
+ * Quem está usando o aparelho, numa resposta só (rodada 5): o papel (o administrador vale primeiro, depois a conta da
+ * equipe, depois a do cliente; nunca soma acessos) e a página única de entrar.
+ */
+interface SessaoGeral {
+  /** O papel de quem entrou; `null` sem ninguém dentro. */
+  papel: PapelDaConta | null;
+  /** O início da tela de quem está usando (o logo leva para lá). */
+  inicio: string;
+  carregando: boolean;
+  /** A conta Google de cada sessão já está conectada. */
+  google: Partial<Record<TipoDeSessao, boolean>>;
+  /** A página única de entrar. */
+  entrar(email: string, senha: string, voltar?: string): Promise<ResultadoDeEntrar>;
+  /** A conta nova pelo Google, depois de confirmar o nome e o telefone. */
+  concluirGoogle(dados: { nome: string; sobrenome: string; whatsapp: string }): Promise<ResultadoDeEntrar>;
+}
 
 interface SessaoDoCliente {
   conta: Conta | null;
@@ -34,6 +53,7 @@ interface SessaoDaEquipe {
   sair(): void;
 }
 
+const ContextoGeral = createContext<SessaoGeral | null>(null);
 const ContextoCliente = createContext<SessaoDoCliente | null>(null);
 const ContextoAdm = createContext<SessaoDoAdm | null>(null);
 const ContextoEquipe = createContext<SessaoDaEquipe | null>(null);
@@ -53,8 +73,16 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
   const [membro, setMembro] = useState<ContaDaEquipe | null>(null);
   const [carregandoEquipe, setCarregandoEquipe] = useState(imediato ? imediato.esperarEquipe : true);
   const [carregandoAdm, setCarregandoAdm] = useState(!imediato);
+  const [google, setGoogle] = useState<Partial<Record<TipoDeSessao, boolean>>>({});
   // uma pergunta mais nova vale mais que uma antiga (entrar ou sair durante a pergunta não é desfeito por ela)
   const pergunta = useRef(0);
+
+  const aplicar = useCallback((e: EstadoDaSessao) => {
+    setLogado(e.adm);
+    setMembro(e.equipe);
+    setConta(e.cliente);
+    setGoogle(e.google ?? {});
+  }, []);
 
   const relerSessoes = useCallback(() => {
     const esta = ++pergunta.current;
@@ -62,9 +90,7 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
       .estado()
       .then((e) => {
         if (esta !== pergunta.current) return;
-        setLogado(e.adm);
-        setMembro(e.equipe);
-        setConta(e.cliente);
+        aplicar(e);
       })
       .catch(() => undefined) // sem conexão agora: as telas mostram o acesso e tentam de novo depois
       .finally(() => {
@@ -73,7 +99,7 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
         setCarregandoEquipe(false);
         setCarregandoAdm(false);
       });
-  }, [acesso]);
+  }, [acesso, aplicar]);
 
   useEffect(() => {
     relerSessoes();
@@ -164,13 +190,52 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
     [logado, membro, carregandoAdm, carregandoEquipe, acesso, sairDaEquipe, mudou],
   );
 
-  return (
-    <ContextoCliente.Provider value={cliente}>
-      <ContextoAdm.Provider value={adm}>
-        <ContextoEquipe.Provider value={daEquipe}>{children}</ContextoEquipe.Provider>
-      </ContextoAdm.Provider>
-    </ContextoCliente.Provider>
+  /** Depois de entrar (a página única ou o Google): o servidor deixou uma sessão só; as telas leem de novo quem é. */
+  const depoisDeEntrar = useCallback(
+    async (resultado: ResultadoDeEntrar) => {
+      mudou();
+      const esta = ++pergunta.current;
+      const e = await acesso.estado().catch(() => undefined);
+      if (e && esta === pergunta.current) aplicar(e);
+      return resultado;
+    },
+    [acesso, aplicar, mudou],
   );
+
+  const papel: PapelDaConta | null = logado ? 'adm' : membro ? membro.perfil : conta ? 'cliente' : null;
+  const geral = useMemo<SessaoGeral>(
+    () => ({
+      papel,
+      inicio: inicioDe(papel),
+      carregando: carregando || carregandoEquipe || carregandoAdm,
+      google,
+      entrar: async (email, senha, voltar) => depoisDeEntrar(await acesso.entrar(email, senha, voltar)),
+      concluirGoogle: async (dados) => depoisDeEntrar(await acesso.concluirGoogle(dados)),
+    }),
+    [papel, carregando, carregandoEquipe, carregandoAdm, google, acesso, depoisDeEntrar],
+  );
+
+  return (
+    <ContextoGeral.Provider value={geral}>
+      <ContextoCliente.Provider value={cliente}>
+        <ContextoAdm.Provider value={adm}>
+          <ContextoEquipe.Provider value={daEquipe}>{children}</ContextoEquipe.Provider>
+        </ContextoAdm.Provider>
+      </ContextoCliente.Provider>
+    </ContextoGeral.Provider>
+  );
+}
+
+/** O início da tela de quem está usando (para o logo); fora do provedor de sessão, a loja. */
+export function useInicio(): string {
+  return useContext(ContextoGeral)?.inicio ?? inicioDe(null);
+}
+
+/** Quem está usando o aparelho (o papel, o início da tela dele) e a página única de entrar. */
+export function useSessao(): SessaoGeral {
+  const s = useContext(ContextoGeral);
+  if (!s) throw new Error('useSessao precisa estar dentro de ProvedorDeSessao.');
+  return s;
 }
 
 export function useSessaoCliente(): SessaoDoCliente {

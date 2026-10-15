@@ -24,7 +24,7 @@ export interface ContaDaEquipe {
   nome: string;
   /** Telefone com máscara, ex.: "(11) 91234-5678". */
   contato: string;
-  /** E-mail ou nome de usuário, sempre em minúsculas. */
+  /** O e-mail do acesso, em minúsculas (desde a rodada 5 só e-mail; uma conta antiga pode ter um nome de usuário). */
   login: string;
   perfil: PerfilDaEquipe;
   /** Conta desativada não entra e não vê nada. */
@@ -52,7 +52,8 @@ export interface DadosDaConta {
 /** A mesma regra da senha da conta do cliente. */
 export const MINIMO_DA_SENHA = 6;
 
-export const MENSAGEM_LOGIN_OU_SENHA = 'E-mail, Usuário ou Senha Incorretos.';
+export const MENSAGEM_LOGIN_OU_SENHA = 'E-mail ou Senha Incorretos.';
+export const MENSAGEM_EMAIL_REPETIDO = 'Já Existe um Acesso com Esse E-mail.';
 export const MENSAGEM_CONTA_DESATIVADA = 'Esta Conta Está Desativada. Fale com o Responsável pelo Buffet.';
 export const MENSAGEM_SEM_ACESSO_AS_ENTREGAS = 'Esta Conta Não Tem Acesso às Entregas.';
 export const MENSAGEM_MEMBRO_NAO_ENCONTRADO = 'Usuário Não Encontrado.';
@@ -71,9 +72,10 @@ export function errosDaConta(d: Partial<Record<keyof DadosDaConta, unknown>>, ou
   const digitos = texto(d.contato).replace(/\D/g, '').length;
   if (digitos !== 10 && digitos !== 11) erros.contato = 'Contato com DDD.';
   const login = normalizarLogin(texto(d.login));
-  if (!login) erros.login = 'Informe o E-mail ou o Nome de Usuário.';
-  else if (/\s/.test(login)) erros.login = 'O E-mail ou Usuário Não Pode Ter Espaços.';
-  else if (outros.some((o) => o.id !== d.id && o.login === login)) erros.login = 'Já Existe um Usuário com Esse E-mail ou Nome de Usuário.';
+  if (!login) erros.login = 'Informe o E-mail.';
+  // o acesso é o e-mail: é com ele que a pessoa entra e recebe o link da senha (rodada 5)
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(login)) erros.login = 'Informe um E-mail Válido.';
+  else if (outros.some((o) => o.id !== d.id && o.login === login)) erros.login = MENSAGEM_EMAIL_REPETIDO;
   if (!ehPerfilDaEquipe(d.perfil)) erros.perfil = 'Escolha o Perfil.';
   const senha = texto(d.senha);
   // ao editar, a senha em branco continua a mesma

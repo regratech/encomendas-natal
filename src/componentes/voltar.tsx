@@ -10,8 +10,11 @@ import { cn } from '@/lib/utils';
  */
 export function Voltar({ destino, className }: { destino: string; className?: string }) {
   const navegar = useNavigate();
-  // A primeira página aberta no app tem a chave 'default': antes dela não há página do app para voltar.
-  const temAnterior = useLocation().key !== 'default';
+  // A primeira página aberta no app tem a chave 'default': antes dela não há página do app para voltar. Depois de
+  // passar pela página de entrar (rodada 5), a página que a pessoa abriu chega com `semAnterior` (os redirecionamentos
+  // trocam a página no histórico, mas continua não havendo página do app antes dela).
+  const local = useLocation();
+  const temAnterior = local.key !== 'default' && !(local.state as { semAnterior?: unknown } | null)?.semAnterior;
 
   function aoClicar(e: MouseEvent<HTMLAnchorElement>) {
     if (!temAnterior || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;

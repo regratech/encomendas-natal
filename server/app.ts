@@ -12,15 +12,23 @@ import { Hono, type Context } from 'hono';
 import { importarSemSobrescrever } from '@/dados/migracao';
 import { CHAVE_DO_LOGO_DO_BUFFET, criarRepositoriosLocais, ErroDeAcesso, ErroForaDeVenda } from '@/dados/repositorios';
 import { PREFIXO_DAS_MIDIAS } from '@/dominio/produtos';
+import { destinoDepoisDeEntrar } from '@/dominio/destinos';
 import { MENSAGEM_CONTA_DESATIVADA, MENSAGEM_LOGIN_OU_SENHA, MINIMO_DA_SENHA, type ContaDaEquipe } from '@/dominio/usuarios';
 import type { ArmazenamentoDoServidor } from './armazenamento';
-import { autenticacaoIndisponivel, ErroDeAutenticacao, normalizarEmail, pareceEmail, type ServicoDeAutenticacao, type SessaoDoSupabase } from './autenticacao';
-import { contaDoMembro, garantirUsuario, MENSAGEM_LOGIN_SEM_EMAIL } from './contas-de-acesso';
+import { autenticacaoIndisponivel, ehPapel, ErroDeAutenticacao, normalizarEmail, pareceEmail, type ServicoDeAutenticacao, type SessaoDoSupabase } from './autenticacao';
+import { contaDoMembro, garantirUsuario, MENSAGEM_LOGIN_SEM_EMAIL, recusaDoEmail } from './contas-de-acesso';
 import { criarEnviadorDeEmail } from './enviador-de-email';
+import { googleConectado, rotasDoGoogle } from './google';
 import { contaSemSenha, regraPara, type QuemPede } from './politica';
 import { criarSessoes, tipoDoPapel, TIPOS_DE_SESSAO, type SessaoConferida, type TipoDeSessao } from './sessoes';
 
+/** O cadastro de quem entrou não existe mais (ou o acesso não tem cadastro): a pessoa não entra. */
+class ErroSemCadastro extends ErroDeAcesso {}
+
 export const MENSAGEM_ENTRE_DE_NOVO = 'Entre de Novo para Continuar.';
+/** A página única de entrar (rodada 5): a mesma resposta para senha errada e e-mail sem conta, de qualquer papel. */
+export const MENSAGEM_ENTRAR_INCORRETO = 'E-mail ou Senha Incorretos.';
+export const MENSAGEM_SEM_CONTA = 'Não Encontramos uma Conta Ligada a Este Acesso. Crie Sua Conta de Cliente.';
 export const MENSAGEM_SEM_PERMISSAO = 'Você Não Tem Acesso a Esta Ação.';
 export const MENSAGEM_ADM_INCORRETO = 'E-mail ou Senha Incorretos.';
 export const MENSAGEM_CLIENTE_INCORRETO = 'E-mail ou senha incorretos.';
@@ -50,6 +58,8 @@ export function criarApp(armazenamento: ArmazenamentoDoServidor, opcoes: OpcoesD
   const autenticacao = opcoes.autenticacao ?? autenticacaoIndisponivel;
   const agora = opcoes.agora ?? Date.now;
   const sessoes = criarSessoes(autenticacao, { agora });
+  /** Quem acabou de conectar a conta Google (o token em uso só traz a marca depois de renovar). */
+  const conectados = new Set<string>();
   // Um pedido por vez: duas gravações (dois clientes encomendando juntos) nunca se misturam.
   let fila: Promise<unknown> = Promise.resolve();
   const umPorVez = <T>(tarefa: () => Promise<T>): Promise<T> => {
@@ -62,11 +72,13 @@ export function criarApp(armazenamento: ArmazenamentoDoServidor, opcoes: OpcoesD
    * Quem pede, pelas sessões válidas. A conta da equipe precisa continuar ativa e com o mesmo perfil; a do cliente,
    * existir. Um cookie que não vale mais (vencido, encerrado, conta desativada) é apagado e marca `perdida`.
    */
-  async function quemPede(c: Context): Promise<QuemPede & { perdida: boolean }> {
+  async function quemPede(c: Context): Promise<QuemPede & { perdida: boolean; lidas: Partial<Record<TipoDeSessao, SessaoConferida>> }> {
     let perdida = false;
+    const lidas: Partial<Record<TipoDeSessao, SessaoConferida>> = {};
     const ler = async (tipo: TipoDeSessao) => {
       const s = await sessoes.ler(c, tipo);
       if (s === 'perdida') perdida = true;
+      if (s && s !== 'perdida') lidas[tipo] = s;
       return s === 'perdida' ? undefined : s;
     };
     const [doAdm, daEquipe, doCliente] = [await ler('adm'), await ler('equipe'), await ler('cliente')];
@@ -81,7 +93,9 @@ export function criarApp(armazenamento: ArmazenamentoDoServidor, opcoes: OpcoesD
       perdida = true;
       await sessoes.fechar(c, 'cliente');
     }
-    return { adm: !!doAdm, ...(membroValido && { membro: membroValido }), ...(cliente && { cliente }), perdida };
+    if (!membroValido) delete lidas.equipe;
+    if (!cliente) delete lidas.cliente;
+    return { adm: !!doAdm, ...(membroValido && { membro: membroValido }), ...(cliente && { cliente }), perdida, lidas };
   }
 
   /** A resposta de uma recusa: 401 quando falta entrar (ou a sessão acabou), 403 quando entrou mas não tem permissão. */
@@ -134,7 +148,7 @@ export function criarApp(armazenamento: ArmazenamentoDoServidor, opcoes: OpcoesD
       const membro = await repos.usuarios.obter(contaId);
       if (!membro || membro.perfil !== papel) {
         await sessoes.descartar(sessao);
-        throw new ErroDeAcesso(MENSAGEM_LOGIN_OU_SENHA);
+        throw new ErroSemCadastro(MENSAGEM_LOGIN_OU_SENHA);
       }
       if (!membro.ativo) {
         await sessoes.descartar(sessao);
@@ -143,11 +157,41 @@ export function criarApp(armazenamento: ArmazenamentoDoServidor, opcoes: OpcoesD
     }
     if (tipo === 'cliente' && papel === 'cliente' && !(await repos.contas.obter(contaId))) {
       await sessoes.descartar(sessao);
-      throw new ErroDeAcesso(mensagemDeCredenciais);
+      throw new ErroSemCadastro(mensagemDeCredenciais);
     }
     const aberta = await sessoes.abrir(c, tipo, sessao);
     if (!aberta) throw new ErroDeAcesso(mensagemDeCredenciais);
     return aberta;
+  }
+
+  /**
+   * A página única de entrar (rodada 5) e o Google: o papel e a conta vêm SÓ de `app_metadata` do usuário que entrou (o
+   * servidor grava); o cadastro precisa existir e, na equipe, estar ativo e com o mesmo perfil. Abre a sessão do tipo
+   * do papel e fecha as outras deste navegador: uma pessoa por vez, sem somar acessos. Sem papel: `ErroSemCadastro`.
+   */
+  async function abrirPeloPapel(c: Context, sessao: SessaoDoSupabase): Promise<SessaoConferida> {
+    const d = await autenticacao.verificar(sessao.tokenDeAcesso);
+    const papel = d?.app_metadata?.papel;
+    if (!ehPapel(papel)) {
+      await sessoes.descartar(sessao);
+      throw new ErroSemCadastro(MENSAGEM_SEM_CONTA);
+    }
+    const tipo = tipoDoPapel(papel);
+    const aberta = await abrirConferindo(c, tipo, sessao, MENSAGEM_ENTRAR_INCORRETO);
+    for (const outro of TIPOS_DE_SESSAO) if (outro !== tipo) await sessoes.fechar(c, outro);
+    return aberta;
+  }
+
+  /** O que a tela recebe depois de entrar: o papel, para onde ir e a conta (sem o resumo da senha). */
+  async function respostaDeEntrada(aberta: SessaoConferida, voltar: unknown) {
+    const equipe = aberta.papel === 'entregador' || aberta.papel === 'cozinha' ? await repos.usuarios.obter(aberta.contaId ?? '') : undefined;
+    const cliente = aberta.papel === 'cliente' ? await repos.contas.obter(aberta.contaId ?? '') : undefined;
+    return {
+      papel: aberta.papel,
+      destino: destinoDepoisDeEntrar(aberta.papel, voltar),
+      ...(equipe && { equipe }),
+      ...(cliente && { cliente: contaSemSenha(cliente) }),
+    };
   }
 
   const app = new Hono();
@@ -155,11 +199,36 @@ export function criarApp(armazenamento: ArmazenamentoDoServidor, opcoes: OpcoesD
   // público: não diz nada além de "algo mudou"
   app.get('/api/versao', (c) => c.json({ versao: armazenamento.versao() }));
 
-  /** As sessões abertas neste navegador (as telas perguntam ao abrir). */
+  /**
+   * As sessões abertas neste navegador (as telas perguntam ao abrir) e, de cada uma, se a conta Google já está
+   * conectada (para o "Conectar Conta Google" do perfil).
+   */
   app.get('/api/sessao', async (c) => {
     const quem = await quemPede(c);
-    return c.json({ adm: quem.adm, equipe: quem.membro ?? null, cliente: quem.cliente ? contaSemSenha(quem.cliente) : null });
+    const google = Object.fromEntries(TIPOS_DE_SESSAO.map((t) => [t, googleConectado(quem.lidas[t], conectados)]));
+    return c.json({ adm: quem.adm, equipe: quem.membro ?? null, cliente: quem.cliente ? contaSemSenha(quem.cliente) : null, google });
   });
+
+  /**
+   * A PÁGINA ÚNICA de entrar (rodada 5): cliente, administrador, cozinha e entregador entram aqui com o e-mail e a
+   * senha. O servidor descobre o papel pelo usuário que entrou (nunca pelo e-mail digitado nem pelo que a tela manda) e
+   * devolve para onde ir (`voltar`, quando é da área do papel; senão, o início dele).
+   */
+  app.post('/api/sessao/entrar', async (c) => {
+    const corpo = await lerCorpo(c);
+    const email = texto(corpo.email);
+    const senha = texto(corpo.senha);
+    try {
+      if (!pareceEmail(email) || !senha) throw new ErroDeAutenticacao('credenciais', 'e-mail ou senha vazios');
+      const aberta = await abrirPeloPapel(c, await autenticacao.entrar(normalizarEmail(email), senha));
+      return c.json(await respostaDeEntrada(aberta, corpo.voltar));
+    } catch (erro) {
+      if (erro instanceof ErroSemCadastro) return c.json({ erro: MENSAGEM_SEM_CONTA, acesso: true, semConta: true }, 400);
+      return responderErroDeEntrada(c, erro, MENSAGEM_ENTRAR_INCORRETO);
+    }
+  });
+
+  rotasDoGoogle(app, { autenticacao, repos, armazenamento, sessoes, agora, umPorVez, abrirPeloPapel, conectados });
 
   /** O administrador: o usuário do Supabase com o papel `adm`. */
   app.post('/api/sessao/adm', async (c) => {
@@ -305,8 +374,33 @@ export function criarApp(armazenamento: ArmazenamentoDoServidor, opcoes: OpcoesD
     const membro = await repos.usuarios.obter(contaId);
     if (!membro) return;
     const senha = typeof dados?.senha === 'string' && dados.senha ? dados.senha : undefined;
-    const { usuario } = await garantirUsuario(autenticacao, contaDoMembro(membro), { senha, agora });
-    if (senha || !membro.ativo) sessoes.encerrarDoUsuario(usuario.id);
+    const { usuario, validoDesde } = await garantirUsuario(autenticacao, contaDoMembro(membro), { senha, agora });
+    if (senha || !membro.ativo) sessoes.encerrarDoUsuario(usuario.id, validoDesde);
+  }
+
+  /**
+   * ANTES de o administrador salvar uma conta da equipe com acesso: o e-mail não pode ser de outro cadastro no Supabase
+   * (outra pessoa da equipe, uma cliente, o administrador). Assim nunca fica um cadastro gravado com um acesso que o
+   * Supabase recusou (rodada 5). Devolve a recusa, ou `undefined` quando pode seguir.
+   */
+  async function emailRecusado(grupo: string, metodo: string, args: unknown[]): Promise<string | undefined> {
+    if (metodo !== 'salvar' || (grupo !== 'usuarios' && grupo !== 'entregadores')) return undefined;
+    const dados = (args[0] ?? {}) as { id?: unknown; login?: unknown; perfil?: unknown };
+    const login = texto(dados.login).trim();
+    if (!login) return undefined;
+    let contaId: string | undefined;
+    let papel: 'entregador' | 'cozinha' = 'entregador';
+    if (grupo === 'usuarios') {
+      contaId = typeof dados.id === 'string' ? dados.id : undefined;
+      papel = dados.perfil === 'cozinha' ? 'cozinha' : 'entregador';
+    } else if (typeof dados.id === 'string') {
+      contaId = (await repos.entregadores.listar()).find((e) => e.id === dados.id)?.contaId;
+    }
+    try {
+      return recusaDoEmail(await autenticacao.admin.listar(), { email: login, papel, contaId });
+    } catch {
+      return undefined; // sem conseguir conferir agora: a gravação segue e a sincronização avisa se der errado
+    }
   }
 
   app.post('/api/repositorio', async (c) => {
@@ -320,6 +414,8 @@ export function criarApp(armazenamento: ArmazenamentoDoServidor, opcoes: OpcoesD
     const regra = quem.adm ? undefined : regraPara(grupo as string, metodo as string, quem);
     if (!quem.adm && !regra) return recusar(c, quem);
     if (quem.adm && loginSemEmail(grupo as string, metodo as string, args)) return c.json({ erro: MENSAGEM_LOGIN_SEM_EMAIL, acesso: true }, 400);
+    const recusado = quem.adm ? await emailRecusado(grupo as string, metodo as string, args) : undefined;
+    if (recusado) return c.json({ erro: recusado, acesso: true }, 400);
     let resultado: unknown;
     try {
       resultado = await umPorVez(() => (regra ? regra(repos, args) : Promise.resolve(funcao(...args))));

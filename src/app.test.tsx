@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { renderizarApp } from '../testes/renderizar';
@@ -21,12 +21,13 @@ describe('rotas', () => {
     const html = readFileSync('index.html', 'utf8'); // os testes rodam na raiz do projeto
     expect(html).toMatch(/<title>Regra 3<\/title>/);
   });
-  it('a logo leva ao início: na loja para "/", no ADM para "/adm/pedidos"', () => {
+  it('a logo leva ao início de quem está usando: sem ninguém dentro, a loja; com o administrador, "/adm/pedidos"', async () => {
     const { unmount } = renderizarApp('/meus-pedidos');
     expect(screen.getByAltText('Regra 3').closest('a')).toHaveAttribute('href', '/');
     unmount();
+    localStorage.setItem('encomendas:sessao-adm', '1');
     renderizarApp('/adm/produtos');
-    expect(screen.getAllByAltText('Regra 3')[0].closest('a')).toHaveAttribute('href', '/adm/pedidos');
+    await waitFor(() => expect(screen.getAllByAltText('Regra 3')[0].closest('a')).toHaveAttribute('href', '/adm/pedidos'));
   });
   it('só a página Entregas corta o excesso lateral; as outras páginas do ADM não', () => {
     const { container, unmount } = renderizarApp('/adm/pedidos');

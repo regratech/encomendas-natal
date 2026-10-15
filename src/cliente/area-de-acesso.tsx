@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
-import { useSessaoCliente } from '@/autenticacao/sessao';
-import { Logo } from '@/componentes/logo';
+import { useSessao, useSessaoCliente } from '@/autenticacao/sessao';
 import { Carregando } from '@/componentes/pagina';
+import { LogoDoInicio } from '@/componentes/topo';
+import { caminhoInterno, paginaDeEntrar } from '@/dominio/destinos';
 
 /** Logo centralizada e, abaixo dela, o cartão das telas de acesso (entrar, criar conta, recuperar senha). */
 export function CartaoDeAcesso(props: {
@@ -18,7 +19,8 @@ export function CartaoDeAcesso(props: {
     <div className="mx-auto mt-8 w-full max-w-[400px] sm:mt-14">
       {voltar && <div className="mb-4">{voltar}</div>}
       <div className="mb-7 flex justify-center">
-        <Logo altura={36} decorativa />
+        {/* o logo leva ao início da tela de quem está usando (a loja, para quem ainda não entrou) */}
+        <LogoDoInicio altura={36} rotulo="Início" />
       </div>
       <section className="cartao px-5 py-7 sm:px-8 sm:py-9">
         <h1 className="mb-7 text-center text-[26px] font-semibold leading-tight">{titulo}</h1>
@@ -44,17 +46,36 @@ export function Separador() {
   );
 }
 
+/**
+ * Quem pode abrir esta parte do app (rodada 5, as guardas das telas, iguais à regra do servidor): sem ninguém dentro,
+ * vai para a página única de entrar com `?voltar=` (volta para cá depois); com a conta de outro papel, vai para o
+ * início da tela dele. Enquanto pergunta quem entrou, espera.
+ */
+export function useGuardaDoPapel(permitido: boolean): ReactNode | null {
+  const { papel, inicio, carregando } = useSessao();
+  const local = useLocation();
+  if (permitido) return null;
+  if (carregando) return <Carregando />;
+  const estado = semAnterior(local) ? { semAnterior: true } : undefined;
+  if (!papel) return <Navigate to={paginaDeEntrar(local.pathname + local.search)} state={estado} replace />;
+  return <Navigate to={inicio} state={estado} replace />;
+}
+
+/** A página foi a primeira aberta no app (nada do app antes dela no histórico)? */
+export const semAnterior = (local: { key: string; state: unknown }) => local.key === 'default' || !!(local.state as { semAnterior?: unknown } | null)?.semAnterior;
+
 /** Rota que só abre com conta de cliente; sem conta, vai para /entrar e depois volta. */
 export function ExigeCliente() {
   const { conta, carregando } = useSessaoCliente();
-  const local = useLocation();
-  if (carregando) return <Carregando />;
-  if (!conta) return <Navigate to="/entrar" state={{ voltar: local.pathname }} replace />;
-  return <Outlet />;
+  const guarda = useGuardaDoPapel(!!conta);
+  if (carregando && !conta) return <Carregando />;
+  return guarda ?? <Outlet />;
 }
 
-/** Para onde ir depois de entrar ou criar a conta. */
-export function destinoDepoisDeEntrar(estado: unknown): string {
-  const voltar = (estado as { voltar?: unknown } | null)?.voltar;
-  return typeof voltar === 'string' && voltar.startsWith('/') && !voltar.startsWith('//') && !voltar.startsWith('/\\') ? voltar : '/';
+/** O `?voltar=` do endereço (ou, de antes, o `state.voltar` da navegação), só quando é um caminho deste site. */
+export function voltarDoEndereco(parametros: URLSearchParams, estado: unknown): string | undefined {
+  return caminhoInterno(parametros.get('voltar')) ?? caminhoInterno((estado as { voltar?: unknown } | null)?.voltar);
 }
+
+/** O caminho levando o `?voltar=` adiante (de Entrar para Criar Conta e de volta). */
+export const comVoltar = (caminho: string, voltar?: string) => (voltar ? `${caminho}?${new URLSearchParams({ voltar })}` : caminho);
