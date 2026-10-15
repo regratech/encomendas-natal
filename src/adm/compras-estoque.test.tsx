@@ -70,24 +70,69 @@ describe('ADM: Lista de Compras — itens manuais, quantidade, alertas do estoqu
     ]);
   });
 
-  it('Editar Quantidade: troca o que a origem pede; a regra recusa quantidade que não é maior que zero', async () => {
+  it('a quantidade se edita na própria célula: clicar no número abre o campo; Enter grava, Esc desiste, sair do campo grava; a regra recusa o que não é maior que zero; sem o ícone de lápis', async () => {
     const repos = criarRepositoriosLocais(localStorage);
     await repos.compras.adicionarManual({ nome: 'Fita de cetim', unidade: 'und', quantidade: 3 });
     const u = await abrirLista(repos);
-    await u.click(await screen.findByRole('button', { name: 'Editar Quantidade: Fita de cetim' }));
-    const janela = await screen.findByRole('dialog', { name: 'Editar Quantidade: Fita de cetim' });
-    const campo = within(janela).getByLabelText('Manual');
+    const numero = await screen.findByRole('button', { name: 'Editar Quantidade: Fita de cetim' });
+    // o próprio número é o botão (dentro da célula da quantidade); não há mais um botão de lápis na linha
+    expect(numero).toHaveTextContent('3 und');
+    expect(within(linha(/Fita de cetim/)).getAllByRole('button', { name: /Quantidade/ })).toHaveLength(1);
+    expect(linha(/Fita de cetim/).querySelector('svg.lucide-pencil')).toBeNull();
+
+    // Esc desiste: nada muda
+    await u.click(numero);
+    let campo = within(linha(/Fita de cetim/)).getByRole('textbox', { name: 'Quantidade: Fita de cetim' });
     expect(campo).toHaveValue('3');
+    expect(campo).toHaveFocus();
     await u.clear(campo);
-    await u.type(campo, '0');
-    await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
-    expect(await within(janela).findByRole('alert')).toHaveTextContent('A Quantidade Precisa Ser Maior que Zero.');
+    await u.type(campo, '9{Escape}');
+    expect(within(linha(/Fita de cetim/)).queryByRole('textbox')).toBeNull();
+    expect(linha(/Fita de cetim/)).toHaveTextContent('3 und');
+    expect((await repos.compras.listar())[0].partes[0].quantidade).toBe(3);
+
+    // zero e texto: recusa, o campo continua aberto com o aviso
+    await u.click(screen.getByRole('button', { name: 'Editar Quantidade: Fita de cetim' }));
+    campo = within(linha(/Fita de cetim/)).getByRole('textbox', { name: 'Quantidade: Fita de cetim' });
     await u.clear(campo);
-    await u.type(campo, '5');
-    await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
+    await u.type(campo, '0{Enter}');
+    expect(await within(linha(/Fita de cetim/)).findByRole('alert')).toHaveTextContent('A Quantidade Precisa Ser Maior que Zero.');
+    expect(campo).toHaveAttribute('aria-invalid', 'true');
+    await u.clear(campo);
+    await u.type(campo, 'abc{Enter}');
+    expect(within(linha(/Fita de cetim/)).getByRole('alert')).toHaveTextContent('Informe um Número (em und).');
+    expect((await repos.compras.listar())[0].partes[0].quantidade).toBe(3);
+
+    // Enter grava e a célula mostra na hora
+    await u.clear(campo);
+    await u.type(campo, '5{Enter}');
+    await waitFor(() => expect(within(linha(/Fita de cetim/)).queryByRole('textbox')).toBeNull());
+    expect(linha(/Fita de cetim/)).toHaveTextContent('5 und');
+    await waitFor(async () => expect((await repos.compras.listar())[0].partes[0].quantidade).toBe(5));
+
+    // sair do campo (Tab) também grava
+    await u.click(screen.getByRole('button', { name: 'Editar Quantidade: Fita de cetim' }));
+    campo = within(linha(/Fita de cetim/)).getByRole('textbox', { name: 'Quantidade: Fita de cetim' });
+    await u.clear(campo);
+    await u.type(campo, '7');
+    await u.tab();
+    await waitFor(async () => expect((await repos.compras.listar())[0].partes[0].quantidade).toBe(7));
+    await waitFor(() => expect(linha(/Fita de cetim/)).toHaveTextContent('7 und'));
+  });
+
+  it('item com mais de uma origem: clicar na quantidade abre a janela com um campo por origem (a soma não é espalhada sozinha)', async () => {
+    const repos = criarRepositoriosLocais(localStorage);
+    await repos.compras.adicionarManual({ nome: 'Fita de cetim', unidade: 'und', quantidade: 3 });
+    await repos.compras.adicionar({ nome: 'Fita de cetim', unidade: 'und', quantidade: 2 }, `produto:${LIMAO.produtoId}`);
+    const u = await abrirLista(repos);
+    await u.click(await screen.findByRole('button', { name: 'Editar Quantidade: Fita de cetim' }));
+    const janela = within(await screen.findByRole('dialog', { name: 'Editar Quantidade: Fita de cetim' }));
+    expect(janela.getByLabelText('Manual')).toHaveValue('3');
+    await u.clear(janela.getByLabelText('Manual'));
+    await u.type(janela.getByLabelText('Manual'), '4');
+    await u.click(janela.getByRole('button', { name: 'Salvar' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    await waitFor(() => expect(linha(/Fita de cetim/)).toHaveTextContent('5 und'));
-    expect((await repos.compras.listar())[0].partes[0].quantidade).toBe(5);
+    await waitFor(() => expect(linha(/Fita de cetim/)).toHaveTextContent('6 und'));
   });
 
   it('alerta automático: abrir a página verifica o estoque; o item traz o motivo (zerado ou mínimo) e a quantidade a definir vira quantidade', async () => {
@@ -116,9 +161,9 @@ describe('ADM: Lista de Compras — itens manuais, quantidade, alertas do estoqu
     expect((await repos.compras.listar()).filter((i) => i.nome === farinha.nome)).toHaveLength(1);
 
     await u.click(screen.getByRole('button', { name: 'Definir Quantidade: Sal do teste' }));
-    const janela = await screen.findByRole('dialog', { name: 'Editar Quantidade: Sal do teste' });
-    await u.type(within(janela).getByLabelText('Alerta Automático: Estoque Zerado'), '4');
-    await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
+    const campo = within(linha(/Sal do teste/)).getByRole('textbox', { name: 'Quantidade: Sal do teste' });
+    expect(campo).toHaveValue('');
+    await u.type(campo, '4{Enter}');
     await waitFor(() => expect(linha(/Sal do teste/)).toHaveTextContent('4 kg'));
     expect(within(linha(/Sal do teste/)).queryByText('A Definir')).toBeNull();
   });
@@ -201,7 +246,7 @@ describe('ADM: Lista de Compras — itens manuais, quantidade, alertas do estoqu
 });
 
 describe('Editar Quantidade na unidade do insumo (rodada de 14/10)', () => {
-  it('o que veio da Ordem de Produção em g aparece em kg (a unidade do insumo); dá para usar g ou kg; grava convertido na mesma parte, sem duplicar', async () => {
+  it('o que veio da Ordem de Produção em g aparece em kg (a unidade do insumo); aceita g ou kg digitado junto; grava convertido na mesma parte, sem duplicar', async () => {
     const repos = criarRepositoriosLocais(localStorage);
     await insumoDoTeste(repos, 'Chocolate do teste'); // em kg
     const origem = `produto:${LIMAO.produtoId}`;
@@ -209,27 +254,26 @@ describe('Editar Quantidade na unidade do insumo (rodada de 14/10)', () => {
     const u = await abrirLista(repos);
 
     await u.click(await screen.findByRole('button', { name: 'Editar Quantidade: Chocolate do teste' }));
-    let janela = within(await screen.findByRole('dialog', { name: 'Editar Quantidade: Chocolate do teste' }));
-    const campo = janela.getByRole('textbox');
+    let campo = within(linha(/Chocolate do teste/)).getByRole('textbox', { name: 'Quantidade: Chocolate do teste' });
     expect(campo).toHaveValue('0,56');
-    const unidade = janela.getByRole('combobox', { name: /^Unidade: / });
-    expect(unidade).toHaveValue('kg');
-    expect([...(unidade as HTMLSelectElement).options].map((o) => o.value)).toEqual(['g', 'kg']);
+    expect(within(linha(/Chocolate do teste/)).getByText('kg')).toBeInTheDocument();
     await u.clear(campo);
-    await u.type(campo, '0,8');
-    await u.click(janela.getByRole('button', { name: 'Salvar' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await u.type(campo, '0,8{Enter}');
     await waitFor(async () => expect((await repos.compras.listar())[0].partes).toEqual([{ origem, unidade: 'g', quantidade: 800, editada: true }]));
 
-    // noutra unidade da mesma medida: 900 g
+    // noutra unidade da mesma medida, digitada junto: 900 g
     await u.click(screen.getByRole('button', { name: 'Editar Quantidade: Chocolate do teste' }));
-    janela = within(await screen.findByRole('dialog', { name: 'Editar Quantidade: Chocolate do teste' }));
-    await u.selectOptions(janela.getByRole('combobox', { name: /^Unidade: / }), 'g');
-    await u.clear(janela.getByRole('textbox'));
-    await u.type(janela.getByRole('textbox'), '900');
-    await u.click(janela.getByRole('button', { name: 'Salvar' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    campo = within(linha(/Chocolate do teste/)).getByRole('textbox', { name: 'Quantidade: Chocolate do teste' });
+    await u.clear(campo);
+    await u.type(campo, '900 g{Enter}');
     await waitFor(async () => expect((await repos.compras.listar())[0].partes).toEqual([{ origem, unidade: 'g', quantidade: 900, editada: true }]));
     await waitFor(() => expect(linha(/Chocolate do teste/)).toHaveTextContent('900 g'));
+
+    // unidade de outra medida não vale
+    await u.click(screen.getByRole('button', { name: 'Editar Quantidade: Chocolate do teste' }));
+    campo = within(linha(/Chocolate do teste/)).getByRole('textbox', { name: 'Quantidade: Chocolate do teste' });
+    await u.clear(campo);
+    await u.type(campo, '2 L{Enter}');
+    expect(within(linha(/Chocolate do teste/)).getByRole('alert')).toHaveTextContent('Informe um Número (em g ou kg).');
   });
 });

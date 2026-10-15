@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useId, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Alerta } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/componentes/ui/dialog';
@@ -109,6 +109,161 @@ export function JanelaDeItemManual({ insumos, aoFechar }: { insumos: readonly In
 
 /** Ainda há o que comprar desta parte (ou é um alerta com a quantidade a definir). */
 export const partePendente = (p: ParteDaCompra) => pendenteDaParte(p) > 1e-3 || parteADefinir(p);
+
+/** As unidades da mesma medida da parte (g e kg; ml e L; und). Unidade fora da lista fica só ela. */
+const unidadesDaParte = (p: ParteDaCompra) => {
+  const mesmas = UNIDADES.filter((u) => mesmaGrandeza(u, p.unidade));
+  return mesmas.length ? [...mesmas] : [p.unidade];
+};
+/** A unidade em que a quantidade aparece: a do insumo do cadastro, quando é da mesma medida; senão, a da parte. */
+const unidadeParaMostrar = (p: ParteDaCompra, insumo?: Pick<Insumo, 'unidade'>) => (insumo && mesmaGrandeza(p.unidade, insumo.unidade) ? insumo.unidade : p.unidade);
+
+/** "0,8", "800 g" ou "0,8 kg" → o número e a unidade (a do campo, quando não vem nenhuma). `null`: não é uma quantidade. */
+export function lerQuantidadeComUnidade(texto: string, unidadeDoCampo: string, aceitas: readonly string[]): { quantidade: number; unidade: string } | null {
+  const m = texto.trim().match(/^(-?[\d.,]+)\s*([A-Za-z]+)?$/);
+  if (!m) return null;
+  const quantidade = lerNumero(m[1]);
+  const unidade = m[2] ? aceitas.find((u) => u.toLowerCase() === m[2].toLowerCase()) : unidadeDoCampo;
+  return quantidade === null || !unidade ? null : { quantidade, unidade };
+}
+
+/**
+ * A quantidade de um item pendente, editável na própria célula (15/10/2026): clicar no número abre o campo ali mesmo;
+ * Enter ou sair do campo grava, Esc desiste. Vem na unidade do insumo (o que a Ordem de Produção mandou em g aparece em
+ * kg, se o insumo é em kg) e aceita outra unidade da mesma medida digitada junto ("800 g"); o que é gravado volta para a
+ * unidade da parte (a mesma parte, sem duplicar). Recusa o que não é um número maior que zero. Item com mais de uma
+ * origem abre a janela de antes (um campo por origem), para não espalhar a soma sozinho.
+ */
+export function QuantidadeNaCelula({
+  item,
+  insumo,
+  desativado,
+  aoAbrirJanela,
+  children,
+}: {
+  item: ItemDaLista;
+  insumo?: Pick<Insumo, 'unidade'>;
+  desativado?: boolean;
+  aoAbrirJanela(): void;
+  /** O que a célula mostra quando não está editando. */
+  children: ReactNode;
+}) {
+  const repos = useRepositorios();
+  const consultas = useQueryClient();
+  const partes = item.partes.filter(partePendente);
+  const parte = partes.length === 1 ? partes[0] : undefined;
+  const aDefinir = item.partes.some(parteADefinir);
+  const unidade = parte ? unidadeParaMostrar(parte, insumo) : '';
+  const inicial = parte && !parteADefinir(parte) ? numeroNoCampo(converter(parte.quantidade, parte.unidade, unidade)) : '';
+  const [editando, setEditando] = useState(false);
+  const [texto, setTexto] = useState('');
+  const [erro, setErro] = useState('');
+  /** O que acabou de ser gravado, mostrado na hora (até a lista relida chegar). */
+  const [gravado, setGravado] = useState<string | null>(null);
+  const desistiu = useRef(false);
+  const salvar = useMutation({
+    mutationFn: (q: number) => repos.compras.definirQuantidade(item.chave, parte!.origem, parte!.unidade, q),
+    onSuccess: () => {
+      setEditando(false);
+      setErro('');
+    },
+    onError: (falha) => {
+      setGravado(null);
+      setErro(mensagemDoErro(falha, [item.nome]));
+    },
+    onSettled: () => invalidarCompras(consultas),
+  });
+  // a lista relida (com o item novo) substitui o que estava sendo mostrado
+  useEffect(() => setGravado(null), [item]);
+
+  function abrir() {
+    if (!parte) return aoAbrirJanela();
+    desistiu.current = false;
+    setTexto(inicial);
+    setErro('');
+    setEditando(true);
+  }
+  function confirmar() {
+    if (desistiu.current || salvar.isPending || !parte) return;
+    if (texto.trim() === inicial) {
+      setEditando(false);
+      setErro('');
+      return;
+    }
+    const lido = lerQuantidadeComUnidade(texto, unidade, unidadesDaParte(parte));
+    if (!lido || !(lido.quantidade > 0)) {
+      setErro(lido ? 'A Quantidade Precisa Ser Maior que Zero.' : `Informe um Número (em ${unidadesDaParte(parte).join(' ou ')}).`);
+      return;
+    }
+    setGravado(`${numeroNoCampo(lido.quantidade)} ${lido.unidade}`);
+    salvar.mutate(Number(converter(lido.quantidade, lido.unidade, parte.unidade).toFixed(6)));
+  }
+  function desistir() {
+    desistiu.current = true;
+    setEditando(false);
+    setErro('');
+  }
+
+  if (editando && parte)
+    return (
+      <span className="grid justify-items-end gap-1 font-sans">
+        <span className="flex items-center justify-end gap-1.5">
+          <Input
+            autoFocus
+            aria-label={`Quantidade: ${item.nome}`}
+            aria-invalid={erro ? true : undefined}
+            inputMode="decimal"
+            autoComplete="off"
+            className="numeros h-9 w-24 text-right"
+            value={texto}
+            disabled={salvar.isPending}
+            onFocus={(e) => e.currentTarget.select()}
+            onChange={(e) => {
+              setTexto(e.target.value);
+              setErro('');
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                confirmar();
+              } else if (e.key === 'Escape') {
+                // só fecha o campo (não a página nem uma janela por cima)
+                e.preventDefault();
+                e.stopPropagation();
+                desistir();
+              }
+            }}
+            onBlur={confirmar}
+          />
+          <span className="text-[13px] text-muted-foreground">{unidade}</span>
+        </span>
+        {erro && (
+          <span role="alert" className="max-w-[14rem] text-right text-[12px] font-medium text-destructive">
+            {erro}
+          </span>
+        )}
+      </span>
+    );
+  return (
+    <span className="grid justify-items-end gap-1">
+      <button
+        type="button"
+        disabled={desativado}
+        onClick={abrir}
+        aria-label={`${aDefinir ? 'Definir' : 'Editar'} Quantidade: ${item.nome}`}
+        title={parte ? 'Clique para Editar' : 'Editar Quantidade de Cada Origem'}
+        className="-mr-1.5 rounded-md px-1.5 py-0.5 text-right underline decoration-border decoration-dotted underline-offset-4 transition-colors hover:bg-accent hover:decoration-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        {gravado ? <span className="block">{gravado}</span> : children}
+      </button>
+      {erro && (
+        <span role="alert" className="max-w-[14rem] text-right font-sans text-[12px] font-medium text-destructive">
+          {erro}
+        </span>
+      )}
+    </span>
+  );
+}
 
 /**
  * "Editar Quantidade": a quantidade que cada origem pede do item (um campo por origem e unidade). Com o insumo no

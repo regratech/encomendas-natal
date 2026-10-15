@@ -72,6 +72,11 @@ export interface EtapaDaComanda<T extends TarefaDeProducao = TarefaDeProducao> {
   conferencia?: ConferenciaDaTarefa;
   podeComecar: boolean;
   podeConcluir: boolean;
+  /**
+   * Quem da equipe da cozinha responde pela etapa (15/10/2026), quando alguém foi escolhido: preenchido pelos
+   * repositórios (`comandas`). Escolher não começa, não conclui e não muda nenhuma outra etapa.
+   */
+  responsavel?: { id: string; nome: string; funcao: string };
 }
 
 export interface ItemDaComanda<T extends TarefaDeProducao = TarefaDeProducao> {
@@ -231,6 +236,29 @@ export function pedidoProntoNaCozinha(pedido: Pick<Pedido, 'id' | 'itens'>, tare
   return produtos.every(
     (id) => doPedido.filter((t) => t.produtoId === id && t.bloco === 0 && t.estado === 'Concluída').reduce((s, t) => s + t.unidades, 0) >= unidadesDoItem(pedido, id),
   );
+}
+
+/** Uma etapa que ainda falta para a comanda ficar pronta. */
+export interface PendenciaDaComanda {
+  produto: string;
+  etapa: string;
+  situacao: SituacaoDaEtapa;
+  /** Os nomes das etapas que precisam terminar antes (só em Aguardando). */
+  aguardando: string[];
+}
+
+/**
+ * O que ainda falta para a comanda ficar pronta ("Concluir Comanda", 15/10/2026): as etapas A Fazer, Aguardando ou Em
+ * Andamento dos produtos pedidos por unidade, na ordem de fazer. Vazio quando não falta nada.
+ */
+export function pendenciasDaComanda(itens: readonly Pick<ItemDaComanda, 'nome' | 'unidades' | 'etapas'>[]): PendenciaDaComanda[] {
+  return itens
+    .filter((i) => i.unidades > 0)
+    .flatMap((i) =>
+      i.etapas
+        .filter((e) => e.situacao === 'A Fazer' || e.situacao === 'Aguardando' || e.situacao === 'Em Andamento')
+        .map((e) => ({ produto: i.nome, etapa: e.nome, situacao: e.situacao, aguardando: e.aguardando })),
+    );
 }
 
 /** "Ana Souza" → "Ana": a cozinha vê só o primeiro nome do cliente. */

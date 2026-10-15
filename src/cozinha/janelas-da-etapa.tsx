@@ -8,12 +8,12 @@ import { Alerta } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { invalidarTarefas } from '@/dados/consultas-cozinha';
 import { useRepositorios } from '@/dados/contexto';
-import type { ComandaDaCozinha, TarefaNoQuadro } from '@/dados/repositorios-cozinha';
+import { MENSAGEM_COMANDA_INCOMPLETA, type ComandaDaCozinha, type TarefaNoQuadro } from '@/dados/repositorios-cozinha';
 import type { EtapaDaComanda, ItemDaComanda } from '@/dominio/comandas';
 import { lerNumero } from '@/dominio/dinheiro';
 import { converter, mesmaGrandeza } from '@/dominio/insumos';
 import { AREAS } from '@/dominio/permissoes';
-import { linhasBaixadas, MENSAGEM_FALTA_NO_ESTOQUE, temFalta, type Devolucao, type TarefaDeProducao } from '@/dominio/tarefas';
+import { linhasBaixadas, MENSAGEM_FALTA_NO_ESTOQUE, temFalta, textoDaFalta, type Devolucao, type TarefaDeProducao } from '@/dominio/tarefas';
 import { cn } from '@/lib/utils';
 
 
@@ -311,9 +311,11 @@ export function JanelaDeCancelar({
 }
 
 /**
- * "Concluir Tudo" da comanda inteira: mostra o que falta, etapa por etapa, e confirma. Começa o que está a fazer (a
- * baixa de sempre, uma vez só) e conclui tudo, na ordem; a etapa com Preparo Pronto registra nele o que foi feito.
- * Faltando estoque, nada daquela etapa é baixado sem decisão: seguir baixando o que existe ou voltar.
+ * "Concluir Comanda" (15/10/2026; antes "Concluir Tudo da Comanda"): faz, na ordem de fazer, o que falta da comanda,
+ * pelas regras de sempre (cada etapa começa só depois das que ela usa; o estoque é baixado uma vez só). Antes de
+ * começar, mostra o que falta fazer e, se o estoque de agora não dá para as etapas que começariam já, avisa e deixa
+ * escolher (registrar a entrada primeiro, ou seguir baixando o que existe). Nunca diz "Concluída" pela metade: se
+ * sobrar etapa por fazer, a janela diz qual.
  */
 export function JanelaDeConcluirComanda({ modo, comanda, responsavel, aoFechar, aoTerminar }: Omit<PropsDaJanela, 'item' | 'etapas'>) {
   const repos = useRepositorios();
@@ -337,10 +339,19 @@ export function JanelaDeConcluirComanda({ modo, comanda, responsavel, aoFechar, 
     .map((i) => ({ item: i, etapas: i.etapas.filter((e) => e.situacao === 'A Fazer' || e.situacao === 'Aguardando' || e.situacao === 'Em Andamento') }))
     .filter((p) => p.etapas.length > 0);
   const nomes = comanda.itens.flatMap((i) => nomesDaEtapa(i, i.etapas));
-  const falta = concluir.isError && concluir.error instanceof Error && concluir.error.message.startsWith(MENSAGEM_FALTA_NO_ESTOQUE);
+  // o que o estoque de agora não cobre, nas etapas que começariam já (as seguintes dependem do que estas fizerem)
+  const faltasAgora = comanda.itens.flatMap((i) =>
+    i.etapas.filter((e) => e.podeComecar && e.conferencia && temFalta(e.conferencia)).flatMap((e) => e.conferencia!.linhas.filter((l) => l.falta > 1e-9 || l.problema)),
+  );
+  const foraDaCozinha = comanda.itens.filter((i) => i.unidades === 0);
+  const erro = concluir.isError && concluir.error instanceof Error ? concluir.error.message : '';
+  const falta = erro.startsWith(MENSAGEM_FALTA_NO_ESTOQUE);
+  const incompleta = erro.startsWith(MENSAGEM_COMANDA_INCOMPLETA);
+  // com falta (avisada antes ou recusada agora), o botão principal é a decisão de seguir baixando o que existe
+  const pedirDecisao = falta || (faltasAgora.length > 0 && !concluir.isError);
   const botao = tamanhoDoBotao(modo);
   return (
-    <Janela titulo="Concluir Tudo da Comanda" aoFechar={aoFechar} larga>
+    <Janela titulo="Concluir Comanda" aoFechar={aoFechar} larga>
       <div className="grid gap-4 px-4 py-4 sm:px-6">
         <ul aria-label="O que Falta Fazer" className="grid gap-3">
           {pendentes.map(({ item, etapas }) => (
@@ -349,9 +360,12 @@ export function JanelaDeConcluirComanda({ modo, comanda, responsavel, aoFechar, 
               <ol className="grid gap-0.5 text-sm">
                 {etapas.map((e) => (
                   <li key={e.bloco} className="flex flex-wrap items-baseline justify-between gap-x-3">
-                    <span className="break-words">{e.nome}</span>
+                    <span className="break-words">
+                      {e.nome}
+                      {e.responsavel && <span className="text-muted-foreground"> · {e.responsavel.nome}</span>}
+                    </span>
                     <span className="numeros text-muted-foreground">
-                      {e.situacao === 'Em Andamento' ? 'Em Andamento' : 'A Fazer'} · {quantidadeDaEtapa(e.quantidade, e.unidade)}
+                      {e.situacao === 'Em Andamento' ? 'Em Andamento' : e.situacao === 'Aguardando' ? 'Depois das Anteriores' : 'A Fazer'} · {quantidadeDaEtapa(e.quantidade, e.unidade)}
                     </span>
                   </li>
                 ))}
@@ -362,11 +376,30 @@ export function JanelaDeConcluirComanda({ modo, comanda, responsavel, aoFechar, 
         <p className="text-[13px] text-muted-foreground">
           Cada Etapa Começa e É Concluída na Ordem de Fazer. O Estoque É Baixado uma Vez Só, pelas Regras de Sempre; o que Já Começou Não Baixa de Novo.
         </p>
+        {foraDaCozinha.length > 0 && <p className="text-[13px] text-muted-foreground">Fica Fora (Pedido Antigo por Pessoa): {foraDaCozinha.map((i) => i.nome).join(', ')}.</p>}
+        {faltasAgora.length > 0 && !concluir.isError && (
+          <Alerta tipo="aviso" className="mb-0">
+            <p className="font-semibold">Não Há Saldo Suficiente no Estoque para Concluir a Comanda.</p>
+            <p className="numeros">Falta: {faltasAgora.map(textoDaFalta).join('; ')}.</p>
+            <p>Registre a Entrada no Estoque Antes ou Prossiga Baixando o que Existe.</p>
+            {modo === 'adm' && (
+              <Link to={AREAS.insumos} className="mt-1 inline-block font-semibold underline-offset-4 hover:underline">
+                Registrar Entrada Primeiro
+              </Link>
+            )}
+          </Alerta>
+        )}
         {falta ? (
           <Alerta tipo="aviso" className="mb-0">
             <p className="font-semibold">Não Há Saldo Suficiente no Estoque.</p>
             <p>{mensagemDaRegra(concluir.error, 'Não Foi Possível Concluir.', nomes)}</p>
             <p>O que Já Foi Feito Fica Feito. Escolha como Seguir.</p>
+          </Alerta>
+        ) : incompleta ? (
+          <Alerta tipo="aviso" className="mb-0">
+            <p className="font-semibold">A Comanda Não Ficou Pronta.</p>
+            <p>{mensagemDaRegra(concluir.error, 'Não Foi Possível Concluir.', nomes)}</p>
+            <p>O que Já Foi Feito Fica Feito. Confira Etapa por Etapa na Comanda.</p>
           </Alerta>
         ) : (
           concluir.isError && <Alerta className="mb-0">{mensagemDaRegra(concluir.error, 'Não Foi Possível Concluir.', nomes)}</Alerta>
@@ -375,13 +408,13 @@ export function JanelaDeConcluirComanda({ modo, comanda, responsavel, aoFechar, 
           <Button variant="ghost" className={botao} onClick={aoFechar}>
             Voltar
           </Button>
-          {falta ? (
+          {incompleta ? null : pedirDecisao ? (
             <Button className={botao} disabled={concluir.isPending} onClick={() => concluir.mutate(true)}>
-              Prosseguir Baixando o que Existe
+              {concluir.isPending ? 'Concluindo…' : 'Prosseguir Baixando o que Existe'}
             </Button>
           ) : (
             <Button className={botao} disabled={concluir.isPending} onClick={() => concluir.mutate(false)}>
-              {concluir.isPending ? 'Concluindo…' : 'Concluir Tudo'}
+              {concluir.isPending ? 'Concluindo…' : 'Concluir Comanda'}
             </Button>
           )}
         </div>

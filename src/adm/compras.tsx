@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, ChevronDown, Eraser, PackagePlus, Pencil, Plus, Printer, RotateCcw, Trash2 } from 'lucide-react';
+import { Check, ChevronDown, Eraser, PackagePlus, Plus, Printer, RotateCcw, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
@@ -29,8 +29,7 @@ import { numeroBR } from '@/dominio/dinheiro';
 import { numeroDoPedido } from '@/dominio/pedidos';
 import { insumoPeloNome, type MotivoDoAlerta } from '@/dominio/insumos';
 import { cn } from '@/lib/utils';
-import { AbasDaProducao } from './abas-da-producao';
-import { JanelaDeEntrada, JanelaDeItemManual, JanelaDeQuantidade, mensagemDoErro, partePendente } from './compras-janelas';
+import { JanelaDeEntrada, JanelaDeItemManual, JanelaDeQuantidade, mensagemDoErro, partePendente, QuantidadeNaCelula } from './compras-janelas';
 import { quantidadeDoIngrediente, TABELA } from './producao';
 
 /** As origens como a tela as mostra: a de um pedido, a de um produto e a geral antiga são da Produção. */
@@ -190,7 +189,6 @@ export function ListaDeCompras() {
 
   return (
     <>
-      <AbasDaProducao />
       <Cabecalho
         titulo="Lista de Compras"
         acao={
@@ -264,8 +262,10 @@ export function ListaDeCompras() {
                         <Origens partes={i.partes.filter(partePendente)} nomes={nomes} />
                       </td>
                       <td className={cn(TABELA.celula, TABELA.numero, SEM_BORDA_NO_CELULAR)}>
-                        <Quantidades item={i} qual="pendente" consolidada={consolidadas.get(i.chave)} />
-                        {aDefinir && <span className="block font-sans text-[13px] font-semibold text-accent-foreground">A Definir</span>}
+                        <QuantidadeNaCelula item={i} insumo={insumoPeloNome(cadastro, i.nome)} desativado={ocupado} aoAbrirJanela={() => setJanela({ qual: 'quantidade', chave: i.chave })}>
+                          <Quantidades item={i} qual="pendente" consolidada={consolidadas.get(i.chave)} />
+                          {aDefinir && <span className="block font-sans text-[13px] font-semibold text-accent-foreground">A Definir</span>}
+                        </QuantidadeNaCelula>
                       </td>
                       <td className={ACOES}>
                         <Button
@@ -278,16 +278,6 @@ export function ListaDeCompras() {
                         >
                           <Check aria-hidden />
                           <span className="hidden sm:inline">Marcar como Comprado</span>
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          aria-label={`${aDefinir ? 'Definir' : 'Editar'} Quantidade: ${i.nome}`}
-                          title={aDefinir ? 'Definir Quantidade' : 'Editar Quantidade'}
-                          disabled={ocupado}
-                          onClick={() => setJanela({ qual: 'quantidade', chave: i.chave })}
-                        >
-                          <Pencil aria-hidden />
                         </Button>
                         <Button variant="ghost" size="icon" aria-label={`Remover ${i.nome}`} title="Remover" disabled={ocupado} onClick={() => mudar.mutate({ acao: 'remover', chave: i.chave })}>
                           <Trash2 aria-hidden />

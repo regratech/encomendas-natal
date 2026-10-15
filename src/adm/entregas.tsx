@@ -50,7 +50,9 @@ function SeletorDoVeiculo(props: { pedido: Pedido; veiculos: Veiculo[] | undefin
         const novo = e.target.value;
         if (novo !== atual) aoTrocar(novo || null);
       }}
-      className={cn('numeros h-8 text-[12px]', (!atual || removido) && 'text-muted-foreground')}
+      className="numeros h-8 text-[12px]"
+      // o texto mostrado fica no contorno do Seletor: tamanho e cor (apagado sem veículo) vão nele
+      classeDoContorno={cn('numeros after:text-[12px]', (!atual || removido) && 'after:text-muted-foreground')}
     >
       <option value="">Sem Veículo</option>
       {naoAchado && (

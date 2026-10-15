@@ -321,8 +321,8 @@ describe('rotas por perfil', () => {
     const menu = within(screen.getAllByRole('navigation', { name: 'Áreas da Administração' })[0]);
     expect(menu.queryByRole('link', { name: /Usuários/ })).toBeNull();
     expect(menu.getByRole('link', { name: 'Configurações' })).toHaveAttribute('aria-current', 'page');
-    expect(menu.getAllByRole('button').map((b) => b.textContent)).toEqual(['Pedidos', 'Estoque', 'Cardápio']);
-    expect(menu.getAllByRole('link').map((l) => l.textContent)).toEqual(['Produção', 'Relatório', 'Configurações']);
+    expect(menu.getAllByRole('button').map((b) => b.textContent)).toEqual(['Pedidos', 'Produção', 'Estoque', 'Cardápio']);
+    expect(menu.getAllByRole('link').map((l) => l.textContent)).toEqual(['Relatório', 'Configurações']);
     cleanup();
 
     renderizarApp('/adm/usuarios', { repositorios: repos });

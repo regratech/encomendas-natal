@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ACESSO_ADM } from '@/dados/semente/acesso-adm';
@@ -48,11 +48,11 @@ const pedidoNaLista = (numero: number) => within(screen.getByRole('list', { name
 /** Clicar no pedido abre a janela dele; devolve a tabela de ingredientes da janela. */
 async function abrirPedido(u: Usuario, numero: number) {
   await u.click(within(pedidoNaLista(numero)).getByRole('button'));
-  return within(await screen.findByRole('dialog')).getByRole('table', { name: /^Ingredientes Necessários/ });
+  return within(await screen.findByRole('dialog')).getAllByRole('table', { name: /^Ingredientes e Materiais: / })[0];
 }
 
 describe('ADM: Produção', () => {
-  it('Produção é um item só no menu, com as abas; a Ordem de Produção lista os pedidos com pagamento confirmado não entregues; cada um abre com os ingredientes dele', async () => {
+  it('Produção é um grupo do menu (Ordem de Produção, Lista de Compras e Cozinha), sem abas na página; a Ordem de Produção lista os pedidos com pagamento confirmado não entregues; cada um abre com os ingredientes dele', async () => {
     const u = userEvent.setup();
     const repos = criarRepositoriosLocais(localStorage);
     const a = await criarPedido(repos, { situacaoDoPagamento: 'Confirmado' });
@@ -68,10 +68,8 @@ describe('ADM: Produção', () => {
     await entrarNoAdm(u);
 
     expect(await screen.findByRole('heading', { name: 'Ordem de Produção', level: 1 })).toBeInTheDocument();
-    expect(itemAtual()).toHaveTextContent('Produção');
-    const abas = within(screen.getByRole('navigation', { name: 'Produção' }));
-    expect(abas.getAllByRole('link').map((l) => l.textContent)).toEqual(['Ordem de Produção', 'Cozinha', 'Lista de Compras']);
-    expect(abas.getByRole('link', { name: 'Ordem de Produção' })).toHaveAttribute('aria-current', 'page');
+    expect(itemAtual()).toHaveTextContent('Ordem de Produção');
+    expect(screen.queryByRole('navigation', { name: 'Produção' })).toBeNull();
 
     await screen.findByRole('list', { name: 'Pedidos em Produção' });
     expect(screen.getByText('Entram na Produção os Pedidos com Pagamento Confirmado. Cada Pedido Vai Inteiro para a Cozinha.')).toBeInTheDocument();
@@ -82,12 +80,12 @@ describe('ADM: Produção', () => {
     expect(pedidoNaLista(b.numero)).toHaveTextContent('Entrega · Qui, 24/12 · 10:00–12:00');
 
     // a janela do pedido: 2 tortas de 1.050 g de uma receita de 1.800 g: açúcar 560 g, claras 140 g
-    expect(screen.queryByRole('table', { name: /Ingredientes Necessários/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('table', { name: /Ingredientes e Materiais/ })).not.toBeInTheDocument();
     const ingredientes = await abrirPedido(u, b.numero);
-    expect(within(screen.getByRole('dialog')).getByRole('heading', { name: 'Ingredientes Necessários' })).toBeInTheDocument();
+    expect(within(screen.getByRole('dialog')).getByRole('heading', { name: `Produto: ${LIMAO.nome} 2 Unidades` })).toBeInTheDocument();
     expect(within(within(ingredientes).getByRole('row', { name: /Açúcar refinado/ })).getByText('560 g')).toBeInTheDocument();
     expect(within(within(ingredientes).getByRole('row', { name: /Claras/ })).getByText('140 g')).toBeInTheDocument();
-    expect(within(screen.getByRole('dialog')).getByText(/Custo Estimado:/)).toBeInTheDocument();
+    expect(within(screen.getByRole('dialog')).getByText(/Custo Estimado do Pedido:/)).toBeInTheDocument();
 
     const fechar = within(screen.getByRole('dialog')).getAllByRole('button', { name: 'Fechar' });
     await u.click(fechar[fechar.length - 1]);
@@ -111,8 +109,46 @@ describe('ADM: Produção', () => {
     expect(pedidoNaLista(p.numero)).toHaveTextContent('20 Pessoas');
     // só as 2 unidades entram: açúcar 560 g
     const ingredientes = await abrirPedido(u, p.numero);
-    expect(within(screen.getByRole('dialog')).getByText('Pedidos Antigos por Pessoa Ficam Fora da Lista de Compras.')).toBeInTheDocument();
+    expect(within(screen.getByRole('dialog')).getByText('Pedido Antigo por Pessoa: Fica Fora da Lista de Compras.')).toBeInTheDocument();
     expect(within(within(ingredientes).getByRole('row', { name: /Açúcar refinado/ })).getByText('560 g')).toBeInTheDocument();
+  });
+
+  it('um bloco por produto ("Produto: …"): ingredientes, quantidades e etapas de cada um, sem misturar; o ingrediente comum não é contado duas vezes na Lista de Compras', async () => {
+    const u = userEvent.setup();
+    const repos = criarRepositoriosLocais(localStorage);
+    const p = await criarPedido(repos, {
+      itens: [
+        { ...LIMAO, modo: 'unidades', quantidade: 2, precoAplicado: 100, valor: 200 },
+        { ...ALHO, modo: 'unidades', quantidade: 1, precoAplicado: 100, valor: 100 },
+      ],
+      situacaoDoPagamento: 'Confirmado',
+    });
+    renderizarApp('/adm/producao', { repositorios: repos });
+    await entrarNoAdm(u);
+    await screen.findByRole('list', { name: 'Pedidos em Produção' });
+    await u.click(within(pedidoNaLista(p.numero)).getByRole('button'));
+    const janela = within(await screen.findByRole('dialog'));
+    // um bloco por produto, na ordem do pedido, cada um com o seu título
+    expect(janela.getAllByRole('region', { name: /^Produto: / }).map((b) => b.querySelector('h3')!.textContent)).toEqual([`Produto: ${LIMAO.nome}2 Unidades`, `Produto: ${ALHO.nome}1 Unidade`]);
+    const limao = within(janela.getByRole('table', { name: `Ingredientes e Materiais: ${LIMAO.nome}` }));
+    const alho = within(janela.getByRole('table', { name: `Ingredientes e Materiais: ${ALHO.nome}` }));
+    // cada bloco só com o que é dele: as claras só no limão
+    expect(within(limao.getByRole('row', { name: /Claras/ })).getByText('140 g')).toBeInTheDocument();
+    expect(alho.queryByRole('row', { name: /Claras/ })).toBeNull();
+    // a manteiga aparece nos dois, cada um com a sua quantidade (116,7 g e 147 g), nunca a soma
+    expect(within(limao.getByRole('row', { name: /Manteiga sem sal/i })).getByText('116,7 g')).toBeInTheDocument();
+    expect(within(alho.getByRole('row', { name: /manteiga sem sal/i })).getByText('147 g')).toBeInTheDocument();
+    // as etapas de cada produto ficam no bloco dele
+    expect(janela.getByRole('list', { name: `Etapas de Produção: ${LIMAO.nome}` })).toBeInTheDocument();
+    expect(janela.getByRole('list', { name: `Etapas de Produção: ${ALHO.nome}` })).toBeInTheDocument();
+
+    // marcar a manteiga num bloco marca nos dois e vai uma vez só para a lista (com a soma do pedido)
+    await u.click(limao.getByRole('checkbox', { name: /^Falta: manteiga sem sal$/i }));
+    await waitFor(() => expect(alho.getByRole('checkbox', { name: /^Falta: manteiga sem sal$/i })).toBeChecked());
+    const manteiga = (await repos.compras.listar()).filter((i) => i.chave === 'manteiga sem sal');
+    expect(manteiga).toHaveLength(1);
+    expect(manteiga[0].partes).toHaveLength(1);
+    expect(manteiga[0].partes[0].quantidade).toBeCloseTo((116.6667 + 147) * 1, 0);
   });
 
   it('sem pedido para produzir (só na lixeira ou já entregue), avisa', async () => {

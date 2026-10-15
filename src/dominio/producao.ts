@@ -141,3 +141,29 @@ export function ingredientesDoPedido(pedido: Pick<Pedido, 'itens'>, produtos: re
   for (const i of pedido.itens) if (i.modo === 'unidades') unidades[i.produtoId] = (unidades[i.produtoId] ?? 0) + i.quantidade;
   return ingredientesParaComprar(unidades, produtos, receitas, precos);
 }
+
+/** Um produto de UM pedido, com os ingredientes só dele (bloco "Produto: …" da Ordem de Produção). */
+export interface ProdutoDoPedido {
+  produtoId: string;
+  nome: string;
+  unidades: number;
+  /** Pedido antigo por pessoa (REGRA PENDENTE: fica fora da lista de compras). */
+  pessoas: number;
+  ingredientes: ListaDeCompras;
+}
+
+/**
+ * Os produtos de um pedido, cada um com os ingredientes e materiais só dele (15/10/2026: um bloco por produto, sem
+ * misturar). A mesma conta de `ingredientesParaComprar`, produto a produto; o mesmo produto em duas linhas do pedido
+ * soma num bloco só. Na ordem em que aparecem no pedido. A soma dos blocos é exatamente `ingredientesDoPedido`.
+ */
+export function produtosDoPedido(pedido: Pick<Pedido, 'itens'>, produtos: readonly Produto[], receitas: readonly Receita[], precos: TabelaDePrecos): ProdutoDoPedido[] {
+  const ids = [...new Set(pedido.itens.map((i) => i.produtoId))];
+  return ids.map((produtoId) => {
+    const doProduto = pedido.itens.filter((i) => i.produtoId === produtoId);
+    const unidades = doProduto.filter((i) => i.modo === 'unidades').reduce((s, i) => s + i.quantidade, 0);
+    const pessoas = doProduto.filter((i) => i.modo === 'pessoas').reduce((s, i) => s + i.quantidade, 0);
+    const nome = produtos.find((p) => p.id === produtoId)?.nome ?? doProduto[0].nome;
+    return { produtoId, nome, unidades, pessoas, ingredientes: ingredientesParaComprar(unidades > 0 ? { [produtoId]: unidades } : {}, produtos, receitas, precos) };
+  });
+}
