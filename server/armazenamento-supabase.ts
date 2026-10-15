@@ -343,10 +343,13 @@ export function configuracaoDoSupabase(ambiente: NodeJS.ProcessEnv = process.env
   return url && chaveSecreta ? { url, chaveSecreta } : undefined;
 }
 
-/** Lê o `.env` do projeto, se existir (as variáveis que já estão no ambiente continuam valendo). */
-export function lerArquivoDeAmbiente(raiz: string) {
+/**
+ * Lê o `.env` do projeto (ou outro arquivo, como o `.env.supabase` do teste e do script da troca do acesso), se existir.
+ * As variáveis que já estão no ambiente continuam valendo.
+ */
+export function lerArquivoDeAmbiente(raiz: string, arquivo = '.env') {
   try {
-    process.loadEnvFile(join(raiz, '.env'));
+    process.loadEnvFile(join(raiz, arquivo));
   } catch {
     // sem .env: usa só o ambiente
   }

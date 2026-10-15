@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { useSessaoAdm, useSessaoDaEquipe } from '@/autenticacao/sessao';
 import { CartaoDeAcesso } from '@/cliente/area-de-acesso';
 import { Campo } from '@/componentes/campo';
@@ -36,6 +37,11 @@ export function EntrarAdm() {
         {erro && <Alerta>{erro}</Alerta>}
         <Campo rotulo="E-mail" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} />
         <Campo rotulo="Senha" type="password" autoComplete="current-password" value={senha} onChange={(e) => setSenha(e.target.value)} />
+        <div className="text-right">
+          <Button asChild variant="link" size="sm">
+            <Link to="/recuperar-senha">Esqueci Minha Senha</Link>
+          </Button>
+        </div>
         <Button type="submit" size="lg" className="w-full" disabled={entrando}>
           Entrar
         </Button>

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { criarApp } from '../../server/app';
+import { criarAppDeTeste as criarApp } from '../../testes/autenticacao-falsa';
 import { criarArmazenamento } from '../../server/armazenamento';
 import { comPagamento, type NovoPedido } from '@/dominio/pedidos';
 import { MENSAGEM_CONJUNTO_DESCONHECIDO, MENSAGEM_TAMANHO_DO_LOGO, MENSAGEM_TIPO_DO_LOGO, TAMANHO_MAXIMO_DO_LOGO } from '@/dominio/identidade-visual';

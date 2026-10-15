@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { aplicarIdentidadeGuardada, ID_DO_ESTILO_DA_IDENTIDADE } from '@/componentes/identidade-visual';
 import { criarRepositoriosLocais, type Repositorios } from '@/dados/repositorios';
-import { ACESSO_ADM } from '@/dados/semente/acesso-adm';
+import { ACESSO_ADM_DE_TESTE as ACESSO_ADM } from '@/autenticacao/acesso-local';
 import { conjuntoDeCores, derivarCores } from '@/dominio/identidade-visual';
 import { renderizarApp } from '../../testes/renderizar';
 

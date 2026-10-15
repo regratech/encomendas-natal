@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { aplicarIdentidadeGuardada, CHAVE_DA_IDENTIDADE_NO_NAVEGADOR, ID_DO_ESTILO_DA_IDENTIDADE } from '@/componentes/identidade-visual';
 import { criarRepositoriosLocais, type Repositorios } from '@/dados/repositorios';
-import { ACESSO_ADM } from '@/dados/semente/acesso-adm';
+import { ACESSO_ADM_DE_TESTE as ACESSO_ADM } from '@/autenticacao/acesso-local';
 import { CONJUNTOS_DE_CORES, conjuntoDeCores, MENSAGEM_TAMANHO_DO_LOGO, MENSAGEM_TIPO_DO_LOGO, TAMANHO_MAXIMO_DO_LOGO } from '@/dominio/identidade-visual';
 import { renderizarApp } from '../../testes/renderizar';
 

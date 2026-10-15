@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { criarApp } from '../../server/app';
+import { criarAppDeTeste as criarApp } from '../../testes/autenticacao-falsa';
 import { criarArmazenamento } from '../../server/armazenamento';
 import { ENDERECO_VAZIO } from '@/dominio/contas';
 import { criarRepositoriosRemotos, type Buscar } from './remotos';

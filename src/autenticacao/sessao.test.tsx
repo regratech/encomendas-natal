@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 import { ProvedorDeDados } from '@/dados/contexto';
 import { criarRepositoriosLocais } from '@/dados/repositorios';
-import { ACESSO_ADM } from '@/dados/semente';
+import { ACESSO_ADM_DE_TESTE as ACESSO_ADM } from '@/autenticacao/acesso-local';
 import { ProvedorDeSessao, useSessaoAdm, useSessaoCliente } from './sessao';
 
 function Tela() {

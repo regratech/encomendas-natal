@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ACESSO_ADM } from '@/dados/semente/acesso-adm';
+import { ACESSO_ADM_DE_TESTE as ACESSO_ADM } from '@/autenticacao/acesso-local';
 import { criarRepositoriosLocais, type Repositorios } from '@/dados/repositorios';
 import { numeroDoPedido, type NovoPedido, type Pedido } from '@/dominio/pedidos';
 import { relogio } from '@/lib/relogio';

@@ -69,7 +69,7 @@ export function Entrar() {
         />
         <div className="text-right">
           <Button asChild variant="link" size="sm">
-            <Link to="/recuperar-senha">Esqueceu Sua Senha?</Link>
+            <Link to="/recuperar-senha">Esqueci Minha Senha</Link>
           </Button>
         </div>
         <Button type="submit" size="lg" className="w-full" disabled={enviando}>

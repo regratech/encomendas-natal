@@ -36,6 +36,7 @@ import { MeusPedidos } from '@/cliente/meus-pedidos';
 import { PedidoDoCliente } from '@/cliente/pedido-do-cliente';
 import { BarraDaSacola, ProvedorDaSacola, useSacola } from '@/cliente/sacola';
 import { RecuperarSenha } from '@/cliente/recuperar-senha';
+import { CriarSenha } from '@/cliente/criar-senha';
 import { Alerta, Carregando } from '@/componentes/pagina';
 import { Topo } from '@/componentes/topo';
 import { AreaDaCozinha } from '@/cozinha/area-da-cozinha';
@@ -186,6 +187,8 @@ export function RotasDoApp() {
         { path: 'entrar', element: <Entrar /> },
         { path: 'criar-conta', element: <CriarConta /> },
         { path: 'recuperar-senha', element: <RecuperarSenha /> },
+        // o link do e-mail (Esqueci Minha Senha e a troca do acesso): público, como a página de entrar
+        { path: 'criar-senha', element: <CriarSenha /> },
         // público: quem tem o link acompanha o pedido sem conta
         { path: 'acompanhar/:id', element: <Acompanhar /> },
         {

@@ -1,18 +1,21 @@
 /**
- * As sessões do servidor local (rodada de segurança de 14/10/2026). Quem entra recebe um código aleatório (32 bytes do
- * gerador seguro do Node), que vai num cookie HttpOnly e SameSite=Strict: as telas nunca leem o código, e nenhum outro
- * site consegue usá-lo. O servidor guarda só o resumo SHA-256 de cada código (quem ler o arquivo das sessões não
- * consegue entrar com ele), com o tipo da sessão, a conta e quando ela vence.
+ * As sessões do servidor sobre o Supabase Auth (fase B1, 15/10/2026; de 14/10 até aqui eram códigos do próprio
+ * servidor). Quem entra recebe a sessão do Supabase (token de acesso e token de renovação) num cookie HttpOnly e
+ * SameSite=Strict, só para `/api`: as telas nunca leem os tokens, e nenhum outro site consegue usá-los.
+ *
+ * Em todo pedido o token de acesso é conferido (`verificar`); vencido, o servidor renova com o token de renovação e
+ * grava o cookie novo. Além do que o Supabase confere, valem as regras de sempre:
+ *  - cada tipo de sessão dura no máximo o seu tempo desde que a pessoa entrou (`DURACAO_DA_SESSAO`), mesmo renovando;
+ *  - sair, redefinir a senha ou desativar a conta acaba a sessão na hora: o token de acesso já emitido continua
+ *    assinado até vencer (1 hora), então o servidor guarda as sessões encerradas até elas vencerem, e a senha
+ *    redefinida também fica em `app_metadata.valido_desde` (vale mesmo depois de religar o servidor).
  *
  * São três sessões independentes no mesmo navegador, como as telas já eram: a do administrador, a da equipe (entregador
  * ou cozinha) e a do cliente. Cada uma tem o próprio cookie.
- *
- * Com `arquivo`, as sessões ficam gravadas (o servidor pode ser religado sem todos entrarem de novo); sem ele (testes),
- * ficam só na memória. O arquivo fica fora das chaves dos repositórios: entrar ou sair não muda a versão dos dados.
  */
-import { createHash, randomBytes } from 'node:crypto';
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
+import type { Context } from 'hono';
+import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
+import { entrouEm, identidadeDasDeclaracoes, type Declaracoes, type PapelDoUsuario, type ServicoDeAutenticacao, type SessaoDoSupabase } from './autenticacao';
 
 export const TIPOS_DE_SESSAO = ['adm', 'equipe', 'cliente'] as const;
 export type TipoDeSessao = (typeof TIPOS_DE_SESSAO)[number];
@@ -31,81 +34,152 @@ export const COOKIE_DA_SESSAO: Record<TipoDeSessao, string> = {
   cliente: 'encomendas_sessao_cliente',
 };
 
-export interface Sessao {
-  tipo: TipoDeSessao;
-  /** A conta da equipe ou do cliente (o administrador não tem conta). */
-  contaId?: string;
-  /** O perfil da conta da equipe na hora de entrar (se mudar depois, a sessão deixa de valer). */
-  perfil?: string;
-  criadaEm: number;
-  expiraEm: number;
+/** Os papéis que cada sessão aceita (o papel vem de `app_metadata`). */
+export const PAPEIS_DA_SESSAO: Record<TipoDeSessao, readonly PapelDoUsuario[]> = {
+  adm: ['adm'],
+  equipe: ['entregador', 'cozinha'],
+  cliente: ['cliente'],
+};
+
+export function tipoDoPapel(papel: PapelDoUsuario): TipoDeSessao {
+  return papel === 'adm' ? 'adm' : papel === 'cliente' ? 'cliente' : 'equipe';
 }
 
-const resumo = (codigo: string) => createHash('sha256').update(codigo).digest('hex');
+/** A sessão conferida: as declarações do token e quem é. */
+export interface SessaoConferida {
+  declaracoes: Declaracoes;
+  usuarioId: string;
+  papel: PapelDoUsuario;
+  contaId?: string;
+}
 
-export function criarSessoes(opcoes: { arquivo?: string; agora?: () => number } = {}) {
+const codificar = (s: SessaoDoSupabase) => Buffer.from(JSON.stringify([s.tokenDeAcesso, s.tokenDeRenovacao]), 'utf8').toString('base64url');
+function decodificar(valor: string | undefined): SessaoDoSupabase | undefined {
+  if (!valor || valor.length > 6000) return undefined;
+  try {
+    const lido: unknown = JSON.parse(Buffer.from(valor, 'base64url').toString('utf8'));
+    if (Array.isArray(lido) && typeof lido[0] === 'string' && typeof lido[1] === 'string') return { tokenDeAcesso: lido[0], tokenDeRenovacao: lido[1] };
+  } catch {
+    // cookie estragado ou inventado
+  }
+  return undefined;
+}
+
+/** Por quanto tempo uma sessão encerrada fica na lista: mais que a validade do token de acesso (1 hora). */
+const GUARDAR_ENCERRADA = 2 * 60 * 60 * 1000;
+
+export function criarSessoes(autenticacao: ServicoDeAutenticacao, opcoes: { agora?: () => number } = {}) {
   const agora = opcoes.agora ?? Date.now;
-  const sessoes = new Map<string, Sessao>();
-  if (opcoes.arquivo) {
-    try {
-      const guardadas = JSON.parse(readFileSync(opcoes.arquivo, 'utf8')) as Record<string, Sessao>;
-      for (const [chave, s] of Object.entries(guardadas)) if (s && s.expiraEm > agora()) sessoes.set(chave, s);
-    } catch {
-      // sem arquivo ainda (ou estragado): todos entram de novo
-    }
-  }
+  /** Sessões encerradas (sair, senha redefinida, conta desativada) → até quando ficam na lista (ms). */
+  const encerradas = new Map<string, number>();
+  /** Usuário → sessões vistas (para encerrar todas de uma vez) e desde quando as sessões valem (segundos). */
+  const vistas = new Map<string, Set<string>>();
+  const validoDesde = new Map<string, number>();
 
-  function gravar() {
-    if (!opcoes.arquivo) return;
-    try {
-      mkdirSync(dirname(opcoes.arquivo), { recursive: true });
-      const temporario = `${opcoes.arquivo}.${process.pid}.tmp`;
-      writeFileSync(temporario, JSON.stringify(Object.fromEntries(sessoes)), 'utf8');
-      renameSync(temporario, opcoes.arquivo);
-    } catch (erro) {
-      // a sessão continua valendo na memória; só não sobrevive a religar o servidor
-      console.error('Não foi possível gravar as sessões.', erro);
-    }
-  }
-
-  function limparVencidas() {
+  function limpar() {
     const t = agora();
-    for (const [chave, s] of sessoes) if (s.expiraEm <= t) sessoes.delete(chave);
+    for (const [id, ate] of encerradas) if (ate <= t) encerradas.delete(id);
+  }
+
+  function gravarCookie(c: Context, tipo: TipoDeSessao, sessao: SessaoDoSupabase, restante: number) {
+    setCookie(c, COOKIE_DA_SESSAO[tipo], codificar(sessao), {
+      httpOnly: true,
+      sameSite: 'Strict',
+      path: '/api',
+      secure: new URL(c.req.url).protocol === 'https:',
+      maxAge: Math.max(1, Math.ceil(restante / 1000)),
+    });
+  }
+
+  function apagarCookie(c: Context, tipo: TipoDeSessao) {
+    if (getCookie(c, COOKIE_DA_SESSAO[tipo]) !== undefined) deleteCookie(c, COOKIE_DA_SESSAO[tipo], { path: '/api' });
+  }
+
+  /** A sessão vale para este tipo agora? (papel certo, dentro do tempo, não encerrada) */
+  function conferir(tipo: TipoDeSessao, d: Declaracoes): SessaoConferida | undefined {
+    const id = identidadeDasDeclaracoes(d);
+    if (!id.papel || !PAPEIS_DA_SESSAO[tipo].includes(id.papel)) return undefined;
+    const entrou = entrouEm(d);
+    if (agora() - entrou * 1000 > DURACAO_DA_SESSAO[tipo]) return undefined;
+    if (d.session_id && encerradas.has(d.session_id)) return undefined;
+    if (entrou < Math.max(id.validoDesde ?? 0, validoDesde.get(id.usuarioId) ?? 0)) return undefined;
+    if (d.session_id) {
+      const doUsuario = vistas.get(id.usuarioId) ?? new Set<string>();
+      doUsuario.add(d.session_id);
+      vistas.set(id.usuarioId, doUsuario);
+    }
+    return { declaracoes: d, usuarioId: id.usuarioId, papel: id.papel, ...(id.contaId && { contaId: id.contaId }) };
+  }
+
+  const restante = (tipo: TipoDeSessao, d: Declaracoes) => DURACAO_DA_SESSAO[tipo] - (agora() - entrouEm(d) * 1000);
+
+  /** Sair: o token de renovação deixa de valer no Supabase e o de acesso, aqui. */
+  async function fechar(c: Context, tipo: TipoDeSessao) {
+    const sessao = decodificar(getCookie(c, COOKIE_DA_SESSAO[tipo]));
+    apagarCookie(c, tipo);
+    if (!sessao) return;
+    const d = await autenticacao.verificar(sessao.tokenDeAcesso);
+    if (d?.session_id) encerradas.set(d.session_id, agora() + GUARDAR_ENCERRADA);
+    await autenticacao.sair(sessao.tokenDeAcesso).catch(() => undefined);
   }
 
   return {
-    /** Abre uma sessão e devolve o código (só quem entrou recebe; o servidor guarda o resumo). */
-    criar(tipo: TipoDeSessao, dados: { contaId?: string; perfil?: string } = {}): { codigo: string; sessao: Sessao } {
-      limparVencidas();
-      const codigo = randomBytes(32).toString('base64url');
-      const criadaEm = agora();
-      const sessao: Sessao = { tipo, ...(dados.contaId && { contaId: dados.contaId }), ...(dados.perfil && { perfil: dados.perfil }), criadaEm, expiraEm: criadaEm + DURACAO_DA_SESSAO[tipo] };
-      sessoes.set(resumo(codigo), sessao);
-      gravar();
-      return { codigo, sessao };
-    },
-    /** A sessão deste código, se existe, é do tipo pedido e não venceu. */
-    ler(tipo: TipoDeSessao, codigo: string | undefined): Sessao | undefined {
-      if (!codigo || codigo.length > 200) return undefined;
-      const chave = resumo(codigo);
-      const s = sessoes.get(chave);
-      if (!s || s.tipo !== tipo) return undefined;
-      if (s.expiraEm <= agora()) {
-        sessoes.delete(chave);
-        gravar();
+    /**
+     * Abre a sessão deste tipo com a sessão do Supabase que acabou de começar. Devolve a sessão conferida, ou
+     * `undefined` quando o papel não é deste tipo (a sessão do Supabase é encerrada e nenhum cookie é gravado).
+     */
+    async abrir(c: Context, tipo: TipoDeSessao, sessao: SessaoDoSupabase): Promise<SessaoConferida | undefined> {
+      const d = await autenticacao.verificar(sessao.tokenDeAcesso);
+      const conferida = d ? conferir(tipo, d) : undefined;
+      if (!d || !conferida) {
+        await autenticacao.sair(sessao.tokenDeAcesso).catch(() => undefined);
         return undefined;
       }
-      return s;
+      await fechar(c, tipo); // a sessão anterior deste navegador acaba
+      gravarCookie(c, tipo, sessao, restante(tipo, d));
+      return conferida;
     },
-    /** Sair: o código deixa de valer na hora. */
-    encerrar(codigo: string | undefined) {
-      if (codigo && sessoes.delete(resumo(codigo))) gravar();
+
+    /** Uma sessão do Supabase que não vai virar cookie (o papel não serve, a conta está desativada). */
+    async descartar(sessao: SessaoDoSupabase) {
+      await autenticacao.sair(sessao.tokenDeAcesso).catch(() => undefined);
     },
-    /** Encerra todas as sessões de uma conta (senha redefinida pelo administrador). */
-    encerrarDaConta(contaId: string) {
-      let mudou = false;
-      for (const [chave, s] of sessoes) if (s.contaId === contaId && sessoes.delete(chave)) mudou = true;
-      if (mudou) gravar();
+
+    /**
+     * A sessão deste tipo neste navegador. `undefined`: não há cookie; `'perdida'`: havia, mas não vale mais (vencida,
+     * encerrada, inventada) — o cookie é apagado.
+     */
+    async ler(c: Context, tipo: TipoDeSessao): Promise<SessaoConferida | 'perdida' | undefined> {
+      const valor = getCookie(c, COOKIE_DA_SESSAO[tipo]);
+      if (valor === undefined) return undefined;
+      limpar();
+      const sessao = decodificar(valor);
+      let d = sessao ? await autenticacao.verificar(sessao.tokenDeAcesso) : null;
+      let conferida = d ? conferir(tipo, d) : undefined;
+      if (sessao && !d) {
+        // o token de acesso venceu: renova (o Supabase recusa se a pessoa saiu ou foi bloqueada)
+        try {
+          const nova = await autenticacao.renovar(sessao.tokenDeRenovacao);
+          d = await autenticacao.verificar(nova.tokenDeAcesso);
+          conferida = d ? conferir(tipo, d) : undefined;
+          if (d && conferida) gravarCookie(c, tipo, nova, restante(tipo, d));
+        } catch {
+          conferida = undefined;
+        }
+      }
+      if (!conferida) {
+        apagarCookie(c, tipo);
+        return 'perdida';
+      }
+      return conferida;
+    },
+
+    fechar,
+
+    /** Encerra todas as sessões que este servidor viu do usuário (senha redefinida ou conta desativada). */
+    encerrarDoUsuario(usuarioId: string, desde = Math.floor(agora() / 1000)) {
+      validoDesde.set(usuarioId, desde);
+      for (const id of vistas.get(usuarioId) ?? []) encerradas.set(id, agora() + GUARDAR_ENCERRADA);
     },
   };
 }

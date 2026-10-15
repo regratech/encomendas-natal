@@ -1,4 +1,4 @@
-import type { Acesso, EstadoDaSessao } from '@/autenticacao/acesso';
+import type { Acesso, EstadoDaSessao, PapelDaConta } from '@/autenticacao/acesso';
 import type { ContaDaEquipe } from '@/dominio/usuarios';
 import { ErroDeAcesso, ErroForaDeVenda, type Conta, type Repositorios } from './repositorios';
 
@@ -118,6 +118,14 @@ export function criarAcessoRemoto(base = '/api', buscar: Buscar = buscarPadrao):
     entrarEquipe: async (login, senha) => (await sessao('/equipe', { login, senha })).equipe as ContaDaEquipe,
     entrarCliente: async (email, senha) => (await sessao('/cliente', { email, senha })).cliente as Conta,
     criarConta: async (dados) => (await sessao('/cliente/nova', dados)).cliente as Conta,
+    esqueciASenha: async (email) => {
+      await sessao('/esqueci', { email });
+    },
+    criarSenha: async (dados) => {
+      const corpo = await sessao('/criar-senha', dados);
+      const papel = typeof corpo.papel === 'string' ? (corpo.papel as PapelDaConta) : null;
+      return { papel, ...(typeof corpo.erro === 'string' && { aviso: corpo.erro }) };
+    },
     sair: async (tipo) => {
       await sessao('/sair', { tipo });
     },

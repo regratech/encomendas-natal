@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { criarApp } from '../../server/app';
+import { criarAppDeTeste as criarApp } from '../../testes/autenticacao-falsa';
 import { criarArmazenamento } from '../../server/armazenamento';
 import { NOTIFICACOES_POR_EMAIL_LIGADAS, type EnviadorDeEmail } from '@/dominio/notificacoes';
 import { comPagamento } from '@/dominio/pedidos';

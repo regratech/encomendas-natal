@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { criarRepositoriosLocais } from '@/dados/repositorios';
 import { RECEITAS } from '@/dados/semente';
-import { ACESSO_ADM } from '@/dados/semente/acesso-adm';
+import { ACESSO_ADM_DE_TESTE as ACESSO_ADM } from '@/autenticacao/acesso-local';
 import { calcularReceita } from '@/dominio/custos';
 import { arredondar, formatarReais } from '@/dominio/dinheiro';
 import { renderizarApp } from '../../testes/renderizar';

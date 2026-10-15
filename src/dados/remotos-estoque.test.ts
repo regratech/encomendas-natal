@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { criarApp } from '../../server/app';
+import { criarAppDeTeste as criarApp } from '../../testes/autenticacao-falsa';
 import { criarArmazenamento } from '../../server/armazenamento';
 import { ORIGEM_ESTOQUE, ORIGEM_MANUAL } from '@/dominio/compras';
 import { calcularFicha } from '@/dominio/fichas';

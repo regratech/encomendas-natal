@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { criarApp } from '../../server/app';
+import { criarAppDeTeste as criarApp } from '../../testes/autenticacao-falsa';
 import { criarArmazenamento } from '../../server/armazenamento';
 import { atribuicaoLida, MENSAGEM_ENTREGA_DE_OUTRO, rotuloDaAtribuicao } from '@/dominio/atribuicao';
 import { MENSAGEM_CONTA_DESATIVADA, MENSAGEM_LOGIN_OU_SENHA, MENSAGEM_SEM_ACESSO_AS_ENTREGAS, type PerfilDaEquipe } from '@/dominio/usuarios';
@@ -68,14 +68,14 @@ describe('equipe (pela API do servidor)', () => {
     expect(await repos.usuarios.listar()).toHaveLength(1);
   });
 
-  it('entra com o login (sem olhar maiúsculas) e a senha; senha errada não entra; nome de usuário também serve', async () => {
+  it('entra com o login (sem olhar maiúsculas) e a senha; senha errada não entra; o login é o e-mail (o servidor recusa nome de usuário desde a fase B1)', async () => {
     const { repos } = servidor();
     const joao = await membro(repos, 'João Entregador');
     expect(await repos.usuarios.entrar('JOÃO@equipe.com', 'entrega1')).toEqual(joao);
     await expect(repos.usuarios.entrar('joão@equipe.com', 'errada')).rejects.toThrow(MENSAGEM_LOGIN_OU_SENHA);
     await expect(repos.usuarios.entrar('ninguem', 'entrega1')).rejects.toThrow(MENSAGEM_LOGIN_OU_SENHA);
-    const cozinha = await repos.usuarios.salvar({ nome: 'Rita', contato: '(11) 91234-5678', login: 'rita.cozinha', perfil: 'cozinha', senha: 'cozinha1' });
-    expect((await repos.usuarios.entrar('Rita.Cozinha', 'cozinha1')).id).toBe(cozinha.id);
+    const cozinha = await repos.usuarios.salvar({ nome: 'Rita', contato: '(11) 91234-5678', login: 'rita.cozinha@equipe.com', perfil: 'cozinha', senha: 'cozinha1' });
+    expect((await repos.usuarios.entrar('Rita.Cozinha@Equipe.com', 'cozinha1')).id).toBe(cozinha.id);
   });
 
   it('editar sem senha mantém a senha; com senha, redefine; conta desativada não entra e reativada volta a entrar', async () => {
@@ -334,11 +334,11 @@ describe('cadastro dos entregadores (pela API do servidor)', () => {
     await repos.pedidos.atribuirEntrega(pedido.id, { modalidade: 'entregador', entregadorId: paulo.id, tipoDeVeiculo: 'moto' });
 
     // a senha é obrigatória na primeira vez
-    await expect(repos.entregadores.salvar({ ...paulo, login: 'paulo' })).rejects.toThrow('Use pelo Menos 6 Caracteres.');
-    const comAcesso = await repos.entregadores.salvar({ ...paulo, login: 'Paulo', senha: 'moto123' });
-    expect(comAcesso).toMatchObject({ id: paulo.id, login: 'paulo', contaId: expect.any(String) });
+    await expect(repos.entregadores.salvar({ ...paulo, login: 'paulo@equipe.com' })).rejects.toThrow('Use pelo Menos 6 Caracteres.');
+    const comAcesso = await repos.entregadores.salvar({ ...paulo, login: 'Paulo@Equipe.com', senha: 'moto123' });
+    expect(comAcesso).toMatchObject({ id: paulo.id, login: 'paulo@equipe.com', contaId: expect.any(String) });
     expect(await repos.usuarios.listar()).toHaveLength(contasAntes + 1);
-    const contaDoPaulo = await repos.usuarios.entrar('paulo', 'moto123');
+    const contaDoPaulo = await repos.usuarios.entrar('paulo@equipe.com', 'moto123');
     expect(contaDoPaulo).toMatchObject({ id: comAcesso.contaId, nome: 'Paulo Moto', contato: '(11) 95555-4444', perfil: 'entregador', ativo: true });
     expect((await repos.entregador.painel(contaDoPaulo.id)).entregas.map((e) => e.id)).toEqual([pedido.id]);
     await repos.entregador.marcarComoEntregue(contaDoPaulo.id, pedido.id);
@@ -346,16 +346,16 @@ describe('cadastro dos entregadores (pela API do servidor)', () => {
     // editar muda a mesma conta (nome, telefone principal); senha em branco continua a mesma
     await repos.entregadores.salvar({ ...comAcesso, nome: 'Paulo da Moto', telefones: ['(11) 94444-3333'] });
     expect(await repos.usuarios.listar()).toHaveLength(contasAntes + 1);
-    expect(await repos.usuarios.entrar('paulo', 'moto123')).toMatchObject({ nome: 'Paulo da Moto', contato: '(11) 94444-3333' });
+    expect(await repos.usuarios.entrar('paulo@equipe.com', 'moto123')).toMatchObject({ nome: 'Paulo da Moto', contato: '(11) 94444-3333' });
     // tirar o login de quem tem acesso não vale: desativa-se
     await expect(repos.entregadores.salvar({ ...comAcesso, login: '' })).rejects.toBeInstanceOf(ErroDeAcesso);
 
     // desativar o cadastro desativa o acesso; reativar devolve
     await repos.entregadores.salvar({ ...comAcesso, ativo: false });
-    await expect(repos.usuarios.entrar('paulo', 'moto123')).rejects.toThrow(MENSAGEM_CONTA_DESATIVADA);
+    await expect(repos.usuarios.entrar('paulo@equipe.com', 'moto123')).rejects.toThrow(MENSAGEM_CONTA_DESATIVADA);
     await expect(repos.pedidos.atribuirEntrega(pedido.id, { modalidade: 'entregador', entregadorId: paulo.id, tipoDeVeiculo: 'moto' })).rejects.toThrow('Escolha um Entregador Ativo.');
     await repos.entregadores.salvar({ ...comAcesso, ativo: true });
-    await repos.usuarios.entrar('paulo', 'moto123');
+    await repos.usuarios.entrar('paulo@equipe.com', 'moto123');
     expect(JSON.parse(armazenamento.getItem('encomendas:entregadores')!)).toEqual(expect.arrayContaining([expect.objectContaining({ id: paulo.id, contaId: comAcesso.contaId })]));
   });
 
