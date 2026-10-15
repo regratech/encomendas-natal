@@ -1,47 +1,9 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { ACESSO_ADM_DE_TESTE as ACESSO_ADM } from '@/autenticacao/acesso-local';
 import { criarRepositoriosLocais } from '@/dados/repositorios';
 import { origemDoEvento } from '@/dominio/compras';
 import { abrirNoAdm } from '../../testes/estoque';
 import { renderizarApp } from '../../testes/renderizar';
-import { AVISO_DOS_PRECOS } from './insumos';
-
-const avisoNaTela = () => screen.queryByRole('complementary', { name: 'Aviso dos Preços' });
-
-describe('o aviso dos preços logo depois de entrar (pedido de 16/10/2026)', () => {
-  it('aparece pequeno depois de entrar, sai no OK, não volta ao recarregar e volta na próxima entrada', async () => {
-    const repos = criarRepositoriosLocais(localStorage);
-    const { u, unmount } = await abrirNoAdm('/adm/pedidos', repos);
-    const aviso = await screen.findByRole('complementary', { name: 'Aviso dos Preços' });
-    expect(aviso).toHaveTextContent(AVISO_DOS_PRECOS);
-    // não bloqueia: a página continua usável atrás dele
-    expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
-    await u.click(within(aviso).getByRole('button', { name: 'OK' }));
-    expect(avisoNaTela()).toBeNull();
-
-    // recarregar a página (a sessão continua): o aviso não volta
-    unmount();
-    renderizarApp('/adm/pedidos', { repositorios: repos });
-    expect(await screen.findByRole('button', { name: 'Sair' })).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument());
-    expect(avisoNaTela()).toBeNull();
-
-    // sair e entrar de novo: aparece outra vez
-    await u.click(screen.getByRole('button', { name: 'Sair' }));
-    await u.type(await screen.findByLabelText('E-mail'), ACESSO_ADM.email);
-    await u.type(screen.getByLabelText('Senha'), ACESSO_ADM.senha);
-    await u.click(screen.getByRole('button', { name: 'Entrar' }));
-    expect(await screen.findByRole('complementary', { name: 'Aviso dos Preços' })).toBeInTheDocument();
-  });
-
-  it('entrando direto na página Insumos, o aviso de lá já basta: o cartão do canto não aparece', async () => {
-    await abrirNoAdm('/adm/insumos', criarRepositoriosLocais(localStorage));
-    expect(await screen.findByRole('note', { name: 'Aviso dos Preços' })).toBeInTheDocument();
-    expect(avisoNaTela()).toBeNull();
-    expect(sessionStorage.length).toBe(0);
-  });
-});
 
 describe('Planejar Evento (pedido de 16/10/2026)', () => {
   it('convidados e produtos → unidades pelo consumo por pessoa, insumos somados, o que comprar; gera a lista com a origem do evento e guarda o plano', async () => {

@@ -1,6 +1,5 @@
 import { ClipboardList, LogOut } from 'lucide-react';
 import { Link, Navigate, Outlet, useLocation, useRoutes } from 'react-router-dom';
-import { AvisoDosPrecosNaEntrada } from '@/adm/aviso-dos-precos-na-entrada';
 import { Comanda } from '@/adm/comanda';
 import { PlanejarEvento } from '@/adm/planejar-evento';
 import { ListaDeCompras } from '@/adm/compras';
@@ -135,8 +134,6 @@ function LayoutAdm() {
         </div>
       </div>
       {logado && <PainelDoMenu aberto={menu.painelAberto} aoMudar={menu.setPainelAberto} />}
-      {/* só quem vê os preços dos insumos (o administrador), uma vez depois de entrar */}
-      {logado && podeAcessar(perfil, 'insumos') && <AvisoDosPrecosNaEntrada />}
     </ProvedorDaGuardaDeSaida>
   );
 }

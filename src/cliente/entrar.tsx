@@ -1,7 +1,6 @@
 import { Eye, EyeOff } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { marcarAvisoDosPrecos } from '@/adm/aviso-dos-precos-na-entrada';
 import { useSessao } from '@/autenticacao/sessao';
 import { Campo } from '@/componentes/campo';
 import { AvisoDoGoogle, EntrarComGoogle } from '@/componentes/entrar-com-google';
@@ -44,9 +43,7 @@ export function Entrar() {
     if (novos.email || novos.senha) return;
     setEnviando(true);
     try {
-      const { papel, destino } = await entrar(email, senha, voltar);
-      // o aviso dos preços aparece uma vez, logo depois de o administrador entrar (sai no OK)
-      if (papel === 'adm') marcarAvisoDosPrecos();
+      const { destino } = await entrar(email, senha, voltar);
       navegar(destino, { replace: true, ...(semAnterior(local) && { state: { semAnterior: true } }) });
     } catch (erro) {
       setSemConta(erro instanceof ErroSemConta);
