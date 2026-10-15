@@ -432,8 +432,8 @@ export const CHAVE_DO_LOGO_DO_BUFFET = 'encomendas:logo-do-buffet';
 export type NovaReceita = Pick<Receita, 'titulo' | 'categoria' | 'descricao' | 'rendimento'> & { componentes: NonNullable<Receita['componentes']> };
 
 /**
- * Os planos de evento. Nos dados em tabelas (fase B2), uma chave que não está em `COLECOES` (`server/tabelas.ts`) fica
- * inteira em `configuracoes`, sem migração; passar para uma tabela própria pede uma migração no Supabase.
+ * Os planos de evento. Nos dados em tabelas (fase B2), a chave está em `COLECOES` (`server/tabelas.ts`): um plano por
+ * linha na tabela `planos_de_evento` (migração `20261015170000_planos-de-evento-e-responsaveis-das-etapas.sql`).
  */
 export const CHAVE_DOS_PLANOS_DE_EVENTO = 'encomendas:planos-de-evento';
 

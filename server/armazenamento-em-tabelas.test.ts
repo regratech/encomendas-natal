@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { criarRepositoriosLocais } from '@/dados/repositorios';
 import type { NovoPedido } from '@/dominio/pedidos';
@@ -109,6 +111,25 @@ describe('listas em linhas', () => {
     const tabelas = Object.values(COLECOES).map((c) => c.tabela);
     expect(new Set(tabelas).size).toBe(tabelas.length);
     expect(tabelas).not.toContain('colecao_de_teste');
+  });
+
+  it('as chaves novas da rodada 5 (planos de evento e responsáveis das etapas) são listas de registros com tabela própria', () => {
+    expect(COLECOES['encomendas:planos-de-evento']).toEqual({ tabela: 'planos_de_evento', campoDoId: 'id' });
+    expect(COLECOES['encomendas:responsaveis-das-etapas']).toEqual({ tabela: 'responsaveis_das_etapas', campoDoId: 'id' });
+    // a configuração do frete é um objeto só: fica em `configuracoes`
+    expect(COLECOES['encomendas:frete']).toBeUndefined();
+  });
+
+  it('toda tabela de COLECOES está na lista das permitidas da `gravar_chave` mais nova (senão o banco recusa a gravação)', () => {
+    const pasta = join(process.cwd(), 'supabase', 'migrations');
+    const comAFuncao = readdirSync(pasta)
+      .filter((n) => n.endsWith('.sql'))
+      .sort()
+      .map((n) => readFileSync(join(pasta, n), 'utf8'))
+      .filter((sql) => sql.includes('function public.gravar_chave'));
+    const lista = /c_tabelas constant text\[\] := array\[([^\]]*)\]/.exec(comAFuncao[comAFuncao.length - 1])?.[1] ?? '';
+    const permitidas = [...lista.matchAll(/'([a-z_]+)'/g)].map((m) => m[1]);
+    for (const { tabela } of Object.values(COLECOES)) expect(permitidas, tabela).toContain(tabela);
   });
 });
 

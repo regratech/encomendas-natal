@@ -5,7 +5,7 @@
  */
 import { CHAVES_DA_COZINHA } from '@/dados/repositorios-cozinha';
 import { CHAVE_DA_EQUIPE, CHAVE_DOS_ENTREGADORES } from '@/dados/repositorios-entregas';
-import { CHAVE_DAS_NOTIFICACOES, CHAVE_DOS_CONJUNTOS_PROPRIOS, CHAVE_DOS_PRODUTOS } from '@/dados/repositorios';
+import { CHAVE_DAS_NOTIFICACOES, CHAVE_DOS_CONJUNTOS_PROPRIOS, CHAVE_DOS_PLANOS_DE_EVENTO, CHAVE_DOS_PRODUTOS } from '@/dados/repositorios';
 
 export interface DefinicaoDaColecao {
   tabela: string;
@@ -33,6 +33,11 @@ export const COLECOES: Readonly<Record<string, DefinicaoDaColecao>> = {
   [CHAVE_DOS_ENTREGADORES]: { tabela: 'entregadores', campoDoId: 'id' },
   [CHAVE_DAS_NOTIFICACOES]: { tabela: 'notificacoes', campoDoId: 'id' },
   [CHAVE_DOS_CONJUNTOS_PROPRIOS]: { tabela: 'conjuntos_de_cores', campoDoId: 'id' },
+  // rodada 5 (migração `20261015170000_planos-de-evento-e-responsaveis-das-etapas.sql`): precisa estar aplicada antes
+  // de o servidor gravar estas chaves, senão a `gravar_chave` recusa a tabela
+  [CHAVE_DOS_PLANOS_DE_EVENTO]: { tabela: 'planos_de_evento', campoDoId: 'id' },
+  // o id de cada registro é "pedido|produto|bloco" (um responsável por etapa)
+  [CHAVES_DA_COZINHA.responsaveis]: { tabela: 'responsaveis_das_etapas', campoDoId: 'id' },
 };
 
 /** O contador dos números dos pedidos (tabela `contadores`). */
