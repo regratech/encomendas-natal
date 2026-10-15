@@ -3,7 +3,7 @@
  * de verdade) e os devolve nos pedidos seguintes. Cada chamada de `navegador(app)` é um aparelho diferente.
  */
 import type { Buscar } from '@/dados/remotos';
-import { ACESSO_ADM } from '@/dados/semente/acesso-adm';
+import { ACESSO_ADM_DE_TESTE as ACESSO_ADM } from '@/autenticacao/acesso-local';
 
 interface AppDeTeste {
   request(endereco: string, opcoes?: RequestInit): Response | Promise<Response>;

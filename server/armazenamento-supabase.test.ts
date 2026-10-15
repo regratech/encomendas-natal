@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { criarApp } from './app';
+import { criarAppDeTeste as criarApp } from '../testes/autenticacao-falsa';
 import {
   abrirArmazenamentoSupabase,
   arquivoDoValor,

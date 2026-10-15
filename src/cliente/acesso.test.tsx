@@ -82,3 +82,28 @@ describe('acesso do cliente', () => {
     expect(screen.queryByText(/Disponível em breve/)).toBeNull();
   });
 });
+
+describe('Criar Senha (o link do e-mail)', () => {
+  it('sem o código do link, manda pedir outro em Esqueci Minha Senha', async () => {
+    renderizarApp('/criar-senha');
+    expect(await screen.findByText('Este Link Está Incompleto. Peça um Novo em Esqueci Minha Senha.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Esqueci Minha Senha' })).toHaveAttribute('href', '/recuperar-senha');
+  });
+
+  it('confere o tamanho e a repetição da senha antes de mandar', async () => {
+    const u = userEvent.setup();
+    renderizarApp('/criar-senha?token_hash=abc&type=recovery');
+    await u.type(await screen.findByLabelText('Senha Nova'), '123');
+    await u.click(screen.getByRole('button', { name: 'Criar Senha e Entrar' }));
+    expect(await screen.findByText('Use pelo Menos 6 Caracteres.')).toBeInTheDocument();
+    await u.type(screen.getByLabelText('Senha Nova'), '456');
+    await u.type(screen.getByLabelText('Repita a Senha'), 'outra1');
+    await u.click(screen.getByRole('button', { name: 'Criar Senha e Entrar' }));
+    expect(await screen.findByText('As Senhas Não São Iguais.')).toBeInTheDocument();
+  });
+
+  it('Entrar tem o link Esqueci Minha Senha', () => {
+    renderizarApp('/entrar');
+    expect(screen.getByRole('link', { name: 'Esqueci Minha Senha' })).toHaveAttribute('href', '/recuperar-senha');
+  });
+});

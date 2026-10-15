@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { criarRepositoriosLocais, type Repositorios } from '@/dados/repositorios';
-import { ACESSO_ADM } from '@/dados/semente/acesso-adm';
+import { ACESSO_ADM_DE_TESTE as ACESSO_ADM } from '@/autenticacao/acesso-local';
 import { abastecer, ETAPA, FATOR_DA_BASE, INSUMOS_DA_BASE, LIMAO, pedidoDeLimao, RECEITA_DO_LIMAO, saldoEmGramas } from '../../testes/cozinha';
 import { abrirNoAdm } from '../../testes/estoque';
 import { renderizarApp } from '../../testes/renderizar';

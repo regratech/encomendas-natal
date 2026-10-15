@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { criarRepositoriosLocais } from '@/dados/repositorios';
-import { ACESSO_ADM } from '@/dados/semente/acesso-adm';
+import { ACESSO_ADM_DE_TESTE as ACESSO_ADM } from '@/autenticacao/acesso-local';
 import { disponibilidadeDe, PREFIXO_DAS_MIDIAS, TAMANHO_MAXIMO_DO_VIDEO } from '@/dominio/produtos';
 import { renderizarApp } from '../../testes/renderizar';
 

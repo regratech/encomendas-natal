@@ -17,6 +17,12 @@ export interface EstadoDaSessao {
 
 export type TipoDeSessao = 'adm' | 'equipe' | 'cliente';
 
+/** Os papéis das contas de acesso (o mesmo `app_metadata.papel` do servidor). */
+export type PapelDaConta = 'adm' | 'entregador' | 'cozinha' | 'cliente';
+
+/** O tipo do link do e-mail: `recovery` (Esqueci Minha Senha e a troca) ou `invite` (convite). */
+export type TipoDoLink = 'recovery' | 'invite';
+
 export interface NovaContaDoCliente {
   nome: string;
   sobrenome: string;
@@ -36,6 +42,13 @@ export interface Acesso {
   entrarCliente(email: string, senha: string): Promise<Conta>;
   /** Cria a conta do cliente e já entra. */
   criarConta(dados: NovaContaDoCliente): Promise<Conta>;
+  /** Esqueci Minha Senha: pede o e-mail com o link para criar a senha (a resposta não diz se o e-mail tem conta). */
+  esqueciASenha(email: string): Promise<void>;
+  /**
+   * A página Criar Senha: o link do e-mail (`tokenHash`) e a senha nova. Devolve o papel de quem entrou (para levar à
+   * área certa) e, quando a senha foi criada mas a pessoa não pode entrar agora, o aviso.
+   */
+  criarSenha(dados: { tokenHash: string; tipo: TipoDoLink; senha: string }): Promise<{ papel: PapelDaConta | null; aviso?: string }>;
   sair(tipo: TipoDeSessao): Promise<void>;
 }
 

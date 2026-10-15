@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { aoPerderASessao, criarAcessoRemoto, criarRepositoriosRemotos, ErroDeSessao } from '@/dados/remotos';
-import { ACESSO_ADM } from '@/dados/semente/acesso-adm';
+import { ACESSO_ADM_DE_TESTE as ACESSO_ADM } from '@/autenticacao/acesso-local';
 import type { Conta } from '@/dados/repositorios';
 import type { PainelDoEntregador } from '@/dominio/atribuicao';
 import { MENSAGEM_ENTREGA_DE_OUTRO } from '@/dominio/atribuicao';
@@ -13,9 +13,10 @@ import type { Produto } from '@/dominio/produtos';
 import { precoDaVitrine } from '@/dominio/vitrine';
 import { COMPROVANTE_DE_TESTE } from '../testes/comprovante';
 import { navegador, resultado } from '../testes/navegador';
-import { criarApp, MENSAGEM_ENTRE_DE_NOVO, MENSAGEM_SEM_PERMISSAO } from './app';
+import { MENSAGEM_ENTRE_DE_NOVO, MENSAGEM_SEM_PERMISSAO } from './app';
+import { criarAppDeTeste as criarApp } from '../testes/autenticacao-falsa';
 import { criarArmazenamento } from './armazenamento';
-import { criarSessoes, DURACAO_DA_SESSAO } from './sessoes';
+import { DURACAO_DA_SESSAO } from './sessoes';
 
 type Navegador = ReturnType<typeof navegador>;
 
@@ -44,7 +45,7 @@ async function status(resposta: Promise<Response>) {
 async function cenario() {
   let agora = Date.parse('2026-10-14T10:00:00.000Z');
   const relogio = { avancar: (ms: number) => (agora += ms) };
-  const app = criarApp(criarArmazenamento(), { sessoes: criarSessoes({ agora: () => agora }) });
+  const app = criarApp(criarArmazenamento(), { agora: () => agora });
   const adm = navegador(app);
   expect((await adm.entrarComoAdm()).status).toBe(200);
   const repos = criarRepositoriosRemotos('/api', adm.buscar);
@@ -65,9 +66,9 @@ async function cenario() {
     expect((await n.entrarDaEquipe(`e${i}@equipe.com`, `entrega${i}`)).status).toBe(200);
     aparelhos.push(n);
   }
-  await repos.usuarios.salvar({ nome: 'Rita Cozinha', contato: '(11) 92222-3333', login: 'rita', perfil: 'cozinha', senha: 'cozinha1' });
+  await repos.usuarios.salvar({ nome: 'Rita Cozinha', contato: '(11) 92222-3333', login: 'rita@equipe.com', perfil: 'cozinha', senha: 'cozinha1' });
   const cozinha = navegador(app);
-  expect((await cozinha.entrarDaEquipe('rita', 'cozinha1')).status).toBe(200);
+  expect((await cozinha.entrarDaEquipe('rita@equipe.com', 'cozinha1')).status).toBe(200);
 
   // cada entregador com um pedido Em Transporte (os pedidos são da Ana e do Bruno, alternados)
   const pedidos: Pedido[] = [];
@@ -83,7 +84,7 @@ async function cenario() {
 }
 
 describe('sessões do servidor', () => {
-  it('o cookie é HttpOnly, SameSite=Strict e só vale para /api; o servidor guarda só o resumo do código', async () => {
+  it('o cookie é HttpOnly, SameSite=Strict e só vale para /api', async () => {
     const app = criarApp(criarArmazenamento());
     const resposta = await navegador(app).entrarComoAdm();
     const cookie = resposta.headers.getSetCookie().join('\n');
@@ -96,7 +97,7 @@ describe('sessões do servidor', () => {
   it('acesso de administrador errado não abre sessão', async () => {
     const app = criarApp(criarArmazenamento());
     const n = navegador(app);
-    expect((await n.postar('/api/sessao/adm', { email: 'regratech@gmail.com', senha: 'errada' })).status).toBe(400);
+    expect((await n.postar('/api/sessao/adm', { email: ACESSO_ADM.email, senha: 'errada' })).status).toBe(400);
     expect(n.cookies.size).toBe(0);
     expect((await status(n.chamar('pedidos', 'listar'))).status).toBe(401);
   });
@@ -377,7 +378,7 @@ describe('o acesso das telas pelo servidor (criarAcessoRemoto)', () => {
     const acesso = criarAcessoRemoto('/api', n.buscar);
     const repos = criarRepositoriosRemotos('/api', n.buscar);
     expect(await acesso.estado()).toEqual({ adm: false, equipe: null, cliente: null });
-    expect(await acesso.entrarAdm('regratech@gmail.com', 'errada')).toBe(false);
+    expect(await acesso.entrarAdm(ACESSO_ADM.email, 'errada')).toBe(false);
 
     let avisos = 0;
     const parar = aoPerderASessao(() => avisos++);

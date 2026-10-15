@@ -1,6 +1,6 @@
 import { LogOut } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useSessaoDaEquipe } from '@/autenticacao/sessao';
 import { CartaoDeAcesso } from '@/cliente/area-de-acesso';
 import { Campo } from '@/componentes/campo';
@@ -36,6 +36,11 @@ function EntrarDaCozinha() {
         {erro && <Alerta>{erro}</Alerta>}
         <Campo rotulo="E-mail ou Usuário" autoCapitalize="none" autoComplete="username" value={login} onChange={(e) => setLogin(e.target.value)} />
         <Campo rotulo="Senha" type="password" autoComplete="current-password" value={senha} onChange={(e) => setSenha(e.target.value)} />
+        <div className="text-right">
+          <Button asChild variant="link" size="sm">
+            <Link to="/recuperar-senha">Esqueci Minha Senha</Link>
+          </Button>
+        </div>
         <Button type="submit" size="lg" className="h-12 w-full text-base" disabled={entrando}>
           Entrar
         </Button>

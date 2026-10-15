@@ -2,34 +2,52 @@
  * API do servidor local. As regras continuam no repositório de sempre (`criarRepositoriosLocais`), agora rodando aqui
  * sobre os arquivos de `dados/`: a tela pede `{ grupo, metodo, args }` (ex.: pedidos.criar) e recebe o resultado.
  *
- * Desde a rodada de segurança de 14/10/2026, quem pede precisa ter entrado (`/api/sessao/...`): o administrador chama
- * qualquer método; o cliente, o entregador e a cozinha só o que `politica.ts` deixa, e a conta de quem pede vem da
- * sessão do servidor, nunca do que a tela manda. Sem sessão: 401; com sessão sem permissão: 403.
+ * Quem pede precisa ter entrado (`/api/sessao/...`). Desde a fase B1 (15/10/2026) quem confere e-mail e senha é o
+ * Supabase Auth (`autenticacao.ts`); o servidor guarda a sessão num cookie e confere o token em todo pedido. O papel e
+ * a conta vêm de `app_metadata` (gravado só pelo servidor) e o cadastro de sempre ainda precisa existir e, na equipe,
+ * estar ativo. O administrador chama qualquer método; o cliente, o entregador e a cozinha só o que `politica.ts` deixa,
+ * e a conta de quem pede vem da sessão, nunca do que a tela manda. Sem sessão: 401; com sessão sem permissão: 403.
  */
 import { Hono, type Context } from 'hono';
-import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { importarSemSobrescrever } from '@/dados/migracao';
 import { CHAVE_DO_LOGO_DO_BUFFET, criarRepositoriosLocais, ErroDeAcesso, ErroForaDeVenda } from '@/dados/repositorios';
-import { ACESSO_ADM } from '@/dados/semente/acesso-adm';
 import { PREFIXO_DAS_MIDIAS } from '@/dominio/produtos';
+import { MENSAGEM_CONTA_DESATIVADA, MENSAGEM_LOGIN_OU_SENHA, MINIMO_DA_SENHA, type ContaDaEquipe } from '@/dominio/usuarios';
 import type { ArmazenamentoDoServidor } from './armazenamento';
+import { autenticacaoIndisponivel, ErroDeAutenticacao, normalizarEmail, pareceEmail, type ServicoDeAutenticacao, type SessaoDoSupabase } from './autenticacao';
+import { contaDoMembro, garantirUsuario, MENSAGEM_LOGIN_SEM_EMAIL } from './contas-de-acesso';
 import { criarEnviadorDeEmail } from './enviador-de-email';
 import { contaSemSenha, regraPara, type QuemPede } from './politica';
-import { COOKIE_DA_SESSAO, criarSessoes, DURACAO_DA_SESSAO, TIPOS_DE_SESSAO, type Sessoes, type TipoDeSessao } from './sessoes';
+import { criarSessoes, tipoDoPapel, TIPOS_DE_SESSAO, type SessaoConferida, type TipoDeSessao } from './sessoes';
 
 export const MENSAGEM_ENTRE_DE_NOVO = 'Entre de Novo para Continuar.';
 export const MENSAGEM_SEM_PERMISSAO = 'Você Não Tem Acesso a Esta Ação.';
 export const MENSAGEM_ADM_INCORRETO = 'E-mail ou Senha Incorretos.';
+export const MENSAGEM_CLIENTE_INCORRETO = 'E-mail ou senha incorretos.';
+export const MENSAGEM_CONTA_JA_EXISTE = 'Já existe uma conta com esse e-mail.';
+export const MENSAGEM_ACESSO_INDISPONIVEL = 'O Acesso Ainda Não Foi Configurado no Servidor.';
+export const MENSAGEM_MUITAS_TENTATIVAS = 'Muitas Tentativas Agora. Espere Alguns Minutos e Tente de Novo.';
+export const MENSAGEM_LINK_INVALIDO = 'Este Link Expirou ou Já Foi Usado. Peça um Novo em Esqueci Minha Senha.';
+export const MENSAGEM_SENHA_CURTA = `Use pelo Menos ${MINIMO_DA_SENHA} Caracteres.`;
+export const MENSAGEM_LINK_ENVIADO = 'Se Houver Conta com Esse E-mail, o Link para Criar a Senha Chega em Instantes.';
+export const MENSAGEM_ACESSO_NAO_ATUALIZADO = 'O Cadastro Foi Salvo, mas o Acesso Não Foi Atualizado. Salve de Novo.';
 
 export interface OpcoesDoApp {
-  /** As sessões (testes trocam o relógio; o servidor do dia a dia grava num arquivo); sem ela, só na memória. */
-  sessoes?: Sessoes;
+  /**
+   * Quem confere e-mail e senha (o Supabase Auth no servidor do dia a dia; uma versão na memória nos testes). Sem ela,
+   * ninguém entra.
+   */
+  autenticacao?: ServicoDeAutenticacao;
+  /** O relógio (os testes avançam o tempo). */
+  agora?: () => number;
 }
 
 export function criarApp(armazenamento: ArmazenamentoDoServidor, opcoes: OpcoesDoApp = {}) {
   const repos = criarRepositoriosLocais(armazenamento, { enviador: criarEnviadorDeEmail() });
   const repositorios = repos as unknown as Record<string, Record<string, unknown>>;
-  const sessoes = opcoes.sessoes ?? criarSessoes();
+  const autenticacao = opcoes.autenticacao ?? autenticacaoIndisponivel;
+  const agora = opcoes.agora ?? Date.now;
+  const sessoes = criarSessoes(autenticacao, { agora });
   // Um pedido por vez: duas gravações (dois clientes encomendando juntos) nunca se misturam.
   let fila: Promise<unknown> = Promise.resolve();
   const umPorVez = <T>(tarefa: () => Promise<T>): Promise<T> => {
@@ -38,54 +56,30 @@ export function criarApp(armazenamento: ArmazenamentoDoServidor, opcoes: OpcoesD
     return resultado;
   };
 
-  /** O cookie da sessão: só o servidor lê (HttpOnly) e só vai em pedidos do próprio sistema (SameSite=Strict). */
-  function abrirSessao(c: Context, tipo: TipoDeSessao, dados: { contaId?: string; perfil?: string } = {}) {
-    sessoes.encerrar(getCookie(c, COOKIE_DA_SESSAO[tipo])); // a sessão anterior deste navegador acaba
-    const { codigo } = sessoes.criar(tipo, dados);
-    setCookie(c, COOKIE_DA_SESSAO[tipo], codigo, {
-      httpOnly: true,
-      sameSite: 'Strict',
-      path: '/api',
-      secure: new URL(c.req.url).protocol === 'https:',
-      maxAge: Math.floor(DURACAO_DA_SESSAO[tipo] / 1000),
-    });
-  }
-  function fecharSessao(c: Context, tipo: TipoDeSessao) {
-    const codigo = getCookie(c, COOKIE_DA_SESSAO[tipo]);
-    sessoes.encerrar(codigo);
-    if (codigo !== undefined) deleteCookie(c, COOKIE_DA_SESSAO[tipo], { path: '/api' });
-  }
-
   /**
    * Quem pede, pelas sessões válidas. A conta da equipe precisa continuar ativa e com o mesmo perfil; a do cliente,
-   * existir. Um cookie que não vale mais (vencido, conta desativada) é apagado e marca `perdida`.
+   * existir. Um cookie que não vale mais (vencido, encerrado, conta desativada) é apagado e marca `perdida`.
    */
   async function quemPede(c: Context): Promise<QuemPede & { perdida: boolean }> {
     let perdida = false;
-    const ler = (tipo: TipoDeSessao) => {
-      const codigo = getCookie(c, COOKIE_DA_SESSAO[tipo]);
-      const sessao = sessoes.ler(tipo, codigo);
-      if (codigo !== undefined && !sessao) {
-        perdida = true;
-        fecharSessao(c, tipo);
-      }
-      return sessao;
+    const ler = async (tipo: TipoDeSessao) => {
+      const s = await sessoes.ler(c, tipo);
+      if (s === 'perdida') perdida = true;
+      return s === 'perdida' ? undefined : s;
     };
-    const adm = !!ler('adm');
-    const daEquipe = ler('equipe');
-    const doCliente = ler('cliente');
+    const [doAdm, daEquipe, doCliente] = [await ler('adm'), await ler('equipe'), await ler('cliente')];
     const membro = daEquipe?.contaId ? await repos.usuarios.obter(daEquipe.contaId) : undefined;
-    const membroValido = membro?.ativo && membro.perfil === daEquipe?.perfil ? membro : undefined;
+    const membroValido = membro?.ativo && membro.perfil === daEquipe?.papel ? membro : undefined;
     if (daEquipe && !membroValido) {
       perdida = true;
-      fecharSessao(c, 'equipe');
+      await sessoes.fechar(c, 'equipe');
     }
     const cliente = doCliente?.contaId ? await repos.contas.obter(doCliente.contaId) : undefined;
     if (doCliente && !cliente) {
       perdida = true;
-      fecharSessao(c, 'cliente');
+      await sessoes.fechar(c, 'cliente');
     }
-    return { adm, ...(membroValido && { membro: membroValido }), ...(cliente && { cliente }), perdida };
+    return { adm: !!doAdm, ...(membroValido && { membro: membroValido }), ...(cliente && { cliente }), perdida };
   }
 
   /** A resposta de uma recusa: 401 quando falta entrar (ou a sessão acabou), 403 quando entrou mas não tem permissão. */
@@ -102,8 +96,57 @@ export function criarApp(armazenamento: ArmazenamentoDoServidor, opcoes: OpcoesD
     return c.json({ erro: erro instanceof Error ? erro.message : String(erro) }, 500);
   }
 
+  /**
+   * A recusa do Supabase Auth na tela: e-mail ou senha errados com a mensagem de cada área, muitas tentativas, serviço
+   * fora. A mensagem original fica só no log do servidor.
+   */
+  function responderErroDeEntrada(c: Context, erro: unknown, mensagemDeCredenciais: string) {
+    if (erro instanceof ErroDeAutenticacao) {
+      if (erro.motivo === 'credenciais') return c.json({ erro: mensagemDeCredenciais, acesso: true }, 400);
+      if (erro.motivo === 'bloqueado') return c.json({ erro: MENSAGEM_CONTA_DESATIVADA, acesso: true }, 400);
+      if (erro.motivo === 'limite') return c.json({ erro: MENSAGEM_MUITAS_TENTATIVAS, acesso: true }, 429);
+      if (erro.motivo === 'indisponivel') return c.json({ erro: MENSAGEM_ACESSO_INDISPONIVEL }, 503);
+    }
+    if (erro instanceof ErroDeAcesso) return c.json({ erro: erro.message, acesso: true }, 400);
+    console.error(erro);
+    return c.json({ erro: 'Não Foi Possível Entrar Agora. Tente de Novo.' }, 502);
+  }
+
   const lerCorpo = async (c: Context) => ((await c.req.json().catch(() => null)) ?? {}) as Record<string, unknown>;
   const texto = (v: unknown) => (typeof v === 'string' ? v : '');
+
+  /** Entra no Supabase e confere o papel para este tipo de sessão; o papel errado é como senha errada. */
+  async function entrarComo(c: Context, tipo: TipoDeSessao, email: string, senha: string, mensagemDeCredenciais: string): Promise<SessaoConferida> {
+    if (!pareceEmail(email) || !senha) throw new ErroDeAutenticacao('credenciais', 'e-mail ou senha vazios');
+    const sessao = await autenticacao.entrar(normalizarEmail(email), senha);
+    return abrirConferindo(c, tipo, sessao, mensagemDeCredenciais);
+  }
+
+  /** Abre a sessão deste tipo conferindo o cadastro (equipe ativa, cliente existente). */
+  async function abrirConferindo(c: Context, tipo: TipoDeSessao, sessao: SessaoDoSupabase, mensagemDeCredenciais: string): Promise<SessaoConferida> {
+    const d = await autenticacao.verificar(sessao.tokenDeAcesso);
+    const papel = d?.app_metadata?.papel;
+    const contaId = typeof d?.app_metadata?.conta_id === 'string' ? d.app_metadata.conta_id : '';
+    // a conta da equipe desativada não entra (a mesma mensagem de antes)
+    if (tipo === 'equipe' && (papel === 'entregador' || papel === 'cozinha')) {
+      const membro = await repos.usuarios.obter(contaId);
+      if (!membro || membro.perfil !== papel) {
+        await sessoes.descartar(sessao);
+        throw new ErroDeAcesso(MENSAGEM_LOGIN_OU_SENHA);
+      }
+      if (!membro.ativo) {
+        await sessoes.descartar(sessao);
+        throw new ErroDeAcesso(MENSAGEM_CONTA_DESATIVADA);
+      }
+    }
+    if (tipo === 'cliente' && papel === 'cliente' && !(await repos.contas.obter(contaId))) {
+      await sessoes.descartar(sessao);
+      throw new ErroDeAcesso(mensagemDeCredenciais);
+    }
+    const aberta = await sessoes.abrir(c, tipo, sessao);
+    if (!aberta) throw new ErroDeAcesso(mensagemDeCredenciais);
+    return aberta;
+  }
 
   const app = new Hono();
 
@@ -116,68 +159,152 @@ export function criarApp(armazenamento: ArmazenamentoDoServidor, opcoes: OpcoesD
     return c.json({ adm: quem.adm, equipe: quem.membro ?? null, cliente: quem.cliente ? contaSemSenha(quem.cliente) : null });
   });
 
-  // O acesso de TESTE do administrador (`acesso-adm.ts`), conferido só aqui no servidor. Trocar antes de hospedar.
+  /** O administrador: o usuário do Supabase com o papel `adm`. */
   app.post('/api/sessao/adm', async (c) => {
     const corpo = await lerCorpo(c);
-    const ok = texto(corpo.email).trim().toLowerCase() === ACESSO_ADM.email.toLowerCase() && texto(corpo.senha) === ACESSO_ADM.senha;
-    if (!ok) return c.json({ erro: MENSAGEM_ADM_INCORRETO, acesso: true }, 400);
-    abrirSessao(c, 'adm');
-    return c.json({ adm: true });
+    try {
+      await entrarComo(c, 'adm', texto(corpo.email), texto(corpo.senha), MENSAGEM_ADM_INCORRETO);
+      return c.json({ adm: true });
+    } catch (erro) {
+      return responderErroDeEntrada(c, erro, MENSAGEM_ADM_INCORRETO);
+    }
   });
 
   app.post('/api/sessao/equipe', async (c) => {
     const corpo = await lerCorpo(c);
     try {
-      const membro = await repos.usuarios.entrar(texto(corpo.login), texto(corpo.senha));
-      abrirSessao(c, 'equipe', { contaId: membro.id, perfil: membro.perfil });
-      return c.json({ equipe: membro });
+      const aberta = await entrarComo(c, 'equipe', texto(corpo.login), texto(corpo.senha), MENSAGEM_LOGIN_OU_SENHA);
+      return c.json({ equipe: await repos.usuarios.obter(aberta.contaId ?? '') });
     } catch (erro) {
-      return responderErro(c, erro);
+      return responderErroDeEntrada(c, erro, MENSAGEM_LOGIN_OU_SENHA);
     }
   });
 
   app.post('/api/sessao/cliente', async (c) => {
     const corpo = await lerCorpo(c);
     try {
-      const conta = await repos.contas.entrar(texto(corpo.email), texto(corpo.senha));
-      abrirSessao(c, 'cliente', { contaId: conta.id });
-      return c.json({ cliente: contaSemSenha(conta) });
+      const aberta = await entrarComo(c, 'cliente', texto(corpo.email), texto(corpo.senha), MENSAGEM_CLIENTE_INCORRETO);
+      return c.json({ cliente: contaSemSenha((await repos.contas.obter(aberta.contaId ?? ''))!) });
     } catch (erro) {
-      return responderErro(c, erro);
+      return responderErroDeEntrada(c, erro, MENSAGEM_CLIENTE_INCORRETO);
     }
   });
 
-  /** Criar a conta do cliente já deixa a pessoa dentro. */
+  /**
+   * Criar a conta do cliente já deixa a pessoa dentro (como antes: sem e-mail de confirmação). O servidor cria o
+   * usuário no Supabase (já confirmado, com o papel `cliente`) e o cadastro de sempre, e liga um ao outro. A senha fica
+   * só no Supabase: o cadastro guarda um resumo sorteado, que não abre nada.
+   */
   app.post('/api/sessao/cliente/nova', async (c) => {
     const corpo = await lerCorpo(c);
-    const dados = { nome: texto(corpo.nome).trim(), sobrenome: texto(corpo.sobrenome).trim(), email: texto(corpo.email), senha: texto(corpo.senha) };
-    if (!dados.nome || !dados.email.trim() || !dados.senha) return c.json({ erro: 'Preencha Nome, E-mail e Senha.', acesso: true }, 400);
+    const dados = { nome: texto(corpo.nome).trim(), sobrenome: texto(corpo.sobrenome).trim(), email: normalizarEmail(texto(corpo.email)), senha: texto(corpo.senha) };
+    if (!dados.nome || !dados.email || !dados.senha) return c.json({ erro: 'Preencha Nome, E-mail e Senha.', acesso: true }, 400);
+    if (!pareceEmail(dados.email)) return c.json({ erro: 'E-mail Inválido.', acesso: true }, 400);
+    if (dados.senha.length < MINIMO_DA_SENHA) return c.json({ erro: MENSAGEM_SENHA_CURTA, acesso: true }, 400);
+    let usuarioId: string | undefined;
     try {
-      const conta = await umPorVez(() => repos.contas.criar(dados));
-      abrirSessao(c, 'cliente', { contaId: conta.id });
-      return c.json({ cliente: contaSemSenha(conta) });
+      const usuario = await autenticacao.admin.criar({ email: dados.email, senha: dados.senha, appMetadata: { papel: 'cliente' } });
+      usuarioId = usuario.id;
+      const conta = await umPorVez(() => repos.contas.criar({ ...dados, senha: globalThis.crypto.randomUUID() }));
+      await autenticacao.admin.atualizar(usuario.id, { appMetadata: { papel: 'cliente', conta_id: conta.id } });
+      usuarioId = undefined; // ligado: daqui em diante o usuário fica
+      const aberta = await entrarComo(c, 'cliente', dados.email, dados.senha, MENSAGEM_CLIENTE_INCORRETO);
+      return c.json({ cliente: contaSemSenha((await repos.contas.obter(aberta.contaId ?? ''))!) });
     } catch (erro) {
-      return responderErro(c, erro);
+      // o usuário criado agora sem cadastro ligado não fica para trás
+      if (usuarioId) await autenticacao.admin.apagar(usuarioId).catch((e: unknown) => console.error('Não foi possível apagar o usuário sem cadastro.', e));
+      if (erro instanceof ErroDeAutenticacao && erro.motivo === 'ja-existe') return c.json({ erro: MENSAGEM_CONTA_JA_EXISTE, acesso: true }, 400);
+      if (erro instanceof ErroDeAutenticacao && erro.motivo === 'senha-fraca') return c.json({ erro: MENSAGEM_SENHA_CURTA, acesso: true }, 400);
+      return responderErroDeEntrada(c, erro, MENSAGEM_CLIENTE_INCORRETO);
     }
   });
 
-  /** Sair: o código deixa de valer no servidor. Sem `tipo`, sai de todas as sessões deste navegador. */
+  /**
+   * "Esqueci Minha Senha": o Supabase manda o e-mail com o link para a página Criar Senha deste mesmo endereço. A
+   * resposta é sempre a mesma (não diz se o e-mail tem conta).
+   */
+  app.post('/api/sessao/esqueci', async (c) => {
+    const email = normalizarEmail(texto((await lerCorpo(c)).email));
+    if (!pareceEmail(email)) return c.json({ erro: 'E-mail Inválido.', acesso: true }, 400);
+    try {
+      await autenticacao.enviarLinkDeSenha(email, `${new URL(c.req.url).origin}/criar-senha`);
+    } catch (erro) {
+      if (erro instanceof ErroDeAutenticacao && erro.motivo === 'limite') return c.json({ erro: MENSAGEM_MUITAS_TENTATIVAS, acesso: true }, 429);
+      if (erro instanceof ErroDeAutenticacao && erro.motivo === 'indisponivel') return c.json({ erro: MENSAGEM_ACESSO_INDISPONIVEL }, 503);
+      // e-mail sem conta, endereço que o serviço de e-mail não aceita: a mesma resposta (fica no log)
+      console.error('Link de senha não enviado.', erro instanceof Error ? erro.message : erro);
+    }
+    return c.json({ mensagem: MENSAGEM_LINK_ENVIADO });
+  });
+
+  /**
+   * A página Criar Senha manda o `token_hash` do link do e-mail e a senha nova: o Supabase confere o link (só agora, no
+   * clique do botão: um leitor de e-mail que abre o link sozinho não gasta o link), grava a senha e a pessoa já entra.
+   */
+  app.post('/api/sessao/criar-senha', async (c) => {
+    const corpo = await lerCorpo(c);
+    const tokenHash = texto(corpo.tokenHash);
+    const tipo = corpo.tipo === 'invite' ? 'invite' : 'recovery';
+    const senha = texto(corpo.senha);
+    if (senha.length < MINIMO_DA_SENHA) return c.json({ erro: MENSAGEM_SENHA_CURTA, acesso: true }, 400);
+    if (!tokenHash || tokenHash.length > 500) return c.json({ erro: MENSAGEM_LINK_INVALIDO, acesso: true }, 400);
+    let sessao: SessaoDoSupabase;
+    try {
+      sessao = await autenticacao.criarSenha(tokenHash, tipo, senha);
+    } catch (erro) {
+      if (erro instanceof ErroDeAutenticacao && (erro.motivo === 'link' || erro.motivo === 'credenciais')) return c.json({ erro: MENSAGEM_LINK_INVALIDO, acesso: true }, 400);
+      if (erro instanceof ErroDeAutenticacao && erro.motivo === 'senha-fraca') return c.json({ erro: 'Escolha uma Senha Diferente da Anterior.', acesso: true }, 400);
+      return responderErroDeEntrada(c, erro, MENSAGEM_LINK_INVALIDO);
+    }
+    const d = await autenticacao.verificar(sessao.tokenDeAcesso);
+    const papel = d?.app_metadata?.papel;
+    if (papel !== 'adm' && papel !== 'entregador' && papel !== 'cozinha' && papel !== 'cliente') {
+      // um usuário sem papel (não veio da troca nem das telas): a senha fica, mas não entra em nada
+      await sessoes.descartar(sessao);
+      return c.json({ papel: null });
+    }
+    try {
+      await abrirConferindo(c, tipoDoPapel(papel), sessao, MENSAGEM_LINK_INVALIDO);
+      return c.json({ papel });
+    } catch (erro) {
+      // a senha foi criada; só não entra agora (conta desativada, por exemplo)
+      if (erro instanceof ErroDeAcesso) return c.json({ papel, erro: erro.message });
+      return responderErroDeEntrada(c, erro, MENSAGEM_LINK_INVALIDO);
+    }
+  });
+
+  /** Sair: a sessão deixa de valer no Supabase e aqui. Sem `tipo`, sai de todas as sessões deste navegador. */
   app.post('/api/sessao/sair', async (c) => {
     const corpo = await lerCorpo(c);
     const tipos = TIPOS_DE_SESSAO.filter((t) => corpo.tipo === undefined || corpo.tipo === t);
-    for (const tipo of tipos) fecharSessao(c, tipo);
+    for (const tipo of tipos) await sessoes.fechar(c, tipo);
     return c.json({ saiu: tipos });
   });
 
-  /** O administrador redefiniu a senha de alguém da equipe: as sessões abertas dessa conta acabam. */
-  function encerrarAoTrocarASenha(grupo: string, metodo: string, args: unknown[], resultado: unknown) {
-    const dados = args[0] as { id?: unknown; senha?: unknown } | undefined;
-    if (metodo !== 'salvar' || !dados || typeof dados.senha !== 'string' || !dados.senha) return;
-    if (grupo === 'usuarios' && typeof dados.id === 'string') sessoes.encerrarDaConta(dados.id);
-    if (grupo === 'entregadores') {
-      const contaId = (resultado as { contaId?: unknown } | undefined)?.contaId;
-      if (typeof contaId === 'string') sessoes.encerrarDaConta(contaId);
-    }
+  /**
+   * Antes de o administrador salvar uma conta da equipe (Acessos da Equipe ou o acesso do entregador): o acesso
+   * precisa ser um e-mail, que é como a pessoa entra no Supabase e recebe o link da senha.
+   */
+  function loginSemEmail(grupo: string, metodo: string, args: unknown[]): boolean {
+    if (metodo !== 'salvar' || (grupo !== 'usuarios' && grupo !== 'entregadores')) return false;
+    const login = texto((args[0] as { login?: unknown } | undefined)?.login).trim();
+    return !!login && !pareceEmail(login);
+  }
+
+  /**
+   * Depois de o administrador salvar uma conta da equipe: o usuário do Supabase fica igual (e-mail, perfil, ativa ou
+   * bloqueada) e, com senha nova ou conta desativada, as sessões abertas dessa pessoa acabam na hora.
+   */
+  async function sincronizarAcesso(grupo: string, metodo: string, args: unknown[], resultado: unknown) {
+    if (metodo !== 'salvar' || (grupo !== 'usuarios' && grupo !== 'entregadores')) return;
+    const dados = args[0] as { senha?: unknown } | undefined;
+    const contaId = grupo === 'usuarios' ? (resultado as ContaDaEquipe | undefined)?.id : (resultado as { contaId?: unknown } | undefined)?.contaId;
+    if (typeof contaId !== 'string') return;
+    const membro = await repos.usuarios.obter(contaId);
+    if (!membro) return;
+    const senha = typeof dados?.senha === 'string' && dados.senha ? dados.senha : undefined;
+    const { usuario } = await garantirUsuario(autenticacao, contaDoMembro(membro), { senha, agora });
+    if (senha || !membro.ativo) sessoes.encerrarDoUsuario(usuario.id);
   }
 
   app.post('/api/repositorio', async (c) => {
@@ -190,13 +317,24 @@ export function criarApp(armazenamento: ArmazenamentoDoServidor, opcoes: OpcoesD
     // o administrador chama o método como está; os outros, só pela regra da política (negado por padrão)
     const regra = quem.adm ? undefined : regraPara(grupo as string, metodo as string, quem);
     if (!quem.adm && !regra) return recusar(c, quem);
+    if (quem.adm && loginSemEmail(grupo as string, metodo as string, args)) return c.json({ erro: MENSAGEM_LOGIN_SEM_EMAIL, acesso: true }, 400);
+    let resultado: unknown;
     try {
-      const resultado: unknown = await umPorVez(() => (regra ? regra(repos, args) : Promise.resolve(funcao(...args))));
-      if (quem.adm) encerrarAoTrocarASenha(grupo as string, metodo as string, args, resultado);
-      return c.json({ resultado: resultado ?? null, vazio: resultado === undefined });
+      resultado = await umPorVez(() => (regra ? regra(repos, args) : Promise.resolve(funcao(...args))));
     } catch (erro) {
       return responderErro(c, erro);
     }
+    if (quem.adm) {
+      try {
+        await sincronizarAcesso(grupo as string, metodo as string, args, resultado);
+      } catch (erro) {
+        console.error('Acesso da equipe não atualizado no Supabase.', erro instanceof Error ? erro.message : erro);
+        const conhecida = erro instanceof ErroDeAutenticacao && (erro.motivo === 'ja-existe' || erro.message === MENSAGEM_LOGIN_SEM_EMAIL);
+        const fraca = erro instanceof ErroDeAutenticacao && erro.motivo === 'senha-fraca';
+        return c.json({ erro: conhecida ? (erro as Error).message : fraca ? MENSAGEM_SENHA_CURTA : MENSAGEM_ACESSO_NAO_ATUALIZADO, acesso: true }, 400);
+      }
+    }
+    return c.json({ resultado: resultado ?? null, vazio: resultado === undefined });
   });
 
   /**

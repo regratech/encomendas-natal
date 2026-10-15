@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, ChevronRight, Clock, LogOut, MapPin, MessageCircle, PackageCheck, Phone } from 'lucide-react';
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useSessaoDaEquipe } from '@/autenticacao/sessao';
 import { CartaoDeAcesso } from '@/cliente/area-de-acesso';
 import { Campo } from '@/componentes/campo';
@@ -394,6 +394,11 @@ function EntrarDoEntregador() {
         {erro && <Alerta>{erro}</Alerta>}
         <Campo rotulo="E-mail ou Usuário" autoCapitalize="none" autoComplete="username" value={login} onChange={(e) => setLogin(e.target.value)} />
         <Campo rotulo="Senha" type="password" autoComplete="current-password" value={senha} onChange={(e) => setSenha(e.target.value)} />
+        <div className="text-right">
+          <Button asChild variant="link" size="sm">
+            <Link to="/recuperar-senha">Esqueci Minha Senha</Link>
+          </Button>
+        </div>
         <Button type="submit" size="lg" className="w-full" disabled={entrando}>
           Entrar
         </Button>

@@ -1,6 +1,6 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { ACESSO_ADM } from '@/dados/semente/acesso-adm';
+import { ACESSO_ADM_DE_TESTE as ACESSO_ADM } from '@/autenticacao/acesso-local';
 import type { Repositorios } from '@/dados/repositorios';
 import type { DadosDoInsumo, Insumo } from '@/dominio/insumos';
 import type { NovaMovimentacao } from '@/dominio/estoque';

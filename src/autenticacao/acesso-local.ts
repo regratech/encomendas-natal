@@ -4,8 +4,14 @@
  * publicadas usam o acesso do servidor e nunca levam o acesso de teste do administrador.
  */
 import type { Repositorios } from '@/dados/repositorios';
-import { ACESSO_ADM } from '@/dados/semente/acesso-adm';
 import type { Acesso } from './acesso';
+
+/**
+ * O administrador dos testes (as telas com os repositórios locais e o servidor com o Supabase Auth de mentira). Não é
+ * um acesso de verdade: desde a fase B1 o administrador é um usuário do Supabase Auth com o papel `adm`.
+ */
+export const ACESSO_ADM_DE_TESTE = { email: 'adm@teste.invalid', senha: 'adm-de-teste' } as const;
+const ACESSO_ADM = ACESSO_ADM_DE_TESTE;
 
 const CHAVE_CLIENTE = 'encomendas:sessao-cliente';
 const CHAVE_ADM = 'encomendas:sessao-adm';
@@ -54,6 +60,8 @@ export function criarAcessoLocal({ contas, usuarios }: Repositorios): Acesso {
       localStorage.setItem(CHAVE_CLIENTE, c.id);
       return c;
     },
+    esqueciASenha: async () => undefined,
+    criarSenha: async () => ({ papel: null }),
     sair: async (tipo) => {
       localStorage.removeItem(tipo === 'adm' ? CHAVE_ADM : tipo === 'equipe' ? CHAVE_EQUIPE : CHAVE_CLIENTE);
     },

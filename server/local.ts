@@ -3,6 +3,7 @@
  *
  * Onde ficam os dados: com `SUPABASE_URL` e `SUPABASE_SECRET_KEY` (no ambiente ou no arquivo `.env`, que fica fora do
  * git), no Supabase (`armazenamento-supabase.ts`); sem elas, nos arquivos da pasta `dados/`, como sempre.
+ * Quem entra: o Supabase Auth (fase B1), que precisa também de `SUPABASE_PUBLISHABLE_KEY` (`autenticacaoDoAmbiente`).
  */
 import { join } from 'node:path';
 import { Hono } from 'hono';
@@ -10,7 +11,8 @@ import { criarApp } from './app';
 import { criarArmazenamento, type ArmazenamentoDoServidor } from './armazenamento';
 import { abrirArmazenamentoSupabase, configuracaoDoSupabase, lerArquivoDeAmbiente, criarClienteDoServidor, criarPersistenciaSupabase, type ArmazenamentoSupabase } from './armazenamento-supabase';
 import { resumoDoResultado, semearInsumos } from './semear-insumos';
-import { criarSessoes } from './sessoes';
+import { autenticacaoIndisponivel, type ServicoDeAutenticacao } from './autenticacao';
+import { configuracaoDaAutenticacao, criarAutenticacaoSupabase } from './autenticacao-supabase';
 
 let app: Hono | undefined;
 
@@ -41,8 +43,16 @@ function esvaziarAoDesligar(armazenamento: ArmazenamentoSupabase) {
   process.once('SIGTERM', desligar);
 }
 
-/** As sessões ficam numa subpasta de `dados/` (o armazenamento lê só os .json da pasta): religar não tira ninguém. */
-const sessoesDoServidor = (raiz: string) => criarSessoes({ arquivo: join(raiz, 'dados', 'sessoes', 'sessoes.json') });
+/**
+ * Quem confere o acesso: o Supabase Auth, com SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY e SUPABASE_SECRET_KEY. Sem elas,
+ * ninguém entra (não existe acesso de reserva) e o console avisa.
+ */
+function autenticacaoDoAmbiente(): ServicoDeAutenticacao {
+  const config = configuracaoDaAutenticacao();
+  if (config) return criarAutenticacaoSupabase(config);
+  console.error('Acesso desligado: faltam SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY e SUPABASE_SECRET_KEY. Ninguém consegue entrar.');
+  return autenticacaoIndisponivel;
+}
 
 export function criarAppLocal(raiz: string): Hono {
   if (app) return app;
@@ -51,14 +61,14 @@ export function criarAppLocal(raiz: string): Hono {
   if (!supabase) {
     const armazenamento = criarArmazenamento(join(raiz, 'dados'));
     void semear(armazenamento, raiz);
-    app = criarApp(armazenamento, { sessoes: sessoesDoServidor(raiz) });
+    app = criarApp(armazenamento, { autenticacao: autenticacaoDoAmbiente() });
     return app;
   }
   console.log('Dados no Supabase.');
   const pronto = abrirArmazenamentoSupabase(criarPersistenciaSupabase(criarClienteDoServidor(supabase.url, supabase.chaveSecreta))).then(async (armazenamento) => {
     esvaziarAoDesligar(armazenamento);
     await semear(armazenamento, raiz);
-    return criarApp(armazenamento, { sessoes: sessoesDoServidor(raiz) });
+    return criarApp(armazenamento, { autenticacao: autenticacaoDoAmbiente() });
   });
   pronto.catch((erro: unknown) => console.error('Não foi possível abrir os dados no Supabase.', erro instanceof Error ? erro.message : erro));
   // Enquanto os dados carregam, os pedidos da API esperam; se não carregarem, cada pedido volta com o erro.
