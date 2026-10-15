@@ -4,24 +4,33 @@
  * no servidor pela mesma conta da tela do ADM (`custoDoProduto` + `precoDeVenda`), como um preço informado: a loja
  * mostra e cobra exatamente o mesmo valor de antes, sem receber de onde ele veio.
  */
+import { custoDoProdutoNovo } from './cadastro-de-produto';
 import { custoDoProduto, type TabelaDePrecos } from './custos';
+import type { Cadastro } from './fichas';
 import type { Pedido } from './pedidos';
 import { precoDeVenda } from './precificacao';
 import { disponibilidadeDe, type Embalagem, type Produto, type Receita } from './produtos';
 
-/** O produto completo com o custo em uso (o da receita, quando ela já tem os preços; senão, o da planilha). */
-export function comCustoEmUso(p: Produto, receitas: readonly Receita[], precos: TabelaDePrecos): Produto {
+/** Os insumos e os preparos prontos: o custo das receitas dos produtos cadastrados à mão sai deles. */
+export type EstoqueDoCusto = Pick<Cadastro, 'insumos' | 'preparos'>;
+
+/**
+ * O produto completo com o custo em uso: o da receita, quando ela já tem os preços; senão, o da planilha. O produto
+ * cadastrado à mão tira o custo da receita ligada (precisa de `estoque`; sem ele, fica o custo guardado, 0).
+ */
+export function comCustoEmUso(p: Produto, receitas: readonly Receita[], precos: TabelaDePrecos, estoque?: EstoqueDoCusto): Produto {
+  if (p.criadoNoAdm) return estoque ? { ...p, custo: custoDoProdutoNovo(p, { ...estoque, receitas }) } : p;
   return { ...p, custo: custoDoProduto(p, receitas.find((r) => r.id === p.receitaId), precos) };
 }
 
 /** O preço de venda de uma unidade, como o ADM e a loja calculavam (ou `null`, sem preço). */
-export function precoDaVitrine(p: Produto, receitas: readonly Receita[], precos: TabelaDePrecos, embalagens: readonly Embalagem[]): number | null {
-  return precoDeVenda(comCustoEmUso(p, receitas, precos), embalagens.find((e) => e.id === p.embalagemId));
+export function precoDaVitrine(p: Produto, receitas: readonly Receita[], precos: TabelaDePrecos, embalagens: readonly Embalagem[], estoque?: EstoqueDoCusto): number | null {
+  return precoDeVenda(comCustoEmUso(p, receitas, precos, estoque), embalagens.find((e) => e.id === p.embalagemId));
 }
 
 /** O produto como a loja recebe: o que o cliente vê e o preço pronto; os números da planilha ficam zerados. */
-export function produtoDaVitrine(p: Produto, receitas: readonly Receita[], precos: TabelaDePrecos, embalagens: readonly Embalagem[]): Produto {
-  const preco = precoDaVitrine(p, receitas, precos, embalagens);
+export function produtoDaVitrine(p: Produto, receitas: readonly Receita[], precos: TabelaDePrecos, embalagens: readonly Embalagem[], estoque?: EstoqueDoCusto): Produto {
+  const preco = precoDaVitrine(p, receitas, precos, embalagens, estoque);
   return {
     id: p.id,
     nome: p.nome,

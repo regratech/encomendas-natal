@@ -8,9 +8,8 @@
  * Buffet" e a "Moto do Próprio Buffet" (`{ modalidade: 'carro' | 'moto' }`) são lidos como Entregador Particular com
  * aquele tipo de veículo (`atribuicaoLida`), sem mudar o que está guardado.
  *
- * REGRA PENDENTE (frete): nada aqui calcula frete. Falta a dona decidir como medir a distância, qual serviço de mapas
- * usar, os valores e as faixas, e se o valor muda entre carro, moto e aplicativo. Até lá o frete continua "A Combinar"
- * (como na sacola do cliente) e nenhuma tela mostra frete estimado como se fosse o valor final.
+ * O frete não é daqui: é calculado pela distância na hora do pedido e guardado nele (`dominio/frete.ts`, 15/10/2026).
+ * Quem leva a entrega não muda o frete já cobrado.
  */
 import type { Endereco } from './contas';
 import { NOME_DO_TIPO_DE_VEICULO, type Entregador, type TipoDeVeiculo } from './entregadores';

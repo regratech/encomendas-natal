@@ -99,21 +99,35 @@ Arquivo: `src/dominio/fichas.ts` (`calcularFicha`, `necessidadesDaReceita`).
 Arquivo: `src/dominio/precificacao.ts`.
 
 - **Preço Informado**: o valor que a dona digitou, já final (a embalagem não soma).
-- **Preço Calculado** (só para os produtos da planilha), a conta da planilha:
+- **Preço Calculado**, a conta da planilha da dona, a mesma para todos os produtos (decisão de 15/10/2026):
   - preço sem embalagem = custo ÷ (1 − % de venda ÷ 100);
   - preço de uma unidade = preço sem embalagem + custo da embalagem.
-- **Regra pendente**: a fórmula do Preço Calculado dos **produtos novos** não foi definida; para eles o sistema não calcula preço.
+- **O custo que entra na conta**:
+  - **produtos da planilha**: o custo de sempre (`custoDoProduto`, item 4). Os 14 produtos da planilha continuam com **exatamente** o mesmo preço (os testes da planilha conferem);
+  - **produtos cadastrados à mão** (`custoDoProdutoNovo`, em `cadastro-de-produto.ts`): o custo da **receita ligada** inteira. Receita nova: o total da ficha técnica, pelo Custo Líquido dos insumos (item 3.2). Receita da planilha: o total do preparo principal, como sempre. Sem receita, o produto no Preço Calculado só pode ficar Fora da Vitrine; com a receita sem custo (insumos sem preço, ou a receita apagada), ele não aparece na loja e o pedido é recusado.
+- **% de venda**: de 0 a 99,9 (100 dividiria por zero). Nos produtos da planilha fica na seção Custo e Margem; nos cadastrados à mão, em Preço de Venda, com a conta aberta linha a linha na janela do produto (Custo da Receita, % de Venda, Preço sem Embalagem, Embalagem, Preço de Venda).
 - **Regra pendente**: o valor por pessoa repete a planilha (base de 10 pessoas); nas Tortas inclui a embalagem, nas outras não.
 
 **Exemplo fictício:** custo R$ 12,00, % de venda 40, embalagem R$ 2,00.
 - Sem embalagem = 12,00 ÷ (1 − 0,40) = **R$ 20,00**.
 - Preço da unidade = 20,00 + 2,00 = **R$ 22,00**.
 
+O mesmo exemplo vale para um produto cadastrado à mão cuja receita ligada custa R$ 12,00 no total.
+
 ---
 
 ## 7. Frete
 
-**Não implementado.** Nenhuma conta de frete existe em `src/dominio`. O preço da entrega não entra no custo nem no preço de venda dos produtos.
+Arquivos: `src/dominio/frete.ts` (a conta), `server/frete.ts` (o mapa). Os valores de fábrica, de onde vieram e como ligar a chave do mapa estão em `docs/frete.md`.
+
+- **Distância**: só a **ida**, pelas ruas, medida pelo OpenRouteService do endereço de saída das entregas (ou, sem ele, do endereço de retirada) até o endereço do cliente.
+- **Conta** (`valorDoFrete`): taxa de saída (já cobre os primeiros km) + km além dos incluídos × valor por km adicional; × multiplicador do carro, quando as entregas são de carro; no mínimo o valor mínimo; arredondado **para cima** ao múltiplo escolhido (R$ 0,50).
+- **Acima do limite de distância**, sem a chave do mapa, com o endereço não encontrado ou com o mapa fora do ar: **"A Combinar"** (fica fora do total e a encomenda segue).
+- **Total do pedido** = subtotal dos itens + frete calculado (`totais`). Na retirada não há frete.
+- **No pedido**: o servidor refaz a conta ao gravar e guarda a distância, o valor, a regra usada e quando. Esse frete **nunca muda depois**; os pedidos de antes desta regra continuam "A Combinar".
+- O frete **não entra** no custo nem no preço de venda dos produtos.
+
+**Exemplo fictício** (valores de fábrica: R$ 12,00 até 4 km, R$ 2,00 por km a mais, carro × 1,3, para cima a R$ 0,50): 10 km de ida → (12,00 + 6 × 2,00) × 1,3 = 31,20 → **R$ 31,50**.
 
 ---
 

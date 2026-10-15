@@ -7,16 +7,20 @@
  *
  *   anônimo (todos)  produtos e embalagens da vitrine (sem custo), configuração e identidade visual (públicas) e o
  *                    andamento de um pedido pelo link (sem itens, valores ou contatos)
- *   cliente          a própria conta e os próprios pedidos; criar pedido (preços refeitos aqui) e enviar o comprovante
+ *   cliente          a própria conta e os próprios pedidos; criar pedido (preços e frete refeitos aqui), calcular o frete
+ *                    do endereço (com limite de consultas novas ao mapa por conta) e enviar o comprovante
  *   entregador       só o painel e o "Marcar como Entregue" dele
  *   cozinha          só as comandas e as ações da cozinha (começar, concluir e cancelar a etapa; concluir tudo da comanda)
  *
  * O que entrou depois na tela do ADM (ver os usos, excluir ou desativar um insumo; desfazer, apagar ou limpar os
  * comprados da Lista de Compras; registrar um preparo pronto) não está na tabela: fica só com o administrador.
  */
+import type { Endereco } from '@/dominio/contas';
+import { MENSAGEM_FRETE_MUDOU, type FreteDoPedido } from '@/dominio/frete';
 import { MENSAGEM_PEDIDO_NAO_ENCONTRADO, comComprovante, montarItem, observacoesLimpas, totais, TAMANHO_MAXIMO_DO_COMPROVANTE, TIPOS_DO_COMPROVANTE, type ItemDoPedido, type NovoPedido, type Pedido } from '@/dominio/pedidos';
+import { precoDeVenda } from '@/dominio/precificacao';
 import { comCustoEmUso, embalagemDaVitrine, pedidoPublico, produtoDaVitrine } from '@/dominio/vitrine';
-import { ErroDeAcesso, type Conta, type Repositorios } from '@/dados/repositorios';
+import { ErroDeAcesso, ErroForaDeVenda, type Conta, type Repositorios } from '@/dados/repositorios';
 import type { ContaDaEquipe } from '@/dominio/usuarios';
 
 export type Papel = 'anonimo' | 'cliente' | 'entregador' | 'cozinha';
@@ -35,20 +39,39 @@ export const contaSemSenha = (c: Conta): Conta => ({ ...c, resumoDaSenha: '' });
 
 const texto = (v: unknown) => (typeof v === 'string' ? v : '');
 
-async function vitrine(r: Repositorios) {
-  const [produtos, receitas, precos, embalagens] = await Promise.all([r.produtos.listar(), r.receitas.listar(), r.precos.obter(), r.embalagens.listar()]);
-  return produtos.map((p) => produtoDaVitrine(p, receitas, precos, embalagens));
+/** O que a conta do preço precisa: os produtos, as receitas, os preços, as embalagens e o estoque (insumos e preparos). */
+async function dadosDoPreco(r: Repositorios) {
+  const [produtos, receitas, precos, embalagens, insumos, preparos] = await Promise.all([
+    r.produtos.listar(),
+    r.receitas.listar(),
+    r.precos.obter(),
+    r.embalagens.listar(),
+    r.insumos.listar(),
+    r.preparos.listar(),
+  ]);
+  return { produtos, receitas, precos, embalagens, estoque: { insumos, preparos } };
 }
+
+async function vitrine(r: Repositorios) {
+  const { produtos, receitas, precos, embalagens, estoque } = await dadosDoPreco(r);
+  return produtos.map((p) => produtoDaVitrine(p, receitas, precos, embalagens, estoque));
+}
+
+/** O frete que a tela mostrou ao cliente é outro? (Só a situação e o valor contam.) */
+const freteMudou = (mostrado: Partial<FreteDoPedido> | undefined, agora: FreteDoPedido | undefined) =>
+  (mostrado?.situacao ?? 'a-combinar') !== (agora?.situacao ?? 'a-combinar') ||
+  (agora?.situacao === 'calculado' && (mostrado as { valor?: unknown } | undefined)?.valor !== agora.valor);
 
 /**
  * O pedido que o cliente manda, refeito aqui: a conta é a da sessão; cada item tem o preço do catálogo de agora (a
- * mesma conta da sacola); o pedido nasce "A preparar", aguardando o pagamento (ou com o comprovante enviado, no PIX). O
- * que só o administrador muda (atribuição, cancelamento, lixeira…) não entra.
+ * mesma conta da sacola); na entrega em casa, o frete é calculado de novo aqui (o valor da tela não vale: se mudou, o
+ * pedido volta para o cliente conferir); o pedido nasce "A preparar", aguardando o pagamento (ou com o comprovante
+ * enviado, no PIX). O que só o administrador muda (atribuição, cancelamento, lixeira…) não entra.
  */
 async function pedidoDoCliente(r: Repositorios, novo: unknown, contaId: string): Promise<NovoPedido> {
   const n = (novo ?? {}) as Partial<NovoPedido>;
   if (!Array.isArray(n.itens) || n.itens.length === 0) throw new ErroDeAcesso('A Encomenda Precisa de pelo Menos um Produto.');
-  const [produtos, receitas, precos, embalagens] = await Promise.all([r.produtos.listar(), r.receitas.listar(), r.precos.obter(), r.embalagens.listar()]);
+  const { produtos, receitas, precos, embalagens, estoque } = await dadosDoPreco(r);
   const itens = n.itens.map((i: Partial<ItemDoPedido>): ItemDoPedido => {
     const quantidade = Number(i?.quantidade);
     if (!Number.isInteger(quantidade) || quantidade < 1 || quantidade > 10_000) throw new ErroDeAcesso('Quantidade Inválida.');
@@ -56,15 +79,22 @@ async function pedidoDoCliente(r: Repositorios, novo: unknown, contaId: string):
     const produto = produtos.find((p) => p.id === i?.produtoId);
     // produto que não existe: segue como veio e `pedidos.criar` recusa como fora de venda
     if (!produto) return { produtoId: texto(i?.produtoId), nome: texto(i?.nome), modo, quantidade, precoAplicado: 0, valor: 0 };
-    return montarItem(comCustoEmUso(produto, receitas, precos), embalagens.find((e) => e.id === produto.embalagemId), modo, quantidade);
+    const comCusto = comCustoEmUso(produto, receitas, precos, estoque);
+    const embalagem = embalagens.find((e) => e.id === produto.embalagemId);
+    // sem preço de venda agora (a receita perdeu o custo, por exemplo): não se vende
+    if (precoDeVenda(comCusto, embalagem) === null) throw new ErroForaDeVenda();
+    return montarItem(comCusto, embalagem, modo, quantidade);
   });
+  const emCasa = n.entrega?.tipo !== 'retirada';
+  const frete = emCasa && n.endereco ? await r.frete.calcular(n.endereco as Endereco) : undefined;
+  if (emCasa && freteMudou(n.frete, frete)) throw new ErroDeAcesso(MENSAGEM_FRETE_MUDOU);
   const pix = n.formaDePagamento === 'pix';
   const comprovante = pix && n.comprovante?.conteudo ? n.comprovante : undefined;
   const observacoes = typeof n.observacoes === 'string' ? observacoesLimpas(n.observacoes) : undefined;
   return {
     contaId,
     itens,
-    ...totais(itens),
+    ...totais(itens, frete),
     formaDePagamento: pix ? 'pix' : 'a-combinar',
     situacaoDoPagamento: comprovante ? 'Comprovante enviado' : 'Aguardando pagamento',
     situacaoDaEntrega: 'A preparar',
@@ -75,6 +105,7 @@ async function pedidoDoCliente(r: Repositorios, novo: unknown, contaId: string):
     ...(n.responsavelPeloRecebimento !== undefined && { responsavelPeloRecebimento: n.responsavelPeloRecebimento }),
     ...(comprovante && { comprovante }),
     ...(observacoes && { observacoes }),
+    ...(frete && { frete }),
   };
 }
 
@@ -98,6 +129,8 @@ export const POLITICA: Record<string, Partial<Record<Papel, Regra>>> = {
     cliente: async (r, [id], q) => pedidoPara(await r.pedidos.obter(texto(id)), q.cliente.id),
   },
   'pedidos.daConta': { cliente: (r, _args, q) => r.pedidos.daConta(q.cliente.id) },
+  // o frete do endereço, antes de confirmar: as consultas novas ao mapa contam no limite da conta da sessão
+  'frete.calcular': { cliente: (r, [endereco], q) => r.frete.calcular((endereco ?? {}) as Endereco, { limitarPor: q.cliente.id }) },
   'pedidos.criar': { cliente: async (r, [novo], q) => r.pedidos.criar(await pedidoDoCliente(r, novo, q.cliente.id)) },
   // o cliente só envia o comprovante do próprio pedido: o resto do que a tela manda é ignorado
   'pedidos.salvar': {

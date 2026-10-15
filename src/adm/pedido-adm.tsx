@@ -23,6 +23,7 @@ import { useConfiguracao, useVeiculos } from '@/dados/consultas';
 import { useEntregadores } from '@/dados/consultas-entregas';
 import { useRepositorios } from '@/dados/contexto';
 import { rotuloDaEntrega } from '@/dominio/agenda';
+import { textoDoFrete } from '@/dominio/frete';
 import { perguntaVeiculo, rotuloDaAtribuicao } from '@/dominio/atribuicao';
 import { formatarReais } from '@/dominio/dinheiro';
 import { linkDeContatoComCliente } from '@/dominio/aviso-ao-cliente';
@@ -292,6 +293,23 @@ export function PedidoAdm() {
             </li>
           ))}
         </ul>
+        <div className="grid gap-1 border-t border-border/80 pt-3 text-sm">
+          <p className="flex items-baseline justify-between gap-4">
+            <span className="text-muted-foreground">Subtotal</span>
+            <span className="numeros">{formatarReais(p.subtotal)}</span>
+          </p>
+          {/* o frete guardado na hora do pedido (nunca recalculado); pedido de antes do frete: "A Combinar" */}
+          <p className="flex items-baseline justify-between gap-4">
+            <span className="text-muted-foreground">Frete</span>
+            <span className="numeros">{textoDoFrete(p.frete, p.entrega?.tipo === 'retirada', formatarReais)}</span>
+          </p>
+          {p.frete?.situacao === 'calculado' && (
+            <p className="numeros text-[12px] text-muted-foreground">
+              Calculado em {new Date(p.frete.calculadoEm).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}: {formatarReais(p.frete.regra.taxaDeSaida)} até{' '}
+              {p.frete.regra.kmIncluidos} Km e {formatarReais(p.frete.regra.valorPorKm)} por Km a Mais{p.frete.regra.veiculo === 'carro' ? `, Carro × ${String(p.frete.regra.multiplicadorDoCarro).replace('.', ',')}` : ', Moto'}.
+            </p>
+          )}
+        </div>
         <p className="flex items-baseline justify-between gap-4 border-t border-border/80 pt-3">
           <span className="font-semibold">Total</span>
           <span className="numeros text-lg font-semibold">{formatarReais(p.total)}</span>

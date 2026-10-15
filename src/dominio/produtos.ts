@@ -11,7 +11,7 @@ export const DISPONIBILIDADES: { id: Disponibilidade; nome: string }[] = [
   { id: 'oculto', nome: 'Fora da Vitrine' },
 ];
 
-/** 'informado': o preço de venda é o que o ADM digitou. 'calculado': sai da conta (hoje, só a da planilha). */
+/** 'informado': o preço de venda é o que o ADM digitou. 'calculado': sai da conta da planilha (custo, % de venda e embalagem). */
 export type ModoDePreco = 'informado' | 'calculado';
 
 /**
@@ -71,13 +71,13 @@ export function comDisponibilidade<T extends Pick<Produto, 'ativo' | 'disponibil
 export const modoDePrecoDe = (p: Pick<Produto, 'modoDePreco'>): ModoDePreco => p.modoDePreco ?? 'calculado';
 
 /**
- * Existe conta para o preço calculado deste produto? Só para os produtos da planilha (a conta de sempre, com a % de venda).
- * REGRA PENDENTE: a fórmula do preço de venda calculado dos produtos novos (margem, impostos…) ainda não foi definida
- * pela dona. Enquanto não for, um produto novo só se vende com o preço informado.
+ * Existe conta para o preço calculado deste produto? A conta é a mesma da planilha da dona para todos (decisão de
+ * 15/10/2026): custo ÷ (1 − % de venda) + embalagem. Os produtos da planilha têm o custo deles; o produto cadastrado à
+ * mão tira o custo da receita ligada, então precisa de uma receita.
  */
-export const temRegraDePrecoCalculado = (p: Pick<Produto, 'criadoNoAdm'>) => !p.criadoNoAdm;
+export const temRegraDePrecoCalculado = (p: Pick<Produto, 'criadoNoAdm' | 'receitaId'>) => !p.criadoNoAdm || !!p.receitaId;
 
-type DadosDoPreco = Pick<Produto, 'modoDePreco' | 'precoInformado' | 'criadoNoAdm'>;
+type DadosDoPreco = Pick<Produto, 'modoDePreco' | 'precoInformado' | 'criadoNoAdm' | 'receitaId'>;
 
 /** O produto tem preço de venda (informado maior que zero, ou calculado com regra definida)? */
 export function temPrecoDeVenda(p: DadosDoPreco): boolean {

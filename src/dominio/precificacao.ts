@@ -17,12 +17,17 @@ export function valorUnitarioDaPlanilha(p: Produto, e?: Embalagem) {
 
 /**
  * O preço de venda de uma unidade, ou `null` quando o produto não tem preço. Preço Informado: o que o ADM digitou, já
- * final (a embalagem não soma). Preço Calculado: a conta da planilha, só para os produtos da planilha.
- * REGRA PENDENTE: a fórmula do preço calculado dos produtos novos não foi definida pela dona; para eles, `null`.
+ * final (a embalagem não soma). Preço Calculado: a conta da planilha (decisão da dona de 15/10/2026, a mesma para os
+ * produtos da planilha e os cadastrados à mão): custo ÷ (1 − % de venda) + embalagem. No produto cadastrado à mão, o
+ * custo é o da receita ligada (`custoDoProdutoNovo`, já posto em `custo`); sem receita ou sem custo, não há preço.
  */
 export function precoDeVenda(p: Produto, e?: Embalagem): number | null {
   if (modoDePrecoDe(p) === 'informado') return temPrecoDeVenda(p) ? p.precoInformado! : null;
-  return temRegraDePrecoCalculado(p) ? valorUnitarioDaPlanilha(p, e) : null;
+  if (!temRegraDePrecoCalculado(p)) return null;
+  if (!p.criadoNoAdm) return valorUnitarioDaPlanilha(p, e);
+  if (!(Number.isFinite(p.custo) && p.custo > 0)) return null;
+  const valor = valorUnitarioDaPlanilha(p, e);
+  return Number.isFinite(valor) && valor > 0 ? valor : null;
 }
 
 /** O preço de venda de uma unidade (o que a loja mostra e o pedido cobra). Sem preço de venda, 0: o produto não se vende. */

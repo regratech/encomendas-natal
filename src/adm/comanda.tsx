@@ -12,6 +12,7 @@ import { useConfiguracao, useVeiculos } from '@/dados/consultas';
 import { useEntregadores } from '@/dados/consultas-entregas';
 import { useRepositorios } from '@/dados/contexto';
 import { rotuloDaEntrega } from '@/dominio/agenda';
+import { textoDoFrete } from '@/dominio/frete';
 import { rotuloDaAtribuicao } from '@/dominio/atribuicao';
 import { formatarReais } from '@/dominio/dinheiro';
 import { nomeDaForma } from '@/dominio/pagamentos';
@@ -123,6 +124,7 @@ export function Comanda() {
             </span>
             <span className="numeros text-base font-semibold">{formatarReais(p.total)}</span>
           </p>
+          {p.entrega?.tipo !== 'retirada' && <p className="numeros mt-1 text-sm">Frete: {textoDoFrete(p.frete, false, formatarReais)}</p>}
         </Parte>
 
         {quemLeva && (

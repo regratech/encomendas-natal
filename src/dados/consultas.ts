@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
+import { custoDoProdutoNovo } from '@/dominio/cadastro-de-produto';
 import { custoDoProduto, origemDoCusto, type OrigemDoCusto } from '@/dominio/custos';
 import type { Produto } from '@/dominio/produtos';
 import { useRepositorios } from './contexto';
@@ -9,7 +10,8 @@ export type ProdutoComCusto = Produto & { origemDoCusto: OrigemDoCusto };
 
 /**
  * Produtos com o custo em uso: o da planilha até um ingrediente usado pela receita ter preço editado; daí, o da receita.
- * O ADM invalida a chave ao salvar.
+ * O produto cadastrado à mão tira o custo da receita ligada (`custoDoProdutoNovo`), com os insumos e os preparos: só o
+ * ADM recebe esses produtos (a loja recebe o preço pronto), então só ele lê o estoque aqui. O ADM invalida a chave ao salvar.
  */
 export function useProdutos(opcoes: { refetchInterval?: number; refetchOnWindowFocus?: 'always' } = {}) {
   const r = useRepositorios();
@@ -18,7 +20,10 @@ export function useProdutos(opcoes: { refetchInterval?: number; refetchOnWindowF
     queryKey: ['produtos'],
     queryFn: async (): Promise<ProdutoComCusto[]> => {
       const [produtos, receitas, precos] = await Promise.all([r.produtos.listar(), r.receitas.listar(), r.precos.obter()]);
+      const comReceitaNova = produtos.some((p) => p.criadoNoAdm);
+      const [insumos, preparos] = comReceitaNova ? await Promise.all([r.insumos.listar(), r.preparos.listar()]) : [[], []];
       return produtos.map((p) => {
+        if (p.criadoNoAdm) return { ...p, custo: custoDoProdutoNovo(p, { insumos, preparos, receitas }), origemDoCusto: 'receita' as const };
         const receita = receitas.find((x) => x.id === p.receitaId);
         return { ...p, custo: custoDoProduto(p, receita, precos), origemDoCusto: origemDoCusto(p, receita, precos) };
       });

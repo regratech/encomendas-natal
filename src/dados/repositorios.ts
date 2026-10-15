@@ -95,6 +95,16 @@ import {
   type SituacaoDaEntrega,
 } from '@/dominio/pedidos';
 import { errosDoHorario, errosDoResponsavel } from '@/dominio/recebimento';
+import {
+  configuracaoDoFreteLida,
+  enderecoCompletoParaOFrete,
+  errosDaConfiguracaoDoFrete,
+  regraDoPedido,
+  valorDoFrete,
+  type ConfiguracaoDoFrete,
+  type FreteDoPedido,
+  type MedidorDeDistancia,
+} from '@/dominio/frete';
 import { errosDoProduto, lerDataUrl, novoProduto, type DadosDoProdutoNovo } from '@/dominio/cadastro-de-produto';
 import { estaAVenda, PREFIXO_DAS_MIDIAS, videosDoProduto, type Embalagem, type Fornecedor, type Midia, type Produto, type Receita } from '@/dominio/produtos';
 import type { TarefaDeProducao } from '@/dominio/tarefas';
@@ -336,6 +346,16 @@ export interface Repositorios extends RepositoriosDaCozinha, RepositoriosDeEntre
    * cor principal são guardados, depois de conferidos (errosDoConjuntoProprio, que inclui o contraste das cores
    * derivadas). removerConjunto apaga um; se era o que estava em uso, as telas voltam para o padrão.
    */
+  /**
+   * O frete pela distância (15/10/2026): `obter` e `salvar` a configuração (Configurações › Frete, só o administrador)
+   * e `calcular` o frete de um endereço de entrega, como o pedido vai guardar. Sem medidor de distância (sem a chave
+   * do mapa), com o cálculo desligado ou com o endereço incompleto, o frete fica "A Combinar" e o motivo vem junto.
+   */
+  frete: {
+    obter(): Promise<ConfiguracaoDoFrete>;
+    salvar(c: ConfiguracaoDoFrete): Promise<ConfiguracaoDoFrete>;
+    calcular(endereco: Endereco, limite?: { limitarPor?: string }): Promise<FreteDoPedido>;
+  };
   identidade: {
     obter(): Promise<IdentidadeVisual>;
     salvar(nova: NovaIdentidadeVisual): Promise<IdentidadeVisual>;
@@ -353,6 +373,8 @@ export interface OpcoesDosRepositorios {
    * (`minimo`). Sem ele, o número sai só dos dados guardados.
    */
   reservarNumeroDoPedido?: (minimo: number) => Promise<number>;
+  /** Quem mede a distância do frete (o OpenRouteService no servidor); sem ele, o frete fica "A Combinar". */
+  medidorDeDistancia?: MedidorDeDistancia;
 }
 
 /** A fila das notificações por e-mail. */
@@ -361,6 +383,8 @@ export const CHAVE_DAS_NOTIFICACOES = 'encomendas:notificacoes';
 export const CHAVE_DA_IDENTIDADE_VISUAL = 'encomendas:identidade-visual';
 /** Os conjuntos de cores criados pela pessoa (nome e cor principal de cada um). */
 export const CHAVE_DOS_CONJUNTOS_PROPRIOS = 'encomendas:conjuntos-de-cores';
+/** A configuração do frete (Configurações › Frete); sem nada guardado, valem os valores de fábrica. */
+export const CHAVE_DO_FRETE = 'encomendas:frete';
 /** O arquivo do logo do buffet (dataURL), numa chave própria como as outras imagens. */
 export const CHAVE_DO_LOGO_DO_BUFFET = 'encomendas:logo-do-buffet';
 
@@ -618,6 +642,7 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
       console.error('Não foi possível guardar a notificação por e-mail.', erro);
     }
   }
+  const configuracaoDoFrete = () => configuracaoDoFreteLida(ler<Partial<ConfiguracaoDoFrete> | null>(CHAVE_DO_FRETE, () => null));
   const conjuntosProprios = () => conjuntosPropriosValidos(ler<unknown>(CHAVE_DOS_CONJUNTOS_PROPRIOS, () => []));
   const identidade = (): IdentidadeVisual => {
     const guardada = ler<Partial<IdentidadeVisual>>(CHAVE_DA_IDENTIDADE_VISUAL, () => ({}));
@@ -880,6 +905,11 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
         if (guardado?.cancelamento && (guardado.situacaoDaEntrega !== p.situacaoDaEntrega || guardado.situacaoDoPagamento !== p.situacaoDoPagamento))
           throw new ErroDeAcesso(MENSAGEM_PEDIDO_CANCELADO);
         if (guardado?.cancelamento) p = { ...p, cancelamento: guardado.cancelamento };
+        // O frete fica o da hora do pedido: nenhuma gravação depois troca (nem tira) o que foi calculado.
+        if (guardado) {
+          const { frete: _enviado, ...semFrete } = p;
+          p = guardado.frete ? { ...semFrete, frete: guardado.frete } : semFrete;
+        }
         if (guardado && guardado.situacaoDaEntrega !== p.situacaoDaEntrega && !podeMudarEntrega({ ...guardado, situacaoDoPagamento: p.situacaoDoPagamento }, p.situacaoDaEntrega))
           throw new ErroDeAcesso(MENSAGEM_AGUARDANDO_CONFIRMACAO);
         gravar(CHAVES.pedidos, guardar(todos, semArquivo(p)));
@@ -1074,6 +1104,40 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
       listar: async () => maisNovaPrimeiro(notificacoes()),
       doPedido: async (pedidoId) => maisNovaPrimeiro(notificacoes().filter((n) => n.pedidoId === pedidoId)),
       servico: async () => (enviador.ligado ? { ligado: true } : { ligado: false, motivo: enviador.motivo ?? MOTIVO_SEM_SERVICO }),
+    },
+    frete: {
+      obter: async () => configuracaoDoFrete(),
+      salvar: async (c) => {
+        exigir(errosDaConfiguracaoDoFrete(c ?? {}));
+        const saida = c.saida && Object.values(c.saida).some((v) => typeof v === 'string' && v.trim()) ? { ...ENDERECO_VAZIO, ...c.saida } : undefined;
+        const guardada: ConfiguracaoDoFrete = { ...regraDoPedido(c), ligado: c.ligado !== false, ...(saida && { saida }) };
+        gravar(CHAVE_DO_FRETE, guardada);
+        return guardada;
+      },
+      calcular: async (endereco, limite) => {
+        const calculadoEm = new Date().toISOString();
+        const aCombinar = (motivo: Extract<FreteDoPedido, { situacao: 'a-combinar' }>['motivo'], distanciaKm?: number): FreteDoPedido => ({
+          situacao: 'a-combinar',
+          motivo,
+          ...(distanciaKm !== undefined && { distanciaKm }),
+          calculadoEm,
+        });
+        const config = configuracaoDoFrete();
+        if (!config.ligado) return aCombinar('desligado');
+        if (!enderecoCompletoParaOFrete(endereco)) return aCombinar('endereco-incompleto');
+        // a saída das entregas: a do Frete ou, sem ela, o endereço de retirada
+        const retirada = (await repositorios.configuracao.obter()).retirada;
+        const origem = config.saida && enderecoCompletoParaOFrete(config.saida) ? config.saida : retirada;
+        if (!enderecoCompletoParaOFrete(origem)) return aCombinar('sem-saida');
+        const medidor = opcoes.medidorDeDistancia;
+        if (!medidor) return aCombinar('sem-servico');
+        const medida = await medidor.medir(origem, { ...ENDERECO_VAZIO, ...endereco }, { limitarPor: limite?.limitarPor });
+        if (!('km' in medida)) return aCombinar(medida.motivo);
+        const regra = regraDoPedido(config);
+        const conta = valorDoFrete(medida.km, regra);
+        if (!conta.dentro) return aCombinar('acima-do-limite', medida.km);
+        return { situacao: 'calculado', valor: conta.valor, distanciaKm: medida.km, regra, calculadoEm };
+      },
     },
     identidade: {
       obter: async () => identidade(),

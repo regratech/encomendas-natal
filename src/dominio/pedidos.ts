@@ -2,6 +2,7 @@ import type { EntregaDoPedido } from './agenda';
 import type { AtribuicaoGuardada, EntregaConfirmada } from './atribuicao';
 import type { DadosPessoais, Endereco } from './contas';
 import { arredondar } from './dinheiro';
+import { valorQueEntraNoTotal, type FreteDoPedido } from './frete';
 import type { FormaDePagamentoId } from './pagamentos';
 import { valorPorPessoa, valorUnitario } from './precificacao';
 import type { Embalagem, Produto } from './produtos';
@@ -64,6 +65,11 @@ export interface Pedido {
   entregaConfirmada?: EntregaConfirmada;
   /** O pedido foi cancelado pelo administrador (campo à parte: as situações ficam como estavam). Sem o campo, não está cancelado. */
   cancelamento?: CancelamentoDoPedido;
+  /**
+   * O frete da entrega, calculado no servidor na hora do pedido (15/10/2026): a distância, o valor, a regra usada e
+   * quando; ou "a combinar", com o motivo. Nunca muda depois. Sem o campo: pedido de antes da regra, ou retirada.
+   */
+  frete?: FreteDoPedido;
   /** Quando a produção levou o pedido a "Pronto" sozinha, ao concluir a última tarefa dele. */
   prontoPelaProducao?: { em: string };
 }
@@ -108,10 +114,10 @@ export function montarItem(p: Produto, e: Embalagem | undefined, modo: ModoDeQua
   return { produtoId: p.id, nome: p.nome, modo, quantidade, precoAplicado, valor: arredondar(precoAplicado * quantidade) };
 }
 
-export function totais(itens: ItemDoPedido[]): { subtotal: number; total: number } {
+/** O subtotal dos itens e o total: o subtotal mais o frete calculado (o frete "a combinar" não entra). */
+export function totais(itens: ItemDoPedido[], frete?: FreteDoPedido): { subtotal: number; total: number } {
   const subtotal = arredondar(itens.reduce((soma, i) => soma + i.valor, 0));
-  // REGRA PENDENTE: a taxa de entrega ("a combinar") não entra no total.
-  return { subtotal, total: subtotal };
+  return { subtotal, total: arredondar(subtotal + valorQueEntraNoTotal(frete)) };
 }
 
 export function rotuloDaQuantidade(item: Pick<ItemDoPedido, 'modo' | 'quantidade'>): string {

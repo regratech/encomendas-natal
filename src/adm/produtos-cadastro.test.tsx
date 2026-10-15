@@ -117,35 +117,48 @@ describe('ADM: Novo Produto', () => {
     expect((await repos.produtos.listar()).some((p) => p.criadoNoAdm)).toBe(false);
   });
 
-  it('Preço Calculado: mostra o custo da receita ligada e diz que a fórmula ainda não foi definida; não deixa pôr à venda', async () => {
+  it('Preço Calculado: a conta da planilha com o custo da receita ligada e a % de venda; sem receita, não deixa pôr à venda', async () => {
     const { u, repos, tela, janela } = await abrirNovo();
     await u.type(within(janela).getByLabelText('Nome'), 'Torta Nova');
     await u.click(within(janela).getByRole('radio', { name: /Preço Calculado/ }));
     expect(within(janela).queryByLabelText('Preço de Venda (R$)')).toBeNull();
-    expect(within(janela).getByText('A Fórmula do Preço de Venda Calculado Ainda Não Foi Definida.')).toBeInTheDocument();
-    expect(within(janela).getByText('Escolha uma Receita para Ver o Custo.')).toBeInTheDocument();
-    // o custo vem da receita ligada (etapa 1): R$ 78,75 é o custo total do preparo principal na planilha
-    await u.selectOptions(within(janela).getByLabelText('Receita'), TORTA);
-    expect(await within(janela).findByText(/Custo da Receita:/)).toHaveTextContent(/R\$\s78,75/);
+    expect(within(janela).queryByText(/Ainda Não Foi Definida/)).toBeNull();
+    expect(within(janela).getByText('Escolha a Receita para Ver o Custo e o Preço.')).toBeInTheDocument();
 
-    // À Venda sem preço: recusa
+    // À Venda sem receita: recusa
     await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
-    expect(await within(janela).findByText('Sem Preço de Venda, o Produto Só Pode Ficar Fora da Vitrine.')).toBeInTheDocument();
+    expect(await within(janela).findByText('Escolha a Receita para Calcular o Preço de Venda.')).toBeInTheDocument();
     expect(await peloNome(repos, 'Torta Nova')).toBeUndefined();
 
-    await u.selectOptions(within(janela).getByLabelText('Disponibilidade'), 'Fora da Vitrine');
-    await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
-    await waitFor(async () => expect(await peloNome(repos, 'Torta Nova')).toMatchObject({ modoDePreco: 'calculado', disponibilidade: 'oculto', receitaId: TORTA }));
+    // o custo vem da receita ligada: R$ 78,75 é o custo total do preparo principal na planilha; 78,7536… ÷ (1 − 0,40) = 131,256…
+    await u.selectOptions(within(janela).getByLabelText('Receita'), TORTA);
+    await u.type(within(janela).getByLabelText('% De Venda'), '40');
+    const conta = await within(janela).findByRole('region', { name: 'Conta do Preço de Venda' });
+    expect(within(conta).getByText('Custo da Receita').nextSibling).toHaveTextContent(/R\$\s78,75/);
+    expect(within(conta).getByText('Preço sem Embalagem').nextSibling).toHaveTextContent(/R\$\s131,26/);
+    expect(within(conta).getByText('Embalagem').nextSibling).toHaveTextContent('Sem Embalagem');
+    expect(within(conta).getByText('Preço de Venda').nextSibling).toHaveTextContent(/R\$\s131,26/);
 
-    // na lista: sem preço, e só "Fora Da Vitrine" pode ser escolhido
+    await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
+    await waitFor(async () => expect(await peloNome(repos, 'Torta Nova')).toMatchObject({ modoDePreco: 'calculado', disponibilidade: 'a-venda', receitaId: TORTA, percentualVenda: 40 }));
+
+    // na lista e na loja: o preço calculado
     const linha = await screen.findByRole('button', { name: /Torta Nova/ });
-    expect(linha).toHaveTextContent('Sem Preço de Venda');
-    const disponibilidade = screen.getByRole('combobox', { name: 'Torta Nova: Disponibilidade' });
-    expect(within(disponibilidade).getByRole('option', { name: 'À Venda' })).toBeDisabled();
-    expect(within(disponibilidade).getByRole('option', { name: 'Esgotado Visível' })).toBeDisabled();
+    await waitFor(() => expect(linha).toHaveTextContent(/R\$\s131,26/));
 
     await irParaALoja(tela, repos);
-    expect(screen.queryByText('Torta Nova')).toBeNull();
+    expect(await screen.findByText('Torta Nova')).toBeInTheDocument();
+  });
+
+  it('Preço Calculado: a % de venda vai de 0 a 99,9', async () => {
+    const { u, repos, janela } = await abrirNovo();
+    await u.type(within(janela).getByLabelText('Nome'), 'Torta Cara');
+    await u.click(within(janela).getByRole('radio', { name: /Preço Calculado/ }));
+    await u.selectOptions(within(janela).getByLabelText('Receita'), TORTA);
+    await u.type(within(janela).getByLabelText('% De Venda'), '100');
+    await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
+    expect(await within(janela).findByText('Use uma % de Venda de 0 a 99,9.')).toBeInTheDocument();
+    expect(await peloNome(repos, 'Torta Cara')).toBeUndefined();
   });
 
   it('o produto novo no Preço Calculado passa a vender quando recebe o preço informado', async () => {
