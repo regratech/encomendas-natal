@@ -298,7 +298,7 @@ export function PainelDeMovimentacao({ alvo, item, tipo, id, aoFechar, aoLancar 
           <div className="min-w-0 text-right">
             <p className="sobretitulo">Novo Saldo</p>
             <p data-novo-saldo className="text-[15px] font-semibold">
-              {novo ? quantidadeComUnidade(novo.novo, item.unidade) : <span className="text-fraca">—</span>}
+              {novo ? quantidadeComUnidade(novo.novo, item.unidade) : <span className="text-fraca">Sem Valor</span>}
             </p>
             {novo && (
               <p className={cn('text-[12px] font-medium', novo.diferenca < 0 ? 'text-destructive' : 'text-success')}>{quantidadeComSinal(novo.diferenca, item.unidade)}</p>

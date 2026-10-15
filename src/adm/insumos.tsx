@@ -2,6 +2,7 @@ import { AlertTriangle, ChevronLeft, ChevronRight, Info, Plus, Search, X } from 
 import { useId, useMemo, useState } from 'react';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
+import { CaixaDeSelecao } from '@/componentes/ui/caixa-de-selecao';
 import { Input } from '@/componentes/ui/input';
 import { Seletor } from '@/componentes/ui/seletor';
 import { useInsumos } from '@/dados/consultas-estoque';
@@ -33,7 +34,7 @@ export const ITENS_POR_PAGINA = 50;
 /** O aviso fixo da tela: o sistema só traz uma base de preços. */
 export const AVISO_DOS_PRECOS = 'Os Preços São uma Base. Ajuste o Valor de Cada Insumo Conforme a Sua Região.';
 /** O aviso de quando a referência passou de 30 dias (texto da dona). */
-export const AVISO_DA_REFERENCIA_ANTIGA = 'Referência com mais de 30 Dias. Confira os Valores da Sua Região.';
+export const AVISO_DA_REFERENCIA_ANTIGA = 'Referência com Mais de 30 Dias. Confira os Valores da Sua Região.';
 
 const SITUACOES: readonly SituacaoDoEstoque[] = ['Normal', 'Baixo', 'Zerado'];
 const PRECOS: readonly SituacaoDoPreco[] = ['sem', 'base', 'ajustado'];
@@ -234,15 +235,12 @@ export function Insumos({ hoje = new Date() }: { hoje?: Date } = {}) {
               {comFiltro && `. Mostrando ${numeroBR(visiveis.length, 0)}`}
             </p>
             {quantosInativos > 0 && (
-              <label className="flex cursor-pointer items-center gap-2 text-[12.5px] text-muted-foreground">
-                <input
-                  type="checkbox"
-                  className="h-4 w-4 accent-primary"
-                  checked={inativos}
-                  onChange={(e) => filtrar(() => setInativos(e.target.checked))}
-                />
-                Mostrar Inativos ({numeroBR(quantosInativos, 0)})
-              </label>
+              <CaixaDeSelecao
+                rotulo={`Mostrar Inativos (${numeroBR(quantosInativos, 0)})`}
+                classeDoContorno="items-center text-[12.5px] text-muted-foreground"
+                checked={inativos}
+                onChange={(e) => filtrar(() => setInativos(e.target.checked))}
+              />
             )}
           </div>
           {!insumos.length ? (

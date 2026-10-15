@@ -143,7 +143,7 @@ describe('ADM: Insumos (a lista limpa)', () => {
     const aviso = screen.getByRole('note', { name: 'Aviso dos Preços' });
     expect(aviso).toHaveTextContent('Os Preços São uma Base. Ajuste o Valor de Cada Insumo Conforme a Sua Região.');
     expect(aviso).toHaveTextContent('Preço de Referência (Estimativa, Não Garantido). Atualizado em 10/10/2026.');
-    expect(aviso).not.toHaveTextContent('Referência com mais de 30 Dias.');
+    expect(aviso).not.toHaveTextContent('Referência com Mais de 30 Dias.');
     expect(aviso.className).toMatch(/rounded-xl/);
     expect(aviso.querySelector('svg')).not.toBeNull();
     expect(contagem()).toHaveTextContent(`${total} Itens, 1 sem Preço`);
@@ -161,7 +161,7 @@ describe('ADM: Insumos (a lista limpa)', () => {
     await screen.findByRole('list', { name: 'Insumos' });
     const antigo = screen.getByRole('note', { name: 'Aviso dos Preços' });
     expect(antigo).toHaveTextContent('Atualizado em 10/10/2026.');
-    expect(antigo).toHaveTextContent('Referência com mais de 30 Dias. Confira os Valores da Sua Região.');
+    expect(antigo).toHaveTextContent('Referência com Mais de 30 Dias. Confira os Valores da Sua Região.');
     expect(antigo).toHaveAttribute('data-antiga', 'true');
   });
 

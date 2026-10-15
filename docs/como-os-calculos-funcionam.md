@@ -121,7 +121,10 @@ Arquivo: `src/dominio/precificacao.ts`.
 
 - **Lista de compras pelo estoque** (`compras.ts`): quando o saldo zera ou chega no aviso, o item entra com o que falta para voltar ao aviso (aviso − saldo). **Regra pendente**: quanto sugerir comprar além disso. Insumo desativado não entra.
 - **Produção** (`producao.ts`, `tarefas.ts`): só entram pedidos com pagamento confirmado, fora da lixeira e não entregues. A quantidade de cada ingrediente = quantidade bruta da linha × (unidades × Peso da Receita do produto ÷ peso do preparo principal).
-- **Regra pendente**: produtos com **receita nova** ainda não baixam estoque pela tarefa (falta definir quantas receitas uma unidade do produto pede). Pedidos antigos "por pessoa" ficam fora.
+- **Produtos com receita nova** (`etapasDoProduto` e `conferirTarefa`, em `tarefas.ts`): a tarefa é o produto inteiro, medida em gramas pelo **peso de 1 unidade do produto**. Uma unidade usa **peso do produto ÷ Rendimento Total da receita** de cada componente: o insumo sai pela quantidade líquida × FC (a mesma conta das necessidades, `necessidadesDaReceita`) e o preparo pronto sai do estoque dele. A baixa segue as mesmas regras das receitas da planilha (aviso de falta, "baixar o que existe", uma baixa só por operação).
+  - Sem o peso de 1 unidade do produto, ou com o rendimento em ml, L ou und (não é peso), a tarefa **não baixa** o estoque e o aviso diz o que falta. Tarefas criadas antes dessa regra (14/10/2026) continuam sem baixa.
+  - **Exemplo fictício:** torta de 500 g, receita que rende 2 kg com 1.000 g de farinha (FC 1,20). Uma torta usa 500 ÷ 2.000 = **1/4** da receita: 250 g de farinha líquida, e do estoque saem 250 × 1,20 = **300 g**.
+- Pedidos antigos "por pessoa" ficam fora.
 
 ---
 
@@ -141,7 +144,7 @@ Arquivo: `src/dominio/precificacao.ts`.
 1. **Custo por unidade**: custo por unidade = custo total ÷ Rendimento Total. Rendimento maior deixa cada unidade mais barata.
 2. **Preparos prontos**: o custo de um preparo pronto ligado a uma receita nova é o total ÷ o rendimento (convertido para a unidade do preparo).
 3. **Baixa do estoque pelo peso do produto** (receitas da planilha): para fazer um produto, a receita é escalada por **Peso da Receita do produto ÷ peso do preparo**. Se o peso do preparo estiver errado, a cozinha baixa ingrediente a mais ou a menos.
-4. **Receitas novas**: o rendimento ainda não entra na baixa do estoque das tarefas (Regra pendente, item 8).
+4. **Baixa do estoque pelo peso do produto** (receitas novas): uma unidade do produto usa **peso de 1 unidade do produto ÷ Rendimento Total** da receita (item 8). Por isso, aqui o rendimento precisa ser em peso (g ou kg); em ml, L ou und, a tarefa não baixa o estoque. Rendimento maior faz cada unidade baixar menos ingrediente.
 
 ### Exemplo fictício
 
