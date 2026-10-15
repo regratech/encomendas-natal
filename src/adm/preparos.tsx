@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Pencil, Plus, RotateCcw, Search, Trash2 } from 'lucide-react';
+import { PackageCheck, Pencil, Plus, RotateCcw, Search, Trash2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Campo } from '@/componentes/campo';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
@@ -10,18 +10,20 @@ import { invalidarEstoque, usePreparos } from '@/dados/consultas-estoque';
 import { useRepositorios } from '@/dados/contexto';
 import { formatarReais, lerNumero } from '@/dominio/dinheiro';
 import { preparoAtivo, validarPreparo, type DadosDoPreparo, type PreparoComCusto } from '@/dominio/estoque';
-import { UNIDADES, type Unidade } from '@/dominio/insumos';
+import { mesmaGrandeza, UNIDADES, type Unidade } from '@/dominio/insumos';
 import type { Receita } from '@/dominio/produtos';
 import { emTitulo } from '@/lib/titulo';
 import { AvisoDeSucesso, CampoSeletor, Dado, Janela, ListaDeErros, mensagemDoErro, quantidadeComUnidade, RodapeDaJanela, semAcento, textoDoNumero } from './estoque-comum';
 
-type Aberta = { janela: 'novo' } | { janela: 'editar' | 'excluir'; id: string } | null;
+type Aberta = { janela: 'novo' } | { janela: 'editar' | 'excluir' | 'pronto'; id: string } | null;
 
 /**
  * `/adm/preparos`: os preparos prontos (o que já foi produzido e está guardado), com estoque separado do dos insumos.
- * As ações são só Editar e Excluir (decisão da dona de 14/10/2026): o saldo muda sozinho, pela cozinha (a etapa que usa
- * o preparo o desconta; a etapa que o produz o registra). O histórico fica em Movimentações. Excluir só vale para o
- * preparo nunca usado; o usado pode ser desativado (e reativado depois).
+ * As ações são Registrar Pronto, Editar e Excluir. O saldo muda pela cozinha (a etapa que usa o preparo o desconta; a
+ * etapa que o produz o registra) e por "Registrar Pronto" (pedido da dona de 14/10/2026): o preparo feito antes, sem
+ * usar agora numa receita, entra no estoque por uma movimentação de produção, uma vez só. O cartão diz para que ele
+ * serve ("Receita: Torta de Maçã · Preparo Pronto: Recheio") ou que é independente, sem receita. Excluir só vale para
+ * o preparo nunca usado; o usado pode ser desativado (e reativado depois).
  */
 export function Preparos() {
   const lista = usePreparos();
@@ -36,7 +38,14 @@ export function Preparos() {
     .filter((p) => !termo || semAcento(p.nome).includes(termo))
     .sort((a, b) => Number(preparoAtivo(b)) - Number(preparoAtivo(a)) || a.nome.localeCompare(b.nome, 'pt-BR'));
   const doItem = aberta && 'id' in aberta ? preparos.find((p) => p.id === aberta.id) : undefined;
-  const tituloDaReceita = (id: string | undefined) => (id ? receitas.data?.find((r) => r.id === id)?.titulo : undefined);
+  /** "Receita: Torta de Maçã · Preparo Pronto: Recheio" (o preparo da receita que ele guarda), ou o independente. */
+  function paraQueServe(p: PreparoComCusto): string {
+    const receita = p.receitaId ? receitas.data?.find((r) => r.id === p.receitaId) : undefined;
+    if (!p.receitaId) return 'Sem Receita · Preparo Pronto Independente';
+    if (!receita) return `Preparo Pronto: ${p.nome}`;
+    const doBloco = receita.blocos.length > 1 ? receita.blocos[p.blocoDaReceita ?? 0]?.nome : undefined;
+    return `Receita: ${receita.titulo} · Preparo Pronto: ${doBloco ?? p.nome}`;
+  }
 
   function abrir(janela: Aberta) {
     setAviso('');
@@ -80,7 +89,10 @@ export function Preparos() {
                   return (
                     <li key={p.id} aria-label={p.nome} className="cartao p-4 sm:p-5">
                       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-                        <p className="min-w-0 break-words font-semibold">{p.nome}</p>
+                        <div className="min-w-0">
+                          <p className="break-words font-semibold">{p.nome}</p>
+                          <p className="mt-0.5 break-words text-[13px] text-muted-foreground">{paraQueServe(p)}</p>
+                        </div>
                         {!ativo && <span className="rounded-full bg-muted px-2.5 py-0.5 text-[12px] font-semibold text-muted-foreground">Inativo</span>}
                       </div>
                       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
@@ -88,7 +100,6 @@ export function Preparos() {
                         <Dado rotulo={p.custoCalculado ? 'Custo Calculado' : 'Custo Registrado'}>
                           {formatarReais(p.custoAtual)} / {p.unidade}
                         </Dado>
-                        <Dado rotulo="Receita de Origem">{tituloDaReceita(p.receitaId) ?? 'Sem Receita'}</Dado>
                         <Dado rotulo="Saldo">
                           <span className="font-semibold">{quantidadeComUnidade(p.saldo, p.unidade)}</span>
                         </Dado>
@@ -96,6 +107,12 @@ export function Preparos() {
                         {p.validade && <Dado rotulo="Validade">{p.validade}</Dado>}
                       </dl>
                       <div className="mt-3 flex flex-wrap gap-1.5">
+                        {ativo && (
+                          <Button size="sm" aria-label={`Registrar Pronto: ${p.nome}`} onClick={() => abrir({ janela: 'pronto', id: p.id })}>
+                            <PackageCheck aria-hidden />
+                            Registrar Pronto
+                          </Button>
+                        )}
                         <Button variant="outline" size="sm" aria-label={`Editar: ${p.nome}`} onClick={() => abrir({ janela: 'editar', id: p.id })}>
                           <Pencil aria-hidden />
                           Editar
@@ -123,8 +140,66 @@ export function Preparos() {
           aoSalvar={() => concluir('Preparo Salvo.')}
         />
       )}
+      {aberta?.janela === 'pronto' && doItem && <JanelaDePronto preparo={doItem} aoFechar={() => setAberta(null)} aoRegistrar={() => concluir('Quantidade Registrada em Preparos Prontos.')} />}
       {aberta?.janela === 'excluir' && doItem && <JanelaDeExcluir preparo={doItem} aoFechar={() => setAberta(null)} aoConcluir={concluir} />}
     </>
+  );
+}
+
+/**
+ * "Registrar Pronto": o preparo feito agora fica guardado, sem ser usado numa receita. Lança uma movimentação de
+ * produção (a chave da operação nasce quando a janela abre: clicar duas vezes, ou tentar de novo depois de uma falha,
+ * nunca registra duas vezes). A quantidade pode vir em outra unidade da mesma medida.
+ */
+function JanelaDePronto({ preparo, aoFechar, aoRegistrar }: { preparo: PreparoComCusto; aoFechar(): void; aoRegistrar(): void }) {
+  const repos = useRepositorios();
+  const consultas = useQueryClient();
+  const [chaveDaOperacao] = useState(() => `pronto:${preparo.id}:${globalThis.crypto.randomUUID()}`);
+  const [quantidade, setQuantidade] = useState('');
+  const [unidade, setUnidade] = useState<Unidade>(preparo.unidade);
+  const [responsavel, setResponsavel] = useState('');
+  const registrar = useMutation({
+    mutationFn: () =>
+      repos.estoque.lancar({
+        alvo: 'preparo',
+        alvoId: preparo.id,
+        tipo: 'producao',
+        quantidade: lerNumero(quantidade) ?? Number.NaN,
+        unidade,
+        chaveDaOperacao,
+        ...(responsavel.trim() ? { responsavel: responsavel.trim() } : {}),
+        observacao: 'Preparo pronto registrado, sem uso numa receita.',
+      }),
+    onSuccess: async () => {
+      await invalidarEstoque(consultas);
+      aoRegistrar();
+    },
+  });
+  function enviar(e: FormEvent) {
+    e.preventDefault();
+    if (!registrar.isPending) registrar.mutate();
+  }
+  return (
+    <Janela titulo={`Registrar Pronto: ${preparo.nome}`} aoFechar={aoFechar}>
+      <form onSubmit={enviar} noValidate className="grid gap-4 px-6 pt-4">
+        <dl>
+          <Dado rotulo="Saldo Atual">{quantidadeComUnidade(preparo.saldo, preparo.unidade)}</Dado>
+        </dl>
+        <div className="grid grid-cols-[minmax(0,1fr)_7rem] gap-3">
+          <Campo rotulo="Quantidade Pronta" inputMode="decimal" autoComplete="off" value={quantidade} onChange={(e) => setQuantidade(e.target.value)} />
+          <CampoSeletor rotulo="Unidade" value={unidade} onChange={(e) => setUnidade(e.target.value as Unidade)}>
+            {UNIDADES.filter((u) => mesmaGrandeza(u, preparo.unidade)).map((u) => (
+              <option key={u} value={u}>
+                {u}
+              </option>
+            ))}
+          </CampoSeletor>
+        </div>
+        <Campo rotulo="Responsável (Opcional)" autoComplete="off" value={responsavel} onChange={(e) => setResponsavel(e.target.value)} />
+        {registrar.isError && <Alerta className="mb-0">{mensagemDoErro(registrar.error, 'Não Foi Possível Registrar.')}</Alerta>}
+        <RodapeDaJanela aoCancelar={aoFechar} acao={registrar.isPending ? 'Registrando…' : 'Registrar'} ocupado={registrar.isPending} />
+      </form>
+    </Janela>
   );
 }
 

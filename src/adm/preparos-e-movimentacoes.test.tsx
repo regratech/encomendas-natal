@@ -30,14 +30,14 @@ describe('ADM: Preparos Prontos', () => {
     const cartao = within(cartaoDe('Creme Zeta'));
     expect(cartao.getByText('Unidade de Controle').nextElementSibling).toHaveTextContent('kg');
     expect(cartao.getByText('Custo Registrado').nextElementSibling).toHaveTextContent('R$ 12,50 / kg');
-    expect(cartao.getByText('Receita de Origem').nextElementSibling).toHaveTextContent('Sem Receita');
+    expect(cartao.getByText('Sem Receita · Preparo Pronto Independente')).toBeInTheDocument();
     expect(cartao.getByText('Formato de Armazenamento').nextElementSibling).toHaveTextContent('Geladeira');
     expect(cartao.getByText('Validade').nextElementSibling).toHaveTextContent('3 dias');
     expect(cartao.getByText('Saldo').nextElementSibling).toHaveTextContent('0 kg');
     expect(await repos.preparos.listar()).toMatchObject([{ nome: 'Creme Zeta', unidade: 'kg', custoUnitario: 12.5, armazenamento: 'Geladeira', validade: '3 dias', saldo: 0 }]);
   });
 
-  it('as ações do preparo são só Editar e Excluir: sem Produção, Consumo, Perda, Ajuste nem Histórico; o saldo muda pelas movimentações (a cozinha)', async () => {
+  it('as ações do preparo são Registrar Pronto, Editar e Excluir: sem Produção, Consumo, Perda, Ajuste nem Histórico; o saldo muda pelas movimentações (a cozinha)', async () => {
     const repos = criarRepositoriosLocais(localStorage);
     const preparo = await repos.preparos.salvar({ nome: 'Creme Zeta', unidade: 'kg', custoUnitario: 12.5 });
     await lancar(repos, { alvo: 'preparo', alvoId: preparo.id, tipo: 'producao', quantidade: 4 });
@@ -45,7 +45,7 @@ describe('ADM: Preparos Prontos', () => {
     await screen.findByRole('list', { name: 'Preparos Prontos' });
     const cartao = within(cartaoDe('Creme Zeta'));
     expect(cartao.getByText('Saldo').nextElementSibling).toHaveTextContent('4 kg');
-    expect(cartao.getAllByRole('button').map((b) => b.textContent)).toEqual(['Editar', 'Excluir']);
+    expect(cartao.getAllByRole('button').map((b) => b.textContent)).toEqual(['Registrar Pronto', 'Editar', 'Excluir']);
     for (const acao of ['Produção', 'Consumo', 'Perda', 'Ajuste', 'Histórico']) expect(cartao.queryByRole('button', { name: new RegExp(acao) })).toBeNull();
   });
 
@@ -99,10 +99,41 @@ describe('ADM: Preparos Prontos', () => {
     await u.selectOptions(janela.getByLabelText('Preparo da Receita'), receita.blocos[1].nome);
     await u.click(janela.getByRole('button', { name: 'Salvar' }));
 
-    await waitFor(() => expect(within(cartaoDe('Creme Zeta')).getByText('Receita de Origem').nextElementSibling).toHaveTextContent(receita.titulo));
+    await waitFor(() => expect(within(cartaoDe('Creme Zeta')).getByText(`Receita: ${receita.titulo} · Preparo Pronto: ${receita.blocos[1].nome}`)).toBeInTheDocument());
     const [salvo] = await repos.preparos.listar();
     expect(salvo).toMatchObject({ receitaId: receita.id, blocoDaReceita: 1 });
     expect(within(cartaoDe('Creme Zeta')).getByText(salvo.custoCalculado ? 'Custo Calculado' : 'Custo Registrado')).toBeInTheDocument();
+  });
+});
+
+describe('Preparos Prontos: registrar pronto sem usar numa receita (rodada de 14/10)', () => {
+  it('"Registrar Pronto" lança uma produção uma vez só (clicar de novo não repete) e aceita outra unidade da mesma medida', async () => {
+    const repos = criarRepositoriosLocais(localStorage);
+    const preparo = await repos.preparos.salvar({ nome: 'Recheio de Maçã', unidade: 'kg', custoUnitario: 10 });
+    const { u } = await abrirNoAdm('/adm/preparos', repos);
+    await screen.findByRole('list', { name: 'Preparos Prontos' });
+    await u.click(screen.getByRole('button', { name: 'Registrar Pronto: Recheio de Maçã' }));
+    const janela = within(await screen.findByRole('dialog', { name: 'Registrar Pronto: Recheio de Maçã' }));
+    await u.click(janela.getByRole('button', { name: 'Registrar' }));
+    expect(await janela.findByRole('alert')).toBeInTheDocument();
+    expect(await repos.estoque.movimentacoes()).toHaveLength(0);
+    await u.type(janela.getByLabelText('Quantidade Pronta'), '1500');
+    await u.selectOptions(janela.getByLabelText('Unidade'), 'g');
+    await u.dblClick(janela.getByRole('button', { name: 'Registrar' }));
+    expect(await screen.findByRole('status')).toHaveTextContent('Quantidade Registrada em Preparos Prontos.');
+    await waitFor(() => expect(within(cartaoDe('Recheio de Maçã')).getByText('Saldo').nextElementSibling).toHaveTextContent('1,5 kg'));
+    const movimentacoes = await repos.estoque.movimentacoes({ alvo: 'preparo', alvoId: preparo.id });
+    expect(movimentacoes.map((m) => [m.tipo, m.quantidade, m.unidade])).toEqual([['producao', 1500, 'g']]);
+  });
+
+  it('o preparo sem receita precisa de um nome claro; o desativado não oferece "Registrar Pronto"', async () => {
+    const repos = criarRepositoriosLocais(localStorage);
+    await expect(repos.preparos.salvar({ nome: 'X1', unidade: 'kg' })).rejects.toThrow('Sem receita, dê ao preparo um nome claro');
+    const comReceita = await repos.preparos.salvar({ nome: 'R1', unidade: 'g', receitaId: 'torta-de-limao-e-merengue', blocoDaReceita: 1 });
+    await repos.preparos.definirAtivo(comReceita.id, false);
+    await abrirNoAdm('/adm/preparos', repos);
+    await screen.findByRole('list', { name: 'Preparos Prontos' });
+    expect(screen.queryByRole('button', { name: 'Registrar Pronto: R1' })).toBeNull();
   });
 });
 
