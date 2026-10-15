@@ -70,7 +70,7 @@ describe('ADM: Produção', () => {
     expect(await screen.findByRole('heading', { name: 'Ordem de Produção', level: 1 })).toBeInTheDocument();
     expect(itemAtual()).toHaveTextContent('Produção');
     const abas = within(screen.getByRole('navigation', { name: 'Produção' }));
-    expect(abas.getAllByRole('link').map((l) => l.textContent)).toEqual(['Ordem de Produção', 'Cozinha', 'Lista de Compras']);
+    expect(abas.getAllByRole('link').map((l) => l.textContent)).toEqual(['Ordem de Produção', 'Cozinha', 'Lista de Compras', 'Planejar Evento']);
     expect(abas.getByRole('link', { name: 'Ordem de Produção' })).toHaveAttribute('aria-current', 'page');
 
     await screen.findByRole('list', { name: 'Pedidos em Produção' });

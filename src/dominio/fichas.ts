@@ -65,20 +65,27 @@ function medidaNoInsumo(c: Pick<ComponenteDaReceita, 'quantidade' | 'unidade' | 
  * O custo de um preparo pronto, em R$ por `unidade` dele: calculado da receita ligada quando dá (receita nova: custo
  * por rendimento; receita da planilha: custo por kg do preparo indicado), senão o custo registrado no cadastro.
  */
-export function custoDoPreparo(p: Preparo, cadastro: Cadastro, emCurso: ReadonlySet<string> = new Set()): { custoUnitario: number; calculado: boolean } {
-  const registrado = { custoUnitario: p.custoUnitario ?? 0, calculado: false };
+export function custoDoPreparo(
+  p: Preparo,
+  cadastro: Cadastro,
+  emCurso: ReadonlySet<string> = new Set(),
+): { custoUnitario: number; calculado: boolean; origem: 'producao' | 'receita' | 'registrado' } {
+  // o custo real do que está guardado (média das produções registradas) vale antes da conta da receita (16/10/2026):
+  // quem consome paga o que o preparo de fato custou, com o rendimento que de fato saiu
+  if (typeof p.custoReal === 'number' && Number.isFinite(p.custoReal) && p.custoReal >= 0) return { custoUnitario: p.custoReal, calculado: true, origem: 'producao' };
+  const registrado = { custoUnitario: p.custoUnitario ?? 0, calculado: false, origem: 'registrado' as const };
   const receita = p.receitaId ? cadastro.receitas.find((r) => r.id === p.receitaId) : undefined;
   if (!receita || emCurso.has(p.id)) return registrado;
   if (ehReceitaNova(receita)) {
     const ficha = calcularFicha(receita, cadastro, new Set(emCurso).add(p.id));
     if (ficha.total === null || !ficha.rendimento || !mesmaGrandeza(ficha.rendimento.unidade, p.unidade)) return registrado;
     const rende = converter(ficha.rendimento.quantidade, ficha.rendimento.unidade, p.unidade);
-    return rende > 0 ? { custoUnitario: ficha.total / rende, calculado: true } : registrado;
+    return rende > 0 ? { custoUnitario: ficha.total / rende, calculado: true, origem: 'receita' } : registrado;
   }
   // receita da planilha: o preparo indicado (ou o principal), que a planilha mede em gramas
   const calculado = calcularReceita(receita, tabelaDePrecosDosInsumos(cadastro.insumos))[p.blocoDaReceita ?? 0];
   if (!calculado || !(calculado.peso > 0) || !mesmaGrandeza(p.unidade, 'kg')) return registrado;
-  return { custoUnitario: calculado.custoPorKg * converter(1, p.unidade, 'kg'), calculado: true };
+  return { custoUnitario: calculado.custoPorKg * converter(1, p.unidade, 'kg'), calculado: true, origem: 'receita' };
 }
 
 /**

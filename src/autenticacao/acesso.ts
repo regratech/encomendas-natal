@@ -11,6 +11,8 @@ import type { ContaDaEquipe } from '@/dominio/usuarios';
 /** As três sessões que um navegador pode ter abertas ao mesmo tempo. */
 export interface EstadoDaSessao {
   adm: boolean;
+  /** O nome (ou o e-mail) do administrador que entrou, como o servidor o conhece: é o responsável dos lançamentos. */
+  nomeDoAdm?: string;
   equipe: ContaDaEquipe | null;
   cliente: Conta | null;
 }

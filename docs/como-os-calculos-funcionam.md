@@ -67,7 +67,7 @@ Arquivo: `src/dominio/fichas.ts` (`calcularFicha`, `necessidadesDaReceita`).
 - **Custo** da linha = custo proporcional da quantidade × FC (ou seja, pelo Custo Líquido).
 - **O que sai do estoque e vai para as compras** = quantidade × FC (a quantidade bruta).
 - Insumo "Sem FC" usa fator 1.
-- Preparo pronto usado na receita: custo do preparo por unidade × quantidade (`custoDoPreparo`).
+- Preparo pronto usado na receita: custo do preparo por unidade × quantidade (`custoDoPreparo`): o custo real das produções registradas, ou, sem elas, o da receita dele (item 10). Os insumos do preparo não entram de novo.
 
 **Exemplo fictício:** receita nova pede 400 g de cenoura (líquida). Cenoura a R$ 5,00 por kg, FC 1,20.
 - Custo = 400 ÷ 1.000 × 5,00 × 1,20 = **R$ 2,40**.
@@ -85,12 +85,25 @@ Arquivo: `src/dominio/fichas.ts` (`calcularFicha`, `necessidadesDaReceita`).
 
 ---
 
-## 5. Perdas
+## 5. Entrada, Perda e Ajuste (lançamentos à mão no estoque)
+
+Arquivo: `src/dominio/estoque.ts` (`aplicarMovimentacao`). Revisto em 16/10/2026.
 
 - **Fator de Correção**: é a perda da limpeza (cascas, aparas). Está nas contas dos itens 1 e 3.
-- **Perda no estoque** (`src/dominio/estoque.ts`): é um lançamento manual que tira do saldo, com o nome do responsável obrigatório; não pode deixar o saldo negativo. Ela **não muda o custo** de nenhuma receita.
-- **Ajuste**: a dona informa o saldo contado e o sistema lança a diferença (`ajusteParaSaldo`). Antes de confirmar, a tela mostra o saldo novo (`previaDoSaldo`).
+- **Entrada**: recebimento ou compra. **Soma** a quantidade ao saldo. Pode ser escrita em outra unidade da mesma medida (2 kg num insumo em g entra como 2.000 g).
+- **Perda**: descarte, vencimento, deterioração ou outro motivo. **Tira** a quantidade do saldo.
+  - O **motivo é obrigatório**: escolhe-se *Descarte*, *Vencimento*, *Deterioração* ou *Outro Motivo* (este pede o texto); um detalhe opcional fica junto ("Vencimento: lote de 10/10").
+  - **Nunca mais que o saldo**: não há regra que deixe o saldo ficar negativo. A recusa diz quanto há ("A perda é maior que o saldo em estoque (2 kg)").
+- **Ajuste**: corrige o saldo para o que foi **contado**. A pessoa digita a **quantidade FINAL contada** (não a diferença). A tela mostra *Saldo Atual → Novo Saldo* e a diferença antes de confirmar; quem lança a diferença é o servidor, pelo saldo do momento (`saldoContado`): se o saldo mudou entre abrir a janela e confirmar, o que fica é sempre o contado. O **motivo é obrigatório** (texto). Contado igual ao saldo é recusado.
+- **Unidades**: a quantidade pode vir em qualquer unidade da mesma medida (g ↔ kg, ml ↔ L); outra medida é recusada (item 2).
+- **Histórico** de cada insumo e preparo: data, quantidade com sinal (+ entra, − sai), unidade, motivo, responsável, observação e o saldo depois.
+- **Responsável**: quem entrou (o e-mail do administrador na sessão do servidor). O nome digitado só vale quando não há sessão (reserva).
+- **Uma vez só**: cada lançamento tem a sua chave da operação; repetir (dois cliques, tentar de novo depois de uma falha) não lança de novo.
+- **Custo**: a perda e o ajuste **não mudam o custo** de nenhuma receita; cada movimentação guarda o retrato do custo da época.
+- As baixas e devoluções automáticas (cozinha, produção de preparos) têm a origem delas e não pedem motivo.
 - **Não implementado**: uma porcentagem de perda geral da produção (sobre a receita inteira) não existe.
+
+**Exemplo fictício:** saldo 1.800 g, contagem 1,5 kg. O ajuste lança **−300 g** (−0,3 kg) e o saldo fica 1.500 g.
 
 ---
 
@@ -142,7 +155,7 @@ Arquivo: `src/dominio/precificacao.ts`.
 ### O que ele muda
 
 1. **Custo por unidade**: custo por unidade = custo total ÷ Rendimento Total. Rendimento maior deixa cada unidade mais barata.
-2. **Preparos prontos**: o custo de um preparo pronto ligado a uma receita nova é o total ÷ o rendimento (convertido para a unidade do preparo).
+2. **Preparos prontos**: o custo de um preparo pronto ligado a uma receita nova é o total ÷ o rendimento (convertido para a unidade do preparo), até a primeira produção registrada; depois vale o custo real (item 10).
 3. **Baixa do estoque pelo peso do produto** (receitas da planilha): para fazer um produto, a receita é escalada por **Peso da Receita do produto ÷ peso do preparo**. Se o peso do preparo estiver errado, a cozinha baixa ingrediente a mais ou a menos.
 4. **Baixa do estoque pelo peso do produto** (receitas novas): uma unidade do produto usa **peso de 1 unidade do produto ÷ Rendimento Total** da receita (item 8). Por isso, aqui o rendimento precisa ser em peso (g ou kg); em ml, L ou und, a tarefa não baixa o estoque. Rendimento maior faz cada unidade baixar menos ingrediente.
 
@@ -157,3 +170,55 @@ Na planilha: um preparo pesa 2.000 g e o produto usa 500 g dele. Para 10 produto
 ### Sugestão de nome mais claro
 
 **"Quanto a Receita Rende"** (ou "Produção da Receita"), com a ajuda "Quanto sai da receita inteira, feita uma vez". O nome **não foi trocado** no sistema; é só uma sugestão para a dona decidir.
+
+---
+
+## 10. Preparos Prontos (preparações intermediárias)
+
+Arquivos: `src/dominio/preparos.ts` e `src/dominio/fichas.ts` (`custoDoPreparo`). Desde 16/10/2026.
+
+Um preparo pronto é algo feito antes e guardado (massa, creme, recheio). **Não é um segundo estoque**: é um item com saldo próprio, ligado à **receita que o produz** (uma receita nova, com insumos e outros preparos, ou um preparo — bloco — de uma receita da planilha).
+
+- **Rendimento**: quanto a receita do preparo rende, feita uma vez: na receita nova, o Rendimento Total; no preparo da planilha, o peso dele (g). Sempre convertido para a unidade do preparo.
+- **Produzir** (botão "Produzir"): a pessoa diz **quantas vezes fez a receita** (planejado = vezes × rendimento) e **quanto de fato saiu**.
+  - Baixa do estoque os insumos (e os preparos usados) da receita **feita** (× vezes), uma vez só (cada baixa tem a sua chave; repetir não baixa de novo).
+  - Põe no saldo do preparo **o que de fato saiu**. Nada fica disponível antes de produzido.
+  - Com **falta** de algum insumo, recusa sem mudar nada e diz o que falta.
+  - Preparo **sem receita**: a produção entra sem baixar insumo (custo = o registrado).
+- **Custo real**: custo de 1 unidade = **custo dos insumos baixados ÷ quantidade produzida**. Se rendeu menos que o planejado, cada unidade fica mais cara. Com saldo antes, vale a **média ponderada** (`custoMedio`): (saldo antes × custo antes + produzido × custo da produção) ÷ (saldo antes + produzido).
+- **Quem consome paga o custo real**: a cozinha (e as receitas que usam o preparo) usa o custo guardado do preparo; os insumos dele **não entram de novo** (nem no custo, nem no estoque). Sem produção registrada, vale o custo pela receita ou o registrado.
+- **Na cozinha**: a etapa que usa o preparo o desconta do saldo (a baixa de sempre, `conferirTarefa`); a etapa que o produz o registra. A produção da cozinha sem custo informado entra pelo custo da receita do momento e entra na média.
+- **Perda e Ajuste** do preparo: as regras do item 5 (a entrada é só por Produzir).
+- **Precisa produzir**: quando o saldo não cobre **o que os pedidos em produção ainda vão usar** mais o **estoque mínimo** (opcional). Sugestão = demanda + mínimo − saldo. A demanda conta as unidades dos pedidos com pagamento confirmado, fora da lixeira, não cancelados e não entregues, menos as que a cozinha já começou na etapa que usa o preparo.
+- **Quem usa**: as receitas novas que têm o preparo como componente, a receita da planilha do bloco e os produtos dessas receitas.
+- **Dados antigos**: os preparos já guardados continuam como estão (os campos novos — estoque mínimo e custo real — são opcionais e nascem na primeira gravação ou produção). O antigo "Registrar Pronto" (que entrava sem baixar insumo) virou "Produzir".
+
+**Exemplo fictício:** massa com 500 g de farinha (R$ 20/kg) e 2 ovos (R$ 1 cada), rende 1 kg. Feita 2 vezes: baixa 1 kg de farinha e 4 ovos = **R$ 24**. Saiu 1.600 g (não os 2.000 g planejados): custo real = 24 ÷ 1.600 = **R$ 0,015 por g**.
+
+---
+
+## 11. Planejar Evento (PAX)
+
+Arquivo: `src/dominio/evento.ts`. Tela: Produção › Planejar Evento. Desde 16/10/2026.
+
+O campo PAX da lista de produtos (que só multiplicava 1 unidade por pessoa) saiu; o Por Pax da planilha continua guardado para a conta da planilha.
+
+1. **Consumo por pessoa** de cada produto, nesta ordem (nada inventado):
+   1. o informado no produto (Consumo por Pessoa: g, ml ou und por pessoa, ou Pessoas por Unidade);
+   2. "Serve Pessoas" do cadastro do produto (pessoas por unidade);
+   3. nos produtos da planilha, o **Peso Unitário** da planilha de produtos (coluna F, gramas por pessoa — a mesma conta do Rendimento em Pessoas);
+   4. os **gramas por pessoa** do resumo da ficha da receita da planilha (preparo principal), quando se sabe o peso de 1 unidade do produto;
+   5. nenhum: a tela pede para preencher.
+
+   No plano dá para trocar o consumo e guardá-lo no produto.
+2. **Unidades** = convidados × consumo ÷ peso de 1 unidade (ou convidados ÷ pessoas por unidade), **arredondadas para cima só no fim**. Dá para editar as unidades.
+3. **Ingredientes**: pelas fichas técnicas (as mesmas contas da produção): receita da planilha pelo Peso da Receita; receita nova pelo peso de 1 unidade ÷ Rendimento Total (com o FC dos insumos).
+4. **Preparos prontos**: entram como preparos (o que está pronto não conta os insumos de novo). **Só o que falta** de cada preparo é desmontado nos insumos da receita dele (também preparo dentro de preparo).
+5. **Junta** os insumos repetidos entre os produtos (na unidade do cadastro: 300 g + 0,2 kg = 0,5 kg) e compara com o saldo.
+6. **Comprar** = necessário − saldo, **arredondado para cima** (g, ml e und inteiros; kg e L no grama). Dá para editar.
+7. **Gerar Lista de Compras** põe os insumos na lista com a origem **"Evento: <nome>"**, sem duplicar: gerar de novo troca a quantidade; o que saiu do plano deixa de pedir; o já comprado fica.
+8. **Planejar nunca baixa o estoque.** O plano (nome, data, convidados, produtos e compras editadas) fica guardado e pode ser reaberto.
+
+**Exemplo (dados da planilha):** Torta de Limão com Merengue 20 cm: 1.050 g por unidade, 70 g por pessoa. Para 30 convidados: 30 × 70 ÷ 1.050 = **2 tortas**; para 31: 2,07 → **3 tortas**. O leite condensado de 2 tortas: 2.100 g de torta × (1.000 g de creme ÷ 1.800 g) × (750 g ÷ 1.000 g) ≈ **875 g**.
+
+**Regra pendente (dona decidir):** nos produtos da planilha, o Peso Unitário (coluna F) e os gramas por pessoa da ficha da receita podem ser diferentes (ex.: Torta de Frango 20 cm: 40 g na planilha de produtos, 220 g na ficha). O sistema usa o da planilha de produtos, que é o do produto; a dona pode trocar no plano ou no produto.

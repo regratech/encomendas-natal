@@ -102,6 +102,7 @@ export function criarAcessoRemoto(base = '/api', buscar: Buscar = buscarPadrao):
       const corpo = await sessao('');
       return {
         adm: corpo.adm === true,
+        ...(typeof corpo.nomeDoAdm === 'string' && corpo.nomeDoAdm ? { nomeDoAdm: corpo.nomeDoAdm } : {}),
         equipe: (corpo.equipe as ContaDaEquipe | null) ?? null,
         cliente: (corpo.cliente as Conta | null) ?? null,
       } satisfies EstadoDaSessao;

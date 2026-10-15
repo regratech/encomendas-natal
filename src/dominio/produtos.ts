@@ -1,3 +1,4 @@
+import type { ConsumoPorPessoa } from './evento';
 import type { Unidade } from './insumos';
 
 export const CATEGORIAS = ['Tortas', 'Saladas', 'Pratos Principais', 'Acompanhamentos', 'Sobremesas'] as const;
@@ -39,6 +40,11 @@ export interface Produto {
   pesoOuQuantidade?: string;
   /** Número estimado de pessoas que o produto serve. Opcional. */
   servePessoas?: number;
+  /**
+   * Quanto cada convidado consome deste produto num evento (Planejar Evento, 16/10/2026): em g, ml ou und por pessoa, ou
+   * quantas pessoas 1 unidade serve. Sem ele, vale o sugerido pelos dados da planilha (`consumoSugerido`).
+   */
+  consumoPorPessoa?: ConsumoPorPessoa;
   unidade: string; // 'G'
   porPax: number; // D — editável no ADM
   pesoUnitario: number; // F (g) — editável no ADM

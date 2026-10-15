@@ -41,7 +41,7 @@ const PRECOS: readonly SituacaoDoPreco[] = ['sem', 'base', 'ajustado'];
 
 /**
  * `/adm/insumos`: o cadastro de insumos numa lista limpa, uma linha por item com só a Descrição e o Preço De Compra
- * (o ponto pequeno marca o Preço De Referência). Clicar no item abre a janela própria dele (`JanelaDoInsumo`).
+ * (sem ponto colorido: o Preço De Referência fica dito na janela). Clicar no item abre a janela própria dele (`JanelaDoInsumo`).
  *
  * No alto, o cartão do aviso dos preços, com a data da referência. A navegação é em dois níveis: os grupos principais
  * (Hortifruti, Carnes e Peixes…) numa faixa de botões com a contagem, que cabe numa linha no computador e corre de lado
@@ -365,8 +365,8 @@ function BotaoDoGrupo({ nome, quantidade, ativo, aoEscolher }: { nome: string; q
 }
 
 /**
- * Uma linha da lista: só a Descrição e o Preço De Compra (por unidade do insumo), com o ponto pequeno do Preço De
- * Referência e o selo "Inativo" do desativado. A linha inteira é o botão que abre a janela do item.
+ * Uma linha da lista: só a Descrição e o Preço De Compra (por unidade do insumo), sem ponto colorido, e o selo
+ * "Inativo" do desativado. A linha inteira é o botão que abre a janela do item.
  */
 function ItemDaLista({ insumo: i, aberto, aoAbrir }: { insumo: Insumo; aberto: boolean; aoAbrir(): void }) {
   const situacao = situacaoDoPreco(i);
@@ -387,12 +387,8 @@ function ItemDaLista({ insumo: i, aberto, aoAbrir }: { insumo: Insumo; aberto: b
           {i.nome}
         </span>
         {inativo && <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[11.5px] font-semibold text-muted-foreground">Inativo</span>}
+        {/* sem ponto colorido antes do preço (pedido da dona de 16/10/2026): o Preço de Referência fica dito na janela */}
         <span data-preco className="numeros flex shrink-0 items-center gap-2 text-[13.5px]">
-          {situacao === 'base' && (
-            <span data-preco-de-referencia title="Preço de Referência" className="h-1.5 w-1.5 rounded-full bg-primary">
-              <span className="sr-only">Preço de Referência</span>
-            </span>
-          )}
           {situacao === 'sem' ? (
             <span className="text-fraca">Sem Preço</span>
           ) : (

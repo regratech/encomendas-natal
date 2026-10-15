@@ -18,6 +18,7 @@ import { autenticacaoIndisponivel, ErroDeAutenticacao, normalizarEmail, pareceEm
 import { contaDoMembro, garantirUsuario, MENSAGEM_LOGIN_SEM_EMAIL } from './contas-de-acesso';
 import { criarEnviadorDeEmail } from './enviador-de-email';
 import { contaSemSenha, regraPara, type QuemPede } from './politica';
+import { comResponsavelDaSessao, nomeDasDeclaracoes } from './responsavel-da-sessao';
 import { criarSessoes, tipoDoPapel, TIPOS_DE_SESSAO, type SessaoConferida, type TipoDeSessao } from './sessoes';
 
 export const MENSAGEM_ENTRE_DE_NOVO = 'Entre de Novo para Continuar.';
@@ -62,7 +63,7 @@ export function criarApp(armazenamento: ArmazenamentoDoServidor, opcoes: OpcoesD
    * Quem pede, pelas sessões válidas. A conta da equipe precisa continuar ativa e com o mesmo perfil; a do cliente,
    * existir. Um cookie que não vale mais (vencido, encerrado, conta desativada) é apagado e marca `perdida`.
    */
-  async function quemPede(c: Context): Promise<QuemPede & { perdida: boolean }> {
+  async function quemPede(c: Context): Promise<QuemPede & { perdida: boolean; nomeDoAdm?: string }> {
     let perdida = false;
     const ler = async (tipo: TipoDeSessao) => {
       const s = await sessoes.ler(c, tipo);
@@ -81,7 +82,8 @@ export function criarApp(armazenamento: ArmazenamentoDoServidor, opcoes: OpcoesD
       perdida = true;
       await sessoes.fechar(c, 'cliente');
     }
-    return { adm: !!doAdm, ...(membroValido && { membro: membroValido }), ...(cliente && { cliente }), perdida };
+    const nomeDoAdm = doAdm ? nomeDasDeclaracoes(doAdm.declaracoes) : '';
+    return { adm: !!doAdm, ...(nomeDoAdm && { nomeDoAdm }), ...(membroValido && { membro: membroValido }), ...(cliente && { cliente }), perdida };
   }
 
   /** A resposta de uma recusa: 401 quando falta entrar (ou a sessão acabou), 403 quando entrou mas não tem permissão. */
@@ -158,7 +160,7 @@ export function criarApp(armazenamento: ArmazenamentoDoServidor, opcoes: OpcoesD
   /** As sessões abertas neste navegador (as telas perguntam ao abrir). */
   app.get('/api/sessao', async (c) => {
     const quem = await quemPede(c);
-    return c.json({ adm: quem.adm, equipe: quem.membro ?? null, cliente: quem.cliente ? contaSemSenha(quem.cliente) : null });
+    return c.json({ adm: quem.adm, ...(quem.nomeDoAdm && { nomeDoAdm: quem.nomeDoAdm }), equipe: quem.membro ?? null, cliente: quem.cliente ? contaSemSenha(quem.cliente) : null });
   });
 
   /** O administrador: o usuário do Supabase com o papel `adm`. */
@@ -322,7 +324,9 @@ export function criarApp(armazenamento: ArmazenamentoDoServidor, opcoes: OpcoesD
     if (quem.adm && loginSemEmail(grupo as string, metodo as string, args)) return c.json({ erro: MENSAGEM_LOGIN_SEM_EMAIL, acesso: true }, 400);
     let resultado: unknown;
     try {
-      resultado = await umPorVez(() => (regra ? regra(repos, args) : Promise.resolve(funcao(...args))));
+      // o responsável dos lançamentos do estoque é quem entrou (o nome da sessão), não o que a tela digitou
+      const comNome = quem.adm ? comResponsavelDaSessao(grupo as string, metodo as string, args, quem.nomeDoAdm ?? '') : args;
+      resultado = await umPorVez(() => (regra ? regra(repos, args) : Promise.resolve(funcao(...comNome))));
     } catch (erro) {
       return responderErro(c, erro);
     }

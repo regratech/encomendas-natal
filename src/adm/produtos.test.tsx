@@ -56,7 +56,7 @@ describe('ADM: produtos', () => {
       return texto(within(tabela).getByRole('rowheader', { name: rotulo }).closest('tr')!.querySelector('td')!).trim();
     }
 
-    it('a lista mostra, por categoria, o nome e só a venda de cada produto (sem custo), sem campos além do PAX', async () => {
+    it('a lista mostra, por categoria, o nome e só a venda de cada produto (sem custo), sem campos de texto', async () => {
       await abrirAba();
       const tortas = screen.getByRole('region', { name: 'Tortas' });
       expect(within(tortas).getByRole('heading', { name: 'Tortas' })).toBeInTheDocument();
@@ -64,7 +64,7 @@ describe('ADM: produtos', () => {
       expect(texto(torta)).not.toContain('Custo');
       expect(texto(torta)).not.toContain('30,88');
       expect(texto(torta)).toContain('R$ 164,40');
-      expect(screen.getAllByRole('textbox')).toEqual([screen.getByLabelText('PAX (Pessoas)')]);
+      expect(screen.queryAllByRole('textbox')).toHaveLength(0);
       expect(screen.queryAllByRole('spinbutton')).toHaveLength(0);
       // um select por produto: a disponibilidade (À Venda, Esgotado Visível, Fora Da Vitrine)
       expect(screen.getAllByRole('combobox').map((c) => c.getAttribute('aria-label')!.replace(/^.*: /, ''))).toEqual(Array.from({ length: 14 }, () => 'Disponibilidade'));
@@ -72,20 +72,13 @@ describe('ADM: produtos', () => {
       expect(screen.queryByRole('link', { name: /Torta Mousse de Alho Poró/ })).not.toBeInTheDocument();
     });
 
-    it('PAX vazio não mostra nada a mais; preenchido, cada linha mostra o valor para N pessoas e as unidades, sem mudar preço', async () => {
-      const { u, repos } = await abrirAba();
-      const campo = screen.getByLabelText('PAX (Pessoas)');
-      expect(campo).toHaveValue('');
-      expect(screen.queryByText(/Para \d+ pessoas/)).toBeNull();
-      await u.type(campo, '30');
-      const torta = linhaDe('Torta Mousse de Alho Poró');
-      // valor por pessoa da planilha (R$ 16,44) × 30 = R$ 493,20; Por pax 1 × 30 = 30 unidades
-      expect(texto(torta)).toContain('Para 30 Pessoas: R$ 493,20');
-      expect(texto(torta)).toContain('≈ 30 Unidades');
-      expect(texto(torta)).toContain('R$ 164,40');
-      await u.clear(campo);
-      expect(screen.queryByText(/Para \d+ pessoas/)).toBeNull();
-      expect((await repos.produtos.listar()).find((p) => p.id === TORTA)?.custo).toBe(30.88);
+    it('o campo PAX (que só multiplicava 1 unidade por pessoa) saiu da lista: no lugar, o atalho para Planejar Evento; os dados ficam', async () => {
+      const { repos } = await abrirAba();
+      expect(screen.queryByLabelText('PAX (Pessoas)')).toBeNull();
+      expect(screen.queryByText(/Para \d+ Pessoas/)).toBeNull();
+      expect(screen.getByRole('link', { name: 'Planejar Evento' })).toHaveAttribute('href', '/adm/producao/evento');
+      // o Por Pax da planilha continua guardado (a conta da planilha e a janela do produto usam)
+      expect((await repos.produtos.listar()).find((p) => p.id === TORTA)).toMatchObject({ porPax: 1, custo: 30.88 });
     });
 
     it('um clique na linha abre a janela com o nome, a categoria e as três seções da planilha', async () => {

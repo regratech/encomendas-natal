@@ -1,4 +1,4 @@
-import { ListChecks, ShoppingCart, Soup, type LucideIcon } from 'lucide-react';
+import { ListChecks, PartyPopper, ShoppingCart, Soup, type LucideIcon } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { AREAS } from '@/dominio/permissoes';
 import { cn } from '@/lib/utils';
@@ -7,6 +7,7 @@ const ABAS: { nome: string; para: string; icone: LucideIcon }[] = [
   { nome: 'Ordem de Produção', para: AREAS.producao, icone: ListChecks },
   { nome: 'Cozinha', para: AREAS.cozinha, icone: Soup },
   { nome: 'Lista de Compras', para: AREAS.compras, icone: ShoppingCart },
+  { nome: 'Planejar Evento', para: `${AREAS.producao}/evento`, icone: PartyPopper },
 ];
 
 /**
@@ -20,7 +21,9 @@ export function AbasDaProducao() {
     <nav aria-label="Produção" className="mt-6 print:hidden">
       <div className="inline-flex max-w-full flex-wrap gap-1 rounded-lg border border-border/80 bg-card p-1">
         {ABAS.map((a) => {
-          const ativa = caminho === a.para || caminho.startsWith(`${a.para}/`);
+          // a aba de caminho mais comprido ganha (Planejar Evento fica dentro do endereço da Ordem de Produção)
+          const comeca = (para: string) => caminho === para || caminho.startsWith(`${para}/`);
+          const ativa = comeca(a.para) && !ABAS.some((b) => b.para.length > a.para.length && comeca(b.para));
           const Icone = a.icone;
           return (
             <Link

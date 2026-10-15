@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MENSAGEM_SALDO_INSUFICIENTE, previaDoSaldo } from './estoque';
+import { previaDoSaldo } from './estoque';
 
 describe('o que a movimentação vai mudar, antes de confirmar (5.7)', () => {
   it('entrada soma, perda tira, ajuste leva ao saldo contado; sempre na unidade do saldo', () => {
@@ -12,7 +12,7 @@ describe('o que a movimentação vai mudar, antes de confirmar (5.7)', () => {
   it('sem número, número inválido, perda maior que o saldo, ajuste igual ou outra medida: não há prévia (vem o motivo)', () => {
     expect(previaDoSaldo({ saldo: 2, unidade: 'kg' }, 'compra', null, 'kg')).toBeNull();
     expect(previaDoSaldo({ saldo: 2, unidade: 'kg' }, 'compra', 0, 'kg')).toEqual({ erro: 'A quantidade precisa ser maior que zero.' });
-    expect(previaDoSaldo({ saldo: 2, unidade: 'kg' }, 'perda', 3, 'kg')).toEqual({ erro: MENSAGEM_SALDO_INSUFICIENTE });
+    expect(previaDoSaldo({ saldo: 2, unidade: 'kg' }, 'perda', 3, 'kg')).toEqual({ erro: 'A perda é maior que o saldo em estoque (2 kg). Se a contagem está diferente, use o Ajuste.' });
     expect(previaDoSaldo({ saldo: 2, unidade: 'kg' }, 'ajuste', 2000, 'g')).toEqual({ erro: 'O saldo contado é igual ao saldo atual.' });
     expect(previaDoSaldo({ saldo: 2, unidade: 'kg' }, 'ajuste', -1, 'kg')).toEqual({ erro: 'Informe o saldo contado.' });
     expect(previaDoSaldo({ saldo: 2, unidade: 'kg' }, 'compra', 1, 'L')).toEqual({ erro: 'Não dá para converter L em kg: são medidas diferentes.' });

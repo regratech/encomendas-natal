@@ -6,6 +6,7 @@ import { Campo } from '@/componentes/campo';
 import { Alerta } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { ErroDeAcesso } from '@/dominio/erros';
+import { desmarcarAvisoDosPrecos, marcarAvisoDosPrecos } from './aviso-dos-precos-na-entrada';
 
 /**
  * Formulário de acesso à administração; fica no lugar de qualquer tela de `/adm` enquanto não há sessão. Entra o
@@ -22,7 +23,11 @@ export function EntrarAdm() {
   async function enviar(e: FormEvent) {
     e.preventDefault();
     setEntrando(true);
+    // o aviso dos preços aparece uma vez, logo depois de entrar: a marca vem antes (a tela do ADM abre assim que a
+    // entrada dá certo) e sai se não deu
+    marcarAvisoDosPrecos();
     if (await entrar(email, senha).catch(() => false)) return setErro('');
+    desmarcarAvisoDosPrecos();
     try {
       await equipe.entrar(email, senha);
     } catch (falha) {

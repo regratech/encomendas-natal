@@ -13,6 +13,8 @@
  *
  * O que entrou depois na tela do ADM (ver os usos, excluir ou desativar um insumo; desfazer, apagar ou limpar os
  * comprados da Lista de Compras; registrar um preparo pronto) não está na tabela: fica só com o administrador.
+ * Os métodos de 16/10/2026 (`preparos.produzir` e `planosDeEvento.*`) estão na tabela SEM papel nenhum: só o
+ * administrador, dito de propósito.
  */
 import { MENSAGEM_PEDIDO_NAO_ENCONTRADO, comComprovante, montarItem, observacoesLimpas, totais, TAMANHO_MAXIMO_DO_COMPROVANTE, TIPOS_DO_COMPROVANTE, type ItemDoPedido, type NovoPedido, type Pedido } from '@/dominio/pedidos';
 import { comCustoEmUso, embalagemDaVitrine, pedidoPublico, produtoDaVitrine } from '@/dominio/vitrine';
@@ -142,6 +144,12 @@ export const POLITICA: Record<string, Partial<Record<Papel, Regra>>> = {
   'tarefas.concluirEtapa': { cozinha: daCozinha('concluirEtapa') },
   'tarefas.cancelar': { cozinha: daCozinha('cancelar') },
   'tarefas.concluirComanda': { cozinha: daCozinha('concluirComanda') },
+  // só o administrador (16/10/2026): produzir um preparo baixa insumos; os planos de evento mostram custos e compras
+  'preparos.produzir': {},
+  'planosDeEvento.listar': {},
+  'planosDeEvento.salvar': {},
+  'planosDeEvento.excluir': {},
+  'planosDeEvento.gerarListaDeCompras': {},
 };
 
 /**
