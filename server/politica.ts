@@ -13,7 +13,8 @@
  *                    escolher o responsável da etapa, entre as pessoas ativas da Equipe da Cozinha)
  *
  * O que entrou depois na tela do ADM (ver os usos, excluir ou desativar um insumo; desfazer, apagar ou limpar os
- * comprados da Lista de Compras; registrar um preparo pronto) não está na tabela: fica só com o administrador.
+ * comprados da Lista de Compras; editar o total de um item da Lista de Compras, `compras.definirTotal`; registrar um
+ * preparo pronto) não está na tabela: fica só com o administrador.
  */
 import { MENSAGEM_PEDIDO_NAO_ENCONTRADO, comComprovante, montarItem, observacoesLimpas, totais, TAMANHO_MAXIMO_DO_COMPROVANTE, TIPOS_DO_COMPROVANTE, type ItemDoPedido, type NovoPedido, type Pedido } from '@/dominio/pedidos';
 import { comCustoEmUso, embalagemDaVitrine, pedidoPublico, produtoDaVitrine } from '@/dominio/vitrine';

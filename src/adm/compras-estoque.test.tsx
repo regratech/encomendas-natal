@@ -108,7 +108,8 @@ describe('ADM: Lista de Compras — itens manuais, quantidade, alertas do estoqu
     await u.type(campo, '5{Enter}');
     await waitFor(() => expect(within(linha(/Fita de cetim/)).queryByRole('textbox')).toBeNull());
     expect(linha(/Fita de cetim/)).toHaveTextContent('5 und');
-    await waitFor(async () => expect((await repos.compras.listar())[0].partes[0].quantidade).toBe(5));
+    // a origem fica como estava; a diferença vira o "Ajuste Manual"
+    await waitFor(async () => expect((await repos.compras.listar())[0].partes.map((x) => [x.origem, x.quantidade])).toEqual([['manual', 3], ['ajuste', 2]]));
 
     // sair do campo (Tab) também grava
     await u.click(screen.getByRole('button', { name: 'Editar Quantidade: Fita de cetim' }));
@@ -116,23 +117,56 @@ describe('ADM: Lista de Compras — itens manuais, quantidade, alertas do estoqu
     await u.clear(campo);
     await u.type(campo, '7');
     await u.tab();
-    await waitFor(async () => expect((await repos.compras.listar())[0].partes[0].quantidade).toBe(7));
+    await waitFor(async () => expect((await repos.compras.listar())[0].partes.map((x) => [x.origem, x.quantidade])).toEqual([['manual', 3], ['ajuste', 4]]));
     await waitFor(() => expect(linha(/Fita de cetim/)).toHaveTextContent('7 und'));
   });
 
-  it('item com mais de uma origem: clicar na quantidade abre a janela com um campo por origem (a soma não é espalhada sozinha)', async () => {
+  it('item com mais de uma origem: edita o TOTAL na célula; a mais vira "Ajuste Manual", a menos diminui as origens na proporção; o detalhe abaixo mostra cada parte', async () => {
     const repos = criarRepositoriosLocais(localStorage);
     await repos.compras.adicionarManual({ nome: 'Fita de cetim', unidade: 'und', quantidade: 3 });
     await repos.compras.adicionar({ nome: 'Fita de cetim', unidade: 'und', quantidade: 2 }, `produto:${LIMAO.produtoId}`);
     const u = await abrirLista(repos);
     await u.click(await screen.findByRole('button', { name: 'Editar Quantidade: Fita de cetim' }));
-    const janela = within(await screen.findByRole('dialog', { name: 'Editar Quantidade: Fita de cetim' }));
-    expect(janela.getByLabelText('Manual')).toHaveValue('3');
-    await u.clear(janela.getByLabelText('Manual'));
-    await u.type(janela.getByLabelText('Manual'), '4');
-    await u.click(janela.getByRole('button', { name: 'Salvar' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    await waitFor(() => expect(linha(/Fita de cetim/)).toHaveTextContent('6 und'));
+    // sem janela: o campo abre na célula, com o total
+    expect(screen.queryByRole('dialog')).toBeNull();
+    let campo = within(linha(/Fita de cetim/)).getByRole('textbox', { name: 'Quantidade: Fita de cetim' });
+    expect(campo).toHaveValue('5');
+    await u.clear(campo);
+    await u.type(campo, '8{Enter}');
+    await waitFor(async () =>
+      expect((await repos.compras.listar())[0].partes.map((x) => [x.origem, x.quantidade])).toEqual([
+        ['manual', 3],
+        [`produto:${LIMAO.produtoId}`, 2],
+        ['ajuste', 3],
+      ]),
+    );
+    await waitFor(() => expect(linha(/Fita de cetim/)).toHaveTextContent('8 und'));
+    expect(within(linha(/Fita de cetim/)).getByText('Ajuste Manual')).toBeInTheDocument();
+
+    // o detalhe (fechado de início) mostra quanto cada parte pede
+    const detalhe = within(linha(/Fita de cetim/)).getByRole('button', { name: 'Detalhe: Fita de cetim' });
+    expect(detalhe).toHaveAttribute('aria-expanded', 'false');
+    await u.click(detalhe);
+    expect(detalhe).toHaveAttribute('aria-expanded', 'true');
+    const partes = within(screen.getByRole('list', { name: 'Detalhe da Quantidade: Fita de cetim' }));
+    expect(partes.getAllByRole('listitem').map((l) => l.textContent)).toEqual([
+      'Manual3 und',
+      `Produção: ${LIMAO.nome}2 und`,
+      'Ajuste Manual3 und',
+    ]);
+
+    // a menos: o ajuste sai e as origens diminuem na proporção (3 : 2), somando exatamente 4
+    await u.click(screen.getByRole('button', { name: 'Editar Quantidade: Fita de cetim' }));
+    campo = within(linha(/Fita de cetim/)).getByRole('textbox', { name: 'Quantidade: Fita de cetim' });
+    await u.clear(campo);
+    await u.type(campo, '4{Enter}');
+    await waitFor(async () =>
+      expect((await repos.compras.listar())[0].partes.map((x) => [x.origem, x.quantidade])).toEqual([
+        ['manual', 2.4],
+        [`produto:${LIMAO.produtoId}`, 1.6],
+      ]),
+    );
+    await waitFor(() => expect(linha(/Fita de cetim/)).toHaveTextContent('4 und'));
   });
 
   it('alerta automático: abrir a página verifica o estoque; o item traz o motivo (zerado ou mínimo) e a quantidade a definir vira quantidade', async () => {
@@ -246,7 +280,7 @@ describe('ADM: Lista de Compras — itens manuais, quantidade, alertas do estoqu
 });
 
 describe('Editar Quantidade na unidade do insumo (rodada de 14/10)', () => {
-  it('o que veio da Ordem de Produção em g aparece em kg (a unidade do insumo); aceita g ou kg digitado junto; grava convertido na mesma parte, sem duplicar', async () => {
+  it('o que veio da Ordem de Produção em g aparece em kg (a unidade do insumo); aceita g ou kg digitado junto; a origem fica como veio e a diferença vai no Ajuste Manual', async () => {
     const repos = criarRepositoriosLocais(localStorage);
     await insumoDoTeste(repos, 'Chocolate do teste'); // em kg
     const origem = `produto:${LIMAO.produtoId}`;
@@ -259,15 +293,17 @@ describe('Editar Quantidade na unidade do insumo (rodada de 14/10)', () => {
     expect(within(linha(/Chocolate do teste/)).getByText('kg')).toBeInTheDocument();
     await u.clear(campo);
     await u.type(campo, '0,8{Enter}');
-    await waitFor(async () => expect((await repos.compras.listar())[0].partes).toEqual([{ origem, unidade: 'g', quantidade: 800, editada: true }]));
+    // a origem fica em g, como veio; os 240 g a mais vão no "Ajuste Manual", na unidade digitada
+    await waitFor(async () => expect((await repos.compras.listar())[0].partes).toEqual([{ origem, unidade: 'g', quantidade: 560 }, { origem: 'ajuste', unidade: 'kg', quantidade: 0.24 }]));
 
     // noutra unidade da mesma medida, digitada junto: 900 g
     await u.click(screen.getByRole('button', { name: 'Editar Quantidade: Chocolate do teste' }));
     campo = within(linha(/Chocolate do teste/)).getByRole('textbox', { name: 'Quantidade: Chocolate do teste' });
     await u.clear(campo);
     await u.type(campo, '900 g{Enter}');
-    await waitFor(async () => expect((await repos.compras.listar())[0].partes).toEqual([{ origem, unidade: 'g', quantidade: 900, editada: true }]));
-    await waitFor(() => expect(linha(/Chocolate do teste/)).toHaveTextContent('900 g'));
+    await waitFor(async () => expect((await repos.compras.listar())[0].partes).toEqual([{ origem, unidade: 'g', quantidade: 560 }, { origem: 'ajuste', unidade: 'kg', quantidade: 0.34 }]));
+    // a soma das partes aparece na unidade do insumo
+    await waitFor(() => expect(linha(/Chocolate do teste/)).toHaveTextContent('0,9 kg'));
 
     // unidade de outra medida não vale
     await u.click(screen.getByRole('button', { name: 'Editar Quantidade: Chocolate do teste' }));

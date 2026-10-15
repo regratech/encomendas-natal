@@ -19,6 +19,7 @@ import {
   aguardandoEntrada,
   chaveDaEntrada,
   definirQuantidade,
+  definirTotal,
   esperaEntrada,
   marcarEntrada,
   ORIGEM_ESTOQUE,
@@ -303,6 +304,11 @@ export interface Repositorios extends RepositoriosDaCozinha, RepositoriosDeEntre
     adicionarManual(item: { nome: string; unidade: string; quantidade: number }): Promise<void>;
     /** Edita a quantidade que uma origem pede (numa unidade). */
     definirQuantidade(chave: string, origem: OrigemDaCompra, unidade: string, quantidade: number): Promise<void>;
+    /**
+     * Edita o TOTAL que falta comprar do item (15/10/2026): a mais vira a parte "Ajuste Manual"; a menos diminui as
+     * origens na proporção (ver `definirTotal` em `dominio/compras.ts`). Só o administrador.
+     */
+    definirTotal(chave: string, quantidade: number, unidade: string): Promise<void>;
     /**
      * A verificação automática do estoque (origem `ORIGEM_ESTOQUE`): insumo zerado ou no mínimo entra na lista, uma vez
      * só; quem saiu do alerta sai da lista. Pode rodar quantas vezes for (também roda sozinha a cada movimentação).
@@ -1018,6 +1024,7 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
       faltas: async () => faltas(),
       adicionarManual: async (item) => gravar(CHAVES.compras, adicionarManual(listaDeCompras(), item)),
       definirQuantidade: async (chave, origem, unidade, quantidade) => gravar(CHAVES.compras, definirQuantidade(listaDeCompras(), chave, origem, unidade, quantidade)),
+      definirTotal: async (chave, quantidade, unidade) => gravar(CHAVES.compras, definirTotal(listaDeCompras(), chave, quantidade, unidade)),
       verificarEstoque: async () => gravarLista(verificarEstoqueNaLista(listaDeCompras(), insumos().filter(insumoAtivo))),
       registrarEntrada: async (chave, entrada = {}) => {
         const item = listaDeCompras().find((i) => i.chave === chave);
