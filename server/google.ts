@@ -4,13 +4,15 @@
  * guardado num cookie HttpOnly assinado deste navegador. A sessão vira o cookie de sempre (`sessoes.ts`).
  *
  * As regras da ligação:
- *  - o Google só abre uma conta que é o MESMO usuário do Supabase e que tem `app_metadata.google_conectado`: a pessoa
- *    ligou o Google estando dentro com a senha ("Conectar Conta Google", a ligação manual do Supabase) ou criou a conta
- *    de cliente pelo Google. O Supabase liga sozinho um Google de mesmo e-mail a um usuário que já existe; essa ligação
- *    NÃO vale: é desfeita e a pessoa é mandada entrar com a senha (vale para o administrador, a equipe e os clientes);
+ *  - o Google só abre uma conta que é o MESMO usuário do Supabase e que tem `app_metadata.google_conectado`: quem
+ *    criou a conta de cliente pelo Google (ou ligou o Google antes de 16/10/2026). O Supabase liga sozinho um Google de
+ *    mesmo e-mail a um usuário que já existe; essa ligação NÃO vale: é desfeita e a pessoa é mandada entrar com a senha
+ *    (vale para o administrador, a equipe e os clientes);
  *  - um Google novo (o Supabase criou um usuário sem papel) vira conta de CLIENTE só depois de a pessoa confirmar o nome
  *    e o telefone (`/completar-cadastro`); se o e-mail já tem conta (de cliente ou da equipe), é recusado: entrar com a
- *    senha primeiro e conectar;
+ *    senha;
+ *  - o "Conectar Conta Google" saiu (pedido da dona de 16/10/2026): o Google aparece só na página de entrar, para os
+ *    clientes novos; quem já tem conta entra com a senha;
  *  - cancelar no Google, erro, cookie vencido ou de outro navegador: volta para a página de entrar com o aviso.
  */
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
@@ -22,10 +24,9 @@ import { PAGINA_COMPLETAR_CADASTRO, type AvisoDoGoogle } from '@/dominio/google'
 import { MENSAGEM_CONTA_DESATIVADA } from '@/dominio/usuarios';
 import type { ArmazenamentoDoServidor } from './armazenamento';
 import { ehPapel, ErroDeAutenticacao, identidadeDasDeclaracoes, normalizarEmail, parDoPkce, type Declaracoes, type ServicoDeAutenticacao, type SessaoDoSupabase } from './autenticacao';
-import { TIPOS_DE_SESSAO, type SessaoConferida, type Sessoes } from './sessoes';
+import type { SessaoConferida, Sessoes } from './sessoes';
 
 export const MENSAGEM_GOOGLE_INDISPONIVEL = 'Entrar com Google Ainda Não Está Disponível.';
-export const MENSAGEM_CONECTAR_INDISPONIVEL = 'Conectar Conta Google Ainda Não Está Ligado. Fale com o Responsável pelo Sistema.';
 export const MENSAGEM_CADASTRO_PENDENTE_ACABOU = 'O Tempo para Concluir Acabou. Entre pelo Google de Novo.';
 
 const COOKIE_DO_FLUXO = 'encomendas_google';
@@ -39,10 +40,6 @@ const VALIDADE_DO_PENDENTE = 30 * 60 * 1000;
 interface Fluxo {
   /** O verificador do PKCE. */
   v: string;
-  /** Entrar ou conectar à conta de quem já está dentro. */
-  m: 'entrar' | 'conectar';
-  /** Conectar: o usuário que pediu. */
-  u?: string;
   /** Para onde voltar. */
   r: string;
   /** Vale até (ms). */
@@ -64,8 +61,6 @@ export interface DependenciasDoGoogle {
   umPorVez<T>(tarefa: () => Promise<T>): Promise<T>;
   /** Abre a sessão pelo papel de `app_metadata` (o mesmo de entrar com a senha). */
   abrirPeloPapel(c: Context, sessao: SessaoDoSupabase): Promise<SessaoConferida>;
-  /** Quem ligou o Google agora (o token em uso ainda não traz a marca até renovar). */
-  conectados: Set<string>;
 }
 
 const texto = (v: unknown) => (typeof v === 'string' ? v : '');
@@ -109,7 +104,6 @@ export function rotasDoGoogle(app: Hono, d: DependenciasDoGoogle) {
   };
 
   const enderecoDeRetorno = (c: Context) => `${new URL(c.req.url).origin}${CAMINHO_DOS_COOKIES}/retorno`;
-  const comAviso = (caminho: string, aviso: AvisoDoGoogle) => `${caminho}${caminho.includes('?') ? '&' : '?'}google=${aviso}`;
   const paraEntrar = (aviso: AvisoDoGoogle, voltar?: string) =>
     `${PAGINA_DE_ENTRAR}?${new URLSearchParams({ google: aviso, ...(voltar && voltar !== '/' && { voltar }) })}`;
 
@@ -171,30 +165,7 @@ export function rotasDoGoogle(app: Hono, d: DependenciasDoGoogle) {
       return c.json({ erro: MENSAGEM_GOOGLE_INDISPONIVEL, acesso: true }, 503);
     }
     const voltar = texto(corpo.voltar);
-    gravar(c, COOKIE_DO_FLUXO, { v: verificador, m: 'entrar', r: voltar, x: agora() + VALIDADE_DO_FLUXO } satisfies Fluxo, VALIDADE_DO_FLUXO, 'Lax');
-    return c.json({ url });
-  });
-
-  /**
-   * "Conectar Conta Google" (quem já está dentro com a senha): a ligação manual do Supabase, com a sessão desta pessoa.
-   * `tipo`: a sessão da tela que pediu (adm, equipe ou cliente).
-   */
-  app.post('/api/sessao/google/conectar', async (c) => {
-    const corpo = await lerCorpo(c);
-    const tipo = TIPOS_DE_SESSAO.find((t) => t === corpo.tipo);
-    const lida = tipo ? await sessoes.ler(c, tipo) : undefined;
-    if (!lida || lida === 'perdida' || !lida.tokens) return c.json({ erro: 'Entre de Novo para Continuar.', sessao: true }, 401);
-    if (!(await autenticacao.google.disponivel())) return c.json({ erro: MENSAGEM_GOOGLE_INDISPONIVEL, acesso: true }, 503);
-    const { verificador, desafio } = await parDoPkce();
-    let url: string;
-    try {
-      url = await autenticacao.google.enderecoParaConectar(lida.tokens.tokenDeAcesso, enderecoDeRetorno(c), desafio);
-    } catch (erro) {
-      console.error('Google: não foi possível conectar.', erro instanceof Error ? erro.message : erro);
-      return c.json({ erro: MENSAGEM_CONECTAR_INDISPONIVEL, acesso: true }, 503);
-    }
-    const voltar = destinoDepoisDeEntrar(lida.papel, corpo.voltar);
-    gravar(c, COOKIE_DO_FLUXO, { v: verificador, m: 'conectar', u: lida.usuarioId, r: voltar, x: agora() + VALIDADE_DO_FLUXO } satisfies Fluxo, VALIDADE_DO_FLUXO, 'Lax');
+    gravar(c, COOKIE_DO_FLUXO, { v: verificador, r: voltar, x: agora() + VALIDADE_DO_FLUXO } satisfies Fluxo, VALIDADE_DO_FLUXO, 'Lax');
     return c.json({ url });
   });
 
@@ -203,13 +174,12 @@ export function rotasDoGoogle(app: Hono, d: DependenciasDoGoogle) {
     const fluxo = ler<Fluxo>(c, COOKIE_DO_FLUXO);
     apagar(c, COOKIE_DO_FLUXO);
     const voltar = fluxo?.r ?? '';
-    const recusar = (aviso: AvisoDoGoogle) => c.redirect(fluxo?.m === 'conectar' ? comAviso(voltar || '/', aviso) : paraEntrar(aviso, voltar), 302);
+    const recusar = (aviso: AvisoDoGoogle) => c.redirect(paraEntrar(aviso, voltar), 302);
     if (!fluxo) return c.redirect(paraEntrar('expirou'), 302);
     const codigoDoErro = c.req.query('error_code') ?? c.req.query('error');
     if (codigoDoErro) {
       if (codigoDoErro === 'signup_disabled') return recusar('cadastro-fechado');
       if (codigoDoErro === 'user_banned') return recusar('desativada');
-      if (codigoDoErro === 'identity_already_exists') return recusar('ja-ligado');
       if (codigoDoErro === 'access_denied') return recusar('cancelado');
       console.error('Google: voltou com erro.', codigoDoErro, texto(c.req.query('error_description')).slice(0, 200));
       return recusar('erro');
@@ -231,22 +201,6 @@ export function rotasDoGoogle(app: Hono, d: DependenciasDoGoogle) {
       return recusar('erro');
     }
     const id = identidadeDasDeclaracoes(declaracoes);
-
-    if (fluxo.m === 'conectar') {
-      // a sessão do Google precisa ser do mesmo usuário que pediu; a pessoa continua com a sessão da senha
-      await sessoes.descartar(sessao);
-      if (id.usuarioId !== fluxo.u) return recusar('outra-conta');
-      try {
-        const u = await autenticacao.admin.obter(id.usuarioId);
-        if (!u) return recusar('erro');
-        await autenticacao.admin.atualizar(u.id, { appMetadata: { ...u.appMetadata, google_conectado: true } });
-        d.conectados.add(u.id);
-      } catch (erro) {
-        console.error('Google: ligação não gravada.', erro instanceof Error ? erro.message : erro);
-        return recusar('erro');
-      }
-      return c.redirect(comAviso(voltar || '/', 'conectado'), 302);
-    }
 
     if (id.papel) {
       // uma conta que já existe: só se o Google foi ligado de propósito (nunca pela ligação automática do e-mail)
@@ -312,7 +266,7 @@ export function rotasDoGoogle(app: Hono, d: DependenciasDoGoogle) {
     const email = normalizarEmail(texto(p.d.email));
     try {
       const conta = await d.umPorVez(async () => {
-        if (await emailJaTemConta(email)) throw new ErroDeAcesso('Já Existe uma Conta com Esse E-mail. Entre com a Senha Primeiro e Depois Conecte a Conta Google.');
+        if (await emailJaTemConta(email)) throw new ErroDeAcesso('Já Existe uma Conta com Esse E-mail. Entre com o E-mail e a Senha.');
         const criada = await repos.contas.criar({ nome, sobrenome, email, senha: globalThis.crypto.randomUUID() });
         const completa: Conta = { ...criada, dados: { nomeCompleto: `${nome} ${sobrenome}`, email, whatsapp } };
         await repos.contas.salvar(completa);
@@ -339,6 +293,3 @@ export function rotasDoGoogle(app: Hono, d: DependenciasDoGoogle) {
     return c.json({ cancelado: true });
   });
 }
-
-/** A conta Google desta sessão foi ligada de propósito? (pela marca no token ou por ter acabado de ligar) */
-export const googleConectado = (s: SessaoConferida | undefined, conectados: Set<string>) => !!s && (s.googleConectado || conectados.has(s.usuarioId));

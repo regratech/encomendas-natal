@@ -47,9 +47,9 @@ Leva uns 15 minutos. Você precisa da conta Google do buffet e do acesso ao pain
      Parte 1).
    - Clique em **Save**.
 4. Ainda em **Authentication › Sign In / Providers**, na parte de cima (**User Signups**):
-   - Ligue **Allow manual linking**. É ele que deixa a equipe e os clientes usarem o "Conectar Conta Google".
-   - **Allow new users to sign up**: ligue se quiser que um cliente NOVO crie a conta pelo Google. Desligado, o Google
-     funciona só para quem já conectou; o cliente novo vê "Ainda Não Dá para Criar Conta pelo Google".
+   - **Allow manual linking** não é mais necessário (o "Conectar Conta Google" saiu em 16/10/2026): pode ficar desligado.
+   - **Allow new users to sign up**: ligue para que um cliente NOVO crie a conta pelo Google. Desligado, o Google
+     funciona só para quem já criou a conta pelo Google; o cliente novo vê "Ainda Não Dá para Criar Conta pelo Google".
      (Ligado, o Supabase também aceita cadastros diretos por e-mail feitos fora do sistema; essas contas não abrem nada
      aqui, porque o sistema só deixa entrar quem tem papel gravado pelo servidor.)
    - Clique em **Save**.
@@ -66,13 +66,12 @@ Pronto. Em até 1 minuto o botão "Entrar com Google" fica ativo na página de e
 
 - **Clientes novos**: clicam em "Entrar com Google", escolhem a conta e confirmam o nome e o WhatsApp. A conta de cliente
   é criada nessa hora.
-- **Quem já tem conta com senha** (clientes, cozinha, entregadores e a dona): por segurança, o Google NÃO entra sozinho
-  só porque o e-mail é o mesmo. A pessoa entra uma vez com a senha e clica em **Conectar Conta Google**:
-  - a dona: em Configurações › Acessos da Equipe › Seu Acesso;
-  - a cozinha: no fim da tela Comandas;
-  - o entregador: no fim da tela Minhas Entregas;
-  - o cliente: no fim de Meus Pedidos.
-  Depois disso, pode entrar pelo Google.
+- **O Google aparece só na página de entrar** (pedido da dona de 16/10/2026). Não há mais "Conectar Conta Google" nas
+  telas (Comandas, Minhas Entregas, Meus Pedidos e Configurações › Acessos da Equipe).
+- **Quem já tem conta com senha** (clientes, cozinha, entregadores e a dona): continua entrando com o e-mail e a senha.
+  Por segurança, o Google NÃO entra sozinho só porque o e-mail é o mesmo: a pessoa vê "Este E-mail Já Tem Conta. Entre
+  com o E-mail e a Senha." (a cozinha, os entregadores e a dona nunca são ligados ao Google pelo e-mail).
+- Quem criou a conta de cliente pelo Google continua entrando pelo Google.
 - Conta desativada continua sem entrar, pelo Google ou pela senha.
 
 ## Se Algo Der Errado
@@ -80,5 +79,4 @@ Pronto. Em até 1 minuto o botão "Entrar com Google" fica ativo na página de e
 - **"redirect_uri_mismatch" no Google**: o endereço da Parte 1, passo 4, não está igual ao do Supabase. Copie de novo.
 - **O botão continua apagado**: confira se o Google foi salvo como ligado no Supabase (Parte 2, passo 3) e espere 1
   minuto.
-- **"Conectar Conta Google Ainda Não Está Ligado"**: falta ligar **Allow manual linking** (Parte 2, passo 4).
 - **Voltou para a página principal em vez do sistema**: falta o endereço em **Redirect URLs** (Parte 2, passo 5).

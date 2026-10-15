@@ -118,13 +118,11 @@ export function criarAcessoRemoto(base = '/api', buscar: Buscar = buscarPadrao):
         ...(typeof corpo.nomeDoAdm === 'string' && corpo.nomeDoAdm ? { nomeDoAdm: corpo.nomeDoAdm } : {}),
         equipe: (corpo.equipe as ContaDaEquipe | null) ?? null,
         cliente: (corpo.cliente as Conta | null) ?? null,
-        google: (corpo.google as EstadoDaSessao['google']) ?? {},
       } satisfies EstadoDaSessao;
     },
     entrar: async (email, senha, voltar) => resultadoDeEntrar(await sessao('/entrar', { email, senha, ...(voltar && { voltar }) })),
     googleDisponivel: async () => (await sessao('/google')).disponivel === true,
     entrarComGoogle: async (voltar) => enderecoDoGoogle(await sessao('/google/entrar', { ...(voltar && { voltar }) })),
-    conectarGoogle: async (tipo, voltar) => enderecoDoGoogle(await sessao('/google/conectar', { tipo, voltar })),
     googlePendente: async () => {
       const corpo = await sessao('/google/pendente');
       return { email: String(corpo.email ?? ''), nome: String(corpo.nome ?? '') } satisfies CadastroPendenteDoGoogle;

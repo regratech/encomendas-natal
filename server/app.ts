@@ -18,7 +18,7 @@ import type { ArmazenamentoDoServidor } from './armazenamento';
 import { autenticacaoIndisponivel, ehPapel, ErroDeAutenticacao, normalizarEmail, pareceEmail, type ServicoDeAutenticacao, type SessaoDoSupabase } from './autenticacao';
 import { contaDoMembro, garantirUsuario, MENSAGEM_LOGIN_SEM_EMAIL, recusaDoEmail } from './contas-de-acesso';
 import { criarEnviadorDeEmail } from './enviador-de-email';
-import { googleConectado, rotasDoGoogle } from './google';
+import { rotasDoGoogle } from './google';
 import type { MedidorDeDistancia } from '@/dominio/frete';
 import { contaSemSenha, regraPara, type QuemPede } from './politica';
 import { comResponsavelDaSessao, nomeDasDeclaracoes } from './responsavel-da-sessao';
@@ -66,8 +66,6 @@ export function criarApp(armazenamento: ArmazenamentoDoServidor, opcoes: OpcoesD
   const autenticacao = opcoes.autenticacao ?? autenticacaoIndisponivel;
   const agora = opcoes.agora ?? Date.now;
   const sessoes = criarSessoes(autenticacao, { agora });
-  /** Quem acabou de conectar a conta Google (o token em uso só traz a marca depois de renovar). */
-  const conectados = new Set<string>();
   // Um pedido por vez: duas gravações (dois clientes encomendando juntos) nunca se misturam.
   let fila: Promise<unknown> = Promise.resolve();
   const umPorVez = <T>(tarefa: () => Promise<T>): Promise<T> => {
@@ -210,19 +208,14 @@ export function criarApp(armazenamento: ArmazenamentoDoServidor, opcoes: OpcoesD
   // público: não diz nada além de "algo mudou"
   app.get('/api/versao', (c) => c.json({ versao: armazenamento.versao() }));
 
-  /**
-   * As sessões abertas neste navegador (as telas perguntam ao abrir) e, de cada uma, se a conta Google já está
-   * conectada (para o "Conectar Conta Google" do perfil).
-   */
+  /** As sessões abertas neste navegador, cada uma da sua área (as telas perguntam ao abrir). */
   app.get('/api/sessao', async (c) => {
     const quem = await quemPede(c);
-    const google = Object.fromEntries(TIPOS_DE_SESSAO.map((t) => [t, googleConectado(quem.lidas[t], conectados)]));
     return c.json({
       adm: quem.adm,
       ...(quem.nomeDoAdm && { nomeDoAdm: quem.nomeDoAdm }),
       equipe: quem.membro ?? null,
       cliente: quem.cliente ? contaSemSenha(quem.cliente) : null,
-      google,
     });
   });
 
@@ -245,7 +238,7 @@ export function criarApp(armazenamento: ArmazenamentoDoServidor, opcoes: OpcoesD
     }
   });
 
-  rotasDoGoogle(app, { autenticacao, repos, armazenamento, sessoes, agora, umPorVez, abrirPeloPapel, conectados });
+  rotasDoGoogle(app, { autenticacao, repos, armazenamento, sessoes, agora, umPorVez, abrirPeloPapel });
 
   /** O administrador: o usuário do Supabase com o papel `adm`. */
   app.post('/api/sessao/adm', async (c) => {

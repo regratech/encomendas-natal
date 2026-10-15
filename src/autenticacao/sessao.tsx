@@ -17,8 +17,6 @@ interface SessaoGeral {
   /** O início da tela de quem está usando (o logo leva para lá). */
   inicio: string;
   carregando: boolean;
-  /** A conta Google de cada sessão já está conectada. */
-  google: Partial<Record<TipoDeSessao, boolean>>;
   /** A página única de entrar. */
   entrar(email: string, senha: string, voltar?: string): Promise<ResultadoDeEntrar>;
   /** A conta nova pelo Google, depois de confirmar o nome e o telefone. */
@@ -73,7 +71,6 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
   const [membro, setMembro] = useState<ContaDaEquipe | null>(null);
   const [carregandoEquipe, setCarregandoEquipe] = useState(imediato ? imediato.esperarEquipe : true);
   const [carregandoAdm, setCarregandoAdm] = useState(!imediato);
-  const [google, setGoogle] = useState<Partial<Record<TipoDeSessao, boolean>>>({});
   // uma pergunta mais nova vale mais que uma antiga (entrar ou sair durante a pergunta não é desfeito por ela)
   const pergunta = useRef(0);
 
@@ -81,7 +78,6 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
     setLogado(e.adm);
     setMembro(e.equipe);
     setConta(e.cliente);
-    setGoogle(e.google ?? {});
   }, []);
 
   const relerSessoes = useCallback(() => {
@@ -208,11 +204,10 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
       papel,
       inicio: inicioDe(papel),
       carregando: carregando || carregandoEquipe || carregandoAdm,
-      google,
       entrar: async (email, senha, voltar) => depoisDeEntrar(await acesso.entrar(email, senha, voltar)),
       concluirGoogle: async (dados) => depoisDeEntrar(await acesso.concluirGoogle(dados)),
     }),
-    [papel, carregando, carregandoEquipe, carregandoAdm, google, acesso, depoisDeEntrar],
+    [papel, carregando, carregandoEquipe, carregandoAdm, acesso, depoisDeEntrar],
   );
 
   return (

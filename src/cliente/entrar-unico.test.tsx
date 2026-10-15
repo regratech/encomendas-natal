@@ -85,12 +85,12 @@ describe('a página única de entrar', () => {
     expect(screen.getByRole('link', { name: 'Criar Conta' })).toHaveAttribute('href', '/criar-conta');
   });
 
-  it('o aviso da volta do Google aparece na página (ex.: cancelou, ou o e-mail já tem conta e falta conectar)', async () => {
+  it('o aviso da volta do Google aparece na página (ex.: cancelou, ou o e-mail já tem conta e entra com a senha)', async () => {
     const tela = renderizarApp('/entrar?google=cancelado');
     expect(await screen.findByRole('alert')).toHaveTextContent('Você Cancelou a Entrada pelo Google.');
     tela.unmount();
     renderizarApp('/entrar?google=nao-conectado');
-    expect(await screen.findByRole('alert')).toHaveTextContent('Este E-mail Já Tem Conta. Entre com a Senha');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Este E-mail Já Tem Conta. Entre com o E-mail e a Senha.');
   });
 });
 

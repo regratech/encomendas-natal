@@ -1,13 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { useId, useState } from 'react';
-import { useLocation, useSearchParams } from 'react-router-dom';
-import type { TipoDeSessao } from '@/autenticacao/acesso';
-import { useSessao } from '@/autenticacao/sessao';
+import { useSearchParams } from 'react-router-dom';
 import { Alerta } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { useAcesso } from '@/dados/contexto';
 import { ErroDeAcesso } from '@/dominio/erros';
-import { AVISOS_DE_SUCESSO, AVISOS_DO_GOOGLE, ehAvisoDoGoogle } from '@/dominio/google';
+import { AVISOS_DO_GOOGLE, ehAvisoDoGoogle } from '@/dominio/google';
 import { cn } from '@/lib/utils';
 
 /** "G" multicolorido do Google. */
@@ -80,70 +78,10 @@ export function EntrarComGoogle({ voltar }: { voltar?: string }) {
   );
 }
 
-/** O aviso da volta do Google (`?google=…` no endereço): cancelado, recusado, conectado. */
+/** O aviso da volta do Google (`?google=…` no endereço): cancelado, recusado, expirou. */
 export function AvisoDoGoogle() {
   const [parametros] = useSearchParams();
   const codigo = parametros.get('google');
   if (!ehAvisoDoGoogle(codigo)) return null;
-  return AVISOS_DE_SUCESSO.includes(codigo) ? (
-    <p role="status" className="rounded-md border border-border/80 bg-accent/50 px-3 py-2 text-sm">
-      {AVISOS_DO_GOOGLE[codigo]}
-    </p>
-  ) : (
-    <Alerta className="mb-0">{AVISOS_DO_GOOGLE[codigo]}</Alerta>
-  );
-}
-
-/**
- * "Conectar Conta Google" (rodada 5), no perfil de quem já entrou com a senha: liga a conta Google a ESTE acesso (a
- * ligação manual do Supabase). Só depois disso o Google abre esta conta; o mesmo e-mail sozinho nunca abre. `tipo`: a
- * sessão da tela (o administrador, a equipe ou o cliente).
- */
-export function ConectarGoogle({ tipo, className }: { tipo: TipoDeSessao; className?: string }) {
-  const acesso = useAcesso();
-  const { google } = useSessao();
-  const disponivel = useGoogleDisponivel();
-  const local = useLocation();
-  const [indo, setIndo] = useState(false);
-  const [erro, setErro] = useState('');
-  const conectado = google[tipo] === true;
-  const ligado = disponivel.data === true;
-
-  async function conectar() {
-    setErro('');
-    setIndo(true);
-    try {
-      window.location.assign(await acesso.conectarGoogle(tipo, local.pathname));
-    } catch (falha) {
-      setErro(mensagemDoErro(falha));
-      setIndo(false);
-    }
-  }
-
-  return (
-    <section aria-label="Conta Google" className={cn('cartao grid gap-3 p-4 text-sm', className)}>
-      <div className="flex items-start gap-3">
-        <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-md bg-muted [&_svg]:h-5 [&_svg]:w-5">
-          <IconeGoogle />
-        </span>
-        <div className="min-w-0">
-          <h2 className="font-semibold">Conta Google</h2>
-          <p className="text-muted-foreground">
-            {conectado ? 'Conectada. Você Também Pode Entrar pelo Google.' : 'Conecte para Entrar pelo Google, sem Digitar a Senha.'}
-          </p>
-        </div>
-      </div>
-      <AvisoDoGoogle />
-      {erro && <Alerta className="mb-0">{erro}</Alerta>}
-      {!conectado && (
-        <div className="grid gap-1.5">
-          <Button type="button" variant="outline" className={cn('w-full sm:w-fit', !ligado && DESLIGADO)} disabled={!ligado || indo} onClick={() => void conectar()}>
-            <IconeGoogle />
-            Conectar Conta Google
-          </Button>
-          {!ligado && !disponivel.isLoading && <p className="text-[13px] text-muted-foreground">Entrar com Google Ainda Não Está Disponível.</p>}
-        </div>
-      )}
-    </section>
-  );
+  return <Alerta className="mb-0">{AVISOS_DO_GOOGLE[codigo]}</Alerta>;
 }

@@ -38,7 +38,7 @@ async function montar(opcoes: { google?: boolean; cadastroAberto?: boolean; adia
 }
 
 const entrar = (n: Navegador, email: string, senha: string, voltar?: string) => corpo(n.postar('/api/sessao/entrar', { email, senha, ...(voltar && { voltar }) }));
-const sessao = async (n: Navegador) => (await (await n.buscar('/api/sessao')).json()) as { adm: boolean; equipe: { perfil: string } | null; cliente: Conta | null; google: Record<string, boolean> };
+const sessao = async (n: Navegador) => (await (await n.buscar('/api/sessao')).json()) as { adm: boolean; equipe: { perfil: string } | null; cliente: Conta | null };
 
 /** Entrar pelo Google como um navegador faria: o servidor dá o endereço, a pessoa escolhe a conta e volta. */
 async function peloGoogle(n: Navegador, falsa: AutenticacaoFalsa, escolha: Parameters<AutenticacaoFalsa['escolherNoGoogle']>[1], voltar?: string) {
@@ -167,34 +167,15 @@ describe('Entrar com Google', () => {
     expect((await sessao(n)).cliente).toBeNull();
   });
 
-  it('"Conectar Conta Google" com a senha: depois, o Google abre a conta (equipe e cliente); conta desativada continua barrada', async () => {
-    const { app, falsa, repos, rita } = await montar();
-    const tablet = navegador(app);
-    await entrar(tablet, 'rita@equipe.com', 'cozinha1');
-    const { corpo: inicio } = await corpo(tablet.postar('/api/sessao/google/conectar', { tipo: 'equipe', voltar: '/cozinha' }));
-    // o Google escolhido pode ter outro e-mail: a ligação é de propósito, com a senha
-    const volta = falsa.escolherNoGoogle(String(inicio.url), { email: 'rita.pessoal@gmail.com' });
-    const r = await tablet.buscar(volta);
-    expect(r.headers.get('Location')).toBe('/cozinha?google=conectado');
-    expect((await sessao(tablet)).google.equipe).toBe(true);
-    expect((await sessao(tablet)).equipe?.perfil).toBe('cozinha'); // continua dentro com a sessão da senha
-
-    const celular = navegador(app);
-    expect(await peloGoogle(celular, falsa, { email: 'rita.pessoal@gmail.com' })).toBe('/cozinha');
-    expect((await celular.chamar('tarefas', 'comandas')).status).toBe(200);
-
-    await repos.usuarios.salvar({ ...rita, ativo: false });
-    expect(await peloGoogle(navegador(app), falsa, { email: 'rita.pessoal@gmail.com' })).toBe('/entrar?google=desativada');
-  });
-
-  it('conectar exige estar dentro; a cliente conecta pela tela dela', async () => {
+  it('o "Conectar Conta Google" saiu: o servidor não liga o Google a uma conta que já existe, nem a pedido de quem está dentro', async () => {
     const { app, falsa } = await montar();
-    expect((await corpo(navegador(app).postar('/api/sessao/google/conectar', { tipo: 'cliente', voltar: '/meus-pedidos' }))).status).toBe(401);
     const ana = navegador(app);
     await entrar(ana, 'ana@ex.com', 'segredo1');
-    const { corpo: inicio } = await corpo(ana.postar('/api/sessao/google/conectar', { tipo: 'cliente', voltar: '/meus-pedidos' }));
-    expect((await ana.buscar(falsa.escolherNoGoogle(String(inicio.url), { email: 'ana@ex.com' }))).headers.get('Location')).toBe('/meus-pedidos?google=conectado');
-    expect(await peloGoogle(navegador(app), falsa, { email: 'ana@ex.com' })).toBe('/');
+    expect((await corpo(ana.postar('/api/sessao/google/conectar', { tipo: 'cliente', voltar: '/meus-pedidos' }))).status).toBe(404);
+    // a sessão não diz mais nada do Google: só quem está dentro, em cada área
+    expect(await sessao(ana)).toEqual({ adm: false, equipe: null, cliente: expect.objectContaining({ email: 'ana@ex.com' }) });
+    // o Google do mesmo e-mail continua mandando entrar com a senha
+    expect(await peloGoogle(navegador(app), falsa, { email: 'ana@ex.com' })).toBe('/entrar?google=nao-conectado');
   });
 
   it('cancelar, cookie vencido ou de outro navegador, cadastro fechado no Supabase e e-mail que já tem conta: volta para entrar com o aviso', async () => {

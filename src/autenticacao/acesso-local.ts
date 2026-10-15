@@ -75,7 +75,6 @@ export function criarAcessoLocal({ contas, usuarios }: Repositorios): Acesso {
     },
     googleDisponivel: async () => false,
     entrarComGoogle: semGoogle,
-    conectarGoogle: semGoogle,
     googlePendente: semGoogle,
     concluirGoogle: semGoogle,
     cancelarGoogle: async () => undefined,
