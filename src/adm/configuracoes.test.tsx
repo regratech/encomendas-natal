@@ -72,9 +72,10 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('ADM: Configurações', () => {
-  it('salvar a chave PIX, o WhatsApp e o endereço de retirada em campos grava na configuração', async () => {
+  it('salvar o nome do buffet, a chave PIX, o WhatsApp e o endereço de retirada em campos grava na configuração', async () => {
     const { u, repos } = await abrirConfiguracoes();
     expect(screen.getByRole('heading', { name: 'Configurações', level: 1 })).toBeInTheDocument();
+    await u.type(screen.getByLabelText('Nome do Buffet'), '  Buffet   da Dona ');
     await u.type(screen.getByLabelText('Chave PIX'), 'pix@buffet.com');
     await u.type(screen.getByLabelText('WhatsApp para Contato'), '11912345678');
     expect(screen.getByLabelText('WhatsApp para Contato')).toHaveValue('(11) 91234-5678');
@@ -87,6 +88,7 @@ describe('ADM: Configurações', () => {
     expect(await within(parte('Endereço de Retirada')).findByText('Salvo')).toBeInTheDocument();
     await waitFor(async () =>
       expect(await repos.configuracao.obter()).toEqual({
+        nomeDoBuffet: 'Buffet da Dona',
         chavePix: 'pix@buffet.com',
         whatsapp: '(11) 91234-5678',
         retirada: BUFFET,

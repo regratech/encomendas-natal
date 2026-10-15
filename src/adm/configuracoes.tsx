@@ -36,9 +36,10 @@ function useSalvarConfiguracao(aoSalvar: () => void) {
   });
 }
 
-/** Pagamento: a chave PIX e o WhatsApp que o cliente vê. */
+/** Pagamento: o nome do buffet (o topo da tela do entregador), a chave PIX e o WhatsApp que o cliente vê. */
 function SecaoPagamento() {
   const atual = useConfiguracao();
+  const [nomeDoBuffet, setNomeDoBuffet] = useState('');
   const [chavePix, setChavePix] = useState('');
   const [whatsapp, setWhatsapp] = useState('');
   const [erro, setErro] = useState<string>();
@@ -50,6 +51,7 @@ function SecaoPagamento() {
   useEffect(() => {
     if (!atual.data || carregado.current) return;
     carregado.current = true;
+    setNomeDoBuffet(atual.data.nomeDoBuffet ?? '');
     setChavePix(atual.data.chavePix);
     setWhatsapp(atual.data.whatsapp ? mascararTelefone(atual.data.whatsapp) : '');
   }, [atual.data]);
@@ -61,14 +63,25 @@ function SecaoPagamento() {
     const whatsappRuim = whatsapp !== '' && linkDoWhatsApp(whatsapp, '') === null;
     setErro(whatsappRuim ? 'WhatsApp com DDD.' : undefined);
     if (whatsappRuim) return;
-    salvar.mutate({ chavePix: chavePix.trim(), whatsapp });
+    salvar.mutate({ nomeDoBuffet: nomeDoBuffet.replace(/\s+/g, ' ').trim(), chavePix: chavePix.trim(), whatsapp });
   }
 
   return (
-    <SecaoDeConfiguracao titulo="Pagamento" icone={Wallet} descricao="A Chave PIX e o WhatsApp que o Cliente Vê para Pagar e Falar com o Buffet.">
+    <SecaoDeConfiguracao titulo="Pagamento" icone={Wallet} descricao="O Nome do Buffet, a Chave PIX e o WhatsApp que o Cliente Vê para Pagar e Falar com o Buffet.">
       {(id) => (
         <form onSubmit={enviar} noValidate aria-labelledby={id}>
           <CorpoDaSecao className="sm:grid-cols-2">
+            <div className="sm:col-span-2">
+              <Campo
+                rotulo="Nome do Buffet"
+                maxLength={80}
+                value={nomeDoBuffet}
+                onChange={(e) => {
+                  setNomeDoBuffet(e.target.value);
+                  setSalvo(false);
+                }}
+              />
+            </div>
             <Campo
               rotulo="Chave PIX"
               value={chavePix}

@@ -376,3 +376,23 @@ describe('logo do buffet nas telas da equipe', () => {
     await waitFor(() => expect(doBuffet()).toHaveLength(2));
   });
 });
+
+describe('topo da tela do entregador', () => {
+  it('fixo, com o nome do buffet de Configurações vindo do painel desta sessão; sem nome, fica o logo', async () => {
+    const u = userEvent.setup();
+    const { repos } = await preparar();
+    renderizarApp('/entregador', { repositorios: repos });
+    await entrar(u, 'joao');
+    await screen.findByRole('heading', { name: 'Minhas Entregas' });
+    const topo = screen.getByRole('banner');
+    expect(topo).toHaveClass('sticky');
+    // sem nome configurado: o logo do sistema
+    expect(within(topo).getByRole('img', { name: 'Regra 3' })).toBeInTheDocument();
+    cleanup();
+
+    await repos.configuracao.salvar({ ...(await repos.configuracao.obter()), nomeDoBuffet: 'Buffet da Dona' });
+    renderizarApp('/entregador', { repositorios: repos });
+    expect(await within(screen.getByRole('banner')).findByText('Buffet da Dona')).toBeInTheDocument();
+    expect(within(screen.getByRole('banner')).getByText('Entregas')).toBeInTheDocument();
+  });
+});

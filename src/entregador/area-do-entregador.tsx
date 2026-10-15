@@ -5,7 +5,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useSessaoDaEquipe } from '@/autenticacao/sessao';
 import { CartaoDeAcesso } from '@/cliente/area-de-acesso';
 import { Campo } from '@/componentes/campo';
-import { Logo } from '@/componentes/logo';
+import { ImagemDoLogoDoBuffet, Logo } from '@/componentes/logo';
 import { Alerta, Carregando } from '@/componentes/pagina';
 import { LinhasDoEndereco } from '@/componentes/recebimento-do-pedido';
 import { SeloDeSituacao } from '@/componentes/selo-de-situacao';
@@ -17,6 +17,7 @@ import type { ContatoDoBuffet, EntregaDoEntregador } from '@/dominio/atribuicao'
 import { linkDeContatoComCliente } from '@/dominio/aviso-ao-cliente';
 import type { ContaDaEquipe } from '@/dominio/usuarios';
 import { ErroDeAcesso } from '@/dominio/erros';
+import { enderecoDoLogo } from '@/dominio/identidade-visual';
 import { numeroDoPedido, rotuloDaQuantidade } from '@/dominio/pedidos';
 import { podeAcessar } from '@/dominio/permissoes';
 import { rotuloDoHorario } from '@/dominio/recebimento';
@@ -402,6 +403,28 @@ function EntrarDoEntregador() {
 }
 
 /**
+ * O buffet de quem entrou, no topo fixo da tela (pedido da dona de 14/10/2026): o logo e o nome que o servidor manda no
+ * painel desta sessão (não o que o navegador guardou). Sem nome, só o logo; sem logo, só o nome; sem os dois, o logo
+ * do sistema.
+ */
+function IdentificacaoDoBuffetNoTopo({ membro }: { membro: ContaDaEquipe }) {
+  const { entregador } = useRepositorios();
+  // a mesma consulta das entregas: uma leitura só
+  const painel = useQuery({ queryKey: ['entregador', membro.id], queryFn: () => entregador.painel(membro.id), retry: false });
+  const buffet = painel.data?.buffet;
+  const [falhou, setFalhou] = useState<string>();
+  if (!buffet) return <Logo altura={22} />;
+  const logo = buffet.logo && falhou !== buffet.logo.versao ? buffet.logo : undefined;
+  if (!logo && !buffet.nome) return <Logo altura={22} />;
+  return (
+    <div data-identificacao-do-buffet className="flex min-w-0 items-center gap-2">
+      {logo && <ImagemDoLogoDoBuffet src={enderecoDoLogo(logo)} altura={26} decorativa={!!buffet.nome} aoFalhar={() => setFalhou(logo.versao)} className="shrink-0" />}
+      {buffet.nome && <span className="min-w-0 truncate font-titulo text-[15px] font-semibold leading-tight">{buffet.nome}</span>}
+    </div>
+  );
+}
+
+/**
  * `/entregador`: a tela própria do entregador, fora do ADM e da loja, pensada para o celular. Sem conta, mostra o
  * acesso; com conta de outro perfil, avisa que não há acesso (quem decide é `permissoes.ts`); com conta de entregador,
  * mostra só as entregas atribuídas a ela que estão Em Transporte. Nada do ADM aparece aqui.
@@ -411,12 +434,12 @@ export function AreaDoEntregador() {
   const podeVer = !!membro && podeAcessar(membro.perfil, 'entregas-do-entregador');
   return (
     <>
-      <header className="sticky top-0 z-30 h-16 border-b border-border/80 bg-card/95 backdrop-blur">
+      <header className="sticky top-0 z-30 h-14 border-b border-border/80 bg-card/95 backdrop-blur">
         <div className="mx-auto flex h-full w-full max-w-xl items-center gap-3 px-4">
-          <Logo altura={22} />
-          <span className="min-w-0 truncate rounded-full bg-foreground px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-background">Entregas</span>
+          {podeVer ? <IdentificacaoDoBuffetNoTopo membro={membro} /> : <Logo altura={22} />}
+          <span className="shrink-0 rounded-full bg-foreground px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-background">Entregas</span>
           {membro && (
-            <Button variant="ghost" size="sm" className="ml-auto" onClick={sair} aria-label="Sair">
+            <Button variant="ghost" size="sm" className="ml-auto shrink-0" onClick={sair} aria-label="Sair">
               <LogOut aria-hidden />
               <span className="hidden sm:inline">Sair</span>
             </Button>
