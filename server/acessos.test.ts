@@ -301,6 +301,7 @@ describe('os métodos novos do administrador (insumos, Lista de Compras)', () =>
       ['compras', 'apagarComprado', 'x'],
       ['compras', 'limparComprados'],
       ['compras', 'desfazerCompra', 'x'],
+      ['compras', 'definirTotal', 'x', 1, 'g'],
       ['preparos', 'salvar', { nome: 'X' }],
       ['estoque', 'lancar', { insumoId: 'x' }],
     ];

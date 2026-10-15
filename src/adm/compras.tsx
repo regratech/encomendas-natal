@@ -29,13 +29,13 @@ import { numeroBR } from '@/dominio/dinheiro';
 import { numeroDoPedido } from '@/dominio/pedidos';
 import { insumoPeloNome, type MotivoDoAlerta } from '@/dominio/insumos';
 import { cn } from '@/lib/utils';
-import { JanelaDeEntrada, JanelaDeItemManual, JanelaDeQuantidade, mensagemDoErro, partePendente, QuantidadeNaCelula } from './compras-janelas';
+import { JanelaDeEntrada, JanelaDeItemManual, mensagemDoErro, partePendente, QuantidadeNaCelula } from './compras-janelas';
 import { quantidadeDoIngrediente, TABELA } from './producao';
 
 /** As origens como a tela as mostra: a de um pedido, a de um produto e a geral antiga são da Produção. */
-type Grupo = 'estoque' | 'manual' | 'receita' | 'producao';
-const GRUPOS: Grupo[] = ['estoque', 'manual', 'receita', 'producao'];
-const ROTULO_DO_GRUPO: Record<Grupo, string> = { estoque: 'Alerta Automático', manual: 'Manual', receita: 'Receita', producao: 'Produção' };
+type Grupo = 'estoque' | 'manual' | 'ajuste' | 'receita' | 'producao';
+const GRUPOS: Grupo[] = ['estoque', 'manual', 'ajuste', 'receita', 'producao'];
+const ROTULO_DO_GRUPO: Record<Grupo, string> = { estoque: 'Alerta Automático', manual: 'Manual', ajuste: 'Ajuste Manual', receita: 'Receita', producao: 'Produção' };
 const ROTULO_DO_MOTIVO: Record<MotivoDoAlerta, string> = { zerado: 'Estoque Zerado', minimo: 'Estoque Mínimo' };
 const grupoDoTipo = (tipo: TipoDaOrigem): Grupo => (tipo === 'pedido' || tipo === 'produto' || tipo === 'geral' ? 'producao' : tipo);
 const grupoDaParte = (p: ParteDaCompra) => grupoDoTipo(tipoDaOrigem(p.origem));
@@ -109,7 +109,7 @@ export function ListaDeCompras() {
   const [verComprados, setVerComprados] = useState(false);
   const [situacao, setSituacao] = useState<Situacao>('todos');
   const [origem, setOrigem] = useState<Grupo | ''>('');
-  const [janela, setJanela] = useState<{ qual: 'manual' } | { qual: 'quantidade' | 'entrada'; chave: string } | null>(null);
+  const [janela, setJanela] = useState<{ qual: 'manual' } | { qual: 'entrada'; chave: string } | null>(null);
   const [erroDaEntrada, setErroDaEntrada] = useState<{ chave: string; mensagem: string } | null>(null);
   const [falhaNaVerificacao, setFalhaNaVerificacao] = useState(false);
   const [confirmarLimpeza, setConfirmarLimpeza] = useState(false);
@@ -262,7 +262,7 @@ export function ListaDeCompras() {
                         <Origens partes={i.partes.filter(partePendente)} nomes={nomes} />
                       </td>
                       <td className={cn(TABELA.celula, TABELA.numero, SEM_BORDA_NO_CELULAR)}>
-                        <QuantidadeNaCelula item={i} insumo={insumoPeloNome(cadastro, i.nome)} desativado={ocupado} aoAbrirJanela={() => setJanela({ qual: 'quantidade', chave: i.chave })}>
+                        <QuantidadeNaCelula item={i} insumo={insumoPeloNome(cadastro, i.nome)} desativado={ocupado} rotuloDaParte={rotuloDaParte}>
                           <Quantidades item={i} qual="pendente" consolidada={consolidadas.get(i.chave)} />
                           {aDefinir && <span className="block font-sans text-[13px] font-semibold text-accent-foreground">A Definir</span>}
                         </QuantidadeNaCelula>
@@ -390,7 +390,6 @@ export function ListaDeCompras() {
         </Dialog>
       )}
       {janela?.qual === 'manual' && <JanelaDeItemManual insumos={cadastro} aoFechar={() => setJanela(null)} />}
-      {janela?.qual === 'quantidade' && itemDaJanela && <JanelaDeQuantidade item={itemDaJanela} insumo={insumoDaJanela} rotuloDaParte={rotuloDaParte} aoFechar={() => setJanela(null)} />}
       {janela?.qual === 'entrada' && itemDaJanela && insumoDaJanela && <JanelaDeEntrada item={itemDaJanela} insumo={insumoDaJanela} aoFechar={() => setJanela(null)} />}
     </>
   );

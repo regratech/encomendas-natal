@@ -15,6 +15,8 @@ export const ORIGEM_GERAL = 'geral';
  */
 export const ORIGEM_ESTOQUE = 'estoque';
 export const ORIGEM_MANUAL = 'manual';
+/** A diferença que a dona pôs a mais no total de um item ("Ajuste Manual", 15/10/2026; ver `definirTotal`). */
+export const ORIGEM_AJUSTE = 'ajuste';
 const PREFIXO_DA_RECEITA = 'receita:';
 export const origemDaReceita = (receitaId: string): OrigemDaCompra => `${PREFIXO_DA_RECEITA}${receitaId}`;
 export const receitaDaOrigem = (origem: OrigemDaCompra): string | null => (origem.startsWith(PREFIXO_DA_RECEITA) ? origem.slice(PREFIXO_DA_RECEITA.length) : null);
@@ -27,10 +29,11 @@ const PREFIXO_DO_PEDIDO = 'pedido:';
 export const origemDoPedido = (pedidoId: string): OrigemDaCompra => `${PREFIXO_DO_PEDIDO}${pedidoId}`;
 export const pedidoDaOrigem = (origem: OrigemDaCompra): string | null => (origem.startsWith(PREFIXO_DO_PEDIDO) ? origem.slice(PREFIXO_DO_PEDIDO.length) : null);
 
-export type TipoDaOrigem = 'pedido' | 'produto' | 'receita' | 'estoque' | 'manual' | 'geral';
+export type TipoDaOrigem = 'pedido' | 'produto' | 'receita' | 'estoque' | 'manual' | 'ajuste' | 'geral';
 export function tipoDaOrigem(origem: OrigemDaCompra): TipoDaOrigem {
   if (origem === ORIGEM_ESTOQUE) return 'estoque';
   if (origem === ORIGEM_MANUAL) return 'manual';
+  if (origem === ORIGEM_AJUSTE) return 'ajuste';
   if (origem.startsWith(PREFIXO_DA_RECEITA)) return 'receita';
   if (origem.startsWith(PREFIXO_DO_PEDIDO)) return 'pedido';
   return origem.startsWith('produto:') ? 'produto' : 'geral';
@@ -345,6 +348,69 @@ export function adicionarManual(lista: readonly ItemDaLista[], item: { nome: str
   const base = atual && concluida ? trocarParte(lista, atual, concluida, null) : lista;
   return adicionarNaLista(base, { ...item, nome }, ORIGEM_MANUAL);
 }
+
+/** Casas decimais da divisão proporcional, na unidade em que o total foi digitado (milésimos: o grama de um kg). */
+const CASAS_DO_TOTAL = 3;
+const limpo = (n: number) => Number(n.toFixed(6));
+
+/**
+ * A dona edita o TOTAL que falta comprar do item (15/10/2026), em qualquer unidade da mesma medida das partes:
+ * - mais do que as origens pedem: cada origem fica como está e a diferença vira a parte "Ajuste Manual"
+ *   (`ORIGEM_AJUSTE`), uma só por item (editar de novo a troca; voltar à soma das origens a tira). Havendo uma parte com a
+ *   quantidade a definir (alerta do estoque), é ela que recebe a diferença;
+ * - menos: o ajuste sai e as origens diminuem na proporção do que cada uma pede, arredondadas para baixo em milésimos
+ *   (nunca abaixo de zero) e a maior fica com o resto, para a soma dar exatamente o total.
+ * O que já foi comprado fica: o total é só do que ainda falta. Cada parte continua uma parte da lista ("Marcar como
+ * Comprado", "Desfazer" e a entrada no estoque tratam o ajuste como as outras).
+ */
+export function definirTotal(lista: readonly ItemDaLista[], chave: string, total: number, unidade: string): ItemDaLista[] {
+  if (!(Number.isFinite(total) && total > 0)) throw new ErroDeAcesso('A quantidade precisa ser maior que zero.');
+  const item = lista.find((i) => i.chave === chave);
+  if (!item) throw new ErroDeAcesso('Este item não está mais na lista de compras.');
+  const pendentes = item.partes.filter(temPendente);
+  const medida = pendentes[0]?.unidade ?? item.partes[0]?.unidade ?? unidade;
+  if (!mesmaGrandeza(unidade, medida) || pendentes.some((p) => !mesmaGrandeza(p.unidade, medida))) {
+    const mesmas = ['g', 'kg', 'ml', 'L', 'und'].filter((u) => mesmaGrandeza(u, medida));
+    throw new ErroDeAcesso(`Use uma unidade da mesma medida do item (${(mesmas.length ? mesmas : [medida]).join(' ou ')}).`);
+  }
+  const noTotal = (p: ParteDaCompra) => converter(pendenteDaParte(p), p.unidade, unidade);
+  const ajuste = item.partes.find((p) => p.origem === ORIGEM_AJUSTE);
+  const origens = pendentes.filter((p) => p.origem !== ORIGEM_AJUSTE);
+  const soma = origens.reduce((s, p) => s + noTotal(p), 0);
+  const novas = new Map<ParteDaCompra, ParteDaCompra | null>();
+  // o ajuste fica só com o que já foi comprado dele (ou sai)
+  const semAjuste = () => {
+    if (ajuste) novas.set(ajuste, temComprada(ajuste) ? { ...ajuste, quantidade: ajuste.comprada as number } : null);
+  };
+
+  if (total >= soma - FOLGA) {
+    const diferenca = limpo(total - soma);
+    const aDefinir = origens.find(parteADefinir);
+    if (diferenca <= FOLGA) semAjuste();
+    else if (aDefinir) {
+      semAjuste();
+      novas.set(aDefinir, { ...aDefinir, quantidade: limpo((aDefinir.comprada ?? 0) + converter(diferenca, unidade, aDefinir.unidade)), editada: true });
+    } else if (ajuste) novas.set(ajuste, { ...ajuste, quantidade: limpo((ajuste.comprada ?? 0) + converter(diferenca, unidade, ajuste.unidade)) });
+    else novas.set(ORIGEM_NOVA, { origem: ORIGEM_AJUSTE, unidade, quantidade: diferenca });
+  } else {
+    semAjuste();
+    const comPedido = origens.filter((p) => noTotal(p) > FOLGA);
+    const fator = 10 ** CASAS_DO_TOTAL;
+    const partes = comPedido.map((p) => Math.floor(((noTotal(p) * total) / soma) * fator) / fator);
+    const maior = comPedido.reduce((m, p, i) => (noTotal(p) > noTotal(comPedido[m]) ? i : m), 0);
+    partes[maior] = total - partes.reduce((s, q, i) => (i === maior ? s : s + q), 0);
+    comPedido.forEach((p, i) => {
+      const quantidade = limpo((p.comprada ?? 0) + converter(Math.max(0, partes[i]), unidade, p.unidade));
+      novas.set(p, quantidade > FOLGA || temComprada(p) ? { ...p, quantidade, editada: true } : null);
+    });
+  }
+
+  const nova = novas.get(ORIGEM_NOVA);
+  const partes = [...item.partes.flatMap((p) => (novas.has(p) ? (novas.get(p) ? [novas.get(p)!] : []) : [p])), ...(nova ? [nova] : [])];
+  return lista.map((i) => (i === item ? { ...i, partes } : i)).filter((i) => i.partes.length > 0);
+}
+/** Marca, no mapa das trocas, a parte de ajuste que ainda não existe. */
+const ORIGEM_NOVA: ParteDaCompra = { origem: ORIGEM_AJUSTE, unidade: '', quantidade: 0 };
 
 /** Editar a quantidade pedida por uma origem (numa unidade). Nunca fica menor que o que já foi comprado. */
 export function definirQuantidade(lista: readonly ItemDaLista[], chave: string, origem: OrigemDaCompra, unidade: string, quantidade: number): ItemDaLista[] {
