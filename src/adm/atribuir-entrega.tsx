@@ -1,6 +1,7 @@
 import { Bike } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
+import { CAMINHO_DOS_ENTREGADORES } from '@/adm/usuarios';
 import { Campo } from '@/componentes/campo';
 import { Alerta } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
@@ -120,8 +121,8 @@ function Formulario({ pedido: p, aoFechar }: { pedido: Pedido; aoFechar(): void 
             {cadastro.data && entregadores.length === 0 && (
               <p className="text-[13px] text-muted-foreground">
                 Nenhum Entregador Cadastrado. Cadastre em{' '}
-                <Link to="/adm/entregas?entregadores=1" onClick={aoFechar} className={LINK}>
-                  Entregas, Entregadores
+                <Link to={CAMINHO_DOS_ENTREGADORES} onClick={aoFechar} className={LINK}>
+                  Configurações, Acessos da Equipe
                 </Link>
                 .
               </p>

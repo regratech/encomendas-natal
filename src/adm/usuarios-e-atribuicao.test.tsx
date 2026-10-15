@@ -67,10 +67,10 @@ describe('ADM: Configurações › Acessos da Equipe', () => {
     const cozinha = within(await screen.findByRole('region', { name: 'Cozinha' }));
     const entrega = within(screen.getByRole('region', { name: 'Entrega' }));
     expect(cozinha.getByText('Nenhum Acesso Neste Departamento Ainda.')).toBeInTheDocument();
-    expect(entrega.getByText('Nenhum Acesso Neste Departamento Ainda.')).toBeInTheDocument();
-    // a Entrega não cria acesso aqui: o acesso fica no cadastro dos entregadores, com os dados de cada um
+    // a Entrega é o cadastro dos entregadores (os dados e o acesso de cada um), que saiu de Entregas em 14/10/2026
+    expect(await entrega.findByText('Nenhum Entregador Ainda.')).toBeInTheDocument();
     expect(entrega.queryByRole('button', { name: 'Novo Acesso: Entrega' })).toBeNull();
-    expect(entrega.getByRole('link', { name: 'Gerenciar em Entregadores' })).toHaveAttribute('href', '/adm/entregas?entregadores=1');
+    expect(entrega.getByRole('button', { name: 'Novo Entregador' })).toBeInTheDocument();
 
     await u.click(cozinha.getByRole('button', { name: 'Novo Acesso: Cozinha' }));
     const janela = within(await screen.findByRole('dialog', { name: 'Novo Acesso' }));
@@ -100,7 +100,7 @@ describe('ADM: Configurações › Acessos da Equipe', () => {
     expect(await repos.usuarios.entrar('rita@equipe.com', 'cozinha1')).toMatchObject({ nome: 'Rita da Cozinha', perfil: 'cozinha', ativo: true });
   });
 
-  it('Cozinha: edita (senha em branco continua a mesma), redefine a senha, desativa com confirmação e reativa; a Entrega mostra as mesmas contas do cadastro, sem editar aqui', async () => {
+  it('Cozinha: edita (senha em branco continua a mesma), redefine a senha, desativa com confirmação e reativa; a Entrega é o cadastro dos entregadores, mudado ali mesmo', async () => {
     const u = userEvent.setup();
     const { repos } = await preparar();
     renderizarApp('/adm/configuracoes/acessos', { repositorios: repos });
@@ -108,7 +108,7 @@ describe('ADM: Configurações › Acessos da Equipe', () => {
     const entrega = within(await screen.findByRole('region', { name: 'Entrega' }));
     const joao = within(await entrega.findByRole('listitem', { name: 'João Entregador' }));
     expect(joao.getByText('joao')).toBeInTheDocument();
-    expect(joao.queryByRole('button')).toBeNull();
+    expect(joao.getByRole('button', { name: 'Desativar João Entregador' })).toBeInTheDocument();
 
     await u.click(await screen.findByRole('button', { name: 'Editar Rita Cozinha' }));
     let janela = within(await screen.findByRole('dialog', { name: 'Editar Acesso' }));
@@ -148,16 +148,18 @@ describe('ADM: Configurações › Acessos da Equipe', () => {
   });
 });
 
-describe('ADM: Entregas › Entregadores', () => {
-  it('o botão Entregadores fica ao lado de Veículos; a conta de entregador de antes aparece; o cadastro novo guarda todos os dados e cria o acesso (a mesma conta que Acessos da Equipe mostra)', async () => {
+describe('ADM: Configurações › Acessos da Equipe › Entrega (os entregadores)', () => {
+  it('Entregas fica só com Veículos (o endereço antigo leva a Configurações); a conta de entregador de antes aparece; o cadastro novo guarda todos os dados e cria o acesso', async () => {
     const u = userEvent.setup();
     const { repos } = await preparar();
-    renderizarApp('/adm/entregas', { repositorios: repos });
+    const primeira = renderizarApp('/adm/entregas', { repositorios: repos });
     await entrarNoAdm(u);
-    const veiculos = await screen.findByRole('button', { name: 'Veículos' });
-    expect(veiculos.parentElement).toContainElement(screen.getByRole('button', { name: 'Entregadores' }));
-    await u.click(screen.getByRole('button', { name: 'Entregadores' }));
-    const janela = within(await screen.findByRole('dialog', { name: 'Entregadores' }));
+    expect(await screen.findByRole('button', { name: 'Veículos' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Entregadores' })).toBeNull();
+    primeira.unmount();
+    renderizarApp('/adm/entregas?entregadores=1', { repositorios: repos });
+    expect(await screen.findByRole('heading', { name: 'Acessos da Equipe', level: 1 })).toBeInTheDocument();
+    const janela = within(await screen.findByRole('region', { name: 'Entrega' }));
     const joao = within(await janela.findByRole('listitem', { name: 'João Entregador' }));
     expect(joao.getByText('Particular')).toBeInTheDocument();
     expect(joao.getByText('joao')).toBeInTheDocument();

@@ -1,11 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
-import { Car, ChevronLeft, ChevronRight, UsersRound } from 'lucide-react';
+import { Car, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { AtribuirEntrega, BotaoDaAtribuicao } from '@/adm/atribuir-entrega';
 import { EscolherVeiculo } from '@/adm/escolher-veiculo';
 import { useMudarEntrega } from '@/adm/usar-mudar-entrega';
-import { JanelaDeEntregadores } from '@/adm/entregadores';
+import { CAMINHO_DOS_ENTREGADORES } from '@/adm/usuarios';
 import { JanelaDeVeiculos } from '@/adm/veiculos';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { RecebimentoDoPedido } from '@/componentes/recebimento-do-pedido';
@@ -159,7 +159,7 @@ const SETA_DA_COLUNA =
 /**
  * `/adm/entregas`: um quadro com uma coluna por situação da entrega; o pedido anda pelas setas ou arrastando.
  * Colunas fluidas que dividem o espaço; no celular, uma coluna por vez (pílulas com a contagem e setas); quando ainda
- * precisa rolar, a barra fina fica só dentro do quadro. Os botões Entregadores e Veículos abrem os dois cadastros.
+ * precisa rolar, a barra fina fica só dentro do quadro. O botão Veículos abre o cadastro dos veículos (os entregadores ficam em Configurações).
  */
 export function Entregas() {
   const { pedidos } = useRepositorios();
@@ -190,19 +190,18 @@ export function Entregas() {
   // O cadastro de veículos abre pelo botão (ou pelo endereço antigo /adm/veiculos, que chega com ?veiculos=1).
   const [busca, setBusca] = useSearchParams();
   const veiculosAberto = busca.get('veiculos') === '1';
-  const entregadoresAberto = busca.get('entregadores') === '1';
-  const mudarJanela = (nome: 'veiculos' | 'entregadores', aberto: boolean) =>
+  // o cadastro dos entregadores saiu daqui (14/10/2026): o endereço antigo (?entregadores=1) leva a Configurações
+  const entregadoresAntigo = busca.get('entregadores') === '1';
+  const mudarVeiculos = (aberto: boolean) =>
     setBusca(
       (b) => {
         const nova = new URLSearchParams(b);
-        if (aberto) nova.set(nome, '1');
-        else nova.delete(nome);
+        if (aberto) nova.set('veiculos', '1');
+        else nova.delete('veiculos');
         return nova;
       },
       { replace: true },
     );
-  const mudarVeiculos = (aberto: boolean) => mudarJanela('veiculos', aberto);
-  const mudarEntregadores = (aberto: boolean) => mudarJanela('entregadores', aberto);
 
   function moverPara(id: string, situacao: SituacaoDaEntrega) {
     const p = lista.data?.find((x) => x.id === id);
@@ -220,16 +219,14 @@ export function Entregas() {
   const ativos = (lista.data ?? []).filter((p) => !p.excluidoEm && !p.cancelamento);
   const colunas = SITUACOES_DA_ENTREGA.map((situacao) => ({ situacao, pedidos: ativos.filter((p) => p.situacaoDaEntrega === situacao) }));
 
+  if (entregadoresAntigo) return <Navigate to={CAMINHO_DOS_ENTREGADORES} replace />;
+
   return (
     <>
       <Cabecalho
         titulo="Entregas"
         acao={
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={() => mudarEntregadores(true)}>
-              <UsersRound aria-hidden />
-              Entregadores
-            </Button>
             <Button variant="outline" onClick={() => mudarVeiculos(true)}>
               <Car aria-hidden />
               Veículos
@@ -358,7 +355,6 @@ export function Entregas() {
       />
       <AtribuirEntrega pedido={atribuindo} aoFechar={() => setAtribuindo(null)} />
       <JanelaDeVeiculos aberta={veiculosAberto} aoMudar={mudarVeiculos} />
-      <JanelaDeEntregadores aberta={entregadoresAberto} aoMudar={mudarEntregadores} />
     </>
   );
 }
