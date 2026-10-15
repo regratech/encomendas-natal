@@ -13,7 +13,7 @@ import type { EtapaDaComanda, ItemDaComanda } from '@/dominio/comandas';
 import { lerNumero } from '@/dominio/dinheiro';
 import { converter, mesmaGrandeza } from '@/dominio/insumos';
 import { AREAS } from '@/dominio/permissoes';
-import { linhasBaixadas, temFalta, type Devolucao, type TarefaDeProducao } from '@/dominio/tarefas';
+import { linhasBaixadas, MENSAGEM_FALTA_NO_ESTOQUE, temFalta, type Devolucao, type TarefaDeProducao } from '@/dominio/tarefas';
 import { cn } from '@/lib/utils';
 
 
@@ -306,6 +306,86 @@ export function JanelaDeCancelar({
           </Button>
         </div>
       </form>
+    </Janela>
+  );
+}
+
+/**
+ * "Concluir Tudo" da comanda inteira: mostra o que falta, etapa por etapa, e confirma. Começa o que está a fazer (a
+ * baixa de sempre, uma vez só) e conclui tudo, na ordem; a etapa com Preparo Pronto registra nele o que foi feito.
+ * Faltando estoque, nada daquela etapa é baixado sem decisão: seguir baixando o que existe ou voltar.
+ */
+export function JanelaDeConcluirComanda({ modo, comanda, responsavel, aoFechar, aoTerminar }: Omit<PropsDaJanela, 'item' | 'etapas'>) {
+  const repos = useRepositorios();
+  const consultas = useQueryClient();
+  const concluir = useMutation({
+    mutationFn: (comFalta: boolean) =>
+      repos.tarefas.concluirComanda({
+        pedidoId: comanda.pedidoId,
+        ...(responsavel ? { responsavel } : {}),
+        ...(comFalta ? { seFaltar: 'baixar-o-que-existe' as const } : {}),
+      }),
+    onSuccess: async (feitas) => {
+      await invalidarTarefas(consultas);
+      const descontou = feitas.some((t) => (t.baixa?.linhas ?? []).some((l) => l.alvo === 'preparo' && l.baixado > 1e-9));
+      aoTerminar(`Comanda Concluída.${descontou ? ` ${MENSAGEM_PREPARO_DESCONTADO}` : ''}`);
+    },
+    // parte pode ter sido feita antes da falta: relê para mostrar como ficou
+    onError: () => invalidarTarefas(consultas),
+  });
+  const pendentes = comanda.itens
+    .map((i) => ({ item: i, etapas: i.etapas.filter((e) => e.situacao === 'A Fazer' || e.situacao === 'Aguardando' || e.situacao === 'Em Andamento') }))
+    .filter((p) => p.etapas.length > 0);
+  const nomes = comanda.itens.flatMap((i) => nomesDaEtapa(i, i.etapas));
+  const falta = concluir.isError && concluir.error instanceof Error && concluir.error.message.startsWith(MENSAGEM_FALTA_NO_ESTOQUE);
+  const botao = tamanhoDoBotao(modo);
+  return (
+    <Janela titulo="Concluir Tudo da Comanda" aoFechar={aoFechar} larga>
+      <div className="grid gap-4 px-4 py-4 sm:px-6">
+        <ul aria-label="O que Falta Fazer" className="grid gap-3">
+          {pendentes.map(({ item, etapas }) => (
+            <li key={item.produtoId} className="grid gap-1">
+              <p className="break-words font-semibold">{item.nome}</p>
+              <ol className="grid gap-0.5 text-sm">
+                {etapas.map((e) => (
+                  <li key={e.bloco} className="flex flex-wrap items-baseline justify-between gap-x-3">
+                    <span className="break-words">{e.nome}</span>
+                    <span className="numeros text-muted-foreground">
+                      {e.situacao === 'Em Andamento' ? 'Em Andamento' : 'A Fazer'} · {quantidadeDaEtapa(e.quantidade, e.unidade)}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </li>
+          ))}
+        </ul>
+        <p className="text-[13px] text-muted-foreground">
+          Cada Etapa Começa e É Concluída na Ordem de Fazer. O Estoque É Baixado uma Vez Só, pelas Regras de Sempre; o que Já Começou Não Baixa de Novo.
+        </p>
+        {falta ? (
+          <Alerta tipo="aviso" className="mb-0">
+            <p className="font-semibold">Não Há Saldo Suficiente no Estoque.</p>
+            <p>{mensagemDaRegra(concluir.error, 'Não Foi Possível Concluir.', nomes)}</p>
+            <p>O que Já Foi Feito Fica Feito. Escolha como Seguir.</p>
+          </Alerta>
+        ) : (
+          concluir.isError && <Alerta className="mb-0">{mensagemDaRegra(concluir.error, 'Não Foi Possível Concluir.', nomes)}</Alerta>
+        )}
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
+          <Button variant="ghost" className={botao} onClick={aoFechar}>
+            Voltar
+          </Button>
+          {falta ? (
+            <Button className={botao} disabled={concluir.isPending} onClick={() => concluir.mutate(true)}>
+              Prosseguir Baixando o que Existe
+            </Button>
+          ) : (
+            <Button className={botao} disabled={concluir.isPending} onClick={() => concluir.mutate(false)}>
+              {concluir.isPending ? 'Concluindo…' : 'Concluir Tudo'}
+            </Button>
+          )}
+        </div>
+      </div>
     </Janela>
   );
 }

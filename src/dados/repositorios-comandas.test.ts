@@ -180,3 +180,51 @@ describe('comandas da cozinha: o pedido chega inteiro', () => {
     expect(await comandaDe(r, pedido.id)).toBeUndefined();
   });
 });
+
+describe('"Concluir Tudo" da comanda inteira (rodada de 14/10)', () => {
+  it('começa e conclui todas as etapas na ordem; a baixa é a mesma de etapa por etapa, uma vez só; o pedido fica pronto; repetir não muda nada', async () => {
+    const porEtapa = novos();
+    await abastecer(porEtapa, TUDO);
+    const a = await pedidoDeLimao(porEtapa, 2);
+    for (const bloco of [ETAPA.base, ETAPA.creme, ETAPA.merengue, ETAPA.montagem]) await fazer(porEtapa, a.id, bloco);
+
+    const r = novos();
+    await abastecer(r, TUDO);
+    const b = await pedidoDeLimao(r, 2);
+    // uma etapa já em andamento continua dela, sem baixar de novo
+    await r.tarefas.comecarEtapa({ ...etapa, pedidoId: b.id, bloco: ETAPA.base });
+    const feitas = await r.tarefas.concluirComanda({ pedidoId: b.id, responsavel: 'Cozinha' });
+    expect(feitas.map((t) => t.estado)).toEqual(['Concluída', 'Concluída', 'Concluída', 'Concluída']);
+    expect(Object.values(await situacoes(r, b.id))).toEqual(['Pronta', 'Pronta', 'Pronta', 'Pronta']);
+    expect((await comandaDe(r, b.id)).pronta).toBe(true);
+    for (const nome of [...INSUMOS_DA_BASE, 'Leite condensado', 'Claras']) expect(await saldoEmGramas(r, nome)).toBeCloseTo(await saldoEmGramas(porEtapa, nome), 6);
+
+    const movimentacoes = (await r.estoque.movimentacoes()).length;
+    expect(await r.tarefas.concluirComanda({ pedidoId: b.id })).toEqual([]);
+    expect(await r.estoque.movimentacoes()).toHaveLength(movimentacoes);
+  });
+
+  it('com falta no estoque, para antes de baixar a etapa que falta (o que já foi feito fica feito); com a decisão, segue baixando o que existe', async () => {
+    const r = novos();
+    const { Claras: _semClaras, ...semClaras } = TUDO;
+    await abastecer(r, semClaras);
+    const pedido = await pedidoDeLimao(r, 1);
+    await expect(r.tarefas.concluirComanda({ pedidoId: pedido.id })).rejects.toThrow('Saldo insuficiente para iniciar a tarefa');
+    const parcial = await situacoes(r, pedido.id);
+    expect(parcial['Base doce assada 25cm']).toBe('Pronta');
+    expect(parcial['Merengue']).toBe('A Fazer');
+    await r.tarefas.concluirComanda({ pedidoId: pedido.id, seFaltar: 'baixar-o-que-existe' });
+    expect((await comandaDe(r, pedido.id)).pronta).toBe(true);
+  });
+
+  it('a etapa com Preparo Pronto registra nele o que foi feito, uma vez só', async () => {
+    const r = novos();
+    await abastecer(r, TUDO);
+    const preparo = await baseNoEstoque(r, 0);
+    const pedido = await pedidoDeLimao(r, 1);
+    await r.tarefas.concluirComanda({ pedidoId: pedido.id });
+    const producoes = (await r.estoque.movimentacoes({ alvo: 'preparo', alvoId: preparo.id })).filter((m) => m.tipo === 'producao');
+    expect(producoes).toHaveLength(1);
+    expect(producoes[0].quantidade).toBeCloseTo(1050 * (400 / 1800), 2);
+  });
+});

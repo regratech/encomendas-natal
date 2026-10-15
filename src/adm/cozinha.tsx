@@ -21,8 +21,9 @@ const ABAS = [
 
 /**
  * `/adm/cozinha` (Produção › Cozinha): as mesmas comandas da tela própria da cozinha (`/cozinha`), dentro do ADM, com
- * o que só o administrador vê: o histórico de cada etapa, o atalho para registrar a entrada no estoque e a Equipe da
- * cozinha (nome e função), que fica só aqui. Nenhuma tela daqui mostra cliente além do primeiro nome, preço ou custo.
+ * o que só o administrador vê: o atalho para registrar a entrada no estoque e a Equipe da cozinha (nome e função),
+ * que fica só aqui. O histórico de cada tarefa continua guardado nos dados (não aparece mais na comanda, pedido de
+ * 14/10/2026). Nenhuma tela daqui mostra cliente além do primeiro nome, preço ou custo.
  */
 export function Cozinha() {
   const [busca, setBusca] = useSearchParams();
