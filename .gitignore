@@ -8,3 +8,7 @@ dist/
 # segredos locais
 .env
 .env.*
+
+# pastas locais (backups, pesquisa de preços e cópias de trabalho)
+/_arquivos/
+/_trabalho/
