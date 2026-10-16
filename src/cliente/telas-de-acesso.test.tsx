@@ -101,7 +101,7 @@ describe('Criar Conta (redesign)', () => {
     renderizarApp('/criar-conta');
     expect(screen.getByRole('heading', { name: 'Criar Conta', level: 1 })).toBeInTheDocument();
     expect(screen.getByText('Preencha os Dados Abaixo para Começar.')).toBeInTheDocument();
-    expect(within(painel()).getByText('Vamos Preparar o Seu Natal?')).toBeInTheDocument();
+    expect(within(painel()).getByText('Vamos Começar Sua Encomenda?')).toBeInTheDocument();
     expect(within(painel()).getByText('Crie Sua Conta para Encomendar e Acompanhar Tudo em um Só Lugar.')).toBeInTheDocument();
     for (const rotulo of ['Nome', 'Sobrenome', 'E-mail']) expect(screen.getByLabelText(rotulo)).toBeInTheDocument();
     const senha = screen.getByLabelText('Senha');
