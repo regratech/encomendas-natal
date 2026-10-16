@@ -52,6 +52,44 @@ async function pedir(buscar: Buscar, endereco: string, corpo?: unknown) {
   return lerResposta(resposta);
 }
 
+export const MENSAGEM_ENVIO_FALHOU = 'Não Foi Possível Enviar o Arquivo. Tente de Novo.';
+
+/**
+ * Um arquivo (data URL) que a tela pôs nos argumentos vai DIRETO para o Storage antes da chamada (16/10/2026: a Vercel
+ * aceita no máximo 4,5 MB por pedido). O servidor dá um endereço curto e assinado (`POST /api/envios`, conferindo quem
+ * é, o tipo e o tamanho), o arquivo vai para lá, e no lugar dele segue só a referência `envio:<id>`. O servidor confere
+ * o arquivo de novo antes de gravar (`server/envios.ts`).
+ */
+async function enviarArquivos(valor: unknown, base: string, buscar: Buscar): Promise<unknown> {
+  if (typeof valor === 'string') {
+    const achado = /^data:([^;,]+);base64,/.exec(valor.slice(0, 200));
+    if (!achado) return valor;
+    const binario = atob(valor.slice(achado[0].length));
+    const bytes = Uint8Array.from(binario, (c) => c.charCodeAt(0));
+    const destino = (await pedir(buscar, `${base}/envios`, { tipo: achado[1], tamanho: bytes.length })) as { referencia?: string; url?: string; cabecalhos?: Record<string, string> };
+    if (!destino.referencia || !destino.url) throw new Error(MENSAGEM_ENVIO_FALHOU);
+    // o endereço da própria API leva o cookie da sessão; o do Storage, não precisa
+    const mandar = destino.url.startsWith('/') ? buscar : buscarPadrao;
+    let resposta: Response;
+    try {
+      resposta = await mandar(destino.url, { method: 'PUT', headers: destino.cabecalhos, body: bytes });
+    } catch {
+      throw new Error(MENSAGEM_ENVIO_FALHOU);
+    }
+    if (!resposta.ok) {
+      if (destino.url.startsWith('/')) await lerResposta(resposta);
+      throw new Error(MENSAGEM_ENVIO_FALHOU);
+    }
+    return destino.referencia;
+  }
+  if (Array.isArray(valor)) return Promise.all(valor.map((v) => enviarArquivos(v, base, buscar)));
+  if (valor && typeof valor === 'object') {
+    const pares = await Promise.all(Object.entries(valor).map(async ([k, v]) => [k, await enviarArquivos(v, base, buscar)] as const));
+    return Object.fromEntries(pares);
+  }
+  return valor;
+}
+
 /**
  * Os mesmos repositórios, mas guardados no servidor local (todos os navegadores e o celular veem os mesmos dados).
  * Qualquer `grupo.metodo(...)` vira `POST {base}/repositorio` com `{ grupo, metodo, args }`: um método novo em
@@ -62,7 +100,8 @@ export function criarRepositoriosRemotos(base = '/api', buscar: Buscar = buscarP
     // JSON troca `undefined` por `null` dentro de listas: argumentos opcionais vazios do fim não vão
     const enviados = [...args];
     while (enviados.length && enviados[enviados.length - 1] === undefined) enviados.pop();
-    const corpo = await pedir(buscar, `${base}/repositorio`, { grupo, metodo, args: enviados });
+    const comEnvios = (await enviarArquivos(enviados, base, buscar)) as unknown[];
+    const corpo = await pedir(buscar, `${base}/repositorio`, { grupo, metodo, args: comEnvios });
     return corpo.vazio ? undefined : corpo.resultado;
   };
   const grupos = new Map<string, Record<string, (...args: unknown[]) => Promise<unknown>>>();

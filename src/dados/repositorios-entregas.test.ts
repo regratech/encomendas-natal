@@ -134,7 +134,7 @@ describe('acesso do entregador (pela API do servidor)', () => {
   });
 
   it('"Marcar como Entregue" grava quando e quem, e a entrega passa para Entregue; depois disso os dados do cliente não vêm mais', async () => {
-    const { repos, joao, doJoao } = await cenario();
+    const { repos, armazenamento, joao, doJoao } = await cenario();
     const antes = Date.now();
     const entregue = await repos.entregador.marcarComoEntregue(joao.id, doJoao.id);
     expect(entregue).toEqual({ id: doJoao.id, numero: doJoao.numero, situacaoDaEntrega: 'Entregue', cliente: { nome: 'Ana Souza' }, entregaConfirmada: { em: expect.any(String), porNome: 'João Entregador' } });
@@ -146,7 +146,9 @@ describe('acesso do entregador (pela API do servidor)', () => {
     expect(new Date(guardado.entregaConfirmada!.em).getTime()).toBeLessThanOrEqual(Date.now() + 1000);
     // nada mais do pedido mudou
     expect(guardado).toMatchObject({ situacaoDoPagamento: 'Confirmado', total: 987.6, atribuicao: { modalidade: 'entregador', entregadorId: joao.id } });
-    expect(guardado.comprovante?.conteudo).toBe(COMPROVANTE_DE_TESTE.conteudo);
+    // o arquivo não vem na resposta: vem o endereço (a API confere quem pode ver); o arquivo continua guardado
+    expect(guardado.comprovante?.conteudo).toBe(`/api/midia/comprovante/${doJoao.id}`);
+    expect(JSON.parse(armazenamento.getItem(`encomendas:comprovante:${doJoao.id}`)!)).toBe(COMPROVANTE_DE_TESTE.conteudo);
 
     expect((await repos.entregador.painel(joao.id)).entregas).toEqual([entregue]);
     // de novo: a regra da entrega não deixa (já está nessa situação)
@@ -210,7 +212,7 @@ describe('acesso do entregador (pela API do servidor)', () => {
 
 describe('atribuição da entrega (pela API do servidor)', () => {
   it('só duas modalidades: Entregador Particular (com o tipo de veículo e, se quiser, um veículo do cadastro desse tipo) e Serviço de Entrega (nome e observações)', async () => {
-    const { repos, joao, deNinguem } = await cenario();
+    const { repos, armazenamento, joao, deNinguem } = await cenario();
     await repos.veiculos.salvar({ id: 'v1', tipo: 'moto', nome: 'CG 160', placa: 'ABC1D23', motorista: 'Pedro', whatsappMotorista: '' });
     await repos.veiculos.salvar({ id: 'v2', tipo: 'carro', nome: 'Fiorino', placa: 'XYZ9K88', motorista: '', whatsappMotorista: '' });
     await repos.veiculos.salvar({ id: 'v-velho', nome: 'Kombi', placa: '', motorista: '', whatsappMotorista: '' });
@@ -250,7 +252,8 @@ describe('atribuição da entrega (pela API do servidor)', () => {
     expect((await guardada()).atribuicao).toBeUndefined();
     // o resto do pedido continua igual (o comprovante também)
     expect(await guardada()).toMatchObject({ total: 987.6, situacaoDaEntrega: 'Em transporte' });
-    expect((await guardada()).comprovante?.conteudo).toBe(COMPROVANTE_DE_TESTE.conteudo);
+    expect((await guardada()).comprovante?.conteudo).toBe(`/api/midia/comprovante/${deNinguem.id}`);
+    expect(JSON.parse(armazenamento.getItem(`encomendas:comprovante:${deNinguem.id}`)!)).toBe(COMPROVANTE_DE_TESTE.conteudo);
   });
 
   it('recusa o que não existe: entregador fora do cadastro ou desativado, tipo inventado, aplicativo sem nome, veículo fora do cadastro, o carro e a moto do buffet de antes, pedido na lixeira', async () => {

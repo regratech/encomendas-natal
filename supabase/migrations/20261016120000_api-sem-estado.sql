@@ -147,6 +147,19 @@ as $$
 $$;
 
 -- ---------------------------------------------------------------------------------------------------------------------
+-- Resultados calculados guardados (a vitrine: o preço de cada produto sai dos insumos, das receitas e dos preparos).
+-- Valem enquanto as versões das chaves de onde saíram forem as mesmas (e por pouco tempo, por segurança).
+
+create table public.lembrancas (
+  nome text primary key,
+  versoes jsonb not null,
+  valor jsonb not null,
+  atualizado_em timestamptz not null default now()
+);
+comment on table public.lembrancas is
+  'Encomendas de Natal: resultados calculados (a vitrine) com as versões das chaves de onde saíram.';
+
+-- ---------------------------------------------------------------------------------------------------------------------
 -- Sessões: as encerradas (sair) até o token de acesso vencer, e a marca de cada usuário (desde quando as sessões valem,
 -- até quando vale a marca "acabou de conectar o Google")
 
@@ -256,7 +269,7 @@ declare
   v_tabela text;
   v_funcao text;
 begin
-  foreach v_tabela in array array['versoes_das_chaves', 'sessoes_encerradas', 'marcas_dos_usuarios', 'cache_do_frete', 'consultas_do_frete'] loop
+  foreach v_tabela in array array['versoes_das_chaves', 'lembrancas', 'sessoes_encerradas', 'marcas_dos_usuarios', 'cache_do_frete', 'consultas_do_frete'] loop
     execute format('alter table public.%I enable row level security', v_tabela);
     execute format('revoke all on table public.%I from public, anon, authenticated', v_tabela);
     execute format('grant select, insert, update, delete on table public.%I to service_role', v_tabela);

@@ -45,6 +45,13 @@ export interface BancoDeChaves {
   apagarArquivos(chaves: string[]): Promise<void>;
   /** Um endereço assinado e curto para o navegador baixar o arquivo direto do Storage (`undefined`: não existe). */
   enderecoDoArquivo?(chave: string, segundos: number): Promise<string | undefined>;
+  /** As versões destas chaves agora (sem ler os dados). */
+  versoesDe(chaves: string[]): Promise<Record<string, number>>;
+  /** Um resultado calculado guardado (`lembrancas`): o valor, as versões de onde saiu e quando (ms). */
+  lerLembranca(nome: string): Promise<{ versoes: Record<string, number>; valor: unknown; em: number } | undefined>;
+  gravarLembranca(nome: string, versoes: Record<string, number>, valor: unknown): Promise<void>;
+  /** Um endereço assinado e curto para o navegador mandar um arquivo direto ao Storage (`envios.ts`). */
+  enderecoDeEnvio?(chave: string, tipo: string): Promise<{ url: string; cabecalhos: Record<string, string> }>;
 }
 
 function falha(acao: string, erro: { message?: string } | null | undefined): Error {
@@ -125,6 +132,26 @@ export function criarBancoSupabase(cliente: SupabaseClient): BancoDeChaves {
         if (error) throw falha('Remoção dos arquivos', error);
       }
     },
+    async versoesDe(chaves) {
+      const { data, error } = await cliente.from('versoes_das_chaves').select('chave, versao').in('chave', chaves);
+      if (error) throw falha('Leitura das versões', error);
+      return Object.fromEntries(chaves.map((c) => [c, Number((data ?? []).find((l: { chave: string }) => l.chave === c)?.versao ?? 0)]));
+    },
+    async lerLembranca(nome) {
+      const { data, error } = await cliente.from('lembrancas').select('versoes, valor, atualizado_em').eq('nome', nome).maybeSingle();
+      if (error || !data) return undefined;
+      const l = data as { versoes: Record<string, number>; valor: unknown; atualizado_em: string };
+      return { versoes: l.versoes, valor: l.valor, em: Date.parse(l.atualizado_em) };
+    },
+    async gravarLembranca(nome, versoes, valor) {
+      const { error } = await cliente.from('lembrancas').upsert({ nome, versoes, valor, atualizado_em: new Date().toISOString() });
+      if (error) throw falha('Gravação da lembrança', error);
+    },
+    async enderecoDeEnvio(chave, tipo) {
+      const { data, error } = await bucket().createSignedUploadUrl(caminhoDaChave(chave), { upsert: true });
+      if (error || !data?.signedUrl) throw falha('Endereço de envio', error);
+      return { url: data.signedUrl, cabecalhos: { 'Content-Type': tipo, 'x-upsert': 'true', 'cache-control': 'max-age=0' } };
+    },
     async enderecoDoArquivo(chave, segundos) {
       const { data, error } = await bucket().createSignedUrl(caminhoDaChave(chave), segundos);
       if (error || !data?.signedUrl) return undefined;
@@ -170,6 +197,7 @@ export function criarBancoNaMemoria(armazenamento: Storage, opcoes: OpcoesDoBanc
   let geral = 1;
   let contador = 0;
   const chamadas = { ler: 0, gravar: 0, baixar: 0, enviar: 0, apagar: 0 };
+  const lembrancas = new Map<string, { versoes: Record<string, number>; valor: unknown; em: number }>();
   const estadoDe = (chave: string) => estadoDoValor(chave, armazenamento.getItem(chave));
   return {
     chamadas,
@@ -202,6 +230,11 @@ export function criarBancoNaMemoria(armazenamento: Storage, opcoes: OpcoesDoBanc
       return { geral, versoes: Object.fromEntries([...novos.keys()].map((c) => [c, versoes.get(c)!])) };
     },
     versaoGeral: async () => geral,
+    versoesDe: async (chaves) => Object.fromEntries(chaves.map((c) => [c, versoes.get(c) ?? 0])),
+    lerLembranca: async (nome) => lembrancas.get(nome),
+    async gravarLembranca(nome, v, valor) {
+      lembrancas.set(nome, { versoes: v, valor: JSON.parse(JSON.stringify(valor)), em: Date.now() });
+    },
     subirVersaoGeral: async () => ++geral,
     async proximoNumeroDoPedido(minimo) {
       contador = Math.max(contador + 1, minimo, opcoes.primeiroNumero ?? 0);

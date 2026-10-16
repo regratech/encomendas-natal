@@ -22,6 +22,8 @@ import { MENSAGEM_CONTA_DESATIVADA, MENSAGEM_LOGIN_OU_SENHA, MINIMO_DA_SENHA, ty
 import { criarArmazenamento, type ArmazenamentoDoServidor } from './armazenamento';
 import { CHAVES_DA_EQUIPE, CHAVES_DE_QUEM_PEDE, CHAVES_DO_CLIENTE, chavesPrevistas } from './chaves-dos-metodos';
 import { criarFonteLocal, ErroDeConcorrencia, type Execucao, type FonteDeDados } from './fonte-de-dados';
+import { arquivoDoEnvio, limiteDoEnvio, PREFIXO_DOS_ENVIOS, recusaDoEnvio, referenciasDosArgumentos, trocarReferencias } from './envios';
+import { TIPOS_DO_COMPROVANTE } from '@/dominio/pedidos';
 import { autenticacaoIndisponivel, ehPapel, ErroDeAutenticacao, normalizarEmail, pareceEmail, type ServicoDeAutenticacao, type SessaoDoSupabase } from './autenticacao';
 import { contaDoMembro, garantirUsuario, MENSAGEM_LOGIN_SEM_EMAIL, recusaDoEmail } from './contas-de-acesso';
 import { criarEnviadorDeEmail } from './enviador-de-email';
@@ -84,6 +86,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
           enviador: criarEnviadorDeEmail(),
           reservarNumeroDoPedido: opcoes.reservarNumeroDoPedido,
           medidorDeDistancia: opcoes.medidorDeDistancia,
+          arquivosPorEndereco: true,
         });
   const autenticacao = opcoes.autenticacao ?? autenticacaoIndisponivel;
   const agora = opcoes.agora ?? Date.now;
@@ -468,7 +471,10 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     const alvo = typeof grupo === 'string' && Object.hasOwn(FORMA_DOS_REPOSITORIOS, grupo) ? FORMA_DOS_REPOSITORIOS[grupo] : undefined;
     const funcao = alvo && typeof metodo === 'string' && Object.hasOwn(alvo, metodo) ? alvo[metodo] : undefined;
     if (typeof funcao !== 'function' || !Array.isArray(args)) return c.json({ erro: 'Pedido inválido ao sistema.' }, 400);
-    const quem = await quemPede(c, chavesPrevistas(grupo as string, metodo as string, args));
+    const previstas = chavesPrevistas(grupo as string, metodo as string, args);
+    // a vitrine (produtos para a loja) pode vir guardada: as chaves dela só são lidas se precisar calcular
+    const vitrine = grupo === 'produtos' && metodo === 'listar' && !!fonte.lembrar;
+    const quem = await quemPede(c, vitrine ? [] : previstas);
     // o administrador chama o método como está; os outros, só pela regra da política (negado por padrão)
     const regra = quem.adm ? undefined : regraPara(grupo as string, metodo as string, quem);
     if (!quem.adm && !regra) return recusar(c, quem);
@@ -477,11 +483,33 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     if (recusado) return c.json({ erro: recusado, acesso: true }, 400);
     let resultado: unknown;
     try {
-      // o responsável dos lançamentos do estoque é quem entrou (o nome da sessão), não o que a tela digitou
-      const comNome = quem.adm ? comResponsavelDaSessao(grupo as string, metodo as string, args, quem.nomeDoAdm ?? '') : args;
-      execucaoDo(c).rotulo = `${grupo as string}.${metodo as string}`;
-      resultado = await comRepos(c, [], (repos) => {
-        if (regra) return regra(repos, args);
+      const exec = execucaoDo(c);
+      // os arquivos enviados direto ao Storage (`envio:<id>`): lidos junto, conferidos e postos no lugar da referência
+      const envios = [...referenciasDosArgumentos(args)];
+      if (envios.length) await exec.precarregar(envios.map((id) => PREFIXO_DOS_ENVIOS + id));
+      exec.rotulo = `${grupo as string}.${metodo as string}`;
+      if (vitrine && regra && !envios.length) {
+        // igual para todos que não são o administrador: calculada uma vez a cada mudança dos produtos, preços e estoque
+        resultado = await fonte.lembrar!('vitrine', [...CHAVES_DE_QUEM_PEDE, ...previstas], async (outra) => {
+          outra.rotulo = exec.rotulo;
+          await outra.precarregar([...CHAVES_DE_QUEM_PEDE, ...previstas]);
+          return outra.executar((repos) => regra(repos, args));
+        });
+        return c.json({ resultado: resultado ?? null, vazio: resultado === undefined });
+      }
+      if (vitrine) await exec.precarregar(previstas);
+      resultado = await exec.executar((repos, armazenamento) => {
+        const arquivos = new Map<string, string>();
+        for (const id of envios) {
+          const lido = arquivoDoEnvio(armazenamento.getItem(PREFIXO_DOS_ENVIOS + id), quem.adm ? 'adm' : 'cliente');
+          if ('recusa' in lido) throw new ErroDeAcesso(lido.recusa);
+          arquivos.set(id, lido.dataUrl);
+          armazenamento.removeItem(PREFIXO_DOS_ENVIOS + id); // sai do Storage depois de gravado o registro
+        }
+        const comArquivos = envios.length ? (trocarReferencias(args, arquivos) as unknown[]) : args;
+        if (regra) return regra(repos, comArquivos);
+        // o responsável dos lançamentos do estoque é quem entrou (o nome da sessão), não o que a tela digitou
+        const comNome = comResponsavelDaSessao(grupo as string, metodo as string, comArquivos, quem.nomeDoAdm ?? '');
         const doPedido = (repos as unknown as Record<string, Record<string, (...a: unknown[]) => unknown>>)[grupo as string][metodo as string];
         return Promise.resolve(doPedido(...comNome));
       });
@@ -523,6 +551,82 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     await exec.precarregar([...CHAVES_DE_QUEM_PEDE, chave]);
     return exec.executar(async (_repos, armazenamento) => armazenamento.getItem(chave));
   }
+
+  /**
+   * Um envio de arquivo (`envios.ts`): o administrador ou o cliente (só comprovante) pede, com o tipo e o tamanho, e
+   * recebe o endereço curto para mandar o arquivo direto (o do Storage na Vercel; o da própria API no computador).
+   */
+  app.post('/api/envios', async (c) => {
+    const quem = await quemPede(c);
+    const papel = quem.adm ? 'adm' : quem.cliente ? 'cliente' : undefined;
+    if (!papel) return recusar(c, quem);
+    const corpo = await lerCorpo(c);
+    const recusa = recusaDoEnvio(corpo.tipo, corpo.tamanho, papel);
+    if (recusa) return c.json({ erro: recusa, acesso: true }, 400);
+    const id = globalThis.crypto.randomUUID();
+    const tipo = corpo.tipo as string;
+    const destino = fonte.enderecoDeEnvio
+      ? await fonte.enderecoDeEnvio(PREFIXO_DOS_ENVIOS + id, tipo)
+      : { url: `/api/envios/${id}`, cabecalhos: { 'Content-Type': tipo } };
+    return c.json({ referencia: `envio:${id}`, metodo: 'PUT', ...destino });
+  });
+
+  /** Sem o Storage (no computador, nos arquivos de `dados/`): o arquivo do envio chega aqui. */
+  app.put('/api/envios/:id', async (c) => {
+    if (fonte.enderecoDeEnvio) return c.json({ erro: 'Endereço não encontrado' }, 404);
+    const id = c.req.param('id');
+    if (!/^[0-9a-f-]{36}$/.test(id)) return c.json({ erro: 'Pedido inválido ao sistema.' }, 400);
+    const quem = await quemPede(c);
+    const papel = quem.adm ? 'adm' : quem.cliente ? 'cliente' : undefined;
+    if (!papel) return recusar(c, quem);
+    const tipo = (c.req.header('Content-Type') ?? '').split(';')[0].trim();
+    const declarado = Number(c.req.header('Content-Length') ?? 0);
+    const limite = limiteDoEnvio(tipo);
+    if (limite === undefined || declarado > limite) return c.json({ erro: recusaDoEnvio(tipo, Math.max(declarado, 1), papel) || 'Tipo ou Tamanho de Arquivo Não Aceito.', acesso: true }, 400);
+    const bytes = Buffer.from(await c.req.arrayBuffer());
+    const recusa = recusaDoEnvio(tipo, bytes.length, papel);
+    if (recusa) return c.json({ erro: recusa, acesso: true }, 400);
+    const exec = execucaoDo(c);
+    await exec.precarregar([PREFIXO_DOS_ENVIOS + id]);
+    await exec.executar(async (_repos, armazenamento) => armazenamento.setItem(PREFIXO_DOS_ENVIOS + id, JSON.stringify(`data:${tipo};base64,${bytes.toString('base64')}`)));
+    return c.body(null, 204);
+  });
+
+  /**
+   * Entrega um arquivo guardado: na Vercel, pelo endereço assinado e curto do Storage (redireciona); no computador, a
+   * própria API manda os bytes (com os trechos de `Range` para os vídeos). `tipos`: os que podem sair por aqui.
+   */
+  async function servirArquivo(c: Context, chave: string, cache: string, tipos?: readonly string[]) {
+    if (fonte.enderecoDoArquivo) {
+      const endereco = await fonte.enderecoDoArquivo(chave);
+      if (!endereco) return c.json({ erro: 'Arquivo não encontrado' }, 404);
+      c.header('Cache-Control', cache);
+      return c.redirect(endereco, 302);
+    }
+    const texto = await lerChave(c, chave);
+    const conteudo = texto === null ? '' : (JSON.parse(texto) as string);
+    const achado = /^data:([^;,]+);base64,/.exec(conteudo.slice(0, 200));
+    if (!achado || (tipos && !tipos.includes(achado[1]))) return c.json({ erro: 'Arquivo não encontrado' }, 404);
+    const bytes = Buffer.from(conteudo.slice(achado[0].length), 'base64');
+    return c.body(new Uint8Array(bytes), 200, { 'Content-Type': achado[1], 'Content-Length': String(bytes.length), 'Cache-Control': cache, 'X-Content-Type-Options': 'nosniff' });
+  }
+
+  /** O comprovante de um pedido: só o administrador e o cliente dono do pedido (pela sessão, não pelo endereço). */
+  app.get('/api/midia/comprovante/:pedidoId', async (c) => {
+    const pedidoId = c.req.param('pedidoId');
+    const quem = await quemPede(c, ['encomendas:pedidos']);
+    if (!quem.adm && !quem.cliente) return recusar(c, quem);
+    const pedido = await comRepos(c, ['encomendas:pedidos'], (repos) => repos.pedidos.obter(pedidoId));
+    if (!pedido?.comprovante || (!quem.adm && pedido.contaId !== quem.cliente?.id)) return c.json({ erro: 'Arquivo não encontrado' }, 404);
+    return servirArquivo(c, `encomendas:comprovante:${pedido.id}`, 'private, no-store', TIPOS_DO_COMPROVANTE);
+  });
+
+  /** A imagem de uma embalagem (só o administrador: a loja recebe as embalagens sem imagem). */
+  app.get('/api/midia/embalagem/:id', async (c) => {
+    const quem = await quemPede(c);
+    if (!quem.adm) return recusar(c, quem);
+    return servirArquivo(c, `encomendas:embalagem-imagem:${c.req.param('id')}`, 'private, max-age=300', ['image/jpeg', 'image/png', 'image/webp']);
+  });
 
   /**
    * O arquivo de uma foto ou vídeo de produto, com o tipo certo. Aceita pedidos de trecho (`Range`), que o navegador

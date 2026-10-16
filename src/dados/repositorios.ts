@@ -415,7 +415,19 @@ export interface OpcoesDosRepositorios {
   reservarNumeroDoPedido?: (minimo: number) => Promise<number>;
   /** Quem mede a distância do frete (o OpenRouteService no servidor); sem ele, o frete fica "A Combinar". */
   medidorDeDistancia?: MedidorDeDistancia;
+  /**
+   * No servidor (16/10/2026): os arquivos (comprovantes, imagens das embalagens, mídias) não vão dentro das respostas;
+   * no lugar do conteúdo vai o endereço de onde a tela busca o arquivo (`/api/midia/...`, que confere quem pode ver).
+   */
+  arquivosPorEndereco?: boolean;
 }
+
+/** De onde a tela busca o comprovante de um pedido (o servidor confere: o administrador ou o cliente do pedido). */
+export const enderecoDoComprovante = (pedidoId: string) => `/api/midia/comprovante/${encodeURIComponent(pedidoId)}`;
+/** De onde a tela busca a imagem de uma embalagem. */
+export const enderecoDaImagemDaEmbalagem = (embalagemId: string) => `/api/midia/embalagem/${encodeURIComponent(embalagemId)}`;
+/** É um arquivo de verdade (data URL), e não um endereço ou um conteúdo vazio? */
+const ehDataUrl = (v: unknown): v is string => typeof v === 'string' && v.startsWith('data:');
 
 /** A fila das notificações por e-mail. */
 export const CHAVE_DAS_NOTIFICACOES = 'encomendas:notificacoes';
@@ -515,13 +527,15 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
   const embalagens = () =>
     embalagensSemImagem().map((e) => {
       const imagem = armazenamento.getItem(chaveDaImagemDaEmbalagem(e.id));
-      return imagem === null ? e : { ...e, imagem: JSON.parse(imagem) as string };
+      if (imagem === null) return e;
+      return { ...e, imagem: opcoes.arquivosPorEndereco ? enderecoDaImagemDaEmbalagem(e.id) : (JSON.parse(imagem) as string) };
     });
   /** Guarda (ou apaga) a imagem à parte, antes da lista, e devolve a embalagem sem ela. */
   function embalagemSemImagem(e: Embalagem): Embalagem {
     const { imagem, ...resto } = e;
-    if (imagem) gravar(chaveDaImagemDaEmbalagem(e.id), imagem);
-    else armazenamento.removeItem(chaveDaImagemDaEmbalagem(e.id));
+    // o endereço da imagem guardada (como a lista mandou) mantém a imagem como está
+    if (ehDataUrl(imagem)) gravar(chaveDaImagemDaEmbalagem(e.id), imagem);
+    else if (!imagem) armazenamento.removeItem(chaveDaImagemDaEmbalagem(e.id));
     return resto;
   }
   /** As fotos e os vídeos de um produto guardado (também o vídeo único dos dados antigos). */
@@ -608,6 +622,7 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
   const pedidosSemArquivo = () => ler<Pedido[]>(CHAVES.pedidos, () => []).map(comEntrega);
   const comArquivo = (p: Pedido): Pedido => {
     if (!p.comprovante) return p;
+    if (opcoes.arquivosPorEndereco) return { ...p, comprovante: { ...p.comprovante, conteudo: enderecoDoComprovante(p.id) } };
     const conteudo = ler<string>(chaveDoComprovante(p.id), () => '');
     return { ...p, comprovante: { ...p.comprovante, conteudo } };
   };
@@ -615,7 +630,8 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
   /** Guarda o arquivo do comprovante à parte e devolve o pedido sem ele, pronto para a lista. */
   function semArquivo(p: Pedido): Pedido {
     if (!p.comprovante) return p;
-    gravar(chaveDoComprovante(p.id), p.comprovante.conteudo);
+    // sem arquivo novo (a tela mandou o endereço, ou nada): o arquivo guardado fica como está
+    if (ehDataUrl(p.comprovante.conteudo)) gravar(chaveDoComprovante(p.id), p.comprovante.conteudo);
     return { ...p, comprovante: { ...p.comprovante, conteudo: '' } };
   }
   const contas = () => ler<Conta[]>(CHAVES.contas, () => []);
@@ -752,6 +768,7 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
       salvar: async (p) => void gravarProduto(p),
       criar: async (dados) => gravarProduto(novoProduto(dados, produtos().map((p) => p.id))),
       midia: async (id) => {
+        if (opcoes.arquivosPorEndereco) return `/api/midia/${encodeURIComponent(id)}`;
         const texto = armazenamento.getItem(PREFIXO_DAS_MIDIAS + id);
         return texto === null ? undefined : (JSON.parse(texto) as string);
       },

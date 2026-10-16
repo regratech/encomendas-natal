@@ -108,6 +108,29 @@ describe.skipIf(!ligado)('API sem estado num Supabase local', () => {
     await banco!.apagarArquivos([chave]);
   });
 
+  it.runIf(local)('envio direto ao Storage pelo endereço assinado; a gravação usa a referência e apaga o envio', async () => {
+    const email = `adm-${globalThis.crypto.randomUUID().slice(0, 8)}@local.test`;
+    await cliente!.auth.admin.createUser({ email, password: 'senha-local-123', email_confirm: true, app_metadata: { papel: 'adm' } });
+    const app = criarAppSemEstado()!;
+    const n = navegador(app);
+    expect((await n.postar('/api/sessao/adm', { email, senha: 'senha-local-123' })).status).toBe(200);
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+    const destino = (await (await n.postar('/api/envios', { tipo: 'image/png', tamanho: png.length })).json()) as { referencia: string; url: string; cabecalhos: Record<string, string> };
+    expect(destino.url).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/storage\/v1\/object\/upload\/sign\//);
+    const enviado = await fetch(destino.url, { method: 'PUT', headers: destino.cabecalhos, body: png });
+    expect(enviado.status).toBe(200);
+    const id = `teste-${globalThis.crypto.randomUUID().slice(0, 8)}`;
+    expect((await n.chamar('embalagens', 'salvar', { id, nome: 'Caixa de Teste', custo: 1, imagem: destino.referencia })).status).toBe(200);
+    const lista = await resultado<{ id: string; imagem?: string }[]>(n.chamar('embalagens', 'listar'));
+    expect(lista.find((e) => e.id === id)?.imagem).toBe(`/api/midia/embalagem/${id}`);
+    const imagem = await n.buscar(`/api/midia/embalagem/${id}`);
+    expect(imagem.status).toBe(302);
+    expect(Buffer.from(await (await fetch(imagem.headers.get('Location')!)).arrayBuffer())).toEqual(png);
+    // o envio saiu do Storage
+    expect(await banco!.baixarArquivo(`encomendas:envio:${destino.referencia.slice(6)}`)).toBeNull();
+    await n.chamar('embalagens', 'salvar', { id, nome: 'Caixa de Teste' }); // sem imagem: a imagem sai
+  });
+
   it.runIf(local)('três "instâncias" criando pedidos ao mesmo tempo: todos gravados, nenhum número repete', async () => {
     const instancias = [0, 1, 2].map(() => criarFonteSemEstado(criarBancoSupabase(criarClienteDoServidor(config!.url, config!.chaveSecreta)), opcoes));
     const novo = { contaId: 'teste-integracao', itens: [], subtotal: 0, total: 0, formaDePagamento: 'dinheiro' } as never;

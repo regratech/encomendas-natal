@@ -5,7 +5,6 @@
  */
 import { describe, expect, it } from 'vitest';
 import { criarRepositoriosLocais } from '@/dados/repositorios';
-import { PREFIXO_DAS_MIDIAS } from '@/dominio/produtos';
 import { criarArmazenamento } from './armazenamento';
 import { criarBancoNaMemoria } from './banco-de-chaves';
 import { CHAVES_DE_QUEM_PEDE, chavesPrevistas, METODOS_PREVISTOS } from './chaves-dos-metodos';
@@ -24,9 +23,9 @@ describe('chaves previstas de cada método', () => {
     expect(METODOS_PREVISTOS.filter((m) => !metodos.includes(m))).toEqual([]);
   });
 
-  it('o arquivo pedido pelo id já vai junto (comprovante do pedido, mídia do produto)', () => {
-    expect(chavesPrevistas('pedidos', 'obter', ['p1'])).toContain('encomendas:comprovante:p1');
-    expect(chavesPrevistas('produtos', 'midia', ['m1'])).toEqual([PREFIXO_DAS_MIDIAS + 'm1']);
+  it('nenhum arquivo é lido para responder (as respostas levam só o endereço do arquivo)', () => {
+    expect(chavesPrevistas('pedidos', 'obter', ['p1'])).toEqual(['encomendas:pedidos']);
+    expect(chavesPrevistas('produtos', 'midia', ['m1'])).toEqual([]);
     expect(chavesPrevistas('nada', 'constructor', [])).toEqual([]);
     expect(chavesPrevistas('pedidos', 'toString', [])).toEqual([]);
   });

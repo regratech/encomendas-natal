@@ -33,6 +33,7 @@ export default defineConfig({
             'server/estoque-na-sessao.test.ts',
             'server/frete-no-pedido.test.ts',
             'server/politica-matriz.test.ts',
+            'server/envios.test.ts',
             'src/dados/remotos*.test.ts',
             'src/dados/repositorios-cadastros.test.ts',
             'src/dados/repositorios-conjuntos-proprios.test.ts',

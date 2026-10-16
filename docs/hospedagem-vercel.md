@@ -11,7 +11,13 @@ API roda como função da Vercel, perto do banco (região `gru1`, São Paulo, ao
   é refeita sozinha com os dados novos. Nada se perde e nenhum número de pedido se repete.
 - Também foram para o banco: as sessões encerradas (sair), a marca de "Google conectado", o cache e o limite do frete e
   a versão que as telas perguntam para se atualizar.
-- As fotos e vídeos dos produtos saem direto do Storage do Supabase, por um endereço que vale por pouco tempo.
+- Nenhum arquivo (foto, vídeo, comprovante, imagem de embalagem, logo) vai dentro de uma chamada à API nem volta
+  dentro de uma resposta. Para mandar, a tela pede um endereço curto ao servidor (que confere quem é, o tipo e o tamanho)
+  e manda o arquivo direto para o Storage do Supabase; o servidor confere o arquivo de novo antes de gravar. Para ver, a
+  tela recebe o endereço do arquivo (`/api/midia/...`), e o servidor manda o navegador buscar no Storage por um endereço
+  que vale por pouco tempo. O comprovante só abre para a administradora e para o cliente do próprio pedido.
+- A vitrine (os produtos com o preço pronto) é calculada uma vez a cada mudança nos produtos, nas receitas, nos insumos
+  ou nas embalagens, e fica guardada no banco: quem abre a loja não espera a conta dos 1.763 insumos.
 - Os insumos da planilha não entram mais sozinhos ao ligar. Quando a planilha ou os preços mudarem, rode
   `npm run semear` (veja abaixo).
 
@@ -72,15 +78,16 @@ domínio foi comprado). Depois repita o passo 4 com o domínio novo.
 
 Faça num horário sem pedidos (por exemplo à noite). Leva uns 30 minutos.
 
-1. **Aplicar as migrações que faltam no Supabase** (só acrescentam; podem ser aplicadas antes, com o sistema de hoje
-   ligado): `20261015170000_planos-de-evento-e-responsaveis-das-etapas.sql` (ainda não aplicada) e
-   `20261016120000_api-sem-estado.sql`. Pelo painel do Supabase (**SQL Editor**, colar o arquivo e rodar) ou pelo
-   `npx supabase db push` com o projeto ligado.
+1. **Aplicar a migração que falta no Supabase**: `20261016120000_api-sem-estado.sql` (a
+   `20261015170000_planos-de-evento-e-responsaveis-das-etapas.sql` já foi aplicada em 15/10). Ela só acrescenta tabelas e
+   funções, então pode ser aplicada antes, com o sistema de hoje ligado. Pelo painel do Supabase (**SQL Editor**, colar o
+   arquivo e rodar) ou pelo `npx supabase db push` com o projeto ligado.
 2. **Desligar o servidor do computador** (a janela do `npm start`: Ctrl+C) e esperar a mensagem de que as últimas
    mudanças foram gravadas. Daqui em diante, ninguém usa o endereço do computador.
 3. **Publicar na Vercel**: no projeto, **Deployments › Redeploy** (ou um push na `main`).
 4. **Conferir** no endereço da Vercel:
    - a vitrine abre e mostra os produtos com fotos;
+   - cadastrar uma foto num produto (vai direto para o Storage) e abrir um comprovante na tela do pedido;
    - entrar como administradora; abrir Pedidos, Insumos e Produção;
    - mudar algo pequeno (um veículo, por exemplo) e ver a mudança em outra aba;
    - "Esqueci Minha Senha" manda o e-mail com o link para o endereço da Vercel;
@@ -109,9 +116,10 @@ Faça num horário sem pedidos (por exemplo à noite). Leva uns 30 minutos.
 
 ## Limites que é bom saber
 
-- A Vercel aceita no máximo 4,5 MB por pedido e por resposta. Hoje a lista de pedidos do administrador leva junto o
-  arquivo de cada comprovante: com muitos comprovantes grandes, essa lista pode passar do limite. Também um vídeo de
-  produto maior que uns 3 MB não passa no envio. Se acontecer, o próximo passo é mandar os comprovantes e os vídeos
-  direto para o Storage (como as fotos já saem).
-- Cada chamada que mostra custos (vitrine, insumos, produção) lê os 1.763 insumos do banco. Medido num Supabase local
-  com uma cópia do catálogo: de 100 a 300 ms por chamada; na Vercel em São Paulo deve ficar parecido.
+- A Vercel aceita no máximo 4,5 MB por chamada e por resposta. Como os arquivos vão e voltam direto do Storage, isso
+  não limita mais fotos, vídeos (até 30 MB) nem comprovantes. Medido com 300 pedidos com comprovante de 1 MB cada: a
+  lista do administrador ficou com 151 KB.
+- As telas do administrador que mostram custos (insumos, produção, produtos) leem os 1.763 insumos do banco: de 150 a
+  250 ms por chamada num Supabase local com uma cópia do catálogo. A vitrine da loja, guardada, fica perto de 70 ms.
+- O endereço para mandar um arquivo vale 2 horas; um arquivo mandado e nunca usado fica guardado no Storage (na pasta
+  `encomendas/envio`). Pode apagar essa pasta de tempos em tempos pelo painel do Supabase.

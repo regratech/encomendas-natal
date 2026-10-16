@@ -9,7 +9,6 @@
  * `ENCOMENDAS_APRENDER_CHAVES`); um método novo nas regras entra aqui do mesmo jeito.
  */
 import { CHAVE_DAS_NOTIFICACOES } from '@/dados/repositorios';
-import { PREFIXO_DAS_MIDIAS } from '@/dominio/produtos';
 
 const k = (...nomes: string[]) => nomes.map((n) => `encomendas:${n}`);
 
@@ -185,15 +184,11 @@ const POR_GRUPO: Record<string, Record<string, readonly string[]>> = {
 /** Os métodos que têm chaves previstas (o teste confere que todo método da API está aqui). */
 export const METODOS_PREVISTOS: readonly string[] = Object.entries(POR_GRUPO).flatMap(([g, metodos]) => Object.keys(metodos).map((m) => `${g}.${m}`));
 
-const texto = (v: unknown) => (typeof v === 'string' ? v : '');
-
-/** As chaves previstas para `grupo.metodo` com estes argumentos (os arquivos pedidos pelo id já vão junto). */
-export function chavesPrevistas(grupo: string, metodo: string, args: unknown[]): string[] {
+/**
+ * As chaves previstas para `grupo.metodo`. Os arquivos não entram: no servidor as
+ * respostas levam só o endereço deles (`/api/midia/...`); só as imagens das embalagens são lidas, para saber se existem.
+ */
+export function chavesPrevistas(grupo: string, metodo: string, _args: unknown[]): string[] {
   const doGrupo = Object.hasOwn(POR_GRUPO, grupo) ? POR_GRUPO[grupo] : undefined;
-  const chaves = [...(doGrupo && Object.hasOwn(doGrupo, metodo) ? doGrupo[metodo] : [])];
-  const id = texto(args[0]);
-  // o arquivo do pedido e a mídia pedida já saem junto com os dados (em paralelo)
-  if (grupo === 'pedidos' && metodo === 'obter' && id) chaves.push(`encomendas:comprovante:${id}`);
-  if (grupo === 'produtos' && metodo === 'midia' && id) chaves.push(PREFIXO_DAS_MIDIAS + id);
-  return chaves;
+  return [...(doGrupo && Object.hasOwn(doGrupo, metodo) ? doGrupo[metodo] : [])];
 }

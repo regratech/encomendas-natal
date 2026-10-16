@@ -23,7 +23,7 @@ export const TABELA = 'documentos';
 export const BUCKET = 'arquivos';
 
 /** As chaves cujo valor é um arquivo (data URL): vão para o Storage, não para a tabela. */
-export const PREFIXOS_DE_ARQUIVO = [PREFIXO_DAS_MIDIAS, 'encomendas:embalagem-imagem:', 'encomendas:comprovante:'] as const;
+export const PREFIXOS_DE_ARQUIVO = [PREFIXO_DAS_MIDIAS, 'encomendas:embalagem-imagem:', 'encomendas:comprovante:', 'encomendas:envio:'] as const;
 export const CHAVES_DE_ARQUIVO = [CHAVE_DO_LOGO_DO_BUFFET] as const;
 export const ehChaveDeArquivo = (chave: string) =>
   (CHAVES_DE_ARQUIVO as readonly string[]).includes(chave) || PREFIXOS_DE_ARQUIVO.some((p) => chave.startsWith(p));

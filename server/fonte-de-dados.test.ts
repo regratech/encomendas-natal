@@ -202,6 +202,33 @@ describe('fonte sem estado', () => {
   });
 });
 
+describe('resultado guardado (a vitrine)', () => {
+  it('volta o guardado sem ler os dados enquanto as versões não mudam; uma gravação numa das chaves refaz a conta', async () => {
+    const banco = criarBancoNaMemoria(comDados({ [VEICULOS]: [{ id: 'v1', nome: 'A', placa: 'AAA1A11' }] }));
+    const fonte = criarFonteSemEstado(banco, opcoes);
+    let contas = 0;
+    const calcular = async (exec: ReturnType<typeof fonte.abrir>) => {
+      contas++;
+      await exec.precarregar([...CHAVES_DE_QUEM_PEDE, VEICULOS]);
+      return exec.executar(async (repos) => (await repos.veiculos.listar()).map((v) => v.nome));
+    };
+    expect(await fonte.lembrar!('nomes', [VEICULOS], calcular)).toEqual(['A']);
+    const leituras = banco.chamadas.ler;
+    expect(await fonte.lembrar!('nomes', [VEICULOS], calcular)).toEqual(['A']);
+    expect(contas).toBe(1);
+    expect(banco.chamadas.ler).toBe(leituras); // nenhum dado lido: só as versões
+    const exec = fonte.abrir();
+    await exec.precarregar([...CHAVES_DE_QUEM_PEDE, VEICULOS]);
+    await exec.executar((repos) => repos.veiculos.salvar({ id: 'v2', nome: 'B', placa: 'BBB2B22' } as never));
+    expect(await fonte.lembrar!('nomes', [VEICULOS], calcular)).toEqual(['A', 'B']);
+    expect(contas).toBe(2);
+    // e vence com o tempo, mesmo sem mudança (segurança)
+    const curta = criarFonteSemEstado(banco, { ...opcoes, validadeDaLembranca: 0 });
+    await curta.lembrar!('nomes', [VEICULOS], calcular);
+    expect(contas).toBe(3);
+  });
+});
+
 describe('banco de chaves', () => {
   it('a leitura do banco (ler_chaves) vira os estados de sempre; o valor avulso vale sobre a coleção', () => {
     const lidas = chavesDaResposta(['a', 'b', 'c', 'd'], {

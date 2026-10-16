@@ -43,6 +43,13 @@ export interface FonteDeDados {
    * não tem isso (o arquivo sai pela própria API).
    */
   enderecoDoArquivo?(chave: string): Promise<string | undefined>;
+  /** Um endereço curto e assinado para a tela mandar um arquivo direto ao Storage; sem isso, vai pela própria API. */
+  enderecoDeEnvio?(chave: string, tipo: string): Promise<{ url: string; cabecalhos: Record<string, string> }>;
+  /**
+   * Um resultado que só depende de `chaves` (a vitrine), guardado: enquanto nenhuma delas mudar, volta o guardado sem ler
+   * os dados (só as versões). Sem isso (a fonte local, tudo na memória), calcula sempre.
+   */
+  lembrar?<T>(nome: string, chaves: string[], calcular: (exec: Execucao) => Promise<T>): Promise<T>;
   /** Na fonte sem estado: as chaves lidas fora do previsto, por rótulo (grupo.metodo), para o log e os testes. */
   readonly imprevistas?: Map<string, Set<string>>;
 }
@@ -139,6 +146,8 @@ export interface OpcoesDaFonteSemEstado {
   esperar?: (ms: number) => Promise<void>;
   /** Quantos arquivos baixar ao mesmo tempo. */
   downloadsSimultaneos?: number;
+  /** Por quanto tempo um resultado guardado vale no máximo (mesmo sem mudança nas versões). */
+  validadeDaLembranca?: number;
   /** Validade dos endereços assinados dos arquivos. */
   segundosDoEndereco?: number;
   /**
@@ -192,6 +201,7 @@ export function criarFonteSemEstado(banco: BancoDeChaves, opcoes: OpcoesDaFonteS
     }
 
     const opcoesDosRepositorios: OpcoesDosRepositorios = {
+      arquivosPorEndereco: true,
       reservarNumeroDoPedido: async (minimo) => {
         exigirRodadaCompleta();
         if (numeroReservado === undefined || numeroReservado < minimo) numeroReservado = Math.max(await banco.proximoNumeroDoPedido(minimo), minimo);
@@ -333,10 +343,23 @@ export function criarFonteSemEstado(banco: BancoDeChaves, opcoes: OpcoesDaFonteS
     return execucao;
   }
 
+  const validade = opcoes.validadeDaLembranca ?? 10 * 60 * 1000;
+  async function lembrar<T>(nome: string, chaves: string[], calcular: (exec: Execucao) => Promise<T>): Promise<T> {
+    // as versões ANTES de ler os dados: se algo mudar no meio, o guardado fica com versões velhas e é refeito depois
+    const [versoes, guardada] = await Promise.all([banco.versoesDe(chaves), banco.lerLembranca(nome).catch(() => undefined)]);
+    const iguais = guardada && Date.now() - guardada.em < validade && chaves.every((c) => guardada.versoes[c] === versoes[c]);
+    if (iguais) return guardada.valor as T;
+    const valor = await calcular(abrir());
+    await banco.gravarLembranca(nome, versoes, valor).catch((e: unknown) => avisar(`Lembrança ${nome} não guardada: ${e instanceof Error ? e.message : e}`));
+    return valor;
+  }
+
   return {
     abrir,
+    lembrar,
     versao: () => banco.versaoGeral(),
     imprevistas,
+    ...(banco.enderecoDeEnvio && { enderecoDeEnvio: (chave: string, tipo: string) => banco.enderecoDeEnvio!(chave, tipo) }),
     ...(banco.enderecoDoArquivo && {
       enderecoDoArquivo: (chave: string) => banco.enderecoDoArquivo!(chave, opcoes.segundosDoEndereco ?? 3600),
     }),
