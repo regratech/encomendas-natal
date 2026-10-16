@@ -91,7 +91,7 @@ describe('a página única de entrar', () => {
 
   it('Lembrar de Mim: marcado (ou sem o campo), o cookie dura a sessão; desmarcado, é cookie do navegador (sem Max-Age), também ao renovar', async () => {
     const { app, relogio } = await montar();
-    const cookieDe = (r: Response) => r.headers.getSetCookie().find((l) => l.startsWith('encomendas_sessao_cliente=')) ?? '';
+    const cookieDe = (r: Response) => r.headers.getSetCookie().find((l) => l.startsWith('ens_cliente_0=')) ?? '';
     const comLembrar = await navegador(app).postar('/api/sessao/entrar', { email: 'ana@ex.com', senha: 'segredo1', lembrar: true });
     expect(cookieDe(comLembrar)).toMatch(/Max-Age=2592000/);
     const semCampo = await navegador(app).postar('/api/sessao/entrar', { email: 'ana@ex.com', senha: 'segredo1' });
@@ -104,13 +104,16 @@ describe('a página única de entrar', () => {
     expect(cookie).toMatch(/HttpOnly/i);
     expect(cookie).not.toMatch(/Max-Age|Expires/i);
     expect((await sessao(ana)).cliente?.email).toBe('ana@ex.com');
-    // o token de acesso vence (1 hora): o servidor renova e o cookie novo continua sem Max-Age
+    // o token de acesso vence (1 hora): o servidor renova (os tokens ficam nele) e o cookie continua o mesmo, sem Max-Age
     relogio.avancar(61 * 60 * 1000);
     const renovada = await ana.buscar('/api/sessao');
     expect(((await renovada.json()) as { cliente: Conta | null }).cliente?.email).toBe('ana@ex.com');
-    const novo = cookieDe(renovada);
-    expect(novo).not.toBe('');
-    expect(novo).not.toMatch(/Max-Age|Expires/i);
+    expect(cookieDe(renovada)).toBe('');
+    // outra aba que passa a usar a mesma sessão também recebe o cookie sem Max-Age
+    const outraAba = await ana.buscar('/api/sessao', { headers: { 'X-Sessao-Da-Aba': 'aba2', 'X-Area-Da-Tela': 'cliente' } });
+    const daOutra = outraAba.headers.getSetCookie().find((l) => l.startsWith('ens_cliente_aba2=')) ?? '';
+    expect(daOutra).toMatch(/HttpOnly/i);
+    expect(daOutra).not.toMatch(/Max-Age|Expires/i);
   });
 
   it('o papel de app_metadata manda: escrever "adm" no user_metadata não dá nada, e o e-mail da dona digitado por outro não abre o ADM', async () => {
@@ -186,6 +189,19 @@ describe('Entrar com Google', () => {
     const outroAparelho = navegador(app);
     expect(await peloGoogle(outroAparelho, falsa, { email: 'nova@gmail.com' })).toBe('/');
     expect((await sessao(outroAparelho)).cliente?.email).toBe('nova@gmail.com');
+  });
+
+  it('sessões por aba: a volta do Google (sem o cabeçalho da aba) abre a sessão na aba que começou', async () => {
+    const { app, falsa } = await montar();
+    const n = navegador(app);
+    await peloGoogle(n, falsa, { email: 'nova@gmail.com', nome: 'Nina Nova Silva' });
+    await n.postar('/api/sessao/google/concluir', { nome: 'Nina', sobrenome: 'Nova Silva', whatsapp: '(11) 98888-7777' });
+    const outro = navegador(app);
+    const comeco = await corpo(outro.buscar('/api/sessao/google/entrar', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Sessao-Da-Aba': 'aba-google' }, body: '{}' }));
+    const volta = await outro.buscar(falsa.escolherNoGoogle(String(comeco.corpo.url), { email: 'nova@gmail.com' }));
+    expect(volta.headers.get('Location')).toBe('/');
+    expect(outro.cookies.has('ens_cliente_aba-google')).toBe(true);
+    expect(outro.cookies.has('ens_cliente_0')).toBe(false);
   });
 
   it('NUNCA liga a equipe nem o administrador só pelo e-mail: recusa, desfaz a ligação automática e não abre sessão', async () => {

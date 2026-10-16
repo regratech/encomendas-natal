@@ -58,14 +58,18 @@ export function destinoDepoisDeEntrar(papel: PapelDeQuemUsa, voltar?: unknown): 
 
 /**
  * As sessões de cada área convivem no mesmo navegador (16/10/2026). Cada pedido das telas ao servidor diz de que área
- * ele é, pelo caminho da página: o ADM (`adm`), a cozinha e o entregador (`equipe`) ou a loja e as páginas do cliente
- * (`cliente`). O servidor usa só a sessão daquela área.
+ * ele é, pelo caminho da página: o ADM (`adm`), o entregador (`entregador`), a cozinha (`cozinha`) ou a loja e as
+ * páginas do cliente (`cliente`). O servidor usa só a sessão daquela área. Cada pedido diz também a vaga da aba
+ * (`CABECALHO_DA_ABA`): várias contas da mesma área, uma por aba, no mesmo navegador.
  */
 export const CABECALHO_DA_AREA = 'X-Area-Da-Tela';
-export function areaDoCaminho(caminho: string): 'adm' | 'equipe' | 'cliente' {
+export const CABECALHO_DA_ABA = 'X-Sessao-Da-Aba';
+export type AreaDaTela = 'adm' | 'entregador' | 'cozinha' | 'cliente';
+export function areaDoCaminho(caminho: string): AreaDaTela {
   const limpo = semConsulta(caminho);
   if (dentroDe(limpo, '/adm')) return 'adm';
-  if (dentroDe(limpo, '/cozinha') || dentroDe(limpo, '/entregador')) return 'equipe';
+  if (dentroDe(limpo, '/cozinha')) return 'cozinha';
+  if (dentroDe(limpo, '/entregador')) return 'entregador';
   return 'cliente';
 }
 

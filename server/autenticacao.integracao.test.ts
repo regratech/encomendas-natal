@@ -51,7 +51,7 @@ describe.skipIf(!ligado)('Supabase Auth de verdade', () => {
     expect(await (await ana.chamar('pedidos', 'listar')).json()).toEqual({ erro: MENSAGEM_SEM_PERMISSAO, acesso: true });
     // um token inventado não passa pelo getClaims
     const falso = navegador(app);
-    falso.cookies.set('encomendas_sessao_cliente', Buffer.from(JSON.stringify(['eyJhbGciOiJFUzI1NiJ9.eyJzdWIiOiJ4In0.x', 'y'])).toString('base64url'));
+    falso.cookies.set('ens_cliente_0', Buffer.from(JSON.stringify(['eyJhbGciOiJFUzI1NiJ9.eyJzdWIiOiJ4In0.x', 'y'])).toString('base64url'));
     expect((await falso.chamar('pedidos', 'daConta', 'x')).status).toBe(401);
     // sair: o token copiado antes deixa de valer
     const copia = navegador(app);

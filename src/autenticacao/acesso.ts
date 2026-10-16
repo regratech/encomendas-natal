@@ -8,13 +8,29 @@
 import type { Conta, Repositorios } from '@/dados/repositorios';
 import type { ContaDaEquipe } from '@/dominio/usuarios';
 
-/** As três sessões que um navegador pode ter abertas ao mesmo tempo. */
+/**
+ * As sessões desta aba (16/10/2026: cada aba tem as suas, ver `aba.ts`): o administrador, a conta da equipe da área da
+ * tela (entregador ou cozinha) e a cliente.
+ */
 export interface EstadoDaSessao {
   adm: boolean;
   /** O nome (ou o e-mail) do administrador que entrou, como o servidor o conhece: é o responsável dos lançamentos. */
   nomeDoAdm?: string;
   equipe: ContaDaEquipe | null;
   cliente: Conta | null;
+  /**
+   * A aba ainda sem conta da área da tela, com várias contas dessa área abertas em outras abas do navegador: a tela
+   * pergunta qual usar (`usarConta`) ou se entra com outra.
+   */
+  contas?: ContaDeOutraAba[];
+}
+
+/** Uma conta aberta em outra aba deste navegador (só o nome e o e-mail; o servidor nunca manda os tokens). */
+export interface ContaDeOutraAba {
+  /** A vaga da aba onde a conta está aberta. */
+  aba: string;
+  nome: string;
+  email: string;
 }
 
 /** Depois de entrar pela página única (rodada 5): o papel de quem entrou e para onde ir (o servidor decide). */
@@ -29,7 +45,7 @@ export interface CadastroPendenteDoGoogle {
   nome: string;
 }
 
-export type TipoDeSessao = 'adm' | 'equipe' | 'cliente';
+export type TipoDeSessao = 'adm' | 'entregador' | 'cozinha' | 'cliente';
 
 /** Os papéis das contas de acesso (o mesmo `app_metadata.papel` do servidor). */
 export type PapelDaConta = 'adm' | 'entregador' | 'cozinha' | 'cliente';
@@ -47,8 +63,13 @@ export interface NovaContaDoCliente {
 export interface Acesso {
   /** O que já se sabe sem esperar (só o acesso local sabe); sem isso, as telas esperam `estado`. */
   imediato?(): { adm: boolean; esperarEquipe: boolean };
-  /** As sessões abertas neste navegador. */
-  estado(): Promise<EstadoDaSessao>;
+  /**
+   * As sessões desta aba, para a tela do `caminho` (padrão: o endereço da aba agora). A aba sem conta da área passa a
+   * usar a única conta dessa área aberta no navegador; com várias, `contas` lista as opções.
+   */
+  estado(caminho?: string): Promise<EstadoDaSessao>;
+  /** Esta aba passa a usar a conta aberta na aba `de` (uma das `contas` do estado), na área do `caminho`. */
+  usarConta(de: string, caminho?: string): Promise<void>;
   /**
    * A página única de entrar: qualquer papel. O servidor descobre o papel pela conta e devolve para onde ir (`voltar`,
    * se for da área do papel). Recusa com `ErroDeAcesso`. `lembrar: false` ("Lembrar de Mim" desmarcado): o cookie da
@@ -79,6 +100,7 @@ export interface Acesso {
    * área certa) e, quando a senha foi criada mas a pessoa não pode entrar agora, o aviso.
    */
   criarSenha(dados: { tokenHash: string; tipo: TipoDoLink; senha: string }): Promise<{ papel: PapelDaConta | null; aviso?: string }>;
+  /** Sai só desta aba (as outras abas, mesmo da mesma área, continuam). */
   sair(tipo: TipoDeSessao): Promise<void>;
 }
 

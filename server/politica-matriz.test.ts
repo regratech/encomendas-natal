@@ -88,6 +88,32 @@ describe('a política cobre todos os métodos dos repositórios', () => {
     }
   });
 
+  it('sessões por aba (16/10/2026): o entregador e a cozinha no MESMO navegador, cada um na sua aba, só com o que o papel dele pode', async () => {
+    const armazenamento = criarArmazenamento();
+    const app = criarAppDeTeste(armazenamento);
+    const adm = navegador(app);
+    await adm.entrarComoAdm();
+    const repos = criarRepositoriosRemotos('/api', adm.buscar);
+    await repos.usuarios.salvar({ nome: 'Rita', contato: '(11) 92222-3333', login: 'rita@equipe.com', perfil: 'cozinha', senha: 'cozinha1' });
+    await repos.entregadores.salvar({ nome: 'Zé', telefones: ['(11) 91111-1111'], vinculo: 'buffet', login: 'ze@equipe.com', senha: 'entrega1' });
+    const n = navegador(app);
+    const daAba = (vaga: string, area: string) => ({ 'Content-Type': 'application/json', 'X-Sessao-Da-Aba': vaga, 'X-Area-Da-Tela': area });
+    await n.buscar('/api/sessao/entrar', { method: 'POST', headers: daAba('aba-ze', 'entregador'), body: JSON.stringify({ email: 'ze@equipe.com', senha: 'entrega1' }) });
+    await n.buscar('/api/sessao/entrar', { method: 'POST', headers: daAba('aba-rita', 'cozinha'), body: JSON.stringify({ email: 'rita@equipe.com', senha: 'cozinha1' }) });
+    for (const [papel, vaga] of [
+      ['entregador', 'aba-ze'],
+      ['cozinha', 'aba-rita'],
+    ] as const) {
+      for (const m of metodos.filter((x) => !LIBERADOS[papel].includes(x))) {
+        const [grupo, metodo] = m.split('.');
+        const versao = armazenamento.versao();
+        const r = await n.buscar('/api/repositorio', { method: 'POST', headers: daAba(vaga, papel), body: JSON.stringify({ grupo, metodo, args: [{ id: 'x' }, 'x', 'x'] }) });
+        expect([papel, m, r.status]).toEqual([papel, m, 403]);
+        expect(armazenamento.versao(), `${papel} gravou com ${m}`).toBe(versao);
+      }
+    }
+  });
+
   it('nomes que não são métodos (do objeto, do protótipo) e endereços fora da lista não chegam a nada', async () => {
     const app = criarAppDeTeste(criarArmazenamento());
     const n = navegador(app);

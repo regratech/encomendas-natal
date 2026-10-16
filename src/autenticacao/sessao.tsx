@@ -4,8 +4,11 @@ import { aoPerderASessao } from '@/dados/remotos';
 import type { Conta } from '@/dados/repositorios';
 import type { ContaDaEquipe } from '@/dominio/usuarios';
 import type { Perfil } from '@/dominio/permissoes';
-import { inicioDe } from '@/dominio/destinos';
-import type { EstadoDaSessao, NovaContaDoCliente, PapelDaConta, ResultadoDeEntrar, TipoDeSessao } from './acesso';
+import { areaDoCaminho, inicioDe, type AreaDaTela } from '@/dominio/destinos';
+import type { ContaDeOutraAba, EstadoDaSessao, NovaContaDoCliente, PapelDaConta, ResultadoDeEntrar, TipoDeSessao } from './acesso';
+
+/** A área da tela que a aba mostra agora (o provedor fica fora das rotas: lê o endereço da aba). */
+const areaAgora = (): AreaDaTela => areaDoCaminho(globalThis.location?.pathname ?? '/');
 
 /**
  * Quem está usando o aparelho, numa resposta só (rodada 5): o papel (o administrador vale primeiro, depois a conta da
@@ -21,6 +24,13 @@ interface SessaoGeral {
   entrar(email: string, senha: string, voltar?: string, lembrar?: boolean): Promise<ResultadoDeEntrar>;
   /** A conta nova pelo Google, depois de confirmar o nome e o telefone. */
   concluirGoogle(dados: { nome: string; sobrenome: string; whatsapp: string }): Promise<ResultadoDeEntrar>;
+  /**
+   * Sessões por aba (16/10/2026): esta aba ainda não tem conta da área `area` e o navegador tem várias abertas em
+   * outras abas; a tela pergunta qual usar (`usarConta`) ou leva a entrar com outra.
+   */
+  contas: { area: AreaDaTela; lista: ContaDeOutraAba[] } | null;
+  /** Esta aba passa a usar a conta de outra aba (uma de `contas`), na tela do `caminho`. */
+  usarConta(de: string, caminho: string): Promise<void>;
 }
 
 interface SessaoDoCliente {
@@ -57,7 +67,7 @@ const ContextoAdm = createContext<SessaoDoAdm | null>(null);
 const ContextoEquipe = createContext<SessaoDaEquipe | null>(null);
 
 /**
- * As três sessões do navegador (administrador, equipe e cliente). Quem confere é o servidor (`useAcesso`): ao abrir, as
+ * As sessões desta aba (administrador, equipe e cliente; cada aba tem as suas, ver `aba.ts`). Quem confere é o servidor (`useAcesso`): ao abrir, as
  * telas perguntam quem entrou; quando o servidor responde que a sessão acabou (venceu, conta desativada), perguntam de
  * novo e cada área volta para o próprio acesso.
  */
@@ -71,22 +81,26 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
   const [membro, setMembro] = useState<ContaDaEquipe | null>(null);
   const [carregandoEquipe, setCarregandoEquipe] = useState(imediato ? imediato.esperarEquipe : true);
   const [carregandoAdm, setCarregandoAdm] = useState(!imediato);
+  const [contasDeOutrasAbas, setContasDeOutrasAbas] = useState<SessaoGeral['contas']>(null);
   // uma pergunta mais nova vale mais que uma antiga (entrar ou sair durante a pergunta não é desfeito por ela)
   const pergunta = useRef(0);
 
-  const aplicar = useCallback((e: EstadoDaSessao) => {
+  /** O estado desta aba, para a tela da `area`. */
+  const aplicar = useCallback((e: EstadoDaSessao, area: AreaDaTela) => {
     setLogado(e.adm);
     setMembro(e.equipe);
     setConta(e.cliente);
+    setContasDeOutrasAbas(e.contas && e.contas.length > 1 ? { area, lista: e.contas } : null);
   }, []);
 
   const relerSessoes = useCallback(() => {
     const esta = ++pergunta.current;
+    const area = areaAgora();
     acesso
       .estado()
       .then((e) => {
         if (esta !== pergunta.current) return;
-        aplicar(e);
+        aplicar(e, area);
       })
       .catch(() => undefined) // sem conexão agora: as telas mostram o acesso e tentam de novo depois
       .finally(() => {
@@ -114,11 +128,13 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
     setCarregandoAdm(false);
   }, []);
 
+  // sai só da conta desta aba (a do entregador ou a da cozinha; as outras abas continuam)
   const sairDaEquipe = useCallback(() => {
     mudou();
     setMembro(null);
-    void acesso.sair('equipe').catch(() => undefined);
-  }, [acesso, mudou]);
+    const tipo: TipoDeSessao | undefined = membro?.perfil === 'entregador' || membro?.perfil === 'cozinha' ? membro.perfil : undefined;
+    if (tipo) void acesso.sair(tipo).catch(() => undefined);
+  }, [acesso, mudou, membro]);
 
   const daEquipe = useMemo<SessaoDaEquipe>(
     () => ({
@@ -186,16 +202,25 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
     [logado, membro, carregandoAdm, carregandoEquipe, acesso, sairDaEquipe, mudou],
   );
 
-  /** Depois de entrar (a página única ou o Google): a sessão da área de quem entrou mudou; as telas leem de novo quem é. */
-  const depoisDeEntrar = useCallback(
-    async (resultado: ResultadoDeEntrar) => {
+  /**
+   * Depois de entrar (a página única ou o Google) ou de escolher a conta de outra aba: a sessão desta aba mudou; as
+   * telas leem de novo quem é, já para a tela para onde a aba vai (`caminho`: a conta da equipe é a da área dela).
+   */
+  const lerDeNovo = useCallback(
+    async (caminho: string) => {
       mudou();
       const esta = ++pergunta.current;
-      const e = await acesso.estado().catch(() => undefined);
-      if (e && esta === pergunta.current) aplicar(e);
-      return resultado;
+      const e = await acesso.estado(caminho).catch(() => undefined);
+      if (e && esta === pergunta.current) aplicar(e, areaDoCaminho(caminho));
     },
     [acesso, aplicar, mudou],
+  );
+  const depoisDeEntrar = useCallback(
+    async (resultado: ResultadoDeEntrar) => {
+      await lerDeNovo(resultado.destino);
+      return resultado;
+    },
+    [lerDeNovo],
   );
 
   const papel: PapelDaConta | null = logado ? 'adm' : membro ? membro.perfil : conta ? 'cliente' : null;
@@ -206,8 +231,13 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
       carregando: carregando || carregandoEquipe || carregandoAdm,
       entrar: async (email, senha, voltar, lembrar) => depoisDeEntrar(await acesso.entrar(email, senha, voltar, lembrar)),
       concluirGoogle: async (dados) => depoisDeEntrar(await acesso.concluirGoogle(dados)),
+      contas: contasDeOutrasAbas,
+      usarConta: async (de, caminho) => {
+        await acesso.usarConta(de, caminho);
+        await lerDeNovo(caminho);
+      },
     }),
-    [papel, carregando, carregandoEquipe, carregandoAdm, acesso, depoisDeEntrar],
+    [papel, carregando, carregandoEquipe, carregandoAdm, acesso, depoisDeEntrar, contasDeOutrasAbas, lerDeNovo],
   );
 
   return (

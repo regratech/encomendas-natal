@@ -9,7 +9,7 @@ import { criarAppDeTeste, criarAutenticacaoFalsa } from '../testes/autenticacao-
 import { navegador } from '../testes/navegador';
 import { criarArmazenamento } from './armazenamento';
 import { cacheDoFreteNoBanco, criarMedidorDeDistancia, LIMITE_DE_CONSULTAS, limiteDoFreteNoBanco, type ClienteDeMapas } from './frete';
-import { COOKIE_DA_SESSAO, criarRegistroNaMemoria, criarRegistroSupabase } from './sessoes';
+import { cookieDaSessao, criarCofreNaMemoria, criarCofreSupabase, criarRegistroNaMemoria, criarRegistroSupabase } from './sessoes';
 
 /** Um `rpc` de mentira que anota as chamadas e responde o que o teste mandar. */
 function rpcFalso(responder: (funcao: string, args?: Record<string, unknown>) => unknown) {
@@ -27,11 +27,12 @@ describe('sessões em várias instâncias', () => {
   it('sair numa instância vale na outra (o token de acesso ainda assinado é recusado)', async () => {
     const falsa = criarAutenticacaoFalsa();
     const registro = criarRegistroNaMemoria();
-    const a = criarAppDeTeste(criarArmazenamento(), { falsa, registroDeSessoes: registro });
-    const b = criarAppDeTeste(criarArmazenamento(), { falsa, registroDeSessoes: registro });
+    const cofre = criarCofreNaMemoria();
+    const a = criarAppDeTeste(criarArmazenamento(), { falsa, registroDeSessoes: registro, cofreDeSessoes: cofre });
+    const b = criarAppDeTeste(criarArmazenamento(), { falsa, registroDeSessoes: registro, cofreDeSessoes: cofre });
     const n = navegador(a);
     expect((await n.entrarComoAdm()).status).toBe(200);
-    const cookie = `${COOKIE_DA_SESSAO.adm}=${n.cookies.get(COOKIE_DA_SESSAO.adm)}`;
+    const cookie = `${cookieDaSessao('adm')}=${n.cookies.get(cookieDaSessao('adm'))}`;
     const naOutra = async () => ((await (await b.request('/api/sessao', { headers: { Cookie: cookie } })).json()) as { adm: boolean }).adm;
     expect(await naOutra()).toBe(true);
     await n.sair('adm');
@@ -53,6 +54,33 @@ describe('sessões em várias instâncias', () => {
     expect(c.validoDesde.get('u1')).toBe(999);
     agora += 5000;
     expect((await r.conferir(['s2'], ['u1'])).google.has('u1')).toBe(false);
+  });
+
+  it('o cofre das sessões das abas: na memória, a troca dos tokens só vale com a versão lida; no banco, chama as funções da migração', async () => {
+    let agora = 1_000_000;
+    const m = criarCofreNaMemoria(() => agora);
+    const tokens = { tokenDeAcesso: 'a1', tokenDeRenovacao: 'r1' };
+    await m.guardar('k', { tipo: 'cozinha', tokens, lembrar: false, expiraEm: agora + 1000 });
+    expect((await m.ler(['k', 'outra'])).get('k')).toEqual({ tipo: 'cozinha', tokens, lembrar: false, expiraEm: agora + 1000, versao: 1 });
+    expect(await m.trocar('k', 1, { tokenDeAcesso: 'a2', tokenDeRenovacao: 'r2' })).toBe(true);
+    expect(await m.trocar('k', 1, { tokenDeAcesso: 'a3', tokenDeRenovacao: 'r3' })).toBe(false); // outro pedido trocou antes
+    expect((await m.ler(['k'])).get('k')?.tokens.tokenDeAcesso).toBe('a2');
+    agora += 1000;
+    expect((await m.ler(['k'])).size).toBe(0); // venceu
+
+    const falso = rpcFalso((funcao) =>
+      funcao === 'ler_sessoes_das_abas'
+        ? [{ chave: 'k', tipo: 'adm', token_de_acesso: 'a', token_de_renovacao: 'r', versao: 3, lembrar: true, expira_em: '2026-10-16T22:00:00.000Z' }]
+        : funcao === 'trocar_tokens_da_aba',
+    );
+    const b = criarCofreSupabase(falso);
+    expect((await b.ler(['k'])).get('k')).toEqual({ tipo: 'adm', tokens: { tokenDeAcesso: 'a', tokenDeRenovacao: 'r' }, versao: 3, lembrar: true, expiraEm: Date.parse('2026-10-16T22:00:00.000Z') });
+    await b.guardar('k2', { tipo: 'cliente', tokens, lembrar: true, expiraEm: Date.UTC(2026, 9, 16) });
+    expect(await b.trocar('k', 3, tokens)).toBe(true);
+    await b.apagar('k');
+    expect(falso.chamadas.map((x) => x.funcao)).toEqual(['ler_sessoes_das_abas', 'guardar_sessao_da_aba', 'trocar_tokens_da_aba', 'apagar_sessao_da_aba']);
+    expect(falso.chamadas[1].args).toEqual({ p_chave: 'k2', p_tipo: 'cliente', p_token_de_acesso: 'a1', p_token_de_renovacao: 'r1', p_lembrar: true, p_expira_em: '2026-10-16T00:00:00.000Z' });
+    expect(falso.chamadas[2].args).toEqual({ p_chave: 'k', p_versao: 3, p_token_de_acesso: 'a1', p_token_de_renovacao: 'r1' });
   });
 
   it('o registro no banco chama as funções da migração e lê a resposta', async () => {

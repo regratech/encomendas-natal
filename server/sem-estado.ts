@@ -7,7 +7,7 @@
  * É o que roda na Vercel (`server/vercel.ts`) e também no computador com `SUPABASE_TABELAS=1` (`npm run dev`,
  * `npm start`): os dois podem rodar ao mesmo tempo sem atrapalhar um ao outro.
  *
- * Precisa da migração `20261016120000_api-sem-estado.sql` aplicada.
+ * Precisa das migrações `20261016120000_api-sem-estado.sql` e `20261016180000_sessoes-das-abas.sql` aplicadas.
  */
 import { createHmac } from 'node:crypto';
 import type { Hono } from 'hono';
@@ -19,7 +19,7 @@ import { criarBancoSupabase } from './banco-de-chaves';
 import { criarEnviadorDeEmail } from './enviador-de-email';
 import { criarFonteSemEstado } from './fonte-de-dados';
 import { medidorDoAmbiente } from './frete';
-import { criarRegistroSupabase } from './sessoes';
+import { criarCofreSupabase, criarRegistroSupabase } from './sessoes';
 
 /**
  * O segredo dos cookies do Google: o mesmo em todas as instâncias, tirado da chave secreta do Supabase (que só o
@@ -45,6 +45,7 @@ export function criarAppSemEstado(ambiente: NodeJS.ProcessEnv = process.env): Ho
   return criarApp(fonte, {
     autenticacao,
     registroDeSessoes: criarRegistroSupabase(cliente),
+    cofreDeSessoes: criarCofreSupabase(cliente),
     segredoDosCookies: segredoDosCookies(supabase.chaveSecreta),
   });
 }

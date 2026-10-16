@@ -13,7 +13,6 @@
  * (`chaves-dos-metodos.ts`) e grava só o que mudou, conferindo as versões. Nada do pedido fica na memória do servidor.
  */
 import { Hono, type Context } from 'hono';
-import { getCookie } from 'hono/cookie';
 import { importarSemSobrescrever } from '@/dados/migracao';
 import { CHAVE_DO_LOGO_DO_BUFFET, criarRepositoriosLocais, ErroDeAcesso, ErroForaDeVenda, type Repositorios } from '@/dados/repositorios';
 import { PREFIXO_DAS_MIDIAS } from '@/dominio/produtos';
@@ -31,7 +30,7 @@ import { rotasDoGoogle } from './google';
 import type { MedidorDeDistancia } from '@/dominio/frete';
 import { contaSemSenha, regraPara, type QuemPede } from './politica';
 import { comResponsavelDaSessao, nomeDasDeclaracoes } from './responsavel-da-sessao';
-import { COOKIE_DA_SESSAO, criarSessoes, origemDoPedido, tipoDoPapel, TIPOS_DE_SESSAO, type RegistroDeSessoes, type SessaoConferida, type TipoDeSessao } from './sessoes';
+import { criarSessoes, ehTipoDaEquipe, origemDoPedido, tipoDoPapel, TIPOS_DE_SESSAO, type CofreDeSessoes, type RegistroDeSessoes, type SessaoConferida, type TipoDaEquipe, type TipoDeSessao } from './sessoes';
 
 const ehTipoDeSessao = (v: unknown): v is TipoDeSessao => (TIPOS_DE_SESSAO as readonly unknown[]).includes(v);
 
@@ -67,6 +66,8 @@ export interface OpcoesDoApp {
   medidorDeDistancia?: MedidorDeDistancia;
   /** Onde ficam as sessões encerradas e as marcas dos usuários (padrão: na memória deste processo). */
   registroDeSessoes?: RegistroDeSessoes;
+  /** Onde ficam os tokens das sessões de cada aba (padrão: na memória deste processo; na Vercel, no banco). */
+  cofreDeSessoes?: CofreDeSessoes;
   /** O segredo que assina os cookies do Google (padrão: um novo a cada vez que o servidor liga). */
   segredoDosCookies?: Uint8Array;
 }
@@ -92,7 +93,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
         });
   const autenticacao = opcoes.autenticacao ?? autenticacaoIndisponivel;
   const agora = opcoes.agora ?? Date.now;
-  const sessoes = criarSessoes(autenticacao, { agora, registro: opcoes.registroDeSessoes });
+  const sessoes = criarSessoes(autenticacao, { agora, registro: opcoes.registroDeSessoes, cofre: opcoes.cofreDeSessoes });
   /** Os dados de cada pedido HTTP (uma execução por pedido, criada na primeira vez que alguém pede). */
   const execucoes = new WeakMap<Request, Execucao>();
   const execucaoDo = (c: Context): Execucao => {
@@ -114,53 +115,71 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
    *
    * As sessões de cada área convivem no mesmo navegador (16/10/2026): as telas dizem de que área é o pedido
    * (`X-Area-Da-Tela`, ver `areaDoCaminho` em `dominio/destinos.ts`) e só a sessão daquela área vale: na tela da
-   * cozinha, a sessão do administrador do mesmo navegador não conta (nem a da cliente na loja). No ADM valem a do
-   * administrador e a da equipe (a equipe também abre as partes do ADM do perfil dela). Sem o cabeçalho, valem todas.
+   * cozinha, a sessão do administrador do mesmo navegador não conta (nem a da cliente na loja). O entregador e a
+   * cozinha têm sessões separadas (16/10/2026): na tela do entregador vale só a do entregador e na da cozinha, só a da
+   * cozinha. No ADM valem a do administrador e as da equipe (como antes). Sem o cabeçalho, valem todas; o cabeçalho
+   * antigo `equipe` (uma tela aberta antes da troca) vale para as duas da equipe.
+   *
+   * `todas` (a pergunta "quem entrou?" das telas): lê todas as sessões, e o cabeçalho só diz qual conta da equipe
+   * responde quando o navegador tem as duas.
+   *
+   * As sessões são da aba (`X-Sessao-Da-Aba`, ver `sessoes.ts`): a aba sem sessão do tipo da área passa a usar a única
+   * sessão desse tipo no navegador; as dos outros tipos só são mostradas (sem gravar cookie nesta aba).
    */
   async function quemPede(
     c: Context,
     previstas: Iterable<string> = [],
+    todas = false,
   ): Promise<QuemPede & { perdida: boolean; nomeDoAdm?: string; lidas: Partial<Record<TipoDeSessao, SessaoConferida>> }> {
     let perdida = false;
     const lidas: Partial<Record<TipoDeSessao, SessaoConferida>> = {};
+    const area = c.req.header(CABECALHO_DA_AREA);
     const ler = async (tipo: TipoDeSessao) => {
-      const s = await sessoes.ler(c, tipo);
+      const s = await sessoes.ler(c, tipo, !ehTipoDeSessao(area) || area === tipo);
       if (s === 'perdida') perdida = true;
       if (s && s !== 'perdida') lidas[tipo] = s;
       return s === 'perdida' ? undefined : s;
     };
-    const area = c.req.header(CABECALHO_DA_AREA);
-    const daArea = (tipo: TipoDeSessao) => !ehTipoDeSessao(area) || area === tipo || (area === 'adm' && tipo === 'equipe');
-    const comCookie = (tipo: TipoDeSessao) => daArea(tipo) && getCookie(c, COOKIE_DA_SESSAO[tipo]) !== undefined;
-    const [doAdm, daEquipe, doCliente] = await Promise.all([
+    const daArea = (tipo: TipoDeSessao) =>
+      todas || !(ehTipoDeSessao(area) || area === 'equipe') || area === tipo || ((area === 'adm' || area === 'equipe') && ehTipoDaEquipe(tipo));
+    const comCookie = (tipo: TipoDeSessao) => daArea(tipo) && sessoes.temCookie(c, tipo);
+    const [doAdm, doEntregador, daCozinha, doCliente] = await Promise.all([
       daArea('adm') ? ler('adm') : undefined,
-      daArea('equipe') ? ler('equipe') : undefined,
+      daArea('entregador') ? ler('entregador') : undefined,
+      daArea('cozinha') ? ler('cozinha') : undefined,
       daArea('cliente') ? ler('cliente') : undefined,
       execucaoDo(c).precarregar([
         ...CHAVES_DE_QUEM_PEDE,
         // o cadastro de quem tem cookie (da equipe, do cliente) desta área é conferido a cada pedido
-        ...(comCookie('equipe') ? CHAVES_DA_EQUIPE : []),
+        ...(comCookie('entregador') || comCookie('cozinha') ? CHAVES_DA_EQUIPE : []),
         ...(comCookie('cliente') ? CHAVES_DO_CLIENTE : []),
         ...previstas,
       ]),
     ]);
-    const { membro, cliente } = await comRepos(c, [], async (repos) => ({
-      membro: daEquipe?.contaId ? await repos.usuarios.obter(daEquipe.contaId) : undefined,
+    const { entregador, cozinha, cliente } = await comRepos(c, [], async (repos) => ({
+      entregador: doEntregador?.contaId ? await repos.usuarios.obter(doEntregador.contaId) : undefined,
+      cozinha: daCozinha?.contaId ? await repos.usuarios.obter(daCozinha.contaId) : undefined,
       cliente: doCliente?.contaId ? await repos.contas.obter(doCliente.contaId) : undefined,
     }));
-    const membroValido = membro?.ativo && membro.perfil === daEquipe?.papel ? membro : undefined;
-    if (daEquipe && !membroValido) {
+    // cada conta da equipe precisa continuar ativa e com o perfil da sessão; a que não vale mais acaba
+    const valido = async (tipo: TipoDaEquipe, sessao: SessaoConferida | undefined, m: ContaDaEquipe | undefined) => {
+      if (!sessao) return undefined;
+      if (m?.ativo && m.perfil === sessao.papel) return m;
       perdida = true;
-      await sessoes.fechar(c, 'equipe');
-    }
+      delete lidas[tipo];
+      await sessoes.fechar(c, tipo);
+      return undefined;
+    };
+    const membros = { entregador: await valido('entregador', doEntregador, entregador), cozinha: await valido('cozinha', daCozinha, cozinha) };
     if (doCliente && !cliente) {
       perdida = true;
       await sessoes.fechar(c, 'cliente');
     }
-    if (!membroValido) delete lidas.equipe;
     if (!cliente) delete lidas.cliente;
+    // a conta da equipe de quem pede: a da área da tela; sem área da equipe (ADM, sem cabeçalho), a que houver
+    const membro = ehTipoDaEquipe(area) ? membros[area] : (membros.entregador ?? membros.cozinha);
     const nomeDoAdm = doAdm ? nomeDasDeclaracoes(doAdm.declaracoes) : '';
-    return { adm: !!doAdm, ...(nomeDoAdm && { nomeDoAdm }), ...(membroValido && { membro: membroValido }), ...(cliente && { cliente }), perdida, lidas };
+    return { adm: !!doAdm, ...(nomeDoAdm && { nomeDoAdm }), ...(membro && { membro }), ...(cliente && { cliente }), perdida, lidas };
   }
 
   /** A resposta de uma recusa: 401 quando falta entrar (ou a sessão acabou), 403 quando entrou mas não tem permissão. */
@@ -210,7 +229,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     const papel = d?.app_metadata?.papel;
     const contaId = typeof d?.app_metadata?.conta_id === 'string' ? d.app_metadata.conta_id : '';
     // a conta da equipe desativada não entra (a mesma mensagem de antes)
-    if (tipo === 'equipe' && (papel === 'entregador' || papel === 'cozinha')) {
+    if (ehTipoDaEquipe(tipo) && papel === tipo) {
       const membro = await comRepos(c, CHAVES_DA_EQUIPE, (repos) => repos.usuarios.obter(contaId));
       if (!membro || membro.perfil !== papel) {
         await sessoes.descartar(sessao);
@@ -264,15 +283,68 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
   // público: não diz nada além de "algo mudou"
   app.get('/api/versao', async (c) => c.json({ versao: await fonte.versao() }));
 
-  /** As sessões abertas neste navegador, cada uma da sua área (as telas perguntam ao abrir). */
+  /**
+   * As sessões abertas neste navegador, cada uma da sua área (as telas perguntam ao abrir). A conta da equipe é a da
+   * área da tela (`X-Area-Da-Tela`: a aba do entregador recebe a do entregador; a da cozinha, a da cozinha).
+   */
   app.get('/api/sessao', async (c) => {
-    const quem = await quemPede(c);
+    const quem = await quemPede(c, [], true);
+    // a aba ainda sem conta da área e o navegador com várias: a tela pergunta qual usar
+    const area = c.req.header(CABECALHO_DA_AREA);
+    const semContaDaArea =
+      area === 'adm' ? !quem.adm : area === 'cliente' ? !quem.cliente : ehTipoDaEquipe(area) ? quem.membro?.perfil !== area : false;
+    const contas = semContaDaArea && ehTipoDeSessao(area) ? await contasDeOutrasAbas(c, area) : [];
     return c.json({
       adm: quem.adm,
       ...(quem.nomeDoAdm && { nomeDoAdm: quem.nomeDoAdm }),
       equipe: quem.membro ?? null,
       cliente: quem.cliente ? contaSemSenha(quem.cliente) : null,
+      ...(contas.length > 1 && { contas }),
     });
+  });
+
+  /**
+   * As contas deste tipo abertas nas OUTRAS abas deste navegador (só o nome e o e-mail, nunca os tokens): a aba nova
+   * escolhe uma (`/api/sessao/usar`) ou entra com outra conta.
+   */
+  async function contasDeOutrasAbas(c: Context, tipo: TipoDeSessao): Promise<{ aba: string; nome: string; email: string }[]> {
+    const outras = await sessoes.deOutrasAbas(c, tipo);
+    const lista: { aba: string; nome: string; email: string }[] = [];
+    for (const { aba, conferida } of outras) {
+      const email = typeof conferida.declaracoes.email === 'string' ? conferida.declaracoes.email : '';
+      let nome = '';
+      if (tipo === 'adm') nome = nomeDasDeclaracoes(conferida.declaracoes);
+      else if (ehTipoDaEquipe(tipo)) {
+        const membro = await comRepos(c, CHAVES_DA_EQUIPE, (repos) => repos.usuarios.obter(conferida.contaId ?? ''));
+        if (!membro?.ativo || membro.perfil !== tipo) continue;
+        nome = membro.nome;
+      } else {
+        const conta = await comRepos(c, CHAVES_DO_CLIENTE, (repos) => repos.contas.obter(conferida.contaId ?? ''));
+        if (!conta) continue;
+        nome = [conta.nome, conta.sobrenome].filter(Boolean).join(' ');
+      }
+      lista.push({ aba, nome: nome || email, email });
+    }
+    return lista;
+  }
+
+  /** As contas da área da tela abertas nas outras abas deste navegador. */
+  app.get('/api/sessao/contas', async (c) => {
+    const area = c.req.header(CABECALHO_DA_AREA);
+    if (!ehTipoDeSessao(area)) return c.json({ contas: [] });
+    return c.json({ contas: await contasDeOutrasAbas(c, area) });
+  });
+
+  /**
+   * Esta aba passa a usar a sessão de outra aba do mesmo navegador: a conta escolhida da área da tela (`tipo` pelo
+   * cabeçalho da área) ou, com `todas`, todas as sessões da aba de origem (a aba duplicada que ganhou vaga nova).
+   */
+  app.post('/api/sessao/usar', async (c) => {
+    const corpo = await lerCorpo(c);
+    const area = c.req.header(CABECALHO_DA_AREA);
+    const de = texto(corpo.de);
+    const usados = corpo.todas === true ? await sessoes.usar(c, de) : ehTipoDeSessao(area) ? await sessoes.usar(c, de, area) : [];
+    return c.json({ usados });
   });
 
   /**
@@ -311,7 +383,13 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
   app.post('/api/sessao/equipe', async (c) => {
     const corpo = await lerCorpo(c);
     try {
-      const aberta = await entrarComo(c, 'equipe', texto(corpo.login), texto(corpo.senha), MENSAGEM_LOGIN_OU_SENHA);
+      const login = texto(corpo.login);
+      const senha = texto(corpo.senha);
+      if (!pareceEmail(login) || !senha) throw new ErroDeAutenticacao('credenciais', 'e-mail ou senha vazios');
+      // a sessão do papel da conta (entregador ou cozinha); outro papel é recusado como senha errada
+      const sessao = await autenticacao.entrar(normalizarEmail(login), senha);
+      const papel = (await autenticacao.verificar(sessao.tokenDeAcesso))?.app_metadata?.papel;
+      const aberta = await abrirConferindo(c, papel === 'cozinha' ? 'cozinha' : 'entregador', sessao, MENSAGEM_LOGIN_OU_SENHA);
       return c.json({ equipe: await comRepos(c, CHAVES_DA_EQUIPE, (repos) => repos.usuarios.obter(aberta.contaId ?? '')) });
     } catch (erro) {
       return responderErroDeEntrada(c, erro, MENSAGEM_LOGIN_OU_SENHA);
@@ -411,10 +489,13 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     }
   });
 
-  /** Sair: a sessão deixa de valer no Supabase e aqui. As telas mandam o `tipo` (só a área delas); sem ele, sai de todas. */
+  /**
+   * Sair DESTA aba: a sessão deixa de valer no Supabase e aqui (se nenhuma outra aba usa a mesma). As telas mandam o
+   * `tipo` (só a área delas); sem ele, sai de todas as desta aba. O `equipe` das telas antigas sai das duas da equipe.
+   */
   app.post('/api/sessao/sair', async (c) => {
     const corpo = await lerCorpo(c);
-    const tipos = TIPOS_DE_SESSAO.filter((t) => corpo.tipo === undefined || corpo.tipo === t);
+    const tipos = TIPOS_DE_SESSAO.filter((t) => corpo.tipo === undefined || corpo.tipo === t || (corpo.tipo === 'equipe' && ehTipoDaEquipe(t)));
     for (const tipo of tipos) await sessoes.fechar(c, tipo);
     return c.json({ saiu: tipos });
   });

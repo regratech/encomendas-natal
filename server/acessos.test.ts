@@ -105,10 +105,10 @@ describe('sessões do servidor', () => {
   it('código inventado ou vencido: 401, com a mensagem para entrar de novo, e o cookie é apagado', async () => {
     const { app, relogio, adm, ana } = await cenario();
     const falso = navegador(app);
-    falso.cookies.set('encomendas_sessao_adm', 'inventado');
+    falso.cookies.set('ens_adm_0', 'inventado');
     const r = await status(falso.chamar('pedidos', 'listar'));
     expect(r).toEqual({ status: 401, corpo: { erro: MENSAGEM_ENTRE_DE_NOVO, sessao: true } });
-    expect(falso.cookies.has('encomendas_sessao_adm')).toBe(false);
+    expect(falso.cookies.has('ens_adm_0')).toBe(false);
 
     // 12 h depois a sessão do administrador vence; a do cliente (30 dias) continua
     relogio.avancar(DURACAO_DA_SESSAO.adm + 1);

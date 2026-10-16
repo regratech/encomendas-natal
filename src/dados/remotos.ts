@@ -1,5 +1,6 @@
-import type { Acesso, CadastroPendenteDoGoogle, EstadoDaSessao, PapelDaConta, ResultadoDeEntrar } from '@/autenticacao/acesso';
-import { areaDoCaminho, CABECALHO_DA_AREA } from '@/dominio/destinos';
+import { abaAtual, prepararAba } from '@/autenticacao/aba';
+import type { Acesso, CadastroPendenteDoGoogle, ContaDeOutraAba, EstadoDaSessao, PapelDaConta, ResultadoDeEntrar } from '@/autenticacao/acesso';
+import { areaDoCaminho, CABECALHO_DA_ABA, CABECALHO_DA_AREA } from '@/dominio/destinos';
 import { ErroSemConta } from '@/dominio/erros';
 import type { ContaDaEquipe } from '@/dominio/usuarios';
 import { ErroDeAcesso, ErroForaDeVenda, type Conta, type Repositorios } from './repositorios';
@@ -40,12 +41,25 @@ async function lerResposta(resposta: Response): Promise<Record<string, unknown>>
   throw corpo.acesso ? new ErroDeAcesso(mensagem) : new Error(mensagem);
 }
 
+/**
+ * O que toda tela manda ao servidor (16/10/2026): a área da tela (pelo caminho da página) e a vaga da aba (as sessões
+ * são da aba, ver `autenticacao/aba.ts`). Fora do navegador, nada.
+ */
+export function cabecalhosDaTela(caminho: string | undefined = globalThis.location?.pathname): Record<string, string> {
+  const aba = abaAtual();
+  return { ...(caminho && { [CABECALHO_DA_AREA]: areaDoCaminho(caminho) }), ...(aba && { [CABECALHO_DA_ABA]: aba }) };
+}
+
 async function pedir(buscar: Buscar, endereco: string, corpo?: unknown, cabecalhos: Record<string, string> = {}) {
   let resposta: Response;
   try {
     resposta = await buscar(
       endereco,
-      corpo === undefined ? undefined : { method: 'POST', headers: { 'Content-Type': 'application/json', ...cabecalhos }, body: JSON.stringify(corpo) },
+      corpo === undefined
+        ? Object.keys(cabecalhos).length
+          ? { headers: cabecalhos }
+          : undefined
+        : { method: 'POST', headers: { 'Content-Type': 'application/json', ...cabecalhos }, body: JSON.stringify(corpo) },
     );
   } catch {
     throw new Error(SEM_CONEXAO);
@@ -101,9 +115,8 @@ export function criarRepositoriosRemotos(base = '/api', buscar: Buscar = buscarP
     // JSON troca `undefined` por `null` dentro de listas: argumentos opcionais vazios do fim não vão
     const enviados = [...args];
     while (enviados.length && enviados[enviados.length - 1] === undefined) enviados.pop();
-    // a área da tela que pede (ADM, equipe ou cliente): o servidor usa só a sessão dela (também nos envios de arquivo)
-    const caminho = globalThis.location?.pathname;
-    const daArea: Record<string, string> = caminho ? { [CABECALHO_DA_AREA]: areaDoCaminho(caminho) } : {};
+    // a área da tela que pede e a vaga da aba: o servidor usa só a sessão delas (também nos envios de arquivo)
+    const daArea = cabecalhosDaTela();
     const comEnvios = (await enviarArquivos(enviados, base, buscar, daArea)) as unknown[];
     const corpo = await pedir(buscar, `${base}/repositorio`, { grupo, metodo, args: comEnvios }, daArea);
     return corpo.vazio ? undefined : corpo.resultado;
@@ -152,16 +165,29 @@ function enderecoDoGoogle(corpo: Record<string, unknown>): string {
 }
 
 export function criarAcessoRemoto(base = '/api', buscar: Buscar = buscarPadrao): Acesso {
-  const sessao = (caminho: string, corpo?: unknown) => pedir(buscar, `${base}/sessao${caminho}`, corpo);
+  // a área e a vaga da aba vão junto (`tela`: o caminho da tela, quando não é o endereço da aba agora)
+  const sessao = (caminho: string, corpo?: unknown, tela?: string) => pedir(buscar, `${base}/sessao${caminho}`, corpo, cabecalhosDaTela(tela));
+  /** A aba duplicada (vaga nova) passa a usar as sessões da aba de onde veio, uma vez. */
+  let herdadaUsada = false;
   return {
-    estado: async () => {
-      const corpo = await sessao('');
+    estado: async (caminho) => {
+      const herdada = await prepararAba();
+      if (herdada && !herdadaUsada) {
+        herdadaUsada = true;
+        await sessao('/usar', { de: herdada, todas: true }).catch(() => undefined);
+      }
+      const corpo = await sessao('', undefined, caminho);
+      const contas = Array.isArray(corpo.contas) ? (corpo.contas as ContaDeOutraAba[]) : [];
       return {
         adm: corpo.adm === true,
         ...(typeof corpo.nomeDoAdm === 'string' && corpo.nomeDoAdm ? { nomeDoAdm: corpo.nomeDoAdm } : {}),
         equipe: (corpo.equipe as ContaDaEquipe | null) ?? null,
         cliente: (corpo.cliente as Conta | null) ?? null,
+        ...(contas.length > 1 && { contas }),
       } satisfies EstadoDaSessao;
+    },
+    usarConta: async (de, caminho) => {
+      await sessao('/usar', { de }, caminho);
     },
     entrar: async (email, senha, voltar, lembrar) =>
       resultadoDeEntrar(await sessao('/entrar', { email, senha, ...(voltar && { voltar }), ...(lembrar !== undefined && { lembrar }) })),
