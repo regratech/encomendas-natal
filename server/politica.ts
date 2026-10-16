@@ -107,6 +107,9 @@ async function pedidoDoCliente(r: Repositorios, novo: unknown, contaId: string):
     ...(n.entrega && { entrega: n.entrega }),
     ...(n.horarioParaReceber !== undefined && { horarioParaReceber: n.horarioParaReceber }),
     ...(n.responsavelPeloRecebimento !== undefined && { responsavelPeloRecebimento: n.responsavelPeloRecebimento }),
+    // na retirada: quem retira e o horário escolhido (conferido em `pedidos.criar` pelo horário de funcionamento)
+    ...(n.responsavelPelaRetirada !== undefined && { responsavelPelaRetirada: n.responsavelPelaRetirada }),
+    ...(n.horarioDaRetirada !== undefined && { horarioDaRetirada: n.horarioDaRetirada }),
     ...(comprovante && { comprovante }),
     ...(observacoes && { observacoes }),
     ...(frete && { frete }),

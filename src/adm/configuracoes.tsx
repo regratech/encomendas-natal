@@ -1,8 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { MapPin, Palette, PhoneCall, Truck, Users, Wallet } from 'lucide-react';
+import { Clock, MapPin, Palette, PhoneCall, Truck, Users, Wallet } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ContatoDoResponsavelPeloBuffet } from '@/adm/contato-do-buffet';
 import { SecaoFrete } from '@/adm/frete';
+import { SecaoHorarioDeRetirada } from '@/adm/horario-de-retirada';
 import { SecaoIdentidadeVisual } from '@/adm/identidade-visual';
 import { SecaoNotificacoesPorEmail } from '@/adm/notificacoes';
 import { CorpoDaSecao, IndiceDasSecoes, RodapeDaSecao, SecaoDeConfiguracao } from '@/adm/secao-de-configuracao';
@@ -166,6 +167,7 @@ function SecaoEnderecoDeRetirada() {
 const PARTES = [
   { titulo: 'Pagamento', icone: Wallet },
   { titulo: 'Endereço de Retirada', icone: MapPin },
+  { titulo: 'Horário de Funcionamento para Retirada', icone: Clock },
   { titulo: 'Frete', icone: Truck },
   { titulo: 'Contato do Responsável pelo Buffet', icone: PhoneCall },
   { titulo: 'Acessos da Equipe', icone: Users },
@@ -174,7 +176,7 @@ const PARTES = [
 
 /**
  * `/adm/configuracoes`: as partes da configuração, na ordem combinada, cada uma num cartão com o próprio Salvar:
- * Pagamento, Endereço de Retirada, Frete, Contato do Responsável pelo Buffet, Acessos da Equipe e Identidade Visual. No
+ * Pagamento, Endereço de Retirada, Horário de Funcionamento para Retirada, Frete, Contato do Responsável pelo Buffet, Acessos da Equipe e Identidade Visual. No
  * computador, um índice curto à esquerda acompanha a rolagem; no celular, o índice vira pílulas logo abaixo do título.
  */
 export function Configuracoes() {
@@ -191,6 +193,8 @@ export function Configuracoes() {
           <>
             <SecaoPagamento />
             <SecaoEnderecoDeRetirada />
+            {/* os dias e horários em que o cliente pode retirar (16/10/2026) */}
+            <SecaoHorarioDeRetirada />
           </>
         )}
         {/* a conta do frete pela distância e de onde saem as entregas (guardada à parte) */}

@@ -7,6 +7,7 @@ import type { Pedido, SituacaoDaEntrega } from '@/dominio/pedidos';
 import { entraNaProducao } from '@/dominio/producao';
 import type { Produto } from '@/dominio/produtos';
 import type { HorarioParaReceber } from '@/dominio/recebimento';
+import { rotuloDoHorarioDaRetirada } from '@/dominio/retirada';
 import {
   chaveDaDevolucao,
   chaveDaProducao,
@@ -68,6 +69,8 @@ export interface ComandaDaCozinha {
   horario?: string;
   /** A preferência de horário que o cliente informou (não é um horário confirmado). */
   horarioParaReceber?: HorarioParaReceber;
+  /** Na retirada (16/10/2026): o dia e o horário escolhidos, já escritos ("Quinta-Feira, 24/12 às 10:30" ou a combinar). */
+  horarioDaRetirada?: string;
   observacoes?: string;
   itens: ItemDaComanda<TarefaNoQuadro>[];
   /** Todos os produtos prontos na cozinha (a montagem concluída em todas as unidades). */
@@ -405,6 +408,7 @@ export function criarRepositoriosDaCozinha(base: BaseDaCozinha): RepositoriosDaC
               ...(p.entrega?.data ? { data: p.entrega.data } : {}),
               ...(p.entrega?.horario ? { horario: p.entrega.horario } : {}),
               ...(p.horarioParaReceber ? { horarioParaReceber: p.horarioParaReceber } : {}),
+              ...(p.entrega?.tipo === 'retirada' && p.responsavelPelaRetirada ? { horarioDaRetirada: rotuloDoHorarioDaRetirada(p.horarioDaRetirada) } : {}),
               ...(p.observacoes ? { observacoes: p.observacoes } : {}),
               itens,
               pronta: pedidoProntoNaCozinha(p, quadro),

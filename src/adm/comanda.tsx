@@ -18,6 +18,7 @@ import { formatarReais } from '@/dominio/dinheiro';
 import { nomeDaForma } from '@/dominio/pagamentos';
 import { numeroDoPedido, rotuloDaQuantidade } from '@/dominio/pedidos';
 import { rotuloDoHorario } from '@/dominio/recebimento';
+import { rotuloDoHorarioDaRetirada } from '@/dominio/retirada';
 import { emTitulo } from '@/lib/titulo';
 
 function Parte({ titulo, children }: { titulo: string; children: ReactNode }) {
@@ -89,6 +90,19 @@ export function Comanda() {
               <LinhasDoEndereco endereco={e} />
             </Parte>
           )
+        )}
+
+        {/* a retirada (16/10/2026): o horário escolhido (ou a combinar) e quem retira */}
+        {retirada && p.responsavelPelaRetirada && (
+          <>
+            <Parte titulo="Horário da Retirada">
+              <p className="numeros font-semibold">{rotuloDoHorarioDaRetirada(p.horarioDaRetirada)}</p>
+            </Parte>
+            <Parte titulo="Responsável pela Retirada">
+              <p className="font-semibold">{p.responsavelPelaRetirada.nome}</p>
+              <p className="numeros">{p.responsavelPelaRetirada.contato}</p>
+            </Parte>
+          </>
         )}
 
         {/* é a preferência que o cliente informou, não um horário confirmado */}

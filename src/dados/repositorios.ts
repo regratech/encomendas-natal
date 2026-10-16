@@ -111,6 +111,7 @@ import {
   type SituacaoDaEntrega,
 } from '@/dominio/pedidos';
 import { errosDoHorario, errosDoResponsavel } from '@/dominio/recebimento';
+import { errosDoHorarioDeFuncionamento, errosDoResponsavelPelaRetirada, horarioConfigurado, horarioDaRetiradaValido, MENSAGEM_HORARIO_INDISPONIVEL, type HorarioDeFuncionamento } from '@/dominio/retirada';
 import {
   configuracaoDoFreteLida,
   enderecoCompletoParaOFrete,
@@ -176,6 +177,11 @@ export interface Configuracao {
    * ser o texto dele. Ao ler, sempre vem: em dados antigos, o texto único vem no campo `logradouro`.
    */
   retirada?: Endereco;
+  /**
+   * O Horário de Funcionamento para Retirada (16/10/2026): por dia da semana, aberto ou fechado, das tantas às tantas,
+   * e o intervalo entre os horários. Sem o campo (ou sem nenhum dia aberto): a retirada é combinada com o buffet.
+   */
+  horarioDeRetirada?: HorarioDeFuncionamento;
 }
 export { ErroDeAcesso };
 
@@ -1032,6 +1038,20 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
         // O que o cliente informou sobre o recebimento é conferido de novo aqui (a tela já confere antes).
         if (novo.horarioParaReceber !== undefined) exigir(Object.values(errosDoHorario(novo.horarioParaReceber ?? {})));
         if (novo.responsavelPeloRecebimento !== undefined) exigir(Object.values(errosDoResponsavel(novo.responsavelPeloRecebimento ?? {})));
+        // A retirada (16/10/2026): quem retira e o horário escolhido, conferido de novo pelo horário de funcionamento de agora.
+        if (novo.entrega?.tipo === 'retirada') {
+          if (novo.responsavelPelaRetirada !== undefined) exigir(Object.values(errosDoResponsavelPelaRetirada(novo.responsavelPelaRetirada ?? {})));
+          const horario = ler<Configuracao>(CHAVES.configuracao, () => ({ chavePix: '', whatsapp: '' })).horarioDeRetirada;
+          if (horarioConfigurado(horario)) {
+            if (!horarioDaRetiradaValido(horario, novo.horarioDaRetirada, new Date())) throw new ErroDeAcesso(MENSAGEM_HORARIO_INDISPONIVEL);
+          } else if (novo.horarioDaRetirada !== undefined) {
+            const { horarioDaRetirada: _semHorario, ...combinar } = novo;
+            novo = combinar;
+          }
+        } else if (novo.responsavelPelaRetirada !== undefined || novo.horarioDaRetirada !== undefined) {
+          const { responsavelPelaRetirada: _r, horarioDaRetirada: _h, ...semRetirada } = novo;
+          novo = semRetirada;
+        }
         // Contador permanente: o número de um pedido apagado de vez (ou na lixeira) nunca volta. Sem contador, parte do
         // maior número guardado. Os pedidos novos começam em 5400; os que já existem ficam com o número que têm.
         const proximoPelosDados = () =>
@@ -1165,7 +1185,10 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
         const texto = (c.enderecoRetirada ?? daAgenda()).trim();
         return { ...c, retirada: enderecoDoTextoAntigo(texto), enderecoRetirada: texto };
       },
-      salvar: async (c) => gravar(CHAVES.configuracao, c.retirada ? { ...c, enderecoRetirada: textoDaRetirada(c.retirada) } : c),
+      salvar: async (c) => {
+        if (c.horarioDeRetirada !== undefined) exigir(errosDoHorarioDeFuncionamento(c.horarioDeRetirada));
+        gravar(CHAVES.configuracao, c.retirada ? { ...c, enderecoRetirada: textoDaRetirada(c.retirada) } : c);
+      },
     },
     veiculos: {
       listar: async () => veiculos(),

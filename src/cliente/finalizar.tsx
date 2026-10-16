@@ -15,6 +15,7 @@ import { arredondar, formatarReais } from '@/dominio/dinheiro';
 import { chaveDoEnderecoDoFrete, enderecoCompletoParaOFrete, MENSAGEM_DO_MOTIVO, textoDaDistancia, valorQueEntraNoTotal, type FreteDoPedido } from '@/dominio/frete';
 import { rotuloDaQuantidade, type Comprovante, type ItemDoPedido } from '@/dominio/pedidos';
 import { RECEBIMENTO_VAZIO, errosDoRecebimento, horarioDoFormulario, responsavelDoFormulario, type FormularioDoRecebimento } from '@/dominio/recebimento';
+import { errosDoFormularioDaRetirada, horarioDaRetiradaDoFormulario, responsavelDaRetiradaDoFormulario, RETIRADA_VAZIA, type FormularioDaRetirada } from '@/dominio/retirada';
 import { emTitulo } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
 import { erroDoComprovante, lerComprovante } from './enviar-comprovante';
@@ -57,6 +58,7 @@ export function Finalizar() {
   const digitadosNoEndereco = useRef(new Set<keyof Endereco>());
   const [escolha, setEscolha] = useState<EscolhaDaEntrega>({ tipo: 'entrega' });
   const [recebimento, setRecebimento] = useState<FormularioDoRecebimento>(RECEBIMENTO_VAZIO);
+  const [retirada, setRetirada] = useState<FormularioDaRetirada>(RETIRADA_VAZIA);
   const [pagamento, setPagamento] = useState<EscolhaDoPagamento>('pix');
   const [comprovante, setComprovante] = useState<Comprovante>();
   const [erroDoArquivo, setErroDoArquivo] = useState('');
@@ -154,8 +156,14 @@ export function Finalizar() {
     const pix = pagamento === 'pix';
     if (pix && !comprovante) return;
     // O passo Entrega já conferiu; sem a preferência de horário (ou com ela errada) a encomenda não é registrada.
-    if (Object.keys(errosDoRecebimento(recebimento)).length > 0) {
+    const horarioDeRetirada = configuracao.data?.horarioDeRetirada;
+    if (escolha.tipo === 'entrega' && Object.keys(errosDoRecebimento(recebimento)).length > 0) {
       setErro('Volte ao Passo Entrega e Confira o Horário para Receber o Pedido.');
+      return;
+    }
+    // Na retirada, quem retira e o horário (o horário pode ter passado enquanto o cliente pagava).
+    if (escolha.tipo === 'retirada' && Object.keys(errosDoFormularioDaRetirada(retirada, horarioDeRetirada, new Date())).length > 0) {
+      setErro('Volte ao Passo Entrega e Confira o Horário da Retirada.');
       return;
     }
     setEnviando(true);
@@ -166,8 +174,11 @@ export function Finalizar() {
     const { referencia: _referencia, ...semReferencia } = endereco;
     const referencia = endereco.referencia?.trim();
     const enderecoLimpo: Endereco = referencia ? { ...semReferencia, referencia } : semReferencia;
-    const horarioParaReceber = horarioDoFormulario(recebimento);
-    const responsavelPeloRecebimento = responsavelDoFormulario(recebimento);
+    // em casa: a preferência de horário e quem recebe; na retirada: quem retira e o dia e o horário escolhidos
+    const horarioParaReceber = recebeEmCasa ? horarioDoFormulario(recebimento) : undefined;
+    const responsavelPeloRecebimento = recebeEmCasa ? responsavelDoFormulario(recebimento) : undefined;
+    const responsavelPelaRetirada = recebeEmCasa ? undefined : responsavelDaRetiradaDoFormulario(retirada, dadosLimpos);
+    const horarioDaRetirada = recebeEmCasa ? undefined : horarioDaRetiradaDoFormulario(retirada, horarioDeRetirada);
     const entrega: EntregaDoPedido = { tipo: escolha.tipo };
     try {
       // o frete do endereço que vai no pedido (do cache das consultas; se ainda não veio, espera por ele)
@@ -222,12 +233,16 @@ export function Finalizar() {
         // preferência de horário (não é horário confirmado) e, se outra pessoa recebe, quem é
         ...(horarioParaReceber && { horarioParaReceber }),
         ...(responsavelPeloRecebimento && { responsavelPeloRecebimento }),
+        ...(responsavelPelaRetirada && { responsavelPelaRetirada }),
+        ...(horarioDaRetirada && { horarioDaRetirada }),
       });
       concluido.current = true;
       navegar(`/pedido/${pedido.id}/recebido`, { replace: true });
       limpar();
     } catch (falha) {
       void consultas.invalidateQueries({ queryKey: ['produtos'] }); // se algo esgotou, a sacola o tira (com aviso)
+      // o horário de retirada mudou em Configurações: relê o horário de funcionamento
+      void consultas.invalidateQueries({ queryKey: ['configuracao'] });
       if (falha instanceof ErroDeAcesso && falha.message === MENSAGEM_FRETE_MUDOU) {
         void consultas.invalidateQueries({ queryKey: ['frete'] });
         void consultas.invalidateQueries({ queryKey: ['frete-ligado'] });
@@ -281,6 +296,10 @@ export function Finalizar() {
               digitados={digitadosNoEndereco}
               recebimento={recebimento}
               aoMudarRecebimento={setRecebimento}
+              retirada={retirada}
+              aoMudarRetirada={setRetirada}
+              comprador={dados}
+              horarioDeRetirada={configuracao.data?.horarioDeRetirada}
               enderecoRetirada={configuracao.data?.enderecoRetirada ?? ''}
               aoContinuar={() => setPasso(3)}
               aoVoltar={() => setPasso(1)}
