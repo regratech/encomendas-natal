@@ -1,6 +1,5 @@
 import { adicionarNaLista, definirQuantidade, tirarOrigem, type ItemDaLista, type OrigemDaCompra } from './compras';
 import { normalizarNome } from './custos';
-import { ErroDeAcesso } from './erros';
 import type { Cadastro } from './fichas';
 import { consolidar, necessidadesDoProduto, necessidadesParaProduzir, receitaDoPreparo, rendimentoDoPreparo, type LinhaComEstoque, type Necessidade } from './preparos';
 import type { Produto, Receita } from './produtos';
@@ -93,7 +92,11 @@ export interface ItemDoPlanoDeEvento {
   unidades?: number;
 }
 
-/** O plano de um evento, guardado para reabrir (coleção `encomendas:planos-de-evento`). */
+/**
+ * O plano de um evento guardado pela antiga tela Planejar Evento (coleção `encomendas:planos-de-evento`). A tela saiu em
+ * 16/10/2026 (o evento é planejado pelo PAX da lista de Produtos): os planos guardados só são lidos, para dar nome às
+ * compras antigas "Evento: <nome>" da Lista de Compras.
+ */
 export interface PlanoDeEvento {
   id: string;
   nome: string;
@@ -107,30 +110,6 @@ export interface PlanoDeEvento {
   atualizadoEm: string;
   /** Quando a lista de compras foi gerada pela última vez a partir deste plano. */
   listaGeradaEm?: string;
-}
-
-export type DadosDoPlanoDeEvento = Omit<PlanoDeEvento, 'id' | 'criadoEm' | 'atualizadoEm' | 'listaGeradaEm'> & { id?: string };
-
-/** Os erros de um plano (vazio = pode salvar). */
-export function validarPlanoDeEvento(d: Partial<DadosDoPlanoDeEvento>): string[] {
-  const erros: string[] = [];
-  if (!(typeof d.nome === 'string' && d.nome.trim())) erros.push('Informe o nome do evento.');
-  if (!(typeof d.convidados === 'number' && Number.isInteger(d.convidados) && d.convidados > 0 && d.convidados <= 100_000)) erros.push('Informe o número de convidados (inteiro, maior que zero).');
-  if (d.data !== undefined && d.data !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(String(d.data))) erros.push('Data inválida.');
-  if (!Array.isArray(d.itens) || !d.itens.length) erros.push('Escolha pelo menos um produto.');
-  else {
-    const vistos = new Set<string>();
-    for (const i of d.itens) {
-      if (!i || typeof i.produtoId !== 'string' || !i.produtoId) erros.push('Produto inválido.');
-      else if (vistos.has(i.produtoId)) erros.push('O mesmo produto está duas vezes no plano.');
-      else vistos.add(i.produtoId);
-      if (i?.consumo !== undefined && !consumoValido(i.consumo)) erros.push('O consumo por pessoa precisa ser maior que zero.');
-      if (i?.unidades !== undefined && !(Number.isInteger(i.unidades) && i.unidades >= 0)) erros.push('As unidades precisam ser um número inteiro.');
-    }
-  }
-  if (d.compras !== undefined && (typeof d.compras !== 'object' || d.compras === null || Object.values(d.compras).some((q) => !(typeof q === 'number' && Number.isFinite(q) && q >= 0))))
-    erros.push('A quantidade a comprar não pode ser negativa.');
-  return [...new Set(erros)];
 }
 
 /** Uma linha de produto do plano calculado. */
@@ -273,22 +252,4 @@ export function listaComOEvento(lista: readonly ItemDaLista[], linhas: readonly 
   const sairam = nova.flatMap((i) => i.partes.filter((p) => p.origem === origem && !ficam.has(`${i.chave}|${normalizarNome(p.unidade)}`)).map((p) => ({ chave: i.chave, unidade: p.unidade })));
   for (const s of sairam) nova = tirarOrigem(nova, s.chave, origem, s.unidade);
   return nova;
-}
-
-/** O plano novo ou editado, conferido, pronto para guardar. */
-export function planoParaGuardar(dados: DadosDoPlanoDeEvento, existente: PlanoDeEvento | undefined, retrato: { id: string; agora: string }): PlanoDeEvento {
-  const erros = validarPlanoDeEvento(dados ?? {});
-  if (erros.length) throw new ErroDeAcesso(erros.join(' '));
-  const data = dados.data?.trim();
-  return {
-    id: existente?.id ?? retrato.id,
-    nome: dados.nome.replace(/\s+/g, ' ').trim(),
-    ...(data ? { data } : {}),
-    convidados: dados.convidados,
-    itens: dados.itens.map((i) => ({ produtoId: i.produtoId, ...(i.consumo ? { consumo: i.consumo } : {}), ...(i.unidades !== undefined ? { unidades: i.unidades } : {}) })),
-    ...(dados.compras && Object.keys(dados.compras).length ? { compras: dados.compras } : {}),
-    criadoEm: existente?.criadoEm ?? retrato.agora,
-    atualizadoEm: retrato.agora,
-    ...(existente?.listaGeradaEm ? { listaGeradaEm: existente.listaGeradaEm } : {}),
-  };
 }

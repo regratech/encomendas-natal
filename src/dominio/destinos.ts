@@ -56,6 +56,19 @@ export function destinoDepoisDeEntrar(papel: PapelDeQuemUsa, voltar?: unknown): 
   return caminho && caminhoDoPapel(papel, caminho) ? caminho : INICIO_DO_PAPEL[papel];
 }
 
+/**
+ * As sessões de cada área convivem no mesmo navegador (16/10/2026). Cada pedido das telas ao servidor diz de que área
+ * ele é, pelo caminho da página: o ADM (`adm`), a cozinha e o entregador (`equipe`) ou a loja e as páginas do cliente
+ * (`cliente`). O servidor usa só a sessão daquela área.
+ */
+export const CABECALHO_DA_AREA = 'X-Area-Da-Tela';
+export function areaDoCaminho(caminho: string): 'adm' | 'equipe' | 'cliente' {
+  const limpo = semConsulta(caminho);
+  if (dentroDe(limpo, '/adm')) return 'adm';
+  if (dentroDe(limpo, '/cozinha') || dentroDe(limpo, '/entregador')) return 'equipe';
+  return 'cliente';
+}
+
 /** O endereço da página de entrar levando o destino ("/entrar?voltar=%2Fadm%2Fpedidos"). */
 export function paginaDeEntrar(voltar?: string): string {
   const caminho = caminhoInterno(voltar);

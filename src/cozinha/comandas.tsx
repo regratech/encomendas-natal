@@ -161,6 +161,12 @@ function CartaoDaComanda({ comanda: c, modo, aoAbrir }: { comanda: ComandaDaCozi
               Preferência: {rotuloDoHorario(c.horarioParaReceber)}
             </span>
           )}
+          {c.horarioDaRetirada && (
+            <span className="numeros flex items-center gap-1.5 text-[13px] text-muted-foreground">
+              <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden />
+              Retirada: {c.horarioDaRetirada}
+            </span>
+          )}
           <span className={cn('mt-1 grid gap-0.5', grande ? 'text-[15px]' : 'text-sm')}>
             {c.itens.map((i) => (
               <span key={i.produtoId} className="numeros break-words">
@@ -253,6 +259,12 @@ function ComandaAberta({
               <div>
                 <dt className="sobretitulo">Preferência de Horário</dt>
                 <dd className="numeros font-semibold">{rotuloDoHorario(c.horarioParaReceber)}</dd>
+              </div>
+            )}
+            {c.horarioDaRetirada && (
+              <div>
+                <dt className="sobretitulo">Horário da Retirada</dt>
+                <dd className="numeros font-semibold">{c.horarioDaRetirada}</dd>
               </div>
             )}
           </dl>

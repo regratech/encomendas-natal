@@ -57,12 +57,18 @@ export interface SessaoConferida {
   tokens?: SessaoDoSupabase;
 }
 
-const codificar = (s: SessaoDoSupabase) => Buffer.from(JSON.stringify([s.tokenDeAcesso, s.tokenDeRenovacao]), 'utf8').toString('base64url');
-function decodificar(valor: string | undefined): SessaoDoSupabase | undefined {
+/**
+ * "Lembrar de Mim" (16/10/2026): marcado (o normal), o cookie dura o tempo da sessão (`Max-Age`); desmarcado, é um
+ * cookie de sessão do navegador (sem `Max-Age`), que acaba ao fechar o navegador. A escolha vai junto no próprio cookie
+ * (um `0` no fim), para a renovação do token gravar o cookie novo do mesmo jeito.
+ */
+const codificar = (s: SessaoDoSupabase, lembrar: boolean) =>
+  Buffer.from(JSON.stringify(lembrar ? [s.tokenDeAcesso, s.tokenDeRenovacao] : [s.tokenDeAcesso, s.tokenDeRenovacao, 0]), 'utf8').toString('base64url');
+function decodificar(valor: string | undefined): (SessaoDoSupabase & { lembrar: boolean }) | undefined {
   if (!valor || valor.length > 6000) return undefined;
   try {
     const lido: unknown = JSON.parse(Buffer.from(valor, 'base64url').toString('utf8'));
-    if (Array.isArray(lido) && typeof lido[0] === 'string' && typeof lido[1] === 'string') return { tokenDeAcesso: lido[0], tokenDeRenovacao: lido[1] };
+    if (Array.isArray(lido) && typeof lido[0] === 'string' && typeof lido[1] === 'string') return { tokenDeAcesso: lido[0], tokenDeRenovacao: lido[1], lembrar: lido[2] !== 0 };
   } catch {
     // cookie estragado ou inventado
   }
@@ -85,8 +91,6 @@ export function origemDoPedido(c: Context): string {
 
 /** Por quanto tempo uma sessão encerrada fica na lista: mais que a validade do token de acesso (1 hora). */
 const GUARDAR_ENCERRADA = 2 * 60 * 60 * 1000;
-/** Por quanto tempo vale a marca "acabou de conectar o Google" (até o token renovado trazer a marca do Supabase). */
-export const GUARDAR_GOOGLE_CONECTADO = 2 * 60 * 60 * 1000;
 
 /** O que o registro sabe das sessões e dos usuários que um pedido mostrou. */
 export interface ConferenciaDasSessoes {
@@ -108,7 +112,10 @@ export interface RegistroDeSessoes {
   encerrar(sessaoId: string, ate: number): Promise<void>;
   /** As sessões do usuário que começaram antes de `desde` (segundos) deixam de valer. */
   encerrarDoUsuario(usuarioId: string, desde: number): Promise<void>;
-  /** O usuário acabou de conectar a conta Google (vale até `ate`, ms). */
+  /**
+   * O usuário acabou de conectar a conta Google (vale até `ate`, ms). Desde 16/10/2026 nenhuma rota marca (o "Conectar
+   * Conta Google" saiu); a marca fica no registro e na tabela `marcas_dos_usuarios` sem efeito, para não mudar o banco.
+   */
   marcarGoogle(usuarioId: string, ate: number): Promise<void>;
 }
 
@@ -188,13 +195,13 @@ export function criarSessoes(autenticacao: ServicoDeAutenticacao, opcoes: { agor
   const agora = opcoes.agora ?? Date.now;
   const registro = opcoes.registro ?? criarRegistroNaMemoria(agora);
 
-  function gravarCookie(c: Context, tipo: TipoDeSessao, sessao: SessaoDoSupabase, restante: number) {
-    setCookie(c, COOKIE_DA_SESSAO[tipo], codificar(sessao), {
+  function gravarCookie(c: Context, tipo: TipoDeSessao, sessao: SessaoDoSupabase, restante: number, lembrar: boolean) {
+    setCookie(c, COOKIE_DA_SESSAO[tipo], codificar(sessao, lembrar), {
       httpOnly: true,
       sameSite: 'Strict',
       path: '/api',
       secure: pedidoEmHttps(c),
-      maxAge: Math.max(1, Math.ceil(restante / 1000)),
+      ...(lembrar && { maxAge: Math.max(1, Math.ceil(restante / 1000)) }),
     });
   }
 
@@ -236,8 +243,9 @@ export function criarSessoes(autenticacao: ServicoDeAutenticacao, opcoes: { agor
     /**
      * Abre a sessão deste tipo com a sessão do Supabase que acabou de começar. Devolve a sessão conferida, ou
      * `undefined` quando o papel não é deste tipo (a sessão do Supabase é encerrada e nenhum cookie é gravado).
+     * `lembrar: false` ("Lembrar de Mim" desmarcado): o cookie acaba ao fechar o navegador.
      */
-    async abrir(c: Context, tipo: TipoDeSessao, sessao: SessaoDoSupabase): Promise<SessaoConferida | undefined> {
+    async abrir(c: Context, tipo: TipoDeSessao, sessao: SessaoDoSupabase, lembrar = true): Promise<SessaoConferida | undefined> {
       const d = await autenticacao.verificar(sessao.tokenDeAcesso);
       const conferida = d ? await conferir(tipo, d) : undefined;
       if (!d || !conferida) {
@@ -245,7 +253,7 @@ export function criarSessoes(autenticacao: ServicoDeAutenticacao, opcoes: { agor
         return undefined;
       }
       await fechar(c, tipo); // a sessão anterior deste navegador acaba
-      gravarCookie(c, tipo, sessao, restante(tipo, d));
+      gravarCookie(c, tipo, sessao, restante(tipo, d), lembrar);
       return { ...conferida, tokens: sessao };
     },
 
@@ -264,7 +272,7 @@ export function criarSessoes(autenticacao: ServicoDeAutenticacao, opcoes: { agor
       const sessao = decodificar(valor);
       let d = sessao ? await autenticacao.verificar(sessao.tokenDeAcesso) : null;
       let conferida = d ? await conferir(tipo, d) : undefined;
-      let tokens = sessao;
+      let tokens: SessaoDoSupabase | undefined = sessao && { tokenDeAcesso: sessao.tokenDeAcesso, tokenDeRenovacao: sessao.tokenDeRenovacao };
       if (sessao && !d) {
         // o token de acesso venceu: renova (o Supabase recusa se a pessoa saiu ou foi bloqueada)
         try {
@@ -272,7 +280,7 @@ export function criarSessoes(autenticacao: ServicoDeAutenticacao, opcoes: { agor
           d = await autenticacao.verificar(nova.tokenDeAcesso);
           conferida = d ? await conferir(tipo, d) : undefined;
           tokens = nova;
-          if (d && conferida) gravarCookie(c, tipo, nova, restante(tipo, d));
+          if (d && conferida) gravarCookie(c, tipo, nova, restante(tipo, d), sessao.lembrar);
         } catch {
           conferida = undefined;
         }
@@ -289,11 +297,6 @@ export function criarSessoes(autenticacao: ServicoDeAutenticacao, opcoes: { agor
     /** Encerra as sessões do usuário (senha redefinida ou conta desativada). */
     encerrarDoUsuario(usuarioId: string, desde = Math.floor(agora() / 1000)) {
       return registro.encerrarDoUsuario(usuarioId, desde);
-    },
-
-    /** O usuário acabou de conectar a conta Google (o token em uso só traz a marca depois de renovar). */
-    marcarGoogle(usuarioId: string) {
-      return registro.marcarGoogle(usuarioId, agora() + GUARDAR_GOOGLE_CONECTADO);
     },
   };
 }

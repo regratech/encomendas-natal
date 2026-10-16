@@ -38,6 +38,7 @@ const POR_GRUPO: Record<string, Record<string, readonly string[]>> = {
     comprar: k('lista-de-compras'),
     definirQuantidade: k('lista-de-compras'),
     definirTotal: k('lista-de-compras'),
+    gerarDoPax: k('lista-de-compras'),
     desfazerCompra: k('lista-de-compras', 'producao-faltas'),
     faltas: k('producao-faltas'),
     limparComprados: k('lista-de-compras', 'producao-faltas'),
@@ -88,6 +89,7 @@ const POR_GRUPO: Record<string, Record<string, readonly string[]>> = {
   },
   frete: {
     calcular: k('frete', 'configuracao', 'agenda'),
+    ligado: k('frete'),
     obter: k('frete'),
     salvar: k('frete'),
   },
@@ -126,10 +128,7 @@ const POR_GRUPO: Record<string, Record<string, readonly string[]>> = {
     salvar: [...k('pedidos', 'configuracao'), NOTIFICACOES],
   },
   planosDeEvento: {
-    excluir: k('planos-de-evento', 'lista-de-compras'),
-    gerarListaDeCompras: k('planos-de-evento', 'lista-de-compras'),
     listar: k('planos-de-evento'),
-    salvar: k('planos-de-evento'),
   },
   precos: {
     definir: CADASTRO,

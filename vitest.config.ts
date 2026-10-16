@@ -32,6 +32,7 @@ export default defineConfig({
             'server/entrar-e-google.test.ts',
             'server/estoque-na-sessao.test.ts',
             'server/frete-no-pedido.test.ts',
+            'server/retirada-no-pedido.test.ts',
             'server/politica-matriz.test.ts',
             'server/envios.test.ts',
             'src/dados/remotos*.test.ts',

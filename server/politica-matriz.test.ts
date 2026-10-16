@@ -25,7 +25,7 @@ function todosOsMetodos(): string[] {
     .sort();
 }
 
-const PUBLICOS = ['produtos.listar', 'embalagens.listar', 'receitas.listar', 'precos.obter', 'configuracao.obter', 'identidade.obter', 'pedidos.obter'];
+const PUBLICOS = ['produtos.listar', 'embalagens.listar', 'receitas.listar', 'precos.obter', 'configuracao.obter', 'identidade.obter', 'pedidos.obter', 'frete.ligado'];
 /** O que cada papel pode, além do público. Mudou a política? Mude aqui também, de propósito. */
 const LIBERADOS: Record<Papel, string[]> = {
   anonimo: PUBLICOS,

@@ -1,6 +1,6 @@
 /**
  * Rodada de 16/10/2026 (estoque, preparos e eventos) pela API em memória: o responsável dos lançamentos vem da sessão do
- * administrador e os métodos novos (`preparos.produzir`, `planosDeEvento.*`) são só do administrador.
+ * administrador e os métodos novos (`preparos.produzir`, `planosDeEvento.listar`, `compras.gerarDoPax`) são só do administrador.
  */
 import { describe, expect, it } from 'vitest';
 import { ACESSO_ADM_DE_TESTE as ACESSO_ADM } from '@/autenticacao/acesso-local';
@@ -50,9 +50,7 @@ describe('os métodos novos são só do administrador', () => {
     const novos: [string, string, ...unknown[]][] = [
       ['preparos', 'produzir', { preparoId: 'x', quantidadeProduzida: 1, chaveDaOperacao: 'k' }],
       ['planosDeEvento', 'listar'],
-      ['planosDeEvento', 'salvar', { nome: 'X', convidados: 1, itens: [{ produtoId: 'a' }] }],
-      ['planosDeEvento', 'excluir', 'x'],
-      ['planosDeEvento', 'gerarListaDeCompras', 'x', []],
+      ['compras', 'gerarDoPax', 30, []],
     ];
     for (const [grupo, metodo, ...args] of novos) {
       const r = await cliente.chamar(grupo, metodo, ...args);

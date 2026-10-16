@@ -211,11 +211,11 @@ Um preparo pronto é algo feito antes e guardado (massa, creme, recheio). **Não
 
 ---
 
-## 11. Planejar Evento (PAX)
+## 11. Planejar um Evento pelo PAX
 
-Arquivo: `src/dominio/evento.ts`. Tela: Produção › Planejar Evento. Desde 16/10/2026.
+Arquivo: `src/dominio/evento.ts` (a conta) e `src/adm/pax-dos-produtos.tsx` (a tela). Tela: **Cardápio › Produtos, campo "PAX (Pessoas)"** no alto da lista. A tela Produção › Planejar Evento saiu em 16/10/2026 (a dona planeja pelo PAX); a conta é a mesma.
 
-O campo PAX da lista de produtos (que só multiplicava 1 unidade por pessoa) saiu; o Por Pax da planilha continua guardado para a conta da planilha.
+Com o PAX preenchido, cada produto mostra o **Consumo por Pessoa** (editável na linha e guardado no produto) e a **Quantidade para N Pessoas**; as caixas escolhem os produtos do plano, e **"Ingredientes para N Pessoas"** abre o necessário, o que tem no estoque e o que comprar. O Por Pax da planilha continua guardado para a conta da planilha.
 
 1. **Consumo por pessoa** de cada produto, nesta ordem (nada inventado):
    1. o informado no produto (Consumo por Pessoa: g, ml ou und por pessoa, ou Pessoas por Unidade);
@@ -224,15 +224,15 @@ O campo PAX da lista de produtos (que só multiplicava 1 unidade por pessoa) sai
    4. os **gramas por pessoa** do resumo da ficha da receita da planilha (preparo principal), quando se sabe o peso de 1 unidade do produto;
    5. nenhum: a tela pede para preencher.
 
-   No plano dá para trocar o consumo e guardá-lo no produto.
+   Na linha do produto dá para trocar o consumo: fica guardado no produto.
 2. **Unidades** = convidados × consumo ÷ peso de 1 unidade (ou convidados ÷ pessoas por unidade), **arredondadas para cima só no fim**. Dá para editar as unidades.
 3. **Ingredientes**: pelas fichas técnicas (as mesmas contas da produção): receita da planilha pelo Peso da Receita; receita nova pelo peso de 1 unidade ÷ Rendimento Total (com o FC dos insumos).
 4. **Preparos prontos**: entram como preparos (o que está pronto não conta os insumos de novo). **Só o que falta** de cada preparo é desmontado nos insumos da receita dele (também preparo dentro de preparo).
 5. **Junta** os insumos repetidos entre os produtos (na unidade do cadastro: 300 g + 0,2 kg = 0,5 kg) e compara com o saldo.
 6. **Comprar** = necessário − saldo, **arredondado para cima** (g, ml e und inteiros; kg e L no grama). Dá para editar.
-7. **Gerar Lista de Compras** põe os insumos na lista com a origem **"Evento: <nome>"**, sem duplicar: gerar de novo troca a quantidade; o que saiu do plano deixa de pedir; o já comprado fica.
-8. **Planejar nunca baixa o estoque.** O plano (nome, data, convidados, produtos e compras editadas) fica guardado e pode ser reaberto.
+7. **Gerar Lista de Compras** põe os insumos na lista com a origem **"PAX: N Pessoas"**, sem duplicar: gerar de novo troca a quantidade; o que saiu do plano deixa de pedir; o já comprado fica. Uma lista de PAX por vez: gerar com outro número de pessoas troca o que estava pendente do anterior.
+8. **Planejar nunca baixa o estoque.** Nada do plano fica guardado além do consumo por pessoa de cada produto e da lista de compras gerada. Os planos guardados pela tela antiga só são lidos (para o nome das compras antigas "Evento: <nome>").
 
 **Exemplo (dados da planilha):** Torta de Limão com Merengue 20 cm: 1.050 g por unidade, 70 g por pessoa. Para 30 convidados: 30 × 70 ÷ 1.050 = **2 tortas**; para 31: 2,07 → **3 tortas**. O leite condensado de 2 tortas: 2.100 g de torta × (1.000 g de creme ÷ 1.800 g) × (750 g ÷ 1.000 g) ≈ **875 g**.
 
-**Regra pendente (dona decidir):** nos produtos da planilha, o Peso Unitário (coluna F) e os gramas por pessoa da ficha da receita podem ser diferentes (ex.: Torta de Frango 20 cm: 40 g na planilha de produtos, 220 g na ficha). O sistema usa o da planilha de produtos, que é o do produto; a dona pode trocar no plano ou no produto.
+**Regra pendente (dona decidir):** nos produtos da planilha, o Peso Unitário (coluna F) e os gramas por pessoa da ficha da receita podem ser diferentes (ex.: Torta de Frango 20 cm: 40 g na planilha de produtos, 220 g na ficha). O sistema usa o da planilha de produtos, que é o do produto; a dona pode trocar na linha do produto (PAX).

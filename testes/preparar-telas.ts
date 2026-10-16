@@ -38,7 +38,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   localStorage.clear();
-  sessionStorage.clear(); // o aviso dos preços depois de entrar fica marcado aqui
+  sessionStorage.clear();
   vi.unstubAllGlobals();
 });
 

@@ -16,8 +16,8 @@
  * O que entrou depois na tela do ADM (ver os usos, excluir ou desativar um insumo; desfazer, apagar ou limpar os
  * comprados da Lista de Compras; editar o total de um item da Lista de Compras, `compras.definirTotal`; registrar um
  * preparo pronto) não está na tabela: fica só com o administrador.
- * Os métodos de 16/10/2026 (`preparos.produzir` e `planosDeEvento.*`) estão na tabela SEM papel nenhum: só o
- * administrador, dito de propósito.
+ * Os métodos de 16/10/2026 (`preparos.produzir`, `planosDeEvento.listar` e `compras.gerarDoPax`) estão na tabela SEM
+ * papel nenhum: só o administrador, dito de propósito.
  */
 import type { Endereco } from '@/dominio/contas';
 import { MENSAGEM_FRETE_MUDOU, type FreteDoPedido } from '@/dominio/frete';
@@ -107,6 +107,9 @@ async function pedidoDoCliente(r: Repositorios, novo: unknown, contaId: string):
     ...(n.entrega && { entrega: n.entrega }),
     ...(n.horarioParaReceber !== undefined && { horarioParaReceber: n.horarioParaReceber }),
     ...(n.responsavelPeloRecebimento !== undefined && { responsavelPeloRecebimento: n.responsavelPeloRecebimento }),
+    // na retirada: quem retira e o horário escolhido (conferido em `pedidos.criar` pelo horário de funcionamento)
+    ...(n.responsavelPelaRetirada !== undefined && { responsavelPelaRetirada: n.responsavelPelaRetirada }),
+    ...(n.horarioDaRetirada !== undefined && { horarioDaRetirada: n.horarioDaRetirada }),
     ...(comprovante && { comprovante }),
     ...(observacoes && { observacoes }),
     ...(frete && { frete }),
@@ -134,6 +137,8 @@ export const POLITICA: Record<string, Partial<Record<Papel, Regra>>> = {
   },
   'pedidos.daConta': { cliente: (r, _args, q) => r.pedidos.daConta(q.cliente.id) },
   // o frete do endereço, antes de confirmar: as consultas novas ao mapa contam no limite da conta da sessão
+  // só se o cálculo pela distância está ligado (sem nenhum número da conta)
+  'frete.ligado': { anonimo: (r) => r.frete.ligado() },
   'frete.calcular': { cliente: (r, [endereco], q) => r.frete.calcular((endereco ?? {}) as Endereco, { limitarPor: q.cliente.id }) },
   'pedidos.criar': { cliente: async (r, [novo], q) => r.pedidos.criar(await pedidoDoCliente(r, novo, q.cliente.id)) },
   // o cliente só envia o comprovante do próprio pedido: o resto do que a tela manda é ignorado
@@ -187,9 +192,8 @@ export const POLITICA: Record<string, Partial<Record<Papel, Regra>>> = {
   // só o administrador (16/10/2026): produzir um preparo baixa insumos; os planos de evento mostram custos e compras
   'preparos.produzir': {},
   'planosDeEvento.listar': {},
-  'planosDeEvento.salvar': {},
-  'planosDeEvento.excluir': {},
-  'planosDeEvento.gerarListaDeCompras': {},
+  // o PAX da lista de Produtos gera a lista de compras do evento
+  'compras.gerarDoPax': {},
 };
 
 /**

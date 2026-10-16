@@ -2,7 +2,6 @@ import { LogOut } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { useSessaoDaEquipe } from '@/autenticacao/sessao';
 import { useGuardaDoPapel } from '@/cliente/area-de-acesso';
-import { ConectarGoogle } from '@/componentes/entrar-com-google';
 import { Carregando } from '@/componentes/pagina';
 import { LogoDoInicio } from '@/componentes/topo';
 import { Button } from '@/componentes/ui/button';
@@ -52,7 +51,6 @@ export function AreaDaCozinha() {
               </div>
             )}
             <QuadroDeComandas modo="cozinha" responsavel={membro.nome} />
-            {!comandaAberta && <ConectarGoogle tipo="equipe" className="mt-8" />}
           </>
         )}
       </main>

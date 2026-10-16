@@ -51,7 +51,7 @@ describe('ADM: menu lateral', () => {
     expect(menu().queryByRole('link', { name: 'Produtos' })).toBeNull();
   });
 
-  it('Produção é um grupo com Ordem de Produção, Lista de Compras, Cozinha e Planejar Evento: cada item abre a sua página, sem abas repetidas dentro dela', async () => {
+  it('Produção é um grupo com Ordem de Produção, Lista de Compras e Cozinha (Planejar Evento saiu): cada item abre a sua página, sem abas repetidas dentro dela', async () => {
     const u = userEvent.setup();
     renderizarApp('/adm/pedidos');
     await entrarNoAdm(u);
@@ -62,13 +62,11 @@ describe('ADM: menu lateral', () => {
       ['Ordem de Produção', '/adm/producao'],
       ['Lista de Compras', '/adm/compras'],
       ['Cozinha', '/adm/cozinha'],
-      ['Planejar Evento', '/adm/producao/evento'],
     ]);
     for (const [item, titulo] of [
       ['Ordem de Produção', 'Ordem de Produção'],
       ['Lista de Compras', 'Lista de Compras'],
       ['Cozinha', 'Cozinha'],
-      ['Planejar Evento', 'Planejar Evento'],
     ]) {
       await u.click(producao().getByRole('link', { name: item }));
       expect(await screen.findByRole('heading', { name: titulo, level: 1 })).toBeInTheDocument();

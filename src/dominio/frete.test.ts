@@ -66,7 +66,8 @@ describe('a conta do frete (só a ida)', () => {
       veiculo: 'carro',
       multiplicadorDoCarro: 1.3,
     });
-    expect(REGRA_PADRAO_DO_FRETE.ligado).toBe(true);
+    // desligado de fábrica (16/10/2026): o frete fica a combinar até a dona ligar
+    expect(REGRA_PADRAO_DO_FRETE.calcularPorDistancia).toBe(false);
   });
 });
 
@@ -85,7 +86,10 @@ describe('a configuração do frete', () => {
   it('sem nada guardado, os valores de fábrica; o que falta num dado antigo vem deles', () => {
     expect(configuracaoDoFreteLida(null)).toEqual(REGRA_PADRAO_DO_FRETE);
     expect(configuracaoDoFreteLida({ valorPorKm: 3 })).toEqual({ ...REGRA_PADRAO_DO_FRETE, valorPorKm: 3 });
-    expect(configuracaoDoFreteLida({ ligado: false }).ligado).toBe(false);
+    expect(configuracaoDoFreteLida({ calcularPorDistancia: true }).calcularPorDistancia).toBe(true);
+    // o "ligado" de antes (ligado de fábrica em 15/10) não liga mais o cálculo
+    expect(configuracaoDoFreteLida({ ligado: true } as never).calcularPorDistancia).toBe(false);
+    expect(configuracaoDoFreteLida({ ligado: true } as never)).not.toHaveProperty('ligado');
   });
 });
 

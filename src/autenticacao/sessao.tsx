@@ -17,10 +17,8 @@ interface SessaoGeral {
   /** O início da tela de quem está usando (o logo leva para lá). */
   inicio: string;
   carregando: boolean;
-  /** A conta Google de cada sessão já está conectada. */
-  google: Partial<Record<TipoDeSessao, boolean>>;
-  /** A página única de entrar. */
-  entrar(email: string, senha: string, voltar?: string): Promise<ResultadoDeEntrar>;
+  /** A página única de entrar (`lembrar: false`: a sessão acaba ao fechar o navegador). */
+  entrar(email: string, senha: string, voltar?: string, lembrar?: boolean): Promise<ResultadoDeEntrar>;
   /** A conta nova pelo Google, depois de confirmar o nome e o telefone. */
   concluirGoogle(dados: { nome: string; sobrenome: string; whatsapp: string }): Promise<ResultadoDeEntrar>;
 }
@@ -42,7 +40,7 @@ interface SessaoDoAdm {
   perfil: Perfil;
   /** O acesso do administrador (conferido pelo servidor). As contas da equipe entram por `useSessaoDaEquipe().entrar`. */
   entrar(email: string, senha: string): Promise<boolean>;
-  /** Sai do administrador e da conta da equipe. */
+  /** Sai só de quem está usando o ADM: o administrador (ou, sem ele, a conta da equipe). As outras áreas continuam. */
   sair(): void;
 }
 /** A conta da equipe que entrou (entregador ou cozinha). Conta desativada não entra nem continua depois de recarregar. */
@@ -73,7 +71,6 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
   const [membro, setMembro] = useState<ContaDaEquipe | null>(null);
   const [carregandoEquipe, setCarregandoEquipe] = useState(imediato ? imediato.esperarEquipe : true);
   const [carregandoAdm, setCarregandoAdm] = useState(!imediato);
-  const [google, setGoogle] = useState<Partial<Record<TipoDeSessao, boolean>>>({});
   // uma pergunta mais nova vale mais que uma antiga (entrar ou sair durante a pergunta não é desfeito por ela)
   const pergunta = useRef(0);
 
@@ -81,7 +78,6 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
     setLogado(e.adm);
     setMembro(e.equipe);
     setConta(e.cliente);
-    setGoogle(e.google ?? {});
   }, []);
 
   const relerSessoes = useCallback(() => {
@@ -181,16 +177,16 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
         return ok;
       },
       sair: () => {
+        if (!logado) return sairDaEquipe();
         mudou();
         setLogado(false);
         void acesso.sair('adm').catch(() => undefined);
-        sairDaEquipe();
       },
     }),
     [logado, membro, carregandoAdm, carregandoEquipe, acesso, sairDaEquipe, mudou],
   );
 
-  /** Depois de entrar (a página única ou o Google): o servidor deixou uma sessão só; as telas leem de novo quem é. */
+  /** Depois de entrar (a página única ou o Google): a sessão da área de quem entrou mudou; as telas leem de novo quem é. */
   const depoisDeEntrar = useCallback(
     async (resultado: ResultadoDeEntrar) => {
       mudou();
@@ -208,11 +204,10 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
       papel,
       inicio: inicioDe(papel),
       carregando: carregando || carregandoEquipe || carregandoAdm,
-      google,
-      entrar: async (email, senha, voltar) => depoisDeEntrar(await acesso.entrar(email, senha, voltar)),
+      entrar: async (email, senha, voltar, lembrar) => depoisDeEntrar(await acesso.entrar(email, senha, voltar, lembrar)),
       concluirGoogle: async (dados) => depoisDeEntrar(await acesso.concluirGoogle(dados)),
     }),
-    [papel, carregando, carregandoEquipe, carregandoAdm, google, acesso, depoisDeEntrar],
+    [papel, carregando, carregandoEquipe, carregandoAdm, acesso, depoisDeEntrar],
   );
 
   return (

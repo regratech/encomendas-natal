@@ -4,7 +4,6 @@ import { useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useSessaoDaEquipe } from '@/autenticacao/sessao';
 import { useGuardaDoPapel } from '@/cliente/area-de-acesso';
-import { ConectarGoogle } from '@/componentes/entrar-com-google';
 import { ImagemDoLogoDoBuffet, Logo } from '@/componentes/logo';
 import { Alerta, Carregando } from '@/componentes/pagina';
 import { LinhasDoEndereco } from '@/componentes/recebimento-do-pedido';
@@ -365,7 +364,6 @@ function MinhasEntregas({ membro, sair }: { membro: ContaDaEquipe; sair(): void 
           </ul>
         </section>
       )}
-      <ConectarGoogle tipo="equipe" className="mt-6" />
       {janela}
     </>
   );

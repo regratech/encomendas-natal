@@ -44,7 +44,10 @@ describe('ADM: acesso, painel e pedidos', () => {
     renderizarApp('/adm/pedidos');
     expect(await screen.findByRole('heading', { name: 'Entrar', level: 1 })).toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'Áreas da Administração' })).not.toBeInTheDocument();
-    expect(screen.getAllByAltText('Regra 3')).toHaveLength(1); // só a do topo; a de cima do cartão é decorativa
+    // a página de entrar tem a própria moldura (16/10/2026): sem o topo da loja; os logos dela são decorativos (o link diz "Início")
+    expect(screen.queryByRole('banner')).toBeNull();
+    expect(screen.queryAllByAltText('Regra 3')).toHaveLength(0);
+    expect(document.querySelectorAll('[data-tela-de-acesso] img[aria-hidden="true"]').length).toBeGreaterThan(0);
   });
 
   it('senha errada mostra o erro; com o acesso de teste entra no painel em Pedidos', async () => {

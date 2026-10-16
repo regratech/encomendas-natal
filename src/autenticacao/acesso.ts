@@ -15,8 +15,6 @@ export interface EstadoDaSessao {
   nomeDoAdm?: string;
   equipe: ContaDaEquipe | null;
   cliente: Conta | null;
-  /** A conta Google de cada sessão já está conectada (para o "Conectar Conta Google"). */
-  google?: Partial<Record<TipoDeSessao, boolean>>;
 }
 
 /** Depois de entrar pela página única (rodada 5): o papel de quem entrou e para onde ir (o servidor decide). */
@@ -53,15 +51,14 @@ export interface Acesso {
   estado(): Promise<EstadoDaSessao>;
   /**
    * A página única de entrar: qualquer papel. O servidor descobre o papel pela conta e devolve para onde ir (`voltar`,
-   * se for da área do papel). Recusa com `ErroDeAcesso`.
+   * se for da área do papel). Recusa com `ErroDeAcesso`. `lembrar: false` ("Lembrar de Mim" desmarcado): o cookie da
+   * sessão acaba ao fechar o navegador.
    */
-  entrar(email: string, senha: string, voltar?: string): Promise<ResultadoDeEntrar>;
+  entrar(email: string, senha: string, voltar?: string, lembrar?: boolean): Promise<ResultadoDeEntrar>;
   /** Entrar com Google: o provedor está ligado? */
   googleDisponivel(): Promise<boolean>;
   /** Começa a entrar pelo Google: o endereço do Google (a tela leva o navegador até lá). */
   entrarComGoogle(voltar?: string): Promise<string>;
-  /** "Conectar Conta Google" de quem já entrou com a senha (`tipo`: a sessão da tela). */
-  conectarGoogle(tipo: TipoDeSessao, voltar: string): Promise<string>;
   /** A conta nova pelo Google esperando a confirmação. */
   googlePendente(): Promise<CadastroPendenteDoGoogle>;
   /** Confirma o nome e o telefone: vira conta de cliente e já entra. */

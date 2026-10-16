@@ -38,7 +38,7 @@ async function montar(opcoes: { google?: boolean; cadastroAberto?: boolean; adia
 }
 
 const entrar = (n: Navegador, email: string, senha: string, voltar?: string) => corpo(n.postar('/api/sessao/entrar', { email, senha, ...(voltar && { voltar }) }));
-const sessao = async (n: Navegador) => (await (await n.buscar('/api/sessao')).json()) as { adm: boolean; equipe: { perfil: string } | null; cliente: Conta | null; google: Record<string, boolean> };
+const sessao = async (n: Navegador) => (await (await n.buscar('/api/sessao')).json()) as { adm: boolean; equipe: { perfil: string } | null; cliente: Conta | null };
 
 /** Entrar pelo Google como um navegador faria: o servidor dá o endereço, a pessoa escolhe a conta e volta. */
 async function peloGoogle(n: Navegador, falsa: AutenticacaoFalsa, escolha: Parameters<AutenticacaoFalsa['escolherNoGoogle']>[1], voltar?: string) {
@@ -89,6 +89,30 @@ describe('a página única de entrar', () => {
     expect(solto.cookies.size).toBe(0);
   });
 
+  it('Lembrar de Mim: marcado (ou sem o campo), o cookie dura a sessão; desmarcado, é cookie do navegador (sem Max-Age), também ao renovar', async () => {
+    const { app, relogio } = await montar();
+    const cookieDe = (r: Response) => r.headers.getSetCookie().find((l) => l.startsWith('encomendas_sessao_cliente=')) ?? '';
+    const comLembrar = await navegador(app).postar('/api/sessao/entrar', { email: 'ana@ex.com', senha: 'segredo1', lembrar: true });
+    expect(cookieDe(comLembrar)).toMatch(/Max-Age=2592000/);
+    const semCampo = await navegador(app).postar('/api/sessao/entrar', { email: 'ana@ex.com', senha: 'segredo1' });
+    expect(cookieDe(semCampo)).toMatch(/Max-Age=/);
+
+    const ana = navegador(app);
+    const r = await ana.postar('/api/sessao/entrar', { email: 'ana@ex.com', senha: 'segredo1', lembrar: false });
+    expect(r.status).toBe(200);
+    const cookie = cookieDe(r);
+    expect(cookie).toMatch(/HttpOnly/i);
+    expect(cookie).not.toMatch(/Max-Age|Expires/i);
+    expect((await sessao(ana)).cliente?.email).toBe('ana@ex.com');
+    // o token de acesso vence (1 hora): o servidor renova e o cookie novo continua sem Max-Age
+    relogio.avancar(61 * 60 * 1000);
+    const renovada = await ana.buscar('/api/sessao');
+    expect(((await renovada.json()) as { cliente: Conta | null }).cliente?.email).toBe('ana@ex.com');
+    const novo = cookieDe(renovada);
+    expect(novo).not.toBe('');
+    expect(novo).not.toMatch(/Max-Age|Expires/i);
+  });
+
   it('o papel de app_metadata manda: escrever "adm" no user_metadata não dá nada, e o e-mail da dona digitado por outro não abre o ADM', async () => {
     const { app, falsa } = await montar();
     falsa.mudarUserMetadata('ana@ex.com', { papel: 'adm', conta_id: 'x' });
@@ -98,17 +122,32 @@ describe('a página única de entrar', () => {
     expect((await entrar(navegador(app), ACESSO_ADM.email, 'segredo1')).status).toBe(400);
   });
 
-  it('uma pessoa por vez no navegador: entrar como outra fecha a sessão anterior (nunca soma acessos)', async () => {
+  it('as sessões de cada área convivem no mesmo navegador: a cozinha entra com outro e-mail e o administrador continua dentro', async () => {
     const { app } = await montar();
     const n = navegador(app);
+    // da tela de cada área (o cabeçalho que as telas mandam): só a sessão daquela área vale
+    const daArea = (area: string, grupo: string, metodo: string, ...args: unknown[]) =>
+      n.buscar('/api/repositorio', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Area-Da-Tela': area }, body: JSON.stringify({ grupo, metodo, args }) });
+    expect((await entrar(n, ACESSO_ADM.email, ACESSO_ADM.senha)).corpo.papel).toBe('adm');
+    expect((await entrar(n, 'rita@equipe.com', 'cozinha1')).corpo.papel).toBe('cozinha');
+    expect(await sessao(n)).toMatchObject({ adm: true, cliente: null, equipe: { perfil: 'cozinha', nome: 'Rita' } });
+    expect((await daArea('adm', 'pedidos', 'listar')).status).toBe(200);
+    expect((await daArea('equipe', 'tarefas', 'comandas')).status).toBe(200);
+    // na tela da cozinha, a sessão do administrador não vale (a cozinha não vê o que é só do ADM)
+    expect((await daArea('equipe', 'pedidos', 'listar')).status).toBe(403);
+    // a cliente entra também; cada uma no seu lugar
     await entrar(n, 'ana@ex.com', 'segredo1');
-    expect((await sessao(n)).cliente?.email).toBe('ana@ex.com');
-    await entrar(n, 'rita@equipe.com', 'cozinha1');
-    const agora = await sessao(n);
-    expect(agora).toMatchObject({ adm: false, cliente: null, equipe: { perfil: 'cozinha' } });
-    expect((await n.chamar('pedidos', 'daConta', 'x')).status).toBe(403);
-    await entrar(n, ACESSO_ADM.email, ACESSO_ADM.senha);
-    expect(await sessao(n)).toMatchObject({ adm: true, equipe: null, cliente: null });
+    expect(await sessao(n)).toMatchObject({ adm: true, equipe: { perfil: 'cozinha' }, cliente: { email: 'ana@ex.com' } });
+    expect((await daArea('cliente', 'pedidos', 'daConta', 'x')).status).toBe(200);
+    expect((await daArea('cliente', 'pedidos', 'listar')).status).toBe(403);
+    // sair de uma área não tira as outras
+    await n.sair('equipe');
+    expect(await sessao(n)).toMatchObject({ adm: true, equipe: null, cliente: { email: 'ana@ex.com' } });
+    expect((await daArea('equipe', 'tarefas', 'comandas')).status).toBe(401);
+    expect((await daArea('adm', 'pedidos', 'listar')).status).toBe(200);
+    // entrar de novo na mesma área troca só a sessão dela
+    await entrar(n, 'ze@equipe.com', 'entrega1');
+    expect(await sessao(n)).toMatchObject({ adm: true, equipe: { perfil: 'entregador' }, cliente: { email: 'ana@ex.com' } });
   });
 });
 
@@ -167,34 +206,15 @@ describe('Entrar com Google', () => {
     expect((await sessao(n)).cliente).toBeNull();
   });
 
-  it('"Conectar Conta Google" com a senha: depois, o Google abre a conta (equipe e cliente); conta desativada continua barrada', async () => {
-    const { app, falsa, repos, rita } = await montar();
-    const tablet = navegador(app);
-    await entrar(tablet, 'rita@equipe.com', 'cozinha1');
-    const { corpo: inicio } = await corpo(tablet.postar('/api/sessao/google/conectar', { tipo: 'equipe', voltar: '/cozinha' }));
-    // o Google escolhido pode ter outro e-mail: a ligação é de propósito, com a senha
-    const volta = falsa.escolherNoGoogle(String(inicio.url), { email: 'rita.pessoal@gmail.com' });
-    const r = await tablet.buscar(volta);
-    expect(r.headers.get('Location')).toBe('/cozinha?google=conectado');
-    expect((await sessao(tablet)).google.equipe).toBe(true);
-    expect((await sessao(tablet)).equipe?.perfil).toBe('cozinha'); // continua dentro com a sessão da senha
-
-    const celular = navegador(app);
-    expect(await peloGoogle(celular, falsa, { email: 'rita.pessoal@gmail.com' })).toBe('/cozinha');
-    expect((await celular.chamar('tarefas', 'comandas')).status).toBe(200);
-
-    await repos.usuarios.salvar({ ...rita, ativo: false });
-    expect(await peloGoogle(navegador(app), falsa, { email: 'rita.pessoal@gmail.com' })).toBe('/entrar?google=desativada');
-  });
-
-  it('conectar exige estar dentro; a cliente conecta pela tela dela', async () => {
+  it('o "Conectar Conta Google" saiu: o servidor não liga o Google a uma conta que já existe, nem a pedido de quem está dentro', async () => {
     const { app, falsa } = await montar();
-    expect((await corpo(navegador(app).postar('/api/sessao/google/conectar', { tipo: 'cliente', voltar: '/meus-pedidos' }))).status).toBe(401);
     const ana = navegador(app);
     await entrar(ana, 'ana@ex.com', 'segredo1');
-    const { corpo: inicio } = await corpo(ana.postar('/api/sessao/google/conectar', { tipo: 'cliente', voltar: '/meus-pedidos' }));
-    expect((await ana.buscar(falsa.escolherNoGoogle(String(inicio.url), { email: 'ana@ex.com' }))).headers.get('Location')).toBe('/meus-pedidos?google=conectado');
-    expect(await peloGoogle(navegador(app), falsa, { email: 'ana@ex.com' })).toBe('/');
+    expect((await corpo(ana.postar('/api/sessao/google/conectar', { tipo: 'cliente', voltar: '/meus-pedidos' }))).status).toBe(404);
+    // a sessão não diz mais nada do Google: só quem está dentro, em cada área
+    expect(await sessao(ana)).toEqual({ adm: false, equipe: null, cliente: expect.objectContaining({ email: 'ana@ex.com' }) });
+    // o Google do mesmo e-mail continua mandando entrar com a senha
+    expect(await peloGoogle(navegador(app), falsa, { email: 'ana@ex.com' })).toBe('/entrar?google=nao-conectado');
   });
 
   it('cancelar, cookie vencido ou de outro navegador, cadastro fechado no Supabase e e-mail que já tem conta: volta para entrar com o aviso', async () => {

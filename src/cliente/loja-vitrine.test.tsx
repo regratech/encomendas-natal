@@ -79,7 +79,10 @@ describe('loja: apresentação do produto', () => {
     renderizarApp('/', { repositorios });
     await u.click(await screen.findByRole('button', { name: 'Beef Wellington' }));
     const janela = await screen.findByRole('dialog', { name: 'Beef Wellington' });
-    const carrossel = within(within(janela).getByRole('region', { name: 'Fotos e Vídeos de Beef Wellington' }));
+    // a mídia fica no alto da janela, antes do nome
+    const regiao = within(janela).getByRole('region', { name: 'Fotos e Vídeos de Beef Wellington' });
+    expect(regiao.compareDocumentPosition(within(janela).getByRole('heading', { name: 'Beef Wellington' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const carrossel = within(regiao);
     const atual = () => carrossel.getAllByRole('group').find((g) => g.getAttribute('aria-hidden') !== 'true')!;
     // 3 fotos e 2 vídeos: 5 partes, a primeira é sempre a foto de capa
     expect(carrossel.getAllByRole('group', { hidden: true }).map((g) => g.getAttribute('aria-label'))).toEqual(['1 de 5', '2 de 5', '3 de 5', '4 de 5', '5 de 5']);
@@ -164,13 +167,17 @@ describe('loja: apresentação do produto', () => {
     expect(janela.querySelector('video source')).toHaveAttribute('src', '/api/midia/video-antigo');
   });
 
-  it('os detalhes de um produto sem nada a mais mostram só nome, preço e Adicionar', async () => {
+  it('os detalhes de um produto sem foto: o mesmo espaço neutro da lista no alto da janela, nome, preço e Adicionar', async () => {
     const u = userEvent.setup();
     renderizarApp('/');
     await u.click(await screen.findByRole('button', { name: 'Torta Mousse de Alho Poró' }));
     const janela = await screen.findByRole('dialog', { name: 'Torta Mousse de Alho Poró' });
     expect(janela.querySelector('img, video')).toBeNull();
     expect(within(janela).queryByRole('region', { name: /^Fotos e Vídeos/ })).toBeNull();
+    // a janela sempre tem a área da imagem: sem foto, o espaço neutro (o mesmo desenho da lista), antes do nome
+    const espaco = within(janela).getByRole('img', { name: 'Sem Foto de Torta Mousse de Alho Poró' });
+    expect(espaco).toHaveAttribute('data-foto-do-produto', 'sem-foto');
+    expect(espaco.compareDocumentPosition(within(janela).getByRole('heading', { name: 'Torta Mousse de Alho Poró' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(janela).toHaveTextContent(/R\$\s164,40/);
     expect(within(janela).getByRole('button', { name: 'Adicionar' })).toBeInTheDocument();
   });

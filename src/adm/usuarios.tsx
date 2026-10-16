@@ -5,7 +5,6 @@ import { Link } from 'react-router-dom';
 import { useState, type FormEvent } from 'react';
 import { CadastroDosEntregadores, FormularioDoEntregador } from '@/adm/entregadores';
 import { Campo } from '@/componentes/campo';
-import { ConectarGoogle } from '@/componentes/entrar-com-google';
 import { Alerta, Carregando } from '@/componentes/pagina';
 import { Voltar } from '@/componentes/voltar';
 import { Button } from '@/componentes/ui/button';
@@ -351,12 +350,6 @@ export function Usuarios() {
       </Dialog>
 
       <JanelaNovoAcesso aberta={novo} aoFechar={() => setNovo(false)} membros={membros} />
-
-      {/* o acesso do próprio administrador: conectar a conta Google (rodada 5) */}
-      <div className="mt-10">
-        <h2 className="mb-3 border-b border-border/80 pb-2 font-titulo text-lg font-semibold">Seu Acesso</h2>
-        <ConectarGoogle tipo="adm" />
-      </div>
 
       <Dialog open={!!aDesativar} onOpenChange={(o) => !o && setADesativar(null)}>
         <DialogContent>

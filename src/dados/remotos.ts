@@ -1,4 +1,5 @@
 import type { Acesso, CadastroPendenteDoGoogle, EstadoDaSessao, PapelDaConta, ResultadoDeEntrar } from '@/autenticacao/acesso';
+import { areaDoCaminho, CABECALHO_DA_AREA } from '@/dominio/destinos';
 import { ErroSemConta } from '@/dominio/erros';
 import type { ContaDaEquipe } from '@/dominio/usuarios';
 import { ErroDeAcesso, ErroForaDeVenda, type Conta, type Repositorios } from './repositorios';
@@ -39,12 +40,12 @@ async function lerResposta(resposta: Response): Promise<Record<string, unknown>>
   throw corpo.acesso ? new ErroDeAcesso(mensagem) : new Error(mensagem);
 }
 
-async function pedir(buscar: Buscar, endereco: string, corpo?: unknown) {
+async function pedir(buscar: Buscar, endereco: string, corpo?: unknown, cabecalhos: Record<string, string> = {}) {
   let resposta: Response;
   try {
     resposta = await buscar(
       endereco,
-      corpo === undefined ? undefined : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) },
+      corpo === undefined ? undefined : { method: 'POST', headers: { 'Content-Type': 'application/json', ...cabecalhos }, body: JSON.stringify(corpo) },
     );
   } catch {
     throw new Error(SEM_CONEXAO);
@@ -60,19 +61,19 @@ export const MENSAGEM_ENVIO_FALHOU = 'Não Foi Possível Enviar o Arquivo. Tente
  * é, o tipo e o tamanho), o arquivo vai para lá, e no lugar dele segue só a referência `envio:<id>`. O servidor confere
  * o arquivo de novo antes de gravar (`server/envios.ts`).
  */
-async function enviarArquivos(valor: unknown, base: string, buscar: Buscar): Promise<unknown> {
+async function enviarArquivos(valor: unknown, base: string, buscar: Buscar, cabecalhos: Record<string, string> = {}): Promise<unknown> {
   if (typeof valor === 'string') {
     const achado = /^data:([^;,]+);base64,/.exec(valor.slice(0, 200));
     if (!achado) return valor;
     const binario = atob(valor.slice(achado[0].length));
     const bytes = Uint8Array.from(binario, (c) => c.charCodeAt(0));
-    const destino = (await pedir(buscar, `${base}/envios`, { tipo: achado[1], tamanho: bytes.length })) as { referencia?: string; url?: string; cabecalhos?: Record<string, string> };
+    const destino = (await pedir(buscar, `${base}/envios`, { tipo: achado[1], tamanho: bytes.length }, cabecalhos)) as { referencia?: string; url?: string; cabecalhos?: Record<string, string> };
     if (!destino.referencia || !destino.url) throw new Error(MENSAGEM_ENVIO_FALHOU);
     // o endereço da própria API leva o cookie da sessão; o do Storage, não precisa
     const mandar = destino.url.startsWith('/') ? buscar : buscarPadrao;
     let resposta: Response;
     try {
-      resposta = await mandar(destino.url, { method: 'PUT', headers: destino.cabecalhos, body: bytes });
+      resposta = await mandar(destino.url, { method: 'PUT', headers: { ...(destino.url.startsWith('/') && cabecalhos), ...destino.cabecalhos }, body: bytes });
     } catch {
       throw new Error(MENSAGEM_ENVIO_FALHOU);
     }
@@ -82,9 +83,9 @@ async function enviarArquivos(valor: unknown, base: string, buscar: Buscar): Pro
     }
     return destino.referencia;
   }
-  if (Array.isArray(valor)) return Promise.all(valor.map((v) => enviarArquivos(v, base, buscar)));
+  if (Array.isArray(valor)) return Promise.all(valor.map((v) => enviarArquivos(v, base, buscar, cabecalhos)));
   if (valor && typeof valor === 'object') {
-    const pares = await Promise.all(Object.entries(valor).map(async ([k, v]) => [k, await enviarArquivos(v, base, buscar)] as const));
+    const pares = await Promise.all(Object.entries(valor).map(async ([k, v]) => [k, await enviarArquivos(v, base, buscar, cabecalhos)] as const));
     return Object.fromEntries(pares);
   }
   return valor;
@@ -100,8 +101,11 @@ export function criarRepositoriosRemotos(base = '/api', buscar: Buscar = buscarP
     // JSON troca `undefined` por `null` dentro de listas: argumentos opcionais vazios do fim não vão
     const enviados = [...args];
     while (enviados.length && enviados[enviados.length - 1] === undefined) enviados.pop();
-    const comEnvios = (await enviarArquivos(enviados, base, buscar)) as unknown[];
-    const corpo = await pedir(buscar, `${base}/repositorio`, { grupo, metodo, args: comEnvios });
+    // a área da tela que pede (ADM, equipe ou cliente): o servidor usa só a sessão dela (também nos envios de arquivo)
+    const caminho = globalThis.location?.pathname;
+    const daArea: Record<string, string> = caminho ? { [CABECALHO_DA_AREA]: areaDoCaminho(caminho) } : {};
+    const comEnvios = (await enviarArquivos(enviados, base, buscar, daArea)) as unknown[];
+    const corpo = await pedir(buscar, `${base}/repositorio`, { grupo, metodo, args: comEnvios }, daArea);
     return corpo.vazio ? undefined : corpo.resultado;
   };
   const grupos = new Map<string, Record<string, (...args: unknown[]) => Promise<unknown>>>();
@@ -157,13 +161,12 @@ export function criarAcessoRemoto(base = '/api', buscar: Buscar = buscarPadrao):
         ...(typeof corpo.nomeDoAdm === 'string' && corpo.nomeDoAdm ? { nomeDoAdm: corpo.nomeDoAdm } : {}),
         equipe: (corpo.equipe as ContaDaEquipe | null) ?? null,
         cliente: (corpo.cliente as Conta | null) ?? null,
-        google: (corpo.google as EstadoDaSessao['google']) ?? {},
       } satisfies EstadoDaSessao;
     },
-    entrar: async (email, senha, voltar) => resultadoDeEntrar(await sessao('/entrar', { email, senha, ...(voltar && { voltar }) })),
+    entrar: async (email, senha, voltar, lembrar) =>
+      resultadoDeEntrar(await sessao('/entrar', { email, senha, ...(voltar && { voltar }), ...(lembrar !== undefined && { lembrar }) })),
     googleDisponivel: async () => (await sessao('/google')).disponivel === true,
     entrarComGoogle: async (voltar) => enderecoDoGoogle(await sessao('/google/entrar', { ...(voltar && { voltar }) })),
-    conectarGoogle: async (tipo, voltar) => enderecoDoGoogle(await sessao('/google/conectar', { tipo, voltar })),
     googlePendente: async () => {
       const corpo = await sessao('/google/pendente');
       return { email: String(corpo.email ?? ''), nome: String(corpo.nome ?? '') } satisfies CadastroPendenteDoGoogle;

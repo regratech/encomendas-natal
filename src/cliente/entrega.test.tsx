@@ -102,7 +102,8 @@ describe('finalizar: passo Entrega (sem Agenda)', () => {
     expect(screen.queryByLabelText('CEP')).toBeNull();
     expect(screen.getByText(RETIRADA)).toBeInTheDocument();
     expect(screen.queryByRole('radiogroup', { name: 'Data' })).toBeNull();
-    await u.selectOptions(screen.getByLabelText('Horário para Receber o Pedido'), 'Manhã');
+    // na retirada não há preferência de horário para receber (16/10/2026)
+    expect(screen.queryByLabelText('Horário para Receber o Pedido')).toBeNull();
     await u.click(screen.getByRole('button', { name: 'Continuar' }));
     await anexarComprovanteNoFinalizar(u);
     await u.click(await screen.findByRole('button', { name: 'Confirmar Encomenda' }));
@@ -115,6 +116,11 @@ describe('finalizar: passo Entrega (sem Agenda)', () => {
     const [pedido] = await repos.pedidos.listar();
     expect(pedido.entrega).toEqual({ tipo: 'retirada', enderecoRetirada: RETIRADA });
     expect(pedido.endereco).toBeUndefined();
+    expect(pedido.horarioParaReceber).toBeUndefined();
+    // quem retira é a própria cliente; sem horário configurado, a retirada é combinada
+    expect(pedido.responsavelPelaRetirada).toEqual({ nome: 'Ana Souza', contato: '(11) 98765-4321' });
+    expect(pedido.horarioDaRetirada).toBeUndefined();
+    expect(within(resumo).getByText('Combinar o Horário com o Buffet')).toBeInTheDocument();
     // o endereço guardado na conta continua o mesmo
     expect((await repos.contas.obter(conta.id))?.endereco?.logradouro).toBe('Rua A');
   });
@@ -134,7 +140,6 @@ describe('finalizar: passo Entrega (sem Agenda)', () => {
     renderizarApp('/finalizar', { repositorios: repos });
     await passarDosDados(u);
     await u.click(screen.getByRole('radio', { name: 'Retirar no Local' }));
-    await u.selectOptions(screen.getByLabelText('Horário para Receber o Pedido'), 'Manhã');
     await u.click(screen.getByRole('button', { name: 'Continuar' }));
     await screen.findByRole('button', { name: 'Confirmar Encomenda' });
     await repos.configuracao.salvar({ chavePix: 'pix@buffet.com', whatsapp: '11912345678', enderecoRetirada: '' });
@@ -150,7 +155,6 @@ describe('finalizar: passo Entrega (sem Agenda)', () => {
     renderizarApp('/finalizar', { repositorios: repos });
     await passarDosDados(u);
     await u.click(screen.getByRole('radio', { name: 'Retirar no Local' }));
-    await u.selectOptions(screen.getByLabelText('Horário para Receber o Pedido'), 'Manhã');
     await u.click(screen.getByRole('button', { name: 'Continuar' }));
     await screen.findByRole('button', { name: 'Confirmar Encomenda' });
     await repos.configuracao.salvar({ chavePix: 'pix@buffet.com', whatsapp: '11912345678', enderecoRetirada: '' });

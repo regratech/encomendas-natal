@@ -292,31 +292,29 @@ describe('Finalizar: ponto de referência e retirada', () => {
     expect(screen.queryByText(/Ponto de Referência/)).toBeNull();
   });
 
-  it('retirada: mostra o endereço de retirada do buffet, não pede endereço nem ponto de referência, e a preferência de horário continua valendo', async () => {
+  it('retirada: mostra o endereço de retirada do buffet, não pede endereço, ponto de referência nem preferência de horário; quem retira é a cliente', async () => {
     const { u, repos, conta } = await abrirNoPassoEntrega({ enderecoRetirada: RETIRADA });
     await u.click(screen.getByRole('radio', { name: 'Retirar no Local' }));
     expect(screen.getByText('Local de Retirada')).toBeInTheDocument();
     expect(screen.getByText(RETIRADA)).toBeInTheDocument();
-    for (const campo of ['CEP', 'Endereço', 'Número', 'Bairro', 'Cidade', 'Estado', 'Ponto de Referência']) expect(screen.queryByLabelText(campo)).toBeNull();
-    expect(screen.getByLabelText(HORARIO)).toBeInTheDocument();
-    expect(screen.getByRole('checkbox', { name: 'Outra Pessoa Vai Receber' })).toBeInTheDocument();
+    for (const campo of ['CEP', 'Endereço', 'Número', 'Bairro', 'Cidade', 'Estado', 'Ponto de Referência', HORARIO]) expect(screen.queryByLabelText(campo)).toBeNull();
+    expect(screen.queryByRole('checkbox', { name: 'Outra Pessoa Vai Receber' })).toBeNull();
+    expect(screen.getByText('Responsável pela Retirada')).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Outra Pessoa Vai Retirar' })).not.toBeChecked();
+    // sem o horário de funcionamento configurado: combinar com o buffet
+    expect(screen.getByText('Combinar o Horário com o Buffet')).toBeInTheDocument();
 
-    // o endereço vazio não trava; a preferência de horário, sim
-    await u.click(screen.getByRole('button', { name: 'Continuar' }));
-    expect(await screen.findByText('Escolha o Horário para Receber o Pedido.')).toBeInTheDocument();
-    expect(screen.queryByText('Informe o Endereço')).toBeNull();
-    expect(pagamento()).toBeNull();
-
-    await u.selectOptions(screen.getByLabelText(HORARIO), 'Horário Comercial');
     const pedido = await concluir(u, repos);
     expect(pedido.entrega).toEqual({ tipo: 'retirada', enderecoRetirada: RETIRADA });
     expect(pedido.endereco).toBeUndefined();
-    expect(pedido.horarioParaReceber).toEqual({ periodo: 'comercial' });
+    expect(pedido.horarioParaReceber).toBeUndefined();
+    expect(pedido.responsavelPelaRetirada).toEqual({ nome: 'Ana Souza', contato: '(11) 98765-4321' });
     expect((await repos.contas.obter(conta.id))?.endereco).toBeUndefined();
     const resumo = screen.getByRole('region', { name: 'Sua Encomenda' });
     expect(within(resumo).getByRole('heading', { name: 'Local de Retirada' })).toBeInTheDocument();
     expect(within(resumo).getByText(RETIRADA)).toBeInTheDocument();
-    expect(within(resumo).getByText('Preferência:')).toHaveTextContent('Preferência: Horário Comercial');
+    expect(within(resumo).getByText('Horário da Retirada').nextSibling).toHaveTextContent('Combinar o Horário com o Buffet');
+    expect(within(resumo).getByText('Responsável pela Retirada').nextSibling).toHaveTextContent('Ana Souza');
   });
 });
 

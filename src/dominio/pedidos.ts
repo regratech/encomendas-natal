@@ -7,6 +7,7 @@ import type { FormaDePagamentoId } from './pagamentos';
 import { valorPorPessoa, valorUnitario } from './precificacao';
 import type { Embalagem, Produto } from './produtos';
 import type { HorarioParaReceber, ResponsavelPeloRecebimento } from './recebimento';
+import type { HorarioDaRetirada, ResponsavelPelaRetirada } from './retirada';
 
 export type ModoDeQuantidade = 'unidades' | 'pessoas';
 
@@ -52,6 +53,13 @@ export interface Pedido {
   horarioParaReceber?: HorarioParaReceber;
   /** Outra pessoa que recebe o pedido; sem o campo, quem recebe é o próprio cliente. */
   responsavelPeloRecebimento?: ResponsavelPeloRecebimento;
+  /** Na retirada (16/10/2026): quem vai retirar (o próprio cliente ou outra pessoa). Pedidos antigos não têm. */
+  responsavelPelaRetirada?: ResponsavelPelaRetirada;
+  /**
+   * Na retirada: o dia e o horário escolhidos dentro do Horário de Funcionamento para Retirada. Sem o campo, numa
+   * retirada com `responsavelPelaRetirada`: "Combinar o Horário com o Buffet" (o horário ainda não estava configurado).
+   */
+  horarioDaRetirada?: HorarioDaRetirada;
   comprovante?: Comprovante;
   /** O que o cliente escreveu no pagamento ("sem castanhas"); sem o campo, não escreveu nada. */
   observacoes?: string;

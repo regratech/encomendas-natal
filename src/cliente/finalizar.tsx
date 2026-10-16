@@ -15,6 +15,7 @@ import { arredondar, formatarReais } from '@/dominio/dinheiro';
 import { chaveDoEnderecoDoFrete, enderecoCompletoParaOFrete, MENSAGEM_DO_MOTIVO, textoDaDistancia, valorQueEntraNoTotal, type FreteDoPedido } from '@/dominio/frete';
 import { rotuloDaQuantidade, type Comprovante, type ItemDoPedido } from '@/dominio/pedidos';
 import { RECEBIMENTO_VAZIO, errosDoRecebimento, horarioDoFormulario, responsavelDoFormulario, type FormularioDoRecebimento } from '@/dominio/recebimento';
+import { errosDoFormularioDaRetirada, horarioDaRetiradaDoFormulario, responsavelDaRetiradaDoFormulario, RETIRADA_VAZIA, type FormularioDaRetirada } from '@/dominio/retirada';
 import { emTitulo } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
 import { erroDoComprovante, lerComprovante } from './enviar-comprovante';
@@ -57,6 +58,7 @@ export function Finalizar() {
   const digitadosNoEndereco = useRef(new Set<keyof Endereco>());
   const [escolha, setEscolha] = useState<EscolhaDaEntrega>({ tipo: 'entrega' });
   const [recebimento, setRecebimento] = useState<FormularioDoRecebimento>(RECEBIMENTO_VAZIO);
+  const [retirada, setRetirada] = useState<FormularioDaRetirada>(RETIRADA_VAZIA);
   const [pagamento, setPagamento] = useState<EscolhaDoPagamento>('pix');
   const [comprovante, setComprovante] = useState<Comprovante>();
   const [erroDoArquivo, setErroDoArquivo] = useState('');
@@ -77,7 +79,10 @@ export function Finalizar() {
     return () => clearTimeout(espera);
   }, [endereco]);
   const emCasa = escolha.tipo === 'entrega';
-  const perguntarFrete = emCasa && enderecoCompletoParaOFrete(enderecoDoFrete);
+  // "Calcular Frete por Distância" (desligado de fábrica, 16/10/2026): desligado, nada vai ao mapa e o frete é a combinar
+  const freteLigado = useQuery({ queryKey: ['frete-ligado'], queryFn: () => repositorioDoFrete.ligado().catch(() => false), staleTime: 60_000 });
+  const calculaFrete = freteLigado.data === true;
+  const perguntarFrete = emCasa && calculaFrete && enderecoCompletoParaOFrete(enderecoDoFrete);
   const perguntaDoFrete = (e: Endereco) => ({
     queryKey: ['frete', chaveDoEnderecoDoFrete(e)],
     queryFn: async (): Promise<FreteDoPedido> => {
@@ -90,8 +95,16 @@ export function Finalizar() {
     staleTime: 5 * 60 * 1000,
   });
   const consultaDoFrete = useQuery({ ...perguntaDoFrete(enderecoDoFrete), enabled: perguntarFrete });
-  const mudandoEndereco = emCasa && chaveDoEnderecoDoFrete(endereco) !== chaveDoEnderecoDoFrete(enderecoDoFrete);
-  const frete: FreteDoPedido | 'calculando' | undefined = !emCasa ? undefined : !perguntarFrete && !mudandoEndereco ? undefined : mudandoEndereco || !consultaDoFrete.data ? 'calculando' : consultaDoFrete.data;
+  const mudandoEndereco = emCasa && calculaFrete && chaveDoEnderecoDoFrete(endereco) !== chaveDoEnderecoDoFrete(enderecoDoFrete);
+  const frete: FreteDoPedido | 'calculando' | undefined = !emCasa
+    ? undefined
+    : !calculaFrete
+      ? FRETE_DESLIGADO
+      : !perguntarFrete && !mudandoEndereco
+        ? undefined
+        : mudandoEndereco || !consultaDoFrete.data
+          ? 'calculando'
+          : consultaDoFrete.data;
   const freteCalculado = frete === 'calculando' ? undefined : frete;
   const totalComFrete = arredondar(total + valorQueEntraNoTotal(freteCalculado));
   // Depois de registrar, a sacola esvazia: isso não pode mandar de volta para a loja.
@@ -143,8 +156,14 @@ export function Finalizar() {
     const pix = pagamento === 'pix';
     if (pix && !comprovante) return;
     // O passo Entrega já conferiu; sem a preferência de horário (ou com ela errada) a encomenda não é registrada.
-    if (Object.keys(errosDoRecebimento(recebimento)).length > 0) {
+    const horarioDeRetirada = configuracao.data?.horarioDeRetirada;
+    if (escolha.tipo === 'entrega' && Object.keys(errosDoRecebimento(recebimento)).length > 0) {
       setErro('Volte ao Passo Entrega e Confira o Horário para Receber o Pedido.');
+      return;
+    }
+    // Na retirada, quem retira e o horário (o horário pode ter passado enquanto o cliente pagava).
+    if (escolha.tipo === 'retirada' && Object.keys(errosDoFormularioDaRetirada(retirada, horarioDeRetirada, new Date())).length > 0) {
+      setErro('Volte ao Passo Entrega e Confira o Horário da Retirada.');
       return;
     }
     setEnviando(true);
@@ -155,12 +174,15 @@ export function Finalizar() {
     const { referencia: _referencia, ...semReferencia } = endereco;
     const referencia = endereco.referencia?.trim();
     const enderecoLimpo: Endereco = referencia ? { ...semReferencia, referencia } : semReferencia;
-    const horarioParaReceber = horarioDoFormulario(recebimento);
-    const responsavelPeloRecebimento = responsavelDoFormulario(recebimento);
+    // em casa: a preferência de horário e quem recebe; na retirada: quem retira e o dia e o horário escolhidos
+    const horarioParaReceber = recebeEmCasa ? horarioDoFormulario(recebimento) : undefined;
+    const responsavelPeloRecebimento = recebeEmCasa ? responsavelDoFormulario(recebimento) : undefined;
+    const responsavelPelaRetirada = recebeEmCasa ? undefined : responsavelDaRetiradaDoFormulario(retirada, dadosLimpos);
+    const horarioDaRetirada = recebeEmCasa ? undefined : horarioDaRetiradaDoFormulario(retirada, horarioDeRetirada);
     const entrega: EntregaDoPedido = { tipo: escolha.tipo };
     try {
       // o frete do endereço que vai no pedido (do cache das consultas; se ainda não veio, espera por ele)
-      const freteDoPedido = recebeEmCasa && enderecoCompletoParaOFrete(enderecoLimpo) ? await consultas.fetchQuery(perguntaDoFrete(enderecoLimpo)) : undefined;
+      const freteDoPedido = recebeEmCasa && calculaFrete && enderecoCompletoParaOFrete(enderecoLimpo) ? await consultas.fetchQuery(perguntaDoFrete(enderecoLimpo)) : undefined;
       if (freteDoPedido?.situacao === 'calculado' && (freteCalculado?.situacao !== 'calculado' || freteCalculado.valor !== freteDoPedido.valor)) {
         // o cliente ainda não viu este frete no total: mostra antes de registrar
         setEnderecoDoFrete(endereco);
@@ -211,13 +233,20 @@ export function Finalizar() {
         // preferência de horário (não é horário confirmado) e, se outra pessoa recebe, quem é
         ...(horarioParaReceber && { horarioParaReceber }),
         ...(responsavelPeloRecebimento && { responsavelPeloRecebimento }),
+        ...(responsavelPelaRetirada && { responsavelPelaRetirada }),
+        ...(horarioDaRetirada && { horarioDaRetirada }),
       });
       concluido.current = true;
       navegar(`/pedido/${pedido.id}/recebido`, { replace: true });
       limpar();
     } catch (falha) {
       void consultas.invalidateQueries({ queryKey: ['produtos'] }); // se algo esgotou, a sacola o tira (com aviso)
-      if (falha instanceof ErroDeAcesso && falha.message === MENSAGEM_FRETE_MUDOU) void consultas.invalidateQueries({ queryKey: ['frete'] });
+      // o horário de retirada mudou em Configurações: relê o horário de funcionamento
+      void consultas.invalidateQueries({ queryKey: ['configuracao'] });
+      if (falha instanceof ErroDeAcesso && falha.message === MENSAGEM_FRETE_MUDOU) {
+        void consultas.invalidateQueries({ queryKey: ['frete'] });
+        void consultas.invalidateQueries({ queryKey: ['frete-ligado'] });
+      }
       setErro(falha instanceof ErroForaDeVenda || falha instanceof ErroDeAcesso ? emTitulo(falha.message) : 'Não Foi Possível Registrar a Encomenda.');
       setEnviando(false);
     }
@@ -267,6 +296,10 @@ export function Finalizar() {
               digitados={digitadosNoEndereco}
               recebimento={recebimento}
               aoMudarRecebimento={setRecebimento}
+              retirada={retirada}
+              aoMudarRetirada={setRetirada}
+              comprador={dados}
+              horarioDeRetirada={configuracao.data?.horarioDeRetirada}
               enderecoRetirada={configuracao.data?.enderecoRetirada ?? ''}
               aoContinuar={() => setPasso(3)}
               aoVoltar={() => setPasso(1)}
@@ -300,8 +333,18 @@ export function Finalizar() {
   );
 }
 
+/** O frete com o cálculo pela distância desligado: a combinar, sem consulta ao mapa. */
+const FRETE_DESLIGADO: FreteDoPedido = { situacao: 'a-combinar', motivo: 'desligado', calculadoEm: '' };
+
 /** O frete no passo Entrega: o valor e a distância, "calculando" ou por que ficou a combinar. */
 function AvisoDoFrete({ frete }: { frete: FreteDoPedido | 'calculando' | undefined }) {
+  if (frete !== undefined && frete !== 'calculando' && frete.situacao === 'a-combinar' && frete.motivo === 'desligado')
+    return (
+      <div role="status" aria-label="Frete" className="rounded-md border border-border/80 bg-muted/50 px-4 py-3 text-sm">
+        <p className="font-semibold">Frete a Combinar</p>
+        <p className="mt-0.5 text-muted-foreground">{MENSAGEM_DO_MOTIVO.desligado}</p>
+      </div>
+    );
   const texto =
     frete === undefined
       ? MENSAGEM_DO_MOTIVO['endereco-incompleto']
