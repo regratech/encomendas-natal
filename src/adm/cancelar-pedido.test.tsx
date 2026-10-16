@@ -11,7 +11,8 @@ const BASE = 'Base doce assada 25cm';
 describe('ADM: cancelar e reabrir o pedido', () => {
   it('"Cancelar Pedido" pede confirmação (com motivo opcional); cancelado, o detalhe mostra a marca e trava as situações; "Reabrir Pedido" volta ao que era', async () => {
     const repos = criarRepositoriosLocais(localStorage);
-    const pedido = await pedidoDeLimao(repos, 1);
+    // uma entrega (a retirada não tem "Atribuir Entrega", 16/10/2026)
+    const pedido = await pedidoDeLimao(repos, 1, { entrega: { tipo: 'entrega' } });
     const { u } = await abrirNoAdm(`/adm/pedidos/${pedido.id}`, repos);
 
     await u.click(await screen.findByRole('button', { name: 'Cancelar Pedido' }));

@@ -146,7 +146,7 @@ describe('ADM: Todos os Pedidos, mudança em lote', () => {
       'A Preparar',
       'Em Preparação',
       'Pronto',
-      'Em Transporte',
+      'Em transporte ou pronto para retirada', // Bia é retirada (16/10/2026)
       'Entregue',
     ]);
 
@@ -212,7 +212,7 @@ describe('ADM: Todos os Pedidos, mudança em lote', () => {
     await selecionar(u, '#5400', '#5401');
     await u.click(screen.getByRole('button', { name: 'Mudar Entrega' }));
     const janela = await screen.findByRole('dialog', { name: 'Mudar Situação da Entrega' });
-    await u.selectOptions(within(janela).getByLabelText('Nova Situação da Entrega'), 'Em Transporte');
+    await u.selectOptions(within(janela).getByLabelText('Nova Situação da Entrega'), 'Em transporte'); // pelo valor: com a retirada da Bia, a opção tem os dois nomes
     expect(within(janela).getByText('0 Pedidos Serão Alterados · 2 Não Serão Alterados')).toBeInTheDocument();
     expect(within(janela).getByRole('button', { name: 'Confirmar Mudança' })).toBeDisabled();
     await u.click(within(janela).getByRole('button', { name: 'Cancelar' }));
@@ -291,7 +291,7 @@ describe('ADM: Todos os Pedidos, ações em lote em todo Mostrar', () => {
     const esperado = { Ativos: ['Mudar Pagamento', 'Mudar Entrega', 'Cancelar', 'Mover para a Lixeira'], Cancelados: ['Reabrir', 'Mover para a Lixeira'], Lixeira: ['Restaurar', 'Apagar de Vez'] };
     const filtros = [
       ['Pagamento', ['Todos os Pagamentos', 'Aguardando Pagamento', 'Comprovante Enviado', 'Em Análise', 'Confirmado']],
-      ['Entrega', ['Todas as Situações da Entrega', 'A Preparar', 'Em Preparação', 'Pronto', 'Em Transporte', 'Entregue']],
+      ['Entrega', ['Todas as Situações da Entrega', 'A Preparar', 'Em Preparação', 'Pronto', 'Em transporte ou pronto para retirada', 'Entregue']],
       ['Modalidade', ['Entrega e Retirada', 'Entrega', 'Retirada']],
     ] as const;
     let conferidas = 0;
@@ -440,7 +440,7 @@ describe('ADM: Todos os Pedidos, filtros em lista', () => {
     }
     // todas as opções, sempre, cada uma com quantos pedidos traria
     expect(opcoes('Pagamento')).toEqual(['Todos os Pagamentos (4)', 'Aguardando Pagamento (1)', 'Comprovante Enviado (1)', 'Em Análise (0)', 'Confirmado (2)']);
-    expect(opcoes('Entrega')).toEqual(['Todas as Situações da Entrega (4)', 'A Preparar (2)', 'Em Preparação (1)', 'Pronto (1)', 'Em Transporte (0)', 'Entregue (0)']);
+    expect(opcoes('Entrega')).toEqual(['Todas as Situações da Entrega (4)', 'A Preparar (2)', 'Em Preparação (1)', 'Pronto (1)', 'Em transporte ou pronto para retirada (0)', 'Entregue (0)']);
     expect(opcoes('Modalidade')).toEqual(['Entrega e Retirada (4)', 'Entrega (3)', 'Retirada (1)']);
     expect(within(filtros).queryByRole('textbox')).toBeNull();
   });
@@ -461,7 +461,7 @@ describe('ADM: Todos os Pedidos, filtros em lista', () => {
     await escolher(u, 'Pagamento', 'Todos os Pagamentos');
     await escolher(u, 'Modalidade', 'Entrega e Retirada');
     await u.selectOptions(screen.getByLabelText('Mostrar'), 'Cancelados');
-    expect(opcoes('Entrega')).toEqual(['Todas as Situações da Entrega (1)', 'A Preparar (0)', 'Em Preparação (1)', 'Pronto (0)', 'Em Transporte (0)', 'Entregue (0)']);
+    expect(opcoes('Entrega')).toEqual(['Todas as Situações da Entrega (1)', 'A Preparar (0)', 'Em Preparação (1)', 'Pronto (0)', 'Em transporte ou pronto para retirada (0)', 'Entregue (0)']);
   });
 
   it('cada filtro mostra só os pedidos dele; juntos, valem os dois', async () => {

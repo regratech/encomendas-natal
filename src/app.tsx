@@ -1,4 +1,5 @@
 import { ClipboardList, LogOut } from 'lucide-react';
+import { useEffect, useLayoutEffect } from 'react';
 import { Link, Navigate, Outlet, useLocation, useRoutes } from 'react-router-dom';
 import { Comanda } from '@/adm/comanda';
 import { ListaDeCompras } from '@/adm/compras';
@@ -42,6 +43,8 @@ import { Topo } from '@/componentes/topo';
 import { AreaDaCozinha } from '@/cozinha/area-da-cozinha';
 import { AreaDoEntregador } from '@/entregador/area-do-entregador';
 import { areaDoCaminho, AREAS, podeAcessar, type Area } from '@/dominio/permissoes';
+import { areaDoCaminho as areaDaTela } from '@/dominio/destinos';
+import { ouvirTemaDeOutrasAbas, usarAreaDoTema } from '@/lib/tema';
 import { cn } from '@/lib/utils';
 
 /** Lado direito do topo do cliente: com conta, "Meus pedidos" e "Sair"; sem conta, "Entrar". */
@@ -139,8 +142,20 @@ function LayoutAdm() {
   );
 }
 
+/**
+ * O tema de cada interface (16/10/2026): a cada troca de página, vale o Modo Claro ou Escuro guardado para a área da
+ * tela (o ADM que abre `/cozinha` passa a ver o tema da cozinha). A troca feita em outra aba só chega aqui quando é da
+ * mesma área.
+ */
+function useTemaDaArea() {
+  const { pathname } = useLocation();
+  useLayoutEffect(() => usarAreaDoTema(areaDaTela(pathname)), [pathname]);
+  useEffect(() => ouvirTemaDeOutrasAbas(), []);
+}
+
 /** As duas áreas do app: a loja do cliente em `/` e a administração em `/adm`. */
 export function RotasDoApp() {
+  useTemaDaArea();
   return useRoutes([
     {
       path: '/adm',

@@ -146,7 +146,7 @@ describe('as sessões de cada área convivem no mesmo navegador (16/10/2026)', (
   });
 });
 
-describe('o logo leva ao início de quem está usando', () => {
+describe('o logo leva ao início da interface aberta', () => {
   it('sem ninguém dentro e com a cliente: a loja (no topo e acima do cartão de entrar)', async () => {
     const { repos, ana } = await preparar();
     let tela = renderizarApp('/entrar', { repositorios: repos });
@@ -160,7 +160,7 @@ describe('o logo leva ao início de quem está usando', () => {
     expect(destinosDoLogo()).toEqual(['/']);
   });
 
-  it('o administrador: o painel, no topo do ADM, no painel do menu do celular e até na loja', async () => {
+  it('o administrador: o painel, no topo do ADM e no painel do menu do celular; na loja, a loja (16/10/2026)', async () => {
     const { repos } = await preparar();
     localStorage.setItem('encomendas:sessao-adm', '1');
     const u = userEvent.setup();
@@ -176,7 +176,7 @@ describe('o logo leva ao início de quem está usando', () => {
     tela.unmount();
     tela = renderizarApp('/', { repositorios: repos });
     await screen.findByText('Torta Mousse de Alho Poró');
-    expect(destinosDoLogo()).toEqual(['/adm/pedidos']);
+    expect(destinosDoLogo()).toEqual(['/']);
   });
 
   it('a cozinha e o entregador: a própria tela', async () => {
@@ -190,6 +190,34 @@ describe('o logo leva ao início de quem está usando', () => {
     tela = renderizarApp('/entregador', { repositorios: repos });
     await screen.findByRole('heading', { name: 'Minhas Entregas', level: 1 });
     expect(destinosDoLogo()).toEqual(['/entregador']);
+  });
+
+  it('com o ADM aberto no mesmo navegador, o logo da cozinha e o do entregador nunca levam ao ADM', async () => {
+    const { repos, rita, ze } = await preparar();
+    localStorage.setItem('encomendas:sessao-adm', '1');
+    const u = userEvent.setup();
+    for (const [conta, caminho, titulo] of [
+      [ze, '/entregador', 'Minhas Entregas'],
+      [rita, '/cozinha', 'Comandas'],
+    ] as const) {
+      // só a sessão do ADM fica de uma volta para a outra
+      for (const chave of Object.keys(localStorage)) if (/^encomendas:sess(ao|oes)-/.test(chave) && !chave.startsWith('encomendas:sessao-adm')) localStorage.removeItem(chave);
+      localStorage.setItem('encomendas:sessao-equipe', conta.id);
+      const tela = renderizarApp(caminho, { repositorios: repos });
+      await screen.findByRole('heading', { name: titulo, level: 1 });
+      expect(destinosDoLogo()).toEqual([caminho]);
+      await u.click(screen.getAllByTitle('Início')[0]);
+      expect(await screen.findByRole('heading', { name: titulo, level: 1 })).toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: 'Todos os Pedidos', level: 1 })).toBeNull();
+      tela.unmount();
+    }
+    // e as páginas de entrar e a loja, com o ADM aberto: a loja
+    for (const caminho of ['/entrar', '/meus-pedidos', '/']) {
+      const tela = renderizarApp(caminho, { repositorios: repos });
+      await waitFor(() => expect(screen.getAllByTitle('Início').length).toBeGreaterThan(0));
+      expect(destinosDoLogo()).toEqual(['/']);
+      tela.unmount();
+    }
   });
 
   it('com mudanças não salvas, o logo pergunta antes de sair (o mesmo aviso de sempre)', async () => {
