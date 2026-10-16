@@ -2,6 +2,7 @@ import { LogOut } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { useSessaoDaEquipe } from '@/autenticacao/sessao';
 import { useGuardaDoPapel } from '@/cliente/area-de-acesso';
+import { BotaoDoTema } from '@/componentes/botao-do-tema';
 import { Carregando } from '@/componentes/pagina';
 import { LogoDoInicio } from '@/componentes/topo';
 import { Button } from '@/componentes/ui/button';
@@ -27,8 +28,9 @@ export function AreaDaCozinha() {
         <div className="mx-auto flex h-full w-full max-w-5xl items-center gap-3 px-4 sm:px-6">
           <LogoDoInicio />
           <span className="min-w-0 truncate rounded-full bg-foreground px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-background">Cozinha</span>
+          <BotaoDoTema className="ml-auto h-11 w-11" />
           {membro && (
-            <Button variant="ghost" className="ml-auto h-11" onClick={sair} aria-label="Sair">
+            <Button variant="ghost" className="h-11" onClick={sair} aria-label="Sair">
               <LogOut aria-hidden />
               <span className="hidden sm:inline">Sair</span>
             </Button>

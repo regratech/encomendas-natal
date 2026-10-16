@@ -3,7 +3,7 @@ import { Palette, Pencil, Plus, Trash2, Upload } from 'lucide-react';
 import { CorpoDaSecao, RodapeDaSecao, SecaoDeConfiguracao } from '@/adm/secao-de-configuracao';
 import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
 import { CHAVE_DA_CONSULTA_DA_IDENTIDADE, useIdentidadeVisual } from '@/componentes/identidade-visual';
-import { ImagemDoLogoDoBuffet, LogoDoSistema } from '@/componentes/logo';
+import { LogoNoFundo } from '@/componentes/logo';
 import { Alerta, Carregando } from '@/componentes/pagina';
 import { Button, buttonVariants } from '@/componentes/ui/button';
 import { Input } from '@/componentes/ui/input';
@@ -15,6 +15,7 @@ import {
   CONJUNTOS_DE_CORES,
   conjuntoDeCores,
   conjuntoDoProprio,
+  CORES_FIXAS,
   corHexValida,
   cssDoConjunto,
   derivarCores,
@@ -22,6 +23,7 @@ import {
   erroDoLogo,
   errosDoConjuntoProprio,
   hslParaHex,
+  logoParaOFundo,
   MAXIMO_DO_NOME_DO_CONJUNTO,
   problemasDeContraste,
   TIPOS_DO_LOGO,
@@ -29,6 +31,7 @@ import {
   type ConjuntoProprio,
 } from '@/dominio/identidade-visual';
 import { lerComoDataUrl } from '@/lib/ler-arquivo';
+import type { Tema } from '@/lib/tema';
 import { cn } from '@/lib/utils';
 
 /** Só entram na tela os conjuntos que passam na conferência de contraste (hoje, todos: há um teste que garante). */
@@ -42,12 +45,12 @@ const ID_DO_RASCUNHO = 'rascunho';
  * A prévia: um pedaço de tela (topo com o logo, botões, selo, link e cartão) pintado com o conjunto ESCOLHIDO. As cores
  * valem só dentro desta caixa: o resto do app continua com o conjunto salvo até a dona apertar "Salvar".
  */
-function Previa({ conjunto, logo }: { conjunto: ConjuntoDeCores; logo?: string }) {
+function Previa({ conjunto, logo, logoEscuro }: { conjunto: ConjuntoDeCores; logo?: string; logoEscuro?: string }) {
   return (
     <div data-previa-da-identidade={conjunto.id} role="group" aria-label="Prévia" className="overflow-hidden rounded-lg border border-border bg-background">
       <style>{cssDoConjunto(conjunto, SELETOR_DA_PREVIA)}</style>
       <div className="flex h-14 items-center gap-2 border-b border-border/80 bg-card px-4">
-        {logo ? <ImagemDoLogoDoBuffet src={logo} altura={22} /> : <LogoDoSistema altura={22} />}
+        <LogoNoFundo claro={logo} escuro={logoEscuro} altura={22} />
         <span className="ml-auto text-[13px] font-medium text-muted-foreground">Meus Pedidos</span>
       </div>
       <div className="grid gap-3 p-4">
@@ -74,6 +77,82 @@ function Previa({ conjunto, logo }: { conjunto: ConjuntoDeCores; logo?: string }
           </Button>
         </div>
       </div>
+    </div>
+  );
+}
+
+/**
+ * Um dos dois logos do buffet (16/10/2026): o logo para fundo claro (Modo Claro) ou o logo para fundo escuro (Modo
+ * Escuro), cada um com a sua prévia sobre a cor do fundo em que aparece, e os botões de enviar, trocar e remover. As
+ * regras do arquivo são as mesmas nos dois (JPG, PNG ou WEBP, até 500 KB). A prévia do fundo escuro mostra o que vai
+ * aparecer de verdade: sem o logo para fundo escuro, o de fundo claro sobre a etiqueta clara (ou o logo do sistema).
+ */
+function CampoDoLogo(props: {
+  fundo: Tema;
+  titulo: string;
+  dica: string;
+  /** Os logos que valem na prévia (dataURL ou endereço): o deste campo e o do outro. */
+  claro?: string;
+  escuro?: string;
+  aoEscolher(arquivo: string): void;
+  aoRemover(): void;
+}) {
+  const { fundo, titulo, dica, claro, escuro, aoEscolher, aoRemover } = props;
+  const [erro, setErro] = useState('');
+  const idDoArquivo = useId();
+  const proprio = fundo === 'escuro' ? escuro : claro;
+  const comImagem = !!logoParaOFundo(fundo, claro, escuro);
+
+  async function escolherArquivo(e: ChangeEvent<HTMLInputElement>) {
+    const arquivo = e.target.files?.[0];
+    e.target.value = ''; // permite escolher o mesmo arquivo de novo
+    if (!arquivo) return;
+    const recusa = erroDoLogo(arquivo.type, arquivo.size);
+    if (recusa) return setErro(recusa);
+    try {
+      aoEscolher(await lerComoDataUrl(arquivo));
+      setErro('');
+    } catch {
+      setErro('Não Foi Possível Ler o Arquivo.');
+    }
+  }
+
+  return (
+    <div role="group" aria-label={titulo} data-campo-do-logo={fundo} className="grid min-w-0 content-start gap-2">
+      <p className="text-sm font-semibold">{titulo}</p>
+      <div className="flex flex-wrap items-center gap-3">
+        {/* a cor do fundo em que este logo aparece, nos dois temas da tela */}
+        <span data-previa-do-logo={fundo} className="flex h-14 min-w-24 items-center justify-center rounded-md border border-border/80 px-3" style={{ background: hslParaHex(CORES_FIXAS[fundo].folha) }}>
+          <LogoNoFundo fundo={fundo} claro={claro} escuro={escuro} altura={comImagem ? 28 : 20} />
+        </span>
+        <input id={idDoArquivo} type="file" accept={TIPOS_DO_LOGO.join(',')} className="peer sr-only" onChange={escolherArquivo} />
+        <label
+          htmlFor={idDoArquivo}
+          className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'cursor-pointer peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2')}
+        >
+          <Upload className="h-4 w-4" aria-hidden />
+          {proprio ? 'Trocar Logo' : 'Enviar Logo'}
+        </label>
+        {proprio && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              aoRemover();
+              setErro('');
+            }}
+          >
+            Remover Logo
+          </Button>
+        )}
+      </div>
+      <p className="text-[13px] text-muted-foreground">{dica}</p>
+      {erro && (
+        <p role="alert" className="text-[13px] text-destructive">
+          {erro}
+        </p>
+      )}
     </div>
   );
 }
@@ -214,15 +293,14 @@ export function SecaoIdentidadeVisual() {
   const consultas = useQueryClient();
   const atual = useIdentidadeVisual();
   const [conjunto, setConjunto] = useState<string>();
-  /** `undefined`: fica o logo guardado; `null`: tirar o logo; texto: o arquivo novo (dataURL). */
+  /** `undefined`: fica o logo guardado; `null`: tirar o logo; texto: o arquivo novo (dataURL). Um para cada fundo. */
   const [logoNovo, setLogoNovo] = useState<string | null>();
-  const [erroDoArquivo, setErroDoArquivo] = useState('');
+  const [logoEscuroNovo, setLogoEscuroNovo] = useState<string | null>();
   const [salvo, setSalvo] = useState(false);
   /** O formulário de conjunto próprio aberto: 'novo', o id do que está sendo editado ou nenhum. */
   const [editando, setEditando] = useState<string | null>(null);
   const [rascunho, setRascunho] = useState<ConjuntoDeCores | null>(null);
   const [excluindo, setExcluindo] = useState<string | null>(null);
-  const idDoArquivo = useId();
   const nomeDoGrupo = useId();
 
   const guardado = atual.data;
@@ -235,10 +313,11 @@ export function SecaoIdentidadeVisual() {
   }, [guardado, conjunto, conjuntoSumiu]);
 
   const salvar = useMutation({
-    mutationFn: () => identidade.salvar({ conjunto: conjunto!, logo: logoNovo }),
+    mutationFn: () => identidade.salvar({ conjunto: conjunto!, logo: logoNovo, logoEscuro: logoEscuroNovo }),
     onSuccess: (salva) => {
       consultas.setQueryData(CHAVE_DA_CONSULTA_DA_IDENTIDADE, salva);
       setLogoNovo(undefined);
+      setLogoEscuroNovo(undefined);
       setSalvo(true);
     },
   });
@@ -260,20 +339,6 @@ export function SecaoIdentidadeVisual() {
     setEditando(null);
   }
 
-  async function escolherArquivo(e: ChangeEvent<HTMLInputElement>) {
-    const arquivo = e.target.files?.[0];
-    e.target.value = ''; // permite escolher o mesmo arquivo de novo
-    if (!arquivo) return;
-    setSalvo(false);
-    const erro = erroDoLogo(arquivo.type, arquivo.size);
-    if (erro) return setErroDoArquivo(erro);
-    try {
-      setLogoNovo(await lerComoDataUrl(arquivo));
-      setErroDoArquivo('');
-    } catch {
-      setErroDoArquivo('Não Foi Possível Ler o Arquivo.');
-    }
-  }
 
   const secao = (conteudo: ReactNode) => (
     <SecaoDeConfiguracao titulo="Identidade Visual" icone={Palette}>
@@ -297,7 +362,9 @@ export function SecaoIdentidadeVisual() {
   const marcado = [...CONJUNTOS_LEGIVEIS, ...dosProprios].find((c) => c.id === conjunto) ?? conjuntoDeCores(CONJUNTO_PADRAO);
   const naPrevia = rascunho ?? marcado;
   const logoDaPrevia = logoNovo === null ? undefined : (logoNovo ?? (guardado.logo ? enderecoDoLogo(guardado.logo) : undefined));
-  const mudou = conjunto !== guardado.conjunto || logoNovo !== undefined;
+  const logoEscuroDaPrevia = logoEscuroNovo === null ? undefined : (logoEscuroNovo ?? (guardado.logoEscuro ? enderecoDoLogo(guardado.logoEscuro, 'escuro') : undefined));
+  const mudou = conjunto !== guardado.conjunto || logoNovo !== undefined || logoEscuroNovo !== undefined;
+  const PADRAO_DO_ARQUIVO = 'JPG, PNG ou WEBP, até 500 KB.';
   const aExcluir = proprios.find((p) => p.id === excluindo);
   const aEditar = proprios.find((p) => p.id === editando);
 
@@ -305,42 +372,45 @@ export function SecaoIdentidadeVisual() {
     <>
       <CorpoDaSecao className="gap-5">
 
-      <div className="grid gap-2">
+      <div className="grid gap-3">
         <p className="sobretitulo">Logo do Buffet</p>
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="flex h-14 min-w-24 items-center justify-center rounded-md border border-border/80 bg-card px-3">
-            {logoDaPrevia ? <ImagemDoLogoDoBuffet src={logoDaPrevia} altura={28} /> : <LogoDoSistema altura={20} />}
-          </span>
-          <input id={idDoArquivo} type="file" accept={TIPOS_DO_LOGO.join(',')} className="peer sr-only" onChange={escolherArquivo} />
-          <label
-            htmlFor={idDoArquivo}
-            className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'cursor-pointer peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2')}
-          >
-            <Upload className="h-4 w-4" aria-hidden />
-            {logoDaPrevia ? 'Trocar Logo' : 'Enviar Logo'}
-          </label>
-          {logoDaPrevia && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                // sem logo guardado, tirar o arquivo recém-escolhido é só desistir dele
-                setLogoNovo(guardado.logo ? null : undefined);
-                setErroDoArquivo('');
-                setSalvo(false);
-              }}
-            >
-              Remover Logo
-            </Button>
-          )}
+        <div className="grid gap-5 sm:grid-cols-2">
+          <CampoDoLogo
+            fundo="claro"
+            titulo="Logo para Fundo Claro"
+            dica={logoDaPrevia ? `Aparece no Modo Claro. ${PADRAO_DO_ARQUIVO}` : `Aparece no Modo Claro. Sem Logo Próprio, Aparece o Logo do Sistema. ${PADRAO_DO_ARQUIVO}`}
+            claro={logoDaPrevia}
+            escuro={logoEscuroDaPrevia}
+            aoEscolher={(arquivo) => {
+              setLogoNovo(arquivo);
+              setSalvo(false);
+            }}
+            aoRemover={() => {
+              // sem logo guardado, tirar o arquivo recém-escolhido é só desistir dele
+              setLogoNovo(guardado.logo ? null : undefined);
+              setSalvo(false);
+            }}
+          />
+          <CampoDoLogo
+            fundo="escuro"
+            titulo="Logo para Fundo Escuro"
+            dica={
+              logoEscuroDaPrevia
+                ? `Aparece no Modo Escuro. ${PADRAO_DO_ARQUIVO}`
+                : `Opcional. Aparece no Modo Escuro. ${logoDaPrevia ? 'Sem Ele, o Modo Escuro Usa o Logo para Fundo Claro sobre uma Etiqueta Clara.' : 'Sem Ele, Aparece o Logo do Sistema.'} ${PADRAO_DO_ARQUIVO}`
+            }
+            claro={logoDaPrevia}
+            escuro={logoEscuroDaPrevia}
+            aoEscolher={(arquivo) => {
+              setLogoEscuroNovo(arquivo);
+              setSalvo(false);
+            }}
+            aoRemover={() => {
+              setLogoEscuroNovo(guardado.logoEscuro ? null : undefined);
+              setSalvo(false);
+            }}
+          />
         </div>
-        <p className="text-[13px] text-muted-foreground">{logoDaPrevia ? 'JPG, PNG ou WEBP, até 500 KB.' : 'Sem Logo Próprio, Aparece o Logo do Sistema. JPG, PNG ou WEBP, até 500 KB.'}</p>
-        {erroDoArquivo && (
-          <p role="alert" className="text-[13px] text-destructive">
-            {erroDoArquivo}
-          </p>
-        )}
       </div>
 
       <div className="grid gap-3">
@@ -450,7 +520,7 @@ export function SecaoIdentidadeVisual() {
 
       <div className="grid gap-2">
         <p className="sobretitulo">Prévia</p>
-        <Previa conjunto={naPrevia} logo={logoDaPrevia} />
+        <Previa conjunto={naPrevia} logo={logoDaPrevia} logoEscuro={logoEscuroDaPrevia} />
         <p className="text-[13px] text-muted-foreground" role="status">
           {rascunho ? 'A Prévia Mostra o Conjunto que Você Está Montando.' : mudou ? 'A Prévia Mostra a Escolha. As Telas Só Mudam ao Salvar.' : 'As Telas Já Usam Este Conjunto e Este Logo.'}
         </p>

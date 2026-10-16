@@ -84,6 +84,7 @@ describe('arquivo e valor', () => {
     expect(ehChaveDeArquivo(COMPROVANTE)).toBe(true);
     expect(ehChaveDeArquivo('encomendas:embalagem-imagem:caixa-1')).toBe(true);
     expect(ehChaveDeArquivo('encomendas:logo-do-buffet')).toBe(true);
+    expect(ehChaveDeArquivo('encomendas:logo-escuro-do-buffet')).toBe(true);
     expect(ehChaveDeArquivo('encomendas:pedidos')).toBe(false);
     expect(ehChaveDeArquivo('encomendas:embalagens')).toBe(false);
   });

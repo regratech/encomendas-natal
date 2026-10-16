@@ -4,6 +4,8 @@ import animate from 'tailwindcss-animate';
 const cor = (nome: string) => `hsl(var(--${nome}) / <alpha-value>)`;
 
 export default {
+  // Modo Escuro pela classe `dark` no <html> (o botão do sol/lua), e não pelo tema do aparelho: o padrão é o claro.
+  darkMode: 'class',
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {

@@ -5,7 +5,7 @@ import { comPagamento, type NovoPedido } from '@/dominio/pedidos';
 import { MENSAGEM_CONJUNTO_DESCONHECIDO, MENSAGEM_TAMANHO_DO_LOGO, MENSAGEM_TIPO_DO_LOGO, TAMANHO_MAXIMO_DO_LOGO } from '@/dominio/identidade-visual';
 import type { EnviadorDeEmail } from '@/dominio/notificacoes';
 import { criarRepositoriosRemotos, type Buscar } from './remotos';
-import { CHAVE_DAS_NOTIFICACOES, CHAVE_DO_LOGO_DO_BUFFET, criarRepositoriosLocais, ErroDeAcesso } from './repositorios';
+import { CHAVE_DAS_NOTIFICACOES, CHAVE_DO_LOGO_DO_BUFFET, CHAVE_DO_LOGO_ESCURO_DO_BUFFET, criarRepositoriosLocais, ErroDeAcesso } from './repositorios';
 import { buscarComoAdm } from '../../testes/navegador';
 
 // a parte que está dormindo (pendente por decisão da dona) é testada com a chave ligada só aqui dentro
@@ -261,6 +261,48 @@ describe('identidade visual guardada no servidor', () => {
     expect((await app.request('/api/logo-do-buffet')).status).toBe(404);
     armazenamento.setItem('encomendas:identidade-visual', JSON.stringify({ conjunto: 'nao-existe' }));
     expect(await repos.identidade.obter()).toEqual({ conjunto: 'ocre' });
+  });
+
+  it('o logo para fundo escuro (16/10/2026) segue o mesmo caminho em /api/logo-escuro-do-buffet, sem mexer no de fundo claro', async () => {
+    const { repos, armazenamento, app } = servidor();
+    expect((await app.request('/api/logo-escuro-do-buffet')).status).toBe(404);
+    const claro = await repos.identidade.salvar({ conjunto: 'ocre', logo: PNG });
+
+    const comOsDois = await repos.identidade.salvar({ conjunto: 'ocre', logoEscuro: PNG });
+    expect(comOsDois).toEqual({ conjunto: 'ocre', logo: claro.logo, logoEscuro: { tipo: 'image/png', versao: expect.any(String) as string } });
+    expect(JSON.parse(armazenamento.getItem(CHAVE_DO_LOGO_ESCURO_DO_BUFFET)!)).toBe(PNG);
+    const resposta = await app.request(`/api/logo-escuro-do-buffet?v=${comOsDois.logoEscuro!.versao}`);
+    expect(resposta.status).toBe(200);
+    expect(resposta.headers.get('Content-Type')).toBe('image/png');
+    expect(resposta.headers.get('X-Content-Type-Options')).toBe('nosniff');
+    expect(resposta.headers.get('Cache-Control')).toContain('immutable');
+    expect(Buffer.from(await resposta.arrayBuffer()).toString('base64')).toBe(PNG.split(',')[1]);
+
+    // as mesmas regras do arquivo
+    for (const [arquivo, mensagem] of [
+      [dataUrl('image/svg+xml', 200), MENSAGEM_TIPO_DO_LOGO],
+      [dataUrl('image/png', TAMANHO_MAXIMO_DO_LOGO + 3000), MENSAGEM_TAMANHO_DO_LOGO],
+    ] as const) {
+      const erro = await repos.identidade.salvar({ conjunto: 'ocre', logoEscuro: arquivo }).catch((e: unknown) => e);
+      expect(erro).toBeInstanceOf(ErroDeAcesso);
+      expect((erro as Error).message).toBe(mensagem);
+    }
+
+    // remover só o de fundo escuro: o de fundo claro fica
+    expect(await repos.identidade.salvar({ conjunto: 'ocre', logoEscuro: null })).toEqual({ conjunto: 'ocre', logo: claro.logo });
+    expect(armazenamento.getItem(CHAVE_DO_LOGO_ESCURO_DO_BUFFET)).toBeNull();
+    expect(JSON.parse(armazenamento.getItem(CHAVE_DO_LOGO_DO_BUFFET)!)).toBe(PNG);
+    expect((await app.request('/api/logo-escuro-do-buffet')).status).toBe(404);
+  });
+
+  it('o logo guardado antes desta mudança continua sendo o logo para fundo claro, sem migrar nada', async () => {
+    const { repos, armazenamento, app } = servidor();
+    const logo = { tipo: 'image/png', versao: 'v-antiga' };
+    armazenamento.setItem('encomendas:identidade-visual', JSON.stringify({ conjunto: 'vinho', logo }));
+    armazenamento.setItem(CHAVE_DO_LOGO_DO_BUFFET, JSON.stringify(PNG));
+    expect(await repos.identidade.obter()).toEqual({ conjunto: 'vinho', logo });
+    expect((await app.request('/api/logo-do-buffet?v=v-antiga')).status).toBe(200);
+    expect((await app.request('/api/logo-escuro-do-buffet')).status).toBe(404);
   });
 
   it('a identidade guardada com o antigo "grafite" é lida como "Preto e Cinza", mantendo o logo', async () => {

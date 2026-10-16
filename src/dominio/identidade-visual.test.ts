@@ -79,7 +79,7 @@ describe('conjuntos de cores', () => {
 
   it('as cores fixas da conferência são as mesmas de index.css', () => {
     const css = readFileSync(new URL('../index.css', import.meta.url), 'utf8');
-    const [claro, escuro] = css.split('@media (prefers-color-scheme: dark)');
+    const [claro, escuro] = css.split(':root.dark {');
     const variavel = (bloco: string, nome: string) => new RegExp(`--${nome}:\\s*([^;]+);`).exec(bloco)?.[1].trim();
     for (const [tema, bloco] of [['claro', claro], ['escuro', escuro]] as const) {
       for (const [nome, valor] of Object.entries(CORES_FIXAS[tema])) expect(variavel(bloco, nome), `${tema} --${nome}`).toBe(valor);
@@ -88,7 +88,7 @@ describe('conjuntos de cores', () => {
 
   it('o conjunto padrão (Ocre) é o que index.css já traz: sem nada salvo, o app abre com as mesmas cores', () => {
     const css = readFileSync(new URL('../index.css', import.meta.url), 'utf8');
-    const [claro, escuro] = css.split('@media (prefers-color-scheme: dark)');
+    const [claro, escuro] = css.split(':root.dark {');
     const variavel = (bloco: string, nome: string) => new RegExp(`--${nome}:\s*([^;]+);`).exec(bloco)?.[1].trim();
     const ocre = conjuntoDeCores(CONJUNTO_PADRAO);
     for (const [bloco, cores] of [[claro, ocre.claro], [escuro, ocre.escuro]] as const) {
@@ -103,7 +103,9 @@ describe('conjuntos de cores', () => {
     const vinho = conjuntoDeCores('vinho');
     const css = cssDoConjunto(vinho);
     expect(css).toContain(`:root:root{--destaque:${vinho.claro.destaque};--destaque-forte:${vinho.claro.destaqueForte};--destaque-suave:${vinho.claro.destaqueSuave};--sobre-destaque:${vinho.claro.sobreDestaque}}`);
-    expect(css).toContain(`@media (prefers-color-scheme: dark){:root:root{--destaque:${vinho.escuro.destaque};`);
+    expect(css).toContain(`:root:root.dark{--destaque:${vinho.escuro.destaque};`);
+    expect(css).not.toContain('prefers-color-scheme');
+    expect(cssDoConjunto(vinho, '[data-previa]')).toContain(`.dark [data-previa]{--destaque:${vinho.escuro.destaque};`);
     expect(cssDoConjunto(vinho, '[data-previa]')).toContain(`[data-previa]{--destaque:${vinho.claro.destaque};`);
   });
 });

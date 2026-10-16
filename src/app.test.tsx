@@ -1,4 +1,5 @@
 import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { renderizarApp } from '../testes/renderizar';
@@ -36,11 +37,13 @@ describe('rotas', () => {
     const entregas = renderizarApp('/adm/entregas');
     expect(entregas.container.querySelector('.overflow-x-clip')).not.toBeNull();
   });
-  it('a logo da Regra 3 está no topo da loja e do ADM, com a versão clara para o modo escuro', () => {
+  it('a logo da Regra 3 está no topo da loja e do ADM, com a versão clara para o modo escuro', async () => {
     const { unmount } = renderizarApp('/');
     const logo = screen.getByAltText('Regra 3');
     expect(logo).toHaveAttribute('src', '/logo-regra3-escuro.png');
-    expect(logo.closest('picture')?.querySelector('source')).toHaveAttribute('srcset', '/logo-regra3-claro.png');
+    // o Modo Escuro (pelo botão do sol/lua, não pelo tema do aparelho) troca para a versão clara
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Mudar para o Modo Escuro' }));
+    expect(screen.getByAltText('Regra 3')).toHaveAttribute('src', '/logo-regra3-claro.png');
     expect(screen.queryByText('R3')).not.toBeInTheDocument();
     unmount();
     renderizarApp('/adm');

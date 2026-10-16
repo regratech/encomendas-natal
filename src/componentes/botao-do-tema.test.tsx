@@ -1,0 +1,216 @@
+/**
+ * Modo Claro e Modo Escuro (pedido da dona de 16/10/2026): o padrão é o claro para todo mundo (mesmo com o aparelho no
+ * escuro); o botão do sol/lua no topo de cada tela troca, e a escolha fica guardada neste aparelho. O tema é a classe
+ * `dark` no `<html>`, posta antes da primeira pintura pelo `index.html`.
+ */
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { readFileSync } from 'node:fs';
+import { describe, expect, it, vi } from 'vitest';
+import { ACESSO_ADM_DE_TESTE as ACESSO_ADM } from '@/autenticacao/acesso-local';
+import { aplicarConjunto, ID_DO_ESTILO_DA_IDENTIDADE } from '@/componentes/identidade-visual';
+import { criarRepositoriosLocais, type Repositorios } from '@/dados/repositorios';
+import { CHAVE_DO_TEMA, aplicarTemaGuardado, temaGuardado } from '@/lib/tema';
+import { renderizarApp } from '../../testes/renderizar';
+
+const raiz = () => document.documentElement;
+const escuro = () => raiz().classList.contains('dark');
+const PARA_ESCURO = 'Mudar para o Modo Escuro';
+const PARA_CLARO = 'Mudar para o Modo Claro';
+
+/** O script curto do `index.html` que põe o tema antes de pintar a tela. */
+function rodarScriptDoIndex() {
+  const html = readFileSync('index.html', 'utf8'); // os testes rodam na raiz do projeto
+  const codigo = /<script>([\s\S]*?)<\/script>/.exec(html)?.[1];
+  expect(codigo, 'o index.html tem o script do tema').toBeTruthy();
+  new Function(codigo!)();
+}
+
+/** O aparelho no modo escuro: o app NÃO segue (a dona decidiu que o padrão é o claro). */
+const aparelhoNoEscuro = () =>
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn((consulta: string) => ({ matches: consulta.includes('dark'), media: consulta, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} })),
+  );
+
+async function entrarComo(u: ReturnType<typeof userEvent.setup>, login: string, senha: string) {
+  await u.type(await screen.findByLabelText('E-mail'), login);
+  await u.type(screen.getByLabelText('Senha'), senha);
+  await u.click(screen.getByRole('button', { name: 'Entrar' }));
+}
+
+describe('Modo Claro e Modo Escuro', () => {
+  it('primeira visita: claro, mesmo com o aparelho no modo escuro (no index.html e ao abrir o app)', () => {
+    aparelhoNoEscuro();
+    rodarScriptDoIndex();
+    expect(escuro()).toBe(false);
+    aplicarTemaGuardado();
+    expect(escuro()).toBe(false);
+    expect(temaGuardado()).toBe('claro');
+    renderizarApp('/');
+    expect(within(screen.getByRole('banner')).getByRole('button', { name: PARA_ESCURO })).toBeInTheDocument();
+  });
+
+  it('o index.html põe o escuro antes de pintar quando foi o escolhido neste aparelho; sem armazenamento, fica o claro', () => {
+    localStorage.setItem(CHAVE_DO_TEMA, 'escuro');
+    rodarScriptDoIndex();
+    expect(escuro()).toBe(true);
+    expect(raiz().style.colorScheme).toBe('dark');
+
+    raiz().classList.remove('dark');
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('armazenamento bloqueado');
+    });
+    expect(() => rodarScriptDoIndex()).not.toThrow();
+    expect(escuro()).toBe(false);
+    expect(temaGuardado()).toBe('claro');
+    vi.restoreAllMocks();
+  });
+
+  it('o botão troca a classe do <html>, o rótulo e o ícone, e guarda a escolha neste aparelho', async () => {
+    const u = userEvent.setup();
+    renderizarApp('/');
+    const botao = within(screen.getByRole('banner')).getByRole('button', { name: PARA_ESCURO });
+    expect(botao.querySelector('.lucide-moon')).not.toBeNull();
+
+    await u.click(botao);
+    expect(escuro()).toBe(true);
+    expect(raiz().style.colorScheme).toBe('dark');
+    expect(localStorage.getItem(CHAVE_DO_TEMA)).toBe('escuro');
+    expect(botao).toHaveAccessibleName(PARA_CLARO);
+    expect(botao).toHaveAttribute('title', PARA_CLARO);
+    expect(botao.querySelector('.lucide-sun')).not.toBeNull();
+
+    // abrir de novo neste aparelho: volta no escuro
+    raiz().classList.remove('dark');
+    rodarScriptDoIndex();
+    expect(escuro()).toBe(true);
+    aplicarTemaGuardado();
+    expect(escuro()).toBe(true);
+
+    await u.click(botao);
+    expect(escuro()).toBe(false);
+    expect(localStorage.getItem(CHAVE_DO_TEMA)).toBe('claro');
+    expect(botao).toHaveAccessibleName(PARA_ESCURO);
+  });
+
+  it('o botão é um botão de verdade, com rótulo, foco visível e alvo de 40 px; funciona pelo teclado', async () => {
+    const u = userEvent.setup();
+    renderizarApp('/');
+    const botao = within(screen.getByRole('banner')).getByRole('button', { name: PARA_ESCURO });
+    expect(botao.tagName).toBe('BUTTON');
+    expect(botao).toHaveAttribute('type', 'button');
+    expect(botao).toHaveClass('h-10', 'w-10', 'focus-visible:ring-2');
+    botao.focus();
+    await u.keyboard('{Enter}');
+    expect(escuro()).toBe(true);
+  });
+
+  it('o topo de cada tela tem o botão: loja, administração, cozinha, entregador, Entrar e Criar Conta', async () => {
+    const u = userEvent.setup();
+    const repos: Repositorios = criarRepositoriosLocais(localStorage);
+    await repos.usuarios.salvar({ nome: 'Cozinha Central', contato: '(11) 91234-5678', login: 'cozinha@equipe.com', perfil: 'cozinha', senha: 'cozinha1' });
+    await repos.usuarios.salvar({ nome: 'João Entregador', contato: '(11) 91234-5678', login: 'joao@equipe.com', perfil: 'entregador', senha: 'entrega1' });
+    const temNoTopo = () => expect(within(screen.getAllByRole('banner')[0]).getByRole('button', { name: PARA_ESCURO })).toBeInTheDocument();
+
+    const loja = renderizarApp('/', { repositorios: repos });
+    temNoTopo();
+    loja.unmount();
+
+    for (const caminho of ['/entrar', '/criar-conta', '/recuperar-senha']) {
+      const acesso = renderizarApp(caminho, { repositorios: repos });
+      expect(within(document.querySelector<HTMLElement>('[data-tela-de-acesso]')!).getByRole('button', { name: PARA_ESCURO })).toBeInTheDocument();
+      acesso.unmount();
+    }
+
+    const adm = renderizarApp('/adm/pedidos', { repositorios: repos });
+    await entrarComo(u, ACESSO_ADM.email, ACESSO_ADM.senha);
+    await screen.findByRole('button', { name: 'Menu' });
+    temNoTopo();
+    adm.unmount();
+
+    const cozinha = renderizarApp('/cozinha', { repositorios: repos });
+    await entrarComo(u, 'cozinha@equipe.com', 'cozinha1');
+    await screen.findByRole('heading', { name: 'Comandas', level: 1 });
+    temNoTopo();
+    cozinha.unmount();
+
+    renderizarApp('/entregador', { repositorios: repos });
+    await entrarComo(u, 'joao@equipe.com', 'entrega1');
+    await screen.findByRole('heading', { name: 'Minhas Entregas', level: 1 });
+    temNoTopo();
+  });
+
+  it('as cores do conjunto em uso seguem a classe: as do escuro só valem com o Modo Escuro ligado', async () => {
+    const u = userEvent.setup();
+    renderizarApp('/');
+    aplicarConjunto({ conjunto: 'vinho' });
+    const folha = (document.getElementById(ID_DO_ESTILO_DA_IDENTIDADE) as HTMLStyleElement).sheet!;
+    const regras = [...folha.cssRules].flatMap((r) => ('cssRules' in r ? [...(r as CSSMediaRule).cssRules] : [r])) as CSSStyleRule[];
+    const doEscuro = regras.find((r) => r.selectorText.includes('.dark'))!;
+    const doClaro = regras.find((r) => !r.selectorText.includes('.dark'))!;
+    expect(raiz().matches(doClaro.selectorText)).toBe(true);
+    expect(raiz().matches(doEscuro.selectorText)).toBe(false);
+
+    await u.click(screen.getByRole('button', { name: PARA_ESCURO }));
+    expect(raiz().matches(doEscuro.selectorText)).toBe(true);
+    expect(doEscuro.style.getPropertyValue('--destaque')).toBe('352 62% 70%');
+  });
+});
+
+describe('o logo de cada modo', () => {
+  const PNG = `data:image/png;base64,${'A'.repeat(40)}`;
+  const logoDoTopo = () => screen.getByRole('banner').querySelector('img')!;
+
+  it('com os dois logos: o de fundo claro no Modo Claro e o de fundo escuro no Modo Escuro, sem etiqueta', async () => {
+    const u = userEvent.setup();
+    const repos = criarRepositoriosLocais(localStorage);
+    const salva = await repos.identidade.salvar({ conjunto: 'ocre', logo: PNG, logoEscuro: PNG });
+    renderizarApp('/', { repositorios: repos });
+    await waitFor(() => expect(logoDoTopo()).toHaveAttribute('src', `/api/logo-do-buffet?v=${salva.logo!.versao}`));
+    expect(logoDoTopo()).not.toHaveAttribute('data-etiqueta-clara');
+
+    await u.click(screen.getByRole('button', { name: PARA_ESCURO }));
+    expect(logoDoTopo()).toHaveAttribute('src', `/api/logo-escuro-do-buffet?v=${salva.logoEscuro!.versao}`);
+    expect(logoDoTopo()).not.toHaveAttribute('data-etiqueta-clara');
+    expect(logoDoTopo()).toHaveClass('print:hidden');
+    // na impressão (papel branco) vai o logo do fundo claro, escondido da tela e dos leitores de tela
+    const naImpressao = screen.getByRole('banner').querySelectorAll('img')[1];
+    expect(naImpressao).toHaveAttribute('src', `/api/logo-do-buffet?v=${salva.logo!.versao}`);
+    expect(naImpressao).toHaveClass('hidden', 'print:block');
+    expect(naImpressao).toHaveAttribute('alt', '');
+  });
+
+  it('sem o logo de fundo escuro, o Modo Escuro usa o de fundo claro sobre a etiqueta clara', async () => {
+    const u = userEvent.setup();
+    const repos = criarRepositoriosLocais(localStorage);
+    const salva = await repos.identidade.salvar({ conjunto: 'ocre', logo: PNG });
+    renderizarApp('/', { repositorios: repos });
+    await waitFor(() => expect(logoDoTopo()).toHaveAttribute('data-logo-do-buffet'));
+    await u.click(screen.getByRole('button', { name: PARA_ESCURO }));
+    expect(logoDoTopo()).toHaveAttribute('src', `/api/logo-do-buffet?v=${salva.logo!.versao}`);
+    expect(logoDoTopo()).toHaveAttribute('data-etiqueta-clara');
+    expect(logoDoTopo()).toHaveClass('bg-white', 'rounded-sm');
+  });
+
+  it('sem logo próprio, o logo do sistema: letras escuras no claro e a versão clara no escuro', async () => {
+    const u = userEvent.setup();
+    renderizarApp('/');
+    expect(logoDoTopo()).toHaveAttribute('src', '/logo-regra3-escuro.png');
+    await u.click(screen.getByRole('button', { name: PARA_ESCURO }));
+    expect(logoDoTopo()).toHaveAttribute('src', '/logo-regra3-claro.png');
+  });
+
+  it('o logo de fundo escuro que não carrega dá lugar ao de fundo claro na etiqueta', async () => {
+    const u = userEvent.setup();
+    const repos = criarRepositoriosLocais(localStorage);
+    const salva = await repos.identidade.salvar({ conjunto: 'ocre', logo: PNG, logoEscuro: PNG });
+    renderizarApp('/', { repositorios: repos });
+    await waitFor(() => expect(logoDoTopo()).toHaveAttribute('data-logo-do-buffet'));
+    await u.click(screen.getByRole('button', { name: PARA_ESCURO }));
+    expect(logoDoTopo()).toHaveAttribute('src', `/api/logo-escuro-do-buffet?v=${salva.logoEscuro!.versao}`);
+    fireEvent.error(logoDoTopo());
+    expect(logoDoTopo()).toHaveAttribute('src', `/api/logo-do-buffet?v=${salva.logo!.versao}`);
+    expect(logoDoTopo()).toHaveAttribute('data-etiqueta-clara');
+  });
+});

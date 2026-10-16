@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { createContext, useContext, useEffect, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, type ReactNode } from 'react';
 import { useRepositorios } from '@/dados/contexto';
 import { conjuntosPropriosValidos, cssDoConjunto, resolverConjunto, type IdentidadeVisual } from '@/dominio/identidade-visual';
 
@@ -33,9 +33,15 @@ function identidadeGuardadaNoNavegador(): IdentidadeVisual | undefined {
     const guardada = JSON.parse(localStorage.getItem(CHAVE_DA_IDENTIDADE_NO_NAVEGADOR) ?? 'null') as Partial<IdentidadeVisual> | null;
     if (!guardada || typeof guardada.conjunto !== 'string') return undefined;
     const proprios = conjuntosPropriosValidos(guardada.proprios);
-    const logo = guardada.logo;
-    const logoCerto = logo && typeof logo.tipo === 'string' && typeof logo.versao === 'string';
-    return { conjunto: resolverConjunto(guardada.conjunto, proprios).id, ...(proprios.length > 0 && { proprios }), ...(logoCerto && { logo: { tipo: logo.tipo, versao: logo.versao } }) };
+    const certo = (logo: IdentidadeVisual['logo']) => (logo && typeof logo.tipo === 'string' && typeof logo.versao === 'string' ? { tipo: logo.tipo, versao: logo.versao } : undefined);
+    const logo = certo(guardada.logo);
+    const logoEscuro = certo(guardada.logoEscuro);
+    return {
+      conjunto: resolverConjunto(guardada.conjunto, proprios).id,
+      ...(proprios.length > 0 && { proprios }),
+      ...(logo && { logo }),
+      ...(logoEscuro && { logoEscuro }),
+    };
   } catch {
     return undefined;
   }
@@ -47,10 +53,13 @@ export function aplicarIdentidadeGuardada() {
   if (guardada) aplicarConjunto(guardada);
 }
 
-const ContextoDoLogo = createContext<IdentidadeVisual['logo']>(undefined);
+const ContextoDoLogo = createContext<Pick<IdentidadeVisual, 'logo' | 'logoEscuro'>>({});
 
-/** O logo próprio do buffet, se houver (sem o provedor em volta, não há: vale o logo do sistema). */
-export const useLogoDoBuffet = () => useContext(ContextoDoLogo);
+/**
+ * Os logos próprios do buffet, se houver: `logo` (para fundo claro) e `logoEscuro` (para fundo escuro). Sem o provedor
+ * em volta, não há: vale o logo do sistema.
+ */
+export const useLogosDoBuffet = () => useContext(ContextoDoLogo);
 
 /** A identidade guardada no sistema; relida quando o servidor avisa que algo mudou (como as outras consultas). */
 export function useIdentidadeVisual() {
@@ -77,5 +86,8 @@ export function ProvedorDaIdentidade({ children }: { children: ReactNode }) {
     }
   }, [consulta.data]);
 
-  return <ContextoDoLogo.Provider value={atual?.logo}>{children}</ContextoDoLogo.Provider>;
+  const logo = atual?.logo;
+  const logoEscuro = atual?.logoEscuro;
+  const logos = useMemo(() => ({ logo, logoEscuro }), [logo, logoEscuro]);
+  return <ContextoDoLogo.Provider value={logos}>{children}</ContextoDoLogo.Provider>;
 }

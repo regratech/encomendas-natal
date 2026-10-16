@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { aplicarIdentidadeGuardada, CHAVE_DA_IDENTIDADE_NO_NAVEGADOR, ID_DO_ESTILO_DA_IDENTIDADE } from '@/componentes/identidade-visual';
 import { criarRepositoriosLocais, type Repositorios } from '@/dados/repositorios';
 import { ACESSO_ADM_DE_TESTE as ACESSO_ADM } from '@/autenticacao/acesso-local';
-import { CONJUNTOS_DE_CORES, conjuntoDeCores, MENSAGEM_TAMANHO_DO_LOGO, MENSAGEM_TIPO_DO_LOGO, TAMANHO_MAXIMO_DO_LOGO } from '@/dominio/identidade-visual';
+import { CONJUNTOS_DE_CORES, conjuntoDeCores, CORES_FIXAS, hslParaHex, MENSAGEM_TAMANHO_DO_LOGO, MENSAGEM_TIPO_DO_LOGO, TAMANHO_MAXIMO_DO_LOGO } from '@/dominio/identidade-visual';
 import { renderizarApp } from '../../testes/renderizar';
 
 type Usuario = ReturnType<typeof userEvent.setup>;
@@ -28,6 +28,9 @@ async function abrir(repos: Repositorios = criarRepositoriosLocais(localStorage)
 }
 
 const png = (nome = 'logo.png', bytes = 200) => new File([new Uint8Array(bytes)], nome, { type: 'image/png' });
+/** Os dois campos de logo (16/10/2026): o logo para fundo claro (o de sempre) e o logo para fundo escuro. */
+const claro = (secao: HTMLElement) => within(within(secao).getByRole('group', { name: 'Logo para Fundo Claro' }));
+const escuro = (secao: HTMLElement) => within(within(secao).getByRole('group', { name: 'Logo para Fundo Escuro' }));
 const logoDoTopo = () => screen.getByRole('banner').querySelector('img')!;
 
 describe('Configurações › Identidade Visual: conjuntos de cores', () => {
@@ -78,7 +81,7 @@ describe('Configurações › Identidade Visual: conjuntos de cores', () => {
     const azul = conjuntoDeCores('azul-petroleo');
     await waitFor(() => expect(conjuntoAplicado()).toBe('azul-petroleo'));
     expect(estiloDoApp()!.textContent).toContain(`:root:root{--destaque:${azul.claro.destaque};--destaque-forte:${azul.claro.destaqueForte};--destaque-suave:${azul.claro.destaqueSuave};--sobre-destaque:${azul.claro.sobreDestaque}}`);
-    expect(estiloDoApp()!.textContent).toContain(`@media (prefers-color-scheme: dark){:root:root{--destaque:${azul.escuro.destaque};`);
+    expect(estiloDoApp()!.textContent).toContain(`:root:root.dark{--destaque:${azul.escuro.destaque};`);
     expect(await repos.identidade.obter()).toEqual({ conjunto: 'azul-petroleo' });
     expect(within(secao).getByRole('button', { name: 'Salvar Identidade Visual' })).toBeDisabled();
 
@@ -114,13 +117,13 @@ describe('Configurações › Identidade Visual: logo do buffet', () => {
     const { secao, previa } = await abrir();
     expect(logoDoTopo()).toHaveAttribute('src', '/logo-regra3-escuro.png');
     expect(within(previa).getByRole('img', { name: 'Regra 3' })).toBeInTheDocument();
-    expect(within(secao).getByText('Sem Logo Próprio, Aparece o Logo do Sistema. JPG, PNG ou WEBP, até 500 KB.')).toBeInTheDocument();
-    expect(within(secao).queryByRole('button', { name: 'Remover Logo' })).toBeNull();
+    expect(claro(secao).getByText('Aparece no Modo Claro. Sem Logo Próprio, Aparece o Logo do Sistema. JPG, PNG ou WEBP, até 500 KB.')).toBeInTheDocument();
+    expect(claro(secao).queryByRole('button', { name: 'Remover Logo' })).toBeNull();
   });
 
   it('enviar um logo mostra na prévia sem trocar o topo; salvar troca no topo da administração, da loja e nas telas de acesso', async () => {
     const { u, repos, secao, previa } = await abrir();
-    await u.upload(within(secao).getByLabelText('Enviar Logo'), png());
+    await u.upload(claro(secao).getByLabelText('Enviar Logo'), png());
 
     const naPrevia = await within(previa).findByRole('img', { name: 'Logo do Buffet' });
     expect(naPrevia.getAttribute('src')).toMatch(/^data:image\/png;base64,/);
@@ -134,7 +137,7 @@ describe('Configurações › Identidade Visual: logo do buffet', () => {
     const endereco = `/api/logo-do-buffet?v=${guardada.logo!.versao}`;
     await waitFor(() => expect(logoDoTopo()).toHaveAttribute('src', endereco));
     expect(within(screen.getByRole('banner')).getByRole('link', { name: 'Logo do Buffet' })).toHaveAttribute('href', '/adm/pedidos');
-    expect(within(secao).getByLabelText('Trocar Logo')).toBeInTheDocument();
+    expect(claro(secao).getByLabelText('Trocar Logo')).toBeInTheDocument();
 
     // loja do cliente
     cleanup();
@@ -158,7 +161,7 @@ describe('Configurações › Identidade Visual: logo do buffet', () => {
     const { u, secao, previa } = await abrir(repos);
     await waitFor(() => expect(logoDoTopo()).toHaveAttribute('data-logo-do-buffet'));
 
-    await u.click(within(secao).getByRole('button', { name: 'Remover Logo' }));
+    await u.click(claro(secao).getByRole('button', { name: 'Remover Logo' }));
     expect(within(previa).getByRole('img', { name: 'Regra 3' })).toBeInTheDocument();
     expect(logoDoTopo()).toHaveAttribute('data-logo-do-buffet'); // o topo só muda ao salvar
     await u.click(within(secao).getByRole('button', { name: 'Salvar Identidade Visual' }));
@@ -166,14 +169,14 @@ describe('Configurações › Identidade Visual: logo do buffet', () => {
     await waitFor(() => expect(logoDoTopo()).toHaveAttribute('src', '/logo-regra3-escuro.png'));
     expect(await repos.identidade.obter()).toEqual({ conjunto: 'ocre' });
     expect(localStorage.getItem('encomendas:logo-do-buffet')).toBeNull();
-    expect(within(secao).getByLabelText('Enviar Logo')).toBeInTheDocument();
+    expect(claro(secao).getByLabelText('Enviar Logo')).toBeInTheDocument();
   });
 
   it('desistir de um logo recém-escolhido (sem logo guardado) não deixa nada para salvar', async () => {
     const { u, secao, previa } = await abrir();
-    await u.upload(within(secao).getByLabelText('Enviar Logo'), png());
+    await u.upload(claro(secao).getByLabelText('Enviar Logo'), png());
     await within(previa).findByRole('img', { name: 'Logo do Buffet' });
-    await u.click(within(secao).getByRole('button', { name: 'Remover Logo' }));
+    await u.click(claro(secao).getByRole('button', { name: 'Remover Logo' }));
     expect(within(previa).getByRole('img', { name: 'Regra 3' })).toBeInTheDocument();
     expect(within(secao).getByRole('button', { name: 'Salvar Identidade Visual' })).toBeDisabled();
   });
@@ -182,7 +185,7 @@ describe('Configurações › Identidade Visual: logo do buffet', () => {
     // sem o filtro do próprio campo, para provar que a tela também confere
     const u = userEvent.setup({ applyAccept: false });
     const { repos, secao, previa } = await abrir(undefined, u);
-    const campo = within(secao).getByLabelText('Enviar Logo');
+    const campo = claro(secao).getByLabelText('Enviar Logo');
     expect(campo).toHaveAttribute('accept', 'image/jpeg,image/png,image/webp');
 
     await u.upload(campo, new File(['<svg xmlns="http://www.w3.org/2000/svg"/>'], 'logo.svg', { type: 'image/svg+xml' }));
@@ -211,5 +214,77 @@ describe('Configurações › Identidade Visual: logo do buffet', () => {
     fireEvent.error(logoDoTopo());
     expect(logoDoTopo()).toHaveAttribute('src', '/logo-regra3-escuro.png');
     expect(within(screen.getByRole('banner')).getByRole('link', { name: 'Regra 3' })).toBeInTheDocument();
+  });
+});
+
+describe('Configurações › Identidade Visual: os dois logos (fundo claro e fundo escuro)', () => {
+  it('mostra os dois campos, cada um com a dica de quando aparece e a prévia sobre a cor do seu fundo', async () => {
+    const { secao } = await abrir();
+    const grupoClaro = within(secao).getByRole('group', { name: 'Logo para Fundo Claro' });
+    const grupoEscuro = within(secao).getByRole('group', { name: 'Logo para Fundo Escuro' });
+    expect(within(grupoClaro).getByText('Logo para Fundo Claro')).toBeInTheDocument();
+    expect(within(grupoEscuro).getByText('Logo para Fundo Escuro')).toBeInTheDocument();
+    expect(within(grupoEscuro).getByText('Opcional. Aparece no Modo Escuro. Sem Ele, Aparece o Logo do Sistema. JPG, PNG ou WEBP, até 500 KB.')).toBeInTheDocument();
+    // as prévias ficam sobre a folha de cada tema, qualquer que seja o tema da tela
+    expect(grupoClaro.querySelector('[data-previa-do-logo="claro"]')).toHaveStyle({ backgroundColor: hslParaHex(CORES_FIXAS.claro.folha) });
+    expect(grupoEscuro.querySelector('[data-previa-do-logo="escuro"]')).toHaveStyle({ backgroundColor: hslParaHex(CORES_FIXAS.escuro.folha) });
+    // sem logo próprio: o logo do sistema na versão de cada fundo
+    expect(within(grupoClaro).getByRole('img', { name: 'Regra 3' })).toHaveAttribute('src', '/logo-regra3-escuro.png');
+    expect(within(grupoEscuro).getByRole('img', { name: 'Regra 3' })).toHaveAttribute('src', '/logo-regra3-claro.png');
+    expect(escuro(secao).getByLabelText('Enviar Logo')).toHaveAttribute('accept', 'image/jpeg,image/png,image/webp');
+  });
+
+  it('só com o logo de fundo claro, a prévia do fundo escuro mostra ele na etiqueta clara (o que o Modo Escuro vai usar)', async () => {
+    const { u, secao } = await abrir();
+    await u.upload(claro(secao).getByLabelText('Enviar Logo'), png());
+    const noEscuro = await escuro(secao).findByRole('img', { name: 'Logo do Buffet' });
+    expect(noEscuro).toHaveAttribute('data-etiqueta-clara');
+    expect(escuro(secao).getByText('Opcional. Aparece no Modo Escuro. Sem Ele, o Modo Escuro Usa o Logo para Fundo Claro sobre uma Etiqueta Clara. JPG, PNG ou WEBP, até 500 KB.')).toBeInTheDocument();
+    expect(escuro(secao).queryByRole('button', { name: 'Remover Logo' })).toBeNull();
+  });
+
+  it('enviar o logo de fundo escuro e salvar: o de fundo claro fica como estava; no Modo Escuro, o topo usa o novo', async () => {
+    const repos = criarRepositoriosLocais(localStorage);
+    const antes = await repos.identidade.salvar({ conjunto: 'ocre', logo: `data:image/png;base64,${'A'.repeat(40)}` });
+    const { u, secao } = await abrir(repos);
+    await u.upload(escuro(secao).getByLabelText('Enviar Logo'), png('escuro.png'));
+    const naPrevia = await escuro(secao).findByRole('img', { name: 'Logo do Buffet' });
+    expect(naPrevia.getAttribute('src')).toMatch(/^data:image\/png;base64,/);
+    expect(naPrevia).not.toHaveAttribute('data-etiqueta-clara');
+    expect(escuro(secao).getByText('Aparece no Modo Escuro. JPG, PNG ou WEBP, até 500 KB.')).toBeInTheDocument();
+
+    await u.click(within(secao).getByRole('button', { name: 'Salvar Identidade Visual' }));
+    expect(await within(secao).findByText('Salvo')).toBeInTheDocument();
+    const guardada = await repos.identidade.obter();
+    expect(guardada).toEqual({ conjunto: 'ocre', logo: antes.logo, logoEscuro: { tipo: 'image/png', versao: expect.any(String) as string } });
+    expect(escuro(secao).getByLabelText('Trocar Logo')).toBeInTheDocument();
+
+    await waitFor(() => expect(logoDoTopo()).toHaveAttribute('src', `/api/logo-do-buffet?v=${antes.logo!.versao}`));
+    await u.click(within(screen.getByRole('banner')).getByRole('button', { name: 'Mudar para o Modo Escuro' }));
+    expect(logoDoTopo()).toHaveAttribute('src', `/api/logo-escuro-do-buffet?v=${guardada.logoEscuro!.versao}`);
+  });
+
+  it('remover o logo de fundo escuro e salvar apaga só ele', async () => {
+    const repos = criarRepositoriosLocais(localStorage);
+    const antes = await repos.identidade.salvar({ conjunto: 'ocre', logo: `data:image/png;base64,${'A'.repeat(40)}`, logoEscuro: `data:image/png;base64,${'B'.repeat(40)}` });
+    const { u, secao } = await abrir(repos);
+    await u.click(escuro(secao).getByRole('button', { name: 'Remover Logo' }));
+    expect(escuro(secao).getByRole('img', { name: 'Logo do Buffet' })).toHaveAttribute('data-etiqueta-clara');
+    await u.click(within(secao).getByRole('button', { name: 'Salvar Identidade Visual' }));
+    await within(secao).findByText('Salvo');
+    expect(await repos.identidade.obter()).toEqual({ conjunto: 'ocre', logo: antes.logo });
+    expect(localStorage.getItem('encomendas:logo-escuro-do-buffet')).toBeNull();
+    expect(localStorage.getItem('encomendas:logo-do-buffet')).not.toBeNull();
+  });
+
+  it('o logo de fundo escuro tem as mesmas regras do arquivo, com a mensagem no próprio campo', async () => {
+    const u = userEvent.setup({ applyAccept: false });
+    const { secao } = await abrir(undefined, u);
+    await u.upload(escuro(secao).getByLabelText('Enviar Logo'), new File(['%PDF'], 'logo.pdf', { type: 'application/pdf' }));
+    expect(await escuro(secao).findByRole('alert')).toHaveTextContent(MENSAGEM_TIPO_DO_LOGO);
+    expect(claro(secao).queryByRole('alert')).toBeNull();
+    await u.upload(escuro(secao).getByLabelText('Enviar Logo'), png('grande.png', TAMANHO_MAXIMO_DO_LOGO + 1));
+    await waitFor(() => expect(escuro(secao).getByRole('alert')).toHaveTextContent(MENSAGEM_TAMANHO_DO_LOGO));
+    expect(within(secao).getByRole('button', { name: 'Salvar Identidade Visual' })).toBeDisabled();
   });
 });

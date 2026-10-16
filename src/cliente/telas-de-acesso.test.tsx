@@ -38,7 +38,9 @@ describe('Entrar (redesign)', () => {
     expect(screen.getByRole('link', { name: 'Esqueceu Sua Senha?' })).toHaveAttribute('href', '/recuperar-senha');
     expect(screen.getByRole('link', { name: 'Criar Conta' })).toHaveAttribute('href', '/criar-conta');
     expect(screen.getByRole('button', { name: 'Continuar com Google' })).toBeDisabled();
-    expect(screen.getByText('Sua Conta É Segura e Seus Dados Estão Protegidos.')).toBeInTheDocument();
+    // a frase do escudo ("Sua Conta É Segura…") saiu da tela de entrar, com o ícone (pedido da dona de 16/10)
+    expect(document.body.textContent).not.toMatch(/Sua Conta É Segura|Seus Dados Estão Protegidos/i);
+    expect(moldura().querySelector('.lucide-shield-check')).toBeNull();
     // sem Termos de Uso nem Política de Privacidade: o sistema ainda não tem essas páginas
     expect(document.body.textContent).not.toMatch(/Termos|Privacidade/);
   });

@@ -122,10 +122,12 @@ export interface PainelDoEntregador {
   buffet: IdentificacaoDoBuffet;
 }
 
-/** O nome do buffet (vazio = não configurado) e os dados do logo (sem o campo = sem logo). */
+/** O nome do buffet (vazio = não configurado) e os dados dos logos (sem o campo = sem logo). */
 export interface IdentificacaoDoBuffet {
   nome: string;
   logo?: { tipo: string; versao: string };
+  /** O logo para fundo escuro (Modo Escuro), quando a dona enviou um. */
+  logoEscuro?: { tipo: string; versao: string };
 }
 
 export const MENSAGEM_ENTREGA_DE_OUTRO = 'Este Pedido Não Está Atribuído a Você.';

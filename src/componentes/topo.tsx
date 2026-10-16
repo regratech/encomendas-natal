@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useInicio } from '@/autenticacao/sessao';
+import { BotaoDoTema } from '@/componentes/botao-do-tema';
 import { Logo } from '@/componentes/logo';
 import { cn } from '@/lib/utils';
 
@@ -29,7 +30,8 @@ export function LogoDoInicio(props: { altura?: number; className?: string; class
  * Barra do topo das duas áreas: na loja (cliente), só a logo; na administração, o ☰ (`esquerda`) e a logo, sem selo
  * nenhum ao lado (decisão da dona). A logo sempre leva ao início da tela de quem está usando (`LogoDoInicio`).
  * No cliente, a logo fica colada à esquerda e as ações (`direita`) coladas à direita, em qualquer largura, nas mesmas
- * bordas do conteúdo da página (mesmo recuo lateral e mesma largura máxima do `main`).
+ * bordas do conteúdo da página (mesmo recuo lateral e mesma largura máxima do `main`). Nas duas, o botão do sol/lua
+ * (Modo Claro e Modo Escuro) vem antes das ações.
  */
 export function Topo(props: { area: 'cliente' | 'adm'; direita?: ReactNode; esquerda?: ReactNode }) {
   const { area, direita, esquerda } = props;
@@ -39,11 +41,11 @@ export function Topo(props: { area: 'cliente' | 'adm'; direita?: ReactNode; esqu
         {esquerda}
         {/* um pouco menor no celular, para ☰ + logo + Sair caberem em 360 px */}
         <LogoDoInicio className="sm:!h-6" />
-        {(direita || area === 'cliente') && (
-          <div data-acoes-do-topo className="ml-auto flex shrink-0 items-center justify-end">
-            {direita}
-          </div>
-        )}
+        {/* o sol/lua (Modo Claro e Modo Escuro) fica sempre, antes das outras ações */}
+        <div data-acoes-do-topo className="ml-auto flex shrink-0 items-center justify-end gap-1">
+          <BotaoDoTema />
+          {direita}
+        </div>
       </div>
     </header>
   );

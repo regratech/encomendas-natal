@@ -72,7 +72,7 @@ describe('Configurações › Identidade Visual: conjuntos de cores próprios', 
     expect(await within(secao).findByText('Salvo')).toBeInTheDocument();
     await waitFor(() => expect(estiloDoApp()!.dataset.conjunto).toBe(id));
     expect(estiloDoApp()!.textContent).toContain(`:root:root{--destaque:${rosa.claro.destaque};--destaque-forte:${rosa.claro.destaqueForte};--destaque-suave:${rosa.claro.destaqueSuave};--sobre-destaque:${rosa.claro.sobreDestaque}}`);
-    expect(estiloDoApp()!.textContent).toContain(`{:root:root{--destaque:${rosa.escuro.destaque};`);
+    expect(estiloDoApp()!.textContent).toContain(`:root:root.dark{--destaque:${rosa.escuro.destaque};`);
     expect((await repos.identidade.obter()).conjunto).toBe(id);
 
     // continua valendo ao abrir de novo: antes da primeira tela (do que o navegador lembra) e na loja (do sistema)

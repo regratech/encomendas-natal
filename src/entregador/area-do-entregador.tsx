@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useSessaoDaEquipe } from '@/autenticacao/sessao';
 import { useGuardaDoPapel } from '@/cliente/area-de-acesso';
+import { BotaoDoTema, useTema } from '@/componentes/botao-do-tema';
 import { ImagemDoLogoDoBuffet, Logo } from '@/componentes/logo';
 import { Alerta, Carregando } from '@/componentes/pagina';
 import { LinhasDoEndereco } from '@/componentes/recebimento-do-pedido';
@@ -17,7 +18,7 @@ import type { ContatoDoBuffet, EntregaDoEntregador } from '@/dominio/atribuicao'
 import { linkDeContatoComCliente } from '@/dominio/aviso-ao-cliente';
 import type { ContaDaEquipe } from '@/dominio/usuarios';
 import { ErroDeAcesso } from '@/dominio/erros';
-import { enderecoDoLogo } from '@/dominio/identidade-visual';
+import { enderecoDoLogo, logoParaOFundo } from '@/dominio/identidade-visual';
 import { numeroDoPedido, rotuloDaQuantidade } from '@/dominio/pedidos';
 import { podeAcessar } from '@/dominio/permissoes';
 import { rotuloDoHorario } from '@/dominio/recebimento';
@@ -379,13 +380,20 @@ function IdentificacaoDoBuffetNoTopo({ membro }: { membro: ContaDaEquipe }) {
   // a mesma consulta das entregas: uma leitura só
   const painel = useQuery({ queryKey: ['entregador', membro.id], queryFn: () => entregador.painel(membro.id), retry: false });
   const buffet = painel.data?.buffet;
-  const [falhou, setFalhou] = useState<string>();
+  const tema = useTema();
+  const [falharam, setFalharam] = useState<string[]>([]);
   if (!buffet) return <Logo altura={22} />;
-  const logo = buffet.logo && falhou !== buffet.logo.versao ? buffet.logo : undefined;
+  // no Modo Escuro, o logo para fundo escuro (sem ele, o de fundo claro sobre a etiqueta clara)
+  const endereco = (src: string | undefined) => (src && !falharam.includes(src) ? src : undefined);
+  const logo = logoParaOFundo(
+    tema,
+    endereco(buffet.logo && enderecoDoLogo(buffet.logo)),
+    endereco(buffet.logoEscuro && enderecoDoLogo(buffet.logoEscuro, 'escuro')),
+  );
   if (!logo && !buffet.nome) return <Logo altura={22} />;
   return (
     <div data-identificacao-do-buffet className="flex min-w-0 items-center gap-2">
-      {logo && <ImagemDoLogoDoBuffet src={enderecoDoLogo(logo)} altura={26} decorativa={!!buffet.nome} aoFalhar={() => setFalhou(logo.versao)} className="shrink-0" />}
+      {logo && <ImagemDoLogoDoBuffet src={logo.src} etiqueta={logo.etiqueta} altura={26} decorativa={!!buffet.nome} aoFalhar={() => setFalharam((f) => [...f, logo.src])} className="shrink-0" />}
       {buffet.nome && <span className="min-w-0 truncate font-titulo text-[15px] font-semibold leading-tight">{buffet.nome}</span>}
     </div>
   );
@@ -408,8 +416,9 @@ export function AreaDoEntregador() {
           {/* o logo (ou o do buffet) leva ao início da tela de quem está usando */}
           <LogoDoInicio rotulo="Início" classeDoLink="min-w-0 shrink">{podeVer ? <IdentificacaoDoBuffetNoTopo membro={membro} /> : <Logo altura={22} decorativa />}</LogoDoInicio>
           <span className="shrink-0 rounded-full bg-foreground px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-background">Entregas</span>
+          <BotaoDoTema className="ml-auto" />
           {membro && (
-            <Button variant="ghost" size="sm" className="ml-auto shrink-0" onClick={sair} aria-label="Sair">
+            <Button variant="ghost" size="sm" className="shrink-0" onClick={sair} aria-label="Sair">
               <LogOut aria-hidden />
               <span className="hidden sm:inline">Sair</span>
             </Button>

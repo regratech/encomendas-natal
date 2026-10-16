@@ -15,7 +15,7 @@
 import { Hono, type Context } from 'hono';
 import { getCookie } from 'hono/cookie';
 import { importarSemSobrescrever } from '@/dados/migracao';
-import { CHAVE_DO_LOGO_DO_BUFFET, criarRepositoriosLocais, ErroDeAcesso, ErroForaDeVenda, type Repositorios } from '@/dados/repositorios';
+import { CHAVE_DO_LOGO_DO_BUFFET, CHAVE_DO_LOGO_ESCURO_DO_BUFFET, criarRepositoriosLocais, ErroDeAcesso, ErroForaDeVenda, type Repositorios } from '@/dados/repositorios';
 import { PREFIXO_DAS_MIDIAS } from '@/dominio/produtos';
 import { CABECALHO_DA_AREA, destinoDepoisDeEntrar } from '@/dominio/destinos';
 import { MENSAGEM_CONTA_DESATIVADA, MENSAGEM_LOGIN_OU_SENHA, MINIMO_DA_SENHA, type ContaDaEquipe } from '@/dominio/usuarios';
@@ -673,11 +673,13 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
   });
 
   /**
-   * O logo do buffet (Configurações › Identidade Visual). As telas pedem com `?v=versão`, que muda a cada logo novo: o
-   * navegador pode guardar por muito tempo. Só imagem JPG, PNG ou WebP sai daqui (o mesmo que a gravação aceita).
+   * Os logos do buffet (Configurações › Identidade Visual): o logo para fundo claro (`/api/logo-do-buffet`, o de sempre)
+   * e o logo para fundo escuro (`/api/logo-escuro-do-buffet`, 16/10/2026), públicos como a identidade. As telas pedem com
+   * `?v=versão`, que muda a cada logo novo: o navegador pode guardar por muito tempo. Só imagem JPG, PNG ou WebP sai
+   * daqui (o mesmo que a gravação aceita).
    */
-  app.get('/api/logo-do-buffet', async (c) => {
-    const texto = await lerChave(c, CHAVE_DO_LOGO_DO_BUFFET);
+  const servirLogo = async (c: Context, chave: string) => {
+    const texto = await lerChave(c, chave);
     const conteudo = texto === null ? '' : (JSON.parse(texto) as string);
     const achado = /^data:(image\/(?:jpeg|png|webp));base64,/.exec(conteudo.slice(0, 200));
     if (!achado) return c.json({ erro: 'Arquivo não encontrado' }, 404);
@@ -688,7 +690,9 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
       'Cache-Control': 'private, max-age=31536000, immutable',
       'X-Content-Type-Options': 'nosniff',
     });
-  });
+  };
+  app.get('/api/logo-do-buffet', (c) => servirLogo(c, CHAVE_DO_LOGO_DO_BUFFET));
+  app.get('/api/logo-escuro-do-buffet', (c) => servirLogo(c, CHAVE_DO_LOGO_ESCURO_DO_BUFFET));
 
   app.all('/api/*', (c) => c.json({ erro: 'Endereço não encontrado' }, 404));
   return app;

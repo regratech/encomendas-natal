@@ -4,6 +4,15 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Regra 3</title>
+    <!-- Modo Claro ou Escuro antes de pintar a tela (sem piscar): o que a pessoa escolheu neste aparelho; o padrão é o claro (src/lib/tema.ts). -->
+    <script>
+      try {
+        if (localStorage.getItem('tema:escolhido') === 'escuro') {
+          document.documentElement.classList.add('dark');
+          document.documentElement.style.colorScheme = 'dark';
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>
