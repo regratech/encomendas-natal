@@ -3,7 +3,10 @@
  *
  * Onde ficam os dados: com `SUPABASE_URL` e `SUPABASE_SECRET_KEY` (no ambiente ou no arquivo `.env`, que fica fora do
  * git), no Supabase (`armazenamento-supabase.ts`, a tabela `documentos`); com `SUPABASE_TABELAS=1` também, nas tabelas
- * de cada coleção (`armazenamento-em-tabelas.ts`, fase B2); sem elas, nos arquivos da pasta `dados/`, como sempre.
+ * de cada coleção, pela API SEM ESTADO (`sem-estado.ts`, a mesma da Vercel: lê e grava a cada pedido, sem carregar tudo
+ * na memória, e pode rodar junto com a da Vercel); sem elas, nos arquivos da pasta `dados/`, como sempre.
+ * Os insumos da planilha entram ao ligar só nos arquivos de `dados/` (e na fase A); nas tabelas, pelo comando
+ * `npm run semear` (quando a planilha ou os preços mudarem), e não a cada vez que o servidor liga.
  * Quem entra: o Supabase Auth (fase B1), que precisa também de `SUPABASE_PUBLISHABLE_KEY` (`autenticacaoDoAmbiente`).
  * O frete pela distância: o OpenRouteService com `ORS_API_KEY` (`medidorDoAmbiente`, em `frete.ts`); sem ela, "A Combinar".
  */
@@ -11,12 +14,12 @@ import { join } from 'node:path';
 import { Hono } from 'hono';
 import { criarApp } from './app';
 import { criarArmazenamento, type ArmazenamentoDoServidor } from './armazenamento';
-import { abrirArmazenamentoEmTabelas, criarPersistenciaEmTabelas } from './armazenamento-em-tabelas';
 import { abrirArmazenamentoSupabase, configuracaoDoSupabase, lerArquivoDeAmbiente, criarClienteDoServidor, criarPersistenciaSupabase, type ArmazenamentoSupabase } from './armazenamento-supabase';
 import { resumoDoResultado, semearInsumos } from './semear-insumos';
 import { autenticacaoIndisponivel, type ServicoDeAutenticacao } from './autenticacao';
 import { configuracaoDaAutenticacao, criarAutenticacaoSupabase } from './autenticacao-supabase';
 import { medidorDoAmbiente } from './frete';
+import { criarAppSemEstado } from './sem-estado';
 
 let app: Hono | undefined;
 
@@ -70,20 +73,18 @@ export function criarAppLocal(raiz: string): Hono {
     app = criarApp(armazenamento, { autenticacao: autenticacaoDoAmbiente(), medidorDeDistancia });
     return app;
   }
+  if (process.env.SUPABASE_TABELAS?.trim() === '1') {
+    console.log('Dados no Supabase, nas tabelas de cada coleção (API sem estado).');
+    app = criarAppSemEstado()!;
+    return app;
+  }
   const cliente = criarClienteDoServidor(supabase.url, supabase.chaveSecreta);
-  const emTabelas = process.env.SUPABASE_TABELAS?.trim() === '1';
-  console.log(emTabelas ? 'Dados no Supabase, nas tabelas de cada coleção.' : 'Dados no Supabase.');
-  const pronto = emTabelas
-    ? abrirArmazenamentoEmTabelas(criarPersistenciaEmTabelas(cliente, criarPersistenciaSupabase(cliente))).then(async (armazenamento) => {
-        esvaziarAoDesligar(armazenamento);
-        await semear(armazenamento, raiz);
-        return criarApp(armazenamento, { autenticacao: autenticacaoDoAmbiente(), reservarNumeroDoPedido: armazenamento.reservarNumeroDoPedido, medidorDeDistancia });
-      })
-    : abrirArmazenamentoSupabase(criarPersistenciaSupabase(cliente)).then(async (armazenamento) => {
-        esvaziarAoDesligar(armazenamento);
-        await semear(armazenamento, raiz);
-        return criarApp(armazenamento, { autenticacao: autenticacaoDoAmbiente(), medidorDeDistancia });
-      });
+  console.log('Dados no Supabase.');
+  const pronto = abrirArmazenamentoSupabase(criarPersistenciaSupabase(cliente)).then(async (armazenamento) => {
+    esvaziarAoDesligar(armazenamento);
+    await semear(armazenamento, raiz);
+    return criarApp(armazenamento, { autenticacao: autenticacaoDoAmbiente(), medidorDeDistancia });
+  });
   pronto.catch((erro: unknown) => console.error('Não foi possível abrir os dados no Supabase.', erro instanceof Error ? erro.message : erro));
   // Enquanto os dados carregam, os pedidos da API esperam; se não carregarem, cada pedido volta com o erro.
   const casca = new Hono();

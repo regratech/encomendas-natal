@@ -20,9 +20,10 @@ import { CHAVE_DAS_CONTAS, ErroDeAcesso, type Conta, type Repositorios } from '@
 import { destinoDepoisDeEntrar, PAGINA_DE_ENTRAR } from '@/dominio/destinos';
 import { PAGINA_COMPLETAR_CADASTRO, type AvisoDoGoogle } from '@/dominio/google';
 import { MENSAGEM_CONTA_DESATIVADA } from '@/dominio/usuarios';
-import type { ArmazenamentoDoServidor } from './armazenamento';
+import { CHAVES_DA_EQUIPE, CHAVES_DE_QUEM_PEDE, CHAVES_DO_CLIENTE } from './chaves-dos-metodos';
+import type { Execucao } from './fonte-de-dados';
 import { ehPapel, ErroDeAutenticacao, identidadeDasDeclaracoes, normalizarEmail, parDoPkce, type Declaracoes, type ServicoDeAutenticacao, type SessaoDoSupabase } from './autenticacao';
-import { TIPOS_DE_SESSAO, type SessaoConferida, type Sessoes } from './sessoes';
+import { origemDoPedido, pedidoEmHttps, TIPOS_DE_SESSAO, type SessaoConferida, type Sessoes } from './sessoes';
 
 export const MENSAGEM_GOOGLE_INDISPONIVEL = 'Entrar com Google Ainda Não Está Disponível.';
 export const MENSAGEM_CONECTAR_INDISPONIVEL = 'Conectar Conta Google Ainda Não Está Ligado. Fale com o Responsável pelo Sistema.';
@@ -57,23 +58,25 @@ interface Pendente {
 
 export interface DependenciasDoGoogle {
   autenticacao: ServicoDeAutenticacao;
-  repos: Repositorios;
-  armazenamento: ArmazenamentoDoServidor;
+  /** Os dados deste pedido HTTP (a mesma execução das outras rotas). */
+  execucaoDo(c: Context): Execucao;
   sessoes: Sessoes;
   agora: () => number;
-  umPorVez<T>(tarefa: () => Promise<T>): Promise<T>;
   /** Abre a sessão pelo papel de `app_metadata` (o mesmo de entrar com a senha). */
   abrirPeloPapel(c: Context, sessao: SessaoDoSupabase): Promise<SessaoConferida>;
-  /** Quem ligou o Google agora (o token em uso ainda não traz a marca até renovar). */
-  conectados: Set<string>;
+  /**
+   * O segredo que assina os cookies do fluxo. Na Vercel cada pedido pode cair numa instância diferente: o segredo vem
+   * do ambiente (o mesmo em todas). Sem ele, um novo a cada vez que o servidor liga (um processo só).
+   */
+  segredoDosCookies?: Uint8Array;
 }
 
 const texto = (v: unknown) => (typeof v === 'string' ? v : '');
 
 export function rotasDoGoogle(app: Hono, d: DependenciasDoGoogle) {
-  const { autenticacao, repos, sessoes, agora } = d;
-  // a chave que assina os cookies do Google: nova a cada vez que o servidor liga (um fluxo dura minutos)
-  const chave = randomBytes(32);
+  const { autenticacao, sessoes, agora } = d;
+  // a chave que assina os cookies do Google: a do ambiente, ou nova a cada vez que o servidor liga (um fluxo dura minutos)
+  const chave = d.segredoDosCookies ?? randomBytes(32);
   const assinar = (dados: string) => createHmac('sha256', chave).update(dados).digest('base64url');
 
   function gravar(c: Context, nome: string, valor: object, validade: number, sameSite: 'Lax' | 'Strict') {
@@ -83,7 +86,7 @@ export function rotasDoGoogle(app: Hono, d: DependenciasDoGoogle) {
       // o retorno do Google é uma navegação vinda de outro site: o cookie do fluxo precisa de Lax para chegar
       sameSite,
       path: CAMINHO_DOS_COOKIES,
-      secure: new URL(c.req.url).protocol === 'https:',
+      secure: pedidoEmHttps(c),
       maxAge: Math.ceil(validade / 1000),
     });
   }
@@ -108,7 +111,7 @@ export function rotasDoGoogle(app: Hono, d: DependenciasDoGoogle) {
     if (getCookie(c, nome) !== undefined) deleteCookie(c, nome, { path: CAMINHO_DOS_COOKIES });
   };
 
-  const enderecoDeRetorno = (c: Context) => `${new URL(c.req.url).origin}${CAMINHO_DOS_COOKIES}/retorno`;
+  const enderecoDeRetorno = (c: Context) => `${origemDoPedido(c)}${CAMINHO_DOS_COOKIES}/retorno`;
   const comAviso = (caminho: string, aviso: AvisoDoGoogle) => `${caminho}${caminho.includes('?') ? '&' : '?'}google=${aviso}`;
   const paraEntrar = (aviso: AvisoDoGoogle, voltar?: string) =>
     `${PAGINA_DE_ENTRAR}?${new URLSearchParams({ google: aviso, ...(voltar && voltar !== '/' && { voltar }) })}`;
@@ -116,18 +119,25 @@ export function rotasDoGoogle(app: Hono, d: DependenciasDoGoogle) {
   const lerCorpo = async (c: Context) => ((await c.req.json().catch(() => null)) ?? {}) as Record<string, unknown>;
 
   /** As contas de cliente guardadas (só para conferir se um e-mail já tem conta). */
-  function emailDeCliente(email: string): boolean {
+  function emailDeCliente(armazenamento: Storage, email: string): boolean {
     try {
-      const contas = JSON.parse(d.armazenamento.getItem(CHAVE_DAS_CONTAS) ?? '[]') as Conta[];
+      const contas = JSON.parse(armazenamento.getItem(CHAVE_DAS_CONTAS) ?? '[]') as Conta[];
       return Array.isArray(contas) && contas.some((c) => normalizarEmail(texto(c?.email)) === email);
     } catch {
       return false;
     }
   }
 
-  /** O e-mail já tem conta neste sistema (de cliente ou da equipe)? */
-  async function emailJaTemConta(email: string): Promise<boolean> {
-    if (emailDeCliente(email)) return true;
+  /** As chaves para conferir um e-mail (contas de cliente e da equipe), lidas antes. */
+  async function execucaoComContas(c: Context): Promise<Execucao> {
+    const exec = d.execucaoDo(c);
+    await exec.precarregar([...CHAVES_DE_QUEM_PEDE, ...CHAVES_DO_CLIENTE, ...CHAVES_DA_EQUIPE]);
+    return exec;
+  }
+
+  /** O e-mail já tem conta neste sistema (de cliente ou da equipe)? Roda dentro da execução de quem pede. */
+  async function emailJaTemConta(repos: Repositorios, armazenamento: Storage, email: string): Promise<boolean> {
+    if (emailDeCliente(armazenamento, email)) return true;
     return (await repos.usuarios.listar()).some((m) => normalizarEmail(m.login) === email);
   }
 
@@ -240,7 +250,7 @@ export function rotasDoGoogle(app: Hono, d: DependenciasDoGoogle) {
         const u = await autenticacao.admin.obter(id.usuarioId);
         if (!u) return recusar('erro');
         await autenticacao.admin.atualizar(u.id, { appMetadata: { ...u.appMetadata, google_conectado: true } });
-        d.conectados.add(u.id);
+        await sessoes.marcarGoogle(u.id);
       } catch (erro) {
         console.error('Google: ligação não gravada.', erro instanceof Error ? erro.message : erro);
         return recusar('erro');
@@ -267,7 +277,7 @@ export function rotasDoGoogle(app: Hono, d: DependenciasDoGoogle) {
     // um Google novo: vira cliente só depois de confirmar o nome e o telefone, e nunca por cima de uma conta que existe
     const email = normalizarEmail(texto(declaracoes.email));
     const naoVerificado = declaracoes.user_metadata?.email_verified === false;
-    if (!email || naoVerificado || (await emailJaTemConta(email))) {
+    if (!email || naoVerificado || (await (await execucaoComContas(c)).executar((repos, armazenamento) => emailJaTemConta(repos, armazenamento, email)))) {
       await descartarNovo(sessao, id.usuarioId);
       return recusar('ja-tem-conta');
     }
@@ -311,8 +321,8 @@ export function rotasDoGoogle(app: Hono, d: DependenciasDoGoogle) {
     }
     const email = normalizarEmail(texto(p.d.email));
     try {
-      const conta = await d.umPorVez(async () => {
-        if (await emailJaTemConta(email)) throw new ErroDeAcesso('Já Existe uma Conta com Esse E-mail. Entre com a Senha Primeiro e Depois Conecte a Conta Google.');
+      const conta = await (await execucaoComContas(c)).executar(async (repos, armazenamento) => {
+        if (await emailJaTemConta(repos, armazenamento, email)) throw new ErroDeAcesso('Já Existe uma Conta com Esse E-mail. Entre com a Senha Primeiro e Depois Conecte a Conta Google.');
         const criada = await repos.contas.criar({ nome, sobrenome, email, senha: globalThis.crypto.randomUUID() });
         const completa: Conta = { ...criada, dados: { nomeCompleto: `${nome} ${sobrenome}`, email, whatsapp } };
         await repos.contas.salvar(completa);
@@ -340,5 +350,5 @@ export function rotasDoGoogle(app: Hono, d: DependenciasDoGoogle) {
   });
 }
 
-/** A conta Google desta sessão foi ligada de propósito? (pela marca no token ou por ter acabado de ligar) */
-export const googleConectado = (s: SessaoConferida | undefined, conectados: Set<string>) => !!s && (s.googleConectado || conectados.has(s.usuarioId));
+/** A conta Google desta sessão foi ligada de propósito? (pela marca no token ou por ter acabado de ligar: `sessoes.ts`) */
+export const googleConectado = (s: SessaoConferida | undefined) => !!s?.googleConectado;

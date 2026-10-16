@@ -8,11 +8,13 @@
  *   2. mede o caminho de carro pelas ruas, SÓ A IDA (v2/directions/driving-car).
  *
  * Cache: cada endereço achado e cada distância ficam guardados 30 dias (o endereço não encontrado, 1 dia), num arquivo
- * próprio (`dados/frete.cache`, fora das chaves do sistema: gravar nele não faz as telas relerem nada). Limite: cada
+ * próprio (`dados/frete.cache`, fora das chaves do sistema: gravar nele não faz as telas relerem nada); na API sem estado
+ * (Vercel), na tabela `cache_do_frete`, e o limite, na `consultas_do_frete`. Limite: cada
  * conta faz no máximo `LIMITE_DE_CONSULTAS` consultas novas ao mapa a cada 10 minutos (o que vem do cache não conta).
  */
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Endereco } from '@/dominio/contas';
 import { chaveDoEnderecoDoFrete, textoParaOMapa, type MedidorDeDistancia } from '@/dominio/frete';
 
@@ -74,10 +76,64 @@ export function criarClienteOrs(chave: string, buscar: Buscar = (e, o) => global
   };
 }
 
-/** Guarda valores com validade. */
+/** Guarda valores com validade (na memória/arquivo, ou no banco na API sem estado). */
 export interface CacheDoFrete {
   ler(chave: string): unknown;
-  gravar(chave: string, valor: unknown, validadeMs: number): void;
+  gravar(chave: string, valor: unknown, validadeMs: number): void | Promise<void>;
+}
+
+/** O limite de consultas novas ao mapa por conta (na memória, ou no banco na API sem estado). */
+export interface LimiteDoFrete {
+  /** Mais uma consulta nova desta conta cabe no limite? (Se cabe, já conta.) */
+  cabe(conta: string): boolean | Promise<boolean>;
+}
+
+/** O limite na memória deste processo (um servidor só). */
+export function criarLimiteNaMemoria(agora: () => number = Date.now): LimiteDoFrete {
+  const consultas = new Map<string, number[]>();
+  return {
+    cabe(conta) {
+      const t = agora();
+      const recentes = (consultas.get(conta) ?? []).filter((x) => x > t - JANELA_DO_LIMITE);
+      if (recentes.length >= LIMITE_DE_CONSULTAS) {
+        consultas.set(conta, recentes);
+        return false;
+      }
+      consultas.set(conta, [...recentes, t]);
+      return true;
+    },
+  };
+}
+
+/**
+ * O cache e o limite no banco (tabelas `cache_do_frete` e `consultas_do_frete`, migração da API sem estado): valem para
+ * todas as instâncias. Uma falha do banco aqui nunca derruba o frete: o cache só deixa de ajudar e o limite deixa passar.
+ */
+export function cacheDoFreteNoBanco(cliente: SupabaseClient, agora: () => number = Date.now): CacheDoFrete {
+  return {
+    async ler(chave) {
+      const { data, error } = await cliente.from('cache_do_frete').select('valor').eq('chave', chave).gt('expira_em', new Date(agora()).toISOString()).maybeSingle();
+      if (error || !data) return undefined;
+      return (data as { valor: unknown }).valor;
+    },
+    async gravar(chave, valor, validadeMs) {
+      const { error } = await cliente.from('cache_do_frete').upsert({ chave, valor, expira_em: new Date(agora() + validadeMs).toISOString() });
+      if (error) console.error('Não foi possível gravar o cache do frete.', error.message);
+    },
+  };
+}
+
+export function limiteDoFreteNoBanco(cliente: SupabaseClient): LimiteDoFrete {
+  return {
+    async cabe(conta) {
+      const { data, error } = await cliente.rpc('registrar_consulta_do_frete', { p_conta: conta, p_limite: LIMITE_DE_CONSULTAS, p_janela_ms: JANELA_DO_LIMITE });
+      if (error) {
+        console.error('Limite do frete não conferido.', error.message);
+        return true;
+      }
+      return data !== false;
+    },
+  };
 }
 
 /** O cache na memória; com `arquivo`, lido ao ligar e gravado a cada mudança (o vencido sai ao gravar). */
@@ -112,39 +168,27 @@ export function criarCacheDoFrete(arquivo?: string, agora: () => number = Date.n
 }
 
 /** O medidor do frete: o cliente do mapa, o cache e o limite por conta. */
-export function criarMedidorDeDistancia(mapa: ClienteDeMapas, cache: CacheDoFrete, agora: () => number = Date.now): MedidorDeDistancia {
-  const consultas = new Map<string, number[]>();
-
+export function criarMedidorDeDistancia(mapa: ClienteDeMapas, cache: CacheDoFrete, agora: () => number = Date.now, limite: LimiteDoFrete = criarLimiteNaMemoria(agora)): MedidorDeDistancia {
   /** Mais uma consulta nova desta conta cabe no limite? (Conta a consulta.) */
-  function cabeNoLimite(conta: string | undefined): boolean {
-    if (!conta) return true;
-    const t = agora();
-    const recentes = (consultas.get(conta) ?? []).filter((x) => x > t - JANELA_DO_LIMITE);
-    if (recentes.length >= LIMITE_DE_CONSULTAS) {
-      consultas.set(conta, recentes);
-      return false;
-    }
-    consultas.set(conta, [...recentes, t]);
-    return true;
-  }
+  const cabeNoLimite = async (conta: string | undefined) => !conta || (await limite.cabe(conta));
 
   /** O ponto do endereço no mapa (do cache ou do ORS); `null` = não encontrado. */
   async function ponto(e: Endereco, perto?: Ponto): Promise<Ponto | null> {
     const chave = `ponto:${chaveDoEnderecoDoFrete(e)}`;
-    const guardado = cache.ler(chave);
+    const guardado = await cache.ler(chave);
     if (guardado !== undefined) return guardado as Ponto | null;
     const achado = (await mapa.achar(textoParaOMapa(e), perto)) ?? (await mapa.achar(textoParaOMapa(e, false), perto));
-    cache.gravar(chave, achado, achado ? VALIDADE_DO_CACHE : VALIDADE_DO_NAO_ENCONTRADO);
+    await cache.gravar(chave, achado, achado ? VALIDADE_DO_CACHE : VALIDADE_DO_NAO_ENCONTRADO);
     return achado;
   }
 
   return {
     async medir(origem, destino, opcoes = {}) {
       const chave = `ida:${chaveDoEnderecoDoFrete(origem)}>${chaveDoEnderecoDoFrete(destino)}`;
-      const guardada = cache.ler(chave);
+      const guardada = await cache.ler(chave);
       if (typeof guardada === 'number') return { km: guardada };
       if (guardada === null) return { motivo: 'sem-rota' };
-      if (!cabeNoLimite(opcoes.limitarPor)) return { motivo: 'muitas-consultas' };
+      if (!(await cabeNoLimite(opcoes.limitarPor))) return { motivo: 'muitas-consultas' };
       try {
         const de = await ponto(origem);
         if (!de) return { motivo: 'falha' }; // a saída das entregas não está no mapa: o problema é da configuração
@@ -152,7 +196,7 @@ export function criarMedidorDeDistancia(mapa: ClienteDeMapas, cache: CacheDoFret
         if (!ate) return { motivo: 'nao-encontrado' };
         const metros = await mapa.medirIda(de, ate);
         const km = metros === null ? null : Math.round(metros / 100) / 10;
-        cache.gravar(chave, km, km === null ? VALIDADE_DO_NAO_ENCONTRADO : VALIDADE_DO_CACHE);
+        await cache.gravar(chave, km, km === null ? VALIDADE_DO_NAO_ENCONTRADO : VALIDADE_DO_CACHE);
         return km === null ? { motivo: 'sem-rota' } : { km };
       } catch (erro) {
         console.error('Frete: o mapa não respondeu.', erro instanceof Error ? erro.message : erro);
@@ -162,12 +206,16 @@ export function criarMedidorDeDistancia(mapa: ClienteDeMapas, cache: CacheDoFret
   };
 }
 
-/** O medidor do dia a dia, com a chave `ORS_API_KEY`; sem ela, nenhum (o frete fica "A Combinar"). */
-export function medidorDoAmbiente(arquivoDoCache?: string): MedidorDeDistancia | undefined {
+/**
+ * O medidor do dia a dia, com a chave `ORS_API_KEY`; sem ela, nenhum (o frete fica "A Combinar"). `noBanco`: o cache
+ * e o limite ficam no banco (API sem estado); sem ele, na memória e no arquivo `arquivoDoCache`.
+ */
+export function medidorDoAmbiente(arquivoDoCache?: string, noBanco?: SupabaseClient): MedidorDeDistancia | undefined {
   const chave = process.env.ORS_API_KEY?.trim();
   if (!chave) {
     console.log('Frete por distância desligado: falta ORS_API_KEY. As entregas ficam com o frete a combinar.');
     return undefined;
   }
+  if (noBanco) return criarMedidorDeDistancia(criarClienteOrs(chave), cacheDoFreteNoBanco(noBanco), Date.now, limiteDoFreteNoBanco(noBanco));
   return criarMedidorDeDistancia(criarClienteOrs(chave), criarCacheDoFrete(arquivoDoCache));
 }

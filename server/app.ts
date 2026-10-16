@@ -7,14 +7,21 @@
  * a conta vêm de `app_metadata` (gravado só pelo servidor) e o cadastro de sempre ainda precisa existir e, na equipe,
  * estar ativo. O administrador chama qualquer método; o cliente, o entregador e a cozinha só o que `politica.ts` deixa,
  * e a conta de quem pede vem da sessão, nunca do que a tela manda. Sem sessão: 401; com sessão sem permissão: 403.
+ *
+ * Os dados vêm de uma `FonteDeDados` (`fonte-de-dados.ts`): o armazenamento de sempre (um processo, uma chamada por vez)
+ * ou, na hospedagem da Vercel (16/10/2026), a fonte sem estado, que a cada pedido lê do banco só as chaves previstas
+ * (`chaves-dos-metodos.ts`) e grava só o que mudou, conferindo as versões. Nada do pedido fica na memória do servidor.
  */
 import { Hono, type Context } from 'hono';
+import { getCookie } from 'hono/cookie';
 import { importarSemSobrescrever } from '@/dados/migracao';
-import { CHAVE_DO_LOGO_DO_BUFFET, criarRepositoriosLocais, ErroDeAcesso, ErroForaDeVenda } from '@/dados/repositorios';
+import { CHAVE_DO_LOGO_DO_BUFFET, criarRepositoriosLocais, ErroDeAcesso, ErroForaDeVenda, type Repositorios } from '@/dados/repositorios';
 import { PREFIXO_DAS_MIDIAS } from '@/dominio/produtos';
 import { destinoDepoisDeEntrar } from '@/dominio/destinos';
 import { MENSAGEM_CONTA_DESATIVADA, MENSAGEM_LOGIN_OU_SENHA, MINIMO_DA_SENHA, type ContaDaEquipe } from '@/dominio/usuarios';
-import type { ArmazenamentoDoServidor } from './armazenamento';
+import { criarArmazenamento, type ArmazenamentoDoServidor } from './armazenamento';
+import { CHAVES_DA_EQUIPE, CHAVES_DE_QUEM_PEDE, CHAVES_DO_CLIENTE, chavesPrevistas } from './chaves-dos-metodos';
+import { criarFonteLocal, ErroDeConcorrencia, type Execucao, type FonteDeDados } from './fonte-de-dados';
 import { autenticacaoIndisponivel, ehPapel, ErroDeAutenticacao, normalizarEmail, pareceEmail, type ServicoDeAutenticacao, type SessaoDoSupabase } from './autenticacao';
 import { contaDoMembro, garantirUsuario, MENSAGEM_LOGIN_SEM_EMAIL, recusaDoEmail } from './contas-de-acesso';
 import { criarEnviadorDeEmail } from './enviador-de-email';
@@ -22,7 +29,7 @@ import { googleConectado, rotasDoGoogle } from './google';
 import type { MedidorDeDistancia } from '@/dominio/frete';
 import { contaSemSenha, regraPara, type QuemPede } from './politica';
 import { comResponsavelDaSessao, nomeDasDeclaracoes } from './responsavel-da-sessao';
-import { criarSessoes, tipoDoPapel, TIPOS_DE_SESSAO, type SessaoConferida, type TipoDeSessao } from './sessoes';
+import { COOKIE_DA_SESSAO, criarSessoes, origemDoPedido, tipoDoPapel, TIPOS_DE_SESSAO, type RegistroDeSessoes, type SessaoConferida, type TipoDeSessao } from './sessoes';
 
 /** O cadastro de quem entrou não existe mais (ou o acesso não tem cadastro): a pessoa não entra. */
 class ErroSemCadastro extends ErroDeAcesso {}
@@ -54,34 +61,55 @@ export interface OpcoesDoApp {
   reservarNumeroDoPedido?: (minimo: number) => Promise<number>;
   /** Quem mede a distância do frete (o OpenRouteService, com `ORS_API_KEY`); sem ele, o frete fica "A Combinar". */
   medidorDeDistancia?: MedidorDeDistancia;
+  /** Onde ficam as sessões encerradas e as marcas dos usuários (padrão: na memória deste processo). */
+  registroDeSessoes?: RegistroDeSessoes;
+  /** O segredo que assina os cookies do Google (padrão: um novo a cada vez que o servidor liga). */
+  segredoDosCookies?: Uint8Array;
 }
 
-export function criarApp(armazenamento: ArmazenamentoDoServidor, opcoes: OpcoesDoApp = {}) {
-  const repos = criarRepositoriosLocais(armazenamento, {
-    enviador: criarEnviadorDeEmail(),
-    reservarNumeroDoPedido: opcoes.reservarNumeroDoPedido,
-    medidorDeDistancia: opcoes.medidorDeDistancia,
-  });
-  const repositorios = repos as unknown as Record<string, Record<string, unknown>>;
+/** Os grupos e métodos que a API aceita (a forma dos repositórios; os dados de verdade vêm da fonte a cada pedido). */
+const FORMA_DOS_REPOSITORIOS = criarRepositoriosLocais(criarArmazenamento()) as unknown as Record<string, Record<string, unknown>>;
+
+const ehFonte = (d: ArmazenamentoDoServidor | FonteDeDados): d is FonteDeDados => typeof (d as FonteDeDados).abrir === 'function';
+
+/**
+ * O app da API. `dados`: o armazenamento de sempre (vira uma fonte local, uma chamada por vez) ou uma fonte pronta (a
+ * fonte sem estado da Vercel).
+ */
+export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: OpcoesDoApp = {}) {
+  const fonte: FonteDeDados =
+    ehFonte(dados)
+      ? dados
+      : criarFonteLocal(dados, {
+          enviador: criarEnviadorDeEmail(),
+          reservarNumeroDoPedido: opcoes.reservarNumeroDoPedido,
+          medidorDeDistancia: opcoes.medidorDeDistancia,
+        });
   const autenticacao = opcoes.autenticacao ?? autenticacaoIndisponivel;
   const agora = opcoes.agora ?? Date.now;
-  const sessoes = criarSessoes(autenticacao, { agora });
-  /** Quem acabou de conectar a conta Google (o token em uso só traz a marca depois de renovar). */
-  const conectados = new Set<string>();
-  // Um pedido por vez: duas gravações (dois clientes encomendando juntos) nunca se misturam.
-  let fila: Promise<unknown> = Promise.resolve();
-  const umPorVez = <T>(tarefa: () => Promise<T>): Promise<T> => {
-    const resultado = fila.then(tarefa, tarefa);
-    fila = resultado.catch(() => undefined);
-    return resultado;
+  const sessoes = criarSessoes(autenticacao, { agora, registro: opcoes.registroDeSessoes });
+  /** Os dados de cada pedido HTTP (uma execução por pedido, criada na primeira vez que alguém pede). */
+  const execucoes = new WeakMap<Request, Execucao>();
+  const execucaoDo = (c: Context): Execucao => {
+    let exec = execucoes.get(c.req.raw);
+    if (!exec) execucoes.set(c.req.raw, (exec = fonte.abrir()));
+    return exec;
+  };
+  /** Uma leitura (ou gravação) pelos repositórios, nos dados deste pedido; `chaves`: as que a tarefa usa (lidas antes). */
+  const comRepos = async <T>(c: Context, chaves: readonly string[], tarefa: (repos: Repositorios) => Promise<T>) => {
+    const exec = execucaoDo(c);
+    await exec.precarregar([...CHAVES_DE_QUEM_PEDE, ...chaves]);
+    return exec.executar((repos) => tarefa(repos));
   };
 
   /**
    * Quem pede, pelas sessões válidas. A conta da equipe precisa continuar ativa e com o mesmo perfil; a do cliente,
    * existir. Um cookie que não vale mais (vencido, encerrado, conta desativada) é apagado e marca `perdida`.
+   * `previstas`: as chaves que o pedido vai usar depois (lidas junto, numa ida só ao banco).
    */
   async function quemPede(
     c: Context,
+    previstas: Iterable<string> = [],
   ): Promise<QuemPede & { perdida: boolean; nomeDoAdm?: string; lidas: Partial<Record<TipoDeSessao, SessaoConferida>> }> {
     let perdida = false;
     const lidas: Partial<Record<TipoDeSessao, SessaoConferida>> = {};
@@ -91,14 +119,27 @@ export function criarApp(armazenamento: ArmazenamentoDoServidor, opcoes: OpcoesD
       if (s && s !== 'perdida') lidas[tipo] = s;
       return s === 'perdida' ? undefined : s;
     };
-    const [doAdm, daEquipe, doCliente] = [await ler('adm'), await ler('equipe'), await ler('cliente')];
-    const membro = daEquipe?.contaId ? await repos.usuarios.obter(daEquipe.contaId) : undefined;
+    const [doAdm, daEquipe, doCliente] = await Promise.all([
+      ler('adm'),
+      ler('equipe'),
+      ler('cliente'),
+      execucaoDo(c).precarregar([
+        ...CHAVES_DE_QUEM_PEDE,
+        // o cadastro de quem tem cookie (da equipe, do cliente) é conferido a cada pedido
+        ...(getCookie(c, COOKIE_DA_SESSAO.equipe) !== undefined ? CHAVES_DA_EQUIPE : []),
+        ...(getCookie(c, COOKIE_DA_SESSAO.cliente) !== undefined ? CHAVES_DO_CLIENTE : []),
+        ...previstas,
+      ]),
+    ]);
+    const { membro, cliente } = await comRepos(c, [], async (repos) => ({
+      membro: daEquipe?.contaId ? await repos.usuarios.obter(daEquipe.contaId) : undefined,
+      cliente: doCliente?.contaId ? await repos.contas.obter(doCliente.contaId) : undefined,
+    }));
     const membroValido = membro?.ativo && membro.perfil === daEquipe?.papel ? membro : undefined;
     if (daEquipe && !membroValido) {
       perdida = true;
       await sessoes.fechar(c, 'equipe');
     }
-    const cliente = doCliente?.contaId ? await repos.contas.obter(doCliente.contaId) : undefined;
     if (doCliente && !cliente) {
       perdida = true;
       await sessoes.fechar(c, 'cliente');
@@ -117,6 +158,7 @@ export function criarApp(armazenamento: ArmazenamentoDoServidor, opcoes: OpcoesD
   }
 
   function responderErro(c: Context, erro: unknown) {
+    if (erro instanceof ErroDeConcorrencia) return c.json({ erro: erro.message, acesso: true }, 409);
     if (erro instanceof ErroForaDeVenda) return c.json({ erro: erro.message, foraDeVenda: true }, 409);
     if (erro instanceof ErroDeAcesso) return c.json({ erro: erro.message, acesso: true }, 400);
     console.error(erro);
@@ -156,7 +198,7 @@ export function criarApp(armazenamento: ArmazenamentoDoServidor, opcoes: OpcoesD
     const contaId = typeof d?.app_metadata?.conta_id === 'string' ? d.app_metadata.conta_id : '';
     // a conta da equipe desativada não entra (a mesma mensagem de antes)
     if (tipo === 'equipe' && (papel === 'entregador' || papel === 'cozinha')) {
-      const membro = await repos.usuarios.obter(contaId);
+      const membro = await comRepos(c, CHAVES_DA_EQUIPE, (repos) => repos.usuarios.obter(contaId));
       if (!membro || membro.perfil !== papel) {
         await sessoes.descartar(sessao);
         throw new ErroSemCadastro(MENSAGEM_LOGIN_OU_SENHA);
@@ -166,7 +208,7 @@ export function criarApp(armazenamento: ArmazenamentoDoServidor, opcoes: OpcoesD
         throw new ErroDeAcesso(MENSAGEM_CONTA_DESATIVADA);
       }
     }
-    if (tipo === 'cliente' && papel === 'cliente' && !(await repos.contas.obter(contaId))) {
+    if (tipo === 'cliente' && papel === 'cliente' && !(await comRepos(c, CHAVES_DO_CLIENTE, (repos) => repos.contas.obter(contaId)))) {
       await sessoes.descartar(sessao);
       throw new ErroSemCadastro(mensagemDeCredenciais);
     }
@@ -194,9 +236,9 @@ export function criarApp(armazenamento: ArmazenamentoDoServidor, opcoes: OpcoesD
   }
 
   /** O que a tela recebe depois de entrar: o papel, para onde ir e a conta (sem o resumo da senha). */
-  async function respostaDeEntrada(aberta: SessaoConferida, voltar: unknown) {
-    const equipe = aberta.papel === 'entregador' || aberta.papel === 'cozinha' ? await repos.usuarios.obter(aberta.contaId ?? '') : undefined;
-    const cliente = aberta.papel === 'cliente' ? await repos.contas.obter(aberta.contaId ?? '') : undefined;
+  async function respostaDeEntrada(c: Context, aberta: SessaoConferida, voltar: unknown) {
+    const equipe = aberta.papel === 'entregador' || aberta.papel === 'cozinha' ? await comRepos(c, CHAVES_DA_EQUIPE, (repos) => repos.usuarios.obter(aberta.contaId ?? '')) : undefined;
+    const cliente = aberta.papel === 'cliente' ? await comRepos(c, CHAVES_DO_CLIENTE, (repos) => repos.contas.obter(aberta.contaId ?? '')) : undefined;
     return {
       papel: aberta.papel,
       destino: destinoDepoisDeEntrar(aberta.papel, voltar),
@@ -208,7 +250,7 @@ export function criarApp(armazenamento: ArmazenamentoDoServidor, opcoes: OpcoesD
   const app = new Hono();
 
   // público: não diz nada além de "algo mudou"
-  app.get('/api/versao', (c) => c.json({ versao: armazenamento.versao() }));
+  app.get('/api/versao', async (c) => c.json({ versao: await fonte.versao() }));
 
   /**
    * As sessões abertas neste navegador (as telas perguntam ao abrir) e, de cada uma, se a conta Google já está
@@ -216,7 +258,7 @@ export function criarApp(armazenamento: ArmazenamentoDoServidor, opcoes: OpcoesD
    */
   app.get('/api/sessao', async (c) => {
     const quem = await quemPede(c);
-    const google = Object.fromEntries(TIPOS_DE_SESSAO.map((t) => [t, googleConectado(quem.lidas[t], conectados)]));
+    const google = Object.fromEntries(TIPOS_DE_SESSAO.map((t) => [t, googleConectado(quem.lidas[t])]));
     return c.json({
       adm: quem.adm,
       ...(quem.nomeDoAdm && { nomeDoAdm: quem.nomeDoAdm }),
@@ -238,14 +280,14 @@ export function criarApp(armazenamento: ArmazenamentoDoServidor, opcoes: OpcoesD
     try {
       if (!pareceEmail(email) || !senha) throw new ErroDeAutenticacao('credenciais', 'e-mail ou senha vazios');
       const aberta = await abrirPeloPapel(c, await autenticacao.entrar(normalizarEmail(email), senha));
-      return c.json(await respostaDeEntrada(aberta, corpo.voltar));
+      return c.json(await respostaDeEntrada(c, aberta, corpo.voltar));
     } catch (erro) {
       if (erro instanceof ErroSemCadastro) return c.json({ erro: MENSAGEM_SEM_CONTA, acesso: true, semConta: true }, 400);
       return responderErroDeEntrada(c, erro, MENSAGEM_ENTRAR_INCORRETO);
     }
   });
 
-  rotasDoGoogle(app, { autenticacao, repos, armazenamento, sessoes, agora, umPorVez, abrirPeloPapel, conectados });
+  rotasDoGoogle(app, { autenticacao, execucaoDo, sessoes, agora, abrirPeloPapel, segredoDosCookies: opcoes.segredoDosCookies });
 
   /** O administrador: o usuário do Supabase com o papel `adm`. */
   app.post('/api/sessao/adm', async (c) => {
@@ -262,7 +304,7 @@ export function criarApp(armazenamento: ArmazenamentoDoServidor, opcoes: OpcoesD
     const corpo = await lerCorpo(c);
     try {
       const aberta = await entrarComo(c, 'equipe', texto(corpo.login), texto(corpo.senha), MENSAGEM_LOGIN_OU_SENHA);
-      return c.json({ equipe: await repos.usuarios.obter(aberta.contaId ?? '') });
+      return c.json({ equipe: await comRepos(c, CHAVES_DA_EQUIPE, (repos) => repos.usuarios.obter(aberta.contaId ?? '')) });
     } catch (erro) {
       return responderErroDeEntrada(c, erro, MENSAGEM_LOGIN_OU_SENHA);
     }
@@ -272,7 +314,7 @@ export function criarApp(armazenamento: ArmazenamentoDoServidor, opcoes: OpcoesD
     const corpo = await lerCorpo(c);
     try {
       const aberta = await entrarComo(c, 'cliente', texto(corpo.email), texto(corpo.senha), MENSAGEM_CLIENTE_INCORRETO);
-      return c.json({ cliente: contaSemSenha((await repos.contas.obter(aberta.contaId ?? ''))!) });
+      return c.json({ cliente: contaSemSenha((await comRepos(c, CHAVES_DO_CLIENTE, (repos) => repos.contas.obter(aberta.contaId ?? '')))!) });
     } catch (erro) {
       return responderErroDeEntrada(c, erro, MENSAGEM_CLIENTE_INCORRETO);
     }
@@ -293,11 +335,11 @@ export function criarApp(armazenamento: ArmazenamentoDoServidor, opcoes: OpcoesD
     try {
       const usuario = await autenticacao.admin.criar({ email: dados.email, senha: dados.senha, appMetadata: { papel: 'cliente' } });
       usuarioId = usuario.id;
-      const conta = await umPorVez(() => repos.contas.criar({ ...dados, senha: globalThis.crypto.randomUUID() }));
+      const conta = await comRepos(c, CHAVES_DO_CLIENTE, (repos) => repos.contas.criar({ ...dados, senha: globalThis.crypto.randomUUID() }));
       await autenticacao.admin.atualizar(usuario.id, { appMetadata: { papel: 'cliente', conta_id: conta.id } });
       usuarioId = undefined; // ligado: daqui em diante o usuário fica
       const aberta = await entrarComo(c, 'cliente', dados.email, dados.senha, MENSAGEM_CLIENTE_INCORRETO);
-      return c.json({ cliente: contaSemSenha((await repos.contas.obter(aberta.contaId ?? ''))!) });
+      return c.json({ cliente: contaSemSenha((await comRepos(c, CHAVES_DO_CLIENTE, (repos) => repos.contas.obter(aberta.contaId ?? '')))!) });
     } catch (erro) {
       // o usuário criado agora sem cadastro ligado não fica para trás
       if (usuarioId) await autenticacao.admin.apagar(usuarioId).catch((e: unknown) => console.error('Não foi possível apagar o usuário sem cadastro.', e));
@@ -315,7 +357,7 @@ export function criarApp(armazenamento: ArmazenamentoDoServidor, opcoes: OpcoesD
     const email = normalizarEmail(texto((await lerCorpo(c)).email));
     if (!pareceEmail(email)) return c.json({ erro: 'E-mail Inválido.', acesso: true }, 400);
     try {
-      await autenticacao.enviarLinkDeSenha(email, `${new URL(c.req.url).origin}/criar-senha`);
+      await autenticacao.enviarLinkDeSenha(email, `${origemDoPedido(c)}/criar-senha`);
     } catch (erro) {
       if (erro instanceof ErroDeAutenticacao && erro.motivo === 'limite') return c.json({ erro: MENSAGEM_MUITAS_TENTATIVAS, acesso: true }, 429);
       if (erro instanceof ErroDeAutenticacao && erro.motivo === 'indisponivel') return c.json({ erro: MENSAGEM_ACESSO_INDISPONIVEL }, 503);
@@ -383,16 +425,16 @@ export function criarApp(armazenamento: ArmazenamentoDoServidor, opcoes: OpcoesD
    * Depois de o administrador salvar uma conta da equipe: o usuário do Supabase fica igual (e-mail, perfil, ativa ou
    * bloqueada) e, com senha nova ou conta desativada, as sessões abertas dessa pessoa acabam na hora.
    */
-  async function sincronizarAcesso(grupo: string, metodo: string, args: unknown[], resultado: unknown) {
+  async function sincronizarAcesso(c: Context, grupo: string, metodo: string, args: unknown[], resultado: unknown) {
     if (metodo !== 'salvar' || (grupo !== 'usuarios' && grupo !== 'entregadores')) return;
     const dados = args[0] as { senha?: unknown } | undefined;
     const contaId = grupo === 'usuarios' ? (resultado as ContaDaEquipe | undefined)?.id : (resultado as { contaId?: unknown } | undefined)?.contaId;
     if (typeof contaId !== 'string') return;
-    const membro = await repos.usuarios.obter(contaId);
+    const membro = await comRepos(c, CHAVES_DA_EQUIPE, (repos) => repos.usuarios.obter(contaId));
     if (!membro) return;
     const senha = typeof dados?.senha === 'string' && dados.senha ? dados.senha : undefined;
     const { usuario, validoDesde } = await garantirUsuario(autenticacao, contaDoMembro(membro), { senha, agora });
-    if (senha || !membro.ativo) sessoes.encerrarDoUsuario(usuario.id, validoDesde);
+    if (senha || !membro.ativo) await sessoes.encerrarDoUsuario(usuario.id, validoDesde);
   }
 
   /**
@@ -400,7 +442,7 @@ export function criarApp(armazenamento: ArmazenamentoDoServidor, opcoes: OpcoesD
    * (outra pessoa da equipe, uma cliente, o administrador). Assim nunca fica um cadastro gravado com um acesso que o
    * Supabase recusou (rodada 5). Devolve a recusa, ou `undefined` quando pode seguir.
    */
-  async function emailRecusado(grupo: string, metodo: string, args: unknown[]): Promise<string | undefined> {
+  async function emailRecusado(c: Context, grupo: string, metodo: string, args: unknown[]): Promise<string | undefined> {
     if (metodo !== 'salvar' || (grupo !== 'usuarios' && grupo !== 'entregadores')) return undefined;
     const dados = (args[0] ?? {}) as { id?: unknown; login?: unknown; perfil?: unknown };
     const login = texto(dados.login).trim();
@@ -411,7 +453,7 @@ export function criarApp(armazenamento: ArmazenamentoDoServidor, opcoes: OpcoesD
       contaId = typeof dados.id === 'string' ? dados.id : undefined;
       papel = dados.perfil === 'cozinha' ? 'cozinha' : 'entregador';
     } else if (typeof dados.id === 'string') {
-      contaId = (await repos.entregadores.listar()).find((e) => e.id === dados.id)?.contaId;
+      contaId = (await comRepos(c, CHAVES_DA_EQUIPE, (repos) => repos.entregadores.listar())).find((e) => e.id === dados.id)?.contaId;
     }
     try {
       return recusaDoEmail(await autenticacao.admin.listar(), { email: login, papel, contaId });
@@ -423,27 +465,32 @@ export function criarApp(armazenamento: ArmazenamentoDoServidor, opcoes: OpcoesD
   app.post('/api/repositorio', async (c) => {
     const corpo = (await c.req.json().catch(() => null)) as { grupo?: unknown; metodo?: unknown; args?: unknown } | null;
     const { grupo, metodo, args = [] } = corpo ?? {};
-    const alvo = typeof grupo === 'string' && Object.hasOwn(repositorios, grupo) ? repositorios[grupo] : undefined;
+    const alvo = typeof grupo === 'string' && Object.hasOwn(FORMA_DOS_REPOSITORIOS, grupo) ? FORMA_DOS_REPOSITORIOS[grupo] : undefined;
     const funcao = alvo && typeof metodo === 'string' && Object.hasOwn(alvo, metodo) ? alvo[metodo] : undefined;
     if (typeof funcao !== 'function' || !Array.isArray(args)) return c.json({ erro: 'Pedido inválido ao sistema.' }, 400);
-    const quem = await quemPede(c);
+    const quem = await quemPede(c, chavesPrevistas(grupo as string, metodo as string, args));
     // o administrador chama o método como está; os outros, só pela regra da política (negado por padrão)
     const regra = quem.adm ? undefined : regraPara(grupo as string, metodo as string, quem);
     if (!quem.adm && !regra) return recusar(c, quem);
     if (quem.adm && loginSemEmail(grupo as string, metodo as string, args)) return c.json({ erro: MENSAGEM_LOGIN_SEM_EMAIL, acesso: true }, 400);
-    const recusado = quem.adm ? await emailRecusado(grupo as string, metodo as string, args) : undefined;
+    const recusado = quem.adm ? await emailRecusado(c, grupo as string, metodo as string, args) : undefined;
     if (recusado) return c.json({ erro: recusado, acesso: true }, 400);
     let resultado: unknown;
     try {
       // o responsável dos lançamentos do estoque é quem entrou (o nome da sessão), não o que a tela digitou
       const comNome = quem.adm ? comResponsavelDaSessao(grupo as string, metodo as string, args, quem.nomeDoAdm ?? '') : args;
-      resultado = await umPorVez(() => (regra ? regra(repos, args) : Promise.resolve(funcao(...comNome))));
+      execucaoDo(c).rotulo = `${grupo as string}.${metodo as string}`;
+      resultado = await comRepos(c, [], (repos) => {
+        if (regra) return regra(repos, args);
+        const doPedido = (repos as unknown as Record<string, Record<string, (...a: unknown[]) => unknown>>)[grupo as string][metodo as string];
+        return Promise.resolve(doPedido(...comNome));
+      });
     } catch (erro) {
       return responderErro(c, erro);
     }
     if (quem.adm) {
       try {
-        await sincronizarAcesso(grupo as string, metodo as string, args, resultado);
+        await sincronizarAcesso(c, grupo as string, metodo as string, args, resultado);
       } catch (erro) {
         console.error('Acesso da equipe não atualizado no Supabase.', erro instanceof Error ? erro.message : erro);
         const conhecida = erro instanceof ErroDeAutenticacao && (erro.motivo === 'ja-existe' || erro.message === MENSAGEM_LOGIN_SEM_EMAIL);
@@ -464,9 +511,18 @@ export function criarApp(armazenamento: ArmazenamentoDoServidor, opcoes: OpcoesD
     const corpo = (await c.req.json().catch(() => null)) as { dados?: unknown } | null;
     const dados = corpo?.dados;
     if (!dados || typeof dados !== 'object' || Array.isArray(dados)) return c.json({ erro: 'Pedido inválido ao sistema.' }, 400);
-    const importadas = await umPorVez(async () => importarSemSobrescrever(armazenamento, dados as Record<string, unknown>));
+    const exec = execucaoDo(c);
+    await exec.precarregar(Object.keys(dados));
+    const importadas = await exec.executar(async (_repos, armazenamento) => importarSemSobrescrever(armazenamento, dados as Record<string, unknown>));
     return c.json({ importadas });
   });
+
+  /** O valor guardado de uma chave (um arquivo), nos dados deste pedido. */
+  async function lerChave(c: Context, chave: string): Promise<string | null> {
+    const exec = execucaoDo(c);
+    await exec.precarregar([...CHAVES_DE_QUEM_PEDE, chave]);
+    return exec.executar(async (_repos, armazenamento) => armazenamento.getItem(chave));
+  }
 
   /**
    * O arquivo de uma foto ou vídeo de produto, com o tipo certo. Aceita pedidos de trecho (`Range`), que o navegador
@@ -474,15 +530,23 @@ export function criarApp(armazenamento: ArmazenamentoDoServidor, opcoes: OpcoesD
    */
   // O vídeo é pedido em vários trechos seguidos: o último arquivo lido fica à mão enquanto nada for gravado.
   let ultima: { id: string; versao: number; tipo: string; bytes: Buffer } | undefined;
-  app.get('/api/midia/:id', (c) => {
+  app.get('/api/midia/:id', async (c) => {
     const id = c.req.param('id');
-    if (ultima?.id !== id || ultima.versao !== armazenamento.versao()) {
+    // na fonte sem estado (Vercel), o navegador vai buscar direto no Storage, por um endereço assinado e curto
+    if (fonte.enderecoDoArquivo) {
+      const endereco = await fonte.enderecoDoArquivo(PREFIXO_DAS_MIDIAS + id);
+      if (!endereco) return c.json({ erro: 'Arquivo não encontrado' }, 404);
+      c.header('Cache-Control', 'private, max-age=600');
+      return c.redirect(endereco, 302);
+    }
+    const versao = await fonte.versao();
+    if (ultima?.id !== id || ultima.versao !== versao) {
       ultima = undefined;
-      const texto = armazenamento.getItem(PREFIXO_DAS_MIDIAS + id);
+      const texto = await lerChave(c, PREFIXO_DAS_MIDIAS + id);
       const conteudo = texto === null ? '' : (JSON.parse(texto) as string);
       const achado = /^data:([^;,]+);base64,/.exec(conteudo.slice(0, 200));
       if (!achado) return c.json({ erro: 'Arquivo não encontrado' }, 404);
-      ultima = { id, versao: armazenamento.versao(), tipo: achado[1], bytes: Buffer.from(conteudo.slice(achado[0].length), 'base64') };
+      ultima = { id, versao, tipo: achado[1], bytes: Buffer.from(conteudo.slice(achado[0].length), 'base64') };
     }
     const { tipo, bytes } = ultima;
     const cabecalhos = { 'Content-Type': tipo, 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, max-age=31536000, immutable' };
@@ -503,8 +567,8 @@ export function criarApp(armazenamento: ArmazenamentoDoServidor, opcoes: OpcoesD
    * O logo do buffet (Configurações › Identidade Visual). As telas pedem com `?v=versão`, que muda a cada logo novo: o
    * navegador pode guardar por muito tempo. Só imagem JPG, PNG ou WebP sai daqui (o mesmo que a gravação aceita).
    */
-  app.get('/api/logo-do-buffet', (c) => {
-    const texto = armazenamento.getItem(CHAVE_DO_LOGO_DO_BUFFET);
+  app.get('/api/logo-do-buffet', async (c) => {
+    const texto = await lerChave(c, CHAVE_DO_LOGO_DO_BUFFET);
     const conteudo = texto === null ? '' : (JSON.parse(texto) as string);
     const achado = /^data:(image\/(?:jpeg|png|webp));base64,/.exec(conteudo.slice(0, 200));
     if (!achado) return c.json({ erro: 'Arquivo não encontrado' }, 404);

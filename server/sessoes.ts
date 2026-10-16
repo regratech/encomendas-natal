@@ -69,28 +69,131 @@ function decodificar(valor: string | undefined): SessaoDoSupabase | undefined {
   return undefined;
 }
 
+/**
+ * O pedido chegou por https? Atrás de um proxy (a Vercel), o endereço que o servidor vê pode vir como http: vale também o
+ * `x-forwarded-proto`. Com https, os cookies vão com `Secure`.
+ */
+export const pedidoEmHttps = (c: Context) =>
+  new URL(c.req.url).protocol === 'https:' || c.req.header('x-forwarded-proto')?.split(',')[0].trim() === 'https';
+
+/** A origem deste site (para os links do e-mail e o retorno do Google), com https quando o pedido chegou por https. */
+export function origemDoPedido(c: Context): string {
+  const url = new URL(c.req.url);
+  if (pedidoEmHttps(c)) url.protocol = 'https:';
+  return url.origin;
+}
+
 /** Por quanto tempo uma sessão encerrada fica na lista: mais que a validade do token de acesso (1 hora). */
 const GUARDAR_ENCERRADA = 2 * 60 * 60 * 1000;
+/** Por quanto tempo vale a marca "acabou de conectar o Google" (até o token renovado trazer a marca do Supabase). */
+export const GUARDAR_GOOGLE_CONECTADO = 2 * 60 * 60 * 1000;
 
-export function criarSessoes(autenticacao: ServicoDeAutenticacao, opcoes: { agora?: () => number } = {}) {
-  const agora = opcoes.agora ?? Date.now;
+/** O que o registro sabe das sessões e dos usuários que um pedido mostrou. */
+export interface ConferenciaDasSessoes {
+  encerradas: Set<string>;
+  /** Usuário → desde quando as sessões valem (segundos). */
+  validoDesde: Map<string, number>;
+  /** Usuários que acabaram de conectar a conta Google. */
+  google: Set<string>;
+}
+
+/**
+ * Onde ficam as sessões encerradas e as marcas de cada usuário. Na memória (`criarRegistroNaMemoria`: um processo só,
+ * os testes) ou no banco (`criarRegistroSupabase`: a API sem estado, várias instâncias).
+ */
+export interface RegistroDeSessoes {
+  /** `sessoes[i]` é do usuário `usuarios[i]`. */
+  conferir(sessoes: string[], usuarios: string[]): Promise<ConferenciaDasSessoes>;
+  /** A sessão deixa de valer até `ate` (ms). */
+  encerrar(sessaoId: string, ate: number): Promise<void>;
+  /** As sessões do usuário que começaram antes de `desde` (segundos) deixam de valer. */
+  encerrarDoUsuario(usuarioId: string, desde: number): Promise<void>;
+  /** O usuário acabou de conectar a conta Google (vale até `ate`, ms). */
+  marcarGoogle(usuarioId: string, ate: number): Promise<void>;
+}
+
+/** O registro na memória deste processo (como sempre foi): também encerra as sessões que este processo já viu. */
+export function criarRegistroNaMemoria(agora: () => number = Date.now): RegistroDeSessoes {
   /** Sessões encerradas (sair, senha redefinida, conta desativada) → até quando ficam na lista (ms). */
   const encerradas = new Map<string, number>();
   /** Usuário → sessões vistas (para encerrar todas de uma vez) e desde quando as sessões valem (segundos). */
   const vistas = new Map<string, Set<string>>();
   const validoDesde = new Map<string, number>();
+  const google = new Map<string, number>();
+  return {
+    async conferir(sessoes, usuarios) {
+      const t = agora();
+      for (const [id, ate] of encerradas) if (ate <= t) encerradas.delete(id);
+      sessoes.forEach((id, i) => {
+        const usuario = usuarios[i];
+        if (!usuario || !id || encerradas.has(id)) return;
+        const doUsuario = vistas.get(usuario) ?? new Set<string>();
+        doUsuario.add(id);
+        vistas.set(usuario, doUsuario);
+      });
+      return {
+        encerradas: new Set(sessoes.filter((id) => encerradas.has(id))),
+        validoDesde: new Map(usuarios.filter((u) => validoDesde.has(u)).map((u) => [u, validoDesde.get(u)!])),
+        google: new Set(usuarios.filter((u) => (google.get(u) ?? 0) > t)),
+      };
+    },
+    async encerrar(sessaoId, ate) {
+      encerradas.set(sessaoId, Math.max(encerradas.get(sessaoId) ?? 0, ate));
+    },
+    async encerrarDoUsuario(usuarioId, desde) {
+      validoDesde.set(usuarioId, desde);
+      for (const id of vistas.get(usuarioId) ?? []) encerradas.set(id, agora() + GUARDAR_ENCERRADA);
+    },
+    async marcarGoogle(usuarioId, ate) {
+      google.set(usuarioId, ate);
+    },
+  };
+}
 
-  function limpar() {
-    const t = agora();
-    for (const [id, ate] of encerradas) if (ate <= t) encerradas.delete(id);
-  }
+type ChamadaRpc = (funcao: string, args?: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { message?: string } | null }>;
+
+/** O registro no banco (tabelas `sessoes_encerradas` e `marcas_dos_usuarios`, migração da API sem estado). */
+export function criarRegistroSupabase(cliente: { rpc: ChamadaRpc }): RegistroDeSessoes {
+  const chamar = async (funcao: string, args: Record<string, unknown>) => {
+    const { data, error } = await cliente.rpc(funcao, args);
+    if (error) throw new Error(`${funcao}: ${error.message ?? 'erro desconhecido'}`);
+    return data;
+  };
+  return {
+    async conferir(sessoes, usuarios) {
+      const r = ((await chamar('conferir_sessoes', { p_sessoes: sessoes.filter(Boolean), p_usuarios: usuarios })) ?? {}) as {
+        encerradas?: string[];
+        marcas?: Record<string, { validoDesde?: number | null; google?: boolean }>;
+      };
+      const marcas = Object.entries(r.marcas ?? {});
+      return {
+        encerradas: new Set(r.encerradas ?? []),
+        validoDesde: new Map(marcas.filter(([, m]) => typeof m.validoDesde === 'number').map(([u, m]) => [u, Number(m.validoDesde)])),
+        google: new Set(marcas.filter(([, m]) => m.google).map(([u]) => u)),
+      };
+    },
+    async encerrar(sessaoId, ate) {
+      await chamar('encerrar_sessao', { p_sessao: sessaoId, p_ate: new Date(ate).toISOString() });
+    },
+    async encerrarDoUsuario(usuarioId, desde) {
+      await chamar('marcar_usuario', { p_usuario: usuarioId, p_valido_desde: desde, p_google_ate: null });
+    },
+    async marcarGoogle(usuarioId, ate) {
+      await chamar('marcar_usuario', { p_usuario: usuarioId, p_valido_desde: null, p_google_ate: new Date(ate).toISOString() });
+    },
+  };
+}
+
+export function criarSessoes(autenticacao: ServicoDeAutenticacao, opcoes: { agora?: () => number; registro?: RegistroDeSessoes } = {}) {
+  const agora = opcoes.agora ?? Date.now;
+  const registro = opcoes.registro ?? criarRegistroNaMemoria(agora);
 
   function gravarCookie(c: Context, tipo: TipoDeSessao, sessao: SessaoDoSupabase, restante: number) {
     setCookie(c, COOKIE_DA_SESSAO[tipo], codificar(sessao), {
       httpOnly: true,
       sameSite: 'Strict',
       path: '/api',
-      secure: new URL(c.req.url).protocol === 'https:',
+      secure: pedidoEmHttps(c),
       maxAge: Math.max(1, Math.ceil(restante / 1000)),
     });
   }
@@ -100,19 +203,21 @@ export function criarSessoes(autenticacao: ServicoDeAutenticacao, opcoes: { agor
   }
 
   /** A sessão vale para este tipo agora? (papel certo, dentro do tempo, não encerrada) */
-  function conferir(tipo: TipoDeSessao, d: Declaracoes): SessaoConferida | undefined {
+  async function conferir(tipo: TipoDeSessao, d: Declaracoes): Promise<SessaoConferida | undefined> {
     const id = identidadeDasDeclaracoes(d);
     if (!id.papel || !PAPEIS_DA_SESSAO[tipo].includes(id.papel)) return undefined;
     const entrou = entrouEm(d);
     if (agora() - entrou * 1000 > DURACAO_DA_SESSAO[tipo]) return undefined;
-    if (d.session_id && encerradas.has(d.session_id)) return undefined;
-    if (entrou < Math.max(id.validoDesde ?? 0, validoDesde.get(id.usuarioId) ?? 0)) return undefined;
-    if (d.session_id) {
-      const doUsuario = vistas.get(id.usuarioId) ?? new Set<string>();
-      doUsuario.add(d.session_id);
-      vistas.set(id.usuarioId, doUsuario);
-    }
-    return { declaracoes: d, usuarioId: id.usuarioId, papel: id.papel, ...(id.contaId && { contaId: id.contaId }), googleConectado: id.googleConectado };
+    const registrado = await registro.conferir([d.session_id ?? ''], [id.usuarioId]);
+    if (d.session_id && registrado.encerradas.has(d.session_id)) return undefined;
+    if (entrou < Math.max(id.validoDesde ?? 0, registrado.validoDesde.get(id.usuarioId) ?? 0)) return undefined;
+    return {
+      declaracoes: d,
+      usuarioId: id.usuarioId,
+      papel: id.papel,
+      ...(id.contaId && { contaId: id.contaId }),
+      googleConectado: id.googleConectado || registrado.google.has(id.usuarioId),
+    };
   }
 
   const restante = (tipo: TipoDeSessao, d: Declaracoes) => DURACAO_DA_SESSAO[tipo] - (agora() - entrouEm(d) * 1000);
@@ -123,7 +228,7 @@ export function criarSessoes(autenticacao: ServicoDeAutenticacao, opcoes: { agor
     apagarCookie(c, tipo);
     if (!sessao) return;
     const d = await autenticacao.verificar(sessao.tokenDeAcesso);
-    if (d?.session_id) encerradas.set(d.session_id, agora() + GUARDAR_ENCERRADA);
+    if (d?.session_id) await registro.encerrar(d.session_id, agora() + GUARDAR_ENCERRADA);
     await autenticacao.sair(sessao.tokenDeAcesso).catch(() => undefined);
   }
 
@@ -134,7 +239,7 @@ export function criarSessoes(autenticacao: ServicoDeAutenticacao, opcoes: { agor
      */
     async abrir(c: Context, tipo: TipoDeSessao, sessao: SessaoDoSupabase): Promise<SessaoConferida | undefined> {
       const d = await autenticacao.verificar(sessao.tokenDeAcesso);
-      const conferida = d ? conferir(tipo, d) : undefined;
+      const conferida = d ? await conferir(tipo, d) : undefined;
       if (!d || !conferida) {
         await autenticacao.sair(sessao.tokenDeAcesso).catch(() => undefined);
         return undefined;
@@ -156,17 +261,16 @@ export function criarSessoes(autenticacao: ServicoDeAutenticacao, opcoes: { agor
     async ler(c: Context, tipo: TipoDeSessao): Promise<SessaoConferida | 'perdida' | undefined> {
       const valor = getCookie(c, COOKIE_DA_SESSAO[tipo]);
       if (valor === undefined) return undefined;
-      limpar();
       const sessao = decodificar(valor);
       let d = sessao ? await autenticacao.verificar(sessao.tokenDeAcesso) : null;
-      let conferida = d ? conferir(tipo, d) : undefined;
+      let conferida = d ? await conferir(tipo, d) : undefined;
       let tokens = sessao;
       if (sessao && !d) {
         // o token de acesso venceu: renova (o Supabase recusa se a pessoa saiu ou foi bloqueada)
         try {
           const nova = await autenticacao.renovar(sessao.tokenDeRenovacao);
           d = await autenticacao.verificar(nova.tokenDeAcesso);
-          conferida = d ? conferir(tipo, d) : undefined;
+          conferida = d ? await conferir(tipo, d) : undefined;
           tokens = nova;
           if (d && conferida) gravarCookie(c, tipo, nova, restante(tipo, d));
         } catch {
@@ -182,10 +286,14 @@ export function criarSessoes(autenticacao: ServicoDeAutenticacao, opcoes: { agor
 
     fechar,
 
-    /** Encerra todas as sessões que este servidor viu do usuário (senha redefinida ou conta desativada). */
+    /** Encerra as sessões do usuário (senha redefinida ou conta desativada). */
     encerrarDoUsuario(usuarioId: string, desde = Math.floor(agora() / 1000)) {
-      validoDesde.set(usuarioId, desde);
-      for (const id of vistas.get(usuarioId) ?? []) encerradas.set(id, agora() + GUARDAR_ENCERRADA);
+      return registro.encerrarDoUsuario(usuarioId, desde);
+    },
+
+    /** O usuário acabou de conectar a conta Google (o token em uso só traz a marca depois de renovar). */
+    marcarGoogle(usuarioId: string) {
+      return registro.marcarGoogle(usuarioId, agora() + GUARDAR_GOOGLE_CONECTADO);
     },
   };
 }

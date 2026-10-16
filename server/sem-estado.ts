@@ -1,0 +1,50 @@
+/**
+ * A API sem estado (hospedagem na Vercel, 16/10/2026), montada a partir do ambiente: os dados lidos e gravados a cada
+ * pedido nas tabelas do Supabase (`fonte-de-dados.ts`, `banco-de-chaves.ts`), as sessões encerradas e as marcas no banco
+ * (`sessoes.ts`), o cache e o limite do frete no banco (`frete.ts`). Nada fica na memória entre um pedido e outro: pode
+ * haver várias instâncias ao mesmo tempo, e cada uma pode ser desligada a qualquer hora.
+ *
+ * É o que roda na Vercel (`server/vercel.ts`) e também no computador com `SUPABASE_TABELAS=1` (`npm run dev`,
+ * `npm start`): os dois podem rodar ao mesmo tempo sem atrapalhar um ao outro.
+ *
+ * Precisa da migração `20261016120000_api-sem-estado.sql` aplicada.
+ */
+import { createHmac } from 'node:crypto';
+import type { Hono } from 'hono';
+import { criarApp } from './app';
+import { configuracaoDoSupabase, criarClienteDoServidor } from './armazenamento-supabase';
+import { autenticacaoIndisponivel, type ServicoDeAutenticacao } from './autenticacao';
+import { configuracaoDaAutenticacao, criarAutenticacaoSupabase } from './autenticacao-supabase';
+import { criarBancoSupabase } from './banco-de-chaves';
+import { criarEnviadorDeEmail } from './enviador-de-email';
+import { criarFonteSemEstado } from './fonte-de-dados';
+import { medidorDoAmbiente } from './frete';
+import { criarRegistroSupabase } from './sessoes';
+
+/**
+ * O segredo dos cookies do Google: o mesmo em todas as instâncias, tirado da chave secreta do Supabase (que só o
+ * servidor conhece). Trocar a chave secreta só faz quem estava no meio do "Entrar com Google" começar de novo.
+ */
+export function segredoDosCookies(chaveSecreta: string): Uint8Array {
+  return createHmac('sha256', chaveSecreta).update('encomendas-natal:cookies-do-google').digest();
+}
+
+/** O app da API sem estado; sem as chaves do Supabase, `undefined` (quem chama avisa). */
+export function criarAppSemEstado(ambiente: NodeJS.ProcessEnv = process.env): Hono | undefined {
+  const supabase = configuracaoDoSupabase(ambiente);
+  if (!supabase) return undefined;
+  const cliente = criarClienteDoServidor(supabase.url, supabase.chaveSecreta);
+  const configuracao = configuracaoDaAutenticacao(ambiente);
+  let autenticacao: ServicoDeAutenticacao = autenticacaoIndisponivel;
+  if (configuracao) autenticacao = criarAutenticacaoSupabase(configuracao);
+  else console.error('Acesso desligado: faltam SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY e SUPABASE_SECRET_KEY. Ninguém consegue entrar.');
+  const fonte = criarFonteSemEstado(criarBancoSupabase(cliente), {
+    enviador: criarEnviadorDeEmail(),
+    medidorDeDistancia: medidorDoAmbiente(undefined, cliente),
+  });
+  return criarApp(fonte, {
+    autenticacao,
+    registroDeSessoes: criarRegistroSupabase(cliente),
+    segredoDosCookies: segredoDosCookies(supabase.chaveSecreta),
+  });
+}

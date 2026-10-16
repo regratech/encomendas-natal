@@ -1015,8 +1015,12 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
     },
     pedidos: {
       listar: async () => maisNovoPrimeiro(pedidos()),
-      daConta: async (contaId) => maisNovoPrimeiro(pedidos().filter((p) => p.contaId === contaId)),
-      obter: async (id) => pedidos().find((p) => p.id === id),
+      // o arquivo do comprovante só dos pedidos que voltam (na API sem estado, cada arquivo é uma leitura do Storage)
+      daConta: async (contaId) => maisNovoPrimeiro(pedidosSemArquivo().filter((p) => p.contaId === contaId).map(comArquivo)),
+      obter: async (id) => {
+        const pedido = pedidosSemArquivo().find((p) => p.id === id);
+        return pedido && comArquivo(pedido);
+      },
       criar: async (novo) => {
         // Uma sacola antiga pode trazer um produto que esgotou ou saiu do catálogo: o pedido não nasce com ele.
         const catalogo = produtos();

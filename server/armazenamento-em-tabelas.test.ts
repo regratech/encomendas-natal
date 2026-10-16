@@ -126,7 +126,7 @@ describe('listas em linhas', () => {
       .filter((n) => n.endsWith('.sql'))
       .sort()
       .map((n) => readFileSync(join(pasta, n), 'utf8'))
-      .filter((sql) => sql.includes('function public.gravar_chave'));
+      .filter((sql) => sql.includes('function public.gravar_chave('));
     const lista = /c_tabelas constant text\[\] := array\[([^\]]*)\]/.exec(comAFuncao[comAFuncao.length - 1])?.[1] ?? '';
     const permitidas = [...lista.matchAll(/'([a-z_]+)'/g)].map((m) => m[1]);
     for (const { tabela } of Object.values(COLECOES)) expect(permitidas, tabela).toContain(tabela);

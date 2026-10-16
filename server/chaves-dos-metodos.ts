@@ -1,0 +1,199 @@
+/**
+ * Hospedagem na Vercel (16/10/2026): as chaves que cada chamada da API lê ou grava, para a fonte sem estado ler todas
+ * de uma vez antes de rodar (uma ida só ao banco). Uma chave esquecida aqui não quebra nada (a chamada lê o que faltou e
+ * roda de novo, mais devagar, e o log avisa), mas o projeto de testes `sem-estado` roda todos os testes da API com a
+ * conferência estrita: uma chave de DADOS lida fora do previsto derruba o teste. Os ARQUIVOS (comprovantes, imagens das
+ * embalagens) dependem dos dados (o id de cada pedido ou embalagem) e são lidos depois, todos juntos.
+ *
+ * O mapa saiu de rodar os testes da API registrando as chaves de cada método (`testes/preparar-sem-estado.ts`, com
+ * `ENCOMENDAS_APRENDER_CHAVES`); um método novo nas regras entra aqui do mesmo jeito.
+ */
+import { CHAVE_DAS_NOTIFICACOES } from '@/dados/repositorios';
+import { PREFIXO_DAS_MIDIAS } from '@/dominio/produtos';
+
+const k = (...nomes: string[]) => nomes.map((n) => `encomendas:${n}`);
+
+/**
+ * Lidas ao abrir os repositórios: a marca das descrições da semente e, enquanto ela não existe, os produtos (poucos e
+ * pequenos; vão sempre, para não custar outra ida ao banco).
+ */
+export const CHAVES_DE_QUEM_PEDE: readonly string[] = k('descricoes-semeadas', 'produtos');
+/** Para conferir quem pede: a sessão da equipe (cadastro ativo) e a do cliente (conta existe). */
+export const CHAVES_DA_EQUIPE: readonly string[] = k('equipe', 'entregadores');
+export const CHAVES_DO_CLIENTE: readonly string[] = k('contas');
+
+const NOTIFICACOES = CHAVE_DAS_NOTIFICACOES;
+
+/** O cadastro com custos (insumos com preços antigos, receitas e preparos). */
+const CADASTRO = k('insumos', 'precos-ingredientes', 'receitas', 'preparos');
+/** A cozinha (tarefas, comandas): o cadastro, os pedidos e as tarefas. */
+const COZINHA = [...CADASTRO, ...k('pedidos', 'tarefas-de-producao', 'equipe-da-cozinha')];
+
+/** As chaves de cada método, por grupo dos repositórios. */
+const POR_GRUPO: Record<string, Record<string, readonly string[]>> = {
+  compras: {
+    adicionar: k('lista-de-compras', 'producao-faltas'),
+    adicionarFaltasDaReceita: [...CADASTRO, ...k('lista-de-compras')],
+    adicionarManual: k('lista-de-compras'),
+    apagarComprado: k('lista-de-compras', 'producao-faltas'),
+    comprar: k('lista-de-compras'),
+    definirQuantidade: k('lista-de-compras'),
+    definirTotal: k('lista-de-compras'),
+    desfazerCompra: k('lista-de-compras', 'producao-faltas'),
+    faltas: k('producao-faltas'),
+    limparComprados: k('lista-de-compras', 'producao-faltas'),
+    listar: k('lista-de-compras'),
+    registrarEntrada: [...CADASTRO, ...k('lista-de-compras', 'movimentacoes')],
+    remover: k('lista-de-compras', 'producao-faltas'),
+    removerOrigem: k('lista-de-compras', 'producao-faltas'),
+    verificarEstoque: [...CADASTRO, ...k('lista-de-compras')],
+  },
+  configuracao: {
+    obter: k('configuracao', 'agenda'),
+    salvar: k('configuracao'),
+  },
+  contas: {
+    criar: k('contas'),
+    entrar: k('contas'),
+    obter: k('contas'),
+    salvar: k('contas'),
+  },
+  contatoDoBuffet: {
+    obter: k('contato-do-buffet'),
+    salvar: k('contato-do-buffet'),
+  },
+  embalagens: {
+    listar: k('embalagens'),
+    salvar: k('embalagens'),
+  },
+  entregador: {
+    marcarComoEntregue: [...k('entregadores', 'equipe', 'pedidos', 'configuracao'), NOTIFICACOES],
+    painel: k('configuracao', 'conjuntos-de-cores', 'contato-do-buffet', 'entregadores', 'equipe', 'identidade-visual', 'pedidos'),
+  },
+  entregadores: {
+    listar: k('entregadores', 'equipe'),
+    salvar: k('entregadores', 'equipe'),
+  },
+  equipeDaCozinha: {
+    listar: k('equipe-da-cozinha'),
+    salvar: k('equipe-da-cozinha'),
+  },
+  estoque: {
+    conferir: [...CADASTRO, ...k('movimentacoes')],
+    lancar: [...CADASTRO, ...k('lista-de-compras', 'movimentacoes')],
+    movimentacoes: k('movimentacoes'),
+  },
+  fornecedores: {
+    garantir: k('fornecedores'),
+    listar: k('fornecedores'),
+  },
+  frete: {
+    calcular: k('frete', 'configuracao', 'agenda'),
+    obter: k('frete'),
+    salvar: k('frete'),
+  },
+  identidade: {
+    obter: k('identidade-visual', 'conjuntos-de-cores'),
+    removerConjunto: k('identidade-visual', 'conjuntos-de-cores'),
+    salvar: k('identidade-visual', 'conjuntos-de-cores'),
+    salvarConjunto: k('identidade-visual', 'conjuntos-de-cores'),
+  },
+  insumos: {
+    aplicarPrecosDeBase: [...CADASTRO, ...k('lista-de-compras', 'insumos-excluidos')],
+    definirAtivo: [...CADASTRO, ...k('lista-de-compras')],
+    excluir: [...CADASTRO, ...k('lista-de-compras', 'movimentacoes', 'tarefas-de-producao', 'insumos-excluidos')],
+    listar: CADASTRO,
+    registrarDaPlanilha: [...CADASTRO, ...k('lista-de-compras', 'insumos-excluidos')],
+    salvar: [...CADASTRO, ...k('lista-de-compras')],
+    usos: [...CADASTRO, ...k('lista-de-compras', 'movimentacoes', 'tarefas-de-producao')],
+  },
+  notificacoes: {
+    doPedido: [NOTIFICACOES],
+    servico: [],
+    listar: [NOTIFICACOES],
+  },
+  pedidos: {
+    apagar: k('pedidos'),
+    atribuirEntrega: k('entregadores', 'equipe', 'pedidos', 'veiculos'),
+    cancelar: [...k('pedidos', 'configuracao'), NOTIFICACOES],
+    criar: [...COZINHA, ...k('configuracao', 'agenda', 'embalagens', 'frete', 'movimentacoes', 'ultimo-numero')],
+    daConta: k('pedidos'),
+    excluir: k('pedidos'),
+    listar: k('pedidos'),
+    mudarEmLote: [...k('pedidos', 'configuracao'), NOTIFICACOES],
+    obter: k('pedidos'),
+    reabrir: [...k('pedidos', 'configuracao'), NOTIFICACOES],
+    restaurar: k('pedidos'),
+    salvar: [...k('pedidos', 'configuracao'), NOTIFICACOES],
+  },
+  planosDeEvento: {
+    excluir: k('planos-de-evento', 'lista-de-compras'),
+    gerarListaDeCompras: k('planos-de-evento', 'lista-de-compras'),
+    listar: k('planos-de-evento'),
+    salvar: k('planos-de-evento'),
+  },
+  precos: {
+    definir: CADASTRO,
+    obter: CADASTRO,
+  },
+  preparos: {
+    definirAtivo: COZINHA,
+    excluir: [...COZINHA, ...k('movimentacoes')],
+    listar: [...COZINHA, ...k('movimentacoes')],
+    produzir: [...COZINHA, ...k('movimentacoes', 'lista-de-compras')],
+    salvar: CADASTRO,
+  },
+  produtos: {
+    criar: k('produtos'),
+    listar: [...COZINHA, ...k('produtos', 'embalagens', 'movimentacoes')],
+    midia: [],
+    salvar: k('produtos'),
+  },
+  receitas: {
+    criar: CADASTRO,
+    listar: k('receitas'),
+    salvar: CADASTRO,
+  },
+  tarefas: {
+    cancelar: [...COZINHA, ...k('responsaveis-das-etapas', 'movimentacoes')],
+    comecarEtapa: [...COZINHA, ...k('responsaveis-das-etapas', 'movimentacoes')],
+    concluirEtapa: [...COZINHA, ...k('responsaveis-das-etapas', 'movimentacoes', 'configuracao'), NOTIFICACOES],
+    liberar: [...COZINHA, ...k('responsaveis-das-etapas')],
+    recolher: [...COZINHA, ...k('responsaveis-das-etapas')],
+    atribuir: k('tarefas-de-producao', 'equipe-da-cozinha'),
+    atribuirEtapa: [...COZINHA, ...k('responsaveis-das-etapas')],
+    comandas: [...COZINHA, ...k('responsaveis-das-etapas')],
+    concluir: [...COZINHA, ...k('configuracao', 'notificacoes', 'movimentacoes')],
+    concluirComanda: [...COZINHA, ...k('responsaveis-das-etapas', 'movimentacoes', 'configuracao'), NOTIFICACOES],
+    iniciar: [...COZINHA, ...k('movimentacoes')],
+    listar: COZINHA,
+    planejar: COZINHA,
+  },
+  usuarios: {
+    entrar: k('equipe'),
+    listar: k('equipe'),
+    obter: k('equipe'),
+    salvar: k('equipe'),
+  },
+  veiculos: {
+    listar: k('veiculos'),
+    remover: k('veiculos'),
+    salvar: k('veiculos'),
+  },
+};
+
+/** Os métodos que têm chaves previstas (o teste confere que todo método da API está aqui). */
+export const METODOS_PREVISTOS: readonly string[] = Object.entries(POR_GRUPO).flatMap(([g, metodos]) => Object.keys(metodos).map((m) => `${g}.${m}`));
+
+const texto = (v: unknown) => (typeof v === 'string' ? v : '');
+
+/** As chaves previstas para `grupo.metodo` com estes argumentos (os arquivos pedidos pelo id já vão junto). */
+export function chavesPrevistas(grupo: string, metodo: string, args: unknown[]): string[] {
+  const doGrupo = Object.hasOwn(POR_GRUPO, grupo) ? POR_GRUPO[grupo] : undefined;
+  const chaves = [...(doGrupo && Object.hasOwn(doGrupo, metodo) ? doGrupo[metodo] : [])];
+  const id = texto(args[0]);
+  // o arquivo do pedido e a mídia pedida já saem junto com os dados (em paralelo)
+  if (grupo === 'pedidos' && metodo === 'obter' && id) chaves.push(`encomendas:comprovante:${id}`);
+  if (grupo === 'produtos' && metodo === 'midia' && id) chaves.push(PREFIXO_DAS_MIDIAS + id);
+  return chaves;
+}

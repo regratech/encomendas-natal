@@ -12,6 +12,8 @@
  * `criarAppDeTeste` monta o app do servidor com ela e com o administrador de teste (`ACESSO_ADM_DE_TESTE`).
  */
 import { criarApp, type OpcoesDoApp } from '../server/app';
+import { criarBancoNaMemoria } from '../server/banco-de-chaves';
+import { criarFonteSemEstado } from '../server/fonte-de-dados';
 import type { ArmazenamentoDoServidor } from '../server/armazenamento';
 import {
   desafioDoVerificador,
@@ -310,5 +312,22 @@ export function criarAppDeTeste(armazenamento: ArmazenamentoDoServidor, opcoes: 
   const falsa = opcoes.falsa ?? criarAutenticacaoFalsa({ agora: opcoes.agora });
   if (!falsa.usuarioPorEmail(ACESSO_ADM_DE_TESTE.email))
     void falsa.servico.admin.criar({ email: ACESSO_ADM_DE_TESTE.email, senha: ACESSO_ADM_DE_TESTE.senha, appMetadata: { papel: 'adm' } });
-  return criarApp(armazenamento, { ...opcoes, autenticacao: falsa.servico });
+  return criarApp(dadosDoTeste(armazenamento, opcoes), { ...opcoes, autenticacao: falsa.servico });
+}
+
+/**
+ * Com `ENCOMENDAS_SEM_ESTADO=1` (o projeto de testes `sem-estado` do vitest), os mesmos testes rodam pela API sem estado
+ * da Vercel: a fonte sem estado sobre um banco de mentira que grava no mesmo armazenamento (os testes continuam olhando
+ * para ele). Estrita: uma chave lida fora do previsto (`chaves-dos-metodos.ts`) derruba o teste.
+ */
+function dadosDoTeste(armazenamento: ArmazenamentoDoServidor, opcoes: OpcoesDoApp) {
+  if (process.env.ENCOMENDAS_SEM_ESTADO !== '1') return armazenamento;
+  const fonte = criarFonteSemEstado(criarBancoNaMemoria(armazenamento), {
+    medidorDeDistancia: opcoes.medidorDeDistancia,
+    esperar: async () => undefined,
+    avisar: () => undefined,
+    estrito: process.env.ENCOMENDAS_CHAVES_ESTRITAS !== '0',
+  });
+  ((globalThis as Record<string, unknown>).__fontesDeTeste as unknown[] | undefined)?.push(fonte);
+  return fonte;
 }
