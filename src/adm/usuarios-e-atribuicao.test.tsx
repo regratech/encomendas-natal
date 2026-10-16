@@ -55,7 +55,7 @@ describe('ADM: Configurações › Acessos da Equipe', () => {
     expect(menu().queryByRole('link', { name: /Usuários/ })).toBeNull();
     await u.click(menu().getByRole('link', { name: 'Configurações' }));
     // os acessos ficam na aba deles
-    await u.click(await screen.findByRole('tab', { name: 'Acessos da Equipe' }));
+    await u.click(await screen.findByRole('tab', { name: 'Acessos da equipe' }));
     const secao = within(await screen.findByRole('region', { name: 'Acessos da Equipe' }));
     expect(secao.getByRole('heading', { name: 'Acessos da Equipe', level: 2 })).toBeInTheDocument();
     // sem a frase de explicação (pedido da dona de 16/10/2026)

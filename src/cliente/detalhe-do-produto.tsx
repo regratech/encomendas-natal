@@ -4,7 +4,7 @@ import { CampoQuantidade } from '@/componentes/ui/campo-quantidade';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/componentes/ui/dialog';
 import { arredondar, formatarReais } from '@/dominio/dinheiro';
 import { valorUnitario } from '@/dominio/precificacao';
-import { estaAVenda, videosDoProduto, type Embalagem, type Produto } from '@/dominio/produtos';
+import { estaAVenda, unidadeDeVendaDe, videosDoProduto, type Embalagem, type Produto } from '@/dominio/produtos';
 import { cn } from '@/lib/utils';
 import { CarrosselDoProduto } from './carrossel-do-produto';
 import { useSacola } from './sacola';
@@ -14,7 +14,7 @@ function EspacoSemFoto({ nome }: { nome: string }) {
   return (
     <div
       role="img"
-      aria-label={`Sem Foto de ${nome}`}
+      aria-label={`Sem foto de ${nome}`}
       data-foto-do-produto="sem-foto"
       className="grid aspect-[4/3] w-full place-items-center rounded-t-xl bg-gradient-to-br from-muted to-accent/40 text-fraca/60"
     >
@@ -23,8 +23,27 @@ function EspacoSemFoto({ nome }: { nome: string }) {
   );
 }
 
-/** "Serve 1 Pessoa" / "Serve 8 Pessoas". */
-export const textoDeServe = (pessoas: number) => `Serve ${pessoas} ${pessoas === 1 ? 'Pessoa' : 'Pessoas'}`;
+/** "1 pessoa" / "8 pessoas". */
+export const textoDePessoas = (pessoas: number) => `${pessoas} ${pessoas === 1 ? 'pessoa' : 'pessoas'}`;
+
+/**
+ * O essencial para comprar, numa linha (o que a lista da loja mostra embaixo do preço): o peso ou a quantidade e
+ * "serve N pessoas", só o que estiver preenchido ("1,5 kg · serve 8 pessoas"; sozinho, "Serve 8 pessoas").
+ */
+export function resumoDoProduto(p: Pick<Produto, 'pesoOuQuantidade' | 'servePessoas'>): string {
+  const texto = [p.pesoOuQuantidade?.trim(), p.servePessoas ? `serve ${textoDePessoas(p.servePessoas)}` : ''].filter(Boolean).join(' · ');
+  return texto.charAt(0).toLocaleUpperCase('pt-BR') + texto.slice(1);
+}
+
+/** O preço de uma unidade de venda, como a loja mostra: "R$ 80,00 / bandeja" (sem unidade no cadastro, "/ unidade"). */
+export function PrecoDoProduto({ produto, embalagem, grande }: { produto: Produto; embalagem?: Embalagem; grande?: boolean }) {
+  return (
+    <p className={cn('numeros', !grande && 'mt-1 text-[14px]')}>
+      <span className={cn('font-semibold text-primary-forte', grande && 'font-titulo text-[22px]')}>{formatarReais(arredondar(valorUnitario(produto, embalagem)))}</span>{' '}
+      <span className="text-[13px] text-muted-foreground">/ {unidadeDeVendaDe(produto)}</span>
+    </p>
+  );
+}
 
 /** Adicionar, que vira − n + quando está na sacola; produto esgotado mostra só o aviso (não dá para pôr na sacola). */
 export function ControleDaSacola({ produto, className }: { produto: Produto; className?: string }) {
@@ -47,15 +66,24 @@ export function ControleDaSacola({ produto, className }: { produto: Produto; cla
 }
 
 /**
- * Os detalhes de um produto na loja: o carrossel das fotos e dos vídeos (a foto de capa primeiro), o nome, o preço, o
- * peso ou a quantidade, "Serve X Pessoas" e a descrição inteira. A área da imagem fica sempre no alto: sem foto nem
- * vídeo, o mesmo espaço neutro da lista (16/10/2026). Sem descrição, a janela mostra só o que existe. Um vídeo só
- * carrega quando a parte dele aparece no carrossel e nunca toca sozinho.
+ * Os detalhes de um produto na loja: o carrossel das fotos e dos vídeos (a foto de capa primeiro), o nome, o preço por
+ * unidade de venda, a descrição inteira e o bloco "Informações" com tudo o que o cliente precisa para comprar (pedido
+ * da dona de 16/10/2026): peso ou quantidade, quantas pessoas serve, como é vendido e o tamanho da embalagem, só o que
+ * estiver preenchido (sem nada preenchido, o bloco não aparece). A área da imagem fica sempre no alto: sem foto nem
+ * vídeo, o mesmo espaço neutro da lista. Um vídeo só carrega quando a parte dele aparece no carrossel e nunca toca
+ * sozinho.
  */
 export function DetalheDoProduto({ produto, embalagem, aoFechar }: { produto: Produto; embalagem?: Embalagem; aoFechar(): void }) {
   const fotos = produto.fotos ?? [];
   const videos = videosDoProduto(produto);
-  const extras = [produto.pesoOuQuantidade, produto.servePessoas ? textoDeServe(produto.servePessoas) : ''].filter(Boolean);
+  const informacoes = (
+    [
+      ['Peso ou quantidade', produto.pesoOuQuantidade?.trim()],
+      ['Serve', produto.servePessoas ? textoDePessoas(produto.servePessoas) : ''],
+      ['Vendido por', produto.unidadeDeVenda?.trim()],
+      ['Embalagem', embalagem?.tamanho?.trim()],
+    ] as [string, string | undefined][]
+  ).filter((linha): linha is [string, string] => !!linha[1]);
 
   return (
     <Dialog open onOpenChange={(aberta) => !aberta && aoFechar()}>
@@ -77,14 +105,23 @@ export function DetalheDoProduto({ produto, embalagem, aoFechar }: { produto: Pr
             <p className="sobretitulo">{produto.categoria}</p>
             <DialogTitle className="text-[22px] leading-tight">{produto.nome}</DialogTitle>
           </DialogHeader>
-          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-            <p className="numeros">
-              <span className="font-titulo text-[22px] font-semibold text-primary-forte">{formatarReais(arredondar(valorUnitario(produto, embalagem)))}</span>{' '}
-              <span className="text-[13px] text-fraca">/ Unidade</span>
-            </p>
-            {extras.length > 0 && <p className="text-[13px] text-muted-foreground">{extras.join(' · ')}</p>}
-          </div>
+          <PrecoDoProduto produto={produto} embalagem={embalagem} grande />
           {produto.descricao && <p className="whitespace-pre-line break-words text-[14px] leading-relaxed text-muted-foreground">{produto.descricao}</p>}
+          {informacoes.length > 0 && (
+            <section aria-labelledby={`informacoes-${produto.id}`} className="rounded-lg border border-border bg-muted/40 px-4 py-3">
+              <h3 id={`informacoes-${produto.id}`} className="sobretitulo mb-1.5">
+                Informações
+              </h3>
+              <dl className="text-[14px]">
+                {informacoes.map(([rotulo, valor]) => (
+                  <div key={rotulo} className="flex items-baseline justify-between gap-3 border-b border-border/60 py-1.5 last:border-b-0">
+                    <dt className="shrink-0 text-muted-foreground">{rotulo}</dt>
+                    <dd className="min-w-0 break-words text-right font-medium text-foreground">{valor}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          )}
           <div className="flex justify-end">
             <div className="flex w-full justify-end sm:w-[9rem]">
               <ControleDaSacola produto={produto} className="w-full" />

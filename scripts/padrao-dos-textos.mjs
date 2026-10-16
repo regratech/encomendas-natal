@@ -25,7 +25,20 @@ import ts from 'typescript';
 
 const RAIZ = fileURLToPath(new URL('../', import.meta.url));
 export const PASTAS = ['src', 'testes', 'server'];
-const FORA = new Set(['src/lib/titulo.ts', 'src/lib/titulo.test.ts', 'src/lib/padrao-dos-textos.test.ts']);
+const FORA = new Set([
+  'src/lib/titulo.ts',
+  'src/lib/titulo.test.ts',
+  'src/lib/padrao-dos-textos.test.ts',
+  // já escritos em frase (só a primeira letra em maiúscula), o padrão novo da dona (16/10/2026)
+  'src/adm/configuracoes.tsx',
+  'src/adm/secao-de-configuracao.tsx',
+  'src/adm/configuracoes.test.tsx',
+  'src/cliente/linha-do-produto.tsx',
+  'src/cliente/detalhe-do-produto.tsx',
+  'src/adm/cadastro-do-produto.tsx',
+  'src/cliente/loja-vitrine.test.tsx',
+  'src/adm/produtos-cadastro.test.tsx',
+]);
 const MARCA = 'padrão-dos-textos: manter';
 
 const LIGACAO =

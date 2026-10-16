@@ -4,6 +4,7 @@ import { criarId, tabelaDePrecosDosInsumos } from './insumos';
 import {
   CATEGORIAS,
   disponibilidadeDe,
+  MAXIMO_DA_UNIDADE_DE_VENDA,
   MAXIMO_DE_FOTOS,
   MAXIMO_DE_VIDEOS,
   modoDePrecoDe,
@@ -35,7 +36,8 @@ export const MENSAGEM_PRECO_CALCULADO_SEM_RECEITA = 'Escolha a Receita para Calc
 export const MENSAGEM_PERCENTUAL_DE_VENDA = 'Use uma % de Venda de 0 a 99,9.';
 /** A % de venda vale de 0 a 99,9 (100 dividiria por zero). */
 export const percentualDeVendaValido = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= 99.9;
-export const MENSAGEM_PRECO_INFORMADO = 'Informe o preço de venda, maior que zero.';
+export const MENSAGEM_UNIDADE_DE_VENDA = `A unidade de venda pode ter até ${MAXIMO_DA_UNIDADE_DE_VENDA} letras.`;
+export const MENSAGEM_PRECO_INFORMADO ='Informe o preço de venda, maior que zero.';
 /** Tipo ("image/png") e tamanho em bytes do arquivo de um dataURL em base64; `null` se não for um. */
 export function lerDataUrl(conteudo: string): { tipo: string; tamanho: number } | null {
   const achado = /^data:([\w.+-]+\/[\w.+-]+);base64,/.exec(conteudo.slice(0, 200));
@@ -74,6 +76,7 @@ export function errosDoProduto(p: Produto): string[] {
   if (!CATEGORIAS.includes(p.categoria)) erros.push('Escolha a categoria do produto.');
   if (p.servePessoas !== undefined && !(Number.isInteger(p.servePessoas) && p.servePessoas > 0))
     erros.push('O número de pessoas que o produto serve deve ser inteiro e maior que zero.');
+  if (p.unidadeDeVenda !== undefined && (typeof p.unidadeDeVenda !== 'string' || p.unidadeDeVenda.length > MAXIMO_DA_UNIDADE_DE_VENDA)) erros.push(MENSAGEM_UNIDADE_DE_VENDA);
   if (modoDePrecoDe(p) === 'informado') {
     if (!temPrecoDeVenda(p)) erros.push(MENSAGEM_PRECO_INFORMADO);
   } else if (!temRegraDePrecoCalculado(p) && disponibilidadeDe(p) !== 'oculto') erros.push(MENSAGEM_PRECO_CALCULADO_SEM_RECEITA);
@@ -98,6 +101,7 @@ export interface DadosDoProdutoNovo {
   videos?: Midia[];
   pesoOuQuantidade?: string;
   servePessoas?: number;
+  unidadeDeVenda?: string;
   disponibilidade: Disponibilidade;
   embalagemId: string;
   receitaId?: string;

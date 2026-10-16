@@ -41,6 +41,7 @@ export function produtoDaVitrine(p: Produto, receitas: readonly Receita[], preco
     ...(p.video && { video: p.video }),
     ...(p.pesoOuQuantidade !== undefined && { pesoOuQuantidade: p.pesoOuQuantidade }),
     ...(p.servePessoas !== undefined && { servePessoas: p.servePessoas }),
+    ...(p.unidadeDeVenda !== undefined && { unidadeDeVenda: p.unidadeDeVenda }),
     unidade: p.unidade,
     porPax: 0,
     pesoUnitario: 0,
@@ -54,9 +55,9 @@ export function produtoDaVitrine(p: Produto, receitas: readonly Receita[], preco
   };
 }
 
-/** A embalagem como a loja recebe: só o nome (nada de valor, fornecedor ou imagem). */
+/** A embalagem como a loja recebe: o nome e o tamanho (que o cliente lê no produto); nada de valor, fornecedor ou imagem. */
 export function embalagemDaVitrine(e: Embalagem): Embalagem {
-  return { id: e.id, nome: e.nome, custo: 0 };
+  return { id: e.id, nome: e.nome, custo: 0, ...(e.tamanho?.trim() && { tamanho: e.tamanho.trim() }) };
 }
 
 /**
