@@ -24,7 +24,7 @@ describe('Entrar (redesign)', () => {
     expect(screen.getByRole('heading', { name: 'Entrar', level: 1 })).toBeInTheDocument();
     expect(screen.getByText('Acesse Sua Conta e Continue Suas Encomendas.')).toBeInTheDocument();
     expect(within(painel()).getByText('Que Bom Ter Você de Volta')).toBeInTheDocument();
-    expect(within(painel()).getByText(/Entre para Fazer Suas Encomendas de Natal/)).toBeInTheDocument();
+    expect(within(painel()).getByText(/Entre para Fazer Suas Encomendas, Acompanhar/)).toBeInTheDocument();
 
     const senha = screen.getByLabelText('Senha');
     expect(screen.getByLabelText('E-mail')).toHaveAttribute('type', 'email');
