@@ -98,7 +98,9 @@ import {
   MENSAGEM_AGUARDANDO_CONFIRMACAO,
   MENSAGEM_PEDIDO_CANCELADO,
   MENSAGEM_PEDIDO_NAO_ENCONTRADO,
+  MENSAGEM_RETIRADA_SEM_ENTREGADOR,
   cancelarPedido,
+  ehRetirada,
   mudarSituacao,
   prontoPelaProducao,
   reabrirPedido,
@@ -1091,6 +1093,12 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
         if (guardado) {
           const { frete: _enviado, ...semFrete } = p;
           p = guardado.frete ? { ...semFrete, frete: guardado.frete } : semFrete;
+        }
+        // A retirada não ganha veículo nem quem leva por aqui (nem trocando a modalidade na mesma gravação).
+        if (ehRetirada(guardado ?? p) || ehRetirada(p)) {
+          const ganhouVeiculo = !!p.veiculoId && p.veiculoId !== guardado?.veiculoId;
+          const ganhouQuemLeva = !!p.atribuicao && JSON.stringify(p.atribuicao) !== JSON.stringify(guardado?.atribuicao);
+          if (ganhouVeiculo || ganhouQuemLeva) throw new ErroDeAcesso(MENSAGEM_RETIRADA_SEM_ENTREGADOR);
         }
         if (guardado && guardado.situacaoDaEntrega !== p.situacaoDaEntrega && !podeMudarEntrega({ ...guardado, situacaoDoPagamento: p.situacaoDoPagamento }, p.situacaoDaEntrega))
           throw new ErroDeAcesso(MENSAGEM_AGUARDANDO_CONFIRMACAO);

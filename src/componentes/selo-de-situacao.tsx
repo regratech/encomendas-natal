@@ -1,4 +1,4 @@
-import type { SituacaoDaEntrega, SituacaoDoPagamento } from '@/dominio/pedidos';
+import { nomeDaEtapaNaRetirada, type SituacaoDaEntrega, type SituacaoDoPagamento } from '@/dominio/pedidos';
 import { emFrase } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
 
@@ -27,12 +27,19 @@ const TOM_DO_PAGAMENTO: Record<SituacaoDoPagamento, Tom> = {
 };
 
 /**
+ * O nome da etapa da entrega na tela. Na retirada, "Em transporte" aparece como "Pronto para retirada" (16/10/2026);
+ * as outras etapas, como estão guardadas (frase).
+ */
+export const textoDaSituacaoDaEntrega = (situacao: SituacaoDaEntrega, retirada = false): string => nomeDaEtapaNaRetirada(situacao, retirada) ?? emFrase(situacao);
+
+/**
  * Pílula com ponto colorido para a situação da entrega ou do pagamento, sempre numa linha. `compacto`: menor, para o
  * Kanban. `rotulo`: o texto mostrado no lugar da situação (o cliente lê o pagamento com outras palavras). A situação
- * guardada não muda ("A preparar"); na tela ela aparece com as iniciais maiúsculas ("A Preparar").
+ * guardada não muda ("A preparar"); na tela ela aparece como frase. `retirada`: o pedido é
+ * retirado no buffet (a etapa "Em transporte" aparece como "Pronto para retirada").
  */
-export function SeloDeSituacao(props: { situacao: SituacaoDaEntrega | SituacaoDoPagamento; tipo: 'entrega' | 'pagamento'; compacto?: boolean; rotulo?: string }) {
-  const { situacao, tipo, compacto, rotulo } = props;
+export function SeloDeSituacao(props: { situacao: SituacaoDaEntrega | SituacaoDoPagamento; tipo: 'entrega' | 'pagamento'; compacto?: boolean; rotulo?: string; retirada?: boolean }) {
+  const { situacao, tipo, compacto, rotulo, retirada } = props;
   const tons: Record<string, Tom> = tipo === 'entrega' ? TOM_DA_ENTREGA : TOM_DO_PAGAMENTO;
   const c = CLASSES[tons[situacao] ?? 'neutro'];
   return (
@@ -44,7 +51,7 @@ export function SeloDeSituacao(props: { situacao: SituacaoDaEntrega | SituacaoDo
       )}
     >
       <span className={cn('h-1.5 w-1.5 rounded-full', c.ponto)} aria-hidden />
-      {rotulo ?? emFrase(situacao)}
+      {rotulo ?? (tipo === 'entrega' ? textoDaSituacaoDaEntrega(situacao as SituacaoDaEntrega, retirada) : emFrase(situacao))}
     </span>
   );
 }

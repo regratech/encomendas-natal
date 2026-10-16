@@ -41,6 +41,11 @@ export interface Produto {
   /** Número estimado de pessoas que o produto serve. Opcional. */
   servePessoas?: number;
   /**
+   * Como o produto é vendido, no preço da loja ("R$ 80,00 / bandeja"): texto livre, até `MAXIMO_DA_UNIDADE_DE_VENDA`
+   * letras ("unidade", "bandeja", "kg", "caixa com 12"). Opcional (16/10/2026): sem ele, vale "unidade", como antes.
+   */
+  unidadeDeVenda?: string;
+  /**
    * Quanto cada convidado consome deste produto num evento (Planejar Evento, 16/10/2026): em g, ml ou und por pessoa, ou
    * quantas pessoas 1 unidade serve. Sem ele, vale o sugerido pelos dados da planilha (`consumoSugerido`).
    */
@@ -62,6 +67,11 @@ export interface Produto {
   /** Produto cadastrado à mão no ADM (não veio da planilha): não tem a conta da planilha. */
   criadoNoAdm?: boolean;
 }
+
+/** O tamanho máximo da unidade de venda de um produto. */
+export const MAXIMO_DA_UNIDADE_DE_VENDA = 30;
+/** A unidade em que o produto é vendido, como a loja mostra no preço: a do cadastro ou, sem ela, "unidade". */
+export const unidadeDeVendaDe = (p: Pick<Produto, 'unidadeDeVenda'>) => p.unidadeDeVenda?.trim() || 'unidade';
 
 /** A disponibilidade em uso. Produtos antigos: `ativo: false` era sumir da loja, e assim continua ('oculto'). */
 export function disponibilidadeDe(p: Pick<Produto, 'ativo' | 'disponibilidade'>): Disponibilidade {

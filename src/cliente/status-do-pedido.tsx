@@ -2,13 +2,14 @@ import { MapPin } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { buttonVariants } from '@/componentes/ui/button';
 import { formatarDataCurta } from '@/dominio/agenda';
-import type { Pedido } from '@/dominio/pedidos';
-import { emFrase } from '@/lib/titulo';
+import { textoDaSituacaoDaEntrega } from '@/componentes/selo-de-situacao';
+import { ehRetirada, type Pedido } from '@/dominio/pedidos';
 import { cn } from '@/lib/utils';
 
 /**
  * Status do pedido para o cliente, só com as situações que já existem: "✓ Pedido entregue" (verde, com a data de
- * entrega quando o pedido guarda uma) ou "Em andamento" (âmbar) com a situação atual da entrega.
+ * entrega quando o pedido guarda uma) ou "Em andamento" (âmbar) com a situação atual da entrega (na retirada, "Em
+ * transporte" aparece como "Pronto para retirada").
  */
 export function StatusDoPedido({ pedido, className }: { pedido: Pick<Pedido, 'situacaoDaEntrega' | 'entrega' | 'cancelamento'>; className?: string }) {
   // cancelado vale antes de tudo: a situação da entrega fica guardada, mas o cliente lê só "Pedido Cancelado"
@@ -38,7 +39,7 @@ export function StatusDoPedido({ pedido, className }: { pedido: Pick<Pedido, 'si
       <span className="h-1.5 w-1.5 rounded-full bg-warning" aria-hidden />
       <span>Em andamento</span>
       <span aria-hidden>·</span>
-      <span className="font-medium">{emFrase(pedido.situacaoDaEntrega)}</span>
+      <span className="font-medium">{textoDaSituacaoDaEntrega(pedido.situacaoDaEntrega, ehRetirada(pedido))}</span>
     </p>
   );
 }

@@ -16,7 +16,7 @@ async function entrarNoAdm(u: Usuario) {
   await u.click(screen.getByRole('button', { name: 'Entrar' }));
 }
 
-/** Abre Configurações; `aba` (o fim do endereço, ex.: 'endereco-de-retirada') abre direto nessa aba. */
+/** Abre Configurações; `aba` (o fim do endereço, ex.: 'retirada') abre direto nessa página. */
 async function abrirConfiguracoes(repos: Repositorios = criarRepositoriosLocais(localStorage), aba?: string) {
   const u = userEvent.setup();
   renderizarApp(aba ? `/adm/configuracoes?aba=${aba}` : '/adm/configuracoes', { repositorios: repos });
@@ -25,17 +25,29 @@ async function abrirConfiguracoes(repos: Repositorios = criarRepositoriosLocais(
   return { u, repos };
 }
 
-/** Escolhe uma aba das Configurações pelo título. */
+/** Escolhe uma página das Configurações na lista da esquerda, pelo nome. */
 const abrirAba = (u: Usuario, titulo: string) => u.click(screen.getByRole('tab', { name: titulo }));
 
-const TITULOS_DAS_PARTES = ['Pagamento', 'Endereço de Retirada', 'Horário de Funcionamento para Retirada', 'Frete', 'Contato do Responsável pelo Buffet', 'Acessos da Equipe', 'Identidade Visual'];
+/** As páginas, na ordem combinada com a dona (16/10/2026). */
+const PAGINAS = ['Informações do buffet', 'Retirada', 'Frete', 'Acessos da equipe', 'Identidade visual'];
+/** Os cartões de cada página (os títulos das partes de outros arquivos sem olhar maiúsculas: eles mudam à parte). */
+const PARTES_DE_CADA_PAGINA: [string, RegExp[]][] = [
+  ['Informações do buffet', [/^pagamento$/i, /^contato do responsável pelo buffet$/i]],
+  ['Retirada', [/^endereço de retirada$/i, /^horário de funcionamento para retirada$/i]],
+  ['Frete', [/^frete$/i]],
+  ['Acessos da equipe', [/^acessos da equipe$/i]],
+  ['Identidade visual', [/^identidade visual$/i]],
+];
+
+/** O painel de uma página, pelo nome da página. */
+const painelDa = (titulo: string) => document.getElementById(screen.getByRole('tab', { name: titulo }).getAttribute('aria-controls')!)!;
 
 const BUFFET = { cep: '01001-000', logradouro: 'Rua do Buffet', numero: '100', complemento: 'Fundos', bairro: 'Centro', cidade: 'São Paulo', uf: 'SP' };
 /** Como as telas mostram o endereço (as duas linhas, lidas em sequência). */
 const TEXTO_DO_BUFFET = 'Rua do Buffet, 100, Fundos Centro · São Paulo/SP · CEP 01001-000';
 
 /** Uma parte (seção) da página de Configurações, pelo título. */
-const parte = (titulo: string) => screen.getByRole('region', { name: titulo });
+const parte = (titulo: string | RegExp) => screen.getByRole('region', { name: titulo });
 
 const viaCep = (corpo: unknown) => vi.fn().mockResolvedValue({ ok: true, json: async () => corpo });
 
@@ -81,18 +93,18 @@ describe('ADM: Configurações', () => {
   it('salvar o nome do buffet, a chave PIX, o WhatsApp e o endereço de retirada em campos grava na configuração', async () => {
     const { u, repos } = await abrirConfiguracoes();
     expect(screen.getByRole('heading', { name: 'Configurações', level: 1 })).toBeInTheDocument();
-    await u.type(screen.getByLabelText('Nome do Buffet'), '  Buffet   da Dona ');
+    await u.type(screen.getByLabelText('Nome do buffet'), '  Buffet   da Dona ');
     await u.type(screen.getByLabelText('Chave PIX'), 'pix@buffet.com');
-    await u.type(screen.getByLabelText('WhatsApp para Contato'), '11912345678');
-    expect(screen.getByLabelText('WhatsApp para Contato')).toHaveValue('(11) 91234-5678');
+    await u.type(screen.getByLabelText('WhatsApp para contato'), '11912345678');
+    expect(screen.getByLabelText('WhatsApp para contato')).toHaveValue('(11) 91234-5678');
     // cada parte tem o próprio Salvar
-    await u.click(screen.getByRole('button', { name: 'Salvar Pagamento' }));
+    await u.click(screen.getByRole('button', { name: 'Salvar pagamento' }));
     expect(await within(parte('Pagamento')).findByText('Salvo')).toBeInTheDocument();
-    await abrirAba(u, 'Endereço de Retirada');
+    await abrirAba(u, 'Retirada');
     await preencherRetirada(u);
     expect(screen.getByLabelText('CEP')).toHaveValue('01001-000');
-    await u.click(screen.getByRole('button', { name: 'Salvar Endereço' }));
-    expect(await within(parte('Endereço de Retirada')).findByText('Salvo')).toBeInTheDocument();
+    await u.click(screen.getByRole('button', { name: 'Salvar endereço' }));
+    expect(await within(parte('Endereço de retirada')).findByText('Salvo')).toBeInTheDocument();
     await waitFor(async () =>
       expect(await repos.configuracao.obter()).toEqual({
         nomeDoBuffet: 'Buffet da Dona',
@@ -112,101 +124,160 @@ describe('ADM: Configurações', () => {
     expect(await screen.findByText('pix@buffet.com')).toBeInTheDocument();
   });
 
-  it('a página é organizada em partes, na ordem combinada, cada uma com título e o próprio Salvar, sem explicação curta', async () => {
+  it('cada página tem os seus cartões, cada um com título e o próprio Salvar, sem explicação curta', async () => {
     const { u } = await abrirConfiguracoes();
-    const titulos: (string | null)[] = [];
-    for (const titulo of TITULOS_DAS_PARTES) {
-      await abrirAba(u, titulo);
-      titulos.push(...screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent));
-      // as explicações curtas abaixo do título saíram de todas as partes (pedido da dona de 16/10/2026)
-      expect(parte(titulo).querySelector('[data-cabecalho-da-secao] p')).toBeNull();
+    for (const [pagina, partes] of PARTES_DE_CADA_PAGINA) {
+      await abrirAba(u, pagina);
+      // só os cartões da página escolhida aparecem, na ordem combinada
+      const titulos = within(painelDa(pagina)).getAllByRole('heading', { level: 2 });
+      expect(titulos).toHaveLength(partes.length);
+      titulos.forEach((h, i) => expect(h.textContent).toMatch(partes[i]));
+      for (const titulo of partes) {
+        // as explicações curtas abaixo do título saíram de todas as partes (pedido da dona de 16/10/2026)
+        expect(parte(titulo).querySelector('[data-cabecalho-da-secao] p')).toBeNull();
+      }
     }
-    expect(titulos).toEqual(TITULOS_DAS_PARTES);
-    for (const [titulo, botao] of [
-      ['Pagamento', 'Salvar Pagamento'],
-      ['Endereço de Retirada', 'Salvar Endereço'],
-      ['Contato do Responsável pelo Buffet', 'Salvar Contato'],
-      ['Identidade Visual', 'Salvar Identidade Visual'],
-    ]) {
-      await abrirAba(u, titulo);
+    for (const [pagina, titulo, botao] of [
+      ['Informações do buffet', /^pagamento$/i, 'Salvar pagamento'],
+      ['Informações do buffet', /^contato do responsável pelo buffet$/i, /^salvar contato$/i],
+      ['Retirada', /^endereço de retirada$/i, 'Salvar endereço'],
+      ['Identidade visual', /^identidade visual$/i, /^salvar identidade visual$/i],
+    ] as const) {
+      await abrirAba(u, pagina);
       expect(within(parte(titulo)).getByRole('button', { name: botao })).toBeInTheDocument();
     }
-    await abrirAba(u, 'Pagamento');
+    await abrirAba(u, 'Informações do buffet');
     expect(within(parte('Pagamento')).getByLabelText('Chave PIX')).toBeInTheDocument();
-    expect(within(parte('Pagamento')).getByLabelText('WhatsApp para Contato')).toBeInTheDocument();
-    await abrirAba(u, 'Acessos da Equipe');
-    expect(within(parte('Acessos da Equipe')).getByRole('link', { name: 'Gerenciar Acessos' })).toBeInTheDocument();
+    expect(within(parte('Pagamento')).getByLabelText('WhatsApp para contato')).toBeInTheDocument();
+    await abrirAba(u, 'Acessos da equipe');
+    expect(within(parte(/^acessos da equipe$/i)).getByRole('link', { name: /^gerenciar acessos$/i })).toBeInTheDocument();
     // o Estado é um seletor fechado (a lista das 27 UFs só abre ao tocar)
-    await abrirAba(u, 'Endereço de Retirada');
-    const estado = within(parte('Endereço de Retirada')).getByRole('combobox', { name: 'Estado' });
+    await abrirAba(u, 'Retirada');
+    const estado = within(parte('Endereço de retirada')).getByRole('combobox', { name: 'Estado' });
     expect(estado.tagName).toBe('SELECT');
     expect(within(estado).getAllByRole('option')).toHaveLength(28);
   });
 
-  it('as partes ficam em abas, na ordem combinada; a aba escolhida fica marcada e mostra só a parte dela', async () => {
+  it('as páginas ficam numa lista na vertical, na ordem combinada; a escolhida fica marcada e mostra só o conteúdo dela', async () => {
     const { u } = await abrirConfiguracoes();
-    const abas = within(screen.getByRole('tablist', { name: 'Partes das Configurações' })).getAllByRole('tab');
-    expect(abas.map((a) => a.textContent)).toEqual(TITULOS_DAS_PARTES);
-    // sem ?aba, abre em Pagamento
-    expect(screen.getByRole('tab', { name: 'Pagamento' })).toHaveAttribute('aria-selected', 'true');
+    const lista = screen.getByRole('tablist', { name: 'Páginas das configurações' });
+    expect(lista).toHaveAttribute('aria-orientation', 'vertical');
+    expect(within(lista).getAllByRole('tab').map((a) => a.textContent)).toEqual(PAGINAS);
+    // sem ?aba, abre em Informações do buffet
+    expect(screen.getByRole('tab', { name: 'Informações do buffet' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getAllByRole('tabpanel')).toHaveLength(1);
+    expect(screen.getByRole('tabpanel')).toHaveAccessibleName('Informações do buffet');
     expect(screen.getByRole('tabpanel')).toContainElement(parte('Pagamento'));
-    await abrirAba(u, 'Identidade Visual');
-    expect(screen.getByRole('tab', { name: 'Identidade Visual' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('tab', { name: 'Pagamento' })).toHaveAttribute('aria-selected', 'false');
-    // só o painel da aba escolhida aparece; os outros continuam na página, escondidos
+    await abrirAba(u, 'Identidade visual');
+    expect(screen.getByRole('tab', { name: 'Identidade visual' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Informações do buffet' })).toHaveAttribute('aria-selected', 'false');
+    // só o painel da página escolhida aparece; os outros continuam na página, escondidos
     expect(screen.getAllByRole('tabpanel')).toHaveLength(1);
-    expect(screen.getByRole('tabpanel')).toHaveAccessibleName('Identidade Visual');
-    expect(screen.getByRole('tabpanel')).toContainElement(parte('Identidade Visual'));
+    expect(screen.getByRole('tabpanel')).toHaveAccessibleName('Identidade visual');
+    expect(screen.getByRole('tabpanel')).toContainElement(parte(/^identidade visual$/i));
     expect(screen.queryByRole('region', { name: 'Pagamento' })).toBeNull();
-    for (const titulo of TITULOS_DAS_PARTES.filter((t) => t !== 'Identidade Visual'))
-      expect(document.getElementById(screen.getByRole('tab', { name: titulo }).getAttribute('aria-controls')!)).not.toBeVisible();
+    for (const pagina of PAGINAS.filter((t) => t !== 'Identidade visual')) expect(painelDa(pagina)).not.toBeVisible();
   });
 
-  it('a aba escolhida fica no endereço: abrir com ?aba=frete já mostra o Frete', async () => {
+  it('o painel escondido não leva classe de leiaute: a classe "grid" venceria o atributo hidden e mostraria todas as páginas juntas', async () => {
+    const { u } = await abrirConfiguracoes();
+    const conferir = (escolhida: string) => {
+      for (const pagina of PAGINAS) {
+        const painel = painelDa(pagina);
+        if (pagina === escolhida) {
+          expect(painel).not.toHaveAttribute('hidden');
+          expect(painel).toHaveClass('grid');
+          expect(painel).not.toHaveClass('hidden');
+        } else {
+          // o que o navegador usa de verdade: a classe `hidden` (display: none) e nenhuma classe que mostre o painel
+          expect(painel).toHaveAttribute('hidden');
+          expect(painel).toHaveClass('hidden');
+          expect(painel.className).not.toMatch(/(^|\s)(grid|flex|block|inline|contents|table)(\s|$)/);
+        }
+      }
+    };
+    conferir('Informações do buffet');
+    await abrirAba(u, 'Frete');
+    conferir('Frete');
+  });
+
+  it('as setas do teclado andam pela lista e abrem a página', async () => {
+    const { u } = await abrirConfiguracoes();
+    screen.getByRole('tab', { name: 'Informações do buffet' }).focus();
+    await u.keyboard('{ArrowDown}');
+    expect(screen.getByRole('tab', { name: 'Retirada' })).toHaveFocus();
+    expect(screen.getByRole('tab', { name: 'Retirada' })).toHaveAttribute('aria-selected', 'true');
+    await u.keyboard('{End}');
+    expect(screen.getByRole('tab', { name: 'Identidade visual' })).toHaveAttribute('aria-selected', 'true');
+    await u.keyboard('{ArrowDown}');
+    expect(screen.getByRole('tab', { name: 'Informações do buffet' })).toHaveAttribute('aria-selected', 'true');
+    // só a página escolhida entra na ordem do Tab
+    expect(screen.getAllByRole('tab').filter((t) => t.tabIndex === 0)).toHaveLength(1);
+  });
+
+  it('a página escolhida fica no endereço: abrir com ?aba=frete já mostra o Frete', async () => {
     await abrirConfiguracoes(undefined, 'frete');
     expect(screen.getByRole('tab', { name: 'Frete' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('tab', { name: 'Pagamento' })).toHaveAttribute('aria-selected', 'false');
-    expect(screen.getByRole('tabpanel')).toContainElement(parte('Frete'));
+    expect(screen.getByRole('tab', { name: 'Informações do buffet' })).toHaveAttribute('aria-selected', 'false');
+    expect(screen.getByRole('tabpanel')).toContainElement(parte(/^frete$/i));
+  });
+
+  it('os endereços das abas antigas continuam abrindo a página certa', async () => {
+    for (const [antiga, pagina, cartao] of [
+      ['pagamento', 'Informações do buffet', /^pagamento$/i],
+      ['contato-do-responsavel-pelo-buffet', 'Informações do buffet', /^contato do responsável pelo buffet$/i],
+      ['endereco-de-retirada', 'Retirada', /^endereço de retirada$/i],
+      ['horario-de-funcionamento-para-retirada', 'Retirada', /^horário de funcionamento para retirada$/i],
+      ['acessos-da-equipe', 'Acessos da equipe', /^acessos da equipe$/i],
+      ['nao-existe', 'Informações do buffet', /^pagamento$/i],
+    ] as const) {
+      localStorage.clear();
+      await abrirConfiguracoes(undefined, antiga);
+      expect(screen.getByRole('tab', { name: pagina }), antiga).toHaveAttribute('aria-selected', 'true');
+      expect(screen.getByRole('tabpanel')).toContainElement(parte(cartao));
+      cleanup();
+    }
   });
 
   it('salvar uma parte não mexe na outra: o Salvar do pagamento não grava o endereço que ainda está sendo digitado', async () => {
-    const { u, repos } = await abrirConfiguracoes(undefined, 'endereco-de-retirada');
+    const { u, repos } = await abrirConfiguracoes(undefined, 'retirada');
     await u.type(screen.getByLabelText('Endereço'), 'Rua Nova');
-    await abrirAba(u, 'Pagamento');
+    await abrirAba(u, 'Informações do buffet');
     await u.type(screen.getByLabelText('Chave PIX'), 'pix@buffet.com');
-    await u.click(screen.getByRole('button', { name: 'Salvar Pagamento' }));
+    await u.click(screen.getByRole('button', { name: 'Salvar pagamento' }));
     expect(await within(parte('Pagamento')).findByText('Salvo')).toBeInTheDocument();
     expect(await repos.configuracao.obter()).toMatchObject({ chavePix: 'pix@buffet.com', enderecoRetirada: '' });
-    // trocar de aba e voltar não perde o que estava sendo digitado
-    await abrirAba(u, 'Endereço de Retirada');
-    expect(within(parte('Endereço de Retirada')).queryByText('Salvo')).toBeNull();
-    expect(within(parte('Endereço de Retirada')).getByLabelText('Endereço')).toHaveValue('Rua Nova');
+    // trocar de página e voltar não perde o que estava sendo digitado
+    await abrirAba(u, 'Retirada');
+    expect(within(parte('Endereço de retirada')).queryByText('Salvo')).toBeNull();
+    expect(within(parte('Endereço de retirada')).getByLabelText('Endereço')).toHaveValue('Rua Nova');
   });
 
-  it('os textos da tela vêm com a Primeira Letra de Cada Palavra em Maiúscula', async () => {
-    await abrirConfiguracoes(undefined, 'endereco-de-retirada');
-    const retirada = parte('Endereço de Retirada');
-    for (const rotulo of ['CEP', 'Endereço', 'Número', 'Complemento', 'Bairro', 'Cidade', 'Estado', 'Ponto de Referência']) expect(within(retirada).getByLabelText(rotulo)).toBeInTheDocument();
-    expect(screen.getByLabelText('WhatsApp para Contato')).toBeInTheDocument();
-    expect(screen.queryByLabelText('Endereço de retirada')).toBeNull();
+  it('os textos da tela vêm em frase: só a primeira letra em maiúscula, fora siglas e nomes', async () => {
+    await abrirConfiguracoes(undefined, 'retirada');
+    const retirada = parte('Endereço de retirada');
+    for (const rotulo of ['CEP', 'Endereço', 'Número', 'Complemento', 'Bairro', 'Cidade', 'Estado']) expect(within(retirada).getByLabelText(rotulo)).toBeInTheDocument();
+    expect(within(retirada).getByLabelText(/^ponto de referência$/i)).toBeInTheDocument();
+    expect(screen.getByLabelText('Nome do buffet')).toBeInTheDocument();
+    expect(screen.getByLabelText('WhatsApp para contato')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Salvar endereço' })).toBeInTheDocument();
   });
 
   it('o ponto de referência da retirada é opcional e, preenchido, vai junto no endereço que o cliente lê', async () => {
-    const { u, repos } = await abrirConfiguracoes(undefined, 'endereco-de-retirada');
+    const { u, repos } = await abrirConfiguracoes(undefined, 'retirada');
     await preencherRetirada(u);
-    await u.type(screen.getByLabelText('Ponto de Referência'), 'Portão azul');
-    await u.click(screen.getByRole('button', { name: 'Salvar Endereço' }));
+    await u.type(screen.getByLabelText('Ponto de referência'), 'Portão azul');
+    await u.click(screen.getByRole('button', { name: 'Salvar endereço' }));
     expect(await screen.findByText('Salvo')).toBeInTheDocument();
     const gravado = await repos.configuracao.obter();
     expect(gravado.retirada).toEqual({ ...BUFFET, referencia: 'Portão azul' });
-    expect(gravado.enderecoRetirada).toBe('Rua do Buffet, 100, Fundos\nCentro · São Paulo/SP · CEP 01001-000\nPonto de Referência: Portão azul');
+    expect(gravado.enderecoRetirada).toBe('Rua do Buffet, 100, Fundos\nCentro · São Paulo/SP · CEP 01001-000\nPonto de referência: Portão azul');
   });
 
   it('ao reabrir, o endereço gravado volta em cada campo e pode ser editado', async () => {
     const repos = criarRepositoriosLocais(localStorage);
     await repos.configuracao.salvar({ chavePix: 'k', whatsapp: '', retirada: BUFFET });
-    const { u } = await abrirConfiguracoes(repos, 'endereco-de-retirada');
+    const { u } = await abrirConfiguracoes(repos, 'retirada');
     await waitFor(() => expect(screen.getByLabelText('Endereço')).toHaveValue('Rua do Buffet'));
     expect(screen.getByLabelText('CEP')).toHaveValue('01001-000');
     expect(screen.getByLabelText('Número')).toHaveValue('100');
@@ -217,7 +288,7 @@ describe('ADM: Configurações', () => {
     await u.clear(screen.getByLabelText('Número'));
     await u.type(screen.getByLabelText('Número'), '200');
     await u.clear(screen.getByLabelText('Complemento'));
-    await u.click(screen.getByRole('button', { name: 'Salvar Endereço' }));
+    await u.click(screen.getByRole('button', { name: 'Salvar endereço' }));
     expect(await screen.findByText('Salvo')).toBeInTheDocument();
     const lida = await repos.configuracao.obter();
     expect(lida.retirada).toEqual({ ...BUFFET, numero: '200', complemento: '' });
@@ -228,11 +299,11 @@ describe('ADM: Configurações', () => {
   it('apagar todos os campos desliga a retirada no local', async () => {
     const repos = criarRepositoriosLocais(localStorage);
     await repos.configuracao.salvar({ chavePix: 'k', whatsapp: '', retirada: { ...ENDERECO_VAZIO, logradouro: 'Rua do Buffet', numero: '100' } });
-    const { u } = await abrirConfiguracoes(repos, 'endereco-de-retirada');
+    const { u } = await abrirConfiguracoes(repos, 'retirada');
     await waitFor(() => expect(screen.getByLabelText('Endereço')).toHaveValue('Rua do Buffet'));
     await u.clear(screen.getByLabelText('Endereço'));
     await u.clear(screen.getByLabelText('Número'));
-    await u.click(screen.getByRole('button', { name: 'Salvar Endereço' }));
+    await u.click(screen.getByRole('button', { name: 'Salvar endereço' }));
     expect(await screen.findByText('Salvo')).toBeInTheDocument();
     expect((await repos.configuracao.obter()).enderecoRetirada).toBe('');
   });
@@ -240,7 +311,7 @@ describe('ADM: Configurações', () => {
   it('o CEP preenche o que está vazio e não troca o que ela já digitou', async () => {
     const f = viaCep({ logradouro: 'Praça da Sé', bairro: 'Sé', localidade: 'São Paulo', uf: 'SP' });
     vi.stubGlobal('fetch', f);
-    const { u } = await abrirConfiguracoes();
+    const { u } = await abrirConfiguracoes(undefined, 'retirada');
     await u.type(screen.getByLabelText('Endereço'), 'Rua do Buffet');
     await u.type(screen.getByLabelText('CEP'), '01001000');
     await waitFor(() => expect(screen.getByLabelText('Bairro')).toHaveValue('Sé'));
@@ -254,26 +325,26 @@ describe('ADM: Configurações', () => {
     expect(screen.getByLabelText('Bairro')).toHaveValue('Centro');
   });
 
-  it('CEP sem resposta: avisa "CEP Não Encontrado.", os campos continuam livres e o endereço é salvo', async () => {
-    const { u, repos } = await abrirConfiguracoes(undefined, 'endereco-de-retirada');
+  it('CEP sem resposta: avisa "CEP não encontrado.", os campos continuam livres e o endereço é salvo', async () => {
+    const { u, repos } = await abrirConfiguracoes(undefined, 'retirada');
     await preencherRetirada(u);
-    expect(await screen.findByText('CEP Não Encontrado.')).toBeInTheDocument();
+    expect(await screen.findByText('CEP não encontrado.')).toBeInTheDocument();
     expect(screen.getByLabelText('Endereço')).toHaveValue('Rua do Buffet');
-    await u.click(screen.getByRole('button', { name: 'Salvar Endereço' }));
+    await u.click(screen.getByRole('button', { name: 'Salvar endereço' }));
     expect(await screen.findByText('Salvo')).toBeInTheDocument();
     expect((await repos.configuracao.obter()).retirada).toEqual(BUFFET);
   });
 
   it('CEP incompleto não salva; sem CEP, salva', async () => {
-    const { u, repos } = await abrirConfiguracoes(undefined, 'endereco-de-retirada');
+    const { u, repos } = await abrirConfiguracoes(undefined, 'retirada');
     await u.type(screen.getByLabelText('Endereço'), 'Rua do Buffet');
     await u.type(screen.getByLabelText('CEP'), '0100');
-    await u.click(screen.getByRole('button', { name: 'Salvar Endereço' }));
-    expect(await screen.findByText('CEP com 8 Números.')).toBeInTheDocument();
+    await u.click(screen.getByRole('button', { name: 'Salvar endereço' }));
+    expect(await screen.findByText('CEP com 8 números.')).toBeInTheDocument();
     expect(screen.queryByText('Salvo')).toBeNull();
     expect((await repos.configuracao.obter()).enderecoRetirada).toBe('');
     await u.clear(screen.getByLabelText('CEP'));
-    await u.click(screen.getByRole('button', { name: 'Salvar Endereço' }));
+    await u.click(screen.getByRole('button', { name: 'Salvar endereço' }));
     expect(await screen.findByText('Salvo')).toBeInTheDocument();
     expect((await repos.configuracao.obter()).enderecoRetirada).toBe('Rua do Buffet');
   });
@@ -294,22 +365,22 @@ describe('ADM: Configurações', () => {
     await waitFor(() => expect(screen.getByLabelText('Endereço')).toHaveValue('Rua do Buffet, 100 - Centro'));
     expect(screen.getByLabelText('CEP')).toHaveValue('');
     await u.type(screen.getByLabelText('Chave PIX'), 'pix@buffet.com');
-    await u.click(screen.getByRole('button', { name: 'Salvar Pagamento' }));
+    await u.click(screen.getByRole('button', { name: 'Salvar pagamento' }));
     expect(await screen.findByText('Salvo')).toBeInTheDocument();
     const lida = await repos.configuracao.obter();
     expect(lida.chavePix).toBe('pix@buffet.com');
     expect(lida.enderecoRetirada).toBe('Rua do Buffet, 100 - Centro');
     // e ela pode completar os campos novos depois
-    await abrirAba(u, 'Endereço de Retirada');
+    await abrirAba(u, 'Retirada');
     await u.type(screen.getByLabelText('Cidade'), 'Santos');
-    await u.click(screen.getByRole('button', { name: 'Salvar Endereço' }));
+    await u.click(screen.getByRole('button', { name: 'Salvar endereço' }));
     await waitFor(async () => expect((await repos.configuracao.obter()).enderecoRetirada).toBe('Rua do Buffet, 100 - Centro\nSantos'));
   });
 
   it('WhatsApp incompleto não salva', async () => {
     const { u, repos } = await abrirConfiguracoes();
-    await u.type(screen.getByLabelText('WhatsApp para Contato'), '1191');
-    await u.click(screen.getByRole('button', { name: 'Salvar Pagamento' }));
+    await u.type(screen.getByLabelText('WhatsApp para contato'), '1191');
+    await u.click(screen.getByRole('button', { name: 'Salvar pagamento' }));
     expect(await screen.findByText('WhatsApp com DDD.')).toBeInTheDocument();
     expect(screen.queryByText('Salvo')).toBeNull();
     expect((await repos.configuracao.obter()).whatsapp).toBe('');
@@ -320,10 +391,10 @@ describe('o cliente vê o endereço de retirada gravado em Configurações', () 
   it('ao finalizar, "Retirar no local" mostra o endereço formatado', async () => {
     const { u, repos } = await abrirConfiguracoes();
     await u.type(screen.getByLabelText('Chave PIX'), 'pix@buffet.com');
-    await u.click(screen.getByRole('button', { name: 'Salvar Pagamento' }));
-    await abrirAba(u, 'Endereço de Retirada');
+    await u.click(screen.getByRole('button', { name: 'Salvar pagamento' }));
+    await abrirAba(u, 'Retirada');
     await preencherRetirada(u);
-    await u.click(screen.getByRole('button', { name: 'Salvar Endereço' }));
+    await u.click(screen.getByRole('button', { name: 'Salvar endereço' }));
     await waitFor(() => expect(screen.getAllByText('Salvo')).toHaveLength(2));
     cleanup();
 
@@ -332,7 +403,7 @@ describe('o cliente vê o endereço de retirada gravado em Configurações', () 
     localStorage.setItem('encomendas:sacola', JSON.stringify([{ produtoId: 'torta-mousse-de-alho-poro', modo: 'unidades', quantidade: 1 }]));
     renderizarApp('/finalizar', { repositorios: repos });
     await u.click(await screen.findByRole('button', { name: 'Continuar' }));
-    await u.click(await screen.findByRole('radio', { name: 'Retirar no Local' }));
+    await u.click(await screen.findByRole('radio', { name: 'Retirar no local' }));
     expect(screen.getByText(TEXTO_DO_BUFFET)).toBeInTheDocument();
   });
 
@@ -355,6 +426,6 @@ describe('o cliente vê o endereço de retirada gravado em Configurações', () 
     renderizarApp('/finalizar', { repositorios: repos });
     await u.click(await screen.findByRole('button', { name: 'Continuar' }));
     expect(await screen.findByLabelText('CEP')).toBeInTheDocument();
-    expect(screen.queryByRole('radio', { name: 'Retirar no Local' })).toBeNull();
+    expect(screen.queryByRole('radio', { name: 'Retirar no local' })).toBeNull();
   });
 });

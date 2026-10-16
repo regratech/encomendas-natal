@@ -10,7 +10,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { ACESSO_ADM_DE_TESTE as ACESSO_ADM } from '@/autenticacao/acesso-local';
 import { aplicarConjunto, ID_DO_ESTILO_DA_IDENTIDADE } from '@/componentes/identidade-visual';
 import { criarRepositoriosLocais, type Repositorios } from '@/dados/repositorios';
-import { CHAVE_DO_TEMA, aplicarTemaGuardado, temaGuardado } from '@/lib/tema';
+import { aplicarTemaGuardado, chaveDoTema, CHAVE_ANTIGA_DO_TEMA, temaGuardado } from '@/lib/tema';
 import { renderizarApp } from '../../testes/renderizar';
 
 const raiz = () => document.documentElement;
@@ -52,7 +52,7 @@ describe('Modo Claro e Modo Escuro', () => {
   });
 
   it('o index.html põe o escuro antes de pintar quando foi o escolhido neste aparelho; sem armazenamento, fica o claro', () => {
-    localStorage.setItem(CHAVE_DO_TEMA, 'escuro');
+    localStorage.setItem(chaveDoTema('cliente'), 'escuro');
     rodarScriptDoIndex();
     expect(escuro()).toBe(true);
     expect(raiz().style.colorScheme).toBe('dark');
@@ -76,7 +76,7 @@ describe('Modo Claro e Modo Escuro', () => {
     await u.click(botao);
     expect(escuro()).toBe(true);
     expect(raiz().style.colorScheme).toBe('dark');
-    expect(localStorage.getItem(CHAVE_DO_TEMA)).toBe('escuro');
+    expect(localStorage.getItem(chaveDoTema('cliente'))).toBe('escuro');
     expect(botao).toHaveAccessibleName(PARA_CLARO);
     expect(botao).toHaveAttribute('title', PARA_CLARO);
     expect(botao.querySelector('.lucide-sun')).not.toBeNull();
@@ -90,7 +90,7 @@ describe('Modo Claro e Modo Escuro', () => {
 
     await u.click(botao);
     expect(escuro()).toBe(false);
-    expect(localStorage.getItem(CHAVE_DO_TEMA)).toBe('claro');
+    expect(localStorage.getItem(chaveDoTema('cliente'))).toBe('claro');
     expect(botao).toHaveAccessibleName(PARA_ESCURO);
   });
 
@@ -212,5 +212,126 @@ describe('o logo de cada modo', () => {
     fireEvent.error(logoDoTopo());
     expect(logoDoTopo()).toHaveAttribute('src', `/api/logo-do-buffet?v=${salva.logo!.versao}`);
     expect(logoDoTopo()).toHaveAttribute('data-etiqueta-clara');
+  });
+});
+
+describe('o tema de cada interface (16/10/2026)', () => {
+  /** O script do `index.html` como se a aba abrisse este endereço. */
+  function scriptNoEndereco(caminho: string) {
+    window.history.pushState({}, '', caminho);
+    raiz().classList.remove('dark');
+    try {
+      rodarScriptDoIndex();
+      return escuro();
+    } finally {
+      window.history.pushState({}, '', '/');
+    }
+  }
+
+  async function prepararEquipe() {
+    const repos = criarRepositoriosLocais(localStorage);
+    const rita = await repos.usuarios.salvar({ nome: 'Rita Cozinha', contato: '(11) 92222-3333', login: 'rita@equipe.com', perfil: 'cozinha', senha: 'cozinha1' });
+    const ze = await repos.usuarios.salvar({ nome: 'Zé Entregador', contato: '(11) 91111-1111', login: 'ze@equipe.com', perfil: 'entregador', senha: 'entrega1' });
+    return { repos, rita, ze };
+  }
+
+  it('o index.html escolhe a chave pela área do endereço, antes de pintar, e concorda com o app', () => {
+    localStorage.setItem(chaveDoTema('entregador'), 'escuro');
+    localStorage.setItem(chaveDoTema('adm'), 'claro');
+    const casos: [string, boolean][] = [
+      ['/entregador', true],
+      ['/entregador/', true],
+      ['/adm/pedidos', false],
+      ['/cozinha', false],
+      ['/', false],
+      ['/entrar', false],
+      ['/meus-pedidos', false],
+      ['/administrador', false],
+    ];
+    for (const [caminho, noEscuro] of casos) {
+      expect(scriptNoEndereco(caminho), caminho).toBe(noEscuro);
+      aplicarTemaGuardado(caminho);
+      expect(escuro(), caminho).toBe(noEscuro);
+    }
+  });
+
+  it('a escolha antiga (uma chave só) vira a escolha inicial de todas as áreas, uma vez, sem apagar a de quem já escolheu', () => {
+    localStorage.setItem(CHAVE_ANTIGA_DO_TEMA, 'escuro');
+    // antes de o app abrir, o script já usa a escolha antiga em qualquer área
+    expect(scriptNoEndereco('/adm/pedidos')).toBe(true);
+    expect(scriptNoEndereco('/cozinha')).toBe(true);
+    localStorage.setItem(chaveDoTema('cozinha'), 'claro');
+
+    expect(temaGuardado('adm')).toBe('escuro');
+    expect(localStorage.getItem(CHAVE_ANTIGA_DO_TEMA)).toBeNull();
+    expect(localStorage.getItem(chaveDoTema('adm'))).toBe('escuro');
+    expect(localStorage.getItem(chaveDoTema('entregador'))).toBe('escuro');
+    expect(localStorage.getItem(chaveDoTema('cliente'))).toBe('escuro');
+    expect(localStorage.getItem(chaveDoTema('cozinha'))).toBe('claro');
+
+    // uma vez só: a troca de uma área depois não é desfeita
+    localStorage.setItem(chaveDoTema('adm'), 'claro');
+    expect(temaGuardado('adm')).toBe('claro');
+    expect(scriptNoEndereco('/adm/pedidos')).toBe(false);
+    expect(scriptNoEndereco('/entregador')).toBe(true);
+  });
+
+  it('o ADM no claro e o entregador no escuro, e o contrário: a troca de uma interface não muda a outra', async () => {
+    const u = userEvent.setup();
+    const { repos, ze } = await prepararEquipe();
+    localStorage.setItem('encomendas:sessao-adm', '1');
+    localStorage.setItem('encomendas:sessao-equipe', ze.id);
+
+    const entregador = renderizarApp('/entregador', { repositorios: repos });
+    await screen.findByRole('heading', { name: 'Minhas entregas', level: 1 });
+    await u.click(within(screen.getByRole('banner')).getByRole('button', { name: PARA_ESCURO }));
+    expect(escuro()).toBe(true);
+    expect(localStorage.getItem(chaveDoTema('entregador'))).toBe('escuro');
+    expect(localStorage.getItem(chaveDoTema('adm'))).toBeNull();
+    entregador.unmount();
+
+    const adm = renderizarApp('/adm/receitas', { repositorios: repos });
+    await screen.findByRole('heading', { name: 'Receitas', level: 1 });
+    expect(escuro()).toBe(false);
+    expect(within(screen.getByRole('banner')).getByRole('button', { name: PARA_ESCURO })).toBeInTheDocument();
+    adm.unmount();
+
+    // e o contrário: o ADM no escuro e o entregador no claro
+    localStorage.setItem(chaveDoTema('entregador'), 'claro');
+    localStorage.setItem(chaveDoTema('adm'), 'escuro');
+    const deNovo = renderizarApp('/adm/receitas', { repositorios: repos });
+    await screen.findByRole('heading', { name: 'Receitas', level: 1 });
+    expect(escuro()).toBe(true);
+    deNovo.unmount();
+    renderizarApp('/entregador', { repositorios: repos });
+    await screen.findByRole('heading', { name: 'Minhas entregas', level: 1 });
+    expect(escuro()).toBe(false);
+  });
+
+  it('ao ir de uma interface para outra na mesma aba, vale o tema da nova (entrar como ADM leva ao tema do ADM)', async () => {
+    const u = userEvent.setup();
+    localStorage.setItem(chaveDoTema('cliente'), 'claro');
+    localStorage.setItem(chaveDoTema('adm'), 'escuro');
+    renderizarApp('/entrar');
+    await screen.findByRole('heading', { name: 'Entrar', level: 1 });
+    expect(escuro()).toBe(false);
+    await entrarComo(u, ACESSO_ADM.email, ACESSO_ADM.senha);
+    await screen.findByRole('heading', { name: 'Todos os pedidos', level: 1 });
+    expect(escuro()).toBe(true);
+  });
+
+  it('a troca feita em outra aba só vale aqui quando é da mesma interface', async () => {
+    renderizarApp('/');
+    await screen.findByRole('banner');
+    const outraAba = (chave: string, valor: string) => {
+      localStorage.setItem(chave, valor);
+      window.dispatchEvent(new StorageEvent('storage', { key: chave, newValue: valor }));
+    };
+    outraAba(chaveDoTema('entregador'), 'escuro');
+    outraAba(chaveDoTema('adm'), 'escuro');
+    expect(escuro()).toBe(false);
+    outraAba(chaveDoTema('cliente'), 'escuro');
+    await waitFor(() => expect(escuro()).toBe(true));
+    expect(within(screen.getByRole('banner')).getByRole('button', { name: PARA_CLARO })).toBeInTheDocument();
   });
 });

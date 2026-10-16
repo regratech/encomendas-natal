@@ -33,8 +33,6 @@ export function emFrase(texto: string, preservar: readonly string[] = []): strin
   return texto.replace(/^\p{L}/u, (letra) => letra.toLocaleUpperCase('pt-BR'));
 }
 
-/** O nome antigo de `emFrase`, que hoje já segue o padrão novo (frase). */
-export const emTitulo = emFrase;
 
 /** O rótulo de um valor guardado: o do padrão antigo vira frase ("Em Andamento" → "Em andamento"); os outros ficam como estão. */
 export const rotuloDoValor = (valor: string): string => ROTULOS_DOS_VALORES[valor] ?? valor;

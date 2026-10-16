@@ -18,6 +18,7 @@ import { Button, buttonVariants } from '@/componentes/ui/button';
 import { Seletor } from '@/componentes/ui/seletor';
 import { Label } from '@/componentes/ui/label';
 import { LinhasDoEndereco, RecebimentoDoPedido } from '@/componentes/recebimento-do-pedido';
+import { textoDaSituacaoDaEntrega } from '@/componentes/selo-de-situacao';
 import { Voltar } from '@/componentes/voltar';
 import { useConfiguracao, useVeiculos } from '@/dados/consultas';
 import { useEntregadores } from '@/dados/consultas-entregas';
@@ -35,10 +36,12 @@ import {
   SITUACOES_DA_ENTREGA,
   TIPOS_DO_COMPROVANTE,
   comPagamento,
+  ehRetirada,
   numeroDoPedido,
   podeMudarEntrega,
   rotuloDaQuantidade,
   type Pedido,
+  type SituacaoDaEntrega,
   type SituacaoDoPagamento,
 } from '@/dominio/pedidos';
 import { comVeiculo } from '@/dominio/veiculos';
@@ -82,8 +85,10 @@ function SeletorDeSituacao(props: {
   salvo: boolean;
   desativado?: boolean;
   aoMudar(v: string): void;
+  /** O nome de cada opção na tela (sem ele, com as iniciais maiúsculas). */
+  nome?(opcao: string): string;
 }) {
-  const { id, rotulo, opcoes, valor, salvo, desativado, aoMudar } = props;
+  const { id, rotulo, opcoes, valor, salvo, desativado, aoMudar, nome = emFrase } = props;
   return (
     <div className="space-y-1.5">
       <Label htmlFor={id}>{rotulo}</Label>
@@ -91,7 +96,7 @@ function SeletorDeSituacao(props: {
         <Seletor id={id} value={valor} disabled={desativado} onChange={(e) => aoMudar(e.target.value)}>
           {opcoes.map((o) => (
             <option key={o} value={o}>
-              {emFrase(o)}
+              {nome(o)}
             </option>
           ))}
         </Seletor>
@@ -170,8 +175,8 @@ export function PedidoAdm() {
   });
 
   function mudarEntrega(valor: string) {
-    // quem vai com entregador particular ou por aplicativo não usa veículo do buffet: não pergunta
-    if (valor === 'Em transporte' && perguntaVeiculo(pedido.data?.atribuicao)) return setEscolhendo('transporte');
+    // quem vai com entregador particular ou por aplicativo não usa veículo do buffet: não pergunta; a retirada também não
+    if (valor === 'Em transporte' && pedido.data && !ehRetirada(pedido.data) && perguntaVeiculo(pedido.data.atribuicao)) return setEscolhendo('transporte');
     trocar.mutate({ campo: 'situacaoDaEntrega', valor });
   }
 
@@ -189,6 +194,8 @@ export function PedidoAdm() {
   const mensagemDoErro = (erro: unknown, padrao: string) => (erro instanceof ErroDeAcesso ? erro.message : padrao);
   // Antes do pagamento confirmado o pedido não sai de "A preparar".
   const aguardandoPagamento = !podeMudarEntrega(p, 'Em preparação');
+  // a retirada (o cliente busca no buffet): sem quem leva e sem veículo; "Em transporte" aparece como "Pronto para retirada"
+  const retirada = ehRetirada(p);
   // Pedidos novos guardam a cópia do endereço de retirada; os antigos usam o de Configurações.
   const enderecoRetirada = (p.entrega?.enderecoRetirada ?? configuracao.data?.enderecoRetirada ?? '').trim();
 
@@ -370,18 +377,21 @@ export function PedidoAdm() {
           salvo={salvo === 'situacaoDaEntrega'}
           desativado={travado || aguardandoPagamento}
           aoMudar={mudarEntrega}
+          nome={(o) => textoDaSituacaoDaEntrega(o as SituacaoDaEntrega, retirada)}
         />
         {aguardandoPagamento && <p className="-mt-2 text-[13px] text-muted-foreground">{emFrase(MENSAGEM_AGUARDANDO_CONFIRMACAO)}</p>}
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/70 bg-muted/40 px-3.5 py-2.5 text-sm">
-          <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-            <Bike className="h-4 w-4 shrink-0 text-primary-forte" aria-hidden />
-            <span className="sobretitulo">Quem leva</span>
-            <span className="numeros min-w-0 break-words font-semibold">{rotuloDaAtribuicao(p, veiculos.data, entregadores.data) ?? 'Sem atribuição'}</span>
-          </p>
-          <Button variant="ghost" size="sm" disabled={travado} onClick={() => setAtribuindo(true)}>
-            Atribuir entrega
-          </Button>
-        </div>
+        {!retirada && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/70 bg-muted/40 px-3.5 py-2.5 text-sm">
+            <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+              <Bike className="h-4 w-4 shrink-0 text-primary-forte" aria-hidden />
+              <span className="sobretitulo">Quem leva</span>
+              <span className="numeros min-w-0 break-words font-semibold">{rotuloDaAtribuicao(p, veiculos.data, entregadores.data) ?? 'Sem atribuição'}</span>
+            </p>
+            <Button variant="ghost" size="sm" disabled={travado} onClick={() => setAtribuindo(true)}>
+              Atribuir entrega
+            </Button>
+          </div>
+        )}
         {p.situacaoDaEntrega === 'Pronto' && p.prontoPelaProducao && (
           <p className="-mt-2 text-[13px] text-muted-foreground">
             Pronto em <span className="numeros">{dataEHora(p.prontoPelaProducao.em)}</span> pela cozinha (comanda concluída).
@@ -393,7 +403,7 @@ export function PedidoAdm() {
           </p>
         )}
         {/* o veículo à parte só no pedido de antes; no Entregador Particular ele vem em "Quem Leva" */}
-        {perguntaVeiculo(p.atribuicao) && (p.situacaoDaEntrega === 'Em transporte' || p.veiculoId) && (
+        {!retirada && perguntaVeiculo(p.atribuicao) && (p.situacaoDaEntrega === 'Em transporte' || p.veiculoId) && (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/70 bg-muted/40 px-3.5 py-2.5 text-sm">
             <p className="flex min-w-0 items-center gap-2">
               <Car className="h-4 w-4 shrink-0 text-primary-forte" aria-hidden />

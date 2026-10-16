@@ -26,19 +26,13 @@ import ts from 'typescript';
 const RAIZ = fileURLToPath(new URL('../', import.meta.url));
 export const PASTAS = ['src', 'testes', 'server'];
 /**
- * Fora da conferência das maiúsculas: a regra e os testes dela, os nomes da planilha da dona e as telas que outra
- * mudança está reescrevendo agora (16/10/2026; saem daqui quando ela entrar).
+ * Fora da conferência das maiúsculas: a regra e os testes dela e os nomes da planilha da dona.
  */
 const FORA = new Set([
   'src/lib/titulo.ts',
   'src/lib/titulo.test.ts',
   'src/lib/padrao-dos-textos.test.ts',
   'src/dominio/insumos-da-planilha.ts',
-  'src/adm/configuracoes.tsx',
-  'src/adm/secao-de-configuracao.tsx',
-  'src/cliente/linha-do-produto.tsx',
-  'src/cliente/detalhe-do-produto.tsx',
-  'src/adm/cadastro-do-produto.tsx',
 ]);
 const MARCA = 'padrão-dos-textos: manter';
 

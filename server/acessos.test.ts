@@ -383,6 +383,19 @@ describe('quem não entrou', () => {
       expect(await status(anonimo.chamar(grupo, metodo, ...args))).toEqual({ status: 401, corpo: { erro: MENSAGEM_ENTRE_DE_NOVO, sessao: true } });
   });
 
+  it('a vitrine leva o que o cliente lê para comprar: a unidade de venda do produto e o tamanho da embalagem (sem o valor)', async () => {
+    const { app, repos } = await cenario();
+    const beef = (await repos.produtos.listar()).find((p) => p.id === 'beef-wellington')!;
+    const embalagem = (await repos.embalagens.listar()).find((e) => e.id === beef.embalagemId)!;
+    await repos.embalagens.salvar({ ...embalagem, tamanho: '30 x 20 cm' });
+    await repos.produtos.salvar({ ...beef, unidadeDeVenda: 'bandeja', pesoOuQuantidade: '1,5 kg', servePessoas: 8 });
+    const anonimo = navegador(app);
+    const vitrine = await resultado<Produto[]>(anonimo.chamar('produtos', 'listar'));
+    expect(vitrine.find((p) => p.id === 'beef-wellington')).toMatchObject({ unidadeDeVenda: 'bandeja', pesoOuQuantidade: '1,5 kg', servePessoas: 8 });
+    const daLoja = (await resultado<{ id: string }[]>(anonimo.chamar('embalagens', 'listar'))).find((e) => e.id === embalagem.id);
+    expect(daLoja).toEqual({ id: embalagem.id, nome: embalagem.nome, custo: 0, tamanho: '30 x 20 cm' });
+  });
+
   it('a migração dos dados antigos só com o administrador; a versão continua pública', async () => {
     const { app, adm, ana } = await cenario();
     const dados = { dados: { 'encomendas:qualquer': '1' } };

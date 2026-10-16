@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emFrase, emTitulo, rotuloDoValor } from './titulo';
+import { emFrase, rotuloDoValor } from './titulo';
 
 describe('emFrase (padrão de frase, decisão da dona de 16/10/2026)', () => {
   it('a primeira letra em maiúscula e o resto como está escrito', () => {
@@ -26,7 +26,4 @@ describe('emFrase (padrão de frase, decisão da dona de 16/10/2026)', () => {
     expect(rotuloDoValor('descarte do lote')).toBe('descarte do lote');
   });
 
-  it('emTitulo é o nome antigo de emFrase', () => {
-    expect(emTitulo).toBe(emFrase);
-  });
 });

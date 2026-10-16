@@ -3,7 +3,7 @@ import { criarAppDeTeste as criarApp } from '../../testes/autenticacao-falsa';
 import { criarArmazenamento } from '../../server/armazenamento';
 import { atribuicaoLida, MENSAGEM_ENTREGA_DE_OUTRO, rotuloDaAtribuicao } from '@/dominio/atribuicao';
 import { MENSAGEM_CONTA_DESATIVADA, MENSAGEM_LOGIN_OU_SENHA, MENSAGEM_SEM_ACESSO_AS_ENTREGAS, type PerfilDaEquipe } from '@/dominio/usuarios';
-import type { NovoPedido, SituacaoDoPagamento } from '@/dominio/pedidos';
+import { MENSAGEM_RETIRADA_SEM_ENTREGADOR, type NovoPedido, type SituacaoDoPagamento } from '@/dominio/pedidos';
 import { criarRepositoriosRemotos, type Buscar } from './remotos';
 import { ErroDeAcesso, type Repositorios } from './repositorios';
 import { MENSAGEM_AINDA_NAO_PODE_ENTREGAR, MENSAGEM_JA_ENTREGUE } from './repositorios-entregas';
@@ -427,5 +427,47 @@ describe('contato do responsável pelo buffet (pela API do servidor)', () => {
     const esperado = { nome: 'Regina', telefones: ['(11) 95555-4444'] };
     expect(await repos.contatoDoBuffet.obter()).toEqual(esperado);
     expect((await repos.entregador.painel(joao.id)).contatoDoBuffet).toEqual(esperado);
+  });
+});
+
+describe('a retirada não tem entregador nem veículo (pela API do servidor, 16/10/2026)', () => {
+  /** O mesmo pedido, para o cliente buscar no buffet. */
+  const retiradaDe = (contaId: string, nome: string): NovoPedido => {
+    const { endereco: _e, horarioParaReceber: _h, responsavelPeloRecebimento: _r, ...resto } = pedidoDe(contaId, nome);
+    return { ...resto, entrega: { tipo: 'retirada' } };
+  };
+
+  it('atribuir entregador, serviço de entrega ou veículo a uma retirada é recusado, por qualquer caminho; nada é gravado', async () => {
+    const { repos, armazenamento, conta, joao } = await cenario();
+    const retirada = await repos.pedidos.criar(retiradaDe(conta.id, 'Dora Lima'));
+    await repos.veiculos.salvar({ id: 'v1', tipo: 'carro', nome: 'Fiorino', placa: 'ABC1D23', motorista: '', whatsappMotorista: '' });
+
+    await expect(repos.pedidos.atribuirEntrega(retirada.id, { modalidade: 'entregador', entregadorId: joao.id, tipoDeVeiculo: 'moto' })).rejects.toThrow(MENSAGEM_RETIRADA_SEM_ENTREGADOR);
+    await expect(repos.pedidos.atribuirEntrega(retirada.id, { modalidade: 'aplicativo', aplicativo: 'Uber' })).rejects.toThrow(MENSAGEM_RETIRADA_SEM_ENTREGADOR);
+    // pela gravação do pedido inteiro (o caminho da troca de veículo e de situação)
+    const guardada = (await repos.pedidos.obter(retirada.id))!;
+    await expect(repos.pedidos.salvar({ ...guardada, veiculoId: 'v1' })).rejects.toThrow(MENSAGEM_RETIRADA_SEM_ENTREGADOR);
+    await expect(repos.pedidos.salvar({ ...guardada, atribuicao: { modalidade: 'entregador', entregadorId: joao.id } })).rejects.toThrow(MENSAGEM_RETIRADA_SEM_ENTREGADOR);
+    const gravada = JSON.parse(armazenamento.getItem('encomendas:pedidos')!).find((p: { id: string }) => p.id === retirada.id);
+    expect(gravada).not.toHaveProperty('atribuicao');
+    expect(gravada).not.toHaveProperty('veiculoId');
+
+    // ir para a etapa "Em transporte" (Pronto para retirada) e depois Entregue não pede entregador nem veículo
+    await repos.pedidos.salvar({ ...guardada, situacaoDaEntrega: 'Em transporte' });
+    expect((await repos.pedidos.obter(retirada.id))?.situacaoDaEntrega).toBe('Em transporte');
+    const [entregue] = await repos.pedidos.mudarEmLote({ ids: [retirada.id], campo: 'situacaoDaEntrega', valor: 'Entregue' });
+    expect(entregue.alterado).toBe(true);
+    // tirar (nada) continua valendo
+    await expect(repos.pedidos.atribuirEntrega(retirada.id, null)).resolves.toBeUndefined();
+  });
+
+  it('a retirada nunca aparece na lista do entregador, nem com uma atribuição guardada de antes', async () => {
+    const { repos, armazenamento, joao, doJoao } = await cenario();
+    expect((await repos.entregador.painel(joao.id)).entregas.map((e) => e.id)).toEqual([doJoao.id]);
+    // dado de antes (ou mexido à mão): o pedido do João virou retirada com a atribuição guardada
+    const todos = JSON.parse(armazenamento.getItem('encomendas:pedidos')!) as { id: string }[];
+    armazenamento.setItem('encomendas:pedidos', JSON.stringify(todos.map((p) => (p.id === doJoao.id ? { ...p, entrega: { tipo: 'retirada' } } : p))));
+    expect((await repos.entregador.painel(joao.id)).entregas).toEqual([]);
+    await expect(repos.entregador.marcarComoEntregue(joao.id, doJoao.id)).rejects.toThrow(MENSAGEM_ENTREGA_DE_OUTRO);
   });
 });

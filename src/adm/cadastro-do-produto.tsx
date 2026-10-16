@@ -22,6 +22,7 @@ import {
   CATEGORIAS,
   disponibilidadeDe,
   DISPONIBILIDADES,
+  MAXIMO_DA_UNIDADE_DE_VENDA,
   MAXIMO_DE_FOTOS,
   MAXIMO_DE_VIDEOS,
   modoDePrecoDe,
@@ -39,7 +40,6 @@ import {
 } from '@/dominio/produtos';
 import { lerComoDataUrl } from '@/lib/ler-arquivo';
 import { enderecoDaMidia } from '@/lib/midia';
-import { emTitulo } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
 import { SeletorDeEmbalagem } from './campo-de-preco';
 
@@ -52,6 +52,8 @@ export interface RascunhoDoCadastro {
   videos: Midia[];
   pesoOuQuantidade: string;
   servePessoas: string;
+  /** Como o produto é vendido ("bandeja", "kg"); vazio: "unidade". */
+  unidadeDeVenda: string;
   disponibilidade: Disponibilidade;
   receitaId: string;
   modoDePreco: ModoDePreco;
@@ -63,7 +65,7 @@ export interface RascunhoDoCadastro {
 /** Os campos do produto que o cadastro grava. */
 export type DadosDoCadastro = Pick<
   Produto,
-  'nome' | 'descricao' | 'categoria' | 'fotos' | 'videos' | 'pesoOuQuantidade' | 'servePessoas' | 'disponibilidade' | 'receitaId' | 'modoDePreco' | 'precoInformado'
+  'nome' | 'descricao' | 'categoria' | 'fotos' | 'videos' | 'pesoOuQuantidade' | 'servePessoas' | 'unidadeDeVenda' | 'disponibilidade' | 'receitaId' | 'modoDePreco' | 'precoInformado'
 > &
   Partial<Pick<Produto, 'percentualVenda'>>;
 export type ErrosDoCadastro = Partial<Record<'nome' | 'servePessoas' | 'precoInformado' | 'disponibilidade' | 'receita' | 'percentualVenda', string>>;
@@ -80,6 +82,7 @@ export function cadastroEmBranco(): RascunhoDoCadastro {
     videos: [],
     pesoOuQuantidade: '',
     servePessoas: '',
+    unidadeDeVenda: '',
     disponibilidade: 'a-venda',
     receitaId: '',
     modoDePreco: 'informado',
@@ -97,6 +100,7 @@ export function cadastroDe(p: Produto): RascunhoDoCadastro {
     videos: videosDoProduto(p),
     pesoOuQuantidade: p.pesoOuQuantidade ?? '',
     servePessoas: emTexto(p.servePessoas),
+    unidadeDeVenda: p.unidadeDeVenda ?? '',
     disponibilidade: disponibilidadeDe(p),
     receitaId: p.receitaId ?? '',
     modoDePreco: modoDePrecoDe(p),
@@ -112,15 +116,15 @@ export function cadastroDe(p: Produto): RascunhoDoCadastro {
 export function lerCadastro(r: RascunhoDoCadastro, criadoNoAdm: boolean): { dados: DadosDoCadastro; erros: ErrosDoCadastro } {
   const erros: ErrosDoCadastro = {};
   const nome = r.nome.trim();
-  if (!nome) erros.nome = 'Informe o Nome do Produto.';
+  if (!nome) erros.nome = 'Informe o nome do produto.';
   const pessoas = r.servePessoas.trim() ? lerNumero(r.servePessoas) : undefined;
-  if (pessoas === null || (pessoas !== undefined && !(Number.isInteger(pessoas) && pessoas > 0))) erros.servePessoas = 'Use um Número Inteiro Maior que Zero.';
+  if (pessoas === null || (pessoas !== undefined && !(Number.isInteger(pessoas) && pessoas > 0))) erros.servePessoas = 'Use um número inteiro maior que zero.';
   const preco = r.precoInformado.trim() ? lerNumero(r.precoInformado) : undefined;
-  if (r.modoDePreco === 'informado' && !(typeof preco === 'number' && preco > 0)) erros.precoInformado = emTitulo(MENSAGEM_PRECO_INFORMADO);
+  if (r.modoDePreco === 'informado' && !(typeof preco === 'number' && preco > 0)) erros.precoInformado = MENSAGEM_PRECO_INFORMADO;
   const calculadoAMao = r.modoDePreco === 'calculado' && criadoNoAdm;
   if (calculadoAMao && !r.receitaId && r.disponibilidade !== 'oculto') erros.receita = MENSAGEM_PRECO_CALCULADO_SEM_RECEITA;
   const percentual = r.percentualVenda.trim() ? lerNumero(r.percentualVenda) : 0;
-  if (calculadoAMao && !percentualDeVendaValido(percentual)) erros.percentualVenda = emTitulo(MENSAGEM_PERCENTUAL_DE_VENDA);
+  if (calculadoAMao && !percentualDeVendaValido(percentual)) erros.percentualVenda = MENSAGEM_PERCENTUAL_DE_VENDA;
   return {
     dados: {
       nome,
@@ -131,6 +135,7 @@ export function lerCadastro(r: RascunhoDoCadastro, criadoNoAdm: boolean): { dado
       videos: r.videos,
       pesoOuQuantidade: r.pesoOuQuantidade.trim() || undefined,
       servePessoas: typeof pessoas === 'number' ? pessoas : undefined,
+      unidadeDeVenda: r.unidadeDeVenda.split(' ').filter(Boolean).join(' ').slice(0, MAXIMO_DA_UNIDADE_DE_VENDA) || undefined,
       disponibilidade: r.disponibilidade,
       receitaId: r.receitaId || undefined,
       modoDePreco: r.modoDePreco,
@@ -184,7 +189,7 @@ export function CamposDoCadastro({ rascunho: r, aoMudar, erros, mostrarErros, cr
 
   return (
     <div className="grid gap-6">
-      <Grupo titulo="Dados do Produto">
+      <Grupo titulo="Dados do produto">
         <Campo rotulo="Nome" value={r.nome} onChange={(e) => aoMudar({ nome: e.target.value })} erro={erro('nome')} maxLength={120} />
         <div className="space-y-1.5">
           <Label htmlFor={`${id}-descricao`}>Descrição</Label>
@@ -200,29 +205,36 @@ export function CamposDoCadastro({ rascunho: r, aoMudar, erros, mostrarErros, cr
             ))}
           </Seletor>
         </div>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Campo rotulo="Peso ou Quantidade" placeholder="Ex.: 1,2 kg" value={r.pesoOuQuantidade} onChange={(e) => aoMudar({ pesoOuQuantidade: e.target.value })} maxLength={60} />
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Campo rotulo="Peso ou quantidade" placeholder="Ex.: 1,2 kg" value={r.pesoOuQuantidade} onChange={(e) => aoMudar({ pesoOuQuantidade: e.target.value })} maxLength={60} />
           <Campo
-            rotulo="Serve Quantas Pessoas"
+            rotulo="Serve quantas pessoas"
             inputMode="numeric"
             value={r.servePessoas}
             onChange={(e) => aoMudar({ servePessoas: e.target.value.replace(/\D/g, '').slice(0, 4) })}
             erro={erro('servePessoas')}
           />
+          <Campo
+            rotulo="Unidade de venda"
+            placeholder="unidade"
+            value={r.unidadeDeVenda}
+            onChange={(e) => aoMudar({ unidadeDeVenda: e.target.value })}
+            maxLength={MAXIMO_DA_UNIDADE_DE_VENDA}
+          />
         </div>
       </Grupo>
 
-      <Grupo titulo="Fotos e Vídeos">
+      <Grupo titulo="Fotos e vídeos">
         <Fotos fotos={r.fotos} nome={r.nome} aoMudar={(fotos) => aoMudar({ fotos })} aoLer={aoLer} />
         <Videos videos={r.videos} aoMudar={(videos) => aoMudar({ videos })} aoLer={aoLer} />
       </Grupo>
 
-      <Grupo titulo="Preço de Venda">
-        <div role="radiogroup" aria-label="Como o Preço É Definido" className="grid gap-2 sm:grid-cols-2">
+      <Grupo titulo="Preço de venda">
+        <div role="radiogroup" aria-label="Como o preço é definido" className="grid gap-2 sm:grid-cols-2">
           {(
             [
-              ['informado', 'Preço Informado', 'Você Digita o Preço'],
-              ['calculado', 'Preço Calculado', 'Sai da Receita e dos Custos'],
+              ['informado', 'Preço informado', 'Você digita o preço'],
+              ['calculado', 'Preço calculado', 'Sai da receita e dos custos'],
             ] as const
           ).map(([modo, titulo, texto]) => (
             <label
@@ -243,7 +255,7 @@ export function CamposDoCadastro({ rascunho: r, aoMudar, erros, mostrarErros, cr
         {r.modoDePreco === 'informado' ? (
           <div className="sm:max-w-[14rem]">
             <Campo
-              rotulo="Preço de Venda (R$)"
+              rotulo="Preço de venda (R$)"
               inputMode="decimal"
               placeholder="0,00"
               className="numeros"
@@ -265,13 +277,13 @@ export function CamposDoCadastro({ rascunho: r, aoMudar, erros, mostrarErros, cr
         ) : (
           precoDaPlanilha !== undefined && (
             <p className="numeros text-sm text-muted-foreground">
-              Pela Conta da Planilha: <b className="font-semibold text-foreground">{formatarReais(precoDaPlanilha)}</b>
+              Pela conta da planilha: <b className="font-semibold text-foreground">{formatarReais(precoDaPlanilha)}</b>
             </p>
           )
         )}
       </Grupo>
 
-      <Grupo titulo="Venda e Produção">
+      <Grupo titulo="Venda e produção">
         <div className="space-y-1.5">
           <Label htmlFor={`${id}-disponibilidade`}>Disponibilidade</Label>
           <Seletor
@@ -309,7 +321,7 @@ export function CamposDoCadastro({ rascunho: r, aoMudar, erros, mostrarErros, cr
               aria-invalid={erro('receita') ? true : undefined}
               aria-describedby={erro('receita') ? `${id}-receita-erro` : undefined}
             >
-              <option value="">Sem Receita</option>
+              <option value="">Sem receita</option>
               {(cadastro?.receitas ?? []).map((x) => (
                 <option key={x.id} value={x.id}>
                   {x.titulo}
@@ -357,7 +369,7 @@ function ContaDoPrecoCalculado(props: {
       <div className="sm:max-w-[14rem]">
         <Campo
           id={`${id}-percentual`}
-          rotulo="% De Venda"
+          rotulo="% de venda"
           inputMode="decimal"
           placeholder="0"
           className="numeros"
@@ -366,21 +378,21 @@ function ContaDoPrecoCalculado(props: {
           erro={erroDoPercentual}
         />
       </div>
-      <section aria-label="Conta do Preço de Venda" className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm">
+      <section aria-label="Conta do preço de venda" className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm">
         {!temReceita ? (
-          <p className="py-1 text-muted-foreground">Escolha a Receita para Ver o Custo e o Preço.</p>
+          <p className="py-1 text-muted-foreground">Escolha a receita para ver o custo e o preço.</p>
         ) : !custo || !(custo.total > 0) ? (
-          <p className="py-1 text-muted-foreground">Não Foi Possível Calcular o Custo Desta Receita. Sem Custo, o Produto Não Aparece na Loja.</p>
+          <p className="py-1 text-muted-foreground">Não foi possível calcular o custo desta receita. Sem custo, o produto não aparece na loja.</p>
         ) : (
           <dl>
             {linha(
-              'Custo da Receita',
-              formatarReais(custo.total) + (custo.rendimento ? ` (Rende ${numeroBR(custo.rendimento.quantidade, 3)} ${custo.rendimento.unidade})` : ''),
+              'Custo da receita',
+              formatarReais(custo.total) + (custo.rendimento ? ` (rende ${numeroBR(custo.rendimento.quantidade, 3)} ${custo.rendimento.unidade})` : ''),
             )}
-            {linha('% De Venda', pct === null ? 'Sem Valor' : `${numeroBR(pct, 1)}%`)}
-            {linha('Preço sem Embalagem', semEmbalagem === null ? 'Sem Valor' : formatarReais(semEmbalagem))}
-            {linha('Embalagem', embalagem ? formatarReais(embalagem.custo) : 'Sem Embalagem')}
-            {linha('Preço de Venda', semEmbalagem === null ? 'Sem Valor' : formatarReais(arredondar(semEmbalagem + (embalagem?.custo ?? 0))), true)}
+            {linha('% de venda', pct === null ? 'Sem valor' : `${numeroBR(pct, 1)}%`)}
+            {linha('Preço sem embalagem', semEmbalagem === null ? 'Sem valor' : formatarReais(semEmbalagem))}
+            {linha('Embalagem', embalagem ? formatarReais(embalagem.custo) : 'Sem embalagem')}
+            {linha('Preço de venda', semEmbalagem === null ? 'Sem valor' : formatarReais(arredondar(semEmbalagem + (embalagem?.custo ?? 0))), true)}
           </dl>
         )}
       </section>
@@ -401,15 +413,15 @@ function Fotos({ fotos, nome, aoMudar, aoLer }: { fotos: Midia[]; nome: string; 
     if (!arquivos.length) return;
     setErro('');
     const recusado = arquivos.map((a) => erroDaFoto(a.type, a.size)).find(Boolean);
-    if (recusado) return setErro(emTitulo(recusado));
-    if (fotos.length + arquivos.length > MAXIMO_DE_FOTOS) return setErro(emTitulo(MENSAGEM_MAXIMO_DE_FOTOS));
+    if (recusado) return setErro(recusado);
+    if (fotos.length + arquivos.length > MAXIMO_DE_FOTOS) return setErro(MENSAGEM_MAXIMO_DE_FOTOS);
     setLendo(true);
     aoLer?.(true);
     try {
       const novas = await Promise.all(arquivos.map(async (a): Promise<Midia> => ({ id: globalThis.crypto.randomUUID(), tipo: a.type, conteudo: await lerComoDataUrl(a) })));
       aoMudar([...fotos, ...novas]);
     } catch {
-      setErro('Não Foi Possível Ler a Foto.');
+      setErro('Não foi possível ler a foto.');
     } finally {
       setLendo(false);
       aoLer?.(false);
@@ -420,13 +432,13 @@ function Fotos({ fotos, nome, aoMudar, aoLer }: { fotos: Midia[]; nome: string; 
     <div className="grid gap-2">
       <p className="text-sm font-medium">Fotos</p>
       {fotos.length > 0 && (
-        <ul aria-label="Fotos do Produto" className="grid grid-cols-[repeat(auto-fill,minmax(5rem,1fr))] gap-2">
+        <ul aria-label="Fotos do produto" className="grid grid-cols-[repeat(auto-fill,minmax(5rem,1fr))] gap-2">
           {fotos.map((f, i) => (
             <li key={f.id} className="relative aspect-square overflow-hidden rounded-md border border-border bg-muted">
               <img src={enderecoDaMidia(f)} alt={`Foto ${i + 1}${nome.trim() ? ` de ${nome.trim()}` : ''}`} loading="lazy" decoding="async" className="h-full w-full object-cover" />
               <button
                 type="button"
-                aria-label={`Remover Foto ${i + 1}`}
+                aria-label={`Remover foto ${i + 1}`}
                 onClick={() => aoMudar(fotos.filter((x) => x.id !== f.id))}
                 className="absolute right-1 top-1 grid h-7 w-7 place-items-center rounded-full border border-border bg-card/95 text-destructive shadow-sm hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
@@ -439,11 +451,11 @@ function Fotos({ fotos, nome, aoMudar, aoLer }: { fotos: Midia[]; nome: string; 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <label className={BOTAO_DE_ARQUIVO}>
           <ImagePlus aria-hidden />
-          {lendo ? 'Lendo…' : 'Adicionar Fotos'}
-          <input type="file" multiple accept={TIPOS_DA_IMAGEM.join(',')} className="sr-only" aria-label="Adicionar Fotos" disabled={lendo} onChange={(e) => void escolher(e)} />
+          {lendo ? 'Lendo…' : 'Adicionar fotos'}
+          <input type="file" multiple accept={TIPOS_DA_IMAGEM.join(',')} className="sr-only" aria-label="Adicionar fotos" disabled={lendo} onChange={(e) => void escolher(e)} />
         </label>
         <span className="text-[12px] text-muted-foreground">
-          JPG, PNG ou WEBP, até {Math.round(TAMANHO_MAXIMO_DA_IMAGEM / 1024 / 1024)} MB Cada, no Máximo {MAXIMO_DE_FOTOS}
+          JPG, PNG ou WEBP, até {Math.round(TAMANHO_MAXIMO_DA_IMAGEM / 1024 / 1024)} MB cada, no máximo {MAXIMO_DE_FOTOS}
         </span>
       </div>
       {erro && (
@@ -466,15 +478,15 @@ function Videos({ videos, aoMudar, aoLer }: { videos: Midia[]; aoMudar(videos: M
     if (!arquivos.length) return;
     setErro('');
     const recusado = arquivos.map((a) => erroDoVideo(a.type, a.size)).find(Boolean);
-    if (recusado) return setErro(emTitulo(recusado));
-    if (videos.length + arquivos.length > MAXIMO_DE_VIDEOS) return setErro(emTitulo(MENSAGEM_MAXIMO_DE_VIDEOS));
+    if (recusado) return setErro(recusado);
+    if (videos.length + arquivos.length > MAXIMO_DE_VIDEOS) return setErro(MENSAGEM_MAXIMO_DE_VIDEOS);
     setLendo(true);
     aoLer?.(true);
     try {
       const novos = await Promise.all(arquivos.map(async (a): Promise<Midia> => ({ id: globalThis.crypto.randomUUID(), tipo: a.type, conteudo: await lerComoDataUrl(a) })));
       aoMudar([...videos, ...novos]);
     } catch {
-      setErro('Não Foi Possível Ler o Vídeo.');
+      setErro('Não foi possível ler o vídeo.');
     } finally {
       setLendo(false);
       aoLer?.(false);
@@ -485,15 +497,15 @@ function Videos({ videos, aoMudar, aoLer }: { videos: Midia[]; aoMudar(videos: M
     <div className="grid gap-2">
       <p className="text-sm font-medium">Vídeos</p>
       {videos.length > 0 && (
-        <ul aria-label="Vídeos do Produto" className="grid gap-1.5">
+        <ul aria-label="Vídeos do produto" className="grid gap-1.5">
           {videos.map((v, i) => (
             <li key={v.id} className="flex items-center gap-2 rounded-md border border-border bg-card px-3 py-2 text-sm">
               <Film className="h-4 w-4 shrink-0 text-primary" aria-hidden />
               <span className="font-medium">Vídeo {i + 1}</span>
-              <span className="min-w-0 flex-1 truncate text-[13px] text-muted-foreground">{v.conteudo ? 'Novo, Pronto para Salvar' : 'Guardado'}</span>
+              <span className="min-w-0 flex-1 truncate text-[13px] text-muted-foreground">{v.conteudo ? 'Novo, pronto para salvar' : 'Guardado'}</span>
               <button
                 type="button"
-                aria-label={`Remover Vídeo ${i + 1}`}
+                aria-label={`Remover vídeo ${i + 1}`}
                 onClick={() => aoMudar(videos.filter((x) => x.id !== v.id))}
                 className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-destructive hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
@@ -506,11 +518,11 @@ function Videos({ videos, aoMudar, aoLer }: { videos: Midia[]; aoMudar(videos: M
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <label className={BOTAO_DE_ARQUIVO}>
           <Film aria-hidden />
-          {lendo ? 'Lendo…' : 'Adicionar Vídeos'}
-          <input type="file" multiple accept={TIPOS_DO_VIDEO.join(',')} className="sr-only" aria-label="Adicionar Vídeos" disabled={lendo} onChange={(e) => void escolher(e)} />
+          {lendo ? 'Lendo…' : 'Adicionar vídeos'}
+          <input type="file" multiple accept={TIPOS_DO_VIDEO.join(',')} className="sr-only" aria-label="Adicionar vídeos" disabled={lendo} onChange={(e) => void escolher(e)} />
         </label>
         <span className="text-[12px] text-muted-foreground">
-          MP4 ou WEBM, até {Math.round(TAMANHO_MAXIMO_DO_VIDEO / 1024 / 1024)} MB Cada, no Máximo {MAXIMO_DE_VIDEOS}
+          MP4 ou WEBM, até {Math.round(TAMANHO_MAXIMO_DO_VIDEO / 1024 / 1024)} MB cada, no máximo {MAXIMO_DE_VIDEOS}
         </span>
       </div>
       {erro && (

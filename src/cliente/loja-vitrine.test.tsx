@@ -24,7 +24,7 @@ async function comProdutoCompleto() {
 }
 
 describe('loja: apresentação do produto', () => {
-  it('na lista: a primeira foto em miniatura (carregada sob demanda, com tamanho fixo), a descrição, o peso e "Serve X Pessoas"', async () => {
+  it('na lista: a primeira foto em miniatura (carregada sob demanda, com tamanho fixo), a descrição, o preço por unidade e, embaixo, o peso e "serve N pessoas"', async () => {
     const { repositorios, guardado } = await comProdutoCompleto();
     renderizarApp('/', { repositorios });
     const linha = (await screen.findByText('Beef Wellington')).closest('article')!;
@@ -36,8 +36,9 @@ describe('loja: apresentação do produto', () => {
     expect(linha.querySelectorAll('img')).toHaveLength(1); // a lista continua leve: só a capa
     expect(linha.querySelector('video')).toBeNull();
     expect(within(linha).getByText(/Filé mignon em massa folhada/)).toBeInTheDocument();
-    expect(within(linha).getByText('1,5 kg · Serve 8 Pessoas')).toBeInTheDocument();
-    expect(within(linha).getByText('/ Unidade')).toBeInTheDocument();
+    expect(within(linha).getByText('1,5 kg · serve 8 pessoas')).toBeInTheDocument();
+    // sem unidade de venda no cadastro, o preço continua "/ unidade"
+    expect(within(linha).getByText('/ unidade')).toBeInTheDocument();
     expect(within(linha).getByRole('button', { name: 'Adicionar' })).toBeInTheDocument();
   });
 
@@ -80,7 +81,7 @@ describe('loja: apresentação do produto', () => {
     await u.click(await screen.findByRole('button', { name: 'Beef Wellington' }));
     const janela = await screen.findByRole('dialog', { name: 'Beef Wellington' });
     // a mídia fica no alto da janela, antes do nome
-    const regiao = within(janela).getByRole('region', { name: 'Fotos e Vídeos de Beef Wellington' });
+    const regiao = within(janela).getByRole('region', { name: 'Fotos e vídeos de Beef Wellington' });
     expect(regiao.compareDocumentPosition(within(janela).getByRole('heading', { name: 'Beef Wellington' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const carrossel = within(regiao);
     const atual = () => carrossel.getAllByRole('group').find((g) => g.getAttribute('aria-hidden') !== 'true')!;
@@ -100,7 +101,10 @@ describe('loja: apresentação do produto', () => {
     fireEvent.keyDown(carrossel.getByRole('button', { name: 'Ver Foto 3 de 3' }), { key: 'ArrowLeft' });
     expect(within(atual()).getByRole('img', { name: 'Foto 2 de Beef Wellington' })).toBeInTheDocument();
     expect(within(janela).getByText(/Acompanha molho/)).toBeInTheDocument();
-    expect(within(janela).getByText('1,5 kg · Serve 8 Pessoas')).toBeInTheDocument();
+    const informacoes = within(within(janela).getByRole('region', { name: 'Informações' }));
+    expect(informacoes.getAllByRole('term').map((t) => t.textContent)).toEqual(['Peso ou quantidade', 'Serve']);
+    expect(informacoes.getAllByRole('definition').map((d) => d.textContent)).toEqual(['1,5 kg', '8 pessoas']);
+    expect(within(janela).getByText('/ unidade')).toBeInTheDocument();
     expect(janela).toHaveTextContent(/R\$\s880,37/); // o preço de hoje, igual à planilha
 
     await u.click(within(janela).getByRole('button', { name: 'Adicionar' }));
@@ -113,7 +117,7 @@ describe('loja: apresentação do produto', () => {
     renderizarApp('/', { repositorios });
     await u.click(await screen.findByRole('button', { name: 'Beef Wellington' }));
     const janela = await screen.findByRole('dialog', { name: 'Beef Wellington' });
-    const carrossel = within(janela).getByRole('region', { name: 'Fotos e Vídeos de Beef Wellington' });
+    const carrossel = within(janela).getByRole('region', { name: 'Fotos e vídeos de Beef Wellington' });
     expect(janela.querySelector('video')).toBeNull();
     await u.click(within(carrossel).getByRole('button', { name: 'Ver Vídeo 1 de 2' }));
     let video = janela.querySelector('video')!;
@@ -173,9 +177,9 @@ describe('loja: apresentação do produto', () => {
     await u.click(await screen.findByRole('button', { name: 'Torta Mousse de Alho Poró' }));
     const janela = await screen.findByRole('dialog', { name: 'Torta Mousse de Alho Poró' });
     expect(janela.querySelector('img, video')).toBeNull();
-    expect(within(janela).queryByRole('region', { name: /^Fotos e Vídeos/ })).toBeNull();
+    expect(within(janela).queryByRole('region', { name: /^Fotos e vídeos/ })).toBeNull();
     // a janela sempre tem a área da imagem: sem foto, o espaço neutro (o mesmo desenho da lista), antes do nome
-    const espaco = within(janela).getByRole('img', { name: 'Sem Foto de Torta Mousse de Alho Poró' });
+    const espaco = within(janela).getByRole('img', { name: 'Sem foto de Torta Mousse de Alho Poró' });
     expect(espaco).toHaveAttribute('data-foto-do-produto', 'sem-foto');
     expect(espaco.compareDocumentPosition(within(janela).getByRole('heading', { name: 'Torta Mousse de Alho Poró' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(janela).toHaveTextContent(/R\$\s164,40/);
@@ -183,7 +187,54 @@ describe('loja: apresentação do produto', () => {
   });
 });
 
-describe('loja: Esgotado Visível', () => {
+describe('loja: as informações para comprar (16/10/2026)', () => {
+  it('a unidade de venda do cadastro aparece no preço, na lista e na janela; a janela mostra "Vendido por" e o tamanho da embalagem', async () => {
+    const u = userEvent.setup();
+    const repositorios = criarRepositoriosLocais(localStorage);
+    const beef = (await repositorios.produtos.listar()).find((p) => p.id === BEEF)!;
+    const embalagem = (await repositorios.embalagens.listar()).find((e) => e.id === beef.embalagemId)!;
+    await repositorios.embalagens.salvar({ ...embalagem, tamanho: '30 x 20 cm' });
+    await repositorios.produtos.salvar({ ...beef, pesoOuQuantidade: '1,5 kg', servePessoas: 8, unidadeDeVenda: 'bandeja' });
+    renderizarApp('/', { repositorios });
+    const linha = (await screen.findByText('Beef Wellington')).closest('article')!;
+    expect(within(linha).getByText('/ bandeja')).toBeInTheDocument();
+    expect(within(linha).queryByText('/ unidade')).toBeNull();
+    // o cartão fica com o essencial; o resto vai para a janela
+    expect(within(linha).getByText('1,5 kg · serve 8 pessoas')).toBeInTheDocument();
+    expect(linha).not.toHaveTextContent('30 x 20 cm');
+
+    await u.click(within(linha).getByRole('button', { name: 'Beef Wellington' }));
+    const janela = await screen.findByRole('dialog', { name: 'Beef Wellington' });
+    expect(within(janela).getByText('/ bandeja')).toBeInTheDocument();
+    const informacoes = within(within(janela).getByRole('region', { name: 'Informações' }));
+    expect(informacoes.getAllByRole('term').map((t) => t.textContent)).toEqual(['Peso ou quantidade', 'Serve', 'Vendido por', 'Embalagem']);
+    expect(informacoes.getAllByRole('definition').map((d) => d.textContent)).toEqual(['1,5 kg', '8 pessoas', 'bandeja', '30 x 20 cm']);
+  });
+
+  it('só o que está preenchido aparece: só as pessoas no cartão ("Serve 1 pessoa"); sem nada preenchido, a janela não tem o bloco Informações', async () => {
+    const u = userEvent.setup();
+    const repositorios = criarRepositoriosLocais(localStorage);
+    const beef = (await repositorios.produtos.listar()).find((p) => p.id === BEEF)!;
+    await repositorios.produtos.salvar({ ...beef, servePessoas: 1 });
+    renderizarApp('/', { repositorios });
+    const linha = (await screen.findByText('Beef Wellington')).closest('article')!;
+    expect(within(linha).getByText('Serve 1 pessoa')).toBeInTheDocument();
+    await u.click(within(linha).getByRole('button', { name: 'Beef Wellington' }));
+    const janela = await screen.findByRole('dialog', { name: 'Beef Wellington' });
+    expect(within(within(janela).getByRole('region', { name: 'Informações' })).getAllByRole('term').map((t) => t.textContent)).toEqual(['Serve']);
+    await u.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    const torta = (await screen.findByText('Torta Mousse de Alho Poró')).closest('article')!;
+    expect(torta.querySelector('[data-resumo-do-produto]')).toBeNull();
+    await u.click(within(torta).getByRole('button', { name: 'Torta Mousse de Alho Poró' }));
+    const daTorta = await screen.findByRole('dialog', { name: 'Torta Mousse de Alho Poró' });
+    expect(within(daTorta).queryByRole('region', { name: 'Informações' })).toBeNull();
+    expect(within(daTorta).queryByText('Vendido por')).toBeNull();
+  });
+});
+
+describe('loja: Esgotado visível', () => {
   async function comBeefEsgotado() {
     const repositorios = criarRepositoriosLocais(localStorage);
     const beef = (await repositorios.produtos.listar()).find((p) => p.id === BEEF)!;
@@ -216,12 +267,12 @@ describe('loja: Esgotado Visível', () => {
       ]),
     );
     renderizarApp('/', { repositorios: await comBeefEsgotado() });
-    expect(await screen.findByText('Alguns Itens Esgotaram e Saíram da Sacola.')).toBeInTheDocument();
-    expect(within(await screen.findByRole('region', { name: 'Sacola' })).getByText('1 Item')).toBeInTheDocument();
+    expect(await screen.findByText('Alguns itens esgotaram e saíram da sacola.')).toBeInTheDocument();
+    expect(within(await screen.findByRole('region', { name: 'Sacola' })).getByText('1 item')).toBeInTheDocument();
     await waitFor(() => expect(JSON.parse(localStorage.getItem('encomendas:sacola')!)).toEqual([{ produtoId: 'torta-mousse-de-alho-poro', modo: 'unidades', quantidade: 1 }]));
   });
 
-  it('tela velha: "Adicionar" num produto que acabou de ficar Esgotado Visível é recusado', async () => {
+  it('tela velha: "Adicionar" num produto que acabou de ficar Esgotado visível é recusado', async () => {
     const u = userEvent.setup();
     const repositorios = criarRepositoriosLocais(localStorage);
     renderizarApp('/', { repositorios });
@@ -229,7 +280,7 @@ describe('loja: Esgotado Visível', () => {
     const beef = (await repositorios.produtos.listar()).find((p) => p.id === BEEF)!;
     await repositorios.produtos.salvar({ ...beef, disponibilidade: 'esgotado' });
     await u.click(within(linha).getByRole('button', { name: 'Adicionar' }));
-    expect(await screen.findByText('Este Produto Acabou de Esgotar.')).toBeInTheDocument();
+    expect(await screen.findByText('Este produto acabou de esgotar.')).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Sacola' })).toBeNull();
     // a loja relê e a linha passa a mostrar "Esgotado"
     expect(await within((await screen.findByText('Beef Wellington')).closest('article')!).findByText('Esgotado')).toBeInTheDocument();

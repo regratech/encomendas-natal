@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Clock, MapPin, Palette, PhoneCall, Truck, Users, Wallet } from 'lucide-react';
+import { MapPin, Palette, Store, Truck, Users, Wallet, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ContatoDoResponsavelPeloBuffet } from '@/adm/contato-do-buffet';
@@ -7,7 +7,7 @@ import { SecaoFrete } from '@/adm/frete';
 import { SecaoHorarioDeRetirada } from '@/adm/horario-de-retirada';
 import { SecaoIdentidadeVisual } from '@/adm/identidade-visual';
 import { SecaoNotificacoesPorEmail } from '@/adm/notificacoes';
-import { AbasDasSecoes, ancoraDaSecao, CorpoDaSecao, RodapeDaSecao, SecaoDeConfiguracao } from '@/adm/secao-de-configuracao';
+import { AbasDasSecoes, CorpoDaSecao, RodapeDaSecao, SecaoDeConfiguracao } from '@/adm/secao-de-configuracao';
 import { SecaoAcessosDaEquipe } from '@/adm/usuarios';
 import { NOTIFICACOES_POR_EMAIL_LIGADAS } from '@/dominio/notificacoes';
 import { CamposDoEndereco } from '@/cliente/campos-do-endereco';
@@ -76,7 +76,7 @@ function SecaoPagamento() {
           <CorpoDaSecao className="sm:grid-cols-2">
             <div className="sm:col-span-2">
               <Campo
-                rotulo="Nome do Buffet"
+                rotulo="Nome do buffet"
                 maxLength={80}
                 value={nomeDoBuffet}
                 onChange={(e) => {
@@ -94,7 +94,7 @@ function SecaoPagamento() {
               }}
             />
             <Campo
-              rotulo="WhatsApp para Contato"
+              rotulo="WhatsApp para contato"
               type="tel"
               inputMode="tel"
               className="numeros"
@@ -105,16 +105,16 @@ function SecaoPagamento() {
               }}
               erro={erro}
             />
-            {salvar.isError && <Alerta className="mb-0 sm:col-span-2">Não Foi Possível Salvar.</Alerta>}
+            {salvar.isError && <Alerta className="mb-0 sm:col-span-2">Não foi possível salvar.</Alerta>}
           </CorpoDaSecao>
-          <RodapeDaSecao rotulo="Salvar Pagamento" salvo={salvo} desabilitado={salvar.isPending} />
+          <RodapeDaSecao rotulo="Salvar pagamento" salvo={salvo} desabilitado={salvar.isPending} />
         </form>
       )}
     </SecaoDeConfiguracao>
   );
 }
 
-/** Endereço de Retirada: os mesmos campos do endereço do cliente. Todos vazios: sem retirada no local. */
+/** Endereço de retirada: os mesmos campos do endereço do cliente. Todos vazios: sem retirada no local. */
 function SecaoEnderecoDeRetirada() {
   const atual = useConfiguracao();
   const [retirada, setRetirada] = useState<Endereco>(ENDERECO_VAZIO);
@@ -134,13 +134,13 @@ function SecaoEnderecoDeRetirada() {
     setSalvo(false);
     // O CEP pode ficar vazio; preenchido, tem 8 números.
     const cepRuim = retirada.cep.trim() !== '' && retirada.cep.replace(/\D/g, '').length !== 8;
-    setErroDoCep(cepRuim ? 'CEP com 8 Números.' : undefined);
+    setErroDoCep(cepRuim ? 'CEP com 8 números.' : undefined);
     if (cepRuim) return;
     salvar.mutate({ retirada: aparar(retirada) });
   }
 
   return (
-    <SecaoDeConfiguracao titulo="Endereço de Retirada" icone={MapPin}>
+    <SecaoDeConfiguracao titulo="Endereço de retirada" icone={MapPin}>
       {(id) => (
         <form onSubmit={enviar} noValidate aria-labelledby={id}>
           <CorpoDaSecao className="sm:grid-cols-2">
@@ -153,88 +153,91 @@ function SecaoEnderecoDeRetirada() {
               }}
               erros={{ cep: erroDoCep }}
               manterDigitado
-              avisoDeCepNaoEncontrado="CEP Não Encontrado."
+              avisoDeCepNaoEncontrado="CEP não encontrado."
             />
-            {salvar.isError && <Alerta className="mb-0 sm:col-span-2">Não Foi Possível Salvar.</Alerta>}
+            {salvar.isError && <Alerta className="mb-0 sm:col-span-2">Não foi possível salvar.</Alerta>}
           </CorpoDaSecao>
-          <RodapeDaSecao rotulo="Salvar Endereço" salvo={salvo} desabilitado={salvar.isPending} />
+          <RodapeDaSecao rotulo="Salvar endereço" salvo={salvo} desabilitado={salvar.isPending} />
         </form>
       )}
     </SecaoDeConfiguracao>
   );
 }
 
-/** As partes da página, na ordem combinada (as abas seguem a mesma ordem). */
-const PARTES = [
-  { titulo: 'Pagamento', icone: Wallet },
-  { titulo: 'Endereço de Retirada', icone: MapPin },
-  { titulo: 'Horário de Funcionamento para Retirada', icone: Clock },
-  { titulo: 'Frete', icone: Truck },
-  { titulo: 'Contato do Responsável pelo Buffet', icone: PhoneCall },
-  { titulo: 'Acessos da Equipe', icone: Users },
-  { titulo: 'Identidade Visual', icone: Palette },
+
+/** As páginas das Configurações, na ordem combinada com a dona (16/10/2026); `id` é o nome no endereço (`?aba=`). */
+const PAGINAS: { id: string; titulo: string; icone: LucideIcon; antigos?: string[] }[] = [
+  { id: 'informacoes-do-buffet', titulo: 'Informações do buffet', icone: Store, antigos: ['pagamento', 'contato-do-responsavel-pelo-buffet'] },
+  { id: 'retirada', titulo: 'Retirada', icone: MapPin, antigos: ['endereco-de-retirada', 'horario-de-funcionamento-para-retirada'] },
+  { id: 'frete', titulo: 'Frete', icone: Truck },
+  { id: 'acessos-da-equipe', titulo: 'Acessos da equipe', icone: Users },
+  { id: 'identidade-visual', titulo: 'Identidade visual', icone: Palette },
 ];
 
+/** A página de um `?aba=`: o nome novo ou o de uma aba antiga (os links antigos continuam abrindo a página certa). */
+const paginaDaAba = (aba: string | null) => (PAGINAS.find((p) => p.id === aba || p.antigos?.includes(aba ?? '')) ?? PAGINAS[0]).id;
+
 /**
- * `/adm/configuracoes`: as partes da configuração, na ordem combinada, cada uma numa ABA (pedido da dona de
- * 16/10/2026, no lugar da página comprida): Pagamento, Endereço de Retirada, Horário de Funcionamento para Retirada,
- * Frete, Contato do Responsável pelo Buffet, Acessos da Equipe e Identidade Visual. Cada parte tem o próprio Salvar.
- * As abas fora de vista continuam montadas (só escondidas): trocar de aba não perde o que está sendo digitado.
+ * `/adm/configuracoes`: as páginas das configurações numa lista na vertical, à esquerda (pedido da dona de 16/10/2026):
+ * Informações do buffet (pagamento e contato do responsável), Retirada (endereço e horário de funcionamento), Frete,
+ * Acessos da equipe e Identidade visual. A página escolhida mostra só o que é dela; cada parte continua com o próprio
+ * cartão e o próprio Salvar. As páginas fora de vista continuam montadas, só escondidas (`hidden` e a classe `hidden`,
+ * porque a classe de leiaute venceria o atributo): trocar de página não perde o que está sendo digitado.
  */
 export function Configuracoes() {
   const atual = useConfiguracao();
   const [busca, setBusca] = useSearchParams();
-  const ativa = PARTES.find((p) => ancoraDaSecao(p.titulo) === `parte-${busca.get('aba') ?? ''}`)?.titulo ?? PARTES[0].titulo;
-  const escolher = (titulo: string) =>
+  const ativa = paginaDaAba(busca.get('aba'));
+  const escolher = (id: string) =>
     setBusca(
       (b) => {
         const nova = new URLSearchParams(b);
-        if (titulo === PARTES[0].titulo) nova.delete('aba');
-        else nova.set('aba', ancoraDaSecao(titulo).replace(/^parte-/, ''));
+        if (id === PAGINAS[0].id) nova.delete('aba');
+        else nova.set('aba', id);
         return nova;
       },
       { replace: true },
     );
-  const painel = (titulo: string, conteudo: ReactNode) => (
-    <div
-      key={titulo}
-      role="tabpanel"
-      id={`painel-${ancoraDaSecao(titulo)}`}
-      aria-labelledby={`aba-${ancoraDaSecao(titulo)}`}
-      hidden={titulo !== ativa}
-      className="grid min-w-0 gap-5"
-    >
+  const painel = (id: string, conteudo: ReactNode) => (
+    <div key={id} role="tabpanel" id={`painel-${id}`} aria-labelledby={`aba-${id}`} hidden={id !== ativa} className={id === ativa ? 'grid min-w-0 gap-5' : 'hidden'}>
       {conteudo}
     </div>
   );
   return (
     <>
-      <Cabecalho titulo="Configurações" texto="Os Dados do Buffet que Aparecem para os Clientes e para a Equipe." />
-      <AbasDasSecoes partes={PARTES} ativa={ativa} aoEscolher={escolher} />
-      <div className="min-w-0 max-w-3xl">
-        {atual.isLoading ? (
-          <Carregando />
-        ) : (
-          <>
-            {painel('Pagamento', <SecaoPagamento />)}
-            {painel('Endereço de Retirada', <SecaoEnderecoDeRetirada />)}
-            {/* os dias e horários em que o cliente pode retirar (16/10/2026) */}
-            {painel('Horário de Funcionamento para Retirada', <SecaoHorarioDeRetirada />)}
-            {/* a conta do frete pela distância e de onde saem as entregas (guardada à parte) */}
-            {painel('Frete', <SecaoFrete />)}
-            {/* o contato que o entregador vê, guardado à parte; as notificações por e-mail (pendentes: só aparecem quando a chave for ligada) ficam junto */}
-            {painel(
-              'Contato do Responsável pelo Buffet',
-              <>
-                <ContatoDoResponsavelPeloBuffet />
-                {NOTIFICACOES_POR_EMAIL_LIGADAS && <SecaoNotificacoesPorEmail />}
-              </>,
-            )}
-            {/* os responsáveis por cada departamento (Cozinha e Entrega) e os acessos deles */}
-            {painel('Acessos da Equipe', <SecaoAcessosDaEquipe />)}
-            {painel('Identidade Visual', <SecaoIdentidadeVisual />)}
-          </>
-        )}
+      <Cabecalho titulo="Configurações" texto="Os dados do buffet que aparecem para os clientes e para a equipe." />
+      <div className="grid min-w-0 gap-5 lg:grid-cols-[14rem_minmax(0,1fr)] lg:items-start lg:gap-8">
+        <AbasDasSecoes partes={PAGINAS} ativa={ativa} aoEscolher={escolher} />
+        <div className="min-w-0 max-w-3xl">
+          {atual.isLoading ? (
+            <Carregando />
+          ) : (
+            <>
+              {/* o pagamento e o contato que o entregador vê (guardado à parte); as notificações por e-mail (pendentes: só aparecem quando a chave for ligada) ficam junto */}
+              {painel(
+                'informacoes-do-buffet',
+                <>
+                  <SecaoPagamento />
+                  <ContatoDoResponsavelPeloBuffet />
+                  {NOTIFICACOES_POR_EMAIL_LIGADAS && <SecaoNotificacoesPorEmail />}
+                </>,
+              )}
+              {/* o endereço e os dias e horários em que o cliente pode retirar */}
+              {painel(
+                'retirada',
+                <>
+                  <SecaoEnderecoDeRetirada />
+                  <SecaoHorarioDeRetirada />
+                </>,
+              )}
+              {/* a conta do frete pela distância e de onde saem as entregas (guardada à parte) */}
+              {painel('frete', <SecaoFrete />)}
+              {/* os responsáveis por cada departamento (Cozinha e Entrega) e os acessos deles */}
+              {painel('acessos-da-equipe', <SecaoAcessosDaEquipe />)}
+              {painel('identidade-visual', <SecaoIdentidadeVisual />)}
+            </>
+          )}
+        </div>
       </div>
     </>
   );

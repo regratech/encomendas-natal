@@ -1,18 +1,19 @@
 import type { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
-import { useInicio } from '@/autenticacao/sessao';
+import { Link, useLocation } from 'react-router-dom';
 import { BotaoDoTema } from '@/componentes/botao-do-tema';
 import { Logo } from '@/componentes/logo';
+import { inicioDaTela } from '@/dominio/destinos';
 import { cn } from '@/lib/utils';
 
 /**
- * O logo que leva ao início da tela de QUEM ESTÁ USANDO (rodada 5): a loja para o cliente e para quem não entrou, o
- * painel para o administrador, `/cozinha` para a cozinha e `/entregador` para o entregador, em todas as telas. É um
- * link comum: numa tela com mudanças não salvas, o aviso "Deseja Sair sem Salvar?" de sempre pergunta antes.
+ * O logo que leva ao início da INTERFACE ABERTA (correção da dona de 16/10/2026): a loja na área do cliente (e nas
+ * páginas de entrar), o painel no ADM, `/cozinha` na cozinha e `/entregador` no entregador. Vale o caminho da tela,
+ * nunca as sessões abertas no navegador (com o ADM aberto em outra aba, o logo do entregador continua levando ao
+ * `/entregador`). É um link comum: numa tela com mudanças não salvas, o aviso "Deseja Sair sem Salvar?" de sempre pergunta antes.
  */
 export function LogoDoInicio(props: { altura?: number; className?: string; classeDoLink?: string; aoClicar?(): void; rotulo?: string; children?: ReactNode }) {
   const { altura = 22, className, classeDoLink, aoClicar, rotulo, children } = props;
-  const inicio = useInicio();
+  const inicio = inicioDaTela(useLocation().pathname);
   return (
     <Link
       to={inicio}

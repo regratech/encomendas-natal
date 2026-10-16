@@ -7,7 +7,7 @@ import { useLixeira } from '@/adm/usar-lixeira';
 import { useAvisoDePedidoNovo } from '@/adm/usar-aviso-de-pedido';
 import { dataCurta } from '@/cliente/meus-pedidos';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
-import { SeloDeSituacao } from '@/componentes/selo-de-situacao';
+import { SeloDeSituacao, textoDaSituacaoDaEntrega } from '@/componentes/selo-de-situacao';
 import { Button } from '@/componentes/ui/button';
 import { CaixaDeSelecao } from '@/componentes/ui/caixa-de-selecao';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/componentes/ui/dialog';
@@ -18,8 +18,11 @@ import { NOME_DO_TIPO, rotuloDaEntrega, type TipoDeEntrega } from '@/dominio/age
 import { formatarReais } from '@/dominio/dinheiro';
 import { nomeDaForma } from '@/dominio/pagamentos';
 import {
+  ETAPA_EM_TRANSPORTE_OU_RETIRADA,
+  ETAPA_PRONTO_PARA_RETIRADA,
   SITUACOES_DA_ENTREGA,
   SITUACOES_DO_PAGAMENTO,
+  ehRetirada,
   mudarSituacao,
   numeroDoPedido,
   type CampoDeSituacao,
@@ -57,6 +60,16 @@ const noEndereco = (a: string) =>
 const MODALIDADES: TipoDeEntrega[] = ['entrega', 'retirada'];
 /** Pedidos antigos (de antes da retirada no local) não guardam a modalidade: eram todos de entrega. */
 const modalidadeDoPedido = (p: Pedido): TipoDeEntrega => p.entrega?.tipo ?? 'entrega';
+
+/**
+ * O nome de uma etapa da entrega numa lista que vale para vários pedidos (filtro, mudança em lote): "Em transporte" é
+ * "Pronto para retirada" na retirada (16/10/2026); com entregas e retiradas juntas, os dois nomes.
+ */
+function etapaParaVarios(s: SituacaoDaEntrega, lista: readonly Pedido[]): string {
+  const retiradas = lista.filter(ehRetirada).length;
+  if (s !== 'Em transporte' || retiradas === 0) return emFrase(s);
+  return retiradas === lista.length ? ETAPA_PRONTO_PARA_RETIRADA : ETAPA_EM_TRANSPORTE_OU_RETIRADA;
+}
 
 /** Os filtros da lista, além do Mostrar. */
 type Filtro = 'pagamento' | 'entrega' | 'modalidade';
@@ -195,7 +208,7 @@ export function Pedidos() {
                 <option value="">{`Todas as situações da entrega (${quantos('entrega', '')})`}</option>
                 {SITUACOES_DA_ENTREGA.map((s) => (
                   <option key={s} value={s}>
-                    {`${emFrase(s)} (${quantos('entrega', s)})`}
+                    {`${etapaParaVarios(s, todos)} (${quantos('entrega', s)})`}
                   </option>
                 ))}
               </Seletor>
@@ -336,7 +349,7 @@ function LinhaDoPedido({ pedido: p, marcado, aoMarcar }: { pedido: Pedido; marca
           <span className="hidden truncate text-[11px] text-muted-foreground xl:inline">{emFrase(nomeDaForma(p.formaDePagamento))}</span>
         </span>
         <span className="lg:col-start-7 lg:row-start-1">
-          <SeloDeSituacao situacao={p.situacaoDaEntrega} tipo="entrega" compacto />
+          <SeloDeSituacao situacao={p.situacaoDaEntrega} tipo="entrega" retirada={ehRetirada(p)} compacto />
         </span>
       </div>
       <Link
@@ -386,7 +399,10 @@ function JanelaDoLote({ campo, pedidos: selecionados, aoFechar, aoAplicar }: { c
   const minuscula = (s?: string) => (s ?? '').toLocaleLowerCase('pt-BR');
   function textoDaLinha(r: ResultadoDaMudanca): string {
     if (!r.alterado) return `${resultados ? 'Não alterado' : 'Não será alterado'}: ${emFrase(r.motivo ?? '')}`;
-    const mudanca = `De ${minuscula(r.de)} para ${minuscula(r.para)}`;
+    // na retirada, "Em transporte" aparece como "Pronto para retirada"
+    const retirada = campo === 'situacaoDaEntrega' && doLote.some((p) => p.id === r.id && ehRetirada(p));
+    const nome = (s: string | undefined) => minuscula(s && retirada ? textoDaSituacaoDaEntrega(s as SituacaoDaEntrega, true) : s);
+    const mudanca = `De ${nome(r.de)} para ${nome(r.para)}`;
     const tambem = r.entregaTambem ? `. A entrega passa para ${minuscula(r.entregaTambem)}` : '';
     return `${resultados ? 'Alterado: ' : ''}${mudanca}${tambem}`;
   }
@@ -410,7 +426,7 @@ function JanelaDoLote({ campo, pedidos: selecionados, aoFechar, aoAplicar }: { c
               <option value="">Escolha uma opção</option>
               {opcoes.map((o) => (
                 <option key={o} value={o}>
-                  {emFrase(o)}
+                  {campo === 'situacaoDaEntrega' ? etapaParaVarios(o as SituacaoDaEntrega, doLote) : emFrase(o)}
                 </option>
               ))}
             </Seletor>
@@ -422,7 +438,7 @@ function JanelaDoLote({ campo, pedidos: selecionados, aoFechar, aoAplicar }: { c
             {contagem(mudam, 'pedido será alterado', 'pedidos serão alterados')} · {contagem(ficam, 'não será alterado', 'não serão alterados')}
           </p>
         )}
-        {!resultados && campo === 'situacaoDaEntrega' && valor === 'Em transporte' && mudam > 0 && (
+        {!resultados && campo === 'situacaoDaEntrega' && valor === 'Em transporte' && linhas.some((r) => r.alterado && doLote.some((p) => p.id === r.id && !ehRetirada(p))) && (
           <p className="text-[13px] text-muted-foreground">O veículo de cada pedido pode ser escolhido depois, em Entregas.{/* padrão-dos-textos: manter (nome de tela) */}</p>
         )}
 
