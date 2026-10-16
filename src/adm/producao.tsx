@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, ChefHat, ChevronRight, ListChecks, ListX, Printer, ShoppingBasket, ShoppingCart, UserRound } from 'lucide-react';
 import { useId, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { CaixaDeSelecao } from '@/componentes/ui/caixa-de-selecao';
@@ -12,11 +12,21 @@ import { useRepositorios } from '@/dados/contexto';
 import type { ComandaDaCozinha, TarefaNoQuadro } from '@/dados/repositorios-cozinha';
 import type { EtapaDaComanda } from '@/dominio/comandas';
 import { formatarDataCurta, NOME_DO_TIPO } from '@/dominio/agenda';
-import { chaveDoIngrediente, estadoDoIngrediente, origemDoPedido, type EstadoDoIngrediente } from '@/dominio/compras';
+import { chaveDoIngrediente, estadoDoIngrediente, origemDoPedido, origemDoProduto, situacaoPorItem, type EstadoDoIngrediente, type FaltasDaProducao, type ItemDaLista } from '@/dominio/compras';
 import { normalizarNome, porUnidade } from '@/dominio/custos';
 import { formatarReais, numeroBR } from '@/dominio/dinheiro';
 import { numeroDoPedido, rotuloDaQuantidade, type Pedido } from '@/dominio/pedidos';
-import { entraNaProducao, ingredientesDoPedido, produtosDoPedido, type IngredienteParaComprar, type ListaDeCompras, type ProdutoDaProducao, type ProdutoDoPedido } from '@/dominio/producao';
+import {
+  entraNaProducao,
+  ingredientesDoPedido,
+  itensDaProducao,
+  produtosDoPedido,
+  type IngredienteParaComprar,
+  type ItemDaProducao,
+  type ListaDeCompras,
+  type ProdutoDaProducao,
+  type ProdutoDoPedido,
+} from '@/dominio/producao';
 import { AREAS } from '@/dominio/permissoes';
 import { emTitulo } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
@@ -78,7 +88,8 @@ type Mudanca =
   | { tipo: 'desmarcar'; nome: string; unidade: string; origem: string };
 
 /**
- * `/adm/producao` (Produção › Ordem de Produção), organizada só por pedido (pedido da dona de 14/10/2026): os pedidos
+ * `/adm/producao` (Produção › Ordem de Produção), por pedido (pedido da dona de 14/10/2026) ou, desde 16/10/2026, por item
+ * (`?visao=item`, ver `ProducaoPorItem`): os pedidos
  * com pagamento confirmado, fora da lixeira e ainda não entregues. Cada pedido vai INTEIRO para a cozinha, sozinho, como
  * uma comanda: aqui ninguém divide o pedido em etapas (é a cozinha que decide o que fazer). Abrir o pedido mostra os
  * ingredientes que ele pede, pelas receitas: marcar "Falta" põe o ingrediente na Lista de Compras na hora, com a origem
@@ -94,6 +105,19 @@ export function Producao() {
   const faltas = useFaltasDaProducao();
   const comandas = useComandas();
   const [aberto, setAberto] = useState<string | null>(null);
+  // "Por Pedido" (padrão) ou "Por Item" (16/10/2026), lembrado no endereço (?visao=item)
+  const [busca, setBusca] = useSearchParams();
+  const porItem = busca.get('visao') === 'item';
+  const mudarVisao = (item: boolean) =>
+    setBusca(
+      (b) => {
+        const nova = new URLSearchParams(b);
+        if (item) nova.set('visao', 'item');
+        else nova.delete('visao');
+        return nova;
+      },
+      { replace: true },
+    );
 
   const consultas = [pedidos, produtos, receitas, precos, compras, faltas];
   const cabecalho = (
@@ -107,6 +131,25 @@ export function Producao() {
           </Button>
         }
       />
+      <div role="group" aria-label="Ver a Produção" className="mb-4 flex flex-wrap gap-1.5 print:hidden">
+        {[
+          { item: false, nome: 'Por Pedido' },
+          { item: true, nome: 'Por Item' },
+        ].map((v) => (
+          <button
+            key={v.nome}
+            type="button"
+            aria-pressed={porItem === v.item}
+            onClick={() => mudarVisao(v.item)}
+            className={cn(
+              'flex h-9 items-center whitespace-nowrap rounded-full border px-3.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              porItem === v.item ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-foreground hover:border-primary/40 hover:bg-accent/50',
+            )}
+          >
+            {v.nome}
+          </button>
+        ))}
+      </div>
     </>
   );
   if (consultas.some((c) => c.isLoading))
@@ -139,6 +182,8 @@ export function Producao() {
       <p className="mb-3 text-[13px] text-muted-foreground print:hidden">Entram na Produção os Pedidos com Pagamento Confirmado. Cada Pedido Vai Inteiro para a Cozinha.</p>
       {!emProducao.length ? (
         <p className="cartao p-5 text-muted-foreground">Nenhum Pedido para Produzir.</p>
+      ) : porItem ? (
+        <ProducaoPorItem itens={itensDaProducao(emProducao, produtos.data ?? [], receitas.data ?? [], precos.data ?? {})} faltas={faltas.data ?? {}} compras={compras.data ?? []} />
       ) : (
         <>
           <ul aria-label="Pedidos em Produção" className="grid gap-3 print:hidden">
@@ -234,6 +279,124 @@ export function Producao() {
 /** "2 Unidades" (e as pessoas dos pedidos antigos, se houver). */
 const rotuloDoBloco = (b: Pick<ProdutoDoPedido, 'unidades' | 'pessoas'>) => rotuloDasQuantidades(b);
 
+/** Põe na lista ou tira da lista, na ordem (o mesmo caminho nas duas visões). */
+function useMudarLista() {
+  const repos = useRepositorios();
+  const consultas = useQueryClient();
+  return useMutation({
+    mutationFn: async (mudancas: Mudanca[]) => {
+      for (const m of mudancas) {
+        if (m.tipo === 'marcar') await repos.compras.adicionar(m.ingrediente, m.origem);
+        else await repos.compras.removerOrigem(normalizarNome(m.nome), m.origem, m.unidade);
+      }
+    },
+    onSettled: () => invalidarCompras(consultas),
+  });
+}
+
+/**
+ * A Ordem de Produção "Por Item" (pedido da dona de 16/10/2026): um bloco por PRODUTO com as unidades somadas dos
+ * pedidos confirmados, quais pedidos pedem e os ingredientes do total. "Falta" põe na Lista de Compras com a origem do
+ * produto, só com o que os pedidos ainda não mandaram (`situacaoPorItem`); o que já foi pelos pedidos aparece marcado e
+ * se desfaz em "Por Pedido".
+ */
+function ProducaoPorItem({ itens, faltas, compras }: { itens: ItemDaProducao[]; faltas: FaltasDaProducao; compras: readonly ItemDaLista[] }) {
+  const mudar = useMudarLista();
+  return (
+    <>
+      {mudar.isError && <Alerta>Não Foi Possível Salvar.</Alerta>}
+      <ul aria-label="Produtos em Produção" className="grid gap-3">
+        {itens.map((item) => (
+          <BlocoDoItem key={item.produtoId} item={item} faltas={faltas} compras={compras} ocupado={mudar.isPending} aoMudar={(m) => mudar.mutate([m])} />
+        ))}
+      </ul>
+    </>
+  );
+}
+
+/** "Pedidos: #0001 (1), #0002 (2)": cada pedido com as unidades (ou as pessoas, nos pedidos antigos). */
+function rotuloDosPedidos(item: ItemDaProducao): string {
+  const lista = item.pedidos.map((p) => `${numeroDoPedido(p.numero)} (${p.unidades > 0 ? numeroBR(p.unidades, 0) : emTitulo(rotuloDaQuantidade({ modo: 'pessoas', quantidade: p.pessoas }))})`);
+  return `${lista.length === 1 ? 'Pedido' : 'Pedidos'}: ${lista.join(', ')}`;
+}
+
+/** O bloco de UM produto na visão "Por Item": o total, os pedidos e os ingredientes do total, com a Falta. */
+function BlocoDoItem({
+  item,
+  faltas,
+  compras,
+  ocupado,
+  aoMudar,
+}: {
+  item: ItemDaProducao;
+  faltas: FaltasDaProducao;
+  compras: readonly ItemDaLista[];
+  ocupado: boolean;
+  aoMudar(m: Mudanca): void;
+}) {
+  const origem = origemDoProduto(item.produtoId);
+  const linhas = item.ingredientes.linhas;
+  return (
+    <li aria-label={item.nome} className={cn(ESTILO.bloco, 'break-inside-avoid')}>
+      <h3 className={cn(ESTILO.tituloDoBloco, 'mb-1 flex-wrap')}>
+        <span className={ESTILO.icone}>
+          <ShoppingBasket aria-hidden />
+        </span>
+        <span className="numeros min-w-0 break-words">
+          {item.nome} · {rotuloDoBloco(item)}
+        </span>
+      </h3>
+      <p className="numeros mb-3 break-words text-[13px] text-muted-foreground">{rotuloDosPedidos(item)}</p>
+      {item.ingredientes.semReceita.length > 0 && <Alerta tipo="aviso">Sem Receita: Fica Fora da Lista de Compras.</Alerta>}
+      {/* REGRA PENDENTE: como converter pedidos antigos por pessoa em produção. */}
+      {item.pessoas > 0 && <p className="mb-1 text-[13px] text-muted-foreground">Pedido Antigo por Pessoa: Fica Fora da Lista de Compras.</p>}
+
+      <p className="sobretitulo mb-1">Ingredientes e Materiais</p>
+      {linhas.length > 0 ? (
+        <table aria-label={`Ingredientes e Materiais: ${item.nome}`} className={TABELA.tabela}>
+          <thead className="sr-only">
+            <tr>
+              <th>Falta</th>
+              <th>Ingrediente</th>
+              <th>Quantidade</th>
+            </tr>
+          </thead>
+          <tbody>
+            {linhas.map((l) => {
+              const s = situacaoPorItem(chaveDoIngrediente(l.nome, l.unidade), item.produtoId, item.pedidos, l.quantidade, faltas, compras);
+              const travada = s.estado === 'Comprado' || s.origem === 'pedidos' || (s.origem === null && !(s.aEnviar > 0));
+              const alternar = () => {
+                if (s.origem === 'produto') aoMudar({ tipo: 'desmarcar', nome: l.nome, unidade: l.unidade, origem });
+                else if (s.origem === null && s.aEnviar > 0) aoMudar({ tipo: 'marcar', ingrediente: { nome: l.nome, unidade: l.unidade, quantidade: s.aEnviar }, origem });
+              };
+              return (
+                <tr key={`${l.nome}|${l.unidade}`}>
+                  <td className={`${TABELA.celula} w-9 align-middle`}>
+                    <CaixaDeSelecao
+                      aria-label={`Falta: ${l.nome}`}
+                      checked={s.estado !== 'Disponível'}
+                      disabled={ocupado || travada}
+                      title={s.estado === 'Comprado' ? 'Comprado: Desfaça na Lista de Compras' : s.origem === 'pedidos' ? 'Já Está na Lista pelos Pedidos: Desfaça na Visão por Pedido' : undefined}
+                      onChange={alternar}
+                    />
+                  </td>
+                  <td className={`${TABELA.celula} pr-3`}>
+                    <span className="block">{l.nome}</span>
+                    <SeloDoIngrediente estado={s.estado} />
+                  </td>
+                  <td className={`${TABELA.celula} ${TABELA.numero}`}>{quantidadeDoIngrediente(l.quantidade, l.unidade)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      ) : (
+        <p className="text-sm text-muted-foreground">Nenhum Ingrediente.</p>
+      )}
+    </li>
+  );
+}
+
 /**
  * O pedido aberto: os produtos, como ele está na cozinha e, para CADA produto, um bloco próprio ("Produto: Cuscuz"):
  * os ingredientes e materiais só dele, com as quantidades só dele, e as etapas de produção com o responsável de cada
@@ -258,18 +421,8 @@ function JanelaDoPedido({
   comanda: ComandaDaCozinha | undefined;
   aoFechar(): void;
 }) {
-  const repos = useRepositorios();
-  const consultas = useQueryClient();
   const origem = origemDoPedido(p.id);
-  const mudar = useMutation({
-    mutationFn: async (mudancas: Mudanca[]) => {
-      for (const m of mudancas) {
-        if (m.tipo === 'marcar') await repos.compras.adicionar(m.ingrediente, m.origem);
-        else await repos.compras.removerOrigem(normalizarNome(m.nome), m.origem, m.unidade);
-      }
-    },
-    onSettled: () => invalidarCompras(consultas),
-  });
+  const mudar = useMudarLista();
   const marcar = (linhas: IngredienteParaComprar[]) => mudar.mutate(linhas.map((l) => ({ tipo: 'marcar', ingrediente: { nome: l.nome, unidade: l.unidade, quantidade: l.quantidade }, origem })));
   const desmarcar = (linhas: IngredienteParaComprar[]) => mudar.mutate(linhas.map((l) => ({ tipo: 'desmarcar', nome: l.nome, unidade: l.unidade, origem })));
   const situacoes = lista.linhas.map(estado);

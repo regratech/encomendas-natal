@@ -167,3 +167,53 @@ export function produtosDoPedido(pedido: Pick<Pedido, 'itens'>, produtos: readon
     return { produtoId, nome, unidades, pessoas, ingredientes: ingredientesParaComprar(unidades > 0 ? { [produtoId]: unidades } : {}, produtos, receitas, precos) };
   });
 }
+
+/** Um pedido dentro de um item da Ordem de Produção "Por Item": quanto ele pede do produto. */
+export interface PedidoDoItem {
+  pedidoId: string;
+  numero: number;
+  unidades: number;
+  /** Pedido antigo por pessoa (REGRA PENDENTE: fica fora da lista de compras). */
+  pessoas: number;
+}
+
+/** Um produto da Ordem de Produção "Por Item": as unidades somadas dos pedidos, quais pedidos e os ingredientes do total. */
+export interface ItemDaProducao {
+  produtoId: string;
+  nome: string;
+  unidades: number;
+  pessoas: number;
+  /** Na ordem em que os pedidos chegam (a da lista recebida). */
+  pedidos: PedidoDoItem[];
+  /** A mesma conta de `ingredientesParaComprar`, para o total de unidades (é a soma do que cada pedido pede dele). */
+  ingredientes: ListaDeCompras;
+}
+
+/**
+ * A Ordem de Produção "Por Item" (pedido da dona de 16/10/2026): os pedidos que entram na produção (`entraNaProducao`,
+ * a mesma regra do "Por Pedido") agrupados por PRODUTO, somando as unidades de todos os pedidos, com os pedidos de cada
+ * um e os ingredientes para o total. A conta é linear nas unidades, então os ingredientes do total são exatamente a
+ * soma dos de cada pedido: nada é contado duas vezes. Em ordem de nome.
+ */
+export function itensDaProducao(pedidos: readonly Pedido[], produtos: readonly Produto[], receitas: readonly Receita[], precos: TabelaDePrecos): ItemDaProducao[] {
+  const porProduto = new Map<string, Omit<ItemDaProducao, 'ingredientes'>>();
+  for (const p of pedidos) {
+    if (!entraNaProducao(p)) continue;
+    for (const i of p.itens) {
+      const item = porProduto.get(i.produtoId) ?? { produtoId: i.produtoId, nome: produtos.find((x) => x.id === i.produtoId)?.nome ?? i.nome, unidades: 0, pessoas: 0, pedidos: [] };
+      let doPedido = item.pedidos.find((x) => x.pedidoId === p.id);
+      if (!doPedido) item.pedidos.push((doPedido = { pedidoId: p.id, numero: p.numero, unidades: 0, pessoas: 0 }));
+      if (i.modo === 'pessoas') {
+        item.pessoas += i.quantidade;
+        doPedido.pessoas += i.quantidade;
+      } else {
+        item.unidades += i.quantidade;
+        doPedido.unidades += i.quantidade;
+      }
+      porProduto.set(i.produtoId, item);
+    }
+  }
+  return [...porProduto.values()]
+    .map((item) => ({ ...item, ingredientes: ingredientesParaComprar(item.unidades > 0 ? { [item.produtoId]: item.unidades } : {}, produtos, receitas, precos) }))
+    .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+}
