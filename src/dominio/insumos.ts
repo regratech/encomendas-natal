@@ -612,6 +612,17 @@ export function buscarInsumos<T extends Pick<Insumo, 'nome' | 'codigo'>>(insumos
 export const estoqueMinimoPeloAviso = (quantidade: number, unidadeDoAviso: string, unidadeDoInsumo: string): number =>
   converter(quantidade, unidadeDoAviso, unidadeDoInsumo);
 
+/**
+ * As unidades que o aviso do estoque oferece para ESTE insumo (16/10/2026): as da mesma medida do insumo (massa: g e kg;
+ * volume: ml e L; unidade: und). O item por unidade mostra também o tipo de embalagem ("und (Bandeja)"): é a mesma
+ * unidade, só o nome que a dona reconhece. A quantidade sempre é convertida para a unidade do insumo
+ * (`estoqueMinimoPeloAviso`), então a comparação com o saldo não muda.
+ */
+export function unidadesDoAviso(i: Pick<Insumo, 'unidade' | 'tipoDeEmbalagem'>): { unidade: Unidade; rotulo: string }[] {
+  const embalagem = (i.tipoDeEmbalagem ?? '').trim();
+  return UNIDADES.filter((u) => mesmaGrandeza(u, i.unidade)).map((u) => ({ unidade: u, rotulo: u === 'und' && embalagem ? `und (${embalagem})` : u }));
+}
+
 /** O aviso como a tela mostra: na unidade em que a dona o escreveu (ou na do insumo); `null` sem aviso. */
 export function avisoNaUnidade(i: Pick<Insumo, 'estoqueMinimo' | 'unidade' | 'unidadeDoAviso'>): { quantidade: number; unidade: Unidade } | null {
   if (i.estoqueMinimo === undefined) return null;
