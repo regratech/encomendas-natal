@@ -14,7 +14,7 @@ import { aguardandoEntrada, parteADefinir, pendenteDaParte, type ItemDaLista, ty
 import { lerNumero } from '@/dominio/dinheiro';
 import { ErroDeAcesso } from '@/dominio/erros';
 import { converter, insumoAtivo, insumoPeloNome, mesmaGrandeza, UNIDADES, type Insumo } from '@/dominio/insumos';
-import { emTitulo } from '@/lib/titulo';
+import { emFrase } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
 
 const numeroNoCampo = (n: number) => String(Number(n.toFixed(3))).replace('.', ',');
@@ -23,7 +23,7 @@ const lerQuantidade = (texto: string) => lerNumero(texto) ?? Number.NaN;
 
 /** A mensagem da regra (com as maiúsculas das telas) ou, numa falha qualquer, o aviso de sempre. */
 export const mensagemDoErro = (erro: unknown, preservar: readonly string[] = []) =>
-  erro instanceof ErroDeAcesso ? emTitulo(erro.message, preservar) : 'Não Foi Possível Salvar.';
+  erro instanceof ErroDeAcesso ? emFrase(erro.message, preservar) : 'Não foi possível salvar.';
 
 function Janela({ titulo, aoFechar, aoEnviar, erro, ocupado, confirmar, children }: { titulo: string; aoFechar(): void; aoEnviar(): void; erro: string | null; ocupado: boolean; confirmar: string; children: ReactNode }) {
   function enviar(e: FormEvent) {
@@ -77,7 +77,7 @@ export function JanelaDeItemManual({ insumos, aoFechar }: { insumos: readonly In
   }
 
   return (
-    <Janela titulo="Adicionar Item" confirmar="Adicionar" aoFechar={aoFechar} aoEnviar={() => adicionar.mutate()} ocupado={adicionar.isPending} erro={adicionar.isError ? mensagemDoErro(adicionar.error, [nome]) : null}>
+    <Janela titulo="Adicionar item" confirmar="Adicionar" aoFechar={aoFechar} aoEnviar={() => adicionar.mutate()} ocupado={adicionar.isPending} erro={adicionar.isError ? mensagemDoErro(adicionar.error, [nome]) : null}>
       <div className="grid gap-1.5">
         <Label htmlFor={`${id}-nome`}>Nome</Label>
         <Input id={`${id}-nome`} list={`${id}-insumos`} autoComplete="off" value={nome} onChange={(e) => mudarNome(e.target.value)} />
@@ -208,7 +208,7 @@ export function QuantidadeNaCelula({
     const aceitas = unidadesDaMedida(unidade);
     const lido = lerQuantidadeComUnidade(texto, unidade, aceitas);
     if (!lido || !(lido.quantidade > 0)) {
-      setErro(lido ? 'A Quantidade Precisa Ser Maior que Zero.' : `Informe um Número (em ${aceitas.join(' ou ')}).`);
+      setErro(lido ? 'A quantidade precisa ser maior que zero.' : `Informe um número (em ${aceitas.join(' ou ')}).`);
       return;
     }
     setGravado(`${numeroNoCampo(lido.quantidade)} ${lido.unidade}`);
@@ -239,11 +239,11 @@ export function QuantidadeNaCelula({
         <ChevronDown className={cn('h-3.5 w-3.5 transition-transform', verDetalhe && 'rotate-180')} aria-hidden />
       </button>
       {verDetalhe && (
-        <ul id={`${id}-detalhe`} aria-label={`Detalhe da Quantidade: ${item.nome}`} className="grid min-w-[12rem] gap-0.5 rounded-md bg-muted/70 px-2.5 py-1.5 text-[12px]">
+        <ul id={`${id}-detalhe`} aria-label={`Detalhe da quantidade: ${item.nome}`} className="grid min-w-[12rem] gap-0.5 rounded-md bg-muted/70 px-2.5 py-1.5 text-[12px]">
           {partes.map((p) => (
             <li key={`${p.origem}|${p.unidade}`} className="flex items-baseline justify-between gap-3">
               <span className="min-w-0 break-words text-left font-sans text-muted-foreground">{rotuloDaParte(p)}</span>
-              <span className="shrink-0">{parteADefinir(p) ? 'A Definir' : `${numeroNoCampo(converter(pendenteDaParte(p), p.unidade, unidade ?? p.unidade))} ${unidade ?? p.unidade}`}</span>
+              <span className="shrink-0">{parteADefinir(p) ? 'A definir' : `${numeroNoCampo(converter(pendenteDaParte(p), p.unidade, unidade ?? p.unidade))} ${unidade ?? p.unidade}`}</span>
             </li>
           ))}
         </ul>
@@ -293,8 +293,8 @@ export function QuantidadeNaCelula({
         type="button"
         disabled={desativado || !unidade}
         onClick={abrir}
-        aria-label={`${aDefinir && !(total > 1e-9) ? 'Definir' : 'Editar'} Quantidade: ${item.nome}`}
-        title={unidade ? 'Clique para Editar' : 'Partes em Medidas Diferentes'}
+        aria-label={`${aDefinir && !(total > 1e-9) ? 'Definir' : 'Editar'} quantidade: ${item.nome}`}
+        title={unidade ? 'Clique para editar' : 'Partes em medidas diferentes'}
         className="-mr-1.5 rounded-md px-1.5 py-0.5 text-right underline decoration-border decoration-dotted underline-offset-4 transition-colors hover:bg-accent hover:decoration-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:no-underline disabled:opacity-100"
       >
         {gravado ? <span className="block">{gravado}</span> : children}
@@ -324,15 +324,15 @@ export function JanelaDeEntrada({ item, insumo, aoFechar }: { item: ItemDaLista;
 
   return (
     <Janela
-      titulo={`Registrar Entrada no Estoque: ${item.nome}`}
-      confirmar="Registrar Entrada"
+      titulo={`Registrar entrada no estoque: ${item.nome}`}
+      confirmar="Registrar entrada"
       aoFechar={aoFechar}
       aoEnviar={() => registrar.mutate()}
       ocupado={registrar.isPending}
       erro={registrar.isError ? mensagemDoErro(registrar.error, [item.nome, insumo.nome]) : null}
     >
       <div className="grid gap-1.5">
-        <Label htmlFor={`${id}-quantidade`}>Quantidade Comprada</Label>
+        <Label htmlFor={`${id}-quantidade`}>Quantidade comprada</Label>
         <div className="flex items-center gap-2">
           <Input id={`${id}-quantidade`} inputMode="decimal" autoComplete="off" className="numeros w-32" value={quantidade} onChange={(e) => setQuantidade(e.target.value)} />
           <span className="text-muted-foreground">{insumo.unidade}</span>

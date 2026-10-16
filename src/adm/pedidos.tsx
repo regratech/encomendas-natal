@@ -29,7 +29,7 @@ import {
   type SituacaoDoPagamento,
 } from '@/dominio/pedidos';
 import { SeloDeCancelado } from '@/componentes/selo-de-cancelado';
-import { emTitulo } from '@/lib/titulo';
+import { emFrase } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
 
 /** O que a lista mostra: os pedidos ativos (o padrão), só os cancelados ou a lixeira. */
@@ -70,19 +70,19 @@ const valorDoFiltro = (p: Pedido, f: Filtro): string => (f === 'pagamento' ? p.s
 const ACOES_DA_ABA: Record<Aba, { acao: AcaoEmLote; rotulo: string; icone: LucideIcon; perigo?: boolean }[]> = {
   Ativos: [
     { acao: 'cancelar', rotulo: 'Cancelar', icone: Ban, perigo: true },
-    { acao: 'lixeira', rotulo: 'Mover para a Lixeira', icone: Trash2 },
+    { acao: 'lixeira', rotulo: 'Mover para a lixeira', icone: Trash2 },
   ],
   Cancelados: [
     { acao: 'reabrir', rotulo: 'Reabrir', icone: RotateCcw },
-    { acao: 'lixeira', rotulo: 'Mover para a Lixeira', icone: Trash2 },
+    { acao: 'lixeira', rotulo: 'Mover para a lixeira', icone: Trash2 },
   ],
   Lixeira: [
     { acao: 'restaurar', rotulo: 'Restaurar', icone: RotateCcw },
-    { acao: 'apagar', rotulo: 'Apagar de Vez', icone: Trash2, perigo: true },
+    { acao: 'apagar', rotulo: 'Apagar de vez', icone: Trash2, perigo: true },
   ],
 };
 
-const NOME_DO_CAMPO: Record<CampoDeSituacao, string> = { situacaoDoPagamento: 'Situação do Pagamento', situacaoDaEntrega: 'Situação da Entrega' };
+const NOME_DO_CAMPO: Record<CampoDeSituacao, string> = { situacaoDoPagamento: 'Situação do pagamento', situacaoDaEntrega: 'Situação da entrega' };
 
 /** As colunas da lista no computador (a mesma grade no cabeçalho e em cada linha). */
 const COLUNAS = 'lg:grid-cols-[auto_4.5rem_minmax(0,1.5fr)_minmax(0,1.1fr)_6.5rem_minmax(0,11.5rem)_minmax(0,8.5rem)_auto]';
@@ -152,19 +152,19 @@ export function Pedidos() {
 
   return (
     <>
-      <Cabecalho titulo="Todos os Pedidos" />
+      <Cabecalho titulo="Todos os pedidos" />
       {permissao !== 'granted' && permissao !== 'indisponivel' && (
         <Button variant="outline" size="sm" className="mb-4" onClick={ativar}>
           <Bell aria-hidden />
-          Ativar Aviso de Novo Pedido
+          Ativar aviso de novo pedido
         </Button>
       )}
       {lista.isLoading ? (
         <Carregando />
       ) : lista.isError ? (
-        <Alerta>Não Foi Possível Carregar os Pedidos.</Alerta>
+        <Alerta>Não foi possível carregar os pedidos.</Alerta>
       ) : !todos.length ? (
-        <p className="cartao p-5">Nenhum Pedido Ainda.</p>
+        <p className="cartao p-5">Nenhum pedido ainda.</p>
       ) : (
         <>
           <div role="group" aria-label="Filtros" className="mb-4 grid grid-cols-2 gap-x-3 gap-y-2.5 lg:grid-cols-4">
@@ -181,10 +181,10 @@ export function Pedidos() {
             <div className="space-y-1">
               <Label htmlFor={`${idFiltros}-pagamento`}>Pagamento</Label>
               <Seletor id={`${idFiltros}-pagamento`} value={pagamento} onChange={(e) => filtrar('pagamento', e.target.value && noEndereco(e.target.value))}>
-                <option value="">{`Todos os Pagamentos (${quantos('pagamento', '')})`}</option>
+                <option value="">{`Todos os pagamentos (${quantos('pagamento', '')})`}</option>
                 {SITUACOES_DO_PAGAMENTO.map((s) => (
                   <option key={s} value={s}>
-                    {`${emTitulo(s)} (${quantos('pagamento', s)})`}
+                    {`${emFrase(s)} (${quantos('pagamento', s)})`}
                   </option>
                 ))}
               </Seletor>
@@ -192,10 +192,10 @@ export function Pedidos() {
             <div className="space-y-1">
               <Label htmlFor={`${idFiltros}-entrega`}>Entrega</Label>
               <Seletor id={`${idFiltros}-entrega`} value={entrega} onChange={(e) => filtrar('entrega', e.target.value && noEndereco(e.target.value))}>
-                <option value="">{`Todas as Situações da Entrega (${quantos('entrega', '')})`}</option>
+                <option value="">{`Todas as situações da entrega (${quantos('entrega', '')})`}</option>
                 {SITUACOES_DA_ENTREGA.map((s) => (
                   <option key={s} value={s}>
-                    {`${emTitulo(s)} (${quantos('entrega', s)})`}
+                    {`${emFrase(s)} (${quantos('entrega', s)})`}
                   </option>
                 ))}
               </Seletor>
@@ -203,7 +203,7 @@ export function Pedidos() {
             <div className="space-y-1">
               <Label htmlFor={`${idFiltros}-modalidade`}>Modalidade</Label>
               <Seletor id={`${idFiltros}-modalidade`} value={modalidade} onChange={(e) => filtrar('modalidade', e.target.value)}>
-                <option value="">{`Entrega e Retirada (${quantos('modalidade', '')})`}</option>
+                <option value="">{`Entrega e retirada (${quantos('modalidade', '')})`}</option>
                 {MODALIDADES.map((m) => (
                   <option key={m} value={m}>
                     {`${NOME_DO_TIPO[m]} (${quantos('modalidade', m)})`}
@@ -214,7 +214,7 @@ export function Pedidos() {
           </div>
 
           {!daVez.length ? (
-            <p className="cartao p-5 text-muted-foreground">{filtrando ? 'Nenhum Pedido com Estes Filtros.' : aba === 'Lixeira' ? 'A Lixeira Está Vazia.' : aba === 'Cancelados' ? 'Nenhum Pedido Cancelado.' : 'Nenhum Pedido Aqui.'}</p>
+            <p className="cartao p-5 text-muted-foreground">{filtrando ? 'Nenhum pedido com estes filtros.' : aba === 'Lixeira' ? 'A lixeira está vazia.' : aba === 'Cancelados' ? 'Nenhum pedido cancelado.' : 'Nenhum pedido aqui.'}</p>
           ) : (
             <>
               {/* A seleção fica sempre à mão; as ações em lote só aparecem com algum pedido selecionado, numa barra própria. */}
@@ -225,24 +225,24 @@ export function Pedidos() {
                 )}
               >
                 <CaixaDeSelecao
-                  rotulo="Selecionar Todos os Visíveis"
+                  rotulo="Selecionar todos os visíveis"
                   classeDoContorno="items-center text-[13px] font-medium"
                   checked={todosMarcados}
                   indeterminado={selecionados.length > 0 && !todosMarcados}
                   onChange={(e) => setMarcados(e.target.checked ? new Set(daVez.map((p) => p.id)) : new Set())}
                 />
                 <p role="status" className={cn('numeros text-[13px]', selecionados.length > 0 ? 'font-semibold text-primary-forte' : 'text-muted-foreground')}>
-                  {selecionados.length === 0 ? 'Nenhum Selecionado' : selecionados.length === 1 ? '1 Selecionado' : `${selecionados.length} Selecionados`}
+                  {selecionados.length === 0 ? 'Nenhum selecionado' : selecionados.length === 1 ? '1 selecionado' : `${selecionados.length} selecionados`}
                 </p>
                 {selecionados.length > 0 && (
-                  <div role="group" aria-label="Ações em Lote" className="flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto">
+                  <div role="group" aria-label="Ações em lote" className="flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto">
                     {aba === 'Ativos' && (
                       <>
                         <Button variant="outline" size="sm" className="flex-1 bg-card sm:flex-none" onClick={() => setLote('situacaoDoPagamento')}>
-                          Mudar Pagamento
+                          Mudar pagamento
                         </Button>
                         <Button variant="outline" size="sm" className="flex-1 bg-card sm:flex-none" onClick={() => setLote('situacaoDaEntrega')}>
-                          Mudar Entrega
+                          Mudar entrega
                         </Button>
                       </>
                     )}
@@ -251,7 +251,7 @@ export function Pedidos() {
                         key={a}
                         variant="outline"
                         size="sm"
-                        aria-label={`${rotulo} os Selecionados`}
+                        aria-label={`${rotulo} os selecionados`}
                         className={cn('flex-1 bg-card sm:flex-none', perigo && 'text-destructive hover:bg-destructive/10 hover:text-destructive')}
                         onClick={() => setAcao(a)}
                       >
@@ -262,7 +262,7 @@ export function Pedidos() {
                     <span aria-hidden className="mx-0.5 hidden h-5 w-px bg-primary/20 sm:block" />
                     <Button variant="ghost" size="sm" className="flex-1 text-primary-forte sm:flex-none" onClick={limparSelecao}>
                       <X aria-hidden />
-                      Limpar Seleção
+                      Limpar seleção
                     </Button>
                   </div>
                 )}
@@ -281,7 +281,7 @@ export function Pedidos() {
                   <span>Entrega</span>
                   <span className="w-[4.25rem]" />
                 </div>
-                <ul aria-label="Lista de Pedidos" className="divide-y divide-border/70">
+                <ul aria-label="Lista de pedidos" className="divide-y divide-border/70">
                   {daVez.map((p) => (
                     <LinhaDoPedido key={p.id} pedido={p} marcado={marcados.has(p.id)} aoMarcar={(sim) => marcar(p.id, sim)} />
                   ))}
@@ -313,7 +313,7 @@ function LinhaDoPedido({ pedido: p, marcado, aoMarcar }: { pedido: Pedido; marca
       )}
     >
       <CaixaDeSelecao
-        aria-label={`Selecionar Pedido ${numero}`}
+        aria-label={`Selecionar pedido ${numero}`}
         classeDoContorno="row-span-2 self-start lg:row-span-1 lg:self-center"
         checked={marcado}
         onChange={(e) => aoMarcar(e.target.checked)}
@@ -329,11 +329,11 @@ function LinhaDoPedido({ pedido: p, marcado, aoMarcar }: { pedido: Pedido; marca
       <div className="col-start-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 lg:contents">
         <span className="numeros truncate text-[12px] text-muted-foreground lg:col-start-4 lg:row-start-1">
           {dataCurta(p.criadoEm)}
-          {` · ${emTitulo(p.entrega ? rotuloDaEntrega(p.entrega) : NOME_DO_TIPO[modalidadeDoPedido(p)])}`}
+          {` · ${emFrase(p.entrega ? rotuloDaEntrega(p.entrega) : NOME_DO_TIPO[modalidadeDoPedido(p)])}`}
         </span>
         <span className="flex min-w-0 items-center gap-1.5 lg:col-start-6 lg:row-start-1">
           <SeloDeSituacao situacao={p.situacaoDoPagamento} tipo="pagamento" compacto />
-          <span className="hidden truncate text-[11px] text-muted-foreground xl:inline">{emTitulo(nomeDaForma(p.formaDePagamento))}</span>
+          <span className="hidden truncate text-[11px] text-muted-foreground xl:inline">{emFrase(nomeDaForma(p.formaDePagamento))}</span>
         </span>
         <span className="lg:col-start-7 lg:row-start-1">
           <SeloDeSituacao situacao={p.situacaoDaEntrega} tipo="entrega" compacto />
@@ -341,7 +341,7 @@ function LinhaDoPedido({ pedido: p, marcado, aoMarcar }: { pedido: Pedido; marca
       </div>
       <Link
         to={`/adm/pedidos/${p.id}`}
-        aria-label={`Abrir Pedido ${numero}`}
+        aria-label={`Abrir pedido ${numero}`}
         className="col-start-3 inline-flex h-8 items-center justify-self-end rounded-md px-1.5 text-[13px] font-semibold text-primary-forte transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:col-start-8 lg:row-start-1 lg:px-2"
       >
         <span className="hidden lg:inline">Abrir</span>
@@ -380,12 +380,14 @@ function JanelaDoLote({ campo, pedidos: selecionados, aoFechar, aoAplicar }: { c
   const linhas = resultados ?? previa;
   const mudam = linhas.filter((r) => r.alterado).length;
   const ficam = linhas.length - mudam;
-  const nomeDoCampo = NOME_DO_CAMPO[campo];
+  const nomeDoCampo = NOME_DO_CAMPO[campo].toLocaleLowerCase('pt-BR');
 
+  // as situações no meio da frase vão em minúscula (os valores guardados não mudam)
+  const minuscula = (s?: string) => (s ?? '').toLocaleLowerCase('pt-BR');
   function textoDaLinha(r: ResultadoDaMudanca): string {
-    if (!r.alterado) return `${resultados ? 'Não Alterado' : 'Não Será Alterado'}: ${emTitulo(r.motivo ?? '')}`;
-    const mudanca = emTitulo(`De ${r.de ?? ''} para ${r.para ?? ''}`);
-    const tambem = r.entregaTambem ? emTitulo(`. A entrega passa para ${r.entregaTambem}`) : '';
+    if (!r.alterado) return `${resultados ? 'Não alterado' : 'Não será alterado'}: ${emFrase(r.motivo ?? '')}`;
+    const mudanca = `De ${minuscula(r.de)} para ${minuscula(r.para)}`;
+    const tambem = r.entregaTambem ? `. A entrega passa para ${minuscula(r.entregaTambem)}` : '';
     return `${resultados ? 'Alterado: ' : ''}${mudanca}${tambem}`;
   }
 
@@ -393,11 +395,11 @@ function JanelaDoLote({ campo, pedidos: selecionados, aoFechar, aoAplicar }: { c
     <Dialog open onOpenChange={(aberta) => !aberta && !aplicar.isPending && aoFechar()}>
       <DialogContent className="max-h-[calc(100dvh-2rem)] max-w-lg overflow-y-auto">
         <DialogHeader className="pr-6">
-          <DialogTitle>{resultados ? 'Resultado da Mudança' : `Mudar ${nomeDoCampo}`}</DialogTitle>
+          <DialogTitle>{resultados ? 'Resultado da mudança' : `Mudar ${nomeDoCampo}`}</DialogTitle>
           <DialogDescription>
             {resultados
-              ? `${contagem(mudam, 'Pedido Alterado', 'Pedidos Alterados')} · ${contagem(ficam, 'Não Alterado', 'Não Alterados')}`
-              : `${contagem(doLote.length, 'Pedido Selecionado', 'Pedidos Selecionados')}. Só a ${nomeDoCampo} Muda.`}
+              ? `${contagem(mudam, 'pedido alterado', 'pedidos alterados')} · ${contagem(ficam, 'não alterado', 'não alterados')}`
+              : `${contagem(doLote.length, 'pedido selecionado', 'pedidos selecionados')}. Só a ${nomeDoCampo} muda.`}
           </DialogDescription>
         </DialogHeader>
 
@@ -405,10 +407,10 @@ function JanelaDoLote({ campo, pedidos: selecionados, aoFechar, aoAplicar }: { c
           <div className="space-y-1.5">
             <Label htmlFor={idValor}>Nova {nomeDoCampo}</Label>
             <Seletor id={idValor} value={valor} disabled={aplicar.isPending} onChange={(e) => setValor(e.target.value)}>
-              <option value="">Escolha uma Opção</option>
+              <option value="">Escolha uma opção</option>
               {opcoes.map((o) => (
                 <option key={o} value={o}>
-                  {emTitulo(o)}
+                  {emFrase(o)}
                 </option>
               ))}
             </Seletor>
@@ -417,14 +419,14 @@ function JanelaDoLote({ campo, pedidos: selecionados, aoFechar, aoAplicar }: { c
 
         {!resultados && valor && (
           <p role="status" className="text-sm font-medium">
-            {contagem(mudam, 'Pedido Será Alterado', 'Pedidos Serão Alterados')} · {contagem(ficam, 'Não Será Alterado', 'Não Serão Alterados')}
+            {contagem(mudam, 'pedido será alterado', 'pedidos serão alterados')} · {contagem(ficam, 'não será alterado', 'não serão alterados')}
           </p>
         )}
         {!resultados && campo === 'situacaoDaEntrega' && valor === 'Em transporte' && mudam > 0 && (
-          <p className="text-[13px] text-muted-foreground">O Veículo de Cada Pedido Pode Ser Escolhido Depois, em Entregas.</p>
+          <p className="text-[13px] text-muted-foreground">O veículo de cada pedido pode ser escolhido depois, em Entregas.{/* padrão-dos-textos: manter (nome de tela) */}</p>
         )}
 
-        <ul aria-label={resultados ? 'Resultado por Pedido' : 'Pedidos Selecionados'} className="grid max-h-[40vh] gap-2 overflow-y-auto text-sm">
+        <ul aria-label={resultados ? 'Resultado por pedido' : 'Pedidos selecionados'} className="grid max-h-[40vh] gap-2 overflow-y-auto text-sm">
           {(valor || resultados ? linhas : doLote.map((p): ResultadoDaMudanca => ({ id: p.id, numero: p.numero, cliente: p.dados.nomeCompleto, alterado: true }))).map((r) => (
             <li key={r.id} className={cn('rounded-md border border-border/70 px-3 py-2', (valor || resultados) && !r.alterado && 'bg-muted/60')}>
               <p className="flex items-baseline gap-2">
@@ -436,7 +438,7 @@ function JanelaDoLote({ campo, pedidos: selecionados, aoFechar, aoAplicar }: { c
           ))}
         </ul>
 
-        {aplicar.isError && <Alerta className="mb-0">Não Foi Possível Salvar. Nenhum Pedido Foi Alterado.</Alerta>}
+        {aplicar.isError && <Alerta className="mb-0">Não foi possível salvar. Nenhum pedido foi alterado.</Alerta>}
         <DialogFooter>
           {resultados ? (
             <Button onClick={aoFechar}>Concluir</Button>
@@ -446,7 +448,7 @@ function JanelaDoLote({ campo, pedidos: selecionados, aoFechar, aoAplicar }: { c
                 Cancelar
               </Button>
               <Button disabled={!valor || mudam === 0 || aplicar.isPending} onClick={() => aplicar.mutate()}>
-                {aplicar.isPending ? 'Salvando…' : 'Confirmar Mudança'}
+                {aplicar.isPending ? 'Salvando…' : 'Confirmar mudança'}
               </Button>
             </>
           )}
@@ -464,11 +466,11 @@ function Lixeira({ pedidos, marcados, aoMarcar }: { pedidos: Pedido[]; marcados:
 
   return (
     <>
-      {(restaurar.isError || apagar.isError) && <Alerta>Não Foi Possível Salvar.</Alerta>}
-      <ul aria-label="Pedidos na Lixeira" className="cartao divide-y divide-border/70 overflow-hidden text-sm">
+      {(restaurar.isError || apagar.isError) && <Alerta>Não foi possível salvar.</Alerta>}
+      <ul aria-label="Pedidos na lixeira" className="cartao divide-y divide-border/70 overflow-hidden text-sm">
         {pedidos.map((p) => (
           <li key={p.id} className={cn('flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3 py-2.5', marcados.has(p.id) && 'bg-accent/40')}>
-            <CaixaDeSelecao aria-label={`Selecionar Pedido ${numeroDoPedido(p.numero)}`} checked={marcados.has(p.id)} onChange={(e) => aoMarcar(p.id, e.target.checked)} />
+            <CaixaDeSelecao aria-label={`Selecionar pedido ${numeroDoPedido(p.numero)}`} checked={marcados.has(p.id)} onChange={(e) => aoMarcar(p.id, e.target.checked)} />
             <Link
               to={`/adm/pedidos/${p.id}`}
               className="mr-auto grid min-w-0 gap-0.5 rounded-sm transition-colors hover:text-primary-forte focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -487,7 +489,7 @@ function Lixeira({ pedidos, marcados, aoMarcar }: { pedidos: Pedido[]; marcados:
               </Button>
               <Button variant="ghost" size="sm" className="text-destructive hover:bg-destructive/10 hover:text-destructive" disabled={ocupado} onClick={() => setAApagar(p)}>
                 <Trash2 aria-hidden />
-                Apagar de Vez
+                Apagar de vez
               </Button>
             </span>
           </li>
@@ -497,10 +499,10 @@ function Lixeira({ pedidos, marcados, aoMarcar }: { pedidos: Pedido[]; marcados:
       <Dialog open={!!aApagar} onOpenChange={(aberta) => !aberta && setAApagar(null)}>
         <DialogContent>
           <DialogHeader className="pr-6">
-            <DialogTitle>Apagar o Pedido {aApagar ? numeroDoPedido(aApagar.numero) : ''} para Sempre?</DialogTitle>
-            <DialogDescription>O Pedido e o Comprovante Somem e Não Dá para Desfazer.</DialogDescription>
+            <DialogTitle>Apagar o pedido {aApagar ? numeroDoPedido(aApagar.numero) : ''} para sempre?</DialogTitle>
+            <DialogDescription>O pedido e o comprovante somem e não dá para desfazer.</DialogDescription>
           </DialogHeader>
-          {apagar.isError && <Alerta className="mb-0">Não Foi Possível Apagar. Tente de Novo.</Alerta>}
+          {apagar.isError && <Alerta className="mb-0">Não foi possível apagar. Tente de novo.</Alerta>}
           <DialogFooter>
             <Button variant="outline" onClick={() => setAApagar(null)}>
               Cancelar
@@ -513,7 +515,7 @@ function Lixeira({ pedidos, marcados, aoMarcar }: { pedidos: Pedido[]; marcados:
                 apagar.mutate(aApagar, { onSuccess: () => setAApagar(null) });
               }}
             >
-              Apagar de Vez
+              Apagar de vez
             </Button>
           </DialogFooter>
         </DialogContent>

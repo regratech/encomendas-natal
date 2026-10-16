@@ -38,15 +38,15 @@ import { quantidadeDoIngrediente, TABELA } from './producao';
 type Grupo = 'estoque' | 'manual' | 'ajuste' | 'receita' | 'evento' | 'pax' | 'producao';
 const GRUPOS: Grupo[] = ['estoque', 'manual', 'ajuste', 'receita', 'evento', 'pax', 'producao'];
 const ROTULO_DO_GRUPO: Record<Grupo, string> = {
-  estoque: 'Alerta Automático',
+  estoque: 'Alerta automático',
   manual: 'Manual',
-  ajuste: 'Ajuste Manual',
+  ajuste: 'Ajuste manual',
   receita: 'Receita',
   evento: 'Evento',
   pax: 'PAX',
   producao: 'Produção',
 };
-const ROTULO_DO_MOTIVO: Record<MotivoDoAlerta, string> = { zerado: 'Estoque Zerado', minimo: 'Estoque Mínimo' };
+const ROTULO_DO_MOTIVO: Record<MotivoDoAlerta, string> = { zerado: 'Estoque zerado', minimo: 'Estoque mínimo' };
 const grupoDoTipo = (tipo: TipoDaOrigem): Grupo => (tipo === 'pedido' || tipo === 'produto' || tipo === 'geral' ? 'producao' : tipo);
 const grupoDaParte = (p: ParteDaCompra) => grupoDoTipo(tipoDaOrigem(p.origem));
 const parteComprada = (p: ParteDaCompra) => p.comprada !== undefined;
@@ -63,7 +63,7 @@ function nomeDaOrigem(p: ParteDaCompra, nomes: Nomes): string | undefined {
   const evento = eventoDaOrigem(p.origem);
   if (evento) return nomes.evento(evento);
   const pax = paxDaOrigem(p.origem);
-  if (pax) return `${pax} ${pax === 1 ? 'Pessoa' : 'Pessoas'}`;
+  if (pax) return `${pax} ${pax === 1 ? 'pessoa' : 'pessoas'}`;
   const receita = receitaDaOrigem(p.origem);
   return receita ? nomes.receita(receita) : undefined;
 }
@@ -167,7 +167,7 @@ export function ListaDeCompras() {
     onSettled: () => Promise.all([invalidarCompras(consultas), invalidarEstoque(consultas)]),
   });
 
-  if (lista.isError) return <Alerta className="mt-8">Não Foi Possível Carregar a Lista de Compras.</Alerta>;
+  if (lista.isError) return <Alerta className="mt-8">Não foi possível carregar a lista de compras.</Alerta>;
   if (lista.isPending) return <Carregando />;
 
   const nomes: Nomes = {
@@ -203,12 +203,12 @@ export function ListaDeCompras() {
   return (
     <>
       <Cabecalho
-        titulo="Lista de Compras"
+        titulo="Lista de compras"
         acao={
           <div className="flex flex-wrap gap-2 print:hidden">
             <Button onClick={() => setJanela({ qual: 'manual' })}>
               <Plus aria-hidden />
-              Adicionar Item
+              Adicionar item
             </Button>
             <Button variant="ghost" onClick={() => window.print()}>
               <Printer aria-hidden />
@@ -219,20 +219,20 @@ export function ListaDeCompras() {
       />
       <div className="mb-4 sm:max-w-[14rem] print:hidden">
         <Seletor aria-label="Situação" value={situacao} onChange={(e) => setSituacao(e.target.value as Situacao)}>
-          <option value="todos">Pendentes e Comprados</option>
+          <option value="todos">Pendentes e comprados</option>
           <option value="pendentes">Pendentes</option>
           <option value="comprados">Comprados</option>
         </Seletor>
       </div>
-      {mudar.isError && <Alerta>Não Foi Possível Salvar.</Alerta>}
-      {falhaNaVerificacao && <Alerta>Não Foi Possível Verificar o Estoque.</Alerta>}
+      {mudar.isError && <Alerta>Não foi possível salvar.</Alerta>}
+      {falhaNaVerificacao && <Alerta>Não foi possível verificar o estoque.</Alerta>}
 
       {situacao !== 'comprados' &&
         (!itens.length ? (
           <div className="cartao p-5 text-muted-foreground">
-            <p>Nenhum Ingrediente na Lista.</p>
+            <p>Nenhum ingrediente na lista.</p>
             <p className="mt-1 text-sm">
-              Marque o que Falta em{' '}
+              Marque o que falta em{' '}
               <Link to="/adm/producao" className="font-semibold text-primary-forte underline-offset-4 hover:underline">
                 Produção
               </Link>
@@ -241,7 +241,7 @@ export function ListaDeCompras() {
           </div>
         ) : (
           <section className="cartao p-5">
-            <table aria-label="Lista de Compras" className={cn(TABELA.tabela, 'block sm:table print:table')}>
+            <table aria-label="Lista de compras" className={cn(TABELA.tabela, 'block sm:table print:table')}>
               <thead className="sr-only sm:not-sr-only print:not-sr-only">
                 <tr>
                   <th className={TABELA.cabeca}>Ingrediente</th>
@@ -263,20 +263,20 @@ export function ListaDeCompras() {
                       <td className={cn(TABELA.celula, TABELA.numero, SEM_BORDA_NO_CELULAR)}>
                         <QuantidadeNaCelula item={i} insumo={insumoPeloNome(cadastro, i.nome)} desativado={ocupado} rotuloDaParte={rotuloDaParte}>
                           <Quantidades item={i} qual="pendente" consolidada={consolidadas.get(i.chave)} />
-                          {aDefinir && <span className="block font-sans text-[13px] font-semibold text-accent-foreground">A Definir</span>}
+                          {aDefinir && <span className="block font-sans text-[13px] font-semibold text-accent-foreground">A definir</span>}
                         </QuantidadeNaCelula>
                       </td>
                       <td className={ACOES}>
                         <Button
                           variant="ghost"
                           size="sm"
-                          aria-label={`Marcar como Comprado: ${i.nome}`}
-                          title="Marcar como Comprado"
+                          aria-label={`Marcar como comprado: ${i.nome}`}
+                          title="Marcar como comprado"
                           disabled={ocupado}
                           onClick={() => mudar.mutate({ acao: 'comprar', chave: i.chave })}
                         >
                           <Check aria-hidden />
-                          <span className="hidden sm:inline">Marcar como Comprado</span>
+                          <span className="hidden sm:inline">Marcar como comprado</span>
                         </Button>
                         <Button variant="ghost" size="icon" aria-label={`Remover ${i.nome}`} title="Remover" disabled={ocupado} onClick={() => mudar.mutate({ acao: 'remover', chave: i.chave })}>
                           <Trash2 aria-hidden />
@@ -290,7 +290,7 @@ export function ListaDeCompras() {
           </section>
         ))}
 
-      {situacao === 'comprados' && comprados.length === 0 && <div className="cartao p-5 text-muted-foreground">Nenhum Item Comprado.</div>}
+      {situacao === 'comprados' && comprados.length === 0 && <div className="cartao p-5 text-muted-foreground">Nenhum item comprado.</div>}
       {situacao !== 'pendentes' && comprados.length > 0 && (
         <section className={cn('cartao p-5 print:hidden', situacao === 'todos' && 'mt-5')}>
           <button
@@ -308,7 +308,7 @@ export function ListaDeCompras() {
             <div className="flex justify-end">
               <Button variant="ghost" size="sm" disabled={ocupado} onClick={() => setConfirmarLimpeza(true)}>
                 <Eraser aria-hidden />
-                Limpar Comprados
+                Limpar comprados
               </Button>
             </div>
             <table aria-label="Comprados" className={cn(TABELA.tabela, 'block sm:table')}>
@@ -335,9 +335,9 @@ export function ListaDeCompras() {
                       <td className={ACOES}>
                         {aguarda ? (
                           <>
-                            <Button variant="ghost" size="sm" aria-label={`Registrar Entrada no Estoque: ${i.nome}`} disabled={ocupado} onClick={() => registrarEntrada(i)}>
+                            <Button variant="ghost" size="sm" aria-label={`Registrar entrada no estoque: ${i.nome}`} disabled={ocupado} onClick={() => registrarEntrada(i)}>
                               <PackagePlus aria-hidden />
-                              Registrar Entrada no Estoque
+                              Registrar entrada no estoque
                             </Button>
                             <Button variant="ghost" size="sm" aria-label={`Desfazer: ${i.nome}`} title="Desfazer" disabled={ocupado} onClick={() => mudar.mutate({ acao: 'desfazer', chave: i.chave })}>
                               <RotateCcw aria-hidden />
@@ -347,14 +347,14 @@ export function ListaDeCompras() {
                         ) : (
                           <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-success-suave px-2 py-0.5 text-[11px] font-semibold text-success">
                             <Check className="h-3 w-3" aria-hidden />
-                            Entrada Registrada no Estoque
+                            Entrada registrada no estoque
                           </span>
                         )}
                         <Button
                           variant="ghost"
                           size="icon"
-                          aria-label={`Apagar dos Concluídos: ${i.nome}`}
-                          title="Apagar dos Concluídos"
+                          aria-label={`Apagar dos concluídos: ${i.nome}`}
+                          title="Apagar dos concluídos"
                           disabled={ocupado}
                           onClick={() => mudar.mutate({ acao: 'apagar', chave: i.chave })}
                         >
@@ -374,15 +374,15 @@ export function ListaDeCompras() {
         <Dialog open onOpenChange={(aberta) => !aberta && !mudar.isPending && setConfirmarLimpeza(false)}>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Limpar Comprados?</DialogTitle>
-              <DialogDescription>Todos os Itens Comprados Saem da Lista. O que Ainda Falta Comprar Continua na Lista.</DialogDescription>
+              <DialogTitle>Limpar comprados?</DialogTitle>
+              <DialogDescription>Todos os itens comprados saem da lista. O que ainda falta comprar continua na lista.</DialogDescription>
             </DialogHeader>
             <DialogFooter>
               <Button variant="outline" disabled={mudar.isPending} onClick={() => setConfirmarLimpeza(false)}>
                 Voltar
               </Button>
               <Button variant="destructive" disabled={mudar.isPending} onClick={() => mudar.mutate({ acao: 'limpar', chave: '' })}>
-                Limpar Comprados
+                Limpar comprados
               </Button>
             </DialogFooter>
           </DialogContent>

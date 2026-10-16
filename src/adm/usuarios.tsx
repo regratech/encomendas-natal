@@ -58,15 +58,15 @@ function FormularioDoMembro(props: {
         autoComplete="off"
         onChange={(e) => setContato(mascararTelefone(e.target.value))}
       />
-      <p className="-mb-1 text-[13px] text-muted-foreground">O E-mail e a Senha Abaixo São o Acesso Desta Pessoa à Tela Dela.</p>
+      <p className="-mb-1 text-[13px] text-muted-foreground">O e-mail e a senha abaixo são o acesso desta pessoa à tela dela.</p>
       <Campo rotulo="E-mail" type="email" value={login} erro={erros.login} autoCapitalize="none" autoComplete="off" onChange={(e) => setLogin(e.target.value)} />
       <Campo
-        rotulo={inicial ? 'Nova Senha' : 'Senha'}
+        rotulo={inicial ? 'Nova senha' : 'Senha'}
         type="password"
         value={senha}
         erro={erros.senha}
         autoComplete="new-password"
-        placeholder={inicial ? 'Em Branco, a Senha Continua a Mesma' : `Use pelo Menos ${MINIMO_DA_SENHA} Caracteres`}
+        placeholder={inicial ? 'Em branco, a senha continua a mesma' : `Use pelo menos ${MINIMO_DA_SENHA} caracteres`}
         onChange={(e) => setSenha(e.target.value)}
       />
       {erro && <Alerta className="mb-0">{erro}</Alerta>}
@@ -82,7 +82,7 @@ function FormularioDoMembro(props: {
   );
 }
 
-const mensagemDoErro = (erro: unknown) => (erro instanceof ErroDeAcesso ? erro.message : 'Não Foi Possível Salvar.');
+const mensagemDoErro = (erro: unknown) => (erro instanceof ErroDeAcesso ? erro.message : 'Não foi possível salvar.');
 
 /** Onde fica o cadastro dos entregadores, com o acesso de cada um: em Configurações › Acessos da Equipe (14/10/2026). */
 export const CAMINHO_DOS_ENTREGADORES = '/adm/configuracoes/acessos';
@@ -90,11 +90,11 @@ export const CAMINHO_DOS_ENTREGADORES = '/adm/configuracoes/acessos';
 /** Onde ficam os acessos da equipe: dentro de Configurações. */
 export const CAMINHO_DOS_ACESSOS = AREAS.usuarios;
 
-const contagemDeAcessos = (n: number) => (n === 0 ? 'Nenhum Acesso' : n === 1 ? '1 Acesso' : `${n} Acessos`);
+const contagemDeAcessos = (n: number) => (n === 0 ? 'Nenhum acesso' : n === 1 ? '1 acesso' : `${n} acessos`);
 
 const TIPOS_DO_NOVO_ACESSO: { perfil: PerfilDaEquipe; nome: string; descricao: string; Icone: typeof ChefHat }[] = [
-  { perfil: 'cozinha', nome: 'Cozinha', descricao: 'Vê as Comandas e Faz as Etapas.', Icone: ChefHat },
-  { perfil: 'entregador', nome: 'Entregador', descricao: 'Vê as Próprias Entregas no Celular.', Icone: Bike },
+  { perfil: 'cozinha', nome: 'Cozinha', descricao: 'Vê as comandas e faz as etapas.', Icone: ChefHat },
+  { perfil: 'entregador', nome: 'Entregador', descricao: 'Vê as próprias entregas no celular.', Icone: Bike },
 ];
 
 /**
@@ -125,12 +125,12 @@ function JanelaNovoAcesso({ aberta, aoFechar, membros }: { aberta: boolean; aoFe
     <Dialog open={aberta} onOpenChange={(o) => !o && fechar()}>
       <DialogContent aria-describedby={undefined} className={cn('max-h-[calc(100dvh-2rem)] overflow-y-auto', tipo === 'entregador' && 'max-w-xl')}>
         <DialogHeader className="pr-6">
-          <DialogTitle>Novo Acesso</DialogTitle>
+          <DialogTitle>Novo acesso</DialogTitle>
           {escolhido && <p className="text-sm text-muted-foreground">{escolhido.nome}</p>}
         </DialogHeader>
         {!tipo ? (
           <fieldset className="grid gap-3">
-            <legend className="sobretitulo mb-3">Que Tipo de Acesso?</legend>
+            <legend className="sobretitulo mb-3">Que tipo de acesso?</legend>
             <div className="grid gap-3 sm:grid-cols-2">
               {TIPOS_DO_NOVO_ACESSO.map(({ perfil, nome, descricao, Icone }) => (
                 <button
@@ -150,7 +150,7 @@ function JanelaNovoAcesso({ aberta, aoFechar, membros }: { aberta: boolean; aoFe
           <div className="grid gap-4">
             <Button type="button" variant="ghost" size="sm" className="-ml-2 w-fit" onClick={() => (daCozinha.reset(), doEntregador.reset(), setTipo(null))}>
               <ArrowLeft aria-hidden />
-              Trocar o Tipo
+              Trocar o tipo
             </Button>
             {tipo === 'cozinha' ? (
               <FormularioDoMembro
@@ -185,13 +185,13 @@ export function SecaoAcessosDaEquipe() {
   const ativos = (lista.data ?? []).filter((m) => m.ativo);
   return (
     <SecaoDeConfiguracao
-      titulo="Acessos da Equipe"
+      titulo="Acessos da equipe"
       icone={Users}
     >
       {() => (
         <CorpoDaSecao>
       {lista.isError ? (
-        <Alerta className="mb-0">Não Foi Possível Carregar os Acessos.</Alerta>
+        <Alerta className="mb-0">Não foi possível carregar os acessos.</Alerta>
       ) : (
         <dl className="grid grid-cols-2 gap-3 text-sm">
           {DEPARTAMENTOS.map((d) => (
@@ -206,7 +206,7 @@ export function SecaoAcessosDaEquipe() {
         to={CAMINHO_DOS_ACESSOS}
         className="w-fit text-sm font-semibold text-primary-forte underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        Gerenciar Acessos
+        Gerenciar acessos
       </Link>
         </CorpoDaSecao>
       )}
@@ -246,16 +246,16 @@ export function Usuarios() {
   return (
     <>
       <Voltar destino="/adm/configuracoes" className="mt-8" />
-      <h1 className="mb-4 mt-3 text-[26px] font-semibold leading-tight sm:text-[30px]">Acessos da Equipe</h1>
+      <h1 className="mb-4 mt-3 text-[26px] font-semibold leading-tight sm:text-[30px]">Acessos da equipe</h1>
       <Button className="mb-6 w-fit" onClick={() => setNovo(true)}>
         <Plus aria-hidden />
-        Novo Acesso
+        Novo acesso
       </Button>
       {ativar.isError && <Alerta>{mensagemDoErro(ativar.error)}</Alerta>}
       {lista.isLoading ? (
         <Carregando />
       ) : lista.isError ? (
-        <Alerta>Não Foi Possível Carregar os Usuários.</Alerta>
+        <Alerta>Não foi possível carregar os usuários.</Alerta>
       ) : (
         <div className="grid gap-7">
           {DEPARTAMENTOS.map((d) => {
@@ -272,11 +272,11 @@ export function Usuarios() {
                 {d === 'entregador' ? (
                   // o cadastro dos entregadores (dados e acesso de cada um) fica aqui desde 14/10/2026
                   <div id="entregadores" className="grid gap-3">
-                    <p className="-mt-1 text-[13px] text-muted-foreground">Quem Leva as Entregas, do Buffet ou Particular, com os Contatos e o Acesso à Tela do Entregador.</p>
+                    <p className="-mt-1 text-[13px] text-muted-foreground">Quem leva as entregas, do buffet ou particular, com os contatos e o acesso à tela do entregador.</p>
                     <CadastroDosEntregadores />
                   </div>
                 ) : doDepartamento.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">Nenhum Acesso Neste Departamento Ainda.</p>
+                  <p className="text-sm text-muted-foreground">Nenhum acesso neste departamento ainda.</p>
                 ) : (
                   <ul className="grid gap-3 sm:grid-cols-2">
                     {doDepartamento.map((m) => (
@@ -304,8 +304,8 @@ export function Usuarios() {
                           </p>
                         </div>
                         <div className="flex flex-wrap gap-2">
-                          <Button variant="outline" size="sm" aria-label={`Redefinir Senha de ${m.nome}`} onClick={() => (salvar.reset(), setAberto(m))}>
-                            Redefinir Senha
+                          <Button variant="outline" size="sm" aria-label={`Redefinir senha de ${m.nome}`} onClick={() => (salvar.reset(), setAberto(m))}>
+                            Redefinir senha
                           </Button>
                           {m.ativo ? (
                             <Button variant="outline" size="sm" aria-label={`Desativar ${m.nome}`} onClick={() => (ativar.reset(), setADesativar(m))}>
@@ -330,7 +330,7 @@ export function Usuarios() {
       <Dialog open={aberto !== null} onOpenChange={(o) => !o && setAberto(null)}>
         <DialogContent aria-describedby={undefined} className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
           <DialogHeader className="pr-6">
-            <DialogTitle>Editar Acesso</DialogTitle>
+            <DialogTitle>Editar acesso</DialogTitle>
           </DialogHeader>
           {aberto && (
             <FormularioDoMembro
@@ -351,7 +351,7 @@ export function Usuarios() {
         <DialogContent>
           <DialogHeader className="pr-6">
             <DialogTitle>Desativar {aDesativar?.nome}?</DialogTitle>
-            <DialogDescription>A Pessoa Não Entra Mais no Sistema. Dá para Reativar Depois.</DialogDescription>
+            <DialogDescription>A pessoa não entra mais no sistema. Dá para reativar depois.</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setADesativar(null)}>

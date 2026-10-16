@@ -19,7 +19,7 @@ import { nomeDaForma } from '@/dominio/pagamentos';
 import { numeroDoPedido, rotuloDaQuantidade } from '@/dominio/pedidos';
 import { rotuloDoHorario } from '@/dominio/recebimento';
 import { rotuloDoHorarioDaRetirada } from '@/dominio/retirada';
-import { emTitulo } from '@/lib/titulo';
+import { emFrase } from '@/lib/titulo';
 
 function Parte({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
@@ -43,7 +43,7 @@ export function Comanda() {
 
   if (pedido.isLoading) return <Carregando />;
   const p = pedido.data;
-  if (!p) return <Alerta className="mt-8">Pedido Não Encontrado.</Alerta>;
+  if (!p) return <Alerta className="mt-8">Pedido não encontrado.</Alerta>;
 
   // As observações não aparecem mais (decisão da dona); o campo fica no pedido só pelos dados antigos.
   // Com a entrega atribuída, "Quem Leva" já diz o veículo; o pedido de antes (só com veículo) continua como era.
@@ -71,7 +71,7 @@ export function Comanda() {
             Comanda <span className="numeros">{numeroDoPedido(p.numero)}</span>
           </h1>
         </header>
-        {p.entrega && <p className="numeros text-base font-semibold">{emTitulo(rotuloDaEntrega(p.entrega))}</p>}
+        {p.entrega && <p className="numeros text-base font-semibold">{emFrase(rotuloDaEntrega(p.entrega))}</p>}
 
         <Parte titulo="Cliente">
           <p className="font-semibold">{p.dados.nomeCompleto}</p>
@@ -95,10 +95,10 @@ export function Comanda() {
         {/* a retirada (16/10/2026): o horário escolhido (ou a combinar) e quem retira */}
         {retirada && p.responsavelPelaRetirada && (
           <>
-            <Parte titulo="Horário da Retirada">
+            <Parte titulo="Horário da retirada">
               <p className="numeros font-semibold">{rotuloDoHorarioDaRetirada(p.horarioDaRetirada)}</p>
             </Parte>
-            <Parte titulo="Responsável pela Retirada">
+            <Parte titulo="Responsável pela retirada">
               <p className="font-semibold">{p.responsavelPelaRetirada.nome}</p>
               <p className="numeros">{p.responsavelPelaRetirada.contato}</p>
             </Parte>
@@ -107,14 +107,14 @@ export function Comanda() {
 
         {/* é a preferência que o cliente informou, não um horário confirmado */}
         {p.horarioParaReceber && (
-          <Parte titulo="Horário para Receber o Pedido">
+          <Parte titulo="Horário para receber o pedido">
             <p className="numeros">
               Preferência: <span className="font-semibold">{rotuloDoHorario(p.horarioParaReceber)}</span>
             </p>
           </Parte>
         )}
         {p.responsavelPeloRecebimento && (
-          <Parte titulo="Responsável pelo Recebimento">
+          <Parte titulo="Responsável pelo recebimento">
             <p className="font-semibold">{p.responsavelPeloRecebimento.nome}</p>
             <p className="numeros">{p.responsavelPeloRecebimento.contato}</p>
           </Parte>
@@ -125,7 +125,7 @@ export function Comanda() {
             {p.itens.map((item) => (
               <li key={item.produtoId + item.modo} className="flex items-baseline justify-between gap-4">
                 <span className="min-w-0 font-semibold">{item.nome}</span>
-                <span className="numeros shrink-0">{emTitulo(rotuloDaQuantidade(item))}</span>
+                <span className="numeros shrink-0">{emFrase(rotuloDaQuantidade(item))}</span>
               </li>
             ))}
           </ul>
@@ -134,7 +134,7 @@ export function Comanda() {
         <Parte titulo="Pagamento">
           <p className="flex items-baseline justify-between gap-4">
             <span>
-              {emTitulo(p.situacaoDoPagamento)} · {emTitulo(nomeDaForma(p.formaDePagamento))}
+              {emFrase(p.situacaoDoPagamento)} · {emFrase(nomeDaForma(p.formaDePagamento))}
             </span>
             <span className="numeros text-base font-semibold">{formatarReais(p.total)}</span>
           </p>
@@ -142,7 +142,7 @@ export function Comanda() {
         </Parte>
 
         {quemLeva && (
-          <Parte titulo="Quem Leva">
+          <Parte titulo="Quem leva">
             <p>{quemLeva}</p>
           </Parte>
         )}

@@ -8,7 +8,7 @@ import { precoPeloCusto, type LinhaCalculada, type PreparoCalculado } from '@/do
 import { formatarReais, lerNumero } from '@/dominio/dinheiro';
 import { cn } from '@/lib/utils';
 
-const COLUNAS = ['Ingrediente', 'Qtd Líquida', 'Un.', 'FC', 'Qtd Bruta', 'Preço/kg', 'Custo'];
+const COLUNAS = ['Ingrediente', 'Qtd líquida', 'Un.', 'FC', 'Qtd bruta', 'Preço/kg', 'Custo'];
 
 /**
  * Célula da tabela. No celular cada linha vira um bloco (nome em cima, números embaixo) e cada célula mostra o nome da
@@ -104,7 +104,7 @@ export function TabelaDeIngredientes({ preparo, nomesDosPreparos, escala, aoSalv
                 <td className="col-span-4 font-medium md:px-2 md:py-2.5 md:pl-0 md:font-normal">
                   <span className="block leading-snug">{l.nome}</span>
                   {l.preparo !== null && (
-                    <span className="block text-[12px] font-normal text-muted-foreground">Do Preparo {nomesDosPreparos[l.preparo]}</span>
+                    <span className="block text-[12px] font-normal text-muted-foreground">Do preparo {nomesDosPreparos[l.preparo]}</span>
                   )}
                 </td>
                 <td data-rotulo="Líquida" className={cn(CELULA, NUMERO)}>
@@ -151,14 +151,14 @@ export function TabelaDeIngredientes({ preparo, nomesDosPreparos, escala, aoSalv
           </tbody>
         </table>
       </div>
-      {definir.isError && <Alerta>Não Foi Possível Salvar.</Alerta>}
+      {definir.isError && <Alerta>Não foi possível salvar.</Alerta>}
       <dl className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 rounded-md bg-accent/60 px-4 py-3">
         <div>
           <dt className="sobretitulo">Custo por kg</dt>
           <dd className="numeros mt-0.5 text-muted-foreground">{formatarReais(preparo.custoPorKg)}</dd>
         </div>
         <div className="text-right">
-          <dt className="sobretitulo">Total do Preparo</dt>
+          <dt className="sobretitulo">Total do preparo</dt>
           <dd className="numeros font-titulo text-xl font-semibold text-primary-forte">{formatarReais(preparo.total * escala)}</dd>
         </div>
       </dl>

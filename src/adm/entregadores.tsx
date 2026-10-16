@@ -31,8 +31,8 @@ import { MINIMO_DA_SENHA } from '@/dominio/usuarios';
 import { cn } from '@/lib/utils';
 
 /** "Telefone Principal", "Telefone 2", "Telefone 3"… */
-const rotuloDoTelefone = (i: number) => (i === 0 ? 'Telefone Principal' : `Telefone ${i + 1}`);
-const mensagemDoErro = (erro: unknown) => (erro instanceof ErroDeAcesso ? erro.message : 'Não Foi Possível Salvar.');
+const rotuloDoTelefone = (i: number) => (i === 0 ? 'Telefone principal' : `Telefone ${i + 1}`);
+const mensagemDoErro = (erro: unknown) => (erro instanceof ErroDeAcesso ? erro.message : 'Não foi possível salvar.');
 
 const SELO = 'inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold';
 
@@ -86,11 +86,11 @@ export function FormularioDoEntregador(props: {
   return (
     <form onSubmit={enviar} noValidate className="grid gap-5">
       <fieldset className="grid gap-4">
-        <legend className="sobretitulo mb-3">Dados do Entregador</legend>
+        <legend className="sobretitulo mb-3">Dados do entregador</legend>
         <Campo rotulo="Nome" value={nome} erro={erros.nome} autoComplete="off" onChange={(e) => setNome(e.target.value)} />
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <Label htmlFor="vinculo-do-entregador">Do Buffet ou Particular</Label>
+            <Label htmlFor="vinculo-do-entregador">Do buffet ou particular</Label>
             <Seletor id="vinculo-do-entregador" value={vinculo} onChange={(e) => setVinculo(e.target.value as VinculoDoEntregador)}>
               {VINCULOS.map((v) => (
                 <option key={v} value={v}>
@@ -100,9 +100,9 @@ export function FormularioDoEntregador(props: {
             </Seletor>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="tipo-habitual-do-entregador">Veículo de Costume</Label>
+            <Label htmlFor="tipo-habitual-do-entregador">Veículo de costume</Label>
             <Seletor id="tipo-habitual-do-entregador" value={tipo} onChange={(e) => setTipo(e.target.value as TipoDeVeiculo | '')}>
-              <option value="">Moto ou Carro</option>
+              <option value="">Moto ou carro</option>
               {TIPOS_DE_VEICULO.map((t) => (
                 <option key={t} value={t}>
                   {NOME_DO_TIPO_DE_VEICULO[t]}
@@ -146,45 +146,45 @@ export function FormularioDoEntregador(props: {
           <div>
             <Button type="button" variant="outline" size="sm" onClick={() => mudarTelefones([...telefones, ''])}>
               <Plus aria-hidden />
-              Adicionar Telefone
+              Adicionar telefone
             </Button>
           </div>
         )}
         <Campo
-          rotulo="Observações (Opcional)"
+          rotulo="Observações (opcional)"
           value={observacoes}
           erro={erros.observacoes}
           maxLength={MAXIMO_DAS_OBSERVACOES_DO_ENTREGADOR}
-          placeholder="Ex.: Só à Tarde, Conhece a Zona Sul"
+          placeholder="Ex.: só à tarde, conhece a zona sul"
           onChange={(e) => setObservacoes(e.target.value)}
         />
       </fieldset>
 
       <fieldset className="grid gap-4 rounded-lg border border-border/80 bg-muted/30 p-4">
-        <legend className="sobretitulo px-1">Acesso à Tela do Entregador</legend>
+        <legend className="sobretitulo px-1">Acesso à tela do entregador</legend>
         <p className="-mt-1 text-[13px] text-muted-foreground">
           {temAcesso
-            ? 'Com Este E-mail e a Senha, a Pessoa Vê as Próprias Entregas. Senha em Branco Continua a Mesma.'
+            ? 'Com este e-mail e a senha, a pessoa vê as próprias entregas. Senha em branco continua a mesma.'
             : novoAcesso
-              ? 'Com Este E-mail e a Senha, a Pessoa Entra e Vê as Próprias Entregas no Celular.'
-              : 'Opcional. Preencha para a Pessoa Ver as Próprias Entregas no Celular.'}
+              ? 'Com este e-mail e a senha, a pessoa entra e vê as próprias entregas no celular.'
+              : 'Opcional. Preencha para a pessoa ver as próprias entregas no celular.'}
         </p>
         <div className="grid gap-4 sm:grid-cols-2">
           <Campo rotulo="E-mail" type="email" value={login} erro={erros.login} autoCapitalize="none" autoComplete="off" onChange={(e) => setLogin(e.target.value)} />
           <Campo
-            rotulo={temAcesso ? 'Nova Senha' : 'Senha'}
+            rotulo={temAcesso ? 'Nova senha' : 'Senha'}
             type="password"
             autoFocus={focarSenha}
             value={senha}
             erro={erros.senha}
             autoComplete="new-password"
-            placeholder={temAcesso ? 'Em Branco, Continua a Mesma' : `Pelo Menos ${MINIMO_DA_SENHA} Caracteres`}
+            placeholder={temAcesso ? 'Em branco, continua a mesma' : `Pelo menos ${MINIMO_DA_SENHA} caracteres`}
             onChange={(e) => setSenha(e.target.value)}
           />
         </div>
       </fieldset>
 
-      {!inicial && <CaixaDeSelecao rotulo="Ativo (Pode Receber Entregas e Entrar)" checked={ativo} onChange={(e) => setAtivo(e.target.checked)} />}
+      {!inicial && <CaixaDeSelecao rotulo="Ativo (pode receber entregas e entrar)" checked={ativo} onChange={(e) => setAtivo(e.target.checked)} />}
 
       {erro && <Alerta className="mb-0">{erro}</Alerta>}
       <DialogFooter>
@@ -242,15 +242,15 @@ function CartaoDoEntregador({ e, aoEditar, aoRedefinir, aoAtivar }: { e: Entrega
         ))}
         <p className="flex min-w-0 items-center gap-1.5">
           {e.login ? <AtSign className="h-3.5 w-3.5 shrink-0" aria-hidden /> : <KeyRound className="h-3.5 w-3.5 shrink-0" aria-hidden />}
-          <span className="min-w-0 break-all">{e.login ?? 'Sem Acesso à Tela do Entregador'}</span>
+          <span className="min-w-0 break-all">{e.login ?? 'Sem acesso à tela do entregador'}</span>
         </p>
         {e.observacoes && <p className="break-words text-[13px]">{e.observacoes}</p>}
       </div>
       <div className="flex flex-wrap gap-2">
         {/* a mesma ação da Cozinha (rodada 5: o entregador não tinha, e a senha só mudava escondida no Editar) */}
         {e.contaId && (
-          <Button variant="outline" size="sm" aria-label={`Redefinir Senha de ${e.nome}`} onClick={aoRedefinir}>
-            Redefinir Senha
+          <Button variant="outline" size="sm" aria-label={`Redefinir senha de ${e.nome}`} onClick={aoRedefinir}>
+            Redefinir senha
           </Button>
         )}
         {e.ativo ? (
@@ -296,9 +296,9 @@ export function CadastroDosEntregadores() {
       {lista.isLoading ? (
         <Carregando />
       ) : lista.isError ? (
-        <Alerta className="mb-0">Não Foi Possível Carregar os Entregadores.</Alerta>
+        <Alerta className="mb-0">Não foi possível carregar os entregadores.</Alerta>
       ) : ordenados.length ? (
-        <ul aria-label="Lista de Entregadores" className="grid gap-3 sm:grid-cols-2">
+        <ul aria-label="Lista de entregadores" className="grid gap-3 sm:grid-cols-2">
           {ordenados.map((e) => (
             <CartaoDoEntregador
               key={e.id}
@@ -312,14 +312,14 @@ export function CadastroDosEntregadores() {
       ) : (
         <div className="cartao grid place-items-center gap-2 px-6 py-10 text-center text-sm text-muted-foreground">
           <Bike className="h-6 w-6 text-primary-forte" aria-hidden />
-          Nenhum Entregador Ainda.
+          Nenhum entregador ainda.
         </div>
       )}
 
       <Dialog open={aberto !== null} onOpenChange={(o) => !o && setAberto(null)}>
         <DialogContent aria-describedby={undefined} className="max-h-[calc(100dvh-2rem)] max-w-xl overflow-y-auto">
           <DialogHeader className="pr-6">
-            <DialogTitle>{aberto?.senha ? 'Redefinir Senha' : 'Editar Entregador'}</DialogTitle>
+            <DialogTitle>{aberto?.senha ? 'Redefinir senha' : 'Editar entregador'}</DialogTitle>
           </DialogHeader>
           {aberto && (
             <FormularioDoEntregador
@@ -338,7 +338,7 @@ export function CadastroDosEntregadores() {
         <DialogContent>
           <DialogHeader className="pr-6">
             <DialogTitle>Desativar {aDesativar?.nome}?</DialogTitle>
-            <DialogDescription>Sai da Lista de Quem Leva a Entrega e, se Tem Acesso, Não Entra Mais. Dá para Reativar Depois.</DialogDescription>
+            <DialogDescription>Sai da lista de quem leva a entrega e, se tem acesso, não entra mais. Dá para reativar depois.</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setADesativar(null)}>

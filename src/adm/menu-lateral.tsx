@@ -63,14 +63,14 @@ const item = (nome: string, area: Area, icone: LucideIcon): Item => ({ nome, are
  * abas que havia dentro das páginas saíram (o menu é que navega). Os endereços continuam os de sempre.
  */
 export const MENU_DO_ADM: Grupo[] = [
-  { nome: 'Pedidos', icone: ClipboardList, itens: [item('Todos os Pedidos', 'pedidos', List), item('Entregas', 'entregas', Truck)] },
+  { nome: 'Pedidos', icone: ClipboardList, itens: [item('Todos os pedidos', 'pedidos', List), item('Entregas', 'entregas', Truck)] },
   {
     nome: 'Produção',
     icone: ChefHat,
     itens: [
       // Planejar Evento saiu (16/10/2026): o evento é planejado pelo PAX da lista de Produtos
-      item('Ordem de Produção', 'producao', ListChecks),
-      item('Lista de Compras', 'compras', ShoppingCart),
+      item('Ordem de produção', 'producao', ListChecks),
+      item('Lista de compras', 'compras', ShoppingCart),
       item('Cozinha', 'cozinha', Soup),
     ],
   },
@@ -78,7 +78,7 @@ export const MENU_DO_ADM: Grupo[] = [
     nome: 'Estoque',
     icone: Warehouse,
     // Movimentações saiu do menu (decisão da dona em 14/10/2026): o histórico fica dentro de cada insumo
-    itens: [item('Insumos', 'insumos', Wheat), item('Preparos Prontos', 'preparos', CookingPot)],
+    itens: [item('Insumos', 'insumos', Wheat), item('Preparos prontos', 'preparos', CookingPot)],
   },
   { nome: 'Cardápio', icone: UtensilsCrossed, itens: [item('Produtos', 'produtos', Package), item('Receitas', 'receitas', BookOpen), item('Embalagens', 'embalagens', Box)] },
   { nome: 'Relatório', icone: BarChart3, area: 'relatorio', para: AREAS.relatorio, ativo: comeca(AREAS.relatorio) },
@@ -133,7 +133,7 @@ function MenuDoAdm({ aoEscolher }: { aoEscolher?(): void }) {
   }
 
   return (
-    <nav aria-label="Áreas da Administração" className="grid gap-1 p-3">
+    <nav aria-label="Áreas da administração" className="grid gap-1 p-3">
       {menu.map((g) => {
         const Icone = g.icone;
         if (!g.itens) {
@@ -277,7 +277,7 @@ export function PainelDoMenu({ aberto, aoMudar }: { aberto: boolean; aoMudar(abe
             {/* o logo leva ao início do administrador (e fecha o painel) */}
             <LogoDoInicio rotulo="Início" aoClicar={() => aoMudar(false)} />
             <DialogPrimitive.Close
-              aria-label="Fechar Menu"
+              aria-label="Fechar menu"
               className="ml-auto grid h-9 w-9 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <X className="h-4 w-4" aria-hidden />

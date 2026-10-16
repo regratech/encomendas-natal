@@ -18,7 +18,7 @@ import {
 import { cn } from '@/lib/utils';
 import { CorpoDaSecao, RodapeDaSecao, SecaoDeConfiguracao } from './secao-de-configuracao';
 
-export const TITULO_DO_HORARIO_DE_RETIRADA = 'Horário de Funcionamento para Retirada';
+export const TITULO_DO_HORARIO_DE_RETIRADA = 'Horário de funcionamento para retirada';
 
 /**
  * Configurações › Horário de Funcionamento para Retirada (16/10/2026): por dia da semana, aberto ou fechado e das tantas
@@ -71,9 +71,9 @@ export function SecaoHorarioDeRetirada() {
         <form onSubmit={enviar} noValidate aria-labelledby={idDoTitulo}>
           <CorpoDaSecao>
             {!horarioConfigurado(guardado) && (
-              <p role="note" aria-label="Sem Horário Configurado" className="rounded-md border border-dashed border-border bg-muted/50 px-4 py-3 text-sm text-muted-foreground">
-                Nenhum Horário Configurado Ainda. Enquanto Isso, na Retirada o Cliente Vê &quot;{TEXTO_COMBINAR_O_HORARIO}&quot;. Marque os Dias Abertos e
-                Informe o Início e o Fim.
+              <p role="note" aria-label="Sem horário configurado" className="rounded-md border border-dashed border-border bg-muted/50 px-4 py-3 text-sm text-muted-foreground">
+                Nenhum horário configurado ainda. Enquanto isso, na retirada o cliente vê &quot;{TEXTO_COMBINAR_O_HORARIO}&quot;. Marque os dias abertos e
+                informe o início e o fim.
               </p>
             )}
             <ul className="grid gap-2">
@@ -85,7 +85,7 @@ export function SecaoHorarioDeRetirada() {
                     {d.aberto ? (
                       <span className="col-span-2 flex items-center gap-2 sm:col-span-1">
                         <Input
-                          aria-label={`${nome}: Início`}
+                          aria-label={`${nome}: início`}
                           inputMode="numeric"
                           placeholder="09:00"
                           className="numeros h-9 w-24"
@@ -94,7 +94,7 @@ export function SecaoHorarioDeRetirada() {
                         />
                         <span className="text-sm text-muted-foreground">às</span>
                         <Input
-                          aria-label={`${nome}: Fim`}
+                          aria-label={`${nome}: fim`}
                           inputMode="numeric"
                           placeholder="18:00"
                           className="numeros h-9 w-24"
@@ -116,9 +116,9 @@ export function SecaoHorarioDeRetirada() {
                 ))}
               </Alerta>
             )}
-            {salvar.isError && <Alerta className="mb-0">Não Foi Possível Salvar.</Alerta>}
+            {salvar.isError && <Alerta className="mb-0">Não foi possível salvar.</Alerta>}
           </CorpoDaSecao>
-          <RodapeDaSecao rotulo="Salvar Horário" salvo={salvo} desabilitado={salvar.isPending || atual.isLoading} />
+          <RodapeDaSecao rotulo="Salvar horário" salvo={salvo} desabilitado={salvar.isPending || atual.isLoading} />
         </form>
       )}
     </SecaoDeConfiguracao>

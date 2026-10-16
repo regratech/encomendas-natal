@@ -40,16 +40,16 @@ function JanelaDaMensagem({ notificacao: n, aoFechar }: { notificacao: Notificac
       {n && (
         <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Mensagem do E-mail</DialogTitle>
+            <DialogTitle>Mensagem do e-mail</DialogTitle>
             <DialogDescription>
-              {n.situacao === 'enviado' ? 'Esta Mensagem Foi Enviada.' : 'Esta Mensagem Não Foi Enviada. Ela Está Só Guardada no Sistema.'}
+              {n.situacao === 'enviado' ? 'Esta mensagem foi enviada.' : 'Esta mensagem não foi enviada. Ela está só guardada no sistema.'}
             </DialogDescription>
           </DialogHeader>
           <dl className="grid gap-3 text-sm">
             <div>
               <dt className="sobretitulo">Para</dt>
               <dd className="break-words">
-                {n.nome} · {n.email || 'Sem E-mail'}
+                {n.nome} · {n.email || 'Sem e-mail'}
               </dd>
             </div>
             <div>
@@ -85,8 +85,8 @@ function LinhaDaNotificacao({ notificacao: n, comPedido, aoVer }: { notificacao:
         {comPedido && <p className="truncate text-[13px] text-muted-foreground">{n.nome}</p>}
         <SituacaoDoEnvio notificacao={n} />
       </div>
-      <Button type="button" variant="outline" size="sm" onClick={aoVer} aria-label={`Ver Mensagem: ${NOME_DO_EVENTO[n.evento]}${comPedido ? `, Pedido ${numero}` : ''}`}>
-        Ver Mensagem
+      <Button type="button" variant="outline" size="sm" onClick={aoVer} aria-label={`Ver mensagem: ${NOME_DO_EVENTO[n.evento]}${comPedido ? `, Pedido ${numero}` : ''}`}>
+        Ver mensagem
       </Button>
     </li>
   );
@@ -121,8 +121,8 @@ function useNotificacoes() {
 function AvisoDeEnvioDesligado() {
   return (
     <Alerta tipo="info" className="mb-0">
-      <p className="font-semibold text-foreground">O Envio de E-mails Está Desligado.</p>
-      <p>Nenhum E-mail É Enviado aos Clientes. O Sistema Só Guarda as Mensagens.</p>
+      <p className="font-semibold text-foreground">O envio de e-mails está desligado.</p>
+      <p>Nenhum e-mail é enviado aos clientes. O sistema só guarda as mensagens.</p>
     </Alerta>
   );
 }
@@ -137,44 +137,44 @@ export function SecaoNotificacoesPorEmail() {
   const quantas = lista.data?.length ?? 0;
   const ligado = servico.data?.ligado === true;
   return (
-    <section aria-label="Notificações por E-mail" className="cartao mt-6 grid max-w-lg gap-4 p-5">
+    <section aria-label="Notificações por e-mail" className="cartao mt-6 grid max-w-lg gap-4 p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-titulo text-lg font-semibold">Notificações por E-mail</h2>
+        <h2 className="font-titulo text-lg font-semibold">Notificações por e-mail</h2>
         {servico.data && (
           <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-semibold', ligado ? 'bg-success-suave text-success' : 'bg-muted text-muted-foreground')}>
             {ligado ? <Mail className="h-3.5 w-3.5" aria-hidden /> : <MailX className="h-3.5 w-3.5" aria-hidden />}
-            {ligado ? 'Envio Ligado' : 'Envio Desligado'}
+            {ligado ? 'Envio ligado' : 'Envio desligado'}
           </span>
         )}
       </div>
       {servico.isLoading ? (
         <Carregando />
       ) : servico.isError ? (
-        <Alerta className="mb-0">Não Foi Possível Carregar as Notificações.</Alerta>
+        <Alerta className="mb-0">Não foi possível carregar as notificações.</Alerta>
       ) : ligado ? (
-        <p className="text-sm text-muted-foreground">O Cliente Recebe um E-mail quando o Pedido Muda de Situação.</p>
+        <p className="text-sm text-muted-foreground">O cliente recebe um e-mail quando o pedido muda de situação.</p>
       ) : (
         <>
           <AvisoDeEnvioDesligado />
           <div className="grid gap-1.5 text-sm">
-            <p>Quando o Pagamento É Confirmado, o Preparo Começa, o Pedido Sai para Transporte ou É Entregue, a Mensagem Fica Guardada como Pendente. Na Retirada, o Aviso É de Pedido Pronto para Retirada e de Pedido Retirado.</p>
-            <p className="sobretitulo mt-2">Para Ligar o Envio, É Preciso</p>
+            <p>Quando o pagamento é confirmado, o preparo começa, o pedido sai para transporte ou é entregue, a mensagem fica guardada como pendente. Na retirada, o aviso é de pedido pronto para retirada e de pedido retirado.</p>
+            <p className="sobretitulo mt-2">Para ligar o envio, é preciso</p>
             <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
-              <li>Contratar um Serviço de Envio de E-mail.</li>
-              <li>Ter a Chave de Acesso Desse Serviço.</li>
-              <li>Ter um Endereço de E-mail do Buffet para Ser o Remetente, em um Domínio Confirmado no Serviço.</li>
+              <li>Contratar um serviço de envio de e-mail.</li>
+              <li>Ter a chave de acesso desse serviço.</li>
+              <li>Ter um endereço de e-mail do buffet para ser o remetente, em um domínio confirmado no serviço.</li>
             </ul>
-            <p className="text-muted-foreground">Com Isso em Mãos, a Ligação É Feita por Quem Cuida do Sistema.</p>
-            <p className="text-[13px] text-muted-foreground">Motivo Registrado nas Mensagens: {servico.data?.motivo ?? MOTIVO_SEM_SERVICO}.</p>
+            <p className="text-muted-foreground">Com isso em mãos, a ligação é feita por quem cuida do sistema.</p>
+            <p className="text-[13px] text-muted-foreground">Motivo registrado nas mensagens: {servico.data?.motivo ?? MOTIVO_SEM_SERVICO}.</p>
           </div>
         </>
       )}
       <p className="flex flex-wrap items-center justify-between gap-2 border-t border-border/80 pt-3 text-sm">
         <span className="numeros text-muted-foreground" role="status">
-          {lista.isLoading ? 'Carregando…' : lista.isError ? 'Não Foi Possível Contar as Notificações.' : quantas === 0 ? 'Nenhuma Notificação Guardada' : quantas === 1 ? '1 Notificação Guardada' : `${quantas} Notificações Guardadas`}
+          {lista.isLoading ? 'Carregando…' : lista.isError ? 'Não foi possível contar as notificações.' : quantas === 0 ? 'Nenhuma notificação guardada' : quantas === 1 ? '1 notificação guardada' : `${quantas} notificações guardadas`}
         </span>
         <Link to={CAMINHO_DAS_NOTIFICACOES} className={LINK}>
-          Ver Notificações Guardadas
+          Ver notificações guardadas
         </Link>
       </p>
     </section>
@@ -188,17 +188,17 @@ export function Notificacoes() {
   return (
     <>
       <Voltar destino="/adm/configuracoes" className="mt-8" />
-      <h1 className="mb-6 mt-3 text-[26px] font-semibold leading-tight sm:text-[30px]">Notificações por E-mail</h1>
+      <h1 className="mb-6 mt-3 text-[26px] font-semibold leading-tight sm:text-[30px]">Notificações por e-mail</h1>
       <div className="grid max-w-2xl gap-4">
         {servico.data?.ligado === false && <AvisoDeEnvioDesligado />}
         {lista.isLoading ? (
           <Carregando />
         ) : lista.isError ? (
-          <Alerta className="mb-0">Não Foi Possível Carregar as Notificações.</Alerta>
+          <Alerta className="mb-0">Não foi possível carregar as notificações.</Alerta>
         ) : lista.data!.length === 0 ? (
-          <p className="cartao p-5 text-sm text-muted-foreground">Nenhuma Notificação Guardada Ainda. Elas Aparecem Aqui quando um Pedido Muda de Situação.</p>
+          <p className="cartao p-5 text-sm text-muted-foreground">Nenhuma notificação guardada ainda. Elas aparecem aqui quando um pedido muda de situação.</p>
         ) : (
-          <section aria-label="Notificações Guardadas" className="cartao p-5">
+          <section aria-label="Notificações guardadas" className="cartao p-5">
             <ListaDeNotificacoes notificacoes={lista.data!} comPedido />
           </section>
         )}
@@ -218,14 +218,14 @@ export function NotificacoesDoPedido({ pedido }: { pedido: Pick<Pedido, 'id' | '
     queryFn: () => notificacoes.doPedido(pedido.id),
   });
   return (
-    <section aria-label="Notificações por E-mail" className="cartao grid gap-3 p-5 text-sm">
-      <h2 className="sobretitulo">Notificações por E-mail</h2>
+    <section aria-label="Notificações por e-mail" className="cartao grid gap-3 p-5 text-sm">
+      <h2 className="sobretitulo">Notificações por e-mail</h2>
       {lista.isLoading ? (
         <Carregando />
       ) : lista.isError ? (
-        <Alerta className="mb-0">Não Foi Possível Carregar as Notificações.</Alerta>
+        <Alerta className="mb-0">Não foi possível carregar as notificações.</Alerta>
       ) : lista.data!.length === 0 ? (
-        <p className="text-muted-foreground">Nenhuma Notificação Guardada para Este Pedido.</p>
+        <p className="text-muted-foreground">Nenhuma notificação guardada para este pedido.</p>
       ) : (
         <ListaDeNotificacoes notificacoes={lista.data!} />
       )}

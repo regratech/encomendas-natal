@@ -10,7 +10,7 @@ import { QuadroDeComandas } from '@/cozinha/comandas';
 import { invalidarTarefas, useEquipeDaCozinha, useTarefas } from '@/dados/consultas-cozinha';
 import { useRepositorios } from '@/dados/contexto';
 import { tarefasDoMembro, validarMembro, type DadosDoMembro, type MembroDaCozinha } from '@/dominio/tarefas';
-import { emTitulo } from '@/lib/titulo';
+import { emFrase } from '@/lib/titulo';
 import { AvisoDeSucesso, Janela, ListaDeErros, RodapeDaJanela } from './estoque-comum';
 import { mensagemDaRegra, quantidadeDaEtapa, rotuloDoPedido, SeloDaTarefa, Vazio, Visoes } from './tarefas-comum';
 
@@ -33,7 +33,7 @@ export function Cozinha() {
       <Cabecalho titulo="Cozinha" />
       {!busca.has('pedido') && (
         <div className="mb-4">
-          <Visoes rotulo="Área da Cozinha" opcoes={ABAS} valor={aba} aoMudar={(a) => setBusca(a === 'equipe' ? { aba: 'equipe' } : {}, { replace: true })} />
+          <Visoes rotulo="Área da cozinha" opcoes={ABAS} valor={aba} aoMudar={(a) => setBusca(a === 'equipe' ? { aba: 'equipe' } : {}, { replace: true })} />
         </div>
       )}
       {aba === 'equipe' ? <Equipe /> : <QuadroDeComandas modo="adm" />}
@@ -51,7 +51,7 @@ function Equipe() {
   const [aviso, setAviso] = useState('');
 
   if (equipe.isLoading || tarefas.isLoading) return <Carregando />;
-  if (equipe.isError || tarefas.isError) return <Alerta>Não Foi Possível Carregar a Equipe.</Alerta>;
+  if (equipe.isError || tarefas.isError) return <Alerta>Não foi possível carregar a equipe.</Alerta>;
   const pessoas = [...(equipe.data ?? [])].sort((a, b) => Number(b.ativo) - Number(a.ativo) || a.nome.localeCompare(b.nome, 'pt-BR'));
   const emEdicao = aberta?.janela === 'editar' ? pessoas.find((m) => m.id === aberta.id) : undefined;
 
@@ -66,13 +66,13 @@ function Equipe() {
           }}
         >
           <Plus aria-hidden />
-          Nova Pessoa
+          Nova pessoa
         </Button>
       </div>
       {!pessoas.length ? (
-        <Vazio>Nenhuma Pessoa na Equipe.</Vazio>
+        <Vazio>Nenhuma pessoa na equipe.</Vazio>
       ) : (
-        <ul aria-label="Equipe da Cozinha" className="grid gap-3 md:grid-cols-2">
+        <ul aria-label="Equipe da cozinha" className="grid gap-3 md:grid-cols-2">
           {pessoas.map((m) => {
             const dela = tarefasDoMembro(tarefas.data ?? [], m.id);
             return (
@@ -82,12 +82,12 @@ function Equipe() {
                     <p className="break-words font-semibold">{m.nome}</p>
                     <p className="break-words text-sm text-muted-foreground">{m.funcao}</p>
                   </div>
-                  {!m.ativo && <span className="rounded-full bg-muted px-2.5 py-0.5 text-[12px] font-semibold text-muted-foreground">Fora da Equipe</span>}
+                  {!m.ativo && <span className="rounded-full bg-muted px-2.5 py-0.5 text-[12px] font-semibold text-muted-foreground">Fora da equipe</span>}
                 </div>
                 <div>
-                  <p className="sobretitulo mb-1">Tarefas Atribuídas</p>
+                  <p className="sobretitulo mb-1">Tarefas atribuídas</p>
                   {!dela.length ? (
-                    <p className="text-[13px] text-muted-foreground">Nenhuma Tarefa em Curso.</p>
+                    <p className="text-[13px] text-muted-foreground">Nenhuma tarefa em curso.</p>
                   ) : (
                     <ul aria-label={`Tarefas de ${m.nome}`} className="grid gap-1 text-sm">
                       {dela.map((t) => (
@@ -125,7 +125,7 @@ function Equipe() {
           aoFechar={() => setAberta(null)}
           aoSalvar={() => {
             setAberta(null);
-            setAviso('Pessoa Salva.');
+            setAviso('Pessoa salva.');
           }}
         />
       )}
@@ -152,19 +152,19 @@ function JanelaDaPessoa({ inicial, aoFechar, aoSalvar }: { inicial?: MembroDaCoz
     e.preventDefault();
     if (salvar.isPending) return;
     const dados: DadosDoMembro = { ...(inicial ? { id: inicial.id } : {}), nome, funcao, ativo };
-    const recusas = validarMembro(dados).map((m) => emTitulo(m));
+    const recusas = validarMembro(dados).map((m) => emFrase(m));
     setErros(recusas);
     if (!recusas.length) salvar.mutate(dados);
   }
 
-  const mensagens = erros.length ? erros : salvar.isError ? [mensagemDaRegra(salvar.error, 'Não Foi Possível Salvar a Pessoa.')] : [];
+  const mensagens = erros.length ? erros : salvar.isError ? [mensagemDaRegra(salvar.error, 'Não foi possível salvar a pessoa.')] : [];
   return (
-    <Janela titulo={inicial ? 'Editar Pessoa' : 'Nova Pessoa'} aoFechar={aoFechar}>
+    <Janela titulo={inicial ? 'Editar pessoa' : 'Nova pessoa'} aoFechar={aoFechar}>
       <form onSubmit={enviar} noValidate className="grid gap-4 px-6 pt-4">
         <Campo rotulo="Nome" autoComplete="off" value={nome} onChange={(e) => setNome(e.target.value)} />
         <Campo rotulo="Função" autoComplete="off" value={funcao} onChange={(e) => setFuncao(e.target.value)} />
         {inicial && (
-          <CaixaDeSelecao rotulo="Na Equipe (Pode Receber Tarefas)" checked={ativo} onChange={(e) => setAtivo(e.target.checked)} />
+          <CaixaDeSelecao rotulo="Na equipe (pode receber tarefas)" checked={ativo} onChange={(e) => setAtivo(e.target.checked)} />
         )}
         <ListaDeErros erros={mensagens} />
         <RodapeDaJanela aoCancelar={aoFechar} acao={salvar.isPending ? 'Salvando…' : 'Salvar'} ocupado={salvar.isPending} />

@@ -20,15 +20,15 @@ import {
   type SituacaoDoPreco,
   type Unidade,
 } from '@/dominio/insumos';
-import { emTitulo } from '@/lib/titulo';
+import { emFrase } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
 import { CampoSeletor, Janela, ListaDeErros, mensagemDoErro, quantidadeComUnidade, RodapeDaJanela, textoDoNumero } from './estoque-comum';
 
 /** O preço da pesquisa de mercado é uma estimativa: a tela o chama de "Preço de Referência", nunca de preço garantido. */
-export const ROTULO_DO_PRECO: Record<SituacaoDoPreco, string> = { sem: 'Sem Preço', base: 'Preço de Referência', ajustado: 'Preço Ajustado' };
+export const ROTULO_DO_PRECO: Record<SituacaoDoPreco, string> = { sem: 'Sem preço', base: 'Preço de referência', ajustado: 'Preço ajustado' };
 
 /** O nome da categoria como a tela mostra: "HORTIFRUTI" → "Hortifruti"; sem nome → "Sem Categoria". */
-export const rotuloDaCategoria = (nome: string | undefined) => ((nome ?? '').trim() ? emTitulo((nome ?? '').trim().toLocaleLowerCase('pt-BR')) : 'Sem Categoria');
+export const rotuloDaCategoria = (nome: string | undefined) => ((nome ?? '').trim() ? emFrase((nome ?? '').trim().toLocaleLowerCase('pt-BR')) : 'Sem categoria');
 
 /** O preço num campo: "6,98"; valores muito pequenos (preço por grama) aparecem com as casas que têm. */
 export const textoDoPreco = (valor: number): string => (valor > 0 && valor < 0.1 ? numeroBR(valor, 5, 2) : numeroBR(valor, 2, 2));
@@ -88,14 +88,14 @@ export function JanelaDoNovoInsumo({ insumos, aoFechar, aoSalvar }: { insumos: r
       ...(fator !== undefined ? { fc: fator } : {}),
       alertaQuando: 'atingir',
     };
-    const recusas = validarInsumo(dados, insumos).map((m) => emTitulo(m));
+    const recusas = validarInsumo(dados, insumos).map((m) => emFrase(m));
     setErros(recusas);
     if (!recusas.length) salvar.mutate(dados);
   }
 
-  const mensagens = erros.length ? erros : salvar.isError ? [mensagemDoErro(salvar.error, 'Não Foi Possível Salvar o Insumo.')] : [];
+  const mensagens = erros.length ? erros : salvar.isError ? [mensagemDoErro(salvar.error, 'Não foi possível salvar o insumo.')] : [];
   return (
-    <Janela titulo="Novo Insumo" aoFechar={aoFechar}>
+    <Janela titulo="Novo insumo" aoFechar={aoFechar}>
       <form onSubmit={enviar} noValidate className="grid gap-4 px-6 pt-4">
         <Campo rotulo="Descrição" autoComplete="off" value={nome} onChange={(e) => setNome(e.target.value)} />
         <CampoSeletor rotulo="Unidade" value={unidade} onChange={(e) => setUnidade(e.target.value as Unidade | '')}>
@@ -106,9 +106,9 @@ export function JanelaDoNovoInsumo({ insumos, aoFechar, aoSalvar }: { insumos: r
             </option>
           ))}
         </CampoSeletor>
-        <Campo rotulo="Preço de Compra por Unidade (R$) (Opcional)" inputMode="decimal" autoComplete="off" value={preco} onChange={(e) => setPreco(e.target.value)} />
-        <CampoSeletor rotulo="Categoria (Opcional)" value={categoria} onChange={(e) => setCategoria(e.target.value)}>
-          <option value="">Sem Categoria</option>
+        <Campo rotulo="Preço de compra por unidade (R$) (opcional)" inputMode="decimal" autoComplete="off" value={preco} onChange={(e) => setPreco(e.target.value)} />
+        <CampoSeletor rotulo="Categoria (opcional)" value={categoria} onChange={(e) => setCategoria(e.target.value)}>
+          <option value="">Sem categoria</option>
           {gruposDeInsumos(insumos)
             .filter((g) => g.chave)
             .map((g) => (
@@ -117,7 +117,7 @@ export function JanelaDoNovoInsumo({ insumos, aoFechar, aoSalvar }: { insumos: r
               </option>
             ))}
         </CampoSeletor>
-        <Campo rotulo="Fator de Correção (Opcional)" inputMode="decimal" autoComplete="off" value={fc} onChange={(e) => setFc(e.target.value)} />
+        <Campo rotulo="Fator de correção (opcional)" inputMode="decimal" autoComplete="off" value={fc} onChange={(e) => setFc(e.target.value)} />
         <ListaDeErros erros={mensagens} />
         <RodapeDaJanela aoCancelar={aoFechar} acao={salvar.isPending ? 'Salvando…' : 'Salvar'} ocupado={salvar.isPending} />
       </form>
@@ -126,7 +126,7 @@ export function JanelaDoNovoInsumo({ insumos, aoFechar, aoSalvar }: { insumos: r
 }
 
 /** A frase que confirma o aviso: "Você Será Avisada quando Restarem 2 kg." */
-export const fraseDoAviso = (quantidade: number, unidade: string) => `Você Será Avisada quando Restarem ${quantidadeComUnidade(quantidade, unidade)}.`;
+export const fraseDoAviso = (quantidade: number, unidade: string) => `Você será avisada quando restarem ${quantidadeComUnidade(quantidade, unidade)}.`;
 
 /**
  * O aviso do estoque, sempre opcional (desligado de início): a chave "Avisar quando Estiver Acabando" e, ligada, a
@@ -148,7 +148,7 @@ export function AvisoDoEstoque({ insumo: i }: { insumo: Insumo }) {
   const salvar = useMutation({
     mutationFn: (dados: DadosDoInsumo) => repos.insumos.salvar(dados),
     onSuccess: () => invalidarEstoque(consultas),
-    onError: (e) => setErro(mensagemDoErro(e, 'Não Foi Possível Salvar o Aviso.')),
+    onError: (e) => setErro(mensagemDoErro(e, 'Não foi possível salvar o aviso.')),
   });
   const unidades = unidadesDoAviso(i);
   // a unidade do insumo mudou de medida (kg por und): o aviso passa a ser escrito na unidade nova
@@ -159,7 +159,7 @@ export function AvisoDoEstoque({ insumo: i }: { insumo: Insumo }) {
     setErro('');
     setSucesso('');
     const novo = aviso ? { estoqueMinimo: estoqueMinimoPeloAviso(aviso.quantidade, aviso.unidade, i.unidade), unidadeDoAviso: aviso.unidade } : {};
-    salvar.mutate({ ...resto, ...novo, alertaQuando: 'atingir' }, { onSuccess: () => setSucesso(aviso ? 'Aviso Salvo.' : 'Aviso Desligado.') });
+    salvar.mutate({ ...resto, ...novo, alertaQuando: 'atingir' }, { onSuccess: () => setSucesso(aviso ? 'Aviso salvo.' : 'Aviso desligado.') });
   }
   function alternar() {
     if (salvar.isPending) return;
@@ -173,7 +173,7 @@ export function AvisoDoEstoque({ insumo: i }: { insumo: Insumo }) {
     e.preventDefault();
     if (salvar.isPending) return;
     const n = lerNumero(quantidade);
-    if (n === null || !(n > 0)) return setErro('Informe Quanto Pode Restar, como 2.');
+    if (n === null || !(n > 0)) return setErro('Informe quanto pode restar, como 2.');
     gravar({ quantidade: n, unidade: unidadeDoCampo });
   }
   const previa = lerNumero(quantidade);
@@ -182,7 +182,7 @@ export function AvisoDoEstoque({ insumo: i }: { insumo: Insumo }) {
     <div data-aviso-do-estoque className="grid gap-3 rounded-lg border border-border/70 bg-muted/30 px-4 py-3">
       <div className="flex items-center justify-between gap-3">
         <p id={`${id}-titulo`} className="text-[14px] font-semibold leading-snug">
-          Avisar quando Estiver Acabando
+          Avisar quando estiver acabando
         </p>
         <button
           type="button"
@@ -202,7 +202,7 @@ export function AvisoDoEstoque({ insumo: i }: { insumo: Insumo }) {
       {ligado && (
         <form onSubmit={enviar} noValidate className="grid gap-2">
           <label htmlFor={`${id}-quantidade`} className="text-[13px] font-medium text-muted-foreground">
-            Avisar quando Restarem
+            Avisar quando restarem
           </label>
           <div className="flex flex-wrap items-center gap-2">
             <Input
@@ -221,7 +221,7 @@ export function AvisoDoEstoque({ insumo: i }: { insumo: Insumo }) {
             {unidades.length > 1 ? (
               <Seletor
                 compacto
-                aria-label="Unidade do Aviso"
+                aria-label="Unidade do aviso"
                 classeDoContorno="w-[5.5rem]"
                 className="h-10"
                 value={unidadeDoCampo}
@@ -240,7 +240,7 @@ export function AvisoDoEstoque({ insumo: i }: { insumo: Insumo }) {
               <span className="text-[14px] text-muted-foreground">{unidades[0]?.rotulo ?? i.unidade}</span>
             )}
             <Button type="submit" variant="outline" size="sm" className="ml-auto" disabled={salvar.isPending}>
-              {salvar.isPending ? 'Salvando…' : 'Salvar Aviso'}
+              {salvar.isPending ? 'Salvando…' : 'Salvar aviso'}
             </Button>
           </div>
           {previa !== null && previa > 0 && <p className="numeros text-[13px] text-muted-foreground">{fraseDoAviso(previa, unidadeDoCampo)}</p>}

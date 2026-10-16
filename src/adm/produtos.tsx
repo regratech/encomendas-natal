@@ -67,12 +67,12 @@ export function Produtos() {
         acao={
           pronto && (
             <Button onClick={() => setNovo(true)}>
-              <Plus aria-hidden /> Novo Produto
+              <Plus aria-hidden /> Novo produto
             </Button>
           )
         }
       />
-      {pronto ? null : erro ? <Alerta>Não Foi Possível Carregar os Produtos.</Alerta> : <Carregando />}
+      {pronto ? null : erro ? <Alerta>Não foi possível carregar os produtos.</Alerta> : <Carregando />}
       {/* o PAX planeja o evento: consumo por pessoa, quantidades e ingredientes (16/10/2026) */}
       {pronto && <BarraDoPax plano={plano} aoVerIngredientes={() => setIngredientes(true)} />}
       {secoes.map((s) => (
@@ -119,7 +119,7 @@ function ListaDaCategoria({
                 <span className={cn('min-w-0 flex-1 font-medium leading-snug', !aVenda && 'text-muted-foreground')}>{p.nome}</span>
                 <span className={cn('numeros flex shrink-0 flex-col items-end gap-0.5 text-[13px] leading-tight', !aVenda && 'opacity-60')}>
                   <span className="text-muted-foreground">
-                    {preco === null ? <span className="font-semibold">Sem Preço de Venda</span> : <b className="font-semibold text-foreground">{formatarReais(arredondar(preco))}</b>}
+                    {preco === null ? <span className="font-semibold">Sem preço de venda</span> : <b className="font-semibold text-foreground">{formatarReais(arredondar(preco))}</b>}
                   </span>
                 </span>
                 <ChevronRight className="h-4 w-4 shrink-0 text-fraca" aria-hidden />
@@ -127,7 +127,7 @@ function ListaDaCategoria({
               <div className="flex w-full shrink-0 items-center border-t border-border/60 px-3 py-2 sm:w-[11.5rem] sm:border-l sm:border-t-0">
                 <Seletor
                   compacto
-                  aria-label={`${p.nome}: Disponibilidade`}
+                  aria-label={`${p.nome}: disponibilidade`}
                   value={disponibilidadeDe(p)}
                   onChange={(e) => mudar.mutate({ id: p.id, disponibilidade: e.target.value as Disponibilidade })}
                   className={cn('font-semibold', aVenda ? 'text-primary-forte' : 'text-muted-foreground')}

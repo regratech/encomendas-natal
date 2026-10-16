@@ -21,7 +21,7 @@ import type { EntregadorNaTela } from '@/dominio/entregadores';
 import { formatarReais } from '@/dominio/dinheiro';
 import { MENSAGEM_AGUARDANDO_CONFIRMACAO, SITUACOES_DA_ENTREGA, numeroDoPedido, podeMudarEntrega, type Pedido, type SituacaoDaEntrega } from '@/dominio/pedidos';
 import { rotuloDoVeiculo, veiculosDoTipo, type Veiculo } from '@/dominio/veiculos';
-import { emTitulo } from '@/lib/titulo';
+import { emFrase } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
 
 /**
@@ -41,7 +41,7 @@ function SeletorDoVeiculo(props: { pedido: Pedido; veiculos: Veiculo[] | undefin
     <Seletor
       compacto
       icone={<Car />}
-      aria-label={`Veículo do Pedido ${numeroDoPedido(p.numero)}`}
+      aria-label={`Veículo do pedido ${numeroDoPedido(p.numero)}`}
       value={atual}
       disabled={desativado || !carregado}
       draggable={false}
@@ -54,10 +54,10 @@ function SeletorDoVeiculo(props: { pedido: Pedido; veiculos: Veiculo[] | undefin
       // o texto mostrado fica no contorno do Seletor: tamanho e cor (apagado sem veículo) vão nele
       classeDoContorno={cn('numeros after:text-[12px]', (!atual || removido) && 'after:text-muted-foreground')}
     >
-      <option value="">Sem Veículo</option>
+      <option value="">Sem veículo</option>
       {naoAchado && (
         <option value={atual} disabled>
-          {removido ? 'Veículo Removido' : '…'}
+          {removido ? 'Veículo removido' : '…'}
         </option>
       )}
       {veiculos.map((v) => (
@@ -106,7 +106,7 @@ function CartaoDaEntrega(props: {
         <span className="numeros whitespace-nowrap text-[13px] font-semibold">{formatarReais(p.total)}</span>
       </div>
       <p className="truncate">{p.dados.nomeCompleto}</p>
-      {p.entrega && <p className="numeros -mt-1 truncate text-[12px] text-muted-foreground">{emTitulo(rotuloDaEntrega(p.entrega))}</p>}
+      {p.entrega && <p className="numeros -mt-1 truncate text-[12px] text-muted-foreground">{emFrase(rotuloDaEntrega(p.entrega))}</p>}
       {/* preferência de horário (não é horário confirmado) e quem recebe; pedidos antigos não têm */}
       <RecebimentoDoPedido pedido={p} compacto className="-mt-1" />
       {/* quem leva: entregador particular ou serviço de entrega (um toque abre a janela) */}
@@ -118,12 +118,12 @@ function CartaoDaEntrega(props: {
         <SeloDeSituacao situacao={p.situacaoDoPagamento} tipo="pagamento" compacto />
         <span className="ml-auto flex shrink-0">
           {anterior && (
-            <button type="button" className={BOTAO_SETA} disabled={ocupado} aria-label={emTitulo(`Voltar para ${anterior}`)} onClick={() => aoMover(anterior)}>
+            <button type="button" className={BOTAO_SETA} disabled={ocupado} aria-label={`Voltar para ${anterior.toLocaleLowerCase('pt-BR')}`} onClick={() => aoMover(anterior)}>
               <ChevronLeft className="h-4 w-4" aria-hidden />
             </button>
           )}
           {proxima && (
-            <button type="button" className={BOTAO_SETA} disabled={ocupado} aria-label={emTitulo(`Avançar para ${proxima}`)} onClick={() => aoMover(proxima)}>
+            <button type="button" className={BOTAO_SETA} disabled={ocupado} aria-label={`Avançar para ${proxima.toLocaleLowerCase('pt-BR')}`} onClick={() => aoMover(proxima)}>
               <ChevronRight className="h-4 w-4" aria-hidden />
             </button>
           )}
@@ -209,7 +209,7 @@ export function Entregas() {
     const p = lista.data?.find((x) => x.id === id);
     if (!p || p.situacaoDaEntrega === situacao) return;
     // O preparo só começa com o pagamento confirmado: antes disso o pedido fica em "A preparar".
-    if (!podeMudarEntrega(p, situacao)) return setAviso(emTitulo(MENSAGEM_AGUARDANDO_CONFIRMACAO));
+    if (!podeMudarEntrega(p, situacao)) return setAviso(emFrase(MENSAGEM_AGUARDANDO_CONFIRMACAO));
     setAviso('');
     // Para "Em transporte" pergunta o veículo, a não ser que o pedido já tenha um que existe no cadastro.
     // Com a atribuição de hoje (entregador particular ou serviço de entrega) o veículo já vem dela: não pergunta.
@@ -237,16 +237,16 @@ export function Entregas() {
         }
       />
       {aviso && <Alerta tipo="aviso">{aviso}</Alerta>}
-      {mover.isError && <Alerta>Não Foi Possível Salvar.</Alerta>}
+      {mover.isError && <Alerta>Não foi possível salvar.</Alerta>}
       {lista.isLoading ? (
         <Carregando />
       ) : lista.isError ? (
-        <Alerta>Não Foi Possível Carregar os Pedidos.</Alerta>
+        <Alerta>Não foi possível carregar os pedidos.</Alerta>
       ) : (
         <>
           {/* celular: escolhe a coluna */}
           <div className="mb-3 flex items-center gap-2 md:hidden">
-            <button type="button" className={SETA_DA_COLUNA} aria-label="Coluna Anterior" disabled={visivel === 0} onClick={() => setVisivel((v) => Math.max(0, v - 1))}>
+            <button type="button" className={SETA_DA_COLUNA} aria-label="Coluna anterior" disabled={visivel === 0} onClick={() => setVisivel((v) => Math.max(0, v - 1))}>
               <ChevronLeft className="h-4 w-4" aria-hidden />
             </button>
             <div ref={pilulas} role="group" aria-label="Colunas" className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -263,7 +263,7 @@ export function Entregas() {
                       escolhida ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-muted-foreground hover:text-foreground',
                     )}
                   >
-                    {emTitulo(c.situacao)}
+                    {emFrase(c.situacao)}
                     <span className={cn('numeros rounded-full px-1.5 text-[11px]', escolhida ? 'bg-primary-foreground/20' : 'bg-muted')}>{c.pedidos.length}</span>
                   </button>
                 );
@@ -272,7 +272,7 @@ export function Entregas() {
             <button
               type="button"
               className={SETA_DA_COLUNA}
-              aria-label="Próxima Coluna"
+              aria-label="Próxima coluna"
               disabled={visivel === colunas.length - 1}
               onClick={() => setVisivel((v) => Math.min(colunas.length - 1, v + 1))}
             >
@@ -319,7 +319,7 @@ export function Entregas() {
                   >
                     <header className="flex items-center justify-between gap-2 px-1">
                       <h2 id={`coluna-${indice}`} className="sobretitulo">
-                        {emTitulo(situacao)}
+                        {emFrase(situacao)}
                       </h2>
                       <span className="numeros rounded-full bg-background px-2 text-[12px] font-semibold text-muted-foreground">{daColuna.length}</span>
                     </header>

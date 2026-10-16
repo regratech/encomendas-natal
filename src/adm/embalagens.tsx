@@ -8,12 +8,12 @@ import { useRepositorios } from '@/dados/contexto';
 import { ErroDeAcesso } from '@/dados/repositorios';
 import { formatarReais } from '@/dominio/dinheiro';
 import type { Embalagem } from '@/dominio/produtos';
-import { emTitulo } from '@/lib/titulo';
+import { emFrase } from '@/lib/titulo';
 import { FormularioEmbalagem, JanelaDaEmbalagem } from './formulario-embalagem';
 
 /** Mensagem em português para quando o salvamento da embalagem falha. */
 export function mensagemDoErro(erro: unknown): string {
-  return erro instanceof ErroDeAcesso ? emTitulo(erro.message) : 'Não Foi Possível Salvar a Embalagem.';
+  return erro instanceof ErroDeAcesso ? emFrase(erro.message) : 'Não foi possível salvar a embalagem.';
 }
 
 /**
@@ -60,7 +60,7 @@ export function Embalagens() {
 
   return (
     <>
-      <Cabecalho titulo="Embalagens" acao={<Button onClick={() => setAberto('nova')}>+ Cadastrar Nova Embalagem</Button>} />
+      <Cabecalho titulo="Embalagens" acao={<Button onClick={() => setAberto('nova')}>+ Cadastrar nova embalagem</Button>} />
       {lista.isLoading ? (
         <Carregando />
       ) : (
@@ -88,7 +88,7 @@ export function Embalagens() {
           ))}
         </ul>
       )}
-      <JanelaDaEmbalagem aberta={aberto !== null} titulo={aberto === 'nova' ? 'Nova Embalagem' : 'Editar Embalagem'} aoFechar={() => setAberto(null)}>
+      <JanelaDaEmbalagem aberta={aberto !== null} titulo={aberto === 'nova' ? 'Nova embalagem' : 'Editar embalagem'} aoFechar={() => setAberto(null)}>
         {aberto && (
           <FormularioEmbalagem
             inicial={aberto === 'nova' ? undefined : aberto}

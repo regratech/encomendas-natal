@@ -29,7 +29,7 @@ import {
   type SituacaoDoPreco,
   type Unidade,
 } from '@/dominio/insumos';
-import { emTitulo } from '@/lib/titulo';
+import { emFrase } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
 import { BotoesDeLancamento, ListaDeMovimentacoes, mensagemDoErro, PainelDeMovimentacao, quantidadeComUnidade, SeloDoEstoque, type LancamentoManual } from './estoque-comum';
 import { AvisoDoEstoque, dataBR, lerPreco, reais, ROTULO_DO_PRECO, rotuloDaCategoria, textoDoPreco } from './formulario-insumo';
@@ -109,9 +109,9 @@ export function JanelaDoInsumo({ insumo: i, insumos, aoFechar, aoExcluir }: Prop
     onSuccess: async (_salvo, { campo }) => {
       await invalidarEstoque(consultas);
       setGravacao({ campo, estado: 'salvo' });
-      if (campo === 'confirmar') setAviso('Preço Confirmado.');
+      if (campo === 'confirmar') setAviso('Preço confirmado.');
     },
-    onError: (erro, { campo }) => setGravacao({ campo, estado: 'erro', mensagem: mensagemDoErro(erro, 'Não Foi Possível Salvar.') }),
+    onError: (erro, { campo }) => setGravacao({ campo, estado: 'erro', mensagem: mensagemDoErro(erro, 'Não foi possível salvar.') }),
   });
   const gravar = (campo: Campo, dados: DadosDoInsumo) => {
     if (salvar.isPending) return;
@@ -123,9 +123,9 @@ export function JanelaDoInsumo({ insumo: i, insumos, aoFechar, aoExcluir }: Prop
     onSuccess: async (_salvo, valor) => {
       await invalidarEstoque(consultas);
       setExclusao(null);
-      setAviso(valor ? 'Insumo Reativado.' : 'Insumo Desativado.');
+      setAviso(valor ? 'Insumo reativado.' : 'Insumo desativado.');
     },
-    onError: (erro) => setExclusao({ etapa: 'erro', mensagem: mensagemDoErro(erro, 'Não Foi Possível Salvar.') }),
+    onError: (erro) => setExclusao({ etapa: 'erro', mensagem: mensagemDoErro(erro, 'Não foi possível salvar.') }),
   });
   const excluir = useMutation({
     mutationFn: () => repos.insumos.excluir(i.id),
@@ -133,7 +133,7 @@ export function JanelaDoInsumo({ insumo: i, insumos, aoFechar, aoExcluir }: Prop
       await invalidarEstoque(consultas);
       aoExcluir();
     },
-    onError: (erro) => setExclusao({ etapa: 'erro', mensagem: mensagemDoErro(erro, 'Não Foi Possível Excluir o Insumo.') }),
+    onError: (erro) => setExclusao({ etapa: 'erro', mensagem: mensagemDoErro(erro, 'Não foi possível excluir o insumo.') }),
   });
 
   function gravarNome() {
@@ -141,14 +141,14 @@ export function JanelaDoInsumo({ insumo: i, insumos, aoFechar, aoExcluir }: Prop
     if (!texto) return setNome(i.nome); // apagar o campo não apaga o nome
     if (texto === i.nome) return;
     const recusas = validarInsumo({ ...i, nome: texto }, insumos);
-    if (recusas.length) return setGravacao({ campo: 'nome', estado: 'erro', mensagem: emTitulo(recusas[0]) });
+    if (recusas.length) return setGravacao({ campo: 'nome', estado: 'erro', mensagem: emFrase(recusas[0]) });
     gravar('nome', { ...i, nome: texto });
   }
   function gravarPreco() {
     if (preco.trim() === precoGuardado) return;
     if (preco.trim() === '') return setPreco(precoGuardado); // apagar o campo não apaga o preço
     const numero = lerPreco(preco);
-    if (numero === null || numero < 0) return setGravacao({ campo: 'preco', estado: 'erro', mensagem: 'Informe um Preço Válido, como 6,98.' });
+    if (numero === null || numero < 0) return setGravacao({ campo: 'preco', estado: 'erro', mensagem: 'Informe um preço válido, como 6,98.' });
     gravar('preco', dadosComPrecoDeCompra(i, numero));
   }
   /** Enter grava (sai do campo); Esc desfaz o que foi digitado. */
@@ -167,7 +167,7 @@ export function JanelaDoInsumo({ insumo: i, insumos, aoFechar, aoExcluir }: Prop
       const usos = await repos.insumos.usos(i.id);
       setExclusao(usos.length ? { etapa: 'preso', usos } : { etapa: 'pode' });
     } catch (erro) {
-      setExclusao({ etapa: 'erro', mensagem: mensagemDoErro(erro, 'Não Foi Possível Conferir as Ligações do Insumo.') });
+      setExclusao({ etapa: 'erro', mensagem: mensagemDoErro(erro, 'Não foi possível conferir as ligações do insumo.') });
     }
   }
 
@@ -201,7 +201,7 @@ export function JanelaDoInsumo({ insumo: i, insumos, aoFechar, aoExcluir }: Prop
             {[...new Set([grupoPrincipal(i.categoria), rotuloDaCategoria(i.categoria)])].join(' · ')}
           </p>
           <DialogTitle className="mt-0.5 break-words text-[19px] leading-snug">{i.nome}</DialogTitle>
-          <DialogDescription className="sr-only">Ficha e Estoque do Insumo.</DialogDescription>
+          <DialogDescription className="sr-only">Ficha e estoque do insumo.</DialogDescription>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             <SeloDoPreco situacao={situacao} />
             <SeloDoEstoque situacao={situacaoDoEstoque(i)} />
@@ -241,7 +241,7 @@ export function JanelaDoInsumo({ insumo: i, insumos, aoFechar, aoExcluir }: Prop
                   disabled={salvar.isPending}
                   onChange={(e) => e.target.value !== i.categoria && gravar('categoria', { ...i, categoria: e.target.value })}
                 >
-                  <option value="">Sem Categoria</option>
+                  <option value="">Sem categoria</option>
                   {!categorias.some((g) => g.nome === i.categoria) && i.categoria && <option value={i.categoria}>{rotuloDaCategoria(i.categoria)}</option>}
                   {categorias.map((g) => (
                     <option key={g.chave} value={g.nome}>
@@ -252,8 +252,8 @@ export function JanelaDoInsumo({ insumo: i, insumos, aoFechar, aoExcluir }: Prop
               </CampoDaFicha>
             </div>
 
-            <dl aria-label="Ficha do Insumo" className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border/70 bg-border/70 sm:grid-cols-3">
-              <Casa rotulo="Código">{i.codigo ?? <span className="text-fraca">Sem Código</span>}</Casa>
+            <dl aria-label="Ficha do insumo" className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border/70 bg-border/70 sm:grid-cols-3">
+              <Casa rotulo="Código">{i.codigo ?? <span className="text-fraca">Sem código</span>}</Casa>
               <Casa rotulo="Unidade">
                 <Seletor
                   compacto
@@ -272,21 +272,21 @@ export function JanelaDoInsumo({ insumo: i, insumos, aoFechar, aoExcluir }: Prop
                 {estado('unidade')?.estado === 'salvo' && <Salvo />}
                 {erroDe('unidade') && <ErroDoCampo>{erroDe('unidade')}</ErroDoCampo>}
               </Casa>
-              <Casa rotulo="Preço de Compra" titulo="Preço de Compra por Unidade (R$)">
+              <Casa rotulo="Preço de compra" titulo="Preço de compra por unidade (R$)">
                 <div className="relative">
                   {/* o Preço de Referência é só um ponto discreto dentro do campo (o nome inteiro fica para o leitor de tela e no mouse) */}
                   {situacao === 'base' && (
-                    <span data-preco-de-referencia title="Preço de Referência" className="pointer-events-none absolute left-2 top-1/2 h-1.5 w-1.5 -translate-y-1/2 rounded-full bg-primary">
-                      <span className="sr-only">Preço de Referência</span>
+                    <span data-preco-de-referencia title="Preço de referência" className="pointer-events-none absolute left-2 top-1/2 h-1.5 w-1.5 -translate-y-1/2 rounded-full bg-primary">
+                      <span className="sr-only">Preço de referência</span>
                     </span>
                   )}
                   <Input
                     inputMode="decimal"
                     autoComplete="off"
-                    aria-label={`Preço de Compra por Unidade: ${i.nome}`}
+                    aria-label={`Preço de compra por unidade: ${i.nome}`}
                     aria-invalid={erroDe('preco') ? true : undefined}
-                    placeholder="Sem Preço"
-                    title={situacao === 'base' ? 'Preço de Referência' : undefined}
+                    placeholder="Sem preço"
+                    title={situacao === 'base' ? 'Preço de referência' : undefined}
                     className={cn('numeros h-8 px-2 text-right text-[13px]', situacao === 'base' && 'pl-5')}
                     value={preco}
                     onChange={(e) => {
@@ -300,19 +300,19 @@ export function JanelaDoInsumo({ insumo: i, insumos, aoFechar, aoExcluir }: Prop
                 {estado('preco')?.estado === 'salvo' && <Salvo />}
                 {erroDe('preco') && <ErroDoCampo>{erroDe('preco')}</ErroDoCampo>}
               </Casa>
-              <Casa rotulo="Fator de Correção" calculada>
+              <Casa rotulo="Fator de correção" calculada>
                 {numeroBR(fc, 2, 2)}
               </Casa>
               <Casa rotulo="Rendimento" titulo="Rendimento (%)" calculada>
                 {`${rendimentoPercentual(fc)}%`}
               </Casa>
-              <Casa rotulo="Custo Líquido" calculada>
-                {situacao === 'sem' ? <span className="text-fraca">Sem Preço</span> : <span className="font-semibold">{reais(custoLiquido(porUnidade, fc))}</span>}
+              <Casa rotulo="Custo líquido" calculada>
+                {situacao === 'sem' ? <span className="text-fraca">Sem preço</span> : <span className="font-semibold">{reais(custoLiquido(porUnidade, fc))}</span>}
               </Casa>
             </dl>
             {(i.subcategoria || i.tipoDeEmbalagem) && (
               <p className="break-words text-[13px] text-muted-foreground">
-                {[i.subcategoria ? `Subcategoria: ${rotuloDaCategoria(i.subcategoria)}` : '', i.tipoDeEmbalagem ? `Tipo de Embalagem: ${i.tipoDeEmbalagem}` : ''].filter(Boolean).join(' · ')}
+                {[i.subcategoria ? `Subcategoria: ${rotuloDaCategoria(i.subcategoria)}` : '', i.tipoDeEmbalagem ? `Tipo de embalagem: ${i.tipoDeEmbalagem}` : ''].filter(Boolean).join(' · ')}
               </p>
             )}
             {estado('confirmar')?.estado === 'erro' && <ErroDoCampo>{erroDe('confirmar')}</ErroDoCampo>}
@@ -321,15 +321,15 @@ export function JanelaDoInsumo({ insumo: i, insumos, aoFechar, aoExcluir }: Prop
               <div data-referencia className="flex flex-wrap items-start gap-x-3 gap-y-2 rounded-lg border border-primary/20 bg-accent/60 px-3.5 py-3 text-[13px]">
                 <Info aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-primary-forte" />
                 <p className="min-w-0 flex-1 break-words leading-snug text-foreground">
-                  <span className="font-semibold">Preço de Referência.</span> Fonte: {i.precoDeBase.fonte || 'Não Informada'}.{' '}
-                  {i.precoDeBase.data ? `Atualizado em ${dataBR(i.precoDeBase.data)}.` : 'Data Não Informada.'}
+                  <span className="font-semibold">Preço de referência.</span> Fonte: {i.precoDeBase.fonte || 'Não informada'}.{' '}
+                  {i.precoDeBase.data ? `Atualizado em ${dataBR(i.precoDeBase.data)}.` : 'Data não informada.'}
                 </p>
                 <Button type="button" variant="outline" size="sm" onClick={() => gravar('confirmar', { ...i, precoDefinido: true })} disabled={salvar.isPending}>
-                  Confirmar Este Preço
+                  Confirmar este preço
                 </Button>
               </div>
             )}
-            {situacao === 'ajustado' && i.precoDefinido !== true && <p className="text-[13px] text-muted-foreground">Preço das Receitas da Planilha.</p>}
+            {situacao === 'ajustado' && i.precoDefinido !== true && <p className="text-[13px] text-muted-foreground">Preço das receitas da planilha.</p>}
           </section>
 
           <section aria-label="Estoque" className="grid gap-4 border-t border-border/60 pt-4">
@@ -364,7 +364,7 @@ export function JanelaDoInsumo({ insumo: i, insumos, aoFechar, aoExcluir }: Prop
                 aoFechar={() => setLancamento(null)}
                 aoLancar={() => {
                   setLancamento(null);
-                  setAviso('Movimentação Lançada.');
+                  setAviso('Movimentação lançada.');
                 }}
               />
             )}
@@ -372,43 +372,43 @@ export function JanelaDoInsumo({ insumo: i, insumos, aoFechar, aoExcluir }: Prop
             <section aria-label="Histórico" className="grid gap-1">
               <h4 className="sobretitulo">Histórico</h4>
               {historico.isLoading && <Carregando />}
-              {historico.isError && <p className="text-[13px] text-destructive">Não Foi Possível Carregar o Histórico.</p>}
+              {historico.isError && <p className="text-[13px] text-destructive">Não foi possível carregar o histórico.</p>}
               {historico.data &&
                 (historico.data.length ? (
                   <div className="max-h-72 overflow-y-auto pr-1 [scrollbar-width:thin]">
                     <ListaDeMovimentacoes movimentacoes={historico.data} />
                   </div>
                 ) : (
-                  <p className="py-2 text-[13px] text-muted-foreground">Nenhuma Movimentação.</p>
+                  <p className="py-2 text-[13px] text-muted-foreground">Nenhuma movimentação.</p>
                 ))}
             </section>
           </section>
 
           {exclusao && exclusao.etapa !== 'conferindo' && (
-            <section aria-label="Excluir Insumo" className="grid gap-3 rounded-lg border border-destructive/25 bg-destructive/5 px-4 py-3.5">
+            <section aria-label="Excluir insumo" className="grid gap-3 rounded-lg border border-destructive/25 bg-destructive/5 px-4 py-3.5">
               {exclusao.etapa === 'pode' && (
                 <>
-                  <p className="text-[14px] font-semibold">Excluir Este Insumo de Vez?</p>
-                  <p className="text-[13px] text-muted-foreground">Ele Não Tem Receita, Histórico Nem Lista de Compras. Não Dá para Desfazer.</p>
+                  <p className="text-[14px] font-semibold">Excluir este insumo de vez?</p>
+                  <p className="text-[13px] text-muted-foreground">Ele não tem receita, histórico nem lista de compras. Não dá para desfazer.</p>
                   <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                     <Button type="button" variant="ghost" onClick={() => setExclusao(null)}>
                       Cancelar
                     </Button>
                     <Button type="button" variant="destructive" disabled={ocupado} onClick={() => excluir.mutate()}>
-                      {excluir.isPending ? 'Excluindo…' : 'Excluir de Vez'}
+                      {excluir.isPending ? 'Excluindo…' : 'Excluir de vez'}
                     </Button>
                   </div>
                 </>
               )}
               {exclusao.etapa === 'preso' && (
                 <>
-                  <p className="text-[14px] font-semibold">Este Insumo Não Pode Ser Excluído.</p>
-                  <ul aria-label="Ligações do Insumo" className="grid list-disc gap-0.5 pl-5 text-[13px] text-muted-foreground">
+                  <p className="text-[14px] font-semibold">Este insumo não pode ser excluído.</p>
+                  <ul aria-label="Ligações do insumo" className="grid list-disc gap-0.5 pl-5 text-[13px] text-muted-foreground">
                     {exclusao.usos.map((u) => (
-                      <li key={u}>{emTitulo(u)}</li>
+                      <li key={u}>{emFrase(u)}</li>
                     ))}
                   </ul>
-                  <p className="text-[13px] text-muted-foreground">Você Pode Desativá-lo: Ele Some das Listas de Escolha, Guarda o Histórico e Pode Ser Reativado.</p>
+                  <p className="text-[13px] text-muted-foreground">Você pode desativá-lo: ele some das listas de escolha, guarda o histórico e pode ser reativado.</p>
                   <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                     <Button type="button" variant="ghost" onClick={() => setExclusao(null)}>
                       Cancelar

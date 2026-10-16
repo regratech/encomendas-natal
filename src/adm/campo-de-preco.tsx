@@ -7,9 +7,9 @@ export type CampoEditavel = 'porPax' | 'pesoUnitario' | 'percentualVenda';
 
 /** As regras dos três campos de preço que o ADM digita (iguais na página e na janela do produto). */
 export const CAMPOS_DE_PRECO: Record<CampoEditavel, { nome: string; sufixo?: string; passo: string; maximo?: number; valida(n: number): boolean; mensagem: string }> = {
-  porPax: { nome: 'Por Pax', passo: 'any', valida: (n) => n > 0, mensagem: 'Use um Valor Maior que Zero.' },
-  pesoUnitario: { nome: 'Peso Unitário', sufixo: 'g', passo: 'any', valida: (n) => n > 0, mensagem: 'Use um Valor Maior que Zero.' },
-  percentualVenda: { nome: '% De Venda', sufixo: '%', passo: '0.1', maximo: 99.9, valida: (n) => n >= 0 && n <= 99.9, mensagem: 'Use um Valor de 0 a 99,9.' },
+  porPax: { nome: 'Por pax', passo: 'any', valida: (n) => n > 0, mensagem: 'Use um valor maior que zero.' },
+  pesoUnitario: { nome: 'Peso unitário', sufixo: 'g', passo: 'any', valida: (n) => n > 0, mensagem: 'Use um valor maior que zero.' },
+  percentualVenda: { nome: '% de venda', sufixo: '%', passo: '0.1', maximo: 99.9, valida: (n) => n >= 0 && n <= 99.9, mensagem: 'Use um valor de 0 a 99,9.' },
 };
 
 /** O texto digitado num campo de preço: o número, se válido pela regra do campo, ou a mensagem de erro. */
@@ -91,7 +91,7 @@ export function SeletorDeEmbalagem({ embalagens, valor, aoMudar, id, compacto, c
           {e.nome} · {formatarReais(e.custo)}
         </option>
       ))}
-      <option value="">Sem Embalagem</option>
+      <option value="">Sem embalagem</option>
     </Seletor>
   );
 }

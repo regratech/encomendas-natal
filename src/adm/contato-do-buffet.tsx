@@ -11,7 +11,7 @@ import { MAXIMO_DE_TELEFONES_DO_BUFFET } from '@/dominio/atribuicao';
 import { mascararTelefone } from '@/dominio/contas';
 
 /** "Telefone Principal", "Telefone Reserva 1", "Telefone Reserva 2"… */
-const rotuloDoTelefone = (i: number) => (i === 0 ? 'Telefone Principal' : `Telefone Reserva ${i}`);
+const rotuloDoTelefone = (i: number) => (i === 0 ? 'Telefone principal' : `Telefone reserva ${i}`);
 const digitos = (t: string) => t.replace(/\D/g, '').length;
 
 /**
@@ -59,7 +59,7 @@ export function ContatoDoResponsavelPeloBuffet() {
     const novos = vazio
       ? {}
       : {
-          nome: nome.trim() ? undefined : 'Informe o Nome.',
+          nome: nome.trim() ? undefined : 'Informe o nome.',
           telefones: preenchidos.map((t) => ([10, 11].includes(digitos(t)) ? undefined : 'Telefone com DDD.')),
         };
     if (preenchidos.length !== telefones.length) setTelefones(preenchidos.length ? preenchidos : ['']);
@@ -70,16 +70,16 @@ export function ContatoDoResponsavelPeloBuffet() {
 
   return (
     <SecaoDeConfiguracao
-      titulo="Contato do Responsável pelo Buffet"
+      titulo="Contato do responsável pelo buffet"
       icone={PhoneCall}
     >
       {(id) => (
         <form onSubmit={enviar} noValidate aria-labelledby={id}>
           <CorpoDaSecao>
-            {atual.isError && <Alerta className="mb-0">Não Foi Possível Carregar o Contato.</Alerta>}
+            {atual.isError && <Alerta className="mb-0">Não foi possível carregar o contato.</Alerta>}
             <div className="sm:max-w-[calc(50%-0.5rem)]">
               <Campo
-                rotulo="Nome do Responsável"
+                rotulo="Nome do responsável"
                 value={nome}
                 erro={erros.nome}
                 disabled={atual.isLoading}
@@ -124,13 +124,13 @@ export function ContatoDoResponsavelPeloBuffet() {
               <div>
                 <Button type="button" variant="outline" size="sm" disabled={atual.isLoading} onClick={() => mudar([...telefones, ''])}>
                   <Plus aria-hidden />
-                  Adicionar Telefone
+                  Adicionar telefone
                 </Button>
               </div>
             )}
-            {salvar.isError && <Alerta className="mb-0">Não Foi Possível Salvar.</Alerta>}
+            {salvar.isError && <Alerta className="mb-0">Não foi possível salvar.</Alerta>}
           </CorpoDaSecao>
-          <RodapeDaSecao rotulo="Salvar Contato" textoSalvo="Contato Salvo" salvo={salvo} desabilitado={salvar.isPending || atual.isLoading} />
+          <RodapeDaSecao rotulo="Salvar contato" textoSalvo="Contato salvo" salvo={salvo} desabilitado={salvar.isPending || atual.isLoading} />
         </form>
       )}
     </SecaoDeConfiguracao>

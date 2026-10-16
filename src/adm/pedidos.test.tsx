@@ -43,7 +43,7 @@ describe('ADM: acesso, painel e pedidos', () => {
   it('sem sessão, qualquer tela do ADM leva à página única de entrar', async () => {
     renderizarApp('/adm/pedidos');
     expect(await screen.findByRole('heading', { name: 'Entrar', level: 1 })).toBeInTheDocument();
-    expect(screen.queryByRole('navigation', { name: 'Áreas da Administração' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Áreas da administração' })).not.toBeInTheDocument();
     // a página de entrar tem a própria moldura (16/10/2026): sem o topo da loja; os logos dela são decorativos (o link diz "Início")
     expect(screen.queryByRole('banner')).toBeNull();
     expect(screen.queryAllByAltText('Regra 3')).toHaveLength(0);
@@ -57,14 +57,14 @@ describe('ADM: acesso, painel e pedidos', () => {
     await u.type(await screen.findByLabelText('E-mail'), ACESSO_ADM.email);
     await u.type(screen.getByLabelText('Senha'), 'errada');
     await u.click(screen.getByRole('button', { name: 'Entrar' }));
-    expect(await screen.findByText('E-mail ou Senha Incorretos.')).toBeInTheDocument();
+    expect(await screen.findByText('E-mail ou senha incorretos.')).toBeInTheDocument();
 
     await u.clear(screen.getByLabelText('Senha'));
     await u.type(screen.getByLabelText('Senha'), ACESSO_ADM.senha);
     await u.click(screen.getByRole('button', { name: 'Entrar' }));
-    expect(await screen.findByRole('heading', { name: 'Todos os Pedidos' })).toBeInTheDocument();
-    const menu = screen.getByRole('navigation', { name: 'Áreas da Administração' });
-    for (const nome of ['Todos os Pedidos', 'Entregas', 'Relatório', 'Configurações']) {
+    expect(await screen.findByRole('heading', { name: 'Todos os pedidos' })).toBeInTheDocument();
+    const menu = screen.getByRole('navigation', { name: 'Áreas da administração' });
+    for (const nome of ['Todos os pedidos', 'Entregas', 'Relatório', 'Configurações']) {
       expect(within(menu).getByRole('link', { name: nome })).toBeInTheDocument();
     }
   });
@@ -74,7 +74,7 @@ describe('ADM: acesso, painel e pedidos', () => {
     const { repos, pedido } = await preparar();
     renderizarApp('/adm/pedidos', { repositorios: repos });
     await entrarNoAdm(u);
-    const link = await screen.findByRole('link', { name: 'Abrir Pedido #5400' });
+    const link = await screen.findByRole('link', { name: 'Abrir pedido #5400' });
     expect(link).toHaveAttribute('href', `/adm/pedidos/${pedido.id}`);
     const cartao = within(link.closest('li')!);
     expect(cartao.getByText('#5400')).toBeInTheDocument();
@@ -86,7 +86,7 @@ describe('ADM: acesso, painel e pedidos', () => {
     const u = userEvent.setup();
     renderizarApp('/adm/pedidos');
     await entrarNoAdm(u);
-    expect(await screen.findByText('Nenhum Pedido Ainda.')).toBeInTheDocument();
+    expect(await screen.findByText('Nenhum pedido ainda.')).toBeInTheDocument();
   });
 
   it('confirmar o pagamento grava, mostra "Salvo" e já leva o pedido "A preparar" para "Em preparação"', async () => {
@@ -98,24 +98,24 @@ describe('ADM: acesso, painel e pedidos', () => {
     expect(await screen.findByText('Rua A, 10')).toBeInTheDocument();
     // o número é só texto; o link da conversa é o "Entrar em contato"
     expect(screen.getByText('(11) 98765-4321').closest('a')).toBeNull();
-    expect(screen.getByRole('link', { name: 'Entrar em Contato' })).toHaveAttribute('href', 'https://wa.me/5511987654321');
+    expect(screen.getByRole('link', { name: 'Entrar em contato' })).toHaveAttribute('href', 'https://wa.me/5511987654321');
     expect(screen.getByText('comprovante.png')).toBeInTheDocument();
     // antes de confirmar, a entrega não sai de "A preparar"
-    expect(screen.getByLabelText('Situação da Entrega')).toBeDisabled();
-    expect(screen.getByText('Aguardando Confirmação do Pagamento.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Situação da entrega')).toBeDisabled();
+    expect(screen.getByText('Aguardando confirmação do pagamento.')).toBeInTheDocument();
 
     // "Em análise" não começa o preparo
-    await u.selectOptions(screen.getByLabelText('Situação do Pagamento'), 'Em Análise');
+    await u.selectOptions(screen.getByLabelText('Situação do pagamento'), 'Em análise');
     expect(await screen.findByText('Salvo')).toBeInTheDocument();
     expect((await repos.pedidos.obter(pedido.id))?.situacaoDaEntrega).toBe('A preparar');
 
-    await u.selectOptions(screen.getByLabelText('Situação do Pagamento'), 'Confirmado');
-    await waitFor(() => expect(screen.getByLabelText('Situação da Entrega')).toHaveValue('Em preparação'));
+    await u.selectOptions(screen.getByLabelText('Situação do pagamento'), 'Confirmado');
+    await waitFor(() => expect(screen.getByLabelText('Situação da entrega')).toHaveValue('Em preparação'));
     const gravado = await repos.pedidos.obter(pedido.id);
     expect(gravado?.situacaoDoPagamento).toBe('Confirmado');
     expect(gravado?.situacaoDaEntrega).toBe('Em preparação');
-    expect(screen.getByLabelText('Situação da Entrega')).toBeEnabled();
-    expect(screen.queryByText('Aguardando Confirmação do Pagamento.')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Situação da entrega')).toBeEnabled();
+    expect(screen.queryByText('Aguardando confirmação do pagamento.')).not.toBeInTheDocument();
   });
 
   it('pedido antigo sem comprovante abre e mostra "Ainda não enviado"', async () => {
@@ -126,7 +126,7 @@ describe('ADM: acesso, painel e pedidos', () => {
     localStorage.setItem('encomendas:pedidos', JSON.stringify(lista.map(({ comprovante: _c, ...p }) => ({ ...p, situacaoDoPagamento: 'Aguardando pagamento' }))));
     renderizarApp(`/adm/pedidos/${pedido.id}`, { repositorios: repos });
     await entrarNoAdm(u);
-    expect(await screen.findByText('Ainda Não Enviado')).toBeInTheDocument();
+    expect(await screen.findByText('Ainda não enviado')).toBeInTheDocument();
   });
 
   it('"Entrar em contato" abre a conversa com o WhatsApp do cliente, sem mensagem pronta; sem "Avisar cliente" e sem Observações', async () => {
@@ -136,17 +136,17 @@ describe('ADM: acesso, painel e pedidos', () => {
     await repos.pedidos.salvar({ ...pedido, observacoes: 'Sem lactose' });
     renderizarApp(`/adm/pedidos/${pedido.id}`, { repositorios: repos });
     await entrarNoAdm(u);
-    const contato = await screen.findByRole('link', { name: 'Entrar em Contato' });
+    const contato = await screen.findByRole('link', { name: 'Entrar em contato' });
     expect(contato).toHaveAttribute('href', 'https://wa.me/5511987654321');
     expect(contato).toHaveAttribute('target', '_blank');
     expect(screen.queryByRole('link', { name: /Avisar cliente/ })).not.toBeInTheDocument();
     expect(screen.queryByText('Sem lactose')).not.toBeInTheDocument();
     expect(screen.queryByText(/Observações/)).not.toBeInTheDocument();
     // mudar a entrega não traz aviso com mensagem pronta
-    await u.selectOptions(screen.getByLabelText('Situação da Entrega'), 'Pronto');
+    await u.selectOptions(screen.getByLabelText('Situação da entrega'), 'Pronto');
     expect(await screen.findByText('Salvo')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Avisar cliente/ })).not.toBeInTheDocument();
-    expect(screen.getAllByRole('link', { name: 'Entrar em Contato' })).toHaveLength(1);
+    expect(screen.getAllByRole('link', { name: 'Entrar em contato' })).toHaveLength(1);
   });
 
   it('sem telefone válido, "Entrar em contato" não aparece', async () => {
@@ -156,7 +156,7 @@ describe('ADM: acesso, painel e pedidos', () => {
     renderizarApp(`/adm/pedidos/${pedido.id}`, { repositorios: repos });
     await entrarNoAdm(u);
     expect(await screen.findByText('Rua A, 10')).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Entrar em Contato' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Entrar em contato' })).not.toBeInTheDocument();
   });
 
   it('o "Salvo" some depois de 2 segundos', async () => {
@@ -165,7 +165,7 @@ describe('ADM: acesso, painel e pedidos', () => {
     renderizarApp('/adm/pedidos', { repositorios: repos });
     await entrarNoAdm(u);
     await u.click(await screen.findByRole('link', { name: /#5400/ }));
-    await u.selectOptions(await screen.findByLabelText('Situação da Entrega'), 'Pronto');
+    await u.selectOptions(await screen.findByLabelText('Situação da entrega'), 'Pronto');
     expect(await screen.findByText('Salvo')).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByText('Salvo')).not.toBeInTheDocument(), { timeout: 3500 });
   });
@@ -182,7 +182,7 @@ describe('ADM: acesso, painel e pedidos', () => {
     renderizarApp(`/adm/pedidos/${pedido.id}`, { repositorios: repos });
     await entrarNoAdm(u);
     expect(await screen.findByText('pix.png')).toBeInTheDocument();
-    await u.click(screen.getByRole('button', { name: 'Ver Comprovante' }));
+    await u.click(screen.getByRole('button', { name: 'Ver comprovante' }));
     expect(URL.createObjectURL).toHaveBeenCalledWith(expect.any(Blob));
     expect(abrir).toHaveBeenCalledWith('blob:teste', '_blank', 'noopener');
   });
@@ -197,8 +197,8 @@ describe('ADM: acesso, painel e pedidos', () => {
     const abrir = vi.spyOn(window, 'open').mockReturnValue(null);
     renderizarApp(`/adm/pedidos/${pedido.id}`, { repositorios: repos });
     await entrarNoAdm(u);
-    await u.click(await screen.findByRole('button', { name: 'Ver Comprovante' }));
-    expect(await screen.findByText('Arquivo de Comprovante Inválido.')).toBeInTheDocument();
+    await u.click(await screen.findByRole('button', { name: 'Ver comprovante' }));
+    expect(await screen.findByText('Arquivo de comprovante inválido.')).toBeInTheDocument();
     expect(abrir).not.toHaveBeenCalled();
   });
 
@@ -214,8 +214,8 @@ describe('ADM: acesso, painel e pedidos', () => {
     URL.revokeObjectURL = vi.fn();
     renderizarApp(`/adm/pedidos/${pedido.id}`, { repositorios: repos });
     await entrarNoAdm(u);
-    await u.click(await screen.findByRole('button', { name: 'Ver Comprovante' }));
-    expect(await screen.findByText('Permita Pop-ups para Ver o Comprovante.')).toBeInTheDocument();
+    await u.click(await screen.findByRole('button', { name: 'Ver comprovante' }));
+    expect(await screen.findByText('Permita pop-ups para ver o comprovante.')).toBeInTheDocument();
   });
 
   it('não há pílulas de situação no topo: só listas de escolha (Mostrar, Pagamento, Entrega e Modalidade); "Mostrar" traz a contagem e o padrão é Ativos', async () => {
@@ -230,7 +230,7 @@ describe('ADM: acesso, painel e pedidos', () => {
     const filtros = await screen.findByRole('group', { name: 'Filtros' });
     const linha = (n: number) => screen.queryByRole('link', { name: new RegExp(numeroDoPedido(n)) });
     expect(screen.queryByRole('group', { name: 'Grupos de Pedidos' })).toBeNull();
-    for (const nome of [/^Todos/, /Aguardando Pagamento/, /Pagamento Feito/, /Em Transporte/, /Finalizado/, /Cancelados/, /^Lixeira/]) expect(screen.queryByRole('button', { name: nome })).toBeNull();
+    for (const nome of [/^Todos/, /Aguardando pagamento/, /Pagamento feito/, /Em transporte/, /Finalizado/, /Cancelados/, /^Lixeira/]) expect(screen.queryByRole('button', { name: nome })).toBeNull();
     expect(within(filtros).getAllByRole('combobox').map((c) => (c as HTMLSelectElement).labels[0]?.textContent)).toEqual(['Mostrar', 'Pagamento', 'Entrega', 'Modalidade']);
     const mostrar = within(filtros).getByLabelText('Mostrar');
     expect(mostrar).toHaveValue('Ativos');
@@ -250,12 +250,12 @@ describe('ADM: acesso, painel e pedidos', () => {
     expect(linha(pago.numero)).not.toBeInTheDocument();
 
     await u.selectOptions(screen.getByLabelText('Entrega'), 'Entregue');
-    expect(screen.getByText('Nenhum Pedido com Estes Filtros.')).toBeInTheDocument();
+    expect(screen.getByText('Nenhum pedido com estes filtros.')).toBeInTheDocument();
 
     await u.selectOptions(screen.getByLabelText('Pagamento'), '');
     await u.selectOptions(screen.getByLabelText('Entrega'), '');
     await u.selectOptions(mostrar, 'Cancelados');
-    expect(screen.getByText('Nenhum Pedido Cancelado.')).toBeInTheDocument();
+    expect(screen.getByText('Nenhum pedido cancelado.')).toBeInTheDocument();
   });
 
   it('"Excluir" no detalhe manda o pedido para a Lixeira; lá, "Restaurar" o devolve', async () => {
@@ -286,20 +286,20 @@ describe('ADM: acesso, painel e pedidos', () => {
     await repos.pedidos.excluir(pedido.id);
     renderizarApp(`/adm/pedidos/${pedido.id}`, { repositorios: repos });
     await entrarNoAdm(u);
-    expect(await screen.findByText(/Pedido na Lixeira Desde/)).toBeInTheDocument();
-    expect(screen.getByLabelText('Situação do Pagamento')).toBeDisabled();
-    expect(screen.getByLabelText('Situação da Entrega')).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Trocar Veículo' })).toBeDisabled();
-    expect(screen.queryByRole('link', { name: 'Entrar em Contato' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Imprimir Comanda' })).toBeDisabled();
-    expect(screen.queryByRole('link', { name: 'Imprimir Comanda' })).not.toBeInTheDocument();
+    expect(await screen.findByText(/Pedido na lixeira desde/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Situação do pagamento')).toBeDisabled();
+    expect(screen.getByLabelText('Situação da entrega')).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Trocar veículo' })).toBeDisabled();
+    expect(screen.queryByRole('link', { name: 'Entrar em contato' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Imprimir comanda' })).toBeDisabled();
+    expect(screen.queryByRole('link', { name: 'Imprimir comanda' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: '(11) 98765-4321' })).not.toBeInTheDocument();
 
     await u.click(screen.getByRole('button', { name: 'Restaurar' }));
-    await waitFor(() => expect(screen.getByLabelText('Situação da Entrega')).toBeEnabled());
-    expect(screen.getByRole('link', { name: 'Imprimir Comanda' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Entrar em Contato' })).toHaveAttribute('href', 'https://wa.me/5511987654321');
-    expect(screen.queryByText(/Pedido na Lixeira Desde/)).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getByLabelText('Situação da entrega')).toBeEnabled());
+    expect(screen.getByRole('link', { name: 'Imprimir comanda' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Entrar em contato' })).toHaveAttribute('href', 'https://wa.me/5511987654321');
+    expect(screen.queryByText(/Pedido na lixeira desde/)).not.toBeInTheDocument();
   });
 
   it('se "Apagar de vez" falhar, o erro aparece dentro da janela e o pedido continua', async () => {
@@ -311,10 +311,10 @@ describe('ADM: acesso, painel e pedidos', () => {
     await entrarNoAdm(u);
     await u.selectOptions(await screen.findByLabelText('Mostrar'), 'Lixeira');
     const item = (await screen.findByRole('link', { name: /#5400/ })).closest('li')!;
-    await u.click(within(item).getByRole('button', { name: 'Apagar de Vez' }));
-    const janela = await screen.findByRole('dialog', { name: 'Apagar o Pedido #5400 para Sempre?' });
-    await u.click(within(janela).getByRole('button', { name: 'Apagar de Vez' }));
-    expect(await within(janela).findByText(/Não Foi Possível Apagar/)).toBeInTheDocument();
+    await u.click(within(item).getByRole('button', { name: 'Apagar de vez' }));
+    const janela = await screen.findByRole('dialog', { name: 'Apagar o pedido #5400 para sempre?' });
+    await u.click(within(janela).getByRole('button', { name: 'Apagar de vez' }));
+    expect(await within(janela).findByText(/Não foi possível apagar/)).toBeInTheDocument();
     expect(await repos.pedidos.obter(pedido.id)).toBeDefined();
   });
 
@@ -332,19 +332,19 @@ describe('ADM: acesso, painel e pedidos', () => {
     const item = () => screen.getByRole('link', { name: /#5400/ }).closest('li')!;
     await screen.findByRole('link', { name: /#5400/ });
 
-    await u.click(within(item()).getByRole('button', { name: 'Apagar de Vez' }));
-    let janela = await screen.findByRole('dialog', { name: 'Apagar o Pedido #5400 para Sempre?' });
+    await u.click(within(item()).getByRole('button', { name: 'Apagar de vez' }));
+    let janela = await screen.findByRole('dialog', { name: 'Apagar o pedido #5400 para sempre?' });
     await u.click(within(janela).getByRole('button', { name: 'Cancelar' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(await repos.pedidos.obter(pedido.id)).toBeDefined();
 
-    await u.click(within(item()).getByRole('button', { name: 'Apagar de Vez' }));
-    janela = await screen.findByRole('dialog', { name: 'Apagar o Pedido #5400 para Sempre?' });
-    await u.click(within(janela).getByRole('button', { name: 'Apagar de Vez' }));
+    await u.click(within(item()).getByRole('button', { name: 'Apagar de vez' }));
+    janela = await screen.findByRole('dialog', { name: 'Apagar o pedido #5400 para sempre?' });
+    await u.click(within(janela).getByRole('button', { name: 'Apagar de vez' }));
     await waitFor(() => expect(screen.queryByRole('link', { name: /#5400/ })).not.toBeInTheDocument());
     expect(await repos.pedidos.obter(pedido.id)).toBeUndefined();
     expect(localStorage.getItem(`encomendas:comprovante:${pedido.id}`)).toBeNull();
-    expect(screen.getByText('Nenhum Pedido Ainda.')).toBeInTheDocument();
+    expect(screen.getByText('Nenhum pedido ainda.')).toBeInTheDocument();
   });
 
   it('"Sair" volta para a página de entrar', async () => {
@@ -384,7 +384,7 @@ describe('ADM: Pedidos — filtro no endereço e falha ao carregar', () => {
     await entrarNoAdm(u);
     expect(await screen.findByLabelText('Mostrar')).toHaveValue('Lixeira');
     expect(screen.getByRole('button', { name: 'Restaurar' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Apagar de Vez' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Apagar de vez' })).toBeInTheDocument();
     cleanup();
 
     renderizarApp('/adm/pedidos?aba=cancelados', { repositorios: repos });
@@ -401,7 +401,7 @@ describe('ADM: Pedidos — filtro no endereço e falha ao carregar', () => {
     vi.spyOn(repos.pedidos, 'listar').mockRejectedValue(new Error('Sem conexão com o sistema.'));
     renderizarApp('/adm/pedidos', { repositorios: repos });
     await entrarNoAdm(u);
-    expect(await screen.findByText('Não Foi Possível Carregar os Pedidos.')).toBeInTheDocument();
-    expect(screen.queryByText('Nenhum Pedido Ainda.')).not.toBeInTheDocument();
+    expect(await screen.findByText('Não foi possível carregar os pedidos.')).toBeInTheDocument();
+    expect(screen.queryByText('Nenhum pedido ainda.')).not.toBeInTheDocument();
   });
 });

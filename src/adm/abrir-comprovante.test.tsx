@@ -14,6 +14,6 @@ describe('abrir o comprovante na tela do pedido', () => {
 
   it('com a janela bloqueada, pede para permitir pop-ups', () => {
     vi.spyOn(window, 'open').mockReturnValue(null);
-    expect(abrirComprovante('/api/midia/comprovante/p1', 'image/png')).toBe('Permita Pop-ups para Ver o Comprovante.');
+    expect(abrirComprovante('/api/midia/comprovante/p1', 'image/png')).toBe('Permita pop-ups para ver o comprovante.');
   });
 });

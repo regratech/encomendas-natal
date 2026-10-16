@@ -28,7 +28,7 @@ import {
   type ProdutoDoPedido,
 } from '@/dominio/producao';
 import { AREAS } from '@/dominio/permissoes';
-import { emTitulo } from '@/lib/titulo';
+import { emFrase, rotuloDoValor } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
 import { ESTILO } from './janela-do-produto';
 import { quantidadeDaEtapa } from './tarefas-comum';
@@ -47,7 +47,7 @@ export function rotuloDasQuantidades(l: Pick<ProdutoDaProducao, 'unidades' | 'pe
   const partes = [];
   if (l.unidades) partes.push(rotuloDaQuantidade({ modo: 'unidades', quantidade: l.unidades }));
   if (l.pessoas) partes.push(rotuloDaQuantidade({ modo: 'pessoas', quantidade: l.pessoas }));
-  return emTitulo(partes.join(' · '));
+  return emFrase(partes.join(' · '));
 }
 
 export const quantidadeDoIngrediente = (q: number, unidade: string) => `${numeroBR(q, porUnidade(unidade) ? 2 : 1)} ${unidade}`;
@@ -64,22 +64,22 @@ function SeloDoIngrediente({ estado }: { estado: EstadoDoIngrediente }) {
     <span className={cn('mt-1 inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold', SELO[estado])}>
       {estado === 'Na lista de compras' && <ShoppingCart className="h-3 w-3" aria-hidden />}
       {estado === 'Comprado' && <Check className="h-3 w-3" aria-hidden />}
-      {emTitulo(estado)}
+      {emFrase(estado)}
     </span>
   );
 }
 
 /** "Retirada · Qui, 24/12 · 10:00" (o que houver). */
-const quandoSai = (p: Pedido) => [p.entrega?.tipo && NOME_DO_TIPO[p.entrega.tipo], p.entrega?.data && emTitulo(formatarDataCurta(p.entrega.data)), p.entrega?.horario].filter(Boolean).join(' · ');
+const quandoSai = (p: Pedido) => emFrase([p.entrega?.tipo && NOME_DO_TIPO[p.entrega.tipo], p.entrega?.data && formatarDataCurta(p.entrega.data), p.entrega?.horario].filter(Boolean).join(' · '));
 
 /** Como o pedido está na cozinha: a comanda chega sozinha; aqui só se acompanha. */
 function naCozinha(c: ComandaDaCozinha | undefined): string {
-  if (!c) return 'Na Cozinha';
-  if (c.pronta) return 'Pronto na Cozinha';
+  if (!c) return 'Na cozinha';
+  if (c.pronta) return 'Pronto na cozinha';
   const etapas = c.itens.flatMap((i) => i.etapas).filter((e) => e.situacao !== 'Não Precisa');
   const prontas = etapas.filter((e) => e.situacao === 'Pronta' || e.situacao === 'Pronto no Estoque').length;
-  if (!c.itens.some((i) => i.situacao !== 'A Fazer')) return 'Na Cozinha: a Fazer';
-  return `Na Cozinha: ${prontas} de ${etapas.length} ${etapas.length === 1 ? 'Etapa Pronta' : 'Etapas Prontas'}`;
+  if (!c.itens.some((i) => i.situacao !== 'A Fazer')) return 'Na cozinha: a fazer';
+  return `Na cozinha: ${prontas} de ${etapas.length} ${etapas.length === 1 ? 'Etapa pronta' : 'Etapas prontas'}`;
 }
 
 /** Pôr na lista (com a origem do pedido) ou tirar a origem do pedido da lista, na ordem. */
@@ -123,7 +123,7 @@ export function Producao() {
   const cabecalho = (
     <>
       <Cabecalho
-        titulo="Ordem de Produção"
+        titulo="Ordem de produção"
         acao={
           <Button variant="ghost" className="print:hidden" onClick={() => window.print()}>
             <Printer aria-hidden />
@@ -131,10 +131,10 @@ export function Producao() {
           </Button>
         }
       />
-      <div role="group" aria-label="Ver a Produção" className="mb-4 flex flex-wrap gap-1.5 print:hidden">
+      <div role="group" aria-label="Ver a produção" className="mb-4 flex flex-wrap gap-1.5 print:hidden">
         {[
-          { item: false, nome: 'Por Pedido' },
-          { item: true, nome: 'Por Item' },
+          { item: false, nome: 'Por pedido' },
+          { item: true, nome: 'Por item' },
         ].map((v) => (
           <button
             key={v.nome}
@@ -163,7 +163,7 @@ export function Producao() {
     return (
       <>
         {cabecalho}
-        <Alerta className="mt-2">Não Foi Possível Carregar a Produção.</Alerta>
+        <Alerta className="mt-2">Não foi possível carregar a produção.</Alerta>
       </>
     );
 
@@ -179,14 +179,14 @@ export function Producao() {
   return (
     <>
       {cabecalho}
-      <p className="mb-3 text-[13px] text-muted-foreground print:hidden">Entram na Produção os Pedidos com Pagamento Confirmado. Cada Pedido Vai Inteiro para a Cozinha.</p>
+      <p className="mb-3 text-[13px] text-muted-foreground print:hidden">Entram na produção os pedidos com pagamento confirmado. Cada pedido vai inteiro para a cozinha.</p>
       {!emProducao.length ? (
-        <p className="cartao p-5 text-muted-foreground">Nenhum Pedido para Produzir.</p>
+        <p className="cartao p-5 text-muted-foreground">Nenhum pedido para produzir.</p>
       ) : porItem ? (
         <ProducaoPorItem itens={itensDaProducao(emProducao, produtos.data ?? [], receitas.data ?? [], precos.data ?? {})} faltas={faltas.data ?? {}} compras={compras.data ?? []} />
       ) : (
         <>
-          <ul aria-label="Pedidos em Produção" className="grid gap-3 print:hidden">
+          <ul aria-label="Pedidos em produção" className="grid gap-3 print:hidden">
             {emProducao.map((p) => {
               const lista = ingredientes(p);
               const emFalta = lista.linhas.filter((l) => ['Falta', 'Na lista de compras'].includes(estado(p, l))).length;
@@ -195,7 +195,7 @@ export function Producao() {
                   <button
                     type="button"
                     aria-haspopup="dialog"
-                    aria-label={`Abrir o Pedido ${numeroDoPedido(p.numero)}`}
+                    aria-label={`Abrir o pedido ${numeroDoPedido(p.numero)}`}
                     onClick={() => setAberto(p.id)}
                     className="flex w-full items-center gap-3 rounded-lg p-4 text-left transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-5"
                   >
@@ -206,7 +206,7 @@ export function Producao() {
                       </span>
                       {p.itens.map((i, n) => (
                         <span key={n} className="numeros block break-words text-[13px] text-muted-foreground">
-                          {emTitulo(rotuloDaQuantidade(i))} · {i.nome}
+                          {emFrase(rotuloDaQuantidade(i))} · {i.nome}
                         </span>
                       ))}
                       <span className="mt-1 flex flex-wrap items-center gap-2 text-[13px] font-semibold">
@@ -217,7 +217,7 @@ export function Producao() {
                         {emFalta > 0 && (
                           <span className="numeros inline-flex items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-[11px] text-accent-foreground">
                             <ShoppingCart className="h-3 w-3" aria-hidden />
-                            {emFalta} em Falta
+                            {emFalta} em falta
                           </span>
                         )}
                       </span>
@@ -243,13 +243,13 @@ export function Producao() {
                       Produto: {b.nome} · {rotuloDoBloco(b)}
                     </h4>
                     {b.ingredientes.linhas.length > 0 && (
-                      <table aria-label={`Ingredientes do Pedido ${numeroDoPedido(p.numero)}: ${b.nome}`} className={`${TABELA.tabela} mt-1`}>
+                      <table aria-label={`Ingredientes do pedido ${numeroDoPedido(p.numero)}: ${b.nome}`} className={`${TABELA.tabela} mt-1`}>
                         <tbody>
                           {b.ingredientes.linhas.map((l) => (
                             <tr key={`${l.nome}|${l.unidade}`}>
                               <td className={`${TABELA.celula} pr-3`}>{l.nome}</td>
                               <td className={`${TABELA.celula} ${TABELA.numero} pr-3`}>{quantidadeDoIngrediente(l.quantidade, l.unidade)}</td>
-                              <td className={`${TABELA.celula} text-right`}>{emTitulo(estado(p, l))}</td>
+                              <td className={`${TABELA.celula} text-right`}>{emFrase(estado(p, l))}</td>
                             </tr>
                           ))}
                         </tbody>
@@ -325,8 +325,8 @@ function ProducaoPorItem({ itens, faltas, compras }: { itens: ItemDaProducao[]; 
   };
   return (
     <>
-      {erro && <Alerta>Não Foi Possível Salvar.</Alerta>}
-      <ul aria-label="Produtos em Produção" className="grid gap-3">
+      {erro && <Alerta>Não foi possível salvar.</Alerta>}
+      <ul aria-label="Produtos em produção" className="grid gap-3">
         {itens.map((item) => (
           <BlocoDoItem key={item.produtoId} item={item} faltas={faltas} compras={compras} esperando={esperando} aoMudar={mudar} />
         ))}
@@ -337,7 +337,7 @@ function ProducaoPorItem({ itens, faltas, compras }: { itens: ItemDaProducao[]; 
 
 /** "Pedidos: #0001 (1), #0002 (2)": cada pedido com as unidades (ou as pessoas, nos pedidos antigos). */
 function rotuloDosPedidos(item: ItemDaProducao): string {
-  const lista = item.pedidos.map((p) => `${numeroDoPedido(p.numero)} (${p.unidades > 0 ? numeroBR(p.unidades, 0) : emTitulo(rotuloDaQuantidade({ modo: 'pessoas', quantidade: p.pessoas }))})`);
+  const lista = item.pedidos.map((p) => `${numeroDoPedido(p.numero)} (${p.unidades > 0 ? numeroBR(p.unidades, 0) : emFrase(rotuloDaQuantidade({ modo: 'pessoas', quantidade: p.pessoas }))})`);
   return `${lista.length === 1 ? 'Pedido' : 'Pedidos'}: ${lista.join(', ')}`;
 }
 
@@ -369,13 +369,13 @@ function BlocoDoItem({
         </span>
       </h3>
       <p className="numeros mb-3 break-words text-[13px] text-muted-foreground">{rotuloDosPedidos(item)}</p>
-      {item.ingredientes.semReceita.length > 0 && <Alerta tipo="aviso">Sem Receita: Fica Fora da Lista de Compras.</Alerta>}
+      {item.ingredientes.semReceita.length > 0 && <Alerta tipo="aviso">Sem receita: fica fora da lista de compras.</Alerta>}
       {/* REGRA PENDENTE: como converter pedidos antigos por pessoa em produção. */}
-      {item.pessoas > 0 && <p className="mb-1 text-[13px] text-muted-foreground">Pedido Antigo por Pessoa: Fica Fora da Lista de Compras.</p>}
+      {item.pessoas > 0 && <p className="mb-1 text-[13px] text-muted-foreground">Pedido antigo por pessoa: fica fora da lista de compras.</p>}
 
-      <p className="sobretitulo mb-1">Ingredientes e Materiais</p>
+      <p className="sobretitulo mb-1">Ingredientes e materiais</p>
       {linhas.length > 0 ? (
-        <table aria-label={`Ingredientes e Materiais: ${item.nome}`} className={TABELA.tabela}>
+        <table aria-label={`Ingredientes e materiais: ${item.nome}`} className={TABELA.tabela}>
           <thead className="sr-only">
             <tr>
               <th>Falta</th>
@@ -402,7 +402,7 @@ function BlocoDoItem({
                       checked={gravando ?? s.estado !== 'Disponível'}
                       aria-busy={gravando !== undefined || undefined}
                       disabled={travada && gravando === undefined}
-                      title={s.estado === 'Comprado' ? 'Comprado: Desfaça na Lista de Compras' : s.origem === 'pedidos' ? 'Já Está na Lista pelos Pedidos: Desfaça na Visão por Pedido' : undefined}
+                      title={s.estado === 'Comprado' ? 'Comprado: desfaça na lista de compras' : s.origem === 'pedidos' ? 'Já está na lista pelos pedidos: desfaça na visão por pedido' : undefined}
                       onChange={alternar}
                     />
                   </td>
@@ -417,7 +417,7 @@ function BlocoDoItem({
           </tbody>
         </table>
       ) : (
-        <p className="text-sm text-muted-foreground">Nenhum Ingrediente.</p>
+        <p className="text-sm text-muted-foreground">Nenhum ingrediente.</p>
       )}
     </li>
   );
@@ -472,16 +472,16 @@ function JanelaDoPedido({
           </DialogHeader>
           {p.observacoes && (
             <p className="rounded-md border border-border bg-muted/70 px-3 py-2 text-sm">
-              <span className="sobretitulo block">Observações do Cliente</span>
+              <span className="sobretitulo block">Observações do cliente</span>
               <span className="break-words">{p.observacoes}</span>
             </p>
           )}
-          <section aria-label="Produtos do Pedido" className={ESTILO.bloco}>
+          <section aria-label="Produtos do pedido" className={ESTILO.bloco}>
             <ul className="grid gap-1 text-sm">
               {p.itens.map((i, n) => (
                 <li key={n} className="flex items-baseline justify-between gap-4">
                   <span className="min-w-0 break-words font-semibold">{i.nome}</span>
-                  <span className="numeros shrink-0">{emTitulo(rotuloDaQuantidade(i))}</span>
+                  <span className="numeros shrink-0">{emFrase(rotuloDaQuantidade(i))}</span>
                 </li>
               ))}
             </ul>
@@ -491,12 +491,12 @@ function JanelaDoPedido({
                 {naCozinha(comanda)}
               </span>
               <Button asChild variant="ghost" size="sm">
-                <Link to={`${AREAS.cozinha}?pedido=${p.id}`}>Ver a Comanda</Link>
+                <Link to={`${AREAS.cozinha}?pedido=${p.id}`}>Ver a comanda</Link>
               </Button>
             </p>
           </section>
 
-          {mudar.isError && <Alerta className="mb-0">Não Foi Possível Salvar.</Alerta>}
+          {mudar.isError && <Alerta className="mb-0">Não foi possível salvar.</Alerta>}
           {blocos.map((b) => (
             <BlocoDoProduto
               key={b.produtoId}
@@ -509,23 +509,23 @@ function JanelaDoPedido({
           ))}
 
           {lista.linhas.length > 0 && (
-            <section aria-label="Faltas do Pedido" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-1">
+            <section aria-label="Faltas do pedido" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-1">
               <div className="-ml-3 flex flex-wrap gap-x-2">
                 {foraDaLista.length > 0 && (
                   <Button variant="ghost" size="sm" disabled={mudar.isPending} onClick={() => marcar(foraDaLista)}>
                     <ListChecks aria-hidden />
-                    Marcar Todos como Faltando
+                    Marcar todos como faltando
                   </Button>
                 )}
                 {emFalta.length > 0 && (
                   <Button variant="ghost" size="sm" disabled={mudar.isPending} onClick={() => desmarcar(emFalta)}>
                     <ListX aria-hidden />
-                    Desmarcar Todos
+                    Desmarcar todos
                   </Button>
                 )}
               </div>
               <p className="text-sm text-muted-foreground">
-                Custo Estimado do Pedido: <span className="numeros font-semibold text-primary-forte">{formatarReais(lista.total)}</span>
+                Custo estimado do pedido: <span className="numeros font-semibold text-primary-forte">{formatarReais(lista.total)}</span>
               </p>
             </section>
           )}
@@ -534,7 +534,7 @@ function JanelaDoPedido({
           <Button asChild variant="ghost">
             <Link to={AREAS.compras}>
               <ShoppingCart aria-hidden />
-              Ver Lista de Compras
+              Ver lista de compras
             </Link>
           </Button>
           <Button variant="outline" onClick={aoFechar}>
@@ -574,13 +574,13 @@ function BlocoDoProduto({
         <span className="min-w-0 break-words">Produto: {b.nome}</span>
         <span className="numeros ml-auto font-sans text-sm font-semibold text-muted-foreground">{rotuloDoBloco(b)}</span>
       </h3>
-      {b.ingredientes.semReceita.length > 0 && <Alerta tipo="aviso">Sem Receita: Fica Fora da Lista de Compras.</Alerta>}
+      {b.ingredientes.semReceita.length > 0 && <Alerta tipo="aviso">Sem receita: fica fora da lista de compras.</Alerta>}
       {/* REGRA PENDENTE: como converter pedidos antigos por pessoa em produção. */}
-      {b.pessoas > 0 && <p className="mb-1 text-[13px] text-muted-foreground">Pedido Antigo por Pessoa: Fica Fora da Lista de Compras.</p>}
+      {b.pessoas > 0 && <p className="mb-1 text-[13px] text-muted-foreground">Pedido antigo por pessoa: fica fora da lista de compras.</p>}
 
-      <p className="sobretitulo mb-1">Ingredientes e Materiais</p>
+      <p className="sobretitulo mb-1">Ingredientes e materiais</p>
       {linhas.length > 0 ? (
-        <table aria-label={`Ingredientes e Materiais: ${b.nome}`} className={TABELA.tabela}>
+        <table aria-label={`Ingredientes e materiais: ${b.nome}`} className={TABELA.tabela}>
           <thead className="sr-only">
             <tr>
               <th>Falta</th>
@@ -599,7 +599,7 @@ function BlocoDoProduto({
                       aria-label={`Falta: ${l.nome}`}
                       checked={marcada}
                       disabled={ocupado || e === 'Comprado'}
-                      title={e === 'Comprado' ? 'Comprado: Desfaça na Lista de Compras' : undefined}
+                      title={e === 'Comprado' ? 'Comprado: desfaça na lista de compras' : undefined}
                       onChange={() => aoAlternar(l)}
                     />
                   </td>
@@ -614,13 +614,13 @@ function BlocoDoProduto({
           </tbody>
         </table>
       ) : (
-        <p className="text-sm text-muted-foreground">Nenhum Ingrediente.</p>
+        <p className="text-sm text-muted-foreground">Nenhum ingrediente.</p>
       )}
 
       {etapas.length > 0 && (
         <>
-          <p className="sobretitulo mb-1 mt-4">Etapas de Produção</p>
-          <ol aria-label={`Etapas de Produção: ${b.nome}`} className="grid gap-1.5">
+          <p className="sobretitulo mb-1 mt-4">Etapas de produção</p>
+          <ol aria-label={`Etapas de produção: ${b.nome}`} className="grid gap-1.5">
             {etapas.map((e, n) => (
               <li key={e.bloco} aria-label={e.nome} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 rounded-md bg-muted/60 px-3 py-2 text-sm">
                 <span className="min-w-0 break-words">
@@ -629,11 +629,11 @@ function BlocoDoProduto({
                   {e.situacao !== 'Não Precisa' && <span className="numeros text-muted-foreground"> · {quantidadeDaEtapa(e.quantidade, e.unidade)}</span>}
                 </span>
                 <span className="flex flex-wrap items-baseline gap-x-2 text-[13px]">
-                  <span className="font-semibold">{e.situacao}</span>
+                  <span className="font-semibold">{rotuloDoValor(e.situacao)}</span>
                   {e.situacao !== 'Não Precisa' && e.situacao !== 'Pronto no Estoque' && (
                     <span className="inline-flex items-center gap-1 text-muted-foreground">
                       <UserRound className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                      {e.responsavel ? `Responsável: ${e.responsavel.nome}` : 'Sem Responsável'}
+                      {e.responsavel ? `Responsável: ${e.responsavel.nome}` : 'Sem responsável'}
                     </span>
                   )}
                 </span>

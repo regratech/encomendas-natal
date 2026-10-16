@@ -16,28 +16,28 @@ async function abrirNoAdm(rota: string, repos: Repositorios) {
   return u;
 }
 const semNotificacoesNaTela = () => {
-  expect(screen.queryByRole('region', { name: 'Notificações por E-mail' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('region', { name: 'Notificações por e-mail' })).not.toBeInTheDocument();
   expect(screen.queryByText(/Notificaç/i)).not.toBeInTheDocument();
-  expect(screen.queryByText(/Envio Desligado|Envio de E-mails/i)).not.toBeInTheDocument();
+  expect(screen.queryByText(/Envio desligado|Envio de E-mails/i)).not.toBeInTheDocument();
 };
 
 /** As notificações por e-mail estão PENDENTES (decisão da dona): nenhuma tela fala delas enquanto a chave está desligada. */
 describe('notificações por e-mail desligadas: nada aparece nas telas', () => {
-  it('Configurações não tem a parte "Notificações por E-mail" nem o link para as notificações guardadas', async () => {
+  it('Configurações não tem a parte "Notificações por e-mail" nem o link para as notificações guardadas', async () => {
     // as notificações ficariam na aba do Contato do Responsável pelo Buffet
     await abrirNoAdm('/adm/configuracoes?aba=contato-do-responsavel-pelo-buffet', criarRepositoriosLocais(localStorage));
-    expect(await screen.findByRole('heading', { name: 'Contato do Responsável pelo Buffet' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Contato do responsável pelo buffet' })).toBeInTheDocument();
     semNotificacoesNaTela();
-    expect(screen.queryByRole('link', { name: 'Ver Notificações Guardadas' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Ver notificações guardadas' })).not.toBeInTheDocument();
   });
 
   it('a página /adm/configuracoes/notificacoes não existe: o endereço leva para os pedidos', async () => {
     await abrirNoAdm('/adm/configuracoes/notificacoes', criarRepositoriosLocais(localStorage));
-    expect(await screen.findByRole('heading', { level: 1, name: /Pedidos/ })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: /pedidos/i })).toBeInTheDocument();
     semNotificacoesNaTela();
   });
 
-  it('o detalhe do pedido não tem a parte "Notificações por E-mail", mesmo depois de o pagamento ser confirmado', async () => {
+  it('o detalhe do pedido não tem a parte "Notificações por e-mail", mesmo depois de o pagamento ser confirmado', async () => {
     const repos = criarRepositoriosLocais(localStorage);
     const pedido = await pedidoDeLimao(repos, 1, { situacaoDoPagamento: 'Aguardando pagamento', situacaoDaEntrega: 'A preparar' });
     await repos.pedidos.salvar(comPagamento(pedido, 'Confirmado'));

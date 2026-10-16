@@ -65,17 +65,17 @@ describe('ADM: produtos', () => {
       expect(texto(torta)).not.toContain('30,88');
       expect(texto(torta)).toContain('R$ 164,40');
       // o único campo de texto é o PAX (Pessoas), vazio: sem ele, nada do planejamento aparece nas linhas
-      expect(screen.queryAllByRole('textbox')).toEqual([screen.getByLabelText('PAX (Pessoas)')]);
+      expect(screen.queryAllByRole('textbox')).toEqual([screen.getByLabelText('PAX (pessoas)')]);
       expect(screen.queryAllByRole('spinbutton')).toHaveLength(0);
       // um select por produto: a disponibilidade (À Venda, Esgotado Visível, Fora Da Vitrine)
-      expect(screen.getAllByRole('combobox').map((c) => c.getAttribute('aria-label')!.replace(/^.*: /, ''))).toEqual(Array.from({ length: 14 }, () => 'Disponibilidade'));
+      expect(screen.getAllByRole('combobox').map((c) => c.getAttribute('aria-label')!.replace(/^.*: /, ''))).toEqual(Array.from({ length: 14 }, () => 'disponibilidade'));
       expect(screen.queryByRole('table')).not.toBeInTheDocument();
       expect(screen.queryByRole('link', { name: /Torta Mousse de Alho Poró/ })).not.toBeInTheDocument();
     });
 
-    it('o campo PAX (Pessoas) volta ao alto da lista (16/10/2026) e o atalho para Planejar Evento sai; os dados ficam', async () => {
+    it('o campo PAX (pessoas) volta ao alto da lista (16/10/2026) e o atalho para Planejar Evento sai; os dados ficam', async () => {
       const { repos } = await abrirAba();
-      expect(screen.getByLabelText('PAX (Pessoas)')).toHaveValue('');
+      expect(screen.getByLabelText('PAX (pessoas)')).toHaveValue('');
       expect(screen.queryByRole('link', { name: 'Planejar Evento' })).toBeNull();
       // o Por Pax da planilha continua guardado (a conta da planilha e a janela do produto usam)
       expect((await repos.produtos.listar()).find((p) => p.id === TORTA)).toMatchObject({ porPax: 1, custo: 30.88 });
@@ -84,21 +84,21 @@ describe('ADM: produtos', () => {
     it('um clique na linha abre a janela com o nome, a categoria e as três seções da planilha', async () => {
       const { janela } = await abrirJanela();
       expect(within(janela).getByText('Tortas', { selector: 'p' })).toBeInTheDocument();
-      expect(within(janela).getAllByRole('region').map((r) => within(r).getByRole('heading').textContent!.trim())).toEqual(['Cadastro', 'Quantidades', 'Custo e Margem', 'Venda']);
+      expect(within(janela).getAllByRole('region').map((r) => within(r).getByRole('heading').textContent!.trim())).toEqual(['Cadastro', 'Quantidades', 'Custo e margem', 'Venda']);
       expect(valorNaJanela(janela, 'Quantidades', 'UND')).toBe('G');
-      expect(valorNaJanela(janela, 'Quantidades', 'Qtde Total (PAX 10)')).toBe('10');
+      expect(valorNaJanela(janela, 'Quantidades', 'Qtde total (PAX 10)')).toBe('10');
       expect(valorNaJanela(janela, 'Quantidades', 'Total')).toBe('700 g');
       expect(valorNaJanela(janela, 'Quantidades', 'FC')).toBe('1');
-      expect(valorNaJanela(janela, 'Quantidades', 'Peso da Receita')).toBe('2.450 g');
-      expect(valorNaJanela(janela, 'Quantidades', 'Rendimento por Pessoas')).toBe('35');
-      expect(valorNaJanela(janela, 'Custo e Margem', /^Custo/)).toBe('R$ 30,88');
-      expect(within(janela).getByText('da Planilha')).toBeInTheDocument();
-      expect(valorNaJanela(janela, 'Custo e Margem', 'Mark Up')).toBe('5,00');
-      expect(valorNaJanela(janela, 'Custo e Margem', 'Lucro por Item')).toBe('R$ 123,52');
-      expect(valorNaJanela(janela, 'Venda', 'Custo sem Embalagem')).toBe('R$ 154,40');
-      expect(valorNaJanela(janela, 'Venda', 'Valor Total Unitário')).toBe('R$ 164,40');
-      expect(valorNaJanela(janela, 'Venda', 'Valor por Pessoa (PAX 10)')).toBe('R$ 16,44');
-      expect(valorNaJanela(janela, 'Venda', 'Valor Sugerido de Venda')).toBe('R$ 164,40');
+      expect(valorNaJanela(janela, 'Quantidades', 'Peso da receita')).toBe('2.450 g');
+      expect(valorNaJanela(janela, 'Quantidades', 'Rendimento por pessoas')).toBe('35');
+      expect(valorNaJanela(janela, 'Custo e margem', /^Custo/)).toBe('R$ 30,88');
+      expect(within(janela).getByText('da planilha')).toBeInTheDocument();
+      expect(valorNaJanela(janela, 'Custo e margem', 'Mark up')).toBe('5,00');
+      expect(valorNaJanela(janela, 'Custo e margem', 'Lucro por item')).toBe('R$ 123,52');
+      expect(valorNaJanela(janela, 'Venda', 'Custo sem embalagem')).toBe('R$ 154,40');
+      expect(valorNaJanela(janela, 'Venda', 'Valor total unitário')).toBe('R$ 164,40');
+      expect(valorNaJanela(janela, 'Venda', 'Valor por pessoa (PAX 10)')).toBe('R$ 16,44');
+      expect(valorNaJanela(janela, 'Venda', 'Valor sugerido de venda')).toBe('R$ 164,40');
     });
 
     it('a linha abre a janela também pelo teclado', async () => {
@@ -110,23 +110,23 @@ describe('ADM: produtos', () => {
 
     it('a janela tem só 3 campos de número (os da planilha) e 3 selects (categoria, disponibilidade e embalagem)', async () => {
       const { janela } = await abrirJanela();
-      expect(within(janela).getAllByRole('spinbutton').map((c) => (c as HTMLInputElement).labels![0].textContent)).toEqual(['Por Pax', 'Peso Unitário', '% De Venda']);
+      expect(within(janela).getAllByRole('spinbutton').map((c) => (c as HTMLInputElement).labels![0].textContent)).toEqual(['Por pax', 'Peso unitário', '% de venda']);
       expect(within(janela).getAllByRole('combobox').map((c) => (c as HTMLSelectElement).labels![0].textContent)).toEqual(['Categoria', 'Disponibilidade', 'Embalagem']);
       const select = within(janela).getByLabelText('Embalagem');
       expect(within(select).getByRole('option', { name: /^Embalagem da planilha · R\$\s10,00$/ })).toBeInTheDocument();
-      expect(within(select).getByRole('option', { name: 'Sem Embalagem' })).toBeInTheDocument();
+      expect(within(select).getByRole('option', { name: 'Sem embalagem' })).toBeInTheDocument();
     });
 
     it('editar % de venda na janela e Salvar grava, muda o valor total unitário na janela e na lista, e não troca o custo', async () => {
       const { u, repos, janela } = await abrirJanela();
-      const campo = within(janela).getByLabelText('% De Venda');
+      const campo = within(janela).getByLabelText('% de venda');
       await u.clear(campo);
       await u.type(campo, '75');
       await u.tab();
       await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
       await waitFor(async () => expect((await repos.produtos.listar()).find((p) => p.id === TORTA)?.percentualVenda).toBe(75));
       // 30,88 / 0,25 + 10 = 133,52
-      await waitFor(() => expect(valorNaJanela(janela, 'Venda', 'Valor Total Unitário')).toBe('R$ 133,52'));
+      await waitFor(() => expect(valorNaJanela(janela, 'Venda', 'Valor total unitário')).toBe('R$ 133,52'));
       expect(within(janela).getByText('Salvo')).toBeInTheDocument();
       expect((await repos.produtos.listar()).find((p) => p.id === TORTA)?.custo).toBe(30.88);
       await u.click(within(janela).getAllByRole('button', { name: 'Fechar' })[0]); // o do rodapé (o X do canto também se chama Fechar)
@@ -136,10 +136,10 @@ describe('ADM: produtos', () => {
 
     it('trocar a embalagem na janela e Salvar grava só a embalagem', async () => {
       const { u, repos, janela } = await abrirJanela();
-      await u.selectOptions(within(janela).getByLabelText('Embalagem'), 'Sem Embalagem');
+      await u.selectOptions(within(janela).getByLabelText('Embalagem'), 'Sem embalagem');
       await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
       await waitFor(async () => expect((await repos.produtos.listar()).find((p) => p.id === TORTA)?.embalagemId).toBe(''));
-      await waitFor(() => expect(valorNaJanela(janela, 'Venda', 'Valor Total Unitário')).toBe('R$ 154,40'));
+      await waitFor(() => expect(valorNaJanela(janela, 'Venda', 'Valor total unitário')).toBe('R$ 154,40'));
       expect((await repos.produtos.listar()).find((p) => p.id === TORTA)?.custo).toBe(30.88);
     });
 
@@ -152,10 +152,10 @@ describe('ADM: produtos', () => {
       await entrarNoAdm(u);
       await u.click(await screen.findByRole('button', { name: /Torta Mousse de Alho Poró/ }));
       const janela = await screen.findByRole('dialog', { name: 'Torta Mousse de Alho Poró' });
-      expect(valorNaJanela(janela, 'Venda', 'Valor Total Unitário')).toBe('R$ 164,40');
+      expect(valorNaJanela(janela, 'Venda', 'Valor total unitário')).toBe('R$ 164,40');
       await u.selectOptions(within(janela).getByLabelText('Embalagem'), 'caixa-kraft');
       // 154,40 sem embalagem + 25,00 da caixa
-      await waitFor(() => expect(valorNaJanela(janela, 'Venda', 'Valor Total Unitário')).toBe('R$ 179,40'));
+      await waitFor(() => expect(valorNaJanela(janela, 'Venda', 'Valor total unitário')).toBe('R$ 179,40'));
       await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
       await waitFor(async () => expect((await repos.produtos.listar()).find((p) => p.id === TORTA)?.embalagemId).toBe('caixa-kraft'));
       await u.click(within(janela).getAllByRole('button', { name: 'Fechar' })[0]);
@@ -171,16 +171,16 @@ describe('ADM: produtos', () => {
 
     it('valor inválido na janela mostra o erro e não grava', async () => {
       const { u, repos, janela } = await abrirJanela();
-      const campo = within(janela).getByLabelText('% De Venda');
+      const campo = within(janela).getByLabelText('% de venda');
       await u.clear(campo);
       await u.type(campo, '100');
       await u.tab();
-      expect(await within(janela).findByText('Use um Valor de 0 a 99,9.')).toBeInTheDocument();
-      const peso = within(janela).getByLabelText('Peso Unitário');
+      expect(await within(janela).findByText('Use um valor de 0 a 99,9.')).toBeInTheDocument();
+      const peso = within(janela).getByLabelText('Peso unitário');
       await u.clear(peso);
       await u.type(peso, '0');
       await u.tab();
-      expect(await within(janela).findByText('Use um Valor Maior que Zero.')).toBeInTheDocument();
+      expect(await within(janela).findByText('Use um valor maior que zero.')).toBeInTheDocument();
       const gravado = (await repos.produtos.listar()).find((p) => p.id === TORTA)!;
       expect([gravado.percentualVenda, gravado.pesoUnitario]).toEqual([80, 70]);
     });
@@ -194,7 +194,7 @@ describe('ADM: produtos', () => {
 
     it('"Abrir receita" leva à receita do produto', async () => {
       const { u, janela } = await abrirJanela();
-      await u.click(within(janela).getByRole('link', { name: 'Abrir Receita' }));
+      await u.click(within(janela).getByRole('link', { name: 'Abrir receita' }));
       expect(await screen.findByRole('heading', { name: 'Torta mousse de alho poró', level: 1 })).toBeInTheDocument();
     });
 
@@ -207,7 +207,7 @@ describe('ADM: produtos', () => {
       await entrarNoAdm(u);
       await u.click(await screen.findByRole('button', { name: /Torta Mousse de Alho Poró/ }));
       const janela = await screen.findByRole('dialog', { name: 'Torta Mousse de Alho Poró' });
-      expect(within(janela).queryByRole('link', { name: 'Abrir Receita' })).not.toBeInTheDocument();
+      expect(within(janela).queryByRole('link', { name: 'Abrir receita' })).not.toBeInTheDocument();
     });
   });
 
@@ -217,45 +217,45 @@ describe('ADM: produtos', () => {
     const rotulos = within(tabela).getAllByRole('rowheader').map((c) => c.textContent);
     expect(rotulos).toEqual([
       'UND',
-      'Por Pax',
-      'Qtde Total',
-      'Peso Unitário',
+      'Por pax',
+      'Qtde total',
+      'Peso unitário',
       'Total',
       'FC',
-      'Peso da Receita',
-      'Rendimento por Pessoas',
-      'Custo da Planilha',
-      'Mark Up',
-      '% De Venda',
-      'Lucro por Item',
-      'Custo sem Embalagem',
-      'Valor Embalagem',
-      'Valor Total Unitário',
-      'Valor por Pessoa (PAX 10)',
-      'Valor Sugerido de Venda',
+      'Peso da receita',
+      'Rendimento por pessoas',
+      'Custo da planilha',
+      'Mark up',
+      '% de venda',
+      'Lucro por item',
+      'Custo sem embalagem',
+      'Valor embalagem',
+      'Valor total unitário',
+      'Valor por pessoa (PAX 10)',
+      'Valor sugerido de venda',
     ]);
-    expect(within(tabela).getByText('da Planilha')).toBeInTheDocument();
+    expect(within(tabela).getByText('da planilha')).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Precificação' })).not.toBeInTheDocument();
     // custo 30,88 (da planilha) e 80 %: 154,40 sem embalagem + 10 = 164,40
     expect(valorDaLinha('UND')).toBe('G');
-    expect(valorDaLinha('Qtde Total')).toBe('10');
+    expect(valorDaLinha('Qtde total')).toBe('10');
     expect(valorDaLinha('Total')).toBe('700 g');
     expect(valorDaLinha('FC')).toBe('1');
-    expect(valorDaLinha('Peso da Receita')).toBe('2.450 g');
-    expect(valorDaLinha('Rendimento por Pessoas')).toBe('35');
-    expect(valorDaLinha('Custo da Planilha')).toBe('R$ 30,88');
-    expect(valorDaLinha('Mark Up')).toBe('5,00');
-    expect(valorDaLinha('Lucro por Item')).toBe('R$ 123,52');
-    expect(valorDaLinha('Custo sem Embalagem')).toBe('R$ 154,40');
-    expect(valorDaLinha('Valor Total Unitário')).toBe('R$ 164,40');
-    expect(valorDaLinha('Valor por Pessoa (PAX 10)')).toBe('R$ 16,44');
-    expect(valorDaLinha('Valor Sugerido de Venda')).toBe('R$ 164,40');
+    expect(valorDaLinha('Peso da receita')).toBe('2.450 g');
+    expect(valorDaLinha('Rendimento por pessoas')).toBe('35');
+    expect(valorDaLinha('Custo da planilha')).toBe('R$ 30,88');
+    expect(valorDaLinha('Mark up')).toBe('5,00');
+    expect(valorDaLinha('Lucro por item')).toBe('R$ 123,52');
+    expect(valorDaLinha('Custo sem embalagem')).toBe('R$ 154,40');
+    expect(valorDaLinha('Valor total unitário')).toBe('R$ 164,40');
+    expect(valorDaLinha('Valor por pessoa (PAX 10)')).toBe('R$ 16,44');
+    expect(valorDaLinha('Valor sugerido de venda')).toBe('R$ 164,40');
   });
 
   it('só Por pax, Peso unitário e % de venda são editáveis na tabela (o PAX fica fora)', async () => {
     await abrirProduto();
     const tabela = screen.getByRole('table');
-    expect(within(tabela).getAllByRole('spinbutton').map((c) => (c as HTMLInputElement).labels![0].textContent)).toEqual(['Por Pax', 'Peso Unitário', '% De Venda']);
+    expect(within(tabela).getAllByRole('spinbutton').map((c) => (c as HTMLInputElement).labels![0].textContent)).toEqual(['Por pax', 'Peso unitário', '% de venda']);
     expect(screen.getByLabelText('PAX')).toHaveValue(10);
     expect(within(tabela).queryByLabelText('PAX')).not.toBeInTheDocument();
   });
@@ -265,26 +265,26 @@ describe('ADM: produtos', () => {
     const pax = screen.getByLabelText('PAX');
     await u.clear(pax);
     await u.type(pax, '50');
-    expect(valorDaLinha('Qtde Total')).toBe('50');
+    expect(valorDaLinha('Qtde total')).toBe('50');
     expect(valorDaLinha('Total')).toBe('3.500 g');
-    expect(valorDaLinha('Valor por Pessoa (PAX 10)')).toBe('R$ 16,44');
+    expect(valorDaLinha('Valor por pessoa (PAX 10)')).toBe('R$ 16,44');
   });
 
   it('mudar % de venda e Salvar muda o preço que o cliente vê', async () => {
     const { u, repos } = await abrirProduto();
-    const campo = screen.getByLabelText('% De Venda');
+    const campo = screen.getByLabelText('% de venda');
     await u.clear(campo);
     await u.type(campo, '75');
     await u.tab();
     await u.click(screen.getByRole('button', { name: 'Salvar' }));
     await waitFor(async () => expect((await repos.produtos.listar()).find((p) => p.id === TORTA)?.percentualVenda).toBe(75));
     // 30,88 / 0,25 + 10 = 133,52
-    await waitFor(() => expect(valorDaLinha('Valor Total Unitário')).toBe('R$ 133,52'));
+    await waitFor(() => expect(valorDaLinha('Valor total unitário')).toBe('R$ 133,52'));
   });
 
   it('salvar no ADM não troca o custo da planilha pelo calculado', async () => {
     const { u, repos } = await abrirProduto();
-    const campo = screen.getByLabelText('% De Venda');
+    const campo = screen.getByLabelText('% de venda');
     await u.clear(campo);
     await u.type(campo, '75');
     await u.tab();
@@ -295,31 +295,31 @@ describe('ADM: produtos', () => {
 
   it('valor inválido mostra o erro e não grava', async () => {
     const { u, repos } = await abrirProduto();
-    const pv = screen.getByLabelText('% De Venda');
+    const pv = screen.getByLabelText('% de venda');
     await u.clear(pv);
     await u.type(pv, '100');
     await u.tab();
-    expect(await screen.findByText('Use um Valor de 0 a 99,9.')).toBeInTheDocument();
-    const pax = screen.getByLabelText('Por Pax');
+    expect(await screen.findByText('Use um valor de 0 a 99,9.')).toBeInTheDocument();
+    const pax = screen.getByLabelText('Por pax');
     await u.clear(pax);
     await u.type(pax, '0');
     await u.tab();
-    const peso = screen.getByLabelText('Peso Unitário');
+    const peso = screen.getByLabelText('Peso unitário');
     await u.clear(peso);
     await u.type(peso, '-5');
     await u.tab();
-    expect(screen.getAllByText('Use um Valor Maior que Zero.')).toHaveLength(2);
+    expect(screen.getAllByText('Use um valor maior que zero.')).toHaveLength(2);
     const gravado = (await repos.produtos.listar()).find((p) => p.id === TORTA)!;
     expect([gravado.percentualVenda, gravado.porPax, gravado.pesoUnitario]).toEqual([80, 1, 70]);
   });
 
   it('muda Por pax (decimal) e Peso unitário', async () => {
     const { u, repos } = await abrirProduto();
-    const pax = screen.getByLabelText('Por Pax');
+    const pax = screen.getByLabelText('Por pax');
     await u.clear(pax);
     await u.type(pax, '1.5');
     await u.tab();
-    const peso = screen.getByLabelText('Peso Unitário');
+    const peso = screen.getByLabelText('Peso unitário');
     await u.clear(peso);
     await u.type(peso, '80');
     await u.tab();
@@ -332,13 +332,13 @@ describe('ADM: produtos', () => {
 
   it('cadastrar nova embalagem pelo produto já a escolhe', async () => {
     const { u, repos } = await abrirProduto();
-    await u.click(screen.getByRole('button', { name: '+ Cadastrar Nova Embalagem' }));
+    await u.click(screen.getByRole('button', { name: '+ Cadastrar nova embalagem' }));
     const janela = await screen.findByRole('dialog');
     await u.type(within(janela).getByLabelText('Nome'), 'Caixa kraft');
     await u.type(within(janela).getByLabelText('Custo (R$)'), '12');
     await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    const select = screen.getByLabelText('Valor Embalagem');
+    const select = screen.getByLabelText('Valor embalagem');
     await waitFor(() => expect(within(select).getByRole('option', { name: /Caixa kraft/, selected: true })).toBeInTheDocument());
     await u.click(screen.getByRole('button', { name: 'Salvar' }));
     await waitFor(async () => expect((await repos.produtos.listar()).find((p) => p.id === TORTA)?.embalagemId).toMatch(/^caixa-kraft-/));
@@ -356,20 +356,20 @@ describe('ADM: produtos', () => {
     await repos.embalagens.salvar({ id: 'caixa', nome: 'Caixa', custo: 5, unidade: 'unidade' });
     renderizarApp(`/adm/produtos/${TORTA}`, { repositorios: repos });
     await entrarNoAdm(u);
-    await u.selectOptions(await screen.findByLabelText('Valor Embalagem'), 'caixa');
+    await u.selectOptions(await screen.findByLabelText('Valor embalagem'), 'caixa');
     await u.click(screen.getByRole('button', { name: 'Salvar' }));
     await waitFor(async () => expect((await repos.produtos.listar()).find((p) => p.id === TORTA)?.embalagemId).toBe('caixa'));
-    await waitFor(() => expect(valorDaLinha('Valor Total Unitário')).toBe('R$ 159,40')); // 154,40 + 5
+    await waitFor(() => expect(valorDaLinha('Valor total unitário')).toBe('R$ 159,40')); // 154,40 + 5
   });
 
   it('"Sem embalagem" grava embalagemId vazio e o valor total unitário cai R$ 10,00', async () => {
     const { u, repos } = await abrirProduto();
-    expect(valorDaLinha('Valor Total Unitário')).toBe('R$ 164,40');
-    await u.selectOptions(screen.getByLabelText('Valor Embalagem'), 'Sem Embalagem');
+    expect(valorDaLinha('Valor total unitário')).toBe('R$ 164,40');
+    await u.selectOptions(screen.getByLabelText('Valor embalagem'), 'Sem embalagem');
     await u.click(screen.getByRole('button', { name: 'Salvar' }));
     await waitFor(async () => expect((await repos.produtos.listar()).find((p) => p.id === TORTA)?.embalagemId).toBe(''));
-    await waitFor(() => expect(valorDaLinha('Valor Total Unitário')).toBe('R$ 154,40'));
-    expect(within(screen.getByLabelText('Valor Embalagem')).getByRole('option', { name: 'Sem Embalagem', selected: true })).toBeInTheDocument();
+    await waitFor(() => expect(valorDaLinha('Valor total unitário')).toBe('R$ 154,40'));
+    expect(within(screen.getByLabelText('Valor embalagem')).getByRole('option', { name: 'Sem embalagem', selected: true })).toBeInTheDocument();
   });
 
   it('produto sem embalagem não quebra a loja do cliente', async () => {
@@ -385,12 +385,12 @@ describe('ADM: produtos', () => {
     const u = userEvent.setup();
     renderizarApp('/adm/produtos/nada');
     await entrarNoAdm(u);
-    expect(await screen.findByText('Produto Não Encontrado.')).toBeInTheDocument();
+    expect(await screen.findByText('Produto não encontrado.')).toBeInTheDocument();
   });
 
   it('o select da embalagem ocupa a célula toda e cada opção mostra o preço', async () => {
     await abrirProduto();
-    const select = screen.getByLabelText('Valor Embalagem');
+    const select = screen.getByLabelText('Valor embalagem');
     expect(select.className).not.toMatch(/max-w-/);
     expect(select.className).toMatch(/\bw-full\b/);
     expect(within(select).getByRole('option', { name: /^Embalagem da planilha · R\$\s10,00$/ })).toBeInTheDocument();

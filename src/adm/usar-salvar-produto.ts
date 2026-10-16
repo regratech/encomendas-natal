@@ -3,11 +3,11 @@ import { useEffect, useState } from 'react';
 import { useRepositorios } from '@/dados/contexto';
 import { ErroDeAcesso } from '@/dominio/erros';
 import { comDisponibilidade, type Produto } from '@/dominio/produtos';
-import { emTitulo } from '@/lib/titulo';
+import { emFrase } from '@/lib/titulo';
 
 /** A mensagem de quando o produto não foi gravado: a da regra (limite de foto, preço…) ou a geral. */
 export function mensagemDoErroAoSalvarProduto(erro: unknown): string {
-  return erro instanceof ErroDeAcesso ? emTitulo(erro.message) : 'Não Foi Possível Salvar.';
+  return erro instanceof ErroDeAcesso ? emFrase(erro.message) : 'Não foi possível salvar.';
 }
 
 /**

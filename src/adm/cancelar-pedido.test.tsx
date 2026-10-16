@@ -9,24 +9,24 @@ import { renderizarApp } from '../../testes/renderizar';
 const BASE = 'Base doce assada 25cm';
 
 describe('ADM: cancelar e reabrir o pedido', () => {
-  it('"Cancelar Pedido" pede confirmação (com motivo opcional); cancelado, o detalhe mostra a marca e trava as situações; "Reabrir Pedido" volta ao que era', async () => {
+  it('"Cancelar pedido" pede confirmação (com motivo opcional); cancelado, o detalhe mostra a marca e trava as situações; "Reabrir pedido" volta ao que era', async () => {
     const repos = criarRepositoriosLocais(localStorage);
     const pedido = await pedidoDeLimao(repos, 1);
     const { u } = await abrirNoAdm(`/adm/pedidos/${pedido.id}`, repos);
 
-    await u.click(await screen.findByRole('button', { name: 'Cancelar Pedido' }));
-    let janela = within(await screen.findByRole('dialog', { name: `Cancelar o Pedido ${numeroDoPedido(pedido.numero)}?` }));
+    await u.click(await screen.findByRole('button', { name: 'Cancelar pedido' }));
+    let janela = within(await screen.findByRole('dialog', { name: `Cancelar o pedido ${numeroDoPedido(pedido.numero)}?` }));
     // voltar não cancela
     await u.click(janela.getByRole('button', { name: 'Voltar' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect((await repos.pedidos.obter(pedido.id))!.cancelamento).toBeUndefined();
 
-    await u.click(screen.getByRole('button', { name: 'Cancelar Pedido' }));
+    await u.click(screen.getByRole('button', { name: 'Cancelar pedido' }));
     janela = within(await screen.findByRole('dialog'));
-    await u.type(janela.getByLabelText('Motivo (Opcional)'), 'Cliente Desistiu');
-    await u.click(janela.getByRole('button', { name: 'Cancelar Pedido' }));
+    await u.type(janela.getByLabelText('Motivo (opcional)'), 'Cliente Desistiu');
+    await u.click(janela.getByRole('button', { name: 'Cancelar pedido' }));
 
-    const aviso = await screen.findByText(/Pedido Cancelado em/);
+    const aviso = await screen.findByText(/Pedido cancelado em/);
     expect(aviso.closest('[role="alert"]') ?? aviso).toHaveTextContent('por Administrador. Motivo: Cliente Desistiu.');
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Cancelado');
     expect(await repos.pedidos.obter(pedido.id)).toMatchObject({
@@ -35,28 +35,28 @@ describe('ADM: cancelar e reabrir o pedido', () => {
       situacaoDaEntrega: 'Em preparação',
       cancelamento: { motivo: 'Cliente Desistiu', por: 'Administrador', em: expect.any(String) },
     });
-    expect(screen.getByLabelText('Situação do Pagamento')).toBeDisabled();
-    expect(screen.getByLabelText('Situação da Entrega')).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Atribuir Entrega' })).toBeDisabled();
-    expect(screen.queryByRole('button', { name: 'Cancelar Pedido' })).toBeNull();
+    expect(screen.getByLabelText('Situação do pagamento')).toBeDisabled();
+    expect(screen.getByLabelText('Situação da entrega')).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Atribuir entrega' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Cancelar pedido' })).toBeNull();
 
-    await u.click(screen.getByRole('button', { name: 'Reabrir Pedido' }));
-    await waitFor(() => expect(screen.queryByText(/Pedido Cancelado em/)).toBeNull());
-    expect(screen.getByLabelText('Situação do Pagamento')).toBeEnabled();
-    expect(screen.getByLabelText('Situação da Entrega')).toHaveValue('Em preparação');
+    await u.click(screen.getByRole('button', { name: 'Reabrir pedido' }));
+    await waitFor(() => expect(screen.queryByText(/Pedido cancelado em/)).toBeNull());
+    expect(screen.getByLabelText('Situação do pagamento')).toBeEnabled();
+    expect(screen.getByLabelText('Situação da entrega')).toHaveValue('Em preparação');
     expect((await repos.pedidos.obter(pedido.id))!.cancelamento).toBeUndefined();
-    expect(screen.getByRole('button', { name: 'Cancelar Pedido' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Cancelar pedido' })).toBeInTheDocument();
   });
 
-  it('o pedido já entregue não tem "Cancelar Pedido"', async () => {
+  it('o pedido já entregue não tem "Cancelar pedido"', async () => {
     const repos = criarRepositoriosLocais(localStorage);
     const entregue = await pedidoDeLimao(repos, 1, { situacaoDaEntrega: 'Entregue' });
     await abrirNoAdm(`/adm/pedidos/${entregue.id}`, repos);
-    expect(await screen.findByLabelText('Situação da Entrega')).toHaveValue('Entregue');
-    expect(screen.queryByRole('button', { name: 'Cancelar Pedido' })).toBeNull();
+    expect(await screen.findByLabelText('Situação da entrega')).toHaveValue('Entregue');
+    expect(screen.queryByRole('button', { name: 'Cancelar pedido' })).toBeNull();
   });
 
-  it('Todos os Pedidos: "Mostrar" tem Ativos, Cancelados e Lixeira com a contagem; em Ativos o cancelado não aparece; em Cancelados só ele, com a marca; o lote pula com o motivo', async () => {
+  it('Todos os pedidos: "Mostrar" tem Ativos, Cancelados e Lixeira com a contagem; em Ativos o cancelado não aparece; em Cancelados só ele, com a marca; o lote pula com o motivo', async () => {
     const repos = criarRepositoriosLocais(localStorage);
     const ativo = await pedidoDeLimao(repos, 1);
     const cancelado = await pedidoDeLimao(repos, 1);
@@ -64,7 +64,7 @@ describe('ADM: cancelar e reabrir o pedido', () => {
     const { u } = await abrirNoAdm('/adm/pedidos', repos);
 
     const mostrar = await screen.findByLabelText('Mostrar');
-    const cartao = (n: number) => screen.queryByRole('checkbox', { name: `Selecionar Pedido ${numeroDoPedido(n)}` })?.closest('li') ?? null;
+    const cartao = (n: number) => screen.queryByRole('checkbox', { name: `Selecionar pedido ${numeroDoPedido(n)}` })?.closest('li') ?? null;
     expect(within(mostrar).getAllByRole('option').map((o) => o.textContent)).toEqual(['Ativos (1)', 'Cancelados (1)', 'Lixeira (0)']);
     expect(mostrar).toHaveValue('Ativos');
     expect(cartao(ativo.numero)).not.toBeNull();
@@ -77,13 +77,13 @@ describe('ADM: cancelar e reabrir o pedido', () => {
 
     // nos Cancelados o lote é reabrir ou mover para a lixeira (mudar a situação não vale para cancelado); a barra só
     // aparece com um pedido selecionado
-    expect(screen.queryByRole('button', { name: 'Reabrir os Selecionados' })).toBeNull();
-    await u.click(screen.getByRole('checkbox', { name: `Selecionar Pedido ${numeroDoPedido(cancelado.numero)}` }));
-    expect(screen.queryByRole('button', { name: 'Mudar Entrega' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Reabrir os Selecionados' })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: 'Reabrir os selecionados' })).toBeNull();
+    await u.click(screen.getByRole('checkbox', { name: `Selecionar pedido ${numeroDoPedido(cancelado.numero)}` }));
+    expect(screen.queryByRole('button', { name: 'Mudar entrega' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Reabrir os selecionados' })).toBeEnabled();
     // em lote, pelo repositório, o cancelado fica como está, com o motivo
     const [resultado] = await repos.pedidos.mudarEmLote({ ids: [cancelado.id], campo: 'situacaoDaEntrega', valor: 'Pronto' });
-    expect(resultado).toMatchObject({ alterado: false, motivo: 'O Pedido Está Cancelado.' });
+    expect(resultado).toMatchObject({ alterado: false, motivo: 'O pedido está cancelado.' });
     expect((await repos.pedidos.obter(cancelado.id))!.situacaoDaEntrega).toBe('Em preparação');
   });
 
@@ -105,20 +105,20 @@ describe('ADM: cancelar e reabrir o pedido', () => {
     await repos.tarefas.iniciar(tarefa.id, { seFaltar: 'baixar-o-que-existe' });
     await repos.tarefas.concluir(tarefa.id);
     await abrirNoAdm(`/adm/pedidos/${pedido.id}`, repos);
-    expect(await screen.findByLabelText('Situação da Entrega')).toHaveValue('Pronto');
-    expect(screen.getByText(/pela Cozinha \(Comanda Concluída\)\./)).toHaveTextContent(/^Pronto em /);
+    expect(await screen.findByLabelText('Situação da entrega')).toHaveValue('Pronto');
+    expect(screen.getByText(/pela cozinha \(comanda concluída\)\./)).toHaveTextContent(/^Pronto em /);
   });
 });
 
 describe('tarefas de um pedido cancelado', () => {
-  it('Cozinha: a comanda com etapa em curso fica, com a marca "Pedido Cancelado" e sem "Começar"; reabrir o pedido devolve o botão', async () => {
+  it('Cozinha: a comanda com etapa em curso fica, com a marca "Pedido cancelado" e sem "Começar"; reabrir o pedido devolve o botão', async () => {
     const repos = criarRepositoriosLocais(localStorage);
     const pedido = await pedidoDeLimao(repos, 1);
     await repos.tarefas.planejar({ pedidoId: pedido.id, produtoId: LIMAO.produtoId, etapas: [{ bloco: ETAPA.base, unidades: 1 }], liberar: true });
     await repos.pedidos.cancelar(pedido.id);
     const tela = await abrirNoAdm(`/adm/cozinha?pedido=${pedido.id}`, repos);
     const etapa = () => within(within(screen.getByRole('list', { name: `Etapas: ${LIMAO.nome}` })).getByRole('listitem', { name: BASE }));
-    expect(await screen.findByText(/^Pedido Cancelado\. Nada Novo Começa/)).toBeInTheDocument();
+    expect(await screen.findByText(/^Pedido cancelado. Nada novo começa/)).toBeInTheDocument();
     expect(etapa().queryByRole('button', { name: `Começar: ${BASE}` })).toBeNull();
     expect(etapa().getByRole('button', { name: `Cancelar: ${BASE}` })).toBeInTheDocument();
     tela.unmount();
@@ -126,11 +126,11 @@ describe('tarefas de um pedido cancelado', () => {
     await repos.pedidos.reabrir(pedido.id);
     renderizarApp(`/adm/cozinha?pedido=${pedido.id}`, { repositorios: repos });
     await screen.findByRole('list', { name: `Etapas: ${LIMAO.nome}` });
-    expect(screen.queryByText(/^Pedido Cancelado\. Nada Novo Começa/)).toBeNull();
+    expect(screen.queryByText(/^Pedido cancelado. Nada novo começa/)).toBeNull();
     expect(etapa().getByRole('button', { name: `Começar: ${BASE}` })).toBeInTheDocument();
   });
 
-  it('o pedido cancelado sai da Ordem de Produção; na Cozinha, só fica enquanto tiver etapa em curso', async () => {
+  it('o pedido cancelado sai da Ordem de produção; na Cozinha, só fica enquanto tiver etapa em curso', async () => {
     const repos = criarRepositoriosLocais(localStorage);
     const comTarefa = await pedidoDeLimao(repos, 1);
     const semTarefa = await pedidoDeLimao(repos, 1);
@@ -138,18 +138,18 @@ describe('tarefas de um pedido cancelado', () => {
     await repos.pedidos.cancelar(comTarefa.id);
     await repos.pedidos.cancelar(semTarefa.id);
     const tela = await abrirNoAdm('/adm/producao', repos);
-    expect(await screen.findByText('Nenhum Pedido para Produzir.')).toBeInTheDocument();
+    expect(await screen.findByText('Nenhum pedido para produzir.')).toBeInTheDocument();
     tela.unmount();
 
     renderizarApp('/adm/cozinha', { repositorios: repos });
-    const cartoes = within(await screen.findByRole('list', { name: 'Comandas para Fazer' })).getAllByRole('button');
-    expect(cartoes.map((c) => c.getAttribute('aria-label'))).toEqual([`Abrir a Comanda do Pedido ${numeroDoPedido(comTarefa.numero)}`]);
-    expect(cartoes[0]).toHaveTextContent('Pedido Cancelado');
+    const cartoes = within(await screen.findByRole('list', { name: 'Comandas para fazer' })).getAllByRole('button');
+    expect(cartoes.map((c) => c.getAttribute('aria-label'))).toEqual([`Abrir a comanda do pedido ${numeroDoPedido(comTarefa.numero)}`]);
+    expect(cartoes[0]).toHaveTextContent('Pedido cancelado');
   });
 });
 
 describe('cliente: pedido cancelado', () => {
-  it('"Meus Pedidos", a página do pedido e "Acompanhar" mostram "Pedido Cancelado", sem pagamento nem andamento', async () => {
+  it('"Meus pedidos", a página do pedido e "Acompanhar" mostram "Pedido cancelado", sem pagamento nem andamento', async () => {
     const repos = criarRepositoriosLocais(localStorage);
     const conta = await repos.contas.criar({ nome: 'Ana', sobrenome: 'Souza', email: 'ana@ex.com', senha: 'segredo1' });
     const pedido = await pedidoDeLimao(repos, 1, { contaId: conta.id });
@@ -157,23 +157,23 @@ describe('cliente: pedido cancelado', () => {
     localStorage.setItem('encomendas:sessao-cliente', conta.id);
 
     const lista = renderizarApp('/meus-pedidos', { repositorios: repos });
-    expect(await screen.findByText('Pedido Cancelado')).toBeInTheDocument();
+    expect(await screen.findByText('Pedido cancelado')).toBeInTheDocument();
     expect(screen.getByText(numeroDoPedido(pedido.numero))).toBeInTheDocument();
-    expect(screen.queryByText(/Em Andamento/)).toBeNull();
-    expect(screen.queryByText(/Pagamento Confirmado/)).toBeNull();
+    expect(screen.queryByText(/Em andamento/)).toBeNull();
+    expect(screen.queryByText(/Pagamento confirmado/)).toBeNull();
     lista.unmount();
 
     const pagina = renderizarApp(`/meus-pedidos/${pedido.id}`, { repositorios: repos });
-    expect(await screen.findByText('Pedido Cancelado')).toBeInTheDocument();
-    expect(screen.getByText('Este Pedido Foi Cancelado.')).toBeInTheDocument();
-    expect(screen.queryByText(/Em Andamento/)).toBeNull();
+    expect(await screen.findByText('Pedido cancelado')).toBeInTheDocument();
+    expect(screen.getByText('Este pedido foi cancelado.')).toBeInTheDocument();
+    expect(screen.queryByText(/Em andamento/)).toBeNull();
     // o motivo é do buffet: o cliente não lê
     expect(screen.queryByText(/Interno/)).toBeNull();
     pagina.unmount();
 
     renderizarApp(`/acompanhar/${pedido.id}`, { repositorios: repos });
-    expect(await screen.findByText('Pedido Cancelado')).toBeInTheDocument();
-    expect(screen.getByText('Este Pedido Foi Cancelado.')).toBeInTheDocument();
+    expect(await screen.findByText('Pedido cancelado')).toBeInTheDocument();
+    expect(screen.getByText('Este pedido foi cancelado.')).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Entrega' })).toBeNull();
   });
 });

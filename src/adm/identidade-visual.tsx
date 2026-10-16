@@ -51,26 +51,26 @@ function Previa({ conjunto, logo, logoEscuro }: { conjunto: ConjuntoDeCores; log
       <style>{cssDoConjunto(conjunto, SELETOR_DA_PREVIA)}</style>
       <div className="flex h-14 items-center gap-2 border-b border-border/80 bg-card px-4">
         <LogoNoFundo claro={logo} escuro={logoEscuro} altura={22} />
-        <span className="ml-auto text-[13px] font-medium text-muted-foreground">Meus Pedidos</span>
+        <span className="ml-auto text-[13px] font-medium text-muted-foreground">Meus pedidos</span>
       </div>
       <div className="grid gap-3 p-4">
         <div className="cartao grid gap-2 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="font-titulo font-semibold">Exemplo de Cartão</p>
-            <span className="rounded-full bg-accent px-2.5 py-0.5 text-[12px] font-semibold text-accent-foreground">Selo de Exemplo</span>
+            <p className="font-titulo font-semibold">Exemplo de cartão</p>
+            <span className="rounded-full bg-accent px-2.5 py-0.5 text-[12px] font-semibold text-accent-foreground">Selo de exemplo</span>
           </div>
           <p className="text-sm text-muted-foreground">
-            Assim Ficam os Textos, com um{' '}
+            Assim ficam os textos, com um{' '}
             <a href="#previa" onClick={(e) => e.preventDefault()} className="font-semibold text-primary-forte underline-offset-4 hover:underline">
-              Link de Exemplo
+              Link de exemplo
             </a>
             .
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button type="button">Botão Principal</Button>
+          <Button type="button">Botão principal</Button>
           <Button type="button" variant="outline">
-            Botão Secundário
+            Botão secundário
           </Button>
           <Button type="button" disabled>
             Desativado
@@ -113,7 +113,7 @@ function CampoDoLogo(props: {
       aoEscolher(await lerComoDataUrl(arquivo));
       setErro('');
     } catch {
-      setErro('Não Foi Possível Ler o Arquivo.');
+      setErro('Não foi possível ler o arquivo.');
     }
   }
 
@@ -131,7 +131,7 @@ function CampoDoLogo(props: {
           className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'cursor-pointer peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2')}
         >
           <Upload className="h-4 w-4" aria-hidden />
-          {proprio ? 'Trocar Logo' : 'Enviar Logo'}
+          {proprio ? 'Trocar logo' : 'Enviar logo'}
         </label>
         {proprio && (
           <Button
@@ -143,7 +143,7 @@ function CampoDoLogo(props: {
               setErro('');
             }}
           >
-            Remover Logo
+            Remover logo
           </Button>
         )}
       </div>
@@ -228,23 +228,23 @@ function FormularioDoConjunto(props: {
     try {
       await aoSalvar(dados);
     } catch (falha) {
-      setErros([falha instanceof ErroDeAcesso ? falha.message : 'Não Foi Possível Salvar o Conjunto.']);
+      setErros([falha instanceof ErroDeAcesso ? falha.message : 'Não foi possível salvar o conjunto.']);
       ocupado.current = false;
       setSalvando(false);
     }
   }
 
-  const titulo = inicial ? 'Editar Conjunto de Cores' : 'Novo Conjunto de Cores';
+  const titulo = inicial ? 'Editar conjunto de cores' : 'Novo conjunto de cores';
   return (
     <form onSubmit={enviar} noValidate aria-label={titulo} className="grid min-w-0 gap-3 rounded-lg border border-dashed border-primary px-4 py-3">
       <p className="text-sm font-semibold">{titulo}</p>
       <div className="grid gap-1.5">
-        <Label htmlFor={idNome}>Nome do Conjunto</Label>
+        <Label htmlFor={idNome}>Nome do conjunto</Label>
         <Input id={idNome} value={nome} maxLength={MAXIMO_DO_NOME_DO_CONJUNTO} onChange={(e) => setNome(e.target.value)} />
       </div>
       <div className="flex flex-wrap items-end gap-3">
         <div className="grid gap-1.5">
-          <Label htmlFor={idCor}>Cor Principal</Label>
+          <Label htmlFor={idCor}>Cor principal</Label>
           <input
             id={idCor}
             type="color"
@@ -258,11 +258,11 @@ function FormularioDoConjunto(props: {
           <Input id={idHex} value={hex} maxLength={9} spellCheck={false} autoCapitalize="characters" className="numeros min-w-28" aria-invalid={!valida || undefined} onChange={(e) => setHex(e.target.value)} />
         </div>
       </div>
-      <p className="text-[13px] text-muted-foreground">Você Escolhe a Cor Principal. As Outras Cores do Conjunto Saem Dela e Ficam Sempre Legíveis, no Modo Claro e no Escuro.</p>
+      <p className="text-[13px] text-muted-foreground">Você escolhe a cor principal. As outras cores do conjunto saem dela e ficam sempre legíveis, no modo claro e no escuro.</p>
       {derivadas?.ajustada && (
         <p role="status" className="flex flex-wrap items-center gap-2 rounded-md bg-accent px-3 py-2 text-[13px] text-accent-foreground">
           <span>
-            O Tom Foi Ajustado para Garantir a Leitura: De <span className="numeros font-semibold">{cor.toUpperCase()}</span> para <span className="numeros font-semibold">{derivadas.corUsada.toUpperCase()}</span>.
+            O tom foi ajustado para garantir a leitura: de <span className="numeros font-semibold">{cor.toUpperCase()}</span> para <span className="numeros font-semibold">{derivadas.corUsada.toUpperCase()}</span>.
           </span>
           <span aria-hidden className="flex overflow-hidden rounded-sm border border-border/80">
             <span className="h-4 w-5" style={{ background: cor }} />
@@ -273,7 +273,7 @@ function FormularioDoConjunto(props: {
       {erros.length > 0 && <Alerta className="mb-0">{erros.join(' ')}</Alerta>}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={salvando}>
-          Salvar Conjunto
+          Salvar conjunto
         </Button>
         <Button type="button" variant="outline" disabled={salvando} onClick={aoCancelar}>
           Cancelar
@@ -341,7 +341,7 @@ export function SecaoIdentidadeVisual() {
 
 
   const secao = (conteudo: ReactNode) => (
-    <SecaoDeConfiguracao titulo="Identidade Visual" icone={Palette}>
+    <SecaoDeConfiguracao titulo="Identidade visual" icone={Palette}>
       {() => conteudo}
     </SecaoDeConfiguracao>
   );
@@ -354,7 +354,7 @@ export function SecaoIdentidadeVisual() {
   if (!guardado || conjunto === undefined)
     return secao(
       <CorpoDaSecao>
-        <Alerta className="mb-0">Não Foi Possível Carregar a Identidade Visual.</Alerta>
+        <Alerta className="mb-0">Não foi possível carregar a identidade visual.</Alerta>
       </CorpoDaSecao>,
     );
 
@@ -373,12 +373,12 @@ export function SecaoIdentidadeVisual() {
       <CorpoDaSecao className="gap-5">
 
       <div className="grid gap-3">
-        <p className="sobretitulo">Logo do Buffet</p>
+        <p className="sobretitulo">Logo do buffet</p>
         <div className="grid gap-5 sm:grid-cols-2">
           <CampoDoLogo
             fundo="claro"
-            titulo="Logo para Fundo Claro"
-            dica={logoDaPrevia ? `Aparece no Modo Claro. ${PADRAO_DO_ARQUIVO}` : `Aparece no Modo Claro. Sem Logo Próprio, Aparece o Logo do Sistema. ${PADRAO_DO_ARQUIVO}`}
+            titulo="Logo para fundo claro"
+            dica={logoDaPrevia ? `Aparece no modo claro. ${PADRAO_DO_ARQUIVO}` : `Aparece no modo claro. Sem logo próprio, aparece o logo do sistema. ${PADRAO_DO_ARQUIVO}`}
             claro={logoDaPrevia}
             escuro={logoEscuroDaPrevia}
             aoEscolher={(arquivo) => {
@@ -393,11 +393,11 @@ export function SecaoIdentidadeVisual() {
           />
           <CampoDoLogo
             fundo="escuro"
-            titulo="Logo para Fundo Escuro"
+            titulo="Logo para fundo escuro"
             dica={
               logoEscuroDaPrevia
-                ? `Aparece no Modo Escuro. ${PADRAO_DO_ARQUIVO}`
-                : `Opcional. Aparece no Modo Escuro. ${logoDaPrevia ? 'Sem Ele, o Modo Escuro Usa o Logo para Fundo Claro sobre uma Etiqueta Clara.' : 'Sem Ele, Aparece o Logo do Sistema.'} ${PADRAO_DO_ARQUIVO}`
+                ? `Aparece no modo escuro. ${PADRAO_DO_ARQUIVO}`
+                : `Opcional. Aparece no modo escuro. ${logoDaPrevia ? 'Sem ele, o modo escuro usa o logo para fundo claro sobre uma etiqueta clara.' : 'Sem ele, aparece o logo do sistema.'} ${PADRAO_DO_ARQUIVO}`
             }
             claro={logoDaPrevia}
             escuro={logoEscuroDaPrevia}
@@ -415,7 +415,7 @@ export function SecaoIdentidadeVisual() {
 
       <div className="grid gap-3">
         <fieldset className="grid gap-2">
-          <legend className="sobretitulo mb-2">Conjunto de Cores</legend>
+          <legend className="sobretitulo mb-2">Conjunto de cores</legend>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {[...CONJUNTOS_LEGIVEIS.map((c) => ({ c, proprio: false })), ...dosProprios.map((c) => ({ c, proprio: true }))].map(({ c, proprio }) => (
               <div key={c.id} className="flex min-w-0 flex-col gap-1">
@@ -442,7 +442,7 @@ export function SecaoIdentidadeVisual() {
                       type="button"
                       variant="ghost"
                       size="icon"
-                      aria-label={`Editar o Conjunto ${c.nome}`}
+                      aria-label={`Editar o conjunto ${c.nome}`}
                       title="Editar"
                       onClick={() => {
                         setExcluindo(null);
@@ -455,7 +455,7 @@ export function SecaoIdentidadeVisual() {
                       type="button"
                       variant="ghost"
                       size="icon"
-                      aria-label={`Excluir o Conjunto ${c.nome}`}
+                      aria-label={`Excluir o conjunto ${c.nome}`}
                       title="Excluir"
                       onClick={() => {
                         remover.reset();
@@ -473,12 +473,12 @@ export function SecaoIdentidadeVisual() {
         </fieldset>
 
         {aExcluir && (
-          <div role="group" aria-label={`Excluir o Conjunto ${aExcluir.nome}?`} className="grid gap-2 rounded-md bg-muted px-3 py-2.5 text-sm">
+          <div role="group" aria-label={`Excluir o conjunto ${aExcluir.nome}?`} className="grid gap-2 rounded-md bg-muted px-3 py-2.5 text-sm">
             <p>
-              {/* padrão-dos-textos: manter (a segunda frase é nova, depois da pergunta) */}
-              Excluir o Conjunto {aExcluir.nome}?{aExcluir.id === guardado.conjunto ? ' As Telas Usam Este Conjunto e Voltam para o Ocre.' : ''}
+              {/* padrão-dos-textos: manter (Ocre é o nome do conjunto de cores) */}
+              Excluir o conjunto {aExcluir.nome}?{aExcluir.id === guardado.conjunto ? ' As telas usam este conjunto e voltam para o Ocre.' : ''}
             </p>
-            {remover.isError && <Alerta className="mb-0">Não Foi Possível Excluir.</Alerta>}
+            {remover.isError && <Alerta className="mb-0">Não foi possível excluir.</Alerta>}
             <div className="flex flex-wrap gap-2">
               <Button type="button" variant="outline" size="sm" disabled={remover.isPending} onClick={() => remover.mutate(aExcluir.id)}>
                 Excluir
@@ -512,7 +512,7 @@ export function SecaoIdentidadeVisual() {
               }}
             >
               <Plus aria-hidden />
-              Novo Conjunto de Cores
+              Novo conjunto de cores
             </Button>
           </div>
         )}
@@ -522,13 +522,13 @@ export function SecaoIdentidadeVisual() {
         <p className="sobretitulo">Prévia</p>
         <Previa conjunto={naPrevia} logo={logoDaPrevia} logoEscuro={logoEscuroDaPrevia} />
         <p className="text-[13px] text-muted-foreground" role="status">
-          {rascunho ? 'A Prévia Mostra o Conjunto que Você Está Montando.' : mudou ? 'A Prévia Mostra a Escolha. As Telas Só Mudam ao Salvar.' : 'As Telas Já Usam Este Conjunto e Este Logo.'}
+          {rascunho ? 'A prévia mostra o conjunto que você está montando.' : mudou ? 'A prévia mostra a escolha. As telas só mudam ao salvar.' : 'As telas já usam este conjunto e este logo.'}
         </p>
       </div>
 
-      {salvar.isError && <Alerta className="mb-0">{salvar.error instanceof ErroDeAcesso ? salvar.error.message : 'Não Foi Possível Salvar.'}</Alerta>}
+      {salvar.isError && <Alerta className="mb-0">{salvar.error instanceof ErroDeAcesso ? salvar.error.message : 'Não foi possível salvar.'}</Alerta>}
       </CorpoDaSecao>
-      <RodapeDaSecao rotulo="Salvar Identidade Visual" salvo={salvo && !mudou} desabilitado={salvar.isPending || !mudou} aoClicar={() => salvar.mutate()} />
+      <RodapeDaSecao rotulo="Salvar identidade visual" salvo={salvo && !mudou} desabilitado={salvar.isPending || !mudou} aoClicar={() => salvar.mutate()} />
     </>,
   );
 }

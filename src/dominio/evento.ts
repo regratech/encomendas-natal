@@ -63,7 +63,7 @@ export function consumoSugerido(p: Produto, receitas: readonly Receita[]): Consu
 /** "70 g por Pessoa" ou "1 Unidade Serve 8 Pessoas". */
 export function textoDoConsumo(c: ConsumoPorPessoa): string {
   const n = (x: number) => String(Math.round(x * 1000) / 1000).replace('.', ',');
-  return c.tipo === 'pessoas-por-unidade' ? `1 unidade serve ${n(c.pessoas)} ${c.pessoas === 1 ? 'Pessoa' : 'Pessoas'}` : `${n(c.quantidade)} ${c.unidade} por pessoa`;
+  return c.tipo === 'pessoas-por-unidade' ? `1 unidade serve ${n(c.pessoas)} ${c.pessoas === 1 ? 'pessoa' : 'pessoas'}` : `${n(c.quantidade)} ${c.unidade} por pessoa`;
 }
 
 /**

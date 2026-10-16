@@ -25,9 +25,9 @@ function FormularioVeiculo({ inicial, aoSalvar, aoCancelar, salvando }: { inicia
     e.preventDefault();
     const digitos = whatsapp.replace(/\D/g, '').length;
     const novos = {
-      nome: nome.trim() ? undefined : 'Informe o Nome ou Modelo.',
-      tipo: tipo ? undefined : 'Escolha Moto ou Carro.',
-      whatsapp: digitos === 0 || digitos >= 10 ? undefined : 'WhatsApp Incompleto.',
+      nome: nome.trim() ? undefined : 'Informe o nome ou modelo.',
+      tipo: tipo ? undefined : 'Escolha moto ou carro.',
+      whatsapp: digitos === 0 || digitos >= 10 ? undefined : 'WhatsApp incompleto.',
     };
     setErros(novos);
     if (novos.nome || novos.tipo || novos.whatsapp) return;
@@ -43,11 +43,11 @@ function FormularioVeiculo({ inicial, aoSalvar, aoCancelar, salvando }: { inicia
 
   return (
     <form onSubmit={enviar} noValidate className="grid gap-4">
-      <Campo rotulo="Nome ou Modelo" value={nome} erro={erros.nome} placeholder="Ex.: Fiorino Branca" onChange={(e) => setNome(e.target.value)} />
+      <Campo rotulo="Nome ou modelo" value={nome} erro={erros.nome} placeholder="Ex.: Fiorino branca" onChange={(e) => setNome(e.target.value)} />
       <div className="space-y-1.5">
         <Label htmlFor="tipo-do-veiculo">Tipo</Label>
         <Seletor id="tipo-do-veiculo" value={tipo} aria-invalid={erros.tipo ? true : undefined} onChange={(e) => setTipo(e.target.value as TipoDeVeiculo | '')}>
-          <option value="">Escolha Moto ou Carro</option>
+          <option value="">Escolha moto ou carro</option>
           {TIPOS_DE_VEICULO.map((t) => (
             <option key={t} value={t}>
               {NOME_DO_TIPO_DE_VEICULO[t]}
@@ -59,7 +59,7 @@ function FormularioVeiculo({ inicial, aoSalvar, aoCancelar, salvando }: { inicia
       <Campo rotulo="Placa" value={placa} className="numeros uppercase" placeholder="ABC1D23" onChange={(e) => setPlaca(normalizarPlaca(e.target.value))} />
       <Campo rotulo="Motorista" value={motorista} onChange={(e) => setMotorista(e.target.value)} />
       <Campo
-        rotulo="WhatsApp do Motorista"
+        rotulo="WhatsApp do motorista"
         value={whatsapp}
         erro={erros.whatsapp}
         inputMode="tel"
@@ -108,9 +108,9 @@ function Veiculos() {
   return (
     <>
       <Button className="w-fit" onClick={() => (salvar.reset(), setAberto('novo'))}>
-        Novo Veículo
+        Novo veículo
       </Button>
-      {(salvar.isError || remover.isError) && <Alerta>Não Foi Possível Salvar.</Alerta>}
+      {(salvar.isError || remover.isError) && <Alerta>Não foi possível salvar.</Alerta>}
       {lista.isLoading ? (
         <Carregando />
       ) : lista.data?.length ? (
@@ -127,7 +127,7 @@ function Veiculos() {
                     <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">{NOME_DO_TIPO_DE_VEICULO[v.tipo]}</span>
                   ) : (
                     // os de antes do tipo: avisam até alguém escolher Moto ou Carro (não servem para atribuir antes disso)
-                    <span className="ml-2 rounded-full border border-warning/40 bg-accent px-2 py-0.5 text-[11px] font-semibold text-warning">Tipo Pendente</span>
+                    <span className="ml-2 rounded-full border border-warning/40 bg-accent px-2 py-0.5 text-[11px] font-semibold text-warning">Tipo pendente</span>
                   )}
                 </p>
                 {v.placa && <p className="numeros mt-0.5 w-fit rounded-sm border border-border/80 px-1.5 text-[12px] font-semibold tracking-wider">{v.placa}</p>}
@@ -158,14 +158,14 @@ function Veiculos() {
       ) : (
         <div className="cartao grid place-items-center gap-2 px-6 py-10 text-center text-sm text-muted-foreground">
           <Car className="h-6 w-6 text-primary-forte" aria-hidden />
-          Nenhum Veículo Ainda.
+          Nenhum veículo ainda.
         </div>
       )}
 
       <Dialog open={aberto !== null} onOpenChange={(o) => !o && setAberto(null)}>
         <DialogContent aria-describedby={undefined} className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
           <DialogHeader className="pr-6">
-            <DialogTitle>{aberto === 'novo' ? 'Novo Veículo' : 'Editar Veículo'}</DialogTitle>
+            <DialogTitle>{aberto === 'novo' ? 'Novo veículo' : 'Editar veículo'}</DialogTitle>
           </DialogHeader>
           {aberto && (
             <FormularioVeiculo
@@ -182,7 +182,7 @@ function Veiculos() {
         <DialogContent>
           <DialogHeader className="pr-6">
             <DialogTitle>Remover {aRemover?.nome}?</DialogTitle>
-            <DialogDescription>Os Pedidos que Já Usaram Este Veículo Continuam como Estão.</DialogDescription>
+            <DialogDescription>Os pedidos que já usaram este veículo continuam como estão.</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setARemover(null)}>

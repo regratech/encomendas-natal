@@ -6,7 +6,7 @@ import { useRepositorios } from '@/dados/contexto';
 import { formatarReais } from '@/dominio/dinheiro';
 import { mesDe, relatorio } from '@/dominio/relatorio';
 import { relogio } from '@/lib/relogio';
-import { emTitulo } from '@/lib/titulo';
+import { emFrase } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
 
 function Numero({ rotulo, destaque, children }: { rotulo: string; destaque?: boolean; children: ReactNode }) {
@@ -25,7 +25,7 @@ export function Relatorio() {
   const [periodo, setPeriodo] = useState(() => mesDe(relogio.agora()));
 
   if (lista.isLoading) return <Carregando />;
-  if (lista.isError) return <Alerta className="mt-8">Não Foi Possível Carregar os Pedidos.</Alerta>;
+  if (lista.isError) return <Alerta className="mt-8">Não foi possível carregar os pedidos.</Alerta>;
 
   const invertido = periodo.de && periodo.ate && periodo.de > periodo.ate;
   const r = relatorio(lista.data ?? [], periodo.de, periodo.ate);
@@ -49,25 +49,25 @@ export function Relatorio() {
       </div>
 
       {invertido ? (
-        <Alerta>A Data Inicial Vem Antes da Final.</Alerta>
+        <Alerta>A data inicial vem antes da final.</Alerta>
       ) : (
         <div className="grid gap-5">
-          <section aria-label="Números do Período" className="cartao grid grid-cols-2 gap-x-6 gap-y-5 p-5 sm:grid-cols-4">
+          <section aria-label="Números do período" className="cartao grid grid-cols-2 gap-x-6 gap-y-5 p-5 sm:grid-cols-4">
             <Numero rotulo="Pedidos">{r.pedidos}</Numero>
-            <Numero rotulo="Total Vendido" destaque>
+            <Numero rotulo="Total vendido" destaque>
               {formatarReais(r.totalVendido)}
             </Numero>
-            <Numero rotulo="Pagamento Confirmado">{formatarReais(r.totalConfirmado)}</Numero>
-            <Numero rotulo="Ticket Médio">{formatarReais(r.ticketMedio)}</Numero>
+            <Numero rotulo="Pagamento confirmado">{formatarReais(r.totalConfirmado)}</Numero>
+            <Numero rotulo="Ticket médio">{formatarReais(r.ticketMedio)}</Numero>
           </section>
 
           {!r.pedidos ? (
-            <p className="cartao p-5 text-muted-foreground">Nenhum Pedido no Período.</p>
+            <p className="cartao p-5 text-muted-foreground">Nenhum pedido no período.</p>
           ) : (
             <>
               <section className="cartao p-5">
-                <h2 className="mb-3 font-titulo text-lg font-semibold">Por Produto</h2>
-                <table aria-label="Por Produto" className={TABELA.tabela}>
+                <h2 className="mb-3 font-titulo text-lg font-semibold">Por produto</h2>
+                <table aria-label="Por produto" className={TABELA.tabela}>
                   <thead>
                     <tr>
                       <th className={TABELA.cabeca}>Produto</th>
@@ -79,7 +79,7 @@ export function Relatorio() {
                     {r.porProduto.map((v) => (
                       <tr key={v.produtoId}>
                         <td className={`${TABELA.celula} pr-3 font-semibold`}>{v.nome}</td>
-                        <td className={`${TABELA.celula} ${TABELA.numero} pr-3`}>{emTitulo(rotuloDasQuantidades(v))}</td>
+                        <td className={`${TABELA.celula} ${TABELA.numero} pr-3`}>{emFrase(rotuloDasQuantidades(v))}</td>
                         <td className={`${TABELA.celula} ${TABELA.numero}`}>{formatarReais(v.valor)}</td>
                       </tr>
                     ))}
@@ -88,8 +88,8 @@ export function Relatorio() {
               </section>
 
               <section className="cartao p-5">
-                <h2 className="mb-3 font-titulo text-lg font-semibold">Por Situação do Pagamento</h2>
-                <table aria-label="Por Situação do Pagamento" className={TABELA.tabela}>
+                <h2 className="mb-3 font-titulo text-lg font-semibold">Por situação do pagamento</h2>
+                <table aria-label="Por situação do pagamento" className={TABELA.tabela}>
                   <thead>
                     <tr>
                       <th className={TABELA.cabeca}>Situação</th>
@@ -100,7 +100,7 @@ export function Relatorio() {
                   <tbody>
                     {r.porSituacao.map((s) => (
                       <tr key={s.situacao} className={cn(!s.pedidos && 'text-muted-foreground')}>
-                        <td className={`${TABELA.celula} pr-3`}>{emTitulo(s.situacao)}</td>
+                        <td className={`${TABELA.celula} pr-3`}>{emFrase(s.situacao)}</td>
                         <td className={`${TABELA.celula} ${TABELA.numero} pr-3`}>{s.pedidos}</td>
                         <td className={`${TABELA.celula} ${TABELA.numero}`}>{formatarReais(s.valor)}</td>
                       </tr>
@@ -110,8 +110,8 @@ export function Relatorio() {
               </section>
 
               <section className="cartao p-5">
-                <h2 className="mb-3 font-titulo text-lg font-semibold">Por Forma de Pagamento</h2>
-                <table aria-label="Por Forma de Pagamento" className={TABELA.tabela}>
+                <h2 className="mb-3 font-titulo text-lg font-semibold">Por forma de pagamento</h2>
+                <table aria-label="Por forma de pagamento" className={TABELA.tabela}>
                   <thead>
                     <tr>
                       <th className={TABELA.cabeca}>Forma</th>
@@ -122,7 +122,7 @@ export function Relatorio() {
                   <tbody>
                     {r.porForma.map((f) => (
                       <tr key={f.forma} className={cn(!f.pedidos && 'text-muted-foreground')}>
-                        <td className={`${TABELA.celula} pr-3`}>{emTitulo(f.nome)}</td>
+                        <td className={`${TABELA.celula} pr-3`}>{emFrase(f.nome)}</td>
                         <td className={`${TABELA.celula} ${TABELA.numero} pr-3`}>{f.pedidos}</td>
                         <td className={`${TABELA.celula} ${TABELA.numero}`}>{formatarReais(f.valor)}</td>
                       </tr>

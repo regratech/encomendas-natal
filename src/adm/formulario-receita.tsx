@@ -17,7 +17,7 @@ import { ErroDeAcesso } from '@/dominio/erros';
 import { calcularFicha, ehReceitaNova, medidaDoPesoDaUnidade, pedePesoDaUnidade, validarReceita, type Cadastro } from '@/dominio/fichas';
 import { mesmaGrandeza, UNIDADES, type Unidade } from '@/dominio/insumos';
 import type { ComponenteDaReceita, Receita } from '@/dominio/produtos';
-import { emTitulo } from '@/lib/titulo';
+import { emFrase } from '@/lib/titulo';
 import { reaisPorUnidade } from './ficha-da-receita-nova';
 
 /** Um componente enquanto a dona digita: a quantidade ainda é texto. */
@@ -42,10 +42,10 @@ export function FormularioDaReceita() {
   const { id } = useParams();
   const { cadastro, carregando, erro } = useCadastro();
   if (carregando) return <Carregando />;
-  if (erro || !cadastro) return <Alerta className="mt-8">Não Foi Possível Carregar a Receita.</Alerta>;
+  if (erro || !cadastro) return <Alerta className="mt-8">Não foi possível carregar a receita.</Alerta>;
   if (id === undefined) return <Formulario cadastro={cadastro} />;
   const receita = cadastro.receitas.find((r) => r.id === id);
-  if (!receita) return <Alerta className="mt-8">Receita Não Encontrada.</Alerta>;
+  if (!receita) return <Alerta className="mt-8">Receita não encontrada.</Alerta>;
   // as receitas da planilha são editadas na própria página delas
   if (!ehReceitaNova(receita)) return <Navigate to={`/adm/receitas/${receita.id}`} replace />;
   return <Formulario cadastro={cadastro} receita={receita} />;
@@ -116,12 +116,12 @@ function Formulario({ cadastro, receita }: { cadastro: Cadastro; receita?: Recei
       void invalidarEstoque(consultas);
       navegar(`/adm/receitas/${idSalvo}`, { replace: true, state: { salva: true } });
     },
-    onError: (e) => setErros([e instanceof ErroDeAcesso ? emTitulo(e.message, nomes) : 'Não Foi Possível Salvar.']),
+    onError: (e) => setErros([e instanceof ErroDeAcesso ? emFrase(e.message, nomes) : 'Não foi possível salvar.']),
   });
 
   function enviar(e: FormEvent) {
     e.preventDefault();
-    const encontrados = validarReceita(rascunho, cadastro).map((m) => emTitulo(m, nomes));
+    const encontrados = validarReceita(rascunho, cadastro).map((m) => emFrase(m, nomes));
     setErros(encontrados);
     if (!encontrados.length) salvar.mutate();
   }
@@ -131,7 +131,7 @@ function Formulario({ cadastro, receita }: { cadastro: Cadastro; receita?: Recei
   return (
     <form onSubmit={enviar} noValidate className="mx-auto mt-8 grid max-w-3xl gap-6">
       <Voltar destino={receita ? `/adm/receitas/${receita.id}` : '/adm/receitas'} />
-      <h1 className="-mt-2 text-[26px] font-semibold leading-tight sm:text-[30px]">{receita ? 'Editar Receita' : 'Nova Receita'}</h1>
+      <h1 className="-mt-2 text-[26px] font-semibold leading-tight sm:text-[30px]">{receita ? 'Editar receita' : 'Nova receita'}</h1>
 
       <section className="cartao grid gap-4 p-5 sm:p-7">
         <div className="grid gap-1.5">
@@ -139,7 +139,7 @@ function Formulario({ cadastro, receita }: { cadastro: Cadastro; receita?: Recei
           <Input id="receita-nome" value={titulo} onChange={(e) => setTitulo(e.target.value)} autoComplete="off" />
         </div>
         <div className="grid gap-1.5">
-          <Label htmlFor="receita-descricao">Descrição (Opcional)</Label>
+          <Label htmlFor="receita-descricao">Descrição (opcional)</Label>
           <textarea
             id="receita-descricao"
             className="campo-caixa h-auto min-h-[5rem] resize-y py-2.5 leading-relaxed"
@@ -156,8 +156,8 @@ function Formulario({ cadastro, receita }: { cadastro: Cadastro; receita?: Recei
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-fraca" aria-hidden />
             <Input
               type="search"
-              aria-label="Buscar Insumo ou Preparo Pronto"
-              placeholder="Buscar Insumo ou Preparo Pronto"
+              aria-label="Buscar insumo ou preparo pronto"
+              placeholder="Buscar insumo ou preparo pronto"
               className="pl-10"
               value={busca}
               onChange={(e) => setBusca(e.target.value)}
@@ -167,9 +167,9 @@ function Formulario({ cadastro, receita }: { cadastro: Cadastro; receita?: Recei
           </div>
           {termo &&
             (achados.length === 0 ? (
-              <p className="px-1 text-sm text-muted-foreground">Nenhum Item Encontrado.</p>
+              <p className="px-1 text-sm text-muted-foreground">Nenhum item encontrado.</p>
             ) : (
-              <ul aria-label="Resultado da Busca" className="overflow-hidden rounded-md border border-border">
+              <ul aria-label="Resultado da busca" className="overflow-hidden rounded-md border border-border">
                 {achados.slice(0, MAXIMO_DA_BUSCA).map((i) => (
                   <li key={`${i.tipo}-${i.id}`} className="border-t border-border/60 first:border-t-0">
                     <button
@@ -184,7 +184,7 @@ function Formulario({ cadastro, receita }: { cadastro: Cadastro; receita?: Recei
                       <Plus className="h-4 w-4 shrink-0 text-primary-forte" aria-hidden />
                       <span className="min-w-0 flex-1 leading-snug">{i.nome}</span>
                       <span className="shrink-0 text-[12px] text-muted-foreground">
-                        {i.tipo === 'insumo' ? 'Insumo' : 'Preparo Pronto'} · {i.unidade}
+                        {i.tipo === 'insumo' ? 'Insumo' : 'Preparo pronto'} · {i.unidade}
                       </span>
                     </button>
                   </li>
@@ -194,9 +194,9 @@ function Formulario({ cadastro, receita }: { cadastro: Cadastro; receita?: Recei
         </div>
 
         {linhas.length === 0 ? (
-          <p className="rounded-md border border-dashed border-border px-4 py-3 text-[14px] text-muted-foreground">Nenhum Ingrediente Escolhido.</p>
+          <p className="rounded-md border border-dashed border-border px-4 py-3 text-[14px] text-muted-foreground">Nenhum ingrediente escolhido.</p>
         ) : (
-          <ul aria-label="Ingredientes da Receita" className="grid">
+          <ul aria-label="Ingredientes da receita" className="grid">
             {linhas.map((l, n) => {
               const item = itemDe(l);
               const nome = item?.nome ?? l.id;
@@ -208,13 +208,13 @@ function Formulario({ cadastro, receita }: { cadastro: Cadastro; receita?: Recei
               const insumo = insumoDa(l);
               const comPeso = pedePeso(l) && insumo;
               const medida = insumo ? medidaDoPesoDaUnidade(insumo) : 'g';
-              const rotuloDoPeso = medida === 'ml' ? 'Volume de 1 Unidade (ml)' : 'Peso de 1 Unidade (g)';
+              const rotuloDoPeso = medida === 'ml' ? 'Volume de 1 unidade (ml)' : 'Peso de 1 unidade (g)';
               return (
                 <li key={l.chave} aria-label={nome} className="grid gap-2.5 border-b border-border/60 py-4 first:pt-0 last:border-b-0 last:pb-0">
                   <div className="flex items-start justify-between gap-3">
                     <p className="min-w-0 font-medium leading-snug">
                       {nome}
-                      {l.tipo === 'preparo' && <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">Preparo Pronto</span>}
+                      {l.tipo === 'preparo' && <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">Preparo pronto</span>}
                     </p>
                     <Button variant="ghost" size="icon" className="-my-1 shrink-0" aria-label={`Remover ${nome}`} title="Remover" onClick={() => setLinhas((ls) => ls.filter((x) => x.chave !== l.chave))}>
                       <Trash2 aria-hidden />
@@ -259,7 +259,7 @@ function Formulario({ cadastro, receita }: { cadastro: Cadastro; receita?: Recei
                     )}
                     <dl className="ml-auto flex gap-5 text-right">
                       <div>
-                        <dt className="sobretitulo">Custo por Unidade</dt>
+                        <dt className="sobretitulo">Custo por unidade</dt>
                         <dd className="numeros mt-0.5 text-muted-foreground">{calculado.custoUnitario === null ? '' : reaisPorUnidade(calculado.custoUnitario, l.unidade)}</dd>
                       </div>
                       <div>
@@ -270,10 +270,10 @@ function Formulario({ cadastro, receita }: { cadastro: Cadastro; receita?: Recei
                   </div>
                   {/* antes de digitar o peso, é só a dica do que falta (sem o vermelho de erro) */}
                   {calculado.erro && comPeso && !l.peso.trim() ? (
-                    <p className="text-[13px] text-muted-foreground">Informe o {medida === 'ml' ? 'Volume' : 'Peso'} de 1 Unidade para Ver o Custo.</p>
+                    <p className="text-[13px] text-muted-foreground">Informe o {medida === 'ml' ? 'volume' : 'peso'} de 1 unidade para ver o custo.</p>
                   ) : calculado.erro && (
                     <p role="alert" className="text-[13px] text-destructive">
-                      {emTitulo(calculado.erro, nomes)}
+                      {emFrase(calculado.erro, nomes)}
                     </p>
                   )}
                 </li>
@@ -283,12 +283,12 @@ function Formulario({ cadastro, receita }: { cadastro: Cadastro; receita?: Recei
         )}
       </section>
 
-      <section aria-label="Rendimento e Custo" className="cartao grid gap-5 p-5 sm:p-7">
+      <section aria-label="Rendimento e custo" className="cartao grid gap-5 p-5 sm:p-7">
         <fieldset className="grid gap-1.5">
-          <legend className="mb-1.5 text-[13px] font-medium text-muted-foreground">Rendimento Total</legend>
+          <legend className="mb-1.5 text-[13px] font-medium text-muted-foreground">Rendimento total</legend>
           <div className="flex gap-3">
-            <Input aria-label="Quantidade do Rendimento" inputMode="decimal" autoComplete="off" className="numeros w-28" value={rende} onChange={(e) => setRende(e.target.value)} />
-            <Seletor aria-label="Unidade do Rendimento" classeDoContorno="w-28" value={unidadeDoRendimento} onChange={(e) => setUnidadeDoRendimento(e.target.value as Unidade | '')}>
+            <Input aria-label="Quantidade do rendimento" inputMode="decimal" autoComplete="off" className="numeros w-28" value={rende} onChange={(e) => setRende(e.target.value)} />
+            <Seletor aria-label="Unidade do rendimento" classeDoContorno="w-28" value={unidadeDoRendimento} onChange={(e) => setUnidadeDoRendimento(e.target.value as Unidade | '')}>
               <option value="">Unidade</option>
               {UNIDADES.map((u) => (
                 <option key={u} value={u}>
@@ -300,13 +300,13 @@ function Formulario({ cadastro, receita }: { cadastro: Cadastro; receita?: Recei
         </fieldset>
         <dl className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 rounded-md bg-accent/60 px-4 py-3">
           <div>
-            <dt className="sobretitulo">Custo por Unidade</dt>
+            <dt className="sobretitulo">Custo por unidade</dt>
             <dd className="numeros mt-0.5 text-muted-foreground">
               {ficha.custoPorRendimento === null || !unidadeDoRendimento ? '' : reaisPorUnidade(ficha.custoPorRendimento, unidadeDoRendimento)}
             </dd>
           </div>
           <div className="text-right">
-            <dt className="sobretitulo">Custo Total</dt>
+            <dt className="sobretitulo">Custo total</dt>
             <dd className="numeros font-titulo text-xl font-semibold text-primary-forte">{ficha.total === null ? '' : formatarReais(ficha.total)}</dd>
           </div>
         </dl>
@@ -323,7 +323,7 @@ function Formulario({ cadastro, receita }: { cadastro: Cadastro; receita?: Recei
       )}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={salvar.isPending}>
-          Salvar Receita
+          Salvar receita
         </Button>
         <Button asChild variant="ghost">
           <Link to={receita ? `/adm/receitas/${receita.id}` : '/adm/receitas'}>Cancelar</Link>

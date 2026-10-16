@@ -185,15 +185,15 @@ function AvisoDeSairSemSalvar({ aberto, aoContinuar, aoSair }: { aberto: boolean
     <Dialog open={aberto} onOpenChange={(o) => !o && aoContinuar()}>
       <DialogContent role="alertdialog" className="max-w-sm [&>button:last-child]:hidden">
         <DialogHeader className="text-left">
-          <DialogTitle className="text-xl">Deseja Sair sem Salvar?</DialogTitle>
-          <DialogDescription>As Mudanças que Não Foram Salvas Serão Perdidas.</DialogDescription>
+          <DialogTitle className="text-xl">Deseja sair sem salvar?</DialogTitle>
+          <DialogDescription>As mudanças que não foram salvas serão perdidas.</DialogDescription>
         </DialogHeader>
         <DialogFooter className="gap-2">
           <Button variant="outline" onClick={aoSair}>
-            Sair sem Salvar
+            Sair sem salvar
           </Button>
           <Button onClick={aoContinuar} autoFocus>
-            Continuar Editando
+            Continuar editando
           </Button>
         </DialogFooter>
       </DialogContent>

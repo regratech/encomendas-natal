@@ -45,7 +45,7 @@ export function JanelaDoProdutoNovo({ embalagens, aoFechar }: { embalagens: Emba
         <form onSubmit={enviar} noValidate className="flex min-h-0 flex-1 flex-col">
           <div className={ESTILO.conteudo}>
             <DialogHeader className="pr-10 text-left">
-              <DialogTitle className="text-2xl leading-tight">Novo Produto</DialogTitle>
+              <DialogTitle className="text-2xl leading-tight">Novo produto</DialogTitle>
             </DialogHeader>
             <div className={ESTILO.bloco}>
               <CamposDoCadastro
@@ -58,7 +58,7 @@ export function JanelaDoProdutoNovo({ embalagens, aoFechar }: { embalagens: Emba
                 aoLer={(l) => setLendo((n) => Math.max(0, n + (l ? 1 : -1)))}
               />
             </div>
-            {tentou && !valido && <Alerta className="mb-0">Confira os Campos Marcados.</Alerta>}
+            {tentou && !valido && <Alerta className="mb-0">Confira os campos marcados.</Alerta>}
             {criar.isError && <Alerta className="mb-0">{mensagemDoErroAoSalvarProduto(criar.error)}</Alerta>}
           </div>
           <DialogFooter className={ESTILO.rodape}>

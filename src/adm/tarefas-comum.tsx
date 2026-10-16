@@ -5,7 +5,7 @@ import { numeroBR } from '@/dominio/dinheiro';
 import { ErroDeAcesso } from '@/dominio/erros';
 import { numeroDoPedido } from '@/dominio/pedidos';
 import { MENSAGEM_SEM_CONTA, type ConferenciaDaTarefa, type EstadoDaTarefa, type LinhaDaBaixa, type LinhaDaConferencia, type TarefaDeProducao } from '@/dominio/tarefas';
-import { emTitulo } from '@/lib/titulo';
+import { emFrase, rotuloDoValor } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
 
 /** Cada estado com a sua cor, para ninguém confundir o que está só planejado com o que a cozinha já pode fazer. */
@@ -21,41 +21,41 @@ export function SeloDaTarefa({ estado }: { estado: EstadoDaTarefa }) {
   return (
     <span className={cn('inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[12px] font-semibold', TOM_DO_ESTADO[estado])}>
       <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden />
-      {estado}
+      {rotuloDoValor(estado)}
     </span>
   );
 }
 
 /** "233,3 g" ou "2 und". */
 export const quantidadeDaEtapa = (quantidade: number, unidade: string) => `${numeroBR(quantidade, unidade === 'g' || unidade === 'ml' ? 1 : 3)} ${unidade}`;
-export const rotuloDasUnidades = (n: number) => `${n} ${n === 1 ? 'Unidade' : 'Unidades'}`;
+export const rotuloDasUnidades = (n: number) => `${n} ${n === 1 ? 'unidade' : 'unidades'}`;
 export const rotuloDoPedido = (numero: number) => `Pedido ${numeroDoPedido(numero)}`;
 
 /** "Pedido #5400 · Retirada · qui, 24/12": o que a cozinha precisa saber do pedido, sem cliente nem valores. */
 export function resumoDoPedido(p: TarefaNoQuadro['pedido']): string {
-  return [rotuloDoPedido(p.numero), p.tipo && NOME_DO_TIPO[p.tipo], p.data && emTitulo(formatarDataCurta(p.data)), p.horario].filter(Boolean).join(' · ');
+  return [rotuloDoPedido(p.numero), p.tipo && NOME_DO_TIPO[p.tipo], p.data && formatarDataCurta(p.data), p.horario].filter(Boolean).join(' · ');
 }
 
 const AVISO_DO_PEDIDO: Record<Exclude<TarefaNoQuadro['pedido']['situacao'], 'em-producao'>, string> = {
-  cancelado: 'Pedido Cancelado',
-  lixeira: 'O Pedido Está na Lixeira.',
-  entregue: 'O Pedido Já Foi Entregue.',
-  'pagamento-nao-confirmado': 'O Pagamento do Pedido Não Está Confirmado.',
-  apagado: 'O Pedido Foi Apagado.',
+  cancelado: 'Pedido cancelado',
+  lixeira: 'O pedido está na lixeira.',
+  entregue: 'O pedido já foi entregue.',
+  'pagamento-nao-confirmado': 'O pagamento do pedido não está confirmado.',
+  apagado: 'O pedido foi apagado.',
 };
 /** O aviso de que o pedido da tarefa saiu da produção (a tarefa não muda sozinha: quem decide é o responsável). */
 export const avisoDoPedido = (p: TarefaNoQuadro['pedido']): string | null => (p.situacao === 'em-producao' ? null : AVISO_DO_PEDIDO[p.situacao]);
 
 /** A marca "Pedido Cancelado" das tarefas em curso de um pedido cancelado (Produção e Cozinha); some ao reabrir o pedido. */
 export function MarcaDePedidoCancelado({ className }: { className?: string }) {
-  return <span className={cn('inline-flex w-fit shrink-0 items-center rounded-full bg-destructive/10 px-2.5 py-0.5 text-[12px] font-semibold text-destructive', className)}>Pedido Cancelado</span>;
+  return <span className={cn('inline-flex w-fit shrink-0 items-center rounded-full bg-destructive/10 px-2.5 py-0.5 text-[12px] font-semibold text-destructive', className)}>Pedido cancelado</span>;
 }
 /** A tarefa em curso de um pedido cancelado: não é liberada nem iniciada até o pedido ser reaberto. */
 export const paradaPeloCancelamento = (t: Pick<TarefaNoQuadro, 'estado' | 'pedido'>): boolean => t.pedido.situacao === 'cancelado' && t.estado !== 'Concluída' && t.estado !== 'Cancelada';
 
 /** A mensagem de uma regra recusada, escrita como as telas; os nomes digitados (`preservar`) ficam como são. */
 export function mensagemDaRegra(erro: unknown, padrao: string, preservar: readonly string[] = []): string {
-  return erro instanceof ErroDeAcesso ? emTitulo(erro.message, preservar) : padrao;
+  return erro instanceof ErroDeAcesso ? emFrase(erro.message, preservar) : padrao;
 }
 
 /** Os nomes (de insumos, preparos e etapas) de uma tarefa, para as mensagens não mexerem neles. */
@@ -72,8 +72,8 @@ const CELULA = 'border-t border-border/60 py-2 align-baseline';
  * A linha de outro preparo da receita sem Preparo Pronto cadastrado aparece só informada (é feita na tarefa dela).
  */
 export function TabelaDaConferencia({ conferencia, titulo }: { conferencia: ConferenciaDaTarefa; titulo: string }) {
-  if (conferencia.aviso) return <p className="text-[13px] text-muted-foreground">{emTitulo(conferencia.aviso)}</p>;
-  if (!conferencia.linhas.length) return <p className="text-[13px] text-muted-foreground">Esta Etapa Não Usa Itens do Estoque.</p>;
+  if (conferencia.aviso) return <p className="text-[13px] text-muted-foreground">{emFrase(conferencia.aviso)}</p>;
+  if (!conferencia.linhas.length) return <p className="text-[13px] text-muted-foreground">Esta etapa não usa itens do estoque.</p>;
   return (
     <div className="w-0 min-w-full overflow-x-auto">
       <table aria-label={titulo} className="w-full text-sm">
@@ -106,14 +106,14 @@ function LinhaDaTabela({ l }: { l: LinhaDaConferencia }) {
     <tr>
       <td className={cn(CELULA, 'pr-3')}>
         <span className="block break-words">{l.nome}</span>
-        {l.alvo === 'preparo' && !l.semEstoque && <span className="block text-[12px] text-muted-foreground">Preparo Pronto</span>}
-        {l.saldo !== null && <span className="numeros block text-[12px] text-muted-foreground">Em Estoque: {quantidadeDaEtapa(l.saldo, l.unidade)}</span>}
-        {l.semEstoque && <span className="block text-[12px] text-muted-foreground">Feito na Tarefa Desta Etapa (Sem Preparo Pronto Cadastrado)</span>}
-        {l.problema && <span className="block text-[12px] text-destructive">{emTitulo(l.problema, [l.nome])}</span>}
+        {l.alvo === 'preparo' && !l.semEstoque && <span className="block text-[12px] text-muted-foreground">Preparo pronto</span>}
+        {l.saldo !== null && <span className="numeros block text-[12px] text-muted-foreground">Em estoque: {quantidadeDaEtapa(l.saldo, l.unidade)}</span>}
+        {l.semEstoque && <span className="block text-[12px] text-muted-foreground">Feito na tarefa desta etapa (sem preparo pronto cadastrado)</span>}
+        {l.problema && <span className="block text-[12px] text-destructive">{emFrase(l.problema, [l.nome])}</span>}
       </td>
       <td className={cn(CELULA, 'numeros whitespace-nowrap pr-3 text-right')}>{quantidadeDaEtapa(l.necessario, l.unidade)}</td>
       <td className={cn(CELULA, 'numeros whitespace-nowrap text-right font-semibold', falta || l.problema ? 'text-destructive' : 'text-muted-foreground')}>
-        {l.semEstoque ? 'Não se Aplica' : falta ? quantidadeDaEtapa(l.falta, l.unidade) : l.problema ? 'Não Conferido' : 'Nada'}
+        {l.semEstoque ? 'Não se aplica' : falta ? quantidadeDaEtapa(l.falta, l.unidade) : l.problema ? 'Não conferido' : 'Nada'}
       </td>
     </tr>
   );
@@ -121,16 +121,16 @@ function LinhaDaTabela({ l }: { l: LinhaDaConferencia }) {
 
 /** O que saiu do estoque quando a tarefa começou (e o que faltou), para quem acompanha e para quem cancela. */
 export function ListaDaBaixa({ linhas }: { linhas: readonly LinhaDaBaixa[] }) {
-  if (!linhas.length) return <p className="text-[13px] text-muted-foreground">Nada Foi Baixado do Estoque.</p>;
+  if (!linhas.length) return <p className="text-[13px] text-muted-foreground">Nada foi baixado do estoque.</p>;
   return (
-    <ul aria-label="Baixa do Estoque" className="grid text-sm">
+    <ul aria-label="Baixa do estoque" className="grid text-sm">
       {linhas.map((l) => (
         <li key={`${l.alvo}|${l.alvoId ?? l.nome}`} className="flex flex-wrap items-baseline justify-between gap-x-3 border-t border-border/60 py-1.5 first:border-t-0">
           <span className="min-w-0 break-words">{l.nome}</span>
           <span className="numeros text-right text-[13px]">
-            {l.semEstoque ? 'Feito na Tarefa Desta Etapa' : `Baixado: ${quantidadeDaEtapa(l.baixado, l.unidade)}`}
+            {l.semEstoque ? 'Feito na tarefa desta etapa' : `Baixado: ${quantidadeDaEtapa(l.baixado, l.unidade)}`}
             {l.faltou > 1e-9 && <span className="font-semibold text-destructive"> · Faltou: {quantidadeDaEtapa(l.faltou, l.unidade)}</span>}
-            {l.problema && <span className="block text-[12px] text-destructive">{emTitulo(l.problema, [l.nome])}</span>}
+            {l.problema && <span className="block text-[12px] text-destructive">{emFrase(l.problema, [l.nome])}</span>}
           </span>
         </li>
       ))}
@@ -141,7 +141,7 @@ export function ListaDaBaixa({ linhas }: { linhas: readonly LinhaDaBaixa[] }) {
 /** O aviso de uma tarefa que não baixa o estoque (produto sem receita da planilha ou com receita nova). */
 export function AvisoSemConta({ tarefa }: { tarefa: Pick<TarefaDeProducao, 'semConta'> }) {
   if (!tarefa.semConta) return null;
-  return <p className="text-[13px] text-muted-foreground">{emTitulo(MENSAGEM_SEM_CONTA[tarefa.semConta])}</p>;
+  return <p className="text-[13px] text-muted-foreground">{emFrase(MENSAGEM_SEM_CONTA[tarefa.semConta])}</p>;
 }
 
 /** Os botões de escolha de uma visão ("Por Pedido" / "Por Preparo"), como abas pequenas. */

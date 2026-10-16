@@ -13,7 +13,7 @@ import { lerNumero, numeroBR } from '@/dominio/dinheiro';
 import { ErroDeAcesso } from '@/dominio/erros';
 import { ajusteParaSaldo, motivoDaPerda, MOTIVOS_DA_PERDA, OUTRO_MOTIVO, previaDoSaldo, type AlvoDoEstoque, type Movimentacao, type NovaMovimentacao, type TipoDeMovimentacao } from '@/dominio/estoque';
 import { converter, mesmaGrandeza, UNIDADES, type SituacaoDoEstoque, type Unidade } from '@/dominio/insumos';
-import { emTitulo } from '@/lib/titulo';
+import { emFrase, rotuloDoValor } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
 
 /** Minúsculas e sem acento, para as buscas ignorarem os dois. */
@@ -31,11 +31,11 @@ export const textoDoNumero = (n: number | undefined) => (n === undefined ? '' : 
 
 /** A mensagem de uma regra recusada (do domínio ou do servidor), escrita como as telas do estoque; senão, `padrao`. */
 export function mensagemDoErro(erro: unknown, padrao: string): string {
-  return erro instanceof ErroDeAcesso ? emTitulo(erro.message) : padrao;
+  return erro instanceof ErroDeAcesso ? emFrase(erro.message) : padrao;
 }
 
 export const ROTULO_DO_TIPO: Record<TipoDeMovimentacao, string> = {
-  compra: 'Entrada (Compra)',
+  compra: 'Entrada (compra)',
   producao: 'Produção',
   consumo: 'Consumo',
   perda: 'Perda',
@@ -47,10 +47,10 @@ export const ROTULO_DA_ACAO: Record<TipoDeMovimentacao, string> = { compra: 'Ent
 /** De onde a movimentação veio, em palavras ("manual", "compra:<item>", "receita:<id>"); outra origem aparece como está. */
 export function rotuloDaOrigem(origem: string): string {
   if (origem === 'manual') return 'Manual';
-  if (origem.startsWith('compra:')) return 'Lista de Compras';
+  if (origem.startsWith('compra:')) return 'Lista de compras';
   if (origem.startsWith('receita:')) return 'Receita';
-  if (origem.startsWith('tarefa:')) return 'Tarefa de Produção';
-  if (origem.startsWith('producao-do-preparo:')) return 'Produção do Preparo';
+  if (origem.startsWith('tarefa:')) return 'Tarefa de produção';
+  if (origem.startsWith('producao-do-preparo:')) return 'Produção do preparo';
   return origem;
 }
 
@@ -156,22 +156,22 @@ export type LancamentoManual = (typeof LANCAMENTOS_MANUAIS)[number];
 export const ESTILO_DO_LANCAMENTO: Record<LancamentoManual, { Icone: LucideIcon; efeito: string; descricao: string; tom: string; botao: string }> = {
   compra: {
     Icone: ArrowDownToLine,
-    efeito: 'Soma ao Saldo',
-    descricao: 'Recebimento ou Compra: a Quantidade que Chegou Soma ao Saldo.',
+    efeito: 'Soma ao saldo',
+    descricao: 'Recebimento ou compra: a quantidade que chegou soma ao saldo.',
     tom: 'border-success/30 bg-success-suave text-success',
     botao: 'hover:border-success/50 hover:bg-success-suave/60 aria-[expanded=true]:border-success/60 aria-[expanded=true]:bg-success-suave',
   },
   perda: {
     Icone: Trash2,
-    efeito: 'Tira do Saldo',
-    descricao: 'Descarte, Vencimento, Deterioração ou Outro Motivo: a Quantidade Perdida Sai do Saldo, Nunca Mais que o Saldo.',
+    efeito: 'Tira do saldo',
+    descricao: 'Descarte, vencimento, deterioração ou outro motivo: a quantidade perdida sai do saldo, nunca mais que o saldo.',
     tom: 'border-destructive/30 bg-destructive/10 text-destructive',
     botao: 'hover:border-destructive/45 hover:bg-destructive/5 aria-[expanded=true]:border-destructive/55 aria-[expanded=true]:bg-destructive/10',
   },
   ajuste: {
     Icone: Scale,
-    efeito: 'Corrige pela Contagem',
-    descricao: 'Digite a Quantidade Final Contada no Estoque: o Saldo Passa a Ser Esse Número, e a Diferença Fica no Histórico.',
+    efeito: 'Corrige pela contagem',
+    descricao: 'Digite a quantidade final contada no estoque: o saldo passa a ser esse número, e a diferença fica no histórico.',
     tom: 'border-primary/30 bg-accent text-primary-forte',
     botao: 'hover:border-primary/50 hover:bg-accent/60 aria-[expanded=true]:border-primary/60 aria-[expanded=true]:bg-accent',
   },
@@ -194,7 +194,7 @@ export function BotoesDeLancamento({
   tipos?: readonly LancamentoManual[];
 }) {
   return (
-    <div role="group" aria-label="Lançar no Estoque" className={cn('grid gap-2', tipos.length === 2 ? 'grid-cols-2' : 'grid-cols-3')}>
+    <div role="group" aria-label="Lançar no estoque" className={cn('grid gap-2', tipos.length === 2 ? 'grid-cols-2' : 'grid-cols-3')}>
       {tipos.map((tipo) => {
         const { Icone, efeito, tom, botao } = ESTILO_DO_LANCAMENTO[tipo];
         return (
@@ -287,13 +287,13 @@ export function PainelDeMovimentacao({ alvo, item, tipo, id, aoFechar, aoLancar 
     setErroDoCampo('');
     const comum = { alvo, alvoId: item.id, tipo, chaveDaOperacao, responsavel: nomeDaSessao ?? responsavel, observacao, ...(motivo ? { motivo } : {}) };
     if (!ehAjuste) return lancar.mutate({ ...comum, quantidade: numero ?? Number.NaN, unidade });
-    if (numero === null || numero < 0) return setErroDoCampo('Informe a Quantidade Contada.');
-    if (!ajusteParaSaldo(item.saldo, converter(numero, unidade, item.unidade))) return setErroDoCampo('O Saldo Contado É Igual ao Saldo Atual.');
+    if (numero === null || numero < 0) return setErroDoCampo('Informe a quantidade contada.');
+    if (!ajusteParaSaldo(item.saldo, converter(numero, unidade, item.unidade))) return setErroDoCampo('O saldo contado é igual ao saldo atual.');
     // o servidor lança a diferença pelo saldo de agora: o que fica é sempre o contado
     lancar.mutate({ ...comum, quantidade: numero, saldoContado: numero, unidade });
   }
 
-  const erro = erroDoCampo || (lancar.isError ? mensagemDoErro(lancar.error, 'Não Foi Possível Lançar a Movimentação.') : '');
+  const erro = erroDoCampo || (lancar.isError ? mensagemDoErro(lancar.error, 'Não foi possível lançar a movimentação.') : '');
   const novo = previa && 'novo' in previa ? previa : null;
   return (
     <section id={id} aria-label={`${ROTULO_DA_ACAO[tipo]}: ${item.nome}`} className="rounded-lg border border-border bg-card shadow-cartao">
@@ -308,7 +308,7 @@ export function PainelDeMovimentacao({ alvo, item, tipo, id, aoFechar, aoLancar 
         <div className="grid grid-cols-[minmax(0,1fr)_6.5rem] gap-3">
           <Campo
             id={`${campo}-quantidade`}
-            rotulo={ehAjuste ? 'Quantidade Contada (Final)' : ehPerda ? 'Quantidade Perdida' : 'Quantidade Recebida'}
+            rotulo={ehAjuste ? 'Quantidade contada (final)' : ehPerda ? 'Quantidade perdida' : 'Quantidade recebida'}
             inputMode="decimal"
             autoComplete="off"
             className="numeros"
@@ -324,59 +324,59 @@ export function PainelDeMovimentacao({ alvo, item, tipo, id, aoFechar, aoLancar 
           </CampoSeletor>
         </div>
         {/* o que vai mudar, antes de confirmar */}
-        <div aria-label="O que Vai Mudar" role="group" className="numeros grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 rounded-md bg-muted/60 px-3 py-2.5">
+        <div aria-label="O que vai mudar" role="group" className="numeros grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 rounded-md bg-muted/60 px-3 py-2.5">
           <div className="min-w-0">
-            <p className="sobretitulo">Saldo Atual</p>
+            <p className="sobretitulo">Saldo atual</p>
             <p className="text-[15px] font-semibold">{quantidadeComUnidade(item.saldo, item.unidade)}</p>
           </div>
           <ArrowRight aria-hidden className="h-4 w-4 text-fraca" />
           <div className="min-w-0 text-right">
-            <p className="sobretitulo">Novo Saldo</p>
+            <p className="sobretitulo">Novo saldo</p>
             <p data-novo-saldo className="text-[15px] font-semibold">
-              {novo ? quantidadeComUnidade(novo.novo, item.unidade) : <span className="text-fraca">Sem Valor</span>}
+              {novo ? quantidadeComUnidade(novo.novo, item.unidade) : <span className="text-fraca">Sem valor</span>}
             </p>
             {novo && (
               <p className={cn('text-[12px] font-medium', novo.diferenca < 0 ? 'text-destructive' : 'text-success')}>{quantidadeComSinal(novo.diferenca, item.unidade)}</p>
             )}
           </div>
           {previa && 'erro' in previa && (
-            <p className="col-span-3 text-[12.5px] leading-snug text-destructive">{emTitulo(previa.erro)}</p>
+            <p className="col-span-3 text-[12.5px] leading-snug text-destructive">{emFrase(previa.erro)}</p>
           )}
         </div>
         {ehPerda && (
           <div className="grid gap-3 sm:grid-cols-2">
-            <CampoSeletor rotulo="Motivo da Perda" value={motivoEscolhido} onChange={(e) => setMotivoEscolhido(e.target.value)}>
+            <CampoSeletor rotulo="Motivo da perda" value={motivoEscolhido} onChange={(e) => setMotivoEscolhido(e.target.value)}>
               <option value="">Escolha</option>
               {MOTIVOS_DA_PERDA.map((m) => (
                 <option key={m} value={m}>
-                  {m}
+                  {rotuloDoValor(m)}
                 </option>
               ))}
             </CampoSeletor>
             <Campo
-              rotulo={motivoEscolhido === OUTRO_MOTIVO ? 'Qual Motivo' : 'Detalhe do Motivo (Opcional)'}
+              rotulo={motivoEscolhido === OUTRO_MOTIVO ? 'Qual motivo' : 'Detalhe do motivo (opcional)'}
               autoComplete="off"
               value={motivoTexto}
               onChange={(e) => setMotivoTexto(e.target.value)}
             />
           </div>
         )}
-        {ehAjuste && <Campo rotulo="Motivo do Ajuste" autoComplete="off" placeholder="Ex.: Contagem do Estoque" value={motivoTexto} onChange={(e) => setMotivoTexto(e.target.value)} />}
+        {ehAjuste && <Campo rotulo="Motivo do ajuste" autoComplete="off" placeholder="Ex.: contagem do estoque" value={motivoTexto} onChange={(e) => setMotivoTexto(e.target.value)} />}
         {nomeDaSessao ? (
           <p className="text-[13px] text-muted-foreground">
-            Responsável: <span className="font-semibold text-foreground">{nomeDaSessao}</span> (Quem Entrou).
+            Responsável: <span className="font-semibold text-foreground">{nomeDaSessao}</span> (quem entrou).
           </p>
         ) : (
-          <Campo rotulo={exigeResponsavel ? 'Responsável' : 'Responsável (Opcional)'} autoComplete="name" value={responsavel} onChange={(e) => setResponsavel(e.target.value)} />
+          <Campo rotulo={exigeResponsavel ? 'Responsável' : 'Responsável (opcional)'} autoComplete="name" value={responsavel} onChange={(e) => setResponsavel(e.target.value)} />
         )}
-        <Campo rotulo="Observação (Opcional)" autoComplete="off" value={observacao} onChange={(e) => setObservacao(e.target.value)} />
+        <Campo rotulo="Observação (opcional)" autoComplete="off" value={observacao} onChange={(e) => setObservacao(e.target.value)} />
         {erro && <Alerta className="mb-0">{erro}</Alerta>}
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button type="button" variant="ghost" onClick={aoFechar}>
             Cancelar
           </Button>
           <Button type="submit" disabled={lancar.isPending}>
-            {lancar.isPending ? 'Lançando…' : `Confirmar ${ROTULO_DA_ACAO[tipo]}`}
+            {lancar.isPending ? 'Lançando…' : `Confirmar ${ROTULO_DA_ACAO[tipo].toLocaleLowerCase('pt-BR')}`}
           </Button>
         </div>
       </form>
@@ -398,13 +398,13 @@ export function ListaDeMovimentacoes({ movimentacoes, nomeDoAlvo }: { movimentac
             <p className={cn('text-sm', !nomeDoAlvo && 'font-semibold')}>{ROTULO_DO_TIPO[m.tipo]}</p>
             <p className="numeros text-[13px] text-muted-foreground">{dataEHora(m.data)}</p>
             <p className="break-words text-[13px] text-muted-foreground">Origem: {rotuloDaOrigem(m.origem)}</p>
-            {m.motivo && <p className="break-words text-[13px] text-muted-foreground">Motivo: {m.motivo}</p>}
+            {m.motivo && <p className="break-words text-[13px] text-muted-foreground">Motivo: {rotuloDoValor(m.motivo)}</p>}
             {m.responsavel && <p className="break-words text-[13px] text-muted-foreground">Responsável: {m.responsavel}</p>}
             {m.observacao && <p className="break-words text-[13px] text-muted-foreground">Observação: {m.observacao}</p>}
           </div>
           <div className="sm:text-right">
             <p className={cn('numeros font-semibold', m.quantidade < 0 ? 'text-destructive' : 'text-success')}>{quantidadeComSinal(m.quantidade, m.unidade)}</p>
-            <p className="numeros text-[13px] text-muted-foreground">Saldo Depois: {quantidadeComUnidade(m.saldoDepois, m.unidadeDoSaldo)}</p>
+            <p className="numeros text-[13px] text-muted-foreground">Saldo depois: {quantidadeComUnidade(m.saldoDepois, m.unidadeDoSaldo)}</p>
           </div>
         </li>
       ))}

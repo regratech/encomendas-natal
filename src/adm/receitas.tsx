@@ -22,7 +22,7 @@ const PILULA =
   'shrink-0 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-[13px] transition-colors hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 /** As receitas novas nascem sem categoria: ficam juntas neste grupo. */
-const SEM_CATEGORIA = 'Sem Categoria';
+const SEM_CATEGORIA = 'Sem categoria';
 
 /** Os nomes dos ingredientes de uma receita (da planilha: as linhas dos preparos; nova: os insumos e preparos prontos). */
 function ingredientesDe(r: Receita, cadastro: Cadastro): string[] {
@@ -60,12 +60,12 @@ export function Receitas() {
           <Button asChild>
             <Link to="/adm/receitas/nova">
               <Plus aria-hidden />
-              Nova Receita
+              Nova receita
             </Link>
           </Button>
         }
       />
-      {(erro || precos.isError) && <Alerta>Não Foi Possível Carregar as Receitas.</Alerta>}
+      {(erro || precos.isError) && <Alerta>Não foi possível carregar as receitas.</Alerta>}
       {(carregando || precos.isLoading) && <Carregando />}
       {cadastro && precos.data && (
         <>
@@ -73,8 +73,8 @@ export function Receitas() {
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-fraca" aria-hidden />
             <Input
               type="search"
-              aria-label="Buscar Receita"
-              placeholder="Receita ou Ingrediente"
+              aria-label="Buscar receita"
+              placeholder="Receita ou ingrediente"
               className="pl-10"
               value={busca}
               onChange={(e) => setBusca(e.target.value)}
@@ -94,7 +94,7 @@ export function Receitas() {
             ))}
           </nav>
           {grupos.length === 0 ? (
-            <p className="py-10 text-center text-muted-foreground">Nenhuma Receita Encontrada.</p>
+            <p className="py-10 text-center text-muted-foreground">Nenhuma receita encontrada.</p>
           ) : (
             grupos.map((g) => <Grupo key={g.categoria} categoria={g.categoria || SEM_CATEGORIA} receitas={g.receitas} precos={precos.data} cadastro={cadastro} />)
           )}
@@ -145,14 +145,14 @@ function resumoDaReceita(r: Receita, precos: TabelaDePrecos, cadastro: Cadastro)
     const ficha = calcularFicha(r, cadastro);
     const n = ficha.componentes.length;
     return {
-      detalhe: `${n} ${n === 1 ? 'Ingrediente' : 'Ingredientes'}`,
+      detalhe: `${n} ${n === 1 ? 'ingrediente' : 'ingredientes'}`,
       total: ficha.total,
       porUnidade: ficha.custoPorRendimento !== null && ficha.rendimento ? reaisPorUnidade(ficha.custoPorRendimento, ficha.rendimento.unidade) : null,
     };
   }
   const principal = calcularReceita(r, precos)[0];
   return {
-    detalhe: `${r.blocos.length} ${r.blocos.length === 1 ? 'Preparo' : 'Preparos'}`,
+    detalhe: `${r.blocos.length} ${r.blocos.length === 1 ? 'preparo' : 'preparos'}`,
     total: principal?.total ?? 0,
     porUnidade: principal && principal.custoPorKg > 0 ? `${formatarReais(principal.custoPorKg)}/kg` : null,
   };

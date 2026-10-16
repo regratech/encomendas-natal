@@ -13,7 +13,7 @@ import { lerNumero, numeroBR } from '@/dominio/dinheiro';
 import { calcularPlanoDeEvento, comprasDoPlano, consumoSugerido, unidadesParaConvidados, type ConsumoPorPessoa, type LinhaDoPlano, type PlanoCalculado } from '@/dominio/evento';
 import type { Cadastro } from '@/dominio/fichas';
 import type { Produto } from '@/dominio/produtos';
-import { emTitulo } from '@/lib/titulo';
+import { emFrase } from '@/lib/titulo';
 import { AvisoDeSucesso, mensagemDoErro, quantidadeComUnidade } from './estoque-comum';
 
 /**
@@ -27,17 +27,17 @@ import { AvisoDeSucesso, mensagemDoErro, quantidadeComUnidade } from './estoque-
 
 type TipoDoConsumo = 'g' | 'ml' | 'und' | 'pessoas';
 const TIPOS_DO_CONSUMO: { id: TipoDoConsumo; nome: string }[] = [
-  { id: 'g', nome: 'g por Pessoa' },
-  { id: 'ml', nome: 'ml por Pessoa' },
-  { id: 'und', nome: 'und por Pessoa' },
-  { id: 'pessoas', nome: 'Pessoas por Unidade' },
+  { id: 'g', nome: 'g por pessoa' },
+  { id: 'ml', nome: 'ml por pessoa' },
+  { id: 'und', nome: 'und por pessoa' },
+  { id: 'pessoas', nome: 'Pessoas por unidade' },
 ];
 const tipoDe = (c: ConsumoPorPessoa | null | undefined): TipoDoConsumo => (!c ? 'g' : c.tipo === 'pessoas-por-unidade' ? 'pessoas' : c.unidade);
 const valorDe = (c: ConsumoPorPessoa | null | undefined) => (!c ? '' : String(c.tipo === 'pessoas-por-unidade' ? c.pessoas : c.quantidade).replace('.', ','));
 const consumoDe = (tipo: TipoDoConsumo, valor: number): ConsumoPorPessoa =>
   tipo === 'pessoas' ? { tipo: 'pessoas-por-unidade', pessoas: valor } : { tipo: 'quantidade', quantidade: valor, unidade: tipo };
 const mesmoConsumo = (a: ConsumoPorPessoa | null | undefined, b: ConsumoPorPessoa | null | undefined) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
-const pessoasTexto = (n: number) => `${n} ${n === 1 ? 'Pessoa' : 'Pessoas'}`;
+const pessoasTexto = (n: number) => `${n} ${n === 1 ? 'pessoa' : 'pessoas'}`;
 
 /** O estado do planejamento pelo PAX: as pessoas, os produtos escolhidos e o que foi editado à mão. */
 export function usePlanoDoPax() {
@@ -89,16 +89,16 @@ export function BarraDoPax({ plano, aoVerIngredientes }: { plano: PlanoDoPax; ao
     <section aria-label="PAX" className="cartao mb-6 flex flex-wrap items-end gap-x-4 gap-y-3 p-4">
       <div className="w-36 space-y-1.5">
         <label htmlFor="pax-pessoas" className="text-sm font-medium">
-          PAX (Pessoas)
+          PAX (pessoas)
         </label>
         <Input id="pax-pessoas" inputMode="numeric" placeholder="Ex.: 30" className="numeros" value={plano.texto} onChange={(e) => plano.mudarTexto(e.target.value)} />
       </div>
       {plano.pessoas ? (
         <>
           <p className="min-w-0 flex-1 text-[13.5px] text-muted-foreground">
-            Marque os Produtos do Evento. O Consumo por Pessoa Fica Guardado em Cada Produto.{' '}
+            Marque os produtos do evento. O consumo por pessoa fica guardado em cada produto.{' '}
             <span className="numeros font-semibold text-foreground">
-              {plano.escolhidos.length === 1 ? '1 Produto Escolhido' : `${plano.escolhidos.length} Produtos Escolhidos`}
+              {plano.escolhidos.length === 1 ? '1 produto escolhido' : `${plano.escolhidos.length} produtos escolhidos`}
             </span>
           </p>
           <Button type="button" disabled={!plano.escolhidos.length} onClick={aoVerIngredientes}>
@@ -107,7 +107,7 @@ export function BarraDoPax({ plano, aoVerIngredientes }: { plano: PlanoDoPax; ao
           </Button>
         </>
       ) : (
-        <p className="min-w-0 flex-1 text-[13.5px] text-muted-foreground">Informe as Pessoas para Planejar um Evento: o Consumo, as Quantidades e os Ingredientes.</p>
+        <p className="min-w-0 flex-1 text-[13.5px] text-muted-foreground">Informe as pessoas para planejar um evento: o consumo, as quantidades e os ingredientes.</p>
       )}
     </section>
   );
@@ -152,12 +152,12 @@ export function LinhaDoPax({ produto, plano, cadastro }: { produto: Produto; pla
   const escolhido = plano.escolhidos.includes(produto.id);
   return (
     <div data-pax-do-produto className="flex w-full flex-wrap items-end gap-x-4 gap-y-2 border-t border-border/60 bg-muted/30 px-4 py-2.5">
-      <CaixaDeSelecao aria-label={`Incluir no Plano: ${produto.nome}`} classeDoContorno="mb-2" checked={escolhido} onChange={() => plano.alternar(produto.id)} />
+      <CaixaDeSelecao aria-label={`Incluir no plano: ${produto.nome}`} classeDoContorno="mb-2" checked={escolhido} onChange={() => plano.alternar(produto.id)} />
       <div className="grid gap-1">
-        <span className="sobretitulo">Consumo por Pessoa</span>
+        <span className="sobretitulo">Consumo por pessoa</span>
         <span className="flex gap-1.5">
           <Input
-            aria-label={`Consumo por Pessoa: ${produto.nome}`}
+            aria-label={`Consumo por pessoa: ${produto.nome}`}
             inputMode="decimal"
             className="numeros h-9 w-20"
             value={valor}
@@ -167,7 +167,7 @@ export function LinhaDoPax({ produto, plano, cadastro }: { produto: Produto; pla
           />
           <Seletor
             compacto
-            aria-label={`Medida do Consumo: ${produto.nome}`}
+            aria-label={`Medida do consumo: ${produto.nome}`}
             value={tipo}
             onChange={(e) => {
               const t = e.target.value as TipoDoConsumo;
@@ -199,17 +199,17 @@ export function LinhaDoPax({ produto, plano, cadastro }: { produto: Produto; pla
       </div>
       <p className="numeros min-w-0 flex-1 pb-1 text-[12.5px] leading-snug text-muted-foreground">
         {!consumo
-          ? 'Sem Consumo por Pessoa: Informe Quanto Cada Pessoa Come (ou Quantas Pessoas uma Unidade Serve).'
+          ? 'Sem consumo por pessoa: informe quanto cada pessoa come (ou quantas pessoas uma unidade serve).'
           : conta && 'erro' in conta
-            ? emTitulo(conta.erro)
+            ? emFrase(conta.erro)
             : conta && (
                 <>
-                  Conta: {numeroBR(conta.exato, 2)} → <b className="text-foreground">{calculadas === 1 ? '1 Unidade' : `${calculadas} Unidades`}</b>
+                  Conta: {numeroBR(conta.exato, 2)} → <b className="text-foreground">{calculadas === 1 ? '1 unidade' : `${calculadas} unidades`}</b>
                   {editadas !== undefined && ' (Editado)'}
                   {!produto.consumoPorPessoa && sugerido && <span className="block">Consumo de: {sugerido.origem}</span>}
                 </>
               )}
-        {salvar.isError && <span className="block font-medium text-destructive">{mensagemDoErro(salvar.error, 'Não Foi Possível Salvar o Consumo.')}</span>}
+        {salvar.isError && <span className="block font-medium text-destructive">{mensagemDoErro(salvar.error, 'Não foi possível salvar o consumo.')}</span>}
       </p>
     </div>
   );
@@ -224,7 +224,7 @@ export function JanelaDosIngredientes({ plano, calculado, aoFechar }: { plano: P
   const gerar = useMutation({
     mutationFn: () => repos.compras.gerarDoPax(pessoas, calculado ? comprasDoPlano(calculado) : []),
     onSuccess: async () => {
-      setAviso(`Lista de Compras Gerada: os Itens Entraram com a Origem "PAX: ${pessoasTexto(pessoas)}".`);
+      setAviso(`Lista de compras gerada: os itens entraram com a origem "PAX: ${pessoasTexto(pessoas)}".`);
       await invalidarCompras(consultas);
     },
   });
@@ -233,39 +233,39 @@ export function JanelaDosIngredientes({ plano, calculado, aoFechar }: { plano: P
       <DialogContent className="max-h-[calc(100dvh-2rem)] max-w-2xl gap-4 overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Ingredientes para {pessoasTexto(pessoas)}</DialogTitle>
-          <DialogDescription>Pelas Fichas Técnicas dos Produtos Escolhidos, Comparado com o Estoque. Planejar Não Mexe no Estoque.</DialogDescription>
+          <DialogDescription>Pelas fichas técnicas dos produtos escolhidos, comparado com o estoque. Planejar não mexe no estoque.</DialogDescription>
         </DialogHeader>
         {aviso && <AvisoDeSucesso>{aviso}</AvisoDeSucesso>}
         {!calculado ? (
-          <p className="text-sm text-muted-foreground">Escolha pelo Menos um Produto.</p>
+          <p className="text-sm text-muted-foreground">Escolha pelo menos um produto.</p>
         ) : (
           <>
-            <ul aria-label="Produtos do Plano" className="grid gap-1 text-sm">
+            <ul aria-label="Produtos do plano" className="grid gap-1 text-sm">
               {calculado.produtos.map((p) => (
                 <li key={p.produtoId} className="flex items-baseline justify-between gap-3">
                   <span className="min-w-0 break-words">{p.nome}</span>
-                  <span className="numeros shrink-0 font-semibold">{p.unidades === 1 ? '1 Unidade' : `${p.unidades} Unidades`}</span>
+                  <span className="numeros shrink-0 font-semibold">{p.unidades === 1 ? '1 unidade' : `${p.unidades} unidades`}</span>
                 </li>
               ))}
             </ul>
-            {calculado.preparos.length > 0 && <TabelaDoPlano titulo="Preparos Prontos" linhas={calculado.preparos} />}
+            {calculado.preparos.length > 0 && <TabelaDoPlano titulo="Preparos prontos" linhas={calculado.preparos} />}
             <TabelaDoPlano titulo="Insumos" linhas={calculado.insumos} aoEditar={plano.mudarCompra} />
             {calculado.avisos.length > 0 && (
               <Alerta tipo="aviso" className="mb-0">
                 <ul className="grid gap-0.5">
                   {calculado.avisos.map((a) => (
-                    <li key={a}>{emTitulo(a)}</li>
+                    <li key={a}>{emFrase(a)}</li>
                   ))}
                 </ul>
               </Alerta>
             )}
           </>
         )}
-        {gerar.isError && <Alerta className="mb-0">{mensagemDoErro(gerar.error, 'Não Foi Possível Gerar a Lista de Compras.')}</Alerta>}
+        {gerar.isError && <Alerta className="mb-0">{mensagemDoErro(gerar.error, 'Não foi possível gerar a lista de compras.')}</Alerta>}
         <div className="flex justify-end">
           <Button type="button" disabled={!calculado || gerar.isPending} onClick={() => gerar.mutate()}>
             <ShoppingCart aria-hidden />
-            {gerar.isPending ? 'Gerando…' : 'Gerar Lista de Compras'}
+            {gerar.isPending ? 'Gerando…' : 'Gerar lista de compras'}
           </Button>
         </div>
       </DialogContent>
@@ -287,7 +287,7 @@ function TabelaDoPlano({ titulo, linhas, aoEditar }: { titulo: string; linhas: L
             <tr className="text-left text-[12px] text-muted-foreground">
               <th className="py-1 pr-2 font-medium">{insumos ? 'Insumo' : 'Preparo'}</th>
               <th className="py-1 pr-2 text-right font-medium">Necessário</th>
-              <th className="py-1 pr-2 text-right font-medium">Em Estoque</th>
+              <th className="py-1 pr-2 text-right font-medium">Em estoque</th>
               <th className="py-1 text-right font-medium">{insumos ? 'Comprar' : 'Produzir'}</th>
             </tr>
           </thead>
@@ -314,7 +314,7 @@ function TabelaDoPlano({ titulo, linhas, aoEditar }: { titulo: string; linhas: L
                       <span className="text-[12px] text-muted-foreground">{l.unidade}</span>
                     </span>
                   ) : (
-                    <span className="numeros font-semibold">{l.falta > 0 ? quantidadeComUnidade(l.falta, l.unidade) : 'Tem o Suficiente'}</span>
+                    <span className="numeros font-semibold">{l.falta > 0 ? quantidadeComUnidade(l.falta, l.unidade) : 'Tem o suficiente'}</span>
                   )}
                 </td>
               </tr>

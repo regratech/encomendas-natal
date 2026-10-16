@@ -15,7 +15,7 @@ describe('ADM no celular (360 px): estoque e receitas', () => {
     await criarInsumo(repos, { nome: 'Farinha de Trigo Especial Tipo 1 para Massas Folhadas de Natal' });
     const { u } = await abrirNoAdm('/adm/insumos', repos);
     const lista = await screen.findByRole('list', { name: 'Insumos' });
-    await u.type(screen.getByRole('searchbox', { name: 'Buscar por Nome ou Código' }), 'Farinha de Trigo Especial');
+    await u.type(screen.getByRole('searchbox', { name: 'Buscar por nome ou código' }), 'Farinha de Trigo Especial');
     cabeNoCelular(screen.getByRole('main'));
     expect(screen.queryByRole('table')).toBeNull();
     const cartao = within(lista).getByRole('button', { name: /^Farinha de Trigo Especial/ }).closest('li')!;
@@ -33,11 +33,11 @@ describe('ADM no celular (360 px): estoque e receitas', () => {
     expect(screen.getAllByRole('link', { name: /Torta/ }).length).toBeGreaterThan(0);
   });
 
-  it('Nova Receita: ingredientes e rendimento em cartões que empilham; nada alarga a página', async () => {
+  it('Nova receita: ingredientes e rendimento em cartões que empilham; nada alarga a página', async () => {
     await abrirNoAdm('/adm/receitas/nova');
     await screen.findByRole('region', { name: 'Ingredientes' });
     cabeNoCelular(screen.getByRole('main'));
-    expect(screen.getByRole('region', { name: 'Rendimento e Custo' })).toHaveClass('grid');
+    expect(screen.getByRole('region', { name: 'Rendimento e custo' })).toHaveClass('grid');
     expect(screen.queryByRole('table')).toBeNull();
   });
 
@@ -63,11 +63,11 @@ describe('ADM no celular (360 px): estoque e receitas', () => {
     expect(linha).toHaveClass('grid', 'md:table-row');
   });
 
-  it('Lista de Compras: a tabela vira cartões no celular (linha em grade, cabeçalho escondido); nada alarga a página', async () => {
+  it('Lista de compras: a tabela vira cartões no celular (linha em grade, cabeçalho escondido); nada alarga a página', async () => {
     const repos = criarRepositoriosLocais(localStorage);
     await repos.compras.adicionar({ nome: 'Manteiga sem Sal de Primeira Qualidade para Massas', unidade: 'g', quantidade: 1500 }, ORIGEM_ESTOQUE);
     await abrirNoAdm('/adm/compras', repos);
-    const tabela = await screen.findByRole('table', { name: 'Lista de Compras' });
+    const tabela = await screen.findByRole('table', { name: 'Lista de compras' });
     cabeNoCelular(screen.getByRole('main'));
     expect(tabela).toHaveClass('block', 'sm:table');
     expect(tabela.querySelector('thead')).toHaveClass('sr-only', 'sm:not-sr-only');

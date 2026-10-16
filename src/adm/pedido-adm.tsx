@@ -42,7 +42,7 @@ import {
   type SituacaoDoPagamento,
 } from '@/dominio/pedidos';
 import { comVeiculo } from '@/dominio/veiculos';
-import { emTitulo } from '@/lib/titulo';
+import { emFrase } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
 
 type Campo = 'situacaoDoPagamento' | 'situacaoDaEntrega';
@@ -54,11 +54,11 @@ const dataEHora = (iso: string) => new Intl.DateTimeFormat('pt-BR', { dateStyle:
  * pode ver) ou pela dataURL (repositórios no navegador). Se o arquivo for ilegível ou a janela for bloqueada, avisa.
  */
 export function abrirComprovante(dataUrl: string, tipo: string): string {
-  const invalido = 'Arquivo de Comprovante Inválido.';
+  const invalido = 'Arquivo de comprovante inválido.';
   if (dataUrl.startsWith('/api/midia/comprovante/')) {
     const janela = window.open(dataUrl, '_blank');
     if (janela) janela.opener = null;
-    return janela ? '' : 'Permita Pop-ups para Ver o Comprovante.';
+    return janela ? '' : 'Permita pop-ups para ver o comprovante.';
   }
   const propria = /^data:([^;,]+)[;,]/.exec(dataUrl)?.[1];
   if (!TIPOS_DO_COMPROVANTE.includes(tipo) || propria !== tipo) return invalido;
@@ -68,7 +68,7 @@ export function abrirComprovante(dataUrl: string, tipo: string): string {
     const url = URL.createObjectURL(new Blob([bytes], { type: tipo }));
     const janela = window.open(url, '_blank', 'noopener');
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
-    return janela ? '' : 'Permita Pop-ups para Ver o Comprovante.';
+    return janela ? '' : 'Permita pop-ups para ver o comprovante.';
   } catch {
     return invalido;
   }
@@ -91,7 +91,7 @@ function SeletorDeSituacao(props: {
         <Seletor id={id} value={valor} disabled={desativado} onChange={(e) => aoMudar(e.target.value)}>
           {opcoes.map((o) => (
             <option key={o} value={o}>
-              {emTitulo(o)}
+              {emFrase(o)}
             </option>
           ))}
         </Seletor>
@@ -152,7 +152,7 @@ export function PedidoAdm() {
   const trocar = useMutation({
     mutationFn: async ({ campo, valor, veiculoId }: { campo?: Campo; valor?: string; veiculoId?: string | null }) => {
       const atual = await pedidos.obter(id);
-      if (!atual) throw new Error('Pedido Não Encontrado.');
+      if (!atual) throw new Error('Pedido não encontrado.');
       // Confirmar o pagamento de um pedido ainda "A preparar" já o leva para "Em preparação" (na mesma gravação).
       const comCampo =
         campo === 'situacaoDoPagamento' ? comPagamento(atual, valor as SituacaoDoPagamento) : campo ? ({ ...atual, [campo]: valor } as Pedido) : atual;
@@ -177,7 +177,7 @@ export function PedidoAdm() {
 
   if (pedido.isLoading) return <Carregando />;
   const p = pedido.data;
-  if (!p) return <Alerta className="mt-8">Pedido Não Encontrado.</Alerta>;
+  if (!p) return <Alerta className="mt-8">Pedido não encontrado.</Alerta>;
 
   const link = linkDeContatoComCliente(p.dados.whatsapp);
   const e = p.endereco;
@@ -199,20 +199,20 @@ export function PedidoAdm() {
         {naLixeira ? (
           <Button variant="outline" size="sm" className="ml-auto" disabled>
             <Printer aria-hidden />
-            Imprimir Comanda
+            Imprimir comanda
           </Button>
         ) : (
           <Button asChild variant="outline" size="sm" className="ml-auto">
             <Link to={`/adm/pedidos/${p.id}/comanda`}>
               <Printer aria-hidden />
-              Imprimir Comanda
+              Imprimir comanda
             </Link>
           </Button>
         )}
         {!naLixeira && cancelamento && (
           <Button variant="outline" size="sm" disabled={reabrir.isPending} onClick={() => reabrir.mutate()}>
             <RotateCcw aria-hidden />
-            Reabrir Pedido
+            Reabrir pedido
           </Button>
         )}
         {!naLixeira && !cancelamento && p.situacaoDaEntrega !== 'Entregue' && (
@@ -225,7 +225,7 @@ export function PedidoAdm() {
             }}
           >
             <Ban aria-hidden />
-            Cancelar Pedido
+            Cancelar pedido
           </Button>
         )}
         {p.excluidoEm ? (
@@ -247,18 +247,18 @@ export function PedidoAdm() {
       </div>
       {p.excluidoEm && (
         <Alerta tipo="info" className="mb-0">
-          Pedido na Lixeira Desde <span className="numeros">{dataCurta(p.excluidoEm)}</span>. Restaure para Mexer Nele.
+          Pedido na lixeira desde <span className="numeros">{dataCurta(p.excluidoEm)}</span>. Restaure para mexer nele.
         </Alerta>
       )}
       {cancelamento && (
         <Alerta className="mb-0">
-          Pedido Cancelado em <span className="numeros">{dataEHora(cancelamento.em)}</span>
+          Pedido cancelado em <span className="numeros">{dataEHora(cancelamento.em)}</span>
           {cancelamento.por ? <> por {cancelamento.por}</> : null}.{cancelamento.motivo ? <> Motivo: {cancelamento.motivo}.</> : null}
-          {!naLixeira && ' Reabra para Mexer Nele.'}
+          {!naLixeira && ' Reabra para mexer nele.'}
         </Alerta>
       )}
-      {(lixeira.excluir.isError || lixeira.restaurar.isError) && <Alerta className="mb-0">Não Foi Possível Salvar.</Alerta>}
-      {reabrir.isError && <Alerta className="mb-0">{mensagemDoErro(reabrir.error, 'Não Foi Possível Reabrir o Pedido.')}</Alerta>}
+      {(lixeira.excluir.isError || lixeira.restaurar.isError) && <Alerta className="mb-0">Não foi possível salvar.</Alerta>}
+      {reabrir.isError && <Alerta className="mb-0">{mensagemDoErro(reabrir.error, 'Não foi possível reabrir o pedido.')}</Alerta>}
       <h1 className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[26px] font-semibold leading-tight sm:text-[30px]">
         <span>
           <span className="numeros">{numeroDoPedido(p.numero)}</span> · <span className="numeros text-[18px] font-medium text-muted-foreground">{dataEHora(p.criadoEm)}</span>
@@ -276,13 +276,13 @@ export function PedidoAdm() {
           {link && !naLixeira && (
             <a href={link} target="_blank" rel="noreferrer" className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), '-ml-3 mt-1 w-fit text-primary-forte')}>
               <MessageCircle aria-hidden />
-              Entrar em Contato
+              Entrar em contato
             </a>
           )}
         </div>
         <div className="grid gap-1 text-sm">
           <h2 className="sobretitulo">Entrega</h2>
-          {p.entrega && <p className="numeros font-semibold">{emTitulo(rotuloDaEntrega(p.entrega))}</p>}
+          {p.entrega && <p className="numeros font-semibold">{emFrase(rotuloDaEntrega(p.entrega))}</p>}
           {p.entrega?.tipo === 'retirada' ? enderecoRetirada && <p className="whitespace-pre-line text-muted-foreground">{enderecoRetirada}</p> : e && <LinhasDoEndereco endereco={e} />}
         </div>
         {/* preferência de horário (não é horário confirmado) e quem recebe; pedidos antigos não têm */}
@@ -295,7 +295,7 @@ export function PedidoAdm() {
             <li key={item.produtoId + item.modo} className="flex items-baseline justify-between gap-4">
               <span className="min-w-0">
                 <span className="block font-semibold">{item.nome}</span>
-                <span className="text-muted-foreground">{emTitulo(rotuloDaQuantidade(item))}</span>
+                <span className="text-muted-foreground">{emFrase(rotuloDaQuantidade(item))}</span>
               </span>
               <span className="numeros font-semibold">{formatarReais(item.valor)}</span>
             </li>
@@ -314,7 +314,7 @@ export function PedidoAdm() {
           {p.frete?.situacao === 'calculado' && (
             <p className="numeros text-[12px] text-muted-foreground">
               Calculado em {new Date(p.frete.calculadoEm).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}: {formatarReais(p.frete.regra.taxaDeSaida)} até{' '}
-              {p.frete.regra.kmIncluidos} Km e {formatarReais(p.frete.regra.valorPorKm)} por Km a Mais{p.frete.regra.veiculo === 'carro' ? `, Carro × ${String(p.frete.regra.multiplicadorDoCarro).replace('.', ',')}` : ', Moto'}.
+              {p.frete.regra.kmIncluidos} km e {formatarReais(p.frete.regra.valorPorKm)} por km a mais{p.frete.regra.veiculo === 'carro' ? `, Carro × ${String(p.frete.regra.multiplicadorDoCarro).replace('.', ',')}` : ', Moto'}.
             </p>
           )}
         </div>
@@ -326,8 +326,8 @@ export function PedidoAdm() {
 
       <section className="cartao grid gap-3 p-5 text-sm">
         <div>
-          <h2 className="sobretitulo">Forma de Pagamento</h2>
-          <p className="mt-1 font-semibold">{emTitulo(nomeDaForma(p.formaDePagamento))}</p>
+          <h2 className="sobretitulo">Forma de pagamento</h2>
+          <p className="mt-1 font-semibold">{emFrase(nomeDaForma(p.formaDePagamento))}</p>
         </div>
         <div>
           <h2 className="sobretitulo">Comprovante</h2>
@@ -338,11 +338,11 @@ export function PedidoAdm() {
                 <span className="numeros text-muted-foreground">{dataEHora(comprovante.enviadoEm)}</span>
               </p>
               <Button type="button" variant="outline" size="sm" onClick={() => setAvisoDoArquivo(abrirComprovante(comprovante.conteudo, comprovante.tipo))}>
-                Ver Comprovante
+                Ver comprovante
               </Button>
             </div>
           ) : (
-            <p className="mt-1 text-muted-foreground">Ainda Não Enviado</p>
+            <p className="mt-1 text-muted-foreground">Ainda não enviado</p>
           )}
           {avisoDoArquivo && <Alerta className="mt-2 mb-0">{avisoDoArquivo}</Alerta>}
         </div>
@@ -350,12 +350,12 @@ export function PedidoAdm() {
 
       <section className="cartao grid gap-4 p-5">
         <p className="text-[13px]">
-          <span className="rounded-sm bg-accent px-1.5 py-0.5 text-[11px] font-semibold text-accent-foreground">Regra a Conectar</span>
+          <span className="rounded-sm bg-accent px-1.5 py-0.5 text-[11px] font-semibold text-accent-foreground">Regra a conectar</span>
         </p>
         {/* REGRA PENDENTE: regras de aprovação do pagamento (hoje a troca é manual). */}
         <SeletorDeSituacao
           id="situacao-do-pagamento"
-          rotulo="Situação do Pagamento"
+          rotulo="Situação do pagamento"
           opcoes={SITUACOES_DO_PAGAMENTO}
           valor={p.situacaoDoPagamento}
           salvo={salvo === 'situacaoDoPagamento'}
@@ -364,27 +364,27 @@ export function PedidoAdm() {
         />
         <SeletorDeSituacao
           id="situacao-da-entrega"
-          rotulo="Situação da Entrega"
+          rotulo="Situação da entrega"
           opcoes={SITUACOES_DA_ENTREGA}
           valor={p.situacaoDaEntrega}
           salvo={salvo === 'situacaoDaEntrega'}
           desativado={travado || aguardandoPagamento}
           aoMudar={mudarEntrega}
         />
-        {aguardandoPagamento && <p className="-mt-2 text-[13px] text-muted-foreground">{emTitulo(MENSAGEM_AGUARDANDO_CONFIRMACAO)}</p>}
+        {aguardandoPagamento && <p className="-mt-2 text-[13px] text-muted-foreground">{emFrase(MENSAGEM_AGUARDANDO_CONFIRMACAO)}</p>}
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/70 bg-muted/40 px-3.5 py-2.5 text-sm">
           <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
             <Bike className="h-4 w-4 shrink-0 text-primary-forte" aria-hidden />
-            <span className="sobretitulo">Quem Leva</span>
-            <span className="numeros min-w-0 break-words font-semibold">{rotuloDaAtribuicao(p, veiculos.data, entregadores.data) ?? 'Sem Atribuição'}</span>
+            <span className="sobretitulo">Quem leva</span>
+            <span className="numeros min-w-0 break-words font-semibold">{rotuloDaAtribuicao(p, veiculos.data, entregadores.data) ?? 'Sem atribuição'}</span>
           </p>
           <Button variant="ghost" size="sm" disabled={travado} onClick={() => setAtribuindo(true)}>
-            Atribuir Entrega
+            Atribuir entrega
           </Button>
         </div>
         {p.situacaoDaEntrega === 'Pronto' && p.prontoPelaProducao && (
           <p className="-mt-2 text-[13px] text-muted-foreground">
-            Pronto em <span className="numeros">{dataEHora(p.prontoPelaProducao.em)}</span> pela Cozinha (Comanda Concluída).
+            Pronto em <span className="numeros">{dataEHora(p.prontoPelaProducao.em)}</span> pela cozinha (comanda concluída).
           </p>
         )}
         {p.situacaoDaEntrega === 'Entregue' && p.entregaConfirmada && (
@@ -398,30 +398,30 @@ export function PedidoAdm() {
             <p className="flex min-w-0 items-center gap-2">
               <Car className="h-4 w-4 shrink-0 text-primary-forte" aria-hidden />
               <span className="sobretitulo">Veículo</span>
-              <span className="numeros truncate font-semibold">{nomeDoVeiculo(p.veiculoId, veiculos.data) ?? 'Sem Veículo'}</span>
+              <span className="numeros truncate font-semibold">{nomeDoVeiculo(p.veiculoId, veiculos.data) ?? 'Sem veículo'}</span>
             </p>
             <Button variant="ghost" size="sm" disabled={travado} onClick={() => setEscolhendo('trocar')}>
-              Trocar Veículo
+              Trocar veículo
             </Button>
           </div>
         )}
-        {trocar.isError && <Alerta>Não Foi Possível Salvar.</Alerta>}
+        {trocar.isError && <Alerta>Não foi possível salvar.</Alerta>}
       </section>
       <AtribuirEntrega pedido={atribuindo ? p : null} aoFechar={() => setAtribuindo(false)} />
       <Dialog open={cancelando} onOpenChange={(aberta) => !aberta && setCancelando(false)}>
         <DialogContent>
           <DialogHeader className="pr-6">
-            <DialogTitle>Cancelar o Pedido {numeroDoPedido(p.numero)}?</DialogTitle>
-            <DialogDescription>O Pedido Sai das Entregas, da Produção e da Lista de Compras. Dá para Reabrir Depois.</DialogDescription>
+            <DialogTitle>Cancelar o pedido {numeroDoPedido(p.numero)}?</DialogTitle>
+            <DialogDescription>O pedido sai das entregas, da produção e da lista de compras. Dá para reabrir depois.</DialogDescription>
           </DialogHeader>
-          <CampoDeTexto rotulo="Motivo (Opcional)" autoComplete="off" maxLength={MAXIMO_DO_MOTIVO_DO_CANCELAMENTO} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
-          {cancelar.isError && <Alerta className="mb-0">{mensagemDoErro(cancelar.error, 'Não Foi Possível Cancelar o Pedido.')}</Alerta>}
+          <CampoDeTexto rotulo="Motivo (opcional)" autoComplete="off" maxLength={MAXIMO_DO_MOTIVO_DO_CANCELAMENTO} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
+          {cancelar.isError && <Alerta className="mb-0">{mensagemDoErro(cancelar.error, 'Não foi possível cancelar o pedido.')}</Alerta>}
           <DialogFooter>
             <Button variant="outline" onClick={() => setCancelando(false)}>
               Voltar
             </Button>
             <Button variant="destructive" disabled={cancelar.isPending} onClick={() => cancelar.mutate()}>
-              Cancelar Pedido
+              Cancelar pedido
             </Button>
           </DialogFooter>
         </DialogContent>

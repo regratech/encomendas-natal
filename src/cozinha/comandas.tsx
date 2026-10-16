@@ -120,7 +120,7 @@ function Selo({ texto, grande }: { texto: keyof typeof TOM; grande?: boolean }) 
 }
 
 /** "Retirada · Qui, 24/12 · 10:00": como e quando o pedido sai. */
-const quandoSai = (c: Pick<ComandaDaCozinha, 'tipo' | 'data' | 'horario'>) => [c.tipo && NOME_DO_TIPO[c.tipo], c.data && emFrase(formatarDataCurta(c.data)), c.horario].filter(Boolean).join(' · ');
+const quandoSai = (c: Pick<ComandaDaCozinha, 'tipo' | 'data' | 'horario'>) => emFrase([c.tipo && NOME_DO_TIPO[c.tipo], c.data && formatarDataCurta(c.data), c.horario].filter(Boolean).join(' · '));
 /** As etapas que contam (as que não precisam ser feitas ficam de fora) e quantas já estão prontas. */
 function progresso(c: ComandaDaCozinha): { prontas: number; total: number } {
   const etapas = c.itens.flatMap((i) => i.etapas).filter((e) => e.situacao !== 'Não Precisa');

@@ -51,9 +51,9 @@ describe('ADM: salvar manual na janela do produto', () => {
     const salvar = within(janela).getByRole('button', { name: 'Salvar' });
     expect(salvar).toBeDisabled();
 
-    await digitar(u, within(janela).getByLabelText('% De Venda'), '75');
+    await digitar(u, within(janela).getByLabelText('% de venda'), '75');
     // 30,88 / 0,25 + 10 = 133,52, já no rascunho
-    expect(valorNaJanela(janela, 'Venda', 'Valor Total Unitário')).toBe('R$ 133,52');
+    expect(valorNaJanela(janela, 'Venda', 'Valor total unitário')).toBe('R$ 133,52');
     expect(salvar).toBeEnabled();
     expect((await guardado(repos))?.percentualVenda).toBe(80);
 
@@ -72,50 +72,50 @@ describe('ADM: salvar manual na janela do produto', () => {
 
   it('valor inválido no rascunho mostra a mensagem e Salvar não grava', async () => {
     const { u, repos, janela } = await abrirJanela();
-    await digitar(u, within(janela).getByLabelText('% De Venda'), '100');
+    await digitar(u, within(janela).getByLabelText('% de venda'), '100');
     await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
-    expect(await within(janela).findByText('Use um Valor de 0 a 99,9.')).toBeInTheDocument();
+    expect(await within(janela).findByText('Use um valor de 0 a 99,9.')).toBeInTheDocument();
     expect((await guardado(repos))?.percentualVenda).toBe(80);
   });
 
   it('fechar com mudanças pergunta; "Continuar editando" mantém a janela e o rascunho', async () => {
     const { u, janela } = await abrirJanela();
-    await digitar(u, within(janela).getByLabelText('Peso Unitário'), '80');
+    await digitar(u, within(janela).getByLabelText('Peso unitário'), '80');
     await u.click(within(janela).getAllByRole('button', { name: 'Fechar' })[0]);
-    const aviso = await screen.findByRole('alertdialog', { name: 'Deseja Sair sem Salvar?' });
-    await u.click(within(aviso).getByRole('button', { name: 'Continuar Editando' }));
+    const aviso = await screen.findByRole('alertdialog', { name: 'Deseja sair sem salvar?' });
+    await u.click(within(aviso).getByRole('button', { name: 'Continuar editando' }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
     expect(screen.getByRole('dialog', { name: NOME })).toBeInTheDocument();
-    expect(within(janela).getByLabelText('Peso Unitário')).toHaveValue(80);
+    expect(within(janela).getByLabelText('Peso unitário')).toHaveValue(80);
   });
 
   it('Esc e o X do canto também perguntam', async () => {
     const { u, janela } = await abrirJanela();
-    await digitar(u, within(janela).getByLabelText('Por Pax'), '2');
+    await digitar(u, within(janela).getByLabelText('Por pax'), '2');
     await u.keyboard('{Escape}');
-    let aviso = await screen.findByRole('alertdialog', { name: 'Deseja Sair sem Salvar?' });
-    await u.click(within(aviso).getByRole('button', { name: 'Continuar Editando' }));
+    let aviso = await screen.findByRole('alertdialog', { name: 'Deseja sair sem salvar?' });
+    await u.click(within(aviso).getByRole('button', { name: 'Continuar editando' }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
     await u.click(within(janela).getAllByRole('button', { name: 'Fechar' })[1]); // o X do canto
-    aviso = await screen.findByRole('alertdialog', { name: 'Deseja Sair sem Salvar?' });
-    await u.click(within(aviso).getByRole('button', { name: 'Continuar Editando' }));
+    aviso = await screen.findByRole('alertdialog', { name: 'Deseja sair sem salvar?' });
+    await u.click(within(aviso).getByRole('button', { name: 'Continuar editando' }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
     expect(screen.getByRole('dialog', { name: NOME })).toBeInTheDocument();
   });
 
   it('"Sair sem salvar" fecha e descarta o rascunho', async () => {
     const { u, repos, janela } = await abrirJanela();
-    await digitar(u, within(janela).getByLabelText('% De Venda'), '75');
-    await u.selectOptions(within(janela).getByLabelText('Embalagem'), 'Sem Embalagem');
+    await digitar(u, within(janela).getByLabelText('% de venda'), '75');
+    await u.selectOptions(within(janela).getByLabelText('Embalagem'), 'Sem embalagem');
     await u.click(within(janela).getAllByRole('button', { name: 'Fechar' })[0]);
-    const aviso = await screen.findByRole('alertdialog', { name: 'Deseja Sair sem Salvar?' });
-    await u.click(within(aviso).getByRole('button', { name: 'Sair sem Salvar' }));
+    const aviso = await screen.findByRole('alertdialog', { name: 'Deseja sair sem salvar?' });
+    await u.click(within(aviso).getByRole('button', { name: 'Sair sem salvar' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     const p = (await guardado(repos))!;
     expect([p.percentualVenda, p.embalagemId]).toEqual([80, 'embalagem-da-planilha']);
     await u.click(screen.getByRole('button', { name: new RegExp(NOME) }));
     const outra = await screen.findByRole('dialog', { name: NOME });
-    expect(within(outra).getByLabelText('% De Venda')).toHaveValue(80);
+    expect(within(outra).getByLabelText('% de venda')).toHaveValue(80);
   });
 
   it('fechar sem mudanças não pergunta', async () => {
@@ -133,10 +133,10 @@ describe('ADM: salvar manual na página do produto', () => {
     renderizarApp(`/adm/produtos/${TORTA}`, { repositorios: repos });
     await entrarNoAdm(u);
     await screen.findByRole('heading', { name: NOME });
-    await digitar(u, screen.getByLabelText('% De Venda'), '75');
+    await digitar(u, screen.getByLabelText('% de venda'), '75');
     await u.click(screen.getByRole('link', { name: 'Voltar' }));
-    const aviso = await screen.findByRole('alertdialog', { name: 'Deseja Sair sem Salvar?' });
-    await u.click(within(aviso).getByRole('button', { name: 'Continuar Editando' }));
+    const aviso = await screen.findByRole('alertdialog', { name: 'Deseja sair sem salvar?' });
+    await u.click(within(aviso).getByRole('button', { name: 'Continuar editando' }));
     expect(screen.getByRole('heading', { name: NOME })).toBeInTheDocument();
     await u.click(screen.getByRole('button', { name: 'Salvar' }));
     await waitFor(async () => expect((await guardado(repos))?.percentualVenda).toBe(75));
@@ -152,13 +152,13 @@ describe('ADM: salvar manual na página do produto', () => {
     renderizarApp(`/adm/produtos/${TORTA}`, { repositorios: repos });
     await entrarNoAdm(u);
     await screen.findByRole('heading', { name: NOME });
-    await digitar(u, screen.getByLabelText('Por Pax'), '2');
+    await digitar(u, screen.getByLabelText('Por pax'), '2');
     // recarregar ou fechar a aba também avisa
     const descarregar = new Event('beforeunload', { cancelable: true });
     window.dispatchEvent(descarregar);
     expect(descarregar.defaultPrevented).toBe(true);
     await u.click(screen.getByRole('link', { name: 'Voltar' }));
-    await u.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Sair sem Salvar' }));
+    await u.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Sair sem salvar' }));
     expect(await screen.findByRole('button', { name: new RegExp(NOME) })).toBeInTheDocument();
     expect((await guardado(repos))?.porPax).toBe(1);
   });
@@ -171,16 +171,16 @@ describe('ADM: sair do ADM com mudanças no produto', () => {
     renderizarApp(`/adm/produtos/${TORTA}`, { repositorios: repos });
     await entrarNoAdm(u);
     await screen.findByRole('heading', { name: NOME });
-    await digitar(u, screen.getByLabelText('% De Venda'), '75');
+    await digitar(u, screen.getByLabelText('% de venda'), '75');
     await u.click(screen.getByRole('button', { name: 'Sair' }));
-    let aviso = await screen.findByRole('alertdialog', { name: 'Deseja Sair sem Salvar?' });
-    await u.click(within(aviso).getByRole('button', { name: 'Continuar Editando' }));
+    let aviso = await screen.findByRole('alertdialog', { name: 'Deseja sair sem salvar?' });
+    await u.click(within(aviso).getByRole('button', { name: 'Continuar editando' }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
     expect(screen.getByRole('heading', { name: NOME })).toBeInTheDocument();
-    expect(screen.getByLabelText('% De Venda')).toHaveValue(75);
+    expect(screen.getByLabelText('% de venda')).toHaveValue(75);
     await u.click(screen.getByRole('button', { name: 'Sair' }));
-    aviso = await screen.findByRole('alertdialog', { name: 'Deseja Sair sem Salvar?' });
-    await u.click(within(aviso).getByRole('button', { name: 'Sair sem Salvar' }));
+    aviso = await screen.findByRole('alertdialog', { name: 'Deseja sair sem salvar?' });
+    await u.click(within(aviso).getByRole('button', { name: 'Sair sem salvar' }));
     expect(await screen.findByLabelText('Senha')).toBeInTheDocument();
     expect((await guardado(repos))?.percentualVenda).toBe(80);
   });
@@ -197,16 +197,16 @@ describe('ADM: sair do ADM com mudanças no produto', () => {
 });
 
 describe('ADM: produto esgotado', () => {
-  it('a disponibilidade da lista grava na hora: Fora da Vitrine some da loja do cliente', async () => {
+  it('a disponibilidade da lista grava na hora: Fora da vitrine some da loja do cliente', async () => {
     const consultas = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const { u, repos, tela } = await abrirAba(consultas);
-    const seletor = screen.getByRole('combobox', { name: `${NOME}: Disponibilidade` });
+    const seletor = screen.getByRole('combobox', { name: `${NOME}: disponibilidade` });
     expect(seletor).toHaveValue('a-venda');
-    await u.selectOptions(seletor, 'Fora da Vitrine');
+    await u.selectOptions(seletor, 'Fora da vitrine');
     await waitFor(async () => expect((await guardado(repos))?.disponibilidade).toBe('oculto'));
     const p = (await guardado(repos))!;
     expect([p.custo, p.percentualVenda, p.porPax]).toEqual([30.88, 80, 1]);
-    await waitFor(() => expect(screen.getByRole('combobox', { name: `${NOME}: Disponibilidade` })).toHaveValue('oculto'));
+    await waitFor(() => expect(screen.getByRole('combobox', { name: `${NOME}: disponibilidade` })).toHaveValue('oculto'));
     tela.unmount();
 
     renderizarApp('/', { repositorios: repos, consultas });
@@ -223,9 +223,9 @@ describe('ADM: produto esgotado', () => {
 });
 
 describe('ADM: cadastro de produto novo', () => {
-  it('a lista de Produtos oferece "Novo Produto", que abre o cadastro (decisão da dona na etapa 2)', async () => {
+  it('a lista de Produtos oferece "Novo produto", que abre o cadastro (decisão da dona na etapa 2)', async () => {
     const { u } = await abrirAba();
-    await u.click(screen.getByRole('button', { name: 'Novo Produto' }));
-    expect(await screen.findByRole('dialog', { name: 'Novo Produto' })).toBeInTheDocument();
+    await u.click(screen.getByRole('button', { name: 'Novo produto' }));
+    expect(await screen.findByRole('dialog', { name: 'Novo produto' })).toBeInTheDocument();
   });
 });

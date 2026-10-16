@@ -108,7 +108,7 @@ export function SecaoFrete() {
           <CorpoDaSecao className="sm:grid-cols-2">
             <div className="sm:col-span-2">
               <CaixaDeSelecao
-                rotulo="Calcular Frete por Distância"
+                rotulo="Calcular frete por distância"
                 classeDoContorno="w-fit items-center gap-3 font-medium"
                 checked={ligado}
                 onChange={(e) => {
@@ -116,16 +116,16 @@ export function SecaoFrete() {
                   setSalvo(false);
                 }}
               />
-              <p className="mt-1 text-[13px] text-muted-foreground">Desligado: o Cliente Vê "Frete a Combinar" e o Buffet Combina o Frete pelo WhatsApp ao Fechar o Pedido. Nada É Somado ao Total.</p>
+              <p className="mt-1 text-[13px] text-muted-foreground">Desligado: o cliente vê "Frete a combinar" e o buffet combina o frete pelo WhatsApp ao fechar o pedido. Nada é somado ao total.</p>
             </div>
-            {campo('taxaDeSaida', 'Taxa de Saída (R$)')}
-            {campo('kmIncluidos', 'Km Incluídos na Taxa de Saída')}
-            {campo('valorPorKm', 'Valor por Km Adicional (R$)')}
-            {campo('valorMinimo', 'Valor Mínimo (R$)', 'Sem Mínimo')}
-            {campo('limiteKm', 'Limite de Distância (km)', 'Sem Limite')}
-            {campo('arredondarPara', 'Arredondar para Cima a Cada (R$)')}
+            {campo('taxaDeSaida', 'Taxa de saída (R$)')}
+            {campo('kmIncluidos', 'Km incluídos na taxa de saída')}
+            {campo('valorPorKm', 'Valor por km adicional (R$)')}
+            {campo('valorMinimo', 'Valor mínimo (R$)', 'Sem mínimo')}
+            {campo('limiteKm', 'Limite de distância (km)', 'Sem limite')}
+            {campo('arredondarPara', 'Arredondar para cima a cada (R$)')}
             <div className="space-y-1.5">
-              <Label htmlFor={`${id}-veiculo`}>Veículo das Entregas</Label>
+              <Label htmlFor={`${id}-veiculo`}>Veículo das entregas</Label>
               <Seletor
                 id={`${id}-veiculo`}
                 value={veiculo}
@@ -141,12 +141,12 @@ export function SecaoFrete() {
                 ))}
               </Seletor>
             </div>
-            {campo('multiplicadorDoCarro', 'Multiplicador do Carro')}
+            {campo('multiplicadorDoCarro', 'Multiplicador do carro')}
             <div className="grid gap-4 border-t border-border/70 pt-4 sm:col-span-2 sm:grid-cols-2">
               <div className="sm:col-span-2">
-                <h3 className="sobretitulo">Endereço de Saída das Entregas</h3>
+                <h3 className="sobretitulo">Endereço de saída das entregas</h3>
                 <CaixaDeSelecao
-                  rotulo="As Entregas Saem de Outro Endereço"
+                  rotulo="As entregas saem de outro endereço"
                   classeDoContorno="mt-2 w-fit items-center gap-3 font-medium"
                   checked={outraSaida}
                   onChange={(e) => {
@@ -154,7 +154,7 @@ export function SecaoFrete() {
                     setSalvo(false);
                   }}
                 />
-                <p className="mt-1 text-[13px] text-muted-foreground">Desmarcado: as Entregas Saem do Endereço de Retirada.</p>
+                <p className="mt-1 text-[13px] text-muted-foreground">Desmarcado: as entregas saem do endereço de retirada.</p>
               </div>
               {outraSaida && (
                 <CamposDoEndereco
@@ -165,7 +165,7 @@ export function SecaoFrete() {
                   }}
                   erros={{}}
                   manterDigitado
-                  avisoDeCepNaoEncontrado="CEP Não Encontrado."
+                  avisoDeCepNaoEncontrado="CEP não encontrado."
                 />
               )}
             </div>
@@ -176,9 +176,9 @@ export function SecaoFrete() {
                 ))}
               </Alerta>
             )}
-            {salvar.isError && <Alerta className="mb-0 sm:col-span-2">Não Foi Possível Salvar.</Alerta>}
+            {salvar.isError && <Alerta className="mb-0 sm:col-span-2">Não foi possível salvar.</Alerta>}
           </CorpoDaSecao>
-          <RodapeDaSecao rotulo="Salvar Frete" salvo={salvo} desabilitado={salvar.isPending || atual.isLoading} />
+          <RodapeDaSecao rotulo="Salvar frete" salvo={salvo} desabilitado={salvar.isPending || atual.isLoading} />
         </form>
       )}
     </SecaoDeConfiguracao>

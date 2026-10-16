@@ -28,15 +28,16 @@ import { cn } from '@/lib/utils';
 import { AvisoDeSucesso } from './estoque-comum';
 import { dataBR, JanelaDoNovoInsumo, reais, ROTULO_DO_PRECO, rotuloDaCategoria } from './formulario-insumo';
 import { JanelaDoInsumo } from './janela-do-insumo';
+import { rotuloDoValor } from '@/lib/titulo';
 
 /** Quantos itens a lista desenha de cada vez: com quase dois mil insumos, a tela nunca monta todos. */
 export const ITENS_POR_PAGINA = 50;
 /** O aviso fixo da tela: o sistema só traz uma base de preços. */
-export const AVISO_DOS_PRECOS = 'Os Preços São uma Base. Ajuste o Valor de Cada Insumo Conforme a Sua Região.';
+export const AVISO_DOS_PRECOS = 'Os preços são uma base. Ajuste o valor de cada insumo conforme a sua região.';
 /** O aviso de quando a referência passou de 30 dias (texto da dona). */
 const CHAVE_DO_AVISO_FECHADO = 'encomendas:aviso-dos-precos-fechado';
 
-export const AVISO_DA_REFERENCIA_ANTIGA = 'Referência com Mais de 30 Dias. Confira os Valores da Sua Região.';
+export const AVISO_DA_REFERENCIA_ANTIGA = 'Referência com mais de 30 dias. Confira os valores da sua região.';
 
 const SITUACOES: readonly SituacaoDoEstoque[] = ['Normal', 'Baixo', 'Zerado'];
 const PRECOS: readonly SituacaoDoPreco[] = ['sem', 'base', 'ajustado'];
@@ -129,13 +130,13 @@ export function Insumos({ hoje = new Date() }: { hoje?: Date } = {}) {
             }}
           >
             <Plus aria-hidden />
-            Novo Insumo
+            Novo insumo
           </Button>
         }
       />
       <AvisoDosPrecos referencia={referencia} antiga={antiga} />
       {aviso && <AvisoDeSucesso>{aviso}</AvisoDeSucesso>}
-      {lista.isError && <Alerta>Não Foi Possível Carregar os Insumos.</Alerta>}
+      {lista.isError && <Alerta>Não foi possível carregar os insumos.</Alerta>}
       {lista.isLoading && <Carregando />}
       {lista.data && (
         <>
@@ -159,8 +160,8 @@ export function Insumos({ hoje = new Date() }: { hoje?: Date } = {}) {
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fraca" aria-hidden />
               <Input
                 type="search"
-                aria-label="Buscar por Nome ou Código"
-                placeholder="Buscar por Nome ou Código"
+                aria-label="Buscar por nome ou código"
+                placeholder="Buscar por nome ou código"
                 className="h-10 pl-9"
                 value={busca}
                 onChange={(e) => filtrar(() => setBusca(e.target.value))}
@@ -171,7 +172,7 @@ export function Insumos({ hoje = new Date() }: { hoje?: Date } = {}) {
                 aria-label="Categoria"
                 list={`${id}-categorias`}
                 autoComplete="off"
-                placeholder={grupo ? `Categorias de ${grupo}` : 'Todas as Categorias'}
+                placeholder={grupo ? `Categorias de ${rotuloDoValor(grupo).toLocaleLowerCase('pt-BR')}` : 'Todas as categorias'}
                 aria-invalid={categoriaInvalida || undefined}
                 className={cn('h-10 pr-9', categoriaAtual && 'border-primary/60 font-medium text-primary-forte')}
                 value={textoDaCategoria}
@@ -180,15 +181,15 @@ export function Insumos({ hoje = new Date() }: { hoje?: Date } = {}) {
               <datalist id={`${id}-categorias`}>
                 {categorias.map((g) => (
                   <option key={g.chave} value={rotuloDaCategoria(g.nome)}>
-                    {numeroBR(g.quantidade, 0)} {g.quantidade === 1 ? 'Item' : 'Itens'}
+                    {numeroBR(g.quantidade, 0)} {g.quantidade === 1 ? 'item' : 'itens'}
                   </option>
                 ))}
               </datalist>
               {textoDaCategoria && (
                 <button
                   type="button"
-                  aria-label="Limpar Categoria"
-                  title="Limpar Categoria"
+                  aria-label="Limpar categoria"
+                  title="Limpar categoria"
                   onClick={() => escreverCategoria('')}
                   className="absolute right-1.5 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-md text-fraca hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
@@ -199,7 +200,7 @@ export function Insumos({ hoje = new Date() }: { hoje?: Date } = {}) {
             {categoriaAtual && categoriaAtual.subcategorias.length > 0 && (
               <div className="col-span-2 md:w-[11rem] md:shrink-0">
                 <Seletor compacto aria-label="Subcategoria" value={subcategoria} onChange={(e) => filtrar(() => setSubcategoria(e.target.value))}>
-                  <option value="">Todas as Subcategorias</option>
+                  <option value="">Todas as subcategorias</option>
                   {categoriaAtual.subcategorias.map((s) => (
                     <option key={s.chave} value={s.chave}>
                       {rotuloDaCategoria(s.nome)} ({s.quantidade})
@@ -210,7 +211,7 @@ export function Insumos({ hoje = new Date() }: { hoje?: Date } = {}) {
             )}
             <div className="md:w-[10rem] md:shrink-0">
               <Seletor compacto aria-label="Preço" value={preco} onChange={(e) => filtrar(() => setPreco(e.target.value as SituacaoDoPreco | ''))}>
-                <option value="">Todos os Preços</option>
+                <option value="">Todos os preços</option>
                 {PRECOS.map((p) => (
                   <option key={p} value={p}>
                     {ROTULO_DO_PRECO[p]}
@@ -219,26 +220,26 @@ export function Insumos({ hoje = new Date() }: { hoje?: Date } = {}) {
               </Seletor>
             </div>
             <div className="md:w-[9.5rem] md:shrink-0">
-              <Seletor compacto aria-label="Situação do Estoque" value={situacao} onChange={(e) => filtrar(() => setSituacao(e.target.value as SituacaoDoEstoque | ''))}>
-                <option value="">Todo o Estoque</option>
+              <Seletor compacto aria-label="Situação do estoque" value={situacao} onChange={(e) => filtrar(() => setSituacao(e.target.value as SituacaoDoEstoque | ''))}>
+                <option value="">Todo o estoque</option>
                 {SITUACOES.map((s) => (
                   <option key={s} value={s}>
-                    Estoque {s}
+                    Estoque {s.toLocaleLowerCase('pt-BR')}
                   </option>
                 ))}
               </Seletor>
             </div>
           </div>
-          {categoriaInvalida && <p className="mb-2 text-[12.5px] text-muted-foreground">Escolha uma Categoria da Lista.</p>}
+          {categoriaInvalida && <p className="mb-2 text-[12.5px] text-muted-foreground">Escolha uma categoria da lista.</p>}
 
           <div className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
             <p aria-label="Contagem" className="numeros text-[12px] text-fraca">
-              {numeroBR(insumos.length, 0)} {insumos.length === 1 ? 'Item' : 'Itens'}, {numeroBR(semPreco, 0)} sem Preço
+              {numeroBR(insumos.length, 0)} {insumos.length === 1 ? 'item' : 'itens'}, {numeroBR(semPreco, 0)} sem preço
               {comFiltro && `. Mostrando ${numeroBR(visiveis.length, 0)}`}
             </p>
             {quantosInativos > 0 && (
               <CaixaDeSelecao
-                rotulo={`Mostrar Inativos (${numeroBR(quantosInativos, 0)})`}
+                rotulo={`Mostrar inativos (${numeroBR(quantosInativos, 0)})`}
                 classeDoContorno="items-center text-[12.5px] text-muted-foreground"
                 checked={inativos}
                 onChange={(e) => filtrar(() => setInativos(e.target.checked))}
@@ -246,15 +247,15 @@ export function Insumos({ hoje = new Date() }: { hoje?: Date } = {}) {
             )}
           </div>
           {!insumos.length ? (
-            <p className="cartao p-5 text-muted-foreground">Nenhum Insumo Cadastrado.</p>
+            <p className="cartao p-5 text-muted-foreground">Nenhum insumo cadastrado.</p>
           ) : !visiveis.length ? (
-            <p className="py-10 text-center text-muted-foreground">Nenhum Insumo Encontrado.</p>
+            <p className="py-10 text-center text-muted-foreground">Nenhum insumo encontrado.</p>
           ) : (
             <>
               <div className="cartao overflow-hidden">
                 <div aria-hidden className="sobretitulo flex items-center justify-between gap-3 border-b border-border bg-card px-4 py-2 sm:px-5">
                   <span>Descrição</span>
-                  <span>Preço de Compra</span>
+                  <span>Preço de compra</span>
                 </div>
                 <ul aria-label="Insumos">
                   {daPagina.map((i) => (
@@ -301,7 +302,7 @@ export function Insumos({ hoje = new Date() }: { hoje?: Date } = {}) {
           aoFechar={() => setNovo(false)}
           aoSalvar={() => {
             setNovo(false);
-            setAviso('Insumo Salvo.');
+            setAviso('Insumo salvo.');
           }}
         />
       )}
@@ -313,7 +314,7 @@ export function Insumos({ hoje = new Date() }: { hoje?: Date } = {}) {
           aoFechar={() => setAberto(null)}
           aoExcluir={() => {
             setAberto(null);
-            setAviso('Insumo Excluído.');
+            setAviso('Insumo excluído.');
           }}
         />
       )}
@@ -347,7 +348,7 @@ function AvisoDosPrecos({ referencia, antiga }: { referencia: string | null; ant
   return (
     <section
       role="note"
-      aria-label="Aviso dos Preços"
+      aria-label="Aviso dos preços"
       data-antiga={antiga || undefined}
       className={cn('mb-4 flex gap-3 rounded-xl border px-4 py-3.5 sm:items-center sm:px-5', antiga ? 'border-warning/40 bg-warning/10' : 'border-primary/20 bg-accent/70')}
     >
@@ -357,7 +358,7 @@ function AvisoDosPrecos({ referencia, antiga }: { referencia: string | null; ant
       <div className="min-w-0 flex-1">
         <p className="text-[14.5px] font-semibold leading-snug text-foreground">{AVISO_DOS_PRECOS}</p>
         <p className="numeros mt-0.5 text-[12.5px] leading-snug text-muted-foreground">
-          {referencia ? <>Preço de Referência. Atualizado em {dataBR(referencia)}.</> : 'Nenhum Preço de Referência em Uso.'}
+          {referencia ? <>Preço de referência. Atualizado em {dataBR(referencia)}.</> : 'Nenhum preço de referência em uso.'}
           {antiga && <span className="mt-0.5 block font-semibold text-foreground">{AVISO_DA_REFERENCIA_ANTIGA}</span>}
         </p>
       </div>
@@ -380,7 +381,7 @@ function BotaoDoGrupo({ nome, quantidade, ativo, aoEscolher }: { nome: string; q
         ativo ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-foreground hover:border-primary/40 hover:bg-accent/50',
       )}
     >
-      {nome}
+      {rotuloDoValor(nome)}
       <span className={cn('numeros rounded-full px-1.5 text-[11.5px]', ativo ? 'bg-primary-foreground/20' : 'bg-muted text-muted-foreground')}>{numeroBR(quantidade, 0)}</span>
     </button>
   );
@@ -412,7 +413,7 @@ function ItemDaLista({ insumo: i, aberto, aoAbrir }: { insumo: Insumo; aberto: b
         {/* sem ponto colorido antes do preço (pedido da dona de 16/10/2026): o Preço de Referência fica dito na janela */}
         <span data-preco className="numeros flex shrink-0 items-center gap-2 text-[13.5px]">
           {situacao === 'sem' ? (
-            <span className="text-fraca">Sem Preço</span>
+            <span className="text-fraca">Sem preço</span>
           ) : (
             <span>
               <span className="font-semibold">{reais(precoPorUnidade(i))}</span>

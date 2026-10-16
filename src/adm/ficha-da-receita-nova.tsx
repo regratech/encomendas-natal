@@ -13,7 +13,7 @@ import { formatarReais, numeroBR } from '@/dominio/dinheiro';
 import { ErroDeAcesso } from '@/dominio/erros';
 import { calcularFicha, faltasDaReceita, type FaltaDaReceita } from '@/dominio/fichas';
 import type { Receita } from '@/dominio/produtos';
-import { emTitulo } from '@/lib/titulo';
+import { emFrase } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
 import { Numero } from './receita';
 
@@ -29,7 +29,7 @@ export function reaisPorUnidade(valor: number, unidade: string): string {
 const CELULA =
   'min-w-0 align-middle before:mb-1 before:block before:text-[10.5px] before:font-semibold before:uppercase before:tracking-[0.08em] before:text-fraca before:content-[attr(data-rotulo)] md:px-2 md:py-2.5 md:before:content-none print:before:content-none';
 const NUMERO = 'numeros md:text-right';
-const COLUNAS = ['Ingrediente', 'Quantidade', 'Custo por Unidade', 'Custo', 'Em Estoque', 'Falta'];
+const COLUNAS = ['Ingrediente', 'Quantidade', 'Custo por unidade', 'Custo', 'Em estoque', 'Falta'];
 
 /**
  * A ficha técnica de uma receita nova (criada pela dona): todos os ingredientes e quantidades numa tela só, com o
@@ -47,7 +47,7 @@ export function FichaDaReceitaNova({ receita }: { receita: Receita }) {
   });
 
   if (carregando) return <Carregando />;
-  if (erro || !cadastro) return <Alerta className="mt-8">Não Foi Possível Carregar a Receita.</Alerta>;
+  if (erro || !cadastro) return <Alerta className="mt-8">Não foi possível carregar a receita.</Alerta>;
 
   const ficha = calcularFicha(receita, cadastro);
   const nomes = ficha.componentes.map((c) => c.nome);
@@ -86,31 +86,31 @@ export function FichaDaReceitaNova({ receita }: { receita: Receita }) {
       {salva && (
         <p role="status" className="-mb-2 flex items-center gap-1.5 text-[13px] font-medium text-success print:hidden">
           <Check className="h-4 w-4" aria-hidden />
-          Receita Salva
+          Receita salva
         </p>
       )}
 
-      <section aria-label="Números da Receita" className="cartao overflow-hidden">
+      <section aria-label="Números da receita" className="cartao overflow-hidden">
         <div className="grid grid-cols-2 sm:grid-cols-3">
-          <Numero rotulo="Custo Total" destaque className="col-span-2 border-b border-border/70 sm:order-2 sm:col-span-1 sm:border-x sm:border-b-0">
+          <Numero rotulo="Custo total" destaque className="col-span-2 border-b border-border/70 sm:order-2 sm:col-span-1 sm:border-x sm:border-b-0">
             {ficha.total === null ? '' : formatarReais(ficha.total)}
           </Numero>
           <Numero rotulo="Rendimento" className="sm:order-1">
             {ficha.rendimento ? quantidadeComUnidade(ficha.rendimento.quantidade, ficha.rendimento.unidade) : ''}
           </Numero>
-          <Numero rotulo="Custo por Unidade" className="border-l border-border/70 sm:order-3 sm:border-l-0">
+          <Numero rotulo="Custo por unidade" className="border-l border-border/70 sm:order-3 sm:border-l-0">
             {ficha.custoPorRendimento === null || !ficha.rendimento ? '' : reaisPorUnidade(ficha.custoPorRendimento, ficha.rendimento.unidade)}
           </Numero>
         </div>
       </section>
 
-      <section aria-label="Ficha Técnica" className="cartao grid gap-5 p-5 sm:p-7">
-        <h2 className="text-[19px] font-semibold leading-snug sm:text-xl">Ficha Técnica</h2>
+      <section aria-label="Ficha técnica" className="cartao grid gap-5 p-5 sm:p-7">
+        <h2 className="text-[19px] font-semibold leading-snug sm:text-xl">Ficha técnica</h2>
         {ficha.erros.length > 0 && (
           <Alerta className="mb-0">
             <ul className="grid gap-1">
               {ficha.erros.map((m) => (
-                <li key={m}>{emTitulo(m, nomes)}</li>
+                <li key={m}>{emFrase(m, nomes)}</li>
               ))}
             </ul>
           </Alerta>
@@ -136,7 +136,7 @@ export function FichaDaReceitaNova({ receita }: { receita: Receita }) {
                   >
                     <td className="col-span-2 font-medium md:px-2 md:py-2.5 md:pl-0 md:font-normal">
                       <span className="block leading-snug">{c.nome}</span>
-                      {c.tipo === 'preparo' && <span className="block text-[12px] font-normal text-muted-foreground">Preparo Pronto</span>}
+                      {c.tipo === 'preparo' && <span className="block text-[12px] font-normal text-muted-foreground">Preparo pronto</span>}
                       {c.semFC && <span className="block text-[12px] font-normal text-muted-foreground">Sem FC</span>}
                     </td>
                     <td data-rotulo="Quantidade" className={cn(CELULA, NUMERO, 'whitespace-nowrap')}>
@@ -158,7 +158,7 @@ export function FichaDaReceitaNova({ receita }: { receita: Receita }) {
                           {naLista(c.nome) && (
                             <span className="ml-2 inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-accent-foreground">
                               <ShoppingCart className="h-3 w-3" aria-hidden />
-                              Na Lista de Compras
+                              Na lista de compras
                             </span>
                           )}
                         </>
@@ -173,17 +173,17 @@ export function FichaDaReceitaNova({ receita }: { receita: Receita }) {
 
         <div className="grid gap-3 rounded-md bg-muted/50 px-4 py-3.5 print:hidden">
           <p role="status" className="text-[14px] font-medium">
-            {emFalta.length === 0 ? 'Nenhum Item em Falta no Estoque' : `${emFalta.length} ${emFalta.length === 1 ? 'Item em Falta no Estoque' : 'Itens em Falta no Estoque'}`}
+            {emFalta.length === 0 ? 'Nenhum item em falta no estoque' : `${emFalta.length} ${emFalta.length === 1 ? 'item em falta no estoque' : 'itens em falta no estoque'}`}
           </p>
-          {enviar.isError && <Alerta className="mb-0">{enviar.error instanceof ErroDeAcesso ? emTitulo(enviar.error.message, nomes) : 'Não Foi Possível Salvar.'}</Alerta>}
+          {enviar.isError && <Alerta className="mb-0">{enviar.error instanceof ErroDeAcesso ? emFrase(enviar.error.message, nomes) : 'Não foi possível salvar.'}</Alerta>}
           {enviar.isSuccess && (
             <p role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] font-medium text-success">
               <span className="flex items-center gap-1.5">
                 <Check className="h-4 w-4" aria-hidden />
-                Itens Enviados para a Lista de Compras
+                Itens enviados para a lista de compras
               </span>
               <Link to="/adm/compras" className="font-semibold text-primary-forte underline-offset-4 hover:underline">
-                Ver Lista de Compras
+                Ver lista de compras
               </Link>
             </p>
           )}
@@ -191,7 +191,7 @@ export function FichaDaReceitaNova({ receita }: { receita: Receita }) {
             <div>
               <Button variant="outline" size="sm" className="h-auto min-h-8 whitespace-normal py-1.5 text-left" disabled={enviar.isPending} onClick={() => enviar.mutate()}>
                 <ShoppingCart aria-hidden />
-                Enviar para a Lista de Compras
+                Enviar para a lista de compras
               </Button>
             </div>
           )}

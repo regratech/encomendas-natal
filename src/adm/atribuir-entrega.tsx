@@ -65,15 +65,15 @@ function Formulario({ pedido: p, aoFechar }: { pedido: Pedido; aoFechar(): void 
   function nova(): NovaAtribuicao | string {
     if (modalidade === '') return null;
     if (modalidade === 'entregador') {
-      if (!entregadorId) return 'Escolha o Entregador.';
-      if (!tipo) return 'Escolha o Tipo de Veículo: Moto ou Carro.';
+      if (!entregadorId) return 'Escolha o entregador.';
+      if (!tipo) return 'Escolha o tipo de veículo: moto ou carro.';
       if (veiculoSemTipo) return MENSAGEM_VEICULO_SEM_TIPO;
-      if (veiculoDeOutroTipo) return 'O Veículo Não É do Tipo Escolhido.';
+      if (veiculoDeOutroTipo) return 'O veículo não é do tipo escolhido.';
       // o veículo removido do cadastro continua no pedido se ninguém trocar
       return { modalidade, entregadorId, tipoDeVeiculo: tipo, veiculoId: veiculoRemovido ? undefined : veiculoId || null };
     }
     const nome = aplicativo === OUTRO ? outroAplicativo.trim() : aplicativo;
-    return nome ? { modalidade, aplicativo: nome, observacoes: observacoes.trim() } : 'Informe o Nome do Aplicativo.';
+    return nome ? { modalidade, aplicativo: nome, observacoes: observacoes.trim() } : 'Informe o nome do aplicativo.';
   }
 
   function enviar(e: FormEvent) {
@@ -96,7 +96,7 @@ function Formulario({ pedido: p, aoFechar }: { pedido: Pedido; aoFechar(): void 
             setErro('');
           }}
         >
-          <option value="">Sem Atribuição</option>
+          <option value="">Sem atribuição</option>
           {MODALIDADES_DE_ENTREGA.map((m) => (
             <option key={m} value={m}>
               {NOME_DA_MODALIDADE[m]}
@@ -110,19 +110,20 @@ function Formulario({ pedido: p, aoFechar }: { pedido: Pedido; aoFechar(): void 
           <div className="space-y-1.5">
             <Label htmlFor="entregador-da-entrega">Entregador</Label>
             <Seletor id="entregador-da-entrega" value={entregadorId} disabled={cadastro.isLoading} onChange={(e) => escolherEntregador(e.target.value)}>
-              <option value="">Escolha o Entregador</option>
+              <option value="">Escolha o entregador</option>
               {entregadores.map((m) => (
                 <option key={m.id} value={m.id}>
                   {`${m.nome} · ${NOME_DO_VINCULO[m.vinculo]}${m.ativo ? '' : ' (Desativado)'}`}
                 </option>
               ))}
             </Seletor>
-            {cadastro.isError && <p className="text-[13px] text-destructive">Não Foi Possível Carregar os Entregadores.</p>}
+            {cadastro.isError && <p className="text-[13px] text-destructive">Não foi possível carregar os entregadores.</p>}
             {cadastro.data && entregadores.length === 0 && (
               <p className="text-[13px] text-muted-foreground">
-                Nenhum Entregador Cadastrado. Cadastre em{' '}
+                Nenhum entregador cadastrado. Cadastre em{' '}
                 <Link to={CAMINHO_DOS_ENTREGADORES} onClick={aoFechar} className={LINK}>
-                  Configurações, Acessos da Equipe
+                  {/* padrão-dos-textos: manter (nome de tela) */}
+                  Configurações, Acessos da equipe
                 </Link>
                 .
               </p>
@@ -130,9 +131,9 @@ function Formulario({ pedido: p, aoFechar }: { pedido: Pedido; aoFechar(): void 
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="tipo-de-veiculo-da-entrega">Tipo de Veículo</Label>
+              <Label htmlFor="tipo-de-veiculo-da-entrega">Tipo de veículo</Label>
               <Seletor id="tipo-de-veiculo-da-entrega" value={tipo} onChange={(e) => (setTipo(e.target.value as TipoDeVeiculo | ''), setErro(''))}>
-                <option value="">Escolha Moto ou Carro</option>
+                <option value="">Escolha moto ou carro</option>
                 {TIPOS_DE_VEICULO.map((t) => (
                   <option key={t} value={t}>
                     {NOME_DO_TIPO_DE_VEICULO[t]}
@@ -141,12 +142,12 @@ function Formulario({ pedido: p, aoFechar }: { pedido: Pedido; aoFechar(): void 
               </Seletor>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="veiculo-da-entrega">Veículo (Opcional)</Label>
+              <Label htmlFor="veiculo-da-entrega">Veículo (opcional)</Label>
               <Seletor id="veiculo-da-entrega" value={veiculoId} disabled={veiculos.isLoading} onChange={(e) => (setVeiculoId(e.target.value), setErro(''))}>
-                <option value="">Sem Veículo do Cadastro</option>
+                <option value="">Sem veículo do cadastro</option>
                 {(veiculoRemovido || veiculoSemTipo || veiculoDeOutroTipo) && (
                   <option value={veiculoId} disabled>
-                    {veiculoRemovido ? 'Veículo Removido' : veiculoSemTipo ? 'Veículo sem Tipo' : 'Veículo de Outro Tipo'}
+                    {veiculoRemovido ? 'Veículo removido' : veiculoSemTipo ? 'Veículo sem tipo' : 'Veículo de outro tipo'}
                   </option>
                 )}
                 {doTipo.map((v) => (
@@ -160,27 +161,28 @@ function Formulario({ pedido: p, aoFechar }: { pedido: Pedido; aoFechar(): void 
           {veiculos.data && todosOsVeiculos.length > 0 && doTipo.length === 0 && (
             <p className="-mt-2 text-[13px] text-muted-foreground">
               <Link to="/adm/entregas?veiculos=1" onClick={aoFechar} className={LINK}>
-                Defina o Tipo em Veículos.
+                {/* padrão-dos-textos: manter (nome de tela) */}
+                Defina o tipo em Veículos.
               </Link>
             </p>
           )}
           {veiculos.data && todosOsVeiculos.length === 0 && (
             <p className="-mt-2 text-[13px] text-muted-foreground">
-              Nenhum Veículo Cadastrado. Cadastre em{' '}
+              Nenhum veículo cadastrado. Cadastre em{' '}
               <Link to="/adm/entregas?veiculos=1" onClick={aoFechar} className={LINK}>
-                Entregas, Veículos
+                Entregas, veículos
               </Link>
               .
             </p>
           )}
-          <p className="-mt-2 text-[13px] text-muted-foreground">Vale para o Entregador do Buffet e para o de Fora. Quem Tem Acesso Vê o Pedido na Própria Tela.</p>
+          <p className="-mt-2 text-[13px] text-muted-foreground">Vale para o entregador do buffet e para o de fora. Quem tem acesso vê o pedido na própria tela.</p>
         </>
       )}
 
       {modalidade === 'aplicativo' && (
         <>
           <div className="space-y-1.5">
-            <Label htmlFor="aplicativo-da-entrega">Aplicativo ou Empresa</Label>
+            <Label htmlFor="aplicativo-da-entrega">Aplicativo ou empresa</Label>
             <Seletor id="aplicativo-da-entrega" value={aplicativo} onChange={(e) => (setAplicativo(e.target.value), setErro(''))}>
               {[...APLICATIVOS_DE_ENTREGA, OUTRO].map((nome) => (
                 <option key={nome} value={nome}>
@@ -189,20 +191,20 @@ function Formulario({ pedido: p, aoFechar }: { pedido: Pedido; aoFechar(): void 
               ))}
             </Seletor>
           </div>
-          {aplicativo === OUTRO && <Campo rotulo="Nome do Aplicativo" value={outroAplicativo} maxLength={40} onChange={(e) => (setOutroAplicativo(e.target.value), setErro(''))} />}
+          {aplicativo === OUTRO && <Campo rotulo="Nome do aplicativo" value={outroAplicativo} maxLength={40} onChange={(e) => (setOutroAplicativo(e.target.value), setErro(''))} />}
           <Campo
             rotulo="Observações"
             value={observacoes}
             maxLength={MAXIMO_DAS_OBSERVACOES_DA_ENTREGA}
-            placeholder="Ex.: Código de Rastreio, Nome do Motorista"
+            placeholder="Ex.: código de rastreio, nome do motorista"
             onChange={(e) => setObservacoes(e.target.value)}
           />
-          <p className="-mt-2 text-[13px] text-muted-foreground">É Só um Registro: O Sistema Não Chama o Aplicativo.</p>
+          <p className="-mt-2 text-[13px] text-muted-foreground">É só um registro: o sistema não chama o aplicativo.</p>
         </>
       )}
 
       {erro && <Alerta className="mb-0">{erro}</Alerta>}
-      {atribuir.isError && <Alerta className="mb-0">{atribuir.error instanceof ErroDeAcesso ? atribuir.error.message : 'Não Foi Possível Salvar.'}</Alerta>}
+      {atribuir.isError && <Alerta className="mb-0">{atribuir.error instanceof ErroDeAcesso ? atribuir.error.message : 'Não foi possível salvar.'}</Alerta>}
       <DialogFooter>
         <Button type="button" variant="outline" onClick={aoFechar}>
           Cancelar
@@ -225,7 +227,7 @@ export function AtribuirEntrega({ pedido, aoFechar }: { pedido: Pedido | null; a
     <Dialog open={!!pedido} onOpenChange={(o) => !o && aoFechar()}>
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <DialogHeader className="pr-6">
-          <DialogTitle>Quem Leva a Entrega?</DialogTitle>
+          <DialogTitle>Quem leva a entrega?</DialogTitle>
           <DialogDescription>
             Pedido <span className="numeros">{pedido && numeroDoPedido(pedido.numero)}</span>
             {pedido && ` · ${pedido.dados.nomeCompleto}`}
@@ -249,7 +251,7 @@ export function BotaoDaAtribuicao(props: { pedido: Pedido; veiculos: Veiculo[] |
       type="button"
       draggable={false}
       disabled={desativado}
-      aria-label={`Quem Leva o Pedido ${numeroDoPedido(p.numero)}`}
+      aria-label={`Quem leva o pedido ${numeroDoPedido(p.numero)}`}
       title={rotulo ?? undefined}
       onClick={aoAbrir}
       className={cn(
@@ -258,7 +260,7 @@ export function BotaoDaAtribuicao(props: { pedido: Pedido; veiculos: Veiculo[] |
       )}
     >
       <Bike className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-      <span className="min-w-0 flex-1 truncate">{rotulo ?? 'Atribuir Entrega'}</span>
+      <span className="min-w-0 flex-1 truncate">{rotulo ?? 'Atribuir entrega'}</span>
     </button>
   );
 }

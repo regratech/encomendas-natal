@@ -37,11 +37,11 @@ describe('ADM: embalagens', () => {
     const repos = criarRepositoriosLocais(localStorage);
     renderizarApp('/adm/embalagens', { repositorios: repos });
     await entrarNoAdm(u);
-    await u.click(await screen.findByRole('button', { name: '+ Cadastrar Nova Embalagem' }));
+    await u.click(await screen.findByRole('button', { name: '+ Cadastrar nova embalagem' }));
     const janela = await screen.findByRole('dialog');
     await u.type(within(janela).getByLabelText('Nome'), 'Caixa kraft');
     await u.type(within(janela).getByLabelText('Custo (R$)'), '12,50');
-    await u.type(within(janela).getByLabelText('Descrição (Opcional)'), 'Com alça');
+    await u.type(within(janela).getByLabelText('Descrição (opcional)'), 'Com alça');
     await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
     expect(await screen.findByText('Caixa kraft')).toBeInTheDocument();
     expect(screen.getByText('R$ 12,50')).toBeInTheDocument();
@@ -54,12 +54,12 @@ describe('ADM: embalagens', () => {
     const repos = criarRepositoriosLocais(localStorage);
     renderizarApp('/adm/embalagens', { repositorios: repos });
     await entrarNoAdm(u);
-    await u.click(await screen.findByRole('button', { name: '+ Cadastrar Nova Embalagem' }));
+    await u.click(await screen.findByRole('button', { name: '+ Cadastrar nova embalagem' }));
     const janela = await screen.findByRole('dialog');
     expect(within(janela).queryByLabelText('Unidade')).toBeNull();
     await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
-    expect(await within(janela).findByText('Informe o Nome.')).toBeInTheDocument();
-    expect(within(janela).getByText(/Informe o Custo/)).toBeInTheDocument();
+    expect(await within(janela).findByText('Informe o nome.')).toBeInTheDocument();
+    expect(within(janela).getByText(/Informe o custo/)).toBeInTheDocument();
     expect(await repos.embalagens.listar()).toHaveLength(1);
   });
 
@@ -68,9 +68,9 @@ describe('ADM: embalagens', () => {
     const repos = criarRepositoriosLocais(localStorage);
     renderizarApp('/adm/embalagens', { repositorios: repos });
     await entrarNoAdm(u);
-    await u.click(await screen.findByRole('button', { name: '+ Cadastrar Nova Embalagem' }));
+    await u.click(await screen.findByRole('button', { name: '+ Cadastrar nova embalagem' }));
     const janela = await screen.findByRole('dialog');
-    const usar = await within(janela).findByRole('group', { name: 'Usar nos Produtos' });
+    const usar = await within(janela).findByRole('group', { name: 'Usar nos produtos' });
     // nova embalagem: todos os produtos aparecem, nenhum marcado
     expect(within(usar).getAllByRole('checkbox')).toHaveLength(14);
     expect(within(usar).queryAllByRole('checkbox', { checked: true })).toHaveLength(0);
@@ -96,7 +96,7 @@ describe('ADM: embalagens', () => {
     await entrarNoAdm(u);
     await u.click(await screen.findByRole('button', { name: 'Editar Embalagem da planilha' }));
     const janela = await screen.findByRole('dialog');
-    const usar = await within(janela).findByRole('group', { name: 'Usar nos Produtos' });
+    const usar = await within(janela).findByRole('group', { name: 'Usar nos produtos' });
     expect(within(usar).getAllByRole('checkbox', { checked: true })).toHaveLength(14);
     expect(within(usar).getByRole('group', { name: 'Tortas' })).toBeInTheDocument();
     await u.click(within(usar).getByRole('checkbox', { name: 'Torta Mousse de Alho Poró' }));
@@ -127,14 +127,14 @@ describe('ADM: embalagens', () => {
     const repos = criarRepositoriosLocais(localStorage);
     renderizarApp('/adm/embalagens', { repositorios: repos });
     await entrarNoAdm(u);
-    await u.click(await screen.findByRole('button', { name: '+ Cadastrar Nova Embalagem' }));
+    await u.click(await screen.findByRole('button', { name: '+ Cadastrar nova embalagem' }));
     const janela = await screen.findByRole('dialog');
     await u.type(within(janela).getByLabelText('Nome'), 'Caixa kraft');
     await u.type(within(janela).getByLabelText('Custo (R$)'), '12,50');
-    await u.type(within(janela).getByLabelText('Tamanho (Opcional)'), '20 x 20 x 8 cm');
-    await u.upload(within(janela).getByLabelText('Enviar Imagem'), new File(['x'], 'caixa.png', { type: 'image/png' }));
-    expect(await within(janela).findByRole('img', { name: 'Prévia da Imagem' })).toBeInTheDocument();
-    expect(within(janela).getByLabelText('Trocar Imagem')).toBeInTheDocument();
+    await u.type(within(janela).getByLabelText('Tamanho (opcional)'), '20 x 20 x 8 cm');
+    await u.upload(within(janela).getByLabelText('Enviar imagem'), new File(['x'], 'caixa.png', { type: 'image/png' }));
+    expect(await within(janela).findByRole('img', { name: 'Prévia da imagem' })).toBeInTheDocument();
+    expect(within(janela).getByLabelText('Trocar imagem')).toBeInTheDocument();
     await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(await screen.findByRole('img', { name: 'Caixa kraft' })).toHaveAttribute('src', expect.stringMatching(/^data:image\/png/));
@@ -158,14 +158,14 @@ describe('ADM: embalagens', () => {
     const u = userEvent.setup();
     renderizarApp('/adm/embalagens');
     await entrarNoAdm(u);
-    await u.click(await screen.findByRole('button', { name: '+ Cadastrar Nova Embalagem' }));
+    await u.click(await screen.findByRole('button', { name: '+ Cadastrar nova embalagem' }));
     const janela = await screen.findByRole('dialog');
-    const campo = within(janela).getByLabelText('Enviar Imagem');
+    const campo = within(janela).getByLabelText('Enviar imagem');
     fireEvent.change(campo, { target: { files: [new File([new Uint8Array(1024 * 1024 + 1)], 'grande.png', { type: 'image/png' })] } });
-    expect(await within(janela).findByRole('alert')).toHaveTextContent('Imagem Maior que 1 MB.');
-    expect(within(janela).queryByRole('img', { name: 'Prévia da Imagem' })).not.toBeInTheDocument();
+    expect(await within(janela).findByRole('alert')).toHaveTextContent('Imagem maior que 1 MB.');
+    expect(within(janela).queryByRole('img', { name: 'Prévia da imagem' })).not.toBeInTheDocument();
     fireEvent.change(campo, { target: { files: [new File(['x'], 'a.pdf', { type: 'application/pdf' })] } });
-    expect(await within(janela).findByRole('alert')).toHaveTextContent('Envie uma Imagem JPG, PNG ou WEBP.');
+    expect(await within(janela).findByRole('alert')).toHaveTextContent('Envie uma imagem JPG, PNG ou WEBP.');
   });
 
   it('ao reabrir a janela não sobra o aviso de erro da vez anterior', async () => {
@@ -174,15 +174,15 @@ describe('ADM: embalagens', () => {
     const cheia = { ...repos, embalagens: { ...repos.embalagens, salvar: async () => Promise.reject(new ErroDeAcesso('Sem espaço no navegador para guardar o arquivo. Tente uma imagem menor.')) } };
     renderizarApp('/adm/embalagens', { repositorios: cheia });
     await entrarNoAdm(u);
-    await u.click(await screen.findByRole('button', { name: '+ Cadastrar Nova Embalagem' }));
+    await u.click(await screen.findByRole('button', { name: '+ Cadastrar nova embalagem' }));
     let janela = await screen.findByRole('dialog');
     await u.type(within(janela).getByLabelText('Nome'), 'Caixa');
     await u.type(within(janela).getByLabelText('Custo (R$)'), '3');
     await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
-    expect(await within(janela).findByRole('alert')).toHaveTextContent('Sem Espaço no Navegador');
+    expect(await within(janela).findByRole('alert')).toHaveTextContent('Sem espaço no navegador');
     await u.click(within(janela).getByRole('button', { name: 'Cancelar' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    await u.click(screen.getByRole('button', { name: '+ Cadastrar Nova Embalagem' }));
+    await u.click(screen.getByRole('button', { name: '+ Cadastrar nova embalagem' }));
     janela = await screen.findByRole('dialog');
     expect(within(janela).queryByRole('alert')).not.toBeInTheDocument();
   });
@@ -207,12 +207,12 @@ describe('ADM: embalagens', () => {
       vi.stubGlobal('FileReader', LeitorLento);
       renderizarApp('/adm/embalagens');
       await entrarNoAdm(u);
-      await u.click(await screen.findByRole('button', { name: '+ Cadastrar Nova Embalagem' }));
+      await u.click(await screen.findByRole('button', { name: '+ Cadastrar nova embalagem' }));
       const janela = await screen.findByRole('dialog');
-      fireEvent.change(within(janela).getByLabelText('Enviar Imagem'), { target: { files: [new File(['x'], 'caixa.png', { type: 'image/png' })] } });
+      fireEvent.change(within(janela).getByLabelText('Enviar imagem'), { target: { files: [new File(['x'], 'caixa.png', { type: 'image/png' })] } });
       await waitFor(() => expect(within(janela).getByRole('button', { name: 'Salvar' })).toBeDisabled());
       terminar();
-      expect(await within(janela).findByRole('img', { name: 'Prévia da Imagem' })).toBeInTheDocument();
+      expect(await within(janela).findByRole('img', { name: 'Prévia da imagem' })).toBeInTheDocument();
       expect(within(janela).getByRole('button', { name: 'Salvar' })).toBeEnabled();
     });
   });
@@ -233,9 +233,9 @@ describe('ADM: embalagens', () => {
   });
 
   describe('fornecedor', () => {
-    const CAMPO = 'Fornecedor (Opcional)';
+    const CAMPO = 'Fornecedor (opcional)';
     async function cadastrar(u: ReturnType<typeof userEvent.setup>, nome: string, fornecedor: string) {
-      await u.click(await screen.findByRole('button', { name: '+ Cadastrar Nova Embalagem' }));
+      await u.click(await screen.findByRole('button', { name: '+ Cadastrar nova embalagem' }));
       const janela = await screen.findByRole('dialog');
       await u.type(within(janela).getByLabelText('Nome'), nome);
       await u.type(within(janela).getByLabelText('Custo (R$)'), '5');
@@ -263,7 +263,7 @@ describe('ADM: embalagens', () => {
       renderizarApp('/adm/embalagens', { repositorios: repos });
       await entrarNoAdm(u);
       await cadastrar(u, 'Caixa kraft', 'Casa das Caixas');
-      await u.click(screen.getByRole('button', { name: '+ Cadastrar Nova Embalagem' }));
+      await u.click(screen.getByRole('button', { name: '+ Cadastrar nova embalagem' }));
       const janela = await screen.findByRole('dialog');
       await waitFor(() => expect(sugestoes(janela)).toEqual(['Casa das Caixas']));
       expect(within(janela).getByLabelText(CAMPO)).toHaveAttribute('list', janela.querySelector('datalist')!.id);
@@ -335,13 +335,13 @@ describe('ADM: embalagens', () => {
     const u = userEvent.setup();
     renderizarApp('/adm/embalagens');
     await entrarNoAdm(u);
-    await u.click(await screen.findByRole('button', { name: '+ Cadastrar Nova Embalagem' }));
+    await u.click(await screen.findByRole('button', { name: '+ Cadastrar nova embalagem' }));
     const janela = await screen.findByRole('dialog');
     expect(janela.className).toMatch(/overflow-y-auto/);
     expect(janela.className).toMatch(/max-h-/);
-    expect(within(janela).getByText('Nova Embalagem').closest('.sticky')).not.toBeNull();
+    expect(within(janela).getByText('Nova embalagem').closest('.sticky')).not.toBeNull();
     expect(within(janela).getByRole('button', { name: 'Salvar' }).closest('.sticky')).not.toBeNull();
-    const usar = within(janela).getByRole('group', { name: 'Usar nos Produtos' });
+    const usar = within(janela).getByRole('group', { name: 'Usar nos produtos' });
     expect(usar.querySelector('.overflow-y-auto, .overflow-auto, [class*="max-h-"]')).toBeNull();
   });
 });
