@@ -338,7 +338,7 @@ function AvisoDosPrecos({ referencia, antiga }: { referencia: string | null; ant
       <div className="min-w-0 flex-1">
         <p className="text-[14.5px] font-semibold leading-snug text-foreground">{AVISO_DOS_PRECOS}</p>
         <p className="numeros mt-0.5 text-[12.5px] leading-snug text-muted-foreground">
-          {referencia ? <>Preço de Referência (Estimativa, Não Garantido). Atualizado em {dataBR(referencia)}.</> : 'Nenhum Preço de Referência em Uso.'}
+          {referencia ? <>Preço de Referência. Atualizado em {dataBR(referencia)}.</> : 'Nenhum Preço de Referência em Uso.'}
           {antiga && <span className="mt-0.5 block font-semibold text-foreground">{AVISO_DA_REFERENCIA_ANTIGA}</span>}
         </p>
       </div>

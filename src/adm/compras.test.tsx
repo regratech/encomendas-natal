@@ -66,7 +66,7 @@ async function irPara(u: Usuario, aba: string) {
 }
 
 describe('ADM: Ordem de Produção por pedido → Lista de Compras', () => {
-  it('a Ordem de Produção é só por pedido (sem "Total por Produto"); marcar Falta num pedido põe na lista na hora; o mesmo ingrediente noutro pedido soma num item só', async () => {
+  it('a Ordem de Produção abre por pedido (sem "Total por Produto"); marcar Falta num pedido põe na lista na hora; o mesmo ingrediente noutro pedido soma num item só', async () => {
     const u = userEvent.setup();
     const repos = criarRepositoriosLocais(localStorage);
     const a = await criarPedido(repos, 2, '2026-12-24');
@@ -75,7 +75,8 @@ describe('ADM: Ordem de Produção por pedido → Lista de Compras', () => {
     await entrarNoAdm(u);
     expect(await screen.findByRole('heading', { name: 'Ordem de Produção', level: 1 })).toBeInTheDocument();
     expect(screen.queryByText('Total por Produto')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Por Pedido' })).toBeNull();
+    // abre em "Por Pedido"; "Por Item" é a outra visão (16/10/2026)
+    expect(await screen.findByRole('button', { name: 'Por Pedido' })).toHaveAttribute('aria-pressed', 'true');
     // pela data de saída: o do dia 23 antes do dia 24
     const pedidos = within(await screen.findByRole('list', { name: 'Pedidos em Produção' })).getAllByRole('listitem');
     expect(pedidos.map((l) => l.getAttribute('aria-label'))).toEqual([`Pedido ${numeroDoPedido(b.numero)}`, `Pedido ${numeroDoPedido(a.numero)}`]);

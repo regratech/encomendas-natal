@@ -342,6 +342,40 @@ export function estadoNoProduto(
   return { estado: 'Disponível', origem: null, marcada: false };
 }
 
+/**
+ * Uma linha de ingrediente na Ordem de Produção "Por Item" (16/10/2026): o produto somado de vários pedidos. A REGRA
+ * com a Lista de Compras, para nada entrar duas vezes:
+ *  - a Falta marcada "Por Item" entra com a origem do PRODUTO (`origemDoProduto`), e só com a parte dos pedidos que
+ *    ainda NÃO mandaram este ingrediente pela origem deles ("Por Pedido"): `aEnviar` = total × unidades desses pedidos ÷
+ *    unidades do produto (a conta é linear nas unidades). Ex.: 2 pedidos com 1 torta cada, 300 g de farinha; o pedido 1
+ *    já mandou: "Por Item" manda só 150 g;
+ *  - já mandada pela origem do produto: o estado é o dela (desmarcar tira só a origem do produto);
+ *  - todos os pedidos já mandaram: nada a mandar (`aEnviar` 0); a linha aparece marcada com o estado dos pedidos
+ *    (Comprado se todos compraram) e é "Por Pedido" que se desfaz.
+ * `quantidade`: a do ingrediente para o total de unidades do produto. Os pedidos sem unidades (antigos por pessoa) não
+ * contam.
+ */
+export function situacaoPorItem(
+  chaveDaLinha: string,
+  produtoId: string,
+  pedidos: readonly { pedidoId: string; unidades: number }[],
+  quantidade: number,
+  faltas: FaltasDaProducao,
+  lista: readonly ItemDaLista[],
+): { estado: EstadoDoIngrediente; origem: 'produto' | 'pedidos' | null; aEnviar: number } {
+  const doProduto = estadoDoIngrediente(chaveDaLinha, origemDoProduto(produtoId), faltas, lista);
+  if (doProduto !== 'Disponível') return { estado: doProduto, origem: 'produto', aEnviar: 0 };
+  const comUnidades = pedidos.filter((p) => p.unidades > 0);
+  const total = comUnidades.reduce((s, p) => s + p.unidades, 0);
+  const estados = comUnidades.map((p) => estadoDoIngrediente(chaveDaLinha, origemDoPedido(p.pedidoId), faltas, lista));
+  const semEnvio = comUnidades.filter((_, i) => estados[i] === 'Disponível').reduce((s, p) => s + p.unidades, 0);
+  if (total > 0 && semEnvio === 0) {
+    const estado = estados.every((e) => e === 'Comprado') ? 'Comprado' : estados.includes('Na lista de compras') ? 'Na lista de compras' : 'Falta';
+    return { estado, origem: 'pedidos', aEnviar: 0 };
+  }
+  return { estado: 'Disponível', origem: null, aEnviar: total > 0 ? (quantidade * semEnvio) / total : 0 };
+}
+
 /** Troca uma parte do item (ou tira, com `null`); o item sem parte sai da lista. */
 function trocarParte(lista: readonly ItemDaLista[], item: ItemDaLista, parte: ParteDaCompra, nova: ParteDaCompra | null): ItemDaLista[] {
   return lista

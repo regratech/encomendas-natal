@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { atualizarInsumo, avisoNaUnidade, estoqueMinimoPeloAviso, type Insumo } from './insumos';
+import { atualizarInsumo, avisoNaUnidade, estoqueMinimoPeloAviso, unidadesDoAviso, type Insumo } from './insumos';
 
 const base = (extra: Partial<Insumo> & { id: string; nome: string }): Insumo => ({
   categoria: 'SECOS',
@@ -54,5 +54,19 @@ describe('a unidade do aviso do estoque (5.8)', () => {
       }),
     ).not.toHaveProperty('unidadeDoAviso');
     expect(atualizarInsumo(atual, { ...atual, unidadeDoAviso: 'g' })).not.toHaveProperty('unidadeDoAviso');
+  });
+  it('as unidades do aviso seguem a medida de CADA insumo: massa g e kg, volume ml e L, unidade und (com o tipo de embalagem, quando há)', () => {
+    const opcoes = (extra: Partial<Insumo>) => unidadesDoAviso(base({ id: 'x', nome: 'X', ...extra })).map((o) => [o.unidade, o.rotulo]);
+    expect(opcoes({ unidade: 'kg' })).toEqual([['g', 'g'], ['kg', 'kg']]);
+    expect(opcoes({ unidade: 'g' })).toEqual([['g', 'g'], ['kg', 'kg']]);
+    expect(opcoes({ unidade: 'L' })).toEqual([['ml', 'ml'], ['L', 'L']]);
+    expect(opcoes({ unidade: 'ml' })).toEqual([['ml', 'ml'], ['L', 'L']]);
+    expect(opcoes({ unidade: 'und' })).toEqual([['und', 'und']]);
+    expect(opcoes({ unidade: 'und', tipoDeEmbalagem: 'Bandeja' })).toEqual([['und', 'und (Bandeja)']]);
+    // a unidade escrita de outro jeito (dados antigos) também acha a medida; nunca mistura medidas
+    expect(opcoes({ unidade: 'Kg' as Insumo['unidade'] })).toEqual([['g', 'g'], ['kg', 'kg']]);
+    // e a comparação continua na unidade do insumo: 2 und num insumo em und = 2; 500 ml num insumo em L = 0,5
+    expect(estoqueMinimoPeloAviso(2, 'und', 'und')).toBe(2);
+    expect(estoqueMinimoPeloAviso(500, 'ml', 'L')).toBe(0.5);
   });
 });

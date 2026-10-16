@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PRODUTOS_DA_PLANILHA, RECEITAS } from '@/dados/semente';
 import { calcularReceita } from './custos';
 import type { Pedido } from './pedidos';
-import { ingredientesParaComprar, ingredientesPorProduto, produtosDaProducao, unidadesParaProducao, type ProdutoDaProducao } from './producao';
+import { ingredientesParaComprar, ingredientesPorProduto, itensDaProducao, produtosDaProducao, produtosDoPedido, unidadesParaProducao, type ProdutoDaProducao } from './producao';
 import type { Produto, Receita } from './produtos';
 
 const LIMAO = 'torta-de-limao-com-merengue-tostado-20cm';
@@ -177,5 +177,35 @@ describe('ingredientes de um pedido (Ordem de Produção por pedido)', () => {
       ],
     };
     expect(ingredientesDoPedido(pedido, PRODUTOS, RECEITAS, {})).toEqual(ingredientesParaComprar({ [limao.id]: 2 }, PRODUTOS, RECEITAS, {}));
+  });
+});
+
+describe('itensDaProducao (Ordem de Produção "Por Item", 16/10/2026)', () => {
+  const ALHO = 'torta-mousse-de-alho-poro';
+  const limao = PRODUTOS_DA_PLANILHA.find((p) => p.id === LIMAO)!;
+  const alho = PRODUTOS_DA_PLANILHA.find((p) => p.id === ALHO)!;
+
+  it('agrupa por produto os pedidos que entram na produção, somando as unidades, e diz quais pedidos (com quanto cada um)', () => {
+    const a = pedido({ id: 'a', numero: 1, itens: [item(LIMAO, limao.nome, 1), item(ALHO, alho.nome, 2)] });
+    const b = pedido({ id: 'b', numero: 2, itens: [item(LIMAO, limao.nome, 1), item(LIMAO, limao.nome, 10, 'pessoas')] });
+    const fora = pedido({ id: 'c', numero: 3, itens: [item(LIMAO, limao.nome, 9)], situacaoDoPagamento: 'Comprovante enviado' });
+    const itens = itensDaProducao([a, b, fora], PRODUTOS_DA_PLANILHA, RECEITAS, {});
+    expect(itens.map((i) => [i.nome, i.unidades, i.pessoas, i.pedidos.map((p) => [p.pedidoId, p.numero, p.unidades, p.pessoas])])).toEqual(
+      [
+        [alho.nome, 2, 0, [['a', 1, 2, 0]]],
+        [limao.nome, 2, 10, [['a', 1, 1, 0], ['b', 2, 1, 10]]],
+      ].sort((x, y) => String(x[0]).localeCompare(String(y[0]), 'pt-BR')),
+    );
+  });
+
+  it('os ingredientes do produto são a mesma conta para o total de unidades: a soma do que cada pedido pede dele, sem contar nada duas vezes', () => {
+    const a = pedido({ id: 'a', numero: 1, itens: [item(LIMAO, limao.nome, 1), item(ALHO, alho.nome, 1)] });
+    const b = pedido({ id: 'b', numero: 2, itens: [item(LIMAO, limao.nome, 2)] });
+    const doLimao = itensDaProducao([a, b], PRODUTOS_DA_PLANILHA, RECEITAS, {}).find((i) => i.produtoId === LIMAO)!;
+    expect(doLimao.ingredientes).toEqual(ingredientesParaComprar({ [LIMAO]: 3 }, PRODUTOS_DA_PLANILHA, RECEITAS, {}));
+    const porPedido = [a, b].flatMap((p) => produtosDoPedido(p, PRODUTOS_DA_PLANILHA, RECEITAS, {}).filter((x) => x.produtoId === LIMAO));
+    const acucar = (l: { linhas: { nome: string; quantidade: number }[] }) => l.linhas.find((x) => x.nome === 'Açúcar refinado')!.quantidade;
+    expect(acucar(doLimao.ingredientes)).toBeCloseTo(porPedido.reduce((s, x) => s + acucar(x.ingredientes), 0), 6);
+    expect(acucar(doLimao.ingredientes)).toBeCloseTo(840);
   });
 });

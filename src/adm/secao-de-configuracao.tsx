@@ -26,7 +26,8 @@ export function SecaoDeConfiguracao({
   children,
 }: {
   titulo: string;
-  descricao: ReactNode;
+  /** A explicação curta (opcional: a parte pode ter só o título). */
+  descricao?: ReactNode;
   icone: LucideIcon;
   className?: string;
   children: (idDoTitulo: string) => ReactNode;
@@ -42,7 +43,7 @@ export function SecaoDeConfiguracao({
           <h2 id={id} className="font-titulo text-lg font-semibold leading-tight">
             {titulo}
           </h2>
-          <p className="mt-1 text-sm text-muted-foreground">{descricao}</p>
+          {descricao && <p className="mt-1 text-sm text-muted-foreground">{descricao}</p>}
         </div>
       </div>
       {children(id)}

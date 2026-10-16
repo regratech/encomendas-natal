@@ -164,6 +164,80 @@ describe('ADM: Produção', () => {
   });
 });
 
+describe('ADM: Ordem de Produção "Por Item" (pedido da dona de 16/10/2026)', () => {
+  const visoes = () => within(screen.getByRole('group', { name: 'Ver a Produção' }));
+  const itemNaLista = (nome: string) => within(screen.getByRole('list', { name: 'Produtos em Produção' })).getByRole('listitem', { name: nome });
+  const numero = (n: number) => `#${String(n).padStart(4, '0')}`;
+
+  it('"Por Pedido" (como hoje) e "Por Item": agrupa os pedidos confirmados por produto, soma as unidades, diz quais pedidos e mostra os ingredientes do total', async () => {
+    const u = userEvent.setup();
+    const repos = criarRepositoriosLocais(localStorage);
+    const a = await criarPedido(repos, { itens: [{ ...LIMAO, modo: 'unidades', quantidade: 1, precoAplicado: 100, valor: 100 }, { ...ALHO, modo: 'unidades', quantidade: 1, precoAplicado: 100, valor: 100 }], situacaoDoPagamento: 'Confirmado' });
+    const b = await criarPedido(repos, { situacaoDoPagamento: 'Confirmado' });
+    // sem pagamento confirmado fica fora, como no "Por Pedido"
+    await criarPedido(repos, { itens: [{ ...LIMAO, modo: 'unidades', quantidade: 5, precoAplicado: 100, valor: 500 }], situacaoDoPagamento: 'Comprovante enviado' });
+    renderizarApp('/adm/producao', { repositorios: repos });
+    await entrarNoAdm(u);
+    await screen.findByRole('list', { name: 'Pedidos em Produção' });
+    // a escolha fica no alto; começa em "Por Pedido"
+    expect(visoes().getAllByRole('button').map((b) => [b.textContent, b.getAttribute('aria-pressed')])).toEqual([
+      ['Por Pedido', 'true'],
+      ['Por Item', 'false'],
+    ]);
+
+    await u.click(visoes().getByRole('button', { name: 'Por Item' }));
+    expect(visoes().getByRole('button', { name: 'Por Item' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByRole('list', { name: 'Pedidos em Produção' })).toBeNull();
+    const nomes = within(screen.getByRole('list', { name: 'Produtos em Produção' })).getAllByRole('listitem').map((l) => l.getAttribute('aria-label'));
+    expect(nomes).toEqual([LIMAO.nome, ALHO.nome].sort((x, y) => x.localeCompare(y, 'pt-BR')));
+    // a Torta de Limão: 1 unidade em cada pedido = 2 unidades, com os dois pedidos
+    const limao = within(itemNaLista(LIMAO.nome));
+    expect(limao.getByRole('heading', { name: `${LIMAO.nome} · 2 Unidades` })).toBeInTheDocument();
+    expect(limao.getByText(`Pedidos: ${numero(a.numero)} (1), ${numero(b.numero)} (1)`)).toBeInTheDocument();
+    // os ingredientes do total (2 tortas): açúcar 560 g, claras 140 g (a mesma conta do pedido de 2 tortas)
+    const tabela = within(limao.getByRole('table', { name: `Ingredientes e Materiais: ${LIMAO.nome}` }));
+    expect(within(tabela.getByRole('row', { name: /Açúcar refinado/ })).getByText('560 g')).toBeInTheDocument();
+    expect(within(tabela.getByRole('row', { name: /Claras/ })).getByText('140 g')).toBeInTheDocument();
+    expect(within(itemNaLista(ALHO.nome)).getByRole('heading', { name: `${ALHO.nome} · 1 Unidade` })).toBeInTheDocument();
+  });
+
+  it('a Falta "Por Item" vai para a Lista de Compras com a origem do produto, sem repetir o que um pedido já mandou; a visão fica no endereço (?visao=item)', async () => {
+    const u = userEvent.setup();
+    const repos = criarRepositoriosLocais(localStorage);
+    const a = await criarPedido(repos, { situacaoDoPagamento: 'Confirmado' });
+    const b = await criarPedido(repos, { situacaoDoPagamento: 'Confirmado' });
+    // "Por Pedido", o pedido A já mandou o açúcar (280 g) e os dois já mandaram as claras
+    await repos.compras.adicionar({ nome: 'Açúcar refinado', unidade: 'g', quantidade: 280 }, `pedido:${a.id}`);
+    for (const p of [a, b]) await repos.compras.adicionar({ nome: 'Claras', unidade: 'g', quantidade: 70 }, `pedido:${p.id}`);
+    renderizarApp('/adm/producao?visao=item', { repositorios: repos });
+    await entrarNoAdm(u);
+    const limao = within(await screen.findByRole('listitem', { name: LIMAO.nome }));
+    expect(visoes().getByRole('button', { name: 'Por Item' })).toHaveAttribute('aria-pressed', 'true');
+
+    // as claras já foram pelos dois pedidos: aparecem marcadas, e é "Por Pedido" que se desfaz
+    const claras = limao.getByRole('checkbox', { name: 'Falta: Claras' });
+    expect(claras).toBeChecked();
+    expect(claras).toBeDisabled();
+
+    // o açúcar: só a parte do pedido B (280 g) entra, com a origem do produto
+    await u.click(limao.getByRole('checkbox', { name: 'Falta: Açúcar refinado' }));
+    await waitFor(() => expect(limao.getByRole('checkbox', { name: 'Falta: Açúcar refinado' })).toBeChecked());
+    const acucar = (await repos.compras.listar()).find((i) => i.chave === 'acucar refinado')!;
+    expect(acucar.partes.map((p) => [p.origem, p.quantidade])).toEqual([
+      [`pedido:${a.id}`, 280],
+      [`produto:${LIMAO.produtoId}`, 280],
+    ]);
+    // desmarcar tira só a origem do produto
+    await u.click(limao.getByRole('checkbox', { name: 'Falta: Açúcar refinado' }));
+    await waitFor(() => expect(limao.getByRole('checkbox', { name: 'Falta: Açúcar refinado' })).not.toBeChecked());
+    expect((await repos.compras.listar()).find((i) => i.chave === 'acucar refinado')!.partes.map((p) => p.origem)).toEqual([`pedido:${a.id}`]);
+
+    // voltar para "Por Pedido" mostra os pedidos de novo
+    await u.click(visoes().getByRole('button', { name: 'Por Pedido' }));
+    expect(await screen.findByRole('list', { name: 'Pedidos em Produção' })).toBeInTheDocument();
+  });
+});
+
 describe('ADM: comanda', () => {
   it('o detalhe do pedido leva à comanda, com o menu fora da impressão, com logo, cliente, endereço, itens, total, pagamento e Imprimir', async () => {
     const u = userEvent.setup();

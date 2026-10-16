@@ -56,12 +56,16 @@ describe('ADM: Configurações › Acessos da Equipe', () => {
     await u.click(menu().getByRole('link', { name: 'Configurações' }));
     const secao = within(await screen.findByRole('region', { name: 'Acessos da Equipe' }));
     expect(secao.getByRole('heading', { name: 'Acessos da Equipe', level: 2 })).toBeInTheDocument();
+    // sem a frase de explicação (pedido da dona de 16/10/2026)
+    expect(secao.queryByText(/Os Responsáveis por Cada Departamento/)).toBeNull();
+    expect(secao.getByRole('heading', { name: 'Acessos da Equipe', level: 2 }).nextElementSibling).toBeNull();
     expect(secao.getAllByRole('term').map((t) => t.textContent)).toEqual(['Cozinha', 'Entrega']);
     await waitFor(() => expect(secao.getAllByRole('definition').map((d) => d.textContent)).toEqual(['Nenhum Acesso', 'Nenhum Acesso']));
     expect(secao.getByRole('link', { name: 'Gerenciar Acessos' })).toHaveAttribute('href', '/adm/configuracoes/acessos');
     await u.click(secao.getByRole('link', { name: 'Gerenciar Acessos' }));
 
     expect(await screen.findByRole('heading', { name: 'Acessos da Equipe', level: 1 })).toBeInTheDocument();
+    expect(screen.queryByText(/Os Responsáveis por Cada Departamento/)).toBeNull();
     expect(menu().getByRole('link', { name: 'Configurações' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('link', { name: 'Voltar' })).toHaveAttribute('href', '/adm/configuracoes');
     const cozinha = within(await screen.findByRole('region', { name: 'Cozinha' }));

@@ -13,6 +13,7 @@ import {
   gruposDeInsumos,
   mesmaGrandeza,
   UNIDADES,
+  unidadesDoAviso,
   validarInsumo,
   type DadosDoInsumo,
   type Insumo,
@@ -149,7 +150,7 @@ export function AvisoDoEstoque({ insumo: i }: { insumo: Insumo }) {
     onSuccess: () => invalidarEstoque(consultas),
     onError: (e) => setErro(mensagemDoErro(e, 'Não Foi Possível Salvar o Aviso.')),
   });
-  const unidades = UNIDADES.filter((u) => mesmaGrandeza(u, i.unidade));
+  const unidades = unidadesDoAviso(i);
   // a unidade do insumo mudou de medida (kg por und): o aviso passa a ser escrito na unidade nova
   const unidadeDoCampo = mesmaGrandeza(unidade, i.unidade) ? unidade : i.unidade;
 
@@ -229,14 +230,14 @@ export function AvisoDoEstoque({ insumo: i }: { insumo: Insumo }) {
                   setSucesso('');
                 }}
               >
-                {unidades.map((u) => (
+                {unidades.map(({ unidade: u, rotulo }) => (
                   <option key={u} value={u}>
-                    {u}
+                    {rotulo}
                   </option>
                 ))}
               </Seletor>
             ) : (
-              <span className="text-[14px] text-muted-foreground">{i.unidade}</span>
+              <span className="text-[14px] text-muted-foreground">{unidades[0]?.rotulo ?? i.unidade}</span>
             )}
             <Button type="submit" variant="outline" size="sm" className="ml-auto" disabled={salvar.isPending}>
               {salvar.isPending ? 'Salvando…' : 'Salvar Aviso'}

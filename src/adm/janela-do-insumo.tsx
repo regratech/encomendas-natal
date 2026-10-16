@@ -57,7 +57,13 @@ export function SeloDoPreco({ situacao }: { situacao: SituacaoDoPreco }) {
   return <span className={cn('inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-[12px] font-semibold', TOM_DO_PRECO[situacao])}>{ROTULO_DO_PRECO[situacao]}</span>;
 }
 
-type Campo = 'nome' | 'categoria' | 'unidade' | 'preco' | 'confirmar';
+/**
+ * O insumo só tem Entrada e Perda (pedido da dona de 16/10/2026: o Ajuste saiu da janela). O ajuste continua no
+ * estoque e no servidor, para o histórico antigo continuar legível.
+ */
+const LANCAMENTOS_DO_INSUMO = ['compra', 'perda'] as const satisfies readonly LancamentoManual[];
+
+type Campo = 'nome'| 'categoria' | 'unidade' | 'preco' | 'confirmar';
 type Gravacao = { campo: Campo; estado: 'salvando' | 'salvo' } | { campo: Campo; estado: 'erro'; mensagem: string } | null;
 type Exclusao = { etapa: 'conferindo' } | { etapa: 'pode' } | { etapa: 'preso'; usos: string[] } | { etapa: 'erro'; mensagem: string } | null;
 
@@ -74,8 +80,8 @@ interface PropsDaJanela {
  * A janela própria de um insumo (no computador, no meio da tela; no celular, um painel que sobe de baixo e ocupa quase a
  * tela toda): a ficha inteira, como a tabela da dona (Descrição, Categoria, Código, Unidade, Preço De Compra, Fator De
  * Correção, Rendimento e Custo Líquido; a Descrição, a Categoria, a Unidade e o Preço são campos, gravados ao sair do
- * campo, e as três contas vêm sombreadas), de onde veio o Preço De Referência, o Estoque (saldo, Entrada, Perda e
- * Ajuste com a prévia do saldo novo, o aviso de quando estiver acabando e o histórico) e, no rodapé, Excluir (ou
+ * campo, e as três contas vêm sombreadas), de onde veio o Preço De Referência, o Estoque (saldo, Entrada e Perda
+ * com a prévia do saldo novo, o aviso de quando estiver acabando e o histórico) e, no rodapé, Excluir (ou
  * Desativar, quando o insumo tem ligações) e Reativar.
  */
 export function JanelaDoInsumo({ insumo: i, insumos, aoFechar, aoExcluir }: PropsDaJanela) {
@@ -84,6 +90,8 @@ export function JanelaDoInsumo({ insumo: i, insumos, aoFechar, aoExcluir }: Prop
   const id = useId();
   const situacao = situacaoDoPreco(i);
   const porUnidade = precoPorUnidade(i);
+  // sem Fator de Correção no cadastro, as contas usam o fator 1 (como as fichas): a ficha mostra esse fator, sem marca
+  const fc = temFC(i) ? i.fc : 1;
   const precoGuardado = situacao === 'sem' ? '' : textoDoPreco(porUnidade);
   const [preco, setPreco] = useState(precoGuardado);
   const [nome, setNome] = useState(i.nome);
@@ -293,19 +301,13 @@ export function JanelaDoInsumo({ insumo: i, insumos, aoFechar, aoExcluir }: Prop
                 {erroDe('preco') && <ErroDoCampo>{erroDe('preco')}</ErroDoCampo>}
               </Casa>
               <Casa rotulo="Fator de Correção" calculada>
-                {temFC(i) ? numeroBR(i.fc, 2, 2) : <span className="text-fraca">Sem FC</span>}
+                {numeroBR(fc, 2, 2)}
               </Casa>
               <Casa rotulo="Rendimento" titulo="Rendimento (%)" calculada>
-                {temFC(i) ? `${rendimentoPercentual(i.fc)}%` : <span className="text-fraca">Sem FC</span>}
+                {`${rendimentoPercentual(fc)}%`}
               </Casa>
               <Casa rotulo="Custo Líquido" calculada>
-                {situacao === 'sem' ? (
-                  <span className="text-fraca">Sem Preço</span>
-                ) : temFC(i) ? (
-                  <span className="font-semibold">{reais(custoLiquido(porUnidade, i.fc))}</span>
-                ) : (
-                  <span className="text-fraca">Sem FC</span>
-                )}
+                {situacao === 'sem' ? <span className="text-fraca">Sem Preço</span> : <span className="font-semibold">{reais(custoLiquido(porUnidade, fc))}</span>}
               </Casa>
             </dl>
             {(i.subcategoria || i.tipoDeEmbalagem) && (
@@ -319,7 +321,7 @@ export function JanelaDoInsumo({ insumo: i, insumos, aoFechar, aoExcluir }: Prop
               <div data-referencia className="flex flex-wrap items-start gap-x-3 gap-y-2 rounded-lg border border-primary/20 bg-accent/60 px-3.5 py-3 text-[13px]">
                 <Info aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-primary-forte" />
                 <p className="min-w-0 flex-1 break-words leading-snug text-foreground">
-                  <span className="font-semibold">Preço de Referência (Estimativa, Não Garantido).</span> Fonte: {i.precoDeBase.fonte || 'Não Informada'}.{' '}
+                  <span className="font-semibold">Preço de Referência.</span> Fonte: {i.precoDeBase.fonte || 'Não Informada'}.{' '}
                   {i.precoDeBase.data ? `Atualizado em ${dataBR(i.precoDeBase.data)}.` : 'Data Não Informada.'}
                 </p>
                 <Button type="button" variant="outline" size="sm" onClick={() => gravar('confirmar', { ...i, precoDefinido: true })} disabled={salvar.isPending}>
@@ -344,6 +346,7 @@ export function JanelaDoInsumo({ insumo: i, insumos, aoFechar, aoExcluir }: Prop
               <SeloDoEstoque situacao={situacaoDoEstoque(i)} />
             </div>
             <BotoesDeLancamento
+              tipos={LANCAMENTOS_DO_INSUMO}
               aberto={lancamento?.tipo ?? null}
               controla={`${id}-lancamento`}
               aoEscolher={(tipo) => {

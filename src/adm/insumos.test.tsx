@@ -107,8 +107,8 @@ describe('ADM: Insumos (a lista limpa)', () => {
       expect(c.querySelector('input, select')).toBeNull();
       expect(c.className).toMatch(/bg-muted/);
     }
-    // a referência: estimativa, fonte e data
-    expect(espaguete.getByText(/Fonte: Mercado Zeta\. Atualizado em 10\/10\/2026\./)).toHaveTextContent('Preço de Referência (Estimativa, Não Garantido). Fonte: Mercado Zeta. Atualizado em 10/10/2026.');
+    // a referência: fonte e data
+    expect(espaguete.getByText(/Fonte: Mercado Zeta\. Atualizado em 10\/10\/2026\./)).toHaveTextContent('Preço de Referência. Fonte: Mercado Zeta. Atualizado em 10/10/2026.');
     // o Estoque fica na mesma janela
     expect(espaguete.getByRole('region', { name: 'Estoque' })).toBeInTheDocument();
     // no celular, um painel que sobe de baixo; do tablet para cima, a janela no meio
@@ -122,11 +122,19 @@ describe('ADM: Insumos (a lista limpa)', () => {
     expect(dado(penne, 'Custo Líquido')).toHaveTextContent('R$ 3,24');
     await fecharJanela(u);
 
-    // sem FC na planilha: a marca "Sem FC", nunca um fator presumido
+    // sem FC na planilha: mostra o fator usado nas contas (1), sem a marca "Sem FC" (pedido da dona de 16/10/2026)
     const licor = await abrirItem(u, 'Licor Zeta');
-    expect(dado(licor, 'Fator de Correção')).toHaveTextContent('Sem FC');
-    expect(dado(licor, 'Rendimento')).toHaveTextContent('Sem FC');
+    expect(licor.queryByText('Sem FC')).toBeNull();
+    expect(dado(licor, 'Fator de Correção')).toHaveTextContent(/^1,00$/);
+    expect(dado(licor, 'Rendimento')).toHaveTextContent(/^100%$/);
     expect(dado(licor, 'Custo Líquido')).toHaveTextContent('Sem Preço');
+    await u.type(campoDoPreco('Licor Zeta'), '10{Enter}');
+    await waitFor(() => expect(dado(licor, 'Custo Líquido')).toHaveTextContent('R$ 10,00'));
+    expect(licor.queryByText('Sem FC')).toBeNull();
+    // o aviso do estoque de um item por unidade: "und", com o tipo de embalagem (nunca g ou kg)
+    await u.click(licor.getByRole('switch', { name: 'Avisar quando Estiver Acabando' }));
+    expect(licor.getByText('und (Caixa)')).toBeInTheDocument();
+    expect(licor.queryByRole('combobox', { name: 'Unidade do Aviso' })).toBeNull();
     expect(licor.getByText('Subcategoria: Licores · Tipo de Embalagem: Caixa')).toBeInTheDocument();
     expect(within(licor.getByRole('combobox', { name: 'Unidade: Licor Zeta' })).getAllByRole('option').map((o) => o.textContent)).toEqual(['g', 'kg', 'ml', 'L', 'und']);
   });
@@ -142,7 +150,7 @@ describe('ADM: Insumos (a lista limpa)', () => {
     await screen.findByRole('list', { name: 'Insumos' });
     const aviso = screen.getByRole('note', { name: 'Aviso dos Preços' });
     expect(aviso).toHaveTextContent('Os Preços São uma Base. Ajuste o Valor de Cada Insumo Conforme a Sua Região.');
-    expect(aviso).toHaveTextContent('Preço de Referência (Estimativa, Não Garantido). Atualizado em 10/10/2026.');
+    expect(aviso).toHaveTextContent('Preço de Referência. Atualizado em 10/10/2026.');
     expect(aviso).not.toHaveTextContent('Referência com Mais de 30 Dias.');
     expect(aviso.className).toMatch(/rounded-xl/);
     expect(aviso.querySelector('svg')).not.toBeNull();
@@ -458,14 +466,16 @@ describe('ADM: Insumos (janela: estoque)', () => {
     expect(desligado).not.toHaveProperty('unidadeDoAviso');
   });
 
-  it('Entrada, Perda e Ajuste: botões diferentes, cada um diz o que faz, o painel mostra o saldo novo antes de confirmar; Perda e Ajuste pedem motivo e responsável', async () => {
+  it('Entrada e Perda (sem Ajuste): botões diferentes, cada um diz o que faz, o painel mostra o saldo novo antes de confirmar; a Perda pede motivo e responsável', async () => {
     const repos = criarRepositoriosLocais(localStorage);
     const insumo = await criarInsumo(repos, { nome: 'Glucose Zeta' });
+    // o Ajuste saiu da janela do insumo (16/10/2026), mas o ajuste lançado antes continua legível no histórico
+    await lancar(repos, { alvo: 'insumo', alvoId: insumo.id, tipo: 'ajuste', quantidade: 0, saldoContado: 0.5, unidade: 'kg', responsavel: 'Bia', motivo: 'Contagem do estoque' });
     const { u } = await abrirNoAdm('/adm/insumos', repos);
     const janela = await abrirItem(u, 'Glucose Zeta');
-    expect(await janela.findByText('Nenhuma Movimentação.')).toBeInTheDocument();
     const botoes = within(janela.getByRole('group', { name: 'Lançar no Estoque' })).getAllByRole('button');
-    expect(botoes.map((b) => b.textContent)).toEqual(['EntradaSoma ao Saldo', 'PerdaTira do Saldo', 'AjusteCorrige pela Contagem']);
+    expect(botoes.map((b) => b.textContent)).toEqual(['EntradaSoma ao Saldo', 'PerdaTira do Saldo']);
+    expect(janela.queryByRole('button', { name: /^Ajuste/ })).toBeNull();
     for (const b of botoes) expect(b.querySelector('svg')).not.toBeNull();
 
     // entrada (recebimento ou compra) de 2 kg num insumo guardado em gramas
@@ -476,9 +486,9 @@ describe('ADM: Insumos (janela: estoque)', () => {
     await u.type(painel.getByLabelText('Quantidade Recebida'), '2');
     await u.selectOptions(painel.getByLabelText('Unidade'), 'kg');
     const previa = painel.getByRole('group', { name: 'O que Vai Mudar' });
-    expect(previa).toHaveTextContent('Saldo Atual0 gNovo Saldo2.000 g+2.000 g');
+    expect(previa).toHaveTextContent('Saldo Atual500 gNovo Saldo2.500 g+2.000 g');
     await u.click(painel.getByRole('button', { name: 'Confirmar Entrada' }));
-    await waitFor(() => expect(saldoDe('Glucose Zeta')).toHaveTextContent('2.000 g'));
+    await waitFor(() => expect(saldoDe('Glucose Zeta')).toHaveTextContent('2.500 g'));
     expect(janela.getByText('Movimentação Lançada.')).toBeInTheDocument();
 
     // perda: maior que o saldo já avisa na prévia (e diz quanto há); sem motivo e sem responsável é recusada
@@ -486,10 +496,10 @@ describe('ADM: Insumos (janela: estoque)', () => {
     painel = within(janela.getByRole('region', { name: 'Perda: Glucose Zeta' }));
     expect(painel.getByText(/Descarte, Vencimento, Deterioração ou Outro Motivo/)).toBeInTheDocument();
     await u.type(painel.getByLabelText('Quantidade Perdida'), '5000');
-    expect(painel.getByRole('group', { name: 'O que Vai Mudar' })).toHaveTextContent('A Perda É Maior que o Saldo em Estoque (2000 g).');
+    expect(painel.getByRole('group', { name: 'O que Vai Mudar' })).toHaveTextContent('A Perda É Maior que o Saldo em Estoque (2500 g).');
     await u.clear(painel.getByLabelText('Quantidade Perdida'));
     await u.type(painel.getByLabelText('Quantidade Perdida'), '200');
-    expect(painel.getByRole('group', { name: 'O que Vai Mudar' })).toHaveTextContent('Novo Saldo1.800 g−200 g');
+    expect(painel.getByRole('group', { name: 'O que Vai Mudar' })).toHaveTextContent('Novo Saldo2.300 g−200 g');
     await u.click(painel.getByRole('button', { name: 'Confirmar Perda' }));
     expect(await painel.findByRole('alert')).toHaveTextContent('Informe o Nome de Quem Está Fazendo o Ajuste ou a Perda.');
     await u.type(painel.getByLabelText('Responsável'), 'Bia');
@@ -500,39 +510,22 @@ describe('ADM: Insumos (janela: estoque)', () => {
     await u.type(painel.getByLabelText('Detalhe do Motivo (Opcional)'), 'mofo');
     await u.type(painel.getByLabelText('Observação (Opcional)'), 'Caiu no chão');
     await u.click(painel.getByRole('button', { name: 'Confirmar Perda' }));
-    await waitFor(() => expect(saldoDe('Glucose Zeta')).toHaveTextContent('1.800 g'));
-
-    // ajuste: a pessoa digita a quantidade FINAL contada; o sistema mostra atual → novo e a diferença, e lança a diferença
-    await u.click(janela.getByRole('button', { name: /^Ajuste/ }));
-    painel = within(janela.getByRole('region', { name: 'Ajuste: Glucose Zeta' }));
-    expect(painel.getByText(/Digite a Quantidade Final Contada/)).toBeInTheDocument();
-    await u.type(painel.getByLabelText('Quantidade Contada (Final)'), '1800');
-    expect(painel.getByRole('group', { name: 'O que Vai Mudar' })).toHaveTextContent('O Saldo Contado É Igual ao Saldo Atual.');
-    await u.clear(painel.getByLabelText('Quantidade Contada (Final)'));
-    await u.type(painel.getByLabelText('Quantidade Contada (Final)'), '1,5');
-    await u.selectOptions(painel.getByLabelText('Unidade'), 'kg');
-    expect(painel.getByRole('group', { name: 'O que Vai Mudar' })).toHaveTextContent('Saldo Atual1.800 gNovo Saldo1.500 g−300 g');
-    await u.type(painel.getByLabelText('Responsável'), 'Bia');
-    await u.click(painel.getByRole('button', { name: 'Confirmar Ajuste' }));
-    expect(await painel.findByRole('alert')).toHaveTextContent('Informe o Motivo do Ajuste.');
-    await u.type(painel.getByLabelText('Motivo do Ajuste'), 'Contagem do estoque');
-    await u.click(painel.getByRole('button', { name: 'Confirmar Ajuste' }));
-    await waitFor(() => expect(saldoDe('Glucose Zeta')).toHaveTextContent('1.500 g'));
+    await waitFor(() => expect(saldoDe('Glucose Zeta')).toHaveTextContent('2.300 g'));
 
     // o histórico do item, na mesma janela: data, quantidade com sinal, unidade, motivo e responsável
     const historico = within(janela.getByRole('region', { name: 'Histórico' }));
     await waitFor(() => expect(within(historico.getByRole('list', { name: 'Movimentações' })).getAllByRole('listitem')).toHaveLength(3));
     const linhas = within(historico.getByRole('list', { name: 'Movimentações' })).getAllByRole('listitem');
-    expect(linhas[0]).toHaveTextContent('Ajuste');
-    expect(linhas[0]).toHaveTextContent('−0,3 kg');
-    expect(linhas[0]).toHaveTextContent('Motivo: Contagem do estoque');
-    expect(linhas[0]).toHaveTextContent('Responsável: Bia');
-    expect(linhas[1]).toHaveTextContent('Perda');
-    expect(linhas[1]).toHaveTextContent('Motivo: Deterioração: mofo');
-    expect(linhas[1]).toHaveTextContent('Observação: Caiu no chão');
-    expect(linhas[2]).toHaveTextContent('Entrada (Compra)');
-    expect(linhas[2]).toHaveTextContent('+2 kg');
-    expect((await repos.insumos.listar()).find((i) => i.id === insumo.id)?.saldo).toBe(1500);
+    expect(linhas[0]).toHaveTextContent('Perda');
+    expect(linhas[0]).toHaveTextContent('Motivo: Deterioração: mofo');
+    expect(linhas[0]).toHaveTextContent('Observação: Caiu no chão');
+    expect(linhas[1]).toHaveTextContent('Entrada (Compra)');
+    expect(linhas[1]).toHaveTextContent('+2 kg');
+    expect(linhas[2]).toHaveTextContent('Ajuste');
+    expect(linhas[2]).toHaveTextContent('+0,5 kg');
+    expect(linhas[2]).toHaveTextContent('Motivo: Contagem do estoque');
+    expect(linhas[2]).toHaveTextContent('Responsável: Bia');
+    expect((await repos.insumos.listar()).find((i) => i.id === insumo.id)?.saldo).toBe(2300);
     expect(await repos.estoque.conferir()).toEqual([]);
   });
 
