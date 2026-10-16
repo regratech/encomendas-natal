@@ -49,9 +49,17 @@ type Campo = 'situacaoDoPagamento' | 'situacaoDaEntrega';
 
 const dataEHora = (iso: string) => new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(iso));
 
-/** Abre o comprovante (dataURL) numa nova aba; se o arquivo for ilegível ou a janela for bloqueada, não faz nada. */
+/**
+ * Abre o comprovante numa nova aba: pelo endereço que o servidor manda (`/api/midia/comprovante/...`, que confere quem
+ * pode ver) ou pela dataURL (repositórios no navegador). Se o arquivo for ilegível ou a janela for bloqueada, avisa.
+ */
 export function abrirComprovante(dataUrl: string, tipo: string): string {
   const invalido = 'Arquivo de Comprovante Inválido.';
+  if (dataUrl.startsWith('/api/midia/comprovante/')) {
+    const janela = window.open(dataUrl, '_blank');
+    if (janela) janela.opener = null;
+    return janela ? '' : 'Permita Pop-ups para Ver o Comprovante.';
+  }
   const propria = /^data:([^;,]+)[;,]/.exec(dataUrl)?.[1];
   if (!TIPOS_DO_COMPROVANTE.includes(tipo) || propria !== tipo) return invalido;
   try {
