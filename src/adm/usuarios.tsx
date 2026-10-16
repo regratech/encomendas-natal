@@ -187,7 +187,6 @@ export function SecaoAcessosDaEquipe() {
     <SecaoDeConfiguracao
       titulo="Acessos da Equipe"
       icone={Users}
-      descricao="Os Responsáveis por Cada Departamento. O Administrador Cria o E-mail e a Senha que Dão Acesso à Tela de Cada Um."
     >
       {() => (
         <CorpoDaSecao>
@@ -247,10 +246,7 @@ export function Usuarios() {
   return (
     <>
       <Voltar destino="/adm/configuracoes" className="mt-8" />
-      <h1 className="mt-3 text-[26px] font-semibold leading-tight sm:text-[30px]">Acessos da Equipe</h1>
-      <p className="mb-4 mt-1.5 max-w-2xl text-sm text-muted-foreground">
-        Os Responsáveis por Cada Departamento. O Administrador Cria o E-mail e a Senha de Cada Pessoa, e É com Eles que Ela Entra na Própria Tela.
-      </p>
+      <h1 className="mb-4 mt-3 text-[26px] font-semibold leading-tight sm:text-[30px]">Acessos da Equipe</h1>
       <Button className="mb-6 w-fit" onClick={() => setNovo(true)}>
         <Plus aria-hidden />
         Novo Acesso
