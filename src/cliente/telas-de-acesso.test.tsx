@@ -110,7 +110,7 @@ describe('Criar conta (redesign)', () => {
     expect(senha).toHaveAccessibleDescription('Mínimo de 6 caracteres');
     await u.click(screen.getByRole('button', { name: 'Mostrar senha' }));
     expect(senha).toHaveAttribute('type', 'text');
-    expect(screen.getByText('Sua conta com segurança.')).toBeInTheDocument();
+    expect(screen.queryByText(/Sua conta com segurança/)).toBeNull(); // a frase saiu a pedido da dona (16/10/2026)
     expect(screen.getByRole('link', { name: 'Entrar' })).toHaveAttribute('href', '/entrar');
     expect(screen.getByRole('button', { name: 'Continuar com Google' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Voltar ao início' })).toHaveAttribute('href', '/');

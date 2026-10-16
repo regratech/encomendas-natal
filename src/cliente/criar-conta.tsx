@@ -9,7 +9,7 @@ import { Button } from '@/componentes/ui/button';
 import { emailValido } from '@/dominio/contas';
 import { destinoDepoisDeEntrar } from '@/dominio/destinos';
 import { emFrase } from '@/lib/titulo';
-import { BotaoVerSenha, CartaoDeAcesso, comVoltar, NotaDeSeguranca, Separador, voltarDoEndereco } from './area-de-acesso';
+import { BotaoVerSenha, CartaoDeAcesso, comVoltar, Separador, voltarDoEndereco } from './area-de-acesso';
 
 type Erros = Partial<Record<'nome' | 'sobrenome' | 'email' | 'senha', string>>;
 
@@ -73,7 +73,6 @@ export function CriarConta() {
           acao={<BotaoVerSenha visivel={verSenha} aoTrocar={() => setVerSenha((v) => !v)} />}
           className="h-12"
         />
-        <NotaDeSeguranca className="justify-start">Sua conta com segurança.</NotaDeSeguranca>
         {/* os links dos Termos de Uso e da Política de Privacidade entram aqui quando a dona tiver os textos (o sistema ainda não tem essas páginas) */}
         <Button type="submit" size="lg" className="h-12 w-full" disabled={enviando}>
           Criar minha conta

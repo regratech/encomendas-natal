@@ -197,12 +197,14 @@ describe('tela do entregador', () => {
     expect(screen.queryByRole('button', { name: /Pedido #5400/ })).toBeNull();
   });
 
-  it('mostra o "Contato do responsável pelo buffet" configurado; sem configurar, avisa que não está configurado', async () => {
+  it('o "Contato" do topo (ao lado de Entregas) abre o responsável pelo buffet; sem configurar, avisa; a lista não tem mais o cartão do contato', async () => {
     const u = userEvent.setup();
     const { repos } = await preparar();
     const primeira = renderizarApp('/entregador', { repositorios: repos });
     await entrar(u, 'joao@equipe.com');
-    let contato = within(await screen.findByRole('region', { name: 'Contato do responsável pelo buffet' }));
+    expect(screen.queryByRole('region', { name: 'Contato do responsável pelo buffet' })).toBeNull();
+    await u.click(await screen.findByRole('button', { name: 'Contato do responsável pelo buffet' }));
+    let contato = within(await screen.findByRole('dialog', { name: 'Contato do responsável pelo buffet' }));
     expect(contato.getByText('Contato não configurado. Peça ao administrador para cadastrar em Configurações.')).toBeInTheDocument();
     expect(contato.queryByRole('link')).toBeNull();
     primeira.unmount();
@@ -210,7 +212,8 @@ describe('tela do entregador', () => {
     await repos.contatoDoBuffet.salvar({ nome: 'Regina', telefones: ['(11) 95555-4444', '(11) 93333-2222'] });
     // a sessão continua neste aparelho
     const segunda = renderizarApp('/entregador', { repositorios: repos });
-    contato = within(await screen.findByRole('region', { name: 'Contato do responsável pelo buffet' }));
+    await u.click(await screen.findByRole('button', { name: 'Contato do responsável pelo buffet' }));
+    contato = within(await screen.findByRole('dialog', { name: 'Contato do responsável pelo buffet' }));
     expect(contato.getByText('Regina')).toBeInTheDocument();
     // todos os telefones, cada um com Ligar e WhatsApp; o primeiro é o principal
     expect(contato.getByText('(11) 95555-4444')).toBeInTheDocument();

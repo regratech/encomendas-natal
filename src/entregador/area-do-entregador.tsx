@@ -256,6 +256,7 @@ function MinhasEntregas({ membro, sair }: { membro: ContaDaEquipe; sair(): void 
   }
 
   const { entregas, contatoDoBuffet } = painel.data;
+  // o contato do buffet fica no botão "Contato" do topo (pedido da dona de 16/10/2026); aqui, só dentro da comanda
   const emTransporte = entregas.filter((e) => e.situacaoDaEntrega === 'Em transporte');
   const feitas = entregas.filter((e) => e.situacaoDaEntrega === 'Entregue');
   // a comanda aberta; se o pedido saiu da lista (entregue, mudou de mãos), voltam os cartões
@@ -340,14 +341,6 @@ function MinhasEntregas({ membro, sair }: { membro: ContaDaEquipe; sair(): void 
         )}
       </section>
 
-      <section aria-labelledby="titulo-contato-do-buffet" className="cartao mt-6 grid gap-2 p-4 text-sm">
-        <h2 id="titulo-contato-do-buffet" className="sobretitulo">
-          Contato do responsável pelo buffet
-        </h2>
-        <p className="text-[13px] text-muted-foreground">Para quando o cliente não for encontrado.</p>
-        <ContatoDoBuffetDoEntregador contato={contatoDoBuffet} />
-      </section>
-
       {feitas.length > 0 && (
         <section aria-labelledby="titulo-entregues" className="mt-6">
           <h2 id="titulo-entregues" className="sobretitulo mb-2">
@@ -366,6 +359,37 @@ function MinhasEntregas({ membro, sair }: { membro: ContaDaEquipe; sair(): void 
         </section>
       )}
       {janela}
+    </>
+  );
+}
+
+/**
+ * "Contato" no topo, ao lado de "Entregas" (pedido da dona de 16/10/2026, no lugar do cartão no fim da lista): abre a
+ * janela com o responsável pelo buffet, para quando o cliente não for encontrado. No celular, só o ícone (com nome).
+ */
+function BotaoDoContatoDoBuffet({ membro }: { membro: ContaDaEquipe }) {
+  const { entregador } = useRepositorios();
+  // a mesma consulta das entregas: uma leitura só
+  const painel = useQuery({ queryKey: ['entregador', membro.id], queryFn: () => entregador.painel(membro.id), retry: false });
+  const [aberto, setAberto] = useState(false);
+  if (!painel.data) return null;
+  return (
+    <>
+      <Button variant="outline" size="sm" className="shrink-0" aria-label="Contato do responsável pelo buffet" aria-haspopup="dialog" onClick={() => setAberto(true)}>
+        <Phone aria-hidden />
+        <span className="hidden sm:inline">Contato</span>
+      </Button>
+      <Dialog open={aberto} onOpenChange={setAberto}>
+        <DialogContent>
+          <DialogHeader className="pr-6">
+            <DialogTitle>Contato do responsável pelo buffet</DialogTitle>
+            <DialogDescription>Para quando o cliente não for encontrado.</DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-2 text-sm">
+            <ContatoDoBuffetDoEntregador contato={painel.data.contatoDoBuffet} />
+          </div>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }
@@ -416,6 +440,7 @@ export function AreaDoEntregador() {
           {/* o logo (ou o do buffet) leva ao início da tela de quem está usando */}
           <LogoDoInicio rotulo="Início" classeDoLink="min-w-0 shrink">{podeVer ? <IdentificacaoDoBuffetNoTopo membro={membro} /> : <Logo altura={22} decorativa />}</LogoDoInicio>
           <span className="shrink-0 rounded-full bg-foreground px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-background">Entregas</span>
+          {podeVer && membro && <BotaoDoContatoDoBuffet membro={membro} />}
           <BotaoDoTema className="ml-auto" />
           {membro && (
             <Button variant="ghost" size="sm" className="shrink-0" onClick={sair} aria-label="Sair">
