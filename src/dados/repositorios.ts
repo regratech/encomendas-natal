@@ -25,7 +25,8 @@ import {
   ORIGEM_ESTOQUE,
   origemDaProducao,
   origemDaReceita,
-  origemDoEvento,
+  origemDoPax,
+  tipoDaOrigem,
   verificarEstoqueNaLista,
   verificarInsumoNaLista,
   type FaltasDaProducao,
@@ -49,7 +50,7 @@ import {
   type PreparoComCusto,
 } from '@/dominio/estoque';
 import { custoDoPreparo, ehReceitaNova, faltasDaReceita, validarReceita, type Cadastro, type FaltaDaReceita } from '@/dominio/fichas';
-import { listaComOEvento, planoParaGuardar, type DadosDoPlanoDeEvento, type PlanoDeEvento } from '@/dominio/evento';
+import { listaComOEvento, type PlanoDeEvento } from '@/dominio/evento';
 import {
   chaveDaBaixaDaProducao,
   custoMedio,
@@ -270,14 +271,11 @@ export interface Repositorios extends RepositoriosDaCozinha, RepositoriosDeEntre
     produzir(dados: DadosDaProducao): Promise<{ producao: Movimentacao; baixas: Movimentacao[]; custoUnitario: number; repetida: boolean }>;
   };
   /**
-   * Planejar Evento (16/10/2026): os planos guardados (nome, data, convidados, produtos), para reabrir. Planejar nunca
-   * mexe no estoque. `gerarListaDeCompras` põe na lista o que o plano manda comprar, pela origem do evento, sem duplicar.
+   * Os planos de evento guardados pela antiga tela Planejar Evento (que saiu em 16/10/2026: o evento é planejado pelo
+   * PAX da lista de Produtos). Só a leitura fica, para a Lista de Compras dar nome às compras antigas "Evento: <nome>".
    */
   planosDeEvento: {
     listar(): Promise<PlanoDeEvento[]>;
-    salvar(dados: DadosDoPlanoDeEvento): Promise<PlanoDeEvento>;
-    excluir(id: string): Promise<void>;
-    gerarListaDeCompras(id: string, linhas: { nome: string; unidade: string; quantidade: number }[]): Promise<PlanoDeEvento>;
   };
   /**
    * Movimentações do estoque: a única forma de mudar um saldo. `lancar` repetido com a mesma `chaveDaOperacao` não
@@ -352,6 +350,12 @@ export interface Repositorios extends RepositoriosDaCozinha, RepositoriosDeEntre
     faltas(): Promise<FaltasDaProducao>;
     /** Item que a dona acrescenta à mão (origem `ORIGEM_MANUAL`); nunca duplica. */
     adicionarManual(item: { nome: string; unidade: string; quantidade: number }): Promise<void>;
+    /**
+     * O PAX da lista de Produtos (16/10/2026): põe na lista o que comprar para `pessoas`, com a origem "PAX: N Pessoas",
+     * sem duplicar: gerar de novo troca a quantidade; uma lista de PAX por vez (o pendente de um PAX anterior sai; o
+     * comprado fica). Não mexe no estoque. Só o administrador.
+     */
+    gerarDoPax(pessoas: number, linhas: { nome: string; unidade: string; quantidade: number }[]): Promise<void>;
     /** Edita a quantidade que uma origem pede (numa unidade). */
     definirQuantidade(chave: string, origem: OrigemDaCompra, unidade: string, quantidade: number): Promise<void>;
     /**
@@ -990,35 +994,10 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
       },
     },
     planosDeEvento: {
-      listar: async () => [...planosDeEvento()].sort((a, b) => b.atualizadoEm.localeCompare(a.atualizadoEm)),
-      salvar: async (dados) => {
+      // só a leitura; um dado estragado não derruba a Lista de Compras
+      listar: async () => {
         const todos = planosDeEvento();
-        const existente = dados?.id === undefined ? undefined : todos.find((p) => p.id === dados.id);
-        if (dados?.id !== undefined && !existente) throw new ErroDeAcesso('Plano de evento não encontrado.');
-        const salvo = planoParaGuardar(dados, existente, { id: globalThis.crypto.randomUUID(), agora: new Date().toISOString() });
-        gravar(CHAVES.planosDeEvento, guardar(todos, salvo));
-        return salvo;
-      },
-      excluir: async (id) => {
-        const todos = planosDeEvento();
-        if (!todos.some((p) => p.id === id)) throw new ErroDeAcesso('Plano de evento não encontrado.');
-        gravar(CHAVES.planosDeEvento, todos.filter((p) => p.id !== id));
-        // o que ainda falta comprar só por causa dele sai da lista (o já comprado fica)
-        const origem = origemDoEvento(id);
-        gravarLista(listaComOEvento(listaDeCompras(), [], origem));
-      },
-      gerarListaDeCompras: async (id, linhas) => {
-        const todos = planosDeEvento();
-        const plano = todos.find((p) => p.id === id);
-        if (!plano) throw new ErroDeAcesso('Plano de evento não encontrado.');
-        if (!Array.isArray(linhas)) throw new ErroDeAcesso('Lista de compras inválida.');
-        for (const l of linhas)
-          if (!(l && typeof l.nome === 'string' && l.nome.trim() && typeof l.unidade === 'string' && l.unidade.trim() && typeof l.quantidade === 'number' && Number.isFinite(l.quantidade) && l.quantidade >= 0))
-            throw new ErroDeAcesso('Cada item precisa de nome, unidade e quantidade (zero ou mais).');
-        gravarLista(listaComOEvento(listaDeCompras(), linhas, origemDoEvento(id)));
-        const marcado = { ...plano, listaGeradaEm: new Date().toISOString() };
-        gravar(CHAVES.planosDeEvento, guardar(todos, marcado));
-        return marcado;
+        return Array.isArray(todos) ? todos.filter((p) => p && typeof p.id === 'string' && typeof p.nome === 'string') : [];
       },
     },
     pedidos: {
@@ -1197,6 +1176,19 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
     },
     compras: {
       listar: async () => listaDeCompras(),
+      gerarDoPax: async (pessoas, linhas) => {
+        if (!(Number.isInteger(pessoas) && pessoas > 0 && pessoas <= 100_000)) throw new ErroDeAcesso('Informe o PAX (Pessoas), Inteiro e Maior que Zero.');
+        if (!Array.isArray(linhas)) throw new ErroDeAcesso('Lista de Compras Inválida.');
+        for (const l of linhas)
+          if (!(l && typeof l.nome === 'string' && l.nome.trim() && typeof l.unidade === 'string' && l.unidade.trim() && typeof l.quantidade === 'number' && Number.isFinite(l.quantidade) && l.quantidade >= 0))
+            throw new ErroDeAcesso('Cada Item Precisa de Nome, Unidade e Quantidade (Zero ou Mais).');
+        const origem = origemDoPax(pessoas);
+        let lista = listaDeCompras();
+        // uma lista de PAX por vez: o pendente de outro PAX sai (o comprado fica)
+        const outras = new Set(lista.flatMap((i) => i.partes.map((p) => p.origem)).filter((o) => tipoDaOrigem(o) === 'pax' && o !== origem));
+        for (const o of outras) lista = listaComOEvento(lista, [], o);
+        gravarLista(listaComOEvento(lista, linhas, origem));
+      },
       adicionar: async (ingrediente, origem) => {
         gravar(CHAVES.compras, adicionarNaLista(listaDeCompras(), ingrediente, origem));
         // só as origens da Produção marcam a falta na linha do produto

@@ -1,13 +1,14 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ChevronRight, Plus } from 'lucide-react';
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useMemo, useState } from 'react';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { Seletor } from '@/componentes/ui/seletor';
 import { useEmbalagens, useProdutos } from '@/dados/consultas';
+import { useCadastro } from '@/dados/consultas-estoque';
 import { useRepositorios } from '@/dados/contexto';
 import { arredondar, formatarReais } from '@/dominio/dinheiro';
+import type { Cadastro } from '@/dominio/fichas';
 import { precoDeVenda } from '@/dominio/precificacao';
 import {
   CATEGORIAS,
@@ -23,6 +24,7 @@ import {
 import { cn } from '@/lib/utils';
 import { JanelaDoProduto } from './janela-do-produto';
 import { JanelaDoProdutoNovo } from './novo-produto';
+import { BarraDoPax, calcularDoPax, JanelaDosIngredientes, LinhaDoPax, usePlanoDoPax, type PlanoDoPax } from './pax-dos-produtos';
 
 /** Muda só a disponibilidade no produto guardado, na hora: é um controle de estado, não de preço. */
 function useMudarDisponibilidade() {
@@ -39,13 +41,19 @@ function useMudarDisponibilidade() {
 
 /**
  * `/adm/produtos`: os produtos em lista, por categoria, com o preço de venda e a disponibilidade (À Venda, Esgotado
- * Visível ou Fora Da Vitrine) de cada um; um clique abre a janela do produto. "Novo Produto" cadastra um à mão.
+ * Visível ou Fora Da Vitrine) de cada um; um clique abre a janela do produto. "Novo Produto" cadastra um à mão. No alto,
+ * o PAX (Pessoas): é por ele que a dona planeja um evento (16/10/2026, no lugar da antiga tela Planejar Evento), ver
+ * `pax-dos-produtos.tsx`.
  */
 export function Produtos() {
   const produtos = useProdutos();
   const embalagens = useEmbalagens();
   const [aberto, setAberto] = useState<string | null>(null);
   const [novo, setNovo] = useState(false);
+  const plano = usePlanoDoPax();
+  const { cadastro } = useCadastro();
+  const [ingredientes, setIngredientes] = useState(false);
+  const calculado = useMemo(() => calcularDoPax(plano, produtos.data, cadastro), [plano, produtos.data, cadastro]);
   const pronto = !!produtos.data && !!embalagens.data;
   const erro = produtos.isError || embalagens.isError;
   const secoes = CATEGORIAS.map((categoria) => ({ categoria, itens: (pronto ? produtos.data! : []).filter((p) => p.categoria === categoria) })).filter((s) => s.itens.length > 0);
@@ -65,19 +73,12 @@ export function Produtos() {
         }
       />
       {pronto ? null : erro ? <Alerta>Não Foi Possível Carregar os Produtos.</Alerta> : <Carregando />}
-      {/* o campo PAX daqui só multiplicava 1 unidade por pessoa: as contas de um evento ficam em Planejar Evento (16/10/2026) */}
-      {pronto && (
-        <p className="mb-6 text-[13.5px] text-muted-foreground">
-          Quantidades para um Evento (Convidados, Consumo por Pessoa e Compras):{' '}
-          <Link to="/adm/producao/evento" className="font-semibold text-primary-forte underline-offset-4 hover:underline">
-            Planejar Evento
-          </Link>
-          .
-        </p>
-      )}
+      {/* o PAX planeja o evento: consumo por pessoa, quantidades e ingredientes (16/10/2026) */}
+      {pronto && <BarraDoPax plano={plano} aoVerIngredientes={() => setIngredientes(true)} />}
       {secoes.map((s) => (
-        <ListaDaCategoria key={s.categoria} categoria={s.categoria} produtos={s.itens} embalagens={embalagens.data!} aoAbrir={setAberto} />
+        <ListaDaCategoria key={s.categoria} categoria={s.categoria} produtos={s.itens} embalagens={embalagens.data!} aoAbrir={setAberto} plano={plano} cadastro={cadastro} />
       ))}
+      {ingredientes && plano.pessoas && <JanelaDosIngredientes plano={plano} calculado={calculado} aoFechar={() => setIngredientes(false)} />}
       {produtoAberto && <JanelaDoProduto key={produtoAberto.id} produto={produtoAberto} embalagens={embalagens.data!} aoFechar={() => setAberto(null)} />}
       {novo && pronto && <JanelaDoProdutoNovo embalagens={embalagens.data!} aoFechar={() => setNovo(false)} />}
     </>
@@ -89,11 +90,15 @@ function ListaDaCategoria({
   produtos,
   embalagens,
   aoAbrir,
+  plano,
+  cadastro,
 }: {
   categoria: string;
   produtos: Produto[];
   embalagens: Embalagem[];
   aoAbrir(id: string): void;
+  plano: PlanoDoPax;
+  cadastro: Cadastro | undefined;
 }) {
   const mudar = useMudarDisponibilidade();
   return (
@@ -105,7 +110,7 @@ function ListaDaCategoria({
           const preco = precoDeVenda(p, embalagem);
           const aVenda = estaAVenda(p);
           return (
-            <li key={p.id} className="flex flex-wrap items-stretch border-t border-border/60 first:border-t-0 sm:flex-nowrap">
+            <li key={p.id} className={cn('flex flex-wrap items-stretch border-t border-border/60 first:border-t-0', plano.pessoas === null && 'sm:flex-nowrap')}>
               <button
                 type="button"
                 onClick={() => aoAbrir(p.id)}
@@ -135,6 +140,7 @@ function ListaDaCategoria({
                   ))}
                 </Seletor>
               </div>
+              {plano.pessoas !== null && <LinhaDoPax produto={p} plano={plano} cadastro={cadastro} />}
             </li>
           );
         })}

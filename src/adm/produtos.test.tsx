@@ -64,7 +64,8 @@ describe('ADM: produtos', () => {
       expect(texto(torta)).not.toContain('Custo');
       expect(texto(torta)).not.toContain('30,88');
       expect(texto(torta)).toContain('R$ 164,40');
-      expect(screen.queryAllByRole('textbox')).toHaveLength(0);
+      // o único campo de texto é o PAX (Pessoas), vazio: sem ele, nada do planejamento aparece nas linhas
+      expect(screen.queryAllByRole('textbox')).toEqual([screen.getByLabelText('PAX (Pessoas)')]);
       expect(screen.queryAllByRole('spinbutton')).toHaveLength(0);
       // um select por produto: a disponibilidade (À Venda, Esgotado Visível, Fora Da Vitrine)
       expect(screen.getAllByRole('combobox').map((c) => c.getAttribute('aria-label')!.replace(/^.*: /, ''))).toEqual(Array.from({ length: 14 }, () => 'Disponibilidade'));
@@ -72,11 +73,10 @@ describe('ADM: produtos', () => {
       expect(screen.queryByRole('link', { name: /Torta Mousse de Alho Poró/ })).not.toBeInTheDocument();
     });
 
-    it('o campo PAX (que só multiplicava 1 unidade por pessoa) saiu da lista: no lugar, o atalho para Planejar Evento; os dados ficam', async () => {
+    it('o campo PAX (Pessoas) volta ao alto da lista (16/10/2026) e o atalho para Planejar Evento sai; os dados ficam', async () => {
       const { repos } = await abrirAba();
-      expect(screen.queryByLabelText('PAX (Pessoas)')).toBeNull();
-      expect(screen.queryByText(/Para \d+ Pessoas/)).toBeNull();
-      expect(screen.getByRole('link', { name: 'Planejar Evento' })).toHaveAttribute('href', '/adm/producao/evento');
+      expect(screen.getByLabelText('PAX (Pessoas)')).toHaveValue('');
+      expect(screen.queryByRole('link', { name: 'Planejar Evento' })).toBeNull();
       // o Por Pax da planilha continua guardado (a conta da planilha e a janela do produto usam)
       expect((await repos.produtos.listar()).find((p) => p.id === TORTA)).toMatchObject({ porPax: 1, custo: 30.88 });
     });

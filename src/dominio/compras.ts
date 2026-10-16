@@ -34,13 +34,22 @@ const PREFIXO_DO_EVENTO = 'evento:';
 export const origemDoEvento = (planoId: string): OrigemDaCompra => `${PREFIXO_DO_EVENTO}${planoId}`;
 export const eventoDaOrigem = (origem: OrigemDaCompra): string | null => (origem.startsWith(PREFIXO_DO_EVENTO) ? origem.slice(PREFIXO_DO_EVENTO.length) : null);
 
-export type TipoDaOrigem = 'pedido' | 'produto' | 'receita' | 'evento' | 'estoque' | 'manual' | 'ajuste' | 'geral';
+/**
+ * "pax:<N>" (16/10/2026): o que comprar para N pessoas, gerado pelo PAX da lista de Produtos (o planejamento do evento
+ * pelo PAX). Uma lista de PAX por vez: gerar com outro N troca o que estava pendente da anterior (o comprado fica).
+ */
+const PREFIXO_DO_PAX = 'pax:';
+export const origemDoPax = (pessoas: number): OrigemDaCompra => `${PREFIXO_DO_PAX}${pessoas}`;
+export const paxDaOrigem = (origem: OrigemDaCompra): number | null => (origem.startsWith(PREFIXO_DO_PAX) ? Number(origem.slice(PREFIXO_DO_PAX.length)) || null : null);
+
+export type TipoDaOrigem = 'pedido' | 'produto' | 'receita' | 'evento' | 'pax' | 'estoque' | 'manual' | 'ajuste' | 'geral';
 export function tipoDaOrigem(origem: OrigemDaCompra): TipoDaOrigem {
   if (origem === ORIGEM_ESTOQUE) return 'estoque';
   if (origem === ORIGEM_MANUAL) return 'manual';
   if (origem === ORIGEM_AJUSTE) return 'ajuste';
   if (origem.startsWith(PREFIXO_DA_RECEITA)) return 'receita';
   if (origem.startsWith(PREFIXO_DO_EVENTO)) return 'evento';
+  if (origem.startsWith(PREFIXO_DO_PAX)) return 'pax';
   if (origem.startsWith(PREFIXO_DO_PEDIDO)) return 'pedido';
   return origem.startsWith('produto:') ? 'produto' : 'geral';
 }

@@ -1,7 +1,6 @@
 import { ClipboardList, LogOut } from 'lucide-react';
 import { Link, Navigate, Outlet, useLocation, useRoutes } from 'react-router-dom';
 import { Comanda } from '@/adm/comanda';
-import { PlanejarEvento } from '@/adm/planejar-evento';
 import { ListaDeCompras } from '@/adm/compras';
 import { Configuracoes } from '@/adm/configuracoes';
 import { Cozinha } from '@/adm/cozinha';
@@ -152,7 +151,6 @@ export function RotasDoApp() {
         { path: 'pedidos/:id/comanda', element: <Comanda /> },
         { path: 'entregas', element: <Entregas /> },
         { path: 'producao', element: <Producao /> },
-        { path: 'producao/evento', element: <PlanejarEvento /> },
         { path: 'compras', element: <ListaDeCompras /> },
         { path: 'cozinha', element: <Cozinha /> },
         { path: 'produtos', element: <Produtos /> },

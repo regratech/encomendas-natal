@@ -16,8 +16,8 @@
  * O que entrou depois na tela do ADM (ver os usos, excluir ou desativar um insumo; desfazer, apagar ou limpar os
  * comprados da Lista de Compras; editar o total de um item da Lista de Compras, `compras.definirTotal`; registrar um
  * preparo pronto) não está na tabela: fica só com o administrador.
- * Os métodos de 16/10/2026 (`preparos.produzir` e `planosDeEvento.*`) estão na tabela SEM papel nenhum: só o
- * administrador, dito de propósito.
+ * Os métodos de 16/10/2026 (`preparos.produzir`, `planosDeEvento.listar` e `compras.gerarDoPax`) estão na tabela SEM
+ * papel nenhum: só o administrador, dito de propósito.
  */
 import type { Endereco } from '@/dominio/contas';
 import { MENSAGEM_FRETE_MUDOU, type FreteDoPedido } from '@/dominio/frete';
@@ -192,9 +192,8 @@ export const POLITICA: Record<string, Partial<Record<Papel, Regra>>> = {
   // só o administrador (16/10/2026): produzir um preparo baixa insumos; os planos de evento mostram custos e compras
   'preparos.produzir': {},
   'planosDeEvento.listar': {},
-  'planosDeEvento.salvar': {},
-  'planosDeEvento.excluir': {},
-  'planosDeEvento.gerarListaDeCompras': {},
+  // o PAX da lista de Produtos gera a lista de compras do evento
+  'compras.gerarDoPax': {},
 };
 
 /**

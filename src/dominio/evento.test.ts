@@ -8,9 +8,7 @@ import {
   consumoSugerido,
   listaComOEvento,
   paraCima,
-  planoParaGuardar,
   unidadesParaConvidados,
-  validarPlanoDeEvento,
 } from './evento';
 import type { Cadastro } from './fichas';
 import { insumosDasReceitas, type Insumo } from './insumos';
@@ -125,20 +123,7 @@ describe('o plano: ingredientes pelas fichas, juntos, contra o estoque', () => {
   });
 });
 
-describe('guardar o plano e gerar a lista de compras', () => {
-  it('valida o plano', () => {
-    expect(validarPlanoDeEvento({ nome: '', convidados: 0, itens: [] })).toEqual([
-      'Informe o nome do evento.',
-      'Informe o número de convidados (inteiro, maior que zero).',
-      'Escolha pelo menos um produto.',
-    ]);
-    expect(validarPlanoDeEvento({ nome: 'Natal', convidados: 30, itens: [{ produtoId: 'a' }, { produtoId: 'a' }] })).toContain('O mesmo produto está duas vezes no plano.');
-    expect(validarPlanoDeEvento({ nome: 'Natal', convidados: 30, itens: [{ produtoId: 'a', consumo: { tipo: 'quantidade', quantidade: 0, unidade: 'g' } }] })).toContain(
-      'O consumo por pessoa precisa ser maior que zero.',
-    );
-    const guardado = planoParaGuardar({ nome: '  Ceia   da Família ', convidados: 30, itens: [{ produtoId: 'a' }] }, undefined, { id: 'p1', agora: '2026-10-16T10:00:00.000Z' });
-    expect(guardado).toEqual({ id: 'p1', nome: 'Ceia da Família', convidados: 30, itens: [{ produtoId: 'a' }], criadoEm: '2026-10-16T10:00:00.000Z', atualizadoEm: '2026-10-16T10:00:00.000Z' });
-  });
+describe('gerar a lista de compras', () => {
   it('gerar de novo não duplica; a quantidade nova troca a antiga; o que saiu do plano deixa de pedir; o comprado fica', () => {
     const origem = 'evento:p1';
     let lista: ItemDaLista[] = listaComOEvento([], [{ nome: 'Leite condensado', unidade: 'kg', quantidade: 2 }, { nome: 'Açúcar', unidade: 'kg', quantidade: 1 }], origem);

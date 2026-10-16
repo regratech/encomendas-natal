@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { origemDoEvento } from '@/dominio/compras';
+import { origemDoPax } from '@/dominio/compras';
 import { calcularFicha } from '@/dominio/fichas';
 import type { DadosDoInsumo } from '@/dominio/insumos';
 import { criarRepositoriosLocais, CHAVE_DOS_PLANOS_DE_EVENTO } from './repositorios';
@@ -112,28 +112,28 @@ describe('Produzir um preparo (16/10/2026)', () => {
   });
 });
 
-describe('Planejar Evento: os planos guardados e a lista de compras', () => {
-  it('salva, lista, gera a lista com a origem do evento sem duplicar e exclui (o pendente do evento sai da lista)', async () => {
+describe('o PAX da lista de Produtos: a lista de compras do evento', () => {
+  it('gera com a origem "PAX: N Pessoas" sem duplicar; outro PAX troca o pendente do anterior (o comprado fica); não mexe no estoque', async () => {
     const r = criarRepositoriosLocais(memoria());
-    const produto = (await r.produtos.listar())[0];
-    const plano = await r.planosDeEvento.salvar({ nome: 'Ceia Zeta', data: '2026-12-24', convidados: 30, itens: [{ produtoId: produto.id }] });
-    expect(plano).toMatchObject({ nome: 'Ceia Zeta', data: '2026-12-24', convidados: 30 });
-    expect((await r.planosDeEvento.listar()).map((p) => p.id)).toEqual([plano.id]);
-    await expect(r.planosDeEvento.salvar({ nome: '', convidados: 0, itens: [] })).rejects.toThrow('Informe o nome do evento.');
-    await expect(r.planosDeEvento.salvar({ id: 'nao-existe', nome: 'X', convidados: 1, itens: [{ produtoId: 'a' }] })).rejects.toThrow('Plano de evento não encontrado.');
-
     const linhas = [{ nome: 'Leite Condensado', unidade: 'kg', quantidade: 1.167 }];
-    const gerado = await r.planosDeEvento.gerarListaDeCompras(plano.id, linhas);
-    expect(gerado.listaGeradaEm).toBeDefined();
-    await r.planosDeEvento.gerarListaDeCompras(plano.id, linhas);
+    await r.compras.gerarDoPax(30, linhas);
+    await r.compras.gerarDoPax(30, linhas);
+    expect(await r.compras.listar()).toEqual([{ chave: 'leite condensado', nome: 'Leite Condensado', partes: [expect.objectContaining({ origem: origemDoPax(30), unidade: 'kg', quantidade: 1.167 })] }]);
+    await r.compras.gerarDoPax(40, [{ nome: 'Leite Condensado', unidade: 'kg', quantidade: 1.556 }, { nome: 'Açúcar', unidade: 'kg', quantidade: 1 }]);
     const lista = await r.compras.listar();
-    expect(lista).toEqual([{ chave: 'leite condensado', nome: 'Leite Condensado', partes: [expect.objectContaining({ origem: origemDoEvento(plano.id), unidade: 'kg', quantidade: 1.167 })] }]);
-    // planejar não mexe no estoque
+    expect(lista.flatMap((i) => i.partes.map((p) => [i.nome, p.origem, p.quantidade]))).toEqual([
+      ['Leite Condensado', origemDoPax(40), 1.556],
+      ['Açúcar', origemDoPax(40), 1],
+    ]);
     expect(await r.estoque.movimentacoes()).toEqual([]);
+    await expect(r.compras.gerarDoPax(0, linhas)).rejects.toThrow('Informe o PAX (Pessoas), Inteiro e Maior que Zero.');
+  });
 
-    await r.planosDeEvento.excluir(plano.id);
-    expect(await r.planosDeEvento.listar()).toEqual([]);
-    expect(await r.compras.listar()).toEqual([]);
+  it('os planos guardados pela antiga tela Planejar Evento só são lidos (para o nome das compras antigas)', async () => {
+    const guardado = memoria();
+    guardado.setItem(CHAVE_DOS_PLANOS_DE_EVENTO, JSON.stringify([{ id: 'p1', nome: 'Ceia Zeta', convidados: 30, itens: [], criadoEm: 'x', atualizadoEm: 'x' }, null, { estragado: true }]));
+    const r = criarRepositoriosLocais(guardado);
+    expect((await r.planosDeEvento.listar()).map((p) => p.nome)).toEqual(['Ceia Zeta']);
     expect(CHAVE_DOS_PLANOS_DE_EVENTO).toBe('encomendas:planos-de-evento');
   });
 });

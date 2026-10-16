@@ -13,6 +13,7 @@ import {
   consolidarCompras,
   esperaEntrada,
   eventoDaOrigem,
+  paxDaOrigem,
   itemComprado,
   itemPendente,
   parteADefinir,
@@ -34,14 +35,15 @@ import { JanelaDeEntrada, JanelaDeItemManual, mensagemDoErro, partePendente, Qua
 import { quantidadeDoIngrediente, TABELA } from './producao';
 
 /** As origens como a tela as mostra: a de um pedido, a de um produto e a geral antiga são da Produção. */
-type Grupo = 'estoque' | 'manual' | 'ajuste' | 'receita' | 'evento' | 'producao';
-const GRUPOS: Grupo[] = ['estoque', 'manual', 'ajuste', 'receita', 'evento', 'producao'];
+type Grupo = 'estoque' | 'manual' | 'ajuste' | 'receita' | 'evento' | 'pax' | 'producao';
+const GRUPOS: Grupo[] = ['estoque', 'manual', 'ajuste', 'receita', 'evento', 'pax', 'producao'];
 const ROTULO_DO_GRUPO: Record<Grupo, string> = {
   estoque: 'Alerta Automático',
   manual: 'Manual',
   ajuste: 'Ajuste Manual',
   receita: 'Receita',
   evento: 'Evento',
+  pax: 'PAX',
   producao: 'Produção',
 };
 const ROTULO_DO_MOTIVO: Record<MotivoDoAlerta, string> = { zerado: 'Estoque Zerado', minimo: 'Estoque Mínimo' };
@@ -60,6 +62,8 @@ function nomeDaOrigem(p: ParteDaCompra, nomes: Nomes): string | undefined {
   if (produto) return nomes.produto(produto);
   const evento = eventoDaOrigem(p.origem);
   if (evento) return nomes.evento(evento);
+  const pax = paxDaOrigem(p.origem);
+  if (pax) return `${pax} ${pax === 1 ? 'Pessoa' : 'Pessoas'}`;
   const receita = receitaDaOrigem(p.origem);
   return receita ? nomes.receita(receita) : undefined;
 }
