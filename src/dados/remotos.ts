@@ -123,7 +123,8 @@ export function criarAcessoRemoto(base = '/api', buscar: Buscar = buscarPadrao):
         cliente: (corpo.cliente as Conta | null) ?? null,
       } satisfies EstadoDaSessao;
     },
-    entrar: async (email, senha, voltar) => resultadoDeEntrar(await sessao('/entrar', { email, senha, ...(voltar && { voltar }) })),
+    entrar: async (email, senha, voltar, lembrar) =>
+      resultadoDeEntrar(await sessao('/entrar', { email, senha, ...(voltar && { voltar }), ...(lembrar !== undefined && { lembrar }) })),
     googleDisponivel: async () => (await sessao('/google')).disponivel === true,
     entrarComGoogle: async (voltar) => enderecoDoGoogle(await sessao('/google/entrar', { ...(voltar && { voltar }) })),
     googlePendente: async () => {

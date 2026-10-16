@@ -1,44 +1,142 @@
+import { ArrowLeft, Eye, EyeOff, ShieldCheck } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { Navigate, Outlet, useLocation } from 'react-router-dom';
+import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useSessao, useSessaoCliente } from '@/autenticacao/sessao';
 import { Carregando } from '@/componentes/pagina';
+import { Button } from '@/componentes/ui/button';
 import { LogoDoInicio } from '@/componentes/topo';
 import { caminhoInterno, paginaDeEntrar } from '@/dominio/destinos';
+import { cn } from '@/lib/utils';
 
-/** Logo centralizada e, abaixo dela, o cartão das telas de acesso (entrar, criar conta, recuperar senha). */
+/** As páginas de acesso: abrem sem o topo da loja e sem a barra da sacola, só com a moldura de `CartaoDeAcesso`. */
+export const PAGINAS_DE_ACESSO = ['/entrar', '/criar-conta', '/recuperar-senha', '/criar-senha', '/completar-cadastro'];
+
+/** Arco fino de enfeite, na cor de destaque do conjunto em uso (`currentColor`). */
+function Arco({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 200 200" fill="none" aria-hidden="true" focusable="false" className={cn('pointer-events-none absolute', className)}>
+      <path d="M4 196A192 192 0 0 1 196 4" stroke="currentColor" strokeWidth="1.25" vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
+}
+
+/** A troca entre Entrar e Criar Conta: no computador, no alto à direita; no celular, abaixo do formulário. */
+export interface TrocaDeAcesso {
+  /** Só no celular, antes do link ("Não Tem Conta?"). */
+  pergunta: string;
+  /** Só no computador, antes do link ("Já Tem Conta?"), com a seta. */
+  perguntaNoComputador?: string;
+  rotulo: string;
+  para: string;
+}
+
+/**
+ * A moldura das telas de acesso (redesign de 16/10/2026, o desenho que a dona escolheu): fundo suave com dois arcos
+ * finos e um cartão grande. Com `painel` (Entrar e Criar Conta), no computador o cartão tem o painel da esquerda (logo,
+ * traço, frase e texto) e o formulário à direita; no celular, é um cartão só, com o logo no alto e "Voltar ao Início".
+ * Sem `painel` (Esqueci Minha Senha, Criar Senha, Completar Cadastro), é o cartão só em qualquer tela. TODAS as cores
+ * vêm das variáveis do tema (o conjunto de Configurações › Identidade Visual): nada de cor escrita aqui.
+ */
 export function CartaoDeAcesso(props: {
   titulo: string;
+  subtitulo?: string;
   children: ReactNode;
-  /** Seta de voltar acima da logo. */
+  /** O painel da esquerda, no computador. */
+  painel?: { frase: string; texto: string };
+  /** Seta de voltar no alto do cartão (sem painel). */
   voltar?: ReactNode;
-  /** Linha abaixo do cartão (ex.: "Não Tem Conta? Criar Conta"). */
-  rodape?: ReactNode;
+  troca?: TrocaDeAcesso;
 }) {
-  const { titulo, children, voltar, rodape } = props;
+  const { titulo, subtitulo, children, painel, voltar, troca } = props;
   return (
-    <div className="mx-auto mt-8 w-full max-w-[400px] sm:mt-14">
-      {voltar && <div className="mb-4">{voltar}</div>}
-      <div className="mb-7 flex justify-center">
-        {/* o logo leva ao início da tela de quem está usando (a loja, para quem ainda não entrou) */}
-        <LogoDoInicio altura={36} rotulo="Início" />
+    <div
+      data-tela-de-acesso
+      className="relative isolate flex min-h-[100dvh] w-full min-w-0 items-start justify-center overflow-hidden bg-background bg-[radial-gradient(ellipse_at_top_left,hsl(var(--destaque-suave))_0%,transparent_60%)] px-4 py-6 sm:items-center sm:py-10 lg:px-8"
+    >
+      <Arco className="-left-20 -top-20 -z-10 hidden h-64 w-64 text-primary/30 sm:block" />
+      <Arco className="-bottom-24 -right-16 -z-10 hidden h-72 w-72 rotate-180 text-primary/25 sm:block" />
+      <div
+        className={cn(
+          'relative w-full min-w-0 overflow-hidden rounded-[28px] border border-border/70 bg-card shadow-elevado',
+          painel ? 'max-w-[480px] lg:grid lg:min-h-[640px] lg:max-w-[1080px] lg:grid-cols-[38fr_62fr]' : 'max-w-[480px]',
+        )}
+      >
+        {painel && (
+          <aside data-painel-de-acesso className="relative hidden flex-col overflow-hidden bg-accent px-10 pb-16 pt-12 lg:flex xl:px-12">
+            <LogoDoInicio altura={40} rotulo="Início" />
+            <span aria-hidden className="mt-12 block h-0.5 w-10 rounded-full bg-primary" />
+            <p className="mt-6 font-titulo text-[32px] font-semibold leading-[1.15] tracking-[-0.015em] text-foreground [text-wrap:balance]">{painel.frase}</p>
+            <p className="mt-4 max-w-[30ch] text-muted-foreground">{painel.texto}</p>
+            {/* a forma macia e o arco fino do pé do painel */}
+            <span aria-hidden className="pointer-events-none absolute -bottom-40 -left-28 h-80 w-80 rounded-full bg-primary/[0.07]" />
+            <Arco className="-bottom-10 -right-10 h-48 w-48 text-primary/40" />
+          </aside>
+        )}
+        <section className="flex min-w-0 flex-col px-5 py-6 sm:px-10 sm:py-10 lg:px-14 lg:py-10 xl:px-20">
+          {/* o alto do cartão no celular (com painel) ou sempre (sem painel): o logo e o caminho de volta */}
+          <div className={cn('mb-8 flex items-center justify-between gap-3', painel && 'lg:hidden')}>
+            <LogoDoInicio altura={26} rotulo="Início" />
+            {painel ? (
+              <Link to="/" className={cn(LINK_DO_RODAPE, 'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[13px] sm:text-sm')}>
+                <ArrowLeft aria-hidden className="size-4" />
+                Voltar ao Início
+              </Link>
+            ) : (
+              voltar
+            )}
+          </div>
+          {troca && (
+            <p className="order-last mt-8 text-center text-sm text-muted-foreground lg:order-first lg:mb-6 lg:mt-0 lg:self-end">
+              <span className="lg:hidden">{troca.pergunta} </span>
+              {troca.perguntaNoComputador && (
+                <span className="hidden lg:inline">
+                  <ArrowLeft aria-hidden className="mr-1 inline size-4 align-[-3px]" />
+                  {troca.perguntaNoComputador}{' '}
+                </span>
+              )}
+              <Link to={troca.para} className={LINK_DO_RODAPE}>
+                {troca.rotulo}
+              </Link>
+            </p>
+          )}
+          <div className="mx-auto w-full max-w-[420px] lg:my-auto">
+            <h1 className="font-titulo text-[28px] font-semibold leading-tight sm:text-[32px]">{titulo}</h1>
+            {subtitulo && <p className="mt-2 text-muted-foreground">{subtitulo}</p>}
+            <div className="mt-7">{children}</div>
+          </div>
+        </section>
       </div>
-      <section className="cartao px-5 py-7 sm:px-8 sm:py-9">
-        <h1 className="mb-7 text-center text-[26px] font-semibold leading-tight">{titulo}</h1>
-        {children}
-      </section>
-      {rodape && <div className="mt-6 text-center text-sm text-muted-foreground">{rodape}</div>}
     </div>
   );
 }
 
-/** Link de texto abaixo do cartão de acesso ("Criar Conta", "Entrar"). */
+/** A linha pequena do escudo ("Sua Conta É Segura…"), no pé do formulário. */
+export function NotaDeSeguranca({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <p className={cn('flex items-center justify-center gap-2 text-[13px] text-muted-foreground', className)}>
+      <ShieldCheck aria-hidden className="size-4 shrink-0 text-primary" />
+      <span className="[text-wrap:balance]">{children}</span>
+    </p>
+  );
+}
+
+/** O olho do campo da senha: mostra ou esconde o que foi digitado. */
+export function BotaoVerSenha({ visivel, aoTrocar }: { visivel: boolean; aoTrocar(): void }) {
+  return (
+    <Button type="button" variant="ghost" size="icon" aria-label={visivel ? 'Esconder Senha' : 'Mostrar Senha'} aria-pressed={visivel} onClick={aoTrocar}>
+      {visivel ? <EyeOff /> : <Eye />}
+    </Button>
+  );
+}
+
+/** Link de texto das telas de acesso ("Criar Conta", "Entrar", "Esqueceu Sua Senha?"). */
 export const LINK_DO_RODAPE =
-  'font-semibold text-primary-forte underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+  'font-semibold text-primary-forte underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2';
 
 /** Linha "ou" entre o formulário e o botão do Google. */
 export function Separador() {
   return (
-    <div className="my-6 flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-fraca">
+    <div className="my-6 flex items-center gap-3 text-[13px] text-muted-foreground">
       <span className="h-px flex-1 bg-border" />
       ou
       <span className="h-px flex-1 bg-border" />

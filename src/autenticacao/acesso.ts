@@ -51,9 +51,10 @@ export interface Acesso {
   estado(): Promise<EstadoDaSessao>;
   /**
    * A página única de entrar: qualquer papel. O servidor descobre o papel pela conta e devolve para onde ir (`voltar`,
-   * se for da área do papel). Recusa com `ErroDeAcesso`.
+   * se for da área do papel). Recusa com `ErroDeAcesso`. `lembrar: false` ("Lembrar de Mim" desmarcado): o cookie da
+   * sessão acaba ao fechar o navegador.
    */
-  entrar(email: string, senha: string, voltar?: string): Promise<ResultadoDeEntrar>;
+  entrar(email: string, senha: string, voltar?: string, lembrar?: boolean): Promise<ResultadoDeEntrar>;
   /** Entrar com Google: o provedor está ligado? */
   googleDisponivel(): Promise<boolean>;
   /** Começa a entrar pelo Google: o endereço do Google (a tela leva o navegador até lá). */

@@ -352,7 +352,8 @@ describe('logo do buffet nas telas da equipe', () => {
     const { repos } = await preparar();
     const semLogo = renderizarApp('/entregador', { repositorios: repos });
     await screen.findByRole('heading', { name: 'Entrar', level: 1 });
-    expect(within(screen.getByRole('banner')).getByRole('img')).toHaveAttribute('src', '/logo-regra3-escuro.png');
+    // a página de entrar tem a própria moldura (16/10/2026), com o logo no painel e no alto do cartão do celular
+    expect(document.querySelector('[data-tela-de-acesso] img')).toHaveAttribute('src', '/logo-regra3-escuro.png');
     expect(document.querySelector('img[data-logo-do-buffet]')).toBeNull();
     semLogo.unmount();
 
@@ -363,9 +364,8 @@ describe('logo do buffet nas telas da equipe', () => {
     // acesso do entregador (sem sessão) e, depois de entrar, a tela das entregas
     const entregador = renderizarApp('/entregador', { repositorios: repos });
     await screen.findByRole('heading', { name: 'Entrar', level: 1 });
-    // no topo e acima do cartão de acesso
+    // no painel da esquerda (computador) e no alto do cartão (celular)
     await waitFor(() => expect(doBuffet()).toHaveLength(2));
-    expect(within(screen.getByRole('banner')).getByRole('img', { name: 'Logo do Buffet' })).toHaveAttribute('src', endereco);
     await entrar(u, 'joao@equipe.com');
     await screen.findByRole('heading', { name: 'Minhas Entregas', level: 1 });
     expect(within(screen.getAllByRole('banner')[0]).getByRole('img', { name: 'Logo do Buffet' })).toHaveAttribute('src', endereco);

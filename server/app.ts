@@ -159,7 +159,7 @@ export function criarApp(armazenamento: ArmazenamentoDoServidor, opcoes: OpcoesD
   }
 
   /** Abre a sessão deste tipo conferindo o cadastro (equipe ativa, cliente existente). */
-  async function abrirConferindo(c: Context, tipo: TipoDeSessao, sessao: SessaoDoSupabase, mensagemDeCredenciais: string): Promise<SessaoConferida> {
+  async function abrirConferindo(c: Context, tipo: TipoDeSessao, sessao: SessaoDoSupabase, mensagemDeCredenciais: string, lembrar = true): Promise<SessaoConferida> {
     const d = await autenticacao.verificar(sessao.tokenDeAcesso);
     const papel = d?.app_metadata?.papel;
     const contaId = typeof d?.app_metadata?.conta_id === 'string' ? d.app_metadata.conta_id : '';
@@ -179,7 +179,7 @@ export function criarApp(armazenamento: ArmazenamentoDoServidor, opcoes: OpcoesD
       await sessoes.descartar(sessao);
       throw new ErroSemCadastro(mensagemDeCredenciais);
     }
-    const aberta = await sessoes.abrir(c, tipo, sessao);
+    const aberta = await sessoes.abrir(c, tipo, sessao, lembrar);
     if (!aberta) throw new ErroDeAcesso(mensagemDeCredenciais);
     return aberta;
   }
@@ -191,14 +191,14 @@ export function criarApp(armazenamento: ArmazenamentoDoServidor, opcoes: OpcoesD
    * navegador da dona não tira o administrador). Um usuário do Supabase continua tendo um papel só. Sem papel:
    * `ErroSemCadastro`.
    */
-  async function abrirPeloPapel(c: Context, sessao: SessaoDoSupabase): Promise<SessaoConferida> {
+  async function abrirPeloPapel(c: Context, sessao: SessaoDoSupabase, lembrar = true): Promise<SessaoConferida> {
     const d = await autenticacao.verificar(sessao.tokenDeAcesso);
     const papel = d?.app_metadata?.papel;
     if (!ehPapel(papel)) {
       await sessoes.descartar(sessao);
       throw new ErroSemCadastro(MENSAGEM_SEM_CONTA);
     }
-    return abrirConferindo(c, tipoDoPapel(papel), sessao, MENSAGEM_ENTRAR_INCORRETO);
+    return abrirConferindo(c, tipoDoPapel(papel), sessao, MENSAGEM_ENTRAR_INCORRETO, lembrar);
   }
 
   /** O que a tela recebe depois de entrar: o papel, para onde ir e a conta (sem o resumo da senha). */
@@ -240,7 +240,8 @@ export function criarApp(armazenamento: ArmazenamentoDoServidor, opcoes: OpcoesD
     const senha = texto(corpo.senha);
     try {
       if (!pareceEmail(email) || !senha) throw new ErroDeAutenticacao('credenciais', 'e-mail ou senha vazios');
-      const aberta = await abrirPeloPapel(c, await autenticacao.entrar(normalizarEmail(email), senha));
+      // "Lembrar de Mim": só `lembrar: false` faz o cookie acabar ao fechar o navegador (sem o campo, como sempre)
+      const aberta = await abrirPeloPapel(c, await autenticacao.entrar(normalizarEmail(email), senha), corpo.lembrar !== false);
       return c.json(await respostaDeEntrada(aberta, corpo.voltar));
     } catch (erro) {
       if (erro instanceof ErroSemCadastro) return c.json({ erro: MENSAGEM_SEM_CONTA, acesso: true, semConta: true }, 400);

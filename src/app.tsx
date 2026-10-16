@@ -25,7 +25,7 @@ import { Relatorio } from '@/adm/relatorio';
 import { useSessaoAdm, useSessaoCliente } from '@/autenticacao/sessao';
 import { Button } from '@/componentes/ui/button';
 import { Acompanhar } from '@/cliente/acompanhar';
-import { ExigeCliente, useGuardaDoPapel } from '@/cliente/area-de-acesso';
+import { ExigeCliente, PAGINAS_DE_ACESSO, useGuardaDoPapel } from '@/cliente/area-de-acesso';
 import { CompletarCadastro } from '@/cliente/completar-cadastro';
 import { Confirmacao } from '@/cliente/confirmacao';
 import { CriarConta } from '@/cliente/criar-conta';
@@ -78,13 +78,15 @@ function AcoesDoTopo() {
 
 function LayoutCliente() {
   const { pathname } = useLocation();
+  // as páginas de acesso (redesign de 16/10/2026) ocupam a tela inteira, com a própria moldura: sem o topo e sem a sacola
+  const acesso = PAGINAS_DE_ACESSO.includes(pathname);
   return (
     <ProvedorDaSacola>
-      <Topo area="cliente" direita={<AcoesDoTopo />} />
-      <main className="mx-auto max-w-5xl px-4 pb-28 sm:px-6">
+      {!acesso && <Topo area="cliente" direita={<AcoesDoTopo />} />}
+      <main className={acesso ? undefined : 'mx-auto max-w-5xl px-4 pb-28 sm:px-6'}>
         <Outlet />
       </main>
-      {pathname !== '/finalizar' && <BarraDaSacola />}
+      {!acesso && pathname !== '/finalizar' && <BarraDaSacola />}
     </ProvedorDaSacola>
   );
 }

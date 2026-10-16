@@ -89,6 +89,30 @@ describe('a página única de entrar', () => {
     expect(solto.cookies.size).toBe(0);
   });
 
+  it('Lembrar de Mim: marcado (ou sem o campo), o cookie dura a sessão; desmarcado, é cookie do navegador (sem Max-Age), também ao renovar', async () => {
+    const { app, relogio } = await montar();
+    const cookieDe = (r: Response) => r.headers.getSetCookie().find((l) => l.startsWith('encomendas_sessao_cliente=')) ?? '';
+    const comLembrar = await navegador(app).postar('/api/sessao/entrar', { email: 'ana@ex.com', senha: 'segredo1', lembrar: true });
+    expect(cookieDe(comLembrar)).toMatch(/Max-Age=2592000/);
+    const semCampo = await navegador(app).postar('/api/sessao/entrar', { email: 'ana@ex.com', senha: 'segredo1' });
+    expect(cookieDe(semCampo)).toMatch(/Max-Age=/);
+
+    const ana = navegador(app);
+    const r = await ana.postar('/api/sessao/entrar', { email: 'ana@ex.com', senha: 'segredo1', lembrar: false });
+    expect(r.status).toBe(200);
+    const cookie = cookieDe(r);
+    expect(cookie).toMatch(/HttpOnly/i);
+    expect(cookie).not.toMatch(/Max-Age|Expires/i);
+    expect((await sessao(ana)).cliente?.email).toBe('ana@ex.com');
+    // o token de acesso vence (1 hora): o servidor renova e o cookie novo continua sem Max-Age
+    relogio.avancar(61 * 60 * 1000);
+    const renovada = await ana.buscar('/api/sessao');
+    expect(((await renovada.json()) as { cliente: Conta | null }).cliente?.email).toBe('ana@ex.com');
+    const novo = cookieDe(renovada);
+    expect(novo).not.toBe('');
+    expect(novo).not.toMatch(/Max-Age|Expires/i);
+  });
+
   it('o papel de app_metadata manda: escrever "adm" no user_metadata não dá nada, e o e-mail da dona digitado por outro não abre o ADM', async () => {
     const { app, falsa } = await montar();
     falsa.mudarUserMetadata('ana@ex.com', { papel: 'adm', conta_id: 'x' });

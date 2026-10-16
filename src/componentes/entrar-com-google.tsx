@@ -32,7 +32,7 @@ function useGoogleDisponivel() {
 const mensagemDoErro = (erro: unknown) => (erro instanceof ErroDeAcesso ? erro.message : 'Não Foi Possível Abrir o Google Agora. Tente de Novo.');
 
 /**
- * "Entrar com Google" (rodada 5): o servidor começa o fluxo (PKCE) e devolve o endereço do Google; a tela só leva o
+ * "Continuar com Google" (rodada 5; o rótulo mudou no redesign de 16/10/2026): o servidor começa o fluxo (PKCE) e devolve o endereço do Google; a tela só leva o
  * navegador até lá. Quando o Google não está ligado no Supabase, o botão aparece desligado, com o aviso embaixo.
  */
 export function EntrarComGoogle({ voltar }: { voltar?: string }) {
@@ -67,7 +67,7 @@ export function EntrarComGoogle({ voltar }: { voltar?: string }) {
         onClick={() => void ir()}
       >
         <IconeGoogle />
-        Entrar com Google
+        Continuar com Google
       </Button>
       {!ligado && !disponivel.isLoading && (
         <p id={idDoAviso} className="text-center text-[13px] text-muted-foreground">

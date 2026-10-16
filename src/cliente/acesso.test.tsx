@@ -41,7 +41,7 @@ describe('acesso do cliente', () => {
     await u.type(screen.getByLabelText('Sobrenome'), 'Souza');
     await u.type(screen.getByLabelText('E-mail'), 'ana@ex.com');
     await u.type(screen.getByLabelText('Senha'), 'segredo1');
-    await u.click(screen.getByRole('button', { name: 'Criar Conta' }));
+    await u.click(screen.getByRole('button', { name: 'Criar Minha Conta' }));
     expect(await screen.findByRole('heading', { name: 'Produtos', level: 1 })).toBeInTheDocument();
   });
 
@@ -64,20 +64,20 @@ describe('acesso do cliente', () => {
     expect(screen.getByRole('link', { name: 'Voltar para Entrar' })).toBeInTheDocument();
   });
 
-  it('Entrar e Criar conta mostram a logo acima do cartão e "Entrar com Google" desligado, com o aviso claro, quando o Google não está ligado', async () => {
+  it('Entrar e Criar conta mostram o logo (no painel e no alto do cartão do celular) e "Continuar com Google" desligado, com o aviso claro, quando o Google não está ligado', async () => {
     const { unmount } = renderizarApp('/entrar');
-    expect(screen.getAllByAltText('Regra 3')).toHaveLength(1); // só o do topo; a de cima do cartão é decorativa
-    expect(document.querySelectorAll('main img[aria-hidden="true"]')).toHaveLength(1);
-    expect(within(screen.getByRole('main')).getByRole('link', { name: 'Início' })).toHaveAttribute('href', '/');
-    const google = screen.getByRole('button', { name: 'Entrar com Google' });
+    expect(screen.queryAllByAltText('Regra 3')).toHaveLength(0); // decorativos: o link do logo diz "Início"
+    expect(document.querySelectorAll('main img[aria-hidden="true"]')).toHaveLength(2);
+    for (const inicio of within(screen.getByRole('main')).getAllByRole('link', { name: 'Início' })) expect(inicio).toHaveAttribute('href', '/');
+    const google = screen.getByRole('button', { name: 'Continuar com Google' });
     expect(google).toBeDisabled();
     expect(google).toHaveClass('disabled:cursor-not-allowed');
     expect(await screen.findByText('Entrar com Google Ainda Não Está Disponível.')).toBeInTheDocument();
     expect(google).toHaveAccessibleDescription('Entrar com Google Ainda Não Está Disponível.');
     unmount();
     renderizarApp('/criar-conta');
-    expect(screen.getAllByAltText('Regra 3')).toHaveLength(1);
-    const googleNaConta = screen.getByRole('button', { name: 'Entrar com Google' });
+    expect(document.querySelectorAll('main img[aria-hidden="true"]')).toHaveLength(2);
+    const googleNaConta = screen.getByRole('button', { name: 'Continuar com Google' });
     expect(googleNaConta).toBeDisabled();
     expect(await screen.findByText('Entrar com Google Ainda Não Está Disponível.')).toBeInTheDocument();
   });
@@ -102,8 +102,8 @@ describe('Criar Senha (o link do e-mail)', () => {
     expect(await screen.findByText('As Senhas Não São Iguais.')).toBeInTheDocument();
   });
 
-  it('Entrar tem o link Esqueci Minha Senha', () => {
+  it('Entrar tem o link Esqueceu Sua Senha?', () => {
     renderizarApp('/entrar');
-    expect(screen.getByRole('link', { name: 'Esqueci Minha Senha' })).toHaveAttribute('href', '/recuperar-senha');
+    expect(screen.getByRole('link', { name: 'Esqueceu Sua Senha?' })).toHaveAttribute('href', '/recuperar-senha');
   });
 });

@@ -17,8 +17,8 @@ interface SessaoGeral {
   /** O início da tela de quem está usando (o logo leva para lá). */
   inicio: string;
   carregando: boolean;
-  /** A página única de entrar. */
-  entrar(email: string, senha: string, voltar?: string): Promise<ResultadoDeEntrar>;
+  /** A página única de entrar (`lembrar: false`: a sessão acaba ao fechar o navegador). */
+  entrar(email: string, senha: string, voltar?: string, lembrar?: boolean): Promise<ResultadoDeEntrar>;
   /** A conta nova pelo Google, depois de confirmar o nome e o telefone. */
   concluirGoogle(dados: { nome: string; sobrenome: string; whatsapp: string }): Promise<ResultadoDeEntrar>;
 }
@@ -204,7 +204,7 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
       papel,
       inicio: inicioDe(papel),
       carregando: carregando || carregandoEquipe || carregandoAdm,
-      entrar: async (email, senha, voltar) => depoisDeEntrar(await acesso.entrar(email, senha, voltar)),
+      entrar: async (email, senha, voltar, lembrar) => depoisDeEntrar(await acesso.entrar(email, senha, voltar, lembrar)),
       concluirGoogle: async (dados) => depoisDeEntrar(await acesso.concluirGoogle(dados)),
     }),
     [papel, carregando, carregandoEquipe, carregandoAdm, acesso, depoisDeEntrar],
