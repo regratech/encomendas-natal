@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { criarRepositoriosLocais } from '@/dados/repositorios';
 import type { Endereco } from '@/dominio/contas';
-import type { FreteDoPedido, MedidorDeDistancia } from '@/dominio/frete';
+import { REGRA_PADRAO_DO_FRETE, type FreteDoPedido, type MedidorDeDistancia } from '@/dominio/frete';
 import { anexarComprovanteNoFinalizar } from '../../testes/comprovante';
 import { pedidoDeLimao } from '../../testes/cozinha';
 import { abrirNoAdm } from '../../testes/estoque';
@@ -19,6 +19,8 @@ async function preparar(medida: Awaited<ReturnType<MedidorDeDistancia['medir']>>
   const conta = await repos.contas.criar({ nome: 'Ana', sobrenome: 'Souza', email: 'ana@ex.com', senha: 'segredo1' });
   localStorage.setItem('encomendas:sessao-cliente', conta.id);
   await repos.configuracao.salvar({ chavePix: 'pix@buffet.com', whatsapp: '11912345678', retirada: RETIRADA });
+  // desligado de fábrica (16/10/2026): estes testes ligam o cálculo pela distância
+  await repos.frete.salvar({ ...REGRA_PADRAO_DO_FRETE, calcularPorDistancia: true });
   localStorage.setItem('encomendas:sacola', JSON.stringify([{ produtoId: TORTA, modo: 'unidades', quantidade: 1 }]));
   return repos;
 }
@@ -80,6 +82,43 @@ describe('frete no Finalizar', () => {
     const resumo = screen.getByRole('complementary', { name: 'Resumo' });
     expect(within(resumo).getByText('Entrega').nextSibling).toHaveTextContent('Sem Frete (Retirada)');
     expect(screen.queryByRole('status', { name: 'Frete' })).toBeNull();
+  });
+});
+
+describe('frete desligado (o de fábrica, 16/10/2026)', () => {
+  it('o Finalizar mostra só "Frete a Combinar", não pergunta ao mapa e não soma nada; o pedido fica a combinar', async () => {
+    const u = userEvent.setup();
+    const repos = await preparar();
+    await repos.frete.salvar(REGRA_PADRAO_DO_FRETE);
+    const medidas: unknown[] = [];
+    const comMedidor = criarRepositoriosLocais(localStorage, { medidorDeDistancia: { medir: async (...a) => (medidas.push(a), { km: 10 }) } });
+    renderizarApp('/finalizar', { repositorios: comMedidor });
+    await preencherAteAEntrega(u);
+    const frete = await screen.findByRole('status', { name: 'Frete' });
+    expect(frete).toHaveTextContent('Frete a Combinar');
+    expect(frete).toHaveTextContent('O Buffet Combina o Frete pelo WhatsApp ao Fechar o Pedido.');
+    const resumo = screen.getByRole('complementary', { name: 'Resumo' });
+    expect(within(resumo).getByText('Entrega').nextSibling).toHaveTextContent('A Combinar');
+    expect(within(resumo).getByText('Total').nextSibling).toHaveTextContent(/R\$\s164,40/);
+    await u.click(screen.getByRole('button', { name: 'Continuar' }));
+    await anexarComprovanteNoFinalizar(u);
+    await u.click(screen.getByRole('button', { name: 'Confirmar Encomenda' }));
+    await waitFor(async () => expect(await comMedidor.pedidos.listar()).toHaveLength(1));
+    const [pedido] = await comMedidor.pedidos.listar();
+    expect(pedido.total).toBe(164.4);
+    expect(pedido.frete?.situacao ?? 'a-combinar').toBe('a-combinar');
+    expect(medidas).toEqual([]);
+  });
+
+  it('Configurações › Frete: "Calcular Frete por Distância" vem desmarcado e liga quando a dona marca', async () => {
+    const repos = criarRepositoriosLocais(localStorage);
+    const { u } = await abrirNoAdm('/adm/configuracoes', repos);
+    const caixa = await screen.findByRole('checkbox', { name: 'Calcular Frete por Distância' });
+    expect(caixa).not.toBeChecked();
+    expect(await repos.frete.ligado()).toBe(false);
+    await u.click(caixa);
+    await u.click(screen.getByRole('button', { name: 'Salvar Frete' }));
+    await waitFor(async () => expect(await repos.frete.ligado()).toBe(true));
   });
 });
 

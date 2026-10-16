@@ -395,6 +395,8 @@ export interface Repositorios extends RepositoriosDaCozinha, RepositoriosDeEntre
     obter(): Promise<ConfiguracaoDoFrete>;
     salvar(c: ConfiguracaoDoFrete): Promise<ConfiguracaoDoFrete>;
     calcular(endereco: Endereco, limite?: { limitarPor?: string }): Promise<FreteDoPedido>;
+    /** "Calcular Frete por Distância" está ligado? (público: o Finalizar só pergunta o frete quando está.) */
+    ligado(): Promise<boolean>;
   };
   identidade: {
     obter(): Promise<IdentidadeVisual>;
@@ -1260,10 +1262,11 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
     },
     frete: {
       obter: async () => configuracaoDoFrete(),
+      ligado: async () => configuracaoDoFrete().calcularPorDistancia,
       salvar: async (c) => {
         exigir(errosDaConfiguracaoDoFrete(c ?? {}));
         const saida = c.saida && Object.values(c.saida).some((v) => typeof v === 'string' && v.trim()) ? { ...ENDERECO_VAZIO, ...c.saida } : undefined;
-        const guardada: ConfiguracaoDoFrete = { ...regraDoPedido(c), ligado: c.ligado !== false, ...(saida && { saida }) };
+        const guardada: ConfiguracaoDoFrete = { ...regraDoPedido(c), calcularPorDistancia: c.calcularPorDistancia === true, ...(saida && { saida }) };
         gravar(CHAVE_DO_FRETE, guardada);
         return guardada;
       },
@@ -1276,7 +1279,8 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
           calculadoEm,
         });
         const config = configuracaoDoFrete();
-        if (!config.ligado) return aCombinar('desligado');
+        // desligado: nada vai ao mapa
+        if (!config.calcularPorDistancia) return aCombinar('desligado');
         if (!enderecoCompletoParaOFrete(endereco)) return aCombinar('endereco-incompleto');
         // a saída das entregas: a do Frete ou, sem ela, o endereço de retirada
         const retirada = (await repositorios.configuracao.obter()).retirada;

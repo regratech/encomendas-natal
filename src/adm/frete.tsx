@@ -37,7 +37,7 @@ export function SecaoFrete() {
   const consultas = useQueryClient();
   const atual = useQuery({ queryKey: ['configuracao-do-frete'], queryFn: () => frete.obter() });
   const id = useId();
-  const [ligado, setLigado] = useState(true);
+  const [ligado, setLigado] = useState(false);
   const [textos, setTextos] = useState<Textos>(() => textosDe(REGRA_PADRAO_DO_FRETE));
   const [veiculo, setVeiculo] = useState<VeiculoDoFrete>(REGRA_PADRAO_DO_FRETE.veiculo);
   const [saida, setSaida] = useState<Endereco>(ENDERECO_VAZIO);
@@ -51,6 +51,7 @@ export function SecaoFrete() {
       setSalvo(true);
       void consultas.invalidateQueries({ queryKey: ['configuracao-do-frete'] });
       void consultas.invalidateQueries({ queryKey: ['frete'] });
+      void consultas.invalidateQueries({ queryKey: ['frete-ligado'] });
     },
   });
 
@@ -59,7 +60,7 @@ export function SecaoFrete() {
   useEffect(() => {
     if (!atual.data || carregado.current) return;
     carregado.current = true;
-    setLigado(atual.data.ligado);
+    setLigado(atual.data.calcularPorDistancia);
     setTextos(textosDe(atual.data));
     setVeiculo(atual.data.veiculo);
     setSaida(atual.data.saida ?? ENDERECO_VAZIO);
@@ -77,7 +78,7 @@ export function SecaoFrete() {
     const numero = (t: string) => lerNumero(t) ?? NaN;
     const opcional = (t: string) => (t.trim() ? numero(t) : null);
     const c: ConfiguracaoDoFrete = {
-      ligado,
+      calcularPorDistancia: ligado,
       taxaDeSaida: numero(textos.taxaDeSaida),
       kmIncluidos: numero(textos.kmIncluidos),
       valorPorKm: numero(textos.valorPorKm),
@@ -108,7 +109,7 @@ export function SecaoFrete() {
           <CorpoDaSecao className="sm:grid-cols-2">
             <div className="sm:col-span-2">
               <CaixaDeSelecao
-                rotulo="Calcular o Frete pela Distância"
+                rotulo="Calcular Frete por Distância"
                 classeDoContorno="w-fit items-center gap-3 font-medium"
                 checked={ligado}
                 onChange={(e) => {
@@ -116,7 +117,7 @@ export function SecaoFrete() {
                   setSalvo(false);
                 }}
               />
-              <p className="mt-1 text-[13px] text-muted-foreground">Desligado, Toda Entrega Fica com o Frete a Combinar.</p>
+              <p className="mt-1 text-[13px] text-muted-foreground">Desligado: o Cliente Vê "Frete a Combinar" e o Buffet Combina o Frete pelo WhatsApp ao Fechar o Pedido. Nada É Somado ao Total.</p>
             </div>
             {campo('taxaDeSaida', 'Taxa de Saída (R$)')}
             {campo('kmIncluidos', 'Km Incluídos na Taxa de Saída')}

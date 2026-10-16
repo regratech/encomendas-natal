@@ -77,7 +77,10 @@ export function Finalizar() {
     return () => clearTimeout(espera);
   }, [endereco]);
   const emCasa = escolha.tipo === 'entrega';
-  const perguntarFrete = emCasa && enderecoCompletoParaOFrete(enderecoDoFrete);
+  // "Calcular Frete por Distância" (desligado de fábrica, 16/10/2026): desligado, nada vai ao mapa e o frete é a combinar
+  const freteLigado = useQuery({ queryKey: ['frete-ligado'], queryFn: () => repositorioDoFrete.ligado().catch(() => false), staleTime: 60_000 });
+  const calculaFrete = freteLigado.data === true;
+  const perguntarFrete = emCasa && calculaFrete && enderecoCompletoParaOFrete(enderecoDoFrete);
   const perguntaDoFrete = (e: Endereco) => ({
     queryKey: ['frete', chaveDoEnderecoDoFrete(e)],
     queryFn: async (): Promise<FreteDoPedido> => {
@@ -90,8 +93,16 @@ export function Finalizar() {
     staleTime: 5 * 60 * 1000,
   });
   const consultaDoFrete = useQuery({ ...perguntaDoFrete(enderecoDoFrete), enabled: perguntarFrete });
-  const mudandoEndereco = emCasa && chaveDoEnderecoDoFrete(endereco) !== chaveDoEnderecoDoFrete(enderecoDoFrete);
-  const frete: FreteDoPedido | 'calculando' | undefined = !emCasa ? undefined : !perguntarFrete && !mudandoEndereco ? undefined : mudandoEndereco || !consultaDoFrete.data ? 'calculando' : consultaDoFrete.data;
+  const mudandoEndereco = emCasa && calculaFrete && chaveDoEnderecoDoFrete(endereco) !== chaveDoEnderecoDoFrete(enderecoDoFrete);
+  const frete: FreteDoPedido | 'calculando' | undefined = !emCasa
+    ? undefined
+    : !calculaFrete
+      ? FRETE_DESLIGADO
+      : !perguntarFrete && !mudandoEndereco
+        ? undefined
+        : mudandoEndereco || !consultaDoFrete.data
+          ? 'calculando'
+          : consultaDoFrete.data;
   const freteCalculado = frete === 'calculando' ? undefined : frete;
   const totalComFrete = arredondar(total + valorQueEntraNoTotal(freteCalculado));
   // Depois de registrar, a sacola esvazia: isso não pode mandar de volta para a loja.
@@ -160,7 +171,7 @@ export function Finalizar() {
     const entrega: EntregaDoPedido = { tipo: escolha.tipo };
     try {
       // o frete do endereço que vai no pedido (do cache das consultas; se ainda não veio, espera por ele)
-      const freteDoPedido = recebeEmCasa && enderecoCompletoParaOFrete(enderecoLimpo) ? await consultas.fetchQuery(perguntaDoFrete(enderecoLimpo)) : undefined;
+      const freteDoPedido = recebeEmCasa && calculaFrete && enderecoCompletoParaOFrete(enderecoLimpo) ? await consultas.fetchQuery(perguntaDoFrete(enderecoLimpo)) : undefined;
       if (freteDoPedido?.situacao === 'calculado' && (freteCalculado?.situacao !== 'calculado' || freteCalculado.valor !== freteDoPedido.valor)) {
         // o cliente ainda não viu este frete no total: mostra antes de registrar
         setEnderecoDoFrete(endereco);
@@ -217,7 +228,10 @@ export function Finalizar() {
       limpar();
     } catch (falha) {
       void consultas.invalidateQueries({ queryKey: ['produtos'] }); // se algo esgotou, a sacola o tira (com aviso)
-      if (falha instanceof ErroDeAcesso && falha.message === MENSAGEM_FRETE_MUDOU) void consultas.invalidateQueries({ queryKey: ['frete'] });
+      if (falha instanceof ErroDeAcesso && falha.message === MENSAGEM_FRETE_MUDOU) {
+        void consultas.invalidateQueries({ queryKey: ['frete'] });
+        void consultas.invalidateQueries({ queryKey: ['frete-ligado'] });
+      }
       setErro(falha instanceof ErroForaDeVenda || falha instanceof ErroDeAcesso ? emTitulo(falha.message) : 'Não Foi Possível Registrar a Encomenda.');
       setEnviando(false);
     }
@@ -300,8 +314,18 @@ export function Finalizar() {
   );
 }
 
+/** O frete com o cálculo pela distância desligado: a combinar, sem consulta ao mapa. */
+const FRETE_DESLIGADO: FreteDoPedido = { situacao: 'a-combinar', motivo: 'desligado', calculadoEm: '' };
+
 /** O frete no passo Entrega: o valor e a distância, "calculando" ou por que ficou a combinar. */
 function AvisoDoFrete({ frete }: { frete: FreteDoPedido | 'calculando' | undefined }) {
+  if (frete !== undefined && frete !== 'calculando' && frete.situacao === 'a-combinar' && frete.motivo === 'desligado')
+    return (
+      <div role="status" aria-label="Frete" className="rounded-md border border-border/80 bg-muted/50 px-4 py-3 text-sm">
+        <p className="font-semibold">Frete a Combinar</p>
+        <p className="mt-0.5 text-muted-foreground">{MENSAGEM_DO_MOTIVO.desligado}</p>
+      </div>
+    );
   const texto =
     frete === undefined
       ? MENSAGEM_DO_MOTIVO['endereco-incompleto']

@@ -38,8 +38,12 @@ export interface RegraDoFrete {
 
 /** O que a dona configura: ligar ou não o cálculo, a regra e de onde as entregas saem. */
 export interface ConfiguracaoDoFrete extends RegraDoFrete {
-  /** Desligado: toda entrega fica "Frete a Combinar", como antes. */
-  ligado: boolean;
+  /**
+   * "Calcular Frete por Distância" (16/10/2026: DESLIGADO de fábrica). Desligado, toda entrega fica "Frete a Combinar"
+   * (o buffet combina pelo WhatsApp ao fechar o pedido), sem nenhuma consulta ao mapa. O campo antigo `ligado` (de
+   * 15/10, ligado de fábrica) não vale mais: o cálculo só volta quando a dona marcar este.
+   */
+  calcularPorDistancia: boolean;
   /** Endereço de Saída das Entregas. Vazio = o Endereço de Retirada (Configurações). */
   saida?: Endereco;
 }
@@ -49,7 +53,7 @@ export interface ConfiguracaoDoFrete extends RegraDoFrete {
  * a mais, mínimo de R$ 12,00, até 30 km, arredondado para cima a R$ 0,50, entrega de carro (× 1,3).
  */
 export const REGRA_PADRAO_DO_FRETE: ConfiguracaoDoFrete = {
-  ligado: true,
+  calcularPorDistancia: false,
   taxaDeSaida: 12,
   kmIncluidos: 4,
   valorPorKm: 2,
@@ -84,8 +88,10 @@ export function errosDaConfiguracaoDoFrete(c: Partial<ConfiguracaoDoFrete>): str
 
 /** A configuração guardada, completa: o que faltar (dado antigo ou campo novo) vem dos valores de fábrica. */
 export function configuracaoDoFreteLida(guardada: Partial<ConfiguracaoDoFrete> | null | undefined): ConfiguracaoDoFrete {
-  const c = { ...REGRA_PADRAO_DO_FRETE, ...(guardada ?? {}) };
-  return errosDaConfiguracaoDoFrete(c).length ? { ...REGRA_PADRAO_DO_FRETE, ...(guardada?.saida && { saida: guardada.saida }), ligado: c.ligado !== false } : c;
+  const { ligado: _antigo, ...semOAntigo } = (guardada ?? {}) as Partial<ConfiguracaoDoFrete> & { ligado?: unknown };
+  const calcularPorDistancia = semOAntigo.calcularPorDistancia === true;
+  const c = { ...REGRA_PADRAO_DO_FRETE, ...semOAntigo, calcularPorDistancia };
+  return errosDaConfiguracaoDoFrete(c).length ? { ...REGRA_PADRAO_DO_FRETE, ...(semOAntigo.saida && { saida: semOAntigo.saida }), calcularPorDistancia } : c;
 }
 
 /** Arredonda para cima ao múltiplo (0 = centavos). */
@@ -110,7 +116,7 @@ export function valorDoFrete(distanciaKm: number, r: RegraDoFrete): ContaDoFrete
 export type MotivoDoFreteACombinar = 'desligado' | 'sem-servico' | 'sem-saida' | 'endereco-incompleto' | 'nao-encontrado' | 'sem-rota' | 'acima-do-limite' | 'falha' | 'muitas-consultas';
 
 export const MENSAGEM_DO_MOTIVO: Record<MotivoDoFreteACombinar, string> = {
-  desligado: 'O Frete Será Combinado pelo WhatsApp.',
+  desligado: 'O Buffet Combina o Frete pelo WhatsApp ao Fechar o Pedido.',
   'sem-servico': 'O Frete Será Combinado pelo WhatsApp.',
   'sem-saida': 'O Frete Será Combinado pelo WhatsApp.',
   'endereco-incompleto': 'Preencha CEP, Endereço, Número e Cidade para Calcular o Frete.',

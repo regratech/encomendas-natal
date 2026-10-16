@@ -1,5 +1,7 @@
 # Frete pela Distância
 
+> **16/10/2026: o cálculo pela distância está DESLIGADO de fábrica.** A pedido da dona, o Finalizar mostra só **"Frete a Combinar"** (o buffet combina o frete pelo WhatsApp ao fechar o pedido): nenhuma consulta ao mapa (OpenRouteService) e nada somado ao total. Todo o código, a conta e os valores abaixo continuam guardados. Para voltar a calcular: **Configurações › Frete › Calcular Frete por Distância** (marcar e salvar). O liga/desliga de antes (`ligado`, que vinha ligado) não vale mais. Os pedidos já feitos não mudam.
+
 Decisão da dona (15/10/2026): o frete é calculado pela **distância de ida** (não ida e volta), medida pelas ruas pelo **OpenRouteService**, do endereço de saída das entregas até o endereço do cliente. Ela pediu que os valores fossem propostos a partir da região dela (São Paulo) e de como os aplicativos de entrega cobram. Os valores abaixo são **a proposta de fábrica**: ela muda tudo em **Configurações › Frete**, sem mexer no código.
 
 > Pesquisa feita em 15/10/2026. Os aplicativos mudam os preços com frequência e cobram preço dinâmico (horário, demanda). Nenhum deles publica hoje uma tabela completa e atual de moto e carro para São Paulo; por isso a proposta junta as referências públicas que existem, com a data de cada uma.

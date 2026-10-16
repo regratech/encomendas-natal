@@ -48,6 +48,8 @@ const pedido = (frete?: FreteDoPedido, tipo: 'entrega' | 'retirada' = 'entrega')
   ...(frete && { frete }),
 });
 
+const LIGADO = { ...REGRA_PADRAO_DO_FRETE, calcularPorDistancia: true };
+
 async function cenario() {
   const falso = medidorFalso();
   const app = criarAppDeTeste(criarArmazenamento(), { medidorDeDistancia: falso.medidor });
@@ -55,6 +57,8 @@ async function cenario() {
   expect((await adm.entrarComoAdm()).status).toBe(200);
   const repos = criarRepositoriosRemotos('/api', adm.buscar);
   await repos.configuracao.salvar({ ...(await repos.configuracao.obter()), retirada: RETIRADA });
+  // o cálculo pela distância vem desligado de fábrica (16/10/2026): estes testes o ligam
+  await repos.frete.salvar(LIGADO);
   const ana = navegador(app);
   const conta = ((await (await ana.criarConta({ nome: 'Ana', sobrenome: 'Souza', email: 'ana@ex.com', senha: 'segredo1' })).json()) as { cliente: Conta }).cliente;
   return { app, adm, repos, ana, conta, ...falso };
@@ -78,13 +82,13 @@ describe('frete: quem pode', () => {
     const { repos, ana, chamadas } = await cenario();
     await expect(repos.frete.salvar({ ...REGRA_PADRAO_DO_FRETE, valorPorKm: -1 })).rejects.toThrow('O Valor por Km Não Pode Ser Negativo.');
     const saida = { ...RETIRADA, logradouro: 'Rua da Cozinha', numero: '5' };
-    await repos.frete.salvar({ ...REGRA_PADRAO_DO_FRETE, veiculo: 'moto', saida });
+    await repos.frete.salvar({ ...LIGADO, veiculo: 'moto', saida });
     expect(await resultado(ana.chamar('frete', 'calcular', CASA))).toMatchObject({ situacao: 'calculado', valor: 24 }); // 12 + 6 × 2, de moto
     expect(chamadas[0].origem).toMatchObject({ logradouro: 'Rua da Cozinha', numero: '5' });
   });
 
   it('desligado, sem saída, endereço incompleto, além do limite ou com o mapa fora: "a combinar" com o motivo', async () => {
-    const { repos, ana, responder } = await cenario();
+    const { repos, ana, responder, chamadas } = await cenario();
     const calcular = () => resultado<FreteDoPedido>(ana.chamar('frete', 'calcular', CASA));
     expect(await resultado(ana.chamar('frete', 'calcular', { ...CASA, numero: '' }))).toMatchObject({ situacao: 'a-combinar', motivo: 'endereco-incompleto' });
     responder({ km: 45 });
@@ -92,9 +96,13 @@ describe('frete: quem pode', () => {
     responder({ motivo: 'falha' });
     expect(await calcular()).toMatchObject({ situacao: 'a-combinar', motivo: 'falha' });
     responder({ km: 3 });
-    await repos.frete.salvar({ ...REGRA_PADRAO_DO_FRETE, ligado: false });
+    await repos.frete.salvar({ ...REGRA_PADRAO_DO_FRETE, calcularPorDistancia: false });
+    const antes = chamadas.length;
     expect(await calcular()).toMatchObject({ situacao: 'a-combinar', motivo: 'desligado' });
-    await repos.frete.salvar(REGRA_PADRAO_DO_FRETE);
+    // desligado, nada vai ao mapa; e qualquer pessoa sabe só se está ligado
+    expect(chamadas.length).toBe(antes);
+    expect(await resultado(ana.chamar('frete', 'ligado'))).toBe(false);
+    await repos.frete.salvar(LIGADO);
     await repos.configuracao.salvar({ ...(await repos.configuracao.obter()), retirada: { ...RETIRADA, logradouro: '', numero: '', cep: '' } });
     expect(await calcular()).toMatchObject({ situacao: 'a-combinar', motivo: 'sem-saida' });
   });
@@ -107,6 +115,7 @@ describe('frete: quem pode', () => {
     await adm.entrarComoAdm();
     const repos = criarRepositoriosRemotos('/api', adm.buscar);
     await repos.configuracao.salvar({ ...(await repos.configuracao.obter()), retirada: RETIRADA });
+    await repos.frete.salvar(LIGADO);
     expect(await resultado(ana.chamar('frete', 'calcular', CASA))).toMatchObject({ situacao: 'a-combinar', motivo: 'sem-servico' });
   });
 });
@@ -154,7 +163,7 @@ describe('frete no pedido', () => {
   it('o frete de um pedido feito nunca muda: nem com a regra nova, nem pelo que uma tela grava', async () => {
     const { ana, repos } = await cenario();
     const criado = await resultado<Pedido>(ana.chamar('pedidos', 'criar', pedido(await resultado<FreteDoPedido>(ana.chamar('frete', 'calcular', CASA)))));
-    await repos.frete.salvar({ ...REGRA_PADRAO_DO_FRETE, taxaDeSaida: 50 });
+    await repos.frete.salvar({ ...LIGADO, taxaDeSaida: 50 });
     const antes = (await repos.pedidos.obter(criado.id))!;
     await repos.pedidos.salvar({ ...antes, frete: { ...(antes.frete as Extract<FreteDoPedido, { situacao: 'calculado' }>), valor: 999 } });
     await repos.pedidos.salvar({ ...antes, frete: undefined });

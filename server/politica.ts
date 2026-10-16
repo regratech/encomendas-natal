@@ -134,6 +134,8 @@ export const POLITICA: Record<string, Partial<Record<Papel, Regra>>> = {
   },
   'pedidos.daConta': { cliente: (r, _args, q) => r.pedidos.daConta(q.cliente.id) },
   // o frete do endereço, antes de confirmar: as consultas novas ao mapa contam no limite da conta da sessão
+  // só se o cálculo pela distância está ligado (sem nenhum número da conta)
+  'frete.ligado': { anonimo: (r) => r.frete.ligado() },
   'frete.calcular': { cliente: (r, [endereco], q) => r.frete.calcular((endereco ?? {}) as Endereco, { limitarPor: q.cliente.id }) },
   'pedidos.criar': { cliente: async (r, [novo], q) => r.pedidos.criar(await pedidoDoCliente(r, novo, q.cliente.id)) },
   // o cliente só envia o comprovante do próprio pedido: o resto do que a tela manda é ignorado
