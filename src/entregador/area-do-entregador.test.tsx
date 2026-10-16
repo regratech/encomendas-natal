@@ -61,8 +61,8 @@ describe('tela do entregador', () => {
     expect(screen.queryByText('Administração')).toBeNull();
     expect(screen.queryByRole('navigation')).toBeNull();
     await entrar(u, 'joao@equipe.com', 'errada');
-    expect(await screen.findByRole('alert')).toHaveTextContent('E-mail ou Senha Incorretos.');
-    expect(screen.queryByRole('heading', { name: 'Minhas Entregas' })).toBeNull();
+    expect(await screen.findByRole('alert')).toHaveTextContent('E-mail ou senha incorretos.');
+    expect(screen.queryByRole('heading', { name: 'Minhas entregas' })).toBeNull();
   });
 
   it('o entregador vê as entregas dele em cartões compactos (número, cliente, bairro e horário); sem valores nem outros clientes', async () => {
@@ -70,10 +70,10 @@ describe('tela do entregador', () => {
     const { repos } = await preparar();
     renderizarApp('/entregador', { repositorios: repos });
     await entrar(u, 'JOAO@EQUIPE.COM');
-    expect(await screen.findByRole('heading', { name: 'Minhas Entregas', level: 1 })).toBeInTheDocument();
-    const lista = within(screen.getByRole('list', { name: 'Entregas em Transporte' }));
+    expect(await screen.findByRole('heading', { name: 'Minhas entregas', level: 1 })).toBeInTheDocument();
+    const lista = within(screen.getByRole('list', { name: 'Entregas em transporte' }));
     expect(lista.getAllByRole('button')).toHaveLength(1);
-    const cartao = within(lista.getByRole('button', { name: /^Abrir a Comanda do Pedido #5400/ }));
+    const cartao = within(lista.getByRole('button', { name: /^Abrir a comanda do pedido #5400/ }));
     expect(cartao.getByText('#5400')).toBeInTheDocument();
     expect(cartao.getByText('Ana Souza')).toBeInTheDocument();
     expect(cartao.getByText('Rua das Flores, 10 · Centro')).toBeInTheDocument();
@@ -81,7 +81,7 @@ describe('tela do entregador', () => {
     // o cartão é só o resumo: nada de contatos, itens ou ação
     expect(screen.queryByRole('link', { name: 'Ligar para Ana Souza' })).toBeNull();
     expect(screen.queryByText('Beef Wellington')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Marcar como Entregue' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Marcar como entregue' })).toBeNull();
     const pagina = document.body.textContent ?? '';
     for (const proibido of ['R$', 'Bruno Lima', 'Clara Dias']) expect(pagina, proibido).not.toContain(proibido);
   });
@@ -92,8 +92,8 @@ describe('tela do entregador', () => {
     await repos.contatoDoBuffet.salvar({ nome: 'Regina', telefones: ['(11) 95555-4444'] });
     renderizarApp('/entregador', { repositorios: repos });
     await entrar(u, 'joao@equipe.com');
-    await u.click(await screen.findByRole('button', { name: /^Abrir a Comanda do Pedido #5400/ }));
-    const comanda = within(await screen.findByRole('article', { name: 'Comanda do Pedido #5400' }));
+    await u.click(await screen.findByRole('button', { name: /^Abrir a comanda do pedido #5400/ }));
+    const comanda = within(await screen.findByRole('article', { name: 'Comanda do pedido #5400' }));
     expect(screen.getByRole('heading', { name: 'Comanda #5400', level: 1 })).toBeInTheDocument();
     expect(comanda.getByText('Cliente')).toBeInTheDocument();
     expect(comanda.getByText('Ana Souza')).toBeInTheDocument();
@@ -103,19 +103,19 @@ describe('tela do entregador', () => {
     // endereço completo, com complemento e ponto de referência
     expect(comanda.getByText('Rua das Flores, 10, Apto 22')).toBeInTheDocument();
     expect(comanda.getByText('Centro · São Paulo/SP · CEP 01234-567')).toBeInTheDocument();
-    expect(comanda.getByText('Ponto de Referência: Ao Lado da Padaria')).toBeInTheDocument();
-    expect(comanda.getByText('Horário para Receber o Pedido')).toBeInTheDocument();
+    expect(comanda.getByText('Ponto de referência: Ao Lado da Padaria')).toBeInTheDocument();
+    expect(comanda.getByText('Horário para receber o pedido')).toBeInTheDocument();
     expect(comanda.getByText('Das 13:00 às 15:00')).toBeInTheDocument();
-    expect(comanda.getByText('Responsável pelo Recebimento')).toBeInTheDocument();
+    expect(comanda.getByText('Responsável pelo recebimento')).toBeInTheDocument();
     expect(comanda.getByText('Carlos Porteiro')).toBeInTheDocument();
     expect(comanda.getByRole('link', { name: 'Ligar para Carlos Porteiro' })).toHaveAttribute('href', 'tel:+5511977776666');
     // itens e quantidades
     expect(comanda.getByText('Beef Wellington')).toBeInTheDocument();
-    expect(comanda.getByText('8 Pessoas')).toBeInTheDocument();
+    expect(comanda.getByText('8 pessoas')).toBeInTheDocument();
     expect(comanda.getByText('Torta Mousse de Alho Poró')).toBeInTheDocument();
-    expect(comanda.getByText('2 Unidades')).toBeInTheDocument();
+    expect(comanda.getByText('2 unidades')).toBeInTheDocument();
     // o contato do buffet, para quando o cliente não for encontrado
-    expect(comanda.getByText('Contato do Responsável pelo Buffet')).toBeInTheDocument();
+    expect(comanda.getByText('Contato do responsável pelo buffet')).toBeInTheDocument();
     expect(comanda.getByRole('link', { name: 'Ligar para Regina' })).toHaveAttribute('href', 'tel:+5511955554444');
 
     // o entregador nunca vê dinheiro: nenhum "R$", nenhum valor, nada do pagamento
@@ -124,57 +124,57 @@ describe('tela do entregador', () => {
     for (const proibido of ['1.316', '987,6', '164,4', '123,45', 'PIX', 'Pagamento', 'Confirmado', 'Total', 'ana@ex.com', 'Bruno Lima', 'Clara Dias', 'Comprovante', 'Administração'])
       expect(pagina, proibido).not.toContain(proibido);
     // a única ação é "Marcar como Entregue"; "Voltar" leva aos cartões
-    expect(comanda.getAllByRole('button').map((b) => b.textContent)).toEqual(['Marcar como Entregue']);
+    expect(comanda.getAllByRole('button').map((b) => b.textContent)).toEqual(['Marcar como entregue']);
     expect(screen.queryByRole('combobox')).toBeNull();
     expect(screen.queryByRole('textbox')).toBeNull();
     await u.click(screen.getByRole('link', { name: 'Voltar' }));
-    expect(await screen.findByRole('heading', { name: 'Minhas Entregas', level: 1 })).toBeInTheDocument();
-    expect(screen.queryByRole('article', { name: 'Comanda do Pedido #5400' })).toBeNull();
-    expect(screen.getByRole('button', { name: /^Abrir a Comanda do Pedido #5400/ })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Minhas entregas', level: 1 })).toBeInTheDocument();
+    expect(screen.queryByRole('article', { name: 'Comanda do pedido #5400' })).toBeNull();
+    expect(screen.getByRole('button', { name: /^Abrir a comanda do pedido #5400/ })).toBeInTheDocument();
   });
 
-  it('o pedido atribuído que ainda não saiu (Pronto) não aparece; ao ficar Em Transporte, aparece', async () => {
+  it('o pedido atribuído que ainda não saiu (Pronto) não aparece; ao ficar Em transporte, aparece', async () => {
     const u = userEvent.setup();
     const { repos, doJoao } = await preparar();
     await repos.pedidos.salvar({ ...(await repos.pedidos.obter(doJoao.id))!, situacaoDaEntrega: 'Pronto' });
     const primeira = renderizarApp('/entregador', { repositorios: repos });
     await entrar(u, 'joao@equipe.com');
-    expect(await screen.findByText('Nenhuma Entrega em Transporte no Momento.')).toBeInTheDocument();
+    expect(await screen.findByText('Nenhuma entrega em transporte no momento.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Pedido #5400/ })).toBeNull();
     primeira.unmount();
     await repos.pedidos.mudarEmLote({ ids: [doJoao.id], campo: 'situacaoDaEntrega', valor: 'Em transporte' });
     renderizarApp('/entregador', { repositorios: repos });
-    expect(await screen.findByRole('button', { name: /^Abrir a Comanda do Pedido #5400/ })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /^Abrir a comanda do pedido #5400/ })).toBeInTheDocument();
   });
 
-  it('"Marcar como Entregue" pede confirmação; cancelar não grava; confirmar grava quando e quem, volta aos cartões e o pedido vai para "Entregues"', async () => {
+  it('"Marcar como entregue" pede confirmação; cancelar não grava; confirmar grava quando e quem, volta aos cartões e o pedido vai para "Entregues"', async () => {
     const u = userEvent.setup();
     const { repos, joao, doJoao } = await preparar();
     renderizarApp('/entregador', { repositorios: repos });
     await entrar(u, 'joao@equipe.com');
-    await u.click(await screen.findByRole('button', { name: /^Abrir a Comanda do Pedido #5400/ }));
-    await u.click(await screen.findByRole('button', { name: 'Marcar como Entregue' }));
-    let janela = await screen.findByRole('dialog', { name: 'Marcar o Pedido #5400 como Entregue?' });
+    await u.click(await screen.findByRole('button', { name: /^Abrir a comanda do pedido #5400/ }));
+    await u.click(await screen.findByRole('button', { name: 'Marcar como entregue' }));
+    let janela = await screen.findByRole('dialog', { name: 'Marcar o pedido #5400 como entregue?' });
     await u.click(within(janela).getByRole('button', { name: 'Cancelar' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect((await repos.pedidos.obter(doJoao.id))?.situacaoDaEntrega).toBe('Em transporte');
 
-    await u.click(screen.getByRole('button', { name: 'Marcar como Entregue' }));
-    janela = await screen.findByRole('dialog', { name: 'Marcar o Pedido #5400 como Entregue?' });
-    await u.click(within(janela).getByRole('button', { name: 'Confirmar Entrega' }));
-    expect(await screen.findByText('Pedido #5400 Marcado como Entregue.')).toBeInTheDocument();
+    await u.click(screen.getByRole('button', { name: 'Marcar como entregue' }));
+    janela = await screen.findByRole('dialog', { name: 'Marcar o pedido #5400 como entregue?' });
+    await u.click(within(janela).getByRole('button', { name: 'Confirmar entrega' }));
+    expect(await screen.findByText('Pedido #5400 marcado como entregue.')).toBeInTheDocument();
     const guardado = (await repos.pedidos.obter(doJoao.id))!;
     expect(guardado.situacaoDaEntrega).toBe('Entregue');
     expect(guardado.entregaConfirmada).toMatchObject({ porId: joao.id, porNome: 'João Entregador' });
     expect(Number.isNaN(new Date(guardado.entregaConfirmada!.em).getTime())).toBe(false);
 
     // de volta aos cartões: sai das entregas em transporte e aparece em "Entregues", sem endereço nem contato
-    expect(await screen.findByText('Nenhuma Entrega em Transporte no Momento.')).toBeInTheDocument();
+    expect(await screen.findByText('Nenhuma entrega em transporte no momento.')).toBeInTheDocument();
     expect(screen.queryByRole('article')).toBeNull();
     const entregues = within(screen.getByRole('region', { name: 'Entregues' }));
     expect(entregues.getByText('#5400')).toBeInTheDocument();
     expect(entregues.getByText(/^Entregue em /)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Marcar como Entregue' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Marcar como entregue' })).toBeNull();
     expect(screen.queryByText(/Rua das Flores/)).toBeNull();
     expect(screen.queryByRole('link', { name: 'Ligar para Ana Souza' })).toBeNull();
   });
@@ -184,12 +184,12 @@ describe('tela do entregador', () => {
     const { repos, maria, doJoao } = await preparar();
     renderizarApp('/entregador', { repositorios: repos });
     await entrar(u, 'joao@equipe.com');
-    await u.click(await screen.findByRole('button', { name: /^Abrir a Comanda do Pedido #5400/ }));
-    await screen.findByRole('article', { name: 'Comanda do Pedido #5400' });
+    await u.click(await screen.findByRole('button', { name: /^Abrir a comanda do pedido #5400/ }));
+    await screen.findByRole('article', { name: 'Comanda do pedido #5400' });
     await repos.pedidos.atribuirEntrega(doJoao.id, { modalidade: 'entregador', entregadorId: maria.id });
-    await u.click(screen.getByRole('button', { name: 'Marcar como Entregue' }));
-    await u.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Confirmar Entrega' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Este Pedido Não Está Atribuído a Você.');
+    await u.click(screen.getByRole('button', { name: 'Marcar como entregue' }));
+    await u.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Confirmar entrega' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Este pedido não está atribuído a você.');
     expect(await repos.pedidos.obter(doJoao.id)).toMatchObject({ situacaoDaEntrega: 'Em transporte' });
     expect((await repos.pedidos.obter(doJoao.id))?.entregaConfirmada).toBeUndefined();
     // a lista é relida: o pedido some e a tela volta aos cartões
@@ -197,20 +197,20 @@ describe('tela do entregador', () => {
     expect(screen.queryByRole('button', { name: /Pedido #5400/ })).toBeNull();
   });
 
-  it('mostra o "Contato do Responsável pelo Buffet" configurado; sem configurar, avisa que não está configurado', async () => {
+  it('mostra o "Contato do responsável pelo buffet" configurado; sem configurar, avisa que não está configurado', async () => {
     const u = userEvent.setup();
     const { repos } = await preparar();
     const primeira = renderizarApp('/entregador', { repositorios: repos });
     await entrar(u, 'joao@equipe.com');
-    let contato = within(await screen.findByRole('region', { name: 'Contato do Responsável pelo Buffet' }));
-    expect(contato.getByText('Contato Não Configurado. Peça ao Administrador para Cadastrar em Configurações.')).toBeInTheDocument();
+    let contato = within(await screen.findByRole('region', { name: 'Contato do responsável pelo buffet' }));
+    expect(contato.getByText('Contato não configurado. Peça ao administrador para cadastrar em Configurações.')).toBeInTheDocument();
     expect(contato.queryByRole('link')).toBeNull();
     primeira.unmount();
 
     await repos.contatoDoBuffet.salvar({ nome: 'Regina', telefones: ['(11) 95555-4444', '(11) 93333-2222'] });
     // a sessão continua neste aparelho
     const segunda = renderizarApp('/entregador', { repositorios: repos });
-    contato = within(await screen.findByRole('region', { name: 'Contato do Responsável pelo Buffet' }));
+    contato = within(await screen.findByRole('region', { name: 'Contato do responsável pelo buffet' }));
     expect(contato.getByText('Regina')).toBeInTheDocument();
     // todos os telefones, cada um com Ligar e WhatsApp; o primeiro é o principal
     expect(contato.getByText('(11) 95555-4444')).toBeInTheDocument();
@@ -219,15 +219,15 @@ describe('tela do entregador', () => {
     expect(contato.getByRole('link', { name: 'WhatsApp de Regina' })).toHaveAttribute('href', 'https://wa.me/5511955554444');
     expect(contato.getByText('(11) 93333-2222')).toBeInTheDocument();
     expect(contato.getByText('Reserva')).toBeInTheDocument();
-    expect(contato.getByRole('link', { name: 'Ligar para Regina, Reserva 1' })).toHaveAttribute('href', 'tel:+5511933332222');
-    expect(contato.getByRole('link', { name: 'WhatsApp de Regina, Reserva 1' })).toHaveAttribute('href', 'https://wa.me/5511933332222');
+    expect(contato.getByRole('link', { name: 'Ligar para Regina, reserva 1' })).toHaveAttribute('href', 'tel:+5511933332222');
+    expect(contato.getByRole('link', { name: 'WhatsApp de Regina, reserva 1' })).toHaveAttribute('href', 'https://wa.me/5511933332222');
     segunda.unmount();
 
     // e na comanda também
     renderizarApp('/entregador', { repositorios: repos });
-    await u.click(await screen.findByRole('button', { name: /^Abrir a Comanda do Pedido #5400/ }));
-    const comanda = within(await screen.findByRole('article', { name: 'Comanda do Pedido #5400' }));
-    expect(comanda.getByRole('link', { name: 'Ligar para Regina, Reserva 1' })).toHaveAttribute('href', 'tel:+5511933332222');
+    await u.click(await screen.findByRole('button', { name: /^Abrir a comanda do pedido #5400/ }));
+    const comanda = within(await screen.findByRole('article', { name: 'Comanda do pedido #5400' }));
+    expect(comanda.getByRole('link', { name: 'Ligar para Regina, reserva 1' })).toHaveAttribute('href', 'tel:+5511933332222');
   });
 
   it('sem entregas, diz que não há nenhuma; "Sair" leva à página de entrar', async () => {
@@ -236,7 +236,7 @@ describe('tela do entregador', () => {
     await membro(repos, 'Zeca Novo', 'zeca@equipe.com');
     renderizarApp('/entregador', { repositorios: repos });
     await entrar(u, 'zeca@equipe.com');
-    expect(await screen.findByText('Nenhuma Entrega em Transporte no Momento.')).toBeInTheDocument();
+    expect(await screen.findByText('Nenhuma entrega em transporte no momento.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Abrir a Comanda/ })).toBeNull();
     await u.click(screen.getByRole('button', { name: 'Sair' }));
     expect(await screen.findByRole('heading', { name: 'Entrar', level: 1 })).toBeInTheDocument();
@@ -249,14 +249,14 @@ describe('tela do entregador', () => {
     const dados = { id: joao.id, nome: joao.nome, contato: joao.contato, login: joao.login, perfil: joao.perfil };
     const primeira = renderizarApp('/entregador', { repositorios: repos });
     await entrar(u, 'joao@equipe.com');
-    await screen.findByRole('button', { name: /^Abrir a Comanda do Pedido #5400/ });
+    await screen.findByRole('button', { name: /^Abrir a comanda do pedido #5400/ });
     primeira.unmount();
 
     await repos.usuarios.salvar({ ...dados, ativo: false });
     renderizarApp('/entregador', { repositorios: repos });
     expect(await screen.findByRole('heading', { name: 'Entrar', level: 1 })).toBeInTheDocument();
     await entrar(u, 'joao@equipe.com');
-    expect(await screen.findByRole('alert')).toHaveTextContent('Esta Conta Está Desativada. Fale com o Responsável pelo Buffet.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Esta conta está desativada. Fale com o responsável pelo buffet.');
     expect(screen.queryByRole('article')).toBeNull();
   });
 });
@@ -269,7 +269,7 @@ describe('rotas por perfil', () => {
     renderizarApp('/entregador', { repositorios: repos });
     await entrar(u, 'rita@equipe.com');
     expect(await screen.findByRole('heading', { name: 'Comandas', level: 1 })).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Minhas Entregas' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Minhas entregas' })).toBeNull();
     expect(screen.queryByRole('article')).toBeNull();
   });
 
@@ -283,8 +283,8 @@ describe('rotas por perfil', () => {
         await u.type(screen.getByLabelText('Senha'), SENHA);
         await u.click(screen.getByRole('button', { name: 'Entrar' }));
       }
-      expect(await screen.findByRole('heading', { name: 'Minhas Entregas', level: 1 })).toBeInTheDocument();
-      expect(screen.queryByRole('navigation', { name: 'Áreas da Administração' })).toBeNull();
+      expect(await screen.findByRole('heading', { name: 'Minhas entregas', level: 1 })).toBeInTheDocument();
+      expect(screen.queryByRole('navigation', { name: 'Áreas da administração' })).toBeNull();
       expect(screen.queryByText('Bruno Lima')).toBeNull();
       tela.unmount();
     }
@@ -302,23 +302,23 @@ describe('rotas por perfil', () => {
         await u.click(screen.getByRole('button', { name: 'Entrar' }));
       }
       expect(await screen.findByRole('heading', { name: 'Comandas', level: 1 })).toBeInTheDocument();
-      expect(screen.queryByRole('navigation', { name: 'Áreas da Administração' })).toBeNull();
-      for (const titulo of ['Todos os Pedidos', 'Entregas', 'Acessos da Equipe', 'Relatório', 'Configurações']) expect(screen.queryByRole('heading', { name: titulo, level: 1 })).toBeNull();
+      expect(screen.queryByRole('navigation', { name: 'Áreas da administração' })).toBeNull();
+      for (const titulo of ['Todos os pedidos', 'Entregas', 'Acessos da equipe', 'Relatório', 'Configurações']) expect(screen.queryByRole('heading', { name: titulo, level: 1 })).toBeNull();
       expect(screen.queryByText('Ana Souza')).toBeNull();
       expect(document.body.textContent).not.toContain('R$');
       tela.unmount();
     }
   });
 
-  it('o administrador entra e vê o menu inteiro, na ordem combinada; os endereços antigos /adm/equipe e /adm/usuarios levam a Configurações › Acessos da Equipe', async () => {
+  it('o administrador entra e vê o menu inteiro, na ordem combinada; os endereços antigos /adm/equipe e /adm/usuarios levam a Configurações › Acessos da equipe', async () => {
     const u = userEvent.setup();
     const { repos } = await preparar();
     renderizarApp('/adm/equipe', { repositorios: repos });
     await u.type(await screen.findByLabelText('E-mail'), ACESSO_ADM.email);
     await u.type(screen.getByLabelText('Senha'), ACESSO_ADM.senha);
     await u.click(screen.getByRole('button', { name: 'Entrar' }));
-    expect(await screen.findByRole('heading', { name: 'Acessos da Equipe', level: 1 })).toBeInTheDocument();
-    const menu = within(screen.getAllByRole('navigation', { name: 'Áreas da Administração' })[0]);
+    expect(await screen.findByRole('heading', { name: 'Acessos da equipe', level: 1 })).toBeInTheDocument();
+    const menu = within(screen.getAllByRole('navigation', { name: 'Áreas da administração' })[0]);
     expect(menu.queryByRole('link', { name: /Usuários/ })).toBeNull();
     expect(menu.getByRole('link', { name: 'Configurações' })).toHaveAttribute('aria-current', 'page');
     expect(menu.getAllByRole('button').map((b) => b.textContent)).toEqual(['Pedidos', 'Produção', 'Estoque', 'Cardápio']);
@@ -326,7 +326,7 @@ describe('rotas por perfil', () => {
     cleanup();
 
     renderizarApp('/adm/usuarios', { repositorios: repos });
-    expect(await screen.findByRole('heading', { name: 'Acessos da Equipe', level: 1 })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Acessos da equipe', level: 1 })).toBeInTheDocument();
   });
 
   it('o administrador não tem conta de entregador: /entregador leva à página de entrar da área, nunca às entregas de alguém', async () => {
@@ -336,12 +336,12 @@ describe('rotas por perfil', () => {
     await u.type(await screen.findByLabelText('E-mail'), ACESSO_ADM.email);
     await u.type(screen.getByLabelText('Senha'), ACESSO_ADM.senha);
     await u.click(screen.getByRole('button', { name: 'Entrar' }));
-    await screen.findByRole('heading', { name: 'Todos os Pedidos', level: 1 });
+    await screen.findByRole('heading', { name: 'Todos os pedidos', level: 1 });
     adm.unmount();
     renderizarApp('/entregador', { repositorios: repos });
     // as sessões de cada área convivem (16/10/2026): sem a conta do entregador, a área pede para entrar
     expect(await screen.findByRole('heading', { name: 'Entrar', level: 1 })).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Minhas Entregas' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Minhas entregas' })).toBeNull();
     expect(screen.queryByRole('article')).toBeNull();
   });
 });
@@ -367,8 +367,8 @@ describe('logo do buffet nas telas da equipe', () => {
     // no painel da esquerda (computador) e no alto do cartão (celular)
     await waitFor(() => expect(doBuffet()).toHaveLength(2));
     await entrar(u, 'joao@equipe.com');
-    await screen.findByRole('heading', { name: 'Minhas Entregas', level: 1 });
-    expect(within(screen.getAllByRole('banner')[0]).getByRole('img', { name: 'Logo do Buffet' })).toHaveAttribute('src', endereco);
+    await screen.findByRole('heading', { name: 'Minhas entregas', level: 1 });
+    expect(within(screen.getAllByRole('banner')[0]).getByRole('img', { name: 'Logo do buffet' })).toHaveAttribute('src', endereco);
     entregador.unmount();
 
     // acesso da equipe pelo ADM (o mesmo formulário do administrador): no topo e acima do cartão
@@ -385,7 +385,7 @@ describe('topo da tela do entregador', () => {
     const { repos } = await preparar();
     renderizarApp('/entregador', { repositorios: repos });
     await entrar(u, 'joao@equipe.com');
-    await screen.findByRole('heading', { name: 'Minhas Entregas' });
+    await screen.findByRole('heading', { name: 'Minhas entregas' });
     const topo = screen.getByRole('banner');
     expect(topo).toHaveClass('sticky');
     // sem nome configurado: o logo do sistema

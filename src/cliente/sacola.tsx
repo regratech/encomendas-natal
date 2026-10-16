@@ -12,7 +12,7 @@ import { formatarReais } from '@/dominio/dinheiro';
 import { textoDoFrete, type FreteDoPedido } from '@/dominio/frete';
 import { montarItem, rotuloDaQuantidade, totais, type ItemDoPedido } from '@/dominio/pedidos';
 import { estaAVenda } from '@/dominio/produtos';
-import { emTitulo } from '@/lib/titulo';
+import { emFrase } from '@/lib/titulo';
 
 /** A loja vende só por unidade; `modo` fica na linha guardada para o formato não mudar. */
 export interface LinhaDaSacola {
@@ -62,10 +62,10 @@ interface ContextoDaSacola {
 }
 const Contexto = createContext<ContextoDaSacola | null>(null);
 
-export const AVISO_DE_ESGOTADOS = 'Alguns Itens Esgotaram e Saíram da Sacola.';
-export const MENSAGEM_ACABOU_DE_ESGOTAR = 'Este Produto Acabou de Esgotar.';
+export const AVISO_DE_ESGOTADOS = 'Alguns itens esgotaram e saíram da sacola.';
+export const MENSAGEM_ACABOU_DE_ESGOTAR = 'Este produto acabou de esgotar.';
 /** Mais de um item esgotou na hora de confirmar a encomenda. */
-export const MENSAGEM_ACABARAM_DE_ESGOTAR = 'Alguns Produtos Acabaram de Esgotar e Saíram da Sacola.';
+export const MENSAGEM_ACABARAM_DE_ESGOTAR = 'Alguns produtos acabaram de esgotar e saíram da sacola.';
 
 /** Relê o catálogo guardado (não o da tela, que pode estar velho) e devolve, dos ids pedidos, os que não estão à venda. */
 export function useEsgotadosNoCatalogo() {
@@ -221,7 +221,7 @@ export function PainelDaSacola({ aberto, aoFechar, aviso }: { aberto: boolean; a
     <Dialog open={aberto} onOpenChange={(o) => !o && aoFechar()}>
       <DialogContent aria-describedby={undefined} className="max-h-[88vh] gap-5 overflow-y-auto p-5 sm:p-6">
         <DialogHeader>
-          <DialogTitle className="text-xl">Sua Encomenda</DialogTitle>
+          <DialogTitle className="text-xl">Sua encomenda</DialogTitle>
         </DialogHeader>
         {(aviso || esgotouAgora) && (
           <Alerta tipo="aviso" className="mb-0">
@@ -231,7 +231,7 @@ export function PainelDaSacola({ aberto, aoFechar, aviso }: { aberto: boolean; a
         {itens.length === 0 ? (
           <div className="py-6 text-center">
             <ShoppingBag className="mx-auto h-8 w-8 text-fraca" aria-hidden />
-            <p className="mt-3 font-semibold">Sua Sacola Está Vazia.</p>
+            <p className="mt-3 font-semibold">Sua sacola está vazia.</p>
           </div>
         ) : (
           <>
@@ -252,7 +252,7 @@ export function PainelDaSacola({ aberto, aoFechar, aviso }: { aberto: boolean; a
                       aoMudar={(n) => (n > i.quantidade ? void adicionar(i.produtoId, n) : definir(i.produtoId, n))}
                     />
                     <p className="numeros text-[13px] text-muted-foreground">
-                      {emTitulo(rotuloDaQuantidade(i))} · {formatarReais(i.valor)}
+                      {emFrase(rotuloDaQuantidade(i))} · {formatarReais(i.valor)}
                     </p>
                   </div>
                 </li>
@@ -273,10 +273,10 @@ export function PainelDaSacola({ aberto, aoFechar, aviso }: { aberto: boolean; a
               navegar('/finalizar');
             }}
           >
-            Finalizar Encomenda
+            Finalizar encomenda
           </Button>
           <Button variant="ghost" className="w-full" onClick={aoFechar}>
-            Continuar Comprando
+            Continuar comprando
           </Button>
         </div>
       </DialogContent>
@@ -318,12 +318,12 @@ export function BarraDaSacola() {
                 </span>
               </span>
               <div className="min-w-0">
-                <p className="text-[12px] leading-tight text-muted-foreground">{itens.length === 1 ? '1 Item' : `${itens.length} Itens`}</p>
+                <p className="text-[12px] leading-tight text-muted-foreground">{itens.length === 1 ? '1 item' : `${itens.length} itens`}</p>
                 <p className="numeros font-titulo text-lg font-semibold leading-tight">{formatarReais(total)}</p>
               </div>
             </div>
             <Button className="shrink-0" onClick={() => setAberto(true)}>
-              Ver Sacola
+              Ver sacola
             </Button>
           </div>
         </div>

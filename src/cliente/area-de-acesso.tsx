@@ -82,7 +82,7 @@ export function CartaoDeAcesso(props: {
             {painel ? (
               <Link to="/" className={cn(LINK_DO_RODAPE, 'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[13px] sm:text-sm')}>
                 <ArrowLeft aria-hidden className="size-4" />
-                Voltar ao Início
+                Voltar ao início
               </Link>
             ) : (
               voltar
@@ -126,7 +126,7 @@ export function NotaDeSeguranca({ children, className }: { children: ReactNode; 
 /** O olho do campo da senha: mostra ou esconde o que foi digitado. */
 export function BotaoVerSenha({ visivel, aoTrocar }: { visivel: boolean; aoTrocar(): void }) {
   return (
-    <Button type="button" variant="ghost" size="icon" aria-label={visivel ? 'Esconder Senha' : 'Mostrar Senha'} aria-pressed={visivel} onClick={aoTrocar}>
+    <Button type="button" variant="ghost" size="icon" aria-label={visivel ? 'Esconder senha' : 'Mostrar senha'} aria-pressed={visivel} onClick={aoTrocar}>
       {visivel ? <EyeOff /> : <Eye />}
     </Button>
   );
@@ -180,7 +180,7 @@ function EscolhaDeConta({ voltar }: { voltar: string }) {
     try {
       await usarConta(aba, voltar);
     } catch {
-      setErro('Não Foi Possível Usar Esta Conta Agora. Tente de Novo.');
+      setErro('Não foi possível usar esta conta agora. Tente de novo.');
     } finally {
       setUsando(null);
     }
@@ -188,7 +188,7 @@ function EscolhaDeConta({ voltar }: { voltar: string }) {
   return (
     <section aria-labelledby="titulo-escolha-de-conta" className="mx-auto mt-10 w-full max-w-md rounded-[20px] border border-border/70 bg-card p-5 shadow-elevado sm:p-7">
       <h1 id="titulo-escolha-de-conta" className="font-titulo text-[26px] font-semibold leading-tight">
-        Escolha a Conta
+        Escolha a conta
       </h1>
       <ul className="mt-5 flex flex-col gap-2">
         {contas?.lista.map((c) => (
@@ -211,7 +211,7 @@ function EscolhaDeConta({ voltar }: { voltar: string }) {
         </p>
       )}
       <Button variant="ghost" className="mt-4 w-full" onClick={() => navegar(paginaDeEntrar(voltar))}>
-        Entrar com Outra Conta
+        Entrar com outra conta
       </Button>
     </section>
   );

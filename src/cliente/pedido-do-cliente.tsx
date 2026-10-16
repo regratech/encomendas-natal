@@ -8,7 +8,7 @@ import { useConfiguracao } from '@/dados/consultas';
 import { useRepositorios } from '@/dados/contexto';
 import { nomeDaForma } from '@/dominio/pagamentos';
 import { numeroDoPedido, rotuloDoPagamentoAoCliente, type Pedido } from '@/dominio/pedidos';
-import { emTitulo } from '@/lib/titulo';
+import { emFrase } from '@/lib/titulo';
 import { ResumoDaCompra } from './confirmacao';
 import { dataCurta } from './meus-pedidos';
 import { PagamentoDoPedido } from './pagamento-do-pedido';
@@ -27,7 +27,7 @@ export function PedidoDoCliente() {
 
   if (pedido.isLoading || configuracao.isLoading) return <Carregando />;
   const p = pedido.data;
-  if (!p || p.contaId !== conta?.id || p.excluidoEm) return <Alerta className="mt-8">Pedido Não Encontrado.</Alerta>;
+  if (!p || p.contaId !== conta?.id || p.excluidoEm) return <Alerta className="mt-8">Pedido não encontrado.</Alerta>;
 
   const { chavePix = '', whatsapp = '' } = configuracao.data ?? {};
 
@@ -50,14 +50,14 @@ export function PedidoDoCliente() {
           <div className="flex flex-wrap items-center gap-2">
             <StatusDoPedido pedido={p} />
             {!p.cancelamento && <SeloDeSituacao situacao={p.situacaoDoPagamento} tipo="pagamento" rotulo={rotuloDoPagamentoAoCliente(p.situacaoDoPagamento)} />}
-            <span className="text-sm text-muted-foreground">Pagamento: {emTitulo(nomeDaForma(p.formaDePagamento))}</span>
+            <span className="text-sm text-muted-foreground">Pagamento: {emFrase(nomeDaForma(p.formaDePagamento))}</span>
           </div>
           {!p.cancelamento && <BotaoAcompanhar id={p.id} className="w-full sm:w-auto sm:justify-self-start" />}
         </header>
       </div>
 
       {/* cancelado: nada de chave PIX nem de envio de comprovante */}
-      {p.cancelamento ? <Alerta className="mb-0">Este Pedido Foi Cancelado.</Alerta> : <PagamentoDoPedido pedido={p} chavePix={chavePix} whatsapp={whatsapp} aoEnviar={aoEnviar} />}
+      {p.cancelamento ? <Alerta className="mb-0">Este pedido foi cancelado.</Alerta> : <PagamentoDoPedido pedido={p} chavePix={chavePix} whatsapp={whatsapp} aoEnviar={aoEnviar} />}
 
       <ResumoDaCompra pedido={p} enderecoRetirada={p.entrega?.enderecoRetirada ?? configuracao.data?.enderecoRetirada ?? ''} />
 

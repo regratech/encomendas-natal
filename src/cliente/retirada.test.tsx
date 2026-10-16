@@ -37,59 +37,59 @@ describe('Finalizar: a retirada com o horário de funcionamento', () => {
     const tela = renderizarApp('/finalizar', { repositorios: repos });
     await u.type(await screen.findByLabelText('WhatsApp'), '11987654321');
     await u.click(screen.getByRole('button', { name: 'Continuar' }));
-    await u.click(await screen.findByRole('radio', { name: 'Retirar no Local' }));
-    expect(screen.queryByLabelText('Horário para Receber o Pedido')).toBeNull();
+    await u.click(await screen.findByRole('radio', { name: 'Retirar no local' }));
+    expect(screen.queryByLabelText('Horário para receber o pedido')).toBeNull();
     // quem retira: a cliente, a não ser que outra pessoa vá
     expect(screen.getByText('Ana Souza')).toBeInTheDocument();
-    await u.click(screen.getByRole('checkbox', { name: 'Outra Pessoa Vai Retirar' }));
+    await u.click(screen.getByRole('checkbox', { name: 'Outra pessoa vai retirar' }));
     // sem escolher, não segue
     await u.click(screen.getByRole('button', { name: 'Continuar' }));
-    expect(await screen.findByText('Escolha o Dia da Retirada.')).toBeInTheDocument();
-    expect(screen.getByText('Informe o Nome de Quem Vai Retirar.')).toBeInTheDocument();
-    await u.type(screen.getByLabelText('Nome de Quem Vai Retirar'), 'Bruno Lima');
-    await u.type(screen.getByLabelText('Contato de Quem Vai Retirar'), '11955554444');
+    expect(await screen.findByText('Escolha o dia da retirada.')).toBeInTheDocument();
+    expect(screen.getByText('Informe o nome de quem vai retirar.')).toBeInTheDocument();
+    await u.type(screen.getByLabelText('Nome de quem vai retirar'), 'Bruno Lima');
+    await u.type(screen.getByLabelText('Contato de quem vai retirar'), '11955554444');
 
     // os dias oferecidos: só os abertos (nenhum domingo), a partir de hoje
     const dias = diasParaRetirada(HORARIO, new Date());
-    const dia = screen.getByLabelText('Dia da Retirada');
+    const dia = screen.getByLabelText('Dia da retirada');
     const opcoes = within(dia).getAllByRole('option').slice(1);
     expect(opcoes.map((o) => o.getAttribute('value'))).toEqual(dias.map((d) => d.data));
     expect(opcoes.some((o) => o.textContent?.startsWith('Domingo'))).toBe(false);
     const escolhido = dias.find((d) => d.horarios.includes('10:00'))!;
     await u.selectOptions(dia, escolhido.data);
-    const hora = screen.getByLabelText('Horário da Retirada');
+    const hora = screen.getByLabelText('Horário da retirada');
     expect(within(hora).getAllByRole('option').slice(1).map((o) => o.textContent)).toEqual(escolhido.horarios);
     expect(within(hora).queryByRole('option', { name: '20:00' })).toBeNull(); // o fim não é um horário de retirada
     await u.selectOptions(hora, '10:00');
     await u.click(screen.getByRole('button', { name: 'Continuar' }));
     await anexarComprovanteNoFinalizar(u);
-    await u.click(await screen.findByRole('button', { name: 'Confirmar Encomenda' }));
-    await screen.findByRole('heading', { name: 'Encomenda Recebida!' });
+    await u.click(await screen.findByRole('button', { name: 'Confirmar encomenda' }));
+    await screen.findByRole('heading', { name: 'Encomenda recebida!' });
 
     const [pedido] = await repos.pedidos.listar();
     expect(pedido.horarioDaRetirada).toEqual({ data: escolhido.data, hora: '10:00' });
     expect(pedido.responsavelPelaRetirada).toEqual({ nome: 'Bruno Lima', contato: '(11) 95555-4444' });
     const rotulo = rotuloDoHorarioDaRetirada(pedido.horarioDaRetirada);
-    const resumo = screen.getByRole('region', { name: 'Sua Encomenda' });
-    expect(within(resumo).getByText('Horário da Retirada').nextSibling).toHaveTextContent(rotulo);
-    expect(within(resumo).getByText('Responsável pela Retirada').parentElement).toHaveTextContent('Bruno Lima(11) 95555-4444');
+    const resumo = screen.getByRole('region', { name: 'Sua encomenda' });
+    expect(within(resumo).getByText('Horário da retirada').nextSibling).toHaveTextContent(rotulo);
+    expect(within(resumo).getByText('Responsável pela retirada').parentElement).toHaveTextContent('Bruno Lima(11) 95555-4444');
     tela.unmount();
 
     // a página do pedido da cliente
     const pagina = renderizarApp(`/meus-pedidos/${pedido.id}`, { repositorios: repos });
-    expect(await screen.findByText('Horário da Retirada')).toBeInTheDocument();
+    expect(await screen.findByText('Horário da retirada')).toBeInTheDocument();
     expect(screen.getByText(rotulo)).toBeInTheDocument();
     pagina.unmount();
 
     // o detalhe do ADM e a comanda
     localStorage.removeItem('encomendas:sessao-cliente');
     const adm = await abrirNoAdm(`/adm/pedidos/${pedido.id}`, repos);
-    expect(await screen.findByText('Responsável pela Retirada')).toBeInTheDocument();
+    expect(await screen.findByText('Responsável pela retirada')).toBeInTheDocument();
     expect(screen.getByText(rotulo)).toBeInTheDocument();
     adm.unmount();
     renderizarApp(`/adm/pedidos/${pedido.id}/comanda`, { repositorios: repos });
     const comanda = await screen.findByRole('article', { name: 'Comanda' });
-    expect(within(comanda).getByText('Horário da Retirada')).toBeInTheDocument();
+    expect(within(comanda).getByText('Horário da retirada')).toBeInTheDocument();
     expect(within(comanda).getByText(rotulo)).toBeInTheDocument();
     expect(within(comanda).getByText('Bruno Lima')).toBeInTheDocument();
   });
@@ -105,23 +105,23 @@ describe('Finalizar: a retirada com o horário de funcionamento', () => {
   });
 });
 
-describe('Configurações › Horário de Funcionamento para Retirada', () => {
+describe('Configurações › Horário de funcionamento para retirada', () => {
   it('sem nada configurado, avisa que a retirada fica a combinar; marcar os dias, salvar e o horário passa a valer', async () => {
     const repos = criarRepositoriosLocais(localStorage);
     const { u } = await abrirNoAdm('/adm/configuracoes?aba=horario-de-funcionamento-para-retirada', repos);
-    const secao = within(await screen.findByRole('region', { name: 'Horário de Funcionamento para Retirada' }));
-    expect(secao.getByRole('note', { name: 'Sem Horário Configurado' })).toHaveTextContent('Combinar o Horário com o Buffet');
+    const secao = within(await screen.findByRole('region', { name: 'Horário de funcionamento para retirada' }));
+    expect(secao.getByRole('note', { name: 'Sem horário configurado' })).toHaveTextContent('Combinar o horário com o buffet');
     // nada vem marcado de fábrica
     for (const dia of ['Domingo', 'Segunda-Feira', 'Sábado']) expect(secao.getByRole('checkbox', { name: dia })).not.toBeChecked();
     await u.click(secao.getByRole('checkbox', { name: 'Segunda-Feira' }));
-    await u.click(secao.getByRole('button', { name: 'Salvar Horário' }));
-    expect(await secao.findByText('Segunda-Feira: Informe o Início e o Fim no Formato 09:00.')).toBeInTheDocument();
-    await u.type(secao.getByLabelText('Segunda-Feira: Início'), '0900');
-    await u.type(secao.getByLabelText('Segunda-Feira: Fim'), '1200');
+    await u.click(secao.getByRole('button', { name: 'Salvar horário' }));
+    expect(await secao.findByText('Segunda-Feira: informe o início e o fim no formato 09:00.')).toBeInTheDocument();
+    await u.type(secao.getByLabelText('Segunda-Feira: início'), '0900');
+    await u.type(secao.getByLabelText('Segunda-Feira: fim'), '1200');
     expect(secao.queryByLabelText('Intervalo entre os Horários')).toBeNull(); // o bloco do intervalo saiu (16/10/2026)
-    await u.click(secao.getByRole('button', { name: 'Salvar Horário' }));
+    await u.click(secao.getByRole('button', { name: 'Salvar horário' }));
     await waitFor(async () => expect((await repos.configuracao.obter()).horarioDeRetirada?.dias[1]).toEqual({ aberto: true, inicio: '09:00', fim: '12:00' }));
     expect((await repos.configuracao.obter()).horarioDeRetirada?.intervaloMinutos).toBe(30);
-    await waitFor(() => expect(secao.queryByRole('note', { name: 'Sem Horário Configurado' })).toBeNull());
+    await waitFor(() => expect(secao.queryByRole('note', { name: 'Sem horário configurado' })).toBeNull());
   });
 });

@@ -31,8 +31,8 @@ export function CriarSenha() {
   async function enviar(e: FormEvent) {
     e.preventDefault();
     const novos: { senha?: string; confirmacao?: string } = {};
-    if (senha.length < MINIMO_DA_SENHA) novos.senha = `Use pelo Menos ${MINIMO_DA_SENHA} Caracteres.`;
-    else if (confirmacao !== senha) novos.confirmacao = 'As Senhas Não São Iguais.';
+    if (senha.length < MINIMO_DA_SENHA) novos.senha = `Use pelo menos ${MINIMO_DA_SENHA} caracteres.`;
+    else if (confirmacao !== senha) novos.confirmacao = 'As senhas não são iguais.';
     setErros(novos);
     setErroGeral('');
     if (novos.senha || novos.confirmacao) return;
@@ -40,25 +40,25 @@ export function CriarSenha() {
     try {
       const { papel, aviso: avisoDoServidor } = await acesso.criarSenha({ tokenHash, tipo, senha });
       if (avisoDoServidor || !papel) {
-        setAviso(avisoDoServidor ?? 'Senha Criada.');
+        setAviso(avisoDoServidor ?? 'Senha criada.');
         setEnviando(false);
         return;
       }
       // a sessão nova é lida de novo ao abrir a área (o cookie já foi gravado pelo servidor)
       window.location.assign(DESTINO[papel]);
     } catch (falha) {
-      setErroGeral(falha instanceof ErroDeAcesso ? falha.message : 'Não Foi Possível Criar a Senha Agora. Tente de Novo.');
+      setErroGeral(falha instanceof ErroDeAcesso ? falha.message : 'Não foi possível criar a senha agora. Tente de novo.');
       setEnviando(false);
     }
   }
 
   if (!tokenHash)
     return (
-      <CartaoDeAcesso titulo="Criar Senha">
+      <CartaoDeAcesso titulo="Criar senha">
         <div className="space-y-4">
-          <Alerta>Este Link Está Incompleto. Peça um Novo em Esqueci Minha Senha.</Alerta>
+          <Alerta>Este link está incompleto. Peça um novo em Esqueci minha senha.{/* padrão-dos-textos: manter (nome do link) */}</Alerta>
           <Button asChild size="lg" className="w-full">
-            <Link to="/recuperar-senha">Esqueci Minha Senha</Link>
+            <Link to="/recuperar-senha">Esqueci minha senha</Link>
           </Button>
         </div>
       </CartaoDeAcesso>
@@ -66,28 +66,28 @@ export function CriarSenha() {
 
   if (aviso)
     return (
-      <CartaoDeAcesso titulo="Criar Senha">
+      <CartaoDeAcesso titulo="Criar senha">
         <div className="space-y-4">
           <p role="status">{aviso}</p>
           <Button asChild variant="outline" size="lg" className="w-full">
-            <Link to="/">Ir para a Loja</Link>
+            <Link to="/">Ir para a loja</Link>
           </Button>
         </div>
       </CartaoDeAcesso>
     );
 
   const botaoVer = (
-    <Button type="button" variant="ghost" size="icon" aria-label={verSenha ? 'Esconder Senha' : 'Mostrar Senha'} onClick={() => setVerSenha((v) => !v)}>
+    <Button type="button" variant="ghost" size="icon" aria-label={verSenha ? 'Esconder senha' : 'Mostrar senha'} onClick={() => setVerSenha((v) => !v)}>
       {verSenha ? <EyeOff /> : <Eye />}
     </Button>
   );
   return (
-    <CartaoDeAcesso titulo="Criar Senha">
+    <CartaoDeAcesso titulo="Criar senha">
       <form onSubmit={(e) => void enviar(e)} noValidate className="space-y-4">
         {erroGeral && <Alerta>{erroGeral}</Alerta>}
-        <p className="text-muted-foreground">Escolha a Senha para Entrar no Sistema.</p>
+        <p className="text-muted-foreground">Escolha a senha para entrar no sistema.</p>
         <Campo
-          rotulo="Senha Nova"
+          rotulo="Senha nova"
           type={verSenha ? 'text' : 'password'}
           autoComplete="new-password"
           value={senha}
@@ -96,7 +96,7 @@ export function CriarSenha() {
           acao={botaoVer}
         />
         <Campo
-          rotulo="Repita a Senha"
+          rotulo="Repita a senha"
           type={verSenha ? 'text' : 'password'}
           autoComplete="new-password"
           value={confirmacao}
@@ -104,7 +104,7 @@ export function CriarSenha() {
           erro={erros.confirmacao}
         />
         <Button type="submit" size="lg" className="w-full" disabled={enviando}>
-          Criar Senha e Entrar
+          Criar senha e entrar
         </Button>
       </form>
     </CartaoDeAcesso>

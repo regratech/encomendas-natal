@@ -66,11 +66,11 @@ describe('loja do cliente', () => {
     await u.click(within(cartao).getByRole('button', { name: 'Adicionar' }));
     await u.click(within(cartao).getByRole('button', { name: 'Aumentar Torta Mousse de Alho Poró' })); // 2 unidades
     expect(within(screen.getByRole('region', { name: 'Sacola' })).getByText('R$ 328,80', { exact: false })).toBeInTheDocument(); // barra: 2 × R$ 164,40 (planilha)
-    await u.click(screen.getByRole('button', { name: 'Ver Sacola' }));
+    await u.click(screen.getByRole('button', { name: 'Ver sacola' }));
     const painel = screen.getByRole('dialog');
-    expect(within(painel).getByText(/2 Unidades/)).toBeInTheDocument();
+    expect(within(painel).getByText(/2 unidades/)).toBeInTheDocument();
     expect(within(painel).getByText('Entrega')).toBeInTheDocument();
-    expect(within(painel).getByText('A Combinar')).toBeInTheDocument();
+    expect(within(painel).getByText('A combinar')).toBeInTheDocument();
   });
 
   it('linhas antigas da sacola "por pessoas" guardadas no navegador são descartadas ao ler', async () => {
@@ -84,7 +84,7 @@ describe('loja do cliente', () => {
     renderizarApp('/');
     const alho = (await screen.findByText('Torta Mousse de Alho Poró')).closest('article')!;
     expect(within(alho).getByRole('button', { name: 'Adicionar' })).toBeInTheDocument();
-    expect(within(await screen.findByRole('region', { name: 'Sacola' })).getByText('1 Item')).toBeInTheDocument();
+    expect(within(await screen.findByRole('region', { name: 'Sacola' })).getByText('1 item')).toBeInTheDocument();
     expect(JSON.parse(localStorage.getItem('encomendas:sacola')!)).toEqual([{ produtoId: 'beef-wellington', modo: 'unidades', quantidade: 1 }]);
   });
 
@@ -127,8 +127,8 @@ describe('loja do cliente', () => {
       ]),
     );
     renderizarApp('/', { repositorios });
-    expect(await screen.findByText('Alguns Itens Esgotaram e Saíram da Sacola.')).toBeInTheDocument();
-    expect(within(await screen.findByRole('region', { name: 'Sacola' })).getByText('1 Item')).toBeInTheDocument();
+    expect(await screen.findByText('Alguns itens esgotaram e saíram da sacola.')).toBeInTheDocument();
+    expect(within(await screen.findByRole('region', { name: 'Sacola' })).getByText('1 item')).toBeInTheDocument();
     await waitFor(() =>
       expect(JSON.parse(localStorage.getItem('encomendas:sacola')!)).toEqual([{ produtoId: 'torta-mousse-de-alho-poro', modo: 'unidades', quantidade: 1 }]),
     );
@@ -148,10 +148,10 @@ describe('loja: busca e categorias', () => {
     const u = userEvent.setup();
     renderizarApp('/');
     await screen.findByText('Beef Wellington');
-    await u.type(screen.getByRole('searchbox', { name: 'Buscar Produto' }), 'PORO');
+    await u.type(screen.getByRole('searchbox', { name: 'Buscar produto' }), 'PORO');
     expect(screen.getByText('Torta Mousse de Alho Poró')).toBeInTheDocument();
     expect(screen.queryByText('Beef Wellington')).toBeNull();
-    await u.click(screen.getByRole('button', { name: 'Limpar Busca' }));
+    await u.click(screen.getByRole('button', { name: 'Limpar busca' }));
     expect(screen.getByText('Beef Wellington')).toBeInTheDocument();
   });
 
@@ -159,12 +159,12 @@ describe('loja: busca e categorias', () => {
     const u = userEvent.setup();
     renderizarApp('/');
     await screen.findByText('Beef Wellington');
-    await u.type(screen.getByRole('searchbox', { name: 'Buscar Produto' }), 'xyzzy');
-    expect(screen.getByText('Nenhum Produto Encontrado')).toBeInTheDocument();
+    await u.type(screen.getByRole('searchbox', { name: 'Buscar produto' }), 'xyzzy');
+    expect(screen.getByText('Nenhum produto encontrado')).toBeInTheDocument();
     expect(screen.queryAllByRole('article')).toHaveLength(0);
-    await u.click(screen.getByRole('button', { name: 'Ver Todos os Produtos' }));
+    await u.click(screen.getByRole('button', { name: 'Ver todos os produtos' }));
     expect(screen.getByText('Beef Wellington')).toBeInTheDocument();
-    expect(screen.getByRole('searchbox', { name: 'Buscar Produto' })).toHaveValue('');
+    expect(screen.getByRole('searchbox', { name: 'Buscar produto' })).toHaveValue('');
   });
 
   it('as categorias filtram uma por vez; "Todas" volta a lista inteira', async () => {

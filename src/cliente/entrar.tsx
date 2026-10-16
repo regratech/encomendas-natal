@@ -9,7 +9,7 @@ import { Button } from '@/componentes/ui/button';
 import { CaixaDeSelecao } from '@/componentes/ui/caixa-de-selecao';
 import { emailValido } from '@/dominio/contas';
 import { ErroSemConta } from '@/dominio/erros';
-import { emTitulo } from '@/lib/titulo';
+import { emFrase } from '@/lib/titulo';
 import { BotaoVerSenha, CartaoDeAcesso, comVoltar, LINK_DO_RODAPE, semAnterior, Separador, voltarDoEndereco } from './area-de-acesso';
 
 /**
@@ -40,8 +40,8 @@ export function Entrar() {
   async function enviar(e: FormEvent) {
     e.preventDefault();
     const novos: { email?: string; senha?: string } = {};
-    if (!emailValido(email)) novos.email = 'E-mail Inválido.';
-    if (!senha) novos.senha = 'Informe a Senha.';
+    if (!emailValido(email)) novos.email = 'E-mail inválido.';
+    if (!senha) novos.senha = 'Informe a senha.';
     setErros(novos);
     setErroGeral('');
     setSemConta(false);
@@ -52,7 +52,7 @@ export function Entrar() {
       navegar(destino, { replace: true, ...(semAnterior(local) && { state: { semAnterior: true } }) });
     } catch (erro) {
       setSemConta(erro instanceof ErroSemConta);
-      setErroGeral(erro instanceof Error ? emTitulo(erro.message) : 'Não Foi Possível Entrar.');
+      setErroGeral(erro instanceof Error ? emFrase(erro.message) : 'Não foi possível entrar.');
       setEnviando(false);
     }
   }
@@ -60,9 +60,9 @@ export function Entrar() {
   return (
     <CartaoDeAcesso
       titulo="Entrar"
-      subtitulo="Acesse Sua Conta e Continue Suas Encomendas."
-      painel={{ frase: 'Que Bom Ter Você de Volta', texto: 'Entre para Fazer Suas Encomendas, Acompanhar a Entrega e Repetir Seus Pedidos Favoritos.' }}
-      troca={{ pergunta: 'Não Tem Conta?', rotulo: 'Criar Conta', para: criarConta }}
+      subtitulo="Acesse sua conta e continue suas encomendas."
+      painel={{ frase: 'Que bom ter você de volta', texto: 'Entre para fazer suas encomendas, acompanhar a entrega e repetir seus pedidos favoritos.' }}
+      troca={{ pergunta: 'Não tem conta?', rotulo: 'Criar conta', para: criarConta }}
     >
       <form onSubmit={enviar} noValidate className="space-y-5">
         {!erroGeral && <AvisoDoGoogle />}
@@ -73,7 +73,7 @@ export function Entrar() {
               <>
                 {' '}
                 <Link to={criarConta} className={LINK_DO_RODAPE}>
-                  Criar Conta
+                  Criar conta
                 </Link>
               </>
             )}
@@ -102,9 +102,9 @@ export function Entrar() {
           className="h-12"
         />
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 text-[13px] sm:text-sm">
-          <CaixaDeSelecao rotulo="Lembrar de Mim" checked={lembrar} onChange={(e) => setLembrar(e.target.checked)} classeDoContorno="items-center gap-2 text-[13px] sm:text-sm" />
+          <CaixaDeSelecao rotulo="Lembrar de mim" checked={lembrar} onChange={(e) => setLembrar(e.target.checked)} classeDoContorno="items-center gap-2 text-[13px] sm:text-sm" />
           <Link to="/recuperar-senha" className={LINK_DO_RODAPE}>
-            Esqueceu Sua Senha?
+            Esqueceu sua senha?
           </Link>
         </div>
         <Button type="submit" size="lg" className="h-12 w-full" disabled={enviando}>

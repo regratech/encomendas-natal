@@ -24,7 +24,7 @@ export function RecuperarSenha() {
   async function enviar(e: FormEvent) {
     e.preventDefault();
     if (!emailValido(email)) {
-      setErro('E-mail Inválido.');
+      setErro('E-mail inválido.');
       return;
     }
     setErro('');
@@ -34,28 +34,28 @@ export function RecuperarSenha() {
       await acesso.esqueciASenha(email.trim());
       setEnviado(true);
     } catch (falha) {
-      setErroGeral(falha instanceof ErroDeAcesso ? falha.message : 'Não Foi Possível Enviar Agora. Tente de Novo.');
+      setErroGeral(falha instanceof ErroDeAcesso ? falha.message : 'Não foi possível enviar agora. Tente de novo.');
     } finally {
       setEnviando(false);
     }
   }
 
   return (
-    <CartaoDeAcesso titulo="Esqueci Minha Senha" voltar={<Voltar destino="/entrar" />}>
+    <CartaoDeAcesso titulo="Esqueci minha senha" voltar={<Voltar destino="/entrar" />}>
       {enviado ? (
         <div className="space-y-4">
-          <p role="status">Se Houver Conta com Esse E-mail, o Link para Criar a Senha Chega em Instantes.</p>
+          <p role="status">Se houver conta com esse e-mail, o link para criar a senha chega em instantes.</p>
           <Button asChild variant="outline" size="lg" className="w-full">
-            <Link to="/entrar">Voltar para Entrar</Link>
+            <Link to="/entrar">Voltar para entrar</Link>
           </Button>
         </div>
       ) : (
         <form onSubmit={(e) => void enviar(e)} noValidate className="space-y-4">
           {erroGeral && <Alerta>{erroGeral}</Alerta>}
-          <p className="text-muted-foreground">Informe o E-mail Usado no Cadastro.</p>
+          <p className="text-muted-foreground">Informe o e-mail usado no cadastro.</p>
           <Campo rotulo="E-mail" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} erro={erro} />
           <Button type="submit" size="lg" className="w-full" disabled={enviando}>
-            Enviar Link
+            Enviar link
           </Button>
         </form>
       )}

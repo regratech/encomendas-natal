@@ -28,7 +28,7 @@ describe('cozinha e entregador no celular (360 px)', () => {
     await abastecer(repos, Object.fromEntries(INSUMOS_DA_BASE.map((n) => [n, 5000])));
     const pedido = await pedidoDeLimao(repos, 2);
     const { u } = await abrirNoAdm('/adm/cozinha', repos);
-    const cartao = await screen.findByRole('button', { name: `Abrir a Comanda do Pedido ${numero(pedido.numero)}` });
+    const cartao = await screen.findByRole('button', { name: `Abrir a comanda do pedido ${numero(pedido.numero)}` });
     cabeNoCelular(screen.getByRole('main'));
     // os cartões empilham numa coluna no celular
     expect(cartao.closest('ul,ol')).toHaveClass('grid');
@@ -47,7 +47,7 @@ describe('cozinha e entregador no celular (360 px)', () => {
     await pedidoDeLimao(repos, 1);
     renderizarApp('/cozinha', { repositorios: repos });
     await entrarNaEquipe(u, 'cozinha@equipe.com');
-    const cartao = await screen.findByRole('button', { name: /Abrir a Comanda do Pedido/ });
+    const cartao = await screen.findByRole('button', { name: /Abrir a comanda do pedido/ });
     cabeNoCelular(screen.getByRole('main'));
     await u.click(cartao);
     await screen.findByRole('list', { name: `Etapas: ${LIMAO.nome}` });
@@ -75,10 +75,10 @@ describe('cozinha e entregador no celular (360 px)', () => {
     await repos.pedidos.atribuirEntrega(pedido.id, { modalidade: 'entregador', entregadorId: joao.id });
     renderizarApp('/entregador', { repositorios: repos });
     await entrarNaEquipe(u, 'joao@equipe.com');
-    const lista = await screen.findByRole('list', { name: 'Entregas em Transporte' });
+    const lista = await screen.findByRole('list', { name: 'Entregas em transporte' });
     cabeNoCelular(screen.getByRole('main'));
     expect(lista.getAttribute('class') ?? '').not.toMatch(/(^|\s)grid-cols-[2-9]/);
-    await u.click(within(lista).getByRole('button', { name: new RegExp(`^Abrir a Comanda do Pedido ${numero(pedido.numero)}`) }));
+    await u.click(within(lista).getByRole('button', { name: new RegExp(`^Abrir a comanda do pedido ${numero(pedido.numero)}`) }));
     expect(await screen.findByRole('heading', { name: `Comanda ${numero(pedido.numero)}` })).toBeInTheDocument();
     cabeNoCelular(screen.getByRole('main'));
   });

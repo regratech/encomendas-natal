@@ -15,7 +15,7 @@ import { MENSAGEM_SEM_CONTA, tarefaAberta } from '@/dominio/tarefas';
 import type { EtapaDaComanda, ItemDaComanda, SituacaoDaEtapa } from '@/dominio/comandas';
 import { numeroDoPedido } from '@/dominio/pedidos';
 import { rotuloDoHorario } from '@/dominio/recebimento';
-import { emTitulo } from '@/lib/titulo';
+import { emFrase, rotuloDoValor } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
 import { JanelaDeCancelar, JanelaDeComecar, JanelaDeConcluir, JanelaDeConcluirComanda, MENSAGEM_PREPARO_DESCONTADO, tamanhoDoBotao, type Modo } from './janelas-da-etapa';
 
@@ -31,13 +31,13 @@ export function QuadroDeComandas({ modo, responsavel }: { modo: Modo; responsave
   const [busca, setBusca] = useSearchParams();
   const [aviso, setAviso] = useState('');
 
-  if (comandas.isLoading) return <Carregando texto="Carregando as Comandas…" />;
+  if (comandas.isLoading) return <Carregando texto="Carregando as comandas…" />;
   if (comandas.isError || !comandas.data)
     return (
       <div className="grid gap-3">
-        <Alerta className="mb-0">Não Foi Possível Carregar as Comandas.</Alerta>
+        <Alerta className="mb-0">Não foi possível carregar as comandas.</Alerta>
         <Button variant="outline" className="w-fit" onClick={() => void comandas.refetch()}>
-          Tentar de Novo
+          Tentar de novo
         </Button>
       </div>
     );
@@ -63,15 +63,15 @@ export function QuadroDeComandas({ modo, responsavel }: { modo: Modo; responsave
     <>
       <section aria-labelledby="titulo-para-fazer">
         <h2 id="titulo-para-fazer" className="sobretitulo mb-2">
-          Para Fazer ({aFazer.length})
+          Para fazer ({aFazer.length})
         </h2>
         {!aFazer.length ? (
           <div className="cartao grid place-items-center gap-2 px-6 py-10 text-center text-sm text-muted-foreground">
             <ChefHat className="h-6 w-6 text-primary-forte" aria-hidden />
-            Nenhuma Comanda para Fazer. Os Pedidos com Pagamento Confirmado Chegam Aqui Sozinhos.
+            Nenhuma comanda para fazer. Os pedidos com pagamento confirmado chegam aqui sozinhos.
           </div>
         ) : (
-          <ul aria-label="Comandas para Fazer" className={grade}>
+          <ul aria-label="Comandas para fazer" className={grade}>
             {aFazer.map((c) => (
               <CartaoDaComanda key={c.pedidoId} comanda={c} modo={modo} aoAbrir={() => abrir(c)} />
             ))}
@@ -83,7 +83,7 @@ export function QuadroDeComandas({ modo, responsavel }: { modo: Modo; responsave
           <h2 id="titulo-prontas" className="sobretitulo mb-2">
             Prontas ({prontas.length})
           </h2>
-          <ul aria-label="Comandas Prontas" className={grade}>
+          <ul aria-label="Comandas prontas" className={grade}>
             {prontas.map((c) => (
               <CartaoDaComanda key={c.pedidoId} comanda={c} modo={modo} aoAbrir={() => abrir(c)} />
             ))}
@@ -114,13 +114,13 @@ function Selo({ texto, grande }: { texto: keyof typeof TOM; grande?: boolean }) 
   return (
     <span className={cn('inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 font-semibold', grande ? 'text-[13px]' : 'text-[12px]', TOM[texto])}>
       <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden />
-      {texto}
+      {rotuloDoValor(texto)}
     </span>
   );
 }
 
 /** "Retirada · Qui, 24/12 · 10:00": como e quando o pedido sai. */
-const quandoSai = (c: Pick<ComandaDaCozinha, 'tipo' | 'data' | 'horario'>) => [c.tipo && NOME_DO_TIPO[c.tipo], c.data && emTitulo(formatarDataCurta(c.data)), c.horario].filter(Boolean).join(' · ');
+const quandoSai = (c: Pick<ComandaDaCozinha, 'tipo' | 'data' | 'horario'>) => [c.tipo && NOME_DO_TIPO[c.tipo], c.data && emFrase(formatarDataCurta(c.data)), c.horario].filter(Boolean).join(' · ');
 /** As etapas que contam (as que não precisam ser feitas ficam de fora) e quantas já estão prontas. */
 function progresso(c: ComandaDaCozinha): { prontas: number; total: number } {
   const etapas = c.itens.flatMap((i) => i.etapas).filter((e) => e.situacao !== 'Não Precisa');
@@ -137,7 +137,7 @@ function CartaoDaComanda({ comanda: c, modo, aoAbrir }: { comanda: ComandaDaCozi
       <button
         type="button"
         onClick={aoAbrir}
-        aria-label={`Abrir a Comanda do Pedido ${numero}`}
+        aria-label={`Abrir a comanda do pedido ${numero}`}
         className={cn(
           'cartao flex h-full w-full items-start gap-3 text-left transition-colors hover:border-primary/40 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
           grande ? 'p-5' : 'p-4',
@@ -170,13 +170,13 @@ function CartaoDaComanda({ comanda: c, modo, aoAbrir }: { comanda: ComandaDaCozi
           <span className={cn('mt-1 grid gap-0.5', grande ? 'text-[15px]' : 'text-sm')}>
             {c.itens.map((i) => (
               <span key={i.produtoId} className="numeros break-words">
-                <span className="font-semibold">{i.unidades > 0 ? `${i.unidades} ×` : `${i.pessoas} Pessoas ·`}</span> {i.nome}
+                <span className="font-semibold">{i.unidades > 0 ? `${i.unidades} ×` : `${i.pessoas} pessoas ·`}</span> {i.nome}
               </span>
             ))}
           </span>
           {total > 0 && (
             <span className="numeros mt-1 text-[13px] font-semibold text-muted-foreground">
-              {prontas} de {total} {total === 1 ? 'Etapa Pronta' : 'Etapas Prontas'}
+              {prontas} de {total} {total === 1 ? 'Etapa pronta' : 'Etapas prontas'}
             </span>
           )}
         </span>
@@ -236,10 +236,10 @@ function ComandaAberta({
         )}
       >
         <ArrowLeft className="h-4 w-4" aria-hidden />
-        Voltar às Comandas
+        Voltar às comandas
       </button>
       {aviso && <AvisoDeSucesso>{aviso}</AvisoDeSucesso>}
-      <article aria-label={`Comanda do Pedido ${numero}`} className="grid gap-4">
+      <article aria-label={`Comanda do pedido ${numero}`} className="grid gap-4">
         <header className="cartao grid gap-2 p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <Titulo className={cn('font-titulo font-semibold', grande ? 'text-3xl' : 'text-2xl')}>
@@ -257,39 +257,39 @@ function ComandaAberta({
             )}
             {c.horarioParaReceber && (
               <div>
-                <dt className="sobretitulo">Preferência de Horário</dt>
+                <dt className="sobretitulo">Preferência de horário</dt>
                 <dd className="numeros font-semibold">{rotuloDoHorario(c.horarioParaReceber)}</dd>
               </div>
             )}
             {c.horarioDaRetirada && (
               <div>
-                <dt className="sobretitulo">Horário da Retirada</dt>
+                <dt className="sobretitulo">Horário da retirada</dt>
                 <dd className="numeros font-semibold">{c.horarioDaRetirada}</dd>
               </div>
             )}
           </dl>
           {c.observacoes && (
             <p className="rounded-md border border-border bg-muted/70 px-3 py-2 text-sm">
-              <span className="sobretitulo block">Observações do Cliente</span>
+              <span className="sobretitulo block">Observações do cliente</span>
               <span className="break-words">{c.observacoes}</span>
             </p>
           )}
           {c.situacao === 'cancelado' && (
-            <Alerta className="mb-0">Pedido Cancelado. Nada Novo Começa; o que Já Está em Andamento Pode Ser Concluído ou Cancelado.</Alerta>
+            <Alerta className="mb-0">Pedido cancelado. Nada novo começa; o que já está em andamento pode ser concluído ou cancelado.</Alerta>
           )}
           {c.itens.some((i) => i.etapas.some((e) => e.podeComecar || e.podeConcluir)) && (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1">
               <Button className={cn('min-h-10', tamanhoDoBotao(modo))} onClick={() => abrir({ qual: 'comanda' })}>
                 <Check aria-hidden />
-                Concluir Comanda
+                Concluir comanda
               </Button>
-              <span className="text-[13px] text-muted-foreground">Ou Etapa por Etapa, Abaixo.</span>
+              <span className="text-[13px] text-muted-foreground">Ou etapa por etapa, abaixo.</span>
             </div>
           )}
           {c.pronta && (
             <p role="status" className="flex items-center gap-2 rounded-md bg-success-suave px-3 py-2 text-sm font-semibold text-success">
               <PackageCheck className="h-4 w-4 shrink-0" aria-hidden />
-              Pedido Pronto na Cozinha.
+              Pedido pronto na cozinha.
             </p>
           )}
         </header>
@@ -306,7 +306,7 @@ function ComandaAberta({
       )}
       {janela?.qual === 'comanda' && <JanelaDeConcluirComanda modo={modo} comanda={c} responsavel={responsavel} aoFechar={() => setJanela(null)} aoTerminar={terminar} />}
       {tarefaDaJanela && (
-        <JanelaDeCancelar modo={modo} tarefa={tarefaDaJanela} responsavel={responsavel} aoFechar={() => setJanela(null)} aoCancelar={() => terminar('Etapa Cancelada. Ela Volta para Fazer.')} />
+        <JanelaDeCancelar modo={modo} tarefa={tarefaDaJanela} responsavel={responsavel} aoFechar={() => setJanela(null)} aoCancelar={() => terminar('Etapa cancelada. Ela volta para fazer.')} />
       )}
     </div>
   );
@@ -325,26 +325,26 @@ function ItemDaComandaAberta({ pedidoId, item, modo, aoAbrir }: { pedidoId: stri
         <div className="min-w-0">
           <h2 className={cn('break-words font-titulo font-semibold leading-tight', grande ? 'text-2xl' : 'text-xl')}>{item.nome}</h2>
           <p className="numeros mt-0.5 text-sm text-muted-foreground">
-            {item.unidades > 0 ? rotuloDasUnidades(item.unidades) : `${item.pessoas} Pessoas`}
-            {item.unidades > 0 && feitas.length > 0 && ` · ${feitas.length === 1 ? 'Feito de uma Vez' : `Feito em ${feitas.length} Etapas, uma Depois da Outra`}`}
+            {item.unidades > 0 ? rotuloDasUnidades(item.unidades) : `${item.pessoas} pessoas`}
+            {item.unidades > 0 && feitas.length > 0 && ` · ${feitas.length === 1 ? 'Feito de uma vez' : `Feito em ${feitas.length} etapas, uma depois da outra`}`}
           </p>
         </div>
         {item.unidades > 0 && <Selo texto={item.situacao} grande={grande} />}
       </div>
       {/* REGRA PENDENTE: como converter pedidos antigos por pessoa em produção. */}
-      {item.unidades === 0 && <p className="text-[13px] text-muted-foreground">Pedido Antigo por Pessoa: Fica Fora da Cozinha.</p>}
-      {item.semConta && item.unidades > 0 && <p className="text-[13px] text-muted-foreground">{emTitulo(MENSAGEM_SEM_CONTA[item.semConta])}</p>}
+      {item.unidades === 0 && <p className="text-[13px] text-muted-foreground">Pedido antigo por pessoa: fica fora da cozinha.</p>}
+      {item.semConta && item.unidades > 0 && <p className="text-[13px] text-muted-foreground">{emFrase(MENSAGEM_SEM_CONTA[item.semConta])}</p>}
 
       {(paraComecar.length > 1 || paraConcluir.length > 1) && (
         <div className="flex flex-wrap gap-2">
           {paraComecar.length > 1 && (
             <Button variant="outline" className={botao} onClick={() => aoAbrir({ qual: 'comecar', produtoId: item.produtoId, blocos: paraComecar.map((e) => e.bloco) })}>
-              Começar Tudo o que Dá Agora ({paraComecar.length})
+              Começar tudo o que dá agora ({paraComecar.length})
             </Button>
           )}
           {paraConcluir.length > 1 && (
             <Button variant="outline" className={botao} onClick={() => aoAbrir({ qual: 'concluir', produtoId: item.produtoId, blocos: paraConcluir.map((e) => e.bloco) })}>
-              Concluir Tudo em Andamento ({paraConcluir.length})
+              Concluir tudo em andamento ({paraConcluir.length})
             </Button>
           )}
         </div>
@@ -416,24 +416,24 @@ function EtapaAberta({
           {!apagada && (
             <p className="numeros text-sm">
               Fazer: <span className={cn('font-semibold', grande && 'text-base')}>{quantidadeDaEtapa(e.quantidade, e.unidade)}</span>
-              {item.unidades > 1 && <span className="text-muted-foreground"> · Por Unidade: {quantidadeDaEtapa(e.quantidadePorUnidade, e.unidade)}</span>}
+              {item.unidades > 1 && <span className="text-muted-foreground"> · Por unidade: {quantidadeDaEtapa(e.quantidadePorUnidade, e.unidade)}</span>}
             </p>
           )}
           {!apagada && e.situacao !== 'Pronto no Estoque' && <ResponsavelDaEtapa pedidoId={pedidoId} etapa={e} item={item} modo={modo} />}
 
-          {e.situacao === 'Aguardando' && <Linha>Antes, Termine: {e.aguardando.join(', ')}.</Linha>}
-          {e.situacao === 'Não Precisa' && <Linha>Não Precisa Fazer: a Etapa Seguinte Vem Pronta do Estoque.</Linha>}
+          {e.situacao === 'Aguardando' && <Linha>Antes, termine: {e.aguardando.join(', ')}.</Linha>}
+          {e.situacao === 'Não Precisa' && <Linha>Não precisa fazer: a etapa seguinte vem pronta do estoque.</Linha>}
           {e.prontoNoEstoque && (
             <Linha tom="estoque" icone={<Package className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />}>
-              <p className="font-semibold">Pronto no Estoque: {e.prontoNoEstoque.nome}</p>
+              <p className="font-semibold">Pronto no estoque: {e.prontoNoEstoque.nome}</p>
               {e.prontoNoEstoque.consumido ? (
                 <p>{MENSAGEM_PREPARO_DESCONTADO}</p>
               ) : (
                 <>
                   <p className="numeros">
-                    Usa {quantidadeDaEtapa(e.prontoNoEstoque.necessario, e.prontoNoEstoque.unidade)} de {quantidadeDaEtapa(e.prontoNoEstoque.saldo, e.prontoNoEstoque.unidade)} em Estoque.
+                    Usa {quantidadeDaEtapa(e.prontoNoEstoque.necessario, e.prontoNoEstoque.unidade)} de {quantidadeDaEtapa(e.prontoNoEstoque.saldo, e.prontoNoEstoque.unidade)} em estoque.
                   </p>
-                  <p>Será Descontado dos Preparos Prontos quando a Etapa Seguinte Começar.</p>
+                  <p>Será descontado dos preparos prontos quando a etapa seguinte começar.</p>
                 </>
               )}
             </Linha>
@@ -441,8 +441,8 @@ function EtapaAberta({
 
           {e.podeComecar && e.conferencia && !item.semConta && (
             <div>
-              <p className="sobretitulo mb-1">O que Usa</p>
-              <TabelaDaConferencia conferencia={e.conferencia} titulo={`O que Usa: ${e.nome}`} />
+              <p className="sobretitulo mb-1">O que usa</p>
+              <TabelaDaConferencia conferencia={e.conferencia} titulo={`O que usa: ${e.nome}`} />
             </div>
           )}
           {e.preparosDescontados.length > 0 && (
@@ -453,13 +453,13 @@ function EtapaAberta({
           )}
           {baixas.length > 0 && !item.semConta && (
             <div>
-              <p className="sobretitulo mb-1">Saiu do Estoque</p>
+              <p className="sobretitulo mb-1">Saiu do estoque</p>
               <ListaDaBaixa linhas={baixas.flatMap((t) => t.baixa!.linhas)} />
             </div>
           )}
           {registradas.map((t) => (
             <p key={t.id} className="numeros text-[13px] text-muted-foreground">
-              Entrou em Preparos Prontos: {t.producaoRegistrada!.nome}, {quantidadeDaEtapa(t.producaoRegistrada!.quantidade, t.producaoRegistrada!.unidade)}
+              Entrou em preparos prontos: {t.producaoRegistrada!.nome}, {quantidadeDaEtapa(t.producaoRegistrada!.quantidade, t.producaoRegistrada!.unidade)}
             </p>
           ))}
 
@@ -525,7 +525,7 @@ function ResponsavelDaEtapa({ pedidoId, etapa: e, item, modo }: { pedidoId: stri
         {equipe.isLoading ? (
           <span className="text-muted-foreground">Carregando…</span>
         ) : !opcoes.length ? (
-          <span className="text-[13px] text-muted-foreground">Nenhuma Pessoa na Equipe da Cozinha.</span>
+          <span className="text-[13px] text-muted-foreground">Nenhuma pessoa na equipe da cozinha.</span>
         ) : (
           <Seletor
             id={id}
@@ -536,7 +536,7 @@ function ResponsavelDaEtapa({ pedidoId, etapa: e, item, modo }: { pedidoId: stri
             disabled={atribuir.isPending}
             onChange={(ev) => atribuir.mutate(ev.target.value === SEM_RESPONSAVEL ? null : ev.target.value)}
           >
-            <option value={SEM_RESPONSAVEL}>Sem Responsável</option>
+            <option value={SEM_RESPONSAVEL}>Sem responsável</option>
             {opcoes.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.funcao ? `${m.nome} · ${m.funcao}` : m.nome}
@@ -545,7 +545,7 @@ function ResponsavelDaEtapa({ pedidoId, etapa: e, item, modo }: { pedidoId: stri
           </Seletor>
         )}
       </div>
-      {atribuir.isError && <Alerta className="mb-0">{mensagemDaRegra(atribuir.error, 'Não Foi Possível Salvar o Responsável.', [e.nome])}</Alerta>}
+      {atribuir.isError && <Alerta className="mb-0">{mensagemDaRegra(atribuir.error, 'Não foi possível salvar o responsável.', [e.nome])}</Alerta>}
     </div>
   );
 }

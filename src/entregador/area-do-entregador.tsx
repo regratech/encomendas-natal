@@ -22,7 +22,7 @@ import { enderecoDoLogo, logoParaOFundo } from '@/dominio/identidade-visual';
 import { numeroDoPedido, rotuloDaQuantidade } from '@/dominio/pedidos';
 import { podeAcessar } from '@/dominio/permissoes';
 import { rotuloDoHorario } from '@/dominio/recebimento';
-import { emTitulo } from '@/lib/titulo';
+import { emFrase } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
 
 const dataEHora = (iso: string) => new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(iso));
@@ -87,7 +87,7 @@ function CartaoDaEntrega({ entrega: e, aoAbrir }: { entrega: EntregaDoEntregador
       <button
         type="button"
         onClick={aoAbrir}
-        aria-label={`Abrir a Comanda do Pedido ${numero}, ${e.cliente.nome}`}
+        aria-label={`Abrir a comanda do pedido ${numero}, ${e.cliente.nome}`}
         className="cartao flex w-full items-center gap-3 p-4 text-left text-sm transition-colors hover:border-primary/40 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <span className="grid min-w-0 flex-1 gap-1">
@@ -116,7 +116,7 @@ function CartaoDaEntrega({ entrega: e, aoAbrir }: { entrega: EntregaDoEntregador
 
 /** O contato do responsável pelo buffet, para quando o cliente não for encontrado: todos os telefones, o principal primeiro. */
 function ContatoDoBuffetDoEntregador({ contato }: { contato: ContatoDoBuffet | null }) {
-  if (!contato) return <p className="font-semibold">Contato Não Configurado. Peça ao Administrador para Cadastrar em Configurações.</p>;
+  if (!contato) return <p className="font-semibold">Contato não configurado. Peça ao administrador para cadastrar em Configurações.{/* padrão-dos-textos: manter (nome de tela) */}</p>;
   return (
     <>
       <p className="break-words font-semibold">{contato.nome}</p>
@@ -125,7 +125,7 @@ function ContatoDoBuffetDoEntregador({ contato }: { contato: ContatoDoBuffet | n
           <li key={i}>
             <Contato
               telefone={telefone}
-              de={i === 0 ? contato.nome : `${contato.nome}, Reserva ${i}`}
+              de={i === 0 ? contato.nome : `${contato.nome}, reserva ${i}`}
               marca={contato.telefones.length > 1 ? (i === 0 ? 'Principal' : 'Reserva') : undefined}
             />
           </li>
@@ -154,7 +154,7 @@ function ComandaDoEntregador({
   return (
     <div className="mt-6 grid gap-4">
       <Voltar destino="/entregador" />
-      <article aria-label={`Comanda do Pedido ${numero}`} className="cartao grid gap-3 p-5">
+      <article aria-label={`Comanda do pedido ${numero}`} className="cartao grid gap-3 p-5">
         <header className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="font-titulo text-xl font-semibold">
             Comanda <span className="numeros">{numero}</span>
@@ -173,14 +173,14 @@ function ComandaDoEntregador({
         )}
         {/* é a preferência que o cliente informou, não um horário confirmado */}
         {e.horarioParaReceber && (
-          <Parte titulo="Horário para Receber o Pedido">
+          <Parte titulo="Horário para receber o pedido">
             <p className="numeros">
               Preferência: <span className="font-semibold">{rotuloDoHorario(e.horarioParaReceber)}</span>
             </p>
           </Parte>
         )}
         {e.responsavelPeloRecebimento && (
-          <Parte titulo="Responsável pelo Recebimento">
+          <Parte titulo="Responsável pelo recebimento">
             <p className="break-words font-semibold">{e.responsavelPeloRecebimento.nome}</p>
             <Contato telefone={e.responsavelPeloRecebimento.contato} de={e.responsavelPeloRecebimento.nome} />
           </Parte>
@@ -191,20 +191,20 @@ function ComandaDoEntregador({
               {e.itens.map((item, i) => (
                 <li key={i} className="flex items-baseline justify-between gap-4">
                   <span className="min-w-0 break-words font-semibold">{item.nome}</span>
-                  <span className="numeros shrink-0">{emTitulo(rotuloDaQuantidade(item))}</span>
+                  <span className="numeros shrink-0">{emFrase(rotuloDaQuantidade(item))}</span>
                 </li>
               ))}
             </ul>
           </Parte>
         )}
-        <Parte titulo="Contato do Responsável pelo Buffet">
-          <p className="text-[13px] text-muted-foreground">Para quando o Cliente Não For Encontrado.</p>
+        <Parte titulo="Contato do responsável pelo buffet">
+          <p className="text-[13px] text-muted-foreground">Para quando o cliente não for encontrado.</p>
           <ContatoDoBuffetDoEntregador contato={contatoDoBuffet} />
         </Parte>
 
         <Button size="lg" className="mt-2 w-full" disabled={ocupado} onClick={aoMarcar}>
           <PackageCheck aria-hidden />
-          Marcar como Entregue
+          Marcar como entregue
         </Button>
       </article>
     </div>
@@ -228,27 +228,27 @@ function MinhasEntregas({ membro, sair }: { membro: ContaDaEquipe; sair(): void 
   const marcar = useMutation({
     mutationFn: (e: EntregaDoEntregador) => entregador.marcarComoEntregue(membro.id, e.id),
     onSuccess: (e) => {
-      setFeito(`Pedido ${numeroDoPedido(e.numero)} Marcado como Entregue.`);
+      setFeito(`Pedido ${numeroDoPedido(e.numero)} marcado como entregue.`);
       setBusca({}, { replace: true }); // entregue: volta aos cartões
     },
     // deu certo ou não, a lista é relida (o pedido pode ter mudado de mãos)
     onSettled: () => consultas.invalidateQueries({ queryKey: ['entregador', membro.id] }),
   });
 
-  if (painel.isLoading) return <Carregando texto="Carregando as Entregas…" />;
+  if (painel.isLoading) return <Carregando texto="Carregando as entregas…" />;
   if (painel.isError || !painel.data) {
     // conta desativada ou sem acesso: o servidor recusa e só resta sair
     const recusa = painel.error instanceof ErroDeAcesso;
     return (
       <div className="mt-6 grid gap-3">
-        <Alerta className="mb-0">{mensagemDoErro(painel.error, 'Não Foi Possível Carregar as Entregas.')}</Alerta>
+        <Alerta className="mb-0">{mensagemDoErro(painel.error, 'Não foi possível carregar as entregas.')}</Alerta>
         {recusa ? (
           <Button variant="outline" className="w-fit" onClick={sair}>
             Sair
           </Button>
         ) : (
           <Button variant="outline" className="w-fit" onClick={() => void painel.refetch()}>
-            Tentar de Novo
+            Tentar de novo
           </Button>
         )}
       </div>
@@ -271,7 +271,7 @@ function MinhasEntregas({ membro, sair }: { membro: ContaDaEquipe; sair(): void 
           </span>
         </Alerta>
       )}
-      {marcar.isError && <Alerta>{mensagemDoErro(marcar.error, 'Não Foi Possível Salvar. Tente de Novo.')}</Alerta>}
+      {marcar.isError && <Alerta>{mensagemDoErro(marcar.error, 'Não foi possível salvar. Tente de novo.')}</Alerta>}
     </>
   );
 
@@ -279,8 +279,8 @@ function MinhasEntregas({ membro, sair }: { membro: ContaDaEquipe; sair(): void 
     <Dialog open={!!confirmando} onOpenChange={(o) => !o && setConfirmando(null)}>
       <DialogContent>
         <DialogHeader className="pr-6">
-          <DialogTitle>Marcar o Pedido {confirmando && numeroDoPedido(confirmando.numero)} como Entregue?</DialogTitle>
-          <DialogDescription>Confirme Só Depois de Entregar. O Horário e o Seu Nome Ficam Registrados.</DialogDescription>
+          <DialogTitle>Marcar o pedido {confirmando && numeroDoPedido(confirmando.numero)} como entregue?</DialogTitle>
+          <DialogDescription>Confirme só depois de entregar. O horário e o seu nome ficam registrados.</DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button variant="outline" onClick={() => setConfirmando(null)}>
@@ -293,7 +293,7 @@ function MinhasEntregas({ membro, sair }: { membro: ContaDaEquipe; sair(): void 
               setConfirmando(null);
             }}
           >
-            Confirmar Entrega
+            Confirmar entrega
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -317,22 +317,22 @@ function MinhasEntregas({ membro, sair }: { membro: ContaDaEquipe; sair(): void 
   return (
     <>
       <div className="mb-5 mt-6">
-        <h1 className="text-[26px] font-semibold leading-tight">Minhas Entregas</h1>
+        <h1 className="text-[26px] font-semibold leading-tight">Minhas entregas</h1>
         <p className="mt-1 break-words text-muted-foreground">{membro.nome}</p>
       </div>
       {avisos}
 
       <section aria-labelledby="titulo-em-transporte">
         <h2 id="titulo-em-transporte" className="sobretitulo mb-2">
-          Em Transporte
+          Em transporte
         </h2>
         {emTransporte.length === 0 ? (
           <div className="cartao grid place-items-center gap-2 px-6 py-10 text-center text-sm text-muted-foreground">
             <PackageCheck className="h-6 w-6 text-primary-forte" aria-hidden />
-            Nenhuma Entrega em Transporte no Momento.
+            Nenhuma entrega em transporte no momento.
           </div>
         ) : (
-          <ul aria-label="Entregas em Transporte" className="grid gap-3">
+          <ul aria-label="Entregas em transporte" className="grid gap-3">
             {emTransporte.map((e) => (
               <CartaoDaEntrega key={e.id} entrega={e} aoAbrir={() => (marcar.reset(), setFeito(''), setBusca({ pedido: e.id }))} />
             ))}
@@ -342,9 +342,9 @@ function MinhasEntregas({ membro, sair }: { membro: ContaDaEquipe; sair(): void 
 
       <section aria-labelledby="titulo-contato-do-buffet" className="cartao mt-6 grid gap-2 p-4 text-sm">
         <h2 id="titulo-contato-do-buffet" className="sobretitulo">
-          Contato do Responsável pelo Buffet
+          Contato do responsável pelo buffet
         </h2>
-        <p className="text-[13px] text-muted-foreground">Para quando o Cliente Não For Encontrado.</p>
+        <p className="text-[13px] text-muted-foreground">Para quando o cliente não for encontrado.</p>
         <ContatoDoBuffetDoEntregador contato={contatoDoBuffet} />
       </section>
 

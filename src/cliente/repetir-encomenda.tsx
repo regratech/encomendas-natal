@@ -9,8 +9,8 @@ import { estaAVenda } from '@/dominio/produtos';
 import { cn } from '@/lib/utils';
 import { useSacola, type PedidoParaAbrirASacola } from './sacola';
 
-export const AVISO_DE_FORA_DE_VENDA = 'Alguns Itens Não Estão Mais à Venda.';
-export const AVISO_DE_ITENS_ANTIGOS = 'Alguns Itens Antigos Não Puderam Ser Repetidos.';
+export const AVISO_DE_FORA_DE_VENDA = 'Alguns itens não estão mais à venda.';
+export const AVISO_DE_ITENS_ANTIGOS = 'Alguns itens antigos não puderam ser repetidos.';
 
 /**
  * Botão "Repetir encomenda": soma à sacola, por unidade, cada item do pedido cujo produto ainda existe e está à
@@ -57,7 +57,7 @@ export function RepetirEncomenda({ pedido, className, tamanho }: { pedido: Pedid
     <div className={cn('grid gap-2', className)}>
       <Button variant="outline" className={cn('w-full', tamanho === 'sm' && 'h-9 px-3 text-[13px]')} disabled={!produtos.data} onClick={repetir}>
         <RotateCcw aria-hidden />
-        Repetir Encomenda
+        Repetir encomenda
       </Button>
       {semNada && (
         <Alerta tipo="aviso" className="mb-0">

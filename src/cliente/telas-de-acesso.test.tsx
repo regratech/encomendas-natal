@@ -22,33 +22,33 @@ describe('Entrar (redesign)', () => {
     const u = userEvent.setup();
     renderizarApp('/entrar');
     expect(screen.getByRole('heading', { name: 'Entrar', level: 1 })).toBeInTheDocument();
-    expect(screen.getByText('Acesse Sua Conta e Continue Suas Encomendas.')).toBeInTheDocument();
-    expect(within(painel()).getByText('Que Bom Ter Você de Volta')).toBeInTheDocument();
-    expect(within(painel()).getByText(/Entre para Fazer Suas Encomendas, Acompanhar/)).toBeInTheDocument();
+    expect(screen.getByText('Acesse sua conta e continue suas encomendas.')).toBeInTheDocument();
+    expect(within(painel()).getByText('Que bom ter você de volta')).toBeInTheDocument();
+    expect(within(painel()).getByText(/Entre para fazer suas encomendas, acompanhar/)).toBeInTheDocument();
 
     const senha = screen.getByLabelText('Senha');
     expect(screen.getByLabelText('E-mail')).toHaveAttribute('type', 'email');
     expect(senha).toHaveAttribute('type', 'password');
-    await u.click(screen.getByRole('button', { name: 'Mostrar Senha' }));
+    await u.click(screen.getByRole('button', { name: 'Mostrar senha' }));
     expect(senha).toHaveAttribute('type', 'text');
-    await u.click(screen.getByRole('button', { name: 'Esconder Senha' }));
+    await u.click(screen.getByRole('button', { name: 'Esconder senha' }));
     expect(senha).toHaveAttribute('type', 'password');
 
-    expect(screen.getByRole('checkbox', { name: 'Lembrar de Mim' })).toBeChecked();
-    expect(screen.getByRole('link', { name: 'Esqueceu Sua Senha?' })).toHaveAttribute('href', '/recuperar-senha');
-    expect(screen.getByRole('link', { name: 'Criar Conta' })).toHaveAttribute('href', '/criar-conta');
+    expect(screen.getByRole('checkbox', { name: 'Lembrar de mim' })).toBeChecked();
+    expect(screen.getByRole('link', { name: 'Esqueceu sua senha?' })).toHaveAttribute('href', '/recuperar-senha');
+    expect(screen.getByRole('link', { name: 'Criar conta' })).toHaveAttribute('href', '/criar-conta');
     expect(screen.getByRole('button', { name: 'Continuar com Google' })).toBeDisabled();
     // a frase do escudo ("Sua Conta É Segura…") saiu da tela de entrar, com o ícone (pedido da dona de 16/10)
-    expect(document.body.textContent).not.toMatch(/Sua Conta É Segura|Seus Dados Estão Protegidos/i);
+    expect(document.body.textContent).not.toMatch(/Sua Conta É Segura|Seus dados Estão Protegidos/i);
     expect(moldura().querySelector('.lucide-shield-check')).toBeNull();
     // sem Termos de Uso nem Política de Privacidade: o sistema ainda não tem essas páginas
     expect(document.body.textContent).not.toMatch(/Termos|Privacidade/);
   });
 
-  it('no celular é um cartão só: o painel some (só aparece do lg para cima), o logo e "Voltar ao Início" ficam no alto, sem rolar para o lado', () => {
+  it('no celular é um cartão só: o painel some (só aparece do lg para cima), o logo e "Voltar ao início" ficam no alto, sem rolar para o lado', () => {
     renderizarApp('/entrar');
     expect(painel()).toHaveClass('hidden', 'lg:flex');
-    const voltar = screen.getByRole('link', { name: 'Voltar ao Início' });
+    const voltar = screen.getByRole('link', { name: 'Voltar ao início' });
     expect(voltar).toHaveAttribute('href', '/');
     expect(voltar.parentElement).toHaveClass('lg:hidden');
     expect(within(voltar.parentElement!).getByRole('link', { name: 'Início' })).toBeInTheDocument();
@@ -60,7 +60,7 @@ describe('Entrar (redesign)', () => {
     }
   });
 
-  it('"Lembrar de Mim" vai junto ao entrar: marcado, true; desmarcado, false', async () => {
+  it('"Lembrar de mim" vai junto ao entrar: marcado, true; desmarcado, false', async () => {
     const repos = criarRepositoriosLocais(localStorage);
     await repos.contas.criar({ nome: 'Ana', sobrenome: 'Souza', email: 'ana@ex.com', senha: 'segredo1' });
     const acesso = acessoLocal(repos);
@@ -70,7 +70,7 @@ describe('Entrar (redesign)', () => {
       entrar.mockClear();
       const u = userEvent.setup();
       const tela = renderizarApp('/entrar', { repositorios: repos, acesso });
-      if (!marcado) await u.click(screen.getByRole('checkbox', { name: 'Lembrar de Mim' }));
+      if (!marcado) await u.click(screen.getByRole('checkbox', { name: 'Lembrar de mim' }));
       await u.type(screen.getByLabelText('E-mail'), 'ana@ex.com');
       await u.type(screen.getByLabelText('Senha'), 'segredo1');
       await u.click(screen.getByRole('button', { name: 'Entrar' }));
@@ -97,27 +97,27 @@ describe('Entrar (redesign)', () => {
   });
 });
 
-describe('Criar Conta (redesign)', () => {
-  it('tem os campos de sempre, a dica da senha, o olho, a nota do escudo, "Criar Minha Conta" e o caminho de volta para Entrar', async () => {
+describe('Criar conta (redesign)', () => {
+  it('tem os campos de sempre, a dica da senha, o olho, a nota do escudo, "Criar minha conta" e o caminho de volta para Entrar', async () => {
     const u = userEvent.setup();
     renderizarApp('/criar-conta');
-    expect(screen.getByRole('heading', { name: 'Criar Conta', level: 1 })).toBeInTheDocument();
-    expect(screen.getByText('Preencha os Dados Abaixo para Começar.')).toBeInTheDocument();
-    expect(within(painel()).getByText('Vamos Começar Sua Encomenda?')).toBeInTheDocument();
-    expect(within(painel()).getByText('Crie Sua Conta para Encomendar e Acompanhar Tudo em um Só Lugar.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Criar conta', level: 1 })).toBeInTheDocument();
+    expect(screen.getByText('Preencha os dados abaixo para começar.')).toBeInTheDocument();
+    expect(within(painel()).getByText('Vamos começar sua encomenda?')).toBeInTheDocument();
+    expect(within(painel()).getByText('Crie sua conta para encomendar e acompanhar tudo em um só lugar.')).toBeInTheDocument();
     for (const rotulo of ['Nome', 'Sobrenome', 'E-mail']) expect(screen.getByLabelText(rotulo)).toBeInTheDocument();
     const senha = screen.getByLabelText('Senha');
-    expect(senha).toHaveAccessibleDescription('Mínimo de 6 Caracteres');
-    await u.click(screen.getByRole('button', { name: 'Mostrar Senha' }));
+    expect(senha).toHaveAccessibleDescription('Mínimo de 6 caracteres');
+    await u.click(screen.getByRole('button', { name: 'Mostrar senha' }));
     expect(senha).toHaveAttribute('type', 'text');
-    expect(screen.getByText('Sua Conta com Segurança.')).toBeInTheDocument();
+    expect(screen.getByText('Sua conta com segurança.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Entrar' })).toHaveAttribute('href', '/entrar');
     expect(screen.getByRole('button', { name: 'Continuar com Google' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Voltar ao Início' })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('link', { name: 'Voltar ao início' })).toHaveAttribute('href', '/');
     // a validação de sempre
-    await u.click(screen.getByRole('button', { name: 'Criar Minha Conta' }));
-    expect(await screen.findByText('Informe o Nome.')).toBeInTheDocument();
-    expect(screen.getByText('Use pelo Menos 6 Caracteres.')).toBeInTheDocument();
+    await u.click(screen.getByRole('button', { name: 'Criar minha conta' }));
+    expect(await screen.findByText('Informe o nome.')).toBeInTheDocument();
+    expect(screen.getByText('Use pelo menos 6 caracteres.')).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/Termos|Privacidade/);
   });
 });
@@ -141,7 +141,7 @@ describe('as cores das telas de acesso vêm do tema', () => {
     const arcos = moldura().querySelectorAll('svg path[stroke="currentColor"]');
     expect(arcos.length).toBeGreaterThan(0);
     for (const arco of arcos) expect(arco.closest('svg')!.getAttribute('class')).toMatch(/text-primary\//);
-    expect(screen.getByRole('link', { name: 'Esqueceu Sua Senha?' })).toHaveClass('text-primary-forte', 'focus-visible:ring-ring');
+    expect(screen.getByRole('link', { name: 'Esqueceu sua senha?' })).toHaveClass('text-primary-forte', 'focus-visible:ring-ring');
     expect(moldura()).toHaveClass('bg-background');
     expect(moldura().className).toContain('hsl(var(--destaque-suave))');
 

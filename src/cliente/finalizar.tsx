@@ -16,7 +16,7 @@ import { chaveDoEnderecoDoFrete, enderecoCompletoParaOFrete, MENSAGEM_DO_MOTIVO,
 import { rotuloDaQuantidade, type Comprovante, type ItemDoPedido } from '@/dominio/pedidos';
 import { RECEBIMENTO_VAZIO, errosDoRecebimento, horarioDoFormulario, responsavelDoFormulario, type FormularioDoRecebimento } from '@/dominio/recebimento';
 import { errosDoFormularioDaRetirada, horarioDaRetiradaDoFormulario, responsavelDaRetiradaDoFormulario, RETIRADA_VAZIA, type FormularioDaRetirada } from '@/dominio/retirada';
-import { emTitulo } from '@/lib/titulo';
+import { emFrase } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
 import { erroDoComprovante, lerComprovante } from './enviar-comprovante';
 import { MENSAGEM_FRETE_MUDOU } from '@/dominio/frete';
@@ -26,7 +26,7 @@ import { PassoPagamento, type EscolhaDoPagamento } from './passo-pagamento';
 import { MENSAGEM_ACABARAM_DE_ESGOTAR, MENSAGEM_ACABOU_DE_ESGOTAR, ResumoDosValores, useEsgotadosNoCatalogo, useItensDaSacola, useSacola } from './sacola';
 
 const PASSOS = [
-  { numero: 1, nome: 'Seus Dados' },
+  { numero: 1, nome: 'Seus dados' },
   { numero: 2, nome: 'Entrega' },
   { numero: 3, nome: 'Pagamento' },
 ] as const;
@@ -123,15 +123,15 @@ export function Finalizar() {
 
   if (!conta) return null;
   if (carregando) return <Carregando />;
-  const avisoDeEsgotados = (saiuEsgotado || saiuAoLerASacola || esgotados.length > 0) && <Alerta tipo="aviso">Alguns Itens Esgotaram e Saíram da Sacola.</Alerta>;
+  const avisoDeEsgotados = (saiuEsgotado || saiuAoLerASacola || esgotados.length > 0) && <Alerta tipo="aviso">Alguns itens esgotaram e saíram da sacola.</Alerta>;
   if (itens.length === 0 && !enviando && !concluido.current) {
     if (!avisoDeEsgotados) return <Navigate to="/" replace />;
     return (
       <>
-        <Cabecalho titulo="Finalizar Encomenda" />
+        <Cabecalho titulo="Finalizar encomenda" />
         {avisoDeEsgotados}
         <Button asChild variant="outline">
-          <Link to="/">Voltar à Loja</Link>
+          <Link to="/">Voltar à loja</Link>
         </Button>
       </>
     );
@@ -145,7 +145,7 @@ export function Finalizar() {
     try {
       setComprovante(await lerComprovante(arquivo));
     } catch {
-      setErroDoArquivo('Não Foi Possível Ler o Arquivo.');
+      setErroDoArquivo('Não foi possível ler o arquivo.');
     } finally {
       setLendoArquivo(false);
     }
@@ -158,12 +158,12 @@ export function Finalizar() {
     // O passo Entrega já conferiu; sem a preferência de horário (ou com ela errada) a encomenda não é registrada.
     const horarioDeRetirada = configuracao.data?.horarioDeRetirada;
     if (escolha.tipo === 'entrega' && Object.keys(errosDoRecebimento(recebimento)).length > 0) {
-      setErro('Volte ao Passo Entrega e Confira o Horário para Receber o Pedido.');
+      setErro('Volte ao passo Entrega e confira o horário para receber o pedido.'); // padrão-dos-textos: manter (nome do passo)
       return;
     }
     // Na retirada, quem retira e o horário (o horário pode ter passado enquanto o cliente pagava).
     if (escolha.tipo === 'retirada' && Object.keys(errosDoFormularioDaRetirada(retirada, horarioDeRetirada, new Date())).length > 0) {
-      setErro('Volte ao Passo Entrega e Confira o Horário da Retirada.');
+      setErro('Volte ao passo Entrega e confira o horário da retirada.'); // padrão-dos-textos: manter (nome do passo)
       return;
     }
     setEnviando(true);
@@ -186,7 +186,7 @@ export function Finalizar() {
       if (freteDoPedido?.situacao === 'calculado' && (freteCalculado?.situacao !== 'calculado' || freteCalculado.valor !== freteDoPedido.valor)) {
         // o cliente ainda não viu este frete no total: mostra antes de registrar
         setEnderecoDoFrete(endereco);
-        setErro('O Frete Foi Calculado. Confira o Novo Total e Confirme de Novo.');
+        setErro('O frete foi calculado. Confira o novo total e confirme de novo.');
         setEnviando(false);
         return;
       }
@@ -195,7 +195,7 @@ export function Finalizar() {
         const enderecoRetirada = (await repositorioDaConfiguracao.obter()).enderecoRetirada.trim();
         if (!enderecoRetirada) {
           void consultas.invalidateQueries({ queryKey: ['configuracao'] });
-          setErro('A Retirada no Local Não Está Mais Disponível. Volte ao Passo Entrega.');
+          setErro('A retirada no local não está mais disponível. Volte ao passo Entrega.'); // padrão-dos-textos: manter (nome do passo)
           setEnviando(false);
           return;
         }
@@ -210,7 +210,7 @@ export function Finalizar() {
         for (const id of esgotadosAgora) definir(id, 0);
         if (esgotadosAgora.length === itens.length) setSaiuEsgotado(true);
         void consultas.invalidateQueries({ queryKey: ['produtos'] });
-        setErro(emTitulo(esgotadosAgora.length > 1 ? MENSAGEM_ACABARAM_DE_ESGOTAR : MENSAGEM_ACABOU_DE_ESGOTAR));
+        setErro(emFrase(esgotadosAgora.length > 1 ? MENSAGEM_ACABARAM_DE_ESGOTAR : MENSAGEM_ACABOU_DE_ESGOTAR));
         setEnviando(false);
         return;
       }
@@ -247,7 +247,7 @@ export function Finalizar() {
         void consultas.invalidateQueries({ queryKey: ['frete'] });
         void consultas.invalidateQueries({ queryKey: ['frete-ligado'] });
       }
-      setErro(falha instanceof ErroForaDeVenda || falha instanceof ErroDeAcesso ? emTitulo(falha.message) : 'Não Foi Possível Registrar a Encomenda.');
+      setErro(falha instanceof ErroForaDeVenda || falha instanceof ErroDeAcesso ? emFrase(falha.message) : 'Não foi possível registrar a encomenda.');
       setEnviando(false);
     }
   }
@@ -263,9 +263,9 @@ export function Finalizar() {
 
   return (
     <div className="mx-auto max-w-5xl">
-      <Cabecalho titulo="Finalizar Encomenda" />
+      <Cabecalho titulo="Finalizar encomenda" />
       {avisoDeEsgotados}
-      <TrilhaDePassos rotulo="Passos da Encomenda" passos={PASSOS} atual={passo} aoEscolher={(n) => n < passo && setPasso(n)} />
+      <TrilhaDePassos rotulo="Passos da encomenda" passos={PASSOS} atual={passo} aoEscolher={(n) => n < passo && setPasso(n)} />
       <div className="mt-2 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-8">
         <div className="mb-4 lg:hidden">
           <button
@@ -276,7 +276,7 @@ export function Finalizar() {
           >
             <span className="text-sm">
               <span className="font-semibold">Resumo</span>
-              <span className="text-muted-foreground"> · {itens.length === 1 ? '1 Item' : `${itens.length} Itens`}</span>
+              <span className="text-muted-foreground"> · {itens.length === 1 ? '1 item' : `${itens.length} itens`}</span>
             </span>
             <span className="flex items-center gap-1.5">
               <span className="numeros font-titulo text-lg font-semibold">{formatarReais(totalComFrete)}</span>
@@ -341,7 +341,7 @@ function AvisoDoFrete({ frete }: { frete: FreteDoPedido | 'calculando' | undefin
   if (frete !== undefined && frete !== 'calculando' && frete.situacao === 'a-combinar' && frete.motivo === 'desligado')
     return (
       <div role="status" aria-label="Frete" className="rounded-md border border-border/80 bg-muted/50 px-4 py-3 text-sm">
-        <p className="font-semibold">Frete a Combinar</p>
+        <p className="font-semibold">Frete a combinar</p>
         <p className="mt-0.5 text-muted-foreground">{MENSAGEM_DO_MOTIVO.desligado}</p>
       </div>
     );
@@ -349,7 +349,7 @@ function AvisoDoFrete({ frete }: { frete: FreteDoPedido | 'calculando' | undefin
     frete === undefined
       ? MENSAGEM_DO_MOTIVO['endereco-incompleto']
       : frete === 'calculando'
-        ? 'Calculando o Frete…'
+        ? 'Calculando o frete…'
         : frete.situacao === 'calculado'
           ? null
           : MENSAGEM_DO_MOTIVO[frete.motivo];
@@ -375,7 +375,7 @@ function ItensDoResumo({ itens }: { itens: ItemDoPedido[] }) {
         <li key={i.produtoId} className="flex items-start justify-between gap-3">
           <span className="min-w-0">
             <span className="block font-medium leading-snug">{i.nome}</span>
-            <span className="numeros text-[13px] text-muted-foreground">{emTitulo(rotuloDaQuantidade(i))}</span>
+            <span className="numeros text-[13px] text-muted-foreground">{emFrase(rotuloDaQuantidade(i))}</span>
           </span>
           <span className="numeros shrink-0">{formatarReais(i.valor)}</span>
         </li>

@@ -52,12 +52,12 @@ export function Loja() {
       <div className="mx-auto max-w-3xl pt-5 sm:pt-8">
         {esgotouAgora && <Alerta tipo="aviso">{MENSAGEM_ACABOU_DE_ESGOTAR}</Alerta>}
         {saiuEsgotado && <Alerta tipo="aviso">{AVISO_DE_ESGOTADOS}</Alerta>}
-        {erro && <Alerta>Não Foi Possível Carregar os Produtos. Atualize a Página para Tentar de Novo.</Alerta>}
+        {erro && <Alerta>Não foi possível carregar os produtos. Atualize a página para tentar de novo.</Alerta>}
         {!pronto && !erro && <Carregando texto="Carregando…" />}
 
         {pronto && aVenda.length === 0 && (
           <div className="py-16 text-center">
-            <p className="font-titulo text-lg font-semibold">Nenhum Produto à Venda no Momento.</p>
+            <p className="font-titulo text-lg font-semibold">Nenhum produto à venda no momento.</p>
           </div>
         )}
 
@@ -65,7 +65,7 @@ export function Loja() {
           <div className="sticky top-16 z-20 -mx-4 mb-5 bg-background/95 px-4 pb-3 pt-2 backdrop-blur sm:-mx-6 sm:px-6">
             <div role="search" className="relative">
               <label htmlFor="busca-produto" className="sr-only">
-                Buscar Produto
+                Buscar produto
               </label>
               <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-fraca" aria-hidden />
               <input
@@ -73,7 +73,7 @@ export function Loja() {
                 type="search"
                 autoComplete="off"
                 enterKeyHint="search"
-                placeholder="Buscar pelo Nome do Produto"
+                placeholder="Buscar pelo nome do produto"
                 value={busca}
                 onChange={(e) => setBusca(e.target.value)}
                 className="campo-caixa h-12 rounded-full pl-11 pr-12 text-[15px] shadow-[0_1px_2px_hsl(var(--sombra)/0.04)] [&::-webkit-search-cancel-button]:hidden"
@@ -81,7 +81,7 @@ export function Loja() {
               {busca && (
                 <button
                   type="button"
-                  aria-label="Limpar Busca"
+                  aria-label="Limpar busca"
                   onClick={() => setBusca('')}
                   className="absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
@@ -110,12 +110,12 @@ export function Loja() {
 
         {aVenda.length > 0 && secoes.length === 0 && (
           <div role="status" className="py-14 text-center">
-            <p className="font-titulo text-lg font-semibold">Nenhum Produto Encontrado</p>
+            <p className="font-titulo text-lg font-semibold">Nenhum produto encontrado</p>
             <p className="mt-1 break-words text-sm text-muted-foreground">
               Nada com “{busca.trim()}”{categoria ? ` em ${categoria}` : ''}.
             </p>
             <Button variant="outline" className="mt-5" onClick={verTudo}>
-              Ver Todos os Produtos
+              Ver todos os produtos
             </Button>
           </div>
         )}
@@ -126,7 +126,7 @@ export function Loja() {
               <h2 id={`categoria-${i}`} className="font-titulo text-[19px] font-semibold sm:text-[21px]">
                 {s.categoria}
               </h2>
-              {filtrando && <span className="numeros shrink-0 text-[12px] text-fraca">{s.itens.length === 1 ? '1 Produto' : `${s.itens.length} Produtos`}</span>}
+              {filtrando && <span className="numeros shrink-0 text-[12px] text-fraca">{s.itens.length === 1 ? '1 produto' : `${s.itens.length} produtos`}</span>}
             </div>
             <ul className="divide-y divide-border">
               {s.itens.map((p) => (

@@ -51,7 +51,7 @@ export function CarrosselDoProduto({ fotos, videos, nome }: { fotos: readonly Mi
   return (
     <section
       aria-roledescription="carrossel"
-      aria-label={`Fotos e Vídeos de ${nome}`}
+      aria-label={`Fotos e vídeos de ${nome}`}
       onTouchStart={aoTocar}
       onTouchEnd={aoSoltar}
       onKeyDown={aoTeclar}

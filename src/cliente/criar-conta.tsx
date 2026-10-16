@@ -8,7 +8,7 @@ import { Alerta } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { emailValido } from '@/dominio/contas';
 import { destinoDepoisDeEntrar } from '@/dominio/destinos';
-import { emTitulo } from '@/lib/titulo';
+import { emFrase } from '@/lib/titulo';
 import { BotaoVerSenha, CartaoDeAcesso, comVoltar, NotaDeSeguranca, Separador, voltarDoEndereco } from './area-de-acesso';
 
 type Erros = Partial<Record<'nome' | 'sobrenome' | 'email' | 'senha', string>>;
@@ -30,10 +30,10 @@ export function CriarConta() {
   async function enviar(e: FormEvent) {
     e.preventDefault();
     const novos: Erros = {};
-    if (!dados.nome.trim()) novos.nome = 'Informe o Nome.';
-    if (!dados.sobrenome.trim()) novos.sobrenome = 'Informe o Sobrenome.';
-    if (!emailValido(dados.email)) novos.email = 'E-mail Inválido.';
-    if (dados.senha.length < 6) novos.senha = 'Use pelo Menos 6 Caracteres.';
+    if (!dados.nome.trim()) novos.nome = 'Informe o nome.';
+    if (!dados.sobrenome.trim()) novos.sobrenome = 'Informe o sobrenome.';
+    if (!emailValido(dados.email)) novos.email = 'E-mail inválido.';
+    if (dados.senha.length < 6) novos.senha = 'Use pelo menos 6 caracteres.';
     setErros(novos);
     setErroGeral('');
     if (Object.keys(novos).length > 0) return;
@@ -42,17 +42,17 @@ export function CriarConta() {
       await criarConta({ ...dados, nome: dados.nome.trim(), sobrenome: dados.sobrenome.trim() });
       navegar(destinoDepoisDeEntrar('cliente', voltar), { replace: true });
     } catch (erro) {
-      setErroGeral(erro instanceof Error ? emTitulo(erro.message) : 'Não Foi Possível Criar a Conta.');
+      setErroGeral(erro instanceof Error ? emFrase(erro.message) : 'Não foi possível criar a conta.');
       setEnviando(false);
     }
   }
 
   return (
     <CartaoDeAcesso
-      titulo="Criar Conta"
-      subtitulo="Preencha os Dados Abaixo para Começar."
-      painel={{ frase: 'Vamos Começar Sua Encomenda?', texto: 'Crie Sua Conta para Encomendar e Acompanhar Tudo em um Só Lugar.' }}
-      troca={{ pergunta: 'Já Tem Conta?', perguntaNoComputador: 'Já Tem Conta?', rotulo: 'Entrar', para: comVoltar('/entrar', voltar) }}
+      titulo="Criar conta"
+      subtitulo="Preencha os dados abaixo para começar."
+      painel={{ frase: 'Vamos começar sua encomenda?', texto: 'Crie sua conta para encomendar e acompanhar tudo em um só lugar.' }}
+      troca={{ pergunta: 'Já tem conta?', perguntaNoComputador: 'Já tem conta?', rotulo: 'Entrar', para: comVoltar('/entrar', voltar) }}
     >
       <form onSubmit={enviar} noValidate className="space-y-5">
         {erroGeral && <Alerta>{erroGeral}</Alerta>}
@@ -68,15 +68,15 @@ export function CriarConta() {
           value={dados.senha}
           onChange={mudar('senha')}
           erro={erros.senha}
-          dica="Mínimo de 6 Caracteres"
+          dica="Mínimo de 6 caracteres"
           icone={<Lock />}
           acao={<BotaoVerSenha visivel={verSenha} aoTrocar={() => setVerSenha((v) => !v)} />}
           className="h-12"
         />
-        <NotaDeSeguranca className="justify-start">Sua Conta com Segurança.</NotaDeSeguranca>
+        <NotaDeSeguranca className="justify-start">Sua conta com segurança.</NotaDeSeguranca>
         {/* os links dos Termos de Uso e da Política de Privacidade entram aqui quando a dona tiver os textos (o sistema ainda não tem essas páginas) */}
         <Button type="submit" size="lg" className="h-12 w-full" disabled={enviando}>
-          Criar Minha Conta
+          Criar minha conta
           <ArrowRight aria-hidden />
         </Button>
       </form>

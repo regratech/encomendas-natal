@@ -20,7 +20,7 @@ import { cn } from '@/lib/utils';
 /** Onde a comanda aparece: dentro do ADM (Produção › Cozinha) ou na tela própria da cozinha (`/cozinha`). */
 export type Modo = 'adm' | 'cozinha';
 
-export const MENSAGEM_PREPARO_DESCONTADO = 'Este Preparo Foi Descontado dos Preparos Prontos.';
+export const MENSAGEM_PREPARO_DESCONTADO = 'Este preparo foi descontado dos preparos prontos.';
 
 /** Os botões das janelas: na tela da cozinha, maiores (para o dedo, no tablet). */
 export const tamanhoDoBotao = (modo: Modo) => (modo === 'cozinha' ? 'h-12 px-5 text-[15px]' : '');
@@ -67,8 +67,8 @@ export function JanelaDeComecar({ modo, comanda, item, etapas, responsavel, aoFe
     onSuccess: async (feitas) => {
       await invalidarTarefas(consultas);
       const descontou = feitas.some((t) => (t.baixa?.linhas ?? []).some((l) => l.alvo === 'preparo' && l.baixado > 1e-9));
-      const base = etapas.length === 1 ? 'Etapa Começada.' : 'Etapas Começadas.';
-      aoTerminar(`${base}${item.semConta ? '' : ' Estoque Baixado.'}${descontou ? ` ${MENSAGEM_PREPARO_DESCONTADO}` : ''}`);
+      const base = etapas.length === 1 ? 'Etapa começada.' : 'Etapas começadas.';
+      aoTerminar(`${base}${item.semConta ? '' : ' Estoque baixado.'}${descontou ? ` ${MENSAGEM_PREPARO_DESCONTADO}` : ''}`);
     },
     // o estoque pode ter mudado desde que a tela foi lida: relê para mostrar a falta de agora
     onError: () => invalidarTarefas(consultas),
@@ -77,31 +77,31 @@ export function JanelaDeComecar({ modo, comanda, item, etapas, responsavel, aoFe
   const usaPreparo = etapas.some((e) => (e.conferencia?.linhas ?? []).some((l) => l.alvo === 'preparo' && !l.semEstoque));
   const botao = tamanhoDoBotao(modo);
   return (
-    <Janela titulo={etapas.length === 1 ? `Começar: ${etapas[0].nome}` : `Começar Tudo: ${item.nome}`} aoFechar={aoFechar} larga>
+    <Janela titulo={etapas.length === 1 ? `Começar: ${etapas[0].nome}` : `Começar tudo: ${item.nome}`} aoFechar={aoFechar} larga>
       <div className="grid gap-4 px-4 py-4 sm:px-6">
         {etapas.map((e) => (
-          <section key={e.bloco} aria-label={`O que Usa: ${e.nome}`} className="grid gap-1.5">
+          <section key={e.bloco} aria-label={`O que usa: ${e.nome}`} className="grid gap-1.5">
             <p className="flex flex-wrap items-baseline justify-between gap-x-3">
               <span className="break-words font-semibold">{e.nome}</span>
               <span className="numeros text-sm text-muted-foreground">Fazer: {quantidadeDaEtapa(e.quantidade, e.unidade)}</span>
             </p>
             {item.semConta ? (
-              <p className="text-[13px] text-muted-foreground">Esta Etapa Não Baixa o Estoque.</p>
+              <p className="text-[13px] text-muted-foreground">Esta etapa não baixa o estoque.</p>
             ) : (
-              e.conferencia && <TabelaDaConferencia conferencia={e.conferencia} titulo={`Estoque para Começar: ${e.nome}`} />
+              e.conferencia && <TabelaDaConferencia conferencia={e.conferencia} titulo={`Estoque para começar: ${e.nome}`} />
             )}
           </section>
         ))}
-        {usaPreparo && !falta && <p className="text-[13px] text-muted-foreground">Os Preparos Prontos da Lista Serão Descontados dos Preparos Prontos.</p>}
+        {usaPreparo && !falta && <p className="text-[13px] text-muted-foreground">Os preparos prontos da lista serão descontados dos preparos prontos.</p>}
         {falta ? (
           <Alerta tipo="aviso" className="mb-0">
-            <p className="font-semibold">Não Há Saldo Suficiente no Estoque.</p>
-            <p>Nada Foi Baixado. Escolha como Seguir.</p>
+            <p className="font-semibold">Não há saldo suficiente no estoque.</p>
+            <p>Nada foi baixado. Escolha como seguir.</p>
           </Alerta>
         ) : (
-          !item.semConta && <p className="text-[13px] text-muted-foreground">Ao Começar, o Estoque É Baixado uma Vez Só.</p>
+          !item.semConta && <p className="text-[13px] text-muted-foreground">Ao começar, o estoque é baixado uma vez só.</p>
         )}
-        {comecar.isError && <Alerta className="mb-0">{mensagemDaRegra(comecar.error, 'Não Foi Possível Começar.', nomesDaEtapa(item, etapas))}</Alerta>}
+        {comecar.isError && <Alerta className="mb-0">{mensagemDaRegra(comecar.error, 'Não foi possível começar.', nomesDaEtapa(item, etapas))}</Alerta>}
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
           <Button variant="ghost" className={botao} onClick={aoFechar}>
             Voltar
@@ -110,13 +110,13 @@ export function JanelaDeComecar({ modo, comanda, item, etapas, responsavel, aoFe
             <>
               {modo === 'adm' ? (
                 <Button asChild variant="outline" className={botao}>
-                  <Link to={AREAS.insumos}>Registrar Entrada Primeiro</Link>
+                  <Link to={AREAS.insumos}>Registrar entrada primeiro</Link>
                 </Button>
               ) : (
-                <p className="self-center text-[13px] text-muted-foreground">Para Registrar a Entrada, Fale com Quem Cuida do Estoque.</p>
+                <p className="self-center text-[13px] text-muted-foreground">Para registrar a entrada, fale com quem cuida do estoque.</p>
               )}
               <Button className={botao} disabled={comecar.isPending} onClick={() => comecar.mutate(true)}>
-                Prosseguir Baixando o que Existe
+                Prosseguir baixando o que existe
               </Button>
             </>
           ) : (
@@ -161,7 +161,7 @@ export function JanelaDeConcluir({ modo, comanda, item, etapas, responsavel, aoF
     },
     onSuccess: async () => {
       await invalidarTarefas(consultas);
-      aoTerminar(etapas.length === 1 ? 'Etapa Concluída.' : 'Etapas Concluídas.');
+      aoTerminar(etapas.length === 1 ? 'Etapa concluída.' : 'Etapas concluídas.');
     },
   });
 
@@ -172,16 +172,16 @@ export function JanelaDeConcluir({ modo, comanda, item, etapas, responsavel, aoF
     const preparos: Record<number, number> = {};
     for (const e of etapas.filter(entraNoEstoque)) {
       const n = lerNumero(quantidades[e.bloco] ?? '');
-      if (n === null || !(n > 0)) recusas.push(`Informe Quanto Entra em Preparos Prontos: ${e.preparoDaEtapa!.nome}.`);
+      if (n === null || !(n > 0)) recusas.push(`Informe quanto entra em preparos prontos: ${e.preparoDaEtapa!.nome}.`);
       else preparos[e.bloco] = n;
     }
     setErros(recusas);
     if (!recusas.length) concluir.mutate(preparos);
   }
 
-  const mensagens = erros.length ? erros : concluir.isError ? [mensagemDaRegra(concluir.error, 'Não Foi Possível Concluir.', nomesDaEtapa(item, etapas))] : [];
+  const mensagens = erros.length ? erros : concluir.isError ? [mensagemDaRegra(concluir.error, 'Não foi possível concluir.', nomesDaEtapa(item, etapas))] : [];
   return (
-    <Janela titulo={etapas.length === 1 ? `Concluir: ${etapas[0].nome}` : `Concluir Tudo: ${item.nome}`} aoFechar={aoFechar}>
+    <Janela titulo={etapas.length === 1 ? `Concluir: ${etapas[0].nome}` : `Concluir tudo: ${item.nome}`} aoFechar={aoFechar}>
       <form onSubmit={enviar} noValidate className="grid gap-4 px-6 pt-4">
         <ul className="grid gap-1 text-sm">
           {etapas.map((e) => (
@@ -191,11 +191,11 @@ export function JanelaDeConcluir({ modo, comanda, item, etapas, responsavel, aoF
             </li>
           ))}
         </ul>
-        <p className="text-[13px] text-muted-foreground">Concluir Não Baixa o Estoque de Novo.</p>
+        <p className="text-[13px] text-muted-foreground">Concluir não baixa o estoque de novo.</p>
         {etapas.filter(entraNoEstoque).map((e) => (
           <Campo
             key={e.bloco}
-            rotulo={`Entra em Preparos Prontos: ${e.preparoDaEtapa!.nome} (${e.preparoDaEtapa!.unidade})`}
+            rotulo={`Entra em preparos prontos: ${e.preparoDaEtapa!.nome} (${e.preparoDaEtapa!.unidade})`}
             inputMode="decimal"
             autoComplete="off"
             value={quantidades[e.bloco] ?? ''}
@@ -204,7 +204,7 @@ export function JanelaDeConcluir({ modo, comanda, item, etapas, responsavel, aoF
         ))}
         <ListaDeErros erros={mensagens} />
         <div className={cn(modo === 'cozinha' && '[&_button]:h-12 [&_button]:px-5 [&_button]:text-[15px]')}>
-          <RodapeDaJanela aoCancelar={aoFechar} acao={concluir.isPending ? 'Concluindo…' : etapas.length === 1 ? 'Concluir Etapa' : 'Concluir Tudo'} ocupado={concluir.isPending} />
+          <RodapeDaJanela aoCancelar={aoFechar} acao={concluir.isPending ? 'Concluindo…' : etapas.length === 1 ? 'Concluir etapa' : 'Concluir tudo'} ocupado={concluir.isPending} />
         </div>
       </form>
     </Janela>
@@ -250,11 +250,11 @@ export function JanelaDeCancelar({
     if (cancelar.isPending) return;
     if (!baixadas.length) return cancelar.mutate(undefined);
     const recusas: string[] = [];
-    if (!responsavel.trim()) recusas.push('Informe o Nome de Quem Está Cancelando.');
+    if (!responsavel.trim()) recusas.push('Informe o nome de quem está cancelando.');
     const devolucoes = baixadas.map((l): Devolucao => {
       const numero = lerNumero(voltas[chave(l)] ?? '');
-      if (numero === null || numero < 0) recusas.push(`Informe Quanto Volta ao Estoque: ${l.nome} (Pode Ser Zero).`);
-      else if (numero > l.baixado + 1e-9) recusas.push(`${l.nome}: Não Pode Voltar Mais do que Saiu (${quantidadeDaEtapa(l.baixado, l.unidade)}).`);
+      if (numero === null || numero < 0) recusas.push(`Informe quanto volta ao estoque: ${l.nome} (pode ser zero).`);
+      else if (numero > l.baixado + 1e-9) recusas.push(`${l.nome}: não pode voltar mais do que saiu (${quantidadeDaEtapa(l.baixado, l.unidade)}).`);
       return { alvo: l.alvo, alvoId: l.alvoId!, quantidade: numero ?? 0, unidade: l.unidade };
     });
     setErros(recusas);
@@ -262,7 +262,7 @@ export function JanelaDeCancelar({
   }
 
   const nomes = [t.etapa, t.produtoNome, ...(t.baixa?.linhas ?? []).map((l) => l.nome)];
-  const mensagens = erros.length ? erros : cancelar.isError ? [mensagemDaRegra(cancelar.error, 'Não Foi Possível Cancelar.', nomes)] : [];
+  const mensagens = erros.length ? erros : cancelar.isError ? [mensagemDaRegra(cancelar.error, 'Não foi possível cancelar.', nomes)] : [];
   const botao = tamanhoDoBotao(modo);
   return (
     <Janela titulo={`Cancelar: ${t.etapa}`} aoFechar={aoFechar} larga={baixadas.length > 0}>
@@ -273,14 +273,14 @@ export function JanelaDeCancelar({
         {baixadas.length > 0 ? (
           <>
             <Alerta tipo="aviso" className="mb-0">
-              <p className="font-semibold">O Estoque Desta Etapa Já Foi Baixado.</p>
-              <p>Nada Volta Sozinho. Informe Quanto Volta de Cada Item: Zero se Foi Usado ou Perdido.</p>
+              <p className="font-semibold">O estoque desta etapa já foi baixado.</p>
+              <p>Nada volta sozinho. Informe quanto volta de cada item: zero se foi usado ou perdido.</p>
             </Alerta>
-            <ul aria-label="Devolução ao Estoque" className="grid gap-3">
+            <ul aria-label="Devolução ao estoque" className="grid gap-3">
               {baixadas.map((l) => (
                 <li key={chave(l)}>
                   <Campo
-                    rotulo={`Volta ao Estoque: ${l.nome} (${l.unidade})`}
+                    rotulo={`Volta ao estoque: ${l.nome} (${l.unidade})`}
                     inputMode="decimal"
                     autoComplete="off"
                     value={voltas[chave(l)] ?? ''}
@@ -290,19 +290,19 @@ export function JanelaDeCancelar({
                 </li>
               ))}
             </ul>
-            <Campo rotulo="Responsável pelo Cancelamento" autoComplete="off" value={responsavel} onChange={(e) => setResponsavel(e.target.value)} />
+            <Campo rotulo="Responsável pelo cancelamento" autoComplete="off" value={responsavel} onChange={(e) => setResponsavel(e.target.value)} />
           </>
         ) : (
-          <p className="text-[13px] text-muted-foreground">O Estoque Desta Etapa Ainda Não Foi Baixado: Nada Muda no Estoque.</p>
+          <p className="text-[13px] text-muted-foreground">O estoque desta etapa ainda não foi baixado: nada muda no estoque.</p>
         )}
-        <Campo rotulo="Motivo (Opcional)" autoComplete="off" value={motivo} onChange={(e) => setMotivo(e.target.value)} />
+        <Campo rotulo="Motivo (opcional)" autoComplete="off" value={motivo} onChange={(e) => setMotivo(e.target.value)} />
         <ListaDeErros erros={mensagens} />
         <div className="sticky bottom-0 z-10 -mx-6 flex flex-col-reverse gap-2 border-t border-border/60 bg-card px-6 py-3 sm:flex-row sm:justify-end">
           <Button type="button" variant="ghost" className={botao} onClick={aoFechar}>
             Voltar
           </Button>
           <Button type="submit" variant="destructive" className={botao} disabled={cancelar.isPending}>
-            {cancelar.isPending ? 'Cancelando…' : 'Cancelar Etapa'}
+            {cancelar.isPending ? 'Cancelando…' : 'Cancelar etapa'}
           </Button>
         </div>
       </form>
@@ -330,7 +330,7 @@ export function JanelaDeConcluirComanda({ modo, comanda, responsavel, aoFechar, 
     onSuccess: async (feitas) => {
       await invalidarTarefas(consultas);
       const descontou = feitas.some((t) => (t.baixa?.linhas ?? []).some((l) => l.alvo === 'preparo' && l.baixado > 1e-9));
-      aoTerminar(`Comanda Concluída.${descontou ? ` ${MENSAGEM_PREPARO_DESCONTADO}` : ''}`);
+      aoTerminar(`Comanda concluída.${descontou ? ` ${MENSAGEM_PREPARO_DESCONTADO}` : ''}`);
     },
     // parte pode ter sido feita antes da falta: relê para mostrar como ficou
     onError: () => invalidarTarefas(consultas),
@@ -351,9 +351,9 @@ export function JanelaDeConcluirComanda({ modo, comanda, responsavel, aoFechar, 
   const pedirDecisao = falta || (faltasAgora.length > 0 && !concluir.isError);
   const botao = tamanhoDoBotao(modo);
   return (
-    <Janela titulo="Concluir Comanda" aoFechar={aoFechar} larga>
+    <Janela titulo="Concluir comanda" aoFechar={aoFechar} larga>
       <div className="grid gap-4 px-4 py-4 sm:px-6">
-        <ul aria-label="O que Falta Fazer" className="grid gap-3">
+        <ul aria-label="O que falta fazer" className="grid gap-3">
           {pendentes.map(({ item, etapas }) => (
             <li key={item.produtoId} className="grid gap-1">
               <p className="break-words font-semibold">{item.nome}</p>
@@ -365,7 +365,7 @@ export function JanelaDeConcluirComanda({ modo, comanda, responsavel, aoFechar, 
                       {e.responsavel && <span className="text-muted-foreground"> · {e.responsavel.nome}</span>}
                     </span>
                     <span className="numeros text-muted-foreground">
-                      {e.situacao === 'Em Andamento' ? 'Em Andamento' : e.situacao === 'Aguardando' ? 'Depois das Anteriores' : 'A Fazer'} · {quantidadeDaEtapa(e.quantidade, e.unidade)}
+                      {e.situacao === 'Em Andamento' ? 'Em andamento' : e.situacao === 'Aguardando' ? 'Depois das anteriores' : 'A fazer'} · {quantidadeDaEtapa(e.quantidade, e.unidade)}
                     </span>
                   </li>
                 ))}
@@ -374,35 +374,35 @@ export function JanelaDeConcluirComanda({ modo, comanda, responsavel, aoFechar, 
           ))}
         </ul>
         <p className="text-[13px] text-muted-foreground">
-          Cada Etapa Começa e É Concluída na Ordem de Fazer. O Estoque É Baixado uma Vez Só, pelas Regras de Sempre; o que Já Começou Não Baixa de Novo.
+          Cada etapa começa e é concluída na ordem de fazer. O estoque é baixado uma vez só, pelas regras de sempre; o que já começou não baixa de novo.
         </p>
-        {foraDaCozinha.length > 0 && <p className="text-[13px] text-muted-foreground">Fica Fora (Pedido Antigo por Pessoa): {foraDaCozinha.map((i) => i.nome).join(', ')}.</p>}
+        {foraDaCozinha.length > 0 && <p className="text-[13px] text-muted-foreground">Fica fora (pedido antigo por pessoa): {foraDaCozinha.map((i) => i.nome).join(', ')}.</p>}
         {faltasAgora.length > 0 && !concluir.isError && (
           <Alerta tipo="aviso" className="mb-0">
-            <p className="font-semibold">Não Há Saldo Suficiente no Estoque para Concluir a Comanda.</p>
+            <p className="font-semibold">Não há saldo suficiente no estoque para concluir a comanda.</p>
             <p className="numeros">Falta: {faltasAgora.map(textoDaFalta).join('; ')}.</p>
-            <p>Registre a Entrada no Estoque Antes ou Prossiga Baixando o que Existe.</p>
+            <p>Registre a entrada no estoque antes ou prossiga baixando o que existe.</p>
             {modo === 'adm' && (
               <Link to={AREAS.insumos} className="mt-1 inline-block font-semibold underline-offset-4 hover:underline">
-                Registrar Entrada Primeiro
+                Registrar entrada primeiro
               </Link>
             )}
           </Alerta>
         )}
         {falta ? (
           <Alerta tipo="aviso" className="mb-0">
-            <p className="font-semibold">Não Há Saldo Suficiente no Estoque.</p>
-            <p>{mensagemDaRegra(concluir.error, 'Não Foi Possível Concluir.', nomes)}</p>
-            <p>O que Já Foi Feito Fica Feito. Escolha como Seguir.</p>
+            <p className="font-semibold">Não há saldo suficiente no estoque.</p>
+            <p>{mensagemDaRegra(concluir.error, 'Não foi possível concluir.', nomes)}</p>
+            <p>O que já foi feito fica feito. Escolha como seguir.</p>
           </Alerta>
         ) : incompleta ? (
           <Alerta tipo="aviso" className="mb-0">
-            <p className="font-semibold">A Comanda Não Ficou Pronta.</p>
-            <p>{mensagemDaRegra(concluir.error, 'Não Foi Possível Concluir.', nomes)}</p>
-            <p>O que Já Foi Feito Fica Feito. Confira Etapa por Etapa na Comanda.</p>
+            <p className="font-semibold">A comanda não ficou pronta.</p>
+            <p>{mensagemDaRegra(concluir.error, 'Não foi possível concluir.', nomes)}</p>
+            <p>O que já foi feito fica feito. Confira etapa por etapa na comanda.</p>
           </Alerta>
         ) : (
-          concluir.isError && <Alerta className="mb-0">{mensagemDaRegra(concluir.error, 'Não Foi Possível Concluir.', nomes)}</Alerta>
+          concluir.isError && <Alerta className="mb-0">{mensagemDaRegra(concluir.error, 'Não foi possível concluir.', nomes)}</Alerta>
         )}
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
           <Button variant="ghost" className={botao} onClick={aoFechar}>
@@ -410,11 +410,11 @@ export function JanelaDeConcluirComanda({ modo, comanda, responsavel, aoFechar, 
           </Button>
           {incompleta ? null : pedirDecisao ? (
             <Button className={botao} disabled={concluir.isPending} onClick={() => concluir.mutate(true)}>
-              {concluir.isPending ? 'Concluindo…' : 'Prosseguir Baixando o que Existe'}
+              {concluir.isPending ? 'Concluindo…' : 'Prosseguir baixando o que existe'}
             </Button>
           ) : (
             <Button className={botao} disabled={concluir.isPending} onClick={() => concluir.mutate(false)}>
-              {concluir.isPending ? 'Concluindo…' : 'Concluir Comanda'}
+              {concluir.isPending ? 'Concluindo…' : 'Concluir comanda'}
             </Button>
           )}
         </div>

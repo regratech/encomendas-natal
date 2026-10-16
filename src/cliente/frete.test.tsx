@@ -34,7 +34,7 @@ async function preencherAteAEntrega(u: ReturnType<typeof userEvent.setup>) {
   await u.type(screen.getByLabelText('Bairro'), 'Itaim Bibi');
   await u.type(screen.getByLabelText('Cidade'), 'São Paulo');
   await u.selectOptions(screen.getByLabelText('Estado'), 'SP');
-  await u.selectOptions(screen.getByLabelText('Horário para Receber o Pedido'), 'Manhã');
+  await u.selectOptions(screen.getByLabelText('Horário para receber o pedido'), 'Manhã');
 }
 
 describe('frete no Finalizar', () => {
@@ -54,7 +54,7 @@ describe('frete no Finalizar', () => {
 
     await u.click(screen.getByRole('button', { name: 'Continuar' }));
     await anexarComprovanteNoFinalizar(u);
-    await u.click(screen.getByRole('button', { name: 'Confirmar Encomenda' }));
+    await u.click(screen.getByRole('button', { name: 'Confirmar encomenda' }));
     await waitFor(async () => expect(await repos.pedidos.listar()).toHaveLength(1));
     const [pedido] = await repos.pedidos.listar();
     expect(pedido.frete).toMatchObject({ situacao: 'calculado', valor: 31.5, distanciaKm: 10, regra: { taxaDeSaida: 12 } });
@@ -66,9 +66,9 @@ describe('frete no Finalizar', () => {
     const repos = await preparar({ motivo: 'nao-encontrado' });
     renderizarApp('/finalizar', { repositorios: repos });
     await preencherAteAEntrega(u);
-    expect(await screen.findByText('Não Encontramos Este Endereço no Mapa. Confira os Dados ou Siga com o Frete a Combinar.', {}, { timeout: 4000 })).toBeInTheDocument();
+    expect(await screen.findByText('Não encontramos este endereço no mapa. Confira os dados ou siga com o frete a combinar.', {}, { timeout: 4000 })).toBeInTheDocument();
     const resumo = screen.getByRole('complementary', { name: 'Resumo' });
-    expect(within(resumo).getByText('Entrega').nextSibling).toHaveTextContent('A Combinar');
+    expect(within(resumo).getByText('Entrega').nextSibling).toHaveTextContent('A combinar');
     expect(within(resumo).getByText('Total').nextSibling).toHaveTextContent(/R\$\s164,40/);
   });
 
@@ -78,15 +78,15 @@ describe('frete no Finalizar', () => {
     renderizarApp('/finalizar', { repositorios: repos });
     await u.type(await screen.findByLabelText('WhatsApp'), '11987654321');
     await u.click(screen.getByRole('button', { name: 'Continuar' }));
-    await u.click(await screen.findByRole('radio', { name: 'Retirar no Local' }));
+    await u.click(await screen.findByRole('radio', { name: 'Retirar no local' }));
     const resumo = screen.getByRole('complementary', { name: 'Resumo' });
-    expect(within(resumo).getByText('Entrega').nextSibling).toHaveTextContent('Sem Frete (Retirada)');
+    expect(within(resumo).getByText('Entrega').nextSibling).toHaveTextContent('Sem frete (retirada)');
     expect(screen.queryByRole('status', { name: 'Frete' })).toBeNull();
   });
 });
 
 describe('frete desligado (o de fábrica, 16/10/2026)', () => {
-  it('o Finalizar mostra só "Frete a Combinar", não pergunta ao mapa e não soma nada; o pedido fica a combinar', async () => {
+  it('o Finalizar mostra só "Frete a combinar", não pergunta ao mapa e não soma nada; o pedido fica a combinar', async () => {
     const u = userEvent.setup();
     const repos = await preparar();
     await repos.frete.salvar(REGRA_PADRAO_DO_FRETE);
@@ -95,14 +95,14 @@ describe('frete desligado (o de fábrica, 16/10/2026)', () => {
     renderizarApp('/finalizar', { repositorios: comMedidor });
     await preencherAteAEntrega(u);
     const frete = await screen.findByRole('status', { name: 'Frete' });
-    expect(frete).toHaveTextContent('Frete a Combinar');
-    expect(frete).toHaveTextContent('O Buffet Combina o Frete pelo WhatsApp ao Fechar o Pedido.');
+    expect(frete).toHaveTextContent('Frete a combinar');
+    expect(frete).toHaveTextContent('O buffet combina o frete pelo WhatsApp ao fechar o pedido.');
     const resumo = screen.getByRole('complementary', { name: 'Resumo' });
-    expect(within(resumo).getByText('Entrega').nextSibling).toHaveTextContent('A Combinar');
+    expect(within(resumo).getByText('Entrega').nextSibling).toHaveTextContent('A combinar');
     expect(within(resumo).getByText('Total').nextSibling).toHaveTextContent(/R\$\s164,40/);
     await u.click(screen.getByRole('button', { name: 'Continuar' }));
     await anexarComprovanteNoFinalizar(u);
-    await u.click(screen.getByRole('button', { name: 'Confirmar Encomenda' }));
+    await u.click(screen.getByRole('button', { name: 'Confirmar encomenda' }));
     await waitFor(async () => expect(await comMedidor.pedidos.listar()).toHaveLength(1));
     const [pedido] = await comMedidor.pedidos.listar();
     expect(pedido.total).toBe(164.4);
@@ -110,24 +110,24 @@ describe('frete desligado (o de fábrica, 16/10/2026)', () => {
     expect(medidas).toEqual([]);
   });
 
-  it('Configurações › Frete: "Calcular Frete por Distância" vem desmarcado e liga quando a dona marca', async () => {
+  it('Configurações › Frete: "Calcular frete por distância" vem desmarcado e liga quando a dona marca', async () => {
     const repos = criarRepositoriosLocais(localStorage);
     const { u } = await abrirNoAdm('/adm/configuracoes?aba=frete', repos);
-    const caixa = await screen.findByRole('checkbox', { name: 'Calcular Frete por Distância' });
+    const caixa = await screen.findByRole('checkbox', { name: 'Calcular frete por distância' });
     expect(caixa).not.toBeChecked();
     expect(await repos.frete.ligado()).toBe(false);
     await u.click(caixa);
-    await u.click(screen.getByRole('button', { name: 'Salvar Frete' }));
+    await u.click(screen.getByRole('button', { name: 'Salvar frete' }));
     await waitFor(async () => expect(await repos.frete.ligado()).toBe(true));
   });
 });
 
 describe('frete no ADM', () => {
-  it('o pedido de antes do frete mostra "A Combinar"', async () => {
+  it('o pedido de antes do frete mostra "A combinar"', async () => {
     const repos = criarRepositoriosLocais(localStorage);
     const antigo = await pedidoDeLimao(repos, 1, { entrega: { tipo: 'entrega' } });
     await abrirNoAdm(`/adm/pedidos/${antigo.id}`, repos);
-    expect((await screen.findByText('Frete')).nextSibling).toHaveTextContent('A Combinar');
+    expect((await screen.findByText('Frete')).nextSibling).toHaveTextContent('A combinar');
   });
 
   it('o detalhe mostra o frete guardado, com a regra usada', async () => {
@@ -142,6 +142,6 @@ describe('frete no ADM', () => {
     const comFrete = await pedidoDeLimao(repos, 1, { frete, entrega: { tipo: 'entrega' } });
     await abrirNoAdm(`/adm/pedidos/${comFrete.id}`, repos);
     expect((await screen.findByText('Frete')).nextSibling).toHaveTextContent(/R\$\s31,50 \(10,0 km\)/);
-    expect(screen.getByText(/Calculado em/)).toHaveTextContent(/R\$\s12,00 até 4 Km e R\$\s2,00 por Km a Mais, Carro × 1,3\./);
+    expect(screen.getByText(/Calculado em/)).toHaveTextContent(/R\$\s12,00 até 4 km e R\$\s2,00 por km a mais, Carro × 1,3\./);
   });
 });

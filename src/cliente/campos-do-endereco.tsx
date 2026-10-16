@@ -4,7 +4,7 @@ import { Label } from '@/componentes/ui/label';
 import { Seletor } from '@/componentes/ui/seletor';
 import { buscarCep, CEP_NAO_ENCONTRADO } from '@/dados/cep';
 import { errosDoEndereco, mascararCep, UFS, type Endereco } from '@/dominio/contas';
-import { emTitulo } from '@/lib/titulo';
+import { emFrase } from '@/lib/titulo';
 
 export const MAXIMO_DO_PONTO_DE_REFERENCIA = 200;
 
@@ -25,7 +25,7 @@ export function CamposDoEndereco(props: {
   /** O aviso de quando o CEP não é achado, se a tela o escreve de outro jeito. */
   avisoDeCepNaoEncontrado?: string;
 }) {
-  const { valor, aoMudar, erros, manterDigitado = false, avisoDeCepNaoEncontrado = emTitulo(CEP_NAO_ENCONTRADO) } = props;
+  const { valor, aoMudar, erros, manterDigitado = false, avisoDeCepNaoEncontrado = emFrase(CEP_NAO_ENCONTRADO) } = props;
   const idEstado = useId();
   const [avisoDoCep, setAvisoDoCep] = useState('');
   // A resposta do CEP chega depois: ela completa o endereço mais recente, não o da hora em que a busca saiu.
@@ -115,7 +115,7 @@ export function CamposDoEndereco(props: {
         </div>
       </div>
       <Campo
-        rotulo="Ponto de Referência"
+        rotulo="Ponto de referência"
         autoComplete="off"
         maxLength={MAXIMO_DO_PONTO_DE_REFERENCIA}
         value={valor.referencia ?? ''}

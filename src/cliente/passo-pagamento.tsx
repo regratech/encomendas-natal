@@ -3,7 +3,7 @@ import { Alerta } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { FORMAS_DE_PAGAMENTO } from '@/dominio/pagamentos';
 import { MENSAGEM_PIX_SEM_COMPROVANTE, type Comprovante } from '@/dominio/pedidos';
-import { emTitulo } from '@/lib/titulo';
+import { emFrase } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
 import { CampoDoComprovante } from './enviar-comprovante';
 import { BotaoDeContato, linkDeOutraForma } from './outra-forma';
@@ -38,8 +38,8 @@ export function PassoPagamento(props: {
   const pix = FORMAS_DE_PAGAMENTO.find((f) => f.id === 'pix' && f.ativa);
   const link = linkDeOutraForma(whatsapp, total);
   const opcoes = [
-    pix && { valor: 'pix' as const, nome: pix.nome, texto: 'Pague pela Chave PIX e Anexe o Comprovante.' },
-    link && { valor: 'outra' as const, nome: 'Outras Formas de Pagamento', texto: 'Combine com a Gente pelo WhatsApp.' },
+    pix && { valor: 'pix' as const, nome: pix.nome, texto: 'Pague pela chave PIX e anexe o comprovante.' },
+    link && { valor: 'outra' as const, nome: 'Outras formas de pagamento', texto: 'Combine com a gente pelo WhatsApp.' },
   ].filter((o): o is { valor: EscolhaDoPagamento; nome: string; texto: string } => !!o);
   // PIX só confirma com a chave configurada e o comprovante anexado.
   const faltaComprovante = escolha === 'pix' && (!chavePix.trim() || !comprovante);
@@ -50,7 +50,7 @@ export function PassoPagamento(props: {
         <p className="sobretitulo">Passo 3 de 3</p>
         <h2 className="mt-1 text-xl font-semibold">Pagamento</h2>
       </div>
-      <div role="radiogroup" aria-label="Forma de Pagamento" className="grid gap-2.5">
+      <div role="radiogroup" aria-label="Forma de pagamento" className="grid gap-2.5">
         {opcoes.map((o) => {
           const ligada = o.valor === escolha;
           return (
@@ -86,8 +86,8 @@ export function PassoPagamento(props: {
       {escolha === 'outra' && link && (
         <div className="grid gap-3 rounded-md border border-border bg-muted/50 p-4">
           <p className="text-sm">
-            Confirme a Encomenda e Fale com a Gente: O Pagamento É Combinado na Conversa. A Encomenda Fica como <strong>Aguardando Pagamento</strong> até
-            Combinarmos.
+            Confirme a encomenda e fale com a gente: o pagamento é combinado na conversa. A encomenda fica como <strong>Aguardando pagamento</strong> até
+            combinarmos.
           </p>
           <BotaoDeContato link={link} className="sm:justify-self-start" />
         </div>
@@ -108,13 +108,13 @@ export function PassoPagamento(props: {
       )}
 
       {erro && <Alerta className="mb-0">{erro}</Alerta>}
-      {faltaComprovante && chavePix.trim() && <p className="text-sm text-muted-foreground">{emTitulo(MENSAGEM_PIX_SEM_COMPROVANTE)}</p>}
+      {faltaComprovante && chavePix.trim() && <p className="text-sm text-muted-foreground">{emFrase(MENSAGEM_PIX_SEM_COMPROVANTE)}</p>}
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
         <Button variant="ghost" onClick={aoVoltar} disabled={enviando}>
           Voltar
         </Button>
         <Button size="lg" className="w-full sm:w-auto" disabled={enviando || faltaComprovante} onClick={aoConfirmar}>
-          {enviando ? 'Registrando…' : 'Confirmar Encomenda'}
+          {enviando ? 'Registrando…' : 'Confirmar encomenda'}
         </Button>
       </div>
     </div>

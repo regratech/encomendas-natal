@@ -52,7 +52,7 @@ async function preencherEndereco(u: Usuario) {
   await u.type(screen.getByLabelText('Bairro'), 'Centro');
   await u.type(screen.getByLabelText('Cidade'), 'São Paulo');
   await u.selectOptions(screen.getByLabelText('Estado'), 'SP');
-  await u.selectOptions(screen.getByLabelText('Horário para Receber o Pedido'), 'Manhã');
+  await u.selectOptions(screen.getByLabelText('Horário para receber o pedido'), 'Manhã');
 }
 
 beforeEach(() => {
@@ -66,8 +66,8 @@ describe('finalizar: passo Entrega (sem Agenda)', () => {
   it('a trilha é Seus dados · Entrega · Pagamento', async () => {
     const { repos } = await preparar();
     renderizarApp('/finalizar', { repositorios: repos });
-    const trilha = await screen.findByRole('navigation', { name: 'Passos da Encomenda' });
-    expect(within(trilha).getAllByRole('button').map((b) => b.textContent)).toEqual(['1. Seus Dados', '2. Entrega', '3. Pagamento']);
+    const trilha = await screen.findByRole('navigation', { name: 'Passos da encomenda' });
+    expect(within(trilha).getAllByRole('button').map((b) => b.textContent)).toEqual(['1. Seus dados', '2. Entrega', '3. Pagamento']);
   });
 
   it('sem endereço de retirada: não oferece retirada, não pede data nem horário e segue só com o endereço', async () => {
@@ -75,7 +75,7 @@ describe('finalizar: passo Entrega (sem Agenda)', () => {
     const { repos } = await preparar();
     renderizarApp('/finalizar', { repositorios: repos });
     await passarDosDados(u);
-    expect(screen.queryByRole('radio', { name: 'Retirar no Local' })).toBeNull();
+    expect(screen.queryByRole('radio', { name: 'Retirar no local' })).toBeNull();
     expect(screen.queryByRole('radiogroup', { name: 'Data' })).toBeNull();
     expect(screen.queryByText(/datas/i)).toBeNull();
     await u.click(screen.getByRole('button', { name: 'Continuar' }));
@@ -83,8 +83,8 @@ describe('finalizar: passo Entrega (sem Agenda)', () => {
     await preencherEndereco(u);
     await u.click(screen.getByRole('button', { name: 'Continuar' }));
     await anexarComprovanteNoFinalizar(u);
-    await u.click(await screen.findByRole('button', { name: 'Confirmar Encomenda' }));
-    await screen.findByRole('heading', { name: 'Encomenda Recebida!' });
+    await u.click(await screen.findByRole('button', { name: 'Confirmar encomenda' }));
+    await screen.findByRole('heading', { name: 'Encomenda recebida!' });
     const [pedido] = await repos.pedidos.listar();
     expect(pedido.entrega).toEqual({ tipo: 'entrega' });
     expect(pedido.endereco?.logradouro).toBe('Rua das Flores');
@@ -97,22 +97,22 @@ describe('finalizar: passo Entrega (sem Agenda)', () => {
     await repos.contas.salvar({ ...conta, endereco: pedidoDe(conta).endereco });
     renderizarApp('/finalizar', { repositorios: repos });
     await passarDosDados(u);
-    expect(screen.getByRole('radio', { name: 'Receber em Casa' })).toHaveAttribute('aria-checked', 'true');
-    await u.click(screen.getByRole('radio', { name: 'Retirar no Local' }));
+    expect(screen.getByRole('radio', { name: 'Receber em casa' })).toHaveAttribute('aria-checked', 'true');
+    await u.click(screen.getByRole('radio', { name: 'Retirar no local' }));
     expect(screen.queryByLabelText('CEP')).toBeNull();
     expect(screen.getByText(RETIRADA)).toBeInTheDocument();
     expect(screen.queryByRole('radiogroup', { name: 'Data' })).toBeNull();
     // na retirada não há preferência de horário para receber (16/10/2026)
-    expect(screen.queryByLabelText('Horário para Receber o Pedido')).toBeNull();
+    expect(screen.queryByLabelText('Horário para receber o pedido')).toBeNull();
     await u.click(screen.getByRole('button', { name: 'Continuar' }));
     await anexarComprovanteNoFinalizar(u);
-    await u.click(await screen.findByRole('button', { name: 'Confirmar Encomenda' }));
+    await u.click(await screen.findByRole('button', { name: 'Confirmar encomenda' }));
 
-    await screen.findByRole('heading', { name: 'Encomenda Recebida!' });
-    const resumo = screen.getByRole('region', { name: 'Sua Encomenda' });
+    await screen.findByRole('heading', { name: 'Encomenda recebida!' });
+    const resumo = screen.getByRole('region', { name: 'Sua encomenda' });
     expect(within(resumo).getByText('Retirada')).toBeInTheDocument();
     expect(within(resumo).getByText(RETIRADA)).toBeInTheDocument();
-    expect(within(resumo).queryByRole('heading', { name: 'Endereço de Entrega' })).toBeNull();
+    expect(within(resumo).queryByRole('heading', { name: 'Endereço de entrega' })).toBeNull();
     const [pedido] = await repos.pedidos.listar();
     expect(pedido.entrega).toEqual({ tipo: 'retirada', enderecoRetirada: RETIRADA });
     expect(pedido.endereco).toBeUndefined();
@@ -120,7 +120,7 @@ describe('finalizar: passo Entrega (sem Agenda)', () => {
     // quem retira é a própria cliente; sem horário configurado, a retirada é combinada
     expect(pedido.responsavelPelaRetirada).toEqual({ nome: 'Ana Souza', contato: '(11) 98765-4321' });
     expect(pedido.horarioDaRetirada).toBeUndefined();
-    expect(within(resumo).getByText('Combinar o Horário com o Buffet')).toBeInTheDocument();
+    expect(within(resumo).getByText('Combinar o horário com o buffet')).toBeInTheDocument();
     // o endereço guardado na conta continua o mesmo
     expect((await repos.contas.obter(conta.id))?.endereco?.logradouro).toBe('Rua A');
   });
@@ -129,7 +129,7 @@ describe('finalizar: passo Entrega (sem Agenda)', () => {
     const { repos, conta } = await preparar('Rua Nova, 9');
     const pedido = await repos.pedidos.criar(pedidoDe(conta, { endereco: undefined, entrega: { tipo: 'retirada', enderecoRetirada: 'Rua Antiga, 5' } }));
     renderizarApp(`/pedido/${pedido.id}/recebido`, { repositorios: repos });
-    const resumo = await screen.findByRole('region', { name: 'Sua Encomenda' });
+    const resumo = await screen.findByRole('region', { name: 'Sua encomenda' });
     expect(within(resumo).getByText('Rua Antiga, 5')).toBeInTheDocument();
     expect(within(resumo).queryByText('Rua Nova, 9')).toBeNull();
   });
@@ -139,13 +139,13 @@ describe('finalizar: passo Entrega (sem Agenda)', () => {
     const { repos } = await preparar(RETIRADA);
     renderizarApp('/finalizar', { repositorios: repos });
     await passarDosDados(u);
-    await u.click(screen.getByRole('radio', { name: 'Retirar no Local' }));
+    await u.click(screen.getByRole('radio', { name: 'Retirar no local' }));
     await u.click(screen.getByRole('button', { name: 'Continuar' }));
-    await screen.findByRole('button', { name: 'Confirmar Encomenda' });
+    await screen.findByRole('button', { name: 'Confirmar encomenda' });
     await repos.configuracao.salvar({ chavePix: 'pix@buffet.com', whatsapp: '11912345678', enderecoRetirada: '' });
     await anexarComprovanteNoFinalizar(u);
-    await u.click(screen.getByRole('button', { name: 'Confirmar Encomenda' }));
-    expect(await screen.findByText('A Retirada no Local Não Está Mais Disponível. Volte ao Passo Entrega.')).toBeInTheDocument();
+    await u.click(screen.getByRole('button', { name: 'Confirmar encomenda' }));
+    expect(await screen.findByText('A retirada no local não está mais disponível. Volte ao passo Entrega.')).toBeInTheDocument();
     expect(await repos.pedidos.listar()).toHaveLength(0);
   });
 
@@ -154,21 +154,21 @@ describe('finalizar: passo Entrega (sem Agenda)', () => {
     const { repos } = await preparar(RETIRADA);
     renderizarApp('/finalizar', { repositorios: repos });
     await passarDosDados(u);
-    await u.click(screen.getByRole('radio', { name: 'Retirar no Local' }));
+    await u.click(screen.getByRole('radio', { name: 'Retirar no local' }));
     await u.click(screen.getByRole('button', { name: 'Continuar' }));
-    await screen.findByRole('button', { name: 'Confirmar Encomenda' });
+    await screen.findByRole('button', { name: 'Confirmar encomenda' });
     await repos.configuracao.salvar({ chavePix: 'pix@buffet.com', whatsapp: '11912345678', enderecoRetirada: '' });
     await anexarComprovanteNoFinalizar(u);
-    await u.click(screen.getByRole('button', { name: 'Confirmar Encomenda' }));
-    expect(await screen.findByText('A Retirada no Local Não Está Mais Disponível. Volte ao Passo Entrega.')).toBeInTheDocument();
+    await u.click(screen.getByRole('button', { name: 'Confirmar encomenda' }));
+    expect(await screen.findByText('A retirada no local não está mais disponível. Volte ao passo Entrega.')).toBeInTheDocument();
     expect(await repos.pedidos.listar()).toHaveLength(0);
 
     await u.click(screen.getByRole('button', { name: '2. Entrega' }));
     expect(await screen.findByLabelText('CEP')).toBeInTheDocument(); // a escolha voltou para "Receber Em Casa"
-    expect(screen.queryByRole('radio', { name: 'Retirar no Local' })).toBeNull();
+    expect(screen.queryByRole('radio', { name: 'Retirar no local' })).toBeNull();
     await preencherEndereco(u);
     await u.click(screen.getByRole('button', { name: 'Continuar' }));
-    await u.click(await screen.findByRole('button', { name: 'Confirmar Encomenda' }));
+    await u.click(await screen.findByRole('button', { name: 'Confirmar encomenda' }));
     await waitFor(async () => expect(await repos.pedidos.listar()).toHaveLength(1));
     const [pedido] = await repos.pedidos.listar();
     expect(pedido.entrega).toEqual({ tipo: 'entrega' });
@@ -180,8 +180,8 @@ describe('finalizar: passo Entrega (sem Agenda)', () => {
     const { repos } = await preparar();
     localStorage.setItem('encomendas:agenda', JSON.stringify({ prazoFinal: '2026-12-20T09:00', enderecoRetirada: '', datas: [] }));
     renderizarApp('/', { repositorios: repos });
-    await u.click(await screen.findByRole('button', { name: 'Ver Sacola' }));
-    expect(screen.getByRole('button', { name: 'Finalizar Encomenda' })).toBeEnabled();
+    await u.click(await screen.findByRole('button', { name: 'Ver sacola' }));
+    expect(screen.getByRole('button', { name: 'Finalizar encomenda' })).toBeEnabled();
     expect(screen.queryByText('Encomendas encerradas.')).toBeNull();
   });
 });
@@ -209,10 +209,10 @@ describe('CEP', () => {
     renderizarApp('/finalizar', { repositorios: repos });
     await passarDosDados(u);
     await preencherEndereco(u);
-    expect(await screen.findByText('CEP Não Encontrado.')).toBeInTheDocument();
+    expect(await screen.findByText('CEP não encontrado.')).toBeInTheDocument();
     expect(screen.getByLabelText('Endereço')).toHaveValue('Rua das Flores');
     await u.click(screen.getByRole('button', { name: 'Continuar' }));
-    expect(await screen.findByRole('button', { name: 'Confirmar Encomenda' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Confirmar encomenda' })).toBeInTheDocument();
   });
 });
 
@@ -226,8 +226,8 @@ describe('pedidos antigos com data e horário (da época da Agenda)', () => {
     await comPedido(repos, conta);
     renderizarApp('/meus-pedidos', { repositorios: repos });
     const link = await screen.findByRole('link', { name: /#5400/ });
-    expect(within(link).getByText('Entrega · Qui, 24/12 · 10:00–12:00')).toBeInTheDocument();
+    expect(within(link).getByText('Entrega · qui, 24/12 · 10:00–12:00')).toBeInTheDocument();
     await u.click(link);
-    expect(await screen.findByText('Entrega · Qui, 24/12 · 10:00–12:00')).toBeInTheDocument();
+    expect(await screen.findByText('Entrega · qui, 24/12 · 10:00–12:00')).toBeInTheDocument();
   });
 });

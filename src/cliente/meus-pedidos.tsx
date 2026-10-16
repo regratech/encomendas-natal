@@ -9,7 +9,7 @@ import { useRepositorios } from '@/dados/contexto';
 import { rotuloDaEntrega } from '@/dominio/agenda';
 import { formatarReais } from '@/dominio/dinheiro';
 import { numeroDoPedido, rotuloDoPagamentoAoCliente, type Pedido } from '@/dominio/pedidos';
-import { emTitulo } from '@/lib/titulo';
+import { emFrase } from '@/lib/titulo';
 import { RepetirEncomenda } from './repetir-encomenda';
 import { BotaoAcompanhar, StatusDoPedido } from './status-do-pedido';
 
@@ -22,7 +22,7 @@ export function dataCurta(iso: string): string {
 export function resumoDosItens(itens: Pedido['itens']): string {
   if (itens.length === 0) return '';
   const resto = itens.length - 1;
-  return resto === 0 ? itens[0].nome : `${itens[0].nome} e Mais ${resto === 1 ? '1 Item' : `${resto} Itens`}`;
+  return resto === 0 ? itens[0].nome : `${itens[0].nome} e mais ${resto === 1 ? '1 item' : `${resto} itens`}`;
 }
 
 /** `/meus-pedidos`: as encomendas da conta, da mais nova para a mais antiga, numa lista só. */
@@ -34,17 +34,17 @@ export function MeusPedidos() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <Cabecalho titulo="Meus Pedidos" />
+      <Cabecalho titulo="Meus pedidos" />
       {lista.isLoading ? (
         <Carregando />
       ) : lista.isError ? (
-        <Alerta>Não Foi Possível Carregar Seus Pedidos. Atualize a Página para Tentar de Novo.</Alerta>
+        <Alerta>Não foi possível carregar seus pedidos. Atualize a página para tentar de novo.</Alerta>
       ) : !lista.data?.length ? (
         <div className="rounded-lg border border-dashed border-input px-6 py-14 text-center">
           <ShoppingBag className="mx-auto h-8 w-8 text-fraca" aria-hidden />
-          <p className="mt-3 font-titulo text-lg font-semibold">Você Ainda Não Fez Encomendas.</p>
+          <p className="mt-3 font-titulo text-lg font-semibold">Você ainda não fez encomendas.</p>
           <Button asChild className="mt-5">
-            <Link to="/">Ver Produtos</Link>
+            <Link to="/">Ver produtos</Link>
           </Button>
         </div>
       ) : (
@@ -62,7 +62,7 @@ export function MeusPedidos() {
                       <span className="numeros text-[13px] text-muted-foreground">{dataCurta(p.criadoEm)}</span>
                     </p>
                     <p className="mt-0.5 line-clamp-1 text-[13px] text-muted-foreground">{resumoDosItens(p.itens)}</p>
-                    {p.entrega && <p className="numeros text-[13px] text-muted-foreground">{emTitulo(rotuloDaEntrega(p.entrega))}</p>}
+                    {p.entrega && <p className="numeros text-[13px] text-muted-foreground">{emFrase(rotuloDaEntrega(p.entrega))}</p>}
                   </div>
                   <p className="flex shrink-0 items-center gap-1">
                     <span className="numeros font-semibold">{formatarReais(p.total)}</span>

@@ -40,8 +40,8 @@ export function CompletarCadastro() {
   async function enviar(e: FormEvent) {
     e.preventDefault();
     const novos: Erros = {};
-    if (!nome.trim()) novos.nome = 'Informe o Nome.';
-    if (!sobrenome.trim()) novos.sobrenome = 'Informe o Sobrenome.';
+    if (!nome.trim()) novos.nome = 'Informe o nome.';
+    if (!sobrenome.trim()) novos.sobrenome = 'Informe o sobrenome.';
     const digitos = whatsapp.replace(/\D/g, '').length;
     if (digitos !== 10 && digitos !== 11) novos.whatsapp = 'WhatsApp com DDD.';
     setErros(novos);
@@ -52,7 +52,7 @@ export function CompletarCadastro() {
       const { destino } = await concluirGoogle({ nome: nome.trim(), sobrenome: sobrenome.trim(), whatsapp });
       navegar(destino, { replace: true });
     } catch (falha) {
-      setErroGeral(falha instanceof ErroDeAcesso ? falha.message : 'Não Foi Possível Criar a Conta Agora. Tente de Novo.');
+      setErroGeral(falha instanceof ErroDeAcesso ? falha.message : 'Não foi possível criar a conta agora. Tente de novo.');
       setEnviando(false);
     }
   }
@@ -65,20 +65,20 @@ export function CompletarCadastro() {
   if (pendente.isLoading) return <Carregando />;
   if (!pendente.data)
     return (
-      <CartaoDeAcesso titulo="Criar Conta">
+      <CartaoDeAcesso titulo="Criar conta">
         <div className="space-y-4">
-          <Alerta>O Tempo para Concluir Acabou. Entre pelo Google de Novo.</Alerta>
+          <Alerta>O tempo para concluir acabou. Entre pelo Google de novo.</Alerta>
           <Button asChild size="lg" className="w-full">
-            <Link to="/entrar">Voltar para Entrar</Link>
+            <Link to="/entrar">Voltar para entrar</Link>
           </Button>
         </div>
       </CartaoDeAcesso>
     );
 
   return (
-    <CartaoDeAcesso titulo="Criar Conta">
+    <CartaoDeAcesso titulo="Criar conta">
       <form onSubmit={(e) => void enviar(e)} noValidate className="space-y-4">
-        <p className="text-sm text-muted-foreground">Confirme Seus Dados para Criar a Conta com o Google.</p>
+        <p className="text-sm text-muted-foreground">Confirme seus dados para criar a conta com o Google.</p>
         {erroGeral && <Alerta>{erroGeral}</Alerta>}
         <Campo rotulo="E-mail" type="email" value={pendente.data.email} readOnly disabled />
         <div className="grid gap-4 sm:grid-cols-2">
@@ -97,7 +97,7 @@ export function CompletarCadastro() {
           erro={erros.whatsapp}
         />
         <Button type="submit" size="lg" className="w-full" disabled={enviando}>
-          Criar Minha Conta
+          Criar minha conta
         </Button>
         <Button type="button" variant="ghost" className="w-full" disabled={enviando} onClick={() => void cancelar()}>
           Cancelar

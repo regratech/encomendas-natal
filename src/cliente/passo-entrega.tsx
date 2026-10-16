@@ -17,7 +17,7 @@ import {
   type FormularioDaRetirada,
   type HorarioDeFuncionamento,
 } from '@/dominio/retirada';
-import { emTitulo } from '@/lib/titulo';
+import { emFrase } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
 import { CamposDoEndereco } from './campos-do-endereco';
 
@@ -71,7 +71,7 @@ export function PassoEntrega(props: {
   // Na retirada, o endereço (e o ponto de referência) não entram na conta.
   const errosDoEnderecoAgora = () => (emCasa ? errosDoEndereco(endereco) : {});
   const errosDoRecebimentoAgora = () => (emCasa ? errosDoRecebimento(recebimento) : errosDoFormularioDaRetirada(retirada, horarioDeRetirada, agora()));
-  const errosDoLugar = Object.fromEntries(Object.entries(tentou ? errosDoEnderecoAgora() : {}).map(([campo, texto]) => [campo, emTitulo(texto)])) as ReturnType<typeof errosDoEndereco>;
+  const errosDoLugar = Object.fromEntries(Object.entries(tentou ? errosDoEnderecoAgora() : {}).map(([campo, texto]) => [campo, emFrase(texto)])) as ReturnType<typeof errosDoEndereco>;
   const erros = tentou && emCasa ? errosDoRecebimento(recebimento) : {};
   const errosDaRetirada = tentou && !emCasa ? errosDoFormularioDaRetirada(retirada, horarioDeRetirada, agora()) : {};
   const mudar = (parte: Partial<FormularioDoRecebimento>) => aoMudarRecebimento({ ...recebimento, ...parte });
@@ -95,10 +95,10 @@ export function PassoEntrega(props: {
 
       {retiradaLigada && (
         <Escolha
-          rotulo="Como Receber"
+          rotulo="Como receber"
           opcoes={[
-            { valor: 'entrega', nome: 'Receber em Casa' },
-            { valor: 'retirada', nome: 'Retirar no Local' },
+            { valor: 'entrega', nome: 'Receber em casa' },
+            { valor: 'retirada', nome: 'Retirar no local' },
           ]}
           escolhido={escolha.tipo}
           aoEscolher={(tipo) => tipo !== escolha.tipo && aoMudarEscolha({ tipo: tipo as TipoDeEntrega })}
@@ -109,7 +109,7 @@ export function PassoEntrega(props: {
         <div className="flex items-start gap-2.5 rounded-md border border-border/80 bg-muted/50 px-4 py-3 text-sm">
           <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary-forte" aria-hidden />
           <div className="min-w-0">
-            <p className="sobretitulo">Local de Retirada</p>
+            <p className="sobretitulo">Local de retirada</p>
             <p className="mt-0.5 whitespace-pre-line">{enderecoRetirada.trim()}</p>
           </div>
         </div>
@@ -117,7 +117,7 @@ export function PassoEntrega(props: {
 
       {emCasa && (
         <div className={cn('grid gap-4', retiradaLigada && 'border-t border-border/80 pt-5')}>
-          <h3 className="sobretitulo">Endereço de Entrega</h3>
+          <h3 className="sobretitulo">Endereço de entrega</h3>
           <CamposDoEndereco valor={endereco} aoMudar={aoMudarEndereco} erros={errosDoLugar} digitados={props.digitados} />
           {props.avisoDoFrete}
         </div>
@@ -125,7 +125,7 @@ export function PassoEntrega(props: {
 
       {!emCasa && (
         <div className="grid gap-4 border-t border-border/80 pt-5">
-          <h3 className="sobretitulo">Responsável pela Retirada</h3>
+          <h3 className="sobretitulo">Responsável pela retirada</h3>
           {!retirada.outraPessoa && (
             <p className="text-sm">
               <span className="font-semibold">{comprador.nomeCompleto.trim() || 'Você'}</span>
@@ -134,16 +134,16 @@ export function PassoEntrega(props: {
           )}
           <CaixaDeSelecao
             id={idOutraPessoa}
-            rotulo="Outra Pessoa Vai Retirar"
+            rotulo="Outra pessoa vai retirar"
             classeDoContorno="w-fit items-center gap-3 font-medium"
             checked={retirada.outraPessoa}
             onChange={(e) => mudarRetirada({ outraPessoa: e.target.checked })}
           />
           {retirada.outraPessoa && (
             <>
-              <Campo rotulo="Nome de Quem Vai Retirar" autoComplete="off" value={retirada.nome} onChange={(e) => mudarRetirada({ nome: e.target.value })} erro={errosDaRetirada.nome} />
+              <Campo rotulo="Nome de quem vai retirar" autoComplete="off" value={retirada.nome} onChange={(e) => mudarRetirada({ nome: e.target.value })} erro={errosDaRetirada.nome} />
               <Campo
-                rotulo="Contato de Quem Vai Retirar"
+                rotulo="Contato de quem vai retirar"
                 type="tel"
                 inputMode="tel"
                 autoComplete="off"
@@ -159,15 +159,15 @@ export function PassoEntrega(props: {
 
       {!emCasa && (
         <div className="grid gap-4 border-t border-border/80 pt-5">
-          <h3 className="sobretitulo">Horário da Retirada</h3>
+          <h3 className="sobretitulo">Horário da retirada</h3>
           {!configurado ? (
             <p className="text-sm font-semibold">{TEXTO_COMBINAR_O_HORARIO}</p>
           ) : (
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label htmlFor={idDia}>Dia da Retirada</Label>
+                <Label htmlFor={idDia}>Dia da retirada</Label>
                 <Seletor id={idDia} value={retirada.data} onChange={(e) => mudarRetirada({ data: e.target.value, hora: '' })} aria-invalid={errosDaRetirada.data ? true : undefined}>
-                  <option value="">Escolha o Dia</option>
+                  <option value="">Escolha o dia</option>
                   {dias.map((d) => (
                     <option key={d.data} value={d.data}>
                       {rotuloDoDia(d.data)}
@@ -177,7 +177,7 @@ export function PassoEntrega(props: {
                 {errosDaRetirada.data && <p className="text-[13px] text-destructive">{errosDaRetirada.data}</p>}
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor={idHora}>Horário da Retirada</Label>
+                <Label htmlFor={idHora}>Horário da retirada</Label>
                 <Seletor
                   id={idHora}
                   value={retirada.hora}
@@ -185,7 +185,7 @@ export function PassoEntrega(props: {
                   onChange={(e) => mudarRetirada({ hora: e.target.value })}
                   aria-invalid={errosDaRetirada.hora ? true : undefined}
                 >
-                  <option value="">Escolha o Horário</option>
+                  <option value="">Escolha o horário</option>
                   {horariosDoDia.map((h) => (
                     <option key={h} value={h}>
                       {h}
@@ -202,7 +202,7 @@ export function PassoEntrega(props: {
       {emCasa && (
         <div className="grid gap-4 border-t border-border/80 pt-5">
           <div className="space-y-1.5">
-            <Label htmlFor={idHorario}>Horário para Receber o Pedido</Label>
+            <Label htmlFor={idHorario}>Horário para receber o pedido</Label>
             <Seletor
               id={idHorario}
               value={recebimento.periodo}
@@ -210,7 +210,7 @@ export function PassoEntrega(props: {
               aria-invalid={erros.periodo ? true : undefined}
               aria-describedby={`${idHorario}-ajuda${erros.periodo ? ` ${idHorario}-erro` : ''}`}
             >
-              <option value="">Escolha uma Opção</option>
+              <option value="">Escolha uma opção</option>
               {PERIODOS_DO_HORARIO.map((p) => (
                 <option key={p} value={p}>
                   {NOME_DO_PERIODO[p]}
@@ -223,13 +223,13 @@ export function PassoEntrega(props: {
               </p>
             )}
             <p id={`${idHorario}-ajuda`} className="text-[13px] text-muted-foreground">
-              É uma Preferência de Horário, Não uma Garantia.
+              É uma preferência de horário, não uma garantia.
             </p>
           </div>
           {recebimento.periodo === 'personalizado' && (
             <div className="grid grid-cols-2 gap-3 sm:max-w-sm">
-              <Campo rotulo="Horário Inicial" inputMode="numeric" placeholder="13:00" value={recebimento.de} onChange={(e) => mudar({ de: mascararHora(e.target.value) })} erro={erros.de} />
-              <Campo rotulo="Horário Final" inputMode="numeric" placeholder="15:00" value={recebimento.ate} onChange={(e) => mudar({ ate: mascararHora(e.target.value) })} erro={erros.ate} />
+              <Campo rotulo="Horário inicial" inputMode="numeric" placeholder="13:00" value={recebimento.de} onChange={(e) => mudar({ de: mascararHora(e.target.value) })} erro={erros.de} />
+              <Campo rotulo="Horário final" inputMode="numeric" placeholder="15:00" value={recebimento.ate} onChange={(e) => mudar({ ate: mascararHora(e.target.value) })} erro={erros.ate} />
             </div>
           )}
         </div>
@@ -237,19 +237,19 @@ export function PassoEntrega(props: {
 
       {emCasa && (
         <div className="grid gap-4 border-t border-border/80 pt-5">
-          <h3 className="sobretitulo">Responsável pelo Recebimento</h3>
+          <h3 className="sobretitulo">Responsável pelo recebimento</h3>
           <CaixaDeSelecao
             id={idOutraPessoa}
-            rotulo="Outra Pessoa Vai Receber"
+            rotulo="Outra pessoa vai receber"
             classeDoContorno="w-fit items-center gap-3 font-medium"
             checked={recebimento.outraPessoa}
             onChange={(e) => mudar({ outraPessoa: e.target.checked })}
           />
           {recebimento.outraPessoa && (
             <>
-              <Campo rotulo="Nome de Quem Vai Receber" autoComplete="off" value={recebimento.nome} onChange={(e) => mudar({ nome: e.target.value })} erro={erros.nome} />
+              <Campo rotulo="Nome de quem vai receber" autoComplete="off" value={recebimento.nome} onChange={(e) => mudar({ nome: e.target.value })} erro={erros.nome} />
               <Campo
-                rotulo="Contato de Quem Vai Receber"
+                rotulo="Contato de quem vai receber"
                 type="tel"
                 inputMode="tel"
                 autoComplete="off"
