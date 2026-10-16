@@ -12,7 +12,7 @@ import { Hono, type Context } from 'hono';
 import { importarSemSobrescrever } from '@/dados/migracao';
 import { CHAVE_DO_LOGO_DO_BUFFET, criarRepositoriosLocais, ErroDeAcesso, ErroForaDeVenda } from '@/dados/repositorios';
 import { PREFIXO_DAS_MIDIAS } from '@/dominio/produtos';
-import { destinoDepoisDeEntrar } from '@/dominio/destinos';
+import { CABECALHO_DA_AREA, destinoDepoisDeEntrar } from '@/dominio/destinos';
 import { MENSAGEM_CONTA_DESATIVADA, MENSAGEM_LOGIN_OU_SENHA, MINIMO_DA_SENHA, type ContaDaEquipe } from '@/dominio/usuarios';
 import type { ArmazenamentoDoServidor } from './armazenamento';
 import { autenticacaoIndisponivel, ehPapel, ErroDeAutenticacao, normalizarEmail, pareceEmail, type ServicoDeAutenticacao, type SessaoDoSupabase } from './autenticacao';
@@ -23,6 +23,8 @@ import type { MedidorDeDistancia } from '@/dominio/frete';
 import { contaSemSenha, regraPara, type QuemPede } from './politica';
 import { comResponsavelDaSessao, nomeDasDeclaracoes } from './responsavel-da-sessao';
 import { criarSessoes, tipoDoPapel, TIPOS_DE_SESSAO, type SessaoConferida, type TipoDeSessao } from './sessoes';
+
+const ehTipoDeSessao = (v: unknown): v is TipoDeSessao => (TIPOS_DE_SESSAO as readonly unknown[]).includes(v);
 
 /** O cadastro de quem entrou não existe mais (ou o acesso não tem cadastro): a pessoa não entra. */
 class ErroSemCadastro extends ErroDeAcesso {}
@@ -77,6 +79,11 @@ export function criarApp(armazenamento: ArmazenamentoDoServidor, opcoes: OpcoesD
   /**
    * Quem pede, pelas sessões válidas. A conta da equipe precisa continuar ativa e com o mesmo perfil; a do cliente,
    * existir. Um cookie que não vale mais (vencido, encerrado, conta desativada) é apagado e marca `perdida`.
+   *
+   * As sessões de cada área convivem no mesmo navegador (16/10/2026): as telas dizem de que área é o pedido
+   * (`X-Area-Da-Tela`, ver `areaDoCaminho` em `dominio/destinos.ts`) e só a sessão daquela área vale: na tela da
+   * cozinha, a sessão do administrador do mesmo navegador não conta (nem a da cliente na loja). No ADM valem a do
+   * administrador e a da equipe (a equipe também abre as partes do ADM do perfil dela). Sem o cabeçalho, valem todas.
    */
   async function quemPede(
     c: Context,
@@ -89,7 +96,11 @@ export function criarApp(armazenamento: ArmazenamentoDoServidor, opcoes: OpcoesD
       if (s && s !== 'perdida') lidas[tipo] = s;
       return s === 'perdida' ? undefined : s;
     };
-    const [doAdm, daEquipe, doCliente] = [await ler('adm'), await ler('equipe'), await ler('cliente')];
+    const area = c.req.header(CABECALHO_DA_AREA);
+    const daArea = (tipo: TipoDeSessao) => !ehTipoDeSessao(area) || area === tipo || (area === 'adm' && tipo === 'equipe');
+    const doAdm = daArea('adm') ? await ler('adm') : undefined;
+    const daEquipe = daArea('equipe') ? await ler('equipe') : undefined;
+    const doCliente = daArea('cliente') ? await ler('cliente') : undefined;
     const membro = daEquipe?.contaId ? await repos.usuarios.obter(daEquipe.contaId) : undefined;
     const membroValido = membro?.ativo && membro.perfil === daEquipe?.papel ? membro : undefined;
     if (daEquipe && !membroValido) {
@@ -175,8 +186,10 @@ export function criarApp(armazenamento: ArmazenamentoDoServidor, opcoes: OpcoesD
 
   /**
    * A página única de entrar (rodada 5) e o Google: o papel e a conta vêm SÓ de `app_metadata` do usuário que entrou (o
-   * servidor grava); o cadastro precisa existir e, na equipe, estar ativo e com o mesmo perfil. Abre a sessão do tipo
-   * do papel e fecha as outras deste navegador: uma pessoa por vez, sem somar acessos. Sem papel: `ErroSemCadastro`.
+   * servidor grava); o cadastro precisa existir e, na equipe, estar ativo e com o mesmo perfil. Abre SÓ a sessão do tipo
+   * do papel (a anterior do mesmo tipo acaba); as sessões das outras áreas continuam (16/10/2026: a cozinha entrar no
+   * navegador da dona não tira o administrador). Um usuário do Supabase continua tendo um papel só. Sem papel:
+   * `ErroSemCadastro`.
    */
   async function abrirPeloPapel(c: Context, sessao: SessaoDoSupabase): Promise<SessaoConferida> {
     const d = await autenticacao.verificar(sessao.tokenDeAcesso);
@@ -185,10 +198,7 @@ export function criarApp(armazenamento: ArmazenamentoDoServidor, opcoes: OpcoesD
       await sessoes.descartar(sessao);
       throw new ErroSemCadastro(MENSAGEM_SEM_CONTA);
     }
-    const tipo = tipoDoPapel(papel);
-    const aberta = await abrirConferindo(c, tipo, sessao, MENSAGEM_ENTRAR_INCORRETO);
-    for (const outro of TIPOS_DE_SESSAO) if (outro !== tipo) await sessoes.fechar(c, outro);
-    return aberta;
+    return abrirConferindo(c, tipoDoPapel(papel), sessao, MENSAGEM_ENTRAR_INCORRETO);
   }
 
   /** O que a tela recebe depois de entrar: o papel, para onde ir e a conta (sem o resumo da senha). */
@@ -354,7 +364,7 @@ export function criarApp(armazenamento: ArmazenamentoDoServidor, opcoes: OpcoesD
     }
   });
 
-  /** Sair: a sessão deixa de valer no Supabase e aqui. Sem `tipo`, sai de todas as sessões deste navegador. */
+  /** Sair: a sessão deixa de valer no Supabase e aqui. As telas mandam o `tipo` (só a área delas); sem ele, sai de todas. */
   app.post('/api/sessao/sair', async (c) => {
     const corpo = await lerCorpo(c);
     const tipos = TIPOS_DE_SESSAO.filter((t) => corpo.tipo === undefined || corpo.tipo === t);

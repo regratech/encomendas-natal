@@ -47,18 +47,18 @@ export function Separador() {
 }
 
 /**
- * Quem pode abrir esta parte do app (rodada 5, as guardas das telas, iguais à regra do servidor): sem ninguém dentro,
- * vai para a página única de entrar com `?voltar=` (volta para cá depois); com a conta de outro papel, vai para o
- * início da tela dele. Enquanto pergunta quem entrou, espera.
+ * Quem pode abrir esta parte do app (as guardas das telas, iguais à regra do servidor): sem a sessão DESTA área, vai
+ * para a página única de entrar com `?voltar=` (volta para cá depois), mesmo que outra área esteja aberta no mesmo
+ * navegador (16/10/2026: as sessões de cada área convivem; a cozinha entra no computador da dona sem tirar o
+ * administrador). Enquanto pergunta quem entrou, espera.
  */
 export function useGuardaDoPapel(permitido: boolean): ReactNode | null {
-  const { papel, inicio, carregando } = useSessao();
+  const { carregando } = useSessao();
   const local = useLocation();
   if (permitido) return null;
   if (carregando) return <Carregando />;
   const estado = semAnterior(local) ? { semAnterior: true } : undefined;
-  if (!papel) return <Navigate to={paginaDeEntrar(local.pathname + local.search)} state={estado} replace />;
-  return <Navigate to={inicio} state={estado} replace />;
+  return <Navigate to={paginaDeEntrar(local.pathname + local.search)} state={estado} replace />;
 }
 
 /** A página foi a primeira aberta no app (nada do app antes dela no histórico)? */

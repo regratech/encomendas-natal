@@ -98,17 +98,32 @@ describe('a página única de entrar', () => {
     expect((await entrar(navegador(app), ACESSO_ADM.email, 'segredo1')).status).toBe(400);
   });
 
-  it('uma pessoa por vez no navegador: entrar como outra fecha a sessão anterior (nunca soma acessos)', async () => {
+  it('as sessões de cada área convivem no mesmo navegador: a cozinha entra com outro e-mail e o administrador continua dentro', async () => {
     const { app } = await montar();
     const n = navegador(app);
+    // da tela de cada área (o cabeçalho que as telas mandam): só a sessão daquela área vale
+    const daArea = (area: string, grupo: string, metodo: string, ...args: unknown[]) =>
+      n.buscar('/api/repositorio', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Area-Da-Tela': area }, body: JSON.stringify({ grupo, metodo, args }) });
+    expect((await entrar(n, ACESSO_ADM.email, ACESSO_ADM.senha)).corpo.papel).toBe('adm');
+    expect((await entrar(n, 'rita@equipe.com', 'cozinha1')).corpo.papel).toBe('cozinha');
+    expect(await sessao(n)).toMatchObject({ adm: true, cliente: null, equipe: { perfil: 'cozinha', nome: 'Rita' } });
+    expect((await daArea('adm', 'pedidos', 'listar')).status).toBe(200);
+    expect((await daArea('equipe', 'tarefas', 'comandas')).status).toBe(200);
+    // na tela da cozinha, a sessão do administrador não vale (a cozinha não vê o que é só do ADM)
+    expect((await daArea('equipe', 'pedidos', 'listar')).status).toBe(403);
+    // a cliente entra também; cada uma no seu lugar
     await entrar(n, 'ana@ex.com', 'segredo1');
-    expect((await sessao(n)).cliente?.email).toBe('ana@ex.com');
-    await entrar(n, 'rita@equipe.com', 'cozinha1');
-    const agora = await sessao(n);
-    expect(agora).toMatchObject({ adm: false, cliente: null, equipe: { perfil: 'cozinha' } });
-    expect((await n.chamar('pedidos', 'daConta', 'x')).status).toBe(403);
-    await entrar(n, ACESSO_ADM.email, ACESSO_ADM.senha);
-    expect(await sessao(n)).toMatchObject({ adm: true, equipe: null, cliente: null });
+    expect(await sessao(n)).toMatchObject({ adm: true, equipe: { perfil: 'cozinha' }, cliente: { email: 'ana@ex.com' } });
+    expect((await daArea('cliente', 'pedidos', 'daConta', 'x')).status).toBe(200);
+    expect((await daArea('cliente', 'pedidos', 'listar')).status).toBe(403);
+    // sair de uma área não tira as outras
+    await n.sair('equipe');
+    expect(await sessao(n)).toMatchObject({ adm: true, equipe: null, cliente: { email: 'ana@ex.com' } });
+    expect((await daArea('equipe', 'tarefas', 'comandas')).status).toBe(401);
+    expect((await daArea('adm', 'pedidos', 'listar')).status).toBe(200);
+    // entrar de novo na mesma área troca só a sessão dela
+    await entrar(n, 'ze@equipe.com', 'entrega1');
+    expect(await sessao(n)).toMatchObject({ adm: true, equipe: { perfil: 'entregador' }, cliente: { email: 'ana@ex.com' } });
   });
 });
 

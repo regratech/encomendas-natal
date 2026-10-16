@@ -1,4 +1,5 @@
 import type { Acesso, CadastroPendenteDoGoogle, EstadoDaSessao, PapelDaConta, ResultadoDeEntrar } from '@/autenticacao/acesso';
+import { areaDoCaminho, CABECALHO_DA_AREA } from '@/dominio/destinos';
 import { ErroSemConta } from '@/dominio/erros';
 import type { ContaDaEquipe } from '@/dominio/usuarios';
 import { ErroDeAcesso, ErroForaDeVenda, type Conta, type Repositorios } from './repositorios';
@@ -39,12 +40,12 @@ async function lerResposta(resposta: Response): Promise<Record<string, unknown>>
   throw corpo.acesso ? new ErroDeAcesso(mensagem) : new Error(mensagem);
 }
 
-async function pedir(buscar: Buscar, endereco: string, corpo?: unknown) {
+async function pedir(buscar: Buscar, endereco: string, corpo?: unknown, cabecalhos: Record<string, string> = {}) {
   let resposta: Response;
   try {
     resposta = await buscar(
       endereco,
-      corpo === undefined ? undefined : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) },
+      corpo === undefined ? undefined : { method: 'POST', headers: { 'Content-Type': 'application/json', ...cabecalhos }, body: JSON.stringify(corpo) },
     );
   } catch {
     throw new Error(SEM_CONEXAO);
@@ -62,7 +63,9 @@ export function criarRepositoriosRemotos(base = '/api', buscar: Buscar = buscarP
     // JSON troca `undefined` por `null` dentro de listas: argumentos opcionais vazios do fim não vão
     const enviados = [...args];
     while (enviados.length && enviados[enviados.length - 1] === undefined) enviados.pop();
-    const corpo = await pedir(buscar, `${base}/repositorio`, { grupo, metodo, args: enviados });
+    // a área da tela que pede (ADM, equipe ou cliente): o servidor usa só a sessão dela
+    const caminho = globalThis.location?.pathname;
+    const corpo = await pedir(buscar, `${base}/repositorio`, { grupo, metodo, args: enviados }, caminho ? { [CABECALHO_DA_AREA]: areaDoCaminho(caminho) } : {});
     return corpo.vazio ? undefined : corpo.resultado;
   };
   const grupos = new Map<string, Record<string, (...args: unknown[]) => Promise<unknown>>>();

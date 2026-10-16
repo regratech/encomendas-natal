@@ -48,12 +48,10 @@ export function criarAcessoLocal({ contas, usuarios }: Repositorios): Acesso {
       if (idDaEquipe && !membro?.ativo) localStorage.removeItem(CHAVE_EQUIPE);
       return { adm: lerChave(CHAVE_ADM) === '1', equipe: membro?.ativo ? membro : null, cliente: conta ?? null };
     },
-    // a página única de entrar: o administrador, depois a equipe, depois o cliente; uma sessão só por vez
+    // a página única de entrar: o administrador, depois a equipe, depois o cliente; só a sessão da área de quem entrou
+    // muda (as das outras áreas continuam, como no servidor)
     entrar: async (email, senha, voltar) => {
-      const so = (chave: string, valor: string) => {
-        for (const k of [CHAVE_ADM, CHAVE_EQUIPE, CHAVE_CLIENTE]) localStorage.removeItem(k);
-        localStorage.setItem(chave, valor);
-      };
+      const so = (chave: string, valor: string) => localStorage.setItem(chave, valor);
       if (email.trim().toLowerCase() === ACESSO_ADM.email.toLowerCase() && senha === ACESSO_ADM.senha) {
         so(CHAVE_ADM, '1');
         return { papel: 'adm', destino: destinoDepoisDeEntrar('adm', voltar) };

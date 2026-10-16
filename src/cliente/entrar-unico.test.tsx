@@ -95,28 +95,54 @@ describe('a página única de entrar', () => {
 });
 
 describe('cada pessoa só abre as telas do papel dela', () => {
-  it('a cozinha em /entregador, /adm ou /finalizar vai para /cozinha; o entregador em /cozinha vai para /entregador', async () => {
-    const { repos, rita, ze } = await preparar();
+  it('a cozinha no ADM vai para a tela dela; em /entregador ou /finalizar (outra área), para a página de entrar daquela área', async () => {
+    const { repos, rita } = await preparar();
     localStorage.setItem('encomendas:sessao-equipe', rita.id);
-    for (const rota of ['/entregador', '/adm/configuracoes', '/finalizar']) {
-      const tela = renderizarApp(rota, { repositorios: repos });
-      expect(await screen.findByRole('heading', { name: 'Comandas', level: 1 }), rota).toBeInTheDocument();
+    let tela = renderizarApp('/adm/configuracoes', { repositorios: repos });
+    expect(await screen.findByRole('heading', { name: 'Comandas', level: 1 })).toBeInTheDocument();
+    tela.unmount();
+    for (const rota of ['/entregador', '/finalizar']) {
+      tela = renderizarApp(rota, { repositorios: repos });
+      expect(await screen.findByRole('heading', { name: 'Entrar', level: 1 }), rota).toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: 'Comandas', level: 1 })).toBeNull();
       tela.unmount();
     }
-    localStorage.setItem('encomendas:sessao-equipe', ze.id);
-    renderizarApp('/cozinha', { repositorios: repos });
-    expect(await screen.findByRole('heading', { name: 'Minhas Entregas', level: 1 })).toBeInTheDocument();
   });
 
-  it('a cliente em /adm, /cozinha ou /entregador volta para a loja', async () => {
+  it('a cliente em /adm, /cozinha ou /entregador vê a página de entrar (nunca as telas da equipe)', async () => {
     const { repos, ana } = await preparar();
     localStorage.setItem('encomendas:sessao-cliente', ana.id);
     for (const rota of ['/adm/pedidos', '/cozinha', '/entregador']) {
       const tela = renderizarApp(rota, { repositorios: repos });
-      expect(await screen.findByText('Torta Mousse de Alho Poró'), rota).toBeInTheDocument();
+      expect(await screen.findByRole('heading', { name: 'Entrar', level: 1 }), rota).toBeInTheDocument();
       expect(screen.queryByRole('navigation', { name: 'Áreas da Administração' })).toBeNull();
       tela.unmount();
     }
+  });
+});
+
+describe('as sessões de cada área convivem no mesmo navegador (16/10/2026)', () => {
+  it('o administrador dentro; a cozinha entra com outro e-mail na mesma aba e os dois continuam nas suas áreas; Sair só sai da área', async () => {
+    const { repos } = await preparar();
+    const u = userEvent.setup();
+    let tela = renderizarApp('/adm/pedidos', { repositorios: repos });
+    await entrar(u, ACESSO_ADM.email, ACESSO_ADM.senha);
+    await screen.findByRole('heading', { name: 'Todos os Pedidos', level: 1 });
+    tela.unmount();
+    // a cozinha abre a tela dela: vai para a página de entrar (o administrador não abre a cozinha)
+    tela = renderizarApp('/cozinha', { repositorios: repos });
+    await entrar(u, 'rita@equipe.com', 'cozinha1');
+    expect(await screen.findByRole('heading', { name: 'Comandas', level: 1 })).toBeInTheDocument();
+    tela.unmount();
+    // o administrador continua dentro
+    tela = renderizarApp('/adm/pedidos', { repositorios: repos });
+    expect(await screen.findByRole('heading', { name: 'Todos os Pedidos', level: 1 })).toBeInTheDocument();
+    // Sair do ADM não tira a cozinha
+    await u.click(screen.getByRole('button', { name: 'Sair' }));
+    tela.unmount();
+    renderizarApp('/cozinha', { repositorios: repos });
+    expect(await screen.findByRole('heading', { name: 'Comandas', level: 1 })).toBeInTheDocument();
+    expect(localStorage.getItem('encomendas:sessao-adm')).toBeNull();
   });
 });
 

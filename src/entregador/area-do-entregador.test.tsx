@@ -329,7 +329,7 @@ describe('rotas por perfil', () => {
     expect(await screen.findByRole('heading', { name: 'Acessos da Equipe', level: 1 })).toBeInTheDocument();
   });
 
-  it('o administrador não tem conta de entregador: /entregador leva ao painel dele, não às entregas de alguém', async () => {
+  it('o administrador não tem conta de entregador: /entregador leva à página de entrar da área, nunca às entregas de alguém', async () => {
     const u = userEvent.setup();
     const { repos } = await preparar();
     const adm = renderizarApp('/adm/pedidos', { repositorios: repos });
@@ -339,7 +339,8 @@ describe('rotas por perfil', () => {
     await screen.findByRole('heading', { name: 'Todos os Pedidos', level: 1 });
     adm.unmount();
     renderizarApp('/entregador', { repositorios: repos });
-    expect(await screen.findByRole('heading', { name: 'Todos os Pedidos', level: 1 })).toBeInTheDocument();
+    // as sessões de cada área convivem (16/10/2026): sem a conta do entregador, a área pede para entrar
+    expect(await screen.findByRole('heading', { name: 'Entrar', level: 1 })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Minhas Entregas' })).toBeNull();
     expect(screen.queryByRole('article')).toBeNull();
   });
