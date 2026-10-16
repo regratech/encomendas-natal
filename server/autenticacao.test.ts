@@ -45,18 +45,21 @@ async function montar() {
 }
 
 describe('o token conferido em todo pedido', () => {
-  it('o token de acesso vencido é renovado sem a pessoa perceber (o cookie muda); token inventado é 401', async () => {
+  it('o token de acesso vencido é renovado sem a pessoa perceber (no servidor: o cookie é o mesmo código); código inventado é 401', async () => {
     const { app, relogio, adm } = await montar();
-    const antes = adm.cookies.get('encomendas_sessao_adm');
+    const antes = adm.cookies.get('ens_adm_0');
+    expect(antes).toMatch(/^[A-Za-z0-9_-]{32}$/); // só um código sorteado: os tokens ficam no servidor
     relogio.avancar(61 * 60 * 1000); // o token de acesso vale 1 hora
     expect((await status(adm.chamar('pedidos', 'listar'))).status).toBe(200);
-    expect(adm.cookies.get('encomendas_sessao_adm')).not.toBe(antes);
+    expect(adm.cookies.get('ens_adm_0')).toBe(antes);
+    relogio.avancar(61 * 60 * 1000);
+    expect((await status(adm.chamar('pedidos', 'listar'))).status).toBe(200);
 
     const falso = navegador(app);
     const tokenInventado = Buffer.from(JSON.stringify(['eyJhbGciOiJub25lIn0.eyJzdWIiOiJ4In0.', 'qualquer'])).toString('base64url');
-    falso.cookies.set('encomendas_sessao_adm', tokenInventado);
+    falso.cookies.set('ens_adm_0', tokenInventado);
     expect(await status(falso.chamar('pedidos', 'listar'))).toEqual({ status: 401, corpo: { erro: MENSAGEM_ENTRE_DE_NOVO, sessao: true } });
-    expect(falso.cookies.has('encomendas_sessao_adm')).toBe(false);
+    expect(falso.cookies.has('ens_adm_0')).toBe(false);
   });
 
   it('o cookie de uma sessão não serve para outra (o papel decide, não o nome do cookie)', async () => {
@@ -65,7 +68,7 @@ describe('o token conferido em todo pedido', () => {
     await ana.criarConta({ nome: 'Ana', sobrenome: 'Souza', email: 'ana@ex.com', senha: 'segredo1' });
     // o cookie da cliente posto no lugar do cookie do administrador
     const copia = navegador(app);
-    copia.cookies.set('encomendas_sessao_adm', ana.cookies.get('encomendas_sessao_cliente')!);
+    copia.cookies.set('ens_adm_0', ana.cookies.get('ens_cliente_0')!);
     expect((await status(copia.chamar('pedidos', 'listar'))).status).toBe(401);
     expect((await status(adm.chamar('pedidos', 'listar'))).status).toBe(200);
   });
@@ -85,7 +88,7 @@ describe('o papel vem só de app_metadata', () => {
     await ana.criarConta({ nome: 'Ana', sobrenome: 'Souza', email: 'ana@ex.com', senha: 'segredo1' });
     falsa.mudarUserMetadata('ana@ex.com', { papel: 'adm', conta_id: 'outra' });
     expect((await status(ana.postar('/api/sessao/adm', { email: 'ana@ex.com', senha: 'segredo1' }))).status).toBe(400);
-    expect(ana.cookies.has('encomendas_sessao_adm')).toBe(false);
+    expect(ana.cookies.has('ens_adm_0')).toBe(false);
     expect(await status(ana.chamar('pedidos', 'listar'))).toEqual({ status: 403, corpo: { erro: MENSAGEM_SEM_PERMISSAO, acesso: true } });
     expect(identidadeDasDeclaracoes({ sub: 'u', exp: 1, user_metadata: { papel: 'adm' }, app_metadata: {} })).toEqual({ usuarioId: 'u', googleConectado: false });
   });
@@ -193,7 +196,7 @@ describe('a conta nova do cliente', () => {
     const conta = ((await (await ana.criarConta({ nome: 'Ana', sobrenome: 'Souza', email: 'Ana@Ex.com', senha: 'segredo1' })).json()) as { cliente: Conta }).cliente;
     expect(conta).toMatchObject({ email: 'ana@ex.com', resumoDaSenha: '' });
     expect(falsa.usuarioPorEmail('ana@ex.com')?.appMetadata).toMatchObject({ papel: 'cliente', conta_id: conta.id });
-    expect(ana.cookies.has('encomendas_sessao_cliente')).toBe(true);
+    expect(ana.cookies.has('ens_cliente_0')).toBe(true);
 
     const outra = navegador(app);
     expect((await status(outra.criarConta({ nome: 'Ana', sobrenome: 'X', email: 'ana@ex.com', senha: 'outra-senha' }))).corpo.erro).toBe(MENSAGEM_CONTA_JA_EXISTE);
@@ -217,7 +220,7 @@ describe('Esqueci Minha Senha e Criar Senha', () => {
 
     expect((await status(n.postar('/api/sessao/criar-senha', { tokenHash: link.tokenHash, tipo: 'recovery', senha: '123' }))).status).toBe(400);
     expect(await status(n.postar('/api/sessao/criar-senha', { tokenHash: link.tokenHash, tipo: 'recovery', senha: 'senha-nova' }))).toEqual({ status: 200, corpo: { papel: 'cozinha' } });
-    expect(n.cookies.has('encomendas_sessao_equipe')).toBe(true);
+    expect(n.cookies.has('ens_cozinha_0')).toBe(true);
     expect((await status(n.chamar('tarefas', 'comandas'))).status).toBe(200);
     expect((await n.entrarDaEquipe('rita@equipe.com', 'senha-nova')).status).toBe(200);
 

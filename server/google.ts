@@ -19,7 +19,7 @@ import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { Context, Hono } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { CHAVE_DAS_CONTAS, ErroDeAcesso, type Conta, type Repositorios } from '@/dados/repositorios';
-import { destinoDepoisDeEntrar, PAGINA_DE_ENTRAR } from '@/dominio/destinos';
+import { CABECALHO_DA_ABA, destinoDepoisDeEntrar, PAGINA_DE_ENTRAR } from '@/dominio/destinos';
 import { PAGINA_COMPLETAR_CADASTRO, type AvisoDoGoogle } from '@/dominio/google';
 import { MENSAGEM_CONTA_DESATIVADA } from '@/dominio/usuarios';
 import { CHAVES_DA_EQUIPE, CHAVES_DE_QUEM_PEDE, CHAVES_DO_CLIENTE } from './chaves-dos-metodos';
@@ -45,6 +45,8 @@ interface Fluxo {
   r: string;
   /** Vale até (ms). */
   x: number;
+  /** A vaga da aba que começou (a volta do Google não traz o cabeçalho da aba): a sessão abre nela. */
+  b?: string;
 }
 interface Pendente {
   a: string;
@@ -177,7 +179,8 @@ export function rotasDoGoogle(app: Hono, d: DependenciasDoGoogle) {
       return c.json({ erro: MENSAGEM_GOOGLE_INDISPONIVEL, acesso: true }, 503);
     }
     const voltar = texto(corpo.voltar);
-    gravar(c, COOKIE_DO_FLUXO, { v: verificador, r: voltar, x: agora() + VALIDADE_DO_FLUXO } satisfies Fluxo, VALIDADE_DO_FLUXO, 'Lax');
+    const aba = c.req.header(CABECALHO_DA_ABA);
+    gravar(c, COOKIE_DO_FLUXO, { v: verificador, r: voltar, x: agora() + VALIDADE_DO_FLUXO, ...(aba && { b: aba }) } satisfies Fluxo, VALIDADE_DO_FLUXO, 'Lax');
     return c.json({ url });
   });
 
@@ -188,6 +191,7 @@ export function rotasDoGoogle(app: Hono, d: DependenciasDoGoogle) {
     const voltar = fluxo?.r ?? '';
     const recusar = (aviso: AvisoDoGoogle) => c.redirect(paraEntrar(aviso, voltar), 302);
     if (!fluxo) return c.redirect(paraEntrar('expirou'), 302);
+    if (fluxo.b) sessoes.naAba(c, fluxo.b);
     const codigoDoErro = c.req.query('error_code') ?? c.req.query('error');
     if (codigoDoErro) {
       if (codigoDoErro === 'signup_disabled') return recusar('cadastro-fechado');

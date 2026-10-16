@@ -372,7 +372,7 @@ describe('logo do buffet nas telas da equipe', () => {
     entregador.unmount();
 
     // acesso da equipe pelo ADM (o mesmo formulário do administrador): no topo e acima do cartão
-    localStorage.removeItem('encomendas:sessao-equipe');
+    localStorage.removeItem('encomendas:sessao-entregador');
     renderizarApp('/adm', { repositorios: repos });
     await screen.findByLabelText('E-mail');
     await waitFor(() => expect(doBuffet()).toHaveLength(2));

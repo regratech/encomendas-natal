@@ -15,7 +15,9 @@ const SO_DO_NAVEGADOR = new Set([
 export const CHAVE_DA_MIGRACAO = 'encomendas:dados-enviados-ao-servidor';
 export const AVISO_DA_MIGRACAO = 'Dados deste navegador enviados ao sistema.';
 
-export const chaveMigravel = (chave: string) => chave.startsWith(PREFIXO) && !SO_DO_NAVEGADOR.has(chave) && chave !== CHAVE_DA_MIGRACAO;
+// as sessões (16/10/2026: também as de cada aba e de cada tipo, `encomendas:sessao-...` e `encomendas:sessoes-...`) nunca vão
+export const chaveMigravel = (chave: string) =>
+  chave.startsWith(PREFIXO) && !SO_DO_NAVEGADOR.has(chave) && !/^encomendas:sess(ao|oes)-/.test(chave) && chave !== CHAVE_DA_MIGRACAO;
 
 /** As chaves de dados guardadas neste navegador (vazio se já foram enviadas antes). */
 export function dadosAntigosDoNavegador(armazenamento: Storage): Record<string, string> {

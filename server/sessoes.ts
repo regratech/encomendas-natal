@@ -1,48 +1,71 @@
 /**
  * As sessões do servidor sobre o Supabase Auth (fase B1, 15/10/2026; de 14/10 até aqui eram códigos do próprio
- * servidor). Quem entra recebe a sessão do Supabase (token de acesso e token de renovação) num cookie HttpOnly e
- * SameSite=Strict, só para `/api`: as telas nunca leem os tokens, e nenhum outro site consegue usá-los.
+ * servidor). Os tokens do Supabase (o de acesso e o de renovação) ficam SÓ no servidor (`CofreDeSessoes`); o navegador
+ * recebe num cookie HttpOnly e SameSite=Strict, só para `/api`, um código sorteado e curto que aponta para eles (o cofre
+ * guarda só o resumo SHA-256 do código). As telas nunca leem o cookie, e nenhum outro site consegue usá-lo.
  *
  * Em todo pedido o token de acesso é conferido (`verificar`); vencido, o servidor renova com o token de renovação e
- * grava o cookie novo. Além do que o Supabase confere, valem as regras de sempre:
+ * troca os tokens no cofre (sem perder a troca de outro pedido ao mesmo tempo). Além do que o Supabase confere, valem
+ * as regras de sempre:
  *  - cada tipo de sessão dura no máximo o seu tempo desde que a pessoa entrou (`DURACAO_DA_SESSAO`), mesmo renovando;
  *  - sair, redefinir a senha ou desativar a conta acaba a sessão na hora: o token de acesso já emitido continua
  *    assinado até vencer (1 hora), então o servidor guarda as sessões encerradas até elas vencerem, e a senha
  *    redefinida também fica em `app_metadata.valido_desde` (vale mesmo depois de religar o servidor).
  *
- * São três sessões independentes no mesmo navegador, como as telas já eram: a do administrador, a da equipe (entregador
- * ou cozinha) e a do cliente. Cada uma tem o próprio cookie.
+ * SESSÕES POR ABA (16/10/2026, pedido da dona): no mesmo navegador ela abre ao mesmo tempo várias contas de entregador
+ * e várias da cozinha (uma por aba), além do administrador e do cliente, e nenhuma tira a outra. Cada aba tem a sua
+ * "vaga" (`X-Sessao-Da-Aba`, guardada no `sessionStorage` da aba) e cada sessão é um cookie `ens_<tipo>_<vaga>`.
+ * Entrar numa aba só troca a sessão daquela vaga; sair também. Uma aba nova sem sessão do tipo usa a única sessão
+ * daquele tipo no navegador (como sempre foi: o administrador abre outra aba e continua dentro); com várias, a tela
+ * pergunta qual conta usar (`contas`, `usar`). Os pedidos sem a vaga (telas antigas, testes) usam a vaga `0`.
+ *
+ * O cookie antigo da equipe (`encomendas_sessao_equipe`, com os tokens dentro, de antes desta troca) continua valendo
+ * para o papel de quem entrou: na primeira leitura vira uma sessão do cofre na vaga da aba e é apagado, para ninguém
+ * precisar entrar de novo por causa da troca.
  */
+import { createHash, randomBytes } from 'node:crypto';
 import type { Context } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
+import { CABECALHO_DA_ABA } from '@/dominio/destinos';
 import { entrouEm, identidadeDasDeclaracoes, type Declaracoes, type PapelDoUsuario, type ServicoDeAutenticacao, type SessaoDoSupabase } from './autenticacao';
 
-export const TIPOS_DE_SESSAO = ['adm', 'equipe', 'cliente'] as const;
+export const TIPOS_DE_SESSAO = ['adm', 'entregador', 'cozinha', 'cliente'] as const;
 export type TipoDeSessao = (typeof TIPOS_DE_SESSAO)[number];
+
+/** As sessões da equipe: o entregador e a cozinha, separadas (uma sessão de entregador nunca abre a cozinha). */
+export type TipoDaEquipe = 'entregador' | 'cozinha';
+export const ehTipoDaEquipe = (tipo: unknown): tipo is TipoDaEquipe => tipo === 'entregador' || tipo === 'cozinha';
 
 /** Quanto tempo cada sessão vale depois de entrar. */
 export const DURACAO_DA_SESSAO: Record<TipoDeSessao, number> = {
   adm: 12 * 60 * 60 * 1000,
-  equipe: 12 * 60 * 60 * 1000,
+  entregador: 12 * 60 * 60 * 1000,
+  cozinha: 12 * 60 * 60 * 1000,
   cliente: 30 * 24 * 60 * 60 * 1000,
 };
 
-/** O nome do cookie de cada sessão. */
-export const COOKIE_DA_SESSAO: Record<TipoDeSessao, string> = {
-  adm: 'encomendas_sessao_adm',
-  equipe: 'encomendas_sessao_equipe',
-  cliente: 'encomendas_sessao_cliente',
-};
+/** A vaga dos pedidos que não dizem a aba (telas de antes da troca, os testes do servidor). */
+export const ABA_PADRAO = '0';
+const ABA_VALIDA = /^[A-Za-z0-9_-]{1,24}$/;
+const CODIGO_VALIDO = /^[A-Za-z0-9_-]{20,64}$/;
+
+/** O nome do cookie da sessão deste tipo nesta aba (curto: o navegador manda todos em cada pedido). */
+export const cookieDaSessao = (tipo: TipoDeSessao, aba: string = ABA_PADRAO) => `ens_${tipo}_${aba}`;
+
+/** O cookie de antes de 16/10/2026, um só para o entregador e a cozinha, com os tokens dentro (só é lido). */
+export const COOKIE_ANTIGO_DA_EQUIPE = 'encomendas_sessao_equipe';
 
 /** Os papéis que cada sessão aceita (o papel vem de `app_metadata`). */
 export const PAPEIS_DA_SESSAO: Record<TipoDeSessao, readonly PapelDoUsuario[]> = {
   adm: ['adm'],
-  equipe: ['entregador', 'cozinha'],
+  entregador: ['entregador'],
+  cozinha: ['cozinha'],
   cliente: ['cliente'],
 };
 
+/** Cada papel tem a sua sessão (o mesmo nome). */
 export function tipoDoPapel(papel: PapelDoUsuario): TipoDeSessao {
-  return papel === 'adm' ? 'adm' : papel === 'cliente' ? 'cliente' : 'equipe';
+  return papel;
 }
 
 /** A sessão conferida: as declarações do token e quem é. */
@@ -57,14 +80,8 @@ export interface SessaoConferida {
   tokens?: SessaoDoSupabase;
 }
 
-/**
- * "Lembrar de Mim" (16/10/2026): marcado (o normal), o cookie dura o tempo da sessão (`Max-Age`); desmarcado, é um
- * cookie de sessão do navegador (sem `Max-Age`), que acaba ao fechar o navegador. A escolha vai junto no próprio cookie
- * (um `0` no fim), para a renovação do token gravar o cookie novo do mesmo jeito.
- */
-const codificar = (s: SessaoDoSupabase, lembrar: boolean) =>
-  Buffer.from(JSON.stringify(lembrar ? [s.tokenDeAcesso, s.tokenDeRenovacao] : [s.tokenDeAcesso, s.tokenDeRenovacao, 0]), 'utf8').toString('base64url');
-function decodificar(valor: string | undefined): (SessaoDoSupabase & { lembrar: boolean }) | undefined {
+/** O cookie antigo da equipe: os tokens em JSON (base64url), com um `0` no fim quando "Lembrar de Mim" estava desmarcado. */
+function decodificarAntigo(valor: string | undefined): (SessaoDoSupabase & { lembrar: boolean }) | undefined {
   if (!valor || valor.length > 6000) return undefined;
   try {
     const lido: unknown = JSON.parse(Buffer.from(valor, 'base64url').toString('utf8'));
@@ -74,6 +91,10 @@ function decodificar(valor: string | undefined): (SessaoDoSupabase & { lembrar: 
   }
   return undefined;
 }
+
+/** O cookie antigo como era gravado (os testes da troca montam um). */
+export const codificarCookieAntigo = (s: SessaoDoSupabase, lembrar = true) =>
+  Buffer.from(JSON.stringify(lembrar ? [s.tokenDeAcesso, s.tokenDeRenovacao] : [s.tokenDeAcesso, s.tokenDeRenovacao, 0]), 'utf8').toString('base64url');
 
 /**
  * O pedido chegou por https? Atrás de um proxy (a Vercel), o endereço que o servidor vê pode vir como http: vale também o
@@ -191,12 +212,151 @@ export function criarRegistroSupabase(cliente: { rpc: ChamadaRpc }): RegistroDeS
   };
 }
 
-export function criarSessoes(autenticacao: ServicoDeAutenticacao, opcoes: { agora?: () => number; registro?: RegistroDeSessoes } = {}) {
+
+/** Uma sessão guardada no cofre (pelo resumo do código do cookie). */
+export interface SessaoGuardada {
+  tipo: TipoDeSessao;
+  tokens: SessaoDoSupabase;
+  /** Sobe a cada troca dos tokens (a renovação só grava se ninguém trocou antes). */
+  versao: number;
+  /** "Lembrar de Mim": o cookie de outra aba que passa a usar esta sessão vai do mesmo jeito. */
+  lembrar: boolean;
+  /** Até quando vale (ms): o tempo da sessão desde que a pessoa entrou. */
+  expiraEm: number;
+}
+
+/**
+ * Onde ficam os tokens das sessões: na memória (`criarCofreNaMemoria`: um processo só, os testes) ou no banco
+ * (`criarCofreSupabase`: a API sem estado, várias instâncias; tabela `sessoes_das_abas`).
+ */
+export interface CofreDeSessoes {
+  /** As sessões ainda dentro do prazo, pelo resumo. */
+  ler(chaves: string[]): Promise<Map<string, SessaoGuardada>>;
+  guardar(chave: string, sessao: Omit<SessaoGuardada, 'versao'>): Promise<void>;
+  /** Troca os tokens só se a versão ainda é `versao` (`false`: outro pedido trocou antes). */
+  trocar(chave: string, versao: number, tokens: SessaoDoSupabase): Promise<boolean>;
+  apagar(chave: string): Promise<void>;
+}
+
+export function criarCofreNaMemoria(agora: () => number = Date.now): CofreDeSessoes {
+  const guardadas = new Map<string, SessaoGuardada>();
+  const limpar = () => {
+    for (const [chave, s] of guardadas) if (s.expiraEm <= agora()) guardadas.delete(chave);
+  };
+  return {
+    async ler(chaves) {
+      limpar();
+      return new Map(chaves.filter((k) => guardadas.has(k)).map((k) => [k, structuredClone(guardadas.get(k)!)]));
+    },
+    async guardar(chave, sessao) {
+      limpar();
+      guardadas.set(chave, { ...structuredClone(sessao), versao: 1 });
+    },
+    async trocar(chave, versao, tokens) {
+      const s = guardadas.get(chave);
+      if (!s || s.versao !== versao) return false;
+      guardadas.set(chave, { ...s, tokens: { ...tokens }, versao: versao + 1 });
+      return true;
+    },
+    async apagar(chave) {
+      guardadas.delete(chave);
+    },
+  };
+}
+
+/** O cofre no banco (migração `20261016180000_sessoes-das-abas.sql`; só o service_role). */
+export function criarCofreSupabase(cliente: { rpc: ChamadaRpc }): CofreDeSessoes {
+  const chamar = async (funcao: string, args: Record<string, unknown>) => {
+    const { data, error } = await cliente.rpc(funcao, args);
+    if (error) throw new Error(`${funcao}: ${error.message ?? 'erro desconhecido'}`);
+    return data;
+  };
+  return {
+    async ler(chaves) {
+      if (!chaves.length) return new Map();
+      const linhas = ((await chamar('ler_sessoes_das_abas', { p_chaves: chaves })) ?? []) as {
+        chave: string;
+        tipo: TipoDeSessao;
+        token_de_acesso: string;
+        token_de_renovacao: string;
+        versao: number;
+        lembrar: boolean;
+        expira_em: string;
+      }[];
+      return new Map(
+        linhas
+          .filter((l) => (TIPOS_DE_SESSAO as readonly string[]).includes(l.tipo))
+          .map((l): [string, SessaoGuardada] => [
+            l.chave,
+            {
+              tipo: l.tipo,
+              tokens: { tokenDeAcesso: l.token_de_acesso, tokenDeRenovacao: l.token_de_renovacao },
+              versao: Number(l.versao),
+              lembrar: l.lembrar !== false,
+              expiraEm: Date.parse(l.expira_em),
+            },
+          ]),
+      );
+    },
+    async guardar(chave, s) {
+      await chamar('guardar_sessao_da_aba', {
+        p_chave: chave,
+        p_tipo: s.tipo,
+        p_token_de_acesso: s.tokens.tokenDeAcesso,
+        p_token_de_renovacao: s.tokens.tokenDeRenovacao,
+        p_lembrar: s.lembrar,
+        p_expira_em: new Date(s.expiraEm).toISOString(),
+      });
+    },
+    async trocar(chave, versao, tokens) {
+      return (
+        (await chamar('trocar_tokens_da_aba', {
+          p_chave: chave,
+          p_versao: versao,
+          p_token_de_acesso: tokens.tokenDeAcesso,
+          p_token_de_renovacao: tokens.tokenDeRenovacao,
+        })) === true
+      );
+    },
+    async apagar(chave) {
+      await chamar('apagar_sessao_da_aba', { p_chave: chave });
+    },
+  };
+}
+
+/** Uma sessão de outra aba deste navegador (para a aba nova escolher; nunca os tokens). */
+export interface SessaoDeOutraAba {
+  /** A vaga da aba que tem a sessão (o que a tela manda para usar a mesma). */
+  aba: string;
+  conferida: SessaoConferida;
+}
+
+export function criarSessoes(
+  autenticacao: ServicoDeAutenticacao,
+  opcoes: { agora?: () => number; registro?: RegistroDeSessoes; cofre?: CofreDeSessoes } = {},
+) {
   const agora = opcoes.agora ?? Date.now;
   const registro = opcoes.registro ?? criarRegistroNaMemoria(agora);
+  const cofre = opcoes.cofre ?? criarCofreNaMemoria(agora);
 
-  function gravarCookie(c: Context, tipo: TipoDeSessao, sessao: SessaoDoSupabase, restante: number, lembrar: boolean) {
-    setCookie(c, COOKIE_DA_SESSAO[tipo], codificar(sessao, lembrar), {
+  const resumo = (codigo: string) => createHash('sha256').update(codigo).digest('hex');
+  /** A vaga dita pelo servidor para um pedido sem o cabeçalho (a volta do Google: a aba que começou). */
+  const abasDosPedidos = new WeakMap<Request, string>();
+  /** A vaga da aba que pediu (`ABA_PADRAO` sem o cabeçalho). */
+  const abaDoPedido = (c: Context) => {
+    const aba = abasDosPedidos.get(c.req.raw) ?? c.req.header(CABECALHO_DA_ABA);
+    return aba && ABA_VALIDA.test(aba) ? aba : ABA_PADRAO;
+  };
+  /** Os cookies de sessão deste tipo no navegador (de todas as abas). */
+  const cookiesDoTipo = (c: Context, tipo: TipoDeSessao) => {
+    const prefixo = cookieDaSessao(tipo, '');
+    return Object.entries(getCookie(c))
+      .filter(([nome, codigo]) => nome.startsWith(prefixo) && ABA_VALIDA.test(nome.slice(prefixo.length)) && CODIGO_VALIDO.test(codigo))
+      .map(([nome, codigo]) => ({ aba: nome.slice(prefixo.length), codigo }));
+  };
+
+  function gravarCookie(c: Context, tipo: TipoDeSessao, aba: string, codigo: string, restante: number, lembrar: boolean) {
+    setCookie(c, cookieDaSessao(tipo, aba), codigo, {
       httpOnly: true,
       sameSite: 'Strict',
       path: '/api',
@@ -205,8 +365,8 @@ export function criarSessoes(autenticacao: ServicoDeAutenticacao, opcoes: { agor
     });
   }
 
-  function apagarCookie(c: Context, tipo: TipoDeSessao) {
-    if (getCookie(c, COOKIE_DA_SESSAO[tipo]) !== undefined) deleteCookie(c, COOKIE_DA_SESSAO[tipo], { path: '/api' });
+  function apagarCookie(c: Context, nome: string) {
+    if (getCookie(c, nome) !== undefined) deleteCookie(c, nome, { path: '/api' });
   }
 
   /** A sessão vale para este tipo agora? (papel certo, dentro do tempo, não encerrada) */
@@ -229,21 +389,145 @@ export function criarSessoes(autenticacao: ServicoDeAutenticacao, opcoes: { agor
 
   const restante = (tipo: TipoDeSessao, d: Declaracoes) => DURACAO_DA_SESSAO[tipo] - (agora() - entrouEm(d) * 1000);
 
-  /** Sair: o token de renovação deixa de valer no Supabase e o de acesso, aqui. */
-  async function fechar(c: Context, tipo: TipoDeSessao) {
-    const sessao = decodificar(getCookie(c, COOKIE_DA_SESSAO[tipo]));
-    apagarCookie(c, tipo);
-    if (!sessao) return;
-    const d = await autenticacao.verificar(sessao.tokenDeAcesso);
+  /** Guarda a sessão do Supabase no cofre e grava o cookie desta aba com um código novo. */
+  async function guardarNova(c: Context, tipo: TipoDeSessao, aba: string, sessao: SessaoDoSupabase, d: Declaracoes, lembrar: boolean) {
+    const codigo = randomBytes(24).toString('base64url');
+    const resta = restante(tipo, d);
+    await cofre.guardar(resumo(codigo), { tipo, tokens: sessao, lembrar, expiraEm: agora() + resta });
+    gravarCookie(c, tipo, aba, codigo, resta, lembrar);
+  }
+
+  /**
+   * Renova os tokens vencidos de uma sessão guardada. Dois pedidos da mesma sessão ao mesmo tempo: só um troca no cofre
+   * (a versão confere); o outro usa os tokens que o primeiro guardou.
+   */
+  async function renovarGuardada(chave: string, guardada: SessaoGuardada): Promise<{ tokens: SessaoDoSupabase; d: Declaracoes } | undefined> {
+    const nova = await autenticacao.renovar(guardada.tokens.tokenDeRenovacao).catch(() => undefined);
+    if (nova && (await cofre.trocar(chave, guardada.versao, nova))) {
+      const d = await autenticacao.verificar(nova.tokenDeAcesso);
+      return d ? { tokens: nova, d } : undefined;
+    }
+    const atual = (await cofre.ler([chave])).get(chave);
+    if (!atual || atual.versao === guardada.versao) return undefined;
+    const d = await autenticacao.verificar(atual.tokens.tokenDeAcesso);
+    return d ? { tokens: atual.tokens, d } : undefined;
+  }
+
+  /** A sessão do cofre por trás de um código, conferida para este tipo (renovando o token vencido). */
+  async function resolver(
+    tipo: TipoDeSessao,
+    codigo: string,
+  ): Promise<{ conferida: SessaoConferida; tokens: SessaoDoSupabase; guardada: SessaoGuardada } | undefined> {
+    const chave = resumo(codigo);
+    const guardada = (await cofre.ler([chave])).get(chave);
+    if (!guardada || guardada.tipo !== tipo) return undefined;
+    let tokens = guardada.tokens;
+    let d = await autenticacao.verificar(tokens.tokenDeAcesso);
+    if (!d) {
+      const renovada = await renovarGuardada(chave, guardada);
+      if (!renovada) return undefined;
+      ({ tokens, d } = renovada);
+    }
+    const conferida = await conferir(tipo, d);
+    return conferida && { conferida, tokens, guardada };
+  }
+
+  /** Os tokens deixam de valer no Supabase e aqui. */
+  async function encerrarTokens(tokens: SessaoDoSupabase) {
+    const d = await autenticacao.verificar(tokens.tokenDeAcesso);
     if (d?.session_id) await registro.encerrar(d.session_id, agora() + GUARDAR_ENCERRADA);
-    await autenticacao.sair(sessao.tokenDeAcesso).catch(() => undefined);
+    await autenticacao.sair(tokens.tokenDeAcesso).catch(() => undefined);
+  }
+  /** Acaba a sessão por trás de um código: sai do cofre e os tokens deixam de valer. */
+  async function encerrarCodigo(codigo: string) {
+    const chave = resumo(codigo);
+    const guardada = (await cofre.ler([chave])).get(chave);
+    await cofre.apagar(chave);
+    if (guardada) await encerrarTokens(guardada.tokens);
+  }
+
+  /**
+   * O cookie antigo da equipe, resolvido uma vez por pedido (o entregador e a cozinha podem ler juntos: o token é
+   * renovado uma vez só). Ele sempre sai do navegador: valendo, vira uma sessão do cofre na vaga desta aba, no papel de
+   * quem entrou (se a aba ainda não tem sessão desse papel); sem valer, só é apagado.
+   */
+  interface SessaoAntiga {
+    papel?: TipoDaEquipe;
+    tokens?: SessaoDoSupabase;
+    conferida?: SessaoConferida;
+    /** Virou o cookie novo desta aba neste pedido. */
+    migrada: boolean;
+  }
+  const antigas = new WeakMap<Request, Promise<SessaoAntiga | undefined>>();
+  function lerAntiga(c: Context): Promise<SessaoAntiga | undefined> {
+    let lida = antigas.get(c.req.raw);
+    if (!lida) antigas.set(c.req.raw, (lida = resolverAntiga(c)));
+    return lida;
+  }
+  async function resolverAntiga(c: Context): Promise<SessaoAntiga | undefined> {
+    const valor = getCookie(c, COOKIE_ANTIGO_DA_EQUIPE);
+    if (valor === undefined) return undefined;
+    deleteCookie(c, COOKIE_ANTIGO_DA_EQUIPE, { path: '/api' });
+    const lida = decodificarAntigo(valor);
+    if (!lida) return { migrada: false };
+    let tokens: SessaoDoSupabase = { tokenDeAcesso: lida.tokenDeAcesso, tokenDeRenovacao: lida.tokenDeRenovacao };
+    let d = await autenticacao.verificar(tokens.tokenDeAcesso);
+    if (!d) {
+      try {
+        tokens = await autenticacao.renovar(tokens.tokenDeRenovacao);
+        d = await autenticacao.verificar(tokens.tokenDeAcesso);
+      } catch {
+        d = null;
+      }
+    }
+    const papel = d ? identidadeDasDeclaracoes(d).papel : undefined;
+    if (!d || !ehTipoDaEquipe(papel)) return { migrada: false };
+    const conferida = await conferir(papel, d);
+    if (!conferida) return { papel, migrada: false };
+    const aba = abaDoPedido(c);
+    // a aba já tem a sessão deste papel (entrou de novo depois): a nova vale e a antiga acaba
+    if (getCookie(c, cookieDaSessao(papel, aba)) !== undefined) {
+      await encerrarTokens(tokens);
+      return { papel, migrada: false };
+    }
+    await guardarNova(c, papel, aba, tokens, d, lida.lembrar);
+    return { papel, tokens, conferida, migrada: true };
+  }
+
+  /** As sessões deste tipo de OUTRAS abas do navegador ainda no cofre (uma por sessão, mesmo usada em várias abas). */
+  async function codigosDeOutrasAbas(c: Context, tipo: TipoDeSessao) {
+    const aba = abaDoPedido(c);
+    const porCodigo = new Map<string, string>();
+    for (const cookie of cookiesDoTipo(c, tipo)) if (cookie.aba !== aba && !porCodigo.has(cookie.codigo)) porCodigo.set(cookie.codigo, cookie.aba);
+    const guardadas = await cofre.ler([...porCodigo.keys()].map(resumo));
+    return [...porCodigo].filter(([codigo]) => guardadas.get(resumo(codigo))?.tipo === tipo).map(([codigo, deAba]) => ({ codigo, aba: deAba }));
+  }
+
+  /** Sair desta aba: o cookie da aba sai; a sessão acaba se nenhuma outra aba do navegador usa a mesma. */
+  async function fechar(c: Context, tipo: TipoDeSessao) {
+    const aba = abaDoPedido(c);
+    // o cookie antigo da equipe, quando é deste papel, também acaba (o de outro papel vira a sessão dele nesta aba)
+    if (ehTipoDaEquipe(tipo) && getCookie(c, COOKIE_ANTIGO_DA_EQUIPE) !== undefined) {
+      const antiga = await lerAntiga(c);
+      if (antiga?.papel === tipo && antiga.migrada) {
+        deleteCookie(c, cookieDaSessao(tipo, aba), { path: '/api' });
+        if (antiga.tokens) await encerrarTokens(antiga.tokens);
+      }
+    }
+    const nome = cookieDaSessao(tipo, aba);
+    const codigo = getCookie(c, nome);
+    apagarCookie(c, nome);
+    if (!codigo || !CODIGO_VALIDO.test(codigo)) return;
+    const usadaEmOutraAba = Object.entries(getCookie(c)).some(([outro, valor]) => outro !== nome && valor === codigo);
+    if (!usadaEmOutraAba) await encerrarCodigo(codigo);
   }
 
   return {
     /**
-     * Abre a sessão deste tipo com a sessão do Supabase que acabou de começar. Devolve a sessão conferida, ou
-     * `undefined` quando o papel não é deste tipo (a sessão do Supabase é encerrada e nenhum cookie é gravado).
-     * `lembrar: false` ("Lembrar de Mim" desmarcado): o cookie acaba ao fechar o navegador.
+     * Abre a sessão deste tipo NESTA aba com a sessão do Supabase que acabou de começar (a sessão anterior deste tipo
+     * nesta aba acaba; as das outras abas continuam). Devolve a sessão conferida, ou `undefined` quando o papel não é
+     * deste tipo (a sessão do Supabase é encerrada e nenhum cookie é gravado). `lembrar: false` ("Lembrar de Mim"
+     * desmarcado): o cookie acaba ao fechar o navegador.
      */
     async abrir(c: Context, tipo: TipoDeSessao, sessao: SessaoDoSupabase, lembrar = true): Promise<SessaoConferida | undefined> {
       const d = await autenticacao.verificar(sessao.tokenDeAcesso);
@@ -252,8 +536,8 @@ export function criarSessoes(autenticacao: ServicoDeAutenticacao, opcoes: { agor
         await autenticacao.sair(sessao.tokenDeAcesso).catch(() => undefined);
         return undefined;
       }
-      await fechar(c, tipo); // a sessão anterior deste navegador acaba
-      gravarCookie(c, tipo, sessao, restante(tipo, d), lembrar);
+      await fechar(c, tipo);
+      await guardarNova(c, tipo, abaDoPedido(c), sessao, d, lembrar);
       return { ...conferida, tokens: sessao };
     },
 
@@ -263,36 +547,74 @@ export function criarSessoes(autenticacao: ServicoDeAutenticacao, opcoes: { agor
     },
 
     /**
-     * A sessão deste tipo neste navegador. `undefined`: não há cookie; `'perdida'`: havia, mas não vale mais (vencida,
-     * encerrada, inventada) — o cookie é apagado.
+     * A sessão deste tipo nesta aba. `undefined`: não há; `'perdida'`: havia, mas não vale mais (vencida, encerrada,
+     * inventada) — o cookie é apagado. A aba sem sessão do tipo usa a ÚNICA sessão desse tipo no navegador (de outra
+     * aba); `adotar: false` só a mostra, sem gravar o cookie desta aba.
      */
-    async ler(c: Context, tipo: TipoDeSessao): Promise<SessaoConferida | 'perdida' | undefined> {
-      const valor = getCookie(c, COOKIE_DA_SESSAO[tipo]);
-      if (valor === undefined) return undefined;
-      const sessao = decodificar(valor);
-      let d = sessao ? await autenticacao.verificar(sessao.tokenDeAcesso) : null;
-      let conferida = d ? await conferir(tipo, d) : undefined;
-      let tokens: SessaoDoSupabase | undefined = sessao && { tokenDeAcesso: sessao.tokenDeAcesso, tokenDeRenovacao: sessao.tokenDeRenovacao };
-      if (sessao && !d) {
-        // o token de acesso venceu: renova (o Supabase recusa se a pessoa saiu ou foi bloqueada)
-        try {
-          const nova = await autenticacao.renovar(sessao.tokenDeRenovacao);
-          d = await autenticacao.verificar(nova.tokenDeAcesso);
-          conferida = d ? await conferir(tipo, d) : undefined;
-          tokens = nova;
-          if (d && conferida) gravarCookie(c, tipo, nova, restante(tipo, d), sessao.lembrar);
-        } catch {
-          conferida = undefined;
+    async ler(c: Context, tipo: TipoDeSessao, adotar = true): Promise<SessaoConferida | 'perdida' | undefined> {
+      const aba = abaDoPedido(c);
+      const codigo = getCookie(c, cookieDaSessao(tipo, aba));
+      if (codigo !== undefined) {
+        const r = CODIGO_VALIDO.test(codigo) ? await resolver(tipo, codigo) : undefined;
+        if (!r) {
+          apagarCookie(c, cookieDaSessao(tipo, aba));
+          return 'perdida';
         }
+        return { ...r.conferida, tokens: r.tokens };
       }
-      if (!conferida) {
-        apagarCookie(c, tipo);
-        return 'perdida';
+      if (ehTipoDaEquipe(tipo) && getCookie(c, COOKIE_ANTIGO_DA_EQUIPE) !== undefined) {
+        const antiga = await lerAntiga(c);
+        if (antiga && (!antiga.papel || antiga.papel === tipo)) return antiga.conferida && antiga.tokens ? { ...antiga.conferida, tokens: antiga.tokens } : 'perdida';
       }
-      return { ...conferida, ...(tokens && { tokens }) };
+      const outras = await codigosDeOutrasAbas(c, tipo);
+      if (outras.length !== 1) return undefined;
+      const r = await resolver(tipo, outras[0].codigo);
+      if (!r) return undefined;
+      if (adotar) gravarCookie(c, tipo, aba, outras[0].codigo, r.guardada.expiraEm - agora(), r.guardada.lembrar);
+      return { ...r.conferida, tokens: r.tokens };
+    },
+
+    /** As sessões deste tipo que valem nas outras abas do navegador (a aba nova escolhe uma). */
+    async deOutrasAbas(c: Context, tipo: TipoDeSessao): Promise<SessaoDeOutraAba[]> {
+      const lista: SessaoDeOutraAba[] = [];
+      for (const { codigo, aba } of await codigosDeOutrasAbas(c, tipo)) {
+        const r = await resolver(tipo, codigo);
+        if (r) lista.push({ aba, conferida: r.conferida });
+      }
+      return lista;
+    },
+
+    /**
+     * Esta aba passa a usar a sessão da aba `de` (a conta escolhida; ou, sem `tipo`, todas as sessões dela: a aba
+     * duplicada que ganhou vaga nova). Devolve os tipos usados.
+     */
+    async usar(c: Context, de: string, tipo?: TipoDeSessao): Promise<TipoDeSessao[]> {
+      const aba = abaDoPedido(c);
+      if (!ABA_VALIDA.test(de) || de === aba) return [];
+      const usados: TipoDeSessao[] = [];
+      for (const t of tipo ? [tipo] : TIPOS_DE_SESSAO) {
+        const codigo = getCookie(c, cookieDaSessao(t, de));
+        if (!codigo || !CODIGO_VALIDO.test(codigo)) continue;
+        const guardada = (await cofre.ler([resumo(codigo)])).get(resumo(codigo));
+        if (!guardada || guardada.tipo !== t) continue;
+        if (getCookie(c, cookieDaSessao(t, aba)) !== codigo) await fechar(c, t);
+        gravarCookie(c, t, aba, codigo, guardada.expiraEm - agora(), guardada.lembrar);
+        usados.push(t);
+      }
+      return usados;
     },
 
     fechar,
+
+    /** Este pedido (sem o cabeçalho da aba) é da aba `aba`: a volta do Google abre a sessão na aba que começou. */
+    naAba(c: Context, aba: string) {
+      if (ABA_VALIDA.test(aba)) abasDosPedidos.set(c.req.raw, aba);
+    },
+
+    /** Há cookie de sessão deste tipo no navegador (de qualquer aba, ou o antigo da equipe)? */
+    temCookie(c: Context, tipo: TipoDeSessao) {
+      return cookiesDoTipo(c, tipo).length > 0 || (ehTipoDaEquipe(tipo) && getCookie(c, COOKIE_ANTIGO_DA_EQUIPE) !== undefined);
+    },
 
     /** Encerra as sessões do usuário (senha redefinida ou conta desativada). */
     encerrarDoUsuario(usuarioId: string, desde = Math.floor(agora() / 1000)) {
