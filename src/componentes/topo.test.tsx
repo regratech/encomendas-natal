@@ -39,7 +39,7 @@ describe('topo do cliente', () => {
     localStorage.setItem('encomendas:sessao-cliente', conta.id);
     renderizarApp('/', { repositorios: repos });
     const acoes = faixaDoTopo().acoes;
-    expect(await within(acoes).findByRole('link', { name: 'Meus Pedidos' })).toBeInTheDocument();
+    expect(await within(acoes).findByRole('link', { name: 'Meus pedidos' })).toBeInTheDocument();
     expect(within(acoes).getByRole('button', { name: 'Sair' })).toBeInTheDocument();
     conferirEstrutura();
   });

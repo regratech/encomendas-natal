@@ -165,7 +165,7 @@ describe('ingredientesPorProduto', () => {
   });
 });
 
-describe('ingredientes de um pedido (Ordem de Produção por pedido)', () => {
+describe('ingredientes de um pedido (Ordem de produção por pedido)', () => {
   it('soma os ingredientes dos produtos do pedido pelas unidades pedidas; o pedido por pessoa fica fora', async () => {
     const { ingredientesDoPedido, ingredientesParaComprar } = await import('./producao');
     const PRODUTOS = PRODUTOS_DA_PLANILHA;
@@ -180,7 +180,7 @@ describe('ingredientes de um pedido (Ordem de Produção por pedido)', () => {
   });
 });
 
-describe('itensDaProducao (Ordem de Produção "Por Item", 16/10/2026)', () => {
+describe('itensDaProducao (Ordem de produção "Por item", 16/10/2026)', () => {
   const ALHO = 'torta-mousse-de-alho-poro';
   const limao = PRODUTOS_DA_PLANILHA.find((p) => p.id === LIMAO)!;
   const alho = PRODUTOS_DA_PLANILHA.find((p) => p.id === ALHO)!;

@@ -1,5 +1,5 @@
 import type { SituacaoDaEntrega, SituacaoDoPagamento } from '@/dominio/pedidos';
-import { emTitulo } from '@/lib/titulo';
+import { emFrase } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
 
 type Tom = 'neutro' | 'destaque' | 'ok' | 'preparacao';
@@ -44,7 +44,7 @@ export function SeloDeSituacao(props: { situacao: SituacaoDaEntrega | SituacaoDo
       )}
     >
       <span className={cn('h-1.5 w-1.5 rounded-full', c.ponto)} aria-hidden />
-      {rotulo ?? emTitulo(situacao)}
+      {rotulo ?? emFrase(situacao)}
     </span>
   );
 }

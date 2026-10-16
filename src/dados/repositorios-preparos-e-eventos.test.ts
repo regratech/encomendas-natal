@@ -108,7 +108,7 @@ describe('Produzir um preparo (16/10/2026)', () => {
     const { r, preparo } = await comMassa();
     await r.preparos.salvar({ id: preparo.id, nome: preparo.nome, unidade: 'g', receitaId: preparo.receitaId, estoqueMinimo: 500 });
     const [lido] = await r.preparos.listar();
-    expect(lido).toMatchObject({ estoqueMinimo: 500, demanda: 0, aProduzir: 500, motivosParaProduzir: ['Abaixo do Mínimo (500 g).'] });
+    expect(lido).toMatchObject({ estoqueMinimo: 500, demanda: 0, aProduzir: 500, motivosParaProduzir: ['Abaixo do mínimo (500 g).'] });
   });
 });
 
@@ -126,7 +126,7 @@ describe('o PAX da lista de Produtos: a lista de compras do evento', () => {
       ['Açúcar', origemDoPax(40), 1],
     ]);
     expect(await r.estoque.movimentacoes()).toEqual([]);
-    await expect(r.compras.gerarDoPax(0, linhas)).rejects.toThrow('Informe o PAX (Pessoas), Inteiro e Maior que Zero.');
+    await expect(r.compras.gerarDoPax(0, linhas)).rejects.toThrow('Informe o PAX (pessoas), inteiro e maior que zero.');
   });
 
   it('os planos guardados pela antiga tela Planejar Evento só são lidos (para o nome das compras antigas)', async () => {

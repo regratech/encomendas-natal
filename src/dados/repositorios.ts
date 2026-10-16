@@ -151,7 +151,7 @@ import { comDescricoesDaSemente } from './semente/descricoes';
 function textoDaRetirada(e: Endereco): string {
   const endereco = formatarEndereco(e);
   const referencia = e.referencia?.trim();
-  return endereco && referencia ? `${endereco}\nPonto de Referência: ${referencia}` : endereco;
+  return endereco && referencia ? `${endereco}\nPonto de referência: ${referencia}` : endereco;
 }
 
 export interface Conta {
@@ -1099,7 +1099,7 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
       },
       mudarEmLote: async (mudanca) => {
         const { ids, campo, valor } = mudanca ?? {};
-        if (!Array.isArray(ids) || !situacaoValida(campo, valor)) throw new ErroDeAcesso('Mudança em Lote Inválida.');
+        if (!Array.isArray(ids) || !situacaoValida(campo, valor)) throw new ErroDeAcesso('Mudança em lote inválida.');
         let todos = pedidosSemArquivo();
         const resultados: ResultadoDaMudanca[] = [];
         const mudados: { antes: Pedido; depois: Pedido }[] = [];
@@ -1206,11 +1206,11 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
     compras: {
       listar: async () => listaDeCompras(),
       gerarDoPax: async (pessoas, linhas) => {
-        if (!(Number.isInteger(pessoas) && pessoas > 0 && pessoas <= 100_000)) throw new ErroDeAcesso('Informe o PAX (Pessoas), Inteiro e Maior que Zero.');
-        if (!Array.isArray(linhas)) throw new ErroDeAcesso('Lista de Compras Inválida.');
+        if (!(Number.isInteger(pessoas) && pessoas > 0 && pessoas <= 100_000)) throw new ErroDeAcesso('Informe o PAX (pessoas), inteiro e maior que zero.');
+        if (!Array.isArray(linhas)) throw new ErroDeAcesso('Lista de compras inválida.');
         for (const l of linhas)
           if (!(l && typeof l.nome === 'string' && l.nome.trim() && typeof l.unidade === 'string' && l.unidade.trim() && typeof l.quantidade === 'number' && Number.isFinite(l.quantidade) && l.quantidade >= 0))
-            throw new ErroDeAcesso('Cada Item Precisa de Nome, Unidade e Quantidade (Zero ou Mais).');
+            throw new ErroDeAcesso('Cada item precisa de nome, unidade e quantidade (zero ou mais).');
         const origem = origemDoPax(pessoas);
         let lista = listaDeCompras();
         // uma lista de PAX por vez: o pendente de outro PAX sai (o comprado fica)

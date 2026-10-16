@@ -29,7 +29,7 @@ describe('permissões por perfil', () => {
     for (const area of Object.keys(AREAS) as Area[]) if (area !== 'comandas-da-cozinha') expect(podeAcessar('cozinha', area), area).toBe(false);
     expect(podeAbrirCaminho('cozinha', '/adm/configuracoes/acessos')).toBe(false);
   });
-  it('Acessos da Equipe é uma área só do administrador, dentro de Configurações (/adm/configuracoes/acessos)', () => {
+  it('Acessos da equipe é uma área só do administrador, dentro de Configurações (/adm/configuracoes/acessos)', () => {
     expect(AREAS.usuarios).toBe('/adm/configuracoes/acessos');
     expect(podeAcessar('adm', 'usuarios')).toBe(true);
     expect(podeAcessar('entregador', 'usuarios')).toBe(false);

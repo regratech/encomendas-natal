@@ -30,5 +30,5 @@ function enderecosDeRede(): string[] {
 serve({ fetch: app.fetch, port: porta, hostname: '0.0.0.0' }, (info) => {
   console.log('Encomendas de Natal no ar.');
   console.log(`  Neste computador: http://localhost:${info.port}`);
-  for (const ip of enderecosDeRede()) console.log(`  No celular (mesmo Wi-Fi): http://${ip}:${info.port}`);
+  for (const ip of enderecosDeRede()) console.log(`  No celular (mesmo wi-fi): http://${ip}:${info.port}`);
 });

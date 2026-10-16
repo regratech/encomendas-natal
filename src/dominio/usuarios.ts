@@ -52,11 +52,11 @@ export interface DadosDaConta {
 /** A mesma regra da senha da conta do cliente. */
 export const MINIMO_DA_SENHA = 6;
 
-export const MENSAGEM_LOGIN_OU_SENHA = 'E-mail ou Senha Incorretos.';
-export const MENSAGEM_EMAIL_REPETIDO = 'Já Existe um Acesso com Esse E-mail.';
-export const MENSAGEM_CONTA_DESATIVADA = 'Esta Conta Está Desativada. Fale com o Responsável pelo Buffet.';
-export const MENSAGEM_SEM_ACESSO_AS_ENTREGAS = 'Esta Conta Não Tem Acesso às Entregas.';
-export const MENSAGEM_MEMBRO_NAO_ENCONTRADO = 'Usuário Não Encontrado.';
+export const MENSAGEM_LOGIN_OU_SENHA = 'E-mail ou senha incorretos.';
+export const MENSAGEM_EMAIL_REPETIDO = 'Já existe um acesso com esse e-mail.';
+export const MENSAGEM_CONTA_DESATIVADA = 'Esta conta está desativada. Fale com o responsável pelo buffet.';
+export const MENSAGEM_SEM_ACESSO_AS_ENTREGAS = 'Esta conta não tem acesso às entregas.';
+export const MENSAGEM_MEMBRO_NAO_ENCONTRADO = 'Usuário não encontrado.';
 
 export const normalizarLogin = (login: string) => login.trim().toLowerCase();
 
@@ -68,18 +68,18 @@ export type ErrosDaConta = Partial<Record<'nome' | 'contato' | 'login' | 'perfil
 export function errosDaConta(d: Partial<Record<keyof DadosDaConta, unknown>>, outros: readonly Pick<ContaDaEquipe, 'id' | 'login'>[]): ErrosDaConta {
   const erros: ErrosDaConta = {};
   const texto = (v: unknown) => (typeof v === 'string' ? v : '');
-  if (!texto(d.nome).trim()) erros.nome = 'Informe o Nome.';
+  if (!texto(d.nome).trim()) erros.nome = 'Informe o nome.';
   const digitos = texto(d.contato).replace(/\D/g, '').length;
   if (digitos !== 10 && digitos !== 11) erros.contato = 'Contato com DDD.';
   const login = normalizarLogin(texto(d.login));
-  if (!login) erros.login = 'Informe o E-mail.';
+  if (!login) erros.login = 'Informe o e-mail.';
   // o acesso é o e-mail: é com ele que a pessoa entra e recebe o link da senha (rodada 5)
-  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(login)) erros.login = 'Informe um E-mail Válido.';
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(login)) erros.login = 'Informe um e-mail válido.';
   else if (outros.some((o) => o.id !== d.id && o.login === login)) erros.login = MENSAGEM_EMAIL_REPETIDO;
-  if (!ehPerfilDaEquipe(d.perfil)) erros.perfil = 'Escolha o Perfil.';
+  if (!ehPerfilDaEquipe(d.perfil)) erros.perfil = 'Escolha o perfil.';
   const senha = texto(d.senha);
   // ao editar, a senha em branco continua a mesma
-  if ((d.id === undefined || senha !== '') && senha.length < MINIMO_DA_SENHA) erros.senha = `Use pelo Menos ${MINIMO_DA_SENHA} Caracteres.`;
+  if ((d.id === undefined || senha !== '') && senha.length < MINIMO_DA_SENHA) erros.senha = `Use pelo menos ${MINIMO_DA_SENHA} caracteres.`;
   return erros;
 }
 

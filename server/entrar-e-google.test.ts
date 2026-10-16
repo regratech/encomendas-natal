@@ -89,7 +89,7 @@ describe('a página única de entrar', () => {
     expect(solto.cookies.size).toBe(0);
   });
 
-  it('Lembrar de Mim: marcado (ou sem o campo), o cookie dura a sessão; desmarcado, é cookie do navegador (sem Max-Age), também ao renovar', async () => {
+  it('Lembrar de mim: marcado (ou sem o campo), o cookie dura a sessão; desmarcado, é cookie do navegador (sem Max-Age), também ao renovar', async () => {
     const { app, relogio } = await montar();
     const cookieDe = (r: Response) => r.headers.getSetCookie().find((l) => l.startsWith('ens_cliente_0=')) ?? '';
     const comLembrar = await navegador(app).postar('/api/sessao/entrar', { email: 'ana@ex.com', senha: 'segredo1', lembrar: true });
@@ -283,7 +283,7 @@ describe('Entrar com Google', () => {
   });
 });
 
-describe('senha redefinida pelo administrador (Acessos da Equipe)', () => {
+describe('senha redefinida pelo administrador (Acessos da equipe)', () => {
   for (const [quem, adiantado] of [
     ['relógios iguais', 0],
     // a causa da senha "que não funcionava": o computador adiantado em relação ao Supabase
@@ -320,16 +320,16 @@ describe('senha redefinida pelo administrador (Acessos da Equipe)', () => {
 
 });
 
-describe('Novo Acesso (Cozinha | Entregador) no servidor', () => {
+describe('Novo acesso (Cozinha | Entregador) no servidor', () => {
   it('cria o usuário do Supabase com o papel certo; o e-mail de outra conta é recusado ANTES de gravar o cadastro', async () => {
     const { falsa, repos } = await montar();
     expect(falsa.usuarioPorEmail('rita@equipe.com')?.appMetadata).toMatchObject({ papel: 'cozinha' });
     expect(falsa.usuarioPorEmail('ze@equipe.com')?.appMetadata).toMatchObject({ papel: 'entregador' });
     const antes = { equipe: (await repos.usuarios.listar()).length, entregadores: (await repos.entregadores.listar()).length };
     // o e-mail da cliente e o do administrador não viram acesso da equipe
-    await expect(repos.usuarios.salvar({ nome: 'X', contato: '(11) 92222-3334', login: 'ana@ex.com', perfil: 'cozinha', senha: 'cozinha1' })).rejects.toThrow('Este E-mail Já É Usado por Outra Conta do Sistema.');
+    await expect(repos.usuarios.salvar({ nome: 'X', contato: '(11) 92222-3334', login: 'ana@ex.com', perfil: 'cozinha', senha: 'cozinha1' })).rejects.toThrow('Este e-mail já é usado por outra conta do sistema.');
     await expect(repos.entregadores.salvar({ nome: 'Y', telefones: ['(11) 91111-2222'], vinculo: 'particular', login: ACESSO_ADM.email, senha: 'entrega1' })).rejects.toThrow(
-      'Este E-mail Já É Usado por Outra Conta do Sistema.',
+      'Este e-mail já é usado por outra conta do sistema.',
     );
     expect({ equipe: (await repos.usuarios.listar()).length, entregadores: (await repos.entregadores.listar()).length }).toEqual(antes);
   });

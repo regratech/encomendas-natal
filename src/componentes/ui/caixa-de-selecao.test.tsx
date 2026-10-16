@@ -8,12 +8,12 @@ describe('CaixaDeSelecao', () => {
   it('é uma caixa nativa por baixo, com o rótulo clicável: clicar no texto marca e desmarca', async () => {
     const u = userEvent.setup();
     const aoMudar = vi.fn();
-    render(<CaixaDeSelecao rotulo="Outra Pessoa Vai Receber" onChange={(e) => aoMudar(e.target.checked)} />);
-    const caixa = screen.getByRole('checkbox', { name: 'Outra Pessoa Vai Receber' });
+    render(<CaixaDeSelecao rotulo="Outra pessoa vai receber" onChange={(e) => aoMudar(e.target.checked)} />);
+    const caixa = screen.getByRole('checkbox', { name: 'Outra pessoa vai receber' });
     expect(caixa.tagName).toBe('INPUT');
     expect(caixa).toHaveAttribute('type', 'checkbox');
     expect(caixa).not.toBeChecked();
-    await u.click(screen.getByText('Outra Pessoa Vai Receber'));
+    await u.click(screen.getByText('Outra pessoa vai receber'));
     expect(caixa).toBeChecked();
     expect(aoMudar).toHaveBeenLastCalledWith(true);
     await u.click(caixa);
@@ -23,8 +23,8 @@ describe('CaixaDeSelecao', () => {
 
   it('sem rótulo visível, usa o aria-label; o espaço do teclado marca', async () => {
     const u = userEvent.setup();
-    render(<CaixaDeSelecao aria-label="Selecionar Pedido #10" />);
-    const caixa = screen.getByRole('checkbox', { name: 'Selecionar Pedido #10' });
+    render(<CaixaDeSelecao aria-label="Selecionar pedido #10" />);
+    const caixa = screen.getByRole('checkbox', { name: 'Selecionar pedido #10' });
     caixa.focus();
     await u.keyboard(' ');
     expect(caixa).toBeChecked();

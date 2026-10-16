@@ -135,7 +135,7 @@ export interface ServicoDeAutenticacao {
 /** Sem Supabase configurado: ninguém entra (nunca existe um acesso de reserva). */
 export const autenticacaoIndisponivel: ServicoDeAutenticacao = (() => {
   const falhar = async (): Promise<never> => {
-    throw new ErroDeAutenticacao('indisponivel', 'Supabase Auth não configurado.');
+    throw new ErroDeAutenticacao('indisponivel', 'Supabase auth não configurado.');
   };
   return {
     entrar: falhar,

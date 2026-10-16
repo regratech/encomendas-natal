@@ -18,7 +18,7 @@ export const ehTipoDeVeiculo = (v: unknown): v is TipoDeVeiculo => typeof v === 
 /** Do buffet (da equipe) ou particular (de fora, chamado quando precisa). */
 export const VINCULOS = ['buffet', 'particular'] as const;
 export type VinculoDoEntregador = (typeof VINCULOS)[number];
-export const NOME_DO_VINCULO: Record<VinculoDoEntregador, string> = { buffet: 'Do Buffet', particular: 'Particular' };
+export const NOME_DO_VINCULO: Record<VinculoDoEntregador, string> = { buffet: 'Do buffet', particular: 'Particular' };
 
 export const MAXIMO_DE_TELEFONES_DO_ENTREGADOR = 5;
 export const MAXIMO_DAS_OBSERVACOES_DO_ENTREGADOR = 200;
@@ -82,21 +82,21 @@ export function errosDoEntregador(
   exigirAcesso = false,
 ): ErrosDoEntregador {
   const erros: ErrosDoEntregador = {};
-  if (!texto(d.nome).trim()) erros.nome = 'Informe o Nome.';
+  if (!texto(d.nome).trim()) erros.nome = 'Informe o nome.';
   const lista = Array.isArray(d.telefones) ? d.telefones.map(texto) : [];
   const porTelefone = lista.map((t) => (digitos(t) === 0 || [10, 11].includes(digitos(t)) ? undefined : 'Telefone com DDD.'));
   if (porTelefone.some(Boolean)) erros.porTelefone = porTelefone;
   const preenchidos = telefonesPreenchidos(lista);
-  if (!preenchidos.length) erros.telefones = 'Informe pelo Menos um Telefone com DDD.';
-  else if (preenchidos.length > MAXIMO_DE_TELEFONES_DO_ENTREGADOR) erros.telefones = `No Máximo ${MAXIMO_DE_TELEFONES_DO_ENTREGADOR} Telefones.`;
-  if (d.tipoDeVeiculo !== undefined && d.tipoDeVeiculo !== '' && !ehTipoDeVeiculo(d.tipoDeVeiculo)) erros.tipoDeVeiculo = 'Escolha Moto ou Carro.';
-  if (!(VINCULOS as readonly unknown[]).includes(d.vinculo)) erros.vinculo = 'Escolha se É do Buffet ou Particular.';
-  if (texto(d.observacoes).trim().length > MAXIMO_DAS_OBSERVACOES_DO_ENTREGADOR) erros.observacoes = `No Máximo ${MAXIMO_DAS_OBSERVACOES_DO_ENTREGADOR} Letras.`;
+  if (!preenchidos.length) erros.telefones = 'Informe pelo menos um telefone com DDD.';
+  else if (preenchidos.length > MAXIMO_DE_TELEFONES_DO_ENTREGADOR) erros.telefones = `No máximo ${MAXIMO_DE_TELEFONES_DO_ENTREGADOR} telefones.`;
+  if (d.tipoDeVeiculo !== undefined && d.tipoDeVeiculo !== '' && !ehTipoDeVeiculo(d.tipoDeVeiculo)) erros.tipoDeVeiculo = 'Escolha moto ou carro.';
+  if (!(VINCULOS as readonly unknown[]).includes(d.vinculo)) erros.vinculo = 'Escolha se é do buffet ou particular.';
+  if (texto(d.observacoes).trim().length > MAXIMO_DAS_OBSERVACOES_DO_ENTREGADOR) erros.observacoes = `No máximo ${MAXIMO_DAS_OBSERVACOES_DO_ENTREGADOR} letras.`;
   const login = texto(d.login).trim();
   if (!login) {
-    if (contaAtual) erros.login = 'Informe o E-mail do Acesso. Para Tirar o Acesso, Desative o Entregador.';
-    else if (texto(d.senha) || exigirAcesso) erros.login = 'Informe o E-mail.';
-    if (exigirAcesso && !contaAtual && texto(d.senha).length < MINIMO_DA_SENHA) erros.senha = `Use pelo Menos ${MINIMO_DA_SENHA} Caracteres.`;
+    if (contaAtual) erros.login = 'Informe o e-mail do acesso. Para tirar o acesso, desative o entregador.';
+    else if (texto(d.senha) || exigirAcesso) erros.login = 'Informe o e-mail.';
+    if (exigirAcesso && !contaAtual && texto(d.senha).length < MINIMO_DA_SENHA) erros.senha = `Use pelo menos ${MINIMO_DA_SENHA} caracteres.`;
   } else {
     // as mesmas regras da conta da equipe (o e-mail válido e sem repetir, a senha com o mínimo)
     const daConta = errosDaConta(
@@ -104,7 +104,7 @@ export function errosDoEntregador(
       contas,
     );
     if (daConta.login) erros.login = daConta.login;
-    if (daConta.senha) erros.senha = contaAtual ? `Use pelo Menos ${MINIMO_DA_SENHA} Caracteres.` : daConta.senha;
+    if (daConta.senha) erros.senha = contaAtual ? `Use pelo menos ${MINIMO_DA_SENHA} caracteres.` : daConta.senha;
   }
   return erros;
 }

@@ -91,7 +91,7 @@ describe('comandas da cozinha: o pedido chega inteiro', () => {
     expect(await r.pedidos.obter(pedido.id)).toEqual(pronto);
   });
 
-  it('Preparo Pronto que cobre a etapa: ela aparece "Pronto no Estoque", não é feita e é descontada dos Preparos Prontos quando a montagem começa', async () => {
+  it('Preparo pronto que cobre a etapa: ela aparece "Pronto no estoque", não é feita e é descontada dos Preparos prontos quando a montagem começa', async () => {
     const r = novos();
     await abastecer(r, TUDO);
     const preparo = await baseNoEstoque(r, 1000);
@@ -117,7 +117,7 @@ describe('comandas da cozinha: o pedido chega inteiro', () => {
     expect((await r.pedidos.obter(pedido.id))!.situacaoDaEntrega).toBe('Pronto');
   });
 
-  it('sem saldo suficiente no Preparo Pronto, a etapa é feita aqui; concluída, entra nos Preparos Prontos e a montagem a desconta', async () => {
+  it('sem saldo suficiente no Preparo pronto, a etapa é feita aqui; concluída, entra nos Preparos prontos e a montagem a desconta', async () => {
     const r = novos();
     await abastecer(r, TUDO);
     const preparo = await baseNoEstoque(r, 100);
@@ -153,7 +153,7 @@ describe('comandas da cozinha: o pedido chega inteiro', () => {
     expect(t.baixa?.decisao).toBe('baixar-o-que-existe');
   });
 
-  it('cancelar a etapa em andamento devolve o que a pessoa disser e a etapa volta a "A Fazer"; começar de novo cria outra tarefa', async () => {
+  it('cancelar a etapa em andamento devolve o que a pessoa disser e a etapa volta a "A fazer"; começar de novo cria outra tarefa', async () => {
     const r = novos();
     await abastecer(r, TUDO);
     const pedido = await pedidoDeLimao(r, 1);
@@ -181,7 +181,7 @@ describe('comandas da cozinha: o pedido chega inteiro', () => {
   });
 });
 
-describe('"Concluir Tudo" da comanda inteira (rodada de 14/10)', () => {
+describe('"Concluir tudo" da comanda inteira (rodada de 14/10)', () => {
   it('começa e conclui todas as etapas na ordem; a baixa é a mesma de etapa por etapa, uma vez só; o pedido fica pronto; repetir não muda nada', async () => {
     const porEtapa = novos();
     await abastecer(porEtapa, TUDO);
@@ -217,7 +217,7 @@ describe('"Concluir Tudo" da comanda inteira (rodada de 14/10)', () => {
     expect((await comandaDe(r, pedido.id)).pronta).toBe(true);
   });
 
-  it('a etapa com Preparo Pronto registra nele o que foi feito, uma vez só', async () => {
+  it('a etapa com Preparo pronto registra nele o que foi feito, uma vez só', async () => {
     const r = novos();
     await abastecer(r, TUDO);
     const preparo = await baseNoEstoque(r, 0);

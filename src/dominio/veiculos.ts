@@ -28,7 +28,7 @@ export function normalizarPlaca(v: string): string {
  */
 export const veiculosDoTipo = (veiculos: readonly Veiculo[], tipo: TipoDeVeiculo | undefined) => (tipo ? veiculos.filter((v) => v.tipo === tipo) : [...veiculos]);
 
-export const MENSAGEM_VEICULO_SEM_TIPO = 'Defina o Tipo do Veículo em Veículos.';
+export const MENSAGEM_VEICULO_SEM_TIPO = 'Defina o tipo do veículo em Veículos.'; // padrão-dos-textos: manter (nome de tela)
 
 /** "Fiorino · ABC1D23" (ou só o nome, sem placa). */
 export function rotuloDoVeiculo(v: Pick<Veiculo, 'nome' | 'placa'>): string {

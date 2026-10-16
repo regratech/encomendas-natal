@@ -161,9 +161,9 @@ export function comPagamento(p: Pedido, situacao: SituacaoDoPagamento): Pedido {
 
 /** Como o cliente lê o pagamento: em análise (com ou sem comprovante) ou confirmado, já em preparo. */
 export function rotuloDoPagamentoAoCliente(s: SituacaoDoPagamento): string {
-  if (s === 'Confirmado') return 'Pagamento Confirmado, em Preparo';
-  if (s === 'Aguardando pagamento') return 'Aguardando Pagamento';
-  return 'Pagamento em Análise';
+  if (s === 'Confirmado') return 'Pagamento confirmado, em preparo';
+  if (s === 'Aguardando pagamento') return 'Aguardando pagamento';
+  return 'Pagamento em análise';
 }
 
 /** A situação que uma mudança em lote troca: só uma por vez. */
@@ -189,9 +189,9 @@ export interface ResultadoDaMudanca {
   entregaTambem?: SituacaoDaEntrega;
 }
 
-export const MENSAGEM_PEDIDO_NAO_ENCONTRADO = 'Pedido Não Encontrado.';
-export const MENSAGEM_PEDIDO_NA_LIXEIRA = 'O Pedido Está na Lixeira.';
-export const MENSAGEM_JA_NESSA_SITUACAO = 'O Pedido Já Está Nessa Situação.';
+export const MENSAGEM_PEDIDO_NAO_ENCONTRADO = 'Pedido não encontrado.';
+export const MENSAGEM_PEDIDO_NA_LIXEIRA = 'O pedido está na lixeira.';
+export const MENSAGEM_JA_NESSA_SITUACAO = 'O pedido já está nessa situação.';
 
 export function situacaoValida(campo: unknown, valor: unknown): boolean {
   if (campo === 'situacaoDoPagamento') return (SITUACOES_DO_PAGAMENTO as readonly unknown[]).includes(valor);
@@ -232,8 +232,8 @@ export interface CancelamentoDoPedido {
   por?: string;
 }
 export const MAXIMO_DO_MOTIVO_DO_CANCELAMENTO = 300;
-export const MENSAGEM_PEDIDO_CANCELADO = 'O Pedido Está Cancelado.';
-export const MENSAGEM_PEDIDO_JA_ENTREGUE = 'O Pedido Já Foi Entregue.';
+export const MENSAGEM_PEDIDO_CANCELADO = 'O pedido está cancelado.';
+export const MENSAGEM_PEDIDO_JA_ENTREGUE = 'O pedido já foi entregue.';
 
 export const estaCancelado = (p: Pick<Pedido, 'cancelamento'>): boolean => !!p.cancelamento;
 

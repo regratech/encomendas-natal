@@ -117,7 +117,7 @@ function AvisoDaMigracao({ fechar }: { fechar: () => void }) {
   return (
     <div role="status" className="fixed inset-x-4 bottom-4 z-50 mx-auto flex max-w-sm items-center gap-3 rounded-lg border bg-background px-4 py-3 text-sm shadow-lg">
       <span className="flex-1">{AVISO_DA_MIGRACAO}</span>
-      <button type="button" onClick={fechar} aria-label="Fechar Aviso" className="rounded p-1 text-muted-foreground hover:text-foreground">
+      <button type="button" onClick={fechar} aria-label="Fechar aviso" className="rounded p-1 text-muted-foreground hover:text-foreground">
         <X className="size-4" aria-hidden />
       </button>
     </div>

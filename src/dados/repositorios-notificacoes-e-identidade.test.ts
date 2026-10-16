@@ -54,7 +54,7 @@ describe('notificações gravadas pelo servidor quando o pedido muda de situaç�
       nome: 'Ana Souza',
       assunto: 'Pedido #5400: pagamento confirmado',
       tentativas: 0,
-      motivo: 'Serviço de E-mail Não Configurado',
+      motivo: 'Serviço de e-mail não configurado',
     });
     expect(fila[0].texto).toContain('O pagamento do seu pedido #5400 foi confirmado. O pedido entrou em preparação.');
     expect(fila[0].texto).toContain('Entrega em:\nRua A, 1');
@@ -71,8 +71,8 @@ describe('notificações gravadas pelo servidor quando o pedido muda de situaç�
     expect(fila[1].texto).toContain('Seu pedido #5400 está em transporte.');
     expect(fila[0].texto).toContain('Seu pedido #5400 foi entregue.');
     // nada é dado como enviado enquanto o serviço está desligado
-    expect(fila.every((n) => n.situacao === 'pendente' && n.tentativas === 0 && n.enviadaEm === undefined && n.motivo === 'Serviço de E-mail Não Configurado')).toBe(true);
-    expect(await repos.notificacoes.servico()).toEqual({ ligado: false, motivo: 'Serviço de E-mail Não Configurado' });
+    expect(fila.every((n) => n.situacao === 'pendente' && n.tentativas === 0 && n.enviadaEm === undefined && n.motivo === 'Serviço de e-mail não configurado')).toBe(true);
+    expect(await repos.notificacoes.servico()).toEqual({ ligado: false, motivo: 'Serviço de e-mail não configurado' });
   });
 
   it('gravar de novo, ou voltar atrás e entrar de novo na mesma situação, não cria outra', async () => {
@@ -305,7 +305,7 @@ describe('identidade visual guardada no servidor', () => {
     expect((await app.request('/api/logo-escuro-do-buffet')).status).toBe(404);
   });
 
-  it('a identidade guardada com o antigo "grafite" é lida como "Preto e Cinza", mantendo o logo', async () => {
+  it('a identidade guardada com o antigo "grafite" é lida como "Preto e cinza", mantendo o logo', async () => {
     const { repos, armazenamento } = servidor();
     const logo = { tipo: 'image/png', versao: 'v1' };
     armazenamento.setItem('encomendas:identidade-visual', JSON.stringify({ conjunto: 'grafite', logo }));

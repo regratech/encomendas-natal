@@ -15,7 +15,7 @@ export function useTema(): Tema {
 export function BotaoDoTema({ className }: { className?: string }) {
   const tema = useTema();
   const escuro = tema === 'escuro';
-  const rotulo = escuro ? 'Mudar para o Modo Claro' : 'Mudar para o Modo Escuro';
+  const rotulo = escuro ? 'Mudar para o modo claro' : 'Mudar para o modo escuro';
   return (
     <button
       type="button"

@@ -154,7 +154,7 @@ describe('isolamento dos entregadores', () => {
     }
   });
 
-  it('A não marca o pedido de B por nenhum caminho; o de B continua Em Transporte', async () => {
+  it('A não marca o pedido de B por nenhum caminho; o de B continua Em transporte', async () => {
     const { repos, aparelhos, entregadores, pedidos } = await cenario();
     const [a] = aparelhos;
     const doB = pedidos[1];
@@ -258,7 +258,7 @@ describe('cozinha', () => {
     expect(await resultado<Pedido>(cozinha.chamar('pedidos', 'obter', pedidos[0].id))).toMatchObject({ itens: [], total: 0 });
   });
 
-  it('"Concluir Tudo da Comanda" vale para a cozinha (e o cliente e o entregador não chamam)', async () => {
+  it('"Concluir tudo da Comanda" vale para a cozinha (e o cliente e o entregador não chamam)', async () => {
     const { cozinha, ana, aparelhos, pedidos } = await cenario();
     for (const quem of [ana, aparelhos[0]])
       expect((await status(quem.chamar('tarefas', 'concluirComanda', { pedidoId: pedidos[0].id }))).status).toBe(403);
@@ -292,7 +292,7 @@ describe('cozinha: o responsável de cada etapa (15/10/2026)', () => {
   });
 });
 
-describe('os métodos novos do administrador (insumos, Lista de Compras)', () => {
+describe('os métodos novos do administrador (insumos, Lista de compras)', () => {
   it('cliente, entregador e cozinha recebem 403; quem não entrou, 401', async () => {
     const { app, ana, aparelhos, cozinha } = await cenario();
     const novos: [string, string, ...unknown[]][] = [

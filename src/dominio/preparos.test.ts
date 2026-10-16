@@ -117,7 +117,7 @@ describe('receita da planilha: preparos prontos no lugar dos insumos deles', () 
   const creme: Preparo = { id: 'creme-de-limao', nome: 'Creme de Limão Pronto', unidade: 'g', receitaId: torta.id, blocoDaReceita: 2, custoUnitario: 0, saldo: 0 };
   const insumos = insumosDasReceitas(RECEITAS);
 
-  it('sem Preparo Pronto, o produto desce até os insumos de todos os preparos', () => {
+  it('sem Preparo pronto, o produto desce até os insumos de todos os preparos', () => {
     const { linhas } = necessidadesDoProduto(produto, 1, { insumos, preparos: [], receitas: RECEITAS });
     expect(linhas.some((l) => l.tipo === 'preparo')).toBe(false);
     expect(linhas.find((l) => l.nome === 'Leite condensado')?.quantidade).toBeCloseTo((750 * 1050) / 1800, 9);
@@ -164,8 +164,8 @@ describe('receita da planilha: preparos prontos no lugar dos insumos deles', () 
 describe('precisa produzir', () => {
   it('abaixo da demanda ou do mínimo; a sugestão cobre os pedidos e mantém o mínimo', () => {
     expect(precisaProduzir({ saldo: 500, unidade: 'g' }, 0)).toEqual({ aProduzir: 0, motivos: [] });
-    expect(precisaProduzir({ saldo: 500, unidade: 'g' }, 800)).toEqual({ aProduzir: 300, motivos: ['Pedidos Precisam de 800 g.'] });
-    expect(precisaProduzir({ saldo: 200, unidade: 'g', estoqueMinimo: 500 }, 0)).toEqual({ aProduzir: 300, motivos: ['Abaixo do Mínimo (500 g).'] });
+    expect(precisaProduzir({ saldo: 500, unidade: 'g' }, 800)).toEqual({ aProduzir: 300, motivos: ['Pedidos precisam de 800 g.'] });
+    expect(precisaProduzir({ saldo: 200, unidade: 'g', estoqueMinimo: 500 }, 0)).toEqual({ aProduzir: 300, motivos: ['Abaixo do mínimo (500 g).'] });
     expect(precisaProduzir({ saldo: 1000, unidade: 'g', estoqueMinimo: 500 }, 800).aProduzir).toBe(300);
   });
   it('o resumo soma produzido, consumido e perdido, convertendo a unidade', () => {

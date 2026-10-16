@@ -26,12 +26,12 @@ const partes = (lista: ItemDaLista[]) => lista[0].partes.map((p) => [p.origem, p
 const totalEmG = (lista: ItemDaLista[]) => quantidadesDoItem(lista[0]).reduce((s, q) => s + (q.unidade === 'kg' ? q.quantidade * 1000 : q.quantidade), 0);
 
 describe('definirTotal: a dona edita o TOTAL a comprar (15/10/2026)', () => {
-  it('"ajuste" é uma origem própria (Ajuste Manual), que não vira a geral antiga', () => {
+  it('"ajuste" é uma origem própria (Ajuste manual), que não vira a geral antiga', () => {
     expect(tipoDaOrigem(ORIGEM_AJUSTE)).toBe('ajuste');
     expect(migrarOrigem(ORIGEM_AJUSTE)).toBe(ORIGEM_AJUSTE);
   });
 
-  it('mais do que as origens pedem: cada origem fica igual e a diferença vira a parte "Ajuste Manual"', () => {
+  it('mais do que as origens pedem: cada origem fica igual e a diferença vira a parte "Ajuste manual"', () => {
     const lista = definirTotal(manteiga(), 'manteiga', 300, 'g');
     expect(partes(lista)).toEqual([
       [A, 116.7, 'g'],
@@ -88,7 +88,7 @@ describe('definirTotal: a dona edita o TOTAL a comprar (15/10/2026)', () => {
     expect(lista[0].partes).toEqual([{ origem: A, unidade: 'g', quantidade: 150, comprada: 50, editada: true }]);
   });
 
-  it('"Marcar como Comprado" e "Desfazer" tratam o ajuste como as outras partes', () => {
+  it('"Marcar como comprado" e "Desfazer" tratam o ajuste como as outras partes', () => {
     const lista = definirTotal(manteiga(), 'manteiga', 300, 'g');
     const comprada = marcarComoComprado(lista, 'manteiga');
     expect(itemPendente(comprada[0])).toBe(false);

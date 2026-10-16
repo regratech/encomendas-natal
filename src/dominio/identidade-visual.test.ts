@@ -59,13 +59,13 @@ describe('conjuntos de cores', () => {
   });
 
   it('são exatamente seis conjuntos prontos, nesta ordem, e "Grafite" saiu', () => {
-    expect(CONJUNTOS_DE_CORES.map((c) => c.nome)).toEqual(['Ocre', 'Verde Oliva', 'Vinho', 'Azul Petróleo', 'Preto e Cinza', 'Roxo']);
+    expect(CONJUNTOS_DE_CORES.map((c) => c.nome)).toEqual(['Ocre', 'Verde oliva', 'Vinho', 'Azul petróleo', 'Preto e cinza', 'Roxo']);
     expect(CONJUNTOS_DE_CORES.some((c) => c.id === 'grafite')).toBe(false);
   });
 
-  it('o "grafite" guardado antes vira "Preto e Cinza" ao ler (e ainda é aceito ao gravar)', () => {
+  it('o "grafite" guardado antes vira "Preto e cinza" ao ler (e ainda é aceito ao gravar)', () => {
     expect(conjuntoDeCores('grafite').id).toBe('preto-e-cinza');
-    expect(resolverConjunto('grafite').nome).toBe('Preto e Cinza');
+    expect(resolverConjunto('grafite').nome).toBe('Preto e cinza');
     expect(errosDaIdentidade({ conjunto: 'grafite' })).toEqual([]);
   });
 
@@ -73,7 +73,7 @@ describe('conjuntos de cores', () => {
     const ocre = conjuntoDeCores('ocre');
     const antigo: ConjuntoDeCores = { ...ocre, claro: { ...ocre.claro, destaque: '36 76% 42%' } };
     const problemas = problemasDeContraste(antigo);
-    expect(problemas.map((p) => p.uso)).toContain('Texto do Botão Principal');
+    expect(problemas.map((p) => p.uso)).toContain('Texto do botão principal');
     expect(problemas.every((p) => p.tema === 'claro' && p.contraste < CONTRASTE_MINIMO)).toBe(true);
   });
 

@@ -12,7 +12,7 @@ const base = (extra: Partial<Insumo> & { id: string; nome: string }): Insumo => 
   ...extra,
 });
 describe('a data da referência dos preços (5.1)', () => {
-  it('é a pesquisa mais nova entre os itens que ainda estão com o Preço de Referência', () => {
+  it('é a pesquisa mais nova entre os itens que ainda estão com o Preço de referência', () => {
     const insumos = [
       base({
         id: 'a',

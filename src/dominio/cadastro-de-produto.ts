@@ -31,8 +31,8 @@ export const MENSAGEM_TIPO_DO_VIDEO = 'Envie o vídeo em MP4 ou WEBM.';
 export const MENSAGEM_TAMANHO_DO_VIDEO = `O vídeo pode ter até ${emMB(TAMANHO_MAXIMO_DO_VIDEO)} MB.`;
 export const MENSAGEM_MAXIMO_DE_VIDEOS = `Um produto pode ter até ${MAXIMO_DE_VIDEOS} vídeos.`;
 /** O produto cadastrado à mão no Preço Calculado tira o custo da receita: sem receita, só pode ficar Fora da Vitrine. */
-export const MENSAGEM_PRECO_CALCULADO_SEM_RECEITA = 'Escolha a Receita para Calcular o Preço de Venda.';
-export const MENSAGEM_PERCENTUAL_DE_VENDA = 'Use uma % de Venda de 0 a 99,9.';
+export const MENSAGEM_PRECO_CALCULADO_SEM_RECEITA = 'Escolha a receita para calcular o preço de venda.';
+export const MENSAGEM_PERCENTUAL_DE_VENDA = 'Use uma % de venda de 0 a 99,9.';
 /** A % de venda vale de 0 a 99,9 (100 dividiria por zero). */
 export const percentualDeVendaValido = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= 99.9;
 export const MENSAGEM_PRECO_INFORMADO = 'Informe o preço de venda, maior que zero.';

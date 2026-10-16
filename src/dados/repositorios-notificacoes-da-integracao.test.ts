@@ -87,7 +87,7 @@ describe('avisos das mudanças que não são feitas à mão', () => {
     expect(await eventos(r, entrega.id)).toEqual([]);
   });
 
-  it('"Marcar como Entregue" do entregador avisa "entregue" igual à troca feita à mão, uma vez só', async () => {
+  it('"Marcar como entregue" do entregador avisa "entregue" igual à troca feita à mão, uma vez só', async () => {
     const r = novos();
     const joao = await r.usuarios.salvar({ nome: 'João', contato: '(11) 91234-5678', login: 'joao@equipe.com', perfil: 'entregador', senha: 'entrega1' });
     const doJoao = await pedidoDeLimao(r, 1, { situacaoDaEntrega: 'Em transporte', entrega: { tipo: 'entrega' } });

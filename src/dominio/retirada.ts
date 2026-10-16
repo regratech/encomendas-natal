@@ -38,11 +38,11 @@ export const INTERVALOS_DA_RETIRADA = [15, 30, 60] as const;
 /** Até quantos dias à frente (contando hoje) o cliente pode escolher o dia da retirada. */
 export const DIAS_A_FRENTE = 30;
 
-export const TEXTO_COMBINAR_O_HORARIO = 'Combinar o Horário com o Buffet';
-export const MENSAGEM_ESCOLHA_O_DIA = 'Escolha o Dia da Retirada.';
-export const MENSAGEM_ESCOLHA_O_HORARIO_DA_RETIRADA = 'Escolha o Horário da Retirada.';
-export const MENSAGEM_HORARIO_INDISPONIVEL = 'Este Horário de Retirada Não Está Mais Disponível. Escolha Outro.';
-export const MENSAGEM_NOME_DE_QUEM_RETIRA = 'Informe o Nome de Quem Vai Retirar.';
+export const TEXTO_COMBINAR_O_HORARIO = 'Combinar o horário com o buffet';
+export const MENSAGEM_ESCOLHA_O_DIA = 'Escolha o dia da retirada.';
+export const MENSAGEM_ESCOLHA_O_HORARIO_DA_RETIRADA = 'Escolha o horário da retirada.';
+export const MENSAGEM_HORARIO_INDISPONIVEL = 'Este horário de retirada não está mais disponível. Escolha outro.';
+export const MENSAGEM_NOME_DE_QUEM_RETIRA = 'Informe o nome de quem vai retirar.';
 export const MENSAGEM_CONTATO_DE_QUEM_RETIRA = 'Contato com DDD.';
 
 const horaValida = (h: unknown): h is string => typeof h === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(h);
@@ -56,15 +56,15 @@ export const HORARIO_VAZIO: HorarioDeFuncionamento = { dias: NOMES_DOS_DIAS.map(
 /** O que está errado no horário de funcionamento (vazio = pode gravar). Mensagens já no padrão das telas. */
 export function errosDoHorarioDeFuncionamento(h: unknown): string[] {
   const x = h as Partial<HorarioDeFuncionamento> | null | undefined;
-  if (!x || typeof x !== 'object' || !Array.isArray(x.dias) || x.dias.length !== 7) return ['Horário de Funcionamento Inválido.'];
+  if (!x || typeof x !== 'object' || !Array.isArray(x.dias) || x.dias.length !== 7) return ['Horário de funcionamento inválido.'];
   const erros: string[] = [];
-  if (!(INTERVALOS_DA_RETIRADA as readonly unknown[]).includes(x.intervaloMinutos)) erros.push('Escolha o Intervalo entre os Horários.');
+  if (!(INTERVALOS_DA_RETIRADA as readonly unknown[]).includes(x.intervaloMinutos)) erros.push('Escolha o intervalo entre os horários.');
   x.dias.forEach((d, i) => {
-    if (!d || typeof d !== 'object' || typeof d.aberto !== 'boolean') return void erros.push('Horário de Funcionamento Inválido.');
+    if (!d || typeof d !== 'object' || typeof d.aberto !== 'boolean') return void erros.push('Horário de funcionamento inválido.');
     if (!d.aberto) return;
     const nome = NOMES_DOS_DIAS[i];
-    if (!horaValida(d.inicio) || !horaValida(d.fim)) erros.push(`${nome}: Informe o Início e o Fim no Formato 09:00.`);
-    else if (emMinutos(d.fim) <= emMinutos(d.inicio)) erros.push(`${nome}: O Fim Precisa Ser Depois do Início.`);
+    if (!horaValida(d.inicio) || !horaValida(d.fim)) erros.push(`${nome}: informe o início e o fim no formato 09:00.`);
+    else if (emMinutos(d.fim) <= emMinutos(d.inicio)) erros.push(`${nome}: o fim precisa ser depois do início.`);
   });
   return [...new Set(erros)];
 }

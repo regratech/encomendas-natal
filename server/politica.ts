@@ -74,11 +74,11 @@ const freteMudou = (mostrado: Partial<FreteDoPedido> | undefined, agora: FreteDo
  */
 async function pedidoDoCliente(r: Repositorios, novo: unknown, contaId: string): Promise<NovoPedido> {
   const n = (novo ?? {}) as Partial<NovoPedido>;
-  if (!Array.isArray(n.itens) || n.itens.length === 0) throw new ErroDeAcesso('A Encomenda Precisa de pelo Menos um Produto.');
+  if (!Array.isArray(n.itens) || n.itens.length === 0) throw new ErroDeAcesso('A encomenda precisa de pelo menos um produto.');
   const { produtos, receitas, precos, embalagens, estoque } = await dadosDoPreco(r);
   const itens = n.itens.map((i: Partial<ItemDoPedido>): ItemDoPedido => {
     const quantidade = Number(i?.quantidade);
-    if (!Number.isInteger(quantidade) || quantidade < 1 || quantidade > 10_000) throw new ErroDeAcesso('Quantidade Inválida.');
+    if (!Number.isInteger(quantidade) || quantidade < 1 || quantidade > 10_000) throw new ErroDeAcesso('Quantidade inválida.');
     const modo = i?.modo === 'pessoas' ? 'pessoas' : 'unidades';
     const produto = produtos.find((p) => p.id === i?.produtoId);
     // produto que não existe: segue como veio e `pedidos.criar` recusa como fora de venda
@@ -151,7 +151,7 @@ export const POLITICA: Record<string, Partial<Record<Papel, Regra>>> = {
       const tipo = texto(c?.tipo);
       const conteudo = texto(c?.conteudo);
       const valido = TIPOS_DO_COMPROVANTE.includes(tipo) && conteudo.startsWith(`data:${tipo};base64,`) && conteudo.length <= (TAMANHO_MAXIMO_DO_COMPROVANTE * 4) / 3 + 200;
-      if (!valido) throw new ErroDeAcesso('Comprovante Inválido.');
+      if (!valido) throw new ErroDeAcesso('Comprovante inválido.');
       let novo: Pedido;
       try {
         novo = comComprovante(atual, { nomeDoArquivo: texto(c?.nomeDoArquivo).slice(0, 200), tipo, conteudo, enviadoEm: new Date().toISOString() });

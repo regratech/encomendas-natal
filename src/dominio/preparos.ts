@@ -134,7 +134,7 @@ export function necessidadesDoProduto(
     return { linhas: necessidadesDaReceita(receita, cadastro, (unidades * produto.pesoUnitario!) / rende) };
   }
   const peso = receita.blocos.length ? pesoDoPreparo(receita.blocos[0]) : 0;
-  if (!(peso > 0) || !(produto.pesoReceita > 0)) return { linhas: [], aviso: 'Produto sem o Peso da Receita: os ingredientes não entram na conta.' };
+  if (!(peso > 0) || !(produto.pesoReceita > 0)) return { linhas: [], aviso: 'Produto sem o peso da receita: os ingredientes não entram na conta.' };
   const gramas = unidades * produto.pesoReceita;
   const pronto = preparoDaEtapa(cadastro.preparos, receita.id, 0);
   if (pronto) return { linhas: [{ tipo: 'preparo', id: pronto.id, nome: pronto.nome, quantidade: gramas, unidade: 'g' }] };
@@ -380,9 +380,9 @@ function etapaQueUsa(r: Receita, b: number): number {
 export function precisaProduzir(preparo: Pick<Preparo, 'saldo' | 'unidade' | 'estoqueMinimo'>, demanda: number): { aProduzir: number; motivos: string[] } {
   const minimo = preparo.estoqueMinimo ?? 0;
   const motivos: string[] = [];
-  if (demanda > preparo.saldo + FOLGA) motivos.push(`Pedidos Precisam de ${numero(demanda)} ${preparo.unidade}.`);
-  if (minimo > 0 && preparo.saldo < minimo - FOLGA) motivos.push(`Abaixo do Mínimo (${numero(minimo)} ${preparo.unidade}).`);
-  else if (minimo > 0 && demanda > FOLGA && preparo.saldo - demanda < minimo - FOLGA) motivos.push(`Depois dos Pedidos, Fica Abaixo do Mínimo (${numero(minimo)} ${preparo.unidade}).`);
+  if (demanda > preparo.saldo + FOLGA) motivos.push(`Pedidos precisam de ${numero(demanda)} ${preparo.unidade}.`);
+  if (minimo > 0 && preparo.saldo < minimo - FOLGA) motivos.push(`Abaixo do mínimo (${numero(minimo)} ${preparo.unidade}).`);
+  else if (minimo > 0 && demanda > FOLGA && preparo.saldo - demanda < minimo - FOLGA) motivos.push(`Depois dos pedidos, fica abaixo do mínimo (${numero(minimo)} ${preparo.unidade}).`);
   const aProduzir = Math.max(0, demanda + minimo - preparo.saldo);
   return { aProduzir: aProduzir > FOLGA ? aProduzir : 0, motivos };
 }

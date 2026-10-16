@@ -43,10 +43,10 @@ function pares(conjunto: ConjuntoDeCores, tema: 'claro' | 'escuro'): [string, Hs
     ['Fundo Suave', f.suave],
   ] as const;
   return [
-    ['Texto do Botão Principal', c.sobreDestaque, c.destaque, CONTRASTE_MINIMO],
-    ['Texto do Botão Principal com o Mouse em Cima', c.sobreDestaque, c.destaqueForte, CONTRASTE_MINIMO],
-    ['Texto do Botão Vermelho', c.sobreDestaque, f.erro, CONTRASTE_MINIMO],
-    ['Texto do Selo', c.destaqueForte, c.destaqueSuave, CONTRASTE_MINIMO],
+    ['Texto do botão principal', c.sobreDestaque, c.destaque, CONTRASTE_MINIMO],
+    ['Texto do botão principal com o mouse em cima', c.sobreDestaque, c.destaqueForte, CONTRASTE_MINIMO],
+    ['Texto do botão vermelho', c.sobreDestaque, f.erro, CONTRASTE_MINIMO],
+    ['Texto do selo', c.destaqueForte, c.destaqueSuave, CONTRASTE_MINIMO],
     // a cor de destaque como texto aparece sobre a página e as folhas (sobre o fundo suave, o texto é o destaque forte)
     ['Destaque como Texto sobre a Página', c.destaque, f.fundo, CONTRASTE_MINIMO],
     ['Destaque como Texto sobre a Folha', c.destaque, f.folha, CONTRASTE_MINIMO],

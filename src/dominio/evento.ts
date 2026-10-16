@@ -52,18 +52,18 @@ function gramasPorPessoaDaFicha(r: Receita | undefined): number | null {
  * da ficha da receita, quando o peso de 1 unidade do produto é conhecido. Sem nenhum: `null` (a pessoa precisa preencher).
  */
 export function consumoSugerido(p: Produto, receitas: readonly Receita[]): ConsumoSugerido | null {
-  if (consumoValido(p.consumoPorPessoa)) return { consumo: p.consumoPorPessoa, origem: 'Cadastro do Produto' };
-  if (typeof p.servePessoas === 'number' && p.servePessoas > 0) return { consumo: { tipo: 'pessoas-por-unidade', pessoas: p.servePessoas }, origem: 'Serve Pessoas, do Cadastro do Produto' };
-  if (!p.criadoNoAdm && p.pesoUnitario > 0 && p.pesoReceita > 0) return { consumo: { tipo: 'quantidade', quantidade: p.pesoUnitario, unidade: 'g' }, origem: 'Planilha de Produtos (Peso Unitário por Pessoa)' };
+  if (consumoValido(p.consumoPorPessoa)) return { consumo: p.consumoPorPessoa, origem: 'Cadastro do produto' };
+  if (typeof p.servePessoas === 'number' && p.servePessoas > 0) return { consumo: { tipo: 'pessoas-por-unidade', pessoas: p.servePessoas }, origem: 'Serve pessoas, do cadastro do produto' };
+  if (!p.criadoNoAdm && p.pesoUnitario > 0 && p.pesoReceita > 0) return { consumo: { tipo: 'quantidade', quantidade: p.pesoUnitario, unidade: 'g' }, origem: 'Planilha de produtos (peso unitário por pessoa)' };
   const daFicha = gramasPorPessoaDaFicha(receitas.find((r) => r.id === p.receitaId));
-  if (daFicha !== null && pesoDaUnidade(p) !== null) return { consumo: { tipo: 'quantidade', quantidade: daFicha, unidade: 'g' }, origem: 'Ficha da Receita (Gramas por Pessoa)' };
+  if (daFicha !== null && pesoDaUnidade(p) !== null) return { consumo: { tipo: 'quantidade', quantidade: daFicha, unidade: 'g' }, origem: 'Ficha da receita (gramas por pessoa)' };
   return null;
 }
 
 /** "70 g por Pessoa" ou "1 Unidade Serve 8 Pessoas". */
 export function textoDoConsumo(c: ConsumoPorPessoa): string {
   const n = (x: number) => String(Math.round(x * 1000) / 1000).replace('.', ',');
-  return c.tipo === 'pessoas-por-unidade' ? `1 Unidade Serve ${n(c.pessoas)} ${c.pessoas === 1 ? 'Pessoa' : 'Pessoas'}` : `${n(c.quantidade)} ${c.unidade} por Pessoa`;
+  return c.tipo === 'pessoas-por-unidade' ? `1 unidade serve ${n(c.pessoas)} ${c.pessoas === 1 ? 'Pessoa' : 'Pessoas'}` : `${n(c.quantidade)} ${c.unidade} por pessoa`;
 }
 
 /**
@@ -168,7 +168,7 @@ export function calcularPlanoDeEvento(plano: Pick<PlanoDeEvento, 'convidados' | 
   const linhasDosProdutos = plano.itens.map((item): ProdutoDoPlano => {
     const produto = produtos.find((p) => p.id === item.produtoId);
     if (!produto) return { produtoId: item.produtoId, nome: item.produtoId, consumo: null, exato: null, unidades: 0, editado: false, aviso: 'Produto não encontrado.' };
-    const sugerido = item.consumo ? { consumo: item.consumo, origem: 'Informado no Plano' } : consumoSugerido(produto, cadastro.receitas);
+    const sugerido = item.consumo ? { consumo: item.consumo, origem: 'Informado no plano' } : consumoSugerido(produto, cadastro.receitas);
     const conta = sugerido ? unidadesParaConvidados(plano.convidados, sugerido.consumo, produto) : null;
     const editado = item.unidades !== undefined;
     const unidades = editado ? item.unidades! : conta && 'unidades' in conta ? conta.unidades : 0;

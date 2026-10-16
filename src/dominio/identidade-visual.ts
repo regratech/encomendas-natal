@@ -47,7 +47,7 @@ export const CONJUNTOS_DE_CORES: readonly ConjuntoDeCores[] = [
   },
   {
     id: 'verde-oliva',
-    nome: 'Verde Oliva',
+    nome: 'Verde oliva',
     claro: { destaque: '79 31% 33%', destaqueForte: '80 36% 25%', destaqueSuave: '75 38% 92%', sobreDestaque: '0 0% 100%' },
     escuro: { destaque: '78 36% 58%', destaqueForte: '77 44% 68%', destaqueSuave: '79 28% 15%', sobreDestaque: '80 40% 6%' },
   },
@@ -59,14 +59,14 @@ export const CONJUNTOS_DE_CORES: readonly ConjuntoDeCores[] = [
   },
   {
     id: 'azul-petroleo',
-    nome: 'Azul Petróleo',
+    nome: 'Azul petróleo',
     claro: { destaque: '195 62% 28%', destaqueForte: '196 68% 21%', destaqueSuave: '195 50% 93%', sobreDestaque: '0 0% 100%' },
     escuro: { destaque: '194 52% 58%', destaqueForte: '193 62% 68%', destaqueSuave: '195 40% 15%', sobreDestaque: '196 60% 6%' },
   },
   {
     // preto no tema claro (botão quase preto, selo cinza-claro); cinza-claro no escuro (botão cinza, selo grafite)
     id: 'preto-e-cinza',
-    nome: 'Preto e Cinza',
+    nome: 'Preto e cinza',
     claro: { destaque: '0 0% 15%', destaqueForte: '0 0% 7%', destaqueSuave: '0 0% 92%', sobreDestaque: '0 0% 100%' },
     escuro: { destaque: '0 0% 76%', destaqueForte: '0 0% 87%', destaqueSuave: '0 0% 18%', sobreDestaque: '0 0% 7%' },
   },
@@ -160,16 +160,16 @@ export function paresDeContraste(conjunto: ConjuntoDeCores): ParDeContraste[] {
     const fixas = CORES_FIXAS[tema];
     const par = (uso: string, texto: Hsl, fundo: Hsl): ParDeContraste => ({ tema, uso, texto, fundo, contraste: contraste(texto, fundo) });
     return [
-      par('Texto do Botão Principal', c.sobreDestaque, c.destaque),
-      par('Texto do Botão Principal com o Mouse em Cima', c.sobreDestaque, c.destaqueForte),
-      par('Texto do Botão Vermelho', c.sobreDestaque, fixas.erro),
-      par('Link sobre o Fundo da Página', c.destaqueForte, fixas.fundo),
-      par('Link sobre a Folha', c.destaqueForte, fixas.folha),
-      par('Link sobre o Fundo Suave', c.destaqueForte, fixas.suave),
-      par('Texto do Selo', c.destaqueForte, c.destaqueSuave),
-      par('Texto Comum sobre o Fundo do Selo', fixas.tinta, c.destaqueSuave),
-      par('Cor de Destaque como Texto sobre a Folha', c.destaque, fixas.folha),
-      par('Cor de Destaque como Texto sobre o Fundo da Página', c.destaque, fixas.fundo),
+      par('Texto do botão principal', c.sobreDestaque, c.destaque),
+      par('Texto do botão principal com o mouse em cima', c.sobreDestaque, c.destaqueForte),
+      par('Texto do botão vermelho', c.sobreDestaque, fixas.erro),
+      par('Link sobre o fundo da página', c.destaqueForte, fixas.fundo),
+      par('Link sobre a folha', c.destaqueForte, fixas.folha),
+      par('Link sobre o fundo suave', c.destaqueForte, fixas.suave),
+      par('Texto do selo', c.destaqueForte, c.destaqueSuave),
+      par('Texto comum sobre o fundo do selo', fixas.tinta, c.destaqueSuave),
+      par('Cor de destaque como texto sobre a folha', c.destaque, fixas.folha),
+      par('Cor de destaque como texto sobre o fundo da página', c.destaque, fixas.fundo),
     ];
   });
 }
@@ -293,12 +293,12 @@ export function resolverConjunto(id: unknown, proprios: readonly ConjuntoProprio
 }
 
 export const MAXIMO_DO_NOME_DO_CONJUNTO = 40;
-export const MENSAGEM_NOME_DO_CONJUNTO = 'Dê um Nome ao Conjunto de Cores.';
-export const MENSAGEM_NOME_LONGO_DO_CONJUNTO = 'O Nome Pode Ter no Máximo 40 Letras.';
-export const MENSAGEM_NOME_REPETIDO_DO_CONJUNTO = 'Já Existe um Conjunto de Cores com Esse Nome.';
-export const MENSAGEM_COR_INVALIDA = 'Informe uma Cor como #A87A2A.';
-export const MENSAGEM_CONJUNTO_NAO_ENCONTRADO = 'Conjunto de Cores Não Encontrado.';
-export const MENSAGEM_CONJUNTO_ILEGIVEL = 'Esta Cor Não Fica Legível nas Telas. Escolha Outra.';
+export const MENSAGEM_NOME_DO_CONJUNTO = 'Dê um nome ao conjunto de cores.';
+export const MENSAGEM_NOME_LONGO_DO_CONJUNTO = 'O nome pode ter no máximo 40 letras.';
+export const MENSAGEM_NOME_REPETIDO_DO_CONJUNTO = 'Já existe um conjunto de cores com esse nome.';
+export const MENSAGEM_COR_INVALIDA = 'Informe uma cor como #A87A2A.';
+export const MENSAGEM_CONJUNTO_NAO_ENCONTRADO = 'Conjunto de cores não encontrado.';
+export const MENSAGEM_CONJUNTO_ILEGIVEL = 'Esta cor não fica legível nas telas. Escolha outra.';
 
 const mesmoNome = (a: string, b: string) => a.trim().toLocaleLowerCase('pt-BR') === b.trim().toLocaleLowerCase('pt-BR');
 
@@ -353,9 +353,9 @@ export interface NovaIdentidadeVisual {
 /** SVG fica de fora: um SVG pode trazer código dentro, e o arquivo é servido pelo próprio sistema. */
 export const TIPOS_DO_LOGO: readonly string[] = ['image/jpeg', 'image/png', 'image/webp'];
 export const TAMANHO_MAXIMO_DO_LOGO = 500 * 1024;
-export const MENSAGEM_TIPO_DO_LOGO = 'Envie o Logo em JPG, PNG ou WEBP.';
-export const MENSAGEM_TAMANHO_DO_LOGO = 'O Logo Pode Ter no Máximo 500 KB.';
-export const MENSAGEM_CONJUNTO_DESCONHECIDO = 'Escolha um dos Conjuntos de Cores da Lista.';
+export const MENSAGEM_TIPO_DO_LOGO = 'Envie o logo em JPG, PNG ou WEBP.';
+export const MENSAGEM_TAMANHO_DO_LOGO = 'O logo pode ter no máximo 500 KB.';
+export const MENSAGEM_CONJUNTO_DESCONHECIDO = 'Escolha um dos conjuntos de cores da lista.';
 
 /** Um arquivo escolhido (pelo tipo e pelo tamanho) serve como logo? Devolve a mensagem do que está errado. */
 export function erroDoLogo(tipo: string, tamanho: number): string | undefined {

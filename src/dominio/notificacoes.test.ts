@@ -191,9 +191,9 @@ describe('envio', () => {
 
   it('o enviador desligado nunca diz que enviou: a notificação continua pendente, sem tentativa, com o motivo', async () => {
     expect(enviadorDesligado.ligado).toBe(false);
-    expect(await enviadorDesligado.enviar({ para: 'ana@ex.com', nome: 'Ana', assunto: 'a', texto: 't' })).toEqual({ enviado: false, motivo: 'Serviço de E-mail Não Configurado' });
+    expect(await enviadorDesligado.enviar({ para: 'ana@ex.com', nome: 'Ana', assunto: 'a', texto: 't' })).toEqual({ enviado: false, motivo: 'Serviço de e-mail não configurado' });
     const depois = await tentarEnviar(pendente, enviadorDesligado, AGORA);
-    expect(depois).toEqual({ ...pendente, situacao: 'pendente', tentativas: 0, motivo: 'Serviço de E-mail Não Configurado' });
+    expect(depois).toEqual({ ...pendente, situacao: 'pendente', tentativas: 0, motivo: 'Serviço de e-mail não configurado' });
     expect(depois.enviadaEm).toBeUndefined();
   });
 
@@ -209,7 +209,7 @@ describe('envio', () => {
 
     const recusada = await tentarEnviar(pendente, { ligado: true, enviar: async () => ({ enviado: false, motivo: 'Caixa Cheia' }) }, AGORA);
     expect(recusada).toMatchObject({ situacao: 'falhou', tentativas: 1, motivo: 'Caixa Cheia' });
-    const comErro = await tentarEnviar(recusada, { ligado: true, enviar: async () => Promise.reject(new Error('Sem Conexão')) }, AGORA);
-    expect(comErro).toMatchObject({ situacao: 'falhou', tentativas: 2, motivo: 'Sem Conexão' });
+    const comErro = await tentarEnviar(recusada, { ligado: true, enviar: async () => Promise.reject(new Error('Sem conexão')) }, AGORA);
+    expect(comErro).toMatchObject({ situacao: 'falhou', tentativas: 2, motivo: 'Sem conexão' });
   });
 });

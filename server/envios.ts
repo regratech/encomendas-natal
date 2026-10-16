@@ -33,8 +33,8 @@ export function limiteDoEnvio(tipo: string): number | undefined {
 /** Os tipos que se conferem pelos primeiros bytes (um arquivo destes precisa ser o que diz). */
 const CONHECIDOS: readonly string[] = [...TIPOS_DA_IMAGEM, ...TIPOS_DO_COMPROVANTE, ...TIPOS_DO_VIDEO];
 
-export const MENSAGEM_ENVIO_INVALIDO = 'Tipo ou Tamanho de Arquivo Não Aceito.';
-export const MENSAGEM_ENVIO_SUMIU = 'O Arquivo Enviado Não Foi Encontrado. Envie de Novo.';
+export const MENSAGEM_ENVIO_INVALIDO = 'Tipo ou tamanho de arquivo não aceito.';
+export const MENSAGEM_ENVIO_SUMIU = 'O arquivo enviado não foi encontrado. Envie de novo.';
 
 /** O que impede este envio (tipo, tamanho, quem); vazio quando pode. */
 export function recusaDoEnvio(tipo: unknown, tamanho: unknown, quem: 'adm' | 'cliente'): string {

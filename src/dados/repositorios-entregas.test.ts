@@ -63,7 +63,7 @@ describe('equipe (pela API do servidor)', () => {
     expect(armazenamento.getItem('encomendas:equipe')).not.toContain('entrega1');
     expect(armazenamento.getItem('encomendas:equipe')).toContain('resumoDaSenha');
 
-    await expect(repos.usuarios.salvar({ nome: 'Outro', contato: '(11) 91234-5678', login: 'JOAO@equipe.com', perfil: 'cozinha', senha: 'cozinha1' })).rejects.toThrow(/Este E-mail Já É Usado por Outra Conta/);
+    await expect(repos.usuarios.salvar({ nome: 'Outro', contato: '(11) 91234-5678', login: 'JOAO@equipe.com', perfil: 'cozinha', senha: 'cozinha1' })).rejects.toThrow(/Este e-mail já é usado por outra conta/);
     await expect(repos.usuarios.salvar({ nome: '', contato: '11', login: 'com espaço', perfil: 'adm' as PerfilDaEquipe, senha: '123' })).rejects.toBeInstanceOf(ErroDeAcesso);
     expect(await repos.usuarios.listar()).toHaveLength(1);
   });
@@ -88,7 +88,7 @@ describe('equipe (pela API do servidor)', () => {
     await repos.usuarios.salvar({ ...dados, senha: 'novasenha' });
     await expect(repos.usuarios.entrar(joao.login, 'entrega1')).rejects.toThrow(MENSAGEM_LOGIN_OU_SENHA);
     await repos.usuarios.entrar(joao.login, 'novasenha');
-    await expect(repos.usuarios.salvar({ ...dados, senha: '123' })).rejects.toThrow(/pelo Menos 6/);
+    await expect(repos.usuarios.salvar({ ...dados, senha: '123' })).rejects.toThrow(/pelo menos 6/);
 
     await repos.usuarios.salvar({ ...dados, ativo: false });
     await expect(repos.usuarios.entrar(joao.login, 'novasenha')).rejects.toThrow(MENSAGEM_CONTA_DESATIVADA);
@@ -133,7 +133,7 @@ describe('acesso do entregador (pela API do servidor)', () => {
     await expect(repos.entregador.marcarComoEntregue(joao.id, pedidos[0].id)).rejects.toThrow(MENSAGEM_CONTA_DESATIVADA);
   });
 
-  it('"Marcar como Entregue" grava quando e quem, e a entrega passa para Entregue; depois disso os dados do cliente não vêm mais', async () => {
+  it('"Marcar como entregue" grava quando e quem, e a entrega passa para Entregue; depois disso os dados do cliente não vêm mais', async () => {
     const { repos, armazenamento, joao, doJoao } = await cenario();
     const antes = Date.now();
     const entregue = await repos.entregador.marcarComoEntregue(joao.id, doJoao.id);
@@ -204,14 +204,14 @@ describe('acesso do entregador (pela API do servidor)', () => {
     expect((await repos.pedidos.obter(pronto))?.situacaoDaEntrega).toBe('Entregue');
   });
 
-  it('o entregador não tem outra forma de mudar o pedido: os únicos métodos dele são o painel e o "Marcar como Entregue"', async () => {
+  it('o entregador não tem outra forma de mudar o pedido: os únicos métodos dele são o painel e o "Marcar como entregue"', async () => {
     const { repos, joao, doJoao } = await cenario();
     for (const metodo of ['salvar', 'atribuir', 'editar', 'excluir']) await expect((repos.entregador as unknown as Record<string, (...a: unknown[]) => Promise<unknown>>)[metodo](joao.id, doJoao.id)).rejects.toThrow();
   });
 });
 
 describe('atribuição da entrega (pela API do servidor)', () => {
-  it('só duas modalidades: Entregador Particular (com o tipo de veículo e, se quiser, um veículo do cadastro desse tipo) e Serviço de Entrega (nome e observações)', async () => {
+  it('só duas modalidades: Entregador particular (com o tipo de veículo e, se quiser, um veículo do cadastro desse tipo) e Serviço de entrega (nome e observações)', async () => {
     const { repos, armazenamento, joao, deNinguem } = await cenario();
     await repos.veiculos.salvar({ id: 'v1', tipo: 'moto', nome: 'CG 160', placa: 'ABC1D23', motorista: 'Pedro', whatsappMotorista: '' });
     await repos.veiculos.salvar({ id: 'v2', tipo: 'carro', nome: 'Fiorino', placa: 'XYZ9K88', motorista: '', whatsappMotorista: '' });
@@ -236,13 +236,13 @@ describe('atribuição da entrega (pela API do servidor)', () => {
     // o veículo sem tipo não vale até ganhar o tipo em Veículos
     await expect(
       repos.pedidos.atribuirEntrega(deNinguem.id, { modalidade: 'entregador', entregadorId: joao.id, tipoDeVeiculo: 'carro', veiculoId: 'v-velho' }),
-    ).rejects.toThrow('Defina o Tipo do Veículo em Veículos.');
+    ).rejects.toThrow('Defina o tipo do veículo em Veículos.');
     expect((await guardada()).veiculoId).toBeUndefined();
     await repos.veiculos.salvar({ id: 'v-velho', tipo: 'carro', nome: 'Kombi', placa: '', motorista: '', whatsappMotorista: '' });
     await repos.pedidos.atribuirEntrega(deNinguem.id, { modalidade: 'entregador', entregadorId: joao.id, tipoDeVeiculo: 'carro', veiculoId: 'v-velho' });
     expect((await guardada()).veiculoId).toBe('v-velho');
     // o veículo de outro tipo é recusado
-    await expect(repos.pedidos.atribuirEntrega(deNinguem.id, { modalidade: 'entregador', entregadorId: joao.id, tipoDeVeiculo: 'carro', veiculoId: 'v1' })).rejects.toThrow('O Veículo Não É do Tipo Escolhido.');
+    await expect(repos.pedidos.atribuirEntrega(deNinguem.id, { modalidade: 'entregador', entregadorId: joao.id, tipoDeVeiculo: 'carro', veiculoId: 'v1' })).rejects.toThrow('O veículo não é do tipo escolhido.');
 
     // o serviço de entrega não guarda veículo
     await repos.pedidos.atribuirEntrega(deNinguem.id, { modalidade: 'aplicativo', aplicativo: '99' });
@@ -301,7 +301,7 @@ describe('atribuição da entrega (pela API do servidor)', () => {
     expect(await repos.pedidos.obter(antigo.id)).toMatchObject({ atribuicao: { modalidade: 'entregador', tipoDeVeiculo: 'carro' }, veiculoId: 'v-antigo' });
   });
 
-  it('o carro e a moto do buffet de antes continuam guardados como estavam e são lidos como Entregador Particular com aquele tipo', async () => {
+  it('o carro e a moto do buffet de antes continuam guardados como estavam e são lidos como Entregador particular com aquele tipo', async () => {
     const { repos, armazenamento, conta } = await cenario();
     await repos.veiculos.salvar({ id: 'v1', nome: 'Fiorino', placa: 'ABC1D23', motorista: 'Pedro', whatsappMotorista: '' });
     const antigo = await repos.pedidos.criar(pedidoDe(conta.id, 'Eva Antiga'));
@@ -310,7 +310,7 @@ describe('atribuição da entrega (pela API do servidor)', () => {
     const lido = (await repos.pedidos.obter(antigo.id))!;
     expect(lido.atribuicao).toEqual({ modalidade: 'carro' });
     expect(atribuicaoLida(lido.atribuicao)).toEqual({ modalidade: 'entregador', tipoDeVeiculo: 'carro' });
-    expect(rotuloDaAtribuicao(lido, await repos.veiculos.listar(), await repos.entregadores.listar())).toBe('Entregador Particular · Carro · Fiorino · ABC1D23');
+    expect(rotuloDaAtribuicao(lido, await repos.veiculos.listar(), await repos.entregadores.listar())).toBe('Entregador particular · Carro · Fiorino · ABC1D23');
     expect(atribuicaoLida({ modalidade: 'moto' })).toEqual({ modalidade: 'entregador', tipoDeVeiculo: 'moto' });
   });
 });
@@ -337,7 +337,7 @@ describe('cadastro dos entregadores (pela API do servidor)', () => {
     await repos.pedidos.atribuirEntrega(pedido.id, { modalidade: 'entregador', entregadorId: paulo.id, tipoDeVeiculo: 'moto' });
 
     // a senha é obrigatória na primeira vez
-    await expect(repos.entregadores.salvar({ ...paulo, login: 'paulo@equipe.com' })).rejects.toThrow('Use pelo Menos 6 Caracteres.');
+    await expect(repos.entregadores.salvar({ ...paulo, login: 'paulo@equipe.com' })).rejects.toThrow('Use pelo menos 6 caracteres.');
     const comAcesso = await repos.entregadores.salvar({ ...paulo, login: 'Paulo@Equipe.com', senha: 'moto123' });
     expect(comAcesso).toMatchObject({ id: paulo.id, login: 'paulo@equipe.com', contaId: expect.any(String) });
     expect(await repos.usuarios.listar()).toHaveLength(contasAntes + 1);
@@ -356,7 +356,7 @@ describe('cadastro dos entregadores (pela API do servidor)', () => {
     // desativar o cadastro desativa o acesso; reativar devolve
     await repos.entregadores.salvar({ ...comAcesso, ativo: false });
     await expect(repos.usuarios.entrar('paulo@equipe.com', 'moto123')).rejects.toThrow(MENSAGEM_CONTA_DESATIVADA);
-    await expect(repos.pedidos.atribuirEntrega(pedido.id, { modalidade: 'entregador', entregadorId: paulo.id, tipoDeVeiculo: 'moto' })).rejects.toThrow('Escolha um Entregador Ativo.');
+    await expect(repos.pedidos.atribuirEntrega(pedido.id, { modalidade: 'entregador', entregadorId: paulo.id, tipoDeVeiculo: 'moto' })).rejects.toThrow('Escolha um entregador ativo.');
     await repos.entregadores.salvar({ ...comAcesso, ativo: true });
     await repos.usuarios.entrar('paulo@equipe.com', 'moto123');
     expect(JSON.parse(armazenamento.getItem('encomendas:entregadores')!)).toEqual(expect.arrayContaining([expect.objectContaining({ id: paulo.id, contaId: comAcesso.contaId })]));

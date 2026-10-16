@@ -42,7 +42,7 @@ describe('excluir ou desativar um insumo (5.9), também no servidor', () => {
     expect((await r.insumos.usos(manteiga.id)).some((u) => u.startsWith('Usado na receita '))).toBe(true);
     await expect(r.insumos.excluir(manteiga.id)).rejects.toThrow(MENSAGEM_INSUMO_EM_USO);
 
-    const zeta = await r.insumos.salvar(novo('Zeta da Receita'));
+    const zeta = await r.insumos.salvar(novo('Zeta da receita'));
     await r.receitas.criar({ titulo: 'Bolo Zeta', categoria: '', rendimento: { quantidade: 1, unidade: 'kg' }, componentes: [{ tipo: 'insumo', id: zeta.id, quantidade: 100, unidade: 'g' }] });
     expect(await r.insumos.usos(zeta.id)).toEqual(['Usado na receita Bolo Zeta.']);
 
@@ -53,16 +53,16 @@ describe('excluir ou desativar um insumo (5.9), também no servidor', () => {
 
   it('o insumo excluído não volta quando o registro da planilha roda de novo (ao religar o servidor)', async () => {
     const r = criarRepositoriosLocais(memoria());
-    const item = { linha: 1, codigo: 'MPZT001', nome: 'Zeta da Planilha', categoria: 'SECOS', subcategoria: null, unidade: 'kg', embalagem: null, fc: 1 };
+    const item = { linha: 1, codigo: 'MPZT001', nome: 'Zeta da planilha', categoria: 'SECOS', subcategoria: null, unidade: 'kg', embalagem: null, fc: 1 };
     await r.insumos.registrarDaPlanilha([item]);
-    const zeta = (await r.insumos.listar()).find((i) => i.nome === 'Zeta da Planilha')!;
+    const zeta = (await r.insumos.listar()).find((i) => i.nome === 'Zeta da planilha')!;
     await r.insumos.excluir(zeta.id);
     const relatorio = await r.insumos.registrarDaPlanilha([item]);
     expect(relatorio.criados).toBe(0);
-    expect((await r.insumos.listar()).some((i) => i.nome === 'Zeta da Planilha')).toBe(false);
+    expect((await r.insumos.listar()).some((i) => i.nome === 'Zeta da planilha')).toBe(false);
     // criar de novo pela tela, com o mesmo nome, vale (a dona quis)
-    await r.insumos.salvar(novo('Zeta da Planilha'));
-    expect((await r.insumos.listar()).filter((i) => i.nome === 'Zeta da Planilha')).toHaveLength(1);
+    await r.insumos.salvar(novo('Zeta da planilha'));
+    expect((await r.insumos.listar()).filter((i) => i.nome === 'Zeta da planilha')).toHaveLength(1);
   });
 
   it('desativado não entra na verificação automática do estoque (não pede compra)', async () => {

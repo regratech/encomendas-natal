@@ -18,11 +18,11 @@ const torta = PRODUTOS_DA_PLANILHA.find((p) => p.receitaId === 'torta-de-limao-e
 const receitaDaTorta = RECEITAS.find((r) => r.id === 'torta-de-limao-e-merengue')!;
 
 describe('consumo por pessoa: de onde vem (sem inventar)', () => {
-  it('produto da planilha: o Peso Unitário da planilha de produtos (gramas por pessoa)', () => {
-    expect(consumoSugerido(torta, RECEITAS)).toEqual({ consumo: { tipo: 'quantidade', quantidade: 70, unidade: 'g' }, origem: 'Planilha de Produtos (Peso Unitário por Pessoa)' });
+  it('produto da planilha: o Peso unitário da planilha de produtos (gramas por pessoa)', () => {
+    expect(consumoSugerido(torta, RECEITAS)).toEqual({ consumo: { tipo: 'quantidade', quantidade: 70, unidade: 'g' }, origem: 'Planilha de produtos (peso unitário por pessoa)' });
   });
   it('o que a dona informou no produto vale primeiro; depois "Serve Pessoas"', () => {
-    expect(consumoSugerido({ ...torta, consumoPorPessoa: { tipo: 'pessoas-por-unidade', pessoas: 12 } }, RECEITAS)?.origem).toBe('Cadastro do Produto');
+    expect(consumoSugerido({ ...torta, consumoPorPessoa: { tipo: 'pessoas-por-unidade', pessoas: 12 } }, RECEITAS)?.origem).toBe('Cadastro do produto');
     expect(consumoSugerido({ ...torta, servePessoas: 8 }, RECEITAS)?.consumo).toEqual({ tipo: 'pessoas-por-unidade', pessoas: 8 });
   });
   it('produto novo sem dados: nenhum consumo (a pessoa precisa preencher); com o peso de 1 unidade, os gramas da ficha da receita', () => {
@@ -30,7 +30,7 @@ describe('consumo por pessoa: de onde vem (sem inventar)', () => {
     expect(consumoSugerido(novo, RECEITAS)).toBeNull();
     const comFicha = { ...novo, receitaId: receitaDaTorta.id, pesoUnitario: 900 };
     // o resumo da planilha da receita: 60 g por pessoa
-    expect(consumoSugerido(comFicha, RECEITAS)).toEqual({ consumo: { tipo: 'quantidade', quantidade: 60, unidade: 'g' }, origem: 'Ficha da Receita (Gramas por Pessoa)' });
+    expect(consumoSugerido(comFicha, RECEITAS)).toEqual({ consumo: { tipo: 'quantidade', quantidade: 60, unidade: 'g' }, origem: 'Ficha da receita (gramas por pessoa)' });
   });
 });
 

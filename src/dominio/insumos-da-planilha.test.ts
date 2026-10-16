@@ -36,7 +36,7 @@ const precosDosProdutos = (insumos: readonly Insumo[]) =>
   });
 
 describe('registrar os itens da planilha de insumos', () => {
-  it('item novo nasce com código, FC, categoria, unidade e tipo de embalagem, "Sem Preço", sem saldo e sem valer em conta nenhuma', () => {
+  it('item novo nasce com código, FC, categoria, unidade e tipo de embalagem, "Sem preço", sem saldo e sem valer em conta nenhuma', () => {
     const { insumos, relatorio } = registrarItensDaPlanilha([], [item({ nome: 'Espaguete', codigo: 'MPMS001', categoria: 'MASSAS', fc: 1.02 }), item({ linha: 2, nome: 'Alface Crespa', codigo: 'MPHF900', unidade: 'und', embalagem: 'Bandeja', fc: 1.3 })]);
     expect(insumos[0]).toEqual({
       id: 'espaguete',
@@ -101,7 +101,7 @@ describe('registrar os itens da planilha de insumos', () => {
     expect(relatorio.codigosRepetidos).toEqual([{ codigo: 'MPAV016', nomes: ['Pato Inteiro', 'Ovo Caipira'] }]);
   });
 
-  it('sem categoria fica em "Sem Categoria"; FC vazio ou zero fica "Sem FC" (nunca vira 1); sem unidade fica de fora; tudo relatado', () => {
+  it('sem categoria fica em "Sem categoria"; FC vazio ou zero fica "Sem FC" (nunca vira 1); sem unidade fica de fora; tudo relatado', () => {
     const { insumos, relatorio } = registrarItensDaPlanilha(
       [],
       [item({ linha: 1, nome: 'Água Mineral', categoria: null }), item({ linha: 97, nome: 'Licor', fc: null }), item({ linha: 607, nome: 'Coco in natura', fc: 0 }), item({ linha: 9, nome: 'Sem Medida', unidade: null })],
@@ -199,7 +199,7 @@ describe('registrar os itens da planilha de insumos', () => {
     const frango: Insumo = { ...criadoPeloRegistro(), id: '18-iscas-de-frango-130g', nome: '18º - Iscas de Frango 130g', categoria: 'AVES', subcategoria: 'PROTEÍNAS AVES', unidade: 'kg', codigo: undefined };
     const outro: Insumo = { ...criadoPeloRegistro(), id: 'espaguete', codigo: 'MPMS001', nome: 'Espaguete', categoria: 'MASSAS', subcategoria: undefined, unidade: 'kg' };
 
-    it('criado pelo registro e nunca mexido ("Sem Preço" ou só com "Preço de Base"): é retirado, e rodar de novo não muda mais nada', () => {
+    it('criado pelo registro e nunca mexido ("Sem preço" ou só com "Preço de Base"): é retirado, e rodar de novo não muda mais nada', () => {
       const { insumos, relatorio, mudou } = registrarItensDaPlanilha([comBase(), outro, frango], [bife, iscas, item({ linha: 5, codigo: 'MPMS001', nome: 'Espaguete', categoria: 'MASSAS' })]);
       expect(mudou).toBe(true);
       expect(insumos).toEqual([outro]);
@@ -381,7 +381,7 @@ describe('preços de base (pesquisa de mercado)', () => {
   const cadastro = (): Insumo[] => registrarItensDaPlanilha(dasReceitas(), [item({ nome: 'Espaguete', codigo: 'MPMS001', fc: 1.02 }), item({ linha: 2, nome: 'Penne', codigo: 'MPMS002', unidade: 'g', fc: 0.54 })], chavesDasReceitas()).insumos;
   const preco = (extra: Partial<PrecoDeBaseDoArquivo> & { nome: string }): PrecoDeBaseDoArquivo => ({ codigo: null, preco: 6.98, unidade: 'kg', fonte: 'Mercado Central', data: '2026-10-10', ...extra });
 
-  it('entra no item "Sem Preço": vira "Preço de Base", guarda a fonte e a data e NÃO passa a valer nas receitas', () => {
+  it('entra no item "Sem preço": vira "Preço de Base", guarda a fonte e a data e NÃO passa a valer nas receitas', () => {
     const { insumos, relatorio } = aplicarPrecosDeBase(cadastro(), [preco({ nome: 'ESPAGUETE' })]);
     const espaguete = insumoPeloNome(insumos, 'Espaguete')!;
     expect(espaguete).toMatchObject({ precoPorEmbalagem: 6.98, quantidadeNaEmbalagem: 1, precoDeBase: { fonte: 'Mercado Central', data: '2026-10-10' }, precoDefinido: false });

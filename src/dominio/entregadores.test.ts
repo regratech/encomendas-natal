@@ -18,14 +18,14 @@ describe('cadastro dos entregadores', () => {
   it('as regras: nome, pelo menos um telefone com DDD, do buffet ou particular; o acesso segue as regras da conta', () => {
     const certo = { nome: 'Lia', telefones: ['(11) 95555-4444', ''], vinculo: 'particular' as const };
     expect(temErros(errosDoEntregador(certo, []))).toBe(false);
-    expect(errosDoEntregador({ ...certo, nome: ' ', telefones: [''] }, [])).toMatchObject({ nome: 'Informe o Nome.', telefones: 'Informe pelo Menos um Telefone com DDD.' });
+    expect(errosDoEntregador({ ...certo, nome: ' ', telefones: [''] }, [])).toMatchObject({ nome: 'Informe o nome.', telefones: 'Informe pelo menos um telefone com DDD.' });
     expect(errosDoEntregador({ ...certo, telefones: ['(11) 9555', '(11) 95555-4444'] }, []).porTelefone).toEqual(['Telefone com DDD.', undefined]);
-    expect(errosDoEntregador({ ...certo, tipoDeVeiculo: 'bicicleta' }, []).tipoDeVeiculo).toBe('Escolha Moto ou Carro.');
+    expect(errosDoEntregador({ ...certo, tipoDeVeiculo: 'bicicleta' }, []).tipoDeVeiculo).toBe('Escolha moto ou carro.');
     // acesso: login sem repetir e senha na primeira vez; depois, em branco continua
-    expect(errosDoEntregador({ ...certo, login: 'a@equipe.com', senha: 'segredo1' }, [conta('a')]).login).toBe('Já Existe um Acesso com Esse E-mail.');
-    expect(errosDoEntregador({ ...certo, login: 'lia@equipe.com' }, []).senha).toBe('Use pelo Menos 6 Caracteres.');
+    expect(errosDoEntregador({ ...certo, login: 'a@equipe.com', senha: 'segredo1' }, [conta('a')]).login).toBe('Já existe um acesso com esse e-mail.');
+    expect(errosDoEntregador({ ...certo, login: 'lia@equipe.com' }, []).senha).toBe('Use pelo menos 6 caracteres.');
     expect(temErros(errosDoEntregador({ ...certo, login: 'a@equipe.com' }, [conta('a')], 'a'))).toBe(false);
-    expect(errosDoEntregador({ ...certo, login: '' }, [conta('a')], 'a').login).toMatch(/Desative o Entregador/);
+    expect(errosDoEntregador({ ...certo, login: '' }, [conta('a')], 'a').login).toMatch(/desative o entregador/);
   });
 
   it('a conta de entregador sem cadastro vira um entregador com o id da conta; a ligada a um cadastro não repete; a da cozinha não entra', () => {
@@ -47,7 +47,7 @@ describe('atribuição: duas modalidades, e as de antes lidas no formato de hoje
   ];
   const entregadores = [{ id: 'e1', nome: 'Paulo', ativo: true }];
 
-  it('o carro e a moto do buffet viram Entregador Particular com o tipo; a de hoje fica igual', () => {
+  it('o carro e a moto do buffet viram Entregador particular com o tipo; a de hoje fica igual', () => {
     expect(atribuicaoLida({ modalidade: 'carro' })).toEqual({ modalidade: 'entregador', tipoDeVeiculo: 'carro' });
     expect(atribuicaoLida({ modalidade: 'aplicativo', aplicativo: 'Uber' })).toEqual({ modalidade: 'aplicativo', aplicativo: 'Uber' });
     expect(atribuicaoLida(undefined)).toBeUndefined();
@@ -55,15 +55,15 @@ describe('atribuição: duas modalidades, e as de antes lidas no formato de hoje
 
   it('o texto de quem leva: entregador, tipo e veículo; serviço de entrega com o nome e as observações', () => {
     expect(rotuloDaAtribuicao({ atribuicao: { modalidade: 'entregador', entregadorId: 'e1', tipoDeVeiculo: 'moto' }, veiculoId: 'v1' }, veiculos, entregadores)).toBe(
-      'Entregador Particular · Paulo · Moto · CG · ABC1D23',
+      'Entregador particular · Paulo · Moto · CG · ABC1D23',
     );
-    expect(rotuloDaAtribuicao({ atribuicao: { modalidade: 'moto' }, veiculoId: 'v1' }, veiculos, entregadores)).toBe('Entregador Particular · Moto · CG · ABC1D23');
-    expect(rotuloDaAtribuicao({ atribuicao: { modalidade: 'entregador', entregadorId: 'sumiu' } }, veiculos, entregadores)).toBe('Entregador Particular · Entregador Removido');
-    expect(rotuloDaAtribuicao({ atribuicao: { modalidade: 'aplicativo', aplicativo: '99', observacoes: 'Código 1' } }, veiculos, entregadores)).toBe('Serviço de Entrega · 99 · Código 1');
+    expect(rotuloDaAtribuicao({ atribuicao: { modalidade: 'moto' }, veiculoId: 'v1' }, veiculos, entregadores)).toBe('Entregador particular · Moto · CG · ABC1D23');
+    expect(rotuloDaAtribuicao({ atribuicao: { modalidade: 'entregador', entregadorId: 'sumiu' } }, veiculos, entregadores)).toBe('Entregador particular · Entregador removido');
+    expect(rotuloDaAtribuicao({ atribuicao: { modalidade: 'aplicativo', aplicativo: '99', observacoes: 'Código 1' } }, veiculos, entregadores)).toBe('Serviço de entrega · 99 · Código 1');
     expect(rotuloDaAtribuicao({ veiculoId: 'v1' }, veiculos, entregadores)).toBeNull();
   });
 
-  it('o veículo: o cartão mostra sem atribuição e no Entregador Particular; "Em Transporte" só pergunta como antes', () => {
+  it('o veículo: o cartão mostra sem atribuição e no Entregador particular; "Em transporte" só pergunta como antes', () => {
     expect(usaVeiculo(undefined)).toBe(true);
     expect(usaVeiculo({ modalidade: 'entregador', entregadorId: 'e1' })).toBe(true);
     expect(usaVeiculo({ modalidade: 'aplicativo', aplicativo: 'Uber' })).toBe(false);

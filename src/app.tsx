@@ -59,9 +59,9 @@ function AcoesDoTopo() {
   return (
     <div className="flex items-center gap-1">
       <Button asChild variant="ghost" size="sm">
-        <Link to="/meus-pedidos" aria-label="Meus Pedidos">
+        <Link to="/meus-pedidos" aria-label="Meus pedidos">
           <ClipboardList aria-hidden />
-          <span className="hidden sm:inline">Meus Pedidos</span>
+          <span className="hidden sm:inline">Meus pedidos</span>
         </Link>
       </Button>
       <Button variant="ghost" size="sm" onClick={() => {
@@ -119,7 +119,7 @@ function LayoutAdm() {
   const area = areaDoCaminho(pathname);
   const barrada = area !== null && !podeAcessar(perfil, area);
   const permitida = (Object.keys(AREAS) as Area[]).find((a) => podeAcessar(perfil, a));
-  const pagina = !barrada ? <Outlet /> : permitida ? <Navigate to={AREAS[permitida]} replace /> : <Alerta className="mt-8">Você Não Tem Acesso a Esta Área.</Alerta>;
+  const pagina = !barrada ? <Outlet /> : permitida ? <Navigate to={AREAS[permitida]} replace /> : <Alerta className="mt-8">Você não tem acesso a esta área.</Alerta>;
   return (
     <ProvedorDaGuardaDeSaida>
       <Topo

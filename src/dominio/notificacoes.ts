@@ -54,12 +54,12 @@ export const EVENTOS_DE_NOTIFICACAO = ['pagamento-confirmado', 'preparo-iniciado
 export type EventoDeNotificacao = (typeof EVENTOS_DE_NOTIFICACAO)[number];
 
 export const NOME_DO_EVENTO: Record<EventoDeNotificacao, string> = {
-  'pagamento-confirmado': 'Pagamento Confirmado',
-  'preparo-iniciado': 'Preparo Iniciado',
-  'pronto-para-retirada': 'Pronto para Retirada',
-  'em-transporte': 'Em Transporte',
+  'pagamento-confirmado': 'Pagamento confirmado',
+  'preparo-iniciado': 'Preparo iniciado',
+  'pronto-para-retirada': 'Pronto para retirada',
+  'em-transporte': 'Em transporte',
   entregue: 'Entregue',
-  cancelado: 'Pedido Cancelado',
+  cancelado: 'Pedido cancelado',
 };
 
 export const SITUACOES_DA_NOTIFICACAO = ['pendente', 'enviado', 'falhou'] as const;
@@ -114,7 +114,7 @@ export interface EnviadorDeEmail {
   enviar(mensagem: MensagemDeEmail): Promise<ResultadoDoEnvio>;
 }
 
-export const MOTIVO_SEM_SERVICO = 'Serviço de E-mail Não Configurado';
+export const MOTIVO_SEM_SERVICO = 'Serviço de e-mail não configurado';
 
 /** O único enviador que existe hoje: não envia nada e nunca diz que enviou. */
 export const enviadorDesligado: EnviadorDeEmail = {

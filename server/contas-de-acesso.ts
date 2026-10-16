@@ -13,8 +13,8 @@ import { ErroDeAutenticacao, normalizarEmail, pareceEmail, type MetadadosDoApp, 
 /** O e-mail da dona, a conta do administrador (era o do acesso de teste do ADM, que saiu na fase B1). */
 export const EMAIL_DO_ADM = 'regratech@gmail.com';
 
-export const MENSAGEM_LOGIN_SEM_EMAIL = 'Use o E-mail da Pessoa no Acesso: É por Ele que Ela Entra e Recebe o Link da Senha.';
-export const MENSAGEM_EMAIL_DE_OUTRA_CONTA = 'Este E-mail Já É Usado por Outra Conta do Sistema.';
+export const MENSAGEM_LOGIN_SEM_EMAIL = 'Use o e-mail da pessoa no acesso: é por ele que ela entra e recebe o link da senha.';
+export const MENSAGEM_EMAIL_DE_OUTRA_CONTA = 'Este e-mail já é usado por outra conta do sistema.';
 
 /** Uma conta que precisa existir no Supabase. */
 export interface ContaDeAcesso {
@@ -138,16 +138,16 @@ export function planejarTroca(dados: { contas: readonly Conta[]; equipe: readonl
     const conta = { ...candidata, email };
     const fora = (motivo: string) => foraDaTroca.push({ nome: conta.nome, login: candidata.email, papel: conta.papel, motivo });
     if (!pareceEmail(email)) {
-      fora('O Acesso Não É um E-mail.');
+      fora('O acesso não é um e-mail.');
       continue;
     }
     if (usados.has(email)) {
-      fora('E-mail Repetido: Fica com a Conta Anterior da Lista.');
+      fora('E-mail repetido: fica com a conta anterior da lista.');
       continue;
     }
     const atual = usuarioDaConta(usuarios, conta);
     if (atual && ehDeOutraConta(atual, conta)) {
-      fora('O E-mail Já É de Outro Usuário no Supabase.');
+      fora('O e-mail já é de outro usuário no Supabase.');
       continue;
     }
     usados.add(email);

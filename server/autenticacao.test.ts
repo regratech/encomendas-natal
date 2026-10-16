@@ -135,7 +135,7 @@ describe('a conta da equipe no Supabase', () => {
     await navegador(app).criarConta({ nome: 'Ana', sobrenome: 'Souza', email: 'ana@ex.com', senha: 'segredo1' });
     const r = await status(adm.chamar('usuarios', 'salvar', { nome: 'Ana', contato: '(11) 92222-3333', login: 'ana@ex.com', perfil: 'cozinha', senha: 'cozinha1' }));
     expect(r.status).toBe(400);
-    expect(r.corpo.erro).toBe('Este E-mail Já É Usado por Outra Conta do Sistema.');
+    expect(r.corpo.erro).toBe('Este e-mail já é usado por outra conta do sistema.');
   });
 
   it('desativar bloqueia na hora: o token em uso para de valer, a renovação e o login são recusados', async () => {
@@ -206,8 +206,8 @@ describe('a conta nova do cliente', () => {
   });
 });
 
-describe('Esqueci Minha Senha e Criar Senha', () => {
-  it('o link chega para a página Criar Senha deste endereço; a senha nova abre a área certa; o link vale uma vez', async () => {
+describe('Esqueci minha senha e Criar senha', () => {
+  it('o link chega para a página Criar senha deste endereço; a senha nova abre a área certa; o link vale uma vez', async () => {
     const { app, falsa, repos } = await montar();
     await repos.usuarios.salvar({ nome: 'Rita', contato: '(11) 92222-3333', login: 'rita@equipe.com', perfil: 'cozinha', senha: 'cozinha1' });
     const n = navegador(app);
@@ -262,8 +262,8 @@ describe('o plano da troca (npm run login:supabase)', () => {
       ['ana@ex.com', 'cliente', 'criar', false],
     ]);
     expect(plano.foraDaTroca.map((f) => [f.login, f.motivo])).toEqual([
-      ['rita', 'O Acesso Não É um E-mail.'],
-      ['dona@ex.com', 'E-mail Repetido: Fica com a Conta Anterior da Lista.'],
+      ['rita', 'O acesso não é um e-mail.'],
+      ['dona@ex.com', 'E-mail repetido: fica com a conta anterior da lista.'],
     ]);
   });
 

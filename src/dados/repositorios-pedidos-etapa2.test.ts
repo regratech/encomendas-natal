@@ -109,7 +109,7 @@ describe('pedido com preferência de horário, responsável e ponto de referênc
 
   it('recusa horário personalizado com o fim antes do começo e responsável sem contato (nada é gravado)', async () => {
     const r = criarRepositoriosLocais(criarArmazenamento());
-    await expect(r.pedidos.criar({ ...novo, horarioParaReceber: { periodo: 'personalizado', de: '15:00', ate: '13:00' } })).rejects.toThrow('O Horário Final Precisa Ser Depois do Inicial.');
+    await expect(r.pedidos.criar({ ...novo, horarioParaReceber: { periodo: 'personalizado', de: '15:00', ate: '13:00' } })).rejects.toThrow('O horário final precisa ser depois do inicial.');
     await expect(r.pedidos.criar({ ...novo, horarioParaReceber: { periodo: 'personalizado', de: '15h', ate: '16:00' } })).rejects.toBeInstanceOf(ErroDeAcesso);
     await expect(r.pedidos.criar({ ...novo, responsavelPeloRecebimento: { nome: 'Maria', contato: '' } })).rejects.toThrow('Contato com DDD.');
     expect(await r.pedidos.listar()).toEqual([]);
@@ -149,7 +149,7 @@ describe('mudança em lote das situações', () => {
     expect(resultados.map((x) => [x.alterado, x.entregaTambem, x.motivo])).toEqual([
       [true, 'Em preparação', undefined],
       [true, 'Em preparação', undefined],
-      [false, undefined, 'O Pedido Já Está Nessa Situação.'],
+      [false, undefined, 'O pedido já está nessa situação.'],
     ]);
     expect((await r.pedidos.obter(aguardando.id))).toMatchObject({ situacaoDoPagamento: 'Confirmado', situacaoDaEntrega: 'Em preparação' });
     expect((await r.pedidos.obter(pago.id))?.situacaoDaEntrega).toBe('Pronto');
@@ -165,8 +165,8 @@ describe('mudança em lote das situações', () => {
     await r.pedidos.excluir(aguardando.id);
     const resultados = await r.pedidos.mudarEmLote({ ids: [aguardando.id, 'nao-existe', comComprovante.id, comComprovante.id], campo: 'situacaoDoPagamento', valor: 'Em análise' });
     expect(resultados.map((x) => [x.id, x.alterado, x.motivo])).toEqual([
-      [aguardando.id, false, 'O Pedido Está na Lixeira.'],
-      ['nao-existe', false, 'Pedido Não Encontrado.'],
+      [aguardando.id, false, 'O pedido está na lixeira.'],
+      ['nao-existe', false, 'Pedido não encontrado.'],
       [comComprovante.id, true, undefined],
     ]);
     expect((await r.pedidos.obter(aguardando.id))?.situacaoDoPagamento).toBe('Aguardando pagamento');

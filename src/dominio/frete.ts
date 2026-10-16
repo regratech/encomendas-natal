@@ -75,14 +75,14 @@ const numero = (v: unknown): v is number => typeof v === 'number' && Number.isFi
 /** O que está errado na configuração (vazio = pode gravar). Mensagens já no padrão das telas. */
 export function errosDaConfiguracaoDoFrete(c: Partial<ConfiguracaoDoFrete>): string[] {
   const erros: string[] = [];
-  if (!numero(c.taxaDeSaida) || c.taxaDeSaida < 0) erros.push('A Taxa de Saída Não Pode Ser Negativa.');
-  if (!numero(c.kmIncluidos) || c.kmIncluidos < 0) erros.push('Os Km Incluídos Não Podem Ser Negativos.');
-  if (!numero(c.valorPorKm) || c.valorPorKm < 0) erros.push('O Valor por Km Não Pode Ser Negativo.');
-  if (c.valorMinimo !== null && (!numero(c.valorMinimo) || c.valorMinimo < 0)) erros.push('O Valor Mínimo Não Pode Ser Negativo.');
-  if (c.limiteKm !== null && (!numero(c.limiteKm) || c.limiteKm <= 0)) erros.push('O Limite de Distância Precisa Ser Maior que Zero.');
-  if (!numero(c.arredondarPara) || c.arredondarPara < 0 || c.arredondarPara > 10) erros.push('O Arredondamento Vai de R$ 0,00 a R$ 10,00.');
-  if (c.veiculo !== 'moto' && c.veiculo !== 'carro') erros.push('Escolha o Veículo das Entregas.');
-  if (!numero(c.multiplicadorDoCarro) || c.multiplicadorDoCarro < 1 || c.multiplicadorDoCarro > 5) erros.push('O Multiplicador do Carro Vai de 1 a 5.');
+  if (!numero(c.taxaDeSaida) || c.taxaDeSaida < 0) erros.push('A taxa de saída não pode ser negativa.');
+  if (!numero(c.kmIncluidos) || c.kmIncluidos < 0) erros.push('Os km incluídos não podem ser negativos.');
+  if (!numero(c.valorPorKm) || c.valorPorKm < 0) erros.push('O valor por km não pode ser negativo.');
+  if (c.valorMinimo !== null && (!numero(c.valorMinimo) || c.valorMinimo < 0)) erros.push('O valor mínimo não pode ser negativo.');
+  if (c.limiteKm !== null && (!numero(c.limiteKm) || c.limiteKm <= 0)) erros.push('O limite de distância precisa ser maior que zero.');
+  if (!numero(c.arredondarPara) || c.arredondarPara < 0 || c.arredondarPara > 10) erros.push('O arredondamento vai de R$ 0,00 a R$ 10,00.');
+  if (c.veiculo !== 'moto' && c.veiculo !== 'carro') erros.push('Escolha o veículo das entregas.');
+  if (!numero(c.multiplicadorDoCarro) || c.multiplicadorDoCarro < 1 || c.multiplicadorDoCarro > 5) erros.push('O multiplicador do carro vai de 1 a 5.');
   return erros;
 }
 
@@ -116,15 +116,15 @@ export function valorDoFrete(distanciaKm: number, r: RegraDoFrete): ContaDoFrete
 export type MotivoDoFreteACombinar = 'desligado' | 'sem-servico' | 'sem-saida' | 'endereco-incompleto' | 'nao-encontrado' | 'sem-rota' | 'acima-do-limite' | 'falha' | 'muitas-consultas';
 
 export const MENSAGEM_DO_MOTIVO: Record<MotivoDoFreteACombinar, string> = {
-  desligado: 'O Buffet Combina o Frete pelo WhatsApp ao Fechar o Pedido.',
-  'sem-servico': 'O Frete Será Combinado pelo WhatsApp.',
-  'sem-saida': 'O Frete Será Combinado pelo WhatsApp.',
-  'endereco-incompleto': 'Preencha CEP, Endereço, Número e Cidade para Calcular o Frete.',
-  'nao-encontrado': 'Não Encontramos Este Endereço no Mapa. Confira os Dados ou Siga com o Frete a Combinar.',
-  'sem-rota': 'Não Foi Possível Traçar o Caminho até Este Endereço. O Frete Será Combinado pelo WhatsApp.',
-  'acima-do-limite': 'Este Endereço Fica Além da Área de Entrega Calculada. O Frete Será Combinado pelo WhatsApp.',
-  falha: 'Não Foi Possível Calcular o Frete Agora. Você Pode Seguir com o Frete a Combinar.',
-  'muitas-consultas': 'Muitas Consultas de Frete Agora. Espere Alguns Minutos ou Siga com o Frete a Combinar.',
+  desligado: 'O buffet combina o frete pelo WhatsApp ao fechar o pedido.',
+  'sem-servico': 'O frete será combinado pelo WhatsApp.',
+  'sem-saida': 'O frete será combinado pelo WhatsApp.',
+  'endereco-incompleto': 'Preencha CEP, endereço, número e cidade para calcular o frete.',
+  'nao-encontrado': 'Não encontramos este endereço no mapa. Confira os dados ou siga com o frete a combinar.',
+  'sem-rota': 'Não foi possível traçar o caminho até este endereço. O frete será combinado pelo WhatsApp.',
+  'acima-do-limite': 'Este endereço fica além da área de entrega calculada. O frete será combinado pelo WhatsApp.',
+  falha: 'Não foi possível calcular o frete agora. Você pode seguir com o frete a combinar.',
+  'muitas-consultas': 'Muitas consultas de frete agora. Espere alguns minutos ou siga com o frete a combinar.',
 };
 
 /** O frete que a tela mostra antes de confirmar e que o pedido guarda. */
@@ -177,10 +177,10 @@ export const textoDaDistancia = (km: number) => `${km.toLocaleString('pt-BR', { 
  * pedido de antes desta regra, sem o campo) ou "Sem Frete (Retirada)".
  */
 export function textoDoFrete(f: FreteDoPedido | undefined, retirada = false, formatar: (v: number) => string = String): string {
-  if (retirada) return 'Sem Frete (Retirada)';
+  if (retirada) return 'Sem frete (retirada)';
   if (f?.situacao === 'calculado') return `${formatar(f.valor)} (${textoDaDistancia(f.distanciaKm)})`;
-  return 'A Combinar';
+  return 'A combinar';
 }
 
 /** O servidor calculou outro frete do que a tela mostrou: a encomenda volta para o cliente conferir o total. */
-export const MENSAGEM_FRETE_MUDOU = 'O Frete Mudou. Confira o Novo Total e Confirme de Novo.';
+export const MENSAGEM_FRETE_MUDOU = 'O frete mudou. Confira o novo total e confirme de novo.';

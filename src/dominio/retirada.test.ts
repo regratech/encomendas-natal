@@ -33,9 +33,9 @@ describe('o horário de funcionamento para retirada', () => {
     expect(errosDoHorarioDeFuncionamento(HORARIO)).toEqual([]);
     const ruim = { ...HORARIO, intervaloMinutos: 7, dias: HORARIO.dias.map((d, i) => (i === 1 ? { aberto: true, inicio: '12:00', fim: '09:00' } : i === 2 ? { aberto: true, inicio: '9h', fim: '' } : d)) };
     expect(errosDoHorarioDeFuncionamento(ruim)).toEqual([
-      'Escolha o Intervalo entre os Horários.',
-      'Segunda-Feira: O Fim Precisa Ser Depois do Início.',
-      'Terça-Feira: Informe o Início e o Fim no Formato 09:00.',
+      'Escolha o intervalo entre os horários.',
+      'Segunda-Feira: o fim precisa ser depois do início.',
+      'Terça-Feira: informe o início e o fim no formato 09:00.',
     ]);
   });
 
@@ -70,8 +70,8 @@ describe('o horário de funcionamento para retirada', () => {
 
   it('como aparece nas telas, e quem retira', () => {
     expect(rotuloDoHorarioDaRetirada({ data: '2026-12-24', hora: '10:30' })).toBe('Quinta-Feira, 24/12 às 10:30');
-    expect(rotuloDoHorarioDaRetirada(undefined)).toBe('Combinar o Horário com o Buffet');
+    expect(rotuloDoHorarioDaRetirada(undefined)).toBe('Combinar o horário com o buffet');
     expect(errosDoResponsavelPelaRetirada({ nome: 'Ana', contato: '(11) 98888-7777' })).toEqual({});
-    expect(errosDoResponsavelPelaRetirada({ nome: ' ', contato: '11' })).toEqual({ nome: 'Informe o Nome de Quem Vai Retirar.', contato: 'Contato com DDD.' });
+    expect(errosDoResponsavelPelaRetirada({ nome: ' ', contato: '11' })).toEqual({ nome: 'Informe o nome de quem vai retirar.', contato: 'Contato com DDD.' });
   });
 });

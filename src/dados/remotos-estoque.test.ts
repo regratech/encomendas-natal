@@ -46,7 +46,7 @@ describe('repositórios remotos: insumos, estoque, preparos, receitas novas, com
     for (const [nova, mensagem] of [
       [{ ...compra, tipo: 'consumo' as const, quantidade: 3, chaveDaOperacao: 'a' }, 'Saldo insuficiente: a saída é maior que o saldo em estoque.'],
       [{ ...compra, tipo: 'perda' as const, chaveDaOperacao: 'b' }, 'Informe o motivo da perda.'],
-      [{ ...compra, tipo: 'perda' as const, quantidade: 3, motivo: 'Descarte', chaveDaOperacao: 'b2' }, 'A perda é maior que o saldo em estoque (2000 g). Se a contagem está diferente, use o Ajuste.'],
+      [{ ...compra, tipo: 'perda' as const, quantidade: 3, motivo: 'Descarte', chaveDaOperacao: 'b2' }, 'A perda é maior que o saldo em estoque (2000 g). Se a contagem está diferente, use o ajuste.'],
       [{ ...compra, tipo: 'ajuste' as const, sentido: 'saida' as const, chaveDaOperacao: 'c' }, 'Informe o motivo do ajuste.'],
       [{ ...compra, unidade: 'L' as const, chaveDaOperacao: 'd' }, 'Não dá para converter L em g: são medidas diferentes.'],
     ] as const) {

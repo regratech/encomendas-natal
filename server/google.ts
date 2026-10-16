@@ -27,8 +27,8 @@ import type { Execucao } from './fonte-de-dados';
 import { ehPapel, ErroDeAutenticacao, identidadeDasDeclaracoes, normalizarEmail, parDoPkce, type Declaracoes, type ServicoDeAutenticacao, type SessaoDoSupabase } from './autenticacao';
 import { origemDoPedido, pedidoEmHttps, type SessaoConferida, type Sessoes } from './sessoes';
 
-export const MENSAGEM_GOOGLE_INDISPONIVEL = 'Entrar com Google Ainda Não Está Disponível.';
-export const MENSAGEM_CADASTRO_PENDENTE_ACABOU = 'O Tempo para Concluir Acabou. Entre pelo Google de Novo.';
+export const MENSAGEM_GOOGLE_INDISPONIVEL = 'Entrar com Google ainda não está disponível.';
+export const MENSAGEM_CADASTRO_PENDENTE_ACABOU = 'O tempo para concluir acabou. Entre pelo Google de novo.';
 
 const COOKIE_DO_FLUXO = 'encomendas_google';
 const COOKIE_PENDENTE = 'encomendas_google_pendente';
@@ -272,7 +272,7 @@ export function rotasDoGoogle(app: Hono, d: DependenciasDoGoogle) {
     const sobrenome = texto(corpo.sobrenome).trim().slice(0, 80);
     const whatsapp = texto(corpo.whatsapp).trim().slice(0, 30);
     const digitos = whatsapp.replace(/\D/g, '').length;
-    if (!nome || !sobrenome) return c.json({ erro: 'Preencha o Nome e o Sobrenome.', acesso: true }, 400);
+    if (!nome || !sobrenome) return c.json({ erro: 'Preencha o nome e o sobrenome.', acesso: true }, 400);
     if (digitos !== 10 && digitos !== 11) return c.json({ erro: 'Informe o WhatsApp com DDD.', acesso: true }, 400);
     const p = await pendenteValido(c);
     if (!p) {
@@ -282,7 +282,7 @@ export function rotasDoGoogle(app: Hono, d: DependenciasDoGoogle) {
     const email = normalizarEmail(texto(p.d.email));
     try {
       const conta = await (await execucaoComContas(c)).executar(async (repos, armazenamento) => {
-        if (await emailJaTemConta(repos, armazenamento, email)) throw new ErroDeAcesso('Já Existe uma Conta com Esse E-mail. Entre com o E-mail e a Senha.');
+        if (await emailJaTemConta(repos, armazenamento, email)) throw new ErroDeAcesso('Já existe uma conta com esse e-mail. Entre com o e-mail e a senha.');
         const criada = await repos.contas.criar({ nome, sobrenome, email, senha: globalThis.crypto.randomUUID() });
         const completa: Conta = { ...criada, dados: { nomeCompleto: `${nome} ${sobrenome}`, email, whatsapp } };
         await repos.contas.salvar(completa);
@@ -297,7 +297,7 @@ export function rotasDoGoogle(app: Hono, d: DependenciasDoGoogle) {
     } catch (erro) {
       if (erro instanceof ErroDeAcesso) return c.json({ erro: erro.message, acesso: true }, 400);
       console.error('Google: conta nova não criada.', erro instanceof Error ? erro.message : erro);
-      return c.json({ erro: 'Não Foi Possível Criar a Conta Agora. Tente de Novo.' }, 502);
+      return c.json({ erro: 'Não foi possível criar a conta agora. Tente de novo.' }, 502);
     }
   });
 

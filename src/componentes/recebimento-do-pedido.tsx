@@ -27,10 +27,10 @@ export function RecebimentoDoPedido({
   if (compacto) {
     return (
       <div className={cn('grid gap-0.5 text-[12px] text-muted-foreground', className)}>
-        {horario && <p className="numeros truncate">Preferência de Horário: {rotuloDoHorario(horario)}</p>}
+        {horario && <p className="numeros truncate">Preferência de horário: {rotuloDoHorario(horario)}</p>}
         {responsavel && (
           <p className="truncate">
-            Quem Recebe: {responsavel.nome} · <span className="numeros">{responsavel.contato}</span>
+            Quem recebe: {responsavel.nome} · <span className="numeros">{responsavel.contato}</span>
           </p>
         )}
       </div>
@@ -40,7 +40,7 @@ export function RecebimentoDoPedido({
     <div className={cn('grid gap-3 text-sm', className)}>
       {horario && (
         <div className="grid gap-1">
-          <p className="sobretitulo">Horário para Receber o Pedido</p>
+          <p className="sobretitulo">Horário para receber o pedido</p>
           <p className="numeros">
             Preferência: <span className="font-semibold">{rotuloDoHorario(horario)}</span>
           </p>
@@ -48,7 +48,7 @@ export function RecebimentoDoPedido({
       )}
       {responsavel && (
         <div className="grid gap-1">
-          <p className="sobretitulo">Responsável pelo Recebimento</p>
+          <p className="sobretitulo">Responsável pelo recebimento</p>
           <p className="font-semibold">{responsavel.nome}</p>
           <p className="numeros text-muted-foreground">{responsavel.contato}</p>
         </div>
@@ -64,7 +64,7 @@ function RetiradaDoPedido({ quemRetira, horario, compacto, className }: { quemRe
       <div className={cn('grid gap-0.5 text-[12px] text-muted-foreground', className)}>
         <p className="numeros truncate">Retirada: {horario}</p>
         <p className="truncate">
-          Quem Retira: {quemRetira.nome} · <span className="numeros">{quemRetira.contato}</span>
+          Quem retira: {quemRetira.nome} · <span className="numeros">{quemRetira.contato}</span>
         </p>
       </div>
     );
@@ -72,11 +72,11 @@ function RetiradaDoPedido({ quemRetira, horario, compacto, className }: { quemRe
   return (
     <div className={cn('grid gap-3 text-sm', className)}>
       <div className="grid gap-1">
-        <p className="sobretitulo">Horário da Retirada</p>
+        <p className="sobretitulo">Horário da retirada</p>
         <p className="numeros font-semibold">{horario}</p>
       </div>
       <div className="grid gap-1">
-        <p className="sobretitulo">Responsável pela Retirada</p>
+        <p className="sobretitulo">Responsável pela retirada</p>
         <p className="font-semibold">{quemRetira.nome}</p>
         <p className="numeros text-muted-foreground">{quemRetira.contato}</p>
       </div>
@@ -96,7 +96,7 @@ export function LinhasDoEndereco({ endereco: e }: { endereco: Endereco }) {
       <p className="numeros text-muted-foreground">
         {e.bairro} · {e.cidade}/{e.uf} · CEP {e.cep}
       </p>
-      {referencia && <p className="text-muted-foreground">Ponto de Referência: {referencia}</p>}
+      {referencia && <p className="text-muted-foreground">Ponto de referência: {referencia}</p>}
     </>
   );
 }

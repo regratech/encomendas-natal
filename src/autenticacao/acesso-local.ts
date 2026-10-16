@@ -130,7 +130,7 @@ function fecharNaAba(tipo: TipoDeSessao) {
 
 /** Nos testes de tela (sem servidor) o Google nunca está ligado. */
 const semGoogle = async (): Promise<never> => {
-  throw new ErroDeAcesso('Entrar com Google Ainda Não Está Disponível.');
+  throw new ErroDeAcesso('Entrar com Google ainda não está disponível.');
 };
 
 export function criarAcessoLocal({ contas, usuarios }: Repositorios): Acesso {

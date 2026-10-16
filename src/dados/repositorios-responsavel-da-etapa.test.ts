@@ -71,7 +71,7 @@ describe('responsável de cada etapa da comanda (15/10/2026)', () => {
   });
 });
 
-describe('"Concluir Comanda" nunca termina pela metade', () => {
+describe('"Concluir comanda" nunca termina pela metade', () => {
   it('as pendências da comanda: as etapas por fazer, aguardando ou em andamento, por produto; vazio quando está pronta', async () => {
     const r = criarRepositoriosLocais(memoria());
     await abastecer(r, TUDO);
@@ -97,7 +97,7 @@ describe('"Concluir Comanda" nunca termina pela metade', () => {
   });
 });
 
-describe('Ordem de Produção: um bloco por produto', () => {
+describe('Ordem de produção: um bloco por produto', () => {
   it('os ingredientes de cada produto, só dele; somados, dão exatamente os do pedido (nada contado duas vezes)', async () => {
     const r = criarRepositoriosLocais(memoria());
     const [produtos, receitas, precos] = await Promise.all([r.produtos.listar(), r.receitas.listar(), r.precos.obter()]);

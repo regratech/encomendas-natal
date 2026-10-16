@@ -98,7 +98,7 @@ export function motivoDaPerda(escolhido: string, texto: string): string {
  * quanto há, para a pessoa conferir.
  */
 export const mensagemDaPerdaMaior = (atual: SaldoDoAlvo) =>
-  `A perda é maior que o saldo em estoque (${String(Math.round(atual.saldo * 1000) / 1000).replace('.', ',')} ${atual.unidade}). Se a contagem está diferente, use o Ajuste.`;
+  `A perda é maior que o saldo em estoque (${String(Math.round(atual.saldo * 1000) / 1000).replace('.', ',')} ${atual.unidade}). Se a contagem está diferente, use o ajuste.`;
 
 /** Folga das contas com quantidades quebradas (uma saída do saldo inteiro convertido zera, não fica -0,0000001). */
 const FOLGA = 1e-9;

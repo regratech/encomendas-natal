@@ -80,7 +80,7 @@ describe('frete: quem pode', () => {
 
   it('a configuração guarda os valores conferidos e o endereço de saída, que passa na frente da retirada', async () => {
     const { repos, ana, chamadas } = await cenario();
-    await expect(repos.frete.salvar({ ...REGRA_PADRAO_DO_FRETE, valorPorKm: -1 })).rejects.toThrow('O Valor por Km Não Pode Ser Negativo.');
+    await expect(repos.frete.salvar({ ...REGRA_PADRAO_DO_FRETE, valorPorKm: -1 })).rejects.toThrow('O valor por km não pode ser negativo.');
     const saida = { ...RETIRADA, logradouro: 'Rua da Cozinha', numero: '5' };
     await repos.frete.salvar({ ...LIGADO, veiculo: 'moto', saida });
     expect(await resultado(ana.chamar('frete', 'calcular', CASA))).toMatchObject({ situacao: 'calculado', valor: 24 }); // 12 + 6 × 2, de moto
@@ -171,7 +171,7 @@ describe('frete no pedido', () => {
     expect((await repos.pedidos.obter(criado.id))!.frete).toEqual(antes.frete);
   });
 
-  it('os pedidos de antes do frete continuam sem o campo ("A Combinar")', async () => {
+  it('os pedidos de antes do frete continuam sem o campo ("A combinar")', async () => {
     const { repos } = await cenario();
     const antigo = await repos.pedidos.criar({ ...(pedido() as unknown as Parameters<typeof repos.pedidos.criar>[0]) });
     await repos.pedidos.salvar({ ...antigo, observacoes: 'sem castanhas' });

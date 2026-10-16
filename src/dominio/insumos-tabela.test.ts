@@ -25,7 +25,7 @@ const dados: DadosDoInsumo = { nome: 'Açúcar', categoria: 'Secos', unidade: 'k
 const semPreco: Insumo = { id: 'penne', codigo: 'MPMS002', nome: 'Penne', categoria: 'MASSAS', unidade: 'kg', fc: 0.54, precoPorEmbalagem: 0, quantidadeNaEmbalagem: 1, semPreco: true, alertaQuando: 'atingir', precoDefinido: false, saldo: 0 };
 const deBase: Insumo = { id: 'espaguete', codigo: 'MPMS001', nome: 'Espaguete', categoria: 'MASSAS', unidade: 'kg', fc: 1.02, precoPorEmbalagem: 6.98, quantidadeNaEmbalagem: 1, precoDeBase: { fonte: 'Mercado', data: '2026-10-10' }, alertaQuando: 'atingir', precoDefinido: false, saldo: 0 };
 
-describe('a tabela da dona: Fator de Correção, Rendimento e Custo Líquido', () => {
+describe('a tabela da dona: Fator de correção, Rendimento e custo Líquido', () => {
   it('as linhas do modelo dela: Espaguete 6,98 × 1,02 = 7,12 (98%) e Penne 6,00 × 0,54 = 3,24 (185%)', () => {
     expect(custoLiquido(6.98, 1.02)).toBe(7.12);
     expect(rendimentoPercentual(1.02)).toBe(98);
@@ -42,13 +42,13 @@ describe('a tabela da dona: Fator de Correção, Rendimento e Custo Líquido', (
   });
 });
 
-describe('Sem Preço, Preço de Base e Preço Ajustado', () => {
+describe('Sem preço, Preço de Base e Preço ajustado', () => {
   it('a situação do preço', () => {
     expect([situacaoDoPreco(semPreco), situacaoDoPreco(deBase), situacaoDoPreco(farinha)]).toEqual(['sem', 'base', 'ajustado']);
     // o preço que veio das receitas da planilha dela não é "de base"
     expect(situacaoDoPreco(insumosDasReceitas(RECEITAS)[0])).toBe('ajustado');
   });
-  it('insumo novo sem preço nasce "Sem Preço" e não vale em conta nenhuma; com preço, é da dona', () => {
+  it('insumo novo sem preço nasce "Sem preço" e não vale em conta nenhuma; com preço, é da dona', () => {
     const novo = novoInsumo({ nome: 'Fusilli', categoria: '', unidade: 'kg', precoPorEmbalagem: 0, quantidadeNaEmbalagem: 1, semPreco: true, fc: 1.02, alertaQuando: 'atingir' }, []);
     expect(novo).toMatchObject({ semPreco: true, precoDefinido: false, precoPorEmbalagem: 0, fc: 1.02 });
     expect(validarInsumo({ nome: 'Fusilli', categoria: '', unidade: 'kg', quantidadeNaEmbalagem: 1, semPreco: true })).toEqual([]);
@@ -57,7 +57,7 @@ describe('Sem Preço, Preço de Base e Preço Ajustado', () => {
     expect(novoInsumo(dados, [])).not.toHaveProperty('semPreco');
     expect(tabelaDePrecosDosInsumos([novo])).toEqual({});
   });
-  it('digitar o preço: deixa de ser "Sem Preço" ou "Preço de Base", fica da dona e passa a valer nas receitas', () => {
+  it('digitar o preço: deixa de ser "Sem preço" ou "Preço de Base", fica da dona e passa a valer nas receitas', () => {
     const digitado = atualizarInsumo(semPreco, dadosComPrecoDeCompra(semPreco, 6));
     expect(digitado).toMatchObject({ precoPorEmbalagem: 6, quantidadeNaEmbalagem: 1, precoDefinido: true });
     expect(digitado).not.toHaveProperty('semPreco');
@@ -75,7 +75,7 @@ describe('Sem Preço, Preço de Base e Preço Ajustado', () => {
     expect(confirmado).toMatchObject({ precoPorEmbalagem: 6.98, precoDefinido: true });
     expect(confirmado).not.toHaveProperty('precoDeBase');
   });
-  it('só a Unidade e o Preço de Compra mudam pela ficha: código, FC e tipo de embalagem vêm da planilha e ficam', () => {
+  it('só a Unidade e o Preço de compra mudam pela ficha: código, FC e tipo de embalagem vêm da planilha e ficam', () => {
     const comTipo: Insumo = { ...deBase, tipoDeEmbalagem: 'Pacote' };
     expect(atualizarInsumo(comTipo, { ...comTipo, codigo: 'OUTRO', fc: 9, tipoDeEmbalagem: 'Caixa' })).toMatchObject({ codigo: 'MPMS001', fc: 1.02, tipoDeEmbalagem: 'Pacote' });
     expect(atualizarInsumo(farinha, { ...farinha, fc: 3, codigo: 'X' })).not.toHaveProperty('fc');
@@ -91,13 +91,13 @@ describe('Sem Preço, Preço de Base e Preço Ajustado', () => {
     expect(atualizarInsumo(daPlanilha, dadosComUnidade(daPlanilha, 'g'))).toMatchObject({ unidade: 'g', precoDefinido: false, estoqueMinimo: 2000 });
     expect(atualizarInsumo(semPreco, dadosComUnidade(semPreco, 'g'))).toMatchObject({ unidade: 'g', semPreco: true, precoDefinido: false });
   });
-  it('trocar para outra medida (kg por und): o preço de base não vale mais e o item fica "Sem Preço"; "Sem Preço" continua assim', () => {
+  it('trocar para outra medida (kg por und): o preço de base não vale mais e o item fica "Sem preço"; "Sem preço" continua assim', () => {
     const porUnidade = atualizarInsumo(deBase, dadosComUnidade(deBase, 'und'));
     expect(porUnidade).toMatchObject({ unidade: 'und', semPreco: true, precoPorEmbalagem: 0, precoDefinido: false });
     expect(porUnidade).not.toHaveProperty('precoDeBase');
     expect(atualizarInsumo(semPreco, dadosComUnidade(semPreco, 'L'))).toMatchObject({ unidade: 'L', semPreco: true, precoDefinido: false });
   });
-  it('o preço editado na tela da receita (tabela antiga) também tira o item de "Sem Preço"', () => {
+  it('o preço editado na tela da receita (tabela antiga) também tira o item de "Sem preço"', () => {
     const [i] = aplicarPrecosAntigos([semPreco], { penne: 6 });
     expect(i).toMatchObject({ precoPorEmbalagem: 6, precoDefinido: true });
     expect(i).not.toHaveProperty('semPreco');

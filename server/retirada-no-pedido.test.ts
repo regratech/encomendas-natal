@@ -71,6 +71,6 @@ describe('a retirada no pedido', () => {
   it('quem retira precisa de nome e telefone com DDD; o horário configurado é conferido ao salvar', async () => {
     const { ana, repos } = await cenario();
     expect((await ana.chamar('pedidos', 'criar', pedido({ responsavelPelaRetirada: { nome: '', contato: '11' } }))).status).toBe(400);
-    await expect(repos.configuracao.salvar({ ...(await repos.configuracao.obter()), horarioDeRetirada: { ...HORARIO, intervaloMinutos: 7 } })).rejects.toThrow('Escolha o Intervalo entre os Horários.');
+    await expect(repos.configuracao.salvar({ ...(await repos.configuracao.obter()), horarioDeRetirada: { ...HORARIO, intervaloMinutos: 7 } })).rejects.toThrow('Escolha o intervalo entre os horários.');
   });
 });

@@ -110,8 +110,8 @@ export const CHAVE_DA_EQUIPE = 'encomendas:equipe';
 export const CHAVE_DO_CONTATO_DO_BUFFET = 'encomendas:contato-do-buffet';
 export const CHAVE_DOS_ENTREGADORES = 'encomendas:entregadores';
 
-export const MENSAGEM_AINDA_NAO_PODE_ENTREGAR = 'Este Pedido Ainda Não Pode Ser Marcado como Entregue. Fale com o Responsável pelo Buffet.';
-export const MENSAGEM_JA_ENTREGUE = 'Este Pedido Já Foi Marcado como Entregue.';
+export const MENSAGEM_AINDA_NAO_PODE_ENTREGAR = 'Este pedido ainda não pode ser marcado como entregue. Fale com o responsável pelo buffet.';
+export const MENSAGEM_JA_ENTREGUE = 'Este pedido já foi marcado como entregue.';
 
 /** O que esta parte precisa do repositório principal. */
 interface Base {
@@ -177,19 +177,19 @@ export function criarRepositoriosDeEntregas(base: Base): RepositoriosDeEntregas 
   function atribuicaoConferida(nova: NonNullable<NovaAtribuicao>): AtribuicaoDaEntrega {
     if (nova.modalidade === 'entregador') {
       const quem = entregadores().find((e) => e.id === nova.entregadorId);
-      if (!quem || !quem.ativo) throw new ErroDeAcesso('Escolha um Entregador Ativo.');
-      if (nova.tipoDeVeiculo !== undefined && !ehTipoDeVeiculo(nova.tipoDeVeiculo)) throw new ErroDeAcesso('Escolha Moto ou Carro.');
+      if (!quem || !quem.ativo) throw new ErroDeAcesso('Escolha um entregador ativo.');
+      if (nova.tipoDeVeiculo !== undefined && !ehTipoDeVeiculo(nova.tipoDeVeiculo)) throw new ErroDeAcesso('Escolha moto ou carro.');
       return { modalidade: 'entregador', entregadorId: quem.id, ...(nova.tipoDeVeiculo && { tipoDeVeiculo: nova.tipoDeVeiculo }) };
     }
     if (nova.modalidade === 'aplicativo') {
       const aplicativo = texto(nova.aplicativo).slice(0, 40);
-      if (!aplicativo) throw new ErroDeAcesso('Informe o Nome do Aplicativo.');
+      if (!aplicativo) throw new ErroDeAcesso('Informe o nome do aplicativo.');
       // o nome da lista fica sempre escrito do mesmo jeito
       const daLista = APLICATIVOS_DE_ENTREGA.find((a) => a.toLowerCase() === aplicativo.toLowerCase());
       const observacoes = texto(nova.observacoes).slice(0, MAXIMO_DAS_OBSERVACOES_DA_ENTREGA).trim();
       return { modalidade: 'aplicativo', aplicativo: daLista ?? aplicativo, ...(observacoes && { observacoes }) };
     }
-    throw new ErroDeAcesso('Atribuição Inválida.');
+    throw new ErroDeAcesso('Atribuição inválida.');
   }
 
   /** Cria ou edita a conta da equipe (a mesma regra para Acessos da Equipe e para o acesso do entregador). */
@@ -223,7 +223,7 @@ export function criarRepositoriosDeEntregas(base: Base): RepositoriosDeEntregas 
       salvar: async (dados) => {
         const d = (dados ?? {}) as DadosDoEntregador;
         const atual = d.id === undefined ? undefined : entregadores().find((e) => e.id === d.id);
-        if (d.id !== undefined && !atual) throw new ErroDeAcesso('Entregador Não Encontrado.');
+        if (d.id !== undefined && !atual) throw new ErroDeAcesso('Entregador não encontrado.');
         const erros = errosDoEntregador(d, equipe(), atual?.contaId);
         if (temErros(erros)) throw new ErroDeAcesso(mensagensDosErros(erros).join(' '));
         const telefones = telefonesPreenchidos(d.telefones);
@@ -304,9 +304,9 @@ export function criarRepositoriosDeEntregas(base: Base): RepositoriosDeEntregas 
         const lista: unknown[] = Array.isArray(c?.telefones) ? c.telefones : [];
         const telefones = lista.map(texto).filter(Boolean);
         if (!nome && !telefones.length) return gravar(CHAVE_DO_CONTATO_DO_BUFFET, null);
-        if (!nome) throw new ErroDeAcesso('Informe o Nome do Responsável.');
-        if (!telefones.length) throw new ErroDeAcesso('Informe pelo Menos um Telefone com DDD.');
-        if (telefones.length > MAXIMO_DE_TELEFONES_DO_BUFFET) throw new ErroDeAcesso(`No Máximo ${MAXIMO_DE_TELEFONES_DO_BUFFET} Telefones.`);
+        if (!nome) throw new ErroDeAcesso('Informe o nome do responsável.');
+        if (!telefones.length) throw new ErroDeAcesso('Informe pelo menos um telefone com DDD.');
+        if (telefones.length > MAXIMO_DE_TELEFONES_DO_BUFFET) throw new ErroDeAcesso(`No máximo ${MAXIMO_DE_TELEFONES_DO_BUFFET} telefones.`);
         if (!telefones.every(telefoneValido)) throw new ErroDeAcesso('Telefone com DDD.');
         gravar(CHAVE_DO_CONTATO_DO_BUFFET, { nome, telefones });
       },
@@ -327,10 +327,10 @@ export function criarRepositoriosDeEntregas(base: Base): RepositoriosDeEntregas 
           const veiculoId = nova.veiculoId === undefined ? veiculoAtual : nova.veiculoId;
           if (typeof nova.veiculoId === 'string') {
             const veiculo = base.veiculos().find((v) => v.id === nova.veiculoId);
-            if (!veiculo) throw new ErroDeAcesso('Veículo Não Encontrado.');
+            if (!veiculo) throw new ErroDeAcesso('Veículo não encontrado.');
             // o veículo sem tipo não vale até ganhar o tipo em Veículos (nada é adivinhado)
             if (!veiculo.tipo) throw new ErroDeAcesso(MENSAGEM_VEICULO_SEM_TIPO);
-            if (atribuicao.tipoDeVeiculo && veiculo.tipo !== atribuicao.tipoDeVeiculo) throw new ErroDeAcesso('O Veículo Não É do Tipo Escolhido.');
+            if (atribuicao.tipoDeVeiculo && veiculo.tipo !== atribuicao.tipoDeVeiculo) throw new ErroDeAcesso('O veículo não é do tipo escolhido.');
           }
           if (veiculoId) novo = { ...novo, veiculoId };
         }

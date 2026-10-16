@@ -36,7 +36,7 @@ describe('sessões por aba nas telas', () => {
     const joao = await membro(repos, 'João Entregador', 'joao@equipe.com');
     abertaEmOutraAba('entregador', 'aba-1', joao.id);
     abrir('/entregador', repos);
-    expect(await screen.findByRole('heading', { name: 'Minhas Entregas', level: 1 })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Minhas entregas', level: 1 })).toBeInTheDocument();
     expect(localStorage.getItem(`encomendas:sessao-entregador@${abaAtual()}`)).toBe(joao.id);
   });
 
@@ -50,15 +50,15 @@ describe('sessões por aba nas telas', () => {
     abertaEmOutraAba('entregador', 'aba-2', maria.id);
     abertaEmOutraAba('cozinha', 'aba-3', rita.id);
     abrir('/entregador', repos);
-    expect(await screen.findByRole('heading', { name: 'Escolha a Conta', level: 1 })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Escolha a conta', level: 1 })).toBeInTheDocument();
     // só as contas de entregador (a da cozinha é de outra área), com o nome e o e-mail
     expect(screen.getByRole('button', { name: /João Entregador/ })).toHaveTextContent('joao@equipe.com');
     expect(screen.getByRole('button', { name: /Maria Entregadora/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Rita/ })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Entrar com Outra Conta' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Entrar com outra conta' })).toBeInTheDocument();
 
     await u.click(screen.getByRole('button', { name: /Maria Entregadora/ }));
-    expect(await screen.findByRole('heading', { name: 'Minhas Entregas', level: 1 })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Minhas entregas', level: 1 })).toBeInTheDocument();
     expect(localStorage.getItem(`encomendas:sessao-entregador@${abaAtual()}`)).toBe(maria.id);
     // as outras abas continuam com as delas
     expect(localStorage.getItem('encomendas:sessao-entregador@aba-1')).toBe(joao.id);
@@ -73,7 +73,7 @@ describe('sessões por aba nas telas', () => {
     expect(localStorage.getItem('encomendas:sessao-entregador@aba-1')).toBe(joao.id);
   });
 
-  it('"Entrar com Outra Conta": entrar nesta aba com uma conta nova não tira as das outras abas', async () => {
+  it('"Entrar com outra conta": entrar nesta aba com uma conta nova não tira as das outras abas', async () => {
     const u = userEvent.setup();
     const repos = criarRepositoriosLocais(localStorage);
     const joao = await membro(repos, 'João Entregador', 'joao@equipe.com');
@@ -82,11 +82,11 @@ describe('sessões por aba nas telas', () => {
     abertaEmOutraAba('entregador', 'aba-1', joao.id);
     abertaEmOutraAba('entregador', 'aba-2', maria.id);
     abrir('/entregador', repos);
-    await u.click(await screen.findByRole('button', { name: 'Entrar com Outra Conta' }));
+    await u.click(await screen.findByRole('button', { name: 'Entrar com outra conta' }));
     await u.type(await screen.findByLabelText('E-mail'), 'bia@equipe.com');
     await u.type(screen.getByLabelText('Senha'), SENHA);
     await u.click(screen.getByRole('button', { name: 'Entrar' }));
-    expect(await screen.findByRole('heading', { name: 'Minhas Entregas', level: 1 })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Minhas entregas', level: 1 })).toBeInTheDocument();
     expect(localStorage.getItem(`encomendas:sessao-entregador@${abaAtual()}`)).toBe(bia.id);
     expect(localStorage.getItem('encomendas:sessao-entregador@aba-1')).toBe(joao.id);
     expect(localStorage.getItem('encomendas:sessao-entregador@aba-2')).toBe(maria.id);

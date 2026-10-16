@@ -21,8 +21,8 @@ export const MODALIDADES_DE_ENTREGA = ['entregador', 'aplicativo'] as const;
 export type ModalidadeDeEntrega = (typeof MODALIDADES_DE_ENTREGA)[number];
 
 export const NOME_DA_MODALIDADE: Record<ModalidadeDeEntrega, string> = {
-  entregador: 'Entregador Particular',
-  aplicativo: 'Serviço de Entrega',
+  entregador: 'Entregador particular',
+  aplicativo: 'Serviço de entrega',
 };
 
 /** Os aplicativos da lista; "Outro" abre o campo para escrever o nome. Nenhum deles é integrado ao sistema. */
@@ -130,7 +130,7 @@ export interface IdentificacaoDoBuffet {
   logoEscuro?: { tipo: string; versao: string };
 }
 
-export const MENSAGEM_ENTREGA_DE_OUTRO = 'Este Pedido Não Está Atribuído a Você.';
+export const MENSAGEM_ENTREGA_DE_OUTRO = 'Este pedido não está atribuído a você.';
 
 /** O cartão das Entregas mostra o veículo? Sem atribuição (pedido de antes) e no Entregador Particular. */
 export const usaVeiculo = (a: AtribuicaoGuardada | undefined) => !a || atribuicaoLida(a)?.modalidade === 'entregador';
@@ -156,9 +156,9 @@ export function rotuloDaAtribuicao(
   let quem: string | null = null;
   if (a.entregadorId) {
     const achado = entregadores?.find((m) => m.id === a.entregadorId);
-    quem = !entregadores ? '…' : !achado ? 'Entregador Removido' : achado.ativo ? achado.nome : `${achado.nome} (Desativado)`;
+    quem = !entregadores ? '…' : !achado ? 'Entregador removido' : achado.ativo ? achado.nome : `${achado.nome} (desativado)`;
   }
   const veiculo = pedido.veiculoId && veiculos ? veiculos.find((v) => v.id === pedido.veiculoId) : undefined;
-  const nomeDoVeiculo = !pedido.veiculoId ? null : !veiculos ? '…' : veiculo ? rotuloDoVeiculo(veiculo) : 'Veículo Removido';
+  const nomeDoVeiculo = !pedido.veiculoId ? null : !veiculos ? '…' : veiculo ? rotuloDoVeiculo(veiculo) : 'Veículo removido';
   return [NOME_DA_MODALIDADE.entregador, quem, a.tipoDeVeiculo && NOME_DO_TIPO_DE_VEICULO[a.tipoDeVeiculo], nomeDoVeiculo].filter(Boolean).join(' · ');
 }

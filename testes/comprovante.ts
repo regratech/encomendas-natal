@@ -12,7 +12,7 @@ export const COMPROVANTE_DE_TESTE: Comprovante = {
 
 /** No passo Pagamento do Finalizar, anexa o comprovante do PIX (sem ele, "Confirmar encomenda" fica desligado). */
 export async function anexarComprovanteNoFinalizar(u: ReturnType<typeof userEvent.setup>, nome = 'pix.png') {
-  await u.upload(await screen.findByLabelText('Enviar Comprovante'), new File(['x'], nome, { type: 'image/png' }));
+  await u.upload(await screen.findByLabelText('Enviar comprovante'), new File(['x'], nome, { type: 'image/png' }));
   await screen.findByText(nome);
 }
 

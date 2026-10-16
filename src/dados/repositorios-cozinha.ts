@@ -360,7 +360,7 @@ export function criarRepositoriosDaCozinha(base: BaseDaCozinha): RepositoriosDaC
         com(
           t,
           'Concluída',
-          { acao: 'Concluída', ...(responsavel ? { responsavel } : {}), ...(producaoRegistrada ? { detalhe: `Entrou em Preparos Prontos: ${producaoRegistrada.nome}.` } : {}) },
+          { acao: 'Concluída', ...(responsavel ? { responsavel } : {}), ...(producaoRegistrada ? { detalhe: `Entrou em preparos prontos: ${producaoRegistrada.nome}.` } : {}) },
           producaoRegistrada ? { producaoRegistrada } : {},
         ),
       ),

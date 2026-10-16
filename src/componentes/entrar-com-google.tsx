@@ -29,7 +29,7 @@ function useGoogleDisponivel() {
   return useQuery({ queryKey: ['google-disponivel'], queryFn: () => acesso.googleDisponivel(), staleTime: 60_000, retry: false });
 }
 
-const mensagemDoErro = (erro: unknown) => (erro instanceof ErroDeAcesso ? erro.message : 'Não Foi Possível Abrir o Google Agora. Tente de Novo.');
+const mensagemDoErro = (erro: unknown) => (erro instanceof ErroDeAcesso ? erro.message : 'Não foi possível abrir o Google agora. Tente de novo.');
 
 /**
  * "Continuar com Google" (rodada 5; o rótulo mudou no redesign de 16/10/2026): o servidor começa o fluxo (PKCE) e devolve o endereço do Google; a tela só leva o
@@ -71,7 +71,7 @@ export function EntrarComGoogle({ voltar }: { voltar?: string }) {
       </Button>
       {!ligado && !disponivel.isLoading && (
         <p id={idDoAviso} className="text-center text-[13px] text-muted-foreground">
-          Entrar com Google Ainda Não Está Disponível.
+          Entrar com Google ainda não está disponível.
         </p>
       )}
     </div>

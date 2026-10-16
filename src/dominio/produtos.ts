@@ -7,9 +7,9 @@ export type Categoria = (typeof CATEGORIAS)[number];
 /** Onde o produto está para o cliente (decisão da dona, etapa 2). */
 export type Disponibilidade = 'a-venda' | 'esgotado' | 'oculto';
 export const DISPONIBILIDADES: { id: Disponibilidade; nome: string }[] = [
-  { id: 'a-venda', nome: 'À Venda' },
-  { id: 'esgotado', nome: 'Esgotado Visível' },
-  { id: 'oculto', nome: 'Fora da Vitrine' },
+  { id: 'a-venda', nome: 'À venda' },
+  { id: 'esgotado', nome: 'Esgotado visível' },
+  { id: 'oculto', nome: 'Fora da vitrine' },
 ];
 
 /** 'informado': o preço de venda é o que o ADM digitou. 'calculado': sai da conta da planilha (custo, % de venda e embalagem). */

@@ -2,15 +2,51 @@ import { execFileSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 
 /**
- * A conferência do padrão dos textos (`scripts/padrao-dos-textos.mjs`) sobre o projeto inteiro: nenhum texto escrito à
- * mão nas telas, nas mensagens e nos testes pode ter uma palavra de ligação com maiúscula no meio da frase
- * ("Todos Os Pedidos"). Um texto novo fora do padrão faz este teste falhar e diz o arquivo e a linha.
+ * A conferência do padrão dos textos (`scripts/padrao-dos-textos.mjs`) sobre o projeto inteiro. Desde 16/10/2026 o
+ * padrão é o de frase: maiúscula só no começo da frase, do título, do botão e do rótulo, e nos nomes próprios, marcas e
+ * siglas ("Clique aqui para salvar o relatório"). Um texto novo fora do padrão faz este teste falhar e diz o arquivo e a
+ * linha.
  */
-describe('padrão dos textos (palavras de ligação em minúscula)', () => {
-  it('nenhum texto do projeto está fora do padrão', () => {
+describe('padrão dos textos (frase)', () => {
+  it('nenhum texto das telas tem maiúscula fora do padrão', () => {
     const saida = execFileSync(process.execPath, ['scripts/padrao-dos-textos.mjs'], { encoding: 'utf8' });
-    expect(saida.trim()).toBe('0 palavras de ligação fora do padrão em 0 arquivos.');
+    expect(saida.trim()).toBe('0 textos com maiúscula fora do padrão em 0 arquivos.');
   }, 60_000);
+
+  it('a conferência acha a maiúscula do meio da frase e deixa em paz nomes, siglas, dados, chaves e comparações', async () => {
+    // @ts-expect-error o script é JavaScript puro, sem tipos
+    const { maiusculasForaDoPadrao } = await import('../../scripts/padrao-dos-textos.mjs');
+    const fonte = [
+      'const a = <p>Criar Conta</p>;',
+      'const b = <Campo rotulo="Use Pelo Menos 6 Caracteres" />;',
+      "const c = <Button aria-label={ver ? 'Esconder senha' : 'Mostrar Senha'} />;",
+      "if (!ok) setErro('Informe a Senha.');",
+      "const d = p.situacao === 'Em Andamento';",
+      'const e = <p className="grid gap-3">Combine pelo WhatsApp ou pague por PIX pelo Google da Regra 3.</p>;',
+      "const f = { 'Em Andamento': 1 };",
+      "type G = 'A Fazer' | 'Em Andamento';",
+      "const h = 'Entrada. Saída';",
+      "throw new ErroDeAcesso('Pedido Não Encontrado.');",
+      'const j = <p>{n} Pedidos</p>;',
+      "const k = 'Bairro'; // padrão-dos-textos: manter",
+      "const l = 'Moto ou Carro'; // padrão-dos-textos: manter",
+    ].join('\n');
+    const achados = (maiusculasForaDoPadrao(fonte, 'x.tsx') as { novo: string; linha: number }[]).map((a) => `${a.linha}:${a.novo.trim()}`);
+    expect(achados).toEqual(['1:Criar conta', '2:Use pelo menos 6 caracteres', '3:Mostrar senha', '4:Informe a senha.', '10:Pedido não encontrado.', '11:pedidos']);
+  });
+
+  it('o texto do padrão de frase: começo, separadores e o que fica com maiúscula', async () => {
+    // @ts-expect-error o script é JavaScript puro, sem tipos
+    const { emFrase } = await import('../../scripts/padrao-dos-textos.mjs');
+    expect(emFrase('Clique Aqui Para Salvar O Relatório')).toBe('Clique aqui para salvar o relatório');
+    expect(emFrase('Pedido Salvo. Volte À Lista')).toBe('Pedido salvo. Volte à lista');
+    expect(emFrase('Preço de Compra (R$) (Opcional)')).toBe('Preço de compra (R$) (opcional)');
+    expect(emFrase('Entrega · Qui, 24/12')).toBe('Entrega · Qui, 24/12');
+    expect(emFrase('Entrar Com Google ou WhatsApp em São Paulo')).toBe('Entrar com Google ou WhatsApp em São Paulo');
+    expect(emFrase('E-Mail Do Cliente')).toBe('E-mail do cliente');
+    expect(emFrase('Regra a Conectar · Regra 3')).toBe('Regra a conectar · Regra 3');
+    expect(emFrase(' Pedidos Selecionados', true)).toBe(' pedidos selecionados');
+  });
 });
 
 /**
@@ -68,44 +104,5 @@ describe('traços como pontuação', () => {
     ].join('\n');
     const achados = (tracosComoPontuacao(fonte, 'x.tsx') as { linha: number }[]).map((a) => a.linha);
     expect(achados).toEqual([1, 2, 3, 4, 5]);
-  });
-});
-
-/**
- * As palavras em minúscula nos textos fixos das telas (`.tsx`): fora as palavras de ligação, as unidades, as siglas,
- * o que vem entre aspas e os dados, toda palavra começa com maiúscula ("Criar Conta", não "Criar conta"). As mensagens
- * das regras (`.ts`) são escritas como frase e passam por `emTitulo` na tela; os valores guardados ("A preparar") são
- * comparados no código e também ficam de fora.
- */
-describe('palavras em minúscula nos textos das telas', () => {
-  it('nenhum texto fixo das telas tem palavra que devia começar com maiúscula', () => {
-    const saida = execFileSync(process.execPath, ['scripts/padrao-dos-textos.mjs', '--maiusculas'], { encoding: 'utf8' });
-    expect(saida.trim()).toBe('0 palavras em minúscula fora do padrão em 0 arquivos.');
-  }, 60_000);
-
-  it('a conferência acha a palavra em minúscula no texto da tela e deixa em paz dados, chaves, unidades e comparações', async () => {
-    // @ts-expect-error o script é JavaScript puro, sem tipos
-    const { palavrasEmMinuscula } = await import('../../scripts/padrao-dos-textos.mjs');
-    const fonte = [
-      'const a = <p>Criar conta</p>;',
-      'const b = <Campo rotulo="Use pelo menos 6 caracteres" />;',
-      "const c = <Button aria-label={ver ? 'Esconder senha' : 'Mostrar Senha'} />;",
-      "if (!ok) setErro('Informe a senha.');",
-      "const d = p.situacao === 'Em transporte';",
-      "const e = <p className=\"grid gap-3\">Peso de 500 g por kg e \"texto entre aspas\"</p>;",
-      "const f = { 'A preparar': 1 };",
-      "type G = 'Em transporte' | 'Entregue';",
-      "const h = emTitulo('frase da regra.');",
-      "const i = <a href=\"/entrar\" autoComplete=\"given-name\">E-mail do PIX</a>;",
-      'const j = <p>{nome} pedidos</p>;',
-    ].join('\n');
-    const achados = (palavrasEmMinuscula(fonte, 'x.tsx') as { palavra: string; linha: number }[]).map((a) => `${a.linha}:${a.palavra}`);
-    expect(achados).toEqual(['1:conta', '2:menos', '2:caracteres', '3:senha', '4:senha', '11:pedidos']);
-  });
-
-  it('as mensagens das regras (.ts) ficam de fora: são frases que passam por emTitulo na tela', async () => {
-    // @ts-expect-error o script é JavaScript puro, sem tipos
-    const { palavrasEmMinuscula } = await import('../../scripts/padrao-dos-textos.mjs');
-    expect(palavrasEmMinuscula("throw new ErroDeAcesso('Pedido não encontrado.');", 'x.ts')).toEqual([]);
   });
 });

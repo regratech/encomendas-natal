@@ -204,7 +204,7 @@ describe('dados antigos (origem com data)', () => {
   });
 });
 
-describe('origem de um pedido (Ordem de Produção por pedido, 14/10/2026)', () => {
+describe('origem de um pedido (Ordem de produção por pedido, 14/10/2026)', () => {
   it('"pedido:<id>" é da Produção, não vira a geral nas migrações e soma com a de outro pedido num item só', async () => {
     const { origemDoPedido, pedidoDaOrigem, tipoDaOrigem, origemDaProducao } = await import('./compras');
     const a = origemDoPedido('p1');

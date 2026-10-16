@@ -75,10 +75,10 @@ describe('a configuração do frete', () => {
   it('confere cada número', () => {
     expect(errosDaConfiguracaoDoFrete(REGRA_PADRAO_DO_FRETE)).toEqual([]);
     expect(errosDaConfiguracaoDoFrete({ ...REGRA_PADRAO_DO_FRETE, taxaDeSaida: -1, valorPorKm: Number.NaN, limiteKm: 0, multiplicadorDoCarro: 0.5 })).toEqual([
-      'A Taxa de Saída Não Pode Ser Negativa.',
-      'O Valor por Km Não Pode Ser Negativo.',
-      'O Limite de Distância Precisa Ser Maior que Zero.',
-      'O Multiplicador do Carro Vai de 1 a 5.',
+      'A taxa de saída não pode ser negativa.',
+      'O valor por km não pode ser negativo.',
+      'O limite de distância precisa ser maior que zero.',
+      'O multiplicador do carro vai de 1 a 5.',
     ]);
     expect(errosDaConfiguracaoDoFrete({ ...REGRA_PADRAO_DO_FRETE, valorMinimo: null, limiteKm: null })).toEqual([]);
   });
@@ -125,11 +125,11 @@ describe('o frete no pedido', () => {
     expect(valorQueEntraNoTotal(undefined)).toBe(0);
   });
 
-  it('o texto: o valor com a distância, "A Combinar" (também o pedido antigo, sem o campo) ou a retirada', () => {
+  it('o texto: o valor com a distância, "A combinar" (também o pedido antigo, sem o campo) ou a retirada', () => {
     const reais = (v: number) => `R$ ${v.toFixed(2).replace('.', ',')}`;
     expect(textoDoFrete(calculado, false, reais)).toBe('R$ 16,50 (5,2 km)');
-    expect(textoDoFrete(undefined)).toBe('A Combinar');
-    expect(textoDoFrete({ situacao: 'a-combinar', motivo: 'acima-do-limite', distanciaKm: 40, calculadoEm: '' })).toBe('A Combinar');
-    expect(textoDoFrete(undefined, true)).toBe('Sem Frete (Retirada)');
+    expect(textoDoFrete(undefined)).toBe('A combinar');
+    expect(textoDoFrete({ situacao: 'a-combinar', motivo: 'acima-do-limite', distanciaKm: 40, calculadoEm: '' })).toBe('A combinar');
+    expect(textoDoFrete(undefined, true)).toBe('Sem frete (retirada)');
   });
 });

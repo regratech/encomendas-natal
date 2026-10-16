@@ -42,7 +42,7 @@ describe('rotas', () => {
     const logo = screen.getByAltText('Regra 3');
     expect(logo).toHaveAttribute('src', '/logo-regra3-escuro.png');
     // o Modo Escuro (pelo botão do sol/lua, não pelo tema do aparelho) troca para a versão clara
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Mudar para o Modo Escuro' }));
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Mudar para o modo escuro' }));
     expect(screen.getByAltText('Regra 3')).toHaveAttribute('src', '/logo-regra3-claro.png');
     expect(screen.queryByText('R3')).not.toBeInTheDocument();
     unmount();

@@ -15,8 +15,8 @@ import { renderizarApp } from '../../testes/renderizar';
 
 const raiz = () => document.documentElement;
 const escuro = () => raiz().classList.contains('dark');
-const PARA_ESCURO = 'Mudar para o Modo Escuro';
-const PARA_CLARO = 'Mudar para o Modo Claro';
+const PARA_ESCURO = 'Mudar para o modo escuro';
+const PARA_CLARO = 'Mudar para o modo claro';
 
 /** O script curto do `index.html` que põe o tema antes de pintar a tela. */
 function rodarScriptDoIndex() {
@@ -106,7 +106,7 @@ describe('Modo Claro e Modo Escuro', () => {
     expect(escuro()).toBe(true);
   });
 
-  it('o topo de cada tela tem o botão: loja, administração, cozinha, entregador, Entrar e Criar Conta', async () => {
+  it('o topo de cada tela tem o botão: loja, administração, cozinha, entregador, Entrar e Criar conta', async () => {
     const u = userEvent.setup();
     const repos: Repositorios = criarRepositoriosLocais(localStorage);
     await repos.usuarios.salvar({ nome: 'Cozinha Central', contato: '(11) 91234-5678', login: 'cozinha@equipe.com', perfil: 'cozinha', senha: 'cozinha1' });
@@ -137,7 +137,7 @@ describe('Modo Claro e Modo Escuro', () => {
 
     renderizarApp('/entregador', { repositorios: repos });
     await entrarComo(u, 'joao@equipe.com', 'entrega1');
-    await screen.findByRole('heading', { name: 'Minhas Entregas', level: 1 });
+    await screen.findByRole('heading', { name: 'Minhas entregas', level: 1 });
     temNoTopo();
   });
 

@@ -67,7 +67,7 @@ async function pedir(buscar: Buscar, endereco: string, corpo?: unknown, cabecalh
   return lerResposta(resposta);
 }
 
-export const MENSAGEM_ENVIO_FALHOU = 'Não Foi Possível Enviar o Arquivo. Tente de Novo.';
+export const MENSAGEM_ENVIO_FALHOU = 'Não foi possível enviar o arquivo. Tente de novo.';
 
 /**
  * Um arquivo (data URL) que a tela pôs nos argumentos vai DIRETO para o Storage antes da chamada (16/10/2026: a Vercel
@@ -160,7 +160,7 @@ const resultadoDeEntrar = (corpo: Record<string, unknown>): ResultadoDeEntrar =>
 
 /** O endereço do Google que o servidor devolveu (só `https://`: a tela nunca é levada a outro tipo de endereço). */
 function enderecoDoGoogle(corpo: Record<string, unknown>): string {
-  if (typeof corpo.url !== 'string' || !/^https:\/\//.test(corpo.url)) throw new ErroDeAcesso('Não Foi Possível Abrir o Google Agora. Tente de Novo.');
+  if (typeof corpo.url !== 'string' || !/^https:\/\//.test(corpo.url)) throw new ErroDeAcesso('Não foi possível abrir o Google agora. Tente de novo.');
   return corpo.url;
 }
 

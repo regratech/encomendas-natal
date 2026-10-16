@@ -1,6 +1,6 @@
-<h2>Crie ou Troque Sua Senha</h2>
+<h2>Crie ou troque sua senha</h2>
 <p>Olá! Recebemos um pedido para criar ou trocar a senha de acesso às Encomendas de Natal com o e-mail {{ .Email }}.</p>
 <p>
-  <a href="{{ if eq .RedirectTo .SiteURL }}{{ .SiteURL }}/criar-senha{{ else }}{{ .RedirectTo }}{{ end }}?token_hash={{ .TokenHash }}&type=recovery">Criar Minha Senha</a>
+  <a href="{{ if eq .RedirectTo .SiteURL }}{{ .SiteURL }}/criar-senha{{ else }}{{ .RedirectTo }}{{ end }}?token_hash={{ .TokenHash }}&type=recovery">Criar minha senha</a>
 </p>
 <p>O link vale por 1 hora e só pode ser usado uma vez. Se não foi você quem pediu, pode ignorar este e-mail: a senha atual continua a mesma.</p>

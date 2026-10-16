@@ -37,20 +37,20 @@ const ehTipoDeSessao = (v: unknown): v is TipoDeSessao => (TIPOS_DE_SESSAO as re
 /** O cadastro de quem entrou não existe mais (ou o acesso não tem cadastro): a pessoa não entra. */
 class ErroSemCadastro extends ErroDeAcesso {}
 
-export const MENSAGEM_ENTRE_DE_NOVO = 'Entre de Novo para Continuar.';
+export const MENSAGEM_ENTRE_DE_NOVO = 'Entre de novo para continuar.';
 /** A página única de entrar (rodada 5): a mesma resposta para senha errada e e-mail sem conta, de qualquer papel. */
-export const MENSAGEM_ENTRAR_INCORRETO = 'E-mail ou Senha Incorretos.';
-export const MENSAGEM_SEM_CONTA = 'Não Encontramos uma Conta Ligada a Este Acesso. Crie Sua Conta de Cliente.';
-export const MENSAGEM_SEM_PERMISSAO = 'Você Não Tem Acesso a Esta Ação.';
-export const MENSAGEM_ADM_INCORRETO = 'E-mail ou Senha Incorretos.';
+export const MENSAGEM_ENTRAR_INCORRETO = 'E-mail ou senha incorretos.';
+export const MENSAGEM_SEM_CONTA = 'Não encontramos uma conta ligada a este acesso. Crie sua conta de cliente.';
+export const MENSAGEM_SEM_PERMISSAO = 'Você não tem acesso a esta ação.';
+export const MENSAGEM_ADM_INCORRETO = 'E-mail ou senha incorretos.';
 export const MENSAGEM_CLIENTE_INCORRETO = 'E-mail ou senha incorretos.';
 export const MENSAGEM_CONTA_JA_EXISTE = 'Já existe uma conta com esse e-mail.';
-export const MENSAGEM_ACESSO_INDISPONIVEL = 'O Acesso Ainda Não Foi Configurado no Servidor.';
-export const MENSAGEM_MUITAS_TENTATIVAS = 'Muitas Tentativas Agora. Espere Alguns Minutos e Tente de Novo.';
-export const MENSAGEM_LINK_INVALIDO = 'Este Link Expirou ou Já Foi Usado. Peça um Novo em Esqueci Minha Senha.';
-export const MENSAGEM_SENHA_CURTA = `Use pelo Menos ${MINIMO_DA_SENHA} Caracteres.`;
-export const MENSAGEM_LINK_ENVIADO = 'Se Houver Conta com Esse E-mail, o Link para Criar a Senha Chega em Instantes.';
-export const MENSAGEM_ACESSO_NAO_ATUALIZADO = 'O Cadastro Foi Salvo, mas o Acesso Não Foi Atualizado. Salve de Novo.';
+export const MENSAGEM_ACESSO_INDISPONIVEL = 'O acesso ainda não foi configurado no servidor.';
+export const MENSAGEM_MUITAS_TENTATIVAS = 'Muitas tentativas agora. Espere alguns minutos e tente de novo.';
+export const MENSAGEM_LINK_INVALIDO = 'Este link expirou ou já foi usado. Peça um novo em Esqueci minha senha.'; // padrão-dos-textos: manter (nome do link)
+export const MENSAGEM_SENHA_CURTA = `Use pelo menos ${MINIMO_DA_SENHA} caracteres.`;
+export const MENSAGEM_LINK_ENVIADO = 'Se houver conta com esse e-mail, o link para criar a senha chega em instantes.';
+export const MENSAGEM_ACESSO_NAO_ATUALIZADO = 'O cadastro foi salvo, mas o acesso não foi atualizado. Salve de novo.';
 
 export interface OpcoesDoApp {
   /**
@@ -210,7 +210,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     }
     if (erro instanceof ErroDeAcesso) return c.json({ erro: erro.message, acesso: true }, 400);
     console.error(erro);
-    return c.json({ erro: 'Não Foi Possível Entrar Agora. Tente de Novo.' }, 502);
+    return c.json({ erro: 'Não foi possível entrar agora. Tente de novo.' }, 502);
   }
 
   const lerCorpo = async (c: Context) => ((await c.req.json().catch(() => null)) ?? {}) as Record<string, unknown>;
@@ -414,8 +414,8 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
   app.post('/api/sessao/cliente/nova', async (c) => {
     const corpo = await lerCorpo(c);
     const dados = { nome: texto(corpo.nome).trim(), sobrenome: texto(corpo.sobrenome).trim(), email: normalizarEmail(texto(corpo.email)), senha: texto(corpo.senha) };
-    if (!dados.nome || !dados.email || !dados.senha) return c.json({ erro: 'Preencha Nome, E-mail e Senha.', acesso: true }, 400);
-    if (!pareceEmail(dados.email)) return c.json({ erro: 'E-mail Inválido.', acesso: true }, 400);
+    if (!dados.nome || !dados.email || !dados.senha) return c.json({ erro: 'Preencha nome, e-mail e senha.', acesso: true }, 400);
+    if (!pareceEmail(dados.email)) return c.json({ erro: 'E-mail inválido.', acesso: true }, 400);
     if (dados.senha.length < MINIMO_DA_SENHA) return c.json({ erro: MENSAGEM_SENHA_CURTA, acesso: true }, 400);
     let usuarioId: string | undefined;
     try {
@@ -441,7 +441,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
    */
   app.post('/api/sessao/esqueci', async (c) => {
     const email = normalizarEmail(texto((await lerCorpo(c)).email));
-    if (!pareceEmail(email)) return c.json({ erro: 'E-mail Inválido.', acesso: true }, 400);
+    if (!pareceEmail(email)) return c.json({ erro: 'E-mail inválido.', acesso: true }, 400);
     try {
       await autenticacao.enviarLinkDeSenha(email, `${origemDoPedido(c)}/criar-senha`);
     } catch (erro) {
@@ -469,7 +469,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
       sessao = await autenticacao.criarSenha(tokenHash, tipo, senha);
     } catch (erro) {
       if (erro instanceof ErroDeAutenticacao && (erro.motivo === 'link' || erro.motivo === 'credenciais')) return c.json({ erro: MENSAGEM_LINK_INVALIDO, acesso: true }, 400);
-      if (erro instanceof ErroDeAutenticacao && erro.motivo === 'senha-fraca') return c.json({ erro: 'Escolha uma Senha Diferente da Anterior.', acesso: true }, 400);
+      if (erro instanceof ErroDeAutenticacao && erro.motivo === 'senha-fraca') return c.json({ erro: 'Escolha uma senha diferente da anterior.', acesso: true }, 400);
       return responderErroDeEntrada(c, erro, MENSAGEM_LINK_INVALIDO);
     }
     const d = await autenticacao.verificar(sessao.tokenDeAcesso);
@@ -668,7 +668,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     const tipo = (c.req.header('Content-Type') ?? '').split(';')[0].trim();
     const declarado = Number(c.req.header('Content-Length') ?? 0);
     const limite = limiteDoEnvio(tipo);
-    if (limite === undefined || declarado > limite) return c.json({ erro: recusaDoEnvio(tipo, Math.max(declarado, 1), papel) || 'Tipo ou Tamanho de Arquivo Não Aceito.', acesso: true }, 400);
+    if (limite === undefined || declarado > limite) return c.json({ erro: recusaDoEnvio(tipo, Math.max(declarado, 1), papel) || 'Tipo ou tamanho de arquivo não aceito.', acesso: true }, 400);
     const bytes = Buffer.from(await c.req.arrayBuffer());
     const recusa = recusaDoEnvio(tipo, bytes.length, papel);
     if (recusa) return c.json({ erro: recusa, acesso: true }, 400);

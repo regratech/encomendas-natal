@@ -137,7 +137,7 @@ describe('Entrada, Perda e Ajuste (pedido de 16/10/2026)', () => {
     const e = estoque({ saldo: 1.5, unidade: 'kg' });
     expect(() => e.lancar({ tipo: 'perda', quantidade: 1600, unidade: 'g', responsavel: 'Ana', motivo: 'Descarte' })).toThrow('A perda é maior que o saldo em estoque (1,5 kg).');
     expect(e.lancar({ tipo: 'perda', quantidade: 1500, unidade: 'g', responsavel: 'Ana', motivo: 'Descarte' }).saldoDepois).toBe(0);
-    expect(previaDoSaldo({ saldo: 1, unidade: 'kg' }, 'perda', 2, 'kg')).toEqual({ erro: 'A perda é maior que o saldo em estoque (1 kg). Se a contagem está diferente, use o Ajuste.' });
+    expect(previaDoSaldo({ saldo: 1, unidade: 'kg' }, 'perda', 2, 'kg')).toEqual({ erro: 'A perda é maior que o saldo em estoque (1 kg). Se a contagem está diferente, use o ajuste.' });
   });
   it('ajuste pela quantidade FINAL contada: o sistema lança a diferença (para cima ou para baixo), em outra unidade da mesma medida', () => {
     const e = estoque({ saldo: 1800, unidade: 'g' });
