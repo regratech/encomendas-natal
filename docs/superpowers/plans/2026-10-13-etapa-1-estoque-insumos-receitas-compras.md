@@ -12,6 +12,7 @@ Pedido da dona em 13/10/2026 (texto completo dela guardado na conversa; resumo f
 - `src/dominio/planilha.test.ts` (valores da planilha) continua verde: os custos de hoje não mudam enquanto nenhum preço de insumo for alterado.
 - Não inventar regra de negócio, produto, preço ou texto de ajuda. Dúvida de regra: marcar `REGRA PENDENTE` e relatar.
 - Textos visíveis das telas desta etapa (e do menu lateral): **Primeira Letra De Cada Palavra Em Maiúscula** (como no texto dela: "Peso Por Embalagem Em Gramas"), sem travessão como pontuação, acentos corretos; siglas (PIX, FC, PAX, kg, g, ml, L) e dados digitados ficam como são. Não renomear código/rotas por causa disso.
+- **Mudou em 16/10/2026:** a dona trocou a regra acima pela frase (só a primeira letra da frase, do título, do botão e do rótulo em maiúscula; nomes próprios, marcas e siglas continuam como são). Ver `scripts/padrao-dos-textos.mjs`.
 - Visual do sistema (`.cartao`, `.sobretitulo`, `.numeros`, `.campo-caixa`, ocre, `font-titulo`), celular primeiro (360 px sem rolagem lateral), estados de carregando/vazio/erro/sucesso.
 - `npm test`, `npm run tipos` e `npm run build` verdes antes de cada commit; testes de comportamento. Commits em português terminando com `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 

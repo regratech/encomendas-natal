@@ -1,22 +1,22 @@
 /**
- * O padrão dos textos das telas (decisão da dona): a Primeira Letra de Cada Palavra em Maiúscula, com as palavras de
- * ligação (de, do, da, os, e, para, com…) em minúscula quando não são a primeira palavra da frase. A regra está em
- * `src/lib/titulo.ts` (`emTitulo`); este script confere os textos ESCRITOS À MÃO no código: lê cada arquivo `.ts` e
- * `.tsx` com o próprio TypeScript e olha só para o que é texto (textos do JSX, textos entre aspas, pedaços de modelo
- * de texto e expressões regulares dos testes), nunca para nomes do código nem para comentários.
+ * O padrão dos textos das telas (decisão da dona de 16/10/2026, que trocou a "Primeira Letra de Cada Palavra em
+ * Maiúscula"): a frase começa com maiúscula e o resto vai em minúscula. Maiúscula no meio da frase, do título, do botão
+ * ou do rótulo só em nomes próprios, siglas e marcas (`NOMES_PROPRIOS`; siglas em maiúsculas, como PIX, CEP e FC, e
+ * nomes com maiúscula no meio, como WhatsApp, passam sempre). "Clique Aqui Para Salvar" vira "Clique aqui para salvar".
+ *
+ * Este script lê cada arquivo `.ts` e `.tsx` das telas com o próprio TypeScript e olha só para o que é texto (textos do
+ * JSX, textos entre aspas e pedaços de modelo de texto), nunca para nomes do código nem para comentários. Ficam de
+ * fora os valores que o código compara ou guarda (os de um tipo, as chaves de objeto, os de `===` e de `case`, as listas
+ * `as const`), os textos de uma palavra só, os textos todos em maiúsculas, os atributos de código do JSX (`className`,
+ * `to`, `value`…), os testes e os dados da planilha da dona.
  *
  *   node scripts/padrao-dos-textos.mjs              confere e lista o que está fora do padrão (sai com erro se houver)
- *   node scripts/padrao-dos-textos.mjs --corrigir   corrige os arquivos
+ *   node scripts/padrao-dos-textos.mjs --corrigir   corrige os arquivos (confira a mudança antes de gravar no git)
+ *   node scripts/padrao-dos-textos.mjs --acentos    as palavras comuns escritas sem acento ("nao", "voce")
+ *   node scripts/padrao-dos-textos.mjs --tracos     os traços como pontuação (" — ", " - " entre palavras, "13:00-15:00")
  *
- * Também confere a acentuação (`--acentos`): as palavras comuns escritas sem acento ("nao", "voce", "configuracoes") não
- * podem aparecer em texto nenhum (`palavrasSemAcento`).
- *
- * E, nos textos de tela (fora os testes e os dados da planilha):
- *   --tracos       os traços como pontuação (" — ", " - " entre palavras, o "—" de valor vazio, "13:00-15:00")
- *   --maiusculas   as palavras em minúscula nos textos fixos das telas ("Criar conta" em vez de "Criar Conta")
- *
- * Fica de fora: a linha marcada com o comentário `padrão-dos-textos: manter` (um valor guardado nos dados, por exemplo)
- * e os arquivos de `FORA` (os testes da própria regra, que escrevem o padrão antigo de propósito).
+ * Exceção de verdade (um nome que não está na lista, um valor guardado): o comentário `padrão-dos-textos: manter` na
+ * própria linha ou na de cima.
  */
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
@@ -25,62 +25,200 @@ import ts from 'typescript';
 
 const RAIZ = fileURLToPath(new URL('../', import.meta.url));
 export const PASTAS = ['src', 'testes', 'server'];
-const FORA = new Set(['src/lib/titulo.ts', 'src/lib/titulo.test.ts', 'src/lib/padrao-dos-textos.test.ts']);
+/**
+ * Fora da conferência das maiúsculas: a regra e os testes dela, os nomes da planilha da dona e as telas que outra
+ * mudança está reescrevendo agora (16/10/2026; saem daqui quando ela entrar).
+ */
+const FORA = new Set([
+  'src/lib/titulo.ts',
+  'src/lib/titulo.test.ts',
+  'src/lib/padrao-dos-textos.test.ts',
+  'src/dominio/insumos-da-planilha.ts',
+  'src/adm/configuracoes.tsx',
+  'src/adm/secao-de-configuracao.tsx',
+  'src/cliente/linha-do-produto.tsx',
+  'src/cliente/detalhe-do-produto.tsx',
+  'src/adm/cadastro-do-produto.tsx',
+]);
 const MARCA = 'padrão-dos-textos: manter';
 
-const LIGACAO =
-  'a o as os um uma uns umas de do da dos das em no na nos nas por pelo pela pelos pelas para pra com sem sob sobre entre até ao aos à às e ou mas que se como quando num numa'.split(' ');
-const comMaiuscula = (p) => p[0].toLocaleUpperCase('pt-BR') + p.slice(1);
-/** A palavra de ligação escrita com a inicial maiúscula, sozinha entre espaços (não "E-mail", não "(A Combinar)"). */
-const PROCURA = new RegExp(`(?<![^\\s])(${LIGACAO.map(comMaiuscula).join('|')})(?![^\\s])`, 'gu');
-
-/** A mesma pergunta de `comecaFrase` em `src/lib/titulo.ts`: a palavra é a primeira de uma frase? */
-function comecaFrase(antes) {
-  const aparado = antes.trimEnd();
-  if (!/[\p{L}\p{N}]/u.test(aparado)) return true;
-  if (/[.:?!…]$/u.test(aparado)) return aparado.length < antes.length;
-  return /[(·›|/—–]$/u.test(aparado);
-}
-const UNIDADES = new Set(['g', 'kg', 'ml', 'L', 'und', 'cm', 'mm', 'x']);
 /**
- * O texto antes da palavra está escrito como prosa (só a primeira letra da frase em maiúscula, como as mensagens das
- * regras e os títulos dos testes)? Olha a palavra anterior que não é de ligação nem unidade: se ela começa com
- * minúscula, é prosa, e uma maiúscula ali é um nome (uma situação, um dado), não o padrão antigo das telas.
+ * Nomes próprios, marcas e lugares que ficam com maiúscula no meio da frase. "Regra" só em "Regra 3" e "São" só em
+ * "São Paulo" (fora disso são palavras comuns). Siglas (PIX, CEP, FC, PAX, UF, PDF…) e nomes com maiúscula no meio
+ * (WhatsApp, iFood, OpenRouteService) não precisam estar aqui.
  */
-function emProsa(antes) {
-  // a extensão de um arquivo (".xlsx") não é palavra do texto; a palavra composta ("E-mail", "Pop-ups") vale inteira
-  const palavras = antes.match(/(?<![.\p{L}-])\p{L}[\p{L}-]*/gu) ?? [];
-  for (let i = palavras.length - 1; i >= 0; i--) {
-    const p = palavras[i];
-    if (LIGACAO.includes(p.toLocaleLowerCase('pt-BR')) || UNIDADES.has(p)) continue;
-    return p[0] !== p[0].toLocaleUpperCase('pt-BR');
+export const NOMES_PROPRIOS = new Set(
+  'Google WhatsApp PIX Supabase Vercel OpenRouteService Uber Lalamove iFood Natal Excel Gmail Resend Brasil Chrome Android iPhone Safari Instagram ViaCEP Paulo São Brasília Regra Fiorino Hono Postgres Windows Apple Microsoft Outlook Hotmail Yahoo'.split(' '),
+);
+
+const minuscula = (s) => s.toLocaleLowerCase('pt-BR');
+const maiuscula = (s) => s.toLocaleUpperCase('pt-BR');
+
+/**
+ * A palavra começa uma frase? `antes`: o texto anterior no mesmo trecho. No começo do texto, depois de ". ", "? ", "! "
+ * e "… ", depois de um separador (" · ", " › ", " | ", " / "), de uma quebra de linha (fora do JSX) e de aspas abertas
+ * (o nome de um botão citado). Depois de ":" e de "(" a frase continua. `continuacao`: o trecho vem depois de um valor
+ * (`${n} pedidos`, `{n} itens`).
+ */
+function comecaFrase(antes, continuacao, jsx) {
+  if (jsx) antes = antes.replace(/\s*\n\s*/g, ' ');
+  const a = antes.replace(/\$\{[^}]*\}/g, 'X');
+  const aparado = a.trimEnd();
+  if (/^\s*%\s*$/.test(a)) return false;
+  if (!/[\p{L}\p{N}]/u.test(aparado)) {
+    if (!continuacao) return true;
+    if (aparado === '') return false;
+    return /[.!?…·›|•"“]$/u.test(aparado) || /\n\s*$/.test(antes);
   }
+  if (/\n\s*$/.test(antes)) return true;
+  if (/[.!?…]$/u.test(aparado)) return aparado.length < a.length;
+  if (/:$/u.test(aparado)) return false;
+  return /(\s[·›|•/]|["“])$/u.test(aparado);
+}
+
+/** A palavra (com a inicial maiúscula) pode ficar assim no meio da frase? Sigla, nome com maiúscula no meio ou nome próprio. */
+function maiusculaPermitida(palavra, depois) {
+  if (palavra === 'L' || (palavra.length > 1 && palavra === maiuscula(palavra))) return true; // sigla, ou o L de litro
+  if (/\p{Lu}/u.test(palavra.slice(1).replace(/-\p{Lu}/gu, ''))) return true;
+  const primeira = palavra.split('-')[0];
+  if (!NOMES_PROPRIOS.has(primeira)) return false;
+  if (primeira === 'São') return /^ Paulo/.test(depois);
+  if (primeira === 'Regra') return /^ 3/.test(depois);
+  return true;
+}
+
+/**
+ * O texto no padrão de frase: as palavras com inicial maiúscula fora do começo da frase vão para minúscula, menos as de
+ * `maiusculaPermitida` e a letra de um nome ("Rua A", "Opção B"). "E-Mail" no começo vira "E-mail".
+ */
+export function emFrase(texto, continuacao = false, jsx = false) {
+  return texto.replace(/(?<![\p{L}\p{N}\p{M}_.@'’\\])\p{L}[\p{L}\p{M}]*(?:-\p{L}[\p{L}\p{M}]*)*(?![\p{L}\p{N}_@'’$])/gu, (palavra, posicao, todo) => {
+    if (!/^\p{Lu}/u.test(palavra)) return palavra;
+    const antes = todo.slice(0, posicao);
+    if (maiusculaPermitida(palavra, todo.slice(posicao + palavra.length))) return palavra;
+    const partes = palavra.split('-');
+    if (comecaFrase(antes, continuacao, jsx)) return partes.length > 1 ? [partes[0], ...partes.slice(1).map(minuscula)].join('-') : palavra;
+    if (palavra.length === 1 && /(Rua|Opção|Plano|Tipo|Grupo|Bloco|Lote|Letra|Casa|Apto|Classe)\s$/u.test(antes)) return palavra;
+    return partes.map((x) => (x.length > 1 && x === maiuscula(x) ? x : minuscula(x))).join('-');
+  });
+}
+
+const arvoreDe = (caminho, fonte) => ts.createSourceFile(caminho, fonte, ts.ScriptTarget.Latest, true, caminho.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+const ehLiteral = (no) => ts.isStringLiteral(no) || ts.isNoSubstitutionTemplateLiteral(no);
+const IGUALDADE = [ts.SyntaxKind.EqualsEqualsEqualsToken, ts.SyntaxKind.ExclamationEqualsEqualsToken, ts.SyntaxKind.EqualsEqualsToken, ts.SyntaxKind.ExclamationEqualsToken];
+
+/** O texto é um valor do código (um tipo, uma chave, uma comparação, um `case`, um item de lista `as const`)? */
+function ehValorDoCodigo(no) {
+  const pai = no.parent;
+  if (!pai) return true;
+  return (
+    ts.isImportDeclaration(pai) ||
+    ts.isExportDeclaration(pai) ||
+    ts.isExternalModuleReference(pai) ||
+    ts.isLiteralTypeNode(pai) ||
+    (ts.isPropertyAssignment(pai) && pai.name === no) ||
+    ts.isComputedPropertyName(pai) ||
+    (ts.isElementAccessExpression(pai) && pai.argumentExpression === no) ||
+    ts.isCaseClause(pai) ||
+    (ts.isBinaryExpression(pai) && IGUALDADE.includes(pai.operatorToken.kind)) ||
+    (ts.isArrayLiteralExpression(pai) && !!pai.parent && ts.isAsExpression(pai.parent) && pai.parent.type.getText() === 'const')
+  );
+}
+
+/** Os atributos do JSX que são código, não texto de tela. */
+const ATRIBUTO_DE_CODIGO = /^(className|to|href|id|name|type|key|role|autoComplete|inputMode|htmlFor|src|value|defaultValue|pattern|accept|target|rel|method|action|lang|data-.*|variant|tamanho|tom|tipo|icone|cor|testid|form|path|element|scope|situacao|modo|valor|lado)$/;
+/** Os métodos cujo texto é uma chave ou um caminho, não tela. */
+const METODOS_DE_CODIGO = new Set(['includes', 'has', 'get', 'startsWith', 'endsWith', 'indexOf', 'split', 'getItem', 'setItem', 'removeItem', 'querySelector', 'from', 'eq', 'select', 'rpc', 'order', 'channel', 'join']);
+
+function foraDaTela(no) {
+  if (ehValorDoCodigo(no)) return true;
+  const pai = no.parent;
+  if (ts.isJsxAttribute(pai)) return ATRIBUTO_DE_CODIGO.test(pai.name.getText());
+  if (ts.isCallExpression(pai) && ts.isPropertyAccessExpression(pai.expression)) return METODOS_DE_CODIGO.has(pai.expression.name.text);
   return false;
 }
 
-/**
- * As palavras de ligação fora do padrão num trecho de texto do código: devolve a posição de cada uma dentro do trecho.
- * `tipo`: 'jsx' (texto do JSX), 'texto' (entre aspas) ou 'pedaco' (a continuação de um modelo de texto, depois de um valor).
- */
-function foraDoPadrao(texto, tipo) {
-  const achados = [];
-  if (!/\p{Ll}/u.test(texto)) return achados; // tudo em maiúsculas: sigla ou nome de categoria da planilha
-  for (const m of texto.matchAll(PROCURA)) {
-    // as sequências de escape (a quebra de linha de um texto, o "\d" de uma expressão regular) não são letras do texto
-    const antes = texto.slice(0, m.index).replace(/\\[a-zA-Z]/g, '  ');
-    const depois = texto.slice(m.index + m[0].length);
-    // "Rua A", "Opção A": uma letra sozinha no fim de um texto entre aspas é um nome, não o artigo
-    if (tipo === 'texto' && depois === '' && m[0].length === 1 && antes.trim() !== '') continue;
-    if (antes.trim() === '') {
-      // a primeira palavra do trecho: começa a frase, a não ser que o trecho seja a continuação de outra coisa
-      // (" De " depois de um valor). Um espaço só: dois ou mais são o recuo de uma linha de relatório, e no JSX o espaço
-      // com quebra de linha é só a formatação do código.
-      const continua = antes === ' ' || (tipo === 'pedaco' && /^[ ]+$/.test(antes));
-      if (!continua) continue;
-    } else if (comecaFrase(antes) || emProsa(antes)) continue;
-    achados.push({ posicao: m.index, palavra: m[0] });
+/** Os valores do código de todos os arquivos (um texto igual a um deles, em qualquer lugar, também é valor). */
+function valoresDoCodigo(raiz) {
+  const valores = new Set();
+  for (const pasta of PASTAS) {
+    for (const caminho of arquivosDe(join(raiz, pasta))) {
+      const nome = relative(raiz, caminho).split(sep).join('/');
+      if (FORA_DA_TELA(nome)) continue;
+      const visitar = (no) => {
+        if (ehLiteral(no) && no.parent && !ts.isImportDeclaration(no.parent) && ehValorDoCodigo(no)) valores.add(no.text);
+        ts.forEachChild(no, visitar);
+      };
+      visitar(arvoreDe(caminho, readFileSync(caminho, 'utf8')));
+    }
   }
+  return valores;
+}
+
+/**
+ * As maiúsculas fora do padrão num arquivo: `{ posicao, fim, velho, novo, linha, texto }` para cada trecho de texto da
+ * tela que muda pelo padrão de frase. `valores`: os valores do código (ver `valoresDoCodigo`).
+ */
+export function maiusculasForaDoPadrao(fonte, caminho, valores = new Set()) {
+  const arvore = arvoreDe(caminho, fonte);
+  const linhas = fonte.split('\n');
+  const marcadas = linhasComMarca(linhas);
+  const achados = [];
+  const conferir = (inicio, fim, continuacao, tipo) => {
+    if (fim <= inicio) return;
+    const velho = fonte.slice(inicio, fim);
+    if (tipo !== 'jsx' && !continuacao && (valores.has(velho) || !/\s/.test(velho))) return;
+    if (!/\p{Ll}/u.test(velho)) return;
+    const novo = emFrase(velho, continuacao, tipo === 'jsx');
+    if (novo === velho) return;
+    const linha = fonte.slice(0, inicio + velho.search(/\S/)).split('\n').length - 1;
+    if (marcadas.has(linha)) return;
+    achados.push({ posicao: inicio, fim, velho, novo, linha: linha + 1, texto: linhas[linha].trim() });
+  };
+  const visitar = (no) => {
+    if (no.kind === ts.SyntaxKind.JsxText) {
+      // depois de um valor na mesma linha (`{n} itens`) ou de um elemento que não fecha a frase, o texto continua
+      const irmaos = no.parent.children ?? [];
+      const anterior = irmaos[irmaos.indexOf(no) - 1];
+      const texto = fonte.slice(no.pos, no.end);
+      const continua =
+        !!anterior &&
+        !/^\s*\n/.test(texto) &&
+        (ts.isJsxExpression(anterior) || (ts.isJsxElement(anterior) && !/[.!?]\s*$/.test(anterior.getText(arvore).replace(/<[^>]*>/g, ''))));
+      conferir(no.pos, no.end, continua, 'jsx');
+    } else if (ehLiteral(no)) {
+      if (!foraDaTela(no)) conferir(no.getStart(arvore) + 1, no.end - 1, false, 'texto');
+    } else if (ts.isTemplateExpression(no)) {
+      if (!foraDaTela(no)) {
+        conferir(no.head.getStart(arvore) + 1, no.head.end - 2, false, 'texto');
+        for (const s of no.templateSpans) conferir(s.literal.getStart(arvore) + 1, ts.isTemplateTail(s.literal) ? s.literal.end - 1 : s.literal.end - 2, true, 'pedaco');
+      }
+    }
+    ts.forEachChild(no, visitar);
+  };
+  visitar(arvore);
   return achados;
+}
+
+/** Confere (e, com `corrigir`, corrige) as maiúsculas de todos os arquivos de tela do projeto. */
+export function conferirProjeto(corrigir = false, raiz = RAIZ) {
+  const valores = valoresDoCodigo(raiz);
+  const resultado = [];
+  for (const pasta of PASTAS) {
+    for (const caminho of arquivosDe(join(raiz, pasta))) {
+      const nome = relative(raiz, caminho).split(sep).join('/');
+      if (FORA_DA_TELA(nome)) continue;
+      const fonte = readFileSync(caminho, 'utf8');
+      const achados = maiusculasForaDoPadrao(fonte, nome, valores);
+      if (corrigir && achados.length) {
+        let nova = fonte;
+        for (const a of [...achados].sort((x, y) => y.posicao - x.posicao)) nova = nova.slice(0, a.posicao) + a.novo + nova.slice(a.fim);
+        writeFileSync(caminho, nova);
+      }
+      for (const a of achados) resultado.push({ arquivo: nome, ...a });
+    }
+  }
+  return resultado;
 }
 
 /** Os trechos de texto de um arquivo: `{ inicio, fim, tipo }` (posições no arquivo, sem as aspas). */
@@ -118,31 +256,6 @@ function trechosDeTexto(fonte, caminho) {
   return trechos;
 }
 
-/** Confere (e, com `corrigir`, corrige) um arquivo. Devolve os achados e a fonte nova. */
-export function conferirArquivo(fonte, caminho, corrigir = false) {
-  const linhasMarcadas = new Set();
-  const linhas = fonte.split('\n');
-  linhas.forEach((l, n) => {
-    if (l.includes(MARCA)) {
-      linhasMarcadas.add(n);
-      linhasMarcadas.add(n + 1); // a marca pode vir na linha de cima
-    }
-  });
-  const linhaDe = (posicao) => fonte.slice(0, posicao).split('\n').length - 1;
-  const achados = [];
-  for (const { inicio, fim, tipo } of trechosDeTexto(fonte, caminho)) {
-    if (fim <= inicio) continue;
-    for (const a of foraDoPadrao(fonte.slice(inicio, fim), tipo)) {
-      const posicao = inicio + a.posicao;
-      const linha = linhaDe(posicao);
-      if (linhasMarcadas.has(linha)) continue;
-      achados.push({ posicao, palavra: a.palavra, linha: linha + 1, texto: linhas[linha].trim() });
-    }
-  }
-  let nova = fonte;
-  if (corrigir) for (const a of [...achados].sort((x, y) => y.posicao - x.posicao)) nova = nova.slice(0, a.posicao) + a.palavra.toLocaleLowerCase('pt-BR') + nova.slice(a.posicao + a.palavra.length);
-  return { achados, nova };
-}
 
 function arquivosDe(pasta) {
   const saida = [];
@@ -220,23 +333,8 @@ export function conferirAcentosDoProjeto(raiz = RAIZ) {
   return resultado;
 }
 
-/** Confere todos os arquivos das pastas do projeto. `corrigir`: grava as correções. */
-export function conferirProjeto(corrigir = false, raiz = RAIZ) {
-  const resultado = [];
-  for (const pasta of PASTAS) {
-    for (const caminho of arquivosDe(join(raiz, pasta))) {
-      const nome = relative(raiz, caminho).split(sep).join('/');
-      if (FORA.has(nome)) continue;
-      const fonte = readFileSync(caminho, 'utf8');
-      const { achados, nova } = conferirArquivo(fonte, nome, corrigir);
-      if (corrigir && nova !== fonte) writeFileSync(caminho, nova);
-      for (const a of achados) resultado.push({ arquivo: nome, ...a });
-    }
-  }
-  return resultado;
-}
 
-/** Os testes e os dados da planilha da dona não são texto de tela: ficam fora das conferências dos traços e das maiúsculas. */
+/** Os testes e os dados da planilha da dona não são texto de tela: ficam fora das conferências dos traços e das maiúsculas (e os arquivos de `FORA`). */
 const FORA_DA_TELA = (nome) => nome.startsWith('src/dados/semente/') || nome.startsWith('testes/') || /\.test\.tsx?$/.test(nome) || FORA.has(nome);
 
 /** As linhas marcadas com `padrão-dos-textos: manter` (a marca vale para a própria linha e a de baixo). */
@@ -282,104 +380,8 @@ export function tracosComoPontuacao(fonte, caminho) {
   return achados;
 }
 
-/**
- * Os atributos do JSX e as propriedades de objeto que levam texto de tela: os do HTML (`title`, `placeholder`, `alt`,
- * `aria-label`) e os dos componentes do sistema (`rotulo`, `titulo`, `texto`, `descricao`, `erro`…). Os outros
- * (`className`, `to`, `autoComplete`, `scope`, `situacao`…) são código ou valor guardado.
- */
-const TEXTO_DE_TELA = /^(title|placeholder|alt|aria-label|aria-valuetext|aria-description)$|^(rotulo|titulo|texto|descricao|subtitulo|dica|legenda|mensagem|acao|vazio|aviso|pergunta|explicacao|erro|confirmar)/i;
-/** Palavras que ficam em minúscula no texto: unidades e abreviações. */
-const MINUSCULAS_PERMITIDAS = new Set(['g', 'kg', 'ml', 'L', 'l', 'und', 'un', 'cm', 'mm', 'mg', 'x', 'h', 'min', 'ex', 'etc']);
 
-/**
- * O trecho de texto (`no`) aparece na tela? Sobe pelos parênteses, pelos dois lados de um `?:`, pelo `&&`/`||`/`??` e
- * pelos modelos de texto até achar onde o valor é usado: dentro do JSX (filho ou atributo que não é de código), na
- * chamada de um `setAlgo(...)` (o erro de um campo), numa atribuição, numa constante, num `return`, como valor de uma
- * propriedade de texto (`titulo: '…'`) ou item de uma lista. Comparações (`=== 'Em transporte'`), chaves de objeto, tipos, `case` e argumentos das
- * outras funções (inclusive `emTitulo`, que já corrige o texto) não são tela.
- */
-function naTela(no, arvore) {
-  let atual = no;
-  if (ts.isTemplateHead(no) || ts.isTemplateMiddle(no) || ts.isTemplateTail(no)) {
-    while (atual && !ts.isTemplateExpression(atual)) atual = atual.parent;
-    if (!atual) return false;
-  }
-  for (;;) {
-    const pai = atual.parent;
-    if (!pai) return false;
-    if (ts.isParenthesizedExpression(pai) || ts.isAsExpression(pai) || ts.isTemplateSpan(pai) || ts.isTemplateExpression(pai)) {
-      atual = pai;
-      continue;
-    }
-    if (ts.isConditionalExpression(pai) && pai.condition !== atual) {
-      atual = pai;
-      continue;
-    }
-    if (ts.isBinaryExpression(pai) && [ts.SyntaxKind.AmpersandAmpersandToken, ts.SyntaxKind.BarBarToken, ts.SyntaxKind.QuestionQuestionToken].includes(pai.operatorToken.kind)) {
-      atual = pai;
-      continue;
-    }
-    if (ts.isJsxAttribute(pai)) return TEXTO_DE_TELA.test(pai.name.getText(arvore));
-    if (ts.isJsxExpression(pai)) return pai.parent && ts.isJsxAttribute(pai.parent) ? TEXTO_DE_TELA.test(pai.parent.name.getText(arvore)) : true;
-    if (ts.isCallExpression(pai)) return pai.arguments.includes(atual) && /^set[A-Z]/.test(pai.expression.getText(arvore));
-    if (ts.isBinaryExpression(pai)) return pai.operatorToken.kind === ts.SyntaxKind.EqualsToken && pai.right === atual;
-    if (ts.isVariableDeclaration(pai) || ts.isReturnStatement(pai) || ts.isArrowFunction(pai)) return true;
-    if (ts.isPropertyAssignment(pai)) return pai.initializer === atual && TEXTO_DE_TELA.test(pai.name.getText(arvore));
-    if (ts.isArrayLiteralExpression(pai)) return !(pai.parent && ts.isPropertyAccessExpression(pai.parent));
-    return false;
-  }
-}
-
-/** As palavras que começam com minúscula num texto de tela, fora as de ligação, as unidades, os códigos e o que vem entre aspas. */
-function minusculasDoTexto(texto) {
-  const limpo = texto
-    .replace(/"[^"]*"|“[^”]*”|‘[^’]*’/g, (t) => ' '.repeat(t.length))
-    .replace(/\S+:\/\/\S*/g, (t) => ' '.repeat(t.length));
-  const achados = [];
-  for (const m of limpo.matchAll(/(?<![\p{L}\p{N}_@/.\-'’#&])\p{Ll}[\p{L}\p{M}]*(?![\p{L}\p{N}_@\-'’/]|\.\p{L})/gu)) {
-    const p = m[0];
-    if (LIGACAO.includes(p) || MINUSCULAS_PERMITIDAS.has(p)) continue;
-    achados.push({ posicao: m.index, palavra: p });
-  }
-  return achados;
-}
-
-/**
- * As palavras em minúscula nos textos fixos das telas (só arquivos `.tsx`): pelo padrão, toda palavra que não é de
- * ligação começa com maiúscula ("Criar Conta"). Olha o texto do JSX, os atributos que aparecem (rótulo, título, dica,
- * `aria-label`…) e os textos que chegam à tela (ver `naTela`); um texto entre aspas simples fora do JSX só conta se
- * começa com maiúscula (os que começam com minúscula são chaves e classes). As mensagens das regras (`.ts`) são frases
- * e passam por `emTitulo` na tela, e os valores guardados ("A preparar") são comparados no código: ficam de fora.
- */
-export function palavrasEmMinuscula(fonte, caminho) {
-  if (!caminho.endsWith('.tsx')) return [];
-  const arvore = ts.createSourceFile(caminho, fonte, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-  const linhas = fonte.split('\n');
-  const marcadas = linhasComMarca(linhas);
-  const achados = [];
-  const conferir = (inicio, texto) => {
-    for (const a of minusculasDoTexto(texto)) {
-      const linha = fonte.slice(0, inicio + a.posicao).split('\n').length - 1;
-      if (marcadas.has(linha)) continue;
-      achados.push({ palavra: a.palavra, linha: linha + 1, texto: linhas[linha].trim() });
-    }
-  };
-  const visitar = (no) => {
-    if (no.kind === ts.SyntaxKind.JsxText) conferir(no.pos, fonte.slice(no.pos, no.end));
-    else if (ts.isStringLiteral(no) || ts.isNoSubstitutionTemplateLiteral(no) || ts.isTemplateHead(no) || ts.isTemplateMiddle(no) || ts.isTemplateTail(no)) {
-      const noAtributo = no.parent && ts.isJsxAttribute(no.parent);
-      const inicioDoTexto = ts.isTemplateHead(no) || ts.isNoSubstitutionTemplateLiteral(no) || ts.isStringLiteral(no);
-      const texto = no.text;
-      const pareceTela = noAtributo || !inicioDoTexto || /^\s*\p{Lu}/u.test(texto);
-      if (pareceTela && /\p{L}/u.test(texto) && naTela(no, arvore)) conferir(no.getStart(arvore) + 1, texto);
-    }
-    ts.forEachChild(no, visitar);
-  };
-  visitar(arvore);
-  return achados;
-}
-
-/** Roda uma conferência (`traços` ou `maiúsculas`) em todos os arquivos de tela do projeto. */
+/** Roda uma conferência em todos os arquivos de tela do projeto. */
 function conferirTelasDoProjeto(conferencia, raiz = RAIZ) {
   const resultado = [];
   for (const pasta of PASTAS) {
@@ -392,7 +394,6 @@ function conferirTelasDoProjeto(conferencia, raiz = RAIZ) {
   return resultado;
 }
 export const conferirTracosDoProjeto = (raiz) => conferirTelasDoProjeto(tracosComoPontuacao, raiz);
-export const conferirMaiusculasDoProjeto = (raiz) => conferirTelasDoProjeto(palavrasEmMinuscula, raiz);
 
 const ESTE_SCRIPT = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
 if (ESTE_SCRIPT && process.argv.includes('--tracos')) {
@@ -400,20 +401,16 @@ if (ESTE_SCRIPT && process.argv.includes('--tracos')) {
   for (const a of achados) console.log(`${a.arquivo}:${a.linha}: "${a.trecho}" em: ${a.texto.slice(0, 160)}`);
   console.log(`${achados.length} traços como pontuação em ${new Set(achados.map((a) => a.arquivo)).size} arquivos.`);
   if (achados.length) process.exit(1);
-} else if (ESTE_SCRIPT && process.argv.includes('--maiusculas')) {
-  const achados = conferirMaiusculasDoProjeto();
-  for (const a of achados) console.log(`${a.arquivo}:${a.linha}: "${a.palavra}" em: ${a.texto.slice(0, 160)}`);
-  console.log(`${achados.length} palavras em minúscula fora do padrão em ${new Set(achados.map((a) => a.arquivo)).size} arquivos.`);
-  if (achados.length) process.exit(1);
-} else if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1] && process.argv.includes('--acentos')) {
+} else if (ESTE_SCRIPT && process.argv.includes('--acentos')) {
   const achados = conferirAcentosDoProjeto();
   for (const a of achados) console.log(`${a.arquivo}:${a.linha}: "${a.palavra}" (o certo é "${a.certo}") em: ${a.texto.slice(0, 160)}`);
   console.log(`${achados.length} palavras sem acento em ${new Set(achados.map((a) => a.arquivo)).size} arquivos.`);
   if (achados.length) process.exit(1);
-} else if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+} else if (ESTE_SCRIPT) {
   const corrigir = process.argv.includes('--corrigir');
   const achados = conferirProjeto(corrigir);
-  if (!process.argv.includes('--resumo')) for (const a of achados) console.log(`${a.arquivo}:${a.linha}: "${a.palavra}" em: ${a.texto.slice(0, 160)}`);
-  console.log(`${achados.length} ${corrigir ? 'palavras de ligação corrigidas' : 'palavras de ligação fora do padrão'} em ${new Set(achados.map((a) => a.arquivo)).size} arquivos.`);
+  const curto = (t) => t.trim().replace(/\s+/g, ' ').slice(0, 120);
+  if (!process.argv.includes('--resumo')) for (const a of achados) console.log(`${a.arquivo}:${a.linha}: "${curto(a.velho)}" → "${curto(a.novo)}"`);
+  console.log(`${achados.length} ${corrigir ? 'textos corrigidos' : 'textos com maiúscula fora do padrão'} em ${new Set(achados.map((a) => a.arquivo)).size} arquivos.`);
   if (!corrigir && achados.length) process.exit(1);
 }
