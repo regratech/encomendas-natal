@@ -319,7 +319,7 @@ export function JanelaDoInsumo({ insumo: i, insumos, aoFechar, aoExcluir }: Prop
               <div data-referencia className="flex flex-wrap items-start gap-x-3 gap-y-2 rounded-lg border border-primary/20 bg-accent/60 px-3.5 py-3 text-[13px]">
                 <Info aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-primary-forte" />
                 <p className="min-w-0 flex-1 break-words leading-snug text-foreground">
-                  <span className="font-semibold">Preço de Referência (Estimativa, Não Garantido).</span> Fonte: {i.precoDeBase.fonte || 'Não Informada'}.{' '}
+                  <span className="font-semibold">Preço de Referência.</span> Fonte: {i.precoDeBase.fonte || 'Não Informada'}.{' '}
                   {i.precoDeBase.data ? `Atualizado em ${dataBR(i.precoDeBase.data)}.` : 'Data Não Informada.'}
                 </p>
                 <Button type="button" variant="outline" size="sm" onClick={() => gravar('confirmar', { ...i, precoDefinido: true })} disabled={salvar.isPending}>

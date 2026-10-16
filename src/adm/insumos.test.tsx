@@ -107,8 +107,8 @@ describe('ADM: Insumos (a lista limpa)', () => {
       expect(c.querySelector('input, select')).toBeNull();
       expect(c.className).toMatch(/bg-muted/);
     }
-    // a referência: estimativa, fonte e data
-    expect(espaguete.getByText(/Fonte: Mercado Zeta\. Atualizado em 10\/10\/2026\./)).toHaveTextContent('Preço de Referência (Estimativa, Não Garantido). Fonte: Mercado Zeta. Atualizado em 10/10/2026.');
+    // a referência: fonte e data
+    expect(espaguete.getByText(/Fonte: Mercado Zeta\. Atualizado em 10\/10\/2026\./)).toHaveTextContent('Preço de Referência. Fonte: Mercado Zeta. Atualizado em 10/10/2026.');
     // o Estoque fica na mesma janela
     expect(espaguete.getByRole('region', { name: 'Estoque' })).toBeInTheDocument();
     // no celular, um painel que sobe de baixo; do tablet para cima, a janela no meio
@@ -142,7 +142,7 @@ describe('ADM: Insumos (a lista limpa)', () => {
     await screen.findByRole('list', { name: 'Insumos' });
     const aviso = screen.getByRole('note', { name: 'Aviso dos Preços' });
     expect(aviso).toHaveTextContent('Os Preços São uma Base. Ajuste o Valor de Cada Insumo Conforme a Sua Região.');
-    expect(aviso).toHaveTextContent('Preço de Referência (Estimativa, Não Garantido). Atualizado em 10/10/2026.');
+    expect(aviso).toHaveTextContent('Preço de Referência. Atualizado em 10/10/2026.');
     expect(aviso).not.toHaveTextContent('Referência com Mais de 30 Dias.');
     expect(aviso.className).toMatch(/rounded-xl/);
     expect(aviso.querySelector('svg')).not.toBeNull();
