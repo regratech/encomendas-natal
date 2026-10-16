@@ -72,7 +72,6 @@ export function ContatoDoResponsavelPeloBuffet() {
     <SecaoDeConfiguracao
       titulo="Contato do Responsável pelo Buffet"
       icone={PhoneCall}
-      descricao="O Entregador Vê Este Contato para Chamar quando Não Encontra o Cliente. O Primeiro Telefone É o Principal."
     >
       {(id) => (
         <form onSubmit={enviar} noValidate aria-labelledby={id}>

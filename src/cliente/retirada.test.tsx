@@ -108,7 +108,7 @@ describe('Finalizar: a retirada com o horário de funcionamento', () => {
 describe('Configurações › Horário de Funcionamento para Retirada', () => {
   it('sem nada configurado, avisa que a retirada fica a combinar; marcar os dias, salvar e o horário passa a valer', async () => {
     const repos = criarRepositoriosLocais(localStorage);
-    const { u } = await abrirNoAdm('/adm/configuracoes', repos);
+    const { u } = await abrirNoAdm('/adm/configuracoes?aba=horario-de-funcionamento-para-retirada', repos);
     const secao = within(await screen.findByRole('region', { name: 'Horário de Funcionamento para Retirada' }));
     expect(secao.getByRole('note', { name: 'Sem Horário Configurado' })).toHaveTextContent('Combinar o Horário com o Buffet');
     // nada vem marcado de fábrica
@@ -118,10 +118,10 @@ describe('Configurações › Horário de Funcionamento para Retirada', () => {
     expect(await secao.findByText('Segunda-Feira: Informe o Início e o Fim no Formato 09:00.')).toBeInTheDocument();
     await u.type(secao.getByLabelText('Segunda-Feira: Início'), '0900');
     await u.type(secao.getByLabelText('Segunda-Feira: Fim'), '1200');
-    await u.selectOptions(secao.getByLabelText('Intervalo entre os Horários'), 'A Cada 15 Minutos');
+    expect(secao.queryByLabelText('Intervalo entre os Horários')).toBeNull(); // o bloco do intervalo saiu (16/10/2026)
     await u.click(secao.getByRole('button', { name: 'Salvar Horário' }));
     await waitFor(async () => expect((await repos.configuracao.obter()).horarioDeRetirada?.dias[1]).toEqual({ aberto: true, inicio: '09:00', fim: '12:00' }));
-    expect((await repos.configuracao.obter()).horarioDeRetirada?.intervaloMinutos).toBe(15);
+    expect((await repos.configuracao.obter()).horarioDeRetirada?.intervaloMinutos).toBe(30);
     await waitFor(() => expect(secao.queryByRole('note', { name: 'Sem Horário Configurado' })).toBeNull());
   });
 });

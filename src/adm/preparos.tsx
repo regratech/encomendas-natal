@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Boxes, ChefHat, History, Pencil, Plus, RotateCcw, Search, Trash2 } from 'lucide-react';
+import { Boxes, ChefHat, Pencil, Plus, RotateCcw, Search, Trash2 } from 'lucide-react';
 import { useId, useMemo, useState, type FormEvent } from 'react';
 import { Campo } from '@/componentes/campo';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
@@ -33,8 +33,8 @@ import {
   type LancamentoManual,
 } from './estoque-comum';
 
-type Aberta = { janela: 'novo' } | { janela: 'editar' | 'excluir' | 'produzir' | 'estoque'; id: string } | null;
-type Filtro = 'todos' | 'produzir' | 'disponiveis';
+type Aberta = { janela: 'novo' } | { janela: 'editar' | 'excluir' | 'produzir' | 'ver'; id: string } | null;
+type Filtro = 'todos' | 'produzir';
 
 const ROTULO_DO_CUSTO: Record<NonNullable<PreparoComCusto['origemDoCusto']>, string> = {
   producao: 'Custo Real (Produções)',
@@ -44,7 +44,6 @@ const ROTULO_DO_CUSTO: Record<NonNullable<PreparoComCusto['origemDoCusto']>, str
 const FILTROS: readonly (readonly [Filtro, string])[] = [
   ['todos', 'Todos'],
   ['produzir', 'Precisa Produzir'],
-  ['disponiveis', 'Com Saldo'],
 ];
 
 /**
@@ -53,7 +52,7 @@ const FILTROS: readonly (readonly [Filtro, string])[] = [
  * produzir (abaixo do mínimo ou abaixo do que os pedidos em produção vão consumir).
  *
  * "Produzir" registra o que DE FATO saiu e baixa os insumos da receita feita, uma vez só; o produzido vira saldo. A
- * cozinha consome o preparo do saldo (a baixa de sempre). Perda e Ajuste ficam em "Estoque e Histórico". Excluir só vale
+ * cozinha consome o preparo do saldo (a baixa de sempre). Perda, Ajuste e o Histórico ficam na janela do preparo (tocar no cartão). Excluir só vale
  * para o preparo nunca usado; o usado pode ser desativado (e reativado depois).
  */
 export function Preparos() {
@@ -70,7 +69,7 @@ export function Preparos() {
   const precisam = preparos.filter(precisa);
   const visiveis = preparos
     .filter((p) => !termo || semAcento(p.nome).includes(termo))
-    .filter((p) => filtro === 'todos' || (filtro === 'produzir' ? precisa(p) : p.saldo > 0))
+    .filter((p) => filtro === 'todos' || precisa(p))
     .sort((a, b) => Number(preparoAtivo(b)) - Number(preparoAtivo(a)) || a.nome.localeCompare(b.nome, 'pt-BR'));
   const doItem = aberta && 'id' in aberta ? preparos.find((p) => p.id === aberta.id) : undefined;
   /** "Receita: Torta de Maçã · Preparo Pronto: Recheio" (o preparo da receita que ele guarda), ou o independente. */
@@ -155,7 +154,7 @@ export function Preparos() {
             ) : (
               <ul aria-label="Preparos Prontos" className="grid gap-3">
                 {visiveis.map((p) => (
-                  <CartaoDoPreparo key={p.id} preparo={p} paraQueServe={paraQueServe(p)} aoAbrir={abrir} aoReativar={() => concluir('Preparo Reativado.')} />
+                  <CartaoDoPreparo key={p.id} preparo={p} aoAbrir={abrir} aoReativar={() => concluir('Preparo Reativado.')} />
                 ))}
               </ul>
             )}
@@ -172,46 +171,42 @@ export function Preparos() {
         />
       )}
       {aberta?.janela === 'produzir' && doItem && <JanelaDeProduzir preparo={doItem} aoFechar={() => setAberta(null)} aoProduzir={concluir} />}
-      {aberta?.janela === 'estoque' && doItem && <JanelaDoEstoque preparo={doItem} aoFechar={() => setAberta(null)} />}
+      {aberta?.janela === 'ver' && doItem && <JanelaDoPreparoInteiro preparo={doItem} paraQueServe={paraQueServe(doItem)} aoFechar={() => setAberta(null)} />}
       {aberta?.janela === 'excluir' && doItem && <JanelaDeExcluir preparo={doItem} aoFechar={() => setAberta(null)} aoConcluir={concluir} />}
     </>
   );
 }
 
-function CartaoDoPreparo({ preparo: p, paraQueServe, aoAbrir, aoReativar }: { preparo: PreparoComCusto; paraQueServe: string; aoAbrir(a: Aberta): void; aoReativar(): void }) {
+/**
+ * A capa do preparo (pedido da dona de 16/10/2026): só o nome, o saldo e o custo, com Produzir, Editar e Excluir. Tocar
+ * no cartão abre a janela com tudo (os dados, onde é usado, a Perda, o Ajuste e o Histórico).
+ */
+function CartaoDoPreparo({ preparo: p, aoAbrir, aoReativar }: { preparo: PreparoComCusto; aoAbrir(a: Aberta): void; aoReativar(): void }) {
   const ativo = preparoAtivo(p);
   const precisa = ativo && (p.aProduzir ?? 0) > 0;
-  const resumo = p.resumo && (p.resumo.produzido > 0 || p.resumo.consumido > 0 || p.resumo.perdido > 0) ? p.resumo : null;
   return (
     <li aria-label={p.nome} className="cartao p-4 sm:p-5">
-      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-        <div className="min-w-0">
-          <p className="break-words font-semibold">{p.nome}</p>
-          <p className="mt-0.5 break-words text-[13px] text-muted-foreground">{paraQueServe}</p>
-        </div>
-        {!ativo && <span className="rounded-full bg-muted px-2.5 py-0.5 text-[12px] font-semibold text-muted-foreground">Inativo</span>}
-        {precisa && <span className="rounded-full bg-warning/20 px-2.5 py-0.5 text-[12px] font-semibold text-foreground">Precisa Produzir</span>}
-      </div>
-      <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
-        <Dado rotulo="Saldo">
-          <span className="font-semibold">{quantidadeComUnidade(p.saldo, p.unidade)}</span>
-        </Dado>
-        <Dado rotulo="Unidade de Controle">{p.unidade}</Dado>
-        <Dado rotulo={ROTULO_DO_CUSTO[p.origemDoCusto ?? (p.custoCalculado ? 'receita' : 'registrado')]}>
-          {formatarReais(p.custoAtual)} / {p.unidade}
-        </Dado>
-        {p.receitaId && <Dado rotulo="Rendimento da Receita">{p.rendimento ? quantidadeComUnidade(p.rendimento.quantidade, p.rendimento.unidade) : 'Sem Rendimento'}</Dado>}
-        {(p.demanda ?? 0) > 0 && <Dado rotulo="Pedidos Vão Usar">{quantidadeComUnidade(p.demanda!, p.unidade)}</Dado>}
-        {p.estoqueMinimo !== undefined && <Dado rotulo="Estoque Mínimo">{quantidadeComUnidade(p.estoqueMinimo, p.unidade)}</Dado>}
-        {resumo && (
-          <Dado rotulo="Produzido · Consumido · Perdido" className="col-span-2">
-            {numeroBR(resumo.produzido, 3)} · {numeroBR(resumo.consumido, 3)} · {numeroBR(resumo.perdido, 3)} {p.unidade}
-          </Dado>
-        )}
-        {p.armazenamento && <Dado rotulo="Formato de Armazenamento">{p.armazenamento}</Dado>}
-        {p.validade && <Dado rotulo="Validade">{p.validade}</Dado>}
-      </dl>
-      {(p.usadoEm ?? []).length > 0 && <p className="mt-2 break-words text-[13px] text-muted-foreground">Usado em: {p.usadoEm!.join(' · ')}.</p>}
+      <button
+        type="button"
+        aria-label={`Ver Tudo: ${p.nome}`}
+        aria-haspopup="dialog"
+        onClick={() => aoAbrir({ janela: 'ver', id: p.id })}
+        className="-m-1.5 block w-[calc(100%+0.75rem)] rounded-md p-1.5 text-left transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <span className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+          <span className="min-w-0 break-words font-semibold">{p.nome}</span>
+          {!ativo && <span className="rounded-full bg-muted px-2.5 py-0.5 text-[12px] font-semibold text-muted-foreground">Inativo</span>}
+          {precisa && <span className="rounded-full bg-warning/20 px-2.5 py-0.5 text-[12px] font-semibold text-foreground">Precisa Produzir</span>}
+        </span>
+        <span className="numeros mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-[13px] text-muted-foreground">
+          <span>
+            Saldo: <span className="font-semibold text-foreground">{quantidadeComUnidade(p.saldo, p.unidade)}</span>
+          </span>
+          <span>
+            Custo: {formatarReais(p.custoAtual)} / {p.unidade}
+          </span>
+        </span>
+      </button>
       <div className="mt-3 flex flex-wrap gap-1.5">
         {ativo && (
           <Button size="sm" aria-label={`Produzir: ${p.nome}`} onClick={() => aoAbrir({ janela: 'produzir', id: p.id })}>
@@ -219,10 +214,6 @@ function CartaoDoPreparo({ preparo: p, paraQueServe, aoAbrir, aoReativar }: { pr
             Produzir
           </Button>
         )}
-        <Button variant="outline" size="sm" aria-label={`Estoque e Histórico: ${p.nome}`} onClick={() => aoAbrir({ janela: 'estoque', id: p.id })}>
-          <History aria-hidden />
-          Estoque e Histórico
-        </Button>
         <Button variant="outline" size="sm" aria-label={`Editar: ${p.nome}`} onClick={() => aoAbrir({ janela: 'editar', id: p.id })}>
           <Pencil aria-hidden />
           Editar
@@ -370,21 +361,43 @@ function JanelaDeProduzir({ preparo, aoFechar, aoProduzir }: { preparo: PreparoC
   );
 }
 
-/** Perda e Ajuste do preparo (a entrada é só por Produzir) e o histórico dele. */
-function JanelaDoEstoque({ preparo, aoFechar }: { preparo: PreparoComCusto; aoFechar(): void }) {
+/**
+ * O preparo inteiro (aberto ao tocar no cartão): os dados, para que serve e onde é usado, e o estoque dele: Perda e
+ * Ajuste (a entrada é só por Produzir) e o histórico.
+ */
+function JanelaDoPreparoInteiro({ preparo: p, paraQueServe, aoFechar }: { preparo: PreparoComCusto; paraQueServe: string; aoFechar(): void }) {
   const painel = useId();
   const [aberto, setAberto] = useState<LancamentoManual | null>(null);
   const [aviso, setAviso] = useState('');
-  const historico = useMovimentacoes({ alvo: 'preparo', alvoId: preparo.id });
+  const historico = useMovimentacoes({ alvo: 'preparo', alvoId: p.id });
+  const resumo = p.resumo && (p.resumo.produzido > 0 || p.resumo.consumido > 0 || p.resumo.perdido > 0) ? p.resumo : null;
   return (
-    <Janela titulo={`Estoque e Histórico: ${preparo.nome}`} aoFechar={aoFechar} larga>
+    <Janela titulo={p.nome} aoFechar={aoFechar} larga>
       <div className="grid gap-4 px-6 pb-6 pt-4">
-        <dl className="grid grid-cols-2 gap-x-4">
-          <Dado rotulo="Saldo">{quantidadeComUnidade(preparo.saldo, preparo.unidade)}</Dado>
+        <p className="break-words text-[13px] text-muted-foreground">{paraQueServe}</p>
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">
+          <Dado rotulo="Saldo">
+            <span className="font-semibold">{quantidadeComUnidade(p.saldo, p.unidade)}</span>
+          </Dado>
+          <Dado rotulo="Unidade de Controle">{p.unidade}</Dado>
+          <Dado rotulo={ROTULO_DO_CUSTO[p.origemDoCusto ?? (p.custoCalculado ? 'receita' : 'registrado')]}>
+            {formatarReais(p.custoAtual)} / {p.unidade}
+          </Dado>
+          {p.receitaId && <Dado rotulo="Rendimento da Receita">{p.rendimento ? quantidadeComUnidade(p.rendimento.quantidade, p.rendimento.unidade) : 'Sem Rendimento'}</Dado>}
+          {(p.demanda ?? 0) > 0 && <Dado rotulo="Pedidos Vão Usar">{quantidadeComUnidade(p.demanda!, p.unidade)}</Dado>}
+          {p.estoqueMinimo !== undefined && <Dado rotulo="Estoque Mínimo">{quantidadeComUnidade(p.estoqueMinimo, p.unidade)}</Dado>}
+          {resumo && (
+            <Dado rotulo="Produzido · Consumido · Perdido" className="col-span-2">
+              {numeroBR(resumo.produzido, 3)} · {numeroBR(resumo.consumido, 3)} · {numeroBR(resumo.perdido, 3)} {p.unidade}
+            </Dado>
+          )}
+          {p.armazenamento && <Dado rotulo="Formato de Armazenamento">{p.armazenamento}</Dado>}
+          {p.validade && <Dado rotulo="Validade">{p.validade}</Dado>}
           <Dado rotulo="Entrada">Só por Produzir</Dado>
         </dl>
+        {(p.usadoEm ?? []).length > 0 && <p className="break-words text-[13px] text-muted-foreground">Usado em: {p.usadoEm!.join(' · ')}.</p>}
         {aviso && <AvisoDeSucesso>{aviso}</AvisoDeSucesso>}
-        {preparoAtivo(preparo) && (
+        {preparoAtivo(p) && (
           <BotoesDeLancamento
             tipos={['perda', 'ajuste']}
             aberto={aberto}
@@ -400,7 +413,7 @@ function JanelaDoEstoque({ preparo, aoFechar }: { preparo: PreparoComCusto; aoFe
             key={aberto}
             id={painel}
             alvo="preparo"
-            item={preparo}
+            item={p}
             tipo={aberto}
             aoFechar={() => setAberto(null)}
             aoLancar={() => {

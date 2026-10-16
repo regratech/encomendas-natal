@@ -37,7 +37,7 @@ describe('Configurações › Notificações por E-mail', () => {
     const repos = criarRepositoriosLocais(localStorage);
     const pedido = await repos.pedidos.criar({ ...novo });
     await repos.pedidos.salvar(comPagamento(pedido, 'Confirmado'));
-    await abrirNoAdm('/adm/configuracoes', repos);
+    await abrirNoAdm('/adm/configuracoes?aba=contato-do-responsavel-pelo-buffet', repos);
 
     const secao = await screen.findByRole('region', { name: 'Notificações por E-mail' });
     expect(within(secao).getByRole('heading', { name: 'Notificações por E-mail' })).toBeInTheDocument();
@@ -58,7 +58,7 @@ describe('Configurações › Notificações por E-mail', () => {
 
   it('sem nenhuma notificação, a seção e a página dizem isso', async () => {
     const repos = criarRepositoriosLocais(localStorage);
-    const u = await abrirNoAdm('/adm/configuracoes', repos);
+    const u = await abrirNoAdm('/adm/configuracoes?aba=contato-do-responsavel-pelo-buffet', repos);
     const secao = await screen.findByRole('region', { name: 'Notificações por E-mail' });
     expect(await within(secao).findByText('Nenhuma Notificação Guardada')).toBeInTheDocument();
     await u.click(within(secao).getByRole('link', { name: 'Ver Notificações Guardadas' }));

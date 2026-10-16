@@ -236,6 +236,34 @@ describe('ADM: Ordem de Produção "Por Item" (pedido da dona de 16/10/2026)', (
     await u.click(visoes().getByRole('button', { name: 'Por Pedido' }));
     expect(await screen.findByRole('list', { name: 'Pedidos em Produção' })).toBeInTheDocument();
   });
+
+  it('"Por Item": a caixa clicada já fica marcada enquanto grava e as outras não apagam (a "piscada" de 16/10/2026)', async () => {
+    const u = userEvent.setup();
+    const repos = criarRepositoriosLocais(localStorage);
+    await criarPedido(repos, { situacaoDoPagamento: 'Confirmado' });
+    // a gravação demora (como na internet): só termina quando o teste soltar
+    let soltar!: () => void;
+    const original = repos.compras.adicionar.bind(repos.compras);
+    vi.spyOn(repos.compras, 'adicionar').mockImplementation(async (...args) => {
+      await new Promise<void>((ok) => (soltar = ok));
+      return original(...args);
+    });
+    renderizarApp('/adm/producao?visao=item', { repositorios: repos });
+    await entrarNoAdm(u);
+    const limao = within(await screen.findByRole('listitem', { name: LIMAO.nome }));
+    const acucar = limao.getByRole('checkbox', { name: 'Falta: Açúcar refinado' });
+    await u.click(acucar);
+    // gravando: já marcada, e as outras continuam livres
+    expect(acucar).toBeChecked();
+    expect(limao.getByRole('checkbox', { name: 'Falta: Claras' })).toBeEnabled();
+    // clicar de novo enquanto grava não desfaz
+    await u.click(acucar);
+    expect(acucar).toBeChecked();
+    soltar();
+    await waitFor(() => expect(acucar).not.toHaveAttribute('aria-busy'));
+    expect(limao.getByRole('checkbox', { name: 'Falta: Açúcar refinado' })).toBeChecked();
+    expect(repos.compras.adicionar).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('ADM: comanda', () => {

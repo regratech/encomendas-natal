@@ -5,6 +5,7 @@ import { Button } from '@/componentes/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/componentes/ui/dialog';
 import { useRepositorios } from '@/dados/contexto';
 import type { Embalagem } from '@/dominio/produtos';
+import { cn } from '@/lib/utils';
 import { cadastroEmBranco, CamposDoCadastro, lerCadastro, type RascunhoDoCadastro } from './cadastro-do-produto';
 import { ESTILO } from './janela-do-produto';
 import { mensagemDoErroAoSalvarProduto } from './usar-salvar-produto';
@@ -40,7 +41,7 @@ export function JanelaDoProdutoNovo({ embalagens, aoFechar }: { embalagens: Emba
 
   return (
     <Dialog open onOpenChange={(aberta) => !aberta && aoFechar()}>
-      <DialogContent aria-describedby={undefined} className={ESTILO.janela}>
+      <DialogContent aria-describedby={undefined} className={cn(ESTILO.janela, 'max-w-3xl')}>
         <form onSubmit={enviar} noValidate className="flex min-h-0 flex-1 flex-col">
           <div className={ESTILO.conteudo}>
             <DialogHeader className="pr-10 text-left">

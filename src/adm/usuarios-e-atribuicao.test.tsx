@@ -54,6 +54,8 @@ describe('ADM: Configurações › Acessos da Equipe', () => {
     await screen.findByRole('heading', { name: 'Todos os Pedidos', level: 1 });
     expect(menu().queryByRole('link', { name: /Usuários/ })).toBeNull();
     await u.click(menu().getByRole('link', { name: 'Configurações' }));
+    // os acessos ficam na aba deles
+    await u.click(await screen.findByRole('tab', { name: 'Acessos da Equipe' }));
     const secao = within(await screen.findByRole('region', { name: 'Acessos da Equipe' }));
     expect(secao.getByRole('heading', { name: 'Acessos da Equipe', level: 2 })).toBeInTheDocument();
     // sem a frase de explicação (pedido da dona de 16/10/2026)
@@ -505,7 +507,7 @@ describe('ADM: quem leva a entrega', () => {
 describe('ADM: Configurações, Contato do Responsável pelo Buffet', () => {
   async function abrir(repos = criarRepositoriosLocais(localStorage)) {
     const u = userEvent.setup();
-    renderizarApp('/adm/configuracoes', { repositorios: repos });
+    renderizarApp('/adm/configuracoes?aba=contato-do-responsavel-pelo-buffet', { repositorios: repos });
     await entrarNoAdm(u);
     const parte = within(await screen.findByRole('form', { name: 'Contato do Responsável pelo Buffet' }));
     await waitFor(() => expect(parte.getByLabelText('Nome do Responsável')).toBeEnabled());

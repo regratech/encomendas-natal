@@ -112,7 +112,7 @@ describe('frete desligado (o de fábrica, 16/10/2026)', () => {
 
   it('Configurações › Frete: "Calcular Frete por Distância" vem desmarcado e liga quando a dona marca', async () => {
     const repos = criarRepositoriosLocais(localStorage);
-    const { u } = await abrirNoAdm('/adm/configuracoes', repos);
+    const { u } = await abrirNoAdm('/adm/configuracoes?aba=frete', repos);
     const caixa = await screen.findByRole('checkbox', { name: 'Calcular Frete por Distância' });
     expect(caixa).not.toBeChecked();
     expect(await repos.frete.ligado()).toBe(false);

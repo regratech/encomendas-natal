@@ -24,8 +24,9 @@ const semNotificacoesNaTela = () => {
 /** As notificações por e-mail estão PENDENTES (decisão da dona): nenhuma tela fala delas enquanto a chave está desligada. */
 describe('notificações por e-mail desligadas: nada aparece nas telas', () => {
   it('Configurações não tem a parte "Notificações por E-mail" nem o link para as notificações guardadas', async () => {
-    await abrirNoAdm('/adm/configuracoes', criarRepositoriosLocais(localStorage));
-    expect(await screen.findByRole('heading', { name: 'Identidade Visual' })).toBeInTheDocument();
+    // as notificações ficariam na aba do Contato do Responsável pelo Buffet
+    await abrirNoAdm('/adm/configuracoes?aba=contato-do-responsavel-pelo-buffet', criarRepositoriosLocais(localStorage));
+    expect(await screen.findByRole('heading', { name: 'Contato do Responsável pelo Buffet' })).toBeInTheDocument();
     semNotificacoesNaTela();
     expect(screen.queryByRole('link', { name: 'Ver Notificações Guardadas' })).not.toBeInTheDocument();
   });

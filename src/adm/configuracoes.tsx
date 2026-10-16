@@ -1,12 +1,13 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Clock, MapPin, Palette, PhoneCall, Truck, Users, Wallet } from 'lucide-react';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { ContatoDoResponsavelPeloBuffet } from '@/adm/contato-do-buffet';
 import { SecaoFrete } from '@/adm/frete';
 import { SecaoHorarioDeRetirada } from '@/adm/horario-de-retirada';
 import { SecaoIdentidadeVisual } from '@/adm/identidade-visual';
 import { SecaoNotificacoesPorEmail } from '@/adm/notificacoes';
-import { CorpoDaSecao, IndiceDasSecoes, RodapeDaSecao, SecaoDeConfiguracao } from '@/adm/secao-de-configuracao';
+import { AbasDasSecoes, ancoraDaSecao, CorpoDaSecao, RodapeDaSecao, SecaoDeConfiguracao } from '@/adm/secao-de-configuracao';
 import { SecaoAcessosDaEquipe } from '@/adm/usuarios';
 import { NOTIFICACOES_POR_EMAIL_LIGADAS } from '@/dominio/notificacoes';
 import { CamposDoEndereco } from '@/cliente/campos-do-endereco';
@@ -69,7 +70,7 @@ function SecaoPagamento() {
   }
 
   return (
-    <SecaoDeConfiguracao titulo="Pagamento" icone={Wallet} descricao="O Nome do Buffet, a Chave PIX e o WhatsApp que o Cliente Vê para Pagar e Falar com o Buffet.">
+    <SecaoDeConfiguracao titulo="Pagamento" icone={Wallet}>
       {(id) => (
         <form onSubmit={enviar} noValidate aria-labelledby={id}>
           <CorpoDaSecao className="sm:grid-cols-2">
@@ -139,7 +140,7 @@ function SecaoEnderecoDeRetirada() {
   }
 
   return (
-    <SecaoDeConfiguracao titulo="Endereço de Retirada" icone={MapPin} descricao="Onde o Cliente Retira o Pedido. Vazio: Sem Retirada no Local.">
+    <SecaoDeConfiguracao titulo="Endereço de Retirada" icone={MapPin}>
       {(id) => (
         <form onSubmit={enviar} noValidate aria-labelledby={id}>
           <CorpoDaSecao className="sm:grid-cols-2">
@@ -163,7 +164,7 @@ function SecaoEnderecoDeRetirada() {
   );
 }
 
-/** As partes da página, na ordem combinada (o índice e as seções seguem a mesma ordem). */
+/** As partes da página, na ordem combinada (as abas seguem a mesma ordem). */
 const PARTES = [
   { titulo: 'Pagamento', icone: Wallet },
   { titulo: 'Endereço de Retirada', icone: MapPin },
@@ -175,38 +176,65 @@ const PARTES = [
 ];
 
 /**
- * `/adm/configuracoes`: as partes da configuração, na ordem combinada, cada uma num cartão com o próprio Salvar:
- * Pagamento, Endereço de Retirada, Horário de Funcionamento para Retirada, Frete, Contato do Responsável pelo Buffet, Acessos da Equipe e Identidade Visual. No
- * computador, um índice curto à esquerda acompanha a rolagem; no celular, o índice vira pílulas logo abaixo do título.
+ * `/adm/configuracoes`: as partes da configuração, na ordem combinada, cada uma numa ABA (pedido da dona de
+ * 16/10/2026, no lugar da página comprida): Pagamento, Endereço de Retirada, Horário de Funcionamento para Retirada,
+ * Frete, Contato do Responsável pelo Buffet, Acessos da Equipe e Identidade Visual. Cada parte tem o próprio Salvar.
+ * As abas fora de vista continuam montadas (só escondidas): trocar de aba não perde o que está sendo digitado.
  */
 export function Configuracoes() {
   const atual = useConfiguracao();
+  const [busca, setBusca] = useSearchParams();
+  const ativa = PARTES.find((p) => ancoraDaSecao(p.titulo) === `parte-${busca.get('aba') ?? ''}`)?.titulo ?? PARTES[0].titulo;
+  const escolher = (titulo: string) =>
+    setBusca(
+      (b) => {
+        const nova = new URLSearchParams(b);
+        if (titulo === PARTES[0].titulo) nova.delete('aba');
+        else nova.set('aba', ancoraDaSecao(titulo).replace(/^parte-/, ''));
+        return nova;
+      },
+      { replace: true },
+    );
+  const painel = (titulo: string, conteudo: ReactNode) => (
+    <div
+      key={titulo}
+      role="tabpanel"
+      id={`painel-${ancoraDaSecao(titulo)}`}
+      aria-labelledby={`aba-${ancoraDaSecao(titulo)}`}
+      hidden={titulo !== ativa}
+      className="grid min-w-0 gap-5"
+    >
+      {conteudo}
+    </div>
+  );
   return (
     <>
       <Cabecalho titulo="Configurações" texto="Os Dados do Buffet que Aparecem para os Clientes e para a Equipe." />
-      <div className="min-w-0 lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:items-start lg:gap-8">
-        <IndiceDasSecoes partes={PARTES} />
-        <div className="grid min-w-0 max-w-3xl gap-5">
+      <AbasDasSecoes partes={PARTES} ativa={ativa} aoEscolher={escolher} />
+      <div className="min-w-0 max-w-3xl">
         {atual.isLoading ? (
           <Carregando />
         ) : (
           <>
-            <SecaoPagamento />
-            <SecaoEnderecoDeRetirada />
+            {painel('Pagamento', <SecaoPagamento />)}
+            {painel('Endereço de Retirada', <SecaoEnderecoDeRetirada />)}
             {/* os dias e horários em que o cliente pode retirar (16/10/2026) */}
-            <SecaoHorarioDeRetirada />
+            {painel('Horário de Funcionamento para Retirada', <SecaoHorarioDeRetirada />)}
+            {/* a conta do frete pela distância e de onde saem as entregas (guardada à parte) */}
+            {painel('Frete', <SecaoFrete />)}
+            {/* o contato que o entregador vê, guardado à parte; as notificações por e-mail (pendentes: só aparecem quando a chave for ligada) ficam junto */}
+            {painel(
+              'Contato do Responsável pelo Buffet',
+              <>
+                <ContatoDoResponsavelPeloBuffet />
+                {NOTIFICACOES_POR_EMAIL_LIGADAS && <SecaoNotificacoesPorEmail />}
+              </>,
+            )}
+            {/* os responsáveis por cada departamento (Cozinha e Entrega) e os acessos deles */}
+            {painel('Acessos da Equipe', <SecaoAcessosDaEquipe />)}
+            {painel('Identidade Visual', <SecaoIdentidadeVisual />)}
           </>
         )}
-        {/* a conta do frete pela distância e de onde saem as entregas (guardada à parte) */}
-        <SecaoFrete />
-        {/* o contato que o entregador vê, guardado à parte */}
-        <ContatoDoResponsavelPeloBuffet />
-        {/* os responsáveis por cada departamento (Cozinha e Entrega) e os acessos deles */}
-        <SecaoAcessosDaEquipe />
-        <SecaoIdentidadeVisual />
-        {/* pendente: só aparece quando a chave das notificações por e-mail for ligada */}
-        {NOTIFICACOES_POR_EMAIL_LIGADAS && <SecaoNotificacoesPorEmail />}
-        </div>
       </div>
     </>
   );

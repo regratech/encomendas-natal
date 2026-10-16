@@ -13,7 +13,7 @@ export function mensagemDoErroAoSalvarProduto(erro: unknown): string {
 /**
  * Grava só a mudança no produto: relê o produto guardado (não o calculado, para o custo da planilha não ser sobrescrito),
  * aplica o campo editado e invalida os produtos. Devolve o produto como ficou guardado (as fotos e o vídeo novos já com
- * o id definitivo). `salvo` fica ligado por 2 s depois de gravar.
+ * o id definitivo). `salvo` fica ligado por 4 s depois de gravar.
  */
 export function useSalvarProduto(id: string) {
   const { produtos } = useRepositorios();
@@ -22,7 +22,7 @@ export function useSalvarProduto(id: string) {
 
   useEffect(() => {
     if (!salvo) return;
-    const t = setTimeout(() => setSalvo(false), 2000);
+    const t = setTimeout(() => setSalvo(false), 4000);
     return () => clearTimeout(t);
   }, [salvo]);
 

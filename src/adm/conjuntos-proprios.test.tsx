@@ -12,7 +12,7 @@ afterEach(() => estiloDoApp()?.remove());
 
 async function abrir(repos: Repositorios = criarRepositoriosLocais(localStorage)) {
   const u = userEvent.setup();
-  renderizarApp('/adm/configuracoes', { repositorios: repos });
+  renderizarApp('/adm/configuracoes?aba=identidade-visual', { repositorios: repos });
   await u.type(await screen.findByLabelText('E-mail'), ACESSO_ADM.email);
   await u.type(screen.getByLabelText('Senha'), ACESSO_ADM.senha);
   await u.click(screen.getByRole('button', { name: 'Entrar' }));

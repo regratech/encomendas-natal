@@ -102,7 +102,6 @@ export function SecaoFrete() {
     <SecaoDeConfiguracao
       titulo="Frete"
       icone={Truck}
-      descricao="A Conta do Frete pela Distância de Ida, Medida pelo Mapa. Mudar Aqui Não Muda o Frete dos Pedidos Já Feitos."
     >
       {(idDoTitulo) => (
         <form onSubmit={enviar} noValidate aria-labelledby={idDoTitulo}>

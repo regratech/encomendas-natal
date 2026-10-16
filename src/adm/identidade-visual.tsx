@@ -276,7 +276,7 @@ export function SecaoIdentidadeVisual() {
   }
 
   const secao = (conteudo: ReactNode) => (
-    <SecaoDeConfiguracao titulo="Identidade Visual" icone={Palette} descricao="O Logo e as Cores que Aparecem nas Telas do Cliente e da Equipe.">
+    <SecaoDeConfiguracao titulo="Identidade Visual" icone={Palette}>
       {() => conteudo}
     </SecaoDeConfiguracao>
   );

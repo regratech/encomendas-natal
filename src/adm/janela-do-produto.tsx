@@ -1,4 +1,4 @@
-import { BookOpen, Calculator, ClipboardList, Pencil, Scale, Tag, type LucideIcon } from 'lucide-react';
+import { BookOpen, Calculator, Check, ClipboardList, Pencil, Scale, Tag, type LucideIcon } from 'lucide-react';
 import { useId, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/componentes/ui/button';
@@ -125,14 +125,11 @@ export function JanelaDoProduto({ produto: guardado, embalagens, aoFechar }: { p
 
   return (
     <Dialog open onOpenChange={(aberta) => !aberta && fechar()}>
-      <DialogContent aria-describedby={undefined} className={ESTILO.janela}>
+      <DialogContent aria-describedby={undefined} className={cn(ESTILO.janela, 'max-w-3xl')}>
         <div className={ESTILO.conteudo}>
           <DialogHeader className="gap-1 pr-10 text-left">
             <p className="sobretitulo">{guardado.categoria}</p>
             <DialogTitle className="text-2xl leading-tight">{p.nome}</DialogTitle>
-            <p role="status" className="h-4 text-[12px] font-semibold leading-4 text-success">
-              {r.salvo ? 'Salvo' : ''}
-            </p>
             {r.erroAoSalvar && (
               <p role="alert" className="text-[12px] text-destructive">
                 {r.erroAoSalvar}
@@ -224,12 +221,21 @@ export function JanelaDoProduto({ produto: guardado, embalagens, aoFechar }: { p
           ) : (
             <span />
           )}
-          <span className="flex gap-2">
+          <span className="flex items-center gap-2">
+            {/* o aviso de que gravou fica ao lado do Salvar, à vista (pedido da dona de 16/10/2026: com a foto, o botão só apagava) */}
+            <span role="status" className="inline-flex items-center gap-1 text-[13px] font-semibold text-success">
+              {r.salvo && (
+                <>
+                  <Check aria-hidden className="h-4 w-4" />
+                  Salvo
+                </>
+              )}
+            </span>
             <Button variant="outline" onClick={fechar}>
               Fechar
             </Button>
             <Button onClick={r.salvar} disabled={!r.mudou || r.salvando}>
-              Salvar
+              {r.salvando ? 'Salvando…' : 'Salvar'}
             </Button>
           </span>
         </DialogFooter>

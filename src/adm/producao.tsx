@@ -301,13 +301,34 @@ function useMudarLista() {
  * se desfaz em "Por Pedido".
  */
 function ProducaoPorItem({ itens, faltas, compras }: { itens: ItemDaProducao[]; faltas: FaltasDaProducao; compras: readonly ItemDaLista[] }) {
-  const mudar = useMudarLista();
+  const repos = useRepositorios();
+  const consultas = useQueryClient();
+  // A caixa clicada já aparece no estado novo e só ela espera a gravação e a lista relida; as outras continuam livres
+  // (antes, todas apagavam e a clicada voltava atrás até a resposta: a "piscada" que a dona viu em 16/10/2026).
+  const [esperando, setEsperando] = useState<ReadonlyMap<string, boolean>>(new Map());
+  const [erro, setErro] = useState(false);
+  const mudar = async (chave: string, marcada: boolean, m: Mudanca) => {
+    setErro(false);
+    setEsperando((atual) => new Map(atual).set(chave, marcada));
+    try {
+      if (m.tipo === 'marcar') await repos.compras.adicionar(m.ingrediente, m.origem);
+      else await repos.compras.removerOrigem(normalizarNome(m.nome), m.origem, m.unidade);
+    } catch {
+      setErro(true);
+    }
+    await invalidarCompras(consultas);
+    setEsperando((atual) => {
+      const nova = new Map(atual);
+      nova.delete(chave);
+      return nova;
+    });
+  };
   return (
     <>
-      {mudar.isError && <Alerta>Não Foi Possível Salvar.</Alerta>}
+      {erro && <Alerta>Não Foi Possível Salvar.</Alerta>}
       <ul aria-label="Produtos em Produção" className="grid gap-3">
         {itens.map((item) => (
-          <BlocoDoItem key={item.produtoId} item={item} faltas={faltas} compras={compras} ocupado={mudar.isPending} aoMudar={(m) => mudar.mutate([m])} />
+          <BlocoDoItem key={item.produtoId} item={item} faltas={faltas} compras={compras} esperando={esperando} aoMudar={mudar} />
         ))}
       </ul>
     </>
@@ -325,14 +346,15 @@ function BlocoDoItem({
   item,
   faltas,
   compras,
-  ocupado,
+  esperando,
   aoMudar,
 }: {
   item: ItemDaProducao;
   faltas: FaltasDaProducao;
   compras: readonly ItemDaLista[];
-  ocupado: boolean;
-  aoMudar(m: Mudanca): void;
+  /** As caixas que estão gravando (chave → como ficam), mostradas já no estado novo. */
+  esperando: ReadonlyMap<string, boolean>;
+  aoMudar(chave: string, marcada: boolean, m: Mudanca): void;
 }) {
   const origem = origemDoProduto(item.produtoId);
   const linhas = item.ingredientes.linhas;
@@ -365,17 +387,21 @@ function BlocoDoItem({
             {linhas.map((l) => {
               const s = situacaoPorItem(chaveDoIngrediente(l.nome, l.unidade), item.produtoId, item.pedidos, l.quantidade, faltas, compras);
               const travada = s.estado === 'Comprado' || s.origem === 'pedidos' || (s.origem === null && !(s.aEnviar > 0));
+              const chave = `${item.produtoId}|${chaveDoIngrediente(l.nome, l.unidade)}`;
+              const gravando = esperando.get(chave);
               const alternar = () => {
-                if (s.origem === 'produto') aoMudar({ tipo: 'desmarcar', nome: l.nome, unidade: l.unidade, origem });
-                else if (s.origem === null && s.aEnviar > 0) aoMudar({ tipo: 'marcar', ingrediente: { nome: l.nome, unidade: l.unidade, quantidade: s.aEnviar }, origem });
+                if (gravando !== undefined) return;
+                if (s.origem === 'produto') aoMudar(chave, false, { tipo: 'desmarcar', nome: l.nome, unidade: l.unidade, origem });
+                else if (s.origem === null && s.aEnviar > 0) aoMudar(chave, true, { tipo: 'marcar', ingrediente: { nome: l.nome, unidade: l.unidade, quantidade: s.aEnviar }, origem });
               };
               return (
                 <tr key={`${l.nome}|${l.unidade}`}>
                   <td className={`${TABELA.celula} w-9 align-middle`}>
                     <CaixaDeSelecao
                       aria-label={`Falta: ${l.nome}`}
-                      checked={s.estado !== 'Disponível'}
-                      disabled={ocupado || travada}
+                      checked={gravando ?? s.estado !== 'Disponível'}
+                      aria-busy={gravando !== undefined || undefined}
+                      disabled={travada && gravando === undefined}
                       title={s.estado === 'Comprado' ? 'Comprado: Desfaça na Lista de Compras' : s.origem === 'pedidos' ? 'Já Está na Lista pelos Pedidos: Desfaça na Visão por Pedido' : undefined}
                       onChange={alternar}
                     />

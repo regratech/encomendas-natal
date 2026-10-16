@@ -1,11 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Clock } from 'lucide-react';
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Alerta } from '@/componentes/pagina';
 import { CaixaDeSelecao } from '@/componentes/ui/caixa-de-selecao';
 import { Input } from '@/componentes/ui/input';
-import { Label } from '@/componentes/ui/label';
-import { Seletor } from '@/componentes/ui/seletor';
 import { useConfiguracao } from '@/dados/consultas';
 import { useRepositorios } from '@/dados/contexto';
 import { mascararHora } from '@/dominio/recebimento';
@@ -13,7 +11,6 @@ import {
   errosDoHorarioDeFuncionamento,
   HORARIO_VAZIO,
   horarioConfigurado,
-  INTERVALOS_DA_RETIRADA,
   NOMES_DOS_DIAS,
   TEXTO_COMBINAR_O_HORARIO,
   type HorarioDeFuncionamento,
@@ -25,14 +22,14 @@ export const TITULO_DO_HORARIO_DE_RETIRADA = 'Horário de Funcionamento para Ret
 
 /**
  * Configurações › Horário de Funcionamento para Retirada (16/10/2026): por dia da semana, aberto ou fechado e das tantas
- * às tantas, e o intervalo entre os horários que o cliente pode escolher. Nada vem preenchido de fábrica: enquanto
- * nenhum dia estiver aberto, a retirada fica "Combinar o Horário com o Buffet".
+ * às tantas. Nada vem preenchido de fábrica: enquanto nenhum dia estiver aberto, a retirada fica "Combinar o Horário
+ * com o Buffet". O bloco do intervalo entre os horários saiu a pedido da dona (16/10/2026): vale o intervalo já
+ * guardado (de fábrica, 30 minutos).
  */
 export function SecaoHorarioDeRetirada() {
   const atual = useConfiguracao();
   const { configuracao } = useRepositorios();
   const consultas = useQueryClient();
-  const id = useId();
   const [horario, setHorario] = useState<HorarioDeFuncionamento>(HORARIO_VAZIO);
   const [erros, setErros] = useState<string[]>([]);
   const [salvo, setSalvo] = useState(false);
@@ -69,7 +66,7 @@ export function SecaoHorarioDeRetirada() {
   }
 
   return (
-    <SecaoDeConfiguracao titulo={TITULO_DO_HORARIO_DE_RETIRADA} icone={Clock} descricao="Os Dias e os Horários em que o Cliente Pode Retirar o Pedido no Local.">
+    <SecaoDeConfiguracao titulo={TITULO_DO_HORARIO_DE_RETIRADA} icone={Clock}>
       {(idDoTitulo) => (
         <form onSubmit={enviar} noValidate aria-labelledby={idDoTitulo}>
           <CorpoDaSecao>
@@ -112,23 +109,6 @@ export function SecaoHorarioDeRetirada() {
                 );
               })}
             </ul>
-            <div className="space-y-1.5 sm:max-w-xs">
-              <Label htmlFor={`${id}-intervalo`}>Intervalo entre os Horários</Label>
-              <Seletor
-                id={`${id}-intervalo`}
-                value={String(horario.intervaloMinutos)}
-                onChange={(e) => {
-                  setHorario((h) => ({ ...h, intervaloMinutos: Number(e.target.value) }));
-                  setSalvo(false);
-                }}
-              >
-                {INTERVALOS_DA_RETIRADA.map((n) => (
-                  <option key={n} value={n}>
-                    {n === 60 ? 'A Cada 1 Hora' : `A Cada ${n} Minutos`}
-                  </option>
-                ))}
-              </Seletor>
-            </div>
             {erros.length > 0 && (
               <Alerta className="mb-0">
                 {erros.map((e) => (
