@@ -1,3 +1,4 @@
+import { UtensilsCrossed } from 'lucide-react';
 import { Button } from '@/componentes/ui/button';
 import { CampoQuantidade } from '@/componentes/ui/campo-quantidade';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/componentes/ui/dialog';
@@ -7,6 +8,20 @@ import { estaAVenda, videosDoProduto, type Embalagem, type Produto } from '@/dom
 import { cn } from '@/lib/utils';
 import { CarrosselDoProduto } from './carrossel-do-produto';
 import { useSacola } from './sacola';
+
+/** O espaço neutro do produto sem foto: o mesmo desenho da lista da loja, no tamanho da área do carrossel. */
+function EspacoSemFoto({ nome }: { nome: string }) {
+  return (
+    <div
+      role="img"
+      aria-label={`Sem Foto de ${nome}`}
+      data-foto-do-produto="sem-foto"
+      className="grid aspect-[4/3] w-full place-items-center rounded-t-xl bg-gradient-to-br from-muted to-accent/40 text-fraca/60"
+    >
+      <UtensilsCrossed className="h-10 w-10" strokeWidth={1.5} aria-hidden />
+    </div>
+  );
+}
 
 /** "Serve 1 Pessoa" / "Serve 8 Pessoas". */
 export const textoDeServe = (pessoas: number) => `Serve ${pessoas} ${pessoas === 1 ? 'Pessoa' : 'Pessoas'}`;
@@ -33,8 +48,9 @@ export function ControleDaSacola({ produto, className }: { produto: Produto; cla
 
 /**
  * Os detalhes de um produto na loja: o carrossel das fotos e dos vídeos (a foto de capa primeiro), o nome, o preço, o
- * peso ou a quantidade, "Serve X Pessoas" e a descrição inteira. Tudo é opcional: sem foto, vídeo ou descrição, a
- * janela mostra só o que existe. Um vídeo só carrega quando a parte dele aparece no carrossel e nunca toca sozinho.
+ * peso ou a quantidade, "Serve X Pessoas" e a descrição inteira. A área da imagem fica sempre no alto: sem foto nem
+ * vídeo, o mesmo espaço neutro da lista (16/10/2026). Sem descrição, a janela mostra só o que existe. Um vídeo só
+ * carrega quando a parte dele aparece no carrossel e nunca toca sozinho.
  */
 export function DetalheDoProduto({ produto, embalagem, aoFechar }: { produto: Produto; embalagem?: Embalagem; aoFechar(): void }) {
   const fotos = produto.fotos ?? [];
@@ -51,7 +67,11 @@ export function DetalheDoProduto({ produto, embalagem, aoFechar }: { produto: Pr
           '[&>button:last-child]:right-3 [&>button:last-child]:top-3 [&>button:last-child]:z-10 [&>button:last-child]:rounded-full [&>button:last-child]:border [&>button:last-child]:border-border [&>button:last-child]:bg-card [&>button:last-child]:p-1.5 [&>button:last-child]:text-foreground [&>button:last-child]:shadow-sm',
         )}
       >
-        {fotos.length + videos.length > 0 && <CarrosselDoProduto fotos={fotos} videos={videos} nome={produto.nome} />}
+        {fotos.length + videos.length > 0 ? (
+          <CarrosselDoProduto fotos={fotos} videos={videos} nome={produto.nome} />
+        ) : (
+          <EspacoSemFoto nome={produto.nome} />
+        )}
         <div className="grid gap-4 p-5 sm:p-6">
           <DialogHeader className="gap-1 pr-8 text-left">
             <p className="sobretitulo">{produto.categoria}</p>
