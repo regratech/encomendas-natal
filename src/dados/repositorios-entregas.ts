@@ -48,8 +48,10 @@ import {
   type ContaGuardada,
 } from '@/dominio/usuarios';
 import {
+  ehRetirada,
   MENSAGEM_JA_NESSA_SITUACAO,
   MENSAGEM_PEDIDO_CANCELADO,
+  MENSAGEM_RETIRADA_SEM_ENTREGADOR,
   MENSAGEM_PEDIDO_NA_LIXEIRA,
   MENSAGEM_PEDIDO_NAO_ENCONTRADO,
   type MudancaEmLote,
@@ -130,9 +132,12 @@ interface Base {
 const texto = (v: unknown) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '');
 const telefoneValido = (v: string) => [10, 11].includes(v.replace(/\D/g, '').length);
 
-/** O pedido está atribuído a este entregador? `ids`: o id da conta e os dos cadastros ligados a ela. */
+/**
+ * O pedido está atribuído a este entregador? `ids`: o id da conta e os dos cadastros ligados a ela. A retirada (o cliente
+ * busca no buffet) nunca é de entregador nenhum, nem com uma atribuição antiga guardada.
+ */
 const ehDoEntregador = (p: Pedido, ids: ReadonlySet<string>) =>
-  !p.excluidoEm && !p.cancelamento && p.atribuicao?.modalidade === 'entregador' && !!p.atribuicao.entregadorId && ids.has(p.atribuicao.entregadorId);
+  !p.excluidoEm && !p.cancelamento && !ehRetirada(p) && p.atribuicao?.modalidade === 'entregador' && !!p.atribuicao.entregadorId && ids.has(p.atribuicao.entregadorId);
 
 /** O pedido como o entregador recebe: nada de valores, pagamento, comprovante ou e-mail do cliente. */
 function paraOEntregador(p: Pedido): EntregaDoEntregador {
@@ -317,6 +322,8 @@ export function criarRepositoriosDeEntregas(base: Base): RepositoriosDeEntregas 
       if (!atual) throw new ErroDeAcesso(MENSAGEM_PEDIDO_NAO_ENCONTRADO);
       if (atual.excluidoEm) throw new ErroDeAcesso(MENSAGEM_PEDIDO_NA_LIXEIRA);
       if (atual.cancelamento) throw new ErroDeAcesso(MENSAGEM_PEDIDO_CANCELADO);
+      // a retirada não tem entregador nem veículo (tirar o que estiver guardado continua valendo)
+      if (nova && ehRetirada(atual)) throw new ErroDeAcesso(MENSAGEM_RETIRADA_SEM_ENTREGADOR);
       const { atribuicao: _antiga, veiculoId: veiculoAtual, ...sem } = atual;
       let novo: Pedido = sem;
       if (nova) {

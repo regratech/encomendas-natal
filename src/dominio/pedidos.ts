@@ -14,6 +14,23 @@ export type ModoDeQuantidade = 'unidades' | 'pessoas';
 export const SITUACOES_DA_ENTREGA = ['A preparar', 'Em preparação', 'Pronto', 'Em transporte', 'Entregue'] as const;
 export type SituacaoDaEntrega = (typeof SITUACOES_DA_ENTREGA)[number];
 
+/** O cliente retira o pedido no buffet: sem entregador, sem veículo e fora da tela do entregador. */
+export const ehRetirada = (p: { entrega?: { tipo?: string } }): boolean => p.entrega?.tipo === 'retirada';
+
+/**
+ * Na retirada (correção da dona de 16/10/2026), a etapa guardada como "Em transporte" aparece como "Pronto para
+ * retirada", para o cliente e para o administrador; o valor guardado não muda (nada de migração). As outras etapas,
+ * "Entregue" inclusive, são as mesmas da entrega.
+ */
+export const ETAPA_PRONTO_PARA_RETIRADA = 'Pronto para retirada';
+export const nomeDaEtapaNaRetirada = (situacao: SituacaoDaEntrega, retirada: boolean): string | undefined =>
+  retirada && situacao === 'Em transporte' ? ETAPA_PRONTO_PARA_RETIRADA : undefined;
+/** Nas listas que juntam entregas e retiradas (filtros, mudança em lote): a etapa com os dois nomes. */
+export const ETAPA_EM_TRANSPORTE_OU_RETIRADA = 'Em transporte ou pronto para retirada';
+
+/** A recusa de quem tenta pôr entregador ou veículo num pedido de retirada (por qualquer caminho). */
+export const MENSAGEM_RETIRADA_SEM_ENTREGADOR = 'Pedido para retirada não tem entregador nem veículo.';
+
 export const SITUACOES_DO_PAGAMENTO = ['Aguardando pagamento', 'Comprovante enviado', 'Em análise', 'Confirmado'] as const;
 export type SituacaoDoPagamento = (typeof SITUACOES_DO_PAGAMENTO)[number];
 

@@ -63,7 +63,7 @@ export function Confirmacao() {
         </div>
         <div className="col-span-2 flex flex-wrap gap-2 border-t border-border pt-4 sm:col-span-3">
           <SeloDeSituacao situacao={p.situacaoDoPagamento} tipo="pagamento" rotulo={rotuloDoPagamentoAoCliente(p.situacaoDoPagamento)} />
-          <SeloDeSituacao situacao={p.situacaoDaEntrega} tipo="entrega" />
+          <SeloDeSituacao situacao={p.situacaoDaEntrega} tipo="entrega" retirada={p.entrega?.tipo === 'retirada'} />
         </div>
       </dl>
 

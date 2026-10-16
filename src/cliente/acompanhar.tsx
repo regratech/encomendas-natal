@@ -2,11 +2,11 @@ import { useQuery } from '@tanstack/react-query';
 import { Check } from 'lucide-react';
 import { useParams } from 'react-router-dom';
 import { Alerta, Carregando } from '@/componentes/pagina';
-import { SeloDeSituacao } from '@/componentes/selo-de-situacao';
+import { SeloDeSituacao, textoDaSituacaoDaEntrega } from '@/componentes/selo-de-situacao';
 import { Voltar } from '@/componentes/voltar';
 import { useRepositorios } from '@/dados/contexto';
 import { rotuloDaEntrega } from '@/dominio/agenda';
-import { SITUACOES_DA_ENTREGA, numeroDoPedido, rotuloDoPagamentoAoCliente, type SituacaoDaEntrega } from '@/dominio/pedidos';
+import { SITUACOES_DA_ENTREGA, ehRetirada, numeroDoPedido, rotuloDoPagamentoAoCliente, type SituacaoDaEntrega } from '@/dominio/pedidos';
 import { emTitulo } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
 import { StatusDoPedido } from './status-do-pedido';
@@ -14,7 +14,8 @@ import { StatusDoPedido } from './status-do-pedido';
 type Estado = 'feito' | 'etapa atual' | 'a seguir';
 const NOME_DO_ESTADO: Record<Estado, string> = { feito: 'Feito', 'etapa atual': 'Etapa Atual', 'a seguir': 'A Seguir' };
 
-function LinhaDoTempo({ atual }: { atual: SituacaoDaEntrega }) {
+/** As etapas da entrega; na retirada (`retirada`), "Em transporte" aparece como "Pronto para retirada". */
+function LinhaDoTempo({ atual, retirada }: { atual: SituacaoDaEntrega; retirada: boolean }) {
   const indice = SITUACOES_DA_ENTREGA.indexOf(atual);
   return (
     <ol aria-label="Andamento da Entrega" className="grid gap-0">
@@ -22,7 +23,7 @@ function LinhaDoTempo({ atual }: { atual: SituacaoDaEntrega }) {
         const estado: Estado = i < indice ? 'feito' : i === indice ? 'etapa atual' : 'a seguir';
         const ultima = i === SITUACOES_DA_ENTREGA.length - 1;
         return (
-          <li key={s} aria-label={`${emTitulo(s)}: ${NOME_DO_ESTADO[estado]}`} aria-current={estado === 'etapa atual' ? 'step' : undefined} className="relative flex gap-3 pb-5 last:pb-0">
+          <li key={s} aria-label={`${textoDaSituacaoDaEntrega(s, retirada)}: ${NOME_DO_ESTADO[estado]}`} aria-current={estado === 'etapa atual' ? 'step' : undefined} className="relative flex gap-3 pb-5 last:pb-0">
             {!ultima && (
               <span aria-hidden className={cn('absolute left-[11px] top-6 h-[calc(100%-1.5rem)] w-0.5', i < indice ? 'bg-primary' : 'bg-border')} />
             )}
@@ -46,7 +47,7 @@ function LinhaDoTempo({ atual }: { atual: SituacaoDaEntrega }) {
                 estado === 'a seguir' && 'text-muted-foreground',
               )}
             >
-              {emTitulo(s)}
+              {textoDaSituacaoDaEntrega(s, retirada)}
             </span>
           </li>
         );
@@ -89,7 +90,7 @@ export function Acompanhar() {
           </h2>
           {p.entrega && <p className="numeros text-sm text-muted-foreground">{emTitulo(rotuloDaEntrega(p.entrega))}</p>}
         </div>
-        <LinhaDoTempo atual={p.situacaoDaEntrega} />
+        <LinhaDoTempo atual={p.situacaoDaEntrega} retirada={ehRetirada(p)} />
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
           <h2 className="text-sm font-semibold">Pagamento</h2>
           <SeloDeSituacao situacao={p.situacaoDoPagamento} tipo="pagamento" rotulo={rotuloDoPagamentoAoCliente(p.situacaoDoPagamento)} />

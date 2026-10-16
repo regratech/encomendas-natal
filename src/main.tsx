@@ -13,8 +13,8 @@ const clienteDeConsultas = new QueryClient();
 
 // As cores escolhidas pelo buffet entram antes da primeira tela (sem piscar com as do padrão).
 aplicarIdentidadeGuardada();
-// O Modo Claro ou Escuro escolhido neste aparelho (o index.html já pôs antes de pintar; aqui só confirma). Padrão: claro.
-aplicarTemaGuardado();
+// O Modo Claro ou Escuro escolhido neste aparelho para a interface do endereço (o index.html já pôs antes de pintar; aqui só confirma). Padrão: claro.
+aplicarTemaGuardado(window.location.pathname);
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

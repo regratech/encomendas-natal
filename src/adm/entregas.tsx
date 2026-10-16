@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Car, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Car, ChevronLeft, ChevronRight, Store, Truck } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { AtribuirEntrega, BotaoDaAtribuicao } from '@/adm/atribuir-entrega';
@@ -9,7 +9,7 @@ import { CAMINHO_DOS_ENTREGADORES } from '@/adm/usuarios';
 import { JanelaDeVeiculos } from '@/adm/veiculos';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { RecebimentoDoPedido } from '@/componentes/recebimento-do-pedido';
-import { SeloDeSituacao } from '@/componentes/selo-de-situacao';
+import { SeloDeSituacao, textoDaSituacaoDaEntrega } from '@/componentes/selo-de-situacao';
 import { Button } from '@/componentes/ui/button';
 import { Seletor } from '@/componentes/ui/seletor';
 import { useVeiculos } from '@/dados/consultas';
@@ -19,7 +19,7 @@ import { rotuloDaEntrega } from '@/dominio/agenda';
 import { atribuicaoLida, perguntaVeiculo, usaVeiculo } from '@/dominio/atribuicao';
 import type { EntregadorNaTela } from '@/dominio/entregadores';
 import { formatarReais } from '@/dominio/dinheiro';
-import { MENSAGEM_AGUARDANDO_CONFIRMACAO, SITUACOES_DA_ENTREGA, numeroDoPedido, podeMudarEntrega, type Pedido, type SituacaoDaEntrega } from '@/dominio/pedidos';
+import { ehRetirada, ETAPA_PRONTO_PARA_RETIRADA, MENSAGEM_AGUARDANDO_CONFIRMACAO, SITUACOES_DA_ENTREGA, numeroDoPedido, podeMudarEntrega, type Pedido, type SituacaoDaEntrega } from '@/dominio/pedidos';
 import { rotuloDoVeiculo, veiculosDoTipo, type Veiculo } from '@/dominio/veiculos';
 import { emTitulo } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
@@ -69,6 +69,31 @@ function SeletorDoVeiculo(props: { pedido: Pedido; veiculos: Veiculo[] | undefin
   );
 }
 
+/**
+ * A etiqueta da modalidade no cartão (16/10/2026): "Retirada" (o cliente busca no buffet) ou "Entrega" (vai até o
+ * cliente). Cores fixas do tema, que não dependem do conjunto de cores e funcionam no claro e no escuro: a entrega na
+ * tinta da tela e a retirada no âmbar de atenção, cada uma com o próprio ícone e o nome escrito (nunca só a cor).
+ */
+function EtiquetaDaModalidade({ retirada }: { retirada: boolean }) {
+  const Icone = retirada ? Store : Truck;
+  return (
+    <span
+      data-modalidade={retirada ? 'retirada' : 'entrega'}
+      className={cn(
+        'inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold leading-4',
+        retirada ? 'bg-warning text-background' : 'bg-foreground text-background',
+      )}
+    >
+      <Icone className="h-3 w-3" aria-hidden />
+      {retirada ? 'Retirada' : 'Entrega'}
+    </span>
+  );
+}
+
+/** O nome da etapa para as setas do cartão: na retirada, "Em transporte" é "Pronto para retirada". */
+const rotuloDaSeta = (acao: 'Voltar' | 'Avançar', situacao: SituacaoDaEntrega, retirada: boolean) =>
+  emTitulo(`${acao} para ${textoDaSituacaoDaEntrega(situacao, retirada)}`, [ETAPA_PRONTO_PARA_RETIRADA]);
+
 const BOTAO_SETA =
   'grid h-7 w-7 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-primary-forte focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40';
 
@@ -86,6 +111,8 @@ function CartaoDaEntrega(props: {
   const { pedido: p, indice, ocupado, veiculos, entregadores, aoMover, aoTrocarVeiculo, aoAtribuir, aoArrastar } = props;
   const anterior = SITUACOES_DA_ENTREGA[indice - 1];
   const proxima = SITUACOES_DA_ENTREGA[indice + 1];
+  // a retirada (o cliente busca no buffet) não tem entregador nem veículo
+  const retirada = ehRetirada(p);
   return (
     <li
       draggable
@@ -99,31 +126,34 @@ function CartaoDaEntrega(props: {
       // nunca mais largo que a coluna: a largura é a da coluna e o conteúdo encolhe por dentro
       className="cartao grid w-full min-w-0 cursor-grab grid-cols-[minmax(0,1fr)] gap-2 p-3 text-sm active:cursor-grabbing"
     >
-      <div className="flex items-baseline justify-between gap-2">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <Link to={`/adm/pedidos/${p.id}`} className="numeros shrink-0 font-semibold text-primary-forte underline-offset-4 hover:underline">
           {numeroDoPedido(p.numero)}
         </Link>
-        <span className="numeros whitespace-nowrap text-[13px] font-semibold">{formatarReais(p.total)}</span>
+        <EtiquetaDaModalidade retirada={retirada} />
+        <span className="numeros ml-auto whitespace-nowrap text-[13px] font-semibold">{formatarReais(p.total)}</span>
       </div>
       <p className="truncate">{p.dados.nomeCompleto}</p>
       {p.entrega && <p className="numeros -mt-1 truncate text-[12px] text-muted-foreground">{emTitulo(rotuloDaEntrega(p.entrega))}</p>}
       {/* preferência de horário (não é horário confirmado) e quem recebe; pedidos antigos não têm */}
       <RecebimentoDoPedido pedido={p} compacto className="-mt-1" />
-      {/* quem leva: entregador particular ou serviço de entrega (um toque abre a janela) */}
-      <BotaoDaAtribuicao pedido={p} veiculos={veiculos} entregadores={entregadores} desativado={ocupado} aoAbrir={aoAtribuir} />
-      {/* o veículo só vale sem atribuição (pedidos de antes) ou com o Entregador Particular */}
-      {usaVeiculo(p.atribuicao) && <SeletorDoVeiculo pedido={p} veiculos={veiculos} desativado={ocupado} aoTrocar={aoTrocarVeiculo} />}
+      {/* quem leva: entregador particular ou serviço de entrega (um toque abre a janela); na retirada, ninguém leva */}
+      {!retirada && <BotaoDaAtribuicao pedido={p} veiculos={veiculos} entregadores={entregadores} desativado={ocupado} aoAbrir={aoAtribuir} />}
+      {/* o veículo só vale sem atribuição (pedidos de antes) ou com o Entregador Particular; nunca na retirada */}
+      {!retirada && usaVeiculo(p.atribuicao) && <SeletorDoVeiculo pedido={p} veiculos={veiculos} desativado={ocupado} aoTrocar={aoTrocarVeiculo} />}
       {/* se o selo e as setas não couberem lado a lado, as setas descem e ficam à direita */}
       <div className="flex flex-wrap items-center gap-1">
         <SeloDeSituacao situacao={p.situacaoDoPagamento} tipo="pagamento" compacto />
+        {/* na coluna Em transporte, a retirada diz a etapa dela: Pronto para retirada */}
+        {retirada && p.situacaoDaEntrega === 'Em transporte' && <SeloDeSituacao situacao={p.situacaoDaEntrega} tipo="entrega" retirada compacto />}
         <span className="ml-auto flex shrink-0">
           {anterior && (
-            <button type="button" className={BOTAO_SETA} disabled={ocupado} aria-label={emTitulo(`Voltar para ${anterior}`)} onClick={() => aoMover(anterior)}>
+            <button type="button" className={BOTAO_SETA} disabled={ocupado} aria-label={rotuloDaSeta('Voltar', anterior, retirada)} onClick={() => aoMover(anterior)}>
               <ChevronLeft className="h-4 w-4" aria-hidden />
             </button>
           )}
           {proxima && (
-            <button type="button" className={BOTAO_SETA} disabled={ocupado} aria-label={emTitulo(`Avançar para ${proxima}`)} onClick={() => aoMover(proxima)}>
+            <button type="button" className={BOTAO_SETA} disabled={ocupado} aria-label={rotuloDaSeta('Avançar', proxima, retirada)} onClick={() => aoMover(proxima)}>
               <ChevronRight className="h-4 w-4" aria-hidden />
             </button>
           )}
@@ -213,8 +243,9 @@ export function Entregas() {
     setAviso('');
     // Para "Em transporte" pergunta o veículo, a não ser que o pedido já tenha um que existe no cadastro.
     // Com a atribuição de hoje (entregador particular ou serviço de entrega) o veículo já vem dela: não pergunta.
+    // Na retirada (Pronto para retirada) não há veículo: não pergunta.
     const temVeiculo = !!p.veiculoId && !!veiculos.data?.some((v) => v.id === p.veiculoId);
-    if (situacao === 'Em transporte' && !temVeiculo && perguntaVeiculo(p.atribuicao)) return setIndoParaTransporte(p);
+    if (situacao === 'Em transporte' && !ehRetirada(p) && !temVeiculo && perguntaVeiculo(p.atribuicao)) return setIndoParaTransporte(p);
     mover.mutate({ id, situacao });
   }
 

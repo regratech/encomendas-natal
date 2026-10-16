@@ -1,6 +1,6 @@
 /**
  * Para onde cada pessoa vai (rodada 5, 15/10/2026): a página única de entrar leva cada papel ao início da própria tela,
- * e o logo de todas as telas leva ao início da tela de quem está usando. O mesmo arquivo vale para o servidor (que
+ * e o logo de cada tela leva ao início da interface aberta (`inicioDaTela`, pelo caminho; correção de 16/10/2026). O mesmo arquivo vale para o servidor (que
  * decide o destino depois de entrar) e para as telas.
  *
  *   cliente (ou quem não entrou)  a loja, `/`
@@ -72,6 +72,12 @@ export function areaDoCaminho(caminho: string): AreaDaTela {
   if (dentroDe(limpo, '/entregador')) return 'entregador';
   return 'cliente';
 }
+
+/**
+ * O início da interface aberta, pelo caminho da tela (o logo de cada tela leva para lá): a loja na área do cliente, o
+ * painel no ADM, `/cozinha` na cozinha e `/entregador` no entregador, seja qual for a sessão aberta no navegador.
+ */
+export const inicioDaTela = (caminho: string): string => INICIO_DO_PAPEL[areaDoCaminho(caminho)];
 
 /** O endereço da página de entrar levando o destino ("/entrar?voltar=%2Fadm%2Fpedidos"). */
 export function paginaDeEntrar(voltar?: string): string {
