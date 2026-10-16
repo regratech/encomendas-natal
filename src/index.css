@@ -15,7 +15,7 @@
     --suave: 40 30% 94%;
     --tinta: 222 28% 14%;
     --tinta-2: 220 12% 38%;
-    --tinta-3: 220 9% 45%;
+    --tinta-3: 220 9% 44%; /* 44% (era 45%): 4,5:1 também sobre o fundo suave */
     --borda: 38 24% 90%;
     --borda-forte: 38 17% 81%;
     --destaque: 36 76% 35%;
@@ -30,14 +30,16 @@
     color-scheme: light;
   }
 
-  @media (prefers-color-scheme: dark) {
-    :root {
+  /* Na impressão (comandas, relatórios) vale sempre o claro: papel branco, tinta escura. */
+  @media screen {
+    /* Modo Escuro: só com a classe `dark` no <html> (o botão do sol/lua; o padrão é o claro, mesmo com o aparelho no escuro). */
+    :root.dark {
       --fundo: 228 8% 8%;
       --folha: 220 10% 12%;
       --suave: 223 9% 16%;
       --tinta: 45 12% 91%;
       --tinta-2: 45 4% 68%;
-      --tinta-3: 45 2% 51%;
+      --tinta-3: 45 2% 56%; /* 56% (era 51%): 4,5:1 também sobre as folhas e o fundo suave */
       --borda: 220 9% 20%;
       --borda-forte: 223 7% 30%;
       --destaque: 37 74% 57%;

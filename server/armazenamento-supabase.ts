@@ -3,7 +3,7 @@
  * `armazenamento.ts`, com as mesmas chaves e os mesmos valores, mas sem arquivos em `dados/`.
  *
  * - As chaves de dados ficam na tabela `public.documentos` (uma linha por chave, o valor em JSON).
- * - As chaves de arquivo (fotos e vídeos dos produtos, imagens das embalagens, comprovantes e o logo do buffet) ficam no
+ * - As chaves de arquivo (fotos e vídeos dos produtos, imagens das embalagens, comprovantes e os logos do buffet) ficam no
  *   bucket privado `arquivos` do Storage, como arquivo de verdade (os bytes e o tipo), e não como texto.
  *
  * Os repositórios leem e gravam na hora (sem esperar a rede), então tudo é carregado para a memória ao ligar e as leituras
@@ -14,7 +14,7 @@
  * Só o servidor fala com o Supabase, com a chave secreta (nunca vai para o navegador).
  */
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { CHAVE_DO_LOGO_DO_BUFFET } from '@/dados/repositorios';
+import { CHAVE_DO_LOGO_DO_BUFFET, CHAVE_DO_LOGO_ESCURO_DO_BUFFET } from '@/dados/repositorios';
 import { PREFIXO_DAS_MIDIAS } from '@/dominio/produtos';
 import { join } from 'node:path';
 import type { ArmazenamentoDoServidor } from './armazenamento';
@@ -24,7 +24,7 @@ export const BUCKET = 'arquivos';
 
 /** As chaves cujo valor é um arquivo (data URL): vão para o Storage, não para a tabela. */
 export const PREFIXOS_DE_ARQUIVO = [PREFIXO_DAS_MIDIAS, 'encomendas:embalagem-imagem:', 'encomendas:comprovante:', 'encomendas:envio:'] as const;
-export const CHAVES_DE_ARQUIVO = [CHAVE_DO_LOGO_DO_BUFFET] as const;
+export const CHAVES_DE_ARQUIVO = [CHAVE_DO_LOGO_DO_BUFFET, CHAVE_DO_LOGO_ESCURO_DO_BUFFET] as const;
 export const ehChaveDeArquivo = (chave: string) =>
   (CHAVES_DE_ARQUIVO as readonly string[]).includes(chave) || PREFIXOS_DE_ARQUIVO.some((p) => chave.startsWith(p));
 

@@ -389,7 +389,8 @@ export interface Repositorios extends RepositoriosDaCozinha, RepositoriosDeEntre
   };
   /**
    * Identidade visual: o conjunto de cores (só os de `CONJUNTOS_DE_CORES`) e o logo do buffet. `salvar` confere as
-   * regras (`errosDaIdentidade`); o arquivo do logo fica numa chave própria e as telas o leem por `/api/logo-do-buffet`.
+   * regras (`errosDaIdentidade`); o arquivo do logo fica numa chave própria e as telas o leem por `/api/logo-do-buffet`
+   * (o logo para fundo escuro, igual, por `/api/logo-escuro-do-buffet`).
    */
   /**
    * O conjunto pode ser também um conjunto próprio guardado. salvarConjunto cria (sem id) ou edita um: só o nome e a
@@ -449,8 +450,10 @@ export const CHAVE_DA_IDENTIDADE_VISUAL = 'encomendas:identidade-visual';
 export const CHAVE_DOS_CONJUNTOS_PROPRIOS = 'encomendas:conjuntos-de-cores';
 /** A configuração do frete (Configurações › Frete); sem nada guardado, valem os valores de fábrica. */
 export const CHAVE_DO_FRETE = 'encomendas:frete';
-/** O arquivo do logo do buffet (dataURL), numa chave própria como as outras imagens. */
+/** O arquivo do logo do buffet (dataURL), numa chave própria como as outras imagens. É o logo para fundo claro. */
 export const CHAVE_DO_LOGO_DO_BUFFET = 'encomendas:logo-do-buffet';
+/** O arquivo do logo para fundo escuro (opcional, 16/10/2026), do mesmo jeito. */
+export const CHAVE_DO_LOGO_ESCURO_DO_BUFFET = 'encomendas:logo-escuro-do-buffet';
 
 /** Uma receita nova, ainda sem id (o servidor cria). */
 export type NovaReceita = Pick<Receita, 'titulo' | 'categoria' | 'descricao' | 'rendimento'> & { componentes: NonNullable<Receita['componentes']> };
@@ -735,7 +738,12 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
   const identidade = (): IdentidadeVisual => {
     const guardada = ler<Partial<IdentidadeVisual>>(CHAVE_DA_IDENTIDADE_VISUAL, () => ({}));
     const proprios = conjuntosProprios();
-    return { conjunto: resolverConjunto(guardada.conjunto, proprios).id, ...(proprios.length > 0 && { proprios }), ...(guardada.logo && { logo: guardada.logo }) };
+    return {
+      conjunto: resolverConjunto(guardada.conjunto, proprios).id,
+      ...(proprios.length > 0 && { proprios }),
+      ...(guardada.logo && { logo: guardada.logo }),
+      ...(guardada.logoEscuro && { logoEscuro: guardada.logoEscuro }),
+    };
   };
 
   // usuários (contas de acesso), atribuição das entregas e acesso do entregador (a troca de situação passa pelo `mudarEmLote` de sempre)
@@ -747,9 +755,9 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
     veiculos,
     mudarEmLote: (mudanca) => repositorios.pedidos.mudarEmLote(mudanca),
     buffet: () => {
-      const logo = identidade().logo;
+      const { logo, logoEscuro } = identidade();
       const nome = ler<Partial<Configuracao>>(CHAVES.configuracao, () => ({})).nomeDoBuffet?.trim() ?? '';
-      return { nome, ...(logo && { logo }) };
+      return { nome, ...(logo && { logo }), ...(logoEscuro && { logoEscuro }) };
     },
   });
   const { atribuirEntrega, ...gruposDeEntregas } = entregas;
@@ -1336,16 +1344,21 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
       obter: async () => identidade(),
       salvar: async (nova) => {
         exigir(errosDaIdentidade(nova ?? {}, conjuntosProprios()));
-        let logo = identidade().logo;
-        if (nova.logo === null) {
-          armazenamento.removeItem(CHAVE_DO_LOGO_DO_BUFFET);
-          logo = undefined;
-        } else if (typeof nova.logo === 'string') {
-          gravar(CHAVE_DO_LOGO_DO_BUFFET, nova.logo);
-          logo = { tipo: lerDataUrl(nova.logo)!.tipo, versao: globalThis.crypto.randomUUID() };
-        }
-        // os conjuntos próprios ficam na chave deles: aqui só o escolhido e os dados do logo
-        gravar(CHAVE_DA_IDENTIDADE_VISUAL, { conjunto: nova.conjunto, ...(logo && { logo }) });
+        // os dois logos (fundo claro e fundo escuro) do mesmo jeito, cada arquivo na sua chave
+        const atual = identidade();
+        const trocar = (arquivo: string | null | undefined, chave: string, guardado: IdentidadeVisual['logo']): IdentidadeVisual['logo'] => {
+          if (arquivo === null) {
+            armazenamento.removeItem(chave);
+            return undefined;
+          }
+          if (typeof arquivo !== 'string') return guardado;
+          gravar(chave, arquivo);
+          return { tipo: lerDataUrl(arquivo)!.tipo, versao: globalThis.crypto.randomUUID() };
+        };
+        const logo = trocar(nova.logo, CHAVE_DO_LOGO_DO_BUFFET, atual.logo);
+        const logoEscuro = trocar(nova.logoEscuro, CHAVE_DO_LOGO_ESCURO_DO_BUFFET, atual.logoEscuro);
+        // os conjuntos próprios ficam na chave deles: aqui só o escolhido e os dados dos logos
+        gravar(CHAVE_DA_IDENTIDADE_VISUAL, { conjunto: nova.conjunto, ...(logo && { logo }), ...(logoEscuro && { logoEscuro }) });
         return identidade();
       },
       salvarConjunto: async (dados) => {

@@ -10,7 +10,7 @@ import { CaixaDeSelecao } from '@/componentes/ui/caixa-de-selecao';
 import { emailValido } from '@/dominio/contas';
 import { ErroSemConta } from '@/dominio/erros';
 import { emTitulo } from '@/lib/titulo';
-import { BotaoVerSenha, CartaoDeAcesso, comVoltar, LINK_DO_RODAPE, NotaDeSeguranca, semAnterior, Separador, voltarDoEndereco } from './area-de-acesso';
+import { BotaoVerSenha, CartaoDeAcesso, comVoltar, LINK_DO_RODAPE, semAnterior, Separador, voltarDoEndereco } from './area-de-acesso';
 
 /**
  * `/entrar`: a PÁGINA ÚNICA de entrar (rodada 5, 15/10/2026), para todo mundo: cliente, administrador, cozinha e
@@ -114,7 +114,6 @@ export function Entrar() {
       </form>
       <Separador />
       <EntrarComGoogle voltar={voltar} />
-      <NotaDeSeguranca className="mt-8">Sua Conta É Segura e Seus Dados Estão Protegidos.</NotaDeSeguranca>
     </CartaoDeAcesso>
   );
 }

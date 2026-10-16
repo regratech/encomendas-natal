@@ -2,6 +2,7 @@ import { ArrowLeft, Eye, EyeOff, ShieldCheck } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useSessao, useSessaoCliente } from '@/autenticacao/sessao';
+import { BotaoDoTema } from '@/componentes/botao-do-tema';
 import { Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { LogoDoInicio } from '@/componentes/topo';
@@ -51,8 +52,10 @@ export function CartaoDeAcesso(props: {
   return (
     <div
       data-tela-de-acesso
-      className="relative isolate flex min-h-[100dvh] w-full min-w-0 items-start justify-center overflow-hidden bg-background bg-[radial-gradient(ellipse_at_top_left,hsl(var(--destaque-suave))_0%,transparent_60%)] px-4 py-6 sm:items-center sm:py-10 lg:px-8"
+      className="relative isolate flex min-h-[100dvh] w-full min-w-0 items-start justify-center overflow-hidden bg-background bg-[radial-gradient(ellipse_at_top_left,hsl(var(--destaque-suave))_0%,transparent_60%)] px-4 pb-6 pt-16 sm:items-center sm:pb-10 lg:px-8"
     >
+      {/* o sol/lua (Modo Claro e Modo Escuro), no alto da tela, acima do cartão */}
+      <BotaoDoTema className="absolute right-3 top-3 z-10 sm:right-5" />
       <Arco className="-left-20 -top-20 -z-10 hidden h-64 w-64 text-primary/30 sm:block" />
       <Arco className="-bottom-24 -right-16 -z-10 hidden h-72 w-72 rotate-180 text-primary/25 sm:block" />
       <div
@@ -110,7 +113,7 @@ export function CartaoDeAcesso(props: {
   );
 }
 
-/** A linha pequena do escudo ("Sua Conta É Segura…"), no pé do formulário. */
+/** A linha pequena do escudo, no formulário de Criar Conta (em Entrar ela saiu, a pedido da dona em 16/10). */
 export function NotaDeSeguranca({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <p className={cn('flex items-center justify-center gap-2 text-[13px] text-muted-foreground', className)}>

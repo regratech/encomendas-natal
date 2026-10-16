@@ -8,6 +8,7 @@ import { cleanup } from '@testing-library/react';
 import { afterEach, beforeEach, vi } from 'vitest';
 import { registrarAcessoLocal } from '@/autenticacao/acesso';
 import { criarAcessoLocal } from '@/autenticacao/acesso-local';
+import { aplicarTema } from '@/lib/tema';
 
 class ResizeObserverDeTeste {
   observe() {}
@@ -40,6 +41,8 @@ afterEach(() => {
   localStorage.clear();
   sessionStorage.clear();
   vi.unstubAllGlobals();
+  // cada teste começa no Modo Claro, o padrão (como a primeira visita)
+  aplicarTema('claro');
 });
 
 // As telas dos testes usam os repositórios locais: o acesso (quem entrou) fica guardado no navegador do teste.

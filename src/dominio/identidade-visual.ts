@@ -188,11 +188,13 @@ const VARIAVEIS: Record<keyof CoresDeDestaque, string> = {
 const declaracoes = (c: CoresDeDestaque) => (Object.keys(VARIAVEIS) as (keyof CoresDeDestaque)[]).map((k) => `${VARIAVEIS[k]}:${c[k]}`).join(';');
 
 /**
- * O CSS que aplica um conjunto dentro de `seletor`: as variáveis do tema claro e, com o sistema no modo escuro, as do
- * escuro. No app inteiro o seletor é `:root:root` (vence o `:root` de index.css); na prévia, só a caixa da prévia.
+ * O CSS que aplica um conjunto dentro de `seletor`: as variáveis do tema claro e, com o Modo Escuro ligado (a classe
+ * `dark` no `<html>`, que o botão do sol/lua põe), as do escuro. No app inteiro o seletor é `:root:root` (vence o
+ * `:root` e o `:root.dark` de index.css); na prévia, só a caixa da prévia. Na impressão vale sempre o claro (papel).
  */
 export function cssDoConjunto(conjunto: ConjuntoDeCores, seletor = ':root:root'): string {
-  return `${seletor}{${declaracoes(conjunto.claro)}}@media (prefers-color-scheme: dark){${seletor}{${declaracoes(conjunto.escuro)}}}`;
+  const noEscuro = seletor.startsWith(':root') ? `${seletor}.dark` : `.dark ${seletor}`;
+  return `${seletor}{${declaracoes(conjunto.claro)}}@media screen{${noEscuro}{${declaracoes(conjunto.escuro)}}}`;
 }
 
 /** Um conjunto criado pela pessoa: o nome e a cor principal que ela escolheu ("#a87a2a"). As outras cores saem dela. */
@@ -323,23 +325,29 @@ export function conjuntosPropriosValidos(lista: unknown): ConjuntoProprio[] {
     .map((p) => ({ id: p.id, nome: p.nome, cor: p.cor.trim().toLowerCase() }));
 }
 
-/** O que fica guardado: o conjunto escolhido, os conjuntos próprios e, se houver, o logo (o arquivo fica numa chave à parte). */
+/** O que fica guardado: o conjunto escolhido, os conjuntos próprios e, se houver, os logos (os arquivos ficam em chaves à parte). */
 export interface IdentidadeVisual {
   conjunto: string;
   /** Os conjuntos criados pela pessoa (sem nenhum, o campo não vem). */
   proprios?: ConjuntoProprio[];
   /** `versao` muda a cada logo novo: entra no endereço da imagem, para o navegador não mostrar o logo antigo. */
   logo?: { tipo: string; versao: string };
+  /**
+   * O logo para fundo escuro (16/10/2026, opcional), usado no Modo Escuro; o arquivo fica numa chave à parte, como o do
+   * `logo` (que continua sendo o logo para fundo claro, sem mudar nada do que já estava guardado).
+   */
+  logoEscuro?: { tipo: string; versao: string };
 }
 export const IDENTIDADE_PADRAO: IdentidadeVisual = { conjunto: CONJUNTO_PADRAO };
 
 /**
- * O que a tela manda gravar: o conjunto e o logo (`undefined`: fica o que está; `null`: tira o logo e volta o do
- * sistema; texto: o arquivo novo, em dataURL).
+ * O que a tela manda gravar: o conjunto e os logos (`undefined`: fica o que está; `null`: tira o logo; texto: o arquivo
+ * novo, em dataURL). `logo` é o logo para fundo claro; `logoEscuro`, o para fundo escuro.
  */
 export interface NovaIdentidadeVisual {
   conjunto: string;
   logo?: string | null;
+  logoEscuro?: string | null;
 }
 
 /** SVG fica de fora: um SVG pode trazer código dentro, e o arquivo é servido pelo próprio sistema. */
@@ -355,19 +363,37 @@ export function erroDoLogo(tipo: string, tamanho: number): string | undefined {
   if (tamanho > TAMANHO_MAXIMO_DO_LOGO) return MENSAGEM_TAMANHO_DO_LOGO;
 }
 
-/** O que impede gravar esta identidade (vale no navegador e no servidor). */
-export function errosDaIdentidade(nova: { conjunto?: unknown; logo?: unknown }, proprios: readonly ConjuntoProprio[] = []): string[] {
+/** O que está errado no arquivo de um dos logos (`undefined`/`null`: fica ou sai, sem erro). */
+function erroDoArquivoDoLogo(arquivo: unknown): string | undefined {
+  if (arquivo === undefined || arquivo === null) return undefined;
+  if (typeof arquivo !== 'string') return MENSAGEM_TIPO_DO_LOGO;
+  const lido = lerDataUrl(arquivo);
+  return lido ? erroDoLogo(lido.tipo, lido.tamanho) : MENSAGEM_TIPO_DO_LOGO;
+}
+
+/** O que impede gravar esta identidade (vale no navegador e no servidor). Os dois logos seguem as mesmas regras. */
+export function errosDaIdentidade(nova: { conjunto?: unknown; logo?: unknown; logoEscuro?: unknown }, proprios: readonly ConjuntoProprio[] = []): string[] {
   const erros: string[] = [];
   if (!conjuntoExiste(nova?.conjunto) && !proprios.some((p) => p.id === nova?.conjunto)) erros.push(MENSAGEM_CONJUNTO_DESCONHECIDO);
-  if (typeof nova?.logo === 'string') {
-    const lido = lerDataUrl(nova.logo);
-    const erro = lido ? erroDoLogo(lido.tipo, lido.tamanho) : MENSAGEM_TIPO_DO_LOGO;
-    if (erro) erros.push(erro);
-  } else if (nova?.logo !== undefined && nova?.logo !== null) erros.push(MENSAGEM_TIPO_DO_LOGO);
+  for (const erro of [erroDoArquivoDoLogo(nova?.logo), erroDoArquivoDoLogo(nova?.logoEscuro)]) if (erro && !erros.includes(erro)) erros.push(erro);
   return erros;
 }
 
-/** De onde as telas carregam o logo guardado (o servidor responde com o arquivo; a versão troca quando o logo troca). */
-export function enderecoDoLogo(logo: NonNullable<IdentidadeVisual['logo']>): string {
-  return `/api/logo-do-buffet?v=${encodeURIComponent(logo.versao)}`;
+/**
+ * De onde as telas carregam um logo guardado (o servidor responde com o arquivo; a versão troca quando o logo troca):
+ * o logo para fundo claro (o de sempre) ou o logo para fundo escuro.
+ */
+export function enderecoDoLogo(logo: NonNullable<IdentidadeVisual['logo']>, fundo: 'claro' | 'escuro' = 'claro'): string {
+  return `/api/${fundo === 'escuro' ? 'logo-escuro-do-buffet' : 'logo-do-buffet'}?v=${encodeURIComponent(logo.versao)}`;
+}
+
+/**
+ * Qual logo do buffet aparece num fundo: no claro, o logo para fundo claro; no escuro, o logo para fundo escuro e, sem
+ * ele, o de fundo claro sobre uma etiqueta clara (para um logo de letras escuras continuar legível). Sem nenhum que
+ * sirva, `undefined` (vale o logo do sistema).
+ */
+export function logoParaOFundo(fundo: 'claro' | 'escuro', claro?: string, escuro?: string): { src: string; etiqueta: boolean } | undefined {
+  if (fundo === 'escuro' && escuro) return { src: escuro, etiqueta: false };
+  if (claro) return { src: claro, etiqueta: fundo === 'escuro' };
+  return undefined;
 }
