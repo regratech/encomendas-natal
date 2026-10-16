@@ -123,7 +123,6 @@ export function ListaDeCompras() {
   const planos = useQuery({ queryKey: ['planos-de-evento'], queryFn: () => repos.planosDeEvento.listar() });
   const [verComprados, setVerComprados] = useState(false);
   const [situacao, setSituacao] = useState<Situacao>('todos');
-  const [origem, setOrigem] = useState<Grupo | ''>('');
   const [janela, setJanela] = useState<{ qual: 'manual' } | { qual: 'entrada'; chave: string } | null>(null);
   const [erroDaEntrada, setErroDaEntrada] = useState<{ chave: string; mensagem: string } | null>(null);
   const [falhaNaVerificacao, setFalhaNaVerificacao] = useState(false);
@@ -182,11 +181,9 @@ export function ListaDeCompras() {
   };
   const cadastro = insumos.data ?? [];
   const consolidadas = new Map(consolidarCompras(lista.data ?? [], cadastro).map((c) => [c.chave, c]));
-  const daOrigem = (partes: ParteDaCompra[]) => origem === '' || partes.some((p) => grupoDaParte(p) === origem);
   const todos = [...(lista.data ?? [])].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
-  const pendentes = todos.filter(itemPendente);
-  const itens = pendentes.filter((i) => daOrigem(i.partes.filter(partePendente)));
-  const comprados = todos.filter(itemComprado).filter((i) => daOrigem(i.partes.filter(parteComprada)));
+  const itens = todos.filter(itemPendente);
+  const comprados = todos.filter(itemComprado);
   const compradosAbertos = verComprados || situacao === 'comprados';
   const ocupado = mudar.isPending || entradaSemInsumo.isPending;
   const itemDaJanela = janela && janela.qual !== 'manual' ? todos.find((i) => i.chave === janela.chave) : undefined;
@@ -220,19 +217,11 @@ export function ListaDeCompras() {
           </div>
         }
       />
-      <div className="mb-4 grid grid-cols-2 gap-3 sm:max-w-md print:hidden">
+      <div className="mb-4 sm:max-w-[14rem] print:hidden">
         <Seletor aria-label="Situação" value={situacao} onChange={(e) => setSituacao(e.target.value as Situacao)}>
           <option value="todos">Pendentes e Comprados</option>
           <option value="pendentes">Pendentes</option>
           <option value="comprados">Comprados</option>
-        </Seletor>
-        <Seletor aria-label="Origem" value={origem} onChange={(e) => setOrigem(e.target.value as Grupo | '')}>
-          <option value="">Todas as Origens</option>
-          {GRUPOS.map((g) => (
-            <option key={g} value={g}>
-              {ROTULO_DO_GRUPO[g]}
-            </option>
-          ))}
         </Seletor>
       </div>
       {mudar.isError && <Alerta>Não Foi Possível Salvar.</Alerta>}
@@ -241,20 +230,14 @@ export function ListaDeCompras() {
       {situacao !== 'comprados' &&
         (!itens.length ? (
           <div className="cartao p-5 text-muted-foreground">
-            {pendentes.length > 0 ? (
-              <p>Nenhum Item com Esta Origem.</p>
-            ) : (
-              <>
-                <p>Nenhum Ingrediente na Lista.</p>
-                <p className="mt-1 text-sm">
-                  Marque o que Falta em{' '}
-                  <Link to="/adm/producao" className="font-semibold text-primary-forte underline-offset-4 hover:underline">
-                    Produção
-                  </Link>
-                  .
-                </p>
-              </>
-            )}
+            <p>Nenhum Ingrediente na Lista.</p>
+            <p className="mt-1 text-sm">
+              Marque o que Falta em{' '}
+              <Link to="/adm/producao" className="font-semibold text-primary-forte underline-offset-4 hover:underline">
+                Produção
+              </Link>
+              .
+            </p>
           </div>
         ) : (
           <section className="cartao p-5">

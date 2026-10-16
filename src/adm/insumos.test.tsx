@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { criarRepositoriosLocais, type Repositorios } from '@/dados/repositorios';
 import type { ItemDaPlanilha } from '@/dominio/insumos-da-planilha';
 import { abrirNoAdm, criarInsumo, lancar, type Usuario } from '../../testes/estoque';
+import { renderizarApp } from '../../testes/renderizar';
 
 const lista = () => screen.getByRole('list', { name: 'Insumos' });
 const escapar = (texto: string) => texto.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -52,6 +53,7 @@ const comPrecosDeBase = (repos: Repositorios, data = '2026-10-10') =>
 
 afterEach(() => {
   vi.useRealTimers();
+  sessionStorage.clear();
 });
 
 describe('ADM: Insumos (a lista limpa)', () => {
@@ -171,6 +173,21 @@ describe('ADM: Insumos (a lista limpa)', () => {
     expect(antigo).toHaveTextContent('Atualizado em 10/10/2026.');
     expect(antigo).toHaveTextContent('Referência com Mais de 30 Dias. Confira os Valores da Sua Região.');
     expect(antigo).toHaveAttribute('data-antiga', 'true');
+  });
+
+  it('o OK dentro do cartão do aviso dos preços esconde o aviso, e ele não volta ao abrir a tela de novo na mesma sessão', async () => {
+    const repos = criarRepositoriosLocais(localStorage);
+    await comOModelo(repos);
+    await comPrecosDeBase(repos);
+    const { u, unmount } = await abrirNoAdm('/adm/insumos', repos);
+    await screen.findByRole('list', { name: 'Insumos' });
+    const aviso = screen.getByRole('note', { name: 'Aviso dos Preços' });
+    await u.click(within(aviso).getByRole('button', { name: 'OK' }));
+    expect(screen.queryByRole('note', { name: 'Aviso dos Preços' })).toBeNull();
+    unmount();
+    renderizarApp('/adm/insumos', { repositorios: repos });
+    await screen.findByRole('list', { name: 'Insumos' });
+    expect(screen.queryByRole('note', { name: 'Aviso dos Preços' })).toBeNull();
   });
 
   it('digitar o preço na janela e sair do campo grava: diz "Salvo", o preço passa a ser da dona e a linha mostra o preço novo; Enter também grava', async () => {

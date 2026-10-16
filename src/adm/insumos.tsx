@@ -34,6 +34,8 @@ export const ITENS_POR_PAGINA = 50;
 /** O aviso fixo da tela: o sistema só traz uma base de preços. */
 export const AVISO_DOS_PRECOS = 'Os Preços São uma Base. Ajuste o Valor de Cada Insumo Conforme a Sua Região.';
 /** O aviso de quando a referência passou de 30 dias (texto da dona). */
+const CHAVE_DO_AVISO_FECHADO = 'encomendas:aviso-dos-precos-fechado';
+
 export const AVISO_DA_REFERENCIA_ANTIGA = 'Referência com Mais de 30 Dias. Confira os Valores da Sua Região.';
 
 const SITUACOES: readonly SituacaoDoEstoque[] = ['Normal', 'Baixo', 'Zerado'];
@@ -325,6 +327,23 @@ export function Insumos({ hoje = new Date() }: { hoje?: Date } = {}) {
  */
 function AvisoDosPrecos({ referencia, antiga }: { referencia: string | null; antiga: boolean }) {
   const Icone = antiga ? AlertTriangle : Info;
+  // O OK esconde o aviso até fechar a aba do navegador (a dona pediu um OK dentro do cartão).
+  const [fechado, setFechado] = useState(() => {
+    try {
+      return sessionStorage.getItem(CHAVE_DO_AVISO_FECHADO) === '1';
+    } catch {
+      return false;
+    }
+  });
+  if (fechado) return null;
+  const fechar = () => {
+    setFechado(true);
+    try {
+      sessionStorage.setItem(CHAVE_DO_AVISO_FECHADO, '1');
+    } catch {
+      // sem armazenamento: some só nesta tela
+    }
+  };
   return (
     <section
       role="note"
@@ -342,6 +361,9 @@ function AvisoDosPrecos({ referencia, antiga }: { referencia: string | null; ant
           {antiga && <span className="mt-0.5 block font-semibold text-foreground">{AVISO_DA_REFERENCIA_ANTIGA}</span>}
         </p>
       </div>
+      <Button type="button" variant="outline" size="sm" className="shrink-0 self-center" onClick={fechar}>
+        OK
+      </Button>
     </section>
   );
 }

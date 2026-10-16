@@ -261,13 +261,8 @@ describe('ADM: Lista de Compras — itens manuais, quantidade, alertas do estoqu
     expect(within(item).getByText('Produção')).toBeInTheDocument();
     expect(await within(item).findByText(LIMAO.nome)).toBeInTheDocument();
 
-    // por origem
-    await u.selectOptions(screen.getByRole('combobox', { name: 'Origem' }), 'Receita');
-    expect(linha(/Chocolate do teste/)).toBeInTheDocument();
-    expect(screen.queryByRole('row', { name: /Fita de cetim/ })).toBeNull();
-    await u.selectOptions(screen.getByRole('combobox', { name: 'Origem' }), 'Alerta Automático');
-    expect(screen.getByText('Nenhum Item com Esta Origem.')).toBeInTheDocument();
-    await u.selectOptions(screen.getByRole('combobox', { name: 'Origem' }), 'Todas as Origens');
+    // sem o filtro de origem (a dona pediu para tirar)
+    expect(screen.queryByRole('combobox', { name: 'Origem' })).toBeNull();
 
     // por situação
     await u.selectOptions(screen.getByRole('combobox', { name: 'Situação' }), 'Comprados');
