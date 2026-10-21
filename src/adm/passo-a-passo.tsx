@@ -67,17 +67,31 @@ export function PassoAPasso({ receita, indice, editavel }: Props) {
       ) : passos.length === 0 ? (
         <p className="rounded-md border border-dashed border-border px-4 py-3 text-[14px] text-muted-foreground">Passo a passo ainda não cadastrado.</p>
       ) : (
-        <ol aria-label="Passo a passo" className="grid max-w-[70ch] gap-3.5">
-          {passos.map((p, i) => (
-            <li key={i} className="flex gap-3.5 text-[14.5px] leading-relaxed">
-              <span className="numeros mt-px grid h-6 w-6 shrink-0 place-items-center rounded-full bg-accent text-[12px] font-semibold text-accent-foreground ring-1 ring-primary/25">
-                {i + 1}
-              </span>
-              <span className="min-w-0 pt-px">{p}</span>
-            </li>
-          ))}
-        </ol>
+        <ListaDePassos passos={passos} />
       )}
     </div>
+  );
+}
+
+/** O número do passo num círculo: o da posição, nunca o digitado. */
+export function NumeroDoPasso({ numero }: { numero: number }) {
+  return (
+    <span className="numeros mt-px grid h-6 w-6 shrink-0 place-items-center rounded-full bg-accent text-[12px] font-semibold text-accent-foreground ring-1 ring-primary/25">
+      {numero}
+    </span>
+  );
+}
+
+/** Os passos numerados pela posição (o número digitado no começo de um passo sai: `semNumeroInicial`). */
+export function ListaDePassos({ passos }: { passos: readonly string[] }) {
+  return (
+    <ol aria-label="Passo a passo" className="grid max-w-[70ch] gap-3.5">
+      {passos.map(semNumeroInicial).map((p, i) => (
+        <li key={i} className="flex gap-3.5 text-[14.5px] leading-relaxed">
+          <NumeroDoPasso numero={i + 1} />
+          <span className="min-w-0 whitespace-pre-line pt-px">{p}</span>
+        </li>
+      ))}
+    </ol>
   );
 }

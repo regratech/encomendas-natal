@@ -1,6 +1,7 @@
 import { calcularReceita, pesoDoPreparo } from './custos';
 import type { Preparo } from './estoque';
 import { chaveDoInsumo, converter, custoProporcional, ehUnidade, grandezaDe, insumoPeloNome, lerUnidade, mesmaGrandeza, tabelaDePrecosDosInsumos, temFC, type Insumo, type Unidade } from './insumos';
+import { passosLimpos, validarPassos } from './passos';
 import { numeroDoPedido } from './pedidos';
 import type { ComponenteDaReceita, Produto, Receita, Rendimento } from './produtos';
 import type { TarefaDeProducao } from './tarefas';
@@ -149,8 +150,16 @@ export function validarReceita(r: Partial<Receita>, cadastro: Cadastro): string[
     if (!ehUnidade(r.rendimento.unidade)) erros.push('Informe a unidade do rendimento (g, kg, ml, L ou und).');
     if (!(typeof r.rendimento.quantidade === 'number' && Number.isFinite(r.rendimento.quantidade) && r.rendimento.quantidade > 0)) erros.push('O rendimento precisa ser maior que zero.');
   }
+  if (r.passos !== undefined) erros.push(...validarPassos(r.passos));
   if (!erros.length) erros.push(...calcularFicha(r as Receita, cadastro).erros);
   return [...new Set(erros)];
+}
+
+/** A receita com o passo a passo como fica guardado (`passosLimpos`); sem nenhum passo, o campo sai. */
+export function comPassosLimpos<T extends Pick<Receita, 'passos'>>(r: T): T {
+  const { passos, ...resto } = r;
+  const limpos = Array.isArray(passos) ? passosLimpos(passos) : [];
+  return (limpos.length ? { ...resto, passos: limpos } : resto) as T;
 }
 
 /** A receita nova nasce com a categoria (pedido da dona de 21/10/2026); as salvas antes sem ela seguem abrindo e salvando. */

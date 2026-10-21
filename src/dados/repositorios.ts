@@ -49,7 +49,7 @@ import {
   type Preparo,
   type PreparoComCusto,
 } from '@/dominio/estoque';
-import { custoDoPreparo, ehReceitaNova, faltasDaReceita, mensagemDaReceitaEmUso, usosDaReceita, validarCategoriaDaReceita, validarReceita, type Cadastro, type FaltaDaReceita } from '@/dominio/fichas';
+import { comPassosLimpos, custoDoPreparo, ehReceitaNova, faltasDaReceita, mensagemDaReceitaEmUso, usosDaReceita, validarCategoriaDaReceita, validarReceita, type Cadastro, type FaltaDaReceita } from '@/dominio/fichas';
 import { listaComOEvento, type PlanoDeEvento } from '@/dominio/evento';
 import {
   chaveDaBaixaDaProducao,
@@ -460,7 +460,7 @@ export const CHAVE_DO_LOGO_DO_BUFFET = 'encomendas:logo-do-buffet';
 export const CHAVE_DO_LOGO_ESCURO_DO_BUFFET = 'encomendas:logo-escuro-do-buffet';
 
 /** Uma receita nova, ainda sem id (o servidor cria). */
-export type NovaReceita = Pick<Receita, 'titulo' | 'categoria' | 'descricao' | 'rendimento'> & { componentes: NonNullable<Receita['componentes']> };
+export type NovaReceita = Pick<Receita, 'titulo' | 'categoria' | 'descricao' | 'rendimento' | 'passos'> & { componentes: NonNullable<Receita['componentes']> };
 
 /**
  * Os planos de evento. Nos dados em tabelas (fase B2), a chave está em `COLECOES` (`server/tabelas.ts`): um plano por
@@ -818,7 +818,7 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
       listar: async () => receitas(),
       salvar: async (r) => {
         if (ehReceitaNova(r)) exigir(validarReceita(r, cadastro()));
-        gravar(CHAVES.receitas, guardar(receitas(), r));
+        gravar(CHAVES.receitas, guardar(receitas(), ehReceitaNova(r) ? comPassosLimpos(r) : r));
       },
       criar: async (nova) => {
         const todas = receitas();
@@ -830,10 +830,12 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
           ...(nova?.descricao?.trim() ? { descricao: nova.descricao.trim() } : {}),
           componentes: nova?.componentes ?? [],
           ...(nova?.rendimento ? { rendimento: nova.rendimento } : {}),
+          ...(nova?.passos !== undefined ? { passos: nova.passos } : {}),
         };
         exigir([...validarCategoriaDaReceita(receita.categoria), ...validarReceita(receita, cadastro())]);
-        gravar(CHAVES.receitas, [...todas, receita]);
-        return receita;
+        const guardada = comPassosLimpos(receita);
+        gravar(CHAVES.receitas, [...todas, guardada]);
+        return guardada;
       },
       excluir: async (id) => {
         const todas = receitas();

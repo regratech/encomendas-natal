@@ -81,28 +81,7 @@ function Ficha({ receita, precos }: { receita: DadosDaReceita; precos: TabelaDeP
           </div>
         )}
         <div className={cn('grid gap-2 bg-muted/50 px-5 py-3.5 print:hidden', principal && 'border-t border-border/70')}>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <span className="sobretitulo" id="rotulo-escala">
-              Escala
-            </span>
-            <div role="group" aria-labelledby="rotulo-escala" className="inline-flex rounded-full border border-border bg-card p-0.5 shadow-botao">
-              {ESCALAS.map((e) => (
-                <button
-                  key={e.valor}
-                  type="button"
-                  aria-pressed={escala === e.valor}
-                  onClick={() => setEscala(e.valor)}
-                  className={cn(
-                    'numeros min-w-[2.75rem] rounded-full px-3 py-1 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                    escala === e.valor ? 'bg-accent font-semibold text-accent-foreground' : 'text-muted-foreground hover:text-foreground',
-                  )}
-                >
-                  {e.rotulo}
-                </button>
-              ))}
-            </div>
-            <p className="text-[12.5px] text-muted-foreground">Multiplica quantidades e custos para produzir mais. Não muda preços.</p>
-          </div>
+          <SeletorDeEscala escala={escala} aoMudar={setEscala} />
           {escala !== 1 && <p className="text-[13px] font-medium text-accent-foreground">Para editar, volte à escala 1×.</p>}
         </div>
       </section>
@@ -110,6 +89,34 @@ function Ficha({ receita, precos }: { receita: DadosDaReceita; precos: TabelaDeP
       {receita.blocos.map((b, i) => (
         <Preparo key={`${b.nome}-${i}`} receita={receita} indice={i} preparo={preparos[i]} nomes={nomes} escala={escala} />
       ))}
+    </div>
+  );
+}
+
+/** A escala da receita (½×, 1×, 2×, 3×): só a vista; multiplica quantidades e custos, nunca os preços. */
+export function SeletorDeEscala({ escala, aoMudar }: { escala: number; aoMudar: (escala: number) => void }) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <span className="sobretitulo" id="rotulo-escala">
+        Escala
+      </span>
+      <div role="group" aria-labelledby="rotulo-escala" className="inline-flex rounded-full border border-border bg-card p-0.5 shadow-botao">
+        {ESCALAS.map((e) => (
+          <button
+            key={e.valor}
+            type="button"
+            aria-pressed={escala === e.valor}
+            onClick={() => aoMudar(e.valor)}
+            className={cn(
+              'numeros min-w-[2.75rem] rounded-full px-3 py-1 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              escala === e.valor ? 'bg-accent font-semibold text-accent-foreground' : 'text-muted-foreground hover:text-foreground',
+            )}
+          >
+            {e.rotulo}
+          </button>
+        ))}
+      </div>
+      <p className="text-[12.5px] text-muted-foreground">Multiplica quantidades e custos para produzir mais. Não muda preços.</p>
     </div>
   );
 }

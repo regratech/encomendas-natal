@@ -180,4 +180,6 @@ export interface Receita {
   descricao?: string;
   componentes?: ComponenteDaReceita[];
   rendimento?: Rendimento;
+  /** O passo a passo da receita nova (opcional, 21/10/2026), na ordem, sem número: o número é o da posição. */
+  passos?: string[];
 }

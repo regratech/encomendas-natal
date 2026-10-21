@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Search, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronUp, Plus, Search, Trash2 } from 'lucide-react';
 import { useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { Alerta, Carregando } from '@/componentes/pagina';
@@ -19,6 +19,7 @@ import { buscarInsumos, mesmaGrandeza, UNIDADES, type Unidade } from '@/dominio/
 import { CATEGORIAS, type ComponenteDaReceita, type Receita } from '@/dominio/produtos';
 import { emFrase } from '@/lib/titulo';
 import { reaisPorUnidade } from './ficha-da-receita-nova';
+import { NumeroDoPasso } from './passo-a-passo';
 
 /** Um componente enquanto a dona digita: a quantidade ainda é texto. */
 interface Linha {
@@ -74,6 +75,8 @@ function Formulario({ cadastro, receita }: { cadastro: Cadastro; receita?: Recei
       peso: c.pesoDaUnidade ? numeroNoCampo(c.pesoDaUnidade) : '',
     })),
   );
+  // o passo a passo (opcional, 21/10/2026): um campo por passo; o número é o da posição, nunca digitado
+  const [passos, setPassos] = useState<{ chave: number; texto: string }[]>(() => (receita?.passos ?? []).map((texto) => ({ chave: proxima.current++, texto })));
   const [rende, setRende] = useState(receita?.rendimento ? numeroNoCampo(receita.rendimento.quantidade) : '');
   const [unidadeDoRendimento, setUnidadeDoRendimento] = useState<Unidade | ''>(receita?.rendimento?.unidade ?? '');
   const [busca, setBusca] = useState('');
@@ -110,6 +113,7 @@ function Formulario({ cadastro, receita }: { cadastro: Cadastro; receita?: Recei
       return { tipo: l.tipo, id: l.id, quantidade: lerQuantidade(l.quantidade), unidade: l.unidade, ...peso };
     }),
     rendimento: { quantidade: lerQuantidade(rende), unidade: unidadeDoRendimento as Unidade },
+    passos: passos.map((p) => p.texto),
   };
   const ficha = calcularFicha(rascunho as Receita, cadastro);
 
@@ -136,6 +140,13 @@ function Formulario({ cadastro, receita }: { cadastro: Cadastro; receita?: Recei
     if (!encontrados.length) salvar.mutate();
   }
 
+  /** Troca o passo `i` de lugar com o vizinho (−1 sobe, +1 desce). */
+  const moverPasso = (i: number, para: -1 | 1) =>
+    setPassos((ps) => {
+      const novos = [...ps];
+      [novos[i], novos[i + para]] = [novos[i + para], novos[i]];
+      return novos;
+    });
   const mudarLinha = (chave: number, campos: Partial<Linha>) => setLinhas((ls) => ls.map((l) => (l.chave === chave ? { ...l, ...campos } : l)));
 
   return (
@@ -302,6 +313,45 @@ function Formulario({ cadastro, receita }: { cadastro: Cadastro; receita?: Recei
             })}
           </ul>
         )}
+      </section>
+
+      <section aria-label="Passo a passo" className="cartao grid gap-4 p-5 sm:p-7">
+        <h2 className="text-[19px] font-semibold leading-snug">Passo a passo (opcional)</h2>
+        {passos.length > 0 && (
+          <ol aria-label="Passos da receita" className="grid gap-3">
+            {passos.map((p, i) => {
+              const n = i + 1;
+              return (
+                <li key={p.chave} className="flex items-start gap-3">
+                  <NumeroDoPasso numero={n} />
+                  <textarea
+                    aria-label={`Passo ${n}`}
+                    className="campo-caixa h-auto min-h-[3rem] flex-1 resize-y py-2 leading-relaxed [field-sizing:content]"
+                    value={p.texto}
+                    onChange={(e) => setPassos((ps) => ps.map((x) => (x.chave === p.chave ? { ...x, texto: e.target.value } : x)))}
+                  />
+                  <div className="flex shrink-0 flex-col gap-0.5 sm:flex-row">
+                    <Button variant="ghost" size="icon" aria-label={`Subir passo ${n}`} title="Subir" disabled={i === 0} onClick={() => moverPasso(i, -1)}>
+                      <ChevronUp aria-hidden />
+                    </Button>
+                    <Button variant="ghost" size="icon" aria-label={`Descer passo ${n}`} title="Descer" disabled={i === passos.length - 1} onClick={() => moverPasso(i, 1)}>
+                      <ChevronDown aria-hidden />
+                    </Button>
+                    <Button variant="ghost" size="icon" aria-label={`Remover passo ${n}`} title="Remover" onClick={() => setPassos((ps) => ps.filter((x) => x.chave !== p.chave))}>
+                      <Trash2 aria-hidden />
+                    </Button>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+        <div>
+          <Button variant="outline" size="sm" onClick={() => setPassos((ps) => [...ps, { chave: proxima.current++, texto: '' }])}>
+            <Plus aria-hidden />
+            Adicionar passo
+          </Button>
+        </div>
       </section>
 
       <section aria-label="Rendimento e custo" className="cartao grid gap-5 p-5 sm:p-7">

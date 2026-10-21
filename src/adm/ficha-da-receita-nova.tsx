@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Check, Pencil, Printer, ShoppingCart } from 'lucide-react';
+import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Alerta, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
@@ -16,7 +17,8 @@ import type { Receita } from '@/dominio/produtos';
 import { emFrase } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
 import { ExcluirReceita } from './excluir-receita';
-import { Numero } from './receita';
+import { ListaDePassos } from './passo-a-passo';
+import { Numero, SeletorDeEscala } from './receita';
 
 /** "12,5 kg": até três casas, para 1 g aparecer num saldo em kg. */
 export const quantidadeComUnidade = (q: number, unidade: string) => `${numeroBR(q, 3)} ${unidade}`;
@@ -42,17 +44,25 @@ export function FichaDaReceitaNova({ receita }: { receita: Receita }) {
   const { cadastro, carregando, erro } = useCadastro();
   const lista = useListaDeCompras();
   const salva = (useLocation().state as { salva?: boolean } | null)?.salva === true;
+  // ½×, 1×, 2× ou 3× (21/10/2026), como nas receitas da planilha: só a vista, não é salva
+  const [escala, setEscala] = useState(1);
   const enviar = useMutation({
-    mutationFn: () => repos.compras.adicionarFaltasDaReceita(receita.id),
+    mutationFn: () => repos.compras.adicionarFaltasDaReceita(receita.id, escala),
     onSettled: () => invalidarCompras(consultas),
   });
 
   if (carregando) return <Carregando />;
   if (erro || !cadastro) return <Alerta className="mt-8">Não foi possível carregar a receita.</Alerta>;
 
-  const ficha = calcularFicha(receita, cadastro);
+  // a receita na escala escolhida: quantidades, custos e rendimento multiplicados; o custo por unidade não muda
+  const naEscala: Receita = {
+    ...receita,
+    componentes: receita.componentes?.map((c) => ({ ...c, quantidade: c.quantidade * escala })),
+    ...(receita.rendimento ? { rendimento: { ...receita.rendimento, quantidade: receita.rendimento.quantidade * escala } } : {}),
+  };
+  const ficha = calcularFicha(naEscala, cadastro);
   const nomes = ficha.componentes.map((c) => c.nome);
-  const faltas = faltasDaReceita(receita, cadastro);
+  const faltas = faltasDaReceita(receita, cadastro, escala);
   const faltaDe = (tipo: string, id: string): FaltaDaReceita | undefined => faltas.find((f) => f.tipo === tipo && f.id === id);
   const emFalta = faltas.filter((f) => f.falta > 0);
   // preparo pronto em falta não se compra: só os insumos vão para a lista
@@ -103,6 +113,15 @@ export function FichaDaReceitaNova({ receita }: { receita: Receita }) {
           <Numero rotulo="Custo por unidade" className="border-l border-border/70 sm:order-3 sm:border-l-0">
             {ficha.custoPorRendimento === null || !ficha.rendimento ? '' : reaisPorUnidade(ficha.custoPorRendimento, ficha.rendimento.unidade)}
           </Numero>
+        </div>
+        <div className="grid gap-2 border-t border-border/70 bg-muted/50 px-5 py-3.5 print:hidden">
+          <SeletorDeEscala
+            escala={escala}
+            aoMudar={(e) => {
+              setEscala(e);
+              enviar.reset();
+            }}
+          />
         </div>
       </section>
 
@@ -199,6 +218,15 @@ export function FichaDaReceitaNova({ receita }: { receita: Receita }) {
           )}
         </div>
       </section>
+
+      {(receita.passos?.length ?? 0) > 0 && (
+        <section aria-labelledby="titulo-dos-passos" className="cartao grid gap-4 p-5 sm:p-7">
+          <h2 id="titulo-dos-passos" className="text-[19px] font-semibold leading-snug sm:text-xl">
+            Passo a passo
+          </h2>
+          <ListaDePassos passos={receita.passos!} />
+        </section>
+      )}
     </div>
   );
 }
