@@ -194,6 +194,8 @@ export const POLITICA: Record<string, Partial<Record<Papel, Regra>>> = {
   'planosDeEvento.listar': {},
   // o PAX da lista de Produtos gera a lista de compras do evento
   'compras.gerarDoPax': {},
+  // excluir uma receita (21/10/2026): só o administrador
+  'receitas.excluir': {},
 };
 
 /**

@@ -149,6 +149,8 @@ const POR_GRUPO: Record<string, Record<string, readonly string[]>> = {
   },
   receitas: {
     criar: CADASTRO,
+    // a receita em uso não sai: os produtos, os preparos prontos e as tarefas da cozinha que apontam para ela
+    excluir: k('receitas', 'produtos', 'preparos', 'tarefas-de-producao'),
     listar: k('receitas'),
     salvar: CADASTRO,
   },

@@ -227,7 +227,7 @@ describe('receitas novas', () => {
   it('recusa receita inválida: sem componentes, unidade de outra medida, insumo que não existe', async () => {
     const r = criarRepositoriosLocais(memoria());
     const farinha = await r.insumos.salvar({ nome: 'Farinha especial', categoria: 'Secos', unidade: 'g', precoPorEmbalagem: 20, quantidadeNaEmbalagem: 1000, alertaQuando: 'atingir' });
-    const base = { titulo: 'Bolo', categoria: '', rendimento: { quantidade: 1, unidade: 'und' as const } };
+    const base = { titulo: 'Bolo', categoria: 'Sobremesas', rendimento: { quantidade: 1, unidade: 'und' as const } };
     await expect(r.receitas.criar({ ...base, componentes: [] })).rejects.toThrow('Escolha pelo menos um insumo ou preparo pronto.');
     await expect(r.receitas.criar({ ...base, componentes: [{ tipo: 'insumo', id: farinha.id, quantidade: 1, unidade: 'L' }] })).rejects.toThrow('não combina com a do cadastro');
     await expect(r.receitas.criar({ ...base, componentes: [{ tipo: 'insumo', id: 'sumiu', quantidade: 1, unidade: 'g' }] })).rejects.toThrow('Insumo não encontrado no cadastro.');
@@ -375,7 +375,7 @@ describe('lista de compras com o estoque', () => {
     await r.estoque.lancar({ alvo: 'insumo', alvoId: leite.id, tipo: 'compra', quantidade: 1, chaveDaOperacao: op() });
     const receita = await r.receitas.criar({
       titulo: 'Bolo',
-      categoria: '',
+      categoria: 'Sobremesas',
       componentes: [{ tipo: 'insumo', id: farinha.id, quantidade: 0.5, unidade: 'kg' }, { tipo: 'insumo', id: leite.id, quantidade: 250, unidade: 'ml' }],
       rendimento: { quantidade: 1, unidade: 'und' },
     });

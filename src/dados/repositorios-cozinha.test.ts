@@ -347,7 +347,7 @@ describe('tarefas de produção: produto com receita nova', () => {
     const acucar = insumos.find((i) => i.nome === 'Açúcar refinado')!;
     const receita = await r.receitas.criar({
       titulo: 'Massa Nova da Torta',
-      categoria: '',
+      categoria: 'Sobremesas',
       componentes: [
         { tipo: 'insumo', id: farinha.id, quantidade: 1000, unidade: 'g' },
         { tipo: 'insumo', id: acucar.id, quantidade: 400, unidade: 'g' },
@@ -378,7 +378,7 @@ describe('tarefas de produção: produto com receita nova', () => {
     const r = novos();
     await abastecer(r, CHEIO);
     const farinha = (await r.insumos.listar()).find((i) => i.nome === 'Farinha de trigo')!;
-    const receita = await r.receitas.criar({ titulo: 'Massa sem Peso', categoria: '', componentes: [{ tipo: 'insumo', id: farinha.id, quantidade: 1000, unidade: 'g' }], rendimento: { quantidade: 2, unidade: 'kg' } });
+    const receita = await r.receitas.criar({ titulo: 'Massa sem Peso', categoria: 'Sobremesas', componentes: [{ tipo: 'insumo', id: farinha.id, quantidade: 1000, unidade: 'g' }], rendimento: { quantidade: 2, unidade: 'kg' } });
     const produto = (await r.produtos.listar()).find((p) => p.id === LIMAO.produtoId)!;
     await r.produtos.salvar({ ...produto, receitaId: receita.id, pesoUnitario: 0 });
     const pedido = await pedidoDeLimao(r, 1);

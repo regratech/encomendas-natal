@@ -43,7 +43,7 @@ describe('excluir ou desativar um insumo (5.9), também no servidor', () => {
     await expect(r.insumos.excluir(manteiga.id)).rejects.toThrow(MENSAGEM_INSUMO_EM_USO);
 
     const zeta = await r.insumos.salvar(novo('Zeta da receita'));
-    await r.receitas.criar({ titulo: 'Bolo Zeta', categoria: '', rendimento: { quantidade: 1, unidade: 'kg' }, componentes: [{ tipo: 'insumo', id: zeta.id, quantidade: 100, unidade: 'g' }] });
+    await r.receitas.criar({ titulo: 'Bolo Zeta', categoria: 'Sobremesas', rendimento: { quantidade: 1, unidade: 'kg' }, componentes: [{ tipo: 'insumo', id: zeta.id, quantidade: 100, unidade: 'g' }] });
     expect(await r.insumos.usos(zeta.id)).toEqual(['Usado na receita Bolo Zeta.']);
 
     const lista = await r.insumos.salvar(novo('Zeta da Lista'));

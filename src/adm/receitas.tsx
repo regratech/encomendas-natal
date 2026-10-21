@@ -1,6 +1,6 @@
-import { ChevronRight, Plus, Search } from 'lucide-react';
+import { Check, ChevronRight, Plus, Search } from 'lucide-react';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { Input } from '@/componentes/ui/input';
@@ -21,7 +21,7 @@ function semAcento(texto: string): string {
 const PILULA =
   'shrink-0 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-[13px] transition-colors hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
-/** As receitas novas nascem sem categoria: ficam juntas neste grupo. */
+/** As receitas novas salvas antes de 21/10/2026 podem estar sem categoria: ficam juntas neste grupo. */
 const SEM_CATEGORIA = 'Sem categoria';
 
 /** Os nomes dos ingredientes de uma receita (da planilha: as linhas dos preparos; nova: os insumos e preparos prontos). */
@@ -39,6 +39,7 @@ export function Receitas() {
   const precos = usePrecos();
   const [busca, setBusca] = useState('');
   const [categoria, setCategoria] = useState<string | null>(null);
+  const excluida = (useLocation().state as { excluida?: boolean } | null)?.excluida === true;
 
   const todas = cadastro?.receitas ?? [];
   const categorias = todas.map((r) => r.categoria).filter((c, i, a) => a.indexOf(c) === i);
@@ -65,6 +66,12 @@ export function Receitas() {
           </Button>
         }
       />
+      {excluida && (
+        <p role="status" className="mb-4 flex items-center gap-1.5 text-[13px] font-medium text-success">
+          <Check className="h-4 w-4" aria-hidden />
+          Receita excluída.
+        </p>
+      )}
       {(erro || precos.isError) && <Alerta>Não foi possível carregar as receitas.</Alerta>}
       {(carregando || precos.isLoading) && <Carregando />}
       {cadastro && precos.data && (

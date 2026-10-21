@@ -15,6 +15,7 @@ import { calcularFicha, faltasDaReceita, type FaltaDaReceita } from '@/dominio/f
 import type { Receita } from '@/dominio/produtos';
 import { emFrase } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
+import { ExcluirReceita } from './excluir-receita';
 import { Numero } from './receita';
 
 /** "12,5 kg": até três casas, para 1 g aparecer num saldo em kg. */
@@ -69,13 +70,14 @@ export function FichaDaReceitaNova({ receita }: { receita: Receita }) {
           <h1 className="mt-1.5 text-[26px] font-semibold leading-tight sm:text-[32px]">{receita.titulo}</h1>
           {receita.descricao && <p className="mt-2 max-w-[62ch] whitespace-pre-line text-muted-foreground">{receita.descricao}</p>}
         </div>
-        <div className="flex gap-2 print:hidden">
+        <div className="flex flex-wrap gap-2 print:hidden">
           <Button asChild variant="outline" size="sm">
             <Link to={`/adm/receitas/${receita.id}/editar`}>
               <Pencil aria-hidden />
               Editar
             </Link>
           </Button>
+          <ExcluirReceita receita={receita} />
           <Button variant="outline" size="sm" onClick={() => window.print()}>
             <Printer aria-hidden />
             Imprimir

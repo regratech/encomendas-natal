@@ -49,7 +49,7 @@ import {
   type Preparo,
   type PreparoComCusto,
 } from '@/dominio/estoque';
-import { custoDoPreparo, ehReceitaNova, faltasDaReceita, validarReceita, type Cadastro, type FaltaDaReceita } from '@/dominio/fichas';
+import { custoDoPreparo, ehReceitaNova, faltasDaReceita, mensagemDaReceitaEmUso, usosDaReceita, validarCategoriaDaReceita, validarReceita, type Cadastro, type FaltaDaReceita } from '@/dominio/fichas';
 import { listaComOEvento, type PlanoDeEvento } from '@/dominio/evento';
 import {
   chaveDaBaixaDaProducao,
@@ -224,9 +224,11 @@ export interface Repositorios extends RepositoriosDaCozinha, RepositoriosDeEntre
   fornecedores: { listar(): Promise<Fornecedor[]>; garantir(nome: string): Promise<Fornecedor> };
   /**
    * As receitas da planilha e as novas. `criar` faz uma receita nova (com `componentes`: insumos e preparos prontos),
-   * com id próprio; `salvar` grava uma receita que já existe. As receitas novas são conferidas (`validarReceita`).
+   * com id próprio e categoria (desde 21/10/2026); `salvar` grava uma receita que já existe. As receitas novas são
+   * conferidas (`validarReceita`). `excluir` apaga de vez a receita que não está em uso (`usosDaReceita`); a usada é
+   * recusada com a mensagem de onde ela está ligada.
    */
-  receitas: { listar(): Promise<Receita[]>; salvar(r: Receita): Promise<void>; criar(nova: NovaReceita): Promise<Receita> };
+  receitas: { listar(): Promise<Receita[]>; salvar(r: Receita): Promise<void>; criar(nova: NovaReceita): Promise<Receita>; excluir(id: string): Promise<void> };
   /**
    * A tabela de preços das receitas (nome normalizado → preço por kg, L ou unidade). Desde 13/10/2026 ela sai dos
    * insumos com preço definido pela dona; `definir` (edição na tela da receita) atualiza o preço do insumo de mesmo nome.
@@ -829,9 +831,16 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
           componentes: nova?.componentes ?? [],
           ...(nova?.rendimento ? { rendimento: nova.rendimento } : {}),
         };
-        exigir(validarReceita(receita, cadastro()));
+        exigir([...validarCategoriaDaReceita(receita.categoria), ...validarReceita(receita, cadastro())]);
         gravar(CHAVES.receitas, [...todas, receita]);
         return receita;
+      },
+      excluir: async (id) => {
+        const todas = receitas();
+        if (!todas.some((r) => r.id === id)) throw new ErroDeAcesso('Receita não encontrada.');
+        const usos = usosDaReceita(id, { produtos: produtos(), preparos: preparos(), tarefas: ler<TarefaDeProducao[]>(CHAVES_DA_COZINHA.tarefas, () => []) });
+        if (usos.length) throw new ErroDeAcesso(mensagemDaReceitaEmUso(usos));
+        gravar(CHAVES.receitas, todas.filter((r) => r.id !== id));
       },
     },
     precos: {

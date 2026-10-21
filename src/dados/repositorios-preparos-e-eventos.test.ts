@@ -82,7 +82,7 @@ describe('Produzir um preparo (16/10/2026)', () => {
     const consumo = await r.estoque.lancar({ alvo: 'preparo', alvoId: preparo.id, tipo: 'consumo', quantidade: 400, chaveDaOperacao: op() });
     expect(consumo.custoUnitario).toBeCloseTo(24 / 1600, 12);
     // uma receita nova que usa o preparo custa pelo preparo (400 g × custo real), sem a farinha e os ovos dele
-    const bolo = await r.receitas.criar({ titulo: 'Bolo Zeta', categoria: '', componentes: [{ tipo: 'preparo', id: preparo.id, quantidade: 400, unidade: 'g' }], rendimento: { quantidade: 1, unidade: 'und' } });
+    const bolo = await r.receitas.criar({ titulo: 'Bolo Zeta', categoria: 'Sobremesas', componentes: [{ tipo: 'preparo', id: preparo.id, quantidade: 400, unidade: 'g' }], rendimento: { quantidade: 1, unidade: 'und' } });
     const cadastro = { insumos: await r.insumos.listar(), preparos: await r.preparos.listar(), receitas: await r.receitas.listar() };
     expect(calcularFicha(bolo, cadastro).total).toBeCloseTo((400 * 24) / 1600, 9);
     expect((await r.preparos.listar())[0].usadoEm).toEqual(['Receita: Bolo Zeta']);

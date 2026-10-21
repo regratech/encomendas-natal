@@ -14,9 +14,9 @@ import { useRepositorios } from '@/dados/contexto';
 import { normalizarNome } from '@/dominio/custos';
 import { formatarReais, lerNumero } from '@/dominio/dinheiro';
 import { ErroDeAcesso } from '@/dominio/erros';
-import { calcularFicha, ehReceitaNova, medidaDoPesoDaUnidade, pedePesoDaUnidade, validarReceita, type Cadastro } from '@/dominio/fichas';
+import { calcularFicha, ehReceitaNova, medidaDoPesoDaUnidade, pedePesoDaUnidade, validarCategoriaDaReceita, validarReceita, type Cadastro } from '@/dominio/fichas';
 import { buscarInsumos, mesmaGrandeza, UNIDADES, type Unidade } from '@/dominio/insumos';
-import type { ComponenteDaReceita, Receita } from '@/dominio/produtos';
+import { CATEGORIAS, type ComponenteDaReceita, type Receita } from '@/dominio/produtos';
 import { emFrase } from '@/lib/titulo';
 import { reaisPorUnidade } from './ficha-da-receita-nova';
 
@@ -57,6 +57,12 @@ function Formulario({ cadastro, receita }: { cadastro: Cadastro; receita?: Recei
   const navegar = useNavigate();
   const proxima = useRef(0);
   const [titulo, setTitulo] = useState(receita?.titulo ?? '');
+  const [categoria, setCategoria] = useState(receita?.categoria ?? '');
+  // a categoria é obrigatória na receita nova (21/10/2026); a salva antes sem ela continua podendo ser salva assim
+  const exigeCategoria = !receita || !!receita.categoria;
+  // uma categoria guardada fora da lista continua aparecendo como opção (os dados não mudam)
+  const categorias: string[] = [...CATEGORIAS];
+  if (receita?.categoria && !categorias.includes(receita.categoria)) categorias.push(receita.categoria);
   const [descricao, setDescricao] = useState(receita?.descricao ?? '');
   const [linhas, setLinhas] = useState<Linha[]>(() =>
     (receita?.componentes ?? []).map((c) => ({
@@ -96,7 +102,7 @@ function Formulario({ cadastro, receita }: { cadastro: Cadastro; receita?: Recei
   const rascunho = {
     ...(receita ? { id: receita.id } : {}),
     titulo: titulo.trim(),
-    categoria: receita?.categoria ?? '',
+    categoria,
     blocos: receita?.blocos ?? [],
     ...(descricao.trim() ? { descricao: descricao.trim() } : {}),
     componentes: linhas.map((l): ComponenteDaReceita => {
@@ -125,7 +131,7 @@ function Formulario({ cadastro, receita }: { cadastro: Cadastro; receita?: Recei
 
   function enviar(e: FormEvent) {
     e.preventDefault();
-    const encontrados = validarReceita(rascunho, cadastro).map((m) => emFrase(m, nomes));
+    const encontrados = [...(exigeCategoria ? validarCategoriaDaReceita(categoria) : []), ...validarReceita(rascunho, cadastro)].map((m) => emFrase(m, nomes));
     setErros(encontrados);
     if (!encontrados.length) salvar.mutate();
   }
@@ -141,6 +147,17 @@ function Formulario({ cadastro, receita }: { cadastro: Cadastro; receita?: Recei
         <div className="grid gap-1.5">
           <Label htmlFor="receita-nome">Nome</Label>
           <Input id="receita-nome" value={titulo} onChange={(e) => setTitulo(e.target.value)} autoComplete="off" />
+        </div>
+        <div className="grid gap-1.5">
+          <Label htmlFor="receita-categoria">Categoria</Label>
+          <Seletor id="receita-categoria" value={categoria} onChange={(e) => setCategoria(e.target.value)}>
+            <option value="">Escolha a categoria</option>
+            {categorias.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </Seletor>
         </div>
         <div className="grid gap-1.5">
           <Label htmlFor="receita-descricao">Descrição (opcional)</Label>

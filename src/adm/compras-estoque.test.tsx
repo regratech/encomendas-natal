@@ -240,7 +240,7 @@ describe('ADM: Lista de compras — itens manuais, quantidade, alertas do estoqu
     const chocolate = await insumoDoTeste(repos, 'Chocolate do teste');
     const receita = await repos.receitas.criar({
       titulo: 'Brigadeiro do teste',
-      categoria: '',
+      categoria: 'Sobremesas',
       componentes: [{ tipo: 'insumo', id: chocolate.id, quantidade: 200, unidade: 'g' }],
       rendimento: { quantidade: 1, unidade: 'kg' },
     });

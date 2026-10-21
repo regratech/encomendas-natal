@@ -1,7 +1,9 @@
 import { calcularReceita, pesoDoPreparo } from './custos';
 import type { Preparo } from './estoque';
 import { chaveDoInsumo, converter, custoProporcional, ehUnidade, grandezaDe, insumoPeloNome, lerUnidade, mesmaGrandeza, tabelaDePrecosDosInsumos, temFC, type Insumo, type Unidade } from './insumos';
-import type { ComponenteDaReceita, Receita, Rendimento } from './produtos';
+import { numeroDoPedido } from './pedidos';
+import type { ComponenteDaReceita, Produto, Receita, Rendimento } from './produtos';
+import type { TarefaDeProducao } from './tarefas';
 
 /** O cadastro de que as contas das receitas novas e dos preparos prontos precisam. */
 export interface Cadastro {
@@ -149,6 +151,39 @@ export function validarReceita(r: Partial<Receita>, cadastro: Cadastro): string[
   }
   if (!erros.length) erros.push(...calcularFicha(r as Receita, cadastro).erros);
   return [...new Set(erros)];
+}
+
+/** A receita nova nasce com a categoria (pedido da dona de 21/10/2026); as salvas antes sem ela seguem abrindo e salvando. */
+export const MENSAGEM_ESCOLHA_A_CATEGORIA = 'Escolha a categoria.';
+export const validarCategoriaDaReceita = (categoria: unknown): string[] => (typeof categoria === 'string' && categoria.trim() ? [] : [MENSAGEM_ESCOLHA_A_CATEGORIA]);
+
+/** O que pode estar ligado a uma receita: os produtos, os preparos prontos e as tarefas da cozinha. */
+export interface LigacoesDaReceita {
+  produtos: readonly Pick<Produto, 'nome' | 'receitaId'>[];
+  preparos: readonly Pick<Preparo, 'nome' | 'receitaId'>[];
+  tarefas?: readonly Pick<TarefaDeProducao, 'receitaId' | 'estado' | 'pedidoNumero'>[];
+}
+
+/**
+ * Onde a receita é usada (vazio = pode ser excluída, pedido da dona de 21/10/2026): os produtos e os preparos prontos
+ * ligados a ela e as tarefas da cozinha ainda abertas que a usam. Uma receita não usa outra direto (os componentes são
+ * insumos e preparos prontos; o preparo pronto feito por esta receita já entra aqui).
+ */
+export function usosDaReceita(receitaId: string, ligacoes: LigacoesDaReceita): string[] {
+  const usos = [
+    ...ligacoes.produtos.filter((p) => p.receitaId === receitaId).map((p) => `${p.nome} (produto)`),
+    ...ligacoes.preparos.filter((p) => p.receitaId === receitaId).map((p) => `${p.nome} (preparo pronto)`),
+    ...(ligacoes.tarefas ?? [])
+      .filter((t) => t.receitaId === receitaId && t.estado !== 'Concluída' && t.estado !== 'Cancelada')
+      .map((t) => `pedido ${numeroDoPedido(t.pedidoNumero)} (tarefa da cozinha)`),
+  ];
+  return [...new Set(usos)];
+}
+
+/** "Esta receita não pode ser excluída: está ligada a Torta de limão (produto) e Creme (preparo pronto)." */
+export function mensagemDaReceitaEmUso(usos: readonly string[]): string {
+  const lista = usos.length > 1 ? `${usos.slice(0, -1).join(', ')} e ${usos[usos.length - 1]}` : (usos[0] ?? '');
+  return `Esta receita não pode ser excluída: está ligada a ${lista}.`;
 }
 
 /** O que uma receita pede de um insumo ou preparo pronto. */

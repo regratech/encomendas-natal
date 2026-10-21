@@ -10,6 +10,7 @@ import { formatarReais } from '@/dominio/dinheiro';
 import { ehReceitaNova } from '@/dominio/fichas';
 import type { Receita as DadosDaReceita } from '@/dominio/produtos';
 import { cn } from '@/lib/utils';
+import { ExcluirReceita } from './excluir-receita';
 import { FichaDaReceitaNova } from './ficha-da-receita-nova';
 import { PassoAPasso } from './passo-a-passo';
 import { TabelaDeIngredientes } from './tabela-de-ingredientes';
@@ -56,10 +57,13 @@ function Ficha({ receita, precos }: { receita: DadosDaReceita; precos: TabelaDeP
           <p className="sobretitulo">{receita.categoria}</p>
           <h1 className="mt-1.5 text-[26px] font-semibold leading-tight sm:text-[32px]">{receita.titulo}</h1>
         </div>
-        <Button variant="outline" size="sm" className="print:hidden" onClick={() => window.print()}>
-          <Printer aria-hidden />
-          Imprimir
-        </Button>
+        <div className="flex flex-wrap gap-2 print:hidden">
+          <ExcluirReceita receita={receita} />
+          <Button variant="outline" size="sm" onClick={() => window.print()}>
+            <Printer aria-hidden />
+            Imprimir
+          </Button>
+        </div>
       </header>
 
       <section aria-label="Números da receita" className="cartao overflow-hidden">

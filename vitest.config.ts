@@ -34,6 +34,7 @@ export default defineConfig({
             'server/frete-no-pedido.test.ts',
             'server/retirada-no-pedido.test.ts',
             'server/politica-matriz.test.ts',
+            'server/receitas-excluir.test.ts',
             'server/envios.test.ts',
             'src/dados/remotos*.test.ts',
             'src/dados/repositorios-cadastros.test.ts',

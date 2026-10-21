@@ -28,7 +28,7 @@ async function receitaGuardada(repos: Repositorios) {
   const c = await cadastro(repos);
   const receita = await repos.receitas.criar({
     titulo: 'Brigadeiro do teste',
-    categoria: '',
+    categoria: 'Sobremesas',
     componentes: [
       { tipo: 'insumo', id: c.chocolate.id, quantidade: 100, unidade: 'g' },
       { tipo: 'insumo', id: c.leite.id, quantidade: 500, unidade: 'ml' },
@@ -61,6 +61,7 @@ describe('ADM: receitas novas (insumos e preparos prontos)', () => {
 
     await u.type(screen.getByLabelText('Nome'), 'Brigadeiro do teste');
     await u.type(screen.getByLabelText('Descrição (opcional)'), 'Enrolar frio');
+    await u.selectOptions(screen.getByLabelText('Categoria'), 'Sobremesas');
     await escolher(u, 'Chocolate do teste', '100', 'g');
     await escolher(u, 'Leite do teste', '500', 'ml');
     await escolher(u, 'Ovo do teste', '2');
@@ -141,6 +142,7 @@ describe('ADM: receitas novas (insumos e preparos prontos)', () => {
       return listar();
     });
     await u.type(screen.getByLabelText('Nome'), 'Brie do teste');
+    await u.selectOptions(screen.getByLabelText('Categoria'), 'Pratos Principais');
     await escolher(u, 'Chocolate do teste', '100', 'g');
     await u.type(screen.getByRole('textbox', { name: 'Quantidade do rendimento' }), '1');
     await u.selectOptions(screen.getByRole('combobox', { name: 'Unidade do rendimento' }), 'und');
@@ -176,6 +178,7 @@ describe('ADM: receitas novas (insumos e preparos prontos)', () => {
     await entrarNoAdm(u);
     await u.click(await screen.findByRole('button', { name: 'Salvar receita' }));
     const aviso = await screen.findByRole('alert');
+    expect(within(aviso).getByText('Escolha a categoria.')).toBeInTheDocument();
     expect(within(aviso).getByText('Informe o nome da receita.')).toBeInTheDocument();
     expect(within(aviso).getByText('Escolha pelo menos um insumo ou preparo pronto.')).toBeInTheDocument();
     expect(within(aviso).getByText('Informe a unidade do rendimento (g, kg, ml, L ou und).')).toBeInTheDocument();
@@ -191,6 +194,7 @@ describe('ADM: receitas novas (insumos e preparos prontos)', () => {
     await entrarNoAdm(u);
     await screen.findByRole('heading', { name: 'Nova receita', level: 1 });
     await u.type(screen.getByLabelText('Nome'), 'Molho do teste');
+    await u.selectOptions(screen.getByLabelText('Categoria'), 'Acompanhamentos');
     await escolher(u, 'Tomate do teste', '200', 'g');
     const linha = () => within(screen.getByRole('listitem', { name: 'Tomate do teste' }));
     // em g o custo sai na hora: 0,2 kg × R$ 8 × FC 1,25
@@ -222,7 +226,7 @@ describe('ADM: receitas novas (insumos e preparos prontos)', () => {
     const repos = criarRepositoriosLocais(localStorage);
     const { chocolate, receita } = await receitaGuardada(repos);
     await expect(
-      repos.receitas.criar({ titulo: 'Outra', categoria: '', componentes: [{ tipo: 'insumo', id: chocolate.id, quantidade: 1, unidade: 'ml' }], rendimento: { quantidade: 1, unidade: 'kg' } }),
+      repos.receitas.criar({ titulo: 'Outra', categoria: 'Sobremesas', componentes: [{ tipo: 'insumo', id: chocolate.id, quantidade: 1, unidade: 'ml' }], rendimento: { quantidade: 1, unidade: 'kg' } }),
     ).rejects.toThrow('Chocolate do teste: a unidade ml não combina com a do cadastro (kg).');
 
     const tela = renderizarApp(`/adm/receitas/${receita.id}/editar`, { repositorios: repos });

@@ -68,7 +68,7 @@ describe('repositórios remotos: insumos, estoque, preparos, receitas novas, com
     const farinha = await repos.insumos.salvar({ nome: 'Farinha especial', categoria: 'Secos', unidade: 'g', precoPorEmbalagem: 20, quantidadeNaEmbalagem: 1000, alertaQuando: 'atingir' });
     const receita = await repos.receitas.criar({ titulo: 'Massa Especial', categoria: 'Bases', componentes: [{ tipo: 'insumo', id: farinha.id, quantidade: 1, unidade: 'kg' }], rendimento: { quantidade: 2, unidade: 'kg' } });
     expect(receita).toMatchObject({ id: 'massa-especial', blocos: [] });
-    await expect(repos.receitas.criar({ titulo: 'Errada', categoria: '', componentes: [{ tipo: 'insumo', id: farinha.id, quantidade: 1, unidade: 'ml' }], rendimento: { quantidade: 1, unidade: 'und' } })).rejects.toBeInstanceOf(ErroDeAcesso);
+    await expect(repos.receitas.criar({ titulo: 'Errada', categoria: 'Sobremesas', componentes: [{ tipo: 'insumo', id: farinha.id, quantidade: 1, unidade: 'ml' }], rendimento: { quantidade: 1, unidade: 'und' } })).rejects.toBeInstanceOf(ErroDeAcesso);
     const preparo = await repos.preparos.salvar({ nome: 'Massa especial pronta', unidade: 'g', receitaId: receita.id, validade: '3 dias' });
     expect(preparo).toMatchObject({ id: 'massa-especial-pronta', saldo: 0, custoUnitario: 0 });
     const producao = await repos.estoque.lancar({ alvo: 'preparo', alvoId: preparo.id, tipo: 'producao', quantidade: 2, unidade: 'kg', origem: `receita:${receita.id}`, chaveDaOperacao: 'p1' });
