@@ -113,9 +113,11 @@ function Formulario({ cadastro, receita }: { cadastro: Cadastro; receita?: Recei
       await repos.receitas.salvar({ ...receita, ...rascunho, id: receita.id, descricao: rascunho.descricao });
       return receita.id;
     },
-    onSuccess: (idSalvo) => {
+    onSuccess: async (idSalvo) => {
       invalidarCustos(consultas);
       void invalidarEstoque(consultas);
+      // abre a receita só com a lista já relida (na internet a resposta demora; antes, aparecia "Receita não encontrada")
+      await consultas.refetchQueries({ queryKey: ['receitas'] });
       navegar(`/adm/receitas/${idSalvo}`, { replace: true, state: { salva: true } });
     },
     onError: (e) => setErros([e instanceof ErroDeAcesso ? emFrase(e.message, nomes) : 'Não foi possível salvar.']),

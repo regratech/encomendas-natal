@@ -34,6 +34,8 @@ export function Receita() {
   if (receitas.isLoading || precos.isLoading) return <Carregando />;
   if (receitas.isError || precos.isError) return <Alerta className="mt-8">Não foi possível carregar a receita.</Alerta>;
   const receita = receitas.data?.find((r) => r.id === id);
+  // a lista ainda está sendo relida (ex.: a receita acabou de ser criada): espera antes de dizer que não existe
+  if ((!receita && receitas.isFetching) || (!precos.data && precos.isFetching)) return <Carregando />;
   if (!receita || !precos.data) return <Alerta className="mt-8">Receita não encontrada.</Alerta>;
   // receita nova (insumos e preparos prontos): a ficha técnica dela; as da planilha seguem como sempre
   if (ehReceitaNova(receita)) return <FichaDaReceitaNova receita={receita} />;

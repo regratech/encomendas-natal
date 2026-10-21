@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { criarRepositoriosLocais, type Repositorios } from '@/dados/repositorios';
 import { ACESSO_ADM_DE_TESTE as ACESSO_ADM } from '@/autenticacao/acesso-local';
 import { renderizarApp } from '../../testes/renderizar';
@@ -124,6 +124,35 @@ describe('ADM: receitas novas (insumos e preparos prontos)', () => {
     await u.type(await screen.findByRole('searchbox', { name: 'Buscar insumo ou preparo pronto' }), 'mel');
     const achados = within(await screen.findByRole('list', { name: 'Resultado da busca' })).getAllByRole('button');
     expect(achados[0]).toHaveAttribute('aria-label', 'Adicionar Mel');
+  });
+
+  it('salvar uma receita nova com a lista demorando para responder (como na internet) abre a receita, nunca "Receita não encontrada" (21/10/2026)', async () => {
+    const u = userEvent.setup();
+    const repos = criarRepositoriosLocais(localStorage);
+    await cadastro(repos);
+    renderizarApp('/adm/receitas', { repositorios: repos });
+    await entrarNoAdm(u);
+    await u.click(await screen.findByRole('link', { name: 'Nova receita' }));
+    await screen.findByRole('heading', { name: 'Nova receita', level: 1 });
+    // daqui em diante, cada leitura da lista de receitas demora
+    const listar = repos.receitas.listar.bind(repos.receitas);
+    vi.spyOn(repos.receitas, 'listar').mockImplementation(async () => {
+      await new Promise((ok) => setTimeout(ok, 300));
+      return listar();
+    });
+    await u.type(screen.getByLabelText('Nome'), 'Brie do teste');
+    await escolher(u, 'Chocolate do teste', '100', 'g');
+    await u.type(screen.getByRole('textbox', { name: 'Quantidade do rendimento' }), '1');
+    await u.selectOptions(screen.getByRole('combobox', { name: 'Unidade do rendimento' }), 'und');
+    const visto: string[] = [];
+    const observador = new MutationObserver(() => {
+      if (document.body.textContent?.includes('Receita não encontrada')) visto.push('não encontrada');
+    });
+    observador.observe(document.body, { childList: true, subtree: true, characterData: true });
+    await u.click(screen.getByRole('button', { name: 'Salvar receita' }));
+    expect(await screen.findByRole('heading', { name: 'Brie do teste', level: 1 }, { timeout: 3000 })).toBeInTheDocument();
+    observador.disconnect();
+    expect(visto).toEqual([]);
   });
 
   it('o insumo desativado não é oferecido na busca de ingredientes', async () => {
