@@ -15,7 +15,7 @@ import { normalizarNome } from '@/dominio/custos';
 import { formatarReais, lerNumero } from '@/dominio/dinheiro';
 import { ErroDeAcesso } from '@/dominio/erros';
 import { calcularFicha, ehReceitaNova, medidaDoPesoDaUnidade, pedePesoDaUnidade, validarReceita, type Cadastro } from '@/dominio/fichas';
-import { mesmaGrandeza, UNIDADES, type Unidade } from '@/dominio/insumos';
+import { buscarInsumos, mesmaGrandeza, UNIDADES, type Unidade } from '@/dominio/insumos';
 import type { ComponenteDaReceita, Receita } from '@/dominio/produtos';
 import { emFrase } from '@/lib/titulo';
 import { reaisPorUnidade } from './ficha-da-receita-nova';
@@ -88,7 +88,9 @@ function Formulario({ cadastro, receita }: { cadastro: Cadastro; receita?: Recei
     return !!insumo && pedePesoDaUnidade(l, insumo);
   };
   const termo = normalizarNome(busca);
-  const achados = termo ? oferecidos.filter((i) => normalizarNome(i.nome).includes(termo)).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')) : [];
+  // a mesma ordem da busca de Insumos (21/10/2026): o nome igual primeiro, depois os que começam pelo termo, depois
+  // os que o têm no meio; antes, só a ordem alfabética, e o "Mel" ficava fora dos 8 primeiros (atrás de "Blister de Mel"…)
+  const achados = termo ? buscarInsumos(oferecidos, busca) : [];
 
   /** A receita como está na tela, para as contas e para a conferência das regras. */
   const rascunho = {

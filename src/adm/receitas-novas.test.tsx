@@ -111,6 +111,21 @@ describe('ADM: receitas novas (insumos e preparos prontos)', () => {
     expect(screen.queryByRole('link', { name: /Torta de limão com merengue tostado/ })).toBeNull();
   });
 
+  it('a busca de ingredientes põe primeiro o nome igual e os que começam pelo termo: "mel" mostra o Mel mesmo com muitos que só têm "mel" no meio (21/10/2026)', async () => {
+    const u = userEvent.setup();
+    const repos = criarRepositoriosLocais(localStorage);
+    const base = { categoria: 'Teste', alertaQuando: 'atingir' as const, fc: 1, unidade: 'kg' as const, precoPorEmbalagem: 10, quantidadeNaEmbalagem: 1 };
+    // o "Mel" já vem das receitas da planilha; dez nomes que vêm antes dele na ordem alfabética e só têm "mel" no meio
+    for (const nome of ['Agua de mel teste', 'Bala de mel teste', 'Blister de mel teste', 'Bolo de mel teste', 'Cafe melado teste', 'Cha de mel teste', 'Doce de mel teste', 'Favo de mel teste', 'Flor de mel teste', 'Geleia de mel teste'])
+      await repos.insumos.salvar({ ...base, nome });
+    renderizarApp('/adm/receitas', { repositorios: repos });
+    await entrarNoAdm(u);
+    await u.click(await screen.findByRole('link', { name: 'Nova receita' }));
+    await u.type(await screen.findByRole('searchbox', { name: 'Buscar insumo ou preparo pronto' }), 'mel');
+    const achados = within(await screen.findByRole('list', { name: 'Resultado da busca' })).getAllByRole('button');
+    expect(achados[0]).toHaveAttribute('aria-label', 'Adicionar Mel');
+  });
+
   it('o insumo desativado não é oferecido na busca de ingredientes', async () => {
     const u = userEvent.setup();
     const repos = criarRepositoriosLocais(localStorage);
