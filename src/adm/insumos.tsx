@@ -28,6 +28,7 @@ import { cn } from '@/lib/utils';
 import { AvisoDeSucesso } from './estoque-comum';
 import { dataBR, JanelaDoNovoInsumo, reais, ROTULO_DO_PRECO, rotuloDaCategoria } from './formulario-insumo';
 import { JanelaDoInsumo } from './janela-do-insumo';
+import { BotaoImportarPlanilha } from './botao-importar-planilha';
 import { rotuloDoValor } from '@/lib/titulo';
 
 /** Quantos itens a lista desenha de cada vez: com quase dois mil insumos, a tela nunca monta todos. */
@@ -123,15 +124,19 @@ export function Insumos({ hoje = new Date() }: { hoje?: Date } = {}) {
       <Cabecalho
         titulo="Insumos"
         acao={
-          <Button
-            onClick={() => {
-              setAviso('');
-              setNovo(true);
-            }}
-          >
-            <Plus aria-hidden />
-            Novo insumo
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            {/* a planilha de insumos e a contagem do estoque (o saldo dos insumos vive nesta página) */}
+            <BotaoImportarPlanilha tipos={['insumos', 'estoque']} />
+            <Button
+              onClick={() => {
+                setAviso('');
+                setNovo(true);
+              }}
+            >
+              <Plus aria-hidden />
+              Novo insumo
+            </Button>
+          </div>
         }
       />
       <AvisoDosPrecos referencia={referencia} antiga={antiga} />

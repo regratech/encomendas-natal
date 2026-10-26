@@ -10,6 +10,7 @@ import {
   celulaVazia,
   chaveDeComparacao,
   errosDasCelulas,
+  indicePorChave,
   numeroOpcional,
   linhasQueValem,
   mensagemDeRepetido,
@@ -61,6 +62,8 @@ export function previaDosProdutos(brutas: unknown, estado: EstadoDosProdutos): P
   if (erro) return { tipo: 'produtos', itens: [], ignoradas, erro };
   const vistos = new Map<string, number>();
   const idsUsados = estado.produtos.map((p) => p.id);
+  const pelosNomes = indicePorChave(estado.produtos, (p) => [chaveDeComparacao(p.nome)]);
+  const receitasPeloNome = indicePorChave(estado.receitas, (r) => [chaveDeComparacao(r.titulo)]);
   const itens = linhas.map((l): LinhaDaPrevia<PlanoDoProduto> => {
     const c = l.celulas;
     const nome = textoDaCelula(c.nome);
@@ -68,7 +71,7 @@ export function previaDosProdutos(brutas: unknown, estado: EstadoDosProdutos): P
     const chave = chaveDeComparacao(nome);
     if (chave && vistos.has(chave)) return { ...item, erros: [mensagemDeRepetido(vistos.get(chave)!)] };
     if (chave) vistos.set(chave, l.linha);
-    const atual = chave ? estado.produtos.find((p) => chaveDeComparacao(p.nome) === chave) : undefined;
+    const atual = chave ? pelosNomes(chave)[0] : undefined;
     if (!atual) item.erros.push(...errosDasCelulas('produtos', l, ['categoria']));
 
     const categoriaEscrita = textoDaCelula(c.categoria);
@@ -84,7 +87,7 @@ export function previaDosProdutos(brutas: unknown, estado: EstadoDosProdutos): P
     const disponibilidade = disponibilidadeEscrita ? lerDisponibilidade(disponibilidadeEscrita) : undefined;
     if (disponibilidade === null) item.erros.push(`Disponibilidade inválida: ${disponibilidadeEscrita} (use ${DISPONIBILIDADES.map((d) => d.nome).join(', ')}).`);
     const receitaEscrita = textoDaCelula(c.receita);
-    const receita = receitaEscrita ? estado.receitas.find((r) => chaveDeComparacao(r.titulo) === chaveDeComparacao(receitaEscrita)) : undefined;
+    const receita = receitaEscrita ? receitasPeloNome(chaveDeComparacao(receitaEscrita))[0] : undefined;
     if (receitaEscrita && !receita && !atual) item.erros.push(`Receita não encontrada: ${receitaEscrita}.`);
     const descricao = textoDaCelula(c.descricao);
     const pesoOuQuantidade = textoDaCelula(c.pesoOuQuantidade);

@@ -9,6 +9,7 @@ import {
   celulaVazia,
   chaveDeComparacao,
   errosDasCelulas,
+  indicePorChave,
   lerDataDaCelula,
   numeroOpcional,
   linhasQueValem,
@@ -44,11 +45,16 @@ export interface PlanoDaContagem {
 const dataBR = (iso: string) => iso.split('-').reverse().join('/');
 
 /** O insumo pelo código (se só um tem) ou pela descrição; `erro` quando o código é de mais de um. */
-function acharInsumo(insumos: readonly Insumo[], texto: string): { insumo?: Insumo; erro?: string } {
+function achador(insumos: readonly Insumo[]) {
+  const pelosCodigos = indicePorChave(insumos, (i) => (i.codigo ? [chaveDeComparacao(i.codigo)] : []));
+  const pelosNomes = indicePorChave(insumos, (i) => [i.nome, ...(i.outrosNomes ?? [])].map(chaveDeComparacao));
+  return (texto: string) => acharInsumo(texto, pelosCodigos, pelosNomes);
+}
+function acharInsumo(texto: string, pelosCodigos: (c: string) => Insumo[], pelosNomes: (c: string) => Insumo[]): { insumo?: Insumo; erro?: string } {
   const chave = chaveDeComparacao(texto);
-  const porCodigo = insumos.filter((i) => i.codigo && chaveDeComparacao(i.codigo) === chave);
+  const porCodigo = pelosCodigos(chave);
   if (porCodigo.length === 1) return { insumo: porCodigo[0] };
-  const porNome = insumos.find((i) => [i.nome, ...(i.outrosNomes ?? [])].some((n) => chaveDeComparacao(n) === chave));
+  const porNome = pelosNomes(chave)[0];
   if (porNome) return { insumo: porNome };
   if (porCodigo.length > 1) return { erro: `Código usado por mais de um insumo: ${texto}. Escreva a descrição.` };
   return { erro: `Insumo não encontrado: ${texto}.` };
@@ -62,6 +68,7 @@ export function previaDoEstoque(brutas: unknown, arquivo: string, estado: Estado
   const { linhas, ignoradas, erro } = linhasQueValem('estoque', brutas);
   if (erro) return { tipo: 'estoque', itens: [], ignoradas, erro };
   const vistos = new Map<string, number>();
+  const achar = achador(estado.insumos);
   const itens = linhas.map((l): LinhaDaPrevia<PlanoDaContagem> => {
     const c = l.celulas;
     const texto = textoDaCelula(c.item);
@@ -73,7 +80,7 @@ export function previaDoEstoque(brutas: unknown, arquivo: string, estado: Estado
     if (unidade === null) item.erros.push(`Unidade inválida: ${textoDaCelula(c.unidade)} (use g, kg, ml, L ou und).`);
     const data = celulaVazia(c.data) ? undefined : lerDataDaCelula(c.data);
     if (data === null) item.erros.push(`Data inválida: ${textoDaCelula(c.data)} (use DD/MM/AAAA).`);
-    const achado = texto ? acharInsumo(estado.insumos, texto) : {};
+    const achado = texto ? achar(texto) : {};
     if (achado.erro) item.erros.push(achado.erro);
     const insumo = achado.insumo;
     if (insumo) item.nome = insumo.nome;

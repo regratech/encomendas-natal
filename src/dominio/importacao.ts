@@ -112,6 +112,22 @@ export const chaveDeComparacao = (texto: string): string =>
     .replace(/[\s.,;:!?…]+$/u, '')
     .trim();
 
+/**
+ * Um índice pelas chaves (de comparação) de cada item: achar pelo nome numa lista de quase dois mil insumos sem
+ * percorrer a lista a cada linha da planilha.
+ */
+export function indicePorChave<T>(itens: readonly T[], chaves: (i: T) => readonly string[]): (chave: string) => T[] {
+  const mapa = new Map<string, T[]>();
+  for (const item of itens)
+    for (const chave of new Set(chaves(item))) {
+      if (!chave) continue;
+      const lista = mapa.get(chave);
+      if (lista) lista.push(item);
+      else mapa.set(chave, [item]);
+    }
+  return (chave) => mapa.get(chave) ?? [];
+}
+
 /** A chave de um título de coluna ou de aba: como a de comparação, sem o asterisco e sem o que vem entre parênteses. */
 export const chaveDoTitulo = (texto: string): string => chaveDeComparacao(texto.replace(/\*/g, ' ').replace(/\([^)]*\)/g, ' '));
 

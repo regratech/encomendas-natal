@@ -12,6 +12,7 @@ import { calcularFicha, ehReceitaNova, type Cadastro } from '@/dominio/fichas';
 import type { Receita } from '@/dominio/produtos';
 import { cn } from '@/lib/utils';
 import { reaisPorUnidade } from './ficha-da-receita-nova';
+import { BotaoImportarPlanilha } from './botao-importar-planilha';
 
 /** Minúsculas e sem acento, para a busca ignorar os dois. */
 function semAcento(texto: string): string {
@@ -58,12 +59,15 @@ export function Receitas() {
       <Cabecalho
         titulo="Receitas"
         acao={
-          <Button asChild>
-            <Link to="/adm/receitas/nova">
-              <Plus aria-hidden />
-              Nova receita
-            </Link>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <BotaoImportarPlanilha tipos={['receitas']} />
+            <Button asChild>
+              <Link to="/adm/receitas/nova">
+                <Plus aria-hidden />
+                Nova receita
+              </Link>
+            </Button>
+          </div>
         }
       />
       {excluida && (

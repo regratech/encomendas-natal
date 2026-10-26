@@ -9,6 +9,7 @@ import {
   celulaVazia,
   chaveDeComparacao,
   errosDasCelulas,
+  indicePorChave,
   numeroOpcional,
   linhasQueValem,
   mensagemDeRepetido,
@@ -67,7 +68,7 @@ function mudancasDoInsumo(antes: Insumo | undefined, depois: Insumo): Mudanca[] 
     ['Fator de correção', (i) => (i.fc === undefined ? '' : numeroDaPrevia(i.fc))],
     ['Estoque mínimo', (i) => (i.estoqueMinimo === undefined ? '' : `${numeroDaPrevia(i.estoqueMinimo)} ${i.unidade}`)],
   ];
-  return campos.map(([campo, ler]) => ({ campo, antes: antes ? ler(antes) : '', depois: ler(depois) })).filter((m) => m.antes !== m.depois && !(antes === undefined && m.depois === ''));
+  return campos.map(([campo, ler]) => ({ campo, antes: antes ? ler(antes) : '', depois: ler(depois) })).filter((m) => m.antes !== m.depois && !(antes === undefined && (m.depois === '' || m.campo === 'Descrição')));
 }
 
 /**
@@ -78,7 +79,12 @@ export function previaDosInsumos(brutas: unknown, estado: EstadoDosInsumos): Pre
   const { linhas, ignoradas, erro } = linhasQueValem('insumos', brutas);
   if (erro) return { tipo: 'insumos', itens: [], ignoradas, erro };
   const vistos = new Map<string, number>();
-  const novos: Insumo[] = []; // os criados por linhas anteriores (para recusar nome repetido)
+  const pelosNomes = indicePorChave(estado.insumos, (i) => [...chavesDeComparacao(i)]);
+  const pelosCodigos = indicePorChave(estado.insumos, (i) => (i.codigo ? [chaveDeComparacao(i.codigo)] : []));
+  // os criados por linhas anteriores, pelo nome (para recusar nome repetido)
+  const novos = new Map<string, Insumo[]>();
+  // quem pode ter o mesmo nome: só os da mesma chave (as regras do cadastro olham a lista inteira, devagar demais aqui)
+  const mesmoNome = (nome: string) => [...pelosNomes(chaveDeComparacao(nome)), ...(novos.get(chaveDeComparacao(nome)) ?? [])];
   const itens = linhas.map((l): LinhaDaPrevia<PlanoDoInsumo> => {
     const c = l.celulas;
     const codigo = textoDaCelula(c.codigo);
@@ -103,8 +109,8 @@ export function previaDosInsumos(brutas: unknown, estado: EstadoDosInsumos): Pre
 
     // quem é: pelo código (se só um insumo tem) e, senão, pela descrição
     const chaveDoNome = chaveDeComparacao(nome);
-    const porCodigo = codigo ? estado.insumos.filter((i) => i.codigo && chaveDeComparacao(i.codigo) === chaveDeComparacao(codigo)) : [];
-    const porNome = chaveDoNome ? estado.insumos.filter((i) => chavesDeComparacao(i).has(chaveDoNome)) : [];
+    const porCodigo = codigo ? pelosCodigos(chaveDeComparacao(codigo)) : [];
+    const porNome = chaveDoNome ? pelosNomes(chaveDoNome) : [];
     let alvo: Insumo | undefined;
     if (porCodigo.length === 1) alvo = porCodigo[0];
     else if (porCodigo.length > 1) {
@@ -114,7 +120,7 @@ export function previaDosInsumos(brutas: unknown, estado: EstadoDosInsumos): Pre
       alvo = porNome[0];
       if (alvo?.codigo && codigo && chaveDeComparacao(alvo.codigo) !== chaveDeComparacao(codigo)) item.erros.push(`O código não confere com o do cadastro (${alvo.codigo}).`);
     }
-    if (alvo) item.nome = nome || alvo.nome;
+    if (alvo) item.nome = alvo.nome;
 
     // o mesmo insumo duas vezes na planilha: a segunda linha é recusada
     const chaves = alvo ? [`id:${alvo.id}`] : [chaveDoNome && `nome:${chaveDoNome}`, codigo && `codigo:${chaveDeComparacao(codigo)}`].filter(Boolean);
@@ -138,10 +144,10 @@ export function previaDosInsumos(brutas: unknown, estado: EstadoDosInsumos): Pre
         ...(fc !== undefined && { fc }),
         ...(minimo !== undefined && { estoqueMinimo: minimo }),
       };
-      const erros = validarInsumo(dados, [...estado.insumos, ...novos]);
+      const erros = validarInsumo(dados, mesmoNome(nome));
       if (erros.length) return { ...item, erros };
       const insumo = novoInsumo(dados, []);
-      novos.push(insumo);
+      novos.set(chaveDoNome, [...(novos.get(chaveDoNome) ?? []), insumo]);
       return { ...item, situacao: 'novo', mudancas: mudancasDoInsumo(undefined, insumo), plano: { acao: 'criar', dados } };
     }
 
@@ -156,7 +162,7 @@ export function previaDosInsumos(brutas: unknown, estado: EstadoDosInsumos): Pre
     if (nome && !chavesDeComparacao(alvo).has(chaveDeComparacao(nome))) dados.nome = nome;
     if (categoria) dados.categoria = categoria;
     if (minimo !== undefined) dados.estoqueMinimo = minimo;
-    const erros = validarInsumo(dados, [...estado.insumos, ...novos]);
+    const erros = validarInsumo(dados, mesmoNome(dados.nome));
     if (erros.length) return { ...item, erros };
     let insumo: Insumo;
     try {

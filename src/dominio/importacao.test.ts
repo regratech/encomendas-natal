@@ -174,6 +174,16 @@ describe('importar insumos', () => {
     expect(g.plano).toMatchObject({ insumo: { unidade: 'g', saldo: 2000 } });
   });
 
+  it('a planilha de insumos da dona (~1.800 linhas) sobre ~1.800 insumos: a prévia é rápida', () => {
+    const muitos = Array.from({ length: 1800 }, (_, i) => insumo({ id: `i${i}`, nome: `Insumo número ${i}`, codigo: `MP${i}` }));
+    const planilha = Array.from({ length: 1800 }, (_, i) => ({ linha: i + 2, celulas: { codigo: `MP${i}`, descricao: `insumo NÚMERO ${i}.`, preco: i % 2 ? 10 : 11 } }));
+    const inicio = performance.now();
+    const p = previaDosInsumos(planilha, { insumos: muitos, receitas: [], produtos: [] });
+    expect(performance.now() - inicio).toBeLessThan(1500);
+    expect(p.itens.filter((i) => i.situacao === 'igual')).toHaveLength(900);
+    expect(p.itens.filter((i) => i.situacao === 'atualizar')).toHaveLength(900);
+  });
+
   it('código que não confere, nome repetido no cadastro e números inválidos', () => {
     const p = previaDosInsumos(
       linhas(

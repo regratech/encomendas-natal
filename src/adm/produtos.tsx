@@ -24,6 +24,7 @@ import {
 import { cn } from '@/lib/utils';
 import { JanelaDoProduto } from './janela-do-produto';
 import { JanelaDoProdutoNovo } from './novo-produto';
+import { BotaoImportarPlanilha } from './botao-importar-planilha';
 import { BarraDoPax, calcularDoPax, JanelaDosIngredientes, LinhaDoPax, usePlanoDoPax, type PlanoDoPax } from './pax-dos-produtos';
 
 /** Muda só a disponibilidade no produto guardado, na hora: é um controle de estado, não de preço. */
@@ -66,9 +67,12 @@ export function Produtos() {
         titulo="Produtos"
         acao={
           pronto && (
-            <Button onClick={() => setNovo(true)}>
-              <Plus aria-hidden /> Novo produto
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <BotaoImportarPlanilha tipos={['produtos']} />
+              <Button onClick={() => setNovo(true)}>
+                <Plus aria-hidden /> Novo produto
+              </Button>
+            </div>
           )
         }
       />

@@ -11,6 +11,7 @@ import {
   celulaVazia,
   chaveDeComparacao,
   errosDasCelulas,
+  indicePorChave,
   lerNumeroDaCelula,
   linhasQueValem,
   numeroDaPrevia,
@@ -36,15 +37,18 @@ export function lerCategoriaDoProduto(texto: string) {
 }
 
 /** O ingrediente pelo nome: um insumo ativo (pelo nome ou pelos antigos) ou, senão, um preparo pronto ativo. */
-function acharIngrediente(nome: string, cadastro: Cadastro): { tipo: 'insumo' | 'preparo'; id: string; nome: string } | { desativado: true } | null {
-  const chave = chaveDeComparacao(nome);
-  const doInsumo = (i: Insumo) => [i.nome, ...(i.outrosNomes ?? [])].some((n) => chaveDeComparacao(n) === chave);
-  const insumo = cadastro.insumos.find((i) => insumoAtivo(i) && doInsumo(i));
-  if (insumo) return { tipo: 'insumo', id: insumo.id, nome: insumo.nome };
-  const preparo = cadastro.preparos.find((p: Preparo) => preparoAtivo(p) && chaveDeComparacao(p.nome) === chave);
-  if (preparo) return { tipo: 'preparo', id: preparo.id, nome: preparo.nome };
-  if (cadastro.insumos.some(doInsumo) || cadastro.preparos.some((p) => chaveDeComparacao(p.nome) === chave)) return { desativado: true };
-  return null;
+function achadorDeIngredientes(cadastro: Cadastro) {
+  const insumos = indicePorChave(cadastro.insumos, (i: Insumo) => [i.nome, ...(i.outrosNomes ?? [])].map(chaveDeComparacao));
+  const preparos = indicePorChave(cadastro.preparos, (p: Preparo) => [chaveDeComparacao(p.nome)]);
+  return (nome: string): { tipo: 'insumo' | 'preparo'; id: string; nome: string } | { desativado: true } | null => {
+    const chave = chaveDeComparacao(nome);
+    const insumo = insumos(chave).find(insumoAtivo);
+    if (insumo) return { tipo: 'insumo', id: insumo.id, nome: insumo.nome };
+    const preparo = preparos(chave).find(preparoAtivo);
+    if (preparo) return { tipo: 'preparo', id: preparo.id, nome: preparo.nome };
+    if (insumos(chave).length || preparos(chave).length) return { desativado: true };
+    return null;
+  };
 }
 
 const nomeDoComponente = (c: ComponenteDaReceita, cadastro: Cadastro) =>
@@ -120,6 +124,7 @@ export function previaDasReceitas(brutas: unknown, brutasDosPassos: unknown, cad
   }
 
   const idsUsados = cadastro.receitas.map((r) => r.id);
+  const acharIngrediente = achadorDeIngredientes(cadastro);
   const itens: LinhaDaPrevia<PlanoDaReceita>[] = [...grupos].map(([chave, doGrupo]) => {
     const nome = textoDaCelula(doGrupo[0].celulas.receita);
     const daPlanilha = passos.porReceita.get(chave);
@@ -164,7 +169,7 @@ export function previaDasReceitas(brutas: unknown, brutasDosPassos: unknown, cad
         continue;
       }
       vistos.set(chaveDoIngrediente, l.linha);
-      const achado = acharIngrediente(ingrediente, cadastro);
+      const achado = acharIngrediente(ingrediente);
       if (!achado) faltando.push(ingrediente);
       else if ('desativado' in achado) desativados.push(ingrediente);
       else if (quantidade && unidade) componentes.push({ tipo: achado.tipo, id: achado.id, quantidade, unidade });
