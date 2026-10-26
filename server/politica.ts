@@ -9,7 +9,8 @@
  *                    andamento de um pedido pelo link (sem itens, valores ou contatos)
  *   cliente          a própria conta e os próprios pedidos; criar pedido (preços e frete refeitos aqui), calcular o frete
  *                    do endereço (com limite de consultas novas ao mapa por conta) e enviar o comprovante
- *   entregador       só o painel e o "Marcar como Entregue" dele
+ *   entregador       só o painel e o "Marcar como Entregue" dele; o painel só com o nome de quem recebe, sem telefone,
+ *                    e-mail ou conta do cliente (26/10/2026); e nem o andamento público de um pedido pelo id
  *   cozinha          só as comandas e as ações da cozinha (começar, concluir e cancelar a etapa; concluir a comanda;
  *                    escolher o responsável da etapa, entre as pessoas ativas da Equipe da Cozinha)
  *
@@ -134,6 +135,9 @@ export const POLITICA: Record<string, Partial<Record<Papel, Regra>>> = {
   'pedidos.obter': {
     anonimo: async (r, [id]) => pedidoPara(await r.pedidos.obter(texto(id))),
     cliente: async (r, [id], q) => pedidoPara(await r.pedidos.obter(texto(id)), q.cliente.id),
+    // a sessão do entregador (26/10/2026): nem o andamento público (o primeiro nome do cliente e o pagamento) de
+    // pedido nenhum; tudo o que ele precisa vem no painel. Responde como pedido não encontrado.
+    entregador: async () => undefined,
   },
   'pedidos.daConta': { cliente: (r, _args, q) => r.pedidos.daConta(q.cliente.id) },
   // o frete do endereço, antes de confirmar: as consultas novas ao mapa contam no limite da conta da sessão

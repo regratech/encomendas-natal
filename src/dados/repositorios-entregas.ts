@@ -139,20 +139,38 @@ const telefoneValido = (v: string) => [10, 11].includes(v.replace(/\D/g, '').len
 const ehDoEntregador = (p: Pedido, ids: ReadonlySet<string>) =>
   !p.excluidoEm && !p.cancelamento && !ehRetirada(p) && p.atribuicao?.modalidade === 'entregador' && !!p.atribuicao.entregadorId && ids.has(p.atribuicao.entregadorId);
 
-/** O pedido como o entregador recebe: nada de valores, pagamento, comprovante ou e-mail do cliente. */
+const textoOuVazio = (v: unknown) => (typeof v === 'string' ? v : '');
+
+/**
+ * O pedido como o entregador recebe (privacidade do cliente, 26/10/2026): um objeto NOVO, campo a campo, nunca uma
+ * cópia de partes do pedido (um campo novo no pedido não vaza sozinho). Nada de telefone, WhatsApp, e-mail, CPF, conta
+ * do cliente, valores, pagamento ou comprovante. Quem recebe: só o nome (o responsável pelo recebimento ou o cliente).
+ */
 function paraOEntregador(p: Pedido): EntregaDoEntregador {
-  const base = { id: p.id, numero: p.numero, situacaoDaEntrega: p.situacaoDaEntrega };
+  const quemRecebe = textoOuVazio(p.responsavelPeloRecebimento?.nome).trim() || textoOuVazio(p.dados?.nomeCompleto).trim();
+  const base = { id: p.id, numero: p.numero, situacaoDaEntrega: p.situacaoDaEntrega, quemRecebe };
   if (p.situacaoDaEntrega === 'Entregue') {
-    // entregue: o endereço, os contatos e os itens não são mais necessários
+    // entregue: o endereço e os itens não são mais necessários
     const confirmada = p.entregaConfirmada && { em: p.entregaConfirmada.em, porNome: p.entregaConfirmada.porNome };
-    return { ...base, cliente: { nome: p.dados.nomeCompleto }, ...(confirmada && { entregaConfirmada: confirmada }) };
+    return { ...base, ...(confirmada && { entregaConfirmada: confirmada }) };
   }
+  const e = p.endereco;
+  const h = p.horarioParaReceber;
   return {
     ...base,
-    cliente: { nome: p.dados.nomeCompleto, contato: p.dados.whatsapp },
-    ...(p.endereco && { endereco: p.endereco }),
-    ...(p.horarioParaReceber && { horarioParaReceber: p.horarioParaReceber }),
-    ...(p.responsavelPeloRecebimento && { responsavelPeloRecebimento: p.responsavelPeloRecebimento }),
+    ...(e && {
+      endereco: {
+        cep: textoOuVazio(e.cep),
+        logradouro: textoOuVazio(e.logradouro),
+        numero: textoOuVazio(e.numero),
+        complemento: textoOuVazio(e.complemento),
+        bairro: textoOuVazio(e.bairro),
+        cidade: textoOuVazio(e.cidade),
+        uf: textoOuVazio(e.uf),
+        ...(e.referencia && { referencia: textoOuVazio(e.referencia) }),
+      },
+    }),
+    ...(h && { horarioParaReceber: { periodo: h.periodo, ...(h.de && { de: h.de }), ...(h.ate && { ate: h.ate }) } }),
     itens: p.itens.map((i) => ({ nome: i.nome, modo: i.modo, quantidade: i.quantidade })),
   };
 }

@@ -208,12 +208,44 @@ describe('isolamento dos entregadores', () => {
       const r = await status(a.chamar(grupo, metodo, ...args));
       expect({ grupo, metodo, ...r }).toEqual({ grupo, metodo, status: 403, corpo: { erro: MENSAGEM_SEM_PERMISSAO, acesso: true } });
     }
-    // o pedido de outro pelo id: só o andamento público (como o link de acompanhar), nada do cliente
-    const deOutro = await resultado<Pedido>(a.chamar('pedidos', 'obter', pedidos[1].id));
-    expect(deOutro).toMatchObject({ itens: [], total: 0, contaId: '', dados: { nomeCompleto: 'Bruno', email: '', whatsapp: '' } });
-    expect(deOutro).not.toHaveProperty('endereco');
-    expect(deOutro).not.toHaveProperty('comprovante');
-    expect(deOutro).not.toHaveProperty('atribuicao');
+    // um pedido pelo id (26/10/2026): nem o andamento público (o primeiro nome e o pagamento), nem o dele mesmo
+    for (const pedido of [pedidos[0], pedidos[1]]) expect(await status(a.chamar('pedidos', 'obter', pedido.id))).toEqual({ status: 200, corpo: { resultado: null, vazio: true } });
+  });
+
+  it('o painel do entregador não traz telefone, e-mail nem conta do cliente (varredura de todo o JSON)', async () => {
+    const { repos, ana, contaDaAna, entregadores, aparelhos } = await cenario();
+    // mais um pedido do entregador A, com outra pessoa recebendo (com telefone)
+    const comResponsavel = await resultado<Pedido>(
+      ana.chamar('pedidos', 'criar', { ...pedidoDoSite('qualquer', 'Ana Souza'), responsavelPeloRecebimento: { nome: 'Carlos Porteiro', contato: '(11) 97777-6666' } }),
+    );
+    await repos.pedidos.mudarEmLote({ ids: [comResponsavel.id], campo: 'situacaoDoPagamento', valor: 'Confirmado' });
+    await repos.pedidos.atribuirEntrega(comResponsavel.id, { modalidade: 'entregador', entregadorId: entregadores[0].id });
+    await repos.pedidos.mudarEmLote({ ids: [comResponsavel.id], campo: 'situacaoDaEntrega', valor: 'Em transporte' });
+
+    const resposta = await aparelhos[0].chamar('entregador', 'painel');
+    const texto = await resposta.text();
+    const painel = (JSON.parse(texto) as { resultado: PainelDoEntregador }).resultado;
+    expect(painel.entregas.map((e) => e.quemRecebe).sort()).toEqual(['Ana Souza', 'Carlos Porteiro']);
+
+    // os valores conhecidos do cliente e de quem recebe: em lugar nenhum da resposta
+    for (const proibido of ['ana@ex.com', contaDaAna.id, '98765-4321', '97777-6666', 'Lalamove']) expect(texto, proibido).not.toContain(proibido);
+    expect(texto).not.toMatch(/[\w.+-]+@[\w-]+\.[\w.]+/);
+    // nenhuma chave de contato ou de conta em nenhuma entrega, em nenhum nível; nenhum valor com o telefone (em qualquer formato)
+    const chaves = new Set<string>();
+    const valores: string[] = [];
+    const varrer = (v: unknown): void => {
+      if (typeof v === 'string') valores.push(v);
+      else if (Array.isArray(v)) v.forEach(varrer);
+      else if (v && typeof v === 'object')
+        for (const [k, filho] of Object.entries(v)) {
+          chaves.add(k);
+          varrer(filho);
+        }
+    };
+    varrer(painel.entregas);
+    for (const valor of valores) for (const numero of ['987654321', '977776666']) expect(valor.replace(/\D/g, ''), valor).not.toContain(numero);
+    for (const proibida of ['contato', 'telefone', 'telefones', 'whatsapp', 'email', 'cpf', 'contaId', 'cliente', 'dados', 'responsavelPeloRecebimento', 'atribuicao', 'total', 'comprovante'])
+      expect([...chaves], proibida).not.toContain(proibida);
   });
 
   it('desativado ou com a senha redefinida pelo administrador: a sessão acaba na hora', async () => {

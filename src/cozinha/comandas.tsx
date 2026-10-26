@@ -17,6 +17,7 @@ import { numeroDoPedido } from '@/dominio/pedidos';
 import { rotuloDoHorario } from '@/dominio/recebimento';
 import { emFrase, rotuloDoValor } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
+import { BotaoImprimirComanda } from './imprimir-comanda';
 import { JanelaDeCancelar, JanelaDeComecar, JanelaDeConcluir, JanelaDeConcluirComanda, MENSAGEM_PREPARO_DESCONTADO, tamanhoDoBotao, type Modo } from './janelas-da-etapa';
 
 /**
@@ -132,15 +133,16 @@ function CartaoDaComanda({ comanda: c, modo, aoAbrir }: { comanda: ComandaDaCozi
   const grande = modo === 'cozinha';
   const { prontas, total } = progresso(c);
   const situacao = situacaoDaComanda(c);
+  // na tela da cozinha, o cartão tem embaixo o "Imprimir comanda" (26/10/2026)
   return (
-    <li>
+    <li className={cn(grande && 'cartao flex flex-col overflow-hidden')}>
       <button
         type="button"
         onClick={aoAbrir}
         aria-label={`Abrir a comanda do pedido ${numero}`}
         className={cn(
-          'cartao flex h-full w-full items-start gap-3 text-left transition-colors hover:border-primary/40 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-          grande ? 'p-5' : 'p-4',
+          'flex w-full items-start gap-3 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+          grande ? 'flex-1 p-5 focus-visible:ring-inset' : 'cartao h-full p-4 hover:border-primary/40',
         )}
       >
         <span className="grid min-w-0 flex-1 gap-1.5">
@@ -182,6 +184,11 @@ function CartaoDaComanda({ comanda: c, modo, aoAbrir }: { comanda: ComandaDaCozi
         </span>
         <ChevronRight className="mt-1 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
       </button>
+      {grande && (
+        <div className="border-t border-border/70 px-5 py-3">
+          <BotaoImprimirComanda comanda={c} className="w-full sm:w-auto" />
+        </div>
+      )}
     </li>
   );
 }
@@ -268,6 +275,11 @@ function ComandaAberta({
               </div>
             )}
           </dl>
+          {grande && (
+            <div className="pt-1">
+              <BotaoImprimirComanda comanda={c} />
+            </div>
+          )}
           {c.observacoes && (
             <p className="rounded-md border border-border bg-muted/70 px-3 py-2 text-sm">
               <span className="sobretitulo block">Observações do cliente</span>

@@ -14,7 +14,7 @@
 import type { Endereco } from './contas';
 import { NOME_DO_TIPO_DE_VEICULO, type Entregador, type TipoDeVeiculo } from './entregadores';
 import type { ModoDeQuantidade, SituacaoDaEntrega } from './pedidos';
-import type { HorarioParaReceber, ResponsavelPeloRecebimento } from './recebimento';
+import type { HorarioParaReceber } from './recebimento';
 import { rotuloDoVeiculo, type Veiculo } from './veiculos';
 
 export const MODALIDADES_DE_ENTREGA = ['entregador', 'aplicativo'] as const;
@@ -96,17 +96,25 @@ export function contatoDoBuffetLido(guardado: unknown): ContatoDoBuffet | null {
 }
 
 /**
- * Uma entrega como o entregador recebe: só o necessário para entregar. Sem valores, sem pagamento, sem e-mail do
- * cliente. Depois de entregue, o endereço, os contatos e os itens não vêm mais.
+ * Uma entrega como o entregador recebe (privacidade do cliente, decisão da dona de 26/10/2026): SÓ o necessário para
+ * entregar, montado campo a campo no servidor (`paraOEntregador`). Cada campo e por quê:
+ * - `id`: o id do PEDIDO (não do cliente), para "Marcar como entregue";
+ * - `numero` e `situacaoDaEntrega`: para achar o pacote e saber se falta entregar;
+ * - `quemRecebe`: só o NOME de quem recebe (o responsável pelo recebimento, se houver; senão, o cliente);
+ * - `endereco`: o endereço de entrega, com o complemento e o ponto de referência (as observações da entrega);
+ * - `horarioParaReceber`: a preferência de horário (é só preferência, não horário confirmado);
+ * - `itens`: o que ele leva (nome, modo e quantidade, sem preço);
+ * - `entregaConfirmada`: quando e quem marcou, depois de entregue.
+ * Nunca vêm: telefone, WhatsApp ou e-mail (do cliente ou de quem recebe), CPF, a conta do cliente, valores, pagamento.
+ * Depois de entregue, o endereço e os itens não vêm mais. Problema na entrega: o contato do buffet (`contatoDoBuffet`).
  */
 export interface EntregaDoEntregador {
   id: string;
   numero: number;
   situacaoDaEntrega: SituacaoDaEntrega;
-  cliente: { nome: string; contato?: string };
+  quemRecebe: string;
   endereco?: Endereco;
   horarioParaReceber?: HorarioParaReceber;
-  responsavelPeloRecebimento?: ResponsavelPeloRecebimento;
   itens?: { nome: string; modo: ModoDeQuantidade; quantidade: number }[];
   entregaConfirmada?: Pick<EntregaConfirmada, 'em' | 'porNome'>;
 }
