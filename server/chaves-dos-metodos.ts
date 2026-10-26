@@ -99,6 +99,13 @@ const POR_GRUPO: Record<string, Record<string, readonly string[]>> = {
     salvar: k('identidade-visual', 'conjuntos-de-cores'),
     salvarConjunto: k('identidade-visual', 'conjuntos-de-cores'),
   },
+  // a importação da planilha padrão (26/10/2026)
+  importacao: {
+    aplicarEstoque: [...CADASTRO, ...k('lista-de-compras', 'movimentacoes')],
+    aplicarInsumos: [...CADASTRO, ...k('lista-de-compras')],
+    aplicarProdutos: k('receitas'),
+    aplicarReceitas: CADASTRO,
+  },
   insumos: {
     aplicarPrecosDeBase: [...CADASTRO, ...k('lista-de-compras', 'insumos-excluidos')],
     definirAtivo: [...CADASTRO, ...k('lista-de-compras')],

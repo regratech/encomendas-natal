@@ -131,6 +131,7 @@ import type { TarefaDeProducao } from '@/dominio/tarefas';
 import type { Veiculo } from '@/dominio/veiculos';
 import { CHAVES_DA_COZINHA, criarRepositoriosDaCozinha, type RepositoriosDaCozinha } from './repositorios-cozinha';
 import { criarRepositoriosDeEntregas, type AtribuirEntrega, type RepositoriosDeEntregas } from './repositorios-entregas';
+import { criarRepositoriosDeImportacao, nomesQueSairam, type RepositoriosDeImportacao } from './repositorios-importacao';
 import {
   CONJUNTO_PADRAO,
   conjuntosPropriosValidos,
@@ -205,7 +206,7 @@ export class ErroForaDeVenda extends Error {
  * As tarefas de produção e a equipe da cozinha (`tarefas`, `equipeDaCozinha`) ficam em `repositorios-cozinha.ts`; os
  * usuários (as contas de acesso), o acesso do entregador e o contato do buffet vêm de `repositorios-entregas.ts`.
  */
-export interface Repositorios extends RepositoriosDaCozinha, RepositoriosDeEntregas {
+export interface Repositorios extends RepositoriosDaCozinha, RepositoriosDeEntregas, RepositoriosDeImportacao {
   // Fora do ADM, o servidor entrega a vitrine (`dominio/vitrine.ts`): sem custo, percentualVenda e valores de embalagem.
   produtos: {
     listar(): Promise<Produto[]>;
@@ -785,6 +786,34 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
         gravar(CHAVES.pedidos, guardar(todos, pronto));
         // o mesmo aviso de uma troca feita à mão (na retirada, "pronto para retirada")
         await avisarCliente([{ antes: atual, depois: pronto }]);
+      },
+    }),
+    // a importação da planilha padrão (26/10/2026): uma gravação por chave, com as mesmas regras das telas
+    ...criarRepositoriosDeImportacao({
+      insumos,
+      cadastro,
+      receitas,
+      produtos,
+      movimentacoes,
+      gravarInsumos: (lista, alterados) => {
+        gravar(CHAVES.insumos, lista);
+        // como ao salvar um insumo: o alerta do nome antigo sai e o de cada insumo que mudou é refeito
+        const semOsAntigos = nomesQueSairam(alterados).reduce((l, nome) => tirarOrigem(l, nome, ORIGEM_ESTOQUE), listaDeCompras());
+        gravarLista(alterados.reduce((l, a) => verificarInsumoNaLista(l, a.depois), semOsAntigos));
+      },
+      gravarMovimentacoes: (lista) => gravar(CHAVES.movimentacoes, lista),
+      gravarReceitas: (lista) => gravar(CHAVES.receitas, lista),
+      gravarProdutos: (alterados) => {
+        let todos = produtos();
+        const apagar: string[] = [];
+        for (const p of alterados) {
+          const pronto = produtoSemArquivos(p, todos.find((x) => x.id === p.id));
+          todos = guardar(todos, pronto.produto);
+          apagar.push(...pronto.apagar);
+        }
+        gravar(CHAVES.produtos, todos);
+        if (armazenamento.getItem(CHAVES.descricoesSemeadas) === null) gravar(CHAVES.descricoesSemeadas, true);
+        for (const id of apagar) armazenamento.removeItem(PREFIXO_DAS_MIDIAS + id);
       },
     }),
     produtos: {

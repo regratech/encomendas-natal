@@ -51,6 +51,7 @@ export function rotuloDaOrigem(origem: string): string {
   if (origem.startsWith('receita:')) return 'Receita';
   if (origem.startsWith('tarefa:')) return 'Tarefa de produção';
   if (origem.startsWith('producao-do-preparo:')) return 'Produção do preparo';
+  if (origem === 'importacao') return 'Importação de planilha';
   return origem;
 }
 

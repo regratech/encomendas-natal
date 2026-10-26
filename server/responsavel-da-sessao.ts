@@ -20,6 +20,7 @@ const ONDE_VAI_O_RESPONSAVEL: Record<string, number> = {
   'estoque.lancar': 0,
   'preparos.produzir': 0,
   'compras.registrarEntrada': 1,
+  'importacao.aplicarEstoque': 0,
 };
 
 /** Os argumentos com o responsável da sessão, nos métodos que levam responsável; os outros voltam como vieram. */
