@@ -101,24 +101,38 @@ describe('equipe (pela API do servidor)', () => {
 });
 
 describe('acesso do entregador (pela API do servidor)', () => {
-  it('vê só as entregas atribuídas a ele, só com os dados da entrega: sem valores, pagamento, e-mail nem outros clientes', async () => {
-    const { repos, joao, doJoao } = await cenario();
+  it('vê só as entregas atribuídas a ele, só com os dados da entrega: sem valores, pagamento, telefone, e-mail nem outros clientes', async () => {
+    const { repos, conta, joao, doJoao } = await cenario();
     const painel = await repos.entregador.painel(joao.id);
+    // de quem recebe, só o nome (26/10/2026): o responsável pelo recebimento, quando há
     expect(painel.entregas).toEqual([
       {
         id: doJoao.id,
         numero: doJoao.numero,
         situacaoDaEntrega: 'Em transporte',
-        cliente: { nome: 'Ana Souza', contato: '(11) 98765-4321' },
+        quemRecebe: 'Carlos Porteiro',
         endereco: { cep: '01234-567', logradouro: 'Rua das Flores', numero: '10', complemento: 'Apto 22', bairro: 'Centro', cidade: 'São Paulo', uf: 'SP', referencia: 'Ao Lado da Padaria' },
         horarioParaReceber: { periodo: 'personalizado', de: '13:00', ate: '15:00' },
-        responsavelPeloRecebimento: { nome: 'Carlos Porteiro', contato: '(11) 97777-6666' },
         itens: [{ nome: 'Beef Wellington', modo: 'pessoas', quantidade: 8 }],
       },
     ]);
     const tudo = JSON.stringify(painel);
-    for (const proibido of ['987.6', '123.45', 'precoAplicado', 'total', 'pix', 'comprovante', 'situacaoDoPagamento', 'ana@ex.com', 'Bruno', 'Clara', 'sem castanhas', 'contaId'])
+    for (const proibido of [
+      '987.6', '123.45', 'precoAplicado', 'total', 'pix', 'comprovante', 'situacaoDoPagamento', 'ana@ex.com', 'Bruno', 'Clara', 'sem castanhas', 'contaId', conta.id,
+      '98765-4321', '97777-6666', '"contato"', 'whatsapp', 'email', 'Ana Souza', 'responsavelPeloRecebimento', '"cliente"', 'dados',
+    ])
       expect(tudo, proibido).not.toContain(proibido);
+  });
+
+  it('sem responsável pelo recebimento, quem recebe é o cliente: só o nome', async () => {
+    const { repos, conta, joao } = await cenario();
+    const { responsavelPeloRecebimento: _r, ...semResponsavel } = pedidoDe(conta.id, 'Davi Rocha');
+    const pedido = await repos.pedidos.criar(semResponsavel);
+    await repos.pedidos.atribuirEntrega(pedido.id, { modalidade: 'entregador', entregadorId: joao.id });
+    const entrega = (await repos.entregador.painel(joao.id)).entregas.find((e) => e.id === pedido.id)!;
+    expect(entrega.quemRecebe).toBe('Davi Rocha');
+    expect(Object.keys(entrega).sort()).toEqual(['endereco', 'horarioParaReceber', 'id', 'itens', 'numero', 'quemRecebe', 'situacaoDaEntrega']);
+    expect(JSON.stringify(entrega)).not.toContain('98765-4321');
   });
 
   it('conta que não existe, desativada ou de outro perfil não recebe nada', async () => {
@@ -137,7 +151,7 @@ describe('acesso do entregador (pela API do servidor)', () => {
     const { repos, armazenamento, joao, doJoao } = await cenario();
     const antes = Date.now();
     const entregue = await repos.entregador.marcarComoEntregue(joao.id, doJoao.id);
-    expect(entregue).toEqual({ id: doJoao.id, numero: doJoao.numero, situacaoDaEntrega: 'Entregue', cliente: { nome: 'Ana Souza' }, entregaConfirmada: { em: expect.any(String), porNome: 'João Entregador' } });
+    expect(entregue).toEqual({ id: doJoao.id, numero: doJoao.numero, situacaoDaEntrega: 'Entregue', quemRecebe: 'Carlos Porteiro', entregaConfirmada: { em: expect.any(String), porNome: 'João Entregador' } });
 
     const guardado = (await repos.pedidos.obter(doJoao.id))!;
     expect(guardado.situacaoDaEntrega).toBe('Entregue');

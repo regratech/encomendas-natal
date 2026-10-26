@@ -65,7 +65,7 @@ describe('tela do entregador', () => {
     expect(screen.queryByRole('heading', { name: 'Minhas entregas' })).toBeNull();
   });
 
-  it('o entregador vê as entregas dele em cartões compactos (número, cliente, bairro e horário); sem valores nem outros clientes', async () => {
+  it('o entregador vê as entregas dele em cartões compactos (número, quem recebe, bairro e horário) e a rota; sem valores, contatos nem outros clientes', async () => {
     const u = userEvent.setup();
     const { repos } = await preparar();
     renderizarApp('/entregador', { repositorios: repos });
@@ -75,15 +75,21 @@ describe('tela do entregador', () => {
     expect(lista.getAllByRole('button')).toHaveLength(1);
     const cartao = within(lista.getByRole('button', { name: /^Abrir a comanda do pedido #5400/ }));
     expect(cartao.getByText('#5400')).toBeInTheDocument();
-    expect(cartao.getByText('Ana Souza')).toBeInTheDocument();
+    // de quem recebe, só o nome: aqui, o responsável pelo recebimento
+    expect(cartao.getByText('Carlos Porteiro')).toBeInTheDocument();
     expect(cartao.getByText('Rua das Flores, 10 · Centro')).toBeInTheDocument();
     expect(cartao.getByText('Das 13:00 às 15:00')).toBeInTheDocument();
+    // a rota até o endereço, direto do cartão (o complemento fica fora da busca)
+    const destino = encodeURIComponent('Rua das Flores, 10, Centro, São Paulo, SP, 01234-567');
+    const rota = within(lista.getByRole('group', { name: 'Rota até o endereço do pedido #5400' }));
+    expect(rota.getByRole('link', { name: 'Abrir no Google Maps' })).toHaveAttribute('href', `https://www.google.com/maps/dir/?api=1&destination=${destino}`);
+    expect(rota.getByRole('link', { name: 'Abrir no Waze' })).toHaveAttribute('href', `https://waze.com/ul?q=${destino}&navigate=yes`);
     // o cartão é só o resumo: nada de contatos, itens ou ação
-    expect(screen.queryByRole('link', { name: 'Ligar para Ana Souza' })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Ligar para (Ana|Carlos)/ })).toBeNull();
     expect(screen.queryByText('Beef Wellington')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Marcar como entregue' })).toBeNull();
     const pagina = document.body.textContent ?? '';
-    for (const proibido of ['R$', 'Bruno Lima', 'Clara Dias']) expect(pagina, proibido).not.toContain(proibido);
+    for (const proibido of ['R$', 'Bruno Lima', 'Clara Dias', 'Ana Souza', '98765-4321', '97777-6666', 'ana@ex.com']) expect(pagina, proibido).not.toContain(proibido);
   });
 
   it('tocar no cartão abre a comanda do entregador: tudo para entregar e nenhum valor; "Voltar" volta aos cartões', async () => {
@@ -95,20 +101,20 @@ describe('tela do entregador', () => {
     await u.click(await screen.findByRole('button', { name: /^Abrir a comanda do pedido #5400/ }));
     const comanda = within(await screen.findByRole('article', { name: 'Comanda do pedido #5400' }));
     expect(screen.getByRole('heading', { name: 'Comanda #5400', level: 1 })).toBeInTheDocument();
-    expect(comanda.getByText('Cliente')).toBeInTheDocument();
-    expect(comanda.getByText('Ana Souza')).toBeInTheDocument();
-    // um toque liga ou abre o WhatsApp
-    expect(comanda.getByRole('link', { name: 'Ligar para Ana Souza' })).toHaveAttribute('href', 'tel:+5511987654321');
-    expect(comanda.getByRole('link', { name: 'WhatsApp de Ana Souza' })).toHaveAttribute('href', 'https://wa.me/5511987654321');
-    // endereço completo, com complemento e ponto de referência
+    // de quem recebe, só o nome (decisão da dona de 26/10/2026): nada de telefone, WhatsApp ou e-mail do cliente
+    expect(comanda.getByText('Quem recebe')).toBeInTheDocument();
+    expect(comanda.getByText('Carlos Porteiro')).toBeInTheDocument();
+    expect(comanda.queryByText('Cliente')).toBeNull();
+    expect(comanda.queryByText('Responsável pelo recebimento')).toBeNull();
+    expect(comanda.queryByRole('link', { name: /Ana Souza|Carlos Porteiro/ })).toBeNull();
+    // endereço completo, com complemento e ponto de referência, e a rota
     expect(comanda.getByText('Rua das Flores, 10, Apto 22')).toBeInTheDocument();
     expect(comanda.getByText('Centro · São Paulo/SP · CEP 01234-567')).toBeInTheDocument();
     expect(comanda.getByText('Ponto de referência: Ao Lado da Padaria')).toBeInTheDocument();
+    expect(comanda.getByRole('link', { name: 'Abrir no Google Maps' })).toHaveAttribute('href', expect.stringContaining('https://www.google.com/maps/dir/?api=1&destination=Rua%20das%20Flores'));
+    expect(comanda.getByRole('link', { name: 'Abrir no Waze' })).toHaveAttribute('href', expect.stringMatching(/^https:\/\/waze\.com\/ul\?q=Rua%20das%20Flores.*&navigate=yes$/));
     expect(comanda.getByText('Horário para receber o pedido')).toBeInTheDocument();
     expect(comanda.getByText('Das 13:00 às 15:00')).toBeInTheDocument();
-    expect(comanda.getByText('Responsável pelo recebimento')).toBeInTheDocument();
-    expect(comanda.getByText('Carlos Porteiro')).toBeInTheDocument();
-    expect(comanda.getByRole('link', { name: 'Ligar para Carlos Porteiro' })).toHaveAttribute('href', 'tel:+5511977776666');
     // itens e quantidades
     expect(comanda.getByText('Beef Wellington')).toBeInTheDocument();
     expect(comanda.getByText('8 pessoas')).toBeInTheDocument();
@@ -121,7 +127,7 @@ describe('tela do entregador', () => {
     // o entregador nunca vê dinheiro: nenhum "R$", nenhum valor, nada do pagamento
     const pagina = document.body.textContent ?? '';
     expect(pagina).not.toContain('R$');
-    for (const proibido of ['1.316', '987,6', '164,4', '123,45', 'PIX', 'Pagamento', 'Confirmado', 'Total', 'ana@ex.com', 'Bruno Lima', 'Clara Dias', 'Comprovante', 'Administração'])
+    for (const proibido of ['1.316', '987,6', '164,4', '123,45', 'PIX', 'Pagamento', 'Confirmado', 'Total', 'ana@ex.com', 'Ana Souza', '98765-4321', '97777-6666', 'Bruno Lima', 'Clara Dias', 'Comprovante', 'Administração'])
       expect(pagina, proibido).not.toContain(proibido);
     // a única ação é "Marcar como Entregue"; "Voltar" leva aos cartões
     expect(comanda.getAllByRole('button').map((b) => b.textContent)).toEqual(['Marcar como entregue']);
@@ -176,7 +182,35 @@ describe('tela do entregador', () => {
     expect(entregues.getByText(/^Entregue em /)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Marcar como entregue' })).toBeNull();
     expect(screen.queryByText(/Rua das Flores/)).toBeNull();
-    expect(screen.queryByRole('link', { name: 'Ligar para Ana Souza' })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Ligar para|Abrir no/ })).toBeNull();
+    expect(entregues.getByText(/Carlos Porteiro/)).toBeInTheDocument();
+  });
+
+  it('endereço incompleto (sem número): nada de rota, o aviso para falar com o buffet e o botão do contato', async () => {
+    const u = userEvent.setup();
+    const { repos, doJoao } = await preparar();
+    const guardado = (await repos.pedidos.obter(doJoao.id))!;
+    await repos.pedidos.salvar({ ...guardado, endereco: { ...guardado.endereco!, numero: '' } });
+    await repos.contatoDoBuffet.salvar({ nome: 'Regina', telefones: ['(11) 95555-4444'] });
+    renderizarApp('/entregador', { repositorios: repos });
+    await entrar(u, 'joao@equipe.com');
+    const lista = within(await screen.findByRole('list', { name: 'Entregas em transporte' }));
+    expect(lista.getByText('Endereço incompleto: fale com o buffet.')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Abrir no/ })).toBeNull();
+    await u.click(lista.getByRole('button', { name: 'Contato do buffet: endereço incompleto no pedido #5400' }));
+    let contato = within(await screen.findByRole('dialog', { name: 'Contato do responsável pelo buffet' }));
+    expect(contato.getByRole('link', { name: 'Ligar para Regina' })).toHaveAttribute('href', 'tel:+5511955554444');
+    await u.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    // na comanda também: o endereço que existe aparece, sem rota, com o aviso e o contato
+    await u.click(lista.getByRole('button', { name: /^Abrir a comanda do pedido #5400/ }));
+    const comanda = within(await screen.findByRole('article', { name: 'Comanda do pedido #5400' }));
+    expect(comanda.getByText('Endereço incompleto: fale com o buffet.')).toBeInTheDocument();
+    expect(comanda.queryByRole('link', { name: /Abrir no/ })).toBeNull();
+    await u.click(comanda.getByRole('button', { name: 'Contato do buffet: endereço incompleto no pedido #5400' }));
+    contato = within(await screen.findByRole('dialog', { name: 'Contato do responsável pelo buffet' }));
+    expect(contato.getByText('Regina')).toBeInTheDocument();
   });
 
   it('se o pedido mudou de mãos enquanto a comanda estava aberta, o servidor recusa e a tela avisa; nada é gravado', async () => {
