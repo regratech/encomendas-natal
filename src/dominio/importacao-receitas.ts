@@ -199,7 +199,7 @@ export function previaDasReceitas(brutas: unknown, brutasDosPassos: unknown, cad
   // passos de uma receita que não está na aba Receitas
   const semReceita = [...passos.porReceita]
     .filter(([chave]) => !grupos.has(chave))
-    .map(([, p]): LinhaDaPrevia<PlanoDaReceita> => ({ linhas: p.linhas, nome: 'Passo a passo', situacao: 'erro', mudancas: [], avisos: [], erros: ['A receita deste passo a passo não está na aba Receitas.'] }));
+    .map(([, p]): LinhaDaPrevia<PlanoDaReceita> => ({ linhas: p.linhas, nome: 'Passo a passo', situacao: 'erro', mudancas: [], avisos: [], erros: ['A receita deste passo a passo não está na aba "Receitas".'] }));
   return { tipo: 'receitas', itens: [...itens, ...semNome, ...passos.erros, ...semReceita], ignoradas: ignoradas + passos.ignoradas };
 }
 

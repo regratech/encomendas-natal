@@ -289,7 +289,7 @@ describe('importar receitas', () => {
       ['Ingrediente repetido nesta receita: ovo (linhas 2 e 3).'],
       ['Categoria inválida: Doces (use Tortas, Saladas, Pratos Principais, Acompanhamentos, Sobremesas).'],
       [MENSAGEM_RECEITA_DA_PLANILHA],
-      ['A receita deste passo a passo não está na aba Receitas.'],
+      ['A receita deste passo a passo não está na aba "Receitas".'],
     ]);
   });
 });
