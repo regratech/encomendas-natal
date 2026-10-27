@@ -9,7 +9,7 @@ import { custoDoProduto, type TabelaDePrecos } from './custos';
 import type { Cadastro } from './fichas';
 import type { Pedido } from './pedidos';
 import { precoDeVenda } from './precificacao';
-import { disponibilidadeDe, type Embalagem, type Produto, type Receita } from './produtos';
+import { disponibilidadeDe, fotosDaVitrine, videoDaVitrine, type Embalagem, type Midia, type Produto, type Receita } from './produtos';
 
 /** Os insumos e os preparos prontos: o custo das receitas dos produtos cadastrados à mão sai deles. */
 export type EstoqueDoCusto = Pick<Cadastro, 'insumos' | 'preparos'>;
@@ -28,17 +28,25 @@ export function precoDaVitrine(p: Produto, receitas: readonly Receita[], precos:
   return precoDeVenda(comCustoEmUso(p, receitas, precos, estoque), embalagens.find((e) => e.id === p.embalagemId));
 }
 
-/** O produto como a loja recebe: o que o cliente vê e o preço pronto; os números da planilha ficam zerados. */
+/** A foto ou o vídeo como a loja recebe: o id, o tipo e a versão pequena (nunca o arquivo). */
+const midiaDaVitrine = (m: Midia): Midia => ({ id: m.id, tipo: m.tipo, ...(m.miniatura && { miniatura: m.miniatura }) });
+
+/**
+ * O produto como a loja recebe: o que o cliente vê e o preço pronto; os números da planilha ficam zerados. Das fotos e
+ * dos vídeos, só o que a vitrine mostra (26/10/2026): as 4 primeiras fotos e um vídeo (o link ou o primeiro arquivo).
+ */
 export function produtoDaVitrine(p: Produto, receitas: readonly Receita[], precos: TabelaDePrecos, embalagens: readonly Embalagem[], estoque?: EstoqueDoCusto): Produto {
   const preco = precoDaVitrine(p, receitas, precos, embalagens, estoque);
+  const fotos = fotosDaVitrine(p).map(midiaDaVitrine);
+  const video = videoDaVitrine(p);
   return {
     id: p.id,
     nome: p.nome,
     categoria: p.categoria,
     ...(p.descricao !== undefined && { descricao: p.descricao }),
-    ...(p.fotos && { fotos: p.fotos }),
-    ...(p.videos && { videos: p.videos }),
-    ...(p.video && { video: p.video }),
+    ...(fotos.length > 0 && { fotos }),
+    ...(video?.tipo === 'arquivo' && { videos: [midiaDaVitrine(video.midia)] }),
+    ...(video?.tipo === 'link' && { videoExterno: { ...video.video } }),
     ...(p.pesoOuQuantidade !== undefined && { pesoOuQuantidade: p.pesoOuQuantidade }),
     ...(p.servePessoas !== undefined && { servePessoas: p.servePessoas }),
     ...(p.unidadeDeVenda !== undefined && { unidadeDeVenda: p.unidadeDeVenda }),

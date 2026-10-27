@@ -4,7 +4,7 @@ import { CampoQuantidade } from '@/componentes/ui/campo-quantidade';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/componentes/ui/dialog';
 import { arredondar, formatarReais } from '@/dominio/dinheiro';
 import { valorUnitario } from '@/dominio/precificacao';
-import { estaAVenda, unidadeDeVendaDe, videosDoProduto, type Embalagem, type Produto } from '@/dominio/produtos';
+import { estaAVenda, fotosDaVitrine, unidadeDeVendaDe, videoDaVitrine, type Embalagem, type Produto } from '@/dominio/produtos';
 import { cn } from '@/lib/utils';
 import { CarrosselDoProduto } from './carrossel-do-produto';
 import { useSacola } from './sacola';
@@ -74,8 +74,9 @@ export function ControleDaSacola({ produto, className }: { produto: Produto; cla
  * sozinho.
  */
 export function DetalheDoProduto({ produto, embalagem, aoFechar }: { produto: Produto; embalagem?: Embalagem; aoFechar(): void }) {
-  const fotos = produto.fotos ?? [];
-  const videos = videosDoProduto(produto);
+  // a vitrine mostra até 4 fotos e 1 vídeo (os dados antigos podem ter mais: ficam só no ADM)
+  const fotos = fotosDaVitrine(produto);
+  const video = videoDaVitrine(produto);
   const informacoes = (
     [
       ['Peso ou quantidade', produto.pesoOuQuantidade?.trim()],
@@ -95,8 +96,8 @@ export function DetalheDoProduto({ produto, embalagem, aoFechar }: { produto: Pr
           '[&>button:last-child]:right-3 [&>button:last-child]:top-3 [&>button:last-child]:z-10 [&>button:last-child]:rounded-full [&>button:last-child]:border [&>button:last-child]:border-border [&>button:last-child]:bg-card [&>button:last-child]:p-1.5 [&>button:last-child]:text-foreground [&>button:last-child]:shadow-sm',
         )}
       >
-        {fotos.length + videos.length > 0 ? (
-          <CarrosselDoProduto fotos={fotos} videos={videos} nome={produto.nome} />
+        {fotos.length > 0 || video ? (
+          <CarrosselDoProduto fotos={fotos} video={video} nome={produto.nome} />
         ) : (
           <EspacoSemFoto nome={produto.nome} />
         )}

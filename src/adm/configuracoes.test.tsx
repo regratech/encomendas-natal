@@ -32,11 +32,11 @@ const abrirAba = (u: Usuario, titulo: string) => u.click(screen.getByRole('tab',
 const PAGINAS = ['Informações do buffet', 'Retirada', 'Frete', 'Acessos da equipe', 'Identidade visual'];
 /** Os cartões de cada página (os títulos das partes de outros arquivos sem olhar maiúsculas: eles mudam à parte). */
 const PARTES_DE_CADA_PAGINA: [string, RegExp[]][] = [
-  ['Informações do buffet', [/^pagamento$/i, /^contato do responsável pelo buffet$/i]],
+  ['Informações do buffet', [/^pagamento$/i, /^rodapé da loja$/i, /^contato do responsável pelo buffet$/i]],
   ['Retirada', [/^endereço de retirada$/i, /^horário de funcionamento para retirada$/i]],
   ['Frete', [/^frete$/i]],
   ['Acessos da equipe', [/^acessos da equipe$/i]],
-  ['Identidade visual', [/^identidade visual$/i]],
+  ['Identidade visual', [/^identidade visual$/i, /^produtos na loja$/i]],
 ];
 
 /** O painel de uma página, pelo nome da página. */
@@ -142,6 +142,8 @@ describe('ADM: Configurações', () => {
       ['Informações do buffet', /^contato do responsável pelo buffet$/i, /^salvar contato$/i],
       ['Retirada', /^endereço de retirada$/i, 'Salvar endereço'],
       ['Identidade visual', /^identidade visual$/i, /^salvar identidade visual$/i],
+      ['Informações do buffet', /^rodapé da loja$/i, 'Salvar rodapé'],
+      ['Identidade visual', /^produtos na loja$/i, 'Salvar produtos na loja'],
     ] as const) {
       await abrirAba(u, pagina);
       expect(within(parte(titulo)).getByRole('button', { name: botao })).toBeInTheDocument();

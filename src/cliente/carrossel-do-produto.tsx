@@ -1,24 +1,26 @@
 import { ChevronLeft, ChevronRight, Play } from 'lucide-react';
 import { useRef, useState, type KeyboardEvent, type TouchEvent } from 'react';
-import type { Midia } from '@/dominio/produtos';
+import type { Midia, VideoDaVitrine } from '@/dominio/produtos';
 import { enderecoDaMidia } from '@/lib/midia';
 import { cn } from '@/lib/utils';
+import { VideoDoArquivo, VideoPorLink } from './video-do-produto';
 
 /** Quanto o dedo precisa andar (em px) para passar de parte. */
 const DESLIZE = 40;
 
-type Parte = { tipo: 'foto' | 'video'; midia: Midia; numero: number; doTipo: number };
+type Parte = { tipo: 'foto'; midia: Midia; numero: number; chave: string } | { tipo: 'video'; video: VideoDaVitrine; chave: string };
 
 /**
- * O carrossel dos detalhes do produto na loja: as fotos primeiro (a primeira é a capa) e depois os vídeos. No celular
- * passa com o dedo; no computador, com as setas, os pontinhos embaixo ou as setas do teclado. Cada parte ocupa a mesma
- * área (a janela não pula quando a imagem chega). As fotos vizinhas carregam antes de aparecer; um vídeo só entra na
- * página quando a parte dele está à vista (sai ao passar, o que também o para) e nunca toca sozinho.
+ * O carrossel dos detalhes do produto na loja: as fotos primeiro (a primeira é a capa) e depois o vídeo (até 4 fotos
+ * e 1 vídeo, 26/10/2026). No celular passa com o dedo; no computador, com as setas, os pontinhos embaixo ou as setas do
+ * teclado. Cada parte ocupa a mesma área (a janela não pula quando a imagem chega). As fotos vizinhas carregam antes de
+ * aparecer; o vídeo só entra na página quando a parte dele está à vista (sai ao passar, o que também o para) e nada
+ * dele carrega antes do play: o arquivo com `preload="none"` e a primeira foto de capa; o link, só a capa até tocar.
  */
-export function CarrosselDoProduto({ fotos, videos, nome }: { fotos: readonly Midia[]; videos: readonly Midia[]; nome: string }) {
+export function CarrosselDoProduto({ fotos, video, nome }: { fotos: readonly Midia[]; video?: VideoDaVitrine; nome: string }) {
   const partes: Parte[] = [
-    ...fotos.map((midia, i) => ({ tipo: 'foto' as const, midia, numero: i + 1, doTipo: fotos.length })),
-    ...videos.map((midia, i) => ({ tipo: 'video' as const, midia, numero: i + 1, doTipo: videos.length })),
+    ...fotos.map((midia, i): Parte => ({ tipo: 'foto', midia, numero: i + 1, chave: midia.id })),
+    ...(video ? [{ tipo: 'video', video, chave: video.tipo === 'link' ? `${video.video.provedor}-${video.video.id}` : video.midia.id } as Parte] : []),
   ];
   const [indice, setIndice] = useState(0);
   const inicio = useRef<{ x: number; y: number } | null>(null);
@@ -46,7 +48,7 @@ export function CarrosselDoProduto({ fotos, videos, nome }: { fotos: readonly Mi
     else return;
     e.preventDefault();
   }
-  const rotulo = (p: Parte) => `${p.tipo === 'foto' ? 'Foto' : 'Vídeo'} ${p.numero} de ${p.doTipo}`;
+  const rotulo = (p: Parte) => (p.tipo === 'foto' ? `Foto ${p.numero} de ${fotos.length}` : 'Vídeo');
 
   return (
     <section
@@ -63,7 +65,7 @@ export function CarrosselDoProduto({ fotos, videos, nome }: { fotos: readonly Mi
             const visivel = n === atual;
             return (
               <div
-                key={p.midia.id}
+                key={p.chave}
                 role="group"
                 aria-roledescription="parte"
                 aria-label={`${n + 1} de ${partes.length}`}
@@ -85,9 +87,11 @@ export function CarrosselDoProduto({ fotos, videos, nome }: { fotos: readonly Mi
                     />
                   )
                 ) : visivel ? (
-                  <video controls playsInline preload="metadata" aria-label={`Vídeo ${p.numero} de ${nome}`} className="h-full w-full bg-black object-contain">
-                    <source src={enderecoDaMidia(p.midia)} type={p.midia.tipo} />
-                  </video>
+                  p.video.tipo === 'link' ? (
+                    <VideoPorLink video={p.video.video} nome={nome} />
+                  ) : (
+                    <VideoDoArquivo midia={p.video.midia} nome={nome} capa={fotos[0] && enderecoDaMidia(fotos[0])} />
+                  )
                 ) : (
                   <span className="grid h-full w-full place-items-center bg-foreground/90 text-background">
                     <span className="grid h-12 w-12 place-items-center rounded-full bg-background/15 ring-1 ring-background/40">
@@ -126,7 +130,7 @@ export function CarrosselDoProduto({ fotos, videos, nome }: { fotos: readonly Mi
           <div className="flex items-center justify-center gap-1.5 px-5 pt-3">
             {partes.map((p, n) => (
               <button
-                key={p.midia.id}
+                key={p.chave}
                 type="button"
                 aria-label={`Ver ${rotulo(p)}`}
                 aria-current={n === atual ? 'true' : undefined}

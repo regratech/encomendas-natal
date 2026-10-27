@@ -1,4 +1,3 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { MapPin, Palette, Store, Truck, Users, Wallet, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -9,35 +8,19 @@ import { SecaoIdentidadeVisual } from '@/adm/identidade-visual';
 import { SecaoNotificacoesPorEmail } from '@/adm/notificacoes';
 import { AbasDasSecoes, CorpoDaSecao, RodapeDaSecao, SecaoDeConfiguracao } from '@/adm/secao-de-configuracao';
 import { SecaoAcessosDaEquipe } from '@/adm/usuarios';
+import { SecaoContatosDaLoja } from '@/adm/contatos-da-loja';
+import { SecaoProdutosNaLoja } from '@/adm/produtos-na-loja';
+import { useSalvarConfiguracao } from '@/adm/usar-salvar-configuracao';
 import { NOTIFICACOES_POR_EMAIL_LIGADAS } from '@/dominio/notificacoes';
 import { CamposDoEndereco } from '@/cliente/campos-do-endereco';
 import { Campo } from '@/componentes/campo';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { useConfiguracao } from '@/dados/consultas';
-import { useRepositorios } from '@/dados/contexto';
 import { ENDERECO_VAZIO, mascararTelefone, type Endereco } from '@/dominio/contas';
 import { linkDoWhatsApp } from '@/dominio/pagamentos';
 
 /** Cada campo sem os espaços das pontas. */
 const aparar = (e: Endereco) => Object.fromEntries(Object.entries(e).map(([campo, texto]) => [campo, texto.trim()])) as unknown as Endereco;
-
-type Configuracao = Awaited<ReturnType<ReturnType<typeof useRepositorios>['configuracao']['obter']>>;
-
-/**
- * Grava uma parte da configuração; o resto é relido na hora de gravar e continua como está guardado (a outra parte
- * pode ter acabado de ser salva).
- */
-function useSalvarConfiguracao(aoSalvar: () => void) {
-  const { configuracao } = useRepositorios();
-  const consultas = useQueryClient();
-  return useMutation({
-    mutationFn: async (parte: Partial<Configuracao>) => configuracao.salvar({ ...(await configuracao.obter()), ...parte }),
-    onSuccess: () => {
-      aoSalvar();
-      void consultas.invalidateQueries({ queryKey: ['configuracao'] });
-    },
-  });
-}
 
 /** Pagamento: o nome do buffet (o topo da tela do entregador), a chave PIX e o WhatsApp que o cliente vê. */
 function SecaoPagamento() {
@@ -179,8 +162,8 @@ const paginaDaAba = (aba: string | null) => (PAGINAS.find((p) => p.id === aba ||
 
 /**
  * `/adm/configuracoes`: as páginas das configurações numa lista na vertical, à esquerda (pedido da dona de 16/10/2026):
- * Informações do buffet (pagamento e contato do responsável), Retirada (endereço e horário de funcionamento), Frete,
- * Acessos da equipe e Identidade visual. A página escolhida mostra só o que é dela; cada parte continua com o próprio
+ * Informações do buffet (pagamento, contatos da loja e contato do responsável), Retirada (endereço e horário de
+ * funcionamento), Frete, Acessos da equipe e Identidade visual (cores, logos e lista ou cartões na loja). A página escolhida mostra só o que é dela; cada parte continua com o próprio
  * cartão e o próprio Salvar. As páginas fora de vista continuam montadas, só escondidas (`hidden` e a classe `hidden`,
  * porque a classe de leiaute venceria o atributo): trocar de página não perde o que está sendo digitado.
  */
@@ -218,6 +201,7 @@ export function Configuracoes() {
                 'informacoes-do-buffet',
                 <>
                   <SecaoPagamento />
+                  <SecaoContatosDaLoja />
                   <ContatoDoResponsavelPeloBuffet />
                   {NOTIFICACOES_POR_EMAIL_LIGADAS && <SecaoNotificacoesPorEmail />}
                 </>,
@@ -234,7 +218,14 @@ export function Configuracoes() {
               {painel('frete', <SecaoFrete />)}
               {/* os responsáveis por cada departamento (Cozinha e Entrega) e os acessos deles */}
               {painel('acessos-da-equipe', <SecaoAcessosDaEquipe />)}
-              {painel('identidade-visual', <SecaoIdentidadeVisual />)}
+              {/* as cores e os logos; e como a loja mostra os produtos (lista ou cartões, no computador e no celular) */}
+              {painel(
+                'identidade-visual',
+                <>
+                  <SecaoIdentidadeVisual />
+                  <SecaoProdutosNaLoja />
+                </>,
+              )}
             </>
           )}
         </div>

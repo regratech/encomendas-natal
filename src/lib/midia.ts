@@ -7,3 +7,12 @@ import type { Midia } from '@/dominio/produtos';
 export function enderecoDaMidia(m: Midia): string {
   return m.conteudo ?? `/api/midia/${encodeURIComponent(m.id)}`;
 }
+
+/**
+ * A versão pequena da foto, para a lista e os cartões da loja (26/10/2026): a miniatura guardada ou, nas fotos antigas
+ * (sem ela), a própria foto.
+ */
+export function enderecoDaMiniatura(m: Midia): string {
+  if (m.conteudoDaMiniatura) return m.conteudoDaMiniatura;
+  return m.miniatura && !m.conteudo ? `/api/midia/${encodeURIComponent(m.miniatura)}` : enderecoDaMidia(m);
+}

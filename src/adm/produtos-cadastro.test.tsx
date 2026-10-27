@@ -262,23 +262,26 @@ describe('ADM: disponibilidade em três estados', () => {
 });
 
 describe('ADM: fotos e vídeo do produto', () => {
-  it('adiciona fotos e vídeos (vários), grava cada arquivo à parte e mostra as miniaturas; remover apaga o arquivo', async () => {
+  it('adiciona fotos e o vídeo, grava cada arquivo à parte e mostra as miniaturas; remover apaga o arquivo', async () => {
     const { u, repos, janela } = await abrirJanelaDe(NOME_DA_TORTA);
     await u.upload(within(janela).getByLabelText('Adicionar fotos'), [foto('a.png'), foto('b.jpg', 'image/jpeg')]);
     expect(await within(janela).findAllByRole('img', { name: /^Foto \d de / })).toHaveLength(2);
-    await u.upload(within(janela).getByLabelText('Adicionar vídeos'), [new File(['video'], 'torta.mp4', { type: 'video/mp4' }), new File(['video'], 'corte.webm', { type: 'video/webm' })]);
-    expect(await within(janela).findAllByText('Novo, pronto para salvar')).toHaveLength(2);
-    expect(within(janela).getByText('MP4 ou WEBM, até 30 MB cada, no máximo 3')).toBeInTheDocument();
+    await u.upload(within(janela).getByLabelText('Adicionar vídeo'), new File(['video'], 'torta.mp4', { type: 'video/mp4' }));
+    expect(await within(janela).findAllByText('Novo, pronto para salvar')).toHaveLength(1);
+    expect(within(janela).getByText('MP4 ou WEBM, até 20 MB')).toBeInTheDocument();
+    // um vídeo só: com o arquivo, o botão e o link ficam desligados
+    expect(within(janela).getByLabelText('Adicionar vídeo')).toBeDisabled();
+    expect(within(janela).getByLabelText('Ou o link do vídeo (YouTube ou Vimeo)')).toBeDisabled();
     expect(chavesDeMidia()).toHaveLength(0); // nada se grava antes de Salvar
 
     await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
     await waitFor(async () => expect((await peloId(repos, TORTA)).fotos).toHaveLength(2));
     const guardado = await peloId(repos, TORTA);
     expect(guardado.fotos!.map((f) => f.tipo)).toEqual(['image/png', 'image/jpeg']);
-    expect(guardado.videos?.map((v) => v.tipo)).toEqual(['video/mp4', 'video/webm']);
-    expect(chavesDeMidia()).toHaveLength(4);
+    expect(guardado.videos?.map((v) => v.tipo)).toEqual(['video/mp4']);
+    expect(chavesDeMidia()).toHaveLength(3);
     expect(localStorage.getItem('encomendas:produtos')).not.toContain('base64');
-    expect(await within(janela).findAllByText('Guardado')).toHaveLength(2);
+    expect(await within(janela).findAllByText('Guardado')).toHaveLength(1);
     // as miniaturas passam a vir do servidor, um arquivo por pedido
     await waitFor(() => expect(within(janela).getAllByRole('img', { name: /^Foto \d de / })[0]).toHaveAttribute('src', `/api/midia/${guardado.fotos![0].id}`));
 
@@ -286,11 +289,11 @@ describe('ADM: fotos e vídeo do produto', () => {
     await u.click(within(janela).getByRole('button', { name: 'Remover vídeo 1' }));
     await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
     await waitFor(async () => expect((await peloId(repos, TORTA)).fotos).toEqual([guardado.fotos![1]]));
-    expect((await peloId(repos, TORTA)).videos).toEqual([guardado.videos![1]]);
-    expect(chavesDeMidia().sort()).toEqual([PREFIXO_DAS_MIDIAS + guardado.fotos![1].id, PREFIXO_DAS_MIDIAS + guardado.videos![1].id].sort());
+    expect((await peloId(repos, TORTA)).videos).toBeUndefined();
+    expect(chavesDeMidia()).toEqual([PREFIXO_DAS_MIDIAS + guardado.fotos![1].id]);
   });
 
-  it('recusa na hora o arquivo de tipo errado e o vídeo grande demais, com mensagem clara', async () => {
+  it('recusa na hora o arquivo de tipo errado, a foto ou o vídeo grande demais e a quinta foto, com mensagem clara', async () => {
     const u = userEvent.setup({ applyAccept: false });
     const { janela } = await abrirJanelaDe(NOME_DA_TORTA, u);
     await u.upload(within(janela).getByLabelText('Adicionar fotos'), foto('a.gif', 'image/gif'));
@@ -301,19 +304,55 @@ describe('ADM: fotos e vídeo do produto', () => {
     await u.upload(within(janela).getByLabelText('Adicionar fotos'), grande);
     expect(await within(janela).findByText('Cada foto pode ter até 1 MB.')).toBeInTheDocument();
 
-    await u.upload(within(janela).getByLabelText('Adicionar vídeos'), new File(['v'], 'filme.mov', { type: 'video/quicktime' }));
+    await u.upload(within(janela).getByLabelText('Adicionar fotos'), [foto('1.png'), foto('2.png'), foto('3.png'), foto('4.png'), foto('5.png')]);
+    expect(await within(janela).findByText('Um produto pode ter até 4 fotos.')).toBeInTheDocument();
+
+    await u.upload(within(janela).getByLabelText('Adicionar vídeo'), new File(['v'], 'filme.mov', { type: 'video/quicktime' }));
     expect(await within(janela).findByText('Envie o vídeo em MP4 ou WEBM.')).toBeInTheDocument();
 
     const longo = new File(['v'], 'longo.mp4', { type: 'video/mp4' });
     Object.defineProperty(longo, 'size', { value: TAMANHO_MAXIMO_DO_VIDEO + 1 });
-    await u.upload(within(janela).getByLabelText('Adicionar vídeos'), longo);
-    expect(await within(janela).findByText('O vídeo pode ter até 30 MB.')).toBeInTheDocument();
-
-    const video = () => new File(['v'], 'curto.mp4', { type: 'video/mp4' });
-    await u.upload(within(janela).getByLabelText('Adicionar vídeos'), [video(), video(), video(), video()]);
-    expect(await within(janela).findByText('Um produto pode ter até 3 vídeos.')).toBeInTheDocument();
+    await u.upload(within(janela).getByLabelText('Adicionar vídeo'), longo);
+    expect(await within(janela).findByText('O vídeo pode ter até 20 MB.')).toBeInTheDocument();
 
     expect(within(janela).queryByRole('img', { name: /^Foto/ })).toBeNull();
     expect(within(janela).getByRole('button', { name: 'Salvar' })).toBeDisabled(); // nada mudou
+  });
+
+  it('o vídeo por link: link não reconhecido avisa; o do YouTube é reconhecido, desliga o arquivo e fica guardado como provedor e id', async () => {
+    const { u, repos, janela } = await abrirJanelaDe(NOME_DA_TORTA);
+    const link = within(janela).getByLabelText('Ou o link do vídeo (YouTube ou Vimeo)');
+    await u.type(link, 'https://www.tiktok.com/@buffet/video/1');
+    await u.tab();
+    expect(await within(janela).findByText('Link de vídeo não reconhecido. Use um link do YouTube ou do Vimeo.')).toBeInTheDocument();
+    await u.clear(link);
+    await u.type(link, 'https://youtu.be/dQw4w9WgXcQ');
+    expect(within(janela).getByText('Vídeo do YouTube reconhecido.')).toBeInTheDocument();
+    expect(within(janela).getByLabelText('Adicionar vídeo')).toBeDisabled();
+    await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
+    await waitFor(async () => expect((await peloId(repos, TORTA)).videoExterno).toEqual({ provedor: 'youtube', id: 'dQw4w9WgXcQ' }));
+    expect(chavesDeMidia()).toHaveLength(0);
+  });
+
+  it('produto antigo com mais fotos e vídeos: tudo continua no cadastro, o que passa do limite fica marcado, com o aviso; salvar outra coisa não apaga nada', async () => {
+    const repos = criarRepositoriosLocais(localStorage);
+    const antigas = Array.from({ length: 6 }, (_, i) => ({ id: `antiga-${i}`, tipo: 'image/png' }));
+    const videos = [{ id: 'video-a', tipo: 'video/mp4' }, { id: 'video-b', tipo: 'video/mp4' }, { id: 'video-c', tipo: 'video/mp4' }];
+    for (const m of [...antigas, ...videos]) localStorage.setItem(PREFIXO_DAS_MIDIAS + m.id, JSON.stringify(`data:${m.tipo};base64,QUJD`));
+    localStorage.setItem('encomendas:produtos', JSON.stringify((await repos.produtos.listar()).map((p) => (p.id === TORTA ? { ...p, fotos: antigas, videos } : p))));
+    const { u, janela } = await abrirJanelaDe(NOME_DA_TORTA);
+    expect(within(janela).getByText('Este produto tem 6 fotos; a vitrine mostra as 4 primeiras.')).toBeInTheDocument();
+    expect(within(janela).getByText('Este produto tem 3 vídeos; a vitrine mostra só o primeiro.')).toBeInTheDocument();
+    expect(janela.querySelectorAll('[data-fora-da-vitrine]')).toHaveLength(2 + 2);
+    expect(within(janela).getByLabelText('Adicionar fotos')).toBeDisabled();
+    await u.type(within(janela).getByLabelText('Descrição'), ' Nova.');
+    await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
+    await waitFor(async () => expect((await peloId(repos, TORTA)).descricao).toMatch(/Nova\.$/));
+    expect((await peloId(repos, TORTA)).fotos).toEqual(antigas);
+    expect((await peloId(repos, TORTA)).videos).toEqual(videos);
+    // a dona tira duas fotos: o aviso some
+    await u.click(within(janela).getByRole('button', { name: 'Remover foto 6' }));
+    await u.click(within(janela).getByRole('button', { name: 'Remover foto 5' }));
+    expect(within(janela).queryByText(/Este produto tem \d fotos/)).toBeNull();
   });
 });
