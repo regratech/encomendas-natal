@@ -7,6 +7,7 @@ import { RECEITAS } from '@/dados/semente';
 import { ACESSO_ADM_DE_TESTE as ACESSO_ADM } from '@/autenticacao/acesso-local';
 import { calcularReceita } from '@/dominio/custos';
 import { arredondar, formatarReais } from '@/dominio/dinheiro';
+import { entrarComoCliente } from '../../testes/cliente';
 import { renderizarApp } from '../../testes/renderizar';
 
 const TORTA = 'torta-de-limao-e-merengue';
@@ -208,6 +209,7 @@ describe('ADM: receitas', () => {
     const repositorios = criarRepositoriosLocais(localStorage);
     // Cache que nunca vence sozinho: só a invalidação faz a loja buscar de novo.
     const consultas = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+    await entrarComoCliente(repositorios); // a loja só abre com a conta do cliente (26/10/2026)
     const loja = renderizarApp('/', { repositorios, consultas });
     const cartao = (await screen.findByText('Torta de Limão com Merengue Tostado - 20cm')).closest('article')!;
     expect(within(cartao).getByText('R$ 101,50', { exact: false })).toBeInTheDocument(); // planilha

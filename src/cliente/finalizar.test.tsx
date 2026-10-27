@@ -215,12 +215,14 @@ describe('finalizar encomenda', () => {
     expect(decodeURIComponent(href)).toContain('outra forma de pagamento');
     expect(href).toContain('164%2C40');
     expect(contato).toHaveAttribute('target', '_blank');
+    expect(contato.querySelector('svg[data-icone="whatsapp"]')).not.toBeNull(); // o logo oficial do WhatsApp (26/10/2026)
 
     await u.click(screen.getByRole('button', { name: 'Confirmar encomenda' }));
     expect(await screen.findByRole('heading', { name: 'Encomenda recebida!' })).toBeInTheDocument();
     expect(screen.getByText('A combinar (WhatsApp)')).toBeInTheDocument();
     const contatoDoPedido = screen.getByRole('link', { name: 'Entre em contato conosco' });
     expect(contatoDoPedido.getAttribute('href')).toContain(encodeURIComponent('#5400'));
+    expect(contatoDoPedido.querySelector('svg[data-icone="whatsapp"]')).not.toBeNull();
     expect(screen.getByText('Ou pague por PIX')).toBeInTheDocument();
     const [pedido] = await repos.pedidos.listar();
     expect(pedido.formaDePagamento).toBe('a-combinar');

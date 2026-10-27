@@ -2,12 +2,14 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { entrarComoCliente } from '../testes/cliente';
 import { renderizarApp } from '../testes/renderizar';
 
 describe('rotas', () => {
   it('a loja mostra só a logo no topo (sem "Encomendas de Natal" nem o selo Administração) e um título oculto "Produtos"', async () => {
+    await entrarComoCliente(); // a loja só abre com a conta do cliente (26/10/2026)
     renderizarApp('/');
-    const titulo = screen.getByRole('heading', { name: 'Produtos', level: 1 });
+    const titulo = await screen.findByRole('heading', { name: 'Produtos', level: 1 });
     expect(titulo).toHaveClass('sr-only');
     expect(screen.queryByText(/Encomendas de Natal/)).not.toBeInTheDocument();
     expect(screen.queryByText('Administração')).not.toBeInTheDocument();
@@ -38,8 +40,9 @@ describe('rotas', () => {
     expect(entregas.container.querySelector('.overflow-x-clip')).not.toBeNull();
   });
   it('a logo da Regra 3 está no topo da loja e do ADM, com a versão clara para o modo escuro', async () => {
+    await entrarComoCliente();
     const { unmount } = renderizarApp('/');
-    const logo = screen.getByAltText('Regra 3');
+    const logo = await screen.findByAltText('Regra 3');
     expect(logo).toHaveAttribute('src', '/logo-regra3-escuro.png');
     // o Modo Escuro (pelo botão do sol/lua, não pelo tema do aparelho) troca para a versão clara
     await userEvent.setup().click(screen.getByRole('button', { name: 'Mudar para o modo escuro' }));

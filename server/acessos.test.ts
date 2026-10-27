@@ -386,10 +386,9 @@ describe('clientes', () => {
 });
 
 describe('quem não entrou', () => {
-  it('vê a vitrine sem custo (o preço é o mesmo do ADM) e nada além do público', async () => {
-    const { app, repos } = await cenario();
-    const anonimo = navegador(app);
-    const vitrine = await resultado<Produto[]>(anonimo.chamar('produtos', 'listar'));
+  it('o cliente que entrou vê a vitrine sem custo (o preço é o mesmo do ADM)', async () => {
+    const { ana, repos } = await cenario();
+    const vitrine = await resultado<Produto[]>(ana.chamar('produtos', 'listar'));
     const [produtos, receitas, precos, embalagens] = await Promise.all([repos.produtos.listar(), repos.receitas.listar(), repos.precos.obter(), repos.embalagens.listar()]);
     expect(vitrine).toHaveLength(produtos.length);
     for (const p of vitrine) {
@@ -397,12 +396,23 @@ describe('quem não entrou', () => {
       expect(p).not.toHaveProperty('receitaId');
       expect(p.precoInformado ?? null).toBe(precoDaVitrine(produtos.find((x) => x.id === p.id)!, receitas, precos, embalagens));
     }
-    expect((await resultado<{ custo: number }[]>(anonimo.chamar('embalagens', 'listar'))).every((e) => e.custo === 0)).toBe(true);
-    expect(await resultado(anonimo.chamar('receitas', 'listar'))).toEqual([]);
-    expect(await resultado(anonimo.chamar('precos', 'obter'))).toEqual({});
+    expect((await resultado<{ custo: number }[]>(ana.chamar('embalagens', 'listar'))).every((e) => e.custo === 0)).toBe(true);
+    expect(await resultado(ana.chamar('receitas', 'listar'))).toEqual([]);
+    expect(await resultado(ana.chamar('precos', 'obter'))).toEqual({});
+  });
+
+  it('a vitrine pede a conta (26/10/2026: a loja só abre depois de entrar); a identidade e a configuração, que a página de entrar usa, continuam públicas', async () => {
+    const { app } = await cenario();
+    const anonimo = navegador(app);
     expect(await resultado(anonimo.chamar('configuracao', 'obter'))).toMatchObject({ nomeDoBuffet: 'Buffet da Dona' });
+    expect(await resultado(anonimo.chamar('identidade', 'obter'))).toBeDefined();
+    expect((await anonimo.buscar('/api/logo-do-buffet')).status).not.toBe(401);
 
     for (const [grupo, metodo, ...args] of [
+      ['produtos', 'listar'],
+      ['embalagens', 'listar'],
+      ['receitas', 'listar'],
+      ['precos', 'obter'],
       ['pedidos', 'listar'],
       ['pedidos', 'criar', pedidoDoSite('x', 'X')],
       ['pedidos', 'daConta', 'x'],
@@ -416,15 +426,14 @@ describe('quem não entrou', () => {
   });
 
   it('a vitrine leva o que o cliente lê para comprar: a unidade de venda do produto e o tamanho da embalagem (sem o valor)', async () => {
-    const { app, repos } = await cenario();
+    const { ana, repos } = await cenario();
     const beef = (await repos.produtos.listar()).find((p) => p.id === 'beef-wellington')!;
     const embalagem = (await repos.embalagens.listar()).find((e) => e.id === beef.embalagemId)!;
     await repos.embalagens.salvar({ ...embalagem, tamanho: '30 x 20 cm' });
     await repos.produtos.salvar({ ...beef, unidadeDeVenda: 'bandeja', pesoOuQuantidade: '1,5 kg', servePessoas: 8 });
-    const anonimo = navegador(app);
-    const vitrine = await resultado<Produto[]>(anonimo.chamar('produtos', 'listar'));
+    const vitrine = await resultado<Produto[]>(ana.chamar('produtos', 'listar'));
     expect(vitrine.find((p) => p.id === 'beef-wellington')).toMatchObject({ unidadeDeVenda: 'bandeja', pesoOuQuantidade: '1,5 kg', servePessoas: 8 });
-    const daLoja = (await resultado<{ id: string }[]>(anonimo.chamar('embalagens', 'listar'))).find((e) => e.id === embalagem.id);
+    const daLoja = (await resultado<{ id: string }[]>(ana.chamar('embalagens', 'listar'))).find((e) => e.id === embalagem.id);
     expect(daLoja).toEqual({ id: embalagem.id, nome: embalagem.nome, custo: 0, tamanho: '30 x 20 cm' });
   });
 

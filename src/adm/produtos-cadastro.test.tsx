@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { criarRepositoriosLocais } from '@/dados/repositorios';
 import { ACESSO_ADM_DE_TESTE as ACESSO_ADM } from '@/autenticacao/acesso-local';
 import { disponibilidadeDe, PREFIXO_DAS_MIDIAS, TAMANHO_MAXIMO_DO_VIDEO } from '@/dominio/produtos';
+import { entrarComoCliente } from '../../testes/cliente';
 import { renderizarApp } from '../../testes/renderizar';
 
 type Usuario = ReturnType<typeof userEvent.setup>;
@@ -42,6 +43,7 @@ const foto = (nome = 'rabanada.png', tipo = 'image/png') => new File(['foto'], n
 /** Abre a loja do cliente com os mesmos dados, no lugar do ADM. */
 async function irParaALoja(tela: { unmount(): void }, repos: Repos) {
   tela.unmount();
+  await entrarComoCliente(repos); // a loja só abre com a conta do cliente (26/10/2026)
   renderizarApp('/', { repositorios: repos });
   await screen.findByText('Beef Wellington');
 }

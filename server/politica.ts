@@ -5,9 +5,10 @@
  * As regras recebem os repositórios completos e devolvem o resultado já cortado para quem pediu. A identidade vem
  * SEMPRE da sessão do servidor (`QuemPede`), nunca dos argumentos: o id da conta que a tela manda é ignorado.
  *
- *   anônimo (todos)  produtos e embalagens da vitrine (sem custo), configuração e identidade visual (públicas) e o
- *                    andamento de um pedido pelo link (sem itens, valores ou contatos)
- *   cliente          a própria conta e os próprios pedidos; criar pedido (preços e frete refeitos aqui), calcular o frete
+ *   anônimo (todos)  configuração e identidade visual (públicas: a página de entrar mostra o nome, o logo e as cores)
+ *                    e o andamento de um pedido pelo link (sem itens, valores ou contatos)
+ *   cliente          produtos e embalagens da vitrine (sem custo; desde 26/10/2026 a loja só abre depois de entrar);
+ *                    a própria conta e os próprios pedidos; criar pedido (preços e frete refeitos aqui), calcular o frete
  *                    do endereço (com limite de consultas novas ao mapa por conta) e enviar o comprovante
  *   entregador       só o painel e o "Marcar como Entregue" dele; o painel só com o nome de quem recebe, sem telefone,
  *                    e-mail ou conta do cliente (26/10/2026); e nem o andamento público de um pedido pelo id
@@ -125,11 +126,12 @@ const daCozinha = (metodo: 'comandas' | 'comecarEtapa' | 'concluirEtapa' | 'canc
   (r.tarefas[metodo] as (...a: unknown[]) => Promise<unknown>)(...args);
 
 export const POLITICA: Record<string, Partial<Record<Papel, Regra>>> = {
-  'produtos.listar': { anonimo: (r) => vitrine(r) },
-  'embalagens.listar': { anonimo: async (r) => (await r.embalagens.listar()).map(embalagemDaVitrine) },
+  // a vitrine (26/10/2026): só para o cliente que entrou (a loja exige a conta); sem entrar, 401
+  'produtos.listar': { cliente: (r) => vitrine(r) },
+  'embalagens.listar': { cliente: async (r) => (await r.embalagens.listar()).map(embalagemDaVitrine) },
   // a loja pergunta as receitas e os preços para refazer o custo: fora do ADM, nada sai (o preço já vem pronto)
-  'receitas.listar': { anonimo: async () => [] },
-  'precos.obter': { anonimo: async () => ({}) },
+  'receitas.listar': { cliente: async () => [] },
+  'precos.obter': { cliente: async () => ({}) },
   'configuracao.obter': { anonimo: (r) => r.configuracao.obter() },
   'identidade.obter': { anonimo: (r) => r.identidade.obter() },
   'pedidos.obter': {

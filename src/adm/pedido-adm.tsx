@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Ban, Bike, Car, MessageCircle, Printer, RotateCcw, Trash2 } from 'lucide-react';
+import { Ban, Bike, Car, Printer, RotateCcw, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AtribuirEntrega } from '@/adm/atribuir-entrega';
@@ -9,12 +9,13 @@ import { NOTIFICACOES_POR_EMAIL_LIGADAS } from '@/dominio/notificacoes';
 import { useLixeira } from '@/adm/usar-lixeira';
 import { useSessaoAdm, useSessaoDaEquipe } from '@/autenticacao/sessao';
 import { dataCurta } from '@/cliente/meus-pedidos';
+import { BotaoDoWhatsApp } from '@/componentes/botao-do-whatsapp';
 import { Campo as CampoDeTexto } from '@/componentes/campo';
 import { SeloDeCancelado } from '@/componentes/selo-de-cancelado';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/componentes/ui/dialog';
 import { ErroDeAcesso } from '@/dominio/erros';
 import { Alerta, Carregando } from '@/componentes/pagina';
-import { Button, buttonVariants } from '@/componentes/ui/button';
+import { Button } from '@/componentes/ui/button';
 import { Seletor } from '@/componentes/ui/seletor';
 import { Label } from '@/componentes/ui/label';
 import { LinhasDoEndereco, RecebimentoDoPedido } from '@/componentes/recebimento-do-pedido';
@@ -46,7 +47,6 @@ import {
 } from '@/dominio/pedidos';
 import { comVeiculo } from '@/dominio/veiculos';
 import { emFrase } from '@/lib/titulo';
-import { cn } from '@/lib/utils';
 
 type Campo = 'situacaoDoPagamento' | 'situacaoDaEntrega';
 
@@ -281,10 +281,9 @@ export function PedidoAdm() {
           {/* o número fica como texto: o link da conversa é só o "Entrar em contato" */}
           <p className="numeros text-muted-foreground">{p.dados.whatsapp}</p>
           {link && !naLixeira && (
-            <a href={link} target="_blank" rel="noreferrer" className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), '-ml-3 mt-1 w-fit text-primary-forte')}>
-              <MessageCircle aria-hidden />
+            <BotaoDoWhatsApp link={link} tamanho="sm" className="mt-1 w-fit">
               Entrar em contato
-            </a>
+            </BotaoDoWhatsApp>
           )}
         </div>
         <div className="grid gap-1 text-sm">

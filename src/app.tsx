@@ -81,6 +81,7 @@ function AcoesDoTopo() {
 
 function LayoutCliente() {
   const { pathname } = useLocation();
+  const { conta } = useSessaoCliente();
   // as páginas de acesso (redesign de 16/10/2026) ocupam a tela inteira, com a própria moldura: sem o topo e sem a sacola
   const acesso = PAGINAS_DE_ACESSO.includes(pathname);
   return (
@@ -89,7 +90,8 @@ function LayoutCliente() {
       <main className={acesso ? undefined : 'mx-auto max-w-5xl px-4 pb-28 sm:px-6'}>
         <Outlet />
       </main>
-      {!acesso && pathname !== '/finalizar' && <BarraDaSacola />}
+      {/* a sacola é da loja, que só abre com a conta (26/10/2026): no acompanhamento pelo link, sem conta, não aparece */}
+      {!acesso && conta && pathname !== '/finalizar' && <BarraDaSacola />}
     </ProvedorDaSacola>
   );
 }
@@ -213,15 +215,17 @@ export function RotasDoApp() {
         // público: quem tem o link acompanha o pedido sem conta
         { path: 'acompanhar/:id', element: <Acompanhar /> },
         {
+          // a loja e as páginas do cliente pedem a conta (26/10/2026: quem abre o link do site passa antes pela página
+          // de entrar, que volta para cá depois); as páginas de acesso e o acompanhamento, acima, continuam públicos
           element: <ExigeCliente />,
           children: [
             { path: 'finalizar', element: <Finalizar /> },
             { path: 'pedido/:id/recebido', element: <Confirmacao /> },
             { path: 'meus-pedidos', element: <MeusPedidos /> },
             { path: 'meus-pedidos/:id', element: <PedidoDoCliente /> },
+            { path: '*', element: <Loja /> },
           ],
         },
-        { path: '*', element: <Loja /> },
       ],
     },
   ]);
