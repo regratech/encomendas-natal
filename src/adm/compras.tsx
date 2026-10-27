@@ -353,8 +353,8 @@ export function ListaDeCompras() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          aria-label={`Apagar dos concluídos: ${i.nome}`}
-                          title="Apagar dos concluídos"
+                          aria-label={`Remover dos comprados: ${i.nome}`}
+                          title="Remover dos comprados"
                           disabled={ocupado}
                           onClick={() => mudar.mutate({ acao: 'apagar', chave: i.chave })}
                         >

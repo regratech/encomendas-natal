@@ -10,10 +10,14 @@
  * `as const`), os textos de uma palavra só, os textos todos em maiúsculas, os atributos de código do JSX (`className`,
  * `to`, `value`…), os testes e os dados da planilha da dona.
  *
- *   node scripts/padrao-dos-textos.mjs              confere e lista o que está fora do padrão (sai com erro se houver)
- *   node scripts/padrao-dos-textos.mjs --corrigir   corrige os arquivos (confira a mudança antes de gravar no git)
- *   node scripts/padrao-dos-textos.mjs --acentos    as palavras comuns escritas sem acento ("nao", "voce")
- *   node scripts/padrao-dos-textos.mjs --tracos     os traços como pontuação (" — ", " - " entre palavras, "13:00-15:00")
+ *   node scripts/padrao-dos-textos.mjs              confere as maiúsculas e os traços e lista o que está fora do
+ *                                                   padrão (sai com erro se houver)
+ *   node scripts/padrao-dos-textos.mjs --corrigir   corrige as maiúsculas (confira a mudança antes de gravar no git)
+ *   node scripts/padrao-dos-textos.mjs --acentos    só as palavras comuns escritas sem acento ("nao", "voce")
+ *   node scripts/padrao-dos-textos.mjs --tracos     só os traços como pontuação (" — ", " - " entre palavras,
+ *                                                   "13:00-15:00"), nas telas e nos modelos de e-mail (supabase/templates)
+ *
+ * O padrão de escrita (glossário, maiúsculas e pontuação) está em docs/padrao-de-escrita.md.
  *
  * Exceção de verdade (um nome que não está na lista, um valor guardado): o comentário `padrão-dos-textos: manter` na
  * própria linha ou na de cima.
@@ -387,14 +391,56 @@ function conferirTelasDoProjeto(conferencia, raiz = RAIZ) {
   }
   return resultado;
 }
-export const conferirTracosDoProjeto = (raiz) => conferirTelasDoProjeto(tracosComoPontuacao, raiz);
+/** Os modelos de e-mail do Supabase: o texto entre as marcas do HTML também não usa traço como pontuação. */
+const PASTA_DOS_MODELOS_DE_EMAIL = 'supabase/templates';
 
-const ESTE_SCRIPT = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
-if (ESTE_SCRIPT && process.argv.includes('--tracos')) {
+/**
+ * Os traços como pontuação no texto de um HTML (o que fica entre as marcas; nunca atributos, estilos nem comentários).
+ * A marca `padrão-dos-textos: manter` vale como nos arquivos de tela.
+ */
+export function tracosNoHtml(fonte) {
+  const semCodigo = fonte.replace(/<!--[\s\S]*?-->|<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>/gi, (m) => m.replace(/[^\n]/g, ' '));
+  const linhas = fonte.split('\n');
+  const marcadas = linhasComMarca(linhas);
+  const achados = [];
+  for (const m of semCodigo.matchAll(/>([^<]+)</g)) {
+    const texto = m[1].replace(/\{\{[^}]*\}\}/g, 'X');
+    const t = texto.match(/\s[—–]\s|[\p{L}\p{N})][—–]|[—–][\p{L}\p{N}(]|[\p{L}\p{N})]\s+-\s+[\p{L}\p{N}(]|^\s*[—–-]\s*$/u);
+    if (!t) continue;
+    const linha = fonte.slice(0, m.index + 1 + t.index).split('\n').length - 1;
+    if (marcadas.has(linha)) continue;
+    achados.push({ trecho: t[0].trim() || t[0], linha: linha + 1, texto: linhas[linha].trim() });
+  }
+  return achados;
+}
+
+/** Os traços como pontuação nas telas e nos modelos de e-mail. */
+export function conferirTracosDoProjeto(raiz = RAIZ) {
+  const resultado = conferirTelasDoProjeto(tracosComoPontuacao, raiz);
+  let modelos = [];
+  try {
+    modelos = readdirSync(join(raiz, PASTA_DOS_MODELOS_DE_EMAIL)).filter((n) => n.endsWith('.html'));
+  } catch {
+    // sem a pasta dos modelos, só as telas
+  }
+  for (const nome of modelos) {
+    const arquivo = `${PASTA_DOS_MODELOS_DE_EMAIL}/${nome}`;
+    for (const a of tracosNoHtml(readFileSync(join(raiz, arquivo), 'utf8'))) resultado.push({ arquivo, ...a });
+  }
+  return resultado;
+}
+
+/** Lista os traços como pontuação e devolve quantos achou. */
+function listarTracos() {
   const achados = conferirTracosDoProjeto();
   for (const a of achados) console.log(`${a.arquivo}:${a.linha}: "${a.trecho}" em: ${a.texto.slice(0, 160)}`);
   console.log(`${achados.length} traços como pontuação em ${new Set(achados.map((a) => a.arquivo)).size} arquivos.`);
-  if (achados.length) process.exit(1);
+  return achados.length;
+}
+
+const ESTE_SCRIPT = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
+if (ESTE_SCRIPT && process.argv.includes('--tracos')) {
+  if (listarTracos()) process.exit(1);
 } else if (ESTE_SCRIPT && process.argv.includes('--acentos')) {
   const achados = conferirAcentosDoProjeto();
   for (const a of achados) console.log(`${a.arquivo}:${a.linha}: "${a.palavra}" (o certo é "${a.certo}") em: ${a.texto.slice(0, 160)}`);
@@ -406,5 +452,7 @@ if (ESTE_SCRIPT && process.argv.includes('--tracos')) {
   const curto = (t) => t.trim().replace(/\s+/g, ' ').slice(0, 120);
   if (!process.argv.includes('--resumo')) for (const a of achados) console.log(`${a.arquivo}:${a.linha}: "${curto(a.velho)}" → "${curto(a.novo)}"`);
   console.log(`${achados.length} ${corrigir ? 'textos corrigidos' : 'textos com maiúscula fora do padrão'} em ${new Set(achados.map((a) => a.arquivo)).size} arquivos.`);
-  if (!corrigir && achados.length) process.exit(1);
+  // os traços como pontuação entram sempre na conferência (só listados: o --corrigir não mexe neles)
+  const tracos = listarTracos();
+  if (!corrigir && (achados.length || tracos)) process.exit(1);
 }

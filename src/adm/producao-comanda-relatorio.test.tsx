@@ -316,7 +316,7 @@ describe('ADM: comanda', () => {
 });
 
 describe('ADM: comanda, veículo removido', () => {
-  it('se o veículo do pedido foi removido, a comanda diz "Veículo removido" em vez do id', async () => {
+  it('se o veículo do pedido foi removido, a comanda diz "Veículo excluído" em vez do id', async () => {
     const u = userEvent.setup();
     const repos = criarRepositoriosLocais(localStorage);
     const p = await criarPedido(repos);
@@ -324,7 +324,7 @@ describe('ADM: comanda, veículo removido', () => {
     renderizarApp(`/adm/pedidos/${p.id}/comanda`, { repositorios: repos });
     await entrarNoAdm(u);
     const comanda = await screen.findByRole('article', { name: 'Comanda' });
-    expect(await within(comanda).findByText('Veículo removido')).toBeInTheDocument();
+    expect(await within(comanda).findByText('Veículo excluído')).toBeInTheDocument();
     expect(within(comanda).queryByText('v-sumiu')).not.toBeInTheDocument();
   });
 });

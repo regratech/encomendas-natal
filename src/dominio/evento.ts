@@ -181,7 +181,7 @@ export function calcularPlanoDeEvento(plano: Pick<PlanoDeEvento, 'convidados' | 
       unidades,
       editado,
     };
-    if (!sugerido && !editado) linha.aviso = 'Sem consumo por pessoa: informe quanto cada convidado come (ou quantas pessoas uma unidade serve).';
+    if (!sugerido && !editado) linha.aviso = 'Sem consumo por pessoa: informe quanto cada pessoa come (ou quantas pessoas uma unidade serve).';
     else if (conta && 'erro' in conta && !editado) linha.aviso = conta.erro;
     if (unidades > 0) {
       const { linhas, aviso } = necessidadesDoProduto(produto, unidades, cadastro);

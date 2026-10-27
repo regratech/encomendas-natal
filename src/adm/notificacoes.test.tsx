@@ -93,7 +93,7 @@ describe('página das notificações guardadas', () => {
     expect(within(lista).queryByText('Enviado')).toBeNull();
     expect(within(lista).queryByText('Falhou')).toBeNull();
 
-    await u.click(primeira.getByRole('button', { name: 'Ver mensagem: Em transporte, Pedido #5401' }));
+    await u.click(primeira.getByRole('button', { name: 'Ver mensagem: Em transporte, pedido #5401' }));
     const janela = await screen.findByRole('dialog', { name: 'Mensagem do e-mail' });
     expect(within(janela).getByText('Esta mensagem não foi enviada. Ela está só guardada no sistema.')).toBeInTheDocument();
     expect(within(janela).getByText('Bruno Dias · bruno@ex.com')).toBeInTheDocument();

@@ -24,7 +24,7 @@ export function nomeDaForma(id: FormaDePagamentoId): string {
 
 export function mensagemOutraForma(numeroPedido: string, total: number): string {
   const pedido = numeroPedido ? ` ${numeroPedido}` : '';
-  return `Olá! Gostaria de finalizar minha encomenda${pedido} no valor de ${formatarReais(total)} e gostaria de utilizar outra forma de pagamento.`;
+  return `Olá! Gostaria de finalizar minha encomenda${pedido}, no valor de ${formatarReais(total)}, usando outra forma de pagamento.`;
 }
 
 export function linkDoWhatsApp(numero: string, mensagem: string): string | null {

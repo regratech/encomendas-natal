@@ -46,7 +46,7 @@ describe('ADM: Produção › Cozinha (as comandas)', () => {
     expect(cartao).not.toHaveTextContent('R$');
     expect(cartao).toHaveTextContent('Retirada · qui, 24/12 · 10:00');
     expect(cartao).toHaveTextContent(`1 × ${LIMAO.nome}`);
-    expect(cartao).toHaveTextContent('0 de 4 Etapas prontas');
+    expect(cartao).toHaveTextContent('0 de 4 etapas prontas');
     await u.click(cartao);
 
     expect(await screen.findByText('Sem raspas')).toBeInTheDocument();
@@ -74,7 +74,7 @@ describe('ADM: Produção › Cozinha (as comandas)', () => {
     expect(await consumos(repos)).toHaveLength(baixadas);
     // voltar ao quadro: o progresso aparece no cartão
     await u.click(screen.getByRole('button', { name: 'Voltar às comandas' }));
-    expect(await screen.findByRole('button', { name: /Abrir a comanda/ })).toHaveTextContent('1 de 4 Etapas prontas');
+    expect(await screen.findByRole('button', { name: /Abrir a comanda/ })).toHaveTextContent('1 de 4 etapas prontas');
   });
 
   it('"Concluir comanda" faz o pedido inteiro de uma vez, com a mesma baixa; etapa por etapa continua; sem histórico na comanda', async () => {
@@ -121,7 +121,7 @@ describe('ADM: Produção › Cozinha (as comandas)', () => {
 
     await u.click(within(etapa(MONTAGEM)).getByRole('button', { name: `Começar: ${MONTAGEM}` }));
     const janela = within(await screen.findByRole('dialog', { name: `Começar: ${MONTAGEM}` }));
-    expect(janela.getByText('Os preparos prontos da lista serão descontados dos preparos prontos.')).toBeInTheDocument();
+    expect(janela.getByText('Os preparos prontos da lista serão descontados do estoque.')).toBeInTheDocument();
     await u.click(janela.getByRole('button', { name: 'Começar' }));
     expect(await screen.findByText('Etapa começada. Estoque baixado. Este preparo foi descontado dos preparos prontos.')).toBeInTheDocument();
     expect(within(etapa(MONTAGEM)).getByText('Este preparo foi descontado dos preparos prontos.')).toBeInTheDocument();

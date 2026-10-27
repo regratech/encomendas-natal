@@ -92,7 +92,7 @@ describe('"Concluir comanda" nunca termina pela metade', () => {
   it('sem saldo, recusa antes de começar (nada é feito) e diz o que falta', async () => {
     const r = criarRepositoriosLocais(memoria());
     const pedido = await pedidoDeLimao(r, 1);
-    await expect(r.tarefas.concluirComanda({ pedidoId: pedido.id })).rejects.toThrow(/^Saldo insuficiente para iniciar a tarefa: .*Farinha de trigo/);
+    await expect(r.tarefas.concluirComanda({ pedidoId: pedido.id })).rejects.toThrow(/^Saldo insuficiente para começar a tarefa: .*Farinha de trigo/);
     expect(await r.tarefas.listar()).toEqual([]);
   });
 });

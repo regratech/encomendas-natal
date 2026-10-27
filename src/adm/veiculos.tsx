@@ -27,7 +27,7 @@ function FormularioVeiculo({ inicial, aoSalvar, aoCancelar, salvando }: { inicia
     const novos = {
       nome: nome.trim() ? undefined : 'Informe o nome ou modelo.',
       tipo: tipo ? undefined : 'Escolha moto ou carro.',
-      whatsapp: digitos === 0 || digitos >= 10 ? undefined : 'WhatsApp incompleto.',
+      whatsapp: digitos === 0 || digitos >= 10 ? undefined : 'WhatsApp com DDD.',
     };
     setErros(novos);
     if (novos.nome || novos.tipo || novos.whatsapp) return;
@@ -148,7 +148,7 @@ function Veiculos() {
                 <Button variant="ghost" size="icon" aria-label={`Editar ${v.nome}`} onClick={() => (salvar.reset(), setAberto(v))}>
                   <Pencil aria-hidden />
                 </Button>
-                <Button variant="ghost" size="icon" aria-label={`Remover ${v.nome}`} onClick={() => setARemover(v)}>
+                <Button variant="ghost" size="icon" aria-label={`Excluir ${v.nome}`} onClick={() => setARemover(v)}>
                   <Trash2 aria-hidden />
                 </Button>
               </div>
@@ -181,7 +181,7 @@ function Veiculos() {
       <Dialog open={!!aRemover} onOpenChange={(o) => !o && setARemover(null)}>
         <DialogContent>
           <DialogHeader className="pr-6">
-            <DialogTitle>Remover {aRemover?.nome}?</DialogTitle>
+            <DialogTitle>Excluir {aRemover?.nome}?</DialogTitle>
             <DialogDescription>Os pedidos que já usaram este veículo continuam como estão.</DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -193,7 +193,7 @@ function Veiculos() {
               disabled={remover.isPending}
               onClick={() => aRemover && remover.mutate(aRemover.id, { onSuccess: () => setARemover(null) })}
             >
-              Remover
+              Excluir
             </Button>
           </DialogFooter>
         </DialogContent>

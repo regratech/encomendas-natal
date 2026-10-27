@@ -42,7 +42,7 @@ export const todasConcluidas = (doPedido: readonly Pick<TarefaDeProducao, 'estad
   doPedido.some((t) => t.estado === 'Concluída') && !doPedido.some(tarefaAberta);
 
 export function exigirTransicao(de: EstadoDaTarefa, para: EstadoDaTarefa): void {
-  if (!podeMudarEstado(de, para)) throw new ErroDeAcesso(`A tarefa está ${de}: não pode passar para ${para}.`);
+  if (!podeMudarEstado(de, para)) throw new ErroDeAcesso(`A tarefa está ${de.toLocaleLowerCase('pt-BR')}: não pode passar para ${para.toLocaleLowerCase('pt-BR')}.`);
 }
 
 /** Folga das contas com quantidades quebradas. */
@@ -429,7 +429,7 @@ export function textoDaFalta(l: Pick<LinhaDaConferencia, 'nome' | 'falta' | 'uni
   return l.problema ?? `${l.nome} (faltam ${numero(l.falta)} ${l.unidade})`;
 }
 
-export const MENSAGEM_FALTA_NO_ESTOQUE = 'Saldo insuficiente para iniciar a tarefa';
+export const MENSAGEM_FALTA_NO_ESTOQUE = 'Saldo insuficiente para começar a tarefa';
 
 /**
  * O que sai do estoque ao iniciar a tarefa. Com falta (ou linha com problema), só segue se o responsável decidiu

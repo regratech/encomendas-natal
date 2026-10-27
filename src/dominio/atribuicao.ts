@@ -167,6 +167,6 @@ export function rotuloDaAtribuicao(
     quem = !entregadores ? '…' : !achado ? 'Entregador removido' : achado.ativo ? achado.nome : `${achado.nome} (desativado)`;
   }
   const veiculo = pedido.veiculoId && veiculos ? veiculos.find((v) => v.id === pedido.veiculoId) : undefined;
-  const nomeDoVeiculo = !pedido.veiculoId ? null : !veiculos ? '…' : veiculo ? rotuloDoVeiculo(veiculo) : 'Veículo removido';
+  const nomeDoVeiculo = !pedido.veiculoId ? null : !veiculos ? '…' : veiculo ? rotuloDoVeiculo(veiculo) : 'Veículo excluído';
   return [NOME_DA_MODALIDADE.entregador, quem, a.tipoDeVeiculo && NOME_DO_TIPO_DE_VEICULO[a.tipoDeVeiculo], nomeDoVeiculo].filter(Boolean).join(' · ');
 }

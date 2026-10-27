@@ -68,7 +68,7 @@ export function CriarConta() {
           value={dados.senha}
           onChange={mudar('senha')}
           erro={erros.senha}
-          dica="Mínimo de 6 caracteres"
+          dica="Pelo menos 6 caracteres"
           icone={<Lock />}
           acao={<BotaoVerSenha visivel={verSenha} aoTrocar={() => setVerSenha((v) => !v)} />}
           className="h-12"

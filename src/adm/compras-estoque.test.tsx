@@ -224,7 +224,7 @@ describe('ADM: Lista de compras — itens manuais, quantidade, alertas do estoqu
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(await within(comprado(/Chocolate do teste/)).findByText('Entrada registrada no estoque')).toBeInTheDocument();
     // nem registrar de novo, nem desfazer: só "Apagar dos Concluídos"
-    expect(within(comprado(/Chocolate do teste/)).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Apagar dos concluídos: Chocolate do teste']);
+    expect(within(comprado(/Chocolate do teste/)).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Remover dos comprados: Chocolate do teste']);
     expect(await saldoDe(repos, chocolate.id)).toBe(2.5);
     const movimentacoes = await repos.estoque.movimentacoes({ alvo: 'insumo', alvoId: chocolate.id });
     expect(movimentacoes.map((m) => [m.tipo, m.quantidade, m.unidade, m.origem])).toEqual([['compra', 2.5, 'kg', 'compra:chocolate do teste']]);

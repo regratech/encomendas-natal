@@ -92,7 +92,7 @@ export function JanelaDeComecar({ modo, comanda, item, etapas, responsavel, aoFe
             )}
           </section>
         ))}
-        {usaPreparo && !falta && <p className="text-[13px] text-muted-foreground">Os preparos prontos da lista serão descontados dos preparos prontos.</p>}
+        {usaPreparo && !falta && <p className="text-[13px] text-muted-foreground">Os preparos prontos da lista serão descontados do estoque.</p>}
         {falta ? (
           <Alerta tipo="aviso" className="mb-0">
             <p className="font-semibold">Não há saldo suficiente no estoque.</p>

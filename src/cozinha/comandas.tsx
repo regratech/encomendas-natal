@@ -178,7 +178,7 @@ function CartaoDaComanda({ comanda: c, modo, aoAbrir }: { comanda: ComandaDaCozi
           </span>
           {total > 0 && (
             <span className="numeros mt-1 text-[13px] font-semibold text-muted-foreground">
-              {prontas} de {total} {total === 1 ? 'Etapa pronta' : 'Etapas prontas'}
+              {prontas} de {total} {total === 1 ? 'etapa pronta' : 'etapas prontas'}
             </span>
           )}
         </span>

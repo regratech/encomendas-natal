@@ -145,7 +145,7 @@ describe('comandas da cozinha: o pedido chega inteiro', () => {
   it('com falta: recusa antes de mudar qualquer coisa (nenhuma tarefa criada); seguir com o que existe baixa só o que há', async () => {
     const r = novos();
     const pedido = await pedidoDeLimao(r, 1);
-    await expect(r.tarefas.comecarEtapa({ ...etapa, pedidoId: pedido.id, bloco: ETAPA.base })).rejects.toThrow('Saldo insuficiente para iniciar a tarefa');
+    await expect(r.tarefas.comecarEtapa({ ...etapa, pedidoId: pedido.id, bloco: ETAPA.base })).rejects.toThrow('Saldo insuficiente para começar a tarefa');
     expect(await r.tarefas.listar()).toEqual([]);
     expect((await r.estoque.movimentacoes()).filter((m) => m.tipo === 'consumo')).toEqual([]);
     const [t] = await r.tarefas.comecarEtapa({ ...etapa, pedidoId: pedido.id, bloco: ETAPA.base, seFaltar: 'baixar-o-que-existe' });
@@ -209,7 +209,7 @@ describe('"Concluir tudo" da comanda inteira (rodada de 14/10)', () => {
     const { Claras: _semClaras, ...semClaras } = TUDO;
     await abastecer(r, semClaras);
     const pedido = await pedidoDeLimao(r, 1);
-    await expect(r.tarefas.concluirComanda({ pedidoId: pedido.id })).rejects.toThrow('Saldo insuficiente para iniciar a tarefa');
+    await expect(r.tarefas.concluirComanda({ pedidoId: pedido.id })).rejects.toThrow('Saldo insuficiente para começar a tarefa');
     const parcial = await situacoes(r, pedido.id);
     expect(parcial['Base doce assada 25cm']).toBe('Pronta');
     expect(parcial['Merengue']).toBe('A Fazer');

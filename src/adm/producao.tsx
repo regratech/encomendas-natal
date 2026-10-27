@@ -79,7 +79,7 @@ function naCozinha(c: ComandaDaCozinha | undefined): string {
   const etapas = c.itens.flatMap((i) => i.etapas).filter((e) => e.situacao !== 'Não Precisa');
   const prontas = etapas.filter((e) => e.situacao === 'Pronta' || e.situacao === 'Pronto no Estoque').length;
   if (!c.itens.some((i) => i.situacao !== 'A Fazer')) return 'Na cozinha: a fazer';
-  return `Na cozinha: ${prontas} de ${etapas.length} ${etapas.length === 1 ? 'Etapa pronta' : 'Etapas prontas'}`;
+  return `Na cozinha: ${prontas} de ${etapas.length} ${etapas.length === 1 ? 'etapa pronta' : 'etapas prontas'}`;
 }
 
 /** Pôr na lista (com a origem do pedido) ou tirar a origem do pedido da lista, na ordem. */

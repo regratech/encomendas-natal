@@ -496,7 +496,7 @@ function Lixeira({ pedidos, marcados, aoMarcar }: { pedidos: Pedido[]; marcados:
                 <span className="min-w-0 truncate">{p.dados.nomeCompleto}</span>
                 <span className="numeros font-semibold">{formatarReais(p.total)}</span>
               </span>
-              <span className="numeros text-[12px] text-muted-foreground">Excluído em {dataCurta(p.excluidoEm!)}</span>
+              <span className="numeros text-[12px] text-muted-foreground">Na lixeira desde {dataCurta(p.excluidoEm!)}</span>
             </Link>
             <span className="ml-auto flex shrink-0 gap-2">
               <Button variant="outline" size="sm" disabled={ocupado} onClick={() => restaurar.mutate(p)}>

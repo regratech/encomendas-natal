@@ -28,7 +28,7 @@ export function EscolherVeiculo(props: { aberta: boolean; atual?: string; aoEsco
                 Nenhum veículo cadastrado. Cadastre em{' '}
                 <Link to="/adm/entregas?veiculos=1" onClick={aoCancelar} className="font-medium text-primary-forte underline-offset-4 hover:underline">
                   {/* padrão-dos-textos: manter (nome de tela) */}
-                  Entregas → Veículos
+                  Entregas › Veículos
                 </Link>
                 .
               </>
@@ -76,9 +76,9 @@ export function EscolherVeiculo(props: { aberta: boolean; atual?: string; aoEsco
   );
 }
 
-/** Nome e placa do veículo do pedido; "Veículo removido" se o id não existe mais; nada se o pedido não tem veículo. */
+/** Nome e placa do veículo do pedido; "Veículo excluído" se o id não existe mais; nada se o pedido não tem veículo. */
 export function nomeDoVeiculo(veiculoId: string | undefined, veiculos: Veiculo[] | undefined): string | null {
   if (!veiculoId || !veiculos) return null;
   const v = veiculos.find((x) => x.id === veiculoId);
-  return v ? rotuloDoVeiculo(v) : 'Veículo removido';
+  return v ? rotuloDoVeiculo(v) : 'Veículo excluído';
 }
