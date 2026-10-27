@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { criarRepositoriosLocais } from '@/dados/repositorios';
 import { PREFIXO_DAS_MIDIAS, type Produto } from '@/dominio/produtos';
 import type { ModoDaVitrine } from '@/dominio/vitrine-publica';
+import { entrarComoCliente } from '../../testes/cliente';
 import { renderizarApp } from '../../testes/renderizar';
 
 const BEEF = 'beef-wellington';
@@ -18,6 +19,7 @@ async function comBeef(mudanca: Partial<Produto>) {
 
 async function abrirBeef(repositorios: ReturnType<typeof criarRepositoriosLocais>) {
   const u = userEvent.setup();
+  await entrarComoCliente(repositorios);
   renderizarApp('/', { repositorios });
   await u.click(await screen.findByRole('button', { name: 'Beef Wellington' }));
   const janela = await screen.findByRole('dialog', { name: 'Beef Wellington' });
@@ -81,6 +83,7 @@ describe('loja: o rodapé com os contatos do buffet', () => {
       whatsapp: '(11) 98765-4321',
       contatoPublico: { instagram: '@regra3', site: 'regra3.com.br', email: 'oi@regra3.com.br' },
     });
+    await entrarComoCliente(repositorios);
     renderizarApp('/', { repositorios });
     const rodape = await waitFor(() => {
       const achado = document.querySelector<HTMLElement>('footer[aria-label="Contatos do buffet"]');
@@ -104,6 +107,7 @@ describe('loja: o rodapé com os contatos do buffet', () => {
   });
 
   it('sem nome e sem nenhum contato, a loja não tem rodapé', async () => {
+    await entrarComoCliente();
     renderizarApp('/');
     await screen.findByText('Beef Wellington');
     expect(document.querySelector('footer')).toBeNull();
@@ -114,6 +118,7 @@ describe('loja: lista ou cartões, no computador e no celular', () => {
   async function lojaCom(modo?: ModoDaVitrine) {
     const repositorios = criarRepositoriosLocais(localStorage);
     if (modo) await repositorios.configuracao.salvar({ ...(await repositorios.configuracao.obter()), modoDaVitrine: modo });
+    await entrarComoCliente(repositorios);
     renderizarApp('/', { repositorios });
     await screen.findAllByText('Beef Wellington');
     const secao = screen.getByRole('heading', { name: 'Pratos Principais', level: 2 }).closest('section')!;
@@ -164,6 +169,7 @@ describe('loja: lista ou cartões, no computador e no celular', () => {
     const beef = (await repositorios.produtos.listar()).find((p) => p.id === BEEF)!;
     await repositorios.produtos.salvar({ ...beef, disponibilidade: 'esgotado' });
     const u = userEvent.setup();
+    await entrarComoCliente(repositorios);
     renderizarApp('/', { repositorios });
     const cartao = (await screen.findByText('Beef Wellington')).closest('article')!;
     expect(within(cartao).getByText('Esgotado')).toBeInTheDocument();

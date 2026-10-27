@@ -15,7 +15,10 @@ async function cenario() {
   const app = criarApp(armazenamento);
   const adm = navegador(app);
   expect((await adm.entrarComoAdm()).status).toBe(200);
-  return { armazenamento, app, adm, repos: criarRepositoriosRemotos('/api', adm.buscar), anonimo: navegador(app) };
+  // a loja só abre com a conta do cliente (26/10/2026): os produtos saem para a cliente que entrou
+  const cliente = navegador(app);
+  expect((await cliente.criarConta({ nome: 'Clara', sobrenome: 'Teste', email: 'clara@teste.invalid', senha: 'cliente-de-teste' })).status).toBe(200);
+  return { armazenamento, app, adm, repos: criarRepositoriosRemotos('/api', adm.buscar), anonimo: navegador(app), cliente };
 }
 
 describe('servidor: a configuração pública da loja', () => {
@@ -54,12 +57,12 @@ describe('servidor: a configuração pública da loja', () => {
 
 describe('servidor: as mídias que a loja recebe', () => {
   it('produto antigo com 6 fotos e 2 vídeos: a loja recebe as 4 primeiras fotos e o primeiro vídeo; o administrador, tudo', async () => {
-    const { armazenamento, repos, anonimo } = await cenario();
+    const { armazenamento, repos, cliente } = await cenario();
     const fotos = Array.from({ length: 6 }, (_, i) => ({ id: `f${i}`, tipo: 'image/jpeg' }));
     const videos = [{ id: 'v0', tipo: 'video/mp4' }, { id: 'v1', tipo: 'video/mp4' }];
     const todos = await repos.produtos.listar();
     armazenamento.setItem('encomendas:produtos', JSON.stringify(todos.map((p) => (p.id === 'beef-wellington' ? { ...p, fotos, videos } : p))));
-    const daLoja = (await resultado<Produto[]>(anonimo.chamar('produtos', 'listar'))).find((p) => p.id === 'beef-wellington')!;
+    const daLoja = (await resultado<Produto[]>(cliente.chamar('produtos', 'listar'))).find((p) => p.id === 'beef-wellington')!;
     expect(daLoja.fotos).toEqual(fotos.slice(0, 4));
     expect(daLoja.videos).toEqual([videos[0]]);
     const doAdm = (await repos.produtos.listar()).find((p) => p.id === 'beef-wellington')!;
