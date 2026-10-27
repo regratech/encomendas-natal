@@ -107,7 +107,7 @@ describe('Criar conta (redesign)', () => {
     expect(within(painel()).getByText('Crie sua conta para encomendar e acompanhar tudo em um só lugar.')).toBeInTheDocument();
     for (const rotulo of ['Nome', 'Sobrenome', 'E-mail']) expect(screen.getByLabelText(rotulo)).toBeInTheDocument();
     const senha = screen.getByLabelText('Senha');
-    expect(senha).toHaveAccessibleDescription('Mínimo de 6 caracteres');
+    expect(senha).toHaveAccessibleDescription('Pelo menos 6 caracteres');
     await u.click(screen.getByRole('button', { name: 'Mostrar senha' }));
     expect(senha).toHaveAttribute('type', 'text');
     expect(screen.queryByText(/Sua conta com segurança/)).toBeNull(); // a frase saiu a pedido da dona (16/10/2026)

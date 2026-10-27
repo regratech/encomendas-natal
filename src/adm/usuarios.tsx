@@ -66,7 +66,7 @@ function FormularioDoMembro(props: {
         value={senha}
         erro={erros.senha}
         autoComplete="new-password"
-        placeholder={inicial ? 'Em branco, a senha continua a mesma' : `Use pelo menos ${MINIMO_DA_SENHA} caracteres`}
+        placeholder={inicial ? 'Em branco, a senha continua a mesma' : `Pelo menos ${MINIMO_DA_SENHA} caracteres`}
         onChange={(e) => setSenha(e.target.value)}
       />
       {erro && <Alerta className="mb-0">{erro}</Alerta>}
@@ -255,7 +255,7 @@ export function Usuarios() {
       {lista.isLoading ? (
         <Carregando />
       ) : lista.isError ? (
-        <Alerta>Não foi possível carregar os usuários.</Alerta>
+        <Alerta>Não foi possível carregar os acessos.</Alerta>
       ) : (
         <div className="grid gap-7">
           {DEPARTAMENTOS.map((d) => {

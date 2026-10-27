@@ -320,7 +320,7 @@ export function PedidoAdm() {
           {p.frete?.situacao === 'calculado' && (
             <p className="numeros text-[12px] text-muted-foreground">
               Calculado em {new Date(p.frete.calculadoEm).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}: {formatarReais(p.frete.regra.taxaDeSaida)} até{' '}
-              {p.frete.regra.kmIncluidos} km e {formatarReais(p.frete.regra.valorPorKm)} por km a mais{p.frete.regra.veiculo === 'carro' ? `, Carro × ${String(p.frete.regra.multiplicadorDoCarro).replace('.', ',')}` : ', Moto'}.
+              {p.frete.regra.kmIncluidos} km e {formatarReais(p.frete.regra.valorPorKm)} por km a mais{p.frete.regra.veiculo === 'carro' ? `, carro × ${String(p.frete.regra.multiplicadorDoCarro).replace('.', ',')}` : ', moto'}.
             </p>
           )}
         </div>

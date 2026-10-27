@@ -27,7 +27,7 @@ import { cn } from '@/lib/utils';
 /**
  * O veículo da entrega, trocado direto no cartão em qualquer situação: os veículos cadastrados (no Entregador
  * Particular, só os do tipo escolhido, Moto ou Carro) e "Sem veículo" (apagado quando não há). Se o veículo do pedido
- * foi removido do cadastro, aparece "Veículo removido".
+ * foi removido do cadastro, aparece "Veículo excluído".
  */
 function SeletorDoVeiculo(props: { pedido: Pedido; veiculos: Veiculo[] | undefined; desativado: boolean; aoTrocar(veiculoId: string | null): void }) {
   const { pedido: p, desativado, aoTrocar } = props;
@@ -57,7 +57,7 @@ function SeletorDoVeiculo(props: { pedido: Pedido; veiculos: Veiculo[] | undefin
       <option value="">Sem veículo</option>
       {naoAchado && (
         <option value={atual} disabled>
-          {removido ? 'Veículo removido' : '…'}
+          {removido ? 'Veículo excluído' : '…'}
         </option>
       )}
       {veiculos.map((v) => (

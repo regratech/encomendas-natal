@@ -56,7 +56,7 @@ export const MENSAGEM_LOGIN_OU_SENHA = 'E-mail ou senha incorretos.';
 export const MENSAGEM_EMAIL_REPETIDO = 'Já existe um acesso com esse e-mail.';
 export const MENSAGEM_CONTA_DESATIVADA = 'Esta conta está desativada. Fale com o responsável pelo buffet.';
 export const MENSAGEM_SEM_ACESSO_AS_ENTREGAS = 'Esta conta não tem acesso às entregas.';
-export const MENSAGEM_MEMBRO_NAO_ENCONTRADO = 'Usuário não encontrado.';
+export const MENSAGEM_MEMBRO_NAO_ENCONTRADO = 'Acesso não encontrado.';
 
 export const normalizarLogin = (login: string) => login.trim().toLowerCase();
 
@@ -74,7 +74,7 @@ export function errosDaConta(d: Partial<Record<keyof DadosDaConta, unknown>>, ou
   const login = normalizarLogin(texto(d.login));
   if (!login) erros.login = 'Informe o e-mail.';
   // o acesso é o e-mail: é com ele que a pessoa entra e recebe o link da senha (rodada 5)
-  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(login)) erros.login = 'Informe um e-mail válido.';
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(login)) erros.login = 'E-mail inválido.';
   else if (outros.some((o) => o.id !== d.id && o.login === login)) erros.login = MENSAGEM_EMAIL_REPETIDO;
   if (!ehPerfilDaEquipe(d.perfil)) erros.perfil = 'Escolha o perfil.';
   const senha = texto(d.senha);

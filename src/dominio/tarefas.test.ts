@@ -154,7 +154,7 @@ describe('estados', () => {
   it('só as transições válidas passam', () => {
     const validas = ['Planejada>Liberada', 'Planejada>Cancelada', 'Liberada>Em Andamento', 'Liberada>Planejada', 'Liberada>Cancelada', 'Em Andamento>Concluída', 'Em Andamento>Cancelada'];
     for (const de of ESTADOS_DA_TAREFA) for (const para of ESTADOS_DA_TAREFA) expect(podeMudarEstado(de, para), `${de}>${para}`).toBe(validas.includes(`${de}>${para}`));
-    expect(() => exigirTransicao('Planejada', 'Em Andamento')).toThrow('A tarefa está Planejada: não pode passar para Em Andamento.');
+    expect(() => exigirTransicao('Planejada', 'Em Andamento')).toThrow('A tarefa está planejada: não pode passar para em andamento.');
     expect(() => exigirTransicao('Concluída', 'Cancelada')).toThrow(ErroDeAcesso);
   });
 });
@@ -175,7 +175,7 @@ describe('conferência e baixa', () => {
 
   it('com falta, recusa com a lista do que falta; a decisão de baixar o que existe nunca deixa saldo negativo', () => {
     const c = conferirTarefa(tarefaDaBase(1), cadastro({ 'Farinha de trigo': 50, 'Açúcar refinado': 5000, 'Sal refinado': 5000, Ovos: 5000, 'Manteiga sem sal': 5000 }));
-    expect(() => planoDaBaixa(c)).toThrow(/^Saldo insuficiente para iniciar a tarefa: Farinha de trigo \(faltam 66,667 g\)\.$/);
+    expect(() => planoDaBaixa(c)).toThrow(/^Saldo insuficiente para começar a tarefa: Farinha de trigo \(faltam 66,667 g\)\.$/);
     const plano = planoDaBaixa(c, 'baixar-o-que-existe');
     expect(plano.decisao).toBe('baixar-o-que-existe');
     expect(plano.linhas[0]).toMatchObject({ nome: 'Farinha de trigo', baixado: 50 });

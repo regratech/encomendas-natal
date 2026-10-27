@@ -113,7 +113,7 @@ function Formulario({ pedido: p, aoFechar }: { pedido: Pedido; aoFechar(): void 
               <option value="">Escolha o entregador</option>
               {entregadores.map((m) => (
                 <option key={m.id} value={m.id}>
-                  {`${m.nome} · ${NOME_DO_VINCULO[m.vinculo]}${m.ativo ? '' : ' (Desativado)'}`}
+                  {`${m.nome} · ${NOME_DO_VINCULO[m.vinculo]}${m.ativo ? '' : ' (desativado)'}`}
                 </option>
               ))}
             </Seletor>
@@ -123,7 +123,7 @@ function Formulario({ pedido: p, aoFechar }: { pedido: Pedido; aoFechar(): void 
                 Nenhum entregador cadastrado. Cadastre em{' '}
                 <Link to={CAMINHO_DOS_ENTREGADORES} onClick={aoFechar} className={LINK}>
                   {/* padrão-dos-textos: manter (nome de tela) */}
-                  Configurações, Acessos da equipe
+                  Configurações › Acessos da equipe
                 </Link>
                 .
               </p>
@@ -147,7 +147,7 @@ function Formulario({ pedido: p, aoFechar }: { pedido: Pedido; aoFechar(): void 
                 <option value="">Sem veículo do cadastro</option>
                 {(veiculoRemovido || veiculoSemTipo || veiculoDeOutroTipo) && (
                   <option value={veiculoId} disabled>
-                    {veiculoRemovido ? 'Veículo removido' : veiculoSemTipo ? 'Veículo sem tipo' : 'Veículo de outro tipo'}
+                    {veiculoRemovido ? 'Veículo excluído' : veiculoSemTipo ? 'Veículo sem tipo' : 'Veículo de outro tipo'}
                   </option>
                 )}
                 {doTipo.map((v) => (
@@ -170,7 +170,7 @@ function Formulario({ pedido: p, aoFechar }: { pedido: Pedido; aoFechar(): void 
             <p className="-mt-2 text-[13px] text-muted-foreground">
               Nenhum veículo cadastrado. Cadastre em{' '}
               <Link to="/adm/entregas?veiculos=1" onClick={aoFechar} className={LINK}>
-                Entregas, veículos
+                Entregas › Veículos
               </Link>
               .
             </p>

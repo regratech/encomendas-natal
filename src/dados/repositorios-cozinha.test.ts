@@ -69,8 +69,8 @@ describe('tarefas de produção: estados no servidor', () => {
     const r = novos();
     await abastecer(r, CHEIO);
     const { tarefa } = await tarefaDaBase(r, 1, false);
-    await expect(r.tarefas.iniciar(tarefa.id)).rejects.toThrow('A tarefa está Planejada: não pode passar para Em Andamento.');
-    await expect(r.tarefas.concluir(tarefa.id)).rejects.toThrow('A tarefa está Planejada: não pode passar para Concluída.');
+    await expect(r.tarefas.iniciar(tarefa.id)).rejects.toThrow('A tarefa está planejada: não pode passar para em andamento.');
+    await expect(r.tarefas.concluir(tarefa.id)).rejects.toThrow('A tarefa está planejada: não pode passar para concluída.');
     expect((await r.tarefas.liberar(tarefa.id)).estado).toBe('Liberada');
     expect((await r.tarefas.recolher(tarefa.id)).estado).toBe('Planejada');
     await r.tarefas.liberar(tarefa.id);
@@ -80,7 +80,7 @@ describe('tarefas de produção: estados no servidor', () => {
     const concluida = await r.tarefas.concluir(tarefa.id);
     expect(concluida.estado).toBe('Concluída');
     expect(concluida.historico.map((h) => h.acao)).toEqual(['Criada', 'Liberada', 'Voltou a Planejada', 'Liberada', 'Iniciada', 'Concluída']);
-    await expect(r.tarefas.cancelar(tarefa.id, { responsavel: 'Bia', devolucoes: [] })).rejects.toThrow('A tarefa está Concluída: não pode passar para Cancelada.');
+    await expect(r.tarefas.cancelar(tarefa.id, { responsavel: 'Bia', devolucoes: [] })).rejects.toThrow('A tarefa está concluída: não pode passar para cancelada.');
     await expect(r.tarefas.iniciar('nao-existe')).rejects.toThrow('Tarefa não encontrada.');
   });
 
@@ -149,7 +149,7 @@ describe('tarefas de produção: baixa do estoque', () => {
 
     const recusa = await r.tarefas.iniciar(tarefa.id).catch((e: unknown) => e);
     expect(recusa).toBeInstanceOf(ErroDeAcesso);
-    expect((recusa as Error).message).toBe('Saldo insuficiente para iniciar a tarefa: Farinha de trigo (faltam 0,067 kg).');
+    expect((recusa as Error).message).toBe('Saldo insuficiente para começar a tarefa: Farinha de trigo (faltam 0,067 kg).');
     expect(await consumos(r)).toEqual([]);
     expect((await r.tarefas.listar())[0].estado).toBe('Liberada');
 
@@ -194,7 +194,7 @@ describe('tarefas de produção: baixa do estoque', () => {
     const doQuadro = (await r.tarefas.listar()).find((t) => t.id === outra.id)!;
     const falta = doQuadro.conferencia!.linhas.find((l) => l.alvo === 'preparo' && l.alvoId === base.id)!;
     expect(falta.falta).toBeCloseTo(400 * FATOR_DA_BASE - (300 - 400 * FATOR_DA_BASE), 6);
-    await expect(r.tarefas.iniciar(outra.id)).rejects.toThrow(/Saldo insuficiente para iniciar a tarefa: Base Doce Pronta \(faltam 166,667 g\)/);
+    await expect(r.tarefas.iniciar(outra.id)).rejects.toThrow(/Saldo insuficiente para começar a tarefa: Base Doce Pronta \(faltam 166,667 g\)/);
   });
 
   it('concluir a etapa registra o preparo pronto uma vez só; sem preparo cadastrado, recusa', async () => {
@@ -291,7 +291,7 @@ describe('equipe da cozinha e atribuição', () => {
     await expect(r.tarefas.atribuir(tarefa.id, 'ninguem')).rejects.toThrow('Pessoa da equipe não encontrada.');
     expect((await r.tarefas.atribuir(tarefa.id, null)).responsavelId).toBeUndefined();
     await r.tarefas.concluir(tarefa.id);
-    await expect(r.tarefas.atribuir(tarefa.id, bia.id)).rejects.toThrow('A tarefa está Concluída: o responsável não muda mais.');
+    await expect(r.tarefas.atribuir(tarefa.id, bia.id)).rejects.toThrow('A tarefa está concluída: o responsável não muda mais.');
   });
 
   it('o que a cozinha lê não traz cliente, preço nem custo; traz as observações do pedido', async () => {
@@ -322,7 +322,7 @@ describe('pelo servidor (chamada genérica)', () => {
     const [tarefa] = await r.tarefas.planejar({ pedidoId: pedido.id, produtoId: LIMAO.produtoId, etapas: [{ bloco: ETAPA.base, unidades: 1 }], liberar: true });
     const recusa = await r.tarefas.iniciar(tarefa.id).catch((e: unknown) => e);
     expect(recusa).toBeInstanceOf(ErroDeAcesso);
-    expect((recusa as Error).message).toMatch(/^Saldo insuficiente para iniciar a tarefa: /);
+    expect((recusa as Error).message).toMatch(/^Saldo insuficiente para começar a tarefa: /);
     const iniciada = await r.tarefas.iniciar(tarefa.id, { seFaltar: 'baixar-o-que-existe' });
     expect(iniciada.estado).toBe('Em Andamento');
     expect(await r.estoque.movimentacoes()).toEqual([]); // não havia nada para baixar, e nada ficou negativo

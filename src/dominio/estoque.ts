@@ -302,7 +302,7 @@ export function usosDoPreparo(
 
 /** Os erros do cadastro do preparo pronto (vazio = pode salvar). */
 /** O preparo pronto independente (sem receita) precisa de um nome que diga o que ele é. */
-export const MENSAGEM_NOME_DO_INDEPENDENTE = 'Sem receita, dê ao preparo um nome claro, que diga o que ele é (ao menos 3 letras).';
+export const MENSAGEM_NOME_DO_INDEPENDENTE = 'Sem receita, dê ao preparo um nome claro, que diga o que ele é (pelo menos 3 letras).';
 
 export function validarPreparo(dados: Partial<DadosDoPreparo>, existentes: readonly Pick<Preparo, 'id' | 'nome'>[] = []): string[] {
   const erros: string[] = [];

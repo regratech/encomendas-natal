@@ -178,7 +178,7 @@ export function FormularioDoEntregador(props: {
             value={senha}
             erro={erros.senha}
             autoComplete="new-password"
-            placeholder={temAcesso ? 'Em branco, continua a mesma' : `Pelo menos ${MINIMO_DA_SENHA} caracteres`}
+            placeholder={temAcesso ? 'Em branco, a senha continua a mesma' : `Pelo menos ${MINIMO_DA_SENHA} caracteres`}
             onChange={(e) => setSenha(e.target.value)}
           />
         </div>

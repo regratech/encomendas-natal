@@ -142,6 +142,6 @@ describe('frete no ADM', () => {
     const comFrete = await pedidoDeLimao(repos, 1, { frete, entrega: { tipo: 'entrega' } });
     await abrirNoAdm(`/adm/pedidos/${comFrete.id}`, repos);
     expect((await screen.findByText('Frete')).nextSibling).toHaveTextContent(/R\$\s31,50 \(10,0 km\)/);
-    expect(screen.getByText(/Calculado em/)).toHaveTextContent(/R\$\s12,00 até 4 km e R\$\s2,00 por km a mais, Carro × 1,3\./);
+    expect(screen.getByText(/Calculado em/)).toHaveTextContent(/R\$\s12,00 até 4 km e R\$\s2,00 por km a mais, carro × 1,3\./);
   });
 });

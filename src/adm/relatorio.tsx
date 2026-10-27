@@ -49,7 +49,7 @@ export function Relatorio() {
       </div>
 
       {invertido ? (
-        <Alerta>A data inicial vem antes da final.</Alerta>
+        <Alerta>A data inicial precisa vir antes da final.</Alerta>
       ) : (
         <div className="grid gap-5">
           <section aria-label="Números do período" className="cartao grid grid-cols-2 gap-x-6 gap-y-5 p-5 sm:grid-cols-4">

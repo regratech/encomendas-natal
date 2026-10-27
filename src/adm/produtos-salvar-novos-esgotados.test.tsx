@@ -92,7 +92,7 @@ describe('ADM: salvar manual na janela do produto', () => {
 
   it('Esc e o X do canto também perguntam', async () => {
     const { u, janela } = await abrirJanela();
-    await digitar(u, within(janela).getByLabelText('Por pax'), '2');
+    await digitar(u, within(janela).getByLabelText('Por PAX'), '2');
     await u.keyboard('{Escape}');
     let aviso = await screen.findByRole('alertdialog', { name: 'Deseja sair sem salvar?' });
     await u.click(within(aviso).getByRole('button', { name: 'Continuar editando' }));
@@ -153,7 +153,7 @@ describe('ADM: salvar manual na página do produto', () => {
     renderizarApp(`/adm/produtos/${TORTA}`, { repositorios: repos });
     await entrarNoAdm(u);
     await screen.findByRole('heading', { name: NOME });
-    await digitar(u, screen.getByLabelText('Por pax'), '2');
+    await digitar(u, screen.getByLabelText('Por PAX'), '2');
     // recarregar ou fechar a aba também avisa
     const descarregar = new Event('beforeunload', { cancelable: true });
     window.dispatchEvent(descarregar);

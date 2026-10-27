@@ -85,7 +85,7 @@ function LinhaDaNotificacao({ notificacao: n, comPedido, aoVer }: { notificacao:
         {comPedido && <p className="truncate text-[13px] text-muted-foreground">{n.nome}</p>}
         <SituacaoDoEnvio notificacao={n} />
       </div>
-      <Button type="button" variant="outline" size="sm" onClick={aoVer} aria-label={`Ver mensagem: ${NOME_DO_EVENTO[n.evento]}${comPedido ? `, Pedido ${numero}` : ''}`}>
+      <Button type="button" variant="outline" size="sm" onClick={aoVer} aria-label={`Ver mensagem: ${NOME_DO_EVENTO[n.evento]}${comPedido ? `, pedido ${numero}` : ''}`}>
         Ver mensagem
       </Button>
     </li>

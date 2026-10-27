@@ -235,7 +235,7 @@ describe('Lista de compras: Comprados (rodada de 14/10)', () => {
   const comprados = () => screen.getByRole('table', { name: 'Comprados' });
   const linhaComprada = (nome: string) => within(comprados()).getByText(nome).closest('tr')!;
 
-  it('marcar como comprado tira da lista e põe em "Comprados" só com "Desfazer" e "Apagar dos concluídos"; desfazer devolve igual', async () => {
+  it('marcar como comprado tira da lista e põe em "Comprados" só com "Desfazer" e "Remover dos comprados"; desfazer devolve igual', async () => {
     const { u, repos } = await preparar();
     const antes = (await repos.compras.listar()).find((i) => i.chave === 'papel manteiga');
     await u.click(screen.getByRole('button', { name: 'Marcar como comprado: Papel Manteiga' }));
@@ -244,21 +244,21 @@ describe('Lista de compras: Comprados (rodada de 14/10)', () => {
     // Comprados já aberto depois de marcar; sem insumo cadastrado o item manual não pede entrada no estoque
     const botoes = within(linhaComprada('Papel Manteiga')).getAllByRole('button').map((b) => b.getAttribute('aria-label'));
     expect(botoes).toContain('Desfazer: Papel Manteiga');
-    expect(botoes).toContain('Apagar dos concluídos: Papel Manteiga');
-    expect(botoes.some((b) => /Editar|Remover|Marcar como comprado/.test(b ?? ''))).toBe(false);
+    expect(botoes).toContain('Remover dos comprados: Papel Manteiga');
+    expect(botoes.some((b) => /^(Editar|Remover (?!dos comprados)|Marcar como comprado)/.test(b ?? ''))).toBe(false);
 
     await u.click(screen.getByRole('button', { name: 'Desfazer: Papel Manteiga' }));
     expect(await screen.findByRole('button', { name: 'Marcar como comprado: Papel Manteiga' })).toBeInTheDocument();
     expect((await repos.compras.listar()).find((i) => i.chave === 'papel manteiga')).toEqual(antes);
   });
 
-  it('"Apagar dos concluídos" tira um item; "Limpar comprados" pergunta antes e tira todos; os pendentes ficam', async () => {
+  it('"Remover dos comprados" tira um item; "Limpar comprados" pergunta antes e tira todos; os pendentes ficam', async () => {
     const { u, repos } = await preparar();
     await u.click(screen.getByRole('button', { name: 'Marcar como comprado: Papel Manteiga' }));
     await u.click(await screen.findByRole('button', { name: 'Marcar como comprado: Fita de Cetim' }));
     await screen.findByRole('button', { name: 'Desfazer: Fita de Cetim' });
 
-    await u.click(screen.getByRole('button', { name: 'Apagar dos concluídos: Papel Manteiga' }));
+    await u.click(screen.getByRole('button', { name: 'Remover dos comprados: Papel Manteiga' }));
     await vi.waitFor(async () => expect((await repos.compras.listar()).map((i) => i.chave)).toEqual(['fita de cetim', 'barbante']));
     expect(within(comprados()).queryByText('Papel Manteiga')).toBeNull();
 

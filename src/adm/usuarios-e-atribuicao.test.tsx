@@ -103,7 +103,7 @@ describe('ADM: Configurações › Acessos da equipe', () => {
     await u.type(janela.getByLabelText('E-mail'), 'rita');
     await u.type(janela.getByLabelText('Senha'), 'cozinha1');
     await u.click(janela.getByRole('button', { name: 'Salvar' }));
-    expect(janela.getByText('Informe um e-mail válido.')).toBeInTheDocument();
+    expect(janela.getByText('E-mail inválido.')).toBeInTheDocument();
     await u.clear(janela.getByLabelText('E-mail'));
     await u.type(janela.getByLabelText('E-mail'), 'Rita@Equipe.com');
     expect(janela.getByLabelText('Senha')).toHaveAttribute('type', 'password');
@@ -245,7 +245,7 @@ describe('ADM: Configurações › Acessos da equipe › Entrega (os entregadore
     await u.type(form.getByLabelText('E-mail'), 'paulo');
     await u.type(form.getByLabelText('Senha'), 'moto123');
     await u.click(form.getByRole('button', { name: 'Salvar' }));
-    expect(form.getByText('Informe um e-mail válido.')).toBeInTheDocument();
+    expect(form.getByText('E-mail inválido.')).toBeInTheDocument();
     await u.type(form.getByLabelText('E-mail'), '@equipe.com');
     await u.click(form.getByRole('button', { name: 'Salvar' }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Novo acesso' })).toBeNull());

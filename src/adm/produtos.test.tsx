@@ -111,7 +111,7 @@ describe('ADM: produtos', () => {
 
     it('a janela tem só 3 campos de número (os da planilha) e 3 selects (categoria, disponibilidade e embalagem)', async () => {
       const { janela } = await abrirJanela();
-      expect(within(janela).getAllByRole('spinbutton').map((c) => (c as HTMLInputElement).labels![0].textContent)).toEqual(['Por pax', 'Peso unitário', '% de venda']);
+      expect(within(janela).getAllByRole('spinbutton').map((c) => (c as HTMLInputElement).labels![0].textContent)).toEqual(['Por PAX', 'Peso unitário', '% de venda']);
       expect(within(janela).getAllByRole('combobox').map((c) => (c as HTMLSelectElement).labels![0].textContent)).toEqual(['Categoria', 'Disponibilidade', 'Embalagem']);
       const select = within(janela).getByLabelText('Embalagem');
       expect(within(select).getByRole('option', { name: /^Embalagem da planilha · R\$\s10,00$/ })).toBeInTheDocument();
@@ -219,7 +219,7 @@ describe('ADM: produtos', () => {
     const rotulos = within(tabela).getAllByRole('rowheader').map((c) => c.textContent);
     expect(rotulos).toEqual([
       'UND',
-      'Por pax',
+      'Por PAX',
       'Qtde total',
       'Peso unitário',
       'Total',
@@ -254,10 +254,10 @@ describe('ADM: produtos', () => {
     expect(valorDaLinha('Valor sugerido de venda')).toBe('R$ 164,40');
   });
 
-  it('só Por pax, Peso unitário e % de venda são editáveis na tabela (o PAX fica fora)', async () => {
+  it('só Por PAX, Peso unitário e % de venda são editáveis na tabela (o PAX fica fora)', async () => {
     await abrirProduto();
     const tabela = screen.getByRole('table');
-    expect(within(tabela).getAllByRole('spinbutton').map((c) => (c as HTMLInputElement).labels![0].textContent)).toEqual(['Por pax', 'Peso unitário', '% de venda']);
+    expect(within(tabela).getAllByRole('spinbutton').map((c) => (c as HTMLInputElement).labels![0].textContent)).toEqual(['Por PAX', 'Peso unitário', '% de venda']);
     expect(screen.getByLabelText('PAX')).toHaveValue(10);
     expect(within(tabela).queryByLabelText('PAX')).not.toBeInTheDocument();
   });
@@ -302,7 +302,7 @@ describe('ADM: produtos', () => {
     await u.type(pv, '100');
     await u.tab();
     expect(await screen.findByText('Use um valor de 0 a 99,9.')).toBeInTheDocument();
-    const pax = screen.getByLabelText('Por pax');
+    const pax = screen.getByLabelText('Por PAX');
     await u.clear(pax);
     await u.type(pax, '0');
     await u.tab();
@@ -315,9 +315,9 @@ describe('ADM: produtos', () => {
     expect([gravado.percentualVenda, gravado.porPax, gravado.pesoUnitario]).toEqual([80, 1, 70]);
   });
 
-  it('muda Por pax (decimal) e Peso unitário', async () => {
+  it('muda Por PAX (decimal) e Peso unitário', async () => {
     const { u, repos } = await abrirProduto();
-    const pax = screen.getByLabelText('Por pax');
+    const pax = screen.getByLabelText('Por PAX');
     await u.clear(pax);
     await u.type(pax, '1.5');
     await u.tab();

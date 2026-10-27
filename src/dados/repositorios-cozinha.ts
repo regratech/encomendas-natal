@@ -546,7 +546,7 @@ export function criarRepositoriosDaCozinha(base: BaseDaCozinha): RepositoriosDaC
       },
       atribuir: async (id, membroId) => {
         const t = achar(id);
-        if (t.estado === 'Concluída' || t.estado === 'Cancelada') throw new ErroDeAcesso(`A tarefa está ${t.estado}: o responsável não muda mais.`);
+        if (t.estado === 'Concluída' || t.estado === 'Cancelada') throw new ErroDeAcesso(`A tarefa está ${t.estado.toLocaleLowerCase('pt-BR')}: o responsável não muda mais.`);
         if ((membroId ?? null) === (t.responsavelId ?? null)) return t;
         const { responsavelId: _antigo, ...semResponsavel } = t;
         if (membroId === null || membroId === undefined) return guardar(com(semResponsavel, t.estado, { acao: 'Sem Responsável' }));
