@@ -8,7 +8,8 @@
  *  - `HOSTS_LEGADOS` (ex.: `encomendas-natal.vercel.app=regra3,localhost=regra3`): endereços inteiros que levam a um
  *    subdomínio. Sem a variável, `HOSTS_LEGADOS_PADRAO` (o endereço de hoje na Vercel e o computador = Regra 3).
  *  - `DOMINIO_PRINCIPAL` (ainda sem valor): `<nome>.<dominio>` leva ao subdomínio `<nome>`.
- *  - Nenhum dos dois: 404 "Endereço não encontrado". Subdomínio desconhecido ou buffet suspenso: o mesmo 404.
+ *  - Nenhum dos dois: 404 "Endereço não encontrado". Subdomínio desconhecido: o mesmo 404. Buffet suspenso ou em
+ *    exclusão (F4): 423.
  *  - Só no desenvolvimento e nos testes, com `BUFFET_PELO_PEDIDO=1` e FORA de produção: `?buffet=<subdomínio>` ou o
  *    cabeçalho `X-Buffet` escolhem o buffet. Em produção são sempre ignorados.
  *  - Cada instância guarda o que achou por 30 s (`VALIDADE_DO_CACHE_DOS_BUFFETS`).
@@ -25,10 +26,14 @@ import type { Context, MiddlewareHandler } from 'hono';
 export const REGRA_3 = '00000000-0000-4000-8000-000000000001';
 export const SUBDOMINIO_DO_REGRA_3 = 'regra3';
 
+/** A situação de um buffet (F4): só o ativo abre pelo endereço; os outros respondem 423. */
+export const SITUACOES_DO_BUFFET = ['ativo', 'suspenso', 'em exclusao'] as const;
+export type SituacaoDoBuffet = (typeof SITUACOES_DO_BUFFET)[number];
+
 export interface Buffet {
   id: string;
   subdominio: string;
-  situacao: 'ativo' | 'suspenso';
+  situacao: SituacaoDoBuffet;
 }
 
 declare module 'hono' {
@@ -47,26 +52,75 @@ export function buffetDoPedido(c: Context): Buffet {
 /** Onde o servidor procura o buffet de um subdomínio. */
 export interface CatalogoDeBuffets {
   porSubdominio(subdominio: string): Promise<Buffet | undefined>;
-  /** Todos os buffets (só para a administradora da plataforma; F1: o esqueleto de "Outros buffets"). */
+  /** Todos os buffets (só para a administradora da plataforma: "Outros buffets"). */
   listar?(): Promise<ResumoDoBuffet[]>;
+  /** F4: um buffet pelo id (qualquer situação). */
+  porId?(id: string): Promise<ResumoDoBuffet | undefined>;
+  /** F4: o subdomínio já é de algum buffet (em qualquer situação)? */
+  subdominioEmUso?(subdominio: string): Promise<boolean>;
+  /** F4: cria o buffet (ativo), o endereço dele e a versão geral, numa transação só. */
+  criar?(novo: { id: string; nome: string; subdominio: string }): Promise<void>;
+  /** F4: suspende, reativa, marca para exclusão (apagar em 30 dias) ou desfaz. O Regra 3 é recusado. */
+  mudarSituacao?(id: string, situacao: SituacaoDoBuffet): Promise<ResumoDoBuffet>;
 }
 
 /** Um buffet na lista da plataforma. */
 export interface ResumoDoBuffet {
   id: string;
   nome: string;
-  situacao: Buffet['situacao'];
+  situacao: SituacaoDoBuffet;
   subdominios: string[];
+  /** Em exclusão: quando os dados serão apagados (ISO). */
+  apagarEm?: string;
+  /** Suspenso: desde quando (ISO). */
+  suspensoEm?: string;
 }
+
+/** Quanto tempo um buffet "em exclusão" espera antes de ser apagado (dá para desfazer até lá). */
+export const PRAZO_DA_EXCLUSAO_EM_DIAS = 30;
+export const MENSAGEM_BUFFET_PROTEGIDO = 'O Regra 3 não pode ser suspenso nem excluído.';
+/** O endereço de um buffet suspenso ou em exclusão (423). */
+export const MENSAGEM_BUFFET_INDISPONIVEL = 'Este buffet está indisponível no momento.';
+
+const ehSituacao = (v: unknown): v is SituacaoDoBuffet => (SITUACOES_DO_BUFFET as readonly unknown[]).includes(v);
+const situacaoLida = (v: unknown): SituacaoDoBuffet => (ehSituacao(v) ? v : 'suspenso');
 
 /** O catálogo na memória (o computador sem Supabase e os testes): por padrão, só o Regra 3. */
 export function criarCatalogoNaMemoria(
-  buffets: readonly { id: string; subdominio: string; situacao?: Buffet['situacao']; nome?: string }[] = [{ id: REGRA_3, subdominio: SUBDOMINIO_DO_REGRA_3, nome: 'Regra 3' }],
-): CatalogoDeBuffets {
-  const porNome = new Map(buffets.map((b) => [b.subdominio, { id: b.id, subdominio: b.subdominio, situacao: b.situacao ?? 'ativo' } as Buffet]));
+  buffets: readonly { id: string; subdominio: string; situacao?: SituacaoDoBuffet; nome?: string }[] = [{ id: REGRA_3, subdominio: SUBDOMINIO_DO_REGRA_3, nome: 'Regra 3' }],
+  agora: () => number = Date.now,
+): Required<CatalogoDeBuffets> {
+  const lista: ResumoDoBuffet[] = buffets.map((b) => ({ id: b.id, nome: b.nome ?? b.subdominio, situacao: b.situacao ?? 'ativo', subdominios: [b.subdominio] }));
+  const copia = (b: ResumoDoBuffet): ResumoDoBuffet => ({ ...b, subdominios: [...b.subdominios] });
   return {
-    porSubdominio: async (nome) => porNome.get(nome),
-    listar: async () => buffets.map((b) => ({ id: b.id, nome: b.nome ?? b.subdominio, situacao: b.situacao ?? 'ativo', subdominios: [b.subdominio] })),
+    async porSubdominio(nome) {
+      const b = lista.find((x) => x.subdominios.includes(nome));
+      return b && { id: b.id, subdominio: nome, situacao: b.situacao };
+    },
+    listar: async () => lista.map(copia),
+    porId: async (id) => {
+      const b = lista.find((x) => x.id === id);
+      return b && copia(b);
+    },
+    subdominioEmUso: async (nome) => lista.some((b) => b.subdominios.includes(nome)),
+    async criar(novo) {
+      if (lista.some((b) => b.id === novo.id || b.subdominios.includes(novo.subdominio))) throw new Error('criar_buffet: o buffet ou o endereço já existe');
+      lista.push({ id: novo.id, nome: novo.nome, situacao: 'ativo', subdominios: [novo.subdominio] });
+    },
+    async mudarSituacao(id, situacao) {
+      if (id === REGRA_3) throw new Error(MENSAGEM_BUFFET_PROTEGIDO);
+      const b = lista.find((x) => x.id === id);
+      if (!b) throw new Error('mudar_situacao_do_buffet: buffet desconhecido');
+      const { apagarEm: _a, suspensoEm: _s, ...resto } = b;
+      const novo: ResumoDoBuffet = {
+        ...resto,
+        situacao,
+        ...(situacao === 'suspenso' && { suspensoEm: new Date(agora()).toISOString() }),
+        ...(situacao === 'em exclusao' && { apagarEm: new Date(agora() + PRAZO_DA_EXCLUSAO_EM_DIAS * 24 * 60 * 60 * 1000).toISOString() }),
+      };
+      lista.splice(lista.indexOf(b), 1, novo);
+      return copia(novo);
+    },
   };
 }
 
@@ -85,22 +139,55 @@ export function criarCatalogoSupabase(cliente: SupabaseClient): CatalogoDeBuffet
       if (!data) return undefined;
       const linha = data as unknown as { subdominio: string; buffet_id: string; buffets?: { situacao?: string } | { situacao?: string }[] | null };
       const doBuffet = Array.isArray(linha.buffets) ? linha.buffets[0] : linha.buffets;
-      return { id: linha.buffet_id, subdominio: linha.subdominio, situacao: doBuffet?.situacao === 'ativo' ? 'ativo' : 'suspenso' };
+      return { id: linha.buffet_id, subdominio: linha.subdominio, situacao: situacaoLida(doBuffet?.situacao) };
     },
     async listar() {
-      const { data, error } = await cliente
-        .from('buffets')
-        // padrão-dos-textos: manter (nomes das colunas do banco)
-        .select('id, nome, situacao, enderecos_dos_buffets(subdominio, situacao)')
-        .order('criado_em');
+      const { data, error } = await cliente.from('buffets').select(COLUNAS_DO_RESUMO).order('criado_em');
       if (error) throw new Error(`Lista dos buffets: ${error.message}`);
-      return ((data ?? []) as unknown as { id: string; nome: string; situacao: string; enderecos_dos_buffets?: { subdominio: string; situacao: string }[] | null }[]).map((b) => ({
-        id: b.id,
-        nome: b.nome,
-        situacao: b.situacao === 'ativo' ? 'ativo' : 'suspenso',
-        subdominios: (b.enderecos_dos_buffets ?? []).filter((e) => e.situacao === 'ativo').map((e) => e.subdominio),
-      }));
+      return ((data ?? []) as unknown as LinhaDoBuffet[]).map(resumoDaLinha);
     },
+    async porId(id) {
+      const { data, error } = await cliente.from('buffets').select(COLUNAS_DO_RESUMO).eq('id', id).maybeSingle();
+      if (error) throw new Error(`Buffet: ${error.message}`);
+      return data ? resumoDaLinha(data as unknown as LinhaDoBuffet) : undefined;
+    },
+    async subdominioEmUso(nome) {
+      const { data, error } = await cliente.from('enderecos_dos_buffets').select('subdominio').eq('subdominio', nome).maybeSingle();
+      if (error) throw new Error(`Endereço do buffet: ${error.message}`);
+      return !!data;
+    },
+    async criar(novo) {
+      const { error } = await cliente.rpc('criar_buffet', { p_buffet: novo.id, p_nome: novo.nome, p_subdominio: novo.subdominio });
+      if (error) throw new Error(`criar_buffet: ${error.message}`);
+    },
+    async mudarSituacao(id, situacao) {
+      const { error } = await cliente.rpc('mudar_situacao_do_buffet', { p_buffet: id, p_situacao: situacao });
+      if (error) throw new Error(`mudar_situacao_do_buffet: ${error.message}`);
+      const lido = await this.porId!(id);
+      if (!lido) throw new Error('mudar_situacao_do_buffet: buffet desconhecido');
+      return lido;
+    },
+  };
+}
+
+// padrão-dos-textos: manter (nomes das colunas do banco)
+const COLUNAS_DO_RESUMO = 'id, nome, situacao, suspenso_em, apagar_em, enderecos_dos_buffets(subdominio, situacao)';
+interface LinhaDoBuffet {
+  id: string;
+  nome: string;
+  situacao: string;
+  suspenso_em?: string | null;
+  apagar_em?: string | null;
+  enderecos_dos_buffets?: { subdominio: string; situacao: string }[] | null;
+}
+function resumoDaLinha(b: LinhaDoBuffet): ResumoDoBuffet {
+  return {
+    id: b.id,
+    nome: b.nome,
+    situacao: situacaoLida(b.situacao),
+    subdominios: (b.enderecos_dos_buffets ?? []).filter((e) => e.situacao === 'ativo').map((e) => e.subdominio),
+    ...(b.suspenso_em && { suspensoEm: b.suspenso_em }),
+    ...(b.apagar_em && { apagarEm: b.apagar_em }),
   };
 }
 
@@ -189,13 +276,15 @@ export const MENSAGEM_ENDERECO_NAO_ENCONTRADO = 'Endereço não encontrado';
 export interface OpcoesDoResolvedor {
   configuracao?: ConfiguracaoDosEnderecos;
   agora?: () => number;
+  /** O que já foi achado (o app esvazia quando a plataforma muda um buffet: a mudança vale na hora nesta instância). */
+  cache?: Map<string, { buffet: Buffet | undefined; ate: number }>;
 }
 
 /** O middleware de `/api/*`: acha o buffet do endereço e guarda em `c.set('buffet', …)`. */
 export function resolverBuffet(catalogo: CatalogoDeBuffets, opcoes: OpcoesDoResolvedor = {}): MiddlewareHandler {
   const config = opcoes.configuracao ?? configuracaoDosEnderecos();
   const agora = opcoes.agora ?? Date.now;
-  const cache = new Map<string, { buffet: Buffet | undefined; ate: number }>();
+  const cache = opcoes.cache ?? new Map<string, { buffet: Buffet | undefined; ate: number }>();
   async function procurar(subdominio: string): Promise<Buffet | undefined> {
     const guardado = cache.get(subdominio);
     if (guardado && guardado.ate > agora()) return guardado.buffet;
@@ -215,7 +304,9 @@ export function resolverBuffet(catalogo: CatalogoDeBuffets, opcoes: OpcoesDoReso
         return c.json({ erro: 'Não foi possível abrir os dados do sistema.' }, 503);
       }
     }
-    if (!buffet || buffet.situacao !== 'ativo') return c.json({ erro: MENSAGEM_ENDERECO_NAO_ENCONTRADO }, 404);
+    if (!buffet) return c.json({ erro: MENSAGEM_ENDERECO_NAO_ENCONTRADO }, 404);
+    // F4: suspenso ou em exclusão, o endereço responde 423 (e nenhuma sessão dele vale: nada passa daqui)
+    if (buffet.situacao !== 'ativo') return c.json({ erro: MENSAGEM_BUFFET_INDISPONIVEL, indisponivel: true }, 423);
     c.set('buffet', buffet);
     await next();
   };

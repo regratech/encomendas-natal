@@ -1,0 +1,316 @@
+/**
+ * Vários buffets, F4 (28/10/2026): a aba "Outros buffets" do ADM do Regra 3, só para a administradora da plataforma.
+ * De ponta a ponta, na memória: criar um buffet pela rota da plataforma (o catálogo vazio ou produtos copiados do Regra
+ * 3, com as fotos), o administrador dele entrando SÓ no endereço dele e vendo SÓ os dados dele, o Regra 3 intacto,
+ * "Entrar no buffet" valendo só para a aba (conferido no servidor a cada pedido, registrado), "Voltar ao Regra 3",
+ * suspender, reativar, excluir e desfazer, e o Regra 3 protegido.
+ */
+import { describe, expect, it } from 'vitest';
+import { ACESSO_ADM_DE_TESTE as ACESSO_ADM } from '@/autenticacao/acesso-local';
+import { criarRepositoriosRemotos } from '@/dados/remotos';
+import { PRODUTOS_DA_PLANILHA } from '@/dados/semente';
+import { CABECALHO_DA_ABA, CABECALHO_DA_AREA } from '@/dominio/destinos';
+import type { Insumo } from '@/dominio/insumos';
+import type { Produto, Receita } from '@/dominio/produtos';
+import { criarAutenticacaoFalsa } from '../testes/autenticacao-falsa';
+import { navegador, resultado } from '../testes/navegador';
+import { criarApp, MENSAGEM_CONFIRME_O_NOME } from './app';
+import { criarBancosNaMemoria } from './banco-de-chaves';
+import { configuracaoDosEnderecos, criarCatalogoNaMemoria, MENSAGEM_BUFFET_PROTEGIDO, REGRA_3 } from './buffets';
+import { criarFonteSemEstado } from './fonte-de-dados';
+import { criarAdministradoresNaMemoria, criarMembrosNaMemoria, identidadeDoEmail } from './membros';
+import { cookieDaEntrada, criarRegistroDaPlataformaNaMemoria, MENSAGEM_SUBDOMINIO_EM_USO, MENSAGEM_SUBDOMINIO_FORMATO, MENSAGEM_SUBDOMINIO_RESERVADO } from './plataforma';
+
+const PRODUCAO = configuracaoDosEnderecos({ DOMINIO_PRINCIPAL: 'exemplo.test', NODE_ENV: 'production' });
+const HOST_R3 = 'regra3.exemplo.test';
+const FOTO = (n: number) => `data:image/png;base64,${Buffer.from([137, 80, 78, 71, n]).toString('base64')}`;
+const [P1, P2] = PRODUTOS_DA_PLANILHA;
+const DONO_B = { nome: 'Bia Dona', email: 'dono@buffetb.com', senha: 'senha-do-b1' };
+
+function montar() {
+  const falsa = criarAutenticacaoFalsa();
+  void falsa.servico.admin.criar({ email: ACESSO_ADM.email, senha: ACESSO_ADM.senha, appMetadata: { papel: 'adm' } });
+  const membros = criarMembrosNaMemoria();
+  const administradores = criarAdministradoresNaMemoria();
+  const bancos = criarBancosNaMemoria();
+  // o catálogo do Regra 3: os produtos da planilha, dois com fotos (a receita e a embalagem ficam na semente)
+  const r3 = bancos.armazenamentoDe(REGRA_3);
+  const produtos: Produto[] = PRODUTOS_DA_PLANILHA.map((p) => (p.id === P1.id ? { ...p, fotos: [{ id: 'f1', tipo: 'image/png', miniatura: 'f1p' }] } : p.id === P2.id ? { ...p, fotos: [{ id: 'f2', tipo: 'image/png' }] } : p));
+  r3.setItem('encomendas:produtos', JSON.stringify(produtos));
+  r3.setItem('encomendas:descricoes-semeadas', 'true');
+  r3.setItem('encomendas:produto-midia:f1', JSON.stringify(FOTO(1)));
+  r3.setItem('encomendas:produto-midia:f1p', JSON.stringify(FOTO(11)));
+  r3.setItem('encomendas:produto-midia:f2', JSON.stringify(FOTO(2)));
+  r3.setItem('encomendas:pedidos', JSON.stringify([{ id: 'p-do-r3', numero: 5410, contaId: 'c1', itens: [], subtotal: 0, total: 0, criadoEm: '2026-10-01T10:00:00.000Z' }]));
+  const fonte = criarFonteSemEstado(bancos, { esperar: async () => undefined, avisar: () => undefined, estrito: false });
+  const catalogo = criarCatalogoNaMemoria();
+  const registro = criarRegistroDaPlataformaNaMemoria();
+  const app = criarApp(fonte, { autenticacao: falsa.servico, membros, administradoresDaPlataforma: administradores, buffets: { catalogo, configuracao: PRODUCAO }, registroDaPlataforma: registro });
+  const noHost = (host: string) => ({ request: (e: string, o?: RequestInit) => app.request(`http://${host}${e}`, o) });
+  const em = (host: string) => navegador(noHost(host));
+  /** A dona (administradora da plataforma) no Regra 3. */
+  const dona = async () => {
+    administradores.incluir(falsa.usuarioPorEmail(ACESSO_ADM.email)!.id);
+    const n = em(HOST_R3);
+    expect((await n.entrarComoAdm()).status).toBe(200);
+    return n;
+  };
+  return { app, falsa, membros, administradores, bancos, catalogo, registro, noHost, em, dona, r3 };
+}
+
+const corpo = async <T = Record<string, unknown>>(r: Response | Promise<Response>) => (await (await r).json()) as T;
+const naAba = (aba: string, extra: Record<string, string> = {}) => ({ [CABECALHO_DA_ABA]: aba, [CABECALHO_DA_AREA]: 'adm', ...extra });
+type Nav = ReturnType<typeof navegador>;
+const chamarNaAba = (n: Nav, aba: string, grupo: string, metodo: string, ...args: unknown[]) =>
+  n.buscar('/api/repositorio', { method: 'POST', headers: naAba(aba, { 'Content-Type': 'application/json' }), body: JSON.stringify({ grupo, metodo, args }) });
+const postarNaAba = (n: Nav, aba: string, endereco: string, dados: unknown = {}) =>
+  n.buscar(endereco, { method: 'POST', headers: naAba(aba, { 'Content-Type': 'application/json' }), body: JSON.stringify(dados) });
+const sessaoNaAba = (n: Nav, aba: string) => corpo<{ adm: boolean; outrosBuffets?: boolean; dentroDoBuffet?: { id: string; nome: string } }>(n.buscar('/api/sessao', { headers: naAba(aba) }));
+
+async function criarBuffet(n: Nav, dados: { nome: string; subdominio: string; produtos?: string[]; administrador?: typeof DONO_B }) {
+  return n.postar('/api/plataforma/buffets', { nome: dados.nome, subdominio: dados.subdominio, administrador: dados.administrador ?? DONO_B, produtos: dados.produtos ?? [] });
+}
+
+describe('"Outros buffets": quem vê e quem pode', () => {
+  it('o item do menu vem do servidor: só a administradora da plataforma no Regra 3', async () => {
+    const { em, dona, falsa } = montar();
+    // um administrador do Regra 3 fora da tabela: sem o item
+    await falsa.servico.admin.criar({ email: 'outro-adm@ex.com', senha: 'senha-123', appMetadata: { papel: 'adm' } });
+    const outroAdm = em(HOST_R3);
+    expect((await outroAdm.postar('/api/sessao/adm', { email: 'outro-adm@ex.com', senha: 'senha-123' })).status).toBe(200);
+    expect((await sessaoNaAba(outroAdm, 'a1')).outrosBuffets).toBeUndefined();
+    expect((await outroAdm.buscar('/api/plataforma/buffets')).status).toBe(403);
+    // a equipe do Regra 3 (cozinha): sem o item e sem as rotas
+    const n = await dona();
+    const repos = criarRepositoriosRemotos('/api', n.buscar);
+    await repos.usuarios.salvar({ nome: 'Rita', contato: '(11) 92222-3333', login: 'rita@equipe.com', perfil: 'cozinha', senha: 'cozinha-1' });
+    const cozinha = em(HOST_R3);
+    expect((await cozinha.postar('/api/sessao/entrar', { email: 'rita@equipe.com', senha: 'cozinha-1' })).status).toBe(200);
+    expect((await corpo(cozinha.buscar('/api/sessao'))).outrosBuffets).toBeUndefined();
+    expect((await cozinha.buscar('/api/plataforma/buffets')).status).toBe(403);
+    // a dona: com o item
+    expect((await sessaoNaAba(n, 'a1')).outrosBuffets).toBe(true);
+    // sem sessão: 401
+    expect((await em(HOST_R3).buscar('/api/plataforma/buffets')).status).toBe(401);
+  });
+
+  it('o subdomínio é conferido no servidor: formato, reservado, em uso, livre', async () => {
+    const { dona } = montar();
+    const n = await dona();
+    const conferir = (nome: string) => corpo<{ disponivel: boolean; erro?: string }>(n.buscar(`/api/plataforma/subdominio?nome=${encodeURIComponent(nome)}`));
+    expect(await conferir('ab')).toMatchObject({ disponivel: false, erro: MENSAGEM_SUBDOMINIO_FORMATO });
+    expect(await conferir('-abc')).toMatchObject({ disponivel: false, erro: MENSAGEM_SUBDOMINIO_FORMATO });
+    expect(await conferir('a'.repeat(41))).toMatchObject({ disponivel: false });
+    expect(await conferir('Buffet_B')).toMatchObject({ disponivel: false });
+    for (const r of ['www', 'api', 'admin', 'entrar']) expect(await conferir(r)).toMatchObject({ disponivel: false, erro: MENSAGEM_SUBDOMINIO_RESERVADO });
+    expect(await conferir('regra3')).toMatchObject({ disponivel: false, erro: MENSAGEM_SUBDOMINIO_EM_USO });
+    expect(await conferir('buffet-b')).toEqual({ nome: 'buffet-b', disponivel: true });
+    // a criação confere de novo
+    expect(await corpo(criarBuffet(n, { nome: 'B', subdominio: 'www' }))).toMatchObject({ erro: MENSAGEM_SUBDOMINIO_RESERVADO });
+    expect(await corpo(criarBuffet(n, { nome: 'B', subdominio: 'regra3' }))).toMatchObject({ erro: MENSAGEM_SUBDOMINIO_EM_USO });
+    expect(await corpo(criarBuffet(n, { nome: ' ', subdominio: 'buffet-b' }))).toMatchObject({ erro: 'Escreva o nome do buffet.' });
+    expect(await corpo(criarBuffet(n, { nome: 'B', subdominio: 'buffet-b', administrador: { ...DONO_B, senha: '123' } }))).toMatchObject({ erro: 'Use pelo menos 6 caracteres.' });
+    expect(await corpo(criarBuffet(n, { nome: 'B', subdominio: 'buffet-b', produtos: ['nao-existe'] }))).toMatchObject({ acesso: true });
+  });
+});
+
+describe('criar um buffet e entrar nele pelo endereço dele', () => {
+  it('copiando 2 produtos com as fotos: o administrador de B entra só em B, vê só os dados de B; o Regra 3 fica igual', async () => {
+    const { dona, em, registro, falsa, membros, r3, bancos } = montar();
+    const n = await dona();
+    const antesDoR3 = r3.getItem('encomendas:produtos');
+    const lista = await corpo<{ produtos: { id: string; midias: number }[] }>(n.buscar('/api/plataforma/produtos-do-regra-3'));
+    expect(lista.produtos).toHaveLength(PRODUTOS_DA_PLANILHA.length);
+    expect(lista.produtos.find((p) => p.id === P1.id)?.midias).toBe(1);
+
+    const r = await criarBuffet(n, { nome: 'Buffet B', subdominio: 'buffet-b', produtos: [P1.id, P2.id] });
+    expect(r.status).toBe(200);
+    const criado = await corpo<{ buffet: { id: string; nome: string; situacao: string; subdominios: string[] }; copiados: Record<string, number> }>(r);
+    expect(criado.buffet).toMatchObject({ nome: 'Buffet B', situacao: 'ativo', subdominios: ['buffet-b'] });
+    expect(criado.copiados).toMatchObject({ produtos: 2, arquivos: 3, embalagens: 1 });
+    expect(criado.copiados.receitas).toBeGreaterThanOrEqual(1);
+    const B = criado.buffet.id;
+    expect(registro.todos().map((a) => [a.acao, a.buffetId, a.email])).toEqual([['criar', B, ACESSO_ADM.email]]);
+    // a conta do administrador de B: do buffet B (a identidade interna), com o e-mail de verdade na participação
+    const doB = falsa.usuarioPorEmail(identidadeDoEmail(B, DONO_B.email))!;
+    expect(await membros.doUsuario(doB.id)).toMatchObject({ buffetId: B, email: DONO_B.email, papel: 'adm', ativo: true });
+    expect(falsa.usuarioPorEmail(DONO_B.email)).toBeUndefined();
+
+    // o administrador de B entra no endereço de B; no do Regra 3, não
+    const admB = em('buffet-b.exemplo.test');
+    expect((await admB.postar('/api/sessao/entrar', { email: DONO_B.email, senha: DONO_B.senha })).status).toBe(200);
+    expect((await em(HOST_R3).postar('/api/sessao/entrar', { email: DONO_B.email, senha: DONO_B.senha })).status).toBe(400);
+    expect((await corpo(admB.buscar('/api/sessao'))).outrosBuffets).toBeUndefined();
+    expect((await admB.buscar('/api/plataforma/buffets')).status).toBe(404);
+
+    // B vê só o que foi copiado: os mesmos ids do Regra 3, as fotos, as receitas deles, os insumos com saldo zero
+    const produtosB = await resultado<Produto[]>(admB.chamar('produtos', 'listar'));
+    expect(produtosB.map((p) => p.id)).toEqual([P1.id, P2.id]);
+    const receitasB = await resultado<Receita[]>(admB.chamar('receitas', 'listar'));
+    expect(receitasB.map((x) => x.id).sort()).toEqual([...new Set([P1.receitaId, P2.receitaId])].sort());
+    const insumosB = await resultado<Insumo[]>(admB.chamar('insumos', 'listar'));
+    expect(insumosB.length).toBeGreaterThan(0);
+    expect(insumosB.every((i) => i.saldo === 0)).toBe(true);
+    expect(await resultado<unknown[]>(admB.chamar('pedidos', 'listar'))).toEqual([]);
+    expect(bancos.armazenamentoDe(B).getItem('encomendas:produto-midia:f1')).toBe(JSON.stringify(FOTO(1)));
+    expect(bancos.armazenamentoDe(B).getItem('encomendas:produto-midia:f1p')).toBe(JSON.stringify(FOTO(11)));
+    const foto = await admB.buscar('/api/midia/f2');
+    expect(foto.status).toBe(200);
+    expect(new Uint8Array(await foto.arrayBuffer())).toEqual(new Uint8Array([137, 80, 78, 71, 2]));
+
+    // mudar um produto em B não mexe no Regra 3 (os mesmos ids convivem)
+    await resultado(admB.chamar('produtos', 'salvar', { ...produtosB[0], nome: 'Torta do B' }));
+    expect(r3.getItem('encomendas:produtos')).toBe(antesDoR3);
+    const doR3 = await resultado<Produto[]>(n.chamar('produtos', 'listar'));
+    expect(doR3.find((p) => p.id === P1.id)?.nome).toBe(P1.nome);
+    expect((await resultado<{ numero: number }[]>(n.chamar('pedidos', 'listar'))).map((p) => p.numero)).toEqual([5410]);
+  });
+
+  it('com o catálogo vazio: nada da semente do Regra 3 aparece no buffet novo', async () => {
+    const { dona, em } = montar();
+    const n = await dona();
+    const r = await corpo<{ copiados: Record<string, number> }>(criarBuffet(n, { nome: 'Buffet C', subdominio: 'buffet-c' }));
+    expect(r.copiados).toEqual({ produtos: 0, receitas: 0, insumos: 0, embalagens: 0, arquivos: 0 });
+    const admC = em('buffet-c.exemplo.test');
+    expect((await admC.postar('/api/sessao/entrar', { email: DONO_B.email, senha: DONO_B.senha })).status).toBe(200);
+    for (const grupo of ['produtos', 'receitas', 'embalagens', 'insumos', 'pedidos']) expect(await resultado<unknown[]>(admC.chamar(grupo, 'listar')), grupo).toEqual([]);
+  });
+});
+
+describe('"Entrar no buffet": só nesta aba, conferido no servidor, registrado', () => {
+  async function comBuffetB() {
+    const m = montar();
+    const n = await m.dona();
+    const { buffet } = await corpo<{ buffet: { id: string } }>(criarBuffet(n, { nome: 'Buffet B', subdominio: 'buffet-b', produtos: [P1.id] }));
+    // B muda o nome do produto (para saber de onde vêm os dados)
+    const admB = m.em('buffet-b.exemplo.test');
+    await admB.postar('/api/sessao/entrar', { email: DONO_B.email, senha: DONO_B.senha });
+    const [p] = await resultado<Produto[]>(admB.chamar('produtos', 'listar'));
+    await resultado(admB.chamar('produtos', 'salvar', { ...p, nome: 'Torta do B' }));
+    return { ...m, n, B: buffet.id, admB };
+  }
+  const nomesNaAba = async (n: Nav, aba: string) => (await resultado<Produto[]>(chamarNaAba(n, aba, 'produtos', 'listar'))).map((p) => p.nome);
+
+  it('a aba que entrou vê e muda os dados de B; as outras abas continuam no Regra 3; o aviso e a volta', async () => {
+    const { n, B, registro, bancos } = await comBuffetB();
+    expect((await postarNaAba(n, 'aba-b', `/api/plataforma/buffets/${B}/entrar`)).status).toBe(200);
+    expect(n.cookies.has(cookieDaEntrada('aba-b'))).toBe(true);
+    expect(await nomesNaAba(n, 'aba-b')).toEqual(['Torta do B']);
+    expect(await nomesNaAba(n, 'aba-r3')).toHaveLength(PRODUTOS_DA_PLANILHA.length);
+    // o aviso no topo e o menu: dentro de B, sem "Outros buffets"; na outra aba, o Regra 3 com o item
+    expect(await sessaoNaAba(n, 'aba-b')).toMatchObject({ adm: true, dentroDoBuffet: { id: B, nome: 'Buffet B' } });
+    expect((await sessaoNaAba(n, 'aba-b')).outrosBuffets).toBeUndefined();
+    expect(await sessaoNaAba(n, 'aba-r3')).toMatchObject({ adm: true, outrosBuffets: true });
+    expect((await sessaoNaAba(n, 'aba-r3')).dentroDoBuffet).toBeUndefined();
+    // gerencia tudo: muda um produto de B por dentro
+    const [p] = await resultado<Produto[]>(chamarNaAba(n, 'aba-b', 'produtos', 'listar'));
+    expect((await chamarNaAba(n, 'aba-b', 'produtos', 'salvar', { ...p, nome: 'Torta mudada pela plataforma' })).status).toBe(200);
+    expect(JSON.parse(bancos.armazenamentoDe(B).getItem('encomendas:produtos')!)[0].nome).toBe('Torta mudada pela plataforma');
+    expect(JSON.parse(bancos.armazenamentoDe(REGRA_3).getItem('encomendas:produtos')!)[0].nome).toBe(P1.nome);
+    // as fotos e os logos pedidos pelo navegador (sem o cabeçalho): a vaga no endereço
+    const versaoB = await bancos.doBuffet(B).versaoGeral();
+    expect(await corpo(n.buscar('/api/versao?aba=aba-b'))).toEqual({ versao: versaoB });
+    expect(await corpo(n.buscar('/api/versao'))).toEqual({ versao: await bancos.doBuffet(REGRA_3).versaoGeral() });
+    expect((await n.buscar('/api/midia/f1?aba=aba-b')).status).toBe(200);
+    // voltar ao Regra 3
+    expect(await corpo(postarNaAba(n, 'aba-b', '/api/plataforma/sair'))).toEqual({ saiu: true });
+    expect(n.cookies.has(cookieDaEntrada('aba-b'))).toBe(false);
+    expect(await nomesNaAba(n, 'aba-b')).toHaveLength(PRODUTOS_DA_PLANILHA.length);
+    expect(registro.todos().map((a) => [a.acao, a.buffetId])).toEqual([
+      ['criar', B],
+      ['entrar', B],
+      ['sair', B],
+    ]);
+    expect(registro.todos().every((a) => a.email === ACESSO_ADM.email)).toBe(true);
+  });
+
+  it('nunca pelo que a tela manda: cookie de outra aba, cookie inventado, cabeçalho, outro administrador, fora da tabela', async () => {
+    const { n, B, em, falsa, administradores, noHost } = await comBuffetB();
+    await postarNaAba(n, 'aba-b', `/api/plataforma/buffets/${B}/entrar`);
+    const valor = n.cookies.get(cookieDaEntrada('aba-b'))!;
+    // o mesmo cookie com o nome de outra aba: não vale (e sai)
+    n.cookies.set(cookieDaEntrada('aba-x'), valor);
+    expect(await nomesNaAba(n, 'aba-x')).toHaveLength(PRODUTOS_DA_PLANILHA.length);
+    expect(n.cookies.has(cookieDaEntrada('aba-x'))).toBe(false);
+    // cookie inventado (assinatura errada)
+    n.cookies.set(cookieDaEntrada('aba-y'), valor.replace(/.$/, (c) => (c === 'A' ? 'B' : 'A')));
+    expect(await nomesNaAba(n, 'aba-y')).toHaveLength(PRODUTOS_DA_PLANILHA.length);
+    // cabeçalhos e endereço não escolhem o buffet em produção
+    const comCabecalho = await resultado<Produto[]>(n.buscar('/api/repositorio', { method: 'POST', headers: naAba('aba-z', { 'Content-Type': 'application/json', 'X-Buffet': 'buffet-b' }), body: JSON.stringify({ grupo: 'produtos', metodo: 'listar', args: [] }) }));
+    expect(comCabecalho).toHaveLength(PRODUTOS_DA_PLANILHA.length);
+    // outro administrador do Regra 3 com o cookie da dona: não vale
+    await falsa.servico.admin.criar({ email: 'outro-adm@ex.com', senha: 'senha-123', appMetadata: { papel: 'adm' } });
+    const outro = em(HOST_R3);
+    await outro.postar('/api/sessao/adm', { email: 'outro-adm@ex.com', senha: 'senha-123' });
+    outro.cookies.set(cookieDaEntrada('0'), n.cookies.get(cookieDaEntrada('aba-b'))!);
+    expect((await resultado<Produto[]>(outro.chamar('produtos', 'listar'))).length).toBe(PRODUTOS_DA_PLANILHA.length);
+    expect((await outro.postar(`/api/plataforma/buffets/${B}/entrar`, {})).status).toBe(403);
+    // no endereço de B, o cookie da dona não abre nada
+    const cookies = [...n.cookies].map(([k, v]) => `${k}=${v}`).join('; ');
+    expect(await corpo(noHost('buffet-b.exemplo.test').request('/api/sessao', { headers: { Cookie: cookies, ...naAba('aba-b') } }))).toMatchObject({ adm: false });
+    // a dona sai da tabela: a entrada deixa de valer na hora
+    administradores.eh = async () => false;
+    expect(await nomesNaAba(n, 'aba-b')).toHaveLength(PRODUTOS_DA_PLANILHA.length);
+    expect(n.cookies.has(cookieDaEntrada('aba-b'))).toBe(false);
+  });
+
+  it('sair do administrador nesta aba também tira a aba do buffet (registrado)', async () => {
+    const { n, B, registro } = await comBuffetB();
+    await postarNaAba(n, 'aba-b', `/api/plataforma/buffets/${B}/entrar`);
+    expect(await nomesNaAba(n, 'aba-b')).toEqual(['Torta do B']);
+    await postarNaAba(n, 'aba-b', '/api/sessao/sair', { tipo: 'adm' });
+    expect(n.cookies.has(cookieDaEntrada('aba-b'))).toBe(false);
+    expect(registro.todos().map((a) => a.acao)).toEqual(['criar', 'entrar', 'sair']);
+    // a aba volta a usar a sessão do Regra 3 aberta na outra aba do navegador (como sempre): os dados do Regra 3
+    expect(await nomesNaAba(n, 'aba-b')).toHaveLength(PRODUTOS_DA_PLANILHA.length);
+  });
+});
+
+describe('suspender, reativar, excluir e desfazer', () => {
+  it('suspenso: o endereço responde 423 e as sessões de lá não passam; a dona ainda entra pela plataforma; reativar volta', async () => {
+    const { dona, em, registro } = montar();
+    const n = await dona();
+    const { buffet } = await corpo<{ buffet: { id: string } }>(criarBuffet(n, { nome: 'Buffet B', subdominio: 'buffet-b' }));
+    const admB = em('buffet-b.exemplo.test');
+    expect((await admB.postar('/api/sessao/entrar', { email: DONO_B.email, senha: DONO_B.senha })).status).toBe(200);
+    // a confirmação pede o nome digitado
+    expect(await corpo(n.postar(`/api/plataforma/buffets/${buffet.id}/suspender`, { confirmacao: 'buffet b' }))).toMatchObject({ erro: MENSAGEM_CONFIRME_O_NOME });
+    const suspenso = await corpo<{ buffet: { situacao: string; suspensoEm?: string } }>(n.postar(`/api/plataforma/buffets/${buffet.id}/suspender`, { confirmacao: ' Buffet B ' }));
+    expect(suspenso.buffet.situacao).toBe('suspenso');
+    expect(suspenso.buffet.suspensoEm).toBeTruthy();
+    expect((await admB.chamar('produtos', 'listar')).status).toBe(423);
+    expect((await admB.buscar('/api/sessao')).status).toBe(423);
+    expect((await em('buffet-b.exemplo.test').postar('/api/sessao/entrar', { email: DONO_B.email, senha: DONO_B.senha })).status).toBe(423);
+    // a dona entra mesmo assim (para arrumar o que precisar)
+    expect((await postarNaAba(n, 'aba-b', `/api/plataforma/buffets/${buffet.id}/entrar`)).status).toBe(200);
+    expect((await chamarNaAba(n, 'aba-b', 'produtos', 'listar')).status).toBe(200);
+    // suspender de novo: a situação já mudou
+    expect(await corpo(n.postar(`/api/plataforma/buffets/${buffet.id}/suspender`, { confirmacao: 'Buffet B' }))).toMatchObject({ acesso: true });
+    expect((await corpo<{ buffet: { situacao: string } }>(n.postar(`/api/plataforma/buffets/${buffet.id}/reativar`, {}))).buffet.situacao).toBe('ativo');
+    expect((await admB.chamar('produtos', 'listar')).status).toBe(200);
+    expect(registro.todos().map((a) => a.acao)).toEqual(['criar', 'suspender', 'entrar', 'reativar']);
+  });
+
+  it('excluir marca "em exclusão" com a data de apagar (30 dias); desfazer volta; o Regra 3 nunca', async () => {
+    const { dona, em, registro } = montar();
+    const n = await dona();
+    const { buffet } = await corpo<{ buffet: { id: string } }>(criarBuffet(n, { nome: 'Buffet B', subdominio: 'buffet-b' }));
+    const antes = Date.now();
+    expect(await corpo(n.postar(`/api/plataforma/buffets/${buffet.id}/excluir`, {}))).toMatchObject({ erro: MENSAGEM_CONFIRME_O_NOME });
+    const excluido = await corpo<{ buffet: { situacao: string; apagarEm: string } }>(n.postar(`/api/plataforma/buffets/${buffet.id}/excluir`, { confirmacao: 'Buffet B' }));
+    expect(excluido.buffet.situacao).toBe('em exclusao');
+    const dias = (Date.parse(excluido.buffet.apagarEm) - antes) / (24 * 60 * 60 * 1000);
+    expect(dias).toBeGreaterThan(29.9);
+    expect(dias).toBeLessThan(30.1);
+    expect((await em('buffet-b.exemplo.test').postar('/api/sessao/entrar', { email: DONO_B.email, senha: DONO_B.senha })).status).toBe(423);
+    const lista = await corpo<{ buffets: { id: string; situacao: string; apagarEm?: string }[] }>(n.buscar('/api/plataforma/buffets'));
+    expect(lista.buffets.find((b) => b.id === buffet.id)).toMatchObject({ situacao: 'em exclusao', apagarEm: excluido.buffet.apagarEm });
+    expect((await corpo<{ buffet: { situacao: string; apagarEm?: string } }>(n.postar(`/api/plataforma/buffets/${buffet.id}/desfazer-exclusao`, {}))).buffet).toEqual(
+      expect.objectContaining({ situacao: 'ativo' }),
+    );
+    expect((await em('buffet-b.exemplo.test').postar('/api/sessao/entrar', { email: DONO_B.email, senha: DONO_B.senha })).status).toBe(200);
+    // o Regra 3 é protegido
+    for (const acao of ['suspender', 'excluir']) expect(await corpo(n.postar(`/api/plataforma/buffets/${REGRA_3}/${acao}`, { confirmacao: 'Regra 3' }))).toMatchObject({ erro: MENSAGEM_BUFFET_PROTEGIDO });
+    expect(registro.todos().map((a) => a.acao)).toEqual(['criar', 'excluir', 'desfazer exclusao']);
+  });
+});

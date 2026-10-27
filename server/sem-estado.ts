@@ -8,7 +8,8 @@
  * `npm start`): os dois podem rodar ao mesmo tempo sem atrapalhar um ao outro.
  *
  * Precisa das migrações `20261016120000_api-sem-estado.sql`, `20261016180000_sessoes-das-abas.sql` e
- * `20261027120000_varios-buffets-f0.sql` e `20261027180000_varios-buffets-f1.sql` (vários buffets) aplicadas.
+ * `20261027120000_varios-buffets-f0.sql`, `20261027180000_varios-buffets-f1.sql`, `20261028120000_varios-buffets-m2.sql` e
+ * `20261028130000_varios-buffets-f4.sql` (vários buffets) aplicadas.
  */
 import { createHmac } from 'node:crypto';
 import type { Hono } from 'hono';
@@ -23,6 +24,7 @@ import { medidoresNoBanco } from './frete';
 import { criarCofreSupabase, criarRegistroSupabase } from './sessoes';
 import { configuracaoDosEnderecos, criarCatalogoSupabase, type ConfiguracaoDosEnderecos } from './buffets';
 import { criarAdministradoresSupabase, criarMembrosSupabase } from './membros';
+import { criarRegistroDaPlataformaSupabase } from './plataforma';
 
 /**
  * O segredo dos cookies do Google: o mesmo em todas as instâncias, tirado da chave secreta do Supabase (que só o
@@ -58,5 +60,7 @@ export function criarAppSemEstado(ambiente: NodeJS.ProcessEnv = process.env, end
     // as contas de cada buffet (F1): `membros_dos_buffets` e `administradores_da_plataforma`
     membros: criarMembrosSupabase(cliente),
     administradoresDaPlataforma: criarAdministradoresSupabase(cliente),
+    // "Outros buffets" (F4): cada entrada, saída, criação e mudança de situação em `acessos_da_plataforma`
+    registroDaPlataforma: criarRegistroDaPlataformaSupabase(cliente),
   });
 }

@@ -13,16 +13,44 @@
  * ou, na hospedagem da Vercel (16/10/2026), a fonte sem estado, que a cada pedido lê do banco só as chaves previstas
  * (`chaves-dos-metodos.ts`) e grava só o que mudou, conferindo as versões. Nada do pedido fica na memória do servidor.
  */
+import { randomBytes } from 'node:crypto';
 import { Hono, type Context } from 'hono';
+import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { importarSemSobrescrever } from '@/dados/migracao';
 import { CHAVE_DO_LOGO_DO_BUFFET, CHAVE_DO_LOGO_ESCURO_DO_BUFFET, criarRepositoriosLocais, ErroDeAcesso, ErroForaDeVenda, type Repositorios } from '@/dados/repositorios';
 import { PREFIXO_DAS_MIDIAS } from '@/dominio/produtos';
-import { CABECALHO_DA_AREA, destinoDepoisDeEntrar } from '@/dominio/destinos';
+import { CABECALHO_DA_ABA, CABECALHO_DA_AREA, destinoDepoisDeEntrar } from '@/dominio/destinos';
 import { MENSAGEM_CONTA_DESATIVADA, MENSAGEM_LOGIN_OU_SENHA, MINIMO_DA_SENHA, type ContaDaEquipe } from '@/dominio/usuarios';
 import { criarArmazenamento, type ArmazenamentoDoServidor } from './armazenamento';
 import { CHAVES_DA_EQUIPE, CHAVES_DE_QUEM_PEDE, CHAVES_DO_CLIENTE, chavesPrevistas } from './chaves-dos-metodos';
 import { criarFonteLocal, ErroDeConcorrencia, type Execucao, type FonteDeDados } from './fonte-de-dados';
-import { buffetDoPedido, criarCatalogoNaMemoria, MENSAGEM_ENDERECO_NAO_ENCONTRADO, REGRA_3, resolverBuffet, type CatalogoDeBuffets, type ConfiguracaoDosEnderecos } from './buffets';
+import {
+  buffetDoPedido,
+  criarCatalogoNaMemoria,
+  MENSAGEM_BUFFET_PROTEGIDO,
+  MENSAGEM_ENDERECO_NAO_ENCONTRADO,
+  REGRA_3,
+  resolverBuffet,
+  type Buffet,
+  type CatalogoDeBuffets,
+  type ConfiguracaoDosEnderecos,
+  type ResumoDoBuffet,
+  type SituacaoDoBuffet,
+} from './buffets';
+import {
+  assinarEntrada,
+  cookieDaEntrada,
+  criarRegistroDaPlataformaNaMemoria,
+  DURACAO_DA_ENTRADA,
+  erroDoSubdominio,
+  gravarDadosIniciais,
+  lerEntrada,
+  MENSAGEM_PRODUTO_DESCONHECIDO,
+  MENSAGEM_SUBDOMINIO_EM_USO,
+  produtosParaCopiar,
+  type AcaoDaPlataforma,
+  type RegistroDaPlataforma,
+} from './plataforma';
 import {
   criarAdministradoresNaMemoria,
   criarMembrosNaMemoria,
@@ -43,7 +71,7 @@ import { rotasDoGoogle } from './google';
 import type { MedidorDeDistancia } from '@/dominio/frete';
 import { contaSemSenha, regraPara, type QuemPede } from './politica';
 import { comResponsavelDaSessao, nomeDasDeclaracoes } from './responsavel-da-sessao';
-import { criarSessoes, ehTipoDaEquipe, origemDoPedido, tipoDoPapel, TIPOS_DE_SESSAO, type CofreDeSessoes, type CofresDeSessoes, type RegistroDeSessoes, type SessaoConferida, type TipoDaEquipe, type TipoDeSessao } from './sessoes';
+import { criarSessoes, ehTipoDaEquipe, origemDoPedido, pedidoEmHttps, tipoDoPapel, TIPOS_DE_SESSAO, type CofreDeSessoes, type CofresDeSessoes, type RegistroDeSessoes, type SessaoConferida, type TipoDaEquipe, type TipoDeSessao } from './sessoes';
 
 const ehTipoDeSessao = (v: unknown): v is TipoDeSessao => (TIPOS_DE_SESSAO as readonly unknown[]).includes(v);
 
@@ -102,7 +130,33 @@ export interface OpcoesDoApp {
    */
   membros?: MembrosDosBuffets;
   administradoresDaPlataforma?: AdministradoresDaPlataforma;
+  /** F4: onde fica o registro dos acessos da plataforma (padrão: na memória; na Vercel, `acessos_da_plataforma`). */
+  registroDaPlataforma?: RegistroDaPlataforma;
 }
+
+/**
+ * F4: a administradora da plataforma DENTRO de outro buffet, nesta aba (`plataforma.ts`): o buffet e a sessão de
+ * administrador do Regra 3 que o servidor conferiu neste pedido.
+ */
+interface EntradaConferida {
+  buffet: ResumoDoBuffet;
+  sessao: SessaoConferida;
+  aba: string;
+}
+
+declare module 'hono' {
+  interface ContextVariableMap {
+    plataforma: EntradaConferida;
+  }
+}
+
+/** As mensagens da aba "Outros buffets". */
+export const MENSAGEM_NOME_DO_BUFFET = 'Escreva o nome do buffet.';
+export const MENSAGEM_NOME_DO_ADMINISTRADOR = 'Escreva o nome do administrador.';
+export const MENSAGEM_CONFIRME_O_NOME = 'Para confirmar, digite o nome do buffet como está na lista.';
+export const MENSAGEM_SITUACAO_JA_MUDOU = 'A situação deste buffet já mudou. Atualize a lista.';
+export const MENSAGEM_CRIACAO_INDISPONIVEL = 'Criar buffets só funciona com os dados no Supabase.';
+export const MENSAGEM_BUFFET_SEM_PREPARO = 'O buffet foi criado, mas não foi possível terminar de prepará-lo.';
 
 /** Os grupos e métodos que a API aceita (a forma dos repositórios; os dados de verdade vêm da fonte a cada pedido). */
 const FORMA_DOS_REPOSITORIOS = criarRepositoriosLocais(criarArmazenamento()) as unknown as Record<string, Record<string, unknown>>;
@@ -128,6 +182,11 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
   const membros = opcoes.membros ?? criarMembrosNaMemoria();
   const administradores = opcoes.administradoresDaPlataforma ?? criarAdministradoresNaMemoria();
   const catalogo = opcoes.buffets?.catalogo ?? criarCatalogoNaMemoria();
+  const registroDaPlataforma = opcoes.registroDaPlataforma ?? criarRegistroDaPlataformaNaMemoria();
+  /** O que o middleware dos endereços já achou (esvaziado quando a plataforma muda um buffet). */
+  const cacheDosBuffets = new Map<string, { buffet: Buffet | undefined; ate: number }>();
+  /** Assina os cookies do Google e o da entrada da plataforma (padrão: um novo a cada vez que o servidor liga). */
+  const segredo = opcoes.segredoDosCookies ?? randomBytes(32);
   const sessoes = criarSessoes(autenticacao, { agora, registro: opcoes.registroDeSessoes, cofre: opcoes.cofreDeSessoes, membros });
   /** Quem entrou, NESTE buffet (a participação; as contas antigas do Regra 3 pelo `app_metadata`). */
   const noBuffet = (c: Context, d: Declaracoes | null | undefined) => (d ? identidadeNoBuffet(membros, buffetDoPedido(c).id, d) : Promise.resolve(undefined));
@@ -179,6 +238,14 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     previstas: Iterable<string> = [],
     todas = false,
   ): Promise<QuemPede & { perdida: boolean; nomeDoAdm?: string; lidas: Partial<Record<TipoDeSessao, SessaoConferida>> }> {
+    // F4: a administradora da plataforma dentro de outro buffet (nesta aba) é o administrador dele; as sessões da
+    // equipe e do cliente do Regra 3 não valem lá
+    const entrada = c.get('plataforma');
+    if (entrada) {
+      await execucaoDo(c).precarregar([...CHAVES_DE_QUEM_PEDE, ...previstas]);
+      const nome = nomeDasDeclaracoes({ ...entrada.sessao.declaracoes, email: entrada.sessao.email });
+      return { adm: true, ...(nome && { nomeDoAdm: nome }), perdida: false, lidas: { adm: entrada.sessao } };
+    }
     let perdida = false;
     const lidas: Partial<Record<TipoDeSessao, SessaoConferida>> = {};
     const area = c.req.header(CABECALHO_DA_AREA);
@@ -332,7 +399,67 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
   const app = new Hono();
 
   // antes de tudo: de qual buffet é o pedido, pelo endereço (desconhecido: 404)
-  app.use('/api/*', resolverBuffet(catalogo, { configuracao: opcoes.buffets?.configuracao, agora }));
+  app.use('/api/*', resolverBuffet(catalogo, { configuracao: opcoes.buffets?.configuracao, agora, cache: cacheDosBuffets }));
+
+  /**
+   * F4: a entrada da administradora da plataforma num buffet, NESTA aba, conferida no servidor a cada pedido: o endereço
+   * é o do Regra 3, o cookie da entrada desta aba é assinado pelo servidor e está no prazo, a sessão de administrador do
+   * Regra 3 desta aba vale e é do mesmo usuário, e esse usuário está em `administradores_da_plataforma`. Qualquer coisa
+   * fora disso: o cookie sai e a aba continua no Regra 3.
+   */
+  const entradasConferidas = new WeakMap<Request, Promise<EntradaConferida | undefined>>();
+  const entradaDaAba = (c: Context) => {
+    let e = entradasConferidas.get(c.req.raw);
+    if (!e) entradasConferidas.set(c.req.raw, (e = conferirEntrada(c)));
+    return e;
+  };
+  async function conferirEntrada(c: Context): Promise<EntradaConferida | undefined> {
+    if (buffetDoPedido(c).id !== REGRA_3) return undefined;
+    const aba = sessoes.aba(c);
+    const nome = cookieDaEntrada(aba);
+    const valor = getCookie(c, nome);
+    if (valor === undefined) return undefined;
+    const largar = () => {
+      deleteCookie(c, nome, { path: '/api' });
+      return undefined;
+    };
+    const lida = lerEntrada(segredo, valor, agora());
+    if (!lida || lida.aba !== aba) return largar();
+    const adm = await sessoes.ler(c, 'adm', false);
+    if (!adm || adm === 'perdida' || adm.buffetId !== REGRA_3 || adm.papel !== 'adm' || adm.usuarioId !== lida.usuarioId) return largar();
+    if (!(await administradores.eh(adm.usuarioId))) return largar();
+    const buffet = await catalogo.porId?.(lida.buffetId);
+    if (!buffet || buffet.id === REGRA_3) return largar();
+    return { buffet, sessao: adm, aba };
+  }
+  /** Tira esta aba do buffet onde a plataforma entrou (o cookie sai; a saída fica registrada). `true`: estava dentro. */
+  async function sairDoBuffetDaAba(c: Context): Promise<boolean> {
+    if (buffetDoPedido(c).id !== REGRA_3) return false;
+    const nome = cookieDaEntrada(sessoes.aba(c));
+    const valor = getCookie(c, nome);
+    if (valor === undefined) return false;
+    deleteCookie(c, nome, { path: '/api' });
+    // vencido também conta (a saída é registrada do mesmo jeito); inventado, não
+    const lida = lerEntrada(segredo, valor, Number.NEGATIVE_INFINITY);
+    if (!lida) return false;
+    const adm = await sessoes.ler(c, 'adm', false);
+    const email = adm && adm !== 'perdida' && adm.usuarioId === lida.usuarioId ? adm.email : '';
+    await registroDaPlataforma.registrar({ usuarioId: lida.usuarioId, email, buffetId: lida.buffetId, acao: 'sair' });
+    return true;
+  }
+  // os pedidos de dados desta aba vão para o buffet onde a administradora entrou (as sessões e a plataforma, não)
+  app.use('/api/*', async (c, next) => {
+    if (c.req.path.startsWith('/api/sessao') || c.req.path.startsWith('/api/plataforma/')) return next();
+    // as fotos, os vídeos e os logos são pedidos pelo navegador sem o cabeçalho da aba: a tela põe a vaga no endereço
+    const abaNoEndereco = c.req.method === 'GET' && !c.req.header(CABECALHO_DA_ABA) ? c.req.query('aba') : undefined;
+    if (abaNoEndereco) sessoes.naAba(c, abaNoEndereco);
+    const entrada = await entradaDaAba(c);
+    if (entrada) {
+      c.set('buffet', { id: entrada.buffet.id, subdominio: entrada.buffet.subdominios[0] ?? '', situacao: entrada.buffet.situacao });
+      c.set('plataforma', entrada);
+    }
+    await next();
+  });
 
   // público: não diz nada além de "algo mudou" (neste buffet)
   app.get('/api/versao', async (c) => c.json({ versao: await fonte.versao(buffetDoPedido(c).id) }));
@@ -348,12 +475,18 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     const semContaDaArea =
       area === 'adm' ? !quem.adm : area === 'cliente' ? !quem.cliente : ehTipoDaEquipe(area) ? quem.membro?.perfil !== area : false;
     const contas = semContaDaArea && ehTipoDeSessao(area) ? await contasDeOutrasAbas(c, area) : [];
+    // F4: dentro de outro buffet nesta aba (o aviso no topo); senão, a aba "Outros buffets" do menu, só para a
+    // administradora da plataforma no Regra 3 (a tela nunca adivinha: é esta resposta que diz)
+    const entrada = quem.adm ? await entradaDaAba(c) : undefined;
+    const outrosBuffets = quem.adm && !entrada && (await ehAdministradorDaPlataforma(c, quem.lidas.adm));
     return c.json({
       adm: quem.adm,
       ...(quem.nomeDoAdm && { nomeDoAdm: quem.nomeDoAdm }),
       equipe: quem.membro ?? null,
       cliente: quem.cliente ? contaSemSenha(quem.cliente) : null,
       ...(contas.length > 1 && { contas }),
+      ...(outrosBuffets && { outrosBuffets: true }),
+      ...(entrada && { dentroDoBuffet: { id: entrada.buffet.id, nome: entrada.buffet.nome } }),
     });
   });
 
@@ -421,7 +554,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     }
   });
 
-  rotasDoGoogle(app, { autenticacao, execucaoDo, sessoes, agora, abrirPeloPapel, membros, segredoDosCookies: opcoes.segredoDosCookies });
+  rotasDoGoogle(app, { autenticacao, execucaoDo, sessoes, agora, abrirPeloPapel, membros, segredoDosCookies: segredo });
 
   /** O administrador: o usuário do Supabase com o papel `adm` neste buffet. */
   app.post('/api/sessao/adm', async (c) => {
@@ -563,6 +696,8 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
   app.post('/api/sessao/sair', async (c) => {
     const corpo = await lerCorpo(c);
     const tipos = TIPOS_DE_SESSAO.filter((t) => corpo.tipo === undefined || corpo.tipo === t || (corpo.tipo === 'equipe' && ehTipoDaEquipe(t)));
+    // F4: sair do administrador nesta aba também tira a aba do buffet onde a plataforma tinha entrado
+    if (tipos.includes('adm')) await sairDoBuffetDaAba(c);
     for (const tipo of tipos) await sessoes.fechar(c, tipo);
     return c.json({ saiu: tipos });
   });
@@ -860,16 +995,140 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     return administradores.eh(sessao.usuarioId);
   }
 
-  /**
-   * F1: o esqueleto de "Outros buffets" (a tela vem na F4): a lista dos buffets, só leitura, só para a administradora
-   * da plataforma, só no endereço do Regra 3 (nos outros, como um endereço que não existe).
-   */
-  app.get('/api/plataforma/buffets', async (c) => {
+  // -------------------------------------------------------------------------------------------------------------------
+  // F4: "Outros buffets" (a aba do ADM do Regra 3). Tudo em /api/plataforma/* só para a administradora da plataforma, só
+  // no endereço do Regra 3 (nos outros, como um endereço que não existe); estas rotas nunca entram no buffet da aba.
+
+  /** A sessão da administradora da plataforma, ou a resposta de recusa. */
+  async function daPlataforma(c: Context): Promise<SessaoConferida | Response> {
     if (buffetDoPedido(c).id !== REGRA_3) return c.json({ erro: MENSAGEM_ENDERECO_NAO_ENCONTRADO }, 404);
     const quem = await quemPede(c);
-    if (!quem.adm) return recusar(c, quem);
+    if (!quem.adm || !quem.lidas.adm) return recusar(c, quem);
     if (!(await ehAdministradorDaPlataforma(c, quem.lidas.adm))) return c.json({ erro: MENSAGEM_SEM_PERMISSAO, acesso: true }, 403);
+    return quem.lidas.adm;
+  }
+  const registrar = (sessao: SessaoConferida, buffetId: string, acao: AcaoDaPlataforma, detalhes?: Record<string, unknown>) =>
+    registroDaPlataforma.registrar({ usuarioId: sessao.usuarioId, email: sessao.email, buffetId, acao, ...(detalhes && { detalhes }) });
+
+  app.get('/api/plataforma/buffets', async (c) => {
+    const sessao = await daPlataforma(c);
+    if (sessao instanceof Response) return sessao;
     return c.json({ buffets: (await catalogo.listar?.()) ?? [] });
+  });
+
+  /** O subdomínio de um buffet novo, conferido enquanto a dona digita (formato, reservado, livre). */
+  app.get('/api/plataforma/subdominio', async (c) => {
+    const sessao = await daPlataforma(c);
+    if (sessao instanceof Response) return sessao;
+    const nome = (c.req.query('nome') ?? '').trim().toLowerCase();
+    const erro = erroDoSubdominio(nome) ?? ((await catalogo.subdominioEmUso?.(nome)) ? MENSAGEM_SUBDOMINIO_EM_USO : undefined);
+    return c.json({ nome, disponivel: !erro, ...(erro && { erro }) });
+  });
+
+  /** Os produtos do Regra 3 que a dona pode copiar para um buffet novo. */
+  app.get('/api/plataforma/produtos-do-regra-3', async (c) => {
+    const sessao = await daPlataforma(c);
+    if (sessao instanceof Response) return sessao;
+    return c.json({ produtos: await produtosParaCopiar(fonte) });
+  });
+
+  /**
+   * "Novo buffet": a linha do buffet e o endereço, a conta do administrador do buffet (com a senha que a dona digitou e
+   * passa para ele; o convite por e-mail espera o domínio e o envio próprio) e os dados iniciais (catálogo vazio ou os
+   * produtos escolhidos do Regra 3).
+   */
+  app.post('/api/plataforma/buffets', async (c) => {
+    const sessao = await daPlataforma(c);
+    if (sessao instanceof Response) return sessao;
+    const corpo = await lerCorpo(c);
+    const adm = (corpo.administrador ?? {}) as Record<string, unknown>;
+    const nome = texto(corpo.nome).trim();
+    const subdominio = texto(corpo.subdominio).trim().toLowerCase();
+    const admNome = texto(adm.nome).trim();
+    const admEmail = normalizarEmail(texto(adm.email));
+    const admSenha = texto(adm.senha);
+    const produtos = Array.isArray(corpo.produtos) ? [...new Set(corpo.produtos.filter((p): p is string => typeof p === 'string'))] : [];
+    const recusa = (erro: string) => c.json({ erro, acesso: true }, 400);
+    if (!nome) return recusa(MENSAGEM_NOME_DO_BUFFET);
+    const erroDoEndereco = erroDoSubdominio(subdominio);
+    if (erroDoEndereco) return recusa(erroDoEndereco);
+    if (!admNome) return recusa(MENSAGEM_NOME_DO_ADMINISTRADOR);
+    if (!pareceEmail(admEmail) || ehEmailInterno(admEmail)) return recusa('E-mail inválido.');
+    if (admSenha.length < MINIMO_DA_SENHA) return recusa(MENSAGEM_SENHA_CURTA);
+    if (!catalogo.criar || !catalogo.porId) return c.json({ erro: MENSAGEM_CRIACAO_INDISPONIVEL }, 503);
+    if (await catalogo.subdominioEmUso?.(subdominio)) return recusa(MENSAGEM_SUBDOMINIO_EM_USO);
+    if (produtos.length) {
+      const doRegra3 = new Set((await produtosParaCopiar(fonte)).map((p) => p.id));
+      if (produtos.some((p) => !doRegra3.has(p))) return recusa(MENSAGEM_PRODUTO_DESCONHECIDO);
+    }
+    const id = globalThis.crypto.randomUUID();
+    try {
+      await catalogo.criar({ id, nome, subdominio });
+    } catch (erro) {
+      console.error('Buffet não criado.', erro instanceof Error ? erro.message : erro);
+      if (await catalogo.subdominioEmUso?.(subdominio).catch(() => false)) return recusa(MENSAGEM_SUBDOMINIO_EM_USO);
+      return c.json({ erro: 'Não foi possível criar o buffet agora. Tente de novo.' }, 500);
+    }
+    cacheDosBuffets.clear();
+    await registrar(sessao, id, 'criar', { subdominio, administrador: admEmail, produtos: produtos.length });
+    try {
+      await garantirUsuario(autenticacao, { email: admEmail, papel: 'adm', ativo: true, nome: admNome }, { senha: admSenha, agora, buffet: { id, membros } });
+      const copiados = await gravarDadosIniciais(fonte, id, produtos);
+      return c.json({ buffet: await catalogo.porId(id), copiados });
+    } catch (erro) {
+      console.error('Buffet criado sem terminar de preparar.', erro instanceof Error ? erro.message : erro);
+      return c.json({ erro: MENSAGEM_BUFFET_SEM_PREPARO, buffet: await catalogo.porId(id).catch(() => undefined) }, 500);
+    }
+  });
+
+  /**
+   * "Entrar no buffet": SÓ esta aba passa a ver e cuidar dos dados do buffet (resposta 6 da dona), com o cookie da
+   * entrada desta aba; as outras abas continuam no Regra 3. Fica registrado.
+   */
+  app.post('/api/plataforma/buffets/:id/entrar', async (c) => {
+    const sessao = await daPlataforma(c);
+    if (sessao instanceof Response) return sessao;
+    const buffet = await catalogo.porId?.(c.req.param('id'));
+    if (!buffet) return c.json({ erro: 'Buffet não encontrado.' }, 404);
+    if (buffet.id === REGRA_3) return c.json({ erro: 'Você já está no Regra 3.', acesso: true }, 400);
+    const aba = sessoes.aba(c);
+    const entrada = assinarEntrada(segredo, { usuarioId: sessao.usuarioId, buffetId: buffet.id, aba, ate: agora() + DURACAO_DA_ENTRADA });
+    // sem validade: acaba ao fechar o navegador (e vale só para a vaga desta aba)
+    setCookie(c, cookieDaEntrada(aba), entrada, { httpOnly: true, sameSite: 'Strict', path: '/api', secure: pedidoEmHttps(c) });
+    await registrar(sessao, buffet.id, 'entrar');
+    return c.json({ buffet: { id: buffet.id, nome: buffet.nome } });
+  });
+
+  /** "Voltar ao Regra 3": esta aba sai do buffet onde tinha entrado (fica registrado). */
+  app.post('/api/plataforma/sair', async (c) => {
+    if (buffetDoPedido(c).id !== REGRA_3) return c.json({ erro: MENSAGEM_ENDERECO_NAO_ENCONTRADO }, 404);
+    return c.json({ saiu: await sairDoBuffetDaAba(c) });
+  });
+
+  /**
+   * Suspender, reativar, excluir (marca "em exclusão": os dados ficam 30 dias e dá para desfazer) e desfazer a exclusão.
+   * Suspender e excluir pedem o nome do buffet digitado. O Regra 3 nunca. Tudo registrado.
+   */
+  const MUDANCAS: Record<string, { de: readonly SituacaoDoBuffet[]; para: SituacaoDoBuffet; acao: AcaoDaPlataforma; confirmar: boolean }> = {
+    suspender: { de: ['ativo'], para: 'suspenso', acao: 'suspender', confirmar: true },
+    reativar: { de: ['suspenso'], para: 'ativo', acao: 'reativar', confirmar: false },
+    excluir: { de: ['ativo', 'suspenso'], para: 'em exclusao', acao: 'excluir', confirmar: true },
+    'desfazer-exclusao': { de: ['em exclusao'], para: 'ativo', acao: 'desfazer exclusao', confirmar: false },
+  };
+  app.post('/api/plataforma/buffets/:id/:mudanca', async (c) => {
+    const mudanca = Object.hasOwn(MUDANCAS, c.req.param('mudanca')) ? MUDANCAS[c.req.param('mudanca')] : undefined;
+    if (!mudanca) return c.json({ erro: 'Endereço não encontrado' }, 404);
+    const sessao = await daPlataforma(c);
+    if (sessao instanceof Response) return sessao;
+    const buffet = await catalogo.porId?.(c.req.param('id'));
+    if (!buffet || !catalogo.mudarSituacao) return c.json({ erro: 'Buffet não encontrado.' }, 404);
+    if (buffet.id === REGRA_3) return c.json({ erro: MENSAGEM_BUFFET_PROTEGIDO, acesso: true }, 400);
+    if (!mudanca.de.includes(buffet.situacao)) return c.json({ erro: MENSAGEM_SITUACAO_JA_MUDOU, acesso: true }, 400);
+    if (mudanca.confirmar && texto((await lerCorpo(c)).confirmacao).trim() !== buffet.nome.trim()) return c.json({ erro: MENSAGEM_CONFIRME_O_NOME, acesso: true }, 400);
+    const novo = await catalogo.mudarSituacao(buffet.id, mudanca.para);
+    cacheDosBuffets.clear();
+    await registrar(sessao, buffet.id, mudanca.acao, { de: buffet.situacao, para: novo.situacao, ...(novo.apagarEm && { apagarEm: novo.apagarEm }) });
+    return c.json({ buffet: novo });
   });
 
   app.all('/api/*', (c) => c.json({ erro: 'Endereço não encontrado' }, 404));

@@ -80,13 +80,16 @@ describe('o buffet de cada pedido vem do endereço', () => {
     expect([...lerHostsLegados(HOSTS_LEGADOS_PADRAO).values()].every((s) => s === 'regra3')).toBe(true);
   });
 
-  it('endereço desconhecido, subdomínio que não existe, nome inválido ou buffet suspenso: 404', async () => {
+  it('endereço desconhecido, subdomínio que não existe ou nome inválido: 404; buffet suspenso: 423 (F4)', async () => {
     const { noHost } = montar();
-    for (const host of ['outro-site.com', 'naoexiste.exemplo.test', 'a.b.exemplo.test', 'exemplo.test', 'parado.exemplo.test', 'regra3.exemplo.test.outro-site.com']) {
+    for (const host of ['outro-site.com', 'naoexiste.exemplo.test', 'a.b.exemplo.test', 'exemplo.test', 'regra3.exemplo.test.outro-site.com']) {
       const { status, corpo } = await versaoEm(noHost(host));
       expect(status, host).toBe(404);
       expect(corpo.erro).toBe('Endereço não encontrado');
     }
+    const parado = await versaoEm(noHost('parado.exemplo.test'));
+    expect(parado.status).toBe(423);
+    expect(parado.corpo.erro).toBe('Este buffet está indisponível no momento.');
     // e nenhuma rota responde sem o buffet
     expect((await noHost('outro-site.com').request('/api/sessao')).status).toBe(404);
     expect((await noHost('outro-site.com').request('/api/repositorio', { method: 'POST', body: '{}' })).status).toBe(404);

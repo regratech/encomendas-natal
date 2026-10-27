@@ -663,6 +663,9 @@ export function criarSessoes(
 
     fechar,
 
+    /** A vaga da aba deste pedido (F4: a entrada da administradora num buffet é da aba). */
+    aba: abaDoPedido,
+
     /** Este pedido (sem o cabeçalho da aba) é da aba `aba`: a volta do Google abre a sessão na aba que começou. */
     naAba(c: Context, aba: string) {
       if (ABA_VALIDA.test(aba)) abasDosPedidos.set(c.req.raw, aba);
