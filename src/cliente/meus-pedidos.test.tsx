@@ -109,14 +109,15 @@ describe('meus pedidos', () => {
     expect(await screen.findByText('Pedido não encontrado.')).toBeInTheDocument();
   });
 
-  it('o topo mostra "Meus pedidos" e "Sair" com conta, e "Entrar" sem conta; /finalizar não mostra a barra da sacola', async () => {
+  it('o topo mostra "Meus pedidos" e "Sair" com conta; ao sair, a loja leva à página de entrar', async () => {
     const u = userEvent.setup();
     const { repos } = await preparar();
     localStorage.setItem('encomendas:sacola', JSON.stringify([{ produtoId: TORTA, modo: 'unidades', quantidade: 1 }]));
     renderizarApp('/', { repositorios: repos });
     expect(await screen.findByRole('region', { name: 'Sacola' })).toBeInTheDocument();
     await u.click(screen.getByRole('button', { name: 'Sair' }));
-    expect(await screen.findByRole('link', { name: 'Entrar' })).toBeInTheDocument();
+    // sem a conta, a loja pede para entrar (26/10/2026)
+    expect(await screen.findByRole('heading', { name: 'Entrar' })).toBeInTheDocument();
   });
 
   it('a barra da sacola não aparece em /finalizar', async () => {

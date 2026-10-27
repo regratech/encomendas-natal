@@ -1,9 +1,13 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { criarRepositoriosLocais } from '@/dados/repositorios';
 import type { Midia } from '@/dominio/produtos';
+import { entrarComoCliente } from '../../testes/cliente';
 import { renderizarApp } from '../../testes/renderizar';
+
+// a loja só abre com a conta do cliente (26/10/2026)
+beforeEach(() => entrarComoCliente());
 
 const BEEF = 'beef-wellington';
 const arquivo = (tipo: string): Midia => ({ id: 'novo', tipo, conteudo: `data:${tipo};base64,QUJD` });

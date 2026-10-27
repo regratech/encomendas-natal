@@ -25,12 +25,14 @@ function todosOsMetodos(): string[] {
     .sort();
 }
 
-const PUBLICOS = ['produtos.listar', 'embalagens.listar', 'receitas.listar', 'precos.obter', 'configuracao.obter', 'identidade.obter', 'pedidos.obter', 'frete.ligado'];
+const PUBLICOS = ['configuracao.obter', 'identidade.obter', 'pedidos.obter', 'frete.ligado'];
+/** A vitrine da loja (26/10/2026): só o cliente que entrou; quem não entrou vai antes para a página de entrar. */
+const VITRINE = ['produtos.listar', 'embalagens.listar', 'receitas.listar', 'precos.obter'];
 /** O que cada papel pode, além do público. Mudou a política? Mude aqui também, de propósito. */
 const LIBERADOS: Record<Papel, string[]> = {
   anonimo: PUBLICOS,
   // o frete do endereço (15/10/2026): só quem entrou (o Finalizar pede a conta); configurar o frete fica com o administrador
-  cliente: [...PUBLICOS, 'pedidos.daConta', 'pedidos.criar', 'pedidos.salvar', 'contas.obter', 'contas.salvar', 'frete.calcular'],
+  cliente: [...PUBLICOS, ...VITRINE, 'pedidos.daConta', 'pedidos.criar', 'pedidos.salvar', 'contas.obter', 'contas.salvar', 'frete.calcular'],
   entregador: [...PUBLICOS, 'entregador.painel', 'entregador.marcarComoEntregue'],
   // o responsável da etapa (15/10/2026): atribuir a etapa e ler a Equipe da Cozinha (só as pessoas ativas, só nome e função)
   cozinha: [...PUBLICOS, 'tarefas.comandas', 'tarefas.comecarEtapa', 'tarefas.concluirEtapa', 'tarefas.cancelar', 'tarefas.concluirComanda', 'tarefas.atribuirEtapa', 'equipeDaCozinha.listar'],

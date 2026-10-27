@@ -6,6 +6,7 @@ import { aplicarIdentidadeGuardada, CHAVE_DA_IDENTIDADE_NO_NAVEGADOR, ID_DO_ESTI
 import { criarRepositoriosLocais, type Repositorios } from '@/dados/repositorios';
 import { ACESSO_ADM_DE_TESTE as ACESSO_ADM } from '@/autenticacao/acesso-local';
 import { CONJUNTOS_DE_CORES, conjuntoDeCores, CORES_FIXAS, hslParaHex, MENSAGEM_TAMANHO_DO_LOGO, MENSAGEM_TIPO_DO_LOGO, TAMANHO_MAXIMO_DO_LOGO } from '@/dominio/identidade-visual';
+import { entrarComoCliente } from '../../testes/cliente';
 import { renderizarApp } from '../../testes/renderizar';
 
 type Usuario = ReturnType<typeof userEvent.setup>;
@@ -209,6 +210,7 @@ describe('Configurações › Identidade visual: logo do buffet', () => {
   it('se o arquivo do logo não carregar, aparece o logo do sistema', async () => {
     const repos = criarRepositoriosLocais(localStorage);
     await repos.identidade.salvar({ conjunto: 'ocre', logo: `data:image/png;base64,${'A'.repeat(40)}` });
+    await entrarComoCliente(repos); // a loja só abre com a conta do cliente (26/10/2026)
     renderizarApp('/', { repositorios: repos });
     await waitFor(() => expect(logoDoTopo()).toHaveAttribute('data-logo-do-buffet'));
     fireEvent.error(logoDoTopo());

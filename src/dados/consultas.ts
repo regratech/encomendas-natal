@@ -13,7 +13,7 @@ export type ProdutoComCusto = Produto & { origemDoCusto: OrigemDoCusto };
  * O produto cadastrado à mão tira o custo da receita ligada (`custoDoProdutoNovo`), com os insumos e os preparos: só o
  * ADM recebe esses produtos (a loja recebe o preço pronto), então só ele lê o estoque aqui. O ADM invalida a chave ao salvar.
  */
-export function useProdutos(opcoes: { refetchInterval?: number; refetchOnWindowFocus?: 'always' } = {}) {
+export function useProdutos(opcoes: { refetchInterval?: number; refetchOnWindowFocus?: 'always'; enabled?: boolean } = {}) {
   const r = useRepositorios();
   return useQuery({
     ...opcoes,

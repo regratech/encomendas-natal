@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { ACESSO_ADM_DE_TESTE as ACESSO_ADM } from '@/autenticacao/acesso-local';
 import { criarRepositoriosLocais } from '@/dados/repositorios';
+import { entrarComoCliente } from '../../testes/cliente';
 import { renderizarApp } from '../../testes/renderizar';
 
 const TORTA = 'torta-mousse-de-alho-poro';
@@ -209,6 +210,7 @@ describe('ADM: produto esgotado', () => {
     await waitFor(() => expect(screen.getByRole('combobox', { name: `${NOME}: disponibilidade` })).toHaveValue('oculto'));
     tela.unmount();
 
+    await entrarComoCliente(repos); // a loja só abre com a conta do cliente (26/10/2026)
     renderizarApp('/', { repositorios: repos, consultas });
     await screen.findByText('Beef Wellington');
     expect(screen.queryByText(NOME)).toBeNull();
@@ -216,6 +218,7 @@ describe('ADM: produto esgotado', () => {
   });
 
   it('produto guardado sem `ativo` continua à venda', async () => {
+    await entrarComoCliente(); // a loja só abre com a conta do cliente (26/10/2026)
     renderizarApp('/');
     const cartao = (await screen.findByText(NOME)).closest('article')!;
     expect(within(cartao).getByRole('button', { name: 'Adicionar' })).toBeInTheDocument();

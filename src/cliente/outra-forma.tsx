@@ -1,5 +1,4 @@
-import { MessageCircle } from 'lucide-react';
-import { buttonVariants } from '@/componentes/ui/button';
+import { BotaoDoWhatsApp } from '@/componentes/botao-do-whatsapp';
 import { linkDoWhatsApp, mensagemOutraForma } from '@/dominio/pagamentos';
 import { cn } from '@/lib/utils';
 
@@ -14,10 +13,9 @@ export function linkDeOutraForma(whatsapp: string, total: number, numeroPedido =
 /** "Entre em contato conosco": abre a conversa no WhatsApp, em outra aba. */
 export function BotaoDeContato({ link, className }: { link: string; className?: string }) {
   return (
-    <a href={link} target="_blank" rel="noopener" className={cn(buttonVariants({ variant: 'outline' }), 'w-full sm:w-auto', className)}>
-      <MessageCircle aria-hidden />
+    <BotaoDoWhatsApp link={link} rel="noopener" className={cn('w-full sm:w-auto', className)}>
       Entre em contato conosco
-    </a>
+    </BotaoDoWhatsApp>
   );
 }
 

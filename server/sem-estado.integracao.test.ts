@@ -163,9 +163,10 @@ describe.skipIf(!ligado)('API sem estado num Supabase local', () => {
       expect(versao.status).toBe(200);
       anotar('GET /api/versao', tVersao);
       const n = navegador(app);
-      const [lista, tLista] = await medir(() => resultado<unknown[]>(n.chamar('produtos', 'listar')));
-      expect(Array.isArray(lista)).toBe(true);
-      anotar('produtos.listar (sem entrar)', tLista);
+      // a vitrine pede a conta do cliente (26/10/2026): sem entrar, 401, sem calcular nada
+      const [lista, tLista] = await medir(async () => n.chamar('produtos', 'listar'));
+      expect(lista.status).toBe(401);
+      anotar('produtos.listar (sem entrar, recusado)', tLista);
       const [sessao, tSessao] = await medir(() => n.buscar('/api/sessao'));
       expect(sessao.status).toBe(200);
       anotar('GET /api/sessao', tSessao);

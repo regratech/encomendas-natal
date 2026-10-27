@@ -1,9 +1,13 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { INTERVALO_DOS_PRODUTOS } from '@/dados/consultas';
 import { CHAVE_DOS_PRODUTOS, criarRepositoriosLocais, type Repositorios } from '@/dados/repositorios';
+import { entrarComoCliente } from '../../testes/cliente';
 import { renderizarApp } from '../../testes/renderizar';
+
+// a loja só abre com a conta do cliente (26/10/2026)
+beforeEach(() => entrarComoCliente());
 import { anexarComprovanteNoFinalizar, COMPROVANTE_DE_TESTE } from '../../testes/comprovante';
 
 const BEEF = 'beef-wellington';

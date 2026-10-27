@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { ACESSO_ADM_DE_TESTE as ACESSO_ADM } from '@/autenticacao/acesso-local';
 import { criarRepositoriosLocais } from '@/dados/repositorios';
+import { entrarComoCliente } from '../../testes/cliente';
 import { renderizarApp } from '../../testes/renderizar';
 
 const TORTA = 'torta-mousse-de-alho-poro';
@@ -163,6 +164,7 @@ describe('ADM: produtos', () => {
       expect(texto(linhaDe('Torta Mousse de Alho Poró'))).toContain('R$ 179,40');
       adm.unmount();
 
+      await entrarComoCliente(repos); // a loja só abre com a conta do cliente (26/10/2026)
       renderizarApp('/', { repositorios: repos, consultas });
       const cartao = (await screen.findByText('Torta Mousse de Alho Poró')).closest('article')!;
       expect(texto(within(cartao).getByText(/179,40/))).toBe('R$ 179,40');
@@ -376,6 +378,7 @@ describe('ADM: produtos', () => {
     const repos = criarRepositoriosLocais(localStorage);
     const torta = (await repos.produtos.listar()).find((p) => p.id === TORTA)!;
     await repos.produtos.salvar({ ...torta, embalagemId: '' });
+    await entrarComoCliente(repos); // a loja só abre com a conta do cliente (26/10/2026)
     renderizarApp('/', { repositorios: repos });
     const cartao = (await screen.findByText('Torta Mousse de Alho Poró')).closest('article')!;
     expect(within(cartao).getByText('R$ 154,40', { exact: false })).toBeInTheDocument();

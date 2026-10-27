@@ -99,6 +99,9 @@ describe('ADM: acesso, painel e pedidos', () => {
     // o número é só texto; o link da conversa é o "Entrar em contato"
     expect(screen.getByText('(11) 98765-4321').closest('a')).toBeNull();
     expect(screen.getByRole('link', { name: 'Entrar em contato' })).toHaveAttribute('href', 'https://wa.me/5511987654321');
+    // o botão do WhatsApp de todo o sistema (26/10/2026): o logo oficial, em outra aba
+    expect(screen.getByRole('link', { name: 'Entrar em contato' }).querySelector('svg[data-icone="whatsapp"]')).not.toBeNull();
+    expect(screen.getByRole('link', { name: 'Entrar em contato' })).toHaveAttribute('target', '_blank');
     expect(screen.getByText('comprovante.png')).toBeInTheDocument();
     // antes de confirmar, a entrega não sai de "A preparar"
     expect(screen.getByLabelText('Situação da entrega')).toBeDisabled();

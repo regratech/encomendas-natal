@@ -6,12 +6,16 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { readFileSync } from 'node:fs';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ACESSO_ADM_DE_TESTE as ACESSO_ADM } from '@/autenticacao/acesso-local';
 import { aplicarConjunto, ID_DO_ESTILO_DA_IDENTIDADE } from '@/componentes/identidade-visual';
 import { criarRepositoriosLocais, type Repositorios } from '@/dados/repositorios';
 import { aplicarTemaGuardado, chaveDoTema, CHAVE_ANTIGA_DO_TEMA, temaGuardado } from '@/lib/tema';
+import { entrarComoCliente } from '../../testes/cliente';
 import { renderizarApp } from '../../testes/renderizar';
+
+// a loja só abre com a conta do cliente (26/10/2026)
+beforeEach(() => entrarComoCliente());
 
 const raiz = () => document.documentElement;
 const escuro = () => raiz().classList.contains('dark');

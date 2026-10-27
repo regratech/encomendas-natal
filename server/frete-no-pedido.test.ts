@@ -181,7 +181,7 @@ describe('frete no pedido', () => {
 
 describe('preço calculado de um produto cadastrado à mão', () => {
   it('a loja e o pedido cobram custo da receita ÷ (1 − % de venda) + embalagem', async () => {
-    const { app, ana, repos } = await cenario();
+    const { ana, repos } = await cenario();
     const novo = await repos.produtos.criar({
       nome: 'Torta da Casa',
       categoria: 'Tortas',
@@ -195,16 +195,16 @@ describe('preço calculado de um produto cadastrado à mão', () => {
     const custo = custoDoProdutoNovo(novo, { insumos, preparos, receitas });
     expect(custo).toBeGreaterThan(0);
     const esperado = custo / (1 - 0.4) + 10;
-    const vitrine = await resultado<Produto[]>(navegador(app).chamar('produtos', 'listar'));
+    const vitrine = await resultado<Produto[]>(ana.chamar('produtos', 'listar'));
     expect(vitrine.find((p) => p.id === novo.id)!.precoInformado).toBeCloseTo(esperado, 10);
     const criado = await resultado<Pedido>(ana.chamar('pedidos', 'criar', { ...pedido(undefined, 'retirada'), itens: [{ produtoId: novo.id, nome: 'x', modo: 'unidades', quantidade: 2, precoAplicado: 0, valor: 0 }] }));
     expect(criado.itens[0]).toMatchObject({ precoAplicado: arredondar(esperado), valor: arredondar(arredondar(esperado) * 2) });
   });
 
   it('sem custo (a receita ligada saiu do cadastro), não aparece na loja e o pedido é recusado', async () => {
-    const { app, ana, repos } = await cenario();
+    const { ana, repos } = await cenario();
     const novo = await repos.produtos.criar({ nome: 'Sem Custo', categoria: 'Tortas', disponibilidade: 'a-venda', embalagemId: '', receitaId: 'receita-que-nao-existe', modoDePreco: 'calculado' });
-    const vitrine = await resultado<Produto[]>(navegador(app).chamar('produtos', 'listar'));
+    const vitrine = await resultado<Produto[]>(ana.chamar('produtos', 'listar'));
     expect(vitrine.find((p) => p.id === novo.id)).not.toHaveProperty('precoInformado');
     const resposta = await ana.chamar('pedidos', 'criar', { ...pedido(undefined, 'retirada'), itens: [{ produtoId: novo.id, nome: 'x', modo: 'unidades', quantidade: 1, precoAplicado: 0, valor: 0 }] });
     expect(resposta.status).toBe(409);

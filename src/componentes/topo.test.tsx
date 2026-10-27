@@ -26,9 +26,9 @@ function conferirEstrutura() {
 }
 
 describe('topo do cliente', () => {
-  it('sem conta: logo colada à esquerda e "Entrar" à direita', async () => {
-    renderizarApp('/');
-    await screen.findByText('Torta Mousse de Alho Poró');
+  it('sem conta (só no acompanhamento pelo link: a loja pede a conta desde 26/10/2026): logo colada à esquerda e "Entrar" à direita', async () => {
+    renderizarApp('/acompanhar/nao-existe');
+    await screen.findByText('Pedido não encontrado.');
     const acoes = conferirEstrutura();
     expect(within(acoes).getByRole('link', { name: 'Entrar' })).toBeInTheDocument();
   });
