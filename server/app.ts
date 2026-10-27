@@ -26,6 +26,7 @@ import { CHAVES_DA_EQUIPE, CHAVES_DE_QUEM_PEDE, CHAVES_DO_CLIENTE, chavesPrevist
 import { criarFonteLocal, ErroDeConcorrencia, type Execucao, type FonteDeDados } from './fonte-de-dados';
 import {
   buffetDoPedido,
+  configuracaoDosEnderecos,
   criarCatalogoNaMemoria,
   MENSAGEM_BUFFET_PROTEGIDO,
   MENSAGEM_ENDERECO_NAO_ENCONTRADO,
@@ -399,7 +400,8 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
   const app = new Hono();
 
   // antes de tudo: de qual buffet é o pedido, pelo endereço (desconhecido: 404)
-  app.use('/api/*', resolverBuffet(catalogo, { configuracao: opcoes.buffets?.configuracao, agora, cache: cacheDosBuffets }));
+  const enderecos = opcoes.buffets?.configuracao ?? configuracaoDosEnderecos();
+  app.use('/api/*', resolverBuffet(catalogo, { configuracao: enderecos, agora, cache: cacheDosBuffets }));
 
   /**
    * F4: a entrada da administradora da plataforma num buffet, NESTA aba, conferida no servidor a cada pedido: o endereço
@@ -1013,7 +1015,9 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
   app.get('/api/plataforma/buffets', async (c) => {
     const sessao = await daPlataforma(c);
     if (sessao instanceof Response) return sessao;
-    return c.json({ buffets: (await catalogo.listar?.()) ?? [] });
+    const buffets = ((await catalogo.listar?.()) ?? []).map((b) => (b.id === REGRA_3 ? { ...b, protegido: true } : b));
+    // o domínio principal (ainda sem valor até a F3): sem ele, a tela mostra só o subdomínio
+    return c.json({ buffets, dominio: enderecos.dominioPrincipal ?? null });
   });
 
   /** O subdomínio de um buffet novo, conferido enquanto a dona digita (formato, reservado, livre). */
@@ -1112,7 +1116,9 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
   const MUDANCAS: Record<string, { de: readonly SituacaoDoBuffet[]; para: SituacaoDoBuffet; acao: AcaoDaPlataforma; confirmar: boolean }> = {
     suspender: { de: ['ativo'], para: 'suspenso', acao: 'suspender', confirmar: true },
     reativar: { de: ['suspenso'], para: 'ativo', acao: 'reativar', confirmar: false },
+    // padrão-dos-textos: manter (o valor guardado no banco, sem acento)
     excluir: { de: ['ativo', 'suspenso'], para: 'em exclusao', acao: 'excluir', confirmar: true },
+    // padrão-dos-textos: manter (o valor guardado no banco, sem acento)
     'desfazer-exclusao': { de: ['em exclusao'], para: 'ativo', acao: 'desfazer exclusao', confirmar: false },
   };
   app.post('/api/plataforma/buffets/:id/:mudanca', async (c) => {

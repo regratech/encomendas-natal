@@ -23,6 +23,16 @@ export interface EstadoDaSessao {
    * pergunta qual usar (`usarConta`) ou se entra com outra.
    */
   contas?: ContaDeOutraAba[];
+  /** Vários buffets, F4: a aba "Outros buffets" aparece no menu (só a administradora da plataforma, no Regra 3). */
+  outrosBuffets?: boolean;
+  /** Vários buffets, F4: esta aba entrou em outro buffet pela aba "Outros buffets" (o aviso no topo). */
+  dentroDoBuffet?: BuffetDaPlataforma;
+}
+
+/** Um buffet onde a administradora da plataforma entrou. */
+export interface BuffetDaPlataforma {
+  id: string;
+  nome: string;
 }
 
 /** Uma conta aberta em outra aba deste navegador (só o nome e o e-mail; o servidor nunca manda os tokens). */

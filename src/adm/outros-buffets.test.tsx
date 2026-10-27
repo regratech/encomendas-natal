@@ -1,0 +1,173 @@
+/**
+ * Vários buffets, F4: a aba "Outros buffets" nas telas. O item do menu vem da resposta da sessão do servidor (aqui, o
+ * acesso local com a resposta trocada), na penúltima posição; dentro de outro buffet, o aviso no topo e "Voltar ao Regra
+ * 3"; a página lista, procura, cria (com o endereço conferido enquanto digita) e pede o nome digitado para suspender.
+ */
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { comAbaNoEndereco, marcarDentroDeOutroBuffet } from '@/autenticacao/aba';
+import { ACESSO_ADM_DE_TESTE as ACESSO_ADM, criarAcessoLocal } from '@/autenticacao/acesso-local';
+import type { EstadoDaSessao } from '@/autenticacao/acesso';
+import { criarRepositoriosLocais } from '@/dados/repositorios';
+import { renderizarApp } from '../../testes/renderizar';
+import { comOutrosBuffets, menuDoPerfil } from './menu-lateral';
+
+type Usuario = ReturnType<typeof userEvent.setup>;
+const menu = () => within(screen.getAllByRole('navigation', { name: 'Áreas da administração' })[0]);
+
+/** O app com o acesso local, mas com o que o servidor diria da plataforma. */
+function montar(rota: string, plataforma: Partial<EstadoDaSessao>) {
+  const repositorios = criarRepositoriosLocais(localStorage);
+  const local = criarAcessoLocal(repositorios);
+  const acesso = { ...local, estado: async (caminho?: string) => ({ ...(await local.estado(caminho)), ...plataforma }) };
+  return renderizarApp(rota, { repositorios, acesso });
+}
+async function entrar(u: Usuario) {
+  await u.type(await screen.findByLabelText('E-mail'), ACESSO_ADM.email);
+  await u.type(screen.getByLabelText('Senha'), ACESSO_ADM.senha);
+  await u.click(screen.getByRole('button', { name: 'Entrar' }));
+}
+
+/** O servidor de mentira da plataforma (`/api/plataforma/*`). */
+function servidorDaPlataforma() {
+  const pedidos: { endereco: string; corpo?: unknown }[] = [];
+  const buffets = [
+    { id: 'r3', nome: 'Regra 3', situacao: 'ativo', subdominios: ['regra3'], protegido: true },
+    { id: 'b1', nome: 'Buffet Bela', situacao: 'ativo', subdominios: ['bela'] },
+    { id: 'b2', nome: 'Casa Doce', situacao: 'em exclusao', subdominios: ['casa-doce'], apagarEm: '2026-11-27T12:00:00.000Z' },
+  ];
+  const fetch = vi.fn(async (endereco: string, opcoes: RequestInit = {}) => {
+    const corpo = opcoes.body ? JSON.parse(String(opcoes.body)) : undefined;
+    pedidos.push({ endereco, corpo });
+    const json = (dados: unknown, status = 200) => new Response(JSON.stringify(dados), { status, headers: { 'Content-Type': 'application/json' } });
+    if (endereco === '/api/plataforma/buffets' && !corpo) return json({ buffets, dominio: null });
+    if (endereco.startsWith('/api/plataforma/subdominio')) {
+      const nome = new URL(endereco, 'http://x').searchParams.get('nome');
+      return json(nome === 'bela' ? { nome, disponivel: false, erro: 'Este endereço já está em uso.' } : { nome, disponivel: true });
+    }
+    if (endereco === '/api/plataforma/produtos-do-regra-3') return json({ produtos: [{ id: 'torta', nome: 'Torta de frango', categoria: 'Tortas', midias: 1 }] });
+    if (endereco === '/api/plataforma/buffets' && corpo) return json({ buffet: { id: 'b3', nome: corpo.nome, situacao: 'ativo', subdominios: [corpo.subdominio] } });
+    if (endereco.endsWith('/suspender')) return json({ buffet: { ...buffets[1], situacao: 'suspenso' } });
+    if (endereco === '/api/plataforma/sair') return json({ saiu: true });
+    return json({ erro: 'Endereço não encontrado' }, 404);
+  });
+  return { fetch, pedidos };
+}
+
+describe('"Outros buffets" nas telas', () => {
+  let servidor: ReturnType<typeof servidorDaPlataforma>;
+  const assign = vi.fn();
+  beforeEach(() => {
+    servidor = servidorDaPlataforma();
+    vi.stubGlobal('fetch', servidor.fetch);
+    vi.stubGlobal('location', { ...window.location, assign, pathname: '/adm/pedidos' });
+    marcarDentroDeOutroBuffet(false);
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    assign.mockReset();
+    marcarDentroDeOutroBuffet(false);
+  });
+
+  it('o item fica na penúltima posição, logo antes de Configurações, e só quando o servidor diz', () => {
+    const nomes = (outros: boolean) => comOutrosBuffets(menuDoPerfil('adm'), outros).map((g) => g.nome);
+    expect(nomes(false)).not.toContain('Outros buffets');
+    const com = nomes(true);
+    expect(com.slice(-2)).toEqual(['Outros buffets', 'Configurações']);
+    expect(com).toHaveLength(nomes(false).length + 1);
+  });
+
+  it('no menu: sem a resposta do servidor, nada; com ela, o link para a página', async () => {
+    const u = userEvent.setup();
+    const { unmount } = montar('/adm/pedidos', {});
+    await entrar(u);
+    await screen.findByRole('heading', { name: 'Todos os pedidos', level: 1 });
+    expect(menu().queryByRole('link', { name: 'Outros buffets' })).toBeNull();
+    unmount();
+    localStorage.clear();
+    montar('/adm/pedidos', { outrosBuffets: true });
+    await entrar(u);
+    await screen.findByRole('heading', { name: 'Todos os pedidos', level: 1 });
+    expect(await menu().findByRole('link', { name: 'Outros buffets' })).toHaveAttribute('href', '/adm/outros-buffets');
+    expect(menu().getAllByRole('link').map((l) => l.textContent).slice(-2)).toEqual(['Outros buffets', 'Configurações']);
+  });
+
+  it('a página só abre para quem o servidor diz', async () => {
+    const u = userEvent.setup();
+    montar('/adm/outros-buffets', {});
+    await entrar(u);
+    expect(await screen.findByText('Você não tem acesso a esta área.')).toBeInTheDocument();
+    expect(servidor.pedidos).toEqual([]);
+  });
+
+  it('a lista: endereço sem domínio, situação, busca, sem ações no Regra 3; suspender pede o nome digitado', async () => {
+    const u = userEvent.setup();
+    montar('/adm/outros-buffets', { outrosBuffets: true });
+    await entrar(u);
+    const lista = await screen.findByRole('list', { name: 'Buffets' });
+    const itens = within(lista).getAllByRole('listitem');
+    expect(itens.map((i) => within(i).getByRole('heading').textContent)).toEqual(['Regra 3', 'Buffet Bela', 'Casa Doce']);
+    expect(within(itens[0]).queryByRole('button')).toBeNull();
+    expect(within(itens[1]).getByText('bela')).toBeInTheDocument();
+    expect(within(itens[1]).getByText('O endereço funciona depois que o domínio for configurado.')).toBeInTheDocument();
+    expect(within(itens[2]).getByText(/^Em exclusão, apaga em \d{2}\/\d{2}\/2026$/)).toBeInTheDocument();
+    expect(within(itens[2]).getByRole('button', { name: 'Desfazer exclusão' })).toBeInTheDocument();
+
+    await u.type(screen.getByLabelText('Buscar buffet'), 'doce');
+    expect(within(screen.getByRole('list', { name: 'Buffets' })).getAllByRole('listitem')).toHaveLength(1);
+    await u.clear(screen.getByLabelText('Buscar buffet'));
+
+    await u.click(within(screen.getAllByRole('listitem')[1]).getByRole('button', { name: 'Suspender' }));
+    const janela = await screen.findByRole('dialog');
+    const botao = within(janela).getByRole('button', { name: 'Suspender' });
+    expect(botao).toBeDisabled();
+    await u.type(within(janela).getByLabelText('Digite o nome do buffet para confirmar'), 'Buffet Bela');
+    expect(botao).toBeEnabled();
+    await u.click(botao);
+    await waitFor(() => expect(servidor.pedidos.some((p) => p.endereco === '/api/plataforma/buffets/b1/suspender')).toBe(true));
+    expect(servidor.pedidos.find((p) => p.endereco.endsWith('/suspender'))?.corpo).toEqual({ confirmacao: 'Buffet Bela' });
+  });
+
+  it('novo buffet: o endereço conferido no servidor, a senha temporária e os produtos escolhidos', async () => {
+    const u = userEvent.setup();
+    montar('/adm/outros-buffets', { outrosBuffets: true });
+    await entrar(u);
+    await u.click(await screen.findByRole('button', { name: 'Novo buffet' }));
+    await u.type(screen.getByLabelText('Nome do buffet'), 'Buffet Novo');
+    await u.type(screen.getByLabelText('Endereço (subdomínio)'), 'bela');
+    expect(await screen.findByText('Este endereço já está em uso.')).toBeInTheDocument();
+    await u.clear(screen.getByLabelText('Endereço (subdomínio)'));
+    await u.type(screen.getByLabelText('Endereço (subdomínio)'), 'Buffet-Novo');
+    expect(await screen.findByText('buffet-novo (disponível)')).toBeInTheDocument();
+    await u.type(screen.getByLabelText('Nome do administrador'), 'Ana');
+    await u.type(screen.getByLabelText('E-mail do administrador'), 'ana@novo.com');
+    await u.type(screen.getByLabelText('Senha temporária'), 'temporaria1');
+    expect(screen.getByText(/Passe esta senha ao administrador do buffet/)).toBeInTheDocument();
+    await u.click(screen.getByLabelText('Copiar produtos do Regra 3'));
+    await u.click(await screen.findByLabelText('Torta de frango (Tortas)'));
+    await u.click(screen.getByRole('button', { name: 'Criar buffet' }));
+    expect(await screen.findByText('Buffet Buffet Novo criado. Passe ao administrador o e-mail ana@novo.com e a senha temporária.')).toBeInTheDocument();
+    expect(servidor.pedidos.find((p) => p.endereco === '/api/plataforma/buffets' && p.corpo)?.corpo).toEqual({
+      nome: 'Buffet Novo',
+      subdominio: 'buffet-novo',
+      administrador: { nome: 'Ana', email: 'ana@novo.com', senha: 'temporaria1' },
+      produtos: ['torta'],
+    });
+  });
+
+  it('dentro de outro buffet: o aviso no topo, sem o item do menu, e "Voltar ao Regra 3"', async () => {
+    const u = userEvent.setup();
+    montar('/adm/pedidos', { dentroDoBuffet: { id: 'b1', nome: 'Buffet Bela' } });
+    await entrar(u);
+    const aviso = await screen.findByRole('status');
+    expect(aviso).toHaveTextContent('Você está no buffet Buffet Bela como administradora da plataforma');
+    expect(menu().queryByRole('link', { name: 'Outros buffets' })).toBeNull();
+    // as fotos e os logos desta aba levam a vaga dela (o servidor confere)
+    expect(comAbaNoEndereco('/api/midia/f1')).toMatch(/^\/api\/midia\/f1\?aba=/);
+    await u.click(within(aviso).getByRole('button', { name: 'Voltar ao Regra 3' }));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith('/adm/outros-buffets'));
+    expect(servidor.pedidos.map((p) => p.endereco)).toContain('/api/plataforma/sair');
+    expect(comAbaNoEndereco('/api/midia/f1')).toBe('/api/midia/f1');
+  });
+});

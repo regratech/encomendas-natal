@@ -5,7 +5,8 @@ import type { Conta } from '@/dados/repositorios';
 import type { ContaDaEquipe } from '@/dominio/usuarios';
 import type { Perfil } from '@/dominio/permissoes';
 import { areaDoCaminho, inicioDe, type AreaDaTela } from '@/dominio/destinos';
-import type { ContaDeOutraAba, EstadoDaSessao, NovaContaDoCliente, PapelDaConta, ResultadoDeEntrar, TipoDeSessao } from './acesso';
+import { marcarDentroDeOutroBuffet } from './aba';
+import type { BuffetDaPlataforma, ContaDeOutraAba, EstadoDaSessao, NovaContaDoCliente, PapelDaConta, ResultadoDeEntrar, TipoDeSessao } from './acesso';
 
 /** A área da tela que a aba mostra agora (o provedor fica fora das rotas: lê o endereço da aba). */
 const areaAgora = (): AreaDaTela => areaDoCaminho(globalThis.location?.pathname ?? '/');
@@ -52,6 +53,10 @@ interface SessaoDoAdm {
   entrar(email: string, senha: string): Promise<boolean>;
   /** Sai só de quem está usando o ADM: o administrador (ou, sem ele, a conta da equipe). As outras áreas continuam. */
   sair(): void;
+  /** F4: a aba "Outros buffets" aparece no menu (o servidor diz: só a administradora da plataforma, no Regra 3). */
+  outrosBuffets: boolean;
+  /** F4: esta aba entrou em outro buffet (o aviso no topo e "Voltar ao Regra 3"). */
+  dentroDoBuffet: BuffetDaPlataforma | null;
 }
 /** A conta da equipe que entrou (entregador ou cozinha). Conta desativada não entra nem continua depois de recarregar. */
 interface SessaoDaEquipe {
@@ -82,6 +87,8 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
   const [carregandoEquipe, setCarregandoEquipe] = useState(imediato ? imediato.esperarEquipe : true);
   const [carregandoAdm, setCarregandoAdm] = useState(!imediato);
   const [contasDeOutrasAbas, setContasDeOutrasAbas] = useState<SessaoGeral['contas']>(null);
+  const [outrosBuffets, setOutrosBuffets] = useState(false);
+  const [dentroDoBuffet, setDentroDoBuffet] = useState<BuffetDaPlataforma | null>(null);
   // uma pergunta mais nova vale mais que uma antiga (entrar ou sair durante a pergunta não é desfeito por ela)
   const pergunta = useRef(0);
 
@@ -91,6 +98,9 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
     setMembro(e.equipe);
     setConta(e.cliente);
     setContasDeOutrasAbas(e.contas && e.contas.length > 1 ? { area, lista: e.contas } : null);
+    setOutrosBuffets(e.outrosBuffets === true);
+    setDentroDoBuffet(e.dentroDoBuffet ?? null);
+    marcarDentroDeOutroBuffet(!!e.dentroDoBuffet);
   }, []);
 
   const relerSessoes = useCallback(() => {
@@ -196,10 +206,15 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
         if (!logado) return sairDaEquipe();
         mudou();
         setLogado(false);
+        setOutrosBuffets(false);
+        setDentroDoBuffet(null);
+        marcarDentroDeOutroBuffet(false);
         void acesso.sair('adm').catch(() => undefined);
       },
+      outrosBuffets: logado && outrosBuffets,
+      dentroDoBuffet: logado ? dentroDoBuffet : null,
     }),
-    [logado, membro, carregandoAdm, carregandoEquipe, acesso, sairDaEquipe, mudou],
+    [logado, membro, carregandoAdm, carregandoEquipe, acesso, sairDaEquipe, mudou, outrosBuffets, dentroDoBuffet],
   );
 
   /**

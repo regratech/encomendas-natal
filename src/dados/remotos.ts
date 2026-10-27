@@ -1,5 +1,5 @@
-import { abaAtual, prepararAba } from '@/autenticacao/aba';
-import type { Acesso, CadastroPendenteDoGoogle, ContaDeOutraAba, EstadoDaSessao, PapelDaConta, ResultadoDeEntrar } from '@/autenticacao/acesso';
+import { abaAtual, comAbaNoEndereco, prepararAba } from '@/autenticacao/aba';
+import type { Acesso, BuffetDaPlataforma, CadastroPendenteDoGoogle, ContaDeOutraAba, EstadoDaSessao, PapelDaConta, ResultadoDeEntrar } from '@/autenticacao/acesso';
 import { areaDoCaminho, CABECALHO_DA_ABA, CABECALHO_DA_AREA } from '@/dominio/destinos';
 import { ErroSemConta } from '@/dominio/erros';
 import type { ContaDaEquipe } from '@/dominio/usuarios';
@@ -106,6 +106,18 @@ async function enviarArquivos(valor: unknown, base: string, buscar: Buscar, cabe
 }
 
 /**
+ * Vários buffets, F4: na aba que entrou em outro buffet, os endereços das fotos, dos vídeos, dos comprovantes e das
+ * imagens das embalagens (`/api/midia/...`, pedidos pelo navegador sem o cabeçalho da aba) levam a vaga da aba; fora
+ * disso, nada muda.
+ */
+function comAbaNasMidias(valor: unknown): unknown {
+  if (typeof valor === 'string') return valor.startsWith('/api/midia/') ? comAbaNoEndereco(valor) : valor;
+  if (Array.isArray(valor)) return valor.map(comAbaNasMidias);
+  if (valor && typeof valor === 'object') return Object.fromEntries(Object.entries(valor).map(([k, v]) => [k, comAbaNasMidias(v)]));
+  return valor;
+}
+
+/**
  * Os mesmos repositórios, mas guardados no servidor local (todos os navegadores e o celular veem os mesmos dados).
  * Qualquer `grupo.metodo(...)` vira `POST {base}/repositorio` com `{ grupo, metodo, args }`: um método novo em
  * `Repositorios` funciona sem mudar nada aqui nem no servidor.
@@ -119,7 +131,7 @@ export function criarRepositoriosRemotos(base = '/api', buscar: Buscar = buscarP
     const daArea = cabecalhosDaTela();
     const comEnvios = (await enviarArquivos(enviados, base, buscar, daArea)) as unknown[];
     const corpo = await pedir(buscar, `${base}/repositorio`, { grupo, metodo, args: comEnvios }, daArea);
-    return corpo.vazio ? undefined : corpo.resultado;
+    return corpo.vazio ? undefined : comAbaNasMidias(corpo.resultado);
   };
   const grupos = new Map<string, Record<string, (...args: unknown[]) => Promise<unknown>>>();
   return new Proxy({} as Repositorios, {
@@ -139,7 +151,8 @@ export function criarRepositoriosRemotos(base = '/api', buscar: Buscar = buscarP
 
 /** Número que muda a cada gravação no servidor. */
 export async function versaoDoServidor(base = '/api', buscar: Buscar = buscarPadrao): Promise<number> {
-  const corpo = await pedir(buscar, `${base}/versao`);
+  // a vaga da aba vai junto: a aba que entrou em outro buffet pergunta pela versão dele (F4)
+  const corpo = await pedir(buscar, `${base}/versao`, undefined, cabecalhosDaTela());
   return Number(corpo.versao);
 }
 
@@ -164,6 +177,9 @@ function enderecoDoGoogle(corpo: Record<string, unknown>): string {
   return corpo.url;
 }
 
+const dentroDoBuffet = (v: unknown): v is BuffetDaPlataforma =>
+  !!v && typeof v === 'object' && typeof (v as BuffetDaPlataforma).id === 'string' && typeof (v as BuffetDaPlataforma).nome === 'string';
+
 export function criarAcessoRemoto(base = '/api', buscar: Buscar = buscarPadrao): Acesso {
   // a área e a vaga da aba vão junto (`tela`: o caminho da tela, quando não é o endereço da aba agora)
   const sessao = (caminho: string, corpo?: unknown, tela?: string) => pedir(buscar, `${base}/sessao${caminho}`, corpo, cabecalhosDaTela(tela));
@@ -184,6 +200,8 @@ export function criarAcessoRemoto(base = '/api', buscar: Buscar = buscarPadrao):
         equipe: (corpo.equipe as ContaDaEquipe | null) ?? null,
         cliente: (corpo.cliente as Conta | null) ?? null,
         ...(contas.length > 1 && { contas }),
+        ...(corpo.outrosBuffets === true && { outrosBuffets: true }),
+        ...(dentroDoBuffet(corpo.dentroDoBuffet) && { dentroDoBuffet: corpo.dentroDoBuffet as BuffetDaPlataforma }),
       } satisfies EstadoDaSessao;
     },
     usarConta: async (de, caminho) => {

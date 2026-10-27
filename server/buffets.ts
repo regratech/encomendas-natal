@@ -27,6 +27,7 @@ export const REGRA_3 = '00000000-0000-4000-8000-000000000001';
 export const SUBDOMINIO_DO_REGRA_3 = 'regra3';
 
 /** A situação de um buffet (F4): só o ativo abre pelo endereço; os outros respondem 423. */
+// padrão-dos-textos: manter (o valor guardado no banco, sem acento)
 export const SITUACOES_DO_BUFFET = ['ativo', 'suspenso', 'em exclusao'] as const;
 export type SituacaoDoBuffet = (typeof SITUACOES_DO_BUFFET)[number];
 
@@ -116,6 +117,7 @@ export function criarCatalogoNaMemoria(
         ...resto,
         situacao,
         ...(situacao === 'suspenso' && { suspensoEm: new Date(agora()).toISOString() }),
+        // padrão-dos-textos: manter (o valor guardado no banco, sem acento)
         ...(situacao === 'em exclusao' && { apagarEm: new Date(agora() + PRAZO_DA_EXCLUSAO_EM_DIAS * 24 * 60 * 60 * 1000).toISOString() }),
       };
       lista.splice(lista.indexOf(b), 1, novo);

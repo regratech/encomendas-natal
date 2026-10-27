@@ -43,6 +43,7 @@ export function erroDoSubdominio(nome: string): string | undefined {
 // ---------------------------------------------------------------------------------------------------------------------
 // O registro dos acessos (auditoria)
 
+// padrão-dos-textos: manter (o valor guardado no banco, sem acento)
 export const ACOES_DA_PLATAFORMA = ['entrar', 'sair', 'criar', 'suspender', 'reativar', 'excluir', 'desfazer exclusao'] as const;
 export type AcaoDaPlataforma = (typeof ACOES_DA_PLATAFORMA)[number];
 

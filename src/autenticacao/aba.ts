@@ -95,3 +95,36 @@ export function prepararAba(espera = 150): Promise<string | undefined> {
   });
   return preparo;
 }
+
+const CHAVE_DENTRO = 'encomendas:dentro-de-outro-buffet';
+
+/**
+ * Vários buffets, F4: esta aba entrou em outro buffet pela aba "Outros buffets" (a administradora da plataforma). Quem
+ * decide é o servidor (o cookie da entrada é da vaga da aba); a tela só guarda, no `sessionStorage` desta aba, que está
+ * dentro, para pôr a vaga nos endereços das fotos, dos vídeos e dos logos (o navegador os pede sem o cabeçalho da aba).
+ */
+export function marcarDentroDeOutroBuffet(dentro: boolean): void {
+  try {
+    const s = guardada();
+    if (dentro) s?.setItem(CHAVE_DENTRO, '1');
+    else s?.removeItem(CHAVE_DENTRO);
+  } catch {
+    // sem sessionStorage: os arquivos vêm sem a vaga (só as fotos ficam as do Regra 3)
+  }
+}
+
+function dentroDeOutroBuffet(): boolean {
+  try {
+    return guardada()?.getItem(CHAVE_DENTRO) === '1';
+  } catch {
+    return false;
+  }
+}
+
+/** Um endereço da API pedido pelo navegador (foto, vídeo, logo) com a vaga desta aba, quando ela está em outro buffet. */
+export function comAbaNoEndereco(endereco: string): string {
+  if (!endereco.startsWith('/api/') || !dentroDeOutroBuffet()) return endereco;
+  const aba = abaAtual();
+  if (!aba) return endereco;
+  return `${endereco}${endereco.includes('?') ? '&' : '?'}aba=${encodeURIComponent(aba)}`;
+}

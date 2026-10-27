@@ -11,6 +11,7 @@ import { Entregas } from '@/adm/entregas';
 import { Usuarios } from '@/adm/usuarios';
 import { Insumos } from '@/adm/insumos';
 import { BotaoDoMenu, MenuFixo, PainelDoMenu, useMenuLateral } from '@/adm/menu-lateral';
+import { AvisoDaPlataforma, OutrosBuffets } from '@/adm/outros-buffets';
 import { Notificacoes } from '@/adm/notificacoes';
 import { NOTIFICACOES_POR_EMAIL_LIGADAS } from '@/dominio/notificacoes';
 import { PedidoAdm } from '@/adm/pedido-adm';
@@ -132,6 +133,8 @@ function LayoutAdm() {
         esquerda={logado ? <BotaoDoMenu aoClicar={menu.alternar} expandido={menu.expandido} /> : undefined}
         direita={logado ? <BotaoSairDoAdm sair={sair} /> : undefined}
       />
+      {/* F4: esta aba está em outro buffet (a administradora da plataforma) */}
+      {logado && <AvisoDaPlataforma />}
       <div className="flex">
         {logado && <MenuFixo recolhido={menu.recolhido} />}
         {/* em Entregas, corta o que passar da tela, sem criar rolagem lateral na página (o quadro rola por dentro) */}
@@ -185,6 +188,8 @@ export function RotasDoApp() {
         { path: 'receitas/:id/editar', element: <FormularioDaReceita /> },
         { path: 'relatorio', element: <Relatorio /> },
         { path: 'configuracoes', element: <Configuracoes /> },
+        // F4: só a administradora da plataforma, no Regra 3 (a tela pergunta ao servidor)
+        { path: 'outros-buffets', element: <OutrosBuffets /> },
         // os acessos da equipe (antes "Usuários E Acessos", um item do menu) ficam dentro de Configurações
         { path: 'configuracoes/acessos', element: <Usuarios /> },
         { path: 'usuarios', element: <Navigate to={AREAS.usuarios} replace /> },

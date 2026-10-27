@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTema } from '@/componentes/botao-do-tema';
 import { useLogosDoBuffet } from '@/componentes/identidade-visual';
+import { comAbaNoEndereco } from '@/autenticacao/aba';
 import { enderecoDoLogo, logoParaOFundo } from '@/dominio/identidade-visual';
 import type { Tema } from '@/lib/tema';
 import { cn } from '@/lib/utils';
@@ -41,7 +42,7 @@ export function LogoDoSistema({ altura = 24, className, decorativa = false, fund
 export function ImagemDoLogoDoBuffet({ src, etiqueta = false, altura = 24, className, decorativa = false, aoFalhar }: PropsDoLogo & { src: string; etiqueta?: boolean; aoFalhar?(): void }) {
   return (
     <img
-      src={src}
+      src={comAbaNoEndereco(src)}
       alt={decorativa ? '' : 'Logo do buffet'}
       aria-hidden={decorativa || undefined}
       data-logo-do-buffet
