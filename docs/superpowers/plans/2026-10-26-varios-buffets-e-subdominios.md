@@ -224,7 +224,9 @@ endereço e entrar com o e-mail interno; recuperar a senha = o nosso servidor ge
 e-mail real (depende do envio próprio, resposta 8); `app_metadata` com `buffet_id` e a sessão (cofre, `conferir`)
 recusando token de outro buffet; Google: o retorno carrega o buffet no cookie assinado do fluxo e a conta Google
 também é por buffet. Teste obrigatório: nada liga as duas contas (senha, sessão, link, Google). Pontos no código
-marcados com `TODO(F1)`.
+marcados com `TODO(F1)`. **Feita em 27/10/2026, com diferenças desta proposta: ver "F1 feita" no fim** (a identidade é
+um resumo do buffet e do e-mail; o Regra 3 fica com o e-mail de verdade; o Google e o e-mail de senha ficam só no Regra
+3 até existir o envio próprio).
 
 **F4 — "Outros buffets" (pedido da dona de 27/10/2026).** Não é outro endereço: é um item a mais no menu lateral do
 administrador, só no buffet Regra 3 e só para a administradora da plataforma, na penúltima posição (antes de
@@ -258,3 +260,104 @@ Fazer diferente: buffet pelo endereço, conferido no servidor (não seletor no n
 "Entrar no buffet" como ação explícita do servidor, registrada, com aviso visível na tela; sessão por aba (o seletor
 compartilhado do outro sistema vaza entre abas); `buffet_id NOT NULL` em tudo desde já, com teste que lista as tabelas;
 a aba "Outros buffets" conferida no servidor (endereço = Regra 3 e usuário administrador da plataforma).
+
+## F1 feita (27/10/2026, ramo `buffets-f1`) — contas e sessões por buffet
+
+Resposta 2 da dona: o mesmo e-mail em dois buffets são DUAS contas sem ligação, cada uma com a sua senha. **Para quem usa
+o Regra 3 nada muda**: os mesmos logins e senhas, ninguém sai da sessão, "Esqueci minha senha" e o Google iguais.
+
+Como ficou:
+- **Participação** (`membros_dos_buffets`): cada usuário do Supabase Auth é de UM buffet (`usuario_id` é a chave), com o
+  e-mail de verdade, o papel (`adm`, `cozinha`, `entregador`, `cliente`), o cadastro (`conta_id`) e `ativo`. Um e-mail é
+  uma conta por buffet (único `(buffet_id, email)`). O papel e o cadastro de quem entrou vêm daqui (`server/membros.ts`,
+  `identidadeNoBuffet`), não mais de `app_metadata`.
+- **Identidade no Auth**: no Regra 3, o próprio e-mail (como sempre); nos outros buffets,
+  `<sha256(buffet:e-mail), 40 letras>@contas.encomendas.invalid` (`.invalid` é reservado: nada é entregue lá). Ela
+  nunca aparece nas telas nem nas respostas da API (teste de varredura). Digitar um e-mail interno nunca entra e não é
+  aceito como e-mail de conta nova nem de equipe.
+- **Entrar** (`/api/sessao/entrar`, `/adm`, `/equipe`, `/cliente`): acha a participação pelo e-mail digitado DENTRO do
+  buffet do endereço e entra no Auth com a identidade; sem conta ali, "E-mail ou senha incorretos". **A sessão** só vale
+  no buffet da participação e com ela ativa (o cofre já era por buffet; agora a participação também barra). O cookie
+  antigo da equipe (de antes de 16/10) só vale no Regra 3.
+- **Contas antigas do Regra 3**: a migração cria a participação de todos os usuários com papel; se faltar alguma (criada
+  pelo código antigo entre a migração e a publicação), vale o `app_metadata` de sempre, SÓ no Regra 3 e só para quem
+  não tem marca de outro buffet (`app_metadata.buffet_id` de outro buffet ou e-mail interno). As contas novas levam
+  `app_metadata.buffet_id` (só como marca; quem decide é a participação).
+- **Criar conta de cliente, equipe (Acessos da equipe), senha redefinida pelo administrador e desativar**: tudo dentro do
+  buffet do endereço (`garantirUsuario` com `buffet`; a lista de usuários é a do buffet, com o e-mail de verdade). O
+  mesmo e-mail em outro buffet não é "e-mail de outra conta". Desativar em A não mexe em B. Salvar uma conta da equipe
+  do Regra 3 também grava a participação dela (se faltar).
+- **"Esqueci minha senha"**: no Regra 3, igual (o e-mail do Supabase). Nos outros buffets, até existir o envio próprio
+  (domínio e Resend), o servidor responde `MENSAGEM_SENHA_PELO_BUFFET` ("Neste buffet a senha ainda não é trocada por
+  e-mail. Se você é da equipe, peça ao administrador do buffet para redefinir a sua senha. Se você é cliente, fale com o
+  buffet pelo contato dele.") e nenhum e-mail sai. **Texto a confirmar com a dona.**
+- **Google**: só no Regra 3, igual. Nos outros endereços `/api/sessao/google` responde `{ disponivel: false, oculto: true }`
+  (o botão e o "ou" somem) e todas as rotas do Google recusam no servidor (403; a volta leva a `?google=indisponivel`).
+  Os cookies do fluxo levam o buffet e a volta confere. A conta nova pelo Google ganha a participação no Regra 3.
+- **Administradora da plataforma** (`administradores_da_plataforma`, só o servidor lê; ninguém grava pela API):
+  `ehAdministradorDaPlataforma` em `server/app.ts` = endereço do Regra 3 + sessão de administrador conferida no Regra 3 +
+  usuário na tabela. O esqueleto `GET /api/plataforma/buffets` (lista, só leitura): 404 fora do Regra 3, 401 sem sessão,
+  403 para administrador fora da tabela. A tela "Outros buffets" fica para a F4.
+- Migração `supabase/migrations/20261027180000_varios-buffets-f1.sql` (só acrescenta; NÃO aplicada): as duas tabelas
+  (RLS ligada, sem política, nada para anon e authenticated; `membros_dos_buffets` select/insert/update/delete e
+  `administradores_da_plataforma` só select para o service_role), o preenchimento das participações a partir de
+  `auth.users` (papel e `conta_id` de `raw_app_meta_data`, bloqueado = inativo, todos no Regra 3), a administradora da
+  plataforma = usuários com papel `adm` (hoje só a dona), e `gravar_membro_do_buffet` (recusa buffet vazio e nunca leva
+  um usuário para outro buffet). O "DESFAZER" está no começo do arquivo.
+- Variáveis de ambiente: **nenhuma nova**. O domínio das identidades é uma constante (`DOMINIO_DAS_IDENTIDADES`); não
+  trocar depois que existir conta em outro buffet (a entrada calcula a identidade por ele).
+- Custo: cada sessão lida num pedido faz uma consulta a `membros_dos_buffets` (junto com a das sessões encerradas).
+- Testes: `server/contas-por-buffet.test.ts` (isolamento, contas antigas, plataforma, Google, esqueci, varredura do e-mail
+  interno, onde ficam as participações), `server/migracao-buffets-f1.test.ts` (a migração pelo texto), o teste da F0 com
+  o administrador próprio do outro buffet, e as telas (`src/cliente/acesso.test.tsx`). O Auth de mentira continua com um
+  usuário por e-mail no projeto, como o Supabase.
+
+### Passo a passo no sistema no ar (com a autorização da dona; ensaiar antes no Supabase local)
+
+**Ensaio (Docker, como o da F0):** os dados e os usuários do Auth copiados só lendo; aplicar F0 (se o ensaio for do
+zero) e F1 como `postgres`; rodar as conferências abaixo; subir o servidor novo contra o banco local e entrar com cada
+perfil; **criar pela API de administrador do Auth um usuário com e-mail `…@contas.encomendas.invalid`** (confirma que o
+Supabase aceita o domínio `.invalid`; se recusar, parar e escolher outro domínio antes de qualquer buffet novo).
+
+1. **Cópia de segurança** (além da de `public`):
+   ```
+   pg_dump "$URL_DO_BANCO" --schema=auth --table=auth.users --data-only -f antes-f1-usuarios.sql
+   ```
+2. **Antes:** quantos usuários com papel, por papel (guardar):
+   ```sql
+   select raw_app_meta_data ->> 'papel' as papel, count(*), count(*) filter (where banned_until > now()) as bloqueados
+   from auth.users where deleted_at is null group by 1 order by 1;
+   ```
+3. **Aplicar** `20261027180000_varios-buffets-f1.sql`. O código no ar (F0) não usa as tabelas novas: nada muda.
+4. **Conferir** (tudo tem que bater):
+   ```sql
+   -- as mesmas contagens do passo 2, agora pelas participações (todas do Regra 3)
+   select papel, count(*), count(*) filter (where not ativo) as inativos from public.membros_dos_buffets group by 1 order by 1;
+   select count(*) from public.membros_dos_buffets where buffet_id <> '00000000-0000-4000-8000-000000000001';  -- 0
+   -- usuário com papel sem participação (0) e participação com e-mail ou cadastro diferente do Auth (0)
+   select u.id from auth.users u left join public.membros_dos_buffets m on m.usuario_id = u.id
+   where u.raw_app_meta_data ->> 'papel' is not null and u.deleted_at is null and m.usuario_id is null;
+   select m.usuario_id from public.membros_dos_buffets m join auth.users u on u.id = m.usuario_id
+   where m.email <> lower(btrim(u.email)) or m.papel <> u.raw_app_meta_data ->> 'papel'
+      or coalesce(m.conta_id, '') <> coalesce(u.raw_app_meta_data ->> 'conta_id', '');
+   -- e-mail repetido que ficou de fora (0): o preenchimento usa "on conflict do nothing"
+   select lower(btrim(email)), count(*) from auth.users where raw_app_meta_data ->> 'papel' is not null group by 1 having count(*) > 1;
+   -- a administradora da plataforma: UMA linha, o e-mail da dona
+   select a.usuario_id, u.email from public.administradores_da_plataforma a join auth.users u on u.id = a.usuario_id;
+   ```
+5. **Publicar o código** (juntar o ramo e publicar). Ordem obrigatória: migração ANTES do código (o código novo lê as
+   tabelas novas em todo pedido com sessão; sem elas, ninguém entra).
+6. **Logo depois:** rodar de novo o `insert into public.membros_dos_buffets … on conflict do nothing` da migração (pega
+   as contas que o código antigo criou entre os passos 3 e 5; repetir não muda nada) e a conferência "usuário com papel
+   sem participação" (0). Mesmo sem isso essas contas entram (o caminho das contas antigas), mas assim fica tudo igual.
+7. **Conferir no sistema:** quem estava dentro continua dentro (administrador, cozinha, entregador, cliente); entrar de
+   novo com cada perfil; criar uma conta de cliente de teste e apagar depois; salvar uma conta da equipe; "Esqueci minha
+   senha" chega; o Google entra; com a sessão da dona, `GET /api/plataforma/buffets` devolve o Regra 3 (e 403 com outra
+   conta de administrador, se houver).
+
+**Desfazer:** na Vercel, promover a publicação anterior (o código da F0 não usa nada da F1; as contas criadas pelo código
+novo no Regra 3 têm o e-mail de verdade e o `app_metadata` de sempre, então funcionam no código antigo). O banco só
+precisa voltar se quiser limpar: o bloco "DESFAZER" no começo da migração.
+
+**Ainda antes de um segundo buffet:** o M2 da F0 (os únicos antigos). A F1 já deixa as contas prontas para ele: o
+administrador do buffet novo nasce pela F4 (convite, sem senha digitada por outro).
