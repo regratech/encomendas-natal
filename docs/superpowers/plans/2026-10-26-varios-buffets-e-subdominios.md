@@ -228,3 +228,27 @@ para ver e cuidar de tudo. Como a F0 deixa pronto: as rotas tiram o buffet SÓ d
 (`buffetAlvo`), depois de conferir no servidor a sessão de administradora da plataforma (no Regra 3) e de gravar o
 acesso em `acessos_da_plataforma` — nunca por um cabeçalho ou campo mandado pela tela sozinho. O buffet do endereço
 continua sendo o Regra 3 (a sessão dela é de lá).
+
+## Ensaio da F0 (27/10/2026, autorizado pela dona)
+Supabase local no Docker com as migrações de hoje, os dados do sistema de verdade copiados só lendo (API REST, sem
+sessões), a migração F0 aplicada como `postgres`: sem erro; contagens e somas de conferência das 31 tabelas iguais antes
+e depois (sem a coluna `buffet_id`); Regra 3 = buffet nº 1 (`regra3`), contador dos pedidos dele em 5403. Servidor novo
+contra o banco local: loja recusa anônimo (401), identidade pública, cliente vê os 14 produtos com os mesmos preços do
+sistema de verdade, pedido de teste = nº 5404 do Regra 3; ADM vê 1.763 insumos, pedidos, receitas, produtos, preparos e
+lista de compras. Volta atrás: o código que está no ar hoje contra o banco já mudado funciona (pedido nº 5405 do Regra
+3). Ajuste só do ensaio: a função `public.rls_auto_enable()` existe no hospedado e não no local (stub local, fora do git).
+Tudo desligado e apagado no fim (contêineres e volumes, cópias, contas de teste).
+
+## Lições do sistema-regra3 (estudo de 27/10/2026, referência indicada pela dona)
+Lá: SaaS com papel de administrador da plataforma (`user_roles`) e RLS com política extra que devolve tudo ao admin;
+buffet escolhido num seletor no localStorage; sem subdomínios; sem registro de leitura do admin; um e-mail = um
+usuário no projeto inteiro (limite que a resposta 2 da dona nos obriga a resolver).
+Aproveitar: situação do buffet (ativo / bloqueado / em exclusão com `apagar_em`, desfazer em 30 dias, frase de
+confirmação, buffet principal protegido, rotina que apaga), tabela de auditoria só escrita pelo servidor (estender para
+"entrou no buffet"), conferência do administrador da plataforma numa tabela própria no servidor (não `app_metadata`,
+nunca tabela que o usuário grava), criar o dono do buffet por convite (sem senha digitada por outro), bloquear no banco
+E na conta (Auth) ao suspender.
+Fazer diferente: buffet pelo endereço, conferido no servidor (não seletor no navegador nem RLS que devolve tudo);
+"Entrar no buffet" como ação explícita do servidor, registrada, com aviso visível na tela; sessão por aba (o seletor
+compartilhado do outro sistema vaza entre abas); `buffet_id NOT NULL` em tudo desde já, com teste que lista as tabelas;
+a aba "Outros buffets" conferida no servidor (endereço = Regra 3 e usuário administrador da plataforma).
