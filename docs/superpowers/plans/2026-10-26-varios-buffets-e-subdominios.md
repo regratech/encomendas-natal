@@ -201,7 +201,7 @@ segundo buffet com os mesmos ids — por isso nenhum buffet novo entra antes do 
 7. **Conferir:** as contagens e somas do passo 2 iguais; `GET https://encomendas-natal.vercel.app/api/versao` responde
    200; quem estava dentro continua dentro (administrador, cozinha, entregador, cliente); fotos, vídeos, logos e
    comprovantes abrem; o próximo pedido de verdade sai com o número seguinte ao último (`contadores`).
-8. **Uma semana depois:** o M2 (a escrever, com autorização).
+8. **Uma semana depois:** o M2 (escrito em 28/10/2026: ver "M2 feito" e o passo a passo no fim).
 
 ### Desfazer (rollback)
 
@@ -361,3 +361,118 @@ precisa voltar se quiser limpar: o bloco "DESFAZER" no começo da migração.
 
 **Ainda antes de um segundo buffet:** o M2 da F0 (os únicos antigos). A F1 já deixa as contas prontas para ele: o
 administrador do buffet novo nasce pela F4 (convite, sem senha digitada por outro).
+
+## M2 feito (28/10/2026, ramo `outros-buffets`) — as chaves por buffet passam a ser as de verdade
+
+Sem o M2 o banco recusa um segundo buffet com os mesmos ids, números de pedido ou chaves. **Para quem usa o Regra 3
+nada muda** (nenhuma linha é alterada).
+
+- Migração `supabase/migrations/20261028120000_varios-buffets-m2.sql` (NÃO aplicada):
+  - as chaves primárias antigas saem e os únicos por buffet da F0 viram as chaves (`primary key using index`, sem
+    reescrever a tabela): `(buffet_id, id)` nas 20 coleções, `(buffet_id, chave)` em `configuracoes`, `colecoes`,
+    `versoes_das_chaves`, `cache_do_frete`, `sessoes_das_abas` e `documentos`, `(buffet_id, nome)` em `contadores` e
+    `lembrancas`;
+  - os únicos antigos saem: `colecoes (tabela)`, `pedidos (numero)`, `movimentacoes (chave_da_operacao)` (ficam os por
+    buffet da F0);
+  - `buffet_id` sem padrão nas 29 tabelas da F0: gravação sem o buffet é recusada pelo banco;
+  - funções antigas (sem `p_buffet`) que nenhum código chama saem: `ler_chaves(text[])`, `gravar_chaves(json, json)`,
+    `versao_geral()`, `subir_versao_geral()`, as quatro das sessões das abas e `registrar_consulta_do_frete(text, integer,
+    integer)`. **Ficam** `gravar_chave(json)`, `proximo_numero(text, integer)` e `garantir_ultimo_numero(text, integer)`,
+    porque o caminho antigo das tabelas (`server/armazenamento-em-tabelas.ts`, comando `npm run migrar:tabelas`) ainda
+    as chama: passam a ser SÓ do Regra 3 (chamam as versões com `p_buffet` com o id do Regra 3);
+  - uma conferência no fim: sobrou chave ou único sem o buffet, tabela sem chave primária ou padrão em `buffet_id`, a
+    migração inteira volta atrás. Fora de propósito, como na F0: `consultas_do_frete.id` (número sorteado pelo banco),
+    `sessoes_encerradas` e `marcas_dos_usuarios`;
+  - o "DESFAZER" está no começo do arquivo (só enquanto houver um buffet só).
+- O caminho antigo (fase A, `documentos`, e as tabelas lidas por `armazenamento-em-tabelas.ts`) lê, grava e apaga só o
+  Regra 3. O caminho antigo dos arquivos do Regra 3 (`encomendas/...`) continua sendo lido (a limpeza é outro passo).
+- O primeiro número de pedido é o de cada buffet: vem de `buffets.primeiro_numero_do_pedido` (5400 no Regra 3; 1, o
+  padrão da coluna, nos novos), aplicado pelo `proximo_numero(p_buffet, ...)`; a API sem estado não impõe mais o 5400.
+- Testes: `server/migracao-buffets-m2.test.ts` (a migração pelo texto: nenhuma chave ou único antigo nas tabelas
+  listadas, nenhum padrão em `buffet_id`, o piso por buffet, quais funções ficam e que o código só chama essas), e
+  `server/varios-buffets.test.ts` (dois buffets na memória com os mesmos ids, números e nomes).
+
+## F4 feita (28/10/2026, ramo `outros-buffets`) — a aba "Outros buffets"
+
+Só no ADM do Regra 3 e só para a administradora da plataforma; os outros buffets nunca veem a aba.
+
+- **O item do menu** vem da resposta de `/api/sessao` (`outrosBuffets: true` só quando o endereço é o Regra 3, a sessão
+  de administrador é do Regra 3 e o usuário está em `administradores_da_plataforma`), na penúltima posição, antes de
+  "Configurações". Dentro de outro buffet o item some.
+- **Tudo em `/api/plataforma/*`** passa por `ehAdministradorDaPlataforma(c)`: fora do Regra 3, 404; sem sessão, 401;
+  administrador fora da tabela, 403. Estas rotas nunca entram no buffet da aba.
+- **Lista**: nome, subdomínio (sem `DOMINIO_PRINCIPAL`, a tela mostra só o subdomínio e "O endereço funciona depois que
+  o domínio for configurado."), situação (ativo, suspenso, em exclusão com a data de apagar) e busca. O Regra 3 aparece
+  sem ações.
+- **Novo buffet**: nome; subdomínio conferido no servidor enquanto digita (a-z, 0-9 e hífen, 3 a 40, sem hífen nas
+  pontas, não reservado: `www`, `api`, `admin`, `entrar`; livre); nome, e-mail e senha temporária do primeiro
+  administrador (a tela diz que ela passa a senha a ele; o convite por e-mail espera o domínio e o envio próprio); o
+  catálogo inicial: "Começar vazio" ou "Copiar produtos do Regra 3" (lista para marcar). A cópia leva os produtos com as
+  fotos e os vídeos (os arquivos vão para `b/<buffet novo>/...`), as receitas que eles usam, os insumos que essas
+  receitas pedem (saldo zero) e as embalagens deles; nunca pedidos, clientes nem estoque. As listas do catálogo são
+  gravadas no buffet novo mesmo vazias, para a semente do Regra 3 nunca aparecer lá. A conta do administrador é do
+  buffet novo (identidade interna da F1). Se a conta ou a cópia falhar depois de o buffet existir, a tela avisa ("O
+  buffet foi criado, mas não foi possível terminar de prepará-lo.") e o buffet fica na lista.
+- **Entrar no buffet**: ação do servidor que grava um cookie assinado só da vaga DESTA aba (`ens_plat_<vaga>`, 12 horas
+  no máximo, some ao fechar o navegador). Em todo pedido o servidor confere: endereço do Regra 3, assinatura e prazo,
+  a vaga, a sessão de administrador do Regra 3 desta aba do mesmo usuário e o usuário em `administradores_da_plataforma`;
+  só então os dados do pedido vêm de `fonte.abrir(<buffet>)`. Nenhum buffet é aceito de cabeçalho ou campo da tela.
+  As outras abas continuam no Regra 3. As fotos e os logos pedidos pelo navegador levam a vaga no endereço (`?aba=`),
+  conferida do mesmo jeito. No topo: "Você está no buffet X como administradora da plataforma" com "Voltar ao Regra 3".
+  Sair do administrador também tira a aba do buffet.
+- **Suspender / Reativar / Excluir / Desfazer exclusão**: suspender e excluir pedem o nome do buffet digitado.
+  Suspenso ou em exclusão: os endereços dele respondem 423 e nenhuma sessão de lá passa; a administradora ainda entra
+  pela plataforma. Excluir marca "em exclusão" com `apagar_em` = agora + 30 dias (a rotina que apaga de verdade ainda
+  não existe). O Regra 3 é protegido no servidor e no banco.
+- **Registro**: `acessos_da_plataforma` recebe criar, entrar, sair, suspender, reativar, excluir e desfazer exclusão
+  (quem, e-mail, buffet, quando, detalhes).
+- Migração `supabase/migrations/20261028130000_varios-buffets-f4.sql` (NÃO aplicada, só acrescenta): situação
+  'em exclusao' com `apagar_em`, `suspenso_em`, o Regra 3 sempre ativo (regra no banco), `criar_buffet` e
+  `mudar_situacao_do_buffet` (só o service_role). O "DESFAZER" está no começo.
+- Variáveis de ambiente: nenhuma nova. `DOMINIO_PRINCIPAL` continua sem valor até a F3: até lá um buffet novo não tem
+  endereço próprio no ar (só a administradora entra nele pela plataforma); no computador e nos testes,
+  `<nome>.localhost` ou `BUFFET_PELO_PEDIDO=1` com `?buffet=`.
+- Testes: `server/outros-buffets.test.ts` (quem vê, subdomínio, criar B copiando 2 produtos com fotos e o
+  administrador de B entrando só no endereço de B e vendo só os dados de B, catálogo vazio sem semente, entrar só nesta
+  aba, recusas de cookie de outra aba, inventado, cabeçalho, outro administrador, registro, suspensão, exclusão,
+  desfazer e o Regra 3 protegido), `server/migracao-buffets-f4.test.ts` e `src/adm/outros-buffets.test.tsx` (menu,
+  página, novo buffet, confirmação, aviso e "Voltar ao Regra 3").
+
+### Passo a passo no sistema no ar: M2 e F4 (com a autorização da dona; M2 ensaiado e aplicado ANTES do primeiro buffet novo)
+
+Pré-requisitos: F0 e F1 aplicadas e conferidas, e o código da F1 (ou mais novo) no ar há pelo menos uma semana (o código
+da F1 só chama as funções com `p_buffet`).
+
+**Ensaio (Supabase local no Docker, como o da F0):** dados copiados só lendo, F0 + F1 + M2 + F4 aplicadas como
+`postgres` sem erro (a conferência do fim do M2 não pode reclamar); contagens e somas do passo 2 da F0 iguais antes e
+depois; o servidor novo contra o banco local: entrar com cada perfil, criar um pedido de teste (número seguinte do
+Regra 3), depois criar pela aba "Outros buffets" um buffet de teste copiando 2 produtos com fotos, entrar nele, conferir
+que o Regra 3 não mudou, suspender, reativar, excluir e desfazer.
+
+1. **Cópia de segurança** (como na F0, `pg_dump` de `public`).
+2. **Antes:** as contagens e somas do passo 2 da F0; `select nome, ultimo from public.contadores;`.
+3. **Aplicar o M2** (`20261028120000_varios-buffets-m2.sql`). O código da F1 no ar (Vercel) continua funcionando. O
+   servidor do computador ligado ao Supabase (`server/local.ts`) e os comandos `migrar:supabase` e `migrar:tabelas`
+   usam o caminho antigo: depois do M2, só com o código deste ramo (o de `main` grava sem o buffet e seria recusado).
+4. **Conferir o M2** (tudo tem que bater):
+   ```sql
+   -- nenhuma chave ou único sem o buffet nas tabelas com buffet_id (só consultas_do_frete_pkey pode aparecer)
+   select i.indexrelid::regclass from pg_index i join pg_class t on t.oid = i.indrelid
+   join pg_attribute a on a.attrelid = t.oid and a.attnum = i.indkey[0]
+   where t.relnamespace = 'public'::regnamespace and (i.indisprimary or i.indisunique) and a.attname <> 'buffet_id'
+     and t.relname in (select c.table_name from information_schema.columns c where c.table_schema = 'public' and c.column_name = 'buffet_id')
+     and t.relname not in ('buffets', 'versoes_gerais', 'enderecos_dos_buffets', 'acessos_da_plataforma', 'membros_dos_buffets');
+   -- nenhum padrão em buffet_id (0 linhas)
+   select table_name from information_schema.columns where table_schema = 'public' and column_name = 'buffet_id' and column_default is not null;
+   ```
+   e as contagens e somas iguais às do passo 2; o próximo pedido de verdade sai com o número seguinte.
+5. **Aplicar a F4** (`20261028130000_varios-buffets-f4.sql`) e **publicar o código** deste ramo (migração antes do
+   código: a lista e a criação usam as colunas e funções novas).
+6. **Conferir no sistema:** com a sessão da dona, "Outros buffets" aparece antes de "Configurações" e lista o Regra 3
+   sem ações; com outra conta de administrador (se houver), o item não aparece e `/api/plataforma/buffets` responde 403.
+   `select * from public.acessos_da_plataforma order by em desc;` mostra cada ação.
+7. **Primeiro buffet novo:** só depois dos passos 1 a 6. Sem `DOMINIO_PRINCIPAL` (F3) ele não tem endereço próprio: a
+   dona entra nele pela plataforma; o administrador dele só entra depois da F3.
+
+**Desfazer:** o código: promover a publicação anterior na Vercel (o código da F1 funciona com o M2 e não usa nada da
+F4). O banco: o "DESFAZER" da F4 (só sem buffet suspenso ou em exclusão) e o do M2 (só enquanto existir um buffet só).
