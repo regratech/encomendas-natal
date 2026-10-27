@@ -76,3 +76,19 @@ com `buffet_id NOT NULL` e toda função recusando buffet vazio; cookies sem `Do
 6. Quem é o administrador da plataforma (que cria e suspende buffets, sem ver os dados deles)?
 7. Planos/preço por buffet (limites de usuários e arquivos)?
 8. E-mails (recuperar senha) com o nome de cada buffet exigem envio próprio (domínio + Resend): fica para depois?
+
+## Respostas da dona (27/10/2026) — valem sobre o que está acima
+1. Só o administrador do Regra 3 (a dona, administradora da plataforma) cria buffets novos.
+2. Buffets totalmente separados e nada relacionáveis: o mesmo e-mail em dois buffets são DUAS contas diferentes, cada
+   uma com a sua senha (não há conta única da plataforma). Consequência técnica: o Supabase Auth aceita um usuário por
+   e-mail no projeto inteiro, então a identidade de login precisa ser separada por buffet (ex.: usuário do Auth com um
+   e-mail interno por buffet e o e-mail real guardado à parte, com recuperação de senha enviada pelo nosso servidor; ou
+   autenticação própria por buffet). Decidir na F1 e testar que nada liga as duas contas.
+3. Troca de endereço: explicada à dona (o buffet renomear o próprio subdomínio depois de criado); resposta pendente.
+4. Catálogo do buffet novo: quem decide é o administrador da plataforma, na criação: vazio, com alguns produtos
+   escolhidos por ele (copiados do catálogo que ele indicar) ou com o que o próprio buffet subir pela planilha.
+5. O endereço `encomendas-natal.vercel.app` continua funcionando até a dona trocar para o domínio novo (sem prazo).
+6. A administradora da plataforma é a dona e VÊ os dados de todos os buffets (diferente do sugerido acima): o painel da
+   plataforma entra em qualquer buffet; registrar cada acesso (quem, quando, qual buffet) para auditoria.
+7. Planos/limites por buffet: depois.
+8. E-mails com o nome de cada buffet: depois do domínio.
