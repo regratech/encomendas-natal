@@ -125,9 +125,12 @@ export function grupoDoPedido(p: Pick<Pedido, 'situacaoDoPagamento' | 'situacaoD
 /** Os pedidos novos começam em 5400 (decisão da dona, etapa 2); os que já existem ficam com o número que têm. */
 export const PRIMEIRO_NUMERO_DE_PEDIDO = 5400;
 
-/** O número do próximo pedido a partir do último já usado (contador ou maior número guardado): nunca abaixo de 5400. */
-export function proximoNumeroDoPedido(ultimoUsado: number): number {
-  return Math.max(ultimoUsado + 1, PRIMEIRO_NUMERO_DE_PEDIDO);
+/**
+ * O número do próximo pedido a partir do último já usado (contador ou maior número guardado): nunca abaixo do `piso`
+ * (5400, o do Regra 3, quando não é dito outro).
+ */
+export function proximoNumeroDoPedido(ultimoUsado: number, piso: number = PRIMEIRO_NUMERO_DE_PEDIDO): number {
+  return Math.max(ultimoUsado + 1, piso);
 }
 
 export function numeroDoPedido(n: number): string {

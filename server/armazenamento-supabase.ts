@@ -18,6 +18,7 @@ import { CHAVE_DO_LOGO_DO_BUFFET, CHAVE_DO_LOGO_ESCURO_DO_BUFFET } from '@/dados
 import { PREFIXO_DAS_MIDIAS } from '@/dominio/produtos';
 import { join } from 'node:path';
 import type { ArmazenamentoDoServidor } from './armazenamento';
+import { REGRA_3 } from './buffets';
 
 export const TABELA = 'documentos';
 export const BUCKET = 'arquivos';
@@ -115,7 +116,11 @@ function falha(acao: string, erro: { message?: string } | null | undefined): Err
 
 const POR_PAGINA = 1000;
 
-/** A persistência sobre o cliente do Supabase (tabela `documentos` e bucket `arquivos`). */
+/**
+ * A persistência sobre o cliente do Supabase (tabela `documentos` e bucket `arquivos`). Vários buffets (M2, 28/10/2026):
+ * a tabela `documentos` tem a chave `(buffet_id, chave)` e nenhum padrão para o buffet; este caminho antigo (fase A) é
+ * SÓ do Regra 3, então lê, grava e apaga só as linhas dele.
+ */
 export function criarPersistenciaSupabase(cliente: SupabaseClient): Persistencia {
   const tabela = () => cliente.from(TABELA);
   const bucket = () => cliente.storage.from(BUCKET);
@@ -123,7 +128,7 @@ export function criarPersistenciaSupabase(cliente: SupabaseClient): Persistencia
     async lerDocumentos() {
       const documentos: Documento[] = [];
       for (let inicio = 0; ; inicio += POR_PAGINA) {
-        const { data, error } = await tabela().select('chave, valor').order('chave').range(inicio, inicio + POR_PAGINA - 1);
+        const { data, error } = await tabela().select('chave, valor').eq('buffet_id', REGRA_3).order('chave').range(inicio, inicio + POR_PAGINA - 1);
         if (error) throw falha('Leitura dos documentos', error);
         const linhas = (data ?? []) as { chave: string; valor: unknown }[];
         for (const linha of linhas) documentos.push({ chave: linha.chave, valor: JSON.stringify(linha.valor) });
@@ -133,13 +138,13 @@ export function criarPersistenciaSupabase(cliente: SupabaseClient): Persistencia
     async gravarDocumentos(documentos) {
       if (documentos.length === 0) return;
       const agora = new Date().toISOString();
-      const linhas = documentos.map((d) => ({ chave: d.chave, valor: JSON.parse(d.valor) as unknown, atualizado_em: agora }));
-      const { error } = await tabela().upsert(linhas, { onConflict: 'chave' });
+      const linhas = documentos.map((d) => ({ buffet_id: REGRA_3, chave: d.chave, valor: JSON.parse(d.valor) as unknown, atualizado_em: agora }));
+      const { error } = await tabela().upsert(linhas, { onConflict: 'buffet_id,chave' });
       if (error) throw falha('Gravação dos documentos', error);
     },
     async apagarDocumentos(chaves) {
       for (let i = 0; i < chaves.length; i += POR_PAGINA) {
-        const { error } = await tabela().delete().in('chave', chaves.slice(i, i + POR_PAGINA));
+        const { error } = await tabela().delete().eq('buffet_id', REGRA_3).in('chave', chaves.slice(i, i + POR_PAGINA));
         if (error) throw falha('Remoção dos documentos', error);
       }
     },

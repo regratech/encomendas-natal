@@ -126,7 +126,8 @@ describe('listas em linhas', () => {
       .filter((n) => n.endsWith('.sql'))
       .sort()
       .map((n) => readFileSync(join(pasta, n), 'utf8'))
-      .filter((sql) => sql.includes('function public.gravar_chave('));
+      // a mais nova que define a lista (a M2 só troca a antiga, sem o buffet, por uma que chama a do Regra 3)
+      .filter((sql) => sql.includes('function public.gravar_chave(') && sql.includes('c_tabelas constant text[]'));
     const lista = /c_tabelas constant text\[\] := array\[([^\]]*)\]/.exec(comAFuncao[comAFuncao.length - 1])?.[1] ?? '';
     const permitidas = [...lista.matchAll(/'([a-z_]+)'/g)].map((m) => m[1]);
     for (const { tabela } of Object.values(COLECOES)) expect(permitidas, tabela).toContain(tabela);

@@ -229,6 +229,8 @@ export function criarFonteSemEstado(bancos: BancoDosBuffets | BancoDeChaves, opc
 
     const opcoesDosRepositorios: OpcoesDosRepositorios = {
       arquivosPorEndereco: true,
+      // o primeiro número de pedido é o do buffet: o contador do banco aplica (`buffets.primeiro_numero_do_pedido`)
+      primeiroNumeroDoPedido: 1,
       reservarNumeroDoPedido: async (minimo) => {
         exigirRodadaCompleta();
         if (numeroReservado === undefined || numeroReservado < minimo) numeroReservado = Math.max(await banco.proximoNumeroDoPedido(minimo), minimo);

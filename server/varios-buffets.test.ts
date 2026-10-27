@@ -196,17 +196,18 @@ describe('dois buffets com os mesmos ids, nomes e números', () => {
     expect((await comCookie('regra3.exemplo.test')).adm).toBe(true);
   });
 
-  it('o número dos pedidos é de cada buffet: o Regra 3 continua do número dele', async () => {
+  it('o número dos pedidos é de cada buffet: o Regra 3 continua do número dele, o outro começa do primeiro número dele', async () => {
     const { bancos, fonte } = montar();
     bancos.armazenamentoDe(REGRA_3).setItem('encomendas:pedidos', JSON.stringify([{ id: 'p-antigo', numero: 5410, contaId: 'c1', itens: [], subtotal: 0, total: 0, criadoEm: '2026-10-01T10:00:00.000Z' }]));
     const novo = { contaId: 'c1', itens: [], subtotal: 0, total: 0, formaDePagamento: 'dinheiro' } as never;
     const criar = (buffet: string) => noBuffet(fonte, buffet, chavesPrevistas('pedidos', 'criar', [novo]), (r) => r.pedidos.criar(novo)).then((p) => p.numero);
     expect(await criar(REGRA_3)).toBe(5411);
-    expect(await criar(OUTRO)).toBe(5400);
-    expect(await criar(OUTRO)).toBe(5401);
+    // o piso de cada buffet vem do banco (`buffets.primeiro_numero_do_pedido`; o padrão da coluna é 1), não o 5400 de todos
+    expect(await criar(OUTRO)).toBe(1);
+    expect(await criar(OUTRO)).toBe(2);
     expect(await criar(REGRA_3)).toBe(5412);
     expect(await bancos.doBuffet(REGRA_3).proximoNumeroDoPedido(0)).toBe(5413);
-    expect(await bancos.doBuffet(OUTRO).proximoNumeroDoPedido(0)).toBe(5402);
+    expect(await bancos.doBuffet(OUTRO).proximoNumeroDoPedido(0)).toBe(3);
   });
 
   it('a vitrine guardada (lembrança) é de cada buffet', async () => {

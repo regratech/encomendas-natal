@@ -18,6 +18,7 @@ import {
   type Persistencia,
 } from './armazenamento-supabase';
 import { migrarParaSupabase } from './migrar-para-supabase';
+import { REGRA_3 } from './buffets';
 
 const PNG = `data:image/png;base64,${Buffer.from([137, 80, 78, 71, 1, 2, 3]).toString('base64')}`;
 const MIDIA = 'encomendas:produto-midia:m1';
@@ -241,23 +242,31 @@ function clienteFalso() {
   };
   const cliente = {
     from: () => ({
+      // M2: o caminho antigo (fase A) é só do Regra 3: toda leitura, gravação e remoção vai com o buffet
       select: () => ({
-        order: () => ({
-          range: async (de: number, ate: number) => {
-            pedidos.push(`range:${de}-${ate}`);
-            return { data: linhas.slice(de, ate + 1), error: null };
-          },
-        }),
+        eq: (coluna: string, buffet: string) => {
+          pedidos.push(`eq:${coluna}=${buffet}`);
+          return {
+            order: () => ({
+              range: async (de: number, ate: number) => {
+                pedidos.push(`range:${de}-${ate}`);
+                return { data: linhas.slice(de, ate + 1), error: null };
+              },
+            }),
+          };
+        },
       }),
-      upsert: async (novas: { chave: string; valor: unknown }[], opcoes: { onConflict: string }) => {
-        pedidos.push(`upsert:${novas.map((l) => `${l.chave}=${JSON.stringify(l.valor)}`).join(',')}:${opcoes.onConflict}`);
+      upsert: async (novas: { buffet_id: string; chave: string; valor: unknown }[], opcoes: { onConflict: string }) => {
+        pedidos.push(`upsert:${novas.map((l) => `${l.buffet_id}/${l.chave}=${JSON.stringify(l.valor)}`).join(',')}:${opcoes.onConflict}`);
         return { error: null };
       },
       delete: () => ({
-        in: async (_coluna: string, chaves: string[]) => {
-          pedidos.push(`delete:${chaves.join(',')}`);
-          return { error: null };
-        },
+        eq: (_coluna: string, buffet: string) => ({
+          in: async (_c: string, chaves: string[]) => {
+            pedidos.push(`delete:${buffet}:${chaves.join(',')}`);
+            return { error: null };
+          },
+        }),
       }),
     }),
     storage: {
@@ -287,7 +296,7 @@ describe('persistência sobre o cliente do Supabase', () => {
     const documentos = await criarPersistenciaSupabase(cliente).lerDocumentos();
     expect(documentos).toHaveLength(1001);
     expect(documentos[1000]).toEqual({ chave: 'k1000', valor: '{"n":1000}' });
-    expect(pedidos).toEqual(['range:0-999', 'range:1000-1999']);
+    expect(pedidos).toEqual([`eq:buffet_id=${REGRA_3}`, 'range:0-999', `eq:buffet_id=${REGRA_3}`, 'range:1000-1999']);
   });
 
   it('lista os arquivos entrando nas pastas, baixa, envia e remove pelo caminho', async () => {
@@ -302,8 +311,8 @@ describe('persistência sobre o cliente do Supabase', () => {
     await p.apagarArquivos([COMPROVANTE]);
     expect(pedidos).toEqual([
       'upload:encomendas/comprovante/p1:image/png:true',
-      'upsert:a={"b":1,"a":null},n=null:chave',
-      'delete:a',
+      `upsert:${REGRA_3}/a={"b":1,"a":null},${REGRA_3}/n=null:buffet_id,chave`,
+      `delete:${REGRA_3}:a`,
       'remove:encomendas/comprovante/p1',
     ]);
   });

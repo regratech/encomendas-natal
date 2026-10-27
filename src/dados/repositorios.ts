@@ -105,6 +105,7 @@ import {
   prontoPelaProducao,
   reabrirPedido,
   podeMudarEntrega,
+  PRIMEIRO_NUMERO_DE_PEDIDO,
   proximoNumeroDoPedido,
   situacaoValida,
   type MudancaEmLote,
@@ -436,6 +437,11 @@ export interface OpcoesDosRepositorios {
    * (`minimo`). Sem ele, o número sai só dos dados guardados.
    */
   reservarNumeroDoPedido?: (minimo: number) => Promise<number>;
+  /**
+   * O menor número de pedido que os dados podem dar (padrão: 5400, o do Regra 3). A API sem estado põe 1: lá o primeiro
+   * número é o de cada buffet (`buffets.primeiro_numero_do_pedido`), que o contador do banco aplica.
+   */
+  primeiroNumeroDoPedido?: number;
   /** Quem mede a distância do frete (o OpenRouteService no servidor); sem ele, o frete fica "A Combinar". */
   medidorDeDistancia?: MedidorDeDistancia;
   /**
@@ -1116,8 +1122,10 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
         }
         // Contador permanente: o número de um pedido apagado de vez (ou na lixeira) nunca volta. Sem contador, parte do
         // maior número guardado. Os pedidos novos começam em 5400; os que já existem ficam com o número que têm.
+        // Vários buffets (28/10/2026): na API sem estado o primeiro número é o do buffet (`primeiroNumeroDoPedido`).
+        const piso = opcoes.primeiroNumeroDoPedido ?? PRIMEIRO_NUMERO_DE_PEDIDO;
         const proximoPelosDados = () =>
-          proximoNumeroDoPedido(Math.max(ler<number>(CHAVES.ultimoNumero, () => 0), pedidosSemArquivo().reduce((maior, p) => Math.max(maior, p.numero), 0)));
+          proximoNumeroDoPedido(Math.max(ler<number>(CHAVES.ultimoNumero, () => 0), pedidosSemArquivo().reduce((maior, p) => Math.max(maior, p.numero), 0)), piso);
         // Com o contador do banco (fase B2), o número vem dele, nunca abaixo do próximo pelos dados. A lista é lida depois
         // dessa espera e não há outra espera até gravar: duas criações juntas nunca levam o mesmo número.
         const reservado = opcoes.reservarNumeroDoPedido ? await opcoes.reservarNumeroDoPedido(proximoPelosDados()) : 0;

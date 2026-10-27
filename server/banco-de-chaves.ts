@@ -16,6 +16,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { arquivoDoValor, BUCKET, caminhoDaChave, valorDoArquivo, type Arquivo } from './armazenamento-supabase';
 import { ErroDeContagem } from './armazenamento-em-tabelas';
 import { criarArmazenamento } from './armazenamento';
+import { PRIMEIRO_NUMERO_DE_PEDIDO } from '@/dominio/pedidos';
 import { REGRA_3 } from './buffets';
 import { CONTADOR_DOS_PEDIDOS, estadoDoValor, textoDoEstado, type Estado, type Mudanca } from './tabelas';
 
@@ -231,7 +232,10 @@ export function aplicarMudanca(anterior: Estado | undefined, mudanca: Mudanca): 
 export interface OpcoesDoBancoNaMemoria {
   /** Antes de cada gravação (os testes de concorrência gravam "por fora" aqui). */
   antesDeGravar?: () => void | Promise<void>;
-  /** O número dos pedidos começa daqui (como o contador do banco). */
+  /**
+   * O número dos pedidos começa daqui (como `buffets.primeiro_numero_do_pedido` no banco). Sem ele: 5400 (o Regra 3);
+   * nos outros buffets de `criarBancosNaMemoria`, 1 (o padrão da coluna no banco).
+   */
   primeiroNumero?: number;
 }
 
@@ -290,7 +294,7 @@ export function criarBancoNaMemoria(armazenamento: Storage, opcoes: OpcoesDoBanc
     },
     subirVersaoGeral: async () => ++geral,
     async proximoNumeroDoPedido(minimo) {
-      contador = Math.max(contador + 1, minimo, opcoes.primeiroNumero ?? 0);
+      contador = Math.max(contador + 1, minimo, opcoes.primeiroNumero ?? PRIMEIRO_NUMERO_DE_PEDIDO);
       return contador;
     },
     async baixarArquivo(chave) {
@@ -336,7 +340,7 @@ export function criarBancosNaMemoria(
     armazenamentoDe,
     doBuffet(buffetId) {
       let banco = bancos.get(buffetId);
-      if (!banco) bancos.set(buffetId, (banco = criarBancoNaMemoria(armazenamentoDe(buffetId), porBuffet?.[buffetId] ?? (buffetId === REGRA_3 ? doRegra3 : {}))));
+      if (!banco) bancos.set(buffetId, (banco = criarBancoNaMemoria(armazenamentoDe(buffetId), porBuffet?.[buffetId] ?? (buffetId === REGRA_3 ? doRegra3 : { primeiroNumero: 1 }))));
       return banco;
     },
   };

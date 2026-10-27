@@ -19,6 +19,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { ArmazenamentoDoServidor } from './armazenamento';
 import { arquivoDoValor, ehChaveDeArquivo, valorDoArquivo, type Documento, type OpcoesDoArmazenamento, type Persistencia } from './armazenamento-supabase';
+import { REGRA_3 } from './buffets';
 import { CONTADOR_DOS_PEDIDOS, estadoDoValor, mudancaDaChave, textoDoEstado, type Estado, type Linha, type Mudanca } from './tabelas';
 
 /** O banco avisou que a tabela não tem o número de linhas esperado: o servidor manda a coleção completa. */
@@ -50,7 +51,11 @@ function falha(acao: string, erro: { message?: string } | null | undefined): Err
   return new Error(`${acao}: ${erro?.message ?? 'erro desconhecido'}`);
 }
 
-/** A persistência em tabelas sobre o cliente do Supabase. Os arquivos usam a mesma persistência da fase A. */
+/**
+ * A persistência em tabelas sobre o cliente do Supabase. Os arquivos usam a mesma persistência da fase A. Vários buffets
+ * (M2, 28/10/2026): este caminho antigo é SÓ do Regra 3. As leituras filtram o Regra 3 e as funções sem o buffet
+ * (`gravar_chave(json)`, `proximo_numero(text, integer)` e `garantir_ultimo_numero(text, integer)`) gravam no Regra 3.
+ */
 export function criarPersistenciaEmTabelas(cliente: SupabaseClient, arquivos: Persistencia): PersistenciaEmTabelas {
   async function paginas<T>(acao: string, pedir: (inicio: number, fim: number) => PromiseLike<{ data: unknown; error: { message?: string } | null }>): Promise<T[]> {
     const todas: T[] = [];
@@ -70,16 +75,16 @@ export function criarPersistenciaEmTabelas(cliente: SupabaseClient, arquivos: Pe
     async lerConfiguracoes() {
       // `valor::text`: o texto guardado, sem passar por outro JSON no caminho
       const linhas = await paginas<{ chave: string; valor: string | null }>('Leitura das configurações', (i, f) =>
-        cliente.from('configuracoes').select('chave, valor::text').order('chave').range(i, f),
+        cliente.from('configuracoes').select('chave, valor::text').eq('buffet_id', REGRA_3).order('chave').range(i, f),
       );
       return linhas.map((l) => ({ chave: l.chave, valor: l.valor ?? 'null' }));
     },
     async lerColecoes() {
-      return paginas<MarcaDaColecao>('Leitura das coleções', (i, f) => cliente.from('colecoes').select('chave, tabela, total').order('chave').range(i, f));
+      return paginas<MarcaDaColecao>('Leitura das coleções', (i, f) => cliente.from('colecoes').select('chave, tabela, total').eq('buffet_id', REGRA_3).order('chave').range(i, f));
     },
     async lerLinhas(tabela) {
       const linhas = await paginas<{ id: string; ordem: number; dados: string }>(`Leitura de ${tabela}`, (i, f) =>
-        cliente.from(tabela).select('id, ordem, dados::text').order('ordem').order('id').range(i, f),
+        cliente.from(tabela).select('id, ordem, dados::text').eq('buffet_id', REGRA_3).order('ordem').order('id').range(i, f),
       );
       return linhas.map((l) => ({ id: l.id, ordem: l.ordem, texto: l.dados }));
     },
