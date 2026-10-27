@@ -1,4 +1,4 @@
-import { Film, ImagePlus, Trash2 } from 'lucide-react';
+import { CheckCircle2, Film, ImagePlus, Trash2 } from 'lucide-react';
 import { useId, useState, type ChangeEvent, type ReactNode } from 'react';
 import { Campo } from '@/componentes/campo';
 import { Alerta } from '@/componentes/pagina';
@@ -15,8 +15,11 @@ import {
   MENSAGEM_PERCENTUAL_DE_VENDA,
   MENSAGEM_PRECO_CALCULADO_SEM_RECEITA,
   MENSAGEM_PRECO_INFORMADO,
+  MENSAGEM_TIPO_DA_FOTO,
   percentualDeVendaValido,
 } from '@/dominio/cadastro-de-produto';
+import { lerLinkDoVideo, linkDoVideoExterno, MENSAGEM_LINK_DO_VIDEO, nomeDoProvedor } from '@/dominio/video-externo';
+import { prepararFoto } from '@/lib/comprimir-imagem';
 import { arredondar, formatarReais, lerNumero, numeroBR } from '@/dominio/dinheiro';
 import {
   CATEGORIAS,
@@ -26,7 +29,6 @@ import {
   MAXIMO_DE_FOTOS,
   MAXIMO_DE_VIDEOS,
   modoDePrecoDe,
-  TAMANHO_MAXIMO_DA_IMAGEM,
   TAMANHO_MAXIMO_DO_VIDEO,
   TIPOS_DA_IMAGEM,
   TIPOS_DO_VIDEO,
@@ -50,6 +52,8 @@ export interface RascunhoDoCadastro {
   categoria: Categoria;
   fotos: Midia[];
   videos: Midia[];
+  /** O link do vídeo (YouTube ou Vimeo), como a dona colou; vazio: sem link. */
+  linkDoVideo: string;
   pesoOuQuantidade: string;
   servePessoas: string;
   /** Como o produto é vendido ("bandeja", "kg"); vazio: "unidade". */
@@ -65,10 +69,10 @@ export interface RascunhoDoCadastro {
 /** Os campos do produto que o cadastro grava. */
 export type DadosDoCadastro = Pick<
   Produto,
-  'nome' | 'descricao' | 'categoria' | 'fotos' | 'videos' | 'pesoOuQuantidade' | 'servePessoas' | 'unidadeDeVenda' | 'disponibilidade' | 'receitaId' | 'modoDePreco' | 'precoInformado'
+  'nome' | 'descricao' | 'categoria' | 'fotos' | 'videos' | 'videoExterno' | 'pesoOuQuantidade' | 'servePessoas' | 'unidadeDeVenda' | 'disponibilidade' | 'receitaId' | 'modoDePreco' | 'precoInformado'
 > &
   Partial<Pick<Produto, 'percentualVenda'>>;
-export type ErrosDoCadastro = Partial<Record<'nome' | 'servePessoas' | 'precoInformado' | 'disponibilidade' | 'receita' | 'percentualVenda', string>>;
+export type ErrosDoCadastro = Partial<Record<'nome' | 'servePessoas' | 'precoInformado' | 'disponibilidade' | 'receita' | 'percentualVenda' | 'linkDoVideo', string>>;
 
 const emTexto = (n: number | undefined) => (n === undefined ? '' : String(n).replace('.', ','));
 
@@ -80,6 +84,7 @@ export function cadastroEmBranco(): RascunhoDoCadastro {
     categoria: CATEGORIAS[0],
     fotos: [],
     videos: [],
+    linkDoVideo: '',
     pesoOuQuantidade: '',
     servePessoas: '',
     unidadeDeVenda: '',
@@ -98,6 +103,7 @@ export function cadastroDe(p: Produto): RascunhoDoCadastro {
     categoria: p.categoria,
     fotos: p.fotos ?? [],
     videos: videosDoProduto(p),
+    linkDoVideo: p.videoExterno ? linkDoVideoExterno(p.videoExterno) : '',
     pesoOuQuantidade: p.pesoOuQuantidade ?? '',
     servePessoas: emTexto(p.servePessoas),
     unidadeDeVenda: p.unidadeDeVenda ?? '',
@@ -125,6 +131,11 @@ export function lerCadastro(r: RascunhoDoCadastro, criadoNoAdm: boolean): { dado
   if (calculadoAMao && !r.receitaId && r.disponibilidade !== 'oculto') erros.receita = MENSAGEM_PRECO_CALCULADO_SEM_RECEITA;
   const percentual = r.percentualVenda.trim() ? lerNumero(r.percentualVenda) : 0;
   if (calculadoAMao && !percentualDeVendaValido(percentual)) erros.percentualVenda = MENSAGEM_PERCENTUAL_DE_VENDA;
+  // o vídeo é um só: o arquivo ou o link
+  const link = r.linkDoVideo.trim();
+  const videoExterno = link ? lerLinkDoVideo(link) : null;
+  if (link && !videoExterno) erros.linkDoVideo = MENSAGEM_LINK_DO_VIDEO;
+  else if (link && r.videos.length > 0) erros.linkDoVideo = MENSAGEM_MAXIMO_DE_VIDEOS;
   return {
     dados: {
       nome,
@@ -133,6 +144,7 @@ export function lerCadastro(r: RascunhoDoCadastro, criadoNoAdm: boolean): { dado
       fotos: r.fotos.length ? r.fotos : undefined,
       // sempre a lista (vazia também): é ela que manda sobre o vídeo único dos dados antigos
       videos: r.videos,
+      videoExterno: videoExterno ?? undefined,
       pesoOuQuantidade: r.pesoOuQuantidade.trim() || undefined,
       servePessoas: typeof pessoas === 'number' ? pessoas : undefined,
       unidadeDeVenda: r.unidadeDeVenda.split(' ').filter(Boolean).join(' ').slice(0, MAXIMO_DA_UNIDADE_DE_VENDA) || undefined,
@@ -226,7 +238,15 @@ export function CamposDoCadastro({ rascunho: r, aoMudar, erros, mostrarErros, cr
 
       <Grupo titulo="Fotos e vídeos">
         <Fotos fotos={r.fotos} nome={r.nome} aoMudar={(fotos) => aoMudar({ fotos })} aoLer={aoLer} />
-        <Videos videos={r.videos} aoMudar={(videos) => aoMudar({ videos })} aoLer={aoLer} />
+        <Video
+          videos={r.videos}
+          link={r.linkDoVideo}
+          erroDoLink={erros.linkDoVideo}
+          mostrarErro={mostrarErros}
+          aoMudarVideos={(videos) => aoMudar({ videos })}
+          aoMudarLink={(linkDoVideo) => aoMudar({ linkDoVideo })}
+          aoLer={aoLer}
+        />
       </Grupo>
 
       <Grupo titulo="Preço de venda">
@@ -401,24 +421,44 @@ function ContaDoPrecoCalculado(props: {
 }
 
 const BOTAO_DE_ARQUIVO = cn(buttonVariants({ variant: 'outline' }), 'cursor-pointer focus-within:ring-2 focus-within:ring-ring');
+const BOTAO_DE_ARQUIVO_DESLIGADO = 'pointer-events-none opacity-50';
 
-/** As fotos do produto: miniaturas com Remover e o botão que acrescenta (várias de uma vez). */
+/** O aviso dos produtos antigos com mais fotos ou vídeos do que a vitrine mostra: a dona escolhe o que tirar. */
+function AvisoDoQueSobra({ children }: { children: ReactNode }) {
+  return (
+    <p role="status" className="rounded-md border border-border bg-muted/60 px-3 py-2 text-[13px] leading-snug text-foreground">
+      {children}
+    </p>
+  );
+}
+
+/**
+ * As fotos do produto (até `MAXIMO_DE_FOTOS`, 26/10/2026): miniaturas com Remover e o botão que acrescenta (várias de uma
+ * vez). Antes de enviar, cada foto é reduzida (até 1600 px, WebP) e ganha a versão pequena da lista da loja. Produto
+ * antigo com mais fotos: todas continuam aqui, as que passam do limite marcadas "Fora da vitrine", com o aviso.
+ */
 function Fotos({ fotos, nome, aoMudar, aoLer }: { fotos: Midia[]; nome: string; aoMudar(fotos: Midia[]): void; aoLer?(lendo: boolean): void }) {
   const [erro, setErro] = useState('');
   const [lendo, setLendo] = useState(false);
+  const cheio = fotos.length >= MAXIMO_DE_FOTOS;
 
   async function escolher(e: ChangeEvent<HTMLInputElement>) {
     const arquivos = [...(e.target.files ?? [])];
     e.target.value = ''; // permite escolher o mesmo arquivo de novo
     if (!arquivos.length) return;
     setErro('');
-    const recusado = arquivos.map((a) => erroDaFoto(a.type, a.size)).find(Boolean);
-    if (recusado) return setErro(recusado);
+    if (arquivos.some((a) => !TIPOS_DA_IMAGEM.includes(a.type))) return setErro(MENSAGEM_TIPO_DA_FOTO);
     if (fotos.length + arquivos.length > MAXIMO_DE_FOTOS) return setErro(MENSAGEM_MAXIMO_DE_FOTOS);
     setLendo(true);
     aoLer?.(true);
     try {
-      const novas = await Promise.all(arquivos.map(async (a): Promise<Midia> => ({ id: globalThis.crypto.randomUUID(), tipo: a.type, conteudo: await lerComoDataUrl(a) })));
+      const prontas = await Promise.all(arquivos.map(prepararFoto));
+      // o limite de 1 MB vale para a foto já reduzida
+      const recusada = prontas.map((p) => erroDaFoto(p.tipo, p.tamanho)).find(Boolean);
+      if (recusada) return setErro(recusada);
+      const novas = prontas.map(
+        (p): Midia => ({ id: globalThis.crypto.randomUUID(), tipo: p.tipo, conteudo: p.conteudo, ...(p.miniatura && { conteudoDaMiniatura: p.miniatura }) }),
+      );
       aoMudar([...fotos, ...novas]);
     } catch {
       setErro('Não foi possível ler a foto.');
@@ -431,32 +471,53 @@ function Fotos({ fotos, nome, aoMudar, aoLer }: { fotos: Midia[]; nome: string; 
   return (
     <div className="grid gap-2">
       <p className="text-sm font-medium">Fotos</p>
+      {fotos.length > MAXIMO_DE_FOTOS && (
+        <AvisoDoQueSobra>
+          Este produto tem {fotos.length} fotos; a vitrine mostra as {MAXIMO_DE_FOTOS} primeiras.
+        </AvisoDoQueSobra>
+      )}
       {fotos.length > 0 && (
         <ul aria-label="Fotos do produto" className="grid grid-cols-[repeat(auto-fill,minmax(5rem,1fr))] gap-2">
-          {fotos.map((f, i) => (
-            <li key={f.id} className="relative aspect-square overflow-hidden rounded-md border border-border bg-muted">
-              <img src={enderecoDaMidia(f)} alt={`Foto ${i + 1}${nome.trim() ? ` de ${nome.trim()}` : ''}`} loading="lazy" decoding="async" className="h-full w-full object-cover" />
-              <button
-                type="button"
-                aria-label={`Remover foto ${i + 1}`}
-                onClick={() => aoMudar(fotos.filter((x) => x.id !== f.id))}
-                className="absolute right-1 top-1 grid h-7 w-7 place-items-center rounded-full border border-border bg-card/95 text-destructive shadow-sm hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          {fotos.map((f, i) => {
+            const fora = i >= MAXIMO_DE_FOTOS;
+            return (
+              <li
+                key={f.id}
+                data-fora-da-vitrine={fora || undefined}
+                className={cn('relative aspect-square overflow-hidden rounded-md border bg-muted', fora ? 'border-dashed border-fraca' : 'border-border')}
               >
-                <Trash2 className="h-3.5 w-3.5" aria-hidden />
-              </button>
-            </li>
-          ))}
+                <img
+                  src={enderecoDaMidia(f)}
+                  alt={`Foto ${i + 1}${nome.trim() ? ` de ${nome.trim()}` : ''}`}
+                  width={160}
+                  height={160}
+                  loading="lazy"
+                  decoding="async"
+                  className={cn('h-full w-full object-cover', fora && 'opacity-60')}
+                />
+                {fora && (
+                  <span className="absolute inset-x-0 bottom-0 bg-black/65 px-1 py-0.5 text-center text-[10.5px] font-medium leading-tight text-white">Fora da vitrine</span>
+                )}
+                <button
+                  type="button"
+                  aria-label={`Remover foto ${i + 1}`}
+                  onClick={() => aoMudar(fotos.filter((x) => x.id !== f.id))}
+                  className="absolute right-1 top-1 grid h-7 w-7 place-items-center rounded-full border border-border bg-card/95 text-destructive shadow-sm hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden />
+                </button>
+              </li>
+            );
+          })}
         </ul>
       )}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <label className={BOTAO_DE_ARQUIVO}>
+        <label className={cn(BOTAO_DE_ARQUIVO, (cheio || lendo) && BOTAO_DE_ARQUIVO_DESLIGADO)}>
           <ImagePlus aria-hidden />
           {lendo ? 'Lendo…' : 'Adicionar fotos'}
-          <input type="file" multiple accept={TIPOS_DA_IMAGEM.join(',')} className="sr-only" aria-label="Adicionar fotos" disabled={lendo} onChange={(e) => void escolher(e)} />
+          <input type="file" multiple accept={TIPOS_DA_IMAGEM.join(',')} className="sr-only" aria-label="Adicionar fotos" disabled={lendo || cheio} onChange={(e) => void escolher(e)} />
         </label>
-        <span className="text-[12px] text-muted-foreground">
-          JPG, PNG ou WEBP, até {Math.round(TAMANHO_MAXIMO_DA_IMAGEM / 1024 / 1024)} MB cada, no máximo {MAXIMO_DE_FOTOS}
-        </span>
+        <span className="text-[12px] text-muted-foreground">JPG, PNG ou WEBP, no máximo {MAXIMO_DE_FOTOS}. As fotos grandes são reduzidas antes de enviar.</span>
       </div>
       {erro && (
         <p role="alert" className="text-[13px] text-destructive">
@@ -467,24 +528,40 @@ function Fotos({ fotos, nome, aoMudar, aoLer }: { fotos: Midia[]; nome: string; 
   );
 }
 
-/** Os vídeos do produto (vários, até `MAXIMO_DE_VIDEOS`): a lista com Remover em cada um e o botão que acrescenta. */
-function Videos({ videos, aoMudar, aoLer }: { videos: Midia[]; aoMudar(videos: Midia[]): void; aoLer?(lendo: boolean): void }) {
+/**
+ * O vídeo do produto (um só, 26/10/2026): o arquivo (MP4 ou WEBM, até `TAMANHO_MAXIMO_DO_VIDEO`) OU o link do YouTube ou
+ * do Vimeo. Com um, o outro fica desligado. Produto antigo com mais vídeos: todos continuam aqui, com o aviso; a
+ * vitrine mostra só o primeiro.
+ */
+function Video(props: {
+  videos: Midia[];
+  link: string;
+  erroDoLink?: string;
+  mostrarErro: boolean;
+  aoMudarVideos(videos: Midia[]): void;
+  aoMudarLink(link: string): void;
+  aoLer?(lendo: boolean): void;
+}) {
+  const { videos, link, erroDoLink, mostrarErro, aoMudarVideos, aoMudarLink, aoLer } = props;
   const [erro, setErro] = useState('');
   const [lendo, setLendo] = useState(false);
+  const [saiuDoLink, setSaiuDoLink] = useState(false);
+  const temLink = link.trim() !== '';
+  const reconhecido = temLink ? lerLinkDoVideo(link) : null;
+  const semArquivo = videos.length >= MAXIMO_DE_VIDEOS || temLink || lendo;
 
   async function escolher(e: ChangeEvent<HTMLInputElement>) {
-    const arquivos = [...(e.target.files ?? [])];
+    const arquivo = e.target.files?.[0];
     e.target.value = ''; // permite escolher o mesmo arquivo de novo
-    if (!arquivos.length) return;
+    if (!arquivo) return;
     setErro('');
-    const recusado = arquivos.map((a) => erroDoVideo(a.type, a.size)).find(Boolean);
+    const recusado = erroDoVideo(arquivo.type, arquivo.size);
     if (recusado) return setErro(recusado);
-    if (videos.length + arquivos.length > MAXIMO_DE_VIDEOS) return setErro(MENSAGEM_MAXIMO_DE_VIDEOS);
+    if (videos.length + 1 > MAXIMO_DE_VIDEOS || temLink) return setErro(MENSAGEM_MAXIMO_DE_VIDEOS);
     setLendo(true);
     aoLer?.(true);
     try {
-      const novos = await Promise.all(arquivos.map(async (a): Promise<Midia> => ({ id: globalThis.crypto.randomUUID(), tipo: a.type, conteudo: await lerComoDataUrl(a) })));
-      aoMudar([...videos, ...novos]);
+      aoMudarVideos([...videos, { id: globalThis.crypto.randomUUID(), tipo: arquivo.type, conteudo: await lerComoDataUrl(arquivo) }]);
     } catch {
       setErro('Não foi possível ler o vídeo.');
     } finally {
@@ -495,35 +572,65 @@ function Videos({ videos, aoMudar, aoLer }: { videos: Midia[]; aoMudar(videos: M
 
   return (
     <div className="grid gap-2">
-      <p className="text-sm font-medium">Vídeos</p>
+      <p className="text-sm font-medium">Vídeo</p>
+      {videos.length > MAXIMO_DE_VIDEOS && <AvisoDoQueSobra>Este produto tem {videos.length} vídeos; a vitrine mostra só o primeiro.</AvisoDoQueSobra>}
       {videos.length > 0 && (
         <ul aria-label="Vídeos do produto" className="grid gap-1.5">
-          {videos.map((v, i) => (
-            <li key={v.id} className="flex items-center gap-2 rounded-md border border-border bg-card px-3 py-2 text-sm">
-              <Film className="h-4 w-4 shrink-0 text-primary" aria-hidden />
-              <span className="font-medium">Vídeo {i + 1}</span>
-              <span className="min-w-0 flex-1 truncate text-[13px] text-muted-foreground">{v.conteudo ? 'Novo, pronto para salvar' : 'Guardado'}</span>
-              <button
-                type="button"
-                aria-label={`Remover vídeo ${i + 1}`}
-                onClick={() => aoMudar(videos.filter((x) => x.id !== v.id))}
-                className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-destructive hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          {videos.map((v, i) => {
+            const fora = i >= MAXIMO_DE_VIDEOS;
+            return (
+              <li
+                key={v.id}
+                data-fora-da-vitrine={fora || undefined}
+                className={cn('flex items-center gap-2 rounded-md border bg-card px-3 py-2 text-sm', fora ? 'border-dashed border-fraca' : 'border-border')}
               >
-                <Trash2 className="h-3.5 w-3.5" aria-hidden />
-              </button>
-            </li>
-          ))}
+                <Film className={cn('h-4 w-4 shrink-0', fora ? 'text-fraca' : 'text-primary')} aria-hidden />
+                <span className="font-medium">Vídeo {i + 1}</span>
+                <span className="min-w-0 flex-1 truncate text-[13px] text-muted-foreground">{fora ? 'Fora da vitrine' : v.conteudo ? 'Novo, pronto para salvar' : 'Guardado'}</span>
+                <button
+                  type="button"
+                  aria-label={`Remover vídeo ${i + 1}`}
+                  onClick={() => aoMudarVideos(videos.filter((x) => x.id !== v.id))}
+                  className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-destructive hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden />
+                </button>
+              </li>
+            );
+          })}
         </ul>
       )}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <label className={BOTAO_DE_ARQUIVO}>
+        <label className={cn(BOTAO_DE_ARQUIVO, semArquivo && BOTAO_DE_ARQUIVO_DESLIGADO)}>
           <Film aria-hidden />
-          {lendo ? 'Lendo…' : 'Adicionar vídeos'}
-          <input type="file" multiple accept={TIPOS_DO_VIDEO.join(',')} className="sr-only" aria-label="Adicionar vídeos" disabled={lendo} onChange={(e) => void escolher(e)} />
+          {lendo ? 'Lendo…' : 'Adicionar vídeo'}
+          <input type="file" accept={TIPOS_DO_VIDEO.join(',')} className="sr-only" aria-label="Adicionar vídeo" disabled={semArquivo} onChange={(e) => void escolher(e)} />
         </label>
-        <span className="text-[12px] text-muted-foreground">
-          MP4 ou WEBM, até {Math.round(TAMANHO_MAXIMO_DO_VIDEO / 1024 / 1024)} MB cada, no máximo {MAXIMO_DE_VIDEOS}
-        </span>
+        <span className="text-[12px] text-muted-foreground">MP4 ou WEBM, até {Math.round(TAMANHO_MAXIMO_DO_VIDEO / 1024 / 1024)} MB</span>
+      </div>
+      <div className="grid gap-1">
+        <Campo
+          rotulo="Ou o link do vídeo (YouTube ou Vimeo)"
+          type="url"
+          inputMode="url"
+          placeholder="https://youtu.be/…"
+          autoComplete="off"
+          maxLength={500}
+          value={link}
+          disabled={videos.length > 0}
+          onChange={(e) => {
+            aoMudarLink(e.target.value);
+            setSaiuDoLink(false);
+          }}
+          onBlur={() => setSaiuDoLink(true)}
+          erro={(mostrarErro || saiuDoLink) && erroDoLink ? erroDoLink : undefined}
+        />
+        {reconhecido && !erroDoLink && (
+          <p className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
+            <CheckCircle2 className="h-4 w-4 text-primary" aria-hidden />
+            Vídeo do {nomeDoProvedor(reconhecido)} reconhecido.
+          </p>
+        )}
       </div>
       {erro && (
         <p role="alert" className="text-[13px] text-destructive">

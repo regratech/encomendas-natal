@@ -1,5 +1,6 @@
 import type { ConsumoPorPessoa } from './evento';
 import type { Unidade } from './insumos';
+import type { VideoExterno } from './video-externo';
 
 export const CATEGORIAS = ['Tortas', 'Saladas', 'Pratos Principais', 'Acompanhamentos', 'Sobremesas'] as const;
 export type Categoria = (typeof CATEGORIAS)[number];
@@ -23,6 +24,13 @@ export interface Midia {
   id: string;
   tipo: string; // 'image/jpeg', 'video/mp4'…
   conteudo?: string;
+  /**
+   * Só nas fotos enviadas desde 26/10/2026: o id da versão pequena (até `LADO_DA_MINIATURA` px), guardada à parte com o
+   * mesmo prefixo. A lista da loja carrega a pequena; a janela do produto, a grande. Fotos antigas não têm.
+   */
+  miniatura?: string;
+  /** A versão pequena (dataURL), só a caminho de `produtos.salvar`/`produtos.criar`, junto com `conteudo`. */
+  conteudoDaMiniatura?: string;
 }
 
 export interface Produto {
@@ -36,6 +44,8 @@ export interface Produto {
   videos?: Midia[];
   /** Dado antigo: o vídeo único de antes de 14/10/2026. Vale como o primeiro de `videos` e sai na gravação seguinte. */
   video?: Midia;
+  /** O vídeo por link (YouTube ou Vimeo, 26/10/2026), no lugar do arquivo: o produto tem UM vídeo, arquivo ou link. */
+  videoExterno?: VideoExterno;
   /** Peso ou quantidade do produto, como o cliente lê ("1,2 kg", "12 unidades"). Texto livre, opcional. */
   pesoOuQuantidade?: string;
   /** Número estimado de pessoas que o produto serve. Opcional. */
@@ -127,14 +137,33 @@ export interface Fornecedor {
 export const TIPOS_DA_IMAGEM = ['image/jpeg', 'image/png', 'image/webp'];
 export const TAMANHO_MAXIMO_DA_IMAGEM = 1024 * 1024;
 export const TIPOS_DO_VIDEO = ['video/mp4', 'video/webm'];
-/** Tamanho máximo do vídeo de um produto (30 MB). O ÚNICO lugar em que este limite se muda. */
-export const TAMANHO_MAXIMO_DO_VIDEO = 30 * 1024 * 1024;
-/** Quantas fotos um produto pode ter (limite técnico, para a janela do produto não pesar). */
-export const MAXIMO_DE_FOTOS = 8;
-/** Quantos vídeos um produto pode ter (cada um até `TAMANHO_MAXIMO_DO_VIDEO`). */
-export const MAXIMO_DE_VIDEOS = 3;
+/** Tamanho máximo do vídeo de um produto (20 MB, 26/10/2026). O ÚNICO lugar em que este limite se muda. */
+export const TAMANHO_MAXIMO_DO_VIDEO = 20 * 1024 * 1024;
+/** Quantas fotos um produto pode ter (pedido da dona de 26/10/2026: 4, as que a vitrine mostra). */
+export const MAXIMO_DE_FOTOS = 4;
+/** Quantos vídeos um produto pode ter: 1, arquivo ou link (26/10/2026). */
+export const MAXIMO_DE_VIDEOS = 1;
+/**
+ * Os limites de antes de 26/10/2026 (8 fotos e 3 vídeos). Um produto guardado com mais do que os limites novos continua
+ * com tudo (nada se apaga sozinho) e pode ser gravado assim enquanto não ganhar arquivo novo: só pode diminuir.
+ */
+export const MAXIMO_DE_FOTOS_ANTIGO = 8;
+export const MAXIMO_DE_VIDEOS_ANTIGO = 3;
+/** O lado maior da foto enviada (px): a tela reduz antes de enviar. */
+export const LADO_MAXIMO_DA_FOTO = 1600;
+/** O lado maior da versão pequena da foto (px), a que a lista da loja carrega. */
+export const LADO_DA_MINIATURA = 480;
 /** Os vídeos do produto: a lista nova (`videos`) ou, nos dados antigos, o vídeo único (`video`). */
 export const videosDoProduto = (p: Pick<Produto, 'videos' | 'video'>): Midia[] => p.videos ?? (p.video ? [p.video] : []);
+/** As fotos que a vitrine mostra: as `MAXIMO_DE_FOTOS` primeiras (as a mais dos dados antigos ficam só no ADM). */
+export const fotosDaVitrine = (p: Pick<Produto, 'fotos'>): Midia[] => (p.fotos ?? []).slice(0, MAXIMO_DE_FOTOS);
+/** O vídeo que a vitrine mostra: o link, se houver; senão, o primeiro arquivo. */
+export type VideoDaVitrine = { tipo: 'link'; video: VideoExterno } | { tipo: 'arquivo'; midia: Midia };
+export function videoDaVitrine(p: Pick<Produto, 'videos' | 'video' | 'videoExterno'>): VideoDaVitrine | undefined {
+  if (p.videoExterno) return { tipo: 'link', video: p.videoExterno };
+  const primeiro = videosDoProduto(p)[0];
+  return primeiro ? { tipo: 'arquivo', midia: primeiro } : undefined;
+}
 /** As chaves em que os arquivos de fotos e vídeos ficam guardados, uma por arquivo (o servidor não as mantém na memória). */
 export const PREFIXO_DAS_MIDIAS = 'encomendas:produto-midia:';
 

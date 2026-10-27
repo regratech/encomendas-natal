@@ -6,7 +6,9 @@ import {
   disponibilidadeDe,
   MAXIMO_DA_UNIDADE_DE_VENDA,
   MAXIMO_DE_FOTOS,
+  MAXIMO_DE_FOTOS_ANTIGO,
   MAXIMO_DE_VIDEOS,
+  MAXIMO_DE_VIDEOS_ANTIGO,
   modoDePrecoDe,
   TAMANHO_MAXIMO_DA_IMAGEM,
   TAMANHO_MAXIMO_DO_VIDEO,
@@ -22,6 +24,7 @@ import {
   type Produto,
   type Receita,
 } from './produtos';
+import { MENSAGEM_LINK_DO_VIDEO, videoExternoValido } from './video-externo';
 
 const emMB = (bytes: number) => String(Math.round(bytes / 1024 / 1024));
 
@@ -30,7 +33,7 @@ export const MENSAGEM_TAMANHO_DA_FOTO = `Cada foto pode ter até ${emMB(TAMANHO_
 export const MENSAGEM_MAXIMO_DE_FOTOS = `Um produto pode ter até ${MAXIMO_DE_FOTOS} fotos.`;
 export const MENSAGEM_TIPO_DO_VIDEO = 'Envie o vídeo em MP4 ou WEBM.';
 export const MENSAGEM_TAMANHO_DO_VIDEO = `O vídeo pode ter até ${emMB(TAMANHO_MAXIMO_DO_VIDEO)} MB.`;
-export const MENSAGEM_MAXIMO_DE_VIDEOS = `Um produto pode ter até ${MAXIMO_DE_VIDEOS} vídeos.`;
+export const MENSAGEM_MAXIMO_DE_VIDEOS = `Um produto pode ter ${MAXIMO_DE_VIDEOS} vídeo: um arquivo ou um link.`;
 /** O produto cadastrado à mão no Preço Calculado tira o custo da receita: sem receita, só pode ficar Fora da Vitrine. */
 export const MENSAGEM_PRECO_CALCULADO_SEM_RECEITA = 'Escolha a receita para calcular o preço de venda.';
 export const MENSAGEM_PERCENTUAL_DE_VENDA = 'Use uma % de venda de 0 a 99,9.';
@@ -81,13 +84,23 @@ export function errosDoProduto(p: Produto): string[] {
     if (!temPrecoDeVenda(p)) erros.push(MENSAGEM_PRECO_INFORMADO);
   } else if (!temRegraDePrecoCalculado(p) && disponibilidadeDe(p) !== 'oculto') erros.push(MENSAGEM_PRECO_CALCULADO_SEM_RECEITA);
   if (!percentualDeVendaValido(p.percentualVenda ?? 0)) erros.push(MENSAGEM_PERCENTUAL_DE_VENDA);
+  // Os limites de 26/10/2026 (4 fotos e 1 vídeo) valem para toda gravação com arquivo novo. Sem arquivo novo, o produto
+  // guardado antes com mais (até os limites antigos) grava como está: nada se apaga sozinho, a dona escolhe o que tirar.
   const fotos = p.fotos ?? [];
-  if (fotos.length > MAXIMO_DE_FOTOS) erros.push(MENSAGEM_MAXIMO_DE_FOTOS);
-  const dasFotos = new Set(fotos.map((f) => erroDoArquivoNovo(f, erroDaFoto, MENSAGEM_TIPO_DA_FOTO)).filter((e): e is string => !!e));
-  erros.push(...dasFotos);
-  // os vídeos que valem: a lista nova ou, nos dados antigos, o vídeo único
+  const fotoNova = fotos.some((f) => !!f.conteudo);
+  if (fotos.length > (fotoNova ? MAXIMO_DE_FOTOS : MAXIMO_DE_FOTOS_ANTIGO)) erros.push(MENSAGEM_MAXIMO_DE_FOTOS);
+  const dasFotos = fotos.flatMap((f) => [
+    erroDoArquivoNovo(f, erroDaFoto, MENSAGEM_TIPO_DA_FOTO),
+    // a versão pequena só vem junto com a foto nova
+    f.conteudoDaMiniatura === undefined ? undefined : f.conteudo ? erroDoArquivoNovo({ ...f, conteudo: f.conteudoDaMiniatura }, erroDaFoto, MENSAGEM_TIPO_DA_FOTO) : MENSAGEM_TIPO_DA_FOTO,
+  ]);
+  erros.push(...new Set(dasFotos.filter((e): e is string => !!e)));
+  // os vídeos que valem: a lista nova ou, nos dados antigos, o vídeo único; o link conta como um vídeo (sempre novo)
   const videos = videosDoProduto(p);
-  if (videos.length > MAXIMO_DE_VIDEOS) erros.push(MENSAGEM_MAXIMO_DE_VIDEOS);
+  const temLink = p.videoExterno !== undefined;
+  if (temLink && !videoExternoValido(p.videoExterno)) erros.push(MENSAGEM_LINK_DO_VIDEO);
+  const videoNovo = temLink || videos.some((v) => !!v.conteudo);
+  if (videos.length + (temLink ? 1 : 0) > (videoNovo ? MAXIMO_DE_VIDEOS : MAXIMO_DE_VIDEOS_ANTIGO)) erros.push(MENSAGEM_MAXIMO_DE_VIDEOS);
   erros.push(...new Set(videos.map((v) => erroDoArquivoNovo(v, erroDoVideo, MENSAGEM_TIPO_DO_VIDEO)).filter((e): e is string => !!e)));
   return erros;
 }
@@ -99,6 +112,7 @@ export interface DadosDoProdutoNovo {
   descricao?: string;
   fotos?: Midia[];
   videos?: Midia[];
+  videoExterno?: Produto['videoExterno'];
   pesoOuQuantidade?: string;
   servePessoas?: number;
   unidadeDeVenda?: string;

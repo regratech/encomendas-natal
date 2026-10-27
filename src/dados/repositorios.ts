@@ -143,6 +143,7 @@ import {
   type IdentidadeVisual,
   type NovaIdentidadeVisual,
 } from '@/dominio/identidade-visual';
+import { errosDoContatoPublico, errosDoModoDaVitrine, lerContatoPublico, type ContatoPublico, type ModoDaVitrine } from '@/dominio/vitrine-publica';
 import { enviadorDesligado, maisNovaPrimeiro, MOTIVO_SEM_SERVICO, NOTIFICACOES_POR_EMAIL_LIGADAS, registrarNotificacoes, tentarEnviar, type EnviadorDeEmail, type Notificacao } from '@/dominio/notificacoes';
 import { EMBALAGEM_DA_PLANILHA, PRODUTOS_DA_PLANILHA, RECEITAS } from './semente';
 import { comDescricoesDaSemente } from './semente/descricoes';
@@ -186,6 +187,10 @@ export interface Configuracao {
    * e o intervalo entre os horários. Sem o campo (ou sem nenhum dia aberto): a retirada é combinada com o buffet.
    */
   horarioDeRetirada?: HorarioDeFuncionamento;
+  /** Os contatos públicos do buffet, que a loja mostra no rodapé (26/10/2026). Só os preenchidos aparecem. */
+  contatoPublico?: ContatoPublico;
+  /** Lista ou cartões, à parte no computador e no celular (26/10/2026). Sem o campo: lista nos dois. */
+  modoDaVitrine?: ModoDaVitrine;
 }
 export { ErroDeAcesso };
 
@@ -560,6 +565,8 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
   }
   /** As fotos e os vídeos de um produto guardado (também o vídeo único dos dados antigos). */
   const midiasDe = (p?: Produto): Midia[] => (p ? [...(p.fotos ?? []), ...(p.videos ?? []), ...(p.video ? [p.video] : [])] : []);
+  /** As chaves dos arquivos de um produto: cada foto ou vídeo e a versão pequena da foto (26/10/2026). */
+  const arquivosDe = (p?: Produto): string[] => midiasDe(p).flatMap((m) => (m.miniatura ? [m.id, m.miniatura] : [m.id]));
   /**
    * O produto pronto para a lista: confere as regras, guarda cada arquivo novo numa chave própria (com id novo) e deixa
    * só `{ id, tipo }`. Um arquivo sem conteúdo só fica se já era deste produto. `apagar`: os arquivos que saíram.
@@ -568,19 +575,24 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
     const erros = errosDoProduto(p);
     if (erros.length) throw new ErroDeAcesso(erros.join(' '));
     const antes = midiasDe(guardado);
-    const guardarMidia = (m: Midia): Midia | undefined => {
+    const guardarMidia = (m: Midia, foto = false): Midia | undefined => {
       if (!m.conteudo) return antes.find((a) => a.id === m.id);
       const nova: Midia = { id: globalThis.crypto.randomUUID(), tipo: lerDataUrl(m.conteudo)!.tipo };
       gravar(PREFIXO_DAS_MIDIAS + nova.id, m.conteudo);
+      // a versão pequena da foto, quando a tela mandou (já conferida pelas regras), na chave dela
+      if (foto && m.conteudoDaMiniatura) {
+        nova.miniatura = globalThis.crypto.randomUUID();
+        gravar(PREFIXO_DAS_MIDIAS + nova.miniatura, m.conteudoDaMiniatura);
+      }
       return nova;
     };
     const { fotos: _fotos, video: _video, videos: _videos, ...resto } = p;
-    const fotos = (p.fotos ?? []).map(guardarMidia).filter((m): m is Midia => !!m);
+    const fotos = (p.fotos ?? []).map((m) => guardarMidia(m, true)).filter((m): m is Midia => !!m);
     // a lista `videos` manda; o vídeo único dos dados antigos (`video`) entra nela e o campo antigo sai
-    const videos = videosDoProduto(p).map(guardarMidia).filter((m): m is Midia => !!m);
+    const videos = videosDoProduto(p).map((m) => guardarMidia(m)).filter((m): m is Midia => !!m);
     const produto: Produto = { ...resto, ...(fotos.length > 0 && { fotos }), ...(videos.length > 0 && { videos }) };
-    const ficaram = new Set(midiasDe(produto).map((m) => m.id));
-    return { produto, apagar: antes.filter((m) => !ficaram.has(m.id)).map((m) => m.id) };
+    const ficaram = new Set(arquivosDe(produto));
+    return { produto, apagar: arquivosDe(guardado).filter((id) => !ficaram.has(id)) };
   }
   function gravarProduto(p: Produto): Produto {
     const todos = produtos();
@@ -1241,8 +1253,11 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
         const texto = (c.enderecoRetirada ?? daAgenda()).trim();
         return { ...c, retirada: enderecoDoTextoAntigo(texto), enderecoRetirada: texto };
       },
-      salvar: async (c) => {
-        if (c.horarioDeRetirada !== undefined) exigir(errosDoHorarioDeFuncionamento(c.horarioDeRetirada));
+      salvar: async (recebida) => {
+        if (recebida.horarioDeRetirada !== undefined) exigir(errosDoHorarioDeFuncionamento(recebida.horarioDeRetirada));
+        exigir([...errosDoContatoPublico(recebida.contatoPublico), ...errosDoModoDaVitrine(recebida.modoDaVitrine)]);
+        // os contatos ficam guardados já limpos (o @ e os links viram o perfil; o site leva o https://)
+        const c = recebida.contatoPublico === undefined ? recebida : { ...recebida, contatoPublico: lerContatoPublico(recebida.contatoPublico as unknown as Record<string, unknown>).contato };
         gravar(CHAVES.configuracao, c.retirada ? { ...c, enderecoRetirada: textoDaRetirada(c.retirada) } : c);
       },
     },

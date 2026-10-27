@@ -1,5 +1,5 @@
 /** Lê um arquivo escolhido pelo usuário como dataURL. */
-export function lerComoDataUrl(arquivo: File): Promise<string> {
+export function lerComoDataUrl(arquivo: Blob): Promise<string> {
   return new Promise((resolver, recusar) => {
     const leitor = new FileReader();
     leitor.onload = () => resolver(String(leitor.result));

@@ -5,7 +5,7 @@
  * As regras recebem os repositórios completos e devolvem o resultado já cortado para quem pediu. A identidade vem
  * SEMPRE da sessão do servidor (`QuemPede`), nunca dos argumentos: o id da conta que a tela manda é ignorado.
  *
- *   anônimo (todos)  produtos e embalagens da vitrine (sem custo), configuração e identidade visual (públicas) e o
+ *   anônimo (todos)  produtos e embalagens da vitrine (sem custo), configuração (só os campos públicos) e identidade visual e o
  *                    andamento de um pedido pelo link (sem itens, valores ou contatos)
  *   cliente          a própria conta e os próprios pedidos; criar pedido (preços e frete refeitos aqui), calcular o frete
  *                    do endereço (com limite de consultas novas ao mapa por conta) e enviar o comprovante
@@ -24,6 +24,7 @@ import { MENSAGEM_FRETE_MUDOU, type FreteDoPedido } from '@/dominio/frete';
 import { MENSAGEM_PEDIDO_NAO_ENCONTRADO, comComprovante, montarItem, observacoesLimpas, totais, TAMANHO_MAXIMO_DO_COMPROVANTE, TIPOS_DO_COMPROVANTE, type ItemDoPedido, type NovoPedido, type Pedido } from '@/dominio/pedidos';
 import { precoDeVenda } from '@/dominio/precificacao';
 import { comCustoEmUso, embalagemDaVitrine, pedidoPublico, produtoDaVitrine } from '@/dominio/vitrine';
+import { configuracaoPublica } from '@/dominio/vitrine-publica';
 import { ErroDeAcesso, ErroForaDeVenda, type Conta, type Repositorios } from '@/dados/repositorios';
 import type { ContaDaEquipe } from '@/dominio/usuarios';
 
@@ -129,7 +130,8 @@ export const POLITICA: Record<string, Partial<Record<Papel, Regra>>> = {
   // a loja pergunta as receitas e os preços para refazer o custo: fora do ADM, nada sai (o preço já vem pronto)
   'receitas.listar': { anonimo: async () => [] },
   'precos.obter': { anonimo: async () => ({}) },
-  'configuracao.obter': { anonimo: (r) => r.configuracao.obter() },
+  // só os campos públicos (pagamento, retirada, contatos do rodapé e o modo da loja): o resto fica com o administrador
+  'configuracao.obter': { anonimo: async (r) => configuracaoPublica(await r.configuracao.obter()) },
   'identidade.obter': { anonimo: (r) => r.identidade.obter() },
   'pedidos.obter': {
     anonimo: async (r, [id]) => pedidoPara(await r.pedidos.obter(texto(id))),

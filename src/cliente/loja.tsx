@@ -2,10 +2,12 @@ import { Search, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Alerta, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
-import { useEmbalagens, useProdutosAoVivo } from '@/dados/consultas';
-import { apareceNaLoja, CATEGORIAS, type Categoria } from '@/dominio/produtos';
+import { useConfiguracao, useEmbalagens, useProdutosAoVivo } from '@/dados/consultas';
+import { apareceNaLoja, CATEGORIAS, type Categoria, type Embalagem, type Produto } from '@/dominio/produtos';
+import { modoDaVitrineDe, type ModoDeExibicao } from '@/dominio/vitrine-publica';
 import { cn } from '@/lib/utils';
-import { LinhaDoProduto } from './linha-do-produto';
+import { CartaoDoProduto, LinhaDoProduto } from './linha-do-produto';
+import { RodapeDaLoja } from './rodape-da-loja';
 import { AVISO_DE_ESGOTADOS, MENSAGEM_ACABOU_DE_ESGOTAR, useSacola } from './sacola';
 
 /** Sem acento e em minúsculas: "pao" acha "Pão". */
@@ -16,12 +18,18 @@ export function semAcento(texto: string): string {
 /**
  * `/`: a loja. No alto (fixos ao rolar), a busca pelo nome e as categorias (filtro, uma por vez); abaixo, a lista por
  * categoria, em linhas (nome, preço por unidade e Adicionar). Fora Da Vitrine não aparece; Esgotado Visível aparece
- * apagado, com o aviso "Esgotado" e sem Adicionar.
+ * apagado, com o aviso "Esgotado" e sem Adicionar. Embaixo, o rodapé com os contatos do buffet.
+ *
+ * Lista ou cartões (26/10/2026): a dona escolhe em Configurações › Identidade visual, à parte para o computador e para o
+ * celular. A troca é só por CSS, na largura `lg` do Tailwind (1024 px: abaixo é celular, inclusive o tablet em pé; dali
+ * para cima, computador): quando os dois modos são diferentes, os dois vêm na página e cada um aparece só na sua
+ * largura, sem esperar o JavaScript medir a tela (nada pisca). As fotos do modo escondido não carregam (`loading="lazy"`).
  */
 export function Loja() {
   // Relê quando a versão do servidor muda (o ADM esgotou um produto), a cada 15 s e ao voltar à janela: a mudança chega em segundos.
   const produtos = useProdutosAoVivo();
   const embalagens = useEmbalagens();
+  const configuracao = useConfiguracao();
   const { saiuEsgotado, esgotouAgora, dispensarAviso } = useSacola();
   const [busca, setBusca] = useState('');
   const [categoria, setCategoria] = useState<Categoria | null>(null);
@@ -29,7 +37,10 @@ export function Loja() {
   useEffect(() => dispensarAviso, [dispensarAviso]);
 
   const erro = produtos.isError || embalagens.isError;
-  const pronto = !!produtos.data && !!embalagens.data;
+  // espera a configuração (o modo da loja) para não mostrar a lista e logo trocar pelos cartões; sem ela, a lista
+  const pronto = !!produtos.data && !!embalagens.data && (!!configuracao.data || configuracao.isError);
+  const modo = modoDaVitrineDe(configuracao.data?.modoDaVitrine);
+  const cartoesNoComputador = modo.computador === 'cartoes';
   const aVenda = useMemo(() => (pronto ? produtos.data!.filter(apareceNaLoja) : []), [pronto, produtos.data]);
   // O filtro só oferece as categorias que têm algo na vitrine.
   const categorias = CATEGORIAS.filter((c) => aVenda.some((p) => p.categoria === c));
@@ -49,7 +60,7 @@ export function Loja() {
     <>
       {/* a loja mostra só a logo no topo; o título fica para leitores de tela */}
       <h1 className="sr-only">Produtos</h1>
-      <div className="mx-auto max-w-3xl pt-5 sm:pt-8">
+      <div className={cn('mx-auto max-w-3xl pt-5 sm:pt-8', cartoesNoComputador && 'lg:max-w-none')}>
         {esgotouAgora && <Alerta tipo="aviso">{MENSAGEM_ACABOU_DE_ESGOTAR}</Alerta>}
         {saiuEsgotado && <Alerta tipo="aviso">{AVISO_DE_ESGOTADOS}</Alerta>}
         {erro && <Alerta>Não foi possível carregar os produtos. Atualize a página para tentar de novo.</Alerta>}
@@ -128,16 +139,47 @@ export function Loja() {
               </h2>
               {filtrando && <span className="numeros shrink-0 text-[12px] text-fraca">{s.itens.length === 1 ? '1 produto' : `${s.itens.length} produtos`}</span>}
             </div>
-            <ul className="divide-y divide-border">
-              {s.itens.map((p) => (
-                <li key={p.id}>
-                  <LinhaDoProduto produto={p} embalagem={embalagens.data!.find((e) => e.id === p.embalagemId)} />
-                </li>
-              ))}
-            </ul>
+            <ProdutosDaSecao itens={s.itens} embalagens={embalagens.data!} celular={modo.celular} computador={modo.computador} />
           </section>
         ))}
       </div>
+      {pronto && <RodapeDaLoja />}
+    </>
+  );
+}
+
+/**
+ * Os produtos de uma categoria no modo escolhido. Modos iguais: uma vez só. Diferentes: os dois, cada um visível só na
+ * sua largura (`lg:hidden` e `hidden lg:…`).
+ */
+function ProdutosDaSecao(props: { itens: Produto[]; embalagens: Embalagem[]; celular: ModoDeExibicao; computador: ModoDeExibicao }) {
+  const { itens, embalagens, celular, computador } = props;
+  const embalagemDe = (p: Produto) => embalagens.find((e) => e.id === p.embalagemId);
+  const desenhar = (modo: ModoDeExibicao, tela: 'todas' | 'celular' | 'computador') => {
+    const visibilidade = tela === 'celular' ? 'lg:hidden' : tela === 'computador' ? (modo === 'lista' ? 'hidden lg:block' : 'hidden lg:grid') : '';
+    return modo === 'lista' ? (
+      <ul key={tela} data-modo-da-loja="lista" data-tela={tela} className={cn('divide-y divide-border', visibilidade)}>
+        {itens.map((p) => (
+          <li key={p.id}>
+            <LinhaDoProduto produto={p} embalagem={embalagemDe(p)} />
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <ul key={tela} data-modo-da-loja="cartoes" data-tela={tela} className={cn('grid grid-cols-2 gap-3 pt-4 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4', visibilidade)}>
+        {itens.map((p) => (
+          <li key={p.id} className="min-w-0">
+            <CartaoDoProduto produto={p} embalagem={embalagemDe(p)} />
+          </li>
+        ))}
+      </ul>
+    );
+  };
+  if (celular === computador) return desenhar(celular, 'todas');
+  return (
+    <>
+      {desenhar(celular, 'celular')}
+      {desenhar(computador, 'computador')}
     </>
   );
 }

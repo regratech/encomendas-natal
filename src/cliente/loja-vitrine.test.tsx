@@ -17,7 +17,7 @@ async function comProdutoCompleto() {
     pesoOuQuantidade: '1,5 kg',
     servePessoas: 8,
     fotos: [arquivo('image/jpeg'), arquivo('image/png'), arquivo('image/webp')],
-    videos: [arquivo('video/mp4'), arquivo('video/webm')],
+    videos: [arquivo('video/mp4')],
   });
   const guardado = (await repositorios.produtos.listar()).find((p) => p.id === BEEF)!;
   return { repositorios, guardado };
@@ -85,12 +85,12 @@ describe('loja: apresentação do produto', () => {
     expect(regiao.compareDocumentPosition(within(janela).getByRole('heading', { name: 'Beef Wellington' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const carrossel = within(regiao);
     const atual = () => carrossel.getAllByRole('group').find((g) => g.getAttribute('aria-hidden') !== 'true')!;
-    // 3 fotos e 2 vídeos: 5 partes, a primeira é sempre a foto de capa
-    expect(carrossel.getAllByRole('group', { hidden: true }).map((g) => g.getAttribute('aria-label'))).toEqual(['1 de 5', '2 de 5', '3 de 5', '4 de 5', '5 de 5']);
+    // 3 fotos e 1 vídeo: 4 partes, a primeira é sempre a foto de capa
+    expect(carrossel.getAllByRole('group', { hidden: true }).map((g) => g.getAttribute('aria-label'))).toEqual(['1 de 4', '2 de 4', '3 de 4', '4 de 4']);
     const grande = within(atual()).getByRole('img', { name: 'Foto 1 de Beef Wellington' });
     expect(grande).toHaveAttribute('src', `/api/midia/${guardado.fotos![0].id}`);
     expect(carrossel.getAllByRole('button', { name: /^Ver Foto \d de 3$/ })).toHaveLength(3);
-    expect(carrossel.getAllByRole('button', { name: /^Ver Vídeo \d de 2$/ })).toHaveLength(2);
+    expect(carrossel.getAllByRole('button', { name: /^Ver Vídeo$/ })).toHaveLength(1);
     expect(carrossel.getByRole('button', { name: 'Ver Foto 1 de 3' })).toHaveAttribute('aria-current', 'true');
     expect(carrossel.getByRole('button', { name: 'Anterior' })).toBeDisabled();
     await u.click(carrossel.getByRole('button', { name: 'Próxima' }));
@@ -111,7 +111,7 @@ describe('loja: apresentação do produto', () => {
     expect(await within(janela).findByLabelText('Quantidade de Beef Wellington')).toHaveValue('1');
   });
 
-  it('os vídeos vêm depois das fotos; cada um só carrega quando a sua parte aparece, nunca toca sozinho, e sai da página ao passar', async () => {
+  it('o vídeo vem depois das fotos; só entra na página quando a parte dele aparece, nada carrega antes do play (capa = primeira foto) e sai ao passar', async () => {
     const u = userEvent.setup();
     const { repositorios, guardado } = await comProdutoCompleto();
     renderizarApp('/', { repositorios });
@@ -119,26 +119,28 @@ describe('loja: apresentação do produto', () => {
     const janela = await screen.findByRole('dialog', { name: 'Beef Wellington' });
     const carrossel = within(janela).getByRole('region', { name: 'Fotos e vídeos de Beef Wellington' });
     expect(janela.querySelector('video')).toBeNull();
-    await u.click(within(carrossel).getByRole('button', { name: 'Ver Vídeo 1 de 2' }));
-    let video = janela.querySelector('video')!;
+    await u.click(within(carrossel).getByRole('button', { name: 'Ver Foto 3 de 3' }));
+    expect(janela.querySelector('video')).toBeNull();
+    // deslizar o dedo para a esquerda vai para a próxima parte (o vídeo)
+    fireEvent.touchStart(carrossel, { touches: [{ clientX: 300, clientY: 100 }], changedTouches: [{ clientX: 300, clientY: 100 }] });
+    fireEvent.touchEnd(carrossel, { changedTouches: [{ clientX: 120, clientY: 110 }] });
+    const video = janela.querySelector('video')!;
     expect(janela.querySelectorAll('video')).toHaveLength(1);
-    expect(video).toHaveAttribute('aria-label', 'Vídeo 1 de Beef Wellington');
+    expect(video).toHaveAttribute('aria-label', 'Vídeo de Beef Wellington');
     expect(video).toHaveAttribute('controls');
     expect(video).toHaveAttribute('playsinline');
+    expect(video).toHaveAttribute('preload', 'none');
+    expect(video).toHaveAttribute('poster', `/api/midia/${guardado.fotos![0].id}`);
     expect(video).not.toHaveAttribute('autoplay');
     expect(video.querySelector('source')).toHaveAttribute('src', `/api/midia/${guardado.videos![0].id}`);
     expect(video.querySelector('source')).toHaveAttribute('type', 'video/mp4');
-    // deslizar o dedo para a esquerda vai para a próxima parte (o segundo vídeo); o primeiro sai da página
-    fireEvent.touchStart(carrossel, { touches: [{ clientX: 300, clientY: 100 }], changedTouches: [{ clientX: 300, clientY: 100 }] });
-    fireEvent.touchEnd(carrossel, { changedTouches: [{ clientX: 120, clientY: 110 }] });
-    video = janela.querySelector('video')!;
-    expect(janela.querySelectorAll('video')).toHaveLength(1);
-    expect(video.querySelector('source')).toHaveAttribute('src', `/api/midia/${guardado.videos![1].id}`);
     expect(within(carrossel).getByRole('button', { name: 'Próxima' })).toBeDisabled();
-    // para a direita volta
+    // para a direita volta; o vídeo sai da página (e para)
     fireEvent.touchStart(carrossel, { touches: [{ clientX: 100, clientY: 100 }], changedTouches: [{ clientX: 100, clientY: 100 }] });
     fireEvent.touchEnd(carrossel, { changedTouches: [{ clientX: 260, clientY: 100 }] });
-    expect(janela.querySelector('video source')).toHaveAttribute('src', `/api/midia/${guardado.videos![0].id}`);
+    expect(janela.querySelector('video')).toBeNull();
+    await u.click(within(carrossel).getByRole('button', { name: 'Ver Vídeo' }));
+    expect(janela.querySelector('video')).not.toBeNull();
     await u.click(within(carrossel).getByRole('button', { name: 'Ver Foto 1 de 3' }));
     expect(janela.querySelector('video')).toBeNull();
   });
@@ -167,7 +169,7 @@ describe('loja: apresentação do produto', () => {
     renderizarApp('/', { repositorios });
     await u.click(await screen.findByRole('button', { name: 'Beef Wellington' }));
     const janela = await screen.findByRole('dialog', { name: 'Beef Wellington' });
-    await u.click(within(janela).getByRole('button', { name: 'Ver Vídeo 1 de 1' }));
+    await u.click(within(janela).getByRole('button', { name: 'Ver Vídeo' }));
     expect(janela.querySelector('video source')).toHaveAttribute('src', '/api/midia/video-antigo');
   });
 
