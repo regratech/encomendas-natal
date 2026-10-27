@@ -92,3 +92,10 @@ com `buffet_id NOT NULL` e toda função recusando buffet vazio; cookies sem `Do
    plataforma entra em qualquer buffet; registrar cada acesso (quem, quando, qual buffet) para auditoria.
 7. Planos/limites por buffet: depois.
 8. E-mails com o nome de cada buffet: depois do domínio.
+
+### Pedido da dona (27/10/2026): a aba "Outros buffets" no ADM do Regra 3
+O painel da plataforma (F4) não fica num endereço à parte: é uma aba a mais no menu lateral do ADM, SÓ no buffet
+Regra 3 e só para a administradora da plataforma, na penúltima posição (logo antes de "Configurações"), com o nome
+"Outros buffets". Nela a dona cria buffets (nome, subdomínio, catálogo inicial: vazio / produtos copiados / planilha),
+lista e suspende, e ENTRA em qualquer buffet para ver e gerenciar tudo (pedidos, produtos, estoque, configurações…),
+com cada entrada registrada em `acessos_da_plataforma`. Os outros buffets nunca veem essa aba.
