@@ -19,7 +19,8 @@ import type { EnviadorDeEmail } from '@/dominio/notificacoes';
 import type { ArmazenamentoDoServidor } from './armazenamento';
 import { ErroDeContagem } from './armazenamento-em-tabelas';
 import { arquivoDoValor, ehChaveDeArquivo, valorDoArquivo } from './armazenamento-supabase';
-import type { BancoDeChaves } from './banco-de-chaves';
+import { ehBancoDosBuffets, exigirBuffet, type BancoDeChaves, type BancoDosBuffets } from './banco-de-chaves';
+import { REGRA_3 } from './buffets';
 import { estadoDoValor, mudancaDaChave, textoDoEstado, type Estado } from './tabelas';
 
 export type Tarefa<T> = (repos: Repositorios, armazenamento: Storage) => Promise<T>;
@@ -34,22 +35,26 @@ export interface Execucao {
   rotulo?: string;
 }
 
+/**
+ * Vários buffets (F0, 27/10/2026): tudo recebe o buffet (`buffetId`, o que o middleware `resolverBuffet` achou pelo
+ * endereço): os dados, a versão, os arquivos e os resultados guardados de um buffet nunca se misturam com os de outro.
+ */
 export interface FonteDeDados {
-  abrir(): Execucao;
-  /** O número que as telas perguntam para saber se algo mudou. */
-  versao(): Promise<number>;
+  abrir(buffetId: string): Execucao;
+  /** O número que as telas deste buffet perguntam para saber se algo mudou. */
+  versao(buffetId: string): Promise<number>;
   /**
    * Um endereço curto e assinado para o navegador buscar um arquivo (foto, vídeo) direto do Storage. `undefined`: a fonte
    * não tem isso (o arquivo sai pela própria API).
    */
-  enderecoDoArquivo?(chave: string): Promise<string | undefined>;
+  enderecoDoArquivo?(buffetId: string, chave: string): Promise<string | undefined>;
   /** Um endereço curto e assinado para a tela mandar um arquivo direto ao Storage; sem isso, vai pela própria API. */
-  enderecoDeEnvio?(chave: string, tipo: string): Promise<{ url: string; cabecalhos: Record<string, string> }>;
+  enderecoDeEnvio?(buffetId: string, chave: string, tipo: string): Promise<{ url: string; cabecalhos: Record<string, string> }>;
   /**
-   * Um resultado que só depende de `chaves` (a vitrine), guardado: enquanto nenhuma delas mudar, volta o guardado sem ler
-   * os dados (só as versões). Sem isso (a fonte local, tudo na memória), calcula sempre.
+   * Um resultado que só depende de `chaves` (a vitrine), guardado POR BUFFET: enquanto nenhuma delas mudar, volta o
+   * guardado sem ler os dados (só as versões). Sem isso (a fonte local, tudo na memória), calcula sempre.
    */
-  lembrar?<T>(nome: string, chaves: string[], calcular: (exec: Execucao) => Promise<T>): Promise<T>;
+  lembrar?<T>(buffetId: string, nome: string, chaves: string[], calcular: (exec: Execucao) => Promise<T>): Promise<T>;
   /** Na fonte sem estado: as chaves lidas fora do previsto, por rótulo (grupo.metodo), para o log e os testes. */
   readonly imprevistas?: Map<string, Set<string>>;
 }
@@ -70,7 +75,14 @@ export function criarFonteLocal(armazenamento: ArmazenamentoDoServidor, opcoes: 
     precarregar: async () => undefined,
     executar: (tarefa) => umPorVez(() => tarefa(repos, armazenamento)),
   };
-  return { abrir: () => execucao, versao: async () => armazenamento.versao() };
+  // os arquivos de `dados/` (ou a memória) são de um buffet só: o Regra 3
+  const soDoRegra3 = (buffetId: string) => {
+    if (buffetId !== REGRA_3) throw new Error('Os dados locais são só do Regra 3.');
+  };
+  return {
+    abrir: (buffetId) => (soDoRegra3(buffetId), execucao),
+    versao: async (buffetId) => (soDoRegra3(buffetId), armazenamento.versao()),
+  };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -139,7 +151,8 @@ export class ArmazenamentoDoPedido implements Storage {
 
 export interface OpcoesDaFonteSemEstado {
   enviador?: EnviadorDeEmail;
-  medidorDeDistancia?: MedidorDeDistancia;
+  /** Um medidor para todos, ou um por buffet (o cache e o limite do frete no banco são de cada buffet). */
+  medidorDeDistancia?: MedidorDeDistancia | ((buffetId: string) => MedidorDeDistancia | undefined);
   /** Onde avisar (padrão: console). */
   avisar?: (mensagem: string) => void;
   /** Espera antes de tentar de novo depois de um conflito (os testes trocam por nada). */
@@ -166,13 +179,27 @@ async function emParalelo<T>(itens: T[], simultaneos: number, fazer: (item: T) =
   await Promise.all(Array.from({ length: Math.max(1, Math.min(simultaneos, fila.length)) }, trabalhar));
 }
 
-export function criarFonteSemEstado(banco: BancoDeChaves, opcoes: OpcoesDaFonteSemEstado = {}): FonteDeDados {
+/**
+ * `bancos`: os bancos de cada buffet (`doBuffet`); um `BancoDeChaves` sozinho é o banco só do Regra 3 (os testes de
+ * sempre): pedir outro buffet a ele é erro.
+ */
+export function criarFonteSemEstado(bancos: BancoDosBuffets | BancoDeChaves, opcoes: OpcoesDaFonteSemEstado = {}): FonteDeDados {
   const avisar = opcoes.avisar ?? ((m: string) => console.warn(m));
   const esperar = opcoes.esperar ?? ((ms: number) => new Promise<void>((pronto) => setTimeout(pronto, ms)));
   const simultaneos = opcoes.downloadsSimultaneos ?? 8;
   const imprevistas = new Map<string, Set<string>>();
+  const bancoDo = (buffetId: string): BancoDeChaves => {
+    exigirBuffet(buffetId);
+    if (ehBancoDosBuffets(bancos)) return bancos.doBuffet(buffetId);
+    if (buffetId !== REGRA_3) throw new Error('Este banco é só do Regra 3.');
+    return bancos;
+  };
+  const medidorDo = (buffetId: string) =>
+    typeof opcoes.medidorDeDistancia === 'function' ? opcoes.medidorDeDistancia(buffetId) : opcoes.medidorDeDistancia;
 
-  function abrir(): Execucao {
+  function abrir(buffetId: string): Execucao {
+    const banco = bancoDo(buffetId);
+    const medidorDeDistancia = medidorDo(buffetId);
     const conhecidas = new Map<string, Conhecida>();
     /** O número reservado por este pedido: refazer a chamada (conflito) não gasta outro número. */
     let numeroReservado: number | undefined;
@@ -207,11 +234,11 @@ export function criarFonteSemEstado(banco: BancoDeChaves, opcoes: OpcoesDaFonteS
         if (numeroReservado === undefined || numeroReservado < minimo) numeroReservado = Math.max(await banco.proximoNumeroDoPedido(minimo), minimo);
         return numeroReservado;
       },
-      ...(opcoes.medidorDeDistancia && {
+      ...(medidorDeDistancia && {
         medidorDeDistancia: {
           medir: (origem, destino, o) => {
             exigirRodadaCompleta();
-            return opcoes.medidorDeDistancia!.medir(origem, destino, o);
+            return medidorDeDistancia.medir(origem, destino, o);
           },
         },
       }),
@@ -344,24 +371,29 @@ export function criarFonteSemEstado(banco: BancoDeChaves, opcoes: OpcoesDaFonteS
   }
 
   const validade = opcoes.validadeDaLembranca ?? 10 * 60 * 1000;
-  async function lembrar<T>(nome: string, chaves: string[], calcular: (exec: Execucao) => Promise<T>): Promise<T> {
+  async function lembrar<T>(buffetId: string, nome: string, chaves: string[], calcular: (exec: Execucao) => Promise<T>): Promise<T> {
+    const banco = bancoDo(buffetId);
     // as versões ANTES de ler os dados: se algo mudar no meio, o guardado fica com versões velhas e é refeito depois
     const [versoes, guardada] = await Promise.all([banco.versoesDe(chaves), banco.lerLembranca(nome).catch(() => undefined)]);
     const iguais = guardada && Date.now() - guardada.em < validade && chaves.every((c) => guardada.versoes[c] === versoes[c]);
     if (iguais) return guardada.valor as T;
-    const valor = await calcular(abrir());
+    const valor = await calcular(abrir(buffetId));
     await banco.gravarLembranca(nome, versoes, valor).catch((e: unknown) => avisar(`Lembrança ${nome} não guardada: ${e instanceof Error ? e.message : e}`));
     return valor;
   }
 
+  // os endereços assinados existem quando o banco tem (o do Regra 3 serve de amostra: todos são do mesmo tipo)
+  const amostra = bancoDo(REGRA_3);
   return {
     abrir,
     lembrar,
-    versao: () => banco.versaoGeral(),
+    versao: (buffetId) => bancoDo(buffetId).versaoGeral(),
     imprevistas,
-    ...(banco.enderecoDeEnvio && { enderecoDeEnvio: (chave: string, tipo: string) => banco.enderecoDeEnvio!(chave, tipo) }),
-    ...(banco.enderecoDoArquivo && {
-      enderecoDoArquivo: (chave: string) => banco.enderecoDoArquivo!(chave, opcoes.segundosDoEndereco ?? 3600),
+    ...(amostra.enderecoDeEnvio && {
+      enderecoDeEnvio: (buffetId: string, chave: string, tipo: string) => bancoDo(buffetId).enderecoDeEnvio!(chave, tipo),
+    }),
+    ...(amostra.enderecoDoArquivo && {
+      enderecoDoArquivo: (buffetId: string, chave: string) => bancoDo(buffetId).enderecoDoArquivo!(chave, opcoes.segundosDoEndereco ?? 3600),
     }),
   };
 }

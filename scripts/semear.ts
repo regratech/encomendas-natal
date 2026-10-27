@@ -5,12 +5,13 @@
  * em saldo e nunca troca um preço digitado pela dona.
  *
  * Usa as chaves do `.env` (SUPABASE_URL e SUPABASE_SECRET_KEY) ou outro arquivo: `npm run semear -- --ambiente .env.supabase`.
- * Sem as chaves do Supabase, use `npm run insumos` (arquivos da pasta `dados/`).
+ * Sem as chaves do Supabase, use `npm run insumos` (arquivos da pasta `dados/`). Vários buffets (F0): semeia o Regra 3.
  */
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { configuracaoDoSupabase, criarClienteDoServidor, lerArquivoDeAmbiente } from '../server/armazenamento-supabase';
 import { criarBancoSupabase } from '../server/banco-de-chaves';
+import { REGRA_3 } from '../server/buffets';
 import { CHAVES_DE_QUEM_PEDE, chavesPrevistas } from '../server/chaves-dos-metodos';
 import { criarFonteSemEstado } from '../server/fonte-de-dados';
 import { semearInsumos, textoDoResultado } from '../server/semear-insumos';
@@ -24,7 +25,7 @@ if (!supabase) {
   process.exit(1);
 }
 const fonte = criarFonteSemEstado(criarBancoSupabase(criarClienteDoServidor(supabase.url, supabase.chaveSecreta)));
-const exec = fonte.abrir();
+const exec = fonte.abrir(REGRA_3);
 exec.rotulo = 'semear';
 await exec.precarregar([...CHAVES_DE_QUEM_PEDE, ...chavesPrevistas('insumos', 'registrarDaPlanilha', []), ...chavesPrevistas('insumos', 'aplicarPrecosDeBase', [])]);
 const resultado = await exec.executar((_repos, armazenamento) => semearInsumos(armazenamento, join(raiz, 'dados-origem')));

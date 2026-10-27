@@ -8,6 +8,7 @@ import { PREFIXO_DAS_MIDIAS } from '@/dominio/produtos';
 import { criarArmazenamento } from './armazenamento';
 import { ErroDeContagem } from './armazenamento-em-tabelas';
 import { aplicarMudanca, chavesDaResposta, criarBancoNaMemoria, type BancoDeChaves } from './banco-de-chaves';
+import { REGRA_3 } from './buffets';
 import { CHAVES_DE_QUEM_PEDE } from './chaves-dos-metodos';
 import { ArmazenamentoDoPedido, criarFonteSemEstado, ErroDeConcorrencia, TENTATIVAS_NO_CONFLITO } from './fonte-de-dados';
 import { estadoDoValor, mudancaDaChave, textoDoEstado, type Mudanca } from './tabelas';
@@ -26,7 +27,7 @@ describe('fonte sem estado', () => {
   it('lê as chaves previstas numa ida só e não grava nada numa leitura', async () => {
     const banco = criarBancoNaMemoria(comDados({ [VEICULOS]: [{ id: 'v1', nome: 'Fiorino', placa: 'ABC1D23' }], 'encomendas:descricoes-semeadas': true }));
     const fonte = criarFonteSemEstado(banco, { ...opcoes, estrito: true });
-    const exec = fonte.abrir();
+    const exec = fonte.abrir(REGRA_3);
     await exec.precarregar(['encomendas:descricoes-semeadas', 'encomendas:produtos', VEICULOS]);
     const lista = await exec.executar((repos) => repos.veiculos.listar());
     expect(lista.map((v) => v.id)).toEqual(['v1']);
@@ -42,15 +43,15 @@ describe('fonte sem estado', () => {
     const base = criarBancoNaMemoria(armazenamento);
     const banco: BancoDeChaves = { ...base, gravar: (m, v) => (gravadas.push(m), base.gravar(m, v)) };
     const fonte = criarFonteSemEstado(banco, opcoes);
-    const antes = await fonte.versao();
-    const exec = fonte.abrir();
+    const antes = await fonte.versao(REGRA_3);
+    const exec = fonte.abrir(REGRA_3);
     await exec.precarregar([...CHAVES_DE_QUEM_PEDE, VEICULOS]);
     await exec.executar((repos) => repos.veiculos.salvar({ id: 'v2', nome: 'B novo', placa: 'BBB2B22' } as never));
     expect(gravadas).toHaveLength(1);
     expect(gravadas[0]).toMatchObject([{ operacao: 'colecao', chave: VEICULOS, apagar: [], ordens: [] }]);
     expect((gravadas[0][0] as Extract<Mudanca, { operacao: 'colecao' }>).gravar.map((l) => l.id)).toEqual(['v2']);
     expect(base.versoes.get(VEICULOS)).toBe(1);
-    expect(await fonte.versao()).toBeGreaterThan(antes);
+    expect(await fonte.versao(REGRA_3)).toBeGreaterThan(antes);
     expect(JSON.parse(armazenamento.getItem(VEICULOS)!)[1].nome).toBe('B novo');
   });
 
@@ -62,12 +63,12 @@ describe('fonte sem estado', () => {
         if (!porFora) return;
         porFora = false;
         // a outra instância grava v9 pela própria fonte, entre a leitura e a gravação desta chamada
-        const outra = criarFonteSemEstado(banco, opcoes).abrir();
+        const outra = criarFonteSemEstado(banco, opcoes).abrir(REGRA_3);
         await outra.precarregar([...CHAVES_DE_QUEM_PEDE, VEICULOS]);
         await outra.executar((repos) => repos.veiculos.salvar({ id: 'v9', nome: 'Outra', placa: 'ZZZ9Z99' } as never));
       },
     });
-    const exec = criarFonteSemEstado(banco, opcoes).abrir();
+    const exec = criarFonteSemEstado(banco, opcoes).abrir(REGRA_3);
     await exec.precarregar([...CHAVES_DE_QUEM_PEDE, VEICULOS]);
     let rodadas = 0;
     await exec.executar((repos) => {
@@ -81,7 +82,7 @@ describe('fonte sem estado', () => {
 
   it('a versão de uma chave só LIDA também é conferida (a regra decidiu com o que leu)', async () => {
     const banco = criarBancoNaMemoria(comDados({ [VEICULOS]: [], [PEDIDOS]: [] }));
-    const exec = criarFonteSemEstado(banco, opcoes).abrir();
+    const exec = criarFonteSemEstado(banco, opcoes).abrir(REGRA_3);
     await exec.precarregar([VEICULOS, PEDIDOS]);
     let primeira = true;
     await exec.executar(async (_repos, armazenamento) => {
@@ -106,7 +107,7 @@ describe('fonte sem estado', () => {
     const novo = { contaId: 'c1', itens: [], subtotal: 0, total: 0, formaDePagamento: 'dinheiro' } as never;
     const criados = await Promise.all(
       Array.from({ length: 6 }, async () => {
-        const exec = fonte.abrir();
+        const exec = fonte.abrir(REGRA_3);
         await exec.precarregar(['encomendas:descricoes-semeadas', 'encomendas:produtos', PEDIDOS, 'encomendas:ultimo-numero']);
         return exec.executar((repos) => repos.pedidos.criar(novo));
       }),
@@ -120,7 +121,7 @@ describe('fonte sem estado', () => {
   it('desiste depois de muitos conflitos seguidos (o erro diz para tentar de novo)', async () => {
     const base = criarBancoNaMemoria(comDados({ [VEICULOS]: [] }));
     const banco: BancoDeChaves = { ...base, gravar: async () => ({ conflito: [VEICULOS] }) };
-    const exec = criarFonteSemEstado(banco, opcoes).abrir();
+    const exec = criarFonteSemEstado(banco, opcoes).abrir(REGRA_3);
     await exec.precarregar([...CHAVES_DE_QUEM_PEDE, VEICULOS]);
     let rodadas = 0;
     await expect(
@@ -147,7 +148,7 @@ describe('fonte sem estado', () => {
         return base.gravar(m, v);
       },
     };
-    const exec = criarFonteSemEstado(banco, opcoes).abrir();
+    const exec = criarFonteSemEstado(banco, opcoes).abrir(REGRA_3);
     await exec.precarregar([...CHAVES_DE_QUEM_PEDE, VEICULOS]);
     await exec.executar((repos) => repos.veiculos.salvar({ id: 'v2', nome: 'B', placa: 'BBB2B22' } as never));
     expect(recebidas.map((m) => (m as { completa?: boolean }).completa)).toEqual([false, true]);
@@ -158,14 +159,14 @@ describe('fonte sem estado', () => {
     const banco = criarBancoNaMemoria(comDados({ [VEICULOS]: [{ id: 'v1', nome: 'A', placa: 'AAA1A11' }] }));
     const avisos: string[] = [];
     const fonte = criarFonteSemEstado(banco, { ...opcoes, avisar: (m) => avisos.push(m) });
-    const exec = fonte.abrir();
+    const exec = fonte.abrir(REGRA_3);
     exec.rotulo = 'veiculos.listar';
     const lista = await exec.executar((repos) => repos.veiculos.listar());
     expect(lista).toHaveLength(1);
     expect(avisos.some((a) => a.includes('veiculos.listar') && a.includes(VEICULOS))).toBe(true);
     expect([...(fonte.imprevistas?.get('veiculos.listar') ?? [])]).toContain(VEICULOS);
     // estrita (os testes): a mesma coisa vira erro
-    const estrita = criarFonteSemEstado(banco, { ...opcoes, estrito: true }).abrir();
+    const estrita = criarFonteSemEstado(banco, { ...opcoes, estrito: true }).abrir(REGRA_3);
     await expect(estrita.executar((repos) => repos.veiculos.listar())).rejects.toThrow(/fora do previsto/);
   });
 
@@ -177,7 +178,7 @@ describe('fonte sem estado', () => {
       ...banco,
       gravar: async (m, v) => (conflitos-- > 0 ? { conflito: [VEICULOS] } : banco.gravar(m, v)),
     };
-    const exec = criarFonteSemEstado(comConflito, opcoes).abrir();
+    const exec = criarFonteSemEstado(comConflito, opcoes).abrir(REGRA_3);
     await exec.precarregar([...CHAVES_DE_QUEM_PEDE, VEICULOS]);
     const ids: string[] = [];
     await exec.executar(async (_repos, a) => {
@@ -212,19 +213,19 @@ describe('resultado guardado (a vitrine)', () => {
       await exec.precarregar([...CHAVES_DE_QUEM_PEDE, VEICULOS]);
       return exec.executar(async (repos) => (await repos.veiculos.listar()).map((v) => v.nome));
     };
-    expect(await fonte.lembrar!('nomes', [VEICULOS], calcular)).toEqual(['A']);
+    expect(await fonte.lembrar!(REGRA_3, 'nomes', [VEICULOS], calcular)).toEqual(['A']);
     const leituras = banco.chamadas.ler;
-    expect(await fonte.lembrar!('nomes', [VEICULOS], calcular)).toEqual(['A']);
+    expect(await fonte.lembrar!(REGRA_3, 'nomes', [VEICULOS], calcular)).toEqual(['A']);
     expect(contas).toBe(1);
     expect(banco.chamadas.ler).toBe(leituras); // nenhum dado lido: só as versões
-    const exec = fonte.abrir();
+    const exec = fonte.abrir(REGRA_3);
     await exec.precarregar([...CHAVES_DE_QUEM_PEDE, VEICULOS]);
     await exec.executar((repos) => repos.veiculos.salvar({ id: 'v2', nome: 'B', placa: 'BBB2B22' } as never));
-    expect(await fonte.lembrar!('nomes', [VEICULOS], calcular)).toEqual(['A', 'B']);
+    expect(await fonte.lembrar!(REGRA_3, 'nomes', [VEICULOS], calcular)).toEqual(['A', 'B']);
     expect(contas).toBe(2);
     // e vence com o tempo, mesmo sem mudança (segurança)
     const curta = criarFonteSemEstado(banco, { ...opcoes, validadeDaLembranca: 0 });
-    await curta.lembrar!('nomes', [VEICULOS], calcular);
+    await curta.lembrar!(REGRA_3, 'nomes', [VEICULOS], calcular);
     expect(contas).toBe(3);
   });
 });

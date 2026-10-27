@@ -7,7 +7,8 @@
  * É o que roda na Vercel (`server/vercel.ts`) e também no computador com `SUPABASE_TABELAS=1` (`npm run dev`,
  * `npm start`): os dois podem rodar ao mesmo tempo sem atrapalhar um ao outro.
  *
- * Precisa das migrações `20261016120000_api-sem-estado.sql` e `20261016180000_sessoes-das-abas.sql` aplicadas.
+ * Precisa das migrações `20261016120000_api-sem-estado.sql`, `20261016180000_sessoes-das-abas.sql` e
+ * `20261027120000_varios-buffets-f0.sql` (vários buffets) aplicadas.
  */
 import { createHmac } from 'node:crypto';
 import type { Hono } from 'hono';
@@ -18,8 +19,9 @@ import { configuracaoDaAutenticacao, criarAutenticacaoSupabase } from './autenti
 import { criarBancoSupabase } from './banco-de-chaves';
 import { criarEnviadorDeEmail } from './enviador-de-email';
 import { criarFonteSemEstado } from './fonte-de-dados';
-import { medidorDoAmbiente } from './frete';
+import { medidoresNoBanco } from './frete';
 import { criarCofreSupabase, criarRegistroSupabase } from './sessoes';
+import { configuracaoDosEnderecos, criarCatalogoSupabase } from './buffets';
 
 /**
  * O segredo dos cookies do Google: o mesmo em todas as instâncias, tirado da chave secreta do Supabase (que só o
@@ -40,12 +42,14 @@ export function criarAppSemEstado(ambiente: NodeJS.ProcessEnv = process.env): Ho
   else console.error('Acesso desligado: faltam SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY e SUPABASE_SECRET_KEY. Ninguém consegue entrar.');
   const fonte = criarFonteSemEstado(criarBancoSupabase(cliente), {
     enviador: criarEnviadorDeEmail(),
-    medidorDeDistancia: medidorDoAmbiente(undefined, cliente),
+    medidorDeDistancia: medidoresNoBanco(cliente),
   });
   return criarApp(fonte, {
     autenticacao,
     registroDeSessoes: criarRegistroSupabase(cliente),
     cofreDeSessoes: criarCofreSupabase(cliente),
     segredoDosCookies: segredoDosCookies(supabase.chaveSecreta),
+    // o buffet de cada pedido pelo endereço (vários buffets, F0): `enderecos_dos_buffets` e as variáveis de ambiente
+    buffets: { catalogo: criarCatalogoSupabase(cliente), configuracao: configuracaoDosEnderecos(ambiente) },
   });
 }

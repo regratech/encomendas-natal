@@ -21,6 +21,7 @@ import { MENSAGEM_CONTA_DESATIVADA, MENSAGEM_LOGIN_OU_SENHA, MINIMO_DA_SENHA, ty
 import { criarArmazenamento, type ArmazenamentoDoServidor } from './armazenamento';
 import { CHAVES_DA_EQUIPE, CHAVES_DE_QUEM_PEDE, CHAVES_DO_CLIENTE, chavesPrevistas } from './chaves-dos-metodos';
 import { criarFonteLocal, ErroDeConcorrencia, type Execucao, type FonteDeDados } from './fonte-de-dados';
+import { buffetDoPedido, criarCatalogoNaMemoria, resolverBuffet, type CatalogoDeBuffets, type ConfiguracaoDosEnderecos } from './buffets';
 import { arquivoDoEnvio, limiteDoEnvio, PREFIXO_DOS_ENVIOS, recusaDoEnvio, referenciasDosArgumentos, trocarReferencias } from './envios';
 import { TIPOS_DO_COMPROVANTE } from '@/dominio/pedidos';
 import { autenticacaoIndisponivel, ehPapel, ErroDeAutenticacao, normalizarEmail, pareceEmail, type ServicoDeAutenticacao, type SessaoDoSupabase } from './autenticacao';
@@ -30,7 +31,7 @@ import { rotasDoGoogle } from './google';
 import type { MedidorDeDistancia } from '@/dominio/frete';
 import { contaSemSenha, regraPara, type QuemPede } from './politica';
 import { comResponsavelDaSessao, nomeDasDeclaracoes } from './responsavel-da-sessao';
-import { criarSessoes, ehTipoDaEquipe, origemDoPedido, tipoDoPapel, TIPOS_DE_SESSAO, type CofreDeSessoes, type RegistroDeSessoes, type SessaoConferida, type TipoDaEquipe, type TipoDeSessao } from './sessoes';
+import { criarSessoes, ehTipoDaEquipe, origemDoPedido, tipoDoPapel, TIPOS_DE_SESSAO, type CofreDeSessoes, type CofresDeSessoes, type RegistroDeSessoes, type SessaoConferida, type TipoDaEquipe, type TipoDeSessao } from './sessoes';
 
 const ehTipoDeSessao = (v: unknown): v is TipoDeSessao => (TIPOS_DE_SESSAO as readonly unknown[]).includes(v);
 
@@ -67,9 +68,14 @@ export interface OpcoesDoApp {
   /** Onde ficam as sessões encerradas e as marcas dos usuários (padrão: na memória deste processo). */
   registroDeSessoes?: RegistroDeSessoes;
   /** Onde ficam os tokens das sessões de cada aba (padrão: na memória deste processo; na Vercel, no banco). */
-  cofreDeSessoes?: CofreDeSessoes;
+  cofreDeSessoes?: CofreDeSessoes | CofresDeSessoes;
   /** O segredo que assina os cookies do Google (padrão: um novo a cada vez que o servidor liga). */
   segredoDosCookies?: Uint8Array;
+  /**
+   * Vários buffets (F0): onde achar o buffet de cada endereço (padrão: só o Regra 3, na memória) e a configuração dos
+   * endereços (padrão: as variáveis de ambiente, ver `buffets.ts`).
+   */
+  buffets?: { catalogo?: CatalogoDeBuffets; configuracao?: ConfiguracaoDosEnderecos };
 }
 
 /** Os grupos e métodos que a API aceita (a forma dos repositórios; os dados de verdade vêm da fonte a cada pedido). */
@@ -98,7 +104,8 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
   const execucoes = new WeakMap<Request, Execucao>();
   const execucaoDo = (c: Context): Execucao => {
     let exec = execucoes.get(c.req.raw);
-    if (!exec) execucoes.set(c.req.raw, (exec = fonte.abrir()));
+    // os dados do buffet do endereço (o middleware `resolverBuffet` já achou); nunca de um valor mandado pela tela
+    if (!exec) execucoes.set(c.req.raw, (exec = fonte.abrir(buffetDoPedido(c).id)));
     return exec;
   };
   /** Uma leitura (ou gravação) pelos repositórios, nos dados deste pedido; `chaves`: as que a tarefa usa (lidas antes). */
@@ -280,8 +287,11 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
 
   const app = new Hono();
 
-  // público: não diz nada além de "algo mudou"
-  app.get('/api/versao', async (c) => c.json({ versao: await fonte.versao() }));
+  // antes de tudo: de qual buffet é o pedido, pelo endereço (desconhecido: 404)
+  app.use('/api/*', resolverBuffet(opcoes.buffets?.catalogo ?? criarCatalogoNaMemoria(), { configuracao: opcoes.buffets?.configuracao, agora }));
+
+  // público: não diz nada além de "algo mudou" (neste buffet)
+  app.get('/api/versao', async (c) => c.json({ versao: await fonte.versao(buffetDoPedido(c).id) }));
 
   /**
    * As sessões abertas neste navegador, cada uma da sua área (as telas perguntam ao abrir). A conta da equipe é a da
@@ -577,7 +587,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
       if (vitrine && regra && !envios.length) {
         // igual para todos os clientes que entraram (sem a sessão do cliente não há regra: recusado acima, sem calcular):
         // calculada uma vez a cada mudança dos produtos, preços e estoque
-        resultado = await fonte.lembrar!('vitrine', [...CHAVES_DE_QUEM_PEDE, ...previstas], async (outra) => {
+        resultado = await fonte.lembrar!(buffetDoPedido(c).id, 'vitrine', [...CHAVES_DE_QUEM_PEDE, ...previstas], async (outra) => {
           outra.rotulo = exec.rotulo;
           await outra.precarregar([...CHAVES_DE_QUEM_PEDE, ...previstas]);
           return outra.executar((repos) => regra(repos, args));
@@ -653,7 +663,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     const id = globalThis.crypto.randomUUID();
     const tipo = corpo.tipo as string;
     const destino = fonte.enderecoDeEnvio
-      ? await fonte.enderecoDeEnvio(PREFIXO_DOS_ENVIOS + id, tipo)
+      ? await fonte.enderecoDeEnvio(buffetDoPedido(c).id, PREFIXO_DOS_ENVIOS + id, tipo)
       : { url: `/api/envios/${id}`, cabecalhos: { 'Content-Type': tipo } };
     return c.json({ referencia: `envio:${id}`, metodo: 'PUT', ...destino });
   });
@@ -685,7 +695,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
    */
   async function servirArquivo(c: Context, chave: string, cache: string, tipos?: readonly string[]) {
     if (fonte.enderecoDoArquivo) {
-      const endereco = await fonte.enderecoDoArquivo(chave);
+      const endereco = await fonte.enderecoDoArquivo(buffetDoPedido(c).id, chave);
       if (!endereco) return c.json({ erro: 'Arquivo não encontrado' }, 404);
       c.header('Cache-Control', cache);
       return c.redirect(endereco, 302);
@@ -720,24 +730,25 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
    * usa para tocar e avançar o vídeo. O id nunca muda de conteúdo: o navegador pode guardar por muito tempo.
    */
   // O vídeo é pedido em vários trechos seguidos: o último arquivo lido fica à mão enquanto nada for gravado.
-  let ultima: { id: string; versao: number; tipo: string; bytes: Buffer } | undefined;
+  let ultima: { buffet: string; id: string; versao: number; tipo: string; bytes: Buffer } | undefined;
   app.get('/api/midia/:id', async (c) => {
     const id = c.req.param('id');
     // na fonte sem estado (Vercel), o navegador vai buscar direto no Storage, por um endereço assinado e curto
     if (fonte.enderecoDoArquivo) {
-      const endereco = await fonte.enderecoDoArquivo(PREFIXO_DAS_MIDIAS + id);
+      const endereco = await fonte.enderecoDoArquivo(buffetDoPedido(c).id, PREFIXO_DAS_MIDIAS + id);
       if (!endereco) return c.json({ erro: 'Arquivo não encontrado' }, 404);
       c.header('Cache-Control', 'private, max-age=600');
       return c.redirect(endereco, 302);
     }
-    const versao = await fonte.versao();
-    if (ultima?.id !== id || ultima.versao !== versao) {
+    const buffet = buffetDoPedido(c).id;
+    const versao = await fonte.versao(buffet);
+    if (ultima?.buffet !== buffet || ultima.id !== id || ultima.versao !== versao) {
       ultima = undefined;
       const texto = await lerChave(c, PREFIXO_DAS_MIDIAS + id);
       const conteudo = texto === null ? '' : (JSON.parse(texto) as string);
       const achado = /^data:([^;,]+);base64,/.exec(conteudo.slice(0, 200));
       if (!achado) return c.json({ erro: 'Arquivo não encontrado' }, 404);
-      ultima = { id, versao, tipo: achado[1], bytes: Buffer.from(conteudo.slice(achado[0].length), 'base64') };
+      ultima = { buffet, id, versao, tipo: achado[1], bytes: Buffer.from(conteudo.slice(achado[0].length), 'base64') };
     }
     const { tipo, bytes } = ultima;
     const cabecalhos = { 'Content-Type': tipo, 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, max-age=31536000, immutable' };

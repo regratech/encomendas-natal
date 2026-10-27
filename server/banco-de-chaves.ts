@@ -8,10 +8,15 @@
  *  - `criarBancoSupabase`: o de verdade (tabelas por coleção, `configuracoes`, o bucket `arquivos`);
  *  - `criarBancoNaMemoria`: o dos testes, sobre um `Storage` comum (com as mesmas regras de versão e de gravação), para
  *    os testes de sempre rodarem também pelo caminho sem estado.
+ *
+ * Vários buffets (F0, 27/10/2026): um `BancoDeChaves` é o banco de UM buffet. `criarBancoSupabase(cliente).doBuffet(id)`
+ * e `criarBancosNaMemoria(...).doBuffet(id)` entregam o de cada buffet (migração `20261027120000_varios-buffets-f0.sql`).
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { arquivoDoValor, BUCKET, caminhoDaChave, valorDoArquivo, type Arquivo } from './armazenamento-supabase';
 import { ErroDeContagem } from './armazenamento-em-tabelas';
+import { criarArmazenamento } from './armazenamento';
+import { REGRA_3 } from './buffets';
 import { CONTADOR_DOS_PEDIDOS, estadoDoValor, textoDoEstado, type Estado, type Mudanca } from './tabelas';
 
 /** Uma chave como está no banco agora. */
@@ -54,6 +59,28 @@ export interface BancoDeChaves {
   enderecoDeEnvio?(chave: string, tipo: string): Promise<{ url: string; cabecalhos: Record<string, string> }>;
 }
 
+/**
+ * Os bancos de cada buffet (vários buffets, F0): `doBuffet(id)` devolve o banco SÓ daquele buffet (toda função do banco
+ * recebe o buffet, todo arquivo fica em `b/<buffet>/…`).
+ */
+export interface BancoDosBuffets {
+  doBuffet(buffetId: string): BancoDeChaves;
+}
+
+export const ehBancoDosBuffets = (b: BancoDosBuffets | BancoDeChaves): b is BancoDosBuffets => typeof (b as BancoDosBuffets).doBuffet === 'function';
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+/** Recusa um buffet vazio ou inventado antes de chegar ao banco. */
+export function exigirBuffet(buffetId: string): string {
+  if (typeof buffetId !== 'string' || !UUID.test(buffetId)) throw new Error('Buffet inválido.');
+  return buffetId;
+}
+
+/** O começo dos caminhos dos arquivos de cada buffet no bucket. */
+export const PREFIXO_DOS_BUFFETS_NO_BUCKET = 'b/';
+/** `encomendas:comprovante:abc` do buffet X → `b/X/encomendas/comprovante/abc`. */
+export const caminhoNoBuffet = (buffetId: string, chave: string) => `${PREFIXO_DOS_BUFFETS_NO_BUCKET}${exigirBuffet(buffetId)}/${caminhoDaChave(chave)}`;
+
 function falha(acao: string, erro: { message?: string } | null | undefined): Error {
   return new Error(`${acao}: ${erro?.message ?? 'erro desconhecido'}`);
 }
@@ -84,23 +111,51 @@ export function chavesDaResposta(chaves: string[], resposta: RespostaDaLeitura):
   return lidas;
 }
 
-/** O banco de verdade: as funções da migração e o bucket `arquivos`. */
-export function criarBancoSupabase(cliente: SupabaseClient): BancoDeChaves {
+/**
+ * O banco de verdade: as funções da migração `20261027120000_varios-buffets-f0.sql` (todas com `p_buffet`) e o bucket
+ * `arquivos`, com os arquivos de cada buffet em `b/<buffet>/…`. Os arquivos do Regra 3 de antes da troca continuam no
+ * caminho antigo até a cópia (`scripts/copiar-arquivos-para-buffet.ts`): só para o Regra 3, a leitura tenta o caminho
+ * antigo quando o novo não existe, e apagar tira os dois (o antigo nunca "volta").
+ */
+export function criarBancoSupabase(cliente: SupabaseClient): BancoDosBuffets {
+  return { doBuffet: (buffetId) => bancoSupabaseDoBuffet(cliente, exigirBuffet(buffetId)) };
+}
+
+function bancoSupabaseDoBuffet(cliente: SupabaseClient, buffet: string): BancoDeChaves {
   const bucket = () => cliente.storage.from(BUCKET);
-  const numero = async (funcao: string, args?: Record<string, unknown>) => {
-    const { data, error } = await cliente.rpc(funcao, args);
+  const caminho = (chave: string) => caminhoNoBuffet(buffet, chave);
+  const comCaminhoAntigo = buffet === REGRA_3;
+  const numero = async (funcao: string, args: Record<string, unknown>) => {
+    const { data, error } = await cliente.rpc(funcao, { p_buffet: buffet, ...args });
     if (error) throw falha(funcao, error);
     return Number(data);
   };
+  const statusDoErro = (error: unknown) =>
+    (error as { status?: number; statusCode?: string | number }).status ?? Number((error as { statusCode?: string }).statusCode);
+  async function baixar(chave: string, local: string): Promise<Arquivo | null> {
+    const { data, error } = await bucket().download(local);
+    if (error) {
+      const status = statusDoErro(error);
+      if (status === 404 || status === 400) return null;
+      throw falha(`Leitura do arquivo ${chave}`, error);
+    }
+    const tipo = (data.type || 'application/octet-stream').split(';')[0].trim();
+    return { bytes: new Uint8Array(await data.arrayBuffer()), tipo };
+  }
+  async function assinado(local: string, segundos: number): Promise<string | undefined> {
+    const { data, error } = await bucket().createSignedUrl(local, segundos);
+    if (error || !data?.signedUrl) return undefined;
+    return data.signedUrl;
+  }
   return {
     async ler(chaves) {
       if (chaves.length === 0) return new Map();
-      const { data, error } = await cliente.rpc('ler_chaves', { p_chaves: chaves });
+      const { data, error } = await cliente.rpc('ler_chaves', { p_buffet: buffet, p_chaves: chaves });
       if (error) throw falha('Leitura das chaves', error);
       return chavesDaResposta(chaves, (data ?? {}) as RespostaDaLeitura);
     },
     async gravar(mudancas, versoes) {
-      const { data, error } = await cliente.rpc('gravar_chaves', { p_mudancas: mudancas, p_versoes: versoes });
+      const { data, error } = await cliente.rpc('gravar_chaves', { p_buffet: buffet, p_mudancas: mudancas, p_versoes: versoes });
       if (error) {
         if (error.code === 'ENC01' || error.hint === 'contagem-diferente') throw new ErroDeContagem(`Gravação: ${error.message}`);
         throw falha('Gravação das chaves', error);
@@ -109,53 +164,51 @@ export function criarBancoSupabase(cliente: SupabaseClient): BancoDeChaves {
       if (r.conflito) return { conflito: r.conflito };
       return { geral: Number(r.geral ?? 0), versoes: Object.fromEntries(Object.entries(r.versoes ?? {}).map(([k, v]) => [k, Number(v)])) };
     },
-    versaoGeral: () => numero('versao_geral'),
-    subirVersaoGeral: () => numero('subir_versao_geral'),
+    versaoGeral: () => numero('versao_geral', {}),
+    subirVersaoGeral: () => numero('subir_versao_geral', {}),
     proximoNumeroDoPedido: (minimo) => numero('proximo_numero', { p_contador: CONTADOR_DOS_PEDIDOS, p_minimo: minimo }),
     async baixarArquivo(chave) {
-      const { data, error } = await bucket().download(caminhoDaChave(chave));
-      if (error) {
-        const status = (error as { status?: number; statusCode?: string | number }).status ?? Number((error as { statusCode?: string }).statusCode);
-        if (status === 404 || status === 400) return null;
-        throw falha(`Leitura do arquivo ${chave}`, error);
-      }
-      const tipo = (data.type || 'application/octet-stream').split(';')[0].trim();
-      return { bytes: new Uint8Array(await data.arrayBuffer()), tipo };
+      const novo = await baixar(chave, caminho(chave));
+      if (novo || !comCaminhoAntigo) return novo;
+      return baixar(chave, caminhoDaChave(chave));
     },
     async enviarArquivo(chave, arquivo) {
-      const { error } = await bucket().upload(caminhoDaChave(chave), arquivo.bytes, { contentType: arquivo.tipo, upsert: true, cacheControl: '0' });
+      const { error } = await bucket().upload(caminho(chave), arquivo.bytes, { contentType: arquivo.tipo, upsert: true, cacheControl: '0' });
       if (error) throw falha(`Envio do arquivo ${chave}`, error);
     },
     async apagarArquivos(chaves) {
-      for (let i = 0; i < chaves.length; i += 1000) {
-        const { error } = await bucket().remove(chaves.slice(i, i + 1000).map(caminhoDaChave));
+      const caminhos = chaves.flatMap((c) => (comCaminhoAntigo ? [caminho(c), caminhoDaChave(c)] : [caminho(c)]));
+      for (let i = 0; i < caminhos.length; i += 1000) {
+        const { error } = await bucket().remove(caminhos.slice(i, i + 1000));
         if (error) throw falha('Remoção dos arquivos', error);
       }
     },
     async versoesDe(chaves) {
-      const { data, error } = await cliente.from('versoes_das_chaves').select('chave, versao').in('chave', chaves);
+      const { data, error } = await cliente.from('versoes_das_chaves').select('chave, versao').eq('buffet_id', buffet).in('chave', chaves);
       if (error) throw falha('Leitura das versões', error);
       return Object.fromEntries(chaves.map((c) => [c, Number((data ?? []).find((l: { chave: string }) => l.chave === c)?.versao ?? 0)]));
     },
     async lerLembranca(nome) {
-      const { data, error } = await cliente.from('lembrancas').select('versoes, valor, atualizado_em').eq('nome', nome).maybeSingle();
+      const { data, error } = await cliente.from('lembrancas').select('versoes, valor, atualizado_em').eq('buffet_id', buffet).eq('nome', nome).maybeSingle();
       if (error || !data) return undefined;
       const l = data as { versoes: Record<string, number>; valor: unknown; atualizado_em: string };
       return { versoes: l.versoes, valor: l.valor, em: Date.parse(l.atualizado_em) };
     },
     async gravarLembranca(nome, versoes, valor) {
-      const { error } = await cliente.from('lembrancas').upsert({ nome, versoes, valor, atualizado_em: new Date().toISOString() });
+      const { error } = await cliente
+        .from('lembrancas')
+        .upsert({ buffet_id: buffet, nome, versoes, valor, atualizado_em: new Date().toISOString() }, { onConflict: 'buffet_id,nome' });
       if (error) throw falha('Gravação da lembrança', error);
     },
     async enderecoDeEnvio(chave, tipo) {
-      const { data, error } = await bucket().createSignedUploadUrl(caminhoDaChave(chave), { upsert: true });
+      const { data, error } = await bucket().createSignedUploadUrl(caminho(chave), { upsert: true });
       if (error || !data?.signedUrl) throw falha('Endereço de envio', error);
       return { url: data.signedUrl, cabecalhos: { 'Content-Type': tipo, 'x-upsert': 'true', 'cache-control': 'max-age=0' } };
     },
     async enderecoDoArquivo(chave, segundos) {
-      const { data, error } = await bucket().createSignedUrl(caminhoDaChave(chave), segundos);
-      if (error || !data?.signedUrl) return undefined;
-      return data.signedUrl;
+      const novo = await assinado(caminho(chave), segundos);
+      if (novo || !comCaminhoAntigo) return novo;
+      return assinado(caminhoDaChave(chave), segundos);
     },
   };
 }
@@ -252,6 +305,39 @@ export function criarBancoNaMemoria(armazenamento: Storage, opcoes: OpcoesDoBanc
     async apagarArquivos(chaves) {
       chamadas.apagar++;
       for (const chave of chaves) armazenamento.removeItem(chave);
+    },
+  };
+}
+
+export interface BancosNaMemoria extends BancoDosBuffets {
+  doBuffet(buffetId: string): BancoNaMemoria;
+  /** O `Storage` de cada buffet (os testes olham os dados por ele). */
+  armazenamentoDe(buffetId: string): Storage;
+}
+
+/**
+ * Os bancos dos testes, um por buffet (vários buffets, F0): o do Regra 3 grava em `regra3` (o armazenamento de sempre
+ * dos testes); os outros, cada um no seu `Storage` novo. Nada é dividido entre eles (versões, contador, lembranças).
+ */
+export function criarBancosNaMemoria(
+  regra3: Storage = criarArmazenamento(),
+  opcoes: OpcoesDoBancoNaMemoria & { porBuffet?: Record<string, OpcoesDoBancoNaMemoria> } = {},
+): BancosNaMemoria {
+  const { porBuffet, ...doRegra3 } = opcoes;
+  const armazenamentos = new Map<string, Storage>([[REGRA_3, regra3]]);
+  const bancos = new Map<string, BancoNaMemoria>();
+  const armazenamentoDe = (buffetId: string) => {
+    exigirBuffet(buffetId);
+    let a = armazenamentos.get(buffetId);
+    if (!a) armazenamentos.set(buffetId, (a = criarArmazenamento()));
+    return a;
+  };
+  return {
+    armazenamentoDe,
+    doBuffet(buffetId) {
+      let banco = bancos.get(buffetId);
+      if (!banco) bancos.set(buffetId, (banco = criarBancoNaMemoria(armazenamentoDe(buffetId), porBuffet?.[buffetId] ?? (buffetId === REGRA_3 ? doRegra3 : {}))));
+      return banco;
     },
   };
 }

@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { criarRepositoriosLocais } from '@/dados/repositorios';
 import { criarArmazenamento } from './armazenamento';
 import { criarBancoNaMemoria } from './banco-de-chaves';
+import { REGRA_3 } from './buffets';
 import { CHAVES_DE_QUEM_PEDE, chavesPrevistas, METODOS_PREVISTOS } from './chaves-dos-metodos';
 import { criarFonteSemEstado } from './fonte-de-dados';
 
@@ -36,7 +37,7 @@ describe('chaves previstas de cada método', () => {
     for (const nome of metodos) {
       const [grupo, metodo] = nome.split('.');
       for (const args of [[], ['x', 'y']]) {
-        const exec = fonte.abrir();
+        const exec = fonte.abrir(REGRA_3);
         exec.rotulo = nome;
         await exec.precarregar([...CHAVES_DE_QUEM_PEDE, ...chavesPrevistas(grupo, metodo, args)]);
         try {

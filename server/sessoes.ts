@@ -28,6 +28,8 @@ import type { Context } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { CABECALHO_DA_ABA } from '@/dominio/destinos';
 import { entrouEm, identidadeDasDeclaracoes, type Declaracoes, type PapelDoUsuario, type ServicoDeAutenticacao, type SessaoDoSupabase } from './autenticacao';
+import { exigirBuffet } from './banco-de-chaves';
+import { buffetDoPedido, REGRA_3 } from './buffets';
 
 export const TIPOS_DE_SESSAO = ['adm', 'entregador', 'cozinha', 'cliente'] as const;
 export type TipoDeSessao = (typeof TIPOS_DE_SESSAO)[number];
@@ -238,6 +240,28 @@ export interface CofreDeSessoes {
   apagar(chave: string): Promise<void>;
 }
 
+/**
+ * Vários buffets (F0): o cofre de cada buffet. A sessão guardada num buffet não existe nos outros (o cookie levado a
+ * outro endereço não abre nada). O cookie continua o mesmo de antes (ninguém sai da sessão na troca).
+ */
+export interface CofresDeSessoes {
+  doBuffet(buffetId: string): CofreDeSessoes;
+}
+
+const ehCofresDeSessoes = (c: CofreDeSessoes | CofresDeSessoes): c is CofresDeSessoes => typeof (c as CofresDeSessoes).doBuffet === 'function';
+
+/** Um cofre na memória por buffet (o padrão do servidor sem banco e dos testes). */
+export function criarCofresNaMemoria(agora: () => number = Date.now): CofresDeSessoes {
+  const cofres = new Map<string, CofreDeSessoes>();
+  return {
+    doBuffet(buffetId) {
+      let cofre = cofres.get(exigirBuffet(buffetId));
+      if (!cofre) cofres.set(buffetId, (cofre = criarCofreNaMemoria(agora)));
+      return cofre;
+    },
+  };
+}
+
 export function criarCofreNaMemoria(agora: () => number = Date.now): CofreDeSessoes {
   const guardadas = new Map<string, SessaoGuardada>();
   const limpar = () => {
@@ -264,10 +288,17 @@ export function criarCofreNaMemoria(agora: () => number = Date.now): CofreDeSess
   };
 }
 
-/** O cofre no banco (migração `20261016180000_sessoes-das-abas.sql`; só o service_role). */
-export function criarCofreSupabase(cliente: { rpc: ChamadaRpc }): CofreDeSessoes {
+/**
+ * O cofre no banco (migração `20261016180000_sessoes-das-abas.sql`; só o service_role), um por buffet: as funções da
+ * migração `20261027120000_varios-buffets-f0.sql`, todas com `p_buffet`.
+ */
+export function criarCofreSupabase(cliente: { rpc: ChamadaRpc }): CofresDeSessoes {
+  return { doBuffet: (buffetId) => cofreSupabaseDoBuffet(cliente, exigirBuffet(buffetId)) };
+}
+
+function cofreSupabaseDoBuffet(cliente: { rpc: ChamadaRpc }, buffet: string): CofreDeSessoes {
   const chamar = async (funcao: string, args: Record<string, unknown>) => {
-    const { data, error } = await cliente.rpc(funcao, args);
+    const { data, error } = await cliente.rpc(funcao, { p_buffet: buffet, ...args });
     if (error) throw new Error(`${funcao}: ${error.message ?? 'erro desconhecido'}`);
     return data;
   };
@@ -333,11 +364,19 @@ export interface SessaoDeOutraAba {
 
 export function criarSessoes(
   autenticacao: ServicoDeAutenticacao,
-  opcoes: { agora?: () => number; registro?: RegistroDeSessoes; cofre?: CofreDeSessoes } = {},
+  opcoes: { agora?: () => number; registro?: RegistroDeSessoes; cofre?: CofreDeSessoes | CofresDeSessoes } = {},
 ) {
   const agora = opcoes.agora ?? Date.now;
+  // as sessões encerradas e as marcas são pelos ids do Supabase Auth (únicos no projeto inteiro): um registro só
   const registro = opcoes.registro ?? criarRegistroNaMemoria(agora);
-  const cofre = opcoes.cofre ?? criarCofreNaMemoria(agora);
+  const cofres = opcoes.cofre ?? criarCofresNaMemoria(agora);
+  /** O cofre do buffet deste pedido (um cofre sozinho é só do Regra 3). */
+  const cofreDo = (c: Context): CofreDeSessoes => {
+    const buffet = buffetDoPedido(c).id;
+    if (ehCofresDeSessoes(cofres)) return cofres.doBuffet(buffet);
+    if (buffet !== REGRA_3) throw new Error('Este cofre de sessões é só do Regra 3.');
+    return cofres;
+  };
 
   const resumo = (codigo: string) => createHash('sha256').update(codigo).digest('hex');
   /** A vaga dita pelo servidor para um pedido sem o cabeçalho (a volta do Google: a aba que começou). */
@@ -393,7 +432,7 @@ export function criarSessoes(
   async function guardarNova(c: Context, tipo: TipoDeSessao, aba: string, sessao: SessaoDoSupabase, d: Declaracoes, lembrar: boolean) {
     const codigo = randomBytes(24).toString('base64url');
     const resta = restante(tipo, d);
-    await cofre.guardar(resumo(codigo), { tipo, tokens: sessao, lembrar, expiraEm: agora() + resta });
+    await cofreDo(c).guardar(resumo(codigo), { tipo, tokens: sessao, lembrar, expiraEm: agora() + resta });
     gravarCookie(c, tipo, aba, codigo, resta, lembrar);
   }
 
@@ -401,7 +440,7 @@ export function criarSessoes(
    * Renova os tokens vencidos de uma sessão guardada. Dois pedidos da mesma sessão ao mesmo tempo: só um troca no cofre
    * (a versão confere); o outro usa os tokens que o primeiro guardou.
    */
-  async function renovarGuardada(chave: string, guardada: SessaoGuardada): Promise<{ tokens: SessaoDoSupabase; d: Declaracoes } | undefined> {
+  async function renovarGuardada(cofre: CofreDeSessoes, chave: string, guardada: SessaoGuardada): Promise<{ tokens: SessaoDoSupabase; d: Declaracoes } | undefined> {
     const nova = await autenticacao.renovar(guardada.tokens.tokenDeRenovacao).catch(() => undefined);
     if (nova && (await cofre.trocar(chave, guardada.versao, nova))) {
       const d = await autenticacao.verificar(nova.tokenDeAcesso);
@@ -415,6 +454,7 @@ export function criarSessoes(
 
   /** A sessão do cofre por trás de um código, conferida para este tipo (renovando o token vencido). */
   async function resolver(
+    cofre: CofreDeSessoes,
     tipo: TipoDeSessao,
     codigo: string,
   ): Promise<{ conferida: SessaoConferida; tokens: SessaoDoSupabase; guardada: SessaoGuardada } | undefined> {
@@ -424,7 +464,7 @@ export function criarSessoes(
     let tokens = guardada.tokens;
     let d = await autenticacao.verificar(tokens.tokenDeAcesso);
     if (!d) {
-      const renovada = await renovarGuardada(chave, guardada);
+      const renovada = await renovarGuardada(cofre, chave, guardada);
       if (!renovada) return undefined;
       ({ tokens, d } = renovada);
     }
@@ -439,7 +479,7 @@ export function criarSessoes(
     await autenticacao.sair(tokens.tokenDeAcesso).catch(() => undefined);
   }
   /** Acaba a sessão por trás de um código: sai do cofre e os tokens deixam de valer. */
-  async function encerrarCodigo(codigo: string) {
+  async function encerrarCodigo(cofre: CofreDeSessoes, codigo: string) {
     const chave = resumo(codigo);
     const guardada = (await cofre.ler([chave])).get(chave);
     await cofre.apagar(chave);
@@ -499,7 +539,7 @@ export function criarSessoes(
     const aba = abaDoPedido(c);
     const porCodigo = new Map<string, string>();
     for (const cookie of cookiesDoTipo(c, tipo)) if (cookie.aba !== aba && !porCodigo.has(cookie.codigo)) porCodigo.set(cookie.codigo, cookie.aba);
-    const guardadas = await cofre.ler([...porCodigo.keys()].map(resumo));
+    const guardadas = await cofreDo(c).ler([...porCodigo.keys()].map(resumo));
     return [...porCodigo].filter(([codigo]) => guardadas.get(resumo(codigo))?.tipo === tipo).map(([codigo, deAba]) => ({ codigo, aba: deAba }));
   }
 
@@ -519,7 +559,7 @@ export function criarSessoes(
     apagarCookie(c, nome);
     if (!codigo || !CODIGO_VALIDO.test(codigo)) return;
     const usadaEmOutraAba = Object.entries(getCookie(c)).some(([outro, valor]) => outro !== nome && valor === codigo);
-    if (!usadaEmOutraAba) await encerrarCodigo(codigo);
+    if (!usadaEmOutraAba) await encerrarCodigo(cofreDo(c), codigo);
   }
 
   return {
@@ -555,7 +595,7 @@ export function criarSessoes(
       const aba = abaDoPedido(c);
       const codigo = getCookie(c, cookieDaSessao(tipo, aba));
       if (codigo !== undefined) {
-        const r = CODIGO_VALIDO.test(codigo) ? await resolver(tipo, codigo) : undefined;
+        const r = CODIGO_VALIDO.test(codigo) ? await resolver(cofreDo(c), tipo, codigo) : undefined;
         if (!r) {
           apagarCookie(c, cookieDaSessao(tipo, aba));
           return 'perdida';
@@ -568,7 +608,7 @@ export function criarSessoes(
       }
       const outras = await codigosDeOutrasAbas(c, tipo);
       if (outras.length !== 1) return undefined;
-      const r = await resolver(tipo, outras[0].codigo);
+      const r = await resolver(cofreDo(c), tipo, outras[0].codigo);
       if (!r) return undefined;
       if (adotar) gravarCookie(c, tipo, aba, outras[0].codigo, r.guardada.expiraEm - agora(), r.guardada.lembrar);
       return { ...r.conferida, tokens: r.tokens };
@@ -578,7 +618,7 @@ export function criarSessoes(
     async deOutrasAbas(c: Context, tipo: TipoDeSessao): Promise<SessaoDeOutraAba[]> {
       const lista: SessaoDeOutraAba[] = [];
       for (const { codigo, aba } of await codigosDeOutrasAbas(c, tipo)) {
-        const r = await resolver(tipo, codigo);
+        const r = await resolver(cofreDo(c), tipo, codigo);
         if (r) lista.push({ aba, conferida: r.conferida });
       }
       return lista;
@@ -595,7 +635,7 @@ export function criarSessoes(
       for (const t of tipo ? [tipo] : TIPOS_DE_SESSAO) {
         const codigo = getCookie(c, cookieDaSessao(t, de));
         if (!codigo || !CODIGO_VALIDO.test(codigo)) continue;
-        const guardada = (await cofre.ler([resumo(codigo)])).get(resumo(codigo));
+        const guardada = (await cofreDo(c).ler([resumo(codigo)])).get(resumo(codigo));
         if (!guardada || guardada.tipo !== t) continue;
         if (getCookie(c, cookieDaSessao(t, aba)) !== codigo) await fechar(c, t);
         gravarCookie(c, t, aba, codigo, guardada.expiraEm - agora(), guardada.lembrar);

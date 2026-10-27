@@ -17,6 +17,7 @@ import { dirname } from 'node:path';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Endereco } from '@/dominio/contas';
 import { chaveDoEnderecoDoFrete, textoParaOMapa, type MedidorDeDistancia } from '@/dominio/frete';
+import { exigirBuffet } from './banco-de-chaves';
 
 export const ENDERECO_DO_ORS = 'https://api.openrouteservice.org';
 const DIA = 24 * 60 * 60 * 1000;
@@ -108,25 +109,36 @@ export function criarLimiteNaMemoria(agora: () => number = Date.now): LimiteDoFr
 /**
  * O cache e o limite no banco (tabelas `cache_do_frete` e `consultas_do_frete`, migração da API sem estado): valem para
  * todas as instâncias. Uma falha do banco aqui nunca derruba o frete: o cache só deixa de ajudar e o limite deixa passar.
+ * Vários buffets (F0): o cache e o limite são de cada buffet (`buffetId`; os ids das contas são de cada buffet).
  */
-export function cacheDoFreteNoBanco(cliente: SupabaseClient, agora: () => number = Date.now): CacheDoFrete {
+export function cacheDoFreteNoBanco(cliente: SupabaseClient, buffetId: string, agora: () => number = Date.now): CacheDoFrete {
+  const buffet = exigirBuffet(buffetId);
   return {
     async ler(chave) {
-      const { data, error } = await cliente.from('cache_do_frete').select('valor').eq('chave', chave).gt('expira_em', new Date(agora()).toISOString()).maybeSingle();
+      const { data, error } = await cliente
+        .from('cache_do_frete')
+        .select('valor')
+        .eq('buffet_id', buffet)
+        .eq('chave', chave)
+        .gt('expira_em', new Date(agora()).toISOString())
+        .maybeSingle();
       if (error || !data) return undefined;
       return (data as { valor: unknown }).valor;
     },
     async gravar(chave, valor, validadeMs) {
-      const { error } = await cliente.from('cache_do_frete').upsert({ chave, valor, expira_em: new Date(agora() + validadeMs).toISOString() });
+      const { error } = await cliente
+        .from('cache_do_frete')
+        .upsert({ buffet_id: buffet, chave, valor, expira_em: new Date(agora() + validadeMs).toISOString() }, { onConflict: 'buffet_id,chave' });
       if (error) console.error('Não foi possível gravar o cache do frete.', error.message);
     },
   };
 }
 
-export function limiteDoFreteNoBanco(cliente: SupabaseClient): LimiteDoFrete {
+export function limiteDoFreteNoBanco(cliente: SupabaseClient, buffetId: string): LimiteDoFrete {
+  const buffet = exigirBuffet(buffetId);
   return {
     async cabe(conta) {
-      const { data, error } = await cliente.rpc('registrar_consulta_do_frete', { p_conta: conta, p_limite: LIMITE_DE_CONSULTAS, p_janela_ms: JANELA_DO_LIMITE });
+      const { data, error } = await cliente.rpc('registrar_consulta_do_frete', { p_buffet: buffet, p_conta: conta, p_limite: LIMITE_DE_CONSULTAS, p_janela_ms: JANELA_DO_LIMITE });
       if (error) {
         console.error('Limite do frete não conferido.', error.message);
         return true;
@@ -206,16 +218,25 @@ export function criarMedidorDeDistancia(mapa: ClienteDeMapas, cache: CacheDoFret
   };
 }
 
-/**
- * O medidor do dia a dia, com a chave `ORS_API_KEY`; sem ela, nenhum (o frete fica "A Combinar"). `noBanco`: o cache
- * e o limite ficam no banco (API sem estado); sem ele, na memória e no arquivo `arquivoDoCache`.
- */
-export function medidorDoAmbiente(arquivoDoCache?: string, noBanco?: SupabaseClient): MedidorDeDistancia | undefined {
+const chaveDoOrs = () => {
   const chave = process.env.ORS_API_KEY?.trim();
-  if (!chave) {
-    console.log('Frete por distância desligado: falta ORS_API_KEY. As entregas ficam com o frete a combinar.');
-    return undefined;
-  }
-  if (noBanco) return criarMedidorDeDistancia(criarClienteOrs(chave), cacheDoFreteNoBanco(noBanco), Date.now, limiteDoFreteNoBanco(noBanco));
-  return criarMedidorDeDistancia(criarClienteOrs(chave), criarCacheDoFrete(arquivoDoCache));
+  if (!chave) console.log('Frete por distância desligado: falta ORS_API_KEY. As entregas ficam com o frete a combinar.');
+  return chave;
+};
+
+/**
+ * O medidor do dia a dia (um processo, um buffet: o Regra 3 do computador), com a chave `ORS_API_KEY`; sem ela, nenhum
+ * (o frete fica "A Combinar"). O cache fica na memória e no arquivo `arquivoDoCache`.
+ */
+export function medidorDoAmbiente(arquivoDoCache?: string): MedidorDeDistancia | undefined {
+  const chave = chaveDoOrs();
+  return chave ? criarMedidorDeDistancia(criarClienteOrs(chave), criarCacheDoFrete(arquivoDoCache)) : undefined;
+}
+
+/** Na API sem estado: um medidor por buffet, com o cache e o limite no banco, separados por buffet. */
+export function medidoresNoBanco(cliente: SupabaseClient): ((buffetId: string) => MedidorDeDistancia) | undefined {
+  const chave = chaveDoOrs();
+  if (!chave) return undefined;
+  const mapa = criarClienteOrs(chave);
+  return (buffetId) => criarMedidorDeDistancia(mapa, cacheDoFreteNoBanco(cliente, buffetId), Date.now, limiteDoFreteNoBanco(cliente, buffetId));
 }
