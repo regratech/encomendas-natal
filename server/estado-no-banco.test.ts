@@ -10,6 +10,7 @@ import { navegador } from '../testes/navegador';
 import { criarArmazenamento } from './armazenamento';
 import { cacheDoFreteNoBanco, criarMedidorDeDistancia, LIMITE_DE_CONSULTAS, limiteDoFreteNoBanco, type ClienteDeMapas } from './frete';
 import { cookieDaSessao, criarCofreNaMemoria, criarCofreSupabase, criarRegistroNaMemoria, criarRegistroSupabase } from './sessoes';
+import { REGRA_3 } from './buffets';
 
 /** Um `rpc` de mentira que anota as chamadas e responde o que o teste mandar. */
 function rpcFalso(responder: (funcao: string, args?: Record<string, unknown>) => unknown) {
@@ -73,14 +74,16 @@ describe('sessões em várias instâncias', () => {
         ? [{ chave: 'k', tipo: 'adm', token_de_acesso: 'a', token_de_renovacao: 'r', versao: 3, lembrar: true, expira_em: '2026-10-16T22:00:00.000Z' }]
         : funcao === 'trocar_tokens_da_aba',
     );
-    const b = criarCofreSupabase(falso);
+    const b = criarCofreSupabase(falso).doBuffet(REGRA_3);
     expect((await b.ler(['k'])).get('k')).toEqual({ tipo: 'adm', tokens: { tokenDeAcesso: 'a', tokenDeRenovacao: 'r' }, versao: 3, lembrar: true, expiraEm: Date.parse('2026-10-16T22:00:00.000Z') });
     await b.guardar('k2', { tipo: 'cliente', tokens, lembrar: true, expiraEm: Date.UTC(2026, 9, 16) });
     expect(await b.trocar('k', 3, tokens)).toBe(true);
     await b.apagar('k');
     expect(falso.chamadas.map((x) => x.funcao)).toEqual(['ler_sessoes_das_abas', 'guardar_sessao_da_aba', 'trocar_tokens_da_aba', 'apagar_sessao_da_aba']);
-    expect(falso.chamadas[1].args).toEqual({ p_chave: 'k2', p_tipo: 'cliente', p_token_de_acesso: 'a1', p_token_de_renovacao: 'r1', p_lembrar: true, p_expira_em: '2026-10-16T00:00:00.000Z' });
-    expect(falso.chamadas[2].args).toEqual({ p_chave: 'k', p_versao: 3, p_token_de_acesso: 'a1', p_token_de_renovacao: 'r1' });
+    expect(falso.chamadas[0].args).toEqual({ p_buffet: REGRA_3, p_chaves: ['k'] });
+    expect(falso.chamadas[3].args).toEqual({ p_buffet: REGRA_3, p_chave: 'k' });
+    expect(falso.chamadas[1].args).toEqual({ p_buffet: REGRA_3, p_chave: 'k2', p_tipo: 'cliente', p_token_de_acesso: 'a1', p_token_de_renovacao: 'r1', p_lembrar: true, p_expira_em: '2026-10-16T00:00:00.000Z' });
+    expect(falso.chamadas[2].args).toEqual({ p_buffet: REGRA_3, p_chave: 'k', p_versao: 3, p_token_de_acesso: 'a1', p_token_de_renovacao: 'r1' });
   });
 
   it('o registro no banco chama as funções da migração e lê a resposta', async () => {
@@ -106,24 +109,28 @@ describe('frete com o cache e o limite no banco', () => {
   const SAIDA = { cep: '01310100', logradouro: 'Avenida Paulista', numero: '1000', bairro: 'Bela Vista', cidade: 'São Paulo', uf: 'SP' } as Endereco;
   const CLIENTE = { ...SAIDA, numero: '2000' } as Endereco;
 
-  /** Uma tabela `cache_do_frete` de mentira (select … eq … gt … maybeSingle e upsert). */
+  /** Uma tabela `cache_do_frete` de mentira (select … eq … eq … gt … maybeSingle e upsert), separada por buffet. */
   function clienteFalso(cabe: () => boolean) {
-    const linhas = new Map<string, { valor: unknown; expira_em: string }>();
+    const linhas = new Map<string, { buffet_id: string; valor: unknown; expira_em: string }>();
     const rpc = rpcFalso(() => cabe());
     const cliente = {
       rpc: rpc.rpc,
       from: () => ({
-        select: () => ({
-          eq: (_c: string, chave: string) => ({
-            gt: (_c2: string, desde: string) => ({
-              maybeSingle: async () => {
-                const l = linhas.get(chave);
-                return { data: l && l.expira_em > desde ? { valor: l.valor } : null, error: null };
-              },
-            }),
-          }),
-        }),
-        upsert: async (l: { chave: string; valor: unknown; expira_em: string }) => {
+        select: () => {
+          const filtros: Record<string, string> = {};
+          const consulta = {
+            eq: (coluna: string, valor: string) => ((filtros[coluna] = valor), consulta),
+            gt: (coluna: string, valor: string) => ((filtros[`>${coluna}`] = valor), consulta),
+            maybeSingle: async () => {
+              const l = linhas.get(filtros.chave);
+              const vale = l && l.buffet_id === filtros.buffet_id && l.expira_em > filtros['>expira_em'];
+              return { data: vale ? { valor: l.valor } : null, error: null };
+            },
+          };
+          return consulta;
+        },
+        upsert: async (l: { buffet_id: string; chave: string; valor: unknown; expira_em: string }, o?: { onConflict?: string }) => {
+          expect(o?.onConflict).toBe('buffet_id,chave');
           linhas.set(l.chave, l);
           return { error: null };
         },
@@ -136,10 +143,10 @@ describe('frete com o cache e o limite no banco', () => {
     let perguntas = 0;
     const mapa: ClienteDeMapas = { achar: async () => (perguntas++, [-46.65, -23.56]), medirIda: async () => (perguntas++, 5200) };
     const { cliente, linhas } = clienteFalso(() => true);
-    const uma = criarMedidorDeDistancia(mapa, cacheDoFreteNoBanco(cliente), Date.now, limiteDoFreteNoBanco(cliente));
+    const uma = criarMedidorDeDistancia(mapa, cacheDoFreteNoBanco(cliente, REGRA_3), Date.now, limiteDoFreteNoBanco(cliente, REGRA_3));
     expect(await uma.medir(SAIDA, CLIENTE, { limitarPor: 'c1' })).toEqual({ km: 5.2 });
     const feitas = perguntas;
-    const outra = criarMedidorDeDistancia(mapa, cacheDoFreteNoBanco(cliente), Date.now, limiteDoFreteNoBanco(cliente));
+    const outra = criarMedidorDeDistancia(mapa, cacheDoFreteNoBanco(cliente, REGRA_3), Date.now, limiteDoFreteNoBanco(cliente, REGRA_3));
     expect(await outra.medir(SAIDA, CLIENTE, { limitarPor: 'c1' })).toEqual({ km: 5.2 });
     expect(perguntas).toBe(feitas);
     expect([...linhas.keys()].some((k) => k.startsWith('ida:'))).toBe(true);
@@ -148,8 +155,8 @@ describe('frete com o cache e o limite no banco', () => {
   it('o limite por conta vem do banco (registrar_consulta_do_frete) e vale para todas as instâncias', async () => {
     const mapa: ClienteDeMapas = { achar: async () => [-46.65, -23.56], medirIda: async () => 5200 };
     const { cliente, rpc } = clienteFalso(() => false);
-    const medidor = criarMedidorDeDistancia(mapa, cacheDoFreteNoBanco(cliente), Date.now, limiteDoFreteNoBanco(cliente));
+    const medidor = criarMedidorDeDistancia(mapa, cacheDoFreteNoBanco(cliente, REGRA_3), Date.now, limiteDoFreteNoBanco(cliente, REGRA_3));
     expect(await medidor.medir(SAIDA, CLIENTE, { limitarPor: 'c1' })).toEqual({ motivo: 'muitas-consultas' });
-    expect(rpc.chamadas[0]).toEqual({ funcao: 'registrar_consulta_do_frete', args: { p_conta: 'c1', p_limite: LIMITE_DE_CONSULTAS, p_janela_ms: 600000 } });
+    expect(rpc.chamadas[0]).toEqual({ funcao: 'registrar_consulta_do_frete', args: { p_buffet: REGRA_3, p_conta: 'c1', p_limite: LIMITE_DE_CONSULTAS, p_janela_ms: 600000 } });
   });
 });

@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { configuracaoDoSupabase, criarClienteDoServidor } from './armazenamento-supabase';
 import { criarBancoSupabase } from './banco-de-chaves';
+import { REGRA_3 } from './buffets';
 import { CHAVES_DE_QUEM_PEDE } from './chaves-dos-metodos';
 import { criarFonteSemEstado } from './fonte-de-dados';
 import { cacheDoFreteNoBanco, limiteDoFreteNoBanco } from './frete';
@@ -44,7 +45,7 @@ describe.skipIf(!ligado)('API sem estado num Supabase local', () => {
   });
 
   const cliente = local ? criarClienteDoServidor(config!.url, config!.chaveSecreta) : undefined;
-  const banco = cliente ? criarBancoSupabase(cliente) : undefined;
+  const banco = cliente ? criarBancoSupabase(cliente).doBuffet(REGRA_3) : undefined;
   const opcoes = { avisar: () => undefined };
 
   it.runIf(local)('ler_chaves e gravar_chaves: versões, conflito sem gravar nada, contagem e texto como veio', async () => {
@@ -84,10 +85,10 @@ describe.skipIf(!ligado)('API sem estado num Supabase local', () => {
     expect(c.encerradas.has(s)).toBe(true);
     expect(c.validoDesde.get(u)).toBe(1234);
     expect(c.google.has(u)).toBe(true);
-    const cache = cacheDoFreteNoBanco(cliente!);
+    const cache = cacheDoFreteNoBanco(cliente!, REGRA_3);
     await cache.gravar(`teste:${s}`, { km: 4.2 }, 60_000);
     expect(await cache.ler(`teste:${s}`)).toEqual({ km: 4.2 });
-    const limite = limiteDoFreteNoBanco(cliente!);
+    const limite = limiteDoFreteNoBanco(cliente!, REGRA_3);
     const respostas = await Promise.all(Array.from({ length: 20 }, () => limite.cabe(`teste:${u}`)));
     expect(respostas.filter(Boolean)).toHaveLength(15); // LIMITE_DE_CONSULTAS, mesmo com 20 ao mesmo tempo
     await cliente!.from('cache_do_frete').delete().eq('chave', `teste:${s}`);
@@ -137,7 +138,7 @@ describe.skipIf(!ligado)('API sem estado num Supabase local', () => {
     const antes = (await banco!.ler(['encomendas:pedidos'])).get('encomendas:pedidos')!;
     const criados = await Promise.all(
       Array.from({ length: 9 }, async (_, i) => {
-        const exec = instancias[i % 3].abrir();
+        const exec = instancias[i % 3].abrir(REGRA_3);
         await exec.precarregar([...CHAVES_DE_QUEM_PEDE, 'encomendas:pedidos', 'encomendas:ultimo-numero']);
         return exec.executar((repos) => repos.pedidos.criar(novo));
       }),

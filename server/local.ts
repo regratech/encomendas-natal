@@ -20,6 +20,13 @@ import { autenticacaoIndisponivel, type ServicoDeAutenticacao } from './autentic
 import { configuracaoDaAutenticacao, criarAutenticacaoSupabase } from './autenticacao-supabase';
 import { medidorDoAmbiente } from './frete';
 import { criarAppSemEstado } from './sem-estado';
+import { configuracaoDosEnderecos, SUBDOMINIO_DO_REGRA_3 } from './buffets';
+
+/**
+ * Vários buffets (F0): no computador os dados são do Regra 3, aberto por qualquer endereço (localhost, o endereço de
+ * rede do computador para o celular no mesmo Wi-Fi). Só aqui: na Vercel o endereço desconhecido é 404.
+ */
+const buffetsDoComputador = () => ({ configuracao: { ...configuracaoDosEnderecos(), subdominioDeQualquerEndereco: SUBDOMINIO_DO_REGRA_3 } });
 
 let app: Hono | undefined;
 
@@ -70,12 +77,12 @@ export function criarAppLocal(raiz: string): Hono {
   if (!supabase) {
     const armazenamento = criarArmazenamento(join(raiz, 'dados'));
     void semear(armazenamento, raiz);
-    app = criarApp(armazenamento, { autenticacao: autenticacaoDoAmbiente(), medidorDeDistancia });
+    app = criarApp(armazenamento, { autenticacao: autenticacaoDoAmbiente(), medidorDeDistancia, buffets: buffetsDoComputador() });
     return app;
   }
   if (process.env.SUPABASE_TABELAS?.trim() === '1') {
     console.log('Dados no Supabase, nas tabelas de cada coleção (API sem estado).');
-    app = criarAppSemEstado()!;
+    app = criarAppSemEstado(process.env, { subdominioDeQualquerEndereco: SUBDOMINIO_DO_REGRA_3 })!;
     return app;
   }
   const cliente = criarClienteDoServidor(supabase.url, supabase.chaveSecreta);
@@ -83,7 +90,7 @@ export function criarAppLocal(raiz: string): Hono {
   const pronto = abrirArmazenamentoSupabase(criarPersistenciaSupabase(cliente)).then(async (armazenamento) => {
     esvaziarAoDesligar(armazenamento);
     await semear(armazenamento, raiz);
-    return criarApp(armazenamento, { autenticacao: autenticacaoDoAmbiente(), medidorDeDistancia });
+    return criarApp(armazenamento, { autenticacao: autenticacaoDoAmbiente(), medidorDeDistancia, buffets: buffetsDoComputador() });
   });
   pronto.catch((erro: unknown) => console.error('Não foi possível abrir os dados no Supabase.', erro instanceof Error ? erro.message : erro));
   // Enquanto os dados carregam, os pedidos da API esperam; se não carregarem, cada pedido volta com o erro.

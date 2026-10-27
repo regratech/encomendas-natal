@@ -72,6 +72,8 @@ export interface DependenciasDoGoogle {
 
 const texto = (v: unknown) => (typeof v === 'string' ? v : '');
 
+// TODO(F1): o cookie assinado do fluxo do Google passa a levar o buffet do endereço que começou, e a volta confere que
+// é o mesmo buffet (a conta Google também é por buffet).
 export function rotasDoGoogle(app: Hono, d: DependenciasDoGoogle) {
   const { autenticacao, sessoes, agora } = d;
   // a chave que assina os cookies do Google: a do ambiente, ou nova a cada vez que o servidor liga (um fluxo dura minutos)
