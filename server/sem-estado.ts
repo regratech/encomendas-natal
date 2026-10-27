@@ -8,7 +8,7 @@
  * `npm start`): os dois podem rodar ao mesmo tempo sem atrapalhar um ao outro.
  *
  * Precisa das migrações `20261016120000_api-sem-estado.sql`, `20261016180000_sessoes-das-abas.sql` e
- * `20261027120000_varios-buffets-f0.sql` (vários buffets) aplicadas.
+ * `20261027120000_varios-buffets-f0.sql` e `20261027180000_varios-buffets-f1.sql` (vários buffets) aplicadas.
  */
 import { createHmac } from 'node:crypto';
 import type { Hono } from 'hono';
@@ -22,6 +22,7 @@ import { criarFonteSemEstado } from './fonte-de-dados';
 import { medidoresNoBanco } from './frete';
 import { criarCofreSupabase, criarRegistroSupabase } from './sessoes';
 import { configuracaoDosEnderecos, criarCatalogoSupabase, type ConfiguracaoDosEnderecos } from './buffets';
+import { criarAdministradoresSupabase, criarMembrosSupabase } from './membros';
 
 /**
  * O segredo dos cookies do Google: o mesmo em todas as instâncias, tirado da chave secreta do Supabase (que só o
@@ -54,5 +55,8 @@ export function criarAppSemEstado(ambiente: NodeJS.ProcessEnv = process.env, end
     segredoDosCookies: segredoDosCookies(supabase.chaveSecreta),
     // o buffet de cada pedido pelo endereço (vários buffets, F0): `enderecos_dos_buffets` e as variáveis de ambiente
     buffets: { catalogo: criarCatalogoSupabase(cliente), configuracao: { ...configuracaoDosEnderecos(ambiente), ...enderecos } },
+    // as contas de cada buffet (F1): `membros_dos_buffets` e `administradores_da_plataforma`
+    membros: criarMembrosSupabase(cliente),
+    administradoresDaPlataforma: criarAdministradoresSupabase(cliente),
   });
 }

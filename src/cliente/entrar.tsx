@@ -112,8 +112,7 @@ export function Entrar() {
           <ArrowRight aria-hidden />
         </Button>
       </form>
-      <Separador />
-      <EntrarComGoogle voltar={voltar} />
+      <EntrarComGoogle voltar={voltar} antes={<Separador />} />
     </CartaoDeAcesso>
   );
 }

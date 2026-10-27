@@ -24,7 +24,9 @@ import { PAGINA_COMPLETAR_CADASTRO, type AvisoDoGoogle } from '@/dominio/google'
 import { MENSAGEM_CONTA_DESATIVADA } from '@/dominio/usuarios';
 import { CHAVES_DA_EQUIPE, CHAVES_DE_QUEM_PEDE, CHAVES_DO_CLIENTE } from './chaves-dos-metodos';
 import type { Execucao } from './fonte-de-dados';
-import { ehPapel, ErroDeAutenticacao, identidadeDasDeclaracoes, normalizarEmail, parDoPkce, type Declaracoes, type ServicoDeAutenticacao, type SessaoDoSupabase } from './autenticacao';
+import { ErroDeAutenticacao, identidadeDasDeclaracoes, normalizarEmail, parDoPkce, type Declaracoes, type ServicoDeAutenticacao, type SessaoDoSupabase } from './autenticacao';
+import { buffetDoPedido, REGRA_3 } from './buffets';
+import type { MembrosDosBuffets } from './membros';
 import { origemDoPedido, pedidoEmHttps, type SessaoConferida, type Sessoes } from './sessoes';
 
 export const MENSAGEM_GOOGLE_INDISPONIVEL = 'Entrar com Google ainda não está disponível.';
@@ -47,12 +49,16 @@ interface Fluxo {
   x: number;
   /** A vaga da aba que começou (a volta do Google não traz o cabeçalho da aba): a sessão abre nela. */
   b?: string;
+  /** O buffet do endereço que começou (F1): a volta só vale no mesmo buffet. */
+  f?: string;
 }
 interface Pendente {
   a: string;
   t: string;
   r: string;
   x: number;
+  /** O buffet do endereço (F1). */
+  f?: string;
 }
 
 export interface DependenciasDoGoogle {
@@ -61,8 +67,10 @@ export interface DependenciasDoGoogle {
   execucaoDo(c: Context): Execucao;
   sessoes: Sessoes;
   agora: () => number;
-  /** Abre a sessão pelo papel de `app_metadata` (o mesmo de entrar com a senha). */
+  /** Abre a sessão pelo papel da participação no buffet (o mesmo de entrar com a senha). */
   abrirPeloPapel(c: Context, sessao: SessaoDoSupabase): Promise<SessaoConferida>;
+  /** As participações nos buffets (F1): a conta nova pelo Google ganha a dela, no Regra 3. */
+  membros: MembrosDosBuffets;
   /**
    * O segredo que assina os cookies do fluxo. Na Vercel cada pedido pode cair numa instância diferente: o segredo vem
    * do ambiente (o mesmo em todas). Sem ele, um novo a cada vez que o servidor liga (um processo só).
@@ -72,10 +80,26 @@ export interface DependenciasDoGoogle {
 
 const texto = (v: unknown) => (typeof v === 'string' ? v : '');
 
-// TODO(F1): o cookie assinado do fluxo do Google passa a levar o buffet do endereço que começou, e a volta confere que
-// é o mesmo buffet (a conta Google também é por buffet).
+/**
+ * Vários buffets (F1): entrar com Google é SÓ do Regra 3 (lá o e-mail do Auth é o e-mail de verdade, e o Google liga a
+ * conta pelo e-mail; nos outros buffets a conta do Auth tem o e-mail interno). Nos outros endereços o botão some
+ * (`oculto`) e todas as rotas do Google recusam no servidor. Os cookies assinados do fluxo levam o buffet do endereço
+ * que começou e a volta confere que é o mesmo.
+ */
 export function rotasDoGoogle(app: Hono, d: DependenciasDoGoogle) {
   const { autenticacao, sessoes, agora } = d;
+
+  // antes de todas as rotas do Google: fora do Regra 3, recusado (a pergunta "está disponível?" responde que não, oculto)
+  app.use('/api/sessao/google/*', async (c, next) => {
+    if (buffetDoPedido(c).id === REGRA_3) return next();
+    if (c.req.path.replace(/\/+$/, '') === CAMINHO_DOS_COOKIES && c.req.method === 'GET') return c.json({ disponivel: false, oculto: true });
+    if (c.req.path === `${CAMINHO_DOS_COOKIES}/retorno`) return c.redirect(paraEntrar('indisponivel'), 302);
+    return c.json({ erro: MENSAGEM_GOOGLE_INDISPONIVEL, acesso: true }, 403);
+  });
+  app.use(CAMINHO_DOS_COOKIES, async (c, next) => {
+    if (buffetDoPedido(c).id === REGRA_3) return next();
+    return c.json({ disponivel: false, oculto: true });
+  });
   // a chave que assina os cookies do Google: a do ambiente, ou nova a cada vez que o servidor liga (um fluxo dura minutos)
   const chave = d.segredoDosCookies ?? randomBytes(32);
   const assinar = (dados: string) => createHmac('sha256', chave).update(dados).digest('base64url');
@@ -182,7 +206,7 @@ export function rotasDoGoogle(app: Hono, d: DependenciasDoGoogle) {
     }
     const voltar = texto(corpo.voltar);
     const aba = c.req.header(CABECALHO_DA_ABA);
-    gravar(c, COOKIE_DO_FLUXO, { v: verificador, r: voltar, x: agora() + VALIDADE_DO_FLUXO, ...(aba && { b: aba }) } satisfies Fluxo, VALIDADE_DO_FLUXO, 'Lax');
+    gravar(c, COOKIE_DO_FLUXO, { v: verificador, r: voltar, x: agora() + VALIDADE_DO_FLUXO, ...(aba && { b: aba }), f: buffetDoPedido(c).id } satisfies Fluxo, VALIDADE_DO_FLUXO, 'Lax');
     return c.json({ url });
   });
 
@@ -192,7 +216,8 @@ export function rotasDoGoogle(app: Hono, d: DependenciasDoGoogle) {
     apagar(c, COOKIE_DO_FLUXO);
     const voltar = fluxo?.r ?? '';
     const recusar = (aviso: AvisoDoGoogle) => c.redirect(paraEntrar(aviso, voltar), 302);
-    if (!fluxo) return c.redirect(paraEntrar('expirou'), 302);
+    // sem o fluxo, ou começado em outro buffet (F1): como vencido
+    if (!fluxo || fluxo.f !== buffetDoPedido(c).id) return c.redirect(paraEntrar('expirou'), 302);
     if (fluxo.b) sessoes.naAba(c, fluxo.b);
     const codigoDoErro = c.req.query('error_code') ?? c.req.query('error');
     if (codigoDoErro) {
@@ -220,7 +245,8 @@ export function rotasDoGoogle(app: Hono, d: DependenciasDoGoogle) {
     }
     const id = identidadeDasDeclaracoes(declaracoes);
 
-    if (id.papel) {
+    // uma conta que já existe: com papel (as antigas) ou com participação em algum buffet (F1)
+    if (id.papel || (await d.membros.doUsuario(id.usuarioId))) {
       // uma conta que já existe: só se o Google foi ligado de propósito (nunca pela ligação automática do e-mail)
       if (!id.googleConectado) {
         await autenticacao.google.desligar(sessao.tokenDeAcesso).catch((e: unknown) => console.error('Google: ligação automática não desfeita.', e instanceof Error ? e.message : e));
@@ -243,16 +269,17 @@ export function rotasDoGoogle(app: Hono, d: DependenciasDoGoogle) {
       await descartarNovo(sessao, id.usuarioId);
       return recusar('ja-tem-conta');
     }
-    gravar(c, COOKIE_PENDENTE, { a: sessao.tokenDeAcesso, t: sessao.tokenDeRenovacao, r: voltar, x: agora() + VALIDADE_DO_PENDENTE } satisfies Pendente, VALIDADE_DO_PENDENTE, 'Strict');
+    gravar(c, COOKIE_PENDENTE, { a: sessao.tokenDeAcesso, t: sessao.tokenDeRenovacao, r: voltar, x: agora() + VALIDADE_DO_PENDENTE, f: buffetDoPedido(c).id } satisfies Pendente, VALIDADE_DO_PENDENTE, 'Strict');
     return c.redirect(PAGINA_COMPLETAR_CADASTRO, 302);
   });
 
   /** A conta nova pelo Google que espera a confirmação: o e-mail e o nome que o Google mandou (só para preencher). */
   async function pendenteValido(c: Context) {
     const pendente = ler<Pendente>(c, COOKIE_PENDENTE);
-    if (!pendente) return undefined;
+    if (!pendente || pendente.f !== buffetDoPedido(c).id) return undefined;
     const atual = await declaracoesDe({ tokenDeAcesso: pendente.a, tokenDeRenovacao: pendente.t });
-    if (!atual || ehPapel(atual.d.app_metadata?.papel)) return undefined;
+    // já tem conta (papel antigo ou participação, F1): não está mais esperando
+    if (!atual || identidadeDasDeclaracoes(atual.d).papel || (await d.membros.doUsuario(atual.d.sub))) return undefined;
     return { pendente, ...atual };
   }
 
@@ -290,7 +317,9 @@ export function rotasDoGoogle(app: Hono, d: DependenciasDoGoogle) {
         await repos.contas.salvar(completa);
         return completa;
       });
-      await autenticacao.admin.atualizar(p.d.sub, { appMetadata: { papel: 'cliente', conta_id: conta.id, google_conectado: true } });
+      await autenticacao.admin.atualizar(p.d.sub, { appMetadata: { papel: 'cliente', conta_id: conta.id, google_conectado: true, buffet_id: REGRA_3 } });
+      // a participação no Regra 3 (o Google só existe lá; F1)
+      await d.membros.gravar({ buffetId: REGRA_3, usuarioId: p.d.sub, email, papel: 'cliente', contaId: conta.id, ativo: true });
       // o token novo traz o papel e a conta
       const nova = await autenticacao.renovar(p.sessao.tokenDeRenovacao);
       const aberta = await d.abrirPeloPapel(c, nova);

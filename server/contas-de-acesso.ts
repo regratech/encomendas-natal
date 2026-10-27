@@ -5,10 +5,16 @@
  * Usado pelo servidor (quando a dona salva uma conta da equipe) e pelo script da troca (`npm run login:supabase`), que
  * cria de uma vez os usuários de todas as contas que já existem. Nunca duplica: o usuário é achado pelo cadastro
  * (`conta_id`) ou pelo e-mail e atualizado.
+ *
+ * Vários buffets (F1): o servidor passa o buffet do endereço (`buffet`) e tudo fica DENTRO dele: a lista de usuários é a
+ * do buffet (com o e-mail de verdade), o usuário criado leva a identidade do buffet (`membros.ts`) e a participação é
+ * gravada. O mesmo e-mail em outro buffet é outra conta. Sem `buffet` (só o script da troca de 15/10/2026), como antes.
  */
 import type { Conta } from '@/dados/repositorios';
 import type { ContaGuardada, ContaDaEquipe } from '@/dominio/usuarios';
 import { ErroDeAutenticacao, normalizarEmail, pareceEmail, type MetadadosDoApp, type PapelDoUsuario, type ServicoDeAutenticacao, type UsuarioDoSupabase } from './autenticacao';
+import { REGRA_3 } from './buffets';
+import { ehEmailInterno, identidadeDoEmail, usuariosDoBuffet, type MembrosDosBuffets } from './membros';
 
 /** O e-mail da dona, a conta do administrador (era o do acesso de teste do ADM, que saiu na fase B1). */
 export const EMAIL_DO_ADM = 'regratech@gmail.com';
@@ -78,27 +84,50 @@ export function recusaDoEmail(usuarios: readonly UsuarioDoSupabase[], conta: Pic
 export async function garantirUsuario(
   auth: ServicoDeAutenticacao,
   conta: ContaDeAcesso,
-  opcoes: { senha?: string; usuarios?: UsuarioDoSupabase[]; agora?: () => number } = {},
+  opcoes: { senha?: string; usuarios?: UsuarioDoSupabase[]; agora?: () => number; buffet?: BuffetDaConta } = {},
 ): Promise<{ usuario: UsuarioDoSupabase; acao: AcaoNaConta; validoDesde?: number }> {
   const email = normalizarEmail(conta.email);
-  const usuarios = opcoes.usuarios ?? (await auth.admin.listar());
+  const { buffet } = opcoes;
+  if (buffet && ehEmailInterno(email)) throw new ErroDeAutenticacao('outro', MENSAGEM_LOGIN_SEM_EMAIL);
+  let usuarios = opcoes.usuarios;
+  let todos: UsuarioDoSupabase[] | undefined;
+  if (!usuarios) {
+    if (buffet) ({ usuarios, todos } = await usuariosDoBuffet(auth, buffet.membros, buffet.id));
+    else usuarios = await auth.admin.listar();
+  }
   const recusa = recusaDoEmail(usuarios, { ...conta, email });
   if (recusa) throw new ErroDeAutenticacao(recusa === MENSAGEM_LOGIN_SEM_EMAIL ? 'outro' : 'ja-existe', recusa);
-  const atual = usuarioDaConta(usuarios, { ...conta, email });
-  const { acao, appMetadata } = diferencas(atual, { ...conta, email });
-  if (!atual) return { usuario: await auth.admin.criar({ email, senha: opcoes.senha, appMetadata, bloqueado: !conta.ativo }), acao: 'criar' };
-  if (acao === 'igual' && !opcoes.senha) return { usuario: atual, acao };
+  // F1: o e-mail no Auth é a identidade do buffet (no Regra 3, o próprio e-mail; nos outros, o e-mail interno)
+  const identidade = buffet ? identidadeDoEmail(buffet.id, email) : email;
+  // um usuário deste buffet que ficou sem participação (uma falha entre criar e gravar): achado pela identidade
+  const semParticipacao = buffet && buffet.id !== REGRA_3 ? todos?.find((u) => u.email === identidade && u.appMetadata.buffet_id === buffet.id) : undefined;
+  const atual = usuarioDaConta(usuarios, { ...conta, email }) ?? (semParticipacao && { ...semParticipacao, email });
+  const { acao, appMetadata: semBuffet } = diferencas(atual, { ...conta, email });
+  const appMetadata: MetadadosDoApp = buffet ? { ...semBuffet, buffet_id: buffet.id } : semBuffet;
+  /** A participação no buffet (com o e-mail de verdade); sem `buffet` (o script da troca de 15/10), nada. */
+  const participar = async (u: UsuarioDoSupabase) => {
+    if (buffet) await buffet.membros.gravar({ buffetId: buffet.id, usuarioId: u.id, email, papel: conta.papel, ...(conta.contaId && { contaId: conta.contaId }), ativo: conta.ativo });
+    return { ...u, email };
+  };
+  if (!atual) return { usuario: await participar(await auth.admin.criar({ email: identidade, senha: opcoes.senha, appMetadata, bloqueado: !conta.ativo })), acao: 'criar' };
+  if (acao === 'igual' && !opcoes.senha) return { usuario: await participar(atual), acao };
   const usuario = await auth.admin.atualizar(atual.id, {
-    ...(atual.email !== email && { email }),
+    ...(atual.email !== email && { email: identidade }),
     ...(opcoes.senha && { senha: opcoes.senha }),
     appMetadata,
     ...(atual.bloqueado !== !conta.ativo && { bloqueado: !conta.ativo }),
   });
-  if (!opcoes.senha) return { usuario, acao: 'atualizar' };
+  if (!opcoes.senha) return { usuario: await participar(usuario), acao: 'atualizar' };
   // a hora da senha nova pelo Supabase (sem ela, a deste computador)
   const validoDesde = usuario.atualizadoEm ?? Math.floor((opcoes.agora ?? Date.now)() / 1000);
   const marcado = await auth.admin.atualizar(atual.id, { appMetadata: { ...appMetadata, valido_desde: validoDesde } });
-  return { usuario: marcado, acao: 'atualizar', validoDesde };
+  return { usuario: await participar(marcado), acao: 'atualizar', validoDesde };
+}
+
+/** Vários buffets (F1): o buffet da conta e onde ficam as participações. */
+export interface BuffetDaConta {
+  id: string;
+  membros: MembrosDosBuffets;
 }
 
 /** A conta da equipe como conta de acesso. */

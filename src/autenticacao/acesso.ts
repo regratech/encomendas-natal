@@ -76,8 +76,11 @@ export interface Acesso {
    * sessão acaba ao fechar o navegador.
    */
   entrar(email: string, senha: string, voltar?: string, lembrar?: boolean): Promise<ResultadoDeEntrar>;
-  /** Entrar com Google: o provedor está ligado? */
-  googleDisponivel(): Promise<boolean>;
+  /**
+   * Entrar com Google: o provedor está ligado? `'oculto'`: não existe neste endereço (vários buffets, F1: o Google é só
+   * do Regra 3) e o botão nem aparece.
+   */
+  googleDisponivel(): Promise<boolean | 'oculto'>;
   /** Começa a entrar pelo Google: o endereço do Google (a tela leva o navegador até lá). */
   entrarComGoogle(voltar?: string): Promise<string>;
   /** A conta nova pelo Google esperando a confirmação. */

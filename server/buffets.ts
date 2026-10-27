@@ -47,12 +47,27 @@ export function buffetDoPedido(c: Context): Buffet {
 /** Onde o servidor procura o buffet de um subdomínio. */
 export interface CatalogoDeBuffets {
   porSubdominio(subdominio: string): Promise<Buffet | undefined>;
+  /** Todos os buffets (só para a administradora da plataforma; F1: o esqueleto de "Outros buffets"). */
+  listar?(): Promise<ResumoDoBuffet[]>;
+}
+
+/** Um buffet na lista da plataforma. */
+export interface ResumoDoBuffet {
+  id: string;
+  nome: string;
+  situacao: Buffet['situacao'];
+  subdominios: string[];
 }
 
 /** O catálogo na memória (o computador sem Supabase e os testes): por padrão, só o Regra 3. */
-export function criarCatalogoNaMemoria(buffets: readonly { id: string; subdominio: string; situacao?: Buffet['situacao'] }[] = [{ id: REGRA_3, subdominio: SUBDOMINIO_DO_REGRA_3 }]): CatalogoDeBuffets {
+export function criarCatalogoNaMemoria(
+  buffets: readonly { id: string; subdominio: string; situacao?: Buffet['situacao']; nome?: string }[] = [{ id: REGRA_3, subdominio: SUBDOMINIO_DO_REGRA_3, nome: 'Regra 3' }],
+): CatalogoDeBuffets {
   const porNome = new Map(buffets.map((b) => [b.subdominio, { id: b.id, subdominio: b.subdominio, situacao: b.situacao ?? 'ativo' } as Buffet]));
-  return { porSubdominio: async (nome) => porNome.get(nome) };
+  return {
+    porSubdominio: async (nome) => porNome.get(nome),
+    listar: async () => buffets.map((b) => ({ id: b.id, nome: b.nome ?? b.subdominio, situacao: b.situacao ?? 'ativo', subdominios: [b.subdominio] })),
+  };
 }
 
 /** O catálogo no banco: `enderecos_dos_buffets` (só endereço ativo) com a situação do buffet. */
@@ -71,6 +86,20 @@ export function criarCatalogoSupabase(cliente: SupabaseClient): CatalogoDeBuffet
       const linha = data as unknown as { subdominio: string; buffet_id: string; buffets?: { situacao?: string } | { situacao?: string }[] | null };
       const doBuffet = Array.isArray(linha.buffets) ? linha.buffets[0] : linha.buffets;
       return { id: linha.buffet_id, subdominio: linha.subdominio, situacao: doBuffet?.situacao === 'ativo' ? 'ativo' : 'suspenso' };
+    },
+    async listar() {
+      const { data, error } = await cliente
+        .from('buffets')
+        // padrão-dos-textos: manter (nomes das colunas do banco)
+        .select('id, nome, situacao, enderecos_dos_buffets(subdominio, situacao)')
+        .order('criado_em');
+      if (error) throw new Error(`Lista dos buffets: ${error.message}`);
+      return ((data ?? []) as unknown as { id: string; nome: string; situacao: string; enderecos_dos_buffets?: { subdominio: string; situacao: string }[] | null }[]).map((b) => ({
+        id: b.id,
+        nome: b.nome,
+        situacao: b.situacao === 'ativo' ? 'ativo' : 'suspenso',
+        subdominios: (b.enderecos_dos_buffets ?? []).filter((e) => e.situacao === 'ativo').map((e) => e.subdominio),
+      }));
     },
   };
 }

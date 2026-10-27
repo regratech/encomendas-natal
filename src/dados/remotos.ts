@@ -191,7 +191,10 @@ export function criarAcessoRemoto(base = '/api', buscar: Buscar = buscarPadrao):
     },
     entrar: async (email, senha, voltar, lembrar) =>
       resultadoDeEntrar(await sessao('/entrar', { email, senha, ...(voltar && { voltar }), ...(lembrar !== undefined && { lembrar }) })),
-    googleDisponivel: async () => (await sessao('/google')).disponivel === true,
+    googleDisponivel: async () => {
+      const corpo = await sessao('/google');
+      return corpo.oculto === true ? 'oculto' : corpo.disponivel === true;
+    },
     entrarComGoogle: async (voltar) => enderecoDoGoogle(await sessao('/google/entrar', { ...(voltar && { voltar }) })),
     googlePendente: async () => {
       const corpo = await sessao('/google/pendente');

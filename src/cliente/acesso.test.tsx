@@ -1,7 +1,9 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { criarAcessoLocal } from '@/autenticacao/acesso-local';
 import { destinoDepoisDeEntrar } from '@/dominio/destinos';
+import { ErroDeAcesso } from '@/dominio/erros';
 import { criarRepositoriosLocais } from '@/dados/repositorios';
 import { renderizarApp } from '../../testes/renderizar';
 
@@ -81,6 +83,35 @@ describe('acesso do cliente', () => {
     const googleNaConta = screen.getByRole('button', { name: 'Continuar com Google' });
     expect(googleNaConta).toBeDisabled();
     expect(await screen.findByText('Entrar com Google ainda não está disponível.')).toBeInTheDocument();
+  });
+
+  it('vários buffets (F1): fora do Regra 3 o servidor diz que o Google não existe ali e o botão some, com o "ou"', async () => {
+    const repositorios = criarRepositoriosLocais(localStorage);
+    const acesso = { ...criarAcessoLocal(repositorios), googleDisponivel: async () => 'oculto' as const };
+    for (const rota of ['/entrar', '/criar-conta']) {
+      const { unmount } = renderizarApp(rota, { repositorios, acesso });
+      expect(await screen.findByLabelText('E-mail')).toBeInTheDocument();
+      await waitFor(() => expect(screen.queryByRole('button', { name: 'Continuar com Google' })).not.toBeInTheDocument());
+      expect(screen.queryByText('ou')).not.toBeInTheDocument();
+      unmount();
+    }
+  });
+
+  it('vários buffets (F1): "Esqueci minha senha" fora do Regra 3 mostra o que o servidor diz (falar com o administrador ou com o buffet)', async () => {
+    const u = userEvent.setup();
+    const repositorios = criarRepositoriosLocais(localStorage);
+    const aviso = 'Neste buffet a senha ainda não é trocada por e-mail.';
+    const acesso = {
+      ...criarAcessoLocal(repositorios),
+      esqueciASenha: async () => {
+        throw new ErroDeAcesso(aviso);
+      },
+    };
+    renderizarApp('/recuperar-senha', { repositorios, acesso });
+    await u.type(screen.getByLabelText('E-mail'), 'quem@ex.com');
+    await u.click(screen.getByRole('button', { name: 'Enviar link' }));
+    expect(await screen.findByText(aviso)).toBeInTheDocument();
+    expect(screen.queryByText(/Se houver conta com esse e-mail/)).not.toBeInTheDocument();
   });
 });
 

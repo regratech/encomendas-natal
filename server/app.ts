@@ -4,7 +4,8 @@
  *
  * Quem pede precisa ter entrado (`/api/sessao/...`). Desde a fase B1 (15/10/2026) quem confere e-mail e senha é o
  * Supabase Auth (`autenticacao.ts`); o servidor guarda a sessão num cookie e confere o token em todo pedido. O papel e
- * a conta vêm de `app_metadata` (gravado só pelo servidor) e o cadastro de sempre ainda precisa existir e, na equipe,
+ * a conta vêm da participação do usuário no buffet do endereço (F1, `membros.ts`; as contas antigas do Regra 3, de
+ * `app_metadata`, gravado só pelo servidor) e o cadastro de sempre ainda precisa existir e, na equipe,
  * estar ativo. O administrador chama qualquer método; o cliente, o entregador e a cozinha só o que `politica.ts` deixa,
  * e a conta de quem pede vem da sessão, nunca do que a tela manda. Sem sessão: 401; com sessão sem permissão: 403.
  *
@@ -21,10 +22,21 @@ import { MENSAGEM_CONTA_DESATIVADA, MENSAGEM_LOGIN_OU_SENHA, MINIMO_DA_SENHA, ty
 import { criarArmazenamento, type ArmazenamentoDoServidor } from './armazenamento';
 import { CHAVES_DA_EQUIPE, CHAVES_DE_QUEM_PEDE, CHAVES_DO_CLIENTE, chavesPrevistas } from './chaves-dos-metodos';
 import { criarFonteLocal, ErroDeConcorrencia, type Execucao, type FonteDeDados } from './fonte-de-dados';
-import { buffetDoPedido, criarCatalogoNaMemoria, resolverBuffet, type CatalogoDeBuffets, type ConfiguracaoDosEnderecos } from './buffets';
+import { buffetDoPedido, criarCatalogoNaMemoria, MENSAGEM_ENDERECO_NAO_ENCONTRADO, REGRA_3, resolverBuffet, type CatalogoDeBuffets, type ConfiguracaoDosEnderecos } from './buffets';
+import {
+  criarAdministradoresNaMemoria,
+  criarMembrosNaMemoria,
+  ehEmailInterno,
+  identidadeDoEmail,
+  identidadeNoBuffet,
+  identidadeParaEntrar,
+  usuariosDoBuffet,
+  type AdministradoresDaPlataforma,
+  type MembrosDosBuffets,
+} from './membros';
 import { arquivoDoEnvio, limiteDoEnvio, PREFIXO_DOS_ENVIOS, recusaDoEnvio, referenciasDosArgumentos, trocarReferencias } from './envios';
 import { TIPOS_DO_COMPROVANTE } from '@/dominio/pedidos';
-import { autenticacaoIndisponivel, ehPapel, ErroDeAutenticacao, normalizarEmail, pareceEmail, type ServicoDeAutenticacao, type SessaoDoSupabase } from './autenticacao';
+import { autenticacaoIndisponivel, ErroDeAutenticacao, normalizarEmail, pareceEmail, type Declaracoes, type ServicoDeAutenticacao, type SessaoDoSupabase } from './autenticacao';
 import { contaDoMembro, garantirUsuario, MENSAGEM_LOGIN_SEM_EMAIL, recusaDoEmail } from './contas-de-acesso';
 import { criarEnviadorDeEmail } from './enviador-de-email';
 import { rotasDoGoogle } from './google';
@@ -52,6 +64,13 @@ export const MENSAGEM_LINK_INVALIDO = 'Este link expirou ou já foi usado. Peça
 export const MENSAGEM_SENHA_CURTA = `Use pelo menos ${MINIMO_DA_SENHA} caracteres.`;
 export const MENSAGEM_LINK_ENVIADO = 'Se houver conta com esse e-mail, o link para criar a senha chega em instantes.';
 export const MENSAGEM_ACESSO_NAO_ATUALIZADO = 'O cadastro foi salvo, mas o acesso não foi atualizado. Salve de novo.';
+/**
+ * "Esqueci minha senha" nos buffets que não são o Regra 3 (F1): o e-mail com o nome de cada buffet depende do envio
+ * próprio (domínio e Resend, depois). Até lá, a senha é trocada pelo administrador do buffet (equipe) e o cliente fala
+ * com o buffet pelo contato dele. A mesma mensagem para todos (não diz se o e-mail tem conta nem de quem é).
+ */
+export const MENSAGEM_SENHA_PELO_BUFFET =
+  'Neste buffet a senha ainda não é trocada por e-mail. Se você é da equipe, peça ao administrador do buffet para redefinir a sua senha. Se você é cliente, fale com o buffet pelo contato dele.';
 
 export interface OpcoesDoApp {
   /**
@@ -76,6 +95,13 @@ export interface OpcoesDoApp {
    * endereços (padrão: as variáveis de ambiente, ver `buffets.ts`).
    */
   buffets?: { catalogo?: CatalogoDeBuffets; configuracao?: ConfiguracaoDosEnderecos };
+  /**
+   * Vários buffets (F1): as participações de cada usuário num buffet (padrão: na memória deste processo; na Vercel, a
+   * tabela `membros_dos_buffets`) e os administradores da plataforma (padrão: ninguém; na Vercel, a tabela
+   * `administradores_da_plataforma`).
+   */
+  membros?: MembrosDosBuffets;
+  administradoresDaPlataforma?: AdministradoresDaPlataforma;
 }
 
 /** Os grupos e métodos que a API aceita (a forma dos repositórios; os dados de verdade vêm da fonte a cada pedido). */
@@ -99,7 +125,22 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
         });
   const autenticacao = opcoes.autenticacao ?? autenticacaoIndisponivel;
   const agora = opcoes.agora ?? Date.now;
-  const sessoes = criarSessoes(autenticacao, { agora, registro: opcoes.registroDeSessoes, cofre: opcoes.cofreDeSessoes });
+  const membros = opcoes.membros ?? criarMembrosNaMemoria();
+  const administradores = opcoes.administradoresDaPlataforma ?? criarAdministradoresNaMemoria();
+  const catalogo = opcoes.buffets?.catalogo ?? criarCatalogoNaMemoria();
+  const sessoes = criarSessoes(autenticacao, { agora, registro: opcoes.registroDeSessoes, cofre: opcoes.cofreDeSessoes, membros });
+  /** Quem entrou, NESTE buffet (a participação; as contas antigas do Regra 3 pelo `app_metadata`). */
+  const noBuffet = (c: Context, d: Declaracoes | null | undefined) => (d ? identidadeNoBuffet(membros, buffetDoPedido(c).id, d) : Promise.resolve(undefined));
+  /**
+   * Entra no Supabase com o e-mail digitado DENTRO do buffet do endereço: a identidade vem da participação (no Regra 3,
+   * o próprio e-mail; nos outros, o e-mail interno). Sem conta com este e-mail aqui: como senha errada.
+   */
+  async function entrarNoBuffet(c: Context, email: string, senha: string): Promise<SessaoDoSupabase> {
+    if (!pareceEmail(email) || !senha) throw new ErroDeAutenticacao('credenciais', 'e-mail ou senha vazios');
+    const identidade = await identidadeParaEntrar(membros, buffetDoPedido(c).id, email);
+    if (!identidade) throw new ErroDeAutenticacao('credenciais', 'sem conta com este e-mail neste buffet');
+    return autenticacao.entrar(identidade, senha);
+  }
   /** Os dados de cada pedido HTTP (uma execução por pedido, criada na primeira vez que alguém pede). */
   const execucoes = new WeakMap<Request, Execucao>();
   const execucaoDo = (c: Context): Execucao => {
@@ -185,7 +226,8 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     if (!cliente) delete lidas.cliente;
     // a conta da equipe de quem pede: a da área da tela; sem área da equipe (ADM, sem cabeçalho), a que houver
     const membro = ehTipoDaEquipe(area) ? membros[area] : (membros.entregador ?? membros.cozinha);
-    const nomeDoAdm = doAdm ? nomeDasDeclaracoes(doAdm.declaracoes) : '';
+    // o e-mail de verdade (o da participação), nunca a identidade interna do Auth
+    const nomeDoAdm = doAdm ? nomeDasDeclaracoes({ ...doAdm.declaracoes, email: doAdm.email }) : '';
     return { adm: !!doAdm, ...(nomeDoAdm && { nomeDoAdm }), ...(membro && { membro }), ...(cliente && { cliente }), perdida, lidas };
   }
 
@@ -225,19 +267,19 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
 
   /** Entra no Supabase e confere o papel para este tipo de sessão; o papel errado é como senha errada. */
   async function entrarComo(c: Context, tipo: TipoDeSessao, email: string, senha: string, mensagemDeCredenciais: string): Promise<SessaoConferida> {
-    if (!pareceEmail(email) || !senha) throw new ErroDeAutenticacao('credenciais', 'e-mail ou senha vazios');
-    const sessao = await autenticacao.entrar(normalizarEmail(email), senha);
+    const sessao = await entrarNoBuffet(c, email, senha);
     return abrirConferindo(c, tipo, sessao, mensagemDeCredenciais);
   }
 
-  // TODO(F1): o papel e a conta vêm de `app_metadata`, que hoje vale para o projeto inteiro (o administrador de um
-  // buffet seria administrador em qualquer endereço). Na F1 a conta do Auth passa a ser do buffet (`app_metadata.buffet_id`
-  // conferido com `buffetDoPedido(c)`); ver as notas da F1 no plano dos vários buffets.
-  /** Abre a sessão deste tipo conferindo o cadastro (equipe ativa, cliente existente). */
+  /**
+   * Abre a sessão deste tipo conferindo o cadastro (equipe ativa, cliente existente). F1: o papel e a conta vêm da
+   * participação NESTE buffet (`noBuffet`); o administrador de um buffet não é administrador em outro endereço.
+   */
   async function abrirConferindo(c: Context, tipo: TipoDeSessao, sessao: SessaoDoSupabase, mensagemDeCredenciais: string, lembrar = true): Promise<SessaoConferida> {
     const d = await autenticacao.verificar(sessao.tokenDeAcesso);
-    const papel = d?.app_metadata?.papel;
-    const contaId = typeof d?.app_metadata?.conta_id === 'string' ? d.app_metadata.conta_id : '';
+    const identidade = await noBuffet(c, d);
+    const papel = identidade?.papel;
+    const contaId = identidade?.contaId ?? '';
     // a conta da equipe desativada não entra (a mesma mensagem de antes)
     if (ehTipoDaEquipe(tipo) && papel === tipo) {
       const membro = await comRepos(c, CHAVES_DA_EQUIPE, (repos) => repos.usuarios.obter(contaId));
@@ -260,16 +302,15 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
   }
 
   /**
-   * A página única de entrar (rodada 5) e o Google: o papel e a conta vêm SÓ de `app_metadata` do usuário que entrou (o
-   * servidor grava); o cadastro precisa existir e, na equipe, estar ativo e com o mesmo perfil. Abre SÓ a sessão do tipo
+   * A página única de entrar (rodada 5) e o Google: o papel e a conta vêm SÓ da participação do usuário que entrou neste
+   * buffet (o servidor grava; F1); o cadastro precisa existir e, na equipe, estar ativo e com o mesmo perfil. Abre SÓ a sessão do tipo
    * do papel (a anterior do mesmo tipo acaba); as sessões das outras áreas continuam (16/10/2026: a cozinha entrar no
    * navegador da dona não tira o administrador). Um usuário do Supabase continua tendo um papel só. Sem papel:
    * `ErroSemCadastro`.
    */
   async function abrirPeloPapel(c: Context, sessao: SessaoDoSupabase, lembrar = true): Promise<SessaoConferida> {
-    const d = await autenticacao.verificar(sessao.tokenDeAcesso);
-    const papel = d?.app_metadata?.papel;
-    if (!ehPapel(papel)) {
+    const papel = (await noBuffet(c, await autenticacao.verificar(sessao.tokenDeAcesso)))?.papel;
+    if (!papel) {
       await sessoes.descartar(sessao);
       throw new ErroSemCadastro(MENSAGEM_SEM_CONTA);
     }
@@ -291,7 +332,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
   const app = new Hono();
 
   // antes de tudo: de qual buffet é o pedido, pelo endereço (desconhecido: 404)
-  app.use('/api/*', resolverBuffet(opcoes.buffets?.catalogo ?? criarCatalogoNaMemoria(), { configuracao: opcoes.buffets?.configuracao, agora }));
+  app.use('/api/*', resolverBuffet(catalogo, { configuracao: opcoes.buffets?.configuracao, agora }));
 
   // público: não diz nada além de "algo mudou" (neste buffet)
   app.get('/api/versao', async (c) => c.json({ versao: await fonte.versao(buffetDoPedido(c).id) }));
@@ -324,9 +365,10 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     const outras = await sessoes.deOutrasAbas(c, tipo);
     const lista: { aba: string; nome: string; email: string }[] = [];
     for (const { aba, conferida } of outras) {
-      const email = typeof conferida.declaracoes.email === 'string' ? conferida.declaracoes.email : '';
+      // o e-mail de verdade (o da participação), nunca a identidade interna do Auth
+      const email = conferida.email;
       let nome = '';
-      if (tipo === 'adm') nome = nomeDasDeclaracoes(conferida.declaracoes);
+      if (tipo === 'adm') nome = nomeDasDeclaracoes({ ...conferida.declaracoes, email });
       else if (ehTipoDaEquipe(tipo)) {
         const membro = await comRepos(c, CHAVES_DA_EQUIPE, (repos) => repos.usuarios.obter(conferida.contaId ?? ''));
         if (!membro?.ativo || membro.perfil !== tipo) continue;
@@ -370,9 +412,8 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     const email = texto(corpo.email);
     const senha = texto(corpo.senha);
     try {
-      if (!pareceEmail(email) || !senha) throw new ErroDeAutenticacao('credenciais', 'e-mail ou senha vazios');
       // "Lembrar de Mim": só `lembrar: false` faz o cookie acabar ao fechar o navegador (sem o campo, como sempre)
-      const aberta = await abrirPeloPapel(c, await autenticacao.entrar(normalizarEmail(email), senha), corpo.lembrar !== false);
+      const aberta = await abrirPeloPapel(c, await entrarNoBuffet(c, email, senha), corpo.lembrar !== false);
       return c.json(await respostaDeEntrada(c, aberta, corpo.voltar));
     } catch (erro) {
       if (erro instanceof ErroSemCadastro) return c.json({ erro: MENSAGEM_SEM_CONTA, acesso: true, semConta: true }, 400);
@@ -380,9 +421,9 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     }
   });
 
-  rotasDoGoogle(app, { autenticacao, execucaoDo, sessoes, agora, abrirPeloPapel, segredoDosCookies: opcoes.segredoDosCookies });
+  rotasDoGoogle(app, { autenticacao, execucaoDo, sessoes, agora, abrirPeloPapel, membros, segredoDosCookies: opcoes.segredoDosCookies });
 
-  /** O administrador: o usuário do Supabase com o papel `adm`. */
+  /** O administrador: o usuário do Supabase com o papel `adm` neste buffet. */
   app.post('/api/sessao/adm', async (c) => {
     const corpo = await lerCorpo(c);
     try {
@@ -398,10 +439,9 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     try {
       const login = texto(corpo.login);
       const senha = texto(corpo.senha);
-      if (!pareceEmail(login) || !senha) throw new ErroDeAutenticacao('credenciais', 'e-mail ou senha vazios');
       // a sessão do papel da conta (entregador ou cozinha); outro papel é recusado como senha errada
-      const sessao = await autenticacao.entrar(normalizarEmail(login), senha);
-      const papel = (await autenticacao.verificar(sessao.tokenDeAcesso))?.app_metadata?.papel;
+      const sessao = await entrarNoBuffet(c, login, senha);
+      const papel = (await noBuffet(c, await autenticacao.verificar(sessao.tokenDeAcesso)))?.papel;
       const aberta = await abrirConferindo(c, papel === 'cozinha' ? 'cozinha' : 'entregador', sessao, MENSAGEM_LOGIN_OU_SENHA);
       return c.json({ equipe: await comRepos(c, CHAVES_DA_EQUIPE, (repos) => repos.usuarios.obter(aberta.contaId ?? '')) });
     } catch (erro) {
@@ -423,25 +463,35 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
    * Criar a conta do cliente já deixa a pessoa dentro (como antes: sem e-mail de confirmação). O servidor cria o
    * usuário no Supabase (já confirmado, com o papel `cliente`) e o cadastro de sempre, e liga um ao outro. A senha fica
    * só no Supabase: o cadastro guarda um resumo sorteado, que não abre nada.
+   *
+   * F1: a conta é DESTE buffet. O e-mail no Auth é a identidade do buffet (no Regra 3, o próprio e-mail) e a
+   * participação guarda o e-mail de verdade; o mesmo e-mail em outro buffet é outra conta, com outra senha.
    */
   app.post('/api/sessao/cliente/nova', async (c) => {
     const corpo = await lerCorpo(c);
     const dados = { nome: texto(corpo.nome).trim(), sobrenome: texto(corpo.sobrenome).trim(), email: normalizarEmail(texto(corpo.email)), senha: texto(corpo.senha) };
     if (!dados.nome || !dados.email || !dados.senha) return c.json({ erro: 'Preencha nome, e-mail e senha.', acesso: true }, 400);
-    if (!pareceEmail(dados.email)) return c.json({ erro: 'E-mail inválido.', acesso: true }, 400);
+    if (!pareceEmail(dados.email) || ehEmailInterno(dados.email)) return c.json({ erro: 'E-mail inválido.', acesso: true }, 400);
     if (dados.senha.length < MINIMO_DA_SENHA) return c.json({ erro: MENSAGEM_SENHA_CURTA, acesso: true }, 400);
+    const buffet = buffetDoPedido(c).id;
     let usuarioId: string | undefined;
     try {
-      const usuario = await autenticacao.admin.criar({ email: dados.email, senha: dados.senha, appMetadata: { papel: 'cliente' } });
+      if (await membros.porEmail(buffet, dados.email)) throw new ErroDeAutenticacao('ja-existe', 'e-mail com conta neste buffet');
+      const usuario = await autenticacao.admin.criar({ email: identidadeDoEmail(buffet, dados.email), senha: dados.senha, appMetadata: { papel: 'cliente', buffet_id: buffet } });
       usuarioId = usuario.id;
       const conta = await comRepos(c, CHAVES_DO_CLIENTE, (repos) => repos.contas.criar({ ...dados, senha: globalThis.crypto.randomUUID() }));
-      await autenticacao.admin.atualizar(usuario.id, { appMetadata: { papel: 'cliente', conta_id: conta.id } });
+      await autenticacao.admin.atualizar(usuario.id, { appMetadata: { papel: 'cliente', conta_id: conta.id, buffet_id: buffet } });
+      await membros.gravar({ buffetId: buffet, usuarioId: usuario.id, email: dados.email, papel: 'cliente', contaId: conta.id, ativo: true });
       usuarioId = undefined; // ligado: daqui em diante o usuário fica
       const aberta = await entrarComo(c, 'cliente', dados.email, dados.senha, MENSAGEM_CLIENTE_INCORRETO);
       return c.json({ cliente: contaSemSenha((await comRepos(c, CHAVES_DO_CLIENTE, (repos) => repos.contas.obter(aberta.contaId ?? '')))!) });
     } catch (erro) {
-      // o usuário criado agora sem cadastro ligado não fica para trás
-      if (usuarioId) await autenticacao.admin.apagar(usuarioId).catch((e: unknown) => console.error('Não foi possível apagar o usuário sem cadastro.', e));
+      // o usuário criado agora sem cadastro ligado não fica para trás (a participação sai junto)
+      if (usuarioId) {
+        const sem = usuarioId;
+        await membros.apagar(sem).catch(() => undefined);
+        await autenticacao.admin.apagar(sem).catch((e: unknown) => console.error('Não foi possível apagar o usuário sem cadastro.', e));
+      }
       if (erro instanceof ErroDeAutenticacao && erro.motivo === 'ja-existe') return c.json({ erro: MENSAGEM_CONTA_JA_EXISTE, acesso: true }, 400);
       if (erro instanceof ErroDeAutenticacao && erro.motivo === 'senha-fraca') return c.json({ erro: MENSAGEM_SENHA_CURTA, acesso: true }, 400);
       return responderErroDeEntrada(c, erro, MENSAGEM_CLIENTE_INCORRETO);
@@ -451,8 +501,12 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
   /**
    * "Esqueci Minha Senha": o Supabase manda o e-mail com o link para a página Criar Senha deste mesmo endereço. A
    * resposta é sempre a mesma (não diz se o e-mail tem conta).
+   *
+   * F1: só no Regra 3 (o e-mail do Supabase vai para o e-mail de verdade, que lá é o do Auth). Nos outros buffets, até
+   * existir o envio próprio, a senha é redefinida pelo administrador do buffet (`MENSAGEM_SENHA_PELO_BUFFET`).
    */
   app.post('/api/sessao/esqueci', async (c) => {
+    if (buffetDoPedido(c).id !== REGRA_3) return c.json({ erro: MENSAGEM_SENHA_PELO_BUFFET, acesso: true }, 400);
     const email = normalizarEmail(texto((await lerCorpo(c)).email));
     if (!pareceEmail(email)) return c.json({ erro: 'E-mail inválido.', acesso: true }, 400);
     try {
@@ -485,10 +539,10 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
       if (erro instanceof ErroDeAutenticacao && erro.motivo === 'senha-fraca') return c.json({ erro: 'Escolha uma senha diferente da anterior.', acesso: true }, 400);
       return responderErroDeEntrada(c, erro, MENSAGEM_LINK_INVALIDO);
     }
-    const d = await autenticacao.verificar(sessao.tokenDeAcesso);
-    const papel = d?.app_metadata?.papel;
-    if (papel !== 'adm' && papel !== 'entregador' && papel !== 'cozinha' && papel !== 'cliente') {
-      // um usuário sem papel (não veio da troca nem das telas): a senha fica, mas não entra em nada
+    // o papel NESTE buffet (a participação; F1)
+    const papel = (await noBuffet(c, await autenticacao.verificar(sessao.tokenDeAcesso)))?.papel;
+    if (!papel) {
+      // um usuário sem papel aqui (não veio da troca nem das telas, ou é de outro buffet): a senha fica, mas não entra
       await sessoes.descartar(sessao);
       return c.json({ papel: null });
     }
@@ -520,8 +574,11 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
   function loginSemEmail(grupo: string, metodo: string, args: unknown[]): boolean {
     if (metodo !== 'salvar' || (grupo !== 'usuarios' && grupo !== 'entregadores')) return false;
     const login = texto((args[0] as { login?: unknown } | undefined)?.login).trim();
-    return !!login && !pareceEmail(login);
+    return !!login && (!pareceEmail(login) || ehEmailInterno(login));
   }
+
+  /** O buffet deste pedido para as contas de acesso (F1: tudo dentro do buffet do endereço). */
+  const buffetDaConta = (c: Context) => ({ id: buffetDoPedido(c).id, membros });
 
   /**
    * Depois de o administrador salvar uma conta da equipe: o usuário do Supabase fica igual (e-mail, perfil, ativa ou
@@ -535,14 +592,14 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     const membro = await comRepos(c, CHAVES_DA_EQUIPE, (repos) => repos.usuarios.obter(contaId));
     if (!membro) return;
     const senha = typeof dados?.senha === 'string' && dados.senha ? dados.senha : undefined;
-    const { usuario, validoDesde } = await garantirUsuario(autenticacao, contaDoMembro(membro), { senha, agora });
+    const { usuario, validoDesde } = await garantirUsuario(autenticacao, contaDoMembro(membro), { senha, agora, buffet: buffetDaConta(c) });
     if (senha || !membro.ativo) await sessoes.encerrarDoUsuario(usuario.id, validoDesde);
   }
 
   /**
    * ANTES de o administrador salvar uma conta da equipe com acesso: o e-mail não pode ser de outro cadastro no Supabase
    * (outra pessoa da equipe, uma cliente, o administrador). Assim nunca fica um cadastro gravado com um acesso que o
-   * Supabase recusou (rodada 5). Devolve a recusa, ou `undefined` quando pode seguir.
+   * Supabase recusou (rodada 5). Devolve a recusa, ou `undefined` quando pode seguir. F1: só os cadastros deste buffet.
    */
   async function emailRecusado(c: Context, grupo: string, metodo: string, args: unknown[]): Promise<string | undefined> {
     if (metodo !== 'salvar' || (grupo !== 'usuarios' && grupo !== 'entregadores')) return undefined;
@@ -558,7 +615,8 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
       contaId = (await comRepos(c, CHAVES_DA_EQUIPE, (repos) => repos.entregadores.listar())).find((e) => e.id === dados.id)?.contaId;
     }
     try {
-      return recusaDoEmail(await autenticacao.admin.listar(), { email: login, papel, contaId });
+      // só as contas DESTE buffet (o mesmo e-mail em outro buffet é outra conta; F1)
+      return recusaDoEmail((await usuariosDoBuffet(autenticacao, membros, buffetDoPedido(c).id)).usuarios, { email: login, papel, contaId });
     } catch {
       return undefined; // sem conseguir conferir agora: a gravação segue e a sincronização avisa se der errado
     }
@@ -789,6 +847,30 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
   };
   app.get('/api/logo-do-buffet', (c) => servirLogo(c, CHAVE_DO_LOGO_DO_BUFFET));
   app.get('/api/logo-escuro-do-buffet', (c) => servirLogo(c, CHAVE_DO_LOGO_ESCURO_DO_BUFFET));
+
+  /**
+   * A administradora da plataforma (F1; resposta 6 da dona): a sessão de administrador DO REGRA 3 (o endereço do pedido
+   * é o Regra 3 e a sessão foi conferida lá) de um usuário que está em `administradores_da_plataforma`. Nunca pelo
+   * `app_metadata` nem por algo que a tela manda. `adm`: a sessão de administrador já lida neste pedido.
+   */
+  async function ehAdministradorDaPlataforma(c: Context, adm?: SessaoConferida): Promise<boolean> {
+    if (buffetDoPedido(c).id !== REGRA_3) return false;
+    const sessao = adm ?? (await sessoes.ler(c, 'adm', false));
+    if (!sessao || sessao === 'perdida' || sessao.buffetId !== REGRA_3 || sessao.papel !== 'adm') return false;
+    return administradores.eh(sessao.usuarioId);
+  }
+
+  /**
+   * F1: o esqueleto de "Outros buffets" (a tela vem na F4): a lista dos buffets, só leitura, só para a administradora
+   * da plataforma, só no endereço do Regra 3 (nos outros, como um endereço que não existe).
+   */
+  app.get('/api/plataforma/buffets', async (c) => {
+    if (buffetDoPedido(c).id !== REGRA_3) return c.json({ erro: MENSAGEM_ENDERECO_NAO_ENCONTRADO }, 404);
+    const quem = await quemPede(c);
+    if (!quem.adm) return recusar(c, quem);
+    if (!(await ehAdministradorDaPlataforma(c, quem.lidas.adm))) return c.json({ erro: MENSAGEM_SEM_PERMISSAO, acesso: true }, 403);
+    return c.json({ buffets: (await catalogo.listar?.()) ?? [] });
+  });
 
   app.all('/api/*', (c) => c.json({ erro: 'Endereço não encontrado' }, 404));
   return app;

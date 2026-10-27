@@ -30,6 +30,7 @@ import { CABECALHO_DA_ABA } from '@/dominio/destinos';
 import { entrouEm, identidadeDasDeclaracoes, type Declaracoes, type PapelDoUsuario, type ServicoDeAutenticacao, type SessaoDoSupabase } from './autenticacao';
 import { exigirBuffet } from './banco-de-chaves';
 import { buffetDoPedido, REGRA_3 } from './buffets';
+import { criarMembrosNaMemoria, identidadeNoBuffet, type MembrosDosBuffets } from './membros';
 
 export const TIPOS_DE_SESSAO = ['adm', 'entregador', 'cozinha', 'cliente'] as const;
 export type TipoDeSessao = (typeof TIPOS_DE_SESSAO)[number];
@@ -57,7 +58,7 @@ export const cookieDaSessao = (tipo: TipoDeSessao, aba: string = ABA_PADRAO) => 
 /** O cookie de antes de 16/10/2026, um só para o entregador e a cozinha, com os tokens dentro (só é lido). */
 export const COOKIE_ANTIGO_DA_EQUIPE = 'encomendas_sessao_equipe';
 
-/** Os papéis que cada sessão aceita (o papel vem de `app_metadata`). */
+/** Os papéis que cada sessão aceita (o papel vem da participação no buffet, `membros.ts`). */
 export const PAPEIS_DA_SESSAO: Record<TipoDeSessao, readonly PapelDoUsuario[]> = {
   adm: ['adm'],
   entregador: ['entregador'],
@@ -76,6 +77,10 @@ export interface SessaoConferida {
   usuarioId: string;
   papel: PapelDoUsuario;
   contaId?: string;
+  /** O e-mail de verdade de quem entrou (nunca a identidade interna do Auth dos outros buffets). */
+  email: string;
+  /** O buffet da sessão (o do endereço onde ela foi conferida). */
+  buffetId: string;
   /** A conta Google foi ligada de propósito (`app_metadata.google_conectado`). */
   googleConectado: boolean;
   /** Os tokens em uso (só o servidor vê; para conectar o Google com a sessão desta pessoa). */
@@ -364,9 +369,11 @@ export interface SessaoDeOutraAba {
 
 export function criarSessoes(
   autenticacao: ServicoDeAutenticacao,
-  opcoes: { agora?: () => number; registro?: RegistroDeSessoes; cofre?: CofreDeSessoes | CofresDeSessoes } = {},
+  opcoes: { agora?: () => number; registro?: RegistroDeSessoes; cofre?: CofreDeSessoes | CofresDeSessoes; membros?: MembrosDosBuffets } = {},
 ) {
   const agora = opcoes.agora ?? Date.now;
+  /** Vários buffets (F1): o papel e o cadastro de quem entrou, pela participação no buffet do endereço. */
+  const membros = opcoes.membros ?? criarMembrosNaMemoria();
   // as sessões encerradas e as marcas são pelos ids do Supabase Auth (únicos no projeto inteiro): um registro só
   const registro = opcoes.registro ?? criarRegistroNaMemoria(agora);
   const cofres = opcoes.cofre ?? criarCofresNaMemoria(agora);
@@ -408,20 +415,26 @@ export function criarSessoes(
     if (getCookie(c, nome) !== undefined) deleteCookie(c, nome, { path: '/api' });
   }
 
-  /** A sessão vale para este tipo agora? (papel certo, dentro do tempo, não encerrada) */
-  async function conferir(tipo: TipoDeSessao, d: Declaracoes): Promise<SessaoConferida | undefined> {
+  /**
+   * A sessão vale para este tipo, NESTE buffet, agora? (participação deste buffet e ativa, papel certo, dentro do tempo,
+   * não encerrada). F1: o papel e o cadastro vêm da participação (`identidadeNoBuffet`), não de `app_metadata`; uma
+   * sessão de outro buffet nunca vale aqui.
+   */
+  async function conferir(tipo: TipoDeSessao, d: Declaracoes, buffetId: string): Promise<SessaoConferida | undefined> {
     const id = identidadeDasDeclaracoes(d);
-    if (!id.papel || !PAPEIS_DA_SESSAO[tipo].includes(id.papel)) return undefined;
     const entrou = entrouEm(d);
     if (agora() - entrou * 1000 > DURACAO_DA_SESSAO[tipo]) return undefined;
-    const registrado = await registro.conferir([d.session_id ?? ''], [id.usuarioId]);
+    const [noBuffet, registrado] = await Promise.all([identidadeNoBuffet(membros, buffetId, d), registro.conferir([d.session_id ?? ''], [id.usuarioId])]);
+    if (!noBuffet?.ativo || !PAPEIS_DA_SESSAO[tipo].includes(noBuffet.papel)) return undefined;
     if (d.session_id && registrado.encerradas.has(d.session_id)) return undefined;
     if (entrou < Math.max(id.validoDesde ?? 0, registrado.validoDesde.get(id.usuarioId) ?? 0)) return undefined;
     return {
       declaracoes: d,
       usuarioId: id.usuarioId,
-      papel: id.papel,
-      ...(id.contaId && { contaId: id.contaId }),
+      papel: noBuffet.papel,
+      ...(noBuffet.contaId && { contaId: noBuffet.contaId }),
+      email: noBuffet.email,
+      buffetId,
       googleConectado: id.googleConectado || registrado.google.has(id.usuarioId),
     };
   }
@@ -454,10 +467,11 @@ export function criarSessoes(
 
   /** A sessão do cofre por trás de um código, conferida para este tipo (renovando o token vencido). */
   async function resolver(
-    cofre: CofreDeSessoes,
+    c: Context,
     tipo: TipoDeSessao,
     codigo: string,
   ): Promise<{ conferida: SessaoConferida; tokens: SessaoDoSupabase; guardada: SessaoGuardada } | undefined> {
+    const cofre = cofreDo(c);
     const chave = resumo(codigo);
     const guardada = (await cofre.ler([chave])).get(chave);
     if (!guardada || guardada.tipo !== tipo) return undefined;
@@ -468,7 +482,7 @@ export function criarSessoes(
       if (!renovada) return undefined;
       ({ tokens, d } = renovada);
     }
-    const conferida = await conferir(tipo, d);
+    const conferida = await conferir(tipo, d, buffetDoPedido(c).id);
     return conferida && { conferida, tokens, guardada };
   }
 
@@ -498,8 +512,8 @@ export function criarSessoes(
     /** Virou o cookie novo desta aba neste pedido. */
     migrada: boolean;
   }
-  // TODO(F1): o cookie antigo da equipe (de antes de 16/10/2026) leva os tokens dentro e não sabe de buffet: na F1, só vale
-  // no Regra 3 (ou sai de vez).
+  // F1: o cookie antigo da equipe (de antes de 16/10/2026) leva os tokens dentro e não sabe de buffet: só vale no Regra 3
+  // (em outro endereço ele só é apagado) e, como toda sessão, só com a participação no Regra 3.
   const antigas = new WeakMap<Request, Promise<SessaoAntiga | undefined>>();
   function lerAntiga(c: Context): Promise<SessaoAntiga | undefined> {
     let lida = antigas.get(c.req.raw);
@@ -510,6 +524,7 @@ export function criarSessoes(
     const valor = getCookie(c, COOKIE_ANTIGO_DA_EQUIPE);
     if (valor === undefined) return undefined;
     deleteCookie(c, COOKIE_ANTIGO_DA_EQUIPE, { path: '/api' });
+    if (buffetDoPedido(c).id !== REGRA_3) return { migrada: false };
     const lida = decodificarAntigo(valor);
     if (!lida) return { migrada: false };
     let tokens: SessaoDoSupabase = { tokenDeAcesso: lida.tokenDeAcesso, tokenDeRenovacao: lida.tokenDeRenovacao };
@@ -522,9 +537,9 @@ export function criarSessoes(
         d = null;
       }
     }
-    const papel = d ? identidadeDasDeclaracoes(d).papel : undefined;
+    const papel = d ? (await identidadeNoBuffet(membros, REGRA_3, d))?.papel : undefined;
     if (!d || !ehTipoDaEquipe(papel)) return { migrada: false };
-    const conferida = await conferir(papel, d);
+    const conferida = await conferir(papel, d, REGRA_3);
     if (!conferida) return { papel, migrada: false };
     const aba = abaDoPedido(c);
     // a aba já tem a sessão deste papel (entrou de novo depois): a nova vale e a antiga acaba
@@ -573,7 +588,7 @@ export function criarSessoes(
      */
     async abrir(c: Context, tipo: TipoDeSessao, sessao: SessaoDoSupabase, lembrar = true): Promise<SessaoConferida | undefined> {
       const d = await autenticacao.verificar(sessao.tokenDeAcesso);
-      const conferida = d ? await conferir(tipo, d) : undefined;
+      const conferida = d ? await conferir(tipo, d, buffetDoPedido(c).id) : undefined;
       if (!d || !conferida) {
         await autenticacao.sair(sessao.tokenDeAcesso).catch(() => undefined);
         return undefined;
@@ -597,7 +612,7 @@ export function criarSessoes(
       const aba = abaDoPedido(c);
       const codigo = getCookie(c, cookieDaSessao(tipo, aba));
       if (codigo !== undefined) {
-        const r = CODIGO_VALIDO.test(codigo) ? await resolver(cofreDo(c), tipo, codigo) : undefined;
+        const r = CODIGO_VALIDO.test(codigo) ? await resolver(c, tipo, codigo) : undefined;
         if (!r) {
           apagarCookie(c, cookieDaSessao(tipo, aba));
           return 'perdida';
@@ -610,7 +625,7 @@ export function criarSessoes(
       }
       const outras = await codigosDeOutrasAbas(c, tipo);
       if (outras.length !== 1) return undefined;
-      const r = await resolver(cofreDo(c), tipo, outras[0].codigo);
+      const r = await resolver(c, tipo, outras[0].codigo);
       if (!r) return undefined;
       if (adotar) gravarCookie(c, tipo, aba, outras[0].codigo, r.guardada.expiraEm - agora(), r.guardada.lembrar);
       return { ...r.conferida, tokens: r.tokens };
@@ -620,7 +635,7 @@ export function criarSessoes(
     async deOutrasAbas(c: Context, tipo: TipoDeSessao): Promise<SessaoDeOutraAba[]> {
       const lista: SessaoDeOutraAba[] = [];
       for (const { codigo, aba } of await codigosDeOutrasAbas(c, tipo)) {
-        const r = await resolver(cofreDo(c), tipo, codigo);
+        const r = await resolver(c, tipo, codigo);
         if (r) lista.push({ aba, conferida: r.conferida });
       }
       return lista;

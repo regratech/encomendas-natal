@@ -25,6 +25,12 @@ export interface MetadadosDoApp {
   papel?: PapelDoUsuario;
   /** O id do cadastro: a conta do cliente ou a conta da equipe. O administrador não tem. */
   conta_id?: string;
+  /**
+   * Vários buffets (F1): o buffet do usuário, gravado nas contas criadas desde a F1. Não decide acesso (quem decide é a
+   * participação em `membros_dos_buffets`); só impede que um usuário de outro buffet passe pelo caminho das contas
+   * antigas do Regra 3.
+   */
+  buffet_id?: string;
   /** Sessões abertas antes deste instante (segundos) não valem mais: senha redefinida pelo administrador. */
   valido_desde?: number;
   /**
@@ -149,7 +155,10 @@ export const autenticacaoIndisponivel: ServicoDeAutenticacao = (() => {
   };
 })();
 
-/** O papel e a conta de quem entrou, lidos SÓ de `app_metadata`. */
+/**
+ * O papel e a conta de quem entrou, lidos SÓ de `app_metadata`. Desde a F1 (vários buffets) o papel e a conta valem pela
+ * participação no buffet (`membros.ts`, `identidadeNoBuffet`); daqui saem o usuário, `valido_desde` e o Google.
+ */
 export function identidadeDasDeclaracoes(d: Declaracoes): {
   usuarioId: string;
   papel?: PapelDoUsuario;

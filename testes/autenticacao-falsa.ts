@@ -9,9 +9,16 @@
  * um e-mail que já tem usuário é LIGADO sozinho a ele (a ligação automática pelo e-mail); um e-mail novo cria um usuário
  * sem papel (ou é recusado, com o cadastro fechado no projeto). O código só vale com o verificador certo e uma vez.
  *
+ * Como o Supabase de verdade, há UM usuário por e-mail no projeto inteiro (sem diferença de maiúsculas): criar ou trocar
+ * para um e-mail que já existe é recusado (`ja-existe`), e entrar só olha o e-mail. É isso que faz os testes dos vários
+ * buffets (F1) provarem que o mesmo e-mail em dois buffets só vira duas contas pela identidade interna (`membros.ts`).
+ *
  * `criarAppDeTeste` monta o app do servidor com ela e com o administrador de teste (`ACESSO_ADM_DE_TESTE`).
+ * `criarAcessoNoBuffet` cria uma conta de um buffet como o servidor cria (identidade do buffet e participação).
  */
 import { criarApp, type OpcoesDoApp } from '../server/app';
+import { garantirUsuario } from '../server/contas-de-acesso';
+import type { MembrosDosBuffets } from '../server/membros';
 import { criarBancoNaMemoria } from '../server/banco-de-chaves';
 import { criarFonteSemEstado } from '../server/fonte-de-dados';
 import type { ArmazenamentoDoServidor } from '../server/armazenamento';
@@ -297,6 +304,8 @@ export function criarAutenticacaoFalsa(opcoes: { agora?: () => number; google?: 
       const u = porEmail(email);
       return u && publico(u);
     },
+    /** Todos os usuários (os e-mails como estão no Auth: as identidades). */
+    todos: () => [...usuarios.values()].map(publico),
     /** A própria pessoa muda `user_metadata` (o Supabase deixa): o servidor nunca pode confiar nisso. */
     mudarUserMetadata(email: string, dados: Record<string, unknown>) {
       const u = porEmail(email);
@@ -306,6 +315,24 @@ export function criarAutenticacaoFalsa(opcoes: { agora?: () => number; google?: 
 }
 
 export type AutenticacaoFalsa = ReturnType<typeof criarAutenticacaoFalsa>;
+
+/**
+ * Uma conta de acesso de um buffet criada como o servidor cria (F1): o usuário do Auth com a identidade do buffet e a
+ * participação com o e-mail de verdade. Para o administrador de um buffet (que a F4 vai criar pela plataforma).
+ */
+export async function criarAcessoNoBuffet(
+  falsa: AutenticacaoFalsa,
+  membros: MembrosDosBuffets,
+  buffetId: string,
+  conta: { email: string; senha: string; papel?: 'adm' | 'entregador' | 'cozinha' | 'cliente'; contaId?: string; ativo?: boolean },
+) {
+  const { usuario } = await garantirUsuario(
+    falsa.servico,
+    { email: conta.email, papel: conta.papel ?? 'adm', ...(conta.contaId && { contaId: conta.contaId }), ativo: conta.ativo ?? true, nome: '' },
+    { senha: conta.senha, buffet: { id: buffetId, membros } },
+  );
+  return usuario;
+}
 
 /** O app do servidor com o Supabase Auth de mentira e o administrador de teste já cadastrado. */
 export function criarAppDeTeste(armazenamento: ArmazenamentoDoServidor, opcoes: OpcoesDoApp & { falsa?: AutenticacaoFalsa } = {}) {

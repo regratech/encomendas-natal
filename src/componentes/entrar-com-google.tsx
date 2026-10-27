@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Alerta } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
@@ -34,14 +34,16 @@ const mensagemDoErro = (erro: unknown) => (erro instanceof ErroDeAcesso ? erro.m
 /**
  * "Continuar com Google" (rodada 5; o rótulo mudou no redesign de 16/10/2026): o servidor começa o fluxo (PKCE) e devolve o endereço do Google; a tela só leva o
  * navegador até lá. Quando o Google não está ligado no Supabase, o botão aparece desligado, com o aviso embaixo.
+ * Vários buffets (F1): fora do Regra 3 o servidor diz `oculto` e nada aparece (nem o separador `antes`).
  */
-export function EntrarComGoogle({ voltar }: { voltar?: string }) {
+export function EntrarComGoogle({ voltar, antes }: { voltar?: string; antes?: ReactNode }) {
   const acesso = useAcesso();
   const disponivel = useGoogleDisponivel();
   const [indo, setIndo] = useState(false);
   const [erro, setErro] = useState('');
   const idDoAviso = useId();
   const ligado = disponivel.data === true;
+  if (disponivel.data === 'oculto') return null;
 
   async function ir() {
     setErro('');
@@ -55,26 +57,29 @@ export function EntrarComGoogle({ voltar }: { voltar?: string }) {
   }
 
   return (
-    <div className="grid gap-2">
-      {erro && <Alerta className="mb-0">{erro}</Alerta>}
-      <Button
-        type="button"
-        variant="outline"
-        size="lg"
-        disabled={!ligado || indo}
-        aria-describedby={!ligado && !disponivel.isLoading ? idDoAviso : undefined}
-        className={cn('w-full', !ligado && DESLIGADO)}
-        onClick={() => void ir()}
-      >
-        <IconeGoogle />
-        Continuar com Google
-      </Button>
-      {!ligado && !disponivel.isLoading && (
-        <p id={idDoAviso} className="text-center text-[13px] text-muted-foreground">
-          Entrar com Google ainda não está disponível.
-        </p>
-      )}
-    </div>
+    <>
+      {antes}
+      <div className="grid gap-2">
+        {erro && <Alerta className="mb-0">{erro}</Alerta>}
+        <Button
+          type="button"
+          variant="outline"
+          size="lg"
+          disabled={!ligado || indo}
+          aria-describedby={!ligado && !disponivel.isLoading ? idDoAviso : undefined}
+          className={cn('w-full', !ligado && DESLIGADO)}
+          onClick={() => void ir()}
+        >
+          <IconeGoogle />
+          Continuar com Google
+        </Button>
+        {!ligado && !disponivel.isLoading && (
+          <p id={idDoAviso} className="text-center text-[13px] text-muted-foreground">
+            Entrar com Google ainda não está disponível.
+          </p>
+        )}
+      </div>
+    </>
   );
 }
 

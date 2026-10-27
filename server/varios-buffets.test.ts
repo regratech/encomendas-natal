@@ -9,7 +9,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { describe, expect, it } from 'vitest';
 import { ACESSO_ADM_DE_TESTE as ACESSO_ADM } from '@/autenticacao/acesso-local';
 import { criarRepositoriosLocais, type Repositorios } from '@/dados/repositorios';
-import { criarAutenticacaoFalsa } from '../testes/autenticacao-falsa';
+import { criarAcessoNoBuffet, criarAutenticacaoFalsa } from '../testes/autenticacao-falsa';
 import { navegador, resultado } from '../testes/navegador';
 import { criarApp } from './app';
 import { criarArmazenamento } from './armazenamento';
@@ -19,6 +19,7 @@ import { configuracaoDosEnderecos, criarCatalogoNaMemoria, criarCatalogoSupabase
 import { CHAVES_DE_QUEM_PEDE, chavesPrevistas, METODOS_PREVISTOS } from './chaves-dos-metodos';
 import { criarFonteSemEstado, type FonteDeDados } from './fonte-de-dados';
 import { cacheDoFreteNoBanco, limiteDoFreteNoBanco } from './frete';
+import { criarMembrosNaMemoria } from './membros';
 import { cookieDaSessao, criarCofreSupabase } from './sessoes';
 
 const OUTRO = '00000000-0000-4000-8000-0000000000b2';
@@ -37,10 +38,13 @@ function montar(configuracao = PRODUCAO, catalogo: CatalogoDeBuffets = criarCata
   const fonte = criarFonteSemEstado(bancos, opcoesDaFonte);
   const falsa = criarAutenticacaoFalsa();
   void falsa.servico.admin.criar({ email: ACESSO_ADM.email, senha: ACESSO_ADM.senha, appMetadata: { papel: 'adm' } });
-  const app = criarApp(fonte, { autenticacao: falsa.servico, buffets: { catalogo, configuracao }, ...(agora && { agora }) });
+  // F1: o outro buffet tem o administrador DELE (o mesmo e-mail, outra conta do Auth)
+  const membros = criarMembrosNaMemoria();
+  const pronto = criarAcessoNoBuffet(falsa, membros, OUTRO, { email: ACESSO_ADM.email, senha: ACESSO_ADM.senha });
+  const app = criarApp(fonte, { autenticacao: falsa.servico, membros, buffets: { catalogo, configuracao }, ...(agora && { agora }) });
   /** O app visto de um endereço (como o navegador naquele endereço). */
   const noHost = (host: string) => ({ request: (e: string, o?: RequestInit) => app.request(`http://${host}${e}`, o) });
-  return { app, bancos, fonte, noHost };
+  return { app, bancos, fonte, noHost, pronto };
 }
 
 const versaoEm = async (a: { request: (e: string, o?: RequestInit) => Response | Promise<Response> }, cabecalhos: Record<string, string> = {}) => {
@@ -160,7 +164,8 @@ describe('o buffet de cada pedido vem do endereço', () => {
 
 describe('dois buffets com os mesmos ids, nomes e números', () => {
   it('pela API: cada endereço vê só os seus dados, a sua versão e as suas sessões; os cookies continuam sem Domain', async () => {
-    const { noHost } = montar();
+    const { noHost, pronto } = montar();
+    await pronto;
     const a = navegador(noHost('regra3.exemplo.test'));
     const b = navegador(noHost('outro.exemplo.test'));
     const entradaA = await a.entrarComoAdm();
