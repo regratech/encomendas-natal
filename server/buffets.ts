@@ -61,6 +61,7 @@ export function criarCatalogoSupabase(cliente: SupabaseClient): CatalogoDeBuffet
     async porSubdominio(nome) {
       const { data, error } = await cliente
         .from('enderecos_dos_buffets')
+        // padrão-dos-textos: manter (nomes das colunas do banco)
         .select('subdominio, situacao, buffet_id, buffets(situacao)')
         .eq('subdominio', nome)
         .eq('situacao', 'ativo')
@@ -86,6 +87,11 @@ export interface ConfiguracaoDosEnderecos {
   naVercel: boolean;
   /** Só fora de produção, com `BUFFET_PELO_PEDIDO=1`: `?buffet=` e `X-Buffet` escolhem o buffet. */
   buffetPeloPedido: boolean;
+  /**
+   * Só o servidor do computador (`local.ts`, nunca a Vercel): o subdomínio de qualquer endereço que não bateu (o celular
+   * no mesmo Wi-Fi abre pelo endereço de rede do computador, que muda).
+   */
+  subdominioDeQualquerEndereco?: string;
 }
 
 /** Produção: a Vercel (qualquer ambiente dela) ou `NODE_ENV=production`. */
@@ -134,13 +140,18 @@ export function hostDoPedido(c: Context, config: Pick<ConfiguracaoDosEnderecos, 
 const NOME_DO_SUBDOMINIO = /^[a-z0-9]([a-z0-9-]{1,38})[a-z0-9]$/;
 
 /** O subdomínio de um endereço (`undefined`: o endereço não é de nenhum buffet). */
-export function subdominioDoHost(host: string, config: Pick<ConfiguracaoDosEnderecos, 'dominioPrincipal' | 'hostsLegados'>): string | undefined {
+export function subdominioDoHost(
+  host: string,
+  config: Pick<ConfiguracaoDosEnderecos, 'dominioPrincipal' | 'hostsLegados' | 'subdominioDeQualquerEndereco'>,
+): string | undefined {
   const legado = config.hostsLegados.get(host);
   if (legado) return legado;
   const dominio = config.dominioPrincipal;
-  if (!dominio || !host.endsWith(`.${dominio}`)) return undefined;
-  const nome = host.slice(0, -dominio.length - 1);
-  return NOME_DO_SUBDOMINIO.test(nome) ? nome : undefined;
+  if (dominio && host.endsWith(`.${dominio}`)) {
+    const nome = host.slice(0, -dominio.length - 1);
+    return NOME_DO_SUBDOMINIO.test(nome) ? nome : undefined;
+  }
+  return config.subdominioDeQualquerEndereco;
 }
 
 export const VALIDADE_DO_CACHE_DOS_BUFFETS = 30_000;

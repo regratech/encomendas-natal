@@ -121,6 +121,13 @@ describe('o buffet de cada pedido vem do endereço', () => {
     expect((await versaoEm(noHost('localhost'), { 'X-Buffet': 'naoexiste' })).status).toBe(404);
   });
 
+  it('só no servidor do computador, qualquer endereço é o Regra 3 (o celular no mesmo Wi-Fi)', async () => {
+    expect((await versaoEm(montar(PRODUCAO).noHost('192.168.0.10:4330'))).status).toBe(404);
+    const { noHost, fonte } = montar({ ...PRODUCAO, subdominioDeQualquerEndereco: 'regra3' });
+    expect((await versaoEm(noHost('192.168.0.10:4330'))).corpo.versao).toBe(await fonte.versao(REGRA_3));
+    expect((await versaoEm(noHost('naoexiste.exemplo.test'))).status).toBe(404);
+  });
+
   it('cada instância guarda o buffet achado por 30 s', async () => {
     let perguntas = 0;
     const base = criarCatalogoNaMemoria(BUFFETS);

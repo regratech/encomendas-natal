@@ -230,6 +230,9 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     return abrirConferindo(c, tipo, sessao, mensagemDeCredenciais);
   }
 
+  // TODO(F1): o papel e a conta vêm de `app_metadata`, que hoje vale para o projeto inteiro (o administrador de um
+  // buffet seria administrador em qualquer endereço). Na F1 a conta do Auth passa a ser do buffet (`app_metadata.buffet_id`
+  // conferido com `buffetDoPedido(c)`); ver as notas da F1 no plano dos vários buffets.
   /** Abre a sessão deste tipo conferindo o cadastro (equipe ativa, cliente existente). */
   async function abrirConferindo(c: Context, tipo: TipoDeSessao, sessao: SessaoDoSupabase, mensagemDeCredenciais: string, lembrar = true): Promise<SessaoConferida> {
     const d = await autenticacao.verificar(sessao.tokenDeAcesso);

@@ -8,6 +8,8 @@
  *   npx tsx scripts/copiar-arquivos-para-buffet.ts                 só mostra o que faria (nada muda)
  *   npx tsx scripts/copiar-arquivos-para-buffet.ts --executar      copia
  *   ... --ambiente .env.outro                                       outro arquivo com SUPABASE_URL e SUPABASE_SECRET_KEY
+ *   ... --voltar [--executar]                                       DESFAZER (o código antigo voltou): copia o que só existe
+ *                                                                   no caminho novo de volta para o caminho antigo
  *
  * No fim mostra também os arquivos que existem SÓ no caminho novo (o que foi gravado pelo servidor novo, ou o que o
  * servidor antigo apagou depois da cópia): confira esses à mão.
@@ -22,6 +24,7 @@ const raiz = fileURLToPath(new URL('../', import.meta.url));
 const indice = process.argv.indexOf('--ambiente');
 lerArquivoDeAmbiente(raiz, indice >= 0 ? process.argv[indice + 1] : '.env');
 const executar = process.argv.includes('--executar');
+const voltar = process.argv.includes('--voltar');
 const supabase = configuracaoDoSupabase();
 if (!supabase) {
   console.error('Faltam SUPABASE_URL e SUPABASE_SECRET_KEY.');
@@ -51,8 +54,12 @@ async function listarTudo(pasta: string, pular?: (caminho: string) => boolean): 
 
 const antigos = await listarTudo('', (caminho) => caminho === PREFIXO_DOS_BUFFETS_NO_BUCKET.slice(0, -1));
 const novos = new Set((await listarTudo(destinoDoRegra3)).map((c) => c.slice(destinoDoRegra3.length + 1)));
-const faltam = antigos.filter((c) => !novos.has(c));
-const soNovos = [...novos].filter((c) => !antigos.includes(c));
+const antigosJuntos = new Set(antigos);
+const soNovos = [...novos].filter((c) => !antigosJuntos.has(c));
+// para a frente: o que falta no caminho novo; para trás (--voltar): o que falta no caminho antigo
+const faltam = voltar ? soNovos : antigos.filter((c) => !novos.has(c));
+const origem = (c: string) => (voltar ? `${destinoDoRegra3}/${c}` : c);
+const destino = (c: string) => (voltar ? c : `${destinoDoRegra3}/${c}`);
 
 console.log(`Arquivos no caminho antigo: ${antigos.length}`);
 console.log(`Já no caminho do Regra 3 (${destinoDoRegra3}/): ${novos.size}`);
@@ -62,16 +69,16 @@ let copiados = 0;
 const falhas: string[] = [];
 for (const caminho of faltam) {
   if (!executar) {
-    console.log(`  ${caminho} → ${destinoDoRegra3}/${caminho}`);
+    console.log(`  ${origem(caminho)} → ${destino(caminho)}`);
     continue;
   }
-  const { error } = await bucket.copy(caminho, `${destinoDoRegra3}/${caminho}`);
+  const { error } = await bucket.copy(origem(caminho), destino(caminho));
   if (error) falhas.push(`${caminho}: ${error.message}`);
   else copiados++;
 }
 if (executar) console.log(`Copiados: ${copiados}. Falhas: ${falhas.length}.`);
 for (const f of falhas) console.error(`  ${f}`);
-if (soNovos.length) {
+if (soNovos.length && !voltar) {
   console.log(`Só no caminho novo (confira): ${soNovos.length}`);
   for (const c of soNovos) console.log(`  ${destinoDoRegra3}/${c}`);
 }

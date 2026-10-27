@@ -498,6 +498,8 @@ export function criarSessoes(
     /** Virou o cookie novo desta aba neste pedido. */
     migrada: boolean;
   }
+  // TODO(F1): o cookie antigo da equipe (de antes de 16/10/2026) leva os tokens dentro e não sabe de buffet: na F1, só vale
+  // no Regra 3 (ou sai de vez).
   const antigas = new WeakMap<Request, Promise<SessaoAntiga | undefined>>();
   function lerAntiga(c: Context): Promise<SessaoAntiga | undefined> {
     let lida = antigas.get(c.req.raw);

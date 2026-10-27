@@ -21,7 +21,7 @@ import { criarEnviadorDeEmail } from './enviador-de-email';
 import { criarFonteSemEstado } from './fonte-de-dados';
 import { medidoresNoBanco } from './frete';
 import { criarCofreSupabase, criarRegistroSupabase } from './sessoes';
-import { configuracaoDosEnderecos, criarCatalogoSupabase } from './buffets';
+import { configuracaoDosEnderecos, criarCatalogoSupabase, type ConfiguracaoDosEnderecos } from './buffets';
 
 /**
  * O segredo dos cookies do Google: o mesmo em todas as instâncias, tirado da chave secreta do Supabase (que só o
@@ -31,8 +31,11 @@ export function segredoDosCookies(chaveSecreta: string): Uint8Array {
   return createHmac('sha256', chaveSecreta).update('encomendas-natal:cookies-do-google').digest();
 }
 
-/** O app da API sem estado; sem as chaves do Supabase, `undefined` (quem chama avisa). */
-export function criarAppSemEstado(ambiente: NodeJS.ProcessEnv = process.env): Hono | undefined {
+/**
+ * O app da API sem estado; sem as chaves do Supabase, `undefined` (quem chama avisa). `enderecos`: só o servidor do
+ * computador (`local.ts`) muda (qualquer endereço = Regra 3); na Vercel, nada.
+ */
+export function criarAppSemEstado(ambiente: NodeJS.ProcessEnv = process.env, enderecos: Pick<ConfiguracaoDosEnderecos, 'subdominioDeQualquerEndereco'> = {}): Hono | undefined {
   const supabase = configuracaoDoSupabase(ambiente);
   if (!supabase) return undefined;
   const cliente = criarClienteDoServidor(supabase.url, supabase.chaveSecreta);
@@ -50,6 +53,6 @@ export function criarAppSemEstado(ambiente: NodeJS.ProcessEnv = process.env): Ho
     cofreDeSessoes: criarCofreSupabase(cliente),
     segredoDosCookies: segredoDosCookies(supabase.chaveSecreta),
     // o buffet de cada pedido pelo endereço (vários buffets, F0): `enderecos_dos_buffets` e as variáveis de ambiente
-    buffets: { catalogo: criarCatalogoSupabase(cliente), configuracao: configuracaoDosEnderecos(ambiente) },
+    buffets: { catalogo: criarCatalogoSupabase(cliente), configuracao: { ...configuracaoDosEnderecos(ambiente), ...enderecos } },
   });
 }
