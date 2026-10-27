@@ -10,7 +10,8 @@ import { describe, expect, it } from 'vitest';
 describe('padrão dos textos (frase)', () => {
   it('nenhum texto das telas tem maiúscula fora do padrão', () => {
     const saida = execFileSync(process.execPath, ['scripts/padrao-dos-textos.mjs'], { encoding: 'utf8' });
-    expect(saida.trim()).toBe('0 textos com maiúscula fora do padrão em 0 arquivos.');
+    // a conferência sem opção também olha os traços como pontuação
+    expect(saida.trim().split(/\r?\n/)).toEqual(['0 textos com maiúscula fora do padrão em 0 arquivos.', '0 traços como pontuação em 0 arquivos.']);
   }, 60_000);
 
   it('a conferência acha a maiúscula do meio da frase e deixa em paz nomes, siglas, dados, chaves e comparações', async () => {
@@ -104,5 +105,18 @@ describe('traços como pontuação', () => {
     ].join('\n');
     const achados = (tracosComoPontuacao(fonte, 'x.tsx') as { linha: number }[]).map((a) => a.linha);
     expect(achados).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  it('nos modelos de e-mail, acha o traço do texto e deixa em paz estilos, comentários e o hífen das palavras', async () => {
+    // @ts-expect-error o script é JavaScript puro, sem tipos
+    const { tracosNoHtml } = await import('../../scripts/padrao-dos-textos.mjs');
+    const fonte = [
+      '<style>p { margin: 0 - 1px; }</style>',
+      '<!-- modelo — confirmação -->',
+      '<h1>Confirme seu e-mail</h1>',
+      '<p>Olá — {{ .Email }}</p>',
+      '<p>Entrar - Encomendas</p>',
+    ].join('\n');
+    expect((tracosNoHtml(fonte) as { linha: number }[]).map((a) => a.linha)).toEqual([4, 5]);
   });
 });
