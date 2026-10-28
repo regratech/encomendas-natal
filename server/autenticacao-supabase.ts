@@ -111,6 +111,9 @@ const metadadosParaGravar = (m: MetadadosDoApp) => ({
   ...(m.google_conectado !== undefined && { google_conectado: m.google_conectado }),
   // o nome do administrador de um buffet (ficha do buffet): também só quando vem
   ...(m.nome !== undefined && { nome: m.nome }),
+  // a marca do buffet da conta (F1): também só quando vem; sem ela a recuperação de `garantirUsuario` não achava a conta
+  // no Supabase de verdade (o Auth de mentira dos testes guardava, este não gravava)
+  ...(m.buffet_id !== undefined && { buffet_id: m.buffet_id }),
 });
 
 /** Quanto tempo vale a resposta "o Google está ligado no projeto?" (ms). */
