@@ -7,6 +7,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Building2, LogIn, Plus, Search } from 'lucide-react';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { useSessaoAdm } from '@/autenticacao/sessao';
 import { Campo } from '@/componentes/campo';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
@@ -18,10 +19,11 @@ import { MINIMO_DA_SENHA } from '@/dominio/usuarios';
 import { normalizarNome } from '@/dominio/custos';
 import { cn } from '@/lib/utils';
 
-const plataformaPadrao = criarPlataforma();
-const CHAVE = ['plataforma-buffets'];
+export const plataformaPadrao = criarPlataforma();
+export const CHAVE_DOS_BUFFETS = ['plataforma-buffets'];
+const CHAVE = CHAVE_DOS_BUFFETS;
 
-const dataCurta = (iso: string) => new Date(iso).toLocaleDateString('pt-BR');
+export const dataCurta = (iso: string) => new Date(iso).toLocaleDateString('pt-BR');
 
 /** "Ativo", "Suspenso" ou "Em exclusão, apaga em 27/11/2026". */
 export function textoDaSituacao(b: Pick<BuffetDaLista, 'situacao' | 'apagarEm'>): string {
@@ -31,8 +33,10 @@ export function textoDaSituacao(b: Pick<BuffetDaLista, 'situacao' | 'apagarEm'>)
 }
 
 /** O endereço do buffet: com o domínio principal, o endereço inteiro; sem ele, só o subdomínio. */
-const enderecoDe = (subdominio: string, dominio: string | null) => (dominio ? `https://${subdominio}.${dominio}` : subdominio);
-const SEM_DOMINIO = 'O endereço funciona depois que o domínio for configurado.';
+export const enderecoDe = (subdominio: string, dominio: string | null) => (dominio ? `https://${subdominio}.${dominio}` : subdominio);
+export const SEM_DOMINIO = 'O endereço funciona depois que o domínio for configurado.';
+/** O aviso da senha temporária (o mesmo na criação do buffet e na ficha). */
+export const PASSE_A_SENHA = 'Passe esta senha ao administrador do buffet. O convite por e-mail fica para depois que o domínio e o envio de e-mails estiverem configurados.';
 
 /** `/adm/outros-buffets`. */
 export function OutrosBuffets({ plataforma = plataformaPadrao }: { plataforma?: Plataforma }) {
@@ -119,7 +123,10 @@ function PainelDaPlataforma({ plataforma }: { plataforma: Plataforma }) {
               <div className="min-w-0">
                 <h2 className="flex items-center gap-2 font-semibold">
                   <Building2 className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-                  {b.nome}
+                  {/* a ficha do buffet (pedido da dona de 28/10/2026): o cadastro dele, para ver e mudar */}
+                  <Link to={`/adm/outros-buffets/${encodeURIComponent(b.id)}`} className="underline-offset-4 hover:underline">
+                    {b.nome}
+                  </Link>
                 </h2>
                 {b.subdominios.map((s) => (
                   <p key={s} className="mt-1 break-all text-sm">
@@ -324,9 +331,7 @@ function NovoBuffet({
             required
             minLength={MINIMO_DA_SENHA}
           />
-          <p className="text-sm text-muted-foreground">
-            Passe esta senha ao administrador do buffet. O convite por e-mail fica para depois que o domínio e o envio de e-mails estiverem configurados.
-          </p>
+          <p className="text-sm text-muted-foreground">{PASSE_A_SENHA}</p>
         </section>
 
         <section className="cartao grid gap-4 p-5" aria-label="Catálogo inicial">

@@ -37,16 +37,35 @@ export interface NovoBuffet {
 
 export type MudancaDeSituacao = 'suspender' | 'reativar' | 'excluir' | 'desfazer-exclusao';
 
+/** Um administrador do buffet na ficha (o e-mail de verdade). */
+export interface AdministradorDaFicha {
+  id: string;
+  nome: string;
+  email: string;
+  ativo: boolean;
+  /** Quando a conta foi criada (ISO). */
+  criadoEm?: string;
+}
+
+/** A ficha do buffet (pedido da dona de 28/10/2026): o cadastro do buffet e dos administradores dele. */
+export interface FichaDoBuffet extends BuffetDaLista {
+  /** Quando o buffet foi criado (ISO). */
+  criadoEm?: string;
+  /** Suspenso: desde quando (ISO). */
+  suspensoEm?: string;
+  administradores: AdministradorDaFicha[];
+}
+
 const buscarPadrao: Buscar = (endereco, opcoes) => globalThis.fetch(endereco, opcoes);
 
-async function pedir(buscar: Buscar, endereco: string, corpo?: unknown): Promise<Record<string, unknown>> {
+async function pedir(buscar: Buscar, endereco: string, corpo?: unknown, metodo: 'POST' | 'PATCH' = 'POST'): Promise<Record<string, unknown>> {
   let resposta: Response;
   try {
     resposta = await buscar(
       endereco,
       corpo === undefined
         ? { headers: cabecalhosDaTela() }
-        : { method: 'POST', headers: { 'Content-Type': 'application/json', ...cabecalhosDaTela() }, body: JSON.stringify(corpo) },
+        : { method: metodo, headers: { 'Content-Type': 'application/json', ...cabecalhosDaTela() }, body: JSON.stringify(corpo) },
     );
   } catch {
     throw new Error('Sem conexão com o sistema.');
@@ -55,6 +74,8 @@ async function pedir(buscar: Buscar, endereco: string, corpo?: unknown): Promise
   if (!resposta.ok) throw new ErroDeAcesso(typeof lido.erro === 'string' ? lido.erro : `O sistema não respondeu (${resposta.status}).`);
   return lido;
 }
+
+const lerFicha = (r: Record<string, unknown>) => ({ ficha: r.ficha as FichaDoBuffet, dominio: typeof r.dominio === 'string' ? r.dominio : null });
 
 export function criarPlataforma(base = '/api/plataforma', buscar: Buscar = buscarPadrao) {
   return {
@@ -74,6 +95,25 @@ export function criarPlataforma(base = '/api/plataforma', buscar: Buscar = busca
     },
     async mudar(id: string, mudanca: MudancaDeSituacao, confirmacao?: string): Promise<BuffetDaLista> {
       return (await pedir(buscar, `${base}/buffets/${encodeURIComponent(id)}/${mudanca}`, confirmacao === undefined ? {} : { confirmacao })).buffet as BuffetDaLista;
+    },
+    // a ficha do buffet: cada mudança devolve a ficha atualizada
+    async ficha(id: string): Promise<{ ficha: FichaDoBuffet; dominio: string | null }> {
+      return lerFicha(await pedir(buscar, `${base}/buffets/${encodeURIComponent(id)}`));
+    },
+    async renomear(id: string, nome: string) {
+      return lerFicha(await pedir(buscar, `${base}/buffets/${encodeURIComponent(id)}`, { nome }, 'PATCH'));
+    },
+    async salvarAdministrador(id: string, usuario: string, dados: { nome: string; email: string }) {
+      return lerFicha(await pedir(buscar, `${base}/buffets/${encodeURIComponent(id)}/administradores/${encodeURIComponent(usuario)}`, dados, 'PATCH'));
+    },
+    async redefinirSenha(id: string, usuario: string, senha: string) {
+      return lerFicha(await pedir(buscar, `${base}/buffets/${encodeURIComponent(id)}/administradores/${encodeURIComponent(usuario)}/senha`, { senha }));
+    },
+    async ativarAdministrador(id: string, usuario: string, ativo: boolean) {
+      return lerFicha(await pedir(buscar, `${base}/buffets/${encodeURIComponent(id)}/administradores/${encodeURIComponent(usuario)}/ativo`, { ativo }));
+    },
+    async adicionarAdministrador(id: string, dados: { nome: string; email: string; senha: string }) {
+      return lerFicha(await pedir(buscar, `${base}/buffets/${encodeURIComponent(id)}/administradores`, dados));
     },
     /** Esta aba entra no buffet (o servidor guarda no cookie da vaga desta aba). */
     async entrar(id: string): Promise<void> {

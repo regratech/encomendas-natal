@@ -1,0 +1,152 @@
+/**
+ * A ficha do buffet nas telas (pedido da dona de 28/10/2026): clicar no buffet da lista de "Outros buffets" abre o
+ * cadastro dele (nome, endereço, situação, datas, administradores), muda o nome, redefine a senha do administrador (a
+ * senha temporária que ela passa a ele) e volta à lista. O Regra 3 abre só para ver.
+ */
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { marcarDentroDeOutroBuffet } from '@/autenticacao/aba';
+import { ACESSO_ADM_DE_TESTE as ACESSO_ADM, criarAcessoLocal } from '@/autenticacao/acesso-local';
+import type { EstadoDaSessao } from '@/autenticacao/acesso';
+import { criarRepositoriosLocais } from '@/dados/repositorios';
+import { renderizarApp } from '../../testes/renderizar';
+
+type Usuario = ReturnType<typeof userEvent.setup>;
+
+function montar(rota: string, plataforma: Partial<EstadoDaSessao>) {
+  const repositorios = criarRepositoriosLocais(localStorage);
+  const local = criarAcessoLocal(repositorios);
+  const acesso = { ...local, estado: async (caminho?: string) => ({ ...(await local.estado(caminho)), ...plataforma }) };
+  return renderizarApp(rota, { repositorios, acesso });
+}
+async function entrar(u: Usuario) {
+  await u.type(await screen.findByLabelText('E-mail'), ACESSO_ADM.email);
+  await u.type(screen.getByLabelText('Senha'), ACESSO_ADM.senha);
+  await u.click(screen.getByRole('button', { name: 'Entrar' }));
+}
+
+/** O servidor de mentira da plataforma, com as fichas. */
+function servidorDaPlataforma() {
+  const pedidos: { endereco: string; metodo: string; corpo?: Record<string, unknown> }[] = [];
+  const r3 = {
+    id: 'r3',
+    nome: 'Regra 3',
+    situacao: 'ativo',
+    subdominios: ['regra3'],
+    protegido: true,
+    criadoEm: '2026-10-27T12:00:00.000Z',
+    administradores: [{ id: 'u-dona', nome: '', email: 'dona@regra3.com', ativo: true, criadoEm: '2026-10-15T12:00:00.000Z' }],
+  };
+  const bela = {
+    id: 'b1',
+    nome: 'Buffet Bela',
+    situacao: 'ativo',
+    subdominios: ['bela'],
+    criadoEm: '2026-10-28T12:00:00.000Z',
+    administradores: [{ id: 'u-bia', nome: 'Bia', email: 'bia@bela.com', ativo: true, criadoEm: '2026-10-28T12:00:00.000Z' }],
+  };
+  const fetch = vi.fn(async (endereco: string, opcoes: RequestInit = {}) => {
+    const corpo = opcoes.body ? (JSON.parse(String(opcoes.body)) as Record<string, unknown>) : undefined;
+    const metodo = opcoes.method ?? 'GET';
+    pedidos.push({ endereco, metodo, corpo });
+    const json = (dados: unknown, status = 200) => new Response(JSON.stringify(dados), { status, headers: { 'Content-Type': 'application/json' } });
+    const resumo = ({ administradores: _a, criadoEm: _c, ...b }: typeof bela) => b;
+    if (endereco === '/api/plataforma/buffets' && metodo === 'GET') return json({ buffets: [resumo(r3), resumo(bela)], dominio: null });
+    if (endereco === '/api/plataforma/buffets/r3') return json({ ficha: r3, dominio: null });
+    if (endereco === '/api/plataforma/buffets/b1' && metodo === 'GET') return json({ ficha: bela, dominio: null });
+    if (endereco === '/api/plataforma/buffets/b1' && metodo === 'PATCH') {
+      bela.nome = String(corpo?.nome);
+      return json({ ficha: bela, dominio: null });
+    }
+    if (endereco === '/api/plataforma/buffets/b1/administradores/u-bia/senha') {
+      if (String(corpo?.senha).length < 6) return json({ erro: 'Use pelo menos 6 caracteres.' }, 400);
+      return json({ ficha: bela, dominio: null });
+    }
+    return json({ erro: 'Endereço não encontrado' }, 404);
+  });
+  return { fetch, pedidos };
+}
+
+describe('a ficha do buffet nas telas', () => {
+  let servidor: ReturnType<typeof servidorDaPlataforma>;
+  beforeEach(() => {
+    servidor = servidorDaPlataforma();
+    vi.stubGlobal('fetch', servidor.fetch);
+    marcarDentroDeOutroBuffet(false);
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    marcarDentroDeOutroBuffet(false);
+  });
+
+  it('clicar no buffet abre a ficha: os dados, o nome salvo, a senha redefinida e a volta à lista', async () => {
+    const u = userEvent.setup();
+    montar('/adm/outros-buffets', { outrosBuffets: true });
+    await entrar(u);
+    const lista = await screen.findByRole('list', { name: 'Buffets' });
+    // as ações da lista continuam lá
+    expect(within(lista).getByRole('button', { name: 'Suspender' })).toBeInTheDocument();
+    await u.click(within(lista).getByRole('link', { name: 'Buffet Bela' }));
+
+    expect(await screen.findByRole('heading', { name: 'Buffet Bela', level: 1 })).toBeInTheDocument();
+    const buffet = screen.getByRole('region', { name: 'O buffet' });
+    expect(within(buffet).getByText('bela')).toBeInTheDocument();
+    expect(within(buffet).getByText('O endereço funciona depois que o domínio for configurado.')).toBeInTheDocument();
+    expect(within(buffet).getByText('Ativo')).toBeInTheDocument();
+    expect(within(buffet).getByText('28/10/2026')).toBeInTheDocument();
+    // o endereço é só para ver
+    expect(within(buffet).queryByRole('textbox', { name: /Endereço/ })).toBeNull();
+
+    const administradores = screen.getByRole('region', { name: 'Administradores do buffet' });
+    const bia = within(administradores).getByRole('listitem', { name: 'Bia' });
+    expect(within(bia).getByLabelText('Nome do administrador')).toHaveValue('Bia');
+    expect(within(bia).getByLabelText('E-mail do administrador')).toHaveValue('bia@bela.com');
+    expect(within(bia).getByText('Ativo. Criado em 28/10/2026')).toBeInTheDocument();
+    expect(within(bia).getByRole('button', { name: 'Salvar' })).toBeDisabled();
+
+    // o nome do buffet
+    const nome = within(buffet).getByLabelText('Nome do buffet');
+    const salvar = within(buffet).getByRole('button', { name: 'Salvar' });
+    expect(salvar).toBeDisabled();
+    await u.clear(nome);
+    await u.type(nome, 'Buffet Bela Vista');
+    await u.click(salvar);
+    expect(await screen.findByRole('heading', { name: 'Buffet Bela Vista', level: 1 })).toBeInTheDocument();
+    expect(servidor.pedidos.find((p) => p.metodo === 'PATCH')).toMatchObject({ endereco: '/api/plataforma/buffets/b1', corpo: { nome: 'Buffet Bela Vista' } });
+
+    // redefinir a senha
+    await u.click(within(bia).getByRole('button', { name: 'Redefinir senha de Bia' }));
+    const janela = await screen.findByRole('dialog');
+    expect(within(janela).getByText(/Passe esta senha ao administrador do buffet/)).toBeInTheDocument();
+    const botao = within(janela).getByRole('button', { name: 'Redefinir senha' });
+    expect(botao).toBeDisabled();
+    await u.type(within(janela).getByLabelText('Senha temporária'), 'nova-senha-1');
+    await u.click(botao);
+    expect(await screen.findByText('Senha redefinida. Passe ao administrador o e-mail bia@bela.com e a senha temporária.')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(servidor.pedidos.find((p) => p.endereco.endsWith('/senha'))).toMatchObject({ metodo: 'POST', corpo: { senha: 'nova-senha-1' } });
+
+    // a volta à lista
+    await u.click(screen.getByRole('link', { name: 'Voltar' }));
+    expect(await screen.findByRole('heading', { name: 'Outros buffets', level: 1 })).toBeInTheDocument();
+  });
+
+  it('o Regra 3: a ficha só para ver (sem campos nem botões de mudar)', async () => {
+    const u = userEvent.setup();
+    montar('/adm/outros-buffets/r3', { outrosBuffets: true });
+    await entrar(u);
+    expect(await screen.findByRole('heading', { name: 'Regra 3', level: 1 })).toBeInTheDocument();
+    expect(screen.getByText('dona@regra3.com')).toBeInTheDocument();
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Salvar|Redefinir senha|Desativar|Adicionar administrador/ })).toBeNull();
+  });
+
+  it('sem a resposta do servidor da plataforma, a ficha não abre', async () => {
+    const u = userEvent.setup();
+    montar('/adm/outros-buffets/b1', {});
+    await entrar(u);
+    expect(await screen.findByText('Você não tem acesso a esta área.')).toBeInTheDocument();
+    expect(servidor.pedidos).toEqual([]);
+  });
+});

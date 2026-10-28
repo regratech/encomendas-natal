@@ -39,6 +39,8 @@ export interface MetadadosDoApp {
    * que o Supabase tenha ligado o Google sozinho por ser o mesmo e-mail.
    */
   google_conectado?: boolean;
+  /** O nome do administrador de um buffet, como a administradora da plataforma escreveu (ficha do buffet, 28/10/2026). */
+  nome?: string;
 }
 
 /** A sessão do Supabase que o servidor guarda no cookie. */
@@ -72,6 +74,8 @@ export interface UsuarioDoSupabase {
   provedores?: string[];
   /** A última mudança no usuário, pelo relógio do Supabase (segundos). */
   atualizadoEm?: number;
+  /** Quando o usuário foi criado (ISO). */
+  criadoEm?: string;
 }
 
 export type MotivoDoErro =

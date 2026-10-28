@@ -31,6 +31,7 @@ import {
   criarCatalogoNaMemoria,
   MENSAGEM_BUFFET_PROTEGIDO,
   MENSAGEM_ENDERECO_NAO_ENCONTRADO,
+  MENSAGEM_REGRA_3_SO_PARA_VER,
   REGRA_3,
   resolverBuffet,
   type Buffet,
@@ -62,12 +63,21 @@ import {
   identidadeParaEntrar,
   usuariosDoBuffet,
   type AdministradoresDaPlataforma,
+  type Membro,
   type MembrosDosBuffets,
 } from './membros';
+import {
+  administradorDoBuffet,
+  atualizarAcessoDoAdministrador,
+  fichaDoBuffet,
+  gravarNomeDoAdministrador,
+  MENSAGEM_ADMINISTRADOR_DESCONHECIDO,
+  trocarEmailDoAdministrador,
+} from './ficha-do-buffet';
 import { arquivoDoEnvio, limiteDoEnvio, PREFIXO_DOS_ENVIOS, recusaDoEnvio, referenciasDosArgumentos, trocarReferencias } from './envios';
 import { TIPOS_DO_COMPROVANTE } from '@/dominio/pedidos';
 import { autenticacaoIndisponivel, ErroDeAutenticacao, normalizarEmail, pareceEmail, type Declaracoes, type ServicoDeAutenticacao, type SessaoDoSupabase } from './autenticacao';
-import { contaDoMembro, garantirUsuario, MENSAGEM_LOGIN_SEM_EMAIL, recusaDoEmail } from './contas-de-acesso';
+import { contaDoMembro, garantirUsuario, MENSAGEM_EMAIL_DE_OUTRA_CONTA, MENSAGEM_LOGIN_SEM_EMAIL, recusaDoEmail } from './contas-de-acesso';
 import { criarEnviadorDeEmail } from './enviador-de-email';
 import { rotasDoGoogle } from './google';
 import type { MedidorDeDistancia } from '@/dominio/frete';
@@ -1084,7 +1094,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     cacheDosBuffets.clear();
     await registrar(sessao, id, 'criar', { subdominio, administrador: admEmail, produtos: produtos.length });
     try {
-      await garantirUsuario(autenticacao, { email: admEmail, papel: 'adm', ativo: true, nome: admNome }, { senha: admSenha, agora, buffet: { id, membros } });
+      await garantirUsuario(autenticacao, { email: admEmail, papel: 'adm', ativo: true, nome: admNome }, { senha: admSenha, agora, buffet: { id, membros }, nome: admNome });
       const copiados = await gravarDadosIniciais(fonte, id, produtos);
       return c.json({ buffet: await catalogo.porId(id), copiados });
     } catch (erro) {
@@ -1115,6 +1125,165 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
   app.post('/api/plataforma/sair', async (c) => {
     if (buffetDoPedido(c).id !== REGRA_3) return c.json({ erro: MENSAGEM_ENDERECO_NAO_ENCONTRADO }, 404);
     return c.json({ saiu: await sairDoBuffetDaAba(c) });
+  });
+
+  // -------------------------------------------------------------------------------------------------------------------
+  // A ficha do buffet (pedido da dona de 28/10/2026): o cadastro do buffet e dos administradores dele, para ver e mudar
+  // (`ficha-do-buffet.ts`). O Regra 3 abre só para ver. Estas rotas vêm antes da das mudanças de situação (`/:id/:mudanca`).
+
+  /** O buffet da ficha; com `mudar`, o Regra 3 é recusado (só para ver). */
+  async function buffetDaFicha(c: Context, mudar: boolean): Promise<ResumoDoBuffet | Response> {
+    const buffet = await catalogo.porId?.(c.req.param('id') ?? '');
+    if (!buffet) return c.json({ erro: 'Buffet não encontrado.' }, 404);
+    if (mudar && buffet.id === REGRA_3) return c.json({ erro: MENSAGEM_REGRA_3_SO_PARA_VER, acesso: true }, 400);
+    return buffet;
+  }
+  /** O administrador da ficha (precisa ser administrador DESTE buffet). */
+  async function administradorDaFicha(c: Context, buffet: ResumoDoBuffet): Promise<Membro | Response> {
+    const m = await administradorDoBuffet(membros, buffet.id, c.req.param('usuario') ?? '');
+    return m ?? c.json({ erro: MENSAGEM_ADMINISTRADOR_DESCONHECIDO }, 404);
+  }
+  const respostaDaFicha = async (c: Context, buffetId: string) => {
+    const buffet = await catalogo.porId?.(buffetId);
+    if (!buffet) return c.json({ erro: 'Buffet não encontrado.' }, 404);
+    return c.json({ ficha: await fichaDoBuffet(autenticacao, membros, buffet), dominio: enderecos.dominioPrincipal ?? null });
+  };
+  /** As recusas do Auth na ficha (e-mail de outra conta, senha curta); o resto, erro do servidor (o detalhe só no log). */
+  function responderErroDaFicha(c: Context, erro: unknown) {
+    if (erro instanceof ErroDeAutenticacao && erro.motivo === 'ja-existe') return c.json({ erro: MENSAGEM_EMAIL_DE_OUTRA_CONTA, acesso: true }, 400);
+    if (erro instanceof ErroDeAutenticacao && erro.motivo === 'senha-fraca') return c.json({ erro: MENSAGEM_SENHA_CURTA, acesso: true }, 400);
+    console.error('Ficha do buffet não salva.', erro instanceof Error ? erro.message : erro);
+    return c.json({ erro: 'Não foi possível salvar agora. Tente de novo.' }, 500);
+  }
+  const recusaDaFicha = (c: Context, erro: string) => c.json({ erro, acesso: true }, 400);
+
+  app.get('/api/plataforma/buffets/:id', async (c) => {
+    const sessao = await daPlataforma(c);
+    if (sessao instanceof Response) return sessao;
+    const buffet = await buffetDaFicha(c, false);
+    if (buffet instanceof Response) return buffet;
+    return respostaDaFicha(c, buffet.id);
+  });
+
+  /** O nome do buffet. */
+  app.patch('/api/plataforma/buffets/:id', async (c) => {
+    const sessao = await daPlataforma(c);
+    if (sessao instanceof Response) return sessao;
+    const buffet = await buffetDaFicha(c, true);
+    if (buffet instanceof Response) return buffet;
+    const nome = texto((await lerCorpo(c)).nome).trim();
+    if (!nome) return recusaDaFicha(c, MENSAGEM_NOME_DO_BUFFET);
+    if (!catalogo.renomear) return c.json({ erro: MENSAGEM_CRIACAO_INDISPONIVEL }, 503);
+    if (nome !== buffet.nome) {
+      try {
+        await catalogo.renomear(buffet.id, nome);
+      } catch (erro) {
+        return responderErroDaFicha(c, erro);
+      }
+      await registrar(sessao, buffet.id, 'renomear buffet', { de: buffet.nome, para: nome });
+    }
+    return respostaDaFicha(c, buffet.id);
+  });
+
+  /** "Adicionar administrador": os mesmos campos e regras do primeiro administrador (na criação do buffet). */
+  app.post('/api/plataforma/buffets/:id/administradores', async (c) => {
+    const sessao = await daPlataforma(c);
+    if (sessao instanceof Response) return sessao;
+    const buffet = await buffetDaFicha(c, true);
+    if (buffet instanceof Response) return buffet;
+    const corpo = await lerCorpo(c);
+    const nome = texto(corpo.nome).trim();
+    const email = normalizarEmail(texto(corpo.email));
+    const senha = texto(corpo.senha);
+    if (!nome) return recusaDaFicha(c, MENSAGEM_NOME_DO_ADMINISTRADOR);
+    if (!pareceEmail(email) || ehEmailInterno(email)) return recusaDaFicha(c, 'E-mail inválido.');
+    if (senha.length < MINIMO_DA_SENHA) return recusaDaFicha(c, MENSAGEM_SENHA_CURTA);
+    // o e-mail é uma conta só dentro do buffet (de qualquer papel): nunca muda a conta que já existe
+    if (await membros.porEmail(buffet.id, email)) return recusaDaFicha(c, MENSAGEM_EMAIL_DE_OUTRA_CONTA);
+    try {
+      await garantirUsuario(autenticacao, { email, papel: 'adm', ativo: true, nome }, { senha, agora, buffet: { id: buffet.id, membros }, nome });
+    } catch (erro) {
+      return responderErroDaFicha(c, erro);
+    }
+    await registrar(sessao, buffet.id, 'adicionar administrador', { administrador: email });
+    return respostaDaFicha(c, buffet.id);
+  });
+
+  /** O nome e o e-mail do administrador (o e-mail novo passa a ser o da entrada; o antigo deixa de entrar). */
+  app.patch('/api/plataforma/buffets/:id/administradores/:usuario', async (c) => {
+    const sessao = await daPlataforma(c);
+    if (sessao instanceof Response) return sessao;
+    const buffet = await buffetDaFicha(c, true);
+    if (buffet instanceof Response) return buffet;
+    const m = await administradorDaFicha(c, buffet);
+    if (m instanceof Response) return m;
+    const corpo = await lerCorpo(c);
+    const nome = texto(corpo.nome).trim();
+    const email = normalizarEmail(texto(corpo.email));
+    if (!nome) return recusaDaFicha(c, MENSAGEM_NOME_DO_ADMINISTRADOR);
+    if (!pareceEmail(email) || ehEmailInterno(email)) return recusaDaFicha(c, 'E-mail inválido.');
+    const nomeAntes = (await autenticacao.admin.obter(m.usuarioId))?.appMetadata.nome;
+    try {
+      // o e-mail antes (é o que pode ser recusado); o nome depois
+      await trocarEmailDoAdministrador(autenticacao, membros, m, email);
+      await gravarNomeDoAdministrador(autenticacao, m, nome);
+    } catch (erro) {
+      return responderErroDaFicha(c, erro);
+    }
+    const mudouEmail = email !== m.email;
+    const mudouNome = nome !== nomeAntes;
+    if (mudouEmail || mudouNome)
+      await registrar(sessao, buffet.id, 'editar administrador', {
+        administrador: m.email,
+        ...(mudouEmail && { emailNovo: email }),
+        ...(mudouNome && { nomeNovo: nome }),
+      });
+    return respostaDaFicha(c, buffet.id);
+  });
+
+  /** "Redefinir senha": a senha temporária que a dona digita e passa ao administrador (as sessões abertas dele caem). */
+  app.post('/api/plataforma/buffets/:id/administradores/:usuario/senha', async (c) => {
+    const sessao = await daPlataforma(c);
+    if (sessao instanceof Response) return sessao;
+    const buffet = await buffetDaFicha(c, true);
+    if (buffet instanceof Response) return buffet;
+    const m = await administradorDaFicha(c, buffet);
+    if (m instanceof Response) return m;
+    const senha = texto((await lerCorpo(c)).senha);
+    if (senha.length < MINIMO_DA_SENHA) return recusaDaFicha(c, MENSAGEM_SENHA_CURTA);
+    try {
+      const { validoDesde } = await atualizarAcessoDoAdministrador(autenticacao, membros, m, { senha }, agora);
+      // como em Acessos da equipe: as sessões abertas antes da senha nova deixam de valer
+      await sessoes.encerrarDoUsuario(m.usuarioId, validoDesde);
+    } catch (erro) {
+      return responderErroDaFicha(c, erro);
+    }
+    // a senha nunca vai para o registro
+    await registrar(sessao, buffet.id, 'redefinir senha do administrador', { administrador: m.email });
+    return respostaDaFicha(c, buffet.id);
+  });
+
+  /** Desativar (não entra mais; as sessões dele caem) ou reativar o administrador. */
+  app.post('/api/plataforma/buffets/:id/administradores/:usuario/ativo', async (c) => {
+    const sessao = await daPlataforma(c);
+    if (sessao instanceof Response) return sessao;
+    const buffet = await buffetDaFicha(c, true);
+    if (buffet instanceof Response) return buffet;
+    const m = await administradorDaFicha(c, buffet);
+    if (m instanceof Response) return m;
+    const ativo = (await lerCorpo(c)).ativo;
+    if (typeof ativo !== 'boolean') return recusaDaFicha(c, MENSAGEM_SITUACAO_JA_MUDOU);
+    if (ativo !== m.ativo) {
+      try {
+        const { validoDesde } = await atualizarAcessoDoAdministrador(autenticacao, membros, m, { ativo }, agora);
+        // desativado: as sessões abertas dele caem (como em Acessos da equipe)
+        if (!ativo) await sessoes.encerrarDoUsuario(m.usuarioId, validoDesde);
+      } catch (erro) {
+        return responderErroDaFicha(c, erro);
+      }
+      await registrar(sessao, buffet.id, ativo ? 'reativar administrador' : 'desativar administrador', { administrador: m.email });
+    }
+    return respostaDaFicha(c, buffet.id);
   });
 
   /**

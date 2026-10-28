@@ -84,7 +84,7 @@ export function recusaDoEmail(usuarios: readonly UsuarioDoSupabase[], conta: Pic
 export async function garantirUsuario(
   auth: ServicoDeAutenticacao,
   conta: ContaDeAcesso,
-  opcoes: { senha?: string; usuarios?: UsuarioDoSupabase[]; agora?: () => number; buffet?: BuffetDaConta } = {},
+  opcoes: { senha?: string; usuarios?: UsuarioDoSupabase[]; agora?: () => number; buffet?: BuffetDaConta; nome?: string } = {},
 ): Promise<{ usuario: UsuarioDoSupabase; acao: AcaoNaConta; validoDesde?: number }> {
   const email = normalizarEmail(conta.email);
   const { buffet } = opcoes;
@@ -103,14 +103,15 @@ export async function garantirUsuario(
   const semParticipacao = buffet && buffet.id !== REGRA_3 ? todos?.find((u) => u.email === identidade && u.appMetadata.buffet_id === buffet.id) : undefined;
   const atual = usuarioDaConta(usuarios, { ...conta, email }) ?? (semParticipacao && { ...semParticipacao, email });
   const { acao, appMetadata: semBuffet } = diferencas(atual, { ...conta, email });
-  const appMetadata: MetadadosDoApp = buffet ? { ...semBuffet, buffet_id: buffet.id } : semBuffet;
+  // `nome`: o nome do administrador de um buffet, gravado pela plataforma (ficha do buffet); sem ele, o que já estava
+  const appMetadata: MetadadosDoApp = { ...(buffet ? { ...semBuffet, buffet_id: buffet.id } : semBuffet), ...(opcoes.nome !== undefined && { nome: opcoes.nome }) };
   /** A participação no buffet (com o e-mail de verdade); sem `buffet` (o script da troca de 15/10), nada. */
   const participar = async (u: UsuarioDoSupabase) => {
     if (buffet) await buffet.membros.gravar({ buffetId: buffet.id, usuarioId: u.id, email, papel: conta.papel, ...(conta.contaId && { contaId: conta.contaId }), ativo: conta.ativo });
     return { ...u, email };
   };
   if (!atual) return { usuario: await participar(await auth.admin.criar({ email: identidade, senha: opcoes.senha, appMetadata, bloqueado: !conta.ativo })), acao: 'criar' };
-  if (acao === 'igual' && !opcoes.senha) return { usuario: await participar(atual), acao };
+  if (acao === 'igual' && !opcoes.senha && (opcoes.nome === undefined || atual.appMetadata.nome === opcoes.nome)) return { usuario: await participar(atual), acao };
   const usuario = await auth.admin.atualizar(atual.id, {
     ...(atual.email !== email && { email: identidade }),
     ...(opcoes.senha && { senha: opcoes.senha }),

@@ -95,6 +95,7 @@ export function usuarioDe(u: User): UsuarioDoSupabase {
     jaEntrou: !!u.last_sign_in_at,
     provedores,
     ...(Number.isFinite(atualizado) && { atualizadoEm: Math.floor(atualizado / 1000) }),
+    ...(u.created_at && { criadoEm: u.created_at }),
   };
 }
 
@@ -108,6 +109,8 @@ const metadadosParaGravar = (m: MetadadosDoApp) => ({
   valido_desde: m.valido_desde ?? null,
   // só quando vem: nenhuma outra gravação apaga a ligação com o Google sem querer
   ...(m.google_conectado !== undefined && { google_conectado: m.google_conectado }),
+  // o nome do administrador de um buffet (ficha do buffet): também só quando vem
+  ...(m.nome !== undefined && { nome: m.nome }),
 });
 
 /** Quanto tempo vale a resposta "o Google está ligado no projeto?" (ms). */

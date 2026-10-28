@@ -57,6 +57,7 @@ const Preparos = doAdm((m) => m.Preparos);
 const Relatorio = doAdm((m) => m.Relatorio);
 const Configuracoes = doAdm((m) => m.Configuracoes);
 const OutrosBuffets = doAdm((m) => m.OutrosBuffets);
+const FichaDoBuffet = doAdm((m) => m.FichaDoBuffet);
 const Usuarios = doAdm((m) => m.Usuarios);
 const Notificacoes = doAdm((m) => m.Notificacoes);
 const AreaDaCozinha = pedacoDaCozinha.componente((m) => m.AreaDaCozinha);
@@ -157,6 +158,8 @@ export function RotasDoApp() {
         { path: 'configuracoes', element: <Configuracoes /> },
         // F4: só a administradora da plataforma, no Regra 3 (a tela pergunta ao servidor)
         { path: 'outros-buffets', element: <OutrosBuffets /> },
+        // a ficha do buffet (pedido da dona de 28/10/2026)
+        { path: 'outros-buffets/:id', element: <FichaDoBuffet /> },
         // os acessos da equipe (antes "Usuários E Acessos", um item do menu) ficam dentro de Configurações
         { path: 'configuracoes/acessos', element: <Usuarios /> },
         { path: 'usuarios', element: <Navigate to={AREAS.usuarios} replace /> },

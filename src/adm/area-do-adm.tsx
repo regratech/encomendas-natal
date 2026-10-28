@@ -27,6 +27,7 @@ export { Entregas } from './entregas';
 export { Usuarios } from './usuarios';
 export { Insumos } from './insumos';
 export { OutrosBuffets } from './outros-buffets';
+export { FichaDoBuffet } from './ficha-do-buffet';
 export { Notificacoes } from './notificacoes';
 export { PedidoAdm } from './pedido-adm';
 export { Producao } from './producao';

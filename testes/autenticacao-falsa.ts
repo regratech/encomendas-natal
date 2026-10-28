@@ -46,6 +46,8 @@ interface Usuario {
   /** O e-mail da conta Google ligada, quando há. */
   google?: string;
   atualizadoEm: number;
+  /** Quando foi criado (ISO; só os criados pelo servidor). */
+  criadoEm?: string;
 }
 interface SessaoFalsa {
   id: string;
@@ -89,6 +91,7 @@ export function criarAutenticacaoFalsa(opcoes: { agora?: () => number; google?: 
     jaEntrou: u.jaEntrou,
     provedores: [...u.provedores],
     atualizadoEm: u.atualizadoEm,
+    ...(u.criadoEm && { criadoEm: u.criadoEm }),
   });
 
   function emitir(sessao: SessaoFalsa): SessaoDoSupabase {
@@ -220,6 +223,7 @@ export function criarAutenticacaoFalsa(opcoes: { agora?: () => number; google?: 
           jaEntrou: false,
           provedores: ['email'],
           atualizadoEm: segundos(),
+          criadoEm: new Date(agora()).toISOString(),
         };
         usuarios.set(u.id, u);
         return publico(u);

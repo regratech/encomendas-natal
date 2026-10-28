@@ -63,6 +63,8 @@ export interface CatalogoDeBuffets {
   criar?(novo: { id: string; nome: string; subdominio: string }): Promise<void>;
   /** F4: suspende, reativa, marca para exclusão (apagar em 30 dias) ou desfaz. O Regra 3 é recusado. */
   mudarSituacao?(id: string, situacao: SituacaoDoBuffet): Promise<ResumoDoBuffet>;
+  /** Ficha do buffet (28/10/2026): troca o nome. O Regra 3 é recusado. */
+  renomear?(id: string, nome: string): Promise<ResumoDoBuffet>;
 }
 
 /** Um buffet na lista da plataforma. */
@@ -75,11 +77,16 @@ export interface ResumoDoBuffet {
   apagarEm?: string;
   /** Suspenso: desde quando (ISO). */
   suspensoEm?: string;
+  /** Quando o buffet foi criado (ISO). */
+  criadoEm?: string;
 }
 
 /** Quanto tempo um buffet "em exclusão" espera antes de ser apagado (dá para desfazer até lá). */
 export const PRAZO_DA_EXCLUSAO_EM_DIAS = 30;
 export const MENSAGEM_BUFFET_PROTEGIDO = 'O Regra 3 não pode ser suspenso nem excluído.';
+/** Ficha do buffet: o Regra 3 abre só para ver (os acessos dele ficam em Configurações › Acessos da equipe). */
+// padrão-dos-textos: manter (caminho de tela, como no glossário)
+export const MENSAGEM_REGRA_3_SO_PARA_VER = 'O Regra 3 não muda por aqui. Os acessos dele ficam em Configurações › Acessos da equipe.';
 /** O endereço de um buffet suspenso ou em exclusão (423). */
 export const MENSAGEM_BUFFET_INDISPONIVEL = 'Este buffet está indisponível no momento.';
 
@@ -91,7 +98,7 @@ export function criarCatalogoNaMemoria(
   buffets: readonly { id: string; subdominio: string; situacao?: SituacaoDoBuffet; nome?: string }[] = [{ id: REGRA_3, subdominio: SUBDOMINIO_DO_REGRA_3, nome: 'Regra 3' }],
   agora: () => number = Date.now,
 ): Required<CatalogoDeBuffets> {
-  const lista: ResumoDoBuffet[] = buffets.map((b) => ({ id: b.id, nome: b.nome ?? b.subdominio, situacao: b.situacao ?? 'ativo', subdominios: [b.subdominio] }));
+  const lista: ResumoDoBuffet[] = buffets.map((b) => ({ id: b.id, nome: b.nome ?? b.subdominio, situacao: b.situacao ?? 'ativo', subdominios: [b.subdominio], criadoEm: new Date(agora()).toISOString() }));
   const copia = (b: ResumoDoBuffet): ResumoDoBuffet => ({ ...b, subdominios: [...b.subdominios] });
   return {
     async porSubdominio(nome) {
@@ -106,7 +113,7 @@ export function criarCatalogoNaMemoria(
     subdominioEmUso: async (nome) => lista.some((b) => b.subdominios.includes(nome)),
     async criar(novo) {
       if (lista.some((b) => b.id === novo.id || b.subdominios.includes(novo.subdominio))) throw new Error('criar_buffet: o buffet ou o endereço já existe');
-      lista.push({ id: novo.id, nome: novo.nome, situacao: 'ativo', subdominios: [novo.subdominio] });
+      lista.push({ id: novo.id, nome: novo.nome, situacao: 'ativo', subdominios: [novo.subdominio], criadoEm: new Date(agora()).toISOString() });
     },
     async mudarSituacao(id, situacao) {
       if (id === REGRA_3) throw new Error(MENSAGEM_BUFFET_PROTEGIDO);
@@ -122,6 +129,13 @@ export function criarCatalogoNaMemoria(
       };
       lista.splice(lista.indexOf(b), 1, novo);
       return copia(novo);
+    },
+    async renomear(id, nome) {
+      if (id === REGRA_3) throw new Error(MENSAGEM_REGRA_3_SO_PARA_VER);
+      const b = lista.find((x) => x.id === id);
+      if (!b || !nome.trim()) throw new Error('renomear_buffet: buffet desconhecido ou nome vazio');
+      b.nome = nome.trim();
+      return copia(b);
     },
   };
 }
@@ -169,17 +183,26 @@ export function criarCatalogoSupabase(cliente: SupabaseClient): CatalogoDeBuffet
       if (!lido) throw new Error('mudar_situacao_do_buffet: buffet desconhecido');
       return lido;
     },
+    async renomear(id, nome) {
+      if (id === REGRA_3) throw new Error(MENSAGEM_REGRA_3_SO_PARA_VER);
+      // o service_role atualiza a tabela (a regra do banco recusa o nome vazio)
+      const { data, error } = await cliente.from('buffets').update({ nome: nome.trim() }).eq('id', id).select(COLUNAS_DO_RESUMO).maybeSingle();
+      if (error) throw new Error(`Renomear o buffet: ${error.message}`);
+      if (!data) throw new Error('Renomear o buffet: buffet desconhecido');
+      return resumoDaLinha(data as unknown as LinhaDoBuffet);
+    },
   };
 }
 
 // padrão-dos-textos: manter (nomes das colunas do banco)
-const COLUNAS_DO_RESUMO = 'id, nome, situacao, suspenso_em, apagar_em, enderecos_dos_buffets(subdominio, situacao)';
+const COLUNAS_DO_RESUMO = 'id, nome, situacao, suspenso_em, apagar_em, criado_em, enderecos_dos_buffets(subdominio, situacao)';
 interface LinhaDoBuffet {
   id: string;
   nome: string;
   situacao: string;
   suspenso_em?: string | null;
   apagar_em?: string | null;
+  criado_em?: string | null;
   enderecos_dos_buffets?: { subdominio: string; situacao: string }[] | null;
 }
 function resumoDaLinha(b: LinhaDoBuffet): ResumoDoBuffet {
@@ -190,6 +213,7 @@ function resumoDaLinha(b: LinhaDoBuffet): ResumoDoBuffet {
     subdominios: (b.enderecos_dos_buffets ?? []).filter((e) => e.situacao === 'ativo').map((e) => e.subdominio),
     ...(b.suspenso_em && { suspensoEm: b.suspenso_em }),
     ...(b.apagar_em && { apagarEm: b.apagar_em }),
+    ...(b.criado_em && { criadoEm: b.criado_em }),
   };
 }
 
