@@ -5,7 +5,7 @@
  * reativa, exclui e desfaz a exclusão.
  */
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Building2, LogIn, Plus, Search } from 'lucide-react';
+import { Building2, LogIn, Pencil, Plus, Search } from 'lucide-react';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useSessaoAdm } from '@/autenticacao/sessao';
@@ -124,8 +124,10 @@ function PainelDaPlataforma({ plataforma }: { plataforma: Plataforma }) {
                 <h2 className="flex items-center gap-2 font-semibold">
                   <Building2 className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
                   {/* a ficha do buffet (pedido da dona de 28/10/2026): o cadastro dele, para ver e mudar */}
-                  <Link to={`/adm/outros-buffets/${encodeURIComponent(b.id)}`} className="underline-offset-4 hover:underline">
+                  <Link to={`/adm/outros-buffets/${encodeURIComponent(b.id)}`} className="inline-flex items-center gap-1.5 underline-offset-4 hover:underline">
                     {b.nome}
+                    {/* o lápis diz que a ficha se edita (28/10/2026); o Regra 3 só se consulta, então não leva */}
+                    {!b.protegido && <Pencil data-icone="editar" className="h-3.5 w-3.5 shrink-0 text-primary-forte" aria-hidden />}
                   </Link>
                 </h2>
                 {b.subdominios.map((s) => (

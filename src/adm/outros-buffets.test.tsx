@@ -109,6 +109,10 @@ describe('"Outros buffets" nas telas', () => {
     const itens = within(lista).getAllByRole('listitem');
     expect(itens.map((i) => within(i).getByRole('heading').textContent)).toEqual(['Regra 3', 'Buffet Bela', 'Casa Doce']);
     expect(within(itens[0]).queryByRole('button')).toBeNull();
+    // o lápis (28/10/2026): nos buffets que se editam; o Regra 3 só se consulta
+    expect(itens[0].querySelector('[data-icone="editar"]')).toBeNull();
+    expect(itens[1].querySelector('[data-icone="editar"]')).not.toBeNull();
+    expect(within(itens[1]).getByRole('link', { name: 'Buffet Bela' })).toBeInTheDocument();
     expect(within(itens[1]).getByText('bela')).toBeInTheDocument();
     expect(within(itens[1]).getByText('O endereço funciona depois que o domínio for configurado.')).toBeInTheDocument();
     expect(within(itens[2]).getByText(/^Em exclusão, apaga em \d{2}\/\d{2}\/2026$/)).toBeInTheDocument();
