@@ -9,7 +9,14 @@ import { ProvedorDeDados } from './dados/contexto';
 import { aplicarTemaGuardado } from './lib/tema';
 import './index.css';
 
-const clienteDeConsultas = new QueryClient();
+/**
+ * Quem diz quando reler é o vigia da versão (`dados/vigia-da-versao.ts`): ele pergunta ao servidor se algo mudou (a
+ * cada poucos segundos e na hora em que a pessoa volta para a janela) e relê o que mudou. Por isso (análise de
+ * desempenho de 28/10/2026) as consultas não releem sozinhas ao voltar para a janela (antes, cada volta ao app relia
+ * tudo, inclusive os quase dois mil insumos, mesmo sem nada mudar), e trocar de página dentro de 1 minuto reaproveita o
+ * que já veio (qualquer mudança no servidor nesse meio tempo faz reler do mesmo jeito).
+ */
+const clienteDeConsultas = new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: false, staleTime: 60_000 } } });
 
 // As cores escolhidas pelo buffet entram antes da primeira tela (sem piscar com as do padrão).
 aplicarIdentidadeGuardada();

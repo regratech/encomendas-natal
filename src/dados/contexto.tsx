@@ -1,17 +1,18 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient, type Query } from '@tanstack/react-query';
 import { X } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { acessoLocal, type Acesso } from '@/autenticacao/acesso';
 import { AVISO_DA_MIGRACAO, CHAVE_DA_MIGRACAO, dadosAntigosDoNavegador } from './migracao';
-import { criarAcessoRemoto, criarRepositoriosRemotos, enviarDadosAntigos, versaoDoServidor } from './remotos';
+import { aoGravarNoServidor, criarAcessoRemoto, criarRepositoriosRemotos, enviarDadosAntigos, versaoDoServidor } from './remotos';
+import { criarVigiaDaVersao, lidaDepoisDe } from './vigia-da-versao';
 import type { Repositorios } from './repositorios';
 
 const ContextoDeDados = createContext<Repositorios | null>(null);
 /** Como entrar e sair: pelo servidor no app de verdade; guardado no navegador nos testes (repositórios locais). */
 const ContextoDoAcesso = createContext<Acesso | null>(null);
 
-/** De quanto em quanto tempo a tela pergunta ao servidor se algo mudou (esgotado, pedido novo…). */
-export const INTERVALO_DA_VERSAO = 4_000;
+/** De quanto em quanto tempo a tela pergunta ao servidor se algo mudou (esgotado, pedido novo…): ver `vigia-da-versao.ts`. */
+export { INTERVALO_DA_VERSAO } from './vigia-da-versao';
 
 /**
  * Dados do app. Sem `repositorios` (o app de verdade), tudo fica no servidor local: todos os navegadores e o celular
@@ -77,33 +78,51 @@ function DadosDoServidor({ children }: { children: ReactNode }) {
   );
 }
 
-/** Pergunta a versão dos dados a cada 4 s e ao voltar para a janela; quando muda, as telas releem tudo. */
+/**
+ * Pergunta a versão dos dados ao servidor e, quando ela muda, as telas releem (`vigia-da-versao.ts`: a cada 4 s com
+ * alguém mexendo, a cada 10 s parada ou escondida, na hora ao voltar para a janela; a mudança feita só por esta tela
+ * relê só o que ela ainda não releu).
+ */
 function AtualizacaoAoVivo() {
   const consultas = useQueryClient();
   useEffect(() => {
-    let ultima: number | undefined;
-    let ativo = true;
-    const conferir = () => {
-      versaoDoServidor()
-        .then((versao) => {
-          if (!ativo) return;
-          if (ultima !== undefined && versao !== ultima) void consultas.invalidateQueries();
-          ultima = versao;
-        })
-        .catch(() => undefined); // sem conexão agora: tenta de novo no próximo intervalo
+    // quando cada consulta começou a última leitura e quando a última leitura boa terminou
+    const leituras = new WeakMap<Query, { inicio?: number; fimComSucesso?: number }>();
+    const pararDeOuvir = consultas.getQueryCache().subscribe((evento) => {
+      if (evento.type !== 'updated' || (evento.action.type !== 'fetch' && evento.action.type !== 'success')) return;
+      const leitura = leituras.get(evento.query) ?? {};
+      if (evento.action.type === 'fetch') leitura.inicio = performance.now();
+      else leitura.fimComSucesso = performance.now();
+      leituras.set(evento.query, leitura);
+    });
+    const vigia = criarVigiaDaVersao({
+      lerVersao: () => versaoDoServidor(),
+      releTudo: () => void consultas.invalidateQueries(),
+      releAnterioresA: (instante) =>
+        void consultas.invalidateQueries({ predicate: (q) => !lidaDepoisDe(instante, leituras.get(q) ?? {}, q.state.fetchStatus === 'fetching') }),
+    });
+    const pararDeOuvirGravacoes = aoGravarNoServidor((versao) => vigia.gravou(versao));
+    vigia.conferir();
+    const voltou = () => {
+      vigia.mexeu();
+      vigia.conferir();
     };
-    conferir();
-    const relogio = setInterval(conferir, INTERVALO_DA_VERSAO);
-    const aoVoltar = () => {
-      if (document.visibilityState === 'visible') conferir();
+    const aoMudarDeAba = () => {
+      if (document.visibilityState === 'visible') voltou();
     };
-    window.addEventListener('focus', conferir);
-    document.addEventListener('visibilitychange', aoVoltar);
+    const mexeu = () => vigia.mexeu();
+    window.addEventListener('focus', voltou);
+    document.addEventListener('visibilitychange', aoMudarDeAba);
+    window.addEventListener('pointerdown', mexeu, { passive: true });
+    window.addEventListener('keydown', mexeu);
     return () => {
-      ativo = false;
-      clearInterval(relogio);
-      window.removeEventListener('focus', conferir);
-      document.removeEventListener('visibilitychange', aoVoltar);
+      vigia.parar();
+      pararDeOuvir();
+      pararDeOuvirGravacoes();
+      window.removeEventListener('focus', voltou);
+      document.removeEventListener('visibilitychange', aoMudarDeAba);
+      window.removeEventListener('pointerdown', mexeu);
+      window.removeEventListener('keydown', mexeu);
     };
   }, [consultas]);
   return null;

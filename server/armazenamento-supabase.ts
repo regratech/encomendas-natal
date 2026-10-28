@@ -14,6 +14,7 @@
  * Só o servidor fala com o Supabase, com a chave secreta (nunca vai para o navegador).
  */
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { buscarMedido } from './medicao';
 import { CHAVE_DO_LOGO_DO_BUFFET, CHAVE_DO_LOGO_ESCURO_DO_BUFFET } from '@/dados/repositorios';
 import { PREFIXO_DAS_MIDIAS } from '@/dominio/produtos';
 import { join } from 'node:path';
@@ -106,7 +107,8 @@ export interface Persistencia {
 
 /** Cliente do Supabase só para o servidor: a chave secreta, sem sessão de login guardada. */
 export function criarClienteDoServidor(url: string, chaveSecreta: string): SupabaseClient {
-  return createClient(url, chaveSecreta, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
+  // `buscarMedido`: cada ida ao banco conta na medição do pedido (`medicao.ts`, o cabeçalho `Server-Timing`)
+  return createClient(url, chaveSecreta, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }, global: { fetch: buscarMedido } });
 }
 
 /** Erro com a mensagem do Supabase e o que estava sendo feito (nunca leva a chave secreta). */

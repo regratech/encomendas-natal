@@ -33,6 +33,11 @@ export interface Execucao {
   executar<T>(tarefa: Tarefa<T>): Promise<T>;
   /** O que está rodando agora (grupo.metodo), para o registro das chaves imprevistas. */
   rotulo?: string;
+  /**
+   * A versão geral do buffet logo depois da última gravação deste pedido (só na fonte sem estado; sem gravação, nada).
+   * A tela que gravou fica sabendo que a versão nova é a dela e não precisa reler tudo (`src/dados/vigia-da-versao.ts`).
+   */
+  versaoGravada?: number;
 }
 
 /**
@@ -303,6 +308,7 @@ export function criarFonteSemEstado(bancos: BancoDosBuffets | BancoDeChaves, opc
           return false;
         }
         geralSubiu = true;
+        execucao.versaoGravada = resultado.geral;
         for (const [chave, desejado] of desejados)
           conhecidas.set(chave, {
             texto: desejado ? textoDoEstado(desejado) : null,
@@ -317,7 +323,7 @@ export function criarFonteSemEstado(bancos: BancoDosBuffets | BancoDeChaves, opc
       // 3. os arquivos que saíram, por último (só depois de os registros estarem gravados)
       if (arquivosApagados.length) await banco.apagarArquivos(arquivosApagados).catch((e: unknown) => avisar(`Arquivos não apagados: ${e instanceof Error ? e.message : e}`));
       for (const [chave, texto] of [...arquivosGravados, ...arquivosApagados.map((c) => [c, null] as const)]) conhecidas.set(chave, { texto });
-      if (!geralSubiu && (arquivosGravados.length || arquivosApagados.length)) await banco.subirVersaoGeral();
+      if (!geralSubiu && (arquivosGravados.length || arquivosApagados.length)) execucao.versaoGravada = await banco.subirVersaoGeral();
       return true;
     }
 

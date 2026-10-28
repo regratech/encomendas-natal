@@ -1,33 +1,11 @@
 import { ClipboardList, LogOut } from 'lucide-react';
-import { useEffect, useLayoutEffect } from 'react';
+import { Suspense, useEffect, useLayoutEffect, type ComponentType, type ReactNode } from 'react';
 import { Link, Navigate, Outlet, useLocation, useRoutes } from 'react-router-dom';
-import { Comanda } from '@/adm/comanda';
-import { ListaDeCompras } from '@/adm/compras';
-import { Configuracoes } from '@/adm/configuracoes';
-import { Cozinha } from '@/adm/cozinha';
-import { Embalagens } from '@/adm/embalagens';
-import { FormularioDaReceita } from '@/adm/formulario-receita';
-import { Entregas } from '@/adm/entregas';
-import { Usuarios } from '@/adm/usuarios';
-import { Insumos } from '@/adm/insumos';
-import { BotaoDoMenu, MenuFixo, PainelDoMenu, useMenuLateral } from '@/adm/menu-lateral';
-import { AvisoDaPlataforma, OutrosBuffets } from '@/adm/outros-buffets';
-import { Notificacoes } from '@/adm/notificacoes';
 import { NOTIFICACOES_POR_EMAIL_LIGADAS } from '@/dominio/notificacoes';
-import { PedidoAdm } from '@/adm/pedido-adm';
-import { Producao } from '@/adm/producao';
-import { Pedidos } from '@/adm/pedidos';
-import { Preparos } from '@/adm/preparos';
-import { ProdutoAdm } from '@/adm/produto-adm';
-import { Produtos } from '@/adm/produtos';
-import { Receita } from '@/adm/receita';
-import { Receitas } from '@/adm/receitas';
-import { ProvedorDaGuardaDeSaida, useSairComGuarda } from '@/adm/rascunho-do-produto';
-import { Relatorio } from '@/adm/relatorio';
-import { useSessaoAdm, useSessaoCliente } from '@/autenticacao/sessao';
+import { useSessaoCliente } from '@/autenticacao/sessao';
 import { Button } from '@/componentes/ui/button';
 import { Acompanhar } from '@/cliente/acompanhar';
-import { ExigeCliente, PAGINAS_DE_ACESSO, useGuardaDoPapel } from '@/cliente/area-de-acesso';
+import { ExigeCliente, PAGINAS_DE_ACESSO } from '@/cliente/area-de-acesso';
 import { CompletarCadastro } from '@/cliente/completar-cadastro';
 import { Confirmacao } from '@/cliente/confirmacao';
 import { CriarConta } from '@/cliente/criar-conta';
@@ -39,14 +17,53 @@ import { PedidoDoCliente } from '@/cliente/pedido-do-cliente';
 import { BarraDaSacola, ProvedorDaSacola, useSacola } from '@/cliente/sacola';
 import { RecuperarSenha } from '@/cliente/recuperar-senha';
 import { CriarSenha } from '@/cliente/criar-senha';
-import { Alerta, Carregando } from '@/componentes/pagina';
+import { Carregando } from '@/componentes/pagina';
 import { Topo } from '@/componentes/topo';
-import { AreaDaCozinha } from '@/cozinha/area-da-cozinha';
-import { AreaDoEntregador } from '@/entregador/area-do-entregador';
-import { areaDoCaminho, AREAS, podeAcessar, type Area } from '@/dominio/permissoes';
+import { pedacoDoCodigo } from '@/lib/pedaco-do-codigo';
+import { AREAS } from '@/dominio/permissoes';
 import { areaDoCaminho as areaDaTela } from '@/dominio/destinos';
 import { ouvirTemaDeOutrasAbas, usarAreaDoTema } from '@/lib/tema';
-import { cn } from '@/lib/utils';
+
+/**
+ * Cada área fora da loja num pedaço próprio do código (análise de desempenho de 28/10/2026): quem abre a loja ou a
+ * página de entrar não baixa o ADM, a cozinha nem o entregador. O pedaço da área começa a baixar assim que a rota dela
+ * aparece (junto com a pergunta "quem entrou?" ao servidor), não depois.
+ */
+const pedacoDoAdm = pedacoDoCodigo(() => import('@/adm/area-do-adm'));
+const pedacoDaCozinha = pedacoDoCodigo(() => import('@/cozinha/area-da-cozinha'));
+const pedacoDoEntregador = pedacoDoCodigo(() => import('@/entregador/area-do-entregador'));
+export const carregarAdm = pedacoDoAdm.carregar;
+export const carregarCozinha = pedacoDaCozinha.carregar;
+export const carregarEntregador = pedacoDoEntregador.carregar;
+type DoAdm = Awaited<ReturnType<typeof carregarAdm>>;
+const doAdm = (pegar: (m: DoAdm) => ComponentType) => pedacoDoAdm.componente(pegar);
+
+const LayoutAdm = doAdm((m) => m.LayoutAdm);
+const Pedidos = doAdm((m) => m.Pedidos);
+const PedidoAdm = doAdm((m) => m.PedidoAdm);
+const Comanda = doAdm((m) => m.Comanda);
+const Entregas = doAdm((m) => m.Entregas);
+const Producao = doAdm((m) => m.Producao);
+const ListaDeCompras = doAdm((m) => m.ListaDeCompras);
+const Cozinha = doAdm((m) => m.Cozinha);
+const Produtos = doAdm((m) => m.Produtos);
+const ProdutoAdm = doAdm((m) => m.ProdutoAdm);
+const Embalagens = doAdm((m) => m.Embalagens);
+const Receitas = doAdm((m) => m.Receitas);
+const FormularioDaReceita = doAdm((m) => m.FormularioDaReceita);
+const Receita = doAdm((m) => m.Receita);
+const Insumos = doAdm((m) => m.Insumos);
+const Preparos = doAdm((m) => m.Preparos);
+const Relatorio = doAdm((m) => m.Relatorio);
+const Configuracoes = doAdm((m) => m.Configuracoes);
+const OutrosBuffets = doAdm((m) => m.OutrosBuffets);
+const Usuarios = doAdm((m) => m.Usuarios);
+const Notificacoes = doAdm((m) => m.Notificacoes);
+const AreaDaCozinha = pedacoDaCozinha.componente((m) => m.AreaDaCozinha);
+const AreaDoEntregador = pedacoDoEntregador.componente((m) => m.AreaDoEntregador);
+
+/** Enquanto o pedaço da área baixa (uma vez por visita), o mesmo "Carregando…" das telas. */
+const comEspera = (filho: ReactNode) => <Suspense fallback={<Carregando />}>{filho}</Suspense>;
 
 /** Lado direito do topo do cliente: com conta, "Meus pedidos" e "Sair"; sem conta, "Entrar". */
 function AcoesDoTopo() {
@@ -97,56 +114,6 @@ function LayoutCliente() {
   );
 }
 
-/** Sair do ADM: com mudanças não salvas num produto, pergunta antes (guarda de saída). */
-function BotaoSairDoAdm({ sair }: { sair(): void }) {
-  const sairComGuarda = useSairComGuarda();
-  return (
-    <Button variant="ghost" size="sm" onClick={() => sairComGuarda(sair)} aria-label="Sair">
-      <LogOut aria-hidden />
-      <span className="hidden sm:inline">Sair</span>
-    </Button>
-  );
-}
-
-/**
- * Área do ADM, separada da do cliente: sem sessão, qualquer rota de `/adm` leva à página única de entrar (com
- * `?voltar=`, para voltar aqui depois); com a sessão de um cliente, à loja (rodada 5).
- * Com sessão: o menu lateral (fixo no computador largo; painel pelo ☰ nas telas menores) e a página ao lado.
- * Quem decide o que o perfil abre é `permissoes.ts` (o mesmo ponto que o menu usa): uma área que o perfil não acessa
- * leva à primeira que ele acessa.
- */
-function LayoutAdm() {
-  const { logado, sair, perfil } = useSessaoAdm();
-  const guarda = useGuardaDoPapel(logado);
-  const { pathname } = useLocation();
-  const menu = useMenuLateral();
-  // só o quadro de Entregas usa a largura toda; nas outras páginas nada é cortado em silêncio
-  const noQuadro = pathname.replace(/\/+$/, '') === '/adm/entregas';
-  const area = areaDoCaminho(pathname);
-  const barrada = area !== null && !podeAcessar(perfil, area);
-  const permitida = (Object.keys(AREAS) as Area[]).find((a) => podeAcessar(perfil, a));
-  const pagina = !barrada ? <Outlet /> : permitida ? <Navigate to={AREAS[permitida]} replace /> : <Alerta className="mt-8">Você não tem acesso a esta área.</Alerta>;
-  return (
-    <ProvedorDaGuardaDeSaida>
-      <Topo
-        area="adm"
-        esquerda={logado ? <BotaoDoMenu aoClicar={menu.alternar} expandido={menu.expandido} /> : undefined}
-        direita={logado ? <BotaoSairDoAdm sair={sair} /> : undefined}
-      />
-      {/* F4: esta aba está em outro buffet (a administradora da plataforma) */}
-      {logado && <AvisoDaPlataforma />}
-      <div className="flex">
-        {logado && <MenuFixo recolhido={menu.recolhido} />}
-        {/* em Entregas, corta o que passar da tela, sem criar rolagem lateral na página (o quadro rola por dentro) */}
-        <div className={cn('min-w-0 flex-1', noQuadro && 'overflow-x-clip')}>
-          <main className={cn('mx-auto px-4 pb-28 sm:px-6', noQuadro ? 'max-w-none lg:px-8' : 'max-w-5xl')}>{logado ? pagina : guarda}</main>
-        </div>
-      </div>
-      {logado && <PainelDoMenu aberto={menu.painelAberto} aoMudar={menu.setPainelAberto} />}
-    </ProvedorDaGuardaDeSaida>
-  );
-}
-
 /**
  * O tema de cada interface (16/10/2026): a cada troca de página, vale o Modo Claro ou Escuro guardado para a área da
  * tela (o ADM que abre `/cozinha` passa a ver o tema da cozinha). A troca feita em outra aba só chega aqui quando é da
@@ -164,7 +131,7 @@ export function RotasDoApp() {
   return useRoutes([
     {
       path: '/adm',
-      element: <LayoutAdm />,
+      element: comEspera(<LayoutAdm />),
       children: [
         { index: true, element: <Navigate to="/adm/pedidos" replace /> },
         { path: 'pedidos', element: <Pedidos /> },
@@ -203,9 +170,9 @@ export function RotasDoApp() {
       ],
     },
     // a tela do entregador: fora do ADM e da loja, com acesso próprio
-    { path: '/entregador/*', element: <AreaDoEntregador /> },
+    { path: '/entregador/*', element: comEspera(<AreaDoEntregador />) },
     // a tela da cozinha (14/10/2026): também fora do ADM, com acesso próprio (as comandas)
-    { path: '/cozinha/*', element: <AreaDaCozinha /> },
+    { path: '/cozinha/*', element: comEspera(<AreaDaCozinha />) },
     {
       path: '/*',
       element: <LayoutCliente />,

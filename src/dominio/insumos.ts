@@ -584,6 +584,7 @@ export function gruposPrincipais(insumos: readonly Pick<Insumo, 'categoria' | 's
 /** Grafias da mesma palavra que a busca trata como uma só (já normalizadas: sem acento e em minúsculas). */
 const SINONIMOS_DA_BUSCA: [RegExp, string][] = [[/\b(mucarela|muzarela|mozarela|mozzarella|muzzarela|mussarella)\b/g, 'mussarela']];
 const paraBusca = (texto: string) => SINONIMOS_DA_BUSCA.reduce((t, [de, para]) => t.replace(de, para), normalizarNome(texto));
+const ORDEM_PT_BR = new Intl.Collator('pt-BR').compare;
 
 /**
  * A busca da tela de Insumos, pelo nome ou pelo código (sem acento, sem caixa, com as grafias da muçarela). Os mais
@@ -592,7 +593,8 @@ const paraBusca = (texto: string) => SINONIMOS_DA_BUSCA.reduce((t, [de, para]) =
  */
 export function buscarInsumos<T extends Pick<Insumo, 'nome' | 'codigo'>>(insumos: readonly T[], termo: string): T[] {
   const alvo = paraBusca(termo);
-  const alfabetica = (a: T, b: T) => a.nome.localeCompare(b.nome, 'pt-BR');
+  // a mesma ordem do `localeCompare(…, 'pt-BR')`, com um comparador só (criar um a cada comparação pesava a cada tecla)
+  const alfabetica = (a: T, b: T) => ORDEM_PT_BR(a.nome, b.nome);
   if (!alvo) return [...insumos].sort(alfabetica);
   const nivel = (i: T): number => {
     const nome = paraBusca(i.nome);

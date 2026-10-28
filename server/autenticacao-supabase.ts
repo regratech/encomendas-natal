@@ -9,6 +9,7 @@
  *   nunca sai do servidor.
  */
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js';
+import { buscarMedido } from './medicao';
 import { ErroDeAutenticacao, type Declaracoes, type MetadadosDoApp, type MotivoDoErro, type ServicoDeAutenticacao, type SessaoDoSupabase, type UsuarioDoSupabase } from './autenticacao';
 
 export interface ConfiguracaoDaAutenticacao {
@@ -28,7 +29,8 @@ export function configuracaoDaAutenticacao(ambiente: NodeJS.ProcessEnv = process
 /** Banido por cerca de 100 anos: é assim que o Supabase guarda "conta desativada" (`'none'` tira). */
 export const BLOQUEIO_SEM_FIM = '876000h';
 
-const semSessaoGuardada = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } };
+// `buscarMedido`: as idas ao Supabase Auth contam na medição do pedido (`medicao.ts`)
+const semSessaoGuardada = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }, global: { fetch: buscarMedido } };
 
 /** O motivo da recusa pelo código do Supabase (a mensagem original nunca leva chave nem senha). */
 export function motivoDoErro(erro: { code?: string; status?: number; message?: string } | null | undefined): MotivoDoErro {

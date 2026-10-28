@@ -6,6 +6,7 @@
 import { serve } from '@hono/node-server';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { Hono } from 'hono';
+import { compress } from 'hono/compress';
 import { networkInterfaces } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { criarAppLocal } from './local';
@@ -15,6 +16,9 @@ process.chdir(raiz); // dist/ e dados/ ficam ao lado de server/, de onde quer qu
 const porta = Number(process.env.PORT ?? 4330);
 
 const app = new Hono();
+// respostas comprimidas (gzip) para o celular no Wi-Fi: a lista dos insumos cai de ~720 kB para ~85 kB (na Vercel,
+// quem comprime é a própria Vercel)
+app.use('*', compress());
 app.route('/', criarAppLocal(raiz));
 app.use('/*', serveStatic({ root: './dist' }));
 app.get('*', serveStatic({ path: './dist/index.html' }));

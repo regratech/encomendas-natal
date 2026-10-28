@@ -24,6 +24,7 @@ import { MENSAGEM_CONTA_DESATIVADA, MENSAGEM_LOGIN_OU_SENHA, MINIMO_DA_SENHA, ty
 import { criarArmazenamento, type ArmazenamentoDoServidor } from './armazenamento';
 import { CHAVES_DA_EQUIPE, CHAVES_DE_QUEM_PEDE, CHAVES_DO_CLIENTE, chavesPrevistas } from './chaves-dos-metodos';
 import { criarFonteLocal, ErroDeConcorrencia, type Execucao, type FonteDeDados } from './fonte-de-dados';
+import { medicaoAtual, medirPedidos } from './medicao';
 import {
   buffetDoPedido,
   configuracaoDosEnderecos,
@@ -399,6 +400,9 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
 
   const app = new Hono();
 
+  // o tempo de cada pedido e as idas ao Supabase (o cabeçalho `Server-Timing`: só números e o nome do método)
+  app.use('/api/*', medirPedidos());
+
   // antes de tudo: de qual buffet é o pedido, pelo endereço (desconhecido: 404)
   const enderecos = opcoes.buffets?.configuracao ?? configuracaoDosEnderecos();
   app.use('/api/*', resolverBuffet(catalogo, { configuracao: enderecos, agora, cache: cacheDosBuffets }));
@@ -766,6 +770,8 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     const funcao = alvo && typeof metodo === 'string' && Object.hasOwn(alvo, metodo) ? alvo[metodo] : undefined;
     if (typeof funcao !== 'function' || !Array.isArray(args)) return c.json({ erro: 'Pedido inválido ao sistema.' }, 400);
     const previstas = chavesPrevistas(grupo as string, metodo as string, args);
+    const medicao = medicaoAtual();
+    if (medicao) medicao.rotulo = `${grupo as string}.${metodo as string}`;
     // a vitrine (produtos para a loja) pode vir guardada: as chaves dela só são lidas se precisar calcular
     const vitrine = grupo === 'produtos' && metodo === 'listar' && !!fonte.lembrar;
     const quem = await quemPede(c, vitrine ? [] : previstas);
@@ -821,7 +827,9 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
         return c.json({ erro: conhecida ? (erro as Error).message : fraca ? MENSAGEM_SENHA_CURTA : MENSAGEM_ACESSO_NAO_ATUALIZADO, acesso: true }, 400);
       }
     }
-    return c.json({ resultado: resultado ?? null, vazio: resultado === undefined });
+    // gravou: a versão geral logo depois, para a tela saber que a mudança é dela (`src/dados/vigia-da-versao.ts`)
+    const versao = execucaoDo(c).versaoGravada;
+    return c.json({ resultado: resultado ?? null, vazio: resultado === undefined, ...(versao !== undefined && { versao }) });
   });
 
   /**

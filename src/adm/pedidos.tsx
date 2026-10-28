@@ -116,8 +116,9 @@ export function Pedidos() {
   const lista = useQuery({
     queryKey: ['pedidos-adm'],
     queryFn: () => pedidos.listar(),
-    refetchInterval: 10_000, // consulta de novo a cada 10 segundos
-    refetchIntervalInBackground: true, // continua mesmo com a aba em segundo plano
+    // sem reler a lista inteira a cada 10 s (análise de desempenho de 28/10/2026): o vigia da versão
+    // (`dados/vigia-da-versao.ts`) pergunta ao servidor se algo mudou, também com a aba escondida (a cada 10 s), e só
+    // então a lista é relida; o aviso de pedido novo continua chegando com a aba em segundo plano
   });
   const { ativar, permissao } = useAvisoDePedidoNovo(lista.data);
   const [busca, setBusca] = useSearchParams();

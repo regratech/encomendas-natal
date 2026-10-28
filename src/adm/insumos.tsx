@@ -1,5 +1,5 @@
 import { AlertTriangle, ChevronLeft, ChevronRight, Info, Plus, Search, X } from 'lucide-react';
-import { useId, useMemo, useState } from 'react';
+import { useDeferredValue, useId, useMemo, useState } from 'react';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { CaixaDeSelecao } from '@/componentes/ui/caixa-de-selecao';
@@ -79,9 +79,12 @@ export function Insumos({ hoje = new Date() }: { hoje?: Date } = {}) {
   // a categoria exata vale quando o texto é o nome de uma delas (maiúsculas e acentos não contam)
   const categoriaAtual = textoDaCategoria.trim() ? categorias.find((g) => chaveDaCategoria(g.nome) === chaveDaCategoria(textoDaCategoria)) : undefined;
   const categoriaInvalida = textoDaCategoria.trim() !== '' && !categoriaAtual;
+  // a lista filtra quase dois mil itens: o campo de busca responde na hora e a lista acompanha logo depois (no celular,
+  // digitar não espera a lista)
+  const buscaDaLista = useDeferredValue(busca);
   const visiveis = useMemo(
     () =>
-      buscarInsumos(insumos, busca).filter(
+      buscarInsumos(insumos, buscaDaLista).filter(
         (i) =>
           (grupo === null || grupoPrincipal(i.categoria) === grupo) &&
           (!categoriaAtual || chaveDaCategoria(i.categoria) === categoriaAtual.chave) &&
@@ -89,7 +92,7 @@ export function Insumos({ hoje = new Date() }: { hoje?: Date } = {}) {
           (!preco || situacaoDoPreco(i) === preco) &&
           (!situacao || situacaoDoEstoque(i) === situacao),
       ),
-    [insumos, busca, grupo, categoriaAtual, subcategoria, preco, situacao],
+    [insumos, buscaDaLista, grupo, categoriaAtual, subcategoria, preco, situacao],
   );
   const paginas = Math.max(1, Math.ceil(visiveis.length / ITENS_POR_PAGINA));
   const atual = Math.min(pagina, paginas);

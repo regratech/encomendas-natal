@@ -1,12 +1,16 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { RotasDoApp } from '@/app';
+import { carregarAdm, carregarCozinha, carregarEntregador, RotasDoApp } from '@/app';
 import type { Acesso } from '@/autenticacao/acesso';
 import { ProvedorDeSessao } from '@/autenticacao/sessao';
 import { ProvedorDaIdentidade } from '@/componentes/identidade-visual';
 import { ProvedorDeDados } from '@/dados/contexto';
 import { criarRepositoriosLocais, type Repositorios } from '@/dados/repositorios';
+
+// as áreas do ADM, da cozinha e do entregador são carregadas à parte no app (`React.lazy`): nos testes, já carregadas
+// antes do primeiro teste, como se o pedaço do código já tivesse baixado
+await Promise.all([carregarAdm(), carregarCozinha(), carregarEntregador()]);
 
 /**
  * Monta o app inteiro numa rota, com dados e sessão novos; devolve também os repositórios usados.

@@ -130,9 +130,26 @@ export function criarRepositoriosRemotos(base = '/api', buscar: Buscar = buscarP
     // a área da tela que pede e a vaga da aba: o servidor usa só a sessão delas (também nos envios de arquivo)
     const daArea = cabecalhosDaTela();
     const comEnvios = (await enviarArquivos(enviados, base, buscar, daArea)) as unknown[];
-    const corpo = await pedir(buscar, `${base}/repositorio`, { grupo, metodo, args: comEnvios }, daArea);
+    const pedido = { grupo, metodo, args: comEnvios };
+    // a mesma leitura já a caminho (duas consultas da tela pedem a mesma coisa ao mesmo tempo): vai uma vez só
+    const chave = LEITURAS.test(metodo) ? JSON.stringify([pedido, daArea]) : undefined;
+    const aCaminho = chave === undefined ? undefined : leiturasACaminho.get(chave);
+    if (aCaminho) {
+      const corpo = await aCaminho;
+      // cada consulta recebe a sua cópia (uma nunca mexe no que a outra recebeu)
+      return corpo.vazio ? undefined : comAbaNasMidias(structuredClone(corpo.resultado));
+    }
+    const resposta = pedir(buscar, `${base}/repositorio`, pedido, daArea);
+    if (chave !== undefined) {
+      leiturasACaminho.set(chave, resposta);
+      void resposta.catch(() => undefined).finally(() => leiturasACaminho.delete(chave));
+    }
+    const corpo = await resposta;
+    // a gravação devolve a versão nova: é desta tela (o vigia da versão não relê tudo por causa dela)
+    if (typeof corpo.versao === 'number') for (const avisar of [...aoGravar]) avisar(corpo.versao);
     return corpo.vazio ? undefined : comAbaNasMidias(corpo.resultado);
   };
+  const leiturasACaminho = new Map<string, Promise<Record<string, unknown>>>();
   const grupos = new Map<string, Record<string, (...args: unknown[]) => Promise<unknown>>>();
   return new Proxy({} as Repositorios, {
     get(_alvo, grupo) {
@@ -147,6 +164,22 @@ export function criarRepositoriosRemotos(base = '/api', buscar: Buscar = buscarP
       return grupos.get(grupo);
     },
   });
+}
+
+/**
+ * Os métodos que só leem (nenhum grava nada): duas chamadas iguais ao mesmo tempo viram um pedido só ao servidor
+ * (análise de desempenho de 28/10/2026: a tela de Produtos pedia `receitas.listar` duas vezes, por duas consultas).
+ */
+const LEITURAS = /^(listar|obter|faltas|movimentacoes|ligado)$/;
+
+const aoGravar = new Set<(versao: number) => void>();
+/**
+ * Avisa a cada gravação feita por ESTA tela, com a versão geral logo depois dela (o servidor devolve junto). Devolve
+ * como parar.
+ */
+export function aoGravarNoServidor(avisar: (versao: number) => void): () => void {
+  aoGravar.add(avisar);
+  return () => void aoGravar.delete(avisar);
 }
 
 /** Número que muda a cada gravação no servidor. */
