@@ -156,12 +156,33 @@ describe('"Outros buffets" nas telas', () => {
     });
   });
 
+  it('"Marcar todos" marca de uma vez os produtos da lista (os da busca, quando há busca) e desmarca de novo (28/10/2026)', async () => {
+    const u = userEvent.setup();
+    montar('/adm/outros-buffets', { outrosBuffets: true });
+    await entrar(u);
+    await u.click(await screen.findByRole('button', { name: 'Novo buffet' }));
+    await u.click(screen.getByLabelText('Copiar produtos do Regra 3'));
+    const lista = await screen.findByRole('list', { name: 'Produtos do Regra 3' });
+    const total = within(lista).getAllByRole('checkbox').length;
+    expect(total).toBeGreaterThan(0);
+    const todos = screen.getByLabelText('Marcar todos');
+    await u.click(todos);
+    expect(within(lista).getAllByRole('checkbox').every((c) => (c as HTMLInputElement).checked)).toBe(true);
+    expect(screen.getByText(total === 1 ? '1 produto escolhido' : `${total} produtos escolhidos`)).toBeInTheDocument();
+    await u.click(todos);
+    expect(within(lista).getAllByRole('checkbox').some((c) => (c as HTMLInputElement).checked)).toBe(false);
+    expect(screen.getByText('0 produtos escolhidos')).toBeInTheDocument();
+  });
+
   it('dentro de outro buffet: o aviso no topo, sem o item do menu, e "Voltar ao Regra 3"', async () => {
     const u = userEvent.setup();
     montar('/adm/pedidos', { dentroDoBuffet: { id: 'b1', nome: 'Buffet Bela' } });
     await entrar(u);
     const aviso = await screen.findByRole('status');
     expect(aviso).toHaveTextContent('Você está no buffet Buffet Bela como administradora da plataforma');
+    // amarelo, não vermelho (pedido de 28/10/2026)
+    expect(aviso.className).toMatch(/bg-\[#FDE047\]/);
+    expect(aviso.className).not.toMatch(/bg-destructive/);
     expect(menu().queryByRole('link', { name: 'Outros buffets' })).toBeNull();
     // as fotos e os logos desta aba levam a vaga dela (o servidor confere)
     expect(comAbaNoEndereco('/api/midia/f1')).toMatch(/^\/api\/midia\/f1\?aba=/);

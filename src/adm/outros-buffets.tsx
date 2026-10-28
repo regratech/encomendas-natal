@@ -349,6 +349,25 @@ function NovoBuffet({
               ) : produtos.isError ? (
                 <Alerta>Não foi possível carregar os produtos do Regra 3.</Alerta>
               ) : (
+                <>
+                {/* marcar ou desmarcar de uma vez os que estão na lista (os da busca, quando há busca) */}
+                <CaixaDeSelecao
+                  rotulo="Marcar todos"
+                  checked={listaDeProdutos.length > 0 && listaDeProdutos.every((p) => escolhidos.has(p.id))}
+                  indeterminado={listaDeProdutos.some((p) => escolhidos.has(p.id)) && !listaDeProdutos.every((p) => escolhidos.has(p.id))}
+                  disabled={listaDeProdutos.length === 0}
+                  onChange={() =>
+                    setEscolhidos((atual) => {
+                      const todos = listaDeProdutos.every((p) => atual.has(p.id));
+                      const novo = new Set(atual);
+                      for (const p of listaDeProdutos) {
+                        if (todos) novo.delete(p.id);
+                        else novo.add(p.id);
+                      }
+                      return novo;
+                    })
+                  }
+                />
                 <ul className="grid max-h-80 gap-2 overflow-y-auto" aria-label="Produtos do Regra 3">
                   {listaDeProdutos.map((p) => (
                     <li key={p.id}>
@@ -356,6 +375,7 @@ function NovoBuffet({
                     </li>
                   ))}
                 </ul>
+                </>
               )}
               <p className="text-sm">{escolhidos.size === 1 ? '1 produto escolhido' : `${escolhidos.size} produtos escolhidos`}</p>
             </div>
@@ -390,7 +410,8 @@ export function AvisoDaPlataforma({ plataforma = plataformaPadrao }: { plataform
     }
   }
   return (
-    <div role="status" data-aviso-da-plataforma className="sticky top-16 z-30 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 bg-destructive px-4 py-2 text-sm font-medium text-destructive-foreground print:hidden">
+    // amarelo com texto escuro (pedido da dona de 28/10/2026, antes era vermelho): legível no modo claro e no escuro
+    <div role="status" data-aviso-da-plataforma className="sticky top-16 z-30 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 bg-[#FDE047] px-4 py-2 text-sm font-medium text-[#1C1917] print:hidden">
       <span>Você está no buffet {dentroDoBuffet.nome} como administradora da plataforma</span>
       <Button size="sm" variant="outline" className="text-foreground" onClick={() => void voltar()}>
         Voltar ao Regra 3
