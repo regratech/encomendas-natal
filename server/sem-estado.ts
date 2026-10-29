@@ -19,6 +19,7 @@ import { autenticacaoIndisponivel, type ServicoDeAutenticacao } from './autentic
 import { configuracaoDaAutenticacao, criarAutenticacaoSupabase } from './autenticacao-supabase';
 import { criarBancoSupabase } from './banco-de-chaves';
 import { criarEnviadorDeEmail } from './enviador-de-email';
+import { criarCarteiroResend } from './carteiro-de-senha';
 import { criarFonteSemEstado } from './fonte-de-dados';
 import { medidoresNoBanco } from './frete';
 import { criarCofreSupabase, criarRegistroSupabase } from './sessoes';
@@ -62,5 +63,7 @@ export function criarAppSemEstado(ambiente: NodeJS.ProcessEnv = process.env, end
     administradoresDaPlataforma: criarAdministradoresSupabase(cliente),
     // "Outros buffets" (F4): cada entrada, saída, criação e mudança de situação em `acessos_da_plataforma`
     registroDaPlataforma: criarRegistroDaPlataformaSupabase(cliente),
+    // os e-mails de senha pelo Resend (29/10/2026); sem `EMAIL_CHAVE_DA_API`, como antes
+    carteiro: criarCarteiroResend(ambiente),
   });
 }

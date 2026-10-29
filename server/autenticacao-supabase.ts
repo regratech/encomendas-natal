@@ -283,6 +283,13 @@ export function criarAutenticacaoSupabase(
         const { error } = await admin.deleteUser(id);
         if (error) throw falha('Apagar o usuário', error);
       },
+      async gerarLinkDeSenha(identidade) {
+        const { data, error } = await admin.generateLink({ type: 'recovery', email: identidade });
+        if (error && motivoDoErro(error) === 'credenciais') return undefined;
+        if (error && error.status === 404) return undefined;
+        if (error) throw falha('Gerar o link', error);
+        return data.properties?.hashed_token || undefined;
+      },
     },
   };
 }

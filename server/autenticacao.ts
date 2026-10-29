@@ -139,6 +139,11 @@ export interface ServicoDeAutenticacao {
     criar(dados: { email: string; senha?: string; appMetadata: MetadadosDoApp; bloqueado?: boolean }): Promise<UsuarioDoSupabase>;
     atualizar(id: string, dados: { email?: string; senha?: string; appMetadata?: MetadadosDoApp; bloqueado?: boolean }): Promise<UsuarioDoSupabase>;
     apagar(id: string): Promise<void>;
+    /**
+     * O link de trocar a senha (`token_hash`, tipo `recovery`) do usuário com esta identidade, SEM mandar e-mail: quem
+     * manda é o servidor, pelo Resend (`carteiro-de-senha.ts`). Sem usuário: `undefined`.
+     */
+    gerarLinkDeSenha(identidade: string): Promise<string | undefined>;
   };
 }
 
@@ -155,7 +160,7 @@ export const autenticacaoIndisponivel: ServicoDeAutenticacao = (() => {
     criarSenha: falhar,
     enviarLinkDeSenha: falhar,
     google: { disponivel: async () => false, enderecoParaEntrar: falhar, enderecoParaConectar: falhar, trocarCodigo: falhar, desligar: falhar },
-    admin: { listar: falhar, obter: falhar, criar: falhar, atualizar: falhar, apagar: falhar },
+    admin: { listar: falhar, obter: falhar, criar: falhar, atualizar: falhar, apagar: falhar, gerarLinkDeSenha: falhar },
   };
 })();
 

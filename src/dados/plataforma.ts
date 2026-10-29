@@ -109,6 +109,10 @@ export function criarPlataforma(base = '/api/plataforma', buscar: Buscar = busca
     async redefinirSenha(id: string, usuario: string, senha: string) {
       return lerFicha(await pedir(buscar, `${base}/buffets/${encodeURIComponent(id)}/administradores/${encodeURIComponent(usuario)}/senha`, { senha }));
     },
+    /** O link por e-mail para o administrador criar a própria senha (29/10/2026). */
+    async enviarLinkDeSenha(id: string, usuario: string) {
+      return lerFicha(await pedir(buscar, `${base}/buffets/${encodeURIComponent(id)}/administradores/${encodeURIComponent(usuario)}/link`, {}));
+    },
     async ativarAdministrador(id: string, usuario: string, ativo: boolean) {
       return lerFicha(await pedir(buscar, `${base}/buffets/${encodeURIComponent(id)}/administradores/${encodeURIComponent(usuario)}/ativo`, { ativo }));
     },

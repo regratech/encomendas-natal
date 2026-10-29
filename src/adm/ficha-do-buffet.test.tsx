@@ -59,6 +59,7 @@ function servidorDaPlataforma() {
       bela.nome = String(corpo?.nome);
       return json({ ficha: bela, dominio: null });
     }
+    if (endereco === '/api/plataforma/buffets/b1/administradores/u-bia/link') return json({ ficha: bela, dominio: null });
     if (endereco === '/api/plataforma/buffets/b1/administradores/u-bia/senha') {
       if (String(corpo?.senha).length < 6) return json({ erro: 'Use pelo menos 6 caracteres.' }, 400);
       return json({ ficha: bela, dominio: null });
@@ -126,6 +127,11 @@ describe('a ficha do buffet nas telas', () => {
     expect(await screen.findByText('Senha redefinida. Passe ao administrador o e-mail bia@bela.com e a senha temporária.')).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(servidor.pedidos.find((p) => p.endereco.endsWith('/senha'))).toMatchObject({ metodo: 'POST', corpo: { senha: 'nova-senha-1' } });
+
+    // o link por e-mail para criar a própria senha (29/10/2026)
+    await u.click(within(bia).getByRole('button', { name: 'Enviar link de senha para Bia' }));
+    expect(await screen.findByText('Link enviado para bia@bela.com.')).toBeInTheDocument();
+    expect(servidor.pedidos.find((p) => p.endereco.endsWith('/link'))).toMatchObject({ metodo: 'POST' });
 
     // a volta à lista
     await u.click(screen.getByRole('link', { name: 'Voltar' }));

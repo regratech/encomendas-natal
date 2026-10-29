@@ -79,6 +79,7 @@ import { TIPOS_DO_COMPROVANTE } from '@/dominio/pedidos';
 import { autenticacaoIndisponivel, ErroDeAutenticacao, normalizarEmail, pareceEmail, type Declaracoes, type ServicoDeAutenticacao, type SessaoDoSupabase } from './autenticacao';
 import { contaDoMembro, garantirUsuario, MENSAGEM_EMAIL_DE_OUTRA_CONTA, MENSAGEM_LOGIN_SEM_EMAIL, recusaDoEmail } from './contas-de-acesso';
 import { criarEnviadorDeEmail } from './enviador-de-email';
+import type { CarteiroDeSenha, TipoDoEmailDeSenha } from './carteiro-de-senha';
 import { rotasDoGoogle } from './google';
 import type { MedidorDeDistancia } from '@/dominio/frete';
 import { contaSemSenha, regraPara, type QuemPede } from './politica';
@@ -144,6 +145,11 @@ export interface OpcoesDoApp {
   administradoresDaPlataforma?: AdministradoresDaPlataforma;
   /** F4: onde fica o registro dos acessos da plataforma (padrão: na memória; na Vercel, `acessos_da_plataforma`). */
   registroDaPlataforma?: RegistroDaPlataforma;
+  /**
+   * Os e-mails de senha pelo Resend (29/10/2026, `carteiro-de-senha.ts`). Sem ele, o Regra 3 manda pelo Supabase e os
+   * outros buffets mostram `MENSAGEM_SENHA_PELO_BUFFET`.
+   */
+  carteiro?: CarteiroDeSenha;
 }
 
 /**
@@ -165,6 +171,8 @@ declare module 'hono' {
 /** As mensagens da aba "Outros buffets". */
 export const MENSAGEM_NOME_DO_BUFFET = 'Escreva o nome do buffet.';
 export const MENSAGEM_NOME_DO_ADMINISTRADOR = 'Escreva o nome do administrador.';
+export const MENSAGEM_LINK_SEM_ENVIO = 'O envio de e-mails ainda não foi configurado no servidor.';
+export const MENSAGEM_LINK_SEM_DOMINIO = 'O link por e-mail funciona depois que o domínio for configurado.';
 export const MENSAGEM_CONFIRME_O_NOME = 'Para confirmar, digite o nome do buffet como está na lista.';
 export const MENSAGEM_SITUACAO_JA_MUDOU = 'A situação deste buffet já mudou. Atualize a lista.';
 export const MENSAGEM_CRIACAO_INDISPONIVEL = 'Criar buffets só funciona com os dados no Supabase.';
@@ -211,6 +219,19 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     const identidade = await identidadeParaEntrar(membros, buffetDoPedido(c).id, email);
     if (!identidade) throw new ErroDeAutenticacao('credenciais', 'sem conta com este e-mail neste buffet');
     return autenticacao.entrar(identidade, senha);
+  }
+  /**
+   * O e-mail de senha pelo Resend: a identidade da conta com este e-mail no buffet, o link do Supabase (sem e-mail dele)
+   * e o e-mail com o nome do buffet. Sem conta: nada sai (`false`), e quem chama responde igual.
+   */
+  async function mandarLinkDeSenha(carteiro: CarteiroDeSenha, buffetId: string, email: string, origem: string, tipo: TipoDoEmailDeSenha): Promise<boolean> {
+    const identidade = await identidadeParaEntrar(membros, buffetId, email);
+    const tokenHash = identidade && (await autenticacao.admin.gerarLinkDeSenha(identidade));
+    if (!tokenHash) return false;
+    const nomeDoBuffet = (await catalogo.porId?.(buffetId))?.nome || (buffetId === REGRA_3 ? 'Regra 3' : 'Encomendas');
+    const link = `${origem}/criar-senha?token_hash=${encodeURIComponent(tokenHash)}&type=recovery`;
+    await carteiro.enviar({ para: email, nomeDoBuffet, link, tipo });
+    return true;
   }
   /** Os dados de cada pedido HTTP (uma execução por pedido, criada na primeira vez que alguém pede). */
   const execucoes = new WeakMap<Request, Execucao>();
@@ -655,11 +676,15 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
    * existir o envio próprio, a senha é redefinida pelo administrador do buffet (`MENSAGEM_SENHA_PELO_BUFFET`).
    */
   app.post('/api/sessao/esqueci', async (c) => {
-    if (buffetDoPedido(c).id !== REGRA_3) return c.json({ erro: MENSAGEM_SENHA_PELO_BUFFET, acesso: true }, 400);
+    const buffet = buffetDoPedido(c);
+    const carteiro = opcoes.carteiro;
+    if (!carteiro && buffet.id !== REGRA_3) return c.json({ erro: MENSAGEM_SENHA_PELO_BUFFET, acesso: true }, 400);
     const email = normalizarEmail(texto((await lerCorpo(c)).email));
     if (!pareceEmail(email)) return c.json({ erro: 'E-mail inválido.', acesso: true }, 400);
     try {
-      await autenticacao.enviarLinkDeSenha(email, `${origemDoPedido(c)}/criar-senha`);
+      // com o Resend (29/10/2026): o link da conta DESTE buffet, com o nome dele, para o e-mail de verdade
+      if (carteiro) await mandarLinkDeSenha(carteiro, buffet.id, email, origemDoPedido(c), 'troca');
+      else await autenticacao.enviarLinkDeSenha(email, `${origemDoPedido(c)}/criar-senha`);
     } catch (erro) {
       if (erro instanceof ErroDeAutenticacao && erro.motivo === 'limite') return c.json({ erro: MENSAGEM_MUITAS_TENTATIVAS, acesso: true }, 429);
       if (erro instanceof ErroDeAutenticacao && erro.motivo === 'indisponivel') return c.json({ erro: MENSAGEM_ACESSO_INDISPONIVEL }, 503);
@@ -1260,6 +1285,33 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     }
     // a senha nunca vai para o registro
     await registrar(sessao, buffet.id, 'redefinir senha do administrador', { administrador: m.email });
+    return respostaDaFicha(c, buffet.id);
+  });
+
+  /**
+   * "Enviar link por e-mail" (29/10/2026): o administrador cria a própria senha pelo link (a senha temporária continua
+   * como reserva). Quem nunca entrou recebe o convite; quem já entrou, a troca. O link abre no endereço do buffet, então
+   * só funciona com o domínio configurado.
+   */
+  app.post('/api/plataforma/buffets/:id/administradores/:usuario/link', async (c) => {
+    const sessao = await daPlataforma(c);
+    if (sessao instanceof Response) return sessao;
+    const buffet = await buffetDaFicha(c, true);
+    if (buffet instanceof Response) return buffet;
+    const m = await administradorDaFicha(c, buffet);
+    if (m instanceof Response) return m;
+    const carteiro = opcoes.carteiro;
+    if (!carteiro) return recusaDaFicha(c, MENSAGEM_LINK_SEM_ENVIO);
+    const subdominio = buffet.subdominios[0];
+    if (!enderecos.dominioPrincipal || !subdominio) return recusaDaFicha(c, MENSAGEM_LINK_SEM_DOMINIO);
+    try {
+      const jaEntrou = (await autenticacao.admin.obter(m.usuarioId))?.jaEntrou === true;
+      const enviado = await mandarLinkDeSenha(carteiro, buffet.id, m.email, `https://${subdominio}.${enderecos.dominioPrincipal}`, jaEntrou ? 'troca' : 'convite');
+      if (!enviado) return c.json({ erro: MENSAGEM_ADMINISTRADOR_DESCONHECIDO }, 404);
+    } catch (erro) {
+      return responderErroDaFicha(c, erro);
+    }
+    await registrar(sessao, buffet.id, 'enviar link de senha ao administrador', { administrador: m.email });
     return respostaDaFicha(c, buffet.id);
   });
 

@@ -246,6 +246,13 @@ export function criarAutenticacaoFalsa(opcoes: { agora?: () => number; google?: 
       async apagar(id) {
         usuarios.delete(id);
       },
+      async gerarLinkDeSenha(identidade) {
+        const u = porEmail(identidade);
+        if (!u) return undefined;
+        const tokenHash = `link-${novoId()}`;
+        links.set(tokenHash, u.id);
+        return tokenHash;
+      },
     },
   };
 

@@ -106,6 +106,7 @@ function Conteudo({ plataforma, id }: { plataforma: Plataforma; id: string }) {
                     administrador={a}
                     aoSalvar={(dados) => atualizar(plataforma.salvarAdministrador(ficha.id, a.id, dados))}
                     aoRedefinir={(senha) => atualizar(plataforma.redefinirSenha(ficha.id, a.id, senha), `Senha redefinida. ${senhaPassada(a.email)}`)}
+                    aoEnviarLink={() => atualizar(plataforma.enviarLinkDeSenha(ficha.id, a.id), `Link enviado para ${a.email}.`)}
                     aoAtivar={(ativo) => atualizar(plataforma.ativarAdministrador(ficha.id, a.id, ativo))}
                   />
                 )}
@@ -181,11 +182,14 @@ function AdministradorEditavel({
   administrador: a,
   aoSalvar,
   aoRedefinir,
+  aoEnviarLink,
   aoAtivar,
 }: {
   administrador: AdministradorDaFicha;
   aoSalvar(dados: { nome: string; email: string }): Promise<void>;
   aoRedefinir(senha: string): Promise<void>;
+  /** O link por e-mail para criar a própria senha (29/10/2026); a senha temporária fica como reserva. */
+  aoEnviarLink(): Promise<void>;
   aoAtivar(ativo: boolean): Promise<void>;
 }) {
   const [dados, setDados] = useState({ nome: a.nome, email: a.email });
@@ -228,6 +232,9 @@ function AdministradorEditavel({
           </Button>
           <Button type="button" variant="outline" size="sm" aria-label={`Redefinir senha de ${titulo}`} onClick={() => setSenhaAberta(true)}>
             Redefinir senha
+          </Button>
+          <Button type="button" variant="outline" size="sm" aria-label={`Enviar link de senha para ${titulo}`} disabled={salvando} onClick={() => void tentar(aoEnviarLink)}>
+            Enviar link por e-mail
           </Button>
           {a.ativo ? (
             <Button type="button" variant="outline" size="sm" aria-label={`Desativar ${titulo}`} onClick={() => setADesativar(true)}>
