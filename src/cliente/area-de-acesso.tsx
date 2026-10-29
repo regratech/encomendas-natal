@@ -1,6 +1,6 @@
 import { ArrowLeft, Eye, EyeOff, ShieldCheck } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
-import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useSessao, useSessaoCliente } from '@/autenticacao/sessao';
 import { BotaoDoTema } from '@/componentes/botao-do-tema';
 import { Carregando } from '@/componentes/pagina';
@@ -158,63 +158,32 @@ export function useGuardaDoPapel(permitido: boolean): ReactNode | null {
   const local = useLocation();
   if (permitido) return null;
   if (carregando) return <Carregando />;
-  // sessões por aba (16/10/2026): várias contas desta área abertas em outras abas; esta aba pergunta qual usar
-  if (contas && contas.area === areaDoCaminho(local.pathname)) return <EscolhaDeConta voltar={local.pathname + local.search} />;
+  // sessões por aba: contas desta área abertas em outras abas. Desde 29/10/2026 (pedido da dona) a aba nova não
+  // pergunta mais qual usar ("Escolha a conta" saiu): usa a primeira sozinha; outra conta, só saindo e entrando de novo
+  if (contas && contas.area === areaDoCaminho(local.pathname)) return <UsarContaAberta voltar={local.pathname + local.search} />;
   const estado = semAnterior(local) ? { semAnterior: true } : undefined;
   return <Navigate to={paginaDeEntrar(local.pathname + local.search)} state={estado} replace />;
 }
 
 /**
- * "Escolha a Conta" (sessões por aba, 16/10/2026): a aba nova de uma área com várias contas abertas no navegador (por
- * exemplo, cinco entregadores, um por aba) mostra essas contas (o nome e o e-mail); a escolhida passa a valer nesta
- * aba. "Entrar com Outra Conta" leva à página de entrar.
+ * A aba nova de uma área com contas já abertas em outras abas deste navegador passa a usar a primeira delas, sem
+ * perguntar (29/10/2026: a dona pediu para tirar a tela "Escolha a conta", que repetia a mesma conta). Se não der
+ * (a sessão venceu no meio), vai para a página de entrar.
  */
-function EscolhaDeConta({ voltar }: { voltar: string }) {
+function UsarContaAberta({ voltar }: { voltar: string }) {
   const { contas, usarConta } = useSessao();
-  const navegar = useNavigate();
-  const [usando, setUsando] = useState<string | null>(null);
-  const [erro, setErro] = useState('');
-  const escolher = async (aba: string) => {
-    setUsando(aba);
-    setErro('');
-    try {
-      await usarConta(aba, voltar);
-    } catch {
-      setErro('Não foi possível usar esta conta agora. Tente de novo.');
-    } finally {
-      setUsando(null);
-    }
-  };
-  return (
-    <section aria-labelledby="titulo-escolha-de-conta" className="mx-auto mt-10 w-full max-w-md rounded-[20px] border border-border/70 bg-card p-5 shadow-elevado sm:p-7">
-      <h1 id="titulo-escolha-de-conta" className="font-titulo text-[26px] font-semibold leading-tight">
-        Escolha a conta
-      </h1>
-      <ul className="mt-5 flex flex-col gap-2">
-        {contas?.lista.map((c) => (
-          <li key={c.aba}>
-            <Button
-              variant="outline"
-              className="h-auto w-full min-w-0 flex-col items-start gap-0.5 px-4 py-3 text-left"
-              disabled={usando !== null}
-              onClick={() => void escolher(c.aba)}
-            >
-              <span className="w-full truncate font-semibold">{c.nome}</span>
-              {c.email && c.email !== c.nome && <span className="w-full truncate text-[13px] font-normal text-muted-foreground">{c.email}</span>}
-            </Button>
-          </li>
-        ))}
-      </ul>
-      {erro && (
-        <p role="alert" className="mt-3 text-[13px] text-destructive">
-          {erro}
-        </p>
-      )}
-      <Button variant="ghost" className="mt-4 w-full" onClick={() => navegar(paginaDeEntrar(voltar))}>
-        Entrar com outra conta
-      </Button>
-    </section>
-  );
+  const [falhou, setFalhou] = useState(false);
+  const primeira = contas?.lista[0]?.aba;
+  useEffect(() => {
+    if (!primeira) return;
+    let ativo = true;
+    usarConta(primeira, voltar).catch(() => ativo && setFalhou(true));
+    return () => {
+      ativo = false;
+    };
+  }, [primeira, voltar, usarConta]);
+  if (falhou || !primeira) return <Navigate to={paginaDeEntrar(voltar)} replace />;
+  return <Carregando />;
 }
 
 /** A página foi a primeira aberta no app (nada do app antes dela no histórico)? */

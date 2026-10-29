@@ -1,7 +1,7 @@
 /**
  * As sessões por aba nas telas (16/10/2026, pedido da dona), com o acesso local dos testes (o mesmo jeito do
- * servidor): uma aba nova usa a única conta da área aberta no navegador; com várias, pergunta "Escolha a Conta"; entrar
- * ou sair nesta aba não mexe nas contas das outras abas.
+ * servidor): uma aba nova usa uma conta da área aberta no navegador, sem perguntar (a tela "Escolha a conta" saiu em
+ * 29/10/2026, a pedido da dona); entrar ou sair nesta aba não mexe nas contas das outras abas.
  */
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -40,7 +40,7 @@ describe('sessões por aba nas telas', () => {
     expect(localStorage.getItem(`encomendas:sessao-entregador@${abaAtual()}`)).toBe(joao.id);
   });
 
-  it('com várias contas da área abertas em outras abas, pergunta qual usar; a escolhida vale só nesta aba', async () => {
+  it('com várias contas da área abertas em outras abas, a aba nova entra direto numa delas, sem "Escolha a conta" (29/10/2026)', async () => {
     const u = userEvent.setup();
     const repos = criarRepositoriosLocais(localStorage);
     const joao = await membro(repos, 'João Entregador', 'joao@equipe.com');
@@ -50,22 +50,16 @@ describe('sessões por aba nas telas', () => {
     abertaEmOutraAba('entregador', 'aba-2', maria.id);
     abertaEmOutraAba('cozinha', 'aba-3', rita.id);
     abrir('/entregador', repos);
-    expect(await screen.findByRole('heading', { name: 'Escolha a conta', level: 1 })).toBeInTheDocument();
-    // só as contas de entregador (a da cozinha é de outra área), com o nome e o e-mail
-    expect(screen.getByRole('button', { name: /João Entregador/ })).toHaveTextContent('joao@equipe.com');
-    expect(screen.getByRole('button', { name: /Maria Entregadora/ })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Rita/ })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Entrar com outra conta' })).toBeInTheDocument();
-
-    await u.click(screen.getByRole('button', { name: /Maria Entregadora/ }));
     expect(await screen.findByRole('heading', { name: 'Minhas entregas', level: 1 })).toBeInTheDocument();
-    expect(localStorage.getItem(`encomendas:sessao-entregador@${abaAtual()}`)).toBe(maria.id);
+    expect(screen.queryByRole('heading', { name: 'Escolha a conta' })).toBeNull();
+    // uma das contas de entregador (nunca a da cozinha, que é de outra área)
+    expect([joao.id, maria.id]).toContain(localStorage.getItem(`encomendas:sessao-entregador@${abaAtual()}`));
     // as outras abas continuam com as delas
     expect(localStorage.getItem('encomendas:sessao-entregador@aba-1')).toBe(joao.id);
     expect(localStorage.getItem('encomendas:sessao-entregador@aba-2')).toBe(maria.id);
     expect(localStorage.getItem('encomendas:sessao-cozinha@aba-3')).toBe(rita.id);
 
-    // sair nesta aba (vai para a página de entrar): a Maria continua na aba dela, e o João na dele
+    // sair nesta aba (vai para a página de entrar): as outras abas continuam
     await u.click(screen.getByRole('button', { name: 'Sair' }));
     expect(await screen.findByRole('heading', { name: 'Entrar', level: 1 })).toBeInTheDocument();
     expect(localStorage.getItem(`encomendas:sessao-entregador@${abaAtual()}`)).toBeNull();
@@ -73,7 +67,7 @@ describe('sessões por aba nas telas', () => {
     expect(localStorage.getItem('encomendas:sessao-entregador@aba-1')).toBe(joao.id);
   });
 
-  it('"Entrar com outra conta": entrar nesta aba com uma conta nova não tira as das outras abas', async () => {
+  it('outra conta nesta aba: sair e entrar de novo com a conta nova não tira as das outras abas', async () => {
     const u = userEvent.setup();
     const repos = criarRepositoriosLocais(localStorage);
     const joao = await membro(repos, 'João Entregador', 'joao@equipe.com');
@@ -82,7 +76,8 @@ describe('sessões por aba nas telas', () => {
     abertaEmOutraAba('entregador', 'aba-1', joao.id);
     abertaEmOutraAba('entregador', 'aba-2', maria.id);
     abrir('/entregador', repos);
-    await u.click(await screen.findByRole('button', { name: 'Entrar com outra conta' }));
+    expect(await screen.findByRole('heading', { name: 'Minhas entregas', level: 1 })).toBeInTheDocument();
+    await u.click(screen.getByRole('button', { name: 'Sair' }));
     await u.type(await screen.findByLabelText('E-mail'), 'bia@equipe.com');
     await u.type(screen.getByLabelText('Senha'), SENHA);
     await u.click(screen.getByRole('button', { name: 'Entrar' }));
