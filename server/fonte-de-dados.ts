@@ -155,7 +155,8 @@ export class ArmazenamentoDoPedido implements Storage {
 }
 
 export interface OpcoesDaFonteSemEstado {
-  enviador?: EnviadorDeEmail;
+  /** Um enviador para todos, ou um por buffet (o nome do buffet vai no remetente dos avisos ao cliente). */
+  enviador?: EnviadorDeEmail | ((buffetId: string) => EnviadorDeEmail);
   /** Um medidor para todos, ou um por buffet (o cache e o limite do frete no banco são de cada buffet). */
   medidorDeDistancia?: MedidorDeDistancia | ((buffetId: string) => MedidorDeDistancia | undefined);
   /** Onde avisar (padrão: console). */
@@ -205,6 +206,7 @@ export function criarFonteSemEstado(bancos: BancoDosBuffets | BancoDeChaves, opc
   function abrir(buffetId: string): Execucao {
     const banco = bancoDo(buffetId);
     const medidorDeDistancia = medidorDo(buffetId);
+    const enviador = typeof opcoes.enviador === 'function' ? opcoes.enviador(buffetId) : opcoes.enviador;
     const conhecidas = new Map<string, Conhecida>();
     /** O número reservado por este pedido: refazer a chamada (conflito) não gasta outro número. */
     let numeroReservado: number | undefined;
@@ -249,12 +251,13 @@ export function criarFonteSemEstado(bancos: BancoDosBuffets | BancoDeChaves, opc
           },
         },
       }),
-      ...(opcoes.enviador && {
+      ...(enviador && {
         enviador: {
-          ...opcoes.enviador,
+          ligado: enviador.ligado,
+          ...(enviador.motivo && { motivo: enviador.motivo }),
           enviar: (mensagem: Parameters<EnviadorDeEmail['enviar']>[0]) => {
             exigirRodadaCompleta();
-            return opcoes.enviador!.enviar(mensagem);
+            return enviador.enviar(mensagem);
           },
         } as EnviadorDeEmail,
       }),

@@ -18,7 +18,7 @@
  * Os testes do que está dormindo ligam a chave dentro deles (`vi.mock` deste arquivo com a chave em `true`).
  */
 /** A chave única das notificações por e-mail. `false`: nada é guardado e nada aparece nas telas. */
-export const NOTIFICACOES_POR_EMAIL_LIGADAS: boolean = false;
+export const NOTIFICACOES_POR_EMAIL_LIGADAS: boolean = true;
 
 /**
  * Notificações por e-mail ao cliente (etapa 2). Por decisão da dona, tudo fica PRONTO mas NADA É ENVIADO: quando um

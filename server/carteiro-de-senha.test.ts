@@ -10,7 +10,8 @@ import { criarAutenticacaoFalsa } from '../testes/autenticacao-falsa';
 import { navegador } from '../testes/navegador';
 import { criarApp, MENSAGEM_LINK_ENVIADO, MENSAGEM_LINK_SEM_DOMINIO, MENSAGEM_LINK_SEM_ENVIO } from './app';
 import { criarBancosNaMemoria } from './banco-de-chaves';
-import { configuracaoDosEnderecos, criarCatalogoNaMemoria } from './buffets';
+import { configuracaoDosEnderecos, criarCatalogoNaMemoria, REGRA_3 } from './buffets';
+import { criarEnviadoresResend } from './enviador-de-email';
 import { criarCarteiroResend, montarEmail, REMETENTE_PADRAO, type CarteiroDeSenha, type EmailDeSenha } from './carteiro-de-senha';
 import { criarFonteSemEstado } from './fonte-de-dados';
 import { criarAdministradoresNaMemoria, criarMembrosNaMemoria, DOMINIO_DAS_IDENTIDADES } from './membros';
@@ -157,5 +158,25 @@ describe('"Enviar link por e-mail" na ficha do buffet', () => {
     const b = em(HOST_B);
     expect((await b.postar('/api/sessao/entrar', { email: DONO_B.email, senha: DONO_B.senha })).status).toBe(200);
     expect((await b.postar(`/api/plataforma/buffets/${B}/administradores/${adm.id}/link`, {})).status).toBeGreaterThanOrEqual(400);
+  });
+});
+
+describe('os avisos do pedido ao cliente pelo Resend (29/10/2026)', () => {
+  it('sem a chave, nada; com ela, cada buffet manda com o próprio nome, o texto e o mesmo texto em HTML', async () => {
+    expect(criarEnviadoresResend(async () => 'X', {})).toBeUndefined();
+    const corpos: { from: string; to: string[]; subject: string; html: string; text: string }[] = [];
+    const buscar = (async (_url: string, init: RequestInit) => (corpos.push(JSON.parse(String(init.body))), new Response('{}'))) as unknown as typeof fetch;
+    const nomes: Record<string, string> = { b1: 'Buffet Bela' };
+    const doBuffet = criarEnviadoresResend(async (id) => nomes[id], { EMAIL_CHAVE_DA_API: 're_teste' }, buscar)!;
+    const texto = 'Olá, Ana.\n\nSeu pedido 5400 está em transporte.\n\nEntrega em:\nRua A, 1';
+    expect(await doBuffet('b1').enviar({ para: 'ana@ex.com', nome: 'Ana', assunto: 'Pedido 5400: em transporte', texto })).toEqual({ enviado: true });
+    expect(corpos[0]).toMatchObject({ from: `Buffet Bela <${REMETENTE_PADRAO}>`, to: ['ana@ex.com'], subject: 'Pedido 5400: em transporte', text: texto });
+    expect(corpos[0].html).toContain('Entrega em:<br>Rua A, 1');
+    // sem nome no catálogo: o Regra 3 pelo nome dele
+    await doBuffet(REGRA_3).enviar({ para: 'ana@ex.com', nome: 'Ana', assunto: 'A', texto: 'B' });
+    expect(corpos[1].from).toBe(`Regra 3 <${REMETENTE_PADRAO}>`);
+    // pedido sem e-mail: não tenta
+    expect(await doBuffet('b1').enviar({ para: '', nome: '', assunto: 'A', texto: 'B' })).toEqual({ enviado: false, motivo: 'Pedido sem e-mail do cliente' });
+    expect(corpos).toHaveLength(2);
   });
 });

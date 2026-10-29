@@ -61,22 +61,46 @@ export function montarEmail(email: EmailDeSenha): { assunto: string; html: strin
   return { assunto: t.assunto, html, texto };
 }
 
-/** O carteiro do Resend, se a chave existir. */
-export function criarCarteiroResend(ambiente: NodeJS.ProcessEnv = process.env, buscar: typeof fetch = buscarMedido): CarteiroDeSenha | undefined {
+/** Um e-mail pronto para o Resend (o de senha e os avisos do pedido ao cliente). */
+export interface EmailParaOResend {
+  nomeDoBuffet: string;
+  para: string;
+  assunto: string;
+  html: string;
+  texto: string;
+}
+
+/** Quem manda pelo Resend, se a chave existir: o remetente leva o nome do buffet. */
+export function criarResend(ambiente: NodeJS.ProcessEnv = process.env, buscar: typeof fetch = buscarMedido): ((email: EmailParaOResend) => Promise<void>) | undefined {
   const chave = ambiente.EMAIL_CHAVE_DA_API?.trim();
   if (!chave) return undefined;
   const remetente = ambiente.EMAIL_REMETENTE?.trim() || REMETENTE_PADRAO;
-  return {
-    async enviar(email) {
-      const { assunto, html, texto } = montarEmail(email);
-      // o nome do buffet no remetente, sem os caracteres que quebram o endereço
-      const nome = email.nomeDoBuffet.replace(/["<>\r\n]/g, '').trim() || 'Encomendas';
-      const resposta = await buscar('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${chave}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ from: `${nome} <${remetente}>`, to: [email.para], subject: assunto, html, text: texto }),
-      });
-      if (!resposta.ok) throw new Error(`Resend recusou o e-mail (${resposta.status}): ${(await resposta.text().catch(() => '')).slice(0, 200)}`);
-    },
+  return async (email) => {
+    // o nome do buffet no remetente, sem os caracteres que quebram o endereço
+    const nome = email.nomeDoBuffet.replace(/["<>\r\n]/g, '').trim() || 'Encomendas';
+    const resposta = await buscar('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${chave}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from: `${nome} <${remetente}>`, to: [email.para], subject: email.assunto, html: email.html, text: email.texto }),
+    });
+    if (!resposta.ok) throw new Error(`Resend recusou o e-mail (${resposta.status}): ${(await resposta.text().catch(() => '')).slice(0, 200)}`);
   };
+}
+
+/** O carteiro do Resend, se a chave existir. */
+export function criarCarteiroResend(ambiente: NodeJS.ProcessEnv = process.env, buscar: typeof fetch = buscarMedido): CarteiroDeSenha | undefined {
+  const mandar = criarResend(ambiente, buscar);
+  return mandar && { enviar: async (email) => mandar({ nomeDoBuffet: email.nomeDoBuffet, para: email.para, ...montarEmail(email) }) };
+}
+
+/** O texto de um aviso (parágrafos separados por linha em branco) no mesmo cartão do e-mail de senha. */
+export function htmlDoTexto(nomeDoBuffet: string, texto: string): string {
+  const paragrafos = texto
+    .split(/\n{2,}/)
+    .map((p) => `<p style="margin:0 0 16px;font-size:15px;line-height:1.5">${escapar(p).replace(/\n/g, '<br>')}</p>`)
+    .join('');
+  return `<!doctype html><html lang="pt-BR"><body style="margin:0;padding:24px;background:#f5f5f4;font-family:${FONTES};color:#1c1917">
+<div style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:12px;padding:32px">
+<p style="margin:0 0 16px;font-size:18px;font-weight:bold">${escapar(nomeDoBuffet)}</p>
+${paragrafos}</div></body></html>`;
 }

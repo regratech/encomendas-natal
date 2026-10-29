@@ -151,9 +151,7 @@ export function SecaoNotificacoesPorEmail() {
         <Carregando />
       ) : servico.isError ? (
         <Alerta className="mb-0">Não foi possível carregar as notificações.</Alerta>
-      ) : ligado ? (
-        <p className="text-sm text-muted-foreground">O cliente recebe um e-mail quando o pedido muda de situação.</p>
-      ) : (
+      ) : ligado ? null : (
         <>
           <AvisoDeEnvioDesligado />
           <div className="grid gap-1.5 text-sm">

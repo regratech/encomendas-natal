@@ -18,7 +18,7 @@ import { configuracaoDoSupabase, criarClienteDoServidor } from './armazenamento-
 import { autenticacaoIndisponivel, type ServicoDeAutenticacao } from './autenticacao';
 import { configuracaoDaAutenticacao, criarAutenticacaoSupabase } from './autenticacao-supabase';
 import { criarBancoSupabase } from './banco-de-chaves';
-import { criarEnviadorDeEmail } from './enviador-de-email';
+import { criarEnviadorDeEmail, criarEnviadoresResend } from './enviador-de-email';
 import { criarCarteiroResend } from './carteiro-de-senha';
 import { criarFonteSemEstado } from './fonte-de-dados';
 import { medidoresNoBanco } from './frete';
@@ -47,8 +47,10 @@ export function criarAppSemEstado(ambiente: NodeJS.ProcessEnv = process.env, end
   let autenticacao: ServicoDeAutenticacao = autenticacaoIndisponivel;
   if (configuracao) autenticacao = criarAutenticacaoSupabase(configuracao);
   else console.error('Acesso desligado: faltam SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY e SUPABASE_SECRET_KEY. Ninguém consegue entrar.');
+  const catalogoDosBuffets = criarCatalogoSupabase(cliente);
   const fonte = criarFonteSemEstado(criarBancoSupabase(cliente), {
-    enviador: criarEnviadorDeEmail(),
+    // os avisos do pedido ao cliente pelo Resend (29/10/2026), com o nome de cada buffet; sem a chave, desligado
+    enviador: criarEnviadoresResend(async (id) => (await catalogoDosBuffets.porId?.(id))?.nome, ambiente) ?? criarEnviadorDeEmail(),
     medidorDeDistancia: medidoresNoBanco(cliente),
   });
   return criarApp(fonte, {
@@ -57,7 +59,7 @@ export function criarAppSemEstado(ambiente: NodeJS.ProcessEnv = process.env, end
     cofreDeSessoes: criarCofreSupabase(cliente),
     segredoDosCookies: segredoDosCookies(supabase.chaveSecreta),
     // o buffet de cada pedido pelo endereço (vários buffets, F0): `enderecos_dos_buffets` e as variáveis de ambiente
-    buffets: { catalogo: criarCatalogoSupabase(cliente), configuracao: { ...configuracaoDosEnderecos(ambiente), ...enderecos } },
+    buffets: { catalogo: catalogoDosBuffets, configuracao: { ...configuracaoDosEnderecos(ambiente), ...enderecos } },
     // as contas de cada buffet (F1): `membros_dos_buffets` e `administradores_da_plataforma`
     membros: criarMembrosSupabase(cliente),
     administradoresDaPlataforma: criarAdministradoresSupabase(cliente),
