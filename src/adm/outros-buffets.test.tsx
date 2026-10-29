@@ -1,6 +1,6 @@
 /**
  * Vários buffets, F4: a aba "Outros buffets" nas telas. O item do menu vem da resposta da sessão do servidor (aqui, o
- * acesso local com a resposta trocada), na penúltima posição; dentro de outro buffet, o aviso no topo e "Voltar ao Regra
+ * acesso local com a resposta trocada), na última posição; dentro de outro buffet, o aviso no topo e "Voltar ao Regra
  * 3"; a página lista, procura, cria (com o endereço conferido enquanto digita) e pede o nome digitado para suspender.
  */
 import { screen, waitFor, within } from '@testing-library/react';
@@ -70,11 +70,11 @@ describe('"Outros buffets" nas telas', () => {
     marcarDentroDeOutroBuffet(false);
   });
 
-  it('o item fica na penúltima posição, logo antes de Configurações, e só quando o servidor diz', () => {
+  it('o item fica na última posição, depois de Configurações (29/10/2026), e só quando o servidor diz', () => {
     const nomes = (outros: boolean) => comOutrosBuffets(menuDoPerfil('adm'), outros).map((g) => g.nome);
     expect(nomes(false)).not.toContain('Outros buffets');
     const com = nomes(true);
-    expect(com.slice(-2)).toEqual(['Outros buffets', 'Configurações']);
+    expect(com.slice(-2)).toEqual(['Configurações', 'Outros buffets']);
     expect(com).toHaveLength(nomes(false).length + 1);
   });
 
@@ -90,7 +90,7 @@ describe('"Outros buffets" nas telas', () => {
     await entrar(u);
     await screen.findByRole('heading', { name: 'Todos os pedidos', level: 1 });
     expect(await menu().findByRole('link', { name: 'Outros buffets' })).toHaveAttribute('href', '/adm/outros-buffets');
-    expect(menu().getAllByRole('link').map((l) => l.textContent).slice(-2)).toEqual(['Outros buffets', 'Configurações']);
+    expect(menu().getAllByRole('link').map((l) => l.textContent).slice(-2)).toEqual(['Configurações', 'Outros buffets']);
   });
 
   it('a página só abre para quem o servidor diz', async () => {

@@ -92,13 +92,11 @@ const OUTROS_BUFFETS: Grupo = { nome: 'Outros buffets', icone: Building2, para: 
 
 /**
  * Com `outrosBuffets` (o servidor diz, na resposta da sessão; a tela nunca adivinha), o item "Outros buffets" entra na
- * penúltima posição, logo antes de "Configurações".
+ * ÚLTIMA posição, depois de "Configurações" (pedido da dona de 29/10/2026; antes ficava logo antes de "Configurações").
  */
 export function comOutrosBuffets(menu: Grupo[], outrosBuffets: boolean): Grupo[] {
   if (!outrosBuffets) return menu;
-  const configuracoes = menu.findIndex((g) => g.area === 'configuracoes');
-  const posicao = configuracoes >= 0 ? configuracoes : menu.length;
-  return [...menu.slice(0, posicao), OUTROS_BUFFETS, ...menu.slice(posicao)];
+  return [...menu, OUTROS_BUFFETS];
 }
 
 /**
