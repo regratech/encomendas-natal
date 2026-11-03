@@ -39,9 +39,9 @@ export interface RegraDoFrete {
 /** O que a dona configura: ligar ou não o cálculo, a regra e de onde as entregas saem. */
 export interface ConfiguracaoDoFrete extends RegraDoFrete {
   /**
-   * "Calcular Frete por Distância" (16/10/2026: DESLIGADO de fábrica). Desligado, toda entrega fica "Frete a Combinar"
-   * (o buffet combina pelo WhatsApp ao fechar o pedido), sem nenhuma consulta ao mapa. O campo antigo `ligado` (de
-   * 15/10, ligado de fábrica) não vale mais: o cálculo só volta quando a dona marcar este.
+   * "Calcular Frete por Distância" (03/11/2026: LIGADO de fábrica; na prática só calcula quando o servidor tem a chave
+   * do mapa). Desmarcado pelo buffet, toda entrega fica "Frete a Combinar" (o buffet combina pelo WhatsApp ao fechar o
+   * pedido), sem nenhuma consulta ao mapa.
    */
   calcularPorDistancia: boolean;
   /** Endereço de Saída das Entregas. Vazio = o Endereço de Retirada (Configurações). */
@@ -53,7 +53,7 @@ export interface ConfiguracaoDoFrete extends RegraDoFrete {
  * a mais, mínimo de R$ 12,00, até 30 km, arredondado para cima a R$ 0,50, entrega de carro (× 1,3).
  */
 export const REGRA_PADRAO_DO_FRETE: ConfiguracaoDoFrete = {
-  calcularPorDistancia: false,
+  calcularPorDistancia: true,
   taxaDeSaida: 12,
   kmIncluidos: 4,
   valorPorKm: 2,
@@ -86,10 +86,29 @@ export function errosDaConfiguracaoDoFrete(c: Partial<ConfiguracaoDoFrete>): str
   return erros;
 }
 
-/** A configuração guardada, completa: o que faltar (dado antigo ou campo novo) vem dos valores de fábrica. */
-export function configuracaoDoFreteLida(guardada: Partial<ConfiguracaoDoFrete> | null | undefined): ConfiguracaoDoFrete {
-  const { ligado: _antigo, ...semOAntigo } = (guardada ?? {}) as Partial<ConfiguracaoDoFrete> & { ligado?: unknown };
-  const calcularPorDistancia = semOAntigo.calcularPorDistancia === true;
+/**
+ * O que fica guardado: a regra, a saída e, só quando o buffet desmarcou "Calcular frete por distância",
+ * `desligadoPeloBuffet` (03/11/2026: o cálculo liga sozinho quando o servidor tem a chave do mapa).
+ */
+export type ConfiguracaoDoFreteGuardada = RegraDoFrete & { saida?: Endereco; desligadoPeloBuffet?: true };
+
+export function configuracaoDoFreteParaGuardar(c: ConfiguracaoDoFrete, saida: Endereco | undefined): ConfiguracaoDoFreteGuardada {
+  return { ...regraDoPedido(c), ...(saida && { saida }), ...(c.calcularPorDistancia !== true && { desligadoPeloBuffet: true as const }) };
+}
+
+/**
+ * A configuração guardada, completa: o que faltar (dado antigo ou campo novo) vem dos valores de fábrica. O cálculo vale
+ * ligado, a não ser que o buffet o tenha desmarcado depois de 03/11/2026; os campos antigos de liga/desliga (`ligado`,
+ * de 15/10, e `calcularPorDistancia`, de 16/10, que vinha desligado) não valem mais.
+ */
+export function configuracaoDoFreteLida(guardada: Partial<ConfiguracaoDoFreteGuardada> | null | undefined): ConfiguracaoDoFrete {
+  const {
+    ligado: _antigo,
+    calcularPorDistancia: _antigoDe16,
+    desligadoPeloBuffet,
+    ...semOAntigo
+  } = (guardada ?? {}) as Partial<ConfiguracaoDoFreteGuardada> & { ligado?: unknown; calcularPorDistancia?: unknown };
+  const calcularPorDistancia = desligadoPeloBuffet !== true;
   const c = { ...REGRA_PADRAO_DO_FRETE, ...semOAntigo, calcularPorDistancia };
   return errosDaConfiguracaoDoFrete(c).length ? { ...REGRA_PADRAO_DO_FRETE, ...(semOAntigo.saida && { saida: semOAntigo.saida }), calcularPorDistancia } : c;
 }

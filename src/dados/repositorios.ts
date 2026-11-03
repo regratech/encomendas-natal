@@ -118,11 +118,13 @@ import { errosDoHorario, errosDoResponsavel } from '@/dominio/recebimento';
 import { errosDoHorarioDeFuncionamento, errosDoResponsavelPelaRetirada, horarioConfigurado, horarioDaRetiradaValido, MENSAGEM_HORARIO_INDISPONIVEL, type HorarioDeFuncionamento } from '@/dominio/retirada';
 import {
   configuracaoDoFreteLida,
+  configuracaoDoFreteParaGuardar,
   enderecoCompletoParaOFrete,
   errosDaConfiguracaoDoFrete,
   regraDoPedido,
   valorDoFrete,
   type ConfiguracaoDoFrete,
+  type ConfiguracaoDoFreteGuardada,
   type FreteDoPedido,
   type MedidorDeDistancia,
 } from '@/dominio/frete';
@@ -757,7 +759,7 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
       console.error('Não foi possível guardar a notificação por e-mail.', erro);
     }
   }
-  const configuracaoDoFrete = () => configuracaoDoFreteLida(ler<Partial<ConfiguracaoDoFrete> | null>(CHAVE_DO_FRETE, () => null));
+  const configuracaoDoFrete = () => configuracaoDoFreteLida(ler<Partial<ConfiguracaoDoFreteGuardada> | null>(CHAVE_DO_FRETE, () => null));
   const conjuntosProprios = () => conjuntosPropriosValidos(ler<unknown>(CHAVE_DOS_CONJUNTOS_PROPRIOS, () => []));
   const identidade = (): IdentidadeVisual => {
     const guardada = ler<Partial<IdentidadeVisual>>(CHAVE_DA_IDENTIDADE_VISUAL, () => ({}));
@@ -1378,13 +1380,14 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
     },
     frete: {
       obter: async () => configuracaoDoFrete(),
-      ligado: async () => configuracaoDoFrete().calcularPorDistancia,
+      // liga sozinho quando o servidor tem a chave do mapa, a não ser que o buffet tenha desmarcado
+      ligado: async () => configuracaoDoFrete().calcularPorDistancia && !!opcoes.medidorDeDistancia,
       salvar: async (c) => {
         exigir(errosDaConfiguracaoDoFrete(c ?? {}));
         const saida = c.saida && Object.values(c.saida).some((v) => typeof v === 'string' && v.trim()) ? { ...ENDERECO_VAZIO, ...c.saida } : undefined;
-        const guardada: ConfiguracaoDoFrete = { ...regraDoPedido(c), calcularPorDistancia: c.calcularPorDistancia === true, ...(saida && { saida }) };
+        const guardada = configuracaoDoFreteParaGuardar(c, saida);
         gravar(CHAVE_DO_FRETE, guardada);
-        return guardada;
+        return configuracaoDoFreteLida(guardada);
       },
       calcular: async (endereco, limite) => {
         const calculadoEm = new Date().toISOString();

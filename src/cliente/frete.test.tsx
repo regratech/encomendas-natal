@@ -19,8 +19,6 @@ async function preparar(medida: Awaited<ReturnType<MedidorDeDistancia['medir']>>
   const conta = await repos.contas.criar({ nome: 'Ana', sobrenome: 'Souza', email: 'ana@ex.com', senha: 'segredo1' });
   localStorage.setItem('encomendas:sessao-cliente', conta.id);
   await repos.configuracao.salvar({ chavePix: 'pix@buffet.com', whatsapp: '11912345678', retirada: RETIRADA });
-  // desligado de fábrica (16/10/2026): estes testes ligam o cálculo pela distância
-  await repos.frete.salvar({ ...REGRA_PADRAO_DO_FRETE, calcularPorDistancia: true });
   localStorage.setItem('encomendas:sacola', JSON.stringify([{ produtoId: TORTA, modo: 'unidades', quantidade: 1 }]));
   return repos;
 }
@@ -85,11 +83,11 @@ describe('frete no Finalizar', () => {
   });
 });
 
-describe('frete desligado (o de fábrica, 16/10/2026)', () => {
+describe('frete desmarcado pelo buffet', () => {
   it('o Finalizar mostra só "Frete a combinar", não pergunta ao mapa e não soma nada; o pedido fica a combinar', async () => {
     const u = userEvent.setup();
     const repos = await preparar();
-    await repos.frete.salvar(REGRA_PADRAO_DO_FRETE);
+    await repos.frete.salvar({ ...REGRA_PADRAO_DO_FRETE, calcularPorDistancia: false });
     const medidas: unknown[] = [];
     const comMedidor = criarRepositoriosLocais(localStorage, { medidorDeDistancia: { medir: async (...a) => (medidas.push(a), { km: 10 }) } });
     renderizarApp('/finalizar', { repositorios: comMedidor });
@@ -110,15 +108,18 @@ describe('frete desligado (o de fábrica, 16/10/2026)', () => {
     expect(medidas).toEqual([]);
   });
 
-  it('Configurações › Frete: "Calcular frete por distância" vem desmarcado e liga quando a dona marca', async () => {
-    const repos = criarRepositoriosLocais(localStorage);
+  it('liga sozinho quando o servidor tem a chave do mapa (03/11/2026); sem a chave, não; desmarcado pelo buffet, desliga', async () => {
+    expect(await criarRepositoriosLocais(localStorage).frete.ligado()).toBe(false);
+    // um frete guardado antes, com o liga/desliga antigo desmarcado, também liga
+    localStorage.setItem('encomendas:frete', JSON.stringify({ ...REGRA_PADRAO_DO_FRETE, calcularPorDistancia: false }));
+    const repos = criarRepositoriosLocais(localStorage, { medidorDeDistancia: { medir: async () => ({ km: 10 }) } });
+    expect(await repos.frete.ligado()).toBe(true);
     const { u } = await abrirNoAdm('/adm/configuracoes?aba=frete', repos);
     const caixa = await screen.findByRole('checkbox', { name: 'Calcular frete por distância' });
-    expect(caixa).not.toBeChecked();
-    expect(await repos.frete.ligado()).toBe(false);
+    await waitFor(() => expect(caixa).toBeChecked());
     await u.click(caixa);
     await u.click(screen.getByRole('button', { name: 'Salvar frete' }));
-    await waitFor(async () => expect(await repos.frete.ligado()).toBe(true));
+    await waitFor(async () => expect(await repos.frete.ligado()).toBe(false));
   });
 });
 

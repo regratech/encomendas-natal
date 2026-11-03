@@ -37,7 +37,7 @@ export function SecaoFrete() {
   const consultas = useQueryClient();
   const atual = useQuery({ queryKey: ['configuracao-do-frete'], queryFn: () => frete.obter() });
   const id = useId();
-  const [ligado, setLigado] = useState(false);
+  const [ligado, setLigado] = useState(REGRA_PADRAO_DO_FRETE.calcularPorDistancia);
   const [textos, setTextos] = useState<Textos>(() => textosDe(REGRA_PADRAO_DO_FRETE));
   const [veiculo, setVeiculo] = useState<VeiculoDoFrete>(REGRA_PADRAO_DO_FRETE.veiculo);
   const [saida, setSaida] = useState<Endereco>(ENDERECO_VAZIO);
