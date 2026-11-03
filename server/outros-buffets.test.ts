@@ -102,7 +102,7 @@ describe('"Outros buffets": quem vê e quem pode', () => {
     expect(await conferir('-abc')).toMatchObject({ disponivel: false, erro: MENSAGEM_SUBDOMINIO_FORMATO });
     expect(await conferir('a'.repeat(41))).toMatchObject({ disponivel: false });
     expect(await conferir('Buffet_B')).toMatchObject({ disponivel: false });
-    for (const r of ['www', 'api', 'admin', 'entrar']) expect(await conferir(r)).toMatchObject({ disponivel: false, erro: MENSAGEM_SUBDOMINIO_RESERVADO });
+    for (const r of ['www', 'api', 'admin', 'entrar', 'adm', 'finalizar', 'meus-pedidos']) expect(await conferir(r)).toMatchObject({ disponivel: false, erro: MENSAGEM_SUBDOMINIO_RESERVADO });
     expect(await conferir('regra3')).toMatchObject({ disponivel: false, erro: MENSAGEM_SUBDOMINIO_EM_USO });
     expect(await conferir('buffet-b')).toEqual({ nome: 'buffet-b', disponivel: true });
     // a criação confere de novo

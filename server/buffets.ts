@@ -19,6 +19,7 @@
  * administradora da plataforma e registrar em `acessos_da_plataforma`), e não por um cabeçalho da tela. Por isso as
  * rotas pegam o buffet só por `buffetDoPedido(c)`.
  */
+import { NOME_DA_LOJA } from '@/dominio/endereco-da-loja';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Context, MiddlewareHandler } from 'hono';
 
@@ -279,7 +280,7 @@ export function hostDoPedido(c: Context, config: Pick<ConfiguracaoDosEnderecos, 
   return semPorta(bruto.trim().toLowerCase());
 }
 
-const NOME_DO_SUBDOMINIO = /^[a-z0-9]([a-z0-9-]{1,38})[a-z0-9]$/;
+const NOME_DO_SUBDOMINIO = NOME_DA_LOJA; // a mesma regra do nome da loja no caminho
 
 /** O subdomínio de um endereço (`undefined`: o endereço não é de nenhum buffet). */
 export function subdominioDoHost(
