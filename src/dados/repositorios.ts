@@ -139,6 +139,7 @@ import {
   CONJUNTO_PADRAO,
   conjuntosPropriosValidos,
   errosDaIdentidade,
+  fraseDaVitrineLimpa,
   errosDoConjuntoProprio,
   MENSAGEM_CONJUNTO_NAO_ENCONTRADO,
   resolverConjunto,
@@ -472,6 +473,8 @@ export const CHAVE_DO_FRETE = 'encomendas:frete';
 export const CHAVE_DO_LOGO_DO_BUFFET = 'encomendas:logo-do-buffet';
 /** O arquivo do logo para fundo escuro (opcional, 16/10/2026), do mesmo jeito. */
 export const CHAVE_DO_LOGO_ESCURO_DO_BUFFET = 'encomendas:logo-escuro-do-buffet';
+/** O arquivo da foto de capa da vitrine (opcional, 03/11/2026), do mesmo jeito dos logos. */
+export const CHAVE_DA_CAPA_DO_BUFFET = 'encomendas:capa-do-buffet';
 
 /** Uma receita nova, ainda sem id (o servidor cria). */
 export type NovaReceita = Pick<Receita, 'titulo' | 'categoria' | 'descricao' | 'rendimento' | 'passos'> & { componentes: NonNullable<Receita['componentes']> };
@@ -768,6 +771,8 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
       ...(proprios.length > 0 && { proprios }),
       ...(guardada.logo && { logo: guardada.logo }),
       ...(guardada.logoEscuro && { logoEscuro: guardada.logoEscuro }),
+      ...(guardada.capa && { capa: guardada.capa }),
+      ...(guardada.fraseDaVitrine && { fraseDaVitrine: guardada.fraseDaVitrine }),
     };
   };
 
@@ -1418,7 +1423,7 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
       obter: async () => identidade(),
       salvar: async (nova) => {
         exigir(errosDaIdentidade(nova ?? {}, conjuntosProprios()));
-        // os dois logos (fundo claro e fundo escuro) do mesmo jeito, cada arquivo na sua chave
+        // os dois logos (fundo claro e fundo escuro) e a capa da vitrine do mesmo jeito, cada arquivo na sua chave
         const atual = identidade();
         const trocar = (arquivo: string | null | undefined, chave: string, guardado: IdentidadeVisual['logo']): IdentidadeVisual['logo'] => {
           if (arquivo === null) {
@@ -1431,8 +1436,17 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
         };
         const logo = trocar(nova.logo, CHAVE_DO_LOGO_DO_BUFFET, atual.logo);
         const logoEscuro = trocar(nova.logoEscuro, CHAVE_DO_LOGO_ESCURO_DO_BUFFET, atual.logoEscuro);
-        // os conjuntos próprios ficam na chave deles: aqui só o escolhido e os dados dos logos
-        gravar(CHAVE_DA_IDENTIDADE_VISUAL, { conjunto: nova.conjunto, ...(logo && { logo }), ...(logoEscuro && { logoEscuro }) });
+        const capa = trocar(nova.capa, CHAVE_DA_CAPA_DO_BUFFET, atual.capa);
+        // a frase fica no próprio objeto: sem campo, vale a guardada; vazia, sai
+        const fraseDaVitrine = nova.fraseDaVitrine === undefined ? atual.fraseDaVitrine : fraseDaVitrineLimpa(nova.fraseDaVitrine);
+        // os conjuntos próprios ficam na chave deles: aqui só o escolhido, os dados dos logos e da capa e a frase
+        gravar(CHAVE_DA_IDENTIDADE_VISUAL, {
+          conjunto: nova.conjunto,
+          ...(logo && { logo }),
+          ...(logoEscuro && { logoEscuro }),
+          ...(capa && { capa }),
+          ...(fraseDaVitrine && { fraseDaVitrine }),
+        });
         return identidade();
       },
       salvarConjunto: async (dados) => {

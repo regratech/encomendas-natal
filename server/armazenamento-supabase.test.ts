@@ -8,6 +8,7 @@ import {
   abrirArmazenamentoSupabase,
   arquivoDoValor,
   caminhoDaChave,
+  CHAVES_DE_ARQUIVO,
   chaveDoCaminho,
   configuracaoDoSupabase,
   criarPersistenciaSupabase,
@@ -17,6 +18,7 @@ import {
   type Arquivo,
   type Persistencia,
 } from './armazenamento-supabase';
+import { CHAVE_DA_CAPA_DO_BUFFET } from '@/dados/repositorios';
 import { migrarParaSupabase } from './migrar-para-supabase';
 import { REGRA_3 } from './buffets';
 
@@ -86,6 +88,8 @@ describe('arquivo e valor', () => {
     expect(ehChaveDeArquivo('encomendas:embalagem-imagem:caixa-1')).toBe(true);
     expect(ehChaveDeArquivo('encomendas:logo-do-buffet')).toBe(true);
     expect(ehChaveDeArquivo('encomendas:logo-escuro-do-buffet')).toBe(true);
+    expect(ehChaveDeArquivo('encomendas:capa-do-buffet')).toBe(true);
+    expect((CHAVES_DE_ARQUIVO as readonly string[]).includes(CHAVE_DA_CAPA_DO_BUFFET)).toBe(true);
     expect(ehChaveDeArquivo('encomendas:pedidos')).toBe(false);
     expect(ehChaveDeArquivo('encomendas:embalagens')).toBe(false);
   });
