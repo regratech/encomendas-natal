@@ -1,0 +1,110 @@
+/**
+ * A loja com barra no endereço (pedido da dona de 03/11/2026): `<endereço principal>/<nome>/api/...` chega ao buffet
+ * `<nome>`, além do subdomínio. O prefixo só vale no endereço do Regra 3 (um host legado ou o próprio domínio principal);
+ * no subdomínio de outro buffet, 404. O cabeçalho interno da loja mandado de fora nunca escolhe o buffet.
+ */
+import { Hono } from 'hono';
+import { describe, expect, it } from 'vitest';
+import { criarAutenticacaoFalsa } from '../testes/autenticacao-falsa';
+import { criarApp } from './app';
+import { criarBancosNaMemoria } from './banco-de-chaves';
+import { configuracaoDosEnderecos, criarCatalogoNaMemoria, MENSAGEM_ENDERECO_NAO_ENCONTRADO, REGRA_3, resolverBuffet } from './buffets';
+import { criarFonteSemEstado } from './fonte-de-dados';
+import { criarMembrosNaMemoria } from './membros';
+import { CABECALHO_DA_LOJA, comPrefixoDaLoja, separarPrefixoDaLoja } from './prefixo-da-loja';
+
+const FULANO = '00000000-0000-4000-8000-0000000000f1';
+const PARADO = '00000000-0000-4000-8000-0000000000c3';
+const BUFFETS = [
+  { id: REGRA_3, subdominio: 'regra3' },
+  { id: FULANO, subdominio: 'fulano' },
+  { id: PARADO, subdominio: 'parado', situacao: 'suspenso' as const },
+];
+const PRODUCAO = configuracaoDosEnderecos({ DOMINIO_PRINCIPAL: 'exemplo.test', NODE_ENV: 'production' });
+
+async function montar() {
+  const bancos = criarBancosNaMemoria();
+  const fonte = criarFonteSemEstado(bancos, { esperar: async () => undefined, avisar: () => undefined });
+  const app = criarApp(fonte, { autenticacao: criarAutenticacaoFalsa().servico, membros: criarMembrosNaMemoria(), buffets: { catalogo: criarCatalogoNaMemoria(BUFFETS), configuracao: PRODUCAO } });
+  // as versões dos dois buffets ficam diferentes, para saber de quem é a resposta
+  await bancos.doBuffet(FULANO).subirVersaoGeral();
+  await bancos.doBuffet(FULANO).subirVersaoGeral();
+  const versaoEm = async (endereco: string, cabecalhos: Record<string, string> = {}) => {
+    const r = await app.request(endereco, { headers: cabecalhos });
+    return { status: r.status, corpo: (await r.json()) as { versao?: number; erro?: string; indisponivel?: boolean } };
+  };
+  return { app, bancos, versaoEm };
+}
+
+describe('o servidor acha o buffet pelo nome depois da barra', () => {
+  it('/fulano/api/versao no endereço da Vercel é o buffet fulano; /api/versao continua o Regra 3', async () => {
+    const { bancos, versaoEm } = await montar();
+    const doFulano = await bancos.doBuffet(FULANO).versaoGeral();
+    const doRegra3 = await bancos.doBuffet(REGRA_3).versaoGeral();
+    expect(doFulano).not.toBe(doRegra3);
+    expect(await versaoEm('http://encomendas-natal.vercel.app/fulano/api/versao')).toEqual({ status: 200, corpo: { versao: doFulano } });
+    expect(await versaoEm('http://encomendas-natal.vercel.app/api/versao')).toEqual({ status: 200, corpo: { versao: doRegra3 } });
+    // o próprio domínio principal também aceita o nome depois da barra
+    expect((await versaoEm('http://exemplo.test/fulano/api/versao')).corpo.versao).toBe(doFulano);
+  });
+
+  it('loja que não existe: 404 "Endereço não encontrado"; loja suspensa: 423', async () => {
+    const { versaoEm } = await montar();
+    expect(await versaoEm('http://encomendas-natal.vercel.app/nao-existe/api/versao')).toEqual({ status: 404, corpo: { erro: MENSAGEM_ENDERECO_NAO_ENCONTRADO } });
+    const parado = await versaoEm('http://encomendas-natal.vercel.app/parado/api/versao');
+    expect(parado.status).toBe(423);
+    expect(parado.corpo.indisponivel).toBe(true);
+  });
+
+  it('no subdomínio de outro buffet, o nome depois da barra é 404', async () => {
+    const { versaoEm } = await montar();
+    expect((await versaoEm('http://regra3.exemplo.test/fulano/api/versao')).status).toBe(404);
+    expect((await versaoEm('http://fulano.exemplo.test/regra3/api/versao')).status).toBe(404);
+  });
+
+  it('o cabeçalho interno da loja mandado de fora é ignorado', async () => {
+    const { bancos, versaoEm } = await montar();
+    const doRegra3 = await bancos.doBuffet(REGRA_3).versaoGeral();
+    expect(await versaoEm('http://encomendas-natal.vercel.app/api/versao', { [CABECALHO_DA_LOJA]: 'fulano' })).toEqual({ status: 200, corpo: { versao: doRegra3 } });
+    // nem num subdomínio, nem por cima do nome depois da barra
+    expect((await versaoEm('http://regra3.exemplo.test/api/versao', { [CABECALHO_DA_LOJA]: 'fulano' })).corpo.versao).toBe(doRegra3);
+    expect((await versaoEm('http://encomendas-natal.vercel.app/regra3/api/versao', { [CABECALHO_DA_LOJA]: 'fulano' })).corpo.versao).toBe(doRegra3);
+  });
+
+  it('o prefixo da loja fica no contexto (`/<nome>` ou vazio)', async () => {
+    // um app pequeno só com o resolvedor e uma rota que mostra o prefixo
+    const pequeno = comPrefixoDaLoja(new Hono());
+    pequeno.use('/api/*', resolverBuffet(criarCatalogoNaMemoria(BUFFETS), { configuracao: PRODUCAO }));
+    pequeno.get('/api/prefixo', (c) => c.json({ prefixo: c.get('prefixoDaLoja') }));
+    expect(await (await pequeno.request('http://encomendas-natal.vercel.app/fulano/api/prefixo')).json()).toEqual({ prefixo: '/fulano' });
+    expect(await (await pequeno.request('http://encomendas-natal.vercel.app/api/prefixo')).json()).toEqual({ prefixo: '' });
+    expect(await (await pequeno.request('http://fulano.exemplo.test/api/prefixo')).json()).toEqual({ prefixo: '' });
+  });
+});
+
+describe('separarPrefixoDaLoja', () => {
+  it('/<nome>/api/x?y vira /api/x?y com a loja; mantém o método, o corpo e os cabeçalhos', async () => {
+    const original = new Request('http://encomendas-natal.vercel.app/Fulano/api/repositorio?aba=1', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-qualquer': 'sim', [CABECALHO_DA_LOJA]: 'forjado' },
+      body: JSON.stringify({ metodo: 'x' }),
+    });
+    const { pedido, loja } = separarPrefixoDaLoja(original);
+    expect(loja).toBe('fulano');
+    expect(pedido.url).toBe('http://encomendas-natal.vercel.app/api/repositorio?aba=1');
+    expect(pedido.method).toBe('POST');
+    expect(pedido.headers.get('content-type')).toBe('application/json');
+    expect(pedido.headers.get('x-qualquer')).toBe('sim');
+    expect(pedido.headers.get(CABECALHO_DA_LOJA)).toBe('fulano');
+    expect(await pedido.json()).toEqual({ metodo: 'x' });
+  });
+
+  it('sem prefixo: o mesmo endereço, sem a loja e sem o cabeçalho de fora', async () => {
+    for (const endereco of ['http://h/api/versao', 'http://h/fulano/outra', 'http://h/adm/api/versao', 'http://h/']) {
+      const { pedido, loja } = separarPrefixoDaLoja(new Request(endereco, { headers: { [CABECALHO_DA_LOJA]: 'fulano' } }));
+      expect(loja, endereco).toBeUndefined();
+      expect(pedido.url, endereco).toBe(endereco);
+      expect(pedido.headers.get(CABECALHO_DA_LOJA), endereco).toBeNull();
+    }
+  });
+});

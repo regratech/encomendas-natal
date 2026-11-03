@@ -19,7 +19,10 @@ const app = new Hono();
 // respostas comprimidas (gzip) para o celular no Wi-Fi: a lista dos insumos cai de ~720 kB para ~85 kB (na Vercel,
 // quem comprime é a própria Vercel)
 app.use('*', compress());
-app.route('/', criarAppLocal(raiz));
+// a API passa pela entrada do app (a loja com barra, 03/11/2026: `/<nome>/api/...` também; o `route` copiaria só as rotas)
+const api = criarAppLocal(raiz);
+app.all('/api/*', (c) => api.fetch(c.req.raw));
+app.all('/:loja/api/*', (c) => api.fetch(c.req.raw));
 app.use('/*', serveStatic({ root: './dist' }));
 app.get('*', serveStatic({ path: './dist/index.html' }));
 

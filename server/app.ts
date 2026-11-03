@@ -25,6 +25,7 @@ import { criarArmazenamento, type ArmazenamentoDoServidor } from './armazenament
 import { CHAVES_DA_EQUIPE, CHAVES_DE_QUEM_PEDE, CHAVES_DO_CLIENTE, chavesPrevistas } from './chaves-dos-metodos';
 import { criarFonteLocal, ErroDeConcorrencia, type Execucao, type FonteDeDados } from './fonte-de-dados';
 import { medicaoAtual, medirPedidos } from './medicao';
+import { comPrefixoDaLoja } from './prefixo-da-loja';
 import {
   buffetDoPedido,
   configuracaoDosEnderecos,
@@ -1367,5 +1368,6 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
   });
 
   app.all('/api/*', (c) => c.json({ erro: 'Endereço não encontrado' }, 404));
-  return app;
+  // a loja com barra (03/11/2026): `/<nome>/api/...` entra como `/api/...` com o nome da loja (`prefixo-da-loja.ts`)
+  return comPrefixoDaLoja(app);
 }

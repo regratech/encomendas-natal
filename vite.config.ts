@@ -2,6 +2,7 @@ import { getRequestListener } from '@hono/node-server';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
+import { lojaDaApiNoCaminho } from './server/prefixo-da-loja';
 
 /** Os arquivos de dados do servidor (gravados a cada mudança) não interessam ao recarregamento das telas. */
 const PASTA_DOS_DADOS = fileURLToPath(new URL('./dados/', import.meta.url)).replaceAll('\\', '/');
@@ -15,7 +16,8 @@ function apiLocal(): Plugin {
     configureServer(servidor) {
       let ouvinte: Promise<Ouvinte> | undefined;
       servidor.middlewares.use((req, res, next) => {
-        if (!req.url?.startsWith('/api/')) return next();
+        // a API e a de uma loja com barra (`/<nome>/api/...`, 03/11/2026)
+        if (!req.url?.startsWith('/api/') && !lojaDaApiNoCaminho(req.url?.split('?')[0] ?? '')) return next();
         ouvinte ??= servidor
           .ssrLoadModule('/server/local.ts')
           .then((modulo) => getRequestListener(modulo.criarAppLocal(servidor.config.root).fetch))
