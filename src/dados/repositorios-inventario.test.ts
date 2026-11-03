@@ -47,6 +47,31 @@ describe('estoque.inventario', () => {
     expect(await r.compras.listar()).toEqual([expect.objectContaining({ nome: 'Leite Zeta', partes: [expect.objectContaining({ origem: ORIGEM_ESTOQUE, motivo: 'zerado' })] })]);
   });
 
+  it('Leite NUNCA informado contado 0 L: lança o ajuste de 0, passa a ter a última movimentação e entra na lista como zerado', async () => {
+    const r = criarRepositoriosLocais(memoria());
+    const l = await r.insumos.salvar(leite);
+    const a = await r.insumos.salvar(acucar);
+    await r.estoque.lancar({ alvo: 'insumo', alvoId: a.id, tipo: 'compra', quantidade: 2, chaveDaOperacao: 'c-acucar' });
+    const resumo = await r.estoque.inventario({
+      inventarioId: 'inv-1',
+      linhas: [
+        { insumoId: l.id, contado: 0, unidade: 'L' },
+        { insumoId: a.id, contado: 500, unidade: 'g' },
+      ],
+      responsavel: 'Dona',
+    });
+    expect(resumo).toEqual({ ajustados: 2, iguais: 0, recusados: [] });
+    const depois = (await r.insumos.listar()).find((i) => i.id === l.id)!;
+    expect(depois.saldo).toBe(0);
+    expect(depois.ultimaMovimentacaoEm).toBeDefined();
+    expect(await r.estoque.movimentacoes({ alvo: 'insumo', alvoId: l.id })).toEqual([expect.objectContaining({ tipo: 'ajuste', quantidade: 0, saldoDepois: 0, motivo: 'Inventário', responsavel: 'Dona' })]);
+    expect((await r.insumos.listar()).find((i) => i.id === a.id)!.saldo).toBeCloseTo(0.5, 9);
+    expect(await r.compras.listar()).toEqual([expect.objectContaining({ nome: 'Leite Zeta', partes: [expect.objectContaining({ origem: ORIGEM_ESTOQUE, motivo: 'zerado' })] })]);
+    expect(await r.estoque.conferir()).toEqual([]);
+    // já informado: o ajuste à mão igual ao saldo segue recusado
+    await expect(r.estoque.lancar({ alvo: 'insumo', alvoId: l.id, tipo: 'ajuste', quantidade: 0, saldoContado: 0, motivo: 'Contagem', responsavel: 'Dona', chaveDaOperacao: 'm-1' })).rejects.toThrow('O saldo contado é igual ao saldo atual.');
+  });
+
   it('salvar de novo com o mesmo inventário e as mesmas linhas não lança nada novo', async () => {
     const { r, a, saldo, doInventario } = await comEstoque();
     const dados = { inventarioId: 'inv-1', linhas: [{ insumoId: a.id, contado: 500, unidade: 'g' as const }], responsavel: 'Dona' };

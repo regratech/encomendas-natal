@@ -24,7 +24,7 @@ export function semAcento(texto: string): string {
 /** "2,5 kg" (até três casas). */
 export const quantidadeComUnidade = (quantidade: number, unidade: string) => `${numeroBR(quantidade, 3)} ${unidade}`;
 /** "+2,5 kg" ou "−1 kg": o sinal diz se entrou ou saiu. */
-export const quantidadeComSinal = (quantidade: number, unidade: string) => `${quantidade < 0 ? '−' : '+'}${numeroBR(Math.abs(quantidade), 3)} ${unidade}`;
+export const quantidadeComSinal = (quantidade: number, unidade: string) => `${quantidade < 0 ? '−' : quantidade > 0 ? '+' : ''}${numeroBR(Math.abs(quantidade), 3)} ${unidade}`;
 
 /** O número de um campo de formulário como texto ("12,5"); vazio quando não há. */
 export const textoDoNumero = (n: number | undefined) => (n === undefined ? '' : String(n).replace('.', ','));
@@ -52,6 +52,7 @@ export function rotuloDaOrigem(origem: string): string {
   if (origem.startsWith('tarefa:')) return 'Tarefa de produção';
   if (origem.startsWith('producao-do-preparo:')) return 'Produção do preparo';
   if (origem === 'importacao') return 'Importação de planilha';
+  if (origem === 'inventario') return 'Inventário';
   return origem;
 }
 

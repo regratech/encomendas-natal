@@ -79,7 +79,7 @@ export function criarRepositoriosDeImportacao(d: DependenciasDaImportacao): Repo
           const indice = lista.findIndex((i) => i.id === item.plano!.insumoId);
           const insumo = lista[indice];
           try {
-            const { movimentacao, saldo, repetida } = aplicarMovimentacao({ saldo: insumo.saldo, unidade: insumo.unidade }, todas, movimentacaoDaContagem(item.plano!, responsavel), {
+            const { movimentacao, saldo, repetida } = aplicarMovimentacao({ saldo: insumo.saldo, unidade: insumo.unidade, ultimaMovimentacaoEm: insumo.ultimaMovimentacaoEm }, todas, movimentacaoDaContagem(item.plano!, responsavel), {
               id: globalThis.crypto.randomUUID(),
               data: agora,
               custoUnitario: precoPorUnidade(insumo),

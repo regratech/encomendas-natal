@@ -106,12 +106,16 @@ const FOLGA = 1e-9;
 export interface SaldoDoAlvo {
   saldo: number;
   unidade: Unidade;
+  /** Quando foi a última movimentação; sem ela, o saldo nunca foi informado. */
+  ultimaMovimentacaoEm?: string;
 }
 
 /**
  * Lança uma movimentação sobre o saldo atual. Devolve a movimentação e o saldo novo; se a `chaveDaOperacao` já foi
  * lançada, devolve a movimentação antiga com `repetida` (nada muda). Recusa: quantidade que não é positiva, unidade de
  * outra grandeza, ajuste sem sentido, ajuste/perda sem responsável e saída maior que o saldo (não existe saldo negativo).
+ * Exceção (Inventário, 03/11/2026): a contagem igual ao saldo de um alvo que NUNCA teve movimentação é lançada com
+ * quantidade 0, para o saldo passar a ser informado ("0 = não tem" entra na lista de compras); o saldo não muda.
  */
 export function aplicarMovimentacao(
   atual: SaldoDoAlvo,
@@ -134,11 +138,12 @@ export function aplicarMovimentacao(
   if (nova.tipo === 'ajuste' && nova.saldoContado !== undefined) {
     if (!(typeof nova.saldoContado === 'number' && Number.isFinite(nova.saldoContado) && nova.saldoContado >= 0)) throw new ErroDeAcesso('Informe o saldo contado (zero ou mais).');
     const diferenca = ajusteParaSaldo(atual.saldo, converter(nova.saldoContado, unidade, atual.unidade));
-    if (!diferenca) throw new ErroDeAcesso(MENSAGEM_CONTADO_IGUAL);
-    quantidade = converter(diferenca.quantidade, atual.unidade, unidade);
-    sentidoDoAjuste = diferenca.sentido;
+    if (!diferenca && atual.ultimaMovimentacaoEm !== undefined) throw new ErroDeAcesso(MENSAGEM_CONTADO_IGUAL);
+    quantidade = diferenca ? converter(diferenca.quantidade, atual.unidade, unidade) : 0;
+    sentidoDoAjuste = diferenca ? diferenca.sentido : 'entrada';
   }
-  if (!(typeof quantidade === 'number' && Number.isFinite(quantidade) && quantidade > 0)) throw new ErroDeAcesso('A quantidade precisa ser maior que zero.');
+  const primeiraContagemIgual = nova.tipo === 'ajuste' && nova.saldoContado !== undefined && quantidade === 0;
+  if (!(typeof quantidade === 'number' && Number.isFinite(quantidade) && (quantidade > 0 || primeiraContagemIgual))) throw new ErroDeAcesso('A quantidade precisa ser maior que zero.');
   const sentido = SENTIDO_DO_TIPO[nova.tipo] ?? sentidoDoAjuste;
   if (sentido !== 'entrada' && sentido !== 'saida') throw new ErroDeAcesso('Informe se o ajuste é uma entrada ou uma saída.');
   const responsavel = (nova.responsavel ?? '').trim();

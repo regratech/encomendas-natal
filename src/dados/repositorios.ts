@@ -720,7 +720,7 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
     const custoGuardado = doInsumo ? precoPorUnidade(alvo as Insumo) : custoDoPreparo(alvo as Preparo, cadastro()).custoUnitario;
     const producaoDePreparo = !doInsumo && nova?.tipo === 'producao';
     const custoUnitario = producaoDePreparo ? custoDoPreparo({ ...(alvo as Preparo), custoReal: undefined }, cadastro()).custoUnitario : custoGuardado;
-    const { movimentacao, saldo, repetida } = aplicarMovimentacao({ saldo: alvo.saldo, unidade: alvo.unidade }, todas, nova, {
+    const { movimentacao, saldo, repetida } = aplicarMovimentacao({ saldo: alvo.saldo, unidade: alvo.unidade, ultimaMovimentacaoEm: alvo.ultimaMovimentacaoEm }, todas, nova, {
       id: globalThis.crypto.randomUUID(),
       data: new Date().toISOString(),
       custoUnitario,
