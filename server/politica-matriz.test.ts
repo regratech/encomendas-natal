@@ -25,14 +25,14 @@ function todosOsMetodos(): string[] {
     .sort();
 }
 
-const PUBLICOS = ['configuracao.obter', 'identidade.obter', 'pedidos.obter', 'frete.ligado'];
-/** A vitrine da loja (26/10/2026): só o cliente que entrou; quem não entrou vai antes para a página de entrar. */
+/** A vitrine da loja (03/11/2026): abre sem login; a conta só é pedida ao fechar a compra. */
 const VITRINE = ['produtos.listar', 'embalagens.listar', 'receitas.listar', 'precos.obter'];
+const PUBLICOS = ['configuracao.obter', 'identidade.obter', 'pedidos.obter', 'frete.ligado', ...VITRINE];
 /** O que cada papel pode, além do público. Mudou a política? Mude aqui também, de propósito. */
 const LIBERADOS: Record<Papel, string[]> = {
   anonimo: PUBLICOS,
   // o frete do endereço (15/10/2026): só quem entrou (o Finalizar pede a conta); configurar o frete fica com o administrador
-  cliente: [...PUBLICOS, ...VITRINE, 'pedidos.daConta', 'pedidos.criar', 'pedidos.salvar', 'contas.obter', 'contas.salvar', 'frete.calcular'],
+  cliente: [...PUBLICOS, 'pedidos.daConta', 'pedidos.criar', 'pedidos.salvar', 'contas.obter', 'contas.salvar', 'frete.calcular'],
   entregador: [...PUBLICOS, 'entregador.painel', 'entregador.marcarComoEntregue'],
   // o responsável da etapa (15/10/2026): atribuir a etapa e ler a Equipe da Cozinha (só as pessoas ativas, só nome e função)
   cozinha: [...PUBLICOS, 'tarefas.comandas', 'tarefas.comecarEtapa', 'tarefas.concluirEtapa', 'tarefas.cancelar', 'tarefas.concluirComanda', 'tarefas.atribuirEtapa', 'equipeDaCozinha.listar'],
@@ -45,6 +45,20 @@ const QUEM: Record<Papel, Parameters<typeof regraPara>[2]> = {
   entregador: { adm: false, membro: membro('entregador') },
   cozinha: { adm: false, membro: membro('cozinha') },
 };
+
+describe('a vitrine sem login', () => {
+  it('quem não entrou lê a vitrine; criar pedido e calcular frete continuam fechados', async () => {
+    for (const m of VITRINE) {
+      const [grupo, metodo] = m.split('.');
+      expect(regraPara(grupo, metodo, { adm: false }), m).toBeDefined();
+    }
+    const repos = criarRepositoriosLocais(criarArmazenamento());
+    expect(await regraPara('receitas', 'listar', { adm: false })!(repos, [])).toEqual([]);
+    expect(await regraPara('precos', 'obter', { adm: false })!(repos, [])).toEqual({});
+    expect(regraPara('pedidos', 'criar', { adm: false })).toBeUndefined();
+    expect(regraPara('frete', 'calcular', { adm: false })).toBeUndefined();
+  });
+});
 
 describe('a política cobre todos os métodos dos repositórios', () => {
   const metodos = todosOsMetodos();

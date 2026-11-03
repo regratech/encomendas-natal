@@ -14,6 +14,15 @@ describe('rotas', () => {
     expect(screen.queryByText(/Encomendas de Natal/)).not.toBeInTheDocument();
     expect(screen.queryByText('Administração')).not.toBeInTheDocument();
   });
+  it('03/11/2026: a vitrine abre sem login; a conta só é pedida ao finalizar (e a página de entrar volta para lá)', async () => {
+    const { unmount } = renderizarApp('/');
+    await screen.findByText('Beef Wellington');
+    expect(screen.queryByRole('heading', { name: 'Entrar' })).not.toBeInTheDocument();
+    unmount();
+    renderizarApp('/finalizar');
+    expect(await screen.findByRole('heading', { name: 'Entrar' })).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: 'Criar conta' })[0]).toHaveAttribute('href', '/criar-conta?voltar=%2Ffinalizar');
+  });
   it('o ADM mostra só a logo no topo: sem o selo "Administração" e sem "Encomendas de Natal"', () => {
     renderizarApp('/adm');
     expect(screen.getByAltText('Regra 3')).toBeInTheDocument();
