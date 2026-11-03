@@ -161,6 +161,11 @@ export interface Insumo {
    * de início, da lista de Insumos (um filtro mostra); pode ser reativado. Sem o campo, está ativo.
    */
   ativo?: boolean;
+  /**
+   * "Não uso" (pedido da dona de 03/11/2026): o item não entra na lista de compras por nada automático (alerta do
+   * estoque, pedido, Ordem de Produção, receita, evento ou PAX). Só existe quando verdadeiro.
+   */
+  naoUso?: true;
 }
 
 /** O que a dona preenche no cadastro (o saldo não é campo editável). */
@@ -271,6 +276,7 @@ function camposDoCadastro(d: DadosDoInsumo) {
     ...(d.estoqueMinimo !== undefined && ehUnidade(d.unidadeDoAviso) && mesmaGrandeza(d.unidadeDoAviso, d.unidade) ? { unidadeDoAviso: d.unidadeDoAviso } : {}),
     // o aviso é sempre "quando restar a quantidade ou menos" (ver `AlertaQuando`)
     alertaQuando: 'atingir' as const,
+    ...(d.naoUso ? { naoUso: true as const } : {}),
   };
 }
 
@@ -338,7 +344,7 @@ export function atualizarInsumo(atual: Insumo, dados: DadosDoInsumo): Insumo {
 const precoBaseSeguro = (i: Preco) => (ehUnidade(i.unidade) ? precoBase(i) : 0);
 
 export type SituacaoDoEstoque ='Normal' | 'Baixo' | 'Zerado';
-type Saldo = Pick<Insumo, 'saldo' | 'estoqueMinimo' | 'alertaQuando'>;
+type Saldo = Pick<Insumo, 'saldo' | 'estoqueMinimo' | 'alertaQuando' | 'naoUso'>;
 
 /** Folga das contas com quantidades quebradas. */
 const FOLGA = 1e-9;
@@ -358,10 +364,21 @@ export type MotivoDoAlerta = 'zerado' | 'minimo';
  * avisa: o saldo dele ainda não "zerou", só nunca foi informado. Sem isso a lista de compras nasceria com tudo.
  */
 export function alertaDoInsumo(i: Saldo & Pick<Insumo, 'ultimaMovimentacaoEm'>): MotivoDoAlerta | null {
+  if (i.naoUso) return null;
   const situacao = situacaoDoEstoque(i);
   if (situacao === 'Normal') return null;
   if (situacao === 'Baixo') return 'minimo';
   return i.estoqueMinimo !== undefined || i.ultimaMovimentacaoEm !== undefined ? 'zerado' : null;
+}
+
+/** O insumo desse nome (como as contas o acham) está marcado como "Não uso"? */
+export function insumoSemUso(insumos: readonly Pick<Insumo, 'nome' | 'outrosNomes' | 'naoUso'>[], nome: string): boolean {
+  return insumoPeloNome(insumos, nome)?.naoUso === true;
+}
+
+/** Os ingredientes sem os dos insumos marcados como "Não uso" (eles não entram em compra automática). */
+export function semOsNaoUsados<T extends { nome: string }>(ingredientes: readonly T[], insumos: readonly Pick<Insumo, 'nome' | 'outrosNomes' | 'naoUso'>[]): T[] {
+  return ingredientes.filter((i) => !insumoSemUso(insumos, i.nome));
 }
 
 /**

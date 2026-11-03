@@ -170,6 +170,13 @@ function tirarPendentes(lista: readonly ItemDaLista[], chave: string, casa: (p: 
     .filter((i) => i.partes.length > 0);
 }
 
+/**
+ * "Não uso" (pedido da dona de 03/11/2026): tira o pendente de tudo o que é automático (pedido, estoque, receita...),
+ * deixando o que a dona pôs à mão (`ORIGEM_MANUAL`) e o ajuste dela (`ORIGEM_AJUSTE`); o comprado fica.
+ */
+export const tirarAutomaticosDoItem = (lista: readonly ItemDaLista[], chave: string): ItemDaLista[] =>
+  tirarPendentes(lista, chave, (p) => p.origem !== ORIGEM_MANUAL && p.origem !== ORIGEM_AJUSTE);
+
 /** Tira o pendente de uma origem (só o da unidade, se dada); o que já foi comprado fica. */
 export function tirarOrigem(lista: readonly ItemDaLista[], chave: string, origem: OrigemDaCompra, unidade?: string): ItemDaLista[] {
   return tirarPendentes(lista, chave, (p) => p.origem === origem && (unidade === undefined || normalizarNome(p.unidade) === normalizarNome(unidade)));
@@ -471,7 +478,7 @@ export function definirQuantidade(lista: readonly ItemDaLista[], chave: string, 
   return trocarParte(lista, item, parte, { ...parte, quantidade, editada: true });
 }
 
-type InsumoDoAlerta = Pick<Insumo, 'nome' | 'unidade' | 'saldo' | 'estoqueMinimo' | 'alertaQuando' | 'ultimaMovimentacaoEm'>;
+type InsumoDoAlerta = Pick<Insumo, 'nome' | 'unidade' | 'saldo' | 'estoqueMinimo' | 'alertaQuando' | 'ultimaMovimentacaoEm' | 'naoUso'>;
 
 /**
  * A verificação automática do estoque para um insumo, idempotente: com alerta (saldo zerado, ou no mínimo conforme
