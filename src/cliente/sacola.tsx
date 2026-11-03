@@ -1,18 +1,14 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { ShoppingBag, Trash2 } from 'lucide-react';
+import { ShoppingBag } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
-import { Alerta } from '@/componentes/pagina';
+import { Link } from 'react-router-dom';
 import { Button } from '@/componentes/ui/button';
-import { CampoQuantidade } from '@/componentes/ui/campo-quantidade';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/componentes/ui/dialog';
 import { useEmbalagens, useProdutos } from '@/dados/consultas';
 import { useRepositorios } from '@/dados/contexto';
 import { formatarReais } from '@/dominio/dinheiro';
 import { textoDoFrete, type FreteDoPedido } from '@/dominio/frete';
-import { montarItem, rotuloDaQuantidade, totais, type ItemDoPedido } from '@/dominio/pedidos';
+import { montarItem, totais, type ItemDoPedido } from '@/dominio/pedidos';
 import { estaAVenda } from '@/dominio/produtos';
-import { emFrase } from '@/lib/titulo';
 
 /** A loja vende só por unidade; `modo` fica na linha guardada para o formato não mudar. */
 export interface LinhaDaSacola {
@@ -23,9 +19,8 @@ export interface LinhaDaSacola {
 
 const CHAVE = 'encomendas:sacola';
 
-/** Estado da navegação que pede para a barra abrir o painel da sacola ao chegar (com um aviso curto, se houver). */
-export interface PedidoParaAbrirASacola {
-  abrirSacola: true;
+/** Estado da navegação para a página da sacola: um aviso curto no alto (o "Repetir encomenda" usa), se houver. */
+export interface AvisoParaASacola {
   aviso?: string;
 }
 
@@ -54,10 +49,10 @@ interface ContextoDaSacola {
   adicionar(produtoId: string, quantidade: number): Promise<boolean>;
   /** Algum item guardado esgotou e saiu da sacola (a loja mostra um aviso curto). */
   saiuEsgotado: boolean;
-  /** O cliente tentou pôr um produto que acabou de esgotar (a loja e o painel mostram MENSAGEM_ACABOU_DE_ESGOTAR). */
+  /** O cliente tentou pôr um produto que acabou de esgotar (a loja e a página da sacola mostram MENSAGEM_ACABOU_DE_ESGOTAR). */
   esgotouAgora: boolean;
   dispensarAviso(): void;
-  /** Esquece só o `esgotouAgora` (o painel da sacola fechou). */
+  /** Esquece só o `esgotouAgora`. */
   dispensarEsgotouAgora(): void;
 }
 const Contexto = createContext<ContextoDaSacola | null>(null);
@@ -178,21 +173,31 @@ export function useItensDaSacola(): { itens: ItemDoPedido[]; subtotal: number; t
   }, [linhas, produtos.data, embalagens.data, produtos.isLoading, embalagens.isLoading]);
 }
 
+function textoDaLinhaDoFrete(frete: FreteDoPedido | 'calculando' | 'no-proximo-passo' | undefined, retirada?: boolean): string {
+  if (retirada) return textoDoFrete(undefined, true);
+  if (frete === 'calculando') return 'Calculando…';
+  if (frete === 'no-proximo-passo') return 'Calculado no próximo passo';
+  return textoDoFrete(frete, false, formatarReais);
+}
+
 /**
- * Subtotal, entrega e total. `frete`: o calculado (o valor e a distância), "calculando" enquanto o Finalizar pergunta,
- * ou nada ("A Combinar": a sacola, que ainda não tem endereço, e os pedidos de antes do frete). `retirada`: sem frete.
+ * Subtotal, entrega e total. `frete`: o calculado (o valor e a distância), "calculando" enquanto se pergunta, "no-proximo-passo"
+ * (a sacola, quando ainda não dá para calcular) ou nada ("A Combinar": os pedidos de antes do frete). `retirada`: sem
+ * frete. `rotuloDoFrete`: o nome da linha ("Entrega", ou "Frete" na sacola).
  */
 export function ResumoDosValores({
   subtotal,
   total,
   frete,
   retirada,
+  rotuloDoFrete = 'Entrega',
 }: {
   itens: ItemDoPedido[];
   subtotal: number;
   total: number;
-  frete?: FreteDoPedido | 'calculando';
+  frete?: FreteDoPedido | 'calculando' | 'no-proximo-passo';
   retirada?: boolean;
+  rotuloDoFrete?: string;
 }) {
   return (
     <dl className="grid gap-2 text-sm">
@@ -201,8 +206,8 @@ export function ResumoDosValores({
         <dd className="numeros font-medium">{formatarReais(subtotal)}</dd>
       </div>
       <div className="flex justify-between gap-4 text-muted-foreground">
-        <dt>Entrega</dt>
-        <dd className="numeros text-right">{frete === 'calculando' ? 'Calculando…' : textoDoFrete(frete, retirada, formatarReais)}</dd>
+        <dt>{rotuloDoFrete}</dt>
+        <dd className="numeros text-right">{textoDaLinhaDoFrete(frete, retirada)}</dd>
       </div>
       <div className="mt-1 flex items-baseline justify-between gap-4 border-t pt-3">
         <dt className="font-semibold">Total</dt>
@@ -212,132 +217,34 @@ export function ResumoDosValores({
   );
 }
 
-/** Painel da sacola: cada item com − n + e Remover, os valores e Finalizar. */
-export function PainelDaSacola({ aberto, aoFechar, aviso }: { aberto: boolean; aoFechar(): void; aviso?: string }) {
-  const { definir, adicionar, esgotouAgora } = useSacola();
-  const { itens, subtotal, total } = useItensDaSacola();
-  const navegar = useNavigate();
-
-  return (
-    <Dialog open={aberto} onOpenChange={(o) => !o && aoFechar()}>
-      <DialogContent aria-describedby={undefined} className="max-h-[88vh] gap-5 overflow-y-auto p-5 sm:p-6">
-        <DialogHeader>
-          <DialogTitle className="text-xl">Sua encomenda</DialogTitle>
-        </DialogHeader>
-        {(aviso || esgotouAgora) && (
-          <Alerta tipo="aviso" className="mb-0">
-            {esgotouAgora ? MENSAGEM_ACABOU_DE_ESGOTAR : aviso}
-          </Alerta>
-        )}
-        {itens.length === 0 ? (
-          <div className="py-6 text-center">
-            <ShoppingBag className="mx-auto h-8 w-8 text-fraca" aria-hidden />
-            <p className="mt-3 font-semibold">Sua sacola está vazia.</p>
-          </div>
-        ) : (
-          <>
-            <ul className="-mt-1 divide-y divide-border">
-              {itens.map((i) => (
-                <li key={i.produtoId} className="py-3.5 first:pt-1">
-                  <div className="flex items-start justify-between gap-3">
-                    <p className="min-w-0 font-titulo text-[15px] font-semibold leading-snug">{i.nome}</p>
-                    <Button variant="ghost" size="icon" className="-mr-1.5 -mt-1 shrink-0" aria-label={`Remover ${i.nome}`} onClick={() => definir(i.produtoId, 0)}>
-                      <Trash2 />
-                    </Button>
-                  </div>
-                  <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-                    <CampoQuantidade
-                      compacto
-                      rotulo={i.nome}
-                      valor={i.quantidade}
-                      aoMudar={(n) => (n > i.quantidade ? void adicionar(i.produtoId, n) : definir(i.produtoId, n))}
-                    />
-                    <p className="numeros text-[13px] text-muted-foreground">
-                      {emFrase(rotuloDaQuantidade(i))} · {formatarReais(i.valor)}
-                    </p>
-                  </div>
-                </li>
-              ))}
-            </ul>
-            <div className="rounded-md bg-muted/60 p-4">
-              <ResumoDosValores itens={itens} subtotal={subtotal} total={total} />
-            </div>
-          </>
-        )}
-        <div className="grid gap-2">
-          <Button
-            size="lg"
-            className="w-full"
-            disabled={itens.length === 0}
-            onClick={() => {
-              aoFechar();
-              navegar('/finalizar');
-            }}
-          >
-            Finalizar encomenda
-          </Button>
-          <Button variant="ghost" className="w-full" onClick={aoFechar}>
-            Continuar comprando
-          </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-/** Fixa no rodapé enquanto há itens: quantas unidades, o total e "Ver sacola", que abre o painel. */
+/** Fixa no rodapé enquanto há itens: quantas unidades, o total e "Ver sacola", que leva à página da sacola. */
 export function BarraDaSacola() {
   const { itens, total, carregando } = useItensDaSacola();
-  const [aberto, setAberto] = useState(false);
-  const [aviso, setAviso] = useState('');
-  const { dispensarEsgotouAgora } = useSacola();
-  const { state, key } = useLocation();
-  // "Repetir encomenda" chega à loja pedindo a sacola aberta; reage a cada navegação, não a cada render.
-  useEffect(() => {
-    const pedido = state as PedidoParaAbrirASacola | null;
-    if (!pedido?.abrirSacola) return;
-    setAberto(true);
-    setAviso(pedido.aviso ?? '');
-  }, [key]);
   const unidades = itens.reduce((soma, i) => soma + i.quantidade, 0);
-  // Com o painel aberto, ele fica (mesmo esvaziado pelo cliente), para não sumir debaixo do dedo.
-  if (carregando || (itens.length === 0 && !aberto)) return null;
+  if (carregando || itens.length === 0) return null;
   return (
-    <>
-      {itens.length > 0 && (
-        <div
-          role="region"
-          aria-label="Sacola"
-          className="fixed inset-x-0 bottom-0 z-30 border-t border-border/80 bg-card/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-16px_hsl(var(--sombra)/0.25)] backdrop-blur"
-        >
-          <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
-            <div className="flex min-w-0 items-center gap-3">
-              <span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full bg-accent text-primary-forte" aria-hidden>
-                <ShoppingBag className="h-[18px] w-[18px]" />
-                <span className="numeros absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1 text-[11px] font-semibold text-primary-foreground">
-                  {unidades}
-                </span>
-              </span>
-              <div className="min-w-0">
-                <p className="text-[12px] leading-tight text-muted-foreground">{itens.length === 1 ? '1 item' : `${itens.length} itens`}</p>
-                <p className="numeros font-titulo text-lg font-semibold leading-tight">{formatarReais(total)}</p>
-              </div>
-            </div>
-            <Button className="shrink-0" onClick={() => setAberto(true)}>
-              Ver sacola
-            </Button>
+    <div
+      role="region"
+      aria-label="Sacola"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-border/80 bg-card/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-16px_hsl(var(--sombra)/0.25)] backdrop-blur"
+    >
+      <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full bg-accent text-primary-forte" aria-hidden>
+            <ShoppingBag className="h-[18px] w-[18px]" />
+            <span className="numeros absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1 text-[11px] font-semibold text-primary-foreground">
+              {unidades}
+            </span>
+          </span>
+          <div className="min-w-0">
+            <p className="text-[12px] leading-tight text-muted-foreground">{itens.length === 1 ? '1 item' : `${itens.length} itens`}</p>
+            <p className="numeros font-titulo text-lg font-semibold leading-tight">{formatarReais(total)}</p>
           </div>
         </div>
-      )}
-      <PainelDaSacola
-        aberto={aberto}
-        aviso={aviso}
-        aoFechar={() => {
-          setAberto(false);
-          setAviso('');
-          dispensarEsgotouAgora(); // o "acabou de esgotar" vale só para esta abertura do painel
-        }}
-      />
-    </>
+        <Button asChild className="shrink-0">
+          <Link to="/sacola">Ver sacola</Link>
+        </Button>
+      </div>
+    </div>
   );
 }

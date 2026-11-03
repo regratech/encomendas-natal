@@ -1,7 +1,6 @@
 import { Suspense, useEffect, useLayoutEffect, type ComponentType, type ReactNode } from 'react';
 import { Navigate, Outlet, useLocation, useRoutes } from 'react-router-dom';
 import { NOTIFICACOES_POR_EMAIL_LIGADAS } from '@/dominio/notificacoes';
-import { useSessaoCliente } from '@/autenticacao/sessao';
 import { Acompanhar } from '@/cliente/acompanhar';
 import { ExigeCliente, PAGINAS_DE_ACESSO } from '@/cliente/area-de-acesso';
 import { CompletarCadastro } from '@/cliente/completar-cadastro';
@@ -10,6 +9,7 @@ import { CriarConta } from '@/cliente/criar-conta';
 import { Entrar } from '@/cliente/entrar';
 import { Finalizar } from '@/cliente/finalizar';
 import { Loja } from '@/cliente/loja';
+import { PaginaDaSacola } from '@/cliente/pagina-da-sacola';
 import { MeusPedidos } from '@/cliente/meus-pedidos';
 import { PedidoDoCliente } from '@/cliente/pedido-do-cliente';
 import { BarraDaSacola, ProvedorDaSacola } from '@/cliente/sacola';
@@ -67,7 +67,6 @@ const comEspera = (filho: ReactNode) => <Suspense fallback={<Carregando />}>{fil
 
 function LayoutCliente() {
   const { pathname } = useLocation();
-  const { conta } = useSessaoCliente();
   // as páginas de acesso (redesign de 16/10/2026) ocupam a tela inteira, com a própria moldura: sem o topo e sem a sacola
   const acesso = PAGINAS_DE_ACESSO.includes(pathname);
   return (
@@ -77,8 +76,8 @@ function LayoutCliente() {
         <main className={acesso ? undefined : 'mx-auto max-w-5xl px-4 pb-28 sm:px-6'}>
           <Outlet />
         </main>
-        {/* a sacola é da loja, que só abre com a conta (26/10/2026): no acompanhamento pelo link, sem conta, não aparece */}
-        {!acesso && conta && pathname !== '/finalizar' && <BarraDaSacola />}
+        {/* a barra da sacola aparece também sem login (03/11/2026); some nas páginas que já são a sacola e o fechamento */}
+        {!acesso && pathname !== '/sacola' && pathname !== '/finalizar' && <BarraDaSacola />}
       </ProvedorDaBusca>
     </ProvedorDaSacola>
   );
@@ -158,8 +157,8 @@ export function RotasDoApp() {
         { path: 'completar-cadastro', element: <CompletarCadastro /> },
         // público: quem tem o link acompanha o pedido sem conta
         { path: 'acompanhar/:id', element: <Acompanhar /> },
-        // 03/11/2026: a vitrine abre sem login; a conta só é pedida ao fechar a compra (até a sacola ter tela própria, a loja)
-        { path: 'sacola', element: <Loja /> },
+        // 03/11/2026: a vitrine e a sacola abrem sem login; a conta só é pedida ao continuar o pedido
+        { path: 'sacola', element: <PaginaDaSacola /> },
         { path: '*', element: <Loja /> },
         {
           // as páginas do cliente pedem a conta (a vitrine, acima, não): quem fecha a compra passa antes pela página de

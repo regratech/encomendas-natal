@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { criarRepositoriosLocais, type Conta, type Repositorios } from '@/dados/repositorios';
@@ -54,13 +54,13 @@ describe('repetir encomenda', () => {
     renderizarApp('/meus-pedidos', { repositorios: repos });
     await u.click(await screen.findByRole('button', { name: 'Repetir encomenda' }, { timeout: 3000 }));
 
-    const painel = await screen.findByRole('dialog', { name: 'Sua encomenda' });
-    expect(within(painel).getByText('Torta Mousse de Alho Poró')).toBeInTheDocument();
-    expect(within(painel).getByText(/3 unidades/)).toBeInTheDocument();
+    await screen.findByRole('heading', { name: 'Sua sacola' });
+    expect(screen.getByText('Torta Mousse de Alho Poró')).toBeInTheDocument();
+    expect(screen.getByText(/3 unidades/)).toBeInTheDocument();
     expect(sacola()).toEqual([{ produtoId: TORTA, modo: 'unidades', quantidade: 3 }]);
     // a linha "por pessoas" não volta (a loja vende só por unidade); o produto está à venda, então o aviso é o de itens antigos
-    expect(within(painel).getByText(AVISO_ANTIGO)).toBeInTheDocument();
-    expect(within(painel).queryByText(AVISO)).toBeNull();
+    expect(screen.getByText(AVISO_ANTIGO)).toBeInTheDocument();
+    expect(screen.queryByText(AVISO)).toBeNull();
   });
 
   it('no pedido do cliente, usa o preço de hoje e deixa de fora o esgotado e o que saiu do catálogo, com aviso', async () => {
@@ -75,9 +75,10 @@ describe('repetir encomenda', () => {
     renderizarApp(`/meus-pedidos/${pedido.id}`, { repositorios: repos });
     await u.click(await screen.findByRole('button', { name: 'Repetir encomenda' }, { timeout: 3000 }));
 
-    const painel = await screen.findByRole('dialog', { name: 'Sua encomenda' });
-    expect(within(painel).getByText(/1 unidade · R\$\s*164,40/)).toBeInTheDocument();
-    expect(within(painel).getByText(AVISO)).toBeInTheDocument();
+    await screen.findByRole('heading', { name: 'Sua sacola' });
+    expect(screen.getByText('1 unidade')).toBeInTheDocument();
+    expect(screen.getAllByText(/R\$\s*164,40/).length).toBeGreaterThan(0);
+    expect(screen.getByText(AVISO)).toBeInTheDocument();
     expect(sacola()).toEqual([{ produtoId: TORTA, modo: 'unidades', quantidade: 1 }]);
   });
 
@@ -89,8 +90,8 @@ describe('repetir encomenda', () => {
     await repos.produtos.salvar({ ...beef, disponibilidade: 'esgotado' }); // esgotou depois do pedido
     renderizarApp(`/meus-pedidos/${pedido.id}`, { repositorios: repos });
     await u.click(await screen.findByRole('button', { name: 'Repetir encomenda' }, { timeout: 3000 }));
-    const painel = await screen.findByRole('dialog', { name: 'Sua encomenda' });
-    expect(within(painel).getByText(AVISO)).toBeInTheDocument();
+    await screen.findByRole('heading', { name: 'Sua sacola' });
+    expect(screen.getByText(AVISO)).toBeInTheDocument();
     expect(sacola()).toEqual([{ produtoId: TORTA, modo: 'unidades', quantidade: 1 }]);
   });
 
@@ -112,7 +113,7 @@ describe('repetir encomenda', () => {
     await criarPedido(repos, conta, [item(TORTA, 'unidades', 1)]);
     renderizarApp('/meus-pedidos', { repositorios: repos });
     await u.click(await screen.findByRole('button', { name: 'Repetir encomenda' }, { timeout: 3000 }));
-    await screen.findByRole('dialog', { name: 'Sua encomenda' });
+    await screen.findByRole('heading', { name: 'Sua sacola' });
     expect(screen.queryByText(AVISO)).toBeNull();
   });
 });

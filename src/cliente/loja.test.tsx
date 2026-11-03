@@ -70,11 +70,10 @@ describe('loja do cliente', () => {
     await u.click(within(cartao).getByRole('button', { name: /^Adicionar/ }));
     await u.click(within(cartao).getByRole('button', { name: 'Aumentar Torta Mousse de Alho Poró' })); // 2 unidades
     expect(within(screen.getByRole('region', { name: 'Sacola' })).getByText('R$ 328,80', { exact: false })).toBeInTheDocument(); // barra: 2 × R$ 164,40 (planilha)
-    await u.click(screen.getByRole('button', { name: 'Ver sacola' }));
-    const painel = screen.getByRole('dialog');
-    expect(within(painel).getByText(/2 unidades/)).toBeInTheDocument();
-    expect(within(painel).getByText('Entrega')).toBeInTheDocument();
-    expect(within(painel).getByText('A combinar')).toBeInTheDocument();
+    await u.click(screen.getByRole('link', { name: 'Ver sacola' }));
+    expect(await screen.findByRole('heading', { name: 'Sua sacola' })).toBeInTheDocument();
+    expect(screen.getByText(/2 unidades/)).toBeInTheDocument();
+    expect(screen.getByText('Frete').nextSibling).toHaveTextContent('Calculado no próximo passo');
   });
 
   it('linhas antigas da sacola "por pessoas" guardadas no navegador são descartadas ao ler', async () => {

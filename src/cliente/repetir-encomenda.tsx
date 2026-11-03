@@ -7,15 +7,15 @@ import { useProdutos } from '@/dados/consultas';
 import type { Pedido } from '@/dominio/pedidos';
 import { estaAVenda } from '@/dominio/produtos';
 import { cn } from '@/lib/utils';
-import { useSacola, type PedidoParaAbrirASacola } from './sacola';
+import { useSacola, type AvisoParaASacola } from './sacola';
 
 export const AVISO_DE_FORA_DE_VENDA = 'Alguns itens não estão mais à venda.';
 export const AVISO_DE_ITENS_ANTIGOS = 'Alguns itens antigos não puderam ser repetidos.';
 
 /**
  * Botão "Repetir encomenda": soma à sacola, por unidade, cada item do pedido cujo produto ainda existe e está à
- * venda (o preço é o de hoje, a sacola recalcula). Linhas antigas "por pessoas" ficam de fora (com aviso próprio). Depois, vai à loja
- * com a sacola aberta; se nada voltou, só avisa ali mesmo.
+ * venda (o preço é o de hoje, a sacola recalcula). Linhas antigas "por pessoas" ficam de fora (com aviso próprio). Depois, vai à página
+ * da sacola; se nada voltou, só avisa ali mesmo.
  */
 export function RepetirEncomenda({ pedido, className, tamanho }: { pedido: Pedido; className?: string; /** 'sm': mais baixo, para listas. */ tamanho?: 'sm' }) {
   const { linhas, definir } = useSacola();
@@ -49,8 +49,8 @@ export function RepetirEncomenda({ pedido, className, tamanho }: { pedido: Pedid
       const jaHavia = linhas.find((l) => l.produtoId === produtoId)?.quantidade ?? 0;
       definir(produtoId, jaHavia + quantidade);
     }
-    const estado: PedidoParaAbrirASacola = { abrirSacola: true, ...(aviso && { aviso }) };
-    navegar('/', { state: estado });
+    const estado: AvisoParaASacola = aviso ? { aviso } : {};
+    navegar('/sacola', { state: estado });
   }
 
   return (
