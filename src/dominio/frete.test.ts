@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   chaveDoEnderecoDoFrete,
   configuracaoDoFreteLida,
+  configuracaoDoFreteParaGuardar,
   enderecoCompletoParaOFrete,
   errosDaConfiguracaoDoFrete,
   REGRA_PADRAO_DO_FRETE,
@@ -67,7 +68,7 @@ describe('a conta do frete (só a ida)', () => {
       multiplicadorDoCarro: 1.3,
     });
     // desligado de fábrica (16/10/2026): o frete fica a combinar até a dona ligar
-    expect(REGRA_PADRAO_DO_FRETE.calcularPorDistancia).toBe(false);
+    expect(REGRA_PADRAO_DO_FRETE.calcularPorDistancia).toBe(true);
   });
 });
 
@@ -86,10 +87,13 @@ describe('a configuração do frete', () => {
   it('sem nada guardado, os valores de fábrica; o que falta num dado antigo vem deles', () => {
     expect(configuracaoDoFreteLida(null)).toEqual(REGRA_PADRAO_DO_FRETE);
     expect(configuracaoDoFreteLida({ valorPorKm: 3 })).toEqual({ ...REGRA_PADRAO_DO_FRETE, valorPorKm: 3 });
-    expect(configuracaoDoFreteLida({ calcularPorDistancia: true }).calcularPorDistancia).toBe(true);
-    // o "ligado" de antes (ligado de fábrica em 15/10) não liga mais o cálculo
-    expect(configuracaoDoFreteLida({ ligado: true } as never).calcularPorDistancia).toBe(false);
-    expect(configuracaoDoFreteLida({ ligado: true } as never)).not.toHaveProperty('ligado');
+    // 03/11/2026: liga de fábrica; os liga/desliga antigos (`ligado` e `calcularPorDistancia`) não valem mais
+    expect(configuracaoDoFreteLida({ calcularPorDistancia: false } as never).calcularPorDistancia).toBe(true);
+    expect(configuracaoDoFreteLida({ ligado: false } as never)).not.toHaveProperty('ligado');
+    // só o buffet desmarcar desliga
+    expect(configuracaoDoFreteLida({ desligadoPeloBuffet: true })).toEqual({ ...REGRA_PADRAO_DO_FRETE, calcularPorDistancia: false });
+    expect(configuracaoDoFreteParaGuardar({ ...REGRA_PADRAO_DO_FRETE, calcularPorDistancia: false }, undefined)).toMatchObject({ desligadoPeloBuffet: true });
+    expect(configuracaoDoFreteParaGuardar(REGRA_PADRAO_DO_FRETE, undefined)).not.toHaveProperty('desligadoPeloBuffet');
   });
 });
 
