@@ -95,7 +95,7 @@ describe('a ficha do buffet nas telas', () => {
     const endereco = within(buffet).getByRole('link', { name: `${window.location.origin}/bela` });
     expect(endereco).toHaveAttribute('href', `${window.location.origin}/bela`);
     expect(endereco).toHaveAttribute('target', '_blank');
-    expect(within(buffet).getByText('O endereço funciona depois que o domínio for configurado.')).toBeInTheDocument();
+    expect(within(buffet).queryByText(/depois que o domínio/)).toBeNull();
     expect(within(buffet).getByText('Ativo')).toBeInTheDocument();
     expect(within(buffet).getByText('28/10/2026')).toBeInTheDocument();
     // o endereço é só para ver

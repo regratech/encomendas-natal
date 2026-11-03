@@ -35,7 +35,6 @@ export function textoDaSituacao(b: Pick<BuffetDaLista, 'situacao' | 'apagarEm'>)
 
 /** O endereço do buffet: com o domínio principal, o endereço inteiro; sem ele, o endereço principal com a barra e o nome (03/11/2026). */
 export const enderecoDe = (subdominio: string, dominio: string | null) => (dominio ? `https://${subdominio}.${dominio}` : `${window.location.origin}/${subdominio}`);
-export const SEM_DOMINIO = 'O endereço funciona depois que o domínio for configurado.';
 /** O aviso da senha temporária (o mesmo na criação do buffet e na ficha). */
 export const PASSE_A_SENHA = 'Passe esta senha ao administrador do buffet. O convite por e-mail fica para depois que o domínio e o envio de e-mails estiverem configurados.';
 
@@ -138,7 +137,6 @@ function PainelDaPlataforma({ plataforma }: { plataforma: Plataforma }) {
                     </a>
                   </p>
                 ))}
-                {!dominio && <p className="text-[13px] text-muted-foreground">{SEM_DOMINIO}</p>}
                 <p className={cn('mt-1 text-sm font-medium', b.situacao === 'ativo' ? 'text-primary-forte' : 'text-destructive')}>{textoDaSituacao(b)}</p>
               </div>
               {!b.protegido && (
@@ -321,7 +319,6 @@ function NovoBuffet({
             erro={doEndereco && !doEndereco.disponivel ? doEndereco.erro : undefined}
             dica={nomeDoEndereco ? `${enderecoDe(nomeDoEndereco, dominio)}${doEndereco?.disponivel ? ' (disponível)' : ''}` : undefined}
           />
-          {!dominio && <p className="text-[13px] text-muted-foreground">{SEM_DOMINIO}</p>}
         </section>
 
         <section className="cartao grid gap-4 p-5" aria-label="Administrador do buffet">

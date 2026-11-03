@@ -117,7 +117,7 @@ describe('"Outros buffets" nas telas', () => {
     const endereco = within(itens[1]).getByRole('link', { name: `${window.location.origin}/bela` });
     expect(endereco).toHaveAttribute('href', `${window.location.origin}/bela`);
     expect(endereco).toHaveAttribute('target', '_blank');
-    expect(within(itens[1]).getByText('O endereço funciona depois que o domínio for configurado.')).toBeInTheDocument();
+    expect(within(itens[1]).queryByText(/depois que o domínio/)).toBeNull();
     expect(within(itens[2]).getByText(/^Em exclusão, apaga em \d{2}\/\d{2}\/2026$/)).toBeInTheDocument();
     expect(within(itens[2]).getByRole('button', { name: 'Desfazer exclusão' })).toBeInTheDocument();
 
