@@ -37,7 +37,7 @@ describe('esgotado some na hora para o cliente', () => {
 
     await mudarVenda(repos, BEEF, true, true);
     const linha = (await screen.findByText('Beef Wellington')).closest('article')!;
-    expect(within(linha).getByRole('button', { name: 'Adicionar' })).toBeInTheDocument();
+    expect(within(linha).getByRole('button', { name: /^Adicionar/ })).toBeInTheDocument();
   });
 
   it('o ADM esgota em outra aba: o item sai da sacola guardada, com aviso', async () => {
@@ -71,7 +71,7 @@ describe('esgotado some na hora para o cliente', () => {
     const linha = (await screen.findByText('Beef Wellington')).closest('article')!;
 
     await mudarVenda(repos, BEEF, false, false); // a loja ainda mostra o produto
-    await u.click(within(linha).getByRole('button', { name: 'Adicionar' }));
+    await u.click(within(linha).getByRole('button', { name: /^Adicionar/ }));
     expect(await screen.findByText('Este produto acabou de esgotar.')).toBeInTheDocument();
     expect(sacolaGuardada()).toEqual([]);
     expect(screen.queryByRole('region', { name: 'Sacola' })).toBeNull();
@@ -79,7 +79,7 @@ describe('esgotado some na hora para o cliente', () => {
 
     // um produto à venda entra normalmente
     const torta = screen.getByText('Torta Mousse de Alho Poró').closest('article')!;
-    await u.click(within(torta).getByRole('button', { name: 'Adicionar' }));
+    await u.click(within(torta).getByRole('button', { name: /^Adicionar/ }));
     await waitFor(() => expect(sacolaGuardada()).toEqual([{ produtoId: TORTA, modo: 'unidades', quantidade: 1 }]));
   });
 

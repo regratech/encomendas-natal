@@ -9,8 +9,8 @@ import { ControleDaSacola, DetalheDoProduto, PrecoDoProduto, resumoDoProduto } f
  * Linha da lista da loja: a foto do produto em destaque (quadrada, sempre do mesmo tamanho, carregada só quando
  * aparece), o nome, a descrição (se houver), "R$ x / unidade" (ou a unidade de venda do cadastro) e, embaixo, o
  * essencial para comprar numa linha só: o peso ou a quantidade e "serve N pessoas", só o que estiver preenchido (o
- * resto fica na janela do produto, no bloco "Informações"); o Adicionar fica à direita no computador e embaixo do
- * texto no celular. Produto sem foto mostra um espaço neutro do mesmo tamanho, para a lista ficar uniforme. O nome e a
+ * resto fica na janela do produto, no bloco "Informações"); o "+" de adicionar (que vira − n +) fica à direita no
+ * computador e embaixo do texto no celular. Produto sem foto mostra um espaço neutro do mesmo tamanho, para a lista ficar uniforme. O nome e a
  * foto abrem os detalhes do produto, com as fotos e o vídeo. Esgotado visível: a linha fica apagada, com o aviso "Esgotado" no lugar do botão.
  */
 export function LinhaDoProduto({ produto, embalagem }: { produto: Produto; embalagem?: Embalagem }) {
@@ -56,8 +56,8 @@ export function LinhaDoProduto({ produto, embalagem }: { produto: Produto; embal
             </p>
           )}
         </div>
-        <div className="flex w-[7.75rem] shrink-0 sm:justify-end">
-          <ControleDaSacola produto={produto} className="w-full" />
+        <div className="flex shrink-0 sm:w-[7.75rem] sm:justify-end">
+          <ControleDaSacola produto={produto} forma="mais" />
         </div>
       </div>
       {aberto && <DetalheDoProduto produto={produto} embalagem={embalagem} aoFechar={() => setAberto(false)} />}
@@ -66,10 +66,10 @@ export function LinhaDoProduto({ produto, embalagem }: { produto: Produto; embal
 }
 
 /**
- * O cartão do produto, no modo "Cartões" da loja (26/10/2026): a foto no alto (a versão pequena, carregada só quando
- * aparece, no mesmo tamanho em todos os cartões), o nome, a descrição curta, o preço, o resumo (peso e pessoas) e o
- * mesmo Adicionar da lista, embaixo. A foto e o nome abrem a mesma janela do produto. Esgotado visível: o cartão fica
- * apagado, com o aviso "Esgotado" no lugar do botão.
+ * O cartão do produto, no modo "Cartões" da loja (desenho de 03/11/2026): a foto quadrada à esquerda (a versão pequena,
+ * carregada só quando aparece), e ao lado o nome, a descrição curta, o resumo (peso e pessoas) e, embaixo, o preço e o
+ * "+" de adicionar, que vira − n + no próprio cartão. A foto e o nome abrem a mesma janela do produto. Esgotado
+ * visível: o cartão fica apagado, com o aviso "Esgotado" no lugar do "+".
  */
 export function CartaoDoProduto({ produto, embalagem }: { produto: Produto; embalagem?: Embalagem }) {
   const [aberto, setAberto] = useState(false);
@@ -78,24 +78,24 @@ export function CartaoDoProduto({ produto, embalagem }: { produto: Produto; emba
   const resumo = resumoDoProduto(produto);
 
   return (
-    <article data-cartao-do-produto className="flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card shadow-[0_1px_2px_hsl(var(--sombra)/0.05)]">
+    <article data-cartao-do-produto className="flex h-full min-w-0 gap-3 overflow-hidden rounded-xl border border-border bg-card p-3 shadow-[0_1px_2px_hsl(var(--sombra)/0.05)]">
       <button
         type="button"
         tabIndex={-1}
         aria-hidden
         data-foto-do-produto={capa ? 'foto' : 'sem-foto'}
         onClick={() => setAberto(true)}
-        className={cn('block aspect-[4/3] w-full shrink-0 overflow-hidden bg-muted', esgotado && 'opacity-55')}
+        className={cn('block aspect-square w-[92px] shrink-0 self-start overflow-hidden rounded-lg bg-muted sm:w-[104px]', esgotado && 'opacity-55')}
       >
         {capa ? (
-          <img src={enderecoDaMiniatura(capa)} alt="" width={480} height={360} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+          <img src={enderecoDaMiniatura(capa)} alt="" width={208} height={208} loading="lazy" decoding="async" className="h-full w-full object-cover" />
         ) : (
           <span className="grid h-full w-full place-items-center bg-gradient-to-br from-muted to-accent/40 text-fraca/60">
             <UtensilsCrossed className="h-8 w-8" strokeWidth={1.5} />
           </span>
         )}
       </button>
-      <div className="flex min-w-0 flex-1 flex-col gap-3 p-3 sm:p-4">
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
         <div className={cn('min-w-0 flex-1', esgotado && 'opacity-55')}>
           <h3 className="font-titulo text-[15px] font-semibold leading-snug text-foreground sm:text-[16px]">
             <button
@@ -107,14 +107,18 @@ export function CartaoDoProduto({ produto, embalagem }: { produto: Produto; emba
             </button>
           </h3>
           {produto.descricao && <p className="mt-1 line-clamp-2 break-words text-[12.5px] leading-snug text-muted-foreground">{produto.descricao}</p>}
-          <PrecoDoProduto produto={produto} embalagem={embalagem} />
           {resumo && (
             <p data-resumo-do-produto className="mt-1 text-[12.5px] font-medium leading-snug text-foreground/80">
               {resumo}
             </p>
           )}
         </div>
-        <ControleDaSacola produto={produto} className="w-full" />
+        <div className="flex items-end justify-between gap-2">
+          <div className={cn('min-w-0', esgotado && 'opacity-55')}>
+            <PrecoDoProduto produto={produto} embalagem={embalagem} />
+          </div>
+          <ControleDaSacola produto={produto} forma="mais" />
+        </div>
       </div>
       {aberto && <DetalheDoProduto produto={produto} embalagem={embalagem} aoFechar={() => setAberto(false)} />}
     </article>

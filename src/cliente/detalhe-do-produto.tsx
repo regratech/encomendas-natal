@@ -1,4 +1,4 @@
-import { UtensilsCrossed } from 'lucide-react';
+import { Plus, UtensilsCrossed } from 'lucide-react';
 import { Button } from '@/componentes/ui/button';
 import { CampoQuantidade } from '@/componentes/ui/campo-quantidade';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/componentes/ui/dialog';
@@ -45,8 +45,11 @@ export function PrecoDoProduto({ produto, embalagem, grande }: { produto: Produt
   );
 }
 
-/** Adicionar, que vira − n + quando está na sacola; produto esgotado mostra só o aviso (não dá para pôr na sacola). */
-export function ControleDaSacola({ produto, className }: { produto: Produto; className?: string }) {
+/**
+ * Adicionar, que vira − n + quando está na sacola; produto esgotado mostra só o aviso (não dá para pôr na sacola).
+ * `forma`: 'texto' (padrão) é o botão "Adicionar"; 'mais' é o botão quadrado "+" dos cartões e da lista da vitrine.
+ */
+export function ControleDaSacola({ produto, className, forma = 'texto' }: { produto: Produto; className?: string; forma?: 'texto' | 'mais' }) {
   const { linhas, definir, adicionar } = useSacola();
   const linha = linhas.find((l) => l.produtoId === produto.id);
   if (!estaAVenda(produto)) {
@@ -58,6 +61,21 @@ export function ControleDaSacola({ produto, className }: { produto: Produto; cla
   }
   // pôr ou aumentar relê o produto guardado antes (`adicionar`), para não pôr na sacola algo que acabou de esgotar
   if (linha) return <CampoQuantidade compacto rotulo={produto.nome} valor={linha.quantidade} aoMudar={(n) => (n > linha.quantidade ? void adicionar(produto.id, n) : definir(produto.id, n))} />;
+  if (forma === 'mais') {
+    return (
+      <button
+        type="button"
+        aria-label={`Adicionar ${produto.nome}`}
+        onClick={() => void adicionar(produto.id, 1)}
+        className={cn(
+          'grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground shadow-sm transition-colors hover:bg-primary-forte focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+          className,
+        )}
+      >
+        <Plus className="h-5 w-5" aria-hidden />
+      </button>
+    );
+  }
   return (
     <Button variant="outline" className={cn('h-10 w-full rounded-full border-primary/60 text-primary-forte hover:border-primary hover:bg-accent', className)} onClick={() => void adicionar(produto.id, 1)}>
       Adicionar

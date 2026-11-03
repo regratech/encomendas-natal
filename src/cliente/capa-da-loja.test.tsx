@@ -97,6 +97,18 @@ describe('topo da vitrine', () => {
     await u.click(await screen.findByRole('button', { name: 'Abrir busca' }));
     expect(screen.getByRole('button', { name: 'Fechar busca' })).toBeInTheDocument();
   });
+
+  it('fechar a busca no celular limpa o texto, para não ficar um filtro invisível', async () => {
+    const u = userEvent.setup();
+    renderizarApp('/');
+    await screen.findByText('Beef Wellington');
+    await u.click(screen.getByRole('button', { name: 'Abrir busca' }));
+    await u.type(screen.getByRole('searchbox', { name: 'Buscar produto' }), 'wellington');
+    await waitFor(() => expect(screen.queryByText('Torta Mousse de Alho Poró')).toBeNull());
+    await u.click(screen.getByRole('button', { name: 'Fechar busca' }));
+    expect(screen.getByRole('searchbox', { name: 'Buscar produto' })).toHaveValue('');
+    expect(screen.getByText('Torta Mousse de Alho Poró')).toBeInTheDocument();
+  });
 });
 
 describe('mensagem de arquivo errado da capa', () => {

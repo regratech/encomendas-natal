@@ -67,7 +67,11 @@ function BuscaDoTopo() {
           )}
         </div>
         {aberta && (
-          <button type="button" aria-label="Fechar busca" onClick={() => setAberta(false)} className={cn(botaoRedondo, 'sm:hidden')}>
+          <button type="button" aria-label="Fechar busca" onClick={() => {
+              // fechar também apaga o texto: sem o campo à vista, não fica um filtro invisível
+              setBusca('');
+              setAberta(false);
+            }} className={cn(botaoRedondo, 'sm:hidden')}>
             <X className="h-5 w-5" aria-hidden />
           </button>
         )}
