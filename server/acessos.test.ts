@@ -401,18 +401,20 @@ describe('quem não entrou', () => {
     expect(await resultado(ana.chamar('precos', 'obter'))).toEqual({});
   });
 
-  it('a vitrine pede a conta (26/10/2026: a loja só abre depois de entrar); a identidade e a configuração, que a página de entrar usa, continuam públicas', async () => {
+  it('a vitrine abre sem login (03/11/2026); o resto continua pedindo a conta; a identidade e a configuração continuam públicas', async () => {
     const { app } = await cenario();
     const anonimo = navegador(app);
     expect(await resultado(anonimo.chamar('configuracao', 'obter'))).toMatchObject({ nomeDoBuffet: 'Buffet da Dona' });
     expect(await resultado(anonimo.chamar('identidade', 'obter'))).toBeDefined();
     expect((await anonimo.buscar('/api/logo-do-buffet')).status).not.toBe(401);
 
+    // a vitrine: receitas e preços saem vazios (o preço já vem pronto)
+    expect((await anonimo.chamar('produtos', 'listar')).status).toBe(200);
+    expect((await anonimo.chamar('embalagens', 'listar')).status).toBe(200);
+    expect(await resultado(anonimo.chamar('receitas', 'listar'))).toEqual([]);
+    expect(await resultado(anonimo.chamar('precos', 'obter'))).toEqual({});
+
     for (const [grupo, metodo, ...args] of [
-      ['produtos', 'listar'],
-      ['embalagens', 'listar'],
-      ['receitas', 'listar'],
-      ['precos', 'obter'],
       ['pedidos', 'listar'],
       ['pedidos', 'criar', pedidoDoSite('x', 'X')],
       ['pedidos', 'daConta', 'x'],
