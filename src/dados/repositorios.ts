@@ -201,6 +201,12 @@ export interface Configuracao {
 }
 export { ErroDeAcesso };
 
+/**
+ * A gravação no armazenamento falhou (sem espaço). Continua um `ErroDeAcesso` para as telas de sempre; o Inventário
+ * (03/11/2026) a separa da recusa de uma linha e para tudo.
+ */
+class ErroDeGravacao extends ErroDeAcesso {}
+
 /** `pedidos.criar` recusa um pedido por PIX sem o comprovante (decisão da dona de 07/10/2026). */
 export const MENSAGEM_PEDIDO_PIX_SEM_COMPROVANTE = 'O pedido por PIX precisa do comprovante do pagamento.';
 
@@ -540,7 +546,7 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
     try {
       armazenamento.setItem(chave, JSON.stringify(valor));
     } catch {
-      throw new ErroDeAcesso('Sem espaço no navegador para guardar o arquivo. Tente uma imagem menor.');
+      throw new ErroDeGravacao('Sem espaço no navegador para guardar o arquivo. Tente uma imagem menor.');
     }
   }
 
@@ -1097,7 +1103,9 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
         const responsavel = typeof dados.responsavel === 'string' ? dados.responsavel.trim() : '';
         if (dados.linhas.length && !responsavel) throw new ErroDeAcesso(MENSAGEM_SEM_RESPONSAVEL);
         const resumo = { ajustados: 0, iguais: 0, recusados: [] as { insumoId: string; erro: string }[] };
-        for (const linha of dados.linhas) {
+        // o mesmo insumo duas vezes na mesma chamada: vale a última contagem
+        const linhas = [...new Map(dados.linhas.map((l) => [l?.insumoId, l] as const)).values()];
+        for (const linha of linhas) {
           const insumoId = typeof linha?.insumoId === 'string' ? linha.insumoId : '';
           try {
             // só os insumos que a tela do Inventário mostra: ativos e sem "Não uso"
@@ -1108,8 +1116,10 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
             if (!movimentacoes().some((m) => m.chaveDaOperacao === chave)) lancar(movimentacaoDoInventario(inventarioId, linha, responsavel));
             resumo.ajustados++;
           } catch (erro) {
-            if (erro instanceof Error && erro.message === MENSAGEM_CONTADO_IGUAL) resumo.iguais++;
-            else resumo.recusados.push({ insumoId, erro: erro instanceof Error ? erro.message : String(erro) });
+            // só a recusa da regra fica na linha; uma falha ao gravar (ou outra qualquer) para tudo e sobe
+            if (!(erro instanceof ErroDeAcesso) || erro instanceof ErroDeGravacao) throw erro;
+            if (erro.message === MENSAGEM_CONTADO_IGUAL) resumo.iguais++;
+            else resumo.recusados.push({ insumoId, erro: erro.message });
           }
         }
         return resumo;

@@ -76,10 +76,50 @@ describe('estoque.inventario', () => {
     const { r, a, saldo, doInventario } = await comEstoque();
     const dados = { inventarioId: 'inv-1', linhas: [{ insumoId: a.id, contado: 500, unidade: 'g' as const }], responsavel: 'Dona' };
     await r.estoque.inventario(dados);
-    const segunda = await r.estoque.inventario(dados);
-    expect(segunda.recusados).toEqual([]);
+    // a repetida conta como ajustada (a tela mostra o mesmo número da primeira vez), sem lançar outra vez
+    expect(await r.estoque.inventario(dados)).toEqual({ ajustados: 1, iguais: 0, recusados: [] });
     expect(await doInventario()).toHaveLength(1);
     expect(await saldo(a.id)).toBeCloseTo(0.5, 9);
+  });
+
+  it('o mesmo insumo duas vezes na mesma chamada: vale a última contagem, um lançamento só', async () => {
+    const { r, a, saldo, doInventario } = await comEstoque();
+    const resumo = await r.estoque.inventario({
+      inventarioId: 'inv-1',
+      linhas: [
+        { insumoId: a.id, contado: 1, unidade: 'kg' },
+        { insumoId: a.id, contado: 300, unidade: 'g' },
+      ],
+      responsavel: 'Dona',
+    });
+    expect(resumo).toEqual({ ajustados: 1, iguais: 0, recusados: [] });
+    expect(await doInventario()).toHaveLength(1);
+    expect(await saldo(a.id)).toBeCloseTo(0.3, 9);
+  });
+
+  it('uma falha que não é recusa da regra (gravar no armazenamento, erro qualquer) sobe, não vira linha recusada', async () => {
+    const m = memoria();
+    const r = criarRepositoriosLocais(m);
+    const a = await r.insumos.salvar(acucar);
+    const l = await r.insumos.salvar(leite);
+    const linhas = [
+      { insumoId: a.id, contado: 1, unidade: 'kg' as const },
+      { insumoId: l.id, contado: 1, unidade: 'L' as const },
+    ];
+    const gravarDeVerdade = m.setItem;
+    m.setItem = () => {
+      throw new Error('QuotaExceededError');
+    };
+    await expect(r.estoque.inventario({ inventarioId: 'inv-1', linhas, responsavel: 'Dona' })).rejects.toThrow('Sem espaço no navegador');
+    m.setItem = gravarDeVerdade;
+    const lerDeVerdade = m.getItem;
+    m.getItem = (k) => {
+      if (k === 'encomendas:movimentacoes') throw new TypeError('falha qualquer');
+      return lerDeVerdade(k);
+    };
+    await expect(r.estoque.inventario({ inventarioId: 'inv-2', linhas, responsavel: 'Dona' })).rejects.toThrow(TypeError);
+    m.getItem = lerDeVerdade;
+    expect(await r.estoque.movimentacoes()).toEqual([]);
   });
 
   it('o saldo mudou entre abrir e salvar (2 kg para 1,5 kg): fica o contado', async () => {
