@@ -123,7 +123,7 @@ export interface OpcoesDoApp {
   agora?: () => number;
   /** O número do pedido novo pelo contador do banco (dados em tabelas, fase B2); sem ele, sai dos dados guardados. */
   reservarNumeroDoPedido?: (minimo: number) => Promise<number>;
-  /** Quem mede a distância do frete (o OpenRouteService, com `ORS_API_KEY`); sem ele, o frete fica "A Combinar". */
+  /** Quem mede a distância do frete (o Google Maps, com `GOOGLE_MAPS_CHAVE_DA_API`, ou o OpenRouteService); sem ele, o frete fica "A Combinar". */
   medidorDeDistancia?: MedidorDeDistancia;
   /** Onde ficam as sessões encerradas e as marcas dos usuários (padrão: na memória deste processo). */
   registroDeSessoes?: RegistroDeSessoes;

@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Endereco } from '@/dominio/contas';
-import { criarCacheDoFrete, criarClienteOrs, criarMedidorDeDistancia, LIMITE_DE_CONSULTAS, VALIDADE_DO_CACHE, type ClienteDeMapas, type Ponto } from './frete';
+import { clienteDeMapasDoAmbiente, criarCacheDoFrete, criarClienteGoogle, criarClienteOrs, criarMedidorDeDistancia, LIMITE_DE_CONSULTAS, VALIDADE_DO_CACHE, type ClienteDeMapas, type Ponto } from './frete';
 
 const SAIDA: Endereco = { cep: '01310-100', logradouro: 'Avenida Paulista', numero: '1000', complemento: '', bairro: 'Bela Vista', cidade: 'São Paulo', uf: 'SP' };
 const CLIENTE: Endereco = { cep: '04538-133', logradouro: 'Avenida Brigadeiro Faria Lima', numero: '3477', complemento: 'Sala 1', bairro: 'Itaim Bibi', cidade: 'São Paulo', uf: 'SP' };
@@ -149,5 +149,67 @@ describe('o cliente do OpenRouteService', () => {
     expect(JSON.parse(String(f.pedidos[0].opcoes?.body))).toEqual({ coordinates: [[-46.65, -23.56], [-46.68, -23.58]] });
     expect(await criarClienteOrs('k', fetchFalso(() => json({ error: { code: 2010 } }, 404)).buscar).medirIda([0, 0], [1, 1])).toBeNull();
     await expect(criarClienteOrs('k', fetchFalso(() => json({}, 500)).buscar).medirIda([0, 0], [1, 1])).rejects.toThrow();
+  });
+});
+
+describe('o cliente do Google Maps', () => {
+  function fetchFalso(resposta: (endereco: string, opcoes?: RequestInit) => Response) {
+    const pedidos: { endereco: string; opcoes?: RequestInit }[] = [];
+    return {
+      pedidos,
+      buscar: async (endereco: string, opcoes?: RequestInit) => {
+        pedidos.push({ endereco, opcoes });
+        return resposta(endereco, opcoes);
+      },
+    };
+  }
+  const json = (corpo: unknown, status = 200) => new Response(JSON.stringify(corpo), { status, headers: { 'Content-Type': 'application/json' } });
+  const achado = (location_type: string) => json({ status: 'OK', results: [{ geometry: { location: { lat: -23.58, lng: -46.68 }, location_type } }] });
+
+  it('procura o endereço só no Brasil e devolve o ponto como [longitude, latitude]', async () => {
+    const f = fetchFalso(() => achado('ROOFTOP'));
+    expect(await criarClienteGoogle('chave-secreta', f.buscar).achar('Rua A, 10, São Paulo')).toEqual([-46.68, -23.58]);
+    const url = new URL(f.pedidos[0].endereco);
+    expect(url.origin + url.pathname).toBe('https://maps.googleapis.com/maps/api/geocode/json');
+    expect(Object.fromEntries(url.searchParams)).toEqual({ address: 'Rua A, 10, São Paulo', components: 'country:BR', region: 'br', language: 'pt-BR', key: 'chave-secreta' });
+  });
+
+  it('resultado só aproximado ou sem resultado: não encontrado; cota, chave recusada ou erro: lança sem mostrar a chave', async () => {
+    expect(await criarClienteGoogle('k', fetchFalso(() => achado('RANGE_INTERPOLATED')).buscar).achar('x')).toEqual([-46.68, -23.58]);
+    expect(await criarClienteGoogle('k', fetchFalso(() => achado('APPROXIMATE')).buscar).achar('x')).toBeNull();
+    expect(await criarClienteGoogle('k', fetchFalso(() => json({ status: 'ZERO_RESULTS', results: [] })).buscar).achar('x')).toBeNull();
+    await expect(criarClienteGoogle('chave-secreta', fetchFalso(() => json({ status: 'REQUEST_DENIED' })).buscar).achar('x')).rejects.toThrow(/^(?!.*chave-secreta).*REQUEST_DENIED/);
+    await expect(criarClienteGoogle('k', fetchFalso(() => json({}, 500)).buscar).achar('x')).rejects.toThrow();
+  });
+
+  it('mede a ida de carro, sem trânsito, com a chave no cabeçalho; sem caminho, null', async () => {
+    const f = fetchFalso(() => json({ routes: [{ distanceMeters: 5234 }] }));
+    expect(await criarClienteGoogle('chave-secreta', f.buscar).medirIda([-46.65, -23.56], [-46.68, -23.58])).toBe(5234);
+    expect(f.pedidos[0].endereco).toBe('https://routes.googleapis.com/directions/v2:computeRoutes');
+    expect(f.pedidos[0].opcoes?.method).toBe('POST');
+    expect(f.pedidos[0].opcoes?.headers).toMatchObject({ 'X-Goog-Api-Key': 'chave-secreta', 'X-Goog-FieldMask': 'routes.distanceMeters' });
+    expect(JSON.parse(String(f.pedidos[0].opcoes?.body))).toEqual({
+      origin: { location: { latLng: { latitude: -23.56, longitude: -46.65 } } },
+      destination: { location: { latLng: { latitude: -23.58, longitude: -46.68 } } },
+      travelMode: 'DRIVE',
+      routingPreference: 'TRAFFIC_UNAWARE',
+    });
+    expect(await criarClienteGoogle('k', fetchFalso(() => json({})).buscar).medirIda([0, 0], [1, 1])).toBeNull();
+    expect(await criarClienteGoogle('k', fetchFalso(() => json({ routes: [{}] })).buscar).medirIda([0, 0], [0, 0])).toBe(0);
+    await expect(criarClienteGoogle('k', fetchFalso(() => json({}, 403)).buscar).medirIda([0, 0], [1, 1])).rejects.toThrow();
+  });
+
+  it('a chave do Google vale antes da do OpenRouteService; sem nenhuma, sem mapa', async () => {
+    const f = fetchFalso(() => achado('ROOFTOP'));
+    const original = globalThis.fetch;
+    globalThis.fetch = f.buscar as typeof fetch;
+    try {
+      await clienteDeMapasDoAmbiente({ GOOGLE_MAPS_CHAVE_DA_API: 'g', ORS_API_KEY: 'o' })!.achar('x');
+      expect(f.pedidos[0].endereco).toContain('maps.googleapis.com');
+    } finally {
+      globalThis.fetch = original;
+    }
+    expect(clienteDeMapasDoAmbiente({ ORS_API_KEY: 'o' })).toBeDefined();
+    expect(clienteDeMapasDoAmbiente({})).toBeUndefined();
   });
 });

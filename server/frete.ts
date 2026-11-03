@@ -1,7 +1,7 @@
 /**
- * O medidor de distância do frete (decisão da dona de 15/10/2026): o OpenRouteService, chamado SÓ daqui do servidor,
- * com a chave `ORS_API_KEY` (no ambiente ou no arquivo `.env`, como as chaves do Supabase). A chave nunca vai para o
- * navegador.
+ * O medidor de distância do frete (decisão da dona de 15/10/2026), chamado SÓ daqui do servidor: desde 03/11/2026, o
+ * Google Maps com a chave `GOOGLE_MAPS_CHAVE_DA_API`; sem ela, o OpenRouteService com a `ORS_API_KEY` (no ambiente ou
+ * no arquivo `.env`, como as chaves do Supabase). A chave nunca vai para o navegador.
  *
  *   1. acha o endereço no mapa (geocode/search, só no Brasil, perto da saída das entregas): rua, número, bairro,
  *      cidade, UF e CEP; sem resultado, tenta de novo sem o número;
@@ -73,6 +73,47 @@ export function criarClienteOrs(chave: string, buscar: Buscar = (e, o) => global
       if (!rota) return null;
       const metros = rota.summary?.distance;
       return typeof metros === 'number' ? metros : 0; // origem e destino no mesmo ponto: o ORS não manda a distância
+    },
+  };
+}
+
+export const ENDERECO_DO_GEOCODING = 'https://maps.googleapis.com/maps/api/geocode/json';
+export const ENDERECO_DAS_ROTAS = 'https://routes.googleapis.com/directions/v2:computeRoutes';
+
+/**
+ * O cliente do Google Maps (pedido da dona de 03/11/2026: acha melhor os endereços do Brasil, com o número da casa).
+ *  - achar: Geocoding API, só no Brasil. O resultado só aproximado (o centro do CEP, do bairro ou da cidade) conta como
+ *    não encontrado, como a confiança baixa do ORS. A chave vai no endereço (a Geocoding API só aceita assim): por isso
+ *    o endereço da consulta nunca vai para os logs nem para as mensagens de erro.
+ *  - medirIda: Routes API, de carro, sem trânsito (o preço básico), só os metros; a chave vai no cabeçalho.
+ */
+export function criarClienteGoogle(chave: string, buscar: Buscar = (e, o) => globalThis.fetch(e, o)): ClienteDeMapas {
+  return {
+    async achar(texto) {
+      const parametros = new URLSearchParams({ address: texto, components: 'country:BR', region: 'br', language: 'pt-BR', key: chave });
+      const resposta = await buscar(`${ENDERECO_DO_GEOCODING}?${parametros}`, { signal: AbortSignal.timeout(ESPERA_MAXIMA) });
+      if (!resposta.ok) throw new Error(`Mapa respondeu ${resposta.status} ao procurar o endereço.`);
+      const corpo = (await resposta.json()) as { status?: string; results?: { geometry?: { location?: { lat?: unknown; lng?: unknown }; location_type?: unknown } }[] };
+      if (corpo.status === 'ZERO_RESULTS') return null;
+      if (corpo.status !== 'OK') throw new Error(`Mapa respondeu ${corpo.status ?? 'sem situação'} ao procurar o endereço.`);
+      const geometria = corpo.results?.[0]?.geometry;
+      const { lat, lng } = geometria?.location ?? {};
+      if (typeof lat !== 'number' || typeof lng !== 'number' || geometria?.location_type === 'APPROXIMATE') return null;
+      return [lng, lat];
+    },
+    async medirIda(de, ate) {
+      const ponto = ([longitude, latitude]: Ponto) => ({ location: { latLng: { latitude, longitude } } });
+      const resposta = await buscar(ENDERECO_DAS_ROTAS, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': chave, 'X-Goog-FieldMask': 'routes.distanceMeters' },
+        body: JSON.stringify({ origin: ponto(de), destination: ponto(ate), travelMode: 'DRIVE', routingPreference: 'TRAFFIC_UNAWARE' }),
+        signal: AbortSignal.timeout(ESPERA_MAXIMA),
+      });
+      if (!resposta.ok) throw new Error(`Mapa respondeu ${resposta.status} ao medir o caminho.`);
+      const corpo = (await resposta.json()) as { routes?: { distanceMeters?: unknown }[] };
+      const rota = corpo.routes?.[0];
+      if (!rota) return null; // sem caminho de carro entre os dois pontos
+      return typeof rota.distanceMeters === 'number' ? rota.distanceMeters : 0; // o mesmo ponto: o Google não manda os metros
     },
   };
 }
@@ -184,7 +225,7 @@ export function criarMedidorDeDistancia(mapa: ClienteDeMapas, cache: CacheDoFret
   /** Mais uma consulta nova desta conta cabe no limite? (Conta a consulta.) */
   const cabeNoLimite = async (conta: string | undefined) => !conta || (await limite.cabe(conta));
 
-  /** O ponto do endereço no mapa (do cache ou do ORS); `null` = não encontrado. */
+  /** O ponto do endereço no mapa (do cache ou do mapa); `null` = não encontrado. */
   async function ponto(e: Endereco, perto?: Ponto): Promise<Ponto | null> {
     const chave = `ponto:${chaveDoEnderecoDoFrete(e)}`;
     const guardado = await cache.ler(chave);
@@ -218,25 +259,31 @@ export function criarMedidorDeDistancia(mapa: ClienteDeMapas, cache: CacheDoFret
   };
 }
 
-const chaveDoOrs = () => {
-  const chave = process.env.ORS_API_KEY?.trim();
-  if (!chave) console.log('Frete por distância desligado: falta ORS_API_KEY. As entregas ficam com o frete a combinar.');
-  return chave;
-};
+/**
+ * O mapa das chaves do ambiente: o Google Maps (`GOOGLE_MAPS_CHAVE_DA_API`, desde 03/11/2026) quando houver; senão o
+ * OpenRouteService (`ORS_API_KEY`); sem nenhuma, nenhum (o frete fica "A Combinar").
+ */
+export function clienteDeMapasDoAmbiente(ambiente: NodeJS.ProcessEnv = process.env): ClienteDeMapas | undefined {
+  const google = ambiente.GOOGLE_MAPS_CHAVE_DA_API?.trim();
+  if (google) return criarClienteGoogle(google);
+  const ors = ambiente.ORS_API_KEY?.trim();
+  if (ors) return criarClienteOrs(ors);
+  console.log('Frete por distância desligado: falta GOOGLE_MAPS_CHAVE_DA_API. As entregas ficam com o frete a combinar.');
+  return undefined;
+}
 
 /**
- * O medidor do dia a dia (um processo, um buffet: o Regra 3 do computador), com a chave `ORS_API_KEY`; sem ela, nenhum
- * (o frete fica "A Combinar"). O cache fica na memória e no arquivo `arquivoDoCache`.
+ * O medidor do dia a dia (um processo, um buffet: o Regra 3 do computador), com o mapa das chaves do ambiente; sem
+ * elas, nenhum (o frete fica "A Combinar"). O cache fica na memória e no arquivo `arquivoDoCache`.
  */
 export function medidorDoAmbiente(arquivoDoCache?: string): MedidorDeDistancia | undefined {
-  const chave = chaveDoOrs();
-  return chave ? criarMedidorDeDistancia(criarClienteOrs(chave), criarCacheDoFrete(arquivoDoCache)) : undefined;
+  const mapa = clienteDeMapasDoAmbiente();
+  return mapa && criarMedidorDeDistancia(mapa, criarCacheDoFrete(arquivoDoCache));
 }
 
 /** Na API sem estado: um medidor por buffet, com o cache e o limite no banco, separados por buffet. */
 export function medidoresNoBanco(cliente: SupabaseClient): ((buffetId: string) => MedidorDeDistancia) | undefined {
-  const chave = chaveDoOrs();
-  if (!chave) return undefined;
-  const mapa = criarClienteOrs(chave);
+  const mapa = clienteDeMapasDoAmbiente();
+  if (!mapa) return undefined;
   return (buffetId) => criarMedidorDeDistancia(mapa, cacheDoFreteNoBanco(cliente, buffetId), Date.now, limiteDoFreteNoBanco(cliente, buffetId));
 }

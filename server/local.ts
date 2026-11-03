@@ -8,7 +8,7 @@
  * Os insumos da planilha entram ao ligar só nos arquivos de `dados/` (e na fase A); nas tabelas, pelo comando
  * `npm run semear` (quando a planilha ou os preços mudarem), e não a cada vez que o servidor liga.
  * Quem entra: o Supabase Auth (fase B1), que precisa também de `SUPABASE_PUBLISHABLE_KEY` (`autenticacaoDoAmbiente`).
- * O frete pela distância: o OpenRouteService com `ORS_API_KEY` (`medidorDoAmbiente`, em `frete.ts`); sem ela, "A Combinar".
+ * O frete pela distância: o Google Maps (`GOOGLE_MAPS_CHAVE_DA_API`) ou o OpenRouteService (`ORS_API_KEY`), em `medidorDoAmbiente` (`frete.ts`); sem chave, "A Combinar".
  */
 import { join } from 'node:path';
 import { Hono } from 'hono';

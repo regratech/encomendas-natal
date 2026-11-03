@@ -162,7 +162,7 @@ export function chaveDoEnderecoDoFrete(e: Endereco): string {
 }
 
 /**
- * Quem mede a distância de ida pelas ruas (no servidor, o OpenRouteService com a chave `ORS_API_KEY`; nos testes, um
+ * Quem mede a distância de ida pelas ruas (no servidor, o Google Maps ou o OpenRouteService, pelas chaves do ambiente; nos testes, um
  * medidor falso). `limitarPor`: a conta de quem pediu, para o limite de consultas por pessoa (sem ele, não limita).
  */
 export interface MedidorDeDistancia {
