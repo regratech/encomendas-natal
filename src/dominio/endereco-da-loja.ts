@@ -3,6 +3,9 @@
  * além do subdomínio. Aqui fica a regra única, sem rede nem tela: quando o primeiro pedaço do caminho é nome de loja.
  */
 
+/** O servidor responde assim (404) a um endereço sem buffet; a tela mostra o mesmo texto. */
+export const MENSAGEM_ENDERECO_NAO_ENCONTRADO = 'Endereço não encontrado';
+
 /** A regra do nome de um buffet (a mesma do subdomínio): de 3 a 40 letras minúsculas, números ou hífen, sem hífen nas pontas. */
 export const NOME_DA_LOJA = /^[a-z0-9]([a-z0-9-]{1,38})[a-z0-9]$/;
 
@@ -44,4 +47,10 @@ export function semPrefixoDaLoja(caminho: string): string {
   if (!nomeDaLojaNoCaminho(caminho)) return caminho;
   const resto = caminho.slice(caminho.indexOf('/', 1) === -1 ? caminho.length : caminho.indexOf('/', 1));
   return resto === '' ? '/' : resto;
+}
+
+/** O caminho com o nome da loja em minúsculas (`/Fulano/x` vira `/fulano/x`); fora de uma loja, o mesmo caminho. */
+export function comNomeDaLojaEmMinusculas(caminho: string): string {
+  const prefixo = prefixoDaLoja(caminho);
+  return prefixo ? `${prefixo}${caminho.slice(prefixo.length)}` : caminho;
 }

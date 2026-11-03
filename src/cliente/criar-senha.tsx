@@ -6,6 +6,7 @@ import { Alerta } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { useAcesso } from '@/dados/contexto';
 import { INICIO_DO_PAPEL as DESTINO } from '@/dominio/destinos';
+import { prefixoDaLoja } from '@/dominio/endereco-da-loja';
 import { ErroDeAcesso } from '@/dominio/erros';
 import { MINIMO_DA_SENHA } from '@/dominio/usuarios';
 import { CartaoDeAcesso } from './area-de-acesso';
@@ -45,7 +46,7 @@ export function CriarSenha() {
         return;
       }
       // a sessão nova é lida de novo ao abrir a área (o cookie já foi gravado pelo servidor)
-      window.location.assign(DESTINO[papel]);
+      window.location.assign(`${prefixoDaLoja(window.location.pathname)}${DESTINO[papel]}`);
     } catch (falha) {
       setErroGeral(falha instanceof ErroDeAcesso ? falha.message : 'Não foi possível criar a senha agora. Tente de novo.');
       setEnviando(false);

@@ -19,7 +19,7 @@
  * administradora da plataforma e registrar em `acessos_da_plataforma`), e não por um cabeçalho da tela. Por isso as
  * rotas pegam o buffet só por `buffetDoPedido(c)`.
  */
-import { NOME_DA_LOJA } from '@/dominio/endereco-da-loja';
+import { MENSAGEM_ENDERECO_NAO_ENCONTRADO, NOME_DA_LOJA } from '@/dominio/endereco-da-loja';
 import { CABECALHO_DA_LOJA } from './prefixo-da-loja';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Context, MiddlewareHandler } from 'hono';
@@ -316,7 +316,8 @@ export function aceitaLojaNoCaminho(
 }
 
 export const VALIDADE_DO_CACHE_DOS_BUFFETS = 30_000;
-export const MENSAGEM_ENDERECO_NAO_ENCONTRADO = 'Endereço não encontrado';
+// a mensagem mora no domínio: a tela mostra a mesma quando a loja do endereço não existe
+export { MENSAGEM_ENDERECO_NAO_ENCONTRADO };
 
 export interface OpcoesDoResolvedor {
   configuracao?: ConfiguracaoDosEnderecos;

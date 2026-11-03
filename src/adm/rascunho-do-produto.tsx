@@ -4,6 +4,7 @@ import { Button } from '@/componentes/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/componentes/ui/dialog';
 import type { ProdutoComCusto } from '@/dados/consultas';
 import type { Produto } from '@/dominio/produtos';
+import { semPrefixoDaLoja } from '@/dominio/endereco-da-loja';
 import { cadastroDe, lerCadastro, type DadosDoCadastro, type RascunhoDoCadastro } from './cadastro-do-produto';
 import { lerCampoDePreco, type CampoEditavel } from './campo-de-preco';
 import { mensagemDoErroAoSalvarProduto, useSalvarProduto } from './usar-salvar-produto';
@@ -155,7 +156,8 @@ export function useAvisoDeSair(mudou: boolean) {
       if (destino.origin !== window.location.origin) return;
       e.preventDefault();
       e.stopPropagation();
-      setPendente(() => () => navegar(destino.pathname + destino.search + destino.hash));
+      // o roteador já põe a barra da loja na frente (03/11/2026): aqui vai o caminho sem ela
+      setPendente(() => () => navegar(semPrefixoDaLoja(destino.pathname) + destino.search + destino.hash));
     };
     window.addEventListener('beforeunload', aoDescarregar);
     document.addEventListener('click', aoClicar, true);

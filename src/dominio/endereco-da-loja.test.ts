@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NOMES_DO_SISTEMA, nomeDaLojaNoCaminho, prefixoDaLoja, semPrefixoDaLoja } from './endereco-da-loja';
+import { comNomeDaLojaEmMinusculas, NOMES_DO_SISTEMA, nomeDaLojaNoCaminho, prefixoDaLoja, semPrefixoDaLoja } from './endereco-da-loja';
 
 describe('o nome da loja no caminho', () => {
   it('o primeiro pedaço do caminho é o nome da loja, em minúsculas', () => {
@@ -27,5 +27,15 @@ describe('o nome da loja no caminho', () => {
     expect(semPrefixoDaLoja('/fulano')).toBe('/');
     expect(semPrefixoDaLoja('/fulano/')).toBe('/');
     expect(semPrefixoDaLoja('/adm')).toBe('/adm');
+  });
+});
+
+describe('o nome da loja escrito com maiúsculas', () => {
+  it('/Fulano vira /fulano (o resto do caminho fica como está); o caminho já certo e o do Regra 3 não mudam', () => {
+    expect(comNomeDaLojaEmMinusculas('/Fulano')).toBe('/fulano');
+    expect(comNomeDaLojaEmMinusculas('/FULANO/Meus-Pedidos')).toBe('/fulano/Meus-Pedidos');
+    expect(comNomeDaLojaEmMinusculas('/fulano/finalizar')).toBe('/fulano/finalizar');
+    expect(comNomeDaLojaEmMinusculas('/Adm')).toBe('/Adm');
+    expect(comNomeDaLojaEmMinusculas('/')).toBe('/');
   });
 });

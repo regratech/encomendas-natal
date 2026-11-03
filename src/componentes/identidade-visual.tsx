@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { createContext, useContext, useEffect, useMemo, type ReactNode } from 'react';
+import { chaveDaLoja } from '@/dados/base-da-api';
 import { useRepositorios } from '@/dados/contexto';
 import { conjuntosPropriosValidos, cssDoConjunto, resolverConjunto, type IdentidadeVisual } from '@/dominio/identidade-visual';
 
@@ -8,6 +9,7 @@ export const ID_DO_ESTILO_DA_IDENTIDADE = 'identidade-visual';
 /**
  * A última identidade vista neste navegador, para o app já abrir com as cores e o logo certos, sem piscar com os do
  * padrão. Fica fora do prefixo `encomendas:` de propósito: não é dado do sistema e não entra na migração para o servidor.
+ * Na loja aberta pela barra, a chave leva `@<nome>` no fim (`chaveDaLoja`): as cores de uma loja não aparecem em outra.
  */
 export const CHAVE_DA_IDENTIDADE_NO_NAVEGADOR = 'identidade-visual:ultima';
 export const CHAVE_DA_CONSULTA_DA_IDENTIDADE = ['identidade-visual'] as const;
@@ -30,7 +32,7 @@ export function aplicarConjunto(identidade: Pick<IdentidadeVisual, 'conjunto' | 
 
 function identidadeGuardadaNoNavegador(): IdentidadeVisual | undefined {
   try {
-    const guardada = JSON.parse(localStorage.getItem(CHAVE_DA_IDENTIDADE_NO_NAVEGADOR) ?? 'null') as Partial<IdentidadeVisual> | null;
+    const guardada = JSON.parse(localStorage.getItem(chaveDaLoja(CHAVE_DA_IDENTIDADE_NO_NAVEGADOR)) ?? 'null') as Partial<IdentidadeVisual> | null;
     if (!guardada || typeof guardada.conjunto !== 'string') return undefined;
     const proprios = conjuntosPropriosValidos(guardada.proprios);
     const certo = (logo: IdentidadeVisual['logo']) => (logo && typeof logo.tipo === 'string' && typeof logo.versao === 'string' ? { tipo: logo.tipo, versao: logo.versao } : undefined);
@@ -80,7 +82,7 @@ export function ProvedorDaIdentidade({ children }: { children: ReactNode }) {
     if (!consulta.data) return;
     aplicarConjunto(consulta.data);
     try {
-      localStorage.setItem(CHAVE_DA_IDENTIDADE_NO_NAVEGADOR, JSON.stringify(consulta.data));
+      localStorage.setItem(chaveDaLoja(CHAVE_DA_IDENTIDADE_NO_NAVEGADOR), JSON.stringify(consulta.data));
     } catch {
       // sem armazenamento, só não lembra na próxima abertura
     }

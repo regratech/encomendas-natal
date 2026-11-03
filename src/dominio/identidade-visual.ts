@@ -9,6 +9,7 @@
  * o resultado SEMPRE passa na conferência de contraste (`problemasDeContraste`, WCAG AA, 4,5:1 para texto), no tema
  * claro e no escuro. O servidor só aceita um conjunto pronto ou um conjunto próprio válido.
  */
+import { enderecoDaApi } from '@/dados/base-da-api';
 import { lerDataUrl } from './cadastro-de-produto';
 
 /** Uma cor em HSL, como o CSS do app guarda: "36 76% 42%" (matiz, saturação, luminosidade). */
@@ -384,7 +385,7 @@ export function errosDaIdentidade(nova: { conjunto?: unknown; logo?: unknown; lo
  * o logo para fundo claro (o de sempre) ou o logo para fundo escuro.
  */
 export function enderecoDoLogo(logo: NonNullable<IdentidadeVisual['logo']>, fundo: 'claro' | 'escuro' = 'claro'): string {
-  return `/api/${fundo === 'escuro' ? 'logo-escuro-do-buffet' : 'logo-do-buffet'}?v=${encodeURIComponent(logo.versao)}`;
+  return enderecoDaApi(`/${fundo === 'escuro' ? 'logo-escuro-do-buffet' : 'logo-do-buffet'}?v=${encodeURIComponent(logo.versao)}`);
 }
 
 /**

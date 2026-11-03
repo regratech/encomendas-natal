@@ -16,6 +16,7 @@ import { CaixaDeSelecao } from '@/componentes/ui/caixa-de-selecao';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/componentes/ui/dialog';
 import { criarPlataforma, type BuffetDaLista, type MudancaDeSituacao, type Plataforma } from '@/dados/plataforma';
 import { MINIMO_DA_SENHA } from '@/dominio/usuarios';
+import { prefixoDaLoja } from '@/dominio/endereco-da-loja';
 import { normalizarNome } from '@/dominio/custos';
 import { cn } from '@/lib/utils';
 
@@ -69,7 +70,7 @@ function PainelDaPlataforma({ plataforma }: { plataforma: Plataforma }) {
     try {
       await plataforma.entrar(b.id);
       // a página inteira de novo: nada do Regra 3 fica guardado na tela desta aba
-      window.location.assign('/adm/pedidos');
+      window.location.assign(`${prefixoDaLoja(window.location.pathname)}/adm/pedidos`);
     } catch (e) {
       setErro(e instanceof Error ? e.message : String(e));
     }
@@ -411,7 +412,7 @@ export function AvisoDaPlataforma({ plataforma = plataformaPadrao }: { plataform
   async function voltar() {
     try {
       await plataforma.voltar();
-      window.location.assign('/adm/outros-buffets');
+      window.location.assign(`${prefixoDaLoja(window.location.pathname)}/adm/outros-buffets`);
     } catch (e) {
       setErro(e instanceof Error ? e.message : String(e));
     }

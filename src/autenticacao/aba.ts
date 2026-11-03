@@ -7,6 +7,8 @@
  * abrir, a aba pergunta pelo `BroadcastChannel` se outra aba já usa a vaga dela; se sim, ela ganha uma vaga nova (e
  * passa a usar as mesmas sessões da original, `prepararAba`), e entrar com outra conta nela não mexe na original.
  */
+import { baseDaApi } from '@/dados/base-da-api';
+
 const CHAVE = 'encomendas:aba';
 const CANAL = 'encomendas:abas';
 const VAGA_VALIDA = /^[A-Za-z0-9_-]{8,24}$/;
@@ -123,7 +125,7 @@ function dentroDeOutroBuffet(): boolean {
 
 /** Um endereço da API pedido pelo navegador (foto, vídeo, logo) com a vaga desta aba, quando ela está em outro buffet. */
 export function comAbaNoEndereco(endereco: string): string {
-  if (!endereco.startsWith('/api/') || !dentroDeOutroBuffet()) return endereco;
+  if (!endereco.startsWith(`${baseDaApi()}/`) || !dentroDeOutroBuffet()) return endereco;
   const aba = abaAtual();
   if (!aba) return endereco;
   return `${endereco}${endereco.includes('?') ? '&' : '?'}aba=${encodeURIComponent(aba)}`;

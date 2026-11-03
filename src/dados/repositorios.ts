@@ -130,6 +130,7 @@ import { errosDoProduto, lerDataUrl, novoProduto, type DadosDoProdutoNovo } from
 import { estaAVenda, PREFIXO_DAS_MIDIAS, videosDoProduto, type Embalagem, type Fornecedor, type Midia, type Produto, type Receita } from '@/dominio/produtos';
 import type { TarefaDeProducao } from '@/dominio/tarefas';
 import type { Veiculo } from '@/dominio/veiculos';
+import { enderecoDaApi } from './base-da-api';
 import { CHAVES_DA_COZINHA, criarRepositoriosDaCozinha, type RepositoriosDaCozinha } from './repositorios-cozinha';
 import { criarRepositoriosDeEntregas, type AtribuirEntrega, type RepositoriosDeEntregas } from './repositorios-entregas';
 import { criarRepositoriosDeImportacao, nomesQueSairam, type RepositoriosDeImportacao } from './repositorios-importacao';
@@ -452,9 +453,9 @@ export interface OpcoesDosRepositorios {
 }
 
 /** De onde a tela busca o comprovante de um pedido (o servidor confere: o administrador ou o cliente do pedido). */
-export const enderecoDoComprovante = (pedidoId: string) => `/api/midia/comprovante/${encodeURIComponent(pedidoId)}`;
+export const enderecoDoComprovante = (pedidoId: string) => enderecoDaApi(`/midia/comprovante/${encodeURIComponent(pedidoId)}`);
 /** De onde a tela busca a imagem de uma embalagem. */
-export const enderecoDaImagemDaEmbalagem = (embalagemId: string) => `/api/midia/embalagem/${encodeURIComponent(embalagemId)}`;
+export const enderecoDaImagemDaEmbalagem = (embalagemId: string) => enderecoDaApi(`/midia/embalagem/${encodeURIComponent(embalagemId)}`);
 /** É um arquivo de verdade (data URL), e não um endereço ou um conteúdo vazio? */
 const ehDataUrl = (v: unknown): v is string => typeof v === 'string' && v.startsWith('data:');
 
@@ -839,7 +840,7 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
       salvar: async (p) => void gravarProduto(p),
       criar: async (dados) => gravarProduto(novoProduto(dados, produtos().map((p) => p.id))),
       midia: async (id) => {
-        if (opcoes.arquivosPorEndereco) return `/api/midia/${encodeURIComponent(id)}`;
+        if (opcoes.arquivosPorEndereco) return enderecoDaApi(`/midia/${encodeURIComponent(id)}`);
         const texto = armazenamento.getItem(PREFIXO_DAS_MIDIAS + id);
         return texto === null ? undefined : (JSON.parse(texto) as string);
       },
