@@ -37,6 +37,8 @@ import { enderecoDoTextoAntigo, ENDERECO_VAZIO, formatarEndereco, type DadosPess
 import { ErroDeAcesso } from '@/dominio/erros';
 import {
   aplicarMovimentacao,
+  MENSAGEM_CONTADO_IGUAL,
+  MENSAGEM_SEM_RESPONSAVEL,
   preparoAtivo,
   MENSAGEM_PREPARO_EM_USO,
   saldoPelasMovimentacoes,
@@ -51,6 +53,7 @@ import {
 } from '@/dominio/estoque';
 import { comPassosLimpos, custoDoPreparo, ehReceitaNova, faltasDaReceita, mensagemDaReceitaEmUso, usosDaReceita, validarCategoriaDaReceita, validarReceita, type Cadastro, type FaltaDaReceita } from '@/dominio/fichas';
 import { listaComOEvento, type PlanoDeEvento } from '@/dominio/evento';
+import { chaveDaLinhaDoInventario, movimentacaoDoInventario, type LinhaDoInventario } from '@/dominio/inventario';
 import {
   chaveDaBaixaDaProducao,
   custoMedio,
@@ -301,6 +304,13 @@ export interface Repositorios extends RepositoriosDaCozinha, RepositoriosDeEntre
     movimentacoes(filtro?: { alvo?: AlvoDoEstoque; alvoId?: string }): Promise<Movimentacao[]>;
     lancar(nova: NovaMovimentacao): Promise<Movimentacao>;
     conferir(): Promise<{ alvo: AlvoDoEstoque; alvoId: string; nome: string; saldo: number; pelasMovimentacoes: number }[]>;
+    /**
+     * O Inventário (pedido da dona de 03/11/2026): cada linha é lançada com `lancar`, um ajuste até o contado com a
+     * chave do inventário e do insumo (salvar de novo não lança outra vez). Só insumos ativos e sem "Não uso". Contado
+     * igual ao saldo conta em `iguais`; o erro de uma linha volta em `recusados` e não para as outras. O responsável é
+     * quem entrou (no servidor, o nome da sessão vale no lugar do enviado). Só o administrador (`server/politica.ts`).
+     */
+    inventario(dados: { inventarioId: string; linhas: LinhaDoInventario[]; responsavel?: string }): Promise<{ ajustados: number; iguais: number; recusados: { insumoId: string; erro: string }[] }>;
   };
   pedidos: {
     listar(): Promise<Pedido[]>; // mais novo primeiro
@@ -697,13 +707,14 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
     if (JSON.stringify(novas) !== JSON.stringify(faltas())) gravar(CHAVES.faltas, novas);
   }
 
+  const MENSAGEM_INSUMO_NAO_ENCONTRADO = 'Insumo não encontrado.';
   /** Lança no estoque: grava a movimentação, o saldo novo e, num insumo, refaz o alerta dele na lista de compras. */
   function lancar(nova: NovaMovimentacao): Movimentacao {
     const todas = movimentacoes();
     const doInsumo = nova?.alvo === 'insumo';
     const lista: (Insumo | Preparo)[] = doInsumo ? insumos() : preparos();
     const alvo = lista.find((x) => x.id === nova?.alvoId);
-    if (!alvo) throw new ErroDeAcesso(doInsumo ? 'Insumo não encontrado.' : 'Preparo pronto não encontrado.');
+    if (!alvo) throw new ErroDeAcesso(doInsumo ? MENSAGEM_INSUMO_NAO_ENCONTRADO : 'Preparo pronto não encontrado.');
     // o custo do que está guardado; numa produção sem custo informado (a da cozinha), o retrato é o da receita de agora
     // (não o médio guardado, senão o custo nunca acompanharia o preço dos insumos)
     const custoGuardado = doInsumo ? precoPorUnidade(alvo as Insumo) : custoDoPreparo(alvo as Preparo, cadastro()).custoUnitario;
@@ -1079,6 +1090,29 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
         return alvos
           .map(({ alvo, x }) => ({ alvo, alvoId: x.id, nome: x.nome, saldo: x.saldo, pelasMovimentacoes: saldoPelasMovimentacoes(todas, alvo, x.id, x.unidade) }))
           .filter((c) => Math.abs(c.saldo - c.pelasMovimentacoes) > 1e-6);
+      },
+      inventario: async (dados) => {
+        const inventarioId = typeof dados?.inventarioId === 'string' ? dados.inventarioId.trim().slice(0, 100) : '';
+        if (!inventarioId || !Array.isArray(dados?.linhas)) throw new ErroDeAcesso('Movimentação inválida.');
+        const responsavel = typeof dados.responsavel === 'string' ? dados.responsavel.trim() : '';
+        if (dados.linhas.length && !responsavel) throw new ErroDeAcesso(MENSAGEM_SEM_RESPONSAVEL);
+        const resumo = { ajustados: 0, iguais: 0, recusados: [] as { insumoId: string; erro: string }[] };
+        for (const linha of dados.linhas) {
+          const insumoId = typeof linha?.insumoId === 'string' ? linha.insumoId : '';
+          try {
+            // só os insumos que a tela do Inventário mostra: ativos e sem "Não uso"
+            const insumo = insumos().find((i) => i.id === insumoId);
+            if (!insumo || !insumoAtivo(insumo) || insumo.naoUso) throw new ErroDeAcesso(MENSAGEM_INSUMO_NAO_ENCONTRADO);
+            // salvar de novo: o ajuste desta linha já foi lançado (conta como ajustado, sem lançar outra vez)
+            const chave = chaveDaLinhaDoInventario(inventarioId, insumoId);
+            if (!movimentacoes().some((m) => m.chaveDaOperacao === chave)) lancar(movimentacaoDoInventario(inventarioId, linha, responsavel));
+            resumo.ajustados++;
+          } catch (erro) {
+            if (erro instanceof Error && erro.message === MENSAGEM_CONTADO_IGUAL) resumo.iguais++;
+            else resumo.recusados.push({ insumoId, erro: erro instanceof Error ? erro.message : String(erro) });
+          }
+        }
+        return resumo;
       },
     },
     planosDeEvento: {

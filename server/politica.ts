@@ -209,6 +209,8 @@ export const POLITICA: Record<string, Partial<Record<Papel, Regra>>> = {
   'importacao.aplicarEstoque': {},
   'importacao.aplicarReceitas': {},
   'importacao.aplicarProdutos': {},
+  // o Inventário (03/11/2026): só o administrador (lança ajustes no estoque)
+  'estoque.inventario': {},
 };
 
 /**

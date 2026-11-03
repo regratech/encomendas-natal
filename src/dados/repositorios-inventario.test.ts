@@ -1,0 +1,114 @@
+/**
+ * O Inventário (pedido da dona de 03/11/2026): cada insumo contado vira um ajuste até o contado, lançado com
+ * `estoque.lancar` (a regra de sempre); uma linha com problema não para as outras; salvar de novo não lança outra vez.
+ */
+import { describe, expect, it } from 'vitest';
+import { ORIGEM_ESTOQUE } from '@/dominio/compras';
+import type { DadosDoInsumo } from '@/dominio/insumos';
+import { criarRepositoriosLocais, ErroDeAcesso } from './repositorios';
+
+function memoria(): Storage {
+  const m = new Map<string, string>();
+  return { get length() { return m.size; }, clear: () => m.clear(), getItem: (k) => m.get(k) ?? null, key: (i) => [...m.keys()][i] ?? null, removeItem: (k) => void m.delete(k), setItem: (k, v) => void m.set(k, String(v)) };
+}
+const acucar: DadosDoInsumo = { nome: 'Açúcar Zeta', categoria: 'Zeta', unidade: 'kg', precoPorEmbalagem: 5, quantidadeNaEmbalagem: 1, alertaQuando: 'atingir' };
+const leite: DadosDoInsumo = { nome: 'Leite Zeta', categoria: 'Zeta', unidade: 'L', precoPorEmbalagem: 6, quantidadeNaEmbalagem: 1, alertaQuando: 'atingir' };
+
+/** Os repositórios com o Açúcar (2 kg) e o Leite (1 L) já informados. */
+async function comEstoque() {
+  const r = criarRepositoriosLocais(memoria());
+  const a = await r.insumos.salvar(acucar);
+  const l = await r.insumos.salvar(leite);
+  await r.estoque.lancar({ alvo: 'insumo', alvoId: a.id, tipo: 'compra', quantidade: 2, chaveDaOperacao: 'c-acucar' });
+  await r.estoque.lancar({ alvo: 'insumo', alvoId: l.id, tipo: 'compra', quantidade: 1, chaveDaOperacao: 'c-leite' });
+  const saldo = async (id: string) => (await r.insumos.listar()).find((i) => i.id === id)!.saldo;
+  const doInventario = async () => (await r.estoque.movimentacoes()).filter((m) => m.origem === 'inventario');
+  return { r, a, l, saldo, doInventario };
+}
+
+describe('estoque.inventario', () => {
+  it('lança um ajuste até o contado em cada insumo (500 g num insumo em kg vira 0,5 kg), com o motivo e o responsável', async () => {
+    const { r, a, l, saldo, doInventario } = await comEstoque();
+    const resumo = await r.estoque.inventario({
+      inventarioId: 'inv-1',
+      linhas: [
+        { insumoId: l.id, contado: 0, unidade: 'L' },
+        { insumoId: a.id, contado: 500, unidade: 'g' },
+      ],
+      responsavel: 'Dona',
+    });
+    expect(resumo).toEqual({ ajustados: 2, iguais: 0, recusados: [] });
+    expect(await saldo(l.id)).toBe(0);
+    expect(await saldo(a.id)).toBeCloseTo(0.5, 9);
+    const lancadas = await doInventario();
+    expect(lancadas).toHaveLength(2);
+    for (const m of lancadas) expect(m).toMatchObject({ tipo: 'ajuste', motivo: 'Inventário', responsavel: 'Dona' });
+    // o Leite contado 0 entra na Lista de compras como zerado (a lista é verificada depois de lançar)
+    expect(await r.compras.listar()).toEqual([expect.objectContaining({ nome: 'Leite Zeta', partes: [expect.objectContaining({ origem: ORIGEM_ESTOQUE, motivo: 'zerado' })] })]);
+  });
+
+  it('salvar de novo com o mesmo inventário e as mesmas linhas não lança nada novo', async () => {
+    const { r, a, saldo, doInventario } = await comEstoque();
+    const dados = { inventarioId: 'inv-1', linhas: [{ insumoId: a.id, contado: 500, unidade: 'g' as const }], responsavel: 'Dona' };
+    await r.estoque.inventario(dados);
+    const segunda = await r.estoque.inventario(dados);
+    expect(segunda.recusados).toEqual([]);
+    expect(await doInventario()).toHaveLength(1);
+    expect(await saldo(a.id)).toBeCloseTo(0.5, 9);
+  });
+
+  it('o saldo mudou entre abrir e salvar (2 kg para 1,5 kg): fica o contado', async () => {
+    const { r, a, saldo } = await comEstoque();
+    await r.estoque.lancar({ alvo: 'insumo', alvoId: a.id, tipo: 'perda', quantidade: 0.5, motivo: 'Descarte', responsavel: 'Dona', chaveDaOperacao: 'p-1' });
+    expect(await saldo(a.id)).toBeCloseTo(1.5, 9);
+    expect(await r.estoque.inventario({ inventarioId: 'inv-1', linhas: [{ insumoId: a.id, contado: 0.5, unidade: 'kg' }], responsavel: 'Dona' })).toEqual({ ajustados: 1, iguais: 0, recusados: [] });
+    expect(await saldo(a.id)).toBeCloseTo(0.5, 9);
+  });
+
+  it('contado em outra medida (und num insumo em kg) é recusado nessa linha; as outras são lançadas', async () => {
+    const { r, a, l, saldo } = await comEstoque();
+    let mensagem = '';
+    await r.estoque.lancar({ alvo: 'insumo', alvoId: a.id, tipo: 'ajuste', quantidade: 3, unidade: 'und', saldoContado: 3, motivo: 'X', responsavel: 'Dona', chaveDaOperacao: 'x' }).catch((e: Error) => (mensagem = e.message));
+    expect(mensagem).not.toBe('');
+    const resumo = await r.estoque.inventario({
+      inventarioId: 'inv-1',
+      linhas: [
+        { insumoId: a.id, contado: 3, unidade: 'und' },
+        { insumoId: l.id, contado: 0.25, unidade: 'L' },
+      ],
+      responsavel: 'Dona',
+    });
+    expect(resumo).toEqual({ ajustados: 1, iguais: 0, recusados: [{ insumoId: a.id, erro: mensagem }] });
+    expect(await saldo(a.id)).toBe(2);
+    expect(await saldo(l.id)).toBeCloseTo(0.25, 9);
+  });
+
+  it('contado igual ao saldo: conta como igual e nada é lançado', async () => {
+    const { r, a, doInventario } = await comEstoque();
+    expect(await r.estoque.inventario({ inventarioId: 'inv-1', linhas: [{ insumoId: a.id, contado: 2000, unidade: 'g' }], responsavel: 'Dona' })).toEqual({ ajustados: 0, iguais: 1, recusados: [] });
+    expect(await doInventario()).toEqual([]);
+  });
+
+  it('insumo desativado, marcado "Não uso" ou que não existe: recusado na linha, sem lançar', async () => {
+    const { r, a, l, doInventario } = await comEstoque();
+    await r.insumos.salvar({ ...(await r.insumos.listar()).find((i) => i.id === l.id)!, naoUso: true });
+    const resumo = await r.estoque.inventario({
+      inventarioId: 'inv-1',
+      linhas: [
+        { insumoId: l.id, contado: 0, unidade: 'L' },
+        { insumoId: 'nao-existe', contado: 1, unidade: 'kg' },
+      ],
+      responsavel: 'Dona',
+    });
+    expect(resumo).toEqual({ ajustados: 0, iguais: 0, recusados: [{ insumoId: l.id, erro: 'Insumo não encontrado.' }, { insumoId: 'nao-existe', erro: 'Insumo não encontrado.' }] });
+    await r.insumos.definirAtivo(a.id, false);
+    expect((await r.estoque.inventario({ inventarioId: 'inv-2', linhas: [{ insumoId: a.id, contado: 0, unidade: 'kg' }], responsavel: 'Dona' })).recusados).toEqual([{ insumoId: a.id, erro: 'Insumo não encontrado.' }]);
+    expect(await doInventario()).toEqual([]);
+  });
+
+  it('sem o nome de quem conta, nada é lançado', async () => {
+    const { r, a, doInventario } = await comEstoque();
+    await expect(r.estoque.inventario({ inventarioId: 'inv-1', linhas: [{ insumoId: a.id, contado: 1, unidade: 'kg' }] })).rejects.toBeInstanceOf(ErroDeAcesso);
+    expect(await doInventario()).toEqual([]);
+  });
+});
