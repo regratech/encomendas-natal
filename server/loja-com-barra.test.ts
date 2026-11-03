@@ -108,3 +108,90 @@ describe('separarPrefixoDaLoja', () => {
     }
   });
 });
+
+/**
+ * Um navegador que respeita o caminho dos cookies (como o de verdade): guarda cada cookie pelo nome E pelo caminho e só
+ * manda num pedido os cookies cujo caminho é o começo do endereço. Assim o cookie do Regra 3 (`/api`) e o de
+ * `/fulano` (`/fulano/api`), com o mesmo nome, convivem.
+ */
+function navegadorComCaminhos(app: { request(endereco: string, opcoes?: RequestInit): Response | Promise<Response> }) {
+  const cookies = new Map<string, { nome: string; valor: string; caminho: string }>();
+  const vale = (caminho: string, endereco: string) => {
+    const p = new URL(endereco).pathname;
+    return p === caminho || p.startsWith(caminho.endsWith('/') ? caminho : `${caminho}/`);
+  };
+  const buscar = async (endereco: string, opcoes: RequestInit = {}) => {
+    const cabecalhos = new Headers(opcoes.headers);
+    const enviados = [...cookies.values()].filter((k) => vale(k.caminho, endereco));
+    if (enviados.length) cabecalhos.set('Cookie', enviados.map((k) => `${k.nome}=${k.valor}`).join('; '));
+    const resposta = await app.request(endereco, { ...opcoes, headers: cabecalhos });
+    for (const linha of resposta.headers.getSetCookie()) {
+      const [par, ...atributos] = linha.split(';');
+      const igual = par.indexOf('=');
+      const nome = par.slice(0, igual).trim();
+      const valor = par.slice(igual + 1).trim();
+      const caminho = atributos.map((a) => a.trim()).find((a) => /^path=/i.test(a))?.slice(5) ?? '/';
+      const chave = `${caminho} ${nome}`;
+      if (!valor || /max-age=0\b/i.test(linha)) cookies.delete(chave);
+      else cookies.set(chave, { nome, valor, caminho });
+    }
+    return resposta;
+  };
+  const postar = (endereco: string, corpo: unknown) => buscar(endereco, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
+  return { buscar, postar, cookies };
+}
+
+describe('os cookies e os links no caminho da loja (Tarefa 3)', () => {
+  const VERCEL = 'http://encomendas-natal.vercel.app';
+  const RITA = { nome: 'Rita', sobrenome: 'Souza', email: 'rita@ex.com', senha: 'senha-da-rita1' };
+
+  it('entrar em /fulano/api grava o cookie com Path=/fulano/api; no Regra 3 continua Path=/api', async () => {
+    const { app } = await montar();
+    const noFulano = await app.request(`${VERCEL}/fulano/api/sessao/cliente/nova`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(RITA) });
+    expect(noFulano.status).toBe(200);
+    const deFulano = noFulano.headers.getSetCookie().filter((l) => l.startsWith('ens_'));
+    expect(deFulano.length).toBeGreaterThan(0);
+    for (const l of deFulano) expect(l).toMatch(/Path=\/fulano\/api(;|$)/);
+
+    const noRegra3 = await app.request(`${VERCEL}/api/sessao/cliente/nova`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(RITA) });
+    expect(noRegra3.status).toBe(200);
+    const doRegra3 = noRegra3.headers.getSetCookie().filter((l) => l.startsWith('ens_'));
+    expect(doRegra3.length).toBeGreaterThan(0);
+    for (const l of doRegra3) expect(l).toMatch(/Path=\/api(;|$)/);
+  });
+
+  it('a mesma pessoa logada no Regra 3 e em /fulano, no mesmo navegador: os dois cookies existem e as duas sessões valem', async () => {
+    const { app } = await montar();
+    const n = navegadorComCaminhos(app);
+    expect((await n.postar(`${VERCEL}/api/sessao/cliente/nova`, RITA)).status).toBe(200);
+    expect((await n.postar(`${VERCEL}/fulano/api/sessao/cliente/nova`, { ...RITA, senha: 'outra-senha-1' })).status).toBe(200);
+    const caminhos = [...n.cookies.values()].map((k) => k.caminho);
+    expect(caminhos).toContain('/api');
+    expect(caminhos).toContain('/fulano/api');
+
+    const quem = async (endereco: string) => ((await (await n.buscar(endereco, { headers: { 'X-Area-Da-Tela': 'cliente' } })).json()) as { cliente: { email: string } | null }).cliente;
+    expect((await quem(`${VERCEL}/api/sessao`))?.email).toBe(RITA.email);
+    expect((await quem(`${VERCEL}/fulano/api/sessao`))?.email).toBe(RITA.email);
+    // de novo no Regra 3 depois de usar /fulano: continua dentro
+    expect((await quem(`${VERCEL}/api/sessao`))?.email).toBe(RITA.email);
+  });
+
+  it('entrar com Google pela loja com barra: o endereço de volta leva o nome da loja', async () => {
+    // entrar com Google é só do Regra 3 (nas outras lojas a rota recusa): a loja dele pelo caminho é /regra3
+    const falsa = criarAutenticacaoFalsa();
+    const retornos: string[] = [];
+    const original = falsa.servico.google.enderecoParaEntrar.bind(falsa.servico.google);
+    falsa.servico.google.enderecoParaEntrar = async (retorno, desafio) => (retornos.push(retorno), original(retorno, desafio));
+    const fonte = criarFonteSemEstado(criarBancosNaMemoria(), { esperar: async () => undefined, avisar: () => undefined });
+    const app = criarApp(fonte, { autenticacao: falsa.servico, membros: criarMembrosNaMemoria(), buffets: { catalogo: criarCatalogoNaMemoria(BUFFETS), configuracao: PRODUCAO } });
+    const comBarra = await app.request(`https://encomendas-natal.vercel.app/regra3/api/sessao/google/entrar`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    expect(comBarra.status).toBe(200);
+    expect(retornos.at(-1)).toBe('https://encomendas-natal.vercel.app/regra3/api/sessao/google/retorno');
+    expect(comBarra.headers.getSetCookie().join('\n')).toMatch(/Path=\/regra3\/api\/sessao\/google(;|$)/m);
+
+    const semBarra = await app.request(`https://encomendas-natal.vercel.app/api/sessao/google/entrar`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    expect(semBarra.status).toBe(200);
+    expect(retornos.at(-1)).toBe('https://encomendas-natal.vercel.app/api/sessao/google/retorno');
+    expect(semBarra.headers.getSetCookie().join('\n')).toMatch(/Path=\/api\/sessao\/google(;|$)/m);
+  });
+});

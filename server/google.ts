@@ -27,14 +27,16 @@ import type { Execucao } from './fonte-de-dados';
 import { ErroDeAutenticacao, identidadeDasDeclaracoes, normalizarEmail, parDoPkce, type Declaracoes, type ServicoDeAutenticacao, type SessaoDoSupabase } from './autenticacao';
 import { buffetDoPedido, REGRA_3 } from './buffets';
 import type { MembrosDosBuffets } from './membros';
-import { origemDoPedido, pedidoEmHttps, type SessaoConferida, type Sessoes } from './sessoes';
+import { caminhoDosCookies, enderecoDaLoja, pedidoEmHttps, type SessaoConferida, type Sessoes } from './sessoes';
 
 export const MENSAGEM_GOOGLE_INDISPONIVEL = 'Entrar com Google ainda não está disponível.';
 export const MENSAGEM_CADASTRO_PENDENTE_ACABOU = 'O tempo para concluir acabou. Entre pelo Google de novo.';
 
 const COOKIE_DO_FLUXO = 'encomendas_google';
 const COOKIE_PENDENTE = 'encomendas_google_pendente';
-const CAMINHO_DOS_COOKIES = '/api/sessao/google';
+const CAMINHO_DO_GOOGLE = '/api/sessao/google';
+/** O caminho dos cookies do Google: o das rotas, com o nome da loja na frente pela loja com barra (03/11/2026). */
+const caminhoDosCookiesDoGoogle = (c: Context) => `${caminhoDosCookies(c)}/sessao/google`;
 /** O tempo para escolher a conta no Google e voltar. */
 const VALIDADE_DO_FLUXO = 10 * 60 * 1000;
 /** O tempo para confirmar o nome e o telefone. */
@@ -92,11 +94,11 @@ export function rotasDoGoogle(app: Hono, d: DependenciasDoGoogle) {
   // antes de todas as rotas do Google: fora do Regra 3, recusado (a pergunta "está disponível?" responde que não, oculto)
   app.use('/api/sessao/google/*', async (c, next) => {
     if (buffetDoPedido(c).id === REGRA_3) return next();
-    if (c.req.path.replace(/\/+$/, '') === CAMINHO_DOS_COOKIES && c.req.method === 'GET') return c.json({ disponivel: false, oculto: true });
-    if (c.req.path === `${CAMINHO_DOS_COOKIES}/retorno`) return c.redirect(paraEntrar('indisponivel'), 302);
+    if (c.req.path.replace(/\/+$/, '') === CAMINHO_DO_GOOGLE && c.req.method === 'GET') return c.json({ disponivel: false, oculto: true });
+    if (c.req.path === `${CAMINHO_DO_GOOGLE}/retorno`) return c.redirect(paraEntrar('indisponivel'), 302);
     return c.json({ erro: MENSAGEM_GOOGLE_INDISPONIVEL, acesso: true }, 403);
   });
-  app.use(CAMINHO_DOS_COOKIES, async (c, next) => {
+  app.use(CAMINHO_DO_GOOGLE, async (c, next) => {
     if (buffetDoPedido(c).id === REGRA_3) return next();
     return c.json({ disponivel: false, oculto: true });
   });
@@ -110,7 +112,7 @@ export function rotasDoGoogle(app: Hono, d: DependenciasDoGoogle) {
       httpOnly: true,
       // o retorno do Google é uma navegação vinda de outro site: o cookie do fluxo precisa de Lax para chegar
       sameSite,
-      path: CAMINHO_DOS_COOKIES,
+      path: caminhoDosCookiesDoGoogle(c),
       secure: pedidoEmHttps(c),
       maxAge: Math.ceil(validade / 1000),
     });
@@ -133,10 +135,10 @@ export function rotasDoGoogle(app: Hono, d: DependenciasDoGoogle) {
   }
 
   const apagar = (c: Context, nome: string) => {
-    if (getCookie(c, nome) !== undefined) deleteCookie(c, nome, { path: CAMINHO_DOS_COOKIES });
+    if (getCookie(c, nome) !== undefined) deleteCookie(c, nome, { path: caminhoDosCookiesDoGoogle(c) });
   };
 
-  const enderecoDeRetorno = (c: Context) => `${origemDoPedido(c)}${CAMINHO_DOS_COOKIES}/retorno`;
+  const enderecoDeRetorno = (c: Context) => `${enderecoDaLoja(c)}${CAMINHO_DO_GOOGLE}/retorno`;
   const paraEntrar = (aviso: AvisoDoGoogle, voltar?: string) =>
     `${PAGINA_DE_ENTRAR}?${new URLSearchParams({ google: aviso, ...(voltar && voltar !== '/' && { voltar }) })}`;
 

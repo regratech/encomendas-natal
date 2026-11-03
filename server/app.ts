@@ -85,7 +85,7 @@ import { rotasDoGoogle } from './google';
 import type { MedidorDeDistancia } from '@/dominio/frete';
 import { contaSemSenha, regraPara, type QuemPede } from './politica';
 import { comResponsavelDaSessao, nomeDasDeclaracoes } from './responsavel-da-sessao';
-import { criarSessoes, ehTipoDaEquipe, origemDoPedido, pedidoEmHttps, tipoDoPapel, TIPOS_DE_SESSAO, type CofreDeSessoes, type CofresDeSessoes, type RegistroDeSessoes, type SessaoConferida, type TipoDaEquipe, type TipoDeSessao } from './sessoes';
+import { caminhoDosCookies, criarSessoes, ehTipoDaEquipe, enderecoDaLoja, origemDoPedido, pedidoEmHttps, tipoDoPapel, TIPOS_DE_SESSAO, type CofreDeSessoes, type CofresDeSessoes, type RegistroDeSessoes, type SessaoConferida, type TipoDaEquipe, type TipoDeSessao } from './sessoes';
 
 const ehTipoDeSessao = (v: unknown): v is TipoDeSessao => (TIPOS_DE_SESSAO as readonly unknown[]).includes(v);
 
@@ -173,7 +173,6 @@ declare module 'hono' {
 export const MENSAGEM_NOME_DO_BUFFET = 'Escreva o nome do buffet.';
 export const MENSAGEM_NOME_DO_ADMINISTRADOR = 'Escreva o nome do administrador.';
 export const MENSAGEM_LINK_SEM_ENVIO = 'O envio de e-mails ainda não foi configurado no servidor.';
-export const MENSAGEM_LINK_SEM_DOMINIO = 'O link por e-mail funciona depois que o domínio for configurado.';
 export const MENSAGEM_CONFIRME_O_NOME = 'Para confirmar, digite o nome do buffet como está na lista.';
 export const MENSAGEM_SITUACAO_JA_MUDOU = 'A situação deste buffet já mudou. Atualize a lista.';
 export const MENSAGEM_CRIACAO_INDISPONIVEL = 'Criar buffets só funciona com os dados no Supabase.';
@@ -458,7 +457,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     const valor = getCookie(c, nome);
     if (valor === undefined) return undefined;
     const largar = () => {
-      deleteCookie(c, nome, { path: '/api' });
+      deleteCookie(c, nome, { path: caminhoDosCookies(c) });
       return undefined;
     };
     const lida = lerEntrada(segredo, valor, agora());
@@ -476,7 +475,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     const nome = cookieDaEntrada(sessoes.aba(c));
     const valor = getCookie(c, nome);
     if (valor === undefined) return false;
-    deleteCookie(c, nome, { path: '/api' });
+    deleteCookie(c, nome, { path: caminhoDosCookies(c) });
     // vencido também conta (a saída é registrada do mesmo jeito); inventado, não
     const lida = lerEntrada(segredo, valor, Number.NEGATIVE_INFINITY);
     if (!lida) return false;
@@ -684,8 +683,8 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     if (!pareceEmail(email)) return c.json({ erro: 'E-mail inválido.', acesso: true }, 400);
     try {
       // com o Resend (29/10/2026): o link da conta DESTE buffet, com o nome dele, para o e-mail de verdade
-      if (carteiro) await mandarLinkDeSenha(carteiro, buffet.id, email, origemDoPedido(c), 'troca');
-      else await autenticacao.enviarLinkDeSenha(email, `${origemDoPedido(c)}/criar-senha`);
+      if (carteiro) await mandarLinkDeSenha(carteiro, buffet.id, email, enderecoDaLoja(c), 'troca');
+      else await autenticacao.enviarLinkDeSenha(email, `${enderecoDaLoja(c)}/criar-senha`);
     } catch (erro) {
       if (erro instanceof ErroDeAutenticacao && erro.motivo === 'limite') return c.json({ erro: MENSAGEM_MUITAS_TENTATIVAS, acesso: true }, 429);
       if (erro instanceof ErroDeAutenticacao && erro.motivo === 'indisponivel') return c.json({ erro: MENSAGEM_ACESSO_INDISPONIVEL }, 503);
@@ -1142,7 +1141,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     const aba = sessoes.aba(c);
     const entrada = assinarEntrada(segredo, { usuarioId: sessao.usuarioId, buffetId: buffet.id, aba, ate: agora() + DURACAO_DA_ENTRADA });
     // sem validade: acaba ao fechar o navegador (e vale só para a vaga desta aba)
-    setCookie(c, cookieDaEntrada(aba), entrada, { httpOnly: true, sameSite: 'Strict', path: '/api', secure: pedidoEmHttps(c) });
+    setCookie(c, cookieDaEntrada(aba), entrada, { httpOnly: true, sameSite: 'Strict', path: caminhoDosCookies(c), secure: pedidoEmHttps(c) });
     await registrar(sessao, buffet.id, 'entrar');
     return c.json({ buffet: { id: buffet.id, nome: buffet.nome } });
   });
@@ -1291,8 +1290,9 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
 
   /**
    * "Enviar link por e-mail" (29/10/2026): o administrador cria a própria senha pelo link (a senha temporária continua
-   * como reserva). Quem nunca entrou recebe o convite; quem já entrou, a troca. O link abre no endereço do buffet, então
-   * só funciona com o domínio configurado.
+   * como reserva). Quem nunca entrou recebe o convite; quem já entrou, a troca. O link abre no endereço do buffet: com o
+   * domínio configurado, o subdomínio; sem ele (03/11/2026), a loja com barra no endereço principal de onde a
+   * administradora da plataforma pediu (`<origem>/<nome>`).
    */
   app.post('/api/plataforma/buffets/:id/administradores/:usuario/link', async (c) => {
     const sessao = await daPlataforma(c);
@@ -1304,10 +1304,11 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     const carteiro = opcoes.carteiro;
     if (!carteiro) return recusaDaFicha(c, MENSAGEM_LINK_SEM_ENVIO);
     const subdominio = buffet.subdominios[0];
-    if (!enderecos.dominioPrincipal || !subdominio) return recusaDaFicha(c, MENSAGEM_LINK_SEM_DOMINIO);
+    if (!subdominio) return recusaDaFicha(c, MENSAGEM_ENDERECO_NAO_ENCONTRADO);
+    const enderecoDoBuffet = enderecos.dominioPrincipal ? `https://${subdominio}.${enderecos.dominioPrincipal}` : `${origemDoPedido(c)}/${subdominio}`;
     try {
       const jaEntrou = (await autenticacao.admin.obter(m.usuarioId))?.jaEntrou === true;
-      const enviado = await mandarLinkDeSenha(carteiro, buffet.id, m.email, `https://${subdominio}.${enderecos.dominioPrincipal}`, jaEntrou ? 'troca' : 'convite');
+      const enviado = await mandarLinkDeSenha(carteiro, buffet.id, m.email, enderecoDoBuffet, jaEntrou ? 'troca' : 'convite');
       if (!enviado) return c.json({ erro: MENSAGEM_ADMINISTRADOR_DESCONHECIDO }, 404);
     } catch (erro) {
       return responderErroDaFicha(c, erro);
