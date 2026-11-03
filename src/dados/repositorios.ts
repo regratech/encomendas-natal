@@ -27,6 +27,7 @@ import {
   origemDaReceita,
   origemDoPax,
   tipoDaOrigem,
+  tirarAutomaticosDoItem,
   verificarEstoqueNaLista,
   verificarInsumoNaLista,
   type FaltasDaProducao,
@@ -86,8 +87,10 @@ import {
   insumoPeloNome,
   insumosDasReceitas,
   mesmaGrandeza,
+  insumoSemUso,
   novoInsumo,
   precoPorUnidade,
+  semOsNaoUsados,
   tabelaDePrecosDosInsumos,
   validarInsumo,
   MENSAGEM_INSUMO_EM_USO,
@@ -930,7 +933,11 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
         gravar(CHAVES.insumos, guardar(todos, salvo));
         // renomeado: o alerta pendente que estava no nome antigo sai, e o do nome novo é refeito
         const semOAntigo = atual && chaveDoInsumo(atual.nome) !== chaveDoInsumo(salvo.nome) ? tirarOrigem(listaDeCompras(), chaveDoInsumo(atual.nome), ORIGEM_ESTOQUE) : listaDeCompras();
-        gravarLista(verificarInsumoNaLista(semOAntigo, salvo));
+        // "Não uso" (pedido da dona de 03/11/2026): ao marcar, sai da lista tudo o que era automático (o manual e o comprado
+        // ficam); ao desmarcar, o alerta do estoque é refeito logo abaixo
+        const marcouNaoUso = salvo.naoUso === true && atual?.naoUso !== true;
+        const semOsAutomaticos = marcouNaoUso ? tirarAutomaticosDoItem(semOAntigo, chaveDoInsumo(salvo.nome)) : semOAntigo;
+        gravarLista(verificarInsumoNaLista(semOsAutomaticos, salvo));
         return salvo;
       },
       registrarDaPlanilha: async (itens) => {
@@ -1334,9 +1341,12 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
         // uma lista de PAX por vez: o pendente de outro PAX sai (o comprado fica)
         const outras = new Set(lista.flatMap((i) => i.partes.map((p) => p.origem)).filter((o) => tipoDaOrigem(o) === 'pax' && o !== origem));
         for (const o of outras) lista = listaComOEvento(lista, [], o);
-        gravarLista(listaComOEvento(lista, linhas, origem));
+        // "Não uso" não entra por evento nem PAX (pedido da dona de 03/11/2026)
+        gravarLista(listaComOEvento(lista, semOsNaoUsados(linhas, insumos()), origem));
       },
       adicionar: async (ingrediente, origem) => {
+        // "Não uso" não entra por pedido nem Ordem de Produção (pedido da dona de 03/11/2026); o manual tem o seu próprio caminho
+        if (insumoSemUso(insumos(), ingrediente.nome)) return;
         gravar(CHAVES.compras, adicionarNaLista(listaDeCompras(), ingrediente, origem));
         // só as origens da Produção marcam a falta na linha do produto
         if (origemDaProducao(origem)) gravar(CHAVES.faltas, porFalta(faltas(), origem, chaveDoIngrediente(ingrediente.nome, ingrediente.unidade)));
@@ -1412,6 +1422,7 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
         // preparo pronto em falta não se compra: produz-se; só os insumos vão para a lista
         const lista = todas
           .filter((f) => f.tipo === 'insumo' && f.falta > 0)
+          .filter((f) => !insumoSemUso(insumos(), f.nome))
           .reduce<ItemDaLista[]>((l, f) => adicionarNaLista(l, { nome: f.nome, unidade: f.unidade, quantidade: f.falta }, origem), listaDeCompras());
         gravarLista(lista);
         return todas;

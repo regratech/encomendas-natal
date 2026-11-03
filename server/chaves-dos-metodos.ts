@@ -31,14 +31,14 @@ const COZINHA = [...CADASTRO, ...k('pedidos', 'tarefas-de-producao', 'equipe-da-
 /** As chaves de cada método, por grupo dos repositórios. */
 const POR_GRUPO: Record<string, Record<string, readonly string[]>> = {
   compras: {
-    adicionar: k('lista-de-compras', 'producao-faltas'),
+    adicionar: [...CADASTRO, ...k('lista-de-compras', 'producao-faltas')],
     adicionarFaltasDaReceita: [...CADASTRO, ...k('lista-de-compras')],
     adicionarManual: k('lista-de-compras'),
     apagarComprado: k('lista-de-compras', 'producao-faltas'),
     comprar: k('lista-de-compras'),
     definirQuantidade: k('lista-de-compras'),
     definirTotal: k('lista-de-compras'),
-    gerarDoPax: k('lista-de-compras'),
+    gerarDoPax: [...CADASTRO, ...k('lista-de-compras')],
     desfazerCompra: k('lista-de-compras', 'producao-faltas'),
     faltas: k('producao-faltas'),
     limparComprados: k('lista-de-compras', 'producao-faltas'),
