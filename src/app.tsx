@@ -1,9 +1,7 @@
-import { ClipboardList, LogOut } from 'lucide-react';
 import { Suspense, useEffect, useLayoutEffect, type ComponentType, type ReactNode } from 'react';
-import { Link, Navigate, Outlet, useLocation, useRoutes } from 'react-router-dom';
+import { Navigate, Outlet, useLocation, useRoutes } from 'react-router-dom';
 import { NOTIFICACOES_POR_EMAIL_LIGADAS } from '@/dominio/notificacoes';
 import { useSessaoCliente } from '@/autenticacao/sessao';
-import { Button } from '@/componentes/ui/button';
 import { Acompanhar } from '@/cliente/acompanhar';
 import { ExigeCliente, PAGINAS_DE_ACESSO } from '@/cliente/area-de-acesso';
 import { CompletarCadastro } from '@/cliente/completar-cadastro';
@@ -14,7 +12,8 @@ import { Finalizar } from '@/cliente/finalizar';
 import { Loja } from '@/cliente/loja';
 import { MeusPedidos } from '@/cliente/meus-pedidos';
 import { PedidoDoCliente } from '@/cliente/pedido-do-cliente';
-import { BarraDaSacola, ProvedorDaSacola, useSacola } from '@/cliente/sacola';
+import { BarraDaSacola, ProvedorDaSacola } from '@/cliente/sacola';
+import { AcoesDoTopo, ProvedorDaBusca } from '@/cliente/topo-da-loja';
 import { RecuperarSenha } from '@/cliente/recuperar-senha';
 import { CriarSenha } from '@/cliente/criar-senha';
 import { Carregando } from '@/componentes/pagina';
@@ -66,38 +65,6 @@ const AreaDoEntregador = pedacoDoEntregador.componente((m) => m.AreaDoEntregador
 /** Enquanto o pedaço da área baixa (uma vez por visita), o mesmo "Carregando…" das telas. */
 const comEspera = (filho: ReactNode) => <Suspense fallback={<Carregando />}>{filho}</Suspense>;
 
-/** Lado direito do topo do cliente: com conta, "Meus pedidos" e "Sair"; sem conta, "Entrar". */
-function AcoesDoTopo() {
-  const { conta, carregando, sair } = useSessaoCliente();
-  const { limpar } = useSacola();
-  if (carregando) return null;
-  if (!conta) {
-    return (
-      <Button asChild variant="ghost" size="sm">
-        <Link to="/entrar">Entrar</Link>
-      </Button>
-    );
-  }
-  return (
-    <div className="flex items-center gap-1">
-      <Button asChild variant="ghost" size="sm">
-        <Link to="/meus-pedidos" aria-label="Meus pedidos">
-          <ClipboardList aria-hidden />
-          <span className="hidden sm:inline">Meus pedidos</span>
-        </Link>
-      </Button>
-      <Button variant="ghost" size="sm" onClick={() => {
-          sair();
-          limpar(); // o próximo a usar o aparelho não vê a sacola de quem saiu
-        }}
-        aria-label="Sair">
-        <LogOut aria-hidden />
-        <span className="hidden sm:inline">Sair</span>
-      </Button>
-    </div>
-  );
-}
-
 function LayoutCliente() {
   const { pathname } = useLocation();
   const { conta } = useSessaoCliente();
@@ -105,12 +72,14 @@ function LayoutCliente() {
   const acesso = PAGINAS_DE_ACESSO.includes(pathname);
   return (
     <ProvedorDaSacola>
-      {!acesso && <Topo area="cliente" direita={<AcoesDoTopo />} />}
-      <main className={acesso ? undefined : 'mx-auto max-w-5xl px-4 pb-28 sm:px-6'}>
-        <Outlet />
-      </main>
-      {/* a sacola é da loja, que só abre com a conta (26/10/2026): no acompanhamento pelo link, sem conta, não aparece */}
-      {!acesso && conta && pathname !== '/finalizar' && <BarraDaSacola />}
+      <ProvedorDaBusca>
+        {!acesso && <Topo area="cliente" direita={<AcoesDoTopo />} />}
+        <main className={acesso ? undefined : 'mx-auto max-w-5xl px-4 pb-28 sm:px-6'}>
+          <Outlet />
+        </main>
+        {/* a sacola é da loja, que só abre com a conta (26/10/2026): no acompanhamento pelo link, sem conta, não aparece */}
+        {!acesso && conta && pathname !== '/finalizar' && <BarraDaSacola />}
+      </ProvedorDaBusca>
     </ProvedorDaSacola>
   );
 }

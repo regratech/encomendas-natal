@@ -1,0 +1,111 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { criarRepositoriosLocais, type Repositorios } from '@/dados/repositorios';
+import { MENSAGEM_TIPO_DA_CAPA, MENSAGEM_TIPO_DO_LOGO, erroDaCapa, errosDaIdentidade } from '@/dominio/identidade-visual';
+import { entrarComoCliente } from '../../testes/cliente';
+import { renderizarApp } from '../../testes/renderizar';
+
+const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+
+async function loja(identidade: { capa?: string; logo?: string; fraseDaVitrine?: string }, retirada = '') {
+  const repos: Repositorios = criarRepositoriosLocais(localStorage);
+  await repos.identidade.salvar({ conjunto: 'ocre', ...identidade });
+  await repos.configuracao.salvar({ chavePix: 'pix@buffet.com', whatsapp: '11999990000', nomeDoBuffet: 'Regra 3', enderecoRetirada: retirada });
+  return renderizarApp('/', { repositorios: repos });
+}
+
+describe('capa da vitrine', () => {
+  it('com foto e frase: mostra a foto da capa, o nome, a frase e as formas de receber (Entrega e Retirada)', async () => {
+    await loja({ capa: PNG, logo: PNG, fraseDaVitrine: 'Encomendas de Natal' }, 'Rua A, 1');
+    const capa = await screen.findByRole('region', { name: 'Capa do buffet' });
+    expect(capa.querySelector('img[src*="/api/capa-do-buffet?v="]')).not.toBeNull();
+    expect(capa.querySelector('[data-capa-sem-foto]')).toBeNull();
+    expect(within(capa).getByRole('heading', { name: 'Regra 3' })).toBeInTheDocument();
+    expect(within(capa).getByText('Encomendas de Natal')).toBeInTheDocument();
+    expect(capa.querySelector('img[src*="/api/logo-do-buffet?v="]')).not.toBeNull();
+    expect(within(capa).getByText('Entrega')).toBeInTheDocument();
+    expect(within(capa).getByText('Retirada')).toBeInTheDocument();
+  });
+
+  it('sem retirada configurada, só a Entrega', async () => {
+    await loja({ capa: PNG, fraseDaVitrine: 'Encomendas de Natal' });
+    const capa = await screen.findByRole('region', { name: 'Capa do buffet' });
+    expect(within(capa).getByText('Entrega')).toBeInTheDocument();
+    expect(within(capa).queryByText('Retirada')).toBeNull();
+  });
+
+  it('sem foto e sem frase: uma faixa de cor do tema, nenhuma imagem de capa e nenhum parágrafo vazio', async () => {
+    await loja({});
+    const capa = await screen.findByRole('region', { name: 'Capa do buffet' });
+    expect(capa.querySelector('[data-capa-sem-foto]')).toHaveClass('bg-primary');
+    expect(capa.querySelector('img[src*="capa-do-buffet"]')).toBeNull();
+    expect(capa.querySelectorAll('p')).toHaveLength(0);
+    expect(within(capa).getByRole('heading', { name: 'Regra 3' })).toBeInTheDocument();
+  });
+
+  it('a vitrine não tem o botão de calcular a taxa de entrega', async () => {
+    await loja({ capa: PNG });
+    await screen.findByRole('region', { name: 'Capa do buffet' });
+    expect(screen.queryByText(/calcular taxa de entrega/i)).toBeNull();
+  });
+});
+
+describe('topo da vitrine', () => {
+  it('sem login: o link Entrar leva à página de entrar', async () => {
+    renderizarApp('/');
+    const entrar = await screen.findByRole('link', { name: 'Entrar' });
+    expect(entrar).toHaveAttribute('href', '/entrar');
+    expect(screen.queryByRole('link', { name: 'Meus pedidos' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Sair' })).toBeNull();
+  });
+
+  it('com login: o primeiro nome do cliente leva ao perfil', async () => {
+    await entrarComoCliente();
+    renderizarApp('/');
+    const perfil = await screen.findByRole('link', { name: /Clara/ });
+    expect(perfil).toHaveAttribute('href', '/perfil');
+    expect(screen.queryByRole('link', { name: 'Entrar' })).toBeNull();
+  });
+
+  it('a bolinha da sacola mostra a quantidade de itens e o botão leva a /sacola', async () => {
+    localStorage.setItem('encomendas:sacola', JSON.stringify([{ produtoId: 'torta-mousse-de-alho-poro', modo: 'unidades', quantidade: 2 }]));
+    renderizarApp('/');
+    const sacola = await screen.findByRole('link', { name: /Sacola/ });
+    expect(sacola).toHaveAttribute('href', '/sacola');
+    expect(within(sacola).getByText('2')).toBeInTheDocument();
+  });
+
+  it('sacola vazia: sem bolinha', async () => {
+    renderizarApp('/');
+    const sacola = await screen.findByRole('link', { name: /Sacola/ });
+    expect(sacola.querySelector('[data-bolinha-da-sacola]')).toBeNull();
+  });
+
+  it('digitar na busca do topo filtra a vitrine', async () => {
+    const u = userEvent.setup();
+    renderizarApp('/');
+    await screen.findByText('Beef Wellington');
+    await u.type(within(screen.getByRole('banner')).getByRole('searchbox', { name: 'Buscar produto' }), 'wellington');
+    await waitFor(() => expect(screen.queryByText('Torta Mousse de Alho Poró')).toBeNull());
+    expect(screen.getByText('Beef Wellington')).toBeInTheDocument();
+  });
+
+  it('no celular, o ícone da lupa abre o campo de busca', async () => {
+    const u = userEvent.setup();
+    renderizarApp('/');
+    await u.click(await screen.findByRole('button', { name: 'Abrir busca' }));
+    expect(screen.getByRole('button', { name: 'Fechar busca' })).toBeInTheDocument();
+  });
+});
+
+describe('mensagem de arquivo errado da capa', () => {
+  it('não fala em logo', () => {
+    expect(MENSAGEM_TIPO_DA_CAPA).toBe('Envie a foto de capa em JPG, PNG ou WEBP.');
+    expect(erroDaCapa('image/svg+xml', 10)).toBe(MENSAGEM_TIPO_DA_CAPA);
+    expect(errosDaIdentidade({ conjunto: 'ocre', capa: 12 })).toEqual([MENSAGEM_TIPO_DA_CAPA]);
+    expect(errosDaIdentidade({ conjunto: 'ocre', logo: 12 })).toEqual([MENSAGEM_TIPO_DO_LOGO]);
+  });
+});
+
+beforeEach(() => localStorage.clear());

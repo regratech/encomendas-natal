@@ -365,6 +365,7 @@ export const MENSAGEM_TIPO_DO_LOGO = 'Envie o logo em JPG, PNG ou WEBP.';
 export const MENSAGEM_TAMANHO_DO_LOGO = 'O logo pode ter no máximo 500 KB.';
 /** A foto de capa aceita os mesmos tipos do logo, com um limite maior (é uma foto grande). */
 export const TAMANHO_MAXIMO_DA_CAPA = 1024 * 1024;
+export const MENSAGEM_TIPO_DA_CAPA = 'Envie a foto de capa em JPG, PNG ou WEBP.';
 export const MENSAGEM_TAMANHO_DA_CAPA = 'A foto de capa pode ter no máximo 1 MB.';
 export const MAXIMO_DA_FRASE_DA_VITRINE = 140;
 export const MENSAGEM_FRASE_DA_VITRINE = 'A frase da vitrine tem no máximo 140 caracteres.';
@@ -378,16 +379,16 @@ export function erroDoLogo(tipo: string, tamanho: number): string | undefined {
 
 /** Um arquivo escolhido serve como foto de capa? Mesmo tipo do logo, limite de 1 MB. */
 export function erroDaCapa(tipo: string, tamanho: number): string | undefined {
-  if (!TIPOS_DO_LOGO.includes(tipo)) return MENSAGEM_TIPO_DO_LOGO;
+  if (!TIPOS_DO_LOGO.includes(tipo)) return MENSAGEM_TIPO_DA_CAPA;
   if (tamanho > TAMANHO_MAXIMO_DA_CAPA) return MENSAGEM_TAMANHO_DA_CAPA;
 }
 
 /** O que está errado no arquivo de um dos logos ou da capa (`undefined`/`null`: fica ou sai, sem erro). */
-function erroDoArquivoDoLogo(arquivo: unknown, conferir: (tipo: string, tamanho: number) => string | undefined = erroDoLogo): string | undefined {
+function erroDoArquivoDoLogo(arquivo: unknown, conferir: (tipo: string, tamanho: number) => string | undefined = erroDoLogo, mensagemDoTipo = MENSAGEM_TIPO_DO_LOGO): string | undefined {
   if (arquivo === undefined || arquivo === null) return undefined;
-  if (typeof arquivo !== 'string') return MENSAGEM_TIPO_DO_LOGO;
+  if (typeof arquivo !== 'string') return mensagemDoTipo;
   const lido = lerDataUrl(arquivo);
-  return lido ? conferir(lido.tipo, lido.tamanho) : MENSAGEM_TIPO_DO_LOGO;
+  return lido ? conferir(lido.tipo, lido.tamanho) : mensagemDoTipo;
 }
 
 /** A frase da vitrine, sem espaços nas pontas (vazia: sem frase). */
@@ -399,7 +400,7 @@ export function fraseDaVitrineLimpa(frase: string): string {
 export function errosDaIdentidade(nova: { conjunto?: unknown; logo?: unknown; logoEscuro?: unknown; capa?: unknown; fraseDaVitrine?: unknown }, proprios: readonly ConjuntoProprio[] = []): string[] {
   const erros: string[] = [];
   if (!conjuntoExiste(nova?.conjunto) && !proprios.some((p) => p.id === nova?.conjunto)) erros.push(MENSAGEM_CONJUNTO_DESCONHECIDO);
-  for (const erro of [erroDoArquivoDoLogo(nova?.logo), erroDoArquivoDoLogo(nova?.logoEscuro), erroDoArquivoDoLogo(nova?.capa, erroDaCapa)]) if (erro && !erros.includes(erro)) erros.push(erro);
+  for (const erro of [erroDoArquivoDoLogo(nova?.logo), erroDoArquivoDoLogo(nova?.logoEscuro), erroDoArquivoDoLogo(nova?.capa, erroDaCapa, MENSAGEM_TIPO_DA_CAPA)]) if (erro && !erros.includes(erro)) erros.push(erro);
   const frase = nova?.fraseDaVitrine;
   if (frase !== undefined && (typeof frase !== 'string' || fraseDaVitrineLimpa(frase).length > MAXIMO_DA_FRASE_DA_VITRINE)) erros.push(MENSAGEM_FRASE_DA_VITRINE);
   return erros;

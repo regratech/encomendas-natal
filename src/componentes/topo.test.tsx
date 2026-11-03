@@ -33,14 +33,15 @@ describe('topo do cliente', () => {
     expect(within(acoes).getByRole('link', { name: 'Entrar' })).toBeInTheDocument();
   });
 
-  it('com conta: logo à esquerda e "Meus pedidos" + "Sair" à direita', async () => {
+  it('com conta: logo à esquerda e a sacola e o nome da cliente (perfil) à direita', async () => {
     const repos = criarRepositoriosLocais(localStorage);
     const conta = await repos.contas.criar({ nome: 'Ana', sobrenome: 'Souza', email: 'ana@ex.com', senha: 'segredo1' });
     localStorage.setItem('encomendas:sessao-cliente', conta.id);
     renderizarApp('/', { repositorios: repos });
     const acoes = faixaDoTopo().acoes;
-    expect(await within(acoes).findByRole('link', { name: 'Meus pedidos' })).toBeInTheDocument();
-    expect(within(acoes).getByRole('button', { name: 'Sair' })).toBeInTheDocument();
+    expect(await within(acoes).findByRole('link', { name: 'Perfil de Ana' })).toHaveAttribute('href', '/perfil');
+    expect(within(acoes).getByRole('link', { name: 'Sacola' })).toHaveAttribute('href', '/sacola');
+    expect(within(acoes).queryByRole('button', { name: 'Sair' })).toBeNull();
     conferirEstrutura();
   });
 });

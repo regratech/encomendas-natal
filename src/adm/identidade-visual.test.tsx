@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { aplicarIdentidadeGuardada, CHAVE_DA_IDENTIDADE_NO_NAVEGADOR, ID_DO_ESTILO_DA_IDENTIDADE } from '@/componentes/identidade-visual';
 import { criarRepositoriosLocais, type Repositorios } from '@/dados/repositorios';
 import { ACESSO_ADM_DE_TESTE as ACESSO_ADM } from '@/autenticacao/acesso-local';
-import { CONJUNTOS_DE_CORES, conjuntoDeCores, CORES_FIXAS, hslParaHex, MENSAGEM_TAMANHO_DA_CAPA, MENSAGEM_TAMANHO_DO_LOGO, MENSAGEM_TIPO_DO_LOGO, TAMANHO_MAXIMO_DA_CAPA, TAMANHO_MAXIMO_DO_LOGO } from '@/dominio/identidade-visual';
+import { CONJUNTOS_DE_CORES, conjuntoDeCores, CORES_FIXAS, hslParaHex, MENSAGEM_TAMANHO_DA_CAPA, MENSAGEM_TAMANHO_DO_LOGO, MENSAGEM_TIPO_DA_CAPA, MENSAGEM_TIPO_DO_LOGO, TAMANHO_MAXIMO_DA_CAPA, TAMANHO_MAXIMO_DO_LOGO } from '@/dominio/identidade-visual';
 import { entrarComoCliente } from '../../testes/cliente';
 import { renderizarApp } from '../../testes/renderizar';
 
@@ -320,7 +320,7 @@ describe('Configurações › Identidade visual: foto de capa e frase da vitrine
     const { secao } = await abrir(undefined, u);
     const campo = campoDaCapa(secao).getByLabelText('Enviar foto de capa');
     await u.upload(campo, new File(['<svg xmlns="http://www.w3.org/2000/svg"/>'], 'capa.svg', { type: 'image/svg+xml' }));
-    expect(await within(secao).findByRole('alert')).toHaveTextContent(MENSAGEM_TIPO_DO_LOGO);
+    expect(await within(secao).findByRole('alert')).toHaveTextContent(MENSAGEM_TIPO_DA_CAPA);
     await u.upload(campo, png('grande.png', TAMANHO_MAXIMO_DA_CAPA + 1));
     await waitFor(() => expect(within(secao).getByRole('alert')).toHaveTextContent(MENSAGEM_TAMANHO_DA_CAPA));
     // 600 KB passa (o logo, não)

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { criarAppDeTeste as criarApp } from '../../testes/autenticacao-falsa';
 import { criarArmazenamento } from '../../server/armazenamento';
 import { comPagamento, type NovoPedido } from '@/dominio/pedidos';
-import { MAXIMO_DA_FRASE_DA_VITRINE, MENSAGEM_CONJUNTO_DESCONHECIDO, MENSAGEM_TAMANHO_DA_CAPA, MENSAGEM_TAMANHO_DO_LOGO, MENSAGEM_TIPO_DO_LOGO, TAMANHO_MAXIMO_DA_CAPA, TAMANHO_MAXIMO_DO_LOGO } from '@/dominio/identidade-visual';
+import { MAXIMO_DA_FRASE_DA_VITRINE, MENSAGEM_CONJUNTO_DESCONHECIDO, MENSAGEM_TAMANHO_DA_CAPA, MENSAGEM_TAMANHO_DO_LOGO, MENSAGEM_TIPO_DA_CAPA, MENSAGEM_TIPO_DO_LOGO, TAMANHO_MAXIMO_DA_CAPA, TAMANHO_MAXIMO_DO_LOGO } from '@/dominio/identidade-visual';
 import type { EnviadorDeEmail } from '@/dominio/notificacoes';
 import { criarRepositoriosRemotos, type Buscar } from './remotos';
 import { CHAVE_DA_CAPA_DO_BUFFET, CHAVE_DAS_NOTIFICACOES, CHAVE_DO_LOGO_DO_BUFFET, CHAVE_DO_LOGO_ESCURO_DO_BUFFET, criarRepositoriosLocais, ErroDeAcesso } from './repositorios';
@@ -315,7 +315,7 @@ describe('identidade visual guardada no servidor', () => {
 
     // as regras do arquivo: o tipo do logo e o limite de 1 MB
     for (const [arquivo, mensagem] of [
-      [dataUrl('image/svg+xml', 200), MENSAGEM_TIPO_DO_LOGO],
+      [dataUrl('image/svg+xml', 200), MENSAGEM_TIPO_DA_CAPA],
       [dataUrl('image/png', TAMANHO_MAXIMO_DA_CAPA + 3000), MENSAGEM_TAMANHO_DA_CAPA],
     ] as const) {
       const erro = await repos.identidade.salvar({ conjunto: 'vinho', capa: arquivo }).catch((e: unknown) => e);

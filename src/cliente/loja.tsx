@@ -1,4 +1,3 @@
-import { Search, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Alerta, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
@@ -6,9 +5,11 @@ import { useConfiguracao, useEmbalagens, useProdutosAoVivo } from '@/dados/consu
 import { apareceNaLoja, CATEGORIAS, type Categoria, type Embalagem, type Produto } from '@/dominio/produtos';
 import { modoDaVitrineDe, type ModoDeExibicao } from '@/dominio/vitrine-publica';
 import { cn } from '@/lib/utils';
+import { CapaDaLoja } from './capa-da-loja';
 import { CartaoDoProduto, LinhaDoProduto } from './linha-do-produto';
 import { RodapeDaLoja } from './rodape-da-loja';
 import { AVISO_DE_ESGOTADOS, MENSAGEM_ACABOU_DE_ESGOTAR, useSacola } from './sacola';
+import { useBuscaDaLoja } from './topo-da-loja';
 
 /** Sem acento e em minúsculas: "pao" acha "Pão". */
 export function semAcento(texto: string): string {
@@ -16,9 +17,9 @@ export function semAcento(texto: string): string {
 }
 
 /**
- * `/`: a loja. No alto (fixos ao rolar), a busca pelo nome e as categorias (filtro, uma por vez); abaixo, a lista por
- * categoria, em linhas (nome, preço por unidade e Adicionar). Fora Da Vitrine não aparece; Esgotado Visível aparece
- * apagado, com o aviso "Esgotado" e sem Adicionar. Embaixo, o rodapé com os contatos do buffet.
+ * `/`: a loja. Começa pela capa do buffet; a busca pelo nome fica no topo da página (`topo-da-loja`). No alto (fixas ao
+ * rolar), as categorias (filtro, uma por vez); abaixo, a lista por categoria, em linhas (nome, preço por unidade e
+ * Adicionar). Fora Da Vitrine não aparece; Esgotado Visível aparece apagado, com o aviso "Esgotado" e sem Adicionar. Embaixo, o rodapé com os contatos do buffet.
  *
  * Lista ou cartões (26/10/2026): a dona escolhe em Configurações › Identidade visual, à parte para o computador e para o
  * celular. A troca é só por CSS, na largura `lg` do Tailwind (1024 px: abaixo é celular, inclusive o tablet em pé; dali
@@ -31,7 +32,7 @@ export function Loja() {
   const embalagens = useEmbalagens();
   const configuracao = useConfiguracao();
   const { saiuEsgotado, esgotouAgora, dispensarAviso } = useSacola();
-  const [busca, setBusca] = useState('');
+  const { busca, setBusca } = useBuscaDaLoja();
   const [categoria, setCategoria] = useState<Categoria | null>(null);
   // O aviso de itens esgotados vale para esta visita à loja.
   useEffect(() => dispensarAviso, [dispensarAviso]);
@@ -58,8 +59,9 @@ export function Loja() {
 
   return (
     <>
-      {/* a loja mostra só a logo no topo; o título fica para leitores de tela */}
+      {/* o nome do buffet vem na capa; o título da página fica para leitores de tela */}
       <h1 className="sr-only">Produtos</h1>
+      <CapaDaLoja />
       <div className={cn('mx-auto max-w-3xl pt-5 sm:pt-8', cartoesNoComputador && 'lg:max-w-none')}>
         {esgotouAgora && <Alerta tipo="aviso">{MENSAGEM_ACABOU_DE_ESGOTAR}</Alerta>}
         {saiuEsgotado && <Alerta tipo="aviso">{AVISO_DE_ESGOTADOS}</Alerta>}
@@ -72,50 +74,22 @@ export function Loja() {
           </div>
         )}
 
-        {aVenda.length > 0 && (
+        {aVenda.length > 0 && categorias.length > 1 && (
           <div className="sticky top-16 z-20 -mx-4 mb-5 bg-background/95 px-4 pb-3 pt-2 backdrop-blur sm:-mx-6 sm:px-6">
-            <div role="search" className="relative">
-              <label htmlFor="busca-produto" className="sr-only">
-                Buscar produto
-              </label>
-              <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-fraca" aria-hidden />
-              <input
-                id="busca-produto"
-                type="search"
-                autoComplete="off"
-                enterKeyHint="search"
-                placeholder="Buscar pelo nome do produto"
-                value={busca}
-                onChange={(e) => setBusca(e.target.value)}
-                className="campo-caixa h-12 rounded-full pl-11 pr-12 text-[15px] shadow-[0_1px_2px_hsl(var(--sombra)/0.04)] [&::-webkit-search-cancel-button]:hidden"
-              />
-              {busca && (
-                <button
-                  type="button"
-                  aria-label="Limpar busca"
-                  onClick={() => setBusca('')}
-                  className="absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <X className="h-4 w-4" aria-hidden />
-                </button>
-              )}
-            </div>
-            {categorias.length > 1 && (
-              <div
-                role="group"
-                aria-label="Categorias"
-                className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0 [&::-webkit-scrollbar]:hidden"
-              >
-                <Filtro ligado={!categoria} aoClicar={() => setCategoria(null)}>
-                  Todas
+            <div
+              role="group"
+              aria-label="Categorias"
+              className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0 [&::-webkit-scrollbar]:hidden"
+            >
+              <Filtro ligado={!categoria} aoClicar={() => setCategoria(null)}>
+                Todas
+              </Filtro>
+              {categorias.map((c) => (
+                <Filtro key={c} ligado={categoria === c} aoClicar={() => setCategoria(categoria === c ? null : c)}>
+                  {c}
                 </Filtro>
-                {categorias.map((c) => (
-                  <Filtro key={c} ligado={categoria === c} aoClicar={() => setCategoria(categoria === c ? null : c)}>
-                    {c}
-                  </Filtro>
-                ))}
-              </div>
-            )}
+              ))}
+            </div>
           </div>
         )}
 
