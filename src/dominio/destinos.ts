@@ -1,3 +1,5 @@
+import { semPrefixoDaLoja } from './endereco-da-loja';
+
 /**
  * Para onde cada pessoa vai (rodada 5, 15/10/2026): a página única de entrar leva cada papel ao início da própria tela,
  * e o logo de cada tela leva ao início da interface aberta (`inicioDaTela`, pelo caminho; correção de 16/10/2026). O mesmo arquivo vale para o servidor (que
@@ -11,9 +13,7 @@
  * `?voltar=` (o endereço que a pessoa tentava abrir antes de entrar) só vale quando é um caminho deste site e da área
  * do papel de quem entrou; senão, vale o início.
  */
-import { semPrefixoDaLoja } from './endereco-da-loja';
-
-export type PapelDeQuemUsa ='adm' | 'entregador' | 'cozinha' | 'cliente';
+export type PapelDeQuemUsa = 'adm' | 'entregador' | 'cozinha' | 'cliente';
 
 export const INICIO_DO_PAPEL: Record<PapelDeQuemUsa, string> = {
   adm: '/adm/pedidos',

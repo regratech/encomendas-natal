@@ -36,7 +36,7 @@ export function textoDaSituacao(b: Pick<BuffetDaLista, 'situacao' | 'apagarEm'>)
 /** O endereço do buffet: com o domínio principal, o endereço inteiro; sem ele, o endereço principal com a barra e o nome (03/11/2026). */
 export const enderecoDe = (subdominio: string, dominio: string | null) => (dominio ? `https://${subdominio}.${dominio}` : `${window.location.origin}/${subdominio}`);
 /** O aviso da senha temporária (o mesmo na criação do buffet e na ficha). */
-export const PASSE_A_SENHA = 'Passe esta senha ao administrador do buffet. O convite por e-mail fica para depois que o domínio e o envio de e-mails estiverem configurados.';
+export const PASSE_A_SENHA = 'Passe esta senha ao administrador do buffet.';
 
 /** `/adm/outros-buffets`. */
 export function OutrosBuffets({ plataforma = plataformaPadrao }: { plataforma?: Plataforma }) {
