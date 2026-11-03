@@ -113,7 +113,10 @@ describe('"Outros buffets" nas telas', () => {
     expect(itens[0].querySelector('[data-icone="editar"]')).toBeNull();
     expect(itens[1].querySelector('[data-icone="editar"]')).not.toBeNull();
     expect(within(itens[1]).getByRole('link', { name: 'Buffet Bela' })).toBeInTheDocument();
-    expect(within(itens[1]).getByText('bela')).toBeInTheDocument();
+    // sem domínio, o endereço é o da loja com a barra, num link que abre em outra aba (pedido da dona de 03/11/2026)
+    const endereco = within(itens[1]).getByRole('link', { name: `${window.location.origin}/bela` });
+    expect(endereco).toHaveAttribute('href', `${window.location.origin}/bela`);
+    expect(endereco).toHaveAttribute('target', '_blank');
     expect(within(itens[1]).getByText('O endereço funciona depois que o domínio for configurado.')).toBeInTheDocument();
     expect(within(itens[2]).getByText(/^Em exclusão, apaga em \d{2}\/\d{2}\/2026$/)).toBeInTheDocument();
     expect(within(itens[2]).getByRole('button', { name: 'Desfazer exclusão' })).toBeInTheDocument();
@@ -143,7 +146,7 @@ describe('"Outros buffets" nas telas', () => {
     expect(await screen.findByText('Este endereço já está em uso.')).toBeInTheDocument();
     await u.clear(screen.getByLabelText('Endereço (subdomínio)'));
     await u.type(screen.getByLabelText('Endereço (subdomínio)'), 'Buffet-Novo');
-    expect(await screen.findByText('buffet-novo (disponível)')).toBeInTheDocument();
+    expect(await screen.findByText(`${window.location.origin}/buffet-novo (disponível)`)).toBeInTheDocument();
     await u.type(screen.getByLabelText('Nome do administrador'), 'Ana');
     await u.type(screen.getByLabelText('E-mail do administrador'), 'ana@novo.com');
     await u.type(screen.getByLabelText('Senha temporária'), 'temporaria1');

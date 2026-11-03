@@ -74,7 +74,9 @@ function Conteudo({ plataforma, id }: { plataforma: Plataforma; id: string }) {
               <dt className="font-medium">Endereço (subdomínio)</dt>
               {ficha.subdominios.map((s) => (
                 <dd key={s} className="break-all">
-                  {enderecoDe(s, dominio)}
+                  <a href={enderecoDe(s, dominio)} target="_blank" rel="noreferrer" className="underline-offset-4 hover:underline">
+                    {enderecoDe(s, dominio)}
+                  </a>
                 </dd>
               ))}
               {!dominio && <dd className="text-[13px] text-muted-foreground">{SEM_DOMINIO}</dd>}
