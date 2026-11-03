@@ -195,3 +195,51 @@ describe('os cookies e os links no caminho da loja (Tarefa 3)', () => {
     expect(semBarra.headers.getSetCookie().join('\n')).toMatch(/Path=\/api\/sessao\/google(;|$)/m);
   });
 });
+
+describe('o Google pela loja com barra volta para as páginas da loja (Tarefa 3, correção)', () => {
+  const ORIGEM = 'https://encomendas-natal.vercel.app';
+  function montarComGoogle() {
+    const falsa = criarAutenticacaoFalsa();
+    const fonte = criarFonteSemEstado(criarBancosNaMemoria(), { esperar: async () => undefined, avisar: () => undefined });
+    const app = criarApp(fonte, { autenticacao: falsa.servico, membros: criarMembrosNaMemoria(), buffets: { catalogo: criarCatalogoNaMemoria(BUFFETS), configuracao: PRODUCAO } });
+    /** Entra pelo Google como um navegador faria (começa em `<prefixo>/api`, escolhe a conta, volta): o `Location` da volta. */
+    const peloGoogle = async (n: ReturnType<typeof navegadorComCaminhos>, prefixo: string, escolha: Parameters<typeof falsa.escolherNoGoogle>[1]) => {
+      const { url } = (await (await n.postar(`${ORIGEM}${prefixo}/api/sessao/google/entrar`, {})).json()) as { url: string };
+      const volta = falsa.escolherNoGoogle(url, escolha);
+      expect(volta.startsWith(`${ORIGEM}${prefixo}/api/sessao/google/retorno?`)).toBe(true);
+      const resposta = await n.buscar(volta);
+      expect(resposta.status).toBe(302);
+      return resposta.headers.get('Location') ?? '';
+    };
+    return { app, peloGoogle };
+  }
+  const NINA = { nome: 'Nina', sobrenome: 'Nova', whatsapp: '(11) 98888-7777' };
+  const clienteEm = async (n: ReturnType<typeof navegadorComCaminhos>, endereco: string) =>
+    ((await (await n.buscar(endereco, { headers: { 'X-Area-Da-Tela': 'cliente' } })).json()) as { cliente: { email: string } | null }).cliente;
+
+  it('em /regra3: Google novo vai para /regra3/completar-cadastro (o cookie pendente chega), a conta que existe vai para o destino em /regra3, cancelar vai para /regra3/entrar', async () => {
+    const { app, peloGoogle } = montarComGoogle();
+    const n = navegadorComCaminhos(app);
+    expect(await peloGoogle(n, '/regra3', { email: 'nina@gmail.com', nome: 'Nina Nova' })).toBe('/regra3/completar-cadastro');
+    // a página /regra3/completar-cadastro chama /regra3/api: o cookie pendente chega e a conta nasce
+    expect((await n.postar(`${ORIGEM}/regra3/api/sessao/google/concluir`, NINA)).status).toBe(200);
+
+    // a mesma conta, já com o Google, em outro aparelho: vai para o destino dela dentro de /regra3, com a sessão valendo lá
+    const outro = navegadorComCaminhos(app);
+    expect(await peloGoogle(outro, '/regra3', { email: 'nina@gmail.com' })).toBe('/regra3/');
+    expect((await clienteEm(outro, `${ORIGEM}/regra3/api/sessao`))?.email).toBe('nina@gmail.com');
+
+    expect(await peloGoogle(navegadorComCaminhos(app), '/regra3', 'cancelar')).toBe('/regra3/entrar?google=cancelado');
+  });
+
+  it('no endereço principal: os mesmos redirecionamentos, sem prefixo', async () => {
+    const { app, peloGoogle } = montarComGoogle();
+    const n = navegadorComCaminhos(app);
+    expect(await peloGoogle(n, '', { email: 'nina@gmail.com', nome: 'Nina Nova' })).toBe('/completar-cadastro');
+    expect((await n.postar(`${ORIGEM}/api/sessao/google/concluir`, NINA)).status).toBe(200);
+    const outro = navegadorComCaminhos(app);
+    expect(await peloGoogle(outro, '', { email: 'nina@gmail.com' })).toBe('/');
+    expect((await clienteEm(outro, `${ORIGEM}/api/sessao`))?.email).toBe('nina@gmail.com');
+    expect(await peloGoogle(navegadorComCaminhos(app), '', 'cancelar')).toBe('/entrar?google=cancelado');
+  });
+});

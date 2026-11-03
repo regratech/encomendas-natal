@@ -37,6 +37,8 @@ const COOKIE_PENDENTE = 'encomendas_google_pendente';
 const CAMINHO_DO_GOOGLE = '/api/sessao/google';
 /** O caminho dos cookies do Google: o das rotas, com o nome da loja na frente pela loja com barra (03/11/2026). */
 const caminhoDosCookiesDoGoogle = (c: Context) => `${caminhoDosCookies(c)}/sessao/google`;
+/** Uma página desta loja para os redirecionamentos do Google: com o nome da loja na frente pela loja com barra. */
+const naLoja = (c: Context, pagina: string) => `${c.get('prefixoDaLoja') ?? ''}${pagina}`;
 /** O tempo para escolher a conta no Google e voltar. */
 const VALIDADE_DO_FLUXO = 10 * 60 * 1000;
 /** O tempo para confirmar o nome e o telefone. */
@@ -95,7 +97,7 @@ export function rotasDoGoogle(app: Hono, d: DependenciasDoGoogle) {
   app.use('/api/sessao/google/*', async (c, next) => {
     if (buffetDoPedido(c).id === REGRA_3) return next();
     if (c.req.path.replace(/\/+$/, '') === CAMINHO_DO_GOOGLE && c.req.method === 'GET') return c.json({ disponivel: false, oculto: true });
-    if (c.req.path === `${CAMINHO_DO_GOOGLE}/retorno`) return c.redirect(paraEntrar('indisponivel'), 302);
+    if (c.req.path === `${CAMINHO_DO_GOOGLE}/retorno`) return c.redirect(paraEntrar(c, 'indisponivel'), 302);
     return c.json({ erro: MENSAGEM_GOOGLE_INDISPONIVEL, acesso: true }, 403);
   });
   app.use(CAMINHO_DO_GOOGLE, async (c, next) => {
@@ -139,8 +141,8 @@ export function rotasDoGoogle(app: Hono, d: DependenciasDoGoogle) {
   };
 
   const enderecoDeRetorno = (c: Context) => `${enderecoDaLoja(c)}${CAMINHO_DO_GOOGLE}/retorno`;
-  const paraEntrar = (aviso: AvisoDoGoogle, voltar?: string) =>
-    `${PAGINA_DE_ENTRAR}?${new URLSearchParams({ google: aviso, ...(voltar && voltar !== '/' && { voltar }) })}`;
+  const paraEntrar = (c: Context, aviso: AvisoDoGoogle, voltar?: string) =>
+    `${naLoja(c, PAGINA_DE_ENTRAR)}?${new URLSearchParams({ google: aviso, ...(voltar && voltar !== '/' && { voltar }) })}`;
 
   const lerCorpo = async (c: Context) => ((await c.req.json().catch(() => null)) ?? {}) as Record<string, unknown>;
 
@@ -217,9 +219,9 @@ export function rotasDoGoogle(app: Hono, d: DependenciasDoGoogle) {
     const fluxo = ler<Fluxo>(c, COOKIE_DO_FLUXO);
     apagar(c, COOKIE_DO_FLUXO);
     const voltar = fluxo?.r ?? '';
-    const recusar = (aviso: AvisoDoGoogle) => c.redirect(paraEntrar(aviso, voltar), 302);
+    const recusar = (aviso: AvisoDoGoogle) => c.redirect(paraEntrar(c, aviso, voltar), 302);
     // sem o fluxo, ou começado em outro buffet (F1): como vencido
-    if (!fluxo || fluxo.f !== buffetDoPedido(c).id) return c.redirect(paraEntrar('expirou'), 302);
+    if (!fluxo || fluxo.f !== buffetDoPedido(c).id) return c.redirect(paraEntrar(c, 'expirou'), 302);
     if (fluxo.b) sessoes.naAba(c, fluxo.b);
     const codigoDoErro = c.req.query('error_code') ?? c.req.query('error');
     if (codigoDoErro) {
@@ -257,7 +259,7 @@ export function rotasDoGoogle(app: Hono, d: DependenciasDoGoogle) {
       }
       try {
         const aberta = await d.abrirPeloPapel(c, sessao);
-        return c.redirect(destinoDepoisDeEntrar(aberta.papel, voltar), 302);
+        return c.redirect(naLoja(c, destinoDepoisDeEntrar(aberta.papel, voltar)), 302);
       } catch (erro) {
         if (erro instanceof ErroDeAcesso && erro.message === MENSAGEM_CONTA_DESATIVADA) return recusar('desativada');
         return recusar('sem-conta');
@@ -272,7 +274,7 @@ export function rotasDoGoogle(app: Hono, d: DependenciasDoGoogle) {
       return recusar('ja-tem-conta');
     }
     gravar(c, COOKIE_PENDENTE, { a: sessao.tokenDeAcesso, t: sessao.tokenDeRenovacao, r: voltar, x: agora() + VALIDADE_DO_PENDENTE, f: buffetDoPedido(c).id } satisfies Pendente, VALIDADE_DO_PENDENTE, 'Strict');
-    return c.redirect(PAGINA_COMPLETAR_CADASTRO, 302);
+    return c.redirect(naLoja(c, PAGINA_COMPLETAR_CADASTRO), 302);
   });
 
   /** A conta nova pelo Google que espera a confirmação: o e-mail e o nome que o Google mandou (só para preencher). */
