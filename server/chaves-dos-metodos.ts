@@ -119,7 +119,8 @@ const POR_GRUPO: Record<string, Record<string, readonly string[]>> = {
   importacao: {
     aplicarEstoque: [...CADASTRO, ...k('lista-de-compras', 'movimentacoes')],
     aplicarInsumos: [...CADASTRO, ...k('lista-de-compras')],
-    aplicarProdutos: k('receitas'),
+    // a categoria do produto é conferida na lista do buffet (04/11/2026)
+    aplicarProdutos: k('receitas', 'categorias'),
     aplicarReceitas: CADASTRO,
   },
   insumos: {
@@ -166,10 +167,11 @@ const POR_GRUPO: Record<string, Record<string, readonly string[]>> = {
     salvar: CADASTRO,
   },
   produtos: {
-    criar: k('produtos'),
+    // a categoria do produto é conferida na lista do buffet (04/11/2026)
+    criar: k('produtos', 'categorias'),
     listar: [...COZINHA, ...k('produtos', 'embalagens', 'movimentacoes')],
     midia: [],
-    salvar: k('produtos'),
+    salvar: k('produtos', 'categorias'),
   },
   receitas: {
     criar: CADASTRO,

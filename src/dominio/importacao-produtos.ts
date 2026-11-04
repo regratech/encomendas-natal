@@ -129,7 +129,8 @@ export function previaDosProdutos(brutas: unknown, estado: EstadoDosProdutos): P
       else item.avisos.push(MENSAGEM_PRECO_CALCULADO);
     }
     if (receitaEscrita && chaveDeComparacao(receitaEscrita) !== chaveDeComparacao(estado.receitas.find((r) => r.id === atual.receitaId)?.titulo ?? '')) item.avisos.push(MENSAGEM_RECEITA_DO_EXISTENTE);
-    const erros = errosDoProduto(produto);
+    // o produto que já existe mantém a categoria guardada, mesmo fora da lista de fábrica (renomeada, 04/11/2026)
+    const erros = errosDoProduto(produto, undefined, atual.categoria);
     if (erros.length) return { ...item, erros };
     const mudancas = mudancasDoProduto(atual, produto, estado.receitas);
     if (!mudancas.length) return { ...item, situacao: 'igual' };

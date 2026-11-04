@@ -87,6 +87,32 @@ describe('categorias da vitrine', () => {
     expect(await repos.categorias.listar()).toEqual(['Tortas']);
   });
 
+  it('o produto de uma categoria renomeada ou nova grava (salvar e criar conferem a lista do buffet)', async () => {
+    const { repos } = await cenario();
+    await repos.categorias.renomear('Tortas', 'Tortas doces');
+    const torta = (await repos.produtos.listar()).find((p) => p.categoria === 'Tortas doces')!;
+    await repos.produtos.salvar({ ...torta, descricao: 'Nova descrição' });
+    expect((await repos.produtos.listar()).find((p) => p.id === torta.id)).toMatchObject({ categoria: 'Tortas doces', descricao: 'Nova descrição' });
+
+    await repos.categorias.criar('Bebidas');
+    const novo = await repos.produtos.criar({ nome: 'Suco de uva', categoria: 'Bebidas', disponibilidade: 'a-venda', embalagemId: '', modoDePreco: 'informado', precoInformado: 12 });
+    expect(novo.categoria).toBe('Bebidas');
+    // uma categoria fora da lista (a de fábrica que saiu) é recusada no produto novo
+    await expect(repos.produtos.criar({ nome: 'Torta x', categoria: 'Tortas', disponibilidade: 'a-venda', embalagemId: '', modoDePreco: 'informado', precoInformado: 12 })).rejects.toThrow(
+      'Escolha a categoria do produto.',
+    );
+  });
+
+  it('o produto antigo com categoria fora da lista continua gravando com ela; trocar para outra fora da lista não vale', async () => {
+    const armazenamento = criarArmazenamento();
+    const local = criarRepositoriosLocais(armazenamento);
+    const [primeiro, ...resto] = await local.produtos.listar();
+    armazenamento.setItem('encomendas:produtos', JSON.stringify([{ ...primeiro, categoria: 'Antiga' }, ...resto]));
+    await local.produtos.salvar({ ...primeiro, categoria: 'Antiga', descricao: 'Ainda vale' });
+    expect((await local.produtos.listar())[0]).toMatchObject({ categoria: 'Antiga', descricao: 'Ainda vale' });
+    await expect(local.produtos.salvar({ ...primeiro, categoria: 'Outra antiga' })).rejects.toThrow('Escolha a categoria do produto.');
+  });
+
   it('mover muda a ordem', async () => {
     const { repos } = await cenario();
     expect(await repos.categorias.mover('Saladas', 'acima')).toEqual(['Saladas', 'Tortas', 'Pratos Principais', 'Acompanhamentos', 'Sobremesas']);
