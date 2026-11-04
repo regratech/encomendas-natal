@@ -824,7 +824,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
       if (envios.length) await exec.precarregar(envios.map((id) => PREFIXO_DOS_ENVIOS + id));
       exec.rotulo = `${grupo as string}.${metodo as string}`;
       if (vitrine && regra && !envios.length) {
-        // igual para todos os clientes que entraram (sem a sessão do cliente não há regra: recusado acima, sem calcular):
+        // igual para todos (a vitrine abre sem login desde 03/11/2026: quem não entrou também tem a regra dela):
         // calculada uma vez a cada mudança dos produtos, preços e estoque
         resultado = await fonte.lembrar!(buffetDoPedido(c).id, 'vitrine', [...CHAVES_DE_QUEM_PEDE, ...previstas], async (outra) => {
           outra.rotulo = exec.rotulo;

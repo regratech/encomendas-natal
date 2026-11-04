@@ -1,12 +1,18 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { criarRepositoriosLocais } from '@/dados/repositorios';
 import { entrarComoCliente } from '../../testes/cliente';
 import { renderizarApp } from '../../testes/renderizar';
 
 // a loja só abre com a conta do cliente (26/10/2026)
 beforeEach(() => entrarComoCliente());
+// os testes que trocam a rolagem ou o IntersectionObserver não deixam a troca para os outros, nem quando falham
+const rolagemOriginal = Element.prototype.scrollIntoView;
+afterEach(() => {
+  Element.prototype.scrollIntoView = rolagemOriginal;
+  vi.unstubAllGlobals();
+});
 
 describe('loja do cliente', () => {
   it('não mostra informação interna ao cliente', async () => {
@@ -192,7 +198,8 @@ describe('loja: busca e categorias', () => {
   it('as seções de todas as categorias aparecem ao mesmo tempo, e a barra fica presa logo abaixo do topo', async () => {
     renderizarApp('/');
     await screen.findByText('Beef Wellington');
-    const titulos = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+    // o nome do buffet na capa também é um título; aqui contam só os das seções
+    const titulos = screen.getAllByRole('heading', { level: 2 }).filter((h) => !h.closest('[aria-label="Capa do buffet"]')).map((h) => h.textContent);
     expect(titulos).toEqual(['Tortas', 'Saladas', 'Pratos Principais', 'Acompanhamentos', 'Sobremesas']);
     expect(document.getElementById('categoria-pratos-principais')).toContainElement(screen.getByText('Beef Wellington'));
     expect(screen.getByRole('navigation', { name: 'Categorias' }).closest('.sticky')).toHaveClass('top-16');
@@ -217,7 +224,6 @@ describe('loja: busca e categorias', () => {
     act(() => aviso([{ target: secao, isIntersecting: true } as unknown as IntersectionObserverEntry], {} as IntersectionObserver));
     expect(within(barra).getByRole('button', { name: 'Pratos Principais' })).toHaveAttribute('aria-current', 'true');
     expect(within(barra).getByRole('button', { name: 'Tortas' })).not.toHaveAttribute('aria-current');
-    vi.unstubAllGlobals();
   });
 
   it('o filtro só oferece categorias com produto à venda', async () => {

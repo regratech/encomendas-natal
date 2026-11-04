@@ -54,8 +54,6 @@ interface ContextoDaSacola {
   /** O cliente tentou pôr um produto que acabou de esgotar (a loja e a página da sacola mostram MENSAGEM_ACABOU_DE_ESGOTAR). */
   esgotouAgora: boolean;
   dispensarAviso(): void;
-  /** Esquece só o `esgotouAgora`. */
-  dispensarEsgotouAgora(): void;
 }
 const Contexto = createContext<ContextoDaSacola | null>(null);
 
@@ -133,11 +131,9 @@ export function ProvedorDaSacola({ children }: { children: ReactNode }) {
     setSaiuEsgotado(false);
     setEsgotouAgora(false);
   }, []);
-  const dispensarEsgotouAgora = useCallback(() => setEsgotouAgora(false), []);
-
   const valor = useMemo(
-    () => ({ linhas, definir, limpar, adicionar, saiuEsgotado, esgotouAgora, dispensarAviso, dispensarEsgotouAgora }),
-    [linhas, definir, limpar, adicionar, saiuEsgotado, esgotouAgora, dispensarAviso, dispensarEsgotouAgora],
+    () => ({ linhas, definir, limpar, adicionar, saiuEsgotado, esgotouAgora, dispensarAviso }),
+    [linhas, definir, limpar, adicionar, saiuEsgotado, esgotouAgora, dispensarAviso],
   );
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }
