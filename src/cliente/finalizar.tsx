@@ -374,7 +374,7 @@ function ItensDoResumo({ itens }: { itens: ItemDoPedido[] }) {
       {itens.map((i) => (
         <li key={i.produtoId} className="flex items-start justify-between gap-3">
           <span className="min-w-0">
-            <span className="block font-medium leading-snug">{i.nome}</span>
+            <span className="block font-medium leading-snug">{emFrase(i.nome)}</span>
             <span className="numeros text-[13px] text-muted-foreground">{emFrase(rotuloDaQuantidade(i))}</span>
           </span>
           <span className="numeros shrink-0">{formatarReais(i.valor)}</span>

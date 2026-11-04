@@ -103,7 +103,7 @@ export function ResumoDaCompra({ pedido, enderecoRetirada }: { pedido: Pedido; e
           {pedido.itens.map((i) => (
             <li key={i.produtoId + i.modo} className="flex items-start justify-between gap-3 py-3 text-sm first:pt-0">
               <div className="min-w-0">
-                <p className="font-semibold">{i.nome}</p>
+                <p className="font-semibold">{emFrase(i.nome)}</p>
                 <p className="numeros text-muted-foreground">{emFrase(rotuloDaQuantidade(i))}</p>
               </div>
               <p className="numeros shrink-0 font-semibold">{formatarReais(i.valor)}</p>

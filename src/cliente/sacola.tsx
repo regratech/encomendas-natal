@@ -242,7 +242,7 @@ export function PainelDaSacola({ aberto, aoFechar, aviso }: { aberto: boolean; a
               {itens.map((i) => (
                 <li key={i.produtoId} className="py-3.5 first:pt-1">
                   <div className="flex items-start justify-between gap-3">
-                    <p className="min-w-0 font-titulo text-[15px] font-semibold leading-snug">{i.nome}</p>
+                    <p className="min-w-0 font-titulo text-[15px] font-semibold leading-snug">{emFrase(i.nome)}</p>
                     <Button variant="ghost" size="icon" className="-mr-1.5 -mt-1 shrink-0" aria-label={`Remover ${i.nome}`} onClick={() => definir(i.produtoId, 0)}>
                       <Trash2 />
                     </Button>

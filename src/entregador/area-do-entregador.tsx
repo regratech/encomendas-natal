@@ -254,7 +254,7 @@ function ComandaDoEntregador({
             <ul className="grid gap-1.5">
               {e.itens.map((item, i) => (
                 <li key={i} className="flex items-baseline justify-between gap-4">
-                  <span className="min-w-0 break-words font-semibold">{item.nome}</span>
+                  <span className="min-w-0 break-words font-semibold">{emFrase(item.nome)}</span>
                   <span className="numeros shrink-0">{emFrase(rotuloDaQuantidade(item))}</span>
                 </li>
               ))}

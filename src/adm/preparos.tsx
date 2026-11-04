@@ -64,9 +64,9 @@ export function Preparos() {
   function paraQueServe(p: PreparoComCusto): string {
     const receita = p.receitaId ? receitas.data?.find((r) => r.id === p.receitaId) : undefined;
     if (!p.receitaId) return 'Sem receita · Preparo pronto independente';
-    if (!receita) return `Preparo pronto: ${p.nome}`;
+    if (!receita) return `Preparo pronto: ${emFrase(p.nome)}`;
     const doBloco = receita.blocos.length > 1 ? receita.blocos[p.blocoDaReceita ?? 0]?.nome : undefined;
-    return `Receita: ${receita.titulo} · Preparo pronto: ${doBloco ?? p.nome}`;
+    return `Receita: ${emFrase(receita.titulo)} · Preparo pronto: ${emFrase(doBloco ?? p.nome)}`;
   }
 
   function abrir(janela: Aberta) {
@@ -144,7 +144,7 @@ function CartaoDoPreparo({ preparo: p, aoAbrir, aoReativar }: { preparo: Preparo
         className="-m-1.5 block w-[calc(100%+0.75rem)] rounded-md p-1.5 text-left transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <span className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-          <span className="min-w-0 break-words font-semibold">{p.nome}</span>
+          <span className="min-w-0 break-words font-semibold">{emFrase(p.nome)}</span>
           {!ativo && <span className="rounded-full bg-muted px-2.5 py-0.5 text-[12px] font-semibold text-muted-foreground">Inativo</span>}
         </span>
         <span className="numeros mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-[13px] text-muted-foreground">
@@ -182,7 +182,7 @@ function JanelaDoPreparoInteiro({ preparo: p, paraQueServe, aoFechar }: { prepar
   const historico = useMovimentacoes({ alvo: 'preparo', alvoId: p.id });
   const resumo = p.resumo && (p.resumo.produzido > 0 || p.resumo.consumido > 0 || p.resumo.perdido > 0) ? p.resumo : null;
   return (
-    <Janela titulo={p.nome} aoFechar={aoFechar} larga>
+    <Janela titulo={emFrase(p.nome)} aoFechar={aoFechar} larga>
       <div className="grid gap-4 px-6 pb-6 pt-4">
         <p className="break-words text-[13px] text-muted-foreground">{paraQueServe}</p>
         <dl className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">
@@ -279,7 +279,7 @@ function JanelaDeExcluir({ preparo, aoFechar, aoConcluir }: { preparo: PreparoCo
     },
   });
   return (
-    <Janela titulo={`Excluir: ${preparo.nome}`} aoFechar={aoFechar}>
+    <Janela titulo={`Excluir: ${emFrase(preparo.nome)}`} aoFechar={aoFechar}>
       <div className="grid gap-4 px-6 pt-4">
         {emUso ? (
           <Alerta tipo="aviso" className="mb-0">
@@ -392,7 +392,7 @@ function JanelaDoPreparo({ inicial, preparos, receitas, aoFechar, aoSalvar }: Pr
           <option value="">Sem receita</option>
           {ordenadas.map((r) => (
             <option key={r.id} value={r.id}>
-              {r.titulo}
+              {emFrase(r.titulo)}
             </option>
           ))}
         </CampoSeletor>
@@ -400,7 +400,7 @@ function JanelaDoPreparo({ inicial, preparos, receitas, aoFechar, aoSalvar }: Pr
           <CampoSeletor rotulo="Preparo da receita" value={bloco} onChange={(e) => setBloco(Number(e.target.value))}>
             {blocos.map((b, i) => (
               <option key={i} value={i}>
-                {b.nome}
+                {emFrase(b.nome)}
               </option>
             ))}
           </CampoSeletor>

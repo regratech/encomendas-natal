@@ -30,7 +30,7 @@ import { JanelaDoInventario } from './inventario';
 import { dataBR, JanelaDoNovoInsumo, reais, ROTULO_DO_PRECO, rotuloDaCategoria } from './formulario-insumo';
 import { JanelaDoInsumo } from './janela-do-insumo';
 import { BotaoImportarPlanilha } from './botao-importar-planilha';
-import { rotuloDoValor } from '@/lib/titulo';
+import { emFrase, rotuloDoValor } from '@/lib/titulo';
 
 /** Quantos itens a lista desenha de cada vez: com quase dois mil insumos, a tela nunca monta todos. */
 export const ITENS_POR_PAGINA = 50;
@@ -424,7 +424,7 @@ function ItemDaLista({ insumo: i, aberto, aoAbrir }: { insumo: Insumo; aberto: b
         )}
       >
         <span title={i.nome} className={cn('min-w-0 flex-1 truncate text-[14px] font-medium leading-snug', inativo && 'text-muted-foreground')}>
-          {i.nome}
+          {emFrase(i.nome)}
         </span>
         {inativo && <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[11.5px] font-semibold text-muted-foreground">Inativo</span>}
         {i.naoUso && <SeloNaoUso />}

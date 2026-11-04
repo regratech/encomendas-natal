@@ -172,7 +172,7 @@ function CartaoDaComanda({ comanda: c, modo, aoAbrir }: { comanda: ComandaDaCozi
           <span className={cn('mt-1 grid gap-0.5', grande ? 'text-[15px]' : 'text-sm')}>
             {c.itens.map((i) => (
               <span key={i.produtoId} className="numeros break-words">
-                <span className="font-semibold">{i.unidades > 0 ? `${i.unidades} ×` : `${i.pessoas} pessoas ·`}</span> {i.nome}
+                <span className="font-semibold">{i.unidades > 0 ? `${i.unidades} ×` : `${i.pessoas} pessoas ·`}</span> {emFrase(i.nome)}
               </span>
             ))}
           </span>
@@ -335,7 +335,7 @@ function ItemDaComandaAberta({ pedidoId, item, modo, aoAbrir }: { pedidoId: stri
     <section aria-label={item.nome} className={cn('cartao grid gap-3', grande ? 'p-5 sm:p-6' : 'p-4 sm:p-5')}>
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
         <div className="min-w-0">
-          <h2 className={cn('break-words font-titulo font-semibold leading-tight', grande ? 'text-2xl' : 'text-xl')}>{item.nome}</h2>
+          <h2 className={cn('break-words font-titulo font-semibold leading-tight', grande ? 'text-2xl' : 'text-xl')}>{emFrase(item.nome)}</h2>
           <p className="numeros mt-0.5 text-sm text-muted-foreground">
             {item.unidades > 0 ? rotuloDasUnidades(item.unidades) : `${item.pessoas} pessoas`}
             {item.unidades > 0 && feitas.length > 0 && ` · ${feitas.length === 1 ? 'Feito de uma vez' : `Feito em ${feitas.length} etapas, uma depois da outra`}`}
@@ -420,7 +420,7 @@ function EtapaAberta({
         <div className="grid min-w-0 flex-1 gap-2">
           <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
             <p className={cn('min-w-0 break-words font-semibold', grande ? 'text-lg' : 'text-base')}>
-              {e.nome}
+              {emFrase(e.nome)}
               {e.principal && item.etapas.length > 1 && <span className="ml-2 rounded-full bg-muted px-2 py-0.5 align-middle text-[11px] font-semibold text-muted-foreground">Montagem</span>}
             </p>
             <Selo texto={e.situacao} grande={grande} />
@@ -437,7 +437,7 @@ function EtapaAberta({
           {e.situacao === 'Não Precisa' && <Linha>Não precisa fazer: a etapa seguinte vem pronta do estoque.</Linha>}
           {e.prontoNoEstoque && (
             <Linha tom="estoque" icone={<Package className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />}>
-              <p className="font-semibold">Pronto no estoque: {e.prontoNoEstoque.nome}</p>
+              <p className="font-semibold">Pronto no estoque: {emFrase(e.prontoNoEstoque.nome)}</p>
               {e.prontoNoEstoque.consumido ? (
                 <p>{MENSAGEM_PREPARO_DESCONTADO}</p>
               ) : (
@@ -460,7 +460,7 @@ function EtapaAberta({
           {e.preparosDescontados.length > 0 && (
             <Alerta tipo="aviso" className="mb-0">
               <p className="font-semibold">{MENSAGEM_PREPARO_DESCONTADO}</p>
-              <p className="numeros">{e.preparosDescontados.map((l) => `${l.nome}: ${quantidadeDaEtapa(l.baixado, l.unidade)}`).join('; ')}</p>
+              <p className="numeros">{e.preparosDescontados.map((l) => `${emFrase(l.nome)}: ${quantidadeDaEtapa(l.baixado, l.unidade)}`).join('; ')}</p>
             </Alerta>
           )}
           {baixas.length > 0 && !item.semConta && (
@@ -471,7 +471,7 @@ function EtapaAberta({
           )}
           {registradas.map((t) => (
             <p key={t.id} className="numeros text-[13px] text-muted-foreground">
-              Entrou em preparos prontos: {t.producaoRegistrada!.nome}, {quantidadeDaEtapa(t.producaoRegistrada!.quantidade, t.producaoRegistrada!.unidade)}
+              Entrou em preparos prontos: {emFrase(t.producaoRegistrada!.nome)}, {quantidadeDaEtapa(t.producaoRegistrada!.quantidade, t.producaoRegistrada!.unidade)}
             </p>
           ))}
 

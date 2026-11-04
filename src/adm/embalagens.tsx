@@ -75,7 +75,7 @@ export function Embalagens() {
                 </span>
               )}
               <div className="min-w-0 flex-1 text-sm">
-                <p className="font-semibold">{e.nome}</p>
+                <p className="font-semibold">{emFrase(e.nome)}</p>
                 {nomeDoFornecedor(e.fornecedorId) && <p className="text-muted-foreground">Fornecedor: {nomeDoFornecedor(e.fornecedorId)}</p>}
                 {e.tamanho && <p className="text-muted-foreground">{e.tamanho}</p>}
                 <p className="numeros mt-1 font-semibold">{formatarReais(e.custo)}</p>

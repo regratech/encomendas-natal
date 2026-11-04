@@ -124,7 +124,7 @@ export function Comanda() {
           <ul className="grid gap-1.5">
             {p.itens.map((item) => (
               <li key={item.produtoId + item.modo} className="flex items-baseline justify-between gap-4">
-                <span className="min-w-0 font-semibold">{item.nome}</span>
+                <span className="min-w-0 font-semibold">{emFrase(item.nome)}</span>
                 <span className="numeros shrink-0">{emFrase(rotuloDaQuantidade(item))}</span>
               </li>
             ))}

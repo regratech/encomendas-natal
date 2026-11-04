@@ -302,7 +302,7 @@ export function PedidoAdm() {
           {p.itens.map((item) => (
             <li key={item.produtoId + item.modo} className="flex items-baseline justify-between gap-4">
               <span className="min-w-0">
-                <span className="block font-semibold">{item.nome}</span>
+                <span className="block font-semibold">{emFrase(item.nome)}</span>
                 <span className="text-muted-foreground">{emFrase(rotuloDaQuantidade(item))}</span>
               </span>
               <span className="numeros font-semibold">{formatarReais(item.valor)}</span>

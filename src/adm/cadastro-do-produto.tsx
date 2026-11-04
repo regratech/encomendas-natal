@@ -43,6 +43,7 @@ import {
 import { lerComoDataUrl } from '@/lib/ler-arquivo';
 import { enderecoDaMidia } from '@/lib/midia';
 import { cn } from '@/lib/utils';
+import { emFrase } from '@/lib/titulo';
 import { SeletorDeEmbalagem } from './campo-de-preco';
 
 /** O que o ADM digita no cadastro de um produto (textos e escolhas, como estão na tela). */
@@ -344,7 +345,7 @@ export function CamposDoCadastro({ rascunho: r, aoMudar, erros, mostrarErros, cr
               <option value="">Sem receita</option>
               {(cadastro?.receitas ?? []).map((x) => (
                 <option key={x.id} value={x.id}>
-                  {x.titulo}
+                  {emFrase(x.titulo)}
                 </option>
               ))}
             </Seletor>

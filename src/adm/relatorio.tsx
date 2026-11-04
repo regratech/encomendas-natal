@@ -78,7 +78,7 @@ export function Relatorio() {
                   <tbody>
                     {r.porProduto.map((v) => (
                       <tr key={v.produtoId}>
-                        <td className={`${TABELA.celula} pr-3 font-semibold`}>{v.nome}</td>
+                        <td className={`${TABELA.celula} pr-3 font-semibold`}>{emFrase(v.nome)}</td>
                         <td className={`${TABELA.celula} ${TABELA.numero} pr-3`}>{emFrase(rotuloDasQuantidades(v))}</td>
                         <td className={`${TABELA.celula} ${TABELA.numero}`}>{formatarReais(v.valor)}</td>
                       </tr>

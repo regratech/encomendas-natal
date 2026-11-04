@@ -105,7 +105,7 @@ function LinhaDaTabela({ l }: { l: LinhaDaConferencia }) {
   return (
     <tr>
       <td className={cn(CELULA, 'pr-3')}>
-        <span className="block break-words">{l.nome}</span>
+        <span className="block break-words">{emFrase(l.nome)}</span>
         {l.alvo === 'preparo' && !l.semEstoque && <span className="block text-[12px] text-muted-foreground">Preparo pronto</span>}
         {l.saldo !== null && <span className="numeros block text-[12px] text-muted-foreground">Em estoque: {quantidadeDaEtapa(l.saldo, l.unidade)}</span>}
         {l.semEstoque && <span className="block text-[12px] text-muted-foreground">Feito na tarefa desta etapa (sem preparo pronto cadastrado)</span>}
@@ -126,7 +126,7 @@ export function ListaDaBaixa({ linhas }: { linhas: readonly LinhaDaBaixa[] }) {
     <ul aria-label="Baixa do estoque" className="grid text-sm">
       {linhas.map((l) => (
         <li key={`${l.alvo}|${l.alvoId ?? l.nome}`} className="flex flex-wrap items-baseline justify-between gap-x-3 border-t border-border/60 py-1.5 first:border-t-0">
-          <span className="min-w-0 break-words">{l.nome}</span>
+          <span className="min-w-0 break-words">{emFrase(l.nome)}</span>
           <span className="numeros text-right text-[13px]">
             {l.semEstoque ? 'Feito na tarefa desta etapa' : `Baixado: ${quantidadeDaEtapa(l.baixado, l.unidade)}`}
             {l.faltou > 1e-9 && <span className="font-semibold text-destructive"> · Faltou: {quantidadeDaEtapa(l.faltou, l.unidade)}</span>}

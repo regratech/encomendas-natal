@@ -231,7 +231,7 @@ export function QuantidadeNaCelula({
         type="button"
         aria-expanded={verDetalhe}
         aria-controls={`${id}-detalhe`}
-        aria-label={`Detalhe: ${item.nome}`}
+        aria-label={`Detalhe: ${emFrase(item.nome)}`}
         onClick={() => setVerDetalhe((v) => !v)}
         className="-mr-1 inline-flex items-center gap-1 rounded px-1 font-sans text-[12px] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring print:hidden"
       >
@@ -239,7 +239,7 @@ export function QuantidadeNaCelula({
         <ChevronDown className={cn('h-3.5 w-3.5 transition-transform', verDetalhe && 'rotate-180')} aria-hidden />
       </button>
       {verDetalhe && (
-        <ul id={`${id}-detalhe`} aria-label={`Detalhe da quantidade: ${item.nome}`} className="grid min-w-[12rem] gap-0.5 rounded-md bg-muted/70 px-2.5 py-1.5 text-[12px]">
+        <ul id={`${id}-detalhe`} aria-label={`Detalhe da quantidade: ${emFrase(item.nome)}`} className="grid min-w-[12rem] gap-0.5 rounded-md bg-muted/70 px-2.5 py-1.5 text-[12px]">
           {partes.map((p) => (
             <li key={`${p.origem}|${p.unidade}`} className="flex items-baseline justify-between gap-3">
               <span className="min-w-0 break-words text-left font-sans text-muted-foreground">{rotuloDaParte(p)}</span>
@@ -257,7 +257,7 @@ export function QuantidadeNaCelula({
         <span className="flex items-center justify-end gap-1.5">
           <Input
             autoFocus
-            aria-label={`Quantidade: ${item.nome}`}
+            aria-label={`Quantidade: ${emFrase(item.nome)}`}
             aria-invalid={erro ? true : undefined}
             inputMode="decimal"
             autoComplete="off"
@@ -293,7 +293,7 @@ export function QuantidadeNaCelula({
         type="button"
         disabled={desativado || !unidade}
         onClick={abrir}
-        aria-label={`${aDefinir && !(total > 1e-9) ? 'Definir' : 'Editar'} quantidade: ${item.nome}`}
+        aria-label={`${aDefinir && !(total > 1e-9) ? 'Definir' : 'Editar'} quantidade: ${emFrase(item.nome)}`}
         title={unidade ? 'Clique para editar' : 'Partes em medidas diferentes'}
         className="-mr-1.5 rounded-md px-1.5 py-0.5 text-right underline decoration-border decoration-dotted underline-offset-4 transition-colors hover:bg-accent hover:decoration-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:no-underline disabled:opacity-100"
       >
@@ -324,7 +324,7 @@ export function JanelaDeEntrada({ item, insumo, aoFechar }: { item: ItemDaLista;
 
   return (
     <Janela
-      titulo={`Registrar entrada no estoque: ${item.nome}`}
+      titulo={`Registrar entrada no estoque: ${emFrase(item.nome)}`}
       confirmar="Registrar entrada"
       aoFechar={aoFechar}
       aoEnviar={() => registrar.mutate()}

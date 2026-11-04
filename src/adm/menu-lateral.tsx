@@ -69,7 +69,7 @@ export const MENU_DO_ADM: Grupo[] = [
     nome: 'Produção',
     icone: ChefHat,
     itens: [
-      // Planejar Evento saiu (16/10/2026): o evento é planejado pelo PAX da lista de Produtos
+      // Planejar Evento saiu (16/10/2026); o PAX da lista de Produtos, que ficou no lugar dele, também saiu (pedido da dona de 04/11/2026)
       item('Ordem de produção', 'producao', ListChecks),
       item('Lista de compras', 'compras', ShoppingCart),
       item('Cozinha', 'cozinha', Soup),

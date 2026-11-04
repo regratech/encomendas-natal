@@ -20,6 +20,7 @@ import {
   type Produto,
 } from '@/dominio/produtos';
 import { cn } from '@/lib/utils';
+import { emFrase } from '@/lib/titulo';
 import { JanelaDoProduto } from './janela-do-produto';
 import { JanelaDoProdutoNovo } from './novo-produto';
 import { BotaoImportarPlanilha } from './botao-importar-planilha';
@@ -99,13 +100,13 @@ function ListaDaCategoria({
           const preco = precoDeVenda(p, embalagem);
           const aVenda = estaAVenda(p);
           return (
-            <li key={p.id} className={'flex flex-wrap items-stretch border-t border-border/60 first:border-t-0 sm:flex-nowrap'}>
+            <li key={p.id} className="flex flex-wrap items-stretch border-t border-border/60 first:border-t-0 sm:flex-nowrap">
               <button
                 type="button"
                 onClick={() => aoAbrir(p.id)}
                 className="flex min-w-0 flex-1 basis-full items-center gap-3 py-3 pl-4 pr-2 text-left transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:basis-0"
               >
-                <span className={cn('min-w-0 flex-1 font-medium leading-snug', !aVenda && 'text-muted-foreground')}>{p.nome}</span>
+                <span className={cn('min-w-0 flex-1 font-medium leading-snug', !aVenda && 'text-muted-foreground')}>{emFrase(p.nome)}</span>
                 <span className={cn('numeros flex shrink-0 flex-col items-end gap-0.5 text-[13px] leading-tight', !aVenda && 'opacity-60')}>
                   <span className="text-muted-foreground">
                     {preco === null ? <span className="font-semibold">Sem preço de venda</span> : <b className="font-semibold text-foreground">{formatarReais(arredondar(preco))}</b>}

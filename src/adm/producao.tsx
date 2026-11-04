@@ -206,7 +206,7 @@ export function Producao() {
                       </span>
                       {p.itens.map((i, n) => (
                         <span key={n} className="numeros block break-words text-[13px] text-muted-foreground">
-                          {emFrase(rotuloDaQuantidade(i))} · {i.nome}
+                          {emFrase(rotuloDaQuantidade(i))} · {emFrase(i.nome)}
                         </span>
                       ))}
                       <span className="mt-1 flex flex-wrap items-center gap-2 text-[13px] font-semibold">
@@ -240,14 +240,14 @@ export function Producao() {
                 {porProduto(p).map((b) => (
                   <div key={b.produtoId} className="mt-2">
                     <h4 className="numeros text-sm font-semibold">
-                      Produto: {b.nome} · {rotuloDoBloco(b)}
+                      Produto: {emFrase(b.nome)} · {rotuloDoBloco(b)}
                     </h4>
                     {b.ingredientes.linhas.length > 0 && (
                       <table aria-label={`Ingredientes do pedido ${numeroDoPedido(p.numero)}: ${b.nome}`} className={`${TABELA.tabela} mt-1`}>
                         <tbody>
                           {b.ingredientes.linhas.map((l) => (
                             <tr key={`${l.nome}|${l.unidade}`}>
-                              <td className={`${TABELA.celula} pr-3`}>{l.nome}</td>
+                              <td className={`${TABELA.celula} pr-3`}>{emFrase(l.nome)}</td>
                               <td className={`${TABELA.celula} ${TABELA.numero} pr-3`}>{quantidadeDoIngrediente(l.quantidade, l.unidade)}</td>
                               <td className={`${TABELA.celula} text-right`}>{emFrase(estado(p, l))}</td>
                             </tr>
@@ -365,7 +365,7 @@ function BlocoDoItem({
           <ShoppingBasket aria-hidden />
         </span>
         <span className="numeros min-w-0 break-words">
-          {item.nome} · {rotuloDoBloco(item)}
+          {emFrase(item.nome)} · {rotuloDoBloco(item)}
         </span>
       </h3>
       <p className="numeros mb-3 break-words text-[13px] text-muted-foreground">{rotuloDosPedidos(item)}</p>
@@ -407,7 +407,7 @@ function BlocoDoItem({
                     />
                   </td>
                   <td className={`${TABELA.celula} pr-3`}>
-                    <span className="block">{l.nome}</span>
+                    <span className="block">{emFrase(l.nome)}</span>
                     <SeloDoIngrediente estado={s.estado} />
                   </td>
                   <td className={`${TABELA.celula} ${TABELA.numero}`}>{quantidadeDoIngrediente(l.quantidade, l.unidade)}</td>
@@ -480,7 +480,7 @@ function JanelaDoPedido({
             <ul className="grid gap-1 text-sm">
               {p.itens.map((i, n) => (
                 <li key={n} className="flex items-baseline justify-between gap-4">
-                  <span className="min-w-0 break-words font-semibold">{i.nome}</span>
+                  <span className="min-w-0 break-words font-semibold">{emFrase(i.nome)}</span>
                   <span className="numeros shrink-0">{emFrase(rotuloDaQuantidade(i))}</span>
                 </li>
               ))}
@@ -571,7 +571,7 @@ function BlocoDoProduto({
         <span className={ESTILO.icone}>
           <ShoppingBasket aria-hidden />
         </span>
-        <span className="min-w-0 break-words">Produto: {b.nome}</span>
+        <span className="min-w-0 break-words">Produto: {emFrase(b.nome)}</span>
         <span className="numeros ml-auto font-sans text-sm font-semibold text-muted-foreground">{rotuloDoBloco(b)}</span>
       </h3>
       {b.ingredientes.semReceita.length > 0 && <Alerta tipo="aviso">Sem receita: fica fora da lista de compras.</Alerta>}
@@ -604,7 +604,7 @@ function BlocoDoProduto({
                     />
                   </td>
                   <td className={`${TABELA.celula} pr-3`}>
-                    <span className="block">{l.nome}</span>
+                    <span className="block">{emFrase(l.nome)}</span>
                     <SeloDoIngrediente estado={e} />
                   </td>
                   <td className={`${TABELA.celula} ${TABELA.numero}`}>{quantidadeDoIngrediente(l.quantidade, l.unidade)}</td>
@@ -625,7 +625,7 @@ function BlocoDoProduto({
               <li key={e.bloco} aria-label={e.nome} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 rounded-md bg-muted/60 px-3 py-2 text-sm">
                 <span className="min-w-0 break-words">
                   <span className="numeros mr-1.5 text-muted-foreground">{n + 1}.</span>
-                  <span className="font-semibold">{e.nome}</span>
+                  <span className="font-semibold">{emFrase(e.nome)}</span>
                   {e.situacao !== 'Não Precisa' && <span className="numeros text-muted-foreground"> · {quantidadeDaEtapa(e.quantidade, e.unidade)}</span>}
                 </span>
                 <span className="flex flex-wrap items-baseline gap-x-2 text-[13px]">

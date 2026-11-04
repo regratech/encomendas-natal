@@ -180,6 +180,19 @@ describe('ADM: Ordem de produção por pedido → Lista de compras', () => {
     expect(within(linhaDaLista(/Manteiga sem sal/)).getByText('Torta Mousse de Alho Poró')).toBeInTheDocument();
   });
 
+  it('o nome aparece no padrão de escrita (primeira letra maiúscula), sem mudar o dado guardado (pedido da dona de 04/11/2026)', async () => {
+    const u = userEvent.setup();
+    const repos = criarRepositoriosLocais(localStorage);
+    await repos.compras.adicionarManual({ nome: 'cenoura cubinhos', unidade: 'kg', quantidade: 2 });
+    renderizarApp('/adm/compras', { repositorios: repos });
+    await entrarNoAdm(u);
+    await screen.findByRole('table', { name: 'Lista de compras' });
+    expect(within(linhaDaLista(/cenoura cubinhos/i)).getByText('Cenoura cubinhos')).toBeInTheDocument();
+    expect(screen.queryByText('cenoura cubinhos')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Marcar como comprado: Cenoura cubinhos' })).toBeInTheDocument();
+    expect((await repos.compras.listar()).map((i) => i.nome)).toEqual(['cenoura cubinhos']);
+  });
+
   it('Imprimir na Produção: um bloco só da impressão traz cada pedido com um bloco por produto e os ingredientes dele (nome, quantidade e estado)', async () => {
     const u = userEvent.setup();
     const repos = criarRepositoriosLocais(localStorage);

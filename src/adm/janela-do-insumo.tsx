@@ -201,7 +201,7 @@ export function JanelaDoInsumo({ insumo: i, insumos, aoFechar, aoExcluir }: Prop
             {/* o grupo e a categoria; quando os dois têm o mesmo nome (Hortifruti), uma vez só */}
             {[...new Set([grupoPrincipal(i.categoria), rotuloDaCategoria(i.categoria)])].join(' · ')}
           </p>
-          <DialogTitle className="mt-0.5 break-words text-[19px] leading-snug">{i.nome}</DialogTitle>
+          <DialogTitle className="mt-0.5 break-words text-[19px] leading-snug">{emFrase(i.nome)}</DialogTitle>
           <DialogDescription className="sr-only">Ficha e estoque do insumo.</DialogDescription>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             <SeloDoPreco situacao={situacao} />

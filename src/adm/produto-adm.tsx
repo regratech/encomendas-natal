@@ -10,6 +10,7 @@ import { PAX_BASE_DA_PLANILHA } from '@/dados/semente';
 import { formatarReais, lerNumero, numeroBR } from '@/dominio/dinheiro';
 import { linhaDaPlanilha } from '@/dominio/precificacao';
 import type { Embalagem } from '@/dominio/produtos';
+import { emFrase } from '@/lib/titulo';
 import { CAMPOS_DE_PRECO, CampoDePreco, SeletorDeEmbalagem, type CampoEditavel } from './campo-de-preco';
 import { mensagemDoErro, useSalvarEmbalagem } from './embalagens';
 import { FormularioEmbalagem, JanelaDaEmbalagem } from './formulario-embalagem';
@@ -100,7 +101,7 @@ function Ficha({ produto: guardado, embalagens }: { produto: ProdutoComCusto; em
       <Voltar destino="/adm/produtos" />
       <div className="flex items-end justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-[26px] font-semibold leading-tight sm:text-[30px]">{produto.nome}</h1>
+          <h1 className="text-[26px] font-semibold leading-tight sm:text-[30px]">{emFrase(produto.nome)}</h1>
           <p className="sobretitulo mt-1">{produto.categoria}</p>
         </div>
         <div className="w-20 shrink-0">
