@@ -117,6 +117,18 @@ export function origemDoPedido(c: Context): string {
   return url.origin;
 }
 
+/**
+ * A loja com barra no endereço (03/11/2026): `/<nome>` quando o pedido veio por `<endereço principal>/<nome>/api`,
+ * vazio pelo subdomínio ou pelo Regra 3 (ver `resolverBuffet`).
+ */
+const prefixoDoPedido = (c: Context): string => c.get('prefixoDaLoja') ?? '';
+
+/** O caminho dos cookies desta loja: `/api`, ou `/<nome>/api` pela loja com barra (cada loja com os seus cookies). */
+export const caminhoDosCookies = (c: Context): string => `${prefixoDoPedido(c)}/api`;
+
+/** O endereço desta loja (para os links do e-mail e o retorno do Google): a origem e, pela loja com barra, `/<nome>`. */
+export const enderecoDaLoja = (c: Context): string => `${origemDoPedido(c)}${prefixoDoPedido(c)}`;
+
 /** Por quanto tempo uma sessão encerrada fica na lista: mais que a validade do token de acesso (1 hora). */
 const GUARDAR_ENCERRADA = 2 * 60 * 60 * 1000;
 
@@ -405,14 +417,14 @@ export function criarSessoes(
     setCookie(c, cookieDaSessao(tipo, aba), codigo, {
       httpOnly: true,
       sameSite: 'Strict',
-      path: '/api',
+      path: caminhoDosCookies(c),
       secure: pedidoEmHttps(c),
       ...(lembrar && { maxAge: Math.max(1, Math.ceil(restante / 1000)) }),
     });
   }
 
   function apagarCookie(c: Context, nome: string) {
-    if (getCookie(c, nome) !== undefined) deleteCookie(c, nome, { path: '/api' });
+    if (getCookie(c, nome) !== undefined) deleteCookie(c, nome, { path: caminhoDosCookies(c) });
   }
 
   /**
@@ -523,7 +535,7 @@ export function criarSessoes(
   async function resolverAntiga(c: Context): Promise<SessaoAntiga | undefined> {
     const valor = getCookie(c, COOKIE_ANTIGO_DA_EQUIPE);
     if (valor === undefined) return undefined;
-    deleteCookie(c, COOKIE_ANTIGO_DA_EQUIPE, { path: '/api' });
+    deleteCookie(c, COOKIE_ANTIGO_DA_EQUIPE, { path: caminhoDosCookies(c) });
     if (buffetDoPedido(c).id !== REGRA_3) return { migrada: false };
     const lida = decodificarAntigo(valor);
     if (!lida) return { migrada: false };
@@ -567,7 +579,7 @@ export function criarSessoes(
     if (ehTipoDaEquipe(tipo) && getCookie(c, COOKIE_ANTIGO_DA_EQUIPE) !== undefined) {
       const antiga = await lerAntiga(c);
       if (antiga?.papel === tipo && antiga.migrada) {
-        deleteCookie(c, cookieDaSessao(tipo, aba), { path: '/api' });
+        deleteCookie(c, cookieDaSessao(tipo, aba), { path: caminhoDosCookies(c) });
         if (antiga.tokens) await encerrarTokens(antiga.tokens);
       }
     }

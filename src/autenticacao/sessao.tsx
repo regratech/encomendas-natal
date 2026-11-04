@@ -5,6 +5,8 @@ import type { Conta } from '@/dados/repositorios';
 import type { ContaDaEquipe } from '@/dominio/usuarios';
 import type { Perfil } from '@/dominio/permissoes';
 import { areaDoCaminho, inicioDe, type AreaDaTela } from '@/dominio/destinos';
+import { MENSAGEM_ENDERECO_NAO_ENCONTRADO } from '@/dominio/endereco-da-loja';
+import { Alerta } from '@/componentes/pagina';
 import { marcarDentroDeOutroBuffet } from './aba';
 import type { BuffetDaPlataforma, ContaDeOutraAba, EstadoDaSessao, NovaContaDoCliente, PapelDaConta, ResultadoDeEntrar, TipoDeSessao } from './acesso';
 
@@ -91,6 +93,8 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
   const [dentroDoBuffet, setDentroDoBuffet] = useState<BuffetDaPlataforma | null>(null);
   // uma pergunta mais nova vale mais que uma antiga (entrar ou sair durante a pergunta não é desfeito por ela)
   const pergunta = useRef(0);
+  // a loja aberta pelo endereço não existe: nenhuma tela dela aparece (nem a de entrar), só o aviso
+  const [naoEncontrado, setNaoEncontrado] = useState(false);
 
   /** O estado desta aba, para a tela da `area`. */
   const aplicar = useCallback((e: EstadoDaSessao, area: AreaDaTela) => {
@@ -112,7 +116,11 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
         if (esta !== pergunta.current) return;
         aplicar(e, area);
       })
-      .catch(() => undefined) // sem conexão agora: as telas mostram o acesso e tentam de novo depois
+      .catch((erro: unknown) => {
+        // a loja do endereço não existe (o servidor responde 404 "Endereço não encontrado" à pergunta de sempre, 03/11/2026)
+        if (esta === pergunta.current && erro instanceof Error && erro.message === MENSAGEM_ENDERECO_NAO_ENCONTRADO) setNaoEncontrado(true);
+        // sem conexão agora: as telas mostram o acesso e tentam de novo depois
+      })
       .finally(() => {
         if (esta !== pergunta.current) return;
         setCarregando(false);
@@ -255,6 +263,12 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
     [papel, carregando, carregandoEquipe, carregandoAdm, acesso, depoisDeEntrar, contasDeOutrasAbas, lerDeNovo],
   );
 
+  if (naoEncontrado)
+    return (
+      <main className="mx-auto max-w-md px-4 py-16">
+        <Alerta>{MENSAGEM_ENDERECO_NAO_ENCONTRADO}</Alerta>
+      </main>
+    );
   return (
     <ContextoGeral.Provider value={geral}>
       <ContextoCliente.Provider value={cliente}>

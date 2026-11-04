@@ -15,6 +15,7 @@
  */
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { NOMES_DO_SISTEMA } from '@/dominio/endereco-da-loja';
 import type { Embalagem, Produto, Receita } from '@/dominio/produtos';
 import { PREFIXO_DAS_MIDIAS } from '@/dominio/produtos';
 import { insumoPeloNome, type Insumo } from '@/dominio/insumos';
@@ -26,7 +27,7 @@ import { REGRA_3 } from './buffets';
 // O subdomínio de um buffet novo
 
 /** Nomes que nenhum buffet pode usar (os do plano). */
-export const SUBDOMINIOS_RESERVADOS: readonly string[] = ['www', 'api', 'admin', 'entrar'];
+export const SUBDOMINIOS_RESERVADOS: readonly string[] = ['www', 'api', 'admin', 'entrar', ...NOMES_DO_SISTEMA];
 const FORMATO_DO_SUBDOMINIO = /^[a-z0-9]([a-z0-9-]{1,38})[a-z0-9]$/;
 
 export const MENSAGEM_SUBDOMINIO_FORMATO = 'Use de 3 a 40 letras minúsculas, números ou hífen, sem hífen no começo nem no fim.';

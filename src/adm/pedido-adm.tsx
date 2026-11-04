@@ -21,6 +21,7 @@ import { Label } from '@/componentes/ui/label';
 import { LinhasDoEndereco, RecebimentoDoPedido } from '@/componentes/recebimento-do-pedido';
 import { textoDaSituacaoDaEntrega } from '@/componentes/selo-de-situacao';
 import { Voltar } from '@/componentes/voltar';
+import { enderecoDaApi } from '@/dados/base-da-api';
 import { useConfiguracao, useVeiculos } from '@/dados/consultas';
 import { useEntregadores } from '@/dados/consultas-entregas';
 import { useRepositorios } from '@/dados/contexto';
@@ -53,12 +54,13 @@ type Campo = 'situacaoDoPagamento' | 'situacaoDaEntrega';
 const dataEHora = (iso: string) => new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(iso));
 
 /**
- * Abre o comprovante numa nova aba: pelo endereço que o servidor manda (`/api/midia/comprovante/...`, que confere quem
- * pode ver) ou pela dataURL (repositórios no navegador). Se o arquivo for ilegível ou a janela for bloqueada, avisa.
+ * Abre o comprovante numa nova aba: pelo endereço que o servidor manda (`/api/midia/comprovante/...`, na API da loja
+ * desta aba, que confere quem pode ver) ou pela dataURL (repositórios no navegador). Se o arquivo for ilegível ou a
+ * janela for bloqueada, avisa.
  */
 export function abrirComprovante(dataUrl: string, tipo: string): string {
   const invalido = 'Arquivo de comprovante inválido.';
-  if (dataUrl.startsWith('/api/midia/comprovante/')) {
+  if (dataUrl.startsWith(enderecoDaApi('/midia/comprovante/'))) {
     const janela = window.open(dataUrl, '_blank');
     if (janela) janela.opener = null;
     return janela ? '' : 'Permita pop-ups para ver o comprovante.';

@@ -19,7 +19,7 @@ import { Voltar } from '@/componentes/voltar';
 import type { AdministradorDaFicha, FichaDoBuffet as Ficha, Plataforma } from '@/dados/plataforma';
 import { MINIMO_DA_SENHA } from '@/dominio/usuarios';
 import { cn } from '@/lib/utils';
-import { CHAVE_DOS_BUFFETS, dataCurta, enderecoDe, PASSE_A_SENHA, plataformaPadrao, SEM_DOMINIO, textoDaSituacao } from './outros-buffets';
+import { CHAVE_DOS_BUFFETS, dataCurta, enderecoDe, PASSE_A_SENHA, plataformaPadrao, textoDaSituacao } from './outros-buffets';
 
 const mensagem = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const senhaPassada = (email: string) => `Passe ao administrador o e-mail ${email} e a senha temporária.`;
@@ -74,10 +74,11 @@ function Conteudo({ plataforma, id }: { plataforma: Plataforma; id: string }) {
               <dt className="font-medium">Endereço (subdomínio)</dt>
               {ficha.subdominios.map((s) => (
                 <dd key={s} className="break-all">
-                  {enderecoDe(s, dominio)}
+                  <a href={enderecoDe(s, dominio)} target="_blank" rel="noreferrer" className="underline-offset-4 hover:underline">
+                    {enderecoDe(s, dominio)}
+                  </a>
                 </dd>
               ))}
-              {!dominio && <dd className="text-[13px] text-muted-foreground">{SEM_DOMINIO}</dd>}
             </div>
             <div>
               <dt className="font-medium">Situação</dt>

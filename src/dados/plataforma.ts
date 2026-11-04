@@ -3,6 +3,7 @@
  * plataforma, conferido lá). A área e a vaga da aba vão junto, como em todo pedido das telas.
  */
 import { marcarDentroDeOutroBuffet } from '@/autenticacao/aba';
+import { enderecoDaApi } from './base-da-api';
 import { cabecalhosDaTela, type Buscar } from './remotos';
 import { ErroDeAcesso } from './repositorios';
 
@@ -77,7 +78,7 @@ async function pedir(buscar: Buscar, endereco: string, corpo?: unknown, metodo: 
 
 const lerFicha = (r: Record<string, unknown>) => ({ ficha: r.ficha as FichaDoBuffet, dominio: typeof r.dominio === 'string' ? r.dominio : null });
 
-export function criarPlataforma(base = '/api/plataforma', buscar: Buscar = buscarPadrao) {
+export function criarPlataforma(base = enderecoDaApi('/plataforma'), buscar: Buscar = buscarPadrao) {
   return {
     async listar(): Promise<{ buffets: BuffetDaLista[]; dominio: string | null }> {
       const r = await pedir(buscar, `${base}/buffets`);

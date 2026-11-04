@@ -11,7 +11,7 @@
  * O frete pela distância: o Google Maps (`GOOGLE_MAPS_CHAVE_DA_API`) ou o OpenRouteService (`ORS_API_KEY`), em `medidorDoAmbiente` (`frete.ts`); sem chave, "A Combinar".
  */
 import { join } from 'node:path';
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
 import { criarApp } from './app';
 import { criarArmazenamento, type ArmazenamentoDoServidor } from './armazenamento';
 import { abrirArmazenamentoSupabase, configuracaoDoSupabase, lerArquivoDeAmbiente, criarClienteDoServidor, criarPersistenciaSupabase, type ArmazenamentoSupabase } from './armazenamento-supabase';
@@ -95,13 +95,16 @@ export function criarAppLocal(raiz: string): Hono {
   pronto.catch((erro: unknown) => console.error('Não foi possível abrir os dados no Supabase.', erro instanceof Error ? erro.message : erro));
   // Enquanto os dados carregam, os pedidos da API esperam; se não carregarem, cada pedido volta com o erro.
   const casca = new Hono();
-  casca.all('/api/*', async (c) => {
+  const repassar = async (c: Context) => {
     try {
       return await (await pronto).fetch(c.req.raw);
     } catch {
       return c.json({ erro: 'Não foi possível abrir os dados do sistema.' }, 503);
     }
-  });
+  };
+  casca.all('/api/*', repassar);
+  // a loja com barra (03/11/2026): o pedido segue inteiro; o app de dentro tira o prefixo e acha o buffet pelo nome
+  casca.all('/:loja/api/*', repassar);
   app = casca;
   return app;
 }

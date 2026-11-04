@@ -19,6 +19,8 @@
  * administradora da plataforma e registrar em `acessos_da_plataforma`), e não por um cabeçalho da tela. Por isso as
  * rotas pegam o buffet só por `buffetDoPedido(c)`.
  */
+import { MENSAGEM_ENDERECO_NAO_ENCONTRADO, NOME_DA_LOJA } from '@/dominio/endereco-da-loja';
+import { CABECALHO_DA_LOJA } from './prefixo-da-loja';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Context, MiddlewareHandler } from 'hono';
 
@@ -40,6 +42,8 @@ export interface Buffet {
 declare module 'hono' {
   interface ContextVariableMap {
     buffet: Buffet;
+    /** `''` ou `'/<nome>'`: a loja aberta pelo nome depois da barra (para os cookies e os links). */
+    prefixoDaLoja: string;
   }
 }
 
@@ -279,7 +283,7 @@ export function hostDoPedido(c: Context, config: Pick<ConfiguracaoDosEnderecos, 
   return semPorta(bruto.trim().toLowerCase());
 }
 
-const NOME_DO_SUBDOMINIO = /^[a-z0-9]([a-z0-9-]{1,38})[a-z0-9]$/;
+const NOME_DO_SUBDOMINIO = NOME_DA_LOJA; // a mesma regra do nome da loja no caminho
 
 /** O subdomínio de um endereço (`undefined`: o endereço não é de nenhum buffet). */
 export function subdominioDoHost(
@@ -296,8 +300,24 @@ export function subdominioDoHost(
   return config.subdominioDeQualquerEndereco;
 }
 
+/**
+ * A loja com barra (03/11/2026): o nome depois da barra só vale no endereço do Regra 3 — um host legado, o próprio
+ * domínio principal ou, só no computador, qualquer endereço que não é subdomínio de um buffet.
+ */
+export function aceitaLojaNoCaminho(
+  host: string,
+  config: Pick<ConfiguracaoDosEnderecos, 'dominioPrincipal' | 'hostsLegados' | 'subdominioDeQualquerEndereco'>,
+): boolean {
+  if (config.hostsLegados.has(host)) return true;
+  const dominio = config.dominioPrincipal;
+  if (dominio && host === dominio) return true;
+  if (dominio && host.endsWith(`.${dominio}`)) return false;
+  return !!config.subdominioDeQualquerEndereco;
+}
+
 export const VALIDADE_DO_CACHE_DOS_BUFFETS = 30_000;
-export const MENSAGEM_ENDERECO_NAO_ENCONTRADO = 'Endereço não encontrado';
+// a mensagem mora no domínio: a tela mostra a mesma quando a loja do endereço não existe
+export { MENSAGEM_ENDERECO_NAO_ENCONTRADO };
 
 export interface OpcoesDoResolvedor {
   configuracao?: ConfiguracaoDosEnderecos;
@@ -320,7 +340,11 @@ export function resolverBuffet(catalogo: CatalogoDeBuffets, opcoes: OpcoesDoReso
   }
   return async (c, next) => {
     const pedido = config.buffetPeloPedido ? (c.req.query('buffet') ?? c.req.header('x-buffet'))?.trim().toLowerCase() : undefined;
-    const subdominio = pedido || subdominioDoHost(hostDoPedido(c, config), config);
+    // o nome depois da barra (posto só pela entrada do servidor, `prefixo-da-loja.ts`); fora do endereço do Regra 3, 404
+    const loja = c.req.header(CABECALHO_DA_LOJA)?.trim().toLowerCase();
+    const host = hostDoPedido(c, config);
+    const lojaNoEndereco = loja ? (aceitaLojaNoCaminho(host, config) && NOME_DA_LOJA.test(loja) ? loja : undefined) : undefined;
+    const subdominio = pedido || (loja ? lojaNoEndereco : subdominioDoHost(host, config));
     let buffet: Buffet | undefined;
     if (subdominio) {
       try {
@@ -334,6 +358,7 @@ export function resolverBuffet(catalogo: CatalogoDeBuffets, opcoes: OpcoesDoReso
     // F4: suspenso ou em exclusão, o endereço responde 423 (e nenhuma sessão dele vale: nada passa daqui)
     if (buffet.situacao !== 'ativo') return c.json({ erro: MENSAGEM_BUFFET_INDISPONIVEL, indisponivel: true }, 423);
     c.set('buffet', buffet);
+    c.set('prefixoDaLoja', !pedido && lojaNoEndereco ? `/${lojaNoEndereco}` : '');
     await next();
   };
 }

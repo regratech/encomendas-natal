@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { Link } from 'react-router-dom';
 import { Button } from '@/componentes/ui/button';
 import { useEmbalagens, useProdutos } from '@/dados/consultas';
+import { chaveDaLoja } from '@/dados/base-da-api';
 import { useRepositorios } from '@/dados/contexto';
 import { formatarReais } from '@/dominio/dinheiro';
 import { textoDoFrete, type FreteDoPedido } from '@/dominio/frete';
@@ -17,7 +18,8 @@ export interface LinhaDaSacola {
   quantidade: number;
 }
 
-const CHAVE = 'encomendas:sacola';
+/** A sacola guardada neste navegador: a de cada loja aberta pela barra é só dela (`encomendas:sacola@<nome>`, 03/11/2026). */
+const chave = () => chaveDaLoja('encomendas:sacola');
 
 /** Estado da navegação para a página da sacola: um aviso curto no alto (o "Repetir encomenda" usa), se houver. */
 export interface AvisoParaASacola {
@@ -27,7 +29,7 @@ export interface AvisoParaASacola {
 /** Lê a sacola guardada; linhas antigas "por pessoas" (de quando a loja vendia assim) são descartadas. */
 function ler(): LinhaDaSacola[] {
   try {
-    const bruto = JSON.parse(localStorage.getItem(CHAVE) ?? '[]');
+    const bruto = JSON.parse(localStorage.getItem(chave()) ?? '[]');
     if (!Array.isArray(bruto)) return [];
     return bruto.filter(
       (l): l is LinhaDaSacola =>
@@ -94,7 +96,7 @@ export function ProvedorDaSacola({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     try {
-      localStorage.setItem(CHAVE, JSON.stringify(linhas));
+      localStorage.setItem(chave(), JSON.stringify(linhas));
     } catch {
       /* sem armazenamento: a sacola vale só nesta visita */
     }

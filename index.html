@@ -8,6 +8,9 @@
     <script>
       try {
         var caminho = location.pathname.replace(/\/+$/, '') || '/';
+        // a loja aberta pela barra (/fulano/adm): o nome da loja na frente não conta (src/dominio/endereco-da-loja.ts)
+        var primeiro = (caminho.split('/')[1] || '').toLowerCase();
+        if (/^[a-z0-9]([a-z0-9-]{1,38})[a-z0-9]$/.test(primeiro) && ['adm', 'cozinha', 'entregador'].indexOf(primeiro) < 0) caminho = caminho.slice(primeiro.length + 1) || '/';
         var dentro = function (raiz) { return caminho === raiz || caminho.indexOf(raiz + '/') === 0; };
         var area = dentro('/adm') ? 'adm' : dentro('/cozinha') ? 'cozinha' : dentro('/entregador') ? 'entregador' : 'cliente';
         var tema = localStorage.getItem('tema:' + area);

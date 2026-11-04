@@ -3,6 +3,7 @@ import type { Acesso, BuffetDaPlataforma, CadastroPendenteDoGoogle, ContaDeOutra
 import { areaDoCaminho, CABECALHO_DA_ABA, CABECALHO_DA_AREA } from '@/dominio/destinos';
 import { ErroSemConta } from '@/dominio/erros';
 import type { ContaDaEquipe } from '@/dominio/usuarios';
+import { baseDaApi, naApiDestaLoja } from './base-da-api';
 import { ErroDeAcesso, ErroForaDeVenda, type Conta, type Repositorios } from './repositorios';
 
 export type Buscar = (endereco: string, opcoes?: RequestInit) => Promise<Response>;
@@ -83,16 +84,18 @@ async function enviarArquivos(valor: unknown, base: string, buscar: Buscar, cabe
     const bytes = Uint8Array.from(binario, (c) => c.charCodeAt(0));
     const destino = (await pedir(buscar, `${base}/envios`, { tipo: achado[1], tamanho: bytes.length }, cabecalhos)) as { referencia?: string; url?: string; cabecalhos?: Record<string, string> };
     if (!destino.referencia || !destino.url) throw new Error(MENSAGEM_ENVIO_FALHOU);
+    // o endereço da própria API vem como `/api/...`: vai para a API da loja desta aba (a loja aberta pela barra)
+    const url = naApiDestaLoja(destino.url);
     // o endereço da própria API leva o cookie da sessão; o do Storage, não precisa
-    const mandar = destino.url.startsWith('/') ? buscar : buscarPadrao;
+    const mandar = url.startsWith('/') ? buscar : buscarPadrao;
     let resposta: Response;
     try {
-      resposta = await mandar(destino.url, { method: 'PUT', headers: { ...(destino.url.startsWith('/') && cabecalhos), ...destino.cabecalhos }, body: bytes });
+      resposta = await mandar(url, { method: 'PUT', headers: { ...(url.startsWith('/') && cabecalhos), ...destino.cabecalhos }, body: bytes });
     } catch {
       throw new Error(MENSAGEM_ENVIO_FALHOU);
     }
     if (!resposta.ok) {
-      if (destino.url.startsWith('/')) await lerResposta(resposta);
+      if (url.startsWith('/')) await lerResposta(resposta);
       throw new Error(MENSAGEM_ENVIO_FALHOU);
     }
     return destino.referencia;
@@ -108,10 +111,10 @@ async function enviarArquivos(valor: unknown, base: string, buscar: Buscar, cabe
 /**
  * Vários buffets, F4: na aba que entrou em outro buffet, os endereços das fotos, dos vídeos, dos comprovantes e das
  * imagens das embalagens (`/api/midia/...`, pedidos pelo navegador sem o cabeçalho da aba) levam a vaga da aba; fora
- * disso, nada muda.
+ * disso, nada muda. Na loja aberta pela barra (03/11/2026), esses endereços passam a ser os da API dela.
  */
 function comAbaNasMidias(valor: unknown): unknown {
-  if (typeof valor === 'string') return valor.startsWith('/api/midia/') ? comAbaNoEndereco(valor) : valor;
+  if (typeof valor === 'string') return valor.startsWith('/api/midia/') ? comAbaNoEndereco(naApiDestaLoja(valor)) : valor;
   if (Array.isArray(valor)) return valor.map(comAbaNasMidias);
   if (valor && typeof valor === 'object') return Object.fromEntries(Object.entries(valor).map(([k, v]) => [k, comAbaNasMidias(v)]));
   return valor;
@@ -122,14 +125,16 @@ function comAbaNasMidias(valor: unknown): unknown {
  * Qualquer `grupo.metodo(...)` vira `POST {base}/repositorio` com `{ grupo, metodo, args }`: um método novo em
  * `Repositorios` funciona sem mudar nada aqui nem no servidor.
  */
-export function criarRepositoriosRemotos(base = '/api', buscar: Buscar = buscarPadrao): Repositorios {
+export function criarRepositoriosRemotos(base?: string, buscar: Buscar = buscarPadrao): Repositorios {
+  // a API da loja desta aba, lida a cada pedido (a loja aberta pela barra, 03/11/2026)
+  const raiz = () => base ?? baseDaApi();
   const chamar = async (grupo: string, metodo: string, args: unknown[]) => {
     // JSON troca `undefined` por `null` dentro de listas: argumentos opcionais vazios do fim não vão
     const enviados = [...args];
     while (enviados.length && enviados[enviados.length - 1] === undefined) enviados.pop();
     // a área da tela que pede e a vaga da aba: o servidor usa só a sessão delas (também nos envios de arquivo)
     const daArea = cabecalhosDaTela();
-    const comEnvios = (await enviarArquivos(enviados, base, buscar, daArea)) as unknown[];
+    const comEnvios = (await enviarArquivos(enviados, raiz(), buscar, daArea)) as unknown[];
     const pedido = { grupo, metodo, args: comEnvios };
     // a mesma leitura já a caminho (duas consultas da tela pedem a mesma coisa ao mesmo tempo): vai uma vez só
     const chave = LEITURAS.test(metodo) ? JSON.stringify([pedido, daArea]) : undefined;
@@ -139,7 +144,7 @@ export function criarRepositoriosRemotos(base = '/api', buscar: Buscar = buscarP
       // cada consulta recebe a sua cópia (uma nunca mexe no que a outra recebeu)
       return corpo.vazio ? undefined : comAbaNasMidias(structuredClone(corpo.resultado));
     }
-    const resposta = pedir(buscar, `${base}/repositorio`, pedido, daArea);
+    const resposta = pedir(buscar, `${raiz()}/repositorio`, pedido, daArea);
     if (chave !== undefined) {
       leiturasACaminho.set(chave, resposta);
       void resposta.catch(() => undefined).finally(() => leiturasACaminho.delete(chave));
@@ -183,14 +188,14 @@ export function aoGravarNoServidor(avisar: (versao: number) => void): () => void
 }
 
 /** Número que muda a cada gravação no servidor. */
-export async function versaoDoServidor(base = '/api', buscar: Buscar = buscarPadrao): Promise<number> {
+export async function versaoDoServidor(base = baseDaApi(), buscar: Buscar = buscarPadrao): Promise<number> {
   // a vaga da aba vai junto: a aba que entrou em outro buffet pergunta pela versão dele (F4)
   const corpo = await pedir(buscar, `${base}/versao`, undefined, cabecalhosDaTela());
   return Number(corpo.versao);
 }
 
 /** Envia os dados antigos de um navegador; o servidor só guarda as chaves que ainda não tem. Devolve as que entraram. */
-export async function enviarDadosAntigos(dados: Record<string, string>, base = '/api', buscar: Buscar = buscarPadrao): Promise<string[]> {
+export async function enviarDadosAntigos(dados: Record<string, string>, base = baseDaApi(), buscar: Buscar = buscarPadrao): Promise<string[]> {
   const corpo = await pedir(buscar, `${base}/migrar`, { dados });
   return Array.isArray(corpo.importadas) ? (corpo.importadas as string[]) : [];
 }
@@ -213,9 +218,9 @@ function enderecoDoGoogle(corpo: Record<string, unknown>): string {
 const dentroDoBuffet = (v: unknown): v is BuffetDaPlataforma =>
   !!v && typeof v === 'object' && typeof (v as BuffetDaPlataforma).id === 'string' && typeof (v as BuffetDaPlataforma).nome === 'string';
 
-export function criarAcessoRemoto(base = '/api', buscar: Buscar = buscarPadrao): Acesso {
+export function criarAcessoRemoto(base?: string, buscar: Buscar = buscarPadrao): Acesso {
   // a área e a vaga da aba vão junto (`tela`: o caminho da tela, quando não é o endereço da aba agora)
-  const sessao = (caminho: string, corpo?: unknown, tela?: string) => pedir(buscar, `${base}/sessao${caminho}`, corpo, cabecalhosDaTela(tela));
+  const sessao = (caminho: string, corpo?: unknown, tela?: string) => pedir(buscar, `${base ?? baseDaApi()}/sessao${caminho}`, corpo, cabecalhosDaTela(tela));
   /** A aba duplicada (vaga nova) passa a usar as sessões da aba de onde veio, uma vez. */
   let herdadaUsada = false;
   return {

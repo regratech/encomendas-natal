@@ -92,8 +92,10 @@ describe('a ficha do buffet nas telas', () => {
 
     expect(await screen.findByRole('heading', { name: 'Buffet Bela', level: 1 })).toBeInTheDocument();
     const buffet = screen.getByRole('region', { name: 'O buffet' });
-    expect(within(buffet).getByText('bela')).toBeInTheDocument();
-    expect(within(buffet).getByText('O endereço funciona depois que o domínio for configurado.')).toBeInTheDocument();
+    const endereco = within(buffet).getByRole('link', { name: `${window.location.origin}/bela` });
+    expect(endereco).toHaveAttribute('href', `${window.location.origin}/bela`);
+    expect(endereco).toHaveAttribute('target', '_blank');
+    expect(within(buffet).queryByText(/depois que o domínio/)).toBeNull();
     expect(within(buffet).getByText('Ativo')).toBeInTheDocument();
     expect(within(buffet).getByText('28/10/2026')).toBeInTheDocument();
     // o endereço é só para ver

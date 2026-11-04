@@ -32,36 +32,17 @@ async function abrirNoAdm(rota: string, repos: Repositorios) {
   return u;
 }
 
-describe('Configurações › Notificações por e-mail', () => {
-  it('diz claramente que o envio está desligado, o que falta para ligar e quantas notificações estão guardadas', async () => {
+describe('Configurações › Informações do buffet (03/11/2026: sem a seção das notificações por e-mail)', () => {
+  it('a seção das notificações por e-mail não aparece mais em Configurações', async () => {
     const repos = criarRepositoriosLocais(localStorage);
-    const pedido = await repos.pedidos.criar({ ...novo });
-    await repos.pedidos.salvar(comPagamento(pedido, 'Confirmado'));
     await abrirNoAdm('/adm/configuracoes?aba=contato-do-responsavel-pelo-buffet', repos);
-
-    const secao = await screen.findByRole('region', { name: 'Notificações por e-mail' });
-    expect(within(secao).getByRole('heading', { name: 'Notificações por e-mail' })).toBeInTheDocument();
-    expect(await within(secao).findByText('Envio desligado')).toBeInTheDocument();
-    expect(within(secao).getByText('O envio de e-mails está desligado.')).toBeInTheDocument();
-    expect(within(secao).getByText('Nenhum e-mail é enviado aos clientes. O sistema só guarda as mensagens.')).toBeInTheDocument();
-    expect(within(secao).getByText('Para ligar o envio, é preciso')).toBeInTheDocument();
-    expect(within(secao).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
-      'Contratar um serviço de envio de e-mail.',
-      'Ter a chave de acesso desse serviço.',
-      'Ter um endereço de e-mail do buffet para ser o remetente, em um domínio confirmado no serviço.',
-    ]);
-    expect(within(secao).getByText('Motivo registrado nas mensagens: Serviço de e-mail não configurado.')).toBeInTheDocument();
-    expect(await within(secao).findByText('1 notificação guardada')).toBeInTheDocument();
-    expect(within(secao).getByRole('link', { name: 'Ver notificações guardadas' })).toHaveAttribute('href', '/adm/configuracoes/notificacoes');
-    expect(within(secao).queryByText('Envio ligado')).toBeNull();
+    expect(await screen.findByRole('heading', { name: /contato do responsável pelo buffet/i })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Notificações por e-mail' })).toBeNull();
   });
 
-  it('sem nenhuma notificação, a seção e a página dizem isso', async () => {
+  it('a página das notificações guardadas, sem nenhuma, diz isso', async () => {
     const repos = criarRepositoriosLocais(localStorage);
-    const u = await abrirNoAdm('/adm/configuracoes?aba=contato-do-responsavel-pelo-buffet', repos);
-    const secao = await screen.findByRole('region', { name: 'Notificações por e-mail' });
-    expect(await within(secao).findByText('Nenhuma notificação guardada')).toBeInTheDocument();
-    await u.click(within(secao).getByRole('link', { name: 'Ver notificações guardadas' }));
+    await abrirNoAdm('/adm/configuracoes/notificacoes', repos);
     expect(await screen.findByRole('heading', { name: 'Notificações por e-mail', level: 1 })).toBeInTheDocument();
     expect(await screen.findByText('Nenhuma notificação guardada ainda. Elas aparecem aqui quando um pedido muda de situação.')).toBeInTheDocument();
     expect(screen.getByText('O envio de e-mails está desligado.')).toBeInTheDocument();

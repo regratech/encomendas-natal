@@ -2,13 +2,14 @@
  * Os e-mails de senha pelo Resend (pedido da dona de 29/10/2026): o pedido que vai ao Resend (remetente com o nome do
  * buffet, o link, sem a chave fora do cabeçalho), "Esqueci minha senha" em qualquer buffet (o link da conta DESTE
  * buffet, para o e-mail de verdade; o Supabase não manda nada) e o "Enviar link por e-mail" da ficha (convite para quem
- * nunca entrou, troca para quem já entrou; só com o domínio configurado).
+ * nunca entrou, troca para quem já entrou; sem o domínio configurado, no endereço do pedido com o nome da loja depois da
+ * barra, 03/11/2026).
  */
 import { describe, expect, it } from 'vitest';
 import { ACESSO_ADM_DE_TESTE as ACESSO_ADM } from '@/autenticacao/acesso-local';
 import { criarAutenticacaoFalsa } from '../testes/autenticacao-falsa';
 import { navegador } from '../testes/navegador';
-import { criarApp, MENSAGEM_LINK_ENVIADO, MENSAGEM_LINK_SEM_DOMINIO, MENSAGEM_LINK_SEM_ENVIO } from './app';
+import { criarApp, MENSAGEM_LINK_ENVIADO, MENSAGEM_LINK_SEM_ENVIO } from './app';
 import { criarBancosNaMemoria } from './banco-de-chaves';
 import { configuracaoDosEnderecos, criarCatalogoNaMemoria, REGRA_3 } from './buffets';
 import { criarEnviadoresResend } from './enviador-de-email';
@@ -122,6 +123,21 @@ describe('"Esqueci minha senha" com o Resend', () => {
     expect(cartas[0]).toMatchObject({ para: ACESSO_ADM.email, nomeDoBuffet: 'Regra 3', tipo: 'troca' });
     expect(falsa.enviados).toEqual([]);
   });
+
+  it('pela loja com barra (03/11/2026): o link leva o nome da loja depois da barra', async () => {
+    const { em, cartas } = await comBuffetB();
+    const r = await em(HOST_R3).postar('/buffet-b/api/sessao/esqueci', { email: DONO_B.email });
+    expect(await r.json()).toEqual({ mensagem: MENSAGEM_LINK_ENVIADO });
+    expect(cartas).toHaveLength(1);
+    expect(cartas[0]).toMatchObject({ para: DONO_B.email, nomeDoBuffet: 'Buffet B' });
+    expect(cartas[0].link.startsWith(`http://${HOST_R3}/buffet-b/criar-senha?token_hash=`)).toBe(true);
+  });
+
+  it('pela loja com barra sem o Resend (o Supabase manda): a página Criar Senha leva o nome da loja', async () => {
+    const { em, falsa } = montar({ carteiro: false });
+    expect((await em(HOST_R3).postar('/regra3/api/sessao/esqueci', { email: ACESSO_ADM.email })).status).toBe(200);
+    expect(falsa.enviados.at(-1)?.endereco).toBe(`http://${HOST_R3}/regra3/criar-senha`);
+  });
 });
 
 describe('"Enviar link por e-mail" na ficha do buffet', () => {
@@ -138,14 +154,17 @@ describe('"Enviar link por e-mail" na ficha do buffet', () => {
     expect(cartas[1].tipo).toBe('troca');
   });
 
-  it('sem o domínio ou sem o envio configurado: a recusa explica e nada sai', async () => {
-    const semDominio = await comBuffetB({ dominio: false });
-    const adm1 = (await semDominio.ficha()).administradores[0];
-    const r1 = await semDominio.n.postar(`/api/plataforma/buffets/${semDominio.B}/administradores/${adm1.id}/link`, {});
-    expect(r1.status).toBe(400);
-    expect(await r1.json()).toEqual({ erro: MENSAGEM_LINK_SEM_DOMINIO, acesso: true });
-    expect(semDominio.cartas).toEqual([]);
+  it('sem o domínio (03/11/2026): o link vai para o endereço do pedido com o nome da loja depois da barra', async () => {
+    const { n, B, ficha, cartas } = await comBuffetB({ dominio: false });
+    const adm = (await ficha()).administradores[0];
+    const r = await n.postar(`/api/plataforma/buffets/${B}/administradores/${adm.id}/link`, {});
+    expect(r.status).toBe(200);
+    expect(cartas).toHaveLength(1);
+    expect(cartas[0]).toMatchObject({ para: DONO_B.email, nomeDoBuffet: 'Buffet B', tipo: 'convite' });
+    expect(cartas[0].link.startsWith(`http://${HOST_R3}/buffet-b/criar-senha?token_hash=`)).toBe(true);
+  });
 
+  it('sem o envio configurado: a recusa explica e nada sai', async () => {
     const semEnvio = await comBuffetB({ carteiro: false });
     const adm2 = (await semEnvio.ficha()).administradores[0];
     const r2 = await semEnvio.n.postar(`/api/plataforma/buffets/${semEnvio.B}/administradores/${adm2.id}/link`, {});

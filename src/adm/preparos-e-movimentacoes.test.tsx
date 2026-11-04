@@ -51,7 +51,7 @@ describe('ADM: Preparos prontos', () => {
     expect(await repos.preparos.listar()).toMatchObject([{ nome: 'Creme Zeta', unidade: 'kg', custoUnitario: 12.5, armazenamento: 'Geladeira', validade: '3 dias', saldo: 0 }]);
   });
 
-  it('as ações da capa são Produzir, Editar e Excluir (sem "Estoque e Histórico"); o filtro "Com Saldo" saiu; o saldo muda pelas movimentações', async () => {
+  it('as ações da capa são Editar e Excluir (03/11/2026: o preparo pronto é só para armazenar, sem Produzir) (sem "Estoque e Histórico"); o filtro "Com Saldo" saiu; o saldo muda pelas movimentações', async () => {
     const repos = criarRepositoriosLocais(localStorage);
     const preparo = await repos.preparos.salvar({ nome: 'Creme Zeta', unidade: 'kg', custoUnitario: 12.5 });
     await lancar(repos, { alvo: 'preparo', alvoId: preparo.id, tipo: 'producao', quantidade: 4 });
@@ -59,7 +59,7 @@ describe('ADM: Preparos prontos', () => {
     await screen.findByRole('list', { name: 'Preparos prontos' });
     const cartao = within(cartaoDe('Creme Zeta'));
     expect(cartao.getByText(/^Saldo:/)).toHaveTextContent('Saldo: 4 kg');
-    expect(cartao.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Ver tudo: Creme Zeta', 'Produzir: Creme Zeta', 'Editar: Creme Zeta', 'Excluir: Creme Zeta']);
+    expect(cartao.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Ver tudo: Creme Zeta', 'Editar: Creme Zeta', 'Excluir: Creme Zeta']);
     expect(cartao.queryByRole('button', { name: /Estoque e Histórico/ })).toBeNull();
     expect(within(screen.getByRole('group', { name: 'Mostrar' })).getAllByRole('button').map((b) => b.textContent)).toEqual(['Todos', 'Precisa produzir']);
     for (const acao of ['Registrar Pronto', 'Consumo', 'Entrada']) expect(cartao.queryByRole('button', { name: new RegExp(acao) })).toBeNull();
@@ -124,7 +124,7 @@ describe('ADM: Preparos prontos', () => {
   });
 });
 
-describe('Preparos prontos: Produzir, Perda e Ajuste (pedido de 16/10/2026)', () => {
+describe('Preparos prontos: Entrada, Perda e Ajuste (Produzir saiu em 03/11/2026)', () => {
   /** Massa: 500 g de farinha (R$ 20/kg) e 2 ovos (R$ 1), rende 1 kg; estoque de 2 kg de farinha e 10 ovos. */
   async function comMassa() {
     const repos = criarRepositoriosLocais(localStorage);
@@ -145,61 +145,21 @@ describe('Preparos prontos: Produzir, Perda e Ajuste (pedido de 16/10/2026)', ()
     return { repos, farinha, ovo, preparo };
   }
 
-  it('o que precisa produzir aparece no alto; "Produzir" mostra o que vai ser baixado e o custo real; produz uma vez só', async () => {
-    const { repos, farinha, ovo, preparo } = await comMassa();
-    const { u } = await abrirNoAdm('/adm/preparos', repos);
+  it('o que precisa produzir continua aparecendo no alto, mas sem o botão Produzir (03/11/2026: só armazenar)', async () => {
+    const { repos } = await comMassa();
+    await abrirNoAdm('/adm/preparos', repos);
     const alto = within(await screen.findByRole('region', { name: 'Precisa produzir' }));
     expect(alto.getByText(/Massa Zeta Pronta/).closest('li')).toHaveTextContent('Massa Zeta Pronta: 500 gAbaixo do mínimo (500 g).');
-    const tudo = await verTudo(u, 'Massa Zeta Pronta');
-    expect(tudo.getByText('Rendimento da receita').nextElementSibling).toHaveTextContent('1.000 g');
-    expect(tudo.getByText('Custo calculado').nextElementSibling).toHaveTextContent('R$ 0,01 / g');
-    await u.keyboard('{Escape}');
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-
-    await u.click(screen.getByRole('button', { name: 'Produzir: Massa Zeta Pronta' }));
-    const janela = within(await screen.findByRole('dialog', { name: 'Produzir: Massa Zeta Pronta' }));
-    await u.clear(janela.getByLabelText('Vezes da receita'));
-    await u.type(janela.getByLabelText('Vezes da receita'), '2');
-    expect(janela.getByText(/Planejado: 2.000 g/)).toBeInTheDocument();
-    const baixa = within(janela.getByRole('region', { name: 'O que vai ser baixado' }));
-    expect(baixa.getAllByRole('listitem').map((l) => l.textContent)).toEqual(['Farinha Zeta−1 kg (Saldo 2 kg)', 'Ovo Zeta−4 und (Saldo 10 und)']);
-    // rendeu menos que o planejado: cada grama custa mais (R$ 24 ÷ 1.600 g)
-    await u.type(janela.getByLabelText('Quantidade produzida (real)'), '1600');
-    expect(janela.getByText(/Custo real:/)).toHaveTextContent('Custo real: R$ 0,02 / g (R$ 24,00 ÷ 1.600 g)');
-    await u.dblClick(janela.getByRole('button', { name: 'Produzir e baixar insumos' }));
-    expect(await screen.findByRole('status')).toHaveTextContent('Produção registrada: 1.600 g de Massa Zeta Pronta.');
-    await waitFor(() => expect(within(cartaoDoPreparo('Massa Zeta Pronta')).getByText(/^Saldo:/)).toHaveTextContent('Saldo: 1.600 g'));
-    expect(within(cartaoDoPreparo('Massa Zeta Pronta')).getByText('Custo: R$ 0,02 / g')).toBeInTheDocument();
-    expect((await verTudo(u, 'Massa Zeta Pronta')).getByText('Custo real (produções)').nextElementSibling).toHaveTextContent('R$ 0,02 / g');
-    const insumos = await repos.insumos.listar();
-    expect(insumos.find((i) => i.id === farinha.id)?.saldo).toBe(1);
-    expect(insumos.find((i) => i.id === ovo.id)?.saldo).toBe(6);
-    expect((await repos.estoque.movimentacoes({ alvo: 'preparo', alvoId: preparo.id })).map((m) => [m.tipo, m.quantidade])).toEqual([['producao', 1600]]);
-    expect(screen.queryByRole('region', { name: 'Precisa produzir' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Produzir/ })).toBeNull();
   });
 
-  it('com falta no estoque, a janela já avisa e a produção é recusada sem mudar nada', async () => {
-    const { repos, preparo } = await comMassa();
-    const { u } = await abrirNoAdm('/adm/preparos', repos);
-    await screen.findByRole('list', { name: 'Preparos prontos' });
-    await u.click(screen.getByRole('button', { name: 'Produzir: Massa Zeta Pronta' }));
-    const janela = within(await screen.findByRole('dialog', { name: 'Produzir: Massa Zeta Pronta' }));
-    await u.clear(janela.getByLabelText('Vezes da receita'));
-    await u.type(janela.getByLabelText('Vezes da receita'), '5');
-    expect(janela.getByText('Falta estoque: registre a entrada ou corrija o saldo antes de produzir.')).toBeInTheDocument();
-    await u.type(janela.getByLabelText('Quantidade produzida (real)'), '5000');
-    await u.click(janela.getByRole('button', { name: 'Produzir e baixar insumos' }));
-    expect(await janela.findByRole('alert')).toHaveTextContent('Falta no estoque para produzir: Farinha Zeta (precisa 2,5 kg, tem 2 kg)');
-    expect(await repos.estoque.movimentacoes({ alvo: 'preparo', alvoId: preparo.id })).toEqual([]);
-  });
-
-  it('na janela do preparo (tocar no cartão): só Perda e Ajuste (a entrada é por Produzir), com motivo; o histórico mostra tudo', async () => {
+  it('na janela do preparo (tocar no cartão): Entrada, Perda e Ajuste, com motivo; o histórico mostra tudo', async () => {
     const { repos, preparo } = await comMassa();
     await repos.preparos.produzir({ preparoId: preparo.id, vezes: 1, quantidadeProduzida: 1000, chaveDaOperacao: 'p-1' });
     const { u } = await abrirNoAdm('/adm/preparos', repos);
     await screen.findByRole('list', { name: 'Preparos prontos' });
     const janela = await verTudo(u, 'Massa Zeta Pronta');
-    expect(within(janela.getByRole('group', { name: 'Lançar no estoque' })).getAllByRole('button').map((b) => b.textContent)).toEqual(['PerdaTira do saldo', 'AjusteCorrige pela contagem']);
+    expect(within(janela.getByRole('group', { name: 'Lançar no estoque' })).getAllByRole('button').map((b) => b.textContent)).toEqual([expect.stringMatching(/^Entrada/), 'PerdaTira do saldo', 'AjusteCorrige pela contagem']);
     await u.click(janela.getByRole('button', { name: /^Perda/ }));
     const painel = within(janela.getByRole('region', { name: 'Perda: Massa Zeta Pronta' }));
     await u.type(painel.getByLabelText('Quantidade perdida'), '100');
@@ -214,7 +174,7 @@ describe('Preparos prontos: Produzir, Perda e Ajuste (pedido de 16/10/2026)', ()
     expect((await repos.preparos.listar())[0]).toMatchObject({ saldo: 900, resumo: { produzido: 1000, consumido: 0, perdido: 100 } });
   });
 
-  it('o preparo sem receita precisa de um nome claro; o desativado não oferece "Produzir"', async () => {
+  it('o preparo sem receita precisa de um nome claro; nenhum preparo oferece "Produzir"', async () => {
     const repos = criarRepositoriosLocais(localStorage);
     await expect(repos.preparos.salvar({ nome: 'X1', unidade: 'kg' })).rejects.toThrow('Sem receita, dê ao preparo um nome claro');
     const comReceita = await repos.preparos.salvar({ nome: 'R1', unidade: 'g', receitaId: 'torta-de-limao-e-merengue', blocoDaReceita: 1 });

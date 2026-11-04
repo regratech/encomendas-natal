@@ -1,3 +1,5 @@
+import { semPrefixoDaLoja } from './endereco-da-loja';
+
 /**
  * Para onde cada pessoa vai (rodada 5, 15/10/2026): a página única de entrar leva cada papel ao início da própria tela,
  * e o logo de cada tela leva ao início da interface aberta (`inicioDaTela`, pelo caminho; correção de 16/10/2026). O mesmo arquivo vale para o servidor (que
@@ -60,13 +62,14 @@ export function destinoDepoisDeEntrar(papel: PapelDeQuemUsa, voltar?: unknown): 
  * As sessões de cada área convivem no mesmo navegador (16/10/2026). Cada pedido das telas ao servidor diz de que área
  * ele é, pelo caminho da página: o ADM (`adm`), o entregador (`entregador`), a cozinha (`cozinha`) ou a loja e as
  * páginas do cliente (`cliente`). O servidor usa só a sessão daquela área. Cada pedido diz também a vaga da aba
- * (`CABECALHO_DA_ABA`): várias contas da mesma área, uma por aba, no mesmo navegador.
+ * (`CABECALHO_DA_ABA`): várias contas da mesma área, uma por aba, no mesmo navegador. Na loja aberta pela barra
+ * (03/11/2026), o nome da loja na frente não conta: `/fulano/adm` é o ADM.
  */
 export const CABECALHO_DA_AREA = 'X-Area-Da-Tela';
 export const CABECALHO_DA_ABA = 'X-Sessao-Da-Aba';
 export type AreaDaTela = 'adm' | 'entregador' | 'cozinha' | 'cliente';
 export function areaDoCaminho(caminho: string): AreaDaTela {
-  const limpo = semConsulta(caminho);
+  const limpo = semConsulta(semPrefixoDaLoja(caminho));
   if (dentroDe(limpo, '/adm')) return 'adm';
   if (dentroDe(limpo, '/cozinha')) return 'cozinha';
   if (dentroDe(limpo, '/entregador')) return 'entregador';

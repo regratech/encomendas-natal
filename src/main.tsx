@@ -6,6 +6,7 @@ import { RotasDoApp } from './app';
 import { ProvedorDeSessao } from './autenticacao/sessao';
 import { aplicarIdentidadeGuardada, ProvedorDaIdentidade } from './componentes/identidade-visual';
 import { ProvedorDeDados } from './dados/contexto';
+import { comNomeDaLojaEmMinusculas, prefixoDaLoja } from './dominio/endereco-da-loja';
 import { aplicarTemaGuardado } from './lib/tema';
 import './index.css';
 
@@ -18,6 +19,14 @@ import './index.css';
  */
 const clienteDeConsultas = new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: false, staleTime: 60_000 } } });
 
+// A loja aberta pela barra (pedido da dona de 03/11/2026): as telas rodam dentro de `/<nome>`, e `/Fulano` vira `/fulano`
+// (o nome da loja é sempre em minúsculas) antes de montar.
+const prefixo = prefixoDaLoja(window.location.pathname);
+const emMinusculas = comNomeDaLojaEmMinusculas(window.location.pathname);
+if (emMinusculas !== window.location.pathname) {
+  window.history.replaceState(window.history.state, '', `${emMinusculas}${window.location.search}${window.location.hash}`);
+}
+
 // As cores escolhidas pelo buffet entram antes da primeira tela (sem piscar com as do padrão).
 aplicarIdentidadeGuardada();
 // O Modo Claro ou Escuro escolhido neste aparelho para a interface do endereço (o index.html já pôs antes de pintar; aqui só confirma). Padrão: claro.
@@ -29,7 +38,7 @@ createRoot(document.getElementById('root')!).render(
       <ProvedorDeDados>
         <ProvedorDaIdentidade>
           <ProvedorDeSessao>
-            <BrowserRouter>
+            <BrowserRouter basename={prefixo}>
               <RotasDoApp />
             </BrowserRouter>
           </ProvedorDeSessao>

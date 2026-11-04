@@ -16,6 +16,7 @@ import { CaixaDeSelecao } from '@/componentes/ui/caixa-de-selecao';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/componentes/ui/dialog';
 import { criarPlataforma, type BuffetDaLista, type MudancaDeSituacao, type Plataforma } from '@/dados/plataforma';
 import { MINIMO_DA_SENHA } from '@/dominio/usuarios';
+import { prefixoDaLoja } from '@/dominio/endereco-da-loja';
 import { normalizarNome } from '@/dominio/custos';
 import { cn } from '@/lib/utils';
 
@@ -32,11 +33,10 @@ export function textoDaSituacao(b: Pick<BuffetDaLista, 'situacao' | 'apagarEm'>)
   return b.apagarEm ? `Em exclusão, apaga em ${dataCurta(b.apagarEm)}` : 'Em exclusão';
 }
 
-/** O endereço do buffet: com o domínio principal, o endereço inteiro; sem ele, só o subdomínio. */
-export const enderecoDe = (subdominio: string, dominio: string | null) => (dominio ? `https://${subdominio}.${dominio}` : subdominio);
-export const SEM_DOMINIO = 'O endereço funciona depois que o domínio for configurado.';
+/** O endereço do buffet: com o domínio principal, o endereço inteiro; sem ele, o endereço principal com a barra e o nome (03/11/2026). */
+export const enderecoDe = (subdominio: string, dominio: string | null) => (dominio ? `https://${subdominio}.${dominio}` : `${window.location.origin}/${subdominio}`);
 /** O aviso da senha temporária (o mesmo na criação do buffet e na ficha). */
-export const PASSE_A_SENHA = 'Passe esta senha ao administrador do buffet. O convite por e-mail fica para depois que o domínio e o envio de e-mails estiverem configurados.';
+export const PASSE_A_SENHA = 'Passe esta senha ao administrador do buffet.';
 
 /** `/adm/outros-buffets`. */
 export function OutrosBuffets({ plataforma = plataformaPadrao }: { plataforma?: Plataforma }) {
@@ -69,7 +69,7 @@ function PainelDaPlataforma({ plataforma }: { plataforma: Plataforma }) {
     try {
       await plataforma.entrar(b.id);
       // a página inteira de novo: nada do Regra 3 fica guardado na tela desta aba
-      window.location.assign('/adm/pedidos');
+      window.location.assign(`${prefixoDaLoja(window.location.pathname)}/adm/pedidos`);
     } catch (e) {
       setErro(e instanceof Error ? e.message : String(e));
     }
@@ -132,10 +132,11 @@ function PainelDaPlataforma({ plataforma }: { plataforma: Plataforma }) {
                 </h2>
                 {b.subdominios.map((s) => (
                   <p key={s} className="mt-1 break-all text-sm">
-                    {enderecoDe(s, dominio)}
+                    <a href={enderecoDe(s, dominio)} target="_blank" rel="noreferrer" className="underline-offset-4 hover:underline">
+                      {enderecoDe(s, dominio)}
+                    </a>
                   </p>
                 ))}
-                {!dominio && <p className="text-[13px] text-muted-foreground">{SEM_DOMINIO}</p>}
                 <p className={cn('mt-1 text-sm font-medium', b.situacao === 'ativo' ? 'text-primary-forte' : 'text-destructive')}>{textoDaSituacao(b)}</p>
               </div>
               {!b.protegido && (
@@ -318,7 +319,6 @@ function NovoBuffet({
             erro={doEndereco && !doEndereco.disponivel ? doEndereco.erro : undefined}
             dica={nomeDoEndereco ? `${enderecoDe(nomeDoEndereco, dominio)}${doEndereco?.disponivel ? ' (disponível)' : ''}` : undefined}
           />
-          {!dominio && <p className="text-[13px] text-muted-foreground">{SEM_DOMINIO}</p>}
         </section>
 
         <section className="cartao grid gap-4 p-5" aria-label="Administrador do buffet">
@@ -411,7 +411,7 @@ export function AvisoDaPlataforma({ plataforma = plataformaPadrao }: { plataform
   async function voltar() {
     try {
       await plataforma.voltar();
-      window.location.assign('/adm/outros-buffets');
+      window.location.assign(`${prefixoDaLoja(window.location.pathname)}/adm/outros-buffets`);
     } catch (e) {
       setErro(e instanceof Error ? e.message : String(e));
     }
