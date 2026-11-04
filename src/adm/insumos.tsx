@@ -27,6 +27,7 @@ import {
 import { cn } from '@/lib/utils';
 import { AvisoDeSucesso, SeloNaoUso } from './estoque-comum';
 import { JanelaDoInventario } from './inventario';
+import { INVENTARIO_NA_TELA } from './inventario-na-tela';
 import { dataBR, JanelaDoNovoInsumo, reais, ROTULO_DO_PRECO, rotuloDaCategoria } from './formulario-insumo';
 import { JanelaDoInsumo } from './janela-do-insumo';
 import { BotaoImportarPlanilha } from './botao-importar-planilha';
@@ -133,11 +134,14 @@ export function Insumos({ hoje = new Date() }: { hoje?: Date } = {}) {
           <div className="flex flex-wrap gap-2">
             {/* a planilha de insumos e a contagem do estoque (o saldo dos insumos vive nesta página) */}
             <BotaoImportarPlanilha tipos={['insumos', 'estoque']} />
-            {/* a contagem do estoque na tela (pedido da dona de 03/11/2026); a página só abre para o administrador */}
-            <Button variant="outline" onClick={() => setInventario(true)}>
-              <ClipboardList aria-hidden />
-              Inventário
-            </Button>
+            {/* a contagem do estoque na tela (pedido da dona de 03/11/2026); a página só abre para o administrador. Botão
+                escondido em 04/11/2026 a pedido da dona (ela tem ajustes para depois): nada do inventário foi apagado. */}
+            {INVENTARIO_NA_TELA && (
+              <Button variant="outline" onClick={() => setInventario(true)}>
+                <ClipboardList aria-hidden />
+                Inventário
+              </Button>
+            )}
             <Button
               onClick={() => {
                 setAviso('');
