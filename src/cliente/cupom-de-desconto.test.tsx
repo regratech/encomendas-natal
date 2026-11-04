@@ -1,4 +1,5 @@
-import { screen, within } from '@testing-library/react';
+import { QueryClient } from '@tanstack/react-query';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { criarRepositoriosLocais } from '@/dados/repositorios';
@@ -93,5 +94,45 @@ describe('cupom de desconto (04/11/2026)', () => {
     expect(pedido.cupom).toEqual({ codigo: 'NATAL10', desconto: 16.44 });
     expect(pedido.total).toBe(147.96);
     expect((await repos.cupons.listar())[0].usos).toBe(1);
+  });
+
+  it('enquanto o cupom aplicado é conferido, "Confirmar encomenda" espera (a encomenda não vai sem o desconto)', async () => {
+    const u = userEvent.setup();
+    const repos = await preparar();
+    const consultas = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    renderizarApp('/finalizar', { repositorios: repos, consultas });
+    await u.type(await screen.findByLabelText('Cupom de desconto'), 'natal10');
+    await u.click(screen.getByRole('button', { name: 'Aplicar' }));
+    expect(await screen.findByText('Desconto (NATAL10)')).toBeInTheDocument();
+    await u.type(screen.getByLabelText('WhatsApp'), '11987654321');
+    await u.click(screen.getByRole('button', { name: 'Continuar' }));
+    await u.type(await screen.findByLabelText('CEP'), '01234567');
+    await u.type(screen.getByLabelText('Endereço'), 'Rua das Flores');
+    await u.type(screen.getByLabelText('Número'), '120');
+    await u.type(screen.getByLabelText('Bairro'), 'Centro');
+    await u.type(screen.getByLabelText('Cidade'), 'São Paulo');
+    await u.selectOptions(screen.getByLabelText('Estado'), 'SP');
+    await u.selectOptions(screen.getByLabelText('Horário para receber o pedido'), 'Manhã');
+    await u.click(screen.getByRole('button', { name: 'Continuar' }));
+    await u.click(await screen.findByRole('radio', { name: /Outras formas de pagamento/ }));
+    expect(screen.getByRole('button', { name: 'Confirmar encomenda' })).toBeEnabled();
+
+    // a conferência do cupom volta a ficar sem resposta
+    const conferir = repos.cupons.conferir;
+    let responder!: () => void;
+    const resposta = new Promise<void>((ok) => (responder = ok));
+    repos.cupons.conferir = async (...args) => {
+      await resposta;
+      return conferir(...args);
+    };
+    act(() => void consultas.resetQueries({ queryKey: ['cupom'] }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Confirmar encomenda' })).toBeDisabled());
+    await u.click(screen.getByRole('button', { name: 'Confirmar encomenda' }));
+    expect(await repos.pedidos.listar()).toEqual([]);
+
+    // com a resposta, o desconto volta e a encomenda pode ser confirmada
+    await act(async () => responder());
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Confirmar encomenda' })).toBeEnabled());
+    expect(screen.getByText('Desconto (NATAL10)')).toBeInTheDocument();
   });
 });

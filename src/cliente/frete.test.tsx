@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { criarRepositoriosLocais } from '@/dados/repositorios';
@@ -204,6 +204,25 @@ describe('Configurações › Frete: tabela do sistema travada ou frete próprio
     await abrirNoAdm('/adm/configuracoes?aba=frete', repos);
     expect(await screen.findByText('Sem endereço de saída, o frete fica a combinar')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Editar em Retirada' })).not.toBeInTheDocument();
+  });
+
+  it('Endereço de saída das entregas: enquanto a configuração carrega, o aviso do frete a combinar não pisca', async () => {
+    // sem endereço de retirada, mas com o outro endereço de saída guardado no frete (que ainda está carregando)
+    const repos = criarRepositoriosLocais(localStorage);
+    await repos.frete.salvar({ ...REGRA_PADRAO_DO_FRETE, saida: { ...RETIRADA, logradouro: 'Rua da Cozinha', numero: '5' } });
+    const obter = repos.frete.obter;
+    let liberar!: () => void;
+    const liberada = new Promise<void>((ok) => (liberar = ok));
+    repos.frete.obter = async () => {
+      await liberada;
+      return obter();
+    };
+    await abrirNoAdm('/adm/configuracoes?aba=frete', repos);
+    expect(await screen.findByRole('radio', { name: 'Frete do sistema (pela distância)' })).toBeInTheDocument();
+    expect(screen.queryByText('Sem endereço de saída, o frete fica a combinar')).not.toBeInTheDocument();
+    act(() => liberar());
+    await waitFor(() => expect(screen.getByRole('checkbox', { name: 'As entregas saem de outro endereço' })).toBeChecked());
+    expect(screen.queryByText('Sem endereço de saída, o frete fica a combinar')).not.toBeInTheDocument();
   });
 
   it('frete próprio no Finalizar: o valor fixo, sem a distância e sem perguntar ao mapa', async () => {

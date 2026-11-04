@@ -43,7 +43,7 @@ export function Finalizar() {
   const { limpar, definir, saiuEsgotado: saiuAoLerASacola } = useSacola();
   const esgotadosNoCatalogo = useEsgotadosNoCatalogo();
   useProdutosAoVivo();
-  const { itens, subtotal, total, carregando: carregandoSacola, esgotados, cupom } = useItensDaSacola();
+  const { itens, subtotal, total, carregando: carregandoSacola, esgotados, cupom, conferindoCupom } = useItensDaSacola();
   const configuracao = useConfiguracao();
   const consultas = useQueryClient();
   const navegar = useNavigate();
@@ -152,7 +152,7 @@ export function Finalizar() {
   }
 
   async function confirmar() {
-    if (!conta || enviando) return;
+    if (!conta || enviando || conferindoCupom) return;
     const pix = pagamento === 'pix';
     if (pix && !comprovante) return;
     // O passo Entrega já conferiu; sem a preferência de horário (ou com ela errada) a encomenda não é registrada.
@@ -332,6 +332,7 @@ export function Finalizar() {
               escolha={pagamento}
               aoEscolher={setPagamento}
               enviando={enviando}
+              conferindoCupom={conferindoCupom}
               erro={erro}
               aoVoltar={() => setPasso(2)}
               aoConfirmar={confirmar}

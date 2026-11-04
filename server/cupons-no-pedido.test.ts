@@ -64,7 +64,7 @@ describe('cupons: quem pode', () => {
     await repos.cupons.salvar(cupom({ desconto: 12, usos: 99 }));
     expect(await repos.cupons.listar()).toEqual([cupom({ desconto: 12 }), cupom({ id: 'c2', codigo: 'FRETE5', tipo: 'valor', desconto: 5, ativo: false })]);
     // o código é único (sem diferença de maiúsculas)
-    await expect(repos.cupons.salvar(cupom({ id: 'c3', codigo: 'Natal10' }))).rejects.toThrow('Não foi possível salvar.');
+    await expect(repos.cupons.salvar(cupom({ id: 'c3', codigo: 'Natal10' }))).rejects.toThrow('Já existe um cupom com esse código.');
 
     expect((await ana.chamar('cupons', 'listar')).status).toBe(403);
     expect((await ana.chamar('cupons', 'salvar', cupom({ id: 'c9', codigo: 'GRATIS', desconto: 100 }))).status).toBe(403);
@@ -118,6 +118,51 @@ describe('cupom no pedido', () => {
     expect(await erroDe(ana.chamar('pedidos', 'criar', pedido({ cupom: { codigo: 'NATAL10', desconto: 0 } })))).toEqual({ status: 400, erro: MENSAGEM_CUPOM_ESGOTADO });
     expect((await repos.pedidos.listar()).length).toBe(1);
     expect((await repos.cupons.listar())[0].usos).toBe(1);
+  });
+});
+
+describe('cancelar e reabrir um pedido com cupom (decisão da dona de 04/11/2026)', () => {
+  const usos = async (repos: Awaited<ReturnType<typeof cenario>>['repos']) => (await repos.cupons.listar())[0].usos;
+
+  it('cancelar devolve o uso (uma vez só, mesmo cancelando de novo); reabrir conta de novo', async () => {
+    const { ana, repos } = await cenario();
+    await repos.cupons.salvar(cupom());
+    const feito = await resultado<Pedido>(ana.chamar('pedidos', 'criar', pedido({ cupom: { codigo: 'NATAL10', desconto: 0 } })));
+    expect(await usos(repos)).toBe(1);
+    await repos.pedidos.cancelar(feito.id, { motivo: 'Desistiu' });
+    expect(await usos(repos)).toBe(0);
+    await repos.pedidos.cancelar(feito.id, { motivo: 'Outra vez' });
+    expect(await usos(repos)).toBe(0);
+    await repos.pedidos.reabrir(feito.id);
+    expect(await usos(repos)).toBe(1);
+    expect((await repos.pedidos.obter(feito.id))?.cancelamento).toBeUndefined();
+  });
+
+  it('reabrir é recusado quando o cupom não tem mais uso: o pedido fica cancelado', async () => {
+    const { ana, repos } = await cenario();
+    await repos.cupons.salvar(cupom({ limiteDeUsos: 1 }));
+    const primeiro = await resultado<Pedido>(ana.chamar('pedidos', 'criar', pedido({ cupom: { codigo: 'NATAL10', desconto: 0 } })));
+    await repos.pedidos.cancelar(primeiro.id);
+    // com o uso devolvido, outro pedido usa o cupom até o limite
+    await resultado(ana.chamar('pedidos', 'criar', pedido({ cupom: { codigo: 'NATAL10', desconto: 0 } })));
+    expect(await usos(repos)).toBe(1);
+    await expect(repos.pedidos.reabrir(primeiro.id)).rejects.toThrow(MENSAGEM_CUPOM_ESGOTADO);
+    expect((await repos.pedidos.obter(primeiro.id))?.cancelamento).toBeDefined();
+    expect(await usos(repos)).toBe(1);
+  });
+
+  it('o uso nunca fica abaixo de zero; o cupom apagado nesse meio-tempo não impede reabrir', async () => {
+    const armazenamento = criarArmazenamento();
+    const local = criarRepositoriosLocais(armazenamento);
+    await local.cupons.salvar(cupom());
+    const feito = await local.pedidos.criar(pedido({ cupom: { codigo: 'NATAL10', desconto: 0 } }) as unknown as NovoPedido);
+    // os usos zerados por fora (dado antigo): cancelar não deixa negativo
+    armazenamento.setItem('encomendas:cupons', JSON.stringify([cupom({ usos: 0 })]));
+    await local.pedidos.cancelar(feito.id);
+    expect((await local.cupons.listar())[0].usos).toBe(0);
+    armazenamento.setItem('encomendas:cupons', JSON.stringify([]));
+    expect((await local.pedidos.reabrir(feito.id)).cancelamento).toBeUndefined();
+    expect(await local.cupons.listar()).toEqual([]);
   });
 });
 

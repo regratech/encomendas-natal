@@ -13,11 +13,13 @@ import {
 } from './notificacoes';
 import { formatarEndereco } from './contas';
 import { formatarReais } from './dinheiro';
+import { REGRA_PADRAO_DO_FRETE, textoDoFrete } from './frete';
 import { SITUACOES_DA_ENTREGA, SITUACOES_DO_PAGAMENTO, type Pedido } from './pedidos';
 import { rotuloDoHorarioDaRetirada, TEXTO_COMBINAR_O_HORARIO } from './retirada';
 
-/** O bloco "Seu pedido:" do pedido de teste (1 torta, R$ 164,40). */
-const BLOCO = `Seu pedido:\n1 x Torta\nTotal: ${formatarReais(164.4)}`;
+/** O bloco "Seu pedido:" do pedido de teste (1 torta, R$ 164,40; na entrega, o frete sem cálculo fica a combinar). */
+const BLOCO = `Seu pedido:\n1 x Torta\nFrete: A combinar\nTotal: ${formatarReais(164.4)}`;
+const BLOCO_DA_RETIRADA = `Seu pedido:\n1 x Torta\nFrete: Sem frete (retirada)\nTotal: ${formatarReais(164.4)}`;
 
 const pedido = (mais: Partial<Pedido> = {}): Pedido => ({
   id: 'p1',
@@ -82,10 +84,10 @@ describe('pedido de retirada: palavras próprias', () => {
     const p = pedido({ endereco: undefined, entrega: { tipo: 'retirada', enderecoRetirada: 'Rua do Buffet, 100\nCentro' }, horarioParaReceber: { periodo: 'tarde' }, responsavelPeloRecebimento: undefined });
     expect(mensagemDoEvento(p, 'pronto-para-retirada')).toEqual({
       assunto: 'Pedido #5400: pronto para retirada',
-      texto: `Olá, Ana Souza.\n\nSeu pedido #5400 está pronto para retirada.\n\n${BLOCO}\n\nRetirada em:\nRua do Buffet, 100\nCentro\n\nPreferência de horário informada: Tarde`,
+      texto: `Olá, Ana Souza.\n\nSeu pedido #5400 está pronto para retirada.\n\n${BLOCO_DA_RETIRADA}\n\nRetirada em:\nRua do Buffet, 100\nCentro\n\nPreferência de horário informada: Tarde`,
     });
-    expect(mensagemDoEvento({ ...p, horarioParaReceber: undefined }, 'pronto-para-retirada').texto).toBe(`Olá, Ana Souza.\n\nSeu pedido #5400 está pronto para retirada.\n\n${BLOCO}\n\nRetirada em:\nRua do Buffet, 100\nCentro`);
-    expect(mensagemDoEvento(p, 'entregue')).toEqual({ assunto: 'Pedido #5400: retirado', texto: `Olá, Ana Souza.\n\nSeu pedido #5400 foi retirado.\n\n${BLOCO}` });
+    expect(mensagemDoEvento({ ...p, horarioParaReceber: undefined }, 'pronto-para-retirada').texto).toBe(`Olá, Ana Souza.\n\nSeu pedido #5400 está pronto para retirada.\n\n${BLOCO_DA_RETIRADA}\n\nRetirada em:\nRua do Buffet, 100\nCentro`);
+    expect(mensagemDoEvento(p, 'entregue')).toEqual({ assunto: 'Pedido #5400: retirado', texto: `Olá, Ana Souza.\n\nSeu pedido #5400 foi retirado.\n\n${BLOCO_DA_RETIRADA}` });
     for (const evento of ['pagamento-confirmado', 'preparo-iniciado', 'pronto-para-retirada', 'entregue'] as const) {
       const { assunto, texto } = mensagemDoEvento(p, evento);
       expect(assunto + texto).not.toMatch(/transporte|entregue|Entrega em/i);
@@ -127,7 +129,26 @@ describe('texto das mensagens', () => {
       ],
       total: 300,
     });
-    expect(mensagemDoEvento(p, 'pagamento-confirmado').texto).toContain(`Seu pedido:\n2 x Torta de frango\n20 pessoas x Bolo\nTotal: ${formatarReais(300)}`);
+    expect(mensagemDoEvento(p, 'pagamento-confirmado').texto).toContain(`Seu pedido:\n2 x Torta de frango\n20 pessoas x Bolo\nFrete: A combinar\nTotal: ${formatarReais(300)}`);
+  });
+
+  it('com cupom e frete calculado, o desconto e o frete vêm antes do total e a conta fecha (04/11/2026)', () => {
+    const p = pedido({
+      itens: [{ produtoId: 'torta', nome: 'Torta', modo: 'unidades', quantidade: 2, precoAplicado: 100, valor: 200 }],
+      subtotal: 200,
+      cupom: { codigo: 'NATAL10', desconto: 20 },
+      frete: { situacao: 'calculado', valor: 15, distanciaKm: 4.2, regra: REGRA_PADRAO_DO_FRETE, calculadoEm: AGORA },
+      total: 195,
+    });
+    expect(mensagemDoEvento(p, 'pagamento-confirmado').texto).toContain(
+      `Seu pedido:\n2 x Torta\nDesconto (NATAL10): ${formatarReais(-20)}\nFrete: ${textoDoFrete(p.frete, false, formatarReais)}\nTotal: ${formatarReais(195)}`,
+    );
+    expect(mensagemDoPedidoNovo(p, 'Regra 3').texto).toContain(
+      `Itens:\n2 x Torta\n\nDesconto (NATAL10): ${formatarReais(-20)}\nFrete: ${textoDoFrete(p.frete, false, formatarReais)}\nTotal: ${formatarReais(195)}`,
+    );
+    // na retirada, o frete com as palavras da retirada
+    const retirada = pedido({ entrega: { tipo: 'retirada' }, endereco: undefined });
+    expect(mensagemDoPedidoNovo(retirada, 'Regra 3').texto).toContain(`Frete: Sem frete (retirada)\nTotal: ${formatarReais(164.4)}`);
   });
 
   it('cada aviso diz o que mudou', () => {
@@ -248,7 +269,7 @@ describe('o e-mail de pedido novo ao administrador (pedido da dona de 04/11/2026
       'Pedido #5400',
       'Cliente: Ana Souza, (11) 98765-4321, ana@ex.com',
       'Itens:\n2 x Torta de frango\n20 pessoas x Bolo',
-      `Total: ${formatarReais(300)}`,
+      `Frete: A combinar\nTotal: ${formatarReais(300)}`,
       `Entrega em:\n${formatarEndereco(p.endereco!)}\nPonto de referência: Portão Azul\nPreferência de horário informada: Das 13:00 às 15:00`,
     ]);
     expect(m.texto).not.toContain('Seu pedido:');

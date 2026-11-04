@@ -25,7 +25,10 @@ export interface Cupom {
   /** Quantos pedidos podem usar; sem o campo, sem limite. */
   limiteDeUsos?: number;
   ativo: boolean;
-  /** Quantos pedidos já usaram (contado pelo servidor ao criar o pedido; a tela nunca muda). */
+  /**
+   * Quantos pedidos já usaram (contado pelo servidor ao criar o pedido; cancelar o pedido devolve o uso e reabrir conta
+   * de novo; a tela nunca muda).
+   */
   usos: number;
 }
 
@@ -38,6 +41,8 @@ export interface CupomDoPedido {
 export const MENSAGEM_CUPOM_NAO_ENCONTRADO = 'Cupom não encontrado.';
 export const MENSAGEM_CUPOM_VENCIDO = 'Este cupom venceu.';
 export const MENSAGEM_CUPOM_ESGOTADO = 'Este cupom já foi usado o número máximo de vezes.';
+/** Em Configurações › Cupons de desconto: o código já é de outro cupom (sem diferença de maiúsculas nem espaços). */
+export const MENSAGEM_CODIGO_REPETIDO = 'Já existe um cupom com esse código.';
 export const mensagemDoPedidoMinimo = (valor: number) => `Este cupom vale para pedidos a partir de ${formatarReais(valor)}.`;
 
 /** O código como fica guardado e como é comparado: sem espaços, em maiúsculas. */
@@ -62,6 +67,12 @@ export function aplicarCupom(cupom: Cupom | undefined, subtotalDosProdutos: numb
   return { desconto: arredondar(Math.min(Math.max(bruto, 0), subtotalDosProdutos)) };
 }
 
+/** O código já é de outro cupom (não o de `id`, o que está sendo editado)? */
+export function codigoRepetido(codigo: string, id: string | undefined, guardados: readonly Cupom[]): boolean {
+  const procurado = normalizarCodigo(codigo);
+  return !!procurado && guardados.some((c) => c.id !== id && normalizarCodigo(c.codigo) === procurado);
+}
+
 const MENSAGEM_NAO_SALVOU = 'Não foi possível salvar.';
 const numeroValido = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
 const DATA = /^\d{4}-\d{2}-\d{2}$/;
@@ -77,7 +88,7 @@ export function cupomParaGuardar(dados: Partial<Cupom> | undefined, guardados: r
   const codigo = normalizarCodigo(typeof d.codigo === 'string' ? d.codigo : '');
   const tipo = d.tipo;
   if (!id || !codigo || !TIPOS_DE_DESCONTO.includes(tipo as TipoDeDesconto)) return { erro: MENSAGEM_NAO_SALVOU };
-  if (guardados.some((c) => c.id !== id && normalizarCodigo(c.codigo) === codigo)) return { erro: MENSAGEM_NAO_SALVOU };
+  if (codigoRepetido(codigo, id, guardados)) return { erro: MENSAGEM_CODIGO_REPETIDO };
   if (!numeroValido(d.desconto) || d.desconto <= 0) return { erro: 'Use um valor maior que zero.' };
   if (tipo === 'porcentagem' && d.desconto > 100) return { erro: MENSAGEM_NAO_SALVOU };
   if (d.pedidoMinimo !== undefined && (!numeroValido(d.pedidoMinimo) || d.pedidoMinimo <= 0)) return { erro: 'Use um valor maior que zero.' };

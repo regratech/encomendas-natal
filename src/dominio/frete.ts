@@ -103,10 +103,18 @@ export type ConfiguracaoDoFreteGuardada = Partial<RegraDoFrete> & { modo?: ModoD
 
 export function configuracaoDoFreteParaGuardar(c: ConfiguracaoDoFrete, saida: Endereco | undefined, anterior?: Partial<ConfiguracaoDoFreteGuardada> | null): ConfiguracaoDoFreteGuardada {
   const antigos = Object.fromEntries(CAMPOS_DA_REGRA.filter((k) => anterior && k in anterior).map((k) => [k, anterior![k]])) as Partial<RegraDoFrete>;
+  const modo = c.modo === 'proprio' ? 'proprio' : 'sistema';
+  // no frete do sistema, sem um valor fixo válido vindo da tela, fica o guardado (vale quando voltar ao frete próprio)
+  const valorProprio =
+    numero(c.valorProprio) && c.valorProprio > 0
+      ? arredondar(c.valorProprio)
+      : modo === 'sistema' && numero(anterior?.valorProprio) && anterior.valorProprio > 0
+        ? anterior.valorProprio
+        : undefined;
   return {
     ...antigos,
-    modo: c.modo === 'proprio' ? 'proprio' : 'sistema',
-    ...(numero(c.valorProprio) && c.valorProprio > 0 && { valorProprio: arredondar(c.valorProprio) }),
+    modo,
+    ...(valorProprio !== undefined && { valorProprio }),
     ...(saida && { saida }),
     ...(c.calcularPorDistancia !== true && { desligadoPeloBuffet: true as const }),
   };

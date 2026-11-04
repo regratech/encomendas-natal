@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { Label } from '@/componentes/ui/label';
 import { Seletor } from '@/componentes/ui/seletor';
 import { useRepositorios } from '@/dados/contexto';
-import { NOME_DO_TIPO_DE_DESCONTO, normalizarCodigo, TIPOS_DE_DESCONTO, type Cupom, type TipoDeDesconto } from '@/dominio/cupons';
+import { codigoRepetido, MENSAGEM_CODIGO_REPETIDO, NOME_DO_TIPO_DE_DESCONTO, normalizarCodigo, TIPOS_DE_DESCONTO, type Cupom, type TipoDeDesconto } from '@/dominio/cupons';
 import { formatarReais, lerNumero, numeroBR } from '@/dominio/dinheiro';
 import { cn } from '@/lib/utils';
 
@@ -20,8 +20,23 @@ const textoDoDesconto = (c: Pick<Cupom, 'tipo' | 'desconto'>) => (c.tipo === 'po
 /** 'AAAA-MM-DD' → 'DD/MM/AAAA'. */
 const dataBR = (data?: string) => (data ? data.split('-').reverse().join('/') : '');
 
-/** O cupom novo ou em edição: os campos de Configurações › Cupons de desconto, conferidos antes de salvar. */
-function FormularioDoCupom({ inicial, aoSalvar, aoCancelar, salvando }: { inicial?: Cupom; aoSalvar(c: Cupom): void; aoCancelar(): void; salvando: boolean }) {
+/**
+ * O cupom novo ou em edição: os campos de Configurações › Cupons de desconto, conferidos antes de salvar. `guardados`:
+ * os cupons da lista, para avisar no Código quando ele já é de outro cupom.
+ */
+function FormularioDoCupom({
+  inicial,
+  guardados,
+  aoSalvar,
+  aoCancelar,
+  salvando,
+}: {
+  inicial?: Cupom;
+  guardados: readonly Cupom[];
+  aoSalvar(c: Cupom): void;
+  aoCancelar(): void;
+  salvando: boolean;
+}) {
   const [codigo, setCodigo] = useState(inicial?.codigo ?? '');
   const [tipo, setTipo] = useState<TipoDeDesconto>(inicial?.tipo ?? 'porcentagem');
   const [desconto, setDesconto] = useState(textoDoNumero(inicial?.desconto));
@@ -29,7 +44,7 @@ function FormularioDoCupom({ inicial, aoSalvar, aoCancelar, salvando }: { inicia
   const [pedidoMinimo, setPedidoMinimo] = useState(textoDoNumero(inicial?.pedidoMinimo));
   const [limiteDeUsos, setLimiteDeUsos] = useState(inicial?.limiteDeUsos === undefined ? '' : String(inicial.limiteDeUsos));
   const [ativo, setAtivo] = useState(inicial?.ativo ?? true);
-  const [erros, setErros] = useState<{ desconto?: string; pedidoMinimo?: string; limiteDeUsos?: string }>({});
+  const [erros, setErros] = useState<{ codigo?: string; desconto?: string; pedidoMinimo?: string; limiteDeUsos?: string }>({});
 
   /** A porcentagem fica em no máximo 100 (digitar acima do máximo fica no máximo). */
   const comLimite = (texto: string, t: TipoDeDesconto = tipo) => {
@@ -43,12 +58,13 @@ function FormularioDoCupom({ inicial, aoSalvar, aoCancelar, salvando }: { inicia
     const minimo = pedidoMinimo.trim() ? lerNumero(pedidoMinimo) : undefined;
     const limite = limiteDeUsos.trim() ? lerNumero(limiteDeUsos) : undefined;
     const novos = {
+      codigo: codigoRepetido(codigo, inicial?.id, guardados) ? MENSAGEM_CODIGO_REPETIDO : undefined,
       desconto: valor !== null && valor > 0 ? undefined : 'Use um valor maior que zero.',
       pedidoMinimo: minimo === undefined || (minimo !== null && minimo > 0) ? undefined : 'Use um valor maior que zero.',
       limiteDeUsos: limite === undefined || (limite !== null && Number.isInteger(limite) && limite > 0) ? undefined : 'Use um número inteiro maior que zero.',
     };
     setErros(novos);
-    if (novos.desconto || novos.pedidoMinimo || novos.limiteDeUsos || !normalizarCodigo(codigo)) return;
+    if (novos.codigo || novos.desconto || novos.pedidoMinimo || novos.limiteDeUsos || !normalizarCodigo(codigo)) return;
     aoSalvar({
       id: inicial?.id ?? globalThis.crypto.randomUUID(),
       codigo: normalizarCodigo(codigo),
@@ -64,7 +80,7 @@ function FormularioDoCupom({ inicial, aoSalvar, aoCancelar, salvando }: { inicia
 
   return (
     <form onSubmit={enviar} noValidate className="grid gap-4">
-      <Campo rotulo="Código" value={codigo} className="uppercase" autoCapitalize="characters" onChange={(e) => setCodigo(e.target.value)} />
+      <Campo rotulo="Código" value={codigo} erro={erros.codigo} className="uppercase" autoCapitalize="characters" onChange={(e) => setCodigo(e.target.value)} />
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor="tipo-de-desconto">Tipo de desconto</Label>
@@ -191,10 +207,13 @@ export function SecaoCuponsDeDesconto() {
               <DialogHeader className="pr-6">
                 <DialogTitle>{aberto === 'novo' ? 'Novo cupom' : aberto?.codigo}</DialogTitle>
               </DialogHeader>
-              {salvar.isError && <Alerta className="mb-0">Não foi possível salvar.</Alerta>}
+              {salvar.isError && (
+                <Alerta className="mb-0">{salvar.error.message === MENSAGEM_CODIGO_REPETIDO ? MENSAGEM_CODIGO_REPETIDO : 'Não foi possível salvar.'}</Alerta>
+              )}
               {aberto && (
                 <FormularioDoCupom
                   inicial={aberto === 'novo' ? undefined : aberto}
+                  guardados={lista.data ?? []}
                   salvando={salvar.isPending}
                   aoCancelar={() => setAberto(null)}
                   aoSalvar={(c) => salvar.mutate(c, { onSuccess: () => setAberto(null) })}

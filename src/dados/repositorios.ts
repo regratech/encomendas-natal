@@ -134,7 +134,7 @@ import {
   type MedidorDeDistancia,
 } from '@/dominio/frete';
 import { errosDoProduto, lerDataUrl, novoProduto, type DadosDoProdutoNovo } from '@/dominio/cadastro-de-produto';
-import { acharCupom, aplicarCupom, cupomParaGuardar, type Cupom, type CupomDoPedido } from '@/dominio/cupons';
+import { acharCupom, aplicarCupom, cupomParaGuardar, MENSAGEM_CUPOM_ESGOTADO, type Cupom, type CupomDoPedido } from '@/dominio/cupons';
 import { estaAVenda, PREFIXO_DAS_MIDIAS, videosDoProduto, type Embalagem, type Fornecedor, type Midia, type Produto, type Receita } from '@/dominio/produtos';
 import type { TarefaDeProducao } from '@/dominio/tarefas';
 import type { Veiculo } from '@/dominio/veiculos';
@@ -1306,7 +1306,11 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
           throw new ErroDeAcesso(erro instanceof Error ? erro.message : String(erro));
         }
         if (cancelado !== atual) {
+          // o cupom usado volta a ter o uso (decisão da dona de 04/11/2026), nunca abaixo de zero
+          const cupons = atual.cupom ? ler<Cupom[]>(CHAVES.cupons, () => []) : [];
+          const doPedido = atual.cupom && acharCupom(cupons, atual.cupom.codigo);
           gravar(CHAVES.pedidos, guardar(todos, cancelado));
+          if (doPedido) gravar(CHAVES.cupons, guardar(cupons, { ...doPedido, usos: Math.max(doPedido.usos - 1, 0) }));
           // um aviso "pedido cancelado" na caixa de saída, uma vez só por pedido (reabrir e cancelar de novo não repete)
           await avisarCliente([{ antes: atual, depois: cancelado }]);
         }
@@ -1317,7 +1321,15 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
         const atual = todos.find((p) => p.id === id);
         if (!atual) throw new ErroDeAcesso(MENSAGEM_PEDIDO_NAO_ENCONTRADO);
         const reaberto = reabrirPedido(atual);
-        if (reaberto !== atual) gravar(CHAVES.pedidos, guardar(todos, reaberto));
+        if (reaberto !== atual) {
+          // o cupom do pedido conta o uso de novo (decisão da dona de 04/11/2026): sem uso sobrando, o pedido não reabre;
+          // o cupom apagado nesse meio-tempo não muda nada
+          const cupons = atual.cupom ? ler<Cupom[]>(CHAVES.cupons, () => []) : [];
+          const doPedido = atual.cupom && acharCupom(cupons, atual.cupom.codigo);
+          if (doPedido && doPedido.limiteDeUsos !== undefined && doPedido.usos >= doPedido.limiteDeUsos) throw new ErroDeAcesso(MENSAGEM_CUPOM_ESGOTADO);
+          gravar(CHAVES.pedidos, guardar(todos, reaberto));
+          if (doPedido) gravar(CHAVES.cupons, guardar(cupons, { ...doPedido, usos: doPedido.usos + 1 }));
+        }
         return reaberto;
       },
       excluir: async (id) => gravar(CHAVES.pedidos, pedidosSemArquivo().map((p) => (p.id === id ? { ...p, excluidoEm: new Date().toISOString() } : p))),

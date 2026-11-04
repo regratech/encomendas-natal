@@ -102,7 +102,8 @@ export function SecaoFrete() {
   // de onde saem as entregas: o outro endereço (completo) ou o de retirada (Configurações › Retirada)
   const retirada = configuracao.data?.retirada;
   const retiradaEmUmaLinha = retirada ? formatarEndereco(retirada).replace('\n', ' · ') : '';
-  const semEnderecoDeSaida = !(outraSaida && enderecoCompletoParaOFrete(saida)) && !enderecoCompletoParaOFrete(retirada);
+  // só decide com as duas configurações carregadas (antes disso o aviso piscaria na tela)
+  const semEnderecoDeSaida = !!configuracao.data && !!atual.data && !(outraSaida && enderecoCompletoParaOFrete(saida)) && !enderecoCompletoParaOFrete(retirada);
 
   return (
     <SecaoDeConfiguracao titulo="Frete" icone={Truck}>

@@ -99,6 +99,15 @@ describe('a configuração do frete', () => {
     expect(configuracaoDoFreteLida({ modo: 'sistema', valorProprio: 20 })).toEqual({ ...REGRA_PADRAO_DO_FRETE, valorProprio: 20 });
   });
 
+  it('salvar no frete do sistema com o valor fixo vazio ou inválido mantém o valor fixo guardado', () => {
+    const anterior = { modo: 'proprio' as const, valorProprio: 20 };
+    for (const valorProprio of [undefined, Number.NaN, 0]) {
+      expect(configuracaoDoFreteParaGuardar({ ...REGRA_PADRAO_DO_FRETE, modo: 'sistema', valorProprio }, undefined, anterior)).toEqual({ modo: 'sistema', valorProprio: 20 });
+    }
+    // um valor válido da tela troca o guardado
+    expect(configuracaoDoFreteParaGuardar({ ...REGRA_PADRAO_DO_FRETE, modo: 'sistema', valorProprio: 30 }, undefined, anterior)).toEqual({ modo: 'sistema', valorProprio: 30 });
+  });
+
   it('sem nada guardado, os valores de fábrica', () => {
     expect(configuracaoDoFreteLida(null)).toEqual(REGRA_PADRAO_DO_FRETE);
     // 03/11/2026: liga de fábrica; os liga/desliga antigos (`ligado` e `calcularPorDistancia`) não valem mais

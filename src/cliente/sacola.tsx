@@ -171,7 +171,8 @@ const perguntaDoCupom = (codigo: string, subtotal: number) => ['cupom', codigo, 
  * `esgotados`: os ids das linhas guardadas cujo produto esgotou (o Finalizar as tira da sacola, com aviso).
  * O cupom aplicado (04/11/2026) é conferido de novo no servidor a cada subtotal: `cupom` é o código e o desconto quando
  * vale, e o `total` já vem com o desconto (só nos produtos; o frete é somado à parte); `recusaDoCupom` é o motivo
- * quando deixou de valer (o subtotal ficou abaixo do mínimo, por exemplo).
+ * quando deixou de valer (o subtotal ficou abaixo do mínimo, por exemplo). `conferindoCupom`: o código aplicado ainda
+ * espera a resposta do servidor (o Finalizar não confirma nesse meio-tempo, para a encomenda não ir sem o desconto).
  */
 export function useItensDaSacola(): {
   itens: ItemDoPedido[];
@@ -181,6 +182,7 @@ export function useItensDaSacola(): {
   esgotados: string[];
   cupom?: CupomDoPedido;
   recusaDoCupom?: string;
+  conferindoCupom: boolean;
 } {
   const { linhas, cupom: codigo } = useSacola();
   const produtos = useProdutos();
@@ -213,7 +215,8 @@ export function useItensDaSacola(): {
   // depois de uma recusa, o desconto que valia antes (guardado na consulta) não vale mais
   const cupom = codigo && !conferido.isError ? conferido.data : undefined;
   const recusaDoCupom = codigo && conferido.error instanceof Error ? conferido.error.message : undefined;
-  return { ...montados, total: arredondar(montados.total - (cupom?.desconto ?? 0)), ...(cupom && { cupom }), ...(recusaDoCupom && { recusaDoCupom }) };
+  const conferindoCupom = !!codigo && montados.itens.length > 0 && conferido.isPending;
+  return { ...montados, conferindoCupom, total: arredondar(montados.total - (cupom?.desconto ?? 0)), ...(cupom && { cupom }), ...(recusaDoCupom && { recusaDoCupom }) };
 }
 
 /**

@@ -49,6 +49,7 @@ import { formatarDataCurta } from './agenda';
 import { formatarEndereco } from './contas';
 import { emFrase } from '../lib/titulo';
 import { formatarReais } from './dinheiro';
+import { textoDoFrete } from './frete';
 import { numeroDoPedido, rotuloDaQuantidade, type Pedido } from './pedidos';
 import { rotuloDoHorario } from './recebimento';
 import { rotuloDoHorarioDaRetirada, TEXTO_COMBINAR_O_HORARIO } from './retirada';
@@ -220,11 +221,21 @@ const linhaDaPreferencia = (h: NonNullable<Pedido['horarioParaReceber']>) => `Pr
 const linhasDosItens = (p: Pedido): string[] => p.itens.map((i) => `${i.modo === 'pessoas' ? rotuloDaQuantidade(i) : i.quantidade} x ${emFrase(i.nome)}`);
 
 /**
- * O bloco "Seu pedido:" (pedido da dona de 04/11/2026): uma linha por item, "{quantidade} x {produto}", e o total, com a
- * quantidade na palavra que a tela do cliente já usa.
+ * Os valores depois dos itens, para a conta fechar: o desconto do cupom (quando houve, com o valor negativo, como nas
+ * telas), o frete (na retirada, "Sem frete (retirada)"; sem cálculo, "A combinar") e o total (04/11/2026).
+ */
+const linhasDosValores = (p: Pedido): string[] => [
+  ...(p.cupom ? [`Desconto (${p.cupom.codigo}): ${formatarReais(-p.cupom.desconto)}`] : []),
+  `Frete: ${textoDoFrete(p.frete, ehRetirada(p), formatarReais)}`,
+  `Total: ${formatarReais(p.total)}`,
+];
+
+/**
+ * O bloco "Seu pedido:" (pedido da dona de 04/11/2026): uma linha por item, "{quantidade} x {produto}", o desconto, o
+ * frete e o total, com a quantidade na palavra que a tela do cliente já usa.
  */
 function linhasDoPedido(p: Pedido): string {
-  return ['Seu pedido:', ...linhasDosItens(p), `Total: ${formatarReais(p.total)}`].join('\n');
+  return ['Seu pedido:', ...linhasDosItens(p), ...linhasDosValores(p)].join('\n');
 }
 
 /** O assunto e o corpo do e-mail de um aviso. Depois de entregue, os dados do recebimento não entram mais. */
@@ -261,7 +272,7 @@ export function mensagemDoPedidoNovo(p: Pedido, nomeDoBuffet: string): { assunto
     `Pedido ${numero}`,
     `Cliente: ${cliente}`,
     ['Itens:', ...linhasDosItens(p)].join('\n'),
-    `Total: ${formatarReais(p.total)}`,
+    linhasDosValores(p).join('\n'),
     ...(recebimento.length ? [recebimento.join('\n')] : []),
   ];
   return { assunto: nome ? `Novo pedido ${numero} de ${nome}` : `Novo pedido ${numero}`, texto: blocos.join('\n\n') };

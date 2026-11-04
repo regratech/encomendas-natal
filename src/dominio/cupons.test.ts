@@ -76,7 +76,8 @@ describe('o cupom para guardar', () => {
   });
 
   it('o código é único (sem diferença de maiúsculas) e não fica vazio', () => {
-    expect(cupomParaGuardar(cupom({ id: 'c2', codigo: 'Natal10' }), [cupom()])).toHaveProperty('erro');
+    expect(cupomParaGuardar(cupom({ id: 'c2', codigo: 'Natal10' }), [cupom()])).toEqual({ erro: 'Já existe um cupom com esse código.' });
+    expect(cupomParaGuardar(cupom({ id: 'c2', codigo: ' natal 10 ' }), [cupom()])).toEqual({ erro: 'Já existe um cupom com esse código.' });
     expect(cupomParaGuardar(cupom({ codigo: '  ' }), [])).toHaveProperty('erro');
     // o mesmo cupom, editado, continua com o código dele
     expect(cupomParaGuardar(cupom({ desconto: 12 }), [cupom()])).toHaveProperty('cupom');

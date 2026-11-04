@@ -33,6 +33,8 @@ export function PassoPagamento(props: {
   escolha: EscolhaDoPagamento;
   aoEscolher(e: EscolhaDoPagamento): void;
   enviando: boolean;
+  /** O cupom aplicado ainda está sendo conferido: "Confirmar encomenda" espera (04/11/2026). */
+  conferindoCupom?: boolean;
   erro: string;
   aoVoltar(): void;
   aoConfirmar(): void;
@@ -122,7 +124,7 @@ export function PassoPagamento(props: {
         <Button variant="ghost" onClick={aoVoltar} disabled={enviando}>
           Voltar
         </Button>
-        <Button size="lg" className="w-full sm:w-auto" disabled={enviando || faltaComprovante} onClick={aoConfirmar}>
+        <Button size="lg" className="w-full sm:w-auto" disabled={enviando || faltaComprovante || props.conferindoCupom} onClick={aoConfirmar}>
           {enviando ? 'Registrando…' : 'Confirmar encomenda'}
         </Button>
       </div>

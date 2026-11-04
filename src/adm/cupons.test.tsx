@@ -114,4 +114,18 @@ describe('Configurações › Cupons de desconto (04/11/2026)', () => {
     await waitFor(async () => expect((await repos.cupons.listar())[0].ativo).toBe(false));
     expect((await repos.cupons.listar())[0].usos).toBe(2);
   });
+
+  it('um código que já é de outro cupom (sem diferença de maiúsculas nem espaços) avisa e não grava', async () => {
+    await criarRepositoriosLocais(localStorage).cupons.salvar({ id: 'c1', codigo: 'NATAL10', tipo: 'porcentagem', desconto: 10, ativo: true, usos: 0 });
+    const { u, repos } = await abrirCupons();
+    await screen.findByRole('table', { name: 'Cupons de desconto' });
+    await u.click(screen.getByRole('button', { name: 'Novo cupom' }));
+    const janela = await screen.findByRole('dialog', { name: 'Novo cupom' });
+    await u.type(within(janela).getByLabelText('Código'), 'natal 10');
+    await u.type(within(janela).getByLabelText('Desconto'), '5');
+    await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
+    expect(await within(janela).findByText('Já existe um cupom com esse código.')).toBeInTheDocument();
+    expect(within(janela).queryByText('Não foi possível salvar.')).toBeNull();
+    expect((await repos.cupons.listar()).map((c) => c.id)).toEqual(['c1']);
+  });
 });
