@@ -213,7 +213,7 @@ Um preparo pronto é algo feito antes e guardado (massa, creme, recheio). **Não
 
 ## 11. Planejar um Evento pelo PAX
 
-Arquivo: `src/dominio/evento.ts` (a conta) e `src/adm/pax-dos-produtos.tsx` (a tela). Tela: **Cardápio › Produtos, campo "PAX (Pessoas)"** no alto da lista. A tela Produção › Planejar Evento saiu em 16/10/2026 (a dona planeja pelo PAX); a conta é a mesma.
+Arquivo: `src/dominio/evento.ts` (a conta). A tela do PAX saiu da página Produtos em 04/11/2026 (pedido da dona); a conta e os dados ficam. A tela Produção › Planejar Evento saiu em 16/10/2026 (a dona planeja pelo PAX); a conta é a mesma.
 
 Com o PAX preenchido, cada produto mostra o **Consumo por Pessoa** (editável na linha e guardado no produto) e a **Quantidade para N Pessoas**; as caixas escolhem os produtos do plano, e **"Ingredientes para N Pessoas"** abre o necessário, o que tem no estoque e o que comprar. O Por Pax da planilha continua guardado para a conta da planilha.
 

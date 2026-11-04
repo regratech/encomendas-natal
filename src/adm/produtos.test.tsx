@@ -65,8 +65,7 @@ describe('ADM: produtos', () => {
       expect(texto(torta)).not.toContain('Custo');
       expect(texto(torta)).not.toContain('30,88');
       expect(texto(torta)).toContain('R$ 164,40');
-      // o único campo de texto é o PAX (Pessoas), vazio: sem ele, nada do planejamento aparece nas linhas
-      expect(screen.queryAllByRole('textbox')).toEqual([screen.getByLabelText('PAX (pessoas)')]);
+      expect(screen.queryAllByRole('textbox')).toEqual([]);
       expect(screen.queryAllByRole('spinbutton')).toHaveLength(0);
       // um select por produto: a disponibilidade (À Venda, Esgotado Visível, Fora Da Vitrine)
       expect(screen.getAllByRole('combobox').map((c) => c.getAttribute('aria-label')!.replace(/^.*: /, ''))).toEqual(Array.from({ length: 14 }, () => 'disponibilidade'));
@@ -74,9 +73,10 @@ describe('ADM: produtos', () => {
       expect(screen.queryByRole('link', { name: /Torta Mousse de Alho Poró/ })).not.toBeInTheDocument();
     });
 
-    it('o campo PAX (pessoas) volta ao alto da lista (16/10/2026) e o atalho para Planejar Evento sai; os dados ficam', async () => {
+    it('a página Produtos não mostra o PAX (pedido da dona de 04/11/2026); os dados ficam', async () => {
       const { repos } = await abrirAba();
-      expect(screen.getByLabelText('PAX (pessoas)')).toHaveValue('');
+      expect(screen.queryByLabelText('PAX (pessoas)')).toBeNull();
+      expect(screen.queryByRole('button', { name: /^Ingredientes para/ })).toBeNull();
       expect(screen.queryByRole('link', { name: 'Planejar Evento' })).toBeNull();
       // o Por Pax da planilha continua guardado (a conta da planilha e a janela do produto usam)
       expect((await repos.produtos.listar()).find((p) => p.id === TORTA)).toMatchObject({ porPax: 1, custo: 30.88 });
