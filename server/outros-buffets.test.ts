@@ -95,19 +95,22 @@ describe('"Outros buffets": quem vê e quem pode', () => {
   });
 
   it('o subdomínio é conferido no servidor: formato, reservado, em uso, livre', async () => {
-    const { dona } = montar();
+    const { dona, catalogo } = montar();
     const n = await dona();
+    // um buffet que já existe (o Regra 3 agora é reservado: não serve mais para conferir "em uso")
+    await catalogo.criar({ id: '00000000-0000-4000-8000-0000000000e1', nome: 'Ocupado', subdominio: 'ocupado' });
     const conferir = (nome: string) => corpo<{ disponivel: boolean; erro?: string }>(n.buscar(`/api/plataforma/subdominio?nome=${encodeURIComponent(nome)}`));
     expect(await conferir('ab')).toMatchObject({ disponivel: false, erro: MENSAGEM_SUBDOMINIO_FORMATO });
     expect(await conferir('-abc')).toMatchObject({ disponivel: false, erro: MENSAGEM_SUBDOMINIO_FORMATO });
     expect(await conferir('a'.repeat(41))).toMatchObject({ disponivel: false });
     expect(await conferir('Buffet_B')).toMatchObject({ disponivel: false });
-    for (const r of ['www', 'api', 'admin', 'entrar', 'adm', 'finalizar', 'meus-pedidos']) expect(await conferir(r)).toMatchObject({ disponivel: false, erro: MENSAGEM_SUBDOMINIO_RESERVADO });
-    expect(await conferir('regra3')).toMatchObject({ disponivel: false, erro: MENSAGEM_SUBDOMINIO_EM_USO });
+    for (const r of ['www', 'api', 'admin', 'entrar', 'adm', 'regra3', 'finalizar', 'meus-pedidos']) expect(await conferir(r)).toMatchObject({ disponivel: false, erro: MENSAGEM_SUBDOMINIO_RESERVADO });
+    expect(await conferir('ocupado')).toMatchObject({ disponivel: false, erro: MENSAGEM_SUBDOMINIO_EM_USO });
     expect(await conferir('buffet-b')).toEqual({ nome: 'buffet-b', disponivel: true });
     // a criação confere de novo
     expect(await corpo(criarBuffet(n, { nome: 'B', subdominio: 'www' }))).toMatchObject({ erro: MENSAGEM_SUBDOMINIO_RESERVADO });
-    expect(await corpo(criarBuffet(n, { nome: 'B', subdominio: 'regra3' }))).toMatchObject({ erro: MENSAGEM_SUBDOMINIO_EM_USO });
+    expect(await corpo(criarBuffet(n, { nome: 'B', subdominio: 'regra3' }))).toMatchObject({ erro: MENSAGEM_SUBDOMINIO_RESERVADO });
+    expect(await corpo(criarBuffet(n, { nome: 'B', subdominio: 'ocupado' }))).toMatchObject({ erro: MENSAGEM_SUBDOMINIO_EM_USO });
     expect(await corpo(criarBuffet(n, { nome: ' ', subdominio: 'buffet-b' }))).toMatchObject({ erro: 'Escreva o nome do buffet.' });
     expect(await corpo(criarBuffet(n, { nome: 'B', subdominio: 'buffet-b', administrador: { ...DONO_B, senha: '123' } }))).toMatchObject({ erro: 'Use pelo menos 6 caracteres.' });
     expect(await corpo(criarBuffet(n, { nome: 'B', subdominio: 'buffet-b', produtos: ['nao-existe'] }))).toMatchObject({ acesso: true });

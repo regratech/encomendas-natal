@@ -35,6 +35,7 @@ import {
   MENSAGEM_REGRA_3_SO_PARA_VER,
   REGRA_3,
   resolverBuffet,
+  ROTAS_DA_RAIZ_SEM_BUFFET,
   type Buffet,
   type CatalogoDeBuffets,
   type ConfiguracaoDosEnderecos,
@@ -437,6 +438,14 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
   // antes de tudo: de qual buffet é o pedido, pelo endereço (desconhecido: 404)
   const enderecos = opcoes.buffets?.configuracao ?? configuracaoDosEnderecos();
   app.use('/api/*', resolverBuffet(catalogo, { configuracao: enderecos, agora, cache: cacheDosBuffets }));
+  // a raiz de um endereço principal (04/11/2026) não tem buffet: só a sessão, a versão e a página de entrar geral
+  // respondem; todo o resto pede para entrar
+  app.use('/api/*', async (c, next) => {
+    if (c.get('raiz') && !c.get('buffet') && !ROTAS_DA_RAIZ_SEM_BUFFET.includes(`${c.req.method} ${c.req.path}`)) {
+      return c.json({ erro: MENSAGEM_ENTRE_DE_NOVO, sessao: true }, 401);
+    }
+    await next();
+  });
 
   /**
    * F4: a entrada da administradora da plataforma num buffet, NESTA aba, conferida no servidor a cada pedido: o endereço
@@ -486,7 +495,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
   }
   // os pedidos de dados desta aba vão para o buffet onde a administradora entrou (as sessões e a plataforma, não)
   app.use('/api/*', async (c, next) => {
-    if (c.req.path.startsWith('/api/sessao') || c.req.path.startsWith('/api/plataforma/')) return next();
+    if (!c.get('buffet') || c.req.path.startsWith('/api/sessao') || c.req.path.startsWith('/api/plataforma/')) return next();
     // as fotos, os vídeos e os logos são pedidos pelo navegador sem o cabeçalho da aba: a tela põe a vaga no endereço
     const abaNoEndereco = c.req.method === 'GET' && !c.req.header(CABECALHO_DA_ABA) ? c.req.query('aba') : undefined;
     if (abaNoEndereco) sessoes.naAba(c, abaNoEndereco);
@@ -499,13 +508,19 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
   });
 
   // público: não diz nada além de "algo mudou" (neste buffet)
-  app.get('/api/versao', async (c) => c.json({ versao: await fonte.versao(buffetDoPedido(c).id) }));
+  app.get('/api/versao', async (c) => {
+    // na raiz do endereço principal não há dados de buffet: nada muda
+    if (!c.get('buffet')) return c.json({ versao: 0 });
+    return c.json({ versao: await fonte.versao(buffetDoPedido(c).id) });
+  });
 
   /**
    * As sessões abertas neste navegador, cada uma da sua área (as telas perguntam ao abrir). A conta da equipe é a da
    * área da tela (`X-Area-Da-Tela`: a aba do entregador recebe a do entregador; a da cozinha, a da cozinha).
    */
   app.get('/api/sessao', async (c) => {
+    // a raiz do endereço principal: ninguém entrou em buffet nenhum (a tela mostra a página de entrar geral)
+    if (!c.get('buffet')) return c.json({ adm: false, equipe: null, cliente: null, raiz: true });
     const quem = await quemPede(c, [], true);
     // a aba ainda sem conta da área e o navegador com várias: a tela pergunta qual usar
     const area = c.req.header(CABECALHO_DA_AREA);
@@ -524,6 +539,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
       ...(contas.length > 1 && { contas }),
       ...(outrosBuffets && { outrosBuffets: true }),
       ...(entrada && { dentroDoBuffet: { id: entrada.buffet.id, nome: entrada.buffet.nome } }),
+      ...(c.get('raiz') && { raiz: true }),
     });
   });
 
@@ -735,6 +751,8 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
    * `tipo` (só a área delas); sem ele, sai de todas as desta aba. O `equipe` das telas antigas sai das duas da equipe.
    */
   app.post('/api/sessao/sair', async (c) => {
+    // a raiz do endereço principal: não há sessão de buffet para fechar
+    if (!c.get('buffet')) return c.json({ saiu: [] });
     const corpo = await lerCorpo(c);
     const tipos = TIPOS_DE_SESSAO.filter((t) => corpo.tipo === undefined || corpo.tipo === t || (corpo.tipo === 'equipe' && ehTipoDaEquipe(t)));
     // F4: sair do administrador nesta aba também tira a aba do buffet onde a plataforma tinha entrado

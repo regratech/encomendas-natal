@@ -16,6 +16,9 @@ export default defineConfig({
           name: 'nucleo',
           environment: 'node',
           include: ['src/**/*.test.ts', 'server/**/*.test.ts'],
+          // a raiz do localhost segue sendo o Regra 3 nos testes antigos (escolha explícita, como HOSTS_LEGADOS na Vercel);
+          // a raiz sem buffet (04/11/2026) tem os testes dela, com a configuração montada no próprio teste
+          env: { HOSTS_LEGADOS: 'localhost=regra3' },
         },
       },
       {
@@ -46,7 +49,8 @@ export default defineConfig({
             'src/dados/repositorios-notificacoes-e-identidade.test.ts',
             'src/dados/repositorios-pedidos-etapa2.test.ts',
           ],
-          env: { ENCOMENDAS_SEM_ESTADO: '1' },
+          // a raiz do localhost segue sendo o Regra 3 nestes testes (como no projeto nucleo)
+          env: { ENCOMENDAS_SEM_ESTADO: '1', HOSTS_LEGADOS: 'localhost=regra3' },
           setupFiles: ['testes/preparar-sem-estado.ts'],
         },
       },

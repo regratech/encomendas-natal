@@ -26,8 +26,8 @@ import { REGRA_3 } from './buffets';
 // ---------------------------------------------------------------------------------------------------------------------
 // O subdomínio de um buffet novo
 
-/** Nomes que nenhum buffet pode usar (os do plano). */
-export const SUBDOMINIOS_RESERVADOS: readonly string[] = ['www', 'api', 'admin', 'entrar', ...NOMES_DO_SISTEMA];
+/** Nomes que nenhum buffet pode usar (os do plano; `regra3` desde 04/11/2026, o endereço do Regra 3 com barra). */
+export const SUBDOMINIOS_RESERVADOS: readonly string[] = ['www', 'api', 'admin', 'entrar', 'regra3', ...NOMES_DO_SISTEMA];
 const FORMATO_DO_SUBDOMINIO = /^[a-z0-9]([a-z0-9-]{1,38})[a-z0-9]$/;
 
 export const MENSAGEM_SUBDOMINIO_FORMATO = 'Use de 3 a 40 letras minúsculas, números ou hífen, sem hífen no começo nem no fim.';

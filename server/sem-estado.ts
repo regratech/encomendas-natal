@@ -37,9 +37,9 @@ export function segredoDosCookies(chaveSecreta: string): Uint8Array {
 
 /**
  * O app da API sem estado; sem as chaves do Supabase, `undefined` (quem chama avisa). `enderecos`: só o servidor do
- * computador (`local.ts`) muda (qualquer endereço = Regra 3); na Vercel, nada.
+ * computador (`local.ts`) muda (qualquer endereço é principal); na Vercel, nada.
  */
-export function criarAppSemEstado(ambiente: NodeJS.ProcessEnv = process.env, enderecos: Pick<ConfiguracaoDosEnderecos, 'subdominioDeQualquerEndereco'> = {}): Hono | undefined {
+export function criarAppSemEstado(ambiente: NodeJS.ProcessEnv = process.env, enderecos: Pick<ConfiguracaoDosEnderecos, 'qualquerEnderecoEhPrincipal'> = {}): Hono | undefined {
   const supabase = configuracaoDoSupabase(ambiente);
   if (!supabase) return undefined;
   const cliente = criarClienteDoServidor(supabase.url, supabase.chaveSecreta);

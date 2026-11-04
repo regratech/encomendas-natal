@@ -15,7 +15,7 @@ import { criarApp } from './app';
 import { criarArmazenamento } from './armazenamento';
 import { caminhoDaChave } from './armazenamento-supabase';
 import { criarBancoSupabase, criarBancosNaMemoria } from './banco-de-chaves';
-import { configuracaoDosEnderecos, criarCatalogoNaMemoria, criarCatalogoSupabase, HOSTS_LEGADOS_PADRAO, lerHostsLegados, REGRA_3, type CatalogoDeBuffets } from './buffets';
+import { configuracaoDosEnderecos, criarCatalogoNaMemoria, criarCatalogoSupabase, HOSTS_PRINCIPAIS_PADRAO, lerHostsPrincipais, REGRA_3, type CatalogoDeBuffets } from './buffets';
 import { CHAVES_DE_QUEM_PEDE, chavesPrevistas, METODOS_PREVISTOS } from './chaves-dos-metodos';
 import { criarFonteSemEstado, type FonteDeDados } from './fonte-de-dados';
 import { cacheDoFreteNoBanco, limiteDoFreteNoBanco } from './frete';
@@ -70,19 +70,22 @@ function fotografia(armazenamento: Storage): Record<string, string | null> {
 }
 
 describe('o buffet de cada pedido vem do endereço', () => {
-  it('os endereços antigos (o da Vercel e o computador) são o Regra 3', async () => {
+  it('os endereços antigos (o da Vercel e o computador) são endereços principais: a raiz sem buffet, o Regra 3 em /regra3', async () => {
     const { noHost, bancos } = montar();
-    for (const host of ['encomendas-natal.vercel.app', 'localhost', 'localhost:4330', '127.0.0.1:4330', '[::1]:4330', 'regra3.exemplo.test']) {
-      const { status, corpo } = await versaoEm(noHost(host));
-      expect(status, host).toBe(200);
-      expect(corpo.versao, host).toBe(await bancos.doBuffet(REGRA_3).versaoGeral());
+    const doRegra3 = await bancos.doBuffet(REGRA_3).versaoGeral();
+    expect(doRegra3).not.toBe(0);
+    for (const host of ['encomendas-natal.vercel.app', 'localhost', 'localhost:4330', '127.0.0.1:4330', '[::1]:4330']) {
+      expect(await versaoEm(noHost(host)), host).toEqual({ status: 200, corpo: { versao: 0 } });
+      const r = await noHost(host).request('/regra3/api/versao');
+      expect(((await r.json()) as { versao: number }).versao, host).toBe(doRegra3);
     }
-    expect([...lerHostsLegados(HOSTS_LEGADOS_PADRAO).values()].every((s) => s === 'regra3')).toBe(true);
+    expect((await versaoEm(noHost('regra3.exemplo.test'))).corpo.versao).toBe(doRegra3);
+    expect([...lerHostsPrincipais(HOSTS_PRINCIPAIS_PADRAO)]).toEqual(['encomendas-natal.vercel.app', 'menu.festasalva.com.br', 'localhost', '127.0.0.1', '[::1]']);
   });
 
   it('endereço desconhecido, subdomínio que não existe ou nome inválido: 404; buffet suspenso: 423 (F4)', async () => {
     const { noHost } = montar();
-    for (const host of ['outro-site.com', 'naoexiste.exemplo.test', 'a.b.exemplo.test', 'exemplo.test', 'regra3.exemplo.test.outro-site.com']) {
+    for (const host of ['outro-site.com', 'naoexiste.exemplo.test', 'a.b.exemplo.test', 'regra3.exemplo.test.outro-site.com']) {
       const { status, corpo } = await versaoEm(noHost(host));
       expect(status, host).toBe(404);
       expect(corpo.erro).toBe('Endereço não encontrado');
@@ -93,6 +96,8 @@ describe('o buffet de cada pedido vem do endereço', () => {
     // e nenhuma rota responde sem o buffet
     expect((await noHost('outro-site.com').request('/api/sessao')).status).toBe(404);
     expect((await noHost('outro-site.com').request('/api/repositorio', { method: 'POST', body: '{}' })).status).toBe(404);
+    // o próprio domínio principal é endereço principal (04/11/2026): a raiz sem buffet
+    expect(await versaoEm(noHost('exemplo.test'))).toEqual({ status: 200, corpo: { versao: 0 } });
   });
 
   it('em produção os cabeçalhos e o ?buffet= forjados não valem; o x-forwarded-host só vale na Vercel', async () => {
@@ -124,14 +129,15 @@ describe('o buffet de cada pedido vem do endereço', () => {
     const versaoDoOutro = await fonte.versao(OUTRO);
     expect((await versaoEm(noHost('localhost'), { 'X-Buffet': 'outro' })).corpo.versao).toBe(versaoDoOutro);
     expect(((await (await noHost('localhost').request('/api/versao?buffet=outro')).json()) as { versao: number }).versao).toBe(versaoDoOutro);
-    expect((await versaoEm(noHost('localhost'))).corpo.versao).toBe(await fonte.versao(REGRA_3));
+    expect((await versaoEm(noHost('localhost'))).corpo.versao).toBe(0);
     expect((await versaoEm(noHost('localhost'), { 'X-Buffet': 'naoexiste' })).status).toBe(404);
   });
 
-  it('só no servidor do computador, qualquer endereço é o Regra 3 (o celular no mesmo Wi-Fi)', async () => {
+  it('só no servidor do computador, qualquer endereço é principal (o celular no mesmo Wi-Fi)', async () => {
     expect((await versaoEm(montar(PRODUCAO).noHost('192.168.0.10:4330'))).status).toBe(404);
-    const { noHost, fonte } = montar({ ...PRODUCAO, subdominioDeQualquerEndereco: 'regra3' });
-    expect((await versaoEm(noHost('192.168.0.10:4330'))).corpo.versao).toBe(await fonte.versao(REGRA_3));
+    const { noHost, fonte } = montar({ ...PRODUCAO, qualquerEnderecoEhPrincipal: true });
+    expect(await versaoEm(noHost('192.168.0.10:4330'))).toEqual({ status: 200, corpo: { versao: 0 } });
+    expect(((await (await noHost('192.168.0.10:4330').request('/regra3/api/versao')).json()) as { versao: number }).versao).toBe(await fonte.versao(REGRA_3));
     expect((await versaoEm(noHost('naoexiste.exemplo.test'))).status).toBe(404);
   });
 
