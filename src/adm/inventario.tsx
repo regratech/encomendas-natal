@@ -21,15 +21,18 @@ const saldoAtual = (i: Insumo) => (i.ultimaMovimentacaoEm === undefined && i.sal
  * Insumos (só o administrador abre a página). Lista os insumos ativos e sem "Não uso", com o Saldo atual e o campo
  * Contado em branco: em branco não mexe no item; 0 diz que não tem. Salvar lança, para cada item contado, um ajuste até
  * o contado (o motivo é "Inventário", na unidade do insumo). As linhas salvas saem do formulário; a recusada fica, com a
- * mensagem dela. O id do inventário é sorteado ao abrir e de novo depois de cada gravação: tentar de novo depois de uma
- * falha não lança duas vezes, e uma contagem nova nunca é ignorada.
+ * mensagem dela. O id do inventário é sorteado ao salvar quando a contagem mudou desde o último envio (e depois de cada
+ * gravação): tentar de novo depois de uma falha, sem mexer, é o mesmo inventário e não lança duas vezes; uma contagem
+ * corrigida depois da falha é outro (o ajuste vai até o contado, então não dobra o estoque) e nunca é ignorada.
  */
 export function JanelaDoInventario({ insumos, aoFechar }: { insumos: readonly Insumo[]; aoFechar(): void }) {
   const repos = useRepositorios();
   const consultas = useQueryClient();
   const nomeDaSessao = useNomeDoAdm();
   const lista = useRef<HTMLUListElement>(null);
-  const [inventarioId, setInventarioId] = useState(() => globalThis.crypto.randomUUID());
+  const inventarioId = useRef('');
+  // a contagem mudou desde o último envio: o próximo envio sorteia outro id
+  const mudou = useRef(true);
   const [busca, setBusca] = useState('');
   const [contados, setContados] = useState<Record<string, string>>({});
   const [recusas, setRecusas] = useState<Record<string, string>>({});
@@ -42,15 +45,16 @@ export function JanelaDoInventario({ insumos, aoFechar }: { insumos: readonly In
   const visiveis = useMemo(() => buscarInsumos(contaveis, buscaDaLista), [contaveis, buscaDaLista]);
 
   const salvar = useMutation({
-    mutationFn: (linhas: LinhaDoInventario[]) => repos.estoque.inventario({ inventarioId, linhas, responsavel: (nomeDaSessao ?? responsavel).trim() }),
-    onSuccess: async (resumo, linhas) => {
+    mutationFn: ({ id, linhas }: { id: string; linhas: LinhaDoInventario[] }) =>
+      repos.estoque.inventario({ inventarioId: id, linhas, responsavel: (nomeDaSessao ?? responsavel).trim() }),
+    onSuccess: async (resumo, { linhas }) => {
       const recusadas = new Map(resumo.recusados.map((r) => [r.insumoId, r.erro]));
       const enviadas = new Set(linhas.map((l) => l.insumoId));
       setContados((atuais) => Object.fromEntries(Object.entries(atuais).filter(([id]) => !enviadas.has(id) || recusadas.has(id))));
       setRecusas(Object.fromEntries(recusadas));
       // as linhas recusadas, com a mensagem, ficam à vista mesmo se a busca as escondia
       if (recusadas.size) setBusca('');
-      setInventarioId(globalThis.crypto.randomUUID());
+      mudou.current = true;
       setAviso(`Inventário salvo: ${resumo.ajustados} itens ajustados.`);
       await invalidarEstoque(consultas);
     },
@@ -65,11 +69,17 @@ export function JanelaDoInventario({ insumos, aoFechar }: { insumos: readonly In
       // um texto que não é número segue como inválido: a regra recusa a linha e diz o motivo nela
       .map((i) => ({ insumoId: i.id, contado: lerNumero(contados[i.id]) ?? Number.NaN, unidade: i.unidade }));
     setVazio(!linhas.length);
-    if (linhas.length) salvar.mutate(linhas);
+    if (!linhas.length) return;
+    if (mudou.current) {
+      inventarioId.current = globalThis.crypto.randomUUID();
+      mudou.current = false;
+    }
+    salvar.mutate({ id: inventarioId.current, linhas });
   }
   // estáveis: digitar numa linha só redesenha essa linha (a lista tem quase dois mil insumos)
   const digitar = useCallback((id: string, texto: string) => {
     setContados((atuais) => ({ ...atuais, [id]: texto }));
+    mudou.current = true;
     setRecusas((atuais) => {
       if (!(id in atuais)) return atuais;
       const { [id]: _antes, ...resto } = atuais;

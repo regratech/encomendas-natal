@@ -92,7 +92,8 @@ export function Insumos({ hoje = new Date() }: { hoje?: Date } = {}) {
           (!categoriaAtual || chaveDaCategoria(i.categoria) === categoriaAtual.chave) &&
           (!subcategoria || chaveDaCategoria(i.subcategoria) === subcategoria) &&
           (!preco || situacaoDoPreco(i) === preco) &&
-          (!situacao || situacaoDoEstoque(i) === situacao),
+          // o item "Não uso" (pedido da dona de 03/11/2026) mostra o selo "Não uso", não a situação do estoque
+          (!situacao || (!i.naoUso && situacaoDoEstoque(i) === situacao)),
       ),
     [insumos, buscaDaLista, grupo, categoriaAtual, subcategoria, preco, situacao],
   );

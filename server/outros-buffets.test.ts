@@ -122,6 +122,9 @@ describe('criar um buffet e entrar nele pelo endereço dele', () => {
     const lista = await corpo<{ produtos: { id: string; midias: number }[] }>(n.buscar('/api/plataforma/produtos-do-regra-3'));
     expect(lista.produtos).toHaveLength(PRODUTOS_DA_PLANILHA.length);
     expect(lista.produtos.find((p) => p.id === P1.id)?.midias).toBe(1);
+    // no Regra 3, todos os insumos marcados como "Não uso": a marca não vai para o buffet novo (pedido da dona de 03/11/2026)
+    const insumosDoR3 = await resultado<Insumo[]>(n.chamar('insumos', 'listar'));
+    r3.setItem('encomendas:insumos', JSON.stringify(insumosDoR3.map((i) => ({ ...i, naoUso: true }))));
 
     const r = await criarBuffet(n, { nome: 'Buffet B', subdominio: 'buffet-b', produtos: [P1.id, P2.id] });
     expect(r.status).toBe(200);
@@ -151,6 +154,7 @@ describe('criar um buffet e entrar nele pelo endereço dele', () => {
     const insumosB = await resultado<Insumo[]>(admB.chamar('insumos', 'listar'));
     expect(insumosB.length).toBeGreaterThan(0);
     expect(insumosB.every((i) => i.saldo === 0)).toBe(true);
+    expect(insumosB.filter((i) => 'naoUso' in i)).toEqual([]);
     expect(await resultado<unknown[]>(admB.chamar('pedidos', 'listar'))).toEqual([]);
     expect(bancos.armazenamentoDe(B).getItem('encomendas:produto-midia:f1')).toBe(JSON.stringify(FOTO(1)));
     expect(bancos.armazenamentoDe(B).getItem('encomendas:produto-midia:f1p')).toBe(JSON.stringify(FOTO(11)));

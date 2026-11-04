@@ -143,6 +143,22 @@ describe('ADM: Inventário', () => {
     expect(inventario.mock.calls[1][0].inventarioId).toBe(inventario.mock.calls[0][0].inventarioId);
   });
 
+  it('corrigir a contagem depois de uma falha ao gravar é outro inventário: o valor corrigido nunca é ignorado', async () => {
+    const { repos, leite } = await preparar();
+    const inventario = vi.spyOn(repos.estoque, 'inventario').mockRejectedValueOnce(new Error('Sem espaço no navegador'));
+    const u = await abrirInventario(repos);
+    await u.type(contado('Leite Teta'), '0');
+    await salvar(u);
+    expect(await janela().findByText('Não foi possível salvar.')).toBeInTheDocument();
+    await u.clear(contado('Leite Teta'));
+    await u.type(contado('Leite Teta'), '2');
+    await salvar(u);
+    expect(await janela().findByRole('status')).toHaveTextContent('Inventário salvo: 1 itens ajustados.');
+    expect(inventario).toHaveBeenCalledTimes(2);
+    expect(inventario.mock.calls[1][0].linhas).toEqual([{ insumoId: leite.id, contado: 2, unidade: 'g' }]);
+    expect(inventario.mock.calls[1][0].inventarioId).not.toBe(inventario.mock.calls[0][0].inventarioId);
+  });
+
   it('a cozinha não vê o Inventário', async () => {
     const SENHA = 'cozinha1';
     const repos = criarRepositoriosLocais(localStorage);

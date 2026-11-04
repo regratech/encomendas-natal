@@ -43,6 +43,27 @@ describe('ADM: a marca "Não uso"', () => {
     expect(within(linhaDe('Açúcar Teta')).queryByText('Não uso')).toBeNull();
   });
 
+  it('o filtro da situação do estoque deixa de fora o item "Não uso" (o selo dele é "Não uso")', async () => {
+    const repos = criarRepositoriosLocais(localStorage);
+    await criarInsumo(repos, { nome: 'Leite Teta', naoUso: true });
+    await criarInsumo(repos, { nome: 'Açúcar Teta' });
+    const { u } = await abrirNoAdm('/adm/insumos', repos);
+    await screen.findByRole('list', { name: 'Insumos' });
+    await u.type(screen.getByRole('searchbox', { name: 'Buscar por nome ou código' }), 'teta');
+    // sem nenhum item no filtro, a lista some
+    const nomes = () => {
+      const l = screen.queryByRole('list', { name: 'Insumos' });
+      return l ? within(l).queryAllByText(/Teta$/).map((e) => e.textContent) : [];
+    };
+    expect(nomes()).toEqual(expect.arrayContaining(['Leite Teta', 'Açúcar Teta']));
+    for (const s of ['Estoque zerado', 'Estoque baixo', 'Estoque normal']) {
+      await u.selectOptions(screen.getByRole('combobox', { name: 'Situação do estoque' }), s);
+      expect(nomes()).not.toContain('Leite Teta');
+    }
+    await u.selectOptions(screen.getByRole('combobox', { name: 'Situação do estoque' }), 'Estoque zerado');
+    expect(nomes()).toContain('Açúcar Teta');
+  });
+
   it('a receita com um ingrediente "Não uso" mostra o aviso nele', async () => {
     const repos = criarRepositoriosLocais(localStorage);
     const farinha = await insumoDe(repos, 'Farinha de trigo');
@@ -62,5 +83,54 @@ describe('ADM: a marca "Não uso"', () => {
     expect(daFarinha.length).toBeGreaterThan(0);
     expect(comAviso).toEqual(daFarinha);
     expect(nomes.length).toBeGreaterThan(daFarinha.length);
+  });
+
+  it('a receita nova (criada pela dona) mostra o aviso no insumo "Não uso", que não conta na falta nem vai para a lista de compras', async () => {
+    const repos = criarRepositoriosLocais(localStorage);
+    const base = { categoria: 'Teste', alertaQuando: 'atingir' as const, fc: 1, unidade: 'kg' as const, precoPorEmbalagem: 20, quantidadeNaEmbalagem: 1 };
+    const chocolate = await repos.insumos.salvar({ ...base, nome: 'Chocolate Teta' });
+    const leite = await repos.insumos.salvar({ ...base, nome: 'Leite Teta', naoUso: true });
+    const receita = await repos.receitas.criar({
+      titulo: 'Brigadeiro Teta',
+      categoria: 'Sobremesas',
+      componentes: [
+        { tipo: 'insumo', id: chocolate.id, quantidade: 100, unidade: 'g' },
+        { tipo: 'insumo', id: leite.id, quantidade: 500, unidade: 'g' },
+      ],
+      rendimento: { quantidade: 1, unidade: 'kg' },
+    });
+    const u = userEvent.setup();
+    renderizarApp(`/adm/receitas/${receita.id}`, { repositorios: repos });
+    await u.type(await screen.findByLabelText('E-mail'), ACESSO_ADM.email);
+    await u.type(screen.getByLabelText('Senha'), ACESSO_ADM.senha);
+    await u.click(screen.getByRole('button', { name: 'Entrar' }));
+    const tabela = await screen.findByRole('table', { name: 'Ingredientes' });
+    expect(within(within(tabela).getByRole('row', { name: /Leite Teta/ })).getByText(AVISO_DA_RECEITA)).toBeInTheDocument();
+    expect(within(within(tabela).getByRole('row', { name: /Chocolate Teta/ })).queryByText(AVISO_DA_RECEITA)).toBeNull();
+    // os dois faltam no estoque, mas só o Chocolate conta e vai para a lista
+    expect(screen.getByText('1 item em falta no estoque')).toBeInTheDocument();
+    await u.click(screen.getByRole('button', { name: 'Enviar para a lista de compras' }));
+    expect(await screen.findByText('Itens enviados para a lista de compras')).toBeInTheDocument();
+    expect((await repos.compras.listar()).map((i) => i.nome)).toEqual(['Chocolate Teta']);
+  });
+
+  it('a receita nova cujo único insumo em falta é "Não uso" não oferece enviar para a lista de compras', async () => {
+    const repos = criarRepositoriosLocais(localStorage);
+    const leite = await repos.insumos.salvar({ categoria: 'Teste', alertaQuando: 'atingir', fc: 1, unidade: 'kg', precoPorEmbalagem: 20, quantidadeNaEmbalagem: 1, nome: 'Leite Teta', naoUso: true });
+    const receita = await repos.receitas.criar({
+      titulo: 'Doce Teta',
+      categoria: 'Sobremesas',
+      componentes: [{ tipo: 'insumo', id: leite.id, quantidade: 500, unidade: 'g' }],
+      rendimento: { quantidade: 1, unidade: 'kg' },
+    });
+    const u = userEvent.setup();
+    renderizarApp(`/adm/receitas/${receita.id}`, { repositorios: repos });
+    await u.type(await screen.findByLabelText('E-mail'), ACESSO_ADM.email);
+    await u.type(screen.getByLabelText('Senha'), ACESSO_ADM.senha);
+    await u.click(screen.getByRole('button', { name: 'Entrar' }));
+    await screen.findByRole('table', { name: 'Ingredientes' });
+    expect(screen.getByText(AVISO_DA_RECEITA)).toBeInTheDocument();
+    expect(screen.getByText('Nenhum item em falta no estoque')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Enviar para a lista de compras' })).toBeNull();
   });
 });

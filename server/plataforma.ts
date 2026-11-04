@@ -250,8 +250,9 @@ export function montarCatalogoInicial(catalogo: CatalogoLido, ids: readonly stri
   return {
     produtos: escolhidos,
     receitas,
-    // o estoque não vai: saldo zero e sem a data da última movimentação
-    insumos: [...insumos.values()].map(({ ultimaMovimentacaoEm: _u, ...i }) => ({ ...i, saldo: 0 })),
+    // o estoque não vai: saldo zero e sem a data da última movimentação; nem a marca "Não uso", que o buffet novo decide
+    // por si (pedido da dona de 03/11/2026)
+    insumos: [...insumos.values()].map(({ ultimaMovimentacaoEm: _u, naoUso: _n, ...i }) => ({ ...i, saldo: 0 })),
     embalagens,
     arquivos: [...escolhidos.flatMap(arquivosDoProduto), ...embalagens.map((e) => chaveDaImagemDaEmbalagem(e.id))],
   };
