@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { criarAcessoLocal } from '@/autenticacao/acesso-local';
 import { criarRepositoriosLocais } from '@/dados/repositorios';
 import type { Endereco } from '@/dominio/contas';
 import type { MedidorDeDistancia } from '@/dominio/frete';
@@ -115,6 +116,44 @@ describe('página da sacola', () => {
     await u.click(within(janela).getByRole('button', { name: 'Entrar' }));
     expect(await within(janela).findByRole('alert')).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Finalizar encomenda' })).toBeNull();
+  });
+
+  it('fechar e abrir de novo a janela: sem o erro antigo e sem a senha digitada', async () => {
+    const u = userEvent.setup();
+    const repos = await preparar();
+    await repos.contas.criar({ ...CLIENTE_DE_TESTE });
+    renderizarApp('/sacola', { repositorios: repos });
+    await u.click(await screen.findByRole('button', { name: 'Continuar pedido' }));
+    let janela = await screen.findByRole('dialog', { name: 'Entrar para continuar' });
+    await u.type(within(janela).getByLabelText('Seu e-mail'), CLIENTE_DE_TESTE.email);
+    await u.type(within(janela).getByLabelText('Senha'), 'errada-errada');
+    await u.click(within(janela).getByRole('button', { name: 'Entrar' }));
+    expect(await within(janela).findByRole('alert')).toBeInTheDocument();
+    await u.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await u.click(screen.getByRole('button', { name: 'Continuar pedido' }));
+    janela = await screen.findByRole('dialog', { name: 'Entrar para continuar' });
+    expect(within(janela).queryByRole('alert')).toBeNull();
+    expect(within(janela).getByLabelText('Senha')).toHaveValue('');
+  });
+
+  it('a janela oferece o Google só quando ele está ligado, voltando para a sacola', async () => {
+    const u = userEvent.setup();
+    const repos = await preparar();
+    const entrarComGoogle = vi.fn(async () => new Promise<string>(() => undefined)); // não sai da página no teste
+    const acesso = { ...criarAcessoLocal(repos), googleDisponivel: async () => true, entrarComGoogle };
+    const ligado = renderizarApp('/sacola', { repositorios: repos, acesso });
+    await u.click(await screen.findByRole('button', { name: 'Continuar pedido' }));
+    const janela = await screen.findByRole('dialog', { name: 'Entrar para continuar' });
+    await u.click(await within(janela).findByRole('button', { name: 'Continuar com Google' }));
+    expect(entrarComGoogle).toHaveBeenCalledWith('/sacola');
+    ligado.unmount();
+
+    renderizarApp('/sacola', { repositorios: repos });
+    await u.click(await screen.findByRole('button', { name: 'Continuar pedido' }));
+    const semGoogle = await screen.findByRole('dialog', { name: 'Entrar para continuar' });
+    await new Promise((r) => setTimeout(r, 50)); // a pergunta ao Google já respondeu (desligado)
+    expect(within(semGoogle).queryByRole('button', { name: 'Continuar com Google' })).toBeNull();
   });
 
   it('com login, Continuar pedido vai direto ao Finalizar', async () => {

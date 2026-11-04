@@ -1,19 +1,22 @@
 import { Lock, Mail } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useSessaoCliente } from '@/autenticacao/sessao';
 import { Campo } from '@/componentes/campo';
+import { EntrarComGoogle, useGoogleDisponivel } from '@/componentes/entrar-com-google';
 import { Alerta } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/componentes/ui/dialog';
 import { emailValido } from '@/dominio/contas';
 import { emFrase } from '@/lib/titulo';
-import { comVoltar, LINK_DO_RODAPE } from './area-de-acesso';
+import { comVoltar, LINK_DO_RODAPE, Separador } from './area-de-acesso';
 
 /**
  * A janela de entrar da sacola (03/11/2026): abre por cima da página quando o visitante aperta "Continuar pedido" sem
  * ter entrado. E-mail e senha ali mesmo; "Criar conta" e "Esqueci minha senha" abrem as páginas que já existem (a
- * conta nova volta para a sacola, que fica guardada no navegador). Entrando, chama `aoEntrar`.
+ * conta nova volta para a sacola, que fica guardada no navegador). Com o Google ligado, "Continuar com Google" (volta
+ * para a sacola; na loja com barra, o servidor põe o nome da loja na frente). Entrando, chama `aoEntrar`. Cada vez que
+ * abre, a janela começa sem erros e sem a senha da vez anterior.
  */
 export function JanelaDeEntrar({ aberta, aoFechar, aoEntrar }: { aberta: boolean; aoFechar(): void; aoEntrar(): void }) {
   const { entrar } = useSessaoCliente();
@@ -22,6 +25,15 @@ export function JanelaDeEntrar({ aberta, aoFechar, aoEntrar }: { aberta: boolean
   const [erros, setErros] = useState<{ email?: string; senha?: string }>({});
   const [erroGeral, setErroGeral] = useState('');
   const [enviando, setEnviando] = useState(false);
+  const google = useGoogleDisponivel();
+
+  useEffect(() => {
+    if (!aberta) return;
+    setSenha('');
+    setErros({});
+    setErroGeral('');
+    setEnviando(false);
+  }, [aberta]);
 
   async function enviar(e: FormEvent) {
     e.preventDefault();
@@ -75,6 +87,7 @@ export function JanelaDeEntrar({ aberta, aoFechar, aoEntrar }: { aberta: boolean
             Entrar
           </Button>
         </form>
+        {google.data === true && <EntrarComGoogle voltar="/sacola" antes={<Separador />} />}
         <div className="grid gap-2 text-center text-sm text-muted-foreground">
           <p>
             Não tem conta?{' '}
