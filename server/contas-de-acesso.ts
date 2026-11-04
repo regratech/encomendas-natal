@@ -21,8 +21,6 @@ export const EMAIL_DO_ADM = 'regratech@gmail.com';
 
 export const MENSAGEM_LOGIN_SEM_EMAIL = 'Use o e-mail da pessoa no acesso: é por ele que ela entra e recebe o link da senha.';
 export const MENSAGEM_EMAIL_DE_OUTRA_CONTA = 'Este e-mail já é usado por outra conta do sistema.';
-/** Entrar geral na raiz (04/11/2026): um e-mail administra um buffet só. */
-export const MENSAGEM_EMAIL_ADMINISTRADOR_DE_OUTRO_BUFFET = 'Este e-mail já é administrador de outro buffet.';
 
 /** Uma conta que precisa existir no Supabase. */
 export interface ContaDeAcesso {

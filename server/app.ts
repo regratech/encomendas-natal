@@ -59,7 +59,6 @@ import {
   type RegistroDaPlataforma,
 } from './plataforma';
 import {
-  administradorEmOutroBuffet,
   criarAdministradoresNaMemoria,
   criarMembrosNaMemoria,
   DOMINIO_DAS_IDENTIDADES,
@@ -83,7 +82,7 @@ import {
 import { arquivoDoEnvio, limiteDoEnvio, PREFIXO_DOS_ENVIOS, recusaDoEnvio, referenciasDosArgumentos, trocarReferencias } from './envios';
 import { TIPOS_DO_COMPROVANTE } from '@/dominio/pedidos';
 import { autenticacaoIndisponivel, entrouEm, ErroDeAutenticacao, normalizarEmail, pareceEmail, type Declaracoes, type ServicoDeAutenticacao, type SessaoDoSupabase } from './autenticacao';
-import { contaDoMembro, garantirUsuario, MENSAGEM_EMAIL_ADMINISTRADOR_DE_OUTRO_BUFFET, MENSAGEM_EMAIL_DE_OUTRA_CONTA, MENSAGEM_LOGIN_SEM_EMAIL, recusaDoEmail } from './contas-de-acesso';
+import { contaDoMembro, garantirUsuario, MENSAGEM_EMAIL_DE_OUTRA_CONTA, MENSAGEM_LOGIN_SEM_EMAIL, recusaDoEmail } from './contas-de-acesso';
 import { criarEnviadorDeEmail } from './enviador-de-email';
 import type { CarteiroDeSenha, TipoDoEmailDeSenha } from './carteiro-de-senha';
 import { rotasDoGoogle } from './google';
@@ -1336,8 +1335,6 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     if (erroDoEndereco) return recusa(erroDoEndereco);
     if (!admNome) return recusa(MENSAGEM_NOME_DO_ADMINISTRADOR);
     if (!pareceEmail(admEmail) || ehEmailInterno(admEmail)) return recusa('E-mail inválido.');
-    // um e-mail administra um buffet só (entrar geral na raiz, 04/11/2026): conferido antes de qualquer gravação
-    if (await administradorEmOutroBuffet(membros, admEmail)) return recusa(MENSAGEM_EMAIL_ADMINISTRADOR_DE_OUTRO_BUFFET);
     if (admSenha.length < MINIMO_DA_SENHA) return recusa(MENSAGEM_SENHA_CURTA);
     if (!catalogo.criar || !catalogo.porId) return c.json({ erro: MENSAGEM_CRIACAO_INDISPONIVEL }, 503);
     if (await catalogo.subdominioEmUso?.(subdominio)) return recusa(MENSAGEM_SUBDOMINIO_EM_USO);
@@ -1477,9 +1474,6 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     const senha = texto(corpo.senha);
     if (!nome) return recusaDaFicha(c, MENSAGEM_NOME_DO_ADMINISTRADOR);
     if (!pareceEmail(email) || ehEmailInterno(email)) return recusaDaFicha(c, 'E-mail inválido.');
-    // um e-mail administra um buffet só (04/11/2026). Acessos da equipe não cria administradores (o perfil da equipe
-    // nunca é 'adm', `PerfilDaEquipe` em src/dominio/usuarios.ts): só estas rotas da plataforma conferem
-    if (await administradorEmOutroBuffet(membros, email, buffet.id)) return recusaDaFicha(c, MENSAGEM_EMAIL_ADMINISTRADOR_DE_OUTRO_BUFFET);
     if (senha.length < MINIMO_DA_SENHA) return recusaDaFicha(c, MENSAGEM_SENHA_CURTA);
     // o e-mail é uma conta só dentro do buffet (de qualquer papel): nunca muda a conta que já existe
     if (await membros.porEmail(buffet.id, email)) return recusaDaFicha(c, MENSAGEM_EMAIL_DE_OUTRA_CONTA);
@@ -1505,8 +1499,6 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     const email = normalizarEmail(texto(corpo.email));
     if (!nome) return recusaDaFicha(c, MENSAGEM_NOME_DO_ADMINISTRADOR);
     if (!pareceEmail(email) || ehEmailInterno(email)) return recusaDaFicha(c, 'E-mail inválido.');
-    // um e-mail administra um buffet só (04/11/2026): só quando o e-mail muda
-    if (email !== m.email && (await administradorEmOutroBuffet(membros, email, buffet.id))) return recusaDaFicha(c, MENSAGEM_EMAIL_ADMINISTRADOR_DE_OUTRO_BUFFET);
     const nomeAntes = (await autenticacao.admin.obter(m.usuarioId))?.appMetadata.nome;
     try {
       // o e-mail antes (é o que pode ser recusado); o nome depois
