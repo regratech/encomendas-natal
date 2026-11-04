@@ -89,7 +89,7 @@ describe('ADM: Novo produto', () => {
     expect(within(naLoja).getByText('Com doce de leite e canela')).toBeInTheDocument();
     expect(within(naLoja).getByText('6 unidades · serve 6 pessoas')).toBeInTheDocument();
     expect(within(naLoja).getByText('/ caixa com 6')).toBeInTheDocument();
-    await u.click(within(naLoja).getByRole('button', { name: 'Adicionar' }));
+    await u.click(within(naLoja).getByRole('button', { name: /^Adicionar/ }));
     expect(within(await screen.findByRole('region', { name: 'Sacola' })).getByText(/R\$\s48,50/)).toBeInTheDocument();
   });
 
@@ -229,7 +229,7 @@ describe('ADM: disponibilidade em três estados', () => {
     await irParaALoja(tela, repos);
     const esgotada = (await screen.findByText(NOME_DA_TORTA)).closest('article')!;
     expect(within(esgotada).getByText('Esgotado')).toBeInTheDocument();
-    expect(within(esgotada).queryByRole('button', { name: 'Adicionar' })).toBeNull();
+    expect(within(esgotada).queryByRole('button', { name: /^Adicionar/ })).toBeNull();
 
     await repos.produtos.salvar({ ...(await peloId(repos, TORTA)), disponibilidade: 'oculto' });
     window.dispatchEvent(new StorageEvent('storage', { key: 'encomendas:produtos' })); // o aviso de que os produtos mudaram
