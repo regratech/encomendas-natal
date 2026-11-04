@@ -30,6 +30,7 @@ import {
   buffetDoPedido,
   configuracaoDosEnderecos,
   criarCatalogoNaMemoria,
+  MENSAGEM_BUFFET_INDISPONIVEL,
   MENSAGEM_BUFFET_PROTEGIDO,
   MENSAGEM_ENDERECO_NAO_ENCONTRADO,
   MENSAGEM_REGRA_3_SO_PARA_VER,
@@ -86,8 +87,8 @@ import { rotasDoGoogle } from './google';
 import type { MedidorDeDistancia } from '@/dominio/frete';
 import { contaSemSenha, regraPara, type QuemPede } from './politica';
 import { comResponsavelDaSessao, nomeDasDeclaracoes } from './responsavel-da-sessao';
-import { COOKIE_DA_RAIZ, lerBuffetDaRaiz } from './raiz';
-import { caminhoDosCookies, criarSessoes, ehTipoDaEquipe, enderecoDaLoja, origemDoPedido, pedidoEmHttps, tipoDoPapel, TIPOS_DE_SESSAO, type CofreDeSessoes, type CofresDeSessoes, type RegistroDeSessoes, type SessaoConferida, type TipoDaEquipe, type TipoDeSessao } from './sessoes';
+import { COOKIE_DA_RAIZ, gravarCookieDaRaiz, lerBuffetDaRaiz } from './raiz';
+import { caminhoDosCookies, criarSessoes, DURACAO_DA_SESSAO, ehTipoDaEquipe, enderecoDaLoja, origemDoPedido, pedidoEmHttps, tipoDoPapel, TIPOS_DE_SESSAO, type CofreDeSessoes, type CofresDeSessoes, type RegistroDeSessoes, type SessaoConferida, type TipoDaEquipe, type TipoDeSessao } from './sessoes';
 
 const ehTipoDeSessao = (v: unknown): v is TipoDeSessao => (TIPOS_DE_SESSAO as readonly unknown[]).includes(v);
 
@@ -115,6 +116,13 @@ export const MENSAGEM_ACESSO_NAO_ATUALIZADO = 'O cadastro foi salvo, mas o acess
  */
 export const MENSAGEM_SENHA_PELO_BUFFET =
   'Neste buffet a senha ainda não é trocada por e-mail. Se você é da equipe, peça ao administrador do buffet para redefinir a sua senha. Se você é cliente, fale com o buffet pelo contato dele.';
+/**
+ * Entrar geral na raiz (04/11/2026): só o administrador entra pela raiz. Senha errada, e-mail sem conta, cliente e
+ * equipe recebem a mesma resposta (não diz se o e-mail tem conta nem de quem é).
+ */
+export const MENSAGEM_ENTRADA_GERAL_INCORRETA = 'E-mail ou senha incorretos. Se você é cliente ou da equipe de um buffet, entre pelo endereço do buffet.';
+/** O mesmo e-mail administrador em mais de um buffet: a raiz não escolhe por ninguém (só depois da senha certa). */
+export const MENSAGEM_ADMINISTRADOR_EM_DOIS_BUFFETS = 'Este e-mail é administrador de mais de um buffet. Fale com a administradora da plataforma para corrigir.';
 
 export interface OpcoesDoApp {
   /**
@@ -431,6 +439,134 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     };
   }
 
+  /**
+   * Entrar geral na raiz (04/11/2026): as participações de administrador ATIVAS com este e-mail, em qualquer buffet. Um
+   * e-mail inválido ou interno não tem nenhuma.
+   */
+  async function administradoresAtivos(email: string): Promise<Membro[]> {
+    if (!pareceEmail(email) || ehEmailInterno(email)) return [];
+    return (await membros.administradoresPorEmail(email)).filter((m) => m.ativo);
+  }
+  /** O buffet pelo id, só se está ativo (suspenso, em exclusão ou desconhecido: `undefined`). */
+  async function buffetAtivo(id: string): Promise<Buffet | undefined> {
+    const resumo = await catalogo.porId?.(id);
+    if (resumo?.situacao !== 'ativo') return undefined;
+    return { id: resumo.id, subdominio: resumo.subdominios[0] ?? '', situacao: resumo.situacao };
+  }
+
+  /**
+   * Abre, a partir da raiz, o ADM do buffet da participação `membro` com a sessão do Supabase que acabou de começar.
+   * Fora do Regra 3, o ADM fica na raiz (`/adm`): a sessão vai para `/api` e o cookie assinado da raiz, sempre novo,
+   * aponta este buffet. O Regra 3 abre em `/regra3/adm`, com os cookies em `/regra3/api` e sem cookie da raiz. Se o
+   * cookie da raiz apontava outro buffet, a sessão do ADM daquele buffet nesta aba acaba antes (a mesma vaga de cookie).
+   */
+  async function abrirNaRaiz(c: Context, membro: Membro, sessao: SessaoDoSupabase, lembrar: boolean, voltar: unknown): Promise<{ papel: 'adm'; destino: string }> {
+    const anterior = lerBuffetDaRaiz(segredo, getCookie(c, COOKIE_DA_RAIZ), agora());
+    if (anterior && anterior.buffetId !== membro.buffetId) {
+      const resumo = await catalogo.porId?.(anterior.buffetId);
+      if (resumo) {
+        c.set('buffet', { id: resumo.id, subdominio: resumo.subdominios[0] ?? '', situacao: resumo.situacao });
+        await sessoes.fechar(c, 'adm');
+      }
+    }
+    const buffet = await buffetAtivo(membro.buffetId);
+    if (!buffet) {
+      await sessoes.descartar(sessao);
+      throw new ErroDeAcesso(MENSAGEM_BUFFET_INDISPONIVEL);
+    }
+    const prefixo = membro.buffetId === REGRA_3 ? '/regra3' : '';
+    c.set('buffet', buffet);
+    c.set('prefixoDaLoja', prefixo);
+    await abrirConferindo(c, 'adm', sessao, MENSAGEM_ENTRADA_GERAL_INCORRETA, lembrar);
+    if (membro.buffetId !== REGRA_3) gravarCookieDaRaiz(c, segredo, membro.buffetId, agora() + DURACAO_DA_SESSAO.adm, lembrar, agora());
+    return { papel: 'adm', destino: prefixo + destinoDepoisDeEntrar('adm', voltar) };
+  }
+
+  /**
+   * A página de entrar geral (na raiz): acha a participação de administrador pelo e-mail, em todos os buffets, e confere
+   * a senha na conta de cada uma. Nenhum acerto (senha errada, e-mail sem conta, cliente, equipe): a mesma mensagem. O
+   * e-mail administrador em mais de um buffet é recusado depois da senha certa (nunca escolhe um). O cookie da raiz só
+   * sai depois de abrir a sessão do ADM.
+   */
+  async function entrarNaRaiz(c: Context, corpo: Record<string, unknown>) {
+    const email = normalizarEmail(texto(corpo.email));
+    const senha = texto(corpo.senha);
+    const incorreto = () => c.json({ erro: MENSAGEM_ENTRADA_GERAL_INCORRETA, acesso: true }, 400);
+    const acertos: { membro: Membro; sessao: SessaoDoSupabase }[] = [];
+    const descartarTodas = async () => {
+      for (const a of acertos) await sessoes.descartar(a.sessao);
+    };
+    try {
+      const candidatos = senha ? await administradoresAtivos(email) : [];
+      for (const membro of candidatos) {
+        try {
+          acertos.push({ membro, sessao: await autenticacao.entrar(identidadeDoEmail(membro.buffetId, email), senha) });
+        } catch (erro) {
+          // senha errada (ou conta bloqueada) nesta conta: só não acertou; muitas tentativas e serviço fora seguem
+          if (erro instanceof ErroDeAutenticacao && (erro.motivo === 'credenciais' || erro.motivo === 'bloqueado')) continue;
+          throw erro;
+        }
+      }
+      if (!acertos.length) return incorreto();
+      if (candidatos.length > 1) {
+        await descartarTodas();
+        return c.json({ erro: MENSAGEM_ADMINISTRADOR_EM_DOIS_BUFFETS, acesso: true }, 400);
+      }
+      const [{ membro, sessao }] = acertos;
+      return c.json(await abrirNaRaiz(c, membro, sessao, corpo.lembrar !== false, corpo.voltar));
+    } catch (erro) {
+      await descartarTodas();
+      return responderErroDeEntrada(c, erro, MENSAGEM_ENTRADA_GERAL_INCORRETA);
+    }
+  }
+
+  /**
+   * "Esqueci minha senha" na raiz: o link só sai para o e-mail com exatamente uma participação de administrador ativa,
+   * num buffet ativo (pelo Resend, com o link na raiz; sem ele, o e-mail do Supabase só no Regra 3). A resposta é sempre
+   * a mesma.
+   */
+  async function esqueciNaRaiz(c: Context) {
+    const email = normalizarEmail(texto((await lerCorpo(c)).email));
+    if (!pareceEmail(email)) return c.json({ erro: 'E-mail inválido.', acesso: true }, 400);
+    try {
+      const candidatos = await administradoresAtivos(email);
+      const membro = candidatos.length === 1 ? candidatos[0] : undefined;
+      if (membro && (await buffetAtivo(membro.buffetId))) {
+        if (opcoes.carteiro) await mandarLinkDeSenha(opcoes.carteiro, membro.buffetId, email, origemDoPedido(c), 'troca');
+        else if (membro.buffetId === REGRA_3) await autenticacao.enviarLinkDeSenha(email, `${origemDoPedido(c)}/criar-senha`);
+      }
+    } catch (erro) {
+      if (erro instanceof ErroDeAutenticacao && erro.motivo === 'limite') return c.json({ erro: MENSAGEM_MUITAS_TENTATIVAS, acesso: true }, 429);
+      if (erro instanceof ErroDeAutenticacao && erro.motivo === 'indisponivel') return c.json({ erro: MENSAGEM_ACESSO_INDISPONIVEL }, 503);
+      console.error('Link de senha não enviado.', erro instanceof Error ? erro.message : erro);
+    }
+    return c.json({ mensagem: MENSAGEM_LINK_ENVIADO });
+  }
+
+  /**
+   * "Criar senha" na raiz, com a senha já gravada: o administrador ativo de um buffet ativo entra no ADM dele (como no
+   * login geral); qualquer outro (cliente, equipe, buffet parado) fica com a senha nova, mas não entra aqui.
+   */
+  async function criarSenhaNaRaiz(c: Context, sessao: SessaoDoSupabase) {
+    try {
+      const d = await autenticacao.verificar(sessao.tokenDeAcesso);
+      const membro = d ? await membros.doUsuario(d.sub) : undefined;
+      if (!membro || membro.papel !== 'adm' || !membro.ativo || !(await buffetAtivo(membro.buffetId))) {
+        await sessoes.descartar(sessao);
+        return c.json({ papel: null });
+      }
+      try {
+        return c.json(await abrirNaRaiz(c, membro, sessao, true, undefined));
+      } catch (erro) {
+        // a senha foi criada; só não entra agora
+        if (erro instanceof ErroDeAcesso) return c.json({ papel: 'adm', erro: erro.message });
+        throw erro;
+      }
+    } catch (erro) {
+      return responderErroDeEntrada(c, erro, MENSAGEM_LINK_INVALIDO);
+    }
+  }
+
   const app = new Hono();
 
   // o tempo de cada pedido e as idas ao Supabase (o cabeçalho `Server-Timing`: só números e o nome do método)
@@ -605,6 +741,8 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
    */
   app.post('/api/sessao/entrar', async (c) => {
     const corpo = await lerCorpo(c);
+    // a raiz do endereço principal (04/11/2026): o login geral do administrador (mesmo com o cookie da raiz)
+    if (c.get('raiz')) return entrarNaRaiz(c, corpo);
     const email = texto(corpo.email);
     const senha = texto(corpo.senha);
     try {
@@ -702,6 +840,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
    * existir o envio próprio, a senha é redefinida pelo administrador do buffet (`MENSAGEM_SENHA_PELO_BUFFET`).
    */
   app.post('/api/sessao/esqueci', async (c) => {
+    if (c.get('raiz')) return esqueciNaRaiz(c);
     const buffet = buffetDoPedido(c);
     const carteiro = opcoes.carteiro;
     if (!carteiro && buffet.id !== REGRA_3) return c.json({ erro: MENSAGEM_SENHA_PELO_BUFFET, acesso: true }, 400);
@@ -739,6 +878,8 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
       if (erro instanceof ErroDeAutenticacao && erro.motivo === 'senha-fraca') return c.json({ erro: 'Escolha uma senha diferente da anterior.', acesso: true }, 400);
       return responderErroDeEntrada(c, erro, MENSAGEM_LINK_INVALIDO);
     }
+    // na raiz do endereço principal (04/11/2026): o buffet vem da participação de quem criou a senha
+    if (c.get('raiz')) return criarSenhaNaRaiz(c, sessao);
     // o papel NESTE buffet (a participação; F1)
     const papel = (await noBuffet(c, await autenticacao.verificar(sessao.tokenDeAcesso)))?.papel;
     if (!papel) {

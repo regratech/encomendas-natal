@@ -63,6 +63,11 @@ export interface MembrosDosBuffets {
   porEmail(buffetId: string, email: string): Promise<Membro | undefined>;
   /** Todas as participações do buffet. */
   doBuffet(buffetId: string): Promise<Membro[]>;
+  /**
+   * Entrar geral na raiz (04/11/2026): as participações de ADMINISTRADOR com este e-mail de verdade em TODOS os
+   * buffets (ativas ou não). Quem chama decide (nenhuma, uma, mais de uma).
+   */
+  administradoresPorEmail(email: string): Promise<Membro[]>;
   /** Cria ou atualiza; recusa levar o usuário para outro buffet. */
   gravar(membro: Membro): Promise<void>;
   apagar(usuarioId: string): Promise<void>;
@@ -87,6 +92,10 @@ export function criarMembrosNaMemoria(iniciais: readonly Membro[] = []): Membros
     },
     async doBuffet(buffetId) {
       return [...porUsuario.values()].filter((m) => m.buffetId === buffetId).map((m) => ({ ...m }));
+    },
+    async administradoresPorEmail(email) {
+      const real = normalizarEmail(email);
+      return [...porUsuario.values()].filter((m) => m.papel === 'adm' && m.email === real).map((m) => ({ ...m }));
     },
     async gravar(membro) {
       exigirBuffet(membro.buffetId);
@@ -155,6 +164,12 @@ export function criarMembrosSupabase(cliente: SupabaseClient): MembrosDosBuffets
         }
         if (linhas.length < 1000) return lista;
       }
+    },
+    async administradoresPorEmail(email) {
+      // sem filtro de buffet: o e-mail de administrador em qualquer buffet (no máximo um por buffet)
+      const { data, error } = await tabela().select(COLUNAS_DO_MEMBRO).eq('email', normalizarEmail(email)).eq('papel', 'adm');
+      if (error) throw falha('Administradores pelo e-mail', error);
+      return ((data ?? []) as LinhaDoMembro[]).map(membroDaLinha).filter((m): m is Membro => !!m);
     },
     async gravar(m) {
       const { error } = await cliente.rpc('gravar_membro_do_buffet', {

@@ -47,13 +47,16 @@ export function lerBuffetDaRaiz(segredo: Uint8Array, valor: string | undefined, 
   }
 }
 
-/** Grava o `ens_raiz` (só em `/api`); com "lembrar", fica até `ate` mesmo fechando o navegador. */
-export function gravarCookieDaRaiz(c: Context, segredo: Uint8Array, buffetId: string, ate: number, lembrar: boolean): void {
+/**
+ * Grava o `ens_raiz` (só em `/api`); com "lembrar", fica até `ate` mesmo fechando o navegador. `agora`: o relógio do app
+ * (o mesmo das sessões).
+ */
+export function gravarCookieDaRaiz(c: Context, segredo: Uint8Array, buffetId: string, ate: number, lembrar: boolean, agora: number): void {
   setCookie(c, COOKIE_DA_RAIZ, assinarBuffetDaRaiz(segredo, { buffetId, ate }), {
     httpOnly: true,
     sameSite: 'Strict',
     path: '/api',
     secure: pedidoEmHttps(c),
-    ...(lembrar && { maxAge: Math.max(1, Math.ceil((ate - Date.now()) / 1000)) }),
+    ...(lembrar && { maxAge: Math.max(1, Math.ceil((ate - agora) / 1000)) }),
   });
 }
