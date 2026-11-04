@@ -124,7 +124,7 @@ export function Comanda() {
           <ul className="grid gap-1.5">
             {p.itens.map((item) => (
               <li key={item.produtoId + item.modo} className="flex items-baseline justify-between gap-4">
-                <span className="min-w-0 font-semibold">{item.nome}</span>
+                <span className="min-w-0 font-semibold">{emFrase(item.nome)}</span>
                 <span className="numeros shrink-0">{emFrase(rotuloDaQuantidade(item))}</span>
               </li>
             ))}
@@ -138,6 +138,12 @@ export function Comanda() {
             </span>
             <span className="numeros text-base font-semibold">{formatarReais(p.total)}</span>
           </p>
+          {/* o cupom de desconto (04/11/2026): o desconto da hora do pedido, antes do frete */}
+          {p.cupom && (
+            <p className="numeros mt-1 text-sm">
+              Desconto ({p.cupom.codigo}): {formatarReais(-p.cupom.desconto)}
+            </p>
+          )}
           {p.entrega?.tipo !== 'retirada' && <p className="numeros mt-1 text-sm">Frete: {textoDoFrete(p.frete, false, formatarReais)}</p>}
         </Parte>
 

@@ -1,8 +1,9 @@
-import { MapPin, Palette, Store, Truck, Users, Wallet, type LucideIcon } from 'lucide-react';
+import { MapPin, Palette, Store, TicketPercent, Truck, Users, Wallet, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { CartaoDaVitrine } from '@/adm/cartao-da-vitrine';
 import { ContatoDoResponsavelPeloBuffet } from '@/adm/contato-do-buffet';
+import { SecaoCuponsDeDesconto } from '@/adm/cupons';
 import { SecaoFrete } from '@/adm/frete';
 import { SecaoHorarioDeRetirada } from '@/adm/horario-de-retirada';
 import { SecaoIdentidadeVisual } from '@/adm/identidade-visual';
@@ -152,6 +153,7 @@ const PAGINAS: { id: string; titulo: string; icone: LucideIcon; antigos?: string
   { id: 'informacoes-do-buffet', titulo: 'Informações do buffet', icone: Store, antigos: ['pagamento', 'contato-do-responsavel-pelo-buffet'] },
   { id: 'retirada', titulo: 'Retirada', icone: MapPin, antigos: ['endereco-de-retirada', 'horario-de-funcionamento-para-retirada'] },
   { id: 'frete', titulo: 'Frete', icone: Truck },
+  { id: 'cupons-de-desconto', titulo: 'Cupons de desconto', icone: TicketPercent },
   { id: 'acessos-da-equipe', titulo: 'Acessos da equipe', icone: Users },
   { id: 'identidade-visual', titulo: 'Identidade visual', icone: Palette },
 ];
@@ -162,7 +164,7 @@ const paginaDaAba = (aba: string | null) => (PAGINAS.find((p) => p.id === aba ||
 /**
  * `/adm/configuracoes`: as páginas das configurações numa lista na vertical, à esquerda (pedido da dona de 16/10/2026):
  * Informações do buffet (pagamento, contatos da loja e contato do responsável), Retirada (endereço e horário de
- * funcionamento), Frete, Acessos da equipe e Identidade visual (cores, logos e lista ou cartões na loja). A página escolhida mostra só o que é dela; cada parte continua com o próprio
+ * funcionamento), Frete, Cupons de desconto (04/11/2026), Acessos da equipe e Identidade visual (cores, logos e lista ou cartões na loja). A página escolhida mostra só o que é dela; cada parte continua com o próprio
  * cartão e o próprio Salvar. As páginas fora de vista continuam montadas, só escondidas (`hidden` e a classe `hidden`,
  * porque a classe de leiaute venceria o atributo): trocar de página não perde o que está sendo digitado.
  */
@@ -215,6 +217,8 @@ export function Configuracoes() {
               )}
               {/* a conta do frete pela distância e de onde saem as entregas (guardada à parte) */}
               {painel('frete', <SecaoFrete />)}
+              {/* os cupons de desconto que o cliente usa na sacola (04/11/2026) */}
+              {painel('cupons-de-desconto', <SecaoCuponsDeDesconto />)}
               {/* os responsáveis por cada departamento (Cozinha e Entrega) e os acessos deles */}
               {painel('acessos-da-equipe', <SecaoAcessosDaEquipe />)}
               {/* as cores e os logos; e como a loja mostra os produtos (lista ou cartões, no computador e no celular) */}

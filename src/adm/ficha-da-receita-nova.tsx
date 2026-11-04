@@ -78,8 +78,8 @@ export function FichaDaReceitaNova({ receita }: { receita: Receita }) {
       <Voltar destino="/adm/receitas" />
       <header className="-mt-2 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
-          {receita.categoria && <p className="sobretitulo">{receita.categoria}</p>}
-          <h1 className="mt-1.5 text-[26px] font-semibold leading-tight sm:text-[32px]">{receita.titulo}</h1>
+          {receita.categoria && <p className="sobretitulo">{emFrase(receita.categoria)}</p>}
+          <h1 className="mt-1.5 text-[26px] font-semibold leading-tight sm:text-[32px]">{emFrase(receita.titulo)}</h1>
           {receita.descricao && <p className="mt-2 max-w-[62ch] whitespace-pre-line text-muted-foreground">{receita.descricao}</p>}
         </div>
         <div className="flex flex-wrap gap-2 print:hidden">
@@ -158,7 +158,7 @@ export function FichaDaReceitaNova({ receita }: { receita: Receita }) {
                     className="grid grid-cols-2 gap-x-3 gap-y-2.5 border-b border-border/60 py-3.5 first:pt-0 last:border-b-0 md:table-row md:py-0 md:first:pt-0 print:table-row"
                   >
                     <td className="col-span-2 font-medium md:px-2 md:py-2.5 md:pl-0 md:font-normal">
-                      <span className="block leading-snug">{c.nome}</span>
+                      <span className="block leading-snug">{emFrase(c.nome)}</span>
                       {c.tipo === 'preparo' && <span className="block text-[12px] font-normal text-muted-foreground">Preparo pronto</span>}
                       {c.semFC && <span className="block text-[12px] font-normal text-muted-foreground">Sem FC</span>}
                       {semUso(c) && (

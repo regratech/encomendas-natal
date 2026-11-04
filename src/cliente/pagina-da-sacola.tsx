@@ -20,7 +20,7 @@ import { cn } from '@/lib/utils';
 import { perguntaDoFrete, useFreteLigado } from './consulta-do-frete';
 import type { EstadoDoFinalizar } from './finalizar';
 import { JanelaDeEntrar } from './janela-de-entrar';
-import { AVISO_DE_ESGOTADOS, MENSAGEM_ACABOU_DE_ESGOTAR, ResumoDosValores, useItensDaSacola, useSacola, type AvisoParaASacola } from './sacola';
+import { AVISO_DE_ESGOTADOS, CampoDoCupom, MENSAGEM_ACABOU_DE_ESGOTAR, ResumoDosValores, useItensDaSacola, useSacola, type AvisoParaASacola } from './sacola';
 
 const ENDERECO_VAZIO: Endereco = { cep: '', logradouro: '', numero: '', complemento: '', bairro: '', cidade: '', uf: '' };
 
@@ -38,7 +38,7 @@ export function PaginaDaSacola() {
   const { conta } = useSessaoCliente();
   const { frete: repositorioDoFrete } = useRepositorios();
   const { definir, adicionar, limpar, saiuEsgotado, esgotouAgora, dispensarAviso } = useSacola();
-  const { itens, subtotal, total, carregando, esgotados } = useItensDaSacola();
+  const { itens, subtotal, total, carregando, esgotados, cupom } = useItensDaSacola();
   const produtos = useProdutos();
   const configuracao = useConfiguracao();
   const navegar = useNavigate();
@@ -124,12 +124,12 @@ export function PaginaDaSacola() {
                 )}
               </span>
               <div className="min-w-0 flex-1">
-                <p className="font-titulo text-[15px] font-semibold leading-snug">{i.nome}</p>
+                <p className="font-titulo text-[15px] font-semibold leading-snug">{emFrase(i.nome)}</p>
                 <p className="mt-0.5 text-[13px] text-muted-foreground">{emFrase(rotuloDaQuantidade(i))}</p>
               </div>
               <CampoQuantidade
                 compacto
-                rotulo={i.nome}
+                rotulo={emFrase(i.nome)}
                 valor={i.quantidade}
                 aoMudar={(n) => (n > i.quantidade ? void adicionar(i.produtoId, n) : definir(i.produtoId, n))}
               />
@@ -151,8 +151,12 @@ export function PaginaDaSacola() {
         )}
       </section>
 
+      <div className="mt-5">
+        <CampoDoCupom />
+      </div>
+
       <div className="mt-5 rounded-md bg-muted/60 p-4">
-        <ResumoDosValores itens={itens} subtotal={subtotal} total={totalComFrete} frete={frete} retirada={!emCasa} rotuloDoFrete="Frete" />
+        <ResumoDosValores itens={itens} subtotal={subtotal} total={totalComFrete} frete={frete} retirada={!emCasa} cupom={cupom} rotuloDoFrete="Frete" />
       </div>
 
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border/80 bg-card/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-16px_hsl(var(--sombra)/0.25)] backdrop-blur">

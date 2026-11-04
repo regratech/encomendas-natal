@@ -302,7 +302,7 @@ export function PedidoAdm() {
           {p.itens.map((item) => (
             <li key={item.produtoId + item.modo} className="flex items-baseline justify-between gap-4">
               <span className="min-w-0">
-                <span className="block font-semibold">{item.nome}</span>
+                <span className="block font-semibold">{emFrase(item.nome)}</span>
                 <span className="text-muted-foreground">{emFrase(rotuloDaQuantidade(item))}</span>
               </span>
               <span className="numeros font-semibold">{formatarReais(item.valor)}</span>
@@ -314,12 +314,20 @@ export function PedidoAdm() {
             <span className="text-muted-foreground">Subtotal</span>
             <span className="numeros">{formatarReais(p.subtotal)}</span>
           </p>
+          {/* o cupom de desconto (04/11/2026): o desconto da hora do pedido, só nos produtos */}
+          {p.cupom && (
+            <p className="flex items-baseline justify-between gap-4">
+              <span className="text-muted-foreground">Desconto ({p.cupom.codigo})</span>
+              <span className="numeros">{formatarReais(-p.cupom.desconto)}</span>
+            </p>
+          )}
           {/* o frete guardado na hora do pedido (nunca recalculado); pedido de antes do frete: "A Combinar" */}
           <p className="flex items-baseline justify-between gap-4">
             <span className="text-muted-foreground">Frete</span>
             <span className="numeros">{textoDoFrete(p.frete, p.entrega?.tipo === 'retirada', formatarReais)}</span>
           </p>
-          {p.frete?.situacao === 'calculado' && (
+          {/* o frete próprio (valor fixo, 04/11/2026) não tem regra: só o valor */}
+          {p.frete?.situacao === 'calculado' && p.frete.regra && (
             <p className="numeros text-[12px] text-muted-foreground">
               Calculado em {new Date(p.frete.calculadoEm).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}: {formatarReais(p.frete.regra.taxaDeSaida)} até{' '}
               {p.frete.regra.kmIncluidos} km e {formatarReais(p.frete.regra.valorPorKm)} por km a mais{p.frete.regra.veiculo === 'carro' ? `, carro × ${String(p.frete.regra.multiplicadorDoCarro).replace('.', ',')}` : ', moto'}.

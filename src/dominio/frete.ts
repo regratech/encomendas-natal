@@ -11,6 +11,10 @@
  *
  * O pedido guarda o frete do momento em que foi feito (`FreteDoPedido`: a distância, o valor, a regra usada e quando).
  * Nada muda o frete de um pedido que já existe; pedidos de antes desta regra não têm o campo e continuam "A Combinar".
+ *
+ * Desde 04/11/2026 (pedido da dona), a tabela é a DO SISTEMA (`REGRA_PADRAO_DO_FRETE`), a mesma para todos os buffets e
+ * travada: o que um buffet tenha gravado antes fica guardado, mas não vale. Ou o buffet escolhe o frete próprio: um valor
+ * fixo para qualquer entrega, sem medir a distância (o pedido guarda o valor, sem distância e sem regra).
  */
 import type { Endereco } from './contas';
 import { arredondar } from './dinheiro';
@@ -36,8 +40,14 @@ export interface RegraDoFrete {
   multiplicadorDoCarro: number;
 }
 
-/** O que a dona configura: ligar ou não o cálculo, a regra e de onde as entregas saem. */
+/** Frete do sistema (pela distância, com a tabela travada) ou frete próprio (um valor fixo por entrega). */
+export type ModoDoFrete = 'sistema' | 'proprio';
+
+/** O que o buffet configura: o modo, ligar ou não o cálculo, o valor fixo e de onde as entregas saem (a regra é a do sistema). */
 export interface ConfiguracaoDoFrete extends RegraDoFrete {
+  modo: ModoDoFrete;
+  /** O valor fixo do frete próprio (R$, maior que zero); fica guardado também no modo sistema, para quando voltar a ele. */
+  valorProprio?: number;
   /**
    * "Calcular Frete por Distância" (03/11/2026: LIGADO de fábrica; na prática só calcula quando o servidor tem a chave
    * do mapa). Desmarcado pelo buffet, toda entrega fica "Frete a Combinar" (o buffet combina pelo WhatsApp ao fechar o
@@ -53,6 +63,7 @@ export interface ConfiguracaoDoFrete extends RegraDoFrete {
  * a mais, mínimo de R$ 12,00, até 30 km, arredondado para cima a R$ 0,50, entrega de carro (× 1,3).
  */
 export const REGRA_PADRAO_DO_FRETE: ConfiguracaoDoFrete = {
+  modo: 'sistema',
   calcularPorDistancia: true,
   taxaDeSaida: 12,
   kmIncluidos: 4,
@@ -72,45 +83,59 @@ export function regraDoPedido(c: ConfiguracaoDoFrete): RegraDoFrete {
 
 const numero = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
-/** O que está errado na configuração (vazio = pode gravar). Mensagens já no padrão das telas. */
-export function errosDaConfiguracaoDoFrete(c: Partial<ConfiguracaoDoFrete>): string[] {
-  const erros: string[] = [];
-  if (!numero(c.taxaDeSaida) || c.taxaDeSaida < 0) erros.push('A taxa de saída não pode ser negativa.');
-  if (!numero(c.kmIncluidos) || c.kmIncluidos < 0) erros.push('Os km incluídos não podem ser negativos.');
-  if (!numero(c.valorPorKm) || c.valorPorKm < 0) erros.push('O valor por km não pode ser negativo.');
-  if (c.valorMinimo !== null && (!numero(c.valorMinimo) || c.valorMinimo < 0)) erros.push('O valor mínimo não pode ser negativo.');
-  if (c.limiteKm !== null && (!numero(c.limiteKm) || c.limiteKm <= 0)) erros.push('O limite de distância precisa ser maior que zero.');
-  if (!numero(c.arredondarPara) || c.arredondarPara < 0 || c.arredondarPara > 10) erros.push('O arredondamento vai de R$ 0,00 a R$ 10,00.');
-  if (c.veiculo !== 'moto' && c.veiculo !== 'carro') erros.push('Escolha o veículo das entregas.');
-  if (!numero(c.multiplicadorDoCarro) || c.multiplicadorDoCarro < 1 || c.multiplicadorDoCarro > 5) erros.push('O multiplicador do carro vai de 1 a 5.');
-  return erros;
-}
-
 /**
- * O que fica guardado: a regra, a saída e, só quando o buffet desmarcou "Calcular frete por distância",
- * `desligadoPeloBuffet` (03/11/2026: o cálculo liga sozinho quando o servidor tem a chave do mapa).
+ * O que está errado na configuração (vazio = pode gravar). Desde 04/11/2026 a tabela é a do sistema (os números que
+ * vierem não valem e não são conferidos); no frete próprio, o valor fixo precisa ser maior que zero.
  */
-export type ConfiguracaoDoFreteGuardada = RegraDoFrete & { saida?: Endereco; desligadoPeloBuffet?: true };
+export function errosDaConfiguracaoDoFrete(c: Partial<ConfiguracaoDoFrete>): string[] {
+  return c.modo === 'proprio' && !(numero(c.valorProprio) && c.valorProprio > 0) ? ['Use um valor maior que zero.'] : [];
+}
 
-export function configuracaoDoFreteParaGuardar(c: ConfiguracaoDoFrete, saida: Endereco | undefined): ConfiguracaoDoFreteGuardada {
-  return { ...regraDoPedido(c), ...(saida && { saida }), ...(c.calcularPorDistancia !== true && { desligadoPeloBuffet: true as const }) };
+/** Os números da regra que um buffet gravou antes de 04/11/2026: continuam guardados, mas não valem mais. */
+const CAMPOS_DA_REGRA = ['taxaDeSaida', 'kmIncluidos', 'valorPorKm', 'valorMinimo', 'limiteKm', 'arredondarPara', 'veiculo', 'multiplicadorDoCarro'] as const;
+
+/**
+ * O que fica guardado: o modo, o valor fixo, a saída e, só quando o buffet desmarcou "Calcular frete por distância",
+ * `desligadoPeloBuffet` (03/11/2026: o cálculo liga sozinho quando o servidor tem a chave do mapa). Os números de uma
+ * regra gravada antes de 04/11/2026 (`anterior`) continuam lá, sem valer.
+ */
+export type ConfiguracaoDoFreteGuardada = Partial<RegraDoFrete> & { modo?: ModoDoFrete; valorProprio?: number; saida?: Endereco; desligadoPeloBuffet?: true };
+
+export function configuracaoDoFreteParaGuardar(c: ConfiguracaoDoFrete, saida: Endereco | undefined, anterior?: Partial<ConfiguracaoDoFreteGuardada> | null): ConfiguracaoDoFreteGuardada {
+  const antigos = Object.fromEntries(CAMPOS_DA_REGRA.filter((k) => anterior && k in anterior).map((k) => [k, anterior![k]])) as Partial<RegraDoFrete>;
+  const modo = c.modo === 'proprio' ? 'proprio' : 'sistema';
+  // no frete do sistema, sem um valor fixo válido vindo da tela, fica o guardado (vale quando voltar ao frete próprio)
+  const valorProprio =
+    numero(c.valorProprio) && c.valorProprio > 0
+      ? arredondar(c.valorProprio)
+      : modo === 'sistema' && numero(anterior?.valorProprio) && anterior.valorProprio > 0
+        ? anterior.valorProprio
+        : undefined;
+  return {
+    ...antigos,
+    modo,
+    ...(valorProprio !== undefined && { valorProprio }),
+    ...(saida && { saida }),
+    ...(c.calcularPorDistancia !== true && { desligadoPeloBuffet: true as const }),
+  };
 }
 
 /**
- * A configuração guardada, completa: o que faltar (dado antigo ou campo novo) vem dos valores de fábrica. O cálculo vale
- * ligado, a não ser que o buffet o tenha desmarcado depois de 03/11/2026; os campos antigos de liga/desliga (`ligado`,
- * de 15/10, e `calcularPorDistancia`, de 16/10, que vinha desligado) não valem mais.
+ * A configuração guardada, completa: a regra é SEMPRE a do sistema (`REGRA_PADRAO_DO_FRETE`; o que estiver gravado de
+ * antes não vale); sem `modo` (dado antigo) é o frete do sistema, e o frete próprio sem um valor válido também. O
+ * cálculo vale ligado, a não ser que o buffet o tenha desmarcado depois de 03/11/2026; os campos antigos de
+ * liga/desliga (`ligado`, de 15/10, e `calcularPorDistancia`, de 16/10, que vinha desligado) não valem mais.
  */
 export function configuracaoDoFreteLida(guardada: Partial<ConfiguracaoDoFreteGuardada> | null | undefined): ConfiguracaoDoFrete {
-  const {
-    ligado: _antigo,
-    calcularPorDistancia: _antigoDe16,
-    desligadoPeloBuffet,
-    ...semOAntigo
-  } = (guardada ?? {}) as Partial<ConfiguracaoDoFreteGuardada> & { ligado?: unknown; calcularPorDistancia?: unknown };
-  const calcularPorDistancia = desligadoPeloBuffet !== true;
-  const c = { ...REGRA_PADRAO_DO_FRETE, ...semOAntigo, calcularPorDistancia };
-  return errosDaConfiguracaoDoFrete(c).length ? { ...REGRA_PADRAO_DO_FRETE, ...(semOAntigo.saida && { saida: semOAntigo.saida }), calcularPorDistancia } : c;
+  const { modo, valorProprio, saida, desligadoPeloBuffet } = guardada ?? {};
+  const valorValido = numero(valorProprio) && valorProprio > 0;
+  return {
+    ...REGRA_PADRAO_DO_FRETE,
+    modo: modo === 'proprio' && valorValido ? 'proprio' : 'sistema',
+    ...(valorValido && { valorProprio }),
+    calcularPorDistancia: desligadoPeloBuffet !== true,
+    ...(saida && { saida }),
+  };
 }
 
 /** Arredonda para cima ao múltiplo (0 = centavos). */
@@ -148,7 +173,8 @@ export const MENSAGEM_DO_MOTIVO: Record<MotivoDoFreteACombinar, string> = {
 
 /** O frete que a tela mostra antes de confirmar e que o pedido guarda. */
 export type FreteDoPedido =
-  | { situacao: 'calculado'; valor: number; distanciaKm: number; regra: RegraDoFrete; calculadoEm: string }
+  // frete próprio (04/11/2026): calculado sem a distância e sem a regra, só com o valor fixo
+  | { situacao: 'calculado'; valor: number; distanciaKm?: number; regra?: RegraDoFrete; calculadoEm: string }
   | { situacao: 'a-combinar'; motivo: MotivoDoFreteACombinar; distanciaKm?: number; calculadoEm: string };
 
 /** O frete que entra no total (só o calculado). */
@@ -197,7 +223,7 @@ export const textoDaDistancia = (km: number) => `${km.toLocaleString('pt-BR', { 
  */
 export function textoDoFrete(f: FreteDoPedido | undefined, retirada = false, formatar: (v: number) => string = String): string {
   if (retirada) return 'Sem frete (retirada)';
-  if (f?.situacao === 'calculado') return `${formatar(f.valor)} (${textoDaDistancia(f.distanciaKm)})`;
+  if (f?.situacao === 'calculado') return f.distanciaKm === undefined ? formatar(f.valor) : `${formatar(f.valor)} (${textoDaDistancia(f.distanciaKm)})`;
   return 'A combinar';
 }
 

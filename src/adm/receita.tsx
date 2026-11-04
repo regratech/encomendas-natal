@@ -10,6 +10,7 @@ import { formatarReais } from '@/dominio/dinheiro';
 import { ehReceitaNova } from '@/dominio/fichas';
 import type { Receita as DadosDaReceita } from '@/dominio/produtos';
 import { cn } from '@/lib/utils';
+import { emFrase } from '@/lib/titulo';
 import { ExcluirReceita } from './excluir-receita';
 import { FichaDaReceitaNova } from './ficha-da-receita-nova';
 import { PassoAPasso } from './passo-a-passo';
@@ -54,8 +55,8 @@ function Ficha({ receita, precos }: { receita: DadosDaReceita; precos: TabelaDeP
       <Voltar destino="/adm/receitas" />
       <header className="-mt-2 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
-          <p className="sobretitulo">{receita.categoria}</p>
-          <h1 className="mt-1.5 text-[26px] font-semibold leading-tight sm:text-[32px]">{receita.titulo}</h1>
+          <p className="sobretitulo">{emFrase(receita.categoria)}</p>
+          <h1 className="mt-1.5 text-[26px] font-semibold leading-tight sm:text-[32px]">{emFrase(receita.titulo)}</h1>
         </div>
         <div className="flex flex-wrap gap-2 print:hidden">
           <ExcluirReceita receita={receita} />
@@ -162,7 +163,7 @@ function Preparo({ receita, indice, preparo, nomes, escala }: PreparoProps) {
     <section aria-label={bloco.nome} className={cn('cartao grid gap-6 p-5 sm:p-7', bloco.ingredientes.length <= PEQUENO && 'print:break-inside-avoid')}>
       <div className="grid gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
-          <h2 className="text-[19px] font-semibold leading-snug sm:text-xl">{bloco.nome}</h2>
+          <h2 className="text-[19px] font-semibold leading-snug sm:text-xl">{emFrase(bloco.nome)}</h2>
           {salvo && (
             <span role="status" className="flex items-center gap-1 text-[12px] font-medium text-success print:hidden">
               <Check className="h-3.5 w-3.5" aria-hidden />

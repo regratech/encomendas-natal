@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { estaAVenda, type Embalagem, type Produto } from '@/dominio/produtos';
 import { enderecoDaMiniatura } from '@/lib/midia';
 import { cn } from '@/lib/utils';
+import { emFrase } from '@/lib/titulo';
 import { ControleDaSacola, DetalheDoProduto, PrecoDoProduto, resumoDoProduto } from './detalhe-do-produto';
 
 /**
@@ -45,7 +46,7 @@ export function LinhaDoProduto({ produto, embalagem }: { produto: Produto; embal
               onClick={() => setAberto(true)}
               className="rounded-sm text-left underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              {produto.nome}
+              {emFrase(produto.nome)}
             </button>
           </h3>
           {produto.descricao && <p className="mt-0.5 line-clamp-2 text-[13px] leading-snug text-muted-foreground">{produto.descricao}</p>}
@@ -103,7 +104,7 @@ export function CartaoDoProduto({ produto, embalagem }: { produto: Produto; emba
               onClick={() => setAberto(true)}
               className="rounded-sm text-left underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <span className="line-clamp-2 break-words">{produto.nome}</span>
+              <span className="line-clamp-2 break-words">{emFrase(produto.nome)}</span>
             </button>
           </h3>
           {produto.descricao && <p className="mt-1 line-clamp-2 break-words text-[12.5px] leading-snug text-muted-foreground">{produto.descricao}</p>}

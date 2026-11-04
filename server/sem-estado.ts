@@ -48,9 +48,11 @@ export function criarAppSemEstado(ambiente: NodeJS.ProcessEnv = process.env, end
   if (configuracao) autenticacao = criarAutenticacaoSupabase(configuracao);
   else console.error('Acesso desligado: faltam SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY e SUPABASE_SECRET_KEY. Ninguém consegue entrar.');
   const catalogoDosBuffets = criarCatalogoSupabase(cliente);
+  // os e-mails do pedido pelo Resend, com o nome de cada buffet; sem a chave, `undefined`
+  const enviadores = criarEnviadoresResend(async (id) => (await catalogoDosBuffets.porId?.(id))?.nome, ambiente);
   const fonte = criarFonteSemEstado(criarBancoSupabase(cliente), {
-    // os avisos do pedido ao cliente pelo Resend (29/10/2026), com o nome de cada buffet; sem a chave, desligado
-    enviador: criarEnviadoresResend(async (id) => (await catalogoDosBuffets.porId?.(id))?.nome, ambiente) ?? criarEnviadorDeEmail(),
+    // os avisos do pedido ao cliente (29/10/2026); sem a chave, desligado
+    enviador: enviadores ?? criarEnviadorDeEmail(),
     medidorDeDistancia: medidoresNoBanco(cliente),
   });
   return criarApp(fonte, {
@@ -67,5 +69,7 @@ export function criarAppSemEstado(ambiente: NodeJS.ProcessEnv = process.env, end
     registroDaPlataforma: criarRegistroDaPlataformaSupabase(cliente),
     // os e-mails de senha pelo Resend (29/10/2026); sem `EMAIL_CHAVE_DA_API`, como antes
     carteiro: criarCarteiroResend(ambiente),
+    // o e-mail de pedido novo aos administradores (04/11/2026); sem a chave, nada sai
+    enviadorDoAdm: enviadores,
   });
 }

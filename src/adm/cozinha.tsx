@@ -93,7 +93,7 @@ function Equipe() {
                       {dela.map((t) => (
                         <li key={t.id} className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 border-t border-border/60 pt-1 first:border-t-0">
                           <span className="numeros min-w-0 break-words">
-                            {t.etapa} · {rotuloDoPedido(t.pedido.numero)} · {quantidadeDaEtapa(t.quantidade, t.unidade)}
+                            {emFrase(t.etapa)} · {rotuloDoPedido(t.pedido.numero)} · {quantidadeDaEtapa(t.quantidade, t.unidade)}
                           </span>
                           <SeloDaTarefa estado={t.estado} />
                         </li>

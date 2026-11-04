@@ -1,12 +1,15 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ShoppingBag } from 'lucide-react';
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/componentes/ui/button';
+import { Input } from '@/componentes/ui/input';
+import { Label } from '@/componentes/ui/label';
 import { useEmbalagens, useProdutos } from '@/dados/consultas';
 import { chaveDaLoja } from '@/dados/base-da-api';
 import { useRepositorios } from '@/dados/contexto';
-import { formatarReais } from '@/dominio/dinheiro';
+import { normalizarCodigo, type CupomDoPedido } from '@/dominio/cupons';
+import { arredondar, formatarReais } from '@/dominio/dinheiro';
 import { textoDoFrete, type FreteDoPedido } from '@/dominio/frete';
 import { montarItem, totais, type ItemDoPedido } from '@/dominio/pedidos';
 import { estaAVenda } from '@/dominio/produtos';
@@ -54,6 +57,9 @@ interface ContextoDaSacola {
   /** O cliente tentou pôr um produto que acabou de esgotar (a loja e a página da sacola mostram MENSAGEM_ACABOU_DE_ESGOTAR). */
   esgotouAgora: boolean;
   dispensarAviso(): void;
+  /** O código do cupom de desconto aplicado (04/11/2026): vale da sacola até o fim do Finalizar; `limpar` também tira. */
+  cupom?: string;
+  usarCupom(codigo: string | undefined): void;
 }
 const Contexto = createContext<ContextoDaSacola | null>(null);
 
@@ -78,6 +84,7 @@ export function ProvedorDaSacola({ children }: { children: ReactNode }) {
   const [linhas, setLinhas] = useState<LinhaDaSacola[]>(ler);
   const [saiuEsgotado, setSaiuEsgotado] = useState(false);
   const [esgotouAgora, setEsgotouAgora] = useState(false);
+  const [cupom, usarCupom] = useState<string>();
   // o catálogo é público (03/11/2026): todo visitante, com ou sem conta, o conhece para limpar a sacola e somar o total
   const produtos = useProdutos();
   const esgotadosNoCatalogo = useEsgotadosNoCatalogo();
@@ -109,7 +116,10 @@ export function ProvedorDaSacola({ children }: { children: ReactNode }) {
       return atual.map((l) => (l.produtoId === produtoId ? nova : l));
     });
   }, []);
-  const limpar = useCallback(() => setLinhas([]), []);
+  const limpar = useCallback(() => {
+    setLinhas([]);
+    usarCupom(undefined);
+  }, []);
 
   const adicionar = useCallback(
     async (produtoId: string, quantidade: number) => {
@@ -132,8 +142,8 @@ export function ProvedorDaSacola({ children }: { children: ReactNode }) {
     setEsgotouAgora(false);
   }, []);
   const valor = useMemo(
-    () => ({ linhas, definir, limpar, adicionar, saiuEsgotado, esgotouAgora, dispensarAviso }),
-    [linhas, definir, limpar, adicionar, saiuEsgotado, esgotouAgora, dispensarAviso],
+    () => ({ linhas, definir, limpar, adicionar, saiuEsgotado, esgotouAgora, dispensarAviso, cupom, usarCupom }),
+    [linhas, definir, limpar, adicionar, saiuEsgotado, esgotouAgora, dispensarAviso, cupom],
   );
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }
@@ -144,15 +154,32 @@ export function useSacola(): ContextoDaSacola {
   return c;
 }
 
+/** A pergunta ao servidor pelo desconto de um código neste subtotal (a sacola e o "Aplicar" usam a mesma). */
+const perguntaDoCupom = (codigo: string, subtotal: number) => ['cupom', codigo, subtotal] as const;
+
 /**
  * Monta os itens com os preços atuais; produtos que saíram do catálogo ou esgotaram ficam de fora.
  * `esgotados`: os ids das linhas guardadas cujo produto esgotou (o Finalizar as tira da sacola, com aviso).
+ * O cupom aplicado (04/11/2026) é conferido de novo no servidor a cada subtotal: `cupom` é o código e o desconto quando
+ * vale, e o `total` já vem com o desconto (só nos produtos; o frete é somado à parte); `recusaDoCupom` é o motivo
+ * quando deixou de valer (o subtotal ficou abaixo do mínimo, por exemplo). `conferindoCupom`: o código aplicado ainda
+ * espera a resposta do servidor (o Finalizar não confirma nesse meio-tempo, para a encomenda não ir sem o desconto).
  */
-export function useItensDaSacola(): { itens: ItemDoPedido[]; subtotal: number; total: number; carregando: boolean; esgotados: string[] } {
-  const { linhas } = useSacola();
+export function useItensDaSacola(): {
+  itens: ItemDoPedido[];
+  subtotal: number;
+  total: number;
+  carregando: boolean;
+  esgotados: string[];
+  cupom?: CupomDoPedido;
+  recusaDoCupom?: string;
+  conferindoCupom: boolean;
+} {
+  const { linhas, cupom: codigo } = useSacola();
   const produtos = useProdutos();
   const embalagens = useEmbalagens();
-  return useMemo(() => {
+  const { cupons } = useRepositorios();
+  const montados = useMemo(() => {
     const itens: ItemDoPedido[] = [];
     const esgotados: string[] = [];
     const carregando = produtos.isLoading || embalagens.isLoading;
@@ -169,6 +196,18 @@ export function useItensDaSacola(): { itens: ItemDoPedido[]; subtotal: number; t
     }
     return { itens, ...totais(itens), carregando, esgotados };
   }, [linhas, produtos.data, embalagens.data, produtos.isLoading, embalagens.isLoading]);
+  const conferido = useQuery({
+    queryKey: perguntaDoCupom(codigo ?? '', montados.subtotal),
+    queryFn: () => cupons.conferir(codigo!, montados.subtotal),
+    enabled: !!codigo && montados.itens.length > 0,
+    retry: false,
+    staleTime: 60_000,
+  });
+  // depois de uma recusa, o desconto que valia antes (guardado na consulta) não vale mais
+  const cupom = codigo && !conferido.isError ? conferido.data : undefined;
+  const recusaDoCupom = codigo && conferido.error instanceof Error ? conferido.error.message : undefined;
+  const conferindoCupom = !!codigo && montados.itens.length > 0 && conferido.isPending;
+  return { ...montados, conferindoCupom, total: arredondar(montados.total - (cupom?.desconto ?? 0)), ...(cupom && { cupom }), ...(recusaDoCupom && { recusaDoCupom }) };
 }
 
 function textoDaLinhaDoFrete(frete: FreteDoPedido | 'calculando' | 'no-proximo-passo' | undefined, retirada?: boolean): string {
@@ -179,15 +218,97 @@ function textoDaLinhaDoFrete(frete: FreteDoPedido | 'calculando' | 'no-proximo-p
 }
 
 /**
- * Subtotal, entrega e total. `frete`: o calculado (o valor e a distância), "calculando" enquanto se pergunta, "no-proximo-passo"
- * (a sacola, quando ainda não dá para calcular) ou nada ("A Combinar": os pedidos de antes do frete). `retirada`: sem
- * frete. `rotuloDoFrete`: o nome da linha ("Entrega", ou "Frete" na sacola).
+ * O cupom de desconto (04/11/2026), na sacola e no Resumo do Finalizar: o campo "Cupom de desconto" com "Aplicar" (o
+ * servidor confere o código; a recusa aparece embaixo) ou, com um cupom aplicado, "Remover cupom". A linha do desconto
+ * fica no `ResumoDosValores`. Enter no campo aplica (e não envia o formulário do pagamento em volta).
+ */
+export function CampoDoCupom() {
+  const { cupom: aplicado, usarCupom } = useSacola();
+  const { subtotal, recusaDoCupom } = useItensDaSacola();
+  const { cupons } = useRepositorios();
+  const consultas = useQueryClient();
+  const [codigo, setCodigo] = useState('');
+  const [erro, setErro] = useState('');
+  const [conferindo, setConferindo] = useState(false);
+  const id = useId();
+
+  if (aplicado)
+    return (
+      <div className="grid gap-2">
+        {recusaDoCupom && (
+          <p role="alert" className="text-[13px] text-destructive">
+            {recusaDoCupom}
+          </p>
+        )}
+        <Button variant="outline" size="sm" className="w-fit" onClick={() => usarCupom(undefined)}>
+          Remover cupom
+        </Button>
+      </div>
+    );
+
+  async function aplicar() {
+    const limpo = normalizarCodigo(codigo);
+    if (!limpo || conferindo) return;
+    setConferindo(true);
+    setErro('');
+    try {
+      const conferido = await cupons.conferir(limpo, subtotal);
+      consultas.setQueryData(perguntaDoCupom(conferido.codigo, subtotal), conferido);
+      usarCupom(conferido.codigo);
+      setCodigo('');
+    } catch (falha) {
+      setErro(falha instanceof Error ? falha.message : '');
+    } finally {
+      setConferindo(false);
+    }
+  }
+
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={id}>Cupom de desconto</Label>
+      <div className="flex gap-2">
+        <Input
+          id={id}
+          value={codigo}
+          autoCapitalize="characters"
+          aria-invalid={erro ? true : undefined}
+          aria-describedby={erro ? `${id}-erro` : undefined}
+          className="uppercase"
+          onChange={(e) => {
+            setCodigo(e.target.value);
+            setErro('');
+          }}
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter') return;
+            e.preventDefault();
+            void aplicar();
+          }}
+        />
+        <Button variant="outline" className="h-11 shrink-0" disabled={conferindo || !normalizarCodigo(codigo)} onClick={() => void aplicar()}>
+          Aplicar
+        </Button>
+      </div>
+      {erro && (
+        <p id={`${id}-erro`} className="text-[13px] text-destructive">
+          {erro}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Subtotal, desconto do cupom, entrega e total. `frete`: o calculado (o valor e a distância), "calculando" enquanto se
+ * pergunta, "no-proximo-passo" (a sacola, quando ainda não dá para calcular) ou nada ("A Combinar": os pedidos de antes
+ * do frete). `retirada`: sem frete. `cupom`: a linha "Desconto ({código})", antes do frete (o desconto é só nos
+ * produtos). `rotuloDoFrete`: o nome da linha ("Entrega", ou "Frete" na sacola).
  */
 export function ResumoDosValores({
   subtotal,
   total,
   frete,
   retirada,
+  cupom,
   rotuloDoFrete = 'Entrega',
 }: {
   itens: ItemDoPedido[];
@@ -195,6 +316,7 @@ export function ResumoDosValores({
   total: number;
   frete?: FreteDoPedido | 'calculando' | 'no-proximo-passo';
   retirada?: boolean;
+  cupom?: CupomDoPedido;
   rotuloDoFrete?: string;
 }) {
   return (
@@ -203,6 +325,12 @@ export function ResumoDosValores({
         <dt className="text-muted-foreground">Subtotal</dt>
         <dd className="numeros font-medium">{formatarReais(subtotal)}</dd>
       </div>
+      {cupom && (
+        <div className="flex justify-between gap-4">
+          <dt className="text-muted-foreground">Desconto ({cupom.codigo})</dt>
+          <dd className="numeros font-medium">{formatarReais(-cupom.desconto)}</dd>
+        </div>
+      )}
       <div className="flex justify-between gap-4 text-muted-foreground">
         <dt>{rotuloDoFrete}</dt>
         <dd className="numeros text-right">{textoDaLinhaDoFrete(frete, retirada)}</dd>

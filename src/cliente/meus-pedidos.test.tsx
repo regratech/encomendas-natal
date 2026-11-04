@@ -16,10 +16,10 @@ async function preparar() {
   return { repos, conta };
 }
 
-async function criarPedido(repos: Repositorios, conta: Conta, situacaoDoPagamento: Pedido['situacaoDoPagamento'] = 'Aguardando pagamento') {
+async function criarPedido(repos: Repositorios, conta: Conta, situacaoDoPagamento: Pedido['situacaoDoPagamento'] = 'Aguardando pagamento', nome = 'Torta Mousse de Alho Poró') {
   return repos.pedidos.criar({
     contaId: conta.id,
-    itens: [{ produtoId: TORTA, nome: 'Torta Mousse de Alho Poró', modo: 'unidades', quantidade: 1, precoAplicado: 164.4, valor: 164.4 }],
+    itens: [{ produtoId: TORTA, nome, modo: 'unidades', quantidade: 1, precoAplicado: 164.4, valor: 164.4 }],
     subtotal: 164.4,
     total: 164.4,
     formaDePagamento: 'pix',
@@ -42,6 +42,15 @@ describe('meus pedidos', () => {
     expect(within(link).getByText(data)).toBeInTheDocument();
     expect(within(link).getByText(/164,40/)).toBeInTheDocument();
     expect(within(link).getByText('A preparar')).toBeInTheDocument();
+  });
+
+  it('o nome do produto aparece no padrão de escrita (primeira letra maiúscula), sem mudar o pedido guardado (pedido da dona de 04/11/2026)', async () => {
+    const { repos, conta } = await preparar();
+    await criarPedido(repos, conta, 'Aguardando pagamento', 'torta mousse de alho poró');
+    renderizarApp('/meus-pedidos', { repositorios: repos });
+    const link = await screen.findByRole('link', { name: /#5400/ }, { timeout: 3000 });
+    expect(within(link).getByText('Torta mousse de alho poró')).toBeInTheDocument();
+    expect((await repos.pedidos.listar())[0].itens[0].nome).toBe('torta mousse de alho poró');
   });
 
   it('pedido antigo sem comprovante: abrir mostra o PIX e o envio do comprovante, e a lista não fica desatualizada', async () => {

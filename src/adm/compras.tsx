@@ -30,6 +30,7 @@ import {
 import { numeroBR } from '@/dominio/dinheiro';
 import { numeroDoPedido } from '@/dominio/pedidos';
 import { insumoPeloNome, type MotivoDoAlerta } from '@/dominio/insumos';
+import { emFrase } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
 import { JanelaDeEntrada, JanelaDeItemManual, mensagemDoErro, partePendente, QuantidadeNaCelula } from './compras-janelas';
 import { quantidadeDoIngrediente, TABELA } from './producao';
@@ -50,6 +51,8 @@ const ROTULO_DO_MOTIVO: Record<MotivoDoAlerta, string> = { zerado: 'Estoque zera
 const grupoDoTipo = (tipo: TipoDaOrigem): Grupo => (tipo === 'pedido' || tipo === 'produto' || tipo === 'geral' ? 'producao' : tipo);
 const grupoDaParte = (p: ParteDaCompra) => grupoDoTipo(tipoDaOrigem(p.origem));
 const parteComprada = (p: ParteDaCompra) => p.comprada !== undefined;
+/** O nome guardado no padrão de escrita (primeira letra maiúscula), sem mudar o dado (pedido da dona de 04/11/2026). */
+const nomeNaTela = (nome: string | undefined) => (nome === undefined ? undefined : emFrase(nome));
 
 type Situacao = 'todos' | 'pendentes' | 'comprados';
 type Nomes = { pedido(id: string): string | undefined; produto(id: string): string | undefined; receita(id: string): string | undefined; evento(id: string): string | undefined };
@@ -175,8 +178,9 @@ export function ListaDeCompras() {
       const p = pedidos.data?.find((x) => x.id === id);
       return p ? `Pedido ${numeroDoPedido(p.numero)}` : undefined;
     },
-    produto: (id) => produtos.data?.find((p) => p.id === id)?.nome,
-    receita: (id) => receitas.data?.find((r) => r.id === id)?.titulo,
+    // os nomes no padrão de escrita, só na tela (pedido da dona de 04/11/2026)
+    produto: (id) => nomeNaTela(produtos.data?.find((p) => p.id === id)?.nome),
+    receita: (id) => nomeNaTela(receitas.data?.find((r) => r.id === id)?.titulo),
     evento: (id) => planos.data?.find((p) => p.id === id)?.nome,
   };
   const cadastro = insumos.data ?? [];
@@ -254,10 +258,11 @@ export function ListaDeCompras() {
               <tbody className="block sm:table-row-group print:table-row-group">
                 {itens.map((i) => {
                   const aDefinir = i.partes.some(parteADefinir);
+                  const nome = emFrase(i.nome);
                   return (
                     <tr key={i.chave} className={LINHA}>
                       <td className={cn(TABELA.celula, SEM_BORDA_NO_CELULAR, 'min-w-0 pr-3')}>
-                        <span className="block font-semibold">{i.nome}</span>
+                        <span className="block font-semibold">{nome}</span>
                         <Origens partes={i.partes.filter(partePendente)} nomes={nomes} />
                       </td>
                       <td className={cn(TABELA.celula, TABELA.numero, SEM_BORDA_NO_CELULAR)}>
@@ -270,7 +275,7 @@ export function ListaDeCompras() {
                         <Button
                           variant="ghost"
                           size="sm"
-                          aria-label={`Marcar como comprado: ${i.nome}`}
+                          aria-label={`Marcar como comprado: ${nome}`}
                           title="Marcar como comprado"
                           disabled={ocupado}
                           onClick={() => mudar.mutate({ acao: 'comprar', chave: i.chave })}
@@ -278,7 +283,7 @@ export function ListaDeCompras() {
                           <Check aria-hidden />
                           <span className="hidden sm:inline">Marcar como comprado</span>
                         </Button>
-                        <Button variant="ghost" size="icon" aria-label={`Remover ${i.nome}`} title="Remover" disabled={ocupado} onClick={() => mudar.mutate({ acao: 'remover', chave: i.chave })}>
+                        <Button variant="ghost" size="icon" aria-label={`Remover ${nome}`} title="Remover" disabled={ocupado} onClick={() => mudar.mutate({ acao: 'remover', chave: i.chave })}>
                           <Trash2 aria-hidden />
                         </Button>
                       </td>
@@ -315,12 +320,13 @@ export function ListaDeCompras() {
               <tbody className="block sm:table-row-group">
                 {comprados.map((i) => {
                   const aguarda = esperaEntrada(i);
+                  const nome = emFrase(i.nome);
                   return (
                     <tr key={i.chave} className={LINHA}>
                       <td className={cn(TABELA.celula, SEM_BORDA_NO_CELULAR, 'min-w-0 pr-3')}>
                         <span className="flex items-center gap-1.5 font-semibold">
                           <Check className="h-4 w-4 shrink-0 text-success" aria-hidden />
-                          {i.nome}
+                          {nome}
                         </span>
                         <Origens partes={i.partes.filter(parteComprada)} nomes={nomes} />
                         {erroDaEntrada?.chave === i.chave && (
@@ -335,11 +341,11 @@ export function ListaDeCompras() {
                       <td className={ACOES}>
                         {aguarda ? (
                           <>
-                            <Button variant="ghost" size="sm" aria-label={`Registrar entrada no estoque: ${i.nome}`} disabled={ocupado} onClick={() => registrarEntrada(i)}>
+                            <Button variant="ghost" size="sm" aria-label={`Registrar entrada no estoque: ${nome}`} disabled={ocupado} onClick={() => registrarEntrada(i)}>
                               <PackagePlus aria-hidden />
                               Registrar entrada no estoque
                             </Button>
-                            <Button variant="ghost" size="sm" aria-label={`Desfazer: ${i.nome}`} title="Desfazer" disabled={ocupado} onClick={() => mudar.mutate({ acao: 'desfazer', chave: i.chave })}>
+                            <Button variant="ghost" size="sm" aria-label={`Desfazer: ${nome}`} title="Desfazer" disabled={ocupado} onClick={() => mudar.mutate({ acao: 'desfazer', chave: i.chave })}>
                               <RotateCcw aria-hidden />
                               <span className="hidden sm:inline">Desfazer</span>
                             </Button>
@@ -353,7 +359,7 @@ export function ListaDeCompras() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          aria-label={`Remover dos comprados: ${i.nome}`}
+                          aria-label={`Remover dos comprados: ${nome}`}
                           title="Remover dos comprados"
                           disabled={ocupado}
                           onClick={() => mudar.mutate({ acao: 'apagar', chave: i.chave })}

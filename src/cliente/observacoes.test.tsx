@@ -45,7 +45,8 @@ describe('observações do pedido (campo retirado)', () => {
     await irAtePagamento(u);
     await screen.findByRole('button', { name: 'Confirmar encomenda' });
     expect(screen.queryByLabelText('Observações')).toBeNull();
-    expect(screen.queryByRole('textbox')).toBeNull();
+    // o único campo de texto do passo é o do cupom de desconto (04/11/2026), no Resumo
+    expect(screen.getAllByRole('textbox')).toEqual([screen.getByLabelText('Cupom de desconto')]);
     expect(screen.queryByPlaceholderText('Ex.: sem castanhas')).toBeNull();
     await anexarComprovanteNoFinalizar(u);
     await u.click(screen.getByRole('button', { name: 'Confirmar encomenda' }));

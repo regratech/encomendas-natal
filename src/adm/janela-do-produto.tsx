@@ -9,6 +9,7 @@ import { linhaDaPlanilha } from '@/dominio/precificacao';
 import type { ProdutoComCusto } from '@/dados/consultas';
 import type { Embalagem } from '@/dominio/produtos';
 import { cn } from '@/lib/utils';
+import { emFrase } from '@/lib/titulo';
 import { CamposDoCadastro } from './cadastro-do-produto';
 import { CAMPOS_DE_PRECO, CampoDePreco, SeletorDeEmbalagem, type CampoEditavel } from './campo-de-preco';
 import { useAvisoDeSair, useRascunhoDoProduto } from './rascunho-do-produto';
@@ -129,7 +130,7 @@ export function JanelaDoProduto({ produto: guardado, embalagens, aoFechar }: { p
         <div className={ESTILO.conteudo}>
           <DialogHeader className="gap-1 pr-10 text-left">
             <p className="sobretitulo">{guardado.categoria}</p>
-            <DialogTitle className="text-2xl leading-tight">{p.nome}</DialogTitle>
+            <DialogTitle className="text-2xl leading-tight">{emFrase(p.nome)}</DialogTitle>
             {r.erroAoSalvar && (
               <p role="alert" className="text-[12px] text-destructive">
                 {r.erroAoSalvar}

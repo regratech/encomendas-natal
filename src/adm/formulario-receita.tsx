@@ -214,7 +214,7 @@ function Formulario({ cadastro, receita }: { cadastro: Cadastro; receita?: Recei
                       }}
                     >
                       <Plus className="h-4 w-4 shrink-0 text-primary-forte" aria-hidden />
-                      <span className="min-w-0 flex-1 leading-snug">{i.nome}</span>
+                      <span className="min-w-0 flex-1 leading-snug">{emFrase(i.nome)}</span>
                       <span className="shrink-0 text-[12px] text-muted-foreground">
                         {i.tipo === 'insumo' ? 'Insumo' : 'Preparo pronto'} · {i.unidade}
                       </span>

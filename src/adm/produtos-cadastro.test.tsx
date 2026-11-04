@@ -155,6 +155,35 @@ describe('ADM: Novo produto', () => {
     expect(await screen.findByText('Torta Nova')).toBeInTheDocument();
   });
 
+  it('aviso de custo na vitrine: sem receita só informa (e deixa salvar); com receita mostra o valor calculado; Fora da vitrine não mostra', async () => {
+    const SEM_RECEITA = 'Este produto não tem receita, então o custo não foi calculado. Ele pode ir para a vitrine mesmo assim.';
+    const { u, repos, janela } = await abrirNovo();
+    expect(within(janela).getByText(SEM_RECEITA)).toBeInTheDocument();
+    await u.selectOptions(within(janela).getByLabelText('Disponibilidade'), 'Fora da vitrine');
+    expect(within(janela).queryByText(SEM_RECEITA)).toBeNull();
+    await u.selectOptions(within(janela).getByLabelText('Disponibilidade'), 'À venda');
+    expect(within(janela).getByText(SEM_RECEITA)).toBeInTheDocument();
+
+    // o aviso não bloqueia: o produto sem receita, com preço informado, vai à venda
+    await u.type(within(janela).getByLabelText('Nome'), 'Pavê Sem Receita');
+    await u.type(within(janela).getByLabelText('Preço de venda (R$)'), '60');
+    await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
+    await waitFor(async () => expect(await peloNome(repos, 'Pavê Sem Receita')).toMatchObject({ disponibilidade: 'a-venda', precoInformado: 60 }));
+  });
+
+  it('aviso de custo na vitrine: com receita mostra "Valor calculado" igual ao Preço de venda da conta aberta', async () => {
+    const { u, janela } = await abrirNovo();
+    await u.click(within(janela).getByRole('radio', { name: /Preço calculado/ }));
+    await u.selectOptions(within(janela).getByLabelText('Receita'), TORTA);
+    await u.type(within(janela).getByLabelText('% de venda'), '40');
+    const conta = await within(janela).findByRole('region', { name: 'Conta do preço de venda' });
+    expect(within(conta).getByText('Preço de venda').nextSibling).toHaveTextContent(/R\$\s131,26/);
+    expect(within(janela).getByText(/Valor calculado:/)).toHaveTextContent(/Valor calculado:\s*R\$\s131,26/);
+    expect(within(janela).queryByText(/não tem receita/)).toBeNull();
+    await u.selectOptions(within(janela).getByLabelText('Disponibilidade'), 'Fora da vitrine');
+    expect(within(janela).queryByText(/Valor calculado:/)).toBeNull();
+  });
+
   it('Preço calculado: a % de venda vai de 0 a 99,9', async () => {
     const { u, repos, janela } = await abrirNovo();
     await u.type(within(janela).getByLabelText('Nome'), 'Torta Cara');
@@ -185,6 +214,7 @@ describe('ADM: editar o cadastro de um produto da planilha', () => {
     const { u, repos, janela } = await abrirJanelaDe(NOME_DA_TORTA);
     expect(within(janela).getByRole('radio', { name: /Preço calculado/ })).toBeChecked();
     expect(within(janela).getByText(/Pela conta da planilha:/)).toHaveTextContent(/R\$\s164,40/);
+    expect(within(janela).getByText(/Valor calculado:/)).toHaveTextContent(/R\$\s164,40/); // produto da planilha na vitrine: o preço da conta dela
     // a descrição curta da semente já vem no campo (14/10): troca-se pelo texto da dona
     await u.clear(within(janela).getByLabelText('Descrição'));
     await u.type(within(janela).getByLabelText('Descrição'), 'Massa amanteigada');

@@ -112,6 +112,7 @@ import {
   PRIMEIRO_NUMERO_DE_PEDIDO,
   proximoNumeroDoPedido,
   situacaoValida,
+  totais,
   type MudancaEmLote,
   type NovoPedido,
   type Pedido,
@@ -133,6 +134,7 @@ import {
   type MedidorDeDistancia,
 } from '@/dominio/frete';
 import { errosDoProduto, lerDataUrl, novoProduto, type DadosDoProdutoNovo } from '@/dominio/cadastro-de-produto';
+import { acharCupom, aplicarCupom, cupomParaGuardar, MENSAGEM_CUPOM_ESGOTADO, type Cupom, type CupomDoPedido } from '@/dominio/cupons';
 import { estaAVenda, PREFIXO_DAS_MIDIAS, videosDoProduto, type Embalagem, type Fornecedor, type Midia, type Produto, type Receita } from '@/dominio/produtos';
 import type { TarefaDeProducao } from '@/dominio/tarefas';
 import type { Veiculo } from '@/dominio/veiculos';
@@ -438,8 +440,18 @@ export interface Repositorios extends RepositoriosDaCozinha, RepositoriosDeEntre
     obter(): Promise<ConfiguracaoDoFrete>;
     salvar(c: ConfiguracaoDoFrete): Promise<ConfiguracaoDoFrete>;
     calcular(endereco: Endereco, limite?: { limitarPor?: string }): Promise<FreteDoPedido>;
-    /** "Calcular Frete por Distância" está ligado? (público: o Finalizar só pergunta o frete quando está.) */
+    /** "Calcular Frete por Distância" está ligado, ou é o frete próprio? (público: o Finalizar só pergunta o frete quando está.) */
     ligado(): Promise<boolean>;
+  };
+  /**
+   * Os cupons de desconto (04/11/2026): `listar` e `salvar` em Configurações › Cupons de desconto (só o administrador;
+   * os usos são sempre os guardados); `conferir` um código na sacola (o cliente, sem ver a lista): o código e o desconto
+   * para este subtotal dos produtos, ou a recusa. O uso só é contado por `pedidos.criar`.
+   */
+  cupons: {
+    listar(): Promise<Cupom[]>;
+    salvar(c: Cupom): Promise<Cupom>;
+    conferir(codigo: string, subtotalDosProdutos: number): Promise<CupomDoPedido>;
   };
   identidade: {
     obter(): Promise<IdentidadeVisual>;
@@ -533,6 +545,8 @@ const CHAVES = {
   descricoesSemeadas: 'encomendas:descricoes-semeadas',
   /** Os planos de evento (Planejar Evento, 16/10/2026). */
   planosDeEvento: CHAVE_DOS_PLANOS_DE_EVENTO,
+  /** Os cupons de desconto, com a contagem dos usos (04/11/2026). */
+  cupons: 'encomendas:cupons',
 };
 /** A imagem de cada embalagem fica numa chave própria, para não encher a lista de embalagens. */
 const chaveDaImagemDaEmbalagem = (id: string) => `encomendas:embalagem-imagem:${id}`;
@@ -1201,6 +1215,19 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
           const { responsavelPelaRetirada: _r, horarioDaRetirada: _h, ...semRetirada } = novo;
           novo = semRetirada;
         }
+        // O cupom de desconto (04/11/2026): refeito aqui, na hora do pedido (o código e o desconto da tela não valem).
+        // O uso é contado na mesma gravação do pedido: na API sem estado, dois pedidos ao mesmo tempo gravam a mesma
+        // chave dos cupons e o segundo roda de novo (conflito), já vendo o uso do primeiro; o limite nunca passa.
+        let cuponsComUso: Cupom[] | undefined;
+        if (novo.cupom !== undefined) {
+          const cupons = ler<Cupom[]>(CHAVES.cupons, () => []);
+          const cupom = acharCupom(cupons, typeof novo.cupom?.codigo === 'string' ? novo.cupom.codigo : '');
+          const { subtotal } = totais(novo.itens);
+          const conta = aplicarCupom(cupom, subtotal, new Date());
+          if ('recusa' in conta) throw new ErroDeAcesso(conta.recusa);
+          novo = { ...novo, cupom: { codigo: cupom!.codigo, desconto: conta.desconto }, ...totais(novo.itens, novo.frete, conta.desconto) };
+          cuponsComUso = cupons.map((c) => (c.id === cupom!.id ? { ...c, usos: c.usos + 1 } : c));
+        }
         // Contador permanente: o número de um pedido apagado de vez (ou na lixeira) nunca volta. Sem contador, parte do
         // maior número guardado. Os pedidos novos começam em 5400; os que já existem ficam com o número que têm.
         // Vários buffets (28/10/2026): na API sem estado o primeiro número é o do buffet (`primeiroNumeroDoPedido`).
@@ -1220,6 +1247,7 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
         };
         gravar(CHAVES.pedidos, [...todos, semArquivo(pedido)]);
         gravar(CHAVES.ultimoNumero, numero);
+        if (cuponsComUso) gravar(CHAVES.cupons, cuponsComUso);
         return pedido;
       },
       salvar: async (p) => {
@@ -1234,6 +1262,9 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
         if (guardado) {
           const { frete: _enviado, ...semFrete } = p;
           p = guardado.frete ? { ...semFrete, frete: guardado.frete } : semFrete;
+          // o cupom também (04/11/2026): o desconto fica o da hora do pedido
+          const { cupom: _cupomEnviado, ...semCupom } = p;
+          p = guardado.cupom ? { ...semCupom, cupom: guardado.cupom } : semCupom;
         }
         // A retirada não ganha veículo nem quem leva por aqui (nem trocando a modalidade na mesma gravação).
         if (ehRetirada(guardado ?? p) || ehRetirada(p)) {
@@ -1280,7 +1311,11 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
           throw new ErroDeAcesso(erro instanceof Error ? erro.message : String(erro));
         }
         if (cancelado !== atual) {
+          // o cupom usado volta a ter o uso (decisão da dona de 04/11/2026), nunca abaixo de zero
+          const cupons = atual.cupom ? ler<Cupom[]>(CHAVES.cupons, () => []) : [];
+          const doPedido = atual.cupom && acharCupom(cupons, atual.cupom.codigo);
           gravar(CHAVES.pedidos, guardar(todos, cancelado));
+          if (doPedido) gravar(CHAVES.cupons, guardar(cupons, { ...doPedido, usos: Math.max(doPedido.usos - 1, 0) }));
           // um aviso "pedido cancelado" na caixa de saída, uma vez só por pedido (reabrir e cancelar de novo não repete)
           await avisarCliente([{ antes: atual, depois: cancelado }]);
         }
@@ -1291,7 +1326,15 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
         const atual = todos.find((p) => p.id === id);
         if (!atual) throw new ErroDeAcesso(MENSAGEM_PEDIDO_NAO_ENCONTRADO);
         const reaberto = reabrirPedido(atual);
-        if (reaberto !== atual) gravar(CHAVES.pedidos, guardar(todos, reaberto));
+        if (reaberto !== atual) {
+          // o cupom do pedido conta o uso de novo (decisão da dona de 04/11/2026): sem uso sobrando, o pedido não reabre;
+          // o cupom apagado nesse meio-tempo não muda nada
+          const cupons = atual.cupom ? ler<Cupom[]>(CHAVES.cupons, () => []) : [];
+          const doPedido = atual.cupom && acharCupom(cupons, atual.cupom.codigo);
+          if (doPedido && doPedido.limiteDeUsos !== undefined && doPedido.usos >= doPedido.limiteDeUsos) throw new ErroDeAcesso(MENSAGEM_CUPOM_ESGOTADO);
+          gravar(CHAVES.pedidos, guardar(todos, reaberto));
+          if (doPedido) gravar(CHAVES.cupons, guardar(cupons, { ...doPedido, usos: doPedido.usos + 1 }));
+        }
         return reaberto;
       },
       excluir: async (id) => gravar(CHAVES.pedidos, pedidosSemArquivo().map((p) => (p.id === id ? { ...p, excluidoEm: new Date().toISOString() } : p))),
@@ -1462,12 +1505,17 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
     },
     frete: {
       obter: async () => configuracaoDoFrete(),
-      // liga sozinho quando o servidor tem a chave do mapa, a não ser que o buffet tenha desmarcado
-      ligado: async () => configuracaoDoFrete().calcularPorDistancia && !!opcoes.medidorDeDistancia,
+      // liga sozinho quando o servidor tem a chave do mapa, a não ser que o buffet tenha desmarcado; o frete próprio
+      // (valor fixo, 04/11/2026) não precisa do mapa
+      ligado: async () => {
+        const config = configuracaoDoFrete();
+        return config.modo === 'proprio' || (config.calcularPorDistancia && !!opcoes.medidorDeDistancia);
+      },
       salvar: async (c) => {
         exigir(errosDaConfiguracaoDoFrete(c ?? {}));
         const saida = c.saida && Object.values(c.saida).some((v) => typeof v === 'string' && v.trim()) ? { ...ENDERECO_VAZIO, ...c.saida } : undefined;
-        const guardada = configuracaoDoFreteParaGuardar(c, saida);
+        // os números de uma regra gravada antes de 04/11/2026 continuam guardados (sem valer)
+        const guardada = configuracaoDoFreteParaGuardar(c, saida, ler<Partial<ConfiguracaoDoFreteGuardada> | null>(CHAVE_DO_FRETE, () => null));
         gravar(CHAVE_DO_FRETE, guardada);
         return configuracaoDoFreteLida(guardada);
       },
@@ -1481,8 +1529,10 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
         });
         const config = configuracaoDoFrete();
         // desligado: nada vai ao mapa
-        if (!config.calcularPorDistancia) return aCombinar('desligado');
+        if (config.modo === 'sistema' && !config.calcularPorDistancia) return aCombinar('desligado');
         if (!enderecoCompletoParaOFrete(endereco)) return aCombinar('endereco-incompleto');
+        // frete próprio (04/11/2026): o valor fixo para qualquer entrega, sem medir a distância
+        if (config.modo === 'proprio' && config.valorProprio !== undefined) return { situacao: 'calculado', valor: config.valorProprio, calculadoEm };
         // a saída das entregas: a do Frete ou, sem ela, o endereço de retirada
         const retirada = (await repositorios.configuracao.obter()).retirada;
         const origem = config.saida && enderecoCompletoParaOFrete(config.saida) ? config.saida : retirada;
@@ -1495,6 +1545,24 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
         const conta = valorDoFrete(medida.km, regra);
         if (!conta.dentro) return aCombinar('acima-do-limite', medida.km);
         return { situacao: 'calculado', valor: conta.valor, distanciaKm: medida.km, regra, calculadoEm };
+      },
+    },
+    cupons: {
+      listar: async () => ler<Cupom[]>(CHAVES.cupons, () => []),
+      salvar: async (c) => {
+        const guardados = ler<Cupom[]>(CHAVES.cupons, () => []);
+        const pronto = cupomParaGuardar(c, guardados);
+        if ('erro' in pronto) throw new ErroDeAcesso(pronto.erro);
+        gravar(CHAVES.cupons, guardar(guardados, pronto.cupom));
+        return pronto.cupom;
+      },
+      // só confere: o uso é contado ao criar o pedido
+      conferir: async (codigo, subtotalDosProdutos) => {
+        const cupom = acharCupom(ler<Cupom[]>(CHAVES.cupons, () => []), typeof codigo === 'string' ? codigo : '');
+        const subtotal = typeof subtotalDosProdutos === 'number' && Number.isFinite(subtotalDosProdutos) ? Math.max(subtotalDosProdutos, 0) : 0;
+        const conta = aplicarCupom(cupom, subtotal, new Date());
+        if ('recusa' in conta) throw new ErroDeAcesso(conta.recusa);
+        return { codigo: cupom!.codigo, desconto: conta.desconto };
       },
     },
     identidade: {

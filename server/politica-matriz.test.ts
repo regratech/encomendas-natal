@@ -27,7 +27,8 @@ function todosOsMetodos(): string[] {
 
 /** A vitrine da loja (03/11/2026): abre sem login; a conta só é pedida ao fechar a compra. */
 const VITRINE = ['produtos.listar', 'embalagens.listar', 'receitas.listar', 'precos.obter'];
-const PUBLICOS = ['configuracao.obter', 'identidade.obter', 'pedidos.obter', 'frete.ligado', ...VITRINE];
+// conferir um código de cupom na sacola (04/11/2026): só o desconto daquele código; listar e salvar ficam com o administrador
+const PUBLICOS = ['configuracao.obter', 'identidade.obter', 'pedidos.obter', 'frete.ligado', 'cupons.conferir', ...VITRINE];
 /** O que cada papel pode, além do público. Mudou a política? Mude aqui também, de propósito. */
 const LIBERADOS: Record<Papel, string[]> = {
   anonimo: PUBLICOS,

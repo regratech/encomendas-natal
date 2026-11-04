@@ -97,13 +97,13 @@ export function ComandaImpressa({ comanda: c, largura, impressaEm }: { comanda: 
           return (
             <div key={i.produtoId} style={{ marginTop: '1.5mm' }}>
               <p style={{ fontWeight: 700, margin: 0 }}>
-                {i.unidades > 0 ? `${i.unidades} ×` : `${i.pessoas} pessoas ·`} {i.nome}
+                {i.unidades > 0 ? `${i.unidades} ×` : `${i.pessoas} pessoas ·`} {emFrase(i.nome)}
               </p>
               {i.unidades > 0 && etapas.length > 0 && (
                 <ol style={{ margin: '0.5mm 0 0', paddingLeft: '1.4em' }}>
                   {etapas.map((e) => (
                     <li key={e.bloco}>
-                      {e.nome}: {quantidadeDaEtapa(e.quantidade, e.unidade)}
+                      {emFrase(e.nome)}: {quantidadeDaEtapa(e.quantidade, e.unidade)}
                       {i.unidades > 1 && ` (${quantidadeDaEtapa(e.quantidadePorUnidade, e.unidade)} por unidade)`}
                       {e.situacao === 'Pronto no Estoque' && ' · pronto no estoque'}
                     </li>

@@ -35,7 +35,7 @@ describe('aviso de pedido cancelado', () => {
       numero: pedido.numero,
       email: 'ana@ex.com',
       assunto: `Pedido #${pedido.numero}: cancelado`,
-      texto: `Olá, Ana Souza Sigilosa.\n\nSeu pedido #${pedido.numero} foi cancelado.`,
+      texto: expect.stringContaining(`Olá, Ana Souza Sigilosa.\n\nSeu pedido #${pedido.numero} foi cancelado.\n\nSeu pedido:\n`),
       situacao: 'pendente',
       tentativas: 0,
       motivo: MOTIVO_SEM_SERVICO,
@@ -99,7 +99,7 @@ describe('avisos das mudanças que não são feitas à mão', () => {
     await r.pedidos.mudarEmLote({ ids: [aMao.id], campo: 'situacaoDaEntrega', valor: 'Entregue' });
     const [doEntregador] = await r.notificacoes.doPedido(doJoao.id);
     const [feitoAMao] = await r.notificacoes.doPedido(aMao.id);
-    expect(doEntregador).toMatchObject({ evento: 'entregue', situacao: 'pendente', assunto: `Pedido #${doJoao.numero}: entregue`, texto: `Olá, Ana Souza Sigilosa.\n\nSeu pedido #${doJoao.numero} foi entregue.` });
+    expect(doEntregador).toMatchObject({ evento: 'entregue', situacao: 'pendente', assunto: `Pedido #${doJoao.numero}: entregue`, texto: expect.stringContaining(`Olá, Ana Souza Sigilosa.\n\nSeu pedido #${doJoao.numero} foi entregue.\n\nSeu pedido:\n`) });
     expect(doEntregador.texto.replaceAll(String(doJoao.numero), 'N')).toBe(feitoAMao.texto.replaceAll(String(aMao.numero), 'N'));
     await expect(r.entregador.marcarComoEntregue(joao.id, doJoao.id)).rejects.toThrow();
     expect(await eventos(r, doJoao.id)).toEqual(['entregue']);

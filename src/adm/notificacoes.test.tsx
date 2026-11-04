@@ -84,7 +84,7 @@ describe('página das notificações guardadas', () => {
     expect(texto.textContent).toContain('Olá, Bruno Dias.');
     expect(texto.textContent).toContain('Entrega em:\nRua A, 10');
     expect(texto.textContent).toContain('Preferência de horário informada: Manhã');
-    expect(texto.textContent).not.toMatch(/R\$/);
+    expect(texto.textContent).toContain('Seu pedido:\n');
 
     await u.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());

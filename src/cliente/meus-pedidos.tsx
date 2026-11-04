@@ -18,11 +18,12 @@ export function dataCurta(iso: string): string {
   return new Intl.DateTimeFormat('pt-BR').format(new Date(iso));
 }
 
-/** "Torta de Limão", "Torta de Limão E Mais 2 Itens" (o nome do produto fica como foi cadastrado). */
+/** "Torta de Limão", "Torta de Limão e mais 2 itens" (o nome do produto no padrão de escrita, sem mudar o dado: pedido da dona de 04/11/2026). */
 export function resumoDosItens(itens: Pedido['itens']): string {
   if (itens.length === 0) return '';
   const resto = itens.length - 1;
-  return resto === 0 ? itens[0].nome : `${itens[0].nome} e mais ${resto === 1 ? '1 item' : `${resto} itens`}`;
+  const nome = emFrase(itens[0].nome);
+  return resto === 0 ? nome : `${nome} e mais ${resto === 1 ? '1 item' : `${resto} itens`}`;
 }
 
 /** `/meus-pedidos`: as encomendas da conta, da mais nova para a mais antiga, numa lista só. `semTitulo` é para a aba do perfil. */

@@ -6,6 +6,7 @@ import { arredondar, formatarReais } from '@/dominio/dinheiro';
 import { valorUnitario } from '@/dominio/precificacao';
 import { estaAVenda, fotosDaVitrine, unidadeDeVendaDe, videoDaVitrine, type Embalagem, type Produto } from '@/dominio/produtos';
 import { cn } from '@/lib/utils';
+import { emFrase } from '@/lib/titulo';
 import { CarrosselDoProduto } from './carrossel-do-produto';
 import { useSacola } from './sacola';
 
@@ -122,7 +123,7 @@ export function DetalheDoProduto({ produto, embalagem, aoFechar }: { produto: Pr
         <div className="grid gap-4 p-5 sm:p-6">
           <DialogHeader className="gap-1 pr-8 text-left">
             <p className="sobretitulo">{produto.categoria}</p>
-            <DialogTitle className="text-[22px] leading-tight">{produto.nome}</DialogTitle>
+            <DialogTitle className="text-[22px] leading-tight">{emFrase(produto.nome)}</DialogTitle>
           </DialogHeader>
           <PrecoDoProduto produto={produto} embalagem={embalagem} grande />
           {produto.descricao && <p className="whitespace-pre-line break-words text-[14px] leading-relaxed text-muted-foreground">{produto.descricao}</p>}

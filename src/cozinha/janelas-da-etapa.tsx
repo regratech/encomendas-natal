@@ -15,6 +15,7 @@ import { converter, mesmaGrandeza } from '@/dominio/insumos';
 import { AREAS } from '@/dominio/permissoes';
 import { linhasBaixadas, MENSAGEM_FALTA_NO_ESTOQUE, temFalta, textoDaFalta, type Devolucao, type TarefaDeProducao } from '@/dominio/tarefas';
 import { cn } from '@/lib/utils';
+import { emFrase } from '@/lib/titulo';
 
 
 /** Onde a comanda aparece: dentro do ADM (Produção › Cozinha) ou na tela própria da cozinha (`/cozinha`). */
@@ -77,12 +78,12 @@ export function JanelaDeComecar({ modo, comanda, item, etapas, responsavel, aoFe
   const usaPreparo = etapas.some((e) => (e.conferencia?.linhas ?? []).some((l) => l.alvo === 'preparo' && !l.semEstoque));
   const botao = tamanhoDoBotao(modo);
   return (
-    <Janela titulo={etapas.length === 1 ? `Começar: ${etapas[0].nome}` : `Começar tudo: ${item.nome}`} aoFechar={aoFechar} larga>
+    <Janela titulo={etapas.length === 1 ? `Começar: ${emFrase(etapas[0].nome)}` : `Começar tudo: ${emFrase(item.nome)}`} aoFechar={aoFechar} larga>
       <div className="grid gap-4 px-4 py-4 sm:px-6">
         {etapas.map((e) => (
           <section key={e.bloco} aria-label={`O que usa: ${e.nome}`} className="grid gap-1.5">
             <p className="flex flex-wrap items-baseline justify-between gap-x-3">
-              <span className="break-words font-semibold">{e.nome}</span>
+              <span className="break-words font-semibold">{emFrase(e.nome)}</span>
               <span className="numeros text-sm text-muted-foreground">Fazer: {quantidadeDaEtapa(e.quantidade, e.unidade)}</span>
             </p>
             {item.semConta ? (
@@ -172,7 +173,7 @@ export function JanelaDeConcluir({ modo, comanda, item, etapas, responsavel, aoF
     const preparos: Record<number, number> = {};
     for (const e of etapas.filter(entraNoEstoque)) {
       const n = lerNumero(quantidades[e.bloco] ?? '');
-      if (n === null || !(n > 0)) recusas.push(`Informe quanto entra em preparos prontos: ${e.preparoDaEtapa!.nome}.`);
+      if (n === null || !(n > 0)) recusas.push(`Informe quanto entra em preparos prontos: ${emFrase(e.preparoDaEtapa!.nome)}.`);
       else preparos[e.bloco] = n;
     }
     setErros(recusas);
@@ -181,12 +182,12 @@ export function JanelaDeConcluir({ modo, comanda, item, etapas, responsavel, aoF
 
   const mensagens = erros.length ? erros : concluir.isError ? [mensagemDaRegra(concluir.error, 'Não foi possível concluir.', nomesDaEtapa(item, etapas))] : [];
   return (
-    <Janela titulo={etapas.length === 1 ? `Concluir: ${etapas[0].nome}` : `Concluir tudo: ${item.nome}`} aoFechar={aoFechar}>
+    <Janela titulo={etapas.length === 1 ? `Concluir: ${emFrase(etapas[0].nome)}` : `Concluir tudo: ${emFrase(item.nome)}`} aoFechar={aoFechar}>
       <form onSubmit={enviar} noValidate className="grid gap-4 px-6 pt-4">
         <ul className="grid gap-1 text-sm">
           {etapas.map((e) => (
             <li key={e.bloco} className="flex flex-wrap items-baseline justify-between gap-x-3">
-              <span className="break-words font-semibold">{e.nome}</span>
+              <span className="break-words font-semibold">{emFrase(e.nome)}</span>
               <span className="numeros text-muted-foreground">{quantidadeDaEtapa(emAndamento(e), e.unidade)}</span>
             </li>
           ))}
@@ -195,7 +196,7 @@ export function JanelaDeConcluir({ modo, comanda, item, etapas, responsavel, aoF
         {etapas.filter(entraNoEstoque).map((e) => (
           <Campo
             key={e.bloco}
-            rotulo={`Entra em preparos prontos: ${e.preparoDaEtapa!.nome} (${e.preparoDaEtapa!.unidade})`}
+            rotulo={`Entra em preparos prontos: ${emFrase(e.preparoDaEtapa!.nome)} (${e.preparoDaEtapa!.unidade})`}
             inputMode="decimal"
             autoComplete="off"
             value={quantidades[e.bloco] ?? ''}
@@ -253,8 +254,8 @@ export function JanelaDeCancelar({
     if (!responsavel.trim()) recusas.push('Informe o nome de quem está cancelando.');
     const devolucoes = baixadas.map((l): Devolucao => {
       const numero = lerNumero(voltas[chave(l)] ?? '');
-      if (numero === null || numero < 0) recusas.push(`Informe quanto volta ao estoque: ${l.nome} (pode ser zero).`);
-      else if (numero > l.baixado + 1e-9) recusas.push(`${l.nome}: não pode voltar mais do que saiu (${quantidadeDaEtapa(l.baixado, l.unidade)}).`);
+      if (numero === null || numero < 0) recusas.push(`Informe quanto volta ao estoque: ${emFrase(l.nome)} (pode ser zero).`);
+      else if (numero > l.baixado + 1e-9) recusas.push(`${emFrase(l.nome)}: não pode voltar mais do que saiu (${quantidadeDaEtapa(l.baixado, l.unidade)}).`);
       return { alvo: l.alvo, alvoId: l.alvoId!, quantidade: numero ?? 0, unidade: l.unidade };
     });
     setErros(recusas);
@@ -265,7 +266,7 @@ export function JanelaDeCancelar({
   const mensagens = erros.length ? erros : cancelar.isError ? [mensagemDaRegra(cancelar.error, 'Não foi possível cancelar.', nomes)] : [];
   const botao = tamanhoDoBotao(modo);
   return (
-    <Janela titulo={`Cancelar: ${t.etapa}`} aoFechar={aoFechar} larga={baixadas.length > 0}>
+    <Janela titulo={`Cancelar: ${emFrase(t.etapa)}`} aoFechar={aoFechar} larga={baixadas.length > 0}>
       <form onSubmit={enviar} noValidate className="grid gap-4 px-6 pt-4">
         <p className="numeros text-sm">
           <span className="font-semibold">{quantidadeDaEtapa(t.quantidade, t.unidade)}</span>
@@ -280,7 +281,7 @@ export function JanelaDeCancelar({
               {baixadas.map((l) => (
                 <li key={chave(l)}>
                   <Campo
-                    rotulo={`Volta ao estoque: ${l.nome} (${l.unidade})`}
+                    rotulo={`Volta ao estoque: ${emFrase(l.nome)} (${l.unidade})`}
                     inputMode="decimal"
                     autoComplete="off"
                     value={voltas[chave(l)] ?? ''}
@@ -356,12 +357,12 @@ export function JanelaDeConcluirComanda({ modo, comanda, responsavel, aoFechar, 
         <ul aria-label="O que falta fazer" className="grid gap-3">
           {pendentes.map(({ item, etapas }) => (
             <li key={item.produtoId} className="grid gap-1">
-              <p className="break-words font-semibold">{item.nome}</p>
+              <p className="break-words font-semibold">{emFrase(item.nome)}</p>
               <ol className="grid gap-0.5 text-sm">
                 {etapas.map((e) => (
                   <li key={e.bloco} className="flex flex-wrap items-baseline justify-between gap-x-3">
                     <span className="break-words">
-                      {e.nome}
+                      {emFrase(e.nome)}
                       {e.responsavel && <span className="text-muted-foreground"> · {e.responsavel.nome}</span>}
                     </span>
                     <span className="numeros text-muted-foreground">
@@ -376,7 +377,7 @@ export function JanelaDeConcluirComanda({ modo, comanda, responsavel, aoFechar, 
         <p className="text-[13px] text-muted-foreground">
           Cada etapa começa e é concluída na ordem de fazer. O estoque é baixado uma vez só, pelas regras de sempre; o que já começou não baixa de novo.
         </p>
-        {foraDaCozinha.length > 0 && <p className="text-[13px] text-muted-foreground">Fica fora (pedido antigo por pessoa): {foraDaCozinha.map((i) => i.nome).join(', ')}.</p>}
+        {foraDaCozinha.length > 0 && <p className="text-[13px] text-muted-foreground">Fica fora (pedido antigo por pessoa): {foraDaCozinha.map((i) => emFrase(i.nome)).join(', ')}.</p>}
         {faltasAgora.length > 0 && !concluir.isError && (
           <Alerta tipo="aviso" className="mb-0">
             <p className="font-semibold">Não há saldo suficiente no estoque para concluir a comanda.</p>

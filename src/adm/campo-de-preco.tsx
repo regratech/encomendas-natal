@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import { formatarReais, lerNumero } from '@/dominio/dinheiro';
 import { Seletor } from '@/componentes/ui/seletor';
 import type { Embalagem } from '@/dominio/produtos';
+import { emFrase } from '@/lib/titulo';
 
 export type CampoEditavel = 'porPax' | 'pesoUnitario' | 'percentualVenda';
 
@@ -88,7 +89,7 @@ export function SeletorDeEmbalagem({ embalagens, valor, aoMudar, id, compacto, c
     <Seletor id={id} compacto={compacto} classeDoContorno={classeDoContorno} value={valor} onChange={(e) => aoMudar(e.target.value)}>
       {embalagens.map((e) => (
         <option key={e.id} value={e.id}>
-          {e.nome} · {formatarReais(e.custo)}
+          {emFrase(e.nome)} · {formatarReais(e.custo)}
         </option>
       ))}
       <option value="">Sem embalagem</option>

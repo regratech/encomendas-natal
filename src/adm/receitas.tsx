@@ -11,6 +11,7 @@ import { formatarReais } from '@/dominio/dinheiro';
 import { calcularFicha, ehReceitaNova, type Cadastro } from '@/dominio/fichas';
 import type { Receita } from '@/dominio/produtos';
 import { cn } from '@/lib/utils';
+import { emFrase } from '@/lib/titulo';
 import { reaisPorUnidade } from './ficha-da-receita-nova';
 import { BotaoImportarPlanilha } from './botao-importar-planilha';
 
@@ -120,7 +121,7 @@ function Grupo({ categoria, receitas, precos, cadastro }: { categoria: string; r
   return (
     <section aria-label={categoria} className="mb-8">
       <h2 className="sobretitulo mb-3 flex items-baseline gap-2">
-        {categoria}
+        {emFrase(categoria)}
         <span className="numeros font-medium tracking-normal">{receitas.length}</span>
       </h2>
       <ul className="cartao overflow-hidden">
@@ -133,7 +134,7 @@ function Grupo({ categoria, receitas, precos, cadastro }: { categoria: string; r
                 className="group flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-5"
               >
                 <span className="min-w-0 flex-1">
-                  <span className="block font-medium leading-snug">{r.titulo}</span>
+                  <span className="block font-medium leading-snug">{emFrase(r.titulo)}</span>
                   <span className="mt-0.5 block text-[13px] text-muted-foreground">{detalhe}</span>
                 </span>
                 <span className="numeros flex shrink-0 flex-col items-end text-right leading-tight">

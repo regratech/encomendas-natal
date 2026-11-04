@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/componentes/
 import { useFornecedores } from '@/dados/consultas';
 import { CATEGORIAS, TAMANHO_MAXIMO_DA_IMAGEM, TIPOS_DA_IMAGEM, type Embalagem, type Produto } from '@/dominio/produtos';
 import { lerComoDataUrl } from '@/lib/ler-arquivo';
+import { emFrase } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
 
 /** Janela do formulário: uma rolagem só (a da janela), com o título sempre à vista. */
@@ -179,7 +180,7 @@ export function FormularioEmbalagem({ inicial, produtos, aoSalvar, aoCancelar, e
               <fieldset key={g.categoria} className="grid gap-1">
                 <legend className="mb-1 text-[12px] font-semibold text-muted-foreground">{g.categoria}</legend>
                 {g.itens.map((p) => (
-                  <CaixaDeSelecao key={p.id} rotulo={p.nome} classeDoContorno="text-[13px]" checked={marcados.has(p.id)} onChange={() => alternar(p.id)} />
+                  <CaixaDeSelecao key={p.id} rotulo={emFrase(p.nome)} classeDoContorno="text-[13px]" checked={marcados.has(p.id)} onChange={() => alternar(p.id)} />
                 ))}
               </fieldset>
             ))}

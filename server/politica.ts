@@ -6,9 +6,10 @@
  * SEMPRE da sessão do servidor (`QuemPede`), nunca dos argumentos: o id da conta que a tela manda é ignorado.
  *
  *   anônimo (todos)  configuração (só os campos públicos) e identidade visual (públicas: a página de entrar mostra o nome, o logo e as cores)
- *                    e o andamento de um pedido pelo link (sem itens, valores ou contatos)
+ *                    e o andamento de um pedido pelo link (sem itens, valores ou contatos); conferir UM código de cupom
+ *                    na sacola (04/11/2026: só o desconto daquele código, nunca a lista dos cupons)
  *   cliente          produtos e embalagens da vitrine (sem custo; desde 26/10/2026 a loja só abre depois de entrar);
- *                    a própria conta e os próprios pedidos; criar pedido (preços e frete refeitos aqui), calcular o frete
+ *                    a própria conta e os próprios pedidos; criar pedido (preços, frete e cupom refeitos aqui), calcular o frete
  *                    do endereço (com limite de consultas novas ao mapa por conta) e enviar o comprovante
  *   entregador       só o painel e o "Marcar como Entregue" dele; o painel só com o nome de quem recebe, sem telefone,
  *                    e-mail ou conta do cliente (26/10/2026); e nem o andamento público de um pedido pelo id
@@ -116,6 +117,8 @@ async function pedidoDoCliente(r: Repositorios, novo: unknown, contaId: string):
     ...(comprovante && { comprovante }),
     ...(observacoes && { observacoes }),
     ...(frete && { frete }),
+    // o cupom vai só com o código: `pedidos.criar` confere, calcula o desconto e conta o uso (04/11/2026)
+    ...(n.cupom !== undefined && { cupom: { codigo: texto(n.cupom?.codigo), desconto: 0 } }),
   };
 }
 
@@ -147,6 +150,9 @@ export const POLITICA: Record<string, Partial<Record<Papel, Regra>>> = {
   // o frete do endereço, antes de confirmar: as consultas novas ao mapa contam no limite da conta da sessão
   // só se o cálculo pela distância está ligado (sem nenhum número da conta)
   'frete.ligado': { anonimo: (r) => r.frete.ligado() },
+  // a sacola confere um código de cupom (04/11/2026), com ou sem conta: só o código e o desconto dele; listar e criar
+  // cupons ficam com o administrador
+  'cupons.conferir': { anonimo: (r, [codigo, subtotal]) => r.cupons.conferir(texto(codigo), Number(subtotal)) },
   'frete.calcular': { cliente: (r, [endereco], q) => r.frete.calcular((endereco ?? {}) as Endereco, { limitarPor: q.cliente.id }) },
   'pedidos.criar': { cliente: async (r, [novo], q) => r.pedidos.criar(await pedidoDoCliente(r, novo, q.cliente.id)) },
   // o cliente só envia o comprovante do próprio pedido: o resto do que a tela manda é ignorado

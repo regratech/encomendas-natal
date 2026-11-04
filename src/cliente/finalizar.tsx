@@ -24,7 +24,7 @@ import { perguntaDoFrete, useFreteLigado } from './consulta-do-frete';
 import { PassoDados } from './passo-dados';
 import { PassoEntrega, type EscolhaDaEntrega } from './passo-entrega';
 import { PassoPagamento, type EscolhaDoPagamento } from './passo-pagamento';
-import { MENSAGEM_ACABARAM_DE_ESGOTAR, MENSAGEM_ACABOU_DE_ESGOTAR, ResumoDosValores, useEsgotadosNoCatalogo, useItensDaSacola, useSacola } from './sacola';
+import { CampoDoCupom, MENSAGEM_ACABARAM_DE_ESGOTAR, MENSAGEM_ACABOU_DE_ESGOTAR, ResumoDosValores, useEsgotadosNoCatalogo, useItensDaSacola, useSacola } from './sacola';
 
 const PASSOS = [
   { numero: 1, nome: 'Seus dados' },
@@ -49,7 +49,7 @@ export function Finalizar() {
   const { limpar, definir, saiuEsgotado: saiuAoLerASacola } = useSacola();
   const esgotadosNoCatalogo = useEsgotadosNoCatalogo();
   useProdutosAoVivo();
-  const { itens, subtotal, total, carregando: carregandoSacola, esgotados } = useItensDaSacola();
+  const { itens, subtotal, total, carregando: carregandoSacola, esgotados, cupom, conferindoCupom } = useItensDaSacola();
   const configuracao = useConfiguracao();
   const consultas = useQueryClient();
   const navegar = useNavigate();
@@ -148,7 +148,7 @@ export function Finalizar() {
   }
 
   async function confirmar() {
-    if (!conta || enviando) return;
+    if (!conta || enviando || conferindoCupom) return;
     const pix = pagamento === 'pix';
     if (pix && !comprovante) return;
     // O passo Entrega já conferiu; sem a preferência de horário (ou com ela errada) a encomenda não é registrada.
@@ -231,6 +231,8 @@ export function Finalizar() {
         ...(responsavelPeloRecebimento && { responsavelPeloRecebimento }),
         ...(responsavelPelaRetirada && { responsavelPelaRetirada }),
         ...(horarioDaRetirada && { horarioDaRetirada }),
+        // o cupom aplicado (04/11/2026): o servidor confere de novo, calcula o desconto e conta o uso
+        ...(cupom && { cupom }),
       });
       concluido.current = true;
       navegar(`/pedido/${pedido.id}/recebido`, { replace: true });
@@ -239,6 +241,8 @@ export function Finalizar() {
       void consultas.invalidateQueries({ queryKey: ['produtos'] }); // se algo esgotou, a sacola o tira (com aviso)
       // o horário de retirada mudou em Configurações: relê o horário de funcionamento
       void consultas.invalidateQueries({ queryKey: ['configuracao'] });
+      // o cupom pode ter vencido ou chegado ao limite enquanto o cliente pagava: o Resumo confere de novo
+      void consultas.invalidateQueries({ queryKey: ['cupom'] });
       if (falha instanceof ErroDeAcesso && falha.message === MENSAGEM_FRETE_MUDOU) {
         void consultas.invalidateQueries({ queryKey: ['frete'] });
         void consultas.invalidateQueries({ queryKey: ['frete-ligado'] });
@@ -251,11 +255,18 @@ export function Finalizar() {
   const resumo = (
     <>
       <ItensDoResumo itens={itens} />
+      {/* o cupom de desconto (04/11/2026): aplicado na sacola ou aqui, antes de pagar */}
       <div className="mt-4 border-t pt-4">
-        <ResumoDosValores itens={itens} subtotal={subtotal} total={totalComFrete} frete={frete} retirada={!emCasa} />
+        <CampoDoCupom />
+      </div>
+      <div className="mt-4 border-t pt-4">
+        <ResumoDosValores itens={itens} subtotal={subtotal} total={totalComFrete} frete={frete} retirada={!emCasa} cupom={cupom} />
       </div>
     </>
   );
+
+  // No passo Pagamento o Resumo entra no quadro do pagamento (pedido da dona de 04/11/2026); nos outros fica do lado.
+  const resumoNoPagamento = passo === 3;
 
   return (
     <div className="mx-auto max-w-5xl">
@@ -263,6 +274,7 @@ export function Finalizar() {
       {avisoDeEsgotados}
       <TrilhaDePassos rotulo="Passos da encomenda" passos={PASSOS} atual={passo} aoEscolher={(n) => n < passo && setPasso(n)} />
       <div className="mt-2 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-8">
+        {!resumoNoPagamento && (
         <div className="mb-4 lg:hidden">
           <button
             type="button"
@@ -281,6 +293,7 @@ export function Finalizar() {
           </button>
           {resumoAberto && <div className="mt-2 rounded-md border border-border bg-card p-4">{resumo}</div>}
         </div>
+        )}
         <div className="min-w-0">
           {passo === 1 && <PassoDados valor={dados} aoMudar={setDados} aoContinuar={() => setPasso(2)} />}
           {passo === 2 && (
@@ -305,6 +318,7 @@ export function Finalizar() {
           )}
           {passo === 3 && (
             <PassoPagamento
+              resumo={resumo}
               total={totalComFrete}
               whatsapp={configuracao.data?.whatsapp ?? ''}
               chavePix={configuracao.data?.chavePix ?? ''}
@@ -315,16 +329,19 @@ export function Finalizar() {
               escolha={pagamento}
               aoEscolher={setPagamento}
               enviando={enviando}
+              conferindoCupom={conferindoCupom}
               erro={erro}
               aoVoltar={() => setPasso(2)}
               aoConfirmar={confirmar}
             />
           )}
         </div>
-        <aside aria-label="Resumo" className="sticky top-20 hidden rounded-lg border border-border bg-card p-5 lg:block">
-          <h2 className="sobretitulo mb-3">Resumo</h2>
-          {resumo}
-        </aside>
+        {!resumoNoPagamento && (
+          <aside aria-label="Resumo" className="sticky top-20 hidden rounded-lg border border-border bg-card p-5 lg:block">
+            <h2 className="sobretitulo mb-3">Resumo</h2>
+            {resumo}
+          </aside>
+        )}
       </div>
     </div>
   );
@@ -355,7 +372,11 @@ function AvisoDoFrete({ frete }: { frete: FreteDoPedido | 'calculando' | undefin
       {texto ?? (
         <p className="flex items-baseline justify-between gap-3">
           <span>
-            Frete <span className="numeros text-muted-foreground">({textoDaDistancia((frete as Extract<FreteDoPedido, { situacao: 'calculado' }>).distanciaKm)})</span>
+            Frete
+            {/* o frete próprio (valor fixo, 04/11/2026) não tem distância */}
+            {(frete as Extract<FreteDoPedido, { situacao: 'calculado' }>).distanciaKm !== undefined && (
+              <span className="numeros text-muted-foreground"> ({textoDaDistancia((frete as Extract<FreteDoPedido, { situacao: 'calculado' }>).distanciaKm!)})</span>
+            )}
           </span>
           <b className="numeros font-semibold">{formatarReais((frete as Extract<FreteDoPedido, { situacao: 'calculado' }>).valor)}</b>
         </p>
@@ -371,7 +392,7 @@ function ItensDoResumo({ itens }: { itens: ItemDoPedido[] }) {
       {itens.map((i) => (
         <li key={i.produtoId} className="flex items-start justify-between gap-3">
           <span className="min-w-0">
-            <span className="block font-medium leading-snug">{i.nome}</span>
+            <span className="block font-medium leading-snug">{emFrase(i.nome)}</span>
             <span className="numeros text-[13px] text-muted-foreground">{emFrase(rotuloDaQuantidade(i))}</span>
           </span>
           <span className="numeros shrink-0">{formatarReais(i.valor)}</span>

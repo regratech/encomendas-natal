@@ -158,7 +158,7 @@ const LinhaDaContagem = memo(function LinhaDaContagem({
   return (
     <li className="grid grid-cols-2 items-center gap-x-3 gap-y-1 border-b border-border/60 px-4 py-2 [content-visibility:auto] last:border-b-0 sm:grid-cols-[minmax(0,1fr)_8rem_8rem]">
       <span data-nome title={i.nome} className="col-span-2 min-w-0 truncate text-[14px] font-medium sm:col-span-1">
-        {i.nome}
+        {emFrase(i.nome)}
       </span>
       <span className="numeros text-right text-[13.5px] text-muted-foreground">{saldoAtual(i)}</span>
       <Input

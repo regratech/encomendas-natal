@@ -43,6 +43,7 @@ import {
 import { lerComoDataUrl } from '@/lib/ler-arquivo';
 import { enderecoDaMidia } from '@/lib/midia';
 import { cn } from '@/lib/utils';
+import { emFrase } from '@/lib/titulo';
 import { SeletorDeEmbalagem } from './campo-de-preco';
 
 /** O que o ADM digita no cadastro de um produto (textos e escolhas, como estão na tela). */
@@ -198,6 +199,8 @@ export function CamposDoCadastro({ rascunho: r, aoMudar, erros, mostrarErros, cr
   const receita = cadastro?.receitas.find((x) => x.id === r.receitaId);
   const custo = cadastro && receita ? custoDaReceitaLigada(receita, cadastro) : null;
   const embalagemEscolhida = embalagem?.embalagens.find((e) => e.id === embalagem.valor);
+  // o valor do aviso da vitrine (04/11/2026): produto cadastrado à mão, a conta da receita; produto da planilha, o preço da conta dela
+  const valorCalculado = criadoNoAdm ? contaDoPreco(custo, r.percentualVenda, embalagemEscolhida).preco : (precoDaPlanilha ?? null);
 
   return (
     <div className="grid gap-6">
@@ -325,6 +328,7 @@ export function CamposDoCadastro({ rascunho: r, aoMudar, erros, mostrarErros, cr
             </p>
           )}
         </div>
+        {r.disponibilidade !== 'oculto' && <AvisoDoCusto valor={valorCalculado} temReceita={!!receita} daPlanilha={!criadoNoAdm} />}
         {embalagem && (
           <div className="space-y-1.5">
             <Label htmlFor={`${id}-embalagem`}>Embalagem</Label>
@@ -344,7 +348,7 @@ export function CamposDoCadastro({ rascunho: r, aoMudar, erros, mostrarErros, cr
               <option value="">Sem receita</option>
               {(cadastro?.receitas ?? []).map((x) => (
                 <option key={x.id} value={x.id}>
-                  {x.titulo}
+                  {emFrase(x.titulo)}
                 </option>
               ))}
             </Seletor>
@@ -358,6 +362,18 @@ export function CamposDoCadastro({ rascunho: r, aoMudar, erros, mostrarErros, cr
       </Grupo>
     </div>
   );
+}
+
+/**
+ * A conta do preço calculado (a da planilha dela): custo da receita ÷ (1 − % de venda) = preço sem embalagem; mais a
+ * embalagem = preço de venda. Um só lugar para a conta aberta e para o aviso "Valor calculado" (04/11/2026).
+ */
+function contaDoPreco(custo: ReturnType<typeof custoDaReceitaLigada>, percentual: string, embalagem?: Embalagem) {
+  const lido = percentual.trim() ? lerNumero(percentual) : 0;
+  const pct = percentualDeVendaValido(lido) ? lido : null;
+  const semEmbalagem = custo && custo.total > 0 && pct !== null ? custo.total / (1 - pct / 100) : null;
+  const preco = semEmbalagem === null ? null : arredondar(semEmbalagem + (embalagem?.custo ?? 0));
+  return { pct, semEmbalagem, preco };
 }
 
 /**
@@ -375,9 +391,7 @@ function ContaDoPrecoCalculado(props: {
   embalagem?: Embalagem;
 }) {
   const { id, percentual, aoMudarPercentual, erroDoPercentual, custo, temReceita, embalagem } = props;
-  const lido = percentual.trim() ? lerNumero(percentual) : 0;
-  const pct = percentualDeVendaValido(lido) ? lido : null;
-  const semEmbalagem = custo && custo.total > 0 && pct !== null ? custo.total / (1 - pct / 100) : null;
+  const { pct, semEmbalagem, preco } = contaDoPreco(custo, percentual, embalagem);
   const linha = (rotulo: string, valor: string, forte?: boolean) => (
     <div className={cn('flex items-baseline justify-between gap-3 border-b border-border/60 py-1.5 last:border-b-0', forte && 'font-semibold')}>
       <dt className={forte ? 'text-foreground' : 'text-muted-foreground'}>{rotulo}</dt>
@@ -412,11 +426,31 @@ function ContaDoPrecoCalculado(props: {
             {linha('% de venda', pct === null ? 'Sem valor' : `${numeroBR(pct, 1)}%`)}
             {linha('Preço sem embalagem', semEmbalagem === null ? 'Sem valor' : formatarReais(semEmbalagem))}
             {linha('Embalagem', embalagem ? formatarReais(embalagem.custo) : 'Sem embalagem')}
-            {linha('Preço de venda', semEmbalagem === null ? 'Sem valor' : formatarReais(arredondar(semEmbalagem + (embalagem?.custo ?? 0))), true)}
+            {linha('Preço de venda', preco === null ? 'Sem valor' : formatarReais(preco), true)}
           </dl>
         )}
       </section>
     </div>
+  );
+}
+
+/**
+ * O aviso de custo de quem está na vitrine (pedido da dona de 04/11/2026): sem receita, só informa que o custo não foi
+ * calculado (não impede nada); com receita, mostra o valor calculado. O produto da planilha tem o preço da conta dela.
+ */
+function AvisoDoCusto({ valor, temReceita, daPlanilha }: { valor: number | null; temReceita: boolean; daPlanilha: boolean }) {
+  if (!daPlanilha && !temReceita) {
+    return (
+      <p role="status" className="rounded-md border border-border bg-muted/60 px-3 py-2 text-[13px] leading-snug text-foreground">
+        Este produto não tem receita, então o custo não foi calculado. Ele pode ir para a vitrine mesmo assim.
+      </p>
+    );
+  }
+  if (valor === null) return null;
+  return (
+    <p role="status" className="numeros rounded-md border border-border bg-muted/60 px-3 py-2 text-[13px] leading-snug text-foreground">
+      Valor calculado: {formatarReais(valor)}
+    </p>
   );
 }
 

@@ -58,6 +58,12 @@ const POR_GRUPO: Record<string, Record<string, readonly string[]>> = {
     obter: k('contas'),
     salvar: k('contas'),
   },
+  // os cupons de desconto (04/11/2026)
+  cupons: {
+    conferir: k('cupons'),
+    listar: k('cupons'),
+    salvar: k('cupons'),
+  },
   contatoDoBuffet: {
     obter: k('contato-do-buffet'),
     salvar: k('contato-do-buffet'),
@@ -125,14 +131,15 @@ const POR_GRUPO: Record<string, Record<string, readonly string[]>> = {
   pedidos: {
     apagar: k('pedidos'),
     atribuirEntrega: k('entregadores', 'equipe', 'pedidos', 'veiculos'),
-    cancelar: [...k('pedidos', 'configuracao'), NOTIFICACOES],
-    criar: [...COZINHA, ...k('configuracao', 'agenda', 'embalagens', 'frete', 'movimentacoes', 'ultimo-numero')],
+    // os cupons: cancelar devolve o uso e reabrir conta de novo (04/11/2026)
+    cancelar: [...k('pedidos', 'configuracao', 'cupons'), NOTIFICACOES],
+    criar: [...COZINHA, ...k('configuracao', 'agenda', 'cupons', 'embalagens', 'frete', 'movimentacoes', 'ultimo-numero')],
     daConta: k('pedidos'),
     excluir: k('pedidos'),
     listar: k('pedidos'),
     mudarEmLote: [...k('pedidos', 'configuracao'), NOTIFICACOES],
     obter: k('pedidos'),
-    reabrir: [...k('pedidos', 'configuracao'), NOTIFICACOES],
+    reabrir: [...k('pedidos', 'configuracao', 'cupons'), NOTIFICACOES],
     restaurar: k('pedidos'),
     salvar: [...k('pedidos', 'configuracao'), NOTIFICACOES],
   },
