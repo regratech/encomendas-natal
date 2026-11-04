@@ -286,6 +286,7 @@ export function Finalizar() {
           {passo === 2 && (
             <PassoEntrega
               escolha={escolha}
+              escolhaDaSacola={!!(vindoDaSacola as EstadoDoFinalizar | null)?.tipoDeEntrega}
               aoMudarEscolha={setEscolha}
               endereco={endereco}
               aoMudarEndereco={setEndereco}

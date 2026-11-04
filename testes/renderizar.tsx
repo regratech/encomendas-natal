@@ -14,9 +14,9 @@ await Promise.all([carregarAdm(), carregarCozinha(), carregarEntregador()]);
 
 /**
  * Monta o app inteiro numa rota, com dados e sessão novos; devolve também os repositórios usados.
- * `acesso` troca o acesso local (para conferir o que a tela manda ao entrar). `consultas` reaproveita o mesmo cache entre montagens (para provar que uma tela invalida as outras).
+ * `acesso` troca o acesso local (para conferir o que a tela manda ao entrar). `rota` pode levar o estado da navegação (ex.: o que a sacola manda ao Finalizar). `consultas` reaproveita o mesmo cache entre montagens (para provar que uma tela invalida as outras).
  */
-export function renderizarApp(rota: string, opcoes: { repositorios?: Repositorios; consultas?: QueryClient; acesso?: Acesso } = {}) {
+export function renderizarApp(rota: string | { pathname: string; state?: unknown }, opcoes: { repositorios?: Repositorios; consultas?: QueryClient; acesso?: Acesso } = {}) {
   const repositorios = opcoes.repositorios ?? criarRepositoriosLocais(localStorage);
   const consultas = opcoes.consultas ?? new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const resultado = render(

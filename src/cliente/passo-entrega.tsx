@@ -1,5 +1,6 @@
 import { Check, MapPin } from 'lucide-react';
 import { useId, useState, type FormEvent, type MutableRefObject, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { Campo } from '@/componentes/campo';
 import { Button } from '@/componentes/ui/button';
 import { CaixaDeSelecao } from '@/componentes/ui/caixa-de-selecao';
@@ -44,6 +45,11 @@ export function PassoEntrega(props: {
   recebimento: FormularioDoRecebimento;
   aoMudarRecebimento(r: FormularioDoRecebimento): void;
   enderecoRetirada: string;
+  /**
+   * A pessoa já escolheu Entregar ou Retirar na sacola (04/11/2026): a escolha não é perguntada de novo; aparece só o que
+   * ela escolheu, com o "Trocar" que leva de volta à sacola. Sem isso (recarregou a página ou veio por link), os dois botões.
+   */
+  escolhaDaSacola?: boolean;
   aoContinuar(): void;
   aoVoltar?(): void;
   /** O frete do endereço (na entrega em casa), logo abaixo dele. */
@@ -93,7 +99,16 @@ export function PassoEntrega(props: {
         <h2 className="mt-1 text-xl font-semibold">Entrega</h2>
       </div>
 
-      {retiradaLigada && (
+      {retiradaLigada && props.escolhaDaSacola && (
+        <div className="flex items-center justify-between gap-3 rounded-md border border-border/80 bg-muted/50 px-4 py-3 text-sm">
+          <p className="font-semibold">{emCasa ? 'Receber em casa' : 'Retirar no local'}</p>
+          <Link to="/sacola" className="rounded-sm font-semibold text-primary-forte underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            Trocar
+          </Link>
+        </div>
+      )}
+
+      {retiradaLigada && !props.escolhaDaSacola && (
         <Escolha
           rotulo="Como receber"
           opcoes={[

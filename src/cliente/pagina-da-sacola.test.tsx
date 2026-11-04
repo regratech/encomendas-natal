@@ -101,7 +101,9 @@ describe('página da sacola', () => {
     expect(sacolaGuardada()).toEqual([{ produtoId: TORTA, modo: 'unidades', quantidade: 1 }]);
     await u.type(await screen.findByLabelText('WhatsApp'), '11987654321');
     await u.click(screen.getByRole('button', { name: 'Continuar' }));
-    expect(await screen.findByRole('radio', { name: 'Retirar no local' })).toBeChecked();
+    // a escolha da sacola não é perguntada de novo: aparece "Retirar no local" com o "Trocar"
+    expect(await screen.findByText('Retirar no local')).toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: 'Retirar no local' })).toBeNull();
   });
 
   it('a janela mostra o erro de uma senha errada e continua aberta', async () => {
