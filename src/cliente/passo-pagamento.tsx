@@ -1,4 +1,5 @@
 import { Check } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { Alerta } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { FORMAS_DE_PAGAMENTO } from '@/dominio/pagamentos';
@@ -19,6 +20,8 @@ export type EscolhaDoPagamento = 'pix' | 'outra';
  * 07/10/2026). Em "Outras formas", a encomenda nasce "Aguardando pagamento" e o pagamento é combinado na conversa.
  */
 export function PassoPagamento(props: {
+  /** O Resumo da encomenda (o mesmo do Finalizar), no alto do quadro, antes das formas de pagamento (pedido da dona de 04/11/2026). */
+  resumo?: ReactNode;
   total: number;
   whatsapp: string;
   chavePix: string;
@@ -50,6 +53,12 @@ export function PassoPagamento(props: {
         <p className="sobretitulo">Passo 3 de 3</p>
         <h2 className="mt-1 text-xl font-semibold">Pagamento</h2>
       </div>
+      {props.resumo && (
+        <aside aria-label="Resumo" className="rounded-md border border-border bg-muted/30 p-4">
+          <h3 className="sobretitulo mb-3">Resumo</h3>
+          {props.resumo}
+        </aside>
+      )}
       <div role="radiogroup" aria-label="Forma de pagamento" className="grid gap-2.5">
         {opcoes.map((o) => {
           const ligada = o.valor === escolha;

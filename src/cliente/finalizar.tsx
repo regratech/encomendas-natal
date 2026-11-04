@@ -261,13 +261,16 @@ export function Finalizar() {
     </>
   );
 
+  // No passo Pagamento o Resumo entra no quadro do pagamento (pedido da dona de 04/11/2026); nos outros fica do lado.
+  const resumoNoPagamento = passo === 3;
+
   return (
     <div className="mx-auto max-w-5xl">
       <Cabecalho titulo="Finalizar encomenda" />
       {avisoDeEsgotados}
       <TrilhaDePassos rotulo="Passos da encomenda" passos={PASSOS} atual={passo} aoEscolher={(n) => n < passo && setPasso(n)} />
-      <div className="mt-2 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-8">
-        <div className="mb-4 lg:hidden">
+      <div className={cn('mt-2', !resumoNoPagamento && 'lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-8')}>
+        <div className={cn('mb-4 lg:hidden', resumoNoPagamento && 'hidden')}>
           <button
             type="button"
             aria-expanded={resumoAberto}
@@ -308,6 +311,7 @@ export function Finalizar() {
           )}
           {passo === 3 && (
             <PassoPagamento
+              resumo={resumo}
               total={totalComFrete}
               whatsapp={configuracao.data?.whatsapp ?? ''}
               chavePix={configuracao.data?.chavePix ?? ''}
@@ -324,10 +328,12 @@ export function Finalizar() {
             />
           )}
         </div>
-        <aside aria-label="Resumo" className="sticky top-20 hidden rounded-lg border border-border bg-card p-5 lg:block">
-          <h2 className="sobretitulo mb-3">Resumo</h2>
-          {resumo}
-        </aside>
+        {!resumoNoPagamento && (
+          <aside aria-label="Resumo" className="sticky top-20 hidden rounded-lg border border-border bg-card p-5 lg:block">
+            <h2 className="sobretitulo mb-3">Resumo</h2>
+            {resumo}
+          </aside>
+        )}
       </div>
     </div>
   );

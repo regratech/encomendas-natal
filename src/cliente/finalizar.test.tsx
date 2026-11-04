@@ -340,6 +340,44 @@ describe('finalizar encomenda', () => {
     expect(screen.queryByLabelText('Enviar comprovante')).toBeNull();
   });
 
+  it('o Resumo fica do lado nos passos 1 e 2 e, no Pagamento, entra no quadro do pagamento, antes das formas (pedido da dona de 04/11/2026)', async () => {
+    const u = userEvent.setup();
+    const { repos } = await preparar();
+    renderizarApp('/finalizar', { repositorios: repos });
+
+    // passo 1: do lado, fora de qualquer quadro de passo
+    await screen.findByLabelText('Nome completo');
+    const lado1 = screen.getByRole('complementary', { name: 'Resumo' });
+    expect(within(lado1).getByText('Subtotal')).toBeInTheDocument();
+    await u.type(screen.getByLabelText('WhatsApp'), '11987654321');
+    await u.click(screen.getByRole('button', { name: 'Continuar' }));
+
+    // passo 2: continua do lado
+    await u.type(await screen.findByLabelText('CEP'), '01234567');
+    expect(screen.getAllByRole('complementary', { name: 'Resumo' })).toHaveLength(1);
+    expect(screen.getByRole('complementary', { name: 'Resumo' })).toHaveClass('sticky');
+    await u.type(screen.getByLabelText('Endereço'), 'Rua das Flores');
+    await u.type(screen.getByLabelText('Número'), '120');
+    await u.type(screen.getByLabelText('Bairro'), 'Centro');
+    await u.type(screen.getByLabelText('Cidade'), 'São Paulo');
+    await u.selectOptions(screen.getByLabelText('Estado'), 'SP');
+    await u.selectOptions(screen.getByLabelText('Horário para receber o pedido'), 'Manhã');
+    await u.click(screen.getByRole('button', { name: 'Continuar' }));
+
+    // passo 3: um só Resumo, dentro do quadro do pagamento e antes das formas de pagamento
+    const formas = await screen.findByRole('radiogroup', { name: 'Forma de pagamento' });
+    const resumo = screen.getByRole('complementary', { name: 'Resumo' });
+    expect(screen.getAllByRole('complementary', { name: 'Resumo' })).toHaveLength(1);
+    expect(resumo).not.toHaveClass('sticky');
+    const quadro = formas.parentElement!;
+    expect(quadro).toContainElement(resumo);
+    expect(resumo.compareDocumentPosition(formas) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(resumo).getByText('Subtotal')).toBeInTheDocument();
+    expect(within(resumo).getByText('Entrega')).toBeInTheDocument();
+    expect(within(resumo).getByText('Total')).toBeInTheDocument();
+    expect(within(resumo).getByText('Torta Mousse de Alho Poró')).toBeInTheDocument();
+  });
+
   it('campos obrigatórios bloqueiam o avanço', async () => {
     const u = userEvent.setup();
     const { repos } = await preparar();
