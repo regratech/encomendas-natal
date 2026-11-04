@@ -372,6 +372,12 @@ export interface OpcoesDoResolvedor {
    * cofre da sessão do ADM em `/adm`. Só vale um buffet ativo e diferente do Regra 3; senão, a raiz segue sem buffet.
    */
   buffetDaRaiz?: (c: Context) => string | undefined;
+  /**
+   * Um buffet suspenso ou em exclusão aberto pelo endereço com barra (`/<nome>/api`): o pedido passa do 423 só quando
+   * isto diz que sim (a entrada da administradora da plataforma nesta aba, conferida para este buffet). Chamado com o
+   * buffet e o prefixo já no contexto; qualquer falha conta como não.
+   */
+  liberarIndisponivel?: (c: Context) => Promise<boolean>;
 }
 
 /** O middleware de `/api/*`: acha o buffet do endereço e guarda em `c.set('buffet', …)`. */
@@ -429,10 +435,23 @@ export function resolverBuffet(catalogo: CatalogoDeBuffets, opcoes: OpcoesDoReso
       }
     }
     if (!buffet) return c.json({ erro: MENSAGEM_ENDERECO_NAO_ENCONTRADO }, 404);
-    // F4: suspenso ou em exclusão, o endereço responde 423 (e nenhuma sessão dele vale: nada passa daqui)
-    if (buffet.situacao !== 'ativo') return c.json({ erro: MENSAGEM_BUFFET_INDISPONIVEL, indisponivel: true }, 423);
+    const prefixo = !pedido && lojaNoEndereco ? `/${lojaNoEndereco}` : '';
+    // F4: suspenso ou em exclusão, o endereço responde 423 (e nenhuma sessão dele vale: nada passa daqui). Pelo endereço
+    // com barra, só a entrada da plataforma nesta aba, conferida para este buffet, passa (04/11/2026, como na troca)
+    if (buffet.situacao !== 'ativo') {
+      let liberado = false;
+      if (prefixo && opcoes.liberarIndisponivel) {
+        c.set('buffet', buffet);
+        c.set('prefixoDaLoja', prefixo);
+        liberado = await opcoes.liberarIndisponivel(c).catch((erro: unknown) => {
+          console.error('Não foi possível conferir a entrada no buffet indisponível.', erro instanceof Error ? erro.message : erro);
+          return false;
+        });
+      }
+      if (!liberado) return c.json({ erro: MENSAGEM_BUFFET_INDISPONIVEL, indisponivel: true }, 423);
+    }
     c.set('buffet', buffet);
-    c.set('prefixoDaLoja', !pedido && lojaNoEndereco ? `/${lojaNoEndereco}` : '');
+    c.set('prefixoDaLoja', prefixo);
     await next();
   };
 }

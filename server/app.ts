@@ -601,6 +601,8 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
       cache: cacheDosBuffets,
       // na raiz: o cookie assinado escolhe o buffet da sessão do ADM em /adm (sem ele, só a página de entrar)
       buffetDaRaiz: (c) => lerBuffetDaRaiz(segredo, getCookie(c, COOKIE_DA_RAIZ), agora())?.buffetId,
+      // o buffet suspenso pelo endereço com barra: só a entrada da plataforma desta aba, a mesma conferência de sempre
+      liberarIndisponivel: async (c) => (await entradaDaAba(c))?.modo === 'caminho',
     }),
   );
   // a raiz de um endereço principal (04/11/2026) não tem buffet: só a sessão, a versão e a página de entrar geral
@@ -666,8 +668,10 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     const buffet = await catalogo.porId?.(doEndereco);
     if (!buffet) return largar();
     const email = membro?.email ?? '';
+    // o nome guardado dela (o responsável dos lançamentos); sem ele, o e-mail
+    const nome = await nomeGuardado(usuarioId);
     const sessao: SessaoConferida = {
-      declaracoes: { sub: usuarioId, email, exp: Math.floor(lida.ate / 1000), session_id: sessaoId, amr: [{ timestamp: entrou }] },
+      declaracoes: { sub: usuarioId, email, exp: Math.floor(lida.ate / 1000), session_id: sessaoId, amr: [{ timestamp: entrou }], ...(nome && { app_metadata: { nome } }) },
       usuarioId,
       papel: 'adm',
       email,
@@ -675,6 +679,25 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
       googleConectado: false,
     };
     return { buffet, sessao, aba: lida.aba, modo: 'caminho' };
+  }
+  /**
+   * O nome guardado no usuário do Auth (`app_metadata.nome`, o que a ficha e o cadastro gravam), lembrado por 1 minuto
+   * (a entrada pelo caminho é conferida a cada pedido). Sem nome ou numa falha: vazio (vale o e-mail).
+   */
+  const nomesGuardados = new Map<string, { nome: string; ate: number }>();
+  async function nomeGuardado(usuarioId: string): Promise<string> {
+    const lembrado = nomesGuardados.get(usuarioId);
+    if (lembrado && lembrado.ate > agora()) return lembrado.nome;
+    let nome = '';
+    try {
+      const salvo = (await autenticacao.admin.obter(usuarioId))?.appMetadata.nome;
+      nome = typeof salvo === 'string' ? salvo.trim() : '';
+    } catch (erro) {
+      console.error('Nome da administradora não lido.', erro instanceof Error ? erro.message : erro);
+      return '';
+    }
+    nomesGuardados.set(usuarioId, { nome, ate: agora() + 60_000 });
+    return nome;
   }
   /** Tira esta aba do buffet onde a plataforma entrou (o cookie sai; a saída fica registrada). `true`: estava dentro. */
   async function sairDoBuffetDaAba(c: Context): Promise<boolean> {
