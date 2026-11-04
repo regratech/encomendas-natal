@@ -1,49 +1,64 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Truck } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { CamposDoEndereco } from '@/cliente/campos-do-endereco';
 import { Campo } from '@/componentes/campo';
 import { Alerta } from '@/componentes/pagina';
 import { CaixaDeSelecao } from '@/componentes/ui/caixa-de-selecao';
-import { Label } from '@/componentes/ui/label';
-import { Seletor } from '@/componentes/ui/seletor';
+import { useConfiguracao } from '@/dados/consultas';
 import { useRepositorios } from '@/dados/contexto';
-import { ENDERECO_VAZIO, type Endereco } from '@/dominio/contas';
+import { ENDERECO_VAZIO, formatarEndereco, type Endereco } from '@/dominio/contas';
 import { lerNumero } from '@/dominio/dinheiro';
-import { errosDaConfiguracaoDoFrete, NOME_DO_VEICULO_DO_FRETE, REGRA_PADRAO_DO_FRETE, type ConfiguracaoDoFrete, type VeiculoDoFrete } from '@/dominio/frete';
+import {
+  enderecoCompletoParaOFrete,
+  errosDaConfiguracaoDoFrete,
+  NOME_DO_VEICULO_DO_FRETE,
+  REGRA_PADRAO_DO_FRETE,
+  type ConfiguracaoDoFrete,
+  type ModoDoFrete,
+} from '@/dominio/frete';
+import { cn } from '@/lib/utils';
 import { CorpoDaSecao, RodapeDaSecao, SecaoDeConfiguracao } from './secao-de-configuracao';
 
-/** Os campos de número, como estão digitados. Vazio no Valor Mínimo e no Limite = sem mínimo, sem limite. */
-type Textos = Record<'taxaDeSaida' | 'kmIncluidos' | 'valorPorKm' | 'valorMinimo' | 'limiteKm' | 'arredondarPara' | 'multiplicadorDoCarro', string>;
+const emTexto = (n: number | null | undefined) => (n === null || n === undefined ? '' : String(n).replace('.', ','));
 
-const emTexto = (n: number | null) => (n === null ? '' : String(n).replace('.', ','));
-const textosDe = (c: ConfiguracaoDoFrete): Textos => ({
-  taxaDeSaida: emTexto(c.taxaDeSaida),
-  kmIncluidos: emTexto(c.kmIncluidos),
-  valorPorKm: emTexto(c.valorPorKm),
-  valorMinimo: emTexto(c.valorMinimo),
-  limiteKm: emTexto(c.limiteKm),
-  arredondarPara: emTexto(c.arredondarPara),
-  multiplicadorDoCarro: emTexto(c.multiplicadorDoCarro),
-});
+/** A tabela do sistema, só para leitura: os mesmos rótulos de antes, com os valores de `REGRA_PADRAO_DO_FRETE`. */
+const TABELA_DO_SISTEMA: [rotulo: string, valor: string][] = [
+  ['Taxa de saída (R$)', emTexto(REGRA_PADRAO_DO_FRETE.taxaDeSaida)],
+  ['Km incluídos na taxa de saída', emTexto(REGRA_PADRAO_DO_FRETE.kmIncluidos)],
+  ['Valor por km adicional (R$)', emTexto(REGRA_PADRAO_DO_FRETE.valorPorKm)],
+  ['Valor mínimo (R$)', emTexto(REGRA_PADRAO_DO_FRETE.valorMinimo)],
+  ['Limite de distância (km)', emTexto(REGRA_PADRAO_DO_FRETE.limiteKm)],
+  ['Arredondar para cima a cada (R$)', emTexto(REGRA_PADRAO_DO_FRETE.arredondarPara)],
+  ['Veículo das entregas', NOME_DO_VEICULO_DO_FRETE[REGRA_PADRAO_DO_FRETE.veiculo]],
+  ['Multiplicador do carro', emTexto(REGRA_PADRAO_DO_FRETE.multiplicadorDoCarro)],
+];
+
+const MODOS: [ModoDoFrete, string][] = [
+  ['sistema', 'Frete do sistema (pela distância)'],
+  ['proprio', 'Frete próprio (valor fixo)'],
+];
 
 /**
- * Configurações › Frete (15/10/2026): a conta do frete pela distância (só a ida, medida pelo mapa) e de onde saem as
- * entregas. Os valores de fábrica e de onde vieram estão em `docs/frete.md`; a dona muda aqui, sem mexer no código.
- * Mudar a conta não mexe no frete dos pedidos que já existem (cada pedido guarda o seu).
+ * Configurações › Frete. Desde 04/11/2026 (pedido da dona): o frete do sistema, com a tabela travada (a mesma para todos
+ * os buffets, `REGRA_PADRAO_DO_FRETE`), o liga/desliga e de onde saem as entregas; ou o frete próprio, um valor fixo para
+ * qualquer entrega (sem medir a distância, o endereço de saída não entra na conta). Mudar não mexe no frete dos pedidos
+ * que já existem (cada pedido guarda o seu).
  */
 export function SecaoFrete() {
   const { frete } = useRepositorios();
   const consultas = useQueryClient();
   const atual = useQuery({ queryKey: ['configuracao-do-frete'], queryFn: () => frete.obter() });
+  const configuracao = useConfiguracao();
   const id = useId();
+  const [modo, setModo] = useState<ModoDoFrete>(REGRA_PADRAO_DO_FRETE.modo);
   const [ligado, setLigado] = useState(REGRA_PADRAO_DO_FRETE.calcularPorDistancia);
-  const [textos, setTextos] = useState<Textos>(() => textosDe(REGRA_PADRAO_DO_FRETE));
-  const [veiculo, setVeiculo] = useState<VeiculoDoFrete>(REGRA_PADRAO_DO_FRETE.veiculo);
+  const [valorProprio, setValorProprio] = useState('');
   const [saida, setSaida] = useState<Endereco>(ENDERECO_VAZIO);
   // o endereço de saída só abre quando as entregas saem de outro lugar (fechado, valem as da retirada)
   const [outraSaida, setOutraSaida] = useState(false);
-  const [erros, setErros] = useState<string[]>([]);
+  const [erroDoValor, setErroDoValor] = useState<string>();
   const [salvo, setSalvo] = useState(false);
   const salvar = useMutation({
     mutationFn: (c: ConfiguracaoDoFrete) => frete.salvar(c),
@@ -60,121 +75,137 @@ export function SecaoFrete() {
   useEffect(() => {
     if (!atual.data || carregado.current) return;
     carregado.current = true;
+    setModo(atual.data.modo);
     setLigado(atual.data.calcularPorDistancia);
-    setTextos(textosDe(atual.data));
-    setVeiculo(atual.data.veiculo);
+    setValorProprio(emTexto(atual.data.valorProprio));
     setSaida(atual.data.saida ?? ENDERECO_VAZIO);
     setOutraSaida(!!atual.data.saida);
   }, [atual.data]);
 
-  const mudar = (campo: keyof Textos) => (texto: string) => {
-    setTextos((t) => ({ ...t, [campo]: texto.replace(/[^\d.,]/g, '').slice(0, 8) }));
-    setSalvo(false);
-  };
-
   function enviar(e: FormEvent) {
     e.preventDefault();
     setSalvo(false);
-    const numero = (t: string) => lerNumero(t) ?? NaN;
-    const opcional = (t: string) => (t.trim() ? numero(t) : null);
+    const valor = lerNumero(valorProprio);
     const c: ConfiguracaoDoFrete = {
+      ...REGRA_PADRAO_DO_FRETE,
+      modo,
       calcularPorDistancia: ligado,
-      taxaDeSaida: numero(textos.taxaDeSaida),
-      kmIncluidos: numero(textos.kmIncluidos),
-      valorPorKm: numero(textos.valorPorKm),
-      valorMinimo: opcional(textos.valorMinimo),
-      limiteKm: opcional(textos.limiteKm),
-      arredondarPara: textos.arredondarPara.trim() ? numero(textos.arredondarPara) : 0,
-      veiculo,
-      multiplicadorDoCarro: numero(textos.multiplicadorDoCarro),
+      // no frete do sistema, o valor fixo só vai quando é válido (fica guardado para quando voltar ao próprio)
+      ...(modo === 'proprio' ? { valorProprio: valor ?? Number.NaN } : valor !== null && valor > 0 && { valorProprio: valor }),
       ...(outraSaida && { saida: Object.fromEntries(Object.entries(saida).map(([k, v]) => [k, typeof v === 'string' ? v.trim() : v])) as unknown as Endereco }),
     };
-    const problemas = errosDaConfiguracaoDoFrete(c);
-    setErros(problemas);
-    if (!problemas.length) salvar.mutate(c);
+    const [problema] = errosDaConfiguracaoDoFrete(c);
+    setErroDoValor(problema);
+    if (!problema) salvar.mutate(c);
   }
 
-  const campo = (chave: keyof Textos, rotulo: string, placeholder?: string) => (
-    <Campo rotulo={rotulo} inputMode="decimal" className="numeros" placeholder={placeholder} value={textos[chave]} onChange={(e) => mudar(chave)(e.target.value)} />
-  );
+  // de onde saem as entregas: o outro endereço (completo) ou o de retirada (Configurações › Retirada)
+  const retirada = configuracao.data?.retirada;
+  const retiradaEmUmaLinha = retirada ? formatarEndereco(retirada).replace('\n', ' · ') : '';
+  const semEnderecoDeSaida = !(outraSaida && enderecoCompletoParaOFrete(saida)) && !enderecoCompletoParaOFrete(retirada);
 
   return (
-    <SecaoDeConfiguracao
-      titulo="Frete"
-      icone={Truck}
-    >
+    <SecaoDeConfiguracao titulo="Frete" icone={Truck}>
       {(idDoTitulo) => (
         <form onSubmit={enviar} noValidate aria-labelledby={idDoTitulo}>
           <CorpoDaSecao className="sm:grid-cols-2">
-            <div className="sm:col-span-2">
-              <CaixaDeSelecao
-                rotulo="Calcular frete por distância"
-                classeDoContorno="w-fit items-center gap-3 font-medium"
-                checked={ligado}
+            <div role="radiogroup" aria-labelledby={idDoTitulo} className="grid gap-2 sm:col-span-2 sm:grid-cols-2">
+              {MODOS.map(([m, rotulo]) => (
+                <label
+                  key={m}
+                  className={cn(
+                    'flex cursor-pointer items-center gap-2.5 rounded-md border bg-card px-3 py-2.5 transition-colors',
+                    modo === m ? 'border-primary ring-[3px] ring-accent' : 'border-input hover:border-primary/50',
+                  )}
+                >
+                  <input
+                    type="radio"
+                    name={`${id}-modo`}
+                    className="h-4 w-4 shrink-0 accent-primary"
+                    checked={modo === m}
+                    onChange={() => {
+                      setModo(m);
+                      setErroDoValor(undefined);
+                      setSalvo(false);
+                    }}
+                  />
+                  <span className="text-[15px] font-semibold leading-snug">{rotulo}</span>
+                </label>
+              ))}
+            </div>
+            {modo === 'proprio' ? (
+              <Campo
+                rotulo="Valor do frete"
+                inputMode="decimal"
+                className="numeros"
+                value={valorProprio}
+                erro={erroDoValor}
                 onChange={(e) => {
-                  setLigado(e.target.checked);
+                  setValorProprio(e.target.value.replace(/[^\d.,]/g, '').slice(0, 8));
+                  setErroDoValor(undefined);
                   setSalvo(false);
                 }}
               />
-              <p className="mt-1 text-[13px] text-muted-foreground">Desligado: o cliente vê "Frete a combinar" e o buffet combina o frete pelo WhatsApp ao fechar o pedido. Nada é somado ao total.</p>
-            </div>
-            {campo('taxaDeSaida', 'Taxa de saída (R$)')}
-            {campo('kmIncluidos', 'Km incluídos na taxa de saída')}
-            {campo('valorPorKm', 'Valor por km adicional (R$)')}
-            {campo('valorMinimo', 'Valor mínimo (R$)', 'Sem mínimo')}
-            {campo('limiteKm', 'Limite de distância (km)', 'Sem limite')}
-            {campo('arredondarPara', 'Arredondar para cima a cada (R$)')}
-            <div className="space-y-1.5">
-              <Label htmlFor={`${id}-veiculo`}>Veículo das entregas</Label>
-              <Seletor
-                id={`${id}-veiculo`}
-                value={veiculo}
-                onChange={(e) => {
-                  setVeiculo(e.target.value as VeiculoDoFrete);
-                  setSalvo(false);
-                }}
-              >
-                {(['moto', 'carro'] as const).map((v) => (
-                  <option key={v} value={v}>
-                    {NOME_DO_VEICULO_DO_FRETE[v]}
-                  </option>
+            ) : (
+              <>
+                <div className="sm:col-span-2">
+                  <CaixaDeSelecao
+                    rotulo="Calcular frete por distância"
+                    classeDoContorno="w-fit items-center gap-3 font-medium"
+                    checked={ligado}
+                    onChange={(e) => {
+                      setLigado(e.target.checked);
+                      setSalvo(false);
+                    }}
+                  />
+                  <p className="mt-1 text-[13px] text-muted-foreground">Desligado: o cliente vê "Frete a combinar" e o buffet combina o frete pelo WhatsApp ao fechar o pedido. Nada é somado ao total.</p>
+                </div>
+                <p className="text-[13px] text-muted-foreground sm:col-span-2">A tabela do sistema é a mesma para todos os buffets e não pode ser alterada.</p>
+                {TABELA_DO_SISTEMA.map(([rotulo, valor]) => (
+                  <Campo key={rotulo} rotulo={rotulo} className="numeros" value={valor} readOnly />
                 ))}
-              </Seletor>
-            </div>
-            {campo('multiplicadorDoCarro', 'Multiplicador do carro')}
-            <div className="grid gap-4 border-t border-border/70 pt-4 sm:col-span-2 sm:grid-cols-2">
-              <div className="sm:col-span-2">
-                <h3 className="sobretitulo">Endereço de saída das entregas</h3>
-                <CaixaDeSelecao
-                  rotulo="As entregas saem de outro endereço"
-                  classeDoContorno="mt-2 w-fit items-center gap-3 font-medium"
-                  checked={outraSaida}
-                  onChange={(e) => {
-                    setOutraSaida(e.target.checked);
-                    setSalvo(false);
-                  }}
-                />
-                <p className="mt-1 text-[13px] text-muted-foreground">Desmarcado: as entregas saem do endereço de retirada.</p>
-              </div>
-              {outraSaida && (
-                <CamposDoEndereco
-                  valor={saida}
-                  aoMudar={(novo) => {
-                    setSaida(novo);
-                    setSalvo(false);
-                  }}
-                  erros={{}}
-                  manterDigitado
-                  avisoDeCepNaoEncontrado="CEP não encontrado."
-                />
-              )}
-            </div>
-            {erros.length > 0 && (
-              <Alerta className="mb-0 sm:col-span-2">
-                {erros.map((e) => (
-                  <p key={e}>{e}</p>
-                ))}
-              </Alerta>
+                <div className="grid gap-4 border-t border-border/70 pt-4 sm:col-span-2 sm:grid-cols-2">
+                  <div className="sm:col-span-2">
+                    <h3 className="sobretitulo">Endereço de saída das entregas</h3>
+                    {!outraSaida && retiradaEmUmaLinha && (
+                      <p className="mt-2 text-sm">
+                        {retiradaEmUmaLinha}{' '}
+                        <Link to={{ search: '?aba=retirada' }} className="font-medium text-primary-forte underline-offset-4 hover:underline">
+                          {/* padrão-dos-textos: manter (nome de tela) */}
+                          Editar em Retirada
+                        </Link>
+                      </p>
+                    )}
+                    {semEnderecoDeSaida && (
+                      <Alerta tipo="aviso" className="mb-0 mt-2">
+                        Sem endereço de saída, o frete fica a combinar
+                      </Alerta>
+                    )}
+                    <CaixaDeSelecao
+                      rotulo="As entregas saem de outro endereço"
+                      classeDoContorno="mt-2 w-fit items-center gap-3 font-medium"
+                      checked={outraSaida}
+                      onChange={(e) => {
+                        setOutraSaida(e.target.checked);
+                        setSalvo(false);
+                      }}
+                    />
+                    <p className="mt-1 text-[13px] text-muted-foreground">Desmarcado: as entregas saem do endereço de retirada.</p>
+                  </div>
+                  {outraSaida && (
+                    <CamposDoEndereco
+                      valor={saida}
+                      aoMudar={(novo) => {
+                        setSaida(novo);
+                        setSalvo(false);
+                      }}
+                      erros={{}}
+                      manterDigitado
+                      avisoDeCepNaoEncontrado="CEP não encontrado."
+                    />
+                  )}
+                </div>
+              </>
             )}
             {salvar.isError && <Alerta className="mb-0 sm:col-span-2">Não foi possível salvar.</Alerta>}
           </CorpoDaSecao>

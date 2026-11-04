@@ -366,7 +366,11 @@ function AvisoDoFrete({ frete }: { frete: FreteDoPedido | 'calculando' | undefin
       {texto ?? (
         <p className="flex items-baseline justify-between gap-3">
           <span>
-            Frete <span className="numeros text-muted-foreground">({textoDaDistancia((frete as Extract<FreteDoPedido, { situacao: 'calculado' }>).distanciaKm)})</span>
+            Frete
+            {/* o frete próprio (valor fixo, 04/11/2026) não tem distância */}
+            {(frete as Extract<FreteDoPedido, { situacao: 'calculado' }>).distanciaKm !== undefined && (
+              <span className="numeros text-muted-foreground"> ({textoDaDistancia((frete as Extract<FreteDoPedido, { situacao: 'calculado' }>).distanciaKm!)})</span>
+            )}
           </span>
           <b className="numeros font-semibold">{formatarReais((frete as Extract<FreteDoPedido, { situacao: 'calculado' }>).valor)}</b>
         </p>

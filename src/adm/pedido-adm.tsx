@@ -319,7 +319,8 @@ export function PedidoAdm() {
             <span className="text-muted-foreground">Frete</span>
             <span className="numeros">{textoDoFrete(p.frete, p.entrega?.tipo === 'retirada', formatarReais)}</span>
           </p>
-          {p.frete?.situacao === 'calculado' && (
+          {/* o frete próprio (valor fixo, 04/11/2026) não tem regra: só o valor */}
+          {p.frete?.situacao === 'calculado' && p.frete.regra && (
             <p className="numeros text-[12px] text-muted-foreground">
               Calculado em {new Date(p.frete.calculadoEm).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}: {formatarReais(p.frete.regra.taxaDeSaida)} até{' '}
               {p.frete.regra.kmIncluidos} km e {formatarReais(p.frete.regra.valorPorKm)} por km a mais{p.frete.regra.veiculo === 'carro' ? `, carro × ${String(p.frete.regra.multiplicadorDoCarro).replace('.', ',')}` : ', moto'}.

@@ -73,20 +73,34 @@ describe('a conta do frete (só a ida)', () => {
 });
 
 describe('a configuração do frete', () => {
-  it('confere cada número', () => {
+  it('frete próprio: o valor fixo precisa ser maior que zero; a tabela do sistema não é conferida (é travada)', () => {
     expect(errosDaConfiguracaoDoFrete(REGRA_PADRAO_DO_FRETE)).toEqual([]);
-    expect(errosDaConfiguracaoDoFrete({ ...REGRA_PADRAO_DO_FRETE, taxaDeSaida: -1, valorPorKm: Number.NaN, limiteKm: 0, multiplicadorDoCarro: 0.5 })).toEqual([
-      'A taxa de saída não pode ser negativa.',
-      'O valor por km não pode ser negativo.',
-      'O limite de distância precisa ser maior que zero.',
-      'O multiplicador do carro vai de 1 a 5.',
-    ]);
-    expect(errosDaConfiguracaoDoFrete({ ...REGRA_PADRAO_DO_FRETE, valorMinimo: null, limiteKm: null })).toEqual([]);
+    expect(errosDaConfiguracaoDoFrete({ ...REGRA_PADRAO_DO_FRETE, taxaDeSaida: -1 })).toEqual([]);
+    expect(errosDaConfiguracaoDoFrete({ ...REGRA_PADRAO_DO_FRETE, modo: 'proprio', valorProprio: 20 })).toEqual([]);
+    for (const valorProprio of [0, -5, Number.NaN, undefined]) {
+      expect(errosDaConfiguracaoDoFrete({ ...REGRA_PADRAO_DO_FRETE, modo: 'proprio', valorProprio })).toEqual(['Use um valor maior que zero.']);
+    }
   });
 
-  it('sem nada guardado, os valores de fábrica; o que falta num dado antigo vem deles', () => {
+  it('modo sistema (04/11/2026): a regra é sempre a do sistema; os valores gravados antes ficam guardados, mas não valem', () => {
+    const antiga = { taxaDeSaida: 50, valorPorKm: 3, veiculo: 'moto' as const };
+    expect(configuracaoDoFreteLida(antiga)).toEqual(REGRA_PADRAO_DO_FRETE);
+    expect(configuracaoDoFreteLida({ ...antiga, modo: 'sistema' })).toEqual(REGRA_PADRAO_DO_FRETE);
+    // gravar de novo não apaga os números antigos
+    expect(configuracaoDoFreteParaGuardar(REGRA_PADRAO_DO_FRETE, undefined, antiga)).toEqual({ ...antiga, modo: 'sistema' });
+  });
+
+  it('frete próprio: guarda o modo e o valor fixo; sem valor válido, vale o frete do sistema', () => {
+    const guardada = configuracaoDoFreteParaGuardar({ ...REGRA_PADRAO_DO_FRETE, modo: 'proprio', valorProprio: 20 }, undefined);
+    expect(guardada).toEqual({ modo: 'proprio', valorProprio: 20 });
+    expect(configuracaoDoFreteLida(guardada)).toEqual({ ...REGRA_PADRAO_DO_FRETE, modo: 'proprio', valorProprio: 20 });
+    expect(configuracaoDoFreteLida({ modo: 'proprio', valorProprio: 0 }).modo).toBe('sistema');
+    // de volta ao sistema, o valor fixo fica guardado para depois
+    expect(configuracaoDoFreteLida({ modo: 'sistema', valorProprio: 20 })).toEqual({ ...REGRA_PADRAO_DO_FRETE, valorProprio: 20 });
+  });
+
+  it('sem nada guardado, os valores de fábrica', () => {
     expect(configuracaoDoFreteLida(null)).toEqual(REGRA_PADRAO_DO_FRETE);
-    expect(configuracaoDoFreteLida({ valorPorKm: 3 })).toEqual({ ...REGRA_PADRAO_DO_FRETE, valorPorKm: 3 });
     // 03/11/2026: liga de fábrica; os liga/desliga antigos (`ligado` e `calcularPorDistancia`) não valem mais
     expect(configuracaoDoFreteLida({ calcularPorDistancia: false } as never).calcularPorDistancia).toBe(true);
     expect(configuracaoDoFreteLida({ ligado: false } as never)).not.toHaveProperty('ligado');
@@ -132,6 +146,8 @@ describe('o frete no pedido', () => {
   it('o texto: o valor com a distância, "A combinar" (também o pedido antigo, sem o campo) ou a retirada', () => {
     const reais = (v: number) => `R$ ${v.toFixed(2).replace('.', ',')}`;
     expect(textoDoFrete(calculado, false, reais)).toBe('R$ 16,50 (5,2 km)');
+    // frete próprio (valor fixo): sem a distância
+    expect(textoDoFrete({ situacao: 'calculado', valor: 20, calculadoEm: '' }, false, reais)).toBe('R$ 20,00');
     expect(textoDoFrete(undefined)).toBe('A combinar');
     expect(textoDoFrete({ situacao: 'a-combinar', motivo: 'acima-do-limite', distanciaKm: 40, calculadoEm: '' })).toBe('A combinar');
     expect(textoDoFrete(undefined, true)).toBe('Sem frete (retirada)');

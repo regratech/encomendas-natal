@@ -146,3 +146,79 @@ describe('frete no ADM', () => {
     expect(screen.getByText(/Calculado em/)).toHaveTextContent(/R\$\s12,00 até 4 km e R\$\s2,00 por km a mais, carro × 1,3\./);
   });
 });
+
+describe('Configurações › Frete: tabela do sistema travada ou frete próprio (04/11/2026)', () => {
+  it('modo sistema: a tabela do sistema só para leitura, mesmo com valores antigos gravados', async () => {
+    localStorage.setItem('encomendas:frete', JSON.stringify({ ...REGRA_PADRAO_DO_FRETE, taxaDeSaida: 50, veiculo: 'moto' }));
+    const repos = criarRepositoriosLocais(localStorage);
+    await abrirNoAdm('/adm/configuracoes?aba=frete', repos);
+    expect(await screen.findByRole('radio', { name: 'Frete do sistema (pela distância)' })).toBeChecked();
+    expect(screen.getByText('A tabela do sistema é a mesma para todos os buffets e não pode ser alterada.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Taxa de saída (R$)')).toHaveValue('12');
+    expect(screen.getByLabelText('Taxa de saída (R$)')).toHaveAttribute('readonly');
+    expect(screen.getByLabelText('Veículo das entregas')).toHaveValue('Carro');
+    expect(screen.queryByLabelText('Valor do frete')).not.toBeInTheDocument();
+  });
+
+  it('frete próprio: valor inválido é recusado; o valor fixo é gravado e o endereço de saída some', async () => {
+    const repos = criarRepositoriosLocais(localStorage);
+    const { u } = await abrirNoAdm('/adm/configuracoes?aba=frete', repos);
+    await u.click(await screen.findByRole('radio', { name: 'Frete próprio (valor fixo)' }));
+    expect(screen.queryByText('Endereço de saída das entregas')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Taxa de saída (R$)')).not.toBeInTheDocument();
+    const valor = screen.getByLabelText('Valor do frete');
+    await u.type(valor, '0');
+    await u.click(screen.getByRole('button', { name: 'Salvar frete' }));
+    expect(await screen.findByText('Use um valor maior que zero.')).toBeInTheDocument();
+    expect((await repos.frete.obter()).modo).toBe('sistema');
+    await u.clear(valor);
+    await u.type(valor, '20,50');
+    await u.click(screen.getByRole('button', { name: 'Salvar frete' }));
+    await waitFor(async () => expect(await repos.frete.obter()).toMatchObject({ modo: 'proprio', valorProprio: 20.5 }));
+  });
+
+  it('Endereço de saída das entregas: o de retirada em uma linha, com o link para a aba Retirada', async () => {
+    const repos = criarRepositoriosLocais(localStorage);
+    await repos.configuracao.salvar({ ...(await repos.configuracao.obter()), retirada: RETIRADA });
+    const { u } = await abrirNoAdm('/adm/configuracoes?aba=frete', repos);
+    expect(await screen.findByText(/Avenida Paulista, 1000 · Bela Vista · São Paulo\/SP · CEP 01310-100/)).toBeInTheDocument();
+    expect(screen.queryByText('Sem endereço de saída, o frete fica a combinar')).not.toBeInTheDocument();
+    await u.click(screen.getByRole('link', { name: 'Editar em Retirada' }));
+    expect(await screen.findByRole('tab', { name: 'Retirada', selected: true })).toBeInTheDocument();
+  });
+
+  it('Endereço de saída das entregas: com outro endereço, não mostra o de retirada', async () => {
+    const repos = criarRepositoriosLocais(localStorage);
+    await repos.configuracao.salvar({ ...(await repos.configuracao.obter()), retirada: RETIRADA });
+    await repos.frete.salvar({ ...REGRA_PADRAO_DO_FRETE, saida: { ...RETIRADA, logradouro: 'Rua da Cozinha', numero: '5' } });
+    await abrirNoAdm('/adm/configuracoes?aba=frete', repos);
+    await waitFor(() => expect(screen.getByRole('checkbox', { name: 'As entregas saem de outro endereço' })).toBeChecked());
+    expect(within(screen.getByRole('tabpanel')).getByLabelText('Endereço')).toHaveValue('Rua da Cozinha');
+    expect(screen.queryByText(/Avenida Paulista, 1000/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Editar em Retirada' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Sem endereço de saída, o frete fica a combinar')).not.toBeInTheDocument();
+  });
+
+  it('Endereço de saída das entregas: sem endereço nenhum, avisa que o frete fica a combinar', async () => {
+    const repos = criarRepositoriosLocais(localStorage);
+    await abrirNoAdm('/adm/configuracoes?aba=frete', repos);
+    expect(await screen.findByText('Sem endereço de saída, o frete fica a combinar')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Editar em Retirada' })).not.toBeInTheDocument();
+  });
+
+  it('frete próprio no Finalizar: o valor fixo, sem a distância e sem perguntar ao mapa', async () => {
+    const u = userEvent.setup();
+    const medidas: unknown[] = [];
+    const repos = await preparar();
+    await repos.frete.salvar({ ...REGRA_PADRAO_DO_FRETE, modo: 'proprio', valorProprio: 20 });
+    const comMedidor = criarRepositoriosLocais(localStorage, { medidorDeDistancia: { medir: async (...a) => (medidas.push(a), { km: 10 }) } });
+    renderizarApp('/finalizar', { repositorios: comMedidor });
+    await preencherAteAEntrega(u);
+    const frete = await screen.findByRole('status', { name: 'Frete' }, { timeout: 4000 });
+    await waitFor(() => expect(frete).toHaveTextContent(/R\$\s20,00/), { timeout: 4000 });
+    expect(frete).not.toHaveTextContent('km');
+    const resumo = screen.getByRole('complementary', { name: 'Resumo' });
+    expect(within(resumo).getByText('Entrega').nextSibling).toHaveTextContent(/^R\$\s20,00$/);
+    expect(medidas).toEqual([]);
+  });
+});

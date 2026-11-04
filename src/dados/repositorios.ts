@@ -437,7 +437,7 @@ export interface Repositorios extends RepositoriosDaCozinha, RepositoriosDeEntre
     obter(): Promise<ConfiguracaoDoFrete>;
     salvar(c: ConfiguracaoDoFrete): Promise<ConfiguracaoDoFrete>;
     calcular(endereco: Endereco, limite?: { limitarPor?: string }): Promise<FreteDoPedido>;
-    /** "Calcular Frete por Distância" está ligado? (público: o Finalizar só pergunta o frete quando está.) */
+    /** "Calcular Frete por Distância" está ligado, ou é o frete próprio? (público: o Finalizar só pergunta o frete quando está.) */
     ligado(): Promise<boolean>;
   };
   identidade: {
@@ -1457,12 +1457,17 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
     },
     frete: {
       obter: async () => configuracaoDoFrete(),
-      // liga sozinho quando o servidor tem a chave do mapa, a não ser que o buffet tenha desmarcado
-      ligado: async () => configuracaoDoFrete().calcularPorDistancia && !!opcoes.medidorDeDistancia,
+      // liga sozinho quando o servidor tem a chave do mapa, a não ser que o buffet tenha desmarcado; o frete próprio
+      // (valor fixo, 04/11/2026) não precisa do mapa
+      ligado: async () => {
+        const config = configuracaoDoFrete();
+        return config.modo === 'proprio' || (config.calcularPorDistancia && !!opcoes.medidorDeDistancia);
+      },
       salvar: async (c) => {
         exigir(errosDaConfiguracaoDoFrete(c ?? {}));
         const saida = c.saida && Object.values(c.saida).some((v) => typeof v === 'string' && v.trim()) ? { ...ENDERECO_VAZIO, ...c.saida } : undefined;
-        const guardada = configuracaoDoFreteParaGuardar(c, saida);
+        // os números de uma regra gravada antes de 04/11/2026 continuam guardados (sem valer)
+        const guardada = configuracaoDoFreteParaGuardar(c, saida, ler<Partial<ConfiguracaoDoFreteGuardada> | null>(CHAVE_DO_FRETE, () => null));
         gravar(CHAVE_DO_FRETE, guardada);
         return configuracaoDoFreteLida(guardada);
       },
@@ -1476,8 +1481,10 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
         });
         const config = configuracaoDoFrete();
         // desligado: nada vai ao mapa
-        if (!config.calcularPorDistancia) return aCombinar('desligado');
+        if (config.modo === 'sistema' && !config.calcularPorDistancia) return aCombinar('desligado');
         if (!enderecoCompletoParaOFrete(endereco)) return aCombinar('endereco-incompleto');
+        // frete próprio (04/11/2026): o valor fixo para qualquer entrega, sem medir a distância
+        if (config.modo === 'proprio' && config.valorProprio !== undefined) return { situacao: 'calculado', valor: config.valorProprio, calculadoEm };
         // a saída das entregas: a do Frete ou, sem ela, o endereço de retirada
         const retirada = (await repositorios.configuracao.obter()).retirada;
         const origem = config.saida && enderecoCompletoParaOFrete(config.saida) ? config.saida : retirada;

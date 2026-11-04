@@ -78,13 +78,29 @@ describe('frete: quem pode', () => {
     expect((await repos.frete.obter()).taxaDeSaida).toBe(12);
   });
 
-  it('a configuração guarda os valores conferidos e o endereço de saída, que passa na frente da retirada', async () => {
+  it('a configuração guarda o endereço de saída, que passa na frente da retirada; a tabela é a do sistema (04/11/2026)', async () => {
     const { repos, ana, chamadas } = await cenario();
-    await expect(repos.frete.salvar({ ...REGRA_PADRAO_DO_FRETE, valorPorKm: -1 })).rejects.toThrow('O valor por km não pode ser negativo.');
     const saida = { ...RETIRADA, logradouro: 'Rua da Cozinha', numero: '5' };
-    await repos.frete.salvar({ ...LIGADO, veiculo: 'moto', saida });
-    expect(await resultado(ana.chamar('frete', 'calcular', CASA))).toMatchObject({ situacao: 'calculado', valor: 24 }); // 12 + 6 × 2, de moto
+    // os números que vierem não valem: a conta continua de carro, com a tabela do sistema
+    await repos.frete.salvar({ ...LIGADO, veiculo: 'moto', taxaDeSaida: 50, saida });
+    expect(await resultado(ana.chamar('frete', 'calcular', CASA))).toMatchObject({ situacao: 'calculado', valor: 31.5, regra: { taxaDeSaida: 12, veiculo: 'carro' } });
     expect(chamadas[0].origem).toMatchObject({ logradouro: 'Rua da Cozinha', numero: '5' });
+    expect(await repos.frete.obter()).toMatchObject({ modo: 'sistema', taxaDeSaida: 12, veiculo: 'carro' });
+  });
+
+  it('frete próprio: cobra o valor fixo sem medir a distância (nem o mapa, nem a saída); valor inválido é recusado', async () => {
+    const { repos, ana, chamadas } = await cenario();
+    await expect(repos.frete.salvar({ ...REGRA_PADRAO_DO_FRETE, modo: 'proprio', valorProprio: 0 })).rejects.toThrow('Use um valor maior que zero.');
+    await expect(repos.frete.salvar({ ...REGRA_PADRAO_DO_FRETE, modo: 'proprio' })).rejects.toThrow('Use um valor maior que zero.');
+    expect((await repos.frete.obter()).modo).toBe('sistema');
+    await repos.frete.salvar({ ...REGRA_PADRAO_DO_FRETE, modo: 'proprio', valorProprio: 20, calcularPorDistancia: false });
+    await repos.configuracao.salvar({ ...(await repos.configuracao.obter()), retirada: { ...RETIRADA, logradouro: '', numero: '', cep: '' } });
+    const frete = await resultado<FreteDoPedido>(ana.chamar('frete', 'calcular', CASA));
+    expect(frete).toMatchObject({ situacao: 'calculado', valor: 20 });
+    expect(frete).not.toHaveProperty('distanciaKm');
+    expect(frete).not.toHaveProperty('regra');
+    expect(chamadas).toEqual([]);
+    expect(await resultado(ana.chamar('frete', 'ligado'))).toBe(true);
   });
 
   it('desligado, sem saída, endereço incompleto, além do limite ou com o mapa fora: "a combinar" com o motivo', async () => {
@@ -140,6 +156,20 @@ describe('frete no pedido', () => {
     // a tela que diz "a combinar" com o frete calculável também volta
     expect((await ana.chamar('pedidos', 'criar', pedido())).status).toBe(400);
     expect(await repos.pedidos.listar()).toEqual([]);
+  });
+
+  it('frete próprio: o servidor refaz a conta; guarda o valor fixo, sem distância, e soma no total; outro valor da tela volta', async () => {
+    const { ana, repos, chamadas } = await cenario();
+    await repos.frete.salvar({ ...REGRA_PADRAO_DO_FRETE, modo: 'proprio', valorProprio: 20 });
+    const mostrado = await resultado<FreteDoPedido>(ana.chamar('frete', 'calcular', CASA));
+    const errado = await ana.chamar('pedidos', 'criar', pedido({ ...mostrado, valor: 1 } as FreteDoPedido));
+    expect(((await errado.json()) as { erro: string }).erro).toBe(MENSAGEM_FRETE_MUDOU);
+    const criado = await resultado<Pedido>(ana.chamar('pedidos', 'criar', pedido(mostrado)));
+    const guardado = (await repos.pedidos.obter(criado.id))!;
+    expect(guardado.frete).toMatchObject({ situacao: 'calculado', valor: 20 });
+    expect(guardado.frete).not.toHaveProperty('distanciaKm');
+    expect(guardado.total).toBe(arredondar(guardado.subtotal + 20));
+    expect(chamadas).toEqual([]);
   });
 
   it('com o mapa fora do ar a encomenda segue, com o frete a combinar fora do total', async () => {
