@@ -1,4 +1,5 @@
 import { Suspense, useEffect, useLayoutEffect, useState, type ComponentType, type ReactNode } from 'react';
+import { cn } from '@/lib/utils';
 import { Navigate, Outlet, useLocation, useRoutes } from 'react-router-dom';
 import { NOTIFICACOES_POR_EMAIL_LIGADAS } from '@/dominio/notificacoes';
 import { Acompanhar } from '@/cliente/acompanhar';
@@ -78,7 +79,7 @@ function LayoutCliente() {
       <ProvedorDaBusca>
         {!acesso && <Topo area="cliente" direita={<AcoesDoTopo />} />}
         <LugarDoRodape.Provider value={lugarDoRodape}>
-          <main className={acesso ? undefined : 'mx-auto max-w-5xl px-4 pb-28 sm:px-6 xl:max-w-7xl'}>
+          <main className={acesso ? undefined : cn('mx-auto max-w-5xl px-4 pb-28 sm:px-6', pathname === '/' && 'xl:max-w-7xl')}>
             <Outlet />
           </main>
         </LugarDoRodape.Provider>

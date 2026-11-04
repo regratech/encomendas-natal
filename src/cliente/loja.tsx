@@ -104,7 +104,7 @@ export function Loja() {
       {/* o nome do buffet vem na capa; o título da página fica para leitores de tela */}
       <h1 className="sr-only">Produtos</h1>
       <CapaDaLoja />
-      <div className={'mx-auto max-w-3xl pt-5 sm:pt-8 lg:max-w-none'}>
+      <div className="mx-auto max-w-3xl pt-5 sm:pt-8 lg:max-w-none">
         {esgotouAgora && <Alerta tipo="aviso">{MENSAGEM_ACABOU_DE_ESGOTAR}</Alerta>}
         {saiuEsgotado && <Alerta tipo="aviso">{AVISO_DE_ESGOTADOS}</Alerta>}
         {erro && <Alerta>Não foi possível carregar os produtos. Atualize a página para tentar de novo.</Alerta>}
@@ -171,9 +171,9 @@ function ProdutosDaSecao(props: { itens: Produto[]; embalagens: Embalagem[]; cel
   const desenhar = (modo: ModoDeExibicao, tela: 'todas' | 'celular' | 'computador') => {
     const visibilidade = tela === 'celular' ? 'lg:hidden' : tela === 'computador' ? 'hidden lg:grid' : modo === 'lista' ? 'lg:grid' : '';
     return modo === 'lista' ? (
-      <ul key={tela} data-modo-da-loja="lista" data-tela={tela} className={cn('divide-y divide-border', tela !== 'celular' && 'lg:grid-cols-2 lg:gap-x-10 lg:divide-y-0', visibilidade)}>
+      <ul key={tela} data-modo-da-loja="lista" data-tela={tela} className={cn(tela !== 'celular' && 'lg:grid-cols-2 lg:gap-x-10', visibilidade)}>
         {itens.map((p) => (
-          <li key={p.id} className={cn(tela !== 'celular' && 'lg:border-b lg:border-border')}>
+          <li key={p.id} className="border-b border-border last:border-b-0 lg:last:border-b">
             <LinhaDoProduto produto={p} embalagem={embalagemDe(p)} />
           </li>
         ))}

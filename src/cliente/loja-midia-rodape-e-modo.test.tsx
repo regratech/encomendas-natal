@@ -192,12 +192,23 @@ describe('loja: menos margem em telas grandes (04/11/2026)', () => {
   it('a lista no computador vira 2 colunas de linhas (lg), sem mudar nada até lg', async () => {
     const main = await abrirLoja();
     const lista = main.querySelector('ul[data-modo-da-loja="lista"]')!;
-    expect(lista).toHaveClass('divide-y', 'lg:grid', 'lg:grid-cols-2', 'lg:divide-y-0');
-    expect(lista.firstElementChild).toHaveClass('lg:border-b');
+    expect(lista).toHaveClass('lg:grid-cols-2');
+    // a linha entre os produtos vem de cada li (o divide-y do ul sumia com as 2 colunas)
+    expect(lista.className).not.toMatch(/divide-y/);
+    expect(lista.firstElementChild).toHaveClass('border-b', 'border-border', 'lg:last:border-b');
     // a coluna da loja (e a barra de categorias que está dentro dela) ocupa o main inteiro a partir de lg
     const coluna = lista.closest('div.mx-auto')!;
     expect(coluna).toHaveClass('max-w-3xl', 'lg:max-w-none');
     expect(screen.getByRole('navigation', { name: 'Categorias' }).closest('.sticky')!.parentElement).toBe(coluna);
+  });
+
+  it('só a vitrine alarga em xl: a sacola continua com max-w-5xl', async () => {
+    const repositorios = criarRepositoriosLocais(localStorage);
+    await entrarComoCliente(repositorios);
+    renderizarApp('/sacola', { repositorios });
+    const main = await screen.findByRole('main');
+    expect(main).toHaveClass('max-w-5xl');
+    expect(main).not.toHaveClass('xl:max-w-7xl');
   });
 
   it('a capa e o rodapé acompanham a largura do conteúdo', async () => {

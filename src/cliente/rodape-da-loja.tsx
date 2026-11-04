@@ -83,7 +83,7 @@ export function RodapeDaLoja() {
 
   const rodape = (
     <footer aria-label="Contatos do buffet" className="mt-14 border-t border-border bg-card pb-28 pt-10 text-[14px]">
-      <div className="mx-auto flex max-w-5xl flex-col xl:max-w-7xl gap-8 px-4 sm:px-6 lg:flex-row lg:justify-between lg:gap-12">
+      <div className="mx-auto flex max-w-5xl xl:max-w-7xl flex-col gap-8 px-4 sm:px-6 lg:flex-row lg:justify-between lg:gap-12">
         <div className="flex min-w-0 flex-col gap-3 lg:max-w-xs">
           <Logo altura={40} decorativa className="max-w-[160px] object-contain" />
           <p className="font-titulo text-[18px] font-semibold leading-snug text-foreground">{nome}</p>
@@ -120,7 +120,7 @@ export function RodapeDaLoja() {
           </div>
         )}
       </div>
-      <p className="mx-auto mt-8 max-w-5xl border-t xl:max-w-7xl border-border px-4 pt-4 text-[12px] text-muted-foreground sm:px-6">
+      <p className="mx-auto mt-8 max-w-5xl xl:max-w-7xl border-t border-border px-4 pt-4 text-[12px] text-muted-foreground sm:px-6">
         © {new Date().getFullYear()} {nome}
       </p>
     </footer>
