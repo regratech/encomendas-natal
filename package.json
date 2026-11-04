@@ -16,6 +16,7 @@
     "migrar:supabase": "tsx scripts/migrar-para-supabase.ts",
     "migrar:tabelas": "tsx scripts/migrar-para-tabelas.ts",
     "login:supabase": "tsx scripts/login-supabase.ts",
+    "conferir:administradores": "tsx scripts/administradores-em-dois-buffets.ts",
     "start": "tsx server/index.ts"
   },
   "dependencies": {

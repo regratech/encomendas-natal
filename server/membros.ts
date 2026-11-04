@@ -246,6 +246,31 @@ export async function identidadeParaEntrar(membros: MembrosDosBuffets, buffetId:
 }
 
 /**
+ * Entrar geral na raiz (04/11/2026): um e-mail administra um buffet só. O e-mail já é administrador de OUTRO buffet
+ * (`foraDe`: o buffet que está sendo mudado, que não conta)? Cliente e equipe em outro buffet não contam.
+ */
+export async function administradorEmOutroBuffet(membros: MembrosDosBuffets, email: string, foraDe?: string): Promise<boolean> {
+  return (await membros.administradoresPorEmail(email)).some((m) => m.buffetId !== foraDe);
+}
+
+/**
+ * Os e-mails que já são administradores de mais de um buffet (os de antes da regra), para conferir à mão: só os
+ * administradores; e-mails normalizados e em ordem; os buffets sem repetição e em ordem.
+ */
+export function administradoresEmVariosBuffets(membros: readonly Membro[]): { email: string; buffets: string[] }[] {
+  const porEmail = new Map<string, Set<string>>();
+  for (const m of membros) {
+    if (m.papel !== 'adm') continue;
+    const email = normalizarEmail(m.email);
+    porEmail.set(email, (porEmail.get(email) ?? new Set<string>()).add(m.buffetId));
+  }
+  return [...porEmail]
+    .filter(([, buffets]) => buffets.size > 1)
+    .map(([email, buffets]) => ({ email, buffets: [...buffets].sort() }))
+    .sort((a, b) => (a.email < b.email ? -1 : a.email > b.email ? 1 : 0));
+}
+
+/**
  * Os usuários do Auth DESTE buffet, com o e-mail de verdade no lugar da identidade: os que têm participação aqui e, no
  * Regra 3, também os de antes da migração (sem participação e sem marca de outro buffet). `todos`: a lista inteira do
  * Auth (para achar um usuário deste buffet que ficou sem participação por uma falha no meio).
