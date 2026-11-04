@@ -51,6 +51,7 @@ import { emFrase } from '../lib/titulo';
 import { formatarReais } from './dinheiro';
 import { numeroDoPedido, rotuloDaQuantidade, type Pedido } from './pedidos';
 import { rotuloDoHorario } from './recebimento';
+import { rotuloDoHorarioDaRetirada, TEXTO_COMBINAR_O_HORARIO } from './retirada';
 
 export const EVENTOS_DE_NOTIFICACAO = ['pagamento-confirmado', 'preparo-iniciado', 'pronto-para-retirada', 'em-transporte', 'entregue', 'cancelado'] as const;
 export type EventoDeNotificacao = (typeof EVENTOS_DE_NOTIFICACAO)[number];
@@ -97,6 +98,8 @@ export interface MensagemDeEmail {
   nome: string;
   assunto: string;
   texto: string;
+  /** Um botão com link no fim do e-mail (o "Abrir pedido" do e-mail de pedido novo ao administrador). */
+  botao?: { rotulo: string; link: string };
 }
 
 export type ResultadoDoEnvio = { enviado: true } | { enviado: false; motivo: string };
@@ -195,23 +198,33 @@ function linhasDoRecebimento(p: Pedido, contexto: ContextoDaMensagem): string[] 
     const endereco = (p.entrega.enderecoRetirada ?? contexto.enderecoRetirada ?? '').trim();
     linhas.push(endereco ? `Retirada em:\n${endereco}` : 'Forma de recebimento: retirada.');
   } else if (p.endereco) {
-    const referencia = p.endereco.referencia?.trim();
-    linhas.push(`Entrega em:\n${formatarEndereco(p.endereco)}${referencia ? `\nPonto de referência: ${referencia}` : ''}`);
+    linhas.push(linhaDaEntrega(p.endereco));
   }
   const data = [p.entrega?.data && formatarDataCurta(p.entrega.data), p.entrega?.horario].filter(Boolean).join(', ');
   if (data) linhas.push(`Data: ${data}`);
-  if (p.horarioParaReceber) linhas.push(`Preferência de horário informada: ${rotuloDoHorario(p.horarioParaReceber)}`);
+  if (p.horarioParaReceber) linhas.push(linhaDaPreferencia(p.horarioParaReceber));
   if (p.responsavelPeloRecebimento?.nome) linhas.push(`Quem recebe: ${p.responsavelPeloRecebimento.nome}`);
   return linhas;
 }
 
+/** "Entrega em:" com o endereço e o ponto de referência. */
+function linhaDaEntrega(endereco: NonNullable<Pedido['endereco']>): string {
+  const referencia = endereco.referencia?.trim();
+  return `Entrega em:\n${formatarEndereco(endereco)}${referencia ? `\nPonto de referência: ${referencia}` : ''}`;
+}
+
+/** A preferência de horário, sempre escrita como preferência (nunca como horário confirmado). */
+const linhaDaPreferencia = (h: NonNullable<Pedido['horarioParaReceber']>) => `Preferência de horário informada: ${rotuloDoHorario(h)}`;
+
+/** Uma linha por item, "{quantidade} x {produto}". Item por unidades: "2 x Torta"; por pessoas, "20 pessoas x ...". */
+const linhasDosItens = (p: Pedido): string[] => p.itens.map((i) => `${i.modo === 'pessoas' ? rotuloDaQuantidade(i) : i.quantidade} x ${emFrase(i.nome)}`);
+
 /**
- * O bloco "Seu pedido:" (pedido da dona de 04/11/2026): uma linha por item, "{quantidade} x {produto}", e o total. Item
- * por unidades: "2 x Torta"; item por pessoas, a quantidade com a palavra que a tela do cliente já usa ("20 pessoas x ...").
+ * O bloco "Seu pedido:" (pedido da dona de 04/11/2026): uma linha por item, "{quantidade} x {produto}", e o total, com a
+ * quantidade na palavra que a tela do cliente já usa.
  */
 function linhasDoPedido(p: Pedido): string {
-  const itens = p.itens.map((i) => `${i.modo === 'pessoas' ? rotuloDaQuantidade(i) : i.quantidade} x ${emFrase(i.nome)}`);
-  return ['Seu pedido:', ...itens, `Total: ${formatarReais(p.total)}`].join('\n');
+  return ['Seu pedido:', ...linhasDosItens(p), `Total: ${formatarReais(p.total)}`].join('\n');
 }
 
 /** O assunto e o corpo do e-mail de um aviso. Depois de entregue, os dados do recebimento não entram mais. */
@@ -228,7 +241,32 @@ export function mensagemDoEvento(
   return { assunto: `Pedido ${numero}: ${evento === 'entregue' && retirada ? 'retirado' : ASSUNTO[evento]}`, texto: blocos.join('\n\n') };
 }
 
-export const idDaNotificacao = (pedidoId: string, evento: EventoDeNotificacao) => `${pedidoId}:${evento}`;
+/**
+ * O e-mail de pedido novo ao administrador (evento `pedido-novo`, pedido da dona de 04/11/2026): vai SÓ para os
+ * administradores do buffet (nunca para o cliente) e não entra na fila dos avisos ao cliente. O resumo completo: o
+ * número, o cliente e o contato, os itens, o total e como o pedido é recebido. Na retirada, "Retirada em" com o dia e o
+ * horário escolhidos (sem horário, a combinar). Na entrega o pedido não guarda data (só a preferência de horário): vai o
+ * endereço com a preferência, com as mesmas palavras do aviso ao cliente. O botão "Abrir pedido" é posto pelo enviador.
+ */
+export function mensagemDoPedidoNovo(p: Pedido, nomeDoBuffet: string): { assunto: string; texto: string } {
+  const numero = numeroDoPedido(p.numero);
+  const nome = p.dados?.nomeCompleto?.trim() ?? '';
+  const cliente = [nome, p.dados?.whatsapp?.trim(), p.dados?.email?.trim()].filter(Boolean).join(', ');
+  let recebimento: string[];
+  if (ehRetirada(p)) recebimento = p.horarioDaRetirada ? [`Retirada em ${rotuloDoHorarioDaRetirada(p.horarioDaRetirada)}`] : ['Forma de recebimento: retirada.', TEXTO_COMBINAR_O_HORARIO];
+  else recebimento = [...(p.endereco ? [linhaDaEntrega(p.endereco)] : []), ...(p.horarioParaReceber ? [linhaDaPreferencia(p.horarioParaReceber)] : [])];
+  const blocos = [
+    `Chegou um novo pedido no ${nomeDoBuffet}.`,
+    `Pedido ${numero}`,
+    `Cliente: ${cliente}`,
+    ['Itens:', ...linhasDosItens(p)].join('\n'),
+    `Total: ${formatarReais(p.total)}`,
+    ...(recebimento.length ? [recebimento.join('\n')] : []),
+  ];
+  return { assunto: `Novo pedido ${numero} de ${nome}`, texto: blocos.join('\n\n') };
+}
+
+export const idDaNotificacao =(pedidoId: string, evento: EventoDeNotificacao) => `${pedidoId}:${evento}`;
 
 /** Este pedido já tem este aviso (como aviso próprio ou dado junto com outro)? */
 export function jaAvisado(lista: readonly Notificacao[], pedidoId: string, evento: EventoDeNotificacao): boolean {

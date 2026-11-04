@@ -4,14 +4,17 @@ import {
   eventosDaMudanca,
   jaAvisado,
   mensagemDoEvento,
+  mensagemDoPedidoNovo,
   MOTIVO_SEM_SERVICO,
   registrarNotificacoes,
   tentarEnviar,
   type EnviadorDeEmail,
   type Notificacao,
 } from './notificacoes';
+import { formatarEndereco } from './contas';
 import { formatarReais } from './dinheiro';
 import { SITUACOES_DA_ENTREGA, SITUACOES_DO_PAGAMENTO, type Pedido } from './pedidos';
+import { rotuloDoHorarioDaRetirada, TEXTO_COMBINAR_O_HORARIO } from './retirada';
 
 /** O bloco "Seu pedido:" do pedido de teste (1 torta, R$ 164,40). */
 const BLOCO = `Seu pedido:\n1 x Torta\nTotal: ${formatarReais(164.4)}`;
@@ -226,5 +229,42 @@ describe('envio', () => {
     expect(recusada).toMatchObject({ situacao: 'falhou', tentativas: 1, motivo: 'Caixa Cheia' });
     const comErro = await tentarEnviar(recusada, { ligado: true, enviar: async () => Promise.reject(new Error('Sem conexão')) }, AGORA);
     expect(comErro).toMatchObject({ situacao: 'falhou', tentativas: 2, motivo: 'Sem conexão' });
+  });
+});
+
+describe('o e-mail de pedido novo ao administrador (pedido da dona de 04/11/2026)', () => {
+  it('o assunto e o resumo completo: número, cliente e contato, itens, total e a entrega', () => {
+    const p = pedido({
+      itens: [
+        { produtoId: 'torta', nome: 'torta de frango', modo: 'unidades', quantidade: 2, precoAplicado: 100, valor: 200 },
+        { produtoId: 'bolo', nome: 'Bolo', modo: 'pessoas', quantidade: 20, precoAplicado: 5, valor: 100 },
+      ],
+      total: 300,
+    });
+    const m = mensagemDoPedidoNovo(p, 'Buffet da Ana');
+    expect(m.assunto).toBe('Novo pedido #5400 de Ana Souza');
+    expect(m.texto.split('\n\n')).toEqual([
+      'Chegou um novo pedido no Buffet da Ana.',
+      'Pedido #5400',
+      'Cliente: Ana Souza, (11) 98765-4321, ana@ex.com',
+      'Itens:\n2 x Torta de frango\n20 pessoas x Bolo',
+      `Total: ${formatarReais(300)}`,
+      `Entrega em:\n${formatarEndereco(p.endereco!)}\nPonto de referência: Portão Azul\nPreferência de horário informada: Das 13:00 às 15:00`,
+    ]);
+    expect(m.texto).not.toContain('Seu pedido:');
+  });
+
+  it('na retirada: "Retirada em" com o dia e o horário escolhidos; sem horário, a combinar', () => {
+    const retirada = { entrega: { tipo: 'retirada' as const }, endereco: undefined, horarioParaReceber: undefined };
+    const horario = { data: '2026-12-24', hora: '10:30' };
+    const comHorario = mensagemDoPedidoNovo(pedido({ ...retirada, horarioDaRetirada: horario }), 'Regra 3');
+    expect(comHorario.texto.endsWith(`\n\nRetirada em ${rotuloDoHorarioDaRetirada(horario)}`)).toBe(true);
+    const aCombinar = mensagemDoPedidoNovo(pedido(retirada), 'Regra 3');
+    expect(aCombinar.texto.endsWith(`\n\nForma de recebimento: retirada.\n${TEXTO_COMBINAR_O_HORARIO}`)).toBe(true);
+  });
+
+  it('o cliente sem WhatsApp: só o que existe entra na linha do cliente', () => {
+    const m = mensagemDoPedidoNovo(pedido({ dados: { nomeCompleto: 'Ana Souza', email: 'ana@ex.com', whatsapp: '' } }), 'Regra 3');
+    expect(m.texto).toContain('Cliente: Ana Souza, ana@ex.com');
   });
 });

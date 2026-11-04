@@ -76,7 +76,8 @@ import {
   trocarEmailDoAdministrador,
 } from './ficha-do-buffet';
 import { arquivoDoEnvio, limiteDoEnvio, PREFIXO_DOS_ENVIOS, recusaDoEnvio, referenciasDosArgumentos, trocarReferencias } from './envios';
-import { TIPOS_DO_COMPROVANTE } from '@/dominio/pedidos';
+import { TIPOS_DO_COMPROVANTE, type Pedido } from '@/dominio/pedidos';
+import { mensagemDoPedidoNovo, type EnviadorDeEmail } from '@/dominio/notificacoes';
 import { autenticacaoIndisponivel, ErroDeAutenticacao, normalizarEmail, pareceEmail, type Declaracoes, type ServicoDeAutenticacao, type SessaoDoSupabase } from './autenticacao';
 import { contaDoMembro, garantirUsuario, MENSAGEM_EMAIL_DE_OUTRA_CONTA, MENSAGEM_LOGIN_SEM_EMAIL, recusaDoEmail } from './contas-de-acesso';
 import { criarEnviadorDeEmail } from './enviador-de-email';
@@ -151,7 +152,15 @@ export interface OpcoesDoApp {
    * outros buffets mostram `MENSAGEM_SENHA_PELO_BUFFET`.
    */
   carteiro?: CarteiroDeSenha;
+  /**
+   * O e-mail de pedido novo aos administradores do buffet (04/11/2026): o mesmo enviador do Resend dos avisos ao
+   * cliente, um por buffet. Sem ele (sem `EMAIL_CHAVE_DA_API`, ou o servidor do computador), nada sai.
+   */
+  enviadorDoAdm?: (buffetId: string) => EnviadorDeEmail;
 }
+
+/** Quanto o pedido novo espera, no máximo, pelos e-mails aos administradores antes de responder ao cliente. */
+const ESPERA_DO_AVISO_AO_ADM = 5000;
 
 /**
  * F4: a administradora da plataforma DENTRO de outro buffet, nesta aba (`plataforma.ts`): o buffet e a sessão de
@@ -228,10 +237,45 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     const identidade = await identidadeParaEntrar(membros, buffetId, email);
     const tokenHash = identidade && (await autenticacao.admin.gerarLinkDeSenha(identidade));
     if (!tokenHash) return false;
-    const nomeDoBuffet = (await catalogo.porId?.(buffetId))?.nome || (buffetId === REGRA_3 ? 'Regra 3' : 'Encomendas');
     const link = `${origem}/criar-senha?token_hash=${encodeURIComponent(tokenHash)}&type=recovery`;
-    await carteiro.enviar({ para: email, nomeDoBuffet, link, tipo });
+    await carteiro.enviar({ para: email, nomeDoBuffet: await nomeDoBuffet(buffetId), link, tipo });
     return true;
+  }
+  const nomeDoBuffet = async (buffetId: string) => (await catalogo.porId?.(buffetId))?.nome || (buffetId === REGRA_3 ? 'Regra 3' : 'Encomendas');
+  /**
+   * O e-mail de pedido novo a cada administrador ativo do buffet (pedido da dona de 04/11/2026), no e-mail de verdade da
+   * participação (nunca a identidade interna `@contas.encomendas.invalid`), com o link do pedido no ADM. O pedido já
+   * está gravado: um problema aqui (sem administrador, o Resend fora do ar) só vai para o registro do servidor, e a
+   * resposta ao cliente espera no máximo `ESPERA_DO_AVISO_AO_ADM` (na Vercel, o que fica para depois da resposta pode
+   * ser cortado: por isso espera, como os avisos ao cliente). Não entra na lista dos avisos ao cliente.
+   */
+  async function avisarAdministradores(c: Context, pedido: Pedido): Promise<void> {
+    const enviadorDoBuffet = opcoes.enviadorDoAdm;
+    if (!enviadorDoBuffet) return;
+    const buffetId = buffetDoPedido(c).id;
+    const link = `${enderecoDaLoja(c)}/adm/pedidos/${encodeURIComponent(pedido.id)}`;
+    const envio = (async () => {
+      const enviador = enviadorDoBuffet(buffetId);
+      if (!enviador.ligado) return;
+      const adms = (await membros.doBuffet(buffetId)).filter((m) => m.papel === 'adm' && m.ativo && m.email && !ehEmailInterno(m.email));
+      if (adms.length === 0) return;
+      const { assunto, texto } = mensagemDoPedidoNovo(pedido, await nomeDoBuffet(buffetId));
+      const botao = { rotulo: 'Abrir pedido', link };
+      const envios = await Promise.allSettled(adms.map((m) => enviador.enviar({ para: m.email, nome: '', assunto, texto, botao })));
+      for (const e of envios) {
+        const motivo = e.status === 'rejected' ? (e.reason instanceof Error ? e.reason.message : String(e.reason)) : e.value.enviado ? undefined : e.value.motivo;
+        if (motivo) console.error('E-mail de pedido novo ao administrador não enviado.', motivo);
+      }
+    })().catch((erro) => console.error('E-mail de pedido novo ao administrador não enviado.', erro instanceof Error ? erro.message : erro));
+    let relogio: ReturnType<typeof setTimeout> | undefined;
+    const limite = new Promise<void>((pronto) => {
+      relogio = setTimeout(() => {
+        console.error('E-mail de pedido novo ao administrador: o envio passou do tempo; o pedido segue.');
+        pronto();
+      }, ESPERA_DO_AVISO_AO_ADM);
+    });
+    await Promise.race([envio, limite]);
+    clearTimeout(relogio);
   }
   /** Os dados de cada pedido HTTP (uma execução por pedido, criada na primeira vez que alguém pede). */
   const execucoes = new WeakMap<Request, Execucao>();
@@ -852,6 +896,8 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     } catch (erro) {
       return responderErro(c, erro);
     }
+    // o cliente fez um pedido: o e-mail aos administradores do buffet (04/11/2026), depois de gravado
+    if (!quem.adm && grupo === 'pedidos' && metodo === 'criar' && resultado) await avisarAdministradores(c, resultado as Pedido);
     if (quem.adm) {
       try {
         await sincronizarAcesso(c, grupo as string, metodo as string, args, resultado);

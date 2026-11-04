@@ -93,14 +93,20 @@ export function criarCarteiroResend(ambiente: NodeJS.ProcessEnv = process.env, b
   return mandar && { enviar: async (email) => mandar({ nomeDoBuffet: email.nomeDoBuffet, para: email.para, ...montarEmail(email) }) };
 }
 
-/** O texto de um aviso (parágrafos separados por linha em branco) no mesmo cartão do e-mail de senha. */
-export function htmlDoTexto(nomeDoBuffet: string, texto: string): string {
+/**
+ * O texto de um aviso (parágrafos separados por linha em branco) no mesmo cartão do e-mail de senha. `botao`: um link
+ * com o mesmo botão do e-mail de senha, no fim (o "Abrir pedido" do e-mail de pedido novo ao administrador).
+ */
+export function htmlDoTexto(nomeDoBuffet: string, texto: string, botao?: { rotulo: string; link: string }): string {
   const paragrafos = texto
     .split(/\n{2,}/)
     .map((p) => `<p style="margin:0 0 16px;font-size:15px;line-height:1.5">${escapar(p).replace(/\n/g, '<br>')}</p>`)
     .join('');
+  const comBotao = botao
+    ? `<p style="margin:8px 0 0"><a href="${escapar(botao.link)}" style="display:inline-block;background:#1c1917;color:#ffffff;text-decoration:none;font-size:15px;font-weight:bold;padding:12px 20px;border-radius:8px">${escapar(botao.rotulo)}</a></p>`
+    : '';
   return `<!doctype html><html lang="pt-BR"><body style="margin:0;padding:24px;background:#f5f5f4;font-family:${FONTES};color:#1c1917">
 <div style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:12px;padding:32px">
 <p style="margin:0 0 16px;font-size:18px;font-weight:bold">${escapar(nomeDoBuffet)}</p>
-${paragrafos}</div></body></html>`;
+${paragrafos}${comBotao}</div></body></html>`;
 }
