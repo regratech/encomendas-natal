@@ -1,9 +1,15 @@
 import type { ConsumoPorPessoa } from './evento';
 import type { Unidade } from './insumos';
 import type { VideoExterno } from './video-externo';
+import { CATEGORIAS_DE_FABRICA } from './categorias';
 
-export const CATEGORIAS = ['Tortas', 'Saladas', 'Pratos Principais', 'Acompanhamentos', 'Sobremesas'] as const;
-export type Categoria = (typeof CATEGORIAS)[number];
+/**
+ * Desde 04/11/2026 cada buffet tem a sua lista (`categorias.listar()`); aqui fica só a de fábrica, para as telas que
+ * ainda não leem a do buffet.
+ */
+export const CATEGORIAS = CATEGORIAS_DE_FABRICA;
+/** O nome de uma categoria da lista do buffet (ou, nos dados antigos, um nome que saiu da lista). */
+export type Categoria = string;
 
 /** Onde o produto está para o cliente (decisão da dona, etapa 2). */
 export type Disponibilidade = 'a-venda' | 'esgotado' | 'oculto';

@@ -48,6 +48,14 @@ const POR_GRUPO: Record<string, Record<string, readonly string[]>> = {
     removerOrigem: k('lista-de-compras', 'producao-faltas'),
     verificarEstoque: [...CADASTRO, ...k('lista-de-compras')],
   },
+  // as categorias da vitrine (04/11/2026): renomear e excluir movendo trocam o nome nos produtos e nas receitas
+  categorias: {
+    criar: k('categorias'),
+    excluir: k('categorias', 'produtos', 'receitas'),
+    listar: k('categorias'),
+    mover: k('categorias'),
+    renomear: k('categorias', 'produtos', 'receitas'),
+  },
   configuracao: {
     obter: k('configuracao', 'agenda'),
     salvar: k('configuracao'),

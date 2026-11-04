@@ -33,6 +33,7 @@ export default defineConfig({
             'server/estoque-na-sessao.test.ts',
             'server/frete-no-pedido.test.ts',
             'server/cupons-no-pedido.test.ts',
+            'server/categorias.test.ts',
             'server/retirada-no-pedido.test.ts',
             'server/politica-matriz.test.ts',
             'server/receitas-excluir.test.ts',
