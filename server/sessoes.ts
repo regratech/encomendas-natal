@@ -616,6 +616,16 @@ export function criarSessoes(
     },
 
     /**
+     * Entrar geral na raiz (04/11/2026): encerra a sessão deste código no cofre do buffet `buffetId`, sem mexer nos
+     * cookies (o cookie da aba já foi trocado pela sessão nova de outro buffet).
+     */
+    async encerrarNoBuffet(buffetId: string, codigo: string) {
+      if (!CODIGO_VALIDO.test(codigo)) return;
+      if (ehCofresDeSessoes(cofres)) await encerrarCodigo(cofres.doBuffet(buffetId), codigo);
+      else if (buffetId === REGRA_3) await encerrarCodigo(cofres, codigo);
+    },
+
+    /**
      * A sessão deste tipo nesta aba. `undefined`: não há; `'perdida'`: havia, mas não vale mais (vencida, encerrada,
      * inventada) — o cookie é apagado. A aba sem sessão do tipo usa a ÚNICA sessão desse tipo no navegador (de outra
      * aba); `adotar: false` só a mostra, sem gravar o cookie desta aba.

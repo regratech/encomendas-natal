@@ -10,7 +10,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { criarAutenticacaoFalsa } from '../testes/autenticacao-falsa';
 import { navegadorComCaminhos } from '../testes/navegador';
 import { PRODUTOS_DA_PLANILHA } from '@/dados/semente';
-import { criarApp, MENSAGEM_ADMINISTRADOR_EM_DOIS_BUFFETS, MENSAGEM_ENTRADA_GERAL_INCORRETA, MENSAGEM_LINK_ENVIADO } from './app';
+import { criarApp, IDENTIDADE_DA_ISCA, MENSAGEM_ADMINISTRADOR_EM_DOIS_BUFFETS, MENSAGEM_ENTRADA_GERAL_INCORRETA, MENSAGEM_LINK_ENVIADO, MENSAGEM_MUITAS_TENTATIVAS } from './app';
+import { ErroDeAutenticacao } from './autenticacao';
 import { criarBancosNaMemoria } from './banco-de-chaves';
 import { configuracaoDosEnderecos, criarCatalogoNaMemoria, MENSAGEM_BUFFET_INDISPONIVEL, REGRA_3 } from './buffets';
 import type { CarteiroDeSenha, EmailDeSenha } from './carteiro-de-senha';
@@ -168,6 +169,48 @@ describe('entrar geral na raiz', () => {
     const errada = await entrar(novo(), { email: DUDA.email, senha: 'errada-123' });
     expect(errada.corpo).toEqual({ erro: MENSAGEM_ENTRADA_GERAL_INCORRETA, acesso: true });
     expect(MENSAGEM_ADMINISTRADOR_EM_DOIS_BUFFETS).toBe('Este e-mail é administrador de mais de um buffet. Fale com a administradora da plataforma para corrigir.');
+  });
+
+  it('e-mail sem administrador: o Auth é chamado do mesmo jeito (com a isca), e o limite responde igual', async () => {
+    const { novo, falsa } = await montar();
+    const entrarDeVerdade = falsa.servico.entrar;
+    const chamadas: string[] = [];
+    falsa.servico.entrar = async (identidade, senha) => (chamadas.push(identidade), entrarDeVerdade(identidade, senha));
+    for (const corpo of [{ email: 'ninguem@x.com', senha: 'senha-qualquer' }, { ...CIDA }]) {
+      expect((await entrar(novo(), corpo)).corpo).toEqual({ erro: MENSAGEM_ENTRADA_GERAL_INCORRETA, acesso: true });
+    }
+    expect(chamadas).toEqual([IDENTIDADE_DA_ISCA, IDENTIDADE_DA_ISCA]);
+    expect(IDENTIDADE_DA_ISCA).toBe('entrada-geral-isca@contas.encomendas.invalid');
+    falsa.servico.entrar = async () => {
+      throw new ErroDeAutenticacao('limite', 'Too many requests');
+    };
+    for (const email of ['ninguem@x.com', ANA.email]) {
+      const r = await entrar(novo(), { email, senha: 'senha-qualquer' });
+      expect(r.status, email).toBe(429);
+      expect(r.corpo, email).toEqual({ erro: MENSAGEM_MUITAS_TENTATIVAS, acesso: true });
+    }
+  });
+
+  it('entrar com um buffet suspenso não fecha a sessão que já estava aberta', async () => {
+    const { novo } = await montar();
+    const n = novo();
+    expect((await entrar(n, { ...ANA })).status).toBe(200);
+    expect((await entrar(n, { ...SIL })).corpo).toEqual({ erro: MENSAGEM_BUFFET_INDISPONIVEL, acesso: true });
+    expect(await sessao(n)).toMatchObject({ adm: true, raiz: true });
+    expect(lerBuffetDaRaiz(SEGREDO, n.cookieEm('/api', COOKIE_DA_RAIZ), Date.now())?.buffetId).toBe(A);
+  });
+
+  it('entrar no Regra 3 pela raiz encerra a sessão do outro buffet e tira o cookie da raiz', async () => {
+    const { novo } = await montar();
+    const n = novo();
+    expect((await entrar(n, { ...ANA })).status).toBe(200);
+    const raizDaAna = n.cookieEm('/api', COOKIE_DA_RAIZ)!;
+    expect((await entrar(n, { ...RUI })).status).toBe(200);
+    expect(n.cookieEm('/api', COOKIE_DA_RAIZ)).toBeUndefined();
+    expect(await sessao(n, '/regra3/api/sessao')).toMatchObject({ adm: true });
+    // mesmo com o cookie da raiz de volta, a sessão da Ana no A acabou
+    n.definir('/api', COOKIE_DA_RAIZ, raizDaAna);
+    expect(await sessao(n)).toMatchObject({ adm: false });
   });
 
   it('buffet suspenso', async () => {
