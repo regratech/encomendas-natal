@@ -242,29 +242,29 @@ describe('o logo leva ao início da interface aberta', () => {
   });
 });
 
-describe('a loja pede a conta (26/10/2026): quem abre o link do site passa antes pela página de entrar', () => {
-  it('sem entrar, a loja leva à página de entrar, com "Criar conta" e "Esqueceu sua senha?" à mão, sem mostrar produto', async () => {
-    renderizarApp('/');
+describe('a conta é pedida ao fechar a compra (03/11/2026): a vitrine abre sem login, as páginas do cliente passam antes pela página de entrar', () => {
+  it('sem entrar, uma página do cliente leva à página de entrar, com "Criar conta" e "Esqueceu sua senha?" à mão, sem mostrar produto', async () => {
+    renderizarApp('/meus-pedidos');
     expect(await screen.findByRole('heading', { name: 'Entrar' })).toBeInTheDocument();
     expect(screen.queryByText('Torta Mousse de Alho Poró')).toBeNull();
-    expect(screen.getAllByRole('link', { name: 'Criar conta' })[0]).toHaveAttribute('href', '/criar-conta');
+    expect(screen.getAllByRole('link', { name: 'Criar conta' })[0]).toHaveAttribute('href', `/criar-conta?${new URLSearchParams({ voltar: '/meus-pedidos' })}`);
     expect(screen.getByRole('link', { name: 'Esqueceu sua senha?' })).toHaveAttribute('href', '/recuperar-senha');
   });
 
-  it('o endereço que a pessoa abriu vai junto (?voltar=) e, depois de entrar como cliente, ela volta para a loja', async () => {
+  it('o endereço que a pessoa abriu vai junto (?voltar=) e, depois de entrar como cliente, ela volta para a página', async () => {
     const u = userEvent.setup();
     const { repos } = await preparar();
-    renderizarApp('/?categoria=Tortas', { repositorios: repos });
+    renderizarApp('/meus-pedidos?filtro=abertos', { repositorios: repos });
     await screen.findByRole('heading', { name: 'Entrar' });
-    expect(screen.getAllByRole('link', { name: 'Criar conta' })[0]).toHaveAttribute('href', `/criar-conta?${new URLSearchParams({ voltar: '/?categoria=Tortas' })}`);
+    expect(screen.getAllByRole('link', { name: 'Criar conta' })[0]).toHaveAttribute('href', `/criar-conta?${new URLSearchParams({ voltar: '/meus-pedidos?filtro=abertos' })}`);
     await entrar(u, 'ana@ex.com', 'segredo1');
-    expect(await screen.findByText('Torta Mousse de Alho Poró')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Meus pedidos', level: 1 })).toBeInTheDocument();
   });
 
   it('o administrador que entra pela mesma página vai para o painel dele, não para a loja', async () => {
     const u = userEvent.setup();
     const { repos } = await preparar();
-    renderizarApp('/', { repositorios: repos });
+    renderizarApp('/meus-pedidos', { repositorios: repos });
     await screen.findByRole('heading', { name: 'Entrar' });
     await entrar(u, ACESSO_ADM.email, ACESSO_ADM.senha);
     expect(await screen.findByRole('heading', { name: 'Todos os pedidos', level: 1 })).toBeInTheDocument();

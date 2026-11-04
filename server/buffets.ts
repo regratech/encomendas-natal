@@ -221,8 +221,11 @@ function resumoDaLinha(b: LinhaDoBuffet): ResumoDoBuffet {
   };
 }
 
-/** O endereço de hoje na Vercel e o computador (`npm run dev`, `npm start`): todos são o Regra 3. */
-export const HOSTS_LEGADOS_PADRAO = 'encomendas-natal.vercel.app=regra3,localhost=regra3,127.0.0.1=regra3,[::1]=regra3';
+/**
+ * O endereço de hoje na Vercel, o endereço próprio `menu.festasalva.com.br` (pedido da dona de 04/11/2026) e o
+ * computador (`npm run dev`, `npm start`): todos são o Regra 3 na raiz, e cada buffet abre com o nome depois da barra.
+ */
+export const HOSTS_LEGADOS_PADRAO = 'encomendas-natal.vercel.app=regra3,menu.festasalva.com.br=regra3,localhost=regra3,127.0.0.1=regra3,[::1]=regra3';
 
 export interface ConfiguracaoDosEnderecos {
   /** `<nome>.<dominioPrincipal>` → subdomínio `<nome>` (sem valor: nenhum). */

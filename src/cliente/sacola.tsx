@@ -6,7 +6,6 @@ import { Alerta } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { CampoQuantidade } from '@/componentes/ui/campo-quantidade';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/componentes/ui/dialog';
-import { useSessaoCliente } from '@/autenticacao/sessao';
 import { useEmbalagens, useProdutos } from '@/dados/consultas';
 import { chaveDaLoja } from '@/dados/base-da-api';
 import { useRepositorios } from '@/dados/contexto';
@@ -86,9 +85,8 @@ export function ProvedorDaSacola({ children }: { children: ReactNode }) {
   const [linhas, setLinhas] = useState<LinhaDaSacola[]>(ler);
   const [saiuEsgotado, setSaiuEsgotado] = useState(false);
   const [esgotouAgora, setEsgotouAgora] = useState(false);
-  // o catálogo é só de quem entrou (26/10/2026): na página de entrar e no acompanhamento pelo link, sem conta, nada é pedido
-  const { conta } = useSessaoCliente();
-  const produtos = useProdutos({ enabled: !!conta });
+  // o catálogo é público (03/11/2026): todo visitante, com ou sem conta, o conhece para limpar a sacola e somar o total
+  const produtos = useProdutos();
   const esgotadosNoCatalogo = useEsgotadosNoCatalogo();
   const consultas = useQueryClient();
 

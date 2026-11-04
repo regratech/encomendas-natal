@@ -16,7 +16,7 @@ import { CaixaDeSelecao } from '@/componentes/ui/caixa-de-selecao';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/componentes/ui/dialog';
 import { criarPlataforma, type BuffetDaLista, type MudancaDeSituacao, type Plataforma } from '@/dados/plataforma';
 import { MINIMO_DA_SENHA } from '@/dominio/usuarios';
-import { prefixoDaLoja } from '@/dominio/endereco-da-loja';
+import { nomeDaLojaDoNome, prefixoDaLoja } from '@/dominio/endereco-da-loja';
 import { normalizarNome } from '@/dominio/custos';
 import { cn } from '@/lib/utils';
 
@@ -34,7 +34,8 @@ export function textoDaSituacao(b: Pick<BuffetDaLista, 'situacao' | 'apagarEm'>)
 }
 
 /** O endereço do buffet: com o domínio principal, o endereço inteiro; sem ele, o endereço principal com a barra e o nome (03/11/2026). */
-export const enderecoDe = (subdominio: string, dominio: string | null) => (dominio ? `https://${subdominio}.${dominio}` : `${window.location.origin}/${subdominio}`);
+/** O endereço de um buffet: sempre com a barra (04/11/2026: o subdomínio não é mais usado). */
+export const enderecoDe = (nome: string) => `${window.location.origin}/${nome}`;
 /** O aviso da senha temporária (o mesmo na criação do buffet e na ficha). */
 export const PASSE_A_SENHA = 'Passe esta senha ao administrador do buffet.';
 
@@ -132,8 +133,8 @@ function PainelDaPlataforma({ plataforma }: { plataforma: Plataforma }) {
                 </h2>
                 {b.subdominios.map((s) => (
                   <p key={s} className="mt-1 break-all text-sm">
-                    <a href={enderecoDe(s, dominio)} target="_blank" rel="noreferrer" className="underline-offset-4 hover:underline">
-                      {enderecoDe(s, dominio)}
+                    <a href={enderecoDe(s)} target="_blank" rel="noreferrer" className="underline-offset-4 hover:underline">
+                      {enderecoDe(s)}
                     </a>
                   </p>
                 ))}
@@ -246,7 +247,8 @@ function NovoBuffet({
   aoCriar(b: BuffetDaLista, email: string): Promise<void>;
 }) {
   const [nome, setNome] = useState('');
-  const [subdominio, setSubdominio] = useState('');
+  // o endereço sai do nome (04/11/2026: só o endereço com a barra, sem campo de subdomínio)
+  const nomeDoEndereco = nomeDaLojaDoNome(nome);
   const [conferido, setConferido] = useState<{ nome: string; disponivel: boolean; erro?: string } | null>(null);
   const [adm, setAdm] = useState({ nome: '', email: '', senha: '' });
   const [copiar, setCopiar] = useState(false);
@@ -258,7 +260,6 @@ function NovoBuffet({
 
   // o endereço conferido no servidor enquanto digita (um pouco depois da última tecla)
   useEffect(() => {
-    const nomeDoEndereco = subdominio.trim().toLowerCase();
     if (!nomeDoEndereco) return setConferido(null);
     let valido = true;
     const espera = setTimeout(() => {
@@ -271,9 +272,8 @@ function NovoBuffet({
       valido = false;
       clearTimeout(espera);
     };
-  }, [subdominio, plataforma]);
+  }, [nomeDoEndereco, plataforma]);
 
-  const nomeDoEndereco = subdominio.trim().toLowerCase();
   const doEndereco = conferido?.nome === nomeDoEndereco ? conferido : null;
   const listaDeProdutos = useMemo(() => {
     const termo = normalizarNome(buscaDeProdutos);
@@ -309,15 +309,13 @@ function NovoBuffet({
       <Cabecalho titulo="Novo buffet" />
       <form onSubmit={(e) => void enviar(e)} className="grid max-w-2xl gap-6">
         <section className="cartao grid gap-4 p-5" aria-label="O buffet">
-          <Campo rotulo="Nome do buffet" value={nome} onChange={(e) => setNome(e.target.value)} required />
           <Campo
-            rotulo="Endereço (subdomínio)"
-            value={subdominio}
-            onChange={(e) => setSubdominio(e.target.value.toLowerCase())}
-            autoComplete="off"
+            rotulo="Nome do buffet"
+            value={nome}
+            onChange={(e) => setNome(e.target.value)}
             required
             erro={doEndereco && !doEndereco.disponivel ? doEndereco.erro : undefined}
-            dica={nomeDoEndereco ? `${enderecoDe(nomeDoEndereco, dominio)}${doEndereco?.disponivel ? ' (disponível)' : ''}` : undefined}
+            dica={nomeDoEndereco ? `${enderecoDe(nomeDoEndereco)}${doEndereco?.disponivel ? ' (disponível)' : ''}` : undefined}
           />
         </section>
 

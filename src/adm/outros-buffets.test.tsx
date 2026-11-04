@@ -136,16 +136,16 @@ describe('"Outros buffets" nas telas', () => {
     expect(servidor.pedidos.find((p) => p.endereco.endsWith('/suspender'))?.corpo).toEqual({ confirmacao: 'Buffet Bela' });
   });
 
-  it('novo buffet: o endereço conferido no servidor, a senha temporária e os produtos escolhidos', async () => {
+  it('novo buffet: o endereço com a barra sai do nome (sem campo de subdomínio), conferido no servidor; a senha temporária e os produtos escolhidos', async () => {
     const u = userEvent.setup();
     montar('/adm/outros-buffets', { outrosBuffets: true });
     await entrar(u);
     await u.click(await screen.findByRole('button', { name: 'Novo buffet' }));
-    await u.type(screen.getByLabelText('Nome do buffet'), 'Buffet Novo');
-    await u.type(screen.getByLabelText('Endereço (subdomínio)'), 'bela');
+    expect(screen.queryByLabelText(/subdomínio/i)).toBeNull();
+    await u.type(screen.getByLabelText('Nome do buffet'), 'Bela');
     expect(await screen.findByText('Este endereço já está em uso.')).toBeInTheDocument();
-    await u.clear(screen.getByLabelText('Endereço (subdomínio)'));
-    await u.type(screen.getByLabelText('Endereço (subdomínio)'), 'Buffet-Novo');
+    await u.clear(screen.getByLabelText('Nome do buffet'));
+    await u.type(screen.getByLabelText('Nome do buffet'), 'Buffet Novo');
     expect(await screen.findByText(`${window.location.origin}/buffet-novo (disponível)`)).toBeInTheDocument();
     await u.type(screen.getByLabelText('Nome do administrador'), 'Ana');
     await u.type(screen.getByLabelText('E-mail do administrador'), 'ana@novo.com');

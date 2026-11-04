@@ -127,12 +127,12 @@ const daCozinha = (metodo: 'comandas' | 'comecarEtapa' | 'concluirEtapa' | 'canc
   (r.tarefas[metodo] as (...a: unknown[]) => Promise<unknown>)(...args);
 
 export const POLITICA: Record<string, Partial<Record<Papel, Regra>>> = {
-  // a vitrine (26/10/2026): só para o cliente que entrou (a loja exige a conta); sem entrar, 401
-  'produtos.listar': { cliente: (r) => vitrine(r) },
-  'embalagens.listar': { cliente: async (r) => (await r.embalagens.listar()).map(embalagemDaVitrine) },
+  // a vitrine (03/11/2026): abre sem login, para qualquer visitante; a conta só é pedida ao fechar a compra
+  'produtos.listar': { anonimo: (r) => vitrine(r) },
+  'embalagens.listar': { anonimo: async (r) => (await r.embalagens.listar()).map(embalagemDaVitrine) },
   // a loja pergunta as receitas e os preços para refazer o custo: fora do ADM, nada sai (o preço já vem pronto)
-  'receitas.listar': { cliente: async () => [] },
-  'precos.obter': { cliente: async () => ({}) },
+  'receitas.listar': { anonimo: async () => [] },
+  'precos.obter': { anonimo: async () => ({}) },
   // só os campos públicos (pagamento, retirada, contatos do rodapé e o modo da loja): o resto fica com o administrador
   'configuracao.obter': { anonimo: async (r) => configuracaoPublica(await r.configuracao.obter()) },
   'identidade.obter': { anonimo: (r) => r.identidade.obter() },

@@ -189,16 +189,18 @@ export function RotasDoApp() {
         { path: 'completar-cadastro', element: <CompletarCadastro /> },
         // público: quem tem o link acompanha o pedido sem conta
         { path: 'acompanhar/:id', element: <Acompanhar /> },
+        // 03/11/2026: a vitrine abre sem login; a conta só é pedida ao fechar a compra (até a sacola ter tela própria, a loja)
+        { path: 'sacola', element: <Loja /> },
+        { path: '*', element: <Loja /> },
         {
-          // a loja e as páginas do cliente pedem a conta (26/10/2026: quem abre o link do site passa antes pela página
-          // de entrar, que volta para cá depois); as páginas de acesso e o acompanhamento, acima, continuam públicos
+          // as páginas do cliente pedem a conta (a vitrine, acima, não): quem fecha a compra passa antes pela página de
+          // entrar, que volta para cá depois
           element: <ExigeCliente />,
           children: [
             { path: 'finalizar', element: <Finalizar /> },
             { path: 'pedido/:id/recebido', element: <Confirmacao /> },
             { path: 'meus-pedidos', element: <MeusPedidos /> },
             { path: 'meus-pedidos/:id', element: <PedidoDoCliente /> },
-            { path: '*', element: <Loja /> },
           ],
         },
       ],

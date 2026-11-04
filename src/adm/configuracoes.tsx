@@ -5,13 +5,11 @@ import { ContatoDoResponsavelPeloBuffet } from '@/adm/contato-do-buffet';
 import { SecaoFrete } from '@/adm/frete';
 import { SecaoHorarioDeRetirada } from '@/adm/horario-de-retirada';
 import { SecaoIdentidadeVisual } from '@/adm/identidade-visual';
-import { SecaoNotificacoesPorEmail } from '@/adm/notificacoes';
 import { AbasDasSecoes, CorpoDaSecao, RodapeDaSecao, SecaoDeConfiguracao } from '@/adm/secao-de-configuracao';
 import { SecaoAcessosDaEquipe } from '@/adm/usuarios';
 import { SecaoContatosDaLoja } from '@/adm/contatos-da-loja';
 import { SecaoProdutosNaLoja } from '@/adm/produtos-na-loja';
 import { useSalvarConfiguracao } from '@/adm/usar-salvar-configuracao';
-import { NOTIFICACOES_POR_EMAIL_LIGADAS } from '@/dominio/notificacoes';
 import { CamposDoEndereco } from '@/cliente/campos-do-endereco';
 import { Campo } from '@/componentes/campo';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
@@ -196,14 +194,13 @@ export function Configuracoes() {
             <Carregando />
           ) : (
             <>
-              {/* o pagamento e o contato que o entregador vê (guardado à parte); as notificações por e-mail (pendentes: só aparecem quando a chave for ligada) ficam junto */}
+              {/* o pagamento e o contato que o entregador vê (guardado à parte); as notificações por e-mail saíram daqui (pedido da dona de 03/11/2026) */}
               {painel(
                 'informacoes-do-buffet',
                 <>
                   <SecaoPagamento />
                   <SecaoContatosDaLoja />
                   <ContatoDoResponsavelPeloBuffet />
-                  {NOTIFICACOES_POR_EMAIL_LIGADAS && <SecaoNotificacoesPorEmail />}
                 </>,
               )}
               {/* o endereço e os dias e horários em que o cliente pode retirar */}

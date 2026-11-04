@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query';
-import { Mail, MailX } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Alerta, Carregando } from '@/componentes/pagina';
@@ -7,7 +6,7 @@ import { Button } from '@/componentes/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/componentes/ui/dialog';
 import { Voltar } from '@/componentes/voltar';
 import { useRepositorios } from '@/dados/contexto';
-import { MOTIVO_SEM_SERVICO, NOME_DA_SITUACAO, NOME_DO_EVENTO, type Notificacao, type SituacaoDaNotificacao } from '@/dominio/notificacoes';
+import { NOME_DA_SITUACAO, NOME_DO_EVENTO, type Notificacao, type SituacaoDaNotificacao } from '@/dominio/notificacoes';
 import { numeroDoPedido, type Pedido } from '@/dominio/pedidos';
 import { cn } from '@/lib/utils';
 
@@ -124,58 +123,6 @@ function AvisoDeEnvioDesligado() {
       <p className="font-semibold text-foreground">O envio de e-mails está desligado.</p>
       <p>Nenhum e-mail é enviado aos clientes. O sistema só guarda as mensagens.</p>
     </Alerta>
-  );
-}
-
-/**
- * Configurações › Notificações Por E-mail: diz que o envio está desligado, o que falta para ligar e leva à lista das
- * notificações guardadas.
- */
-export function SecaoNotificacoesPorEmail() {
-  const servico = useServicoDeEmail();
-  const lista = useNotificacoes();
-  const quantas = lista.data?.length ?? 0;
-  const ligado = servico.data?.ligado === true;
-  return (
-    <section aria-label="Notificações por e-mail" className="cartao mt-6 grid max-w-lg gap-4 p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-titulo text-lg font-semibold">Notificações por e-mail</h2>
-        {servico.data && (
-          <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-semibold', ligado ? 'bg-success-suave text-success' : 'bg-muted text-muted-foreground')}>
-            {ligado ? <Mail className="h-3.5 w-3.5" aria-hidden /> : <MailX className="h-3.5 w-3.5" aria-hidden />}
-            {ligado ? 'Envio ligado' : 'Envio desligado'}
-          </span>
-        )}
-      </div>
-      {servico.isLoading ? (
-        <Carregando />
-      ) : servico.isError ? (
-        <Alerta className="mb-0">Não foi possível carregar as notificações.</Alerta>
-      ) : ligado ? null : (
-        <>
-          <AvisoDeEnvioDesligado />
-          <div className="grid gap-1.5 text-sm">
-            <p>Quando o pagamento é confirmado, o preparo começa, o pedido sai para transporte ou é entregue, a mensagem fica guardada como pendente. Na retirada, o aviso é de pedido pronto para retirada e de pedido retirado.</p>
-            <p className="sobretitulo mt-2">Para ligar o envio, é preciso</p>
-            <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
-              <li>Contratar um serviço de envio de e-mail.</li>
-              <li>Ter a chave de acesso desse serviço.</li>
-              <li>Ter um endereço de e-mail do buffet para ser o remetente, em um domínio confirmado no serviço.</li>
-            </ul>
-            <p className="text-muted-foreground">Com isso em mãos, a ligação é feita por quem cuida do sistema.</p>
-            <p className="text-[13px] text-muted-foreground">Motivo registrado nas mensagens: {servico.data?.motivo ?? MOTIVO_SEM_SERVICO}.</p>
-          </div>
-        </>
-      )}
-      <p className="flex flex-wrap items-center justify-between gap-2 border-t border-border/80 pt-3 text-sm">
-        <span className="numeros text-muted-foreground" role="status">
-          {lista.isLoading ? 'Carregando…' : lista.isError ? 'Não foi possível contar as notificações.' : quantas === 0 ? 'Nenhuma notificação guardada' : quantas === 1 ? '1 notificação guardada' : `${quantas} notificações guardadas`}
-        </span>
-        <Link to={CAMINHO_DAS_NOTIFICACOES} className={LINK}>
-          Ver notificações guardadas
-        </Link>
-      </p>
-    </section>
   );
 }
 

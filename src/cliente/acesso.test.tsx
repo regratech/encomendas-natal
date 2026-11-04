@@ -32,8 +32,8 @@ describe('acesso do cliente', () => {
     localStorage.setItem('encomendas:sacola', JSON.stringify([{ produtoId: 'torta-mousse-de-alho-poro', modo: 'unidades', quantidade: 1 }]));
     renderizarApp('/', { repositorios: repos });
     await u.click(await screen.findByRole('button', { name: 'Sair' }));
-    // sem a conta, a loja leva à página de entrar (26/10/2026)
-    expect(await screen.findByRole('heading', { name: 'Entrar' })).toBeInTheDocument();
+    // sem a conta, a vitrine continua aberta (03/11/2026) e o topo volta a oferecer o Entrar
+    expect(await screen.findByRole('link', { name: 'Entrar' })).toBeInTheDocument();
     expect(localStorage.getItem('encomendas:sacola')).toBe('[]');
   });
 

@@ -46,7 +46,7 @@ function Conteudo({ plataforma, id }: { plataforma: Plataforma; id: string }) {
         <Alerta className="mt-4">{consulta.error ? mensagem(consulta.error) : 'Buffet não encontrado.'}</Alerta>
       </>
     );
-  const { ficha, dominio } = consulta.data;
+  const { ficha } = consulta.data;
   const so = ficha.protegido === true;
 
   /** Guarda a ficha que o servidor devolveu e atualiza a lista dos buffets. */
@@ -71,11 +71,11 @@ function Conteudo({ plataforma, id }: { plataforma: Plataforma; id: string }) {
           {!so && <NomeDoBuffet nome={ficha.nome} aoSalvar={(nome) => atualizar(plataforma.renomear(ficha.id, nome))} />}
           <dl className="grid gap-3 text-sm">
             <div>
-              <dt className="font-medium">Endereço (subdomínio)</dt>
+              <dt className="font-medium">Endereço</dt>
               {ficha.subdominios.map((s) => (
                 <dd key={s} className="break-all">
-                  <a href={enderecoDe(s, dominio)} target="_blank" rel="noreferrer" className="underline-offset-4 hover:underline">
-                    {enderecoDe(s, dominio)}
+                  <a href={enderecoDe(s)} target="_blank" rel="noreferrer" className="underline-offset-4 hover:underline">
+                    {enderecoDe(s)}
                   </a>
                 </dd>
               ))}

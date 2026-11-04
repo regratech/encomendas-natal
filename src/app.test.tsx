@@ -7,12 +7,21 @@ import { renderizarApp } from '../testes/renderizar';
 
 describe('rotas', () => {
   it('a loja mostra só a logo no topo (sem "Encomendas de Natal" nem o selo Administração) e um título oculto "Produtos"', async () => {
-    await entrarComoCliente(); // a loja só abre com a conta do cliente (26/10/2026)
+    await entrarComoCliente(); // com a conta, como quem já entrou (a vitrine também abre sem login desde 03/11/2026)
     renderizarApp('/');
     const titulo = await screen.findByRole('heading', { name: 'Produtos', level: 1 });
     expect(titulo).toHaveClass('sr-only');
     expect(screen.queryByText(/Encomendas de Natal/)).not.toBeInTheDocument();
     expect(screen.queryByText('Administração')).not.toBeInTheDocument();
+  });
+  it('03/11/2026: a vitrine abre sem login; a conta só é pedida ao finalizar (e a página de entrar volta para lá)', async () => {
+    const { unmount } = renderizarApp('/');
+    await screen.findByText('Beef Wellington');
+    expect(screen.queryByRole('heading', { name: 'Entrar' })).not.toBeInTheDocument();
+    unmount();
+    renderizarApp('/finalizar');
+    expect(await screen.findByRole('heading', { name: 'Entrar' })).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: 'Criar conta' })[0]).toHaveAttribute('href', '/criar-conta?voltar=%2Ffinalizar');
   });
   it('o ADM mostra só a logo no topo: sem o selo "Administração" e sem "Encomendas de Natal"', () => {
     renderizarApp('/adm');

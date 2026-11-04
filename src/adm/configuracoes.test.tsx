@@ -32,8 +32,8 @@ const abrirAba = (u: Usuario, titulo: string) => u.click(screen.getByRole('tab',
 const PAGINAS = ['Informações do buffet', 'Retirada', 'Frete', 'Acessos da equipe', 'Identidade visual'];
 /** Os cartões de cada página (os títulos das partes de outros arquivos sem olhar maiúsculas: eles mudam à parte). */
 const PARTES_DE_CADA_PAGINA: [string, RegExp[]][] = [
-  // as notificações por e-mail ligadas em 29/10/2026
-  ['Informações do buffet', [/^pagamento$/i, /^rodapé da loja$/i, /^contato do responsável pelo buffet$/i, /^notificações por e-mail$/i]],
+  // as notificações por e-mail saíram de Configurações em 03/11/2026 (pedido da dona)
+  ['Informações do buffet', [/^pagamento$/i, /^rodapé da loja$/i, /^contato do responsável pelo buffet$/i]],
   ['Retirada', [/^endereço de retirada$/i, /^horário de funcionamento para retirada$/i]],
   ['Frete', [/^frete$/i]],
   ['Acessos da equipe', [/^acessos da equipe$/i]],

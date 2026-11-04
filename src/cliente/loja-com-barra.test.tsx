@@ -75,14 +75,18 @@ describe('a loja aberta pela barra', () => {
     expect(window.location.pathname).toBe('/fulano');
   });
 
-  it('sem conta, a loja leva para entrar dentro da barra, e os links da página continuam nela', async () => {
+  it('sem conta, a vitrine abre dentro da barra, e o entrar e o criar conta continuam nela', async () => {
     servidorDaLoja(null);
     abrirEm('/fulano');
     montarComoNoNavegador();
+    const usuario = userEvent.setup();
+    const entrar = await screen.findByRole('link', { name: 'Entrar' });
+    expect(window.location.pathname).toBe('/fulano');
+    expect(entrar).toHaveAttribute('href', '/fulano/entrar');
+    await usuario.click(entrar);
     await waitFor(() => expect(window.location.pathname).toBe('/fulano/entrar'));
     const criar = await screen.findByRole('link', { name: /criar conta/i });
     expect(criar.getAttribute('href')).toMatch(/^\/fulano\/criar-conta/);
-    const usuario = userEvent.setup();
     await usuario.click(criar);
     await waitFor(() => expect(window.location.pathname).toBe('/fulano/criar-conta'));
   });
