@@ -250,7 +250,8 @@ export function mensagemDoEvento(
  */
 export function mensagemDoPedidoNovo(p: Pedido, nomeDoBuffet: string): { assunto: string; texto: string } {
   const numero = numeroDoPedido(p.numero);
-  const nome = p.dados?.nomeCompleto?.trim() ?? '';
+  // o nome é texto livre: numa linha só (uma quebra de linha no assunto faz o Resend recusar o e-mail) e com limite
+  const nome = (p.dados?.nomeCompleto ?? '').replace(/\s+/g, ' ').trim().slice(0, 100).trim();
   const cliente = [nome, p.dados?.whatsapp?.trim(), p.dados?.email?.trim()].filter(Boolean).join(', ');
   let recebimento: string[];
   if (ehRetirada(p)) recebimento = p.horarioDaRetirada ? [`Retirada em ${rotuloDoHorarioDaRetirada(p.horarioDaRetirada)}`] : ['Forma de recebimento: retirada.', TEXTO_COMBINAR_O_HORARIO];
@@ -263,10 +264,10 @@ export function mensagemDoPedidoNovo(p: Pedido, nomeDoBuffet: string): { assunto
     `Total: ${formatarReais(p.total)}`,
     ...(recebimento.length ? [recebimento.join('\n')] : []),
   ];
-  return { assunto: `Novo pedido ${numero} de ${nome}`, texto: blocos.join('\n\n') };
+  return { assunto: nome ? `Novo pedido ${numero} de ${nome}` : `Novo pedido ${numero}`, texto: blocos.join('\n\n') };
 }
 
-export const idDaNotificacao =(pedidoId: string, evento: EventoDeNotificacao) => `${pedidoId}:${evento}`;
+export const idDaNotificacao = (pedidoId: string, evento: EventoDeNotificacao) => `${pedidoId}:${evento}`;
 
 /** Este pedido já tem este aviso (como aviso próprio ou dado junto com outro)? */
 export function jaAvisado(lista: readonly Notificacao[], pedidoId: string, evento: EventoDeNotificacao): boolean {

@@ -267,4 +267,16 @@ describe('o e-mail de pedido novo ao administrador (pedido da dona de 04/11/2026
     const m = mensagemDoPedidoNovo(pedido({ dados: { nomeCompleto: 'Ana Souza', email: 'ana@ex.com', whatsapp: '' } }), 'Regra 3');
     expect(m.texto).toContain('Cliente: Ana Souza, ana@ex.com');
   });
+
+  it('o nome com quebra de linha vira uma linha só no assunto (nada de cabeçalho a mais no e-mail)', () => {
+    const m = mensagemDoPedidoNovo(pedido({ dados: { nomeCompleto: 'Ana\r\nBcc: x@y.com', email: 'ana@ex.com', whatsapp: '' } }), 'Regra 3');
+    expect(m.assunto).toBe('Novo pedido #5400 de Ana Bcc: x@y.com');
+    expect(m.assunto).not.toMatch(/[\r\n]/);
+    expect(m.texto).toContain('Cliente: Ana Bcc: x@y.com, ana@ex.com');
+  });
+
+  it('sem o nome do cliente, o assunto fica só com o número', () => {
+    const m = mensagemDoPedidoNovo(pedido({ dados: { nomeCompleto: ' \n ', email: 'ana@ex.com', whatsapp: '' } }), 'Regra 3');
+    expect(m.assunto).toBe('Novo pedido #5400');
+  });
 });

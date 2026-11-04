@@ -10,7 +10,7 @@ import { COMPROVANTE_DE_TESTE } from '../testes/comprovante';
 import { criarAppDeTeste } from '../testes/autenticacao-falsa';
 import { navegador, resultado } from '../testes/navegador';
 import { criarArmazenamento } from './armazenamento';
-import { REGRA_3 } from './buffets';
+import { configuracaoDosEnderecos, criarCatalogoNaMemoria, REGRA_3 } from './buffets';
 import { criarEnviadoresResend } from './enviador-de-email';
 import { criarMembrosNaMemoria, DOMINIO_DAS_IDENTIDADES, type Membro } from './membros';
 
@@ -101,6 +101,21 @@ describe('o e-mail de pedido novo ao administrador', () => {
     expect(feito.id).toBeTruthy();
     expect(enviadas).toHaveLength(2);
     expect(erro).toHaveBeenCalled();
+  });
+
+  it('pela loja com barra (/<nome>/api): o link leva o nome da loja', async () => {
+    const { enviadas, enviadorDoAdm } = enviadorQueGuarda();
+    const VERCEL = 'http://encomendas-natal.vercel.app';
+    const app = criarAppDeTeste(criarArmazenamento(), {
+      membros: criarMembrosNaMemoria(MEMBROS),
+      enviadorDoAdm,
+      buffets: { catalogo: criarCatalogoNaMemoria([{ id: REGRA_3, subdominio: 'regra3' }]), configuracao: configuracaoDosEnderecos({ DOMINIO_PRINCIPAL: 'exemplo.test', NODE_ENV: 'production' }) },
+    });
+    const ana = navegador(app);
+    expect((await ana.postar(`${VERCEL}/regra3/api/sessao/cliente/nova`, { nome: 'Ana', sobrenome: 'Souza', email: 'ana@ex.com', senha: 'segredo1' })).status).toBe(200);
+    const feito = await resultado<Pedido>(ana.postar(`${VERCEL}/regra3/api/repositorio`, { grupo: 'pedidos', metodo: 'criar', args: [pedido] }));
+    expect(enviadas).toHaveLength(2);
+    for (const m of enviadas) expect(m.botao?.link).toBe(`${VERCEL}/regra3/adm/pedidos/${feito.id}`);
   });
 
   it('o administrador lançando um pedido não recebe o aviso', async () => {
