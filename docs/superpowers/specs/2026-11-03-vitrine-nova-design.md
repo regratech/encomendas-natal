@@ -89,7 +89,7 @@ compra. Isso desfaz a decisão de 26/10/2026 (a loja exigia a conta).
    "Entrar" no topo vai para a página de entrar, que volta para onde a pessoa estava.
 5. **Janela de entrar na sacola:** e-mail e senha ali mesmo. "Criar conta" e "Esqueci minha senha" abrem as páginas que
    já existem e voltam para a sacola depois; a sacola fica guardada no navegador, então nada se perde.
-6. **Foto de capa:** guardada como o logo (mesmo tipo de arquivo, mesmo limite de tamanho, endereço com versão para não
+6. **Foto de capa:** guardada como o logo (mesmo tipo de arquivo, até 1 MB; frase até 140 caracteres, como combinado no plano, endereço com versão para não
    mostrar a foto antiga), uma por buffet, sem versão para o modo escuro. A frase fica junto da identidade visual.
 7. **Meu perfil:** uma página `/perfil` com as abas; `/meus-pedidos` e `/meus-pedidos/:id` continuam funcionando,
    porque os e-mails apontam para eles.
