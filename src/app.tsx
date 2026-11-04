@@ -11,6 +11,7 @@ import { Finalizar } from '@/cliente/finalizar';
 import { Loja } from '@/cliente/loja';
 import { PaginaDaSacola } from '@/cliente/pagina-da-sacola';
 import { MeusPedidos } from '@/cliente/meus-pedidos';
+import { Perfil } from '@/cliente/perfil';
 import { PedidoDoCliente } from '@/cliente/pedido-do-cliente';
 import { BarraDaSacola, ProvedorDaSacola } from '@/cliente/sacola';
 import { AcoesDoTopo, ProvedorDaBusca } from '@/cliente/topo-da-loja';
@@ -167,6 +168,7 @@ export function RotasDoApp() {
           children: [
             { path: 'finalizar', element: <Finalizar /> },
             { path: 'pedido/:id/recebido', element: <Confirmacao /> },
+            { path: 'perfil', element: <Perfil /> },
             { path: 'meus-pedidos', element: <MeusPedidos /> },
             { path: 'meus-pedidos/:id', element: <PedidoDoCliente /> },
           ],

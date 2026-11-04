@@ -24,14 +24,14 @@ describe('acesso do cliente', () => {
     expect(destinoDepoisDeEntrar('cliente', null)).toBe('/');
   });
 
-  // o botão Sair saiu do topo em 03/11/2026 e volta no perfil (Tarefa 6): o teste volta junto com ele
-  it.skip('sair limpa a sacola', async () => {
+  // o botão Sair fica no perfil desde 03/11/2026
+  it('sair limpa a sacola', async () => {
     const u = userEvent.setup();
     const repos = criarRepositoriosLocais(localStorage);
     const conta = await repos.contas.criar({ nome: 'Ana', sobrenome: 'Souza', email: 'ana@ex.com', senha: 'segredo1' });
     localStorage.setItem('encomendas:sessao-cliente', conta.id);
     localStorage.setItem('encomendas:sacola', JSON.stringify([{ produtoId: 'torta-mousse-de-alho-poro', modo: 'unidades', quantidade: 1 }]));
-    renderizarApp('/', { repositorios: repos });
+    renderizarApp('/perfil', { repositorios: repos });
     await u.click(await screen.findByRole('button', { name: 'Sair' }));
     // sem a conta, a vitrine continua aberta (03/11/2026) e o topo volta a oferecer o Entrar
     expect(await screen.findByRole('link', { name: 'Entrar' })).toBeInTheDocument();
