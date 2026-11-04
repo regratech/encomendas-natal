@@ -55,8 +55,12 @@ describe('ADM: a marca "Não uso"', () => {
     await screen.findByRole('heading', { name: 'Torta de limão com merengue tostado', level: 1 });
     const avisos = await screen.findAllByText(AVISO_DA_RECEITA);
     for (const aviso of avisos) expect(aviso.closest('td')).toHaveTextContent(/^Farinha de trigo/);
-    // os outros ingredientes ficam sem aviso
-    const linhaDoAcucar = screen.queryAllByText(/^Açúcar/).map((e) => e.closest('td'));
-    for (const td of linhaDoAcucar) expect(td).not.toHaveTextContent(AVISO_DA_RECEITA);
+    // só as linhas da Farinha têm o aviso; os outros ingredientes (que existem) ficam sem ele
+    const nomes = [...document.querySelectorAll('tbody tr > td:first-child')] as HTMLElement[];
+    const daFarinha = nomes.filter((td) => /^Farinha de trigo/.test(td.textContent ?? ''));
+    const comAviso = nomes.filter((td) => td.textContent?.includes(AVISO_DA_RECEITA));
+    expect(daFarinha.length).toBeGreaterThan(0);
+    expect(comAviso).toEqual(daFarinha);
+    expect(nomes.length).toBeGreaterThan(daFarinha.length);
   });
 });

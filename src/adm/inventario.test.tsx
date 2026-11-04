@@ -111,8 +111,13 @@ describe('ADM: Inventário', () => {
     const u = await abrirInventario(repos);
     await u.type(contado('Leite Teta'), '0');
     await u.type(contado('Açúcar Teta'), '3');
+    // a busca esconde o Açúcar; a recusa limpa a busca para a linha recusada aparecer com a mensagem
+    await buscar(u, 'leite teta');
+    expect(nomesNaLista()).toEqual(['Leite Teta']);
     await salvar(u);
     expect(await janela().findByRole('status')).toHaveTextContent('Inventário salvo: 1 itens ajustados.');
+    expect(janela().getByRole('searchbox', { name: 'Buscar por nome ou código' })).toHaveValue('');
+    await waitFor(() => expect(nomesNaLista()).toContain('Açúcar Teta'));
     expect(within(linhaDe('Açúcar Teta')).getByText('Insumo não encontrado.')).toBeInTheDocument();
     expect(contado('Açúcar Teta')).toHaveValue('3');
     expect(contado('Leite Teta')).toHaveValue('');
@@ -124,14 +129,18 @@ describe('ADM: Inventário', () => {
     expect(inventario.mock.calls[0][0].linhas.map((l) => l.insumoId)).toContain(leite.id);
   });
 
-  it('a falha ao gravar mostra o erro de quando não salva e guarda o que foi digitado', async () => {
+  it('a falha ao gravar mostra o erro de quando não salva e guarda o que foi digitado; tentar de novo é o mesmo inventário', async () => {
     const { repos } = await preparar();
-    vi.spyOn(repos.estoque, 'inventario').mockRejectedValueOnce(new Error('Sem espaço no navegador'));
+    const inventario = vi.spyOn(repos.estoque, 'inventario').mockRejectedValueOnce(new Error('Sem espaço no navegador'));
     const u = await abrirInventario(repos);
     await u.type(contado('Leite Teta'), '0');
     await salvar(u);
     expect(await janela().findByText('Não foi possível salvar.')).toBeInTheDocument();
     expect(contado('Leite Teta')).toHaveValue('0');
+    await salvar(u);
+    expect(await janela().findByRole('status')).toHaveTextContent('Inventário salvo: 1 itens ajustados.');
+    expect(inventario).toHaveBeenCalledTimes(2);
+    expect(inventario.mock.calls[1][0].inventarioId).toBe(inventario.mock.calls[0][0].inventarioId);
   });
 
   it('a cozinha não vê o Inventário', async () => {
