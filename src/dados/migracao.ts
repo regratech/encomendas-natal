@@ -3,6 +3,8 @@
  * eles vão para o servidor, mas só as chaves que o servidor ainda não tem: nada que já está no sistema é trocado.
  * Sessão (quem está logado), sacola e o menu recolhido continuam só no navegador.
  */
+import { prefixoDaLoja } from '@/dominio/endereco-da-loja';
+
 const PREFIXO = 'encomendas:';
 const SO_DO_NAVEGADOR = new Set([
   'encomendas:sessao-cliente',
@@ -31,6 +33,14 @@ export function dadosAntigosDoNavegador(armazenamento: Storage): Record<string, 
     if (valor !== null) dados[chave] = valor;
   }
   return dados;
+}
+
+/**
+ * Os dados antigos de um navegador são do Regra 3: desde 04/11/2026 (entrar geral na raiz) ele abre em `/regra3`, e só
+ * lá eles são oferecidos ao servidor (nunca na raiz, que não é buffet nenhum, nem na loja de outro buffet).
+ */
+export function deveMigrarDadosAntigos(caminho: string): boolean {
+  return prefixoDaLoja(caminho) === '/regra3';
 }
 
 /** Copia para `destino` só as chaves de dados que ele ainda não tem; devolve as que copiou. */

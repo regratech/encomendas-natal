@@ -60,13 +60,13 @@ export function comNomeDaLojaEmMinusculas(caminho: string): string {
 /**
  * O nome do buffet que a loja mostra (capa e rodapé): o cadastrado em Configurações, que chega à vitrine pela leitura
  * pública da configuração; sem ele, o nome do endereço da loja com barra (hífens viram espaços, iniciais em maiúsculas)
- * ou, no endereço principal, "Regra 3" (como o servidor faz nos e-mails).
+ * ou, no endereço principal e em `/regra3` (04/11/2026), "Regra 3" (como o servidor faz nos e-mails).
  */
 export function nomeDoBuffetParaMostrar(cadastrado: string | undefined, caminho: string): string {
   const nome = cadastrado?.trim();
   if (nome) return nome;
   const doEndereco = nomeDaLojaNoCaminho(caminho);
-  if (!doEndereco) return 'Regra 3';
+  if (!doEndereco || doEndereco === 'regra3') return 'Regra 3';
   return doEndereco
     .split('-')
     .filter(Boolean)

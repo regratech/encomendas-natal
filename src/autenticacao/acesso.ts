@@ -27,6 +27,11 @@ export interface EstadoDaSessao {
   outrosBuffets?: boolean;
   /** Vários buffets, F4: esta aba entrou em outro buffet pela aba "Outros buffets" (o aviso no topo). */
   dentroDoBuffet?: BuffetDaPlataforma;
+  /**
+   * Entrar geral (04/11/2026): o endereço é a raiz do endereço principal (nenhum buffet no caminho): as telas mostram a
+   * página de entrar geral e, com o administrador dentro, o ADM do buffet dele.
+   */
+  raiz?: boolean;
 }
 
 /** Um buffet onde a administradora da plataforma entrou. */
@@ -72,7 +77,7 @@ export interface NovaContaDoCliente {
 
 export interface Acesso {
   /** O que já se sabe sem esperar (só o acesso local sabe); sem isso, as telas esperam `estado`. */
-  imediato?(): { adm: boolean; esperarEquipe: boolean };
+  imediato?(): { adm: boolean; esperarEquipe: boolean; raiz?: boolean };
   /**
    * As sessões desta aba, para a tela do `caminho` (padrão: o endereço da aba agora). A aba sem conta da área passa a
    * usar a única conta dessa área aberta no navegador; com várias, `contas` lista as opções.
@@ -110,9 +115,10 @@ export interface Acesso {
   esqueciASenha(email: string): Promise<void>;
   /**
    * A página Criar Senha: o link do e-mail (`tokenHash`) e a senha nova. Devolve o papel de quem entrou (para levar à
-   * área certa) e, quando a senha foi criada mas a pessoa não pode entrar agora, o aviso.
+   * área certa) e, quando a senha foi criada mas a pessoa não pode entrar agora, o aviso. Na raiz (04/11/2026), o
+   * servidor diz também para onde ir (`destino`, o ADM do buffet de quem criou a senha).
    */
-  criarSenha(dados: { tokenHash: string; tipo: TipoDoLink; senha: string }): Promise<{ papel: PapelDaConta | null; aviso?: string }>;
+  criarSenha(dados: { tokenHash: string; tipo: TipoDoLink; senha: string }): Promise<{ papel: PapelDaConta | null; aviso?: string; destino?: string }>;
   /** Sai só desta aba (as outras abas, mesmo da mesma área, continuam). */
   sair(tipo: TipoDeSessao): Promise<void>;
 }

@@ -2,8 +2,7 @@ import { useQueryClient, type Query } from '@tanstack/react-query';
 import { X } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { acessoLocal, type Acesso } from '@/autenticacao/acesso';
-import { prefixoDaLoja } from '@/dominio/endereco-da-loja';
-import { AVISO_DA_MIGRACAO, CHAVE_DA_MIGRACAO, dadosAntigosDoNavegador } from './migracao';
+import { AVISO_DA_MIGRACAO, CHAVE_DA_MIGRACAO, dadosAntigosDoNavegador, deveMigrarDadosAntigos } from './migracao';
 import { aoGravarNoServidor, criarAcessoRemoto, criarRepositoriosRemotos, enviarDadosAntigos, versaoDoServidor } from './remotos';
 import { criarVigiaDaVersao, lidaDepoisDe } from './vigia-da-versao';
 import type { Repositorios } from './repositorios';
@@ -45,8 +44,8 @@ function semFalhar<T>(acao: () => T, padrao: T): T {
 }
 
 function DadosDoServidor({ children }: { children: ReactNode }) {
-  // dentro de uma loja (`/<nome>`) não há o que migrar: os dados antigos do navegador são do Regra 3 e não podem ir para outro buffet (03/11/2026)
-  const [antigos] = useState(() => (prefixoDaLoja(globalThis.location?.pathname ?? '') !== '' ? {} : semFalhar(() => dadosAntigosDoNavegador(localStorage), {})));
+  // os dados antigos do navegador são do Regra 3: só em `/regra3` (04/11/2026); nunca na raiz nem na loja de outro buffet (03/11/2026)
+  const [antigos] = useState(() => (deveMigrarDadosAntigos(globalThis.location?.pathname ?? '') ? semFalhar(() => dadosAntigosDoNavegador(localStorage), {}) : {}));
   const [pronto, setPronto] = useState(() => Object.keys(antigos).length === 0);
   const [aviso, setAviso] = useState(false);
   const fecharAviso = useCallback(() => setAviso(false), []);

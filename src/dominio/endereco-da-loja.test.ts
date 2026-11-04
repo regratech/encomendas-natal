@@ -63,6 +63,11 @@ describe('o nome do buffet que a loja mostra', () => {
     expect(nomeDoBuffetParaMostrar('', '/finalizar')).toBe('Regra 3');
     expect(nomeDoBuffetParaMostrar('', '/sacola')).toBe('Regra 3');
   });
+
+  it('sem nome cadastrado em /regra3: Regra 3 (04/11/2026: o Regra 3 abre com barra)', () => {
+    expect(nomeDoBuffetParaMostrar(undefined, '/regra3')).toBe('Regra 3');
+    expect(nomeDoBuffetParaMostrar(' ', '/regra3/sacola')).toBe('Regra 3');
+  });
 });
 
 describe('nomeDaLojaDoNome (04/11/2026: o endereço sai do nome do buffet)', () => {

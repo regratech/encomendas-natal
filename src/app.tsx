@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useLayoutEffect, useState, type ComponentType, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
-import { Navigate, Outlet, useLocation, useRoutes } from 'react-router-dom';
+import { Navigate, Outlet, useLocation, useRoutes, type RouteObject } from 'react-router-dom';
 import { NOTIFICACOES_POR_EMAIL_LIGADAS } from '@/dominio/notificacoes';
 import { Acompanhar } from '@/cliente/acompanhar';
 import { ExigeCliente, PAGINAS_DE_ACESSO } from '@/cliente/area-de-acesso';
@@ -19,11 +19,14 @@ import { BarraDaSacola, ProvedorDaSacola } from '@/cliente/sacola';
 import { AcoesDoTopo, ProvedorDaBusca } from '@/cliente/topo-da-loja';
 import { RecuperarSenha } from '@/cliente/recuperar-senha';
 import { CriarSenha } from '@/cliente/criar-senha';
+import { EntrarGeral } from '@/cliente/entrar-geral';
+import { useSessao } from '@/autenticacao/sessao';
 import { Carregando } from '@/componentes/pagina';
 import { Topo } from '@/componentes/topo';
 import { pedacoDoCodigo } from '@/lib/pedaco-do-codigo';
 import { AREAS } from '@/dominio/permissoes';
 import { areaDoCaminho as areaDaTela } from '@/dominio/destinos';
+import { prefixoDaLoja } from '@/dominio/endereco-da-loja';
 import { ouvirTemaDeOutrasAbas, usarAreaDoTema } from '@/lib/tema';
 
 /**
@@ -103,85 +106,108 @@ function useTemaDaArea() {
   useEffect(() => ouvirTemaDeOutrasAbas(), []);
 }
 
-/** As duas áreas do app: a loja do cliente em `/` e a administração em `/adm`. */
+/** A administração em `/adm` (a mesma árvore no endereço de um buffet e na raiz do endereço principal). */
+const ROTA_DO_ADM: RouteObject = {
+  path: '/adm',
+  element: comEspera(<LayoutAdm />),
+  children: [
+    { index: true, element: <Navigate to="/adm/pedidos" replace /> },
+    { path: 'pedidos', element: <Pedidos /> },
+    { path: 'pedidos/:id', element: <PedidoAdm /> },
+    // a comanda é uma página para imprimir (o topo e o menu somem na impressão)
+    { path: 'pedidos/:id/comanda', element: <Comanda /> },
+    { path: 'entregas', element: <Entregas /> },
+    { path: 'producao', element: <Producao /> },
+    { path: 'compras', element: <ListaDeCompras /> },
+    { path: 'cozinha', element: <Cozinha /> },
+    { path: 'produtos', element: <Produtos /> },
+    { path: 'produtos/:id', element: <ProdutoAdm /> },
+    { path: 'embalagens', element: <Embalagens /> },
+    { path: 'receitas', element: <Receitas /> },
+    { path: 'receitas/nova', element: <FormularioDaReceita /> },
+    { path: 'receitas/:id', element: <Receita /> },
+    { path: 'insumos', element: <Insumos /> },
+    { path: 'preparos', element: <Preparos /> },
+    // a página Movimentações saiu (o histórico fica dentro de cada insumo): o endereço antigo leva a Insumos
+    { path: 'movimentacoes', element: <Navigate to={AREAS.insumos} replace /> },
+    { path: 'receitas/:id/editar', element: <FormularioDaReceita /> },
+    { path: 'relatorio', element: <Relatorio /> },
+    { path: 'configuracoes', element: <Configuracoes /> },
+    // F4: só a administradora da plataforma, no Regra 3 (a tela pergunta ao servidor)
+    { path: 'outros-buffets', element: <OutrosBuffets /> },
+    // a ficha do buffet (pedido da dona de 28/10/2026)
+    { path: 'outros-buffets/:id', element: <FichaDoBuffet /> },
+    // os acessos da equipe (antes "Usuários E Acessos", um item do menu) ficam dentro de Configurações
+    { path: 'configuracoes/acessos', element: <Usuarios /> },
+    { path: 'usuarios', element: <Navigate to={AREAS.usuarios} replace /> },
+    // endereços antigos: Equipe virou Usuários E Acessos; Veículos agora fica dentro de Entregas; Pagamento virou Configurações; a Agenda saiu (cai no *)
+    { path: 'equipe', element: <Navigate to={AREAS.usuarios} replace /> },
+    // pendente: a página só existe quando a chave das notificações por e-mail for ligada (senão cai no *)
+    ...(NOTIFICACOES_POR_EMAIL_LIGADAS ? [{ path: 'configuracoes/notificacoes', element: <Notificacoes /> }] : []),
+    { path: 'veiculos', element: <Navigate to="/adm/entregas?veiculos=1" replace /> },
+    { path: 'pagamento', element: <Navigate to="/adm/configuracoes" replace /> },
+    { path: '*', element: <Navigate to="/adm/pedidos" replace /> },
+  ],
+};
+
+/** As duas áreas do app no endereço de um buffet: a loja do cliente em `/` e a administração em `/adm`. */
+const ROTAS_DE_SEMPRE: RouteObject[] = [
+  ROTA_DO_ADM,
+  // a tela do entregador: fora do ADM e da loja, com acesso próprio
+  { path: '/entregador/*', element: comEspera(<AreaDoEntregador />) },
+  // a tela da cozinha (14/10/2026): também fora do ADM, com acesso próprio (as comandas)
+  { path: '/cozinha/*', element: comEspera(<AreaDaCozinha />) },
+  {
+    path: '/*',
+    element: <LayoutCliente />,
+    children: [
+      { path: 'entrar', element: <Entrar /> },
+      { path: 'criar-conta', element: <CriarConta /> },
+      { path: 'recuperar-senha', element: <RecuperarSenha /> },
+      // o link do e-mail (Esqueci Minha Senha e a troca do acesso): público, como a página de entrar
+      { path: 'criar-senha', element: <CriarSenha /> },
+      // quem entrou pelo Google pela primeira vez confirma o nome e o telefone (vira cliente)
+      { path: 'completar-cadastro', element: <CompletarCadastro /> },
+      // público: quem tem o link acompanha o pedido sem conta
+      { path: 'acompanhar/:id', element: <Acompanhar /> },
+      // 03/11/2026: a vitrine e a sacola abrem sem login; a conta só é pedida ao continuar o pedido
+      { path: 'sacola', element: <PaginaDaSacola /> },
+      { path: '*', element: <Loja /> },
+      {
+        // as páginas do cliente pedem a conta (a vitrine, acima, não): quem fecha a compra passa antes pela página de
+        // entrar, que volta para cá depois
+        element: <ExigeCliente />,
+        children: [
+          { path: 'finalizar', element: <Finalizar /> },
+          { path: 'pedido/:id/recebido', element: <Confirmacao /> },
+          { path: 'perfil', element: <Perfil /> },
+          { path: 'meus-pedidos', element: <MeusPedidos /> },
+          { path: 'meus-pedidos/:id', element: <PedidoDoCliente /> },
+        ],
+      },
+    ],
+  },
+];
+
+/**
+ * Entrar geral (pedido da dona de 04/11/2026): na raiz do endereço principal não há loja nem buffet. Só a página de
+ * entrar dos administradores (em qualquer outro caminho, inclusive o `/entrar?voltar=` da guarda do ADM), o ADM do
+ * buffet de quem entrou e as páginas da senha.
+ */
+const ROTAS_DA_RAIZ: RouteObject[] = [
+  ROTA_DO_ADM,
+  { path: '/criar-senha', element: <CriarSenha /> },
+  { path: '/recuperar-senha', element: <RecuperarSenha /> },
+  { path: '*', element: <EntrarGeral /> },
+];
+
+/** As rotas do app: as da raiz do endereço principal ou as de sempre (o servidor diz qual, em `useSessao().raiz`). */
 export function RotasDoApp() {
   useTemaDaArea();
-  return useRoutes([
-    {
-      path: '/adm',
-      element: comEspera(<LayoutAdm />),
-      children: [
-        { index: true, element: <Navigate to="/adm/pedidos" replace /> },
-        { path: 'pedidos', element: <Pedidos /> },
-        { path: 'pedidos/:id', element: <PedidoAdm /> },
-        // a comanda é uma página para imprimir (o topo e o menu somem na impressão)
-        { path: 'pedidos/:id/comanda', element: <Comanda /> },
-        { path: 'entregas', element: <Entregas /> },
-        { path: 'producao', element: <Producao /> },
-        { path: 'compras', element: <ListaDeCompras /> },
-        { path: 'cozinha', element: <Cozinha /> },
-        { path: 'produtos', element: <Produtos /> },
-        { path: 'produtos/:id', element: <ProdutoAdm /> },
-        { path: 'embalagens', element: <Embalagens /> },
-        { path: 'receitas', element: <Receitas /> },
-        { path: 'receitas/nova', element: <FormularioDaReceita /> },
-        { path: 'receitas/:id', element: <Receita /> },
-        { path: 'insumos', element: <Insumos /> },
-        { path: 'preparos', element: <Preparos /> },
-        // a página Movimentações saiu (o histórico fica dentro de cada insumo): o endereço antigo leva a Insumos
-        { path: 'movimentacoes', element: <Navigate to={AREAS.insumos} replace /> },
-        { path: 'receitas/:id/editar', element: <FormularioDaReceita /> },
-        { path: 'relatorio', element: <Relatorio /> },
-        { path: 'configuracoes', element: <Configuracoes /> },
-        // F4: só a administradora da plataforma, no Regra 3 (a tela pergunta ao servidor)
-        { path: 'outros-buffets', element: <OutrosBuffets /> },
-        // a ficha do buffet (pedido da dona de 28/10/2026)
-        { path: 'outros-buffets/:id', element: <FichaDoBuffet /> },
-        // os acessos da equipe (antes "Usuários E Acessos", um item do menu) ficam dentro de Configurações
-        { path: 'configuracoes/acessos', element: <Usuarios /> },
-        { path: 'usuarios', element: <Navigate to={AREAS.usuarios} replace /> },
-        // endereços antigos: Equipe virou Usuários E Acessos; Veículos agora fica dentro de Entregas; Pagamento virou Configurações; a Agenda saiu (cai no *)
-        { path: 'equipe', element: <Navigate to={AREAS.usuarios} replace /> },
-        // pendente: a página só existe quando a chave das notificações por e-mail for ligada (senão cai no *)
-        ...(NOTIFICACOES_POR_EMAIL_LIGADAS ? [{ path: 'configuracoes/notificacoes', element: <Notificacoes /> }] : []),
-        { path: 'veiculos', element: <Navigate to="/adm/entregas?veiculos=1" replace /> },
-        { path: 'pagamento', element: <Navigate to="/adm/configuracoes" replace /> },
-        { path: '*', element: <Navigate to="/adm/pedidos" replace /> },
-      ],
-    },
-    // a tela do entregador: fora do ADM e da loja, com acesso próprio
-    { path: '/entregador/*', element: comEspera(<AreaDoEntregador />) },
-    // a tela da cozinha (14/10/2026): também fora do ADM, com acesso próprio (as comandas)
-    { path: '/cozinha/*', element: comEspera(<AreaDaCozinha />) },
-    {
-      path: '/*',
-      element: <LayoutCliente />,
-      children: [
-        { path: 'entrar', element: <Entrar /> },
-        { path: 'criar-conta', element: <CriarConta /> },
-        { path: 'recuperar-senha', element: <RecuperarSenha /> },
-        // o link do e-mail (Esqueci Minha Senha e a troca do acesso): público, como a página de entrar
-        { path: 'criar-senha', element: <CriarSenha /> },
-        // quem entrou pelo Google pela primeira vez confirma o nome e o telefone (vira cliente)
-        { path: 'completar-cadastro', element: <CompletarCadastro /> },
-        // público: quem tem o link acompanha o pedido sem conta
-        { path: 'acompanhar/:id', element: <Acompanhar /> },
-        // 03/11/2026: a vitrine e a sacola abrem sem login; a conta só é pedida ao continuar o pedido
-        { path: 'sacola', element: <PaginaDaSacola /> },
-        { path: '*', element: <Loja /> },
-        {
-          // as páginas do cliente pedem a conta (a vitrine, acima, não): quem fecha a compra passa antes pela página de
-          // entrar, que volta para cá depois
-          element: <ExigeCliente />,
-          children: [
-            { path: 'finalizar', element: <Finalizar /> },
-            { path: 'pedido/:id/recebido', element: <Confirmacao /> },
-            { path: 'perfil', element: <Perfil /> },
-            { path: 'meus-pedidos', element: <MeusPedidos /> },
-            { path: 'meus-pedidos/:id', element: <PedidoDoCliente /> },
-          ],
-        },
-      ],
-    },
-  ]);
+  const { raiz } = useSessao();
+  // os hooks sempre na mesma ordem: as rotas são escolhidas, nunca um useRoutes a mais ou a menos
+  const rotas = useRoutes(raiz ? ROTAS_DA_RAIZ : ROTAS_DE_SEMPRE);
+  // sem barra no endereço, a raiz ou não só se sabe pelo servidor: enquanto isso, nada da loja (que chamaria a API)
+  if (raiz === undefined && prefixoDaLoja(globalThis.location?.pathname ?? '/') === '') return <Carregando />;
+  return rotas;
 }

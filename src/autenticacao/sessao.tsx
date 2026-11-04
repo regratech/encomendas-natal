@@ -34,6 +34,11 @@ interface SessaoGeral {
   contas: { area: AreaDaTela; lista: ContaDeOutraAba[] } | null;
   /** Esta aba passa a usar a conta de outra aba (uma de `contas`), na tela do `caminho`. */
   usarConta(de: string, caminho: string): Promise<void>;
+  /**
+   * Entrar geral (04/11/2026): o endereço é a raiz do endereço principal (as rotas da raiz: a página de entrar geral e o
+   * ADM). `undefined`: o servidor ainda não respondeu.
+   */
+  raiz: boolean | undefined;
 }
 
 interface SessaoDoCliente {
@@ -91,6 +96,7 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
   const [contasDeOutrasAbas, setContasDeOutrasAbas] = useState<SessaoGeral['contas']>(null);
   const [outrosBuffets, setOutrosBuffets] = useState(false);
   const [dentroDoBuffet, setDentroDoBuffet] = useState<BuffetDaPlataforma | null>(null);
+  const [raiz, setRaiz] = useState<boolean | undefined>(imediato?.raiz);
   // uma pergunta mais nova vale mais que uma antiga (entrar ou sair durante a pergunta não é desfeito por ela)
   const pergunta = useRef(0);
   // a loja aberta pelo endereço não existe: nenhuma tela dela aparece (nem a de entrar), só o aviso
@@ -105,6 +111,7 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
     setOutrosBuffets(e.outrosBuffets === true);
     setDentroDoBuffet(e.dentroDoBuffet ?? null);
     marcarDentroDeOutroBuffet(!!e.dentroDoBuffet);
+    setRaiz(e.raiz === true);
   }, []);
 
   const relerSessoes = useCallback(() => {
@@ -259,8 +266,9 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
         await acesso.usarConta(de, caminho);
         await lerDeNovo(caminho);
       },
+      raiz,
     }),
-    [papel, carregando, carregandoEquipe, carregandoAdm, acesso, depoisDeEntrar, contasDeOutrasAbas, lerDeNovo],
+    [papel, carregando, carregandoEquipe, carregandoAdm, acesso, depoisDeEntrar, contasDeOutrasAbas, lerDeNovo, raiz],
   );
 
   if (naoEncontrado)

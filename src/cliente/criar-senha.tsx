@@ -5,7 +5,7 @@ import { Campo } from '@/componentes/campo';
 import { Alerta } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { useAcesso } from '@/dados/contexto';
-import { INICIO_DO_PAPEL as DESTINO } from '@/dominio/destinos';
+import { caminhoInterno, INICIO_DO_PAPEL as DESTINO } from '@/dominio/destinos';
 import { prefixoDaLoja } from '@/dominio/endereco-da-loja';
 import { ErroDeAcesso } from '@/dominio/erros';
 import { MINIMO_DA_SENHA } from '@/dominio/usuarios';
@@ -39,14 +39,15 @@ export function CriarSenha() {
     if (novos.senha || novos.confirmacao) return;
     setEnviando(true);
     try {
-      const { papel, aviso: avisoDoServidor } = await acesso.criarSenha({ tokenHash, tipo, senha });
+      const { papel, aviso: avisoDoServidor, destino } = await acesso.criarSenha({ tokenHash, tipo, senha });
       if (avisoDoServidor || !papel) {
         setAviso(avisoDoServidor ?? 'Senha criada.');
         setEnviando(false);
         return;
       }
-      // a sessão nova é lida de novo ao abrir a área (o cookie já foi gravado pelo servidor)
-      window.location.assign(`${prefixoDaLoja(window.location.pathname)}${DESTINO[papel]}`);
+      // a sessão nova é lida de novo ao abrir a área (o cookie já foi gravado pelo servidor); na raiz (04/11/2026), o
+      // servidor diz para onde ir (o ADM do buffet de quem criou a senha)
+      window.location.assign(caminhoInterno(destino) ?? `${prefixoDaLoja(window.location.pathname)}${DESTINO[papel]}`);
     } catch (falha) {
       setErroGeral(falha instanceof ErroDeAcesso ? falha.message : 'Não foi possível criar a senha agora. Tente de novo.');
       setEnviando(false);
