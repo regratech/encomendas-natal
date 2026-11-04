@@ -57,6 +57,13 @@ afterEach(() => {
 });
 
 describe('ADM: insumos (a lista limpa)', () => {
+  it('o botão Inventário fica escondido (04/11/2026, a pedido da dona); Importar planilha continua', async () => {
+    const repos = criarRepositoriosLocais(localStorage);
+    await abrirNoAdm('/adm/insumos', repos);
+    await screen.findByRole('list', { name: 'Insumos' });
+    expect(screen.queryByRole('button', { name: 'Inventário' })).toBeNull();
+  });
+
   it('cada linha mostra só a Descrição e o Preço de compra, sem ponto colorido antes do preço; a linha abre uma janela', async () => {
     const repos = criarRepositoriosLocais(localStorage);
     await comOModelo(repos);
