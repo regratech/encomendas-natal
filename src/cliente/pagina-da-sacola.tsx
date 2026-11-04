@@ -12,7 +12,7 @@ import { useRepositorios } from '@/dados/contexto';
 import type { TipoDeEntrega } from '@/dominio/agenda';
 import type { Endereco } from '@/dominio/contas';
 import { arredondar, formatarReais } from '@/dominio/dinheiro';
-import { enderecoCompletoParaOFrete, valorQueEntraNoTotal, type FreteDoPedido } from '@/dominio/frete';
+import { enderecoCompletoParaOFrete, valorQueEntraNoTotal, type FreteDoPedido, type MotivoDoFreteACombinar } from '@/dominio/frete';
 import { rotuloDaQuantidade } from '@/dominio/pedidos';
 import { enderecoDaMiniatura } from '@/lib/midia';
 import { emFrase } from '@/lib/titulo';
@@ -24,11 +24,15 @@ import { AVISO_DE_ESGOTADOS, MENSAGEM_ACABOU_DE_ESGOTAR, ResumoDosValores, useIt
 
 const ENDERECO_VAZIO: Endereco = { cep: '', logradouro: '', numero: '', complemento: '', bairro: '', cidade: '', uf: '' };
 
+/** Os fretes a combinar que ainda podem ser calculados no Finalizar (os outros ficam "A combinar", como no resumo de lá). */
+const MOTIVOS_DO_PROXIMO_PASSO: readonly MotivoDoFreteACombinar[] = ['endereco-incompleto', 'desligado', 'falha'];
+
 /**
  * `/sacola` (03/11/2026): a sacola inteira numa página, aberta a quem não entrou. Cada item com − n +, "Adicionar mais
  * itens", entregar ou retirar, os valores e "Continuar pedido". Quem já entrou segue para o Finalizar; quem não entrou
  * vê a janela de entrar por cima e, entrando, segue também. A escolha de entregar ou retirar vai junto para o Finalizar.
- * O frete só é calculado com a conta entrada e o endereço completo; senão, "Calculado no próximo passo".
+ * O frete só é calculado com a conta entrada e o endereço completo; senão (ou se o cálculo falhar), "Calculado no próximo
+ * passo". Quando o buffet combina o frete (além do limite, sem rota...), "A combinar", o mesmo texto do Finalizar.
  */
 export function PaginaDaSacola() {
   const { conta } = useSessaoCliente();
@@ -59,9 +63,9 @@ export function PaginaDaSacola() {
       ? 'no-proximo-passo'
       : !consultaDoFrete.data
         ? 'calculando'
-        : consultaDoFrete.data.situacao === 'calculado'
-          ? consultaDoFrete.data
-          : 'no-proximo-passo';
+        : consultaDoFrete.data.situacao === 'a-combinar' && MOTIVOS_DO_PROXIMO_PASSO.includes(consultaDoFrete.data.motivo)
+          ? 'no-proximo-passo'
+          : consultaDoFrete.data;
   const freteCalculado = typeof frete === 'object' ? frete : undefined;
   const totalComFrete = arredondar(total + valorQueEntraNoTotal(freteCalculado));
 

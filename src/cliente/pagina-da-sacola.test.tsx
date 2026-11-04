@@ -138,6 +138,27 @@ describe('página da sacola', () => {
     expect(screen.getByText('Total').nextSibling).toHaveTextContent(/R\$\s195,90/);
   });
 
+  // a linha do frete diz o mesmo que o resumo do Finalizar: "A combinar" quando o buffet combina o frete (além do
+  // limite, sem rota...); "Calculado no próximo passo" só quando ainda dá para calcular depois (como uma falha)
+  it('endereço além do limite de distância: o frete fica "A combinar", como no Finalizar', async () => {
+    const repos = await preparar(RETIRADA, { medidor: { medir: async () => ({ km: 500 }) } });
+    const conta = await repos.contas.criar({ ...CLIENTE_DE_TESTE });
+    await repos.contas.salvar({ ...conta, endereco: ENDERECO });
+    localStorage.setItem('encomendas:sessao-cliente', conta.id);
+    renderizarApp('/sacola', { repositorios: repos });
+    await waitFor(() => expect(screen.getByText('Frete').nextSibling).toHaveTextContent('A combinar'), { timeout: 4000 });
+  });
+
+  it('falha ao calcular o frete: "Calculado no próximo passo"', async () => {
+    const repos = await preparar(RETIRADA, { medidor: { medir: async () => ({ motivo: 'falha' }) } });
+    const conta = await repos.contas.criar({ ...CLIENTE_DE_TESTE });
+    await repos.contas.salvar({ ...conta, endereco: ENDERECO });
+    localStorage.setItem('encomendas:sessao-cliente', conta.id);
+    renderizarApp('/sacola', { repositorios: repos });
+    await screen.findByRole('heading', { name: 'Sua sacola' });
+    await waitFor(() => expect(screen.getByText('Frete').nextSibling).toHaveTextContent('Calculado no próximo passo'), { timeout: 4000 });
+  });
+
   it('produto que esgotou: aparece o aviso e o item não fica na sacola', async () => {
     const repos = await preparar();
     localStorage.setItem(
