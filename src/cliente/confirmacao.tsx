@@ -111,7 +111,7 @@ export function ResumoDaCompra({ pedido, enderecoRetirada }: { pedido: Pedido; e
           ))}
         </ul>
         <div className="rounded-md bg-muted/60 p-4">
-          <ResumoDosValores itens={pedido.itens} subtotal={pedido.subtotal} total={pedido.total} frete={pedido.frete} retirada={retirada} />
+          <ResumoDosValores itens={pedido.itens} subtotal={pedido.subtotal} total={pedido.total} frete={pedido.frete} retirada={retirada} cupom={pedido.cupom} />
         </div>
         <div className="grid gap-1 text-sm">
           <h3 className="sobretitulo">{retirada ? 'Local de retirada' : 'Endereço de entrega'}</h3>

@@ -138,6 +138,12 @@ export function Comanda() {
             </span>
             <span className="numeros text-base font-semibold">{formatarReais(p.total)}</span>
           </p>
+          {/* o cupom de desconto (04/11/2026): o desconto da hora do pedido, antes do frete */}
+          {p.cupom && (
+            <p className="numeros mt-1 text-sm">
+              Desconto ({p.cupom.codigo}): {formatarReais(-p.cupom.desconto)}
+            </p>
+          )}
           {p.entrega?.tipo !== 'retirada' && <p className="numeros mt-1 text-sm">Frete: {textoDoFrete(p.frete, false, formatarReais)}</p>}
         </Parte>
 

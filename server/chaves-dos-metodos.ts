@@ -58,6 +58,12 @@ const POR_GRUPO: Record<string, Record<string, readonly string[]>> = {
     obter: k('contas'),
     salvar: k('contas'),
   },
+  // os cupons de desconto (04/11/2026)
+  cupons: {
+    conferir: k('cupons'),
+    listar: k('cupons'),
+    salvar: k('cupons'),
+  },
   contatoDoBuffet: {
     obter: k('contato-do-buffet'),
     salvar: k('contato-do-buffet'),
@@ -126,7 +132,7 @@ const POR_GRUPO: Record<string, Record<string, readonly string[]>> = {
     apagar: k('pedidos'),
     atribuirEntrega: k('entregadores', 'equipe', 'pedidos', 'veiculos'),
     cancelar: [...k('pedidos', 'configuracao'), NOTIFICACOES],
-    criar: [...COZINHA, ...k('configuracao', 'agenda', 'embalagens', 'frete', 'movimentacoes', 'ultimo-numero')],
+    criar: [...COZINHA, ...k('configuracao', 'agenda', 'cupons', 'embalagens', 'frete', 'movimentacoes', 'ultimo-numero')],
     daConta: k('pedidos'),
     excluir: k('pedidos'),
     listar: k('pedidos'),

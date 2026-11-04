@@ -29,13 +29,14 @@ async function abrirConfiguracoes(repos: Repositorios = criarRepositoriosLocais(
 const abrirAba = (u: Usuario, titulo: string) => u.click(screen.getByRole('tab', { name: titulo }));
 
 /** As páginas, na ordem combinada com a dona (16/10/2026). */
-const PAGINAS = ['Informações do buffet', 'Retirada', 'Frete', 'Acessos da equipe', 'Identidade visual'];
+const PAGINAS = ['Informações do buffet', 'Retirada', 'Frete', 'Cupons de desconto', 'Acessos da equipe', 'Identidade visual'];
 /** Os cartões de cada página (os títulos das partes de outros arquivos sem olhar maiúsculas: eles mudam à parte). */
 const PARTES_DE_CADA_PAGINA: [string, RegExp[]][] = [
   // as notificações por e-mail saíram de Configurações em 03/11/2026 (pedido da dona)
   ['Informações do buffet', [/^pagamento$/i, /^rodapé da loja$/i, /^contato do responsável pelo buffet$/i]],
   ['Retirada', [/^endereço de retirada$/i, /^horário de funcionamento para retirada$/i]],
   ['Frete', [/^frete$/i]],
+  ['Cupons de desconto', [/^cupons de desconto$/i]],
   ['Acessos da equipe', [/^acessos da equipe$/i]],
   ['Identidade visual', [/^identidade visual$/i, /^produtos na loja$/i]],
 ];

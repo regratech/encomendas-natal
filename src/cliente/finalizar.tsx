@@ -23,7 +23,7 @@ import { MENSAGEM_FRETE_MUDOU } from '@/dominio/frete';
 import { PassoDados } from './passo-dados';
 import { PassoEntrega, type EscolhaDaEntrega } from './passo-entrega';
 import { PassoPagamento, type EscolhaDoPagamento } from './passo-pagamento';
-import { MENSAGEM_ACABARAM_DE_ESGOTAR, MENSAGEM_ACABOU_DE_ESGOTAR, ResumoDosValores, useEsgotadosNoCatalogo, useItensDaSacola, useSacola } from './sacola';
+import { CampoDoCupom, MENSAGEM_ACABARAM_DE_ESGOTAR, MENSAGEM_ACABOU_DE_ESGOTAR, ResumoDosValores, useEsgotadosNoCatalogo, useItensDaSacola, useSacola } from './sacola';
 
 const PASSOS = [
   { numero: 1, nome: 'Seus dados' },
@@ -43,7 +43,7 @@ export function Finalizar() {
   const { limpar, definir, saiuEsgotado: saiuAoLerASacola } = useSacola();
   const esgotadosNoCatalogo = useEsgotadosNoCatalogo();
   useProdutosAoVivo();
-  const { itens, subtotal, total, carregando: carregandoSacola, esgotados } = useItensDaSacola();
+  const { itens, subtotal, total, carregando: carregandoSacola, esgotados, cupom } = useItensDaSacola();
   const configuracao = useConfiguracao();
   const consultas = useQueryClient();
   const navegar = useNavigate();
@@ -235,6 +235,8 @@ export function Finalizar() {
         ...(responsavelPeloRecebimento && { responsavelPeloRecebimento }),
         ...(responsavelPelaRetirada && { responsavelPelaRetirada }),
         ...(horarioDaRetirada && { horarioDaRetirada }),
+        // o cupom aplicado (04/11/2026): o servidor confere de novo, calcula o desconto e conta o uso
+        ...(cupom && { cupom }),
       });
       concluido.current = true;
       navegar(`/pedido/${pedido.id}/recebido`, { replace: true });
@@ -243,6 +245,8 @@ export function Finalizar() {
       void consultas.invalidateQueries({ queryKey: ['produtos'] }); // se algo esgotou, a sacola o tira (com aviso)
       // o horário de retirada mudou em Configurações: relê o horário de funcionamento
       void consultas.invalidateQueries({ queryKey: ['configuracao'] });
+      // o cupom pode ter vencido ou chegado ao limite enquanto o cliente pagava: o Resumo confere de novo
+      void consultas.invalidateQueries({ queryKey: ['cupom'] });
       if (falha instanceof ErroDeAcesso && falha.message === MENSAGEM_FRETE_MUDOU) {
         void consultas.invalidateQueries({ queryKey: ['frete'] });
         void consultas.invalidateQueries({ queryKey: ['frete-ligado'] });
@@ -255,8 +259,12 @@ export function Finalizar() {
   const resumo = (
     <>
       <ItensDoResumo itens={itens} />
+      {/* o cupom de desconto (04/11/2026): aplicado na sacola ou aqui, antes de pagar */}
       <div className="mt-4 border-t pt-4">
-        <ResumoDosValores itens={itens} subtotal={subtotal} total={totalComFrete} frete={frete} retirada={!emCasa} />
+        <CampoDoCupom />
+      </div>
+      <div className="mt-4 border-t pt-4">
+        <ResumoDosValores itens={itens} subtotal={subtotal} total={totalComFrete} frete={frete} retirada={!emCasa} cupom={cupom} />
       </div>
     </>
   );

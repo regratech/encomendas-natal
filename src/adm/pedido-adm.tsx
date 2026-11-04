@@ -314,6 +314,13 @@ export function PedidoAdm() {
             <span className="text-muted-foreground">Subtotal</span>
             <span className="numeros">{formatarReais(p.subtotal)}</span>
           </p>
+          {/* o cupom de desconto (04/11/2026): o desconto da hora do pedido, só nos produtos */}
+          {p.cupom && (
+            <p className="flex items-baseline justify-between gap-4">
+              <span className="text-muted-foreground">Desconto ({p.cupom.codigo})</span>
+              <span className="numeros">{formatarReais(-p.cupom.desconto)}</span>
+            </p>
+          )}
           {/* o frete guardado na hora do pedido (nunca recalculado); pedido de antes do frete: "A Combinar" */}
           <p className="flex items-baseline justify-between gap-4">
             <span className="text-muted-foreground">Frete</span>
