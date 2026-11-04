@@ -86,6 +86,7 @@ import { rotasDoGoogle } from './google';
 import type { MedidorDeDistancia } from '@/dominio/frete';
 import { contaSemSenha, regraPara, type QuemPede } from './politica';
 import { comResponsavelDaSessao, nomeDasDeclaracoes } from './responsavel-da-sessao';
+import { COOKIE_DA_RAIZ, lerBuffetDaRaiz } from './raiz';
 import { caminhoDosCookies, criarSessoes, ehTipoDaEquipe, enderecoDaLoja, origemDoPedido, pedidoEmHttps, tipoDoPapel, TIPOS_DE_SESSAO, type CofreDeSessoes, type CofresDeSessoes, type RegistroDeSessoes, type SessaoConferida, type TipoDaEquipe, type TipoDeSessao } from './sessoes';
 
 const ehTipoDeSessao = (v: unknown): v is TipoDeSessao => (TIPOS_DE_SESSAO as readonly unknown[]).includes(v);
@@ -437,7 +438,16 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
 
   // antes de tudo: de qual buffet é o pedido, pelo endereço (desconhecido: 404)
   const enderecos = opcoes.buffets?.configuracao ?? configuracaoDosEnderecos();
-  app.use('/api/*', resolverBuffet(catalogo, { configuracao: enderecos, agora, cache: cacheDosBuffets }));
+  app.use(
+    '/api/*',
+    resolverBuffet(catalogo, {
+      configuracao: enderecos,
+      agora,
+      cache: cacheDosBuffets,
+      // na raiz: o cookie assinado escolhe o buffet da sessão do ADM em /adm (sem ele, só a página de entrar)
+      buffetDaRaiz: (c) => lerBuffetDaRaiz(segredo, getCookie(c, COOKIE_DA_RAIZ), agora())?.buffetId,
+    }),
+  );
   // a raiz de um endereço principal (04/11/2026) não tem buffet: só a sessão, a versão e a página de entrar geral
   // respondem; todo o resto pede para entrar
   app.use('/api/*', async (c, next) => {

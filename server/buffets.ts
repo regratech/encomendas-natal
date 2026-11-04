@@ -367,6 +367,11 @@ export interface OpcoesDoResolvedor {
   agora?: () => number;
   /** O que já foi achado (o app esvazia quando a plataforma muda um buffet: a mudança vale na hora nesta instância). */
   cache?: Map<string, { buffet: Buffet | undefined; ate: number }>;
+  /**
+   * Na raiz de um endereço principal: o buffet do cookie assinado da raiz (`ens_raiz`, `raiz.ts`), que escolhe o
+   * cofre da sessão do ADM em `/adm`. Só vale um buffet ativo e diferente do Regra 3; senão, a raiz segue sem buffet.
+   */
+  buffetDaRaiz?: (c: Context) => string | undefined;
 }
 
 /** O middleware de `/api/*`: acha o buffet do endereço e guarda em `c.set('buffet', …)`. */
@@ -381,6 +386,16 @@ export function resolverBuffet(catalogo: CatalogoDeBuffets, opcoes: OpcoesDoReso
     cache.set(subdominio, { buffet, ate: agora() + VALIDADE_DO_CACHE_DOS_BUFFETS });
     return buffet;
   }
+  /** O buffet do cookie da raiz pelo id (o mesmo cache, com a chave `#<id>`). */
+  async function procurarPorId(id: string): Promise<Buffet | undefined> {
+    const chave = `#${id}`;
+    const guardado = cache.get(chave);
+    if (guardado && guardado.ate > agora()) return guardado.buffet;
+    const resumo = await catalogo.porId?.(id);
+    const buffet = resumo && { id: resumo.id, subdominio: resumo.subdominios[0] ?? '', situacao: resumo.situacao };
+    cache.set(chave, { buffet, ate: agora() + VALIDADE_DO_CACHE_DOS_BUFFETS });
+    return buffet;
+  }
   return async (c, next) => {
     const pedido = config.buffetPeloPedido ? (c.req.query('buffet') ?? c.req.header('x-buffet'))?.trim().toLowerCase() : undefined;
     // o nome depois da barra (posto só pela entrada do servidor, `prefixo-da-loja.ts`); fora do endereço do Regra 3, 404
@@ -391,6 +406,16 @@ export function resolverBuffet(catalogo: CatalogoDeBuffets, opcoes: OpcoesDoReso
     if (!pedido && !loja && ehHostPrincipal(host, config)) {
       c.set('raiz', true);
       c.set('prefixoDaLoja', '');
+      // o cookie da raiz escolhe o buffet da sessão do ADM; inventado, vencido, do Regra 3 ou parado: sem buffet (nunca 423)
+      const daRaiz = opcoes.buffetDaRaiz?.(c);
+      if (daRaiz && daRaiz !== REGRA_3) {
+        try {
+          const buffet = await procurarPorId(daRaiz);
+          if (buffet?.situacao === 'ativo') c.set('buffet', buffet);
+        } catch (erro) {
+          console.error('Não foi possível achar o buffet do cookie da raiz.', erro instanceof Error ? erro.message : erro);
+        }
+      }
       return next();
     }
     const subdominio = pedido || (loja ? lojaNoEndereco : subdominioDoHost(host, config));

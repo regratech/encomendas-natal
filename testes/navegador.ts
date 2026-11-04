@@ -41,6 +41,62 @@ export function navegador(app: AppDeTeste) {
   };
 }
 
+/**
+ * Um navegador de teste que respeita o `Path` dos cookies (RFC 6265): cada cookie fica guardado com o caminho dele e só
+ * vai nos pedidos cujo caminho casa (o de `/api` não vai para `/fulano/api`). Para provar que os cookies da raiz não
+ * chegam às lojas com barra, e o contrário.
+ */
+export function navegadorComCaminhos(app: AppDeTeste) {
+  /** caminho do cookie → nome → valor */
+  const cookies = new Map<string, Map<string, string>>();
+  const caminhoDe = (endereco: string) => new URL(endereco, 'http://localhost').pathname;
+  /** O caminho do cookie casa com o do pedido (RFC 6265, 5.1.4). */
+  const casa = (doCookie: string, doPedido: string) =>
+    doPedido === doCookie || (doPedido.startsWith(doCookie) && (doCookie.endsWith('/') || doPedido[doCookie.length] === '/'));
+  /** Sem `Path`: a pasta do pedido (RFC 6265, 5.1.4). */
+  const caminhoPadrao = (doPedido: string) => {
+    const barra = doPedido.lastIndexOf('/');
+    return barra <= 0 ? '/' : doPedido.slice(0, barra);
+  };
+  const definir = (caminho: string, nome: string, valor: string) => {
+    let doCaminho = cookies.get(caminho);
+    if (!doCaminho) cookies.set(caminho, (doCaminho = new Map()));
+    doCaminho.set(nome, valor);
+  };
+  const buscar: Buscar = async (endereco, opcoes = {}) => {
+    const cabecalhos = new Headers(opcoes.headers);
+    const doPedido = caminhoDe(endereco);
+    // os de caminho mais longo primeiro, como o navegador
+    const enviados = [...cookies]
+      .filter(([caminho]) => casa(caminho, doPedido))
+      .sort(([a], [b]) => b.length - a.length)
+      .flatMap(([, doCaminho]) => [...doCaminho].map(([nome, valor]) => `${nome}=${valor}`));
+    if (enviados.length) cabecalhos.set('Cookie', enviados.join('; '));
+    const resposta = await app.request(endereco, { ...opcoes, headers: cabecalhos });
+    for (const linha of resposta.headers.getSetCookie()) {
+      const [par, ...atributos] = linha.split(';');
+      const igual = par.indexOf('=');
+      const nome = par.slice(0, igual).trim();
+      const valor = par.slice(igual + 1).trim();
+      const path = atributos.map((a) => a.trim()).find((a) => /^path=/i.test(a))?.slice(5);
+      const caminho = path?.startsWith('/') ? path : caminhoPadrao(doPedido);
+      if (!valor || /max-age=0/i.test(linha)) cookies.get(caminho)?.delete(nome);
+      else definir(caminho, nome, valor);
+    }
+    return resposta;
+  };
+  const postar = (endereco: string, corpo: unknown) => buscar(endereco, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
+  const chamar = (grupo: string, metodo: string, ...args: unknown[]) => postar('/api/repositorio', { grupo, metodo, args });
+  return {
+    buscar,
+    postar,
+    chamar,
+    /** O valor do cookie guardado com este caminho exato. */
+    cookieEm: (caminho: string, nome: string) => cookies.get(caminho)?.get(nome),
+    definir,
+  };
+}
+
 /** O resultado de uma chamada que deu certo. */
 export async function resultado<T = unknown>(resposta: Response | Promise<Response>): Promise<T> {
   const r = await resposta;
