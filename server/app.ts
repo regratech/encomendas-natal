@@ -17,7 +17,7 @@ import { randomBytes } from 'node:crypto';
 import { Hono, type Context } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { importarSemSobrescrever } from '@/dados/migracao';
-import { CHAVE_DO_LOGO_DO_BUFFET, CHAVE_DO_LOGO_ESCURO_DO_BUFFET, criarRepositoriosLocais, ErroDeAcesso, ErroForaDeVenda, type Repositorios } from '@/dados/repositorios';
+import { CHAVE_DA_CAPA_DO_BUFFET, CHAVE_DO_LOGO_DO_BUFFET, CHAVE_DO_LOGO_ESCURO_DO_BUFFET, criarRepositoriosLocais, ErroDeAcesso, ErroForaDeVenda, type Repositorios } from '@/dados/repositorios';
 import { PREFIXO_DAS_MIDIAS } from '@/dominio/produtos';
 import { CABECALHO_DA_ABA, CABECALHO_DA_AREA, destinoDepoisDeEntrar } from '@/dominio/destinos';
 import { MENSAGEM_CONTA_DESATIVADA, MENSAGEM_LOGIN_OU_SENHA, MINIMO_DA_SENHA, type ContaDaEquipe } from '@/dominio/usuarios';
@@ -868,7 +868,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
       if (envios.length) await exec.precarregar(envios.map((id) => PREFIXO_DOS_ENVIOS + id));
       exec.rotulo = `${grupo as string}.${metodo as string}`;
       if (vitrine && regra && !envios.length) {
-        // igual para todos os clientes que entraram (sem a sessão do cliente não há regra: recusado acima, sem calcular):
+        // igual para todos (a vitrine abre sem login desde 03/11/2026: quem não entrou também tem a regra dela):
         // calculada uma vez a cada mudança dos produtos, preços e estoque
         resultado = await fonte.lembrar!(buffetDoPedido(c).id, 'vitrine', [...CHAVES_DE_QUEM_PEDE, ...previstas], async (outra) => {
           outra.rotulo = exec.rotulo;
@@ -1073,6 +1073,8 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
   };
   app.get('/api/logo-do-buffet', (c) => servirLogo(c, CHAVE_DO_LOGO_DO_BUFFET));
   app.get('/api/logo-escuro-do-buffet', (c) => servirLogo(c, CHAVE_DO_LOGO_ESCURO_DO_BUFFET));
+  // a foto de capa da vitrine (03/11/2026): o mesmo caminho, pública como o logo
+  app.get('/api/capa-do-buffet', (c) => servirLogo(c, CHAVE_DA_CAPA_DO_BUFFET));
 
   /**
    * A administradora da plataforma (F1; resposta 6 da dona): a sessão de administrador DO REGRA 3 (o endereço do pedido

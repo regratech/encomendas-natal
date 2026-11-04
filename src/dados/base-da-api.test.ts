@@ -17,6 +17,14 @@ describe('a API da loja aberta pela barra (pedido da dona de 03/11/2026)', () =>
     expect(baseDaApi()).toBe('/api');
   });
 
+  it('/sacola e /perfil, no Regra 3, usam a API da raiz e o nome Regra 3 (não são loja)', () => {
+    for (const pagina of ['/sacola', '/perfil']) {
+      naPagina(pagina);
+      expect(baseDaApi()).toBe('/api');
+      expect(chaveDaLoja('sacola')).toBe('sacola');
+    }
+  });
+
   it('com o nome em maiúsculas, a API é a do nome em minúsculas', () => {
     naPagina('/Fulano/entrar');
     expect(baseDaApi()).toBe('/fulano/api');

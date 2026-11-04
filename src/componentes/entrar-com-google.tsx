@@ -24,7 +24,7 @@ const DESLIGADO =
   'border-dashed bg-muted/60 text-muted-foreground shadow-none disabled:pointer-events-auto disabled:cursor-not-allowed disabled:opacity-70 [&_svg]:opacity-50 [&_svg]:grayscale hover:border-input hover:bg-muted/60 active:scale-100';
 
 /** O Google está ligado no Supabase? (o servidor pergunta; nos testes de tela, nunca) */
-function useGoogleDisponivel() {
+export function useGoogleDisponivel() {
   const acesso = useAcesso();
   return useQuery({ queryKey: ['google-disponivel'], queryFn: () => acesso.googleDisponivel(), staleTime: 60_000, retry: false });
 }

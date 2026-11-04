@@ -9,7 +9,7 @@ import { anexarComprovanteNoFinalizar, COMPROVANTE_DE_TESTE, comoPedidoAntigoSem
 const TORTA = 'torta-mousse-de-alho-poro'; // 1 unidade = R$ 164,40 (planilha)
 
 /** Conta logada, configuração e sacola gravadas antes de abrir o app. */
-async function preparar(opcoes: { configuracao?: { chavePix: string; whatsapp: string }; sacola?: boolean } = {}) {
+async function preparar(opcoes: { configuracao?: { chavePix: string; whatsapp: string; enderecoRetirada?: string }; sacola?: boolean } = {}) {
   const repos = criarRepositoriosLocais(localStorage);
   const conta = await repos.contas.criar({ nome: 'Ana', sobrenome: 'Souza', email: 'ana@ex.com', senha: 'segredo1' });
   localStorage.setItem('encomendas:sessao-cliente', conta.id);
@@ -420,5 +420,41 @@ describe('finalizar encomenda', () => {
     const { repos } = await preparar({ sacola: false });
     renderizarApp('/finalizar', { repositorios: repos });
     expect(await screen.findByRole('heading', { name: 'Produtos', level: 1 })).toBeInTheDocument();
+  });
+
+  describe('escolha de entrega vinda da sacola', () => {
+    async function irAoPasso2(estado?: { tipoDeEntrega: 'entrega' | 'retirada' }) {
+      const u = userEvent.setup();
+      const { repos } = await preparar({ configuracao: { chavePix: 'pix@buffet.com', whatsapp: '11912345678', enderecoRetirada: 'Rua da Retirada, 9' } });
+      renderizarApp(estado ? { pathname: '/finalizar', state: estado } : '/finalizar', { repositorios: repos });
+      await u.type(await screen.findByLabelText('WhatsApp'), '11987654321');
+      await u.click(screen.getByRole('button', { name: 'Continuar' }));
+      await screen.findByRole('heading', { name: 'Entrega' });
+    }
+
+    it('vindo da sacola com Retirada: não pergunta de novo, mostra "Retirar no local" com "Trocar" para a sacola', async () => {
+      await irAoPasso2({ tipoDeEntrega: 'retirada' });
+      expect(screen.queryByRole('radio', { name: 'Receber em casa' })).toBeNull();
+      expect(screen.queryByRole('radio', { name: 'Retirar no local' })).toBeNull();
+      expect(screen.getByText('Retirar no local')).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Trocar' })).toHaveAttribute('href', '/sacola');
+      expect(screen.getByText('Rua da Retirada, 9')).toBeInTheDocument();
+    });
+
+    it('vindo da sacola com Entrega: mostra "Receber em casa" com "Trocar" e o endereço de entrega', async () => {
+      await irAoPasso2({ tipoDeEntrega: 'entrega' });
+      expect(screen.queryByRole('radio', { name: 'Receber em casa' })).toBeNull();
+      expect(screen.queryByRole('radio', { name: 'Retirar no local' })).toBeNull();
+      expect(screen.getByText('Receber em casa')).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Trocar' })).toHaveAttribute('href', '/sacola');
+      expect(screen.getByLabelText('CEP')).toBeInTheDocument();
+    });
+
+    it('sem a escolha da sacola (recarregou ou veio por link): os dois botões continuam', async () => {
+      await irAoPasso2();
+      expect(screen.getByRole('radio', { name: 'Receber em casa' })).toBeInTheDocument();
+      expect(screen.getByRole('radio', { name: 'Retirar no local' })).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Trocar' })).toBeNull();
+    });
   });
 });

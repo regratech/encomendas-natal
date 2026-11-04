@@ -221,7 +221,7 @@ describe('ADM: produto esgotado', () => {
     await entrarComoCliente(); // a loja só abre com a conta do cliente (26/10/2026)
     renderizarApp('/');
     const cartao = (await screen.findByText(NOME)).closest('article')!;
-    expect(within(cartao).getByRole('button', { name: 'Adicionar' })).toBeInTheDocument();
+    expect(within(cartao).getByRole('button', { name: /^Adicionar/ })).toBeInTheDocument();
   });
 });
 

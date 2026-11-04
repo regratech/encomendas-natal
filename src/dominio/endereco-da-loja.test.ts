@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { comNomeDaLojaEmMinusculas, NOMES_DO_SISTEMA, nomeDaLojaNoCaminho, prefixoDaLoja, nomeDaLojaDoNome, semPrefixoDaLoja } from './endereco-da-loja';
+import { comNomeDaLojaEmMinusculas, NOMES_DO_SISTEMA, nomeDaLojaDoNome, nomeDaLojaNoCaminho, nomeDoBuffetParaMostrar, prefixoDaLoja, semPrefixoDaLoja } from './endereco-da-loja';
 
 describe('o nome da loja no caminho', () => {
   it('o primeiro pedaço do caminho é o nome da loja, em minúsculas', () => {
@@ -37,6 +37,31 @@ describe('o nome da loja escrito com maiúsculas', () => {
     expect(comNomeDaLojaEmMinusculas('/fulano/finalizar')).toBe('/fulano/finalizar');
     expect(comNomeDaLojaEmMinusculas('/Adm')).toBe('/Adm');
     expect(comNomeDaLojaEmMinusculas('/')).toBe('/');
+  });
+});
+
+describe('páginas da loja que não são nome de buffet', () => {
+  it('/sacola e /perfil não são loja e ficam reservados no sistema', () => {
+    expect(nomeDaLojaNoCaminho('/sacola')).toBeUndefined();
+    expect(nomeDaLojaNoCaminho('/perfil')).toBeUndefined();
+    expect(NOMES_DO_SISTEMA).toEqual(expect.arrayContaining(['sacola', 'perfil']));
+  });
+});
+
+describe('o nome do buffet que a loja mostra', () => {
+  it('o nome cadastrado vence', () => {
+    expect(nomeDoBuffetParaMostrar('  Buffet da Dona ', '/fulano')).toBe('Buffet da Dona');
+  });
+
+  it('sem nome cadastrado, o nome do endereço com espaços no lugar dos hífens e iniciais maiúsculas', () => {
+    expect(nomeDoBuffetParaMostrar('', '/meu-buffet-legal/sacola')).toBe('Meu Buffet Legal');
+    expect(nomeDoBuffetParaMostrar(undefined, '/fulano')).toBe('Fulano');
+  });
+
+  it('sem nome cadastrado e fora de uma loja com barra: Regra 3', () => {
+    expect(nomeDoBuffetParaMostrar(undefined, '/')).toBe('Regra 3');
+    expect(nomeDoBuffetParaMostrar('', '/finalizar')).toBe('Regra 3');
+    expect(nomeDoBuffetParaMostrar('', '/sacola')).toBe('Regra 3');
   });
 });
 

@@ -67,7 +67,7 @@ describe('meus pedidos', () => {
     expect(await screen.findByText('pix.png')).toBeInTheDocument();
     expect(screen.getAllByText('Pagamento em análise').length).toBeGreaterThan(0);
 
-    await u.click(screen.getByRole('link', { name: 'Meus pedidos' }));
+    await u.click(screen.getByRole('link', { name: 'Voltar' }));
     const link = await screen.findByRole('link', { name: /#5400/ });
     // o selo de pagamento da lista reflete o comprovante, sem dado velho
     expect(await within(link).findByText('Pagamento em análise')).toBeInTheDocument();
@@ -118,15 +118,15 @@ describe('meus pedidos', () => {
     expect(await screen.findByText('Pedido não encontrado.')).toBeInTheDocument();
   });
 
-  it('o topo mostra "Meus pedidos" e "Sair" com conta; ao sair, a vitrine continua aberta e o topo oferece o Entrar', async () => {
-    const u = userEvent.setup();
+  // 03/11/2026: "Meus pedidos" e "Sair" saíram do topo; o topo leva ao perfil (Tarefa 6 traz os dois para lá)
+  it('o topo mostra o nome da cliente (link para o perfil) e a sacola, sem "Meus pedidos" nem "Sair"', async () => {
     const { repos } = await preparar();
     localStorage.setItem('encomendas:sacola', JSON.stringify([{ produtoId: TORTA, modo: 'unidades', quantidade: 1 }]));
     renderizarApp('/', { repositorios: repos });
     expect(await screen.findByRole('region', { name: 'Sacola' })).toBeInTheDocument();
-    await u.click(screen.getByRole('button', { name: 'Sair' }));
-    // sem a conta, a vitrine continua aberta (03/11/2026)
-    expect(await screen.findByRole('link', { name: 'Entrar' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Perfil de/ })).toHaveAttribute('href', '/perfil');
+    expect(within(screen.getByRole('banner')).queryByRole('link', { name: 'Meus pedidos' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Sair' })).toBeNull();
   });
 
   it('a barra da sacola não aparece em /finalizar', async () => {

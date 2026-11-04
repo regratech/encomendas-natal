@@ -25,6 +25,8 @@ export const NOMES_DO_SISTEMA: readonly string[] = [
   'finalizar',
   'pedido',
   'meus-pedidos',
+  'sacola',
+  'perfil',
   'logo-regra3-claro.png',
   'logo-regra3-escuro.png',
 ];
@@ -53,6 +55,23 @@ export function semPrefixoDaLoja(caminho: string): string {
 export function comNomeDaLojaEmMinusculas(caminho: string): string {
   const prefixo = prefixoDaLoja(caminho);
   return prefixo ? `${prefixo}${caminho.slice(prefixo.length)}` : caminho;
+}
+
+/**
+ * O nome do buffet que a loja mostra (capa e rodapé): o cadastrado em Configurações, que chega à vitrine pela leitura
+ * pública da configuração; sem ele, o nome do endereço da loja com barra (hífens viram espaços, iniciais em maiúsculas)
+ * ou, no endereço principal, "Regra 3" (como o servidor faz nos e-mails).
+ */
+export function nomeDoBuffetParaMostrar(cadastrado: string | undefined, caminho: string): string {
+  const nome = cadastrado?.trim();
+  if (nome) return nome;
+  const doEndereco = nomeDaLojaNoCaminho(caminho);
+  if (!doEndereco) return 'Regra 3';
+  return doEndereco
+    .split('-')
+    .filter(Boolean)
+    .map((p) => p.charAt(0).toUpperCase() + p.slice(1))
+    .join(' ');
 }
 
 /**

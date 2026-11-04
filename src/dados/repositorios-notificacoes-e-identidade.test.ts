@@ -2,10 +2,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { criarAppDeTeste as criarApp } from '../../testes/autenticacao-falsa';
 import { criarArmazenamento } from '../../server/armazenamento';
 import { comPagamento, type NovoPedido } from '@/dominio/pedidos';
-import { MENSAGEM_CONJUNTO_DESCONHECIDO, MENSAGEM_TAMANHO_DO_LOGO, MENSAGEM_TIPO_DO_LOGO, TAMANHO_MAXIMO_DO_LOGO } from '@/dominio/identidade-visual';
+import { MAXIMO_DA_FRASE_DA_VITRINE, MENSAGEM_CONJUNTO_DESCONHECIDO, MENSAGEM_TAMANHO_DA_CAPA, MENSAGEM_TAMANHO_DO_LOGO, MENSAGEM_TIPO_DA_CAPA, MENSAGEM_TIPO_DO_LOGO, TAMANHO_MAXIMO_DA_CAPA, TAMANHO_MAXIMO_DO_LOGO } from '@/dominio/identidade-visual';
 import type { EnviadorDeEmail } from '@/dominio/notificacoes';
 import { criarRepositoriosRemotos, type Buscar } from './remotos';
-import { CHAVE_DAS_NOTIFICACOES, CHAVE_DO_LOGO_DO_BUFFET, CHAVE_DO_LOGO_ESCURO_DO_BUFFET, criarRepositoriosLocais, ErroDeAcesso } from './repositorios';
+import { CHAVE_DA_CAPA_DO_BUFFET, CHAVE_DAS_NOTIFICACOES, CHAVE_DO_LOGO_DO_BUFFET, CHAVE_DO_LOGO_ESCURO_DO_BUFFET, criarRepositoriosLocais, ErroDeAcesso } from './repositorios';
 import { buscarComoAdm } from '../../testes/navegador';
 
 // a parte que está dormindo (pendente por decisão da dona) é testada com a chave ligada só aqui dentro
@@ -294,6 +294,52 @@ describe('identidade visual guardada no servidor', () => {
     expect(armazenamento.getItem(CHAVE_DO_LOGO_ESCURO_DO_BUFFET)).toBeNull();
     expect(JSON.parse(armazenamento.getItem(CHAVE_DO_LOGO_DO_BUFFET)!)).toBe(PNG);
     expect((await app.request('/api/logo-escuro-do-buffet')).status).toBe(404);
+  });
+
+  it('a foto de capa (03/11/2026) segue o caminho do logo em /api/capa-do-buffet, com limite de 1 MB; a frase da vitrine fica na identidade', async () => {
+    const { repos, armazenamento, app } = servidor();
+    expect((await app.request('/api/capa-do-buffet')).status).toBe(404);
+
+    const salva = await repos.identidade.salvar({ conjunto: 'ocre', capa: PNG, fraseDaVitrine: '  Encomendas de Natal  ' });
+    expect(salva).toEqual({ conjunto: 'ocre', capa: { tipo: 'image/png', versao: expect.any(String) as string }, fraseDaVitrine: 'Encomendas de Natal' });
+    expect(await repos.identidade.obter()).toEqual(salva);
+    expect(JSON.parse(armazenamento.getItem(CHAVE_DA_CAPA_DO_BUFFET)!)).toBe(PNG);
+    const resposta = await app.request(`/api/capa-do-buffet?v=${salva.capa!.versao}`);
+    expect(resposta.status).toBe(200);
+    expect(resposta.headers.get('Content-Type')).toBe('image/png');
+    expect(Buffer.from(await resposta.arrayBuffer()).toString('base64')).toBe(PNG.split(',')[1]);
+
+    // trocar só o conjunto mantém a capa e a frase; capa nova muda a versão
+    expect(await repos.identidade.salvar({ conjunto: 'vinho' })).toEqual({ ...salva, conjunto: 'vinho' });
+    const trocada = await repos.identidade.salvar({ conjunto: 'vinho', capa: dataUrl('image/webp', 400) });
+    expect(trocada.capa!.versao).not.toBe(salva.capa!.versao);
+
+    // as regras do arquivo: o tipo do logo e o limite de 1 MB
+    for (const [arquivo, mensagem] of [
+      [dataUrl('image/svg+xml', 200), MENSAGEM_TIPO_DA_CAPA],
+      [dataUrl('image/png', TAMANHO_MAXIMO_DA_CAPA + 3000), MENSAGEM_TAMANHO_DA_CAPA],
+    ] as const) {
+      const erro = await repos.identidade.salvar({ conjunto: 'vinho', capa: arquivo }).catch((e: unknown) => e);
+      expect(erro).toBeInstanceOf(ErroDeAcesso);
+      expect((erro as Error).message).toBe(mensagem);
+    }
+    expect(MENSAGEM_TAMANHO_DA_CAPA).toContain('1 MB');
+    // uma capa de 600 KB passa (o limite do logo é 500 KB)
+    await repos.identidade.salvar({ conjunto: 'vinho', capa: dataUrl('image/png', 600 * 1024) });
+
+    // a frase: no máximo 140 caracteres; vazia tira
+    const longa = await repos.identidade.salvar({ conjunto: 'vinho', fraseDaVitrine: 'a'.repeat(MAXIMO_DA_FRASE_DA_VITRINE + 1) }).catch((e: unknown) => e);
+    expect(longa).toBeInstanceOf(ErroDeAcesso);
+    expect((longa as Error).message).toBe('A frase da vitrine tem no máximo 140 caracteres.');
+    expect((await repos.identidade.salvar({ conjunto: 'vinho', fraseDaVitrine: 'a'.repeat(MAXIMO_DA_FRASE_DA_VITRINE) })).fraseDaVitrine).toHaveLength(140);
+    expect((await repos.identidade.salvar({ conjunto: 'vinho', fraseDaVitrine: '   ' })).fraseDaVitrine).toBeUndefined();
+
+    // remover a capa apaga o arquivo e deixa a frase
+    await repos.identidade.salvar({ conjunto: 'vinho', fraseDaVitrine: 'Natal' });
+    const sem = await repos.identidade.salvar({ conjunto: 'vinho', capa: null });
+    expect(sem).toEqual({ conjunto: 'vinho', fraseDaVitrine: 'Natal' });
+    expect(armazenamento.getItem(CHAVE_DA_CAPA_DO_BUFFET)).toBeNull();
+    expect((await app.request('/api/capa-do-buffet')).status).toBe(404);
   });
 
   it('o logo guardado antes desta mudança continua sendo o logo para fundo claro, sem migrar nada', async () => {

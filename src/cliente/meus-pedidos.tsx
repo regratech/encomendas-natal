@@ -26,8 +26,8 @@ export function resumoDosItens(itens: Pedido['itens']): string {
   return resto === 0 ? nome : `${nome} e mais ${resto === 1 ? '1 item' : `${resto} itens`}`;
 }
 
-/** `/meus-pedidos`: as encomendas da conta, da mais nova para a mais antiga, numa lista só. */
-export function MeusPedidos() {
+/** `/meus-pedidos`: as encomendas da conta, da mais nova para a mais antiga, numa lista só. `semTitulo` é para a aba do perfil. */
+export function MeusPedidos({ semTitulo = false }: { semTitulo?: boolean } = {}) {
   const { conta } = useSessaoCliente();
   const { pedidos } = useRepositorios();
   const contaId = conta?.id ?? '';
@@ -35,7 +35,7 @@ export function MeusPedidos() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <Cabecalho titulo="Meus pedidos" />
+      {!semTitulo && <Cabecalho titulo="Meus pedidos" />}
       {lista.isLoading ? (
         <Carregando />
       ) : lista.isError ? (

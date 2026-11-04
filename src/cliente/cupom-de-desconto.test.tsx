@@ -28,9 +28,10 @@ describe('cupom de desconto (04/11/2026)', () => {
     await entrarComoCliente(repos);
     await repos.cupons.salvar(cupom({ tipo: 'valor', desconto: 20 }));
     localStorage.setItem('encomendas:sacola', JSON.stringify([{ produtoId: TORTA, modo: 'unidades', quantidade: 1 }]));
-    renderizarApp('/', { repositorios: repos });
-    await u.click(await screen.findByRole('button', { name: 'Ver sacola' }));
-    const painel = await screen.findByRole('dialog');
+    // a sacola é uma página própria desde a vitrine nova (03/11/2026)
+    renderizarApp('/sacola', { repositorios: repos });
+    await screen.findByRole('heading', { name: 'Sua sacola' });
+    const painel = document.body;
 
     // um código que não existe: a recusa embaixo do campo, sem desconto
     await u.type(within(painel).getByLabelText('Cupom de desconto'), 'nada');
@@ -44,7 +45,7 @@ describe('cupom de desconto (04/11/2026)', () => {
     expect(linha).toHaveTextContent('-R$ 20,00');
     // o desconto vem antes da entrega
     const rotulos = within(painel).getAllByRole('term').map((t) => t.textContent);
-    expect(rotulos).toEqual(['Subtotal', 'Desconto (NATAL10)', 'Entrega', 'Total']);
+    expect(rotulos).toEqual(['Subtotal', 'Desconto (NATAL10)', 'Frete', 'Total']);
     expect(within(painel).getByText('Total').nextElementSibling).toHaveTextContent('R$ 144,40');
 
     await u.click(within(painel).getByRole('button', { name: 'Remover cupom' }));

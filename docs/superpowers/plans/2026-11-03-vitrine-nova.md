@@ -179,3 +179,38 @@
 - [ ] **Step 1:** `npx tsc --noEmit -p .`, `npx vitest run` (todo o projeto) e `node scripts/padrao-dos-textos.mjs` → tudo limpo. Testes que só falham sob carga: rodar o arquivo sozinho e anotar.
 - [ ] **Step 2:** Abrir o sistema local deste worktree no painel do navegador, no computador e no celular (`resize_window` mobile), e conferir as seis partes contra o desenho aprovado; tirar print de cada uma.
 - [ ] **Step 3:** Atualizar a especificação com o que mudou na execução (se mudou) e fazer commit `docs(vitrine): conferência final`.
+
+## Pedidos novos da dona (04/11/2026), depois da revisão final
+
+### Task 8: Rodapé novo da vitrine
+
+"Quero que adicione um rodapé bonito e que combine com a nossa vitrine."
+
+**Files:** Modify `src/cliente/rodape-da-loja.tsx` (e onde ele é montado), Test: `src/cliente/rodape-da-loja.test.tsx` (ou o teste que já existe do rodapé).
+
+- [ ] **Step 1: Testes que falham**
+  - O rodapé é uma faixa de ponta a ponta da tela (fora da largura do conteúdo), com fundo do tema (`bg-card` ou `bg-muted`, nada fixo) e a borda de cima.
+  - Mostra o logo do buffet (o mesmo componente `Logo` da capa), o nome do buffet (a mesma origem de nome da capa) e a frase da vitrine, se houver.
+  - Mostra os contatos que já existem (WhatsApp, telefone, e-mail, endereço, Instagram, Facebook, TikTok, site), cada um com o seu ícone, só os preenchidos, nos grupos que já existem.
+  - Mostra "Entrega" e "Retirada" como a capa (Retirada só com endereço de retirada).
+  - Última linha pequena: "© <ano atual> <nome do buffet>".
+  - Sem nenhum contato preenchido, o rodapé continua aparecendo com logo, nome e a linha do ano (decisão: ele fecha a página).
+  - Nenhum texto novo inventado além do "©"; nada de "Calcular taxa de entrega", cupom ou horário.
+- [ ] **Step 2:** Rodar → FAIL.
+- [ ] **Step 3:** Implementar; no celular os grupos ficam um embaixo do outro; no computador, logo e nome à esquerda e os grupos em colunas. A barra da sacola presa embaixo não pode cobrir o rodapé (espaço embaixo da página).
+- [ ] **Step 4:** Rodar → PASS; tsc; verificador de textos.
+- [ ] **Step 5:** Commit `feat(vitrine): rodapé novo, com logo, nome, contatos e formas de receber`.
+
+Junto: o nome do buffet (capa e rodapé) sem `nomeDoBuffet` hoje cai no nome do caminho cru (minúsculo, com hífen). Use o nome cadastrado do buffet se ele já chega à loja por alguma leitura pública; senão, mostre o nome do caminho com espaços no lugar dos hífens e iniciais maiúsculas. Com teste.
+
+### Task 9: Menos margem em telas grandes
+
+"Tenho a impressão que tem muita margem sobrando dos lados... quando passamos para uma tela maior sobra muita margem aos lados."
+
+**Files:** Modify `src/app.tsx` (largura do `main` do cliente), `src/cliente/loja.tsx` (largura da lista e dos cartões), `src/cliente/linha-do-produto.tsx` (grade). Test: o teste da loja.
+
+- [ ] **Step 1: Testes que falham** (classes, porque o jsdom não mede): o `main` do cliente usa `max-w-7xl` a partir de `xl` (até `xl` continua como hoje); a lista de produtos no computador (`lg`) vira 2 colunas de linhas; os cartões ficam em 2 colunas em `sm`/`lg` e 3 em `xl`; a capa e a barra de categorias acompanham a largura do conteúdo.
+- [ ] **Step 2:** Rodar → FAIL.
+- [ ] **Step 3:** Implementar. No celular e em telas até `lg` (como no print da dona), nada muda.
+- [ ] **Step 4:** Rodar → PASS; tsc; verificador de textos.
+- [ ] **Step 5:** Commit `feat(vitrine): mais largura em telas grandes (lista em 2 colunas, cartões em 3)`.

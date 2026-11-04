@@ -43,7 +43,7 @@ describe('loja: apresentação do produto', () => {
     expect(within(linha).getByText('1,5 kg · serve 8 pessoas')).toBeInTheDocument();
     // sem unidade de venda no cadastro, o preço continua "/ unidade"
     expect(within(linha).getByText('/ unidade')).toBeInTheDocument();
-    expect(within(linha).getByRole('button', { name: 'Adicionar' })).toBeInTheDocument();
+    expect(within(linha).getByRole('button', { name: /^Adicionar/ })).toBeInTheDocument();
   });
 
   it('a foto tem lugar de destaque e fixo na linha: quadrada, carregada só quando aparece e sem empurrar o texto; produto sem foto mostra um espaço neutro do mesmo tamanho', async () => {
@@ -75,7 +75,7 @@ describe('loja: apresentação do produto', () => {
     expect(linha.querySelector('img, video')).toBeNull();
     expect(linha).not.toHaveTextContent(/Serve/);
     expect(linha.querySelectorAll('p')).toHaveLength(1); // só o preço
-    expect(within(linha).getByRole('button', { name: 'Adicionar' })).toBeInTheDocument();
+    expect(within(linha).getByRole('button', { name: /^Adicionar/ })).toBeInTheDocument();
   });
 
   it('os detalhes: o carrossel começa pela foto de capa, com setas e pontinhos; descrição inteira, preço, e dá para adicionar dali', async () => {
@@ -253,7 +253,7 @@ describe('loja: Esgotado visível', () => {
     renderizarApp('/', { repositorios: await comBeefEsgotado() });
     const linha = (await screen.findByText('Beef Wellington')).closest('article')!;
     expect(within(linha).getByText('Esgotado')).toBeInTheDocument();
-    expect(within(linha).queryByRole('button', { name: 'Adicionar' })).toBeNull();
+    expect(within(linha).queryByRole('button', { name: /^Adicionar/ })).toBeNull();
     expect(linha.querySelector('.opacity-55')).not.toBeNull();
     // continua na sua categoria, e a categoria continua no filtro
     expect(screen.getByRole('button', { name: 'Pratos Principais' })).toBeInTheDocument();
@@ -285,7 +285,7 @@ describe('loja: Esgotado visível', () => {
     const linha = (await screen.findByText('Beef Wellington')).closest('article')!;
     const beef = (await repositorios.produtos.listar()).find((p) => p.id === BEEF)!;
     await repositorios.produtos.salvar({ ...beef, disponibilidade: 'esgotado' });
-    await u.click(within(linha).getByRole('button', { name: 'Adicionar' }));
+    await u.click(within(linha).getByRole('button', { name: /^Adicionar/ }));
     expect(await screen.findByText('Este produto acabou de esgotar.')).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Sacola' })).toBeNull();
     // a loja relê e a linha passa a mostrar "Esgotado"

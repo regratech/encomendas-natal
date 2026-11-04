@@ -338,6 +338,10 @@ export interface IdentidadeVisual {
    * `logo` (que continua sendo o logo para fundo claro, sem mudar nada do que já estava guardado).
    */
   logoEscuro?: { tipo: string; versao: string };
+  /** A foto de capa da vitrine (03/11/2026, opcional): o arquivo fica numa chave à parte, como o do logo. */
+  capa?: { tipo: string; versao: string };
+  /** A frase curta da vitrine (03/11/2026, opcional), guardada aqui mesmo, sem espaços nas pontas. */
+  fraseDaVitrine?: string;
 }
 export const IDENTIDADE_PADRAO: IdentidadeVisual = { conjunto: CONJUNTO_PADRAO };
 
@@ -349,6 +353,10 @@ export interface NovaIdentidadeVisual {
   conjunto: string;
   logo?: string | null;
   logoEscuro?: string | null;
+  /** A foto de capa da vitrine, igual aos logos (`null` tira). */
+  capa?: string | null;
+  /** `undefined`: fica a frase guardada; texto vazio: tira a frase. */
+  fraseDaVitrine?: string;
 }
 
 /** SVG fica de fora: um SVG pode trazer código dentro, e o arquivo é servido pelo próprio sistema. */
@@ -356,6 +364,12 @@ export const TIPOS_DO_LOGO: readonly string[] = ['image/jpeg', 'image/png', 'ima
 export const TAMANHO_MAXIMO_DO_LOGO = 500 * 1024;
 export const MENSAGEM_TIPO_DO_LOGO = 'Envie o logo em JPG, PNG ou WEBP.';
 export const MENSAGEM_TAMANHO_DO_LOGO = 'O logo pode ter no máximo 500 KB.';
+/** A foto de capa aceita os mesmos tipos do logo, com um limite maior (é uma foto grande). */
+export const TAMANHO_MAXIMO_DA_CAPA = 1024 * 1024;
+export const MENSAGEM_TIPO_DA_CAPA = 'Envie a foto de capa em JPG, PNG ou WEBP.';
+export const MENSAGEM_TAMANHO_DA_CAPA = 'A foto de capa pode ter no máximo 1 MB.';
+export const MAXIMO_DA_FRASE_DA_VITRINE = 140;
+export const MENSAGEM_FRASE_DA_VITRINE = 'A frase da vitrine tem no máximo 140 caracteres.';
 export const MENSAGEM_CONJUNTO_DESCONHECIDO = 'Escolha um dos conjuntos de cores da lista.';
 
 /** Um arquivo escolhido (pelo tipo e pelo tamanho) serve como logo? Devolve a mensagem do que está errado. */
@@ -364,19 +378,32 @@ export function erroDoLogo(tipo: string, tamanho: number): string | undefined {
   if (tamanho > TAMANHO_MAXIMO_DO_LOGO) return MENSAGEM_TAMANHO_DO_LOGO;
 }
 
-/** O que está errado no arquivo de um dos logos (`undefined`/`null`: fica ou sai, sem erro). */
-function erroDoArquivoDoLogo(arquivo: unknown): string | undefined {
+/** Um arquivo escolhido serve como foto de capa? Mesmo tipo do logo, limite de 1 MB. */
+export function erroDaCapa(tipo: string, tamanho: number): string | undefined {
+  if (!TIPOS_DO_LOGO.includes(tipo)) return MENSAGEM_TIPO_DA_CAPA;
+  if (tamanho > TAMANHO_MAXIMO_DA_CAPA) return MENSAGEM_TAMANHO_DA_CAPA;
+}
+
+/** O que está errado no arquivo de um dos logos ou da capa (`undefined`/`null`: fica ou sai, sem erro). */
+function erroDoArquivoDoLogo(arquivo: unknown, conferir: (tipo: string, tamanho: number) => string | undefined = erroDoLogo, mensagemDoTipo = MENSAGEM_TIPO_DO_LOGO): string | undefined {
   if (arquivo === undefined || arquivo === null) return undefined;
-  if (typeof arquivo !== 'string') return MENSAGEM_TIPO_DO_LOGO;
+  if (typeof arquivo !== 'string') return mensagemDoTipo;
   const lido = lerDataUrl(arquivo);
-  return lido ? erroDoLogo(lido.tipo, lido.tamanho) : MENSAGEM_TIPO_DO_LOGO;
+  return lido ? conferir(lido.tipo, lido.tamanho) : mensagemDoTipo;
+}
+
+/** A frase da vitrine, sem espaços nas pontas (vazia: sem frase). */
+export function fraseDaVitrineLimpa(frase: string): string {
+  return frase.trim();
 }
 
 /** O que impede gravar esta identidade (vale no navegador e no servidor). Os dois logos seguem as mesmas regras. */
-export function errosDaIdentidade(nova: { conjunto?: unknown; logo?: unknown; logoEscuro?: unknown }, proprios: readonly ConjuntoProprio[] = []): string[] {
+export function errosDaIdentidade(nova: { conjunto?: unknown; logo?: unknown; logoEscuro?: unknown; capa?: unknown; fraseDaVitrine?: unknown }, proprios: readonly ConjuntoProprio[] = []): string[] {
   const erros: string[] = [];
   if (!conjuntoExiste(nova?.conjunto) && !proprios.some((p) => p.id === nova?.conjunto)) erros.push(MENSAGEM_CONJUNTO_DESCONHECIDO);
-  for (const erro of [erroDoArquivoDoLogo(nova?.logo), erroDoArquivoDoLogo(nova?.logoEscuro)]) if (erro && !erros.includes(erro)) erros.push(erro);
+  for (const erro of [erroDoArquivoDoLogo(nova?.logo), erroDoArquivoDoLogo(nova?.logoEscuro), erroDoArquivoDoLogo(nova?.capa, erroDaCapa, MENSAGEM_TIPO_DA_CAPA)]) if (erro && !erros.includes(erro)) erros.push(erro);
+  const frase = nova?.fraseDaVitrine;
+  if (frase !== undefined && (typeof frase !== 'string' || fraseDaVitrineLimpa(frase).length > MAXIMO_DA_FRASE_DA_VITRINE)) erros.push(MENSAGEM_FRASE_DA_VITRINE);
   return erros;
 }
 
@@ -386,6 +413,11 @@ export function errosDaIdentidade(nova: { conjunto?: unknown; logo?: unknown; lo
  */
 export function enderecoDoLogo(logo: NonNullable<IdentidadeVisual['logo']>, fundo: 'claro' | 'escuro' = 'claro'): string {
   return enderecoDaApi(`/${fundo === 'escuro' ? 'logo-escuro-do-buffet' : 'logo-do-buffet'}?v=${encodeURIComponent(logo.versao)}`);
+}
+
+/** De onde as telas carregam a foto de capa guardada (a versão troca quando a capa troca), na API da loja da aba. */
+export function enderecoDaCapa(capa: IdentidadeVisual['capa']): string | undefined {
+  return capa ? enderecoDaApi(`/capa-do-buffet?v=${encodeURIComponent(capa.versao)}`) : undefined;
 }
 
 /**

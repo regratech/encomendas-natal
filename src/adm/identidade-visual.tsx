@@ -19,11 +19,14 @@ import {
   corHexValida,
   cssDoConjunto,
   derivarCores,
+  enderecoDaCapa,
   enderecoDoLogo,
+  erroDaCapa,
   erroDoLogo,
   errosDoConjuntoProprio,
   hslParaHex,
   logoParaOFundo,
+  MAXIMO_DA_FRASE_DA_VITRINE,
   MAXIMO_DO_NOME_DO_CONJUNTO,
   problemasDeContraste,
   TIPOS_DO_LOGO,
@@ -148,6 +151,66 @@ function CampoDoLogo(props: {
         )}
       </div>
       <p className="text-[13px] text-muted-foreground">{dica}</p>
+      {erro && (
+        <p role="alert" className="text-[13px] text-destructive">
+          {erro}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/**
+ * A foto de capa da vitrine (03/11/2026): enviar, trocar e remover, como o logo, com uma miniatura. Aceita os mesmos
+ * tipos do logo, até 1 MB.
+ */
+function CampoDaCapa(props: { capa?: string; aoEscolher(arquivo: string): void; aoRemover(): void }) {
+  const { capa, aoEscolher, aoRemover } = props;
+  const [erro, setErro] = useState('');
+  const idDoArquivo = useId();
+
+  async function escolherArquivo(e: ChangeEvent<HTMLInputElement>) {
+    const arquivo = e.target.files?.[0];
+    e.target.value = ''; // permite escolher o mesmo arquivo de novo
+    if (!arquivo) return;
+    const recusa = erroDaCapa(arquivo.type, arquivo.size);
+    if (recusa) return setErro(recusa);
+    try {
+      aoEscolher(await lerComoDataUrl(arquivo));
+      setErro('');
+    } catch {
+      setErro('Não foi possível ler o arquivo.');
+    }
+  }
+
+  return (
+    <div role="group" aria-label="Foto de capa" className="grid min-w-0 content-start gap-2">
+      <p className="text-sm font-semibold">Foto de capa</p>
+      <div className="flex flex-wrap items-center gap-3">
+        {capa && <img src={capa} alt="Foto de capa" className="h-14 w-24 rounded-md border border-border/80 object-cover" />}
+        <input id={idDoArquivo} type="file" accept={TIPOS_DO_LOGO.join(',')} className="peer sr-only" onChange={escolherArquivo} />
+        <label
+          htmlFor={idDoArquivo}
+          className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'cursor-pointer peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2')}
+        >
+          <Upload className="h-4 w-4" aria-hidden />
+          {capa ? 'Trocar foto de capa' : 'Enviar foto de capa'}
+        </label>
+        {capa && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              aoRemover();
+              setErro('');
+            }}
+          >
+            Remover foto de capa
+          </Button>
+        )}
+      </div>
+      <p className="text-[13px] text-muted-foreground">Aparece no topo da vitrine. JPG, PNG ou WEBP, até 1 MB.</p>
       {erro && (
         <p role="alert" className="text-[13px] text-destructive">
           {erro}
@@ -296,12 +359,16 @@ export function SecaoIdentidadeVisual() {
   /** `undefined`: fica o logo guardado; `null`: tirar o logo; texto: o arquivo novo (dataURL). Um para cada fundo. */
   const [logoNovo, setLogoNovo] = useState<string | null>();
   const [logoEscuroNovo, setLogoEscuroNovo] = useState<string | null>();
+  /** A foto de capa da vitrine, igual aos logos, e a frase (`undefined`: fica a guardada). */
+  const [capaNova, setCapaNova] = useState<string | null>();
+  const [frase, setFrase] = useState<string>();
   const [salvo, setSalvo] = useState(false);
   /** O formulário de conjunto próprio aberto: 'novo', o id do que está sendo editado ou nenhum. */
   const [editando, setEditando] = useState<string | null>(null);
   const [rascunho, setRascunho] = useState<ConjuntoDeCores | null>(null);
   const [excluindo, setExcluindo] = useState<string | null>(null);
   const nomeDoGrupo = useId();
+  const idDaFrase = useId();
 
   const guardado = atual.data;
   const proprios = guardado?.proprios ?? [];
@@ -313,11 +380,13 @@ export function SecaoIdentidadeVisual() {
   }, [guardado, conjunto, conjuntoSumiu]);
 
   const salvar = useMutation({
-    mutationFn: () => identidade.salvar({ conjunto: conjunto!, logo: logoNovo, logoEscuro: logoEscuroNovo }),
+    mutationFn: () => identidade.salvar({ conjunto: conjunto!, logo: logoNovo, logoEscuro: logoEscuroNovo, capa: capaNova, fraseDaVitrine: frase }),
     onSuccess: (salva) => {
       consultas.setQueryData(CHAVE_DA_CONSULTA_DA_IDENTIDADE, salva);
       setLogoNovo(undefined);
       setLogoEscuroNovo(undefined);
+      setCapaNova(undefined);
+      setFrase(undefined);
       setSalvo(true);
     },
   });
@@ -363,7 +432,10 @@ export function SecaoIdentidadeVisual() {
   const naPrevia = rascunho ?? marcado;
   const logoDaPrevia = logoNovo === null ? undefined : (logoNovo ?? (guardado.logo ? enderecoDoLogo(guardado.logo) : undefined));
   const logoEscuroDaPrevia = logoEscuroNovo === null ? undefined : (logoEscuroNovo ?? (guardado.logoEscuro ? enderecoDoLogo(guardado.logoEscuro, 'escuro') : undefined));
-  const mudou = conjunto !== guardado.conjunto || logoNovo !== undefined || logoEscuroNovo !== undefined;
+  const capaDaPrevia = capaNova === null ? undefined : (capaNova ?? enderecoDaCapa(guardado.capa));
+  const fraseAtual = frase ?? guardado.fraseDaVitrine ?? '';
+  const mudou =
+    conjunto !== guardado.conjunto || logoNovo !== undefined || logoEscuroNovo !== undefined || capaNova !== undefined || fraseAtual.trim() !== (guardado.fraseDaVitrine ?? '');
   const PADRAO_DO_ARQUIVO = 'JPG, PNG ou WEBP, até 500 KB.';
   const aExcluir = proprios.find((p) => p.id === excluindo);
   const aEditar = proprios.find((p) => p.id === editando);
@@ -410,6 +482,35 @@ export function SecaoIdentidadeVisual() {
               setSalvo(false);
             }}
           />
+        </div>
+      </div>
+
+      <div className="grid gap-3">
+        <p className="sobretitulo">Vitrine</p>
+        <CampoDaCapa
+          capa={capaDaPrevia}
+          aoEscolher={(arquivo) => {
+            setCapaNova(arquivo);
+            setSalvo(false);
+          }}
+          aoRemover={() => {
+            // sem capa guardada, tirar o arquivo recém-escolhido é só desistir dele
+            setCapaNova(guardado.capa ? null : undefined);
+            setSalvo(false);
+          }}
+        />
+        <div className="grid gap-1.5">
+          <Label htmlFor={idDaFrase}>Frase da vitrine</Label>
+          <Input
+            id={idDaFrase}
+            value={fraseAtual}
+            maxLength={MAXIMO_DA_FRASE_DA_VITRINE}
+            onChange={(e) => {
+              setFrase(e.target.value);
+              setSalvo(false);
+            }}
+          />
+          <p className="text-[13px] text-muted-foreground">Uma frase curta que aparece na vitrine, com até {MAXIMO_DA_FRASE_DA_VITRINE} caracteres.</p>
         </div>
       </div>
 

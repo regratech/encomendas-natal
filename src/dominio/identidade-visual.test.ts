@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   conjuntoDeCores,
   CONJUNTO_PADRAO,
@@ -7,6 +7,8 @@ import {
   CONTRASTE_MINIMO,
   contraste,
   CORES_FIXAS,
+  enderecoDaCapa,
+  enderecoDoLogo,
   cssDoConjunto,
   erroDoLogo,
   errosDaIdentidade,
@@ -131,5 +133,19 @@ describe('logo do buffet', () => {
     expect(errosDaIdentidade({ conjunto: 'ocre', logo: 'isto não é um arquivo' })).toEqual([MENSAGEM_TIPO_DO_LOGO]);
     expect(errosDaIdentidade({ conjunto: 'ocre', logo: 12 })).toEqual([MENSAGEM_TIPO_DO_LOGO]);
     expect(errosDaIdentidade({ conjunto: 'ocre', logo: dataUrl('image/png', TAMANHO_MAXIMO_DO_LOGO + 2000) })).toEqual([MENSAGEM_TAMANHO_DO_LOGO]);
+  });
+});
+
+// a loja aberta pela barra (03/11/2026): o logo e a capa vêm da API da loja da aba, senão outra loja mostraria os do Regra 3
+describe('de onde vêm o logo e a capa', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('dentro de /fulano, da API da barra da loja; no Regra 3, da API de sempre', () => {
+    vi.stubGlobal('location', { pathname: '/fulano/sacola' });
+    expect(enderecoDaCapa({ tipo: 'image/png', versao: 'v1' })).toBe('/fulano/api/capa-do-buffet?v=v1');
+    expect(enderecoDoLogo({ tipo: 'image/png', versao: 'v1' })).toBe('/fulano/api/logo-do-buffet?v=v1');
+    vi.stubGlobal('location', { pathname: '/' });
+    expect(enderecoDaCapa({ tipo: 'image/png', versao: 'v1' })).toBe('/api/capa-do-buffet?v=v1');
+    expect(enderecoDaCapa(undefined)).toBeUndefined();
   });
 });

@@ -1,20 +1,22 @@
-import { ClipboardList, LogOut } from 'lucide-react';
-import { Suspense, useEffect, useLayoutEffect, type ComponentType, type ReactNode } from 'react';
-import { Link, Navigate, Outlet, useLocation, useRoutes } from 'react-router-dom';
+import { Suspense, useEffect, useLayoutEffect, useState, type ComponentType, type ReactNode } from 'react';
+import { cn } from '@/lib/utils';
+import { Navigate, Outlet, useLocation, useRoutes } from 'react-router-dom';
 import { NOTIFICACOES_POR_EMAIL_LIGADAS } from '@/dominio/notificacoes';
-import { useSessaoCliente } from '@/autenticacao/sessao';
-import { Button } from '@/componentes/ui/button';
 import { Acompanhar } from '@/cliente/acompanhar';
 import { ExigeCliente, PAGINAS_DE_ACESSO } from '@/cliente/area-de-acesso';
 import { CompletarCadastro } from '@/cliente/completar-cadastro';
 import { Confirmacao } from '@/cliente/confirmacao';
+import { LugarDoRodape } from '@/cliente/rodape-da-loja';
 import { CriarConta } from '@/cliente/criar-conta';
 import { Entrar } from '@/cliente/entrar';
 import { Finalizar } from '@/cliente/finalizar';
 import { Loja } from '@/cliente/loja';
+import { PaginaDaSacola } from '@/cliente/pagina-da-sacola';
 import { MeusPedidos } from '@/cliente/meus-pedidos';
+import { Perfil } from '@/cliente/perfil';
 import { PedidoDoCliente } from '@/cliente/pedido-do-cliente';
-import { BarraDaSacola, ProvedorDaSacola, useSacola } from '@/cliente/sacola';
+import { BarraDaSacola, ProvedorDaSacola } from '@/cliente/sacola';
+import { AcoesDoTopo, ProvedorDaBusca } from '@/cliente/topo-da-loja';
 import { RecuperarSenha } from '@/cliente/recuperar-senha';
 import { CriarSenha } from '@/cliente/criar-senha';
 import { Carregando } from '@/componentes/pagina';
@@ -66,51 +68,26 @@ const AreaDoEntregador = pedacoDoEntregador.componente((m) => m.AreaDoEntregador
 /** Enquanto o pedaço da área baixa (uma vez por visita), o mesmo "Carregando…" das telas. */
 const comEspera = (filho: ReactNode) => <Suspense fallback={<Carregando />}>{filho}</Suspense>;
 
-/** Lado direito do topo do cliente: com conta, "Meus pedidos" e "Sair"; sem conta, "Entrar". */
-function AcoesDoTopo() {
-  const { conta, carregando, sair } = useSessaoCliente();
-  const { limpar } = useSacola();
-  if (carregando) return null;
-  if (!conta) {
-    return (
-      <Button asChild variant="ghost" size="sm">
-        <Link to="/entrar">Entrar</Link>
-      </Button>
-    );
-  }
-  return (
-    <div className="flex items-center gap-1">
-      <Button asChild variant="ghost" size="sm">
-        <Link to="/meus-pedidos" aria-label="Meus pedidos">
-          <ClipboardList aria-hidden />
-          <span className="hidden sm:inline">Meus pedidos</span>
-        </Link>
-      </Button>
-      <Button variant="ghost" size="sm" onClick={() => {
-          sair();
-          limpar(); // o próximo a usar o aparelho não vê a sacola de quem saiu
-        }}
-        aria-label="Sair">
-        <LogOut aria-hidden />
-        <span className="hidden sm:inline">Sair</span>
-      </Button>
-    </div>
-  );
-}
-
 function LayoutCliente() {
   const { pathname } = useLocation();
-  const { conta } = useSessaoCliente();
+  // o lugar do rodapé da loja, fora da largura do <main>: a faixa ocupa a tela de ponta a ponta
+  const [lugarDoRodape, setLugarDoRodape] = useState<HTMLElement | null>(null);
   // as páginas de acesso (redesign de 16/10/2026) ocupam a tela inteira, com a própria moldura: sem o topo e sem a sacola
   const acesso = PAGINAS_DE_ACESSO.includes(pathname);
   return (
     <ProvedorDaSacola>
-      {!acesso && <Topo area="cliente" direita={<AcoesDoTopo />} />}
-      <main className={acesso ? undefined : 'mx-auto max-w-5xl px-4 pb-28 sm:px-6'}>
-        <Outlet />
-      </main>
-      {/* a sacola é da loja, que só abre com a conta (26/10/2026): no acompanhamento pelo link, sem conta, não aparece */}
-      {!acesso && conta && pathname !== '/finalizar' && <BarraDaSacola />}
+      <ProvedorDaBusca>
+        {!acesso && <Topo area="cliente" direita={<AcoesDoTopo />} />}
+        <LugarDoRodape.Provider value={lugarDoRodape}>
+          <main className={acesso ? undefined : cn('mx-auto max-w-5xl px-4 pb-28 sm:px-6', pathname === '/' && 'xl:max-w-7xl')}>
+            <Outlet />
+          </main>
+        </LugarDoRodape.Provider>
+        {/* o -mt-28 desfaz o espaço de baixo do <main>, que o próprio rodapé já guarda para a barra da sacola */}
+        <div ref={setLugarDoRodape} className="-mt-28 empty:hidden" />
+        {/* a barra da sacola aparece também sem login (03/11/2026); some nas páginas que já são a sacola e o fechamento */}
+        {!acesso && pathname !== '/sacola' && pathname !== '/finalizar' && <BarraDaSacola />}
+      </ProvedorDaBusca>
     </ProvedorDaSacola>
   );
 }
@@ -189,8 +166,8 @@ export function RotasDoApp() {
         { path: 'completar-cadastro', element: <CompletarCadastro /> },
         // público: quem tem o link acompanha o pedido sem conta
         { path: 'acompanhar/:id', element: <Acompanhar /> },
-        // 03/11/2026: a vitrine abre sem login; a conta só é pedida ao fechar a compra (até a sacola ter tela própria, a loja)
-        { path: 'sacola', element: <Loja /> },
+        // 03/11/2026: a vitrine e a sacola abrem sem login; a conta só é pedida ao continuar o pedido
+        { path: 'sacola', element: <PaginaDaSacola /> },
         { path: '*', element: <Loja /> },
         {
           // as páginas do cliente pedem a conta (a vitrine, acima, não): quem fecha a compra passa antes pela página de
@@ -199,6 +176,7 @@ export function RotasDoApp() {
           children: [
             { path: 'finalizar', element: <Finalizar /> },
             { path: 'pedido/:id/recebido', element: <Confirmacao /> },
+            { path: 'perfil', element: <Perfil /> },
             { path: 'meus-pedidos', element: <MeusPedidos /> },
             { path: 'meus-pedidos/:id', element: <PedidoDoCliente /> },
           ],

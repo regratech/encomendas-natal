@@ -91,12 +91,13 @@ describe('a loja aberta pela barra', () => {
     await waitFor(() => expect(window.location.pathname).toBe('/fulano/criar-conta'));
   });
 
-  it('o "Entrar" do topo leva a /fulano/entrar', async () => {
+  // a vitrine nova: o "Entrar" do topo volta para onde a pessoa estava, dentro da loja
+  it('o "Entrar" do topo leva a /fulano/entrar e volta para a página da loja', async () => {
     servidorDaLoja(null);
     abrirEm('/fulano/acompanhar/nao-existe');
     montarComoNoNavegador();
     const entrar = await screen.findByRole('link', { name: 'Entrar' });
-    expect(entrar).toHaveAttribute('href', '/fulano/entrar');
+    expect(entrar).toHaveAttribute('href', '/fulano/entrar?voltar=%2Facompanhar%2Fnao-existe');
   });
 
   it('uma loja que não existe mostra "Endereço não encontrado" (nunca a loja do Regra 3 nem a página de entrar)', async () => {
@@ -109,6 +110,40 @@ describe('a loja aberta pela barra', () => {
   });
 });
 
+// o rodapé é de cada buffet: nome, e-mail, endereço, WhatsApp e a linha do ano vêm da configuração da loja aberta
+describe('o rodapé de cada loja', () => {
+  const rodapeDe = () => within(document.querySelector<HTMLElement>('footer[aria-label="Contatos do buffet"]')!);
+  const configurar = (repos: ReturnType<typeof criarRepositoriosLocais>, nome: string, email: string, endereco: string, whatsapp: string) =>
+    repos.configuracao.salvar({ chavePix: 'pix@buffet.com', whatsapp, nomeDoBuffet: nome, enderecoRetirada: '', contatoPublico: { email, endereco } });
+
+  it('em /fulano, o rodapé é do Fulano; na raiz, é do Regra 3 (nada de um na loja do outro)', async () => {
+    const ano = new Date().getFullYear();
+    const repos = criarRepositoriosLocais(localStorage);
+    await configurar(repos, 'Fulano', 'oi@fulano.com', 'Rua do Fulano, 10', '11911112222');
+    servidorDaLoja(null);
+    abrirEm('/fulano');
+    const { unmount } = montarComoNoNavegador();
+    await waitFor(() => expect(document.querySelector('footer[aria-label="Contatos do buffet"]')).not.toBeNull());
+    expect(await rodapeDe().findByText('Fulano')).toBeInTheDocument();
+    expect(rodapeDe().getByText('oi@fulano.com')).toBeInTheDocument();
+    expect(rodapeDe().getByText('Rua do Fulano, 10')).toBeInTheDocument();
+    expect(rodapeDe().getByText('(11) 91111-2222')).toBeInTheDocument();
+    expect(rodapeDe().getByText(`© ${ano} Fulano`)).toBeInTheDocument();
+    expect(document.querySelector('footer')!.textContent).not.toContain('Regra 3');
+    unmount();
+    vi.unstubAllGlobals();
+
+    abrirEm('/');
+    await configurar(repos, 'Regra 3', 'oi@regra3.com', 'Rua da Regra, 3', '11933334444');
+    renderizarApp('/', { repositorios: repos });
+    await waitFor(() => expect(document.querySelector('footer[aria-label="Contatos do buffet"]')).not.toBeNull());
+    expect(await rodapeDe().findByText('oi@regra3.com')).toBeInTheDocument();
+    expect(rodapeDe().getByText('Rua da Regra, 3')).toBeInTheDocument();
+    expect(rodapeDe().getByText(`© ${ano} Regra 3`)).toBeInTheDocument();
+    expect(document.querySelector('footer')!.textContent).not.toMatch(/Fulano/);
+  });
+});
+
 describe('a sacola é de cada loja', () => {
   it('a sacola de /fulano não aparece no Regra 3, e a do Regra 3 não aparece em /fulano', async () => {
     const usuario = userEvent.setup();
@@ -116,7 +151,7 @@ describe('a sacola é de cada loja', () => {
     abrirEm('/fulano');
     const { unmount } = renderizarApp('/');
     const cartao = (await screen.findByText('Torta Mousse de Alho Poró')).closest('article')!;
-    await usuario.click(within(cartao).getByRole('button', { name: 'Adicionar' }));
+    await usuario.click(within(cartao).getByRole('button', { name: /^Adicionar/ }));
     expect(within(await screen.findByRole('region', { name: 'Sacola' })).getByText('1 item')).toBeInTheDocument();
     expect(localStorage.getItem('encomendas:sacola')).toBeNull();
     unmount();
@@ -126,7 +161,7 @@ describe('a sacola é de cada loja', () => {
     await screen.findByText('Torta Mousse de Alho Poró');
     expect(screen.queryByRole('region', { name: 'Sacola' })).toBeNull();
     const beef = (await screen.findByText('Beef Wellington')).closest('article')!;
-    await usuario.click(within(beef).getByRole('button', { name: 'Adicionar' }));
+    await usuario.click(within(beef).getByRole('button', { name: /^Adicionar/ }));
     expect(within(await screen.findByRole('region', { name: 'Sacola' })).getByText('1 item')).toBeInTheDocument();
     outra.unmount();
 
@@ -134,9 +169,33 @@ describe('a sacola é de cada loja', () => {
     renderizarApp('/');
     const torta = (await screen.findByText('Torta Mousse de Alho Poró')).closest('article')!;
     // a da loja continua com a torta, só ela
-    expect(within(torta).queryByRole('button', { name: 'Adicionar' })).toBeNull();
+    expect(within(torta).queryByRole('button', { name: /^Adicionar/ })).toBeNull();
     const deNovo = (await screen.findByText('Beef Wellington')).closest('article')!;
-    expect(within(deNovo).getByRole('button', { name: 'Adicionar' })).toBeInTheDocument();
+    expect(within(deNovo).getByRole('button', { name: /^Adicionar/ })).toBeInTheDocument();
+  });
+});
+
+// a vitrine nova (03/11/2026): a sacola e o perfil têm páginas próprias, também dentro da barra da loja
+describe('a sacola e o perfil dentro da loja', () => {
+  it('em /fulano/sacola, a página mostra a sacola dessa loja (não a do Regra 3)', async () => {
+    servidorDaLoja(null);
+    localStorage.setItem('encomendas:sacola@fulano', JSON.stringify([{ produtoId: 'torta-mousse-de-alho-poro', modo: 'unidades', quantidade: 1 }]));
+    localStorage.setItem('encomendas:sacola', JSON.stringify([{ produtoId: 'beef-wellington', modo: 'unidades', quantidade: 1 }]));
+    abrirEm('/fulano/sacola');
+    montarComoNoNavegador();
+    expect(await screen.findByRole('heading', { name: 'Sua sacola' })).toBeInTheDocument();
+    expect(await screen.findByText('Torta Mousse de Alho Poró')).toBeInTheDocument();
+    expect(screen.queryByText('Beef Wellington')).toBeNull();
+    expect(window.location.pathname).toBe('/fulano/sacola');
+  });
+
+  it('os links do topo (sacola e perfil) ficam dentro da barra da loja', async () => {
+    const conta = await entrarComoCliente();
+    servidorDaLoja(conta);
+    abrirEm('/fulano');
+    montarComoNoNavegador();
+    expect(await screen.findByRole('link', { name: /^Perfil de/ })).toHaveAttribute('href', '/fulano/perfil');
+    expect(screen.getByRole('link', { name: /^Sacola/ })).toHaveAttribute('href', '/fulano/sacola');
   });
 });
 

@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronDown } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useSessaoCliente } from '@/autenticacao/sessao';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
@@ -9,7 +9,7 @@ import { TrilhaDePassos } from '@/componentes/trilha-de-passos';
 import { useConfiguracao, useProdutosAoVivo } from '@/dados/consultas';
 import { useRepositorios } from '@/dados/contexto';
 import { ErroDeAcesso, ErroForaDeVenda } from '@/dados/repositorios';
-import type { EntregaDoPedido } from '@/dominio/agenda';
+import type { EntregaDoPedido, TipoDeEntrega } from '@/dominio/agenda';
 import type { DadosPessoais, Endereco } from '@/dominio/contas';
 import { arredondar, formatarReais } from '@/dominio/dinheiro';
 import { chaveDoEnderecoDoFrete, enderecoCompletoParaOFrete, MENSAGEM_DO_MOTIVO, textoDaDistancia, valorQueEntraNoTotal, type FreteDoPedido } from '@/dominio/frete';
@@ -20,6 +20,7 @@ import { emFrase } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
 import { erroDoComprovante, lerComprovante } from './enviar-comprovante';
 import { MENSAGEM_FRETE_MUDOU } from '@/dominio/frete';
+import { perguntaDoFrete, useFreteLigado } from './consulta-do-frete';
 import { PassoDados } from './passo-dados';
 import { PassoEntrega, type EscolhaDaEntrega } from './passo-entrega';
 import { PassoPagamento, type EscolhaDoPagamento } from './passo-pagamento';
@@ -30,6 +31,11 @@ const PASSOS = [
   { numero: 2, nome: 'Entrega' },
   { numero: 3, nome: 'Pagamento' },
 ] as const;
+
+/** O que a sacola leva ao Finalizar na navegação: a escolha de entregar ou retirar. */
+export interface EstadoDoFinalizar {
+  tipoDeEntrega: TipoDeEntrega;
+}
 
 const ENDERECO_VAZIO: Endereco = { cep: '', logradouro: '', numero: '', complemento: '', bairro: '', cidade: '', uf: '' };
 
@@ -56,7 +62,9 @@ export function Finalizar() {
   const [endereco, setEndereco] = useState<Endereco>(() => conta?.endereco ?? ENDERECO_VAZIO);
   // O que o cliente digitou no endereço neste Finalizar: a busca do CEP não escreve por cima (vale também ao voltar ao passo).
   const digitadosNoEndereco = useRef(new Set<keyof Endereco>());
-  const [escolha, setEscolha] = useState<EscolhaDaEntrega>({ tipo: 'entrega' });
+  // a sacola manda a escolha de entregar ou retirar (sem ela, entrega)
+  const { state: vindoDaSacola } = useLocation();
+  const [escolha, setEscolha] = useState<EscolhaDaEntrega>({ tipo: (vindoDaSacola as EstadoDoFinalizar | null)?.tipoDeEntrega === 'retirada' ? 'retirada' : 'entrega' });
   const [recebimento, setRecebimento] = useState<FormularioDoRecebimento>(RECEBIMENTO_VAZIO);
   const [retirada, setRetirada] = useState<FormularioDaRetirada>(RETIRADA_VAZIA);
   const [pagamento, setPagamento] = useState<EscolhaDoPagamento>('pix');
@@ -80,21 +88,9 @@ export function Finalizar() {
   }, [endereco]);
   const emCasa = escolha.tipo === 'entrega';
   // "Calcular Frete por Distância" (desligado de fábrica, 16/10/2026): desligado, nada vai ao mapa e o frete é a combinar
-  const freteLigado = useQuery({ queryKey: ['frete-ligado'], queryFn: () => repositorioDoFrete.ligado().catch(() => false), staleTime: 60_000 });
-  const calculaFrete = freteLigado.data === true;
+  const calculaFrete = useFreteLigado();
   const perguntarFrete = emCasa && calculaFrete && enderecoCompletoParaOFrete(enderecoDoFrete);
-  const perguntaDoFrete = (e: Endereco) => ({
-    queryKey: ['frete', chaveDoEnderecoDoFrete(e)],
-    queryFn: async (): Promise<FreteDoPedido> => {
-      try {
-        return await repositorioDoFrete.calcular(e);
-      } catch {
-        return { situacao: 'a-combinar', motivo: 'falha', calculadoEm: new Date().toISOString() };
-      }
-    },
-    staleTime: 5 * 60 * 1000,
-  });
-  const consultaDoFrete = useQuery({ ...perguntaDoFrete(enderecoDoFrete), enabled: perguntarFrete });
+  const consultaDoFrete = useQuery({ ...perguntaDoFrete(repositorioDoFrete, enderecoDoFrete), enabled: perguntarFrete });
   const mudandoEndereco = emCasa && calculaFrete && chaveDoEnderecoDoFrete(endereco) !== chaveDoEnderecoDoFrete(enderecoDoFrete);
   const frete: FreteDoPedido | 'calculando' | undefined = !emCasa
     ? undefined
@@ -182,7 +178,7 @@ export function Finalizar() {
     const entrega: EntregaDoPedido = { tipo: escolha.tipo };
     try {
       // o frete do endereço que vai no pedido (do cache das consultas; se ainda não veio, espera por ele)
-      const freteDoPedido = recebeEmCasa && calculaFrete && enderecoCompletoParaOFrete(enderecoLimpo) ? await consultas.fetchQuery(perguntaDoFrete(enderecoLimpo)) : undefined;
+      const freteDoPedido = recebeEmCasa && calculaFrete && enderecoCompletoParaOFrete(enderecoLimpo) ? await consultas.fetchQuery(perguntaDoFrete(repositorioDoFrete, enderecoLimpo)) : undefined;
       if (freteDoPedido?.situacao === 'calculado' && (freteCalculado?.situacao !== 'calculado' || freteCalculado.valor !== freteDoPedido.valor)) {
         // o cliente ainda não viu este frete no total: mostra antes de registrar
         setEnderecoDoFrete(endereco);
@@ -303,6 +299,7 @@ export function Finalizar() {
           {passo === 2 && (
             <PassoEntrega
               escolha={escolha}
+              escolhaDaSacola={!!(vindoDaSacola as EstadoDoFinalizar | null)?.tipoDeEntrega}
               aoMudarEscolha={setEscolha}
               endereco={endereco}
               aoMudarEndereco={setEndereco}

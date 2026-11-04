@@ -1,12 +1,18 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { criarRepositoriosLocais } from '@/dados/repositorios';
 import { entrarComoCliente } from '../../testes/cliente';
 import { renderizarApp } from '../../testes/renderizar';
 
 // a loja só abre com a conta do cliente (26/10/2026)
 beforeEach(() => entrarComoCliente());
+// os testes que trocam a rolagem ou o IntersectionObserver não deixam a troca para os outros, nem quando falham
+const rolagemOriginal = Element.prototype.scrollIntoView;
+afterEach(() => {
+  Element.prototype.scrollIntoView = rolagemOriginal;
+  vi.unstubAllGlobals();
+});
 
 describe('loja do cliente', () => {
   it('não mostra informação interna ao cliente', async () => {
@@ -21,7 +27,7 @@ describe('loja do cliente', () => {
     const cartao = (await screen.findByText('Torta Mousse de Alho Poró')).closest('article')!;
     expect(screen.queryByText(/serve cerca de/i)).toBeNull();
     expect(screen.queryByText(/\/ pessoa/)).toBeNull();
-    await u.click(within(cartao).getByRole('button', { name: 'Adicionar' }));
+    await u.click(within(cartao).getByRole('button', { name: /^Adicionar/ }));
     expect(within(cartao).queryByRole('radiogroup')).toBeNull();
     expect(within(cartao).queryByRole('radio')).toBeNull();
     expect(screen.queryByText(/pessoa/i)).toBeNull();
@@ -34,7 +40,7 @@ describe('loja do cliente', () => {
     expect(within(cartao).getByText('R$ 101,50', { exact: false })).toBeInTheDocument();
     expect(within(cartao).getByText('/ unidade')).toBeInTheDocument();
     expect(within(cartao).queryByText(/\/ pessoa/)).toBeNull();
-    expect(within(cartao).getByRole('button', { name: 'Adicionar' })).toBeInTheDocument();
+    expect(within(cartao).getByRole('button', { name: /^Adicionar/ })).toBeInTheDocument();
     expect(within(cartao).queryByRole('radiogroup')).toBeNull();
   });
 
@@ -42,10 +48,10 @@ describe('loja do cliente', () => {
     const u = userEvent.setup();
     renderizarApp('/');
     const cartao = (await screen.findByText('Torta Mousse de Alho Poró')).closest('article')!;
-    await u.click(within(cartao).getByRole('button', { name: 'Adicionar' }));
+    await u.click(within(cartao).getByRole('button', { name: /^Adicionar/ }));
     expect(within(cartao).getByLabelText('Quantidade de Torta Mousse de Alho Poró')).toHaveValue('1');
     await u.click(within(cartao).getByRole('button', { name: 'Diminuir Torta Mousse de Alho Poró' }));
-    expect(within(cartao).getByRole('button', { name: 'Adicionar' })).toBeInTheDocument();
+    expect(within(cartao).getByRole('button', { name: /^Adicionar/ })).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Sacola' })).toBeNull();
   });
 
@@ -67,14 +73,13 @@ describe('loja do cliente', () => {
     const u = userEvent.setup();
     renderizarApp('/');
     const cartao = (await screen.findByText('Torta Mousse de Alho Poró')).closest('article')!;
-    await u.click(within(cartao).getByRole('button', { name: 'Adicionar' }));
+    await u.click(within(cartao).getByRole('button', { name: /^Adicionar/ }));
     await u.click(within(cartao).getByRole('button', { name: 'Aumentar Torta Mousse de Alho Poró' })); // 2 unidades
     expect(within(screen.getByRole('region', { name: 'Sacola' })).getByText('R$ 328,80', { exact: false })).toBeInTheDocument(); // barra: 2 × R$ 164,40 (planilha)
-    await u.click(screen.getByRole('button', { name: 'Ver sacola' }));
-    const painel = screen.getByRole('dialog');
-    expect(within(painel).getByText(/2 unidades/)).toBeInTheDocument();
-    expect(within(painel).getByText('Entrega')).toBeInTheDocument();
-    expect(within(painel).getByText('A combinar')).toBeInTheDocument();
+    await u.click(screen.getByRole('link', { name: 'Ver sacola' }));
+    expect(await screen.findByRole('heading', { name: 'Sua sacola' })).toBeInTheDocument();
+    expect(screen.getByText(/2 unidades/)).toBeInTheDocument();
+    expect(screen.getByText('Frete').nextSibling).toHaveTextContent('Calculado no próximo passo');
   });
 
   it('linhas antigas da sacola "por pessoas" guardadas no navegador são descartadas ao ler', async () => {
@@ -87,7 +92,7 @@ describe('loja do cliente', () => {
     );
     renderizarApp('/');
     const alho = (await screen.findByText('Torta Mousse de Alho Poró')).closest('article')!;
-    expect(within(alho).getByRole('button', { name: 'Adicionar' })).toBeInTheDocument();
+    expect(within(alho).getByRole('button', { name: /^Adicionar/ })).toBeInTheDocument();
     expect(within(await screen.findByRole('region', { name: 'Sacola' })).getByText('1 item')).toBeInTheDocument();
     expect(JSON.parse(localStorage.getItem('encomendas:sacola')!)).toEqual([{ produtoId: 'beef-wellington', modo: 'unidades', quantidade: 1 }]);
   });
@@ -116,7 +121,7 @@ describe('loja do cliente', () => {
     await repositorios.produtos.salvar({ ...beef, ativo: true });
     renderizarApp('/', { repositorios });
     const linha = (await screen.findByText('Beef Wellington')).closest('article')!;
-    expect(within(linha).getByRole('button', { name: 'Adicionar' })).toBeInTheDocument();
+    expect(within(linha).getByRole('button', { name: /^Adicionar/ })).toBeInTheDocument();
   });
 
   it('a sacola guardada descarta o produto que esgotou, com um aviso curto', async () => {
@@ -171,39 +176,54 @@ describe('loja: busca e categorias', () => {
     expect(screen.getByRole('searchbox', { name: 'Buscar produto' })).toHaveValue('');
   });
 
-  it('as categorias filtram uma por vez; "Todas" volta a lista inteira', async () => {
+  it('a barra de categorias lista só as que têm produto, sem "Todas"; clicar leva até a seção (rolagem suave)', async () => {
+    const rolar = vi.fn();
+    Element.prototype.scrollIntoView = rolar;
     const u = userEvent.setup();
     renderizarApp('/');
     await screen.findByText('Beef Wellington');
-    const grupo = screen.getByRole('group', { name: 'Categorias' });
-    const todas = within(grupo).getByRole('button', { name: 'Todas' });
-    expect(todas).toHaveAttribute('aria-pressed', 'true');
-    await u.click(within(grupo).getByRole('button', { name: 'Tortas' }));
-    expect(within(grupo).getByRole('button', { name: 'Tortas' })).toHaveAttribute('aria-pressed', 'true');
-    expect(todas).toHaveAttribute('aria-pressed', 'false');
-    expect(screen.getByRole('heading', { name: 'Tortas', level: 2 })).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Pratos Principais', level: 2 })).toBeNull();
-    expect(screen.getByText('Torta Mousse de Alho Poró')).toBeInTheDocument();
-    expect(screen.queryByText('Beef Wellington')).toBeNull();
-    await u.click(todas);
-    expect(screen.getByText('Beef Wellington')).toBeInTheDocument();
+    const barra = screen.getByRole('navigation', { name: 'Categorias' });
+    expect(within(barra).queryByRole('button', { name: 'Todas' })).toBeNull();
+    expect(within(barra).getAllByRole('button').map((b) => b.textContent)).toEqual(['Tortas', 'Saladas', 'Pratos Principais', 'Acompanhamentos', 'Sobremesas']);
+    await u.click(within(barra).getByRole('button', { name: 'Sobremesas' }));
+    expect(rolar).toHaveBeenCalledTimes(1);
+    const alvo = rolar.mock.contexts[0] as HTMLElement;
+    expect(alvo.id).toBe('categoria-sobremesas');
+    expect(alvo).toBe(document.getElementById('categoria-sobremesas'));
+    expect(rolar).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+    expect(within(barra).getByRole('button', { name: 'Sobremesas' })).toHaveAttribute('aria-current', 'true');
+    expect(within(barra).getByRole('button', { name: 'Tortas' })).not.toHaveAttribute('aria-current');
   });
 
-  it('a categoria escolhida tem o fundo da cor de destaque do tema e o texto "sobre o destaque" (sem cor fixa); a outra fica clara', async () => {
-    const u = userEvent.setup();
+  it('as seções de todas as categorias aparecem ao mesmo tempo, e a barra fica presa logo abaixo do topo', async () => {
     renderizarApp('/');
     await screen.findByText('Beef Wellington');
-    const grupo = within(screen.getByRole('group', { name: 'Categorias' }));
-    const tortas = grupo.getByRole('button', { name: 'Tortas' });
-    expect(tortas).toHaveClass('bg-card', 'text-muted-foreground');
-    expect(tortas).not.toHaveClass('bg-primary');
-    await u.click(tortas);
-    expect(tortas).toHaveClass('bg-primary', 'text-primary-foreground', 'border-primary');
-    expect(tortas).not.toHaveClass('bg-foreground', 'text-background');
-    expect(grupo.getByRole('button', { name: 'Todas' })).not.toHaveClass('bg-primary');
-    // as classes vêm das variáveis do tema (as que a Identidade Visual troca), então mudam junto com ele
-    const { readFileSync } = await import('node:fs');
-    expect(readFileSync('tailwind.config.ts', 'utf8')).toMatch(/primary: \{ DEFAULT: cor\('destaque'\), foreground: cor\('sobre-destaque'\)/);
+    // o nome do buffet na capa também é um título; aqui contam só os das seções
+    const titulos = screen.getAllByRole('heading', { level: 2 }).filter((h) => !h.closest('[aria-label="Capa do buffet"]')).map((h) => h.textContent);
+    expect(titulos).toEqual(['Tortas', 'Saladas', 'Pratos Principais', 'Acompanhamentos', 'Sobremesas']);
+    expect(document.getElementById('categoria-pratos-principais')).toContainElement(screen.getByText('Beef Wellington'));
+    expect(screen.getByRole('navigation', { name: 'Categorias' }).closest('.sticky')).toHaveClass('top-16');
+  });
+
+  it('a categoria marcada acompanha a rolagem (IntersectionObserver)', async () => {
+    let aviso: IntersectionObserverCallback = () => undefined;
+    class Observador {
+      constructor(f: IntersectionObserverCallback) {
+        aviso = f;
+      }
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+    vi.stubGlobal('IntersectionObserver', Observador);
+    renderizarApp('/');
+    await screen.findByText('Beef Wellington');
+    const barra = screen.getByRole('navigation', { name: 'Categorias' });
+    expect(within(barra).getByRole('button', { name: 'Tortas' })).toHaveAttribute('aria-current', 'true'); // começa na primeira
+    const secao = document.getElementById('categoria-pratos-principais')!;
+    act(() => aviso([{ target: secao, isIntersecting: true } as unknown as IntersectionObserverEntry], {} as IntersectionObserver));
+    expect(within(barra).getByRole('button', { name: 'Pratos Principais' })).toHaveAttribute('aria-current', 'true');
+    expect(within(barra).getByRole('button', { name: 'Tortas' })).not.toHaveAttribute('aria-current');
   });
 
   it('o filtro só oferece categorias com produto à venda', async () => {
@@ -211,7 +231,7 @@ describe('loja: busca e categorias', () => {
     for (const p of await repositorios.produtos.listar()) if (p.categoria === 'Saladas') await repositorios.produtos.salvar({ ...p, ativo: false });
     renderizarApp('/', { repositorios });
     await screen.findByText('Beef Wellington');
-    const grupo = screen.getByRole('group', { name: 'Categorias' });
+    const grupo = screen.getByRole('navigation', { name: 'Categorias' });
     expect(within(grupo).queryByRole('button', { name: 'Saladas' })).toBeNull();
     expect(within(grupo).getByRole('button', { name: 'Tortas' })).toBeInTheDocument();
   });

@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { aplicarIdentidadeGuardada, CHAVE_DA_IDENTIDADE_NO_NAVEGADOR, ID_DO_ESTILO_DA_IDENTIDADE } from '@/componentes/identidade-visual';
 import { criarRepositoriosLocais, type Repositorios } from '@/dados/repositorios';
 import { ACESSO_ADM_DE_TESTE as ACESSO_ADM } from '@/autenticacao/acesso-local';
-import { CONJUNTOS_DE_CORES, conjuntoDeCores, CORES_FIXAS, hslParaHex, MENSAGEM_TAMANHO_DO_LOGO, MENSAGEM_TIPO_DO_LOGO, TAMANHO_MAXIMO_DO_LOGO } from '@/dominio/identidade-visual';
+import { CONJUNTOS_DE_CORES, conjuntoDeCores, CORES_FIXAS, hslParaHex, MENSAGEM_TAMANHO_DA_CAPA, MENSAGEM_TAMANHO_DO_LOGO, MENSAGEM_TIPO_DA_CAPA, MENSAGEM_TIPO_DO_LOGO, TAMANHO_MAXIMO_DA_CAPA, TAMANHO_MAXIMO_DO_LOGO } from '@/dominio/identidade-visual';
 import { entrarComoCliente } from '../../testes/cliente';
 import { renderizarApp } from '../../testes/renderizar';
 
@@ -288,5 +288,46 @@ describe('Configurações › Identidade visual: os dois logos (fundo claro e fu
     await u.upload(escuro(secao).getByLabelText('Enviar logo'), png('grande.png', TAMANHO_MAXIMO_DO_LOGO + 1));
     await waitFor(() => expect(escuro(secao).getByRole('alert')).toHaveTextContent(MENSAGEM_TAMANHO_DO_LOGO));
     expect(within(secao).getByRole('button', { name: 'Salvar identidade visual' })).toBeDisabled();
+  });
+});
+
+describe('Configurações › Identidade visual: foto de capa e frase da vitrine', () => {
+  const campoDaCapa = (secao: HTMLElement) => within(within(secao).getByRole('group', { name: 'Foto de capa' }));
+
+  it('enviar a foto e escrever a frase só valem ao salvar; salvar grava os dois; remover a foto e salvar tira', async () => {
+    const { u, repos, secao } = await abrir();
+    await u.upload(campoDaCapa(secao).getByLabelText('Enviar foto de capa'), png('capa.png'));
+    expect(await campoDaCapa(secao).findByRole('img', { name: 'Foto de capa' })).toBeInTheDocument();
+    await u.type(within(secao).getByLabelText('Frase da vitrine'), 'Encomendas de Natal');
+    expect(await repos.identidade.obter()).toEqual({ conjunto: 'ocre' });
+
+    await u.click(within(secao).getByRole('button', { name: 'Salvar identidade visual' }));
+    await waitFor(async () => expect((await repos.identidade.obter()).fraseDaVitrine).toBe('Encomendas de Natal'));
+    const guardada = await repos.identidade.obter();
+    expect(guardada.capa).toEqual({ tipo: 'image/png', versao: expect.any(String) as string });
+    expect(campoDaCapa(secao).getByLabelText('Trocar foto de capa')).toBeInTheDocument();
+    expect(localStorage.getItem('encomendas:capa-do-buffet')).not.toBeNull();
+
+    await u.click(campoDaCapa(secao).getByRole('button', { name: 'Remover foto de capa' }));
+    await u.click(within(secao).getByRole('button', { name: 'Salvar identidade visual' }));
+    await waitFor(async () => expect((await repos.identidade.obter()).capa).toBeUndefined());
+    expect((await repos.identidade.obter()).fraseDaVitrine).toBe('Encomendas de Natal');
+    expect(localStorage.getItem('encomendas:capa-do-buffet')).toBeNull();
+  });
+
+  it('a foto de capa aceita até 1 MB e recusa o resto com a mensagem; a frase para em 140 caracteres', async () => {
+    const u = userEvent.setup({ applyAccept: false });
+    const { secao } = await abrir(undefined, u);
+    const campo = campoDaCapa(secao).getByLabelText('Enviar foto de capa');
+    await u.upload(campo, new File(['<svg xmlns="http://www.w3.org/2000/svg"/>'], 'capa.svg', { type: 'image/svg+xml' }));
+    expect(await within(secao).findByRole('alert')).toHaveTextContent(MENSAGEM_TIPO_DA_CAPA);
+    await u.upload(campo, png('grande.png', TAMANHO_MAXIMO_DA_CAPA + 1));
+    await waitFor(() => expect(within(secao).getByRole('alert')).toHaveTextContent(MENSAGEM_TAMANHO_DA_CAPA));
+    // 600 KB passa (o logo, não)
+    await u.upload(campo, png('media.png', 600 * 1024));
+    await campoDaCapa(secao).findByRole('img', { name: 'Foto de capa' });
+    expect(within(secao).queryByRole('alert')).toBeNull();
+
+    expect(within(secao).getByLabelText('Frase da vitrine')).toHaveAttribute('maxlength', '140');
   });
 });

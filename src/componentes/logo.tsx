@@ -29,7 +29,8 @@ export function LogoDoSistema({ altura = 24, className, decorativa = false, fund
       height={altura}
       width={Math.round((altura * 2900) / 550)}
       style={{ height: altura, width: 'auto' }}
-      className={`block max-w-none ${className ?? ''}`}
+      // cn: uma largura máxima de fora (o cartão da capa) vence o max-w-none
+      className={cn('block max-w-none', className)}
     />
   );
 }

@@ -180,8 +180,8 @@ describe('finalizar: passo Entrega (sem Agenda)', () => {
     const { repos } = await preparar();
     localStorage.setItem('encomendas:agenda', JSON.stringify({ prazoFinal: '2026-12-20T09:00', enderecoRetirada: '', datas: [] }));
     renderizarApp('/', { repositorios: repos });
-    await u.click(await screen.findByRole('button', { name: 'Ver sacola' }));
-    expect(screen.getByRole('button', { name: 'Finalizar encomenda' })).toBeEnabled();
+    await u.click(await screen.findByRole('link', { name: 'Ver sacola' }));
+    expect(await screen.findByRole('button', { name: 'Continuar pedido' })).toBeEnabled();
     expect(screen.queryByText('Encomendas encerradas.')).toBeNull();
   });
 });
