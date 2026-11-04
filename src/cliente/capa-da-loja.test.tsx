@@ -8,10 +8,10 @@ import { renderizarApp } from '../../testes/renderizar';
 
 const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
 
-async function loja(identidade: { capa?: string; logo?: string; fraseDaVitrine?: string }, retirada = '') {
+async function loja(identidade: { capa?: string; logo?: string; fraseDaVitrine?: string }, retirada = '', nomeDoBuffet = 'Regra 3') {
   const repos: Repositorios = criarRepositoriosLocais(localStorage);
   await repos.identidade.salvar({ conjunto: 'ocre', ...identidade });
-  await repos.configuracao.salvar({ chavePix: 'pix@buffet.com', whatsapp: '11999990000', nomeDoBuffet: 'Regra 3', enderecoRetirada: retirada });
+  await repos.configuracao.salvar({ chavePix: 'pix@buffet.com', whatsapp: '11999990000', nomeDoBuffet, enderecoRetirada: retirada });
   return renderizarApp('/', { repositorios: repos });
 }
 
@@ -42,6 +42,30 @@ describe('capa da vitrine', () => {
     expect(capa.querySelector('img[src*="capa-do-buffet"]')).toBeNull();
     expect(capa.querySelectorAll('p')).toHaveLength(0);
     expect(within(capa).getByRole('heading', { name: 'Regra 3' })).toBeInTheDocument();
+  });
+
+  it('sem logo enviado, o cartão mostra o logo do sistema (como o topo)', async () => {
+    await loja({});
+    const capa = await screen.findByRole('region', { name: 'Capa do buffet' });
+    const logo = capa.querySelector('img[data-logo-do-sistema]');
+    expect(logo).not.toBeNull();
+    // o logo largo do sistema cabe no quadrado do cartão (a largura máxima do cartão vence a do topo)
+    expect(logo).toHaveClass('max-w-[56px]');
+    expect(logo).not.toHaveClass('max-w-none');
+    expect(capa.querySelector('img[data-logo-do-buffet]')).toBeNull();
+  });
+
+  it('sem o nome do buffet em Configurações: no Regra 3, o nome do sistema; na loja com barra, o nome do endereço', async () => {
+    const primeira = await loja({}, '', '');
+    expect(within(await screen.findByRole('region', { name: 'Capa do buffet' })).getByRole('heading', { name: 'Regra 3' })).toBeInTheDocument();
+    primeira.unmount();
+    window.history.replaceState(null, '', '/fulano');
+    try {
+      await loja({}, '', '');
+      expect(within(await screen.findByRole('region', { name: 'Capa do buffet' })).getByRole('heading', { name: 'fulano' })).toBeInTheDocument();
+    } finally {
+      window.history.replaceState(null, '', '/');
+    }
   });
 
   it('a vitrine não tem o botão de calcular a taxa de entrega', async () => {
