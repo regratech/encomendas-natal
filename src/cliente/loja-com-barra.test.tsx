@@ -141,6 +141,30 @@ describe('a sacola é de cada loja', () => {
   });
 });
 
+// a vitrine nova (03/11/2026): a sacola e o perfil têm páginas próprias, também dentro da barra da loja
+describe('a sacola e o perfil dentro da loja', () => {
+  it('em /fulano/sacola, a página mostra a sacola dessa loja (não a do Regra 3)', async () => {
+    servidorDaLoja(null);
+    localStorage.setItem('encomendas:sacola@fulano', JSON.stringify([{ produtoId: 'torta-mousse-de-alho-poro', modo: 'unidades', quantidade: 1 }]));
+    localStorage.setItem('encomendas:sacola', JSON.stringify([{ produtoId: 'beef-wellington', modo: 'unidades', quantidade: 1 }]));
+    abrirEm('/fulano/sacola');
+    montarComoNoNavegador();
+    expect(await screen.findByRole('heading', { name: 'Sua sacola' })).toBeInTheDocument();
+    expect(await screen.findByText('Torta Mousse de Alho Poró')).toBeInTheDocument();
+    expect(screen.queryByText('Beef Wellington')).toBeNull();
+    expect(window.location.pathname).toBe('/fulano/sacola');
+  });
+
+  it('os links do topo (sacola e perfil) ficam dentro da barra da loja', async () => {
+    const conta = await entrarComoCliente();
+    servidorDaLoja(conta);
+    abrirEm('/fulano');
+    montarComoNoNavegador();
+    expect(await screen.findByRole('link', { name: /^Perfil de/ })).toHaveAttribute('href', '/fulano/perfil');
+    expect(screen.getByRole('link', { name: /^Sacola/ })).toHaveAttribute('href', '/fulano/sacola');
+  });
+});
+
 describe('o tema da loja aberta pela barra', () => {
   it('em /fulano/adm, o index.html e o app usam o tema do ADM (o nome da loja na frente não conta)', () => {
     localStorage.setItem(chaveDoTema('adm'), 'escuro');

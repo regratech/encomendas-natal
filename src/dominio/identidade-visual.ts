@@ -415,9 +415,9 @@ export function enderecoDoLogo(logo: NonNullable<IdentidadeVisual['logo']>, fund
   return enderecoDaApi(`/${fundo === 'escuro' ? 'logo-escuro-do-buffet' : 'logo-do-buffet'}?v=${encodeURIComponent(logo.versao)}`);
 }
 
-/** De onde as telas carregam a foto de capa guardada (a versão troca quando a capa troca). */
+/** De onde as telas carregam a foto de capa guardada (a versão troca quando a capa troca), na API da loja da aba. */
 export function enderecoDaCapa(capa: IdentidadeVisual['capa']): string | undefined {
-  return capa ? `/api/capa-do-buffet?v=${encodeURIComponent(capa.versao)}` : undefined;
+  return capa ? enderecoDaApi(`/capa-do-buffet?v=${encodeURIComponent(capa.versao)}`) : undefined;
 }
 
 /**
