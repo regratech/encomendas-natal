@@ -44,6 +44,9 @@ describe('o servidor acha o buffet pelo nome depois da barra', () => {
     expect(doFulano).not.toBe(doRegra3);
     expect(await versaoEm('http://encomendas-natal.vercel.app/fulano/api/versao')).toEqual({ status: 200, corpo: { versao: doFulano } });
     expect(await versaoEm('http://encomendas-natal.vercel.app/api/versao')).toEqual({ status: 200, corpo: { versao: doRegra3 } });
+    // o endereço próprio (04/11/2026): o mesmo jeito do endereço da Vercel
+    expect(await versaoEm('http://menu.festasalva.com.br/fulano/api/versao')).toEqual({ status: 200, corpo: { versao: doFulano } });
+    expect(await versaoEm('http://menu.festasalva.com.br/api/versao')).toEqual({ status: 200, corpo: { versao: doRegra3 } });
     // o próprio domínio principal também aceita o nome depois da barra
     expect((await versaoEm('http://exemplo.test/fulano/api/versao')).corpo.versao).toBe(doFulano);
   });

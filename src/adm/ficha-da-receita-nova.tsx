@@ -64,7 +64,9 @@ export function FichaDaReceitaNova({ receita }: { receita: Receita }) {
   const nomes = ficha.componentes.map((c) => c.nome);
   const faltas = faltasDaReceita(receita, cadastro, escala);
   const faltaDe = (tipo: string, id: string): FaltaDaReceita | undefined => faltas.find((f) => f.tipo === tipo && f.id === id);
-  const emFalta = faltas.filter((f) => f.falta > 0);
+  // o insumo marcado como "Não uso" (pedido da dona de 03/11/2026) mostra o aviso e não conta como falta para comprar
+  const semUso = (c: { tipo: string; id: string | null }) => c.tipo === 'insumo' && cadastro.insumos.some((i) => i.id === c.id && i.naoUso === true);
+  const emFalta = faltas.filter((f) => f.falta > 0 && !semUso(f));
   // preparo pronto em falta não se compra: só os insumos vão para a lista
   const paraComprar = emFalta.filter((f) => f.tipo === 'insumo');
   const origem = origemDaReceita(receita.id);
@@ -159,6 +161,9 @@ export function FichaDaReceitaNova({ receita }: { receita: Receita }) {
                       <span className="block leading-snug">{c.nome}</span>
                       {c.tipo === 'preparo' && <span className="block text-[12px] font-normal text-muted-foreground">Preparo pronto</span>}
                       {c.semFC && <span className="block text-[12px] font-normal text-muted-foreground">Sem FC</span>}
+                      {semUso(c) && (
+                        <span className="block text-[12px] font-normal text-destructive">Este insumo está marcado como "Não uso" e não entra na lista de compras.</span>
+                      )}
                     </td>
                     <td data-rotulo="Quantidade" className={cn(CELULA, NUMERO, 'whitespace-nowrap')}>
                       {quantidadeComUnidade(c.quantidade, c.unidade)}

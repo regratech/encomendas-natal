@@ -13,7 +13,6 @@ import { preparoAtivo, validarPreparo, type DadosDoPreparo, type PreparoComCusto
 import { UNIDADES, type Unidade } from '@/dominio/insumos';
 import type { Receita } from '@/dominio/produtos';
 import { emFrase } from '@/lib/titulo';
-import { cn } from '@/lib/utils';
 import {
   AvisoDeSucesso,
   BotoesDeLancamento,
@@ -32,24 +31,18 @@ import {
 } from './estoque-comum';
 
 type Aberta = { janela: 'novo' } | { janela: 'editar' | 'excluir' | 'ver'; id: string } | null;
-type Filtro = 'todos' | 'produzir';
-
 const ROTULO_DO_CUSTO: Record<NonNullable<PreparoComCusto['origemDoCusto']>, string> = {
   producao: 'Custo real (produções)',
   receita: 'Custo calculado',
   registrado: 'Custo registrado',
 };
-const FILTROS: readonly (readonly [Filtro, string])[] = [
-  ['todos', 'Todos'],
-  ['produzir', 'Precisa produzir'],
-];
 
 /**
  * `/adm/preparos`: os Preparos Prontos como preparações intermediárias (pedido da dona de 16/10/2026). Cada preparo tem
- * a receita dele (ingredientes e rendimento), o saldo do que já foi produzido, o custo real, quem o usa e se precisa
- * produzir (abaixo do mínimo ou abaixo do que os pedidos em produção vão consumir).
+ * a receita dele (ingredientes e rendimento), o saldo, o custo real e quem o usa.
  *
- * Desde 03/11/2026 (pedido da dona) o preparo pronto é só para armazenar: não há mais "Produzir" aqui; o que foi feito
+ * Desde 03/11/2026 (pedido da dona) o preparo pronto é só para armazenar: não há mais "Produzir" nem o aviso e o filtro
+ * "Precisa produzir" (04/11/2026) aqui; o que foi feito
  * entra pela Entrada da janela do preparo. A cozinha consome o preparo do saldo (a baixa de sempre). Entrada, Perda,
  * Ajuste e o Histórico ficam na janela do preparo (tocar no cartão). Excluir só vale
  * para o preparo nunca usado; o usado pode ser desativado (e reativado depois).
@@ -58,17 +51,13 @@ export function Preparos() {
   const lista = usePreparos();
   const receitas = useReceitas();
   const [busca, setBusca] = useState('');
-  const [filtro, setFiltro] = useState<Filtro>('todos');
   const [aberta, setAberta] = useState<Aberta>(null);
   const [aviso, setAviso] = useState('');
 
   const preparos = lista.data ?? [];
   const termo = semAcento(busca.trim());
-  const precisa = (p: PreparoComCusto) => preparoAtivo(p) && (p.aProduzir ?? 0) > 0;
-  const precisam = preparos.filter(precisa);
   const visiveis = preparos
     .filter((p) => !termo || semAcento(p.nome).includes(termo))
-    .filter((p) => filtro === 'todos' || precisa(p))
     .sort((a, b) => Number(preparoAtivo(b)) - Number(preparoAtivo(a)) || a.nome.localeCompare(b.nome, 'pt-BR'));
   const doItem = aberta && 'id' in aberta ? preparos.find((p) => p.id === aberta.id) : undefined;
   /** "Receita: Torta de Maçã · Preparo Pronto: Recheio" (o preparo da receita que ele guarda), ou o independente. */
@@ -108,40 +97,9 @@ export function Preparos() {
           <p className="cartao p-5 text-muted-foreground">Nenhum preparo pronto cadastrado.</p>
         ) : (
           <>
-            {precisam.length > 0 && (
-              <section aria-label="Precisa produzir" className="mb-5 rounded-xl border border-warning/40 bg-warning/10 px-4 py-3.5 sm:px-5">
-                <h2 className="text-[15px] font-semibold">Precisa produzir</h2>
-                <ul className="mt-1.5 grid gap-2">
-                  {precisam.map((p) => (
-                    <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm">
-                      <span className="min-w-0">
-                        <span className="font-semibold">{p.nome}</span>: {quantidadeComUnidade(p.aProduzir ?? 0, p.unidade)}
-                        <span className="block text-[12.5px] text-muted-foreground">{(p.motivosParaProduzir ?? []).join(' ')}</span>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-            <div className="relative mb-2">
+            <div className="relative mb-5">
               <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-fraca" aria-hidden />
               <Input type="search" aria-label="Buscar preparo" placeholder="Buscar preparo" className="pl-10" value={busca} onChange={(e) => setBusca(e.target.value)} />
-            </div>
-            <div role="group" aria-label="Mostrar" className="mb-3 inline-flex max-w-full flex-wrap gap-1 rounded-lg border border-border/80 bg-card p-1">
-              {FILTROS.map(([id, nome]) => (
-                <button
-                  key={id}
-                  type="button"
-                  aria-pressed={filtro === id}
-                  onClick={() => setFiltro(id)}
-                  className={cn(
-                    'min-h-9 rounded-md px-3 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                    filtro === id ? 'bg-accent text-primary-forte' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
-                  )}
-                >
-                  {nome}
-                </button>
-              ))}
             </div>
             {!visiveis.length ? (
               <p className="py-10 text-center text-muted-foreground">Nenhum preparo encontrado.</p>
@@ -176,7 +134,6 @@ export function Preparos() {
  */
 function CartaoDoPreparo({ preparo: p, aoAbrir, aoReativar }: { preparo: PreparoComCusto; aoAbrir(a: Aberta): void; aoReativar(): void }) {
   const ativo = preparoAtivo(p);
-  const precisa = ativo && (p.aProduzir ?? 0) > 0;
   return (
     <li aria-label={p.nome} className="cartao p-4 sm:p-5">
       <button
@@ -189,7 +146,6 @@ function CartaoDoPreparo({ preparo: p, aoAbrir, aoReativar }: { preparo: Preparo
         <span className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
           <span className="min-w-0 break-words font-semibold">{p.nome}</span>
           {!ativo && <span className="rounded-full bg-muted px-2.5 py-0.5 text-[12px] font-semibold text-muted-foreground">Inativo</span>}
-          {precisa && <span className="rounded-full bg-warning/20 px-2.5 py-0.5 text-[12px] font-semibold text-foreground">Precisa produzir</span>}
         </span>
         <span className="numeros mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-[13px] text-muted-foreground">
           <span>
@@ -239,7 +195,6 @@ function JanelaDoPreparoInteiro({ preparo: p, paraQueServe, aoFechar }: { prepar
           </Dado>
           {p.receitaId && <Dado rotulo="Rendimento da receita">{p.rendimento ? quantidadeComUnidade(p.rendimento.quantidade, p.rendimento.unidade) : 'Sem rendimento'}</Dado>}
           {(p.demanda ?? 0) > 0 && <Dado rotulo="Pedidos vão usar">{quantidadeComUnidade(p.demanda!, p.unidade)}</Dado>}
-          {p.estoqueMinimo !== undefined && <Dado rotulo="Estoque mínimo">{quantidadeComUnidade(p.estoqueMinimo, p.unidade)}</Dado>}
           {resumo && (
             <Dado rotulo="Produzido · Consumido · Perdido" className="col-span-2">
               {numeroBR(resumo.produzido, 3)} · {numeroBR(resumo.consumido, 3)} · {numeroBR(resumo.perdido, 3)} {p.unidade}
@@ -370,8 +325,8 @@ interface PropsDoFormulario {
 /**
  * Cadastro e edição de um preparo pronto. A receita é o que o produz: uma receita nova (insumos e outros preparos, com
  * rendimento) ou um preparo de uma receita da planilha. Sem receita, o preparo é independente (a produção não baixa
- * insumos). O Estoque Mínimo (opcional) faz o preparo aparecer em "Precisa Produzir". O custo vem das produções, da
- * receita ou, sem elas, do registrado aqui.
+ * insumos). O custo vem das produções, da receita ou, sem elas, do registrado aqui. O Estoque Mínimo saiu em 04/11/2026
+ * junto com o "Precisa produzir" (pedido da dona).
  */
 function JanelaDoPreparo({ inicial, preparos, receitas, aoFechar, aoSalvar }: PropsDoFormulario) {
   const repos = useRepositorios();
@@ -381,7 +336,6 @@ function JanelaDoPreparo({ inicial, preparos, receitas, aoFechar, aoSalvar }: Pr
   const [receitaId, setReceitaId] = useState(inicial?.receitaId ?? '');
   const [bloco, setBloco] = useState(inicial?.blocoDaReceita ?? 0);
   const [custo, setCusto] = useState(inicial ? textoDoNumero(inicial.custoUnitario) : '');
-  const [minimo, setMinimo] = useState(textoDoNumero(inicial?.estoqueMinimo));
   const [armazenamento, setArmazenamento] = useState(inicial?.armazenamento ?? '');
   const [validade, setValidade] = useState(inicial?.validade ?? '');
   const [erros, setErros] = useState<string[]>([]);
@@ -399,7 +353,6 @@ function JanelaDoPreparo({ inicial, preparos, receitas, aoFechar, aoSalvar }: Pr
     e.preventDefault();
     if (salvar.isPending) return;
     const custoUnitario = custo.trim() === '' ? undefined : (lerNumero(custo) ?? Number.NaN);
-    const estoqueMinimo = minimo.trim() === '' ? undefined : (lerNumero(minimo) ?? Number.NaN);
     const dados: DadosDoPreparo = {
       ...(inicial ? { id: inicial.id } : {}),
       nome,
@@ -407,7 +360,6 @@ function JanelaDoPreparo({ inicial, preparos, receitas, aoFechar, aoSalvar }: Pr
       ...(receitaId ? { receitaId } : {}),
       ...(receitaId && blocos.length > 1 ? { blocoDaReceita: bloco } : {}),
       ...(custoUnitario !== undefined ? { custoUnitario } : {}),
-      ...(estoqueMinimo !== undefined ? { estoqueMinimo } : {}),
       ...(validade.trim() ? { validade } : {}),
       ...(armazenamento.trim() ? { armazenamento } : {}),
     };
@@ -461,7 +413,6 @@ function JanelaDoPreparo({ inicial, preparos, receitas, aoFechar, aoSalvar }: Pr
           </dl>
         )}
         <Campo rotulo="Custo registrado (R$)" inputMode="decimal" autoComplete="off" value={custo} onChange={(e) => setCusto(e.target.value)} />
-        <Campo rotulo="Estoque mínimo (opcional)" inputMode="decimal" autoComplete="off" value={minimo} onChange={(e) => setMinimo(e.target.value)} />
         <Campo rotulo="Formato de armazenamento (opcional)" autoComplete="off" value={armazenamento} onChange={(e) => setArmazenamento(e.target.value)} />
         <Campo rotulo="Validade (opcional)" autoComplete="off" value={validade} onChange={(e) => setValidade(e.target.value)} />
         {inicial && (

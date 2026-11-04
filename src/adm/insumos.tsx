@@ -1,4 +1,4 @@
-import { AlertTriangle, ChevronLeft, ChevronRight, Info, Plus, Search, X } from 'lucide-react';
+import { AlertTriangle, ChevronLeft, ClipboardList, ChevronRight, Info, Plus, Search, X } from 'lucide-react';
 import { useDeferredValue, useId, useMemo, useState } from 'react';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
@@ -25,7 +25,8 @@ import {
   type SituacaoDoPreco,
 } from '@/dominio/insumos';
 import { cn } from '@/lib/utils';
-import { AvisoDeSucesso } from './estoque-comum';
+import { AvisoDeSucesso, SeloNaoUso } from './estoque-comum';
+import { JanelaDoInventario } from './inventario';
 import { dataBR, JanelaDoNovoInsumo, reais, ROTULO_DO_PRECO, rotuloDaCategoria } from './formulario-insumo';
 import { JanelaDoInsumo } from './janela-do-insumo';
 import { BotaoImportarPlanilha } from './botao-importar-planilha';
@@ -66,6 +67,7 @@ export function Insumos({ hoje = new Date() }: { hoje?: Date } = {}) {
   const [novo, setNovo] = useState(false);
   const [aberto, setAberto] = useState<string | null>(null);
   const [aviso, setAviso] = useState('');
+  const [inventario, setInventario] = useState(false);
 
   const todos = useMemo(() => lista.data ?? [], [lista.data]);
   const quantosInativos = useMemo(() => todos.filter((i) => !insumoAtivo(i)).length, [todos]);
@@ -90,7 +92,8 @@ export function Insumos({ hoje = new Date() }: { hoje?: Date } = {}) {
           (!categoriaAtual || chaveDaCategoria(i.categoria) === categoriaAtual.chave) &&
           (!subcategoria || chaveDaCategoria(i.subcategoria) === subcategoria) &&
           (!preco || situacaoDoPreco(i) === preco) &&
-          (!situacao || situacaoDoEstoque(i) === situacao),
+          // o item "Não uso" (pedido da dona de 03/11/2026) mostra o selo "Não uso", não a situação do estoque
+          (!situacao || (!i.naoUso && situacaoDoEstoque(i) === situacao)),
       ),
     [insumos, buscaDaLista, grupo, categoriaAtual, subcategoria, preco, situacao],
   );
@@ -130,6 +133,11 @@ export function Insumos({ hoje = new Date() }: { hoje?: Date } = {}) {
           <div className="flex flex-wrap gap-2">
             {/* a planilha de insumos e a contagem do estoque (o saldo dos insumos vive nesta página) */}
             <BotaoImportarPlanilha tipos={['insumos', 'estoque']} />
+            {/* a contagem do estoque na tela (pedido da dona de 03/11/2026); a página só abre para o administrador */}
+            <Button variant="outline" onClick={() => setInventario(true)}>
+              <ClipboardList aria-hidden />
+              Inventário
+            </Button>
             <Button
               onClick={() => {
                 setAviso('');
@@ -304,6 +312,7 @@ export function Insumos({ hoje = new Date() }: { hoje?: Date } = {}) {
         </>
       )}
 
+      {inventario && <JanelaDoInventario insumos={todos} aoFechar={() => setInventario(false)} />}
       {novo && (
         <JanelaDoNovoInsumo
           insumos={todos}
@@ -418,6 +427,7 @@ function ItemDaLista({ insumo: i, aberto, aoAbrir }: { insumo: Insumo; aberto: b
           {i.nome}
         </span>
         {inativo && <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[11.5px] font-semibold text-muted-foreground">Inativo</span>}
+        {i.naoUso && <SeloNaoUso />}
         {/* sem ponto colorido antes do preço (pedido da dona de 16/10/2026): o Preço de Referência fica dito na janela */}
         <span data-preco className="numeros flex shrink-0 items-center gap-2 text-[13.5px]">
           {situacao === 'sem' ? (

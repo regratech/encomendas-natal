@@ -12,7 +12,6 @@ import {
   necessidadesParaProduzir,
   ondeOPreparoEUsado,
   planejarProducao,
-  precisaProduzir,
   rendimentoDoPreparo,
   resumoDoPreparo,
 } from './preparos';
@@ -161,13 +160,7 @@ describe('receita da planilha: preparos prontos no lugar dos insumos deles', () 
   });
 });
 
-describe('precisa produzir', () => {
-  it('abaixo da demanda ou do mínimo; a sugestão cobre os pedidos e mantém o mínimo', () => {
-    expect(precisaProduzir({ saldo: 500, unidade: 'g' }, 0)).toEqual({ aProduzir: 0, motivos: [] });
-    expect(precisaProduzir({ saldo: 500, unidade: 'g' }, 800)).toEqual({ aProduzir: 300, motivos: ['Pedidos precisam de 800 g.'] });
-    expect(precisaProduzir({ saldo: 200, unidade: 'g', estoqueMinimo: 500 }, 0)).toEqual({ aProduzir: 300, motivos: ['Abaixo do mínimo (500 g).'] });
-    expect(precisaProduzir({ saldo: 1000, unidade: 'g', estoqueMinimo: 500 }, 800).aProduzir).toBe(300);
-  });
+describe('o resumo do preparo', () => {
   it('o resumo soma produzido, consumido e perdido, convertendo a unidade', () => {
     const m = (tipo: Movimentacao['tipo'], quantidade: number, unidade: Movimentacao['unidade']) => ({ alvo: 'preparo', alvoId: 'massa-pronta', tipo, quantidade, unidade }) as Movimentacao;
     expect(resumoDoPreparo(massaPronta, [m('producao', 2, 'kg'), m('consumo', -500, 'g'), m('perda', -100, 'g'), m('ajuste', 50, 'g')])).toEqual({ produzido: 2000, consumido: 500, perdido: 100 });

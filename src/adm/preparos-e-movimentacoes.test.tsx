@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { criarRepositoriosLocais } from '@/dados/repositorios';
 import { abrirNoAdm, cartaoDe, criarInsumo, lancar } from '../../testes/estoque';
 
-/** O cartão do preparo na lista (o nome também aparece em "Precisa Produzir"). */
+/** O cartão do preparo na lista. */
 const cartaoDoPreparo = (nome: string) => within(screen.getByRole('list', { name: 'Preparos prontos' })).getByRole('listitem', { name: nome });
 /** Toca no cartão e devolve a janela com tudo do preparo (a capa só tem nome, saldo e custo; pedido de 16/10/2026). */
 async function verTudo(u: { click(el: Element): Promise<void> }, nome: string) {
@@ -61,7 +61,7 @@ describe('ADM: Preparos prontos', () => {
     expect(cartao.getByText(/^Saldo:/)).toHaveTextContent('Saldo: 4 kg');
     expect(cartao.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Ver tudo: Creme Zeta', 'Editar: Creme Zeta', 'Excluir: Creme Zeta']);
     expect(cartao.queryByRole('button', { name: /Estoque e Histórico/ })).toBeNull();
-    expect(within(screen.getByRole('group', { name: 'Mostrar' })).getAllByRole('button').map((b) => b.textContent)).toEqual(['Todos', 'Precisa produzir']);
+    expect(screen.queryByRole('group', { name: 'Mostrar' })).toBeNull();
     for (const acao of ['Registrar Pronto', 'Consumo', 'Entrada']) expect(cartao.queryByRole('button', { name: new RegExp(acao) })).toBeNull();
   });
 
@@ -145,12 +145,15 @@ describe('Preparos prontos: Entrada, Perda e Ajuste (Produzir saiu em 03/11/2026
     return { repos, farinha, ovo, preparo };
   }
 
-  it('o que precisa produzir continua aparecendo no alto, mas sem o botão Produzir (03/11/2026: só armazenar)', async () => {
+  it('nada de "Precisa produzir" (04/11/2026): nem aviso no alto, nem selo no cartão, nem estoque mínimo na ficha; e sem o botão Produzir', async () => {
     const { repos } = await comMassa();
-    await abrirNoAdm('/adm/preparos', repos);
-    const alto = within(await screen.findByRole('region', { name: 'Precisa produzir' }));
-    expect(alto.getByText(/Massa Zeta Pronta/).closest('li')).toHaveTextContent('Massa Zeta Pronta: 500 gAbaixo do mínimo (500 g).');
+    const { u } = await abrirNoAdm('/adm/preparos', repos);
+    await screen.findByRole('list', { name: 'Preparos prontos' });
+    expect(screen.queryByText(/precisa produzir/i)).toBeNull();
     expect(screen.queryByRole('button', { name: /^Produzir/ })).toBeNull();
+    await u.click(screen.getByRole('button', { name: 'Editar: Massa Zeta Pronta' }));
+    const janela = within(await screen.findByRole('dialog', { name: 'Editar preparo' }));
+    expect(janela.queryByLabelText(/estoque mínimo/i)).toBeNull();
   });
 
   it('na janela do preparo (tocar no cartão): Entrada, Perda e Ajuste, com motivo; o histórico mostra tudo', async () => {

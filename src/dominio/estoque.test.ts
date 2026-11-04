@@ -33,7 +33,7 @@ function estoque(inicial: SaldoDoAlvo = { saldo: 0, unidade: 'g' }) {
       if (!repetida) {
         n++;
         historico.push(movimentacao);
-        atual = { ...atual, saldo };
+        atual = { ...atual, saldo, ultimaMovimentacaoEm: movimentacao.data };
       }
       return movimentacao;
     },
@@ -132,6 +132,20 @@ describe('Entrada, Perda e Ajuste (pedido de 16/10/2026)', () => {
     expect(motivoDaPerda('Deterioração', ' mofo ')).toBe('Deterioração: mofo');
     expect(motivoDaPerda('Outro Motivo', '')).toBe('');
     expect(motivoDaPerda('Outro Motivo', 'Caiu no chão')).toBe('Caiu no chão');
+  });
+  it('Inventário (03/11/2026): contagem igual ao saldo num insumo NUNCA movimentado lança 0 e passa a ser informado; já movimentado, segue recusada', () => {
+    const e = estoque({ saldo: 0, unidade: 'L' });
+    const primeira = e.lancar({ tipo: 'ajuste', saldoContado: 0, quantidade: 0, responsavel: 'Dona', motivo: 'Inventário', origem: 'inventario' });
+    expect(primeira).toMatchObject({ tipo: 'ajuste', quantidade: 0, saldoDepois: 0, motivo: 'Inventário', origem: 'inventario', responsavel: 'Dona' });
+    expect(Object.is(primeira.quantidade, -0)).toBe(false);
+    expect(e.saldo()).toBe(0);
+    expect(saldoPelasMovimentacoes(e.historico, 'insumo', 'farinha', 'L')).toBe(0);
+    // agora já movimentado: o mesmo ajuste à mão é recusado como sempre
+    expect(() => e.lancar({ tipo: 'ajuste', saldoContado: 0, quantidade: 0, responsavel: 'Dona', motivo: 'Contagem' })).toThrow(MENSAGEM_CONTADO_IGUAL);
+    // fora do ajuste pela contagem, quantidade 0 continua recusada, mesmo nunca movimentado
+    const nova = estoque({ saldo: 0, unidade: 'L' });
+    expect(() => nova.lancar({ tipo: 'compra', quantidade: 0 })).toThrow('A quantidade precisa ser maior que zero.');
+    expect(() => nova.lancar({ tipo: 'ajuste', sentido: 'entrada', quantidade: 0, responsavel: 'Dona', motivo: 'x' })).toThrow('A quantidade precisa ser maior que zero.');
   });
   it('a perda nunca passa do saldo: a recusa diz quanto há (em kg também, convertido)', () => {
     const e = estoque({ saldo: 1.5, unidade: 'kg' });

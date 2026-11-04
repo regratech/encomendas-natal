@@ -24,7 +24,7 @@ export function semAcento(texto: string): string {
 /** "2,5 kg" (até três casas). */
 export const quantidadeComUnidade = (quantidade: number, unidade: string) => `${numeroBR(quantidade, 3)} ${unidade}`;
 /** "+2,5 kg" ou "−1 kg": o sinal diz se entrou ou saiu. */
-export const quantidadeComSinal = (quantidade: number, unidade: string) => `${quantidade < 0 ? '−' : '+'}${numeroBR(Math.abs(quantidade), 3)} ${unidade}`;
+export const quantidadeComSinal = (quantidade: number, unidade: string) => `${quantidade < 0 ? '−' : quantidade > 0 ? '+' : ''}${numeroBR(Math.abs(quantidade), 3)} ${unidade}`;
 
 /** O número de um campo de formulário como texto ("12,5"); vazio quando não há. */
 export const textoDoNumero = (n: number | undefined) => (n === undefined ? '' : String(n).replace('.', ','));
@@ -52,6 +52,7 @@ export function rotuloDaOrigem(origem: string): string {
   if (origem.startsWith('tarefa:')) return 'Tarefa de produção';
   if (origem.startsWith('producao-do-preparo:')) return 'Produção do preparo';
   if (origem === 'importacao') return 'Importação de planilha';
+  if (origem === 'inventario') return 'Inventário';
   return origem;
 }
 
@@ -71,6 +72,11 @@ export function SeloDoEstoque({ situacao }: { situacao: SituacaoDoEstoque }) {
       {situacao}
     </span>
   );
+}
+
+/** O selo do insumo marcado como "Não uso" (pedido da dona de 03/11/2026): fica no lugar do selo do estoque. */
+export function SeloNaoUso() {
+  return <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full bg-muted px-2.5 py-0.5 text-[12px] font-semibold text-muted-foreground">Não uso</span>;
 }
 
 /** Um valor com o seu rótulo pequeno em cima (as "colunas" de cada item, que no celular ficam empilhadas). */

@@ -116,4 +116,33 @@ describe('importação da planilha no servidor', () => {
     const muitas = Array.from({ length: 5001 }, (_, i) => ({ linha: i + 2, celulas: { nome: `Produto ${i}`, categoria: 'Tortas', preco: 1 } }));
     await expect(criarRepositoriosRemotos('/api', adm.buscar).importacao.aplicarProdutos({ linhas: muitas })).rejects.toThrow('A aba Produtos tem mais de 5.000 linhas.');
   });
+
+  it('o Inventário (03/11/2026): a cozinha e o entregador recebem 403, sem gravar; o administrador lança com o nome de quem entrou', async () => {
+    const armazenamento = criarArmazenamento();
+    const app = criarAppDeTeste(armazenamento);
+    const adm = navegador(app);
+    await adm.entrarComoAdm();
+    const repos = criarRepositoriosRemotos('/api', adm.buscar);
+    await repos.usuarios.salvar({ nome: 'Rita', contato: '(11) 92222-3333', login: 'rita@equipe.com', perfil: 'cozinha', senha: 'cozinha1' });
+    await repos.entregadores.salvar({ nome: 'Zé', telefones: ['(11) 91111-1111'], vinculo: 'buffet', login: 'ze@equipe.com', senha: 'entrega1' });
+    const insumo = await repos.insumos.salvar({ nome: 'Açúcar Zeta', categoria: 'Zeta', unidade: 'kg', precoPorEmbalagem: 5, quantidadeNaEmbalagem: 1, alertaQuando: 'atingir' });
+    await repos.estoque.lancar({ alvo: 'insumo', alvoId: insumo.id, tipo: 'compra', quantidade: 2, chaveDaOperacao: 'c1' });
+    const dados = { inventarioId: 'inv-1', linhas: [{ insumoId: insumo.id, contado: 500, unidade: 'g' as const }], responsavel: 'Nome digitado' };
+
+    const cozinha = navegador(app);
+    await cozinha.postar('/api/sessao/entrar', { email: 'rita@equipe.com', senha: 'cozinha1' });
+    const entregador = navegador(app);
+    await entregador.postar('/api/sessao/entrar', { email: 'ze@equipe.com', senha: 'entrega1' });
+    const versao = armazenamento.versao();
+    for (const n of [cozinha, entregador]) {
+      const r = await n.chamar('estoque', 'inventario', dados);
+      expect([r.status, await r.json()]).toEqual([403, { erro: MENSAGEM_SEM_PERMISSAO, acesso: true }]);
+    }
+    expect(armazenamento.versao()).toBe(versao);
+
+    expect(await repos.estoque.inventario(dados)).toEqual({ ajustados: 1, iguais: 0, recusados: [] });
+    const [ajuste] = await repos.estoque.movimentacoes({ alvo: 'insumo', alvoId: insumo.id });
+    expect(ajuste).toMatchObject({ tipo: 'ajuste', motivo: 'Inventário', origem: 'inventario', responsavel: ACESSO_ADM.email, chaveDaOperacao: `inventario:inv-1:${insumo.id}` });
+    expect((await repos.insumos.listar()).find((i) => i.id === insumo.id)!.saldo).toBeCloseTo(0.5, 9);
+  });
 });
