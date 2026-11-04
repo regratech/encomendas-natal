@@ -1,6 +1,6 @@
 /**
  * O Inventário (pedido da dona de 03/11/2026): cada insumo contado vira um ajuste até o contado, lançado com
- * `estoque.lancar` (a regra de sempre); uma linha com problema não para as outras; salvar de novo não lança outra vez.
+ * a regra de sempre do `estoque.lancar` (com uma gravação só de cada lista); uma linha com problema não para as outras; salvar de novo não lança outra vez.
  */
 import { describe, expect, it } from 'vitest';
 import { ORIGEM_ESTOQUE } from '@/dominio/compras';
@@ -175,5 +175,47 @@ describe('estoque.inventario', () => {
     const { r, a, doInventario } = await comEstoque();
     await expect(r.estoque.inventario({ inventarioId: 'inv-1', linhas: [{ insumoId: a.id, contado: 1, unidade: 'kg' }] })).rejects.toBeInstanceOf(ErroDeAcesso);
     expect(await doInventario()).toEqual([]);
+  });
+
+  it('2.000 insumos e 300 contados: tudo lançado com uma gravação só de cada lista (não uma por linha)', async () => {
+    const m = memoria();
+    const r = criarRepositoriosLocais(m);
+    const modelo = await r.insumos.salvar(acucar);
+    const todos = Array.from({ length: 2000 }, (_, n) => ({ ...modelo, id: `zeta-${n}`, nome: `Insumo Zeta ${n}` }));
+    m.setItem('encomendas:insumos', JSON.stringify(todos));
+    const linhas = todos.slice(0, 300).map((i, n) => ({ insumoId: i.id, contado: n % 3, unidade: 'kg' as const }));
+    const gravacoes = new Map<string, number>();
+    const gravarDeVerdade = m.setItem;
+    m.setItem = (k, v) => {
+      gravacoes.set(k, (gravacoes.get(k) ?? 0) + 1);
+      gravarDeVerdade(k, v);
+    };
+    expect(await r.estoque.inventario({ inventarioId: 'inv-1', linhas, responsavel: 'Dona' })).toEqual({ ajustados: 300, iguais: 0, recusados: [] });
+    m.setItem = gravarDeVerdade;
+    expect(gravacoes.get('encomendas:movimentacoes')).toBe(1);
+    expect(gravacoes.get('encomendas:insumos')).toBe(1);
+    expect(gravacoes.get('encomendas:lista-de-compras')).toBe(1);
+    const lancadas = (await r.estoque.movimentacoes()).filter((x) => x.origem === 'inventario');
+    expect(lancadas).toHaveLength(300);
+    const depois = new Map((await r.insumos.listar()).map((i) => [i.id, i]));
+    expect(depois.get('zeta-0')).toMatchObject({ saldo: 0, ultimaMovimentacaoEm: expect.any(String) });
+    expect(depois.get('zeta-2')!.saldo).toBe(2);
+    expect(depois.get('zeta-299')!.saldo).toBe(2);
+    expect(depois.get('zeta-300')!.ultimaMovimentacaoEm).toBeUndefined();
+    // os contados 0 (nunca informados até agora) entram na lista de compras como zerados; os outros, não
+    const naLista = (await r.compras.listar()).map((i) => i.nome);
+    expect(naLista).toHaveLength(100);
+    expect(naLista).toContain('Insumo Zeta 0');
+    expect(naLista).not.toContain('Insumo Zeta 1');
+    // salvar de novo: nada é lançado nem gravado
+    gravacoes.clear();
+    m.setItem = (k, v) => {
+      gravacoes.set(k, (gravacoes.get(k) ?? 0) + 1);
+      gravarDeVerdade(k, v);
+    };
+    expect(await r.estoque.inventario({ inventarioId: 'inv-1', linhas, responsavel: 'Dona' })).toEqual({ ajustados: 300, iguais: 0, recusados: [] });
+    m.setItem = gravarDeVerdade;
+    expect(gravacoes.size).toBe(0);
+    expect((await r.estoque.movimentacoes()).filter((x) => x.origem === 'inventario')).toHaveLength(300);
   });
 });

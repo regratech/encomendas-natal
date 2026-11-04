@@ -1112,15 +1112,36 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
         const resumo = { ajustados: 0, iguais: 0, recusados: [] as { insumoId: string; erro: string }[] };
         // o mesmo insumo duas vezes na mesma chamada: vale a última contagem
         const linhas = [...new Map(dados.linhas.map((l) => [l?.insumoId, l] as const)).values()];
+        // uma leitura e uma gravação por chave, como a importação do estoque: com quase dois mil insumos, lançar linha a
+        // linha relia e regravava as listas inteiras a cada linha. A regra de cada linha é a mesma do `lancar`.
+        const todas = [...movimentacoes()];
+        const lista = [...insumos()];
+        const indiceDe = new Map(lista.map((i, n) => [i.id, n]));
+        const lancadas = new Set(todas.map((m) => m.chaveDaOperacao));
+        const alterados = new Map<string, Insumo>();
         for (const linha of linhas) {
           const insumoId = typeof linha?.insumoId === 'string' ? linha.insumoId : '';
           try {
             // só os insumos que a tela do Inventário mostra: ativos e sem "Não uso"
-            const insumo = insumos().find((i) => i.id === insumoId);
-            if (!insumo || !insumoAtivo(insumo) || insumo.naoUso) throw new ErroDeAcesso(MENSAGEM_INSUMO_NAO_ENCONTRADO);
+            const indice = indiceDe.get(insumoId);
+            const insumo = indice === undefined ? undefined : lista[indice];
+            if (indice === undefined || !insumo || !insumoAtivo(insumo) || insumo.naoUso) throw new ErroDeAcesso(MENSAGEM_INSUMO_NAO_ENCONTRADO);
             // salvar de novo: o ajuste desta linha já foi lançado (conta como ajustado, sem lançar outra vez)
             const chave = chaveDaLinhaDoInventario(inventarioId, insumoId);
-            if (!movimentacoes().some((m) => m.chaveDaOperacao === chave)) lancar(movimentacaoDoInventario(inventarioId, linha, responsavel));
+            if (!lancadas.has(chave)) {
+              const { movimentacao, saldo, repetida } = aplicarMovimentacao(
+                { saldo: insumo.saldo, unidade: insumo.unidade, ultimaMovimentacaoEm: insumo.ultimaMovimentacaoEm },
+                todas,
+                movimentacaoDoInventario(inventarioId, linha, responsavel),
+                { id: globalThis.crypto.randomUUID(), data: new Date().toISOString(), custoUnitario: precoPorUnidade(insumo) },
+              );
+              if (!repetida) {
+                todas.push(movimentacao);
+                lancadas.add(chave);
+                lista[indice] = { ...insumo, saldo, ultimaMovimentacaoEm: movimentacao.data };
+                alterados.set(insumoId, lista[indice]);
+              }
+            }
             resumo.ajustados++;
           } catch (erro) {
             // só a recusa da regra fica na linha; uma falha ao gravar (ou outra qualquer) para tudo e sobe
@@ -1128,6 +1149,12 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
             if (erro.message === MENSAGEM_CONTADO_IGUAL) resumo.iguais++;
             else resumo.recusados.push({ insumoId, erro: erro.message });
           }
+        }
+        // como o `lancar`: a movimentação, o saldo novo e o alerta de cada insumo que mudou na lista de compras
+        if (alterados.size) {
+          gravar(CHAVES.movimentacoes, todas);
+          gravar(CHAVES.insumos, lista);
+          gravarLista([...alterados.values()].reduce((l, i) => verificarInsumoNaLista(l, i), listaDeCompras()));
         }
         return resumo;
       },
