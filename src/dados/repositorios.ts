@@ -40,7 +40,6 @@ import {
   aplicarMovimentacao,
   MENSAGEM_CONTADO_IGUAL,
   MENSAGEM_SEM_RESPONSAVEL,
-  preparoAtivo,
   MENSAGEM_PREPARO_EM_USO,
   saldoPelasMovimentacoes,
   usosDoPreparo,
@@ -62,7 +61,6 @@ import {
   ondeOPreparoEUsado,
   origemDaProducaoDoPreparo,
   planejarProducao,
-  precisaProduzir,
   rendimentoDoPreparo,
   resumoDoPreparo,
   type DadosDaProducao,
@@ -985,7 +983,6 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
         return c.preparos.map((p): PreparoComCusto => {
           const { custoUnitario, calculado, origem } = custoDoPreparo(p, c);
           const daDemanda = demanda[p.id] ?? 0;
-          const { aProduzir, motivos } = preparoAtivo(p) ? precisaProduzir(p, daDemanda) : { aProduzir: 0, motivos: [] };
           return {
             ...p,
             custoAtual: custoUnitario,
@@ -995,8 +992,6 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
             rendimento: rendimentoDoPreparo(p, c.receitas),
             usadoEm: ondeOPreparoEUsado(p, c.receitas, todosOsProdutos),
             demanda: daDemanda,
-            aProduzir,
-            motivosParaProduzir: motivos,
             resumo: resumoDoPreparo(p, todas),
           };
         });
