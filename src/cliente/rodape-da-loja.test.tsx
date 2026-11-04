@@ -64,6 +64,19 @@ describe('rodapé da vitrine', () => {
     }
   });
 
+  it('mostra o e-mail e o endereço do contato público', async () => {
+    const rodape = await lojaCom({ nomeDoBuffet: 'Buffet da Dona', enderecoRetirada: 'Rua Retirada, 9', contatoPublico: { email: 'oi@dona.com', endereco: 'Rua Pública, 5' } });
+    expect(within(rodape).getByRole('link', { name: 'E-mail: oi@dona.com' })).toHaveAttribute('href', 'mailto:oi@dona.com');
+    expect(within(rodape).getByRole('link', { name: 'Endereço: Rua Pública, 5' })).toBeInTheDocument();
+    expect(within(rodape).queryByText('Rua Retirada, 9')).toBeNull();
+  });
+
+  it('sem endereço no contato público, usa o endereço de retirada, com o link do mapa', async () => {
+    const rodape = await lojaCom({ nomeDoBuffet: 'Buffet da Dona', enderecoRetirada: 'Rua Retirada, 9', contatoPublico: { email: 'oi@dona.com' } });
+    const link = within(rodape).getByRole('link', { name: 'Endereço: Rua Retirada, 9' });
+    expect(link).toHaveAttribute('href', 'https://www.google.com/maps/search/?api=1&query=Rua%20Retirada%2C%209');
+  });
+
   it('não tem texto de taxa de entrega, cupom nem horário', async () => {
     const rodape = await lojaCom({ nomeDoBuffet: 'Buffet da Dona' });
     expect(rodape.textContent).not.toMatch(/taxa|cupom|hor[aá]rio/i);

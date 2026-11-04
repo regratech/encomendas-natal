@@ -169,11 +169,13 @@ function ProdutosDaSecao(props: { itens: Produto[]; embalagens: Embalagem[]; cel
   const { itens, embalagens, celular, computador } = props;
   const embalagemDe = (p: Produto) => embalagens.find((e) => e.id === p.embalagemId);
   const desenhar = (modo: ModoDeExibicao, tela: 'todas' | 'celular' | 'computador') => {
-    const visibilidade = tela === 'celular' ? 'lg:hidden' : tela === 'computador' ? 'hidden lg:grid' : modo === 'lista' ? 'lg:grid' : '';
+    // a lista fica sempre em uma coluna (um produto por linha); os cartões, em grade
+    const aparece = modo === 'lista' ? 'lg:block' : 'lg:grid';
+    const visibilidade = tela === 'celular' ? 'lg:hidden' : tela === 'computador' ? `hidden ${aparece}` : '';
     return modo === 'lista' ? (
-      <ul key={tela} data-modo-da-loja="lista" data-tela={tela} className={cn(tela !== 'celular' && 'lg:grid-cols-2 lg:gap-x-10', visibilidade)}>
+      <ul key={tela} data-modo-da-loja="lista" data-tela={tela} className={visibilidade}>
         {itens.map((p) => (
-          <li key={p.id} className="border-b border-border last:border-b-0 lg:last:border-b">
+          <li key={p.id} className="border-b border-border last:border-b-0">
             <LinhaDoProduto produto={p} embalagem={embalagemDe(p)} />
           </li>
         ))}

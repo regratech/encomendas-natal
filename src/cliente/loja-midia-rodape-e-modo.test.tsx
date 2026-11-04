@@ -154,7 +154,8 @@ describe('loja: lista ou cartões, no computador e no celular', () => {
       ['lista', 'computador'],
     ]);
     expect(listas[0]).toHaveClass('grid', 'lg:hidden');
-    expect(listas[1]).toHaveClass('hidden', 'lg:grid', 'lg:grid-cols-2');
+    expect(listas[1]).toHaveClass('hidden', 'lg:block');
+    expect(listas[1].className).not.toMatch(/grid-cols/);
   });
 
   it('o cartão esgotado fica apagado, com o aviso no lugar do botão, e abre a mesma janela do produto', async () => {
@@ -189,13 +190,13 @@ describe('loja: menos margem em telas grandes (04/11/2026)', () => {
     expect(main).toHaveClass('max-w-5xl', 'xl:max-w-7xl');
   });
 
-  it('a lista no computador vira 2 colunas de linhas (lg), sem mudar nada até lg', async () => {
+  it('a lista fica em uma coluna em qualquer largura, uma linha embaixo da outra', async () => {
     const main = await abrirLoja();
     const lista = main.querySelector('ul[data-modo-da-loja="lista"]')!;
-    expect(lista).toHaveClass('lg:grid-cols-2');
-    // a linha entre os produtos vem de cada li (o divide-y do ul sumia com as 2 colunas)
-    expect(lista.className).not.toMatch(/divide-y/);
-    expect(lista.firstElementChild).toHaveClass('border-b', 'border-border', 'lg:last:border-b');
+    expect(lista.className).not.toMatch(/grid/);
+    // a linha entre os produtos vem de cada li; a última não tem linha embaixo
+    expect(lista.firstElementChild).toHaveClass('border-b', 'border-border', 'last:border-b-0');
+    expect(lista.firstElementChild!.className).not.toMatch(/lg:last/);
     // a coluna da loja (e a barra de categorias que está dentro dela) ocupa o main inteiro a partir de lg
     const coluna = lista.closest('div.mx-auto')!;
     expect(coluna).toHaveClass('max-w-3xl', 'lg:max-w-none');

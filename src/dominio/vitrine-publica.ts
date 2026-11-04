@@ -143,16 +143,19 @@ const siteLegivel = (site: string) => site.replace(/^https?:\/\//i, '').replace(
 /**
  * Os contatos do rodapé, só os preenchidos e válidos, na ordem: WhatsApp, telefone, e-mail, endereço, Instagram,
  * Facebook, TikTok e site. O WhatsApp é o mesmo do pagamento (Configurações › Informações do buffet).
+ * Sem endereço no contato público, vale o de retirada do buffet (se houver).
  */
-export function itensDoRodape(contato: ContatoPublico | undefined, whatsapp?: string): ItemDoRodape[] {
+export function itensDoRodape(contato: ContatoPublico | undefined, whatsapp?: string, enderecoRetirada?: string): ItemDoRodape[] {
   const { contato: c } = lerContatoPublico((contato ?? {}) as Record<string, unknown>);
   const itens: ItemDoRodape[] = [];
   const zap = whatsapp ? linkDoWhatsApp(whatsapp, '') : null;
   if (whatsapp && zap) itens.push({ tipo: 'whatsapp', rotulo: 'WhatsApp', texto: mascararTelefone(whatsapp), href: zap, externo: true });
   if (c.telefone) itens.push({ tipo: 'telefone', rotulo: 'Telefone', texto: c.telefone, href: `tel:+55${digitos(c.telefone)}` });
   if (c.email) itens.push({ tipo: 'email', rotulo: 'E-mail', texto: c.email, href: `mailto:${c.email}` });
-  if (c.endereco)
-    itens.push({ tipo: 'endereco', rotulo: 'Endereço', texto: c.endereco, href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.endereco.replace(/\s+/g, ' '))}`, externo: true });
+  // sem endereço no contato público, vale o de retirada do buffet, em uma linha, com o mesmo link do mapa
+  const endereco = c.endereco || (enderecoRetirada ?? '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean).join(', ');
+  if (endereco)
+    itens.push({ tipo: 'endereco', rotulo: 'Endereço', texto: endereco, href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(endereco.replace(/\s+/g, ' '))}`, externo: true });
   if (c.instagram) itens.push({ tipo: 'instagram', rotulo: 'Instagram', texto: `@${c.instagram}`, href: `https://www.instagram.com/${c.instagram}/`, externo: true });
   if (c.facebook) {
     const link = c.facebook.startsWith('https://') ? c.facebook : `https://www.facebook.com/${c.facebook}`;

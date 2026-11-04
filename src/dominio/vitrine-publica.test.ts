@@ -91,6 +91,10 @@ describe('rodapé da loja: os contatos públicos', () => {
       { tipo: 'tiktok', texto: '@regra3', href: 'https://www.tiktok.com/@regra3' },
     ]);
     expect(itensDoRodape(undefined, '')).toEqual([]);
+    // sem endereço no contato público, vale o de retirada (em uma linha, com o mesmo link do mapa); com ele, o do contato
+    expect(itensDoRodape({}, '', 'Rua A, 1\n  Centro\n')).toMatchObject([{ tipo: 'endereco', texto: 'Rua A, 1, Centro', href: 'https://www.google.com/maps/search/?api=1&query=Rua%20A%2C%201%2C%20Centro', externo: true }]);
+    expect(itensDoRodape({ endereco: 'Rua B, 2' }, '', 'Rua A, 1')).toMatchObject([{ tipo: 'endereco', texto: 'Rua B, 2' }]);
+    expect(itensDoRodape({}, '', '  ')).toEqual([]);
     // um valor guardado estragado não vira link
     expect(itensDoRodape({ site: 'javascript:alert(1)' } as never)).toEqual([]);
   });

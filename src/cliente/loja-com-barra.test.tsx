@@ -110,6 +110,40 @@ describe('a loja aberta pela barra', () => {
   });
 });
 
+// o rodapé é de cada buffet: nome, e-mail, endereço, WhatsApp e a linha do ano vêm da configuração da loja aberta
+describe('o rodapé de cada loja', () => {
+  const rodapeDe = () => within(document.querySelector<HTMLElement>('footer[aria-label="Contatos do buffet"]')!);
+  const configurar = (repos: ReturnType<typeof criarRepositoriosLocais>, nome: string, email: string, endereco: string, whatsapp: string) =>
+    repos.configuracao.salvar({ chavePix: 'pix@buffet.com', whatsapp, nomeDoBuffet: nome, enderecoRetirada: '', contatoPublico: { email, endereco } });
+
+  it('em /fulano, o rodapé é do Fulano; na raiz, é do Regra 3 (nada de um na loja do outro)', async () => {
+    const ano = new Date().getFullYear();
+    const repos = criarRepositoriosLocais(localStorage);
+    await configurar(repos, 'Fulano', 'oi@fulano.com', 'Rua do Fulano, 10', '11911112222');
+    servidorDaLoja(null);
+    abrirEm('/fulano');
+    const { unmount } = montarComoNoNavegador();
+    await waitFor(() => expect(document.querySelector('footer[aria-label="Contatos do buffet"]')).not.toBeNull());
+    expect(await rodapeDe().findByText('Fulano')).toBeInTheDocument();
+    expect(rodapeDe().getByText('oi@fulano.com')).toBeInTheDocument();
+    expect(rodapeDe().getByText('Rua do Fulano, 10')).toBeInTheDocument();
+    expect(rodapeDe().getByText('(11) 91111-2222')).toBeInTheDocument();
+    expect(rodapeDe().getByText(`© ${ano} Fulano`)).toBeInTheDocument();
+    expect(document.querySelector('footer')!.textContent).not.toContain('Regra 3');
+    unmount();
+    vi.unstubAllGlobals();
+
+    abrirEm('/');
+    await configurar(repos, 'Regra 3', 'oi@regra3.com', 'Rua da Regra, 3', '11933334444');
+    renderizarApp('/', { repositorios: repos });
+    await waitFor(() => expect(document.querySelector('footer[aria-label="Contatos do buffet"]')).not.toBeNull());
+    expect(await rodapeDe().findByText('oi@regra3.com')).toBeInTheDocument();
+    expect(rodapeDe().getByText('Rua da Regra, 3')).toBeInTheDocument();
+    expect(rodapeDe().getByText(`© ${ano} Regra 3`)).toBeInTheDocument();
+    expect(document.querySelector('footer')!.textContent).not.toMatch(/Fulano/);
+  });
+});
+
 describe('a sacola é de cada loja', () => {
   it('a sacola de /fulano não aparece no Regra 3, e a do Regra 3 não aparece em /fulano', async () => {
     const usuario = userEvent.setup();

@@ -38,7 +38,7 @@ describe('capa da vitrine', () => {
   it('sem foto e sem frase: uma faixa de cor do tema, nenhuma imagem de capa e nenhum parágrafo vazio', async () => {
     await loja({});
     const capa = await screen.findByRole('region', { name: 'Capa do buffet' });
-    expect(capa.querySelector('[data-capa-sem-foto]')).toHaveClass('bg-primary');
+    expect(capa.querySelector('[data-capa-sem-foto]')).toHaveClass('bg-primary', 'h-28', 'sm:h-36');
     expect(capa.querySelector('img[src*="capa-do-buffet"]')).toBeNull();
     expect(capa.querySelectorAll('p')).toHaveLength(0);
     expect(within(capa).getByRole('heading', { name: 'Regra 3' })).toBeInTheDocument();

@@ -78,7 +78,7 @@ export function RodapeDaLoja() {
   if (!c) return null;
   const frase = identidade.data?.fraseDaVitrine?.trim();
   const retirada = !!c.enderecoRetirada?.trim();
-  const itens = itensDoRodape(c.contatoPublico, c.whatsapp);
+  const itens = itensDoRodape(c.contatoPublico, c.whatsapp, c.enderecoRetirada);
   const grupos = GRUPOS.map((g) => ({ ...g, itens: itens.filter((i) => g.tipos.includes(i.tipo)) })).filter((g) => g.itens.length > 0);
 
   const rodape = (

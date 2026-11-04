@@ -25,9 +25,9 @@ export function CapaDaLoja() {
   return (
     <section aria-label="Capa do buffet" className="mt-4 rounded-lg bg-card shadow-cartao sm:mt-6">
       {foto ? (
-        <img src={foto} alt="" className="h-36 w-full rounded-t-lg object-cover sm:h-52" />
+        <img src={foto} alt="" className="h-44 w-full rounded-t-lg object-cover sm:h-60" />
       ) : (
-        <div data-capa-sem-foto className="h-20 w-full rounded-t-lg bg-primary sm:h-28" />
+        <div data-capa-sem-foto className="h-28 w-full rounded-t-lg bg-primary sm:h-36" />
       )}
       <div className="flex items-center gap-4 px-4 pb-4 pt-3 sm:px-5">
         {/* o cartão acompanha o tema (bg-card): o Logo escolhe o do fundo em que ele está */}
