@@ -1,9 +1,13 @@
-import { Facebook, Globe, Instagram, Mail, MapPin, Phone, type LucideIcon } from 'lucide-react';
+import { createContext, useContext, type SVGProps } from 'react';
+import { createPortal } from 'react-dom';
+import { Facebook, Globe, Instagram, Mail, MapPin, Phone, Store, Truck, type LucideIcon } from 'lucide-react';
 import { IconeDoWhatsApp } from '@/componentes/icone-whatsapp';
-import type { SVGProps } from 'react';
+import { useIdentidadeVisual } from '@/componentes/identidade-visual';
+import { Logo } from '@/componentes/logo';
 import { useConfiguracao } from '@/dados/consultas';
 import { itensDoRodape, type ItemDoRodape } from '@/dominio/vitrine-publica';
 import { cn } from '@/lib/utils';
+import { useNomeDoBuffet } from './nome-do-buffet';
 
 /** O símbolo do TikTok (o pacote de ícones não tem): a nota musical, no traço dos outros ícones. */
 function IconeDoTiktok(props: SVGProps<SVGSVGElement>) {
@@ -51,39 +55,75 @@ function Item({ item }: { item: ItemDoRodape }) {
 }
 
 /**
- * O rodapé da loja (pedido da dona de 26/10/2026): o nome do buffet e os contatos públicos de Configurações ›
+ * Onde o rodapé é desenhado: o layout do cliente guarda aqui um lugar fora da largura do conteúdo (o `<main>`), para a faixa
+ * ocupar a tela de ponta a ponta. Sem esse lugar, o rodapé fica onde a loja o põe.
+ */
+export const LugarDoRodape = createContext<HTMLElement | null>(null);
+
+/**
+ * O rodapé da loja (pedido da dona de 03/11/2026): uma faixa de ponta a ponta, no fundo do tema (claro e escuro), com a
+ * borda de cima. À esquerda, o logo, o nome do buffet, a frase da vitrine (se houver) e as formas de receber ("Entrega"
+ * sempre e "Retirada" quando há endereço de retirada, como na capa); ao lado, os contatos públicos de Configurações ›
  * Informações do buffet (WhatsApp, telefone, e-mail, endereço, Instagram, Facebook, TikTok e site), só o que estiver
- * preenchido; grupo sem nada não aparece e, sem nada preenchido, o rodapé inteiro não aparece. As cores são as do tema
- * (claro e escuro). As redes, o site, o WhatsApp e o mapa abrem em outra aba.
+ * preenchido (grupo sem nada não aparece). Na última linha, o ano e o nome. Sem nenhum contato, o rodapé continua e
+ * fecha a página. As redes, o site, o WhatsApp e o mapa abrem em outra aba. O espaço de baixo (`pb-28`) deixa a barra da
+ * sacola, presa embaixo, sem cobrir o rodapé.
  */
 export function RodapeDaLoja() {
   const configuracao = useConfiguracao();
+  const identidade = useIdentidadeVisual();
+  const nome = useNomeDoBuffet();
+  const lugar = useContext(LugarDoRodape);
   const c = configuracao.data;
   if (!c) return null;
-  const nome = c.nomeDoBuffet?.trim() ?? '';
+  const frase = identidade.data?.fraseDaVitrine?.trim();
+  const retirada = !!c.enderecoRetirada?.trim();
   const itens = itensDoRodape(c.contatoPublico, c.whatsapp);
   const grupos = GRUPOS.map((g) => ({ ...g, itens: itens.filter((i) => g.tipos.includes(i.tipo)) })).filter((g) => g.itens.length > 0);
-  if (!nome && grupos.length === 0) return null;
 
-  return (
-    <footer aria-label="Contatos do buffet" className="mt-14 border-t border-border pb-4 pt-8 text-[14px]">
-      <div className="grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
-        {nome && (
-          <div className="min-w-0">
-            <p className="font-titulo text-[18px] font-semibold leading-snug text-foreground">{nome}</p>
+  const rodape = (
+    <footer aria-label="Contatos do buffet" className="mt-14 border-t border-border bg-card pb-28 pt-10 text-[14px]">
+      <div className="mx-auto flex max-w-5xl flex-col gap-8 px-4 sm:px-6 lg:flex-row lg:justify-between lg:gap-12">
+        <div className="flex min-w-0 flex-col gap-3 lg:max-w-xs">
+          <Logo altura={40} decorativa className="max-w-[160px] object-contain" />
+          <p className="font-titulo text-[18px] font-semibold leading-snug text-foreground">{nome}</p>
+          {frase && (
+            <p data-frase-do-rodape className="break-words text-muted-foreground">
+              {frase}
+            </p>
+          )}
+          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] font-medium text-muted-foreground">
+            <li className="inline-flex items-center gap-1.5">
+              <Truck className="h-4 w-4" aria-hidden />
+              Entrega
+            </li>
+            {retirada && (
+              <li className="inline-flex items-center gap-1.5">
+                <Store className="h-4 w-4" aria-hidden />
+                Retirada
+              </li>
+            )}
+          </ul>
+        </div>
+        {grupos.length > 0 && (
+          <div className="flex min-w-0 flex-col gap-6 lg:flex-row lg:gap-12">
+            {grupos.map((g) => (
+              <section key={g.titulo} aria-label={g.titulo} className="min-w-0">
+                <h2 className="sobretitulo mb-2">{g.titulo}</h2>
+                <ul className="grid gap-0.5">
+                  {g.itens.map((i) => (
+                    <Item key={i.tipo} item={i} />
+                  ))}
+                </ul>
+              </section>
+            ))}
           </div>
         )}
-        {grupos.map((g) => (
-          <section key={g.titulo} aria-label={g.titulo} className="min-w-0">
-            <h2 className="sobretitulo mb-2">{g.titulo}</h2>
-            <ul className="grid gap-0.5">
-              {g.itens.map((i) => (
-                <Item key={i.tipo} item={i} />
-              ))}
-            </ul>
-          </section>
-        ))}
       </div>
+      <p className="mx-auto mt-8 max-w-5xl border-t border-border px-4 pt-4 text-[12px] text-muted-foreground sm:px-6">
+        © {new Date().getFullYear()} {nome}
+      </p>
     </footer>
   );
+  return lugar ? createPortal(rodape, lugar) : rodape;
 }

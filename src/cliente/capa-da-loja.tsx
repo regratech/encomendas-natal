@@ -2,24 +2,24 @@ import { Store, Truck } from 'lucide-react';
 import { useIdentidadeVisual } from '@/componentes/identidade-visual';
 import { Logo } from '@/componentes/logo';
 import { useConfiguracao } from '@/dados/consultas';
-import { nomeDaLojaNoCaminho } from '@/dominio/endereco-da-loja';
 import { enderecoDaCapa } from '@/dominio/identidade-visual';
+import { useNomeDoBuffet } from './nome-do-buffet';
 
 /**
  * A capa da vitrine (03/11/2026): a foto larga do buffet (sem foto, uma faixa na cor de destaque do tema), o cartão com o
  * logo, o nome, a frase curta e as formas de receber: "Entrega" sempre e "Retirada" quando há endereço de retirada em
  * Configurações. Sem frase, nada no lugar dela (nenhum parágrafo vazio). Espera a identidade e a configuração chegarem
  * para não mostrar a faixa e logo trocá-la pela foto. O logo é o mesmo do topo (sem o do buffet, o do sistema); sem o nome
- * em Configurações, o nome do endereço da loja com barra ou, no Regra 3, "Regra 3" (como o servidor faz nos e-mails).
+ * em Configurações, o do endereço da loja com barra (iniciais maiúsculas) ou, no Regra 3, "Regra 3".
  */
 export function CapaDaLoja() {
   const identidade = useIdentidadeVisual();
   const configuracao = useConfiguracao();
+  const nome = useNomeDoBuffet();
   if (identidade.isPending || configuracao.isPending) return null;
 
   const foto = enderecoDaCapa(identidade.data?.capa);
   const frase = identidade.data?.fraseDaVitrine?.trim();
-  const nome = configuracao.data?.nomeDoBuffet?.trim() || nomeDaLojaNoCaminho(globalThis.location?.pathname ?? '') || 'Regra 3';
   const retirada = !!configuracao.data?.enderecoRetirada?.trim();
 
   return (

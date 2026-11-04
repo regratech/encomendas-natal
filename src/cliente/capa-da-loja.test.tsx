@@ -62,7 +62,7 @@ describe('capa da vitrine', () => {
     window.history.replaceState(null, '', '/fulano');
     try {
       await loja({}, '', '');
-      expect(within(await screen.findByRole('region', { name: 'Capa do buffet' })).getByRole('heading', { name: 'fulano' })).toBeInTheDocument();
+      expect(within(await screen.findByRole('region', { name: 'Capa do buffet' })).getByRole('heading', { name: 'Fulano' })).toBeInTheDocument();
     } finally {
       window.history.replaceState(null, '', '/');
     }

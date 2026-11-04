@@ -1,0 +1,71 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { criarRepositoriosLocais } from '@/dados/repositorios';
+import { renderizarApp } from '../../testes/renderizar';
+
+const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+
+async function lojaCom(configuracao: Record<string, unknown>, identidade: { logo?: string; fraseDaVitrine?: string } = {}) {
+  const repos = criarRepositoriosLocais(localStorage);
+  await repos.identidade.salvar({ conjunto: 'ocre', ...identidade });
+  await repos.configuracao.salvar({ chavePix: 'pix@buffet.com', whatsapp: '11999990000', enderecoRetirada: '', ...configuracao });
+  renderizarApp('/', { repositorios: repos });
+  return waitFor(() => {
+    const achado = document.querySelector<HTMLElement>('footer[aria-label="Contatos do buffet"]');
+    if (!achado) throw new Error('sem rodapé');
+    return achado;
+  });
+}
+
+describe('rodapé da vitrine', () => {
+  it('é uma faixa de ponta a ponta, fora da largura do conteúdo, com o fundo do tema e a borda de cima', async () => {
+    const rodape = await lojaCom({ nomeDoBuffet: 'Buffet da Dona' });
+    expect(rodape.closest('main')).toBeNull();
+    expect(rodape).toHaveClass('bg-card', 'border-t');
+    expect(rodape.className).not.toMatch(/#|\[(rgb|hsl)/);
+  });
+
+  it('mostra o logo, o nome, a frase, as formas de receber e a linha do ano', async () => {
+    const rodape = await lojaCom(
+      { nomeDoBuffet: 'Buffet da Dona', enderecoRetirada: 'Rua A, 1' },
+      { logo: PNG, fraseDaVitrine: 'Encomendas de Natal' },
+    );
+    expect(rodape.querySelector('img[src*="/api/logo-do-buffet?v="]')).not.toBeNull();
+    expect(within(rodape).getByText('Buffet da Dona')).toBeInTheDocument();
+    expect(within(rodape).getByText('Encomendas de Natal')).toBeInTheDocument();
+    expect(within(rodape).getByText('Entrega')).toBeInTheDocument();
+    expect(within(rodape).getByText('Retirada')).toBeInTheDocument();
+    expect(within(rodape).getByText(`© ${new Date().getFullYear()} Buffet da Dona`)).toBeInTheDocument();
+  });
+
+  it('sem endereço de retirada, só a Entrega; sem frase, nenhum parágrafo da frase', async () => {
+    const rodape = await lojaCom({ nomeDoBuffet: 'Buffet da Dona', enderecoRetirada: '' });
+    expect(within(rodape).getByText('Entrega')).toBeInTheDocument();
+    expect(within(rodape).queryByText('Retirada')).toBeNull();
+    expect(rodape.querySelector('[data-frase-do-rodape]')).toBeNull();
+  });
+
+  it('sem nenhum contato preenchido, o rodapé continua: logo, nome e a linha do ano', async () => {
+    const rodape = await lojaCom({ nomeDoBuffet: 'Buffet da Dona', whatsapp: '', contatoPublico: {} });
+    expect(rodape.querySelector('img[data-logo-do-sistema]')).not.toBeNull();
+    expect(within(rodape).getByText('Buffet da Dona')).toBeInTheDocument();
+    expect(rodape.querySelectorAll('[data-item-do-rodape]')).toHaveLength(0);
+    expect(within(rodape).getByText(/^© \d{4} Buffet da Dona$/)).toBeInTheDocument();
+  });
+
+  it('sem nome cadastrado, usa o nome do endereço da loja com iniciais maiúsculas', async () => {
+    window.history.replaceState(null, '', '/meu-buffet');
+    try {
+      const rodape = await lojaCom({ nomeDoBuffet: '' });
+      expect(within(rodape).getByText('Meu Buffet')).toBeInTheDocument();
+      expect(within(rodape).getByText(`© ${new Date().getFullYear()} Meu Buffet`)).toBeInTheDocument();
+    } finally {
+      window.history.replaceState(null, '', '/');
+    }
+  });
+
+  it('não tem texto de taxa de entrega, cupom nem horário', async () => {
+    const rodape = await lojaCom({ nomeDoBuffet: 'Buffet da Dona' });
+    expect(rodape.textContent).not.toMatch(/taxa|cupom|hor[aá]rio/i);
+  });
+});

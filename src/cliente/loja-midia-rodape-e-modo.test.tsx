@@ -106,12 +106,6 @@ describe('loja: o rodapé com os contatos do buffet', () => {
     expect(within(rodape).queryByRole('link', { name: /^(Telefone|Facebook|TikTok):/ })).toBeNull();
   });
 
-  it('sem nome e sem nenhum contato, a loja não tem rodapé', async () => {
-    await entrarComoCliente();
-    renderizarApp('/');
-    await screen.findByText('Beef Wellington');
-    expect(document.querySelector('footer')).toBeNull();
-  });
 });
 
 describe('loja: lista ou cartões, no computador e no celular', () => {
