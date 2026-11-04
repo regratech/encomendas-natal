@@ -77,6 +77,23 @@ describe('rodapé da vitrine', () => {
     expect(link).toHaveAttribute('href', 'https://www.google.com/maps/search/?api=1&query=Rua%20Retirada%2C%209');
   });
 
+  it('põe o endereço no bloco da esquerda, embaixo de Entrega e Retirada, sem o grupo Endereço', async () => {
+    const rodape = await lojaCom({ nomeDoBuffet: 'Buffet da Dona', enderecoRetirada: 'Rua Retirada, 9', contatoPublico: { email: 'oi@dona.com' } });
+    const esquerda = within(rodape).getByText('Buffet da Dona').parentElement as HTMLElement;
+    const endereco = within(esquerda).getByRole('link', { name: 'Endereço: Rua Retirada, 9' });
+    const retirada = within(esquerda).getByText('Retirada');
+    expect(retirada.compareDocumentPosition(endereco) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(rodape).queryByRole('region', { name: 'Endereço' })).toBeNull();
+    expect(within(rodape).getByRole('region', { name: 'Contato' })).toBeInTheDocument();
+  });
+
+  it('os direitos reservados ficam centralizados, bem embaixo, depois de tudo', async () => {
+    const rodape = await lojaCom({ nomeDoBuffet: 'Buffet da Dona', enderecoRetirada: 'Rua Retirada, 9' });
+    const direitos = within(rodape).getByText(`© ${new Date().getFullYear()} Buffet da Dona`);
+    expect(direitos).toHaveClass('text-center', 'border-t');
+    expect(rodape.lastElementChild).toBe(direitos);
+  });
+
   it('não tem texto de taxa de entrega, cupom nem horário', async () => {
     const rodape = await lojaCom({ nomeDoBuffet: 'Buffet da Dona' });
     expect(rodape.textContent).not.toMatch(/taxa|cupom|hor[aá]rio/i);

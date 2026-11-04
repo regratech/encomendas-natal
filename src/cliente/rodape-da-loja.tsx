@@ -32,7 +32,6 @@ const ICONES: Record<ItemDoRodape['tipo'], LucideIcon | typeof IconeDoTiktok | t
 
 const GRUPOS: { titulo: string; tipos: ItemDoRodape['tipo'][] }[] = [
   { titulo: 'Contato', tipos: ['whatsapp', 'telefone', 'email'] },
-  { titulo: 'Endereço', tipos: ['endereco'] },
   { titulo: 'Redes sociais', tipos: ['instagram', 'facebook', 'tiktok', 'site'] },
 ];
 
@@ -63,9 +62,9 @@ export const LugarDoRodape = createContext<HTMLElement | null>(null);
 /**
  * O rodapé da loja (pedido da dona de 03/11/2026): uma faixa de ponta a ponta, no fundo do tema (claro e escuro), com a
  * borda de cima. À esquerda, o logo, o nome do buffet, a frase da vitrine (se houver) e as formas de receber ("Entrega"
- * sempre e "Retirada" quando há endereço de retirada, como na capa); ao lado, os contatos públicos de Configurações ›
- * Informações do buffet (WhatsApp, telefone, e-mail, endereço, Instagram, Facebook, TikTok e site), só o que estiver
- * preenchido (grupo sem nada não aparece). Na última linha, o ano e o nome. Sem nenhum contato, o rodapé continua e
+ * sempre e "Retirada" quando há endereço de retirada, como na capa) e, logo embaixo delas, o endereço (04/11/2026), com o mapa; ao lado, os contatos públicos de Configurações ›
+ * Informações do buffet (WhatsApp, telefone, e-mail, Instagram, Facebook, TikTok e site), só o que estiver
+ * preenchido (grupo sem nada não aparece). Na última linha, centralizada, o ano e o nome. Sem nenhum contato, o rodapé continua e
  * fecha a página. As redes, o site, o WhatsApp e o mapa abrem em outra aba. O espaço de baixo (`pb-28`) deixa a barra da
  * sacola, presa embaixo, sem cobrir o rodapé.
  */
@@ -79,6 +78,7 @@ export function RodapeDaLoja() {
   const frase = identidade.data?.fraseDaVitrine?.trim();
   const retirada = !!c.enderecoRetirada?.trim();
   const itens = itensDoRodape(c.contatoPublico, c.whatsapp, c.enderecoRetirada);
+  const endereco = itens.find((i) => i.tipo === 'endereco');
   const grupos = GRUPOS.map((g) => ({ ...g, itens: itens.filter((i) => g.tipos.includes(i.tipo)) })).filter((g) => g.itens.length > 0);
 
   const rodape = (
@@ -104,6 +104,11 @@ export function RodapeDaLoja() {
               </li>
             )}
           </ul>
+          {endereco && (
+            <ul>
+              <Item item={endereco} />
+            </ul>
+          )}
         </div>
         {grupos.length > 0 && (
           <div className="flex min-w-0 flex-col gap-6 lg:flex-row lg:gap-12">
@@ -120,7 +125,7 @@ export function RodapeDaLoja() {
           </div>
         )}
       </div>
-      <p className="mx-auto mt-8 max-w-5xl xl:max-w-7xl border-t border-border px-4 pt-4 text-[12px] text-muted-foreground sm:px-6">
+      <p className="mx-auto mt-8 max-w-5xl xl:max-w-7xl border-t border-border px-4 pt-4 text-center text-[12px] text-muted-foreground sm:px-6">
         © {new Date().getFullYear()} {nome}
       </p>
     </footer>
