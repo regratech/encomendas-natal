@@ -2,6 +2,7 @@ import { Search, ShoppingBag, User, X } from 'lucide-react';
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useSessaoCliente } from '@/autenticacao/sessao';
+import { BotaoDoTema } from '@/componentes/botao-do-tema';
 import { paginaDeEntrar } from '@/dominio/destinos';
 import { cn } from '@/lib/utils';
 import { useSacola } from './sacola';
@@ -81,8 +82,8 @@ function BuscaDoTopo() {
 }
 
 /**
- * Lado direito do topo do cliente: a busca (na vitrine), a sacola com a bolinha da quantidade de itens e, sem conta, o
- * "Entrar" ou, com conta, o primeiro nome (leva ao perfil, onde ficam Meus pedidos e Sair). O sol/lua vem do `Topo`.
+ * Lado direito do topo do cliente: a busca (na vitrine), a sacola com a bolinha da quantidade de itens, o sol/lua (ao lado da sacola, pedido da dona de
+ * 04/11/2026) e, sem conta, o "Entrar" ou, com conta, o primeiro nome (leva ao perfil, onde ficam Meus pedidos e Sair).
  */
 export function AcoesDoTopo() {
   const { conta, carregando } = useSessaoCliente();
@@ -103,6 +104,7 @@ export function AcoesDoTopo() {
           </span>
         )}
       </Link>
+      <BotaoDoTema />
       {!carregando &&
         (conta ? (
           <Link

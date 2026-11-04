@@ -31,8 +31,8 @@ export function LogoDoInicio(props: { altura?: number; className?: string; class
  * Barra do topo das duas áreas: na loja (cliente), só a logo; na administração, o ☰ (`esquerda`) e a logo, sem selo
  * nenhum ao lado (decisão da dona). A logo sempre leva ao início da tela de quem está usando (`LogoDoInicio`).
  * No cliente, a logo fica colada à esquerda e as ações (`direita`) coladas à direita, em qualquer largura, nas mesmas
- * bordas do conteúdo da página (mesmo recuo lateral e mesma largura máxima do `main`). Nas duas, o botão do sol/lua
- * (Modo Claro e Modo Escuro) vem antes das ações.
+ * bordas do conteúdo da página (mesmo recuo lateral e mesma largura máxima do `main`). No ADM, o botão do sol/lua
+ * (Modo Claro e Modo Escuro) vem antes das ações; na loja, ele fica nas ações, ao lado da sacola.
  */
 export function Topo(props: { area: 'cliente' | 'adm'; direita?: ReactNode; esquerda?: ReactNode }) {
   const { area, direita, esquerda } = props;
@@ -44,7 +44,8 @@ export function Topo(props: { area: 'cliente' | 'adm'; direita?: ReactNode; esqu
         <LogoDoInicio className="sm:!h-6" />
         {/* o sol/lua (Modo Claro e Modo Escuro) fica sempre, antes das outras ações */}
         <div data-acoes-do-topo className="ml-auto flex shrink-0 items-center justify-end gap-1">
-          <BotaoDoTema />
+          {/* na loja, o sol/lua vem de `direita`, ao lado da sacola (pedido da dona de 04/11/2026) */}
+          {(area === 'adm' || !direita) && <BotaoDoTema />}
           {direita}
         </div>
       </div>
