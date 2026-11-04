@@ -54,3 +54,19 @@ export function comNomeDaLojaEmMinusculas(caminho: string): string {
   const prefixo = prefixoDaLoja(caminho);
   return prefixo ? `${prefixo}${caminho.slice(prefixo.length)}` : caminho;
 }
+
+/**
+ * O nome depois da barra tirado do nome do buffet (pedido da dona de 04/11/2026: o endereço aparece sozinho ao digitar o
+ * nome, sem campo de subdomínio): sem acentos, minúsculas, hífen no lugar de espaços e símbolos, no máximo 40 letras.
+ * "Buffet da Maria & Cia" vira "buffet-da-maria-cia". Quem confere se pode (formato, reservado, livre) é o servidor.
+ */
+export function nomeDaLojaDoNome(nome: string): string {
+  return nome
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40)
+    .replace(/-+$/, '');
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { comNomeDaLojaEmMinusculas, NOMES_DO_SISTEMA, nomeDaLojaNoCaminho, prefixoDaLoja, semPrefixoDaLoja } from './endereco-da-loja';
+import { comNomeDaLojaEmMinusculas, NOMES_DO_SISTEMA, nomeDaLojaNoCaminho, prefixoDaLoja, nomeDaLojaDoNome, semPrefixoDaLoja } from './endereco-da-loja';
 
 describe('o nome da loja no caminho', () => {
   it('o primeiro pedaço do caminho é o nome da loja, em minúsculas', () => {
@@ -37,5 +37,14 @@ describe('o nome da loja escrito com maiúsculas', () => {
     expect(comNomeDaLojaEmMinusculas('/fulano/finalizar')).toBe('/fulano/finalizar');
     expect(comNomeDaLojaEmMinusculas('/Adm')).toBe('/Adm');
     expect(comNomeDaLojaEmMinusculas('/')).toBe('/');
+  });
+});
+
+describe('nomeDaLojaDoNome (04/11/2026: o endereço sai do nome do buffet)', () => {
+  it('sem acentos, minúsculas, hífen no lugar de espaços e símbolos, no máximo 40 letras', () => {
+    expect(nomeDaLojaDoNome('Buffet da Maria & Cia')).toBe('buffet-da-maria-cia');
+    expect(nomeDaLojaDoNome('  Confeitaria São João!  ')).toBe('confeitaria-sao-joao');
+    expect(nomeDaLojaDoNome('')).toBe('');
+    expect(nomeDaLojaDoNome('a'.repeat(39) + ' b c')).toBe('a'.repeat(39));
   });
 });
