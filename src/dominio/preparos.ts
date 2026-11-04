@@ -373,16 +373,3 @@ function etapaQueUsa(r: Receita, b: number): number {
   return pai >= 0 ? pai : 0;
 }
 
-/**
- * Precisa produzir? Sim quando o saldo não cobre a demanda dos pedidos mais o estoque mínimo (os dois opcionais). A
- * sugestão é o que falta para isso; os motivos dizem por quê.
- */
-export function precisaProduzir(preparo: Pick<Preparo, 'saldo' | 'unidade' | 'estoqueMinimo'>, demanda: number): { aProduzir: number; motivos: string[] } {
-  const minimo = preparo.estoqueMinimo ?? 0;
-  const motivos: string[] = [];
-  if (demanda > preparo.saldo + FOLGA) motivos.push(`Pedidos precisam de ${numero(demanda)} ${preparo.unidade}.`);
-  if (minimo > 0 && preparo.saldo < minimo - FOLGA) motivos.push(`Abaixo do mínimo (${numero(minimo)} ${preparo.unidade}).`);
-  else if (minimo > 0 && demanda > FOLGA && preparo.saldo - demanda < minimo - FOLGA) motivos.push(`Depois dos pedidos, fica abaixo do mínimo (${numero(minimo)} ${preparo.unidade}).`);
-  const aProduzir = Math.max(0, demanda + minimo - preparo.saldo);
-  return { aProduzir: aProduzir > FOLGA ? aProduzir : 0, motivos };
-}

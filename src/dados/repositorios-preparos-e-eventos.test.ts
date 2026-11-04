@@ -104,11 +104,12 @@ describe('Produzir um preparo (16/10/2026)', () => {
     expect(feito.producao.custoUnitario).toBe(8);
   });
 
-  it('o estoque mínimo e a demanda mostram o que precisa produzir', async () => {
-    const { r, preparo } = await comMassa();
-    await r.preparos.salvar({ id: preparo.id, nome: preparo.nome, unidade: 'g', receitaId: preparo.receitaId, estoqueMinimo: 500 });
+  it('o "Precisa produzir" saiu (04/11/2026): o preparo lido não traz mais o que produzir', async () => {
+    const { r } = await comMassa();
     const [lido] = await r.preparos.listar();
-    expect(lido).toMatchObject({ estoqueMinimo: 500, demanda: 0, aProduzir: 500, motivosParaProduzir: ['Abaixo do mínimo (500 g).'] });
+    expect(lido).toMatchObject({ demanda: 0 });
+    expect(lido).not.toHaveProperty('aProduzir');
+    expect(lido).not.toHaveProperty('motivosParaProduzir');
   });
 });
 

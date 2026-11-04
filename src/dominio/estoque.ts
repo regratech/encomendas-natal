@@ -241,10 +241,7 @@ export interface Preparo {
   armazenamento?: string;
   /** Saldo na unidade do preparo. Só muda por movimentação. */
   saldo: number;
-  /**
-   * Opcional (16/10/2026): abaixo disto, o preparo aparece em "Precisa Produzir". Na unidade do preparo. Sem ele, só
-   * a demanda dos pedidos conta.
-   */
+  /** Campo antigo (16/10/2026, o "Precisa produzir"): saiu em 04/11/2026 a pedido da dona; fica só nos dados antigos. */
   estoqueMinimo?: number;
   /**
    * O custo REAL do que está guardado, em R$ por `unidade` (16/10/2026): a média ponderada de cada produção (custo dos
@@ -278,10 +275,6 @@ export type PreparoComCusto = Preparo & {
   usadoEm?: string[];
   /** O que os pedidos em produção ainda vão consumir dele, na unidade do preparo. */
   demanda?: number;
-  /** Quanto produzir para atender a demanda e manter o mínimo (zero = não precisa). */
-  aProduzir?: number;
-  /** Por que precisa produzir ("Abaixo do Mínimo", "Pedidos Precisam de…"). */
-  motivosParaProduzir?: string[];
   /** O histórico somado: quanto foi produzido, consumido e perdido (na unidade do preparo). */
   resumo?: { produzido: number; consumido: number; perdido: number };
 };
