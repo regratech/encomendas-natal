@@ -80,7 +80,7 @@ const POR_GRUPO: Record<string, Record<string, readonly string[]>> = {
   },
   estoque: {
     conferir: [...CADASTRO, ...k('movimentacoes')],
-    // o Inventário (03/11/2026): as mesmas de `lancar`, que ele chama para cada linha
+    // o Inventário (03/11/2026): as mesmas de `lancar`, que ele aplica numa passada só
     inventario: [...CADASTRO, ...k('lista-de-compras', 'movimentacoes')],
     lancar: [...CADASTRO, ...k('lista-de-compras', 'movimentacoes')],
     movimentacoes: k('movimentacoes'),
