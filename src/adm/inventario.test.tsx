@@ -5,6 +5,9 @@ import { criarRepositoriosLocais, type Repositorios } from '@/dados/repositorios
 import { abrirNoAdm, criarInsumo, lancar, type Usuario } from '../../testes/estoque';
 import { renderizarApp } from '../../testes/renderizar';
 
+// o botão está escondido desde 04/11/2026 (a dona tem ajustes para depois): aqui ele é ligado para testar a tela
+vi.mock('./inventario-na-tela', () => ({ INVENTARIO_NA_TELA: true }));
+
 /** O Inventário na tela (pedido da dona de 03/11/2026): a contagem do estoque digitada na lista de insumos. */
 
 const janela = () => within(screen.getByRole('dialog', { name: 'Inventário' }));
