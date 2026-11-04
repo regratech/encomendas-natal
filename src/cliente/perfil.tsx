@@ -44,7 +44,7 @@ export function Perfil() {
     <div className="mx-auto max-w-4xl">
       <Cabecalho titulo="Meu perfil" />
       <div className="grid gap-4 pb-8 md:grid-cols-[220px_minmax(0,1fr)] md:gap-6">
-        <nav aria-label="Seções do perfil" className="flex gap-1 overflow-x-auto rounded-xl border border-border bg-folha p-2 md:flex-col md:self-start">
+        <nav aria-label="Seções do perfil" className="flex gap-1 overflow-x-auto rounded-xl border border-border bg-card p-2 md:flex-col md:self-start">
           {ABAS.map((a) => (
             <Link
               key={a.id}
@@ -75,7 +75,7 @@ export function Perfil() {
 
 function Cartao({ titulo, acao, children }: { titulo: string; acao?: ReactNode; children: ReactNode }) {
   return (
-    <div className="rounded-xl border border-border bg-folha p-5 shadow-cartao">
+    <div className="rounded-xl border border-border bg-card p-5 shadow-cartao">
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 className="font-titulo text-lg font-semibold">{titulo}</h2>
         {acao}
@@ -118,7 +118,7 @@ function BotoesDoFormulario({ salvando, aoCancelar }: { salvando: boolean; aoCan
 function AvisoDeSalvo({ texto }: { texto: string }) {
   if (!texto) return null;
   return (
-    <p role="status" className="mb-3 text-sm text-ok">
+    <p role="status" className="mb-3 text-sm text-success">
       {texto}
     </p>
   );
@@ -162,7 +162,7 @@ function MeusDados({ conta }: { conta: Conta }) {
         ...conta,
         nome: nome.trim(),
         sobrenome: sobrenome.trim(),
-        dados: { nomeCompleto: `${nome.trim()} ${sobrenome.trim()}`, email: conta.email, whatsapp },
+        dados: { ...conta.dados, nomeCompleto: `${nome.trim()} ${sobrenome.trim()}`, email: conta.email, whatsapp },
       });
       setEditando(false);
       setAviso('Dados salvos.');
