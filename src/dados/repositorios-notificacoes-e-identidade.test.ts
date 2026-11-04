@@ -59,7 +59,7 @@ describe('notificações gravadas pelo servidor quando o pedido muda de situaç�
     expect(fila[0].texto).toContain('O pagamento do seu pedido #5400 foi confirmado. O pedido entrou em preparação.');
     expect(fila[0].texto).toContain('Entrega em:\nRua A, 1');
     expect(fila[0].texto).toContain('Preferência de horário informada: Tarde');
-    expect(fila[0].texto).not.toMatch(/R\$/);
+    expect(fila[0].texto).toContain('Seu pedido:\n');
     expect(new Date(fila[0].criadaEm).getTime()).not.toBeNaN();
 
     await repos.pedidos.salvar({ ...pago, situacaoDaEntrega: 'Pronto' }); // "Pronto" não avisa
@@ -162,8 +162,9 @@ describe('notificações gravadas pelo servidor quando o pedido muda de situaç�
       ['pronto-para-retirada', 'Pedido #5400: pronto para retirada'],
       ['pagamento-confirmado', 'Pedido #5400: pagamento confirmado'],
     ]);
-    expect(doA[0].texto).toBe('Olá, Ana Souza.\n\nSeu pedido #5400 foi retirado.');
-    expect(doA[1].texto).toBe('Olá, Ana Souza.\n\nSeu pedido #5400 está pronto para retirada.\n\nRetirada em:\nRua do Buffet, 100\n\nPreferência de horário informada: Tarde');
+    expect(doA[0].texto).toContain('Olá, Ana Souza.\n\nSeu pedido #5400 foi retirado.\n\nSeu pedido:\n');
+    expect(doA[1].texto).toContain('Olá, Ana Souza.\n\nSeu pedido #5400 está pronto para retirada.\n\nSeu pedido:\n');
+    expect(doA[1].texto).toContain('Retirada em:\nRua do Buffet, 100\n\nPreferência de horário informada: Tarde');
     expect(doA.map((n) => n.assunto + n.texto).join(' ')).not.toMatch(/transporte|entregue/i);
 
     // em lote: "Pronto" avisa só o de retirada; "Em transporte" avisa só o de entrega

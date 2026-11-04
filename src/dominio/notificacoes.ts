@@ -47,7 +47,9 @@ export const NOTIFICACOES_POR_EMAIL_LIGADAS: boolean = true;
  */
 import { formatarDataCurta } from './agenda';
 import { formatarEndereco } from './contas';
-import { numeroDoPedido, type Pedido } from './pedidos';
+import { emFrase } from '../lib/titulo';
+import { formatarReais } from './dinheiro';
+import { numeroDoPedido, rotuloDaQuantidade, type Pedido } from './pedidos';
 import { rotuloDoHorario } from './recebimento';
 
 export const EVENTOS_DE_NOTIFICACAO = ['pagamento-confirmado', 'preparo-iniciado', 'pronto-para-retirada', 'em-transporte', 'entregue', 'cancelado'] as const;
@@ -203,6 +205,15 @@ function linhasDoRecebimento(p: Pedido, contexto: ContextoDaMensagem): string[] 
   return linhas;
 }
 
+/**
+ * O bloco "Seu pedido:" (pedido da dona de 04/11/2026): uma linha por item, "{quantidade} x {produto}", e o total. Item
+ * por unidades: "2 x Torta"; item por pessoas, a quantidade com a palavra que a tela do cliente já usa ("20 pessoas x ...").
+ */
+function linhasDoPedido(p: Pedido): string {
+  const itens = p.itens.map((i) => `${i.modo === 'pessoas' ? rotuloDaQuantidade(i) : i.quantidade} x ${emFrase(i.nome)}`);
+  return ['Seu pedido:', ...itens, `Total: ${formatarReais(p.total)}`].join('\n');
+}
+
 /** O assunto e o corpo do e-mail de um aviso. Depois de entregue, os dados do recebimento não entram mais. */
 export function mensagemDoEvento(
   p: Pedido,
@@ -213,7 +224,7 @@ export function mensagemDoEvento(
   const numero = numeroDoPedido(p.numero);
   const nome = p.dados?.nomeCompleto?.trim();
   const retirada = ehRetirada(p);
-  const blocos = [nome ? `Olá, ${nome}.` : 'Olá.', atualizacao(numero, evento, tambem, retirada), ...(evento === 'entregue' || evento === 'cancelado' ? [] : linhasDoRecebimento(p, contexto))];
+  const blocos = [nome ? `Olá, ${nome}.` : 'Olá.', atualizacao(numero, evento, tambem, retirada), linhasDoPedido(p), ...(evento === 'entregue' || evento === 'cancelado' ? [] : linhasDoRecebimento(p, contexto))];
   return { assunto: `Pedido ${numero}: ${evento === 'entregue' && retirada ? 'retirado' : ASSUNTO[evento]}`, texto: blocos.join('\n\n') };
 }
 

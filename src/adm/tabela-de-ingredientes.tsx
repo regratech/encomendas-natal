@@ -109,7 +109,7 @@ export function TabelaDeIngredientes({ preparo, nomesDosPreparos, escala, aoSalv
                 <td className="col-span-4 font-medium md:px-2 md:py-2.5 md:pl-0 md:font-normal">
                   <span className="block leading-snug">{emFrase(l.nome)}</span>
                   {l.preparo !== null && (
-                    <span className="block text-[12px] font-normal text-muted-foreground">Do preparo {nomesDosPreparos[l.preparo]}</span>
+                    <span className="block text-[12px] font-normal text-muted-foreground">Do preparo {emFrase(nomesDosPreparos[l.preparo])}</span>
                   )}
                   {insumoSemUso(cadastro, l.nome) && (
                     <span className="block text-[12px] font-normal text-destructive">Este insumo está marcado como "Não uso" e não entra na lista de compras.</span>

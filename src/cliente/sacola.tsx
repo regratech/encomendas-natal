@@ -250,7 +250,7 @@ export function PainelDaSacola({ aberto, aoFechar, aviso }: { aberto: boolean; a
                   <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
                     <CampoQuantidade
                       compacto
-                      rotulo={i.nome}
+                      rotulo={emFrase(i.nome)}
                       valor={i.quantidade}
                       aoMudar={(n) => (n > i.quantidade ? void adicionar(i.produtoId, n) : definir(i.produtoId, n))}
                     />
