@@ -78,7 +78,7 @@ function LayoutCliente() {
       <ProvedorDaBusca>
         {!acesso && <Topo area="cliente" direita={<AcoesDoTopo />} />}
         <LugarDoRodape.Provider value={lugarDoRodape}>
-          <main className={acesso ? undefined : 'mx-auto max-w-5xl px-4 pb-28 sm:px-6'}>
+          <main className={acesso ? undefined : 'mx-auto max-w-5xl px-4 pb-28 sm:px-6 xl:max-w-7xl'}>
             <Outlet />
           </main>
         </LugarDoRodape.Provider>

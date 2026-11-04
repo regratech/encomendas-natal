@@ -50,7 +50,6 @@ export function Loja() {
   // espera a configuração (o modo da loja) para não mostrar a lista e logo trocar pelos cartões; sem ela, a lista
   const pronto = !!produtos.data && !!embalagens.data && (!!configuracao.data || configuracao.isError);
   const modo = modoDaVitrineDe(configuracao.data?.modoDaVitrine);
-  const cartoesNoComputador = modo.computador === 'cartoes';
   const aVenda = useMemo(() => (pronto ? produtos.data!.filter(apareceNaLoja) : []), [pronto, produtos.data]);
   // O filtro só oferece as categorias que têm algo na vitrine.
   const categorias = CATEGORIAS.filter((c) => aVenda.some((p) => p.categoria === c));
@@ -105,7 +104,7 @@ export function Loja() {
       {/* o nome do buffet vem na capa; o título da página fica para leitores de tela */}
       <h1 className="sr-only">Produtos</h1>
       <CapaDaLoja />
-      <div className={cn('mx-auto max-w-3xl pt-5 sm:pt-8', cartoesNoComputador && 'lg:max-w-5xl')}>
+      <div className={'mx-auto max-w-3xl pt-5 sm:pt-8 lg:max-w-none'}>
         {esgotouAgora && <Alerta tipo="aviso">{MENSAGEM_ACABOU_DE_ESGOTAR}</Alerta>}
         {saiuEsgotado && <Alerta tipo="aviso">{AVISO_DE_ESGOTADOS}</Alerta>}
         {erro && <Alerta>Não foi possível carregar os produtos. Atualize a página para tentar de novo.</Alerta>}
@@ -170,17 +169,17 @@ function ProdutosDaSecao(props: { itens: Produto[]; embalagens: Embalagem[]; cel
   const { itens, embalagens, celular, computador } = props;
   const embalagemDe = (p: Produto) => embalagens.find((e) => e.id === p.embalagemId);
   const desenhar = (modo: ModoDeExibicao, tela: 'todas' | 'celular' | 'computador') => {
-    const visibilidade = tela === 'celular' ? 'lg:hidden' : tela === 'computador' ? (modo === 'lista' ? 'hidden lg:block' : 'hidden lg:grid') : '';
+    const visibilidade = tela === 'celular' ? 'lg:hidden' : tela === 'computador' ? 'hidden lg:grid' : modo === 'lista' ? 'lg:grid' : '';
     return modo === 'lista' ? (
-      <ul key={tela} data-modo-da-loja="lista" data-tela={tela} className={cn('divide-y divide-border', visibilidade)}>
+      <ul key={tela} data-modo-da-loja="lista" data-tela={tela} className={cn('divide-y divide-border', tela !== 'celular' && 'lg:grid-cols-2 lg:gap-x-10 lg:divide-y-0', visibilidade)}>
         {itens.map((p) => (
-          <li key={p.id}>
+          <li key={p.id} className={cn(tela !== 'celular' && 'lg:border-b lg:border-border')}>
             <LinhaDoProduto produto={p} embalagem={embalagemDe(p)} />
           </li>
         ))}
       </ul>
     ) : (
-      <ul key={tela} data-modo-da-loja="cartoes" data-tela={tela} className={cn('grid gap-3 pt-4 sm:grid-cols-2 sm:gap-4', visibilidade)}>
+      <ul key={tela} data-modo-da-loja="cartoes" data-tela={tela} className={cn('grid gap-3 pt-4 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3', visibilidade)}>
         {itens.map((p) => (
           <li key={p.id} className="min-w-0">
             <CartaoDoProduto produto={p} embalagem={embalagemDe(p)} />

@@ -129,7 +129,7 @@ describe('loja: lista ou cartões, no computador e no celular', () => {
     const { listas } = await lojaCom({ computador: 'cartoes', celular: 'cartoes' });
     expect(listas).toHaveLength(1);
     expect(listas[0]).toHaveAttribute('data-modo-da-loja', 'cartoes');
-    expect(listas[0]).toHaveClass('grid', 'sm:grid-cols-2');
+    expect(listas[0]).toHaveClass('grid', 'sm:grid-cols-2', 'xl:grid-cols-3');
     const cartao = within(listas[0] as HTMLElement).getByText('Beef Wellington').closest('article')!;
     expect(cartao).toHaveAttribute('data-cartao-do-produto');
     expect(cartao.querySelector('[data-foto-do-produto]')).toHaveClass('aspect-square');
@@ -154,7 +154,7 @@ describe('loja: lista ou cartões, no computador e no celular', () => {
       ['lista', 'computador'],
     ]);
     expect(listas[0]).toHaveClass('grid', 'lg:hidden');
-    expect(listas[1]).toHaveClass('hidden', 'lg:block');
+    expect(listas[1]).toHaveClass('hidden', 'lg:grid', 'lg:grid-cols-2');
   });
 
   it('o cartão esgotado fica apagado, com o aviso no lugar do botão, e abre a mesma janela do produto', async () => {
@@ -171,5 +171,40 @@ describe('loja: lista ou cartões, no computador e no celular', () => {
     expect(cartao.querySelector('[data-foto-do-produto]')).toHaveClass('opacity-55');
     await u.click(within(cartao).getByRole('button', { name: 'Beef Wellington' }));
     await waitFor(() => expect(screen.getByRole('dialog', { name: 'Beef Wellington' })).toBeInTheDocument());
+  });
+});
+
+describe('loja: menos margem em telas grandes (04/11/2026)', () => {
+  async function abrirLoja(modo?: ModoDaVitrine) {
+    const repositorios = criarRepositoriosLocais(localStorage);
+    if (modo) await repositorios.configuracao.salvar({ ...(await repositorios.configuracao.obter()), modoDaVitrine: modo });
+    await entrarComoCliente(repositorios);
+    renderizarApp('/', { repositorios });
+    await screen.findAllByText('Beef Wellington');
+    return screen.getByRole('main');
+  }
+
+  it('o main segue com a largura de sempre até xl e passa a max-w-7xl a partir de xl', async () => {
+    const main = await abrirLoja();
+    expect(main).toHaveClass('max-w-5xl', 'xl:max-w-7xl');
+  });
+
+  it('a lista no computador vira 2 colunas de linhas (lg), sem mudar nada até lg', async () => {
+    const main = await abrirLoja();
+    const lista = main.querySelector('ul[data-modo-da-loja="lista"]')!;
+    expect(lista).toHaveClass('divide-y', 'lg:grid', 'lg:grid-cols-2', 'lg:divide-y-0');
+    expect(lista.firstElementChild).toHaveClass('lg:border-b');
+    // a coluna da loja (e a barra de categorias que está dentro dela) ocupa o main inteiro a partir de lg
+    const coluna = lista.closest('div.mx-auto')!;
+    expect(coluna).toHaveClass('max-w-3xl', 'lg:max-w-none');
+    expect(screen.getByRole('navigation', { name: 'Categorias' }).closest('.sticky')!.parentElement).toBe(coluna);
+  });
+
+  it('a capa e o rodapé acompanham a largura do conteúdo', async () => {
+    const main = await abrirLoja();
+    expect(main.contains(screen.getByRole('region', { name: 'Capa do buffet' }))).toBe(true);
+    expect(await screen.findByRole('contentinfo')).toBeInTheDocument();
+    const miolo = screen.getByRole('contentinfo').firstElementChild!;
+    expect(miolo).toHaveClass('max-w-5xl', 'xl:max-w-7xl');
   });
 });
