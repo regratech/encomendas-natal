@@ -25,6 +25,8 @@ export const NOMES_DO_SISTEMA: readonly string[] = [
   'finalizar',
   'pedido',
   'meus-pedidos',
+  'sacola',
+  'perfil',
   'logo-regra3-claro.png',
   'logo-regra3-escuro.png',
 ];

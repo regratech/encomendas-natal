@@ -40,6 +40,14 @@ describe('o nome da loja escrito com maiúsculas', () => {
   });
 });
 
+describe('páginas da loja que não são nome de buffet', () => {
+  it('/sacola e /perfil não são loja e ficam reservados no sistema', () => {
+    expect(nomeDaLojaNoCaminho('/sacola')).toBeUndefined();
+    expect(nomeDaLojaNoCaminho('/perfil')).toBeUndefined();
+    expect(NOMES_DO_SISTEMA).toEqual(expect.arrayContaining(['sacola', 'perfil']));
+  });
+});
+
 describe('o nome do buffet que a loja mostra', () => {
   it('o nome cadastrado vence', () => {
     expect(nomeDoBuffetParaMostrar('  Buffet da Dona ', '/fulano')).toBe('Buffet da Dona');
@@ -53,5 +61,6 @@ describe('o nome do buffet que a loja mostra', () => {
   it('sem nome cadastrado e fora de uma loja com barra: Regra 3', () => {
     expect(nomeDoBuffetParaMostrar(undefined, '/')).toBe('Regra 3');
     expect(nomeDoBuffetParaMostrar('', '/finalizar')).toBe('Regra 3');
+    expect(nomeDoBuffetParaMostrar('', '/sacola')).toBe('Regra 3');
   });
 });
