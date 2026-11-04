@@ -119,3 +119,12 @@ para cima de R$ 0,50 em R$ 0,50 (os valores de `REGRA_PADRAO_DO_FRETE` em `src/d
 ### Tarefa 9: Gravar os preços aprovados e publicar
 - Com a lista aprovada e a autorização da dona, gravar os preços como "Preço de base" (`precoDeBase` com a fonte).
 - Publicar (push para `main`, conferir o deploy) e contar à dona.
+
+### Tarefa 10: Resumo dentro do quadro do pagamento (pedido da dona de 04/11/2026, depois do plano)
+- `src/cliente/finalizar.tsx` (e o componente do passo Pagamento): no passo 3 (Pagamento), o Resumo (itens, Subtotal,
+  Entrega, Total) sai do quadro do lado e entra NO MESMO quadro do pagamento, no alto, ANTES de "PIX / Outras formas de
+  pagamento". Nos passos 1 (Seus dados) e 2 (Entrega), o Resumo continua do lado como hoje.
+- Sem texto novo: o mesmo conteúdo e os mesmos rótulos do Resumo de hoje.
+- No celular, a mesma ordem (Resumo primeiro, depois as formas de pagamento).
+- Testes: no passo Pagamento o Resumo está dentro do quadro do pagamento e antes das opções; nos passos 1 e 2 ele
+  continua do lado.
