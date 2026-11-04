@@ -626,6 +626,19 @@ export function criarSessoes(
     },
 
     /**
+     * Entrar no buffet pelo endereço com barra (04/11/2026): a sessão do Supabase `sessaoId`, de quem entrou em
+     * `entrouEm` (segundos), ainda vale? Dentro do tempo deste tipo, não encerrada (saiu) e não anterior à marca do
+     * usuário (senha trocada, conta desativada). Sem os tokens: o papel e a participação são conferidos por quem chama.
+     */
+    async aindaVale(s: { usuarioId: string; sessaoId: string; entrouEm: number; tipo: TipoDeSessao }): Promise<boolean> {
+      if (!s.sessaoId || !Number.isFinite(s.entrouEm)) return false;
+      if (agora() - s.entrouEm * 1000 > DURACAO_DA_SESSAO[s.tipo]) return false;
+      const registrado = await registro.conferir([s.sessaoId], [s.usuarioId]);
+      if (registrado.encerradas.has(s.sessaoId)) return false;
+      return s.entrouEm >= (registrado.validoDesde.get(s.usuarioId) ?? 0);
+    },
+
+    /**
      * A sessão deste tipo nesta aba. `undefined`: não há; `'perdida'`: havia, mas não vale mais (vencida, encerrada,
      * inventada) — o cookie é apagado. A aba sem sessão do tipo usa a ÚNICA sessão desse tipo no navegador (de outra
      * aba); `adotar: false` só a mostra, sem gravar o cookie desta aba.

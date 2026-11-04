@@ -16,7 +16,7 @@ import { CaixaDeSelecao } from '@/componentes/ui/caixa-de-selecao';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/componentes/ui/dialog';
 import { criarPlataforma, type BuffetDaLista, type MudancaDeSituacao, type Plataforma } from '@/dados/plataforma';
 import { MINIMO_DA_SENHA } from '@/dominio/usuarios';
-import { nomeDaLojaDoNome, prefixoDaLoja } from '@/dominio/endereco-da-loja';
+import { nomeDaLojaDoNome } from '@/dominio/endereco-da-loja';
 import { normalizarNome } from '@/dominio/custos';
 import { cn } from '@/lib/utils';
 
@@ -68,9 +68,10 @@ function PainelDaPlataforma({ plataforma }: { plataforma: Plataforma }) {
   async function entrar(b: BuffetDaLista) {
     setErro('');
     try {
-      await plataforma.entrar(b.id);
-      // a página inteira de novo: nada do Regra 3 fica guardado na tela desta aba
-      window.location.assign(`${prefixoDaLoja(window.location.pathname)}/adm/pedidos`);
+      const { endereco } = await plataforma.entrar(b.id);
+      // a página inteira de novo, no endereço que o servidor diz (/<nome>/adm pelo endereço com barra): nada do Regra 3
+      // fica guardado na tela desta aba
+      window.location.assign(endereco);
     } catch (e) {
       setErro(e instanceof Error ? e.message : String(e));
     }
@@ -408,8 +409,9 @@ export function AvisoDaPlataforma({ plataforma = plataformaPadrao }: { plataform
   if (!dentroDoBuffet) return null;
   async function voltar() {
     try {
-      await plataforma.voltar();
-      window.location.assign(`${prefixoDaLoja(window.location.pathname)}/adm/outros-buffets`);
+      // a página do Regra 3 que o servidor diz (/regra3/adm/... quando a aba estava em /<nome>/adm)
+      const { voltar: endereco } = await plataforma.sair();
+      window.location.assign(endereco);
     } catch (e) {
       setErro(e instanceof Error ? e.message : String(e));
     }

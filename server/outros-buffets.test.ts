@@ -13,13 +13,14 @@ import { CABECALHO_DA_ABA, CABECALHO_DA_AREA } from '@/dominio/destinos';
 import type { Insumo } from '@/dominio/insumos';
 import type { Produto, Receita } from '@/dominio/produtos';
 import { criarAutenticacaoFalsa } from '../testes/autenticacao-falsa';
-import { navegador, resultado } from '../testes/navegador';
+import { navegador, navegadorComCaminhos, resultado } from '../testes/navegador';
 import { criarApp, MENSAGEM_CONFIRME_O_NOME } from './app';
 import { criarBancosNaMemoria } from './banco-de-chaves';
 import { configuracaoDosEnderecos, criarCatalogoNaMemoria, MENSAGEM_BUFFET_PROTEGIDO, REGRA_3 } from './buffets';
+import { garantirUsuario } from './contas-de-acesso';
 import { criarFonteSemEstado } from './fonte-de-dados';
 import { criarAdministradoresNaMemoria, criarMembrosNaMemoria, identidadeDoEmail } from './membros';
-import { cookieDaEntrada, criarRegistroDaPlataformaNaMemoria, MENSAGEM_SUBDOMINIO_EM_USO, MENSAGEM_SUBDOMINIO_FORMATO, MENSAGEM_SUBDOMINIO_RESERVADO } from './plataforma';
+import { assinarEntrada, cookieDaEntrada, criarRegistroDaPlataformaNaMemoria, MENSAGEM_SUBDOMINIO_EM_USO, MENSAGEM_SUBDOMINIO_FORMATO, MENSAGEM_SUBDOMINIO_RESERVADO } from './plataforma';
 
 const PRODUCAO = configuracaoDosEnderecos({ DOMINIO_PRINCIPAL: 'exemplo.test', NODE_ENV: 'production' });
 const HOST_R3 = 'regra3.exemplo.test';
@@ -200,7 +201,8 @@ describe('"Entrar no buffet": só nesta aba, conferido no servidor, registrado',
 
   it('a aba que entrou vê e muda os dados de B; as outras abas continuam no Regra 3; o aviso e a volta', async () => {
     const { n, B, registro, bancos } = await comBuffetB();
-    expect((await postarNaAba(n, 'aba-b', `/api/plataforma/buffets/${B}/entrar`)).status).toBe(200);
+    // pelo subdomínio, a aba troca de buffet no mesmo endereço (o modo de antes)
+    expect(await corpo(postarNaAba(n, 'aba-b', `/api/plataforma/buffets/${B}/entrar`))).toEqual({ buffet: { id: B, nome: 'Buffet B' }, endereco: '/adm/pedidos' });
     expect(n.cookies.has(cookieDaEntrada('aba-b'))).toBe(true);
     expect(await nomesNaAba(n, 'aba-b')).toEqual(['Torta do B']);
     expect(await nomesNaAba(n, 'aba-r3')).toHaveLength(PRODUTOS_DA_PLANILHA.length);
@@ -220,7 +222,7 @@ describe('"Entrar no buffet": só nesta aba, conferido no servidor, registrado',
     expect(await corpo(n.buscar('/api/versao'))).toEqual({ versao: await bancos.doBuffet(REGRA_3).versaoGeral() });
     expect((await n.buscar('/api/midia/f1?aba=aba-b')).status).toBe(200);
     // voltar ao Regra 3
-    expect(await corpo(postarNaAba(n, 'aba-b', '/api/plataforma/sair'))).toEqual({ saiu: true });
+    expect(await corpo(postarNaAba(n, 'aba-b', '/api/plataforma/sair'))).toEqual({ saiu: true, voltar: '/adm/outros-buffets' });
     expect(n.cookies.has(cookieDaEntrada('aba-b'))).toBe(false);
     expect(await nomesNaAba(n, 'aba-b')).toHaveLength(PRODUTOS_DA_PLANILHA.length);
     expect(registro.todos().map((a) => [a.acao, a.buffetId])).toEqual([
@@ -270,6 +272,130 @@ describe('"Entrar no buffet": só nesta aba, conferido no servidor, registrado',
     expect(registro.todos().map((a) => a.acao)).toEqual(['criar', 'entrar', 'sair']);
     // a aba volta a usar a sessão do Regra 3 aberta na outra aba do navegador (como sempre): os dados do Regra 3
     expect(await nomesNaAba(n, 'aba-b')).toHaveLength(PRODUTOS_DA_PLANILHA.length);
+  });
+});
+
+describe('Entrar no buffet pelo endereço com barra', () => {
+  const HOST = 'http://menu.festasalva.com.br';
+  const B = '00000000-0000-4000-8000-0000000000b4';
+  const C = '00000000-0000-4000-8000-0000000000c4';
+  const SEGREDO = new Uint8Array(32).fill(7);
+  const DONA = { email: 'dona@regra3.com', senha: 'senha-dona1' };
+  const RUI = { email: 'rui@regra3.com', senha: 'senha-rui1' };
+  const COOKIE = cookieDaEntrada('aba-1');
+  type NavComCaminhos = ReturnType<typeof navegadorComCaminhos>;
+
+  const postarComCaminhos = (n: NavComCaminhos, aba: string, endereco: string, dados: unknown = {}) =>
+    n.buscar(endereco, { method: 'POST', headers: naAba(aba, { 'Content-Type': 'application/json' }), body: JSON.stringify(dados) });
+  const sessaoEm = (n: NavComCaminhos, aba: string, base: string) =>
+    corpo<{ adm: boolean; outrosBuffets?: boolean; dentroDoBuffet?: { id: string; nome: string } }>(n.buscar(`${base}/sessao`, { headers: naAba(aba) }));
+  const entrarEmB = (n: NavComCaminhos) => postarComCaminhos(n, 'aba-1', `/regra3/api/plataforma/buffets/${B}/entrar`);
+
+  async function montarComCaminhos() {
+    const falsa = criarAutenticacaoFalsa();
+    const membros = criarMembrosNaMemoria();
+    const administradores = criarAdministradoresNaMemoria();
+    const bancos = criarBancosNaMemoria();
+    const doB = bancos.armazenamentoDe(B);
+    doB.setItem('encomendas:produtos', JSON.stringify([{ ...P1, id: 'torta-do-b', nome: 'Torta do B' }]));
+    doB.setItem('encomendas:descricoes-semeadas', 'true');
+    const fonte = criarFonteSemEstado(bancos, { esperar: async () => undefined, avisar: () => undefined, estrito: false });
+    const catalogo = criarCatalogoNaMemoria([
+      { id: REGRA_3, subdominio: 'regra3', nome: 'Regra 3' },
+      { id: B, subdominio: 'buffet-b', nome: 'Buffet B' },
+      { id: C, subdominio: 'buffet-c', nome: 'Buffet C' },
+    ]);
+    const registro = criarRegistroDaPlataformaNaMemoria();
+    const app = criarApp(fonte, {
+      autenticacao: falsa.servico,
+      membros,
+      administradoresDaPlataforma: administradores,
+      buffets: { catalogo, configuracao: configuracaoDosEnderecos({ NODE_ENV: 'production' }) },
+      registroDaPlataforma: registro,
+      segredoDosCookies: SEGREDO,
+    });
+    const adm = async (p: { email: string; senha: string }, nome: string) =>
+      (await garantirUsuario(falsa.servico, { email: p.email, papel: 'adm', ativo: true, nome }, { senha: p.senha, buffet: { id: REGRA_3, membros } })).usuario;
+    // a dona: administradora do Regra 3 e da plataforma
+    administradores.incluir((await adm(DONA, 'Dona')).id);
+    const novo = () => navegadorComCaminhos({ request: (e: string, o?: RequestInit) => app.request(e.startsWith('/') ? `${HOST}${e}` : e, o) });
+    const entrarNoRegra3 = async (n: NavComCaminhos, p = DONA) => {
+      expect((await postarComCaminhos(n, 'aba-1', '/regra3/api/sessao/adm', p)).status).toBe(200);
+    };
+    const n = novo();
+    await entrarNoRegra3(n);
+    return { n, novo, adm, entrarNoRegra3, registro, administradores };
+  }
+
+  it('abre /buffet-b/adm e volta ao Regra 3', async () => {
+    const { n, registro } = await montarComCaminhos();
+    const r = await entrarEmB(n);
+    expect(r.status).toBe(200);
+    expect(await r.json()).toEqual({ buffet: { id: B, nome: 'Buffet B' }, endereco: '/buffet-b/adm/pedidos' });
+    const linha = r.headers.getSetCookie().find((l) => l.startsWith(`${COOKIE}=`)) ?? '';
+    expect(linha).toMatch(/; Path=\/buffet-b\/api(;|$)/);
+    expect(linha).toMatch(/; HttpOnly(;|$)/);
+    expect(linha).toMatch(/; SameSite=Strict(;|$)/);
+    expect(n.cookieEm('/buffet-b/api', COOKIE)).toBeDefined();
+    expect(n.cookieEm('/regra3/api', COOKIE)).toBeUndefined();
+    // dentro de B, pelo endereço de B: o aviso no topo e sem "Outros buffets"
+    const dentro = await sessaoEm(n, 'aba-1', '/buffet-b/api');
+    expect(dentro).toMatchObject({ adm: true, dentroDoBuffet: { id: B, nome: 'Buffet B' } });
+    expect(dentro.outrosBuffets).toBeUndefined();
+    const produtos = await resultado<Produto[]>(postarComCaminhos(n, 'aba-1', '/buffet-b/api/repositorio', { grupo: 'produtos', metodo: 'listar', args: [] }));
+    expect(produtos.map((p) => p.nome)).toEqual(['Torta do B']);
+    // o Regra 3 continua igual nesta aba
+    const r3 = await sessaoEm(n, 'aba-1', '/regra3/api');
+    expect(r3).toMatchObject({ adm: true, outrosBuffets: true });
+    expect(r3.dentroDoBuffet).toBeUndefined();
+    // voltar ao Regra 3
+    expect(await corpo(postarComCaminhos(n, 'aba-1', '/buffet-b/api/plataforma/sair'))).toEqual({ saiu: true, voltar: '/regra3/adm/outros-buffets' });
+    expect(n.cookieEm('/buffet-b/api', COOKIE)).toBeUndefined();
+    expect((await sessaoEm(n, 'aba-1', '/buffet-b/api')).adm).toBe(false);
+    expect(registro.todos().map((a) => [a.acao, a.buffetId, a.email])).toEqual([
+      ['entrar', B, DONA.email],
+      ['sair', B, DONA.email],
+    ]);
+  });
+
+  it('a entrada pelo caminho nunca vale fora do que o servidor assinou', async () => {
+    const { n, novo, adm, entrarNoRegra3, administradores } = await montarComCaminhos();
+    expect((await entrarEmB(n)).status).toBe(200);
+    const valor = n.cookieEm('/buffet-b/api', COOKIE)!;
+    // copiado para outra aba: não vale (e sai)
+    n.definir('/buffet-b/api', cookieDaEntrada('aba-2'), valor);
+    expect((await sessaoEm(n, 'aba-2', '/buffet-b/api')).adm).toBe(false);
+    expect(n.cookieEm('/buffet-b/api', cookieDaEntrada('aba-2'))).toBeUndefined();
+    // posto no caminho de outro buffet (C existe): não vale lá
+    n.definir('/buffet-c/api', COOKIE, valor);
+    expect((await sessaoEm(n, 'aba-1', '/buffet-c/api')).adm).toBe(false);
+    expect(n.cookieEm('/buffet-c/api', COOKIE)).toBeUndefined();
+    // o cookie da troca de antes (sem a sessão dentro), assinado pelo servidor: não vale pelo caminho
+    n.definir('/buffet-b/api', COOKIE, assinarEntrada(SEGREDO, { usuarioId: 'qualquer', buffetId: B, aba: 'aba-1', ate: Date.now() + 60_000 }));
+    expect((await sessaoEm(n, 'aba-1', '/buffet-b/api')).adm).toBe(false);
+    // o último caractere da assinatura trocado
+    n.definir('/buffet-b/api', COOKIE, valor.replace(/.$/, (c) => (c === 'A' ? 'B' : 'A')));
+    expect((await sessaoEm(n, 'aba-1', '/buffet-b/api')).adm).toBe(false);
+    expect(n.cookieEm('/buffet-b/api', COOKIE)).toBeUndefined();
+    // depois de sair do administrador no Regra 3: a sessão acabou, a entrada também
+    expect((await entrarEmB(n)).status).toBe(200);
+    expect((await sessaoEm(n, 'aba-1', '/buffet-b/api')).adm).toBe(true);
+    await postarComCaminhos(n, 'aba-1', '/regra3/api/sessao/sair', { tipo: 'adm' });
+    expect((await sessaoEm(n, 'aba-1', '/buffet-b/api')).adm).toBe(false);
+    expect(n.cookieEm('/buffet-b/api', COOKIE)).toBeUndefined();
+    // fora da tabela da plataforma: deixa de valer na hora
+    await entrarNoRegra3(n);
+    expect((await entrarEmB(n)).status).toBe(200);
+    expect((await sessaoEm(n, 'aba-1', '/buffet-b/api')).adm).toBe(true);
+    administradores.eh = async () => false;
+    expect((await sessaoEm(n, 'aba-1', '/buffet-b/api')).adm).toBe(false);
+    // outro administrador do Regra 3, fora da tabela: não entra
+    await adm(RUI, 'Rui');
+    const outro = novo();
+    await entrarNoRegra3(outro, RUI);
+    expect((await entrarEmB(outro)).status).toBe(403);
+    expect(outro.cookieEm('/buffet-b/api', COOKIE)).toBeUndefined();
+    expect((await sessaoEm(outro, 'aba-1', '/buffet-b/api')).adm).toBe(false);
   });
 });
 

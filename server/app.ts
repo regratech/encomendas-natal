@@ -55,6 +55,7 @@ import {
   MENSAGEM_SUBDOMINIO_EM_USO,
   produtosParaCopiar,
   type AcaoDaPlataforma,
+  type EntradaAssinada,
   type RegistroDaPlataforma,
 } from './plataforma';
 import {
@@ -80,7 +81,7 @@ import {
 } from './ficha-do-buffet';
 import { arquivoDoEnvio, limiteDoEnvio, PREFIXO_DOS_ENVIOS, recusaDoEnvio, referenciasDosArgumentos, trocarReferencias } from './envios';
 import { TIPOS_DO_COMPROVANTE } from '@/dominio/pedidos';
-import { autenticacaoIndisponivel, ErroDeAutenticacao, normalizarEmail, pareceEmail, type Declaracoes, type ServicoDeAutenticacao, type SessaoDoSupabase } from './autenticacao';
+import { autenticacaoIndisponivel, entrouEm, ErroDeAutenticacao, normalizarEmail, pareceEmail, type Declaracoes, type ServicoDeAutenticacao, type SessaoDoSupabase } from './autenticacao';
 import { contaDoMembro, garantirUsuario, MENSAGEM_EMAIL_DE_OUTRA_CONTA, MENSAGEM_LOGIN_SEM_EMAIL, recusaDoEmail } from './contas-de-acesso';
 import { criarEnviadorDeEmail } from './enviador-de-email';
 import type { CarteiroDeSenha, TipoDoEmailDeSenha } from './carteiro-de-senha';
@@ -174,6 +175,11 @@ interface EntradaConferida {
   buffet: ResumoDoBuffet;
   sessao: SessaoConferida;
   aba: string;
+  /**
+   * `troca`: no endereço do Regra 3, a aba troca de buffet (o modo de antes). `caminho` (04/11/2026): no endereço com
+   * barra do buffet (`/<nome>/api`), com o cookie só naquele caminho.
+   */
+  modo: 'troca' | 'caminho';
 }
 
 declare module 'hono' {
@@ -618,8 +624,12 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     if (!e) entradasConferidas.set(c.req.raw, (e = conferirEntrada(c)));
     return e;
   };
+  /** De que jeito a entrada vale neste endereço: a troca (no Regra 3), pelo caminho (`/<nome>/api`) ou nenhum. */
+  const modoDaEntrada = (c: Context): EntradaConferida['modo'] | undefined =>
+    buffetDoPedido(c).id === REGRA_3 ? 'troca' : (c.get('prefixoDaLoja') ?? '') !== '' ? 'caminho' : undefined;
   async function conferirEntrada(c: Context): Promise<EntradaConferida | undefined> {
-    if (buffetDoPedido(c).id !== REGRA_3) return undefined;
+    const modo = modoDaEntrada(c);
+    if (!modo) return undefined;
     const aba = sessoes.aba(c);
     const nome = cookieDaEntrada(aba);
     const valor = getCookie(c, nome);
@@ -630,16 +640,46 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     };
     const lida = lerEntrada(segredo, valor, agora());
     if (!lida || lida.aba !== aba) return largar();
+    if (modo === 'caminho') return conferirPeloCaminho(c, lida, largar);
     const adm = await sessoes.ler(c, 'adm', false);
     if (!adm || adm === 'perdida' || adm.buffetId !== REGRA_3 || adm.papel !== 'adm' || adm.usuarioId !== lida.usuarioId) return largar();
     if (!(await administradores.eh(adm.usuarioId))) return largar();
     const buffet = await catalogo.porId?.(lida.buffetId);
     if (!buffet || buffet.id === REGRA_3) return largar();
-    return { buffet, sessao: adm, aba };
+    return { buffet, sessao: adm, aba, modo };
+  }
+  /**
+   * A entrada pelo endereço com barra (04/11/2026): aqui não chega o cookie da sessão do Regra 3 (ele fica em
+   * `/regra3/api`), então vale o que o servidor assinou, conferido de novo a cada pedido: o buffet do cookie é o deste
+   * endereço, a sessão do Supabase dentro dele ainda vale (não saiu, no tempo, sem senha trocada nem conta desativada),
+   * o usuário está em `administradores_da_plataforma` e a participação dele (se houver) é de administrador ativo do
+   * Regra 3. O token do Supabase não é reconferido a cada pedido (troca aceita no plano).
+   */
+  async function conferirPeloCaminho(c: Context, lida: EntradaAssinada, largar: () => undefined): Promise<EntradaConferida | undefined> {
+    const doEndereco = buffetDoPedido(c).id;
+    const { usuarioId, sessaoId, entrouEm: entrou } = lida;
+    if (lida.buffetId !== doEndereco || doEndereco === REGRA_3 || sessaoId === undefined || entrou === undefined) return largar();
+    if (!(await administradores.eh(usuarioId))) return largar();
+    const membro = await membros.doUsuario(usuarioId);
+    if (membro && !(membro.buffetId === REGRA_3 && membro.papel === 'adm' && membro.ativo)) return largar();
+    if (!(await sessoes.aindaVale({ usuarioId, sessaoId, entrouEm: entrou, tipo: 'adm' }))) return largar();
+    const buffet = await catalogo.porId?.(doEndereco);
+    if (!buffet) return largar();
+    const email = membro?.email ?? '';
+    const sessao: SessaoConferida = {
+      declaracoes: { sub: usuarioId, email, exp: Math.floor(lida.ate / 1000), session_id: sessaoId, amr: [{ timestamp: entrou }] },
+      usuarioId,
+      papel: 'adm',
+      email,
+      buffetId: REGRA_3,
+      googleConectado: false,
+    };
+    return { buffet, sessao, aba: lida.aba, modo: 'caminho' };
   }
   /** Tira esta aba do buffet onde a plataforma entrou (o cookie sai; a saída fica registrada). `true`: estava dentro. */
   async function sairDoBuffetDaAba(c: Context): Promise<boolean> {
-    if (buffetDoPedido(c).id !== REGRA_3) return false;
+    const modo = modoDaEntrada(c);
+    if (!modo) return false;
     const nome = cookieDaEntrada(sessoes.aba(c));
     const valor = getCookie(c, nome);
     if (valor === undefined) return false;
@@ -647,14 +687,24 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     // vencido também conta (a saída é registrada do mesmo jeito); inventado, não
     const lida = lerEntrada(segredo, valor, Number.NEGATIVE_INFINITY);
     if (!lida) return false;
-    const adm = await sessoes.ler(c, 'adm', false);
-    const email = adm && adm !== 'perdida' && adm.usuarioId === lida.usuarioId ? adm.email : '';
+    let email = '';
+    if (modo === 'troca') {
+      const adm = await sessoes.ler(c, 'adm', false);
+      email = adm && adm !== 'perdida' && adm.usuarioId === lida.usuarioId ? adm.email : '';
+    } else {
+      // pelo caminho: só o cookie deste buffet (o e-mail vem da participação no Regra 3)
+      if (lida.buffetId !== buffetDoPedido(c).id || lida.sessaoId === undefined) return false;
+      const membro = await membros.doUsuario(lida.usuarioId);
+      email = membro?.buffetId === REGRA_3 ? membro.email : '';
+    }
     await registroDaPlataforma.registrar({ usuarioId: lida.usuarioId, email, buffetId: lida.buffetId, acao: 'sair' });
     return true;
   }
-  // os pedidos de dados desta aba vão para o buffet onde a administradora entrou (as sessões e a plataforma, não)
+  // os pedidos de dados desta aba vão para o buffet onde a administradora entrou (as sessões e a plataforma, não); pelo
+  // caminho, as sessões também (o `GET /api/sessao` daquele endereço vê a plataforma), só a plataforma não
   app.use('/api/*', async (c, next) => {
-    if (!c.get('buffet') || c.req.path.startsWith('/api/sessao') || c.req.path.startsWith('/api/plataforma/')) return next();
+    if (!c.get('buffet') || c.req.path.startsWith('/api/plataforma/')) return next();
+    if (c.req.path.startsWith('/api/sessao') && modoDaEntrada(c) !== 'caminho') return next();
     // as fotos, os vídeos e os logos são pedidos pelo navegador sem o cabeçalho da aba: a tela põe a vaga no endereço
     const abaNoEndereco = c.req.method === 'GET' && !c.req.header(CABECALHO_DA_ABA) ? c.req.query('aba') : undefined;
     if (abaNoEndereco) sessoes.naAba(c, abaNoEndereco);
@@ -1323,17 +1373,35 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     if (!buffet) return c.json({ erro: 'Buffet não encontrado.' }, 404);
     if (buffet.id === REGRA_3) return c.json({ erro: 'Você já está no Regra 3.', acesso: true }, 400);
     const aba = sessoes.aba(c);
-    const entrada = assinarEntrada(segredo, { usuarioId: sessao.usuarioId, buffetId: buffet.id, aba, ate: agora() + DURACAO_DA_ENTRADA });
+    // pelo endereço com barra (/regra3/adm): o ADM do buffet abre em /<nome>/adm, com o cookie só em /<nome>/api e a
+    // sessão do Regra 3 dentro dele (conferida a cada pedido); pelo subdomínio, a troca de antes no mesmo endereço
+    let entrada: string;
+    let caminho = caminhoDosCookies(c);
+    let endereco = '/adm/pedidos';
+    if ((c.get('prefixoDaLoja') ?? '') !== '') {
+      const nome = buffet.subdominios[0];
+      if (!nome) return c.json({ erro: MENSAGEM_ENDERECO_NAO_ENCONTRADO }, 400);
+      const sessaoId = sessao.declaracoes.session_id;
+      if (!sessaoId) return c.json({ erro: MENSAGEM_ENTRE_DE_NOVO, sessao: true }, 401);
+      const entrou = entrouEm(sessao.declaracoes);
+      const ate = Math.min(agora() + DURACAO_DA_ENTRADA, entrou * 1000 + DURACAO_DA_SESSAO.adm);
+      entrada = assinarEntrada(segredo, { usuarioId: sessao.usuarioId, buffetId: buffet.id, aba, ate, sessaoId, entrouEm: entrou });
+      caminho = `/${nome}/api`;
+      endereco = `/${nome}/adm/pedidos`;
+    } else entrada = assinarEntrada(segredo, { usuarioId: sessao.usuarioId, buffetId: buffet.id, aba, ate: agora() + DURACAO_DA_ENTRADA });
     // sem validade: acaba ao fechar o navegador (e vale só para a vaga desta aba)
-    setCookie(c, cookieDaEntrada(aba), entrada, { httpOnly: true, sameSite: 'Strict', path: caminhoDosCookies(c), secure: pedidoEmHttps(c) });
+    setCookie(c, cookieDaEntrada(aba), entrada, { httpOnly: true, sameSite: 'Strict', path: caminho, secure: pedidoEmHttps(c) });
     await registrar(sessao, buffet.id, 'entrar');
-    return c.json({ buffet: { id: buffet.id, nome: buffet.nome } });
+    return c.json({ buffet: { id: buffet.id, nome: buffet.nome }, endereco });
   });
 
   /** "Voltar ao Regra 3": esta aba sai do buffet onde tinha entrado (fica registrado). */
   app.post('/api/plataforma/sair', async (c) => {
-    if (buffetDoPedido(c).id !== REGRA_3) return c.json({ erro: MENSAGEM_ENDERECO_NAO_ENCONTRADO }, 404);
-    return c.json({ saiu: await sairDoBuffetDaAba(c) });
+    // na troca, no endereço do Regra 3; pelo caminho, no endereço do buffet (onde está o cookie da entrada)
+    const modo = modoDaEntrada(c);
+    if (!modo) return c.json({ erro: MENSAGEM_ENDERECO_NAO_ENCONTRADO }, 404);
+    const voltar = modo === 'caminho' ? '/regra3/adm/outros-buffets' : `${c.get('prefixoDaLoja') ?? ''}/adm/outros-buffets`;
+    return c.json({ saiu: await sairDoBuffetDaAba(c), voltar });
   });
 
   // -------------------------------------------------------------------------------------------------------------------

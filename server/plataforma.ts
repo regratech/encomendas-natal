@@ -117,12 +117,20 @@ export interface EntradaAssinada {
   aba: string;
   /** Até quando vale (ms). */
   ate: number;
+  /**
+   * Pelo endereço com barra (04/11/2026): a sessão do Supabase da administradora no Regra 3 (`session_id`) e quando
+   * ela entrou (segundos). O servidor confere as duas a cada pedido (`sessoes.aindaVale`). Sem elas: a troca de antes.
+   */
+  sessaoId?: string;
+  entrouEm?: number;
 }
 
 const assinatura = (segredo: Uint8Array, dados: string) => createHmac('sha256', segredo).update(`plataforma:${dados}`).digest('base64url');
 
 export function assinarEntrada(segredo: Uint8Array, e: EntradaAssinada): string {
-  const dados = Buffer.from(JSON.stringify([e.usuarioId, e.buffetId, e.aba, e.ate]), 'utf8').toString('base64url');
+  const campos: unknown[] = [e.usuarioId, e.buffetId, e.aba, e.ate];
+  if (e.sessaoId !== undefined && e.entrouEm !== undefined) campos.push(e.sessaoId, e.entrouEm);
+  const dados = Buffer.from(JSON.stringify(campos), 'utf8').toString('base64url');
   return `${dados}.${assinatura(segredo, dados)}`;
 }
 
@@ -136,10 +144,15 @@ export function lerEntrada(segredo: Uint8Array, valor: string | undefined, agora
   const esperada = Buffer.from(assinatura(segredo, dados));
   if (recebida.length !== esperada.length || !timingSafeEqual(recebida, esperada)) return undefined;
   try {
-    const [usuarioId, buffetId, aba, ate] = JSON.parse(Buffer.from(dados, 'base64url').toString('utf8')) as unknown[];
+    const lidos = JSON.parse(Buffer.from(dados, 'base64url').toString('utf8')) as unknown;
+    // 4 campos (a troca de antes) ou 6 (pelo endereço com barra, com a sessão)
+    if (!Array.isArray(lidos) || (lidos.length !== 4 && lidos.length !== 6)) return undefined;
+    const [usuarioId, buffetId, aba, ate, sessaoId, entrouEm] = lidos as unknown[];
     if (typeof usuarioId !== 'string' || typeof buffetId !== 'string' || typeof aba !== 'string' || typeof ate !== 'number') return undefined;
     if (ate <= agora) return undefined;
-    return { usuarioId, buffetId, aba, ate };
+    if (lidos.length === 4) return { usuarioId, buffetId, aba, ate };
+    if (typeof sessaoId !== 'string' || !sessaoId || typeof entrouEm !== 'number') return undefined;
+    return { usuarioId, buffetId, aba, ate, sessaoId, entrouEm };
   } catch {
     return undefined;
   }
