@@ -727,6 +727,19 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
    * As sessões abertas neste navegador, cada uma da sua área (as telas perguntam ao abrir). A conta da equipe é a da
    * área da tela (`X-Area-Da-Tela`: a aba do entregador recebe a do entregador; a da cozinha, a da cozinha).
    */
+  /**
+   * "Sua vitrine" (04/11/2026): o endereço da loja do buffet `nome`. Na raiz do endereço principal e no endereço com
+   * barra, `<origem>/<nome>`; pelo subdomínio, o subdomínio do buffet no domínio principal (sem ele, a origem).
+   */
+  function enderecoDaVitrine(c: Context, nome: string): string {
+    const origem = origemDoPedido(c);
+    // sem nome (não acontece com os buffets criados pela plataforma): o endereço deste pedido
+    if (!nome) return enderecoDaLoja(c);
+    if (c.get('raiz') || (c.get('prefixoDaLoja') ?? '') !== '') return `${origem}/${nome}`;
+    if (enderecos.dominioPrincipal) return `${new URL(origem).protocol}//${nome}.${enderecos.dominioPrincipal}`;
+    return origem;
+  }
+
   app.get('/api/sessao', async (c) => {
     // a raiz do endereço principal: ninguém entrou em buffet nenhum (a tela mostra a página de entrar geral)
     if (!c.get('buffet')) return c.json({ adm: false, equipe: null, cliente: null, raiz: true });
@@ -749,6 +762,8 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
       ...(outrosBuffets && { outrosBuffets: true }),
       ...(entrada && { dentroDoBuffet: { id: entrada.buffet.id, nome: entrada.buffet.nome } }),
       ...(c.get('raiz') && { raiz: true }),
+      // só o administrador: o endereço da loja do buffet que ele vê (dentro de outro buffet, o daquele)
+      ...(quem.adm && { enderecoDaVitrine: enderecoDaVitrine(c, entrada?.buffet.subdominios[0] ?? buffetDoPedido(c).subdominio) }),
     });
   });
 

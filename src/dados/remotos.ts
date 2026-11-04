@@ -241,6 +241,7 @@ export function criarAcessoRemoto(base?: string, buscar: Buscar = buscarPadrao):
         ...(corpo.outrosBuffets === true && { outrosBuffets: true }),
         ...(dentroDoBuffet(corpo.dentroDoBuffet) && { dentroDoBuffet: corpo.dentroDoBuffet as BuffetDaPlataforma }),
         raiz: corpo.raiz === true,
+        ...(typeof corpo.enderecoDaVitrine === 'string' && corpo.enderecoDaVitrine && { enderecoDaVitrine: corpo.enderecoDaVitrine }),
       } satisfies EstadoDaSessao;
     },
     usarConta: async (de, caminho) => {

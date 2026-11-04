@@ -64,6 +64,8 @@ interface SessaoDoAdm {
   outrosBuffets: boolean;
   /** F4: esta aba entrou em outro buffet (o aviso no topo e "Voltar ao Regra 3"). */
   dentroDoBuffet: BuffetDaPlataforma | null;
+  /** "Sua vitrine" (04/11/2026): o endereço da loja do buffet (o servidor diz; sem ele, `undefined`). */
+  enderecoDaVitrine: string | undefined;
 }
 /** A conta da equipe que entrou (entregador ou cozinha). Conta desativada não entra nem continua depois de recarregar. */
 interface SessaoDaEquipe {
@@ -97,6 +99,7 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
   const [outrosBuffets, setOutrosBuffets] = useState(false);
   const [dentroDoBuffet, setDentroDoBuffet] = useState<BuffetDaPlataforma | null>(null);
   const [raiz, setRaiz] = useState<boolean | undefined>(imediato?.raiz);
+  const [enderecoDaVitrine, setEnderecoDaVitrine] = useState<string | undefined>(undefined);
   // uma pergunta mais nova vale mais que uma antiga (entrar ou sair durante a pergunta não é desfeito por ela)
   const pergunta = useRef(0);
   // a loja aberta pelo endereço não existe: nenhuma tela dela aparece (nem a de entrar), só o aviso
@@ -112,6 +115,7 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
     setDentroDoBuffet(e.dentroDoBuffet ?? null);
     marcarDentroDeOutroBuffet(!!e.dentroDoBuffet);
     setRaiz(e.raiz === true);
+    setEnderecoDaVitrine(e.enderecoDaVitrine);
   }, []);
 
   const relerSessoes = useCallback(() => {
@@ -223,13 +227,15 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
         setLogado(false);
         setOutrosBuffets(false);
         setDentroDoBuffet(null);
+        setEnderecoDaVitrine(undefined);
         marcarDentroDeOutroBuffet(false);
         void acesso.sair('adm').catch(() => undefined);
       },
       outrosBuffets: logado && outrosBuffets,
       dentroDoBuffet: logado ? dentroDoBuffet : null,
+      enderecoDaVitrine: logado ? enderecoDaVitrine : undefined,
     }),
-    [logado, membro, carregandoAdm, carregandoEquipe, acesso, sairDaEquipe, mudou, outrosBuffets, dentroDoBuffet],
+    [logado, membro, carregandoAdm, carregandoEquipe, acesso, sairDaEquipe, mudou, outrosBuffets, dentroDoBuffet, enderecoDaVitrine],
   );
 
   /**

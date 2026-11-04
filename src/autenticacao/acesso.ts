@@ -32,6 +32,8 @@ export interface EstadoDaSessao {
    * página de entrar geral e, com o administrador dentro, o ADM do buffet dele.
    */
   raiz?: boolean;
+  /** "Sua vitrine" (04/11/2026): o endereço da loja do buffet, só para o administrador (o servidor diz). */
+  enderecoDaVitrine?: string;
 }
 
 /** Um buffet onde a administradora da plataforma entrou. */

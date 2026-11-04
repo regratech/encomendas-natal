@@ -1,6 +1,7 @@
 import { MapPin, Palette, Store, Truck, Users, Wallet, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { CartaoDaVitrine } from '@/adm/cartao-da-vitrine';
 import { ContatoDoResponsavelPeloBuffet } from '@/adm/contato-do-buffet';
 import { SecaoFrete } from '@/adm/frete';
 import { SecaoHorarioDeRetirada } from '@/adm/horario-de-retirada';
@@ -198,6 +199,7 @@ export function Configuracoes() {
               {painel(
                 'informacoes-do-buffet',
                 <>
+                  <CartaoDaVitrine />
                   <SecaoPagamento />
                   <SecaoContatosDaLoja />
                   <ContatoDoResponsavelPeloBuffet />
