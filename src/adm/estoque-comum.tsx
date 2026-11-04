@@ -74,6 +74,11 @@ export function SeloDoEstoque({ situacao }: { situacao: SituacaoDoEstoque }) {
   );
 }
 
+/** O selo do insumo marcado como "Não uso" (pedido da dona de 03/11/2026): fica no lugar do selo do estoque. */
+export function SeloNaoUso() {
+  return <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full bg-muted px-2.5 py-0.5 text-[12px] font-semibold text-muted-foreground">Não uso</span>;
+}
+
 /** Um valor com o seu rótulo pequeno em cima (as "colunas" de cada item, que no celular ficam empilhadas). */
 export function Dado({ rotulo, children, className }: { rotulo: string; children: ReactNode; className?: string }) {
   return (

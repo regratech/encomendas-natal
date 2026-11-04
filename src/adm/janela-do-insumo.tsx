@@ -3,6 +3,7 @@ import { Archive, Check, Info, RotateCcw, Trash2 } from 'lucide-react';
 import { useEffect, useId, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
+import { CaixaDeSelecao } from '@/componentes/ui/caixa-de-selecao';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/componentes/ui/dialog';
 import { Input } from '@/componentes/ui/input';
 import { Seletor } from '@/componentes/ui/seletor';
@@ -31,7 +32,7 @@ import {
 } from '@/dominio/insumos';
 import { emFrase } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
-import { BotoesDeLancamento, ListaDeMovimentacoes, mensagemDoErro, PainelDeMovimentacao, quantidadeComUnidade, SeloDoEstoque, type LancamentoManual } from './estoque-comum';
+import { BotoesDeLancamento, ListaDeMovimentacoes, mensagemDoErro, PainelDeMovimentacao, quantidadeComUnidade, SeloDoEstoque, SeloNaoUso, type LancamentoManual } from './estoque-comum';
 import { AvisoDoEstoque, dataBR, lerPreco, reais, ROTULO_DO_PRECO, rotuloDaCategoria, textoDoPreco } from './formulario-insumo';
 
 /** Uma casa da ficha: o rótulo pequeno em cima e o valor; as contas do sistema vêm sombreadas. */
@@ -63,7 +64,7 @@ export function SeloDoPreco({ situacao }: { situacao: SituacaoDoPreco }) {
  */
 const LANCAMENTOS_DO_INSUMO = ['compra', 'perda'] as const satisfies readonly LancamentoManual[];
 
-type Campo = 'nome'| 'categoria' | 'unidade' | 'preco' | 'confirmar';
+type Campo = 'nome'| 'categoria' | 'unidade' | 'preco' | 'confirmar' | 'naoUso';
 type Gravacao = { campo: Campo; estado: 'salvando' | 'salvo' } | { campo: Campo; estado: 'erro'; mensagem: string } | null;
 type Exclusao = { etapa: 'conferindo' } | { etapa: 'pode' } | { etapa: 'preso'; usos: string[] } | { etapa: 'erro'; mensagem: string } | null;
 
@@ -204,7 +205,7 @@ export function JanelaDoInsumo({ insumo: i, insumos, aoFechar, aoExcluir }: Prop
           <DialogDescription className="sr-only">Ficha e estoque do insumo.</DialogDescription>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             <SeloDoPreco situacao={situacao} />
-            <SeloDoEstoque situacao={situacaoDoEstoque(i)} />
+            {i.naoUso ? <SeloNaoUso /> : <SeloDoEstoque situacao={situacaoDoEstoque(i)} />}
             {desativado && <span className="inline-flex items-center rounded-full bg-muted px-2.5 py-0.5 text-[12px] font-semibold text-muted-foreground">Inativo</span>}
           </div>
         </header>
@@ -310,6 +311,20 @@ export function JanelaDoInsumo({ insumo: i, insumos, aoFechar, aoExcluir }: Prop
                 {situacao === 'sem' ? <span className="text-fraca">Sem preço</span> : <span className="font-semibold">{reais(custoLiquido(porUnidade, fc))}</span>}
               </Casa>
             </dl>
+            {/* "Não uso" (pedido da dona de 03/11/2026): o item não entra sozinho na lista de compras; grava ao marcar */}
+            <div className="flex items-center gap-2">
+              <CaixaDeSelecao
+                rotulo="Não uso"
+                checked={i.naoUso === true}
+                disabled={salvar.isPending}
+                onChange={(e) => {
+                  const { naoUso: _antes, ...resto } = i;
+                  gravar('naoUso', e.target.checked ? { ...resto, naoUso: true } : resto);
+                }}
+              />
+              {estado('naoUso')?.estado === 'salvo' && <Salvo />}
+            </div>
+            {erroDe('naoUso') && <ErroDoCampo>{erroDe('naoUso')}</ErroDoCampo>}
             {(i.subcategoria || i.tipoDeEmbalagem) && (
               <p className="break-words text-[13px] text-muted-foreground">
                 {[i.subcategoria ? `Subcategoria: ${rotuloDaCategoria(i.subcategoria)}` : '', i.tipoDeEmbalagem ? `Tipo de embalagem: ${i.tipoDeEmbalagem}` : ''].filter(Boolean).join(' · ')}
@@ -343,7 +358,7 @@ export function JanelaDoInsumo({ insumo: i, insumos, aoFechar, aoExcluir }: Prop
                   </dd>
                 </dl>
               </div>
-              <SeloDoEstoque situacao={situacaoDoEstoque(i)} />
+              {i.naoUso ? <SeloNaoUso /> : <SeloDoEstoque situacao={situacaoDoEstoque(i)} />}
             </div>
             <BotoesDeLancamento
               tipos={LANCAMENTOS_DO_INSUMO}

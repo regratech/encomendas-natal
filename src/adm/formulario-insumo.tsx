@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useId, useState, type FormEvent } from 'react';
 import { Campo } from '@/componentes/campo';
 import { Button } from '@/componentes/ui/button';
+import { CaixaDeSelecao } from '@/componentes/ui/caixa-de-selecao';
 import { Input } from '@/componentes/ui/input';
 import { Seletor } from '@/componentes/ui/seletor';
 import { invalidarEstoque } from '@/dados/consultas-estoque';
@@ -65,6 +66,7 @@ export function JanelaDoNovoInsumo({ insumos, aoFechar, aoSalvar }: { insumos: r
   const [preco, setPreco] = useState('');
   const [categoria, setCategoria] = useState('');
   const [fc, setFc] = useState('');
+  const [naoUso, setNaoUso] = useState(false);
   const [erros, setErros] = useState<string[]>([]);
   const salvar = useMutation({
     mutationFn: (dados: DadosDoInsumo) => repos.insumos.salvar(dados),
@@ -87,6 +89,7 @@ export function JanelaDoNovoInsumo({ insumos, aoFechar, aoSalvar }: { insumos: r
       ...(precoDeCompra === undefined ? { precoPorEmbalagem: 0, semPreco: true } : { precoPorEmbalagem: precoDeCompra }),
       ...(fator !== undefined ? { fc: fator } : {}),
       alertaQuando: 'atingir',
+      ...(naoUso ? { naoUso: true as const } : {}),
     };
     const recusas = validarInsumo(dados, insumos).map((m) => emFrase(m));
     setErros(recusas);
@@ -118,6 +121,8 @@ export function JanelaDoNovoInsumo({ insumos, aoFechar, aoSalvar }: { insumos: r
             ))}
         </CampoSeletor>
         <Campo rotulo="Fator de correção (opcional)" inputMode="decimal" autoComplete="off" value={fc} onChange={(e) => setFc(e.target.value)} />
+        {/* "Não uso" (pedido da dona de 03/11/2026): o item não entra sozinho na lista de compras */}
+        <CaixaDeSelecao rotulo="Não uso" checked={naoUso} onChange={(e) => setNaoUso(e.target.checked)} />
         <ListaDeErros erros={mensagens} />
         <RodapeDaJanela aoCancelar={aoFechar} acao={salvar.isPending ? 'Salvando…' : 'Salvar'} ocupado={salvar.isPending} />
       </form>

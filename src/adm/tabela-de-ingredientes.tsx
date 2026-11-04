@@ -2,10 +2,11 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Alerta } from '@/componentes/pagina';
 import { invalidarCustos } from '@/dados/consultas';
-import { invalidarEstoque } from '@/dados/consultas-estoque';
+import { invalidarEstoque, useInsumos } from '@/dados/consultas-estoque';
 import { useRepositorios } from '@/dados/contexto';
 import { precoPeloCusto, type LinhaCalculada, type PreparoCalculado } from '@/dominio/custos';
 import { formatarReais, lerNumero } from '@/dominio/dinheiro';
+import { insumoSemUso } from '@/dominio/insumos';
 import { cn } from '@/lib/utils';
 
 const COLUNAS = ['Ingrediente', 'Qtd líquida', 'Un.', 'FC', 'Qtd bruta', 'Preço/kg', 'Custo'];
@@ -68,6 +69,9 @@ interface Props {
 export function TabelaDeIngredientes({ preparo, nomesDosPreparos, escala, aoSalvar }: Props) {
   const { precos } = useRepositorios();
   const consultas = useQueryClient();
+  // o aviso do ingrediente marcado como "Não uso" (pedido da dona de 03/11/2026): ele não entra na lista de compras
+  const insumos = useInsumos();
+  const cadastro = insumos.data ?? [];
   const definir = useMutation({
     mutationFn: ({ nome, precoKg }: { nome: string; precoKg: number }) => precos.definir(nome, precoKg),
     onSuccess: () => {
@@ -105,6 +109,9 @@ export function TabelaDeIngredientes({ preparo, nomesDosPreparos, escala, aoSalv
                   <span className="block leading-snug">{l.nome}</span>
                   {l.preparo !== null && (
                     <span className="block text-[12px] font-normal text-muted-foreground">Do preparo {nomesDosPreparos[l.preparo]}</span>
+                  )}
+                  {insumoSemUso(cadastro, l.nome) && (
+                    <span className="block text-[12px] font-normal text-destructive">Este insumo está marcado como "Não uso" e não entra na lista de compras.</span>
                   )}
                 </td>
                 <td data-rotulo="Líquida" className={cn(CELULA, NUMERO)}>
