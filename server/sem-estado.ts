@@ -50,7 +50,8 @@ export function criarAppSemEstado(ambiente: NodeJS.ProcessEnv = process.env, end
   const catalogoDosBuffets = criarCatalogoSupabase(cliente);
   // os e-mails do pedido pelo Resend, com o nome de cada buffet; sem a chave, `undefined`
   const enviadores = criarEnviadoresResend(async (id) => (await catalogoDosBuffets.porId?.(id))?.nome, ambiente);
-  const fonte = criarFonteSemEstado(criarBancoSupabase(cliente), {
+  const bancos = criarBancoSupabase(cliente);
+  const fonte = criarFonteSemEstado(bancos, {
     // os avisos do pedido ao cliente (29/10/2026); sem a chave, desligado
     enviador: enviadores ?? criarEnviadorDeEmail(),
     medidorDeDistancia: medidoresNoBanco(cliente),
@@ -71,5 +72,8 @@ export function criarAppSemEstado(ambiente: NodeJS.ProcessEnv = process.env, end
     carteiro: criarCarteiroResend(ambiente),
     // o e-mail de pedido novo aos administradores (04/11/2026); sem a chave, nada sai
     enviadorDoAdm: enviadores,
+    // Excluídos (05/11/2026): os arquivos de um buffet apagado de vez e o segredo do cron diário da Vercel
+    bancos,
+    segredoDoCron: ambiente.CRON_SECRET,
   });
 }

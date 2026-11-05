@@ -13,7 +13,7 @@
  * ou, na hospedagem da Vercel (16/10/2026), a fonte sem estado, que a cada pedido lê do banco só as chaves previstas
  * (`chaves-dos-metodos.ts`) e grava só o que mudou, conferindo as versões. Nada do pedido fica na memória do servidor.
  */
-import { randomBytes } from 'node:crypto';
+import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { Hono, type Context } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { importarSemSobrescrever } from '@/dados/migracao';
@@ -82,6 +82,8 @@ import {
   MENSAGEM_ADMINISTRADOR_DESCONHECIDO,
   trocarEmailDoAdministrador,
 } from './ficha-do-buffet';
+import { apagarBuffetDeVez, apagarVencidos, ErroDoApagar, type DependenciasDoApagar } from './apagar-buffet';
+import type { BancoDosBuffets } from './banco-de-chaves';
 import { arquivoDoEnvio, limiteDoEnvio, PREFIXO_DOS_ENVIOS, recusaDoEnvio, referenciasDosArgumentos, trocarReferencias } from './envios';
 import { TIPOS_DO_COMPROVANTE, type Pedido } from '@/dominio/pedidos';
 import { mensagemDoPedidoNovo, type EnviadorDeEmail } from '@/dominio/notificacoes';
@@ -174,7 +176,14 @@ export interface OpcoesDoApp {
    * cliente, um por buffet. Sem ele (sem `EMAIL_CHAVE_DA_API`, ou o servidor do computador), nada sai.
    */
   enviadorDoAdm?: (buffetId: string) => EnviadorDeEmail;
+  /** Excluídos (05/11/2026): os bancos dos buffets, para apagar os arquivos de um buffet apagado de vez. */
+  bancos?: BancoDosBuffets;
+  /** O segredo do cron da Vercel (`CRON_SECRET`): sem ele, a rota do cron sempre recusa. */
+  segredoDoCron?: string;
 }
+
+/** O cron diário da Vercel (`vercel.json`): apaga os buffets vencidos nos Excluídos. */
+export const CAMINHO_DO_CRON = '/api/plataforma/cron/apagar-vencidos';
 
 /** Quanto o pedido novo espera, no máximo, pelos e-mails aos administradores antes de responder ao cliente. */
 const ESPERA_DO_AVISO_AO_ADM = 5000;
@@ -640,6 +649,20 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
 
   // o tempo de cada pedido e as idas ao Supabase (o cabeçalho `Server-Timing`: só números e o nome do método)
   app.use('/api/*', medirPedidos());
+
+  /** O que apagar um buffet de vez precisa (a rota da dona e o cron). */
+  const dependenciasDoApagar: DependenciasDoApagar = { catalogo, bancos: opcoes.bancos, membros, autenticacao, registro: registroDaPlataforma };
+
+  // o cron da Vercel (uma vez por dia): em qualquer endereço, antes do buffet do endereço, só com o segredo no cabeçalho
+  app.get(CAMINHO_DO_CRON, async (c) => {
+    const segredoDoCron = opcoes.segredoDoCron;
+    const recebido = Buffer.from(c.req.header('Authorization') ?? '');
+    const esperado = Buffer.from(`Bearer ${segredoDoCron}`);
+    if (!segredoDoCron || recebido.length !== esperado.length || !timingSafeEqual(recebido, esperado)) return c.json({ erro: MENSAGEM_ENTRE_DE_NOVO }, 401);
+    const rodada = await apagarVencidos(dependenciasDoApagar, agora());
+    cacheDosBuffets.clear();
+    return c.json(rodada);
+  });
 
   // antes de tudo: de qual buffet é o pedido, pelo endereço (desconhecido: 404)
   const enderecos = opcoes.buffets?.configuracao ?? configuracaoDosEnderecos();
@@ -1722,7 +1745,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
   });
 
   /**
-   * Suspender, reativar, excluir (marca "em exclusão": os dados ficam 30 dias e dá para desfazer) e desfazer a exclusão.
+   * Suspender, reativar, excluir (marca "em exclusão": os dados ficam 3 dias e dá para desfazer) e desfazer a exclusão.
    * Suspender e excluir pedem o nome do buffet digitado. O Regra 3 nunca. Tudo registrado.
    */
   const MUDANCAS: Record<string, { de: readonly SituacaoDoBuffet[]; para: SituacaoDoBuffet; acao: AcaoDaPlataforma; confirmar: boolean }> = {
@@ -1733,6 +1756,34 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     // padrão-dos-textos: manter (o valor guardado no banco, sem acento)
     'desfazer-exclusao': { de: ['em exclusao'], para: 'ativo', acao: 'desfazer exclusao', confirmar: false },
   };
+  /**
+   * "Apagar definitivamente" (Excluídos, 05/11/2026): só um buffet em exclusão, com o nome digitado, nunca o Regra 3.
+   * Tudo do buffet sai (`apagar-buffet.ts`) e o endereço fica livre.
+   */
+  app.post('/api/plataforma/buffets/:id/apagar-definitivamente', async (c) => {
+    const sessao = await daPlataforma(c);
+    if (sessao instanceof Response) return sessao;
+    const recusa = (motivo: ErroDoApagar['motivo']) =>
+      motivo === 'desconhecido'
+        ? c.json({ erro: 'Buffet não encontrado.' }, 404)
+        : c.json({ erro: motivo === 'protegido' ? MENSAGEM_BUFFET_PROTEGIDO : MENSAGEM_SITUACAO_JA_MUDOU, acesso: true }, 400);
+    const buffet = await catalogo.porId?.(c.req.param('id'));
+    if (!buffet) return recusa('desconhecido');
+    if (buffet.id === REGRA_3) return recusa('protegido');
+    // padrão-dos-textos: manter (o valor guardado no banco, sem acento)
+    if (buffet.situacao !== 'em exclusao') return recusa('situacao');
+    if (texto((await lerCorpo(c)).confirmacao).trim() !== buffet.nome.trim()) return c.json({ erro: MENSAGEM_CONFIRME_O_NOME, acesso: true }, 400);
+    try {
+      await apagarBuffetDeVez(dependenciasDoApagar, buffet.id, { usuarioId: sessao.usuarioId, email: sessao.email });
+    } catch (erro) {
+      if (erro instanceof ErroDoApagar) return recusa(erro.motivo);
+      throw erro;
+    } finally {
+      cacheDosBuffets.clear();
+    }
+    return c.json({ apagado: true });
+  });
+
   app.post('/api/plataforma/buffets/:id/:mudanca', async (c) => {
     const mudanca = Object.hasOwn(MUDANCAS, c.req.param('mudanca')) ? MUDANCAS[c.req.param('mudanca')] : undefined;
     if (!mudanca) return c.json({ erro: 'Endereço não encontrado' }, 404);

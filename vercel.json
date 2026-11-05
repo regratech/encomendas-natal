@@ -11,6 +11,7 @@
       "includeFiles": "dist-servidor/**"
     }
   },
+  "crons": [{ "path": "/api/plataforma/cron/apagar-vencidos", "schedule": "0 9 * * *" }],
   "rewrites": [
     { "source": "/api/:caminho*", "destination": "/api" },
     { "source": "/:loja/api/:caminho*", "destination": "/api" },
