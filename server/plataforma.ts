@@ -67,6 +67,8 @@ export const ACOES_DA_PLATAFORMA = [
   'adicionar administrador',
   // o link por e-mail para o administrador criar a própria senha (29/10/2026)
   'enviar link de senha ao administrador',
+  // os Excluídos (05/11/2026): o buffet apagado de vez (à mão ou sozinho, depois do prazo)
+  'apagar definitivamente',
 ] as const;
 export type AcaoDaPlataforma = (typeof ACOES_DA_PLATAFORMA)[number];
 

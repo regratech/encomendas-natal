@@ -423,7 +423,7 @@ describe('suspender, reativar, excluir e desfazer', () => {
     expect(registro.todos().map((a) => a.acao)).toEqual(['criar', 'suspender', 'entrar', 'reativar']);
   });
 
-  it('excluir marca "em exclusão" com a data de apagar (30 dias); desfazer volta; o Regra 3 nunca', async () => {
+  it('excluir marca "em exclusão" com a data de apagar (3 dias); desfazer volta; o Regra 3 nunca', async () => {
     const { dona, em, registro } = montar();
     const n = await dona();
     const { buffet } = await corpo<{ buffet: { id: string } }>(criarBuffet(n, { nome: 'Buffet B', subdominio: 'buffet-b' }));
@@ -432,8 +432,8 @@ describe('suspender, reativar, excluir e desfazer', () => {
     const excluido = await corpo<{ buffet: { situacao: string; apagarEm: string } }>(n.postar(`/api/plataforma/buffets/${buffet.id}/excluir`, { confirmacao: 'Buffet B' }));
     expect(excluido.buffet.situacao).toBe('em exclusao');
     const dias = (Date.parse(excluido.buffet.apagarEm) - antes) / (24 * 60 * 60 * 1000);
-    expect(dias).toBeGreaterThan(29.9);
-    expect(dias).toBeLessThan(30.1);
+    expect(dias).toBeGreaterThan(2.9);
+    expect(dias).toBeLessThan(3.1);
     expect((await em('buffet-b.exemplo.test').postar('/api/sessao/entrar', { email: DONO_B.email, senha: DONO_B.senha })).status).toBe(423);
     const lista = await corpo<{ buffets: { id: string; situacao: string; apagarEm?: string }[] }>(n.buscar('/api/plataforma/buffets'));
     expect(lista.buffets.find((b) => b.id === buffet.id)).toMatchObject({ situacao: 'em exclusao', apagarEm: excluido.buffet.apagarEm });

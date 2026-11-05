@@ -69,8 +69,13 @@ export interface CatalogoDeBuffets {
   subdominioEmUso?(subdominio: string): Promise<boolean>;
   /** F4: cria o buffet (ativo), o endereço dele e a versão geral, numa transação só. */
   criar?(novo: { id: string; nome: string; subdominio: string }): Promise<void>;
-  /** F4: suspende, reativa, marca para exclusão (apagar em 30 dias) ou desfaz. O Regra 3 é recusado. */
+  /** F4: suspende, reativa, marca para exclusão (apagar em 3 dias) ou desfaz. O Regra 3 é recusado. */
   mudarSituacao?(id: string, situacao: SituacaoDoBuffet): Promise<ResumoDoBuffet>;
+  /**
+   * Excluídos (05/11/2026): apaga de vez as linhas de um buffet em exclusão e por último a dele (o endereço fica livre).
+   * Devolve quantas linhas saíram de cada tabela. O Regra 3 e quem não está em exclusão são recusados.
+   */
+  apagarDeVez?(id: string): Promise<Record<string, number>>;
   /** Ficha do buffet (28/10/2026): troca o nome. O Regra 3 é recusado. */
   renomear?(id: string, nome: string): Promise<ResumoDoBuffet>;
 }
@@ -90,7 +95,7 @@ export interface ResumoDoBuffet {
 }
 
 /** Quanto tempo um buffet "em exclusão" espera antes de ser apagado (dá para desfazer até lá). */
-export const PRAZO_DA_EXCLUSAO_EM_DIAS = 30;
+export const PRAZO_DA_EXCLUSAO_EM_DIAS = 3;
 export const MENSAGEM_BUFFET_PROTEGIDO = 'O Regra 3 não pode ser suspenso nem excluído.';
 /** Ficha do buffet: o Regra 3 abre só para ver (os acessos dele ficam em Configurações › Acessos da equipe). */
 // padrão-dos-textos: manter (caminho de tela, como no glossário)
@@ -105,6 +110,8 @@ const situacaoLida = (v: unknown): SituacaoDoBuffet => (ehSituacao(v) ? v : 'sus
 export function criarCatalogoNaMemoria(
   buffets: readonly { id: string; subdominio: string; situacao?: SituacaoDoBuffet; nome?: string }[] = [{ id: REGRA_3, subdominio: SUBDOMINIO_DO_REGRA_3, nome: 'Regra 3' }],
   agora: () => number = Date.now,
+  /** `aoApagarDeVez`: o papel da função do banco nos testes (tirar os dados do buffet apagado). */
+  opcoes: { aoApagarDeVez?(id: string): void } = {},
 ): Required<CatalogoDeBuffets> {
   const lista: ResumoDoBuffet[] = buffets.map((b) => ({ id: b.id, nome: b.nome ?? b.subdominio, situacao: b.situacao ?? 'ativo', subdominios: [b.subdominio], criadoEm: new Date(agora()).toISOString() }));
   const copia = (b: ResumoDoBuffet): ResumoDoBuffet => ({ ...b, subdominios: [...b.subdominios] });
@@ -137,6 +144,15 @@ export function criarCatalogoNaMemoria(
       };
       lista.splice(lista.indexOf(b), 1, novo);
       return copia(novo);
+    },
+    async apagarDeVez(id) {
+      if (id === REGRA_3) throw new Error(MENSAGEM_BUFFET_PROTEGIDO);
+      const b = lista.find((x) => x.id === id);
+      // padrão-dos-textos: manter (o valor guardado no banco, sem acento)
+      if (!b || b.situacao !== 'em exclusao') throw new Error('apagar_buffet_de_vez: o buffet não está em exclusão');
+      lista.splice(lista.indexOf(b), 1);
+      opcoes.aoApagarDeVez?.(id);
+      return {};
     },
     async renomear(id, nome) {
       if (id === REGRA_3) throw new Error(MENSAGEM_REGRA_3_SO_PARA_VER);
@@ -190,6 +206,11 @@ export function criarCatalogoSupabase(cliente: SupabaseClient): CatalogoDeBuffet
       const lido = await this.porId!(id);
       if (!lido) throw new Error('mudar_situacao_do_buffet: buffet desconhecido');
       return lido;
+    },
+    async apagarDeVez(id) {
+      const { data, error } = await cliente.rpc('apagar_buffet_de_vez', { p_buffet: id });
+      if (error) throw new Error(`apagar_buffet_de_vez: ${error.message}`);
+      return Object.fromEntries(Object.entries((data ?? {}) as Record<string, unknown>).map(([tabela, n]) => [tabela, Number(n)]));
     },
     async renomear(id, nome) {
       if (id === REGRA_3) throw new Error(MENSAGEM_REGRA_3_SO_PARA_VER);
