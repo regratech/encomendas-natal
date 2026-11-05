@@ -30,10 +30,11 @@ const ICONES: Record<ItemDoRodape['tipo'], LucideIcon | typeof IconeDoTiktok | t
   site: Globe,
 };
 
-const GRUPOS: { titulo: string; tipos: ItemDoRodape['tipo'][] }[] = [
-  { titulo: 'Contato', tipos: ['whatsapp', 'telefone', 'email'] },
-  { titulo: 'Redes sociais', tipos: ['instagram', 'facebook', 'tiktok', 'site'] },
-];
+/** Embaixo do nome, quando a dona não preencheu a "Frase da vitrine". */
+export const FRASE_DO_RODAPE = 'Faça a sua encomenda com a gente!';
+
+/** Os buffets que não são o Regra 3 mostram só estes contatos (Facebook, TikTok e site ficam só no Regra 3). */
+const TIPOS_DE_OUTRO_BUFFET: ItemDoRodape['tipo'][] = ['whatsapp', 'telefone', 'email', 'endereco', 'instagram'];
 
 function Item({ item }: { item: ItemDoRodape }) {
   const Icone = ICONES[item.tipo];
@@ -60,13 +61,13 @@ function Item({ item }: { item: ItemDoRodape }) {
 export const LugarDoRodape = createContext<HTMLElement | null>(null);
 
 /**
- * O rodapé da loja (pedido da dona de 03/11/2026): uma faixa de ponta a ponta, no fundo do tema (claro e escuro), com a
- * borda de cima. À esquerda, o logo, o nome do buffet, a frase da vitrine (se houver) e as formas de receber ("Entrega"
- * sempre e "Retirada" quando há endereço de retirada, como na capa) e, logo embaixo delas, o endereço (04/11/2026), com o mapa; ao lado, os contatos públicos de Configurações ›
- * Informações do buffet (WhatsApp, telefone, e-mail, Instagram, Facebook, TikTok e site), só o que estiver
- * preenchido (grupo sem nada não aparece). Na última linha, centralizada, o ano e o nome. Sem nenhum contato, o rodapé continua e
- * fecha a página. As redes, o site, o WhatsApp e o mapa abrem em outra aba. O espaço de baixo (`pb-28`) deixa a barra da
- * sacola, presa embaixo, sem cobrir o rodapé.
+ * O rodapé da loja (pedido da dona de 05/11/2026, para todos os buffets): uma faixa de ponta a ponta, no fundo do tema.
+ * À esquerda, o logo, o nome, a frase da vitrine (sem ela, "Faça a sua encomenda com a gente!") e as formas de receber
+ * ("Entrega" sempre e "Retirada" com endereço de retirada) com o endereço embaixo. Uma linha vertical separa a coluna
+ * "Fale conosco": WhatsApp, telefone, e-mail e Instagram (o Regra 3, também Facebook, TikTok e site), só o que estiver
+ * preenchido. Sem nenhum contato, nem a coluna nem a linha aparecem. Embaixo, a faixa mais escura com o ano, o nome e os
+ * direitos reservados. No celular as colunas ficam uma embaixo da outra. O espaço de baixo (`pb-28`) deixa a barra da
+ * sacola, presa embaixo, sem cobrir o texto.
  */
 export function RodapeDaLoja() {
   const configuracao = useConfiguracao();
@@ -75,23 +76,22 @@ export function RodapeDaLoja() {
   const lugar = useContext(LugarDoRodape);
   const c = configuracao.data;
   if (!c) return null;
-  const frase = identidade.data?.fraseDaVitrine?.trim();
+  const frase = identidade.data?.fraseDaVitrine?.trim() || FRASE_DO_RODAPE;
   const retirada = !!c.enderecoRetirada?.trim();
-  const itens = itensDoRodape(c.contatoPublico, c.whatsapp, c.enderecoRetirada);
+  const todos = itensDoRodape(c.contatoPublico, c.whatsapp, c.enderecoRetirada);
+  const itens = c.outroBuffet ? todos.filter((i) => TIPOS_DE_OUTRO_BUFFET.includes(i.tipo)) : todos;
   const endereco = itens.find((i) => i.tipo === 'endereco');
-  const grupos = GRUPOS.map((g) => ({ ...g, itens: itens.filter((i) => g.tipos.includes(i.tipo)) })).filter((g) => g.itens.length > 0);
+  const contatos = itens.filter((i) => i.tipo !== 'endereco');
 
   const rodape = (
-    <footer aria-label="Contatos do buffet" className="mt-14 border-t border-border bg-card pb-28 pt-10 text-[14px]">
-      <div className="mx-auto flex max-w-5xl xl:max-w-7xl flex-col gap-8 px-4 sm:px-6 lg:flex-row lg:justify-between lg:gap-12">
-        <div className="flex min-w-0 flex-col gap-3 lg:max-w-xs">
+    <footer aria-label="Contatos do buffet" className="mt-14 border-t border-border bg-card text-[14px]">
+      <div className="mx-auto flex max-w-5xl xl:max-w-7xl flex-col gap-8 px-4 py-10 sm:px-6 lg:flex-row lg:gap-0">
+        <div className="flex min-w-0 flex-col gap-3 lg:flex-1 lg:pr-12">
           <Logo altura={40} decorativa className="max-w-[160px] object-contain" />
           <p className="font-titulo text-[18px] font-semibold leading-snug text-foreground">{nome}</p>
-          {frase && (
-            <p data-frase-do-rodape className="break-words text-muted-foreground">
-              {frase}
-            </p>
-          )}
+          <p data-frase-do-rodape className="break-words text-muted-foreground">
+            {frase}
+          </p>
           <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] font-medium text-muted-foreground">
             <li className="inline-flex items-center gap-1.5">
               <Truck className="h-4 w-4" aria-hidden />
@@ -110,23 +110,19 @@ export function RodapeDaLoja() {
             </ul>
           )}
         </div>
-        {grupos.length > 0 && (
-          <div className="flex min-w-0 flex-col gap-6 lg:flex-row lg:gap-12">
-            {grupos.map((g) => (
-              <section key={g.titulo} aria-label={g.titulo} className="min-w-0">
-                <h2 className="sobretitulo mb-2">{g.titulo}</h2>
-                <ul className="grid gap-0.5">
-                  {g.itens.map((i) => (
-                    <Item key={i.tipo} item={i} />
-                  ))}
-                </ul>
-              </section>
-            ))}
-          </div>
+        {contatos.length > 0 && (
+          <section aria-label="Fale conosco" data-coluna-fale-conosco className="min-w-0 lg:flex-1 lg:border-l lg:border-border lg:pl-12">
+            <h2 className="sobretitulo mb-2">Fale conosco</h2>
+            <ul className="grid gap-0.5">
+              {contatos.map((i) => (
+                <Item key={i.tipo} item={i} />
+              ))}
+            </ul>
+          </section>
         )}
       </div>
-      <p className="mx-auto mt-8 max-w-5xl xl:max-w-7xl border-t border-border px-4 pt-4 text-center text-[12px] text-muted-foreground sm:px-6">
-        © {new Date().getFullYear()} {nome}
+      <p className="bg-muted px-4 pb-28 pt-4 text-center text-[12px] text-muted-foreground sm:px-6">
+        © {new Date().getFullYear()} {nome}. Todos os direitos reservados.
       </p>
     </footer>
   );
