@@ -218,6 +218,8 @@ describe('"Produtos Festa salva": a revisão de 05/11/2026', () => {
     const b = await buffet('b');
     // um insumo da receita de P4, cadastrado no buffet com outro id (sem a marca)
     const c = await buffet('c');
+    // sem os insumos com que o buffet nasce (05/11/2026), para a importação trazer os da receita com a marca
+    bancos.armazenamentoDe(c.id).setItem('encomendas:insumos', '[]');
     await importar(c.adm, [P4.id]);
     const daReceita = (await resultado<Insumo[]>(c.adm.chamar('insumos', 'listar'))).find((i) => i.origemNoRegra3)!;
     const { origemNoRegra3: _o, ...semMarca } = daReceita;

@@ -82,6 +82,18 @@ function JanelaProdutosFestasalva({ aoFechar }: { aoFechar(): void }) {
         ) : lista.isError ? (
           <Alerta>{lista.error instanceof Error ? lista.error.message : 'Não foi possível carregar.'}</Alerta>
         ) : (
+          <>
+          {/* marcar e desmarcar tudo de uma vez (pedido da dona de 05/11/2026); com parte marcada, o traço */}
+          {produtos.length > 0 && (
+            <CaixaDeSelecao
+              rotulo="Marcar todos"
+              classeDoContorno="items-center font-medium"
+              checked={marcados.size === produtos.length}
+              indeterminado={marcados.size > 0 && marcados.size < produtos.length}
+              disabled={mudar.isPending}
+              onChange={(e) => setMarcados(e.target.checked ? new Set(produtos.map((p) => p.id)) : new Set())}
+            />
+          )}
           <ul className="grid max-h-80 gap-2 overflow-y-auto" aria-label="Produtos Festa salva">
             {produtos.map((p) => (
               <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
@@ -90,6 +102,7 @@ function JanelaProdutosFestasalva({ aoFechar }: { aoFechar(): void }) {
               </li>
             ))}
           </ul>
+          </>
         )}
         {comEncomenda && <p role="status" className="text-sm text-muted-foreground">{AVISO_DE_ENCOMENDAS_EM_ABERTO}</p>}
         {mudar.isError && <Alerta>{mudar.error instanceof Error ? mudar.error.message : String(mudar.error)}</Alerta>}

@@ -282,17 +282,24 @@ async function lerArquivosDoRegra3(fonte: FonteDeDados, chaves: readonly string[
 }
 
 /**
- * Grava os dados iniciais do buffet novo: o catálogo vazio. Desde 05/11/2026 o buffet novo nasce sem produtos, receitas
- * e insumos copiados; ele traz os que quiser pelo botão "Produtos Festa salva" (`importarDoRegra3`).
+ * Grava os dados iniciais do buffet novo. Desde 05/11/2026 ele nasce sem produtos, receitas e embalagens; traz os que
+ * quiser pelo botão "Produtos Festa salva" (`importarDoRegra3`). Os insumos são a única parte que vai para todo buffet
+ * novo (pedido da dona de 05/11/2026): os ativos do Regra 3, com saldo zero, sem a última movimentação e sem a marca
+ * "Não uso" (o buffet decide por si). São do buffet (sem `origemNoRegra3`): o "Excluir" dos Produtos Festa salva não os tira.
  */
 export async function gravarDadosIniciais(fonte: FonteDeDados, buffetId: string) {
   if (buffetId === REGRA_3) throw new Error('O Regra 3 já tem os dados dele.');
+  const { insumos } = await lerCatalogoDoRegra3(fonte);
+  const insumosIniciais = insumos
+    .filter((i) => i.ativo !== false)
+    .map(({ ultimaMovimentacaoEm: _u, naoUso: _n, origemNoRegra3: _o, ...i }) => ({ ...i, saldo: 0 }));
   const novo = fonte.abrir(buffetId);
   await novo.precarregar([...CHAVES_DE_QUEM_PEDE, ...Object.values(CHAVES_DO_CATALOGO)]);
   await novo.executar(async (_repos, arm) => {
     arm.setItem(CHAVES_DO_CATALOGO.produtos, '[]');
     arm.setItem(CHAVES_DO_CATALOGO.receitas, '[]');
     arm.setItem(CHAVES_DO_CATALOGO.embalagens, '[]');
+    arm.setItem(CHAVES_DO_CATALOGO.insumos, JSON.stringify(insumosIniciais));
     // a marca das descrições da semente: elas nunca entram nos produtos de outro buffet
     arm.setItem(CHAVES_DO_CATALOGO.descricoesSemeadas, 'true');
   });

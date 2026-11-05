@@ -127,4 +127,23 @@ describe('"Produtos Festa salva" nas telas', () => {
     expect(await within(janela).findByText('Alguns produtos têm encomendas em aberto e continuam no cardápio até serem entregues.')).toBeInTheDocument();
     expect(within(janela).getByText('Já no seu cardápio')).toBeInTheDocument();
   });
+
+  it('"Marcar todos" marca e desmarca a lista inteira de uma vez', async () => {
+    const u = userEvent.setup();
+    montar('/adm/produtos', { produtosFestasalva: true });
+    await entrar(u);
+    await u.click(await screen.findByRole('button', { name: 'Produtos Festa salva' }));
+    const janela = await screen.findByRole('dialog');
+    const todos = (await within(janela).findByLabelText('Marcar todos')) as HTMLInputElement;
+    const caixas = () => within(within(janela).getByRole('list', { name: 'Produtos Festa salva' })).getAllByRole('checkbox') as HTMLInputElement[];
+    await u.click(todos);
+    expect(caixas().every((c) => c.checked)).toBe(true);
+    expect(within(janela).getByRole('button', { name: 'Importar' })).toBeEnabled();
+    expect(within(janela).getByRole('button', { name: 'Excluir' })).toBeEnabled();
+    await u.click(todos);
+    expect(caixas().some((c) => c.checked)).toBe(false);
+    // com só parte marcada, a caixa fica no traço
+    await u.click(caixas()[0]);
+    expect(todos.indeterminate).toBe(true);
+  });
 });

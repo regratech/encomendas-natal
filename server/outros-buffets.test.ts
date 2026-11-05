@@ -118,7 +118,7 @@ describe('"Outros buffets": quem vê e quem pode', () => {
 });
 
 describe('criar um buffet e entrar nele pelo endereço dele', () => {
-  it('o buffet novo nasce vazio (05/11/2026) e traz pelo botão "Produtos Festa salva" 2 produtos com as fotos: o administrador de B entra só em B, vê só os dados de B; o Regra 3 fica igual', async () => {
+  it('o buffet novo nasce vazio, só com os insumos do Regra 3 (05/11/2026), e traz pelo botão "Produtos Festa salva" 2 produtos com as fotos: o administrador de B entra só em B, vê só os dados de B; o Regra 3 fica igual', async () => {
     const { dona, em, registro, falsa, membros, r3, bancos } = montar();
     const n = await dona();
     const antesDoR3 = r3.getItem('encomendas:produtos');
@@ -145,7 +145,12 @@ describe('criar um buffet e entrar nele pelo endereço dele', () => {
     expect((await em(HOST_R3).postar('/api/sessao/entrar', { email: DONO_B.email, senha: DONO_B.senha })).status).toBe(400);
     expect((await corpo(admB.buscar('/api/sessao'))).outrosBuffets).toBeUndefined();
     expect((await admB.buscar('/api/plataforma/buffets')).status).toBe(404);
-    for (const grupo of ['produtos', 'receitas', 'embalagens', 'insumos', 'pedidos']) expect(await resultado<unknown[]>(admB.chamar(grupo, 'listar')), grupo).toEqual([]);
+    for (const grupo of ['produtos', 'receitas', 'embalagens', 'pedidos']) expect(await resultado<unknown[]>(admB.chamar(grupo, 'listar')), grupo).toEqual([]);
+    // os insumos são a única parte que vai para todo buffet novo (05/11/2026): os ativos do Regra 3, saldo zero, sem "Não uso"
+    const insumosIniciais = await resultado<Insumo[]>(admB.chamar('insumos', 'listar'));
+    expect(insumosIniciais.length).toBeGreaterThan(0);
+    expect(insumosIniciais.map((i) => i.id).sort()).toEqual(insumosDoR3.filter((i) => i.ativo !== false).map((i) => i.id).sort());
+    expect(insumosIniciais.every((i) => i.saldo === 0 && !('naoUso' in i) && !('origemNoRegra3' in i))).toBe(true);
 
     // B traz 2 produtos: os mesmos ids do Regra 3, as fotos, as receitas deles, os insumos com saldo zero
     const importados = await corpo<{ importados: Record<string, number> }>(admB.postar('/api/produtos-festasalva/importar', { ids: [P1.id, P2.id] }));
