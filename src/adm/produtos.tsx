@@ -22,6 +22,7 @@ import {
 import { cn } from '@/lib/utils';
 import { emFrase } from '@/lib/titulo';
 import { JanelaDoProduto } from './janela-do-produto';
+import { JanelaDasCategorias } from './janela-das-categorias';
 import { JanelaDoProdutoNovo } from './novo-produto';
 import { BotaoImportarPlanilha } from './botao-importar-planilha';
 
@@ -49,6 +50,7 @@ export function Produtos() {
   const categorias = useCategorias();
   const [aberto, setAberto] = useState<string | null>(null);
   const [novo, setNovo] = useState(false);
+  const [categoriasAbertas, setCategoriasAbertas] = useState(false);
   const pronto = !!produtos.data && !!embalagens.data && !!categorias.data;
   const erro = produtos.isError || embalagens.isError || categorias.isError;
   // na ordem da lista do buffet (04/11/2026); o produto antigo de uma categoria fora da lista fica numa com o nome gravado
@@ -67,6 +69,9 @@ export function Produtos() {
           pronto && (
             <div className="flex flex-wrap gap-2">
               <BotaoImportarPlanilha tipos={['produtos']} />
+              <Button variant="outline" onClick={() => setCategoriasAbertas(true)}>
+                Categorias
+              </Button>
               <Button onClick={() => setNovo(true)}>
                 <Plus aria-hidden /> Novo produto
               </Button>
@@ -79,6 +84,7 @@ export function Produtos() {
         <ListaDaCategoria key={s.categoria} categoria={s.categoria} produtos={s.itens} embalagens={embalagens.data!} aoAbrir={setAberto} />
       ))}
       {produtoAberto && <JanelaDoProduto key={produtoAberto.id} produto={produtoAberto} embalagens={embalagens.data!} aoFechar={() => setAberto(null)} />}
+      {categoriasAbertas && pronto && <JanelaDasCategorias produtos={produtos.data!} aoFechar={() => setCategoriasAbertas(false)} />}
       {novo && pronto && <JanelaDoProdutoNovo embalagens={embalagens.data!} aoFechar={() => setNovo(false)} />}
     </>
   );
