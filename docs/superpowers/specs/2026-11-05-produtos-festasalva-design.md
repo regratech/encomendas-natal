@@ -51,5 +51,5 @@ Respostas dela:
 - O produto com encomenda em aberto (nem entregue, nem cancelada) fica. Texto novo (para a dona ver): "Alguns produtos
   têm encomendas em aberto e continuam no cardápio até serem entregues."
 - Os buffets da cópia antiga de "Novo buffet" (sem a marca): o produto com o mesmo id do Regra 3 e não cadastrado à mão
-  conta como trazido; a receita da planilha com o mesmo id e título e o insumo com o mesmo id e nome também. Na dúvida, fica.
+  conta como trazido; a receita da planilha com o mesmo id e título também. O insumo sem a marca nunca sai. Na dúvida, fica.
 - Só os produtos da vitrine do Regra 3 aparecem (o trazido que saiu da vitrine depois continua na lista para poder sair).

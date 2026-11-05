@@ -270,7 +270,7 @@ describe('"Produtos Festa salva": a revisão de 05/11/2026', () => {
     expect(ids(await resultado<Produto[]>(b.adm.chamar('produtos', 'listar')))).toEqual([P1.id]);
   });
 
-  it('o buffet da cópia antiga (sem a marca): "Já no seu cardápio", importar não duplica, "Excluir" tira o produto, a receita e os insumos; o cadastrado à mão nunca', async () => {
+  it('o buffet da cópia antiga (sem a marca): "Já no seu cardápio", importar não duplica, "Excluir" tira o produto e a receita; os insumos sem a marca e o cadastrado à mão nunca', async () => {
     const { buffet, bancos, dona } = await montar();
     const r3 = await doRegra3(dona);
     const b = await buffet('b');
@@ -287,8 +287,9 @@ describe('"Produtos Festa salva": a revisão de 05/11/2026', () => {
     const antes = (await resultado<Insumo[]>(b.adm.chamar('insumos', 'listar'))).length;
     const r = await corpo<{ excluidos: Record<string, number> }>(excluir(b.adm, [P1.id, P2.id]));
     expect(r.excluidos).toMatchObject({ produtos: 1, receitas: 1 });
-    expect(r.excluidos.insumos).toBeGreaterThan(0);
-    expect((await resultado<Insumo[]>(b.adm.chamar('insumos', 'listar'))).length).toBe(antes - r.excluidos.insumos);
+    // os insumos sem a marca (aqui com o mesmo id e o mesmo nome dos do Regra 3, como os de um buffet) nunca saem
+    expect(r.excluidos.insumos).toBe(0);
+    expect(ids(await resultado<Insumo[]>(b.adm.chamar('insumos', 'listar'))).length).toBe(antes);
     expect(ids(await resultado<Produto[]>(b.adm.chamar('produtos', 'listar')))).toEqual([P2.id]);
   });
 
@@ -313,6 +314,8 @@ describe('"Produtos Festa salva": a revisão de 05/11/2026', () => {
     const doR3 = JSON.parse(r3.getItem('encomendas:produtos')!) as Produto[];
     r3.setItem('encomendas:produtos', JSON.stringify(doR3.map((p) => (p.id === P1.id ? { ...p, disponibilidade: 'oculto' } : p))));
     expect((await lista(b.adm)).produtos.find((p) => p.id === P1.id)).toMatchObject({ noCardapio: true });
+    // importar de novo o já trazido que saiu da vitrine não recusa (nada entra)
+    expect((await corpo<{ importados: Record<string, number> }>(importar(b.adm, [P1.id]))).importados).toMatchObject({ produtos: 0 });
     expect((await excluir(b.adm, [P1.id])).status).toBe(200);
     expect((await lista(b.adm)).produtos.map((p) => p.id)).not.toContain(P1.id);
   });

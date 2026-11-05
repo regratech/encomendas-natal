@@ -21,7 +21,7 @@ import type { Embalagem, Produto, Receita } from '@/dominio/produtos';
 import { disponibilidadeDe, PREFIXO_DAS_MIDIAS } from '@/dominio/produtos';
 import { ehReceitaNova } from '@/dominio/fichas';
 import type { Pedido } from '@/dominio/pedidos';
-import { chaveDoInsumo, insumoPeloNome, type Insumo } from '@/dominio/insumos';
+import { insumoPeloNome, type Insumo } from '@/dominio/insumos';
 import { CHAVES_DE_QUEM_PEDE, chavesPrevistas } from './chaves-dos-metodos';
 import type { FonteDeDados } from './fonte-de-dados';
 import { REGRA_3 } from './buffets';
@@ -337,7 +337,7 @@ const produtosGuardados = (arm: Leitura) => lerLista<Produto>(arm, CHAVES_DO_CAT
  * De onde veio cada coisa do buffet (o id no Regra 3), ou `undefined`: é do buffet. Com a marca `origemNoRegra3`, veio do
  * botão. Sem a marca, os buffets da cópia antiga de "Novo buffet" (até 05/11/2026): o produto com o mesmo id de um
  * produto do Regra 3 e que não foi cadastrado à mão; a receita da planilha com o mesmo id e o mesmo título de uma receita
- * do Regra 3; o insumo com o mesmo id e o mesmo nome de um insumo do Regra 3. Na dúvida, é do buffet (fica).
+ * do Regra 3. O insumo sem a marca é sempre do buffet. Na dúvida, é do buffet (fica).
  */
 function origemDoProduto(p: Produto, catalogo: CatalogoLido): string | undefined {
   if (p.origemNoRegra3 !== undefined) return p.origemNoRegra3;
@@ -347,10 +347,8 @@ function origemDaReceita(r: Receita, catalogo: CatalogoLido): string | undefined
   if (r.origemNoRegra3 !== undefined) return r.origemNoRegra3;
   return !ehReceitaNova(r) && catalogo.receitas.some((x) => x.id === r.id && x.titulo === r.titulo) ? r.id : undefined;
 }
-function origemDoInsumo(i: Insumo, catalogo: CatalogoLido): string | undefined {
-  if (i.origemNoRegra3 !== undefined) return i.origemNoRegra3;
-  return catalogo.insumos.some((x) => x.id === i.id && chaveDoInsumo(x.nome) === chaveDoInsumo(i.nome)) ? i.id : undefined;
-}
+/** O insumo: só com a marca (sem ela, mesmo com o id e o nome de um insumo do Regra 3, pode ser do buffet: fica). */
+const origemDoInsumo = (i: Insumo): string | undefined => i.origemNoRegra3;
 const trazidosDoRegra3 = (produtos: Produto[], catalogo: CatalogoLido) => new Set(produtos.flatMap((p) => origemDoProduto(p, catalogo) ?? []));
 
 /** Os produtos do Regra 3 que ele mostra na vitrine (os "Fora da vitrine" nunca vão para os outros buffets). */
@@ -395,11 +393,12 @@ export async function importarDoRegra3(fonte: FonteDeDados, buffetId: string, id
   const catalogo = await lerCatalogoDoRegra3(fonte);
   const daVitrine = comSoOsDaVitrine(catalogo);
   const pedidos = [...new Set(ids)];
-  // um id que não está na vitrine do Regra 3 recusa tudo (`MENSAGEM_PRODUTO_DESCONHECIDO`); os arquivos de todos os pedidos
-  // são lidos antes (os que o buffet já tem ficam de fora na gravação)
-  const arquivos = await lerArquivosDoRegra3(fonte, montarCatalogoInicial(daVitrine, pedidos).arquivos);
   const exec = fonte.abrir(buffetId);
   await exec.precarregar(CHAVES_DO_BUFFET);
+  // os que o buffet ainda não tem (lidos antes, só para saber que arquivos ler no Regra 3; a gravação confere de novo): um
+  // id fora da vitrine do Regra 3 recusa tudo (`MENSAGEM_PRODUTO_DESCONHECIDO`), menos o que o buffet já trouxe
+  const jaTrazidos = await exec.executar(async (_repos, arm) => trazidosDoRegra3(produtosGuardados(arm), catalogo));
+  const arquivos = await lerArquivosDoRegra3(fonte, montarCatalogoInicial(daVitrine, pedidos.filter((id) => !jaTrazidos.has(id))).arquivos);
   return exec.executar(async (repos, arm) => {
     const produtos = produtosGuardados(arm);
     const trazidos = trazidosDoRegra3(produtos, catalogo);
@@ -496,7 +495,7 @@ export async function excluirImportados(fonte: FonteDeDados, buffetId: string, i
     const receitasQueSaem = (await repos.receitas.listar()).filter(
       (r) => origemDaReceita(r, catalogo) !== undefined && saem.some((p) => p.receitaId === r.id) && !ficam.some((p) => p.receitaId === r.id),
     );
-    const candidatos = insumosDasReceitasEscolhidas(receitasQueSaem, await repos.insumos.listar()).filter((i) => origemDoInsumo(i, catalogo) !== undefined);
+    const candidatos = insumosDasReceitasEscolhidas(receitasQueSaem, await repos.insumos.listar()).filter((i) => origemDoInsumo(i) !== undefined);
     // os produtos e os arquivos deles (um arquivo que outro produto ainda usa fica)
     const arquivosQueFicam = new Set(ficam.flatMap(arquivosDoProduto));
     for (const chave of saem.flatMap(arquivosDoProduto)) if (!arquivosQueFicam.has(chave)) arm.removeItem(chave);
