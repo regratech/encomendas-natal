@@ -3,7 +3,9 @@ import { useState, type FormEvent } from 'react';
 import { Alerta } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/componentes/ui/dialog';
+import { useCategorias } from '@/dados/consultas';
 import { useRepositorios } from '@/dados/contexto';
+import { CATEGORIAS_DE_FABRICA } from '@/dominio/categorias';
 import type { Embalagem } from '@/dominio/produtos';
 import { cn } from '@/lib/utils';
 import { cadastroEmBranco, CamposDoCadastro, lerCadastro, type RascunhoDoCadastro } from './cadastro-do-produto';
@@ -17,7 +19,9 @@ import { mensagemDoErroAoSalvarProduto } from './usar-salvar-produto';
 export function JanelaDoProdutoNovo({ embalagens, aoFechar }: { embalagens: Embalagem[]; aoFechar(): void }) {
   const { produtos } = useRepositorios();
   const consultas = useQueryClient();
-  const [rascunho, setRascunho] = useState<RascunhoDoCadastro>(cadastroEmBranco);
+  // começa na primeira categoria da lista do buffet (04/11/2026; a página Produtos já a carregou)
+  const categorias = useCategorias();
+  const [rascunho, setRascunho] = useState<RascunhoDoCadastro>(() => cadastroEmBranco((categorias.data ?? CATEGORIAS_DE_FABRICA)[0]));
   const [embalagemId, setEmbalagemId] = useState('');
   const [tentou, setTentou] = useState(false);
   const [lendo, setLendo] = useState(0);

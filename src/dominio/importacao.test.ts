@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { CATEGORIAS_DE_FABRICA } from './categorias';
 import type { Preparo } from './estoque';
 import {
   chaveDeComparacao,
@@ -249,6 +250,7 @@ describe('importar receitas', () => {
       ),
       linhas({ receita: 'Torta de castanha', ordem: 2, texto: 'Asse.' }, { receita: 'Torta de castanha', ordem: 1, texto: '1. Misture.' }),
       cadastro,
+      CATEGORIAS_DE_FABRICA,
     );
     expect(p.itens.map((i) => i.situacao)).toEqual(['novo', 'atualizar']);
     expect(p.itens[0].plano!.receita).toMatchObject({
@@ -275,13 +277,21 @@ describe('importar receitas', () => {
       ),
       linhas({ receita: 'Torta de castanha', ordem: 1, texto: 'Misture.' }, { receita: 'Torta de castanha', ordem: 2, texto: 'Asse.' }),
       { ...cadastro, receitas: lista },
+      CATEGORIAS_DE_FABRICA,
     );
     expect(de2.itens.map((i) => i.situacao)).toEqual(['igual']);
   });
 
   it('ingrediente que não existe recusa a receita com a lista; nada é criado sozinho', () => {
-    const p = previaDasReceitas(linhas(torta({ ingrediente: 'Mel silvestre', quantidade: 1, unidade: 'kg' }), torta({ ingrediente: 'Açafrão', quantidade: 1, unidade: 'g' })), [], cadastro);
+    const p = previaDasReceitas(linhas(torta({ ingrediente: 'Mel silvestre', quantidade: 1, unidade: 'kg' }), torta({ ingrediente: 'Açafrão', quantidade: 1, unidade: 'g' })), [], cadastro, CATEGORIAS_DE_FABRICA);
     expect(p.itens[0]).toMatchObject({ situacao: 'erro', erros: ['Ingredientes não encontrados: Mel silvestre, Açafrão.'], linhas: [2, 3] });
+  });
+
+  it('a categoria da receita é conferida na lista do buffet (04/11/2026)', () => {
+    const ovo = { ingrediente: 'Ovo', quantidade: 2, unidade: 'und' };
+    const p = previaDasReceitas(linhas(torta({ categoria: 'bebidas', ...ovo }), { ...torta(ovo), receita: 'Pudim' }), [], cadastro, ['Bebidas']);
+    expect(p.itens[0]).toMatchObject({ situacao: 'novo', plano: { receita: { categoria: 'Bebidas' } } });
+    expect(p.itens[1].erros).toEqual(['Categoria inválida: tortas (use Bebidas).']);
   });
 
   it('ingrediente repetido, categoria inválida, receita da planilha original e passos sem receita', () => {
@@ -294,6 +304,7 @@ describe('importar receitas', () => {
       ),
       linhas({ receita: 'Quiche', ordem: 1, texto: 'Asse.' }),
       cadastro,
+      CATEGORIAS_DE_FABRICA,
     );
     expect(p.itens.map((i) => i.erros)).toEqual([
       ['Ingrediente repetido nesta receita: ovo (linhas 2 e 3).'],
@@ -307,7 +318,7 @@ describe('importar receitas', () => {
 describe('importar produtos', () => {
   const daPlanilha = produto({ id: 'torta-limao', nome: 'Torta de limão', receitaId: 'torta-antiga', custo: 30, percentualVenda: 40 });
   const informado = produto({ id: 'quiche', nome: 'Quiche', criadoNoAdm: true, modoDePreco: 'informado', precoInformado: 50 });
-  const estado = { produtos: [daPlanilha, informado], receitas: [RECEITA_DA_PLANILHA, RECEITA_NOVA] };
+  const estado = { produtos: [daPlanilha, informado], receitas: [RECEITA_DA_PLANILHA, RECEITA_NOVA], categorias: CATEGORIAS_DE_FABRICA };
 
   it('novo como o "Novo produto" (preço informado, receita pelo nome); mesmo nome atualiza, nunca duplica', () => {
     const p = previaDosProdutos(
@@ -357,5 +368,18 @@ describe('importar produtos', () => {
   it('o resumo conta criados, atualizados, sem mudança e recusados', () => {
     const p = previaDosProdutos(linhas({ nome: 'Novo', categoria: 'Tortas', preco: 1 }, { nome: 'Quiche' }, { nome: 'X', categoria: 'Y' }), estado);
     expect(resumoDaPrevia(p)).toMatchObject({ criados: 1, atualizados: 0, semMudanca: 1, recusados: [{ linhas: [4], nome: 'X' }] });
+  });
+
+  it('a categoria é conferida na lista do buffet (04/11/2026): a dele entra, a que não existe é recusada listando as dele', () => {
+    const doBuffet = { ...estado, categorias: ['Bebidas', 'Tortas'] };
+    const p = previaDosProdutos(linhas({ nome: 'Suco de uva', categoria: 'bebidas', preco: 12 }, { nome: 'Pavê', categoria: 'Sobremesas', preco: 10 }), doBuffet);
+    expect(p.itens[0]).toMatchObject({ situacao: 'novo', plano: { produto: { categoria: 'Bebidas' } } });
+    expect(p.itens[1].erros).toEqual(['Categoria inválida: Sobremesas (use Bebidas, Tortas).']);
+  });
+
+  it('o produto que já existe aceita a categoria que tem gravada, mesmo fora da lista do buffet (dado antigo)', () => {
+    const antigo = { ...estado, produtos: [{ ...informado, categoria: 'Doces antigos' }], categorias: ['Tortas'] };
+    const p = previaDosProdutos(linhas({ nome: 'Quiche', categoria: 'doces antigos', preco: 60 }), antigo);
+    expect(p.itens[0]).toMatchObject({ situacao: 'atualizar', plano: { produto: { categoria: 'Doces antigos', precoInformado: 60 } } });
   });
 });

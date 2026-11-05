@@ -320,3 +320,22 @@ describe('"Produtos Festa salva": a revisão de 05/11/2026', () => {
     expect((await lista(b.adm)).produtos.map((p) => p.id)).not.toContain(P1.id);
   });
 });
+
+describe('"Produtos Festa salva" com as categorias da vitrine do buffet (04/11/2026)', () => {
+  it('a categoria do Regra 3 que o buffet não tem entra no fim da lista e o produto salva; a que ele tem não se repete', async () => {
+    const { buffet } = await montar((ps) => ps.map((p) => (p.id === P4.id ? { ...p, categoria: 'Especiais de Natal' } : p)));
+    const b = await buffet('b');
+    const antes = await resultado<string[]>(b.adm.chamar('categorias', 'listar'));
+    expect(antes).toContain(P1.categoria);
+    expect((await importar(b.adm, [P1.id, P4.id])).status).toBe(200);
+    expect(await resultado<string[]>(b.adm.chamar('categorias', 'listar'))).toEqual([...antes, 'Especiais de Natal']);
+    const p4 = (await resultado<Produto[]>(b.adm.chamar('produtos', 'listar'))).find((p) => p.id === P4.id)!;
+    expect(p4.categoria).toBe('Especiais de Natal');
+    expect((await b.adm.chamar('produtos', 'salvar', { ...p4, nome: 'Torta de Natal do B' })).status).toBe(200);
+    // importar outro da mesma categoria não repete
+    await importar(b.adm, [P2.id]);
+    const depois = await resultado<string[]>(b.adm.chamar('categorias', 'listar'));
+    expect(depois.filter((c) => c === 'Especiais de Natal')).toHaveLength(1);
+    expect(depois.filter((c) => c === P2.categoria)).toHaveLength(1);
+  });
+});

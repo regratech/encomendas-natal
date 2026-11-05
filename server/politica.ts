@@ -7,7 +7,8 @@
  *
  *   anônimo (todos)  configuração (só os campos públicos) e identidade visual (públicas: a página de entrar mostra o nome, o logo e as cores)
  *                    e o andamento de um pedido pelo link (sem itens, valores ou contatos); conferir UM código de cupom
- *                    na sacola (04/11/2026: só o desconto daquele código, nunca a lista dos cupons)
+ *                    na sacola (04/11/2026: só o desconto daquele código, nunca a lista dos cupons); a lista das
+ *                    categorias da vitrine, na ordem das abas (04/11/2026)
  *   cliente          produtos e embalagens da vitrine (sem custo; desde 26/10/2026 a loja só abre depois de entrar);
  *                    a própria conta e os próprios pedidos; criar pedido (preços, frete e cupom refeitos aqui), calcular o frete
  *                    do endereço (com limite de consultas novas ao mapa por conta) e enviar o comprovante
@@ -153,6 +154,9 @@ export const POLITICA: Record<string, Partial<Record<Papel, Regra>>> = {
   // a sacola confere um código de cupom (04/11/2026), com ou sem conta: só o código e o desconto dele; listar e criar
   // cupons ficam com o administrador
   'cupons.conferir': { anonimo: (r, [codigo, subtotal]) => r.cupons.conferir(texto(codigo), Number(subtotal)) },
+  // a lista das categorias da vitrine (04/11/2026), na ordem das abas: a vitrine abre sem login; criar, renomear,
+  // excluir e mover ficam com o administrador
+  'categorias.listar': { anonimo: (r) => r.categorias.listar() },
   'frete.calcular': { cliente: (r, [endereco], q) => r.frete.calcular((endereco ?? {}) as Endereco, { limitarPor: q.cliente.id }) },
   'pedidos.criar': { cliente: async (r, [novo], q) => r.pedidos.criar(await pedidoDoCliente(r, novo, q.cliente.id)) },
   // o cliente só envia o comprovante do próprio pedido: o resto do que a tela manda é ignorado

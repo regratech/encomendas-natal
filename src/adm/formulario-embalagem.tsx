@@ -5,8 +5,9 @@ import { Alerta } from '@/componentes/pagina';
 import { Button, buttonVariants } from '@/componentes/ui/button';
 import { CaixaDeSelecao } from '@/componentes/ui/caixa-de-selecao';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/componentes/ui/dialog';
-import { useFornecedores } from '@/dados/consultas';
-import { CATEGORIAS, TAMANHO_MAXIMO_DA_IMAGEM, TIPOS_DA_IMAGEM, type Embalagem, type Produto } from '@/dominio/produtos';
+import { useCategorias, useFornecedores } from '@/dados/consultas';
+import { categoriasDaTela } from '@/dominio/categorias';
+import { TAMANHO_MAXIMO_DA_IMAGEM, TIPOS_DA_IMAGEM, type Embalagem, type Produto } from '@/dominio/produtos';
 import { lerComoDataUrl } from '@/lib/ler-arquivo';
 import { emFrase } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
@@ -60,6 +61,7 @@ export function FormularioEmbalagem({ inicial, produtos, aoSalvar, aoCancelar, e
   const idImagem = useId();
   const idFornecedores = useId();
   const fornecedores = useFornecedores();
+  const categorias = useCategorias();
   // `null` = ainda não mexeu: vale o fornecedor já ligado à embalagem (a lista chega depois da janela abrir).
   const [fornecedorDigitado, setFornecedorDigitado] = useState<string | null>(null);
   const fornecedor = fornecedorDigitado ?? fornecedores.data?.find((f) => f.id === inicial?.fornecedorId)?.nome ?? '';
@@ -124,7 +126,11 @@ export function FormularioEmbalagem({ inicial, produtos, aoSalvar, aoCancelar, e
     );
   }
 
-  const grupos = CATEGORIAS.map((categoria) => ({ categoria, itens: (produtos ?? []).filter((p) => p.categoria === categoria) })).filter((g) => g.itens.length > 0);
+  // os produtos pela categoria, na ordem da lista do buffet (04/11/2026); a de um produto antigo fora da lista, com o nome gravado
+  const todos = produtos ?? [];
+  const grupos = categoriasDaTela(categorias.data ?? [], todos.map((p) => p.categoria))
+    .map((categoria) => ({ categoria, itens: todos.filter((p) => p.categoria === categoria) }))
+    .filter((g) => g.itens.length > 0);
 
   return (
     <form onSubmit={enviar} noValidate className="grid gap-4 px-6 pt-4">

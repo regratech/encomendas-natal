@@ -93,6 +93,35 @@ describe('ADM: Novo produto', () => {
     expect(within(await screen.findByRole('region', { name: 'Sacola' })).getByText(/R\$\s48,50/)).toBeInTheDocument();
   });
 
+  it('as categorias são as da lista do buffet (04/11/2026): a nova é oferecida, começa na primeira, e a seção dela aparece na lista', async () => {
+    const antes = criarRepositoriosLocais(localStorage);
+    await antes.categorias.criar('Bebidas');
+    for (let i = 0; i < 5; i++) await antes.categorias.mover('Bebidas', 'acima');
+    const { u, repos, janela } = await abrirNovo();
+    const categoria = within(janela).getByLabelText('Categoria');
+    expect(within(categoria).getAllByRole('option').map((o) => o.textContent)).toEqual(['Bebidas', 'Tortas', 'Saladas', 'Pratos Principais', 'Acompanhamentos', 'Sobremesas']);
+    expect(categoria).toHaveValue('Bebidas');
+    await u.type(within(janela).getByLabelText('Nome'), 'Suco de uva');
+    await u.type(within(janela).getByLabelText('Preço de venda (R$)'), '12');
+    await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Novo produto' })).toBeNull());
+    expect(await peloNome(repos, 'Suco de uva')).toMatchObject({ categoria: 'Bebidas' });
+    const secoes = await screen.findAllByRole('region');
+    expect(secoes.map((r) => r.getAttribute('aria-label'))[0]).toBe('Bebidas');
+    expect(within(screen.getByRole('region', { name: 'Bebidas' })).getByRole('button', { name: /Suco de uva/ })).toBeInTheDocument();
+  });
+
+  it('o produto antigo com uma categoria fora da lista aparece numa seção com o nome gravado, e a janela mantém a categoria dele', async () => {
+    localStorage.setItem('encomendas:categorias', JSON.stringify(['Saladas', 'Pratos Principais', 'Acompanhamentos', 'Sobremesas']));
+    const { u } = await abrirProdutos();
+    const tortas = screen.getByRole('region', { name: 'Tortas' });
+    await u.click(within(tortas).getByRole('button', { name: new RegExp(NOME_DA_TORTA) }));
+    const janela = await screen.findByRole('dialog', { name: NOME_DA_TORTA });
+    const categoria = within(janela).getByLabelText('Categoria');
+    expect(categoria).toHaveValue('Tortas');
+    expect(within(categoria).getAllByRole('option').map((o) => o.textContent)).toEqual(['Saladas', 'Pratos Principais', 'Acompanhamentos', 'Sobremesas', 'Tortas']);
+  });
+
   it('a foto não é obrigatória: produto novo sem foto vai à venda, sem aviso de pendência, e aparece na loja com o espaço neutro', async () => {
     const { u, repos, tela, janela } = await abrirNovo();
     expect(within(janela).queryByText('Sem Foto')).toBeNull();

@@ -48,6 +48,14 @@ const POR_GRUPO: Record<string, Record<string, readonly string[]>> = {
     removerOrigem: k('lista-de-compras', 'producao-faltas'),
     verificarEstoque: [...CADASTRO, ...k('lista-de-compras')],
   },
+  // as categorias da vitrine (04/11/2026): renomear e excluir movendo trocam o nome nos produtos e nas receitas
+  categorias: {
+    criar: k('categorias'),
+    excluir: k('categorias', 'produtos', 'receitas'),
+    listar: k('categorias'),
+    mover: k('categorias'),
+    renomear: k('categorias', 'produtos', 'receitas'),
+  },
   configuracao: {
     obter: k('configuracao', 'agenda'),
     salvar: k('configuracao'),
@@ -111,8 +119,9 @@ const POR_GRUPO: Record<string, Record<string, readonly string[]>> = {
   importacao: {
     aplicarEstoque: [...CADASTRO, ...k('lista-de-compras', 'movimentacoes')],
     aplicarInsumos: [...CADASTRO, ...k('lista-de-compras')],
-    aplicarProdutos: k('receitas'),
-    aplicarReceitas: CADASTRO,
+    // a categoria do produto e a da receita são conferidas na lista do buffet (04/11/2026)
+    aplicarProdutos: k('receitas', 'categorias'),
+    aplicarReceitas: [...CADASTRO, ...k('categorias')],
   },
   insumos: {
     aplicarPrecosDeBase: [...CADASTRO, ...k('lista-de-compras', 'insumos-excluidos')],
@@ -158,10 +167,11 @@ const POR_GRUPO: Record<string, Record<string, readonly string[]>> = {
     salvar: CADASTRO,
   },
   produtos: {
-    criar: k('produtos'),
+    // a categoria do produto é conferida na lista do buffet (04/11/2026)
+    criar: k('produtos', 'categorias'),
     listar: [...COZINHA, ...k('produtos', 'embalagens', 'movimentacoes')],
     midia: [],
-    salvar: k('produtos'),
+    salvar: k('produtos', 'categorias'),
   },
   receitas: {
     criar: CADASTRO,

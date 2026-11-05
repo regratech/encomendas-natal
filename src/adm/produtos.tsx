@@ -4,12 +4,12 @@ import { useState } from 'react';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { Seletor } from '@/componentes/ui/seletor';
-import { useEmbalagens, useProdutos } from '@/dados/consultas';
+import { useCategorias, useEmbalagens, useProdutos } from '@/dados/consultas';
 import { useRepositorios } from '@/dados/contexto';
+import { categoriasDaTela } from '@/dominio/categorias';
 import { arredondar, formatarReais } from '@/dominio/dinheiro';
 import { precoDeVenda } from '@/dominio/precificacao';
 import {
-  CATEGORIAS,
   comDisponibilidade,
   disponibilidadeDe,
   DISPONIBILIDADES,
@@ -22,6 +22,7 @@ import {
 import { cn } from '@/lib/utils';
 import { emFrase } from '@/lib/titulo';
 import { JanelaDoProduto } from './janela-do-produto';
+import { JanelaDasCategorias } from './janela-das-categorias';
 import { JanelaDoProdutoNovo } from './novo-produto';
 import { BotaoImportarPlanilha } from './botao-importar-planilha';
 import { BotaoProdutosFestasalva } from './produtos-festasalva';
@@ -47,11 +48,17 @@ function useMudarDisponibilidade() {
 export function Produtos() {
   const produtos = useProdutos();
   const embalagens = useEmbalagens();
+  const categorias = useCategorias();
   const [aberto, setAberto] = useState<string | null>(null);
   const [novo, setNovo] = useState(false);
-  const pronto = !!produtos.data && !!embalagens.data;
-  const erro = produtos.isError || embalagens.isError;
-  const secoes = CATEGORIAS.map((categoria) => ({ categoria, itens: (pronto ? produtos.data! : []).filter((p) => p.categoria === categoria) })).filter((s) => s.itens.length > 0);
+  const [categoriasAbertas, setCategoriasAbertas] = useState(false);
+  const pronto = !!produtos.data && !!embalagens.data && !!categorias.data;
+  const erro = produtos.isError || embalagens.isError || categorias.isError;
+  // na ordem da lista do buffet (04/11/2026); o produto antigo de uma categoria fora da lista fica numa com o nome gravado
+  const lista = pronto ? produtos.data! : [];
+  const secoes = categoriasDaTela(categorias.data ?? [], lista.map((p) => p.categoria))
+    .map((categoria) => ({ categoria, itens: lista.filter((p) => p.categoria === categoria) }))
+    .filter((s) => s.itens.length > 0);
   // O produto vem sempre da consulta: depois de salvar na janela, ela e a lista mostram o valor novo.
   const produtoAberto = pronto ? produtos.data!.find((p) => p.id === aberto) : undefined;
 
@@ -64,6 +71,9 @@ export function Produtos() {
             <div className="flex flex-wrap gap-2">
               <BotaoImportarPlanilha tipos={['produtos']} />
               <BotaoProdutosFestasalva />
+              <Button variant="outline" onClick={() => setCategoriasAbertas(true)}>
+                Categorias
+              </Button>
               <Button onClick={() => setNovo(true)}>
                 <Plus aria-hidden /> Novo produto
               </Button>
@@ -76,6 +86,7 @@ export function Produtos() {
         <ListaDaCategoria key={s.categoria} categoria={s.categoria} produtos={s.itens} embalagens={embalagens.data!} aoAbrir={setAberto} />
       ))}
       {produtoAberto && <JanelaDoProduto key={produtoAberto.id} produto={produtoAberto} embalagens={embalagens.data!} aoFechar={() => setAberto(null)} />}
+      {categoriasAbertas && pronto && <JanelaDasCategorias produtos={produtos.data!} aoFechar={() => setCategoriasAbertas(false)} />}
       {novo && pronto && <JanelaDoProdutoNovo embalagens={embalagens.data!} aoFechar={() => setNovo(false)} />}
     </>
   );

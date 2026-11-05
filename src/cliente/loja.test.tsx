@@ -235,4 +235,39 @@ describe('loja: busca e categorias', () => {
     expect(within(grupo).queryByRole('button', { name: 'Saladas' })).toBeNull();
     expect(within(grupo).getByRole('button', { name: 'Tortas' })).toBeInTheDocument();
   });
+
+  it('a categoria nova do buffet ganha a aba dela, na ordem da lista (04/11/2026)', async () => {
+    const repositorios = criarRepositoriosLocais(localStorage);
+    await repositorios.categorias.criar('Pratos Especiais');
+    // sobe até a segunda posição: Tortas, Pratos Especiais, Saladas… (o Beef era o único prato principal: essa aba sai)
+    for (let i = 0; i < 4; i++) await repositorios.categorias.mover('Pratos Especiais', 'acima');
+    const beef = (await repositorios.produtos.listar()).find((p) => p.id === 'beef-wellington')!;
+    await repositorios.produtos.salvar({ ...beef, categoria: 'Pratos Especiais' });
+    renderizarApp('/', { repositorios });
+    await screen.findByText('Beef Wellington');
+    const barra = screen.getByRole('navigation', { name: 'Categorias' });
+    expect(within(barra).getAllByRole('button').map((b) => b.textContent)).toEqual(['Tortas', 'Pratos Especiais', 'Saladas', 'Acompanhamentos', 'Sobremesas']);
+    expect(document.getElementById('categoria-pratos-especiais')).toContainElement(screen.getByText('Beef Wellington'));
+  });
+
+  it('o produto antigo com uma categoria fora da lista do buffet continua na vitrine, no fim', async () => {
+    const repositorios = criarRepositoriosLocais(localStorage);
+    // a lista guardada sem "Tortas": as tortas ficam com uma categoria que não está mais nela (dado antigo)
+    localStorage.setItem('encomendas:categorias', JSON.stringify(['Saladas', 'Pratos Principais', 'Acompanhamentos', 'Sobremesas']));
+    renderizarApp('/', { repositorios });
+    await screen.findByText('Beef Wellington');
+    const barra = screen.getByRole('navigation', { name: 'Categorias' });
+    expect(within(barra).getAllByRole('button').map((b) => b.textContent)).toEqual(['Saladas', 'Pratos Principais', 'Acompanhamentos', 'Sobremesas', 'Tortas']);
+    expect(document.getElementById('categoria-tortas')).toContainElement(screen.getByText('Torta Mousse de Alho Poró'));
+  });
+
+  it('se a lista de categorias falhar, os produtos aparecem do mesmo jeito, na ordem de fábrica', async () => {
+    const repositorios = criarRepositoriosLocais(localStorage);
+    repositorios.categorias.listar = () => Promise.reject(new Error('falhou'));
+    renderizarApp('/', { repositorios });
+    expect(await screen.findByText('Beef Wellington')).toBeInTheDocument();
+    expect(screen.queryByText('Não foi possível carregar os produtos. Atualize a página para tentar de novo.')).toBeNull();
+    const barra = screen.getByRole('navigation', { name: 'Categorias' });
+    expect(within(barra).getAllByRole('button').map((b) => b.textContent)).toEqual(['Tortas', 'Saladas', 'Pratos Principais', 'Acompanhamentos', 'Sobremesas']);
+  });
 });

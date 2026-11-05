@@ -19,6 +19,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { NOMES_DO_SISTEMA } from '@/dominio/endereco-da-loja';
 import type { Embalagem, Produto, Receita } from '@/dominio/produtos';
 import { disponibilidadeDe, PREFIXO_DAS_MIDIAS } from '@/dominio/produtos';
+import { mesmaCategoria } from '@/dominio/categorias';
 import { ehReceitaNova } from '@/dominio/fichas';
 import type { Pedido } from '@/dominio/pedidos';
 import { insumoPeloNome, type Insumo } from '@/dominio/insumos';
@@ -323,6 +324,7 @@ const CHAVES_DO_BUFFET = [
   ...chavesPrevistas('receitas', 'excluir', []),
   ...chavesPrevistas('insumos', 'excluir', []),
   ...chavesPrevistas('insumos', 'usos', []),
+  ...chavesPrevistas('categorias', 'criar', []),
 ];
 
 type Leitura = Pick<Storage, 'getItem'>;
@@ -447,6 +449,14 @@ export async function importarDoRegra3(fonte: FonteDeDados, buffetId: string, id
       idsDosProdutos.add(id);
       return { ...p, id, origemNoRegra3: p.id, ...(p.receitaId && { receitaId: idDaReceita.get(p.receitaId) ?? p.receitaId }) };
     });
+    // as categorias da vitrine do buffet (o ramo das categorias, 04/11/2026): a categoria do Regra 3 que o buffet ainda não
+    // tem entra no fim da lista dele (como `categorias.criar`), antes dos produtos; a que ele já tem fica escrita como na lista
+    let categorias = await repos.categorias.listar();
+    for (const p of produtosNovos) {
+      const daLista = categorias.find((c) => mesmaCategoria(c, p.categoria));
+      if (daLista === undefined) categorias = await repos.categorias.criar(p.categoria);
+      else p.categoria = daLista;
+    }
 
     // os arquivos antes das listas que apontam para eles: só os dos produtos novos e das embalagens novas
     const aCopiar = new Set([...inicial.produtos.flatMap(arquivosDoProduto), ...embalagensNovas.map((e) => chaveDaImagemDaEmbalagem(e.id))]);

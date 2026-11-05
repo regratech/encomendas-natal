@@ -87,6 +87,20 @@ export function invalidarCustos(consultas: QueryClient) {
   for (const chave of ['precos', 'receitas', 'produtos']) void consultas.invalidateQueries({ queryKey: [chave] });
 }
 
+/** A chave das categorias da vitrine do buffet (04/11/2026). */
+export const CHAVE_DAS_CATEGORIAS = 'categorias';
+
+/** As categorias da vitrine do buffet, na ordem da lista (sem nada guardado, as de fábrica). */
+export function useCategorias() {
+  const r = useRepositorios();
+  return useQuery({ queryKey: [CHAVE_DAS_CATEGORIAS], queryFn: () => r.categorias.listar() });
+}
+
+/** Depois de criar, renomear, excluir ou mover uma categoria: refaz a lista e os produtos e receitas (renomear e excluir trocam o nome neles). */
+export function invalidarCategorias(consultas: QueryClient) {
+  return Promise.all([CHAVE_DAS_CATEGORIAS, 'produtos', 'receitas'].map((chave) => consultas.invalidateQueries({ queryKey: [chave] })));
+}
+
 /** Os veículos com motorista (cadastro em Entregas → Veículos), que invalida a chave ao salvar ou remover. */
 export function useVeiculos() {
   const r = useRepositorios();

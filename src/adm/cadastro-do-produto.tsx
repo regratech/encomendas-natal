@@ -5,6 +5,7 @@ import { Alerta } from '@/componentes/pagina';
 import { buttonVariants } from '@/componentes/ui/button';
 import { Label } from '@/componentes/ui/label';
 import { Seletor } from '@/componentes/ui/seletor';
+import { useCategorias } from '@/dados/consultas';
 import { useCadastro } from '@/dados/consultas-estoque';
 import {
   custoDaReceitaLigada,
@@ -18,11 +19,11 @@ import {
   MENSAGEM_TIPO_DA_FOTO,
   percentualDeVendaValido,
 } from '@/dominio/cadastro-de-produto';
+import { categoriasDaTela } from '@/dominio/categorias';
 import { lerLinkDoVideo, linkDoVideoExterno, MENSAGEM_LINK_DO_VIDEO, nomeDoProvedor } from '@/dominio/video-externo';
 import { prepararFoto } from '@/lib/comprimir-imagem';
 import { arredondar, formatarReais, lerNumero, numeroBR } from '@/dominio/dinheiro';
 import {
-  CATEGORIAS,
   disponibilidadeDe,
   DISPONIBILIDADES,
   MAXIMO_DA_UNIDADE_DE_VENDA,
@@ -77,12 +78,12 @@ export type ErrosDoCadastro = Partial<Record<'nome' | 'servePessoas' | 'precoInf
 
 const emTexto = (n: number | undefined) => (n === undefined ? '' : String(n).replace('.', ','));
 
-/** O cadastro de um produto novo: em branco, Preço Informado e À Venda. */
-export function cadastroEmBranco(): RascunhoDoCadastro {
+/** O cadastro de um produto novo: em branco, Preço Informado e À Venda, na `categoria` dada (a primeira da lista do buffet). */
+export function cadastroEmBranco(categoria: Categoria): RascunhoDoCadastro {
   return {
     nome: '',
     descricao: '',
-    categoria: CATEGORIAS[0],
+    categoria,
     fotos: [],
     videos: [],
     linkDoVideo: '',
@@ -195,6 +196,10 @@ interface Props {
 export function CamposDoCadastro({ rascunho: r, aoMudar, erros, mostrarErros, criadoNoAdm, embalagem, precoDaPlanilha, aoLer }: Props) {
   const id = useId();
   const { cadastro } = useCadastro();
+  // as categorias da lista do buffet (04/11/2026); a que o produto tinha ao abrir, fora da lista (dado antigo), continua como opção
+  const categorias = useCategorias();
+  const [categoriaAoAbrir] = useState(r.categoria);
+  const opcoesDeCategoria = categoriasDaTela(categorias.data ?? [], [categoriaAoAbrir, r.categoria]);
   const erro = (campo: keyof ErrosDoCadastro) => (mostrarErros ? erros[campo] : undefined);
   const receita = cadastro?.receitas.find((x) => x.id === r.receitaId);
   const custo = cadastro && receita ? custoDaReceitaLigada(receita, cadastro) : null;
@@ -213,7 +218,7 @@ export function CamposDoCadastro({ rascunho: r, aoMudar, erros, mostrarErros, cr
         <div className="space-y-1.5">
           <Label htmlFor={`${id}-categoria`}>Categoria</Label>
           <Seletor id={`${id}-categoria`} value={r.categoria} onChange={(e) => aoMudar({ categoria: e.target.value as Categoria })}>
-            {CATEGORIAS.map((c) => (
+            {opcoesDeCategoria.map((c) => (
               <option key={c} value={c}>
                 {c}
               </option>

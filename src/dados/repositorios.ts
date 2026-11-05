@@ -134,6 +134,15 @@ import {
   type MedidorDeDistancia,
 } from '@/dominio/frete';
 import { errosDoProduto, lerDataUrl, novoProduto, type DadosDoProdutoNovo } from '@/dominio/cadastro-de-produto';
+import {
+  CATEGORIAS_DE_FABRICA,
+  criar as criarCategoria,
+  excluirMovendo,
+  mesmaCategoria,
+  mover as moverCategoria,
+  renomear as renomearCategoria,
+  type DirecaoDaCategoria,
+} from '@/dominio/categorias';
 import { acharCupom, aplicarCupom, cupomParaGuardar, MENSAGEM_CUPOM_ESGOTADO, type Cupom, type CupomDoPedido } from '@/dominio/cupons';
 import { estaAVenda, PREFIXO_DAS_MIDIAS, videosDoProduto, type Embalagem, type Fornecedor, type Midia, type Produto, type Receita } from '@/dominio/produtos';
 import type { TarefaDeProducao } from '@/dominio/tarefas';
@@ -453,6 +462,19 @@ export interface Repositorios extends RepositoriosDaCozinha, RepositoriosDeEntre
     salvar(c: Cupom): Promise<Cupom>;
     conferir(codigo: string, subtotalDosProdutos: number): Promise<CupomDoPedido>;
   };
+  /**
+   * As categorias da vitrine do buffet (04/11/2026), na ordem das abas da vitrine (`dominio/categorias.ts`); sem nada
+   * guardado, as de fábrica. `listar` é público (a vitrine precisa da ordem); o resto, só o administrador. Cada um
+   * devolve a lista como ficou. `renomear` troca o nome nos produtos e nas receitas; `excluir` de uma categoria com
+   * produtos ou receitas exige o `destino` e move tudo para ela (as embalagens não têm categoria: nada muda nelas).
+   */
+  categorias: {
+    listar(): Promise<string[]>;
+    criar(nome: string): Promise<string[]>;
+    renomear(antigo: string, novo: string): Promise<string[]>;
+    excluir(nome: string, destino?: string): Promise<string[]>;
+    mover(nome: string, direcao: DirecaoDaCategoria): Promise<string[]>;
+  };
   identidade: {
     obter(): Promise<IdentidadeVisual>;
     salvar(nova: NovaIdentidadeVisual): Promise<IdentidadeVisual>;
@@ -547,6 +569,8 @@ const CHAVES = {
   planosDeEvento: CHAVE_DOS_PLANOS_DE_EVENTO,
   /** Os cupons de desconto, com a contagem dos usos (04/11/2026). */
   cupons: 'encomendas:cupons',
+  /** As categorias da vitrine do buffet, na ordem das abas (04/11/2026); sem ela, as de fábrica. */
+  categorias: 'encomendas:categorias',
 };
 /** A imagem de cada embalagem fica numa chave própria, para não encher a lista de embalagens. */
 const chaveDaImagemDaEmbalagem = (id: string) => `encomendas:embalagem-imagem:${id}`;
@@ -615,7 +639,8 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
    * só `{ id, tipo }`. Um arquivo sem conteúdo só fica se já era deste produto. `apagar`: os arquivos que saíram.
    */
   function produtoSemArquivos(p: Produto, guardado?: Produto): { produto: Produto; apagar: string[] } {
-    const erros = errosDoProduto(p);
+    // a categoria: uma da lista do buffet, ou a que o produto já tinha (dado antigo fora da lista, 04/11/2026)
+    const erros = errosDoProduto(p, categorias(), guardado?.categoria);
     if (erros.length) throw new ErroDeAcesso(erros.join(' '));
     const antes = midiasDe(guardado);
     const guardarMidia = (m: Midia, foto = false): Midia | undefined => {
@@ -670,6 +695,27 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
   const movimentacoes = () => ler<Movimentacao[]>(CHAVES.movimentacoes, () => []);
   const cadastro = (): Cadastro => ({ insumos: insumos(), preparos: preparos(), receitas: receitas() });
   const insumosExcluidos = () => ler<string[]>(CHAVES.insumosExcluidos, () => []);
+  /** As categorias da vitrine do buffet (04/11/2026); sem nada guardado, as de fábrica. */
+  const categorias = () => ler<string[]>(CHAVES.categorias, () => [...CATEGORIAS_DE_FABRICA]);
+  /** Grava a lista nova (só se mudou) e a devolve; a recusa vira o erro com a mensagem dela. */
+  function gravarCategorias(r: { lista: string[] } | { erro: string }): string[] {
+    if ('erro' in r) throw new ErroDeAcesso(r.erro);
+    if (JSON.stringify(r.lista) !== JSON.stringify(categorias())) gravar(CHAVES.categorias, r.lista);
+    return r.lista;
+  }
+  /** As receitas como estão guardadas (sem o preenchimento das `ligacoes` de `receitas()`), para regravar só a categoria. */
+  const receitasGuardadas = () => ler<Receita[]>(CHAVES.receitas, () => RECEITAS);
+  const categoriaEmUso = (nome: unknown) => produtos().some((p) => mesmaCategoria(p.categoria, nome)) || receitasGuardadas().some((r) => mesmaCategoria(r.categoria, nome));
+  /** Troca a categoria `de` por `para` nos produtos e nas receitas (renomear, excluir movendo), gravando só o que mudou. */
+  function trocarCategoria(de: unknown, para: string) {
+    const todos = produtos();
+    if (todos.some((p) => mesmaCategoria(p.categoria, de))) {
+      gravar(CHAVES.produtos, todos.map((p) => (mesmaCategoria(p.categoria, de) ? { ...p, categoria: para } : p)));
+      if (armazenamento.getItem(CHAVES.descricoesSemeadas) === null) gravar(CHAVES.descricoesSemeadas, true);
+    }
+    const guardadas = receitasGuardadas();
+    if (guardadas.some((r) => mesmaCategoria(r.categoria, de))) gravar(CHAVES.receitas, guardadas.map((r) => (mesmaCategoria(r.categoria, de) ? { ...r, categoria: para } : r)));
+  }
   function acharInsumo(id: string): Insumo {
     const insumo = insumos().find((i) => i.id === id);
     if (!insumo) throw new ErroDeAcesso('Insumo não encontrado.');
@@ -852,6 +898,7 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
       cadastro,
       receitas,
       produtos,
+      categorias,
       movimentacoes,
       gravarInsumos: (lista, alterados) => {
         gravar(CHAVES.insumos, lista);
@@ -1564,6 +1611,23 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
         if ('recusa' in conta) throw new ErroDeAcesso(conta.recusa);
         return { codigo: cupom!.codigo, desconto: conta.desconto };
       },
+    },
+    categorias: {
+      listar: async () => categorias(),
+      criar: async (nome) => gravarCategorias(criarCategoria(categorias(), nome)),
+      renomear: async (antigo, novo) => {
+        const r = renomearCategoria(categorias(), antigo, novo);
+        if ('erro' in r) throw new ErroDeAcesso(r.erro);
+        if (r.antigo !== r.novo) trocarCategoria(r.antigo, r.novo);
+        return gravarCategorias(r);
+      },
+      excluir: async (nome, destino) => {
+        const r = excluirMovendo(categorias(), nome, categoriaEmUso(nome), destino);
+        if ('erro' in r) throw new ErroDeAcesso(r.erro);
+        if (r.destino !== undefined) trocarCategoria(nome, r.destino);
+        return gravarCategorias(r);
+      },
+      mover: async (nome, direcao) => gravarCategorias({ lista: moverCategoria(categorias(), nome, direcao) }),
     },
     identidade: {
       obter: async () => identidade(),

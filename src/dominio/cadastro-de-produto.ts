@@ -1,8 +1,8 @@
+import { CATEGORIAS_DE_FABRICA } from './categorias';
 import { calcularReceita } from './custos';
 import { calcularFicha, ehReceitaNova, type Cadastro } from './fichas';
 import { criarId, tabelaDePrecosDosInsumos } from './insumos';
 import {
-  CATEGORIAS,
   disponibilidadeDe,
   MAXIMO_DA_UNIDADE_DE_VENDA,
   MAXIMO_DE_FOTOS,
@@ -72,11 +72,15 @@ function erroDoArquivoNovo(m: Midia, conferir: (tipo: string, tamanho: number) =
  * O que impede gravar este produto. Vale no navegador e no servidor (os repositórios chamam antes de gravar): nome,
  * categoria, pessoas que serve, preço informado, fotos e vídeo dentro dos limites e o preço calculado sem regra. A foto
  * não é obrigatória (decisão da dona): sem foto, o produto pode ficar em qualquer disponibilidade.
+ *
+ * A categoria (04/11/2026) é uma da lista do buffet (`categorias`; sem ela, a de fábrica) ou a que o produto já tinha
+ * guardada (`categoriaGuardada`): o produto antigo com uma categoria que saiu da lista continua gravando.
  */
-export function errosDoProduto(p: Produto): string[] {
+export function errosDoProduto(p: Produto, categorias: readonly string[] = CATEGORIAS_DE_FABRICA, categoriaGuardada?: string): string[] {
   const erros: string[] = [];
   if (!p.nome?.trim()) erros.push('Informe o nome do produto.');
-  if (!CATEGORIAS.includes(p.categoria)) erros.push('Escolha a categoria do produto.');
+  const categoriaValida = categorias.includes(p.categoria) || (categoriaGuardada !== undefined && p.categoria === categoriaGuardada);
+  if (!categoriaValida) erros.push('Escolha a categoria do produto.');
   if (p.servePessoas !== undefined && !(Number.isInteger(p.servePessoas) && p.servePessoas > 0))
     erros.push('O número de pessoas que o produto serve deve ser inteiro e maior que zero.');
   if (p.unidadeDeVenda !== undefined && (typeof p.unidadeDeVenda !== 'string' || p.unidadeDeVenda.length > MAXIMO_DA_UNIDADE_DE_VENDA)) erros.push(MENSAGEM_UNIDADE_DE_VENDA);

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { EMBALAGEM_DA_PLANILHA, PAX_BASE_DA_PLANILHA, PRODUTOS_DA_PLANILHA, RECEITAS } from '@/dados/semente';
 import { calcularReceita, custoDoProduto, origemDoCusto } from './custos';
 import { linhaDaPlanilha, rendimentoEmPessoas, simulacao } from './precificacao';
-import { CATEGORIAS, type Categoria } from './produtos';
+import { CATEGORIAS_DE_FABRICA } from './categorias';
+import type { Categoria } from './produtos';
 
 // Conferência automática da conta (pedido da dona em 07/10/2026: "tudo igual à planilha, inclusive os custos").
 // Os números abaixo foram copiados uma vez de "R3 - ENCOMENDAS DE NATAL.xlsx"; o teste não lê o arquivo.
@@ -92,7 +93,7 @@ describe('conferência da conta com a planilha (07/10/2026)', () => {
     for (const coluna of ['E', 'G', 'J', 'K', 'L', 'N', 'O', 'Q', 'R', 'S'] as const) perto(sistema[coluna], esperado[coluna], `${nome} ${coluna}`);
   });
 
-  it.each(CATEGORIAS.map((c) => [c] as [Categoria]))('%s: a linha "Estimativa" (G, K, O, R, S) bate com a planilha', (categoria) => {
+  it.each(CATEGORIAS_DE_FABRICA.map((c) => [c] as [Categoria]))('%s: a linha "Estimativa" (G, K, O, R, S) bate com a planilha', (categoria) => {
     const linhas = PRODUTOS_DA_PLANILHA.filter((p) => p.categoria === categoria).map((p) => linhaDoSistema(p.nome));
     for (const coluna of ['G', 'K', 'O', 'R', 'S'] as const) {
       const soma = linhas.reduce((s, l) => s + l[coluna], 0);

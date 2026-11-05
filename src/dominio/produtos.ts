@@ -2,8 +2,8 @@ import type { ConsumoPorPessoa } from './evento';
 import type { Unidade } from './insumos';
 import type { VideoExterno } from './video-externo';
 
-export const CATEGORIAS = ['Tortas', 'Saladas', 'Pratos Principais', 'Acompanhamentos', 'Sobremesas'] as const;
-export type Categoria = (typeof CATEGORIAS)[number];
+/** O nome de uma categoria da lista do buffet (ou, nos dados antigos, um nome que saiu da lista). */
+export type Categoria = string;
 
 /** Onde o produto está para o cliente (decisão da dona, etapa 2). */
 export type Disponibilidade = 'a-venda' | 'esgotado' | 'oculto';

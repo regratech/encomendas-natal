@@ -22,7 +22,7 @@ import {
   type Previa,
 } from './importacao';
 import { criarId, insumoAtivo, lerUnidade, type Insumo } from './insumos';
-import { CATEGORIAS, type ComponenteDaReceita, type Receita } from './produtos';
+import type { ComponenteDaReceita, Receita } from './produtos';
 
 
 export const MENSAGEM_RECEITA_DA_PLANILHA = 'Receita da planilha original: altere pela tela.';
@@ -30,11 +30,17 @@ export const MENSAGEM_INGREDIENTE_REPETIDO = 'Ingrediente repetido nesta receita
 
 export type PlanoDaReceita = { acao: 'criar' | 'atualizar'; receita: Receita };
 
-/** A categoria escrita de qualquer jeito, como está em `CATEGORIAS`; `null` quando não é uma delas. */
-export function lerCategoriaDoProduto(texto: string) {
+/**
+ * A categoria escrita de qualquer jeito, como está na lista do buffet (`categorias`, 04/11/2026); `null` quando não é
+ * uma delas. `guardada`: a que o item que já existe tem gravada, aceita mesmo fora da lista (dado antigo).
+ */
+export function lerCategoriaDoProduto(texto: string, categorias: readonly string[], guardada?: string) {
   const chave = chaveDeComparacao(texto);
-  return CATEGORIAS.find((c) => chaveDeComparacao(c) === chave) ?? null;
+  return [...categorias, ...(guardada ? [guardada] : [])].find((c) => chaveDeComparacao(c) === chave) ?? null;
 }
+
+/** A recusa da categoria escrita que não está na lista do buffet (o texto de sempre, com as categorias dele). */
+export const mensagemDaCategoriaInvalida = (escrita: string, categorias: readonly string[]) => `Categoria inválida: ${escrita} (use ${categorias.join(', ')}).`;
 
 /** O ingrediente pelo nome: um insumo ativo (pelo nome ou pelos antigos) ou, senão, um preparo pronto ativo. */
 function achadorDeIngredientes(cadastro: Cadastro) {
@@ -104,9 +110,10 @@ function passosDaPlanilha(brutas: unknown): { porReceita: Map<string, { textos: 
 /**
  * A prévia das abas Receitas e Passo a passo sobre o cadastro de agora. As linhas de uma receita (pelo nome, sem olhar
  * acentos e maiúsculas) viram um item só. Categoria, rendimento e unidade do rendimento valem da primeira linha que os
- * traz; uma linha com outro valor é erro da receita.
+ * traz; uma linha com outro valor é erro da receita. A categoria tem de ser uma da lista do buffet (`categorias`,
+ * 04/11/2026) ou a que a receita que já existe tem gravada.
  */
-export function previaDasReceitas(brutas: unknown, brutasDosPassos: unknown, cadastro: Cadastro): Previa<PlanoDaReceita> {
+export function previaDasReceitas(brutas: unknown, brutasDosPassos: unknown, cadastro: Cadastro, categorias: readonly string[]): Previa<PlanoDaReceita> {
   const { linhas, ignoradas, erro } = linhasQueValem('receitas', brutas);
   const passos = passosDaPlanilha(brutasDosPassos);
   if (erro || passos.erro) return { tipo: 'receitas', itens: [], ignoradas: ignoradas + passos.ignoradas, erro: erro ?? passos.erro };
@@ -130,6 +137,9 @@ export function previaDasReceitas(brutas: unknown, brutasDosPassos: unknown, cad
     const daPlanilha = passos.porReceita.get(chave);
     const item: LinhaDaPrevia<PlanoDaReceita> = { linhas: [...doGrupo.map((l) => l.linha), ...(daPlanilha?.linhas ?? [])], nome, situacao: 'erro', mudancas: [], avisos: [], erros: [] };
     const erros = new Set<string>();
+    // a receita de mesmo nome: a nova é atualizada; a da planilha original, nunca
+    const existentes = cadastro.receitas.filter((r) => chaveDeComparacao(r.titulo) === chave);
+    const atual = existentes.find(ehReceitaNova);
 
     // o que vale para a receita inteira: a primeira linha que traz; outra linha com outro valor é erro
     const daReceita = (id: string, titulo: string) => {
@@ -140,8 +150,8 @@ export function previaDasReceitas(brutas: unknown, brutasDosPassos: unknown, cad
       return preenchidas[0]?.celulas[id] ?? null;
     };
     const categoriaEscrita = textoDaCelula(daReceita('categoria', 'Categoria'));
-    const categoria = categoriaEscrita ? lerCategoriaDoProduto(categoriaEscrita) : null;
-    if (categoriaEscrita && !categoria) erros.add(`Categoria inválida: ${categoriaEscrita} (use ${CATEGORIAS.join(', ')}).`);
+    const categoria = categoriaEscrita ? lerCategoriaDoProduto(categoriaEscrita, categorias, atual?.categoria) : null;
+    if (categoriaEscrita && !categoria) erros.add(mensagemDaCategoriaInvalida(categoriaEscrita, categorias));
     const rendimentoEscrito = daReceita('rendimento', 'Rendimento');
     const rendimento = celulaVazia(rendimentoEscrito) ? undefined : lerNumeroDaCelula(rendimentoEscrito);
     if (rendimento === null || (rendimento !== undefined && !(rendimento > 0))) erros.add('O rendimento precisa ser maior que zero.');
@@ -177,9 +187,6 @@ export function previaDasReceitas(brutas: unknown, brutasDosPassos: unknown, cad
     if (faltando.length) erros.add(`${faltando.length === 1 ? 'Ingrediente não encontrado' : 'Ingredientes não encontrados'}: ${faltando.join(', ')}.`);
     if (desativados.length) erros.add(`${desativados.length === 1 ? 'Ingrediente desativado' : 'Ingredientes desativados'}: ${desativados.join(', ')}.`);
 
-    // a receita de mesmo nome: a nova é atualizada; a da planilha original, nunca
-    const existentes = cadastro.receitas.filter((r) => chaveDeComparacao(r.titulo) === chave);
-    const atual = existentes.find(ehReceitaNova);
     if (!atual && existentes.length) return { ...item, erros: [MENSAGEM_RECEITA_DA_PLANILHA] };
     if (erros.size) return { ...item, erros: [...erros] };
 

@@ -20,9 +20,9 @@ import {
   type Mudanca,
   type Previa,
 } from './importacao';
-import { lerCategoriaDoProduto } from './importacao-receitas';
+import { lerCategoriaDoProduto, mensagemDaCategoriaInvalida } from './importacao-receitas';
 import { criarId } from './insumos';
-import { CATEGORIAS, comDisponibilidade, DISPONIBILIDADES, disponibilidadeDe, modoDePrecoDe, type Disponibilidade, type Produto, type Receita } from './produtos';
+import { comDisponibilidade, DISPONIBILIDADES, disponibilidadeDe, modoDePrecoDe, type Disponibilidade, type Produto, type Receita } from './produtos';
 
 export const MENSAGEM_PRECO_CALCULADO = 'Preço calculado pela planilha: coluna ignorada.';
 export const MENSAGEM_RECEITA_DO_EXISTENTE = 'Receita: altere pela tela (a coluna só vale para produtos novos).';
@@ -30,6 +30,8 @@ export const MENSAGEM_RECEITA_DO_EXISTENTE = 'Receita: altere pela tela (a colun
 export interface EstadoDosProdutos {
   produtos: readonly Produto[];
   receitas: readonly Pick<Receita, 'id' | 'titulo'>[];
+  /** As categorias da vitrine do buffet (04/11/2026). */
+  categorias: readonly string[];
 }
 
 export type PlanoDoProduto = { acao: 'criar' | 'atualizar'; produto: Produto };
@@ -75,8 +77,8 @@ export function previaDosProdutos(brutas: unknown, estado: EstadoDosProdutos): P
     if (!atual) item.erros.push(...errosDasCelulas('produtos', l, ['categoria']));
 
     const categoriaEscrita = textoDaCelula(c.categoria);
-    const categoria = categoriaEscrita ? lerCategoriaDoProduto(categoriaEscrita) : undefined;
-    if (categoria === null) item.erros.push(`Categoria inválida: ${categoriaEscrita} (use ${CATEGORIAS.join(', ')}).`);
+    const categoria = categoriaEscrita ? lerCategoriaDoProduto(categoriaEscrita, estado.categorias, atual?.categoria) : undefined;
+    if (categoria === null) item.erros.push(mensagemDaCategoriaInvalida(categoriaEscrita, estado.categorias));
     const lido = numeroOpcional(c.preco, (n) => n > 0);
     if (lido.invalido) item.erros.push('Informe o preço de venda, maior que zero.');
     const preco = lido.valor;
@@ -109,7 +111,7 @@ export function previaDosProdutos(brutas: unknown, estado: EstadoDosProdutos): P
         ...(receita && { receitaId: receita.id }),
       };
       const produto = novoProduto(dados, idsUsados);
-      const erros = errosDoProduto(produto);
+      const erros = errosDoProduto(produto, estado.categorias);
       if (erros.length) return { ...item, erros };
       idsUsados.push(produto.id);
       return { ...item, situacao: 'novo', mudancas: mudancasDoProduto(undefined, produto, estado.receitas), plano: { acao: 'criar', produto } };
@@ -129,7 +131,8 @@ export function previaDosProdutos(brutas: unknown, estado: EstadoDosProdutos): P
       else item.avisos.push(MENSAGEM_PRECO_CALCULADO);
     }
     if (receitaEscrita && chaveDeComparacao(receitaEscrita) !== chaveDeComparacao(estado.receitas.find((r) => r.id === atual.receitaId)?.titulo ?? '')) item.avisos.push(MENSAGEM_RECEITA_DO_EXISTENTE);
-    const erros = errosDoProduto(produto);
+    // o produto que já existe mantém a categoria guardada, mesmo fora da lista do buffet (dado antigo, 04/11/2026)
+    const erros = errosDoProduto(produto, estado.categorias, atual.categoria);
     if (erros.length) return { ...item, erros };
     const mudancas = mudancasDoProduto(atual, produto, estado.receitas);
     if (!mudancas.length) return { ...item, situacao: 'igual' };
