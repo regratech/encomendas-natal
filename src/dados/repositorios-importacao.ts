@@ -36,6 +36,8 @@ export interface DependenciasDaImportacao {
   cadastro(): Cadastro;
   receitas(): Receita[];
   produtos(): Produto[];
+  /** As categorias da vitrine do buffet (04/11/2026), em que produtos e receitas da planilha são conferidos. */
+  categorias(): string[];
   movimentacoes(): Movimentacao[];
   gravarInsumos(lista: Insumo[], alterados: { antes?: Insumo; depois: Insumo }[]): void;
   gravarMovimentacoes(lista: Movimentacao[]): void;
@@ -103,14 +105,14 @@ export function criarRepositoriosDeImportacao(d: DependenciasDaImportacao): Repo
       },
       aplicarReceitas: async (dados) => {
         const c = d.cadastro();
-        const previa = previaDasReceitas(linhasDe(dados), linhasDe(dados, 'passos') ?? [], c);
+        const previa = previaDasReceitas(linhasDe(dados), linhasDe(dados, 'passos') ?? [], c, d.categorias());
         exigirAba(previa);
         if (previa.itens.some((i) => i.plano)) d.gravarReceitas(receitasComAPrevia(c.receitas, previa));
         return resumoDaPrevia(previa);
       },
       aplicarProdutos: async (dados) => {
         const produtos = d.produtos();
-        const previa = previaDosProdutos(linhasDe(dados), { produtos, receitas: d.receitas() });
+        const previa = previaDosProdutos(linhasDe(dados), { produtos, receitas: d.receitas(), categorias: d.categorias() });
         exigirAba(previa);
         const { alterados } = produtosComAPrevia(produtos, previa);
         if (alterados.length) d.gravarProdutos(alterados);

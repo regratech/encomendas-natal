@@ -1,8 +1,8 @@
+import { CATEGORIAS_DE_FABRICA } from './categorias';
 import { calcularReceita } from './custos';
 import { calcularFicha, ehReceitaNova, type Cadastro } from './fichas';
 import { criarId, tabelaDePrecosDosInsumos } from './insumos';
 import {
-  CATEGORIAS,
   disponibilidadeDe,
   MAXIMO_DA_UNIDADE_DE_VENDA,
   MAXIMO_DE_FOTOS,
@@ -76,7 +76,7 @@ function erroDoArquivoNovo(m: Midia, conferir: (tipo: string, tamanho: number) =
  * A categoria (04/11/2026) é uma da lista do buffet (`categorias`; sem ela, a de fábrica) ou a que o produto já tinha
  * guardada (`categoriaGuardada`): o produto antigo com uma categoria que saiu da lista continua gravando.
  */
-export function errosDoProduto(p: Produto, categorias: readonly string[] = CATEGORIAS, categoriaGuardada?: string): string[] {
+export function errosDoProduto(p: Produto, categorias: readonly string[] = CATEGORIAS_DE_FABRICA, categoriaGuardada?: string): string[] {
   const erros: string[] = [];
   if (!p.nome?.trim()) erros.push('Informe o nome do produto.');
   const categoriaValida = categorias.includes(p.categoria) || (categoriaGuardada !== undefined && p.categoria === categoriaGuardada);

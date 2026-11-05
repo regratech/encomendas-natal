@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   CATEGORIAS_DE_FABRICA,
+  categoriasDaTela,
   criar,
   excluirMovendo,
   MENSAGEM_CATEGORIA_REPETIDA,
@@ -66,5 +67,10 @@ describe('as categorias da vitrine (pedido da dona de 04/11/2026)', () => {
     expect(mover(LISTA, 'Tortas', 'acima')).toEqual(LISTA);
     expect(mover(LISTA, 'Sobremesas', 'abaixo')).toEqual(LISTA);
     expect(mover(LISTA, 'Bebidas', 'acima')).toEqual(LISTA);
+  });
+
+  it('nas telas: as da lista na ordem dela e, no fim, as guardadas fora da lista (dado antigo), uma vez cada', () => {
+    expect(categoriasDaTela(LISTA, ['Sobremesas', 'Doces antigos', 'Tortas', 'Doces antigos', 'Bebidas'])).toEqual([...LISTA, 'Doces antigos', 'Bebidas']);
+    expect(categoriasDaTela(LISTA, [])).toEqual(LISTA);
   });
 });

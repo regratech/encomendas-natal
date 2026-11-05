@@ -94,7 +94,7 @@ describe('ADM: importar planilha', () => {
     const repos = criarRepositoriosLocais(localStorage);
     await criarInsumo(repos, { nome: 'Fava zeta', unidade: 'kg', precoPorEmbalagem: 12, quantidadeNaEmbalagem: 1 });
     const livro = new ExcelJS.Workbook();
-    await livro.xlsx.load(await gerarModelo({ categoriasDosInsumos: [] }));
+    await livro.xlsx.load(await gerarModelo({ categoriasDosInsumos: [], categoriasDosProdutos: await repos.categorias.listar() }));
     livro.getWorksheet('Receitas')!.addRow(['Creme zeta', 'Sobremesas', 1, 'kg', 'Fava zeta', 0.2, 'kg']);
     livro.getWorksheet('Receitas')!.addRow(['Bolo zeta', 'Sobremesas', 1, 'kg', 'Mel silvestre', 1, 'kg']);
     livro.getWorksheet('Passo a passo')!.addRow(['Creme zeta', 1, 'Bata tudo.']);
@@ -129,5 +129,19 @@ describe('ADM: importar planilha', () => {
     const depois = (await repos.produtos.listar()).filter((p) => p.nome === torta.nome);
     expect(depois).toEqual([expect.objectContaining({ disponibilidade: 'esgotado', custo: torta.custo })]);
     expect(depois[0].modoDePreco ?? 'calculado').toBe('calculado');
+  });
+
+  it('produtos: a categoria nova do buffet entra; a que não existe é recusada com as categorias do buffet (04/11/2026)', async () => {
+    const repos = criarRepositoriosLocais(localStorage);
+    await repos.categorias.criar('Bebidas');
+    const { u } = await abrirNoAdm('/adm/produtos', repos);
+    await abrirImportacao(u);
+    await enviar(u, csv('produtos.csv', 'Nome*;Categoria*;Preço de venda (R$)\nSuco zeta;bebidas;12\nRefri zeta;Refrescos;8\n'));
+    expect(grupo('Novos').getByText('Suco zeta')).toBeInTheDocument();
+    const lista = (await repos.categorias.listar()).join(', ');
+    expect(grupo('Com erro').getByText(`Categoria inválida: Refrescos (use ${lista}).`)).toBeInTheDocument();
+    await u.click(janela().getByRole('button', { name: 'Confirmar importação (1)' }));
+    await janela().findByRole('region', { name: 'Resumo da importação' });
+    expect((await repos.produtos.listar()).find((p) => p.nome === 'Suco zeta')).toMatchObject({ categoria: 'Bebidas' });
   });
 });

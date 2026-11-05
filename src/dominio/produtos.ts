@@ -1,13 +1,7 @@
 import type { ConsumoPorPessoa } from './evento';
 import type { Unidade } from './insumos';
 import type { VideoExterno } from './video-externo';
-import { CATEGORIAS_DE_FABRICA } from './categorias';
 
-/**
- * Desde 04/11/2026 cada buffet tem a sua lista (`categorias.listar()`); aqui fica só a de fábrica, para as telas que
- * ainda não leem a do buffet.
- */
-export const CATEGORIAS = CATEGORIAS_DE_FABRICA;
 /** O nome de uma categoria da lista do buffet (ou, nos dados antigos, um nome que saiu da lista). */
 export type Categoria = string;
 

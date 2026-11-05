@@ -119,9 +119,9 @@ const POR_GRUPO: Record<string, Record<string, readonly string[]>> = {
   importacao: {
     aplicarEstoque: [...CADASTRO, ...k('lista-de-compras', 'movimentacoes')],
     aplicarInsumos: [...CADASTRO, ...k('lista-de-compras')],
-    // a categoria do produto é conferida na lista do buffet (04/11/2026)
+    // a categoria do produto e a da receita são conferidas na lista do buffet (04/11/2026)
     aplicarProdutos: k('receitas', 'categorias'),
-    aplicarReceitas: CADASTRO,
+    aplicarReceitas: [...CADASTRO, ...k('categorias')],
   },
   insumos: {
     aplicarPrecosDeBase: [...CADASTRO, ...k('lista-de-compras', 'insumos-excluidos')],

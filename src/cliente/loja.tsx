@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alerta, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
-import { useConfiguracao, useEmbalagens, useProdutosAoVivo } from '@/dados/consultas';
-import { apareceNaLoja, CATEGORIAS, type Embalagem, type Produto } from '@/dominio/produtos';
+import { useCategorias, useConfiguracao, useEmbalagens, useProdutosAoVivo } from '@/dados/consultas';
+import { categoriasDaTela } from '@/dominio/categorias';
+import { apareceNaLoja, type Embalagem, type Produto } from '@/dominio/produtos';
 import { modoDaVitrineDe, type ModoDeExibicao } from '@/dominio/vitrine-publica';
 import { cn } from '@/lib/utils';
 import { CapaDaLoja } from './capa-da-loja';
@@ -37,6 +38,7 @@ export function Loja() {
   // Relê quando a versão do servidor muda (o ADM esgotou um produto), a cada 15 s e ao voltar à janela: a mudança chega em segundos.
   const produtos = useProdutosAoVivo();
   const embalagens = useEmbalagens();
+  const listaDeCategorias = useCategorias();
   const configuracao = useConfiguracao();
   const { saiuEsgotado, esgotouAgora, dispensarAviso } = useSacola();
   const { busca, setBusca } = useBuscaDaLoja();
@@ -46,13 +48,14 @@ export function Loja() {
   // O aviso de itens esgotados vale para esta visita à loja.
   useEffect(() => dispensarAviso, [dispensarAviso]);
 
-  const erro = produtos.isError || embalagens.isError;
+  const erro = produtos.isError || embalagens.isError || listaDeCategorias.isError;
   // espera a configuração (o modo da loja) para não mostrar a lista e logo trocar pelos cartões; sem ela, a lista
-  const pronto = !!produtos.data && !!embalagens.data && (!!configuracao.data || configuracao.isError);
+  const pronto = !!produtos.data && !!embalagens.data && !!listaDeCategorias.data && (!!configuracao.data || configuracao.isError);
   const modo = modoDaVitrineDe(configuracao.data?.modoDaVitrine);
   const aVenda = useMemo(() => (pronto ? produtos.data!.filter(apareceNaLoja) : []), [pronto, produtos.data]);
-  // O filtro só oferece as categorias que têm algo na vitrine.
-  const categorias = CATEGORIAS.filter((c) => aVenda.some((p) => p.categoria === c));
+  // O filtro só oferece as categorias que têm algo na vitrine, na ordem da lista do buffet (04/11/2026); a de um produto
+  // antigo que ficou fora da lista vem no fim.
+  const categorias = categoriasDaTela(listaDeCategorias.data ?? [], aVenda.map((p) => p.categoria)).filter((c) => aVenda.some((p) => p.categoria === c));
   const termo = semAcento(busca);
   const secoes = categorias
     .map((c) => ({ categoria: c, itens: aVenda.filter((p) => p.categoria === c && (!termo || semAcento(p.nome).includes(termo))) }))

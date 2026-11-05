@@ -80,3 +80,12 @@ export function mover(lista: readonly string[], nome: unknown, direcao: unknown)
   [nova[i], nova[j]] = [nova[j], nova[i]];
   return nova;
 }
+
+/**
+ * As categorias para agrupar nas telas: as da lista, na ordem dela; depois as guardadas fora da lista (dado antigo),
+ * na ordem em que aparecem, com o nome que estiver gravado. Vitrine: no fim; ADM: cada uma com o nome dela.
+ */
+export function categoriasDaTela(lista: readonly string[], guardadas: readonly string[]): string[] {
+  const fora = guardadas.filter((c, i) => !lista.includes(c) && guardadas.indexOf(c) === i);
+  return [...lista, ...fora];
+}

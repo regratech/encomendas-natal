@@ -12,7 +12,7 @@ import { Alerta } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { Input } from '@/componentes/ui/input';
 import { Label } from '@/componentes/ui/label';
-import { useProdutos, useReceitas } from '@/dados/consultas';
+import { useCategorias, useProdutos, useReceitas } from '@/dados/consultas';
 import { invalidarEstoque, useInsumos, useMovimentacoes, usePreparos } from '@/dados/consultas-estoque';
 import { useRepositorios } from '@/dados/contexto';
 import {
@@ -90,6 +90,8 @@ export function JanelaDeImportacao({ tipos, aoFechar }: { tipos: TipoDeImportaca
   const preparos = usePreparos();
   const receitas = useReceitas();
   const produtos = useProdutos();
+  // as categorias da vitrine do buffet (04/11/2026): a prévia confere produtos e receitas nelas, e o modelo as lista
+  const categorias = useCategorias();
   const movimentacoes = useMovimentacoes(undefined, tipo === 'estoque');
 
   const aba: AbaDoModelo = tipo;
@@ -110,12 +112,12 @@ export function JanelaDeImportacao({ tipos, aoFechar }: { tipos: TipoDeImportaca
       return previaDoEstoque(lida.linhas, leitura.codigo, { insumos: insumos.data, chavesLancadas: chavesDasMovimentacoes(movimentacoes.data) });
     }
     if (tipo === 'receitas') {
-      if (!insumos.data || !preparos.data || !receitas.data) return null;
-      return previaDasReceitas(lida.linhas, passos?.linhas ?? [], { insumos: insumos.data, preparos: preparos.data, receitas: receitas.data });
+      if (!insumos.data || !preparos.data || !receitas.data || !categorias.data) return null;
+      return previaDasReceitas(lida.linhas, passos?.linhas ?? [], { insumos: insumos.data, preparos: preparos.data, receitas: receitas.data }, categorias.data);
     }
-    if (!produtos.data || !receitas.data) return null;
-    return previaDosProdutos(lida.linhas, { produtos: produtos.data, receitas: receitas.data });
-  }, [leitura, lida, passos, faltando.length, tipo, insumos.data, preparos.data, receitas.data, produtos.data, movimentacoes.data]);
+    if (!produtos.data || !receitas.data || !categorias.data) return null;
+    return previaDosProdutos(lida.linhas, { produtos: produtos.data, receitas: receitas.data, categorias: categorias.data });
+  }, [leitura, lida, passos, faltando.length, tipo, insumos.data, preparos.data, receitas.data, produtos.data, movimentacoes.data, categorias.data]);
 
   const grupos = useMemo(() => {
     const por = (s: SituacaoDaLinha) => previa?.itens.filter((i) => i.situacao === s) ?? [];
@@ -166,7 +168,8 @@ export function JanelaDeImportacao({ tipos, aoFechar }: { tipos: TipoDeImportaca
     setErroDaLeitura('');
     try {
       const { gerarModelo, NOME_DO_MODELO } = await carregarPlanilha();
-      const bytes = await gerarModelo({ categoriasDosInsumos: categoriasDosInsumos(insumos.data ?? []) });
+      const categoriasDosProdutos = categorias.data ?? (await repos.categorias.listar());
+      const bytes = await gerarModelo({ categoriasDosInsumos: categoriasDosInsumos(insumos.data ?? []), categoriasDosProdutos });
       baixar(bytes, NOME_DO_MODELO, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     } catch (erro) {
       setErroDaLeitura(mensagemDoErro(erro, 'Não foi possível gerar o modelo.'));

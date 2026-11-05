@@ -4,7 +4,7 @@
  * dinâmico, na janela de importação), para a tela principal não crescer.
  */
 import ExcelJS from 'exceljs';
-import { CATEGORIAS, DISPONIBILIDADES } from '@/dominio/produtos';
+import { DISPONIBILIDADES } from '@/dominio/produtos';
 import { UNIDADES } from '@/dominio/insumos';
 import { ABAS_DO_MODELO, abaPeloNome, cabecalhoDaColuna, linhasPelasColunas, MARCA_DO_EXEMPLO, MAXIMO_DE_LINHAS, type AbaDoModelo, type LinhaBruta, type ValorDaCelula } from '@/dominio/importacao';
 
@@ -41,8 +41,8 @@ function exemplos(categoriaDoInsumo: string): Record<AbaDoModelo, ValorDaCelula[
   };
 }
 
-/** As instruções da aba "Como preencher", uma por linha. */
-export function instrucoesDoModelo(): string[] {
+/** As instruções da aba "Como preencher", uma por linha (`categoriasDosProdutos`: a lista do buffet, 04/11/2026). */
+export function instrucoesDoModelo(categoriasDosProdutos: readonly string[]): string[] {
   const nomes = ORDEM.map((a) => `"${ABAS_DO_MODELO[a].nome}"`);
   return [
     'Como preencher esta planilha',
@@ -54,7 +54,7 @@ export function instrucoesDoModelo(): string[] {
     `Valores: R$ 1.234,56, 1234,56 ou 1234.56. Unidades: ${UNIDADES.join(', ')}. Até ${MAXIMO_DE_LINHAS.toLocaleString('pt-BR')} linhas por aba.`,
     `${nomes[0]}: o preço de compra é por unidade do insumo (por kg, por L, por unidade). Um preço novo passa a valer no custo das receitas e dos produtos que usam o insumo.`,
     `${nomes[1]}: cada linha é uma contagem. A quantidade contada vira o saldo do insumo (um ajuste com o motivo "Importação de planilha"). Importar o mesmo arquivo de novo não lança outra vez.`,
-    `${nomes[2]}: uma linha por ingrediente. O ingrediente precisa estar cadastrado em insumos ou em preparos prontos. Categorias: ${CATEGORIAS.join(', ')}.`,
+    `${nomes[2]}: uma linha por ingrediente. O ingrediente precisa estar cadastrado em insumos ou em preparos prontos. Categorias: ${categoriasDosProdutos.join(', ')}.`,
     `${nomes[3]}: uma linha por passo, com o nome da receita e a ordem do passo.`,
     `${nomes[4]}: o produto de mesmo nome é atualizado. O preço de venda só vale para os produtos de preço informado. Disponibilidade: ${DISPONIBILIDADES.map((d) => d.nome).join(', ')}. As fotos não entram pela planilha.`,
   ];
@@ -66,12 +66,12 @@ type ComValidacoes = ExcelJS.Worksheet & { dataValidations: { add(endereco: stri
 const letra = (n: number) => String.fromCharCode(64 + n);
 
 /** O modelo para baixar: "Como preencher" e uma aba por tipo, com as listas de escolha e uma linha de exemplo. */
-export async function gerarModelo(opcoes: { categoriasDosInsumos: readonly string[] }): Promise<ArrayBuffer> {
+export async function gerarModelo(opcoes: { categoriasDosInsumos: readonly string[]; categoriasDosProdutos: readonly string[] }): Promise<ArrayBuffer> {
   const livro = new ExcelJS.Workbook();
   livro.creator = 'Encomendas';
   const como = livro.addWorksheet('Como preencher');
   como.getColumn(1).width = 120;
-  instrucoesDoModelo().forEach((texto, i) => {
+  instrucoesDoModelo(opcoes.categoriasDosProdutos).forEach((texto, i) => {
     const celula = como.getCell(i + 1, 1);
     celula.value = texto;
     celula.alignment = { wrapText: true, vertical: 'top' };
@@ -84,7 +84,7 @@ export async function gerarModelo(opcoes: { categoriasDosInsumos: readonly strin
   const colunasDasListas: [string, readonly string[]][] = [
     ['Unidades', UNIDADES],
     ['Categorias dos insumos', categorias.length ? categorias : ['']],
-    ['Categorias dos produtos', CATEGORIAS],
+    ['Categorias dos produtos', opcoes.categoriasDosProdutos],
     ['Disponibilidade', DISPONIBILIDADES.map((d) => d.nome)],
   ];
   const faixa: Record<string, string> = {};

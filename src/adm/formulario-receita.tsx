@@ -8,15 +8,16 @@ import { Input } from '@/componentes/ui/input';
 import { Label } from '@/componentes/ui/label';
 import { Seletor } from '@/componentes/ui/seletor';
 import { Voltar } from '@/componentes/voltar';
-import { invalidarCustos } from '@/dados/consultas';
+import { invalidarCustos, useCategorias } from '@/dados/consultas';
 import { invalidarEstoque, useCadastro } from '@/dados/consultas-estoque';
 import { useRepositorios } from '@/dados/contexto';
+import { categoriasDaTela } from '@/dominio/categorias';
 import { normalizarNome } from '@/dominio/custos';
 import { formatarReais, lerNumero } from '@/dominio/dinheiro';
 import { ErroDeAcesso } from '@/dominio/erros';
 import { calcularFicha, ehReceitaNova, medidaDoPesoDaUnidade, pedePesoDaUnidade, validarCategoriaDaReceita, validarReceita, type Cadastro } from '@/dominio/fichas';
 import { buscarInsumos, mesmaGrandeza, UNIDADES, type Unidade } from '@/dominio/insumos';
-import { CATEGORIAS, type ComponenteDaReceita, type Receita } from '@/dominio/produtos';
+import type { ComponenteDaReceita, Receita } from '@/dominio/produtos';
 import { emFrase } from '@/lib/titulo';
 import { reaisPorUnidade } from './ficha-da-receita-nova';
 import { NumeroDoPasso } from './passo-a-passo';
@@ -42,17 +43,19 @@ const lerQuantidade = (texto: string) => lerNumero(texto) ?? 0;
 export function FormularioDaReceita() {
   const { id } = useParams();
   const { cadastro, carregando, erro } = useCadastro();
-  if (carregando) return <Carregando />;
-  if (erro || !cadastro) return <Alerta className="mt-8">Não foi possível carregar a receita.</Alerta>;
-  if (id === undefined) return <Formulario cadastro={cadastro} />;
+  // as categorias da lista do buffet (04/11/2026)
+  const lista = useCategorias();
+  if (carregando || lista.isPending) return <Carregando />;
+  if (erro || !cadastro || !lista.data) return <Alerta className="mt-8">Não foi possível carregar a receita.</Alerta>;
+  if (id === undefined) return <Formulario cadastro={cadastro} listaDeCategorias={lista.data} />;
   const receita = cadastro.receitas.find((r) => r.id === id);
   if (!receita) return <Alerta className="mt-8">Receita não encontrada.</Alerta>;
   // as receitas da planilha são editadas na própria página delas
   if (!ehReceitaNova(receita)) return <Navigate to={`/adm/receitas/${receita.id}`} replace />;
-  return <Formulario cadastro={cadastro} receita={receita} />;
+  return <Formulario cadastro={cadastro} listaDeCategorias={lista.data} receita={receita} />;
 }
 
-function Formulario({ cadastro, receita }: { cadastro: Cadastro; receita?: Receita }) {
+function Formulario({ cadastro, listaDeCategorias, receita }: { cadastro: Cadastro; listaDeCategorias: readonly string[]; receita?: Receita }) {
   const repos = useRepositorios();
   const consultas = useQueryClient();
   const navegar = useNavigate();
@@ -62,8 +65,7 @@ function Formulario({ cadastro, receita }: { cadastro: Cadastro; receita?: Recei
   // a categoria é obrigatória na receita nova (21/10/2026); a salva antes sem ela continua podendo ser salva assim
   const exigeCategoria = !receita || !!receita.categoria;
   // uma categoria guardada fora da lista continua aparecendo como opção (os dados não mudam)
-  const categorias: string[] = [...CATEGORIAS];
-  if (receita?.categoria && !categorias.includes(receita.categoria)) categorias.push(receita.categoria);
+  const categorias = categoriasDaTela(listaDeCategorias, receita?.categoria ? [receita.categoria] : []);
   const [descricao, setDescricao] = useState(receita?.descricao ?? '');
   const [linhas, setLinhas] = useState<Linha[]>(() =>
     (receita?.componentes ?? []).map((c) => ({

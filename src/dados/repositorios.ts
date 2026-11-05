@@ -898,6 +898,7 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
       cadastro,
       receitas,
       produtos,
+      categorias,
       movimentacoes,
       gravarInsumos: (lista, alterados) => {
         gravar(CHAVES.insumos, lista);
