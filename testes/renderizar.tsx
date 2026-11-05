@@ -22,13 +22,13 @@ export function renderizarApp(rota: string | { pathname: string; state?: unknown
   const resultado = render(
     <QueryClientProvider client={consultas}>
       <ProvedorDeDados repositorios={repositorios} acesso={opcoes.acesso}>
-        <ProvedorDaIdentidade>
-          <ProvedorDeSessao>
+        <ProvedorDeSessao>
+          <ProvedorDaIdentidade>
             <MemoryRouter initialEntries={[rota]}>
               <RotasDoApp />
             </MemoryRouter>
-          </ProvedorDeSessao>
-        </ProvedorDaIdentidade>
+          </ProvedorDaIdentidade>
+        </ProvedorDeSessao>
       </ProvedorDeDados>
     </QueryClientProvider>,
   );

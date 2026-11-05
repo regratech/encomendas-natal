@@ -5,7 +5,7 @@ import type { Conta } from '@/dados/repositorios';
 import type { ContaDaEquipe } from '@/dominio/usuarios';
 import type { Perfil } from '@/dominio/permissoes';
 import { areaDoCaminho, inicioDe, type AreaDaTela } from '@/dominio/destinos';
-import { MENSAGEM_ENDERECO_NAO_ENCONTRADO } from '@/dominio/endereco-da-loja';
+import { MENSAGEM_ENDERECO_NAO_ENCONTRADO, prefixoDaLoja } from '@/dominio/endereco-da-loja';
 import { Alerta } from '@/componentes/pagina';
 import { marcarDentroDeOutroBuffet } from './aba';
 import type { BuffetDaPlataforma, ContaDeOutraAba, EstadoDaSessao, NovaContaDoCliente, PapelDaConta, ResultadoDeEntrar, TipoDeSessao } from './acesso';
@@ -292,6 +292,19 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
       </ContextoCliente.Provider>
     </ContextoGeral.Provider>
   );
+}
+
+/**
+ * Os dados do buffet podem ser pedidos agora? Na raiz do endereço principal (entrar geral, 04/11/2026) só com o
+ * administrador dentro; enquanto o servidor não diz se é a raiz (endereço sem barra), ainda não. Fora do provedor de
+ * sessão, sim (como antes).
+ */
+export function usePodeLerOBuffet(): boolean {
+  const geral = useContext(ContextoGeral);
+  const adm = useContext(ContextoAdm);
+  if (!geral || !adm) return true;
+  if (geral.raiz === undefined) return prefixoDaLoja(globalThis.location?.pathname ?? '/') !== '';
+  return !geral.raiz || adm.logado;
 }
 
 /** O início da tela de quem está usando (para o logo); fora do provedor de sessão, a loja. */

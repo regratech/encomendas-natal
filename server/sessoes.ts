@@ -129,8 +129,13 @@ export const caminhoDosCookies = (c: Context): string => `${prefixoDoPedido(c)}/
 /** O endereço desta loja (para os links do e-mail e o retorno do Google): a origem e, pela loja com barra, `/<nome>`. */
 export const enderecoDaLoja = (c: Context): string => `${origemDoPedido(c)}${prefixoDoPedido(c)}`;
 
-/** Por quanto tempo uma sessão encerrada fica na lista: mais que a validade do token de acesso (1 hora). */
-const GUARDAR_ENCERRADA = 2 * 60 * 60 * 1000;
+/**
+ * Por quanto tempo uma sessão encerrada fica na lista: mais que a validade do token de acesso (1 hora) e, desde
+ * 04/11/2026, mais que a sessão do ADM inteira (12 horas) e mais 1 hora: a entrada da plataforma pelo endereço com barra
+ * (`aindaVale`) só tem esta lista para saber que a dona saiu do Regra 3, e vale até o fim da sessão dela. O banco usa o
+ * `ate` gravado aqui (`conferir_sessoes` e `encerrar_sessao`), sem migração.
+ */
+const GUARDAR_ENCERRADA = DURACAO_DA_SESSAO.adm + 60 * 60 * 1000;
 
 /** O que o registro sabe das sessões e dos usuários que um pedido mostrou. */
 export interface ConferenciaDasSessoes {

@@ -36,13 +36,13 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={clienteDeConsultas}>
       <ProvedorDeDados>
-        <ProvedorDaIdentidade>
-          <ProvedorDeSessao>
+        <ProvedorDeSessao>
+          <ProvedorDaIdentidade>
             <BrowserRouter basename={prefixo}>
               <RotasDoApp />
             </BrowserRouter>
-          </ProvedorDeSessao>
-        </ProvedorDaIdentidade>
+          </ProvedorDaIdentidade>
+        </ProvedorDeSessao>
       </ProvedorDeDados>
     </QueryClientProvider>
   </StrictMode>,

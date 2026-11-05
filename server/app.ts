@@ -620,8 +620,11 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
       try {
         return c.json(await abrirNaRaiz(c, membro, sessao, true, undefined));
       } catch (erro) {
-        // a senha foi criada; só não entra agora
-        if (erro instanceof ErroDeAcesso) return c.json({ papel: 'adm', erro: erro.message });
+        // a senha foi criada; só não entra agora (a sessão nova do Supabase não fica aberta)
+        if (erro instanceof ErroDeAcesso) {
+          await sessoes.descartar(sessao);
+          return c.json({ papel: 'adm', erro: erro.message });
+        }
         throw erro;
       }
     } catch (erro) {
@@ -646,7 +649,11 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
       // na raiz: o cookie assinado escolhe o buffet da sessão do ADM em /adm (sem ele, só a página de entrar)
       buffetDaRaiz: (c) => lerBuffetDaRaiz(segredo, getCookie(c, COOKIE_DA_RAIZ), agora())?.buffetId,
       // o buffet suspenso pelo endereço com barra: só a entrada da plataforma desta aba, a mesma conferência de sempre
-      liberarIndisponivel: async (c) => (await entradaDaAba(c))?.modo === 'caminho',
+      // (as fotos e os logos mandam a aba no endereço: lida antes, como no middleware da entrada)
+      liberarIndisponivel: async (c) => {
+        usarAbaDoEndereco(c);
+        return (await entradaDaAba(c))?.modo === 'caminho';
+      },
     }),
   );
   // a raiz de um endereço principal (04/11/2026) não tem buffet: só a sessão, a versão e a página de entrar geral
@@ -743,6 +750,11 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     nomesGuardados.set(usuarioId, { nome, ate: agora() + 60_000 });
     return nome;
   }
+  /** As fotos, os vídeos e os logos são pedidos pelo navegador sem o cabeçalho da aba: a tela põe a vaga no endereço. */
+  function usarAbaDoEndereco(c: Context) {
+    const abaNoEndereco = c.req.method === 'GET' && !c.req.header(CABECALHO_DA_ABA) ? c.req.query('aba') : undefined;
+    if (abaNoEndereco) sessoes.naAba(c, abaNoEndereco);
+  }
   /** Tira esta aba do buffet onde a plataforma entrou (o cookie sai; a saída fica registrada). `true`: estava dentro. */
   async function sairDoBuffetDaAba(c: Context): Promise<boolean> {
     const modo = modoDaEntrada(c);
@@ -772,9 +784,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
   app.use('/api/*', async (c, next) => {
     if (!c.get('buffet') || c.req.path.startsWith('/api/plataforma/')) return next();
     if (c.req.path.startsWith('/api/sessao') && modoDaEntrada(c) !== 'caminho') return next();
-    // as fotos, os vídeos e os logos são pedidos pelo navegador sem o cabeçalho da aba: a tela põe a vaga no endereço
-    const abaNoEndereco = c.req.method === 'GET' && !c.req.header(CABECALHO_DA_ABA) ? c.req.query('aba') : undefined;
-    if (abaNoEndereco) sessoes.naAba(c, abaNoEndereco);
+    usarAbaDoEndereco(c);
     const entrada = await entradaDaAba(c);
     if (entrada) {
       c.set('buffet', { id: entrada.buffet.id, subdominio: entrada.buffet.subdominios[0] ?? '', situacao: entrada.buffet.situacao });
