@@ -1,0 +1,111 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Store } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { useSessaoAdm } from '@/autenticacao/sessao';
+import { Alerta, Carregando } from '@/componentes/pagina';
+import { Button } from '@/componentes/ui/button';
+import { CaixaDeSelecao } from '@/componentes/ui/caixa-de-selecao';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/componentes/ui/dialog';
+import { criarProdutosFestasalva } from '@/dados/produtos-festasalva';
+import { emFrase } from '@/lib/titulo';
+
+/** O aviso antes de excluir (texto da dona, 05/11/2026). */
+export const AVISO_DE_EXCLUIR = 'Excluir os produtos marcados do seu cardápio? As receitas e os insumos que só eles usam também saem.';
+
+/**
+ * O botão "Produtos Festasalva" de Produtos e de Receitas (pedido da dona de 05/11/2026): só o administrador de outro
+ * buffet (o servidor diz; o Regra 3 não vê). A janela lista os produtos do Regra 3 com uma caixinha cada e a marca "Já no
+ * seu cardápio". "Importar" traz os marcados que o buffet ainda não tem (com receitas, insumos sem saldo, embalagens,
+ * fotos e vídeos); "Excluir" (com aviso) tira os marcados que vieram de lá, com as receitas e os insumos que só eles usam.
+ */
+export function BotaoProdutosFestasalva() {
+  const { produtosFestasalva } = useSessaoAdm();
+  const [aberta, setAberta] = useState(false);
+  if (!produtosFestasalva) return null;
+  return (
+    <>
+      <Button variant="outline" onClick={() => setAberta(true)}>
+        <Store aria-hidden />
+        Produtos Festasalva
+      </Button>
+      {aberta && <JanelaProdutosFestasalva aoFechar={() => setAberta(false)} />}
+    </>
+  );
+}
+
+function JanelaProdutosFestasalva({ aoFechar }: { aoFechar(): void }) {
+  const api = useMemo(() => criarProdutosFestasalva(), []);
+  const consultas = useQueryClient();
+  const lista = useQuery({ queryKey: ['produtos-festasalva'], queryFn: () => api.listar() });
+  const [marcados, setMarcados] = useState<Set<string>>(new Set());
+  const [confirmando, setConfirmando] = useState(false);
+  const produtos = lista.data ?? [];
+  const paraImportar = produtos.filter((p) => marcados.has(p.id) && !p.noCardapio).map((p) => p.id);
+  const paraExcluir = produtos.filter((p) => marcados.has(p.id) && p.noCardapio).map((p) => p.id);
+
+  const mudar = useMutation({
+    mutationFn: ({ acao, ids }: { acao: 'importar' | 'excluir'; ids: string[] }) => (acao === 'importar' ? api.importar(ids) : api.excluir(ids)),
+    onSuccess: async () => {
+      setMarcados(new Set());
+      setConfirmando(false);
+      // os produtos, as receitas, os insumos e as embalagens mudaram: tudo é lido de novo
+      await consultas.invalidateQueries();
+    },
+  });
+
+  function alternar(id: string) {
+    setMarcados((atual) => {
+      const novo = new Set(atual);
+      if (novo.has(id)) novo.delete(id);
+      else novo.add(id);
+      return novo;
+    });
+  }
+
+  return (
+    <Dialog open onOpenChange={(abrir) => !abrir && !mudar.isPending && aoFechar()}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader className="pr-6">
+          <DialogTitle>Produtos Festasalva</DialogTitle>
+        </DialogHeader>
+        {lista.isLoading ? (
+          <Carregando />
+        ) : lista.isError ? (
+          <Alerta>{lista.error instanceof Error ? lista.error.message : 'Não foi possível carregar.'}</Alerta>
+        ) : (
+          <ul className="grid max-h-80 gap-2 overflow-y-auto" aria-label="Produtos Festasalva">
+            {produtos.map((p) => (
+              <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                <CaixaDeSelecao checked={marcados.has(p.id)} onChange={() => alternar(p.id)} disabled={mudar.isPending} rotulo={`${emFrase(p.nome)} (${p.categoria})`} />
+                {p.noCardapio && <span className="text-[13px] font-medium text-success">Já no seu cardápio</span>}
+              </li>
+            ))}
+          </ul>
+        )}
+        {mudar.isError && <Alerta>{mudar.error instanceof Error ? mudar.error.message : String(mudar.error)}</Alerta>}
+        {confirmando ? (
+          <div className="grid gap-3" role="alertdialog" aria-label="Excluir">
+            <p className="text-sm">{AVISO_DE_EXCLUIR}</p>
+            <DialogFooter>
+              <Button variant="outline" disabled={mudar.isPending} onClick={() => setConfirmando(false)}>
+                Cancelar
+              </Button>
+              <Button variant="destructive" disabled={mudar.isPending} onClick={() => mudar.mutate({ acao: 'excluir', ids: paraExcluir })}>
+                Excluir
+              </Button>
+            </DialogFooter>
+          </div>
+        ) : (
+          <DialogFooter>
+            <Button variant="outline" disabled={mudar.isPending || paraExcluir.length === 0} onClick={() => setConfirmando(true)}>
+              Excluir
+            </Button>
+            <Button disabled={mudar.isPending || paraImportar.length === 0} onClick={() => mudar.mutate({ acao: 'importar', ids: paraImportar })}>
+              Importar
+            </Button>
+          </DialogFooter>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}

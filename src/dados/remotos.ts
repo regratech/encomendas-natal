@@ -239,6 +239,7 @@ export function criarAcessoRemoto(base?: string, buscar: Buscar = buscarPadrao):
         cliente: (corpo.cliente as Conta | null) ?? null,
         ...(contas.length > 1 && { contas }),
         ...(corpo.outrosBuffets === true && { outrosBuffets: true }),
+        ...(corpo.produtosFestasalva === true && { produtosFestasalva: true }),
         ...(dentroDoBuffet(corpo.dentroDoBuffet) && { dentroDoBuffet: corpo.dentroDoBuffet as BuffetDaPlataforma }),
         raiz: corpo.raiz === true,
         ...(typeof corpo.enderecoDaVitrine === 'string' && corpo.enderecoDaVitrine && { enderecoDaVitrine: corpo.enderecoDaVitrine }),

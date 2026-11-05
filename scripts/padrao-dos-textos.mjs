@@ -46,7 +46,7 @@ const MARCA = 'padrão-dos-textos: manter';
  * (WhatsApp, iFood, OpenRouteService) não precisam estar aqui.
  */
 export const NOMES_PROPRIOS = new Set(
-  'Google WhatsApp PIX Supabase Vercel OpenRouteService Uber Lalamove iFood Natal Excel Gmail Resend Brasil Chrome Android iPhone Safari Instagram ViaCEP Paulo São Brasília Regra Fiorino Hono Postgres Windows Apple Microsoft Outlook Hotmail Yahoo Facebook Vimeo'.split(' '),
+  'Google WhatsApp PIX Supabase Vercel OpenRouteService Uber Lalamove iFood Natal Excel Gmail Resend Brasil Chrome Android iPhone Safari Instagram ViaCEP Paulo São Brasília Regra Fiorino Hono Postgres Windows Apple Microsoft Outlook Hotmail Yahoo Facebook Vimeo Festasalva'.split(' '),
 );
 
 const minuscula = (s) => s.toLocaleLowerCase('pt-BR');

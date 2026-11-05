@@ -1,0 +1,206 @@
+/**
+ * "Produtos Festasalva" (pedido da dona de 05/11/2026), de ponta a ponta na memória: o administrador de um buffet (menos
+ * o Regra 3) traz produtos do Regra 3 (com a receita, os insumos sem saldo, a embalagem e as fotos; a origem fica no
+ * produto), importar de novo não duplica, "Excluir" tira só os trazidos e as receitas e os insumos que só eles usavam, e
+ * ninguém além do administrador do próprio buffet usa as rotas.
+ */
+import { describe, expect, it } from 'vitest';
+import { ACESSO_ADM_DE_TESTE as ACESSO_ADM } from '@/autenticacao/acesso-local';
+import { criarRepositoriosRemotos } from '@/dados/remotos';
+import { PRODUTOS_DA_PLANILHA } from '@/dados/semente';
+import type { Insumo } from '@/dominio/insumos';
+import type { Produto, Receita } from '@/dominio/produtos';
+import { criarAutenticacaoFalsa } from '../testes/autenticacao-falsa';
+import { navegador, resultado } from '../testes/navegador';
+import { criarApp } from './app';
+import { criarBancosNaMemoria } from './banco-de-chaves';
+import { configuracaoDosEnderecos, criarCatalogoNaMemoria, REGRA_3 } from './buffets';
+import { criarFonteSemEstado } from './fonte-de-dados';
+import { criarAdministradoresNaMemoria, criarMembrosNaMemoria } from './membros';
+import { criarRegistroDaPlataformaNaMemoria, MENSAGEM_PRODUTO_DESCONHECIDO } from './plataforma';
+
+const PRODUCAO = configuracaoDosEnderecos({ DOMINIO_PRINCIPAL: 'exemplo.test', NODE_ENV: 'production' });
+const HOST_R3 = 'regra3.exemplo.test';
+const FOTO = `data:image/png;base64,${Buffer.from([137, 80, 78, 71, 1]).toString('base64')}`;
+// P3 usa a mesma receita de P1 (a receita compartilhada); P4 tem a dele
+const [P1, P2, P3base, P4] = PRODUTOS_DA_PLANILHA;
+const P3: Produto = { ...P3base, receitaId: P1.receitaId };
+const DONO = (letra: string) => ({ nome: `Dono ${letra}`, email: `dono@buffet${letra}.com`, senha: `senha-do-${letra}1` });
+
+type Nav = ReturnType<typeof navegador>;
+const corpo = async <T = Record<string, unknown>>(r: Response | Promise<Response>) => (await (await r).json()) as T;
+
+async function montar() {
+  const falsa = criarAutenticacaoFalsa();
+  void falsa.servico.admin.criar({ email: ACESSO_ADM.email, senha: ACESSO_ADM.senha, appMetadata: { papel: 'adm' } });
+  const membros = criarMembrosNaMemoria();
+  const administradores = criarAdministradoresNaMemoria();
+  const bancos = criarBancosNaMemoria();
+  const r3 = bancos.armazenamentoDe(REGRA_3);
+  const produtos = PRODUTOS_DA_PLANILHA.map((p) => (p.id === P1.id ? { ...p, fotos: [{ id: 'f1', tipo: 'image/png' }] } : p.id === P3.id ? P3 : p));
+  r3.setItem('encomendas:produtos', JSON.stringify(produtos));
+  r3.setItem('encomendas:descricoes-semeadas', 'true');
+  r3.setItem('encomendas:produto-midia:f1', JSON.stringify(FOTO));
+  r3.setItem('encomendas:pedidos', JSON.stringify([{ id: 'p-do-r3', numero: 5410, contaId: 'c1', itens: [], subtotal: 0, total: 0, criadoEm: '2026-10-01T10:00:00.000Z' }]));
+  const fonte = criarFonteSemEstado(bancos, { esperar: async () => undefined, avisar: () => undefined, estrito: false });
+  const app = criarApp(fonte, {
+    autenticacao: falsa.servico,
+    membros,
+    administradoresDaPlataforma: administradores,
+    buffets: { catalogo: criarCatalogoNaMemoria(), configuracao: PRODUCAO },
+    registroDaPlataforma: criarRegistroDaPlataformaNaMemoria(),
+  });
+  /** Um navegador cujo endereço pode mudar (o cookie de um buffet levado a outro). */
+  const emVarios = (host: string) => {
+    const atual = { host };
+    return { nav: navegador({ request: (e: string, o?: RequestInit) => app.request(`http://${atual.host}${e}`, o) }), atual };
+  };
+  const em = (host: string) => emVarios(host).nav;
+  administradores.incluir(falsa.usuarioPorEmail(ACESSO_ADM.email)!.id);
+  const dona = em(HOST_R3);
+  expect((await dona.entrarComoAdm()).status).toBe(200);
+  /** Um buffet novo e o administrador dele já dentro. */
+  const buffet = async (letra: string) => {
+    const r = await dona.postar('/api/plataforma/buffets', { nome: `Buffet ${letra}`, subdominio: `buffet-${letra}`, administrador: DONO(letra) });
+    expect(r.status).toBe(200);
+    const { buffet: b } = await corpo<{ buffet: { id: string } }>(r);
+    const adm = em(`buffet-${letra}.exemplo.test`);
+    expect((await adm.postar('/api/sessao/entrar', { email: DONO(letra).email, senha: DONO(letra).senha })).status).toBe(200);
+    return { id: b.id, adm };
+  };
+  return { app, bancos, r3, dona, em, emVarios, buffet };
+}
+
+const lista = (n: Nav) => corpo<{ produtos: { id: string; nome: string; categoria: string; noCardapio: boolean }[] }>(n.buscar('/api/produtos-festasalva'));
+const importar = (n: Nav, ids: string[]) => n.postar('/api/produtos-festasalva/importar', { ids });
+const excluir = (n: Nav, ids: string[]) => n.postar('/api/produtos-festasalva/excluir', { ids });
+const ids = <T extends { id: string }>(xs: T[]) => xs.map((x) => x.id).sort();
+
+describe('"Produtos Festasalva": importar', () => {
+  it('copia o produto com a receita, os insumos sem saldo, a embalagem e as fotos, marca a origem; o Regra 3 fica igual', async () => {
+    const { buffet, bancos, r3, dona } = await montar();
+    const antesDoR3 = r3.getItem('encomendas:produtos');
+    const b = await buffet('b');
+    // a sessão diz que o botão aparece (no Regra 3, não)
+    expect((await corpo(b.adm.buscar('/api/sessao'))).produtosFestasalva).toBe(true);
+    expect((await corpo(dona.buscar('/api/sessao'))).produtosFestasalva).toBeUndefined();
+
+    const antes = await lista(b.adm);
+    expect(antes.produtos).toHaveLength(PRODUTOS_DA_PLANILHA.length);
+    expect(antes.produtos.every((p) => !p.noCardapio)).toBe(true);
+    expect(antes.produtos.find((p) => p.id === P1.id)).toEqual({ id: P1.id, nome: P1.nome, categoria: P1.categoria, noCardapio: false });
+
+    const r = await importar(b.adm, [P1.id]);
+    expect(r.status).toBe(200);
+    expect((await corpo<{ importados: Record<string, number> }>(r)).importados).toMatchObject({ produtos: 1, receitas: 1, embalagens: 1, arquivos: 1 });
+    const produtosB = await resultado<Produto[]>(b.adm.chamar('produtos', 'listar'));
+    expect(produtosB.map((p) => [p.id, p.origemNoRegra3, p.categoria])).toEqual([[P1.id, P1.id, P1.categoria]]);
+    expect(ids(await resultado<Receita[]>(b.adm.chamar('receitas', 'listar')))).toEqual([P1.receitaId]);
+    const insumosB = await resultado<Insumo[]>(b.adm.chamar('insumos', 'listar'));
+    expect(insumosB.length).toBeGreaterThan(0);
+    expect(insumosB.every((i) => i.saldo === 0 && i.ultimaMovimentacaoEm === undefined)).toBe(true);
+    expect(await resultado<unknown[]>(b.adm.chamar('embalagens', 'listar'))).toHaveLength(1);
+    // nada de pedidos, clientes nem estoque
+    expect(await resultado<unknown[]>(b.adm.chamar('pedidos', 'listar'))).toEqual([]);
+    expect(await resultado<unknown[]>(b.adm.chamar('estoque', 'movimentacoes'))).toEqual([]);
+    expect(bancos.armazenamentoDe(b.id).getItem('encomendas:produto-midia:f1')).toBe(JSON.stringify(FOTO));
+    expect(r3.getItem('encomendas:produtos')).toBe(antesDoR3);
+
+    const depois = await lista(b.adm);
+    expect(depois.produtos.filter((p) => p.noCardapio).map((p) => p.id)).toEqual([P1.id]);
+  });
+
+  it('importar de novo não duplica (nem o produto, nem a receita, nem os insumos); o que o buffet mudou fica', async () => {
+    const { buffet } = await montar();
+    const b = await buffet('b');
+    await importar(b.adm, [P1.id]);
+    const [p] = await resultado<Produto[]>(b.adm.chamar('produtos', 'listar'));
+    await resultado(b.adm.chamar('produtos', 'salvar', { ...p, nome: 'Torta do B' }));
+    const insumosAntes = ids(await resultado<Insumo[]>(b.adm.chamar('insumos', 'listar')));
+
+    const r = await corpo<{ importados: Record<string, number> }>(importar(b.adm, [P1.id, P1.id]));
+    expect(r.importados).toMatchObject({ produtos: 0, receitas: 0, insumos: 0, embalagens: 0 });
+    // P3 usa a mesma receita: entra o produto, a receita não se repete
+    expect((await corpo<{ importados: Record<string, number> }>(importar(b.adm, [P3.id]))).importados).toMatchObject({ produtos: 1, receitas: 0, insumos: 0 });
+    const produtosB = await resultado<Produto[]>(b.adm.chamar('produtos', 'listar'));
+    expect(produtosB.map((x) => [x.id, x.nome])).toEqual([
+      [P1.id, 'Torta do B'],
+      [P3.id, P3.nome],
+    ]);
+    expect(ids(await resultado<Receita[]>(b.adm.chamar('receitas', 'listar')))).toEqual([P1.receitaId]);
+    expect(ids(await resultado<Insumo[]>(b.adm.chamar('insumos', 'listar')))).toEqual(insumosAntes);
+  });
+
+  it('um produto que não existe no Regra 3 recusa (nada entra)', async () => {
+    const { buffet } = await montar();
+    const b = await buffet('b');
+    const r = await importar(b.adm, [P1.id, 'nao-existe']);
+    expect(r.status).toBe(400);
+    expect(await corpo(r)).toMatchObject({ erro: MENSAGEM_PRODUTO_DESCONHECIDO });
+    expect(await resultado<unknown[]>(b.adm.chamar('produtos', 'listar'))).toEqual([]);
+  });
+});
+
+describe('"Produtos Festasalva": excluir', () => {
+  it('tira só os trazidos e as receitas e os insumos que só eles usavam; o produto próprio e a receita compartilhada ficam', async () => {
+    const { buffet } = await montar();
+    const b = await buffet('b');
+    expect((await importar(b.adm, [P1.id, P2.id, P3.id, P4.id])).status).toBe(200);
+    // um produto do próprio buffet, com a receita de P2
+    const proprio = await resultado<Produto>(
+      b.adm.chamar('produtos', 'criar', { nome: 'Torta da casa', categoria: P2.categoria, disponibilidade: 'oculto', embalagemId: P2.embalagemId, receitaId: P2.receitaId, modoDePreco: 'informado', precoInformado: 50 }),
+    );
+    expect(proprio.origemNoRegra3).toBeUndefined();
+
+    // o mesmo resultado esperado: um buffet que trouxe só os que ficam
+    const c = await buffet('c');
+    await importar(c.adm, [P2.id, P3.id]);
+    const insumosEsperados = ids(await resultado<Insumo[]>(c.adm.chamar('insumos', 'listar')));
+
+    // P1 (receita compartilhada com P3), P2 (receita usada pelo produto próprio) e P4 (receita só dele); o próprio não sai por aqui
+    const r = await excluir(b.adm, [P1.id, P2.id, P4.id, proprio.id]);
+    expect(r.status).toBe(200);
+    expect((await corpo<{ excluidos: Record<string, number> }>(r)).excluidos).toMatchObject({ produtos: 3, receitas: 1 });
+    expect(ids(await resultado<Produto[]>(b.adm.chamar('produtos', 'listar')))).toEqual([P3.id, proprio.id].sort());
+    expect(ids(await resultado<Receita[]>(b.adm.chamar('receitas', 'listar')))).toEqual([P1.receitaId, P2.receitaId].sort());
+    expect(ids(await resultado<Insumo[]>(b.adm.chamar('insumos', 'listar')))).toEqual(insumosEsperados);
+    const marcados = (await lista(b.adm)).produtos.filter((p) => p.noCardapio).map((p) => p.id);
+    expect(marcados).toEqual([P3.id]);
+
+    // trazer de novo depois de excluir: volta com a receita e os insumos
+    expect((await corpo<{ importados: Record<string, number> }>(importar(b.adm, [P4.id]))).importados).toMatchObject({ produtos: 1, receitas: 1 });
+    expect(ids(await resultado<Receita[]>(b.adm.chamar('receitas', 'listar')))).toContain(P4.receitaId);
+  });
+});
+
+describe('"Produtos Festasalva": quem pode', () => {
+  it('sem sessão, cliente, equipe, administrador de outro buffet e o Regra 3: recusados', async () => {
+    const { buffet, em, emVarios, dona } = await montar();
+    const b = await buffet('b');
+    await buffet('c');
+    const B = 'buffet-b.exemplo.test';
+    const rotas = (n: Nav) => [n.buscar('/api/produtos-festasalva'), importar(n, [P1.id]), excluir(n, [P1.id])];
+    const estados = async (n: Nav) => Promise.all(rotas(n).map(async (r) => (await r).status));
+
+    // sem sessão
+    expect(await estados(em(B))).toEqual([401, 401, 401]);
+    // a cliente de B
+    const cliente = em(B);
+    expect((await cliente.criarConta({ nome: 'Cida', sobrenome: 'Silva', email: 'cida@b.com', senha: 'senha-cida1' })).status).toBe(200);
+    expect(await estados(cliente)).toEqual([403, 403, 403]);
+    // a cozinha de B
+    await criarRepositoriosRemotos('/api', b.adm.buscar).usuarios.salvar({ nome: 'Rita', contato: '(11) 92222-3333', login: 'rita@b.com', perfil: 'cozinha', senha: 'cozinha-1' });
+    const cozinha = em(B);
+    expect((await cozinha.postar('/api/sessao/entrar', { email: 'rita@b.com', senha: 'cozinha-1' })).status).toBe(200);
+    expect(await estados(cozinha)).toEqual([403, 403, 403]);
+    // o administrador de C levando a sessão dele para o endereço de B
+    const deC = emVarios('buffet-c.exemplo.test');
+    expect((await deC.nav.postar('/api/sessao/entrar', { email: DONO('c').email, senha: DONO('c').senha })).status).toBe(200);
+    deC.atual.host = B;
+    expect(await estados(deC.nav)).toEqual([401, 401, 401]);
+    // o administrador do Regra 3 (a dona)
+    expect(await estados(dona)).toEqual([403, 403, 403]);
+    // nada mudou em B
+    expect(await resultado<unknown[]>(b.adm.chamar('produtos', 'listar'))).toEqual([]);
+  });
+});

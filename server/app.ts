@@ -49,11 +49,14 @@ import {
   criarRegistroDaPlataformaNaMemoria,
   DURACAO_DA_ENTRADA,
   erroDoSubdominio,
+  excluirImportados,
   gravarDadosIniciais,
+  importarDoRegra3,
   lerEntrada,
   MENSAGEM_PRODUTO_DESCONHECIDO,
+  MENSAGEM_SO_NOS_OUTROS_BUFFETS,
   MENSAGEM_SUBDOMINIO_EM_USO,
-  produtosParaCopiar,
+  produtosFestasalva,
   type AcaoDaPlataforma,
   type EntradaAssinada,
   type RegistroDaPlataforma,
@@ -839,6 +842,8 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
       ...(outrosBuffets && { outrosBuffets: true }),
       ...(entrada && { dentroDoBuffet: { id: entrada.buffet.id, nome: entrada.buffet.nome } }),
       ...(c.get('raiz') && { raiz: true }),
+      // "Produtos Festasalva" (05/11/2026): o botão em Produtos e Receitas, só o administrador de outro buffet (nunca o Regra 3)
+      ...(quem.adm && (entrada?.buffet.id ?? buffetDoPedido(c).id) !== REGRA_3 && { produtosFestasalva: true }),
       // só o administrador: o endereço da loja do buffet que ele vê (dentro de outro buffet, o daquele)
       ...(quem.adm && { enderecoDaVitrine: enderecoDaVitrine(c, entrada?.buffet.subdominios[0] ?? buffetDoPedido(c).subdominio) }),
     });
@@ -1400,17 +1405,52 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     return c.json({ nome, disponivel: !erro, ...(erro && { erro }) });
   });
 
-  /** Os produtos do Regra 3 que a dona pode copiar para um buffet novo. */
-  app.get('/api/plataforma/produtos-do-regra-3', async (c) => {
-    const sessao = await daPlataforma(c);
-    if (sessao instanceof Response) return sessao;
-    return c.json({ produtos: await produtosParaCopiar(fonte) });
+  /**
+   * "Produtos Festasalva" (pedido da dona de 05/11/2026): só o administrador do buffet do endereço (ou a administradora da
+   * plataforma que entrou nele por esta aba), nunca no Regra 3. Trazer do Regra 3 os produtos escolhidos (com receitas,
+   * insumos sem saldo, embalagens, fotos e vídeos) ou tirar os que vieram de lá. O buffet vem sempre do endereço.
+   */
+  async function doAdmDeOutroBuffet(c: Context): Promise<Response | undefined> {
+    const quem = await quemPede(c);
+    if (!quem.adm) return recusar(c, quem);
+    if (buffetDoPedido(c).id === REGRA_3) return c.json({ erro: MENSAGEM_SO_NOS_OUTROS_BUFFETS, acesso: true }, 403);
+    return undefined;
+  }
+  const idsDoCorpo = (corpo: Record<string, unknown>) => (Array.isArray(corpo.ids) ? [...new Set(corpo.ids.filter((p): p is string => typeof p === 'string'))] : []);
+
+  app.get('/api/produtos-festasalva', async (c) => {
+    const recusa = await doAdmDeOutroBuffet(c);
+    if (recusa) return recusa;
+    return c.json({ produtos: await produtosFestasalva(fonte, buffetDoPedido(c).id) });
+  });
+
+  app.post('/api/produtos-festasalva/importar', async (c) => {
+    const recusa = await doAdmDeOutroBuffet(c);
+    if (recusa) return recusa;
+    const ids = idsDoCorpo(await lerCorpo(c));
+    try {
+      return c.json({ importados: await importarDoRegra3(fonte, buffetDoPedido(c).id, ids) });
+    } catch (erro) {
+      if (erro instanceof Error && erro.message === MENSAGEM_PRODUTO_DESCONHECIDO) return c.json({ erro: erro.message, acesso: true }, 400);
+      return responderErro(c, erro);
+    }
+  });
+
+  app.post('/api/produtos-festasalva/excluir', async (c) => {
+    const recusa = await doAdmDeOutroBuffet(c);
+    if (recusa) return recusa;
+    const ids = idsDoCorpo(await lerCorpo(c));
+    try {
+      return c.json({ excluidos: await excluirImportados(fonte, buffetDoPedido(c).id, ids) });
+    } catch (erro) {
+      return responderErro(c, erro);
+    }
   });
 
   /**
    * "Novo buffet": a linha do buffet e o endereço, a conta do administrador do buffet (com a senha que a dona digitou e
-   * passa para ele; o convite por e-mail espera o domínio e o envio próprio) e os dados iniciais (catálogo vazio ou os
-   * produtos escolhidos do Regra 3).
+   * passa para ele; o convite por e-mail espera o domínio e o envio próprio) e o catálogo vazio (desde 05/11/2026 o
+   * buffet traz os produtos do Regra 3 que quiser pelo botão "Produtos Festasalva").
    */
   app.post('/api/plataforma/buffets', async (c) => {
     const sessao = await daPlataforma(c);
@@ -1422,7 +1462,6 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     const admNome = texto(adm.nome).trim();
     const admEmail = normalizarEmail(texto(adm.email));
     const admSenha = texto(adm.senha);
-    const produtos = Array.isArray(corpo.produtos) ? [...new Set(corpo.produtos.filter((p): p is string => typeof p === 'string'))] : [];
     const recusa = (erro: string) => c.json({ erro, acesso: true }, 400);
     if (!nome) return recusa(MENSAGEM_NOME_DO_BUFFET);
     const erroDoEndereco = erroDoSubdominio(subdominio);
@@ -1432,10 +1471,6 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     if (admSenha.length < MINIMO_DA_SENHA) return recusa(MENSAGEM_SENHA_CURTA);
     if (!catalogo.criar || !catalogo.porId) return c.json({ erro: MENSAGEM_CRIACAO_INDISPONIVEL }, 503);
     if (await catalogo.subdominioEmUso?.(subdominio)) return recusa(MENSAGEM_SUBDOMINIO_EM_USO);
-    if (produtos.length) {
-      const doRegra3 = new Set((await produtosParaCopiar(fonte)).map((p) => p.id));
-      if (produtos.some((p) => !doRegra3.has(p))) return recusa(MENSAGEM_PRODUTO_DESCONHECIDO);
-    }
     const id = globalThis.crypto.randomUUID();
     try {
       await catalogo.criar({ id, nome, subdominio });
@@ -1445,11 +1480,11 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
       return c.json({ erro: 'Não foi possível criar o buffet agora. Tente de novo.' }, 500);
     }
     cacheDosBuffets.clear();
-    await registrar(sessao, id, 'criar', { subdominio, administrador: admEmail, produtos: produtos.length });
+    await registrar(sessao, id, 'criar', { subdominio, administrador: admEmail });
     try {
       await garantirUsuario(autenticacao, { email: admEmail, papel: 'adm', ativo: true, nome: admNome }, { senha: admSenha, agora, buffet: { id, membros }, nome: admNome });
-      const copiados = await gravarDadosIniciais(fonte, id, produtos);
-      return c.json({ buffet: await catalogo.porId(id), copiados });
+      await gravarDadosIniciais(fonte, id);
+      return c.json({ buffet: await catalogo.porId(id) });
     } catch (erro) {
       console.error('Buffet criado sem terminar de preparar.', erro instanceof Error ? erro.message : erro);
       return c.json({ erro: MENSAGEM_BUFFET_SEM_PREPARO, buffet: await catalogo.porId(id).catch(() => undefined) }, 500);

@@ -9,9 +9,10 @@
  *    pelo servidor. Ele só diz qual buffet a aba quer ver; quem decide é o servidor, em todo pedido: a sessão de
  *    administrador do Regra 3 DESTA aba precisa valer, ser do mesmo usuário do cookie e esse usuário precisa estar em
  *    `administradores_da_plataforma`. Nenhum buffet é aceito de um cabeçalho ou campo mandado pela tela;
- *  - os dados iniciais de um buffet novo: o catálogo vazio (a semente do Regra 3 nunca aparece nos outros buffets) ou
- *    os produtos escolhidos do Regra 3, com as fotos e os vídeos, as receitas que eles usam, os insumos que essas
- *    receitas pedem (com saldo zero) e as embalagens deles. Nunca pedidos, clientes nem estoque.
+ *  - os dados iniciais de um buffet novo: o catálogo vazio (a semente do Regra 3 nunca aparece nos outros buffets);
+ *  - "Produtos Festasalva" (05/11/2026): o buffet traz do Regra 3 os produtos que escolher, com as fotos e os vídeos, as
+ *    receitas que eles usam, os insumos que essas receitas pedem (com saldo zero) e as embalagens deles, ou tira os que
+ *    trouxe. Nunca pedidos, clientes nem estoque.
  */
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -171,15 +172,6 @@ export const CHAVES_DO_CATALOGO = {
 } as const;
 const chaveDaImagemDaEmbalagem = (id: string) => `encomendas:embalagem-imagem:${id}`;
 
-/** Um produto do Regra 3 na lista de escolha. */
-export interface ProdutoParaCopiar {
-  id: string;
-  nome: string;
-  categoria: string;
-  /** Quantas fotos e vídeos vão junto. */
-  midias: number;
-}
-
 /** As chaves que a leitura do catálogo do Regra 3 usa. */
 const CHAVES_DA_LEITURA = [
   ...CHAVES_DE_QUEM_PEDE,
@@ -219,15 +211,9 @@ async function lerCatalogoDoRegra3(fonte: FonteDeDados): Promise<CatalogoLido> {
   });
 }
 
-/** Os produtos do Regra 3 que podem ser copiados (a lista de escolha de "Novo buffet"). */
-export async function produtosParaCopiar(fonte: FonteDeDados): Promise<ProdutoParaCopiar[]> {
-  const { produtos } = await lerCatalogoDoRegra3(fonte);
-  return produtos.map((p) => ({ id: p.id, nome: p.nome, categoria: p.categoria, midias: midiasDoProduto(p).length }));
-}
-
 export const MENSAGEM_PRODUTO_DESCONHECIDO = 'Um dos produtos escolhidos não existe mais no Regra 3. Atualize a lista e escolha de novo.';
 
-/** O que vai para o buffet novo. */
+/** O que vai para o buffet ("Produtos Festasalva"). */
 export interface CatalogoInicial {
   produtos: Produto[];
   receitas: Receita[];
@@ -243,8 +229,23 @@ export function montarCatalogoInicial(catalogo: CatalogoLido, ids: readonly stri
   if (produtos.some((p) => !p)) throw new Error(MENSAGEM_PRODUTO_DESCONHECIDO);
   const escolhidos = produtos as Produto[];
   const receitas = catalogo.receitas.filter((r) => escolhidos.some((p) => p.receitaId === r.id));
-  // os insumos das receitas: os das linhas da planilha (pelo nome, como as contas fazem) e os componentes das receitas novas
+  const insumos = insumosDasReceitasEscolhidas(receitas, catalogo.insumos);
+  const embalagens = catalogo.embalagens.filter((e) => escolhidos.some((p) => p.embalagemId === e.id));
+  return {
+    produtos: escolhidos,
+    receitas,
+    // o estoque não vai: saldo zero e sem a data da última movimentação; nem a marca "Não uso", que o buffet novo decide
+    // por si (pedido da dona de 03/11/2026)
+    insumos: insumos.map(({ ultimaMovimentacaoEm: _u, naoUso: _n, ...i }) => ({ ...i, saldo: 0 })),
+    embalagens,
+    arquivos: [...escolhidos.flatMap(arquivosDoProduto), ...embalagens.map((e) => chaveDaImagemDaEmbalagem(e.id))],
+  };
+}
+
+/** Os insumos das receitas: os das linhas da planilha (pelo nome, como as contas fazem) e os componentes das receitas novas. */
+function insumosDasReceitasEscolhidas(receitas: readonly Receita[], todos: readonly Insumo[]): Insumo[] {
   const insumos = new Map<string, Insumo>();
+  const catalogo = { insumos: todos };
   for (const r of receitas) {
     r.blocos.forEach((b, i) =>
       b.ingredientes.forEach((l, j) => {
@@ -259,50 +260,190 @@ export function montarCatalogoInicial(catalogo: CatalogoLido, ids: readonly stri
       if (insumo) insumos.set(insumo.id, insumo);
     }
   }
-  const embalagens = catalogo.embalagens.filter((e) => escolhidos.some((p) => p.embalagemId === e.id));
-  return {
-    produtos: escolhidos,
-    receitas,
-    // o estoque não vai: saldo zero e sem a data da última movimentação; nem a marca "Não uso", que o buffet novo decide
-    // por si (pedido da dona de 03/11/2026)
-    insumos: [...insumos.values()].map(({ ultimaMovimentacaoEm: _u, naoUso: _n, ...i }) => ({ ...i, saldo: 0 })),
-    embalagens,
-    arquivos: [...escolhidos.flatMap(arquivosDoProduto), ...embalagens.map((e) => chaveDaImagemDaEmbalagem(e.id))],
-  };
+  return [...insumos.values()];
+}
+
+/** Os arquivos lidos no Regra 3 (o texto guardado de cada um); um arquivo que não existe mais fica de fora. */
+async function lerArquivosDoRegra3(fonte: FonteDeDados, chaves: readonly string[]): Promise<Map<string, string>> {
+  const arquivos = new Map<string, string>();
+  if (!chaves.length) return arquivos;
+  const doRegra3 = fonte.abrir(REGRA_3);
+  await doRegra3.precarregar([...CHAVES_DE_QUEM_PEDE, ...chaves]);
+  await doRegra3.executar(async (_repos, arm) => {
+    for (const chave of chaves) {
+      const texto = arm.getItem(chave);
+      if (texto !== null) arquivos.set(chave, texto);
+    }
+  });
+  return arquivos;
 }
 
 /**
- * Grava os dados iniciais do buffet novo: o catálogo vazio ou os produtos copiados do Regra 3 (com os arquivos, que vão
- * para o caminho do buffet novo no Storage). Devolve quantos de cada foram copiados.
+ * Grava os dados iniciais do buffet novo: o catálogo vazio. Desde 05/11/2026 o buffet novo nasce sem produtos, receitas
+ * e insumos copiados; ele traz os que quiser pelo botão "Produtos Festasalva" (`importarDoRegra3`).
  */
-export async function gravarDadosIniciais(fonte: FonteDeDados, buffetId: string, produtosIds: readonly string[]) {
+export async function gravarDadosIniciais(fonte: FonteDeDados, buffetId: string) {
   if (buffetId === REGRA_3) throw new Error('O Regra 3 já tem os dados dele.');
-  const inicial: CatalogoInicial = produtosIds.length
-    ? montarCatalogoInicial(await lerCatalogoDoRegra3(fonte), produtosIds)
-    : { produtos: [], receitas: [], insumos: [], embalagens: [], arquivos: [] };
-  // os arquivos lidos no Regra 3 (o texto guardado de cada um); um arquivo que não existe mais fica de fora
-  const arquivos = new Map<string, string>();
-  if (inicial.arquivos.length) {
-    const doRegra3 = fonte.abrir(REGRA_3);
-    await doRegra3.precarregar([...CHAVES_DE_QUEM_PEDE, ...inicial.arquivos]);
-    await doRegra3.executar(async (_repos, arm) => {
-      for (const chave of inicial.arquivos) {
-        const texto = arm.getItem(chave);
-        if (texto !== null) arquivos.set(chave, texto);
-      }
-    });
-  }
   const novo = fonte.abrir(buffetId);
-  await novo.precarregar([...CHAVES_DE_QUEM_PEDE, ...Object.values(CHAVES_DO_CATALOGO), ...arquivos.keys()]);
+  await novo.precarregar([...CHAVES_DE_QUEM_PEDE, ...Object.values(CHAVES_DO_CATALOGO)]);
   await novo.executar(async (_repos, arm) => {
-    // os arquivos antes das listas que apontam para eles
-    for (const [chave, texto] of arquivos) arm.setItem(chave, texto);
-    arm.setItem(CHAVES_DO_CATALOGO.produtos, JSON.stringify(inicial.produtos));
-    arm.setItem(CHAVES_DO_CATALOGO.receitas, JSON.stringify(inicial.receitas));
-    arm.setItem(CHAVES_DO_CATALOGO.embalagens, JSON.stringify(inicial.embalagens));
-    if (inicial.insumos.length) arm.setItem(CHAVES_DO_CATALOGO.insumos, JSON.stringify(inicial.insumos));
+    arm.setItem(CHAVES_DO_CATALOGO.produtos, '[]');
+    arm.setItem(CHAVES_DO_CATALOGO.receitas, '[]');
+    arm.setItem(CHAVES_DO_CATALOGO.embalagens, '[]');
     // a marca das descrições da semente: elas nunca entram nos produtos de outro buffet
     arm.setItem(CHAVES_DO_CATALOGO.descricoesSemeadas, 'true');
   });
-  return { produtos: inicial.produtos.length, receitas: inicial.receitas.length, insumos: inicial.insumos.length, embalagens: inicial.embalagens.length, arquivos: arquivos.size };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// "Produtos Festasalva" (pedido da dona de 05/11/2026): o administrador de cada buffet (menos o Regra 3) traz produtos
+// do Regra 3 (com as receitas, os insumos sem saldo, as embalagens, as fotos e os vídeos) ou tira os que trouxe. O
+// produto trazido guarda em `origemNoRegra3` o id dele no Regra 3; depois de trazido, é do buffet (cópia independente).
+
+export const MENSAGEM_SO_NOS_OUTROS_BUFFETS = 'O botão "Produtos Festasalva" é para os outros buffets.';
+
+/** Um produto do Regra 3 na janela "Produtos Festasalva". */
+export interface ProdutoFestasalva {
+  id: string;
+  nome: string;
+  categoria: string;
+  /** O buffet já tem este produto (trazido do Regra 3). */
+  noCardapio: boolean;
+}
+
+/** As chaves que a leitura e a gravação no buffet usam (o catálogo e as ligações das receitas e dos insumos). */
+const CHAVES_DO_BUFFET = [
+  ...CHAVES_DE_QUEM_PEDE,
+  ...Object.values(CHAVES_DO_CATALOGO),
+  ...chavesPrevistas('produtos', 'listar', []),
+  ...chavesPrevistas('receitas', 'excluir', []),
+  ...chavesPrevistas('insumos', 'excluir', []),
+  ...chavesPrevistas('insumos', 'usos', []),
+];
+
+type Leitura = Pick<Storage, 'getItem'>;
+const lerLista = <T>(arm: Leitura, chave: string): T[] | undefined => {
+  const texto = arm.getItem(chave);
+  return texto === null ? undefined : (JSON.parse(texto) as T[]);
+};
+/** Os produtos guardados no buffet (crus, com as fotos como `{ id, tipo }`); sem lista guardada, nenhum. */
+const produtosGuardados = (arm: Leitura) => lerLista<Produto>(arm, CHAVES_DO_CATALOGO.produtos) ?? [];
+/** Os ids no Regra 3 dos produtos que o buffet já trouxe. */
+const trazidosDoRegra3 = (arm: Leitura) => new Set(produtosGuardados(arm).flatMap((p) => (p.origemNoRegra3 ? [p.origemNoRegra3] : [])));
+
+function recusarRegra3(buffetId: string) {
+  if (buffetId === REGRA_3) throw new Error(MENSAGEM_SO_NOS_OUTROS_BUFFETS);
+}
+
+/** A lista da janela: os produtos do Regra 3, com a marca dos que o buffet já trouxe. */
+export async function produtosFestasalva(fonte: FonteDeDados, buffetId: string): Promise<ProdutoFestasalva[]> {
+  recusarRegra3(buffetId);
+  const { produtos } = await lerCatalogoDoRegra3(fonte);
+  const exec = fonte.abrir(buffetId);
+  await exec.precarregar([...CHAVES_DE_QUEM_PEDE, CHAVES_DO_CATALOGO.produtos]);
+  const trazidos = await exec.executar(async (_repos, arm) => trazidosDoRegra3(arm));
+  return produtos.map((p) => ({ id: p.id, nome: p.nome, categoria: p.categoria, noCardapio: trazidos.has(p.id) }));
+}
+
+/** Um id que o buffet ainda não usa (o do Regra 3 ou, se já houver, com um número no fim). */
+function idLivre(id: string, usados: Set<string>) {
+  let livre = id;
+  for (let n = 2; usados.has(livre); n++) livre = `${id}-${n}`;
+  return livre;
+}
+
+/**
+ * Traz para o buffet os produtos escolhidos do Regra 3 que ele ainda não tem (importar de novo não duplica), como a cópia
+ * do buffet novo fazia (`montarCatalogoInicial`), juntando ao que o buffet já tem: a receita e a embalagem que ele já tem
+ * (de outro produto trazido) ficam como estão; o insumo de mesmo nome também (com o saldo e o preço dele). Nunca
+ * pedidos, clientes nem estoque. Devolve quantos de cada entraram.
+ */
+export async function importarDoRegra3(fonte: FonteDeDados, buffetId: string, ids: readonly string[]) {
+  recusarRegra3(buffetId);
+  const catalogo = await lerCatalogoDoRegra3(fonte);
+  const exec = fonte.abrir(buffetId);
+  await exec.precarregar(CHAVES_DO_BUFFET);
+  const trazidos = await exec.executar(async (_repos, arm) => trazidosDoRegra3(arm));
+  // um id que não existe mais no Regra 3 recusa tudo (`MENSAGEM_PRODUTO_DESCONHECIDO`)
+  const inicial = montarCatalogoInicial(catalogo, [...new Set(ids)].filter((id) => !trazidos.has(id)));
+  const arquivos = await lerArquivosDoRegra3(fonte, inicial.arquivos);
+  return exec.executar(async (repos, arm) => {
+    const produtos = produtosGuardados(arm);
+    const receitas = lerLista<Receita>(arm, CHAVES_DO_CATALOGO.receitas) ?? [];
+    const embalagens = lerLista<Embalagem>(arm, CHAVES_DO_CATALOGO.embalagens) ?? [];
+    // os insumos como o buffet vê (os guardados e os que nascem das receitas dele), como ao salvar um insumo
+    const insumos = await repos.insumos.listar();
+    const receitasNovas = inicial.receitas.filter((r) => !receitas.some((x) => x.id === r.id));
+    const embalagensNovas = inicial.embalagens.filter((e) => !embalagens.some((x) => x.id === e.id));
+    const insumosNovos = inicial.insumos.filter((i) => !insumos.some((x) => x.id === i.id) && !insumoPeloNome(insumos, i.nome));
+    // o produto de mesmo id criado pelo próprio buffet fica; o trazido ganha outro id
+    const usados = new Set(produtos.map((p) => p.id));
+    const produtosNovos = inicial.produtos.map((p) => {
+      const id = idLivre(p.id, usados);
+      usados.add(id);
+      return { ...p, id, origemNoRegra3: p.id };
+    });
+    // os arquivos antes das listas que apontam para eles; a imagem da embalagem que o buffet já tem fica a dele
+    const imagensQueFicam = new Set(embalagens.map((e) => chaveDaImagemDaEmbalagem(e.id)));
+    let copiados = 0;
+    for (const [chave, texto] of arquivos) {
+      if (imagensQueFicam.has(chave)) continue;
+      arm.setItem(chave, texto);
+      copiados++;
+    }
+    arm.setItem(CHAVES_DO_CATALOGO.produtos, JSON.stringify([...produtos, ...produtosNovos]));
+    arm.setItem(CHAVES_DO_CATALOGO.receitas, JSON.stringify([...receitas, ...receitasNovas]));
+    arm.setItem(CHAVES_DO_CATALOGO.embalagens, JSON.stringify([...embalagens, ...embalagensNovas]));
+    if (insumosNovos.length) arm.setItem(CHAVES_DO_CATALOGO.insumos, JSON.stringify([...insumos, ...insumosNovos]));
+    // a marca das descrições da semente: elas nunca entram nos produtos de outro buffet
+    arm.setItem(CHAVES_DO_CATALOGO.descricoesSemeadas, 'true');
+    return { produtos: produtosNovos.length, receitas: receitasNovas.length, insumos: insumosNovos.length, embalagens: embalagensNovas.length, arquivos: copiados };
+  });
+}
+
+/**
+ * Tira do buffet os produtos escolhidos que vieram do Regra 3 (pelo id no Regra 3; os criados pelo buffet nunca saem por
+ * aqui), com as fotos e os vídeos deles, e as receitas e os insumos que só eles usavam. A receita ou o insumo que ainda
+ * tem ligação (outro produto, preparo pronto, tarefa da cozinha, estoque, lista de compras) fica. Devolve quantos saíram.
+ */
+export async function excluirImportados(fonte: FonteDeDados, buffetId: string, ids: readonly string[]) {
+  recusarRegra3(buffetId);
+  const escolhidos = new Set(ids);
+  const exec = fonte.abrir(buffetId);
+  await exec.precarregar(CHAVES_DO_BUFFET);
+  return exec.executar(async (repos, arm) => {
+    const produtos = produtosGuardados(arm);
+    const saem = produtos.filter((p) => p.origemNoRegra3 !== undefined && escolhidos.has(p.origemNoRegra3));
+    if (!saem.length) return { produtos: 0, receitas: 0, insumos: 0 };
+    const ficam = produtos.filter((p) => !saem.includes(p));
+    // as receitas que só os produtos que saem usavam, e os insumos delas (lidos antes de elas saírem)
+    const receitasQueSaem = (await repos.receitas.listar()).filter((r) => saem.some((p) => p.receitaId === r.id) && !ficam.some((p) => p.receitaId === r.id));
+    const candidatos = insumosDasReceitasEscolhidas(receitasQueSaem, await repos.insumos.listar());
+    // os produtos e os arquivos deles (um arquivo que outro produto ainda usa fica)
+    const arquivosQueFicam = new Set(ficam.flatMap(arquivosDoProduto));
+    for (const chave of saem.flatMap(arquivosDoProduto)) if (!arquivosQueFicam.has(chave)) arm.removeItem(chave);
+    arm.setItem(CHAVES_DO_CATALOGO.produtos, JSON.stringify(ficam));
+    // a receita ainda em uso (preparo pronto, tarefa da cozinha) é recusada pelos repositórios e fica
+    let receitas = 0;
+    for (const r of receitasQueSaem) {
+      try {
+        await repos.receitas.excluir(r.id);
+        receitas++;
+      } catch {
+        // em uso: fica
+      }
+    }
+    // os insumos: só os que ficaram sem ligação nenhuma (`usosDoInsumo`: receitas, estoque, cozinha, lista de compras)
+    let insumos = 0;
+    for (const i of candidatos) {
+      try {
+        if ((await repos.insumos.usos(i.id)).length) continue;
+        await repos.insumos.excluir(i.id);
+        insumos++;
+      } catch {
+        // o insumo que só nascia da receita que saiu já não existe
+      }
+    }
+    return { produtos: saem.length, receitas, insumos };
+  });
 }

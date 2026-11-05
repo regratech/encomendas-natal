@@ -1,7 +1,7 @@
 /**
  * Vários buffets, F4 (pedido da dona de 27/10/2026): a aba "Outros buffets" do ADM do Regra 3, só para a administradora
  * da plataforma (o item do menu e tudo o que esta tela pede vêm do servidor, que confere a cada pedido). Aqui ela vê os
- * buffets, cria um novo (com o administrador dele e o catálogo inicial), entra em qualquer um (só nesta aba), suspende,
+ * buffets, cria um novo (com o administrador dele; nasce sem produtos), entra em qualquer um (só nesta aba), suspende,
  * reativa, exclui e desfaz a exclusão.
  */
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -12,7 +12,6 @@ import { useSessaoAdm } from '@/autenticacao/sessao';
 import { Campo } from '@/componentes/campo';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
-import { CaixaDeSelecao } from '@/componentes/ui/caixa-de-selecao';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/componentes/ui/dialog';
 import { criarPlataforma, type BuffetDaLista, type MudancaDeSituacao, type Plataforma } from '@/dados/plataforma';
 import { MINIMO_DA_SENHA } from '@/dominio/usuarios';
@@ -235,7 +234,10 @@ function Confirmacao({
   );
 }
 
-/** "Novo buffet": o nome, o endereço (conferido enquanto digita), o administrador e o catálogo inicial. */
+/**
+ * "Novo buffet": o nome, o endereço (conferido enquanto digita) e o administrador. O buffet nasce sem produtos e traz os
+ * do Regra 3 pelo botão "Produtos Festasalva" (05/11/2026).
+ */
 function NovoBuffet({
   plataforma,
   dominio,
@@ -252,12 +254,8 @@ function NovoBuffet({
   const nomeDoEndereco = nomeDaLojaDoNome(nome);
   const [conferido, setConferido] = useState<{ nome: string; disponivel: boolean; erro?: string } | null>(null);
   const [adm, setAdm] = useState({ nome: '', email: '', senha: '' });
-  const [copiar, setCopiar] = useState(false);
-  const [escolhidos, setEscolhidos] = useState<Set<string>>(new Set());
-  const [buscaDeProdutos, setBuscaDeProdutos] = useState('');
   const [erro, setErro] = useState('');
   const [enviando, setEnviando] = useState(false);
-  const produtos = useQuery({ queryKey: ['plataforma-produtos-do-regra-3'], queryFn: () => plataforma.produtosDoRegra3(), enabled: copiar });
 
   // o endereço conferido no servidor enquanto digita (um pouco depois da última tecla)
   useEffect(() => {
@@ -276,27 +274,12 @@ function NovoBuffet({
   }, [nomeDoEndereco, plataforma]);
 
   const doEndereco = conferido?.nome === nomeDoEndereco ? conferido : null;
-  const listaDeProdutos = useMemo(() => {
-    const termo = normalizarNome(buscaDeProdutos);
-    const todos = produtos.data ?? [];
-    return termo ? todos.filter((p) => normalizarNome(`${p.nome} ${p.categoria}`).includes(termo)) : todos;
-  }, [produtos.data, buscaDeProdutos]);
-
-  function alternar(id: string) {
-    setEscolhidos((atual) => {
-      const novo = new Set(atual);
-      if (novo.has(id)) novo.delete(id);
-      else novo.add(id);
-      return novo;
-    });
-  }
-
   async function enviar(e: FormEvent) {
     e.preventDefault();
     setErro('');
     setEnviando(true);
     try {
-      const criado = await plataforma.criar({ nome, subdominio: nomeDoEndereco, administrador: adm, produtos: copiar ? [...escolhidos] : [] });
+      const criado = await plataforma.criar({ nome, subdominio: nomeDoEndereco, administrador: adm });
       await aoCriar(criado, adm.email.trim());
     } catch (falha) {
       setErro(falha instanceof Error ? falha.message : String(falha));
@@ -335,62 +318,9 @@ function NovoBuffet({
           <p className="text-sm text-muted-foreground">{PASSE_A_SENHA}</p>
         </section>
 
-        <section className="cartao grid gap-4 p-5" aria-label="Catálogo inicial">
-          <h2 className="font-semibold">Catálogo inicial</h2>
-          <div className="grid gap-2" role="radiogroup" aria-label="Catálogo inicial">
-            <label className="flex items-center gap-2 text-sm">
-              <input type="radio" name="catalogo" checked={!copiar} onChange={() => setCopiar(false)} />
-              Começar vazio
-            </label>
-            <label className="flex items-center gap-2 text-sm">
-              <input type="radio" name="catalogo" checked={copiar} onChange={() => setCopiar(true)} />
-              Copiar produtos do Regra 3
-            </label>
-          </div>
-          {copiar && (
-            <div className="grid gap-3">
-              <Campo rotulo="Buscar produto" type="search" value={buscaDeProdutos} onChange={(e) => setBuscaDeProdutos(e.target.value)} icone={<Search />} />
-              {produtos.isLoading ? (
-                <Carregando />
-              ) : produtos.isError ? (
-                <Alerta>Não foi possível carregar os produtos do Regra 3.</Alerta>
-              ) : (
-                <>
-                {/* marcar ou desmarcar de uma vez os que estão na lista (os da busca, quando há busca) */}
-                <CaixaDeSelecao
-                  rotulo="Marcar todos"
-                  checked={listaDeProdutos.length > 0 && listaDeProdutos.every((p) => escolhidos.has(p.id))}
-                  indeterminado={listaDeProdutos.some((p) => escolhidos.has(p.id)) && !listaDeProdutos.every((p) => escolhidos.has(p.id))}
-                  disabled={listaDeProdutos.length === 0}
-                  onChange={() =>
-                    setEscolhidos((atual) => {
-                      const todos = listaDeProdutos.every((p) => atual.has(p.id));
-                      const novo = new Set(atual);
-                      for (const p of listaDeProdutos) {
-                        if (todos) novo.delete(p.id);
-                        else novo.add(p.id);
-                      }
-                      return novo;
-                    })
-                  }
-                />
-                <ul className="grid max-h-80 gap-2 overflow-y-auto" aria-label="Produtos do Regra 3">
-                  {listaDeProdutos.map((p) => (
-                    <li key={p.id}>
-                      <CaixaDeSelecao checked={escolhidos.has(p.id)} onChange={() => alternar(p.id)} rotulo={`${p.nome} (${p.categoria})`} />
-                    </li>
-                  ))}
-                </ul>
-                </>
-              )}
-              <p className="text-sm">{escolhidos.size === 1 ? '1 produto escolhido' : `${escolhidos.size} produtos escolhidos`}</p>
-            </div>
-          )}
-        </section>
-
         {erro && <Alerta>{erro}</Alerta>}
         <div className="flex flex-wrap gap-2">
-          <Button type="submit" disabled={enviando || (!!doEndereco && !doEndereco.disponivel) || (copiar && escolhidos.size === 0)}>
+          <Button type="submit" disabled={enviando || (!!doEndereco && !doEndereco.disponivel)}>
             Criar buffet
           </Button>
           <Button type="button" variant="outline" onClick={aoCancelar}>

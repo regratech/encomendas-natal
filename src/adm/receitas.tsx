@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils';
 import { emFrase } from '@/lib/titulo';
 import { reaisPorUnidade } from './ficha-da-receita-nova';
 import { BotaoImportarPlanilha } from './botao-importar-planilha';
+import { BotaoProdutosFestasalva } from './produtos-festasalva';
 
 /** Minúsculas e sem acento, para a busca ignorar os dois. */
 function semAcento(texto: string): string {
@@ -62,6 +63,7 @@ export function Receitas() {
         acao={
           <div className="flex flex-wrap gap-2">
             <BotaoImportarPlanilha tipos={['receitas']} />
+            <BotaoProdutosFestasalva />
             <Button asChild>
               <Link to="/adm/receitas/nova">
                 <Plus aria-hidden />

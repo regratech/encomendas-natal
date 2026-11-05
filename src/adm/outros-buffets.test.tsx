@@ -46,7 +46,6 @@ function servidorDaPlataforma() {
       const nome = new URL(endereco, 'http://x').searchParams.get('nome');
       return json(nome === 'bela' ? { nome, disponivel: false, erro: 'Este endereço já está em uso.' } : { nome, disponivel: true });
     }
-    if (endereco === '/api/plataforma/produtos-do-regra-3') return json({ produtos: [{ id: 'torta', nome: 'Torta de frango', categoria: 'Tortas', midias: 1 }] });
     if (endereco === '/api/plataforma/buffets' && corpo) return json({ buffet: { id: 'b3', nome: corpo.nome, situacao: 'ativo', subdominios: [corpo.subdominio] } });
     if (endereco.endsWith('/suspender')) return json({ buffet: { ...buffets[1], situacao: 'suspenso' } });
     if (endereco.endsWith('/entrar')) return json({ buffet: { id: buffets[1].id, nome: buffets[1].nome }, endereco: '/bela/adm/pedidos' });
@@ -142,7 +141,7 @@ describe('"Outros buffets" nas telas', () => {
     expect(servidor.pedidos.map((p) => p.endereco)).toContain('/api/plataforma/buffets/b1/entrar');
   });
 
-  it('novo buffet: o endereço com a barra sai do nome (sem campo de subdomínio), conferido no servidor; a senha temporária e os produtos escolhidos', async () => {
+  it('novo buffet: o endereço com a barra sai do nome (sem campo de subdomínio), conferido no servidor; a senha temporária; sem escolha de produtos (nasce vazio, 05/11/2026)', async () => {
     const u = userEvent.setup();
     montar('/adm/outros-buffets', { outrosBuffets: true });
     await entrar(u);
@@ -157,35 +156,16 @@ describe('"Outros buffets" nas telas', () => {
     await u.type(screen.getByLabelText('E-mail do administrador'), 'ana@novo.com');
     await u.type(screen.getByLabelText('Senha temporária'), 'temporaria1');
     expect(screen.getByText(/Passe esta senha ao administrador do buffet/)).toBeInTheDocument();
-    await u.click(screen.getByLabelText('Copiar produtos do Regra 3'));
-    await u.click(await screen.findByLabelText('Torta de frango (Tortas)'));
+    expect(screen.queryByText('Copiar produtos do Regra 3')).toBeNull();
     await u.click(screen.getByRole('button', { name: 'Criar buffet' }));
     expect(await screen.findByText('Buffet Buffet Novo criado. Passe ao administrador o e-mail ana@novo.com e a senha temporária.')).toBeInTheDocument();
     expect(servidor.pedidos.find((p) => p.endereco === '/api/plataforma/buffets' && p.corpo)?.corpo).toEqual({
       nome: 'Buffet Novo',
       subdominio: 'buffet-novo',
       administrador: { nome: 'Ana', email: 'ana@novo.com', senha: 'temporaria1' },
-      produtos: ['torta'],
     });
   });
 
-  it('"Marcar todos" marca de uma vez os produtos da lista (os da busca, quando há busca) e desmarca de novo (28/10/2026)', async () => {
-    const u = userEvent.setup();
-    montar('/adm/outros-buffets', { outrosBuffets: true });
-    await entrar(u);
-    await u.click(await screen.findByRole('button', { name: 'Novo buffet' }));
-    await u.click(screen.getByLabelText('Copiar produtos do Regra 3'));
-    const lista = await screen.findByRole('list', { name: 'Produtos do Regra 3' });
-    const total = within(lista).getAllByRole('checkbox').length;
-    expect(total).toBeGreaterThan(0);
-    const todos = screen.getByLabelText('Marcar todos');
-    await u.click(todos);
-    expect(within(lista).getAllByRole('checkbox').every((c) => (c as HTMLInputElement).checked)).toBe(true);
-    expect(screen.getByText(total === 1 ? '1 produto escolhido' : `${total} produtos escolhidos`)).toBeInTheDocument();
-    await u.click(todos);
-    expect(within(lista).getAllByRole('checkbox').some((c) => (c as HTMLInputElement).checked)).toBe(false);
-    expect(screen.getByText('0 produtos escolhidos')).toBeInTheDocument();
-  });
 
   it('dentro de outro buffet: o aviso no topo, sem o item do menu, e "Voltar ao Regra 3"', async () => {
     const u = userEvent.setup();

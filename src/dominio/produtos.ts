@@ -76,6 +76,11 @@ export interface Produto {
   precoInformado?: number;
   /** Produto cadastrado à mão no ADM (não veio da planilha): não tem a conta da planilha. */
   criadoNoAdm?: boolean;
+  /**
+   * O produto trazido do Regra 3 pelo botão "Produtos Festasalva" (05/11/2026): o id dele no Regra 3. Só os que têm este
+   * campo aparecem como "Já no seu cardápio" e podem sair por "Excluir" ali. Depois de trazido, o produto é do buffet.
+   */
+  origemNoRegra3?: string;
 }
 
 /** O tamanho máximo da unidade de venda de um produto. */

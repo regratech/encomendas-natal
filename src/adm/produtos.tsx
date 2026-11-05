@@ -24,6 +24,7 @@ import { emFrase } from '@/lib/titulo';
 import { JanelaDoProduto } from './janela-do-produto';
 import { JanelaDoProdutoNovo } from './novo-produto';
 import { BotaoImportarPlanilha } from './botao-importar-planilha';
+import { BotaoProdutosFestasalva } from './produtos-festasalva';
 
 /** Muda só a disponibilidade no produto guardado, na hora: é um controle de estado, não de preço. */
 function useMudarDisponibilidade() {
@@ -62,6 +63,7 @@ export function Produtos() {
           pronto && (
             <div className="flex flex-wrap gap-2">
               <BotaoImportarPlanilha tipos={['produtos']} />
+              <BotaoProdutosFestasalva />
               <Button onClick={() => setNovo(true)}>
                 <Plus aria-hidden /> Novo produto
               </Button>

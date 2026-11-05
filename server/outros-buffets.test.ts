@@ -114,28 +114,24 @@ describe('"Outros buffets": quem vê e quem pode', () => {
     expect(await corpo(criarBuffet(n, { nome: 'B', subdominio: 'ocupado' }))).toMatchObject({ erro: MENSAGEM_SUBDOMINIO_EM_USO });
     expect(await corpo(criarBuffet(n, { nome: ' ', subdominio: 'buffet-b' }))).toMatchObject({ erro: 'Escreva o nome do buffet.' });
     expect(await corpo(criarBuffet(n, { nome: 'B', subdominio: 'buffet-b', administrador: { ...DONO_B, senha: '123' } }))).toMatchObject({ erro: 'Use pelo menos 6 caracteres.' });
-    expect(await corpo(criarBuffet(n, { nome: 'B', subdominio: 'buffet-b', produtos: ['nao-existe'] }))).toMatchObject({ acesso: true });
   });
 });
 
 describe('criar um buffet e entrar nele pelo endereço dele', () => {
-  it('copiando 2 produtos com as fotos: o administrador de B entra só em B, vê só os dados de B; o Regra 3 fica igual', async () => {
+  it('o buffet novo nasce vazio (05/11/2026) e traz pelo botão "Produtos Festasalva" 2 produtos com as fotos: o administrador de B entra só em B, vê só os dados de B; o Regra 3 fica igual', async () => {
     const { dona, em, registro, falsa, membros, r3, bancos } = montar();
     const n = await dona();
     const antesDoR3 = r3.getItem('encomendas:produtos');
-    const lista = await corpo<{ produtos: { id: string; midias: number }[] }>(n.buscar('/api/plataforma/produtos-do-regra-3'));
-    expect(lista.produtos).toHaveLength(PRODUTOS_DA_PLANILHA.length);
-    expect(lista.produtos.find((p) => p.id === P1.id)?.midias).toBe(1);
-    // no Regra 3, todos os insumos marcados como "Não uso": a marca não vai para o buffet novo (pedido da dona de 03/11/2026)
+    // no Regra 3, todos os insumos marcados como "Não uso": a marca não vai para o buffet (pedido da dona de 03/11/2026)
     const insumosDoR3 = await resultado<Insumo[]>(n.chamar('insumos', 'listar'));
     r3.setItem('encomendas:insumos', JSON.stringify(insumosDoR3.map((i) => ({ ...i, naoUso: true }))));
 
+    // a escolha de produtos que vier na criação não vale mais: o buffet nasce vazio
     const r = await criarBuffet(n, { nome: 'Buffet B', subdominio: 'buffet-b', produtos: [P1.id, P2.id] });
     expect(r.status).toBe(200);
-    const criado = await corpo<{ buffet: { id: string; nome: string; situacao: string; subdominios: string[] }; copiados: Record<string, number> }>(r);
+    const criado = await corpo<{ buffet: { id: string; nome: string; situacao: string; subdominios: string[] }; copiados?: unknown }>(r);
     expect(criado.buffet).toMatchObject({ nome: 'Buffet B', situacao: 'ativo', subdominios: ['buffet-b'] });
-    expect(criado.copiados).toMatchObject({ produtos: 2, arquivos: 3, embalagens: 1 });
-    expect(criado.copiados.receitas).toBeGreaterThanOrEqual(1);
+    expect(criado.copiados).toBeUndefined();
     const B = criado.buffet.id;
     expect(registro.todos().map((a) => [a.acao, a.buffetId, a.email])).toEqual([['criar', B, ACESSO_ADM.email]]);
     // a conta do administrador de B: do buffet B (a identidade interna), com o e-mail de verdade na participação
@@ -149,10 +145,17 @@ describe('criar um buffet e entrar nele pelo endereço dele', () => {
     expect((await em(HOST_R3).postar('/api/sessao/entrar', { email: DONO_B.email, senha: DONO_B.senha })).status).toBe(400);
     expect((await corpo(admB.buscar('/api/sessao'))).outrosBuffets).toBeUndefined();
     expect((await admB.buscar('/api/plataforma/buffets')).status).toBe(404);
+    for (const grupo of ['produtos', 'receitas', 'embalagens', 'insumos', 'pedidos']) expect(await resultado<unknown[]>(admB.chamar(grupo, 'listar')), grupo).toEqual([]);
 
-    // B vê só o que foi copiado: os mesmos ids do Regra 3, as fotos, as receitas deles, os insumos com saldo zero
+    // B traz 2 produtos: os mesmos ids do Regra 3, as fotos, as receitas deles, os insumos com saldo zero
+    const importados = await corpo<{ importados: Record<string, number> }>(admB.postar('/api/produtos-festasalva/importar', { ids: [P1.id, P2.id] }));
+    expect(importados.importados).toMatchObject({ produtos: 2, arquivos: 3, embalagens: 1 });
+    expect(importados.importados.receitas).toBeGreaterThanOrEqual(1);
     const produtosB = await resultado<Produto[]>(admB.chamar('produtos', 'listar'));
-    expect(produtosB.map((p) => p.id)).toEqual([P1.id, P2.id]);
+    expect(produtosB.map((p) => [p.id, p.origemNoRegra3])).toEqual([
+      [P1.id, P1.id],
+      [P2.id, P2.id],
+    ]);
     const receitasB = await resultado<Receita[]>(admB.chamar('receitas', 'listar'));
     expect(receitasB.map((x) => x.id).sort()).toEqual([...new Set([P1.receitaId, P2.receitaId])].sort());
     const insumosB = await resultado<Insumo[]>(admB.chamar('insumos', 'listar'));
@@ -173,26 +176,17 @@ describe('criar um buffet e entrar nele pelo endereço dele', () => {
     expect(doR3.find((p) => p.id === P1.id)?.nome).toBe(P1.nome);
     expect((await resultado<{ numero: number }[]>(n.chamar('pedidos', 'listar'))).map((p) => p.numero)).toEqual([5410]);
   });
-
-  it('com o catálogo vazio: nada da semente do Regra 3 aparece no buffet novo', async () => {
-    const { dona, em } = montar();
-    const n = await dona();
-    const r = await corpo<{ copiados: Record<string, number> }>(criarBuffet(n, { nome: 'Buffet C', subdominio: 'buffet-c' }));
-    expect(r.copiados).toEqual({ produtos: 0, receitas: 0, insumos: 0, embalagens: 0, arquivos: 0 });
-    const admC = em('buffet-c.exemplo.test');
-    expect((await admC.postar('/api/sessao/entrar', { email: DONO_B.email, senha: DONO_B.senha })).status).toBe(200);
-    for (const grupo of ['produtos', 'receitas', 'embalagens', 'insumos', 'pedidos']) expect(await resultado<unknown[]>(admC.chamar(grupo, 'listar')), grupo).toEqual([]);
-  });
 });
 
 describe('"Entrar no buffet": só nesta aba, conferido no servidor, registrado', () => {
   async function comBuffetB() {
     const m = montar();
     const n = await m.dona();
-    const { buffet } = await corpo<{ buffet: { id: string } }>(criarBuffet(n, { nome: 'Buffet B', subdominio: 'buffet-b', produtos: [P1.id] }));
-    // B muda o nome do produto (para saber de onde vêm os dados)
+    const { buffet } = await corpo<{ buffet: { id: string } }>(criarBuffet(n, { nome: 'Buffet B', subdominio: 'buffet-b' }));
+    // B traz um produto e muda o nome dele (para saber de onde vêm os dados)
     const admB = m.em('buffet-b.exemplo.test');
     await admB.postar('/api/sessao/entrar', { email: DONO_B.email, senha: DONO_B.senha });
+    expect((await admB.postar('/api/produtos-festasalva/importar', { ids: [P1.id] })).status).toBe(200);
     const [p] = await resultado<Produto[]>(admB.chamar('produtos', 'listar'));
     await resultado(admB.chamar('produtos', 'salvar', { ...p, nome: 'Torta do B' }));
     return { ...m, n, B: buffet.id, admB };

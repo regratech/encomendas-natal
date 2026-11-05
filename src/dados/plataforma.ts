@@ -22,19 +22,10 @@ export interface BuffetDaLista {
   protegido?: boolean;
 }
 
-export interface ProdutoParaCopiar {
-  id: string;
-  nome: string;
-  categoria: string;
-  midias: number;
-}
-
 export interface NovoBuffet {
   nome: string;
   subdominio: string;
   administrador: { nome: string; email: string; senha: string };
-  /** Vazio: começa sem produtos. */
-  produtos: string[];
 }
 
 export type MudancaDeSituacao = 'suspender' | 'reativar' | 'excluir' | 'desfazer-exclusao';
@@ -60,7 +51,7 @@ export interface FichaDoBuffet extends BuffetDaLista {
 
 const buscarPadrao: Buscar = (endereco, opcoes) => globalThis.fetch(endereco, opcoes);
 
-async function pedir(buscar: Buscar, endereco: string, corpo?: unknown, metodo: 'POST' | 'PATCH' = 'POST'): Promise<Record<string, unknown>> {
+export async function pedir(buscar: Buscar, endereco: string, corpo?: unknown, metodo: 'POST' | 'PATCH' = 'POST'): Promise<Record<string, unknown>> {
   let resposta: Response;
   try {
     resposta = await buscar(
@@ -88,9 +79,6 @@ export function criarPlataforma(base = enderecoDaApi('/plataforma'), buscar: Bus
     async conferirSubdominio(nome: string): Promise<{ disponivel: boolean; erro?: string }> {
       const r = await pedir(buscar, `${base}/subdominio?nome=${encodeURIComponent(nome)}`);
       return { disponivel: r.disponivel === true, ...(typeof r.erro === 'string' && { erro: r.erro }) };
-    },
-    async produtosDoRegra3(): Promise<ProdutoParaCopiar[]> {
-      return ((await pedir(buscar, `${base}/produtos-do-regra-3`)).produtos as ProdutoParaCopiar[]) ?? [];
     },
     async criar(novo: NovoBuffet): Promise<BuffetDaLista> {
       return (await pedir(buscar, `${base}/buffets`, novo)).buffet as BuffetDaLista;

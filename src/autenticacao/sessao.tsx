@@ -66,6 +66,8 @@ interface SessaoDoAdm {
   dentroDoBuffet: BuffetDaPlataforma | null;
   /** "Sua vitrine" (04/11/2026): o endereço da loja do buffet (o servidor diz; sem ele, `undefined`). */
   enderecoDaVitrine: string | undefined;
+  /** "Produtos Festasalva" (05/11/2026): o botão em Produtos e Receitas (o servidor diz: o administrador de outro buffet). */
+  produtosFestasalva: boolean;
 }
 /** A conta da equipe que entrou (entregador ou cozinha). Conta desativada não entra nem continua depois de recarregar. */
 interface SessaoDaEquipe {
@@ -97,6 +99,7 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
   const [carregandoAdm, setCarregandoAdm] = useState(!imediato);
   const [contasDeOutrasAbas, setContasDeOutrasAbas] = useState<SessaoGeral['contas']>(null);
   const [outrosBuffets, setOutrosBuffets] = useState(false);
+  const [produtosFestasalva, setProdutosFestasalva] = useState(false);
   const [dentroDoBuffet, setDentroDoBuffet] = useState<BuffetDaPlataforma | null>(null);
   const [raiz, setRaiz] = useState<boolean | undefined>(imediato?.raiz);
   const [enderecoDaVitrine, setEnderecoDaVitrine] = useState<string | undefined>(undefined);
@@ -112,6 +115,7 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
     setConta(e.cliente);
     setContasDeOutrasAbas(e.contas && e.contas.length > 1 ? { area, lista: e.contas } : null);
     setOutrosBuffets(e.outrosBuffets === true);
+    setProdutosFestasalva(e.produtosFestasalva === true);
     setDentroDoBuffet(e.dentroDoBuffet ?? null);
     marcarDentroDeOutroBuffet(!!e.dentroDoBuffet);
     setRaiz(e.raiz === true);
@@ -226,16 +230,18 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
         mudou();
         setLogado(false);
         setOutrosBuffets(false);
+        setProdutosFestasalva(false);
         setDentroDoBuffet(null);
         setEnderecoDaVitrine(undefined);
         marcarDentroDeOutroBuffet(false);
         void acesso.sair('adm').catch(() => undefined);
       },
       outrosBuffets: logado && outrosBuffets,
+      produtosFestasalva: logado && produtosFestasalva,
       dentroDoBuffet: logado ? dentroDoBuffet : null,
       enderecoDaVitrine: logado ? enderecoDaVitrine : undefined,
     }),
-    [logado, membro, carregandoAdm, carregandoEquipe, acesso, sairDaEquipe, mudou, outrosBuffets, dentroDoBuffet, enderecoDaVitrine],
+    [logado, membro, carregandoAdm, carregandoEquipe, acesso, sairDaEquipe, mudou, outrosBuffets, produtosFestasalva, dentroDoBuffet, enderecoDaVitrine],
   );
 
   /**
