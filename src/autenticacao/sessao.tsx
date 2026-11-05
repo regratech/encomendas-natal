@@ -5,7 +5,7 @@ import type { Conta } from '@/dados/repositorios';
 import type { ContaDaEquipe } from '@/dominio/usuarios';
 import type { Perfil } from '@/dominio/permissoes';
 import { areaDoCaminho, inicioDe, type AreaDaTela } from '@/dominio/destinos';
-import { MENSAGEM_ENDERECO_NAO_ENCONTRADO } from '@/dominio/endereco-da-loja';
+import { MENSAGEM_ENDERECO_NAO_ENCONTRADO, prefixoDaLoja } from '@/dominio/endereco-da-loja';
 import { Alerta } from '@/componentes/pagina';
 import { marcarDentroDeOutroBuffet } from './aba';
 import type { BuffetDaPlataforma, ContaDeOutraAba, EstadoDaSessao, NovaContaDoCliente, PapelDaConta, ResultadoDeEntrar, TipoDeSessao } from './acesso';
@@ -34,6 +34,11 @@ interface SessaoGeral {
   contas: { area: AreaDaTela; lista: ContaDeOutraAba[] } | null;
   /** Esta aba passa a usar a conta de outra aba (uma de `contas`), na tela do `caminho`. */
   usarConta(de: string, caminho: string): Promise<void>;
+  /**
+   * Entrar geral (04/11/2026): o endereço é a raiz do endereço principal (as rotas da raiz: a página de entrar geral e o
+   * ADM). `undefined`: o servidor ainda não respondeu.
+   */
+  raiz: boolean | undefined;
 }
 
 interface SessaoDoCliente {
@@ -59,6 +64,8 @@ interface SessaoDoAdm {
   outrosBuffets: boolean;
   /** F4: esta aba entrou em outro buffet (o aviso no topo e "Voltar ao Regra 3"). */
   dentroDoBuffet: BuffetDaPlataforma | null;
+  /** "Sua vitrine" (04/11/2026): o endereço da loja do buffet (o servidor diz; sem ele, `undefined`). */
+  enderecoDaVitrine: string | undefined;
 }
 /** A conta da equipe que entrou (entregador ou cozinha). Conta desativada não entra nem continua depois de recarregar. */
 interface SessaoDaEquipe {
@@ -91,6 +98,8 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
   const [contasDeOutrasAbas, setContasDeOutrasAbas] = useState<SessaoGeral['contas']>(null);
   const [outrosBuffets, setOutrosBuffets] = useState(false);
   const [dentroDoBuffet, setDentroDoBuffet] = useState<BuffetDaPlataforma | null>(null);
+  const [raiz, setRaiz] = useState<boolean | undefined>(imediato?.raiz);
+  const [enderecoDaVitrine, setEnderecoDaVitrine] = useState<string | undefined>(undefined);
   // uma pergunta mais nova vale mais que uma antiga (entrar ou sair durante a pergunta não é desfeito por ela)
   const pergunta = useRef(0);
   // a loja aberta pelo endereço não existe: nenhuma tela dela aparece (nem a de entrar), só o aviso
@@ -105,6 +114,8 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
     setOutrosBuffets(e.outrosBuffets === true);
     setDentroDoBuffet(e.dentroDoBuffet ?? null);
     marcarDentroDeOutroBuffet(!!e.dentroDoBuffet);
+    setRaiz(e.raiz === true);
+    setEnderecoDaVitrine(e.enderecoDaVitrine);
   }, []);
 
   const relerSessoes = useCallback(() => {
@@ -216,13 +227,15 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
         setLogado(false);
         setOutrosBuffets(false);
         setDentroDoBuffet(null);
+        setEnderecoDaVitrine(undefined);
         marcarDentroDeOutroBuffet(false);
         void acesso.sair('adm').catch(() => undefined);
       },
       outrosBuffets: logado && outrosBuffets,
       dentroDoBuffet: logado ? dentroDoBuffet : null,
+      enderecoDaVitrine: logado ? enderecoDaVitrine : undefined,
     }),
-    [logado, membro, carregandoAdm, carregandoEquipe, acesso, sairDaEquipe, mudou, outrosBuffets, dentroDoBuffet],
+    [logado, membro, carregandoAdm, carregandoEquipe, acesso, sairDaEquipe, mudou, outrosBuffets, dentroDoBuffet, enderecoDaVitrine],
   );
 
   /**
@@ -259,8 +272,9 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
         await acesso.usarConta(de, caminho);
         await lerDeNovo(caminho);
       },
+      raiz,
     }),
-    [papel, carregando, carregandoEquipe, carregandoAdm, acesso, depoisDeEntrar, contasDeOutrasAbas, lerDeNovo],
+    [papel, carregando, carregandoEquipe, carregandoAdm, acesso, depoisDeEntrar, contasDeOutrasAbas, lerDeNovo, raiz],
   );
 
   if (naoEncontrado)
@@ -278,6 +292,19 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
       </ContextoCliente.Provider>
     </ContextoGeral.Provider>
   );
+}
+
+/**
+ * Os dados do buffet podem ser pedidos agora? Na raiz do endereço principal (entrar geral, 04/11/2026) só com o
+ * administrador dentro; enquanto o servidor não diz se é a raiz (endereço sem barra), ainda não. Fora do provedor de
+ * sessão, sim (como antes).
+ */
+export function usePodeLerOBuffet(): boolean {
+  const geral = useContext(ContextoGeral);
+  const adm = useContext(ContextoAdm);
+  if (!geral || !adm) return true;
+  if (geral.raiz === undefined) return prefixoDaLoja(globalThis.location?.pathname ?? '/') !== '';
+  return !geral.raiz || adm.logado;
 }
 
 /** O início da tela de quem está usando (para o logo); fora do provedor de sessão, a loja. */

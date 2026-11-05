@@ -38,11 +38,19 @@ describe('dados antigos do navegador (migração)', () => {
     localStorage.clear();
   });
 
-  it('na raiz (Regra 3): envia os dados antigos para /api/migrar e marca como enviados', async () => {
+  // 04/11/2026: o Regra 3 abre em /regra3; a raiz do endereço principal não é buffet nenhum
+  it('em /regra3 (Regra 3): envia os dados antigos para /regra3/api/migrar e marca como enviados', async () => {
+    abrir('/regra3');
+    await screen.findByText('tela aberta');
+    expect(pedidos).toContain('/regra3/api/migrar');
+    await waitFor(() => expect(localStorage.getItem(CHAVE_DA_MIGRACAO)).not.toBeNull());
+  });
+
+  it('na raiz: nada a migrar, não envia nem marca', async () => {
     abrir('/');
     await screen.findByText('tela aberta');
-    expect(pedidos).toContain('/api/migrar');
-    await waitFor(() => expect(localStorage.getItem(CHAVE_DA_MIGRACAO)).not.toBeNull());
+    expect(pedidos.some((p) => p.endsWith('/migrar'))).toBe(false);
+    expect(localStorage.getItem(CHAVE_DA_MIGRACAO)).toBeNull();
   });
 
   it('dentro de uma loja (/fulano): nada a migrar, não envia nem marca', async () => {

@@ -49,7 +49,8 @@ function servidorDaPlataforma() {
     if (endereco === '/api/plataforma/produtos-do-regra-3') return json({ produtos: [{ id: 'torta', nome: 'Torta de frango', categoria: 'Tortas', midias: 1 }] });
     if (endereco === '/api/plataforma/buffets' && corpo) return json({ buffet: { id: 'b3', nome: corpo.nome, situacao: 'ativo', subdominios: [corpo.subdominio] } });
     if (endereco.endsWith('/suspender')) return json({ buffet: { ...buffets[1], situacao: 'suspenso' } });
-    if (endereco === '/api/plataforma/sair') return json({ saiu: true });
+    if (endereco.endsWith('/entrar')) return json({ buffet: { id: buffets[1].id, nome: buffets[1].nome }, endereco: '/bela/adm/pedidos' });
+    if (endereco === '/api/plataforma/sair') return json({ saiu: true, voltar: '/regra3/adm/outros-buffets' });
     return json({ erro: 'Endereço não encontrado' }, 404);
   });
   return { fetch, pedidos };
@@ -134,6 +135,11 @@ describe('"Outros buffets" nas telas', () => {
     await u.click(botao);
     await waitFor(() => expect(servidor.pedidos.some((p) => p.endereco === '/api/plataforma/buffets/b1/suspender')).toBe(true));
     expect(servidor.pedidos.find((p) => p.endereco.endsWith('/suspender'))?.corpo).toEqual({ confirmacao: 'Buffet Bela' });
+
+    // "Entrar no buffet": a página inteira no endereço que o servidor diz (/<nome>/adm pelo endereço com barra)
+    await u.click(within(screen.getAllByRole('listitem')[1]).getByRole('button', { name: 'Entrar no buffet' }));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith('/bela/adm/pedidos'));
+    expect(servidor.pedidos.map((p) => p.endereco)).toContain('/api/plataforma/buffets/b1/entrar');
   });
 
   it('novo buffet: o endereço com a barra sai do nome (sem campo de subdomínio), conferido no servidor; a senha temporária e os produtos escolhidos', async () => {
@@ -194,7 +200,8 @@ describe('"Outros buffets" nas telas', () => {
     // as fotos e os logos desta aba levam a vaga dela (o servidor confere)
     expect(comAbaNoEndereco('/api/midia/f1')).toMatch(/^\/api\/midia\/f1\?aba=/);
     await u.click(within(aviso).getByRole('button', { name: 'Voltar ao Regra 3' }));
-    await waitFor(() => expect(assign).toHaveBeenCalledWith('/adm/outros-buffets'));
+    // a volta vai para onde o servidor diz (pelo endereço com barra, o Regra 3 em /regra3)
+    await waitFor(() => expect(assign).toHaveBeenCalledWith('/regra3/adm/outros-buffets'));
     expect(servidor.pedidos.map((p) => p.endereco)).toContain('/api/plataforma/sair');
     expect(comAbaNoEndereco('/api/midia/f1')).toBe('/api/midia/f1');
   });

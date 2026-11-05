@@ -5,8 +5,10 @@
  * (`c.get('buffet')`); toda leitura e gravação de dados abre a fonte com esse buffet (`fonte.abrir(buffet.id)`).
  *
  *  - Na Vercel vale o `x-forwarded-host` (o endereço que o navegador pediu); fora dela, só o `host`.
- *  - `HOSTS_LEGADOS` (ex.: `encomendas-natal.vercel.app=regra3,localhost=regra3`): endereços inteiros que levam a um
- *    subdomínio. Sem a variável, `HOSTS_LEGADOS_PADRAO` (o endereço de hoje na Vercel e o computador = Regra 3).
+ *  - `HOSTS_LEGADOS` (ex.: `localhost=regra3`): endereços inteiros que levam a um subdomínio (escolha explícita; sem a
+ *    variável, nenhum).
+ *  - `HOSTS_PRINCIPAIS` (sem a variável, `HOSTS_PRINCIPAIS_PADRAO`): na raiz deles não há buffet (04/11/2026: só a
+ *    página de entrar geral; o Regra 3 abre em `/regra3`, como qualquer buffet). O pedido fica com `c.get('raiz')`.
  *  - `DOMINIO_PRINCIPAL` (ainda sem valor): `<nome>.<dominio>` leva ao subdomínio `<nome>`.
  *  - Nenhum dos dois: 404 "Endereço não encontrado". Subdomínio desconhecido: o mesmo 404. Buffet suspenso ou em
  *    exclusão (F4): 423.
@@ -44,6 +46,8 @@ declare module 'hono' {
     buffet: Buffet;
     /** `''` ou `'/<nome>'`: a loja aberta pelo nome depois da barra (para os cookies e os links). */
     prefixoDaLoja: string;
+    /** O pedido veio da raiz de um endereço principal (sem buffet: só as rotas de `ROTAS_DA_RAIZ_SEM_BUFFET`). */
+    raiz: boolean;
   }
 }
 
@@ -222,25 +226,41 @@ function resumoDaLinha(b: LinhaDoBuffet): ResumoDoBuffet {
 }
 
 /**
- * O endereço de hoje na Vercel, o endereço próprio `menu.festasalva.com.br` (pedido da dona de 04/11/2026) e o
- * computador (`npm run dev`, `npm start`): todos são o Regra 3 na raiz, e cada buffet abre com o nome depois da barra.
+ * O endereço próprio `menu.festasalva.com.br`, o endereço de hoje na Vercel e o computador (`npm run dev`, `npm start`):
+ * desde 04/11/2026 a raiz deles é só a página de entrar geral (sem buffet), e cada buffet, o Regra 3 também, abre com o
+ * nome depois da barra.
  */
-export const HOSTS_LEGADOS_PADRAO = 'encomendas-natal.vercel.app=regra3,menu.festasalva.com.br=regra3,localhost=regra3,127.0.0.1=regra3,[::1]=regra3';
+export const HOSTS_PRINCIPAIS_PADRAO = 'encomendas-natal.vercel.app,menu.festasalva.com.br,localhost,127.0.0.1,[::1]';
+
+/**
+ * As rotas que respondem na raiz de um endereço principal, sem buffet: a sessão, a versão e a página de entrar geral.
+ * Todo o resto pede para entrar (401).
+ */
+export const ROTAS_DA_RAIZ_SEM_BUFFET: readonly string[] = [
+  'GET /api/sessao',
+  'GET /api/versao',
+  'POST /api/sessao/entrar',
+  'POST /api/sessao/esqueci',
+  'POST /api/sessao/criar-senha',
+  'POST /api/sessao/sair',
+];
 
 export interface ConfiguracaoDosEnderecos {
   /** `<nome>.<dominioPrincipal>` → subdomínio `<nome>` (sem valor: nenhum). */
   dominioPrincipal?: string;
   /** Endereço inteiro (minúsculo, sem porta) → subdomínio. */
   hostsLegados: ReadonlyMap<string, string>;
+  /** Endereços inteiros (minúsculos, sem porta) cuja raiz não tem buffet (só a página de entrar geral). */
+  hostsPrincipais: ReadonlySet<string>;
   /** Na Vercel: vale o `x-forwarded-host`. */
   naVercel: boolean;
   /** Só fora de produção, com `BUFFET_PELO_PEDIDO=1`: `?buffet=` e `X-Buffet` escolhem o buffet. */
   buffetPeloPedido: boolean;
   /**
-   * Só o servidor do computador (`local.ts`, nunca a Vercel): o subdomínio de qualquer endereço que não bateu (o celular
-   * no mesmo Wi-Fi abre pelo endereço de rede do computador, que muda).
+   * Só o servidor do computador (`local.ts`, nunca a Vercel): qualquer endereço que não é subdomínio de um buffet é
+   * principal (o celular no mesmo Wi-Fi abre pelo endereço de rede do computador, que muda).
    */
-  subdominioDeQualquerEndereco?: string;
+  qualquerEnderecoEhPrincipal?: boolean;
 }
 
 /** Produção: a Vercel (qualquer ambiente dela) ou `NODE_ENV=production`. */
@@ -258,12 +278,22 @@ export function lerHostsLegados(texto: string): Map<string, string> {
   return mapa;
 }
 
+export function lerHostsPrincipais(texto: string): Set<string> {
+  const hosts = new Set<string>();
+  for (const parte of texto.split(',')) {
+    const host = semPorta(parte.trim().toLowerCase());
+    if (host) hosts.add(host);
+  }
+  return hosts;
+}
+
 export function configuracaoDosEnderecos(ambiente: NodeJS.ProcessEnv = process.env): ConfiguracaoDosEnderecos {
   const dominio = ambiente.DOMINIO_PRINCIPAL?.trim().toLowerCase().replace(/^\.+|\.+$/g, '');
-  const legados = ambiente.HOSTS_LEGADOS?.trim();
+  const principais = ambiente.HOSTS_PRINCIPAIS?.trim();
   return {
     ...(dominio && { dominioPrincipal: dominio }),
-    hostsLegados: lerHostsLegados(legados || HOSTS_LEGADOS_PADRAO),
+    hostsLegados: lerHostsLegados(ambiente.HOSTS_LEGADOS?.trim() ?? ''),
+    hostsPrincipais: lerHostsPrincipais(principais || HOSTS_PRINCIPAIS_PADRAO),
     naVercel: ambiente.VERCEL === '1',
     buffetPeloPedido: ambiente.BUFFET_PELO_PEDIDO?.trim() === '1' && !emProducao(ambiente),
   };
@@ -289,10 +319,7 @@ export function hostDoPedido(c: Context, config: Pick<ConfiguracaoDosEnderecos, 
 const NOME_DO_SUBDOMINIO = NOME_DA_LOJA; // a mesma regra do nome da loja no caminho
 
 /** O subdomínio de um endereço (`undefined`: o endereço não é de nenhum buffet). */
-export function subdominioDoHost(
-  host: string,
-  config: Pick<ConfiguracaoDosEnderecos, 'dominioPrincipal' | 'hostsLegados' | 'subdominioDeQualquerEndereco'>,
-): string | undefined {
+export function subdominioDoHost(host: string, config: Pick<ConfiguracaoDosEnderecos, 'dominioPrincipal' | 'hostsLegados'>): string | undefined {
   const legado = config.hostsLegados.get(host);
   if (legado) return legado;
   const dominio = config.dominioPrincipal;
@@ -300,22 +327,35 @@ export function subdominioDoHost(
     const nome = host.slice(0, -dominio.length - 1);
     return NOME_DO_SUBDOMINIO.test(nome) ? nome : undefined;
   }
-  return config.subdominioDeQualquerEndereco;
+  return undefined;
 }
 
 /**
- * A loja com barra (03/11/2026): o nome depois da barra só vale no endereço do Regra 3 — um host legado, o próprio
- * domínio principal ou, só no computador, qualquer endereço que não é subdomínio de um buffet.
+ * Um endereço principal (04/11/2026): a raiz dele não tem buffet. É um dos `hostsPrincipais`, o próprio domínio
+ * principal ou, só no computador, qualquer endereço que não é subdomínio de um buffet. Um host legado nunca é (a raiz
+ * dele é o buffet escolhido).
  */
-export function aceitaLojaNoCaminho(
+export function ehHostPrincipal(
   host: string,
-  config: Pick<ConfiguracaoDosEnderecos, 'dominioPrincipal' | 'hostsLegados' | 'subdominioDeQualquerEndereco'>,
+  config: Pick<ConfiguracaoDosEnderecos, 'dominioPrincipal' | 'hostsLegados' | 'hostsPrincipais' | 'qualquerEnderecoEhPrincipal'>,
 ): boolean {
-  if (config.hostsLegados.has(host)) return true;
+  if (config.hostsLegados.has(host)) return false;
+  if (config.hostsPrincipais.has(host)) return true;
   const dominio = config.dominioPrincipal;
   if (dominio && host === dominio) return true;
   if (dominio && host.endsWith(`.${dominio}`)) return false;
-  return !!config.subdominioDeQualquerEndereco;
+  return !!config.qualquerEnderecoEhPrincipal;
+}
+
+/**
+ * A loja com barra (03/11/2026): o nome depois da barra só vale num host legado ou num endereço principal (nunca no
+ * subdomínio de um buffet).
+ */
+export function aceitaLojaNoCaminho(
+  host: string,
+  config: Pick<ConfiguracaoDosEnderecos, 'dominioPrincipal' | 'hostsLegados' | 'hostsPrincipais' | 'qualquerEnderecoEhPrincipal'>,
+): boolean {
+  return config.hostsLegados.has(host) || ehHostPrincipal(host, config);
 }
 
 export const VALIDADE_DO_CACHE_DOS_BUFFETS = 30_000;
@@ -327,6 +367,17 @@ export interface OpcoesDoResolvedor {
   agora?: () => number;
   /** O que já foi achado (o app esvazia quando a plataforma muda um buffet: a mudança vale na hora nesta instância). */
   cache?: Map<string, { buffet: Buffet | undefined; ate: number }>;
+  /**
+   * Na raiz de um endereço principal: o buffet do cookie assinado da raiz (`ens_raiz`, `raiz.ts`), que escolhe o
+   * cofre da sessão do ADM em `/adm`. Só vale um buffet ativo e diferente do Regra 3; senão, a raiz segue sem buffet.
+   */
+  buffetDaRaiz?: (c: Context) => string | undefined;
+  /**
+   * Um buffet suspenso ou em exclusão aberto pelo endereço com barra (`/<nome>/api`): o pedido passa do 423 só quando
+   * isto diz que sim (a entrada da administradora da plataforma nesta aba, conferida para este buffet). Chamado com o
+   * buffet e o prefixo já no contexto; qualquer falha conta como não.
+   */
+  liberarIndisponivel?: (c: Context) => Promise<boolean>;
 }
 
 /** O middleware de `/api/*`: acha o buffet do endereço e guarda em `c.set('buffet', …)`. */
@@ -341,12 +392,38 @@ export function resolverBuffet(catalogo: CatalogoDeBuffets, opcoes: OpcoesDoReso
     cache.set(subdominio, { buffet, ate: agora() + VALIDADE_DO_CACHE_DOS_BUFFETS });
     return buffet;
   }
+  /** O buffet do cookie da raiz pelo id (o mesmo cache, com a chave `#<id>`). */
+  async function procurarPorId(id: string): Promise<Buffet | undefined> {
+    const chave = `#${id}`;
+    const guardado = cache.get(chave);
+    if (guardado && guardado.ate > agora()) return guardado.buffet;
+    const resumo = await catalogo.porId?.(id);
+    const buffet = resumo && { id: resumo.id, subdominio: resumo.subdominios[0] ?? '', situacao: resumo.situacao };
+    cache.set(chave, { buffet, ate: agora() + VALIDADE_DO_CACHE_DOS_BUFFETS });
+    return buffet;
+  }
   return async (c, next) => {
     const pedido = config.buffetPeloPedido ? (c.req.query('buffet') ?? c.req.header('x-buffet'))?.trim().toLowerCase() : undefined;
     // o nome depois da barra (posto só pela entrada do servidor, `prefixo-da-loja.ts`); fora do endereço do Regra 3, 404
     const loja = c.req.header(CABECALHO_DA_LOJA)?.trim().toLowerCase();
     const host = hostDoPedido(c, config);
     const lojaNoEndereco = loja ? (aceitaLojaNoCaminho(host, config) && NOME_DA_LOJA.test(loja) ? loja : undefined) : undefined;
+    // a raiz de um endereço principal (04/11/2026): sem buffet; o app só deixa passar `ROTAS_DA_RAIZ_SEM_BUFFET`
+    if (!pedido && !loja && ehHostPrincipal(host, config)) {
+      c.set('raiz', true);
+      c.set('prefixoDaLoja', '');
+      // o cookie da raiz escolhe o buffet da sessão do ADM; inventado, vencido, do Regra 3 ou parado: sem buffet (nunca 423)
+      const daRaiz = opcoes.buffetDaRaiz?.(c);
+      if (daRaiz && daRaiz !== REGRA_3) {
+        try {
+          const buffet = await procurarPorId(daRaiz);
+          if (buffet?.situacao === 'ativo') c.set('buffet', buffet);
+        } catch (erro) {
+          console.error('Não foi possível achar o buffet do cookie da raiz.', erro instanceof Error ? erro.message : erro);
+        }
+      }
+      return next();
+    }
     const subdominio = pedido || (loja ? lojaNoEndereco : subdominioDoHost(host, config));
     let buffet: Buffet | undefined;
     if (subdominio) {
@@ -358,10 +435,23 @@ export function resolverBuffet(catalogo: CatalogoDeBuffets, opcoes: OpcoesDoReso
       }
     }
     if (!buffet) return c.json({ erro: MENSAGEM_ENDERECO_NAO_ENCONTRADO }, 404);
-    // F4: suspenso ou em exclusão, o endereço responde 423 (e nenhuma sessão dele vale: nada passa daqui)
-    if (buffet.situacao !== 'ativo') return c.json({ erro: MENSAGEM_BUFFET_INDISPONIVEL, indisponivel: true }, 423);
+    const prefixo = !pedido && lojaNoEndereco ? `/${lojaNoEndereco}` : '';
+    // F4: suspenso ou em exclusão, o endereço responde 423 (e nenhuma sessão dele vale: nada passa daqui). Pelo endereço
+    // com barra, só a entrada da plataforma nesta aba, conferida para este buffet, passa (04/11/2026, como na troca)
+    if (buffet.situacao !== 'ativo') {
+      let liberado = false;
+      if (prefixo && opcoes.liberarIndisponivel) {
+        c.set('buffet', buffet);
+        c.set('prefixoDaLoja', prefixo);
+        liberado = await opcoes.liberarIndisponivel(c).catch((erro: unknown) => {
+          console.error('Não foi possível conferir a entrada no buffet indisponível.', erro instanceof Error ? erro.message : erro);
+          return false;
+        });
+      }
+      if (!liberado) return c.json({ erro: MENSAGEM_BUFFET_INDISPONIVEL, indisponivel: true }, 423);
+    }
     c.set('buffet', buffet);
-    c.set('prefixoDaLoja', !pedido && lojaNoEndereco ? `/${lojaNoEndereco}` : '');
+    c.set('prefixoDaLoja', prefixo);
     await next();
   };
 }

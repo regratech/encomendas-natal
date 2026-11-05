@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { createContext, useContext, useEffect, useMemo, type ReactNode } from 'react';
 import { chaveDaLoja } from '@/dados/base-da-api';
 import { useRepositorios } from '@/dados/contexto';
+import { usePodeLerOBuffet } from '@/autenticacao/sessao';
 import { conjuntosPropriosValidos, cssDoConjunto, resolverConjunto, type IdentidadeVisual } from '@/dominio/identidade-visual';
 
 /** O `<style>` que troca as cores de destaque do app inteiro. */
@@ -63,10 +64,13 @@ const ContextoDoLogo = createContext<Pick<IdentidadeVisual, 'logo' | 'logoEscuro
  */
 export const useLogosDoBuffet = () => useContext(ContextoDoLogo);
 
-/** A identidade guardada no sistema; relida quando o servidor avisa que algo mudou (como as outras consultas). */
-export function useIdentidadeVisual() {
+/**
+ * A identidade guardada no sistema; relida quando o servidor avisa que algo mudou (como as outras consultas). `ativa:
+ * false`: não pede (a raiz do endereço principal sem administrador, 04/11/2026).
+ */
+export function useIdentidadeVisual(ativa = true) {
   const { identidade } = useRepositorios();
-  return useQuery({ queryKey: CHAVE_DA_CONSULTA_DA_IDENTIDADE, queryFn: () => identidade.obter() });
+  return useQuery({ queryKey: CHAVE_DA_CONSULTA_DA_IDENTIDADE, queryFn: () => identidade.obter(), enabled: ativa });
 }
 
 /**
@@ -75,7 +79,8 @@ export function useIdentidadeVisual() {
  * aparelho), a consulta muda e as cores e o logo trocam sozinhos.
  */
 export function ProvedorDaIdentidade({ children }: { children: ReactNode }) {
-  const consulta = useIdentidadeVisual();
+  // na raiz sem administrador não há buffet: nada é pedido (vale a última identidade vista neste navegador)
+  const consulta = useIdentidadeVisual(usePodeLerOBuffet());
   const atual = consulta.data ?? identidadeGuardadaNoNavegador();
 
   useEffect(() => {

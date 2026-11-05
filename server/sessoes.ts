@@ -129,8 +129,13 @@ export const caminhoDosCookies = (c: Context): string => `${prefixoDoPedido(c)}/
 /** O endereço desta loja (para os links do e-mail e o retorno do Google): a origem e, pela loja com barra, `/<nome>`. */
 export const enderecoDaLoja = (c: Context): string => `${origemDoPedido(c)}${prefixoDoPedido(c)}`;
 
-/** Por quanto tempo uma sessão encerrada fica na lista: mais que a validade do token de acesso (1 hora). */
-const GUARDAR_ENCERRADA = 2 * 60 * 60 * 1000;
+/**
+ * Por quanto tempo uma sessão encerrada fica na lista: mais que a validade do token de acesso (1 hora) e, desde
+ * 04/11/2026, mais que a sessão do ADM inteira (12 horas) e mais 1 hora: a entrada da plataforma pelo endereço com barra
+ * (`aindaVale`) só tem esta lista para saber que a dona saiu do Regra 3, e vale até o fim da sessão dela. O banco usa o
+ * `ate` gravado aqui (`conferir_sessoes` e `encerrar_sessao`), sem migração.
+ */
+const GUARDAR_ENCERRADA = DURACAO_DA_SESSAO.adm + 60 * 60 * 1000;
 
 /** O que o registro sabe das sessões e dos usuários que um pedido mostrou. */
 export interface ConferenciaDasSessoes {
@@ -613,6 +618,29 @@ export function criarSessoes(
     /** Uma sessão do Supabase que não vai virar cookie (o papel não serve, a conta está desativada). */
     async descartar(sessao: SessaoDoSupabase) {
       await autenticacao.sair(sessao.tokenDeAcesso).catch(() => undefined);
+    },
+
+    /**
+     * Entrar geral na raiz (04/11/2026): encerra a sessão deste código no cofre do buffet `buffetId`, sem mexer nos
+     * cookies (o cookie da aba já foi trocado pela sessão nova de outro buffet).
+     */
+    async encerrarNoBuffet(buffetId: string, codigo: string) {
+      if (!CODIGO_VALIDO.test(codigo)) return;
+      if (ehCofresDeSessoes(cofres)) await encerrarCodigo(cofres.doBuffet(buffetId), codigo);
+      else if (buffetId === REGRA_3) await encerrarCodigo(cofres, codigo);
+    },
+
+    /**
+     * Entrar no buffet pelo endereço com barra (04/11/2026): a sessão do Supabase `sessaoId`, de quem entrou em
+     * `entrouEm` (segundos), ainda vale? Dentro do tempo deste tipo, não encerrada (saiu) e não anterior à marca do
+     * usuário (senha trocada, conta desativada). Sem os tokens: o papel e a participação são conferidos por quem chama.
+     */
+    async aindaVale(s: { usuarioId: string; sessaoId: string; entrouEm: number; tipo: TipoDeSessao }): Promise<boolean> {
+      if (!s.sessaoId || !Number.isFinite(s.entrouEm)) return false;
+      if (agora() - s.entrouEm * 1000 > DURACAO_DA_SESSAO[s.tipo]) return false;
+      const registrado = await registro.conferir([s.sessaoId], [s.usuarioId]);
+      if (registrado.encerradas.has(s.sessaoId)) return false;
+      return s.entrouEm >= (registrado.validoDesde.get(s.usuarioId) ?? 0);
     },
 
     /**

@@ -30,11 +30,13 @@ import {
   buffetDoPedido,
   configuracaoDosEnderecos,
   criarCatalogoNaMemoria,
+  MENSAGEM_BUFFET_INDISPONIVEL,
   MENSAGEM_BUFFET_PROTEGIDO,
   MENSAGEM_ENDERECO_NAO_ENCONTRADO,
   MENSAGEM_REGRA_3_SO_PARA_VER,
   REGRA_3,
   resolverBuffet,
+  ROTAS_DA_RAIZ_SEM_BUFFET,
   type Buffet,
   type CatalogoDeBuffets,
   type ConfiguracaoDosEnderecos,
@@ -53,11 +55,13 @@ import {
   MENSAGEM_SUBDOMINIO_EM_USO,
   produtosParaCopiar,
   type AcaoDaPlataforma,
+  type EntradaAssinada,
   type RegistroDaPlataforma,
 } from './plataforma';
 import {
   criarAdministradoresNaMemoria,
   criarMembrosNaMemoria,
+  DOMINIO_DAS_IDENTIDADES,
   ehEmailInterno,
   identidadeDoEmail,
   identidadeNoBuffet,
@@ -78,7 +82,7 @@ import {
 import { arquivoDoEnvio, limiteDoEnvio, PREFIXO_DOS_ENVIOS, recusaDoEnvio, referenciasDosArgumentos, trocarReferencias } from './envios';
 import { TIPOS_DO_COMPROVANTE, type Pedido } from '@/dominio/pedidos';
 import { mensagemDoPedidoNovo, type EnviadorDeEmail } from '@/dominio/notificacoes';
-import { autenticacaoIndisponivel, ErroDeAutenticacao, normalizarEmail, pareceEmail, type Declaracoes, type ServicoDeAutenticacao, type SessaoDoSupabase } from './autenticacao';
+import { autenticacaoIndisponivel, entrouEm, ErroDeAutenticacao, normalizarEmail, pareceEmail, type Declaracoes, type ServicoDeAutenticacao, type SessaoDoSupabase } from './autenticacao';
 import { contaDoMembro, garantirUsuario, MENSAGEM_EMAIL_DE_OUTRA_CONTA, MENSAGEM_LOGIN_SEM_EMAIL, recusaDoEmail } from './contas-de-acesso';
 import { criarEnviadorDeEmail } from './enviador-de-email';
 import type { CarteiroDeSenha, TipoDoEmailDeSenha } from './carteiro-de-senha';
@@ -86,7 +90,8 @@ import { rotasDoGoogle } from './google';
 import type { MedidorDeDistancia } from '@/dominio/frete';
 import { contaSemSenha, regraPara, type QuemPede } from './politica';
 import { comResponsavelDaSessao, nomeDasDeclaracoes } from './responsavel-da-sessao';
-import { caminhoDosCookies, criarSessoes, ehTipoDaEquipe, enderecoDaLoja, origemDoPedido, pedidoEmHttps, tipoDoPapel, TIPOS_DE_SESSAO, type CofreDeSessoes, type CofresDeSessoes, type RegistroDeSessoes, type SessaoConferida, type TipoDaEquipe, type TipoDeSessao } from './sessoes';
+import { COOKIE_DA_RAIZ, gravarCookieDaRaiz, lerBuffetDaRaiz } from './raiz';
+import { caminhoDosCookies, cookieDaSessao, criarSessoes, DURACAO_DA_SESSAO, ehTipoDaEquipe, enderecoDaLoja, origemDoPedido, pedidoEmHttps, tipoDoPapel, TIPOS_DE_SESSAO, type CofreDeSessoes, type CofresDeSessoes, type RegistroDeSessoes, type SessaoConferida, type TipoDaEquipe, type TipoDeSessao } from './sessoes';
 
 const ehTipoDeSessao = (v: unknown): v is TipoDeSessao => (TIPOS_DE_SESSAO as readonly unknown[]).includes(v);
 
@@ -114,6 +119,15 @@ export const MENSAGEM_ACESSO_NAO_ATUALIZADO = 'O cadastro foi salvo, mas o acess
  */
 export const MENSAGEM_SENHA_PELO_BUFFET =
   'Neste buffet a senha ainda não é trocada por e-mail. Se você é da equipe, peça ao administrador do buffet para redefinir a sua senha. Se você é cliente, fale com o buffet pelo contato dele.';
+/**
+ * Entrar geral na raiz (04/11/2026): só o administrador entra pela raiz. Senha errada, e-mail sem conta, cliente e
+ * equipe recebem a mesma resposta (não diz se o e-mail tem conta nem de quem é).
+ */
+export const MENSAGEM_ENTRADA_GERAL_INCORRETA = 'E-mail ou senha incorretos. Se você é cliente ou da equipe de um buffet, entre pelo endereço do buffet.';
+/** O mesmo e-mail administrador em mais de um buffet: a raiz não escolhe por ninguém (só depois da senha certa). */
+export const MENSAGEM_ADMINISTRADOR_EM_DOIS_BUFFETS = 'Este e-mail é administrador de mais de um buffet. Fale com a administradora da plataforma para corrigir.';
+/** A identidade da isca do login geral: um e-mail interno (`.invalid`) que nenhum usuário do Auth tem. */
+export const IDENTIDADE_DA_ISCA = `entrada-geral-isca@${DOMINIO_DAS_IDENTIDADES}`;
 
 export interface OpcoesDoApp {
   /**
@@ -170,6 +184,11 @@ interface EntradaConferida {
   buffet: ResumoDoBuffet;
   sessao: SessaoConferida;
   aba: string;
+  /**
+   * `troca`: no endereço do Regra 3, a aba troca de buffet (o modo de antes). `caminho` (04/11/2026): no endereço com
+   * barra do buffet (`/<nome>/api`), com o cookie só naquele caminho.
+   */
+  modo: 'troca' | 'caminho';
 }
 
 declare module 'hono' {
@@ -473,6 +492,147 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     };
   }
 
+  /**
+   * Entrar geral na raiz (04/11/2026): as participações de administrador ATIVAS com este e-mail, em qualquer buffet. Um
+   * e-mail inválido ou interno não tem nenhuma.
+   */
+  async function administradoresAtivos(email: string): Promise<Membro[]> {
+    if (!pareceEmail(email) || ehEmailInterno(email)) return [];
+    return (await membros.administradoresPorEmail(email)).filter((m) => m.ativo);
+  }
+  /** O buffet pelo id, só se está ativo (suspenso, em exclusão ou desconhecido: `undefined`). */
+  async function buffetAtivo(id: string): Promise<Buffet | undefined> {
+    const resumo = await catalogo.porId?.(id);
+    if (resumo?.situacao !== 'ativo') return undefined;
+    return { id: resumo.id, subdominio: resumo.subdominios[0] ?? '', situacao: resumo.situacao };
+  }
+
+  /**
+   * Abre, a partir da raiz, o ADM do buffet da participação `membro` com a sessão do Supabase que acabou de começar.
+   * Fora do Regra 3, o ADM fica na raiz (`/adm`): a sessão vai para `/api` e o cookie assinado da raiz, sempre novo,
+   * aponta este buffet. O Regra 3 abre em `/regra3/adm`, com os cookies em `/regra3/api` e sem cookie da raiz. Se o
+   * cookie da raiz apontava outro buffet, a sessão do ADM daquele buffet nesta aba acaba antes (a mesma vaga de cookie).
+   */
+  async function abrirNaRaiz(c: Context, membro: Membro, sessao: SessaoDoSupabase, lembrar: boolean, voltar: unknown): Promise<{ papel: 'adm'; destino: string }> {
+    const buffet = await buffetAtivo(membro.buffetId);
+    if (!buffet) {
+      await sessoes.descartar(sessao);
+      throw new ErroDeAcesso(MENSAGEM_BUFFET_INDISPONIVEL);
+    }
+    // a sessão do ADM da raiz desta aba, de OUTRO buffet: só acaba depois que a nova abrir (falhando, ela fica)
+    const anterior = lerBuffetDaRaiz(segredo, getCookie(c, COOKIE_DA_RAIZ), agora());
+    const codigoAnterior = anterior && anterior.buffetId !== membro.buffetId ? getCookie(c, cookieDaSessao('adm', sessoes.aba(c))) : undefined;
+    const prefixo = membro.buffetId === REGRA_3 ? '/regra3' : '';
+    c.set('buffet', buffet);
+    c.set('prefixoDaLoja', prefixo);
+    await abrirConferindo(c, 'adm', sessao, MENSAGEM_ENTRADA_GERAL_INCORRETA, lembrar);
+    if (anterior && codigoAnterior) await sessoes.encerrarNoBuffet(anterior.buffetId, codigoAnterior);
+    if (membro.buffetId !== REGRA_3) gravarCookieDaRaiz(c, segredo, membro.buffetId, agora() + DURACAO_DA_SESSAO.adm, lembrar, agora());
+    // o Regra 3 abre em /regra3: a raiz não aponta mais buffet nenhum
+    else if (getCookie(c, COOKIE_DA_RAIZ) !== undefined) deleteCookie(c, COOKIE_DA_RAIZ, { path: '/api' });
+    return { papel: 'adm', destino: prefixo + destinoDepoisDeEntrar('adm', voltar) };
+  }
+
+  /**
+   * A página de entrar geral (na raiz): acha a participação de administrador pelo e-mail, em todos os buffets, e confere
+   * a senha na conta de cada uma. Nenhum acerto (senha errada, e-mail sem conta, cliente, equipe): a mesma mensagem. O
+   * e-mail administrador em mais de um buffet é recusado depois da senha certa (nunca escolhe um). O cookie da raiz só
+   * sai depois de abrir a sessão do ADM.
+   */
+  async function entrarNaRaiz(c: Context, corpo: Record<string, unknown>) {
+    const email = normalizarEmail(texto(corpo.email));
+    const senha = texto(corpo.senha);
+    const incorreto = () => c.json({ erro: MENSAGEM_ENTRADA_GERAL_INCORRETA, acesso: true }, 400);
+    const acertos: { membro: Membro; sessao: SessaoDoSupabase }[] = [];
+    const descartarTodas = async () => {
+      for (const a of acertos) await sessoes.descartar(a.sessao);
+    };
+    try {
+      const candidatos = senha ? await administradoresAtivos(email) : [];
+      // sem candidato, uma ida ao Auth com uma identidade que nunca existe: o tempo da resposta (e o limite de
+      // tentativas) não diz quais e-mails são de administrador
+      if (!candidatos.length) {
+        try {
+          await sessoes.descartar(await autenticacao.entrar(IDENTIDADE_DA_ISCA, senha || 'isca'));
+        } catch (erro) {
+          if (!(erro instanceof ErroDeAutenticacao && (erro.motivo === 'credenciais' || erro.motivo === 'bloqueado'))) throw erro;
+        }
+        return incorreto();
+      }
+      for (const membro of candidatos) {
+        try {
+          acertos.push({ membro, sessao: await autenticacao.entrar(identidadeDoEmail(membro.buffetId, email), senha) });
+        } catch (erro) {
+          // senha errada (ou conta bloqueada) nesta conta: só não acertou; muitas tentativas e serviço fora seguem
+          if (erro instanceof ErroDeAutenticacao && (erro.motivo === 'credenciais' || erro.motivo === 'bloqueado')) continue;
+          throw erro;
+        }
+      }
+      if (!acertos.length) return incorreto();
+      if (candidatos.length > 1) {
+        await descartarTodas();
+        return c.json({ erro: MENSAGEM_ADMINISTRADOR_EM_DOIS_BUFFETS, acesso: true }, 400);
+      }
+      const [{ membro, sessao }] = acertos;
+      return c.json(await abrirNaRaiz(c, membro, sessao, corpo.lembrar !== false, corpo.voltar));
+    } catch (erro) {
+      await descartarTodas();
+      return responderErroDeEntrada(c, erro, MENSAGEM_ENTRADA_GERAL_INCORRETA);
+    }
+  }
+
+  /**
+   * "Esqueci minha senha" na raiz: o link só sai para o e-mail com exatamente uma participação de administrador ativa,
+   * num buffet ativo (pelo Resend, com o link na raiz; sem ele, o e-mail do Supabase só no Regra 3). A resposta é sempre
+   * a mesma. Limite conhecido: quem manda (o Resend, o Supabase) só é chamado quando há o administrador, então o tempo
+   * da resposta pode ser um pouco diferente.
+   */
+  async function esqueciNaRaiz(c: Context) {
+    const email = normalizarEmail(texto((await lerCorpo(c)).email));
+    if (!pareceEmail(email)) return c.json({ erro: 'E-mail inválido.', acesso: true }, 400);
+    try {
+      const candidatos = await administradoresAtivos(email);
+      const membro = candidatos.length === 1 ? candidatos[0] : undefined;
+      if (membro && (await buffetAtivo(membro.buffetId))) {
+        if (opcoes.carteiro) await mandarLinkDeSenha(opcoes.carteiro, membro.buffetId, email, origemDoPedido(c), 'troca');
+        else if (membro.buffetId === REGRA_3) await autenticacao.enviarLinkDeSenha(email, `${origemDoPedido(c)}/criar-senha`);
+      }
+    } catch (erro) {
+      if (erro instanceof ErroDeAutenticacao && erro.motivo === 'limite') return c.json({ erro: MENSAGEM_MUITAS_TENTATIVAS, acesso: true }, 429);
+      if (erro instanceof ErroDeAutenticacao && erro.motivo === 'indisponivel') return c.json({ erro: MENSAGEM_ACESSO_INDISPONIVEL }, 503);
+      console.error('Link de senha não enviado.', erro instanceof Error ? erro.message : erro);
+    }
+    return c.json({ mensagem: MENSAGEM_LINK_ENVIADO });
+  }
+
+  /**
+   * "Criar senha" na raiz, com a senha já gravada: o administrador ativo de um buffet ativo entra no ADM dele (como no
+   * login geral); qualquer outro (cliente, equipe, buffet parado) fica com a senha nova, mas não entra aqui.
+   */
+  async function criarSenhaNaRaiz(c: Context, sessao: SessaoDoSupabase) {
+    try {
+      const d = await autenticacao.verificar(sessao.tokenDeAcesso);
+      const membro = d ? await membros.doUsuario(d.sub) : undefined;
+      if (!membro || membro.papel !== 'adm' || !membro.ativo || !(await buffetAtivo(membro.buffetId))) {
+        await sessoes.descartar(sessao);
+        return c.json({ papel: null });
+      }
+      try {
+        return c.json(await abrirNaRaiz(c, membro, sessao, true, undefined));
+      } catch (erro) {
+        // a senha foi criada; só não entra agora (a sessão nova do Supabase não fica aberta)
+        if (erro instanceof ErroDeAcesso) {
+          await sessoes.descartar(sessao);
+          return c.json({ papel: 'adm', erro: erro.message });
+        }
+        throw erro;
+      }
+    } catch (erro) {
+      await sessoes.descartar(sessao);
+      return responderErroDeEntrada(c, erro, MENSAGEM_LINK_INVALIDO);
+    }
+  }
+
   const app = new Hono();
 
   // o tempo de cada pedido e as idas ao Supabase (o cabeçalho `Server-Timing`: só números e o nome do método)
@@ -480,7 +640,30 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
 
   // antes de tudo: de qual buffet é o pedido, pelo endereço (desconhecido: 404)
   const enderecos = opcoes.buffets?.configuracao ?? configuracaoDosEnderecos();
-  app.use('/api/*', resolverBuffet(catalogo, { configuracao: enderecos, agora, cache: cacheDosBuffets }));
+  app.use(
+    '/api/*',
+    resolverBuffet(catalogo, {
+      configuracao: enderecos,
+      agora,
+      cache: cacheDosBuffets,
+      // na raiz: o cookie assinado escolhe o buffet da sessão do ADM em /adm (sem ele, só a página de entrar)
+      buffetDaRaiz: (c) => lerBuffetDaRaiz(segredo, getCookie(c, COOKIE_DA_RAIZ), agora())?.buffetId,
+      // o buffet suspenso pelo endereço com barra: só a entrada da plataforma desta aba, a mesma conferência de sempre
+      // (as fotos e os logos mandam a aba no endereço: lida antes, como no middleware da entrada)
+      liberarIndisponivel: async (c) => {
+        usarAbaDoEndereco(c);
+        return (await entradaDaAba(c))?.modo === 'caminho';
+      },
+    }),
+  );
+  // a raiz de um endereço principal (04/11/2026) não tem buffet: só a sessão, a versão e a página de entrar geral
+  // respondem; todo o resto pede para entrar
+  app.use('/api/*', async (c, next) => {
+    if (c.get('raiz') && !c.get('buffet') && !ROTAS_DA_RAIZ_SEM_BUFFET.includes(`${c.req.method} ${c.req.path}`)) {
+      return c.json({ erro: MENSAGEM_ENTRE_DE_NOVO, sessao: true }, 401);
+    }
+    await next();
+  });
 
   /**
    * F4: a entrada da administradora da plataforma num buffet, NESTA aba, conferida no servidor a cada pedido: o endereço
@@ -494,8 +677,12 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     if (!e) entradasConferidas.set(c.req.raw, (e = conferirEntrada(c)));
     return e;
   };
+  /** De que jeito a entrada vale neste endereço: a troca (no Regra 3), pelo caminho (`/<nome>/api`) ou nenhum. */
+  const modoDaEntrada = (c: Context): EntradaConferida['modo'] | undefined =>
+    buffetDoPedido(c).id === REGRA_3 ? 'troca' : (c.get('prefixoDaLoja') ?? '') !== '' ? 'caminho' : undefined;
   async function conferirEntrada(c: Context): Promise<EntradaConferida | undefined> {
-    if (buffetDoPedido(c).id !== REGRA_3) return undefined;
+    const modo = modoDaEntrada(c);
+    if (!modo) return undefined;
     const aba = sessoes.aba(c);
     const nome = cookieDaEntrada(aba);
     const valor = getCookie(c, nome);
@@ -506,16 +693,72 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     };
     const lida = lerEntrada(segredo, valor, agora());
     if (!lida || lida.aba !== aba) return largar();
+    if (modo === 'caminho') return conferirPeloCaminho(c, lida, largar);
     const adm = await sessoes.ler(c, 'adm', false);
     if (!adm || adm === 'perdida' || adm.buffetId !== REGRA_3 || adm.papel !== 'adm' || adm.usuarioId !== lida.usuarioId) return largar();
     if (!(await administradores.eh(adm.usuarioId))) return largar();
     const buffet = await catalogo.porId?.(lida.buffetId);
     if (!buffet || buffet.id === REGRA_3) return largar();
-    return { buffet, sessao: adm, aba };
+    return { buffet, sessao: adm, aba, modo };
+  }
+  /**
+   * A entrada pelo endereço com barra (04/11/2026): aqui não chega o cookie da sessão do Regra 3 (ele fica em
+   * `/regra3/api`), então vale o que o servidor assinou, conferido de novo a cada pedido: o buffet do cookie é o deste
+   * endereço, a sessão do Supabase dentro dele ainda vale (não saiu, no tempo, sem senha trocada nem conta desativada),
+   * o usuário está em `administradores_da_plataforma` e a participação dele (se houver) é de administrador ativo do
+   * Regra 3. O token do Supabase não é reconferido a cada pedido (troca aceita no plano).
+   */
+  async function conferirPeloCaminho(c: Context, lida: EntradaAssinada, largar: () => undefined): Promise<EntradaConferida | undefined> {
+    const doEndereco = buffetDoPedido(c).id;
+    const { usuarioId, sessaoId, entrouEm: entrou } = lida;
+    if (lida.buffetId !== doEndereco || doEndereco === REGRA_3 || sessaoId === undefined || entrou === undefined) return largar();
+    if (!(await administradores.eh(usuarioId))) return largar();
+    const membro = await membros.doUsuario(usuarioId);
+    if (membro && !(membro.buffetId === REGRA_3 && membro.papel === 'adm' && membro.ativo)) return largar();
+    if (!(await sessoes.aindaVale({ usuarioId, sessaoId, entrouEm: entrou, tipo: 'adm' }))) return largar();
+    const buffet = await catalogo.porId?.(doEndereco);
+    if (!buffet) return largar();
+    const email = membro?.email ?? '';
+    // o nome guardado dela (o responsável dos lançamentos); sem ele, o e-mail
+    const nome = await nomeGuardado(usuarioId);
+    const sessao: SessaoConferida = {
+      declaracoes: { sub: usuarioId, email, exp: Math.floor(lida.ate / 1000), session_id: sessaoId, amr: [{ timestamp: entrou }], ...(nome && { app_metadata: { nome } }) },
+      usuarioId,
+      papel: 'adm',
+      email,
+      buffetId: REGRA_3,
+      googleConectado: false,
+    };
+    return { buffet, sessao, aba: lida.aba, modo: 'caminho' };
+  }
+  /**
+   * O nome guardado no usuário do Auth (`app_metadata.nome`, o que a ficha e o cadastro gravam), lembrado por 1 minuto
+   * (a entrada pelo caminho é conferida a cada pedido). Sem nome ou numa falha: vazio (vale o e-mail).
+   */
+  const nomesGuardados = new Map<string, { nome: string; ate: number }>();
+  async function nomeGuardado(usuarioId: string): Promise<string> {
+    const lembrado = nomesGuardados.get(usuarioId);
+    if (lembrado && lembrado.ate > agora()) return lembrado.nome;
+    let nome = '';
+    try {
+      const salvo = (await autenticacao.admin.obter(usuarioId))?.appMetadata.nome;
+      nome = typeof salvo === 'string' ? salvo.trim() : '';
+    } catch (erro) {
+      console.error('Nome da administradora não lido.', erro instanceof Error ? erro.message : erro);
+      return '';
+    }
+    nomesGuardados.set(usuarioId, { nome, ate: agora() + 60_000 });
+    return nome;
+  }
+  /** As fotos, os vídeos e os logos são pedidos pelo navegador sem o cabeçalho da aba: a tela põe a vaga no endereço. */
+  function usarAbaDoEndereco(c: Context) {
+    const abaNoEndereco = c.req.method === 'GET' && !c.req.header(CABECALHO_DA_ABA) ? c.req.query('aba') : undefined;
+    if (abaNoEndereco) sessoes.naAba(c, abaNoEndereco);
   }
   /** Tira esta aba do buffet onde a plataforma entrou (o cookie sai; a saída fica registrada). `true`: estava dentro. */
   async function sairDoBuffetDaAba(c: Context): Promise<boolean> {
-    if (buffetDoPedido(c).id !== REGRA_3) return false;
+    const modo = modoDaEntrada(c);
+    if (!modo) return false;
     const nome = cookieDaEntrada(sessoes.aba(c));
     const valor = getCookie(c, nome);
     if (valor === undefined) return false;
@@ -523,17 +766,25 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     // vencido também conta (a saída é registrada do mesmo jeito); inventado, não
     const lida = lerEntrada(segredo, valor, Number.NEGATIVE_INFINITY);
     if (!lida) return false;
-    const adm = await sessoes.ler(c, 'adm', false);
-    const email = adm && adm !== 'perdida' && adm.usuarioId === lida.usuarioId ? adm.email : '';
+    let email = '';
+    if (modo === 'troca') {
+      const adm = await sessoes.ler(c, 'adm', false);
+      email = adm && adm !== 'perdida' && adm.usuarioId === lida.usuarioId ? adm.email : '';
+    } else {
+      // pelo caminho: só o cookie deste buffet (o e-mail vem da participação no Regra 3)
+      if (lida.buffetId !== buffetDoPedido(c).id || lida.sessaoId === undefined) return false;
+      const membro = await membros.doUsuario(lida.usuarioId);
+      email = membro?.buffetId === REGRA_3 ? membro.email : '';
+    }
     await registroDaPlataforma.registrar({ usuarioId: lida.usuarioId, email, buffetId: lida.buffetId, acao: 'sair' });
     return true;
   }
-  // os pedidos de dados desta aba vão para o buffet onde a administradora entrou (as sessões e a plataforma, não)
+  // os pedidos de dados desta aba vão para o buffet onde a administradora entrou (as sessões e a plataforma, não); pelo
+  // caminho, as sessões também (o `GET /api/sessao` daquele endereço vê a plataforma), só a plataforma não
   app.use('/api/*', async (c, next) => {
-    if (c.req.path.startsWith('/api/sessao') || c.req.path.startsWith('/api/plataforma/')) return next();
-    // as fotos, os vídeos e os logos são pedidos pelo navegador sem o cabeçalho da aba: a tela põe a vaga no endereço
-    const abaNoEndereco = c.req.method === 'GET' && !c.req.header(CABECALHO_DA_ABA) ? c.req.query('aba') : undefined;
-    if (abaNoEndereco) sessoes.naAba(c, abaNoEndereco);
+    if (!c.get('buffet') || c.req.path.startsWith('/api/plataforma/')) return next();
+    if (c.req.path.startsWith('/api/sessao') && modoDaEntrada(c) !== 'caminho') return next();
+    usarAbaDoEndereco(c);
     const entrada = await entradaDaAba(c);
     if (entrada) {
       c.set('buffet', { id: entrada.buffet.id, subdominio: entrada.buffet.subdominios[0] ?? '', situacao: entrada.buffet.situacao });
@@ -543,13 +794,32 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
   });
 
   // público: não diz nada além de "algo mudou" (neste buffet)
-  app.get('/api/versao', async (c) => c.json({ versao: await fonte.versao(buffetDoPedido(c).id) }));
+  app.get('/api/versao', async (c) => {
+    // na raiz do endereço principal não há dados de buffet: nada muda
+    if (!c.get('buffet')) return c.json({ versao: 0 });
+    return c.json({ versao: await fonte.versao(buffetDoPedido(c).id) });
+  });
 
   /**
    * As sessões abertas neste navegador, cada uma da sua área (as telas perguntam ao abrir). A conta da equipe é a da
    * área da tela (`X-Area-Da-Tela`: a aba do entregador recebe a do entregador; a da cozinha, a da cozinha).
    */
+  /**
+   * "Sua vitrine" (04/11/2026): o endereço da loja do buffet `nome`. Na raiz do endereço principal e no endereço com
+   * barra, `<origem>/<nome>`; pelo subdomínio, o subdomínio do buffet no domínio principal (sem ele, a origem).
+   */
+  function enderecoDaVitrine(c: Context, nome: string): string {
+    const origem = origemDoPedido(c);
+    // sem nome (não acontece com os buffets criados pela plataforma): o endereço deste pedido
+    if (!nome) return enderecoDaLoja(c);
+    if (c.get('raiz') || (c.get('prefixoDaLoja') ?? '') !== '') return `${origem}/${nome}`;
+    if (enderecos.dominioPrincipal) return `${new URL(origem).protocol}//${nome}.${enderecos.dominioPrincipal}`;
+    return origem;
+  }
+
   app.get('/api/sessao', async (c) => {
+    // a raiz do endereço principal: ninguém entrou em buffet nenhum (a tela mostra a página de entrar geral)
+    if (!c.get('buffet')) return c.json({ adm: false, equipe: null, cliente: null, raiz: true });
     const quem = await quemPede(c, [], true);
     // a aba ainda sem conta da área e o navegador com várias: a tela pergunta qual usar
     const area = c.req.header(CABECALHO_DA_AREA);
@@ -568,6 +838,9 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
       ...(contas.length > 1 && { contas }),
       ...(outrosBuffets && { outrosBuffets: true }),
       ...(entrada && { dentroDoBuffet: { id: entrada.buffet.id, nome: entrada.buffet.nome } }),
+      ...(c.get('raiz') && { raiz: true }),
+      // só o administrador: o endereço da loja do buffet que ele vê (dentro de outro buffet, o daquele)
+      ...(quem.adm && { enderecoDaVitrine: enderecoDaVitrine(c, entrada?.buffet.subdominios[0] ?? buffetDoPedido(c).subdominio) }),
     });
   });
 
@@ -623,6 +896,8 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
    */
   app.post('/api/sessao/entrar', async (c) => {
     const corpo = await lerCorpo(c);
+    // a raiz do endereço principal (04/11/2026): o login geral do administrador (mesmo com o cookie da raiz)
+    if (c.get('raiz')) return entrarNaRaiz(c, corpo);
     const email = texto(corpo.email);
     const senha = texto(corpo.senha);
     try {
@@ -720,6 +995,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
    * existir o envio próprio, a senha é redefinida pelo administrador do buffet (`MENSAGEM_SENHA_PELO_BUFFET`).
    */
   app.post('/api/sessao/esqueci', async (c) => {
+    if (c.get('raiz')) return esqueciNaRaiz(c);
     const buffet = buffetDoPedido(c);
     const carteiro = opcoes.carteiro;
     if (!carteiro && buffet.id !== REGRA_3) return c.json({ erro: MENSAGEM_SENHA_PELO_BUFFET, acesso: true }, 400);
@@ -757,6 +1033,8 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
       if (erro instanceof ErroDeAutenticacao && erro.motivo === 'senha-fraca') return c.json({ erro: 'Escolha uma senha diferente da anterior.', acesso: true }, 400);
       return responderErroDeEntrada(c, erro, MENSAGEM_LINK_INVALIDO);
     }
+    // na raiz do endereço principal (04/11/2026): o buffet vem da participação de quem criou a senha
+    if (c.get('raiz')) return criarSenhaNaRaiz(c, sessao);
     // o papel NESTE buffet (a participação; F1)
     const papel = (await noBuffet(c, await autenticacao.verificar(sessao.tokenDeAcesso)))?.papel;
     if (!papel) {
@@ -779,6 +1057,8 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
    * `tipo` (só a área delas); sem ele, sai de todas as desta aba. O `equipe` das telas antigas sai das duas da equipe.
    */
   app.post('/api/sessao/sair', async (c) => {
+    // a raiz do endereço principal: não há sessão de buffet para fechar
+    if (!c.get('buffet')) return c.json({ saiu: [] });
     const corpo = await lerCorpo(c);
     const tipos = TIPOS_DE_SESSAO.filter((t) => corpo.tipo === undefined || corpo.tipo === t || (corpo.tipo === 'equipe' && ehTipoDaEquipe(t)));
     // F4: sair do administrador nesta aba também tira a aba do buffet onde a plataforma tinha entrado
@@ -1187,17 +1467,35 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     if (!buffet) return c.json({ erro: 'Buffet não encontrado.' }, 404);
     if (buffet.id === REGRA_3) return c.json({ erro: 'Você já está no Regra 3.', acesso: true }, 400);
     const aba = sessoes.aba(c);
-    const entrada = assinarEntrada(segredo, { usuarioId: sessao.usuarioId, buffetId: buffet.id, aba, ate: agora() + DURACAO_DA_ENTRADA });
+    // pelo endereço com barra (/regra3/adm): o ADM do buffet abre em /<nome>/adm, com o cookie só em /<nome>/api e a
+    // sessão do Regra 3 dentro dele (conferida a cada pedido); pelo subdomínio, a troca de antes no mesmo endereço
+    let entrada: string;
+    let caminho = caminhoDosCookies(c);
+    let endereco = '/adm/pedidos';
+    if ((c.get('prefixoDaLoja') ?? '') !== '') {
+      const nome = buffet.subdominios[0];
+      if (!nome) return c.json({ erro: MENSAGEM_ENDERECO_NAO_ENCONTRADO }, 400);
+      const sessaoId = sessao.declaracoes.session_id;
+      if (!sessaoId) return c.json({ erro: MENSAGEM_ENTRE_DE_NOVO, sessao: true }, 401);
+      const entrou = entrouEm(sessao.declaracoes);
+      const ate = Math.min(agora() + DURACAO_DA_ENTRADA, entrou * 1000 + DURACAO_DA_SESSAO.adm);
+      entrada = assinarEntrada(segredo, { usuarioId: sessao.usuarioId, buffetId: buffet.id, aba, ate, sessaoId, entrouEm: entrou });
+      caminho = `/${nome}/api`;
+      endereco = `/${nome}/adm/pedidos`;
+    } else entrada = assinarEntrada(segredo, { usuarioId: sessao.usuarioId, buffetId: buffet.id, aba, ate: agora() + DURACAO_DA_ENTRADA });
     // sem validade: acaba ao fechar o navegador (e vale só para a vaga desta aba)
-    setCookie(c, cookieDaEntrada(aba), entrada, { httpOnly: true, sameSite: 'Strict', path: caminhoDosCookies(c), secure: pedidoEmHttps(c) });
+    setCookie(c, cookieDaEntrada(aba), entrada, { httpOnly: true, sameSite: 'Strict', path: caminho, secure: pedidoEmHttps(c) });
     await registrar(sessao, buffet.id, 'entrar');
-    return c.json({ buffet: { id: buffet.id, nome: buffet.nome } });
+    return c.json({ buffet: { id: buffet.id, nome: buffet.nome }, endereco });
   });
 
   /** "Voltar ao Regra 3": esta aba sai do buffet onde tinha entrado (fica registrado). */
   app.post('/api/plataforma/sair', async (c) => {
-    if (buffetDoPedido(c).id !== REGRA_3) return c.json({ erro: MENSAGEM_ENDERECO_NAO_ENCONTRADO }, 404);
-    return c.json({ saiu: await sairDoBuffetDaAba(c) });
+    // na troca, no endereço do Regra 3; pelo caminho, no endereço do buffet (onde está o cookie da entrada)
+    const modo = modoDaEntrada(c);
+    if (!modo) return c.json({ erro: MENSAGEM_ENDERECO_NAO_ENCONTRADO }, 404);
+    const voltar = modo === 'caminho' ? '/regra3/adm/outros-buffets' : `${c.get('prefixoDaLoja') ?? ''}/adm/outros-buffets`;
+    return c.json({ saiu: await sairDoBuffetDaAba(c), voltar });
   });
 
   // -------------------------------------------------------------------------------------------------------------------

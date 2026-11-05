@@ -37,16 +37,16 @@ async function montar() {
 }
 
 describe('o servidor acha o buffet pelo nome depois da barra', () => {
-  it('/fulano/api/versao no endereço da Vercel é o buffet fulano; /api/versao continua o Regra 3', async () => {
+  it('/fulano/api/versao no endereço da Vercel é o buffet fulano; /api/versao é a raiz, sem buffet (04/11/2026)', async () => {
     const { bancos, versaoEm } = await montar();
     const doFulano = await bancos.doBuffet(FULANO).versaoGeral();
     const doRegra3 = await bancos.doBuffet(REGRA_3).versaoGeral();
     expect(doFulano).not.toBe(doRegra3);
     expect(await versaoEm('http://encomendas-natal.vercel.app/fulano/api/versao')).toEqual({ status: 200, corpo: { versao: doFulano } });
-    expect(await versaoEm('http://encomendas-natal.vercel.app/api/versao')).toEqual({ status: 200, corpo: { versao: doRegra3 } });
+    expect(await versaoEm('http://encomendas-natal.vercel.app/api/versao')).toEqual({ status: 200, corpo: { versao: 0 } });
     // o endereço próprio (04/11/2026): o mesmo jeito do endereço da Vercel
     expect(await versaoEm('http://menu.festasalva.com.br/fulano/api/versao')).toEqual({ status: 200, corpo: { versao: doFulano } });
-    expect(await versaoEm('http://menu.festasalva.com.br/api/versao')).toEqual({ status: 200, corpo: { versao: doRegra3 } });
+    expect(await versaoEm('http://menu.festasalva.com.br/api/versao')).toEqual({ status: 200, corpo: { versao: 0 } });
     // o próprio domínio principal também aceita o nome depois da barra
     expect((await versaoEm('http://exemplo.test/fulano/api/versao')).corpo.versao).toBe(doFulano);
   });
@@ -68,7 +68,7 @@ describe('o servidor acha o buffet pelo nome depois da barra', () => {
   it('o cabeçalho interno da loja mandado de fora é ignorado', async () => {
     const { bancos, versaoEm } = await montar();
     const doRegra3 = await bancos.doBuffet(REGRA_3).versaoGeral();
-    expect(await versaoEm('http://encomendas-natal.vercel.app/api/versao', { [CABECALHO_DA_LOJA]: 'fulano' })).toEqual({ status: 200, corpo: { versao: doRegra3 } });
+    expect(await versaoEm('http://encomendas-natal.vercel.app/api/versao', { [CABECALHO_DA_LOJA]: 'fulano' })).toEqual({ status: 200, corpo: { versao: 0 } });
     // nem num subdomínio, nem por cima do nome depois da barra
     expect((await versaoEm('http://regra3.exemplo.test/api/versao', { [CABECALHO_DA_LOJA]: 'fulano' })).corpo.versao).toBe(doRegra3);
     expect((await versaoEm('http://encomendas-natal.vercel.app/regra3/api/versao', { [CABECALHO_DA_LOJA]: 'fulano' })).corpo.versao).toBe(doRegra3);
@@ -148,7 +148,7 @@ describe('os cookies e os links no caminho da loja (Tarefa 3)', () => {
   const VERCEL = 'http://encomendas-natal.vercel.app';
   const RITA = { nome: 'Rita', sobrenome: 'Souza', email: 'rita@ex.com', senha: 'senha-da-rita1' };
 
-  it('entrar em /fulano/api grava o cookie com Path=/fulano/api; no Regra 3 continua Path=/api', async () => {
+  it('entrar em /fulano/api grava o cookie com Path=/fulano/api; no subdomínio do Regra 3 continua Path=/api', async () => {
     const { app } = await montar();
     const noFulano = await app.request(`${VERCEL}/fulano/api/sessao/cliente/nova`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(RITA) });
     expect(noFulano.status).toBe(200);
@@ -156,7 +156,7 @@ describe('os cookies e os links no caminho da loja (Tarefa 3)', () => {
     expect(deFulano.length).toBeGreaterThan(0);
     for (const l of deFulano) expect(l).toMatch(/Path=\/fulano\/api(;|$)/);
 
-    const noRegra3 = await app.request(`${VERCEL}/api/sessao/cliente/nova`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(RITA) });
+    const noRegra3 = await app.request(`http://regra3.exemplo.test/api/sessao/cliente/nova`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(RITA) });
     expect(noRegra3.status).toBe(200);
     const doRegra3 = noRegra3.headers.getSetCookie().filter((l) => l.startsWith('ens_'));
     expect(doRegra3.length).toBeGreaterThan(0);
@@ -166,17 +166,17 @@ describe('os cookies e os links no caminho da loja (Tarefa 3)', () => {
   it('a mesma pessoa logada no Regra 3 e em /fulano, no mesmo navegador: os dois cookies existem e as duas sessões valem', async () => {
     const { app } = await montar();
     const n = navegadorComCaminhos(app);
-    expect((await n.postar(`${VERCEL}/api/sessao/cliente/nova`, RITA)).status).toBe(200);
+    expect((await n.postar(`${VERCEL}/regra3/api/sessao/cliente/nova`, RITA)).status).toBe(200);
     expect((await n.postar(`${VERCEL}/fulano/api/sessao/cliente/nova`, { ...RITA, senha: 'outra-senha-1' })).status).toBe(200);
     const caminhos = [...n.cookies.values()].map((k) => k.caminho);
-    expect(caminhos).toContain('/api');
+    expect(caminhos).toContain('/regra3/api');
     expect(caminhos).toContain('/fulano/api');
 
     const quem = async (endereco: string) => ((await (await n.buscar(endereco, { headers: { 'X-Area-Da-Tela': 'cliente' } })).json()) as { cliente: { email: string } | null }).cliente;
-    expect((await quem(`${VERCEL}/api/sessao`))?.email).toBe(RITA.email);
+    expect((await quem(`${VERCEL}/regra3/api/sessao`))?.email).toBe(RITA.email);
     expect((await quem(`${VERCEL}/fulano/api/sessao`))?.email).toBe(RITA.email);
     // de novo no Regra 3 depois de usar /fulano: continua dentro
-    expect((await quem(`${VERCEL}/api/sessao`))?.email).toBe(RITA.email);
+    expect((await quem(`${VERCEL}/regra3/api/sessao`))?.email).toBe(RITA.email);
   });
 
   it('entrar com Google pela loja com barra: o endereço de volta leva o nome da loja', async () => {
@@ -192,19 +192,19 @@ describe('os cookies e os links no caminho da loja (Tarefa 3)', () => {
     expect(retornos.at(-1)).toBe('https://encomendas-natal.vercel.app/regra3/api/sessao/google/retorno');
     expect(comBarra.headers.getSetCookie().join('\n')).toMatch(/Path=\/regra3\/api\/sessao\/google(;|$)/m);
 
-    const semBarra = await app.request(`https://encomendas-natal.vercel.app/api/sessao/google/entrar`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    const semBarra = await app.request(`https://regra3.exemplo.test/api/sessao/google/entrar`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
     expect(semBarra.status).toBe(200);
-    expect(retornos.at(-1)).toBe('https://encomendas-natal.vercel.app/api/sessao/google/retorno');
+    expect(retornos.at(-1)).toBe('https://regra3.exemplo.test/api/sessao/google/retorno');
     expect(semBarra.headers.getSetCookie().join('\n')).toMatch(/Path=\/api\/sessao\/google(;|$)/m);
   });
 });
 
 describe('o Google pela loja com barra volta para as páginas da loja (Tarefa 3, correção)', () => {
   const ORIGEM = 'https://encomendas-natal.vercel.app';
-  function montarComGoogle() {
+  function montarComGoogle(configuracao = PRODUCAO) {
     const falsa = criarAutenticacaoFalsa();
     const fonte = criarFonteSemEstado(criarBancosNaMemoria(), { esperar: async () => undefined, avisar: () => undefined });
-    const app = criarApp(fonte, { autenticacao: falsa.servico, membros: criarMembrosNaMemoria(), buffets: { catalogo: criarCatalogoNaMemoria(BUFFETS), configuracao: PRODUCAO } });
+    const app = criarApp(fonte, { autenticacao: falsa.servico, membros: criarMembrosNaMemoria(), buffets: { catalogo: criarCatalogoNaMemoria(BUFFETS), configuracao } });
     /** Entra pelo Google como um navegador faria (começa em `<prefixo>/api`, escolhe a conta, volta): o `Location` da volta. */
     const peloGoogle = async (n: ReturnType<typeof navegadorComCaminhos>, prefixo: string, escolha: Parameters<typeof falsa.escolherNoGoogle>[1]) => {
       const { url } = (await (await n.postar(`${ORIGEM}${prefixo}/api/sessao/google/entrar`, {})).json()) as { url: string };
@@ -235,8 +235,8 @@ describe('o Google pela loja com barra volta para as páginas da loja (Tarefa 3,
     expect(await peloGoogle(navegadorComCaminhos(app), '/regra3', 'cancelar')).toBe('/regra3/entrar?google=cancelado');
   });
 
-  it('no endereço principal: os mesmos redirecionamentos, sem prefixo', async () => {
-    const { app, peloGoogle } = montarComGoogle();
+  it('num host legado (a raiz é o Regra 3 por HOSTS_LEGADOS): os mesmos redirecionamentos, sem prefixo', async () => {
+    const { app, peloGoogle } = montarComGoogle(configuracaoDosEnderecos({ DOMINIO_PRINCIPAL: 'exemplo.test', HOSTS_LEGADOS: 'encomendas-natal.vercel.app=regra3', NODE_ENV: 'production' }));
     const n = navegadorComCaminhos(app);
     expect(await peloGoogle(n, '', { email: 'nina@gmail.com', nome: 'Nina Nova' })).toBe('/completar-cadastro');
     expect((await n.postar(`${ORIGEM}/api/sessao/google/concluir`, NINA)).status).toBe(200);

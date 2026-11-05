@@ -186,7 +186,8 @@ export function criarAcessoLocal({ contas, usuarios }: Repositorios): Acesso {
     imediato: () => {
       const adm = ler(DA_ABA('adm', aba())) === '1' ? abertas('adm').includes('1') : abertas('adm').length === 1 && abertas('adm')[0] === '1';
       const esperarEquipe = abertas('entregador').length > 0 || abertas('cozinha').length > 0 || ler(CHAVE_ANTIGA_DA_EQUIPE) !== null;
-      return { adm, esperarEquipe };
+      // o acesso local nunca é a raiz do endereço principal (entrar geral, 04/11/2026)
+      return { adm, esperarEquipe, raiz: false };
     },
     estado: async (caminho) => {
       await trocarChaveAntiga();
@@ -202,6 +203,7 @@ export function criarAcessoLocal({ contas, usuarios }: Repositorios): Acesso {
         equipe,
         cliente: lidas.cliente.dados?.cliente ?? null,
         ...(contasDaArea.length > 1 && { contas: contasDaArea }),
+        raiz: false,
       } satisfies EstadoDaSessao;
     },
     usarConta: async (de, caminho) => {

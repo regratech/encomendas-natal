@@ -20,13 +20,14 @@ import { autenticacaoIndisponivel, type ServicoDeAutenticacao } from './autentic
 import { configuracaoDaAutenticacao, criarAutenticacaoSupabase } from './autenticacao-supabase';
 import { medidorDoAmbiente } from './frete';
 import { criarAppSemEstado } from './sem-estado';
-import { configuracaoDosEnderecos, SUBDOMINIO_DO_REGRA_3 } from './buffets';
+import { configuracaoDosEnderecos } from './buffets';
 
 /**
- * Vários buffets (F0): no computador os dados são do Regra 3, aberto por qualquer endereço (localhost, o endereço de
- * rede do computador para o celular no mesmo Wi-Fi). Só aqui: na Vercel o endereço desconhecido é 404.
+ * Vários buffets: no computador qualquer endereço é principal (localhost, o endereço de rede do computador para o
+ * celular no mesmo Wi-Fi): a raiz é a página de entrar geral e cada buffet, o Regra 3 também, abre com o nome depois da
+ * barra (04/11/2026). Só aqui: na Vercel o endereço desconhecido é 404.
  */
-const buffetsDoComputador = () => ({ configuracao: { ...configuracaoDosEnderecos(), subdominioDeQualquerEndereco: SUBDOMINIO_DO_REGRA_3 } });
+const buffetsDoComputador = () => ({ configuracao: { ...configuracaoDosEnderecos(), qualquerEnderecoEhPrincipal: true } });
 
 let app: Hono | undefined;
 
@@ -82,7 +83,7 @@ export function criarAppLocal(raiz: string): Hono {
   }
   if (process.env.SUPABASE_TABELAS?.trim() === '1') {
     console.log('Dados no Supabase, nas tabelas de cada coleção (API sem estado).');
-    app = criarAppSemEstado(process.env, { subdominioDeQualquerEndereco: SUBDOMINIO_DO_REGRA_3 })!;
+    app = criarAppSemEstado(process.env, { qualquerEnderecoEhPrincipal: true })!;
     return app;
   }
   const cliente = criarClienteDoServidor(supabase.url, supabase.chaveSecreta);

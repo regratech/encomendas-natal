@@ -3,6 +3,7 @@
  * plataforma, conferido lá). A área e a vaga da aba vão junto, como em todo pedido das telas.
  */
 import { marcarDentroDeOutroBuffet } from '@/autenticacao/aba';
+import type { BuffetDaPlataforma } from '@/autenticacao/acesso';
 import { enderecoDaApi } from './base-da-api';
 import { cabecalhosDaTela, type Buscar } from './remotos';
 import { ErroDeAcesso } from './repositorios';
@@ -120,15 +121,20 @@ export function criarPlataforma(base = enderecoDaApi('/plataforma'), buscar: Bus
     async adicionarAdministrador(id: string, dados: { nome: string; email: string; senha: string }) {
       return lerFicha(await pedir(buscar, `${base}/buffets/${encodeURIComponent(id)}/administradores`, dados));
     },
-    /** Esta aba entra no buffet (o servidor guarda no cookie da vaga desta aba). */
-    async entrar(id: string): Promise<void> {
-      await pedir(buscar, `${base}/buffets/${encodeURIComponent(id)}/entrar`, {});
+    /**
+     * Esta aba entra no buffet (o servidor guarda no cookie da vaga desta aba). `endereco`: onde o ADM do buffet abre
+     * (`/<nome>/adm/pedidos` pelo endereço com barra; `/adm/pedidos` pelo subdomínio), dito pelo servidor.
+     */
+    async entrar(id: string): Promise<{ buffet: BuffetDaPlataforma; endereco: string }> {
+      const r = await pedir(buscar, `${base}/buffets/${encodeURIComponent(id)}/entrar`, {});
       marcarDentroDeOutroBuffet(true);
+      return { buffet: r.buffet as BuffetDaPlataforma, endereco: String(r.endereco ?? '') };
     },
-    /** Esta aba volta ao Regra 3. */
-    async voltar(): Promise<void> {
-      await pedir(buscar, `${base}/sair`, {});
+    /** Esta aba volta ao Regra 3. `voltar`: a página de "Outros buffets" do Regra 3, dita pelo servidor. */
+    async sair(): Promise<{ saiu: boolean; voltar: string }> {
+      const r = await pedir(buscar, `${base}/sair`, {});
       marcarDentroDeOutroBuffet(false);
+      return { saiu: r.saiu === true, voltar: String(r.voltar ?? '') };
     },
   };
 }

@@ -240,6 +240,8 @@ export function criarAcessoRemoto(base?: string, buscar: Buscar = buscarPadrao):
         ...(contas.length > 1 && { contas }),
         ...(corpo.outrosBuffets === true && { outrosBuffets: true }),
         ...(dentroDoBuffet(corpo.dentroDoBuffet) && { dentroDoBuffet: corpo.dentroDoBuffet as BuffetDaPlataforma }),
+        raiz: corpo.raiz === true,
+        ...(typeof corpo.enderecoDaVitrine === 'string' && corpo.enderecoDaVitrine && { enderecoDaVitrine: corpo.enderecoDaVitrine }),
       } satisfies EstadoDaSessao;
     },
     usarConta: async (de, caminho) => {
@@ -278,7 +280,7 @@ export function criarAcessoRemoto(base?: string, buscar: Buscar = buscarPadrao):
     criarSenha: async (dados) => {
       const corpo = await sessao('/criar-senha', dados);
       const papel = typeof corpo.papel === 'string' ? (corpo.papel as PapelDaConta) : null;
-      return { papel, ...(typeof corpo.erro === 'string' && { aviso: corpo.erro }) };
+      return { papel, ...(typeof corpo.erro === 'string' && { aviso: corpo.erro }), ...(typeof corpo.destino === 'string' && corpo.destino && { destino: corpo.destino }) };
     },
     sair: async (tipo) => {
       await sessao('/sair', { tipo });
