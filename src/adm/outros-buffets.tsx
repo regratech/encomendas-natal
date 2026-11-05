@@ -5,9 +5,10 @@
  * reativa, exclui e desfaz a exclusão.
  */
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Building2, LogIn, Pencil, Plus, Search } from 'lucide-react';
+import { Building2, LogIn, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
+import { AbasDasSecoes } from '@/adm/secao-de-configuracao';
 import { useSessaoAdm } from '@/autenticacao/sessao';
 import { Campo } from '@/componentes/campo';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
@@ -32,6 +33,17 @@ export function textoDaSituacao(b: Pick<BuffetDaLista, 'situacao' | 'apagarEm'>)
   return b.apagarEm ? `Em exclusão, apaga em ${dataCurta(b.apagarEm)}` : 'Em exclusão';
 }
 
+/** "Apaga em 27/11/2026, às 14h" (ou "às 14h30"): o prazo da exclusão no horário de Brasília. */
+export function textoDoPrazo(apagarEm: string): string {
+  const partes = Object.fromEntries(
+    new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric', hour: 'numeric', minute: '2-digit', hourCycle: 'h23' })
+      .formatToParts(new Date(apagarEm))
+      .map((p) => [p.type, p.value]),
+  );
+  const hora = String(Number(partes.hour));
+  return `Apaga em ${partes.day}/${partes.month}/${partes.year}, às ${hora}h${partes.minute === '00' ? '' : partes.minute}`;
+}
+
 /** O endereço do buffet: com o domínio principal, o endereço inteiro; sem ele, o endereço principal com a barra e o nome (03/11/2026). */
 /** O endereço de um buffet: sempre com a barra (04/11/2026: o subdomínio não é mais usado). */
 export const enderecoDe = (nome: string) => `${window.location.origin}/${nome}`;
@@ -52,14 +64,16 @@ function PainelDaPlataforma({ plataforma }: { plataforma: Plataforma }) {
   const [aviso, setAviso] = useState('');
   const [erro, setErro] = useState('');
   const [busca, setBusca] = useState('');
-  const [mudanca, setMudanca] = useState<{ buffet: BuffetDaLista; tipo: MudancaDeSituacao } | null>(null);
+  const [mudanca, setMudanca] = useState<{ buffet: BuffetDaLista; tipo: TipoDaJanela } | null>(null);
+  const [aba, setAba] = useState<'buffets' | 'excluidos'>('buffets');
 
   const dominio = consulta.data?.dominio ?? null;
   const lista = useMemo(() => {
     const termo = normalizarNome(busca);
-    const todos = consulta.data?.buffets ?? [];
+    // padrão-dos-textos: manter (o valor guardado no banco, sem acento)
+    const todos = (consulta.data?.buffets ?? []).filter((b) => (b.situacao === 'em exclusao') === (aba === 'excluidos'));
     return termo ? todos.filter((b) => normalizarNome([b.nome, ...b.subdominios].join(' ')).includes(termo)) : todos;
-  }, [consulta.data, busca]);
+  }, [consulta.data, busca, aba]);
 
   if (consulta.isLoading) return <Carregando />;
   if (consulta.isError) return <Alerta className="mt-8">Não foi possível carregar os buffets.</Alerta>;
@@ -78,6 +92,11 @@ function PainelDaPlataforma({ plataforma }: { plataforma: Plataforma }) {
 
   async function mudar(b: BuffetDaLista, tipo: MudancaDeSituacao, confirmacao?: string) {
     await plataforma.mudar(b.id, tipo, confirmacao);
+    await cliente.invalidateQueries({ queryKey: CHAVE });
+  }
+
+  async function apagarDeVez(b: BuffetDaLista, confirmacao: string) {
+    await plataforma.apagarDeVez(b.id, confirmacao);
     await cliente.invalidateQueries({ queryKey: CHAVE });
   }
 
@@ -115,8 +134,20 @@ function PainelDaPlataforma({ plataforma }: { plataforma: Plataforma }) {
       <div className="mb-4 max-w-sm">
         <Campo rotulo="Buscar buffet" value={busca} onChange={(e) => setBusca(e.target.value)} icone={<Search />} type="search" />
       </div>
+      <div className="mb-4">
+        <AbasDasSecoes
+          rotulo="Outros buffets"
+          deitadas
+          ativa={aba}
+          aoEscolher={(id) => setAba(id as 'buffets' | 'excluidos')}
+          partes={[
+            { id: 'buffets', titulo: 'Buffets', icone: Building2 },
+            { id: 'excluidos', titulo: 'Excluídos', icone: Trash2 },
+          ]}
+        />
+      </div>
       {lista.length === 0 ? (
-        <p className="text-muted-foreground">Nenhum buffet encontrado.</p>
+        <p className="text-muted-foreground">{aba === 'excluidos' && !busca.trim() ? 'Nenhum buffet excluído.' : 'Nenhum buffet encontrado.'}</p>
       ) : (
         <ul className="grid gap-3" aria-label="Buffets">
           {lista.map((b) => (
@@ -138,9 +169,19 @@ function PainelDaPlataforma({ plataforma }: { plataforma: Plataforma }) {
                     </a>
                   </p>
                 ))}
-                <p className={cn('mt-1 text-sm font-medium', b.situacao === 'ativo' ? 'text-primary-forte' : 'text-destructive')}>{textoDaSituacao(b)}</p>
+                <p className={cn('mt-1 text-sm font-medium', b.situacao === 'ativo' ? 'text-primary-forte' : 'text-destructive')}>{aba === 'excluidos' && b.apagarEm ? textoDoPrazo(b.apagarEm) : textoDaSituacao(b)}</p>
               </div>
-              {!b.protegido && (
+              {!b.protegido && aba === 'excluidos' && (
+                <div className="flex flex-wrap gap-2">
+                  <Button size="sm" variant="outline" onClick={() => void mudar(b, 'desfazer-exclusao').catch((e: unknown) => setErro(e instanceof Error ? e.message : String(e)))}>
+                    Desfazer exclusão
+                  </Button>
+                  <Button size="sm" variant="ghost" className="text-destructive" onClick={() => setMudanca({ buffet: b, tipo: 'apagar' })}>
+                    Apagar definitivamente
+                  </Button>
+                </div>
+              )}
+              {!b.protegido && aba === 'buffets' && (
                 <div className="flex flex-wrap gap-2">
                   <Button size="sm" onClick={() => void entrar(b)}>
                     <LogIn aria-hidden />
@@ -156,34 +197,38 @@ function PainelDaPlataforma({ plataforma }: { plataforma: Plataforma }) {
                       Reativar
                     </Button>
                   )}
-                  {/* padrão-dos-textos: manter (o valor guardado no banco, sem acento) */}
-                  {b.situacao === 'em exclusao' ? (
-                    <Button size="sm" variant="outline" onClick={() => void mudar(b, 'desfazer-exclusao').catch((e: unknown) => setErro(e instanceof Error ? e.message : String(e)))}>
-                      Desfazer exclusão
-                    </Button>
-                  ) : (
-                    <Button size="sm" variant="ghost" className="text-destructive" onClick={() => setMudanca({ buffet: b, tipo: 'excluir' })}>
-                      Excluir
-                    </Button>
-                  )}
+                  <Button size="sm" variant="ghost" className="text-destructive" onClick={() => setMudanca({ buffet: b, tipo: 'excluir' })}>
+                    Excluir
+                  </Button>
                 </div>
               )}
             </li>
           ))}
         </ul>
       )}
-      <Confirmacao mudanca={mudanca} aoFechar={() => setMudanca(null)} aoConfirmar={async (texto) => mudanca && mudar(mudanca.buffet, mudanca.tipo, texto)} />
+      <Confirmacao
+        mudanca={mudanca}
+        aoFechar={() => setMudanca(null)}
+        aoConfirmar={async (texto) => {
+          if (!mudanca) return;
+          if (mudanca.tipo === 'apagar') await apagarDeVez(mudanca.buffet, texto);
+          else await mudar(mudanca.buffet, mudanca.tipo, texto);
+        }}
+      />
     </>
   );
 }
 
-/** Suspender e excluir pedem o nome do buffet digitado. */
+/** O que a janela de confirmação faz: as mudanças de situação e o apagar de vez. */
+type TipoDaJanela = MudancaDeSituacao | 'apagar';
+
+/** Suspender, excluir e apagar de vez pedem o nome do buffet digitado. */
 function Confirmacao({
   mudanca,
   aoFechar,
   aoConfirmar,
 }: {
-  mudanca: { buffet: BuffetDaLista; tipo: MudancaDeSituacao } | null;
+  mudanca: { buffet: BuffetDaLista; tipo: TipoDaJanela } | null;
   aoFechar(): void;
   aoConfirmar(texto: string): Promise<unknown>;
 }) {
@@ -195,6 +240,7 @@ function Confirmacao({
     setErro('');
   }, [mudanca]);
   const excluir = mudanca?.tipo === 'excluir';
+  const apagar = mudanca?.tipo === 'apagar';
   async function enviar(e: FormEvent) {
     e.preventDefault();
     setEnviando(true);
@@ -211,11 +257,16 @@ function Confirmacao({
     <Dialog open={!!mudanca} onOpenChange={(o) => !o && aoFechar()}>
       <DialogContent>
         <DialogHeader className="pr-6">
-          <DialogTitle>{excluir ? `Excluir o buffet ${mudanca?.buffet.nome}?` : `Suspender o buffet ${mudanca?.buffet.nome}?`}</DialogTitle>
+          <DialogTitle>
+            {apagar ? `Apagar o buffet ${mudanca?.buffet.nome} de vez?` : excluir ? `Excluir o buffet ${mudanca?.buffet.nome}?` : `Suspender o buffet ${mudanca?.buffet.nome}?`}
+          </DialogTitle>
           <DialogDescription>
-            {excluir
-              ? 'Os dados ficam guardados por 30 dias e depois são apagados. Até lá dá para desfazer.'
-              : 'O endereço do buffet deixa de abrir e ninguém de lá consegue entrar. Você ainda pode entrar nele por aqui.'}
+            {apagar
+              ? 'Tudo some: produtos, receitas, insumos, encomendas, clientes, equipe e acessos. O endereço fica livre. Isto não tem volta.'
+              : excluir
+                ? // padrão-dos-textos: manter (Excluídos é o nome da aba)
+                  'O buffet vai para os Excluídos. Depois de 3 dias, ele é apagado de vez. Até lá dá para desfazer.'
+                : 'O endereço do buffet deixa de abrir e ninguém de lá consegue entrar. Você ainda pode entrar nele por aqui.'}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={(e) => void enviar(e)} className="grid gap-4">
@@ -225,7 +276,7 @@ function Confirmacao({
               Cancelar
             </Button>
             <Button type="submit" variant="destructive" disabled={enviando || texto.trim() !== mudanca?.buffet.nome.trim()}>
-              {excluir ? 'Excluir' : 'Suspender'}
+              {apagar ? 'Apagar definitivamente' : excluir ? 'Excluir' : 'Suspender'}
             </Button>
           </DialogFooter>
         </form>

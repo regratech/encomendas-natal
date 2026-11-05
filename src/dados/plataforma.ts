@@ -86,6 +86,10 @@ export function criarPlataforma(base = enderecoDaApi('/plataforma'), buscar: Bus
     async mudar(id: string, mudanca: MudancaDeSituacao, confirmacao?: string): Promise<BuffetDaLista> {
       return (await pedir(buscar, `${base}/buffets/${encodeURIComponent(id)}/${mudanca}`, confirmacao === undefined ? {} : { confirmacao })).buffet as BuffetDaLista;
     },
+    /** Apaga o buffet de vez (só quem está em exclusão); o nome digitado vai como confirmação. */
+    async apagarDeVez(id: string, confirmacao: string): Promise<void> {
+      await pedir(buscar, `${base}/buffets/${encodeURIComponent(id)}/apagar-definitivamente`, { confirmacao });
+    },
     // a ficha do buffet: cada mudança devolve a ficha atualizada
     async ficha(id: string): Promise<{ ficha: FichaDoBuffet; dominio: string | null }> {
       return lerFicha(await pedir(buscar, `${base}/buffets/${encodeURIComponent(id)}`));
