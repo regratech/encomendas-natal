@@ -44,3 +44,12 @@ Respostas dela:
   (ler `categorias()` e gravar como `categorias.criar` faz), e declarar `categorias` nas chaves do método em
   server/chaves-dos-metodos.ts. Receitas só exigem categoria não vazia.
 - A outra conversa publica `categorias` primeiro; este ramo junta depois e liga a importação à lista.
+
+## Revisão (05/11/2026)
+- Receitas e insumos trazidos também guardam a origem (`origemNoRegra3`); "Excluir" só tira o que veio do Regra 3. A
+  receita do buffet com o mesmo id fica e a trazida ganha outro id; o insumo de mesmo nome que o buffet já tem é o dele.
+- O produto com encomenda em aberto (nem entregue, nem cancelada) fica. Texto novo (para a dona ver): "Alguns produtos
+  têm encomendas em aberto e continuam no cardápio até serem entregues."
+- Os buffets da cópia antiga de "Novo buffet" (sem a marca): o produto com o mesmo id do Regra 3 e não cadastrado à mão
+  conta como trazido; a receita da planilha com o mesmo id e título e o insumo com o mesmo id e nome também. Na dúvida, fica.
+- Só os produtos da vitrine do Regra 3 aparecem (o trazido que saiu da vitrine depois continua na lista para poder sair).

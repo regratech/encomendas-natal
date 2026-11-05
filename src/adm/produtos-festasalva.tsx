@@ -11,6 +11,8 @@ import { emFrase } from '@/lib/titulo';
 
 /** O aviso antes de excluir (texto da dona, 05/11/2026). */
 export const AVISO_DE_EXCLUIR = 'Excluir os produtos marcados do seu cardápio? As receitas e os insumos que só eles usam também saem.';
+/** Quando algum dos marcados tem encomenda em aberto e fica (05/11/2026). */
+export const AVISO_DE_ENCOMENDAS_EM_ABERTO = 'Alguns produtos têm encomendas em aberto e continuam no cardápio até serem entregues.';
 
 /**
  * O botão "Produtos Festa salva" de Produtos e de Receitas (pedido da dona de 05/11/2026): só o administrador de outro
@@ -39,13 +41,20 @@ function JanelaProdutosFestasalva({ aoFechar }: { aoFechar(): void }) {
   const lista = useQuery({ queryKey: ['produtos-festasalva'], queryFn: () => api.listar() });
   const [marcados, setMarcados] = useState<Set<string>>(new Set());
   const [confirmando, setConfirmando] = useState(false);
+  const [comEncomenda, setComEncomenda] = useState(false);
   const produtos = lista.data ?? [];
   const paraImportar = produtos.filter((p) => marcados.has(p.id) && !p.noCardapio).map((p) => p.id);
   const paraExcluir = produtos.filter((p) => marcados.has(p.id) && p.noCardapio).map((p) => p.id);
 
   const mudar = useMutation({
-    mutationFn: ({ acao, ids }: { acao: 'importar' | 'excluir'; ids: string[] }) => (acao === 'importar' ? api.importar(ids) : api.excluir(ids)),
-    onSuccess: async () => {
+    // devolve os que ficaram por ter encomenda em aberto (só ao excluir)
+    mutationFn: async ({ acao, ids }: { acao: 'importar' | 'excluir'; ids: string[] }): Promise<string[]> => {
+      if (acao === 'excluir') return (await api.excluir(ids)).mantidos;
+      await api.importar(ids);
+      return [];
+    },
+    onSuccess: async (mantidos) => {
+      setComEncomenda(mantidos.length > 0);
       setMarcados(new Set());
       setConfirmando(false);
       // os produtos, as receitas, os insumos e as embalagens mudaram: tudo é lido de novo
@@ -82,6 +91,7 @@ function JanelaProdutosFestasalva({ aoFechar }: { aoFechar(): void }) {
             ))}
           </ul>
         )}
+        {comEncomenda && <p role="status" className="text-sm text-muted-foreground">{AVISO_DE_ENCOMENDAS_EM_ABERTO}</p>}
         {mudar.isError && <Alerta>{mudar.error instanceof Error ? mudar.error.message : String(mudar.error)}</Alerta>}
         {confirmando ? (
           <div className="grid gap-3" role="alertdialog" aria-label="Excluir">

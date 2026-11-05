@@ -10,7 +10,7 @@ import { ACESSO_ADM_DE_TESTE as ACESSO_ADM, criarAcessoLocal } from '@/autentica
 import type { EstadoDaSessao } from '@/autenticacao/acesso';
 import { criarRepositoriosLocais } from '@/dados/repositorios';
 import { renderizarApp } from '../../testes/renderizar';
-import { AVISO_DE_EXCLUIR } from './produtos-festasalva';
+import { AVISO_DE_ENCOMENDAS_EM_ABERTO, AVISO_DE_EXCLUIR } from './produtos-festasalva';
 
 type Usuario = ReturnType<typeof userEvent.setup>;
 
@@ -27,7 +27,7 @@ async function entrar(u: Usuario) {
 }
 
 /** O servidor de mentira das rotas `/api/produtos-festasalva*`. */
-function servidor() {
+function servidor(comEncomenda: string[] = []) {
   const pedidos: { endereco: string; corpo?: { ids: string[] } }[] = [];
   const noCardapio = new Set(['torta']);
   const fetch = vi.fn(async (endereco: string, opcoes: RequestInit = {}) => {
@@ -35,7 +35,11 @@ function servidor() {
     pedidos.push({ endereco, corpo });
     const json = (dados: unknown) => new Response(JSON.stringify(dados), { status: 200, headers: { 'Content-Type': 'application/json' } });
     if (endereco === '/api/produtos-festasalva/importar') (corpo.ids as string[]).forEach((id) => noCardapio.add(id));
-    if (endereco === '/api/produtos-festasalva/excluir') (corpo.ids as string[]).forEach((id) => noCardapio.delete(id));
+    if (endereco === '/api/produtos-festasalva/excluir') {
+      const ids = corpo.ids as string[];
+      ids.filter((id) => !comEncomenda.includes(id)).forEach((id) => noCardapio.delete(id));
+      return json({ excluidos: { mantidos: ids.filter((id) => comEncomenda.includes(id)) } });
+    }
     if (endereco.startsWith('/api/produtos-festasalva')) {
       return json({
         produtos: [
@@ -107,5 +111,20 @@ describe('"Produtos Festa salva" nas telas', () => {
     await u.click(within(within(janela).getByRole('alertdialog')).getByRole('button', { name: 'Excluir' }));
     await waitFor(() => expect(s.pedidos.find((p) => p.endereco === '/api/produtos-festasalva/excluir')?.corpo).toEqual({ ids: ['torta'] }));
     await waitFor(() => expect(within(linhaDa('Torta de frango')).queryByText('Já no seu cardápio')).toBeNull());
+  });
+
+  it('o produto com encomenda em aberto fica: a janela avisa', async () => {
+    vi.stubGlobal('fetch', servidor(['torta']).fetch);
+    const u = userEvent.setup();
+    montar('/adm/produtos', { produtosFestasalva: true });
+    await entrar(u);
+    await u.click(await screen.findByRole('button', { name: 'Produtos Festa salva' }));
+    const janela = await screen.findByRole('dialog');
+    await u.click(await within(janela).findByLabelText('Torta de frango (Tortas)'));
+    expect(within(janela).queryByText(AVISO_DE_ENCOMENDAS_EM_ABERTO)).toBeNull();
+    await u.click(within(janela).getByRole('button', { name: 'Excluir' }));
+    await u.click(within(within(janela).getByRole('alertdialog')).getByRole('button', { name: 'Excluir' }));
+    expect(await within(janela).findByText('Alguns produtos têm encomendas em aberto e continuam no cardápio até serem entregues.')).toBeInTheDocument();
+    expect(within(janela).getByText('Já no seu cardápio')).toBeInTheDocument();
   });
 });

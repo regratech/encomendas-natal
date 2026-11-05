@@ -216,4 +216,6 @@ export interface Receita {
   rendimento?: Rendimento;
   /** O passo a passo da receita nova (opcional, 21/10/2026), na ordem, sem número: o número é o da posição. */
   passos?: string[];
+  /** Trazida do Regra 3 pelo botão "Produtos Festa salva" (05/11/2026): o id dela no Regra 3. Só estas saem por "Excluir" ali. */
+  origemNoRegra3?: string;
 }

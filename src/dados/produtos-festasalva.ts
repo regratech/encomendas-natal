@@ -26,8 +26,11 @@ export function criarProdutosFestasalva(buscar: Buscar = buscarPadrao) {
     async importar(ids: string[]): Promise<void> {
       await pedir(buscar, `${base()}/importar`, { ids });
     },
-    async excluir(ids: string[]): Promise<void> {
-      await pedir(buscar, `${base()}/excluir`, { ids });
+    /** Devolve os ids (no Regra 3) dos que ficaram por ter encomenda em aberto. */
+    async excluir(ids: string[]): Promise<{ mantidos: string[] }> {
+      const r = await pedir(buscar, `${base()}/excluir`, { ids });
+      const excluidos = (r.excluidos ?? {}) as { mantidos?: unknown };
+      return { mantidos: Array.isArray(excluidos.mantidos) ? (excluidos.mantidos as string[]) : [] };
     },
   };
 }

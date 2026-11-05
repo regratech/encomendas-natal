@@ -166,10 +166,12 @@ export interface Insumo {
    * estoque, pedido, Ordem de Produção, receita, evento ou PAX). Só existe quando verdadeiro.
    */
   naoUso?: true;
+  /** Trazido do Regra 3 pelo botão "Produtos Festa salva" (05/11/2026): o id dele no Regra 3. Só estes saem por "Excluir" ali. */
+  origemNoRegra3?: string;
 }
 
 /** O que a dona preenche no cadastro (o saldo não é campo editável). */
-export type DadosDoInsumo = Omit<Insumo, 'id' | 'saldo' | 'ultimaMovimentacaoEm' | 'outrosNomes'> & { id?: string };
+export type DadosDoInsumo = Omit<Insumo, 'id' | 'saldo' | 'ultimaMovimentacaoEm' | 'outrosNomes' | 'origemNoRegra3'> & { id?: string };
 
 export const chaveDoInsumo = (nome: string) => normalizarNome(nome);
 /** Todos os nomes (normalizados) que apontam para o insumo. */
@@ -339,6 +341,8 @@ export function atualizarInsumo(atual: Insumo, dados: DadosDoInsumo): Insumo {
     ...(atual.ultimaMovimentacaoEm !== undefined ? { ultimaMovimentacaoEm: atual.ultimaMovimentacaoEm } : {}),
     // salvar o cadastro não reativa: só `insumos.definirAtivo` muda isso
     ...(atual.ativo === false ? { ativo: false } : {}),
+    // a origem do Regra 3 ("Produtos Festa salva") fica: salvar o cadastro não a tira
+    ...(atual.origemNoRegra3 !== undefined ? { origemNoRegra3: atual.origemNoRegra3 } : {}),
   };
 }
 const precoBaseSeguro = (i: Preco) => (ehUnidade(i.unidade) ? precoBase(i) : 0);
