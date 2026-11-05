@@ -1,5 +1,5 @@
 /**
- * "Produtos Festasalva" (pedido da dona de 05/11/2026): o que a janela do botão pede ao servidor
+ * "Produtos Festa salva" (pedido da dona de 05/11/2026): o que a janela do botão pede ao servidor
  * (`/api/produtos-festasalva*`, só o administrador de outro buffet, conferido lá). O buffet é sempre o do endereço.
  */
 import { enderecoDaApi } from './base-da-api';

@@ -236,7 +236,7 @@ function Confirmacao({
 
 /**
  * "Novo buffet": o nome, o endereço (conferido enquanto digita) e o administrador. O buffet nasce sem produtos e traz os
- * do Regra 3 pelo botão "Produtos Festasalva" (05/11/2026).
+ * do Regra 3 pelo botão "Produtos Festa salva" (05/11/2026).
  */
 function NovoBuffet({
   plataforma,

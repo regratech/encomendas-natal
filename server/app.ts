@@ -842,7 +842,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
       ...(outrosBuffets && { outrosBuffets: true }),
       ...(entrada && { dentroDoBuffet: { id: entrada.buffet.id, nome: entrada.buffet.nome } }),
       ...(c.get('raiz') && { raiz: true }),
-      // "Produtos Festasalva" (05/11/2026): o botão em Produtos e Receitas, só o administrador de outro buffet (nunca o Regra 3)
+      // "Produtos Festa salva" (05/11/2026): o botão em Produtos e Receitas, só o administrador de outro buffet (nunca o Regra 3)
       ...(quem.adm && (entrada?.buffet.id ?? buffetDoPedido(c).id) !== REGRA_3 && { produtosFestasalva: true }),
       // só o administrador: o endereço da loja do buffet que ele vê (dentro de outro buffet, o daquele)
       ...(quem.adm && { enderecoDaVitrine: enderecoDaVitrine(c, entrada?.buffet.subdominios[0] ?? buffetDoPedido(c).subdominio) }),
@@ -1406,7 +1406,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
   });
 
   /**
-   * "Produtos Festasalva" (pedido da dona de 05/11/2026): só o administrador do buffet do endereço (ou a administradora da
+   * "Produtos Festa salva" (pedido da dona de 05/11/2026): só o administrador do buffet do endereço (ou a administradora da
    * plataforma que entrou nele por esta aba), nunca no Regra 3. Trazer do Regra 3 os produtos escolhidos (com receitas,
    * insumos sem saldo, embalagens, fotos e vídeos) ou tirar os que vieram de lá. O buffet vem sempre do endereço.
    */
@@ -1450,7 +1450,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
   /**
    * "Novo buffet": a linha do buffet e o endereço, a conta do administrador do buffet (com a senha que a dona digitou e
    * passa para ele; o convite por e-mail espera o domínio e o envio próprio) e o catálogo vazio (desde 05/11/2026 o
-   * buffet traz os produtos do Regra 3 que quiser pelo botão "Produtos Festasalva").
+   * buffet traz os produtos do Regra 3 que quiser pelo botão "Produtos Festa salva").
    */
   app.post('/api/plataforma/buffets', async (c) => {
     const sessao = await daPlataforma(c);

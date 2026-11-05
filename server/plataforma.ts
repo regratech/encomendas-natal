@@ -10,7 +10,7 @@
  *    administrador do Regra 3 DESTA aba precisa valer, ser do mesmo usuário do cookie e esse usuário precisa estar em
  *    `administradores_da_plataforma`. Nenhum buffet é aceito de um cabeçalho ou campo mandado pela tela;
  *  - os dados iniciais de um buffet novo: o catálogo vazio (a semente do Regra 3 nunca aparece nos outros buffets);
- *  - "Produtos Festasalva" (05/11/2026): o buffet traz do Regra 3 os produtos que escolher, com as fotos e os vídeos, as
+ *  - "Produtos Festa salva" (05/11/2026): o buffet traz do Regra 3 os produtos que escolher, com as fotos e os vídeos, as
  *    receitas que eles usam, os insumos que essas receitas pedem (com saldo zero) e as embalagens deles, ou tira os que
  *    trouxe. Nunca pedidos, clientes nem estoque.
  */
@@ -213,7 +213,7 @@ async function lerCatalogoDoRegra3(fonte: FonteDeDados): Promise<CatalogoLido> {
 
 export const MENSAGEM_PRODUTO_DESCONHECIDO = 'Um dos produtos escolhidos não existe mais no Regra 3. Atualize a lista e escolha de novo.';
 
-/** O que vai para o buffet ("Produtos Festasalva"). */
+/** O que vai para o buffet ("Produtos Festa salva"). */
 export interface CatalogoInicial {
   produtos: Produto[];
   receitas: Receita[];
@@ -280,7 +280,7 @@ async function lerArquivosDoRegra3(fonte: FonteDeDados, chaves: readonly string[
 
 /**
  * Grava os dados iniciais do buffet novo: o catálogo vazio. Desde 05/11/2026 o buffet novo nasce sem produtos, receitas
- * e insumos copiados; ele traz os que quiser pelo botão "Produtos Festasalva" (`importarDoRegra3`).
+ * e insumos copiados; ele traz os que quiser pelo botão "Produtos Festa salva" (`importarDoRegra3`).
  */
 export async function gravarDadosIniciais(fonte: FonteDeDados, buffetId: string) {
   if (buffetId === REGRA_3) throw new Error('O Regra 3 já tem os dados dele.');
@@ -296,13 +296,13 @@ export async function gravarDadosIniciais(fonte: FonteDeDados, buffetId: string)
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// "Produtos Festasalva" (pedido da dona de 05/11/2026): o administrador de cada buffet (menos o Regra 3) traz produtos
+// "Produtos Festa salva" (pedido da dona de 05/11/2026): o administrador de cada buffet (menos o Regra 3) traz produtos
 // do Regra 3 (com as receitas, os insumos sem saldo, as embalagens, as fotos e os vídeos) ou tira os que trouxe. O
 // produto trazido guarda em `origemNoRegra3` o id dele no Regra 3; depois de trazido, é do buffet (cópia independente).
 
-export const MENSAGEM_SO_NOS_OUTROS_BUFFETS = 'O botão "Produtos Festasalva" é para os outros buffets.';
+export const MENSAGEM_SO_NOS_OUTROS_BUFFETS = 'O botão "Produtos Festa salva" é para os outros buffets.';
 
-/** Um produto do Regra 3 na janela "Produtos Festasalva". */
+/** Um produto do Regra 3 na janela "Produtos Festa salva". */
 export interface ProdutoFestasalva {
   id: string;
   nome: string;

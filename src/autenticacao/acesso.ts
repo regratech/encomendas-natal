@@ -34,7 +34,7 @@ export interface EstadoDaSessao {
   raiz?: boolean;
   /** "Sua vitrine" (04/11/2026): o endereço da loja do buffet, só para o administrador (o servidor diz). */
   enderecoDaVitrine?: string;
-  /** "Produtos Festasalva" (05/11/2026): o botão em Produtos e Receitas (só o administrador de outro buffet, o servidor diz). */
+  /** "Produtos Festa salva" (05/11/2026): o botão em Produtos e Receitas (só o administrador de outro buffet, o servidor diz). */
   produtosFestasalva?: boolean;
 }
 

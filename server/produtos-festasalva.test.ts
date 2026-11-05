@@ -1,5 +1,5 @@
 /**
- * "Produtos Festasalva" (pedido da dona de 05/11/2026), de ponta a ponta na memória: o administrador de um buffet (menos
+ * "Produtos Festa salva" (pedido da dona de 05/11/2026), de ponta a ponta na memória: o administrador de um buffet (menos
  * o Regra 3) traz produtos do Regra 3 (com a receita, os insumos sem saldo, a embalagem e as fotos; a origem fica no
  * produto), importar de novo não duplica, "Excluir" tira só os trazidos e as receitas e os insumos que só eles usavam, e
  * ninguém além do administrador do próprio buffet usa as rotas.
@@ -76,7 +76,7 @@ const importar = (n: Nav, ids: string[]) => n.postar('/api/produtos-festasalva/i
 const excluir = (n: Nav, ids: string[]) => n.postar('/api/produtos-festasalva/excluir', { ids });
 const ids = <T extends { id: string }>(xs: T[]) => xs.map((x) => x.id).sort();
 
-describe('"Produtos Festasalva": importar', () => {
+describe('"Produtos Festa salva": importar', () => {
   it('copia o produto com a receita, os insumos sem saldo, a embalagem e as fotos, marca a origem; o Regra 3 fica igual', async () => {
     const { buffet, bancos, r3, dona } = await montar();
     const antesDoR3 = r3.getItem('encomendas:produtos');
@@ -141,7 +141,7 @@ describe('"Produtos Festasalva": importar', () => {
   });
 });
 
-describe('"Produtos Festasalva": excluir', () => {
+describe('"Produtos Festa salva": excluir', () => {
   it('tira só os trazidos e as receitas e os insumos que só eles usavam; o produto próprio e a receita compartilhada ficam', async () => {
     const { buffet } = await montar();
     const b = await buffet('b');
@@ -173,7 +173,7 @@ describe('"Produtos Festasalva": excluir', () => {
   });
 });
 
-describe('"Produtos Festasalva": quem pode', () => {
+describe('"Produtos Festa salva": quem pode', () => {
   it('sem sessão, cliente, equipe, administrador de outro buffet e o Regra 3: recusados', async () => {
     const { buffet, em, emVarios, dona } = await montar();
     const b = await buffet('b');

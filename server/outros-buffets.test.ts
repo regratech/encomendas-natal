@@ -118,7 +118,7 @@ describe('"Outros buffets": quem vê e quem pode', () => {
 });
 
 describe('criar um buffet e entrar nele pelo endereço dele', () => {
-  it('o buffet novo nasce vazio (05/11/2026) e traz pelo botão "Produtos Festasalva" 2 produtos com as fotos: o administrador de B entra só em B, vê só os dados de B; o Regra 3 fica igual', async () => {
+  it('o buffet novo nasce vazio (05/11/2026) e traz pelo botão "Produtos Festa salva" 2 produtos com as fotos: o administrador de B entra só em B, vê só os dados de B; o Regra 3 fica igual', async () => {
     const { dona, em, registro, falsa, membros, r3, bancos } = montar();
     const n = await dona();
     const antesDoR3 = r3.getItem('encomendas:produtos');

@@ -13,7 +13,7 @@ import { emFrase } from '@/lib/titulo';
 export const AVISO_DE_EXCLUIR = 'Excluir os produtos marcados do seu cardápio? As receitas e os insumos que só eles usam também saem.';
 
 /**
- * O botão "Produtos Festasalva" de Produtos e de Receitas (pedido da dona de 05/11/2026): só o administrador de outro
+ * O botão "Produtos Festa salva" de Produtos e de Receitas (pedido da dona de 05/11/2026): só o administrador de outro
  * buffet (o servidor diz; o Regra 3 não vê). A janela lista os produtos do Regra 3 com uma caixinha cada e a marca "Já no
  * seu cardápio". "Importar" traz os marcados que o buffet ainda não tem (com receitas, insumos sem saldo, embalagens,
  * fotos e vídeos); "Excluir" (com aviso) tira os marcados que vieram de lá, com as receitas e os insumos que só eles usam.
@@ -26,7 +26,7 @@ export function BotaoProdutosFestasalva() {
     <>
       <Button variant="outline" onClick={() => setAberta(true)}>
         <Store aria-hidden />
-        Produtos Festasalva
+        Produtos Festa salva
       </Button>
       {aberta && <JanelaProdutosFestasalva aoFechar={() => setAberta(false)} />}
     </>
@@ -66,14 +66,14 @@ function JanelaProdutosFestasalva({ aoFechar }: { aoFechar(): void }) {
     <Dialog open onOpenChange={(abrir) => !abrir && !mudar.isPending && aoFechar()}>
       <DialogContent className="max-w-lg">
         <DialogHeader className="pr-6">
-          <DialogTitle>Produtos Festasalva</DialogTitle>
+          <DialogTitle>Produtos Festa salva</DialogTitle>
         </DialogHeader>
         {lista.isLoading ? (
           <Carregando />
         ) : lista.isError ? (
           <Alerta>{lista.error instanceof Error ? lista.error.message : 'Não foi possível carregar.'}</Alerta>
         ) : (
-          <ul className="grid max-h-80 gap-2 overflow-y-auto" aria-label="Produtos Festasalva">
+          <ul className="grid max-h-80 gap-2 overflow-y-auto" aria-label="Produtos Festa salva">
             {produtos.map((p) => (
               <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                 <CaixaDeSelecao checked={marcados.has(p.id)} onChange={() => alternar(p.id)} disabled={mudar.isPending} rotulo={`${emFrase(p.nome)} (${p.categoria})`} />

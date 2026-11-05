@@ -66,7 +66,7 @@ interface SessaoDoAdm {
   dentroDoBuffet: BuffetDaPlataforma | null;
   /** "Sua vitrine" (04/11/2026): o endereço da loja do buffet (o servidor diz; sem ele, `undefined`). */
   enderecoDaVitrine: string | undefined;
-  /** "Produtos Festasalva" (05/11/2026): o botão em Produtos e Receitas (o servidor diz: o administrador de outro buffet). */
+  /** "Produtos Festa salva" (05/11/2026): o botão em Produtos e Receitas (o servidor diz: o administrador de outro buffet). */
   produtosFestasalva: boolean;
 }
 /** A conta da equipe que entrou (entregador ou cozinha). Conta desativada não entra nem continua depois de recarregar. */

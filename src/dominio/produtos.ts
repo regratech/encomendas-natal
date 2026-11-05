@@ -77,7 +77,7 @@ export interface Produto {
   /** Produto cadastrado à mão no ADM (não veio da planilha): não tem a conta da planilha. */
   criadoNoAdm?: boolean;
   /**
-   * O produto trazido do Regra 3 pelo botão "Produtos Festasalva" (05/11/2026): o id dele no Regra 3. Só os que têm este
+   * O produto trazido do Regra 3 pelo botão "Produtos Festa salva" (05/11/2026): o id dele no Regra 3. Só os que têm este
    * campo aparecem como "Já no seu cardápio" e podem sair por "Excluir" ali. Depois de trazido, o produto é do buffet.
    */
   origemNoRegra3?: string;

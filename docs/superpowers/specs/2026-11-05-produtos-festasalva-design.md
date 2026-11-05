@@ -1,7 +1,7 @@
-# Produtos Festasalva (05/11/2026)
+# Produtos Festa salva (05/11/2026)
 
 ## Pedido da dona
-"Preciso criar rápido uma parte em produto e receita que é um botão chamado Produtos Festasalva: ela importa produtos da
+"Preciso criar rápido uma parte em produto e receita que é um botão chamado Produtos Festa salva: ela importa produtos da
 Regra 3 ou exclui produtos da vitrine dela. Outra atualização é a vitrine vir sempre vazia e copiar produtos e receitas do
 Regra 3 através desse botão."
 
@@ -14,7 +14,7 @@ Respostas dela:
 - **Só os buffets novos** começam com a vitrine vazia; os que já existem ficam como estão.
 
 ## Como fica
-- Em **Produtos** e em **Receitas** do ADM de cada buffet (menos o Regra 3), um botão **"Produtos Festasalva"**.
+- Em **Produtos** e em **Receitas** do ADM de cada buffet (menos o Regra 3), um botão **"Produtos Festa salva"**.
 - O botão abre uma janela com os produtos do Regra 3 (nome e categoria), cada um com uma caixinha, e mostra quais já estão
   no buffet (marcados como "Já no seu cardápio").
   - **Importar**: os marcados que ainda não estão no buffet são copiados, como hoje acontece na criação do buffet
@@ -30,7 +30,7 @@ Respostas dela:
   sem migração de banco.
 - Só o administrador do buffet usa o botão; o Regra 3 não vê o botão.
 - Importar o mesmo produto duas vezes não duplica.
-- Textos novos (para a dona ver antes de publicar): "Produtos Festasalva", "Importar", "Excluir", "Já no seu cardápio",
+- Textos novos (para a dona ver antes de publicar): "Produtos Festa salva", "Importar", "Excluir", "Já no seu cardápio",
   e o aviso de excluir: "Excluir os produtos marcados do seu cardápio? As receitas e os insumos que só eles usam também
   saem."
 - Outro ramo (categorias por buffet) está mudando Produtos: importar mantém a categoria do Regra 3; quem juntar por último

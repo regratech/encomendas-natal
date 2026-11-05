@@ -1,5 +1,5 @@
 /**
- * "Produtos Festasalva" nas telas (pedido da dona de 05/11/2026): o botão em Produtos e em Receitas só quando o servidor
+ * "Produtos Festa salva" nas telas (pedido da dona de 05/11/2026): o botão em Produtos e em Receitas só quando o servidor
  * diz (o administrador de outro buffet; o Regra 3 não vê), a janela com as caixinhas e a marca "Já no seu cardápio",
  * "Importar" com os marcados que ainda não estão no buffet e "Excluir" com o aviso antes.
  */
@@ -49,7 +49,7 @@ function servidor() {
   return { fetch, pedidos };
 }
 
-describe('"Produtos Festasalva" nas telas', () => {
+describe('"Produtos Festa salva" nas telas', () => {
   let s: ReturnType<typeof servidor>;
   beforeEach(() => {
     s = servidor();
@@ -62,23 +62,23 @@ describe('"Produtos Festasalva" nas telas', () => {
     montar('/adm/produtos', {});
     await entrar(u);
     expect(await screen.findByRole('button', { name: 'Novo produto' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Produtos Festasalva' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Produtos Festa salva' })).toBeNull();
   });
 
   it('em Receitas também há o botão', async () => {
     const u = userEvent.setup();
     montar('/adm/receitas', { produtosFestasalva: true });
     await entrar(u);
-    expect(await screen.findByRole('button', { name: 'Produtos Festasalva' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Produtos Festa salva' })).toBeInTheDocument();
   });
 
   it('a janela: marca "Já no seu cardápio", importa os marcados que faltam e exclui com o aviso antes', async () => {
     const u = userEvent.setup();
     montar('/adm/produtos', { produtosFestasalva: true });
     await entrar(u);
-    await u.click(await screen.findByRole('button', { name: 'Produtos Festasalva' }));
+    await u.click(await screen.findByRole('button', { name: 'Produtos Festa salva' }));
     const janela = await screen.findByRole('dialog');
-    const lista = await within(janela).findByRole('list', { name: 'Produtos Festasalva' });
+    const lista = await within(janela).findByRole('list', { name: 'Produtos Festa salva' });
     const linhaDa = (nome: string) => within(lista).getByText(new RegExp(nome)).closest('li')!;
     expect(within(linhaDa('Torta de frango')).getByText('Já no seu cardápio')).toBeInTheDocument();
     expect(within(linhaDa('Salada de grãos')).queryByText('Já no seu cardápio')).toBeNull();
