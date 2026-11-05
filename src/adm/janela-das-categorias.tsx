@@ -31,15 +31,18 @@ export function JanelaDasCategorias({ produtos, aoFechar }: { produtos: Produto[
   const [erro, setErro] = useState<string | null>(null);
 
   const executar = useMutation({
-    mutationFn: (acao: () => Promise<unknown>) => acao(),
-    onSuccess: async () => {
+    mutationFn: ({ acao }: { acao: () => Promise<unknown>; fecha: boolean }) => acao(),
+    onSuccess: async (_, { fecha }) => {
       await invalidarCategorias(consultas);
-      setModo(null);
-      setErro(null);
+      // as setas não mexem no painel aberto (renomear / nova), nem no que foi digitado nele
+      if (fecha) {
+        setModo(null);
+        setErro(null);
+      }
     },
     onError: (e) => setErro(e instanceof ErroDeAcesso ? e.message : 'Não foi possível salvar.'),
   });
-  const rodar = (acao: () => Promise<unknown>) => executar.mutate(acao);
+  const rodar = (acao: () => Promise<unknown>, fecha = true) => executar.mutate({ acao, fecha });
 
   const abrir = (m: Modo, valor = '') => {
     setModo(m);
@@ -48,7 +51,10 @@ export function JanelaDasCategorias({ produtos, aoFechar }: { produtos: Produto[
     setErro(null);
   };
   const emUso = (nome: string) => produtos.filter((p) => mesmaCategoria(p.categoria, nome)).length;
-  const fechar = () => setModo(null);
+  const fechar = () => {
+    setModo(null);
+    setErro(null);
+  };
 
   return (
     <Janela titulo="Categorias da vitrine" aoFechar={aoFechar}>
@@ -58,10 +64,10 @@ export function JanelaDasCategorias({ produtos, aoFechar }: { produtos: Produto[
             <li key={nome} className="border-t border-border/60 first:border-t-0">
               <div className="flex items-center gap-1 py-2 pl-4 pr-2">
                 <span className="min-w-0 flex-1 break-words font-medium">{nome}</span>
-                <Button variant="ghost" size="icon" aria-label={`Subir ${nome}`} disabled={i === 0 || executar.isPending} onClick={() => rodar(() => repo.mover(nome, 'acima'))}>
+                <Button variant="ghost" size="icon" aria-label={`Subir ${nome}`} disabled={i === 0 || executar.isPending} onClick={() => rodar(() => repo.mover(nome, 'acima'), false)}>
                   <ChevronUp aria-hidden />
                 </Button>
-                <Button variant="ghost" size="icon" aria-label={`Descer ${nome}`} disabled={i === lista.length - 1 || executar.isPending} onClick={() => rodar(() => repo.mover(nome, 'abaixo'))}>
+                <Button variant="ghost" size="icon" aria-label={`Descer ${nome}`} disabled={i === lista.length - 1 || executar.isPending} onClick={() => rodar(() => repo.mover(nome, 'abaixo'), false)}>
                   <ChevronDown aria-hidden />
                 </Button>
                 <Button variant="ghost" size="sm" aria-label={`Renomear ${nome}`} onClick={() => abrir({ tipo: 'renomear', nome }, nome)}>

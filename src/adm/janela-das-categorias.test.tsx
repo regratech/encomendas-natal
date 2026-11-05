@@ -89,7 +89,17 @@ describe('ADM: janela Categorias da vitrine', () => {
     await u.click(within(janela).getByRole('button', { name: 'Salvar' }));
     expect(await within(janela).findByText('Dê um nome à categoria.')).toBeInTheDocument();
     await u.click(within(janela).getByRole('button', { name: 'Cancelar' }));
+    expect(within(janela).queryByText('Dê um nome à categoria.')).toBeNull();
+    expect(within(janela).queryByText('Já existe uma categoria com esse nome.')).toBeNull();
+  });
 
+  it('as setas não fecham o painel aberto nem apagam o que foi digitado', async () => {
+    const { u, janela } = await abrirCategorias();
+    await u.click(within(janela).getByRole('button', { name: 'Nova categoria' }));
+    await u.type(within(janela).getByLabelText('Nome da categoria'), 'Bebi');
+    await u.click(within(janela).getByRole('button', { name: 'Descer Tortas' }));
+    await waitFor(() => expect(nomes(janela).slice(0, 2)).toEqual(['Saladas', 'Tortas']));
+    expect(within(janela).getByLabelText('Nome da categoria')).toHaveValue('Bebi');
   });
 
   it('recusa excluir a última categoria', async () => {
