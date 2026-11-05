@@ -127,23 +127,30 @@ export function chavesDaResposta(chaves: string[], resposta: RespostaDaLeitura):
  */
 export function criarBancoSupabase(cliente: SupabaseClient): BancoDosBuffets {
   const bucket = () => cliente.storage.from(BUCKET);
-  /** Os itens de uma pasta do bucket, de 1000 em 1000 (uma pasta não tem `id`). */
+  /**
+   * Os itens DENTRO de uma pasta do bucket (`pasta` sempre termina em `/`: o limite da pasta é explícito), de 1000 em
+   * 1000 (uma pasta não tem `id`). Um nome vazio, com `/`, `.` ou `..` sairia da pasta: para tudo, nada é apagado.
+   */
   async function itensDaPasta(pasta: string): Promise<{ name: string; id: string | null }[]> {
+    if (!pasta.endsWith('/')) throw new Error(`Lista dos arquivos: a pasta precisa terminar em /: ${pasta}`);
     const itens: { name: string; id: string | null }[] = [];
     for (let inicio = 0; ; inicio += LOTE_DO_BUCKET) {
       const { data, error } = await bucket().list(pasta, { limit: LOTE_DO_BUCKET, offset: inicio });
       if (error) throw falha(`Lista dos arquivos em ${pasta}`, error);
-      itens.push(...(data ?? []).map((i) => ({ name: i.name, id: i.id ?? null })));
+      for (const i of data ?? []) {
+        if (!/^[^/]+$/.test(i.name) || i.name === '.' || i.name === '..') throw new Error(`Lista dos arquivos em ${pasta}: nome inesperado`);
+        itens.push({ name: i.name, id: i.id ?? null });
+      }
       if ((data ?? []).length < LOTE_DO_BUCKET) return itens;
     }
   }
-  /** Todos os caminhos de arquivo dentro da pasta, em todas as subpastas. */
+  /** Todos os caminhos de arquivo dentro da pasta (terminada em `/`), em todas as subpastas. */
   async function arquivosDaPasta(pasta: string): Promise<string[]> {
     const caminhos: string[] = [];
     for (const item of await itensDaPasta(pasta)) {
-      const local = `${pasta}/${item.name}`;
+      const local = `${pasta}${item.name}`;
       if (item.id) caminhos.push(local);
-      else caminhos.push(...(await arquivosDaPasta(local)));
+      else caminhos.push(...(await arquivosDaPasta(`${local}/`)));
     }
     return caminhos;
   }
@@ -151,9 +158,8 @@ export function criarBancoSupabase(cliente: SupabaseClient): BancoDosBuffets {
     doBuffet: (buffetId) => bancoSupabaseDoBuffet(cliente, exigirBuffet(buffetId)),
     async apagarArquivosDoBuffet(buffetId) {
       if (exigirBuffet(buffetId) === REGRA_3) throw new Error(MENSAGEM_BUFFET_PROTEGIDO);
-      const pasta = `${PREFIXO_DOS_BUFFETS_NO_BUCKET}${buffetId}`;
-      // só o que está dentro de `b/<buffet>/` (nunca outro caminho)
-      const caminhos = (await arquivosDaPasta(pasta)).filter((c) => c.startsWith(`${pasta}/`));
+      // só o que está dentro de `b/<buffet>/` (nunca outro caminho: cada nome listado é conferido em `itensDaPasta`)
+      const caminhos = await arquivosDaPasta(`${PREFIXO_DOS_BUFFETS_NO_BUCKET}${buffetId}/`);
       for (let i = 0; i < caminhos.length; i += LOTE_DO_BUCKET) {
         const { error } = await bucket().remove(caminhos.slice(i, i + LOTE_DO_BUCKET));
         if (error) throw falha('Remoção dos arquivos do buffet', error);
@@ -161,7 +167,7 @@ export function criarBancoSupabase(cliente: SupabaseClient): BancoDosBuffets {
       return caminhos.length;
     },
     async buffetsComArquivos() {
-      const itens = await itensDaPasta(PREFIXO_DOS_BUFFETS_NO_BUCKET.slice(0, -1));
+      const itens = await itensDaPasta(PREFIXO_DOS_BUFFETS_NO_BUCKET);
       return itens.filter((i) => !i.id && UUID.test(i.name)).map((i) => i.name);
     },
   };

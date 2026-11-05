@@ -100,12 +100,14 @@ export async function apagarVencidos(d: DependenciasDoApagar, agora: number): Pr
     }
   }
 
-  // a varredura: os arquivos de buffets que não estão mais na lista (nunca o Regra 3)
-  if (d.bancos?.buffetsComArquivos && d.bancos.apagarArquivosDoBuffet) {
+  // a varredura: os arquivos de buffets que não estão mais na lista (nunca o Regra 3). Antes de apagar, o catálogo é
+  // consultado de novo: um buffet criado durante a rodada (fora da lista do começo) fica com os arquivos dele
+  if (d.bancos?.buffetsComArquivos && d.bancos.apagarArquivosDoBuffet && d.catalogo.porId) {
     const naLista = new Set(lista.map((b) => b.id));
     for (const id of await d.bancos.buffetsComArquivos()) {
       if (id === REGRA_3 || naLista.has(id)) continue;
       try {
+        if (await d.catalogo.porId(id)) continue;
         await d.bancos.apagarArquivosDoBuffet(id);
       } catch (erro) {
         console.error('Os arquivos do buffet apagado ficaram para a próxima rodada.', id, erro instanceof Error ? erro.message : erro);

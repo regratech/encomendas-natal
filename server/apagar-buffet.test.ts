@@ -136,6 +136,20 @@ describe('apagar um buffet de vez', () => {
     expect(bancos.armazenamentoDe(REGRA_3).getItem('encomendas:produto-midia:f1')).toBe(FOTO);
   });
 
+  it('a varredura não apaga os arquivos de um buffet criado durante a rodada (fora da lista do começo)', async () => {
+    const { d, bancos, catalogo, agora } = await montar();
+    // a lista do começo da rodada, sem o buffet C; ele é criado logo depois e já tem uma foto
+    const doComeco = await catalogo.listar();
+    vi.spyOn(catalogo, 'listar').mockResolvedValueOnce(doComeco);
+    await catalogo.criar({ id: C, nome: 'Buffet C', subdominio: 'buffet-c' });
+    bancos.armazenamentoDe(C).setItem('encomendas:produto-midia:f1', FOTO);
+    const apagarArquivos = vi.spyOn(bancos, 'apagarArquivosDoBuffet');
+
+    expect(await apagarVencidos(d, agora())).toEqual({ apagados: [], falharam: [] });
+    expect(bancos.armazenamentoDe(C).getItem('encomendas:produto-midia:f1')).toBe(FOTO);
+    expect(apagarArquivos).not.toHaveBeenCalled();
+  });
+
   it('sozinho: só os vencidos', async () => {
     const { d, catalogo, registro, avancar, agora, falsa } = await montar();
     await catalogo.criar({ id: C, nome: 'Buffet C', subdominio: 'buffet-c' });
@@ -186,21 +200,26 @@ describe('apagar um buffet de vez', () => {
   });
 
   it('no Supabase, os arquivos saem só de b/<buffet>/ (todas as subpastas) e o Regra 3 é recusado', async () => {
-    // o bucket de mentira: pastas sem `id`, arquivos com `id`
+    // o bucket de mentira: pastas sem `id`, arquivos com `id`; só responde à pasta pedida com `/` no fim
     const arvore: Record<string, { name: string; id: string | null }[]> = {
-      b: [
+      'b/': [
         { name: B, id: null },
         { name: REGRA_3, id: null },
         { name: 'nao-e-buffet', id: null },
       ],
-      [`b/${B}`]: [
+      [`b/${B}/`]: [
         { name: 'encomendas', id: null },
         { name: 'solto.png', id: 'a1' },
       ],
-      [`b/${B}/encomendas`]: [{ name: 'produto-midia', id: null }],
-      [`b/${B}/encomendas/produto-midia`]: [
+      [`b/${B}/encomendas/`]: [{ name: 'produto-midia', id: null }],
+      [`b/${B}/encomendas/produto-midia/`]: [
         { name: 'f1', id: 'a2' },
         { name: 'f2', id: 'a3' },
+      ],
+      // um nome que sairia da pasta: nada é apagado
+      [`b/${D}/`]: [
+        { name: 'f1', id: 'a4' },
+        { name: '..', id: null },
       ],
     };
     const removidos: string[][] = [];
@@ -222,6 +241,7 @@ describe('apagar um buffet de vez', () => {
     expect(removidos.flat().sort()).toEqual([`b/${B}/encomendas/produto-midia/f1`, `b/${B}/encomendas/produto-midia/f2`, `b/${B}/solto.png`]);
     removidos.length = 0;
     await expect(bancos.apagarArquivosDoBuffet!(REGRA_3)).rejects.toThrow();
+    await expect(bancos.apagarArquivosDoBuffet!(D)).rejects.toThrow('nome inesperado');
     expect(removidos).toEqual([]);
   });
 });
