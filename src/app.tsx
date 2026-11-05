@@ -20,6 +20,7 @@ import { AcoesDoTopo, ProvedorDaBusca } from '@/cliente/topo-da-loja';
 import { RecuperarSenha } from '@/cliente/recuperar-senha';
 import { CriarSenha } from '@/cliente/criar-senha';
 import { EntrarGeral } from '@/cliente/entrar-geral';
+import { Privacidade, Termos } from '@/cliente/paginas-legais';
 import { useSessao } from '@/autenticacao/sessao';
 import { Carregando } from '@/componentes/pagina';
 import { Topo } from '@/componentes/topo';
@@ -198,6 +199,8 @@ const ROTAS_DA_RAIZ: RouteObject[] = [
   ROTA_DO_ADM,
   { path: '/criar-senha', element: <CriarSenha /> },
   { path: '/recuperar-senha', element: <RecuperarSenha /> },
+  { path: '/privacidade', element: <Privacidade /> },
+  { path: '/termos', element: <Termos /> },
   { path: '*', element: <EntrarGeral /> },
 ];
 

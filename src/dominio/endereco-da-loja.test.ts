@@ -78,3 +78,11 @@ describe('nomeDaLojaDoNome (04/11/2026: o endereço sai do nome do buffet)', () 
     expect(nomeDaLojaDoNome('a'.repeat(39) + ' b c')).toBe('a'.repeat(39));
   });
 });
+
+describe('páginas legais da raiz', () => {
+  it('/privacidade e /termos não são loja e ficam reservados no sistema', () => {
+    expect(nomeDaLojaNoCaminho('/privacidade')).toBeUndefined();
+    expect(nomeDaLojaNoCaminho('/termos')).toBeUndefined();
+    expect(NOMES_DO_SISTEMA).toEqual(expect.arrayContaining(['privacidade', 'termos']));
+  });
+});
