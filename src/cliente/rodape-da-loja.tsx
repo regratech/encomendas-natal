@@ -1,10 +1,12 @@
 import { createContext, useContext, type SVGProps } from 'react';
 import { createPortal } from 'react-dom';
+import { useLocation } from 'react-router-dom';
 import { Facebook, Globe, Instagram, Mail, MapPin, Phone, Store, Truck, type LucideIcon } from 'lucide-react';
 import { IconeDoWhatsApp } from '@/componentes/icone-whatsapp';
 import { useIdentidadeVisual } from '@/componentes/identidade-visual';
 import { Logo } from '@/componentes/logo';
 import { useConfiguracao } from '@/dados/consultas';
+import { NOMES_DOS_DIAS, horarioConfigurado } from '@/dominio/retirada';
 import { itensDoRodape, type ItemDoRodape } from '@/dominio/vitrine-publica';
 import { cn } from '@/lib/utils';
 import { useNomeDoBuffet } from './nome-do-buffet';
@@ -66,14 +68,17 @@ export const LugarDoRodape = createContext<HTMLElement | null>(null);
  * ("Entrega" sempre e "Retirada" com endereço de retirada) com o endereço embaixo. Uma linha vertical separa a coluna
  * "Fale conosco": WhatsApp, telefone, e-mail e Instagram (o Regra 3, também Facebook, TikTok e site), só o que estiver
  * preenchido. Sem nenhum contato, nem a coluna nem a linha aparecem. Embaixo, a faixa mais escura com o ano, o nome e os
- * direitos reservados. No celular as colunas ficam uma embaixo da outra. O espaço de baixo (`pb-28`) deixa a barra da
- * sacola, presa embaixo, sem cobrir o texto.
+ * direitos reservados. No celular as colunas ficam uma embaixo da outra. O conteúdo usa a mesma largura e margem da loja. O espaço
+ * da barra da sacola, presa embaixo, vem do layout e só existe quando a barra aparece.
  */
 export function RodapeDaLoja() {
   const configuracao = useConfiguracao();
   const identidade = useIdentidadeVisual();
   const nome = useNomeDoBuffet();
   const lugar = useContext(LugarDoRodape);
+  const { pathname } = useLocation();
+  // a mesma largura e a mesma margem do conteúdo da loja (o <main> do layout)
+  const largura = cn('mx-auto max-w-5xl px-4 sm:px-6', pathname === '/' && 'xl:max-w-7xl');
   const c = configuracao.data;
   if (!c) return null;
   const frase = identidade.data?.fraseDaVitrine?.trim() || FRASE_DO_RODAPE;
@@ -82,34 +87,48 @@ export function RodapeDaLoja() {
   const itens = c.outroBuffet ? todos.filter((i) => TIPOS_DE_OUTRO_BUFFET.includes(i.tipo)) : todos;
   const endereco = itens.find((i) => i.tipo === 'endereco');
   const contatos = itens.filter((i) => i.tipo !== 'endereco');
+  // o horário de retirada que a dona configurou (só os dias abertos), no mesmo "das 09:00 às 18:00" do editor dela
+  const horarios = retirada && horarioConfigurado(c.horarioDeRetirada)
+    ? c.horarioDeRetirada.dias.flatMap((d, i) => (d.aberto ? [{ dia: NOMES_DOS_DIAS[i], inicio: d.inicio, fim: d.fim }] : []))
+    : [];
 
   const rodape = (
     <footer aria-label="Contatos do buffet" className="mt-14 border-t border-border bg-card text-[14px]">
-      <div className="mx-auto flex max-w-5xl xl:max-w-7xl flex-col gap-8 px-4 py-10 sm:px-6 lg:flex-row lg:gap-0">
-        <div className="flex min-w-0 flex-col gap-3 lg:flex-1 lg:pr-12">
+      <div className={cn(largura, 'flex flex-col gap-8 py-10 lg:flex-row lg:gap-0')}>
+        <div className="flex min-w-0 flex-col gap-3 lg:flex-1">
           <Logo altura={40} decorativa className="max-w-[160px] object-contain" />
           <p className="font-titulo text-[18px] font-semibold leading-snug text-foreground">{nome}</p>
           <p data-frase-do-rodape className="break-words text-muted-foreground">
             {frase}
           </p>
-          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] font-medium text-muted-foreground">
-            <li className="inline-flex items-center gap-1.5">
-              <Truck className="h-4 w-4" aria-hidden />
-              Entrega
-            </li>
-            {retirada && (
-              <li className="inline-flex items-center gap-1.5">
-                <Store className="h-4 w-4" aria-hidden />
-                Retirada
-              </li>
-            )}
-          </ul>
           {endereco && (
             <ul>
               <Item item={endereco} />
             </ul>
           )}
         </div>
+        <section aria-label="Atendimento" data-coluna-atendimento className="min-w-0 lg:flex-1 lg:border-l lg:border-border lg:px-12">
+          <h2 className="sobretitulo mb-2">Atendimento</h2>
+          <ul className="grid gap-1.5 text-muted-foreground">
+            <li className="inline-flex items-center gap-2.5 py-1">
+              <Truck className="h-4 w-4 shrink-0 text-fraca" aria-hidden />
+              Entrega
+            </li>
+            {retirada && (
+              <li className="grid gap-1 py-1">
+                <span className="inline-flex items-center gap-2.5">
+                  <Store className="h-4 w-4 shrink-0 text-fraca" aria-hidden />
+                  Retirada
+                </span>
+                {horarios.map((h) => (
+                  <span key={h.dia} data-horario-de-retirada className="pl-[26px] text-[13px]">
+                    {h.dia}: {h.inicio} às {h.fim}
+                  </span>
+                ))}
+              </li>
+            )}
+          </ul>
+        </section>
         {contatos.length > 0 && (
           <section aria-label="Fale conosco" data-coluna-fale-conosco className="min-w-0 lg:flex-1 lg:border-l lg:border-border lg:pl-12">
             <h2 className="sobretitulo mb-2">Fale conosco</h2>
@@ -121,9 +140,11 @@ export function RodapeDaLoja() {
           </section>
         )}
       </div>
-      <p className="bg-muted px-4 pb-28 pt-4 text-center text-[12px] text-muted-foreground sm:px-6">
-        © {new Date().getFullYear()} {nome}. Todos os direitos reservados.
-      </p>
+      <div className="bg-muted py-4 text-center text-[12px] text-muted-foreground">
+        <p className={largura}>
+          © {new Date().getFullYear()} {nome}. Todos os direitos reservados.
+        </p>
+      </div>
     </footer>
   );
   return lugar ? createPortal(rodape, lugar) : rodape;

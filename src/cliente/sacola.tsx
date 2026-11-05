@@ -344,6 +344,12 @@ export function ResumoDosValores({
 }
 
 /** Fixa no rodapé enquanto há itens: quantas unidades, o total e "Ver sacola", que leva à página da sacola. */
+/** Se a barra da sacola (presa embaixo) está na tela: a sacola tem itens. Quem desenha o fim da página usa isto para guardar o espaço dela. */
+export function useBarraDaSacolaVisivel(): boolean {
+  const { itens, carregando } = useItensDaSacola();
+  return !carregando && itens.length > 0;
+}
+
 export function BarraDaSacola() {
   const { itens, total, carregando } = useItensDaSacola();
   const unidades = itens.reduce((soma, i) => soma + i.quantidade, 0);

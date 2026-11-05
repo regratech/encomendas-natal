@@ -198,8 +198,8 @@ describe('loja: busca e categorias', () => {
   it('as seções de todas as categorias aparecem ao mesmo tempo, e a barra fica presa logo abaixo do topo', async () => {
     renderizarApp('/');
     await screen.findByText('Beef Wellington');
-    // o nome do buffet na capa também é um título; aqui contam só os das seções
-    const titulos = screen.getAllByRole('heading', { level: 2 }).filter((h) => !h.closest('[aria-label="Capa do buffet"]')).map((h) => h.textContent);
+    // o nome do buffet na capa e os títulos do rodapé também são títulos; aqui contam só os das seções
+    const titulos = screen.getAllByRole('heading', { level: 2 }).filter((h) => !h.closest('[aria-label="Capa do buffet"]') && !h.closest('footer')).map((h) => h.textContent);
     expect(titulos).toEqual(['Tortas', 'Saladas', 'Pratos Principais', 'Acompanhamentos', 'Sobremesas']);
     expect(document.getElementById('categoria-pratos-principais')).toContainElement(screen.getByText('Beef Wellington'));
     expect(screen.getByRole('navigation', { name: 'Categorias' }).closest('.sticky')).toHaveClass('top-16');
