@@ -75,6 +75,27 @@ describe('a loja aberta pela barra', () => {
     expect(window.location.pathname).toBe('/fulano');
   });
 
+  it('em /fulano, as abas vêm da lista de categorias desse buffet, pedida à API dele (04/11/2026)', async () => {
+    const conta = await entrarComoCliente();
+    const pedidos = servidorDaLoja(conta);
+    // a lista guardada no servidor de fulano: uma categoria só dele, em primeiro
+    const doFulano = criarRepositoriosLocais(localStorage);
+    await doFulano.categorias.criar('Pratos Especiais');
+    for (let i = 0; i < 5; i++) await doFulano.categorias.mover('Pratos Especiais', 'acima');
+    const beef = (await doFulano.produtos.listar()).find((p) => p.id === 'beef-wellington')!;
+    await doFulano.produtos.salvar({ ...beef, categoria: 'Pratos Especiais' });
+    abrirEm('/fulano');
+    montarComoNoNavegador();
+    await screen.findByText('Beef Wellington');
+    const barra = screen.getByRole('navigation', { name: 'Categorias' });
+    expect(within(barra).getAllByRole('button')[0]).toHaveTextContent('Pratos Especiais');
+    const corpos = vi.mocked(fetch).mock.calls.map(([endereco, opcoes]) => [String(endereco), String(opcoes?.body ?? '')]);
+    const daLista = corpos.filter(([, corpo]) => corpo.includes('"grupo":"categorias"')).map(([endereco]) => endereco);
+    expect(daLista.length).toBeGreaterThan(0);
+    expect(new Set(daLista)).toEqual(new Set(['/fulano/api/repositorio']));
+    expect(pedidos.filter((p) => !p.startsWith('/fulano/api/'))).toEqual([]);
+  });
+
   it('sem conta, a vitrine abre dentro da barra, e o entrar e o criar conta continuam nela', async () => {
     servidorDaLoja(null);
     abrirEm('/fulano');

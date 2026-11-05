@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alerta, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { useCategorias, useConfiguracao, useEmbalagens, useProdutosAoVivo } from '@/dados/consultas';
-import { categoriasDaTela } from '@/dominio/categorias';
+import { CATEGORIAS_DE_FABRICA, categoriasDaTela } from '@/dominio/categorias';
 import { apareceNaLoja, type Embalagem, type Produto } from '@/dominio/produtos';
 import { modoDaVitrineDe, type ModoDeExibicao } from '@/dominio/vitrine-publica';
 import { cn } from '@/lib/utils';
@@ -48,14 +48,16 @@ export function Loja() {
   // O aviso de itens esgotados vale para esta visita à loja.
   useEffect(() => dispensarAviso, [dispensarAviso]);
 
-  const erro = produtos.isError || embalagens.isError || listaDeCategorias.isError;
-  // espera a configuração (o modo da loja) para não mostrar a lista e logo trocar pelos cartões; sem ela, a lista
-  const pronto = !!produtos.data && !!embalagens.data && !!listaDeCategorias.data && (!!configuracao.data || configuracao.isError);
+  const erro = produtos.isError || embalagens.isError;
+  // espera a configuração (o modo da loja) para não mostrar a lista e logo trocar pelos cartões; sem ela, a lista. Espera
+  // também a lista de categorias (a ordem das abas); se ela falhar, os produtos aparecem na ordem de fábrica.
+  const pronto =
+    !!produtos.data && !!embalagens.data && (!!configuracao.data || configuracao.isError) && (!!listaDeCategorias.data || listaDeCategorias.isError);
   const modo = modoDaVitrineDe(configuracao.data?.modoDaVitrine);
   const aVenda = useMemo(() => (pronto ? produtos.data!.filter(apareceNaLoja) : []), [pronto, produtos.data]);
   // O filtro só oferece as categorias que têm algo na vitrine, na ordem da lista do buffet (04/11/2026); a de um produto
   // antigo que ficou fora da lista vem no fim.
-  const categorias = categoriasDaTela(listaDeCategorias.data ?? [], aVenda.map((p) => p.categoria)).filter((c) => aVenda.some((p) => p.categoria === c));
+  const categorias = categoriasDaTela(listaDeCategorias.data ?? CATEGORIAS_DE_FABRICA, aVenda.map((p) => p.categoria)).filter((c) => aVenda.some((p) => p.categoria === c));
   const termo = semAcento(busca);
   const secoes = categorias
     .map((c) => ({ categoria: c, itens: aVenda.filter((p) => p.categoria === c && (!termo || semAcento(p.nome).includes(termo))) }))
