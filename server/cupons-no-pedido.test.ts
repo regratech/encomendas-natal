@@ -79,8 +79,8 @@ describe('cupons: quem pode', () => {
     await repos.cupons.salvar(cupom({ pedidoMinimo: 50 }));
     await repos.cupons.salvar(cupom({ id: 'c2', codigo: 'DESLIGADO', ativo: false }));
     const visitante = navegador(app);
-    expect(await resultado(visitante.chamar('cupons', 'conferir', 'natal10', 200))).toEqual({ codigo: 'NATAL10', desconto: 20 });
-    expect(await resultado(ana.chamar('cupons', 'conferir', 'NATAL10', 100))).toEqual({ codigo: 'NATAL10', desconto: 10 });
+    expect(await resultado(visitante.chamar('cupons', 'conferir', 'natal10', 200))).toEqual({ codigo: 'NATAL10', desconto: 20, porcentagem: 10 });
+    expect(await resultado(ana.chamar('cupons', 'conferir', 'NATAL10', 100))).toEqual({ codigo: 'NATAL10', desconto: 10, porcentagem: 10 });
     expect(await erroDe(visitante.chamar('cupons', 'conferir', 'NATAL10', 49))).toEqual({ status: 400, erro: mensagemDoPedidoMinimo(50) });
     expect(await erroDe(visitante.chamar('cupons', 'conferir', 'DESLIGADO', 200))).toEqual({ status: 400, erro: MENSAGEM_CUPOM_NAO_ENCONTRADO });
     expect(await erroDe(visitante.chamar('cupons', 'conferir', 'NAOEXISTE', 200))).toEqual({ status: 400, erro: MENSAGEM_CUPOM_NAO_ENCONTRADO });
@@ -93,12 +93,12 @@ describe('cupom no pedido', () => {
     await repos.cupons.salvar(cupom());
     const feito = await resultado<Pedido>(ana.chamar('pedidos', 'criar', pedido({ cupom: { codigo: 'natal10', desconto: 999 }, total: 0 })));
     const desconto = arredondar(feito.subtotal * 0.1);
-    expect(feito.cupom).toEqual({ codigo: 'NATAL10', desconto });
+    expect(feito.cupom).toEqual({ codigo: 'NATAL10', desconto, porcentagem: 10 });
     expect(feito.total).toBe(arredondar(feito.subtotal - desconto));
     expect((await repos.cupons.listar())[0].usos).toBe(1);
     // uma gravação do ADM depois não troca nem tira o cupom do pedido
     await repos.pedidos.salvar({ ...feito, cupom: undefined });
-    expect((await repos.pedidos.obter(feito.id))?.cupom).toEqual({ codigo: 'NATAL10', desconto });
+    expect((await repos.pedidos.obter(feito.id))?.cupom).toEqual({ codigo: 'NATAL10', desconto, porcentagem: 10 });
   });
 
   it('um código trocado na tela (desligado ou que não existe) é recusado: nada é gravado e o uso não conta', async () => {

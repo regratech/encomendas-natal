@@ -37,19 +37,21 @@ describe('cupom de desconto (04/11/2026)', () => {
     await u.type(within(painel).getByLabelText('Cupom de desconto'), 'nada');
     await u.click(within(painel).getByRole('button', { name: 'Aplicar' }));
     expect(await within(painel).findByText('Cupom não encontrado.')).toBeInTheDocument();
-    expect(within(painel).queryByText(/^Desconto/)).toBeNull();
+    expect(within(painel).queryByText(/^Cupom NATAL10/)).toBeNull();
 
     await u.clear(within(painel).getByLabelText('Cupom de desconto'));
     await u.type(within(painel).getByLabelText('Cupom de desconto'), 'natal10{Enter}');
-    const linha = (await within(painel).findByText('Desconto (NATAL10)')).parentElement!;
+    // o cupom de valor fixo: "Cupom CÓDIGO", sem porcentagem, com o desconto em verde
+    const linha = (await within(painel).findByText('Cupom NATAL10')).parentElement!;
     expect(linha).toHaveTextContent('-R$ 20,00');
-    // o desconto vem antes da entrega
+    expect(within(linha).getByText(/R\$ 20,00/)).toHaveClass('text-success');
+    // o cupom vem logo abaixo da entrega (06/11/2026)
     const rotulos = within(painel).getAllByRole('term').map((t) => t.textContent);
-    expect(rotulos).toEqual(['Subtotal', 'Desconto (NATAL10)', 'Frete', 'Total']);
+    expect(rotulos).toEqual(['Subtotal', 'Frete', 'Cupom NATAL10', 'Total']);
     expect(within(painel).getByText('Total').nextElementSibling).toHaveTextContent('R$ 144,40');
 
     await u.click(within(painel).getByRole('button', { name: 'Remover cupom' }));
-    expect(within(painel).queryByText('Desconto (NATAL10)')).toBeNull();
+    expect(within(painel).queryByText('Cupom NATAL10')).toBeNull();
     expect(within(painel).getByText('Total').nextElementSibling).toHaveTextContent('R$ 164,40');
     expect(within(painel).getByLabelText('Cupom de desconto')).toBeInTheDocument();
   });
@@ -69,7 +71,9 @@ describe('cupom de desconto (04/11/2026)', () => {
     renderizarApp('/finalizar', { repositorios: repos });
     await u.type(await screen.findByLabelText('Cupom de desconto'), 'natal10');
     await u.click(screen.getByRole('button', { name: 'Aplicar' }));
-    expect(await screen.findByText('Desconto (NATAL10)')).toBeInTheDocument();
+    // o cupom de porcentagem mostra a porcentagem
+    expect(await screen.findByText('Cupom NATAL10 (10%)')).toBeInTheDocument();
+    expect(screen.getAllByRole('term').map((t) => t.textContent).slice(-3)).toEqual(['Entrega', 'Cupom NATAL10 (10%)', 'Total']);
 
     await u.type(screen.getByLabelText('WhatsApp'), '11987654321');
     await u.click(screen.getByRole('button', { name: 'Continuar' }));
@@ -84,15 +88,16 @@ describe('cupom de desconto (04/11/2026)', () => {
 
     // no passo Pagamento, o Resumo dentro do quadro do pagamento continua com o desconto
     await u.click(await screen.findByRole('radio', { name: /Outras formas de pagamento/ }));
-    expect(screen.getByText('Desconto (NATAL10)').parentElement).toHaveTextContent('-R$ 16,44');
+    expect(screen.getByText('Cupom NATAL10 (10%)').parentElement).toHaveTextContent('-R$ 16,44');
     expect(screen.getByRole('button', { name: 'Remover cupom' })).toBeInTheDocument();
     await u.click(screen.getByRole('button', { name: 'Confirmar encomenda' }));
     expect(await screen.findByRole('heading', { name: 'Encomenda recebida!' })).toBeInTheDocument();
-    // a encomenda recebida mostra a linha do desconto
-    expect(screen.getByText('Desconto (NATAL10)').parentElement).toHaveTextContent('-R$ 16,44');
+    // a encomenda recebida mostra a linha do cupom, logo abaixo da entrega
+    expect(screen.getByText('Cupom NATAL10 (10%)').parentElement).toHaveTextContent('-R$ 16,44');
+    expect(screen.getAllByRole('term').map((t) => t.textContent).slice(-3)).toEqual(['Entrega', 'Cupom NATAL10 (10%)', 'Total']);
 
     const [pedido] = await repos.pedidos.listar();
-    expect(pedido.cupom).toEqual({ codigo: 'NATAL10', desconto: 16.44 });
+    expect(pedido.cupom).toEqual({ codigo: 'NATAL10', desconto: 16.44, porcentagem: 10 });
     expect(pedido.total).toBe(147.96);
     expect((await repos.cupons.listar())[0].usos).toBe(1);
   });
@@ -104,7 +109,7 @@ describe('cupom de desconto (04/11/2026)', () => {
     renderizarApp('/finalizar', { repositorios: repos, consultas });
     await u.type(await screen.findByLabelText('Cupom de desconto'), 'natal10');
     await u.click(screen.getByRole('button', { name: 'Aplicar' }));
-    expect(await screen.findByText('Desconto (NATAL10)')).toBeInTheDocument();
+    expect(await screen.findByText('Cupom NATAL10 (10%)')).toBeInTheDocument();
     await u.type(screen.getByLabelText('WhatsApp'), '11987654321');
     await u.click(screen.getByRole('button', { name: 'Continuar' }));
     await u.type(await screen.findByLabelText('CEP'), '01234567');
@@ -134,6 +139,6 @@ describe('cupom de desconto (04/11/2026)', () => {
     // com a resposta, o desconto volta e a encomenda pode ser confirmada
     await act(async () => responder());
     await waitFor(() => expect(screen.getByRole('button', { name: 'Confirmar encomenda' })).toBeEnabled());
-    expect(screen.getByText('Desconto (NATAL10)')).toBeInTheDocument();
+    expect(screen.getByText('Cupom NATAL10 (10%)')).toBeInTheDocument();
   });
 });

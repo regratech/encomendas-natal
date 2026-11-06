@@ -8,7 +8,7 @@ import { Label } from '@/componentes/ui/label';
 import { useEmbalagens, useProdutos } from '@/dados/consultas';
 import { chaveDaLoja } from '@/dados/base-da-api';
 import { useRepositorios } from '@/dados/contexto';
-import { normalizarCodigo, type CupomDoPedido } from '@/dominio/cupons';
+import { normalizarCodigo, rotuloDoCupom, type CupomDoPedido } from '@/dominio/cupons';
 import { arredondar, formatarReais } from '@/dominio/dinheiro';
 import { textoDoFrete, type FreteDoPedido } from '@/dominio/frete';
 import { montarItem, totais, type ItemDoPedido } from '@/dominio/pedidos';
@@ -325,16 +325,17 @@ export function ResumoDosValores({
         <dt className="text-muted-foreground">Subtotal</dt>
         <dd className="numeros font-medium">{formatarReais(subtotal)}</dd>
       </div>
-      {cupom && (
-        <div className="flex justify-between gap-4">
-          <dt className="text-muted-foreground">Desconto ({cupom.codigo})</dt>
-          <dd className="numeros font-medium">{formatarReais(-cupom.desconto)}</dd>
-        </div>
-      )}
       <div className="flex justify-between gap-4 text-muted-foreground">
         <dt>{rotuloDoFrete}</dt>
         <dd className="numeros text-right">{textoDaLinhaDoFrete(frete, retirada)}</dd>
       </div>
+      {/* o cupom logo abaixo da entrega, com a porcentagem no cupom de porcentagem (06/11/2026) */}
+      {cupom && (
+        <div className="flex justify-between gap-4">
+          <dt className="text-muted-foreground">{rotuloDoCupom(cupom)}</dt>
+          <dd className="numeros font-medium text-success">{formatarReais(-cupom.desconto)}</dd>
+        </div>
+      )}
       <div className="mt-1 flex items-baseline justify-between gap-4 border-t pt-3">
         <dt className="font-semibold">Total</dt>
         <dd className="numeros font-titulo text-[22px] font-semibold text-foreground">{formatarReais(total)}</dd>

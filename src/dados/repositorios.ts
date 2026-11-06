@@ -143,7 +143,7 @@ import {
   renomear as renomearCategoria,
   type DirecaoDaCategoria,
 } from '@/dominio/categorias';
-import { acharCupom, aplicarCupom, cupomParaGuardar, MENSAGEM_CUPOM_ESGOTADO, type Cupom, type CupomDoPedido } from '@/dominio/cupons';
+import { acharCupom, aplicarCupom, cupomDoPedido, cupomParaGuardar, MENSAGEM_CUPOM_ESGOTADO, type Cupom, type CupomDoPedido } from '@/dominio/cupons';
 import { estaAVenda, PREFIXO_DAS_MIDIAS, videosDoProduto, type Embalagem, type Fornecedor, type Midia, type Produto, type Receita } from '@/dominio/produtos';
 import type { TarefaDeProducao } from '@/dominio/tarefas';
 import type { Veiculo } from '@/dominio/veiculos';
@@ -1277,7 +1277,7 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
           const { subtotal } = totais(novo.itens);
           const conta = aplicarCupom(cupom, subtotal, new Date());
           if ('recusa' in conta) throw new ErroDeAcesso(conta.recusa);
-          novo = { ...novo, cupom: { codigo: cupom!.codigo, desconto: conta.desconto }, ...totais(novo.itens, novo.frete, conta.desconto) };
+          novo = { ...novo, cupom: cupomDoPedido(cupom!, conta.desconto), ...totais(novo.itens, novo.frete, conta.desconto) };
           cuponsComUso = cupons.map((c) => (c.id === cupom!.id ? { ...c, usos: c.usos + 1 } : c));
         }
         // Contador permanente: o número de um pedido apagado de vez (ou na lixeira) nunca volta. Sem contador, parte do
@@ -1614,7 +1614,7 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
         const subtotal = typeof subtotalDosProdutos === 'number' && Number.isFinite(subtotalDosProdutos) ? Math.max(subtotalDosProdutos, 0) : 0;
         const conta = aplicarCupom(cupom, subtotal, new Date());
         if ('recusa' in conta) throw new ErroDeAcesso(conta.recusa);
-        return { codigo: cupom!.codigo, desconto: conta.desconto };
+        return cupomDoPedido(cupom!, conta.desconto);
       },
     },
     categorias: {

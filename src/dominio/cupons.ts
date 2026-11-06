@@ -36,7 +36,20 @@ export interface Cupom {
 export interface CupomDoPedido {
   codigo: string;
   desconto: number;
+  /** No cupom de porcentagem, a porcentagem (o Resumo mostra "Cupom CÓDIGO (10%)", 06/11/2026); no de valor fixo, sem o campo. */
+  porcentagem?: number;
 }
+
+/** O que o pedido guarda do cupom aplicado: o código, o desconto calculado e, no de porcentagem, a porcentagem. */
+export const cupomDoPedido = (cupom: Cupom, desconto: number): CupomDoPedido => ({
+  codigo: cupom.codigo,
+  desconto,
+  ...(cupom.tipo === 'porcentagem' && { porcentagem: cupom.desconto }),
+});
+
+/** O rótulo da linha do cupom no Resumo: "Cupom NATAL10" ou, no de porcentagem, "Cupom NATAL10 (10%)". */
+export const rotuloDoCupom = (cupom: CupomDoPedido): string =>
+  `Cupom ${cupom.codigo}${cupom.porcentagem !== undefined ? ` (${String(cupom.porcentagem).replace('.', ',')}%)` : ''}`;
 
 export const MENSAGEM_CUPOM_NAO_ENCONTRADO = 'Cupom não encontrado.';
 export const MENSAGEM_CUPOM_VENCIDO = 'Este cupom venceu.';
