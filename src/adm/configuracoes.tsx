@@ -16,47 +16,99 @@ import { useSalvarConfiguracao } from '@/adm/usar-salvar-configuracao';
 import { CamposDoEndereco } from '@/cliente/campos-do-endereco';
 import { Campo } from '@/componentes/campo';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
+import { Button } from '@/componentes/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/componentes/ui/dialog';
 import { useConfiguracao } from '@/dados/consultas';
+import { useAcesso } from '@/dados/contexto';
+import { irParaOLinkNovo, textoDoLinkNovo } from '@/dados/link-novo';
 import { ENDERECO_VAZIO, mascararTelefone, type Endereco } from '@/dominio/contas';
 import { linkDoWhatsApp } from '@/dominio/pagamentos';
 
 /** Cada campo sem os espaços das pontas. */
 const aparar = (e: Endereco) => Object.fromEntries(Object.entries(e).map(([campo, texto]) => [campo, texto.trim()])) as unknown as Endereco;
 
-/** Pagamento: o nome do buffet (o topo da tela do entregador), a chave PIX e o WhatsApp que o cliente vê. */
+/**
+ * Pagamento: o nome do buffet (o topo da tela do entregador), a chave PIX e o WhatsApp que o cliente vê. O nome e o
+ * link (pedido da dona de 06/11/2026): com o servidor, o nome novo vai também para o cadastro do buffet e, quando o
+ * link da vitrine muda junto (a mesma regra da criação; o Regra 3 fica em /regra3), a tela pede confirmação mostrando o
+ * link novo; salvo, a página abre de novo no link novo, ainda dentro.
+ */
 function SecaoPagamento() {
   const atual = useConfiguracao();
+  const acesso = useAcesso();
   const [nomeDoBuffet, setNomeDoBuffet] = useState('');
   const [chavePix, setChavePix] = useState('');
   const [whatsapp, setWhatsapp] = useState('');
   const [erro, setErro] = useState<string>();
+  const [erroDoNome, setErroDoNome] = useState<string>();
   const [salvo, setSalvo] = useState(false);
+  /** O link novo esperando a confirmação (o endereço inteiro). */
+  const [linkNovo, setLinkNovo] = useState<string>();
+  const [mudandoONome, setMudandoONome] = useState(false);
   const salvar = useSalvarConfiguracao(() => setSalvo(true));
+  /** O nome como está guardado (só um nome diferente dele vai para o cadastro e pode mudar o link). */
+  const nomeGuardado = useRef('');
 
   // os campos vêm do que está guardado uma vez só: salvar a outra parte não apaga o que ainda está sendo digitado aqui
   const carregado = useRef(false);
   useEffect(() => {
     if (!atual.data || carregado.current) return;
     carregado.current = true;
+    nomeGuardado.current = atual.data.nomeDoBuffet ?? '';
     setNomeDoBuffet(atual.data.nomeDoBuffet ?? '');
     setChavePix(atual.data.chavePix);
     setWhatsapp(atual.data.whatsapp ? mascararTelefone(atual.data.whatsapp) : '');
   }, [atual.data]);
 
-  function enviar(e: FormEvent) {
+  const nomeLimpo = () => nomeDoBuffet.replace(/\s+/g, ' ').trim();
+  const gravarOResto = () => salvar.mutateAsync({ nomeDoBuffet: nomeLimpo(), chavePix: chavePix.trim(), whatsapp });
+
+  /** O nome no cadastro (e o link, quando muda) e depois o resto; com o link novo, a página abre de novo lá. */
+  async function salvarComONome(mudaOLink: boolean) {
+    if (!acesso.salvarNomeDoBuffet) return;
+    setMudandoONome(true);
+    try {
+      const { ir } = await acesso.salvarNomeDoBuffet(nomeLimpo());
+      await gravarOResto();
+      nomeGuardado.current = nomeLimpo();
+      setLinkNovo(undefined);
+      if (ir) irParaOLinkNovo(ir, false);
+      else if (mudaOLink) location.reload();
+    } catch (falha) {
+      setLinkNovo(undefined);
+      setErroDoNome(falha instanceof Error ? falha.message : String(falha));
+    } finally {
+      setMudandoONome(false);
+    }
+  }
+
+  async function enviar(e: FormEvent) {
     e.preventDefault();
     setSalvo(false);
+    setErroDoNome(undefined);
     // Vazio é permitido (não configurado); preenchido precisa ser um número com DDD.
     const whatsappRuim = whatsapp !== '' && linkDoWhatsApp(whatsapp, '') === null;
     setErro(whatsappRuim ? 'WhatsApp com DDD.' : undefined);
     if (whatsappRuim) return;
-    salvar.mutate({ nomeDoBuffet: nomeDoBuffet.replace(/\s+/g, ' ').trim(), chavePix: chavePix.trim(), whatsapp });
+    const nome = nomeLimpo();
+    if (!nome || nome === nomeGuardado.current.trim() || !acesso.linkDoNome || !acesso.salvarNomeDoBuffet) {
+      salvar.mutate({ nomeDoBuffet: nome, chavePix: chavePix.trim(), whatsapp });
+      return;
+    }
+    try {
+      const link = await acesso.linkDoNome(nome);
+      if (link.erro) return setErroDoNome(link.erro);
+      if (link.muda && link.endereco) return setLinkNovo(link.endereco);
+    } catch (falha) {
+      return setErroDoNome(falha instanceof Error ? falha.message : String(falha));
+    }
+    await salvarComONome(false);
   }
 
   return (
     <SecaoDeConfiguracao titulo="Pagamento" icone={Wallet}>
       {(id) => (
-        <form onSubmit={enviar} noValidate aria-labelledby={id}>
+        <form onSubmit={(e) => void enviar(e)} noValidate aria-labelledby={id}>
           <CorpoDaSecao className="sm:grid-cols-2">
             <div className="sm:col-span-2">
               <Campo
@@ -65,9 +117,27 @@ function SecaoPagamento() {
                 value={nomeDoBuffet}
                 onChange={(e) => {
                   setNomeDoBuffet(e.target.value);
+                  setErroDoNome(undefined);
                   setSalvo(false);
                 }}
+                erro={erroDoNome}
               />
+              <Dialog open={!!linkNovo} onOpenChange={(aberta) => !aberta && !mudandoONome && setLinkNovo(undefined)}>
+                <DialogContent>
+                  <DialogHeader className="pr-6">
+                    <DialogTitle>Nome do buffet</DialogTitle>
+                    <DialogDescription>{linkNovo && textoDoLinkNovo(linkNovo)}</DialogDescription>
+                  </DialogHeader>
+                  <DialogFooter>
+                    <Button type="button" variant="outline" onClick={() => setLinkNovo(undefined)} disabled={mudandoONome}>
+                      Cancelar
+                    </Button>
+                    <Button type="button" onClick={() => void salvarComONome(true)} disabled={mudandoONome}>
+                      Salvar
+                    </Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
             </div>
             <Campo
               rotulo="Chave PIX"
@@ -91,7 +161,7 @@ function SecaoPagamento() {
             />
             {salvar.isError && <Alerta className="mb-0 sm:col-span-2">Não foi possível salvar.</Alerta>}
           </CorpoDaSecao>
-          <RodapeDaSecao rotulo="Salvar pagamento" salvo={salvo} desabilitado={salvar.isPending} />
+          <RodapeDaSecao rotulo="Salvar pagamento" salvo={salvo} desabilitado={salvar.isPending || mudandoONome} />
         </form>
       )}
     </SecaoDeConfiguracao>

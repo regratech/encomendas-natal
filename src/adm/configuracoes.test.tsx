@@ -1,8 +1,13 @@
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ACESSO_ADM_DE_TESTE as ACESSO_ADM } from '@/autenticacao/acesso-local';
+import { ACESSO_ADM_DE_TESTE as ACESSO_ADM, criarAcessoLocal } from '@/autenticacao/acesso-local';
+import type { Acesso, LinkDoNome } from '@/autenticacao/acesso';
+import { irParaOLinkNovo } from '@/dados/link-novo';
 import { criarRepositoriosLocais, type Repositorios } from '@/dados/repositorios';
+
+// o link novo (06/11/2026): a ida para o link novo é só conferida (o jsdom não navega)
+vi.mock('@/dados/link-novo', async (original) => ({ ...(await original<typeof import('@/dados/link-novo')>()), irParaOLinkNovo: vi.fn() }));
 import { ENDERECO_VAZIO } from '@/dominio/contas';
 import type { NovoPedido } from '@/dominio/pedidos';
 import { renderizarApp } from '../../testes/renderizar';
@@ -431,5 +436,60 @@ describe('o cliente vê o endereço de retirada gravado em Configurações', () 
     await u.click(await screen.findByRole('button', { name: 'Continuar' }));
     expect(await screen.findByLabelText('CEP')).toBeInTheDocument();
     expect(screen.queryByRole('radio', { name: 'Retirar no local' })).toBeNull();
+  });
+});
+
+describe('ADM: o nome do buffet e o link (06/11/2026)', () => {
+  beforeEach(() => vi.mocked(irParaOLinkNovo).mockClear());
+
+  /** O app com o acesso local e o servidor de mentira do nome e do link. */
+  async function comLink(link: LinkDoNome, salvarNome: Acesso['salvarNomeDoBuffet'] = async () => ({})) {
+    const repos = criarRepositoriosLocais(localStorage);
+    await repos.configuracao.salvar({ chavePix: '', whatsapp: '', nomeDoBuffet: 'Buffet A' });
+    const linkDoNome = vi.fn(async () => link);
+    const salvarNomeDoBuffet = vi.fn(salvarNome);
+    const acesso: Acesso = { ...criarAcessoLocal(repos), linkDoNome, salvarNomeDoBuffet };
+    const u = userEvent.setup();
+    renderizarApp('/adm/configuracoes', { repositorios: repos, acesso });
+    await entrarNoAdm(u);
+    const campo = await screen.findByLabelText('Nome do buffet');
+    await waitFor(() => expect(campo).toHaveValue('Buffet A'));
+    await u.clear(campo);
+    await u.type(campo, 'Casa da Ana');
+    await u.click(screen.getByRole('button', { name: 'Salvar pagamento' }));
+    return { u, repos, linkDoNome, salvarNomeDoBuffet };
+  }
+
+  it('o link muda: a confirmação mostra o link novo; cancelar não salva; salvar grava e leva ao link novo', async () => {
+    const { u, repos, linkDoNome, salvarNomeDoBuffet } = await comLink({ muda: true, endereco: 'https://menu.festasalva.com.br/casa-da-ana' }, async () => ({ ir: '/casa-da-ana' }));
+    expect(linkDoNome).toHaveBeenCalledWith('Casa da Ana');
+    const janela = await screen.findByRole('dialog');
+    expect(within(janela).getByText('O link da vitrine vai mudar para menu.festasalva.com.br/casa-da-ana. O link antigo continua levando para o novo por 5 dias.')).toBeInTheDocument();
+    await u.click(within(janela).getByRole('button', { name: 'Cancelar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(salvarNomeDoBuffet).not.toHaveBeenCalled();
+    expect((await repos.configuracao.obter()).nomeDoBuffet).toBe('Buffet A');
+
+    await u.click(screen.getByRole('button', { name: 'Salvar pagamento' }));
+    await u.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => expect(irParaOLinkNovo).toHaveBeenCalledWith('/casa-da-ana', false));
+    expect(salvarNomeDoBuffet).toHaveBeenCalledWith('Casa da Ana');
+    expect((await repos.configuracao.obter()).nomeDoBuffet).toBe('Casa da Ana');
+  });
+
+  it('o link não muda: salva sem perguntar', async () => {
+    const { repos, salvarNomeDoBuffet } = await comLink({ muda: false });
+    expect(await within(parte('Pagamento')).findByText('Salvo')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(salvarNomeDoBuffet).toHaveBeenCalledWith('Casa da Ana');
+    expect((await repos.configuracao.obter()).nomeDoBuffet).toBe('Casa da Ana');
+    expect(irParaOLinkNovo).not.toHaveBeenCalled();
+  });
+
+  it('o link de outro buffet: o erro no campo e nada salvo', async () => {
+    const { repos, salvarNomeDoBuffet } = await comLink({ muda: false, erro: 'Este endereço já está em uso.' });
+    expect(await screen.findByText('Este endereço já está em uso.')).toBeInTheDocument();
+    expect(salvarNomeDoBuffet).not.toHaveBeenCalled();
+    expect((await repos.configuracao.obter()).nomeDoBuffet).toBe('Buffet A');
   });
 });

@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useAcesso, useRepositorios } from '@/dados/contexto';
+import { irParaOLinkNovo } from '@/dados/link-novo';
 import { aoPerderASessao } from '@/dados/remotos';
 import type { Conta } from '@/dados/repositorios';
 import type { ContaDaEquipe } from '@/dominio/usuarios';
@@ -113,6 +114,8 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
 
   /** O estado desta aba, para a tela da `area`. */
   const aplicar = useCallback((e: EstadoDaSessao, area: AreaDaTela) => {
+    // o link antigo do buffet (06/11/2026): a mesma página no link novo (o servidor já levou as sessões)
+    if (e.enderecoNovo) irParaOLinkNovo(e.enderecoNovo);
     setLogado(e.adm);
     setMembro(e.equipe);
     setConta(e.cliente);

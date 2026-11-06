@@ -243,7 +243,21 @@ export function criarAcessoRemoto(base?: string, buscar: Buscar = buscarPadrao):
         ...(dentroDoBuffet(corpo.dentroDoBuffet) && { dentroDoBuffet: corpo.dentroDoBuffet as BuffetDaPlataforma }),
         raiz: corpo.raiz === true,
         ...(typeof corpo.enderecoDaVitrine === 'string' && corpo.enderecoDaVitrine && { enderecoDaVitrine: corpo.enderecoDaVitrine }),
+        // só um caminho do próprio site (`/<nome>`): a tela nunca é levada a outro endereço
+        ...(typeof corpo.enderecoNovo === 'string' && /^\/[a-z0-9-]+$/.test(corpo.enderecoNovo) && { enderecoNovo: corpo.enderecoNovo }),
       } satisfies EstadoDaSessao;
+    },
+    linkDoNome: async (nome) => {
+      const corpo = await pedir(buscar, `${base ?? baseDaApi()}/buffet/link?nome=${encodeURIComponent(nome)}`, undefined, cabecalhosDaTela());
+      return {
+        muda: corpo.muda === true,
+        ...(typeof corpo.endereco === 'string' && { endereco: corpo.endereco }),
+        ...(typeof corpo.erro === 'string' && { erro: corpo.erro }),
+      };
+    },
+    salvarNomeDoBuffet: async (nome) => {
+      const corpo = await pedir(buscar, `${base ?? baseDaApi()}/buffet/nome`, { nome }, cabecalhosDaTela());
+      return typeof corpo.ir === 'string' && /^\/[a-z0-9-]+$/.test(corpo.ir) ? { ir: corpo.ir } : {};
     },
     usarConta: async (de, caminho) => {
       await sessao('/usar', { de }, caminho);

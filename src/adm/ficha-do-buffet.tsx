@@ -1,7 +1,7 @@
 /**
  * A ficha do buffet na aba "Outros buffets" (pedido da dona de 28/10/2026: "quando eu clico no buffet preciso ver as
  * informações do cadastro que fiz dele, para poder editar a senha etc."). Abre ao clicar no nome do buffet na lista:
- * o nome, o endereço (só para ver: a troca de endereço espera a decisão da dona), a situação com as datas e os
+ * o nome, o endereço (muda junto com o nome desde 06/11/2026), a situação com as datas e os
  * administradores do buffet (nome, e-mail, ativo, criado em). A dona muda o nome do buffet, o nome e o e-mail de cada
  * administrador, redefine a senha (a senha temporária que ela passa a ele), desativa ou reativa e adiciona outro
  * administrador. Tudo conferido e registrado no servidor. O Regra 3 abre só para ver.
@@ -16,7 +16,9 @@ import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/componentes/ui/dialog';
 import { Voltar } from '@/componentes/voltar';
+import { textoDoLinkNovo } from '@/dados/link-novo';
 import type { AdministradorDaFicha, FichaDoBuffet as Ficha, Plataforma } from '@/dados/plataforma';
+import { nomeDaLojaDoNome } from '@/dominio/endereco-da-loja';
 import { MINIMO_DA_SENHA } from '@/dominio/usuarios';
 import { cn } from '@/lib/utils';
 import { CHAVE_DOS_BUFFETS, dataCurta, enderecoDe, PASSE_A_SENHA, plataformaPadrao, textoDaSituacao } from './outros-buffets';
@@ -68,7 +70,7 @@ function Conteudo({ plataforma, id }: { plataforma: Plataforma; id: string }) {
       )}
       <div className="grid max-w-2xl gap-6">
         <section className="cartao grid gap-4 p-5" aria-label="O buffet">
-          {!so && <NomeDoBuffet nome={ficha.nome} aoSalvar={(nome) => atualizar(plataforma.renomear(ficha.id, nome))} />}
+          {!so && <NomeDoBuffet nome={ficha.nome} subdominio={ficha.subdominios[0]} aoSalvar={(nome) => atualizar(plataforma.renomear(ficha.id, nome))} />}
           <dl className="grid gap-3 text-sm">
             <div>
               <dt className="font-medium">Endereço</dt>
@@ -125,14 +127,18 @@ function Conteudo({ plataforma, id }: { plataforma: Plataforma; id: string }) {
   );
 }
 
-/** O nome do buffet, com o próprio "Salvar". */
-function NomeDoBuffet({ nome, aoSalvar }: { nome: string; aoSalvar(nome: string): Promise<void> }) {
+/**
+ * O nome do buffet, com o próprio "Salvar". O link muda junto com o nome (06/11/2026, a mesma regra da criação): antes
+ * de salvar um nome que muda o link, a confirmação mostra o link novo. Quem confere se o link serve é o servidor.
+ */
+function NomeDoBuffet({ nome, subdominio, aoSalvar }: { nome: string; subdominio: string | undefined; aoSalvar(nome: string): Promise<void> }) {
   const [valor, setValor] = useState(nome);
   const [erro, setErro] = useState('');
   const [salvando, setSalvando] = useState(false);
+  /** O link novo esperando a confirmação. */
+  const [linkNovo, setLinkNovo] = useState('');
   useEffect(() => setValor(nome), [nome]);
-  async function enviar(e: FormEvent) {
-    e.preventDefault();
+  async function salvar() {
     setErro('');
     setSalvando(true);
     try {
@@ -141,14 +147,37 @@ function NomeDoBuffet({ nome, aoSalvar }: { nome: string; aoSalvar(nome: string)
       setErro(mensagem(falha));
     } finally {
       setSalvando(false);
+      setLinkNovo('');
     }
   }
+  function enviar(e: FormEvent) {
+    e.preventDefault();
+    const novo = nomeDaLojaDoNome(valor);
+    if (novo && novo !== subdominio) return setLinkNovo(enderecoDe(novo));
+    void salvar();
+  }
   return (
-    <form onSubmit={(e) => void enviar(e)} className="grid gap-3">
+    <form onSubmit={enviar} className="grid gap-3">
       <Campo rotulo="Nome do buffet" value={valor} onChange={(e) => setValor(e.target.value)} erro={erro || undefined} required />
       <Button type="submit" className="w-fit" disabled={salvando || !valor.trim() || valor.trim() === nome}>
         {salvando ? 'Salvando…' : 'Salvar'}
       </Button>
+      <Dialog open={!!linkNovo} onOpenChange={(aberta) => !aberta && !salvando && setLinkNovo('')}>
+        <DialogContent>
+          <DialogHeader className="pr-6">
+            <DialogTitle>Nome do buffet</DialogTitle>
+            <DialogDescription>{linkNovo && textoDoLinkNovo(linkNovo)}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setLinkNovo('')} disabled={salvando}>
+              Cancelar
+            </Button>
+            <Button type="button" onClick={() => void salvar()} disabled={salvando}>
+              Salvar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </form>
   );
 }

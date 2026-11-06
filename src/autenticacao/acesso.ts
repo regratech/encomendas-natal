@@ -36,6 +36,8 @@ export interface EstadoDaSessao {
   enderecoDaVitrine?: string;
   /** "Produtos Festa salva" (05/11/2026): o botão em Produtos e Receitas (só o administrador de outro buffet, o servidor diz). */
   produtosFestasalva?: boolean;
+  /** O nome e o link (06/11/2026): esta aba abriu o link antigo do buffet; o novo é este (`/<nome>`), e a tela vai para lá. */
+  enderecoNovo?: string;
 }
 
 /** Um buffet onde a administradora da plataforma entrou. */
@@ -125,6 +127,22 @@ export interface Acesso {
   criarSenha(dados: { tokenHash: string; tipo: TipoDoLink; senha: string }): Promise<{ papel: PapelDaConta | null; aviso?: string; destino?: string }>;
   /** Sai só desta aba (as outras abas, mesmo da mesma área, continuam). */
   sair(tipo: TipoDeSessao): Promise<void>;
+  /**
+   * O nome e o link (06/11/2026), só com o servidor: o link que o nome do buffet daria (`muda` com o endereço novo, para
+   * a confirmação, ou o `erro` de quando ele não serve). Sem isto (os testes de tela locais), o nome só vai para
+   * Configurações.
+   */
+  linkDoNome?(nome: string): Promise<LinkDoNome>;
+  /** Salva o nome do buffet (e o link, quando muda). `ir`: o link novo (`/<nome>`), para onde a tela vai, ainda dentro. */
+  salvarNomeDoBuffet?(nome: string): Promise<{ ir?: string }>;
+}
+
+/** O link que um nome de buffet daria. */
+export interface LinkDoNome {
+  muda: boolean;
+  /** O endereço novo inteiro (`https://menu.festasalva.com.br/<nome>`), quando muda. */
+  endereco?: string;
+  erro?: string;
 }
 
 type FabricaDoAcessoLocal = (repositorios: Repositorios) => Acesso;

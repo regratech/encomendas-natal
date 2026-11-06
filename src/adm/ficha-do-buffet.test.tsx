@@ -115,6 +115,14 @@ describe('a ficha do buffet nas telas', () => {
     await u.clear(nome);
     await u.type(nome, 'Buffet Bela Vista');
     await u.click(salvar);
+    // o link muda junto (06/11/2026): antes, a confirmação com o link novo; cancelar não salva
+    const confirmacao = await screen.findByRole('dialog');
+    expect(within(confirmacao).getByText(`O link da vitrine vai mudar para ${window.location.host}/buffet-bela-vista. O link antigo continua levando para o novo por 5 dias.`)).toBeInTheDocument();
+    await u.click(within(confirmacao).getByRole('button', { name: 'Cancelar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(servidor.pedidos.some((p) => p.metodo === 'PATCH')).toBe(false);
+    await u.click(salvar);
+    await u.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Salvar' }));
     expect(await screen.findByRole('heading', { name: 'Buffet Bela Vista', level: 1 })).toBeInTheDocument();
     expect(servidor.pedidos.find((p) => p.metodo === 'PATCH')).toMatchObject({ endereco: '/api/plataforma/buffets/b1', corpo: { nome: 'Buffet Bela Vista' } });
 
