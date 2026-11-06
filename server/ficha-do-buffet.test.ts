@@ -114,24 +114,33 @@ describe('a ficha do buffet: as mudanças', () => {
     expect(registro.todos().at(-1)).toMatchObject({ acao: 'renomear buffet', buffetId: B, email: ACESSO_ADM.email, detalhes: { de: 'Buffet B', para: 'Buffet Bela' } });
   });
 
-  it('o nome novo chega à capa da vitrine do buffet (06/11/2026): sem nome em Configurações e com o nome antigo lá', async () => {
+  it('o nome novo chega à capa da vitrine do buffet (06/11/2026); o nome que o buffet escolheu em Configurações fica', async () => {
     const { n, B, em } = await comBuffetB();
     const nomeNaVitrine = async () =>
       (await json<{ resultado: { nomeDoBuffet?: string } }>(em(HOST_B).chamar('configuracao', 'obter'))).resultado.nomeDoBuffet;
-    // sem nome em Configurações, a vitrine recebe o nome do cadastro (não o do endereço)
-    expect(await nomeNaVitrine()).toBe('Buffet B');
-    await enviar(n, 'PATCH', `/api/plataforma/buffets/${B}`, { nome: 'Buffet Bela' });
-    expect(await nomeNaVitrine()).toBe('Buffet Bela');
-    // o administrador do buffet tinha posto um nome em Configurações: o nome novo da ficha vale também lá
+    const renomear = (nome: string) => enviar(n, 'PATCH', `/api/plataforma/buffets/${B}`, { nome });
     const dono = em(HOST_B);
     expect((await dono.postar('/api/sessao/entrar', { email: DONO_B.email, senha: DONO_B.senha })).status).toBe(200);
-    const atual = (await json<{ resultado: Record<string, unknown> }>(dono.chamar('configuracao', 'obter'))).resultado;
-    expect(atual.nomeDoBuffet).toBe('Buffet Bela');
-    expect((await dono.chamar('configuracao', 'salvar', { ...atual, nomeDoBuffet: 'Casa da Bela' })).status).toBe(200);
-    expect(await nomeNaVitrine()).toBe('Casa da Bela');
-    await enviar(n, 'PATCH', `/api/plataforma/buffets/${B}`, { nome: 'Buffet Bela Vista' });
+    const doAdm = async () => (await json<{ resultado: Record<string, unknown> }>(dono.chamar('configuracao', 'obter'))).resultado;
+    const salvarComo = async (extra: Record<string, unknown> = {}) => expect((await dono.chamar('configuracao', 'salvar', { ...(await doAdm()), ...extra })).status).toBe(200);
+    // sem nome em Configurações: a vitrine recebe o nome do cadastro; o administrador lê o campo vazio
+    expect(await nomeNaVitrine()).toBe('Buffet B');
+    expect((await doAdm()).nomeDoBuffet ?? '').toBe('');
+    // salvar outra parte de Configurações não prende o nome do cadastro
+    await salvarComo();
+    expect((await doAdm()).nomeDoBuffet ?? '').toBe('');
+    await renomear('Buffet Bela');
+    expect(await nomeNaVitrine()).toBe('Buffet Bela');
+    // com o nome antigo do cadastro em Configurações, a troca na ficha vale também lá
+    await salvarComo();
+    await renomear('Buffet Bela Vista');
     expect(await nomeNaVitrine()).toBe('Buffet Bela Vista');
-    expect((await json<{ resultado: Record<string, unknown> }>(dono.chamar('configuracao', 'obter'))).resultado.nomeDoBuffet).toBe('Buffet Bela Vista');
+    expect((await doAdm()).nomeDoBuffet).toBe('Buffet Bela Vista');
+    // um nome que o buffet escolheu fica, mesmo trocando o nome na ficha
+    await salvarComo({ nomeDoBuffet: 'Casa da Bela' });
+    await renomear('Buffet Novo');
+    expect(await nomeNaVitrine()).toBe('Casa da Bela');
+    expect((await doAdm()).nomeDoBuffet).toBe('Casa da Bela');
   });
 
   it('o e-mail do administrador: o novo entra, o antigo não, a identidade e a participação mudam juntas; registrado', async () => {

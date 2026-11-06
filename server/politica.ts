@@ -29,6 +29,7 @@ import { MENSAGEM_PEDIDO_NAO_ENCONTRADO, comComprovante, montarItem, observacoes
 import { precoDeVenda } from '@/dominio/precificacao';
 import { comCustoEmUso, embalagemDaVitrine, pedidoPublico, produtoDaVitrine } from '@/dominio/vitrine';
 import { configuracaoPublica } from '@/dominio/vitrine-publica';
+import { MENSAGEM_VITRINE_FECHADA, situacaoDaVitrine } from '@/dominio/vitrine-aberta';
 import { ErroDeAcesso, ErroForaDeVenda, type Conta, type Repositorios } from '@/dados/repositorios';
 import type { ContaDaEquipe } from '@/dominio/usuarios';
 
@@ -158,7 +159,13 @@ export const POLITICA: Record<string, Partial<Record<Papel, Regra>>> = {
   // excluir e mover ficam com o administrador
   'categorias.listar': { anonimo: (r) => r.categorias.listar() },
   'frete.calcular': { cliente: (r, [endereco], q) => r.frete.calcular((endereco ?? {}) as Endereco, { limitarPor: q.cliente.id }) },
-  'pedidos.criar': { cliente: async (r, [novo], q) => r.pedidos.criar(await pedidoDoCliente(r, novo, q.cliente.id)) },
+  'pedidos.criar': {
+    cliente: async (r, [novo], q) => {
+      // a vitrine fechada (06/11/2026): recusa logo, antes dos preços e do frete (nenhuma consulta ao mapa); `pedidos.criar` confere de novo
+      if (!situacaoDaVitrine((await r.configuracao.obter()).vitrineAberta, new Date()).aberta) throw new ErroDeAcesso(MENSAGEM_VITRINE_FECHADA);
+      return r.pedidos.criar(await pedidoDoCliente(r, novo, q.cliente.id));
+    },
+  },
   // o cliente só envia o comprovante do próprio pedido: o resto do que a tela manda é ignorado
   'pedidos.salvar': {
     cliente: async (r, [enviado], q) => {

@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { Clock } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useConfiguracao } from '@/dados/consultas';
@@ -9,21 +10,27 @@ export const CONFERIR_A_VITRINE_A_CADA_MS = 60_000;
 /**
  * A vitrine aberta ou fechada agora (06/11/2026), pela configuração do buffet e pelo relógio, conferida de minuto em
  * minuto: abre e fecha sozinha. Enquanto a configuração não chega, aberta (o servidor confere de novo no pedido).
+ * `releConfiguracao` (só a faixa, uma vez por página da loja): a cada minuto relê também a configuração, para a chave
+ * mudada no ADM chegar às páginas já abertas.
  */
-export function useVitrineAberta(): { aberta: boolean; texto: string } {
+export function useVitrineAberta({ releConfiguracao = false }: { releConfiguracao?: boolean } = {}): { aberta: boolean; texto: string } {
   const configuracao = useConfiguracao();
+  const consultas = useQueryClient();
   const [agora, setAgora] = useState(() => new Date());
   useEffect(() => {
-    const relogio = setInterval(() => setAgora(new Date()), CONFERIR_A_VITRINE_A_CADA_MS);
+    const relogio = setInterval(() => {
+      setAgora(new Date());
+      if (releConfiguracao) void consultas.invalidateQueries({ queryKey: ['configuracao'] });
+    }, CONFERIR_A_VITRINE_A_CADA_MS);
     return () => clearInterval(relogio);
-  }, []);
+  }, [releConfiguracao, consultas]);
   const situacao = situacaoDaVitrine(configuracao.data?.vitrineAberta, agora);
   return { aberta: situacao.aberta, texto: situacao.aberta ? '' : textoDaVitrineFechada(situacao.proxima) };
 }
 
 /** A faixa no alto da loja com a vitrine fechada: quando abre de novo (ou só que está fechada). Aberta, nada. */
 export function FaixaDaVitrineFechada() {
-  const { aberta, texto } = useVitrineAberta();
+  const { aberta, texto } = useVitrineAberta({ releConfiguracao: true });
   if (aberta) return null;
   return (
     <div role="status" aria-label="Vitrine fechada" className="border-b border-border bg-accent text-foreground">

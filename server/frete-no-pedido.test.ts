@@ -14,6 +14,7 @@ import type { Pedido } from '@/dominio/pedidos';
 import type { Produto } from '@/dominio/produtos';
 import { COMPROVANTE_DE_TESTE } from '../testes/comprovante';
 import { criarAppDeTeste } from '../testes/autenticacao-falsa';
+import { MENSAGEM_VITRINE_FECHADA } from '@/dominio/vitrine-aberta';
 import { navegador, resultado } from '../testes/navegador';
 import { criarArmazenamento } from './armazenamento';
 
@@ -137,6 +138,16 @@ describe('frete: quem pode', () => {
 });
 
 describe('frete no pedido', () => {
+  it('com a vitrine fechada, o pedido é recusado antes de calcular o frete (nenhuma consulta ao mapa)', async () => {
+    const { ana, repos, chamadas } = await cenario();
+    const fechado = { aberto: false, inicio: '', fim: '' };
+    await repos.configuracao.salvar({ ...(await repos.configuracao.obter()), vitrineAberta: { ligada: false, automatico: false, dias: Array.from({ length: 7 }, () => fechado) } });
+    const r = await ana.chamar('pedidos', 'criar', pedido({ situacao: 'calculado', valor: 31.5, distanciaKm: 10, calculadoEm: '' } as FreteDoPedido));
+    expect(r.status).toBe(400);
+    expect(((await r.json()) as { erro?: string }).erro).toBe(MENSAGEM_VITRINE_FECHADA);
+    expect(chamadas).toHaveLength(0);
+  });
+
   it('o servidor refaz o frete: guarda a distância, o valor, a regra usada e quando, e soma no total', async () => {
     const { ana, repos } = await cenario();
     const mostrado = await resultado<FreteDoPedido>(ana.chamar('frete', 'calcular', CASA));

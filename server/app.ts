@@ -1182,8 +1182,9 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
       return responderErro(c, erro);
     }
     // O nome na capa e no rodapé (06/11/2026): sem nome em Configurações, o do cadastro do buffet (o que a ficha de
-    // "Outros buffets" muda), não o tirado do endereço. Vale também para o administrador (a vitrine e o campo dele).
-    if (grupo === 'configuracao' && metodo === 'obter' && buffetDoPedido(c).id !== REGRA_3 && resultado && typeof resultado === 'object') {
+    // "Outros buffets" muda), não o tirado do endereço. Só na leitura da loja: o administrador lê o campo como está
+    // guardado (salvar outra parte de Configurações não prende o nome do cadastro).
+    if (!quem.adm && grupo === 'configuracao' && metodo === 'obter' && buffetDoPedido(c).id !== REGRA_3 && resultado && typeof resultado === 'object') {
       const config = resultado as { nomeDoBuffet?: unknown };
       const semNome = typeof config.nomeDoBuffet !== 'string' || !config.nomeDoBuffet.trim();
       const doCadastro = semNome ? (await catalogo.porId?.(buffetDoPedido(c).id).catch(() => undefined))?.nome?.trim() : undefined;
@@ -1575,17 +1576,18 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
   }
   const recusaDaFicha = (c: Context, erro: string) => c.json({ erro, acesso: true }, 400);
   /**
-   * O nome novo da ficha também em Configurações do buffet (06/11/2026), quando o administrador do buffet tinha posto um
-   * nome lá: a capa e o rodapé da vitrine mostram o nome de Configurações e, sem ele, o do cadastro. Sem conseguir
-   * gravar, fica só no log (o nome do cadastro já mudou).
+   * O nome novo da ficha também em Configurações do buffet (06/11/2026), só quando lá está vazio ou com o nome antigo do
+   * cadastro: um nome que o buffet escolheu fica. A capa e o rodapé mostram o nome de Configurações e, sem ele, o do
+   * cadastro. Sem conseguir gravar, fica só no log (o nome do cadastro já mudou).
    */
-  async function nomeNasConfiguracoes(buffetId: string, nome: string) {
+  async function nomeNasConfiguracoes(buffetId: string, nome: string, antigo: string) {
     try {
       const exec = fonte.abrir(buffetId);
       await exec.precarregar([...CHAVES_DE_QUEM_PEDE, ...chavesPrevistas('configuracao', 'obter', []), ...chavesPrevistas('configuracao', 'salvar', [])]);
       await exec.executar(async (repos) => {
         const atual = await repos.configuracao.obter();
-        if (!atual.nomeDoBuffet?.trim() || atual.nomeDoBuffet.trim() === nome) return;
+        const guardado = atual.nomeDoBuffet?.trim() ?? '';
+        if (guardado === nome || (guardado !== '' && guardado !== antigo.trim())) return;
         await repos.configuracao.salvar({ ...atual, nomeDoBuffet: nome });
       });
     } catch (erro) {
@@ -1617,7 +1619,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
         return responderErroDaFicha(c, erro);
       }
       await registrar(sessao, buffet.id, 'renomear buffet', { de: buffet.nome, para: nome });
-      await nomeNasConfiguracoes(buffet.id, nome);
+      await nomeNasConfiguracoes(buffet.id, nome, buffet.nome);
     }
     return respostaDaFicha(c, buffet.id);
   });

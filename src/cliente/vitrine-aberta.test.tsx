@@ -66,4 +66,17 @@ describe('loja: a vitrine aberta ou fechada', () => {
     await waitFor(() => expect(faixa()).toBeNull());
     expect((await screen.findAllByRole('button', { name: /^Adicionar / }))[0]).toBeEnabled();
   });
+
+  it('a chave mudada no ADM chega à loja aberta em até um minuto, sem recarregar', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ['Date', 'setInterval', 'clearInterval'] });
+    const repos = await loja({ ligada: true, automatico: false, dias: SEMANA });
+    expect((await screen.findAllByRole('button', { name: /^Adicionar / }))[0]).toBeEnabled();
+    expect(faixa()).toBeNull();
+    await repos.configuracao.salvar({ ...(await repos.configuracao.obter()), vitrineAberta: { ligada: false, automatico: false, dias: SEMANA } });
+    act(() => void vi.advanceTimersByTime(CONFERIR_A_VITRINE_A_CADA_MS));
+    await waitFor(() => expect(faixa()).toHaveTextContent('Vitrine fechada no momento.'));
+    await repos.configuracao.salvar({ ...(await repos.configuracao.obter()), vitrineAberta: { ligada: true, automatico: false, dias: SEMANA } });
+    act(() => void vi.advanceTimersByTime(CONFERIR_A_VITRINE_A_CADA_MS));
+    await waitFor(() => expect(faixa()).toBeNull());
+  });
 });
