@@ -80,6 +80,12 @@ describe('a página de entrar geral', () => {
     expect(screen.queryByRole('button', { name: /Google/ })).toBeNull();
   });
 
+  it('tem o painel da esquerda igual ao do cliente', async () => {
+    montar(acessoDaRaiz(vi.fn()));
+    expect(await screen.findByText('Que bom ter você de volta')).toBeInTheDocument();
+    expect(screen.getByText('Entre para cuidar das encomendas, dos produtos e das entregas do seu buffet.')).toBeInTheDocument();
+  });
+
   it('com o ADM já aberto, vai para /adm/pedidos', async () => {
     montar(acessoDaRaiz(vi.fn(), true));
     expect(await screen.findByText('Página dos pedidos')).toBeInTheDocument();

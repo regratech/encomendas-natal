@@ -15,7 +15,7 @@ const irPeloNavegador = (destino: string) => window.location.assign(destino);
 
 /**
  * Entrar geral (pedido da dona de 04/11/2026): na raiz do endereço principal, a página de entrar dos administradores
- * dos buffets, só com o e-mail e a senha (sem Google, sem Criar conta e sem o painel da esquerda). O servidor acha o
+ * dos buffets, só com o e-mail e a senha (sem Google e sem Criar conta; com o mesmo painel da esquerda da página de entrar do cliente, pedido de 06/11/2026). O servidor acha o
  * buffet pelo e-mail e diz para onde ir (`/adm/...` ou `/regra3/adm/...`). Cliente e equipe entram pelo endereço do
  * buffet. Com o administrador já dentro, vai direto para o ADM.
  */
@@ -54,7 +54,11 @@ export function EntrarGeral({ ir = irPeloNavegador }: { ir?: (destino: string) =
   }
 
   return (
-    <CartaoDeAcesso titulo="Entrar" subtitulo="Acesso dos administradores dos buffets.">
+    <CartaoDeAcesso
+      titulo="Entrar"
+      subtitulo="Acesso dos administradores dos buffets."
+      painel={{ frase: 'Que bom ter você de volta', texto: 'Entre para cuidar das encomendas, dos produtos e das entregas do seu buffet.' }}
+    >
       <form onSubmit={enviar} noValidate className="space-y-5">
         {erroGeral && <Alerta>{erroGeral}</Alerta>}
         <Campo
