@@ -114,6 +114,26 @@ describe('a ficha do buffet: as mudanças', () => {
     expect(registro.todos().at(-1)).toMatchObject({ acao: 'renomear buffet', buffetId: B, email: ACESSO_ADM.email, detalhes: { de: 'Buffet B', para: 'Buffet Bela' } });
   });
 
+  it('o nome novo chega à capa da vitrine do buffet (06/11/2026): sem nome em Configurações e com o nome antigo lá', async () => {
+    const { n, B, em } = await comBuffetB();
+    const nomeNaVitrine = async () =>
+      (await json<{ resultado: { nomeDoBuffet?: string } }>(em(HOST_B).chamar('configuracao', 'obter'))).resultado.nomeDoBuffet;
+    // sem nome em Configurações, a vitrine recebe o nome do cadastro (não o do endereço)
+    expect(await nomeNaVitrine()).toBe('Buffet B');
+    await enviar(n, 'PATCH', `/api/plataforma/buffets/${B}`, { nome: 'Buffet Bela' });
+    expect(await nomeNaVitrine()).toBe('Buffet Bela');
+    // o administrador do buffet tinha posto um nome em Configurações: o nome novo da ficha vale também lá
+    const dono = em(HOST_B);
+    expect((await dono.postar('/api/sessao/entrar', { email: DONO_B.email, senha: DONO_B.senha })).status).toBe(200);
+    const atual = (await json<{ resultado: Record<string, unknown> }>(dono.chamar('configuracao', 'obter'))).resultado;
+    expect(atual.nomeDoBuffet).toBe('Buffet Bela');
+    expect((await dono.chamar('configuracao', 'salvar', { ...atual, nomeDoBuffet: 'Casa da Bela' })).status).toBe(200);
+    expect(await nomeNaVitrine()).toBe('Casa da Bela');
+    await enviar(n, 'PATCH', `/api/plataforma/buffets/${B}`, { nome: 'Buffet Bela Vista' });
+    expect(await nomeNaVitrine()).toBe('Buffet Bela Vista');
+    expect((await json<{ resultado: Record<string, unknown> }>(dono.chamar('configuracao', 'obter'))).resultado.nomeDoBuffet).toBe('Buffet Bela Vista');
+  });
+
   it('o e-mail do administrador: o novo entra, o antigo não, a identidade e a participação mudam juntas; registrado', async () => {
     const { n, B, adm, entrarEmB, falsa, membros, registro } = await comBuffetB();
     const a = await adm();

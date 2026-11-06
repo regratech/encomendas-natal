@@ -1,4 +1,6 @@
+import { QueryClient } from '@tanstack/react-query';
 import { screen, waitFor, within } from '@testing-library/react';
+import { ACESSO_ADM_DE_TESTE as ACESSO_ADM } from '@/autenticacao/acesso-local';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { criarRepositoriosLocais, type Repositorios } from '@/dados/repositorios';
@@ -66,6 +68,27 @@ describe('capa da vitrine', () => {
     } finally {
       window.history.replaceState(null, '', '/');
     }
+  });
+
+  it('o nome mudado em Configurações chega à capa (06/11/2026)', async () => {
+    const consultas = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const repos = criarRepositoriosLocais(localStorage);
+    await repos.configuracao.salvar({ chavePix: 'pix@buffet.com', whatsapp: '11999990000', nomeDoBuffet: 'Buffet Antigo' });
+    const u = userEvent.setup();
+    const adm = renderizarApp('/adm/configuracoes', { repositorios: repos, consultas });
+    await u.type(await screen.findByLabelText('E-mail'), ACESSO_ADM.email);
+    await u.type(screen.getByLabelText('Senha'), ACESSO_ADM.senha);
+    await u.click(screen.getByRole('button', { name: 'Entrar' }));
+    const campo = await screen.findByLabelText('Nome do buffet');
+    await waitFor(() => expect(campo).toHaveValue('Buffet Antigo'));
+    await u.clear(campo);
+    await u.type(campo, 'Buffet Novo');
+    await u.click(screen.getByRole('button', { name: 'Salvar pagamento' }));
+    await waitFor(async () => expect((await repos.configuracao.obter()).nomeDoBuffet).toBe('Buffet Novo'));
+    adm.unmount();
+    renderizarApp('/', { repositorios: repos, consultas });
+    const capa = await screen.findByRole('region', { name: 'Capa do buffet' });
+    expect(await within(capa).findByRole('heading', { name: 'Buffet Novo' })).toBeInTheDocument();
   });
 
   it('a vitrine não tem o botão de calcular a taxa de entrega', async () => {
