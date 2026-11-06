@@ -180,7 +180,16 @@ export interface OpcoesDoApp {
   bancos?: BancoDosBuffets;
   /** O segredo do cron da Vercel (`CRON_SECRET`): sem ele, a rota do cron sempre recusa. */
   segredoDoCron?: string;
+  /**
+   * A vitrine do Regra 3 só para os administradores (05/11/2026; ligada só na Vercel): o servidor recusa a lista, o
+   * cadastro, a entrada do cliente e as encomendas de quem não é administrador do Regra 3. A equipe do Regra 3
+   * continua; os outros buffets continuam públicos. Nada é apagado (clientes, pedidos e produtos ficam).
+   */
+  vitrineDoRegra3SoParaAdministradores?: boolean;
 }
+
+/** Com a vitrine do Regra 3 fechada, o que continua aberto a todos lá: as cores e o logo da página de entrar. */
+export const METODOS_ABERTOS_NO_REGRA_3: readonly string[] = ['identidade.obter'];
 
 /** O cron diário da Vercel (`vercel.json`): apaga os buffets vencidos nos Excluídos. */
 export const CAMINHO_DO_CRON = '/api/plataforma/cron/apagar-vencidos';
@@ -406,6 +415,20 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     return { adm: !!doAdm, ...(nomeDoAdm && { nomeDoAdm }), ...(membro && { membro }), ...(cliente && { cliente }), perdida, lidas };
   }
 
+  /** A vitrine do Regra 3 fechada (a opção ligada e o endereço é o Regra 3): o cliente não entra nem se cadastra lá. */
+  const fechadoAosClientes = (c: Context) => !!opcoes.vitrineDoRegra3SoParaAdministradores && buffetDoPedido(c).id === REGRA_3;
+
+  /**
+   * A vitrine do Regra 3 fechada a quem pede: não é a administradora da plataforma dentro de outro buffet, nem
+   * administrador, nem da equipe, e não tem sessão de administrador do Regra 3 nesta aba (a loja vista pelo ADM manda
+   * a área `cliente`, que não lê a sessão do administrador).
+   */
+  async function fechadoAoPublico(c: Context, quem: QuemPede): Promise<boolean> {
+    if (!fechadoAosClientes(c) || c.get('plataforma') || quem.adm || quem.membro) return false;
+    const adm = await sessoes.ler(c, 'adm', false);
+    return !(adm && adm !== 'perdida' && adm.buffetId === REGRA_3 && adm.papel === 'adm');
+  }
+
   /** A resposta de uma recusa: 401 quando falta entrar (ou a sessão acabou), 403 quando entrou mas não tem permissão. */
   function recusar(c: Context, quem: QuemPede & { perdida: boolean }) {
     const entrou = quem.adm || !!quem.membro || !!quem.cliente;
@@ -432,6 +455,8 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
       if (erro.motivo === 'limite') return c.json({ erro: MENSAGEM_MUITAS_TENTATIVAS, acesso: true }, 429);
       if (erro.motivo === 'indisponivel') return c.json({ erro: MENSAGEM_ACESSO_INDISPONIVEL }, 503);
     }
+    // o cliente na vitrine fechada do Regra 3: sem permissão (não é senha errada)
+    if (erro instanceof ErroDeAcesso && erro.message === MENSAGEM_SEM_PERMISSAO) return c.json({ erro: erro.message, acesso: true }, 403);
     if (erro instanceof ErroDeAcesso) return c.json({ erro: erro.message, acesso: true }, 400);
     console.error(erro);
     return c.json({ erro: 'Não foi possível entrar agora. Tente de novo.' }, 502);
@@ -455,6 +480,11 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     const identidade = await noBuffet(c, d);
     const papel = identidade?.papel;
     const contaId = identidade?.contaId ?? '';
+    // a vitrine do Regra 3 fechada: o cliente não entra (a entrada do cliente, a página única e a volta do Google)
+    if (tipo === 'cliente' && fechadoAosClientes(c)) {
+      await sessoes.descartar(sessao);
+      throw new ErroDeAcesso(MENSAGEM_SEM_PERMISSAO);
+    }
     // a conta da equipe desativada não entra (a mesma mensagem de antes)
     if (ehTipoDaEquipe(tipo) && papel === tipo) {
       const membro = await comRepos(c, CHAVES_DA_EQUIPE, (repos) => repos.usuarios.obter(contaId));
@@ -938,7 +968,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     }
   });
 
-  rotasDoGoogle(app, { autenticacao, execucaoDo, sessoes, agora, abrirPeloPapel, membros, segredoDosCookies: segredo });
+  rotasDoGoogle(app, { autenticacao, execucaoDo, sessoes, agora, abrirPeloPapel, membros, segredoDosCookies: segredo, fechadoAosClientes });
 
   /** O administrador: o usuário do Supabase com o papel `adm` neste buffet. */
   app.post('/api/sessao/adm', async (c) => {
@@ -985,6 +1015,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
    * participação guarda o e-mail de verdade; o mesmo e-mail em outro buffet é outra conta, com outra senha.
    */
   app.post('/api/sessao/cliente/nova', async (c) => {
+    if (fechadoAosClientes(c)) return c.json({ erro: MENSAGEM_SEM_PERMISSAO, acesso: true }, 403);
     const corpo = await lerCorpo(c);
     const dados = { nome: texto(corpo.nome).trim(), sobrenome: texto(corpo.sobrenome).trim(), email: normalizarEmail(texto(corpo.email)), senha: texto(corpo.senha) };
     if (!dados.nome || !dados.email || !dados.senha) return c.json({ erro: 'Preencha nome, e-mail e senha.', acesso: true }, 400);
@@ -1162,6 +1193,8 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     // a vitrine (produtos para a loja) pode vir guardada: as chaves dela só são lidas se precisar calcular
     const vitrine = grupo === 'produtos' && metodo === 'listar' && !!fonte.lembrar;
     const quem = await quemPede(c, vitrine ? [] : previstas);
+    // a vitrine do Regra 3 fechada: só o administrador e a equipe (e as cores e o logo da página de entrar)
+    if (!quem.adm && !METODOS_ABERTOS_NO_REGRA_3.includes(`${grupo as string}.${metodo as string}`) && (await fechadoAoPublico(c, quem))) return recusar(c, quem);
     // o administrador chama o método como está; os outros, só pela regra da política (negado por padrão)
     const regra = quem.adm ? undefined : regraPara(grupo as string, metodo as string, quem);
     if (!quem.adm && !regra) return recusar(c, quem);

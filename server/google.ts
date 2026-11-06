@@ -22,6 +22,8 @@ import { CHAVE_DAS_CONTAS, ErroDeAcesso, type Conta, type Repositorios } from '@
 import { CABECALHO_DA_ABA, destinoDepoisDeEntrar, PAGINA_DE_ENTRAR } from '@/dominio/destinos';
 import { PAGINA_COMPLETAR_CADASTRO, type AvisoDoGoogle } from '@/dominio/google';
 import { MENSAGEM_CONTA_DESATIVADA } from '@/dominio/usuarios';
+// só a mensagem (lida no pedido, depois de os dois módulos carregarem)
+import { MENSAGEM_SEM_PERMISSAO } from './app';
 import { CHAVES_DA_EQUIPE, CHAVES_DE_QUEM_PEDE, CHAVES_DO_CLIENTE } from './chaves-dos-metodos';
 import type { Execucao } from './fonte-de-dados';
 import { ErroDeAutenticacao, identidadeDasDeclaracoes, normalizarEmail, parDoPkce, type Declaracoes, type ServicoDeAutenticacao, type SessaoDoSupabase } from './autenticacao';
@@ -75,6 +77,8 @@ export interface DependenciasDoGoogle {
   abrirPeloPapel(c: Context, sessao: SessaoDoSupabase): Promise<SessaoConferida>;
   /** As participações nos buffets (F1): a conta nova pelo Google ganha a dela, no Regra 3. */
   membros: MembrosDosBuffets;
+  /** A vitrine do Regra 3 fechada (só para os administradores): a conta nova pelo Google é recusada. */
+  fechadoAosClientes(c: Context): boolean;
   /**
    * O segredo que assina os cookies do fluxo. Na Vercel cada pedido pode cair numa instância diferente: o segredo vem
    * do ambiente (o mesmo em todas). Sem ele, um novo a cada vez que o servidor liga (um processo só).
@@ -300,6 +304,7 @@ export function rotasDoGoogle(app: Hono, d: DependenciasDoGoogle) {
 
   /** Confirma o nome e o telefone: cria a conta de cliente ligada a este usuário do Google e já entra. */
   app.post('/api/sessao/google/concluir', async (c) => {
+    if (d.fechadoAosClientes(c)) return c.json({ erro: MENSAGEM_SEM_PERMISSAO, acesso: true }, 403);
     const corpo = await lerCorpo(c);
     const nome = texto(corpo.nome).trim().slice(0, 80);
     const sobrenome = texto(corpo.sobrenome).trim().slice(0, 80);
