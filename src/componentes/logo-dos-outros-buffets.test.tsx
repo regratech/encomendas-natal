@@ -6,14 +6,11 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
-import { ACESSO_ADM_DE_TESTE as ACESSO_ADM } from '@/autenticacao/acesso-local';
 import { acessoLocal, type Acesso, type EstadoDaSessao } from '@/autenticacao/acesso';
 import { criarRepositoriosLocais, type Repositorios } from '@/dados/repositorios';
 import { entrarComoCliente } from '../../testes/cliente';
 import { renderizarApp } from '../../testes/renderizar';
 import { COMPROVANTE_DE_TESTE } from '../../testes/comprovante';
-
-type Usuario = ReturnType<typeof userEvent.setup>;
 
 /** A aba abre no endereço da loja com barra (o app lê o caminho da aba). */
 function naAba(caminho: string) {
@@ -21,11 +18,11 @@ function naAba(caminho: string) {
 }
 afterEach(() => window.history.replaceState(null, '', '/'));
 
-async function entrarNoAdm(u: Usuario) {
-  await u.type(await screen.findByLabelText('E-mail'), ACESSO_ADM.email);
-  await u.type(screen.getByLabelText('Senha'), ACESSO_ADM.senha);
-  await u.click(screen.getByRole('button', { name: 'Entrar' }));
-}
+/**
+ * O ADM já entrado (a sessão guardada, como nos outros testes do ADM): desde 06/11/2026, o ADM aberto sem ter entrado
+ * dentro da barra da loja vai para a página de entrar geral, na raiz, sem formulário ali.
+ */
+const comAdmEntrado = () => localStorage.setItem('encomendas:sessao-adm', '1');
 
 async function comNome(nome = 'Casa da Bia'): Promise<Repositorios> {
   const repos = criarRepositoriosLocais(localStorage);
@@ -38,10 +35,9 @@ const semLinkDentroDeLink = () => expect(document.querySelectorAll('a a')).toHav
 
 describe('sem logo próprio, fora do Regra 3', () => {
   it('ADM de outro buffet sem logo: o quadro Importar logo no topo, fora do link do início', async () => {
-    const u = userEvent.setup();
+    comAdmEntrado();
     naAba('/fulano/adm/pedidos');
     renderizarApp('/adm/pedidos', { repositorios: await comNome() });
-    await entrarNoAdm(u);
     await screen.findByRole('heading', { name: 'Todos os pedidos', level: 1 });
     const banner = screen.getAllByRole('banner')[0];
     expect(within(banner).getByRole('link', { name: 'Importar logo' })).toHaveAttribute('href', '/adm/configuracoes?aba=identidade-visual');
@@ -50,10 +46,9 @@ describe('sem logo próprio, fora do Regra 3', () => {
   });
 
   it('a prévia e as dicas da Identidade visual', async () => {
-    const u = userEvent.setup();
+    comAdmEntrado();
     naAba('/fulano/adm/configuracoes');
     renderizarApp('/adm/configuracoes?aba=identidade-visual', { repositorios: await comNome() });
-    await entrarNoAdm(u);
     const secao = await screen.findByRole('region', { name: 'Identidade visual' });
     await within(secao).findByRole('radio', { name: 'Ocre' });
     const previa = within(secao).getByRole('group', { name: 'Prévia' });
@@ -88,6 +83,7 @@ describe('sem logo próprio, fora do Regra 3', () => {
 
   it('comanda e entregador de outro buffet: o nome escrito', async () => {
     const u = userEvent.setup();
+    comAdmEntrado();
     const repos = await comNome();
     const conta = await repos.contas.criar({ nome: 'Ana', sobrenome: 'Souza', email: 'ana@ex.com', senha: 'segredo1' });
     const p = await repos.pedidos.criar({
@@ -107,7 +103,6 @@ describe('sem logo próprio, fora do Regra 3', () => {
     // a comanda (a mesma montagem do teste da comanda do Regra 3)
     naAba(`/fulano/adm/pedidos/${p.id}`);
     const adm = renderizarApp(`/adm/pedidos/${p.id}`, { repositorios: repos });
-    await entrarNoAdm(u);
     await u.click(await screen.findByRole('link', { name: 'Imprimir comanda' }));
     const comanda = await screen.findByRole('article', { name: 'Comanda' });
     expect(within(comanda).getByText('Casa da Bia')).toBeInTheDocument();
@@ -137,12 +132,11 @@ describe('sem logo próprio, fora do Regra 3', () => {
   const LOGO = `data:image/png;base64,${'A'.repeat(40)}`;
 
   it('ADM de outro buffet com logo que não carrega: dentro do link do início, nunca o Importar logo', async () => {
-    const u = userEvent.setup();
+    comAdmEntrado();
     const repos = await comNome();
     await repos.identidade.salvar({ conjunto: 'ocre', logo: LOGO });
     naAba('/fulano/adm/pedidos');
     renderizarApp('/adm/pedidos', { repositorios: repos });
-    await entrarNoAdm(u);
     await screen.findByRole('heading', { name: 'Todos os pedidos', level: 1 });
     const imagens = await waitFor(() => {
       const achadas = document.querySelectorAll('a[title="Início"] img[data-logo-do-buffet]');
@@ -157,11 +151,11 @@ describe('sem logo próprio, fora do Regra 3', () => {
 
   it('ADM de outro buffet no Modo Escuro, só com o logo para fundo escuro: a cópia da impressão nunca é um link', async () => {
     const u = userEvent.setup();
+    comAdmEntrado();
     const repos = await comNome();
     await repos.identidade.salvar({ conjunto: 'ocre', logoEscuro: LOGO });
     naAba('/fulano/adm/pedidos');
     const topo = renderizarApp('/adm/pedidos', { repositorios: repos });
-    await entrarNoAdm(u);
     await screen.findByRole('heading', { name: 'Todos os pedidos', level: 1 });
     await u.click(screen.getAllByRole('button', { name: 'Mudar para o modo escuro' })[0]);
     await waitFor(() => expect(document.querySelectorAll('a[title="Início"] img[data-logo-do-buffet]').length).toBeGreaterThan(0));
@@ -185,13 +179,14 @@ describe('sem logo próprio, fora do Regra 3', () => {
     return { ...acessoLocal(repositorios), imediato: () => ({ adm, esperarEquipe: false, raiz: true }), estado: async () => estado };
   }
 
-  it('na raiz, sem ninguém dentro de um buffet: o entrar geral fica com o logo de sempre (o do sistema)', async () => {
-    const repos = criarRepositoriosLocais(localStorage);
+  it('na raiz, sem ninguém dentro de um buffet: o entrar geral mostra a palavra ADMINISTRADOR, nada de buffet nenhum', async () => {
+    const repos = await comNome();
     renderizarApp('/', { repositorios: repos, acesso: naRaiz(repos, false) });
     expect(await screen.findByText('Acesso dos administradores dos buffets.')).toBeInTheDocument();
-    const doSistema = document.querySelectorAll('img[data-logo-do-sistema]');
-    expect(doSistema.length).toBeGreaterThan(0);
-    for (const img of doSistema) expect(img).toHaveAttribute('src', '/logo-regra3-escuro.png');
+    // 06/11/2026: a palavra no lugar do logo, no painel e no alto do cartão
+    expect(screen.getAllByText('ADMINISTRADOR').length).toBeGreaterThan(0);
+    expect(document.querySelectorAll('img[data-logo-do-buffet], [data-nome-do-buffet]')).toHaveLength(0);
+    expect(screen.queryByText('Casa da Bia')).toBeNull();
     expect(screen.queryAllByRole('link', { name: 'Importar logo' })).toHaveLength(0);
   });
 
