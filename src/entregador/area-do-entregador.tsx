@@ -3,7 +3,7 @@ import { CheckCircle2, ChevronRight, Clock, LogOut, MapPin, MapPinned, MessageCi
 import { useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useSessaoDaEquipe } from '@/autenticacao/sessao';
-import { useGuardaDoPapel } from '@/cliente/area-de-acesso';
+import { useGuardaDaEquipe } from '@/cliente/entrar-da-equipe';
 import { BotaoDoTema, useTema } from '@/componentes/botao-do-tema';
 import { ImagemDoLogoDoBuffet, Logo } from '@/componentes/logo';
 import { Alerta, Carregando } from '@/componentes/pagina';
@@ -486,15 +486,16 @@ function IdentificacaoDoBuffetNoTopo({ membro }: { membro: ContaDaEquipe }) {
 }
 
 /**
- * `/entregador`: a tela própria do entregador, fora do ADM e da loja, pensada para o celular. Sem conta, leva à página
- * única de entrar (rodada 5), que volta para cá; com conta de outro perfil, ao início da tela dela (quem decide é
- * `permissoes.ts`); com conta de entregador,
- * mostra só as entregas atribuídas a ela que estão Em Transporte. Nada do ADM aparece aqui.
+ * `/entregador`: a tela própria do entregador, fora do ADM e da loja, pensada para o celular. Sem conta, mostra a
+ * página de entrar própria do entregador ali mesmo (06/11/2026; antes, a página única de entrar); com conta de outro
+ * perfil, ao início da tela dela (quem decide é `permissoes.ts`); com conta de entregador, mostra só as entregas atribuídas a ela que estão Em Transporte. Nada do ADM aparece aqui.
  */
 export function AreaDoEntregador() {
   const { membro, carregando, sair } = useSessaoDaEquipe();
   const podeVer = !!membro && podeAcessar(membro.perfil, 'entregas-do-entregador');
-  const guarda = useGuardaDoPapel(podeVer);
+  const { guarda, propria } = useGuardaDaEquipe(podeVer, 'entregador');
+  // sem a conta do entregador: a página de entrar própria, sozinha (06/11/2026)
+  if (propria) return guarda;
   return (
     <>
       <header className="sticky top-0 z-30 h-14 border-b border-border/80 bg-card/95 backdrop-blur">

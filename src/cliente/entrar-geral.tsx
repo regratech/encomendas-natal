@@ -58,6 +58,7 @@ export function EntrarGeral({ ir = irPeloNavegador }: { ir?: (destino: string) =
       titulo="Entrar"
       subtitulo="Acesso dos administradores dos buffets."
       semVoltarAoInicio
+      palavra="ADMINISTRADOR"
       painel={{ frase: 'Que bom ter você de volta', texto: 'Entre para cuidar das encomendas, dos produtos e das entregas do seu buffet.' }}
     >
       <form onSubmit={enviar} noValidate className="space-y-5">
