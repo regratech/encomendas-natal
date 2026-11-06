@@ -66,7 +66,7 @@ export function Comanda() {
 
       <article aria-label="Comanda" className="cartao grid gap-3 p-6 print:border-0 print:p-0 print:shadow-none">
         <header className="flex items-end justify-between gap-4">
-          <Logo altura={22} />
+          <Logo altura={22} semLogo="nome" />
           <h1 className="font-titulo text-xl font-semibold">
             Comanda <span className="numeros">{numeroDoPedido(p.numero)}</span>
           </h1>

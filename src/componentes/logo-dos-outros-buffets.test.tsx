@@ -1,0 +1,130 @@
+/**
+ * Sem logo próprio (05/11/2026): fora do Regra 3, o logo do Regra 3 nunca aparece. No ADM, o quadro "Importar logo" leva
+ * à Identidade visual; para os clientes, a comanda e o entregador, o nome do buffet escrito. O endereço da aba diz em que
+ * buffet a tela está (`/fulano/...`, `/buffet-da-bia/...`).
+ */
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it } from 'vitest';
+import { ACESSO_ADM_DE_TESTE as ACESSO_ADM } from '@/autenticacao/acesso-local';
+import { criarRepositoriosLocais, type Repositorios } from '@/dados/repositorios';
+import { entrarComoCliente } from '../../testes/cliente';
+import { renderizarApp } from '../../testes/renderizar';
+import { COMPROVANTE_DE_TESTE } from '../../testes/comprovante';
+
+type Usuario = ReturnType<typeof userEvent.setup>;
+
+/** A aba abre no endereço da loja com barra (o app lê o caminho da aba). */
+function naAba(caminho: string) {
+  window.history.replaceState(null, '', caminho);
+}
+afterEach(() => window.history.replaceState(null, '', '/'));
+
+async function entrarNoAdm(u: Usuario) {
+  await u.type(await screen.findByLabelText('E-mail'), ACESSO_ADM.email);
+  await u.type(screen.getByLabelText('Senha'), ACESSO_ADM.senha);
+  await u.click(screen.getByRole('button', { name: 'Entrar' }));
+}
+
+async function comNome(nome = 'Casa da Bia'): Promise<Repositorios> {
+  const repos = criarRepositoriosLocais(localStorage);
+  await repos.configuracao.salvar({ chavePix: 'pix@buffet.com', whatsapp: '11999990000', nomeDoBuffet: nome });
+  return repos;
+}
+
+const semLogoDoRegra3 = () => expect(screen.queryAllByRole('img', { name: 'Regra 3' })).toHaveLength(0);
+const semLinkDentroDeLink = () => expect(document.querySelectorAll('a a')).toHaveLength(0);
+
+describe('sem logo próprio, fora do Regra 3', () => {
+  it('ADM de outro buffet sem logo: o quadro Importar logo no topo, fora do link do início', async () => {
+    const u = userEvent.setup();
+    naAba('/fulano/adm/pedidos');
+    renderizarApp('/adm/pedidos', { repositorios: await comNome() });
+    await entrarNoAdm(u);
+    await screen.findByRole('heading', { name: 'Todos os pedidos', level: 1 });
+    const banner = screen.getAllByRole('banner')[0];
+    expect(within(banner).getByRole('link', { name: 'Importar logo' })).toHaveAttribute('href', '/adm/configuracoes?aba=identidade-visual');
+    semLogoDoRegra3();
+    semLinkDentroDeLink();
+  });
+
+  it('a prévia e as dicas da Identidade visual', async () => {
+    const u = userEvent.setup();
+    naAba('/fulano/adm/configuracoes');
+    renderizarApp('/adm/configuracoes?aba=identidade-visual', { repositorios: await comNome() });
+    await entrarNoAdm(u);
+    const secao = await screen.findByRole('region', { name: 'Identidade visual' });
+    await within(secao).findByRole('radio', { name: 'Ocre' });
+    const previa = within(secao).getByRole('group', { name: 'Prévia' });
+    expect(within(previa).getByRole('link', { name: 'Importar logo' })).toBeInTheDocument();
+    expect(
+      within(within(secao).getByRole('group', { name: 'Logo para fundo claro' })).getByText(
+        'Aparece no modo claro. Sem logo próprio, aparece o nome do buffet. JPG, PNG ou WEBP, até 500 KB.',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(within(secao).getByRole('group', { name: 'Logo para fundo escuro' })).getByText(
+        'Opcional. Aparece no modo escuro. Sem logo próprio, aparece o nome do buffet. JPG, PNG ou WEBP, até 500 KB.',
+      ),
+    ).toBeInTheDocument();
+    semLogoDoRegra3();
+    semLinkDentroDeLink();
+  });
+
+  it('clientes de outro buffet sem logo: o nome escrito no topo, na capa e no rodapé', async () => {
+    naAba('/buffet-da-bia/');
+    const repos = await comNome();
+    await entrarComoCliente(repos);
+    renderizarApp('/', { repositorios: repos });
+    const capa = await screen.findByRole('region', { name: 'Capa do buffet' });
+    await waitFor(() => expect(within(screen.getAllByRole('banner')[0]).getByText('Casa da Bia')).toBeInTheDocument());
+    expect(within(capa).getAllByText('Casa da Bia').length).toBeGreaterThanOrEqual(1);
+    const rodape = await screen.findByRole('contentinfo', { name: 'Contatos do buffet' });
+    expect(within(rodape).getAllByText('Casa da Bia').length).toBeGreaterThanOrEqual(1);
+    semLogoDoRegra3();
+    semLinkDentroDeLink();
+  });
+
+  it('comanda e entregador de outro buffet: o nome escrito', async () => {
+    const u = userEvent.setup();
+    const repos = await comNome();
+    const conta = await repos.contas.criar({ nome: 'Ana', sobrenome: 'Souza', email: 'ana@ex.com', senha: 'segredo1' });
+    const p = await repos.pedidos.criar({
+      contaId: conta.id,
+      itens: [{ produtoId: 'torta-mousse-de-alho-poro', nome: 'Torta Mousse de Alho Poró', modo: 'unidades', quantidade: 1, precoAplicado: 100, valor: 100 }],
+      subtotal: 100,
+      total: 100,
+      formaDePagamento: 'pix',
+      comprovante: COMPROVANTE_DE_TESTE,
+      situacaoDoPagamento: 'Confirmado',
+      situacaoDaEntrega: 'Em transporte',
+      dados: { nomeCompleto: 'Ana Souza', email: 'ana@ex.com', whatsapp: '(11) 98765-4321' },
+      endereco: { cep: '01234-567', logradouro: 'Rua A', numero: '10', complemento: 'apto 2', bairro: 'Centro', cidade: 'São Paulo', uf: 'SP' },
+      entrega: { tipo: 'entrega', data: '2026-12-24', horario: '10:00–12:00' },
+    });
+
+    // a comanda (a mesma montagem do teste da comanda do Regra 3)
+    naAba(`/fulano/adm/pedidos/${p.id}`);
+    const adm = renderizarApp(`/adm/pedidos/${p.id}`, { repositorios: repos });
+    await entrarNoAdm(u);
+    await u.click(await screen.findByRole('link', { name: 'Imprimir comanda' }));
+    const comanda = await screen.findByRole('article', { name: 'Comanda' });
+    expect(within(comanda).getByText('Casa da Bia')).toBeInTheDocument();
+    expect(within(comanda).queryAllByRole('img', { name: 'Regra 3' })).toHaveLength(0);
+    adm.unmount();
+
+    // o entregador, com o painel sem o buffet
+    const joao = await repos.usuarios.salvar({ nome: 'João Entregador', contato: '(11) 91234-5678', login: 'joao@equipe.com', perfil: 'entregador', senha: 'entrega1' });
+    await repos.pedidos.atribuirEntrega(p.id, { modalidade: 'entregador', entregadorId: joao.id });
+    const semBuffet: Repositorios = { ...repos, entregador: { ...repos.entregador, painel: async (id) => ({ ...(await repos.entregador.painel(id)), buffet: undefined as never }) } };
+    naAba('/fulano/entregador');
+    renderizarApp('/entregador', { repositorios: semBuffet });
+    await u.type(await screen.findByLabelText('E-mail'), 'joao@equipe.com');
+    await u.type(screen.getByLabelText('Senha'), 'entrega1');
+    await u.click(screen.getByRole('button', { name: 'Entrar' }));
+    await screen.findByRole('heading', { name: 'Minhas entregas', level: 1 });
+    await waitFor(() => expect(within(screen.getAllByRole('banner')[0]).getByText('Casa da Bia')).toBeInTheDocument());
+    semLogoDoRegra3();
+    semLinkDentroDeLink();
+  });
+});

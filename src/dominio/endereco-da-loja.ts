@@ -60,15 +60,27 @@ export function comNomeDaLojaEmMinusculas(caminho: string): string {
 }
 
 /**
+ * A tela é do Regra 3? (05/11/2026: fora dele, o logo do Regra 3 nunca aparece.) Em `/regra3` e no endereço principal
+ * fora da raiz; nunca em outra loja com barra, na raiz (`raiz: true`) nem com a administradora da plataforma dentro de
+ * outro buffet.
+ */
+export function ehORegra3NaTela(t: { caminho: string; raiz: boolean | undefined; dentroDoBuffet: boolean }): boolean {
+  const loja = nomeDaLojaNoCaminho(t.caminho);
+  return !t.dentroDoBuffet && (loja === 'regra3' || (!loja && t.raiz !== true));
+}
+
+/**
  * O nome do buffet que a loja mostra (capa e rodapé): o cadastrado em Configurações, que chega à vitrine pela leitura
  * pública da configuração; sem ele, o nome do endereço da loja com barra (hífens viram espaços, iniciais em maiúsculas)
- * ou, no endereço principal e em `/regra3` (04/11/2026), "Regra 3" (como o servidor faz nos e-mails).
+ * ou, no endereço principal e em `/regra3` (04/11/2026), "Regra 3" (como o servidor faz nos e-mails). Fora do Regra 3
+ * (`ehRegra3` falso, 05/11/2026), sem nome e sem loja no caminho, nada (`''`).
  */
-export function nomeDoBuffetParaMostrar(cadastrado: string | undefined, caminho: string): string {
+export function nomeDoBuffetParaMostrar(cadastrado: string | undefined, caminho: string, ehRegra3 = true): string {
   const nome = cadastrado?.trim();
   if (nome) return nome;
   const doEndereco = nomeDaLojaNoCaminho(caminho);
-  if (!doEndereco || doEndereco === 'regra3') return 'Regra 3';
+  if (ehRegra3 && (!doEndereco || doEndereco === 'regra3')) return 'Regra 3';
+  if (!doEndereco) return '';
   return doEndereco
     .split('-')
     .filter(Boolean)

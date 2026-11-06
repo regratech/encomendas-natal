@@ -1,12 +1,17 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { useTema } from '@/componentes/botao-do-tema';
 import { useLogosDoBuffet } from '@/componentes/identidade-visual';
+import { buttonVariants } from '@/componentes/ui/button';
 import { comAbaNoEndereco } from '@/autenticacao/aba';
+import { useEhORegra3, usePodeLerOBuffet } from '@/autenticacao/sessao';
+import { useNomeDoBuffet } from '@/cliente/nome-do-buffet';
+import { areaDoCaminho } from '@/dominio/destinos';
 import { enderecoDoLogo, logoParaOFundo } from '@/dominio/identidade-visual';
 import type { Tema } from '@/lib/tema';
 import { cn } from '@/lib/utils';
 
-interface PropsDoLogo {
+export interface PropsDoLogo {
   altura?: number;
   className?: string;
   /** Quando o nome já aparece perto (ex.: no topo), a imagem fica escondida de leitores de tela. */
@@ -35,6 +40,44 @@ export function LogoDoSistema({ altura = 24, className, decorativa = false, fund
   );
 }
 
+/** A dica da Identidade visual fora do Regra 3, no lugar de "aparece o logo do sistema" (05/11/2026). */
+export const DICA_SEM_LOGO_DOS_OUTROS = 'Sem logo próprio, aparece o nome do buffet.';
+
+/**
+ * Fora do Regra 3, no ADM, sem logo próprio (05/11/2026): um quadro tracejado da altura do logo que leva à Identidade
+ * visual. É um link: nunca vai dentro de outro link (no topo, ele fica no lugar do logo que leva ao início).
+ */
+export function QuadroImportarLogo({ altura = 24 }: { altura?: number }) {
+  return (
+    <Link
+      to="/adm/configuracoes?aba=identidade-visual"
+      data-importar-logo
+      style={{ height: altura }}
+      className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'shrink-0 border-dashed px-2.5 shadow-none')}
+    >
+      Importar logo
+    </Link>
+  );
+}
+
+/**
+ * Fora do Regra 3, sem logo próprio, para os clientes, a comanda e o entregador (05/11/2026): o nome do buffet escrito
+ * (`useNomeDoBuffet`). Sem nome, nada. `decorativa` (o nome já aparece perto, como na capa e no rodapé da vitrine):
+ * nada, para o nome não sair duas vezes. Na raiz sem administrador não há buffet: nada é pedido nem escrito.
+ */
+export function NomeDoBuffetEscrito(props: PropsDoLogo) {
+  return usePodeLerOBuffet() && !props.decorativa ? <NomeLido {...props} /> : null;
+}
+function NomeLido({ className }: PropsDoLogo) {
+  const nome = useNomeDoBuffet();
+  if (!nome) return null;
+  return (
+    <span data-nome-do-buffet className={cn('block font-titulo text-[15px] font-semibold leading-tight', className)}>
+      {nome}
+    </span>
+  );
+}
+
 /**
  * Um logo que o buffet enviou, na mesma altura do logo do sistema e sem passar da largura dele (um logo muito largo
  * encolhe inteiro, sem cortar). Com `etiqueta` (o logo para fundo claro mostrado no Modo Escuro, quando não há o logo
@@ -57,21 +100,35 @@ export function ImagemDoLogoDoBuffet({ src, etiqueta = false, altura = 24, class
 
 /**
  * O logo certo para um fundo, com os arquivos do buffet (endereços ou dataURL): no claro, o logo para fundo claro; no
- * escuro, o logo para fundo escuro ou, sem ele, o de fundo claro sobre a etiqueta clara; sem nenhum, o do sistema.
- * `fundo` força um fundo (as prévias); sem ele, vale o tema da tela.
+ * escuro, o logo para fundo escuro ou, sem ele, o de fundo claro sobre a etiqueta clara; sem nenhum, o do sistema (ou,
+ * fora do Regra 3, `semLogo`). `fundo` força um fundo (as prévias); sem ele, vale o tema da tela.
  */
-export function LogoNoFundo({ claro, escuro, fundo, aoFalhar, ...props }: PropsDoLogo & { claro?: string; escuro?: string; fundo?: Tema; aoFalhar?(src: string): void }) {
+export function LogoNoFundo({ claro, escuro, fundo, aoFalhar, semLogo, ...props }: PropsDoLogo & { claro?: string; escuro?: string; fundo?: Tema; aoFalhar?(src: string): void; semLogo?: ReactNode }) {
   const tema = useTema();
   const naTela = fundo ?? tema;
   const escolhido = logoParaOFundo(naTela, claro, escuro);
   const noFundo = (p: PropsDoLogo) =>
-    escolhido ? <ImagemDoLogoDoBuffet {...p} src={escolhido.src} etiqueta={escolhido.etiqueta} aoFalhar={() => aoFalhar?.(escolhido.src)} /> : <LogoDoSistema {...p} fundo={naTela} />;
-  if (fundo || naTela === 'claro') return noFundo(props);
+    escolhido ? (
+      <ImagemDoLogoDoBuffet {...p} src={escolhido.src} etiqueta={escolhido.etiqueta} aoFalhar={() => aoFalhar?.(escolhido.src)} />
+    ) : semLogo !== undefined ? (
+      semLogo
+    ) : (
+      <LogoDoSistema {...p} fundo={naTela} />
+    );
+  // sem logo nenhum, `semLogo` é o mesmo em qualquer fundo: aparece uma vez só (também na impressão)
+  if (fundo || naTela === 'claro' || (!escolhido && semLogo !== undefined)) return noFundo(props);
   // no Modo Escuro, a impressão (papel branco, como a comanda) leva o logo do fundo claro
   return (
     <>
       {noFundo({ ...props, className: cn(props.className, 'print:hidden') })}
-      <LogoNoFundo {...props} fundo="claro" claro={claro} decorativa className={cn(props.className, 'hidden print:block')} />
+      <LogoNoFundo
+        {...props}
+        fundo="claro"
+        claro={claro}
+        decorativa
+        className={cn(props.className, 'hidden print:block')}
+        semLogo={semLogo === undefined ? undefined : <span className="hidden print:block">{semLogo}</span>}
+      />
     </>
   );
 }
@@ -79,18 +136,22 @@ export function LogoNoFundo({ claro, escuro, fundo, aoFalhar, ...props }: PropsD
 /**
  * O logo das telas (topo da loja, topo e menu da administração, cozinha, telas de acesso): o do buffet, quando a dona
  * enviou em Configurações › Identidade Visual (o logo para fundo claro no Modo Claro e o logo para fundo escuro no Modo
- * Escuro); sem ele (ou se o arquivo não carregar), o logo do sistema.
+ * Escuro); sem ele (ou se o arquivo não carregar), o logo do sistema, só no Regra 3 (05/11/2026). Fora dele, `semLogo`:
+ * `'importar'` (o padrão na área do ADM) mostra o `QuadroImportarLogo`; `'nome'` (o padrão nas outras), o nome do buffet.
  */
-export function Logo(props: PropsDoLogo) {
+export function Logo({ semLogo, ...props }: PropsDoLogo & { semLogo?: 'importar' | 'nome' }) {
   const { logo, logoEscuro } = useLogosDoBuffet();
+  const ehRegra3 = useEhORegra3();
   const [falharam, setFalharam] = useState<string[]>([]);
   const endereco = (src: string | undefined) => (src && !falharam.includes(src) ? src : undefined);
+  const modo = semLogo ?? (areaDoCaminho(globalThis.location?.pathname ?? '/') === 'adm' ? 'importar' : 'nome');
   return (
     <LogoNoFundo
       {...props}
       claro={endereco(logo && enderecoDoLogo(logo))}
       escuro={endereco(logoEscuro && enderecoDoLogo(logoEscuro, 'escuro'))}
       aoFalhar={(src) => setFalharam((f) => [...f, src])}
+      semLogo={ehRegra3 ? undefined : modo === 'importar' ? <QuadroImportarLogo altura={props.altura} /> : <NomeDoBuffetEscrito {...props} />}
     />
   );
 }

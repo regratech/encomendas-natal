@@ -468,7 +468,7 @@ function IdentificacaoDoBuffetNoTopo({ membro }: { membro: ContaDaEquipe }) {
   const buffet = painel.data?.buffet;
   const tema = useTema();
   const [falharam, setFalharam] = useState<string[]>([]);
-  if (!buffet) return <Logo altura={22} />;
+  if (!buffet) return <Logo altura={22} semLogo="nome" />;
   // no Modo Escuro, o logo para fundo escuro (sem ele, o de fundo claro sobre a etiqueta clara)
   const endereco = (src: string | undefined) => (src && !falharam.includes(src) ? src : undefined);
   const logo = logoParaOFundo(
@@ -476,7 +476,7 @@ function IdentificacaoDoBuffetNoTopo({ membro }: { membro: ContaDaEquipe }) {
     endereco(buffet.logo && enderecoDoLogo(buffet.logo)),
     endereco(buffet.logoEscuro && enderecoDoLogo(buffet.logoEscuro, 'escuro')),
   );
-  if (!logo && !buffet.nome) return <Logo altura={22} />;
+  if (!logo && !buffet.nome) return <Logo altura={22} semLogo="nome" />;
   return (
     <div data-identificacao-do-buffet className="flex min-w-0 items-center gap-2">
       {logo && <ImagemDoLogoDoBuffet src={logo.src} etiqueta={logo.etiqueta} altura={26} decorativa={!!buffet.nome} aoFalhar={() => setFalharam((f) => [...f, logo.src])} className="shrink-0" />}
@@ -500,7 +500,7 @@ export function AreaDoEntregador() {
       <header className="sticky top-0 z-30 h-14 border-b border-border/80 bg-card/95 backdrop-blur">
         <div className="mx-auto flex h-full w-full max-w-xl items-center gap-3 px-4">
           {/* o logo (ou o do buffet) leva ao início da tela de quem está usando */}
-          <LogoDoInicio rotulo="Início" classeDoLink="min-w-0 shrink">{podeVer ? <IdentificacaoDoBuffetNoTopo membro={membro} /> : <Logo altura={22} decorativa />}</LogoDoInicio>
+          <LogoDoInicio rotulo="Início" classeDoLink="min-w-0 shrink">{podeVer ? <IdentificacaoDoBuffetNoTopo membro={membro} /> : <Logo altura={22} decorativa semLogo="nome" />}</LogoDoInicio>
           <span className="shrink-0 rounded-full bg-foreground px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-background">Entregas</span>
           {podeVer && membro && <BotaoDoContatoDoBuffet membro={membro} />}
           <BotaoDoTema className="ml-auto" />
