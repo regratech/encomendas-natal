@@ -1,7 +1,14 @@
 import { screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ACESSO_ADM_DE_TESTE as ACESSO_ADM } from '@/autenticacao/acesso-local';
+import { criarAcessoRemoto, criarRepositoriosRemotos } from '@/dados/remotos';
 import { criarRepositoriosLocais } from '@/dados/repositorios';
 import { PRODUTOS_DA_PLANILHA } from '@/dados/semente';
+import { CABECALHO_DA_ABA, CABECALHO_DA_AREA } from '@/dominio/destinos';
+import { criarArmazenamento } from '../../server/armazenamento';
+import { configuracaoDosEnderecos, criarCatalogoNaMemoria, REGRA_3 } from '../../server/buffets';
+import { criarAppDeTeste } from '../../testes/autenticacao-falsa';
+import { navegador } from '../../testes/navegador';
 import { renderizarApp } from '../../testes/renderizar';
 
 /**
@@ -71,5 +78,61 @@ describe('a vitrine do Regra 3, na tela', () => {
     renderizarApp('/');
     expect(await screen.findByText(primeiroProduto)).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByLabelText('Senha')).toBeNull());
+  });
+});
+
+/**
+ * Pelo servidor de verdade (com a vitrine do Regra 3 fechada): as sessões são por aba e a aba nova da vitrine é da área
+ * do cliente. "Sua vitrine › Abrir" (ou o endereço digitado numa aba nova) passa a usar o administrador aberto em outra
+ * aba deste navegador, como uma aba nova do ADM; sem nenhum aberto, vai para a página de entrar geral.
+ */
+describe('a vitrine do Regra 3 numa aba nova, pelo servidor', () => {
+  afterEach(() => sessionStorage.clear());
+
+  function servidor() {
+    const armazenamento = criarArmazenamento();
+    armazenamento.setItem('encomendas:produtos', JSON.stringify(PRODUTOS_DA_PLANILHA));
+    armazenamento.setItem('encomendas:descricoes-semeadas', 'true');
+    const app = criarAppDeTeste(armazenamento, {
+      vitrineDoRegra3SoParaAdministradores: true,
+      buffets: { catalogo: criarCatalogoNaMemoria([{ id: REGRA_3, subdominio: 'regra3' }]), configuracao: configuracaoDosEnderecos({ NODE_ENV: 'production' }) },
+    });
+    // o endereço principal com a barra do Regra 3, como no ar
+    const n = navegador({ request: (e: string, o?: RequestInit) => app.request(`http://menu.festasalva.com.br/regra3${e}`, o) });
+    /** A dona entra numa aba do ADM (outra vaga deste navegador). */
+    const entrarNaAbaDoAdm = async (vaga: string) => {
+      const r = await n.buscar('/api/sessao/entrar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', [CABECALHO_DA_ABA]: vaga, [CABECALHO_DA_AREA]: 'adm' },
+        body: JSON.stringify({ email: ACESSO_ADM.email, senha: ACESSO_ADM.senha }),
+      });
+      expect(r.status).toBe(200);
+    };
+    const pedidos: string[] = [];
+    const buscar = (endereco: string, opcoes?: RequestInit) => {
+      if (endereco === '/api/repositorio') pedidos.push((JSON.parse(String(opcoes?.body)) as { grupo: string }).grupo);
+      return n.buscar(endereco, opcoes);
+    };
+    const abrirAbaNova = () => {
+      abrirEm('/regra3');
+      return renderizarApp('/', { repositorios: criarRepositoriosRemotos('/api', buscar), acesso: criarAcessoRemoto('/api', buscar) });
+    };
+    return { entrarNaAbaDoAdm, abrirAbaNova, pedidos };
+  }
+
+  it.each([1, 2])('com %i aba(s) do ADM aberta(s), a aba nova mostra a vitrine (sem ir para o ADM)', async (abas) => {
+    const s = servidor();
+    for (let i = 1; i <= abas; i++) await s.entrarNaAbaDoAdm(`aba-adm-${i}`);
+    s.abrirAbaNova();
+    expect(await screen.findByText(primeiroProduto, undefined, { timeout: 3000 })).toBeInTheDocument();
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  it('sem administrador aberto no navegador, vai para a página de entrar geral e não pede o catálogo', async () => {
+    const s = servidor();
+    s.abrirAbaNova();
+    await waitFor(() => expect(assign).toHaveBeenCalledWith(`${ORIGEM}/`), { timeout: 3000 });
+    expect(screen.queryByText(primeiroProduto)).toBeNull();
+    expect(s.pedidos.filter((g) => g !== 'identidade')).toEqual([]);
   });
 });

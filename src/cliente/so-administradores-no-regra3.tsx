@@ -1,6 +1,6 @@
-import { createContext, useContext, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
-import { useSessaoAdm } from '@/autenticacao/sessao';
+import { useSessao, useSessaoAdm } from '@/autenticacao/sessao';
 import { Carregando } from '@/componentes/pagina';
 import { nomeDaLojaNoCaminho } from '@/dominio/endereco-da-loja';
 import { IrParaEntrarGeral } from './entrar-geral';
@@ -25,9 +25,24 @@ export const useVitrineDoRegra3Fechada = () => useContext(VitrineFechada);
 export function SoAdministradoresNoRegra3({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   const { logado, carregando } = useSessaoAdm();
-  if (nomeDaLojaNoCaminho(window.location.pathname) !== 'regra3') return <>{children}</>;
-  if (PAGINAS_ABERTAS_NO_REGRA_3.includes(pathname)) return <VitrineFechada.Provider value={!logado}>{children}</VitrineFechada.Provider>;
-  if (carregando) return <Carregando />;
+  const { usarAdmDeOutraAba } = useSessao();
+  const doRegra3 = nomeDaLojaNoCaminho(window.location.pathname) === 'regra3';
+  const aberta = PAGINAS_ABERTAS_NO_REGRA_3.includes(pathname);
+  // as sessões são por aba e a aba nova da loja é da área do cliente ("Sua vitrine › Abrir", o endereço digitado): antes
+  // de ir para a página de entrar geral, a aba passa a usar o administrador aberto em outra aba, como uma aba nova do ADM
+  const [conferida, setConferida] = useState(false);
+  const conferir = doRegra3 && !aberta && !carregando && !logado && !conferida;
+  useEffect(() => {
+    if (!conferir) return;
+    let ativo = true;
+    void usarAdmDeOutraAba().finally(() => ativo && setConferida(true));
+    return () => {
+      ativo = false;
+    };
+  }, [conferir, usarAdmDeOutraAba]);
+  if (!doRegra3) return <>{children}</>;
+  if (aberta) return <VitrineFechada.Provider value={!logado}>{children}</VitrineFechada.Provider>;
+  if (carregando || (!logado && !conferida)) return <Carregando />;
   if (!logado) return <IrParaEntrarGeral />;
   return <>{children}</>;
 }
