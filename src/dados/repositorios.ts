@@ -504,6 +504,11 @@ export interface OpcoesDosRepositorios {
    * no lugar do conteúdo vai o endereço de onde a tela busca o arquivo (`/api/midia/...`, que confere quem pode ver).
    */
   arquivosPorEndereco?: boolean;
+  /**
+   * As sementes (produtos da planilha, receitas, embalagem e os insumos delas) só valem no Regra 3 (05/11/2026): com
+   * isto, a chave que falta dá lista vazia. A API sem estado liga para todo buffet que não seja o Regra 3.
+   */
+  semSemente?: boolean;
 }
 
 /** De onde a tela busca o comprovante de um pedido (o servidor confere: o administrador ou o cliente do pedido). */
@@ -597,7 +602,7 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
     return lista.some((x) => x.id === item.id) ? lista.map((x) => (x.id === item.id ? item : x)) : [...lista, item];
   }
 
-  const produtos = () => ler<Produto[]>(CHAVES.produtos, () => comDescricoesDaSemente([...PRODUTOS_DA_PLANILHA]));
+  const produtos = () => ler<Produto[]>(CHAVES.produtos, () => (opcoes.semSemente ? [] : comDescricoesDaSemente([...PRODUTOS_DA_PLANILHA])));
   /**
    * Uma vez só (ao abrir os repositórios, não ao ler: ler nunca grava), os produtos guardados da planilha com a
    * descrição vazia ganham a descrição curta da semente (`DESCRICOES_DA_SEMENTE`, 14/10/2026). A marca
@@ -615,7 +620,7 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
       console.error('Não foi possível pôr as descrições da semente nos produtos.', erro);
     }
   }
-  const embalagensSemImagem = () => ler<Embalagem[]>(CHAVES.embalagens, () => [EMBALAGEM_DA_PLANILHA]);
+  const embalagensSemImagem = () => ler<Embalagem[]>(CHAVES.embalagens, () => (opcoes.semSemente ? [] : [EMBALAGEM_DA_PLANILHA]));
   const embalagens = () =>
     embalagensSemImagem().map((e) => {
       const imagem = armazenamento.getItem(chaveDaImagemDaEmbalagem(e.id));
@@ -672,7 +677,7 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
   }
   /** Receitas guardadas; se faltar `ligacoes` (dados antigos), usa as da semente da mesma receita. */
   const receitas = () =>
-    ler<Receita[]>(CHAVES.receitas, () => RECEITAS).map((r) => {
+    ler<Receita[]>(CHAVES.receitas, () => (opcoes.semSemente ? [] : RECEITAS)).map((r) => {
       // só para dados antigos sem ligacoes; supõe a mesma ordem de preparos
       const daSemente = RECEITAS.find((s) => s.id === r.id);
       return {
@@ -704,7 +709,7 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
     return r.lista;
   }
   /** As receitas como estão guardadas (sem o preenchimento das `ligacoes` de `receitas()`), para regravar só a categoria. */
-  const receitasGuardadas = () => ler<Receita[]>(CHAVES.receitas, () => RECEITAS);
+  const receitasGuardadas = () => ler<Receita[]>(CHAVES.receitas, () => (opcoes.semSemente ? [] : RECEITAS));
   const categoriaEmUso = (nome: unknown) => produtos().some((p) => mesmaCategoria(p.categoria, nome)) || receitasGuardadas().some((r) => mesmaCategoria(r.categoria, nome));
   /** Troca a categoria `de` por `para` nos produtos e nas receitas (renomear, excluir movendo), gravando só o que mudou. */
   function trocarCategoria(de: unknown, para: string) {
