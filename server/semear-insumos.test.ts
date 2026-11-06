@@ -64,9 +64,9 @@ describe('insumos da planilha e preços de base ao ligar o servidor (e em `npm r
     ];
     await repos.insumos.registrarDaPlanilha(antigos as never);
     const renomeado: Record<string, object> = {
-      'Bife Antigo': { nome: '18º - Bife de Contra-filé 90g', codigo: 'SMPB033' },
-      'Iscas Antigas': { nome: '18º - Iscas de Frango 130g' },
-      'Coalhada Seca da planilha': { categoria: 'LATICÍNEOS' },
+      'Bife antigo': { nome: '18º - Bife de Contra-filé 90g', codigo: 'SMPB033' },
+      'Iscas antigas': { nome: '18º - Iscas de Frango 130g' },
+      'Coalhada seca da planilha': { categoria: 'LATICÍNEOS' }, // os nomes já entraram no padrão de escrita
     };
     armazenamento.setItem('encomendas:insumos', JSON.stringify((await repos.insumos.listar()).map((i) => ({ ...i, ...renomeado[i.nome] }))));
     const iscas = (await repos.insumos.listar()).find((i) => i.nome === '18º - Iscas de Frango 130g')!;
@@ -86,20 +86,20 @@ describe('insumos da planilha e preços de base ao ligar o servidor (e em `npm r
     const doNome = (nome: string) => depois.find((i) => i.nome === nome);
     expect(doNome('18º - Bife de Contra-filé 90g')).toBeUndefined(); // criado pelo registro e nunca mexido: saiu
     expect(doNome('18º - Iscas de Frango 130g')).toMatchObject({ id: iscas.id, saldo: 1 }); // tem movimentação: fica
-    expect(doNome('Gelo Escama')).toMatchObject({ fc: 1 });
-    expect(doNome('Coalhada Seca da planilha')).toMatchObject({ categoria: 'LATICÍNIOS', precoPorEmbalagem: 30, precoDeBase: { fonte: 'Mercado Central', data: '2026-10-13' } });
-    expect(primeiro.registro).toMatchObject({ criados: 0, removidos: [{ nome: '18º - Bife de Contra-filé 90g' }], excluidosMantidos: [{ nome: '18º - Iscas de Frango 130g', motivo: 'Tem movimentação de estoque' }] });
+    expect(doNome('Gelo escama')).toMatchObject({ fc: 1 });
+    expect(doNome('Coalhada seca da planilha')).toMatchObject({ categoria: 'Laticínios', precoPorEmbalagem: 30, precoDeBase: { fonte: 'Mercado Central', data: '2026-10-13' } });
+    expect(primeiro.registro).toMatchObject({ criados: 0, removidos: [{ nome: '18º - Bife de contra-filé 90g' }], excluidosMantidos: [{ nome: '18º - Iscas de frango 130g', motivo: 'Tem movimentação de estoque' }] });
     expect(primeiro.precos[0].relatorio?.semInsumo.map((s) => s.nome)).toEqual(['18º - Bife de Contra-filé 90g']); // o preço do item retirado não o traz de volta
     const texto = textoDoResultado(primeiro);
     expect(texto).toContain('1 retirados do cadastro');
-    expect(texto).toContain('18º - Iscas de Frango 130g: Tem movimentação de estoque');
-    expect(texto).toContain('LATICÍNEOS → LATICÍNIOS: 1 insumos');
+    expect(texto).toContain('18º - Iscas de frango 130g: Tem movimentação de estoque');
+    expect(texto).toContain('LATICÍNEOS → Laticínios: 1 insumos');
     expect(texto).toContain('registrado com FC 1 por decisão da dona (1)');
 
     const guardado = armazenamento.getItem('encomendas:insumos');
     const segundo = await semearInsumos(armazenamento, pasta);
     expect(armazenamento.getItem('encomendas:insumos')).toBe(guardado);
-    expect(segundo.registro).toMatchObject({ criados: 0, removidos: [], categoriasCorrigidas: [], excluidosMantidos: [{ nome: '18º - Iscas de Frango 130g' }] });
+    expect(segundo.registro).toMatchObject({ criados: 0, removidos: [], categoriasCorrigidas: [], excluidosMantidos: [{ nome: '18º - Iscas de frango 130g' }] });
     expect(await repos.estoque.conferir()).toEqual([]);
   });
 
@@ -166,10 +166,10 @@ describe('insumos da planilha e preços de base ao ligar o servidor (e em `npm r
     expect(primeiro.basicos).toMatchObject({ total: 2, criados: 1, jaRegistrados: 1 });
     const repos = criarRepositoriosLocais(armazenamento);
     const lista = await repos.insumos.listar();
-    expect(lista.find((i) => i.nome === 'Chuchu')).toMatchObject({ categoria: 'HORTIFRUTI', unidade: 'kg', semPreco: true, precoDefinido: false, saldo: 0 });
+    expect(lista.find((i) => i.nome === 'Chuchu')).toMatchObject({ categoria: 'Hortifruti', unidade: 'kg', semPreco: true, precoDefinido: false, saldo: 0 });
     expect(lista.find((i) => i.nome === 'Chuchu')).not.toHaveProperty('fc');
     expect(lista.filter((i) => i.nome.toLowerCase() === 'espaguete')).toHaveLength(1);
-    expect(lista.find((i) => i.nome === 'Espaguete')).toMatchObject({ categoria: 'MASSAS', codigo: 'MPMS001' });
+    expect(lista.find((i) => i.nome === 'Espaguete')).toMatchObject({ categoria: 'Massas', codigo: 'MPMS001' });
     expect(textoDoResultado(primeiro)).toContain('Insumos básicos: 2 linhas, 1 criados');
 
     const segundo = await semearInsumos(armazenamento, pasta);
