@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { useEhORegra3 } from '@/autenticacao/sessao';
 import { BotaoDoTema, useTema } from '@/componentes/botao-do-tema';
 import { useLogosDoBuffet } from '@/componentes/identidade-visual';
-import { Logo, QuadroImportarLogo } from '@/componentes/logo';
+import { Logo, QuadroImportarLogo, useLogoDoSistemaNaTela } from '@/componentes/logo';
 import { areaDoCaminho, inicioDaTela } from '@/dominio/destinos';
 import { logoParaOFundo } from '@/dominio/identidade-visual';
 import { cn } from '@/lib/utils';
@@ -17,12 +16,12 @@ import { cn } from '@/lib/utils';
 export function LogoDoInicio(props: { altura?: number; className?: string; classeDoLink?: string; aoClicar?(): void; rotulo?: string; children?: ReactNode }) {
   const { altura = 22, className, classeDoLink, aoClicar, rotulo, children } = props;
   const inicio = inicioDaTela(useLocation().pathname);
-  const ehRegra3 = useEhORegra3();
+  const comLogoDoSistema = useLogoDoSistemaNaTela();
   const { logo, logoEscuro } = useLogosDoBuffet();
   const tema = useTema();
   // fora do Regra 3, no ADM, sem logo próprio (05/11/2026): o "Importar logo" no lugar do link (nunca link dentro de link)
   const semLogoProprio = !logoParaOFundo(tema, logo ? 'claro' : undefined, logoEscuro ? 'escuro' : undefined);
-  if (!children && !ehRegra3 && semLogoProprio && areaDoCaminho(globalThis.location?.pathname ?? '/') === 'adm') return <QuadroImportarLogo altura={altura} />;
+  if (!children && !comLogoDoSistema && semLogoProprio && areaDoCaminho(globalThis.location?.pathname ?? '/') === 'adm') return <QuadroImportarLogo altura={altura} />;
   return (
     <Link
       to={inicio}

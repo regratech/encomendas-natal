@@ -7,6 +7,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ACESSO_ADM_DE_TESTE as ACESSO_ADM } from '@/autenticacao/acesso-local';
+import { acessoLocal, type Acesso, type EstadoDaSessao } from '@/autenticacao/acesso';
 import { criarRepositoriosLocais, type Repositorios } from '@/dados/repositorios';
 import { entrarComoCliente } from '../../testes/cliente';
 import { renderizarApp } from '../../testes/renderizar';
@@ -176,5 +177,31 @@ describe('sem logo próprio, fora do Regra 3', () => {
     const previa = await within(secao).findByRole('group', { name: 'Prévia' });
     await waitFor(() => expect(previa.querySelector('img[data-logo-do-buffet]')).not.toBeNull());
     expect(within(previa).queryAllByRole('link', { name: 'Importar logo' })).toHaveLength(0);
+  });
+
+  /** A raiz do endereço principal (entrar geral, 04/11/2026): ninguém dentro (ou o ADM de um buffet, com `adm`). */
+  function naRaiz(repositorios: Repositorios, adm: boolean): Acesso {
+    const estado: EstadoDaSessao = { adm, equipe: null, cliente: null, raiz: true };
+    return { ...acessoLocal(repositorios), imediato: () => ({ adm, esperarEquipe: false, raiz: true }), estado: async () => estado };
+  }
+
+  it('na raiz, sem ninguém dentro de um buffet: o entrar geral fica com o logo de sempre (o do sistema)', async () => {
+    const repos = criarRepositoriosLocais(localStorage);
+    renderizarApp('/', { repositorios: repos, acesso: naRaiz(repos, false) });
+    expect(await screen.findByText('Acesso dos administradores dos buffets.')).toBeInTheDocument();
+    const doSistema = document.querySelectorAll('img[data-logo-do-sistema]');
+    expect(doSistema.length).toBeGreaterThan(0);
+    for (const img of doSistema) expect(img).toHaveAttribute('src', '/logo-regra3-escuro.png');
+    expect(screen.queryAllByRole('link', { name: 'Importar logo' })).toHaveLength(0);
+  });
+
+  it('na raiz, com o ADM de outro buffet dentro: nunca o logo do Regra 3, e o Importar logo no topo', async () => {
+    const repos = await comNome();
+    naAba('/adm/pedidos');
+    renderizarApp('/adm/pedidos', { repositorios: repos, acesso: naRaiz(repos, true) });
+    await screen.findByRole('heading', { name: 'Todos os pedidos', level: 1 });
+    expect(within(screen.getAllByRole('banner')[0]).getByRole('link', { name: 'Importar logo' })).toHaveAttribute('href', '/adm/configuracoes?aba=identidade-visual');
+    expect(document.querySelectorAll('img[data-logo-do-sistema]')).toHaveLength(0);
+    semLinkDentroDeLink();
   });
 });

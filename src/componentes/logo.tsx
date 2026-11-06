@@ -40,6 +40,17 @@ export function LogoDoSistema({ altura = 24, className, decorativa = false, fund
   );
 }
 
+/**
+ * O logo do sistema vale na tela? No Regra 3 e nas páginas que não são de buffet nenhum (a raiz do endereço principal
+ * sem ninguém dentro de um buffet: o entrar geral, as páginas de senha, Privacidade e Termos), como sempre foi
+ * (05/11/2026). Fora disso, sem logo próprio, nunca o logo do Regra 3.
+ */
+export function useLogoDoSistemaNaTela(): boolean {
+  const ehRegra3 = useEhORegra3();
+  const comBuffet = usePodeLerOBuffet();
+  return ehRegra3 || !comBuffet;
+}
+
 /** A dica da Identidade visual fora do Regra 3, no lugar de "aparece o logo do sistema" (05/11/2026). */
 export const DICA_SEM_LOGO_DOS_OUTROS = 'Sem logo próprio, aparece o nome do buffet.';
 
@@ -150,7 +161,7 @@ export function LogoNoFundo({
  */
 export function Logo({ semLogo, ...props }: PropsDoLogo & { semLogo?: 'importar' | 'nome' }) {
   const { logo, logoEscuro } = useLogosDoBuffet();
-  const ehRegra3 = useEhORegra3();
+  const comLogoDoSistema = useLogoDoSistemaNaTela();
   const [falharam, setFalharam] = useState<string[]>([]);
   const endereco = (src: string | undefined) => (src && !falharam.includes(src) ? src : undefined);
   const modo = semLogo ?? (areaDoCaminho(globalThis.location?.pathname ?? '/') === 'adm' ? 'importar' : 'nome');
@@ -160,7 +171,7 @@ export function Logo({ semLogo, ...props }: PropsDoLogo & { semLogo?: 'importar'
       claro={endereco(logo && enderecoDoLogo(logo))}
       escuro={endereco(logoEscuro && enderecoDoLogo(logoEscuro, 'escuro'))}
       aoFalhar={(src) => setFalharam((f) => [...f, src])}
-      semLogo={ehRegra3 ? undefined : modo === 'importar' ? <QuadroImportarLogo altura={props.altura} /> : <NomeDoBuffetEscrito {...props} />}
+      semLogo={comLogoDoSistema ? undefined : modo === 'importar' ? <QuadroImportarLogo altura={props.altura} /> : <NomeDoBuffetEscrito {...props} />}
       semLogoNaImpressao={<NomeDoBuffetEscrito {...props} />}
     />
   );
