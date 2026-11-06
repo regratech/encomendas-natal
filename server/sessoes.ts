@@ -703,6 +703,34 @@ export function criarSessoes(
 
     fechar,
 
+    /**
+     * O nome e o link (06/11/2026): as sessões que valem neste pedido (de todos os tipos e de todas as abas) passam a ir
+     * também para `caminho` (o `/<nome novo>/api` do mesmo buffet), com o mesmo código, o mesmo prazo e o mesmo
+     * "Lembrar de Mim". O cofre é do buffet, não do endereço: ninguém precisa entrar de novo no link novo. Devolve
+     * quantas foram.
+     */
+    async levarPara(c: Context, caminho: string): Promise<number> {
+      let levadas = 0;
+      for (const tipo of TIPOS_DE_SESSAO) {
+        const doTipo = cookiesDoTipo(c, tipo);
+        if (!doTipo.length) continue;
+        const guardadas = await cofreDo(c).ler(doTipo.map((x) => resumo(x.codigo)));
+        for (const { aba, codigo } of doTipo) {
+          const guardada = guardadas.get(resumo(codigo));
+          if (!guardada || guardada.tipo !== tipo || guardada.expiraEm <= agora()) continue;
+          setCookie(c, cookieDaSessao(tipo, aba), codigo, {
+            httpOnly: true,
+            sameSite: 'Strict',
+            path: caminho,
+            secure: pedidoEmHttps(c),
+            ...(guardada.lembrar && { maxAge: Math.max(1, Math.ceil((guardada.expiraEm - agora()) / 1000)) }),
+          });
+          levadas++;
+        }
+      }
+      return levadas;
+    },
+
     /** A vaga da aba deste pedido (F4: a entrada da administradora num buffet é da aba). */
     aba: abaDoPedido,
 

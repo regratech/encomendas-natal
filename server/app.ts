@@ -19,6 +19,7 @@ import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { importarSemSobrescrever } from '@/dados/migracao';
 import { CHAVE_DA_CAPA_DO_BUFFET, CHAVE_DO_LOGO_DO_BUFFET, CHAVE_DO_LOGO_ESCURO_DO_BUFFET, criarRepositoriosLocais, ErroDeAcesso, ErroForaDeVenda, type Repositorios } from '@/dados/repositorios';
 import { PREFIXO_DAS_MIDIAS } from '@/dominio/produtos';
+import { nomeDaLojaDoNome } from '@/dominio/endereco-da-loja';
 import { CABECALHO_DA_ABA, CABECALHO_DA_AREA, destinoDepoisDeEntrar } from '@/dominio/destinos';
 import { MENSAGEM_CONTA_DESATIVADA, MENSAGEM_LOGIN_OU_SENHA, MINIMO_DA_SENHA, type ContaDaEquipe } from '@/dominio/usuarios';
 import { criarArmazenamento, type ArmazenamentoDoServidor } from './armazenamento';
@@ -874,9 +875,25 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     return origem;
   }
 
+  /**
+   * O nome e o link (06/11/2026): as sessões deste navegador no endereço de agora (as de todas as abas e a entrada da
+   * plataforma) passam a valer também no link novo `/<novo>` do mesmo buffet. Ninguém precisa entrar de novo.
+   */
+  async function levarAoLinkNovo(c: Context, novo: string) {
+    const caminho = `/${novo}/api`;
+    await sessoes.levarPara(c, caminho);
+    for (const [nome, valor] of Object.entries(getCookie(c))) {
+      if (!nome.startsWith(cookieDaEntrada('')) || !lerEntrada(segredo, valor, agora())) continue;
+      setCookie(c, nome, valor, { httpOnly: true, sameSite: 'Strict', path: caminho, secure: pedidoEmHttps(c) });
+    }
+  }
+
   app.get('/api/sessao', async (c) => {
     // a raiz do endereço principal: ninguém entrou em buffet nenhum (a tela mostra a página de entrar geral)
     if (!c.get('buffet')) return c.json({ adm: false, equipe: null, cliente: null, raiz: true });
+    // pelo endereço antigo (ainda nos dias dele): as sessões vão junto para o link novo, e a tela vai para lá
+    const enderecoNovo = c.get('enderecoNovo');
+    if (enderecoNovo) await levarAoLinkNovo(c, enderecoNovo);
     const quem = await quemPede(c, [], true);
     // a aba ainda sem conta da área e o navegador com várias: a tela pergunta qual usar
     const area = c.req.header(CABECALHO_DA_AREA);
@@ -900,6 +917,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
       ...(quem.adm && (entrada?.buffet.id ?? buffetDoPedido(c).id) !== REGRA_3 && { produtosFestasalva: true }),
       // só o administrador: o endereço da loja do buffet que ele vê (dentro de outro buffet, o daquele)
       ...(quem.adm && { enderecoDaVitrine: enderecoDaVitrine(c, entrada?.buffet.subdominios[0] ?? buffetDoPedido(c).subdominio) }),
+      ...(enderecoNovo && { enderecoNovo: `/${enderecoNovo}` }),
     });
   });
 
@@ -1669,17 +1687,99 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     const nome = texto((await lerCorpo(c)).nome).trim();
     if (!nome) return recusaDaFicha(c, MENSAGEM_NOME_DO_BUFFET);
     if (!catalogo.renomear) return c.json({ erro: MENSAGEM_CRIACAO_INDISPONIVEL }, 503);
-    if (nome !== buffet.nome) {
+    // o link muda junto com o nome (06/11/2026), com a mesma regra da criação
+    const link = await linkDoNome(buffet, nome);
+    if (link.erro) return recusaDaFicha(c, link.erro);
+    if (nome !== buffet.nome || link.novo) {
       try {
-        await catalogo.renomear(buffet.id, nome);
+        if (nome !== buffet.nome) await catalogo.renomear(buffet.id, nome);
+        if (link.novo) await mudarLink(buffet.id, link.novo);
       } catch (erro) {
+        if (link.novo && (await catalogo.subdominioEmUso?.(link.novo, buffet.id).catch(() => false))) return recusaDaFicha(c, MENSAGEM_SUBDOMINIO_EM_USO);
         return responderErroDaFicha(c, erro);
       }
-      await registrar(sessao, buffet.id, 'renomear buffet', { de: buffet.nome, para: nome });
-      await nomeNasConfiguracoes(buffet.id, nome, buffet.nome);
+      await registrar(sessao, buffet.id, 'renomear buffet', { de: buffet.nome, para: nome, ...(link.novo && { endereco: { de: buffet.subdominios[0], para: link.novo } }) });
+      if (nome !== buffet.nome) await nomeNasConfiguracoes(buffet.id, nome, buffet.nome);
     }
     return respostaDaFicha(c, buffet.id);
   });
+
+  /**
+   * O nome do buffet pelo administrador do buffet (pedido da dona de 06/11/2026), em Configurações › Informações do
+   * buffet. Um campo só: o nome muda e o link muda junto (a mesma regra da criação); o link antigo leva ao novo por
+   * `PRAZO_DO_ENDERECO_ANTIGO_EM_DIAS` dias. O Regra 3 fica sempre em /regra3 (muda só o nome). O buffet vem sempre do
+   * endereço (ou da entrada da plataforma nesta aba).
+   */
+  async function buffetDoAdm(c: Context): Promise<ResumoDoBuffet | Response> {
+    const quem = await quemPede(c);
+    if (!quem.adm) return recusar(c, quem);
+    const buffet = await catalogo.porId?.(buffetDoPedido(c).id);
+    return buffet ?? c.json({ erro: MENSAGEM_ENDERECO_NAO_ENCONTRADO }, 404);
+  }
+
+  /** O link que o nome daria: `muda` com o endereço novo (para a confirmação), ou o erro de quando ele não serve. */
+  app.get('/api/buffet/link', async (c) => {
+    const buffet = await buffetDoAdm(c);
+    if (buffet instanceof Response) return buffet;
+    const link = await linkDoNome(buffet, (c.req.query('nome') ?? '').trim());
+    if (link.erro) return c.json({ muda: false, erro: link.erro });
+    return c.json({ muda: !!link.novo, ...(link.novo && { endereco: enderecoDaVitrine(c, link.novo) }) });
+  });
+
+  /**
+   * Salva o nome (no cadastro e em Configurações) e, quando muda, o link. Pela loja com barra, as sessões deste navegador
+   * vão junto para o link novo e a resposta diz para onde a tela vai (`ir`, `/<nome novo>`).
+   */
+  app.post('/api/buffet/nome', async (c) => {
+    const buffet = await buffetDoAdm(c);
+    if (buffet instanceof Response) return buffet;
+    const nome = texto((await lerCorpo(c)).nome).replace(/\s+/g, ' ').trim();
+    const link = await linkDoNome(buffet, nome);
+    if (link.erro) return c.json({ erro: link.erro, acesso: true }, 400);
+    try {
+      if (buffet.id !== REGRA_3 && nome && nome !== buffet.nome) await catalogo.renomear?.(buffet.id, nome);
+      if (link.novo) await mudarLink(buffet.id, link.novo);
+    } catch (erro) {
+      if (link.novo && (await catalogo.subdominioEmUso?.(link.novo, buffet.id).catch(() => false))) return c.json({ erro: MENSAGEM_SUBDOMINIO_EM_USO, acesso: true }, 400);
+      return responderErro(c, erro);
+    }
+    await gravarNomeNasConfiguracoes(buffet.id, nome);
+    const entrada = c.get('plataforma');
+    if (entrada) await registrar(entrada.sessao, buffet.id, 'renomear buffet', { de: buffet.nome, para: nome, ...(link.novo && { endereco: { de: buffet.subdominios[0], para: link.novo } }) });
+    // pela loja com barra: a tela recarrega no link novo, com as sessões levadas junto
+    if (link.novo && (c.get('prefixoDaLoja') ?? '') !== '') {
+      await levarAoLinkNovo(c, link.novo);
+      return c.json({ ir: `/${link.novo}` });
+    }
+    return c.json({});
+  });
+
+  /**
+   * O link de um nome (06/11/2026): o nome depois da barra tirado do nome, como na criação (`nomeDaLojaDoNome`),
+   * conferido como na criação (formato, reservado, livre; os endereços antigos do próprio buffet estão livres para ele).
+   * Sem mudança (o Regra 3, nome vazio, o mesmo endereço de hoje): `{}`.
+   */
+  async function linkDoNome(buffet: ResumoDoBuffet, nome: string): Promise<{ novo?: string; erro?: string }> {
+    if (buffet.id === REGRA_3 || !nome.trim()) return {};
+    const novo = nomeDaLojaDoNome(nome);
+    if (novo === buffet.subdominios[0]) return {};
+    const erro = erroDoSubdominio(novo) ?? ((await catalogo.subdominioEmUso?.(novo, buffet.id)) ? MENSAGEM_SUBDOMINIO_EM_USO : undefined);
+    return erro ? { erro } : { novo };
+  }
+  async function mudarLink(buffetId: string, novo: string) {
+    if (!catalogo.mudarEndereco) throw new Error(MENSAGEM_CRIACAO_INDISPONIVEL);
+    await catalogo.mudarEndereco(buffetId, novo);
+    cacheDosBuffets.clear();
+  }
+  /** O nome em Configurações do buffet (o campo que o administrador acabou de salvar). */
+  async function gravarNomeNasConfiguracoes(buffetId: string, nome: string) {
+    const exec = fonte.abrir(buffetId);
+    await exec.precarregar([...CHAVES_DE_QUEM_PEDE, ...chavesPrevistas('configuracao', 'obter', []), ...chavesPrevistas('configuracao', 'salvar', [])]);
+    await exec.executar(async (repos) => {
+      const atual = await repos.configuracao.obter();
+      if ((atual.nomeDoBuffet ?? '') !== nome) await repos.configuracao.salvar({ ...atual, nomeDoBuffet: nome });
+    });
+  }
 
   /** "Adicionar administrador": os mesmos campos e regras do primeiro administrador (na criação do buffet). */
   app.post('/api/plataforma/buffets/:id/administradores', async (c) => {

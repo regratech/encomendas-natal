@@ -37,9 +37,22 @@ export type SituacaoDoBuffet = (typeof SITUACOES_DO_BUFFET)[number];
 
 export interface Buffet {
   id: string;
+  /** O endereço do buffet hoje (aberto por um endereço antigo, o novo). */
   subdominio: string;
   situacao: SituacaoDoBuffet;
+  /**
+   * O nome e o link (06/11/2026): o buffet foi aberto por um endereço antigo, ainda nos dias em que leva ao novo
+   * (`PRAZO_DO_ENDERECO_ANTIGO_EM_DIAS`). É esse endereço antigo.
+   */
+  enderecoAntigo?: string;
 }
+
+/**
+ * O nome e o link (pedido da dona de 06/11/2026): quando o nome do buffet muda e o link muda junto, o endereço antigo
+ * continua levando ao novo por estes dias; depois fica livre para outro buffet.
+ */
+export const PRAZO_DO_ENDERECO_ANTIGO_EM_DIAS = 5;
+const PRAZO_DO_ENDERECO_ANTIGO = PRAZO_DO_ENDERECO_ANTIGO_EM_DIAS * 24 * 60 * 60 * 1000;
 
 declare module 'hono' {
   interface ContextVariableMap {
@@ -48,6 +61,8 @@ declare module 'hono' {
     prefixoDaLoja: string;
     /** O pedido veio da raiz de um endereço principal (sem buffet: só as rotas de `ROTAS_DA_RAIZ_SEM_BUFFET`). */
     raiz: boolean;
+    /** O nome e o link (06/11/2026): a loja com barra foi aberta por um endereço antigo; este é o nome de hoje. */
+    enderecoNovo: string;
   }
 }
 
@@ -65,8 +80,17 @@ export interface CatalogoDeBuffets {
   listar?(): Promise<ResumoDoBuffet[]>;
   /** F4: um buffet pelo id (qualquer situação). */
   porId?(id: string): Promise<ResumoDoBuffet | undefined>;
-  /** F4: o subdomínio já é de algum buffet (em qualquer situação)? */
-  subdominioEmUso?(subdominio: string): Promise<boolean>;
+  /**
+   * F4: o subdomínio já é de algum buffet (em qualquer situação)? Desde 06/11/2026 conta também o endereço antigo ainda
+   * nos dias dele (o vencido está livre); com `buffetId`, os endereços antigos deste buffet não contam (voltar ao nome
+   * de antes pode).
+   */
+  subdominioEmUso?(subdominio: string, buffetId?: string): Promise<boolean>;
+  /**
+   * O nome e o link (06/11/2026): o buffet passa a abrir em `subdominio`; o endereço de antes fica antigo, levando ao
+   * novo por `PRAZO_DO_ENDERECO_ANTIGO_EM_DIAS` dias. O Regra 3 e o endereço de outro buffet são recusados.
+   */
+  mudarEndereco?(id: string, subdominio: string): Promise<ResumoDoBuffet>;
   /** F4: cria o buffet (ativo), o endereço dele e a versão geral, numa transação só. */
   criar?(novo: { id: string; nome: string; subdominio: string }): Promise<void>;
   /** F4: suspende, reativa, marca para exclusão (apagar em 3 dias) ou desfaz. O Regra 3 é recusado. */
@@ -115,19 +139,38 @@ export function criarCatalogoNaMemoria(
 ): Required<CatalogoDeBuffets> {
   const lista: ResumoDoBuffet[] = buffets.map((b) => ({ id: b.id, nome: b.nome ?? b.subdominio, situacao: b.situacao ?? 'ativo', subdominios: [b.subdominio], criadoEm: new Date(agora()).toISOString() }));
   const copia = (b: ResumoDoBuffet): ResumoDoBuffet => ({ ...b, subdominios: [...b.subdominios] });
+  /** Os endereços antigos (06/11/2026): o nome → o buffet e até quando leva ao novo (ms). */
+  const antigos = new Map<string, { buffetId: string; ate: number }>();
+  /** O endereço antigo ainda nos dias dele (o vencido sai: fica livre). */
+  const antigoValido = (nome: string) => {
+    const a = antigos.get(nome);
+    if (!a) return undefined;
+    if (a.ate > agora()) return a;
+    antigos.delete(nome);
+    return undefined;
+  };
   return {
     async porSubdominio(nome) {
       const b = lista.find((x) => x.subdominios.includes(nome));
-      return b && { id: b.id, subdominio: nome, situacao: b.situacao };
+      if (b) return { id: b.id, subdominio: nome, situacao: b.situacao };
+      const antigo = antigoValido(nome);
+      const dono = antigo && lista.find((x) => x.id === antigo.buffetId);
+      return dono?.subdominios[0] ? { id: dono.id, subdominio: dono.subdominios[0], situacao: dono.situacao, enderecoAntigo: nome } : undefined;
     },
     listar: async () => lista.map(copia),
     porId: async (id) => {
       const b = lista.find((x) => x.id === id);
       return b && copia(b);
     },
-    subdominioEmUso: async (nome) => lista.some((b) => b.subdominios.includes(nome)),
+    subdominioEmUso: async (nome, buffetId) => {
+      if (lista.some((b) => b.subdominios.includes(nome))) return true;
+      const antigo = antigoValido(nome);
+      return !!antigo && antigo.buffetId !== buffetId;
+    },
     async criar(novo) {
-      if (lista.some((b) => b.id === novo.id || b.subdominios.includes(novo.subdominio))) throw new Error('criar_buffet: o buffet ou o endereço já existe');
+      if (lista.some((b) => b.id === novo.id || b.subdominios.includes(novo.subdominio)) || antigoValido(novo.subdominio)) {
+        throw new Error('criar_buffet: o buffet ou o endereço já existe');
+      }
       lista.push({ id: novo.id, nome: novo.nome, situacao: 'ativo', subdominios: [novo.subdominio], criadoEm: new Date(agora()).toISOString() });
     },
     async mudarSituacao(id, situacao) {
@@ -151,6 +194,8 @@ export function criarCatalogoNaMemoria(
       // padrão-dos-textos: manter (o valor guardado no banco, sem acento)
       if (!b || b.situacao !== 'em exclusao') throw new Error('apagar_buffet_de_vez: o buffet não está em exclusão');
       lista.splice(lista.indexOf(b), 1);
+      // os endereços antigos dele saem junto (ficam livres)
+      for (const [nome, a] of antigos) if (a.buffetId === id) antigos.delete(nome);
       opcoes.aoApagarDeVez?.(id);
       return {};
     },
@@ -159,6 +204,20 @@ export function criarCatalogoNaMemoria(
       const b = lista.find((x) => x.id === id);
       if (!b || !nome.trim()) throw new Error('renomear_buffet: buffet desconhecido ou nome vazio');
       b.nome = nome.trim();
+      return copia(b);
+    },
+    async mudarEndereco(id, subdominio) {
+      if (id === REGRA_3) throw new Error(MENSAGEM_REGRA_3_SO_PARA_VER);
+      const b = lista.find((x) => x.id === id);
+      if (!b) throw new Error('mudar_endereco_do_buffet: buffet desconhecido');
+      const atual = b.subdominios[0];
+      if (atual === subdominio) return copia(b);
+      const antigo = antigoValido(subdominio);
+      if (lista.some((x) => x.subdominios.includes(subdominio)) || (antigo && antigo.buffetId !== id)) throw new Error('mudar_endereco_do_buffet: endereço em uso');
+      // o nome de antes deste buffet volta a ser o endereço dele (deixa de ser antigo)
+      antigos.delete(subdominio);
+      if (atual) antigos.set(atual, { buffetId: id, ate: agora() + PRAZO_DO_ENDERECO_ANTIGO });
+      b.subdominios = [subdominio];
       return copia(b);
     },
   };
@@ -176,10 +235,27 @@ export function criarCatalogoSupabase(cliente: SupabaseClient): CatalogoDeBuffet
         .eq('situacao', 'ativo')
         .maybeSingle();
       if (error) throw new Error(`Endereço do buffet: ${error.message}`);
-      if (!data) return undefined;
-      const linha = data as unknown as { subdominio: string; buffet_id: string; buffets?: { situacao?: string } | { situacao?: string }[] | null };
-      const doBuffet = Array.isArray(linha.buffets) ? linha.buffets[0] : linha.buffets;
-      return { id: linha.buffet_id, subdominio: linha.subdominio, situacao: situacaoLida(doBuffet?.situacao) };
+      type ComBuffet = { buffets?: { situacao?: string } | { situacao?: string }[] | null };
+      const situacaoDe = (l: ComBuffet) => situacaoLida((Array.isArray(l.buffets) ? l.buffets[0] : l.buffets)?.situacao);
+      if (data) {
+        const linha = data as unknown as LinhaDoEndereco & ComBuffet;
+        return { id: linha.buffet_id, subdominio: linha.subdominio, situacao: situacaoDe(linha) };
+      }
+      // o endereço antigo (06/11/2026): só nos dias dele, levando ao endereço de hoje do buffet
+      const antigo = await cliente
+        .from('enderecos_dos_buffets')
+        // padrão-dos-textos: manter (nomes das colunas do banco)
+        .select('subdominio, situacao, valido_ate, buffet_id, buffets(situacao)')
+        .eq('subdominio', nome)
+        .eq('situacao', 'antigo')
+        .maybeSingle();
+      if (antigo.error) throw new Error(`Endereço do buffet: ${antigo.error.message}`);
+      const linha = antigo.data as unknown as (LinhaDoEndereco & ComBuffet) | null;
+      if (!linha || !enderecoAntigoValido(linha)) return undefined;
+      const atual = await cliente.from('enderecos_dos_buffets').select('subdominio').eq('buffet_id', linha.buffet_id).eq('situacao', 'ativo').maybeSingle();
+      if (atual.error) throw new Error(`Endereço do buffet: ${atual.error.message}`);
+      const novo = (atual.data as { subdominio?: string } | null)?.subdominio;
+      return novo ? { id: linha.buffet_id, subdominio: novo, situacao: situacaoDe(linha), enderecoAntigo: linha.subdominio } : undefined;
     },
     async listar() {
       const { data, error } = await cliente.from('buffets').select(COLUNAS_DO_RESUMO).order('criado_em');
@@ -191,10 +267,23 @@ export function criarCatalogoSupabase(cliente: SupabaseClient): CatalogoDeBuffet
       if (error) throw new Error(`Buffet: ${error.message}`);
       return data ? resumoDaLinha(data as unknown as LinhaDoBuffet) : undefined;
     },
-    async subdominioEmUso(nome) {
-      const { data, error } = await cliente.from('enderecos_dos_buffets').select('subdominio').eq('subdominio', nome).maybeSingle();
+    async subdominioEmUso(nome, buffetId) {
+      // padrão-dos-textos: manter (nomes das colunas do banco)
+      const { data, error } = await cliente.from('enderecos_dos_buffets').select('subdominio, situacao, valido_ate, buffet_id').eq('subdominio', nome).maybeSingle();
       if (error) throw new Error(`Endereço do buffet: ${error.message}`);
-      return !!data;
+      if (!data) return false;
+      const linha = data as unknown as LinhaDoEndereco;
+      if (linha.situacao === 'ativo') return true;
+      // o antigo vencido está livre; o antigo deste mesmo buffet também (voltar ao nome de antes)
+      return enderecoAntigoValido(linha) && linha.buffet_id !== buffetId;
+    },
+    async mudarEndereco(id, subdominio) {
+      if (id === REGRA_3) throw new Error(MENSAGEM_REGRA_3_SO_PARA_VER);
+      const { error } = await cliente.rpc('mudar_endereco_do_buffet', { p_buffet: id, p_subdominio: subdominio });
+      if (error) throw new Error(`mudar_endereco_do_buffet: ${error.message}`);
+      const lido = await this.porId!(id);
+      if (!lido) throw new Error('mudar_endereco_do_buffet: buffet desconhecido');
+      return lido;
     },
     async criar(novo) {
       const { error } = await cliente.rpc('criar_buffet', { p_buffet: novo.id, p_nome: novo.nome, p_subdominio: novo.subdominio });
@@ -222,6 +311,15 @@ export function criarCatalogoSupabase(cliente: SupabaseClient): CatalogoDeBuffet
     },
   };
 }
+
+interface LinhaDoEndereco {
+  subdominio: string;
+  situacao: string;
+  valido_ate?: string | null;
+  buffet_id: string;
+}
+/** O endereço antigo ainda leva ao novo (a data do banco ainda não passou). */
+const enderecoAntigoValido = (l: LinhaDoEndereco) => l.situacao === 'antigo' && !!l.valido_ate && Date.parse(l.valido_ate) > Date.now();
 
 // padrão-dos-textos: manter (nomes das colunas do banco)
 const COLUNAS_DO_RESUMO = 'id, nome, situacao, suspenso_em, apagar_em, criado_em, enderecos_dos_buffets(subdominio, situacao)';
@@ -473,6 +571,8 @@ export function resolverBuffet(catalogo: CatalogoDeBuffets, opcoes: OpcoesDoReso
     }
     c.set('buffet', buffet);
     c.set('prefixoDaLoja', prefixo);
+    // aberto pelo endereço antigo com barra: a API segue (é o mesmo buffet) e as telas sabem o endereço novo
+    if (prefixo && buffet.enderecoAntigo === lojaNoEndereco) c.set('enderecoNovo', buffet.subdominio);
     await next();
   };
 }
