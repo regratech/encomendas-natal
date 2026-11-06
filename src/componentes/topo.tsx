@@ -31,7 +31,8 @@ export function LogoDoInicio(props: { altura?: number; className?: string; class
       onClick={aoClicar}
       className={cn('shrink-0 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2', classeDoLink)}
     >
-      {children ?? <Logo altura={altura} className={className} decorativa={!!rotulo} />}
+      {/* dentro do link, nunca o "Importar logo" (um logo que não carregou mostra o nome) */}
+      {children ?? <Logo altura={altura} className={className} decorativa={!!rotulo} semLogo="nome" />}
     </Link>
   );
 }

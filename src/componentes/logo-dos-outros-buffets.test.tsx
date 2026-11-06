@@ -3,7 +3,7 @@
  * à Identidade visual; para os clientes, a comanda e o entregador, o nome do buffet escrito. O endereço da aba diz em que
  * buffet a tela está (`/fulano/...`, `/buffet-da-bia/...`).
  */
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ACESSO_ADM_DE_TESTE as ACESSO_ADM } from '@/autenticacao/acesso-local';
@@ -126,5 +126,55 @@ describe('sem logo próprio, fora do Regra 3', () => {
     await waitFor(() => expect(within(screen.getAllByRole('banner')[0]).getByText('Casa da Bia')).toBeInTheDocument());
     semLogoDoRegra3();
     semLinkDentroDeLink();
+  });
+
+  /** Os links que levam ao início (o logo do topo e do menu): nenhum tem o "Importar logo" dentro. */
+  const semImportarNoLinkDoInicio = () => {
+    for (const a of document.querySelectorAll('a[title="Início"]')) expect(a.textContent).not.toContain('Importar logo');
+    semLinkDentroDeLink();
+  };
+  const LOGO = `data:image/png;base64,${'A'.repeat(40)}`;
+
+  it('ADM de outro buffet com logo que não carrega: dentro do link do início, nunca o Importar logo', async () => {
+    const u = userEvent.setup();
+    const repos = await comNome();
+    await repos.identidade.salvar({ conjunto: 'ocre', logo: LOGO });
+    naAba('/fulano/adm/pedidos');
+    renderizarApp('/adm/pedidos', { repositorios: repos });
+    await entrarNoAdm(u);
+    await screen.findByRole('heading', { name: 'Todos os pedidos', level: 1 });
+    const imagens = await waitFor(() => {
+      const achadas = document.querySelectorAll('a[title="Início"] img[data-logo-do-buffet]');
+      expect(achadas.length).toBeGreaterThan(0);
+      return achadas;
+    });
+    for (const img of imagens) fireEvent.error(img);
+    await waitFor(() => expect(document.querySelectorAll('a[title="Início"] img[data-logo-do-buffet]')).toHaveLength(0));
+    semImportarNoLinkDoInicio();
+    semLogoDoRegra3();
+  });
+
+  it('ADM de outro buffet no Modo Escuro, só com o logo para fundo escuro: a cópia da impressão nunca é um link', async () => {
+    const u = userEvent.setup();
+    const repos = await comNome();
+    await repos.identidade.salvar({ conjunto: 'ocre', logoEscuro: LOGO });
+    naAba('/fulano/adm/pedidos');
+    const topo = renderizarApp('/adm/pedidos', { repositorios: repos });
+    await entrarNoAdm(u);
+    await screen.findByRole('heading', { name: 'Todos os pedidos', level: 1 });
+    await u.click(screen.getAllByRole('button', { name: 'Mudar para o modo escuro' })[0]);
+    await waitFor(() => expect(document.querySelectorAll('a[title="Início"] img[data-logo-do-buffet]').length).toBeGreaterThan(0));
+    semImportarNoLinkDoInicio();
+    expect(screen.queryAllByRole('link', { name: 'Importar logo' })).toHaveLength(0);
+    semLogoDoRegra3();
+    topo.unmount();
+
+    // a prévia da Identidade visual (sem o link do início em volta): a cópia da impressão também não é o link
+    naAba('/fulano/adm/configuracoes');
+    renderizarApp('/adm/configuracoes?aba=identidade-visual', { repositorios: repos });
+    const secao = await screen.findByRole('region', { name: 'Identidade visual' });
+    const previa = await within(secao).findByRole('group', { name: 'Prévia' });
+    await waitFor(() => expect(previa.querySelector('img[data-logo-do-buffet]')).not.toBeNull());
+    expect(within(previa).queryAllByRole('link', { name: 'Importar logo' })).toHaveLength(0);
   });
 });

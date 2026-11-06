@@ -101,9 +101,18 @@ export function ImagemDoLogoDoBuffet({ src, etiqueta = false, altura = 24, class
 /**
  * O logo certo para um fundo, com os arquivos do buffet (endereços ou dataURL): no claro, o logo para fundo claro; no
  * escuro, o logo para fundo escuro ou, sem ele, o de fundo claro sobre a etiqueta clara; sem nenhum, o do sistema (ou,
- * fora do Regra 3, `semLogo`). `fundo` força um fundo (as prévias); sem ele, vale o tema da tela.
+ * fora do Regra 3, `semLogo`). `fundo` força um fundo (as prévias); sem ele, vale o tema da tela. Na cópia da
+ * impressão do Modo Escuro, `semLogoNaImpressao` (nunca um link: o nome ou nada).
  */
-export function LogoNoFundo({ claro, escuro, fundo, aoFalhar, semLogo, ...props }: PropsDoLogo & { claro?: string; escuro?: string; fundo?: Tema; aoFalhar?(src: string): void; semLogo?: ReactNode }) {
+export function LogoNoFundo({
+  claro,
+  escuro,
+  fundo,
+  aoFalhar,
+  semLogo,
+  semLogoNaImpressao = null,
+  ...props
+}: PropsDoLogo & { claro?: string; escuro?: string; fundo?: Tema; aoFalhar?(src: string): void; semLogo?: ReactNode; semLogoNaImpressao?: ReactNode }) {
   const tema = useTema();
   const naTela = fundo ?? tema;
   const escolhido = logoParaOFundo(naTela, claro, escuro);
@@ -127,7 +136,7 @@ export function LogoNoFundo({ claro, escuro, fundo, aoFalhar, semLogo, ...props 
         claro={claro}
         decorativa
         className={cn(props.className, 'hidden print:block')}
-        semLogo={semLogo === undefined ? undefined : <span className="hidden print:block">{semLogo}</span>}
+        semLogo={semLogo === undefined ? undefined : <span className="hidden print:block">{semLogoNaImpressao}</span>}
       />
     </>
   );
@@ -152,6 +161,7 @@ export function Logo({ semLogo, ...props }: PropsDoLogo & { semLogo?: 'importar'
       escuro={endereco(logoEscuro && enderecoDoLogo(logoEscuro, 'escuro'))}
       aoFalhar={(src) => setFalharam((f) => [...f, src])}
       semLogo={ehRegra3 ? undefined : modo === 'importar' ? <QuadroImportarLogo altura={props.altura} /> : <NomeDoBuffetEscrito {...props} />}
+      semLogoNaImpressao={<NomeDoBuffetEscrito {...props} />}
     />
   );
 }
