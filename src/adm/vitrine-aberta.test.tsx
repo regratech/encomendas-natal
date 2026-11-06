@@ -28,26 +28,24 @@ describe('ADM: vitrine aberta', () => {
     expect(parte.queryByRole('list', { name: 'Horário da vitrine' })).toBeNull();
   });
 
-  it('o horário automático: a semana começa na segunda; salva os dias abertos; recusa o fim antes do início', async () => {
+  it('o horário automático: a semana começa na segunda; salva os dias abertos; só confere o formato (o fim antes do início vale: a madrugada)', async () => {
     const { u, repos, parte } = await abrir();
     await u.click(parte.getByRole('checkbox', { name: 'Abrir e fechar sozinha pelo horário' }));
     const dias = within(parte.getByRole('list', { name: 'Horário da vitrine' })).getAllByRole('listitem');
     expect(dias.map((d) => d.getAttribute('aria-label'))).toEqual(['Segunda-Feira', 'Terça-Feira', 'Quarta-Feira', 'Quinta-Feira', 'Sexta-Feira', 'Sábado', 'Domingo']);
     await u.click(parte.getByRole('checkbox', { name: 'Segunda-Feira' }));
-    await u.type(parte.getByLabelText('Segunda-Feira: início'), '1800');
-    await u.type(parte.getByLabelText('Segunda-Feira: fim'), '0900');
+    await u.type(parte.getByLabelText('Segunda-Feira: início'), '18');
+    await u.type(parte.getByLabelText('Segunda-Feira: fim'), '0200');
     await u.click(parte.getByRole('button', { name: 'Salvar vitrine' }));
-    expect(await parte.findByText('Segunda-Feira: o fim precisa ser depois do início.')).toBeInTheDocument();
+    expect(await parte.findByText('Segunda-Feira: informe o início e o fim no formato 09:00.')).toBeInTheDocument();
     expect((await repos.configuracao.obter()).vitrineAberta).toBeUndefined();
     await u.clear(parte.getByLabelText('Segunda-Feira: início'));
-    await u.type(parte.getByLabelText('Segunda-Feira: início'), '0900');
-    await u.clear(parte.getByLabelText('Segunda-Feira: fim'));
-    await u.type(parte.getByLabelText('Segunda-Feira: fim'), '1800');
+    await u.type(parte.getByLabelText('Segunda-Feira: início'), '1800');
     await u.click(parte.getByRole('button', { name: 'Salvar vitrine' }));
     await waitFor(async () => expect((await repos.configuracao.obter()).vitrineAberta?.automatico).toBe(true));
     const guardada = (await repos.configuracao.obter()).vitrineAberta!;
     expect(guardada.ligada).toBe(true);
-    expect(guardada.dias[1]).toEqual({ aberto: true, inicio: '09:00', fim: '18:00' });
+    expect(guardada.dias[1]).toEqual({ aberto: true, inicio: '18:00', fim: '02:00' });
     expect(guardada.dias.filter((d) => d.aberto)).toHaveLength(1);
   });
 

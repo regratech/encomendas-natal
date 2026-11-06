@@ -6,7 +6,7 @@
  * fechar a encomenda; o servidor recusa pedido novo. O horário é sempre o de São Paulo. De fábrica (os buffets que já
  * existem): ligada e sem o automático, nada muda até a dona configurar.
  */
-import { agoraNoBuffet, errosDoHorarioDeFuncionamento, HORARIO_VAZIO, type DiaDeFuncionamento } from './retirada';
+import { agoraNoBuffet, HORARIO_VAZIO, NOMES_DOS_DIAS, type DiaDeFuncionamento } from './retirada';
 
 export interface VitrineAberta {
   /** A chave manual: desligada, a vitrine fica fechada a qualquer hora. */
@@ -51,8 +51,15 @@ export function errosDaVitrineAberta(v: unknown): string[] {
   if (!x || typeof x !== 'object' || Array.isArray(x)) return ['Vitrine aberta inválida.'];
   if (Object.keys(x).some((k) => k !== 'ligada' && k !== 'automatico' && k !== 'dias')) return ['Vitrine aberta inválida.'];
   if (typeof x.ligada !== 'boolean' || typeof x.automatico !== 'boolean') return ['Vitrine aberta inválida.'];
-  // os dias seguem as regras do horário de retirada (o intervalo não vale aqui)
-  return errosDoHorarioDeFuncionamento({ dias: x.dias, intervaloMinutos: 30 }).map((e) => (e === 'Horário de funcionamento inválido.' ? 'Vitrine aberta inválida.' : e));
+  if (!Array.isArray(x.dias) || x.dias.length !== 7) return ['Vitrine aberta inválida.'];
+  // quem define o horário é o dono do buffet, sem limitações (06/11/2026): só o formato das horas dos dias abertos
+  const erros: string[] = [];
+  (x.dias as unknown[]).forEach((d, i) => {
+    const dia = d as Partial<DiaDeFuncionamento> | null;
+    if (!dia || typeof dia !== 'object' || typeof dia.aberto !== 'boolean') return void erros.push('Vitrine aberta inválida.');
+    if (dia.aberto && (!horaValida(dia.inicio) || !horaValida(dia.fim))) erros.push(`${NOMES_DOS_DIAS[i]}: informe o início e o fim no formato 09:00.`);
+  });
+  return [...new Set(erros)];
 }
 
 /** O dia da semana de uma data "AAAA-MM-DD" (0 = domingo), sem depender do fuso. */
@@ -61,9 +68,21 @@ function diaDaSemana(data: string): number {
   return new Date(Date.UTC(ano, mes - 1, dia)).getUTCDay();
 }
 
-/** Um dia aberto que vale (as duas horas certas e o fim depois do início). */
-const diaQueAbre = (d: DiaDeFuncionamento | undefined): d is DiaDeFuncionamento =>
-  !!d?.aberto && horaValida(d.inicio) && horaValida(d.fim) && emMinutos(d.fim) > emMinutos(d.inicio);
+const MINUTOS_DO_DIA = 24 * 60;
+const MINUTOS_DA_SEMANA = 7 * MINUTOS_DO_DIA;
+
+/**
+ * O horário aberto de um dia, em minutos desde o início da semana (domingo 00:00): o fim depois do início, no mesmo
+ * dia; o fim antes do início (ou 00:00), até essa hora do dia seguinte (a madrugada); o início igual ao fim, o dia
+ * inteiro (das 00:00 às 24:00). Dia fechado ou hora fora do formato: nada.
+ */
+function janelaDoDia(d: DiaDeFuncionamento | undefined, dia: number): { inicio: number; duracao: number; hora: string } | undefined {
+  if (!d?.aberto || !horaValida(d.inicio) || !horaValida(d.fim)) return undefined;
+  const ini = emMinutos(d.inicio);
+  const fim = emMinutos(d.fim);
+  if (ini === fim) return { inicio: dia * MINUTOS_DO_DIA, duracao: MINUTOS_DO_DIA, hora: '00:00' };
+  return { inicio: dia * MINUTOS_DO_DIA + ini, duracao: fim > ini ? fim - ini : fim + MINUTOS_DO_DIA - ini, hora: d.inicio };
+}
 
 /**
  * A vitrine agora (em São Paulo): aberta ou fechada e, fechada pelo horário, a próxima abertura (`emDias`: 0 = hoje,
@@ -75,16 +94,19 @@ export function situacaoDaVitrine(guardado: unknown, agora: Date): { aberta: boo
   if (!v.automatico) return { aberta: true };
   const { data, minutos } = agoraNoBuffet(agora);
   const hoje = diaDaSemana(data);
-  const dehoje = v.dias[hoje];
-  if (diaQueAbre(dehoje) && minutos >= emMinutos(dehoje.inicio) && minutos < emMinutos(dehoje.fim)) return { aberta: true };
-  for (let n = 0; n <= 7; n++) {
-    const dia = (hoje + n) % 7;
-    const d = v.dias[dia];
-    if (!diaQueAbre(d)) continue;
-    if (n === 0 && emMinutos(d.inicio) <= minutos) continue;
-    return { aberta: false, proxima: { emDias: n, diaDaSemana: dia, hora: d.inicio } };
+  const agoraNaSemana = hoje * MINUTOS_DO_DIA + minutos;
+  const janelas = v.dias.map((d, dia) => ({ dia, janela: janelaDoDia(d, dia) })).filter((j) => j.janela);
+  // aberta: agora dentro de alguma janela (a da madrugada vem do dia anterior; a do sábado passa para o domingo)
+  const desde = (inicio: number) => (((agoraNaSemana - inicio) % MINUTOS_DA_SEMANA) + MINUTOS_DA_SEMANA) % MINUTOS_DA_SEMANA;
+  if (janelas.some((j) => desde(j.janela!.inicio) < j.janela!.duracao)) return { aberta: true };
+  // a próxima abertura: a janela que começa mais cedo daqui para a frente
+  let proxima: { espera: number; dia: number; hora: string } | undefined;
+  for (const j of janelas) {
+    const espera = (MINUTOS_DA_SEMANA - desde(j.janela!.inicio)) % MINUTOS_DA_SEMANA || MINUTOS_DA_SEMANA;
+    if (!proxima || espera < proxima.espera) proxima = { espera, dia: j.dia, hora: j.janela!.hora };
   }
-  return { aberta: false };
+  if (!proxima) return { aberta: false };
+  return { aberta: false, proxima: { emDias: Math.floor((minutos + proxima.espera) / MINUTOS_DO_DIA), diaDaSemana: proxima.dia, hora: proxima.hora } };
 }
 
 /** O texto da faixa da vitrine fechada: "Vitrine fechada no momento. Abrimos amanhã às 09:00." ou só a primeira frase. */

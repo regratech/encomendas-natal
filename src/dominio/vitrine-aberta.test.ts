@@ -58,7 +58,54 @@ describe('vitrine aberta ou fechada (06/11/2026)', () => {
     expect(errosDaVitrineAberta({ ...automatica, outro: 1 })).toEqual(['Vitrine aberta inválida.']);
     expect(errosDaVitrineAberta({ ...automatica, ligada: 'sim' })).toEqual(['Vitrine aberta inválida.']);
     expect(errosDaVitrineAberta({ ...automatica, dias: SEMANA.slice(1) })).toEqual(['Vitrine aberta inválida.']);
-    const errado = SEMANA.map((d, i) => (i === 1 ? { aberto: true, inicio: '18:00', fim: '09:00' } : d));
-    expect(errosDaVitrineAberta({ ...automatica, dias: errado })).toEqual(['Segunda-Feira: o fim precisa ser depois do início.']);
+    // o dono define o horário sem limitações (06/11/2026): o fim antes do início vira a madrugada; só o formato é conferido
+    const virada = SEMANA.map((d, i) => (i === 1 ? { aberto: true, inicio: '18:00', fim: '02:00' } : d));
+    expect(errosDaVitrineAberta({ ...automatica, dias: virada })).toEqual([]);
+    const igual = SEMANA.map((d, i) => (i === 1 ? { aberto: true, inicio: '09:00', fim: '09:00' } : d));
+    expect(errosDaVitrineAberta({ ...automatica, dias: igual })).toEqual([]);
+    const semFormato = SEMANA.map((d, i) => (i === 1 ? { aberto: true, inicio: '18', fim: '25:00' } : d));
+    expect(errosDaVitrineAberta({ ...automatica, dias: semFormato })).toEqual(['Segunda-Feira: informe o início e o fim no formato 09:00.']);
+  });
+
+  describe('o horário que passa da meia-noite (06/11/2026: sem limitações)', () => {
+    /** Só a segunda aberta, com estas horas. */
+    const soSegunda = (inicio: string, fim: string) => ({ ligada: true, automatico: true, dias: Array.from({ length: 7 }, (_, i) => (i === 1 ? { aberto: true, inicio, fim } : fechado)) });
+
+    it('segunda 18:00 → 02:00: aberta segunda das 18:00 até terça 02:00 (a virada do dia em São Paulo)', () => {
+      const v = soSegunda('18:00', '02:00');
+      expect(situacaoDaVitrine(v, em('2026-11-09T17:59')).proxima).toEqual({ emDias: 0, diaDaSemana: 1, hora: '18:00' });
+      expect(situacaoDaVitrine(v, em('2026-11-09T18:00')).aberta).toBe(true);
+      expect(situacaoDaVitrine(v, em('2026-11-09T23:59')).aberta).toBe(true);
+      // terça, já depois da meia-noite em São Paulo (03:30 UTC)
+      expect(situacaoDaVitrine(v, new Date('2026-11-10T03:30:00Z')).aberta).toBe(true);
+      expect(situacaoDaVitrine(v, em('2026-11-10T01:59')).aberta).toBe(true);
+      // terça 02:00: fecha; abre de novo na próxima segunda
+      expect(situacaoDaVitrine(v, em('2026-11-10T02:00'))).toEqual({ aberta: false, proxima: { emDias: 6, diaDaSemana: 1, hora: '18:00' } });
+      // domingo de madrugada: o domingo está fechado (a virada é só depois da segunda)
+      expect(situacaoDaVitrine(v, em('2026-11-09T01:00')).aberta).toBe(false);
+    });
+
+    it('fim 00:00: aberta até a meia-noite', () => {
+      const v = soSegunda('20:00', '00:00');
+      expect(situacaoDaVitrine(v, em('2026-11-09T23:59')).aberta).toBe(true);
+      expect(situacaoDaVitrine(v, em('2026-11-10T00:00')).aberta).toBe(false);
+    });
+
+    it('início igual ao fim: aberta as 24 horas do dia', () => {
+      const v = soSegunda('09:00', '09:00');
+      expect(situacaoDaVitrine(v, em('2026-11-09T00:00')).aberta).toBe(true);
+      expect(situacaoDaVitrine(v, em('2026-11-09T08:00')).aberta).toBe(true);
+      expect(situacaoDaVitrine(v, em('2026-11-09T23:59')).aberta).toBe(true);
+      expect(situacaoDaVitrine(v, em('2026-11-10T00:00')).aberta).toBe(false);
+      // domingo: abre amanhã às 00:00
+      expect(situacaoDaVitrine(v, em('2026-11-08T12:00')).proxima).toEqual({ emDias: 1, diaDaSemana: 1, hora: '00:00' });
+    });
+
+    it('uma noite que encosta na abertura do dia seguinte: segue aberta', () => {
+      const v = { ...soSegunda('18:00', '09:00'), dias: soSegunda('18:00', '09:00').dias.map((d, i) => (i === 2 ? { aberto: true, inicio: '09:00', fim: '12:00' } : d)) };
+      expect(situacaoDaVitrine(v, em('2026-11-10T08:59')).aberta).toBe(true);
+      expect(situacaoDaVitrine(v, em('2026-11-10T11:59')).aberta).toBe(true);
+      expect(situacaoDaVitrine(v, em('2026-11-10T12:00')).proxima).toEqual({ emDias: 6, diaDaSemana: 1, hora: '18:00' });
+    });
   });
 });

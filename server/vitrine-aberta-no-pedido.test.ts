@@ -77,11 +77,22 @@ describe('servidor: a vitrine aberta ou fechada', () => {
     expect((await ana.chamar('pedidos', 'criar', pedido)).status).toBe(200);
   });
 
-  it('o administrador não grava uma vitrine com horário errado', async () => {
+  it('o administrador não grava uma vitrine com hora fora do formato', async () => {
     const { repos } = await cenario();
-    const errado = SO_SEXTA.map((d, i) => (i === 5 ? { aberto: true, inicio: '18:00', fim: '09:00' } : d));
+    const errado = SO_SEXTA.map((d, i) => (i === 5 ? { aberto: true, inicio: '9h', fim: '18:00' } : d));
     await expect(repos.configuracao.salvar({ ...(await repos.configuracao.obter()), vitrineAberta: { ligada: true, automatico: true, dias: errado } })).rejects.toThrow(
-      'Sexta-Feira: o fim precisa ser depois do início.',
+      'Sexta-Feira: informe o início e o fim no formato 09:00.',
     );
+  });
+
+  it('pelo horário que passa da meia-noite: sexta 18:00 → 02:00 aceita pedido no sábado à 01:00 e recusa às 02:00', async () => {
+    const { ana, repos } = await cenario();
+    const noite = SO_SEXTA.map((d, i) => (i === 5 ? { aberto: true, inicio: '18:00', fim: '02:00' } : d));
+    await repos.configuracao.salvar({ ...(await repos.configuracao.obter()), vitrineAberta: { ligada: true, automatico: true, dias: noite } });
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-07T01:00:00-03:00'));
+    expect((await ana.chamar('pedidos', 'criar', pedido)).status).toBe(200);
+    vi.setSystemTime(new Date('2026-11-07T02:00:00-03:00'));
+    expect(await erroDe(ana.chamar('pedidos', 'criar', pedido))).toEqual({ status: 400, erro: MENSAGEM_VITRINE_FECHADA });
   });
 });
