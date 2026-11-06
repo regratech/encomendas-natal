@@ -7,7 +7,16 @@
 import { mascararTelefone } from './contas';
 import { linkDoWhatsApp } from './pagamentos';
 
-/** Os contatos públicos do buffet, como a dona digitou (já limpos ao gravar). Todos opcionais. */
+/** Um link próprio do rodapé (06/11/2026): o nome que aparece e o endereço (sempre com https:// ou http://). */
+export interface LinkDoRodape {
+  nome: string;
+  endereco: string;
+}
+
+/**
+ * Os contatos públicos do buffet, como a dona digitou (já limpos ao gravar). Todos opcionais. Facebook, TikTok e Site
+ * saíram em 06/11/2026 (pedido da dona: "somem"); o que estava guardado deles é ignorado e some na próxima gravação.
+ */
 export interface ContatoPublico {
   telefone?: string;
   email?: string;
@@ -15,31 +24,31 @@ export interface ContatoPublico {
   endereco?: string;
   /** O perfil, guardado sem o @ ("regra3"). */
   instagram?: string;
-  /** A página: o nome dela ("regra3") ou o endereço completo, quando é um link longo do Facebook. */
-  facebook?: string;
-  /** O perfil, guardado sem o @. */
-  tiktok?: string;
-  /** O site, sempre com https:// ou http://. */
-  site?: string;
+  /** Os links próprios, até `MAXIMO_DE_LINKS_DO_RODAPE`, depois dos outros contatos em "Fale conosco". */
+  links?: LinkDoRodape[];
 }
 
-export type CampoDoContato = keyof ContatoPublico;
-export const CAMPOS_DO_CONTATO: readonly CampoDoContato[] = ['telefone', 'email', 'endereco', 'instagram', 'facebook', 'tiktok', 'site'];
+/** Os campos de texto do contato (os links são uma lista à parte). */
+export type CampoDoContato = 'telefone' | 'email' | 'endereco' | 'instagram';
+export const CAMPOS_DO_CONTATO: readonly CampoDoContato[] = ['telefone', 'email', 'endereco', 'instagram'];
+/** Os campos que existiam antes de 06/11/2026: guardados ainda em alguns buffets, ignorados (não travam a gravação). */
+const CAMPOS_QUE_SAIRAM = ['facebook', 'tiktok', 'site'];
 
 export const MAXIMO_DO_ENDERECO_PUBLICO = 300;
+export const MAXIMO_DE_LINKS_DO_RODAPE = 3;
+export const MAXIMO_DO_NOME_DO_LINK = 40;
 
 export const MENSAGENS_DO_CONTATO: Record<CampoDoContato, string> = {
   telefone: 'Telefone com DDD.',
   email: 'E-mail inválido.',
   endereco: `O endereço pode ter até ${MAXIMO_DO_ENDERECO_PUBLICO} letras.`,
   instagram: 'Use o @ do perfil (ex.: @meubuffet) ou o link do Instagram.',
-  facebook: 'Use o nome da página ou o link do Facebook.',
-  tiktok: 'Use o @ do perfil (ex.: @meubuffet) ou o link do TikTok.',
-  site: 'Use o endereço do site (ex.: meubuffet.com.br).',
 };
+export const MENSAGEM_NOME_DO_LINK = 'Escreva o nome do link.';
+export const MENSAGEM_ENDERECO_DO_LINK = 'Use o endereço do site (ex.: meubuffet.com.br).';
+const MENSAGEM_CONTATOS_INVALIDOS = 'Contatos da loja inválidos.';
 
 const PERFIL = /^[a-z0-9._]{1,30}$/i;
-const PAGINA_DO_FACEBOOK = /^[a-z0-9.\-_]{2,80}$/i;
 /** "meubuffet.com.br", "instagram.com": um endereço, não o nome de um perfil. */
 const COM_CARA_DE_DOMINIO = /\.(com|net|org|br|me|app|site)\b/i;
 
@@ -72,23 +81,39 @@ function lerPerfil(texto: string, dominios: string[], comArroba: boolean): strin
   return PERFIL.test(perfil) ? perfil : null;
 }
 
-/** A página do Facebook: o nome (facebook.com/nome) ou, nos links longos (profile.php?id=), o endereço inteiro. */
-function lerFacebook(texto: string): string | null {
-  const t = texto.trim().replace(/^@/, '');
-  if (!t) return null;
-  // só o nome da página ("meubuffet", "meu.buffet"); com cara de domínio, tem de ser um link do Facebook
-  if (PAGINA_DO_FACEBOOK.test(t) && !COM_CARA_DE_DOMINIO.test(t)) return t;
-  const url = comoUrl(t);
-  if (!url || !['facebook.com', 'fb.com'].includes(dominio(url))) return null;
-  const partes = url.pathname.split('/').filter(Boolean);
-  if (partes.length === 0) return null;
-  if (partes.length === 1 && PAGINA_DO_FACEBOOK.test(partes[0]) && partes[0] !== 'profile.php') return partes[0];
-  return `https://www.facebook.com${url.pathname}${url.search}`;
-}
-
-function lerSite(texto: string): string | null {
+/** O endereço de um link próprio: com o https:// quando falta, só http e https; senão `null`. */
+function lerEnderecoDoLink(texto: string): string | null {
   const url = comoUrl(texto.trim());
   return url ? url.toString().replace(/\/$/, '') : null;
+}
+
+/**
+ * Os links próprios do rodapé (06/11/2026): cada linha com o nome e o endereço; a linha toda vazia sai. `erros`, um por
+ * linha digitada (o nome que falta, o endereço que não é de site). `invalido`: o que só o servidor recusa (não é lista,
+ * mais de 3 links, nome comprido demais).
+ */
+export function lerLinksDoRodape(digitados: unknown): { links: LinkDoRodape[]; erros: { nome?: string; endereco?: string }[]; invalido: boolean } {
+  if (digitados === undefined) return { links: [], erros: [], invalido: false };
+  if (!Array.isArray(digitados)) return { links: [], erros: [], invalido: true };
+  const links: LinkDoRodape[] = [];
+  const erros: { nome?: string; endereco?: string }[] = [];
+  let invalido = false;
+  for (const d of digitados) {
+    const linha = (d && typeof d === 'object' ? d : {}) as Record<string, unknown>;
+    const nome = typeof linha.nome === 'string' ? linha.nome.replace(/\s+/g, ' ').trim() : '';
+    const texto = typeof linha.endereco === 'string' ? linha.endereco.trim() : '';
+    if (!nome && !texto) {
+      erros.push({});
+      continue;
+    }
+    if (nome.length > MAXIMO_DO_NOME_DO_LINK) invalido = true;
+    const endereco = texto ? lerEnderecoDoLink(texto) : null;
+    const erro = { ...(!nome && { nome: MENSAGEM_NOME_DO_LINK }), ...(nome && !endereco && { endereco: MENSAGEM_ENDERECO_DO_LINK }) };
+    erros.push(erro);
+    if (nome && endereco) links.push({ nome, endereco });
+  }
+  if (links.length > MAXIMO_DE_LINKS_DO_RODAPE) invalido = true;
+  return { links, erros, invalido };
 }
 
 const digitos = (t: string) => t.replace(/\D/g, '');
@@ -97,7 +122,7 @@ const digitos = (t: string) => t.replace(/\D/g, '');
  * Lê o que a dona digitou: cada campo limpo (o @ e os links viram o perfil; o site ganha o https://) e os erros de cada
  * um. Campo vazio não é erro: só não aparece no rodapé.
  */
-export function lerContatoPublico(digitado: Partial<Record<CampoDoContato, unknown>>): { contato: ContatoPublico; erros: Partial<Record<CampoDoContato, string>> } {
+export function lerContatoPublico(digitado: Partial<Record<CampoDoContato | 'links', unknown>>): { contato: ContatoPublico; erros: Partial<Record<CampoDoContato, string>> } {
   const contato: ContatoPublico = {};
   const erros: Partial<Record<CampoDoContato, string>> = {};
   const texto = (campo: CampoDoContato) => (typeof digitado[campo] === 'string' ? (digitado[campo] as string).trim() : '');
@@ -112,37 +137,37 @@ export function lerContatoPublico(digitado: Partial<Record<CampoDoContato, unkno
   ler('email', (t) => (t.length <= 120 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t) ? t.toLowerCase() : null));
   ler('endereco', (t) => (t.length <= MAXIMO_DO_ENDERECO_PUBLICO ? t.replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n') : null));
   ler('instagram', (t) => lerPerfil(t, ['instagram.com', 'instagr.am'], false));
-  ler('facebook', lerFacebook);
-  ler('tiktok', (t) => lerPerfil(t, ['tiktok.com'], true));
-  ler('site', lerSite);
+  // os links próprios: só os completos e válidos (os erros de cada linha a tela pega em `lerLinksDoRodape`)
+  const { links } = lerLinksDoRodape(digitado.links);
+  if (links.length) contato.links = links.slice(0, MAXIMO_DE_LINKS_DO_RODAPE);
   return { contato, erros };
 }
 
 /** Os erros de um contato que vai ser gravado (o servidor confere: só os campos conhecidos, cada um válido). */
 export function errosDoContatoPublico(c: unknown): string[] {
   if (c === undefined) return [];
-  if (!c || typeof c !== 'object' || Array.isArray(c)) return ['Contatos da loja inválidos.'];
-  const desconhecido = Object.keys(c).some((k) => !CAMPOS_DO_CONTATO.includes(k as CampoDoContato));
-  if (desconhecido) return ['Contatos da loja inválidos.'];
-  return [...new Set(Object.values(lerContatoPublico(c as Record<string, unknown>).erros))];
+  if (!c || typeof c !== 'object' || Array.isArray(c)) return [MENSAGEM_CONTATOS_INVALIDOS];
+  const desconhecido = Object.keys(c).some((k) => !CAMPOS_DO_CONTATO.includes(k as CampoDoContato) && k !== 'links' && !CAMPOS_QUE_SAIRAM.includes(k));
+  if (desconhecido) return [MENSAGEM_CONTATOS_INVALIDOS];
+  const links = lerLinksDoRodape((c as Record<string, unknown>).links);
+  if (links.invalido) return [MENSAGEM_CONTATOS_INVALIDOS];
+  const errosDosLinks = links.erros.flatMap((e) => [e.nome, e.endereco]).filter((e): e is string => !!e);
+  return [...new Set([...Object.values(lerContatoPublico(c as Record<string, unknown>).erros), ...errosDosLinks])];
 }
 
 /** Um item do rodapé: o tipo (para o ícone), o rótulo, o texto e o link (abre em outra aba, menos telefone e e-mail). */
 export interface ItemDoRodape {
-  tipo: 'whatsapp' | 'telefone' | 'email' | 'endereco' | 'instagram' | 'facebook' | 'tiktok' | 'site';
+  tipo: 'whatsapp' | 'telefone' | 'email' | 'endereco' | 'instagram' | 'link';
   rotulo: string;
   texto: string;
   href?: string;
-  /** Abre em outra aba (as redes, o site, o WhatsApp e o mapa). */
+  /** Abre em outra aba (o Instagram, os links próprios, o WhatsApp e o mapa). */
   externo?: boolean;
 }
 
-/** O endereço do site como a pessoa lê: sem o https:// e sem o www. */
-const siteLegivel = (site: string) => site.replace(/^https?:\/\//i, '').replace(/^www\./i, '');
-
 /**
- * Os contatos do rodapé, só os preenchidos e válidos, na ordem: WhatsApp, telefone, e-mail, endereço, Instagram,
- * Facebook, TikTok e site. O WhatsApp é o mesmo do pagamento (Configurações › Informações do buffet).
+ * Os contatos do rodapé, só os preenchidos e válidos, na ordem: WhatsApp, telefone, e-mail, endereço, Instagram e os
+ * links próprios (06/11/2026). O WhatsApp é o mesmo do pagamento (Configurações › Informações do buffet).
  * Sem endereço no contato público, vale o de retirada do buffet (se houver).
  */
 export function itensDoRodape(contato: ContatoPublico | undefined, whatsapp?: string, enderecoRetirada?: string): ItemDoRodape[] {
@@ -156,13 +181,8 @@ export function itensDoRodape(contato: ContatoPublico | undefined, whatsapp?: st
   const endereco = c.endereco || (enderecoRetirada ?? '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean).join(', ');
   if (endereco)
     itens.push({ tipo: 'endereco', rotulo: 'Endereço', texto: endereco, href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(endereco.replace(/\s+/g, ' '))}`, externo: true });
-  if (c.instagram) itens.push({ tipo: 'instagram', rotulo: 'Instagram', texto: `@${c.instagram}`, href: `https://www.instagram.com/${c.instagram}/`, externo: true });
-  if (c.facebook) {
-    const link = c.facebook.startsWith('https://') ? c.facebook : `https://www.facebook.com/${c.facebook}`;
-    itens.push({ tipo: 'facebook', rotulo: 'Facebook', texto: c.facebook.startsWith('https://') ? 'Facebook' : c.facebook, href: link, externo: true });
-  }
-  if (c.tiktok) itens.push({ tipo: 'tiktok', rotulo: 'TikTok', texto: `@${c.tiktok}`, href: `https://www.tiktok.com/@${c.tiktok}`, externo: true });
-  if (c.site) itens.push({ tipo: 'site', rotulo: 'Site', texto: siteLegivel(c.site), href: c.site, externo: true });
+  if (c.instagram) itens.push({ tipo: 'instagram', rotulo: 'Instagram', texto: `@${c.instagram}`, href: `https://instagram.com/${c.instagram}`, externo: true });
+  for (const l of c.links ?? []) itens.push({ tipo: 'link', rotulo: l.nome, texto: l.nome, href: l.endereco, externo: true });
   return itens;
 }
 

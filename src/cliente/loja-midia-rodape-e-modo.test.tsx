@@ -75,13 +75,13 @@ describe('loja: produto antigo com mais fotos e vídeos', () => {
 });
 
 describe('loja: o rodapé com os contatos do buffet', () => {
-  it('mostra só o que está preenchido, com os links certos; as redes e o site abrem em outra aba', async () => {
+  it('mostra só o que está preenchido, com os links certos; o Instagram e os links próprios abrem em outra aba', async () => {
     const repositorios = criarRepositoriosLocais(localStorage);
     await repositorios.configuracao.salvar({
       ...(await repositorios.configuracao.obter()),
       nomeDoBuffet: 'Buffet Regra 3',
       whatsapp: '(11) 98765-4321',
-      contatoPublico: { instagram: '@regra3', site: 'regra3.com.br', email: 'oi@regra3.com.br' },
+      contatoPublico: { instagram: '@regra3', email: 'oi@regra3.com.br', links: [{ nome: 'Nosso site', endereco: 'regra3.com.br' }] },
     });
     await entrarComoCliente(repositorios);
     renderizarApp('/', { repositorios });
@@ -92,12 +92,12 @@ describe('loja: o rodapé com os contatos do buffet', () => {
     });
     expect(within(rodape).getByText('Buffet Regra 3')).toBeInTheDocument();
     const itens = [...rodape.querySelectorAll('[data-item-do-rodape]')].map((a) => a.getAttribute('data-item-do-rodape'));
-    expect(itens).toEqual(['whatsapp', 'email', 'instagram', 'site']);
+    expect(itens).toEqual(['whatsapp', 'email', 'instagram', 'link']);
     const instagram = within(rodape).getByRole('link', { name: 'Instagram: @regra3' });
-    expect(instagram).toHaveAttribute('href', 'https://www.instagram.com/regra3/');
+    expect(instagram).toHaveAttribute('href', 'https://instagram.com/regra3');
     expect(instagram).toHaveAttribute('target', '_blank');
     expect(instagram).toHaveAttribute('rel', 'noopener noreferrer');
-    expect(within(rodape).getByRole('link', { name: 'Site: regra3.com.br' })).toHaveAttribute('href', 'https://regra3.com.br');
+    expect(within(rodape).getByRole('link', { name: 'Nosso site' })).toHaveAttribute('href', 'https://regra3.com.br');
     const email = within(rodape).getByRole('link', { name: 'E-mail: oi@regra3.com.br' });
     expect(email).toHaveAttribute('href', 'mailto:oi@regra3.com.br');
     expect(email).not.toHaveAttribute('target');

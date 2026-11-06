@@ -1,7 +1,7 @@
-import { createContext, useContext, type SVGProps } from 'react';
+import { createContext, useContext } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
-import { Facebook, Globe, Instagram, Mail, MapPin, Phone, Store, Truck, type LucideIcon } from 'lucide-react';
+import { Instagram, Link as IconeDoLink, Mail, MapPin, Phone, Store, Truck, type LucideIcon } from 'lucide-react';
 import { IconeDoWhatsApp } from '@/componentes/icone-whatsapp';
 import { useIdentidadeVisual } from '@/componentes/identidade-visual';
 import { Logo } from '@/componentes/logo';
@@ -11,32 +11,17 @@ import { itensDoRodape, type ItemDoRodape } from '@/dominio/vitrine-publica';
 import { cn } from '@/lib/utils';
 import { useNomeDoBuffet } from './nome-do-buffet';
 
-/** O símbolo do TikTok (o pacote de ícones não tem): a nota musical, no traço dos outros ícones. */
-function IconeDoTiktok(props: SVGProps<SVGSVGElement>) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" {...props}>
-      <path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5" />
-      <path d="M14 3c.4 2.6 2.3 4.6 5 5" />
-    </svg>
-  );
-}
-
-const ICONES: Record<ItemDoRodape['tipo'], LucideIcon | typeof IconeDoTiktok | typeof IconeDoWhatsApp> = {
+const ICONES: Record<ItemDoRodape['tipo'], LucideIcon | typeof IconeDoWhatsApp> = {
   whatsapp: IconeDoWhatsApp, // a logo oficial, como nos outros botões do WhatsApp
   telefone: Phone,
   email: Mail,
   endereco: MapPin,
   instagram: Instagram,
-  facebook: Facebook,
-  tiktok: IconeDoTiktok,
-  site: Globe,
+  link: IconeDoLink, // os links próprios (06/11/2026)
 };
 
 /** Embaixo do nome, quando a dona não preencheu a "Frase da vitrine". */
 export const FRASE_DO_RODAPE = 'Faça a sua encomenda com a gente!';
-
-/** Os buffets que não são o Regra 3 mostram só estes contatos (Facebook, TikTok e site ficam só no Regra 3). */
-const TIPOS_DE_OUTRO_BUFFET: ItemDoRodape['tipo'][] = ['whatsapp', 'telefone', 'email', 'endereco', 'instagram'];
 
 function Item({ item }: { item: ItemDoRodape }) {
   const Icone = ICONES[item.tipo];
@@ -45,7 +30,7 @@ function Item({ item }: { item: ItemDoRodape }) {
       <a
         href={item.href}
         data-item-do-rodape={item.tipo}
-        aria-label={`${item.rotulo}: ${item.texto.replace(/\s+/g, ' ')}`}
+        aria-label={item.tipo === 'link' ? item.texto : `${item.rotulo}: ${item.texto.replace(/\s+/g, ' ')}`}
         {...(item.externo && { target: '_blank', rel: 'noopener noreferrer' })}
         className="group inline-flex max-w-full items-start gap-2.5 rounded-sm py-1 text-foreground/85 transition-colors hover:text-primary-forte focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
@@ -66,8 +51,8 @@ export const LugarDoRodape = createContext<HTMLElement | null>(null);
  * O rodapé da loja (pedido da dona de 05/11/2026, para todos os buffets): uma faixa de ponta a ponta, no fundo do tema.
  * À esquerda, o logo, o nome, a frase da vitrine (sem ela, "Faça a sua encomenda com a gente!") e as formas de receber
  * ("Entrega" sempre e "Retirada" com endereço de retirada) com o endereço embaixo. Uma linha vertical separa a coluna
- * "Fale conosco": WhatsApp, telefone, e-mail e Instagram (o Regra 3, também Facebook, TikTok e site), só o que estiver
- * preenchido. Sem nenhum contato, nem a coluna nem a linha aparecem. Embaixo, a faixa mais escura com o ano, o nome e os
+ * "Fale conosco": WhatsApp, telefone, e-mail, Instagram e os links próprios (até 3, 06/11/2026; Facebook, TikTok e site
+ * saíram), só o que estiver preenchido. Sem nenhum contato, nem a coluna nem a linha aparecem. Embaixo, a faixa mais escura com o ano, o nome e os
  * direitos reservados. No celular as colunas ficam uma embaixo da outra. O conteúdo usa a mesma largura e margem da loja. O espaço
  * da barra da sacola, presa embaixo, vem do layout e só existe quando a barra aparece.
  */
@@ -83,8 +68,7 @@ export function RodapeDaLoja() {
   if (!c) return null;
   const frase = identidade.data?.fraseDaVitrine?.trim() || FRASE_DO_RODAPE;
   const retirada = !!c.enderecoRetirada?.trim();
-  const todos = itensDoRodape(c.contatoPublico, c.whatsapp, c.enderecoRetirada);
-  const itens = c.outroBuffet ? todos.filter((i) => TIPOS_DE_OUTRO_BUFFET.includes(i.tipo)) : todos;
+  const itens = itensDoRodape(c.contatoPublico, c.whatsapp, c.enderecoRetirada);
   const endereco = itens.find((i) => i.tipo === 'endereco');
   const contatos = itens.filter((i) => i.tipo !== 'endereco');
   // o horário de retirada que a dona configurou (só os dias abertos), no mesmo "das 09:00 às 18:00" do editor dela
@@ -133,8 +117,8 @@ export function RodapeDaLoja() {
           <section aria-label="Fale conosco" data-coluna-fale-conosco className="min-w-0 lg:flex-1 lg:border-l lg:border-border lg:pl-12">
             <h2 className="sobretitulo mb-2">Fale conosco</h2>
             <ul className="grid gap-0.5">
-              {contatos.map((i) => (
-                <Item key={i.tipo} item={i} />
+              {contatos.map((i, n) => (
+                <Item key={`${i.tipo}-${n}`} item={i} />
               ))}
             </ul>
           </section>

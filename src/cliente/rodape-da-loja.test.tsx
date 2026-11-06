@@ -1,5 +1,5 @@
 import userEvent from '@testing-library/user-event';
-import { screen, waitFor, within } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { criarRepositoriosLocais } from '@/dados/repositorios';
 import { renderizarApp } from '../../testes/renderizar';
@@ -102,29 +102,49 @@ describe('rodapé da vitrine', () => {
 });
 
 describe('rodapé novo (05/11/2026)', () => {
-  const REDES = { instagram: '@dona', facebook: 'donabuffet', tiktok: '@dona', site: 'dona.com.br', email: 'oi@dona.com', telefone: '(11) 3333-4444' };
+  // Facebook, TikTok e Site saíram em 06/11/2026: gravados antes, não aparecem
+  const REDES = {
+    instagram: '@dona',
+    facebook: 'donabuffet',
+    tiktok: '@dona',
+    site: 'dona.com.br',
+    email: 'oi@dona.com',
+    telefone: '(11) 3333-4444',
+    links: [
+      { nome: 'Cardápio de Natal', endereco: 'dona.com.br/natal' },
+      { nome: 'Blog', endereco: 'https://blog.dona.com.br' },
+    ],
+  };
 
-  it('a coluna "Fale conosco" traz WhatsApp, telefone, e-mail e Instagram, com o título no estilo de sobretítulo', async () => {
+  it('a coluna "Fale conosco" traz WhatsApp, telefone, e-mail, Instagram e os links próprios, com o título no estilo de sobretítulo', async () => {
     const rodape = await lojaCom({ nomeDoBuffet: 'Buffet da Dona', outroBuffet: true, contatoPublico: REDES });
     const coluna = within(rodape).getByRole('region', { name: 'Fale conosco' });
     expect(within(coluna).getByRole('heading', { name: 'Fale conosco' })).toHaveClass('sobretitulo');
     const itens = [...coluna.querySelectorAll('[data-item-do-rodape]')].map((a) => a.getAttribute('data-item-do-rodape'));
-    expect(itens).toEqual(['whatsapp', 'telefone', 'email', 'instagram']);
-    expect(within(coluna).getByRole('link', { name: 'Instagram: @dona' })).toHaveAttribute('href', 'https://www.instagram.com/dona/');
+    expect(itens).toEqual(['whatsapp', 'telefone', 'email', 'instagram', 'link', 'link']);
+    expect(within(coluna).getByRole('link', { name: 'Instagram: @dona' })).toHaveAttribute('href', 'https://instagram.com/dona');
+    const natal = within(coluna).getByRole('link', { name: 'Cardápio de Natal' });
+    expect(natal).toHaveAttribute('href', 'https://dona.com.br/natal');
+    expect(natal).toHaveAttribute('target', '_blank');
+    expect(within(coluna).getByRole('link', { name: 'Blog' })).toHaveAttribute('href', 'https://blog.dona.com.br');
     expect(coluna).toHaveClass('lg:border-l');
   });
 
-  it('outro buffet: nada de Facebook, TikTok nem Site, mesmo gravados', async () => {
-    const rodape = await lojaCom({ nomeDoBuffet: 'Buffet da Dona', outroBuffet: true, contatoPublico: REDES });
-    expect(within(rodape).queryByRole('link', { name: /^(Facebook|TikTok|Site):/ })).toBeNull();
-    expect(rodape.querySelector('[data-item-do-rodape="facebook"], [data-item-do-rodape="tiktok"], [data-item-do-rodape="site"]')).toBeNull();
+  it('nada de Facebook, TikTok nem Site, mesmo gravados (outro buffet e Regra 3)', async () => {
+    for (const config of [{ nomeDoBuffet: 'Buffet da Dona', outroBuffet: true }, { nomeDoBuffet: 'Regra 3' }]) {
+      const rodape = await lojaCom({ ...config, contatoPublico: REDES });
+      expect(within(rodape).queryByRole('link', { name: /^(Facebook|TikTok|Site):/ })).toBeNull();
+      expect(rodape.querySelector('[data-item-do-rodape="facebook"], [data-item-do-rodape="tiktok"], [data-item-do-rodape="site"]')).toBeNull();
+      cleanup();
+      localStorage.clear();
+    }
   });
 
-  it('Regra 3 (sem o aviso de outro buffet): o layout novo, com Facebook, TikTok e Site na coluna', async () => {
+  it('Regra 3 (sem o aviso de outro buffet): o layout novo, com os mesmos contatos', async () => {
     const rodape = await lojaCom({ nomeDoBuffet: 'Regra 3', contatoPublico: REDES });
     const coluna = within(rodape).getByRole('region', { name: 'Fale conosco' });
     const itens = [...coluna.querySelectorAll('[data-item-do-rodape]')].map((a) => a.getAttribute('data-item-do-rodape'));
-    expect(itens).toEqual(['whatsapp', 'telefone', 'email', 'instagram', 'facebook', 'tiktok', 'site']);
+    expect(itens).toEqual(['whatsapp', 'telefone', 'email', 'instagram', 'link', 'link']);
     expect(within(rodape).getByText(`© ${new Date().getFullYear()} Regra 3. Todos os direitos reservados.`)).toBeInTheDocument();
   });
 

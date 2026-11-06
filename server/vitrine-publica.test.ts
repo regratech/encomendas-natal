@@ -27,18 +27,18 @@ describe('servidor: a configuração pública da loja', () => {
     await repos.configuracao.salvar({
       ...(await repos.configuracao.obter()),
       nomeDoBuffet: 'Buffet da Dona',
-      contatoPublico: { instagram: 'https://instagram.com/regra3', site: 'regra3.com.br' },
+      contatoPublico: { instagram: 'https://instagram.com/regra3', links: [{ nome: 'Nosso site', endereco: 'regra3.com.br' }] },
       modoDaVitrine: { computador: 'cartoes', celular: 'lista' },
     });
     // um campo interno qualquer, guardado na mesma configuração
     const guardada = JSON.parse(armazenamento.getItem('encomendas:configuracao')!) as Record<string, unknown>;
-    expect(guardada.contatoPublico).toEqual({ instagram: 'regra3', site: 'https://regra3.com.br' });
+    expect(guardada.contatoPublico).toEqual({ instagram: 'regra3', links: [{ nome: 'Nosso site', endereco: 'https://regra3.com.br' }] });
     armazenamento.setItem('encomendas:configuracao', JSON.stringify({ ...guardada, chaveInterna: 'segredo-do-buffet' }));
 
     const publica = await resultado<Record<string, unknown>>(anonimo.chamar('configuracao', 'obter'));
     expect(publica).toMatchObject({
       nomeDoBuffet: 'Buffet da Dona',
-      contatoPublico: { instagram: 'regra3', site: 'https://regra3.com.br' },
+      contatoPublico: { instagram: 'regra3', links: [{ nome: 'Nosso site', endereco: 'https://regra3.com.br' }] },
       modoDaVitrine: { computador: 'cartoes', celular: 'lista' },
     });
     expect(publica).not.toHaveProperty('chaveInterna');
@@ -52,6 +52,11 @@ describe('servidor: a configuração pública da loja', () => {
     const atual = await repos.configuracao.obter();
     await expect(repos.configuracao.salvar({ ...atual, contatoPublico: { email: 'sem-arroba' } })).rejects.toThrow('E-mail inválido.');
     await expect(repos.configuracao.salvar({ ...atual, modoDaVitrine: { computador: 'mosaico', celular: 'lista' } as never })).rejects.toThrow(/lista ou cartões/);
+    // os links próprios (06/11/2026): até 3, nome até 40 letras, endereço só http ou https
+    const link = { nome: 'Blog', endereco: 'blog.com.br' };
+    await expect(repos.configuracao.salvar({ ...atual, contatoPublico: { links: [link, link, link, link] } })).rejects.toThrow('Contatos da loja inválidos.');
+    await expect(repos.configuracao.salvar({ ...atual, contatoPublico: { links: [{ nome: 'x'.repeat(41), endereco: 'blog.com.br' }] } })).rejects.toThrow('Contatos da loja inválidos.');
+    await expect(repos.configuracao.salvar({ ...atual, contatoPublico: { links: [{ nome: 'Blog', endereco: 'ftp://blog.com.br' }] } })).rejects.toThrow('Use o endereço do site');
   });
 });
 
