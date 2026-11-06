@@ -155,7 +155,7 @@ export function Separador() {
  * navegador (16/10/2026: as sessões de cada área convivem; a cozinha entra no computador da dona sem tirar o
  * administrador). Enquanto pergunta quem entrou, espera.
  */
-export function useGuardaDoPapel(permitido: boolean): ReactNode | null {
+export function useGuardaDoPapel(permitido: boolean, paraEntrar?: (voltar: string) => ReactNode | null): ReactNode | null {
   const { carregando, contas } = useSessao();
   const local = useLocation();
   if (permitido) return null;
@@ -163,6 +163,9 @@ export function useGuardaDoPapel(permitido: boolean): ReactNode | null {
   // sessões por aba: contas desta área abertas em outras abas. Desde 29/10/2026 (pedido da dona) a aba nova não
   // pergunta mais qual usar ("Escolha a conta" saiu): usa a primeira sozinha; outra conta, só saindo e entrando de novo
   if (contas && contas.area === areaDoCaminho(local.pathname)) return <UsarContaAberta voltar={local.pathname + local.search} />;
+  // a área pode ter a própria página de entrar (o ADM: a de entrar geral, na raiz do site); sem ela, a de sempre
+  const propria = paraEntrar?.(local.pathname + local.search);
+  if (propria) return propria;
   const estado = semAnterior(local) ? { semAnterior: true } : undefined;
   return <Navigate to={paginaDeEntrar(local.pathname + local.search)} state={estado} replace />;
 }
