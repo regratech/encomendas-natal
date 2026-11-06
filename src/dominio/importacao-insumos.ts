@@ -3,6 +3,7 @@
  * preenchido; senão pela Descrição, sem olhar acentos, maiúsculas e espaços). No que já existe, só as células
  * preenchidas mudam (célula vazia = fica como está). Preço novo é preço da dona (`precoDefinido`), como na tela, e a
  * prévia avisa quantas receitas e produtos mudam de custo. A unidade só muda de medida sem movimentações no estoque.
+ * A descrição e a categoria entram no padrão de escrita da dona (`noPadraoDeEscrita`: só muda maiúscula/minúscula).
  */
 import { chaveDoInsumo, chavesDoInsumo, dadosComUnidade, lerUnidade, MENSAGEM_UNIDADE_COM_MOVIMENTACAO, mesmaGrandeza, novoInsumo, precoPorUnidade, atualizarInsumo, validarInsumo, type DadosDoInsumo, type Insumo } from './insumos';
 import {
@@ -20,6 +21,7 @@ import {
   type Mudanca,
   type Previa,
 } from './importacao';
+import { noPadraoDeEscrita } from './padrao-de-escrita';
 import type { Produto, Receita } from './produtos';
 
 export interface EstadoDosInsumos {
@@ -88,7 +90,7 @@ export function previaDosInsumos(brutas: unknown, estado: EstadoDosInsumos): Pre
   const itens = linhas.map((l): LinhaDaPrevia<PlanoDoInsumo> => {
     const c = l.celulas;
     const codigo = textoDaCelula(c.codigo);
-    const nome = textoDaCelula(c.descricao);
+    const nome = noPadraoDeEscrita(textoDaCelula(c.descricao));
     const item: LinhaDaPrevia<PlanoDoInsumo> = { linhas: [l.linha], nome: nome || codigo, situacao: 'erro', mudancas: [], avisos: [], erros: errosDasCelulas('insumos', l, []) };
     if (!nome && !codigo) item.erros.push('Descrição em branco.');
 
@@ -105,7 +107,7 @@ export function previaDosInsumos(brutas: unknown, estado: EstadoDosInsumos): Pre
     const lidoMinimo = numeroOpcional(c.estoqueMinimo, (n) => n >= 0);
     if (lidoMinimo.invalido) item.erros.push('O estoque mínimo não pode ser negativo.');
     const minimo = lidoMinimo.valor;
-    const categoria = textoDaCelula(c.categoria);
+    const categoria = noPadraoDeEscrita(textoDaCelula(c.categoria));
 
     // quem é: pelo código (se só um insumo tem) e, senão, pela descrição
     const chaveDoNome = chaveDeComparacao(nome);

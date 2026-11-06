@@ -142,11 +142,32 @@ describe('importar insumos', () => {
     );
     expect(p.itens.map((i) => i.situacao)).toEqual(['novo', 'atualizar', 'erro', 'erro', 'erro']);
     expect(p.itens[0].plano).toMatchObject({ acao: 'criar', dados: { nome: 'Açúcar cristal', unidade: 'kg', precoPorEmbalagem: 4.5, fc: 1.02, estoqueMinimo: 2, codigo: 'MP900' } });
-    expect(p.itens[1].mudancas).toEqual([{ campo: 'Categoria', antes: 'SECOS', depois: 'OLEAGINOSAS' }]);
+    expect(p.itens[1].mudancas).toEqual([{ campo: 'Categoria', antes: 'SECOS', depois: 'Oleaginosas' }]);
     // o mesmo insumo duas vezes (pelo nome e pelo código): a segunda linha é recusada, nunca dois itens
     expect(p.itens[2].erros).toEqual(['Repetido na planilha (linha 3).']);
     expect(p.itens[3].erros).toEqual(['Unidade inválida: pote (use g, kg, ml, L ou und).']);
     expect(p.itens[4].erros).toEqual(['Preço de compra em branco.']);
+  });
+
+  it('planilha toda em maiúsculas: descrição e categoria no padrão de escrita, e a descrição igual (sem olhar maiúsculas) acha o mesmo insumo', () => {
+    const comCategoriaNoPadrao = { ...estado, insumos: estado.insumos.map((i) => ({ ...i, categoria: 'Secos' })) };
+    const planilha = linhas(
+      { descricao: 'QUEIJO PEPPER JACK', categoria: 'LATICÍNIOS', unidade: 'kg', preco: 90 },
+      { descricao: 'CASTANHA DO PARÁ', categoria: 'SECOS', preco: 80 },
+      { descricao: 'GELO SECO KG', categoria: 'BEBIDAS NÃO ALC', unidade: 'kg', preco: 12 },
+    );
+    const p = previaDosInsumos(planilha, comCategoriaNoPadrao);
+    expect(p.itens.map((i) => [i.nome, i.situacao])).toEqual([
+      ['Queijo pepper Jack', 'novo'],
+      ['Castanha do Pará', 'igual'],
+      ['Gelo seco kg', 'novo'],
+    ]);
+    expect(p.itens[0].plano).toMatchObject({ acao: 'criar', dados: { nome: 'Queijo pepper Jack', categoria: 'Laticínios' } });
+    expect(p.itens[2].plano).toMatchObject({ acao: 'criar', dados: { nome: 'Gelo seco kg', categoria: 'Bebidas não alc' } });
+    const { insumos } = insumosComAPrevia(comCategoriaNoPadrao.insumos, p);
+    expect(insumos).toHaveLength(comCategoriaNoPadrao.insumos.length + 2);
+    const segunda = previaDosInsumos(planilha, { ...comCategoriaNoPadrao, insumos });
+    expect(segunda.itens.map((i) => i.situacao)).toEqual(['igual', 'igual', 'igual']);
   });
 
   it('a mesma planilha de novo: tudo "Sem mudança"', () => {
