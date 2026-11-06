@@ -181,9 +181,10 @@ export interface OpcoesDoApp {
   /** O segredo do cron da Vercel (`CRON_SECRET`): sem ele, a rota do cron sempre recusa. */
   segredoDoCron?: string;
   /**
-   * A vitrine do Regra 3 só para os administradores (05/11/2026; ligada só na Vercel): o servidor recusa a lista, o
-   * cadastro, a entrada do cliente e as encomendas de quem não é administrador do Regra 3. A equipe do Regra 3
-   * continua; os outros buffets continuam públicos. Nada é apagado (clientes, pedidos e produtos ficam).
+   * A vitrine do Regra 3 só para os administradores (05/11/2026; ligada pelo `criarAppSemEstado`: na Vercel e no
+   * servidor do computador com as chaves do Supabase): o servidor recusa a lista, o cadastro, a entrada do cliente e
+   * as encomendas de quem não é administrador do Regra 3. A equipe do Regra 3 continua; os outros buffets continuam
+   * públicos. Nada é apagado (clientes, pedidos e produtos ficam).
    */
   vitrineDoRegra3SoParaAdministradores?: boolean;
 }

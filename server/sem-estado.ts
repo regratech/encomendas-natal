@@ -75,7 +75,8 @@ export function criarAppSemEstado(ambiente: NodeJS.ProcessEnv = process.env, end
     // Excluídos (05/11/2026): os arquivos de um buffet apagado de vez e o segredo do cron diário da Vercel
     bancos,
     segredoDoCron: ambiente.CRON_SECRET,
-    // a vitrine do Regra 3 só para os administradores (05/11/2026): na Vercel, ligada
+    // a vitrine do Regra 3 só para os administradores (05/11/2026): ligada aqui, na Vercel e no servidor do computador
+    // com as chaves do Supabase (`server/local.ts`)
     vitrineDoRegra3SoParaAdministradores: true,
   });
 }

@@ -69,7 +69,12 @@ export async function apagarBuffetDeVez(d: DependenciasDoApagar, buffetId: strin
 
   // 2. as linhas e o buffet; 3. a auditoria
   const linhas = await d.catalogo.apagarDeVez(buffetId);
-  await d.registro.registrar({ usuarioId: quem.usuarioId, email: quem.email, buffetId, acao: 'apagar definitivamente', detalhes: { nome: buffet.nome, linhas } });
+  // o buffet já saiu: uma falha da auditoria não vira erro nem deixa os arquivos para trás
+  try {
+    await d.registro.registrar({ usuarioId: quem.usuarioId, email: quem.email, buffetId, acao: 'apagar definitivamente', detalhes: { nome: buffet.nome, linhas } });
+  } catch (erro) {
+    console.error('A auditoria do buffet apagado não foi gravada.', buffetId, erro instanceof Error ? erro.message : erro);
+  }
 
   // 4. os arquivos (o que ficar sai na varredura da próxima rodada)
   try {

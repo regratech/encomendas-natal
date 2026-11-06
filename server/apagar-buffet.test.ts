@@ -117,6 +117,20 @@ describe('apagar um buffet de vez', () => {
     expect(await catalogo.porId(B)).toBeUndefined();
   });
 
+  it('a falha na auditoria depois de apagar não devolve erro nem deixa os arquivos para trás', async () => {
+    const { d, bancos, catalogo, registro } = await montar();
+    vi.spyOn(registro, 'registrar').mockRejectedValueOnce(new Error('Banco fora do ar'));
+    const apagarArquivos = vi.spyOn(bancos, 'apagarArquivosDoBuffet');
+    const erro = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    await expect(apagarBuffetDeVez(d, B, QUEM)).resolves.toMatchObject({ nome: 'Buffet B' });
+    expect(erro).toHaveBeenCalled();
+    erro.mockRestore();
+    expect(await catalogo.porId(B)).toBeUndefined();
+    expect(apagarArquivos).toHaveBeenCalledWith(B);
+    expect(bancos.armazenamentoDe(B).length).toBe(0);
+  });
+
   it('os arquivos que ficaram saem na próxima rodada', async () => {
     const { d, bancos, catalogo, agora } = await montar();
     const apagarArquivos = vi.spyOn(bancos, 'apagarArquivosDoBuffet').mockRejectedValueOnce(new Error('Storage fora do ar'));
