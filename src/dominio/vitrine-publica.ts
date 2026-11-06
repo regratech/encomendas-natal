@@ -6,6 +6,7 @@
  */
 import { mascararTelefone } from './contas';
 import { linkDoWhatsApp } from './pagamentos';
+import { vitrineAbertaDe } from './vitrine-aberta';
 
 /** Um link próprio do rodapé (06/11/2026): o nome que aparece e o endereço (sempre com https:// ou http://). */
 export interface LinkDoRodape {
@@ -224,6 +225,8 @@ export const CAMPOS_PUBLICOS_DA_CONFIGURACAO = [
   'horarioDeRetirada',
   'contatoPublico',
   'modoDaVitrine',
+  // a vitrine aberta ou fechada (06/11/2026): a loja confere sozinha, de minuto em minuto
+  'vitrineAberta',
 ] as const;
 
 /**
@@ -237,5 +240,6 @@ export function configuracaoPublica<T extends object>(c: T): Partial<T> {
   for (const campo of CAMPOS_PUBLICOS_DA_CONFIGURACAO) if (fonte[campo] !== undefined) publica[campo] = fonte[campo];
   if (publica.contatoPublico !== undefined) publica.contatoPublico = lerContatoPublico((fonte.contatoPublico ?? {}) as Record<string, unknown>).contato;
   if (publica.modoDaVitrine !== undefined) publica.modoDaVitrine = modoDaVitrineDe(fonte.modoDaVitrine);
+  if (publica.vitrineAberta !== undefined) publica.vitrineAberta = vitrineAbertaDe(fonte.vitrineAberta);
   return publica as Partial<T>;
 }

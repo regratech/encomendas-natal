@@ -9,6 +9,7 @@ import { useEmbalagens, useProdutos } from '@/dados/consultas';
 import { chaveDaLoja } from '@/dados/base-da-api';
 import { useRepositorios } from '@/dados/contexto';
 import { normalizarCodigo, rotuloDoCupom, type CupomDoPedido } from '@/dominio/cupons';
+import { useVitrineAberta } from './vitrine-aberta';
 import { arredondar, formatarReais } from '@/dominio/dinheiro';
 import { textoDoFrete, type FreteDoPedido } from '@/dominio/frete';
 import { montarItem, totais, type ItemDoPedido } from '@/dominio/pedidos';
@@ -89,6 +90,8 @@ export function ProvedorDaSacola({ children }: { children: ReactNode }) {
   const produtos = useProdutos();
   const esgotadosNoCatalogo = useEsgotadosNoCatalogo();
   const consultas = useQueryClient();
+  // a vitrine fechada (06/11/2026): nada entra nem aumenta na sacola (as telas também desligam os botões)
+  const { aberta } = useVitrineAberta();
 
   // Ao conhecer o catálogo, as linhas de produtos esgotados saem da sacola guardada.
   useEffect(() => {
@@ -123,6 +126,7 @@ export function ProvedorDaSacola({ children }: { children: ReactNode }) {
 
   const adicionar = useCallback(
     async (produtoId: string, quantidade: number) => {
+      if (!aberta) return false;
       const esgotou = (await esgotadosNoCatalogo([produtoId])).length > 0;
       if (esgotou) {
         definir(produtoId, 0);
@@ -134,7 +138,7 @@ export function ProvedorDaSacola({ children }: { children: ReactNode }) {
       definir(produtoId, quantidade);
       return true;
     },
-    [esgotadosNoCatalogo, definir, consultas],
+    [esgotadosNoCatalogo, definir, consultas, aberta],
   );
 
   const dispensarAviso = useCallback(() => {

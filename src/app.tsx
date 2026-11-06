@@ -16,6 +16,7 @@ import { MeusPedidos } from '@/cliente/meus-pedidos';
 import { Perfil } from '@/cliente/perfil';
 import { PedidoDoCliente } from '@/cliente/pedido-do-cliente';
 import { BarraDaSacola, ProvedorDaSacola, useBarraDaSacolaVisivel } from '@/cliente/sacola';
+import { FaixaDaVitrineFechada } from '@/cliente/vitrine-aberta';
 import { AcoesDoTopo, ProvedorDaBusca } from '@/cliente/topo-da-loja';
 import { RecuperarSenha } from '@/cliente/recuperar-senha';
 import { CriarSenha } from '@/cliente/criar-senha';
@@ -89,6 +90,8 @@ function LayoutCliente() {
     <ProvedorDaSacola>
       <ProvedorDaBusca>
         {!acesso && <Topo area="cliente" direita={<AcoesDoTopo />} />}
+        {/* a vitrine fechada (06/11/2026): a faixa no alto, em todas as páginas da loja */}
+        {!acesso && <FaixaDaVitrineFechada />}
         <LugarDoRodape.Provider value={lugarDoRodape}>
           <main className={acesso ? undefined : cn('mx-auto max-w-5xl px-4 pb-28 sm:px-6', pathname === '/' && 'xl:max-w-7xl')}>
             <Outlet />

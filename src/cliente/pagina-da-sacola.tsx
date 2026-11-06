@@ -21,6 +21,7 @@ import { perguntaDoFrete, useFreteLigado } from './consulta-do-frete';
 import type { EstadoDoFinalizar } from './finalizar';
 import { JanelaDeEntrar } from './janela-de-entrar';
 import { AVISO_DE_ESGOTADOS, CampoDoCupom, MENSAGEM_ACABOU_DE_ESGOTAR, ResumoDosValores, useItensDaSacola, useSacola, type AvisoParaASacola } from './sacola';
+import { useVitrineAberta } from './vitrine-aberta';
 
 const ENDERECO_VAZIO: Endereco = { cep: '', logradouro: '', numero: '', complemento: '', bairro: '', cidade: '', uf: '' };
 
@@ -41,6 +42,8 @@ export function PaginaDaSacola() {
   const { itens, subtotal, total, carregando, esgotados, cupom } = useItensDaSacola();
   const produtos = useProdutos();
   const configuracao = useConfiguracao();
+  // a vitrine fechada (06/11/2026): não aumenta nem continua o pedido (diminuir e tirar continuam)
+  const { aberta } = useVitrineAberta();
   const navegar = useNavigate();
   const { state } = useLocation();
   const [escolha, setEscolha] = useState<TipoDeEntrega>('entrega');
@@ -131,6 +134,7 @@ export function PaginaDaSacola() {
                 compacto
                 rotulo={emFrase(i.nome)}
                 valor={i.quantidade}
+                {...(!aberta && { max: i.quantidade })}
                 aoMudar={(n) => (n > i.quantidade ? void adicionar(i.produtoId, n) : definir(i.produtoId, n))}
               />
               <p className="numeros w-24 shrink-0 text-right text-sm font-semibold">{formatarReais(i.valor)}</p>
@@ -162,7 +166,7 @@ export function PaginaDaSacola() {
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border/80 bg-card/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-16px_hsl(var(--sombra)/0.25)] backdrop-blur">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <p className="numeros font-titulo text-xl font-semibold">{formatarReais(totalComFrete)}</p>
-          <Button size="lg" disabled={esgotados.length > 0} onClick={() => (conta ? irParaOFinalizar() : setJanelaAberta(true))}>
+          <Button size="lg" disabled={esgotados.length > 0 || !aberta} onClick={() => (conta ? irParaOFinalizar() : setJanelaAberta(true))}>
             Continuar pedido
           </Button>
         </div>

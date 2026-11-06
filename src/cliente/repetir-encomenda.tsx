@@ -8,6 +8,7 @@ import type { Pedido } from '@/dominio/pedidos';
 import { estaAVenda } from '@/dominio/produtos';
 import { cn } from '@/lib/utils';
 import { useSacola, type AvisoParaASacola } from './sacola';
+import { useVitrineAberta } from './vitrine-aberta';
 
 export const AVISO_DE_FORA_DE_VENDA = 'Alguns itens não estão mais à venda.';
 export const AVISO_DE_ITENS_ANTIGOS = 'Alguns itens antigos não puderam ser repetidos.';
@@ -21,6 +22,8 @@ export function RepetirEncomenda({ pedido, className, tamanho }: { pedido: Pedid
   const { linhas, definir } = useSacola();
   const produtos = useProdutos();
   const navegar = useNavigate();
+  // a vitrine fechada (06/11/2026): não põe na sacola
+  const { aberta } = useVitrineAberta();
   const [semNada, setSemNada] = useState('');
 
   function repetir() {
@@ -55,7 +58,7 @@ export function RepetirEncomenda({ pedido, className, tamanho }: { pedido: Pedid
 
   return (
     <div className={cn('grid gap-2', className)}>
-      <Button variant="outline" className={cn('w-full', tamanho === 'sm' && 'h-9 px-3 text-[13px]')} disabled={!produtos.data} onClick={repetir}>
+      <Button variant="outline" className={cn('w-full', tamanho === 'sm' && 'h-9 px-3 text-[13px]')} disabled={!produtos.data || !aberta} onClick={repetir}>
         <RotateCcw aria-hidden />
         Repetir encomenda
       </Button>

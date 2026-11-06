@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 import { emFrase } from '@/lib/titulo';
 import { CarrosselDoProduto } from './carrossel-do-produto';
 import { useSacola } from './sacola';
+import { useVitrineAberta } from './vitrine-aberta';
 
 /** O espaço neutro do produto sem foto: o mesmo desenho da lista da loja, no tamanho da área do carrossel. */
 function EspacoSemFoto({ nome }: { nome: string }) {
@@ -52,6 +53,8 @@ export function PrecoDoProduto({ produto, embalagem, grande }: { produto: Produt
  */
 export function ControleDaSacola({ produto, className, forma = 'texto' }: { produto: Produto; className?: string; forma?: 'texto' | 'mais' }) {
   const { linhas, definir, adicionar } = useSacola();
+  // a vitrine fechada (06/11/2026): não põe nem aumenta (diminuir e tirar continuam)
+  const { aberta } = useVitrineAberta();
   const linha = linhas.find((l) => l.produtoId === produto.id);
   if (!estaAVenda(produto)) {
     return (
@@ -61,15 +64,25 @@ export function ControleDaSacola({ produto, className, forma = 'texto' }: { prod
     );
   }
   // pôr ou aumentar relê o produto guardado antes (`adicionar`), para não pôr na sacola algo que acabou de esgotar
-  if (linha) return <CampoQuantidade compacto rotulo={produto.nome} valor={linha.quantidade} aoMudar={(n) => (n > linha.quantidade ? void adicionar(produto.id, n) : definir(produto.id, n))} />;
+  if (linha)
+    return (
+      <CampoQuantidade
+        compacto
+        rotulo={produto.nome}
+        valor={linha.quantidade}
+        {...(!aberta && { max: linha.quantidade })}
+        aoMudar={(n) => (n > linha.quantidade ? void adicionar(produto.id, n) : definir(produto.id, n))}
+      />
+    );
   if (forma === 'mais') {
     return (
       <button
         type="button"
         aria-label={`Adicionar ${produto.nome}`}
+        disabled={!aberta}
         onClick={() => void adicionar(produto.id, 1)}
         className={cn(
-          'grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground shadow-sm transition-colors hover:bg-primary-forte focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+          'grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground shadow-sm transition-colors hover:bg-primary-forte focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-primary',
           className,
         )}
       >
@@ -78,7 +91,12 @@ export function ControleDaSacola({ produto, className, forma = 'texto' }: { prod
     );
   }
   return (
-    <Button variant="outline" className={cn('h-10 w-full rounded-full border-primary/60 text-primary-forte hover:border-primary hover:bg-accent', className)} onClick={() => void adicionar(produto.id, 1)}>
+    <Button
+      variant="outline"
+      className={cn('h-10 w-full rounded-full border-primary/60 text-primary-forte hover:border-primary hover:bg-accent', className)}
+      disabled={!aberta}
+      onClick={() => void adicionar(produto.id, 1)}
+    >
       Adicionar
     </Button>
   );

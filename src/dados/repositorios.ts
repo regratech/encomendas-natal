@@ -164,6 +164,7 @@ import {
   type NovaIdentidadeVisual,
 } from '@/dominio/identidade-visual';
 import { errosDoContatoPublico, errosDoModoDaVitrine, lerContatoPublico, type ContatoPublico, type ModoDaVitrine } from '@/dominio/vitrine-publica';
+import { errosDaVitrineAberta, MENSAGEM_VITRINE_FECHADA, situacaoDaVitrine, type VitrineAberta } from '@/dominio/vitrine-aberta';
 import { enviadorDesligado, maisNovaPrimeiro, MOTIVO_SEM_SERVICO, NOTIFICACOES_POR_EMAIL_LIGADAS, registrarNotificacoes, tentarEnviar, type EnviadorDeEmail, type Notificacao } from '@/dominio/notificacoes';
 import { EMBALAGEM_DA_PLANILHA, PRODUTOS_DA_PLANILHA, RECEITAS } from './semente';
 import { comDescricoesDaSemente } from './semente/descricoes';
@@ -211,6 +212,8 @@ export interface Configuracao {
   contatoPublico?: ContatoPublico;
   /** Lista ou cartões, à parte no computador e no celular (26/10/2026). Sem o campo: lista nos dois. */
   modoDaVitrine?: ModoDaVitrine;
+  /** A vitrine aberta ou fechada (06/11/2026): a chave manual e o horário automático. Sem o campo: ligada, sem o automático. */
+  vitrineAberta?: VitrineAberta;
   /**
    * Rodapé dos buffets (05/11/2026): só a leitura pública do servidor põe `true`, quando a loja é de um buffet que não é
    * o Regra 3 (ele mostra só WhatsApp, telefone, e-mail, endereço e Instagram). Não é guardado; sem o campo, vale o Regra 3.
@@ -1241,6 +1244,9 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
         return pedido && comArquivo(pedido);
       },
       criar: async (novo) => {
+        // A vitrine fechada (06/11/2026), pela chave ou pelo horário de agora em São Paulo: nenhum pedido novo.
+        if (!situacaoDaVitrine(ler<Configuracao>(CHAVES.configuracao, () => ({ chavePix: '', whatsapp: '' })).vitrineAberta, new Date()).aberta)
+          throw new ErroDeAcesso(MENSAGEM_VITRINE_FECHADA);
         // Uma sacola antiga pode trazer um produto que esgotou ou saiu do catálogo: o pedido não nasce com ele.
         const catalogo = produtos();
         const aVenda = (id: string) => {
@@ -1439,7 +1445,7 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
       },
       salvar: async (recebida) => {
         if (recebida.horarioDeRetirada !== undefined) exigir(errosDoHorarioDeFuncionamento(recebida.horarioDeRetirada));
-        exigir([...errosDoContatoPublico(recebida.contatoPublico), ...errosDoModoDaVitrine(recebida.modoDaVitrine)]);
+        exigir([...errosDoContatoPublico(recebida.contatoPublico), ...errosDoModoDaVitrine(recebida.modoDaVitrine), ...errosDaVitrineAberta(recebida.vitrineAberta)]);
         // os contatos ficam guardados já limpos (o @ e os links viram o perfil; o site leva o https://)
         const c = recebida.contatoPublico === undefined ? recebida : { ...recebida, contatoPublico: lerContatoPublico(recebida.contatoPublico as unknown as Record<string, unknown>).contato };
         gravar(CHAVES.configuracao, c.retirada ? { ...c, enderecoRetirada: textoDaRetirada(c.retirada) } : c);

@@ -24,6 +24,7 @@ import { perguntaDoFrete, useFreteLigado } from './consulta-do-frete';
 import { PassoDados } from './passo-dados';
 import { PassoEntrega, type EscolhaDaEntrega } from './passo-entrega';
 import { PassoPagamento, type EscolhaDoPagamento } from './passo-pagamento';
+import { useVitrineAberta } from './vitrine-aberta';
 import { CampoDoCupom, MENSAGEM_ACABARAM_DE_ESGOTAR, MENSAGEM_ACABOU_DE_ESGOTAR, ResumoDosValores, useEsgotadosNoCatalogo, useItensDaSacola, useSacola } from './sacola';
 
 const PASSOS = [
@@ -51,6 +52,8 @@ export function Finalizar() {
   useProdutosAoVivo();
   const { itens, subtotal, total, carregando: carregandoSacola, esgotados, cupom, conferindoCupom } = useItensDaSacola();
   const configuracao = useConfiguracao();
+  // a vitrine fechada (06/11/2026): "Confirmar encomenda" espera ela abrir (o servidor também recusa)
+  const { aberta } = useVitrineAberta();
   const consultas = useQueryClient();
   const navegar = useNavigate();
   const carregando = carregandoSacola || configuracao.isLoading;
@@ -148,7 +151,7 @@ export function Finalizar() {
   }
 
   async function confirmar() {
-    if (!conta || enviando || conferindoCupom) return;
+    if (!conta || enviando || conferindoCupom || !aberta) return;
     const pix = pagamento === 'pix';
     if (pix && !comprovante) return;
     // O passo Entrega já conferiu; sem a preferência de horário (ou com ela errada) a encomenda não é registrada.
@@ -331,6 +334,7 @@ export function Finalizar() {
               aoEscolher={setPagamento}
               enviando={enviando}
               conferindoCupom={conferindoCupom}
+              vitrineFechada={!aberta}
               erro={erro}
               aoVoltar={() => setPasso(2)}
               aoConfirmar={confirmar}

@@ -33,7 +33,7 @@ const PAGINAS = ['Informações do buffet', 'Retirada', 'Frete', 'Cupons de desc
 /** Os cartões de cada página (os títulos das partes de outros arquivos sem olhar maiúsculas: eles mudam à parte). */
 const PARTES_DE_CADA_PAGINA: [string, RegExp[]][] = [
   // as notificações por e-mail saíram de Configurações em 03/11/2026 (pedido da dona)
-  ['Informações do buffet', [/^pagamento$/i, /^rodapé da loja$/i, /^contato do responsável pelo buffet$/i]],
+  ['Informações do buffet', [/^vitrine aberta$/i, /^pagamento$/i, /^rodapé da loja$/i, /^contato do responsável pelo buffet$/i]],
   ['Retirada', [/^endereço de retirada$/i, /^horário de funcionamento para retirada$/i]],
   ['Frete', [/^frete$/i]],
   ['Cupons de desconto', [/^cupons de desconto$/i]],

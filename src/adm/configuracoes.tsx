@@ -11,6 +11,7 @@ import { AbasDasSecoes, CorpoDaSecao, RodapeDaSecao, SecaoDeConfiguracao } from 
 import { SecaoAcessosDaEquipe } from '@/adm/usuarios';
 import { SecaoContatosDaLoja } from '@/adm/contatos-da-loja';
 import { SecaoProdutosNaLoja } from '@/adm/produtos-na-loja';
+import { SecaoVitrineAberta } from '@/adm/vitrine-aberta';
 import { useSalvarConfiguracao } from '@/adm/usar-salvar-configuracao';
 import { CamposDoEndereco } from '@/cliente/campos-do-endereco';
 import { Campo } from '@/componentes/campo';
@@ -202,6 +203,8 @@ export function Configuracoes() {
                 'informacoes-do-buffet',
                 <>
                   <CartaoDaVitrine />
+                  {/* a vitrine aberta ou fechada (06/11/2026): a chave e o horário automático */}
+                  <SecaoVitrineAberta />
                   <SecaoPagamento />
                   <SecaoContatosDaLoja />
                   <ContatoDoResponsavelPeloBuffet />
