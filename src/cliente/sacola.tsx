@@ -13,6 +13,7 @@ import { arredondar, formatarReais } from '@/dominio/dinheiro';
 import { textoDoFrete, type FreteDoPedido } from '@/dominio/frete';
 import { montarItem, totais, type ItemDoPedido } from '@/dominio/pedidos';
 import { estaAVenda } from '@/dominio/produtos';
+import { useVitrineDoRegra3Fechada } from './so-administradores-no-regra3';
 
 /** A loja vende só por unidade; `modo` fica na linha guardada para o formato não mudar. */
 export interface LinhaDaSacola {
@@ -85,8 +86,9 @@ export function ProvedorDaSacola({ children }: { children: ReactNode }) {
   const [saiuEsgotado, setSaiuEsgotado] = useState(false);
   const [esgotouAgora, setEsgotouAgora] = useState(false);
   const [cupom, usarCupom] = useState<string>();
-  // o catálogo é público (03/11/2026): todo visitante, com ou sem conta, o conhece para limpar a sacola e somar o total
-  const produtos = useProdutos();
+  // o catálogo é público (03/11/2026): todo visitante, com ou sem conta, o conhece para limpar a sacola e somar o total;
+  // na vitrine fechada do Regra 3 (as páginas da senha, sem o ADM), não é pedido
+  const produtos = useProdutos({ enabled: !useVitrineDoRegra3Fechada() });
   const esgotadosNoCatalogo = useEsgotadosNoCatalogo();
   const consultas = useQueryClient();
 
@@ -176,8 +178,10 @@ export function useItensDaSacola(): {
   conferindoCupom: boolean;
 } {
   const { linhas, cupom: codigo } = useSacola();
-  const produtos = useProdutos();
-  const embalagens = useEmbalagens();
+  // na vitrine fechada do Regra 3 (as páginas da senha, sem o ADM), nada é pedido: a sacola fica vazia
+  const comCatalogo = !useVitrineDoRegra3Fechada();
+  const produtos = useProdutos({ enabled: comCatalogo });
+  const embalagens = useEmbalagens({ enabled: comCatalogo });
   const { cupons } = useRepositorios();
   const montados = useMemo(() => {
     const itens: ItemDoPedido[] = [];

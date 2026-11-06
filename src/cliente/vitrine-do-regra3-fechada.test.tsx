@@ -1,61 +1,70 @@
-import { cleanup, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it } from 'vitest';
-import { ACESSO_ADM_DE_TESTE as ACESSO_ADM } from '@/autenticacao/acesso-local';
+import { screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { criarRepositoriosLocais } from '@/dados/repositorios';
 import { PRODUTOS_DA_PLANILHA } from '@/dados/semente';
 import { renderizarApp } from '../../testes/renderizar';
 
 /**
  * A vitrine do Regra 3 fechada (isolamento, 06/11/2026): na tela, quem não é administrador entrado e abre
- * `/regra3/…` vai para a página de entrar do administrador. O roteador de produção usa o nome da loja como
- * `basename`; aqui o endereço do navegador é `/regra3/…` e o roteador de memória recebe só o resto.
+ * `/regra3/…` vai para a página de entrar geral dos administradores, na raiz do site (a página inteira troca). O
+ * roteador de produção usa o nome da loja como `basename`; aqui o endereço do navegador é `/regra3/…` e o roteador de
+ * memória recebe só o resto.
  */
 
-const abrirEm = (caminho: string) => window.history.replaceState(null, '', caminho);
-afterEach(() => abrirEm('/'));
+const assign = vi.fn();
+const ORIGEM = window.location.origin;
+/** O navegador num endereço (o `assign` falso guarda a troca da página inteira). */
+const abrirEm = (pathname: string) => vi.stubGlobal('location', { ...window.location, origin: ORIGEM, assign, pathname });
+beforeEach(() => assign.mockReset());
+afterEach(() => vi.unstubAllGlobals());
 
 const primeiroProduto = PRODUTOS_DA_PLANILHA[0].nome;
 
-async function entrarComoAdm() {
-  const u = userEvent.setup();
-  await u.type(await screen.findByLabelText('E-mail'), ACESSO_ADM.email);
-  await u.type(screen.getByLabelText('Senha'), ACESSO_ADM.senha);
-  await u.click(screen.getByRole('button', { name: 'Entrar' }));
-  await waitFor(() => expect(screen.queryByLabelText('Senha')).toBeNull());
-}
-
 describe('a vitrine do Regra 3, na tela', () => {
-  it.each(['/', '/sacola', '/finalizar', '/meus-pedidos', '/criar-conta'])(
-    'sem o ADM, %s leva à página de entrar do administrador',
+  it.each(['/', '/sacola', '/finalizar', '/meus-pedidos', '/criar-conta', '/entrar'])(
+    'sem o ADM, %s leva à página de entrar geral, na raiz',
     async (rota) => {
       abrirEm(`/regra3${rota === '/' ? '' : rota}`);
       renderizarApp(rota);
-      expect(await screen.findByLabelText('E-mail')).toBeInTheDocument();
-      expect(screen.getByLabelText('Senha')).toBeInTheDocument();
+      await waitFor(() => expect(assign).toHaveBeenCalledWith(`${ORIGEM}/`));
       expect(screen.queryByText(primeiroProduto)).toBeNull();
+      // nunca a página de entrar do cliente (Criar conta e Google não levam a nada no Regra 3)
+      expect(screen.queryByLabelText('Senha')).toBeNull();
     },
   );
 
-  it.each(['/entrar', '/recuperar-senha'])('a página %s continua abrindo', async (rota) => {
+  it.each(['/recuperar-senha', '/criar-senha'])('a página %s continua abrindo', async (rota) => {
     abrirEm(`/regra3${rota}`);
     renderizarApp(rota);
+    expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument();
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  it('sem o ADM, a página da senha não pede o catálogo (o servidor recusaria)', async () => {
+    abrirEm('/regra3/recuperar-senha');
+    const repositorios = criarRepositoriosLocais(localStorage);
+    const listar = vi.spyOn(repositorios.produtos, 'listar');
+    const embalagens = vi.spyOn(repositorios.embalagens, 'listar');
+    renderizarApp('/recuperar-senha', { repositorios });
     expect(await screen.findByLabelText('E-mail')).toBeInTheDocument();
+    await new Promise((r) => setTimeout(r, 50));
+    expect(listar).not.toHaveBeenCalled();
+    expect(embalagens).not.toHaveBeenCalled();
   });
 
   it('o administrador entrado vê a vitrine', async () => {
-    abrirEm('/regra3/adm/pedidos');
-    renderizarApp('/adm/pedidos');
-    await entrarComoAdm();
-    cleanup();
+    localStorage.setItem('encomendas:sessao-adm', '1');
     abrirEm('/regra3');
     renderizarApp('/');
     expect(await screen.findByText(primeiroProduto)).toBeInTheDocument();
+    expect(assign).not.toHaveBeenCalled();
   });
 
   it('nos outros buffets nada muda', async () => {
     abrirEm('/fulano/');
     renderizarApp('/');
     expect(await screen.findByText(primeiroProduto)).toBeInTheDocument();
+    expect(assign).not.toHaveBeenCalled();
   });
 
   it('fora de /regra3 (a raiz local dos testes) nada muda', async () => {
