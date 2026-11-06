@@ -66,17 +66,21 @@ function useTelaLarga() {
 /**
  * As páginas das Configurações (pedido da dona de 16/10/2026): a lista fica na vertical, à esquerda, presa no alto ao
  * rolar (a coluna de ~14rem, a partir de lg); no celular, a mesma lista vira um bloco compacto em cima, em duas colunas,
- * sem rolar a página para o lado. A página escolhida fica no endereço (`?aba=frete`). As setas do teclado, Home e End
+ * sem rolar a página para o lado. `deitadas`: as abas lado a lado em qualquer largura, sem a coluna do lg. A página escolhida fica no endereço (`?aba=frete`). As setas do teclado, Home e End
  * andam entre as páginas e já abrem a página escolhida.
  */
 export function AbasDasSecoes({
   partes,
   ativa,
   aoEscolher,
+  rotulo = 'Páginas das configurações',
+  deitadas = false,
 }: {
   partes: { id: string; titulo: string; icone: LucideIcon }[];
   ativa: string;
   aoEscolher(id: string): void;
+  rotulo?: string;
+  deitadas?: boolean;
 }) {
   const larga = useTelaLarga();
   const lista = useRef<HTMLDivElement>(null);
@@ -98,9 +102,9 @@ export function AbasDasSecoes({
     <div
       ref={lista}
       role="tablist"
-      aria-label="Páginas das configurações"
-      aria-orientation={larga ? 'vertical' : 'horizontal'}
-      className="grid min-w-0 grid-cols-2 gap-1.5 sm:grid-cols-3 lg:sticky lg:top-6 lg:grid-cols-1 lg:gap-1"
+      aria-label={rotulo}
+      aria-orientation={larga && !deitadas ? 'vertical' : 'horizontal'}
+      className={cn('min-w-0', deitadas ? 'flex flex-wrap gap-1.5' : 'grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:sticky lg:top-6 lg:grid-cols-1 lg:gap-1')}
     >
       {partes.map(({ id, titulo, icone: Icone }, indice) => {
         const escolhida = id === ativa;
@@ -116,13 +120,14 @@ export function AbasDasSecoes({
             onClick={() => aoEscolher(id)}
             onKeyDown={(e) => teclar(e, indice)}
             className={cn(
-              'flex min-h-11 min-w-0 items-center gap-2 rounded-md border px-3 py-2 text-left text-[13px] font-medium leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:min-h-10 lg:text-sm',
+              'flex min-h-11 min-w-0 items-center gap-2 rounded-md border px-3 py-2 text-left text-[13px] font-medium leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              !deitadas && 'lg:min-h-10 lg:text-sm',
               escolhida
-                ? 'border-primary bg-primary text-primary-foreground lg:border-transparent lg:bg-accent lg:text-foreground lg:shadow-[inset_3px_0_0_hsl(var(--destaque))]'
-                : 'border-border bg-card text-foreground hover:border-primary/40 hover:bg-accent/50 lg:border-transparent lg:bg-transparent lg:text-muted-foreground lg:hover:text-foreground',
+                ? cn('border-primary bg-primary text-primary-foreground', !deitadas && 'lg:border-transparent lg:bg-accent lg:text-foreground lg:shadow-[inset_3px_0_0_hsl(var(--destaque))]')
+                : cn('border-border bg-card text-foreground hover:border-primary/40 hover:bg-accent/50', !deitadas && 'lg:border-transparent lg:bg-transparent lg:text-muted-foreground lg:hover:text-foreground'),
             )}
           >
-            <Icone className={cn('h-4 w-4 shrink-0', escolhida && 'lg:text-primary-forte')} aria-hidden />
+            <Icone className={cn('h-4 w-4 shrink-0', escolhida && !deitadas && 'lg:text-primary-forte')} aria-hidden />
             <span className="min-w-0 break-words">{titulo}</span>
           </button>
         );

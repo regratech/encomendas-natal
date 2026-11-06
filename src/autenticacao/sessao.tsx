@@ -5,7 +5,7 @@ import type { Conta } from '@/dados/repositorios';
 import type { ContaDaEquipe } from '@/dominio/usuarios';
 import type { Perfil } from '@/dominio/permissoes';
 import { areaDoCaminho, inicioDe, type AreaDaTela } from '@/dominio/destinos';
-import { MENSAGEM_ENDERECO_NAO_ENCONTRADO, prefixoDaLoja } from '@/dominio/endereco-da-loja';
+import { ehORegra3NaTela, MENSAGEM_ENDERECO_NAO_ENCONTRADO, prefixoDaLoja } from '@/dominio/endereco-da-loja';
 import { Alerta } from '@/componentes/pagina';
 import { marcarDentroDeOutroBuffet } from './aba';
 import type { BuffetDaPlataforma, ContaDeOutraAba, EstadoDaSessao, NovaContaDoCliente, PapelDaConta, ResultadoDeEntrar, TipoDeSessao } from './acesso';
@@ -314,6 +314,16 @@ export function usePodeLerOBuffet(): boolean {
   if (!geral || !adm) return true;
   if (geral.raiz === undefined) return prefixoDaLoja(globalThis.location?.pathname ?? '/') !== '';
   return !geral.raiz || adm.logado;
+}
+
+/**
+ * A tela é do Regra 3 (05/11/2026: só nele aparece o logo do Regra 3)? Pelo caminho da aba, a raiz que o servidor diz e
+ * a administradora da plataforma dentro de outro buffet (`ehORegra3NaTela`); fora do provedor de sessão, só o caminho.
+ */
+export function useEhORegra3(): boolean {
+  const geral = useContext(ContextoGeral);
+  const adm = useContext(ContextoAdm);
+  return ehORegra3NaTela({ caminho: globalThis.location?.pathname ?? '/', raiz: geral ? geral.raiz : false, dentroDoBuffet: !!adm?.dentroDoBuffet });
 }
 
 /** O início da tela de quem está usando (para o logo); fora do provedor de sessão, a loja. */

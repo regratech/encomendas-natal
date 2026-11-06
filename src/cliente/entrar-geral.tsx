@@ -1,14 +1,29 @@
 import { ArrowRight, Lock, Mail } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { useSessao, useSessaoAdm } from '@/autenticacao/sessao';
 import { Campo } from '@/componentes/campo';
-import { Alerta } from '@/componentes/pagina';
+import { Alerta, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { CaixaDeSelecao } from '@/componentes/ui/caixa-de-selecao';
 import { emailValido } from '@/dominio/contas';
 import { emFrase } from '@/lib/titulo';
 import { BotaoVerSenha, CartaoDeAcesso, LINK_DO_RODAPE, voltarDoEndereco } from './area-de-acesso';
+
+/**
+ * A página de entrar geral dos administradores, na raiz do site (fora da barra da loja): "quando qualquer adm clica para
+ * sair da página de adm precisa voltar para a página de login adm" (pedido da dona de 06/11/2026). Página inteira, porque
+ * `/regra3/adm` e `/<nome>/adm` têm a barra da loja como base das rotas. `voltar` só vai junto quando é um `/adm…` da raiz.
+ * Fica aqui (e não na área do ADM) para a vitrine fechada do Regra 3 usar sem baixar o pedaço do ADM.
+ */
+export function irParaEntrarGeral(voltar?: string) {
+  window.location.assign(`${window.location.origin}${voltar ? `/?${new URLSearchParams({ voltar })}` : '/'}`);
+}
+
+export function IrParaEntrarGeral({ voltar }: { voltar?: string }) {
+  useEffect(() => irParaEntrarGeral(voltar), [voltar]);
+  return <Carregando />;
+}
 
 /** O padrão: recarrega a página inteira no destino (o endereço com barra do buffet muda a base das rotas). */
 const irPeloNavegador = (destino: string) => window.location.assign(destino);
@@ -58,6 +73,7 @@ export function EntrarGeral({ ir = irPeloNavegador }: { ir?: (destino: string) =
       titulo="Entrar"
       subtitulo="Acesso dos administradores dos buffets."
       semVoltarAoInicio
+      palavra="ADMINISTRADOR"
       painel={{ frase: 'Que bom ter você de volta', texto: 'Entre para cuidar das encomendas, dos produtos e das entregas do seu buffet.' }}
     >
       <form onSubmit={enviar} noValidate className="space-y-5">

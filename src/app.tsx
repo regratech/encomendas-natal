@@ -22,6 +22,7 @@ import { RecuperarSenha } from '@/cliente/recuperar-senha';
 import { CriarSenha } from '@/cliente/criar-senha';
 import { EntrarGeral } from '@/cliente/entrar-geral';
 import { Privacidade, Termos } from '@/cliente/paginas-legais';
+import { SoAdministradoresNoRegra3 } from '@/cliente/so-administradores-no-regra3';
 import { useSessao } from '@/autenticacao/sessao';
 import { Carregando } from '@/componentes/pagina';
 import { Topo } from '@/componentes/topo';
@@ -169,7 +170,11 @@ const ROTAS_DE_SEMPRE: RouteObject[] = [
   { path: '/cozinha/*', element: comEspera(<AreaDaCozinha />) },
   {
     path: '/*',
-    element: <LayoutCliente />,
+    element: (
+      <SoAdministradoresNoRegra3>
+        <LayoutCliente />
+      </SoAdministradoresNoRegra3>
+    ),
     children: [
       { path: 'entrar', element: <Entrar /> },
       { path: 'criar-conta', element: <CriarConta /> },

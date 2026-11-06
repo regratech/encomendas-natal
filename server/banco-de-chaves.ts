@@ -13,11 +13,11 @@
  * e `criarBancosNaMemoria(...).doBuffet(id)` entregam o de cada buffet (migração `20261027120000_varios-buffets-f0.sql`).
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { arquivoDoValor, BUCKET, caminhoDaChave, valorDoArquivo, type Arquivo } from './armazenamento-supabase';
+import { arquivoDoValor, BUCKET, caminhoDaChave, ehChaveDeArquivo, valorDoArquivo, type Arquivo } from './armazenamento-supabase';
 import { ErroDeContagem } from './armazenamento-em-tabelas';
 import { criarArmazenamento } from './armazenamento';
 import { PRIMEIRO_NUMERO_DE_PEDIDO } from '@/dominio/pedidos';
-import { REGRA_3 } from './buffets';
+import { MENSAGEM_BUFFET_PROTEGIDO, REGRA_3 } from './buffets';
 import { CONTADOR_DOS_PEDIDOS, estadoDoValor, textoDoEstado, type Estado, type Mudanca } from './tabelas';
 
 /** Uma chave como está no banco agora. */
@@ -66,6 +66,13 @@ export interface BancoDeChaves {
  */
 export interface BancoDosBuffets {
   doBuffet(buffetId: string): BancoDeChaves;
+  /**
+   * Excluídos (05/11/2026): apaga todos os arquivos de um buffet apagado de vez (só em `b/<buffet>/`, nunca outro
+   * caminho) e devolve quantos saíram. O Regra 3 é recusado.
+   */
+  apagarArquivosDoBuffet?(buffetId: string): Promise<number>;
+  /** Os buffets que têm alguma pasta de arquivos em `b/` (a varredura dos que ficaram depois de apagar de vez). */
+  buffetsComArquivos?(): Promise<string[]>;
 }
 
 export const ehBancoDosBuffets = (b: BancoDosBuffets | BancoDeChaves): b is BancoDosBuffets => typeof (b as BancoDosBuffets).doBuffet === 'function';
@@ -119,8 +126,55 @@ export function chavesDaResposta(chaves: string[], resposta: RespostaDaLeitura):
  * antigo quando o novo não existe, e apagar tira os dois (o antigo nunca "volta").
  */
 export function criarBancoSupabase(cliente: SupabaseClient): BancoDosBuffets {
-  return { doBuffet: (buffetId) => bancoSupabaseDoBuffet(cliente, exigirBuffet(buffetId)) };
+  const bucket = () => cliente.storage.from(BUCKET);
+  /**
+   * Os itens DENTRO de uma pasta do bucket (`pasta` sempre termina em `/`: o limite da pasta é explícito), de 1000 em
+   * 1000 (uma pasta não tem `id`). Um nome vazio, com `/`, `.` ou `..` sairia da pasta: para tudo, nada é apagado.
+   */
+  async function itensDaPasta(pasta: string): Promise<{ name: string; id: string | null }[]> {
+    if (!pasta.endsWith('/')) throw new Error(`Lista dos arquivos: a pasta precisa terminar em /: ${pasta}`);
+    const itens: { name: string; id: string | null }[] = [];
+    for (let inicio = 0; ; inicio += LOTE_DO_BUCKET) {
+      const { data, error } = await bucket().list(pasta, { limit: LOTE_DO_BUCKET, offset: inicio });
+      if (error) throw falha(`Lista dos arquivos em ${pasta}`, error);
+      for (const i of data ?? []) {
+        if (!/^[^/]+$/.test(i.name) || i.name === '.' || i.name === '..') throw new Error(`Lista dos arquivos em ${pasta}: nome inesperado`);
+        itens.push({ name: i.name, id: i.id ?? null });
+      }
+      if ((data ?? []).length < LOTE_DO_BUCKET) return itens;
+    }
+  }
+  /** Todos os caminhos de arquivo dentro da pasta (terminada em `/`), em todas as subpastas. */
+  async function arquivosDaPasta(pasta: string): Promise<string[]> {
+    const caminhos: string[] = [];
+    for (const item of await itensDaPasta(pasta)) {
+      const local = `${pasta}${item.name}`;
+      if (item.id) caminhos.push(local);
+      else caminhos.push(...(await arquivosDaPasta(`${local}/`)));
+    }
+    return caminhos;
+  }
+  return {
+    doBuffet: (buffetId) => bancoSupabaseDoBuffet(cliente, exigirBuffet(buffetId)),
+    async apagarArquivosDoBuffet(buffetId) {
+      if (exigirBuffet(buffetId) === REGRA_3) throw new Error(MENSAGEM_BUFFET_PROTEGIDO);
+      // só o que está dentro de `b/<buffet>/` (nunca outro caminho: cada nome listado é conferido em `itensDaPasta`)
+      const caminhos = await arquivosDaPasta(`${PREFIXO_DOS_BUFFETS_NO_BUCKET}${buffetId}/`);
+      for (let i = 0; i < caminhos.length; i += LOTE_DO_BUCKET) {
+        const { error } = await bucket().remove(caminhos.slice(i, i + LOTE_DO_BUCKET));
+        if (error) throw falha('Remoção dos arquivos do buffet', error);
+      }
+      return caminhos.length;
+    },
+    async buffetsComArquivos() {
+      const itens = await itensDaPasta(PREFIXO_DOS_BUFFETS_NO_BUCKET);
+      return itens.filter((i) => !i.id && UUID.test(i.name)).map((i) => i.name);
+    },
+  };
 }
+
+/** Quantos itens o bucket lista ou remove de uma vez. */
+const LOTE_DO_BUCKET = 1000;
 
 function bancoSupabaseDoBuffet(cliente: SupabaseClient, buffet: string): BancoDeChaves {
   const bucket = () => cliente.storage.from(BUCKET);
@@ -317,6 +371,20 @@ export interface BancosNaMemoria extends BancoDosBuffets {
   doBuffet(buffetId: string): BancoNaMemoria;
   /** O `Storage` de cada buffet (os testes olham os dados por ele). */
   armazenamentoDe(buffetId: string): Storage;
+  /** Tira as chaves de dados (não os arquivos) do buffet: o papel da função `apagar_buffet_de_vez` nos testes. */
+  esquecerDados(buffetId: string): void;
+  apagarArquivosDoBuffet(buffetId: string): Promise<number>;
+  buffetsComArquivos(): Promise<string[]>;
+}
+
+/** As chaves de um `Storage` que passam no filtro. */
+function chavesDe(armazenamento: Storage, filtro: (chave: string) => boolean): string[] {
+  const chaves: string[] = [];
+  for (let i = 0; i < armazenamento.length; i++) {
+    const chave = armazenamento.key(i);
+    if (chave !== null && filtro(chave)) chaves.push(chave);
+  }
+  return chaves;
 }
 
 /**
@@ -342,6 +410,20 @@ export function criarBancosNaMemoria(
       let banco = bancos.get(buffetId);
       if (!banco) bancos.set(buffetId, (banco = criarBancoNaMemoria(armazenamentoDe(buffetId), porBuffet?.[buffetId] ?? (buffetId === REGRA_3 ? doRegra3 : { primeiroNumero: 1 }))));
       return banco;
+    },
+    esquecerDados(buffetId) {
+      const armazenamento = armazenamentoDe(buffetId);
+      for (const chave of chavesDe(armazenamento, (c) => !ehChaveDeArquivo(c))) armazenamento.removeItem(chave);
+    },
+    async apagarArquivosDoBuffet(buffetId) {
+      if (exigirBuffet(buffetId) === REGRA_3) throw new Error(MENSAGEM_BUFFET_PROTEGIDO);
+      const armazenamento = armazenamentoDe(buffetId);
+      const chaves = chavesDe(armazenamento, ehChaveDeArquivo);
+      for (const chave of chaves) armazenamento.removeItem(chave);
+      return chaves.length;
+    },
+    async buffetsComArquivos() {
+      return [...armazenamentos].filter(([, a]) => chavesDe(a, ehChaveDeArquivo).length > 0).map(([id]) => id);
     },
   };
 }

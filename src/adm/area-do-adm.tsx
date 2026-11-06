@@ -4,7 +4,7 @@
  * não baixam as telas do ADM. Tudo daqui vem num pedaço só: trocar de página dentro do ADM não espera outro download.
  */
 import { LogOut } from 'lucide-react';
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useState } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { BotaoDoMenu, MenuFixo, PainelDoMenu, useMenuLateral } from './menu-lateral';
 import { AvisoDaPlataforma } from './outros-buffets';
@@ -13,6 +13,7 @@ import { useSessao, useSessaoAdm, useSessaoCliente } from '@/autenticacao/sessao
 import { prefixoDaLoja } from '@/dominio/endereco-da-loja';
 import { Button } from '@/componentes/ui/button';
 import { useGuardaDoPapel } from '@/cliente/area-de-acesso';
+import { irParaEntrarGeral, IrParaEntrarGeral } from '@/cliente/entrar-geral';
 import { Alerta, Carregando } from '@/componentes/pagina';
 import { Topo } from '@/componentes/topo';
 import { areaDoCaminho, AREAS, podeAcessar, type Area } from '@/dominio/permissoes';
@@ -39,20 +40,6 @@ export { Produtos } from './produtos';
 export { Receita } from './receita';
 export { Receitas } from './receitas';
 export { Relatorio } from './relatorio';
-
-/**
- * A página de entrar geral dos administradores, na raiz do site (fora da barra da loja): "quando qualquer adm clica para
- * sair da página de adm precisa voltar para a página de login adm" (pedido da dona de 06/11/2026). Página inteira, porque
- * `/regra3/adm` e `/<nome>/adm` têm a barra da loja como base das rotas. `voltar` só vai junto quando é um `/adm…` da raiz.
- */
-export function irParaEntrarGeral(voltar?: string) {
-  window.location.assign(`${window.location.origin}${voltar ? `/?${new URLSearchParams({ voltar })}` : '/'}`);
-}
-
-function IrParaEntrarGeral({ voltar }: { voltar?: string }) {
-  useEffect(() => irParaEntrarGeral(voltar), [voltar]);
-  return <Carregando />;
-}
 
 /** Sair do ADM: com mudanças não salvas num produto, pergunta antes (guarda de saída). */
 function BotaoSairDoAdm({ sair }: { sair(): void }) {

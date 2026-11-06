@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { comNomeDaLojaEmMinusculas, NOMES_DO_SISTEMA, nomeDaLojaDoNome, nomeDaLojaNoCaminho, nomeDoBuffetParaMostrar, prefixoDaLoja, semPrefixoDaLoja } from './endereco-da-loja';
+import { comNomeDaLojaEmMinusculas, ehORegra3NaTela, NOMES_DO_SISTEMA, nomeDaLojaDoNome, nomeDaLojaNoCaminho, nomeDoBuffetParaMostrar, prefixoDaLoja, semPrefixoDaLoja } from './endereco-da-loja';
 
 describe('o nome da loja no caminho', () => {
   it('o primeiro pedaço do caminho é o nome da loja, em minúsculas', () => {
@@ -84,5 +84,21 @@ describe('páginas legais da raiz', () => {
     expect(nomeDaLojaNoCaminho('/privacidade')).toBeUndefined();
     expect(nomeDaLojaNoCaminho('/termos')).toBeUndefined();
     expect(NOMES_DO_SISTEMA).toEqual(expect.arrayContaining(['privacidade', 'termos']));
+  });
+});
+
+describe('o Regra 3 na tela (sem logo próprio, 05/11/2026)', () => {
+  it('é o Regra 3 em /regra3 e no endereço principal fora da raiz; nunca em outra loja nem dentro de outro buffet', () => {
+    expect(ehORegra3NaTela({ caminho: '/regra3/adm', raiz: false, dentroDoBuffet: false })).toBe(true);
+    expect(ehORegra3NaTela({ caminho: '/', raiz: false, dentroDoBuffet: false })).toBe(true);
+    expect(ehORegra3NaTela({ caminho: '/adm/pedidos', raiz: true, dentroDoBuffet: false })).toBe(false);
+    expect(ehORegra3NaTela({ caminho: '/fulano/adm', raiz: false, dentroDoBuffet: false })).toBe(false);
+    expect(ehORegra3NaTela({ caminho: '/regra3/adm', raiz: false, dentroDoBuffet: true })).toBe(false);
+  });
+
+  it('o nome para mostrar: "Regra 3" só no Regra 3; fora dele, sem nome e sem loja no caminho, nada', () => {
+    expect(nomeDoBuffetParaMostrar(undefined, '/adm/pedidos', false)).toBe('');
+    expect(nomeDoBuffetParaMostrar(undefined, '/buffet-da-bia/', false)).toBe('Buffet Da Bia');
+    expect(nomeDoBuffetParaMostrar(undefined, '/regra3/', true)).toBe('Regra 3');
   });
 });

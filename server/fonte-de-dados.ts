@@ -238,6 +238,8 @@ export function criarFonteSemEstado(bancos: BancoDosBuffets | BancoDeChaves, opc
       arquivosPorEndereco: true,
       // o primeiro número de pedido é o do buffet: o contador do banco aplica (`buffets.primeiro_numero_do_pedido`)
       primeiroNumeroDoPedido: 1,
+      // as sementes (produtos, receitas, embalagem e insumos da planilha) são só do Regra 3
+      semSemente: buffetId !== REGRA_3,
       reservarNumeroDoPedido: async (minimo) => {
         exigirRodadaCompleta();
         if (numeroReservado === undefined || numeroReservado < minimo) numeroReservado = Math.max(await banco.proximoNumeroDoPedido(minimo), minimo);

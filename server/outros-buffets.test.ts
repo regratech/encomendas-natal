@@ -13,8 +13,9 @@ import { CABECALHO_DA_ABA, CABECALHO_DA_AREA } from '@/dominio/destinos';
 import type { Insumo } from '@/dominio/insumos';
 import type { Produto, Receita } from '@/dominio/produtos';
 import { criarAutenticacaoFalsa } from '../testes/autenticacao-falsa';
+import { COMPROVANTE_DE_TESTE } from '../testes/comprovante';
 import { navegador, navegadorComCaminhos, resultado } from '../testes/navegador';
-import { criarApp, MENSAGEM_CONFIRME_O_NOME } from './app';
+import { CAMINHO_DO_CRON, criarApp, MENSAGEM_CONFIRME_O_NOME, MENSAGEM_ENTRE_DE_NOVO, MENSAGEM_SITUACAO_JA_MUDOU } from './app';
 import { criarBancosNaMemoria } from './banco-de-chaves';
 import { configuracaoDosEnderecos, criarCatalogoNaMemoria, MENSAGEM_BUFFET_PROTEGIDO, REGRA_3 } from './buffets';
 import { garantirUsuario } from './contas-de-acesso';
@@ -28,7 +29,13 @@ const FOTO = (n: number) => `data:image/png;base64,${Buffer.from([137, 80, 78, 7
 const [P1, P2] = PRODUTOS_DA_PLANILHA;
 const DONO_B = { nome: 'Bia Dona', email: 'dono@buffetb.com', senha: 'senha-do-b1' };
 
-function montar() {
+function montar(opcoes: { segredoDoCron?: string } = { segredoDoCron: 'segredo-de-teste' }) {
+  // o relógio dos testes (o cron avança o tempo)
+  let avanco = 0;
+  const agora = () => Date.now() + avanco;
+  const avancar = (ms: number) => {
+    avanco += ms;
+  };
   const falsa = criarAutenticacaoFalsa();
   void falsa.servico.admin.criar({ email: ACESSO_ADM.email, senha: ACESSO_ADM.senha, appMetadata: { papel: 'adm' } });
   const membros = criarMembrosNaMemoria();
@@ -44,9 +51,10 @@ function montar() {
   r3.setItem('encomendas:produto-midia:f2', JSON.stringify(FOTO(2)));
   r3.setItem('encomendas:pedidos', JSON.stringify([{ id: 'p-do-r3', numero: 5410, contaId: 'c1', itens: [], subtotal: 0, total: 0, criadoEm: '2026-10-01T10:00:00.000Z' }]));
   const fonte = criarFonteSemEstado(bancos, { esperar: async () => undefined, avisar: () => undefined, estrito: false });
-  const catalogo = criarCatalogoNaMemoria();
+  // a função do banco que apaga as linhas de um buffet, na memória: tira as chaves de dados dele
+  const catalogo = criarCatalogoNaMemoria(undefined, agora, { aoApagarDeVez: (id) => bancos.esquecerDados(id) });
   const registro = criarRegistroDaPlataformaNaMemoria();
-  const app = criarApp(fonte, { autenticacao: falsa.servico, membros, administradoresDaPlataforma: administradores, buffets: { catalogo, configuracao: PRODUCAO }, registroDaPlataforma: registro });
+  const app = criarApp(fonte, { autenticacao: falsa.servico, membros, administradoresDaPlataforma: administradores, buffets: { catalogo, configuracao: PRODUCAO }, registroDaPlataforma: registro, agora, bancos, segredoDoCron: opcoes.segredoDoCron });
   const noHost = (host: string) => ({ request: (e: string, o?: RequestInit) => app.request(`http://${host}${e}`, o) });
   const em = (host: string) => navegador(noHost(host));
   /** A dona (administradora da plataforma) no Regra 3. */
@@ -56,7 +64,7 @@ function montar() {
     expect((await n.entrarComoAdm()).status).toBe(200);
     return n;
   };
-  return { app, falsa, membros, administradores, bancos, catalogo, registro, noHost, em, dona, r3 };
+  return { app, falsa, membros, administradores, bancos, catalogo, registro, noHost, em, dona, r3, avancar };
 }
 
 const corpo = async <T = Record<string, unknown>>(r: Response | Promise<Response>) => (await (await r).json()) as T;
@@ -423,7 +431,7 @@ describe('suspender, reativar, excluir e desfazer', () => {
     expect(registro.todos().map((a) => a.acao)).toEqual(['criar', 'suspender', 'entrar', 'reativar']);
   });
 
-  it('excluir marca "em exclusão" com a data de apagar (30 dias); desfazer volta; o Regra 3 nunca', async () => {
+  it('excluir marca "em exclusão" com a data de apagar (3 dias); desfazer volta; o Regra 3 nunca', async () => {
     const { dona, em, registro } = montar();
     const n = await dona();
     const { buffet } = await corpo<{ buffet: { id: string } }>(criarBuffet(n, { nome: 'Buffet B', subdominio: 'buffet-b' }));
@@ -432,8 +440,8 @@ describe('suspender, reativar, excluir e desfazer', () => {
     const excluido = await corpo<{ buffet: { situacao: string; apagarEm: string } }>(n.postar(`/api/plataforma/buffets/${buffet.id}/excluir`, { confirmacao: 'Buffet B' }));
     expect(excluido.buffet.situacao).toBe('em exclusao');
     const dias = (Date.parse(excluido.buffet.apagarEm) - antes) / (24 * 60 * 60 * 1000);
-    expect(dias).toBeGreaterThan(29.9);
-    expect(dias).toBeLessThan(30.1);
+    expect(dias).toBeGreaterThan(2.99);
+    expect(dias).toBeLessThan(3.01);
     expect((await em('buffet-b.exemplo.test').postar('/api/sessao/entrar', { email: DONO_B.email, senha: DONO_B.senha })).status).toBe(423);
     const lista = await corpo<{ buffets: { id: string; situacao: string; apagarEm?: string }[] }>(n.buscar('/api/plataforma/buffets'));
     expect(lista.buffets.find((b) => b.id === buffet.id)).toMatchObject({ situacao: 'em exclusao', apagarEm: excluido.buffet.apagarEm });
@@ -444,5 +452,147 @@ describe('suspender, reativar, excluir e desfazer', () => {
     // o Regra 3 é protegido
     for (const acao of ['suspender', 'excluir']) expect(await corpo(n.postar(`/api/plataforma/buffets/${REGRA_3}/${acao}`, { confirmacao: 'Regra 3' }))).toMatchObject({ erro: MENSAGEM_BUFFET_PROTEGIDO });
     expect(registro.todos().map((a) => a.acao)).toEqual(['criar', 'excluir', 'desfazer exclusao']);
+  });
+});
+
+describe('apagar definitivamente e o cron', () => {
+  const DIA = 24 * 60 * 60 * 1000;
+  const HOST_B = 'buffet-b.exemplo.test';
+  const CIDA = { nome: 'Cida', sobrenome: 'Silva', email: 'cida@ex.com', senha: 'senha-da-cida1' };
+  const PEDIDO_DA_CIDA = {
+    contaId: 'qualquer',
+    itens: [{ produtoId: P1.id, nome: P1.nome, modo: 'unidades', quantidade: 1, precoAplicado: 0.01, valor: 0.01 }],
+    subtotal: 0.01,
+    total: 0.01,
+    formaDePagamento: 'pix',
+    comprovante: COMPROVANTE_DE_TESTE,
+    dados: { nomeCompleto: 'Cida Silva', email: CIDA.email, whatsapp: '(11) 98765-4321' },
+    endereco: { cep: '01234-567', logradouro: 'Rua das Flores', numero: '10', complemento: '', bairro: 'Centro', cidade: 'São Paulo', uf: 'SP' },
+    entrega: { tipo: 'entrega' },
+  };
+  /** Todas as chaves e valores de um `Storage`. */
+  const fotografia = (armazenamento: Storage) => {
+    const tudo: Record<string, string | null> = {};
+    for (let i = 0; i < armazenamento.length; i++) {
+      const chave = armazenamento.key(i)!;
+      tudo[chave] = armazenamento.getItem(chave);
+    }
+    return tudo;
+  };
+  const apagar = (n: Nav, id: string, confirmacao?: string) => n.postar(`/api/plataforma/buffets/${id}/apagar-definitivamente`, confirmacao === undefined ? {} : { confirmacao });
+  const cron = (app: { request(e: string, o?: RequestInit): Response | Promise<Response> }, autorizacao?: string, host = 'encomendas-natal-abc123.vercel.app') =>
+    app.request(`http://${host}${CAMINHO_DO_CRON}`, autorizacao === undefined ? {} : { headers: { Authorization: autorizacao } });
+  async function comBuffetExcluido(m: ReturnType<typeof montar>) {
+    const n = await m.dona();
+    const { buffet } = await corpo<{ buffet: { id: string } }>(criarBuffet(n, { nome: 'Buffet B', subdominio: 'buffet-b' }));
+    expect((await n.postar(`/api/plataforma/buffets/${buffet.id}/excluir`, { confirmacao: 'Buffet B' })).status).toBe(200);
+    return { n, B: buffet.id };
+  }
+
+  it('a dona apaga um buffet excluído: tudo de B some, o Regra 3 fica igual e o endereço volta a servir', async () => {
+    const { dona, em, bancos, membros, catalogo, registro, falsa, r3 } = montar();
+    const n = await dona();
+    const { buffet } = await corpo<{ buffet: { id: string } }>(criarBuffet(n, { nome: 'Buffet B', subdominio: 'buffet-b' }));
+    const B = buffet.id;
+    // B traz P1 e P2 (os mesmos ids do Regra 3), salva a equipe e recebe o pedido de uma cliente
+    const admB = em(HOST_B);
+    expect((await admB.postar('/api/sessao/entrar', { email: DONO_B.email, senha: DONO_B.senha })).status).toBe(200);
+    expect((await admB.postar('/api/produtos-festasalva/importar', { ids: [P1.id, P2.id] })).status).toBe(200);
+    expect((await admB.chamar('usuarios', 'salvar', { nome: 'Rita Cozinha', contato: '(11) 92222-3333', login: 'rita@equipe.com', perfil: 'cozinha', senha: 'cozinha-b1' })).status).toBe(200);
+    const cida = em(HOST_B);
+    expect((await cida.criarConta(CIDA)).status).toBe(200);
+    expect((await cida.chamar('pedidos', 'criar', PEDIDO_DA_CIDA)).status).toBe(200);
+    expect(await resultado<unknown[]>(admB.chamar('pedidos', 'listar'))).toHaveLength(1);
+    const usuariosDeB = (await membros.doBuffet(B)).map((m) => m.usuarioId);
+    expect(usuariosDeB).toHaveLength(3);
+    expect(bancos.armazenamentoDe(B).getItem('encomendas:produto-midia:f1')).toBe(JSON.stringify(FOTO(1)));
+
+    // a fotografia do Regra 3
+    const doRegra3 = async () => ({ dados: fotografia(r3), membros: await membros.doBuffet(REGRA_3), buffet: await catalogo.porId(REGRA_3) });
+    const antesDoR3 = await doRegra3();
+
+    expect((await n.postar(`/api/plataforma/buffets/${B}/excluir`, { confirmacao: 'Buffet B' })).status).toBe(200);
+    const r = await apagar(n, B, 'Buffet B');
+    expect(r.status).toBe(200);
+    expect(await r.json()).toEqual({ apagado: true });
+
+    expect(await doRegra3()).toEqual(antesDoR3);
+    expect(bancos.armazenamentoDe(B).length).toBe(0);
+    expect(await membros.doBuffet(B)).toEqual([]);
+    const noAuth = new Set(falsa.todos().map((u) => u.id));
+    expect(usuariosDeB.filter((id) => noAuth.has(id))).toEqual([]);
+    expect(falsa.todos().filter((u) => u.appMetadata.buffet_id === B)).toEqual([]);
+    const noEndereco = await em(HOST_B).buscar('/api/sessao');
+    expect(noEndereco.status).toBe(404);
+    expect(await noEndereco.json()).toMatchObject({ erro: 'Endereço não encontrado' });
+    expect(registro.todos().map((a) => a.acao).slice(-2)).toEqual(['excluir', 'apagar definitivamente']);
+    // o endereço fica livre
+    expect((await criarBuffet(n, { nome: 'Buffet B2', subdominio: 'buffet-b' })).status).toBe(200);
+  });
+
+  it('só depois de excluir, com o nome digitado, nunca o Regra 3', async () => {
+    const { dona, em, catalogo } = montar();
+    const n = await dona();
+    const { buffet } = await corpo<{ buffet: { id: string } }>(criarBuffet(n, { nome: 'Buffet B', subdominio: 'buffet-b' }));
+    const B = buffet.id;
+    // o administrador de B entra enquanto B está ativo
+    const admB = em(HOST_B);
+    expect((await admB.postar('/api/sessao/entrar', { email: DONO_B.email, senha: DONO_B.senha })).status).toBe(200);
+    // ativo: a situação já mudou
+    const ativo = await apagar(n, B, 'Buffet B');
+    expect(ativo.status).toBe(400);
+    expect(await ativo.json()).toMatchObject({ erro: MENSAGEM_SITUACAO_JA_MUDOU });
+    // o administrador de B, no endereço de B: como um endereço que não existe (depois de excluir, o endereço já dá 423)
+    const doAdmB = await apagar(admB, B, 'Buffet B');
+    expect(doAdmB.status).toBe(404);
+    expect(await doAdmB.json()).toMatchObject({ erro: 'Endereço não encontrado' });
+    expect((await n.postar(`/api/plataforma/buffets/${B}/excluir`, { confirmacao: 'Buffet B' })).status).toBe(200);
+    // sem o nome ou com outro
+    for (const confirmacao of [undefined, 'Buffet C', 'buffet b']) {
+      const r = await apagar(n, B, confirmacao);
+      expect(r.status, String(confirmacao)).toBe(400);
+      expect(await r.json()).toMatchObject({ erro: MENSAGEM_CONFIRME_O_NOME });
+    }
+    // o Regra 3 nunca
+    const doR3 = await apagar(n, REGRA_3, 'Regra 3');
+    expect(doR3.status).toBe(400);
+    expect(await doR3.json()).toMatchObject({ erro: MENSAGEM_BUFFET_PROTEGIDO });
+    // um buffet que não existe
+    const desconhecido = await apagar(n, '00000000-0000-4000-8000-0000000000ff', 'Buffet B');
+    expect(desconhecido.status).toBe(404);
+    expect(await desconhecido.json()).toEqual({ erro: 'Buffet não encontrado.' });
+    expect((await apagar(admB, B, 'Buffet B')).status).toBe(423);
+    // sem sessão
+    expect((await apagar(em(HOST_R3), B, 'Buffet B')).status).toBe(401);
+    // nada foi apagado
+    expect(await catalogo.porId(B)).toMatchObject({ situacao: 'em exclusao' });
+  });
+
+  it('o cron só com o segredo, em qualquer endereço', async () => {
+    const m = montar();
+    const { app, catalogo, registro, avancar } = m;
+    // antes dos 3 dias, nada
+    const { B } = await comBuffetExcluido(m);
+    expect(await corpo(cron(app, 'Bearer segredo-de-teste'))).toEqual({ apagados: [], falharam: [] });
+    avancar(3 * DIA + 1);
+    // sem o segredo certo: 401 e nada apagado
+    for (const autorizacao of [undefined, 'Bearer errado', 'segredo-de-teste', 'Bearer segredo-de-teste2']) {
+      const r = await cron(app, autorizacao);
+      expect(r.status, String(autorizacao)).toBe(401);
+      expect(await r.json()).toEqual({ erro: MENSAGEM_ENTRE_DE_NOVO });
+    }
+    expect(await catalogo.porId(B)).toMatchObject({ situacao: 'em exclusao' });
+    // um app sem o segredo configurado: sempre 401
+    const semSegredo = montar({});
+    const outro = await comBuffetExcluido(semSegredo);
+    semSegredo.avancar(3 * DIA + 1);
+    for (const autorizacao of ['Bearer undefined', 'Bearer ', 'Bearer']) expect((await cron(semSegredo.app, autorizacao)).status, autorizacao).toBe(401);
+    expect(await semSegredo.catalogo.porId(outro.B)).toMatchObject({ situacao: 'em exclusao' });
+    // com o segredo, num endereço que não é de nenhum buffet
+    const r = await cron(app, 'Bearer segredo-de-teste');
+    expect(r.status).toBe(200);
+    expect(await r.json()).toEqual({ apagados: [B], falharam: [] });
+    expect(await catalogo.porId(B)).toBeUndefined();
+    expect(registro.todos().at(-1)).toMatchObject({ usuarioId: 'cron', buffetId: B, acao: 'apagar definitivamente' });
   });
 });

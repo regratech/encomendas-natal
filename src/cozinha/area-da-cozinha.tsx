@@ -1,7 +1,7 @@
 import { LogOut } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { useSessaoDaEquipe } from '@/autenticacao/sessao';
-import { useGuardaDoPapel } from '@/cliente/area-de-acesso';
+import { useGuardaDaEquipe } from '@/cliente/entrar-da-equipe';
 import { BotaoDoTema } from '@/componentes/botao-do-tema';
 import { Carregando } from '@/componentes/pagina';
 import { LogoDoInicio } from '@/componentes/topo';
@@ -11,17 +11,19 @@ import { QuadroDeComandas } from './comandas';
 
 /**
  * `/cozinha`: a tela própria da cozinha (pedido da dona de 14/10/2026), como a do entregador: fora do ADM e da loja,
- * pensada para o tablet da cozinha, com letras e botões grandes. Sem conta, leva à página única de entrar (rodada 5),
- * que volta para cá; com a conta de outro perfil, ao início da tela dela (quem decide é `permissoes.ts`); com a conta
+ * pensada para o tablet da cozinha, com letras e botões grandes. Sem conta, mostra a página de entrar própria da
+ * cozinha ali mesmo (06/11/2026; antes, a página única de entrar); com a conta de outro perfil, ao início da tela dela (quem decide é `permissoes.ts`); com a conta
  * da Cozinha, mostra as comandas. Nada do ADM, de cliente além do primeiro nome, de preço ou de pagamento aparece aqui.
  * A equipe da cozinha é cadastrada no ADM.
  */
 export function AreaDaCozinha() {
   const { membro, carregando, sair } = useSessaoDaEquipe();
   const podeVer = !!membro && podeAcessar(membro.perfil, 'comandas-da-cozinha');
-  const guarda = useGuardaDoPapel(podeVer);
+  const { guarda, propria } = useGuardaDaEquipe(podeVer, 'cozinha');
   // com uma comanda aberta, o título é o dela
   const comandaAberta = useSearchParams()[0].has('pedido');
+  // sem a conta da cozinha: a página de entrar própria, sozinha (06/11/2026)
+  if (propria) return guarda;
   return (
     <>
       <header className="sticky top-0 z-30 h-16 border-b border-border/80 bg-card/95 backdrop-blur">

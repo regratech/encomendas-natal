@@ -3,7 +3,7 @@ import { CheckCircle2, ChevronRight, Clock, LogOut, MapPin, MapPinned, MessageCi
 import { useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useSessaoDaEquipe } from '@/autenticacao/sessao';
-import { useGuardaDoPapel } from '@/cliente/area-de-acesso';
+import { useGuardaDaEquipe } from '@/cliente/entrar-da-equipe';
 import { BotaoDoTema, useTema } from '@/componentes/botao-do-tema';
 import { ImagemDoLogoDoBuffet, Logo } from '@/componentes/logo';
 import { Alerta, Carregando } from '@/componentes/pagina';
@@ -468,7 +468,7 @@ function IdentificacaoDoBuffetNoTopo({ membro }: { membro: ContaDaEquipe }) {
   const buffet = painel.data?.buffet;
   const tema = useTema();
   const [falharam, setFalharam] = useState<string[]>([]);
-  if (!buffet) return <Logo altura={22} />;
+  if (!buffet) return <Logo altura={22} semLogo="nome" />;
   // no Modo Escuro, o logo para fundo escuro (sem ele, o de fundo claro sobre a etiqueta clara)
   const endereco = (src: string | undefined) => (src && !falharam.includes(src) ? src : undefined);
   const logo = logoParaOFundo(
@@ -476,7 +476,7 @@ function IdentificacaoDoBuffetNoTopo({ membro }: { membro: ContaDaEquipe }) {
     endereco(buffet.logo && enderecoDoLogo(buffet.logo)),
     endereco(buffet.logoEscuro && enderecoDoLogo(buffet.logoEscuro, 'escuro')),
   );
-  if (!logo && !buffet.nome) return <Logo altura={22} />;
+  if (!logo && !buffet.nome) return <Logo altura={22} semLogo="nome" />;
   return (
     <div data-identificacao-do-buffet className="flex min-w-0 items-center gap-2">
       {logo && <ImagemDoLogoDoBuffet src={logo.src} etiqueta={logo.etiqueta} altura={26} decorativa={!!buffet.nome} aoFalhar={() => setFalharam((f) => [...f, logo.src])} className="shrink-0" />}
@@ -486,21 +486,22 @@ function IdentificacaoDoBuffetNoTopo({ membro }: { membro: ContaDaEquipe }) {
 }
 
 /**
- * `/entregador`: a tela própria do entregador, fora do ADM e da loja, pensada para o celular. Sem conta, leva à página
- * única de entrar (rodada 5), que volta para cá; com conta de outro perfil, ao início da tela dela (quem decide é
- * `permissoes.ts`); com conta de entregador,
- * mostra só as entregas atribuídas a ela que estão Em Transporte. Nada do ADM aparece aqui.
+ * `/entregador`: a tela própria do entregador, fora do ADM e da loja, pensada para o celular. Sem conta, mostra a
+ * página de entrar própria do entregador ali mesmo (06/11/2026; antes, a página única de entrar); com conta de outro
+ * perfil, ao início da tela dela (quem decide é `permissoes.ts`); com conta de entregador, mostra só as entregas atribuídas a ela que estão Em Transporte. Nada do ADM aparece aqui.
  */
 export function AreaDoEntregador() {
   const { membro, carregando, sair } = useSessaoDaEquipe();
   const podeVer = !!membro && podeAcessar(membro.perfil, 'entregas-do-entregador');
-  const guarda = useGuardaDoPapel(podeVer);
+  const { guarda, propria } = useGuardaDaEquipe(podeVer, 'entregador');
+  // sem a conta do entregador: a página de entrar própria, sozinha (06/11/2026)
+  if (propria) return guarda;
   return (
     <>
       <header className="sticky top-0 z-30 h-14 border-b border-border/80 bg-card/95 backdrop-blur">
         <div className="mx-auto flex h-full w-full max-w-xl items-center gap-3 px-4">
           {/* o logo (ou o do buffet) leva ao início da tela de quem está usando */}
-          <LogoDoInicio rotulo="Início" classeDoLink="min-w-0 shrink">{podeVer ? <IdentificacaoDoBuffetNoTopo membro={membro} /> : <Logo altura={22} decorativa />}</LogoDoInicio>
+          <LogoDoInicio rotulo="Início" classeDoLink="min-w-0 shrink">{podeVer ? <IdentificacaoDoBuffetNoTopo membro={membro} /> : <Logo altura={22} decorativa semLogo="nome" />}</LogoDoInicio>
           <span className="shrink-0 rounded-full bg-foreground px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-background">Entregas</span>
           {podeVer && membro && <BotaoDoContatoDoBuffet membro={membro} />}
           <BotaoDoTema className="ml-auto" />

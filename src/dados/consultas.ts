@@ -60,9 +60,9 @@ export function usePrecos() {
   return useQuery({ queryKey: ['precos'], queryFn: () => r.precos.obter() });
 }
 
-export function useEmbalagens() {
+export function useEmbalagens(opcoes: { enabled?: boolean } = {}) {
   const r = useRepositorios();
-  return useQuery({ queryKey: ['embalagens'], queryFn: () => r.embalagens.listar() });
+  return useQuery({ ...opcoes, queryKey: ['embalagens'], queryFn: () => r.embalagens.listar() });
 }
 
 export function useFornecedores() {

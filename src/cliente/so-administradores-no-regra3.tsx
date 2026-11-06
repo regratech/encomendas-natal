@@ -1,0 +1,33 @@
+import { createContext, useContext, type ReactNode } from 'react';
+import { useLocation } from 'react-router-dom';
+import { useSessaoAdm } from '@/autenticacao/sessao';
+import { Carregando } from '@/componentes/pagina';
+import { nomeDaLojaNoCaminho } from '@/dominio/endereco-da-loja';
+import { IrParaEntrarGeral } from './entrar-geral';
+
+/**
+ * As páginas que abrem em `/regra3` para qualquer pessoa: as da senha. A de entrar do cliente (`/entrar`, com Criar
+ * conta e Google) não: o administrador entra pela página de entrar geral, na raiz do site.
+ */
+export const PAGINAS_ABERTAS_NO_REGRA_3 = ['/recuperar-senha', '/criar-senha'];
+
+/** Numa página aberta do Regra 3, sem o ADM entrado: a loja não pede o catálogo (o servidor recusaria). */
+const VitrineFechada = createContext(false);
+export const useVitrineDoRegra3Fechada = () => useContext(VitrineFechada);
+
+/**
+ * A vitrine do Regra 3 é só dos administradores (isolamento, 06/11/2026): em `/regra3`, fora das páginas abertas e sem
+ * o ADM entrado, a tela vai para a página de entrar geral dos administradores, na raiz do site (sem `voltar`, como o ADM
+ * aberto dentro da barra da loja). Vale o ADM entrado, nunca a sessão de cliente (o servidor ainda pode lembrar um
+ * cliente antigo do Regra 3). Nos outros buffets e fora de uma loja, nada muda.
+ * O roteador da loja usa o nome dela como `basename`: o nome vem do endereço do navegador, a página, do roteador.
+ */
+export function SoAdministradoresNoRegra3({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation();
+  const { logado, carregando } = useSessaoAdm();
+  if (nomeDaLojaNoCaminho(window.location.pathname) !== 'regra3') return <>{children}</>;
+  if (PAGINAS_ABERTAS_NO_REGRA_3.includes(pathname)) return <VitrineFechada.Provider value={!logado}>{children}</VitrineFechada.Provider>;
+  if (carregando) return <Carregando />;
+  if (!logado) return <IrParaEntrarGeral />;
+  return <>{children}</>;
+}

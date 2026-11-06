@@ -80,7 +80,7 @@ export function RodapeDaLoja() {
     <footer aria-label="Contatos do buffet" className="mt-14 border-t border-border bg-card text-[14px]">
       <div className={cn(largura, 'flex flex-col gap-8 py-10 lg:flex-row lg:gap-0')}>
         <div className="flex min-w-0 flex-col gap-3 lg:flex-1">
-          <Logo altura={40} decorativa className="max-w-[160px] object-contain" />
+          <Logo altura={40} decorativa semLogo="nada" className="max-w-[160px] object-contain" />
           <p className="font-titulo text-[18px] font-semibold leading-snug text-foreground">{nome}</p>
           <p data-frase-do-rodape className="break-words text-muted-foreground">
             {frase}

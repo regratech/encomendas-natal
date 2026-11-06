@@ -3,7 +3,8 @@ import { Palette, Pencil, Plus, Trash2, Upload } from 'lucide-react';
 import { CorpoDaSecao, RodapeDaSecao, SecaoDeConfiguracao } from '@/adm/secao-de-configuracao';
 import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
 import { CHAVE_DA_CONSULTA_DA_IDENTIDADE, useIdentidadeVisual } from '@/componentes/identidade-visual';
-import { LogoNoFundo } from '@/componentes/logo';
+import { useEhORegra3 } from '@/autenticacao/sessao';
+import { DICA_SEM_LOGO_DOS_OUTROS, LogoNoFundo, QuadroImportarLogo } from '@/componentes/logo';
 import { Alerta, Carregando } from '@/componentes/pagina';
 import { Button, buttonVariants } from '@/componentes/ui/button';
 import { Input } from '@/componentes/ui/input';
@@ -48,12 +49,12 @@ const ID_DO_RASCUNHO = 'rascunho';
  * A prévia: um pedaço de tela (topo com o logo, botões, selo, link e cartão) pintado com o conjunto ESCOLHIDO. As cores
  * valem só dentro desta caixa: o resto do app continua com o conjunto salvo até a dona apertar "Salvar".
  */
-function Previa({ conjunto, logo, logoEscuro }: { conjunto: ConjuntoDeCores; logo?: string; logoEscuro?: string }) {
+function Previa({ conjunto, logo, logoEscuro, semLogo }: { conjunto: ConjuntoDeCores; logo?: string; logoEscuro?: string; semLogo?: ReactNode }) {
   return (
     <div data-previa-da-identidade={conjunto.id} role="group" aria-label="Prévia" className="overflow-hidden rounded-lg border border-border bg-background">
       <style>{cssDoConjunto(conjunto, SELETOR_DA_PREVIA)}</style>
       <div className="flex h-14 items-center gap-2 border-b border-border/80 bg-card px-4">
-        <LogoNoFundo claro={logo} escuro={logoEscuro} altura={22} />
+        <LogoNoFundo claro={logo} escuro={logoEscuro} altura={22} semLogo={semLogo} />
         <span className="ml-auto text-[13px] font-medium text-muted-foreground">Meus pedidos</span>
       </div>
       <div className="grid gap-3 p-4">
@@ -97,10 +98,12 @@ function CampoDoLogo(props: {
   /** Os logos que valem na prévia (dataURL ou endereço): o deste campo e o do outro. */
   claro?: string;
   escuro?: string;
+  /** Fora do Regra 3, sem logo próprio: o que a prévia mostra no lugar do logo do sistema. */
+  semLogo?: ReactNode;
   aoEscolher(arquivo: string): void;
   aoRemover(): void;
 }) {
-  const { fundo, titulo, dica, claro, escuro, aoEscolher, aoRemover } = props;
+  const { fundo, titulo, dica, claro, escuro, semLogo, aoEscolher, aoRemover } = props;
   const [erro, setErro] = useState('');
   const idDoArquivo = useId();
   const proprio = fundo === 'escuro' ? escuro : claro;
@@ -126,7 +129,7 @@ function CampoDoLogo(props: {
       <div className="flex flex-wrap items-center gap-3">
         {/* a cor do fundo em que este logo aparece, nos dois temas da tela */}
         <span data-previa-do-logo={fundo} className="flex h-14 min-w-24 items-center justify-center rounded-md border border-border/80 px-3" style={{ background: hslParaHex(CORES_FIXAS[fundo].folha) }}>
-          <LogoNoFundo fundo={fundo} claro={claro} escuro={escuro} altura={comImagem ? 28 : 20} />
+          <LogoNoFundo fundo={fundo} claro={claro} escuro={escuro} altura={comImagem ? 28 : 20} semLogo={semLogo} />
         </span>
         <input id={idDoArquivo} type="file" accept={TIPOS_DO_LOGO.join(',')} className="peer sr-only" onChange={escolherArquivo} />
         <label
@@ -355,6 +358,9 @@ export function SecaoIdentidadeVisual() {
   const { identidade } = useRepositorios();
   const consultas = useQueryClient();
   const atual = useIdentidadeVisual();
+  // fora do Regra 3, sem logo próprio, as prévias mostram o "Importar logo" no lugar do logo do sistema (05/11/2026)
+  const ehRegra3 = useEhORegra3();
+  const semLogo = ehRegra3 ? undefined : <QuadroImportarLogo />;
   const [conjunto, setConjunto] = useState<string>();
   /** `undefined`: fica o logo guardado; `null`: tirar o logo; texto: o arquivo novo (dataURL). Um para cada fundo. */
   const [logoNovo, setLogoNovo] = useState<string | null>();
@@ -450,9 +456,14 @@ export function SecaoIdentidadeVisual() {
           <CampoDoLogo
             fundo="claro"
             titulo="Logo para fundo claro"
-            dica={logoDaPrevia ? `Aparece no modo claro. ${PADRAO_DO_ARQUIVO}` : `Aparece no modo claro. Sem logo próprio, aparece o logo do sistema. ${PADRAO_DO_ARQUIVO}`}
+            dica={
+              logoDaPrevia
+                ? `Aparece no modo claro. ${PADRAO_DO_ARQUIVO}`
+                : `Aparece no modo claro. ${ehRegra3 ? 'Sem logo próprio, aparece o logo do sistema.' : DICA_SEM_LOGO_DOS_OUTROS} ${PADRAO_DO_ARQUIVO}`
+            }
             claro={logoDaPrevia}
             escuro={logoEscuroDaPrevia}
+            semLogo={semLogo}
             aoEscolher={(arquivo) => {
               setLogoNovo(arquivo);
               setSalvo(false);
@@ -469,10 +480,11 @@ export function SecaoIdentidadeVisual() {
             dica={
               logoEscuroDaPrevia
                 ? `Aparece no modo escuro. ${PADRAO_DO_ARQUIVO}`
-                : `Opcional. Aparece no modo escuro. ${logoDaPrevia ? 'Sem ele, o modo escuro usa o logo para fundo claro sobre uma etiqueta clara.' : 'Sem ele, aparece o logo do sistema.'} ${PADRAO_DO_ARQUIVO}`
+                : `Opcional. Aparece no modo escuro. ${logoDaPrevia ? 'Sem ele, o modo escuro usa o logo para fundo claro sobre uma etiqueta clara.' : ehRegra3 ? 'Sem ele, aparece o logo do sistema.' : DICA_SEM_LOGO_DOS_OUTROS} ${PADRAO_DO_ARQUIVO}`
             }
             claro={logoDaPrevia}
             escuro={logoEscuroDaPrevia}
+            semLogo={semLogo}
             aoEscolher={(arquivo) => {
               setLogoEscuroNovo(arquivo);
               setSalvo(false);
@@ -621,7 +633,7 @@ export function SecaoIdentidadeVisual() {
 
       <div className="grid gap-2">
         <p className="sobretitulo">Prévia</p>
-        <Previa conjunto={naPrevia} logo={logoDaPrevia} logoEscuro={logoEscuroDaPrevia} />
+        <Previa conjunto={naPrevia} logo={logoDaPrevia} logoEscuro={logoEscuroDaPrevia} semLogo={semLogo} />
         <p className="text-[13px] text-muted-foreground" role="status">
           {rascunho ? 'A prévia mostra o conjunto que você está montando.' : mudou ? 'A prévia mostra a escolha. As telas só mudam ao salvar.' : 'As telas já usam este conjunto e este logo.'}
         </p>
