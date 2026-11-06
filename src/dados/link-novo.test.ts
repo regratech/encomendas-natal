@@ -24,7 +24,7 @@ describe('o link novo do buffet', () => {
     expect(caminhoNoLinkNovo('/novo', { pathname: '/velho/adm/configuracoes', search: '?aba=frete', hash: '' })).toBe('/novo/adm/configuracoes?aba=frete');
   });
 
-  it('a sacola e as cores da loja antiga vão para a nova; o que a nova já tem fica; as outras lojas não mudam', () => {
+  it('a sacola e as cores da loja antiga vão para a nova e saem da antiga; o que a nova já tem fica; as outras lojas não mudam', () => {
     const g = guardado({
       'encomendas:sacola@velho': '[1]',
       'encomendas:identidade@velho': '{"a":1}',
@@ -34,7 +34,8 @@ describe('o link novo do buffet', () => {
     levarChavesDaLoja('velho', 'novo', g);
     expect(g.getItem('encomendas:sacola@novo')).toBe('[1]');
     expect(g.getItem('encomendas:identidade@novo')).toBe('{"a":2}');
-    expect(g.getItem('encomendas:sacola@velho')).toBe('[1]');
+    expect(g.getItem('encomendas:sacola@velho')).toBeNull();
+    expect(g.getItem('encomendas:identidade@velho')).toBeNull();
     expect(g.getItem('encomendas:sacola@outra')).toBe('[9]');
   });
 

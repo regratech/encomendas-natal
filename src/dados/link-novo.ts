@@ -17,7 +17,10 @@ export function caminhoNoLinkNovo(novo: string, onde: Pick<Location, 'pathname' 
   return `${novo}${resto === '/' ? '' : resto}${onde.search}${onde.hash}`;
 }
 
-/** As chaves só da loja antiga (`<chave>@<antigo>`) passam a valer na nova; o que a nova já tem fica. */
+/**
+ * As chaves só da loja antiga (`<chave>@<antigo>`) passam para a nova (o que a nova já tem fica) e saem da antiga: o
+ * endereço antigo fica livre para outro buffet depois dos 5 dias, e a sacola dele não pode aparecer lá.
+ */
 export function levarChavesDaLoja(antigo: string, novo: string, guardado: Storage) {
   const fim = `@${antigo}`;
   const chaves: string[] = [];
@@ -29,6 +32,7 @@ export function levarChavesDaLoja(antigo: string, novo: string, guardado: Storag
     const nova = `${k.slice(0, -fim.length)}@${novo}`;
     const valor = guardado.getItem(k);
     if (valor !== null && guardado.getItem(nova) === null) guardado.setItem(nova, valor);
+    guardado.removeItem(k);
   }
 }
 

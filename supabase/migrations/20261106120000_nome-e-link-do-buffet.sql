@@ -42,7 +42,21 @@ alter table public.enderecos_dos_buffets add constraint enderecos_dos_buffets_si
 update public.enderecos_dos_buffets set valido_ate = null where situacao = 'ativo' and valido_ate is not null;
 alter table public.enderecos_dos_buffets drop constraint if exists enderecos_dos_buffets_antigo_com_data;
 alter table public.enderecos_dos_buffets add constraint enderecos_dos_buffets_antigo_com_data check ((situacao = 'antigo') = (valido_ate is not null));
--- um endereço ativo por buffet
+-- um endereço ativo por buffet. Antes, a conferência: um buffet com mais de um endereço 'ativo' para a migração com a
+-- explicação (nada é escolhido por ela). Para conferir antes de aplicar:
+--   select buffet_id, array_agg(subdominio) from public.enderecos_dos_buffets
+--    where situacao = 'ativo' group by buffet_id having count(*) > 1;
+do $$
+declare
+  v_buffets text;
+begin
+  select string_agg(buffet_id::text, ', ') into v_buffets
+    from (select buffet_id from public.enderecos_dos_buffets where situacao = 'ativo' group by buffet_id having count(*) > 1) d;
+  if v_buffets is not null then
+    raise exception 'nome-e-link: estes buffets têm mais de um endereço ativo (deixe um só em cada antes de aplicar): %', v_buffets;
+  end if;
+end;
+$$;
 create unique index if not exists enderecos_dos_buffets_um_ativo_por_buffet on public.enderecos_dos_buffets (buffet_id) where situacao = 'ativo';
 comment on column public.enderecos_dos_buffets.valido_ate is 'Encomendas de Natal: até quando o endereço antigo leva ao novo (só nos antigos; depois fica livre).';
 

@@ -22,6 +22,12 @@ describe('a migração do nome e do link', () => {
     // cada "add constraint" vem depois do "drop constraint if exists" do mesmo nome
     for (const [, nome] of codigo.matchAll(/add constraint (\w+)/g)) expect(codigo.indexOf(`drop constraint if exists ${nome}`)).toBeGreaterThan(-1);
     expect(codigo).not.toMatch(/\bcreate function\b|truncate|\brename\b|drop table/i);
+    // a conferência de mais de um ativo por buffet vem antes do índice, e o select para conferir está no comentário
+    const conferencia = codigo.indexOf('having count(*) > 1');
+    expect(conferencia).toBeGreaterThan(-1);
+    expect(conferencia).toBeLessThan(codigo.indexOf('create unique index'));
+    expect(codigo).toContain("raise exception 'nome-e-link: estes buffets têm mais de um endereço ativo");
+    expect(sql).toMatch(/--\s+select buffet_id, array_agg\(subdominio\) from public\.enderecos_dos_buffets/);
     expect(sql).toMatch(/DESFAZER \(rollback\)/);
   });
 

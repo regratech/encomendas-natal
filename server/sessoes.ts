@@ -126,8 +126,15 @@ const prefixoDoPedido = (c: Context): string => c.get('prefixoDaLoja') ?? '';
 /** O caminho dos cookies desta loja: `/api`, ou `/<nome>/api` pela loja com barra (cada loja com os seus cookies). */
 export const caminhoDosCookies = (c: Context): string => `${prefixoDoPedido(c)}/api`;
 
-/** O endereço desta loja (para os links do e-mail e o retorno do Google): a origem e, pela loja com barra, `/<nome>`. */
-export const enderecoDaLoja = (c: Context): string => `${origemDoPedido(c)}${prefixoDoPedido(c)}`;
+/**
+ * O endereço desta loja (para os links do e-mail e o retorno do Google): a origem e, pela loja com barra, `/<nome>`.
+ * Pelo endereço antigo do buffet (06/11/2026, ainda nos dias dele), o endereço de hoje: os links novos já nascem no link
+ * novo. Os cookies continuam no caminho do pedido (`caminhoDosCookies`).
+ */
+export const enderecoDaLoja = (c: Context): string => {
+  const novo = c.get('enderecoNovo');
+  return `${origemDoPedido(c)}${novo ? `/${novo}` : prefixoDoPedido(c)}`;
+};
 
 /**
  * Por quanto tempo uma sessão encerrada fica na lista: mais que a validade do token de acesso (1 hora) e, desde

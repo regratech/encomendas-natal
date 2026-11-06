@@ -15,6 +15,8 @@ import { criarBancosNaMemoria } from './banco-de-chaves';
 import { configuracaoDosEnderecos, criarCatalogoNaMemoria, criarCatalogoSupabase, PRAZO_DO_ENDERECO_ANTIGO_EM_DIAS, REGRA_3 } from './buffets';
 import { garantirUsuario } from './contas-de-acesso';
 import { criarFonteSemEstado } from './fonte-de-dados';
+import { caminhoDosCookies, enderecoDaLoja } from './sessoes';
+import type { Context } from 'hono';
 import { criarAdministradoresNaMemoria, criarMembrosNaMemoria } from './membros';
 import { MENSAGEM_SUBDOMINIO_EM_USO, MENSAGEM_SUBDOMINIO_RESERVADO, criarRegistroDaPlataformaNaMemoria } from './plataforma';
 
@@ -187,7 +189,45 @@ describe('o administrador muda o nome e o link muda junto', () => {
   });
 });
 
+describe('a troca do link falha: nada muda', () => {
+  it('pelo administrador e pela ficha: o nome, o link e Configurações ficam como estavam', async () => {
+    const m = await montar();
+    m.catalogo.mudarEndereco = async () => {
+      throw new Error('mudar_endereco_do_buffet: sem banco');
+    };
+    const n = await anaEmA(m);
+    expect((await postar(n, '/buffet-a/api/buffet/nome', { nome: 'Casa da Ana' })).status).toBe(500);
+    expect(await m.catalogo.porId(A)).toMatchObject({ nome: 'Buffet A', subdominios: ['buffet-a'] });
+    const config = await postar(n, '/buffet-a/api/repositorio', { grupo: 'configuracao', metodo: 'obter', args: [] });
+    expect(((await config.json()) as { resultado: { nomeDoBuffet?: string } }).resultado.nomeDoBuffet ?? '').toBe('');
+
+    const dona = m.novo();
+    expect((await postar(dona, '/regra3/api/sessao/adm', DONA)).status).toBe(200);
+    expect((await postar(dona, `/regra3/api/plataforma/buffets/${B}`, { nome: 'Buffet Bela' }, 'PATCH')).status).toBe(500);
+    expect(await m.catalogo.porId(B)).toMatchObject({ nome: 'Buffet B', subdominios: ['buffet-b'] });
+  });
+});
+
+describe('os links que o servidor monta, pelo endereço antigo', () => {
+  it('nascem no endereço de hoje do buffet (o e-mail do pedido novo, os links de senha, o retorno do Google)', () => {
+    const contexto = (valores: Record<string, string>) =>
+      ({ get: (k: string) => valores[k], req: { url: 'http://menu.festasalva.com.br/api/x', header: () => undefined } }) as unknown as Context;
+    expect(enderecoDaLoja(contexto({ prefixoDaLoja: '/buffet-a', enderecoNovo: 'casa-da-ana' }))).toBe(`${HOST}/casa-da-ana`);
+    expect(enderecoDaLoja(contexto({ prefixoDaLoja: '/casa-da-ana' }))).toBe(`${HOST}/casa-da-ana`);
+    // os cookies continuam no caminho do pedido
+    expect(caminhoDosCookies(contexto({ prefixoDaLoja: '/buffet-a', enderecoNovo: 'casa-da-ana' }))).toBe('/buffet-a/api');
+  });
+});
+
 describe('a ficha de Outros buffets segue a mesma regra', () => {
+  it('o nome com espaços sobrando fica como o do administrador (um espaço só)', async () => {
+    const m = await montar();
+    const n = m.novo();
+    expect((await postar(n, '/regra3/api/sessao/adm', DONA)).status).toBe(200);
+    expect((await postar(n, `/regra3/api/plataforma/buffets/${B}`, { nome: '  Buffet   Bela ' }, 'PATCH')).status).toBe(200);
+    expect(await m.catalogo.porId(B)).toMatchObject({ nome: 'Buffet Bela', subdominios: ['buffet-bela'] });
+  });
+
   it('o nome novo muda o link; o antigo leva ao novo; endereço de outro buffet é recusado; fica registrado', async () => {
     const m = await montar();
     const n = m.novo();

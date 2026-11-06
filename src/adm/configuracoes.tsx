@@ -61,14 +61,30 @@ function SecaoPagamento() {
   }, [atual.data]);
 
   const nomeLimpo = () => nomeDoBuffet.replace(/\s+/g, ' ').trim();
-  const gravarOResto = () => salvar.mutateAsync({ nomeDoBuffet: nomeLimpo(), chavePix: chavePix.trim(), whatsapp });
+  const gravarOResto = (nome = nomeLimpo()) => salvar.mutateAsync({ nomeDoBuffet: nome, chavePix: chavePix.trim(), whatsapp });
+  /**
+   * O nome cujo link não serve não é salvo (decisão da dona de 06/11/2026: o erro da criação fica no campo do nome), mas
+   * o resto do Pagamento é salvo do mesmo jeito, com o nome que já estava guardado.
+   */
+  function recusarONome(falha: unknown) {
+    setLinkNovo(undefined);
+    setErroDoNome(falha instanceof Error ? falha.message : String(falha));
+    salvar.mutate({ nomeDoBuffet: nomeGuardado.current, chavePix: chavePix.trim(), whatsapp });
+  }
 
   /** O nome no cadastro (e o link, quando muda) e depois o resto; com o link novo, a página abre de novo lá. */
   async function salvarComONome(mudaOLink: boolean) {
     if (!acesso.salvarNomeDoBuffet) return;
     setMudandoONome(true);
+    let ir: string | undefined;
     try {
-      const { ir } = await acesso.salvarNomeDoBuffet(nomeLimpo());
+      ({ ir } = await acesso.salvarNomeDoBuffet(nomeLimpo()));
+    } catch (falha) {
+      recusarONome(falha);
+      setMudandoONome(false);
+      return;
+    }
+    try {
       await gravarOResto();
       nomeGuardado.current = nomeLimpo();
       setLinkNovo(undefined);
@@ -97,10 +113,10 @@ function SecaoPagamento() {
     }
     try {
       const link = await acesso.linkDoNome(nome);
-      if (link.erro) return setErroDoNome(link.erro);
+      if (link.erro) return recusarONome(new Error(link.erro));
       if (link.muda && link.endereco) return setLinkNovo(link.endereco);
     } catch (falha) {
-      return setErroDoNome(falha instanceof Error ? falha.message : String(falha));
+      return recusarONome(falha);
     }
     await salvarComONome(false);
   }

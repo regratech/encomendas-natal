@@ -456,6 +456,7 @@ describe('ADM: o nome do buffet e o link (06/11/2026)', () => {
     await waitFor(() => expect(campo).toHaveValue('Buffet A'));
     await u.clear(campo);
     await u.type(campo, 'Casa da Ana');
+    await u.type(screen.getByLabelText('Chave PIX'), 'pix@a.com');
     await u.click(screen.getByRole('button', { name: 'Salvar pagamento' }));
     return { u, repos, linkDoNome, salvarNomeDoBuffet };
   }
@@ -486,10 +487,20 @@ describe('ADM: o nome do buffet e o link (06/11/2026)', () => {
     expect(irParaOLinkNovo).not.toHaveBeenCalled();
   });
 
-  it('o link de outro buffet: o erro no campo e nada salvo', async () => {
+  it('o link de outro buffet: o erro no campo do nome e o nome não é salvo; o resto do Pagamento é salvo', async () => {
     const { repos, salvarNomeDoBuffet } = await comLink({ muda: false, erro: 'Este endereço já está em uso.' });
     expect(await screen.findByText('Este endereço já está em uso.')).toBeInTheDocument();
     expect(salvarNomeDoBuffet).not.toHaveBeenCalled();
-    expect((await repos.configuracao.obter()).nomeDoBuffet).toBe('Buffet A');
+    await waitFor(async () => expect(await repos.configuracao.obter()).toMatchObject({ nomeDoBuffet: 'Buffet A', chavePix: 'pix@a.com' }));
+  });
+
+  it('o servidor recusa o nome ao salvar: o mesmo (o erro no campo, o resto salvo)', async () => {
+    const { u, repos } = await comLink({ muda: true, endereco: 'https://menu.festasalva.com.br/casa-da-ana' }, async () => {
+      throw new Error('Este endereço já está em uso.');
+    });
+    await u.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Salvar' }));
+    expect(await screen.findByText('Este endereço já está em uso.')).toBeInTheDocument();
+    await waitFor(async () => expect(await repos.configuracao.obter()).toMatchObject({ nomeDoBuffet: 'Buffet A', chavePix: 'pix@a.com' }));
+    expect(irParaOLinkNovo).not.toHaveBeenCalled();
   });
 });

@@ -1684,7 +1684,8 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     if (sessao instanceof Response) return sessao;
     const buffet = await buffetDaFicha(c, true);
     if (buffet instanceof Response) return buffet;
-    const nome = texto((await lerCorpo(c)).nome).trim();
+    // os espaços como no nome salvo pelo administrador do buffet (um só entre as palavras)
+    const nome = texto((await lerCorpo(c)).nome).replace(/\s+/g, ' ').trim();
     if (!nome) return recusaDaFicha(c, MENSAGEM_NOME_DO_BUFFET);
     if (!catalogo.renomear) return c.json({ erro: MENSAGEM_CRIACAO_INDISPONIVEL }, 503);
     // o link muda junto com o nome (06/11/2026), com a mesma regra da criação
@@ -1692,8 +1693,9 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     if (link.erro) return recusaDaFicha(c, link.erro);
     if (nome !== buffet.nome || link.novo) {
       try {
-        if (nome !== buffet.nome) await catalogo.renomear(buffet.id, nome);
+        // o link primeiro: se a troca do link falhar, o nome, o link e Configurações ficam como estavam
         if (link.novo) await mudarLink(buffet.id, link.novo);
+        if (nome !== buffet.nome) await catalogo.renomear(buffet.id, nome);
       } catch (erro) {
         if (link.novo && (await catalogo.subdominioEmUso?.(link.novo, buffet.id).catch(() => false))) return recusaDaFicha(c, MENSAGEM_SUBDOMINIO_EM_USO);
         return responderErroDaFicha(c, erro);
@@ -1737,8 +1739,9 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     const link = await linkDoNome(buffet, nome);
     if (link.erro) return c.json({ erro: link.erro, acesso: true }, 400);
     try {
-      if (buffet.id !== REGRA_3 && nome && nome !== buffet.nome) await catalogo.renomear?.(buffet.id, nome);
+      // o link primeiro: se a troca do link falhar, o nome, o link e Configurações ficam como estavam
       if (link.novo) await mudarLink(buffet.id, link.novo);
+      if (buffet.id !== REGRA_3 && nome && nome !== buffet.nome) await catalogo.renomear?.(buffet.id, nome);
     } catch (erro) {
       if (link.novo && (await catalogo.subdominioEmUso?.(link.novo, buffet.id).catch(() => false))) return c.json({ erro: MENSAGEM_SUBDOMINIO_EM_USO, acesso: true }, 400);
       return responderErro(c, erro);
