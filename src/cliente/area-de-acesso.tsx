@@ -47,8 +47,10 @@ export function CartaoDeAcesso(props: {
   /** Seta de voltar no alto do cartão (sem painel). */
   voltar?: ReactNode;
   troca?: TrocaDeAcesso;
+  /** Esconde o "Voltar ao início" do celular (a página que já é o início, como o entrar geral da raiz). */
+  semVoltarAoInicio?: boolean;
 }) {
-  const { titulo, subtitulo, children, painel, voltar, troca } = props;
+  const { titulo, subtitulo, children, painel, voltar, troca, semVoltarAoInicio } = props;
   return (
     <div
       data-tela-de-acesso
@@ -79,12 +81,12 @@ export function CartaoDeAcesso(props: {
           {/* o alto do cartão no celular (com painel) ou sempre (sem painel): o logo e o caminho de volta */}
           <div className={cn('mb-8 flex items-center justify-between gap-3', painel && 'lg:hidden')}>
             <LogoDoInicio altura={26} rotulo="Início" />
-            {painel ? (
+            {painel ? (semVoltarAoInicio ? null : (
               <Link to="/" className={cn(LINK_DO_RODAPE, 'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[13px] sm:text-sm')}>
                 <ArrowLeft aria-hidden className="size-4" />
                 Voltar ao início
               </Link>
-            ) : (
+            )) : (
               voltar
             )}
           </div>

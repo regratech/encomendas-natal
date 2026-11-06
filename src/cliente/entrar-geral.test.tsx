@@ -83,6 +83,7 @@ describe('a página de entrar geral', () => {
   it('tem o painel da esquerda igual ao do cliente', async () => {
     montar(acessoDaRaiz(vi.fn()));
     expect(await screen.findByText('Que bom ter você de volta')).toBeInTheDocument();
+    expect(screen.queryByText('Voltar ao início')).toBeNull();
     expect(screen.getByText('Entre para cuidar das encomendas, dos produtos e das entregas do seu buffet.')).toBeInTheDocument();
   });
 
