@@ -124,7 +124,7 @@ export interface RelatorioDoRegistro {
   codigosRepetidos: { codigo: string; nomes: string[] }[];
   /** Categorias unidas a outra de mesmo sentido (o nome original ficou na subcategoria). */
   categoriasUnidas: (Linha & { de: string; para: string })[];
-  /** Insumos só das receitas (não estão na planilha): quantos estão no grupo "Itens Das Receitas". */
+  /** Insumos só das receitas (não estão na planilha): quantos estão no grupo "Itens das receitas". */
   dasReceitas: number;
   /** Quantos insumos o cadastro tem depois do registro. */
   noCadastro: number;
@@ -137,7 +137,7 @@ export interface RelatorioDoRegistro {
  * O item que passou a ficar de fora e que um registro anterior tinha criado é retirado, só se ninguém mexeu nele
  * (`motivoParaManter`); `idsComMovimentacao`: os insumos que têm movimentação de estoque (nunca são retirados).
  * `chavesDasReceitas`: os nomes (normalizados) dos ingredientes das receitas da planilha; o insumo sem categoria que
- * veio delas e não está na planilha vai para o grupo "Itens Das Receitas".
+ * veio delas e não está na planilha vai para o grupo "Itens das receitas".
  */
 export function registrarItensDaPlanilha(
   insumos: readonly Insumo[],
