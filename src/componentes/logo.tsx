@@ -73,17 +73,18 @@ export function QuadroImportarLogo({ altura = 24 }: { altura?: number }) {
 
 /**
  * Fora do Regra 3, sem logo próprio, para os clientes, a comanda e o entregador (05/11/2026): o nome do buffet escrito
- * (`useNomeDoBuffet`). Sem nome, nada. `decorativa` (o nome já aparece perto, como na capa e no rodapé da vitrine):
- * nada, para o nome não sair duas vezes. Na raiz sem administrador não há buffet: nada é pedido nem escrito.
+ * (`useNomeDoBuffet`). Sem nome, nada. `decorativa` (o link em volta já tem o nome para os leitores de tela): o nome
+ * continua escrito, só escondido dos leitores de tela. Onde o nome já sai escrito perto (a capa e o rodapé da vitrine),
+ * o `Logo` leva `semLogo="nada"`. Na raiz sem administrador não há buffet: nada é pedido nem escrito.
  */
 export function NomeDoBuffetEscrito(props: PropsDoLogo) {
-  return usePodeLerOBuffet() && !props.decorativa ? <NomeLido {...props} /> : null;
+  return usePodeLerOBuffet() ? <NomeLido {...props} /> : null;
 }
-function NomeLido({ className }: PropsDoLogo) {
+function NomeLido({ className, decorativa = false }: PropsDoLogo) {
   const nome = useNomeDoBuffet();
   if (!nome) return null;
   return (
-    <span data-nome-do-buffet className={cn('block font-titulo text-[15px] font-semibold leading-tight', className)}>
+    <span data-nome-do-buffet aria-hidden={decorativa || undefined} className={cn('block font-titulo text-[15px] font-semibold leading-tight', className)}>
       {nome}
     </span>
   );
@@ -157,9 +158,10 @@ export function LogoNoFundo({
  * O logo das telas (topo da loja, topo e menu da administração, cozinha, telas de acesso): o do buffet, quando a dona
  * enviou em Configurações › Identidade Visual (o logo para fundo claro no Modo Claro e o logo para fundo escuro no Modo
  * Escuro); sem ele (ou se o arquivo não carregar), o logo do sistema, só no Regra 3 (05/11/2026). Fora dele, `semLogo`:
- * `'importar'` (o padrão na área do ADM) mostra o `QuadroImportarLogo`; `'nome'` (o padrão nas outras), o nome do buffet.
+ * `'importar'` (o padrão na área do ADM) mostra o `QuadroImportarLogo`; `'nome'` (o padrão nas outras), o nome do buffet;
+ * `'nada'` (a capa e o rodapé da vitrine, que já escrevem o nome ao lado), nada.
  */
-export function Logo({ semLogo, ...props }: PropsDoLogo & { semLogo?: 'importar' | 'nome' }) {
+export function Logo({ semLogo, ...props }: PropsDoLogo & { semLogo?: 'importar' | 'nome' | 'nada' }) {
   const { logo, logoEscuro } = useLogosDoBuffet();
   const comLogoDoSistema = useLogoDoSistemaNaTela();
   const [falharam, setFalharam] = useState<string[]>([]);
@@ -171,8 +173,10 @@ export function Logo({ semLogo, ...props }: PropsDoLogo & { semLogo?: 'importar'
       claro={endereco(logo && enderecoDoLogo(logo))}
       escuro={endereco(logoEscuro && enderecoDoLogo(logoEscuro, 'escuro'))}
       aoFalhar={(src) => setFalharam((f) => [...f, src])}
-      semLogo={comLogoDoSistema ? undefined : modo === 'importar' ? <QuadroImportarLogo altura={props.altura} /> : <NomeDoBuffetEscrito {...props} />}
-      semLogoNaImpressao={<NomeDoBuffetEscrito {...props} />}
+      semLogo={
+        comLogoDoSistema ? undefined : modo === 'importar' ? <QuadroImportarLogo altura={props.altura} /> : modo === 'nada' ? null : <NomeDoBuffetEscrito {...props} />
+      }
+      semLogoNaImpressao={modo === 'nada' ? null : <NomeDoBuffetEscrito {...props} />}
     />
   );
 }

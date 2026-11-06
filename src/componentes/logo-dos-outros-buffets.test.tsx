@@ -205,3 +205,37 @@ describe('sem logo próprio, fora do Regra 3', () => {
     semLinkDentroDeLink();
   });
 });
+
+describe('sem logo próprio, fora do Regra 3: o nome escrito também onde o link já tem nome', () => {
+  it.each(['/entrar', '/criar-conta', '/recuperar-senha'])('na página %s, o link Início mostra o nome do buffet', async (rota) => {
+    naAba(`/fulano${rota}`);
+    renderizarApp(rota, { repositorios: await comNome() });
+    const links = await screen.findAllByRole('link', { name: 'Início' });
+    // o nome fica escrito (escondido só dos leitores de tela, que já ouvem "Início")
+    await waitFor(() => { for (const a of links) expect(a).toHaveTextContent('Casa da Bia'); });
+    for (const a of links) expect(a.querySelector('[data-nome-do-buffet]')).toHaveAttribute('aria-hidden', 'true');
+    semLogoDoRegra3();
+  });
+
+  it('a capa da vitrine sem logo: sem o cartão vazio do logo, e o nome uma vez só', async () => {
+    naAba('/fulano/');
+    renderizarApp('/', { repositorios: await comNome() });
+    const capa = await screen.findByRole('region', { name: 'Capa do buffet' });
+    expect(within(capa).getByRole('heading', { name: 'Casa da Bia', level: 2 })).toBeInTheDocument();
+    // nenhum cartão do logo (o quadro com borda e sombra) sem nada dentro
+    expect(capa.querySelector('[data-cartao-do-logo], .shadow-elevado')).toBeNull();
+    expect(within(capa).getAllByText('Casa da Bia')).toHaveLength(1);
+    const rodape = await screen.findByRole('contentinfo', { name: 'Contatos do buffet' });
+    expect(within(rodape).getAllByText('Casa da Bia')).toHaveLength(1);
+    semLogoDoRegra3();
+  });
+
+  it('a capa da vitrine com logo próprio: o cartão do logo continua', async () => {
+    const repos = await comNome();
+    await repos.identidade.salvar({ conjunto: 'ocre', logo: `data:image/png;base64,${'A'.repeat(40)}` });
+    naAba('/fulano/');
+    renderizarApp('/', { repositorios: repos });
+    const capa = await screen.findByRole('region', { name: 'Capa do buffet' });
+    await waitFor(() => expect(capa.querySelector('[data-cartao-do-logo] img[data-logo-do-buffet]')).not.toBeNull());
+  });
+});

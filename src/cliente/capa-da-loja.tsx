@@ -1,8 +1,9 @@
 import { Store, Truck } from 'lucide-react';
-import { useIdentidadeVisual } from '@/componentes/identidade-visual';
-import { Logo } from '@/componentes/logo';
+import { useTema } from '@/componentes/botao-do-tema';
+import { useIdentidadeVisual, useLogosDoBuffet } from '@/componentes/identidade-visual';
+import { Logo, useLogoDoSistemaNaTela } from '@/componentes/logo';
 import { useConfiguracao } from '@/dados/consultas';
-import { enderecoDaCapa } from '@/dominio/identidade-visual';
+import { enderecoDaCapa, logoParaOFundo } from '@/dominio/identidade-visual';
 import { useNomeDoBuffet } from './nome-do-buffet';
 
 /**
@@ -16,6 +17,11 @@ export function CapaDaLoja() {
   const identidade = useIdentidadeVisual();
   const configuracao = useConfiguracao();
   const nome = useNomeDoBuffet();
+  // fora do Regra 3, sem logo próprio, o cartão do logo sai (o nome já está ao lado): nenhum quadro vazio
+  const comLogoDoSistema = useLogoDoSistemaNaTela();
+  const { logo, logoEscuro } = useLogosDoBuffet();
+  const tema = useTema();
+  const comLogo = comLogoDoSistema || !!logoParaOFundo(tema, logo ? 'claro' : undefined, logoEscuro ? 'escuro' : undefined);
   if (identidade.isPending || configuracao.isPending) return null;
 
   const foto = enderecoDaCapa(identidade.data?.capa);
@@ -31,9 +37,11 @@ export function CapaDaLoja() {
       )}
       <div className="flex items-center gap-4 px-4 pb-4 pt-3 sm:px-5">
         {/* o cartão acompanha o tema (bg-card): o Logo escolhe o do fundo em que ele está */}
-        <div className="-mt-10 grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-lg border border-border bg-card shadow-elevado sm:-mt-12 sm:h-20 sm:w-20">
-          <Logo altura={40} decorativa className="max-w-[56px] object-contain sm:max-w-[68px]" />
-        </div>
+        {comLogo && (
+          <div data-cartao-do-logo className="-mt-10 grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-lg border border-border bg-card shadow-elevado sm:-mt-12 sm:h-20 sm:w-20">
+            <Logo altura={40} decorativa semLogo="nada" className="max-w-[56px] object-contain sm:max-w-[68px]" />
+          </div>
+        )}
         <div className="min-w-0">
           <h2 className="font-titulo text-[22px] font-bold leading-tight sm:text-[26px]">{nome}</h2>
           {frase && <p className="mt-1 break-words text-sm text-muted-foreground">{frase}</p>}
