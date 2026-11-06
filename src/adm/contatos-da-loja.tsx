@@ -2,6 +2,7 @@ import { PanelBottom } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { CorpoDaSecao, RodapeDaSecao, SecaoDeConfiguracao } from '@/adm/secao-de-configuracao';
 import { useSalvarConfiguracao } from '@/adm/usar-salvar-configuracao';
+import { useSessaoAdm } from '@/autenticacao/sessao';
 import { Campo } from '@/componentes/campo';
 import { Alerta } from '@/componentes/pagina';
 import { Label } from '@/componentes/ui/label';
@@ -27,9 +28,14 @@ function digitadoDe(c: ContatoPublico | undefined): Digitado {
  * preenchidos aparecem): telefone, e-mail, endereço, Instagram, Facebook, TikTok e site. O nome do buffet e o WhatsApp
  * são os do Pagamento. O Instagram e o TikTok aceitam o @ ou o link; o site, com ou sem o https://. O contato do
  * responsável (o do entregador) continua interno: não aparece na loja.
+ *
+ * Rodapé dos buffets (05/11/2026): os buffets que não são o Regra 3 só têm Telefone, E-mail, Endereço e Instagram aqui (e o
+ * WhatsApp, em Pagamento); Facebook, TikTok e Site ficam só no Regra 3. Quem diz que o ADM é de outro buffet é o servidor
+ * (`produtosFestasalva` na sessão: só o administrador de outro buffet, nunca o Regra 3).
  */
 export function SecaoContatosDaLoja() {
   const atual = useConfiguracao();
+  const { produtosFestasalva: outroBuffet } = useSessaoAdm();
   const id = useId();
   const [campos, setCampos] = useState<Digitado>(VAZIO);
   const [erros, setErros] = useState<Partial<Record<CampoDoContato, string>>>({});
@@ -89,9 +95,9 @@ export function SecaoContatosDaLoja() {
               )}
             </div>
             {campo('instagram', 'Instagram', { placeholder: '@meubuffet', autoComplete: 'off', maxLength: 200 })}
-            {campo('facebook', 'Facebook', { placeholder: 'facebook.com/meubuffet', autoComplete: 'off', maxLength: 300 })}
-            {campo('tiktok', 'TikTok', { placeholder: '@meubuffet', autoComplete: 'off', maxLength: 200 })}
-            {campo('site', 'Site', { type: 'url', inputMode: 'url', placeholder: 'meubuffet.com.br', autoComplete: 'off', maxLength: 300 })}
+            {!outroBuffet && campo('facebook', 'Facebook', { placeholder: 'facebook.com/meubuffet', autoComplete: 'off', maxLength: 300 })}
+            {!outroBuffet && campo('tiktok', 'TikTok', { placeholder: '@meubuffet', autoComplete: 'off', maxLength: 200 })}
+            {!outroBuffet && campo('site', 'Site', { type: 'url', inputMode: 'url', placeholder: 'meubuffet.com.br', autoComplete: 'off', maxLength: 300 })}
             {salvar.isError && <Alerta className="mb-0 sm:col-span-2">Não foi possível salvar.</Alerta>}
           </CorpoDaSecao>
           <RodapeDaSecao rotulo="Salvar rodapé" salvo={salvo} desabilitado={salvar.isPending || !atual.data} />

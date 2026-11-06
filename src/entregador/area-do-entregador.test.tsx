@@ -384,25 +384,19 @@ describe('rotas por perfil', () => {
 });
 
 describe('logo do buffet nas telas da equipe', () => {
-  it('o logo enviado em Configurações aparece no acesso e na tela do entregador e no acesso da equipe pelo ADM; sem logo, vale o do sistema', async () => {
+  it('o logo enviado em Configurações aparece na tela do entregador e no acesso da equipe pelo ADM; a página de entrar do entregador tem a palavra no lugar do logo', async () => {
     const u = userEvent.setup();
     const { repos } = await preparar();
-    const semLogo = renderizarApp('/entregador', { repositorios: repos });
-    await screen.findByRole('heading', { name: 'Entrar', level: 1 });
-    // a página de entrar tem a própria moldura (16/10/2026), com o logo no painel e no alto do cartão do celular
-    expect(document.querySelector('[data-tela-de-acesso] img')).toHaveAttribute('src', '/logo-regra3-escuro.png');
-    expect(document.querySelector('img[data-logo-do-buffet]')).toBeNull();
-    semLogo.unmount();
-
     const guardada = await repos.identidade.salvar({ conjunto: 'ocre', logo: `data:image/png;base64,${'A'.repeat(40)}` });
     const endereco = `/api/logo-do-buffet?v=${guardada.logo!.versao}`;
     const doBuffet = () => document.querySelectorAll(`img[data-logo-do-buffet][src="${endereco}"]`);
 
-    // acesso do entregador (sem sessão) e, depois de entrar, a tela das entregas
+    // acesso do entregador (sem sessão): a página de entrar própria, com "ENTREGADOR" no lugar do logo (06/11/2026)
     const entregador = renderizarApp('/entregador', { repositorios: repos });
     await screen.findByRole('heading', { name: 'Entrar', level: 1 });
-    // no painel da esquerda (computador) e no alto do cartão (celular)
-    await waitFor(() => expect(doBuffet()).toHaveLength(2));
+    expect(screen.getAllByText('ENTREGADOR')).toHaveLength(2);
+    expect(document.querySelector('[data-tela-de-acesso] img')).toBeNull();
+    // depois de entrar, a tela das entregas com o logo do buffet
     await entrar(u, 'joao@equipe.com');
     await screen.findByRole('heading', { name: 'Minhas entregas', level: 1 });
     expect(within(screen.getAllByRole('banner')[0]).getByRole('img', { name: 'Logo do buffet' })).toHaveAttribute('src', endereco);

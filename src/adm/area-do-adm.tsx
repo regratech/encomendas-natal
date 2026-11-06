@@ -4,12 +4,13 @@
  * não baixam as telas do ADM. Tudo daqui vem num pedaço só: trocar de página dentro do ADM não espera outro download.
  */
 import { LogOut } from 'lucide-react';
-import { Suspense } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { BotaoDoMenu, MenuFixo, PainelDoMenu, useMenuLateral } from './menu-lateral';
 import { AvisoDaPlataforma } from './outros-buffets';
 import { ProvedorDaGuardaDeSaida, useSairComGuarda } from './rascunho-do-produto';
-import { useSessaoAdm } from '@/autenticacao/sessao';
+import { useSessao, useSessaoAdm, useSessaoCliente } from '@/autenticacao/sessao';
+import { prefixoDaLoja } from '@/dominio/endereco-da-loja';
 import { Button } from '@/componentes/ui/button';
 import { useGuardaDoPapel } from '@/cliente/area-de-acesso';
 import { Alerta, Carregando } from '@/componentes/pagina';
@@ -39,6 +40,20 @@ export { Receita } from './receita';
 export { Receitas } from './receitas';
 export { Relatorio } from './relatorio';
 
+/**
+ * A página de entrar geral dos administradores, na raiz do site (fora da barra da loja): "quando qualquer adm clica para
+ * sair da página de adm precisa voltar para a página de login adm" (pedido da dona de 06/11/2026). Página inteira, porque
+ * `/regra3/adm` e `/<nome>/adm` têm a barra da loja como base das rotas. `voltar` só vai junto quando é um `/adm…` da raiz.
+ */
+export function irParaEntrarGeral(voltar?: string) {
+  window.location.assign(`${window.location.origin}${voltar ? `/?${new URLSearchParams({ voltar })}` : '/'}`);
+}
+
+function IrParaEntrarGeral({ voltar }: { voltar?: string }) {
+  useEffect(() => irParaEntrarGeral(voltar), [voltar]);
+  return <Carregando />;
+}
+
 /** Sair do ADM: com mudanças não salvas num produto, pergunta antes (guarda de saída). */
 function BotaoSairDoAdm({ sair }: { sair(): void }) {
   const sairComGuarda = useSairComGuarda();
@@ -51,15 +66,30 @@ function BotaoSairDoAdm({ sair }: { sair(): void }) {
 }
 
 /**
- * Área do ADM, separada da do cliente: sem sessão, qualquer rota de `/adm` leva à página única de entrar (com
- * `?voltar=`, para voltar aqui depois); com a sessão de um cliente, à loja (rodada 5).
+ * Área do ADM, separada da do cliente: sem sessão, qualquer rota de `/adm` leva à página de entrar geral, na raiz do
+ * site (06/11/2026; com `?voltar=` só no `/adm` da raiz); fora da raiz e da barra da loja, à página única de entrar;
+ * com a sessão de um cliente, à loja (rodada 5). Sair também leva à página de entrar geral.
  * Com sessão: o menu lateral (fixo no computador largo; painel pelo ☰ nas telas menores) e a página ao lado.
  * Quem decide o que o perfil abre é `permissoes.ts` (o mesmo ponto que o menu usa): uma área que o perfil não acessa
  * leva à primeira que ele acessa.
  */
 export function LayoutAdm() {
   const { logado, sair, perfil } = useSessaoAdm();
-  const guarda = useGuardaDoPapel(logado);
+  const { raiz } = useSessao();
+  const { conta } = useSessaoCliente();
+  const [saindo, setSaindo] = useState(false);
+  // sem administrador: a página de entrar geral (na raiz do endereço principal ou fora da barra da loja); a cliente
+  // que entrou continua indo para a loja dela, como antes
+  const guarda = useGuardaDoPapel(logado, (voltar) => {
+    if (conta) return null;
+    if (prefixoDaLoja(window.location.pathname)) return <IrParaEntrarGeral />;
+    return raiz ? <IrParaEntrarGeral voltar={voltar} /> : null;
+  });
+  async function sairDoAdm() {
+    setSaindo(true);
+    await sair();
+    irParaEntrarGeral();
+  }
   const { pathname } = useLocation();
   const menu = useMenuLateral();
   // só o quadro de Entregas usa a largura toda; nas outras páginas nada é cortado em silêncio
@@ -81,7 +111,7 @@ export function LayoutAdm() {
       <Topo
         area="adm"
         esquerda={logado ? <BotaoDoMenu aoClicar={menu.alternar} expandido={menu.expandido} /> : undefined}
-        direita={logado ? <BotaoSairDoAdm sair={sair} /> : undefined}
+        direita={logado ? <BotaoSairDoAdm sair={() => void sairDoAdm()} /> : undefined}
       />
       {/* F4: esta aba está em outro buffet (a administradora da plataforma) */}
       {logado && <AvisoDaPlataforma />}
@@ -89,7 +119,7 @@ export function LayoutAdm() {
         {logado && <MenuFixo recolhido={menu.recolhido} />}
         {/* em Entregas, corta o que passar da tela, sem criar rolagem lateral na página (o quadro rola por dentro) */}
         <div className={cn('min-w-0 flex-1', noQuadro && 'overflow-x-clip')}>
-          <main className={cn('mx-auto px-4 pb-28 sm:px-6', noQuadro ? 'max-w-none lg:px-8' : 'max-w-5xl')}>{logado ? pagina : guarda}</main>
+          <main className={cn('mx-auto px-4 pb-28 sm:px-6', noQuadro ? 'max-w-none lg:px-8' : 'max-w-5xl')}>{saindo ? <Carregando /> : logado ? pagina : guarda}</main>
         </div>
       </div>
       {logado && <PainelDoMenu aberto={menu.painelAberto} aoMudar={menu.setPainelAberto} />}

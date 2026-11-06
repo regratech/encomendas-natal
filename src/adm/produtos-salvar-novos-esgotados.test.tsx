@@ -1,7 +1,7 @@
 import { QueryClient } from '@tanstack/react-query';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ACESSO_ADM_DE_TESTE as ACESSO_ADM } from '@/autenticacao/acesso-local';
 import { criarRepositoriosLocais } from '@/dados/repositorios';
 import { entrarComoCliente } from '../../testes/cliente';
@@ -165,6 +165,13 @@ describe('ADM: salvar manual na página do produto', () => {
   });
 });
 
+/** A troca de página inteira do navegador, anotada (Sair leva à página de entrar geral, fora das rotas do app). */
+function irPeloNavegador() {
+  const assign = vi.fn();
+  vi.stubGlobal('location', { ...window.location, origin: window.location.origin, assign });
+  return assign;
+}
+
 describe('ADM: sair do ADM com mudanças no produto', () => {
   it('o Sair do topo pergunta; "Continuar editando" fica; "Sair sem salvar" sai sem gravar', async () => {
     const u = userEvent.setup();
@@ -181,8 +188,10 @@ describe('ADM: sair do ADM com mudanças no produto', () => {
     expect(screen.getByLabelText('% de venda')).toHaveValue(75);
     await u.click(screen.getByRole('button', { name: 'Sair' }));
     aviso = await screen.findByRole('alertdialog', { name: 'Deseja sair sem salvar?' });
+    const assign = irPeloNavegador();
     await u.click(within(aviso).getByRole('button', { name: 'Sair sem salvar' }));
-    expect(await screen.findByLabelText('Senha')).toBeInTheDocument();
+    // a página de entrar geral, na raiz do site (06/11/2026)
+    await waitFor(() => expect(assign).toHaveBeenCalledWith(`${window.location.origin}/`));
     expect((await guardado(repos))?.percentualVenda).toBe(80);
   });
 
@@ -191,8 +200,9 @@ describe('ADM: sair do ADM com mudanças no produto', () => {
     renderizarApp(`/adm/produtos/${TORTA}`);
     await entrarNoAdm(u);
     await screen.findByRole('heading', { name: NOME });
+    const assign = irPeloNavegador();
     await u.click(screen.getByRole('button', { name: 'Sair' }));
-    expect(await screen.findByLabelText('Senha')).toBeInTheDocument();
+    await waitFor(() => expect(assign).toHaveBeenCalledWith(`${window.location.origin}/`));
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   });
 });

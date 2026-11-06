@@ -59,7 +59,9 @@ describe('sessão do ADM', () => {
     expect(ok).toBe(true);
     expect(result.current.logado).toBe(true);
     expect(localStorage.getItem('encomendas:sessao-adm')).toBe('1');
-    act(() => result.current.sair());
+    await act(async () => {
+      await result.current.sair();
+    });
     expect(result.current.logado).toBe(false);
   });
 });

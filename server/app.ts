@@ -1237,6 +1237,10 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     } catch (erro) {
       return responderErro(c, erro);
     }
+    // o rodapé dos buffets (05/11/2026): a loja de outro buffet sabe que é de outro (o Regra 3 não recebe o campo)
+    if (!quem.adm && grupo === 'configuracao' && metodo === 'obter' && buffetDoPedido(c).id !== REGRA_3 && resultado && typeof resultado === 'object') {
+      return c.json({ resultado: { ...resultado, outroBuffet: true }, vazio: false });
+    }
     // o cliente fez um pedido: o e-mail aos administradores do buffet (04/11/2026), depois de gravado
     if (!quem.adm && grupo === 'pedidos' && metodo === 'criar' && resultado) await avisarAdministradores(c, resultado as Pedido);
     if (quem.adm) {

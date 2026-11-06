@@ -149,7 +149,7 @@ describe('o rodapé de cada loja', () => {
     expect(rodapeDe().getByText('oi@fulano.com')).toBeInTheDocument();
     expect(rodapeDe().getByText('Rua do Fulano, 10')).toBeInTheDocument();
     expect(rodapeDe().getByText('(11) 91111-2222')).toBeInTheDocument();
-    expect(rodapeDe().getByText(`© ${ano} Fulano`)).toBeInTheDocument();
+    expect(rodapeDe().getByText(`© ${ano} Fulano. Todos os direitos reservados.`)).toBeInTheDocument();
     expect(document.querySelector('footer')!.textContent).not.toContain('Regra 3');
     unmount();
     vi.unstubAllGlobals();
@@ -160,7 +160,7 @@ describe('o rodapé de cada loja', () => {
     await waitFor(() => expect(document.querySelector('footer[aria-label="Contatos do buffet"]')).not.toBeNull());
     expect(await rodapeDe().findByText('oi@regra3.com')).toBeInTheDocument();
     expect(rodapeDe().getByText('Rua da Regra, 3')).toBeInTheDocument();
-    expect(rodapeDe().getByText(`© ${ano} Regra 3`)).toBeInTheDocument();
+    expect(rodapeDe().getByText(`© ${ano} Regra 3. Todos os direitos reservados.`)).toBeInTheDocument();
     expect(document.querySelector('footer')!.textContent).not.toMatch(/Fulano/);
   });
 });

@@ -211,6 +211,11 @@ export interface Configuracao {
   contatoPublico?: ContatoPublico;
   /** Lista ou cartões, à parte no computador e no celular (26/10/2026). Sem o campo: lista nos dois. */
   modoDaVitrine?: ModoDaVitrine;
+  /**
+   * Rodapé dos buffets (05/11/2026): só a leitura pública do servidor põe `true`, quando a loja é de um buffet que não é
+   * o Regra 3 (ele mostra só WhatsApp, telefone, e-mail, endereço e Instagram). Não é guardado; sem o campo, vale o Regra 3.
+   */
+  outroBuffet?: boolean;
 }
 export { ErroDeAcesso };
 

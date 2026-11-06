@@ -58,8 +58,11 @@ interface SessaoDoAdm {
   perfil: Perfil;
   /** O acesso do administrador (conferido pelo servidor). As contas da equipe entram por `useSessaoDaEquipe().entrar`. */
   entrar(email: string, senha: string): Promise<boolean>;
-  /** Sai só de quem está usando o ADM: o administrador (ou, sem ele, a conta da equipe). As outras áreas continuam. */
-  sair(): void;
+  /**
+   * Sai só de quem está usando o ADM: o administrador (ou, sem ele, a conta da equipe). As outras áreas continuam.
+   * Termina quando o servidor já fechou a sessão (o ADM troca de página inteira depois, sem cortar o pedido).
+   */
+  sair(): Promise<void>;
   /** F4: a aba "Outros buffets" aparece no menu (o servidor diz: só a administradora da plataforma, no Regra 3). */
   outrosBuffets: boolean;
   /** F4: esta aba entrou em outro buffet (o aviso no topo e "Voltar ao Regra 3"). */
@@ -225,7 +228,7 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
         }
         return ok;
       },
-      sair: () => {
+      sair: async () => {
         if (!logado) return sairDaEquipe();
         mudou();
         setLogado(false);
@@ -234,7 +237,7 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
         setDentroDoBuffet(null);
         setEnderecoDaVitrine(undefined);
         marcarDentroDeOutroBuffet(false);
-        void acesso.sair('adm').catch(() => undefined);
+        await acesso.sair('adm').catch(() => undefined);
       },
       outrosBuffets: logado && outrosBuffets,
       produtosFestasalva: logado && produtosFestasalva,

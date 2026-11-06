@@ -350,14 +350,16 @@ describe('ADM: acesso, painel e pedidos', () => {
     expect(screen.getByText('Nenhum pedido ainda.')).toBeInTheDocument();
   });
 
-  it('"Sair" volta para a página de entrar', async () => {
+  it('"Sair" volta para a página de entrar geral, na raiz do site (06/11/2026)', async () => {
     const u = userEvent.setup();
     const { repos } = await preparar();
     renderizarApp('/adm/pedidos', { repositorios: repos });
     await entrarNoAdm(u);
     await screen.findByRole('link', { name: /#5400/ });
+    const assign = vi.fn();
+    vi.stubGlobal('location', { ...window.location, origin: window.location.origin, assign });
     await u.click(screen.getByRole('button', { name: 'Sair' }));
-    expect(await screen.findByRole('heading', { name: 'Entrar', level: 1 })).toBeInTheDocument();
+    await waitFor(() => expect(assign).toHaveBeenCalledWith(`${window.location.origin}/`));
   });
 });
 

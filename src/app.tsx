@@ -15,7 +15,7 @@ import { PaginaDaSacola } from '@/cliente/pagina-da-sacola';
 import { MeusPedidos } from '@/cliente/meus-pedidos';
 import { Perfil } from '@/cliente/perfil';
 import { PedidoDoCliente } from '@/cliente/pedido-do-cliente';
-import { BarraDaSacola, ProvedorDaSacola } from '@/cliente/sacola';
+import { BarraDaSacola, ProvedorDaSacola, useBarraDaSacolaVisivel } from '@/cliente/sacola';
 import { AcoesDoTopo, ProvedorDaBusca } from '@/cliente/topo-da-loja';
 import { RecuperarSenha } from '@/cliente/recuperar-senha';
 import { CriarSenha } from '@/cliente/criar-senha';
@@ -73,6 +73,13 @@ const AreaDoEntregador = pedacoDoEntregador.componente((m) => m.AreaDoEntregador
 /** Enquanto o pedaço da área baixa (uma vez por visita), o mesmo "Carregando…" das telas. */
 const comEspera = (filho: ReactNode) => <Suspense fallback={<Carregando />}>{filho}</Suspense>;
 
+/** O lugar do rodapé: o espaço da barra da sacola só existe embaixo dele quando a barra está na tela. */
+function FundoDoRodape({ aoCriar, barraPossivel }: { aoCriar: (e: HTMLElement | null) => void; barraPossivel: boolean }) {
+  const barra = useBarraDaSacolaVisivel() && barraPossivel;
+  // o -mt-28 desfaz o espaço de baixo do <main>, que serve à barra da sacola; o rodapé guarda o seu só quando a barra aparece
+  return <div ref={aoCriar} data-fundo-do-rodape className={cn('-mt-28 empty:hidden', barra && 'pb-20')} />;
+}
+
 function LayoutCliente() {
   const { pathname } = useLocation();
   // o lugar do rodapé da loja, fora da largura do <main>: a faixa ocupa a tela de ponta a ponta
@@ -88,8 +95,7 @@ function LayoutCliente() {
             <Outlet />
           </main>
         </LugarDoRodape.Provider>
-        {/* o -mt-28 desfaz o espaço de baixo do <main>, que o próprio rodapé já guarda para a barra da sacola */}
-        <div ref={setLugarDoRodape} className="-mt-28 empty:hidden" />
+        <FundoDoRodape aoCriar={setLugarDoRodape} barraPossivel={!acesso && pathname !== '/sacola' && pathname !== '/finalizar'} />
         {/* a barra da sacola aparece também sem login (03/11/2026); some nas páginas que já são a sacola e o fechamento */}
         {!acesso && pathname !== '/sacola' && pathname !== '/finalizar' && <BarraDaSacola />}
       </ProvedorDaBusca>

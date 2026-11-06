@@ -8,6 +8,7 @@ import {
   horarioConfigurado,
   horarioDaRetiradaValido,
   horariosDoDia,
+  linhasDoHorarioDeRetirada,
   rotuloDoHorarioDaRetirada,
   type HorarioDeFuncionamento,
 } from './retirada';
@@ -21,6 +22,31 @@ const HORARIO: HorarioDeFuncionamento = {
     { aberto: true, inicio: '10:00', fim: '11:00' },
   ],
 };
+
+describe('as linhas do horário de retirada no rodapé', () => {
+  const fechado = { aberto: false, inicio: '', fim: '' };
+  const h = (inicio: string, fim: string) => ({ aberto: true, inicio, fim });
+  const textos = (dias: HorarioDeFuncionamento['dias']) => linhasDoHorarioDeRetirada(dias).map((l) => l.texto);
+
+  it('segunda a sexta iguais viram uma linha', () => {
+    expect(textos([fechado, ...Array.from({ length: 5 }, () => h('12:00', '20:00')), fechado])).toEqual(['Segunda a sexta: 12:00 às 20:00']);
+  });
+  it('segunda a sexta iguais e sábado diferente viram duas linhas', () => {
+    expect(textos([fechado, ...Array.from({ length: 5 }, () => h('12:00', '20:00')), h('09:00', '13:00')])).toEqual([
+      'Segunda a sexta: 12:00 às 20:00',
+      'Sábado: 09:00 às 13:00',
+    ]);
+  });
+  it('sábado e domingo iguais viram "Sábado e domingo"', () => {
+    expect(textos([h('09:00', '13:00'), fechado, fechado, fechado, fechado, fechado, h('09:00', '13:00')])).toEqual(['Sábado e domingo: 09:00 às 13:00']);
+  });
+  it('dias iguais que não são seguidos ficam em linhas separadas', () => {
+    expect(textos([fechado, h('09:00', '12:00'), fechado, h('09:00', '12:00'), fechado, fechado, fechado])).toEqual(['Segunda: 09:00 às 12:00', 'Quarta: 09:00 às 12:00']);
+  });
+  it('um dia só', () => {
+    expect(textos([fechado, fechado, fechado, fechado, fechado, fechado, h('09:00', '13:00')])).toEqual(['Sábado: 09:00 às 13:00']);
+  });
+});
 
 describe('o horário de funcionamento para retirada', () => {
   it('nada vem configurado de fábrica: todos os dias fechados não contam como configurado', () => {

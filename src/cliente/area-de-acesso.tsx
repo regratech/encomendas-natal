@@ -47,8 +47,15 @@ export function CartaoDeAcesso(props: {
   /** Seta de voltar no alto do cartão (sem painel). */
   voltar?: ReactNode;
   troca?: TrocaDeAcesso;
+  /** Esconde o "Voltar ao início" do celular (a página que já é o início, como o entrar geral da raiz). */
+  semVoltarAoInicio?: boolean;
+  /**
+   * Uma palavra no lugar do logo, no painel e no alto do cartão (06/11/2026: "ADMINISTRADOR" no entrar geral,
+   * "COZINHA" e "ENTREGADOR" nas páginas de entrar da equipe). Sem ela, o logo de sempre.
+   */
+  palavra?: string;
 }) {
-  const { titulo, subtitulo, children, painel, voltar, troca } = props;
+  const { titulo, subtitulo, children, painel, voltar, troca, semVoltarAoInicio, palavra } = props;
   return (
     <div
       data-tela-de-acesso
@@ -66,7 +73,7 @@ export function CartaoDeAcesso(props: {
       >
         {painel && (
           <aside data-painel-de-acesso className="relative hidden flex-col overflow-hidden bg-accent px-10 pb-16 pt-12 lg:flex xl:px-12">
-            <LogoDoInicio altura={40} rotulo="Início" />
+            {palavra ? <Palavra texto={palavra} grande /> : <LogoDoInicio altura={40} rotulo="Início" />}
             <span aria-hidden className="mt-12 block h-0.5 w-10 rounded-full bg-primary" />
             <p className="mt-6 font-titulo text-[32px] font-semibold leading-[1.15] tracking-[-0.015em] text-foreground [text-wrap:balance]">{painel.frase}</p>
             <p className="mt-4 max-w-[30ch] text-muted-foreground">{painel.texto}</p>
@@ -78,13 +85,13 @@ export function CartaoDeAcesso(props: {
         <section className="flex min-w-0 flex-col px-5 py-6 sm:px-10 sm:py-10 lg:px-14 lg:py-10 xl:px-20">
           {/* o alto do cartão no celular (com painel) ou sempre (sem painel): o logo e o caminho de volta */}
           <div className={cn('mb-8 flex items-center justify-between gap-3', painel && 'lg:hidden')}>
-            <LogoDoInicio altura={26} rotulo="Início" />
-            {painel ? (
+            {palavra ? <Palavra texto={palavra} /> : <LogoDoInicio altura={26} rotulo="Início" />}
+            {painel ? (semVoltarAoInicio ? null : (
               <Link to="/" className={cn(LINK_DO_RODAPE, 'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[13px] sm:text-sm')}>
                 <ArrowLeft aria-hidden className="size-4" />
                 Voltar ao início
               </Link>
-            ) : (
+            )) : (
               voltar
             )}
           </div>
@@ -111,6 +118,11 @@ export function CartaoDeAcesso(props: {
       </div>
     </div>
   );
+}
+
+/** A palavra no lugar do logo (`CartaoDeAcesso`): na mesma altura dele, em letras de título. */
+function Palavra({ texto, grande }: { texto: string; grande?: boolean }) {
+  return <p className={cn('font-titulo font-semibold tracking-[0.06em] text-foreground', grande ? 'text-[30px] leading-10' : 'text-[20px] leading-[26px]')}>{texto}</p>;
 }
 
 /** A linha pequena do escudo, no formulário de Criar Conta (em Entrar ela saiu, a pedido da dona em 16/10). */
@@ -153,7 +165,7 @@ export function Separador() {
  * navegador (16/10/2026: as sessões de cada área convivem; a cozinha entra no computador da dona sem tirar o
  * administrador). Enquanto pergunta quem entrou, espera.
  */
-export function useGuardaDoPapel(permitido: boolean): ReactNode | null {
+export function useGuardaDoPapel(permitido: boolean, paraEntrar?: (voltar: string) => ReactNode | null): ReactNode | null {
   const { carregando, contas } = useSessao();
   const local = useLocation();
   if (permitido) return null;
@@ -161,6 +173,9 @@ export function useGuardaDoPapel(permitido: boolean): ReactNode | null {
   // sessões por aba: contas desta área abertas em outras abas. Desde 29/10/2026 (pedido da dona) a aba nova não
   // pergunta mais qual usar ("Escolha a conta" saiu): usa a primeira sozinha; outra conta, só saindo e entrando de novo
   if (contas && contas.area === areaDoCaminho(local.pathname)) return <UsarContaAberta voltar={local.pathname + local.search} />;
+  // a área pode ter a própria página de entrar (o ADM: a de entrar geral, na raiz do site); sem ela, a de sempre
+  const propria = paraEntrar?.(local.pathname + local.search);
+  if (propria) return propria;
   const estado = semAnterior(local) ? { semAnterior: true } : undefined;
   return <Navigate to={paginaDeEntrar(local.pathname + local.search)} state={estado} replace />;
 }
