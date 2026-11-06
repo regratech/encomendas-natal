@@ -376,6 +376,10 @@ describe('finalizar encomenda', () => {
     expect(within(resumo).getByText('Entrega')).toBeInTheDocument();
     expect(within(resumo).getByText('Total')).toBeInTheDocument();
     expect(within(resumo).getByText('Torta Mousse de Alho Poró')).toBeInTheDocument();
+    // sem o Resumo do lado, o quadro do pagamento fica no meio da página, com a mesma largura (06/11/2026)
+    const coluna = quadro.parentElement!;
+    expect(coluna).toHaveClass('lg:mx-auto', 'lg:max-w-[652px]');
+    expect(coluna.parentElement).not.toHaveClass('lg:grid');
   });
 
   it('campos obrigatórios bloqueiam o avanço', async () => {

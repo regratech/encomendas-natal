@@ -273,7 +273,8 @@ export function Finalizar() {
       <Cabecalho titulo="Finalizar encomenda" />
       {avisoDeEsgotados}
       <TrilhaDePassos rotulo="Passos da encomenda" passos={PASSOS} atual={passo} aoEscolher={(n) => n < passo && setPasso(n)} />
-      <div className="mt-2 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-8">
+      {/* no Pagamento (sem o Resumo do lado) o quadro fica no meio da página, com a largura da coluna (06/11/2026) */}
+      <div className={cn('mt-2', !resumoNoPagamento && 'lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-8')}>
         {!resumoNoPagamento && (
         <div className="mb-4 lg:hidden">
           <button
@@ -294,7 +295,7 @@ export function Finalizar() {
           {resumoAberto && <div className="mt-2 rounded-md border border-border bg-card p-4">{resumo}</div>}
         </div>
         )}
-        <div className="min-w-0">
+        <div className={cn('min-w-0', resumoNoPagamento && 'lg:mx-auto lg:max-w-[652px]')}>
           {passo === 1 && <PassoDados valor={dados} aoMudar={setDados} aoContinuar={() => setPasso(2)} />}
           {passo === 2 && (
             <PassoEntrega
