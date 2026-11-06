@@ -6,7 +6,7 @@ import { IconeDoWhatsApp } from '@/componentes/icone-whatsapp';
 import { useIdentidadeVisual } from '@/componentes/identidade-visual';
 import { Logo } from '@/componentes/logo';
 import { useConfiguracao } from '@/dados/consultas';
-import { NOMES_DOS_DIAS, horarioConfigurado } from '@/dominio/retirada';
+import { horarioConfigurado, linhasDoHorarioDeRetirada } from '@/dominio/retirada';
 import { itensDoRodape, type ItemDoRodape } from '@/dominio/vitrine-publica';
 import { cn } from '@/lib/utils';
 import { useNomeDoBuffet } from './nome-do-buffet';
@@ -89,7 +89,7 @@ export function RodapeDaLoja() {
   const contatos = itens.filter((i) => i.tipo !== 'endereco');
   // o horário de retirada que a dona configurou (só os dias abertos), no mesmo "das 09:00 às 18:00" do editor dela
   const horarios = retirada && horarioConfigurado(c.horarioDeRetirada)
-    ? c.horarioDeRetirada.dias.flatMap((d, i) => (d.aberto ? [{ dia: NOMES_DOS_DIAS[i], inicio: d.inicio, fim: d.fim }] : []))
+    ? linhasDoHorarioDeRetirada(c.horarioDeRetirada.dias)
     : [];
 
   const rodape = (
@@ -121,8 +121,8 @@ export function RodapeDaLoja() {
                   Retirada
                 </span>
                 {horarios.map((h) => (
-                  <span key={h.dia} data-horario-de-retirada className="pl-[26px] text-[13px]">
-                    {h.dia}: {h.inicio} às {h.fim}
+                  <span key={h.chave} data-horario-de-retirada className="pl-[26px] text-[13px]">
+                    {h.texto}
                   </span>
                 ))}
               </li>

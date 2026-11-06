@@ -69,6 +69,30 @@ export function errosDoHorarioDeFuncionamento(h: unknown): string[] {
   return [...new Set(erros)];
 }
 
+const DIAS_CURTOS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'] as const;
+
+/**
+ * Os dias abertos do horário em linhas curtas, na ordem da semana que começa na segunda (domingo por último, para
+ * "Sábado e domingo" ficarem juntos). Dias seguidos com o mesmo horário viram uma linha: "Segunda a sexta: 12:00 às 20:00"
+ * (3 ou mais), "Sábado e domingo: ..." (2) ou "Sábado: ..." (1). Dias com o mesmo horário que não são seguidos ficam em linhas separadas.
+ */
+export function linhasDoHorarioDeRetirada(dias: HorarioDeFuncionamento['dias']): { chave: string; texto: string }[] {
+  const ordem = [1, 2, 3, 4, 5, 6, 0];
+  const abertos = ordem.filter((i) => dias[i]?.aberto).map((i) => ({ i, pos: ordem.indexOf(i), inicio: dias[i].inicio, fim: dias[i].fim }));
+  const grupos: (typeof abertos)[] = [];
+  for (const d of abertos) {
+    const ultimo = grupos[grupos.length - 1];
+    const anterior = ultimo?.[ultimo.length - 1];
+    if (anterior && anterior.pos + 1 === d.pos && anterior.inicio === d.inicio && anterior.fim === d.fim) ultimo.push(d);
+    else grupos.push([d]);
+  }
+  return grupos.map((g) => {
+    const nomes = g.map((d) => DIAS_CURTOS[d.i]);
+    const dia = g.length >= 3 ? `${nomes[0]} a ${nomes[nomes.length - 1].toLowerCase()}` : g.length === 2 ? `${nomes[0]} e ${nomes[1].toLowerCase()}` : nomes[0];
+    return { chave: g.map((d) => d.i).join('-'), texto: `${dia}: ${g[0].inicio} às ${g[0].fim}` };
+  });
+}
+
 /** A dona já configurou um horário que vale (pelo menos um dia aberto, sem erros)? */
 export function horarioConfigurado(h: HorarioDeFuncionamento | undefined | null): h is HorarioDeFuncionamento {
   return !!h && errosDoHorarioDeFuncionamento(h).length === 0 && h.dias.some((d) => d.aberto);

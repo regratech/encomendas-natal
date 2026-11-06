@@ -214,7 +214,13 @@ describe('rodapé: coluna Atendimento', () => {
   it('mostra o horário de retirada só quando configurado (dias abertos, "das 09:00 às 18:00" do editor)', async () => {
     const rodape = await lojaCom({ nomeDoBuffet: 'Buffet da Dona', enderecoRetirada: 'Rua A, 1', horarioDeRetirada: SEMANA([1, 6]) });
     const linhas = [...rodape.querySelectorAll('[data-horario-de-retirada]')].map((l) => l.textContent);
-    expect(linhas).toEqual(['Segunda-Feira: 09:00 às 18:00', 'Sábado: 09:00 às 18:00']);
+    expect(linhas).toEqual(['Segunda: 09:00 às 18:00', 'Sábado: 09:00 às 18:00']);
+  });
+
+  it('agrupa dias seguidos com o mesmo horário numa linha só', async () => {
+    const rodape = await lojaCom({ nomeDoBuffet: 'Buffet da Dona', enderecoRetirada: 'Rua A, 1', horarioDeRetirada: SEMANA([1, 2, 3, 4, 5, 6, 0]) });
+    const linhas = [...rodape.querySelectorAll('[data-horario-de-retirada]')].map((l) => l.textContent);
+    expect(linhas).toEqual(['Segunda a domingo: 09:00 às 18:00']);
   });
 
   it('não mostra a chave PIX nem "Pagamento por PIX"', async () => {
