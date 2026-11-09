@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ChevronRight, Plus } from 'lucide-react';
+import { ChevronRight, Package, Plus, Store } from 'lucide-react';
 import { useState } from 'react';
+import { AbasDasSecoes } from '@/adm/secao-de-configuracao';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { Seletor } from '@/componentes/ui/seletor';
@@ -40,10 +41,17 @@ function useMudarDisponibilidade() {
   });
 }
 
+type AbaDosProdutos = 'na-vitrine' | 'meus-produtos';
+const ABAS_DOS_PRODUTOS: { id: AbaDosProdutos; titulo: string; icone: typeof Package }[] = [
+  { id: 'na-vitrine', titulo: 'Na vitrine', icone: Store },
+  { id: 'meus-produtos', titulo: 'Meus produtos', icone: Package },
+];
+
 /**
  * `/adm/produtos`: os produtos em lista, por categoria, com o preço de venda e a disponibilidade (À Venda, Esgotado
  * Visível ou Fora Da Vitrine) de cada um; um clique abre a janela do produto. "Novo Produto" cadastra um à mão. O PAX
- * (planejar evento) saiu desta página (pedido da dona de 04/11/2026).
+ * (planejar evento) saiu desta página (pedido da dona de 04/11/2026). Duas abas (09/11/2026): "Na vitrine" (o que o
+ * cliente vê: tudo menos Fora Da Vitrine) e "Meus produtos" (todos do buffet; a página abre nela, como era antes das abas).
  */
 export function Produtos() {
   const produtos = useProdutos();
@@ -52,10 +60,11 @@ export function Produtos() {
   const [aberto, setAberto] = useState<string | null>(null);
   const [novo, setNovo] = useState(false);
   const [categoriasAbertas, setCategoriasAbertas] = useState(false);
+  const [aba, setAba] = useState<AbaDosProdutos>('meus-produtos');
   const pronto = !!produtos.data && !!embalagens.data && !!categorias.data;
   const erro = produtos.isError || embalagens.isError || categorias.isError;
   // na ordem da lista do buffet (04/11/2026); o produto antigo de uma categoria fora da lista fica numa com o nome gravado
-  const lista = pronto ? produtos.data! : [];
+  const lista = pronto ? produtos.data!.filter((p) => aba === 'meus-produtos' || disponibilidadeDe(p) !== 'oculto') : [];
   const secoes = categoriasDaTela(categorias.data ?? [], lista.map((p) => p.categoria))
     .map((categoria) => ({ categoria, itens: lista.filter((p) => p.categoria === categoria) }))
     .filter((s) => s.itens.length > 0);
@@ -82,9 +91,18 @@ export function Produtos() {
         }
       />
       {pronto ? null : erro ? <Alerta>Não foi possível carregar os produtos.</Alerta> : <Carregando />}
-      {secoes.map((s) => (
-        <ListaDaCategoria key={s.categoria} categoria={s.categoria} produtos={s.itens} embalagens={embalagens.data!} aoAbrir={setAberto} />
-      ))}
+      {pronto && (
+        <>
+          <div className="mb-6">
+            <AbasDasSecoes rotulo="Produtos" deitadas ativa={aba} aoEscolher={(id) => setAba(id as AbaDosProdutos)} partes={ABAS_DOS_PRODUTOS} />
+          </div>
+          <div role="tabpanel" id={`painel-${aba}`} aria-labelledby={`aba-${aba}`}>
+            {secoes.map((s) => (
+              <ListaDaCategoria key={s.categoria} categoria={s.categoria} produtos={s.itens} embalagens={embalagens.data!} aoAbrir={setAberto} />
+            ))}
+          </div>
+        </>
+      )}
       {produtoAberto && <JanelaDoProduto key={produtoAberto.id} produto={produtoAberto} embalagens={embalagens.data!} aoFechar={() => setAberto(null)} />}
       {categoriasAbertas && pronto && <JanelaDasCategorias produtos={produtos.data!} aoFechar={() => setCategoriasAbertas(false)} />}
       {novo && pronto && <JanelaDoProdutoNovo embalagens={embalagens.data!} aoFechar={() => setNovo(false)} />}
@@ -127,9 +145,10 @@ function ListaDaCategoria({
                 </span>
                 <ChevronRight className="h-4 w-4 shrink-0 text-fraca" aria-hidden />
               </button>
-              <div className="flex w-full shrink-0 items-center border-t border-border/60 px-3 py-2 sm:w-[11.5rem] sm:border-l sm:border-t-0">
+              <div className="flex w-full shrink-0 flex-wrap items-center gap-2 border-t border-border/60 px-3 py-2 sm:w-auto sm:flex-nowrap sm:border-l sm:border-t-0">
                 <Seletor
                   compacto
+                  classeDoContorno="flex-1 sm:w-[11.5rem] sm:flex-none"
                   aria-label={`${p.nome}: disponibilidade`}
                   value={disponibilidadeDe(p)}
                   onChange={(e) => mudar.mutate({ id: p.id, disponibilidade: e.target.value as Disponibilidade })}
@@ -142,6 +161,16 @@ function ListaDaCategoria({
                     </option>
                   ))}
                 </Seletor>
+                {/* tirar da vitrine não apaga: o produto fica em "Meus produtos" (09/11/2026); sem preço de venda, só fica fora */}
+                {disponibilidadeDe(p) === 'oculto' ? (
+                  <Button variant="outline" size="sm" className="shrink-0" disabled={!temPrecoDeVenda(p)} onClick={() => mudar.mutate({ id: p.id, disponibilidade: 'a-venda' })}>
+                    Pôr na vitrine
+                  </Button>
+                ) : (
+                  <Button variant="outline" size="sm" className="shrink-0" onClick={() => mudar.mutate({ id: p.id, disponibilidade: 'oculto' })}>
+                    Tirar da vitrine
+                  </Button>
+                )}
               </div>
             </li>
           );
