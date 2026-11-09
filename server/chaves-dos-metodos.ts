@@ -144,7 +144,7 @@ const POR_GRUPO: Record<string, Record<string, readonly string[]>> = {
     apagar: k('pedidos'),
     atribuirEntrega: k('entregadores', 'equipe', 'pedidos', 'veiculos'),
     // os cupons: cancelar devolve o uso e reabrir conta de novo (04/11/2026)
-    cancelar: [...k('pedidos', 'configuracao', 'cupons'), NOTIFICACOES],
+    cancelar: [...k('pedidos', 'configuracao', 'cupons'), NOTIFICACOES, CAIXA],
     criar: [...COZINHA, ...k('configuracao', 'agenda', 'cupons', 'embalagens', 'frete', 'movimentacoes', 'ultimo-numero'), CAIXA],
     daConta: k('pedidos'),
     excluir: k('pedidos'),

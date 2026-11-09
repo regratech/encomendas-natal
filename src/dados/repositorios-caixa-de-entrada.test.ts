@@ -42,6 +42,16 @@ describe('caixa de entrada: Meu buffet', () => {
     expect(Number.isNaN(Date.parse(itens[0].em))).toBe(false);
   });
 
+  it('a encomenda cancelada pelo buffet entra na caixa (decisão da dona, 09/11/2026); cancelar de novo a já cancelada não repete', async () => {
+    const m = memoria();
+    const r = criarRepositoriosLocais(m);
+    const a = await r.pedidos.criar({ ...novo });
+    await r.pedidos.cancelar(a.id);
+    await r.pedidos.cancelar(a.id).catch(() => undefined);
+    const cancelados = caixa(m).itens.filter((i) => i.tipo === 'pedido-cancelado');
+    expect(cancelados.map((i) => [i.numero, i.pedidoId])).toEqual([[a.numero, a.id]]);
+  });
+
   it('um pedido recusado não entra', async () => {
     const m = memoria();
     const r = criarRepositoriosLocais(m);

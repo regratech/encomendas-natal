@@ -1400,6 +1400,8 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
           const doPedido = atual.cupom && acharCupom(cupons, atual.cupom.codigo);
           gravar(CHAVES.pedidos, guardar(todos, cancelado));
           if (doPedido) gravar(CHAVES.cupons, guardar(cupons, { ...doPedido, usos: Math.max(doPedido.usos - 1, 0) }));
+          // "Encomenda #{n} cancelada" na caixa de entrada do buffet, a cada vez que ele cancela (decisão da dona, 09/11/2026)
+          registrarNaCaixa({ tipo: 'pedido-cancelado', pedidoId: cancelado.id, numero: cancelado.numero });
           // um aviso "pedido cancelado" na caixa de saída, uma vez só por pedido (reabrir e cancelar de novo não repete)
           await avisarCliente([{ antes: atual, depois: cancelado }]);
         }
