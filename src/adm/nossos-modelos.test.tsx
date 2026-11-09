@@ -23,6 +23,7 @@ function servidor(regra3 = false) {
   const pedidos: { endereco: string; corpo?: Record<string, unknown> }[] = [];
   const noBuffet = new Set(['torta', 'r-torta']);
   const foraDoNatal = new Set(['bolo']);
+  const oferecidas = new Set(['r-torta']);
   const fetch = vi.fn(async (endereco: string, opcoes: RequestInit = {}) => {
     const corpo = opcoes.body ? JSON.parse(String(opcoes.body)) : undefined;
     pedidos.push({ endereco, corpo });
@@ -31,6 +32,11 @@ function servidor(regra3 = false) {
     if (endereco === '/api/produtos-festasalva/excluir') {
       (corpo.ids as string[]).forEach((id) => noBuffet.delete(id));
       return json({ excluidos: { mantidos: [] } });
+    }
+    if (endereco === '/api/nossos-modelos/receitas/oferecer') {
+      if (corpo.oferecida) oferecidas.add(corpo.id);
+      else oferecidas.delete(corpo.id);
+      return json({ ok: true });
     }
     if (endereco === '/api/nossos-modelos/natal') {
       if (corpo.natal) foraDoNatal.delete(corpo.id);
@@ -43,8 +49,8 @@ function servidor(regra3 = false) {
         regra3,
         produtos: [produto('torta', 'Torta de frango', 'Tortas'), produto('salada', 'Salada de grãos', 'Saladas'), produto('bolo', 'Bolo de cenoura', 'Bolos')],
         receitas: [
-          { id: 'r-torta', titulo: 'Massa de torta', categoria: 'Tortas', noBuffet: !regra3 && noBuffet.has('r-torta') },
-          { id: 'r-salada', titulo: 'Molho da salada', categoria: 'Saladas', noBuffet: !regra3 && noBuffet.has('r-salada') },
+          { id: 'r-torta', titulo: 'Massa de torta', categoria: 'Tortas', noBuffet: !regra3 && noBuffet.has('r-torta'), ...(regra3 && { oferecida: oferecidas.has('r-torta') }) },
+          { id: 'r-salada', titulo: 'Molho da salada', categoria: 'Saladas', noBuffet: !regra3 && noBuffet.has('r-salada'), ...(regra3 && { oferecida: oferecidas.has('r-salada') }) },
         ],
       });
     }
@@ -146,5 +152,22 @@ describe('Nossos modelos nas telas', () => {
     await u.click(screen.getByRole('tab', { name: 'Eventos' }));
     expect(painel().queryByRole('button', { name: 'Pegar tudo do Natal' })).toBeNull();
     expect(await painel().findByText(/Bolo de cenoura/)).toBeInTheDocument();
+  });
+
+  it('no Regra 3, Receitas: "Oferecer" em cada receita, que muda na hora (decisão da dona, 09/11/2026)', async () => {
+    s = servidor(true);
+    vi.stubGlobal('fetch', s.fetch);
+    const u = userEvent.setup();
+    renderizarApp('/adm/nossos-modelos');
+    await entrar(u);
+    await u.click(await screen.findByRole('tab', { name: 'Receitas' }));
+    const molho = (await painel().findByLabelText('Molho da salada: oferecer')) as HTMLInputElement;
+    expect(molho.checked).toBe(false);
+    expect((painel().getByLabelText('Massa de torta: oferecer') as HTMLInputElement).checked).toBe(true);
+    expect(within(linhaDa('Molho da salada')).getByText('Oferecer')).toBeInTheDocument();
+    expect(painel().queryByRole('button', { name: 'Copiar para o meu buffet' })).toBeNull();
+    await u.click(molho);
+    await waitFor(() => expect(s.pedidos.find((p) => p.endereco === '/api/nossos-modelos/receitas/oferecer')?.corpo).toEqual({ id: 'r-salada', oferecida: true }));
+    await waitFor(() => expect((painel().getByLabelText('Molho da salada: oferecer') as HTMLInputElement).checked).toBe(true));
   });
 });

@@ -22,6 +22,8 @@ export interface ReceitaDosModelos {
   titulo: string;
   categoria: string;
   noBuffet: boolean;
+  /** Só no Regra 3: a receita é oferecida aos buffets (o ADM do Regra 3 escolhe). */
+  oferecida?: boolean;
 }
 export interface NossosModelos {
   /** A tela no próprio Regra 3: só a marca do Natal, sem copiar. */
@@ -46,6 +48,9 @@ export function criarNossosModelos(buscar: Buscar = buscarPadrao) {
     excluirProdutos: (ids: string[]) => produtos.excluir(ids),
     async copiarReceitas(ids: string[]): Promise<void> {
       await pedir(buscar, `${base()}/receitas/copiar`, { ids });
+    },
+    async oferecerReceita(id: string, oferecida: boolean): Promise<void> {
+      await pedir(buscar, `${base()}/receitas/oferecer`, { id, oferecida });
     },
     async marcarNatal(id: string, natal: boolean): Promise<void> {
       await pedir(buscar, `${base()}/natal`, { id, natal });

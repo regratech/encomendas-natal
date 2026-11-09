@@ -58,6 +58,11 @@ export function NossosModelos() {
     mutationFn: ({ id, valor }: { id: string; valor: boolean }) => api.marcarNatal(id, valor),
     onSuccess: () => consultas.invalidateQueries({ queryKey: ['nossos-modelos'] }),
   });
+  // as receitas oferecidas (só no Regra 3; decisão da dona de 09/11/2026)
+  const oferecer = useMutation({
+    mutationFn: ({ id, valor }: { id: string; valor: boolean }) => api.oferecerReceita(id, valor),
+    onSuccess: () => consultas.invalidateQueries({ queryKey: ['nossos-modelos'] }),
+  });
 
   const dados = lista.data;
   const ocupado = mudar.isPending;
@@ -76,7 +81,13 @@ export function NossosModelos() {
         ) : lista.isError || !dados ? (
           <Alerta>{lista.error instanceof Error ? lista.error.message : 'Não foi possível carregar.'}</Alerta>
         ) : dados.regra3 ? (
-          <NoRegra3 aba={aba} dados={dados} aoMarcar={(id, valor) => natal.mutate({ id, valor })} ocupado={natal.isPending} />
+          <NoRegra3
+            aba={aba}
+            dados={dados}
+            aoMarcar={(id, valor) => natal.mutate({ id, valor })}
+            aoOferecer={(id, valor) => oferecer.mutate({ id, valor })}
+            ocupado={natal.isPending || oferecer.isPending}
+          />
         ) : aba === 'produtos' ? (
           <ListaParaCopiar key="produtos" rotulo="Produtos" itens={dados.produtos.map(doProduto)} ocupado={ocupado} aoCopiar={copiarProdutos} aoExcluir={excluirProdutos} />
         ) : aba === 'receitas' ? (
@@ -93,6 +104,7 @@ export function NossosModelos() {
         {comEncomenda && <p role="status" className="text-sm text-muted-foreground">{AVISO_DE_ENCOMENDAS_EM_ABERTO}</p>}
         {mudar.isError && <Alerta className="mb-0">{mensagemDo(mudar.error)}</Alerta>}
         {natal.isError && <Alerta className="mb-0">{mensagemDo(natal.error)}</Alerta>}
+        {oferecer.isError && <Alerta className="mb-0">{mensagemDo(oferecer.error)}</Alerta>}
       </div>
     </div>
   );
@@ -218,9 +230,40 @@ function ListaParaCopiar({
   );
 }
 
-/** No Regra 3: o catálogo como os buffets veem; em Produtos, a marca do Natal de cada um (muda na hora). */
-function NoRegra3({ aba, dados, aoMarcar, ocupado }: { aba: Aba; dados: Modelos; aoMarcar(id: string, natal: boolean): void; ocupado: boolean }) {
-  if (aba === 'receitas') return <ListaSimples rotulo="Receitas" textos={dados.receitas.map((r) => ({ id: r.id, texto: `${emFrase(r.titulo)} (${r.categoria})` }))} />;
+/**
+ * No Regra 3: o catálogo; em Produtos, a marca do Natal de cada um; em Receitas, "Oferecer" (a receita aparece para os
+ * buffets copiarem). As duas marcas mudam na hora.
+ */
+function NoRegra3({
+  aba,
+  dados,
+  aoMarcar,
+  aoOferecer,
+  ocupado,
+}: {
+  aba: Aba;
+  dados: Modelos;
+  aoMarcar(id: string, natal: boolean): void;
+  aoOferecer(id: string, oferecida: boolean): void;
+  ocupado: boolean;
+}) {
+  if (aba === 'receitas')
+    return (
+      <ul className="grid gap-2" aria-label="Receitas">
+        {dados.receitas.map((r) => (
+          <li key={r.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+            <span className="text-sm">{`${emFrase(r.titulo)} (${r.categoria})`}</span>
+            <CaixaDeSelecao
+              rotulo="Oferecer"
+              aria-label={`${emFrase(r.titulo)}: oferecer`}
+              checked={r.oferecida === true}
+              disabled={ocupado}
+              onChange={(e) => aoOferecer(r.id, e.target.checked)}
+            />
+          </li>
+        ))}
+      </ul>
+    );
   if (aba === 'eventos')
     return (
       <section aria-labelledby="titulo-do-natal" className="grid gap-3">
