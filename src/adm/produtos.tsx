@@ -1,7 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ChevronRight, Package, Plus, Store } from 'lucide-react';
+import { ChevronRight, Copy, Package, Plus, Store } from 'lucide-react';
 import { useState } from 'react';
 import { AbasDasSecoes } from '@/adm/secao-de-configuracao';
+import { useEhORegra3 } from '@/autenticacao/sessao';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { Seletor } from '@/componentes/ui/seletor';
@@ -42,17 +43,26 @@ function useMudarDisponibilidade() {
   });
 }
 
-type AbaDosProdutos = 'na-vitrine' | 'meus-produtos';
+type AbaDosProdutos = 'na-vitrine' | 'meus-produtos' | 'do-regra3';
 const ABAS_DOS_PRODUTOS: { id: AbaDosProdutos; titulo: string; icone: typeof Package }[] = [
   { id: 'na-vitrine', titulo: 'Na vitrine', icone: Store },
   { id: 'meus-produtos', titulo: 'Meus produtos', icone: Package },
+  { id: 'do-regra3', titulo: 'Do Regra 3', icone: Copy },
 ];
+
+/** O produto está na aba? "Do Regra 3" são os copiados de lá (`origemNoRegra3`); no próprio Regra 3, todos são dele. */
+function estaNaAba(p: Produto, aba: AbaDosProdutos, ehRegra3: boolean): boolean {
+  if (aba === 'na-vitrine') return apareceNaLoja(p);
+  const doRegra3 = !ehRegra3 && !!p.origemNoRegra3;
+  return aba === 'do-regra3' ? doRegra3 : !doRegra3;
+}
 
 /**
  * `/adm/produtos`: os produtos em lista, por categoria, com o preço de venda e a disponibilidade (À Venda, Esgotado
  * Visível ou Fora Da Vitrine) de cada um; um clique abre a janela do produto. "Novo Produto" cadastra um à mão. O PAX
- * (planejar evento) saiu desta página (pedido da dona de 04/11/2026). Duas abas (09/11/2026): "Na vitrine" (o que o
- * cliente vê: `apareceNaLoja`, À Venda ou Esgotado Visível e com preço de venda) e "Meus produtos" (todos do buffet; a página abre nela, como era antes das abas).
+ * (planejar evento) saiu desta página (pedido da dona de 04/11/2026). Abas (09/11/2026): "Na vitrine" (o que o cliente
+ * vê: `apareceNaLoja`, À Venda ou Esgotado Visível e com preço de venda, de todas as origens), "Meus produtos" (os criados
+ * pelo buffet; a página abre nela) e "Do Regra 3" (os copiados de lá; some no próprio Regra 3, onde tudo é "meu").
  */
 export function Produtos() {
   const produtos = useProdutos();
@@ -62,10 +72,12 @@ export function Produtos() {
   const [novo, setNovo] = useState(false);
   const [categoriasAbertas, setCategoriasAbertas] = useState(false);
   const [aba, setAba] = useState<AbaDosProdutos>('meus-produtos');
+  const ehRegra3 = useEhORegra3();
+  const abas = ehRegra3 ? ABAS_DOS_PRODUTOS.filter((a) => a.id !== 'do-regra3') : ABAS_DOS_PRODUTOS;
   const pronto = !!produtos.data && !!embalagens.data && !!categorias.data;
   const erro = produtos.isError || embalagens.isError || categorias.isError;
   // na ordem da lista do buffet (04/11/2026); o produto antigo de uma categoria fora da lista fica numa com o nome gravado
-  const lista = pronto ? produtos.data!.filter((p) => aba === 'meus-produtos' || apareceNaLoja(p)) : [];
+  const lista = pronto ? produtos.data!.filter((p) => estaNaAba(p, aba, ehRegra3)) : [];
   const secoes = categoriasDaTela(categorias.data ?? [], lista.map((p) => p.categoria))
     .map((categoria) => ({ categoria, itens: lista.filter((p) => p.categoria === categoria) }))
     .filter((s) => s.itens.length > 0);
@@ -95,7 +107,7 @@ export function Produtos() {
       {pronto && (
         <>
           <div className="mb-6">
-            <AbasDasSecoes rotulo="Produtos" deitadas ativa={aba} aoEscolher={(id) => setAba(id as AbaDosProdutos)} partes={ABAS_DOS_PRODUTOS} />
+            <AbasDasSecoes rotulo="Produtos" deitadas ativa={aba} aoEscolher={(id) => setAba(id as AbaDosProdutos)} partes={abas} />
           </div>
           <div role="tabpanel" id={`painel-${aba}`} aria-labelledby={`aba-${aba}`}>
             {secoes.map((s) => (

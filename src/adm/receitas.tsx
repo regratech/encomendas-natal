@@ -1,6 +1,8 @@
-import { Check, ChevronRight, Plus, Search } from 'lucide-react';
+import { BookOpen, Check, ChevronRight, Copy, Plus, Search } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { AbasDasSecoes } from '@/adm/secao-de-configuracao';
+import { useEhORegra3 } from '@/autenticacao/sessao';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { Input } from '@/componentes/ui/input';
@@ -33,18 +35,30 @@ function ingredientesDe(r: Receita, cadastro: Cadastro): string[] {
   return r.blocos.flatMap((b) => b.ingredientes.map((i) => i[0]));
 }
 
+type AbaDasReceitas = 'minhas-receitas' | 'do-regra3';
+const ABAS_DAS_RECEITAS: { id: AbaDasReceitas; titulo: string; icone: typeof BookOpen }[] = [
+  { id: 'minhas-receitas', titulo: 'Minhas receitas', icone: BookOpen },
+  { id: 'do-regra3', titulo: 'Do Regra 3', icone: Copy },
+];
+
 /**
  * `/adm/receitas`: busca por nome ou ingrediente, atalhos de categoria e as receitas agrupadas por categoria, com o custo
- * calculado. As receitas da planilha e as novas (criadas em "Nova Receita") ficam na mesma lista.
+ * calculado. As receitas da planilha e as novas (criadas em "Nova Receita") ficam na mesma lista. Abas (09/11/2026):
+ * "Minhas receitas" (as criadas pelo buffet; a página abre nela) e "Do Regra 3" (as copiadas de lá, com
+ * `origemNoRegra3`); no próprio Regra 3 a segunda some e todas são "minhas". A busca e as categorias valem dentro da aba.
  */
 export function Receitas() {
   const { cadastro, carregando, erro } = useCadastro();
   const precos = usePrecos();
   const [busca, setBusca] = useState('');
   const [categoria, setCategoria] = useState<string | null>(null);
+  const [aba, setAba] = useState<AbaDasReceitas>('minhas-receitas');
+  const ehRegra3 = useEhORegra3();
+  const abas = ehRegra3 ? ABAS_DAS_RECEITAS.filter((a) => a.id !== 'do-regra3') : ABAS_DAS_RECEITAS;
   const excluida = (useLocation().state as { excluida?: boolean } | null)?.excluida === true;
 
-  const todas = cadastro?.receitas ?? [];
+  // "Do Regra 3": as copiadas de lá; no próprio Regra 3, todas são dele
+  const todas = (cadastro?.receitas ?? []).filter((r) => (!ehRegra3 && !!r.origemNoRegra3) === (aba === 'do-regra3'));
   const categorias = todas.map((r) => r.categoria).filter((c, i, a) => a.indexOf(c) === i);
   const termo = semAcento(busca.trim());
   const visiveis = todas.filter(
@@ -83,35 +97,49 @@ export function Receitas() {
       {(carregando || precos.isLoading) && <Carregando />}
       {cadastro && precos.data && (
         <>
-          <div className="relative mb-3">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-fraca" aria-hidden />
-            <Input
-              type="search"
-              aria-label="Buscar receita"
-              placeholder="Receita ou ingrediente"
-              className="pl-10"
-              value={busca}
-              onChange={(e) => setBusca(e.target.value)}
+          <div className="mb-6">
+            <AbasDasSecoes
+              rotulo="Receitas"
+              deitadas
+              ativa={aba}
+              aoEscolher={(id) => {
+                setAba(id as AbaDasReceitas);
+                setCategoria(null);
+              }}
+              partes={abas}
             />
           </div>
-          <nav aria-label="Categorias" className="-mx-4 mb-8 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
-            {[null, ...categorias].map((c) => (
-              <button
-                key={c ?? 'todas'}
-                type="button"
-                aria-pressed={categoria === c}
-                onClick={() => setCategoria(c)}
-                className={cn(PILULA, categoria === c ? 'border-primary bg-accent font-semibold text-accent-foreground' : 'bg-card text-muted-foreground')}
-              >
-                {c === null ? 'Todas' : c || SEM_CATEGORIA}
-              </button>
-            ))}
-          </nav>
-          {grupos.length === 0 ? (
-            <p className="py-10 text-center text-muted-foreground">Nenhuma receita encontrada.</p>
-          ) : (
-            grupos.map((g) => <Grupo key={g.categoria} categoria={g.categoria || SEM_CATEGORIA} receitas={g.receitas} precos={precos.data} cadastro={cadastro} />)
-          )}
+          <div role="tabpanel" id={`painel-${aba}`} aria-labelledby={`aba-${aba}`}>
+            <div className="relative mb-3">
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-fraca" aria-hidden />
+              <Input
+                type="search"
+                aria-label="Buscar receita"
+                placeholder="Receita ou ingrediente"
+                className="pl-10"
+                value={busca}
+                onChange={(e) => setBusca(e.target.value)}
+              />
+            </div>
+            <nav aria-label="Categorias" className="-mx-4 mb-8 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
+              {[null, ...categorias].map((c) => (
+                <button
+                  key={c ?? 'todas'}
+                  type="button"
+                  aria-pressed={categoria === c}
+                  onClick={() => setCategoria(c)}
+                  className={cn(PILULA, categoria === c ? 'border-primary bg-accent font-semibold text-accent-foreground' : 'bg-card text-muted-foreground')}
+                >
+                  {c === null ? 'Todas' : c || SEM_CATEGORIA}
+                </button>
+              ))}
+            </nav>
+            {grupos.length === 0 ? (
+              <p className="py-10 text-center text-muted-foreground">Nenhuma receita encontrada.</p>
+            ) : (
+              grupos.map((g) => <Grupo key={g.categoria} categoria={g.categoria || SEM_CATEGORIA} receitas={g.receitas} precos={precos.data} cadastro={cadastro} />)
+            )}
+          </div>
         </>
       )}
     </div>
