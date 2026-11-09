@@ -100,7 +100,7 @@ describe('ADM: Configurações', () => {
   it('salvar o nome do buffet, a chave PIX, o WhatsApp e o endereço de retirada em campos grava na configuração', async () => {
     const { u, repos } = await abrirConfiguracoes();
     expect(screen.getByRole('heading', { name: 'Configurações', level: 1 })).toBeInTheDocument();
-    await u.type(screen.getByLabelText('Nome do buffet'), '  Buffet   da Dona ');
+    await u.type(await screen.findByLabelText('Nome do buffet'), '  Buffet   da Dona ');
     await u.type(screen.getByLabelText('Chave PIX'), 'pix@buffet.com');
     await u.type(screen.getByLabelText('WhatsApp para contato'), '11912345678');
     expect(screen.getByLabelText('WhatsApp para contato')).toHaveValue('(11) 91234-5678');
@@ -156,7 +156,7 @@ describe('ADM: Configurações', () => {
       expect(within(parte(titulo)).getByRole('button', { name: botao })).toBeInTheDocument();
     }
     await abrirAba(u, 'Informações do buffet');
-    expect(within(parte('Pagamento')).getByLabelText('Chave PIX')).toBeInTheDocument();
+    expect(await within(parte('Pagamento')).findByLabelText('Chave PIX')).toBeInTheDocument();
     expect(within(parte('Pagamento')).getByLabelText('WhatsApp para contato')).toBeInTheDocument();
     await abrirAba(u, 'Acessos da equipe');
     expect(within(parte(/^acessos da equipe$/i)).getByRole('link', { name: /^gerenciar acessos$/i })).toBeInTheDocument();
