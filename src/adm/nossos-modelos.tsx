@@ -1,13 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { BookOpen, CalendarHeart, Package } from 'lucide-react';
-import { useId, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { JanelaDeCompartilhar, resultadoDoEnvio } from '@/adm/janela-de-compartilhar';
 import { AbasDasSecoes } from '@/adm/secao-de-configuracao';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { CaixaDeSelecao } from '@/componentes/ui/caixa-de-selecao';
 import { DialogFooter } from '@/componentes/ui/dialog';
-import { Label } from '@/componentes/ui/label';
+import { criarCaixaDeEntrada, type ClienteDaCaixa } from '@/dados/caixa-de-entrada';
 import { criarNossosModelos, type NossosModelos as Modelos, type ProdutoDosModelos } from '@/dados/nossos-modelos';
+import { TEXTO_DO_AVISO_DE_MODELO } from '@/dominio/novidades-do-regra3';
 import { emFrase } from '@/lib/titulo';
 import { AVISO_DE_ENCOMENDAS_EM_ABERTO, AVISO_DE_EXCLUIR } from './produtos-festasalva';
 
@@ -33,14 +36,16 @@ const mensagemDo = (erro: unknown) => (erro instanceof Error ? erro.message : St
  * Produtos (cada um vem com a receita), Receitas (só a receita) e Eventos › Natal ("Pegar tudo do Natal" ou "Escolher
  * itens"). O que o buffet já tem aparece como "Já está no seu buffet" e não duplica; o produto copiado pode sair do
  * buffet ("Excluir", com o aviso de sempre). No Regra 3 a página mostra o catálogo, a marca do Natal de cada produto, o
- * "Oferecer" de cada receita e, em cada produto e receita, "Avisar os buffets" (desenho de 09/11/2026, item 4: o aviso vai
- * só aos buffets que têm a cópia, com um recado opcional).
+ * "Oferecer" de cada receita e, em cada produto e receita, "Avisar os buffets" (desenho de 09/11/2026, item 4), que abre a
+ * janela "Compartilhar" da central de avisos com os buffets que têm a cópia já marcados. `?aba=receitas` (ou `eventos`)
+ * abre direto na aba (o "Ver em Nossos modelos" da caixa de entrada).
  */
 export function NossosModelos() {
   const api = useMemo(() => criarNossosModelos(), []);
   const consultas = useQueryClient();
   const lista = useQuery({ queryKey: ['nossos-modelos'], queryFn: () => api.listar() });
-  const [aba, setAba] = useState<Aba>('produtos');
+  const [busca] = useSearchParams();
+  const [aba, setAba] = useState<Aba>(() => ABAS.find((a) => a.id === busca.get('aba'))?.id ?? 'produtos');
   const [comEncomenda, setComEncomenda] = useState(false);
 
   const mudar = useMutation({
@@ -89,7 +94,6 @@ export function NossosModelos() {
             dados={dados}
             aoMarcar={(id, valor) => natal.mutate({ id, valor })}
             aoOferecer={(id, valor) => oferecer.mutate({ id, valor })}
-            aoAvisar={(item, id, recado) => api.avisar(item, id, recado)}
             ocupado={natal.isPending || oferecer.isPending}
           />
         ) : aba === 'produtos' ? (
@@ -243,16 +247,15 @@ function NoRegra3({
   dados,
   aoMarcar,
   aoOferecer,
-  aoAvisar,
   ocupado,
 }: {
   aba: Aba;
   dados: Modelos;
   aoMarcar(id: string, natal: boolean): void;
   aoOferecer(id: string, oferecida: boolean): void;
-  aoAvisar: AoAvisar;
   ocupado: boolean;
 }) {
+  const caixa = useMemo(() => criarCaixaDeEntrada(), []);
   if (aba === 'receitas')
     return (
       <ul className="grid gap-2" aria-label="Receitas">
@@ -266,7 +269,7 @@ function NoRegra3({
               disabled={ocupado}
               onChange={(e) => aoOferecer(r.id, e.target.checked)}
             />
-            <AvisarOsBuffets aoAvisar={(recado) => aoAvisar('receita', r.id, recado)} />
+            <AvisarOsBuffets caixa={caixa} item="receita" id={r.id} nome={r.titulo} />
           </li>
         ))}
       </ul>
@@ -286,79 +289,52 @@ function NoRegra3({
         <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <span className="text-sm">{doProduto(p).texto}</span>
           <CaixaDeSelecao rotulo="Natal" aria-label={`${emFrase(p.nome)}: Natal`} checked={p.natal} disabled={ocupado} onChange={(e) => aoMarcar(p.id, e.target.checked)} />
-          <AvisarOsBuffets aoAvisar={(recado) => aoAvisar('produto', p.id, recado)} />
+          <AvisarOsBuffets caixa={caixa} item="produto" id={p.id} nome={p.nome} />
         </li>
       ))}
     </ul>
   );
 }
 
-type AoAvisar = (item: 'produto' | 'receita', id: string, recado: string) => Promise<number>;
-
-/** O recado opcional do ADM do Regra 3 (o servidor corta no mesmo tamanho). */
-const MAXIMO_DO_RECADO = 500;
-
-/** A quantos buffets o aviso foi. */
-const resultadoDoAviso = (buffets: number) =>
-  buffets === 0 ? 'Nenhum buffet tem uma cópia deste item.' : `Aviso enviado para ${buffets} ${buffets === 1 ? 'buffet' : 'buffets'}.`;
-
 /**
- * "Avisar os buffets" numa linha do Regra 3: abre o "Recado (opcional)" e "Enviar aviso"; o aviso vai só aos buffets que
- * têm a cópia do item (o servidor escolhe). Depois mostra a quantos foi.
+ * "Avisar os buffets" numa linha do Regra 3: abre a janela "Compartilhar" (central de avisos, 09/11/2026) com os buffets
+ * que têm a cópia do item já marcados e o título e o texto do aviso "modelo atualizado" já escritos. Depois mostra a
+ * quantos foi.
  */
-function AvisarOsBuffets({ aoAvisar }: { aoAvisar(recado: string): Promise<number> }) {
-  const id = useId();
+function AvisarOsBuffets({ caixa, item, id, nome }: { caixa: ClienteDaCaixa; item: 'produto' | 'receita'; id: string; nome: string }) {
   const [aberto, setAberto] = useState(false);
-  const [recado, setRecado] = useState('');
-  const enviar = useMutation({
-    mutationFn: () => aoAvisar(recado.trim()),
-    onSuccess: () => {
-      setAberto(false);
-      setRecado('');
-    },
-  });
+  const [enviado, setEnviado] = useState<number | null>(null);
+  const titulo = item === 'produto' ? `Produto atualizado no Regra 3: ${emFrase(nome)}` : `Receita atualizada no Regra 3: ${emFrase(nome)}`;
   return (
-    <div className="basis-full">
-      {aberto ? (
-        <div className="grid gap-2 rounded-md border border-border p-3">
-          <div className="space-y-1.5">
-            <Label htmlFor={`${id}-recado`}>Recado (opcional)</Label>
-            <textarea
-              id={`${id}-recado`}
-              className="campo-caixa h-auto min-h-[4rem] resize-y py-2 text-[15px] leading-snug"
-              value={recado}
-              maxLength={MAXIMO_DO_RECADO}
-              onChange={(e) => setRecado(e.target.value)}
-            />
-          </div>
-          {enviar.isError && <Alerta className="mb-0">{mensagemDo(enviar.error)}</Alerta>}
-          <div className="flex flex-wrap justify-end gap-2">
-            <Button variant="outline" size="sm" disabled={enviar.isPending} onClick={() => setAberto(false)}>
-              Cancelar
-            </Button>
-            <Button size="sm" disabled={enviar.isPending} onClick={() => enviar.mutate()}>
-              Enviar aviso
-            </Button>
-          </div>
-        </div>
-      ) : (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              enviar.reset();
-              setAberto(true);
-            }}
-          >
-            Avisar os buffets
-          </Button>
-          {enviar.isSuccess && (
-            <span role="status" className="text-[13px] text-muted-foreground">
-              {resultadoDoAviso(enviar.data)}
-            </span>
-          )}
-        </div>
+    <div className="flex basis-full flex-wrap items-center gap-x-3 gap-y-1">
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => {
+          setEnviado(null);
+          setAberto(true);
+        }}
+      >
+        Avisar os buffets
+      </Button>
+      {enviado !== null && (
+        <span role="status" className="text-[13px] text-muted-foreground">
+          {resultadoDoEnvio(enviado)}
+        </span>
+      )}
+      {aberto && (
+        <JanelaDeCompartilhar
+          caixa={caixa}
+          origem={{ tipo: 'modelo', item, id }}
+          item={{ item, id }}
+          tituloInicial={titulo}
+          textoInicial={TEXTO_DO_AVISO_DE_MODELO}
+          aoFechar={() => setAberto(false)}
+          aoEnviar={(buffets) => {
+            setEnviado(buffets);
+            setAberto(false);
+          }}
+        />
       )}
     </div>
   );

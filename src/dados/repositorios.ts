@@ -606,6 +606,11 @@ const chaveDaImagemDaEmbalagem = (id: string) => `encomendas:embalagem-imagem:${
 const chaveDoComprovante = (pedidoId: string) => `encomendas:comprovante:${pedidoId}`;
 
 const normalizarEmail = (e: string) => e.trim().toLowerCase();
+/** O valor como texto com as chaves em ordem (o mesmo produto ou receita com os campos noutra ordem dá o mesmo texto). */
+const textoEstavel = (v: unknown): string =>
+  JSON.stringify(v, (_chave, valor: unknown) =>
+    valor && typeof valor === 'object' && !Array.isArray(valor) ? Object.fromEntries(Object.entries(valor).sort(([a], [b]) => a.localeCompare(b))) : valor,
+  );
 
 export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDosRepositorios = {}): Repositorios {
   function ler<T>(chave: string, padrao: () => T): T {
@@ -704,7 +709,7 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
    */
   function novidadeSeMudou(item: 'produto' | 'receita', antes: { id: string } | undefined, depois: { id: string }, nome: string) {
     if (!opcoes.registrarNovidadesDoRegra3) return;
-    if (antes && JSON.stringify(antes) === JSON.stringify(depois)) return;
+    if (antes && textoEstavel(antes) === textoEstavel(depois)) return;
     const tipo = item === 'produto' ? (antes ? 'produto-alterado' : 'produto-novo') : antes ? 'receita-alterada' : 'receita-nova';
     const registro = registroGuardado(armazenamento.getItem(CHAVE_DAS_NOVIDADES_DO_REGRA3));
     gravar(CHAVE_DAS_NOVIDADES_DO_REGRA3, comNovidade(registro, { tipo, item, itemId: depois.id, nome }, new Date().toISOString()));

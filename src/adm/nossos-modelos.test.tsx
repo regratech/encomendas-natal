@@ -39,6 +39,12 @@ function servidor(regra3 = false) {
       return json({ ok: true });
     }
     if (endereco === '/api/nossos-modelos/avisar') return json({ buffets: corpo.id === 'salada' ? 0 : 2 });
+    // a janela "Compartilhar" (central de avisos): os buffets ativos; com o item, os que têm a cópia
+    if (endereco.startsWith('/api/plataforma/destinatarios')) {
+      const comItem = endereco.includes('id=torta');
+      return json({ buffets: [{ id: 'b1', nome: 'Buffet Um', ...(endereco.includes('item=') && { temCopia: comItem }) }, { id: 'b2', nome: 'Buffet Dois', ...(endereco.includes('item=') && { temCopia: false }) }] });
+    }
+    if (endereco === '/api/plataforma/compartilhar') return json({ aviso: { id: 'a1' }, buffets: corpo.para === 'todos' ? 2 : corpo.para.length });
     if (endereco === '/api/nossos-modelos/natal') {
       if (corpo.natal) foraDoNatal.delete(corpo.id);
       else foraDoNatal.add(corpo.id);
@@ -172,7 +178,7 @@ describe('Nossos modelos nas telas', () => {
     await waitFor(() => expect((painel().getByLabelText('Molho da salada: oferecer') as HTMLInputElement).checked).toBe(true));
   });
 
-  it('no Regra 3: "Avisar os buffets" num produto e numa receita, com o recado opcional', async () => {
+  it('no Regra 3: "Avisar os buffets" abre a janela "Compartilhar" com os buffets que têm a cópia marcados e o texto já escrito', async () => {
     s = servidor(true);
     vi.stubGlobal('fetch', s.fetch);
     const u = userEvent.setup();
@@ -181,29 +187,50 @@ describe('Nossos modelos nas telas', () => {
     await painel().findByText(/Torta de frango/);
     const torta = within(linhaDa('Torta de frango'));
     await u.click(torta.getByRole('button', { name: 'Avisar os buffets' }));
-    await u.type(torta.getByLabelText('Recado (opcional)'), 'Foto nova.');
-    await u.click(torta.getByRole('button', { name: 'Enviar aviso' }));
-    await waitFor(() => expect(s.pedidos.find((p) => p.endereco === '/api/nossos-modelos/avisar')?.corpo).toEqual({ item: 'produto', id: 'torta', recado: 'Foto nova.' }));
-    expect(await torta.findByText('Aviso enviado para 2 buffets.')).toBeInTheDocument();
-    expect(torta.queryByLabelText('Recado (opcional)')).toBeNull();
+    const janela = within(await screen.findByRole('dialog'));
+    expect(janela.getByRole('radio', { name: 'Escolher buffets' })).toBeChecked();
+    expect(await janela.findByRole('checkbox', { name: 'Buffet Um' })).toBeChecked();
+    expect(janela.getByRole('checkbox', { name: 'Buffet Dois' })).not.toBeChecked();
+    expect(janela.getByLabelText('Título')).toHaveValue('Produto atualizado no Regra 3: Torta de frango');
+    expect(janela.getByLabelText('Texto')).toHaveValue('Você pode atualizar a sua cópia com a versão do Regra 3 ou continuar com a sua.');
+    await u.type(janela.getByLabelText('Texto'), ' Foto nova.');
+    await u.click(janela.getByRole('button', { name: 'Compartilhar' }));
+    await waitFor(() =>
+      expect(s.pedidos.find((p) => p.endereco === '/api/plataforma/compartilhar')?.corpo).toEqual({
+        origem: { tipo: 'modelo', item: 'produto', id: 'torta' },
+        para: ['b1'],
+        titulo: 'Produto atualizado no Regra 3: Torta de frango',
+        texto: 'Você pode atualizar a sua cópia com a versão do Regra 3 ou continuar com a sua. Foto nova.',
+      }),
+    );
+    expect(await torta.findByText('Aviso enviado para 1 buffet.')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).toBeNull();
 
-    // nenhum buffet com a cópia
+    // nenhum buffet com a cópia: nada marcado, "Compartilhar" só depois de escolher; cancelar fecha sem enviar
     const salada = within(linhaDa('Salada de grãos'));
     await u.click(salada.getByRole('button', { name: 'Avisar os buffets' }));
-    await u.click(salada.getByRole('button', { name: 'Enviar aviso' }));
-    expect(await salada.findByText('Nenhum buffet tem uma cópia deste item.')).toBeInTheDocument();
-    // cancelar fecha sem enviar
-    const bolo = within(linhaDa('Bolo de cenoura'));
-    await u.click(bolo.getByRole('button', { name: 'Avisar os buffets' }));
-    await u.click(bolo.getByRole('button', { name: 'Cancelar' }));
-    expect(bolo.queryByLabelText('Recado (opcional)')).toBeNull();
-    expect(s.pedidos.filter((p) => p.endereco === '/api/nossos-modelos/avisar')).toHaveLength(2);
+    const outra = within(await screen.findByRole('dialog'));
+    expect(await outra.findByRole('checkbox', { name: 'Buffet Um' })).not.toBeChecked();
+    expect(outra.getByRole('button', { name: 'Compartilhar' })).toBeDisabled();
+    await u.click(outra.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(s.pedidos.filter((p) => p.endereco === '/api/plataforma/compartilhar')).toHaveLength(1);
 
     await u.click(screen.getByRole('tab', { name: 'Receitas' }));
     const massa = within((await painel().findByText(/Massa de torta/)).closest('li')!);
     await u.click(massa.getByRole('button', { name: 'Avisar os buffets' }));
-    await u.click(massa.getByRole('button', { name: 'Enviar aviso' }));
-    await waitFor(() => expect(s.pedidos.filter((p) => p.endereco === '/api/nossos-modelos/avisar').at(-1)?.corpo).toEqual({ item: 'receita', id: 'r-torta', recado: '' }));
+    const daReceita = within(await screen.findByRole('dialog'));
+    expect(daReceita.getByLabelText('Título')).toHaveValue('Receita atualizada no Regra 3: Massa de torta');
+    await u.click(await daReceita.findByRole('radio', { name: 'Todos os buffets' }));
+    await u.click(daReceita.getByRole('button', { name: 'Compartilhar' }));
+    await waitFor(() => expect(s.pedidos.filter((p) => p.endereco === '/api/plataforma/compartilhar').at(-1)?.corpo).toMatchObject({ origem: { tipo: 'modelo', item: 'receita', id: 'r-torta' }, para: 'todos' }));
+  });
+
+  it('"?aba=receitas" abre direto na aba Receitas (o "Ver em Nossos modelos" da caixa)', async () => {
+    const u = userEvent.setup();
+    renderizarApp('/adm/nossos-modelos?aba=receitas');
+    await entrar(u);
+    expect(await screen.findByRole('tab', { name: 'Receitas' })).toHaveAttribute('aria-selected', 'true');
   });
 
   it('num buffet: sem "Avisar os buffets"', async () => {

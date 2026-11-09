@@ -30,6 +30,9 @@ describe('novidades do Regra 3 nos repositórios', () => {
     const guardado = (await r.produtos.listar()).find((x) => x.id === p.id)!;
     await r.produtos.salvar(guardado);
     expect(m.getItem(CHAVE_DAS_NOVIDADES_DO_REGRA3)).toBe(antes);
+    // os mesmos campos noutra ordem (como a tela pode mandar): também não
+    await r.produtos.salvar(Object.fromEntries(Object.entries(guardado).reverse()) as typeof guardado);
+    expect(m.getItem(CHAVE_DAS_NOVIDADES_DO_REGRA3)).toBe(antes);
     // um produto da semente, mudado: "Produto alterado"
     const outro = (await r.produtos.listar()).find((x) => x.id !== p.id)!;
     await r.produtos.salvar({ ...outro, descricao: 'Nova descrição' });

@@ -7,19 +7,26 @@
  * para todos os buffets na aba "Festa salva". O aviso "modelo atualizado" (desenho de 09/11/2026, item 4) traz
  * "Atualizar com a versão do Regra 3": troca a cópia do buffet (o servidor confere) e depois mostra "Atualizado".
  *
+ * A central de avisos (desenho `2026-11-09-central-de-avisos`): no Regra 3, a aba "Novidades do Regra 3" (o registro do
+ * que muda nele e as novidades do sistema, cada uma com "Compartilhar"); o "Novo aviso" escolhe os buffets; os enviados
+ * mostram para quais. No buffet, o aviso com um produto ou uma receita que ele ainda não tem traz "Ver em Nossos modelos"
+ * e "Copiar para o meu buffet"; o que ele já tem, "Atualizar com a versão do Regra 3". Nada entra sem o clique.
+ *
  * Não confundir com Configurações › Notificações (`notificacoes.tsx`, o registro dos e-mails mandados aos clientes).
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Bell, Megaphone, Store } from 'lucide-react';
-import { useEffect, useId, useState, type FormEvent } from 'react';
+import { Bell, Megaphone, Sparkles, Store } from 'lucide-react';
+import { useEffect, useId, useMemo, useState, type FormEvent } from 'react';
 import { Link, Navigate } from 'react-router-dom';
+import { EscolhaDosBuffets, escolhaPronta, JanelaDeCompartilhar, paraDaEscolha, resultadoDoEnvio, CHAVE_DOS_DESTINATARIOS, type Escolha } from '@/adm/janela-de-compartilhar';
 import { AbasDasSecoes } from '@/adm/secao-de-configuracao';
 import { useSessaoAdm } from '@/autenticacao/sessao';
 import { Campo } from '@/componentes/campo';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { Label } from '@/componentes/ui/label';
-import { criarCaixaDeEntrada, type ClienteDaCaixa } from '@/dados/caixa-de-entrada';
+import { criarCaixaDeEntrada, type AvisoEnviado, type ClienteDaCaixa, type OrigemDoCompartilhar } from '@/dados/caixa-de-entrada';
+import { criarNossosModelos } from '@/dados/nossos-modelos';
 import {
   ehAcaoDeAtualizarModelo,
   linkDoItem,
@@ -31,11 +38,13 @@ import {
   type ComLida,
   type ItemDoBuffet,
 } from '@/dominio/caixa-de-entrada';
+import { textoSugerido, tituloDaNovidade } from '@/dominio/novidades-do-regra3';
 import { cn } from '@/lib/utils';
 
 export const caixaPadrao = criarCaixaDeEntrada();
 export const CHAVE_DA_CAIXA = ['caixa-de-entrada'];
 const CHAVE_DOS_ENVIADOS = ['avisos-enviados'];
+const CHAVE_DAS_NOVIDADES = ['novidades-do-regra3'];
 /** De quanto em quanto tempo o sino pergunta de novo (além de reler a cada mudança dos dados do buffet). */
 const INTERVALO_DO_SINO = 60_000;
 
@@ -95,7 +104,7 @@ export function SinoDaCaixa({ caixa = caixaPadrao }: { caixa?: ClienteDaCaixa })
   );
 }
 
-type Aba = 'festa-salva' | 'meu-buffet';
+type Aba = 'festa-salva' | 'meu-buffet' | 'novidades';
 
 /** `/adm/caixa-de-entrada`. */
 export function CaixaDeEntrada({ caixa = caixaPadrao }: { caixa?: ClienteDaCaixa }) {
@@ -136,7 +145,7 @@ export function CaixaDeEntrada({ caixa = caixaPadrao }: { caixa?: ClienteDaCaixa
   if (consulta.isLoading) return <Carregando />;
   if (consulta.isError || !consulta.data) return <Alerta className="mt-8">Não foi possível carregar a caixa de entrada.</Alerta>;
 
-  const { festaSalva, meuBuffet, naoLidas } = consulta.data;
+  const { festaSalva, meuBuffet, naoLidas, regra3 } = consulta.data;
   const naoLidasDe = (lista: { lida: boolean }[]) => lista.filter((x) => !x.lida).length;
   const aba: Aba = escolhida ?? (naoLidasDe(festaSalva) === 0 && naoLidasDe(meuBuffet) > 0 ? 'meu-buffet' : 'festa-salva');
   const comNumero = (titulo: string, lista: { lida: boolean }[]) => (naoLidasDe(lista) > 0 ? `${titulo} (${naoLidasDe(lista)})` : titulo);
@@ -169,6 +178,8 @@ export function CaixaDeEntrada({ caixa = caixaPadrao }: { caixa?: ClienteDaCaixa
         partes={[
           { id: 'festa-salva', titulo: comNumero('Festa salva', festaSalva), icone: Megaphone },
           { id: 'meu-buffet', titulo: comNumero('Meu buffet', meuBuffet), icone: Store },
+          // só no Regra 3 (o servidor diz): o que muda nele e as novidades do sistema
+          ...(regra3 ? [{ id: 'novidades', titulo: 'Novidades do Regra 3', icone: Sparkles }] : []),
         ]}
       />
       <div role="tabpanel" id={`painel-${aba}`} aria-labelledby={`aba-${aba}`} className="mt-5 grid gap-6">
@@ -177,6 +188,8 @@ export function CaixaDeEntrada({ caixa = caixaPadrao }: { caixa?: ClienteDaCaixa
             {outrosBuffets && <NovoAviso caixa={caixa} />}
             {!outrosBuffets && <ListaDeAvisos avisos={festaSalva} rotulo="Festa salva" aoAbrir={lerItem} caixa={caixa} />}
           </>
+        ) : aba === 'novidades' && regra3 ? (
+          <NovidadesDoRegra3 caixa={caixa} />
         ) : (
           <ListaDoBuffet itens={meuBuffet} aoAbrir={lerItem} />
         )}
@@ -198,12 +211,15 @@ function ListaDeAvisos({
   rotulo,
   aoAbrir,
   caixa,
+  comDestinatarios,
 }: {
-  avisos: (AvisoDaPlataforma & Partial<ComLida<object>> & { atualizado?: boolean })[];
+  avisos: (AvisoEnviado & Partial<ComLida<object>> & { atualizado?: boolean })[];
   rotulo: string;
   aoAbrir?(a: { id: string; lida: boolean }): void;
-  /** Na caixa do buffet: o aviso "modelo atualizado" ganha "Atualizar com a versão do Regra 3". */
+  /** Na caixa do buffet: o aviso com um produto ou uma receita ganha "Copiar para o meu buffet" ou "Atualizar com a versão do Regra 3". */
   caixa?: ClienteDaCaixa;
+  /** Nos enviados (só no Regra 3): para quais buffets. */
+  comDestinatarios?: boolean;
 }) {
   const [abertos, setAbertos] = useState<Set<string>>(new Set());
   if (avisos.length === 0) return <Vazia />;
@@ -232,16 +248,69 @@ function ListaDeAvisos({
               <span className="min-w-0 flex-1">
                 <span className={cn('block break-words', naoLida ? 'font-semibold' : 'font-medium')}>{a.titulo}</span>
                 <span className="numeros block text-[13px] text-muted-foreground">{quando(a.em)}</span>
+                {comDestinatarios && <span className="block text-[13px] text-muted-foreground">{paraQuem(a)}</span>}
               </span>
             </button>
             {aberto && <p className="whitespace-pre-line break-words px-4 pb-4 pl-9 text-[15px] leading-snug">{a.texto}</p>}
-            {aberto && caixa && ehAcaoDeAtualizarModelo(a.acao) && <AtualizarModelo caixa={caixa} avisoId={a.id} atualizado={a.atualizado === true} />}
+            {aberto && caixa && ehAcaoDeAtualizarModelo(a.acao) && <AcaoDoModelo caixa={caixa} aviso={a} acao={a.acao} />}
           </li>
         );
       })}
     </ul>
   );
 }
+
+/** Para quais buffets foi (nos enviados do Regra 3). */
+function paraQuem(a: AvisoEnviado) {
+  if (!a.para || a.paraTodos) return 'Para todos os buffets';
+  return `Para: ${(a.destinatarios ?? []).join(', ')}`;
+}
+
+/**
+ * O aviso com um produto ou uma receita do Regra 3, na caixa do buffet: o que ele ainda não tem traz "Ver em Nossos
+ * modelos" e "Copiar para o meu buffet" (as regras de Nossos modelos, o servidor confere o aviso); o que ele já tem,
+ * "Atualizar com a versão do Regra 3". Quem sabe se o buffet tem é a lista de Nossos modelos; sem ela (fora da lista, ou
+ * sem carregar), o aviso "modelo atualizado" fica com o "Atualizar" de antes e os outros, só com o texto.
+ */
+function AcaoDoModelo({ caixa, aviso, acao }: { caixa: ClienteDaCaixa; aviso: AvisoDaPlataforma & { atualizado?: boolean }; acao: { item: 'produto' | 'receita'; id: string } }) {
+  const modelos = useMemo(() => criarNossosModelos(), []);
+  const cliente = useQueryClient();
+  const lista = useQuery({ queryKey: ['nossos-modelos'], queryFn: () => modelos.listar(), retry: false });
+  const copiar = useMutation({
+    mutationFn: () => caixa.copiarModelo(aviso.id),
+    // os produtos, as receitas e os insumos mudaram: tudo é lido de novo
+    onSuccess: () => cliente.invalidateQueries(),
+  });
+  if (copiar.isSuccess)
+    return (
+      <p role="status" className="px-4 pb-4 pl-9 text-[13px] font-medium text-success">
+        Já está no seu buffet
+      </p>
+    );
+  const doItem = acao.item === 'produto' ? lista.data?.produtos.find((p) => p.id === acao.id) : lista.data?.receitas.find((r) => r.id === acao.id);
+  if (aviso.atualizado || doItem?.noBuffet || (!doItem && aviso.tipo === TIPO_DO_AVISO_DE_MODELO))
+    return <AtualizarModelo caixa={caixa} avisoId={aviso.id} atualizado={aviso.atualizado === true} />;
+  if (!doItem) return null;
+  return (
+    <div className="grid gap-2 px-4 pb-4 pl-9">
+      {copiar.isError && <Alerta className="mb-0">{copiar.error instanceof Error ? copiar.error.message : 'Não foi possível copiar.'}</Alerta>}
+      <div className="flex flex-wrap gap-2">
+        <Button asChild variant="outline" size="sm">
+          <Link to={`/adm/nossos-modelos?aba=${acao.item === 'produto' ? 'produtos' : 'receitas'}`}>
+            {/* padrão-dos-textos: manter (o nome da aba, "Nossos modelos") */}
+            Ver em Nossos modelos
+          </Link>
+        </Button>
+        <Button size="sm" disabled={copiar.isPending} onClick={() => copiar.mutate()}>
+          Copiar para o meu buffet
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/** O tipo do aviso "modelo atualizado" (o "Avisar os buffets" de Nossos modelos). */
+const TIPO_DO_AVISO_DE_MODELO = 'modelo-atualizado';
 
 /**
  * "Atualizar com a versão do Regra 3" no aviso "modelo atualizado": o servidor troca a cópia do buffet (e marca o aviso);
@@ -307,22 +376,29 @@ function ListaDoBuffet({ itens, aoAbrir }: { itens: ComLida<ItemDoBuffet>[]; aoA
   );
 }
 
-/** O Regra 3 (a administradora da plataforma): escrever um aviso para todos os buffets e ver os enviados. */
+/**
+ * O Regra 3 (a administradora da plataforma): escrever um aviso para todos os buffets ou só para os escolhidos e ver os
+ * enviados (com para quais buffets).
+ */
 function NovoAviso({ caixa }: { caixa: ClienteDaCaixa }) {
   const id = useId();
   const cliente = useQueryClient();
   const enviados = useQuery({ queryKey: CHAVE_DOS_ENVIADOS, queryFn: () => caixa.avisosEnviados() });
   const [titulo, setTitulo] = useState('');
   const [texto, setTexto] = useState('');
+  const [escolha, setEscolha] = useState<Escolha>({ todos: true, escolhidos: new Set() });
+  // a lista dos buffets só quando vai escolher
+  const buffets = useQuery({ queryKey: [...CHAVE_DOS_DESTINATARIOS, '', ''], queryFn: () => caixa.destinatarios(), enabled: !escolha.todos });
   const enviar = useMutation({
-    mutationFn: () => caixa.enviarAviso(titulo.trim(), texto.trim()),
+    mutationFn: () => caixa.enviarAviso(titulo.trim(), texto.trim(), paraDaEscolha(escolha)),
     onSuccess: () => {
       setTitulo('');
       setTexto('');
+      setEscolha({ todos: true, escolhidos: new Set() });
       void cliente.invalidateQueries({ queryKey: CHAVE_DOS_ENVIADOS });
     },
   });
-  const pronto = titulo.trim() !== '' && texto.trim() !== '';
+  const pronto = titulo.trim() !== '' && texto.trim() !== '' && escolhaPronta(escolha);
   function aoEnviar(e: FormEvent) {
     e.preventDefault();
     if (pronto && !enviar.isPending) enviar.mutate();
@@ -344,17 +420,110 @@ function NovoAviso({ caixa }: { caixa: ClienteDaCaixa }) {
             maxLength={MAXIMO_DO_TEXTO_DO_AVISO}
           />
         </div>
+        <EscolhaDosBuffets buffets={buffets.data ?? []} escolha={escolha} aoMudar={setEscolha} desligada={enviar.isPending} />
+        {!escolha.todos && buffets.isError && <Alerta className="mb-0">{buffets.error instanceof Error ? buffets.error.message : 'Não foi possível carregar.'}</Alerta>}
         {enviar.isError && <Alerta>{enviar.error instanceof Error ? enviar.error.message : 'Não foi possível enviar o aviso.'}</Alerta>}
         <div>
           <Button type="submit" disabled={!pronto || enviar.isPending}>
-            Enviar para todos os buffets
+            {escolha.todos ? 'Enviar para todos os buffets' : 'Enviar para os buffets escolhidos'}
           </Button>
         </div>
       </form>
       <section className="grid gap-3">
         <h2 className="text-lg font-semibold">Avisos enviados</h2>
-        {enviados.isLoading ? <Carregando /> : <ListaDeAvisos avisos={enviados.data ?? []} rotulo="Avisos enviados" />}
+        {enviados.isLoading ? <Carregando /> : <ListaDeAvisos avisos={enviados.data ?? []} rotulo="Avisos enviados" comDestinatarios />}
       </section>
+    </>
+  );
+}
+
+/** Uma linha da aba "Novidades do Regra 3": uma entrada do registro ou uma novidade do sistema. */
+interface LinhaDaNovidade {
+  chave: string;
+  origem: OrigemDoCompartilhar;
+  titulo: string;
+  /** O texto que já vem escrito ao compartilhar. */
+  texto: string;
+  /** Para ordenar (a mais nova primeiro) e mostrar. */
+  em: string;
+  quando: string;
+  sistema?: boolean;
+  compartilhado?: { em: string; buffets: number };
+}
+
+const dia = (iso: string) => new Date(iso).toLocaleDateString('pt-BR');
+const compartilhadoEm = (c: { em: string; buffets: number }) => `Compartilhado em ${dia(c.em)} com ${c.buffets} ${c.buffets === 1 ? 'buffet' : 'buffets'}`;
+
+/**
+ * A aba "Novidades do Regra 3" (só no Regra 3): o que mudou nele (uma entrada por item por dia) e as novidades do sistema,
+ * a mais nova primeiro; cada uma com "Compartilhar" (a janela) e, depois, quando e com quantos buffets foi.
+ */
+function NovidadesDoRegra3({ caixa }: { caixa: ClienteDaCaixa }) {
+  const cliente = useQueryClient();
+  const consulta = useQuery({ queryKey: CHAVE_DAS_NOVIDADES, queryFn: () => caixa.novidades() });
+  const [compartilhando, setCompartilhando] = useState<LinhaDaNovidade | null>(null);
+  const [enviado, setEnviado] = useState<{ chave: string; buffets: number } | null>(null);
+  if (consulta.isLoading) return <Carregando />;
+  if (consulta.isError || !consulta.data) return <Alerta>{consulta.error instanceof Error ? consulta.error.message : 'Não foi possível carregar.'}</Alerta>;
+  const linhas: LinhaDaNovidade[] = [
+    ...consulta.data.sistema.map((n) => ({
+      chave: `sistema:${n.id}`,
+      origem: { tipo: 'sistema' as const, id: n.id },
+      titulo: n.titulo,
+      texto: n.texto,
+      em: n.data,
+      quando: dia(`${n.data}T12:00:00`),
+      sistema: true,
+      ...(n.compartilhado && { compartilhado: n.compartilhado }),
+    })),
+    ...consulta.data.entradas.map((e) => ({
+      chave: e.id,
+      origem: { tipo: 'registro' as const, id: e.id },
+      titulo: tituloDaNovidade(e),
+      texto: textoSugerido(e),
+      em: e.em,
+      quando: quando(e.em),
+      ...(e.compartilhado && { compartilhado: e.compartilhado }),
+    })),
+  ].sort((a, b) => b.em.localeCompare(a.em));
+  if (linhas.length === 0) return <Vazia />;
+  return (
+    <>
+      <ul aria-label="Novidades do Regra 3" className="grid gap-2">
+        {linhas.map((l) => (
+          <li key={l.chave} className={cn(CARTAO, 'flex flex-wrap items-start justify-between gap-x-3 gap-y-2 px-4 py-3')}>
+            <span className="min-w-0 flex-1">
+              {l.sistema && <span className="block text-[12px] font-semibold text-primary">Novidade do sistema</span>}
+              <span className="block break-words font-medium">{l.titulo}</span>
+              <span className="numeros block text-[13px] text-muted-foreground">{l.quando}</span>
+              {l.compartilhado && <span className="block text-[13px] text-success">{compartilhadoEm(l.compartilhado)}</span>}
+              {enviado?.chave === l.chave && (
+                <span role="status" className="block text-[13px] text-muted-foreground">
+                  {resultadoDoEnvio(enviado.buffets)}
+                </span>
+              )}
+            </span>
+            <Button variant="outline" size="sm" onClick={() => setCompartilhando(l)}>
+              Compartilhar
+            </Button>
+          </li>
+        ))}
+      </ul>
+      {compartilhando && (
+        <JanelaDeCompartilhar
+          caixa={caixa}
+          origem={compartilhando.origem}
+          tituloInicial={compartilhando.titulo}
+          textoInicial={compartilhando.texto}
+          aoFechar={() => setCompartilhando(null)}
+          aoEnviar={(buffets) => {
+            setEnviado({ chave: compartilhando.chave, buffets });
+            setCompartilhando(null);
+            void cliente.invalidateQueries({ queryKey: CHAVE_DAS_NOVIDADES });
+            void cliente.invalidateQueries({ queryKey: CHAVE_DOS_ENVIADOS });
+          }}
+        />
+      )}
     </>
   );
 }
