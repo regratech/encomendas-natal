@@ -20,8 +20,9 @@ export function AbrirVitrineDoBuffet({ plataforma = plataformaPadrao }: { plataf
     pedido.current = true;
     plataforma
       .entrar(id)
-      // o servidor diz o ADM do buffet (/<nome>/adm/pedidos): a vitrine é o começo do mesmo endereço
-      .then(({ endereco }) => window.location.replace(endereco.replace(/adm\/pedidos$/, '')))
+      // o servidor diz o ADM do buffet (/<nome>/adm/pedidos): a vitrine é o começo do mesmo endereço, sem a barra no fim
+      // ("/<nome>/" não abre no site)
+      .then(({ endereco }) => window.location.replace(endereco.replace(/\/adm\/pedidos$/, '') || '/'))
       .catch((e: unknown) => setErro(e instanceof Error ? e.message : String(e)));
   }, [outrosBuffets, plataforma, id]);
   if (erro) return <Alerta className="mt-8">{erro}</Alerta>;
