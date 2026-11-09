@@ -51,4 +51,16 @@ describe('ADM: Produtos "Na vitrine" e "Meus produtos"', () => {
     await u.click(screen.getByRole('tab', { name: 'Na vitrine' }));
     expect(await screen.findByRole('button', { name: new RegExp(NOME) })).toBeInTheDocument();
   });
+
+  it('"Na vitrine" é o que o cliente vê: o produto "À venda" sem preço de venda não está nela e o "Pôr na vitrine" dele fica desativado', async () => {
+    const repos = criarRepositoriosLocais(localStorage);
+    // como um produto antigo guardado sem preço (o cadastro de hoje recusa gravar assim)
+    const todos = await repos.produtos.listar();
+    localStorage.setItem('encomendas:produtos', JSON.stringify(todos.map((p) => (p.id === TORTA ? { ...p, modoDePreco: 'informado', disponibilidade: 'a-venda' } : p))));
+    const { u } = await abrir();
+    expect(within(linha()).getByRole('button', { name: 'Pôr na vitrine' })).toBeDisabled();
+    expect(within(linha()).queryByRole('button', { name: 'Tirar da vitrine' })).toBeNull();
+    await u.click(screen.getByRole('tab', { name: 'Na vitrine' }));
+    expect(screen.queryByRole('button', { name: new RegExp(NOME) })).toBeNull();
+  });
 });

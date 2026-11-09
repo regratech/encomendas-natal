@@ -11,6 +11,7 @@ import { categoriasDaTela } from '@/dominio/categorias';
 import { arredondar, formatarReais } from '@/dominio/dinheiro';
 import { precoDeVenda } from '@/dominio/precificacao';
 import {
+  apareceNaLoja,
   comDisponibilidade,
   disponibilidadeDe,
   DISPONIBILIDADES,
@@ -51,7 +52,7 @@ const ABAS_DOS_PRODUTOS: { id: AbaDosProdutos; titulo: string; icone: typeof Pac
  * `/adm/produtos`: os produtos em lista, por categoria, com o preço de venda e a disponibilidade (À Venda, Esgotado
  * Visível ou Fora Da Vitrine) de cada um; um clique abre a janela do produto. "Novo Produto" cadastra um à mão. O PAX
  * (planejar evento) saiu desta página (pedido da dona de 04/11/2026). Duas abas (09/11/2026): "Na vitrine" (o que o
- * cliente vê: tudo menos Fora Da Vitrine) e "Meus produtos" (todos do buffet; a página abre nela, como era antes das abas).
+ * cliente vê: `apareceNaLoja`, À Venda ou Esgotado Visível e com preço de venda) e "Meus produtos" (todos do buffet; a página abre nela, como era antes das abas).
  */
 export function Produtos() {
   const produtos = useProdutos();
@@ -64,7 +65,7 @@ export function Produtos() {
   const pronto = !!produtos.data && !!embalagens.data && !!categorias.data;
   const erro = produtos.isError || embalagens.isError || categorias.isError;
   // na ordem da lista do buffet (04/11/2026); o produto antigo de uma categoria fora da lista fica numa com o nome gravado
-  const lista = pronto ? produtos.data!.filter((p) => aba === 'meus-produtos' || disponibilidadeDe(p) !== 'oculto') : [];
+  const lista = pronto ? produtos.data!.filter((p) => aba === 'meus-produtos' || apareceNaLoja(p)) : [];
   const secoes = categoriasDaTela(categorias.data ?? [], lista.map((p) => p.categoria))
     .map((categoria) => ({ categoria, itens: lista.filter((p) => p.categoria === categoria) }))
     .filter((s) => s.itens.length > 0);
@@ -161,8 +162,9 @@ function ListaDaCategoria({
                     </option>
                   ))}
                 </Seletor>
-                {/* tirar da vitrine não apaga: o produto fica em "Meus produtos" (09/11/2026); sem preço de venda, só fica fora */}
-                {disponibilidadeDe(p) === 'oculto' ? (
+                {/* tirar da vitrine não apaga: o produto fica em "Meus produtos" (09/11/2026); sem preço de venda, o cliente não o vê
+                    e ele só pode ficar fora (o "Pôr na vitrine" desativado) */}
+                {!apareceNaLoja(p) ? (
                   <Button variant="outline" size="sm" className="shrink-0" disabled={!temPrecoDeVenda(p)} onClick={() => mudar.mutate({ id: p.id, disponibilidade: 'a-venda' })}>
                     Pôr na vitrine
                   </Button>
