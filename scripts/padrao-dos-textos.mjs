@@ -30,13 +30,15 @@ import ts from 'typescript';
 const RAIZ = fileURLToPath(new URL('../', import.meta.url));
 export const PASTAS = ['src', 'testes', 'server'];
 /**
- * Fora da conferência das maiúsculas: a regra e os testes dela e os nomes da planilha da dona.
+ * Fora da conferência das maiúsculas: a regra e os testes dela, os nomes da planilha da dona e a lista das marcas e
+ * nomes próprios que ficam com maiúscula nos textos que entram da planilha.
  */
 const FORA = new Set([
   'src/lib/titulo.ts',
   'src/lib/titulo.test.ts',
   'src/lib/padrao-dos-textos.test.ts',
   'src/dominio/insumos-da-planilha.ts',
+  'src/dominio/padrao-de-escrita.ts',
 ]);
 const MARCA = 'padrão-dos-textos: manter';
 

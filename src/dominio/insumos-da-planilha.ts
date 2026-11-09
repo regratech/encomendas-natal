@@ -12,6 +12,7 @@ import {
   type Insumo,
   type Unidade,
 } from './insumos';
+import { noPadraoDeEscrita } from './padrao-de-escrita';
 
 /**
  * Uma linha da planilha de insumos da dona, como foi extraída para `dados-origem/insumos-da-planilha.json` (só
@@ -34,17 +35,19 @@ export interface ItemDaPlanilha {
  * original guardado na subcategoria). Chave: o nome normalizado.
  */
 // padrão-dos-textos: manter (a chave é o nome normalizado, sem acento de propósito)
-const CATEGORIAS_UNIDAS: Record<string, string> = { 'bebidas nao alcoolicas': 'BEBIDAS NÃO ALC' };
+const CATEGORIAS_UNIDAS: Record<string, string> = { 'bebidas nao alcoolicas': 'Bebidas não alc' };
 
 /**
  * Categorias escritas errado na planilha: o cadastro mostra e guarda o nome certo (decisão da dona em 13/10/2026). Não é
  * uma união: nada vai para a subcategoria. Chave: o nome normalizado como veio.
  */
-const CATEGORIAS_CORRIGIDAS: Record<string, string> = { laticineos: 'LATICÍNIOS' };
+const CATEGORIAS_CORRIGIDAS: Record<string, string> = { laticineos: 'Laticínios' };
 /** O nome certo da categoria (quando a planilha a escreve errado), ou ela mesma. */
 export const categoriaCorrigida = (categoria: string) => CATEGORIAS_CORRIGIDAS[chaveDaCategoria(categoria)] ?? categoria;
 
 const limpo = (t: string | null | undefined) => (t ?? '').replace(/\s+/g, ' ').trim();
+/** Texto com letras e todo em maiúsculas (como as categorias vêm da planilha). */
+const todaEmMaiusculas = (t: string) => /\p{L}/u.test(t) && t === t.toLocaleUpperCase('pt-BR');
 
 /**
  * Itens que a planilha traz com o FC vazio e que a dona mandou registrar com FC 1 (13/10/2026): são bebidas, sem perda
@@ -124,7 +127,7 @@ export interface RelatorioDoRegistro {
   codigosRepetidos: { codigo: string; nomes: string[] }[];
   /** Categorias unidas a outra de mesmo sentido (o nome original ficou na subcategoria). */
   categoriasUnidas: (Linha & { de: string; para: string })[];
-  /** Insumos só das receitas (não estão na planilha): quantos estão no grupo "Itens Das Receitas". */
+  /** Insumos só das receitas (não estão na planilha): quantos estão no grupo "Itens das receitas". */
   dasReceitas: number;
   /** Quantos insumos o cadastro tem depois do registro. */
   noCadastro: number;
@@ -137,7 +140,7 @@ export interface RelatorioDoRegistro {
  * O item que passou a ficar de fora e que um registro anterior tinha criado é retirado, só se ninguém mexeu nele
  * (`motivoParaManter`); `idsComMovimentacao`: os insumos que têm movimentação de estoque (nunca são retirados).
  * `chavesDasReceitas`: os nomes (normalizados) dos ingredientes das receitas da planilha; o insumo sem categoria que
- * veio delas e não está na planilha vai para o grupo "Itens Das Receitas".
+ * veio delas e não está na planilha vai para o grupo "Itens das receitas".
  */
 export function registrarItensDaPlanilha(
   insumos: readonly Insumo[],
@@ -177,7 +180,8 @@ export function registrarItensDaPlanilha(
   let mudou = false;
 
   for (const item of itens) {
-    const nome = limpo(item.nome);
+    // o nome no padrão de escrita da dona (só muda maiúscula/minúscula: a chave, e o insumo achado, são os mesmos)
+    const nome = noPadraoDeEscrita(limpo(item.nome));
     const chave = chaveDoInsumo(nome);
     const codigo = limpo(item.codigo);
     const linha: Linha = { linha: item.linha, nome, codigo };
@@ -218,8 +222,8 @@ export function registrarItensDaPlanilha(
     if (fc === undefined) relatorio.semFC.push(linha);
     const original = limpo(item.categoria);
     const unida = CATEGORIAS_UNIDAS[chaveDaCategoria(original)];
-    const categoria = categoriaCorrigida(unida ?? original);
-    const subcategoria = limpo(item.subcategoria) || (unida ? original : '');
+    const categoria = noPadraoDeEscrita(categoriaCorrigida(unida ?? original));
+    const subcategoria = noPadraoDeEscrita(limpo(item.subcategoria) || (unida ? original : ''));
     if (unida) relatorio.categoriasUnidas.push({ ...linha, de: original, para: unida });
     if (!categoria) relatorio.semCategoria.push(linha);
     const tipoDeEmbalagem = limpo(item.embalagem);
@@ -275,14 +279,20 @@ export function registrarItensDaPlanilha(
       mudou = true;
     }
   });
-  // categoria escrita errado em quem já estava guardado: passa a ter o nome certo
+  // categoria escrita errado em quem já estava guardado: passa a ter o nome certo; e a categoria ou subcategoria toda em
+  // maiúsculas (guardada como veio da planilha, antes do padrão de escrita) passa ao padrão, para não repetir o grupo
   const corrigidas = new Map<string, { de: string; para: string; insumos: number }>();
   lista.forEach((i, indice) => {
-    const certa = categoriaCorrigida(i.categoria);
-    if (certa === i.categoria || aRetirar.has(indice)) return;
-    const conta = corrigidas.get(i.categoria) ?? { de: i.categoria, para: certa, insumos: 0 };
-    corrigidas.set(i.categoria, { ...conta, insumos: conta.insumos + 1 });
-    lista[indice] = { ...i, categoria: certa };
+    if (aRetirar.has(indice)) return;
+    const corrigida = categoriaCorrigida(i.categoria);
+    const certa = corrigida !== i.categoria || todaEmMaiusculas(i.categoria) ? noPadraoDeEscrita(corrigida) : i.categoria;
+    const subcategoria = i.subcategoria && todaEmMaiusculas(i.subcategoria) ? noPadraoDeEscrita(i.subcategoria) : i.subcategoria;
+    if (certa === i.categoria && subcategoria === i.subcategoria) return;
+    if (certa !== i.categoria) {
+      const conta = corrigidas.get(i.categoria) ?? { de: i.categoria, para: certa, insumos: 0 };
+      corrigidas.set(i.categoria, { ...conta, insumos: conta.insumos + 1 });
+    }
+    lista[indice] = { ...i, categoria: certa, ...(subcategoria !== i.subcategoria && { subcategoria }) };
     mudou = true;
   });
   relatorio.categoriasCorrigidas = [...corrigidas.values()];

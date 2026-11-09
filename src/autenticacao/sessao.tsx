@@ -36,6 +36,11 @@ interface SessaoGeral {
   /** Esta aba passa a usar a conta de outra aba (uma de `contas`), na tela do `caminho`. */
   usarConta(de: string, caminho: string): Promise<void>;
   /**
+   * A vitrine do Regra 3 só dos administradores (06/11/2026): esta aba (a loja, área do cliente) passa a usar a conta de
+   * administrador aberta em outra aba deste navegador, como uma aba nova do ADM (a única; com várias, a primeira).
+   */
+  usarAdmDeOutraAba(): Promise<void>;
+  /**
    * Entrar geral (04/11/2026): o endereço é a raiz do endereço principal (as rotas da raiz: a página de entrar geral e o
    * ADM). `undefined`: o servidor ainda não respondeu.
    */
@@ -283,6 +288,13 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
       usarConta: async (de, caminho) => {
         await acesso.usarConta(de, caminho);
         await lerDeNovo(caminho);
+      },
+      usarAdmDeOutraAba: async () => {
+        // a pergunta da área do ADM: a única conta aberta já passa a ser desta aba; com várias, vêm em `contas`
+        const e = await acesso.estado('/adm').catch(() => undefined);
+        const de = e && !e.adm ? e.contas?.[0]?.aba : undefined;
+        if (de) await acesso.usarConta(de, '/adm').catch(() => undefined);
+        await lerDeNovo(globalThis.location?.pathname ?? '/');
       },
       raiz,
     }),

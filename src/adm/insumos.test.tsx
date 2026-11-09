@@ -35,20 +35,20 @@ async function fecharJanela(u: Usuario) {
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 }
 
-const item = (extra: Partial<ItemDaPlanilha> & { nome: string }): ItemDaPlanilha => ({ linha: 1, codigo: null, categoria: 'MASSAS', subcategoria: null, unidade: 'kg', embalagem: null, fc: 1, ...extra });
+const item = (extra: Partial<ItemDaPlanilha> & { nome: string }): ItemDaPlanilha => ({ linha: 1, codigo: null, categoria: 'Massas', subcategoria: null, unidade: 'kg', embalagem: null, fc: 1, ...extra });
 /** As duas linhas do modelo da dona, vindas da planilha: Espaguete (FC 1,02) e Penne (FC 0,54), as duas ainda sem preço. */
 async function comOModelo(repos: Repositorios) {
   await repos.insumos.registrarDaPlanilha([
-    item({ linha: 1, codigo: 'MPZT001', nome: 'Espaguete Zeta', fc: 1.02 }),
-    item({ linha: 2, codigo: 'MPZT002', nome: 'Penne Zeta', fc: 0.54 }),
-    item({ linha: 3, codigo: 'MPZT003', nome: 'Licor Zeta', categoria: 'BEBIDAS ALC', subcategoria: 'LICORES', unidade: 'und', embalagem: 'Caixa', fc: null }),
+    item({ linha: 1, codigo: 'MPZT001', nome: 'Espaguete zeta', fc: 1.02 }),
+    item({ linha: 2, codigo: 'MPZT002', nome: 'Penne zeta', fc: 0.54 }),
+    item({ linha: 3, codigo: 'MPZT003', nome: 'Licor zeta', categoria: 'Bebidas alc', subcategoria: 'Licores', unidade: 'und', embalagem: 'Caixa', fc: null }),
   ]);
 }
 const insumoDe = async (repos: Repositorios, nome: string) => (await repos.insumos.listar()).find((i) => i.nome === nome)!;
 const comPrecosDeBase = (repos: Repositorios, data = '2026-10-10') =>
   repos.insumos.aplicarPrecosDeBase([
-    { nome: 'Espaguete Zeta', preco: 6.98, unidade: 'kg', fonte: 'Mercado Zeta', data },
-    { nome: 'Penne Zeta', preco: 6, unidade: 'kg', fonte: 'Mercado Zeta', data },
+    { nome: 'Espaguete zeta', preco: 6.98, unidade: 'kg', fonte: 'Mercado Zeta', data },
+    { nome: 'Penne zeta', preco: 6, unidade: 'kg', fonte: 'Mercado Zeta', data },
   ]);
 
 afterEach(() => {
@@ -71,15 +71,15 @@ describe('ADM: insumos (a lista limpa)', () => {
     const { u } = await abrirNoAdm('/adm/insumos', repos);
     await screen.findByRole('list', { name: 'Insumos' });
     await buscar(u, 'zeta');
-    expect(nomesNaLista()).toEqual(['Espaguete Zeta', 'Licor Zeta', 'Penne Zeta']);
-    const espaguete = linhaDe('Espaguete Zeta');
+    expect(nomesNaLista()).toEqual(['Espaguete zeta', 'Licor zeta', 'Penne zeta']);
+    const espaguete = linhaDe('Espaguete zeta');
     // pedido da dona de 16/10/2026: o ponto colorido antes do preço saiu (o Preço de Referência fica dito na janela)
-    expect(espaguete).toHaveTextContent(/^Espaguete ZetaR\$ 6,98 \/ kg$/);
+    expect(espaguete).toHaveTextContent(/^Espaguete zetaR\$ 6,98 \/ kg$/);
     expect(espaguete.querySelector('[data-preco-de-referencia]')).toBeNull();
     expect(espaguete.querySelector('[data-preco] .rounded-full')).toBeNull();
-    expect(linhaDe('Penne Zeta')).toHaveTextContent(/R\$ 6,00 \/ kg$/);
-    expect(linhaDe('Licor Zeta')).toHaveTextContent(/^Licor ZetaSem preço$/);
-    for (const nome of ['Espaguete Zeta', 'Licor Zeta', 'Penne Zeta']) {
+    expect(linhaDe('Penne zeta')).toHaveTextContent(/R\$ 6,00 \/ kg$/);
+    expect(linhaDe('Licor zeta')).toHaveTextContent(/^Licor zetaSem preço$/);
+    for (const nome of ['Espaguete zeta', 'Licor zeta', 'Penne zeta']) {
       const linha = linhaDe(nome);
       expect(within(linha).getAllByRole('button')).toHaveLength(1);
       expect(linha.querySelectorAll('input, select, textarea')).toHaveLength(0);
@@ -94,18 +94,18 @@ describe('ADM: insumos (a lista limpa)', () => {
     await comOModelo(repos);
     await comPrecosDeBase(repos);
     const { u } = await abrirNoAdm('/adm/insumos', repos);
-    const espaguete = await abrirItem(u, 'Espaguete Zeta');
+    const espaguete = await abrirItem(u, 'Espaguete zeta');
     // no alto: o grupo e a categoria, o nome e os selos
     expect(espaguete.getByText('Secos e Mercearia · Massas')).toBeInTheDocument();
     expect(espaguete.getByText('Preço de referência', { selector: 'span:not(.sr-only)' })).toBeInTheDocument();
     // Descrição e Categoria são campos
-    expect(espaguete.getByLabelText('Descrição')).toHaveValue('Espaguete Zeta');
-    expect(espaguete.getByLabelText('Categoria')).toHaveValue('MASSAS');
+    expect(espaguete.getByLabelText('Descrição')).toHaveValue('Espaguete zeta');
+    expect(espaguete.getByLabelText('Categoria')).toHaveValue('Massas');
     const ficha = espaguete.getByLabelText('Ficha do insumo');
     expect([...ficha.querySelectorAll('dt')].map((dt) => dt.textContent)).toEqual(['Código', 'Unidade', 'Preço de compra', 'Fator de correção', 'Rendimento', 'Custo líquido']);
     expect(dado(within(ficha), 'Código')).toHaveTextContent('MPZT001');
-    expect(espaguete.getByRole('combobox', { name: 'Unidade: Espaguete Zeta' })).toHaveValue('kg');
-    expect(campoDoPreco('Espaguete Zeta')).toHaveValue('6,98');
+    expect(espaguete.getByRole('combobox', { name: 'Unidade: Espaguete zeta' })).toHaveValue('kg');
+    expect(campoDoPreco('Espaguete zeta')).toHaveValue('6,98');
     expect(dado(within(ficha), 'Fator de correção')).toHaveTextContent('1,02');
     expect(dado(within(ficha), 'Rendimento')).toHaveTextContent('98%');
     expect(dado(within(ficha), 'Custo líquido')).toHaveTextContent('R$ 7,12');
@@ -125,19 +125,19 @@ describe('ADM: insumos (a lista limpa)', () => {
     expect(screen.getByRole('dialog').className).toMatch(/sm:top-1\/2/);
 
     await fecharJanela(u);
-    const penne = await abrirItem(u, 'Penne Zeta');
+    const penne = await abrirItem(u, 'Penne zeta');
     expect(dado(penne, 'Fator de correção')).toHaveTextContent('0,54');
     expect(dado(penne, 'Rendimento')).toHaveTextContent('185%');
     expect(dado(penne, 'Custo líquido')).toHaveTextContent('R$ 3,24');
     await fecharJanela(u);
 
     // sem FC na planilha: mostra o fator usado nas contas (1), sem a marca "Sem FC" (pedido da dona de 16/10/2026)
-    const licor = await abrirItem(u, 'Licor Zeta');
+    const licor = await abrirItem(u, 'Licor zeta');
     expect(licor.queryByText('Sem FC')).toBeNull();
     expect(dado(licor, 'Fator de correção')).toHaveTextContent(/^1,00$/);
     expect(dado(licor, 'Rendimento')).toHaveTextContent(/^100%$/);
     expect(dado(licor, 'Custo líquido')).toHaveTextContent('Sem preço');
-    await u.type(campoDoPreco('Licor Zeta'), '10{Enter}');
+    await u.type(campoDoPreco('Licor zeta'), '10{Enter}');
     await waitFor(() => expect(dado(licor, 'Custo líquido')).toHaveTextContent('R$ 10,00'));
     expect(licor.queryByText('Sem FC')).toBeNull();
     // o aviso do estoque de um item por unidade: "und", com o tipo de embalagem (nunca g ou kg)
@@ -145,7 +145,7 @@ describe('ADM: insumos (a lista limpa)', () => {
     expect(licor.getByText('und (Caixa)')).toBeInTheDocument();
     expect(licor.queryByRole('combobox', { name: 'Unidade do aviso' })).toBeNull();
     expect(licor.getByText('Subcategoria: Licores · Tipo de embalagem: Caixa')).toBeInTheDocument();
-    expect(within(licor.getByRole('combobox', { name: 'Unidade: Licor Zeta' })).getAllByRole('option').map((o) => o.textContent)).toEqual(['g', 'kg', 'ml', 'L', 'und']);
+    expect(within(licor.getByRole('combobox', { name: 'Unidade: Licor zeta' })).getAllByRole('option').map((o) => o.textContent)).toEqual(['g', 'kg', 'ml', 'L', 'und']);
   });
 
   it('o cartão do aviso dos preços fica em destaque, com a data da referência; a contagem diz quantos itens há e quantos estão sem preço', async () => {
@@ -201,24 +201,24 @@ describe('ADM: insumos (a lista limpa)', () => {
     const repos = criarRepositoriosLocais(localStorage);
     await comOModelo(repos);
     const { u } = await abrirNoAdm('/adm/insumos', repos);
-    let janela = await abrirItem(u, 'Espaguete Zeta');
-    expect(campoDoPreco('Espaguete Zeta')).toHaveValue('');
+    let janela = await abrirItem(u, 'Espaguete zeta');
+    expect(campoDoPreco('Espaguete zeta')).toHaveValue('');
 
-    await u.type(campoDoPreco('Espaguete Zeta'), '6,98');
+    await u.type(campoDoPreco('Espaguete zeta'), '6,98');
     await u.tab();
     expect(await janela.findByText('Salvo')).toBeInTheDocument();
     await waitFor(() => expect(dado(janela, 'Custo líquido')).toHaveTextContent('R$ 7,12'));
-    const salvo = await insumoDe(repos, 'Espaguete Zeta');
+    const salvo = await insumoDe(repos, 'Espaguete zeta');
     expect(salvo).toMatchObject({ precoPorEmbalagem: 6.98, quantidadeNaEmbalagem: 1, precoDefinido: true });
     expect(salvo).not.toHaveProperty('semPreco');
     await fecharJanela(u);
-    expect(botaoDe('Espaguete Zeta')).toHaveTextContent('R$ 6,98 / kg');
+    expect(botaoDe('Espaguete zeta')).toHaveTextContent('R$ 6,98 / kg');
 
-    janela = await abrirItem(u, 'Penne Zeta');
-    await u.type(campoDoPreco('Penne Zeta'), '6{Enter}');
+    janela = await abrirItem(u, 'Penne zeta');
+    await u.type(campoDoPreco('Penne zeta'), '6{Enter}');
     await waitFor(() => expect(dado(janela, 'Custo líquido')).toHaveTextContent('R$ 3,24'));
-    expect(campoDoPreco('Penne Zeta')).toHaveValue('6,00');
-    expect(await insumoDe(repos, 'Penne Zeta')).toMatchObject({ precoPorEmbalagem: 6, precoDefinido: true });
+    expect(campoDoPreco('Penne zeta')).toHaveValue('6,00');
+    expect(await insumoDe(repos, 'Penne zeta')).toMatchObject({ precoPorEmbalagem: 6, precoDefinido: true });
   });
 
   it('Preço de referência vem marcado; ao digitar outro valor, a marca some e o preço é da dona; "Confirmar este preço" também', async () => {
@@ -226,28 +226,28 @@ describe('ADM: insumos (a lista limpa)', () => {
     await comOModelo(repos);
     await comPrecosDeBase(repos);
     const { u } = await abrirNoAdm('/adm/insumos', repos);
-    const janela = await abrirItem(u, 'Espaguete Zeta');
+    const janela = await abrirItem(u, 'Espaguete zeta');
     expect(janela.getByText('Preço de referência', { selector: '.sr-only' })).toBeInTheDocument();
     // sair do campo sem mexer não grava nem tira a marca
-    await u.click(campoDoPreco('Espaguete Zeta'));
+    await u.click(campoDoPreco('Espaguete zeta'));
     await u.tab();
-    expect(await insumoDe(repos, 'Espaguete Zeta')).toMatchObject({ precoDeBase: { fonte: 'Mercado Zeta', data: '2026-10-10' }, precoDefinido: false });
+    expect(await insumoDe(repos, 'Espaguete zeta')).toMatchObject({ precoDeBase: { fonte: 'Mercado Zeta', data: '2026-10-10' }, precoDefinido: false });
 
-    await u.clear(campoDoPreco('Espaguete Zeta'));
-    await u.type(campoDoPreco('Espaguete Zeta'), '7,50');
+    await u.clear(campoDoPreco('Espaguete zeta'));
+    await u.type(campoDoPreco('Espaguete zeta'), '7,50');
     await u.tab();
     await waitFor(() => expect(janela.queryByText('Preço de referência', { selector: '.sr-only' })).toBeNull());
-    const salvo = await insumoDe(repos, 'Espaguete Zeta');
+    const salvo = await insumoDe(repos, 'Espaguete zeta');
     expect(salvo).toMatchObject({ precoPorEmbalagem: 7.5, precoDefinido: true });
     expect(salvo).not.toHaveProperty('precoDeBase');
     await fecharJanela(u);
-    expect(linhaDe('Espaguete Zeta').querySelector('[data-preco-de-referencia]')).toBeNull();
+    expect(linhaDe('Espaguete zeta').querySelector('[data-preco-de-referencia]')).toBeNull();
 
-    const penne = await abrirItem(u, 'Penne Zeta');
+    const penne = await abrirItem(u, 'Penne zeta');
     await u.click(penne.getByRole('button', { name: 'Confirmar este preço' }));
     expect(await penne.findByText('Preço confirmado.')).toBeInTheDocument();
     await waitFor(() => expect(penne.queryByRole('button', { name: 'Confirmar este preço' })).toBeNull());
-    expect(await insumoDe(repos, 'Penne Zeta')).toMatchObject({ precoPorEmbalagem: 6, precoDefinido: true });
+    expect(await insumoDe(repos, 'Penne zeta')).toMatchObject({ precoPorEmbalagem: 6, precoDefinido: true });
   });
 
   it('preço que não é número avisa e não grava; apagar o campo não apaga o preço; falha ao gravar avisa', async () => {
@@ -276,15 +276,15 @@ describe('ADM: insumos (a lista limpa)', () => {
     const repos = criarRepositoriosLocais(localStorage);
     await comOModelo(repos);
     const { u } = await abrirNoAdm('/adm/insumos', repos);
-    const janela = await abrirItem(u, 'Penne Zeta');
+    const janela = await abrirItem(u, 'Penne zeta');
     await u.clear(janela.getByLabelText('Descrição'));
-    await u.type(janela.getByLabelText('Descrição'), 'Espaguete Zeta{Enter}');
+    await u.type(janela.getByLabelText('Descrição'), 'Espaguete zeta{Enter}');
     expect(await janela.findByRole('alert')).toHaveTextContent('Já existe um insumo com esse nome.');
     await u.clear(janela.getByLabelText('Descrição'));
     await u.type(janela.getByLabelText('Descrição'), 'Penne Rigate Zeta{Enter}');
     await waitFor(async () => expect(await insumoDe(repos, 'Penne Rigate Zeta')).toBeDefined());
-    await u.selectOptions(janela.getByLabelText('Categoria'), 'BEBIDAS ALC');
-    await waitFor(async () => expect((await insumoDe(repos, 'Penne Rigate Zeta')).categoria).toBe('BEBIDAS ALC'));
+    await u.selectOptions(janela.getByLabelText('Categoria'), 'Bebidas alc');
+    await waitFor(async () => expect((await insumoDe(repos, 'Penne Rigate Zeta')).categoria).toBe('Bebidas alc'));
   });
 
   it('trocar a Unidade grava na hora; com movimentações no estoque, só dentro da mesma medida', async () => {
@@ -293,10 +293,10 @@ describe('ADM: insumos (a lista limpa)', () => {
     const glucose = await criarInsumo(repos, { nome: 'Glucose Zeta' }); // em g
     await lancar(repos, { alvo: 'insumo', alvoId: glucose.id, tipo: 'compra', quantidade: 500 });
     const { u } = await abrirNoAdm('/adm/insumos', repos);
-    const licor = await abrirItem(u, 'Licor Zeta');
-    await u.selectOptions(screen.getByRole('combobox', { name: 'Unidade: Licor Zeta' }), 'L');
+    const licor = await abrirItem(u, 'Licor zeta');
+    await u.selectOptions(screen.getByRole('combobox', { name: 'Unidade: Licor zeta' }), 'L');
     expect(await licor.findByText('Salvo')).toBeInTheDocument();
-    expect(await insumoDe(repos, 'Licor Zeta')).toMatchObject({ unidade: 'L', semPreco: true });
+    expect(await insumoDe(repos, 'Licor zeta')).toMatchObject({ unidade: 'L', semPreco: true });
     await fecharJanela(u);
 
     await abrirItem(u, 'Glucose Zeta');
@@ -311,16 +311,16 @@ describe('ADM: insumos (organização da lista)', () => {
   it('a busca põe primeiro o nome igual e os que começam pelo termo; também acha pelo código', async () => {
     const repos = criarRepositoriosLocais(localStorage);
     await repos.insumos.registrarDaPlanilha([
-      item({ linha: 1, nome: 'Biscoito Zeta de Tomate', categoria: 'SECOS' }),
-      item({ linha: 2, nome: 'Tomate italiano', categoria: 'HORTIFRUTI' }),
-      item({ linha: 3, nome: 'Tomate', categoria: 'HORTIFRUTI', codigo: 'TOM001' }),
+      item({ linha: 1, nome: 'Biscoito zeta de tomate', categoria: 'Secos' }),
+      item({ linha: 2, nome: 'Tomate italiano', categoria: 'Hortifruti' }),
+      item({ linha: 3, nome: 'Tomate', categoria: 'Hortifruti', codigo: 'TOM001' }),
     ]);
     const { u } = await abrirNoAdm('/adm/insumos', repos);
     await screen.findByRole('list', { name: 'Insumos' });
     await buscar(u, 'tomate');
     const nomes = nomesNaLista();
     expect(nomes[0]).toBe('Tomate');
-    expect(nomes.indexOf('Tomate italiano')).toBeLessThan(nomes.indexOf('Biscoito Zeta de Tomate'));
+    expect(nomes.indexOf('Tomate italiano')).toBeLessThan(nomes.indexOf('Biscoito zeta de tomate'));
     await buscar(u, 'tom001');
     expect(nomesNaLista()).toEqual(['Tomate']);
     await buscar(u, 'nada com este nome');
@@ -330,7 +330,7 @@ describe('ADM: insumos (organização da lista)', () => {
   it('grupos principais com a contagem; categoria exata com busca (as do grupo); subcategoria e os filtros de preço e de estoque', async () => {
     const repos = criarRepositoriosLocais(localStorage);
     await comOModelo(repos);
-    await repos.insumos.aplicarPrecosDeBase([{ nome: 'Penne Zeta', preco: 6, unidade: 'kg', fonte: 'Mercado Zeta', data: '2026-10-10' }]);
+    await repos.insumos.aplicarPrecosDeBase([{ nome: 'Penne zeta', preco: 6, unidade: 'kg', fonte: 'Mercado Zeta', data: '2026-10-10' }]);
     const noMinimo = await criarInsumo(repos, { nome: 'Zeta no Mínimo', categoria: 'Massas', estoqueMinimo: 200 });
     await lancar(repos, { alvo: 'insumo', alvoId: noMinimo.id, tipo: 'compra', quantidade: 200 });
     const { u } = await abrirNoAdm('/adm/insumos', repos);
@@ -344,18 +344,18 @@ describe('ADM: insumos (organização da lista)', () => {
     expect(screen.queryByRole('button', { name: /^Congelados/ })).toBeNull();
     await u.click(grupo(/^Secos e mercearia/));
     expect(grupo(/^Secos e mercearia/)).toHaveAttribute('aria-pressed', 'true');
-    expect(nomesNaLista()).toEqual(['Espaguete Zeta', 'Penne Zeta', 'Zeta no Mínimo']);
+    expect(nomesNaLista()).toEqual(['Espaguete zeta', 'Penne zeta', 'Zeta no Mínimo']);
     // a categoria exata: as sugestões são as do grupo escolhido
     expect(campoDaCategoria()).toHaveAttribute('placeholder', 'Categorias de secos e mercearia');
     const sugestoes = document.getElementById(campoDaCategoria().getAttribute('list')!)!;
     expect([...sugestoes.querySelectorAll('option')].map((o) => o.getAttribute('value'))).toEqual(['Massas']);
     await u.type(campoDaCategoria(), 'massas');
-    expect(nomesNaLista()).toEqual(['Espaguete Zeta', 'Penne Zeta', 'Zeta no Mínimo']);
+    expect(nomesNaLista()).toEqual(['Espaguete zeta', 'Penne zeta', 'Zeta no Mínimo']);
 
     await u.selectOptions(screen.getByRole('combobox', { name: 'Preço' }), 'Sem preço');
-    expect(nomesNaLista()).toEqual(['Espaguete Zeta']);
+    expect(nomesNaLista()).toEqual(['Espaguete zeta']);
     await u.selectOptions(screen.getByRole('combobox', { name: 'Preço' }), 'Preço de referência');
-    expect(nomesNaLista()).toEqual(['Penne Zeta']);
+    expect(nomesNaLista()).toEqual(['Penne zeta']);
     await u.selectOptions(screen.getByRole('combobox', { name: 'Preço' }), 'Preço ajustado');
     expect(nomesNaLista()).toEqual(['Zeta no Mínimo']);
     await u.selectOptions(screen.getByRole('combobox', { name: 'Preço' }), 'Todos os preços');
@@ -370,7 +370,7 @@ describe('ADM: insumos (organização da lista)', () => {
     await u.type(campoDaCategoria(), 'Bebidas Alc');
     expect(within(screen.getByRole('combobox', { name: 'Subcategoria' })).getAllByRole('option').map((o) => o.textContent)).toEqual(['Todas as subcategorias', 'Licores (1)']);
     await u.selectOptions(screen.getByRole('combobox', { name: 'Subcategoria' }), 'Licores (1)');
-    expect(nomesNaLista()).toEqual(['Licor Zeta']);
+    expect(nomesNaLista()).toEqual(['Licor zeta']);
     await u.click(screen.getByRole('button', { name: 'Limpar categoria' }));
     await u.click(grupo(/^Todos/));
     expect(nomesNaLista().length).toBeGreaterThan(4);
@@ -378,7 +378,7 @@ describe('ADM: insumos (organização da lista)', () => {
 
   it('com muitos itens a tela desenha só uma página (50 linhas) e anda com Anterior e Próxima', async () => {
     const repos = criarRepositoriosLocais(localStorage);
-    await repos.insumos.registrarDaPlanilha(Array.from({ length: 400 }, (_, n) => item({ linha: n + 1, codigo: `MPZT${n}`, nome: `Zeta Item ${String(n + 1).padStart(3, '0')}` })));
+    await repos.insumos.registrarDaPlanilha(Array.from({ length: 400 }, (_, n) => item({ linha: n + 1, codigo: `MPZT${n}`, nome: `Zeta item ${String(n + 1).padStart(3, '0')}` })));
     const total = (await repos.insumos.listar()).length;
     const { u } = await abrirNoAdm('/adm/insumos', repos);
     await screen.findByRole('list', { name: 'Insumos' });
@@ -387,12 +387,12 @@ describe('ADM: insumos (organização da lista)', () => {
     expect(screen.getByRole('button', { name: 'Anterior' })).toBeDisabled();
 
     await u.click(grupo(/^Secos e mercearia/));
-    expect(nomesNaLista()[0]).toBe('Zeta Item 001');
+    expect(nomesNaLista()[0]).toBe('Zeta item 001');
     await u.click(screen.getByRole('button', { name: 'Próxima' }));
-    expect(nomesNaLista()[0]).toBe('Zeta Item 051');
+    expect(nomesNaLista()[0]).toBe('Zeta item 051');
     expect(within(screen.getByRole('navigation', { name: 'Páginas' })).getByText('Página 2 de 8')).toBeInTheDocument();
     await buscar(u, 'item 399');
-    expect(nomesNaLista()).toEqual(['Zeta Item 399']);
+    expect(nomesNaLista()).toEqual(['Zeta item 399']);
     expect(screen.queryByRole('navigation', { name: 'Páginas' })).toBeNull();
   });
 
@@ -424,7 +424,7 @@ describe('ADM: insumos (Novo insumo)', () => {
     expect(dado(ficha, 'Código')).toHaveTextContent('Sem código');
     expect(dado(ficha, 'Fator de correção')).toHaveTextContent('1,02');
     expect(dado(ficha, 'Custo líquido')).toHaveTextContent('Sem preço');
-    expect(await insumoDe(repos, 'Fusilli Zeta')).toMatchObject({ categoria: 'MASSAS', unidade: 'kg', fc: 1.02, semPreco: true, precoDefinido: false, quantidadeNaEmbalagem: 1, saldo: 0 });
+    expect(await insumoDe(repos, 'Fusilli Zeta')).toMatchObject({ categoria: 'Massas', unidade: 'kg', fc: 1.02, semPreco: true, precoDefinido: false, quantidadeNaEmbalagem: 1, saldo: 0 });
   });
 
   it('com preço, ele já é da dona; mostra as mensagens das regras e não grava (obrigatórios, preço negativo, FC zero e nome repetido)', async () => {

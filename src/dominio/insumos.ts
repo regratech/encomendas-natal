@@ -95,7 +95,7 @@ export const comAvisoAtual = <T extends Pick<Insumo, 'alertaQuando'>>(i: T): T =
 
 /** Os insumos que nasceram dos ingredientes das receitas da planilha e não estão na planilha de insumos ficam neste grupo. */
 // padrão-dos-textos: manter (é o valor guardado nos insumos; na tela ele passa por `rotuloDaCategoria`)
-export const CATEGORIA_DAS_RECEITAS = 'Itens Das Receitas';
+export const CATEGORIA_DAS_RECEITAS = 'Itens das receitas';
 
 /** De onde veio um preço de base (pesquisa de mercado): mostrado, discreto, no detalhe do item. */
 export interface OrigemDoPrecoDeBase {
@@ -427,8 +427,8 @@ export interface GrupoDeInsumos {
 export const chaveDaCategoria = (categoria: string | undefined) => normalizarNome(categoria ?? '');
 
 /**
- * As categorias em uso, com quantos itens cada uma tem e as suas subcategorias: em ordem alfabética, com "Itens Das
- * Receitas" e os sem categoria no fim. Maiúsculas, acentos e espaços não separam categorias.
+ * As categorias em uso, com quantos itens cada uma tem e as suas subcategorias: em ordem alfabética, com "Itens das
+ * receitas" e os sem categoria no fim. Maiúsculas, acentos e espaços não separam categorias.
  */
 export function gruposDeInsumos(insumos: readonly Pick<Insumo, 'categoria' | 'subcategoria'>[]): GrupoDeInsumos[] {
   type Sub = GrupoDeInsumos['subcategorias'][number];

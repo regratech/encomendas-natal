@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ACESSO_ADM_DE_TESTE as ACESSO_ADM } from '@/autenticacao/acesso-local';
 import { PRODUTOS_DA_PLANILHA } from '@/dados/semente';
-import { CABECALHO_DA_AREA } from '@/dominio/destinos';
+import { CABECALHO_DA_ABA, CABECALHO_DA_AREA } from '@/dominio/destinos';
 import { criarAutenticacaoFalsa } from '../testes/autenticacao-falsa';
 import { navegador, resultado } from '../testes/navegador';
 import { criarApp, MENSAGEM_ENTRE_DE_NOVO, MENSAGEM_SEM_PERMISSAO } from './app';
@@ -118,6 +118,27 @@ describe('a vitrine do Regra 3 fechada ao público', () => {
     const r = await json(adm.buscar('/api/repositorio', { method: 'POST', headers: { 'Content-Type': 'application/json', [CABECALHO_DA_AREA]: 'cliente' }, body: JSON.stringify({ grupo: 'produtos', metodo: 'listar', args: [] }) }));
     expect(r.status).toBe(200);
     expect((r.corpo.resultado as unknown[]).length).toBeGreaterThan(0);
+  });
+
+  it('a aba nova da vitrine passa a usar a sessão de administrador aberta em outras abas (como uma aba nova do ADM)', async () => {
+    const { em } = await montar();
+    const n = em('regra3');
+    const daAba = (vaga: string, area: string) => ({ [CABECALHO_DA_ABA]: vaga, [CABECALHO_DA_AREA]: area });
+    const sessao = async (vaga: string, area: string) => (await json(n.buscar('/api/sessao', { headers: daAba(vaga, area) }))).corpo;
+    const listar = (vaga: string) =>
+      json(n.buscar('/api/repositorio', { method: 'POST', headers: { 'Content-Type': 'application/json', ...daAba(vaga, 'cliente') }, body: JSON.stringify({ grupo: 'produtos', metodo: 'listar', args: [] }) }));
+    // a dona entrou duas vezes (duas abas do ADM, duas sessões)
+    for (const vaga of ['aba-adm-1', 'aba-adm-2'])
+      expect((await n.buscar('/api/sessao/entrar', { method: 'POST', headers: { 'Content-Type': 'application/json', ...daAba(vaga, 'adm') }, body: JSON.stringify({ email: ACESSO_ADM.email, senha: ACESSO_ADM.senha }) })).status).toBe(200);
+    // a aba nova da vitrine (área do cliente) não usa nenhuma das duas sozinha: o servidor recusa
+    expect((await sessao('aba-loja', 'cliente')).adm).toBe(false);
+    expect((await listar('aba-loja')).status).toBe(401);
+    // o que a aba nova do ADM faz: pergunta pela área do ADM e usa a primeira conta aberta
+    const contas = (await sessao('aba-loja', 'adm')).contas as { aba: string }[];
+    expect(contas.length).toBe(2);
+    expect((await json(n.buscar('/api/sessao/usar', { method: 'POST', headers: { 'Content-Type': 'application/json', ...daAba('aba-loja', 'adm') }, body: JSON.stringify({ de: contas[0].aba }) }))).corpo).toEqual({ usados: ['adm'] });
+    expect((await sessao('aba-loja', 'cliente')).adm).toBe(true);
+    expect((await listar('aba-loja')).status).toBe(200);
   });
 
   it('a equipe do Regra 3 continua', async () => {
