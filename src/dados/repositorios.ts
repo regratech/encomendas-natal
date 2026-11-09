@@ -606,6 +606,9 @@ const chaveDaImagemDaEmbalagem = (id: string) => `encomendas:embalagem-imagem:${
 const chaveDoComprovante = (pedidoId: string) => `encomendas:comprovante:${pedidoId}`;
 
 const normalizarEmail = (e: string) => e.trim().toLowerCase();
+/** Os campos da vitrine do produto (à venda, esgotado, fora da vitrine): mudar só eles não é novidade do Regra 3. */
+const CAMPOS_DA_VITRINE = ['disponibilidade', 'ativo'] as const;
+const semOsCamposDaVitrine = (v: object) => Object.fromEntries(Object.entries(v).filter(([k]) => !(CAMPOS_DA_VITRINE as readonly string[]).includes(k)));
 /** O valor como texto com as chaves em ordem (o mesmo produto ou receita com os campos noutra ordem dá o mesmo texto). */
 const textoEstavel = (v: unknown): string =>
   JSON.stringify(v, (_chave, valor: unknown) =>
@@ -705,14 +708,21 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
   }
   /**
    * Novidades do Regra 3 (só com `registrarNovidadesDoRegra3`): o item criado (sem `antes`) ou mudado (o guardado era
-   * outro) entra no registro; gravar sem mudar nada não entra.
+   * outro) entra no registro; gravar sem mudar nada não entra. No produto, mudar só a vitrine (esgotado, fora da vitrine:
+   * `CAMPOS_DA_VITRINE`) não é novidade (decisão da dona de 09/11/2026). O registro nunca faz a gravação falhar: um erro
+   * nele só é avisado no log.
    */
   function novidadeSeMudou(item: 'produto' | 'receita', antes: { id: string } | undefined, depois: { id: string }, nome: string) {
     if (!opcoes.registrarNovidadesDoRegra3) return;
-    if (antes && textoEstavel(antes) === textoEstavel(depois)) return;
-    const tipo = item === 'produto' ? (antes ? 'produto-alterado' : 'produto-novo') : antes ? 'receita-alterada' : 'receita-nova';
-    const registro = registroGuardado(armazenamento.getItem(CHAVE_DAS_NOVIDADES_DO_REGRA3));
-    gravar(CHAVE_DAS_NOVIDADES_DO_REGRA3, comNovidade(registro, { tipo, item, itemId: depois.id, nome }, new Date().toISOString()));
+    try {
+      const comparavel = (v: object) => textoEstavel(item === 'produto' ? semOsCamposDaVitrine(v) : v);
+      if (antes && comparavel(antes) === comparavel(depois)) return;
+      const tipo = item === 'produto' ? (antes ? 'produto-alterado' : 'produto-novo') : antes ? 'receita-alterada' : 'receita-nova';
+      const registro = registroGuardado(armazenamento.getItem(CHAVE_DAS_NOVIDADES_DO_REGRA3));
+      armazenamento.setItem(CHAVE_DAS_NOVIDADES_DO_REGRA3, JSON.stringify(comNovidade(registro, { tipo, item, itemId: depois.id, nome }, new Date().toISOString())));
+    } catch (erro) {
+      console.warn('Novidades do Regra 3: a mudança não entrou no registro.', erro instanceof Error ? erro.message : erro);
+    }
   }
   /** O produto que existia e passou a "Esgotado visível" agora: "{produto} esgotou" na caixa. */
   function avisarSeEsgotou(antes: Produto | undefined, depois: Produto) {
@@ -968,7 +978,12 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
         gravarLista(alterados.reduce((l, a) => verificarInsumoNaLista(l, a.depois), semOsAntigos));
       },
       gravarMovimentacoes: (lista) => gravar(CHAVES.movimentacoes, lista),
-      gravarReceitas: (lista) => gravar(CHAVES.receitas, lista),
+      gravarReceitas: (lista) => {
+        const antes = receitas();
+        gravar(CHAVES.receitas, lista);
+        // as receitas criadas ou mudadas pela planilha entram nas novidades do Regra 3
+        for (const r of lista) novidadeSeMudou('receita', antes.find((x) => x.id === r.id), r, r.titulo);
+      },
       gravarProdutos: (alterados) => {
         let todos = produtos();
         const apagar: string[] = [];
@@ -982,6 +997,7 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
         }
         gravar(CHAVES.produtos, todos);
         for (const [antes, depois] of mudancas) avisarSeEsgotou(antes, depois);
+        for (const [antes, depois] of mudancas) novidadeSeMudou('produto', antes, depois, depois.nome);
         if (armazenamento.getItem(CHAVES.descricoesSemeadas) === null) gravar(CHAVES.descricoesSemeadas, true);
         for (const id of apagar) armazenamento.removeItem(PREFIXO_DAS_MIDIAS + id);
       },

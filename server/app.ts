@@ -1674,13 +1674,11 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
 
   /**
    * A central de avisos do Regra 3 (desenho de 09/11/2026): as novidades do Regra 3, os destinatários e "Compartilhar".
-   * Só o administrador do Regra 3, no endereço do Regra 3 (como "Avisar os buffets"); os outros buffets nunca veem.
+   * Só a administradora da plataforma, no endereço do Regra 3 (como o "Novo aviso"); os outros buffets nunca veem.
    */
   async function doAdmDoRegra3(c: Context): Promise<Response | undefined> {
-    const quem = await quemPede(c);
-    if (!quem.adm) return recusar(c, quem);
-    if (buffetDoPedido(c).id !== REGRA_3) return c.json({ erro: MENSAGEM_SEM_PERMISSAO, acesso: true }, 403);
-    return undefined;
+    const sessao = await daPlataforma(c);
+    return sessao instanceof Response ? sessao : undefined;
   }
 
   app.get('/api/plataforma/novidades', async (c) => {

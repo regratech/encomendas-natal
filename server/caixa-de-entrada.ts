@@ -43,11 +43,22 @@ export const avisosDoBuffet = async (fonte: FonteDeDados, buffetId: string) => (
  * Guarda um aviso novo no Regra 3 e o devolve. Sem `para`, vai para todos os buffets. O título e o texto vêm sem os
  * espaços das pontas e cortados no tamanho máximo; sem um deles, `MENSAGEM_AVISO_SEM_TEXTO`.
  */
-export async function enviarAviso(fonte: FonteDeDados, dados: Pick<AvisoDaPlataforma, 'titulo' | 'texto'> & Partial<Pick<AvisoDaPlataforma, 'tipo' | 'para' | 'paraTodos' | 'acao'>>): Promise<AvisoDaPlataforma> {
+export async function enviarAviso(fonte: FonteDeDados, dados: DadosDoAviso): Promise<AvisoDaPlataforma> {
+  const aviso = novoAviso(dados);
+  const exec = fonte.abrir(REGRA_3);
+  await exec.precarregar([...CHAVES_DE_QUEM_PEDE, CHAVE_DOS_AVISOS_DA_PLATAFORMA]);
+  await exec.executar(async (_repos, arm) => guardarAviso(arm, aviso));
+  return aviso;
+}
+
+export type DadosDoAviso = Pick<AvisoDaPlataforma, 'titulo' | 'texto'> & Partial<Pick<AvisoDaPlataforma, 'tipo' | 'para' | 'paraTodos' | 'acao'>>;
+
+/** O aviso pronto para guardar (o título e o texto conferidos), sem gravar: quem grava junto com outras marcas usa `guardarAviso`. */
+export function novoAviso(dados: DadosDoAviso): AvisoDaPlataforma {
   const titulo = dados.titulo.trim().slice(0, MAXIMO_DO_TITULO_DO_AVISO);
   const texto = dados.texto.trim().slice(0, MAXIMO_DO_TEXTO_DO_AVISO);
   if (!titulo || !texto) throw new Error(MENSAGEM_AVISO_SEM_TEXTO);
-  const aviso: AvisoDaPlataforma = {
+  return {
     id: globalThis.crypto.randomUUID(),
     tipo: dados.tipo ?? 'aviso',
     titulo,
@@ -57,12 +68,11 @@ export async function enviarAviso(fonte: FonteDeDados, dados: Pick<AvisoDaPlataf
     ...(dados.paraTodos && { paraTodos: true }),
     ...(dados.acao && { acao: dados.acao }),
   };
-  const exec = fonte.abrir(REGRA_3);
-  await exec.precarregar([...CHAVES_DE_QUEM_PEDE, CHAVE_DOS_AVISOS_DA_PLATAFORMA]);
-  await exec.executar(async (_repos, arm) => {
-    arm.setItem(CHAVE_DOS_AVISOS_DA_PLATAFORMA, JSON.stringify(comAvisoNovo(avisosGuardados(arm.getItem(CHAVE_DOS_AVISOS_DA_PLATAFORMA)), aviso)));
-  });
-  return aviso;
+}
+
+/** Guarda o aviso nos dados do Regra 3 (dentro de uma execução do Regra 3). */
+export function guardarAviso(arm: Storage, aviso: AvisoDaPlataforma) {
+  arm.setItem(CHAVE_DOS_AVISOS_DA_PLATAFORMA, JSON.stringify(comAvisoNovo(avisosGuardados(arm.getItem(CHAVE_DOS_AVISOS_DA_PLATAFORMA)), aviso)));
 }
 
 const CHAVES_DA_CAIXA = [...CHAVES_DE_QUEM_PEDE, CHAVE_DA_CAIXA_DO_BUFFET];

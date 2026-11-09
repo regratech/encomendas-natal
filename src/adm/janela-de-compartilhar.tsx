@@ -6,7 +6,7 @@
  * vai no "Novo aviso". Só o ADM do Regra 3 (o servidor confere).
  */
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { useEffect, useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Campo } from '@/componentes/campo';
 import { Alerta, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
@@ -102,11 +102,15 @@ export function JanelaDeCompartilhar({
   const [escolha, setEscolha] = useState<Escolha>({ todos: !item, escolhidos: new Set() });
   const [titulo, setTitulo] = useState(tituloInicial);
   const [texto, setTexto] = useState(textoInicial);
-  // com o item: os que têm a cópia já marcados (uma vez, quando a lista chega)
+  // com o item: os que têm a cópia já marcados, uma vez por item aberto (a lista lida de novo não desfaz a escolha)
   const lista = buffets.data;
+  const marcadoPara = useRef<string | null>(null);
+  const chaveDoItem = item ? `${item.item}:${item.id}` : null;
   useEffect(() => {
-    if (item && lista) setEscolha({ todos: false, escolhidos: new Set(lista.filter((b) => b.temCopia).map((b) => b.id)) });
-  }, [item, lista]);
+    if (!chaveDoItem || !lista || marcadoPara.current === chaveDoItem) return;
+    marcadoPara.current = chaveDoItem;
+    setEscolha({ todos: false, escolhidos: new Set(lista.filter((b) => b.temCopia).map((b) => b.id)) });
+  }, [chaveDoItem, lista]);
   const enviar = useMutation({
     mutationFn: () => caixa.compartilhar({ origem, para: paraDaEscolha(escolha), titulo: titulo.trim(), texto: texto.trim() }),
     onSuccess: (n) => aoEnviar(n),

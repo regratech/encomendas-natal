@@ -33,7 +33,7 @@ const NOVO: DadosDoProdutoNovo = { nome: 'Rabanada recheada', categoria: 'Sobrem
 type Nav = ReturnType<typeof navegador>;
 const corpo = async <T = Record<string, unknown>>(r: Response | Promise<Response>) => (await (await r).json()) as T;
 
-async function montar() {
+async function montar({ plataforma = true } = {}) {
   const falsa = criarAutenticacaoFalsa();
   void falsa.servico.admin.criar({ email: ACESSO_ADM.email, senha: ACESSO_ADM.senha, appMetadata: { papel: 'adm' } });
   const administradores = criarAdministradoresNaMemoria();
@@ -51,7 +51,7 @@ async function montar() {
     registroDaPlataforma: criarRegistroDaPlataformaNaMemoria(),
   });
   const em = (host: string) => navegador({ request: (e: string, o?: RequestInit) => app.request(`http://${host}${e}`, o) });
-  administradores.incluir(falsa.usuarioPorEmail(ACESSO_ADM.email)!.id);
+  if (plataforma) administradores.incluir(falsa.usuarioPorEmail(ACESSO_ADM.email)!.id);
   const dona = em(HOST_R3);
   expect((await dona.entrarComoAdm()).status).toBe(200);
   const buffet = async (letra: string) => {
@@ -103,7 +103,7 @@ describe('novidades do Regra 3: o registro', () => {
     expect(r3.getItem(CHAVE_DAS_NOVIDADES_DO_REGRA3)).toBe(antes);
     expect(b.dados.getItem(CHAVE_DAS_NOVIDADES_DO_REGRA3)).toBeNull();
     // e não vê o registro do Regra 3
-    expect((await b.adm.buscar('/api/plataforma/novidades')).status).toBe(403);
+    expect((await b.adm.buscar('/api/plataforma/novidades')).status).toBe(404);
   });
 });
 
@@ -212,12 +212,33 @@ describe('Compartilhar', () => {
     expect((await b.adm.postar('/api/caixa-de-entrada/atualizar', { id: guardado.id })).status).toBe(200);
   });
 
-  it('só o ADM do Regra 3, no endereço do Regra 3; sem buffet escolhido, recusa', async () => {
+  it('só a administradora da plataforma, no endereço do Regra 3: o ADM do Regra 3 que não é da plataforma também não', async () => {
+    const { dona } = await montar({ plataforma: false });
+    const [sistema] = NOVIDADES_DO_SISTEMA;
+    expect((await dona.buscar('/api/plataforma/novidades')).status).toBe(403);
+    expect((await dona.buscar('/api/plataforma/destinatarios')).status).toBe(403);
+    expect((await compartilhar(dona, { origem: { tipo: 'sistema', id: sistema.id }, para: 'todos' })).status).toBe(403);
+  });
+
+  it('a receita compartilhada é oferecida na mesma gravação do aviso', async () => {
+    const { dona, buffet, r3 } = await montar();
+    const b = await buffet('b');
+    const [receita] = await resultado<Receita[]>(dona.chamar('receitas', 'listar'));
+    await dona.chamar('receitas', 'salvar', { ...receita, titulo: `${receita.titulo} da casa` });
+    const entrada = (await novidades(dona)).entradas.find((e) => e.itemId === receita.id)!;
+    // o título vazio recusa: nem o aviso, nem a oferta, nem a marca
+    expect((await compartilhar(dona, { origem: { tipo: 'registro', id: entrada.id }, para: [b.id], titulo: ' ' })).status).toBe(400);
+    expect(r3.getItem(CHAVE_DOS_AVISOS_DA_PLATAFORMA)).toBeNull();
+    expect(lerLista<string>(r3, CHAVE_RECEITAS_OFERECIDAS)).toEqual([]);
+    expect((await novidades(dona)).entradas[0].compartilhado).toBeUndefined();
+  });
+
+  it('sem buffet escolhido ou de fora do Regra 3, recusa', async () => {
     const { dona, buffet } = await montar();
     const b = await buffet('b');
     const [sistema] = NOVIDADES_DO_SISTEMA;
-    expect((await compartilhar(b.adm, { origem: { tipo: 'sistema', id: sistema.id }, para: 'todos' })).status).toBe(403);
-    expect((await b.adm.buscar('/api/plataforma/destinatarios')).status).toBe(403);
+    expect((await compartilhar(b.adm, { origem: { tipo: 'sistema', id: sistema.id }, para: 'todos' })).status).toBe(404);
+    expect((await b.adm.buscar('/api/plataforma/destinatarios')).status).toBe(404);
     const vazio = await compartilhar(dona, { origem: { tipo: 'sistema', id: sistema.id }, para: ['nao-existe'] });
     expect(vazio.status).toBe(400);
     expect(await corpo(vazio)).toMatchObject({ erro: MENSAGEM_SEM_DESTINATARIOS });

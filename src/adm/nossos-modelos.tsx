@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { JanelaDeCompartilhar, resultadoDoEnvio } from '@/adm/janela-de-compartilhar';
 import { AbasDasSecoes } from '@/adm/secao-de-configuracao';
+import { useSessaoAdm } from '@/autenticacao/sessao';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { CaixaDeSelecao } from '@/componentes/ui/caixa-de-selecao';
@@ -256,6 +257,8 @@ function NoRegra3({
   ocupado: boolean;
 }) {
   const caixa = useMemo(() => criarCaixaDeEntrada(), []);
+  // "Avisar os buffets": só a administradora da plataforma (a janela usa as rotas dela)
+  const { outrosBuffets } = useSessaoAdm();
   if (aba === 'receitas')
     return (
       <ul className="grid gap-2" aria-label="Receitas">
@@ -269,7 +272,7 @@ function NoRegra3({
               disabled={ocupado}
               onChange={(e) => aoOferecer(r.id, e.target.checked)}
             />
-            <AvisarOsBuffets caixa={caixa} item="receita" id={r.id} nome={r.titulo} />
+            {outrosBuffets && <AvisarOsBuffets caixa={caixa} item="receita" id={r.id} nome={r.titulo} />}
           </li>
         ))}
       </ul>
@@ -289,7 +292,7 @@ function NoRegra3({
         <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <span className="text-sm">{doProduto(p).texto}</span>
           <CaixaDeSelecao rotulo="Natal" aria-label={`${emFrase(p.nome)}: Natal`} checked={p.natal} disabled={ocupado} onChange={(e) => aoMarcar(p.id, e.target.checked)} />
-          <AvisarOsBuffets caixa={caixa} item="produto" id={p.id} nome={p.nome} />
+          {outrosBuffets && <AvisarOsBuffets caixa={caixa} item="produto" id={p.id} nome={p.nome} />}
         </li>
       ))}
     </ul>

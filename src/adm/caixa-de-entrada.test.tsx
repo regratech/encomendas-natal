@@ -290,11 +290,20 @@ describe('a central de avisos nas telas', () => {
     expect(within(s1).queryByRole('link', { name: 'Ver em Nossos modelos' })).toBeNull();
   });
 
-  it('no Regra 3: a aba "Novidades do Regra 3" com as entradas e as do sistema; "Compartilhar" abre a janela e envia aos escolhidos', async () => {
+  it('no Regra 3, o ADM que não é da plataforma: sem a aba "Novidades do Regra 3"', async () => {
+    vi.stubGlobal('fetch', servidor({ regra3: true }).fetch);
+    const u = userEvent.setup();
+    montar('/adm/caixa-de-entrada');
+    await entrar(u);
+    await screen.findByRole('tab', { name: /Festa salva/ });
+    expect(screen.queryByRole('tab', { name: 'Novidades do Regra 3' })).toBeNull();
+  });
+
+  it('no Regra 3 (a administradora da plataforma): a aba "Novidades do Regra 3" com as entradas e as do sistema; "Compartilhar" abre a janela e envia aos escolhidos', async () => {
     const s = servidor({ regra3: true });
     vi.stubGlobal('fetch', s.fetch);
     const u = userEvent.setup();
-    montar('/adm/caixa-de-entrada');
+    montar('/adm/caixa-de-entrada', { outrosBuffets: true });
     await entrar(u);
     await u.click(await screen.findByRole('tab', { name: 'Novidades do Regra 3' }));
     const lista = await screen.findByRole('list', { name: 'Novidades do Regra 3' });

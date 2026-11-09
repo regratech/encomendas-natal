@@ -3,7 +3,7 @@
  * `registrarNovidadesDoRegra3` (só o Regra 3), criar ou mudar um produto ou uma receita entra no registro, na mesma
  * gravação; gravar sem mudar nada não entra; sem a opção (os outros buffets), nada é registrado.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { DadosDoProdutoNovo } from '@/dominio/cadastro-de-produto';
 import { CHAVE_DAS_NOVIDADES_DO_REGRA3, registroGuardado } from '@/dominio/novidades-do-regra3';
 import { criarRepositoriosLocais } from './repositorios';
@@ -55,6 +55,46 @@ describe('novidades do Regra 3 nos repositórios', () => {
     const antes = m.getItem(CHAVE_DAS_NOVIDADES_DO_REGRA3);
     await r.receitas.salvar((await r.receitas.listar()).find((x) => x.id === antiga.id)!);
     expect(m.getItem(CHAVE_DAS_NOVIDADES_DO_REGRA3)).toBe(antes);
+  });
+
+  it('mudar só a vitrine (esgotado, fora da vitrine) não é "Produto alterado" (decisão da dona)', async () => {
+    const m = memoria();
+    const r = criarRepositoriosLocais(m, { registrarNovidadesDoRegra3: true });
+    const [p] = await r.produtos.listar();
+    await r.produtos.salvar({ ...p, disponibilidade: 'esgotado' });
+    await r.produtos.salvar({ ...p, disponibilidade: 'oculto', ativo: false });
+    expect(m.getItem(CHAVE_DAS_NOVIDADES_DO_REGRA3)).toBeNull();
+    await r.produtos.salvar({ ...p, disponibilidade: 'a-venda', nome: `${p.nome} especial` });
+    expect(registro(m).entradas.map((e) => [e.tipo, e.itemId])).toEqual([['produto-alterado', p.id]]);
+  });
+
+  it('a planilha (importação) também entra: a receita e o produto criados, uma entrada por item por dia', async () => {
+    const m = memoria();
+    const r = criarRepositoriosLocais(m, { registrarNovidadesDoRegra3: true });
+    const [insumo] = await r.insumos.listar();
+    const linhas = (...celulas: Record<string, string | number>[]) => celulas.map((c, i) => ({ linha: i + 2, celulas: c }));
+    await r.importacao.aplicarReceitas({ linhas: linhas({ receita: 'Pralinê de castanha', categoria: 'Sobremesas', rendimento: 1, unidadeDoRendimento: 'kg', ingrediente: insumo.nome, quantidade: 1, unidade: 'kg' }) });
+    await r.importacao.aplicarProdutos({ linhas: linhas({ nome: 'Pralinê', categoria: 'Sobremesas', preco: '35,90', receita: 'Pralinê de castanha' }) });
+    await r.importacao.aplicarProdutos({ linhas: linhas({ nome: 'Pralinê', preco: 39 }) });
+    expect(registro(m).entradas.map((e) => [e.tipo, e.nome])).toEqual([
+      ['produto-novo', 'Pralinê'],
+      ['receita-nova', 'Pralinê de castanha'],
+    ]);
+  });
+
+  it('o registro nunca faz a gravação falhar', async () => {
+    const m = memoria();
+    const r = criarRepositoriosLocais(m, { registrarNovidadesDoRegra3: true });
+    const gravar = m.setItem.bind(m);
+    m.setItem = (k, v) => {
+      if (k === CHAVE_DAS_NOVIDADES_DO_REGRA3) throw new Error('cheio');
+      gravar(k, v);
+    };
+    const aviso = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const p = await r.produtos.criar(DADOS);
+    expect((await r.produtos.listar()).some((x) => x.id === p.id)).toBe(true);
+    expect(aviso).toHaveBeenCalled();
+    aviso.mockRestore();
   });
 
   it('sem a opção (os outros buffets), nada é registrado', async () => {

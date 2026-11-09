@@ -3,11 +3,20 @@
  * Eventos (Natal) com as caixinhas, "Já está no seu buffet", copiar (produtos com a receita pelas rotas de "Produtos
  * Festa salva"; receitas sozinhas), excluir o copiado com o aviso de sempre, e no Regra 3 só a marca do Natal.
  */
-import { screen, waitFor, within } from '@testing-library/react';
+import { focusManager } from '@tanstack/react-query';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ACESSO_ADM_DE_TESTE as ACESSO_ADM } from '@/autenticacao/acesso-local';
+import { ACESSO_ADM_DE_TESTE as ACESSO_ADM, criarAcessoLocal } from '@/autenticacao/acesso-local';
+import { criarRepositoriosLocais } from '@/dados/repositorios';
 import { renderizarApp } from '../../testes/renderizar';
+
+/** A tela como a administradora da plataforma no Regra 3 (o servidor diz `outrosBuffets`). */
+function comoDaPlataforma(rota: string) {
+  const repositorios = criarRepositoriosLocais(localStorage);
+  const local = criarAcessoLocal(repositorios);
+  return renderizarApp(rota, { repositorios, acesso: { ...local, estado: async (caminho?: string) => ({ ...(await local.estado(caminho)), outrosBuffets: true }) } });
+}
 import { AVISO_DE_EXCLUIR } from './produtos-festasalva';
 
 type Usuario = ReturnType<typeof userEvent.setup>;
@@ -42,7 +51,10 @@ function servidor(regra3 = false) {
     // a janela "Compartilhar" (central de avisos): os buffets ativos; com o item, os que têm a cópia
     if (endereco.startsWith('/api/plataforma/destinatarios')) {
       const comItem = endereco.includes('id=torta');
-      return json({ buffets: [{ id: 'b1', nome: 'Buffet Um', ...(endereco.includes('item=') && { temCopia: comItem }) }, { id: 'b2', nome: 'Buffet Dois', ...(endereco.includes('item=') && { temCopia: false }) }] });
+      // lida de novo, a lista muda (um buffet novo ficou ativo)
+      const vezes = pedidos.filter((p) => p.endereco === endereco).length;
+      const buffets = [{ id: 'b1', nome: 'Buffet Um', ...(endereco.includes('item=') && { temCopia: comItem }) }, { id: 'b2', nome: 'Buffet Dois', ...(endereco.includes('item=') && { temCopia: false }) }];
+      return json({ buffets: vezes > 1 ? [...buffets, { id: 'b3', nome: 'Buffet Três', ...(endereco.includes('item=') && { temCopia: false }) }] : buffets });
     }
     if (endereco === '/api/plataforma/compartilhar') return json({ aviso: { id: 'a1' }, buffets: corpo.para === 'todos' ? 2 : corpo.para.length });
     if (endereco === '/api/nossos-modelos/natal') {
@@ -178,11 +190,21 @@ describe('Nossos modelos nas telas', () => {
     await waitFor(() => expect((painel().getByLabelText('Molho da salada: oferecer') as HTMLInputElement).checked).toBe(true));
   });
 
-  it('no Regra 3: "Avisar os buffets" abre a janela "Compartilhar" com os buffets que têm a cópia marcados e o texto já escrito', async () => {
+  it('no Regra 3, o ADM que não é da plataforma: sem "Avisar os buffets"', async () => {
     s = servidor(true);
     vi.stubGlobal('fetch', s.fetch);
     const u = userEvent.setup();
     renderizarApp('/adm/nossos-modelos');
+    await entrar(u);
+    await painel().findByText(/Torta de frango/);
+    expect(screen.queryByRole('button', { name: 'Avisar os buffets' })).toBeNull();
+  });
+
+  it('no Regra 3 (a administradora da plataforma): "Avisar os buffets" abre a janela "Compartilhar" com os buffets que têm a cópia marcados e o texto já escrito', async () => {
+    s = servidor(true);
+    vi.stubGlobal('fetch', s.fetch);
+    const u = userEvent.setup();
+    comoDaPlataforma('/adm/nossos-modelos');
     await entrar(u);
     await painel().findByText(/Torta de frango/);
     const torta = within(linhaDa('Torta de frango'));
@@ -193,6 +215,19 @@ describe('Nossos modelos nas telas', () => {
     expect(janela.getByRole('checkbox', { name: 'Buffet Dois' })).not.toBeChecked();
     expect(janela.getByLabelText('Título')).toHaveValue('Produto atualizado no Regra 3: Torta de frango');
     expect(janela.getByLabelText('Texto')).toHaveValue('Você pode atualizar a sua cópia com a versão do Regra 3 ou continuar com a sua.');
+    // a escolha da administradora fica, mesmo quando a lista dos buffets é lida de novo
+    await u.click(janela.getByRole('checkbox', { name: 'Buffet Dois' }));
+    const pedidosDaLista = () => s.pedidos.filter((p) => p.endereco.startsWith('/api/plataforma/destinatarios')).length;
+    const antes = pedidosDaLista();
+    act(() => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+    await waitFor(() => expect(pedidosDaLista()).toBeGreaterThan(antes));
+    expect(await janela.findByRole('checkbox', { name: 'Buffet Três' })).toBeInTheDocument();
+    expect(janela.getByRole('checkbox', { name: 'Buffet Dois' })).toBeChecked();
+    await u.click(janela.getByRole('checkbox', { name: 'Buffet Dois' }));
+    act(() => focusManager.setFocused(undefined));
     await u.type(janela.getByLabelText('Texto'), ' Foto nova.');
     await u.click(janela.getByRole('button', { name: 'Compartilhar' }));
     await waitFor(() =>

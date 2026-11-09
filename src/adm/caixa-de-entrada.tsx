@@ -178,8 +178,8 @@ export function CaixaDeEntrada({ caixa = caixaPadrao }: { caixa?: ClienteDaCaixa
         partes={[
           { id: 'festa-salva', titulo: comNumero('Festa salva', festaSalva), icone: Megaphone },
           { id: 'meu-buffet', titulo: comNumero('Meu buffet', meuBuffet), icone: Store },
-          // só no Regra 3 (o servidor diz): o que muda nele e as novidades do sistema
-          ...(regra3 ? [{ id: 'novidades', titulo: 'Novidades do Regra 3', icone: Sparkles }] : []),
+          // só a administradora da plataforma, no Regra 3 (o servidor diz): o que muda nele e as novidades do sistema
+          ...(regra3 && outrosBuffets ? [{ id: 'novidades', titulo: 'Novidades do Regra 3', icone: Sparkles }] : []),
         ]}
       />
       <div role="tabpanel" id={`painel-${aba}`} aria-labelledby={`aba-${aba}`} className="mt-5 grid gap-6">
@@ -188,7 +188,7 @@ export function CaixaDeEntrada({ caixa = caixaPadrao }: { caixa?: ClienteDaCaixa
             {outrosBuffets && <NovoAviso caixa={caixa} />}
             {!outrosBuffets && <ListaDeAvisos avisos={festaSalva} rotulo="Festa salva" aoAbrir={lerItem} caixa={caixa} />}
           </>
-        ) : aba === 'novidades' && regra3 ? (
+        ) : aba === 'novidades' && regra3 && outrosBuffets ? (
           <NovidadesDoRegra3 caixa={caixa} />
         ) : (
           <ListaDoBuffet itens={meuBuffet} aoAbrir={lerItem} />

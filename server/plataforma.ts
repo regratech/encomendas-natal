@@ -36,7 +36,8 @@ import {
 } from '@/dominio/novidades-do-regra3';
 import { NOVIDADES_DO_SISTEMA, type NovidadeDoSistema } from '@/dominio/novidades-do-sistema';
 import { emFrase } from '@/lib/titulo';
-import { avisosDoBuffet, enviarAviso } from './caixa-de-entrada';
+import { avisosDoBuffet, enviarAviso, guardarAviso, novoAviso } from './caixa-de-entrada';
+import { CHAVE_DOS_AVISOS_DA_PLATAFORMA } from '@/dominio/caixa-de-entrada';
 import { CHAVES_DE_QUEM_PEDE, chavesPrevistas } from './chaves-dos-metodos';
 import type { FonteDeDados } from './fonte-de-dados';
 import { REGRA_3 } from './buffets';
@@ -749,9 +750,16 @@ export async function marcarNoNatal(fonte: FonteDeDados, buffetId: string, id: s
   });
 }
 
-/** Uma mudança nas novidades do Regra 3 (dentro de uma execução do Regra 3, na mesma gravação). */
+/**
+ * Uma mudança nas novidades do Regra 3 (dentro de uma execução do Regra 3, na mesma gravação). O registro nunca faz a
+ * marca falhar: um erro nele só é avisado no log.
+ */
 function registrarNovidade(arm: Storage, mudanca: Pick<NovidadeDoRegra3, 'tipo' | 'item' | 'itemId' | 'nome'>) {
-  arm.setItem(CHAVE_DAS_NOVIDADES_DO_REGRA3, JSON.stringify(comNovidade(registroGuardado(arm.getItem(CHAVE_DAS_NOVIDADES_DO_REGRA3)), mudanca, new Date().toISOString())));
+  try {
+    arm.setItem(CHAVE_DAS_NOVIDADES_DO_REGRA3, JSON.stringify(comNovidade(registroGuardado(arm.getItem(CHAVE_DAS_NOVIDADES_DO_REGRA3)), mudanca, new Date().toISOString())));
+  } catch (erro) {
+    console.warn('Novidades do Regra 3: a mudança não entrou no registro.', erro instanceof Error ? erro.message : erro);
+  }
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -1017,7 +1025,8 @@ export async function destinatarios(
 /**
  * "Compartilhar": o aviso vai aos buffets escolhidos (`'todos'`: todos os ativos agora; os ids que não estão entre os
  * ativos ficam de fora; nenhum: `MENSAGEM_SEM_DESTINATARIOS`), com o título e o texto da janela. A entrada ou a novidade do
- * sistema fica marcada ("Compartilhado em … com … buffets"); a receita passa a ser oferecida. Devolve o aviso e a quantos foi.
+ * sistema fica marcada ("Compartilhado em … com … buffets"); a receita passa a ser oferecida, na mesma gravação do aviso.
+ * Devolve o aviso e a quantos foi.
  */
 export async function compartilharNovidade(
   fonte: FonteDeDados,
@@ -1042,7 +1051,7 @@ export async function compartilharNovidade(
     item = { item: origem.item, id: origem.id };
   }
   const acao: AcaoDeAtualizarModelo | undefined = item && { tipo: 'atualizar-modelo', ...item, nome: itemDoRegra3(await lerCatalogoDoRegra3(fonte), item.item, item.id).nome };
-  const aviso = await enviarAviso(fonte, {
+  const aviso = novoAviso({
     tipo,
     titulo: pedido.titulo,
     texto: pedido.texto,
@@ -1050,10 +1059,11 @@ export async function compartilharNovidade(
     ...(pedido.para === 'todos' && { paraTodos: true }),
     ...(acao && { acao: { ...acao } }),
   });
-  // as marcas, numa gravação do Regra 3: a entrada (ou a novidade do sistema) compartilhada e a receita oferecida
+  // o aviso e as marcas numa gravação só do Regra 3: a receita oferecida, a entrada (ou a novidade do sistema)
+  // compartilhada e o aviso. Nunca sai um aviso de uma receita que não está oferecida.
   const marca: Compartilhamento = { em: aviso.em, buffets: para.length, avisoId: aviso.id };
   const exec = fonte.abrir(REGRA_3);
-  await exec.precarregar([...CHAVES_DAS_NOVIDADES, CHAVE_RECEITAS_OFERECIDAS]);
+  await exec.precarregar([...CHAVES_DAS_NOVIDADES, CHAVE_RECEITAS_OFERECIDAS, CHAVE_DOS_AVISOS_DA_PLATAFORMA]);
   await exec.executar(async (_repos, arm) => {
     if (origem.tipo !== 'modelo') {
       const registro = registroGuardado(arm.getItem(CHAVE_DAS_NOVIDADES_DO_REGRA3));
@@ -1063,6 +1073,7 @@ export async function compartilharNovidade(
       const oferecidas = lerLista<string>(arm, CHAVE_RECEITAS_OFERECIDAS) ?? [];
       if (!oferecidas.includes(item.id)) arm.setItem(CHAVE_RECEITAS_OFERECIDAS, JSON.stringify([...oferecidas, item.id]));
     }
+    guardarAviso(arm, aviso);
   });
   return { aviso, buffets: para.length };
 }
