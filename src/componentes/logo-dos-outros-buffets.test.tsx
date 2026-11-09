@@ -26,7 +26,7 @@ const comAdmEntrado = () => localStorage.setItem('encomendas:sessao-adm', '1');
 
 async function comNome(nome = 'Casa da Bia'): Promise<Repositorios> {
   const repos = criarRepositoriosLocais(localStorage);
-  await repos.configuracao.salvar({ chavePix: 'pix@buffet.com', whatsapp: '11999990000', nomeDoBuffet: nome });
+  await repos.configuracao.salvar({ chavePix: 'pix@buffet.com', whatsapp: '11999990000', nomeOficial: nome });
   return repos;
 }
 
@@ -79,6 +79,41 @@ describe('sem logo próprio, fora do Regra 3', () => {
     expect(within(rodape).getAllByText('Casa da Bia').length).toBeGreaterThanOrEqual(1);
     semLogoDoRegra3();
     semLinkDentroDeLink();
+  });
+
+  it('o administrador deste buffet na vitrine, sem logo: o Importar logo no topo, na capa e no rodapé (09/11/2026)', async () => {
+    comAdmEntrado();
+    naAba('/buffet-da-bia/');
+    renderizarApp('/', { repositorios: await comNome() });
+    const capa = await screen.findByRole('region', { name: 'Capa do buffet' });
+    const naIdentidade = (onde: HTMLElement) =>
+      expect(within(onde).getByRole('link', { name: 'Importar logo' })).toHaveAttribute('href', '/adm/configuracoes?aba=identidade-visual');
+    await waitFor(() => naIdentidade(screen.getAllByRole('banner')[0]));
+    naIdentidade(capa);
+    naIdentidade(await screen.findByRole('contentinfo', { name: 'Contatos do buffet' }));
+    // o nome continua escrito na capa
+    expect(within(capa).getByRole('heading', { name: 'Casa da Bia', level: 2 })).toBeInTheDocument();
+    semLogoDoRegra3();
+    semLinkDentroDeLink();
+  });
+
+  it('os clientes na vitrine nunca veem o Importar logo; no Regra 3, nem o administrador', async () => {
+    naAba('/buffet-da-bia/');
+    const repos = await comNome();
+    await entrarComoCliente(repos);
+    const loja = renderizarApp('/', { repositorios: repos });
+    await screen.findByRole('region', { name: 'Capa do buffet' });
+    await screen.findByRole('contentinfo', { name: 'Contatos do buffet' });
+    await waitFor(() => expect(within(screen.getAllByRole('banner')[0]).getByText('Casa da Bia')).toBeInTheDocument());
+    expect(screen.queryAllByRole('link', { name: 'Importar logo' })).toHaveLength(0);
+    loja.unmount();
+
+    comAdmEntrado();
+    naAba('/regra3/');
+    renderizarApp('/', { repositorios: await comNome('Regra 3') });
+    await screen.findByRole('region', { name: 'Capa do buffet' });
+    await screen.findByRole('contentinfo', { name: 'Contatos do buffet' });
+    expect(screen.queryAllByRole('link', { name: 'Importar logo' })).toHaveLength(0);
   });
 
   it('comanda e entregador de outro buffet: o nome escrito', async () => {

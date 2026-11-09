@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { abaAtual, PARAMETRO_DA_ENTRADA } from '@/autenticacao/aba';
 import { useSessaoAdm } from '@/autenticacao/sessao';
 import { Button } from '@/componentes/ui/button';
 
@@ -7,12 +8,15 @@ import { Button } from '@/componentes/ui/button';
  * para abrir e copiar. Quem diz o endereço é o servidor (vale também dentro de Outros buffets); sem ele, nada aparece.
  */
 export function CartaoDaVitrine() {
-  const { enderecoDaVitrine } = useSessaoAdm();
+  const { enderecoDaVitrine, dentroDoBuffet } = useSessaoAdm();
   if (!enderecoDaVitrine) return null;
-  return <CartaoDaVitrineComEndereco endereco={enderecoDaVitrine} />;
+  // dentro de outro buffet (a conta do Regra 3, 09/11/2026): o "Abrir" leva a entrada desta aba para a aba da vitrine
+  const aba = dentroDoBuffet ? abaAtual() : undefined;
+  const abrir = aba ? `${enderecoDaVitrine}${enderecoDaVitrine.includes('?') ? '&' : '?'}${PARAMETRO_DA_ENTRADA}=${encodeURIComponent(aba)}` : undefined;
+  return <CartaoDaVitrineComEndereco endereco={enderecoDaVitrine} abrir={abrir} />;
 }
 
-export function CartaoDaVitrineComEndereco({ endereco }: { endereco: string }) {
+export function CartaoDaVitrineComEndereco({ endereco, abrir = endereco }: { endereco: string; abrir?: string }) {
   const [copiado, setCopiado] = useState(false);
   useEffect(() => {
     if (!copiado) return;
@@ -34,12 +38,12 @@ export function CartaoDaVitrineComEndereco({ endereco }: { endereco: string }) {
     <section className="mb-6 rounded-lg border border-border bg-card p-4 sm:p-5">
       <h2 className="font-titulo text-lg font-semibold">Sua vitrine</h2>
       <div className="mt-3 flex flex-wrap items-center gap-3">
-        <a href={endereco} target="_blank" rel="noreferrer" className="min-w-0 flex-1 break-all text-muted-foreground underline-offset-4 hover:underline">
+        <a href={abrir} target="_blank" rel="noreferrer" className="min-w-0 flex-1 break-all text-muted-foreground underline-offset-4 hover:underline">
           {semProtocolo}
         </a>
         <div className="flex shrink-0 gap-2">
           <Button asChild variant="outline" size="sm">
-            <a href={endereco} target="_blank" rel="noreferrer" aria-label="Abrir a vitrine em outra aba">
+            <a href={abrir} target="_blank" rel="noreferrer" aria-label="Abrir a vitrine em outra aba">
               Abrir
             </a>
           </Button>

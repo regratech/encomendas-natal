@@ -4,7 +4,7 @@ import { useLocation } from 'react-router-dom';
 import { Instagram, Link as IconeDoLink, Mail, MapPin, Phone, Store, Truck, type LucideIcon } from 'lucide-react';
 import { IconeDoWhatsApp } from '@/componentes/icone-whatsapp';
 import { useIdentidadeVisual } from '@/componentes/identidade-visual';
-import { Logo } from '@/componentes/logo';
+import { Logo, QuadroImportarLogo, useImportarLogoNaVitrine } from '@/componentes/logo';
 import { useConfiguracao } from '@/dados/consultas';
 import { horarioConfigurado, linhasDoHorarioDeRetirada } from '@/dominio/retirada';
 import { itensDoRodape, type ItemDoRodape } from '@/dominio/vitrine-publica';
@@ -60,6 +60,7 @@ export function RodapeDaLoja() {
   const configuracao = useConfiguracao();
   const identidade = useIdentidadeVisual();
   const nome = useNomeDoBuffet();
+  const importar = useImportarLogoNaVitrine();
   const lugar = useContext(LugarDoRodape);
   const { pathname } = useLocation();
   // a mesma largura e a mesma margem do conteúdo da loja (o <main> do layout)
@@ -80,7 +81,8 @@ export function RodapeDaLoja() {
     <footer aria-label="Contatos do buffet" className="mt-14 border-t border-border bg-card text-[14px]">
       <div className={cn(largura, 'flex flex-col gap-8 py-10 lg:flex-row lg:gap-0')}>
         <div className="flex min-w-0 flex-col gap-3 lg:flex-1">
-          <Logo altura={40} decorativa semLogo="nada" className="max-w-[160px] object-contain" />
+          {/* o administrador deste buffet entrado, sem logo (09/11/2026): o "Importar logo" no lugar do logo */}
+          {importar ? <div><QuadroImportarLogo altura={40} /></div> : <Logo altura={40} decorativa semLogo="nada" className="max-w-[160px] object-contain" />}
           <p className="font-titulo text-[18px] font-semibold leading-snug text-foreground">{nome}</p>
           <p data-frase-do-rodape className="break-words text-muted-foreground">
             {frase}

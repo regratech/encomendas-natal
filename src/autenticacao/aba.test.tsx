@@ -41,7 +41,7 @@ describe('a vaga da aba', () => {
 
   it('o acesso do servidor manda a vaga em todo pedido e, na aba duplicada, passa a usar as sessões da original', async () => {
     vi.resetModules();
-    vi.doMock('./aba', () => ({ abaAtual: () => 'vaga-nova-123', prepararAba: async () => 'vaga-antiga-1' }));
+    vi.doMock('./aba', () => ({ abaAtual: () => 'vaga-nova-123', prepararAba: async () => 'vaga-antiga-1', entradaDaAbaDeOrigem: () => undefined }));
     const { criarAcessoRemoto } = await import('@/dados/remotos');
     const pedidos: { endereco: string; opcoes?: RequestInit }[] = [];
     const acesso = criarAcessoRemoto('/api', async (endereco, opcoes) => {

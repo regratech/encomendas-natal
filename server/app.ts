@@ -293,6 +293,9 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     await carteiro.enviar({ para: email, nomeDoBuffet: await nomeDoBuffet(buffetId), link, tipo });
     return true;
   }
+  /** O nome oficial do buffet (o do cadastro; no Regra 3, "Regra 3"), para mostrar. */
+  const nomeOficial = async (buffetId: string) =>
+    (await catalogo.porId?.(buffetId).catch(() => undefined))?.nome?.trim() || (buffetId === REGRA_3 ? 'Regra 3' : undefined);
   const nomeDoBuffet = async (buffetId: string) => (await catalogo.porId?.(buffetId))?.nome || (buffetId === REGRA_3 ? 'Regra 3' : 'Encomendas');
   /**
    * O e-mail de pedido novo a cada administrador ativo do buffet (pedido da dona de 04/11/2026), no e-mail de verdade da
@@ -889,6 +892,16 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
    * O nome e o link (06/11/2026): as sessões deste navegador no endereço de agora (as de todas as abas e a entrada da
    * plataforma) passam a valer também no link novo `/<novo>` do mesmo buffet. Ninguém precisa entrar de novo.
    */
+  /** A entrada da plataforma da aba `de` passa a valer também nesta aba (só pelo caminho, só a deste buffet). */
+  function levarEntradaDaAba(c: Context, de: string): boolean {
+    const aba = sessoes.aba(c);
+    if (!de || de === aba || modoDaEntrada(c) !== 'caminho') return false;
+    const lida = lerEntrada(segredo, getCookie(c, cookieDaEntrada(de)), agora());
+    if (!lida || lida.aba !== de || lida.buffetId !== buffetDoPedido(c).id || lida.buffetId === REGRA_3) return false;
+    setCookie(c, cookieDaEntrada(aba), assinarEntrada(segredo, { ...lida, aba }), { httpOnly: true, sameSite: 'Strict', path: caminhoDosCookies(c), secure: pedidoEmHttps(c) });
+    return true;
+  }
+
   async function levarAoLinkNovo(c: Context, novo: string) {
     const caminho = `/${novo}/api`;
     await sessoes.levarPara(c, caminho);
@@ -972,6 +985,10 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     const corpo = await lerCorpo(c);
     const area = c.req.header(CABECALHO_DA_AREA);
     const de = texto(corpo.de);
+    // "Sua vitrine › Abrir" dentro de outro buffet (09/11/2026, decisão da dona: "funcionar da mesma forma como se fosse
+    // um usuário adm daquele buffet"): a aba da vitrine que ele abriu leva a entrada da aba de onde veio (o cookie dela,
+    // neste navegador, pelo endereço com barra e deste mesmo buffet). As outras abas continuam como estão.
+    if (corpo.entrada === true) return c.json({ entrada: levarEntradaDaAba(c, de) });
     const usados = corpo.todas === true ? await sessoes.usar(c, de) : ehTipoDeSessao(area) ? await sessoes.usar(c, de, area) : [];
     return c.json({ usados });
   });
@@ -1230,6 +1247,8 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     if (quem.adm && loginSemEmail(grupo as string, metodo as string, args)) return c.json({ erro: MENSAGEM_LOGIN_SEM_EMAIL, acesso: true }, 400);
     const recusado = quem.adm ? await emailRecusado(c, grupo as string, metodo as string, args) : undefined;
     if (recusado) return c.json({ erro: recusado, acesso: true }, 400);
+    // o nome oficial só sai na leitura: nunca é gravado em Configurações (a tela salva o que leu)
+    if (grupo === 'configuracao' && metodo === 'salvar' && args[0] && typeof args[0] === 'object') delete (args[0] as Record<string, unknown>).nomeOficial;
     let resultado: unknown;
     try {
       const exec = execucaoDo(c);
@@ -1266,14 +1285,17 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     } catch (erro) {
       return responderErro(c, erro);
     }
-    // O nome na capa e no rodapé (06/11/2026): sem nome em Configurações, o do cadastro do buffet (o que a ficha de
-    // "Outros buffets" muda), não o tirado do endereço. Só na leitura da loja: o administrador lê o campo como está
-    // guardado (salvar outra parte de Configurações não prende o nome do cadastro).
-    if (!quem.adm && grupo === 'configuracao' && metodo === 'obter' && buffetDoPedido(c).id !== REGRA_3 && resultado && typeof resultado === 'object') {
-      const config = resultado as { nomeDoBuffet?: unknown };
-      const semNome = typeof config.nomeDoBuffet !== 'string' || !config.nomeDoBuffet.trim();
-      const doCadastro = semNome ? (await catalogo.porId?.(buffetDoPedido(c).id).catch(() => undefined))?.nome?.trim() : undefined;
-      if (doCadastro) resultado = { ...resultado, nomeDoBuffet: doCadastro };
+    // O nome oficial do buffet (09/11/2026, decisão da dona): o do cadastro (o que a ficha de "Outros buffets" e o
+    // cartão "Mudar nome do buffet" mudam), só para mostrar. O "Nome do buffet" do Pagamento é outro campo (o nome de
+    // quem recebe o PIX) e nunca é o nome mostrado. No Regra 3, "Regra 3". Vai em toda leitura (o administrador também).
+    if (grupo === 'configuracao' && metodo === 'obter' && resultado && typeof resultado === 'object') {
+      const oficial = await nomeOficial(buffetDoPedido(c).id);
+      if (oficial) resultado = { ...resultado, nomeOficial: oficial };
+    }
+    // o topo da tela do entregador: o nome oficial, nunca o nome do PIX
+    if (grupo === 'entregador' && metodo === 'painel' && resultado && typeof resultado === 'object') {
+      const painel = resultado as { buffet?: Record<string, unknown> };
+      if (painel.buffet) resultado = { ...painel, buffet: { ...painel.buffet, nome: (await nomeOficial(buffetDoPedido(c).id)) ?? '' } };
     }
     // o rodapé dos buffets (05/11/2026): a loja de outro buffet sabe que é de outro (o Regra 3 não recebe o campo)
     if (!quem.adm && grupo === 'configuracao' && metodo === 'obter' && buffetDoPedido(c).id !== REGRA_3 && resultado && typeof resultado === 'object') {
@@ -1799,25 +1821,6 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     return c.json({ erro: 'Não foi possível salvar agora. Tente de novo.' }, 500);
   }
   const recusaDaFicha = (c: Context, erro: string) => c.json({ erro, acesso: true }, 400);
-  /**
-   * O nome novo da ficha também em Configurações do buffet (06/11/2026), só quando lá está vazio ou com o nome antigo do
-   * cadastro: um nome que o buffet escolheu fica. A capa e o rodapé mostram o nome de Configurações e, sem ele, o do
-   * cadastro. Sem conseguir gravar, fica só no log (o nome do cadastro já mudou).
-   */
-  async function nomeNasConfiguracoes(buffetId: string, nome: string, antigo: string) {
-    try {
-      const exec = fonte.abrir(buffetId);
-      await exec.precarregar([...CHAVES_DE_QUEM_PEDE, ...chavesPrevistas('configuracao', 'obter', []), ...chavesPrevistas('configuracao', 'salvar', [])]);
-      await exec.executar(async (repos) => {
-        const atual = await repos.configuracao.obter();
-        const guardado = atual.nomeDoBuffet?.trim() ?? '';
-        if (guardado === nome || (guardado !== '' && guardado !== antigo.trim())) return;
-        await repos.configuracao.salvar({ ...atual, nomeDoBuffet: nome });
-      });
-    } catch (erro) {
-      console.error('O nome novo do buffet não foi gravado na configuração.', erro instanceof Error ? erro.message : erro);
-    }
-  }
 
   app.get('/api/plataforma/buffets/:id', async (c) => {
     const sessao = await daPlataforma(c);
@@ -1842,7 +1845,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     if (link.erro) return recusaDaFicha(c, link.erro);
     if (nome !== buffet.nome || link.novo) {
       try {
-        // o link primeiro: se a troca do link falhar, o nome, o link e Configurações ficam como estavam
+        // o link primeiro: se a troca do link falhar, o nome e o link ficam como estavam
         if (link.novo) await mudarLink(buffet.id, link.novo);
         if (nome !== buffet.nome) await catalogo.renomear(buffet.id, nome);
       } catch (erro) {
@@ -1850,7 +1853,6 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
         return responderErroDaFicha(c, erro);
       }
       await registrar(sessao, buffet.id, 'renomear buffet', { de: buffet.nome, para: nome, ...(link.novo && { endereco: { de: buffet.subdominios[0], para: link.novo } }) });
-      if (nome !== buffet.nome) await nomeNasConfiguracoes(buffet.id, nome, buffet.nome);
     }
     return respostaDaFicha(c, buffet.id);
   });
@@ -1878,24 +1880,24 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
   });
 
   /**
-   * Salva o nome (no cadastro e em Configurações) e, quando muda, o link. Pela loja com barra, as sessões deste navegador
+   * Salva o nome oficial (no cadastro; nunca o nome do PIX do Pagamento, 09/11/2026) e, quando muda, o link. Pela loja com barra, as sessões deste navegador
    * vão junto para o link novo e a resposta diz para onde a tela vai (`ir`, `/<nome novo>`).
    */
   app.post('/api/buffet/nome', async (c) => {
     const buffet = await buffetDoAdm(c);
     if (buffet instanceof Response) return buffet;
     const nome = texto((await lerCorpo(c)).nome).replace(/\s+/g, ' ').trim();
+    if (!nome) return c.json({ erro: MENSAGEM_NOME_DO_BUFFET, acesso: true }, 400);
     const link = await linkDoNome(buffet, nome);
     if (link.erro) return c.json({ erro: link.erro, acesso: true }, 400);
     try {
-      // o link primeiro: se a troca do link falhar, o nome, o link e Configurações ficam como estavam
+      // o link primeiro: se a troca do link falhar, o nome e o link ficam como estavam
       if (link.novo) await mudarLink(buffet.id, link.novo);
       if (buffet.id !== REGRA_3 && nome && nome !== buffet.nome) await catalogo.renomear?.(buffet.id, nome);
     } catch (erro) {
       if (link.novo && (await catalogo.subdominioEmUso?.(link.novo, buffet.id).catch(() => false))) return c.json({ erro: MENSAGEM_SUBDOMINIO_EM_USO, acesso: true }, 400);
       return responderErro(c, erro);
     }
-    await gravarNomeNasConfiguracoes(buffet.id, nome);
     const entrada = c.get('plataforma');
     if (entrada) await registrar(entrada.sessao, buffet.id, 'renomear buffet', { de: buffet.nome, para: nome, ...(link.novo && { endereco: { de: buffet.subdominios[0], para: link.novo } }) });
     // pela loja com barra: a tela recarrega no link novo, com as sessões levadas junto
@@ -1922,15 +1924,6 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     if (!catalogo.mudarEndereco) throw new Error(MENSAGEM_CRIACAO_INDISPONIVEL);
     await catalogo.mudarEndereco(buffetId, novo);
     cacheDosBuffets.clear();
-  }
-  /** O nome em Configurações do buffet (o campo que o administrador acabou de salvar). */
-  async function gravarNomeNasConfiguracoes(buffetId: string, nome: string) {
-    const exec = fonte.abrir(buffetId);
-    await exec.precarregar([...CHAVES_DE_QUEM_PEDE, ...chavesPrevistas('configuracao', 'obter', []), ...chavesPrevistas('configuracao', 'salvar', [])]);
-    await exec.executar(async (repos) => {
-      const atual = await repos.configuracao.obter();
-      if ((atual.nomeDoBuffet ?? '') !== nome) await repos.configuracao.salvar({ ...atual, nomeDoBuffet: nome });
-    });
   }
 
   /** "Adicionar administrador": os mesmos campos e regras do primeiro administrador (na criação do buffet). */
