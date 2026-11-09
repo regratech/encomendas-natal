@@ -1659,7 +1659,8 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     const item = corpo.item === 'produto' || corpo.item === 'receita' ? corpo.item : undefined;
     if (!item || typeof corpo.id !== 'string') return c.json({ erro: MENSAGEM_PRODUTO_DESCONHECIDO, acesso: true }, 400);
     try {
-      const buffets = ((await catalogo.listar?.()) ?? []).map((b) => b.id);
+      // só os buffets ativos (decisão da dona de 09/11/2026: o suspenso e o em exclusão não recebem)
+      const buffets = ((await catalogo.listar?.()) ?? []).filter((b) => b.situacao === 'ativo' && !b.apagarEm).map((b) => b.id);
       return c.json(await avisarOsBuffets(fonte, buffets, { item, id: corpo.id, recado: texto(corpo.recado) }));
     } catch (erro) {
       if (erro instanceof Error && (erro.message === MENSAGEM_PRODUTO_DESCONHECIDO || erro.message === MENSAGEM_RECEITA_DESCONHECIDA))

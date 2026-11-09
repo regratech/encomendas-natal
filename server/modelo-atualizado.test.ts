@@ -11,10 +11,11 @@ import { CHAVE_DOS_AVISOS_DA_PLATAFORMA, type CaixaDeEntrada } from '@/dominio/c
 import type { Insumo } from '@/dominio/insumos';
 import type { Produto, Receita } from '@/dominio/produtos';
 import { emFrase } from '@/lib/titulo';
+import { precoSemEmbalagem } from '@/dominio/precificacao';
 import { criarAutenticacaoFalsa } from '../testes/autenticacao-falsa';
 import { navegador, resultado } from '../testes/navegador';
 import { criarApp } from './app';
-import { criarBancosNaMemoria } from './banco-de-chaves';
+import { criarBancosNaMemoria, type BancoDeChaves } from './banco-de-chaves';
 import { configuracaoDosEnderecos, criarCatalogoNaMemoria, REGRA_3 } from './buffets';
 import { criarFonteSemEstado } from './fonte-de-dados';
 import { criarAdministradoresNaMemoria, criarMembrosNaMemoria } from './membros';
@@ -46,7 +47,10 @@ async function montar() {
   r3.setItem('encomendas:produtos', JSON.stringify(PRODUTOS_DA_PLANILHA.map((p) => (p.id === P1.id ? { ...p, fotos: [{ id: 'f1', tipo: 'image/png' }] } : p))));
   r3.setItem('encomendas:descricoes-semeadas', 'true');
   r3.setItem('encomendas:produto-midia:f1', JSON.stringify(FOTO_1));
-  const fonte = criarFonteSemEstado(bancos, { esperar: async () => undefined, avisar: () => undefined, estrito: true });
+  /** Um banco trocado por buffet (o conflito na gravação, a leitura que falha). */
+  const ajustes = new Map<string, (b: BancoDeChaves) => BancoDeChaves>();
+  const comAjustes = { ...bancos, doBuffet: (id: string) => (ajustes.get(id) ?? ((b: BancoDeChaves) => b))(bancos.doBuffet(id)) };
+  const fonte = criarFonteSemEstado(comAjustes, { esperar: async () => undefined, avisar: () => undefined, estrito: true });
   const app = criarApp(fonte, {
     autenticacao: falsa.servico,
     membros,
@@ -66,7 +70,7 @@ async function montar() {
     expect((await adm.postar('/api/sessao/entrar', { email: DONO(letra).email, senha: DONO(letra).senha })).status).toBe(200);
     return { id: b.id, adm, dados: bancos.armazenamentoDe(b.id) };
   };
-  return { r3, dona, buffet };
+  return { r3, dona, buffet, ajustes };
 }
 
 const avisar = (n: Nav, item: 'produto' | 'receita', id: string, recado?: string) => n.postar('/api/nossos-modelos/avisar', { item, id, ...(recado !== undefined && { recado }) });
@@ -239,5 +243,84 @@ describe('Atualizar com a versão do Regra 3', () => {
     expect(lerLista<Produto>(b.dados, 'encomendas:produtos')).toEqual([]);
     // o Regra 3 não atualiza
     expect((await atualizar(dona, aviso.id)).status).toBe(403);
+  });
+
+  it('o arquivo que a cópia já tem não é enviado de novo: num conflito da gravação, a foto continua no buffet', async () => {
+    const { dona, buffet, r3, ajustes } = await montar();
+    const b = await buffet('b');
+    expect((await copiarProdutos(b.adm, [P1.id])).status).toBe(200);
+    r3.setItem('encomendas:produtos', JSON.stringify(lerLista<Produto>(r3, 'encomendas:produtos').map((p) => (p.id === P1.id ? { ...p, nome: 'Nome novo' } : p))));
+    await avisar(dona, 'produto', P1.id);
+    const [aviso] = (await caixa(b.adm)).festaSalva;
+    // a gravação perde sempre (outra gravação ganhou em todas as tentativas): o pedido desiste e nada some
+    ajustes.set(b.id, (banco) => ({ ...banco, gravar: async (m) => ({ conflito: m.map((x) => x.chave) }) }));
+    expect((await atualizar(b.adm, aviso.id)).status).not.toBe(200);
+    ajustes.delete(b.id);
+    expect(b.dados.getItem('encomendas:produto-midia:f1')).toBe(JSON.stringify(FOTO_1));
+    // e depois, sem conflito, atualiza
+    expect((await atualizar(b.adm, aviso.id)).status).toBe(200);
+    expect(lerLista<Produto>(b.dados, 'encomendas:produtos')[0]).toMatchObject({ nome: 'Nome novo', fotos: [{ id: 'f1', tipo: 'image/png' }] });
+    expect(b.dados.getItem('encomendas:produto-midia:f1')).toBe(JSON.stringify(FOTO_1));
+  });
+
+  it('a cópia antiga (sem a marca de origem): a receita renomeada no Regra 3 é trocada, não repetida', async () => {
+    const { dona, buffet, r3 } = await montar();
+    const b = await buffet('b');
+    expect((await copiarProdutos(b.adm, [P1.id, P4.id])).status).toBe(200);
+    // como a cópia de "Novo buffet" de antes de 05/11/2026: sem as marcas de origem nas receitas
+    b.dados.setItem('encomendas:receitas', JSON.stringify(lerLista<Receita>(b.dados, 'encomendas:receitas').map(({ origemNoRegra3: _o, ...r }) => r)));
+    const receitasDoR3 = await resultado<Receita[]>(dona.chamar('receitas', 'listar'));
+    r3.setItem('encomendas:receitas', JSON.stringify(receitasDoR3.map((x) => (x.id === P1.receitaId || x.id === P4.receitaId ? { ...x, titulo: `${x.titulo} revista` } : x))));
+    const antes = lerLista<Receita>(b.dados, 'encomendas:receitas').length;
+
+    // produto: a receita ligada a ele (mesmo id, sem a marca) é a cópia
+    await avisar(dona, 'produto', P1.id);
+    expect((await atualizar(b.adm, (await caixa(b.adm)).festaSalva[0].id)).status).toBe(200);
+    // receita: a cópia antiga é reconhecida pelo id, mesmo com outro título
+    expect(await corpo(avisar(dona, 'receita', P4.receitaId!))).toEqual({ buffets: 1 });
+    expect((await atualizar(b.adm, (await caixa(b.adm)).festaSalva[0].id)).status).toBe(200);
+
+    const receitas = lerLista<Receita>(b.dados, 'encomendas:receitas');
+    expect(receitas).toHaveLength(antes);
+    expect(receitas.find((r) => r.id === P1.receitaId)?.titulo).toMatch(/revista$/);
+    expect(receitas.find((r) => r.id === P4.receitaId)?.titulo).toMatch(/revista$/);
+    expect(lerLista<Produto>(b.dados, 'encomendas:produtos').find((p) => p.origemNoRegra3 === P1.id)?.receitaId).toBe(P1.receitaId);
+  });
+
+  it('o preço calculado: o buffet mantém o % de venda dele e o preço segue o custo novo do Regra 3', async () => {
+    const { dona, buffet, r3 } = await montar();
+    const b = await buffet('b');
+    expect((await copiarProdutos(b.adm, [P1.id])).status).toBe(200);
+    const [copia] = lerLista<Produto>(b.dados, 'encomendas:produtos');
+    b.dados.setItem('encomendas:produtos', JSON.stringify([{ ...copia, percentualVenda: 40 }]));
+    const precoAntes = precoSemEmbalagem({ ...copia, percentualVenda: 40 });
+    r3.setItem('encomendas:produtos', JSON.stringify(lerLista<Produto>(r3, 'encomendas:produtos').map((p) => (p.id === P1.id ? { ...p, custo: p.custo * 2 } : p))));
+    await avisar(dona, 'produto', P1.id);
+    expect((await atualizar(b.adm, (await caixa(b.adm)).festaSalva[0].id)).status).toBe(200);
+    const [depois] = lerLista<Produto>(b.dados, 'encomendas:produtos');
+    expect(depois.percentualVenda).toBe(40);
+    expect(depois.modoDePreco).toBeUndefined();
+    expect(depois.custo).toBe(copia.custo * 2);
+    expect(precoSemEmbalagem(depois)).toBeCloseTo(precoAntes * 2);
+  });
+});
+
+describe('Avisar os buffets: quem recebe (decisão da dona, 09/11/2026)', () => {
+  it('só os buffets ativos: o suspenso e o em exclusão não recebem; a leitura que falha num buffet não impede os outros', async () => {
+    const { dona, buffet, ajustes } = await montar();
+    const b = await buffet('b');
+    const c = await buffet('c');
+    const d = await buffet('d');
+    const e = await buffet('e');
+    for (const x of [b, c, d, e]) expect((await copiarProdutos(x.adm, [P1.id])).status).toBe(200);
+    expect((await dona.postar(`/api/plataforma/buffets/${c.id}/suspender`, { confirmacao: 'Buffet c' })).status).toBe(200);
+    expect((await dona.postar(`/api/plataforma/buffets/${d.id}/excluir`, { confirmacao: 'Buffet d' })).status).toBe(200);
+    ajustes.set(e.id, (banco) => ({ ...banco, ler: async () => Promise.reject(new Error('o banco do buffet e falhou')) }));
+    const r = await avisar(dona, 'produto', P1.id);
+    ajustes.delete(e.id);
+    expect(r.status).toBe(200);
+    expect(await corpo(r)).toEqual({ buffets: 1 });
+    expect((await caixa(b.adm)).festaSalva).toHaveLength(1);
+    expect((await caixa(e.adm)).festaSalva).toEqual([]);
   });
 });

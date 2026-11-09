@@ -756,26 +756,49 @@ function itemDoRegra3(catalogo: CatalogoLido, item: ItemDoAviso, id: string): { 
   return { nome: receita.titulo, receita };
 }
 
+/**
+ * De onde veio a receita do buffet, para avisar e atualizar: como `origemDaReceita`, mas a cópia antiga sem a marca (a
+ * da planilha, com o id de uma receita do Regra 3) vale mesmo com outro título (o Regra 3 pode ter renomeado a dele).
+ */
+function origemParaAtualizar(r: Receita, catalogo: CatalogoLido): string | undefined {
+  if (r.origemNoRegra3 !== undefined) return r.origemNoRegra3;
+  return !ehReceitaNova(r) && catalogo.receitas.some((x) => x.id === r.id) ? r.id : undefined;
+}
+
 /** O buffet tem a cópia deste item do Regra 3 (pela origem, como o "Já está no seu buffet")? */
 function temACopia(arm: Leitura, catalogo: CatalogoLido, item: ItemDoAviso, id: string) {
   if (item === 'produto') return produtosGuardados(arm).some((p) => origemDoProduto(p, catalogo) === id);
-  return (lerLista<Receita>(arm, CHAVES_DO_CATALOGO.receitas) ?? []).some((r) => origemDaReceita(r, catalogo) === id);
+  return (lerLista<Receita>(arm, CHAVES_DO_CATALOGO.receitas) ?? []).some((r) => origemParaAtualizar(r, catalogo) === id);
 }
 
 /**
  * O ADM do Regra 3 avisa a mudança de um produto ou de uma receita: o aviso vai só aos buffets (entre `buffets`, menos o
- * Regra 3) que têm a cópia do item agora; sem nenhum, nada é enviado. Devolve a quantos buffets foi.
+ * Regra 3; a rota passa só os ativos) que têm a cópia do item agora; sem nenhum, nada é enviado. Os buffets são lidos ao
+ * mesmo tempo; um que não se deixa ler fica de fora (`avisar` registra) e não impede os outros. Devolve a quantos foi.
  */
-export async function avisarOsBuffets(fonte: FonteDeDados, buffets: readonly string[], pedido: { item: ItemDoAviso; id: string; recado?: string }) {
+export async function avisarOsBuffets(
+  fonte: FonteDeDados,
+  buffets: readonly string[],
+  pedido: { item: ItemDoAviso; id: string; recado?: string },
+  avisar: (mensagem: string) => void = (m) => console.warn(m),
+) {
   const catalogo = await lerCatalogoDoRegra3(fonte);
   const { nome } = itemDoRegra3(catalogo, pedido.item, pedido.id);
-  const para: string[] = [];
-  for (const buffetId of new Set(buffets)) {
-    if (buffetId === REGRA_3) continue;
-    const exec = fonte.abrir(buffetId);
-    await exec.precarregar([...CHAVES_DE_QUEM_PEDE, CHAVES_DO_CATALOGO.produtos, CHAVES_DO_CATALOGO.receitas]);
-    if (await exec.executar(async (_repos, arm) => temACopia(arm, catalogo, pedido.item, pedido.id))) para.push(buffetId);
-  }
+  const lidos = await Promise.all(
+    [...new Set(buffets)]
+      .filter((buffetId) => buffetId !== REGRA_3)
+      .map(async (buffetId) => {
+        try {
+          const exec = fonte.abrir(buffetId);
+          await exec.precarregar([...CHAVES_DE_QUEM_PEDE, CHAVES_DO_CATALOGO.produtos, CHAVES_DO_CATALOGO.receitas]);
+          return (await exec.executar(async (_repos, arm) => temACopia(arm, catalogo, pedido.item, pedido.id))) ? buffetId : undefined;
+        } catch (erro) {
+          avisar(`Avisar os buffets: o buffet ${buffetId} ficou de fora (não foi possível ler): ${erro instanceof Error ? erro.message : String(erro)}`);
+          return undefined;
+        }
+      }),
+  );
+  const para = lidos.filter((b): b is string => b !== undefined);
   if (!para.length) return { buffets: 0 };
   const recado = (pedido.recado ?? '').trim().slice(0, MAXIMO_DO_RECADO);
   const acao: AcaoDeAtualizarModelo = { tipo: 'atualizar-modelo', item: pedido.item, id: pedido.id, nome };
@@ -794,14 +817,16 @@ export async function avisarOsBuffets(fonte: FonteDeDados, buffets: readonly str
  * fica com o id dela e a marca "copiada sozinha"; a que falta entra como na cópia. Os insumos pela regra de sempre
  * (`juntarInsumos`: o de mesmo nome é o do buffet, com o saldo e o preço dele; o novo entra com saldo zero e a marca).
  */
-function receitasAtualizadas(catalogo: CatalogoLido, doRegra3: Receita[], receitas: Receita[], insumos: Insumo[]) {
+function receitasAtualizadas(catalogo: CatalogoLido, doRegra3: Receita[], receitas: Receita[], insumos: Insumo[], copiaDoProduto?: string) {
   const { idDoInsumo, insumosNovos } = juntarInsumos(receitasIniciais(catalogo, doRegra3).insumos, insumos);
   const lista = [...receitas];
   const idDaReceita = new Map<string, string>();
   const usados = new Set(receitas.map((r) => r.id));
   for (const r of doRegra3) {
     const { copiadaSozinha: _c, origemNoRegra3: _o, ...conteudo } = comInsumosDoBuffet(r, idDoInsumo);
-    const i = lista.findIndex((x) => origemDaReceita(x, catalogo) === r.id);
+    // a receita ligada ao produto, sem a marca e com o id da do Regra 3, é a cópia (a cópia antiga de "Novo buffet")
+    const ligada = copiaDoProduto === r.id ? lista.findIndex((x) => x.id === r.id && x.origemNoRegra3 === undefined) : -1;
+    const i = ligada >= 0 ? ligada : lista.findIndex((x) => origemParaAtualizar(x, catalogo) === r.id);
     if (i >= 0) {
       const copia = lista[i];
       lista[i] = { ...conteudo, id: copia.id, origemNoRegra3: r.id, ...(copia.copiadaSozinha && { copiadaSozinha: true }) };
@@ -853,19 +878,20 @@ export async function atualizarComORegra3(fonte: FonteDeDados, buffetId: string,
     if (!temACopia(arm, catalogo, item, id)) throw new Error(MENSAGEM_SEM_A_COPIA);
     const receitas = lerLista<Receita>(arm, CHAVES_DO_CATALOGO.receitas) ?? [];
     const insumos = await repos.insumos.listar();
-    const atualizadas = receitasAtualizadas(catalogo, [receitaDoRegra3], receitas, insumos);
+    const produtos = produtosGuardados(arm);
+    const copia = doRegra3 && produtos.find((p) => origemDoProduto(p, catalogo) === id);
+    const atualizadas = receitasAtualizadas(catalogo, [receitaDoRegra3], receitas, insumos, copia?.receitaId);
 
-    if (doRegra3) {
-      const produtos = produtosGuardados(arm);
-      const i = produtos.findIndex((p) => origemDoProduto(p, catalogo) === id);
-      const copia = produtos[i];
+    if (doRegra3 && copia) {
       const novo = produtoAtualizado(doRegra3, copia, atualizadas.idDaReceita.get(receitaDoRegra3.id)!);
-      const lista = produtos.map((p, j) => (j === i ? novo : p));
+      const lista = produtos.map((p) => (p === copia ? novo : p));
       // a embalagem do Regra 3 que o buffet ainda não tem entra (com a imagem)
       const embalagens = lerLista<Embalagem>(arm, CHAVES_DO_CATALOGO.embalagens) ?? [];
       const embalagemNova = embalagemDoRegra3 && !embalagens.some((e) => e.id === embalagemDoRegra3.id) ? embalagemDoRegra3 : undefined;
-      // os arquivos antes das listas que apontam para eles; os da cópia antiga saem se nenhum outro produto usa
-      const aCopiar = new Set([...arquivosDoProduto(novo), ...(embalagemNova ? [chaveDaImagemDaEmbalagem(embalagemNova.id)] : [])]);
+      // os arquivos antes das listas que apontam para eles, só os que o buffet ainda não tem (enviar de novo um arquivo que
+      // já está lá o apagaria se a gravação perdesse um conflito); os da cópia antiga saem se nenhum outro produto usa
+      const jaTem = new Set(produtos.flatMap(arquivosDoProduto));
+      const aCopiar = new Set([...arquivosDoProduto(novo).filter((c) => !jaTem.has(c)), ...(embalagemNova ? [chaveDaImagemDaEmbalagem(embalagemNova.id)] : [])]);
       for (const [chave, texto] of arquivos) if (aCopiar.has(chave)) arm.setItem(chave, texto);
       const emUso = new Set(lista.flatMap(arquivosDoProduto));
       for (const chave of arquivosDoProduto(copia)) if (!emUso.has(chave)) arm.removeItem(chave);
