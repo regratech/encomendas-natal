@@ -38,6 +38,7 @@ function servidor(regra3 = false) {
       else oferecidas.delete(corpo.id);
       return json({ ok: true });
     }
+    if (endereco === '/api/nossos-modelos/avisar') return json({ buffets: corpo.id === 'salada' ? 0 : 2 });
     if (endereco === '/api/nossos-modelos/natal') {
       if (corpo.natal) foraDoNatal.delete(corpo.id);
       else foraDoNatal.add(corpo.id);
@@ -169,5 +170,47 @@ describe('Nossos modelos nas telas', () => {
     await u.click(molho);
     await waitFor(() => expect(s.pedidos.find((p) => p.endereco === '/api/nossos-modelos/receitas/oferecer')?.corpo).toEqual({ id: 'r-salada', oferecida: true }));
     await waitFor(() => expect((painel().getByLabelText('Molho da salada: oferecer') as HTMLInputElement).checked).toBe(true));
+  });
+
+  it('no Regra 3: "Avisar os buffets" num produto e numa receita, com o recado opcional', async () => {
+    s = servidor(true);
+    vi.stubGlobal('fetch', s.fetch);
+    const u = userEvent.setup();
+    renderizarApp('/adm/nossos-modelos');
+    await entrar(u);
+    await painel().findByText(/Torta de frango/);
+    const torta = within(linhaDa('Torta de frango'));
+    await u.click(torta.getByRole('button', { name: 'Avisar os buffets' }));
+    await u.type(torta.getByLabelText('Recado (opcional)'), 'Foto nova.');
+    await u.click(torta.getByRole('button', { name: 'Enviar aviso' }));
+    await waitFor(() => expect(s.pedidos.find((p) => p.endereco === '/api/nossos-modelos/avisar')?.corpo).toEqual({ item: 'produto', id: 'torta', recado: 'Foto nova.' }));
+    expect(await torta.findByText('Aviso enviado para 2 buffets.')).toBeInTheDocument();
+    expect(torta.queryByLabelText('Recado (opcional)')).toBeNull();
+
+    // nenhum buffet com a cópia
+    const salada = within(linhaDa('Salada de grãos'));
+    await u.click(salada.getByRole('button', { name: 'Avisar os buffets' }));
+    await u.click(salada.getByRole('button', { name: 'Enviar aviso' }));
+    expect(await salada.findByText('Nenhum buffet tem uma cópia deste item.')).toBeInTheDocument();
+    // cancelar fecha sem enviar
+    const bolo = within(linhaDa('Bolo de cenoura'));
+    await u.click(bolo.getByRole('button', { name: 'Avisar os buffets' }));
+    await u.click(bolo.getByRole('button', { name: 'Cancelar' }));
+    expect(bolo.queryByLabelText('Recado (opcional)')).toBeNull();
+    expect(s.pedidos.filter((p) => p.endereco === '/api/nossos-modelos/avisar')).toHaveLength(2);
+
+    await u.click(screen.getByRole('tab', { name: 'Receitas' }));
+    const massa = within((await painel().findByText(/Massa de torta/)).closest('li')!);
+    await u.click(massa.getByRole('button', { name: 'Avisar os buffets' }));
+    await u.click(massa.getByRole('button', { name: 'Enviar aviso' }));
+    await waitFor(() => expect(s.pedidos.filter((p) => p.endereco === '/api/nossos-modelos/avisar').at(-1)?.corpo).toEqual({ item: 'receita', id: 'r-torta', recado: '' }));
+  });
+
+  it('num buffet: sem "Avisar os buffets"', async () => {
+    const u = userEvent.setup();
+    renderizarApp('/adm/nossos-modelos');
+    await entrar(u);
+    await painel().findByText(/Torta de frango/);
+    expect(screen.queryByRole('button', { name: 'Avisar os buffets' })).toBeNull();
   });
 });

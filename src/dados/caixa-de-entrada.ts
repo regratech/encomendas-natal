@@ -23,6 +23,10 @@ export function criarCaixaDeEntrada(buscar: Buscar = buscarPadrao) {
     async marcarTodas(): Promise<void> {
       await pedir(buscar, `${base()}/lidas`, { todas: true });
     },
+    /** "Atualizar com a versão do Regra 3": troca a cópia do buffet pelo item do aviso (o servidor confere). */
+    async atualizarModelo(id: string): Promise<void> {
+      await pedir(buscar, `${base()}/atualizar`, { id });
+    },
     /** Os avisos que o Regra 3 já mandou (só a administradora da plataforma). */
     async avisosEnviados(): Promise<AvisoDaPlataforma[]> {
       return lista((await pedir(buscar, enderecoDaApi('/plataforma/avisos'))).avisos);

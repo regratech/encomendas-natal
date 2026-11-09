@@ -32,6 +32,7 @@ function servidor(inicio: { avisos?: AvisoDaPlataforma[]; itens?: ItemDoBuffet[]
   const itens = inicio.itens ?? [];
   const enviados = [...(inicio.enviados ?? [])];
   const lidas = new Set<string>();
+  const atualizados = new Set<string>();
   const pedidos: { endereco: string; corpo?: Record<string, unknown> }[] = [];
   const fetch = vi.fn(async (endereco: string, opcoes: RequestInit = {}) => {
     const corpo = opcoes.body ? JSON.parse(String(opcoes.body)) : undefined;
@@ -42,8 +43,14 @@ function servidor(inicio: { avisos?: AvisoDaPlataforma[]; itens?: ItemDoBuffet[]
       else (corpo.ids as string[]).forEach((id) => lidas.add(id));
       return json({ ok: true });
     }
+    if (endereco === '/api/caixa-de-entrada/atualizar') {
+      if (corpo.id === 'sem-copia') return json({ erro: 'Este item não está mais no seu buffet. Para ter a versão do Regra 3, copie de novo em "Nossos modelos".' }, 400);
+      atualizados.add(corpo.id);
+      lidas.add(corpo.id);
+      return json({ ok: true });
+    }
     if (endereco === '/api/caixa-de-entrada') {
-      const festaSalva = avisos.map((a) => ({ ...a, lida: lidas.has(a.id) }));
+      const festaSalva = avisos.map((a) => ({ ...a, lida: lidas.has(a.id), ...(a.acao && { atualizado: atualizados.has(a.id) }) }));
       const meuBuffet = itens.map((i) => ({ ...i, lida: lidas.has(i.id) }));
       return json({ festaSalva, meuBuffet, naoLidas: [...festaSalva, ...meuBuffet].filter((x) => !x.lida).length });
     }
@@ -60,6 +67,14 @@ function servidor(inicio: { avisos?: AvisoDaPlataforma[]; itens?: ItemDoBuffet[]
 }
 
 const AVISO: AvisoDaPlataforma = { id: 'a1', tipo: 'aviso', titulo: 'Modelos de Natal', texto: 'Chegaram os modelos de Natal em Nossos modelos.', em: '2026-11-08T12:00:00.000Z' };
+const MODELO = (id: string): AvisoDaPlataforma => ({
+  id,
+  tipo: 'modelo-atualizado',
+  titulo: `Produto atualizado no Regra 3: Torta ${id}`,
+  texto: 'Você pode atualizar a sua cópia com a versão do Regra 3 ou continuar com a sua.',
+  em: '2026-11-09T09:00:00.000Z',
+  acao: { tipo: 'atualizar-modelo', item: 'produto', id: `torta-${id}`, nome: `Torta ${id}` },
+});
 const PEDIDO: ItemDoBuffet = { id: 'i1', tipo: 'pedido-novo', em: '2026-11-09T10:00:00.000Z', pedidoId: 'p1', numero: 5401 };
 const ESGOTOU: ItemDoBuffet = { id: 'i2', tipo: 'produto-esgotado', em: '2026-11-09T11:00:00.000Z', produtoId: 'beef-wellington', produto: 'Beef Wellington' };
 
@@ -171,5 +186,30 @@ describe('caixa de entrada nas telas', () => {
     expect(await screen.findByLabelText('E-mail')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Caixa de entrada/ })).toBeNull();
     expect(s.pedidos.some((p) => p.endereco.startsWith('/api/caixa-de-entrada'))).toBe(false);
+  });
+
+  it('o aviso de modelo atualizado: "Atualizar com a versão do Regra 3" troca a cópia e mostra "Atualizado"; o erro aparece', async () => {
+    s = servidor({ avisos: [MODELO('m1'), MODELO('sem-copia'), AVISO] });
+    vi.stubGlobal('fetch', s.fetch);
+    const u = userEvent.setup();
+    montar('/adm/caixa-de-entrada');
+    await entrar(u);
+    // o aviso comum não tem o botão
+    await u.click(await screen.findByRole('button', { name: /Modelos de Natal/ }));
+    expect(await screen.findByText(AVISO.texto)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Atualizar com a versão do Regra 3' })).toBeNull();
+
+    const m1 = screen.getByRole('button', { name: /Torta m1/ }).closest('li')!;
+    await u.click(within(m1).getByRole('button', { name: /Torta m1/ }));
+    await u.click(within(m1).getByRole('button', { name: 'Atualizar com a versão do Regra 3' }));
+    await waitFor(() => expect(s.pedidos.find((p) => p.endereco === '/api/caixa-de-entrada/atualizar')?.corpo).toEqual({ id: 'm1' }));
+    expect(await within(m1).findByText('Atualizado')).toBeInTheDocument();
+    expect(within(m1).queryByRole('button', { name: 'Atualizar com a versão do Regra 3' })).toBeNull();
+
+    const semCopia = screen.getByRole('button', { name: /Torta sem-copia/ }).closest('li')!;
+    await u.click(within(semCopia).getByRole('button', { name: /Torta sem-copia/ }));
+    await u.click(within(semCopia).getByRole('button', { name: 'Atualizar com a versão do Regra 3' }));
+    expect(await within(semCopia).findByText(/Este item não está mais no seu buffet/)).toBeInTheDocument();
+    expect(within(semCopia).queryByText('Atualizado')).toBeNull();
   });
 });

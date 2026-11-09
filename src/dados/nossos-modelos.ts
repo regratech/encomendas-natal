@@ -52,6 +52,11 @@ export function criarNossosModelos(buscar: Buscar = buscarPadrao) {
     async oferecerReceita(id: string, oferecida: boolean): Promise<void> {
       await pedir(buscar, `${base()}/receitas/oferecer`, { id, oferecida });
     },
+    /** "Avisar os buffets" (só o Regra 3): devolve a quantos buffets o aviso foi (os que têm a cópia). */
+    async avisar(item: 'produto' | 'receita', id: string, recado: string): Promise<number> {
+      const r = await pedir(buscar, `${base()}/avisar`, { item, id, recado });
+      return typeof r.buffets === 'number' ? r.buffets : 0;
+    },
     async marcarNatal(id: string, natal: boolean): Promise<void> {
       await pedir(buscar, `${base()}/natal`, { id, natal });
     },

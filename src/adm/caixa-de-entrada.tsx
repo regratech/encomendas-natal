@@ -4,7 +4,8 @@
  * nova, encomenda cancelada pelo cliente, produto que esgotou). Abrir um item marca como lido; "Marcar todas como
  * lidas" marca as duas abas. A marca de lido é do buffet (os administradores dele dividem a mesma caixa).
  * Só o administrador do buffet (o servidor confere). No Regra 3, a administradora da plataforma escreve o "Novo aviso"
- * para todos os buffets na aba "Festa salva".
+ * para todos os buffets na aba "Festa salva". O aviso "modelo atualizado" (desenho de 09/11/2026, item 4) traz
+ * "Atualizar com a versão do Regra 3": troca a cópia do buffet (o servidor confere) e depois mostra "Atualizado".
  *
  * Não confundir com Configurações › Notificações (`notificacoes.tsx`, o registro dos e-mails mandados aos clientes).
  */
@@ -20,6 +21,7 @@ import { Button } from '@/componentes/ui/button';
 import { Label } from '@/componentes/ui/label';
 import { criarCaixaDeEntrada, type ClienteDaCaixa } from '@/dados/caixa-de-entrada';
 import {
+  ehAcaoDeAtualizarModelo,
   linkDoItem,
   type CaixaDeEntrada as DadosDaCaixa,
   MAXIMO_DO_TEXTO_DO_AVISO,
@@ -173,7 +175,7 @@ export function CaixaDeEntrada({ caixa = caixaPadrao }: { caixa?: ClienteDaCaixa
         {aba === 'festa-salva' ? (
           <>
             {outrosBuffets && <NovoAviso caixa={caixa} />}
-            {!outrosBuffets && <ListaDeAvisos avisos={festaSalva} rotulo="Festa salva" aoAbrir={lerItem} />}
+            {!outrosBuffets && <ListaDeAvisos avisos={festaSalva} rotulo="Festa salva" aoAbrir={lerItem} caixa={caixa} />}
           </>
         ) : (
           <ListaDoBuffet itens={meuBuffet} aoAbrir={lerItem} />
@@ -191,7 +193,18 @@ function Vazia() {
 }
 
 /** Os avisos (de "Festa salva" ou os enviados pelo Regra 3): o título; abrir mostra o texto. */
-function ListaDeAvisos({ avisos, rotulo, aoAbrir }: { avisos: (AvisoDaPlataforma & Partial<ComLida<object>>)[]; rotulo: string; aoAbrir?(a: { id: string; lida: boolean }): void }) {
+function ListaDeAvisos({
+  avisos,
+  rotulo,
+  aoAbrir,
+  caixa,
+}: {
+  avisos: (AvisoDaPlataforma & Partial<ComLida<object>> & { atualizado?: boolean })[];
+  rotulo: string;
+  aoAbrir?(a: { id: string; lida: boolean }): void;
+  /** Na caixa do buffet: o aviso "modelo atualizado" ganha "Atualizar com a versão do Regra 3". */
+  caixa?: ClienteDaCaixa;
+}) {
   const [abertos, setAbertos] = useState<Set<string>>(new Set());
   if (avisos.length === 0) return <Vazia />;
   return (
@@ -222,10 +235,40 @@ function ListaDeAvisos({ avisos, rotulo, aoAbrir }: { avisos: (AvisoDaPlataforma
               </span>
             </button>
             {aberto && <p className="whitespace-pre-line break-words px-4 pb-4 pl-9 text-[15px] leading-snug">{a.texto}</p>}
+            {aberto && caixa && ehAcaoDeAtualizarModelo(a.acao) && <AtualizarModelo caixa={caixa} avisoId={a.id} atualizado={a.atualizado === true} />}
           </li>
         );
       })}
     </ul>
+  );
+}
+
+/**
+ * "Atualizar com a versão do Regra 3" no aviso "modelo atualizado": o servidor troca a cópia do buffet (e marca o aviso);
+ * depois, "Atualizado". O erro (o buffet não tem mais a cópia, por exemplo) aparece no lugar.
+ */
+function AtualizarModelo({ caixa, avisoId, atualizado }: { caixa: ClienteDaCaixa; avisoId: string; atualizado: boolean }) {
+  const cliente = useQueryClient();
+  const atualizar = useMutation({
+    mutationFn: () => caixa.atualizarModelo(avisoId),
+    // os produtos, as receitas e os insumos mudaram: tudo é lido de novo (a caixa também)
+    onSuccess: () => cliente.invalidateQueries(),
+  });
+  if (atualizado || atualizar.isSuccess)
+    return (
+      <p role="status" className="px-4 pb-4 pl-9 text-[13px] font-medium text-success">
+        Atualizado
+      </p>
+    );
+  return (
+    <div className="grid gap-2 px-4 pb-4 pl-9">
+      {atualizar.isError && <Alerta className="mb-0">{atualizar.error instanceof Error ? atualizar.error.message : 'Não foi possível atualizar.'}</Alerta>}
+      <div>
+        <Button size="sm" disabled={atualizar.isPending} onClick={() => atualizar.mutate()}>
+          Atualizar com a versão do Regra 3
+        </Button>
+      </div>
+    </div>
   );
 }
 

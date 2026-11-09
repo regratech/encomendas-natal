@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { BookOpen, CalendarHeart, Package } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { AbasDasSecoes } from '@/adm/secao-de-configuracao';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { CaixaDeSelecao } from '@/componentes/ui/caixa-de-selecao';
 import { DialogFooter } from '@/componentes/ui/dialog';
+import { Label } from '@/componentes/ui/label';
 import { criarNossosModelos, type NossosModelos as Modelos, type ProdutoDosModelos } from '@/dados/nossos-modelos';
 import { emFrase } from '@/lib/titulo';
 import { AVISO_DE_ENCOMENDAS_EM_ABERTO, AVISO_DE_EXCLUIR } from './produtos-festasalva';
@@ -31,7 +32,9 @@ const mensagemDo = (erro: unknown) => (erro instanceof Error ? erro.message : St
  * `/adm/nossos-modelos` (desenho de 09/11/2026): o catálogo do Regra 3 que o buffet copia quando quiser, em três abas:
  * Produtos (cada um vem com a receita), Receitas (só a receita) e Eventos › Natal ("Pegar tudo do Natal" ou "Escolher
  * itens"). O que o buffet já tem aparece como "Já está no seu buffet" e não duplica; o produto copiado pode sair do
- * buffet ("Excluir", com o aviso de sempre). No Regra 3 a página só mostra o catálogo e a marca do Natal de cada produto.
+ * buffet ("Excluir", com o aviso de sempre). No Regra 3 a página mostra o catálogo, a marca do Natal de cada produto, o
+ * "Oferecer" de cada receita e, em cada produto e receita, "Avisar os buffets" (desenho de 09/11/2026, item 4: o aviso vai
+ * só aos buffets que têm a cópia, com um recado opcional).
  */
 export function NossosModelos() {
   const api = useMemo(() => criarNossosModelos(), []);
@@ -86,6 +89,7 @@ export function NossosModelos() {
             dados={dados}
             aoMarcar={(id, valor) => natal.mutate({ id, valor })}
             aoOferecer={(id, valor) => oferecer.mutate({ id, valor })}
+            aoAvisar={(item, id, recado) => api.avisar(item, id, recado)}
             ocupado={natal.isPending || oferecer.isPending}
           />
         ) : aba === 'produtos' ? (
@@ -239,12 +243,14 @@ function NoRegra3({
   dados,
   aoMarcar,
   aoOferecer,
+  aoAvisar,
   ocupado,
 }: {
   aba: Aba;
   dados: Modelos;
   aoMarcar(id: string, natal: boolean): void;
   aoOferecer(id: string, oferecida: boolean): void;
+  aoAvisar: AoAvisar;
   ocupado: boolean;
 }) {
   if (aba === 'receitas')
@@ -260,6 +266,7 @@ function NoRegra3({
               disabled={ocupado}
               onChange={(e) => aoOferecer(r.id, e.target.checked)}
             />
+            <AvisarOsBuffets aoAvisar={(recado) => aoAvisar('receita', r.id, recado)} />
           </li>
         ))}
       </ul>
@@ -279,9 +286,81 @@ function NoRegra3({
         <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <span className="text-sm">{doProduto(p).texto}</span>
           <CaixaDeSelecao rotulo="Natal" aria-label={`${emFrase(p.nome)}: Natal`} checked={p.natal} disabled={ocupado} onChange={(e) => aoMarcar(p.id, e.target.checked)} />
+          <AvisarOsBuffets aoAvisar={(recado) => aoAvisar('produto', p.id, recado)} />
         </li>
       ))}
     </ul>
+  );
+}
+
+type AoAvisar = (item: 'produto' | 'receita', id: string, recado: string) => Promise<number>;
+
+/** O recado opcional do ADM do Regra 3 (o servidor corta no mesmo tamanho). */
+const MAXIMO_DO_RECADO = 500;
+
+/** A quantos buffets o aviso foi. */
+const resultadoDoAviso = (buffets: number) =>
+  buffets === 0 ? 'Nenhum buffet tem uma cópia deste item.' : `Aviso enviado para ${buffets} ${buffets === 1 ? 'buffet' : 'buffets'}.`;
+
+/**
+ * "Avisar os buffets" numa linha do Regra 3: abre o "Recado (opcional)" e "Enviar aviso"; o aviso vai só aos buffets que
+ * têm a cópia do item (o servidor escolhe). Depois mostra a quantos foi.
+ */
+function AvisarOsBuffets({ aoAvisar }: { aoAvisar(recado: string): Promise<number> }) {
+  const id = useId();
+  const [aberto, setAberto] = useState(false);
+  const [recado, setRecado] = useState('');
+  const enviar = useMutation({
+    mutationFn: () => aoAvisar(recado.trim()),
+    onSuccess: () => {
+      setAberto(false);
+      setRecado('');
+    },
+  });
+  return (
+    <div className="basis-full">
+      {aberto ? (
+        <div className="grid gap-2 rounded-md border border-border p-3">
+          <div className="space-y-1.5">
+            <Label htmlFor={`${id}-recado`}>Recado (opcional)</Label>
+            <textarea
+              id={`${id}-recado`}
+              className="campo-caixa h-auto min-h-[4rem] resize-y py-2 text-[15px] leading-snug"
+              value={recado}
+              maxLength={MAXIMO_DO_RECADO}
+              onChange={(e) => setRecado(e.target.value)}
+            />
+          </div>
+          {enviar.isError && <Alerta className="mb-0">{mensagemDo(enviar.error)}</Alerta>}
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button variant="outline" size="sm" disabled={enviar.isPending} onClick={() => setAberto(false)}>
+              Cancelar
+            </Button>
+            <Button size="sm" disabled={enviar.isPending} onClick={() => enviar.mutate()}>
+              Enviar aviso
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              enviar.reset();
+              setAberto(true);
+            }}
+          >
+            Avisar os buffets
+          </Button>
+          {enviar.isSuccess && (
+            <span role="status" className="text-[13px] text-muted-foreground">
+              {resultadoDoAviso(enviar.data)}
+            </span>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 
