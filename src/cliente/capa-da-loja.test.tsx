@@ -10,10 +10,10 @@ import { renderizarApp } from '../../testes/renderizar';
 
 const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
 
-async function loja(identidade: { capa?: string; logo?: string; fraseDaVitrine?: string }, retirada = '', nomeDoBuffet = 'Regra 3') {
+async function loja(identidade: { capa?: string; logo?: string; fraseDaVitrine?: string }, retirada = '', nomeOficial = 'Regra 3') {
   const repos: Repositorios = criarRepositoriosLocais(localStorage);
   await repos.identidade.salvar({ conjunto: 'ocre', ...identidade });
-  await repos.configuracao.salvar({ chavePix: 'pix@buffet.com', whatsapp: '11999990000', nomeDoBuffet, enderecoRetirada: retirada });
+  await repos.configuracao.salvar({ chavePix: 'pix@buffet.com', whatsapp: '11999990000', nomeOficial, enderecoRetirada: retirada });
   return renderizarApp('/', { repositorios: repos });
 }
 
@@ -70,10 +70,11 @@ describe('capa da vitrine', () => {
     }
   });
 
-  it('o nome mudado em Configurações chega à capa (06/11/2026)', async () => {
+  it('o nome do Pagamento (o do PIX) nunca chega à capa: ela mostra o nome oficial (09/11/2026)', async () => {
     const consultas = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const repos = criarRepositoriosLocais(localStorage);
-    await repos.configuracao.salvar({ chavePix: 'pix@buffet.com', whatsapp: '11999990000', nomeDoBuffet: 'Buffet Antigo' });
+    // o nome oficial vem do servidor na leitura (aqui, guardado como ele mandaria)
+    await repos.configuracao.salvar({ chavePix: 'pix@buffet.com', whatsapp: '11999990000', nomeDoBuffet: 'Buffet Antigo', nomeOficial: 'Buffet Oficial' });
     const u = userEvent.setup();
     const adm = renderizarApp('/adm/configuracoes', { repositorios: repos, consultas });
     await u.type(await screen.findByLabelText('E-mail'), ACESSO_ADM.email);
@@ -88,7 +89,8 @@ describe('capa da vitrine', () => {
     adm.unmount();
     renderizarApp('/', { repositorios: repos, consultas });
     const capa = await screen.findByRole('region', { name: 'Capa do buffet' });
-    expect(await within(capa).findByRole('heading', { name: 'Buffet Novo' })).toBeInTheDocument();
+    expect(await within(capa).findByRole('heading', { name: 'Buffet Oficial' })).toBeInTheDocument();
+    expect(screen.queryByText('Buffet Novo')).toBeNull();
   });
 
   it('a vitrine não tem o botão de calcular a taxa de entrega', async () => {

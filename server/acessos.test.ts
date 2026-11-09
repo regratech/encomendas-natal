@@ -261,10 +261,10 @@ describe('isolamento dos entregadores', () => {
     expect((await status(b.chamar('entregador', 'painel', 'x'))).status).toBe(200);
   });
 
-  it('o painel traz o nome e o logo do buffet desta sessão', async () => {
+  it('o painel traz o nome oficial e o logo do buffet desta sessão, nunca o nome do PIX do Pagamento (09/11/2026)', async () => {
     const { aparelhos } = await cenario();
     const painel = await resultado<PainelDoEntregador>(aparelhos[2].chamar('entregador', 'painel'));
-    expect(painel.buffet).toEqual({ nome: 'Buffet da Dona' });
+    expect(painel.buffet).toEqual({ nome: 'Regra 3' });
   });
 });
 

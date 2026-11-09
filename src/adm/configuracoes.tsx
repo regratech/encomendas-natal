@@ -1,4 +1,5 @@
 import { MapPin, Palette, Store, TicketPercent, Truck, Users, Wallet, type LucideIcon } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { CartaoDaVitrine } from '@/adm/cartao-da-vitrine';
@@ -13,6 +14,7 @@ import { SecaoContatosDaLoja } from '@/adm/contatos-da-loja';
 import { SecaoProdutosNaLoja } from '@/adm/produtos-na-loja';
 import { SecaoVitrineAberta } from '@/adm/vitrine-aberta';
 import { useSalvarConfiguracao } from '@/adm/usar-salvar-configuracao';
+import { useEhORegra3 } from '@/autenticacao/sessao';
 import { CamposDoEndereco } from '@/cliente/campos-do-endereco';
 import { Campo } from '@/componentes/campo';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
@@ -28,103 +30,43 @@ import { linkDoWhatsApp } from '@/dominio/pagamentos';
 const aparar = (e: Endereco) => Object.fromEntries(Object.entries(e).map(([campo, texto]) => [campo, texto.trim()])) as unknown as Endereco;
 
 /**
- * Pagamento: o nome do buffet (o topo da tela do entregador), a chave PIX e o WhatsApp que o cliente vê. O nome e o
- * link (pedido da dona de 06/11/2026): com o servidor, o nome novo vai também para o cadastro do buffet e, quando o
- * link da vitrine muda junto (a mesma regra da criação; o Regra 3 fica em /regra3), a tela pede confirmação mostrando o
- * link novo; salvo, a página abre de novo no link novo, ainda dentro.
+ * Pagamento: o nome do buffet, a chave PIX e o WhatsApp que o cliente vê. O "Nome do buffet" daqui é só uma informação
+ * de pagamento, o nome de quem recebe o PIX (decisão da dona de 09/11/2026): nunca muda o nome oficial do buffet nem o
+ * link da vitrine (isso é o cartão "Mudar nome do buffet").
  */
 function SecaoPagamento() {
   const atual = useConfiguracao();
-  const acesso = useAcesso();
   const [nomeDoBuffet, setNomeDoBuffet] = useState('');
   const [chavePix, setChavePix] = useState('');
   const [whatsapp, setWhatsapp] = useState('');
   const [erro, setErro] = useState<string>();
-  const [erroDoNome, setErroDoNome] = useState<string>();
   const [salvo, setSalvo] = useState(false);
-  /** O link novo esperando a confirmação (o endereço inteiro). */
-  const [linkNovo, setLinkNovo] = useState<string>();
-  const [mudandoONome, setMudandoONome] = useState(false);
   const salvar = useSalvarConfiguracao(() => setSalvo(true));
-  /** O nome como está guardado (só um nome diferente dele vai para o cadastro e pode mudar o link). */
-  const nomeGuardado = useRef('');
 
   // os campos vêm do que está guardado uma vez só: salvar a outra parte não apaga o que ainda está sendo digitado aqui
   const carregado = useRef(false);
   useEffect(() => {
     if (!atual.data || carregado.current) return;
     carregado.current = true;
-    nomeGuardado.current = atual.data.nomeDoBuffet ?? '';
     setNomeDoBuffet(atual.data.nomeDoBuffet ?? '');
     setChavePix(atual.data.chavePix);
     setWhatsapp(atual.data.whatsapp ? mascararTelefone(atual.data.whatsapp) : '');
   }, [atual.data]);
 
-  const nomeLimpo = () => nomeDoBuffet.replace(/\s+/g, ' ').trim();
-  const gravarOResto = (nome = nomeLimpo()) => salvar.mutateAsync({ nomeDoBuffet: nome, chavePix: chavePix.trim(), whatsapp });
-  /**
-   * O nome cujo link não serve não é salvo (decisão da dona de 06/11/2026: o erro da criação fica no campo do nome), mas
-   * o resto do Pagamento é salvo do mesmo jeito, com o nome que já estava guardado.
-   */
-  function recusarONome(falha: unknown) {
-    setLinkNovo(undefined);
-    setErroDoNome(falha instanceof Error ? falha.message : String(falha));
-    salvar.mutate({ nomeDoBuffet: nomeGuardado.current, chavePix: chavePix.trim(), whatsapp });
-  }
-
-  /** O nome no cadastro (e o link, quando muda) e depois o resto; com o link novo, a página abre de novo lá. */
-  async function salvarComONome(mudaOLink: boolean) {
-    if (!acesso.salvarNomeDoBuffet) return;
-    setMudandoONome(true);
-    let ir: string | undefined;
-    try {
-      ({ ir } = await acesso.salvarNomeDoBuffet(nomeLimpo()));
-    } catch (falha) {
-      recusarONome(falha);
-      setMudandoONome(false);
-      return;
-    }
-    try {
-      await gravarOResto();
-      nomeGuardado.current = nomeLimpo();
-      setLinkNovo(undefined);
-      if (ir) irParaOLinkNovo(ir, false);
-      else if (mudaOLink) location.reload();
-    } catch (falha) {
-      setLinkNovo(undefined);
-      setErroDoNome(falha instanceof Error ? falha.message : String(falha));
-    } finally {
-      setMudandoONome(false);
-    }
-  }
-
-  async function enviar(e: FormEvent) {
+  function enviar(e: FormEvent) {
     e.preventDefault();
     setSalvo(false);
-    setErroDoNome(undefined);
     // Vazio é permitido (não configurado); preenchido precisa ser um número com DDD.
     const whatsappRuim = whatsapp !== '' && linkDoWhatsApp(whatsapp, '') === null;
     setErro(whatsappRuim ? 'WhatsApp com DDD.' : undefined);
     if (whatsappRuim) return;
-    const nome = nomeLimpo();
-    if (!nome || nome === nomeGuardado.current.trim() || !acesso.linkDoNome || !acesso.salvarNomeDoBuffet) {
-      salvar.mutate({ nomeDoBuffet: nome, chavePix: chavePix.trim(), whatsapp });
-      return;
-    }
-    try {
-      const link = await acesso.linkDoNome(nome);
-      if (link.erro) return recusarONome(new Error(link.erro));
-      if (link.muda && link.endereco) return setLinkNovo(link.endereco);
-    } catch (falha) {
-      return recusarONome(falha);
-    }
-    await salvarComONome(false);
+    salvar.mutate({ nomeDoBuffet: nomeDoBuffet.replace(/\s+/g, ' ').trim(), chavePix: chavePix.trim(), whatsapp });
   }
 
   return (
     <SecaoDeConfiguracao titulo="Pagamento" icone={Wallet}>
       {(id) => (
-        <form onSubmit={(e) => void enviar(e)} noValidate aria-labelledby={id}>
+        <form onSubmit={enviar} noValidate aria-labelledby={id}>
           <CorpoDaSecao className="sm:grid-cols-2">
             <div className="sm:col-span-2">
               <Campo
@@ -133,27 +75,9 @@ function SecaoPagamento() {
                 value={nomeDoBuffet}
                 onChange={(e) => {
                   setNomeDoBuffet(e.target.value);
-                  setErroDoNome(undefined);
                   setSalvo(false);
                 }}
-                erro={erroDoNome}
               />
-              <Dialog open={!!linkNovo} onOpenChange={(aberta) => !aberta && !mudandoONome && setLinkNovo(undefined)}>
-                <DialogContent>
-                  <DialogHeader className="pr-6">
-                    <DialogTitle>Nome do buffet</DialogTitle>
-                    <DialogDescription>{linkNovo && textoDoLinkNovo(linkNovo)}</DialogDescription>
-                  </DialogHeader>
-                  <DialogFooter>
-                    <Button type="button" variant="outline" onClick={() => setLinkNovo(undefined)} disabled={mudandoONome}>
-                      Cancelar
-                    </Button>
-                    <Button type="button" onClick={() => void salvarComONome(true)} disabled={mudandoONome}>
-                      Salvar
-                    </Button>
-                  </DialogFooter>
-                </DialogContent>
-              </Dialog>
             </div>
             <Campo
               rotulo="Chave PIX"
@@ -177,7 +101,113 @@ function SecaoPagamento() {
             />
             {salvar.isError && <Alerta className="mb-0 sm:col-span-2">Não foi possível salvar.</Alerta>}
           </CorpoDaSecao>
-          <RodapeDaSecao rotulo="Salvar pagamento" salvo={salvo} desabilitado={salvar.isPending || mudandoONome} />
+          <RodapeDaSecao rotulo="Salvar pagamento" salvo={salvo} desabilitado={salvar.isPending} />
+        </form>
+      )}
+    </SecaoDeConfiguracao>
+  );
+}
+
+/**
+ * Mudar nome do buffet (pedido da dona de 09/11/2026): o nome oficial do buffet (o do cadastro, o que as telas
+ * mostram), pelo administrador do próprio buffet. O link da vitrine muda junto (a mesma regra da criação): a tela pede
+ * confirmação mostrando o link novo; salvo, a página abre de novo no link novo, ainda dentro. O link antigo leva ao novo
+ * por 5 dias. Só com o servidor (sem ele, não há o cadastro) e fora do Regra 3 (o nome dele é sempre "Regra 3").
+ */
+function SecaoMudarNomeDoBuffet() {
+  const atual = useConfiguracao();
+  const acesso = useAcesso();
+  const ehRegra3 = useEhORegra3();
+  const [nome, setNome] = useState('');
+  const [erro, setErro] = useState<string>();
+  const [salvo, setSalvo] = useState(false);
+  /** O link novo esperando a confirmação (o endereço inteiro). */
+  const [linkNovo, setLinkNovo] = useState<string>();
+  const [salvando, setSalvando] = useState(false);
+
+  const carregado = useRef(false);
+  useEffect(() => {
+    if (!atual.data || carregado.current) return;
+    carregado.current = true;
+    setNome(atual.data.nomeOficial ?? '');
+  }, [atual.data]);
+
+  const consultas = useQueryClient();
+  if (ehRegra3 || !acesso.linkDoNome || !acesso.salvarNomeDoBuffet) return null;
+  const { linkDoNome, salvarNomeDoBuffet } = acesso;
+  const nomeLimpo = () => nome.replace(/\s+/g, ' ').trim();
+  const recusar = (falha: unknown) => {
+    setLinkNovo(undefined);
+    setErro(falha instanceof Error ? falha.message : String(falha));
+  };
+
+  /** Salva o nome (e o link, quando muda); com o link novo, a página abre de novo lá. */
+  async function salvarONome(mudaOLink: boolean) {
+    setSalvando(true);
+    try {
+      const { ir } = await salvarNomeDoBuffet(nomeLimpo());
+      setLinkNovo(undefined);
+      if (ir) irParaOLinkNovo(ir, false);
+      else if (mudaOLink) location.reload();
+      else {
+        setSalvo(true);
+        void consultas.invalidateQueries({ queryKey: ['configuracao'] });
+      }
+    } catch (falha) {
+      recusar(falha);
+    } finally {
+      setSalvando(false);
+    }
+  }
+
+  async function enviar(e: FormEvent) {
+    e.preventDefault();
+    setSalvo(false);
+    setErro(undefined);
+    try {
+      const link = await linkDoNome(nomeLimpo());
+      if (link.erro) return recusar(new Error(link.erro));
+      if (link.muda && link.endereco) return setLinkNovo(link.endereco);
+    } catch (falha) {
+      return recusar(falha);
+    }
+    await salvarONome(false);
+  }
+
+  return (
+    <SecaoDeConfiguracao titulo="Mudar nome do buffet" icone={Store}>
+      {(id) => (
+        <form onSubmit={(e) => void enviar(e)} noValidate aria-labelledby={id}>
+          <CorpoDaSecao>
+            <Campo
+              rotulo="Nome do buffet"
+              maxLength={80}
+              value={nome}
+              onChange={(e) => {
+                setNome(e.target.value);
+                setErro(undefined);
+                setSalvo(false);
+              }}
+              erro={erro}
+            />
+            <Dialog open={!!linkNovo} onOpenChange={(aberta) => !aberta && !salvando && setLinkNovo(undefined)}>
+              <DialogContent>
+                <DialogHeader className="pr-6">
+                  <DialogTitle>Nome do buffet</DialogTitle>
+                  <DialogDescription>{linkNovo && textoDoLinkNovo(linkNovo)}</DialogDescription>
+                </DialogHeader>
+                <DialogFooter>
+                  <Button type="button" variant="outline" onClick={() => setLinkNovo(undefined)} disabled={salvando}>
+                    Cancelar
+                  </Button>
+                  <Button type="button" onClick={() => void salvarONome(true)} disabled={salvando}>
+                    Salvar
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          </CorpoDaSecao>
+          <RodapeDaSecao rotulo="Salvar nome" salvo={salvo} desabilitado={salvando} />
         </form>
       )}
     </SecaoDeConfiguracao>
@@ -291,6 +321,7 @@ export function Configuracoes() {
                   <CartaoDaVitrine />
                   {/* a vitrine aberta ou fechada (06/11/2026): a chave e o horário automático */}
                   <SecaoVitrineAberta />
+                  <SecaoMudarNomeDoBuffet />
                   <SecaoPagamento />
                   <SecaoContatosDaLoja />
                   <ContatoDoResponsavelPeloBuffet />
