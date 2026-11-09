@@ -95,8 +95,9 @@ describe('caixa de entrada nas telas', () => {
       expect(screen.queryByText(AVISO.texto)).toBeNull();
       await u.click(screen.getByRole('button', { name: /Modelos de Natal/ }));
       expect(await screen.findByText(AVISO.texto)).toBeInTheDocument();
-      await waitFor(() => expect(s.pedidos.find((p) => p.endereco === '/api/caixa-de-entrada/lidas')?.corpo).toEqual({ ids: ['a1'] }));
+      // já aparece como lido (o sino também), mas a marca só é gravada ao sair da caixa, junto com as outras
       await waitFor(() => expect(screen.getByRole('link', { name: 'Caixa de entrada, 2 não lidas' })).toBeInTheDocument());
+      expect(s.pedidos.some((p) => p.endereco === '/api/caixa-de-entrada/lidas')).toBe(false);
 
       await u.click(screen.getByRole('tab', { name: /Meu buffet/ }));
       const lista = await screen.findByRole('list', { name: 'Meu buffet' });
@@ -106,7 +107,9 @@ describe('caixa de entrada nas telas', () => {
         [true, '/adm/pedidos/p1'],
       ]);
       await u.click(within(lista).getByRole('link', { name: /Encomenda nova #5401/ }));
-      await waitFor(() => expect(s.pedidos.filter((p) => p.endereco === '/api/caixa-de-entrada/lidas').at(-1)?.corpo).toEqual({ ids: ['i1'] }));
+      // sair da caixa: uma gravação só, com as duas marcas
+      await waitFor(() => expect(s.pedidos.filter((p) => p.endereco === '/api/caixa-de-entrada/lidas').map((p) => p.corpo)).toEqual([{ ids: ['a1', 'i1'] }]));
+      await waitFor(() => expect(screen.getByRole('link', { name: 'Caixa de entrada, 1 não lida' })).toBeInTheDocument());
     });
 
     it('"Marcar todas como lidas" marca as duas abas e o sino fica sem número', async () => {

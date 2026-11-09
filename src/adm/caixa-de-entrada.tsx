@@ -21,6 +21,7 @@ import { Label } from '@/componentes/ui/label';
 import { criarCaixaDeEntrada, type ClienteDaCaixa } from '@/dados/caixa-de-entrada';
 import {
   linkDoItem,
+  type CaixaDeEntrada as DadosDaCaixa,
   MAXIMO_DO_TEXTO_DO_AVISO,
   MAXIMO_DO_TITULO_DO_AVISO,
   tituloDoItem,
@@ -44,8 +45,24 @@ function useEhAdministrador() {
   return logado && perfil === 'adm';
 }
 
+/**
+ * O que foi aberto nesta aba e ainda não foi gravado como lido (revisão de 09/11/2026): gravar a marca sobe a versão
+ * dos dados do buffet e faz as outras abas relerem tudo, então as marcas vão juntas, numa gravação só, ao sair da
+ * caixa. Até lá, a caixa e o sino já as mostram como lidas.
+ */
+const lidasAGravar = new Set<string>();
+
+/** A caixa com as marcas ainda não gravadas desta aba. */
+function comAsDestaAba(dados: DadosDaCaixa): DadosDaCaixa {
+  if (!lidasAGravar.size) return dados;
+  const marcar = <T extends { id: string; lida: boolean }>(x: T): T => (!x.lida && lidasAGravar.has(x.id) ? { ...x, lida: true } : x);
+  const festaSalva = dados.festaSalva.map(marcar);
+  const meuBuffet = dados.meuBuffet.map(marcar);
+  return { festaSalva, meuBuffet, naoLidas: [...festaSalva, ...meuBuffet].filter((x) => !x.lida).length };
+}
+
 function useCaixa(caixa: ClienteDaCaixa, ligada: boolean) {
-  return useQuery({ queryKey: CHAVE_DA_CAIXA, queryFn: () => caixa.ler(), enabled: ligada, refetchInterval: INTERVALO_DO_SINO });
+  return useQuery({ queryKey: CHAVE_DA_CAIXA, queryFn: () => caixa.ler(), enabled: ligada, refetchInterval: INTERVALO_DO_SINO, select: comAsDestaAba });
 }
 
 const quando = (iso: string) => new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
@@ -89,6 +106,21 @@ export function CaixaDeEntrada({ caixa = caixaPadrao }: { caixa?: ClienteDaCaixa
     mutationFn: (ids: string[] | 'todas') => (ids === 'todas' ? caixa.marcarTodas() : caixa.marcarComoLidas(ids)),
     onSettled: () => cliente.invalidateQueries({ queryKey: CHAVE_DA_CAIXA }),
   });
+  // ao sair da caixa, as marcas abertas aqui vão numa gravação só
+  useEffect(
+    () => () => {
+      if (!lidasAGravar.size) return;
+      const ids = [...lidasAGravar];
+      void caixa
+        .marcarComoLidas(ids)
+        .catch(() => undefined)
+        .finally(() => {
+          ids.forEach((id) => lidasAGravar.delete(id));
+          void cliente.invalidateQueries({ queryKey: CHAVE_DA_CAIXA });
+        });
+    },
+    [caixa, cliente],
+  );
   // abre na primeira aba com novidade (sem novidade, em "Festa salva"), escolhida uma vez ao chegar a caixa: ler um
   // item depois não troca a aba
   const dados = consulta.data;
@@ -107,7 +139,14 @@ export function CaixaDeEntrada({ caixa = caixaPadrao }: { caixa?: ClienteDaCaixa
   const aba: Aba = escolhida ?? (naoLidasDe(festaSalva) === 0 && naoLidasDe(meuBuffet) > 0 ? 'meu-buffet' : 'festa-salva');
   const comNumero = (titulo: string, lista: { lida: boolean }[]) => (naoLidasDe(lista) > 0 ? `${titulo} (${naoLidasDe(lista)})` : titulo);
   const lerItem = (x: { id: string; lida: boolean }) => {
-    if (!x.lida) marcar.mutate([x.id]);
+    if (x.lida || lidasAGravar.has(x.id)) return;
+    lidasAGravar.add(x.id);
+    // a caixa e o sino releem a marca desta aba (sem pedir ao servidor)
+    cliente.setQueryData(CHAVE_DA_CAIXA, (atual: DadosDaCaixa | undefined) => (atual ? comAsDestaAba(atual) : atual));
+  };
+  const marcarTodas = () => {
+    // as desta aba ficam marcadas até a gravação de todas terminar
+    marcar.mutate('todas', { onSettled: () => lidasAGravar.clear() });
   };
 
   return (
@@ -115,7 +154,7 @@ export function CaixaDeEntrada({ caixa = caixaPadrao }: { caixa?: ClienteDaCaixa
       <Cabecalho
         titulo="Caixa de entrada"
         acao={
-          <Button variant="outline" disabled={naoLidas === 0 || marcar.isPending} onClick={() => marcar.mutate('todas')}>
+          <Button variant="outline" disabled={naoLidas === 0 || marcar.isPending} onClick={marcarTodas}>
             Marcar todas como lidas
           </Button>
         }
