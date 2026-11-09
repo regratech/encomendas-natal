@@ -63,6 +63,7 @@ const Receita = doAdm((m) => m.Receita);
 const Insumos = doAdm((m) => m.Insumos);
 const Preparos = doAdm((m) => m.Preparos);
 const Relatorio = doAdm((m) => m.Relatorio);
+const NossosModelos = doAdm((m) => m.NossosModelos);
 const Configuracoes = doAdm((m) => m.Configuracoes);
 const OutrosBuffets = doAdm((m) => m.OutrosBuffets);
 const FichaDoBuffet = doAdm((m) => m.FichaDoBuffet);
@@ -142,6 +143,8 @@ const ROTA_DO_ADM: RouteObject = {
     // a página Movimentações saiu (o histórico fica dentro de cada insumo): o endereço antigo leva a Insumos
     { path: 'movimentacoes', element: <Navigate to={AREAS.insumos} replace /> },
     { path: 'receitas/:id/editar', element: <FormularioDaReceita /> },
+    // Nossos modelos (09/11/2026): o catálogo do Regra 3 que o buffet copia
+    { path: 'nossos-modelos', element: <NossosModelos /> },
     { path: 'relatorio', element: <Relatorio /> },
     { path: 'configuracoes', element: <Configuracoes /> },
     // F4: só a administradora da plataforma, no Regra 3 (a tela pergunta ao servidor)

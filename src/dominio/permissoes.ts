@@ -20,6 +20,8 @@ export const AREAS = {
   embalagens: '/adm/embalagens',
   insumos: '/adm/insumos',
   preparos: '/adm/preparos',
+  /** Nossos modelos (09/11/2026): o catálogo do Regra 3 para copiar; só o administrador (no Regra 3 também). */
+  'nossos-modelos': '/adm/nossos-modelos',
   relatorio: '/adm/relatorio',
   /**
    * Acessos Da Equipe: as contas de acesso dos departamentos (Cozinha e Entrega). Fica DENTRO de Configurações e só o

@@ -31,6 +31,7 @@ export { Insumos } from './insumos';
 export { OutrosBuffets } from './outros-buffets';
 export { FichaDoBuffet } from './ficha-do-buffet';
 export { Notificacoes } from './notificacoes';
+export { NossosModelos } from './nossos-modelos';
 export { PedidoAdm } from './pedido-adm';
 export { Producao } from './producao';
 export { Pedidos } from './pedidos';
