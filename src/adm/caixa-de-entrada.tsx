@@ -1,0 +1,317 @@
+/**
+ * A caixa de entrada do ADM (pedido da dona de 09/11/2026): o sino no topo, junto do sol/lua, com quantas faltam ler, e
+ * a página `/adm/caixa-de-entrada` com duas abas: "Festa salva" (os avisos da plataforma) e "Meu buffet" (encomenda
+ * nova, encomenda cancelada pelo cliente, produto que esgotou). Abrir um item marca como lido; "Marcar todas como
+ * lidas" marca as duas abas. A marca de lido é do buffet (os administradores dele dividem a mesma caixa).
+ * Só o administrador do buffet (o servidor confere). No Regra 3, a administradora da plataforma escreve o "Novo aviso"
+ * para todos os buffets na aba "Festa salva".
+ *
+ * Não confundir com Configurações › Notificações (`notificacoes.tsx`, o registro dos e-mails mandados aos clientes).
+ */
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Bell, Megaphone, Store } from 'lucide-react';
+import { useEffect, useId, useState, type FormEvent } from 'react';
+import { Link, Navigate } from 'react-router-dom';
+import { AbasDasSecoes } from '@/adm/secao-de-configuracao';
+import { useSessaoAdm } from '@/autenticacao/sessao';
+import { Campo } from '@/componentes/campo';
+import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
+import { Button } from '@/componentes/ui/button';
+import { Label } from '@/componentes/ui/label';
+import { criarCaixaDeEntrada, type ClienteDaCaixa } from '@/dados/caixa-de-entrada';
+import {
+  linkDoItem,
+  type CaixaDeEntrada as DadosDaCaixa,
+  MAXIMO_DO_TEXTO_DO_AVISO,
+  MAXIMO_DO_TITULO_DO_AVISO,
+  tituloDoItem,
+  type AvisoDaPlataforma,
+  type ComLida,
+  type ItemDoBuffet,
+} from '@/dominio/caixa-de-entrada';
+import { cn } from '@/lib/utils';
+
+export const caixaPadrao = criarCaixaDeEntrada();
+export const CHAVE_DA_CAIXA = ['caixa-de-entrada'];
+const CHAVE_DOS_ENVIADOS = ['avisos-enviados'];
+/** De quanto em quanto tempo o sino pergunta de novo (além de reler a cada mudança dos dados do buffet). */
+const INTERVALO_DO_SINO = 60_000;
+
+export const NENHUMA_NOVIDADE = 'Nenhuma novidade por aqui.';
+
+/** Só o administrador do buffet tem caixa de entrada (a conta da equipe, não). */
+function useEhAdministrador() {
+  const { logado, perfil } = useSessaoAdm();
+  return logado && perfil === 'adm';
+}
+
+/**
+ * O que foi aberto nesta aba e ainda não foi gravado como lido (revisão de 09/11/2026): gravar a marca sobe a versão
+ * dos dados do buffet e faz as outras abas relerem tudo, então as marcas vão juntas, numa gravação só, ao sair da
+ * caixa. Até lá, a caixa e o sino já as mostram como lidas.
+ */
+const lidasAGravar = new Set<string>();
+
+/** A caixa com as marcas ainda não gravadas desta aba. */
+function comAsDestaAba(dados: DadosDaCaixa): DadosDaCaixa {
+  if (!lidasAGravar.size) return dados;
+  const marcar = <T extends { id: string; lida: boolean }>(x: T): T => (!x.lida && lidasAGravar.has(x.id) ? { ...x, lida: true } : x);
+  const festaSalva = dados.festaSalva.map(marcar);
+  const meuBuffet = dados.meuBuffet.map(marcar);
+  return { festaSalva, meuBuffet, naoLidas: [...festaSalva, ...meuBuffet].filter((x) => !x.lida).length };
+}
+
+function useCaixa(caixa: ClienteDaCaixa, ligada: boolean) {
+  return useQuery({ queryKey: CHAVE_DA_CAIXA, queryFn: () => caixa.ler(), enabled: ligada, refetchInterval: INTERVALO_DO_SINO, select: comAsDestaAba });
+}
+
+const quando = (iso: string) => new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+
+/** O sino do topo do ADM: leva à caixa; com o número das não lidas. */
+export function SinoDaCaixa({ caixa = caixaPadrao }: { caixa?: ClienteDaCaixa }) {
+  const ligado = useEhAdministrador();
+  const consulta = useCaixa(caixa, ligado);
+  if (!ligado) return null;
+  const naoLidas = consulta.data?.naoLidas ?? 0;
+  return (
+    <Link
+      to="/adm/caixa-de-entrada"
+      aria-label={naoLidas > 0 ? `Caixa de entrada, ${naoLidas} não ${naoLidas === 1 ? 'lida' : 'lidas'}` : 'Caixa de entrada'}
+      title="Caixa de entrada"
+      className="relative grid h-10 w-10 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring print:hidden"
+    >
+      <Bell className="h-5 w-5" aria-hidden />
+      {naoLidas > 0 && (
+        <span
+          aria-hidden
+          className="numeros absolute -right-0.5 -top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-primary px-1 text-[11px] font-semibold text-primary-foreground"
+        >
+          {naoLidas > 99 ? '99+' : naoLidas}
+        </span>
+      )}
+    </Link>
+  );
+}
+
+type Aba = 'festa-salva' | 'meu-buffet';
+
+/** `/adm/caixa-de-entrada`. */
+export function CaixaDeEntrada({ caixa = caixaPadrao }: { caixa?: ClienteDaCaixa }) {
+  const { carregando, outrosBuffets } = useSessaoAdm();
+  const ligado = useEhAdministrador();
+  const consulta = useCaixa(caixa, ligado);
+  const cliente = useQueryClient();
+  const [escolhida, setEscolhida] = useState<Aba | null>(null);
+  const marcar = useMutation({
+    mutationFn: (ids: string[] | 'todas') => (ids === 'todas' ? caixa.marcarTodas() : caixa.marcarComoLidas(ids)),
+    onSettled: () => cliente.invalidateQueries({ queryKey: CHAVE_DA_CAIXA }),
+  });
+  // ao sair da caixa, as marcas abertas aqui vão numa gravação só
+  useEffect(
+    () => () => {
+      if (!lidasAGravar.size) return;
+      const ids = [...lidasAGravar];
+      void caixa
+        .marcarComoLidas(ids)
+        .catch(() => undefined)
+        .finally(() => {
+          ids.forEach((id) => lidasAGravar.delete(id));
+          void cliente.invalidateQueries({ queryKey: CHAVE_DA_CAIXA });
+        });
+    },
+    [caixa, cliente],
+  );
+  // abre na primeira aba com novidade (sem novidade, em "Festa salva"), escolhida uma vez ao chegar a caixa: ler um
+  // item depois não troca a aba
+  const dados = consulta.data;
+  useEffect(() => {
+    if (!dados || escolhida) return;
+    const temNovidade = (lista: { lida: boolean }[]) => lista.some((x) => !x.lida);
+    setEscolhida(!temNovidade(dados.festaSalva) && temNovidade(dados.meuBuffet) ? 'meu-buffet' : 'festa-salva');
+  }, [dados, escolhida]);
+
+  if (!ligado) return carregando ? <Carregando /> : <Navigate to="/adm" replace />;
+  if (consulta.isLoading) return <Carregando />;
+  if (consulta.isError || !consulta.data) return <Alerta className="mt-8">Não foi possível carregar a caixa de entrada.</Alerta>;
+
+  const { festaSalva, meuBuffet, naoLidas } = consulta.data;
+  const naoLidasDe = (lista: { lida: boolean }[]) => lista.filter((x) => !x.lida).length;
+  const aba: Aba = escolhida ?? (naoLidasDe(festaSalva) === 0 && naoLidasDe(meuBuffet) > 0 ? 'meu-buffet' : 'festa-salva');
+  const comNumero = (titulo: string, lista: { lida: boolean }[]) => (naoLidasDe(lista) > 0 ? `${titulo} (${naoLidasDe(lista)})` : titulo);
+  const lerItem = (x: { id: string; lida: boolean }) => {
+    if (x.lida || lidasAGravar.has(x.id)) return;
+    lidasAGravar.add(x.id);
+    // a caixa e o sino releem a marca desta aba (sem pedir ao servidor)
+    cliente.setQueryData(CHAVE_DA_CAIXA, (atual: DadosDaCaixa | undefined) => (atual ? comAsDestaAba(atual) : atual));
+  };
+  const marcarTodas = () => {
+    // as desta aba ficam marcadas até a gravação de todas terminar
+    marcar.mutate('todas', { onSettled: () => lidasAGravar.clear() });
+  };
+
+  return (
+    <>
+      <Cabecalho
+        titulo="Caixa de entrada"
+        acao={
+          <Button variant="outline" disabled={naoLidas === 0 || marcar.isPending} onClick={marcarTodas}>
+            Marcar todas como lidas
+          </Button>
+        }
+      />
+      <AbasDasSecoes
+        rotulo="Caixa de entrada"
+        deitadas
+        ativa={aba}
+        aoEscolher={(id) => setEscolhida(id as Aba)}
+        partes={[
+          { id: 'festa-salva', titulo: comNumero('Festa salva', festaSalva), icone: Megaphone },
+          { id: 'meu-buffet', titulo: comNumero('Meu buffet', meuBuffet), icone: Store },
+        ]}
+      />
+      <div role="tabpanel" id={`painel-${aba}`} aria-labelledby={`aba-${aba}`} className="mt-5 grid gap-6">
+        {aba === 'festa-salva' ? (
+          <>
+            {outrosBuffets && <NovoAviso caixa={caixa} />}
+            {!outrosBuffets && <ListaDeAvisos avisos={festaSalva} rotulo="Festa salva" aoAbrir={lerItem} />}
+          </>
+        ) : (
+          <ListaDoBuffet itens={meuBuffet} aoAbrir={lerItem} />
+        )}
+      </div>
+    </>
+  );
+}
+
+const CARTAO = 'rounded-lg border border-border bg-card';
+const PONTO_DE_NAO_LIDA = 'mt-1.5 h-2 w-2 shrink-0 rounded-full';
+
+function Vazia() {
+  return <p className="py-8 text-center text-muted-foreground">{NENHUMA_NOVIDADE}</p>;
+}
+
+/** Os avisos (de "Festa salva" ou os enviados pelo Regra 3): o título; abrir mostra o texto. */
+function ListaDeAvisos({ avisos, rotulo, aoAbrir }: { avisos: (AvisoDaPlataforma & Partial<ComLida<object>>)[]; rotulo: string; aoAbrir?(a: { id: string; lida: boolean }): void }) {
+  const [abertos, setAbertos] = useState<Set<string>>(new Set());
+  if (avisos.length === 0) return <Vazia />;
+  return (
+    <ul aria-label={rotulo} className="grid gap-2">
+      {avisos.map((a) => {
+        const aberto = abertos.has(a.id);
+        const naoLida = a.lida === false;
+        return (
+          <li key={a.id} className={CARTAO}>
+            <button
+              type="button"
+              aria-expanded={aberto}
+              onClick={() => {
+                setAbertos((atual) => {
+                  const novo = new Set(atual);
+                  if (aberto) novo.delete(a.id);
+                  else novo.add(a.id);
+                  return novo;
+                });
+                if (!aberto) aoAbrir?.({ id: a.id, lida: a.lida !== false });
+              }}
+              className="flex w-full items-start gap-3 rounded-lg px-4 py-3 text-left transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <span aria-hidden className={cn(PONTO_DE_NAO_LIDA, naoLida ? 'bg-primary' : 'bg-transparent')} />
+              <span className="min-w-0 flex-1">
+                <span className={cn('block break-words', naoLida ? 'font-semibold' : 'font-medium')}>{a.titulo}</span>
+                <span className="numeros block text-[13px] text-muted-foreground">{quando(a.em)}</span>
+              </span>
+            </button>
+            {aberto && <p className="whitespace-pre-line break-words px-4 pb-4 pl-9 text-[15px] leading-snug">{a.texto}</p>}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** "Meu buffet": cada item leva à encomenda ou ao produto no ADM. */
+function ListaDoBuffet({ itens, aoAbrir }: { itens: ComLida<ItemDoBuffet>[]; aoAbrir(i: ComLida<ItemDoBuffet>): void }) {
+  if (itens.length === 0) return <Vazia />;
+  return (
+    <ul aria-label="Meu buffet" className="grid gap-2">
+      {itens.map((i) => {
+        const conteudo = (
+          <>
+            <span aria-hidden className={cn(PONTO_DE_NAO_LIDA, !i.lida ? 'bg-primary' : 'bg-transparent')} />
+            <span className="min-w-0 flex-1">
+              <span className={cn('block break-words', !i.lida ? 'font-semibold' : 'font-medium')}>{tituloDoItem(i)}</span>
+              <span className="numeros block text-[13px] text-muted-foreground">{quando(i.em)}</span>
+            </span>
+          </>
+        );
+        const classe = 'flex w-full items-start gap-3 rounded-lg px-4 py-3 text-left transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+        const link = linkDoItem(i);
+        return (
+          <li key={i.id} className={CARTAO}>
+            {link ? (
+              <Link to={link} onClick={() => aoAbrir(i)} className={classe}>
+                {conteudo}
+              </Link>
+            ) : (
+              <button type="button" onClick={() => aoAbrir(i)} className={classe}>
+                {conteudo}
+              </button>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** O Regra 3 (a administradora da plataforma): escrever um aviso para todos os buffets e ver os enviados. */
+function NovoAviso({ caixa }: { caixa: ClienteDaCaixa }) {
+  const id = useId();
+  const cliente = useQueryClient();
+  const enviados = useQuery({ queryKey: CHAVE_DOS_ENVIADOS, queryFn: () => caixa.avisosEnviados() });
+  const [titulo, setTitulo] = useState('');
+  const [texto, setTexto] = useState('');
+  const enviar = useMutation({
+    mutationFn: () => caixa.enviarAviso(titulo.trim(), texto.trim()),
+    onSuccess: () => {
+      setTitulo('');
+      setTexto('');
+      void cliente.invalidateQueries({ queryKey: CHAVE_DOS_ENVIADOS });
+    },
+  });
+  const pronto = titulo.trim() !== '' && texto.trim() !== '';
+  function aoEnviar(e: FormEvent) {
+    e.preventDefault();
+    if (pronto && !enviar.isPending) enviar.mutate();
+  }
+  return (
+    <>
+      <form onSubmit={aoEnviar} className={cn(CARTAO, 'grid gap-4 p-4 sm:p-5')} aria-labelledby={`${id}-titulo-do-form`}>
+        <h2 id={`${id}-titulo-do-form`} className="text-lg font-semibold">
+          Novo aviso
+        </h2>
+        <Campo rotulo="Título" value={titulo} onChange={(e) => setTitulo(e.target.value)} maxLength={MAXIMO_DO_TITULO_DO_AVISO} />
+        <div className="space-y-1.5">
+          <Label htmlFor={`${id}-texto`}>Texto</Label>
+          <textarea
+            id={`${id}-texto`}
+            className="campo-caixa h-auto min-h-[7rem] resize-y py-2.5 text-[15px] leading-snug"
+            value={texto}
+            onChange={(e) => setTexto(e.target.value)}
+            maxLength={MAXIMO_DO_TEXTO_DO_AVISO}
+          />
+        </div>
+        {enviar.isError && <Alerta>{enviar.error instanceof Error ? enviar.error.message : 'Não foi possível enviar o aviso.'}</Alerta>}
+        <div>
+          <Button type="submit" disabled={!pronto || enviar.isPending}>
+            Enviar para todos os buffets
+          </Button>
+        </div>
+      </form>
+      <section className="grid gap-3">
+        <h2 className="text-lg font-semibold">Avisos enviados</h2>
+        {enviados.isLoading ? <Carregando /> : <ListaDeAvisos avisos={enviados.data ?? []} rotulo="Avisos enviados" />}
+      </section>
+    </>
+  );
+}

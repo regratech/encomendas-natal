@@ -359,7 +359,7 @@ describe('rotas por perfil', () => {
     expect(menu.queryByRole('link', { name: /Usuários/ })).toBeNull();
     expect(menu.getByRole('link', { name: 'Configurações' })).toHaveAttribute('aria-current', 'page');
     expect(menu.getAllByRole('button').map((b) => b.textContent)).toEqual(['Pedidos', 'Produção', 'Estoque', 'Cardápio']);
-    expect(menu.getAllByRole('link').map((l) => l.textContent)).toEqual(['Relatório', 'Configurações']);
+    expect(menu.getAllByRole('link').map((l) => l.textContent)).toEqual(['Nossos modelos', 'Relatório', 'Configurações']);
     cleanup();
 
     renderizarApp('/adm/usuarios', { repositorios: repos });

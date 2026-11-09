@@ -163,6 +163,7 @@ describe('a ficha do buffet nas telas', () => {
     montar('/adm/outros-buffets/b1', {});
     await entrar(u);
     expect(await screen.findByText('Você não tem acesso a esta área.')).toBeInTheDocument();
-    expect(servidor.pedidos).toEqual([]);
+    // nada pedido à plataforma (só a leitura da caixa do buffet pelo sino, 09/11/2026: um GET de /api/caixa-de-entrada)
+    expect(servidor.pedidos.filter((p) => !(p.endereco === '/api/caixa-de-entrada' && p.metodo === 'GET'))).toEqual([]);
   });
 });

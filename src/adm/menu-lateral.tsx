@@ -9,6 +9,7 @@ import {
   ClipboardList,
   CookingPot,
   List,
+  Library,
   ListChecks,
   Menu,
   Package,
@@ -82,6 +83,8 @@ export const MENU_DO_ADM: Grupo[] = [
     itens: [item('Insumos', 'insumos', Wheat), item('Preparos prontos', 'preparos', CookingPot)],
   },
   { nome: 'Cardápio', icone: UtensilsCrossed, itens: [item('Produtos', 'produtos', Package), item('Receitas', 'receitas', BookOpen), item('Embalagens', 'embalagens', Box)] },
+  // Nossos modelos (09/11/2026): logo acima de Relatório, em todo buffet (no Regra 3 também)
+  { nome: 'Nossos modelos', icone: Library, area: 'nossos-modelos', para: AREAS['nossos-modelos'], ativo: comeca(AREAS['nossos-modelos']) },
   { nome: 'Relatório', icone: BarChart3, area: 'relatorio', para: AREAS.relatorio, ativo: comeca(AREAS.relatorio) },
   { nome: 'Configurações', icone: Settings, area: 'configuracoes', para: AREAS.configuracoes, ativo: comeca(AREAS.configuracoes) },
 ];

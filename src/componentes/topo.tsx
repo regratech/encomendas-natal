@@ -43,10 +43,11 @@ export function LogoDoInicio(props: { altura?: number; className?: string; class
  * nenhum ao lado (decisão da dona). A logo sempre leva ao início da tela de quem está usando (`LogoDoInicio`).
  * No cliente, a logo fica colada à esquerda e as ações (`direita`) coladas à direita, em qualquer largura, nas mesmas
  * bordas do conteúdo da página (mesmo recuo lateral e mesma largura máxima do `main`). No ADM, o botão do sol/lua
- * (Modo Claro e Modo Escuro) vem antes das ações; na loja, ele fica nas ações, ao lado da sacola.
+ * (Modo Claro e Modo Escuro) vem antes das ações; na loja, ele fica nas ações, ao lado da sacola. No ADM, o sino da
+ * caixa de entrada (`sino`, 09/11/2026) vem logo antes do sol/lua.
  */
-export function Topo(props: { area: 'cliente' | 'adm'; direita?: ReactNode; esquerda?: ReactNode }) {
-  const { area, direita, esquerda } = props;
+export function Topo(props: { area: 'cliente' | 'adm'; direita?: ReactNode; esquerda?: ReactNode; sino?: ReactNode }) {
+  const { area, direita, esquerda, sino } = props;
   return (
     <header className="print:hidden sticky top-0 z-30 h-16 border-b border-border/80 bg-card/95 backdrop-blur">
       <div className={cn('flex h-full w-full min-w-0 items-center gap-2 px-4 sm:gap-3 sm:px-6', area === 'cliente' && 'justify-between lg:px-8')}>
@@ -56,6 +57,7 @@ export function Topo(props: { area: 'cliente' | 'adm'; direita?: ReactNode; esqu
         {/* o sol/lua (Modo Claro e Modo Escuro) fica sempre, antes das outras ações */}
         <div data-acoes-do-topo className="ml-auto flex shrink-0 items-center justify-end gap-1">
           {/* na loja, o sol/lua vem de `direita`, ao lado da sacola (pedido da dona de 04/11/2026) */}
+          {area === 'adm' && sino}
           {(area === 'adm' || !direita) && <BotaoDoTema />}
           {direita}
         </div>

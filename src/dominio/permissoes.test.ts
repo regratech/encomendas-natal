@@ -41,7 +41,7 @@ describe('permissões por perfil', () => {
     expect(areaDoCaminho('/adm/equipe')).toBeNull();
   });
   it('o menu lateral segue a ordem combinada', () => {
-    expect(MENU_DO_ADM.map((g) => g.nome)).toEqual(['Pedidos', 'Produção', 'Estoque', 'Cardápio', 'Relatório', 'Configurações']);
+    expect(MENU_DO_ADM.map((g) => g.nome)).toEqual(['Pedidos', 'Produção', 'Estoque', 'Cardápio', 'Nossos modelos', 'Relatório', 'Configurações']);
   });
   it('perfil desconhecido não acessa nada', () => {
     expect(ehPerfil('funcionario')).toBe(false);

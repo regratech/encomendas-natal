@@ -144,7 +144,8 @@ import {
   type DirecaoDaCategoria,
 } from '@/dominio/categorias';
 import { acharCupom, aplicarCupom, cupomDoPedido, cupomParaGuardar, MENSAGEM_CUPOM_ESGOTADO, type Cupom, type CupomDoPedido } from '@/dominio/cupons';
-import { estaAVenda, PREFIXO_DAS_MIDIAS, videosDoProduto, type Embalagem, type Fornecedor, type Midia, type Produto, type Receita } from '@/dominio/produtos';
+import { caixaGuardada, CHAVE_DA_CAIXA_DO_BUFFET, comItemNovo, type ItemDoBuffet } from '@/dominio/caixa-de-entrada';
+import { disponibilidadeDe, estaAVenda, PREFIXO_DAS_MIDIAS, videosDoProduto, type Embalagem, type Fornecedor, type Midia, type Produto, type Receita } from '@/dominio/produtos';
 import type { TarefaDeProducao } from '@/dominio/tarefas';
 import type { Veiculo } from '@/dominio/veiculos';
 import { enderecoDaApi } from './base-da-api';
@@ -683,10 +684,25 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
     const ficaram = new Set(arquivosDe(produto));
     return { produto, apagar: arquivosDe(guardado).filter((id) => !ficaram.has(id)) };
   }
+  /**
+   * A caixa de entrada do buffet (09/11/2026): o acontecimento entra na mesma gravação do que aconteceu (o pedido, o
+   * produto). Só os últimos ficam (`comItemNovo`).
+   */
+  function registrarNaCaixa(item: Omit<ItemDoBuffet, 'id' | 'em'>) {
+    const caixa = caixaGuardada(armazenamento.getItem(CHAVE_DA_CAIXA_DO_BUFFET));
+    gravar(CHAVE_DA_CAIXA_DO_BUFFET, comItemNovo(caixa, { id: globalThis.crypto.randomUUID(), em: new Date().toISOString(), ...item }));
+  }
+  /** O produto que existia e passou a "Esgotado visível" agora: "{produto} esgotou" na caixa. */
+  function avisarSeEsgotou(antes: Produto | undefined, depois: Produto) {
+    if (antes && disponibilidadeDe(antes) !== 'esgotado' && disponibilidadeDe(depois) === 'esgotado')
+      registrarNaCaixa({ tipo: 'produto-esgotado', produtoId: depois.id, produto: depois.nome });
+  }
   function gravarProduto(p: Produto): Produto {
     const todos = produtos();
-    const { produto, apagar } = produtoSemArquivos(p, todos.find((x) => x.id === p.id));
+    const guardado = todos.find((x) => x.id === p.id);
+    const { produto, apagar } = produtoSemArquivos(p, guardado);
     gravar(CHAVES.produtos, guardar(todos, produto));
+    avisarSeEsgotou(guardado, produto);
     if (armazenamento.getItem(CHAVES.descricoesSemeadas) === null) gravar(CHAVES.descricoesSemeadas, true);
     for (const id of apagar) armazenamento.removeItem(PREFIXO_DAS_MIDIAS + id);
     return produto;
@@ -933,12 +949,16 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
       gravarProdutos: (alterados) => {
         let todos = produtos();
         const apagar: string[] = [];
+        const mudancas: [Produto | undefined, Produto][] = [];
         for (const p of alterados) {
-          const pronto = produtoSemArquivos(p, todos.find((x) => x.id === p.id));
+          const guardado = todos.find((x) => x.id === p.id);
+          const pronto = produtoSemArquivos(p, guardado);
           todos = guardar(todos, pronto.produto);
           apagar.push(...pronto.apagar);
+          mudancas.push([guardado, pronto.produto]);
         }
         gravar(CHAVES.produtos, todos);
+        for (const [antes, depois] of mudancas) avisarSeEsgotou(antes, depois);
         if (armazenamento.getItem(CHAVES.descricoesSemeadas) === null) gravar(CHAVES.descricoesSemeadas, true);
         for (const id of apagar) armazenamento.removeItem(PREFIXO_DAS_MIDIAS + id);
       },
@@ -1320,6 +1340,7 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
         gravar(CHAVES.pedidos, [...todos, semArquivo(pedido)]);
         gravar(CHAVES.ultimoNumero, numero);
         if (cuponsComUso) gravar(CHAVES.cupons, cuponsComUso);
+        registrarNaCaixa({ tipo: 'pedido-novo', pedidoId: pedido.id, numero });
         return pedido;
       },
       salvar: async (p) => {
@@ -1388,6 +1409,8 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
           const doPedido = atual.cupom && acharCupom(cupons, atual.cupom.codigo);
           gravar(CHAVES.pedidos, guardar(todos, cancelado));
           if (doPedido) gravar(CHAVES.cupons, guardar(cupons, { ...doPedido, usos: Math.max(doPedido.usos - 1, 0) }));
+          // "Encomenda #{n} cancelada" na caixa de entrada do buffet, a cada vez que ele cancela (decisão da dona, 09/11/2026)
+          registrarNaCaixa({ tipo: 'pedido-cancelado', pedidoId: cancelado.id, numero: cancelado.numero });
           // um aviso "pedido cancelado" na caixa de saída, uma vez só por pedido (reabrir e cancelar de novo não repete)
           await avisarCliente([{ antes: atual, depois: cancelado }]);
         }

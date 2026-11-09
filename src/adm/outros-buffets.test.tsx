@@ -32,7 +32,7 @@ async function entrar(u: Usuario) {
 
 /** O servidor de mentira da plataforma (`/api/plataforma/*`). */
 function servidorDaPlataforma() {
-  const pedidos: { endereco: string; corpo?: unknown }[] = [];
+  const pedidos: { endereco: string; metodo: string; corpo?: unknown }[] = [];
   const buffets = [
     { id: 'r3', nome: 'Regra 3', situacao: 'ativo', subdominios: ['regra3'], protegido: true },
     { id: 'b1', nome: 'Buffet Bela', situacao: 'ativo', subdominios: ['bela'] },
@@ -40,7 +40,7 @@ function servidorDaPlataforma() {
   ];
   const fetch = vi.fn(async (endereco: string, opcoes: RequestInit = {}) => {
     const corpo = opcoes.body ? JSON.parse(String(opcoes.body)) : undefined;
-    pedidos.push({ endereco, corpo });
+    pedidos.push({ endereco, metodo: opcoes.method ?? 'GET', corpo });
     const json = (dados: unknown, status = 200) => new Response(JSON.stringify(dados), { status, headers: { 'Content-Type': 'application/json' } });
     if (endereco === '/api/plataforma/buffets' && !corpo) return json({ buffets, dominio: null });
     if (endereco.startsWith('/api/plataforma/subdominio')) {
@@ -101,7 +101,8 @@ describe('"Outros buffets" nas telas', () => {
     montar('/adm/outros-buffets', {});
     await entrar(u);
     expect(await screen.findByText('Você não tem acesso a esta área.')).toBeInTheDocument();
-    expect(servidor.pedidos).toEqual([]);
+    // nada pedido à plataforma (só a leitura da caixa do buffet pelo sino, 09/11/2026: um GET de /api/caixa-de-entrada)
+    expect(servidor.pedidos.filter((p) => !(p.endereco === '/api/caixa-de-entrada' && p.metodo === 'GET'))).toEqual([]);
   });
 
   it('a lista: endereço sem domínio, situação, busca, sem ações no Regra 3; suspender pede o nome digitado', async () => {

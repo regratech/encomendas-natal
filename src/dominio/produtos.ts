@@ -218,4 +218,9 @@ export interface Receita {
   passos?: string[];
   /** Trazida do Regra 3 pelo botão "Produtos Festa salva" (05/11/2026): o id dela no Regra 3. Só estas saem por "Excluir" ali. */
   origemNoRegra3?: string;
+  /**
+   * Copiada sozinha em Nossos modelos › Receitas (09/11/2026), não só junto de um produto: o buffet quis a receita, então
+   * "Excluir" um produto copiado nunca a tira.
+   */
+  copiadaSozinha?: boolean;
 }

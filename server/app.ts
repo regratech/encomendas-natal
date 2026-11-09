@@ -54,8 +54,13 @@ import {
   gravarDadosIniciais,
   importarDoRegra3,
   lerEntrada,
+  copiarReceitasDoRegra3,
+  marcarNoNatal,
+  marcarReceitaOferecida,
   MENSAGEM_PRODUTO_DESCONHECIDO,
+  MENSAGEM_RECEITA_DESCONHECIDA,
   MENSAGEM_SO_NOS_OUTROS_BUFFETS,
+  nossosModelos,
   MENSAGEM_SUBDOMINIO_EM_USO,
   produtosFestasalva,
   type AcaoDaPlataforma,
@@ -93,6 +98,7 @@ import { contaDoMembro, garantirUsuario, MENSAGEM_EMAIL_DE_OUTRA_CONTA, MENSAGEM
 import { criarEnviadorDeEmail } from './enviador-de-email';
 import type { CarteiroDeSenha, TipoDoEmailDeSenha } from './carteiro-de-senha';
 import { rotasDoGoogle } from './google';
+import { avisosDaPlataforma, enviarAviso, lerCaixaDeEntrada, marcarComoLidas, MENSAGEM_AVISO_SEM_TEXTO } from './caixa-de-entrada';
 import type { MedidorDeDistancia } from '@/dominio/frete';
 import { contaSemSenha, regraPara, type QuemPede } from './politica';
 import { comResponsavelDaSessao, nomeDasDeclaracoes } from './responsavel-da-sessao';
@@ -1539,6 +1545,109 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     try {
       return c.json({ excluidos: await excluirImportados(fonte, buffetDoPedido(c).id, ids) });
     } catch (erro) {
+      return responderErro(c, erro);
+    }
+  });
+
+  // -------------------------------------------------------------------------------------------------------------------
+  // A caixa de entrada do ADM (09/11/2026): o sino no topo. Ler e marcar como lido: só o administrador do buffet do
+  // endereço (a marca de lido é do buffet). Escrever um aviso para os buffets: só a administradora da plataforma, no Regra 3.
+
+  app.get('/api/caixa-de-entrada', async (c) => {
+    const quem = await quemPede(c);
+    if (!quem.adm) return recusar(c, quem);
+    try {
+      return c.json(await lerCaixaDeEntrada(fonte, buffetDoPedido(c).id, execucaoDo(c)));
+    } catch (erro) {
+      return responderErro(c, erro);
+    }
+  });
+
+  app.post('/api/caixa-de-entrada/lidas', async (c) => {
+    const quem = await quemPede(c);
+    if (!quem.adm) return recusar(c, quem);
+    const dados = await lerCorpo(c);
+    const ids = dados.todas === true ? 'todas' : idsDoCorpo(dados);
+    try {
+      await marcarComoLidas(fonte, buffetDoPedido(c).id, execucaoDo(c), ids);
+      return c.json({ ok: true });
+    } catch (erro) {
+      return responderErro(c, erro);
+    }
+  });
+
+  app.get('/api/plataforma/avisos', async (c) => {
+    const sessao = await daPlataforma(c);
+    if (sessao instanceof Response) return sessao;
+    return c.json({ avisos: await avisosDaPlataforma(fonte) });
+  });
+
+  app.post('/api/plataforma/avisos', async (c) => {
+    const sessao = await daPlataforma(c);
+    if (sessao instanceof Response) return sessao;
+    const dados = await lerCorpo(c);
+    try {
+      return c.json({ aviso: await enviarAviso(fonte, { titulo: texto(dados.titulo), texto: texto(dados.texto) }) });
+    } catch (erro) {
+      if (erro instanceof Error && erro.message === MENSAGEM_AVISO_SEM_TEXTO) return c.json({ erro: erro.message, acesso: true }, 400);
+      return responderErro(c, erro);
+    }
+  });
+
+  /**
+   * "Nossos modelos" (09/11/2026): a lista vale para o administrador de qualquer buffet (no Regra 3 também, para ele ver e
+   * arrumar o que é oferecido). Os produtos entram e saem pelas rotas de "Produtos Festa salva" (acima); as receitas, por
+   * `/receitas/copiar` (só os outros buffets). A marca do Natal só o administrador do Regra 3 muda. O buffet vem sempre do endereço.
+   */
+  app.get('/api/nossos-modelos', async (c) => {
+    const quem = await quemPede(c);
+    if (!quem.adm) return recusar(c, quem);
+    try {
+      return c.json(await nossosModelos(fonte, buffetDoPedido(c).id));
+    } catch (erro) {
+      return responderErro(c, erro);
+    }
+  });
+
+  app.post('/api/nossos-modelos/receitas/copiar', async (c) => {
+    const recusa = await doAdmDeOutroBuffet(c);
+    if (recusa) return recusa;
+    const ids = idsDoCorpo(await lerCorpo(c));
+    try {
+      return c.json({ copiadas: await copiarReceitasDoRegra3(fonte, buffetDoPedido(c).id, ids) });
+    } catch (erro) {
+      if (erro instanceof Error && erro.message === MENSAGEM_RECEITA_DESCONHECIDA) return c.json({ erro: erro.message, acesso: true }, 400);
+      return responderErro(c, erro);
+    }
+  });
+
+  // as receitas oferecidas (decisão da dona de 09/11/2026): só o administrador do Regra 3, no endereço do Regra 3
+  app.post('/api/nossos-modelos/receitas/oferecer', async (c) => {
+    const quem = await quemPede(c);
+    if (!quem.adm) return recusar(c, quem);
+    if (buffetDoPedido(c).id !== REGRA_3) return c.json({ erro: MENSAGEM_SEM_PERMISSAO, acesso: true }, 403);
+    const corpo = await lerCorpo(c);
+    if (typeof corpo.id !== 'string' || typeof corpo.oferecida !== 'boolean') return c.json({ erro: MENSAGEM_RECEITA_DESCONHECIDA, acesso: true }, 400);
+    try {
+      await marcarReceitaOferecida(fonte, REGRA_3, corpo.id, corpo.oferecida);
+      return c.json({ ok: true });
+    } catch (erro) {
+      if (erro instanceof Error && erro.message === MENSAGEM_RECEITA_DESCONHECIDA) return c.json({ erro: erro.message, acesso: true }, 400);
+      return responderErro(c, erro);
+    }
+  });
+
+  app.post('/api/nossos-modelos/natal', async (c) => {
+    const quem = await quemPede(c);
+    if (!quem.adm) return recusar(c, quem);
+    if (buffetDoPedido(c).id !== REGRA_3) return c.json({ erro: MENSAGEM_SEM_PERMISSAO, acesso: true }, 403);
+    const corpo = await lerCorpo(c);
+    if (typeof corpo.id !== 'string' || typeof corpo.natal !== 'boolean') return c.json({ erro: MENSAGEM_PRODUTO_DESCONHECIDO, acesso: true }, 400);
+    try {
+      await marcarNoNatal(fonte, REGRA_3, corpo.id, corpo.natal);
+      return c.json({ ok: true });
+    } catch (erro) {
+      if (erro instanceof Error && erro.message === MENSAGEM_PRODUTO_DESCONHECIDO) return c.json({ erro: erro.message, acesso: true }, 400);
       return responderErro(c, erro);
     }
   });
