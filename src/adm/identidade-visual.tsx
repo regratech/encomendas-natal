@@ -4,7 +4,7 @@ import { CorpoDaSecao, RodapeDaSecao, SecaoDeConfiguracao } from '@/adm/secao-de
 import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
 import { CHAVE_DA_CONSULTA_DA_IDENTIDADE, useIdentidadeVisual } from '@/componentes/identidade-visual';
 import { useEhORegra3 } from '@/autenticacao/sessao';
-import { DICA_SEM_LOGO_DOS_OUTROS, LogoNoFundo, QuadroImportarLogo } from '@/componentes/logo';
+import { DICA_SEM_LOGO_DOS_OUTROS, LogoNoFundo, QuadroEnviarFoto, QuadroImportarLogo } from '@/componentes/logo';
 import { Alerta, Carregando } from '@/componentes/pagina';
 import { Button, buttonVariants } from '@/componentes/ui/button';
 import { Input } from '@/componentes/ui/input';
@@ -190,7 +190,7 @@ function CampoDaCapa(props: { capa?: string; aoEscolher(arquivo: string): void; 
     <div role="group" aria-label="Foto de capa" className="grid min-w-0 content-start gap-2">
       <p className="text-sm font-semibold">Foto de capa</p>
       <div className="flex flex-wrap items-center gap-3">
-        {capa && <img src={capa} alt="Foto de capa" className="h-14 w-24 rounded-md border border-border/80 object-cover" />}
+        {capa ? <img src={capa} alt="Foto de capa" className="h-14 w-24 rounded-md border border-border/80 object-cover" /> : <QuadroEnviarFoto htmlFor={idDoArquivo} className="h-14 w-24" />}
         <input id={idDoArquivo} type="file" accept={TIPOS_DO_LOGO.join(',')} className="peer sr-only" onChange={escolherArquivo} />
         <label
           htmlFor={idDoArquivo}

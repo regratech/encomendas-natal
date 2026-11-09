@@ -1,6 +1,7 @@
 import { Upload } from 'lucide-react';
 import { useId, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
 import { Campo } from '@/componentes/campo';
+import { QuadroEnviarFoto } from '@/componentes/logo';
 import { Alerta } from '@/componentes/pagina';
 import { Button, buttonVariants } from '@/componentes/ui/button';
 import { CaixaDeSelecao } from '@/componentes/ui/caixa-de-selecao';
@@ -154,7 +155,11 @@ export function FormularioEmbalagem({ inicial, produtos, aoSalvar, aoCancelar, e
       <div className="grid gap-2">
         <p className="sobretitulo">Imagem</p>
         <div className="flex flex-wrap items-center gap-3">
-          {imagem && <img src={imagem} alt="Prévia da imagem" className="h-20 w-20 shrink-0 rounded-md border border-border/80 object-cover" />}
+          {imagem ? (
+            <img src={imagem} alt="Prévia da imagem" className="h-20 w-20 shrink-0 rounded-md border border-border/80 object-cover" />
+          ) : (
+            <QuadroEnviarFoto htmlFor={idImagem} className="h-20 w-20" />
+          )}
           <input id={idImagem} type="file" accept={TIPOS_DA_IMAGEM.join(',')} className="peer sr-only" onChange={escolherImagem} />
           <label
             htmlFor={idImagem}

@@ -4,7 +4,7 @@
  */
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ACESSO_ADM_DE_TESTE as ACESSO_ADM } from '@/autenticacao/acesso-local';
 import { criarRepositoriosLocais } from '@/dados/repositorios';
 import { renderizarApp } from '../../testes/renderizar';
@@ -23,7 +23,9 @@ async function abrir() {
 describe('ADM: vitrine aberta', () => {
   it('de fábrica: ligada e sem o horário automático', async () => {
     const { parte } = await abrir();
-    expect(parte.getByRole('checkbox', { name: 'Vitrine ligada' })).toBeChecked();
+    const botao = parte.getByRole('button', { name: 'Vitrine Ligada' });
+    expect(botao).toHaveAttribute('aria-pressed', 'true');
+    expect(botao).toHaveTextContent('Ligada');
     expect(parte.getByRole('checkbox', { name: 'Abrir e fechar sozinha pelo horário' })).not.toBeChecked();
     expect(parte.queryByRole('list', { name: 'Horário da vitrine' })).toBeNull();
   });
@@ -49,10 +51,29 @@ describe('ADM: vitrine aberta', () => {
     expect(guardada.dias.filter((d) => d.aberto)).toHaveLength(1);
   });
 
-  it('a chave manual: desligar e salvar fecha a vitrine', async () => {
+  it('o botão liga e desliga na hora: um clique grava só a vitrine ligada ou desligada, sem o horário ainda não salvo', async () => {
     const { u, repos, parte } = await abrir();
-    await u.click(parte.getByRole('checkbox', { name: 'Vitrine ligada' }));
-    await u.click(parte.getByRole('button', { name: 'Salvar vitrine' }));
+    await u.click(parte.getByRole('checkbox', { name: 'Abrir e fechar sozinha pelo horário' }));
+    await u.click(parte.getByRole('button', { name: 'Vitrine Ligada' }));
     await waitFor(async () => expect((await repos.configuracao.obter()).vitrineAberta?.ligada).toBe(false));
+    expect((await repos.configuracao.obter()).vitrineAberta?.automatico).toBe(false);
+    const desligado = parte.getByRole('button', { name: 'Vitrine Desligada' });
+    expect(desligado).toHaveAttribute('aria-pressed', 'false');
+    expect(desligado).toHaveTextContent('Desligada');
+    // o horário sendo mudado continua na tela
+    expect(parte.getByRole('checkbox', { name: 'Abrir e fechar sozinha pelo horário' })).toBeChecked();
+    await waitFor(() => expect(desligado).toBeEnabled());
+    await u.click(desligado);
+    await waitFor(async () => expect((await repos.configuracao.obter()).vitrineAberta?.ligada).toBe(true));
+    expect(await parte.findByRole('button', { name: 'Vitrine Ligada' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('se não gravar, o botão volta e aparece o aviso', async () => {
+    const { u, repos, parte } = await abrir();
+    vi.spyOn(repos.configuracao, 'salvar').mockRejectedValueOnce(new Error('falhou'));
+    await u.click(parte.getByRole('button', { name: 'Vitrine Ligada' }));
+    expect(await parte.findByText('Não foi possível salvar.')).toBeInTheDocument();
+    expect(parte.getByRole('button', { name: 'Vitrine Ligada' })).toHaveAttribute('aria-pressed', 'true');
+    expect((await repos.configuracao.obter()).vitrineAberta).toBeUndefined();
   });
 });

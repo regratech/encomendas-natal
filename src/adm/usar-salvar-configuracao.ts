@@ -5,13 +5,16 @@ export type Configuracao = Awaited<ReturnType<ReturnType<typeof useRepositorios>
 
 /**
  * Grava uma parte da configuração; o resto é relido na hora de gravar e continua como está guardado (a outra parte
- * pode ter acabado de ser salva).
+ * pode ter acabado de ser salva). A parte também pode ser feita do que está guardado (mudar um só campo de dentro dela).
  */
 export function useSalvarConfiguracao(aoSalvar: () => void) {
   const { configuracao } = useRepositorios();
   const consultas = useQueryClient();
   return useMutation({
-    mutationFn: async (parte: Partial<Configuracao>) => configuracao.salvar({ ...(await configuracao.obter()), ...parte }),
+    mutationFn: async (parte: Partial<Configuracao> | ((guardada: Configuracao) => Partial<Configuracao>)) => {
+      const guardada = await configuracao.obter();
+      return configuracao.salvar({ ...guardada, ...(typeof parte === 'function' ? parte(guardada) : parte) });
+    },
     onSuccess: () => {
       aoSalvar();
       void consultas.invalidateQueries({ queryKey: ['configuracao'] });

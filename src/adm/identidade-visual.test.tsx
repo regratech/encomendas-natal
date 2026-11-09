@@ -315,6 +315,16 @@ describe('Configurações › Identidade visual: foto de capa e frase da vitrine
     expect(localStorage.getItem('encomendas:capa-do-buffet')).toBeNull();
   });
 
+  it('sem foto de capa, a prévia mostra "Enviar foto", que abre a mesma escolha de arquivo; com a foto, some', async () => {
+    const { u, secao } = await abrir();
+    const campo = campoDaCapa(secao);
+    expect(campo.getByText('Enviar foto').closest('[data-enviar-foto]')).not.toBeNull();
+    expect(campo.getByLabelText('Enviar foto')).toBe(campo.getByLabelText('Enviar foto de capa'));
+    await u.upload(campo.getByLabelText('Enviar foto'), png('capa.png'));
+    expect(await campo.findByRole('img', { name: 'Foto de capa' })).toBeInTheDocument();
+    expect(campo.queryByText('Enviar foto')).toBeNull();
+  });
+
   it('a foto de capa aceita até 1 MB e recusa o resto com a mensagem; a frase para em 140 caracteres', async () => {
     const u = userEvent.setup({ applyAccept: false });
     const { secao } = await abrir(undefined, u);
