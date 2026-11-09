@@ -1,7 +1,7 @@
 import { Store, Truck } from 'lucide-react';
 import { useTema } from '@/componentes/botao-do-tema';
 import { useIdentidadeVisual, useLogosDoBuffet } from '@/componentes/identidade-visual';
-import { Logo, useLogoDoSistemaNaTela } from '@/componentes/logo';
+import { Logo, QuadroImportarLogo, useImportarLogoNaVitrine, useLogoDoSistemaNaTela } from '@/componentes/logo';
 import { useConfiguracao } from '@/dados/consultas';
 import { enderecoDaCapa, logoParaOFundo } from '@/dominio/identidade-visual';
 import { useNomeDoBuffet } from './nome-do-buffet';
@@ -22,6 +22,8 @@ export function CapaDaLoja() {
   const { logo, logoEscuro } = useLogosDoBuffet();
   const tema = useTema();
   const comLogo = comLogoDoSistema || !!logoParaOFundo(tema, logo ? 'claro' : undefined, logoEscuro ? 'escuro' : undefined);
+  // o administrador deste buffet entrado, sem logo (09/11/2026): o "Importar logo" no lugar do cartão do logo
+  const importar = useImportarLogoNaVitrine();
   if (identidade.isPending || configuracao.isPending) return null;
 
   const foto = enderecoDaCapa(identidade.data?.capa);
@@ -37,6 +39,7 @@ export function CapaDaLoja() {
       )}
       <div className="flex items-center gap-4 px-4 pb-4 pt-3 sm:px-5">
         {/* o cartão acompanha o tema (bg-card): o Logo escolhe o do fundo em que ele está */}
+        {importar && <QuadroImportarLogo altura={40} />}
         {comLogo && (
           <div data-cartao-do-logo className="-mt-10 grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-lg border border-border bg-card shadow-elevado sm:-mt-12 sm:h-20 sm:w-20">
             <Logo altura={40} decorativa semLogo="nada" className="max-w-[56px] object-contain sm:max-w-[68px]" />

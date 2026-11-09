@@ -5,7 +5,7 @@ import { useTema } from '@/componentes/botao-do-tema';
 import { useLogosDoBuffet } from '@/componentes/identidade-visual';
 import { buttonVariants } from '@/componentes/ui/button';
 import { comAbaNoEndereco } from '@/autenticacao/aba';
-import { useEhORegra3, usePodeLerOBuffet } from '@/autenticacao/sessao';
+import { useEhORegra3, usePodeLerOBuffet, useSessaoAdm } from '@/autenticacao/sessao';
 import { useNomeDoBuffet } from '@/cliente/nome-do-buffet';
 import { areaDoCaminho } from '@/dominio/destinos';
 import { enderecoDoLogo, logoParaOFundo } from '@/dominio/identidade-visual';
@@ -54,6 +54,20 @@ export function useLogoDoSistemaNaTela(): boolean {
 
 /** A dica da Identidade visual fora do Regra 3, no lugar de "aparece o logo do sistema" (05/11/2026). */
 export const DICA_SEM_LOGO_DOS_OUTROS = 'Sem logo próprio, aparece o nome do buffet.';
+
+/**
+ * Na vitrine, o administrador DESTE buffet entrado e o buffet sem logo próprio (09/11/2026): o quadro "Importar logo"
+ * no lugar do logo (o topo, a capa e o rodapé). Os clientes continuam vendo o nome escrito (ou nada), como sempre; no
+ * Regra 3, nada muda.
+ */
+export function useImportarLogoNaVitrine(): boolean {
+  const { logado, perfil } = useSessaoAdm();
+  const comLogoDoSistema = useLogoDoSistemaNaTela();
+  const { logo, logoEscuro } = useLogosDoBuffet();
+  const tema = useTema();
+  const semLogoProprio = !logoParaOFundo(tema, logo ? 'claro' : undefined, logoEscuro ? 'escuro' : undefined);
+  return logado && perfil === 'adm' && !comLogoDoSistema && semLogoProprio && areaDoCaminho(globalThis.location?.pathname ?? '/') === 'cliente';
+}
 
 /**
  * Fora do Regra 3, no ADM, sem logo próprio (05/11/2026): um quadro tracejado da altura do logo que leva à Identidade
