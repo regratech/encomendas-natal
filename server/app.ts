@@ -97,6 +97,7 @@ import { contaDoMembro, garantirUsuario, MENSAGEM_EMAIL_DE_OUTRA_CONTA, MENSAGEM
 import { criarEnviadorDeEmail } from './enviador-de-email';
 import type { CarteiroDeSenha, TipoDoEmailDeSenha } from './carteiro-de-senha';
 import { rotasDoGoogle } from './google';
+import { avisosDaPlataforma, enviarAviso, lerCaixaDeEntrada, marcarComoLidas, MENSAGEM_AVISO_SEM_TEXTO } from './caixa-de-entrada';
 import type { MedidorDeDistancia } from '@/dominio/frete';
 import { contaSemSenha, regraPara, type QuemPede } from './politica';
 import { comResponsavelDaSessao, nomeDasDeclaracoes } from './responsavel-da-sessao';
@@ -1535,6 +1536,51 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     try {
       return c.json({ excluidos: await excluirImportados(fonte, buffetDoPedido(c).id, ids) });
     } catch (erro) {
+      return responderErro(c, erro);
+    }
+  });
+
+  // -------------------------------------------------------------------------------------------------------------------
+  // A caixa de entrada do ADM (09/11/2026): o sino no topo. Ler e marcar como lido: só o administrador do buffet do
+  // endereço (a marca de lido é do buffet). Escrever um aviso para os buffets: só a administradora da plataforma, no Regra 3.
+
+  app.get('/api/caixa-de-entrada', async (c) => {
+    const quem = await quemPede(c);
+    if (!quem.adm) return recusar(c, quem);
+    try {
+      return c.json(await lerCaixaDeEntrada(fonte, buffetDoPedido(c).id, execucaoDo(c)));
+    } catch (erro) {
+      return responderErro(c, erro);
+    }
+  });
+
+  app.post('/api/caixa-de-entrada/lidas', async (c) => {
+    const quem = await quemPede(c);
+    if (!quem.adm) return recusar(c, quem);
+    const dados = await lerCorpo(c);
+    const ids = dados.todas === true ? 'todas' : idsDoCorpo(dados);
+    try {
+      await marcarComoLidas(fonte, buffetDoPedido(c).id, execucaoDo(c), ids);
+      return c.json({ ok: true });
+    } catch (erro) {
+      return responderErro(c, erro);
+    }
+  });
+
+  app.get('/api/plataforma/avisos', async (c) => {
+    const sessao = await daPlataforma(c);
+    if (sessao instanceof Response) return sessao;
+    return c.json({ avisos: await avisosDaPlataforma(fonte) });
+  });
+
+  app.post('/api/plataforma/avisos', async (c) => {
+    const sessao = await daPlataforma(c);
+    if (sessao instanceof Response) return sessao;
+    const dados = await lerCorpo(c);
+    try {
+      return c.json({ aviso: await enviarAviso(fonte, { titulo: texto(dados.titulo), texto: texto(dados.texto) }) });
+    } catch (erro) {
+      if (erro instanceof Error && erro.message === MENSAGEM_AVISO_SEM_TEXTO) return c.json({ erro: erro.message, acesso: true }, 400);
       return responderErro(c, erro);
     }
   });

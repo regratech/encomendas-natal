@@ -9,6 +9,7 @@
  * `ENCOMENDAS_APRENDER_CHAVES`); um método novo nas regras entra aqui do mesmo jeito.
  */
 import { CHAVE_DAS_NOTIFICACOES } from '@/dados/repositorios';
+import { CHAVE_DA_CAIXA_DO_BUFFET } from '@/dominio/caixa-de-entrada';
 
 const k = (...nomes: string[]) => nomes.map((n) => `encomendas:${n}`);
 
@@ -22,6 +23,8 @@ export const CHAVES_DA_EQUIPE: readonly string[] = k('equipe', 'entregadores');
 export const CHAVES_DO_CLIENTE: readonly string[] = k('contas');
 
 const NOTIFICACOES = CHAVE_DAS_NOTIFICACOES;
+/** A caixa de entrada do buffet (09/11/2026): a encomenda nova e o produto que esgotou entram nela. */
+const CAIXA = CHAVE_DA_CAIXA_DO_BUFFET;
 
 /** O cadastro com custos (insumos com preços antigos, receitas e preparos). */
 const CADASTRO = k('insumos', 'precos-ingredientes', 'receitas', 'preparos');
@@ -120,7 +123,7 @@ const POR_GRUPO: Record<string, Record<string, readonly string[]>> = {
     aplicarEstoque: [...CADASTRO, ...k('lista-de-compras', 'movimentacoes')],
     aplicarInsumos: [...CADASTRO, ...k('lista-de-compras')],
     // a categoria do produto e a da receita são conferidas na lista do buffet (04/11/2026)
-    aplicarProdutos: k('receitas', 'categorias'),
+    aplicarProdutos: [...k('receitas', 'categorias'), CAIXA],
     aplicarReceitas: [...CADASTRO, ...k('categorias')],
   },
   insumos: {
@@ -142,7 +145,7 @@ const POR_GRUPO: Record<string, Record<string, readonly string[]>> = {
     atribuirEntrega: k('entregadores', 'equipe', 'pedidos', 'veiculos'),
     // os cupons: cancelar devolve o uso e reabrir conta de novo (04/11/2026)
     cancelar: [...k('pedidos', 'configuracao', 'cupons'), NOTIFICACOES],
-    criar: [...COZINHA, ...k('configuracao', 'agenda', 'cupons', 'embalagens', 'frete', 'movimentacoes', 'ultimo-numero')],
+    criar: [...COZINHA, ...k('configuracao', 'agenda', 'cupons', 'embalagens', 'frete', 'movimentacoes', 'ultimo-numero'), CAIXA],
     daConta: k('pedidos'),
     excluir: k('pedidos'),
     listar: k('pedidos'),
@@ -171,7 +174,7 @@ const POR_GRUPO: Record<string, Record<string, readonly string[]>> = {
     criar: k('produtos', 'categorias'),
     listar: [...COZINHA, ...k('produtos', 'embalagens', 'movimentacoes')],
     midia: [],
-    salvar: k('produtos', 'categorias'),
+    salvar: [...k('produtos', 'categorias'), CAIXA],
   },
   receitas: {
     criar: CADASTRO,

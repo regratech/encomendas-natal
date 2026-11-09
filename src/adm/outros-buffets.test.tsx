@@ -101,7 +101,8 @@ describe('"Outros buffets" nas telas', () => {
     montar('/adm/outros-buffets', {});
     await entrar(u);
     expect(await screen.findByText('Você não tem acesso a esta área.')).toBeInTheDocument();
-    expect(servidor.pedidos).toEqual([]);
+    // nada pedido à plataforma (o sino da caixa de entrada, 09/11/2026, pergunta só pela caixa do buffet)
+    expect(servidor.pedidos.filter((p) => !p.endereco.startsWith('/api/caixa-de-entrada'))).toEqual([]);
   });
 
   it('a lista: endereço sem domínio, situação, busca, sem ações no Regra 3; suspender pede o nome digitado', async () => {
