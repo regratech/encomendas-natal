@@ -41,7 +41,7 @@ describe('o link novo do buffet', () => {
 
   it('a confirmação mostra o link sem o https://', () => {
     expect(textoDoLinkNovo('https://menu.festasalva.com.br/casa-da-ana')).toBe(
-      'O link da vitrine vai mudar para menu.festasalva.com.br/casa-da-ana. O link antigo continua levando para o novo por 5 dias.',
+      'O link da vitrine vai mudar para menu.festasalva.com.br/casa-da-ana. O link antigo para de abrir na hora.',
     );
   });
 });

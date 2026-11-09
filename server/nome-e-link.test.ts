@@ -1,8 +1,7 @@
 /**
  * O nome e o link (pedido da dona de 06/11/2026): o administrador do buffet muda o nome em Configurações e o link
- * (menu.festasalva.com.br/<nome>) muda junto, com a mesma regra da criação. O link antigo continua levando ao novo por
- * 5 dias (a API dele segue e as sessões vão junto); depois fica livre. Voltar ao nome de antes pode; outro buffet não
- * pega um endereço ainda nos dias dele. O Regra 3 fica sempre em /regra3. A ficha de "Outros buffets" segue a mesma
+ * (menu.festasalva.com.br/<nome>) muda junto, com a mesma regra da criação. Desde 09/11/2026 (decisão da dona), o link
+ * antigo para de abrir na hora e fica livre para outro buffet. Voltar ao nome de antes pode. O Regra 3 fica sempre em /regra3. A ficha de "Outros buffets" segue a mesma
  * regra, e apagar um buffet de vez tira também os endereços antigos dele.
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -104,21 +103,13 @@ describe('o administrador muda o nome e o link muda junto', () => {
     expect(lida.nomeDoBuffet ?? '').toBe('');
   });
 
-  it('o link antigo continua: a API é do mesmo buffet e a sessão diz o endereço novo (e leva as sessões, a do cliente também)', async () => {
+  it('o link antigo para de abrir na hora (09/11/2026, decisão da dona): só o novo abre', async () => {
     const m = await montar();
-    const cliente = m.novo();
-    const nova = await postar(cliente, '/buffet-a/api/sessao/cliente/nova', { nome: 'Cléo', sobrenome: 'Silva', email: 'cleo@c.com', senha: 'senha-cleo1' });
-    expect(nova.status).toBe(200);
     const n = await anaEmA(m);
     expect((await postar(n, '/buffet-a/api/buffet/nome', { nome: 'Casa da Ana' })).status).toBe(200);
-
-    expect((await ler(m.novo(), '/buffet-a/api/versao')).status).toBe(200);
-    const pelaVelha = await sessao(cliente, 'buffet-a', 'cliente');
-    expect(pelaVelha.enderecoNovo).toBe('/casa-da-ana');
-    expect(pelaVelha.cliente).toMatchObject({ email: 'cleo@c.com' });
-    expect((await sessao(cliente, 'casa-da-ana', 'cliente')).cliente).toMatchObject({ email: 'cleo@c.com' });
-    // quem nunca entrou também é levado (sem sessão nenhuma)
-    expect((await sessao(m.novo(), 'buffet-a', 'cliente')).enderecoNovo).toBe('/casa-da-ana');
+    expect((await ler(m.novo(), '/buffet-a/api/versao')).status).toBe(404);
+    expect((await ler(m.novo(), '/casa-da-ana/api/versao')).status).toBe(200);
+    expect(await m.catalogo.porSubdominio('buffet-a')).toBeUndefined();
   });
 
   it('só as letras maiúsculas mudam: o link fica e não há endereço antigo', async () => {
@@ -142,25 +133,18 @@ describe('o administrador muda o nome e o link muda junto', () => {
     expect(await m.catalogo.porId(A)).toMatchObject({ nome: 'Buffet A', subdominios: ['buffet-a'] });
   });
 
-  it(`o endereço antigo fica ${PRAZO_DO_ENDERECO_ANTIGO_EM_DIAS} dias com o buffet; depois some e fica livre para outro`, async () => {
+  it('o endereço antigo fica livre para outro buffet na hora, sem esperar', async () => {
     const m = await montar();
     const n = await anaEmA(m);
     expect((await postar(n, '/buffet-a/api/buffet/nome', { nome: 'Casa da Ana' })).status).toBe(200);
+    expect(await m.catalogo.subdominioEmUso('buffet-a')).toBe(false);
     const bia = m.novo();
     expect((await postar(bia, '/buffet-b/api/sessao/adm', BIA)).status).toBe(200);
-    expect(((await (await postar(bia, '/buffet-b/api/buffet/nome', { nome: 'Buffet A' })).json()) as { erro: string }).erro).toBe(MENSAGEM_SUBDOMINIO_EM_USO);
-    expect(await m.catalogo.subdominioEmUso('buffet-a')).toBe(true);
-
-    m.passar(PRAZO_DO_ENDERECO_ANTIGO_EM_DIAS * DIA + 1);
-    expect((await ler(m.novo(), '/buffet-a/api/versao')).status).toBe(404);
-    expect(await m.catalogo.subdominioEmUso('buffet-a')).toBe(false);
-    const bia2 = m.novo();
-    expect((await postar(bia2, '/buffet-b/api/sessao/adm', BIA)).status).toBe(200);
-    expect(await (await postar(bia2, '/buffet-b/api/buffet/nome', { nome: 'Buffet A' })).json()).toEqual({ ir: '/buffet-a' });
+    expect(await (await postar(bia, '/buffet-b/api/buffet/nome', { nome: 'Buffet A' })).json()).toEqual({ ir: '/buffet-a' });
     expect((await m.catalogo.porSubdominio('buffet-a'))?.id).toBe(B);
   });
 
-  it('voltar ao nome de antes (ainda nos dias dele) pode; o outro nome vira o antigo', async () => {
+  it('voltar ao nome de antes pode (ele está livre); o outro nome fica livre', async () => {
     const m = await montar();
     const n = await anaEmA(m);
     expect((await postar(n, '/buffet-a/api/buffet/nome', { nome: 'Casa da Ana' })).status).toBe(200);
@@ -168,7 +152,7 @@ describe('o administrador muda o nome e o link muda junto', () => {
     expect(await (await postar(n, '/casa-da-ana/api/buffet/nome', { nome: 'Buffet A' })).json()).toEqual({ ir: '/buffet-a' });
     expect(await m.catalogo.porId(A)).toMatchObject({ subdominios: ['buffet-a'] });
     expect(await m.catalogo.porSubdominio('buffet-a')).toEqual({ id: A, subdominio: 'buffet-a', situacao: 'ativo' });
-    expect(await m.catalogo.porSubdominio('casa-da-ana')).toEqual({ id: A, subdominio: 'buffet-a', situacao: 'ativo', enderecoAntigo: 'casa-da-ana' });
+    expect(await m.catalogo.porSubdominio('casa-da-ana')).toBeUndefined();
     expect((await sessao(n, 'buffet-a')).adm).toBe(true);
   });
 
@@ -262,7 +246,7 @@ describe('a ficha de Outros buffets segue a mesma regra', () => {
     expect(await m.catalogo.porId(B)).toMatchObject({ nome: 'Buffet Bela', subdominios: ['buffet-bela'] });
   });
 
-  it('o nome novo muda o link; o antigo leva ao novo; endereço de outro buffet é recusado; fica registrado', async () => {
+  it('o nome novo muda o link; o antigo fica livre na hora; endereço de outro buffet é recusado; fica registrado', async () => {
     const m = await montar();
     const n = m.novo();
     expect((await postar(n, '/regra3/api/sessao/adm', DONA)).status).toBe(200);
@@ -272,10 +256,10 @@ describe('a ficha de Outros buffets segue a mesma regra', () => {
     const r = await postar(n, `/regra3/api/plataforma/buffets/${B}`, { nome: 'Buffet Bela' }, 'PATCH');
     expect(r.status).toBe(200);
     expect(((await r.json()) as { ficha: { subdominios: string[] } }).ficha.subdominios).toEqual(['buffet-bela']);
-    expect((await m.catalogo.porSubdominio('buffet-b'))?.enderecoAntigo).toBe('buffet-b');
+    expect(await m.catalogo.porSubdominio('buffet-b')).toBeUndefined();
     expect(m.registro.todos().at(-1)).toMatchObject({ acao: 'renomear buffet', buffetId: B, detalhes: { de: 'Buffet B', para: 'Buffet Bela', endereco: { de: 'buffet-b', para: 'buffet-bela' } } });
-    // a criação de outro buffet também não pega o endereço ainda nos dias dele
-    expect((await ler(n, '/regra3/api/plataforma/subdominio?nome=buffet-b')).corpo).toMatchObject({ disponivel: false, erro: MENSAGEM_SUBDOMINIO_EM_USO });
+    // a criação de outro buffet já pode usar o endereço antigo
+    expect((await ler(n, '/regra3/api/plataforma/subdominio?nome=buffet-b')).corpo).toMatchObject({ disponivel: true });
   });
 });
 
@@ -331,7 +315,8 @@ describe('apagar um buffet de vez tira também os endereços antigos', () => {
   it('o antigo e o de hoje ficam livres', async () => {
     const m = await montar();
     await m.catalogo.mudarEndereco(B, 'buffet-bela');
-    expect(await m.catalogo.subdominioEmUso('buffet-b')).toBe(true);
+    // o antigo já ficou livre na troca (09/11/2026)
+    expect(await m.catalogo.subdominioEmUso('buffet-b')).toBe(false);
     await m.catalogo.mudarSituacao(B, 'em exclusao');
     await m.catalogo.apagarDeVez(B);
     expect(await m.catalogo.subdominioEmUso('buffet-b')).toBe(false);

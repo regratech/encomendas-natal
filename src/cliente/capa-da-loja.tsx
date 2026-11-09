@@ -1,7 +1,7 @@
 import { Store, Truck } from 'lucide-react';
 import { useTema } from '@/componentes/botao-do-tema';
 import { useIdentidadeVisual, useLogosDoBuffet } from '@/componentes/identidade-visual';
-import { Logo, QuadroImportarLogo, useImportarLogoNaVitrine, useLogoDoSistemaNaTela } from '@/componentes/logo';
+import { Logo, QuadroEnviarCapa, QuadroImportarLogo, useAdmNaVitrine, useImportarLogoNaVitrine, useLogoDoSistemaNaTela } from '@/componentes/logo';
 import { useConfiguracao } from '@/dados/consultas';
 import { enderecoDaCapa, logoParaOFundo } from '@/dominio/identidade-visual';
 import { useNomeDoBuffet } from './nome-do-buffet';
@@ -24,6 +24,7 @@ export function CapaDaLoja() {
   const comLogo = comLogoDoSistema || !!logoParaOFundo(tema, logo ? 'claro' : undefined, logoEscuro ? 'escuro' : undefined);
   // o administrador deste buffet entrado, sem logo (09/11/2026): o "Importar logo" no lugar do cartão do logo
   const importar = useImportarLogoNaVitrine();
+  const admNaVitrine = useAdmNaVitrine();
   if (identidade.isPending || configuracao.isPending) return null;
 
   const foto = enderecoDaCapa(identidade.data?.capa);
@@ -34,6 +35,8 @@ export function CapaDaLoja() {
     <section aria-label="Capa do buffet" className="mt-4 rounded-lg bg-card shadow-cartao sm:mt-6">
       {foto ? (
         <img src={foto} alt="" className="h-44 w-full rounded-t-lg object-cover sm:h-60" />
+      ) : admNaVitrine ? (
+        <QuadroEnviarCapa className="h-28 w-full rounded-t-lg sm:h-36" />
       ) : (
         <div data-capa-sem-foto className="h-28 w-full rounded-t-lg bg-primary sm:h-36" />
       )}

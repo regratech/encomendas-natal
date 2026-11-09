@@ -32,6 +32,7 @@ export { Usuarios } from './usuarios';
 export { Insumos } from './insumos';
 export { OutrosBuffets } from './outros-buffets';
 export { FichaDoBuffet } from './ficha-do-buffet';
+export { AbrirVitrineDoBuffet } from './abrir-vitrine-do-buffet';
 export { Notificacoes } from './notificacoes';
 export { NossosModelos } from './nossos-modelos';
 export { PedidoAdm } from './pedido-adm';

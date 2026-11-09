@@ -93,6 +93,8 @@ describe('sem logo próprio, fora do Regra 3', () => {
     naIdentidade(await screen.findByRole('contentinfo', { name: 'Contatos do buffet' }));
     // o nome continua escrito na capa
     expect(within(capa).getByRole('heading', { name: 'Casa da Bia', level: 2 })).toBeInTheDocument();
+    // a capa sem foto: o "Enviar foto" no banner, que leva à Identidade visual
+    expect(within(capa).getByRole('link', { name: 'Enviar foto' })).toHaveAttribute('href', '/adm/configuracoes?aba=identidade-visual');
     semLogoDoRegra3();
     semLinkDentroDeLink();
   });
@@ -106,6 +108,7 @@ describe('sem logo próprio, fora do Regra 3', () => {
     await screen.findByRole('contentinfo', { name: 'Contatos do buffet' });
     await waitFor(() => expect(within(screen.getAllByRole('banner')[0]).getByText('Casa da Bia')).toBeInTheDocument());
     expect(screen.queryAllByRole('link', { name: 'Importar logo' })).toHaveLength(0);
+    expect(screen.queryAllByRole('link', { name: 'Enviar foto' })).toHaveLength(0);
     loja.unmount();
 
     comAdmEntrado();

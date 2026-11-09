@@ -216,7 +216,8 @@ export function criarCatalogoNaMemoria(
       if (lista.some((x) => x.subdominios.includes(subdominio)) || (antigo && antigo.buffetId !== id)) throw new Error('mudar_endereco_do_buffet: endereço em uso');
       // o nome de antes deste buffet volta a ser o endereço dele (deixa de ser antigo)
       antigos.delete(subdominio);
-      if (atual) antigos.set(atual, { buffetId: id, ate: agora() + PRAZO_DO_ENDERECO_ANTIGO });
+      // o nome de antes fica livre na hora e para de abrir (09/11/2026, decisão da dona: não espera os 5 dias)
+      for (const [nome, x] of antigos) if (x.buffetId === id) antigos.delete(nome);
       b.subdominios = [subdominio];
       return copia(b);
     },
@@ -281,6 +282,9 @@ export function criarCatalogoSupabase(cliente: SupabaseClient): CatalogoDeBuffet
       if (id === REGRA_3) throw new Error(MENSAGEM_REGRA_3_SO_PARA_VER);
       const { error } = await cliente.rpc('mudar_endereco_do_buffet', { p_buffet: id, p_subdominio: subdominio });
       if (error) throw new Error(`mudar_endereco_do_buffet: ${error.message}`);
+      // o nome de antes fica livre na hora e para de abrir (09/11/2026, decisão da dona: não espera os 5 dias)
+      const livre = await cliente.from('enderecos_dos_buffets').delete().eq('buffet_id', id).eq('situacao', 'antigo');
+      if (livre.error) throw new Error(`mudar_endereco_do_buffet: ${livre.error.message}`);
       const lido = await this.porId!(id);
       if (!lido) throw new Error('mudar_endereco_do_buffet: buffet desconhecido');
       return lido;

@@ -68,6 +68,7 @@ const NossosModelos = doAdm((m) => m.NossosModelos);
 const Configuracoes = doAdm((m) => m.Configuracoes);
 const OutrosBuffets = doAdm((m) => m.OutrosBuffets);
 const FichaDoBuffet = doAdm((m) => m.FichaDoBuffet);
+const AbrirVitrineDoBuffet = doAdm((m) => m.AbrirVitrineDoBuffet);
 const Usuarios = doAdm((m) => m.Usuarios);
 const Notificacoes = doAdm((m) => m.Notificacoes);
 const AreaDaCozinha = pedacoDaCozinha.componente((m) => m.AreaDaCozinha);
@@ -154,6 +155,8 @@ const ROTA_DO_ADM: RouteObject = {
     { path: 'outros-buffets', element: <OutrosBuffets /> },
     // a ficha do buffet (pedido da dona de 28/10/2026)
     { path: 'outros-buffets/:id', element: <FichaDoBuffet /> },
+    // o endereço do buffet em Outros buffets (09/11/2026): entra nele nesta aba e abre a vitrine
+    { path: 'outros-buffets/:id/vitrine', element: <AbrirVitrineDoBuffet /> },
     // os acessos da equipe (antes "Usuários E Acessos", um item do menu) ficam dentro de Configurações
     { path: 'configuracoes/acessos', element: <Usuarios /> },
     { path: 'usuarios', element: <Navigate to={AREAS.usuarios} replace /> },

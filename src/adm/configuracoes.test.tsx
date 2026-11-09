@@ -503,7 +503,7 @@ describe('ADM: Mudar nome do buffet (09/11/2026)', () => {
     const cartao = await mudarONome(u);
     expect(linkDoNome).toHaveBeenCalledWith('Casa da Ana');
     const janela = await screen.findByRole('dialog');
-    expect(within(janela).getByText('O link da vitrine vai mudar para menu.festasalva.com.br/casa-da-ana. O link antigo continua levando para o novo por 5 dias.')).toBeInTheDocument();
+    expect(within(janela).getByText('O link da vitrine vai mudar para menu.festasalva.com.br/casa-da-ana. O link antigo para de abrir na hora.')).toBeInTheDocument();
     await u.click(within(janela).getByRole('button', { name: 'Cancelar' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(salvarNomeDoBuffet).not.toHaveBeenCalled();

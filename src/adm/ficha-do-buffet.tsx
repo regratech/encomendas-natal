@@ -9,7 +9,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, UserRound } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
-import { useParams } from 'react-router-dom';
+import { useHref, useParams } from 'react-router-dom';
 import { useSessaoAdm } from '@/autenticacao/sessao';
 import { Campo } from '@/componentes/campo';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
@@ -39,6 +39,8 @@ function Conteudo({ plataforma, id }: { plataforma: Plataforma; id: string }) {
   const consulta = useQuery({ queryKey: chave, queryFn: () => plataforma.ficha(id) });
   const cliente = useQueryClient();
   const [aviso, setAviso] = useState('');
+  // o endereço abre a vitrine com a conta do Regra 3 dentro (09/11/2026), como na lista de Outros buffets
+  const vitrine = useHref(`/adm/outros-buffets/${encodeURIComponent(id)}/vitrine`);
 
   if (consulta.isLoading) return <Carregando />;
   if (consulta.isError || !consulta.data)
@@ -76,7 +78,7 @@ function Conteudo({ plataforma, id }: { plataforma: Plataforma; id: string }) {
               <dt className="font-medium">Endereço</dt>
               {ficha.subdominios.map((s) => (
                 <dd key={s} className="break-all">
-                  <a href={enderecoDe(s)} target="_blank" rel="noreferrer" className="underline-offset-4 hover:underline">
+                  <a href={so || ficha.situacao === 'em exclusao' ? enderecoDe(s) : vitrine} target="_blank" rel="noreferrer" className="underline-offset-4 hover:underline">
                     {enderecoDe(s)}
                   </a>
                 </dd>

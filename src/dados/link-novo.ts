@@ -9,7 +9,7 @@ import { nomeDaLojaNoCaminho, semPrefixoDaLoja } from '@/dominio/endereco-da-loj
 
 /** A confirmação antes de salvar um nome que muda o link (`endereco`: o link novo; mostrado sem o `https://`). */
 export const textoDoLinkNovo = (endereco: string) =>
-  `O link da vitrine vai mudar para ${endereco.replace(/^https?:\/\//, '')}. O link antigo continua levando para o novo por 5 dias.`;
+  `O link da vitrine vai mudar para ${endereco.replace(/^https?:\/\//, '')}. O link antigo para de abrir na hora.`;
 
 /** A mesma página no link novo (`novo`: `/<nome>`), com a busca e o `#` de agora. */
 export function caminhoNoLinkNovo(novo: string, onde: Pick<Location, 'pathname' | 'search' | 'hash'>): string {
