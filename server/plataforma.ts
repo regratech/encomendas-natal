@@ -182,11 +182,18 @@ const chaveDaImagemDaEmbalagem = (id: string) => `encomendas:embalagem-imagem:${
  * Regra 3 e mudada só pelo administrador dele; sem ela, todo produto oferecido é do Natal (a vitrine do Regra 3 é a de Natal).
  */
 export const CHAVE_FORA_DO_NATAL = 'encomendas:modelos-fora-do-natal';
+/**
+ * As receitas que o Regra 3 oferece em Nossos modelos › Receitas (decisão da dona de 09/11/2026: "aparecem todas as
+ * receitas que o adm regra 3 colocar"): os ids no Regra 3, escolhidos pelo administrador dele. Sem a lista, nenhuma. Não
+ * vale para a receita que vem com um produto (o produto sempre traz a dele).
+ */
+export const CHAVE_RECEITAS_OFERECIDAS = 'encomendas:modelos-receitas-oferecidas';
 
 /** As chaves que a leitura do catálogo do Regra 3 usa. */
 const CHAVES_DA_LEITURA = [
   ...CHAVES_DE_QUEM_PEDE,
   CHAVE_FORA_DO_NATAL,
+  CHAVE_RECEITAS_OFERECIDAS,
   ...chavesPrevistas('produtos', 'listar', []),
   ...chavesPrevistas('receitas', 'listar', []),
   ...chavesPrevistas('embalagens', 'listar', []),
@@ -203,6 +210,8 @@ interface CatalogoLido {
   insumos: Insumo[];
   /** Os ids dos produtos fora do Natal (`CHAVE_FORA_DO_NATAL`). */
   foraDoNatal: string[];
+  /** Os ids das receitas oferecidas sozinhas (`CHAVE_RECEITAS_OFERECIDAS`). */
+  receitasOferecidas: string[];
 }
 
 /** O catálogo do Regra 3 como está guardado (as listas cruas, com as fotos como `{ id, tipo }`). */
@@ -222,6 +231,7 @@ async function lerCatalogoDoRegra3(fonte: FonteDeDados): Promise<CatalogoLido> {
       // os insumos como os repositórios mostram (os guardados e os que nascem das receitas)
       insumos: await repos.insumos.listar(),
       foraDoNatal: cru<string[]>(CHAVE_FORA_DO_NATAL) ?? [],
+      receitasOferecidas: cru<string[]>(CHAVE_RECEITAS_OFERECIDAS) ?? [],
     };
   });
 }
@@ -601,6 +611,8 @@ export interface ReceitaDosModelos {
   titulo: string;
   categoria: string;
   noBuffet: boolean;
+  /** Só na lista do Regra 3: a receita é oferecida aos buffets. */
+  oferecida?: boolean;
 }
 export interface NossosModelos {
   /** A lista pedida no próprio Regra 3 (ele vê e arruma o que é oferecido; não copia). */
@@ -627,12 +639,16 @@ export async function nossosModelos(fonte: FonteDeDados, buffetId: string): Prom
     });
   }
   const foraDoNatal = new Set(catalogo.foraDoNatal);
+  const oferecidas = new Set(catalogo.receitasOferecidas);
   return {
     regra3,
     produtos: catalogo.produtos
       .filter((p) => oferecido(p, catalogo) || produtosTrazidos.has(p.id))
       .map((p) => ({ id: p.id, nome: p.nome, categoria: p.categoria, natal: !foraDoNatal.has(p.id), noBuffet: produtosTrazidos.has(p.id) })),
-    receitas: catalogo.receitas.map((r) => ({ id: r.id, titulo: r.titulo, categoria: r.categoria, noBuffet: receitasTrazidas.has(r.id) })),
+    // o Regra 3 vê todas, com a marca de oferecida; os outros buffets, só as oferecidas
+    receitas: catalogo.receitas
+      .filter((r) => regra3 || oferecidas.has(r.id))
+      .map((r) => ({ id: r.id, titulo: r.titulo, categoria: r.categoria, noBuffet: receitasTrazidas.has(r.id), ...(regra3 && { oferecida: oferecidas.has(r.id) }) })),
   };
 }
 
@@ -644,7 +660,9 @@ export async function nossosModelos(fonte: FonteDeDados, buffetId: string): Prom
 export async function copiarReceitasDoRegra3(fonte: FonteDeDados, buffetId: string, ids: readonly string[]) {
   recusarRegra3(buffetId);
   const catalogo = await lerCatalogoDoRegra3(fonte);
-  const pedidas = [...new Set(ids)].map((id) => catalogo.receitas.find((r) => r.id === id));
+  // só as que o Regra 3 oferece (decisão da dona de 09/11/2026)
+  const oferecidas = new Set(catalogo.receitasOferecidas);
+  const pedidas = [...new Set(ids)].map((id) => (oferecidas.has(id) ? catalogo.receitas.find((r) => r.id === id) : undefined));
   if (pedidas.some((r) => !r)) throw new Error(MENSAGEM_RECEITA_DESCONHECIDA);
   const exec = fonte.abrir(buffetId);
   await exec.precarregar(CHAVES_DO_BUFFET);
@@ -662,6 +680,21 @@ export async function copiarReceitasDoRegra3(fonte: FonteDeDados, buffetId: stri
       if (insumosNovos.length) arm.setItem(CHAVES_DO_CATALOGO.insumos, JSON.stringify([...insumos, ...insumosNovos]));
     }
     return { receitas: receitasNovas.length, insumos: insumosNovos.length };
+  });
+}
+
+/** Oferece ou deixa de oferecer uma receita do Regra 3 aos buffets (só o Regra 3: a rota confere o administrador dele). */
+export async function marcarReceitaOferecida(fonte: FonteDeDados, buffetId: string, id: string, oferecida: boolean) {
+  if (buffetId !== REGRA_3) throw new Error('Só o Regra 3 escolhe as receitas oferecidas.');
+  const exec = fonte.abrir(REGRA_3);
+  await exec.precarregar([...CHAVES_DA_LEITURA]);
+  await exec.executar(async (repos, arm) => {
+    const receitas = lerLista<Receita>(arm, CHAVES_DO_CATALOGO.receitas) ?? (await repos.receitas.listar());
+    if (!receitas.some((r) => r.id === id)) throw new Error(MENSAGEM_RECEITA_DESCONHECIDA);
+    const lista = new Set(lerLista<string>(arm, CHAVE_RECEITAS_OFERECIDAS) ?? []);
+    if (oferecida) lista.add(id);
+    else lista.delete(id);
+    arm.setItem(CHAVE_RECEITAS_OFERECIDAS, JSON.stringify([...lista]));
   });
 }
 

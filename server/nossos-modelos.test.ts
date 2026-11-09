@@ -16,7 +16,7 @@ import { criarBancosNaMemoria } from './banco-de-chaves';
 import { configuracaoDosEnderecos, criarCatalogoNaMemoria, REGRA_3 } from './buffets';
 import { criarFonteSemEstado } from './fonte-de-dados';
 import { criarAdministradoresNaMemoria, criarMembrosNaMemoria } from './membros';
-import { CHAVE_FORA_DO_NATAL, criarRegistroDaPlataformaNaMemoria, MENSAGEM_PRODUTO_DESCONHECIDO, MENSAGEM_RECEITA_DESCONHECIDA } from './plataforma';
+import { CHAVE_FORA_DO_NATAL, CHAVE_RECEITAS_OFERECIDAS, criarRegistroDaPlataformaNaMemoria, MENSAGEM_PRODUTO_DESCONHECIDO, MENSAGEM_RECEITA_DESCONHECIDA } from './plataforma';
 
 const PRODUCAO = configuracaoDosEnderecos({ DOMINIO_PRINCIPAL: 'exemplo.test', NODE_ENV: 'production' });
 const HOST_R3 = 'regra3.exemplo.test';
@@ -61,8 +61,10 @@ async function montar(ajustar: (ps: Produto[]) => Produto[] = (ps) => ps) {
 interface Modelos {
   regra3: boolean;
   produtos: { id: string; nome: string; categoria: string; natal: boolean; noBuffet: boolean }[];
-  receitas: { id: string; titulo: string; categoria: string; noBuffet: boolean }[];
+  receitas: { id: string; titulo: string; categoria: string; noBuffet: boolean; oferecida?: boolean }[];
 }
+/** O ADM do Regra 3 oferece (ou deixa de oferecer) uma receita em Nossos modelos › Receitas. */
+const oferecer = (n: Nav, id: string, oferecida = true) => n.postar('/api/nossos-modelos/receitas/oferecer', { id, oferecida });
 const modelos = (n: Nav) => corpo<Modelos>(n.buscar('/api/nossos-modelos'));
 const copiarProdutos = (n: Nav, ids: string[]) => n.postar('/api/produtos-festasalva/importar', { ids });
 const copiarReceitas = (n: Nav, ids: string[]) => n.postar('/api/nossos-modelos/receitas/copiar', { ids });
@@ -70,16 +72,20 @@ const marcarNatal = (n: Nav, id: string, natal: boolean) => n.postar('/api/nosso
 const ids = <T extends { id: string }>(xs: T[]) => xs.map((x) => x.id).sort();
 
 describe('Nossos modelos: a lista', () => {
-  it('no buffet: os produtos da vitrine do Regra 3 (todos do Natal de início) e as receitas, com o que ele já copiou', async () => {
-    const { buffet } = await montar();
+  it('no buffet: os produtos da vitrine do Regra 3 (todos do Natal de início) e só as receitas que o Regra 3 oferece, com o que ele já copiou', async () => {
+    const { buffet, dona } = await montar();
     const b = await buffet('b');
     const antes = await modelos(b.adm);
     expect(antes.regra3).toBe(false);
     expect(antes.produtos).toHaveLength(PRODUTOS_DA_PLANILHA.length);
     expect(antes.produtos.every((p) => p.natal && !p.noBuffet)).toBe(true);
     expect(antes.produtos.find((p) => p.id === P1.id)).toEqual({ id: P1.id, nome: P1.nome, categoria: P1.categoria, natal: true, noBuffet: false });
-    expect(antes.receitas.length).toBeGreaterThan(0);
-    expect(antes.receitas.every((r) => !r.noBuffet)).toBe(true);
+    // de início, nenhuma receita é oferecida
+    expect(antes.receitas).toEqual([]);
+    expect((await oferecer(dona, P1.receitaId!)).status).toBe(200);
+    const oferecidas = (await modelos(b.adm)).receitas;
+    expect(oferecidas.map((r) => [r.id, r.noBuffet])).toEqual([[P1.receitaId, false]]);
+    expect(oferecidas[0]).not.toHaveProperty('oferecida');
 
     expect((await copiarProdutos(b.adm, [P1.id])).status).toBe(200);
     const depois = await modelos(b.adm);
@@ -93,12 +99,44 @@ describe('Nossos modelos: a lista', () => {
     expect(r.regra3).toBe(true);
     expect(r.produtos).toHaveLength(PRODUTOS_DA_PLANILHA.length);
     expect(r.produtos.every((p) => !p.noBuffet)).toBe(true);
+    // todas as receitas do Regra 3, com a marca de oferecida (de início, nenhuma)
+    expect(r.receitas.length).toBeGreaterThan(1);
+    expect(r.receitas.every((x) => x.oferecida === false && !x.noBuffet)).toBe(true);
+  });
+});
+
+describe('Nossos modelos: as receitas oferecidas (decisão da dona, 09/11/2026)', () => {
+  it('só o administrador do Regra 3 escolhe; a não oferecida não se copia sozinha; o produto continua vindo com a receita', async () => {
+    const { buffet, dona, r3 } = await montar();
+    const b = await buffet('b');
+    expect((await oferecer(dona, P4.receitaId!)).status).toBe(200);
+    expect(JSON.parse(r3.getItem(CHAVE_RECEITAS_OFERECIDAS)!)).toEqual([P4.receitaId]);
+    expect((await modelos(dona)).receitas.find((x) => x.id === P4.receitaId)?.oferecida).toBe(true);
+    // o buffet não escolhe
+    expect((await oferecer(b.adm, P1.receitaId!)).status).toBe(403);
+    expect((await modelos(b.adm)).receitas.map((x) => x.id)).toEqual([P4.receitaId]);
+    // a não oferecida: recusa (nada entra)
+    const r = await copiarReceitas(b.adm, [P1.receitaId!]);
+    expect(r.status).toBe(400);
+    expect(await corpo(r)).toMatchObject({ erro: MENSAGEM_RECEITA_DESCONHECIDA });
+    expect(await resultado<unknown[]>(b.adm.chamar('receitas', 'listar'))).toEqual([]);
+    // o produto traz a receita dele mesmo sem ela ser oferecida
+    expect((await corpo<{ importados: Record<string, number> }>(copiarProdutos(b.adm, [P1.id]))).importados).toMatchObject({ produtos: 1, receitas: 1 });
+    // deixar de oferecer
+    expect((await oferecer(dona, P4.receitaId!, false)).status).toBe(200);
+    expect(JSON.parse(r3.getItem(CHAVE_RECEITAS_OFERECIDAS)!)).toEqual([]);
+    expect((await copiarReceitas(b.adm, [P4.receitaId!])).status).toBe(400);
+    // uma receita que não existe
+    const nova = await oferecer(dona, 'nao-existe');
+    expect(nova.status).toBe(400);
+    expect(await corpo(nova)).toMatchObject({ erro: MENSAGEM_RECEITA_DESCONHECIDA });
   });
 });
 
 describe('Nossos modelos: copiar receitas', () => {
   it('traz só a receita (com os insumos dela, pelo nome), sem produto; de novo não duplica; o produto depois usa a mesma receita', async () => {
-    const { buffet, bancos } = await montar();
+    const { buffet, bancos, dona } = await montar();
+    await oferecer(dona, P4.receitaId!);
     const b = await buffet('b');
     const r = await copiarReceitas(b.adm, [P4.receitaId!, P4.receitaId!]);
     expect(r.status).toBe(200);
@@ -127,7 +165,8 @@ describe('Nossos modelos: copiar receitas', () => {
   });
 
   it('excluir o produto copiado nunca tira a receita que o buffet copiou sozinha (antes ou depois do produto)', async () => {
-    const { buffet } = await montar();
+    const { buffet, dona } = await montar();
+    await oferecer(dona, P4.receitaId!);
     const excluir = (n: Nav, ids: string[]) => n.postar('/api/produtos-festasalva/excluir', { ids });
     // a receita antes do produto
     const b = await buffet('b');
@@ -148,7 +187,8 @@ describe('Nossos modelos: copiar receitas', () => {
   });
 
   it('uma receita que não existe no Regra 3 recusa (nada entra)', async () => {
-    const { buffet } = await montar();
+    const { buffet, dona } = await montar();
+    await oferecer(dona, P4.receitaId!);
     const b = await buffet('b');
     const r = await copiarReceitas(b.adm, [P4.receitaId!, 'nao-existe']);
     expect(r.status).toBe(400);
@@ -238,15 +278,15 @@ describe('Nossos modelos: quem pode', () => {
     const b = await buffet('b');
     const B = 'buffet-b.exemplo.test';
     const estados = async (n: Nav) =>
-      Promise.all([n.buscar('/api/nossos-modelos'), copiarReceitas(n, [P4.receitaId!]), marcarNatal(n, P1.id, false)].map(async (r) => (await r).status));
-    expect(await estados(em(B))).toEqual([401, 401, 401]);
+      Promise.all([n.buscar('/api/nossos-modelos'), copiarReceitas(n, [P4.receitaId!]), marcarNatal(n, P1.id, false), oferecer(n, P4.receitaId!)].map(async (r) => (await r).status));
+    expect(await estados(em(B))).toEqual([401, 401, 401, 401]);
     const cliente = em(B);
     expect((await cliente.criarConta({ nome: 'Cida', sobrenome: 'Silva', email: 'cida@b.com', senha: 'senha-cida1' })).status).toBe(200);
-    expect(await estados(cliente)).toEqual([403, 403, 403]);
+    expect(await estados(cliente)).toEqual([403, 403, 403, 403]);
     await criarRepositoriosRemotos('/api', b.adm.buscar).usuarios.salvar({ nome: 'Rita', contato: '(11) 92222-3333', login: 'rita@b.com', perfil: 'cozinha', senha: 'cozinha-1' });
     const cozinha = em(B);
     expect((await cozinha.postar('/api/sessao/entrar', { email: 'rita@b.com', senha: 'cozinha-1' })).status).toBe(200);
-    expect(await estados(cozinha)).toEqual([403, 403, 403]);
+    expect(await estados(cozinha)).toEqual([403, 403, 403, 403]);
     expect((await copiarReceitas(dona, [P4.receitaId!])).status).toBe(403);
     expect(await resultado<unknown[]>(b.adm.chamar('receitas', 'listar'))).toEqual([]);
   });

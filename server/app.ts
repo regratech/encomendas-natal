@@ -56,6 +56,7 @@ import {
   lerEntrada,
   copiarReceitasDoRegra3,
   marcarNoNatal,
+  marcarReceitaOferecida,
   MENSAGEM_PRODUTO_DESCONHECIDO,
   MENSAGEM_RECEITA_DESCONHECIDA,
   MENSAGEM_SO_NOS_OUTROS_BUFFETS,
@@ -1606,6 +1607,22 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     const ids = idsDoCorpo(await lerCorpo(c));
     try {
       return c.json({ copiadas: await copiarReceitasDoRegra3(fonte, buffetDoPedido(c).id, ids) });
+    } catch (erro) {
+      if (erro instanceof Error && erro.message === MENSAGEM_RECEITA_DESCONHECIDA) return c.json({ erro: erro.message, acesso: true }, 400);
+      return responderErro(c, erro);
+    }
+  });
+
+  // as receitas oferecidas (decisão da dona de 09/11/2026): só o administrador do Regra 3, no endereço do Regra 3
+  app.post('/api/nossos-modelos/receitas/oferecer', async (c) => {
+    const quem = await quemPede(c);
+    if (!quem.adm) return recusar(c, quem);
+    if (buffetDoPedido(c).id !== REGRA_3) return c.json({ erro: MENSAGEM_SEM_PERMISSAO, acesso: true }, 403);
+    const corpo = await lerCorpo(c);
+    if (typeof corpo.id !== 'string' || typeof corpo.oferecida !== 'boolean') return c.json({ erro: MENSAGEM_RECEITA_DESCONHECIDA, acesso: true }, 400);
+    try {
+      await marcarReceitaOferecida(fonte, REGRA_3, corpo.id, corpo.oferecida);
+      return c.json({ ok: true });
     } catch (erro) {
       if (erro instanceof Error && erro.message === MENSAGEM_RECEITA_DESCONHECIDA) return c.json({ erro: erro.message, acesso: true }, 400);
       return responderErro(c, erro);
