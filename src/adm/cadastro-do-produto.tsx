@@ -1,6 +1,7 @@
 import { CheckCircle2, Film, ImagePlus, Trash2 } from 'lucide-react';
 import { useId, useState, type ChangeEvent, type ReactNode } from 'react';
 import { Campo } from '@/componentes/campo';
+import { QuadroEnviarFoto } from '@/componentes/logo';
 import { Alerta } from '@/componentes/pagina';
 import { buttonVariants } from '@/componentes/ui/button';
 import { Label } from '@/componentes/ui/label';
@@ -480,6 +481,7 @@ function Fotos({ fotos, nome, aoMudar, aoLer }: { fotos: Midia[]; nome: string; 
   const [erro, setErro] = useState('');
   const [lendo, setLendo] = useState(false);
   const cheio = fotos.length >= MAXIMO_DE_FOTOS;
+  const idDoArquivo = useId();
 
   async function escolher(e: ChangeEvent<HTMLInputElement>) {
     const arquivos = [...(e.target.files ?? [])];
@@ -550,11 +552,12 @@ function Fotos({ fotos, nome, aoMudar, aoLer }: { fotos: Midia[]; nome: string; 
           })}
         </ul>
       )}
+      {fotos.length === 0 && <QuadroEnviarFoto htmlFor={idDoArquivo} className={cn('h-20 w-20', lendo && BOTAO_DE_ARQUIVO_DESLIGADO)} />}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <label className={cn(BOTAO_DE_ARQUIVO, (cheio || lendo) && BOTAO_DE_ARQUIVO_DESLIGADO)}>
           <ImagePlus aria-hidden />
           {lendo ? 'Lendo…' : 'Adicionar fotos'}
-          <input type="file" multiple accept={TIPOS_DA_IMAGEM.join(',')} className="sr-only" aria-label="Adicionar fotos" disabled={lendo || cheio} onChange={(e) => void escolher(e)} />
+          <input id={idDoArquivo} type="file" multiple accept={TIPOS_DA_IMAGEM.join(',')} className="sr-only" aria-label="Adicionar fotos" disabled={lendo || cheio} onChange={(e) => void escolher(e)} />
         </label>
         <span className="text-[12px] text-muted-foreground">JPG, PNG ou WEBP, no máximo {MAXIMO_DE_FOTOS}. As fotos grandes são reduzidas antes de enviar.</span>
       </div>

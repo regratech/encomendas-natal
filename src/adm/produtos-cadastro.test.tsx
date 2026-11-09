@@ -93,6 +93,20 @@ describe('ADM: Novo produto', () => {
     expect(within(await screen.findByRole('region', { name: 'Sacola' })).getByText(/R\$\s48,50/)).toBeInTheDocument();
   });
 
+  it('sem foto, o espaço das fotos mostra "Enviar foto", que abre a mesma escolha de arquivo; com foto, some; na loja, nunca', async () => {
+    const { u, repos, tela, janela } = await abrirNovo();
+    const quadro = within(janela).getByText('Enviar foto');
+    expect(quadro.closest('[data-enviar-foto]')).not.toBeNull();
+    expect(within(janela).getByLabelText('Enviar foto')).toBe(within(janela).getByLabelText('Adicionar fotos'));
+    await u.upload(within(janela).getByLabelText('Enviar foto'), foto('rabanada.png'));
+    expect(await within(janela).findByRole('img', { name: 'Foto 1' })).toBeInTheDocument();
+    expect(within(janela).queryByText('Enviar foto')).toBeNull();
+    await u.keyboard('{Escape}');
+    await irParaALoja(tela, repos);
+    expect(screen.queryByText('Enviar foto')).toBeNull();
+    expect(document.querySelector('[data-enviar-foto]')).toBeNull();
+  });
+
   it('as categorias são as da lista do buffet (04/11/2026): a nova é oferecida, começa na primeira, e a seção dela aparece na lista', async () => {
     const antes = criarRepositoriosLocais(localStorage);
     await antes.categorias.criar('Bebidas');

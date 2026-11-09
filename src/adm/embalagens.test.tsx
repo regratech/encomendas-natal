@@ -154,6 +154,19 @@ describe('ADM: embalagens', () => {
     expect(screen.getByTestId('icone-caixa')).toBeInTheDocument();
   });
 
+  it('sem imagem, a janela mostra "Enviar foto", que abre a mesma escolha de arquivo; com imagem, some', async () => {
+    const u = userEvent.setup();
+    renderizarApp('/adm/embalagens');
+    await entrarNoAdm(u);
+    await u.click(await screen.findByRole('button', { name: '+ Cadastrar nova embalagem' }));
+    const janela = await screen.findByRole('dialog');
+    expect(within(janela).getByText('Enviar foto').closest('[data-enviar-foto]')).not.toBeNull();
+    expect(within(janela).getByLabelText('Enviar foto')).toBe(within(janela).getByLabelText('Enviar imagem'));
+    await u.upload(within(janela).getByLabelText('Enviar foto'), new File(['x'], 'caixa.png', { type: 'image/png' }));
+    expect(await within(janela).findByRole('img', { name: 'Prévia da imagem' })).toBeInTheDocument();
+    expect(within(janela).queryByText('Enviar foto')).toBeNull();
+  });
+
   it('recusa imagem maior que 1 MB e arquivo que não é imagem', async () => {
     const u = userEvent.setup();
     renderizarApp('/adm/embalagens');
