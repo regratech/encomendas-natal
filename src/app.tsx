@@ -48,6 +48,7 @@ const doAdm = (pegar: (m: DoAdm) => ComponentType) => pedacoDoAdm.componente(peg
 
 const LayoutAdm = doAdm((m) => m.LayoutAdm);
 const Pedidos = doAdm((m) => m.Pedidos);
+const CaixaDeEntrada = doAdm((m) => m.CaixaDeEntrada);
 const PedidoAdm = doAdm((m) => m.PedidoAdm);
 const Comanda = doAdm((m) => m.Comanda);
 const Entregas = doAdm((m) => m.Entregas);
@@ -143,6 +144,8 @@ const ROTA_DO_ADM: RouteObject = {
     { path: 'movimentacoes', element: <Navigate to={AREAS.insumos} replace /> },
     { path: 'receitas/:id/editar', element: <FormularioDaReceita /> },
     { path: 'relatorio', element: <Relatorio /> },
+    // a caixa de entrada (09/11/2026): o sino do topo leva aqui (só o administrador do buffet)
+    { path: 'caixa-de-entrada', element: <CaixaDeEntrada /> },
     { path: 'configuracoes', element: <Configuracoes /> },
     // F4: só a administradora da plataforma, no Regra 3 (a tela pergunta ao servidor)
     { path: 'outros-buffets', element: <OutrosBuffets /> },

@@ -6,6 +6,7 @@
 import { LogOut } from 'lucide-react';
 import { Suspense, useState } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
+import { SinoDaCaixa } from './caixa-de-entrada';
 import { BotaoDoMenu, MenuFixo, PainelDoMenu, useMenuLateral } from './menu-lateral';
 import { AvisoDaPlataforma } from './outros-buffets';
 import { ProvedorDaGuardaDeSaida, useSairComGuarda } from './rascunho-do-produto';
@@ -19,6 +20,7 @@ import { Topo } from '@/componentes/topo';
 import { areaDoCaminho, AREAS, podeAcessar, type Area } from '@/dominio/permissoes';
 import { cn } from '@/lib/utils';
 
+export { CaixaDeEntrada } from './caixa-de-entrada';
 export { Comanda } from './comanda';
 export { ListaDeCompras } from './compras';
 export { Configuracoes } from './configuracoes';
@@ -98,6 +100,8 @@ export function LayoutAdm() {
       <Topo
         area="adm"
         esquerda={logado ? <BotaoDoMenu aoClicar={menu.alternar} expandido={menu.expandido} /> : undefined}
+        // a caixa de entrada (09/11/2026): só o administrador do buffet (o sino confere o perfil)
+        sino={logado ? <SinoDaCaixa /> : undefined}
         direita={logado ? <BotaoSairDoAdm sair={() => void sairDoAdm()} /> : undefined}
       />
       {/* F4: esta aba está em outro buffet (a administradora da plataforma) */}
