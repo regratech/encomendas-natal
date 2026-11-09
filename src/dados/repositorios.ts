@@ -191,8 +191,16 @@ export interface Conta {
 export interface Configuracao {
   chavePix: string;
   whatsapp: string;
-  /** O nome do buffet (14/10/2026), mostrado no topo da tela do entregador. Sem o campo, não configurado. */
+  /**
+   * O "Nome do buffet" do Pagamento (14/10/2026): só uma informação de pagamento, o nome de quem recebe o PIX (decisão
+   * da dona de 09/11/2026); nunca é o nome mostrado do buffet. Sem o campo, não configurado.
+   */
   nomeDoBuffet?: string;
+  /**
+   * O nome oficial do buffet (09/11/2026): o do cadastro, que o servidor põe na leitura (e nunca grava). É o nome que
+   * as telas mostram. Sem o servidor, não vem.
+   */
+  nomeOficial?: string;
   /**
    * O endereço de retirada como texto pronto para mostrar. Vazio = retirada no local desligada. Ao ler, sempre vem
    * preenchido: o texto de `retirada` ou, em dados antigos, o texto único guardado (ou o da antiga Agenda).
@@ -878,7 +886,8 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
     mudarEmLote: (mudanca) => repositorios.pedidos.mudarEmLote(mudanca),
     buffet: () => {
       const { logo, logoEscuro } = identidade();
-      const nome = ler<Partial<Configuracao>>(CHAVES.configuracao, () => ({})).nomeDoBuffet?.trim() ?? '';
+      // o nome oficial (09/11/2026), nunca o nome do PIX do Pagamento; pelo servidor, ele põe o do cadastro
+      const nome = ler<Partial<Configuracao>>(CHAVES.configuracao, () => ({})).nomeOficial?.trim() ?? '';
       return { nome, ...(logo && { logo }), ...(logoEscuro && { logoEscuro }) };
     },
   });

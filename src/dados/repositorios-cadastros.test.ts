@@ -57,14 +57,16 @@ describe.each([
   ['no navegador', () => criarRepositoriosLocais(memoria())],
   ['pelo servidor local', remotos],
 ])('endereço de retirada em campos (%s)', (_onde, criar) => {
+  /** A configuração sem o nome oficial (09/11/2026: o servidor o põe na leitura; aqui, o do Regra 3). */
+  const semNomeOficial = <T extends { nomeOficial?: string }>({ nomeOficial: _oficial, ...resto }: T) => resto;
   it('começa vazio (sem retirada no local)', async () => {
-    expect(await criar().configuracao.obter()).toEqual({ chavePix: '', whatsapp: '', enderecoRetirada: '', retirada: ENDERECO_VAZIO });
+    expect(semNomeOficial(await criar().configuracao.obter())).toEqual({ chavePix: '', whatsapp: '', enderecoRetirada: '', retirada: ENDERECO_VAZIO });
   });
 
   it('grava os campos e devolve também o texto pronto para mostrar', async () => {
     const r = criar();
     await r.configuracao.salvar({ chavePix: 'pix@buffet.com', whatsapp: '', retirada: BUFFET });
-    expect(await r.configuracao.obter()).toEqual({ chavePix: 'pix@buffet.com', whatsapp: '', retirada: BUFFET, enderecoRetirada: TEXTO_DO_BUFFET });
+    expect(semNomeOficial(await r.configuracao.obter())).toEqual({ chavePix: 'pix@buffet.com', whatsapp: '', retirada: BUFFET, enderecoRetirada: TEXTO_DO_BUFFET });
     // editar um campo muda o texto
     await r.configuracao.salvar({ chavePix: 'pix@buffet.com', whatsapp: '', retirada: { ...BUFFET, numero: '200', complemento: '' } });
     expect((await r.configuracao.obter()).enderecoRetirada).toBe('Rua do Buffet, 200\nCentro · São Paulo/SP · CEP 01001-000');

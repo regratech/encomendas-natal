@@ -423,7 +423,7 @@ describe('topo da tela do entregador', () => {
     expect(within(topo).getByRole('img', { name: 'Regra 3' })).toBeInTheDocument();
     cleanup();
 
-    await repos.configuracao.salvar({ ...(await repos.configuracao.obter()), nomeDoBuffet: 'Buffet da Dona' });
+    await repos.configuracao.salvar({ ...(await repos.configuracao.obter()), nomeOficial: 'Buffet da Dona' });
     renderizarApp('/entregador', { repositorios: repos });
     expect(await within(screen.getByRole('banner')).findByText('Buffet da Dona')).toBeInTheDocument();
     expect(within(screen.getByRole('banner')).getByText('Entregas')).toBeInTheDocument();

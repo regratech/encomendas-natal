@@ -96,10 +96,12 @@ describe('o administrador muda o nome e o link muda junto', () => {
     const noNovo = await sessao(n, 'casa-da-ana');
     expect(noNovo).toMatchObject({ adm: true, enderecoDaVitrine: `${HOST}/casa-da-ana` });
     expect(noNovo.enderecoNovo).toBeUndefined();
-    // o nome no cadastro e em Configurações
+    // o nome no cadastro (o oficial, que a leitura de Configurações traz); o nome do PIX do Pagamento não muda (09/11/2026)
     expect((await m.catalogo.porId(A))).toMatchObject({ nome: 'Casa da Ana', subdominios: ['casa-da-ana'] });
     const config = await postar(n, '/casa-da-ana/api/repositorio', { grupo: 'configuracao', metodo: 'obter', args: [] });
-    expect(((await config.json()) as { resultado: { nomeDoBuffet?: string } }).resultado.nomeDoBuffet).toBe('Casa da Ana');
+    const lida = ((await config.json()) as { resultado: { nomeDoBuffet?: string; nomeOficial?: string } }).resultado;
+    expect(lida.nomeOficial).toBe('Casa da Ana');
+    expect(lida.nomeDoBuffet ?? '').toBe('');
   });
 
   it('o link antigo continua: a API é do mesmo buffet e a sessão diz o endereço novo (e leva as sessões, a do cliente também)', async () => {
@@ -170,7 +172,7 @@ describe('o administrador muda o nome e o link muda junto', () => {
     expect((await sessao(n, 'buffet-a')).adm).toBe(true);
   });
 
-  it('o Regra 3 fica sempre em /regra3: muda só o nome', async () => {
+  it('o Regra 3 fica sempre em /regra3 e com o nome oficial "Regra 3"', async () => {
     const m = await montar();
     const n = m.novo();
     expect((await postar(n, '/regra3/api/sessao/adm', DONA)).status).toBe(200);
@@ -178,7 +180,18 @@ describe('o administrador muda o nome e o link muda junto', () => {
     expect(await (await postar(n, '/regra3/api/buffet/nome', { nome: 'Festa Salva' })).json()).toEqual({});
     expect(await m.catalogo.porId(REGRA_3)).toMatchObject({ nome: 'Regra 3', subdominios: ['regra3'] });
     const config = await postar(n, '/regra3/api/repositorio', { grupo: 'configuracao', metodo: 'obter', args: [] });
-    expect(((await config.json()) as { resultado: { nomeDoBuffet?: string } }).resultado.nomeDoBuffet).toBe('Festa Salva');
+    expect(((await config.json()) as { resultado: { nomeOficial?: string } }).resultado.nomeOficial).toBe('Regra 3');
+  });
+
+  it('o nome vazio é recusado; o administrador de um buffet não muda o nome de outro', async () => {
+    const m = await montar();
+    const n = await anaEmA(m);
+    const vazio = await postar(n, '/buffet-a/api/buffet/nome', { nome: '   ' });
+    expect(vazio.status).toBe(400);
+    expect(((await vazio.json()) as { erro: string }).erro).toBe('Escreva o nome do buffet.');
+    expect((await postar(n, '/buffet-b/api/buffet/nome', { nome: 'Casa da Ana' })).status).toBe(401);
+    expect(await m.catalogo.porId(A)).toMatchObject({ nome: 'Buffet A', subdominios: ['buffet-a'] });
+    expect(await m.catalogo.porId(B)).toMatchObject({ nome: 'Buffet B', subdominios: ['buffet-b'] });
   });
 
   it('sem ser administrador: recusado', async () => {
@@ -186,6 +199,27 @@ describe('o administrador muda o nome e o link muda junto', () => {
     expect((await postar(m.novo(), '/buffet-a/api/buffet/nome', { nome: 'Casa da Ana' })).status).toBe(401);
     expect((await ler(m.novo(), '/buffet-a/api/buffet/link?nome=x')).status).toBe(401);
     expect(await m.catalogo.porId(A)).toMatchObject({ nome: 'Buffet A', subdominios: ['buffet-a'] });
+  });
+});
+
+describe('o "Nome do buffet" do Pagamento é só o nome do PIX (09/11/2026)', () => {
+  it('salvar o Pagamento nunca muda o nome oficial nem o link; a leitura mostra o oficial, que nunca é gravado', async () => {
+    const m = await montar();
+    const n = await anaEmA(m);
+    const lerConfig = async (loja: string, nav = n) =>
+      ((await (await postar(nav, `/${loja}/api/repositorio`, { grupo: 'configuracao', metodo: 'obter', args: [] })).json()) as { resultado: Record<string, unknown> }).resultado;
+    const atual = await lerConfig('buffet-a');
+    expect(atual.nomeOficial).toBe('Buffet A');
+    // a tela salva o que leu (com o nome oficial junto) e o nome do PIX novo
+    const salvo = await postar(n, '/buffet-a/api/repositorio', { grupo: 'configuracao', metodo: 'salvar', args: [{ ...atual, nomeDoBuffet: 'Ana Souza', chavePix: 'pix@a.com' }] });
+    expect(salvo.status).toBe(200);
+    expect(await m.catalogo.porId(A)).toMatchObject({ nome: 'Buffet A', subdominios: ['buffet-a'] });
+    expect((await sessao(n, 'buffet-a')).enderecoNovo).toBeUndefined();
+    // o cliente (a vitrine) lê o nome oficial; o do PIX continua guardado à parte
+    expect(await lerConfig('buffet-a', m.novo())).toMatchObject({ nomeOficial: 'Buffet A', nomeDoBuffet: 'Ana Souza' });
+    // o nome oficial muda pelo cartão: a leitura acompanha, e o nome do PIX fica
+    expect((await postar(n, '/buffet-a/api/buffet/nome', { nome: 'BUFFET A' })).status).toBe(200);
+    expect(await lerConfig('buffet-a', m.novo())).toMatchObject({ nomeOficial: 'BUFFET A', nomeDoBuffet: 'Ana Souza' });
   });
 });
 

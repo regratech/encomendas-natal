@@ -79,7 +79,7 @@ describe('loja: o rodapé com os contatos do buffet', () => {
     const repositorios = criarRepositoriosLocais(localStorage);
     await repositorios.configuracao.salvar({
       ...(await repositorios.configuracao.obter()),
-      nomeDoBuffet: 'Buffet Regra 3',
+      nomeOficial: 'Buffet Regra 3',
       whatsapp: '(11) 98765-4321',
       contatoPublico: { instagram: '@regra3', email: 'oi@regra3.com.br', links: [{ nome: 'Nosso site', endereco: 'regra3.com.br' }] },
     });
