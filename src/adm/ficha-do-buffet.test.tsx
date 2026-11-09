@@ -93,7 +93,8 @@ describe('a ficha do buffet nas telas', () => {
     expect(await screen.findByRole('heading', { name: 'Buffet Bela', level: 1 })).toBeInTheDocument();
     const buffet = screen.getByRole('region', { name: 'O buffet' });
     const endereco = within(buffet).getByRole('link', { name: `${window.location.origin}/bela` });
-    expect(endereco).toHaveAttribute('href', `${window.location.origin}/bela`);
+    // abre a vitrine com a conta do Regra 3 dentro (09/11/2026)
+    expect(endereco.getAttribute('href')).toMatch(/\/adm\/outros-buffets\/[^/]+\/vitrine$/);
     expect(endereco).toHaveAttribute('target', '_blank');
     expect(within(buffet).queryByText(/depois que o domínio/)).toBeNull();
     expect(within(buffet).getByText('Ativo')).toBeInTheDocument();
