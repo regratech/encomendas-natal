@@ -2,12 +2,14 @@ import { Power } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useSalvarConfiguracao } from '@/adm/usar-salvar-configuracao';
 import { Alerta } from '@/componentes/pagina';
+import { Button } from '@/componentes/ui/button';
 import { CaixaDeSelecao } from '@/componentes/ui/caixa-de-selecao';
 import { Input } from '@/componentes/ui/input';
 import { useConfiguracao } from '@/dados/consultas';
 import { mascararHora } from '@/dominio/recebimento';
 import { NOMES_DOS_DIAS, type DiaDeFuncionamento } from '@/dominio/retirada';
 import { errosDaVitrineAberta, ORDEM_DOS_DIAS_DA_SEMANA, VITRINE_ABERTA_PADRAO, vitrineAbertaDe, type VitrineAberta } from '@/dominio/vitrine-aberta';
+import { cn } from '@/lib/utils';
 import { CorpoDaSecao, RodapeDaSecao, SecaoDeConfiguracao } from './secao-de-configuracao';
 
 export const TITULO_DA_VITRINE_ABERTA = 'Vitrine aberta';
@@ -53,12 +55,35 @@ export function SecaoVitrineAberta() {
     if (!problemas.length) salvar.mutate({ vitrineAberta: limpa });
   }
 
+  // o botão liga e desliga na hora (09/11/2026): grava só `ligada` sobre o que está guardado (o horário sendo mudado
+  // aqui fica para o Salvar); se não gravar, o botão volta
+  const ligar = useSalvarConfiguracao(() => undefined);
+  function alternar() {
+    const ligada = !vitrine.ligada;
+    setVitrine((v) => ({ ...v, ligada }));
+    ligar.mutate((guardada) => ({ vitrineAberta: { ...vitrineAbertaDe(guardada.vitrineAberta), ligada } }), {
+      onError: () => setVitrine((v) => ({ ...v, ligada: !ligada })),
+    });
+  }
+
   return (
     <SecaoDeConfiguracao titulo={TITULO_DA_VITRINE_ABERTA} icone={Power}>
       {(idDoTitulo) => (
         <form onSubmit={enviar} noValidate aria-labelledby={idDoTitulo}>
           <CorpoDaSecao>
-            <CaixaDeSelecao rotulo="Vitrine ligada" classeDoContorno="font-medium" checked={vitrine.ligada} onChange={(e) => mudar({ ligada: e.target.checked })} />
+            <Button
+              type="button"
+              variant="outline"
+              aria-pressed={vitrine.ligada}
+              data-vitrine-ligada={vitrine.ligada}
+              disabled={ligar.isPending || !atual.data}
+              onClick={alternar}
+              className={cn('w-fit', vitrine.ligada ? 'border-success/40 bg-success-suave text-success hover:bg-success-suave' : 'text-muted-foreground')}
+            >
+              <Power aria-hidden />
+              <span className="sr-only">Vitrine </span>
+              {vitrine.ligada ? 'Ligada' : 'Desligada'}
+            </Button>
             <CaixaDeSelecao
               rotulo="Abrir e fechar sozinha pelo horário"
               classeDoContorno="font-medium"
@@ -108,7 +133,7 @@ export function SecaoVitrineAberta() {
                 ))}
               </Alerta>
             )}
-            {salvar.isError && <Alerta className="mb-0">Não foi possível salvar.</Alerta>}
+            {(salvar.isError || ligar.isError) && <Alerta className="mb-0">Não foi possível salvar.</Alerta>}
           </CorpoDaSecao>
           <RodapeDaSecao rotulo="Salvar vitrine" salvo={salvo} desabilitado={salvar.isPending || !atual.data} />
         </form>
