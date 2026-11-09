@@ -59,6 +59,16 @@ import {
   marcarReceitaOferecida,
   atualizarComORegra3,
   avisarOsBuffets,
+  comDestinatarios,
+  compartilharNovidade,
+  copiarDoAviso,
+  destinatarios,
+  lerNovidadesDoRegra3,
+  MENSAGEM_AVISO_SEM_MODELO,
+  MENSAGEM_NOVIDADE_DESCONHECIDA,
+  MENSAGEM_SEM_DESTINATARIOS,
+  type Destinatario,
+  type OrigemDoCompartilhar,
   MENSAGEM_AVISO_SEM_ATUALIZACAO,
   MENSAGEM_PRODUTO_DESCONHECIDO,
   MENSAGEM_RECEITA_DESCONHECIDA,
@@ -257,6 +267,8 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
           reservarNumeroDoPedido: opcoes.reservarNumeroDoPedido,
           medidorDeDistancia: opcoes.medidorDeDistancia,
           arquivosPorEndereco: true,
+          // a fonte local é só do Regra 3: as novidades dele entram no registro (central de avisos, 09/11/2026)
+          registrarNovidadesDoRegra3: true,
         });
   const autenticacao = opcoes.autenticacao ?? autenticacaoIndisponivel;
   const agora = opcoes.agora ?? Date.now;
@@ -1610,20 +1622,110 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     }
   });
 
+  // "Copiar para o meu buffet" no aviso com um produto ou uma receita (central de avisos, 09/11/2026): só o administrador
+  // do buffet do endereço (nunca o Regra 3), e só com um aviso mandado a este buffet (o servidor confere)
+  app.post('/api/caixa-de-entrada/copiar', async (c) => {
+    const recusa = await doAdmDeOutroBuffet(c);
+    if (recusa) return recusa;
+    const corpo = await lerCorpo(c);
+    try {
+      await copiarDoAviso(fonte, buffetDoPedido(c).id, texto(corpo.id));
+      return c.json({ ok: true });
+    } catch (erro) {
+      const conhecidas = [MENSAGEM_AVISO_SEM_MODELO, MENSAGEM_PRODUTO_DESCONHECIDO, MENSAGEM_RECEITA_DESCONHECIDA];
+      if (erro instanceof Error && conhecidas.includes(erro.message)) return c.json({ erro: erro.message, acesso: true }, 400);
+      return responderErro(c, erro);
+    }
+  });
+
+  /** Os buffets que podem receber um aviso: os ativos e fora de exclusão (decisão da dona de 09/11/2026). */
+  const buffetsAtivos = async (): Promise<Destinatario[]> =>
+    ((await catalogo.listar?.()) ?? []).filter((b) => b.id !== REGRA_3 && b.situacao === 'ativo' && !b.apagarEm).map((b) => ({ id: b.id, nome: b.nome }));
+  /** Os destinatários pedidos: `'todos'` (ou nada) ou a lista de ids. */
+  const paraDoCorpo = (v: unknown): 'todos' | string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : 'todos');
+
   app.get('/api/plataforma/avisos', async (c) => {
     const sessao = await daPlataforma(c);
     if (sessao instanceof Response) return sessao;
-    return c.json({ avisos: await avisosDaPlataforma(fonte) });
+    // só aqui, no Regra 3, os avisos vão com os nomes dos buffets de destino
+    return c.json({ avisos: comDestinatarios(await avisosDaPlataforma(fonte), ((await catalogo.listar?.()) ?? []).map((b) => ({ id: b.id, nome: b.nome }))) });
   });
 
+  // o "Novo aviso": para todos os buffets (sem a lista, como antes: também os que vierem depois) ou só para os escolhidos
+  // entre os ativos (central de avisos, 09/11/2026)
   app.post('/api/plataforma/avisos', async (c) => {
     const sessao = await daPlataforma(c);
     if (sessao instanceof Response) return sessao;
     const dados = await lerCorpo(c);
+    const pedidos = paraDoCorpo(dados.para);
+    let para: string[] | undefined;
+    if (pedidos !== 'todos') {
+      const ativos = new Set((await buffetsAtivos()).map((b) => b.id));
+      para = [...new Set(pedidos)].filter((id) => ativos.has(id));
+      if (!para.length) return c.json({ erro: MENSAGEM_SEM_DESTINATARIOS, acesso: true }, 400);
+    }
     try {
-      return c.json({ aviso: await enviarAviso(fonte, { titulo: texto(dados.titulo), texto: texto(dados.texto) }) });
+      return c.json({ aviso: await enviarAviso(fonte, { titulo: texto(dados.titulo), texto: texto(dados.texto), ...(para && { para }) }) });
     } catch (erro) {
       if (erro instanceof Error && erro.message === MENSAGEM_AVISO_SEM_TEXTO) return c.json({ erro: erro.message, acesso: true }, 400);
+      return responderErro(c, erro);
+    }
+  });
+
+  /**
+   * A central de avisos do Regra 3 (desenho de 09/11/2026): as novidades do Regra 3, os destinatários e "Compartilhar".
+   * Só o administrador do Regra 3, no endereço do Regra 3 (como "Avisar os buffets"); os outros buffets nunca veem.
+   */
+  async function doAdmDoRegra3(c: Context): Promise<Response | undefined> {
+    const quem = await quemPede(c);
+    if (!quem.adm) return recusar(c, quem);
+    if (buffetDoPedido(c).id !== REGRA_3) return c.json({ erro: MENSAGEM_SEM_PERMISSAO, acesso: true }, 403);
+    return undefined;
+  }
+
+  app.get('/api/plataforma/novidades', async (c) => {
+    const recusa = await doAdmDoRegra3(c);
+    if (recusa) return recusa;
+    try {
+      return c.json(await lerNovidadesDoRegra3(fonte));
+    } catch (erro) {
+      return responderErro(c, erro);
+    }
+  });
+
+  app.get('/api/plataforma/destinatarios', async (c) => {
+    const recusa = await doAdmDoRegra3(c);
+    if (recusa) return recusa;
+    const item = c.req.query('item');
+    const id = c.req.query('id');
+    try {
+      const doItem = (item === 'produto' || item === 'receita') && id ? { item: item as 'produto' | 'receita', id } : undefined;
+      return c.json({ buffets: await destinatarios(fonte, await buffetsAtivos(), doItem) });
+    } catch (erro) {
+      if (erro instanceof Error && (erro.message === MENSAGEM_PRODUTO_DESCONHECIDO || erro.message === MENSAGEM_RECEITA_DESCONHECIDA))
+        return c.json({ erro: erro.message, acesso: true }, 400);
+      return responderErro(c, erro);
+    }
+  });
+
+  app.post('/api/plataforma/compartilhar', async (c) => {
+    const recusa = await doAdmDoRegra3(c);
+    if (recusa) return recusa;
+    const corpo = await lerCorpo(c);
+    const o = (corpo.origem ?? {}) as Record<string, unknown>;
+    const origem: OrigemDoCompartilhar | undefined =
+      (o.tipo === 'registro' || o.tipo === 'sistema') && typeof o.id === 'string'
+        ? { tipo: o.tipo, id: o.id }
+        : o.tipo === 'modelo' && (o.item === 'produto' || o.item === 'receita') && typeof o.id === 'string'
+          ? { tipo: 'modelo', item: o.item, id: o.id }
+          : undefined;
+    if (!origem) return c.json({ erro: MENSAGEM_NOVIDADE_DESCONHECIDA, acesso: true }, 400);
+    try {
+      const { aviso, buffets } = await compartilharNovidade(fonte, await buffetsAtivos(), { origem, para: paraDoCorpo(corpo.para), titulo: texto(corpo.titulo), texto: texto(corpo.texto) });
+      return c.json({ aviso: { id: aviso.id }, buffets });
+    } catch (erro) {
+      const conhecidas = [MENSAGEM_SEM_DESTINATARIOS, MENSAGEM_NOVIDADE_DESCONHECIDA, MENSAGEM_AVISO_SEM_TEXTO, MENSAGEM_PRODUTO_DESCONHECIDO, MENSAGEM_RECEITA_DESCONHECIDA];
+      if (erro instanceof Error && conhecidas.includes(erro.message)) return c.json({ erro: erro.message, acesso: true }, 400);
       return responderErro(c, erro);
     }
   });

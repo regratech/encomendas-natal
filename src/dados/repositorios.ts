@@ -145,6 +145,7 @@ import {
 } from '@/dominio/categorias';
 import { acharCupom, aplicarCupom, cupomDoPedido, cupomParaGuardar, MENSAGEM_CUPOM_ESGOTADO, type Cupom, type CupomDoPedido } from '@/dominio/cupons';
 import { caixaGuardada, CHAVE_DA_CAIXA_DO_BUFFET, comItemNovo, type ItemDoBuffet } from '@/dominio/caixa-de-entrada';
+import { CHAVE_DAS_NOVIDADES_DO_REGRA3, comNovidade, registroGuardado } from '@/dominio/novidades-do-regra3';
 import { disponibilidadeDe, estaAVenda, PREFIXO_DAS_MIDIAS, videosDoProduto, type Embalagem, type Fornecedor, type Midia, type Produto, type Receita } from '@/dominio/produtos';
 import type { TarefaDeProducao } from '@/dominio/tarefas';
 import type { Veiculo } from '@/dominio/veiculos';
@@ -526,6 +527,11 @@ export interface OpcoesDosRepositorios {
    * isto, a chave que falta dá lista vazia. A API sem estado liga para todo buffet que não seja o Regra 3.
    */
   semSemente?: boolean;
+  /**
+   * Novidades do Regra 3 (desenho de 09/11/2026, central de avisos): o produto e a receita criados ou mudados entram no
+   * registro do Regra 3 (`CHAVE_DAS_NOVIDADES_DO_REGRA3`), na mesma gravação. Só o Regra 3 liga.
+   */
+  registrarNovidadesDoRegra3?: boolean;
 }
 
 /** De onde a tela busca o comprovante de um pedido (o servidor confere: o administrador ou o cliente do pedido). */
@@ -692,6 +698,17 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
     const caixa = caixaGuardada(armazenamento.getItem(CHAVE_DA_CAIXA_DO_BUFFET));
     gravar(CHAVE_DA_CAIXA_DO_BUFFET, comItemNovo(caixa, { id: globalThis.crypto.randomUUID(), em: new Date().toISOString(), ...item }));
   }
+  /**
+   * Novidades do Regra 3 (só com `registrarNovidadesDoRegra3`): o item criado (sem `antes`) ou mudado (o guardado era
+   * outro) entra no registro; gravar sem mudar nada não entra.
+   */
+  function novidadeSeMudou(item: 'produto' | 'receita', antes: { id: string } | undefined, depois: { id: string }, nome: string) {
+    if (!opcoes.registrarNovidadesDoRegra3) return;
+    if (antes && JSON.stringify(antes) === JSON.stringify(depois)) return;
+    const tipo = item === 'produto' ? (antes ? 'produto-alterado' : 'produto-novo') : antes ? 'receita-alterada' : 'receita-nova';
+    const registro = registroGuardado(armazenamento.getItem(CHAVE_DAS_NOVIDADES_DO_REGRA3));
+    gravar(CHAVE_DAS_NOVIDADES_DO_REGRA3, comNovidade(registro, { tipo, item, itemId: depois.id, nome }, new Date().toISOString()));
+  }
   /** O produto que existia e passou a "Esgotado visível" agora: "{produto} esgotou" na caixa. */
   function avisarSeEsgotou(antes: Produto | undefined, depois: Produto) {
     if (antes && disponibilidadeDe(antes) !== 'esgotado' && disponibilidadeDe(depois) === 'esgotado')
@@ -703,6 +720,7 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
     const { produto, apagar } = produtoSemArquivos(p, guardado);
     gravar(CHAVES.produtos, guardar(todos, produto));
     avisarSeEsgotou(guardado, produto);
+    novidadeSeMudou('produto', guardado, produto, produto.nome);
     if (armazenamento.getItem(CHAVES.descricoesSemeadas) === null) gravar(CHAVES.descricoesSemeadas, true);
     for (const id of apagar) armazenamento.removeItem(PREFIXO_DAS_MIDIAS + id);
     return produto;
@@ -994,7 +1012,10 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
       listar: async () => receitas(),
       salvar: async (r) => {
         if (ehReceitaNova(r)) exigir(validarReceita(r, cadastro()));
-        gravar(CHAVES.receitas, guardar(receitas(), ehReceitaNova(r) ? comPassosLimpos(r) : r));
+        const todas = receitas();
+        const guardada = ehReceitaNova(r) ? comPassosLimpos(r) : r;
+        gravar(CHAVES.receitas, guardar(todas, guardada));
+        novidadeSeMudou('receita', todas.find((x) => x.id === r.id), guardada, guardada.titulo);
       },
       criar: async (nova) => {
         const todas = receitas();
@@ -1011,6 +1032,7 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
         exigir([...validarCategoriaDaReceita(receita.categoria), ...validarReceita(receita, cadastro())]);
         const guardada = comPassosLimpos(receita);
         gravar(CHAVES.receitas, [...todas, guardada]);
+        novidadeSeMudou('receita', undefined, guardada, guardada.titulo);
         return guardada;
       },
       excluir: async (id) => {

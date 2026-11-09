@@ -1,0 +1,254 @@
+/**
+ * A central de avisos do Regra 3 (desenho `2026-11-09-central-de-avisos`), pela API sem estado (chaves conferidas):
+ *  1. o registro das novidades do Regra 3 (só o Regra 3 registra e vê) e as novidades do sistema;
+ *  2. "Compartilhar" uma novidade com todos ou alguns buffets (ativos), com título e texto editados; a receita
+ *     compartilhada passa a ser oferecida; a entrada mostra quando e com quantos;
+ *  3. o buffet que recebe copia o item ali mesmo ("Copiar para o meu buffet", o servidor confere o aviso);
+ *  4. o "Novo aviso" com os destinatários; os enviados mostram para quais buffets (só no Regra 3);
+ *  5. só o ADM do Regra 3, no endereço do Regra 3; nada muda nos dados dos outros buffets sem o clique deles.
+ */
+import { describe, expect, it } from 'vitest';
+import { ACESSO_ADM_DE_TESTE as ACESSO_ADM } from '@/autenticacao/acesso-local';
+import { PRODUTOS_DA_PLANILHA } from '@/dados/semente';
+import type { DadosDoProdutoNovo } from '@/dominio/cadastro-de-produto';
+import { CHAVE_DOS_AVISOS_DA_PLATAFORMA, type AvisoDaPlataforma, type CaixaDeEntrada } from '@/dominio/caixa-de-entrada';
+import { CHAVE_DAS_NOVIDADES_DO_REGRA3, type NovidadeDoRegra3 } from '@/dominio/novidades-do-regra3';
+import { NOVIDADES_DO_SISTEMA } from '@/dominio/novidades-do-sistema';
+import type { Produto, Receita } from '@/dominio/produtos';
+import { criarAutenticacaoFalsa } from '../testes/autenticacao-falsa';
+import { navegador, resultado } from '../testes/navegador';
+import { criarApp } from './app';
+import { criarBancosNaMemoria } from './banco-de-chaves';
+import { configuracaoDosEnderecos, criarCatalogoNaMemoria, REGRA_3 } from './buffets';
+import { criarFonteSemEstado } from './fonte-de-dados';
+import { criarAdministradoresNaMemoria, criarMembrosNaMemoria } from './membros';
+import { CHAVE_RECEITAS_OFERECIDAS, criarRegistroDaPlataformaNaMemoria, MENSAGEM_AVISO_SEM_MODELO, MENSAGEM_SEM_DESTINATARIOS } from './plataforma';
+
+const PRODUCAO = configuracaoDosEnderecos({ DOMINIO_PRINCIPAL: 'exemplo.test', NODE_ENV: 'production' });
+const HOST_R3 = 'regra3.exemplo.test';
+const [P1] = PRODUTOS_DA_PLANILHA;
+const DONO = (letra: string) => ({ nome: `Dono ${letra}`, email: `dono@buffet${letra}.com`, senha: `senha-do-${letra}1` });
+const NOVO: DadosDoProdutoNovo = { nome: 'Rabanada recheada', categoria: 'Sobremesas', disponibilidade: 'a-venda', embalagemId: '', modoDePreco: 'informado', precoInformado: 48.5 };
+
+type Nav = ReturnType<typeof navegador>;
+const corpo = async <T = Record<string, unknown>>(r: Response | Promise<Response>) => (await (await r).json()) as T;
+
+async function montar() {
+  const falsa = criarAutenticacaoFalsa();
+  void falsa.servico.admin.criar({ email: ACESSO_ADM.email, senha: ACESSO_ADM.senha, appMetadata: { papel: 'adm' } });
+  const administradores = criarAdministradoresNaMemoria();
+  const bancos = criarBancosNaMemoria();
+  const r3 = bancos.armazenamentoDe(REGRA_3);
+  r3.setItem('encomendas:produtos', JSON.stringify(PRODUTOS_DA_PLANILHA));
+  r3.setItem('encomendas:descricoes-semeadas', 'true');
+  const fonte = criarFonteSemEstado(bancos, { esperar: async () => undefined, avisar: () => undefined, estrito: true });
+  const catalogo = criarCatalogoNaMemoria();
+  const app = criarApp(fonte, {
+    autenticacao: falsa.servico,
+    membros: criarMembrosNaMemoria(),
+    administradoresDaPlataforma: administradores,
+    buffets: { catalogo, configuracao: PRODUCAO },
+    registroDaPlataforma: criarRegistroDaPlataformaNaMemoria(),
+  });
+  const em = (host: string) => navegador({ request: (e: string, o?: RequestInit) => app.request(`http://${host}${e}`, o) });
+  administradores.incluir(falsa.usuarioPorEmail(ACESSO_ADM.email)!.id);
+  const dona = em(HOST_R3);
+  expect((await dona.entrarComoAdm()).status).toBe(200);
+  const buffet = async (letra: string) => {
+    const r = await dona.postar('/api/plataforma/buffets', { nome: `Buffet ${letra}`, subdominio: `buffet-${letra}`, administrador: DONO(letra) });
+    expect(r.status).toBe(200);
+    const { buffet: b } = await corpo<{ buffet: { id: string } }>(r);
+    const adm = em(`buffet-${letra}.exemplo.test`);
+    expect((await adm.postar('/api/sessao/entrar', { email: DONO(letra).email, senha: DONO(letra).senha })).status).toBe(200);
+    return { id: b.id, adm, dados: bancos.armazenamentoDe(b.id) };
+  };
+  return { r3, dona, buffet, catalogo };
+}
+
+interface Novidades {
+  entradas: NovidadeDoRegra3[];
+  sistema: { id: string; titulo: string; compartilhado?: { buffets: number } }[];
+}
+const novidades = (n: Nav) => corpo<Novidades>(n.buscar('/api/plataforma/novidades'));
+const compartilhar = (n: Nav, pedido: Record<string, unknown>) => n.postar('/api/plataforma/compartilhar', { titulo: 'Título', texto: 'Texto', ...pedido });
+const caixa = (n: Nav) => corpo<CaixaDeEntrada>(n.buscar('/api/caixa-de-entrada'));
+const lerLista = <T>(arm: Pick<Storage, 'getItem'>, chave: string) => JSON.parse(arm.getItem(chave) ?? '[]') as T[];
+
+describe('novidades do Regra 3: o registro', () => {
+  it('produto novo, produto alterado, Natal e receita oferecida entram; só o ADM do Regra 3 vê; os outros buffets não registram', async () => {
+    const { dona, buffet, r3 } = await montar();
+    const b = await buffet('b');
+    const novo = await resultado<Produto>(dona.chamar('produtos', 'criar', NOVO));
+    const p1 = (await resultado<Produto[]>(dona.chamar('produtos', 'listar'))).find((p) => p.id === P1.id)!;
+    expect((await dona.chamar('produtos', 'salvar', { ...p1, descricao: 'Outra descrição' })).status).toBe(200);
+    expect((await dona.postar('/api/nossos-modelos/natal', { id: P1.id, natal: false })).status).toBe(200);
+    const [receita] = await resultado<Receita[]>(dona.chamar('receitas', 'listar'));
+    expect((await dona.postar('/api/nossos-modelos/receitas/oferecer', { id: receita.id, oferecida: true })).status).toBe(200);
+    // deixar de oferecer não entra (escolha nossa: o registro guarda o que foi disponibilizado)
+    expect((await dona.postar('/api/nossos-modelos/receitas/oferecer', { id: receita.id, oferecida: false })).status).toBe(200);
+
+    const lidas = await novidades(dona);
+    expect(lidas.entradas.map((e) => [e.tipo, e.itemId])).toEqual([
+      ['receita-oferecida', receita.id],
+      ['natal-saiu', P1.id],
+      ['produto-alterado', P1.id],
+      ['produto-novo', novo.id],
+    ]);
+    expect(lidas.sistema.map((s) => s.id)).toEqual(NOVIDADES_DO_SISTEMA.map((s) => s.id));
+    expect(lidas.sistema[0].compartilhado).toBeUndefined();
+
+    // o buffet b cria um produto: nada no registro dele nem no do Regra 3
+    const antes = r3.getItem(CHAVE_DAS_NOVIDADES_DO_REGRA3);
+    expect((await b.adm.chamar('produtos', 'criar', NOVO)).status).toBe(200);
+    expect(r3.getItem(CHAVE_DAS_NOVIDADES_DO_REGRA3)).toBe(antes);
+    expect(b.dados.getItem(CHAVE_DAS_NOVIDADES_DO_REGRA3)).toBeNull();
+    // e não vê o registro do Regra 3
+    expect((await b.adm.buscar('/api/plataforma/novidades')).status).toBe(403);
+  });
+});
+
+describe('Compartilhar', () => {
+  it('a entrada vai só aos buffets escolhidos (com o título e o texto editados); fica marcada; os buffets não veem a lista', async () => {
+    const { dona, buffet, r3 } = await montar();
+    const b = await buffet('b');
+    const c = await buffet('c');
+    const p1 = (await resultado<Produto[]>(dona.chamar('produtos', 'listar'))).find((p) => p.id === P1.id)!;
+    await dona.chamar('produtos', 'salvar', { ...p1, descricao: 'Outra descrição' });
+    const [entrada] = (await novidades(dona)).entradas;
+
+    const r = await compartilhar(dona, { origem: { tipo: 'registro', id: entrada.id }, para: [b.id, 'nao-existe'], titulo: '  Torta nova  ', texto: 'Mudou a descrição.' });
+    expect(r.status).toBe(200);
+    expect(await corpo(r)).toMatchObject({ buffets: 1 });
+    const [guardado] = lerLista<AvisoDaPlataforma>(r3, CHAVE_DOS_AVISOS_DA_PLATAFORMA);
+    expect(guardado).toMatchObject({ titulo: 'Torta nova', texto: 'Mudou a descrição.', para: [b.id], acao: { tipo: 'atualizar-modelo', item: 'produto', id: P1.id } });
+
+    const [aviso] = (await caixa(b.adm)).festaSalva;
+    expect(aviso).toMatchObject({ id: guardado.id, titulo: 'Torta nova', lida: false });
+    expect(aviso).not.toHaveProperty('para');
+    expect((await caixa(c.adm)).festaSalva).toEqual([]);
+
+    const depois = await novidades(dona);
+    expect(depois.entradas[0].compartilhado).toMatchObject({ buffets: 1, avisoId: guardado.id });
+    // os enviados (só no Regra 3) mostram para quais buffets
+    const enviados = await corpo<{ avisos: (AvisoDaPlataforma & { destinatarios?: string[] })[] }>(dona.buscar('/api/plataforma/avisos'));
+    expect(enviados.avisos[0].destinatarios).toEqual(['Buffet b']);
+  });
+
+  it('"Todos os buffets": os ativos; a novidade do sistema vai só com o texto e fica marcada', async () => {
+    const { dona, buffet, r3 } = await montar();
+    const b = await buffet('b');
+    const c = await buffet('c');
+    const [sistema] = NOVIDADES_DO_SISTEMA;
+    const r = await compartilhar(dona, { origem: { tipo: 'sistema', id: sistema.id }, para: 'todos', titulo: sistema.titulo, texto: sistema.texto });
+    expect(r.status).toBe(200);
+    expect(await corpo(r)).toMatchObject({ buffets: 2 });
+    const [guardado] = lerLista<AvisoDaPlataforma>(r3, CHAVE_DOS_AVISOS_DA_PLATAFORMA);
+    expect(guardado.acao).toBeUndefined();
+    expect(guardado.para?.sort()).toEqual([b.id, c.id].sort());
+    expect(guardado.paraTodos).toBe(true);
+    expect((await caixa(b.adm)).festaSalva.map((a) => a.titulo)).toEqual([sistema.titulo]);
+    expect((await caixa(c.adm)).festaSalva.map((a) => a.titulo)).toEqual([sistema.titulo]);
+    expect((await novidades(dona)).sistema[0].compartilhado).toMatchObject({ buffets: 2 });
+  });
+
+  it('compartilhar uma receita a oferece; o buffet copia do aviso ("Copiar para o meu buffet"); quem não recebeu, não', async () => {
+    const { dona, buffet, r3 } = await montar();
+    const b = await buffet('b');
+    const c = await buffet('c');
+    const [receita] = await resultado<Receita[]>(dona.chamar('receitas', 'listar'));
+    await dona.chamar('receitas', 'salvar', { ...receita, titulo: `${receita.titulo} da casa` });
+    const entrada = (await novidades(dona)).entradas.find((e) => e.itemId === receita.id)!;
+    expect(lerLista<string>(r3, CHAVE_RECEITAS_OFERECIDAS)).toEqual([]);
+    expect((await compartilhar(dona, { origem: { tipo: 'registro', id: entrada.id }, para: [b.id] })).status).toBe(200);
+    expect(lerLista<string>(r3, CHAVE_RECEITAS_OFERECIDAS)).toEqual([receita.id]);
+    // a receita oferecida pelo compartilhar não abre outra entrada
+    expect((await novidades(dona)).entradas.map((e) => e.tipo)).toEqual(['receita-alterada']);
+
+    // nada entra no buffet sem o clique dele
+    expect(lerLista<Receita>(b.dados, 'encomendas:receitas')).toEqual([]);
+    const [aviso] = (await caixa(b.adm)).festaSalva;
+    const r = await b.adm.postar('/api/caixa-de-entrada/copiar', { id: aviso.id });
+    expect(r.status).toBe(200);
+    expect(lerLista<Receita>(b.dados, 'encomendas:receitas').map((x) => x.origemNoRegra3)).toEqual([receita.id]);
+
+    // c não recebeu este aviso: o servidor recusa
+    const recusa = await c.adm.postar('/api/caixa-de-entrada/copiar', { id: aviso.id });
+    expect(recusa.status).toBe(400);
+    expect(await corpo(recusa)).toMatchObject({ erro: MENSAGEM_AVISO_SEM_MODELO });
+    expect(lerLista<Receita>(c.dados, 'encomendas:receitas')).toEqual([]);
+  });
+
+  it('o produto copiado do aviso vem sempre com a receita dele', async () => {
+    const { dona, buffet } = await montar();
+    const b = await buffet('b');
+    const p1 = (await resultado<Produto[]>(dona.chamar('produtos', 'listar'))).find((p) => p.id === P1.id)!;
+    await dona.chamar('produtos', 'salvar', { ...p1, descricao: 'Outra descrição' });
+    const [entrada] = (await novidades(dona)).entradas;
+    expect((await compartilhar(dona, { origem: { tipo: 'registro', id: entrada.id }, para: 'todos' })).status).toBe(200);
+    const [aviso] = (await caixa(b.adm)).festaSalva;
+    expect((await b.adm.postar('/api/caixa-de-entrada/copiar', { id: aviso.id })).status).toBe(200);
+    const [copia] = lerLista<Produto>(b.dados, 'encomendas:produtos');
+    expect(copia.origemNoRegra3).toBe(P1.id);
+    expect(lerLista<Receita>(b.dados, 'encomendas:receitas').map((r) => r.id)).toContain(copia.receitaId);
+  });
+
+  it('"Avisar os buffets" de Nossos modelos pela janela: os que têm a cópia vêm marcados; o aviso é o de "modelo atualizado"', async () => {
+    const { dona, buffet, r3 } = await montar();
+    const b = await buffet('b');
+    const c = await buffet('c');
+    expect((await b.adm.postar('/api/produtos-festasalva/importar', { ids: [P1.id] })).status).toBe(200);
+    const destinatarios = await corpo<{ buffets: { id: string; nome: string; temCopia?: boolean }[] }>(dona.buscar(`/api/plataforma/destinatarios?item=produto&id=${P1.id}`));
+    expect(destinatarios.buffets.sort((x, y) => x.nome.localeCompare(y.nome))).toEqual([
+      { id: b.id, nome: 'Buffet b', temCopia: true },
+      { id: c.id, nome: 'Buffet c', temCopia: false },
+    ]);
+    const semItem = await corpo<{ buffets: { id: string; temCopia?: boolean }[] }>(dona.buscar('/api/plataforma/destinatarios'));
+    expect(semItem.buffets.every((x) => x.temCopia === undefined)).toBe(true);
+
+    expect((await compartilhar(dona, { origem: { tipo: 'modelo', item: 'produto', id: P1.id }, para: [b.id] })).status).toBe(200);
+    const [guardado] = lerLista<AvisoDaPlataforma>(r3, CHAVE_DOS_AVISOS_DA_PLATAFORMA);
+    expect(guardado).toMatchObject({ tipo: 'modelo-atualizado', para: [b.id], acao: { tipo: 'atualizar-modelo', item: 'produto', id: P1.id } });
+    // o buffet b atualiza como antes
+    expect((await b.adm.postar('/api/caixa-de-entrada/atualizar', { id: guardado.id })).status).toBe(200);
+  });
+
+  it('só o ADM do Regra 3, no endereço do Regra 3; sem buffet escolhido, recusa', async () => {
+    const { dona, buffet } = await montar();
+    const b = await buffet('b');
+    const [sistema] = NOVIDADES_DO_SISTEMA;
+    expect((await compartilhar(b.adm, { origem: { tipo: 'sistema', id: sistema.id }, para: 'todos' })).status).toBe(403);
+    expect((await b.adm.buscar('/api/plataforma/destinatarios')).status).toBe(403);
+    const vazio = await compartilhar(dona, { origem: { tipo: 'sistema', id: sistema.id }, para: ['nao-existe'] });
+    expect(vazio.status).toBe(400);
+    expect(await corpo(vazio)).toMatchObject({ erro: MENSAGEM_SEM_DESTINATARIOS });
+    expect((await compartilhar(dona, { origem: { tipo: 'sistema', id: 'nao-existe' }, para: 'todos' })).status).toBe(400);
+    expect((await compartilhar(dona, { origem: { tipo: 'sistema', id: sistema.id }, para: 'todos', titulo: ' ' })).status).toBe(400);
+  });
+});
+
+describe('Novo aviso com destinatários', () => {
+  it('só para os escolhidos; sem a escolha, para todos (como antes); os enviados mostram para quais', async () => {
+    const { dona, buffet } = await montar();
+    const b = await buffet('b');
+    const c = await buffet('c');
+    expect((await dona.postar('/api/plataforma/avisos', { titulo: 'Só b', texto: 'Texto', para: [b.id] })).status).toBe(200);
+    expect((await dona.postar('/api/plataforma/avisos', { titulo: 'Todos', texto: 'Texto' })).status).toBe(200);
+    expect((await caixa(b.adm)).festaSalva.map((a) => a.titulo)).toEqual(['Todos', 'Só b']);
+    expect((await caixa(c.adm)).festaSalva.map((a) => a.titulo)).toEqual(['Todos']);
+    const enviados = await corpo<{ avisos: (AvisoDaPlataforma & { destinatarios?: string[] })[] }>(dona.buscar('/api/plataforma/avisos'));
+    expect(enviados.avisos.map((a) => [a.titulo, a.destinatarios])).toEqual([
+      ['Todos', undefined],
+      ['Só b', ['Buffet b']],
+    ]);
+    const vazio = await dona.postar('/api/plataforma/avisos', { titulo: 'X', texto: 'Y', para: [] });
+    expect(vazio.status).toBe(400);
+    expect(await corpo(vazio)).toMatchObject({ erro: MENSAGEM_SEM_DESTINATARIOS });
+  });
+
+  it('a caixa do Regra 3 diz que é o Regra 3 (a aba das novidades); a dos outros, não', async () => {
+    const { dona, buffet } = await montar();
+    const b = await buffet('b');
+    expect((await caixa(dona)).regra3).toBe(true);
+    expect((await caixa(b.adm)).regra3).toBeUndefined();
+  });
+});

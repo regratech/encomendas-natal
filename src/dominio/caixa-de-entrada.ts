@@ -52,6 +52,11 @@ export interface AvisoDaPlataforma {
   em: string;
   /** Só para estes buffets; sem a lista, para todos. */
   para?: string[];
+  /**
+   * Central de avisos (09/11/2026): o envio foi para "Todos os buffets" (os ativos naquela hora, que estão em `para`).
+   * Só o Regra 3 vê (a caixa dos buffets tira, como tira `para`).
+   */
+  paraTodos?: boolean;
   /** Uma ação que o aviso oferece (`AcaoDeAtualizarModelo`: "Atualizar com a versão do Regra 3"). */
   acao?: { tipo: string } & Record<string, unknown>;
 }
@@ -86,6 +91,8 @@ export interface CaixaDeEntrada {
   festaSalva: (ComLida<AvisoDaPlataforma> & { atualizado?: boolean })[];
   meuBuffet: ComLida<ItemDoBuffet>[];
   naoLidas: number;
+  /** A caixa do Regra 3 (central de avisos, 09/11/2026): a aba "Novidades do Regra 3" aparece. */
+  regra3?: boolean;
 }
 
 const ehTexto = (v: unknown): v is string => typeof v === 'string';

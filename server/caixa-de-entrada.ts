@@ -43,7 +43,7 @@ export const avisosDoBuffet = async (fonte: FonteDeDados, buffetId: string) => (
  * Guarda um aviso novo no Regra 3 e o devolve. Sem `para`, vai para todos os buffets. O título e o texto vêm sem os
  * espaços das pontas e cortados no tamanho máximo; sem um deles, `MENSAGEM_AVISO_SEM_TEXTO`.
  */
-export async function enviarAviso(fonte: FonteDeDados, dados: Pick<AvisoDaPlataforma, 'titulo' | 'texto'> & Partial<Pick<AvisoDaPlataforma, 'tipo' | 'para' | 'acao'>>): Promise<AvisoDaPlataforma> {
+export async function enviarAviso(fonte: FonteDeDados, dados: Pick<AvisoDaPlataforma, 'titulo' | 'texto'> & Partial<Pick<AvisoDaPlataforma, 'tipo' | 'para' | 'paraTodos' | 'acao'>>): Promise<AvisoDaPlataforma> {
   const titulo = dados.titulo.trim().slice(0, MAXIMO_DO_TITULO_DO_AVISO);
   const texto = dados.texto.trim().slice(0, MAXIMO_DO_TEXTO_DO_AVISO);
   if (!titulo || !texto) throw new Error(MENSAGEM_AVISO_SEM_TEXTO);
@@ -54,6 +54,7 @@ export async function enviarAviso(fonte: FonteDeDados, dados: Pick<AvisoDaPlataf
     texto,
     em: new Date().toISOString(),
     ...(dados.para && { para: [...new Set(dados.para)] }),
+    ...(dados.paraTodos && { paraTodos: true }),
     ...(dados.acao && { acao: dados.acao }),
   };
   const exec = fonte.abrir(REGRA_3);
@@ -75,9 +76,9 @@ export async function lerCaixaDeEntrada(fonte: FonteDeDados, buffetId: string, e
   const atualizados = new Set(caixa.atualizados ?? []);
   // sem `para`: a lista dos buffets de destino mostraria os outros buffets (a `acao` só vai a quem o aviso é); o aviso
   // "modelo atualizado" diz se o buffet já aplicou
-  const festaSalva = avisos.map(({ para: _para, ...a }) => ({ ...a, lida: lidas.has(a.id), ...(ehAcaoDeAtualizarModelo(a.acao) && { atualizado: atualizados.has(a.id) }) }));
+  const festaSalva = avisos.map(({ para: _para, paraTodos: _todos, ...a }) => ({ ...a, lida: lidas.has(a.id), ...(ehAcaoDeAtualizarModelo(a.acao) && { atualizado: atualizados.has(a.id) }) }));
   const meuBuffet = caixa.itens.map((i) => ({ ...i, lida: lidas.has(i.id) }));
-  return { festaSalva, meuBuffet, naoLidas: [...festaSalva, ...meuBuffet].filter((x) => !x.lida).length };
+  return { festaSalva, meuBuffet, naoLidas: [...festaSalva, ...meuBuffet].filter((x) => !x.lida).length, ...(buffetId === REGRA_3 && { regra3: true }) };
 }
 
 /** Marca como lidos estes ids (só os que estão na caixa do buffet) ou, com `'todas'`, tudo o que está nela agora. */

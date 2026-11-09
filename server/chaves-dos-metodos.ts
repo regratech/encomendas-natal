@@ -10,6 +10,7 @@
  */
 import { CHAVE_DAS_NOTIFICACOES } from '@/dados/repositorios';
 import { CHAVE_DA_CAIXA_DO_BUFFET } from '@/dominio/caixa-de-entrada';
+import { CHAVE_DAS_NOVIDADES_DO_REGRA3 } from '@/dominio/novidades-do-regra3';
 
 const k = (...nomes: string[]) => nomes.map((n) => `encomendas:${n}`);
 
@@ -25,6 +26,8 @@ export const CHAVES_DO_CLIENTE: readonly string[] = k('contas');
 const NOTIFICACOES = CHAVE_DAS_NOTIFICACOES;
 /** A caixa de entrada do buffet (09/11/2026): a encomenda nova e o produto que esgotou entram nela. */
 const CAIXA = CHAVE_DA_CAIXA_DO_BUFFET;
+/** As novidades do Regra 3 (central de avisos, 09/11/2026): o produto e a receita criados ou mudados entram nelas (só no Regra 3). */
+const NOVIDADES = CHAVE_DAS_NOVIDADES_DO_REGRA3;
 
 /** O cadastro com custos (insumos com preços antigos, receitas e preparos). */
 const CADASTRO = k('insumos', 'precos-ingredientes', 'receitas', 'preparos');
@@ -171,17 +174,17 @@ const POR_GRUPO: Record<string, Record<string, readonly string[]>> = {
   },
   produtos: {
     // a categoria do produto é conferida na lista do buffet (04/11/2026)
-    criar: k('produtos', 'categorias'),
+    criar: [...k('produtos', 'categorias'), NOVIDADES],
     listar: [...COZINHA, ...k('produtos', 'embalagens', 'movimentacoes')],
     midia: [],
-    salvar: [...k('produtos', 'categorias'), CAIXA],
+    salvar: [...k('produtos', 'categorias'), CAIXA, NOVIDADES],
   },
   receitas: {
-    criar: CADASTRO,
+    criar: [...CADASTRO, NOVIDADES],
     // a receita em uso não sai: os produtos, os preparos prontos e as tarefas da cozinha que apontam para ela
     excluir: k('receitas', 'produtos', 'preparos', 'tarefas-de-producao'),
     listar: k('receitas'),
-    salvar: CADASTRO,
+    salvar: [...CADASTRO, NOVIDADES],
   },
   tarefas: {
     cancelar: [...COZINHA, ...k('responsaveis-das-etapas', 'movimentacoes')],
