@@ -71,7 +71,8 @@ export async function lerCaixaDeEntrada(fonte: FonteDeDados, buffetId: string, e
   await exec.precarregar(CHAVES_DA_CAIXA);
   const caixa = await exec.executar(async (_repos, arm) => caixaGuardada(arm.getItem(CHAVE_DA_CAIXA_DO_BUFFET)));
   const lidas = new Set(caixa.lidas);
-  const festaSalva = avisos.map((a) => ({ ...a, lida: lidas.has(a.id) }));
+  // sem `para`: a lista dos buffets de destino mostraria os outros buffets (a `acao` só vai a quem o aviso é)
+  const festaSalva = avisos.map(({ para: _para, ...a }) => ({ ...a, lida: lidas.has(a.id) }));
   const meuBuffet = caixa.itens.map((i) => ({ ...i, lida: lidas.has(i.id) }));
   return { festaSalva, meuBuffet, naoLidas: [...festaSalva, ...meuBuffet].filter((x) => !x.lida).length };
 }

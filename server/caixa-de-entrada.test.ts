@@ -91,6 +91,8 @@ describe('caixa de entrada: Festa salva', () => {
       JSON.stringify([{ id: 'a1', tipo: 'modelo-atualizado', titulo: 'Torta atualizada', texto: '', em: '2026-11-09T10:00:00.000Z', para: [b.id], acao: { tipo: 'atualizar' } }]),
     );
     expect((await caixa(b.adm)).festaSalva.map((a) => [a.id, a.tipo, a.acao])).toEqual([['a1', 'modelo-atualizado', { tipo: 'atualizar' }]]);
+    // a lista dos buffets de destino nunca volta para um buffet (ela mostraria os outros)
+    expect((await caixa(b.adm)).festaSalva[0]).not.toHaveProperty('para');
     expect((await caixa(c.adm)).festaSalva).toEqual([]);
   });
 
