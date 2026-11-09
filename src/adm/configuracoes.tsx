@@ -30,7 +30,7 @@ import { linkDoWhatsApp } from '@/dominio/pagamentos';
 const aparar = (e: Endereco) => Object.fromEntries(Object.entries(e).map(([campo, texto]) => [campo, texto.trim()])) as unknown as Endereco;
 
 /**
- * Pagamento: o nome do buffet, a chave PIX e o WhatsApp que o cliente vê. O "Nome do buffet" daqui é só uma informação
+ * Pagamento: o nome do buffet, a chave PIX e o WhatsApp que o cliente vê. O "Titular do PIX" daqui é só uma informação
  * de pagamento, o nome de quem recebe o PIX (decisão da dona de 09/11/2026): nunca muda o nome oficial do buffet nem o
  * link da vitrine (isso é o cartão "Mudar nome do buffet").
  */
@@ -70,7 +70,7 @@ function SecaoPagamento() {
           <CorpoDaSecao className="sm:grid-cols-2">
             <div className="sm:col-span-2">
               <Campo
-                rotulo="Nome do buffet"
+                rotulo="Titular do PIX"
                 maxLength={80}
                 value={nomeDoBuffet}
                 onChange={(e) => {

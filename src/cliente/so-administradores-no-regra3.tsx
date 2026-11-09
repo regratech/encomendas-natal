@@ -31,7 +31,8 @@ export function SoAdministradoresNoRegra3({ children }: { children: ReactNode })
   // as sessões são por aba e a aba nova da loja é da área do cliente ("Sua vitrine › Abrir", o endereço digitado): antes
   // de ir para a página de entrar geral, a aba passa a usar o administrador aberto em outra aba, como uma aba nova do ADM
   const [conferida, setConferida] = useState(false);
-  const conferir = doRegra3 && !aberta && !carregando && !logado && !conferida;
+  // nos outros buffets também (09/11/2026), sem esperar: o administrador entrado em outra aba vê "Importar logo" na vitrine
+  const conferir = !(doRegra3 && aberta) && !carregando && !logado && !conferida;
   useEffect(() => {
     if (!conferir) return;
     let ativo = true;

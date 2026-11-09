@@ -100,7 +100,7 @@ describe('ADM: Configurações', () => {
   it('salvar o nome do buffet, a chave PIX, o WhatsApp e o endereço de retirada em campos grava na configuração', async () => {
     const { u, repos } = await abrirConfiguracoes();
     expect(screen.getByRole('heading', { name: 'Configurações', level: 1 })).toBeInTheDocument();
-    await u.type(await screen.findByLabelText('Nome do buffet'), '  Buffet   da Dona ');
+    await u.type(await screen.findByLabelText('Titular do PIX'), '  Buffet   da Dona ');
     await u.type(screen.getByLabelText('Chave PIX'), 'pix@buffet.com');
     await u.type(screen.getByLabelText('WhatsApp para contato'), '11912345678');
     expect(screen.getByLabelText('WhatsApp para contato')).toHaveValue('(11) 91234-5678');
@@ -267,7 +267,7 @@ describe('ADM: Configurações', () => {
     const retirada = parte('Endereço de retirada');
     for (const rotulo of ['CEP', 'Endereço', 'Número', 'Complemento', 'Bairro', 'Cidade', 'Estado']) expect(within(retirada).getByLabelText(rotulo)).toBeInTheDocument();
     expect(within(retirada).getByLabelText(/^ponto de referência$/i)).toBeInTheDocument();
-    expect(screen.getByLabelText('Nome do buffet')).toBeInTheDocument();
+    expect(screen.getByLabelText('Titular do PIX')).toBeInTheDocument();
     expect(screen.getByLabelText('WhatsApp para contato')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Salvar endereço' })).toBeInTheDocument();
   });
@@ -454,7 +454,7 @@ describe('ADM: o nome do Pagamento é só do PIX (09/11/2026)', () => {
     const u = userEvent.setup();
     renderizarApp('/adm/configuracoes', { repositorios: repos, acesso });
     const pagamento = await screen.findByRole('region', { name: 'Pagamento' });
-    const campo = within(pagamento).getByLabelText('Nome do buffet');
+    const campo = within(pagamento).getByLabelText('Titular do PIX');
     await waitFor(() => expect(campo).toHaveValue('Buffet A'));
     await u.clear(campo);
     await u.type(campo, 'Ana Souza');

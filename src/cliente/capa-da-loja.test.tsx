@@ -80,7 +80,7 @@ describe('capa da vitrine', () => {
     await u.type(await screen.findByLabelText('E-mail'), ACESSO_ADM.email);
     await u.type(screen.getByLabelText('Senha'), ACESSO_ADM.senha);
     await u.click(screen.getByRole('button', { name: 'Entrar' }));
-    const campo = await screen.findByLabelText('Nome do buffet');
+    const campo = await screen.findByLabelText('Titular do PIX');
     await waitFor(() => expect(campo).toHaveValue('Buffet Antigo'));
     await u.clear(campo);
     await u.type(campo, 'Buffet Novo');
