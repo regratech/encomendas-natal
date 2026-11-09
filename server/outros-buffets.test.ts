@@ -365,6 +365,23 @@ describe('Entrar no buffet pelo endereço com barra', () => {
     ]);
   });
 
+  it('"Sua vitrine › Abrir": a aba da vitrine leva a entrada da aba de origem, só a deste buffet (09/11/2026)', async () => {
+    const { n } = await montarComCaminhos();
+    expect((await entrarEmB(n)).status).toBe(200);
+    expect((await sessaoEm(n, 'aba-2', '/buffet-b/api')).adm).toBe(false);
+    // por outro buffet, nada vem
+    expect(await corpo(postarComCaminhos(n, 'aba-2', '/buffet-c/api/sessao/usar', { de: 'aba-1', entrada: true }))).toEqual({ entrada: false });
+    expect((await sessaoEm(n, 'aba-2', '/buffet-c/api')).adm).toBe(false);
+    // de uma aba sem entrada, nada vem
+    expect(await corpo(postarComCaminhos(n, 'aba-2', '/buffet-b/api/sessao/usar', { de: 'aba-9', entrada: true }))).toEqual({ entrada: false });
+    // da aba de origem, no buffet dela: a aba da vitrine passa a estar dentro, como o administrador do buffet
+    expect(await corpo(postarComCaminhos(n, 'aba-2', '/buffet-b/api/sessao/usar', { de: 'aba-1', entrada: true }))).toEqual({ entrada: true });
+    expect(await sessaoEm(n, 'aba-2', '/buffet-b/api')).toMatchObject({ adm: true, dentroDoBuffet: { id: B, nome: 'Buffet B' } });
+    // as outras abas continuam como estão
+    expect((await sessaoEm(n, 'aba-3', '/buffet-b/api')).adm).toBe(false);
+    expect(await sessaoEm(n, 'aba-1', '/buffet-b/api')).toMatchObject({ adm: true });
+  });
+
   it('a entrada pelo caminho nunca vale fora do que o servidor assinou', async () => {
     const { n, novo, adm, entrarNoRegra3, administradores } = await montarComCaminhos();
     expect((await entrarEmB(n)).status).toBe(200);

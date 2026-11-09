@@ -98,6 +98,26 @@ export function prepararAba(espera = 150): Promise<string | undefined> {
   return preparo;
 }
 
+/**
+ * "Sua vitrine › Abrir" dentro de outro buffet (09/11/2026): o endereço da vitrine leva a vaga da aba de origem neste
+ * parâmetro, e a aba nova pede ao servidor para levar a entrada de lá (`entradaDaAbaDeOrigem`).
+ */
+export const PARAMETRO_DA_ENTRADA = 'entrada';
+
+/** A vaga de origem no endereço desta aba, uma vez só: o parâmetro sai do endereço ao ser lido. */
+export function entradaDaAbaDeOrigem(): string | undefined {
+  try {
+    const url = new URL(globalThis.location.href);
+    const de = url.searchParams.get(PARAMETRO_DA_ENTRADA);
+    if (de === null) return undefined;
+    url.searchParams.delete(PARAMETRO_DA_ENTRADA);
+    globalThis.history.replaceState(globalThis.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+    return VAGA_VALIDA.test(de) ? de : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 const CHAVE_DENTRO = 'encomendas:dentro-de-outro-buffet';
 
 /**

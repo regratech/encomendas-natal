@@ -1,4 +1,4 @@
-import { abaAtual, comAbaNoEndereco, prepararAba } from '@/autenticacao/aba';
+import { abaAtual, comAbaNoEndereco, entradaDaAbaDeOrigem, prepararAba } from '@/autenticacao/aba';
 import type { Acesso, BuffetDaPlataforma, CadastroPendenteDoGoogle, ContaDeOutraAba, EstadoDaSessao, PapelDaConta, ResultadoDeEntrar } from '@/autenticacao/acesso';
 import { areaDoCaminho, CABECALHO_DA_ABA, CABECALHO_DA_AREA } from '@/dominio/destinos';
 import { ErroSemConta } from '@/dominio/erros';
@@ -230,6 +230,9 @@ export function criarAcessoRemoto(base?: string, buscar: Buscar = buscarPadrao):
         herdadaUsada = true;
         await sessao('/usar', { de: herdada, todas: true }).catch(() => undefined);
       }
+      // aberta por "Sua vitrine › Abrir" dentro de outro buffet: leva a entrada da aba de origem, uma vez
+      const deOrigem = entradaDaAbaDeOrigem();
+      if (deOrigem) await sessao('/usar', { de: deOrigem, entrada: true }).catch(() => undefined);
       const corpo = await sessao('', undefined, caminho);
       const contas = Array.isArray(corpo.contas) ? (corpo.contas as ContaDeOutraAba[]) : [];
       return {

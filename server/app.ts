@@ -888,6 +888,16 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
    * O nome e o link (06/11/2026): as sessões deste navegador no endereço de agora (as de todas as abas e a entrada da
    * plataforma) passam a valer também no link novo `/<novo>` do mesmo buffet. Ninguém precisa entrar de novo.
    */
+  /** A entrada da plataforma da aba `de` passa a valer também nesta aba (só pelo caminho, só a deste buffet). */
+  function levarEntradaDaAba(c: Context, de: string): boolean {
+    const aba = sessoes.aba(c);
+    if (!de || de === aba || modoDaEntrada(c) !== 'caminho') return false;
+    const lida = lerEntrada(segredo, getCookie(c, cookieDaEntrada(de)), agora());
+    if (!lida || lida.aba !== de || lida.buffetId !== buffetDoPedido(c).id || lida.buffetId === REGRA_3) return false;
+    setCookie(c, cookieDaEntrada(aba), assinarEntrada(segredo, { ...lida, aba }), { httpOnly: true, sameSite: 'Strict', path: caminhoDosCookies(c), secure: pedidoEmHttps(c) });
+    return true;
+  }
+
   async function levarAoLinkNovo(c: Context, novo: string) {
     const caminho = `/${novo}/api`;
     await sessoes.levarPara(c, caminho);
@@ -971,6 +981,10 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     const corpo = await lerCorpo(c);
     const area = c.req.header(CABECALHO_DA_AREA);
     const de = texto(corpo.de);
+    // "Sua vitrine › Abrir" dentro de outro buffet (09/11/2026, decisão da dona: "funcionar da mesma forma como se fosse
+    // um usuário adm daquele buffet"): a aba da vitrine que ele abriu leva a entrada da aba de onde veio (o cookie dela,
+    // neste navegador, pelo endereço com barra e deste mesmo buffet). As outras abas continuam como estão.
+    if (corpo.entrada === true) return c.json({ entrada: levarEntradaDaAba(c, de) });
     const usados = corpo.todas === true ? await sessoes.usar(c, de) : ehTipoDeSessao(area) ? await sessoes.usar(c, de, area) : [];
     return c.json({ usados });
   });
