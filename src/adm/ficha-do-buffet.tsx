@@ -78,6 +78,7 @@ function Conteudo({ plataforma, id }: { plataforma: Plataforma; id: string }) {
               <dt className="font-medium">Endereço</dt>
               {ficha.subdominios.map((s) => (
                 <dd key={s} className="break-all">
+                  {/* padrão-dos-textos: manter (o valor guardado no banco, sem acento) */}
                   <a href={so || ficha.situacao === 'em exclusao' ? enderecoDe(s) : vitrine} target="_blank" rel="noreferrer" className="underline-offset-4 hover:underline">
                     {enderecoDe(s)}
                   </a>

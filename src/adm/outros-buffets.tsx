@@ -167,6 +167,7 @@ function PainelDaPlataforma({ plataforma }: { plataforma: Plataforma }) {
                 {b.subdominios.map((s) => (
                   <p key={s} className="mt-1 break-all text-sm">
                     <a
+                      // padrão-dos-textos: manter (o valor guardado no banco, sem acento)
                       href={b.protegido || b.situacao === 'em exclusao' ? enderecoDe(s) : `${baseDasVitrines}/${encodeURIComponent(b.id)}/vitrine`}
                       target="_blank"
                       rel="noreferrer"
