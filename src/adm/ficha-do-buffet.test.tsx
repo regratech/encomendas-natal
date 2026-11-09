@@ -118,7 +118,7 @@ describe('a ficha do buffet nas telas', () => {
     await u.click(salvar);
     // o link muda junto (06/11/2026): antes, a confirmação com o link novo; cancelar não salva
     const confirmacao = await screen.findByRole('dialog');
-    expect(within(confirmacao).getByText(`O link da vitrine vai mudar para ${window.location.host}/buffet-bela-vista. O link antigo continua levando para o novo por 5 dias.`)).toBeInTheDocument();
+    expect(within(confirmacao).getByText(`O link da vitrine vai mudar para ${window.location.host}/buffet-bela-vista. O link antigo para de abrir na hora.`)).toBeInTheDocument();
     await u.click(within(confirmacao).getByRole('button', { name: 'Cancelar' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(servidor.pedidos.some((p) => p.metodo === 'PATCH')).toBe(false);
