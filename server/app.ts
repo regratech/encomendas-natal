@@ -57,8 +57,12 @@ import {
   copiarReceitasDoRegra3,
   marcarNoNatal,
   marcarReceitaOferecida,
+  atualizarComORegra3,
+  avisarOsBuffets,
+  MENSAGEM_AVISO_SEM_ATUALIZACAO,
   MENSAGEM_PRODUTO_DESCONHECIDO,
   MENSAGEM_RECEITA_DESCONHECIDA,
+  MENSAGEM_SEM_A_COPIA,
   MENSAGEM_SO_NOS_OUTROS_BUFFETS,
   nossosModelos,
   MENSAGEM_SUBDOMINIO_EM_USO,
@@ -1568,6 +1572,22 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     }
   });
 
+  // "Atualizar com a versão do Regra 3" (desenho de 09/11/2026, item 4): só o administrador do buffet do endereço (nunca
+  // o Regra 3), e só com um aviso "modelo atualizado" mandado a este buffet (o servidor confere)
+  app.post('/api/caixa-de-entrada/atualizar', async (c) => {
+    const recusa = await doAdmDeOutroBuffet(c);
+    if (recusa) return recusa;
+    const corpo = await lerCorpo(c);
+    try {
+      await atualizarComORegra3(fonte, buffetDoPedido(c).id, texto(corpo.id));
+      return c.json({ ok: true });
+    } catch (erro) {
+      const conhecidas = [MENSAGEM_AVISO_SEM_ATUALIZACAO, MENSAGEM_SEM_A_COPIA, MENSAGEM_PRODUTO_DESCONHECIDO, MENSAGEM_RECEITA_DESCONHECIDA];
+      if (erro instanceof Error && conhecidas.includes(erro.message)) return c.json({ erro: erro.message, acesso: true }, 400);
+      return responderErro(c, erro);
+    }
+  });
+
   app.get('/api/plataforma/avisos', async (c) => {
     const sessao = await daPlataforma(c);
     if (sessao instanceof Response) return sessao;
@@ -1625,6 +1645,25 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
       return c.json({ ok: true });
     } catch (erro) {
       if (erro instanceof Error && erro.message === MENSAGEM_RECEITA_DESCONHECIDA) return c.json({ erro: erro.message, acesso: true }, 400);
+      return responderErro(c, erro);
+    }
+  });
+
+  // "Avisar os buffets" (desenho de 09/11/2026, item 4): só o administrador do Regra 3, no endereço do Regra 3; o aviso
+  // vai só aos buffets que têm a cópia do produto ou da receita
+  app.post('/api/nossos-modelos/avisar', async (c) => {
+    const quem = await quemPede(c);
+    if (!quem.adm) return recusar(c, quem);
+    if (buffetDoPedido(c).id !== REGRA_3) return c.json({ erro: MENSAGEM_SEM_PERMISSAO, acesso: true }, 403);
+    const corpo = await lerCorpo(c);
+    const item = corpo.item === 'produto' || corpo.item === 'receita' ? corpo.item : undefined;
+    if (!item || typeof corpo.id !== 'string') return c.json({ erro: MENSAGEM_PRODUTO_DESCONHECIDO, acesso: true }, 400);
+    try {
+      const buffets = ((await catalogo.listar?.()) ?? []).map((b) => b.id);
+      return c.json(await avisarOsBuffets(fonte, buffets, { item, id: corpo.id, recado: texto(corpo.recado) }));
+    } catch (erro) {
+      if (erro instanceof Error && (erro.message === MENSAGEM_PRODUTO_DESCONHECIDO || erro.message === MENSAGEM_RECEITA_DESCONHECIDA))
+        return c.json({ erro: erro.message, acesso: true }, 400);
       return responderErro(c, erro);
     }
   });

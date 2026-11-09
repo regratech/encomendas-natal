@@ -17,6 +17,7 @@ import {
   CHAVE_DOS_AVISOS_DA_PLATAFORMA,
   comAvisoNovo,
   comLidas,
+  ehAcaoDeAtualizarModelo,
   MAXIMO_DO_TEXTO_DO_AVISO,
   MAXIMO_DO_TITULO_DO_AVISO,
   type AvisoDaPlataforma,
@@ -36,7 +37,7 @@ export async function avisosDaPlataforma(fonte: FonteDeDados): Promise<AvisoDaPl
 }
 
 /** Os avisos que este buffet recebe (o Regra 3, nenhum). */
-const avisosDoBuffet = async (fonte: FonteDeDados, buffetId: string) => (buffetId === REGRA_3 ? [] : avisosParaOBuffet(await avisosDaPlataforma(fonte), buffetId));
+export const avisosDoBuffet = async (fonte: FonteDeDados, buffetId: string) => (buffetId === REGRA_3 ? [] : avisosParaOBuffet(await avisosDaPlataforma(fonte), buffetId));
 
 /**
  * Guarda um aviso novo no Regra 3 e o devolve. Sem `para`, vai para todos os buffets. O título e o texto vêm sem os
@@ -71,8 +72,10 @@ export async function lerCaixaDeEntrada(fonte: FonteDeDados, buffetId: string, e
   await exec.precarregar(CHAVES_DA_CAIXA);
   const caixa = await exec.executar(async (_repos, arm) => caixaGuardada(arm.getItem(CHAVE_DA_CAIXA_DO_BUFFET)));
   const lidas = new Set(caixa.lidas);
-  // sem `para`: a lista dos buffets de destino mostraria os outros buffets (a `acao` só vai a quem o aviso é)
-  const festaSalva = avisos.map(({ para: _para, ...a }) => ({ ...a, lida: lidas.has(a.id) }));
+  const atualizados = new Set(caixa.atualizados ?? []);
+  // sem `para`: a lista dos buffets de destino mostraria os outros buffets (a `acao` só vai a quem o aviso é); o aviso
+  // "modelo atualizado" diz se o buffet já aplicou
+  const festaSalva = avisos.map(({ para: _para, ...a }) => ({ ...a, lida: lidas.has(a.id), ...(ehAcaoDeAtualizarModelo(a.acao) && { atualizado: atualizados.has(a.id) }) }));
   const meuBuffet = caixa.itens.map((i) => ({ ...i, lida: lidas.has(i.id) }));
   return { festaSalva, meuBuffet, naoLidas: [...festaSalva, ...meuBuffet].filter((x) => !x.lida).length };
 }

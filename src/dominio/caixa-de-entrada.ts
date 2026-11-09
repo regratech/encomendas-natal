@@ -52,14 +52,29 @@ export interface AvisoDaPlataforma {
   em: string;
   /** Só para estes buffets; sem a lista, para todos. */
   para?: string[];
-  /** Uma ação que o aviso oferece (para os avisos automáticos de depois; hoje nenhuma tela usa). */
+  /** Uma ação que o aviso oferece (`AcaoDeAtualizarModelo`: "Atualizar com a versão do Regra 3"). */
   acao?: { tipo: string } & Record<string, unknown>;
 }
+
+/**
+ * A ação do aviso "modelo atualizado" (09/11/2026, desenho item 4): o buffet troca a cópia dele deste produto ou desta
+ * receita (o id no Regra 3) pela versão atual do Regra 3.
+ */
+export interface AcaoDeAtualizarModelo {
+  tipo: 'atualizar-modelo';
+  item: 'produto' | 'receita';
+  id: string;
+  nome: string;
+}
+export const ehAcaoDeAtualizarModelo = (acao: AvisoDaPlataforma['acao']): acao is AcaoDeAtualizarModelo & Record<string, unknown> =>
+  acao?.tipo === 'atualizar-modelo' && (acao.item === 'produto' || acao.item === 'receita') && typeof acao.id === 'string';
 
 /** O que fica guardado em cada buffet. */
 export interface CaixaDoBuffet {
   itens: ItemDoBuffet[];
   lidas: string[];
+  /** Os avisos "modelo atualizado" que o buffet já aplicou ("Atualizado"). */
+  atualizados?: string[];
 }
 
 /** Um item ou aviso como a tela recebe: com a marca de lido. */
@@ -67,7 +82,8 @@ export type ComLida<T> = T & { lida: boolean };
 
 /** O que `GET /api/caixa-de-entrada` devolve. */
 export interface CaixaDeEntrada {
-  festaSalva: ComLida<AvisoDaPlataforma>[];
+  /** `atualizado`: só nos avisos com a ação de atualizar (o buffet já aplicou). */
+  festaSalva: (ComLida<AvisoDaPlataforma> & { atualizado?: boolean })[];
   meuBuffet: ComLida<ItemDoBuffet>[];
   naoLidas: number;
 }
@@ -82,6 +98,7 @@ export function caixaGuardada(texto: string | null): CaixaDoBuffet {
     return {
       itens: Array.isArray(valor?.itens) ? valor.itens.filter((i) => i && typeof i === 'object' && ehTexto(i.id)) : [],
       lidas: Array.isArray(valor?.lidas) ? valor.lidas.filter(ehTexto) : [],
+      ...(Array.isArray(valor?.atualizados) && { atualizados: valor.atualizados.filter(ehTexto) }),
     };
   } catch {
     return { itens: [], lidas: [] };
@@ -112,6 +129,12 @@ export const comAvisoNovo = (avisos: AvisoDaPlataforma[], aviso: AvisoDaPlatafor
 export function comLidas(caixa: CaixaDoBuffet, ids: readonly string[]): CaixaDoBuffet {
   const novas = [...new Set(ids)];
   return { ...caixa, lidas: [...novas, ...caixa.lidas.filter((id) => !novas.includes(id))].slice(0, MAXIMO_DE_LIDAS) };
+}
+
+/** Marca o aviso como aplicado (e lido); só as últimas `MAXIMO_DE_AVISOS` marcas ficam. */
+export function comAtualizado(caixa: CaixaDoBuffet, avisoId: string): CaixaDoBuffet {
+  const atualizados = [avisoId, ...(caixa.atualizados ?? []).filter((id) => id !== avisoId)].slice(0, MAXIMO_DE_AVISOS);
+  return { ...comLidas(caixa, [avisoId]), atualizados };
 }
 
 /** Os avisos que valem para este buffet. */

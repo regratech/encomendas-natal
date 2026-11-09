@@ -23,6 +23,9 @@ import { mesmaCategoria } from '@/dominio/categorias';
 import { ehReceitaNova } from '@/dominio/fichas';
 import type { Pedido } from '@/dominio/pedidos';
 import { insumoPeloNome, type Insumo } from '@/dominio/insumos';
+import { CHAVE_DA_CAIXA_DO_BUFFET, caixaGuardada, comAtualizado, ehAcaoDeAtualizarModelo, type AcaoDeAtualizarModelo } from '@/dominio/caixa-de-entrada';
+import { emFrase } from '@/lib/titulo';
+import { avisosDoBuffet, enviarAviso } from './caixa-de-entrada';
 import { CHAVES_DE_QUEM_PEDE, chavesPrevistas } from './chaves-dos-metodos';
 import type { FonteDeDados } from './fonte-de-dados';
 import { REGRA_3 } from './buffets';
@@ -431,21 +434,7 @@ function idLivre(id: string, usados: Set<string>) {
  * marca e, nos componentes, os ids dos insumos do buffet. `idDaReceita`: o id no Regra 3 → o id no buffet.
  */
 function juntarReceitas(catalogo: CatalogoLido, inicial: Pick<CatalogoInicial, 'receitas' | 'insumos'>, receitas: Receita[], insumos: Insumo[]) {
-  // os insumos: o de mesmo nome é o do buffet; o novo ganha um id livre
-  const idDoInsumo = new Map<string, string>();
-  const idsDosInsumos = new Set(insumos.map((i) => i.id));
-  const insumosNovos: Insumo[] = [];
-  for (const i of inicial.insumos) {
-    const doBuffet = insumoPeloNome(insumos, i.nome);
-    if (doBuffet) {
-      idDoInsumo.set(i.id, doBuffet.id);
-      continue;
-    }
-    const id = idLivre(i.id, idsDosInsumos);
-    idsDosInsumos.add(id);
-    idDoInsumo.set(i.id, id);
-    insumosNovos.push({ ...i, id, origemNoRegra3: i.id });
-  }
+  const { idDoInsumo, insumosNovos } = juntarInsumos(inicial.insumos, insumos);
   // as receitas: a já trazida é a mesma; a nova ganha um id livre (e os componentes, os ids dos insumos do buffet)
   const idDaReceita = new Map<string, string>();
   const idsDasReceitas = new Set(receitas.map((r) => r.id));
@@ -459,10 +448,34 @@ function juntarReceitas(catalogo: CatalogoLido, inicial: Pick<CatalogoInicial, '
     const id = idLivre(r.id, idsDasReceitas);
     idsDasReceitas.add(id);
     idDaReceita.set(r.id, id);
-    const componentes = r.componentes?.map((c) => (c.tipo === 'insumo' ? { ...c, id: idDoInsumo.get(c.id) ?? c.id } : c));
-    receitasNovas.push({ ...r, id, origemNoRegra3: r.id, ...(componentes && { componentes }) });
+    receitasNovas.push({ ...comInsumosDoBuffet(r, idDoInsumo), id, origemNoRegra3: r.id });
   }
   return { idDaReceita, receitasNovas, insumosNovos };
+}
+
+/** A receita do Regra 3 com os ids dos insumos do buffet nos componentes. */
+function comInsumosDoBuffet(r: Receita, idDoInsumo: Map<string, string>): Receita {
+  const componentes = r.componentes?.map((c) => (c.tipo === 'insumo' ? { ...c, id: idDoInsumo.get(c.id) ?? c.id } : c));
+  return { ...r, ...(componentes && { componentes }) };
+}
+
+/** Os insumos do Regra 3 (já sem o estoque) juntos aos do buffet: o de mesmo nome é o do buffet; o novo ganha um id livre e a marca. */
+function juntarInsumos(doRegra3: readonly Insumo[], insumos: readonly Insumo[]) {
+  const idDoInsumo = new Map<string, string>();
+  const idsDosInsumos = new Set(insumos.map((i) => i.id));
+  const insumosNovos: Insumo[] = [];
+  for (const i of doRegra3) {
+    const doBuffet = insumoPeloNome(insumos, i.nome);
+    if (doBuffet) {
+      idDoInsumo.set(i.id, doBuffet.id);
+      continue;
+    }
+    const id = idLivre(i.id, idsDosInsumos);
+    idsDosInsumos.add(id);
+    idDoInsumo.set(i.id, id);
+    insumosNovos.push({ ...i, id, origemNoRegra3: i.id });
+  }
+  return { idDoInsumo, insumosNovos };
 }
 
 /**
@@ -710,5 +723,159 @@ export async function marcarNoNatal(fonte: FonteDeDados, buffetId: string, id: s
     if (natal) fora.delete(id);
     else fora.add(id);
     arm.setItem(CHAVE_FORA_DO_NATAL, JSON.stringify([...fora]));
+  });
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// "Avisar os buffets" e "Atualizar com a versão do Regra 3" (desenho de 09/11/2026, item 4). Mudar um produto ou uma
+// receita no Regra 3 nunca mexe nas cópias dos outros buffets sozinho. O ADM do Regra 3 avisa (`avisarOsBuffets`): vai
+// um aviso "Festa salva" só aos buffets que têm a cópia daquele item. Cada buffet escolhe: "Atualizar com a versão do
+// Regra 3" (`atualizarComORegra3`) troca a cópia dele pela versão atual do Regra 3, numa gravação só; quem não clica
+// fica com a dele. O Regra 3 só é lido (a única coisa que entra nele é o aviso).
+
+/** O tipo do aviso automático (no lugar do 'aviso' escrito à mão). */
+export const TIPO_DO_AVISO_DE_MODELO = 'modelo-atualizado';
+export const TEXTO_DO_AVISO_DE_MODELO = 'Você pode atualizar a sua cópia com a versão do Regra 3 ou continuar com a sua.';
+/** O recado opcional do ADM do Regra 3, que vai no fim do texto. */
+export const MAXIMO_DO_RECADO = 500;
+export const MENSAGEM_AVISO_SEM_ATUALIZACAO = 'Este aviso não tem o que atualizar no seu buffet.';
+export const MENSAGEM_SEM_A_COPIA = 'Este item não está mais no seu buffet. Para ter a versão do Regra 3, copie de novo em "Nossos modelos".';
+
+type ItemDoAviso = AcaoDeAtualizarModelo['item'];
+
+/** O item do Regra 3 que o aviso nomeia (o produto sempre com a receita dele: a regra dura). */
+function itemDoRegra3(catalogo: CatalogoLido, item: ItemDoAviso, id: string): { nome: string; produto?: Produto; receita: Receita } {
+  if (item === 'produto') {
+    const produto = catalogo.produtos.find((p) => p.id === id);
+    const receita = produto && catalogo.receitas.find((r) => r.id === produto.receitaId);
+    if (!produto || !receita) throw new Error(MENSAGEM_PRODUTO_DESCONHECIDO);
+    return { nome: produto.nome, produto, receita };
+  }
+  const receita = catalogo.receitas.find((r) => r.id === id);
+  if (!receita) throw new Error(MENSAGEM_RECEITA_DESCONHECIDA);
+  return { nome: receita.titulo, receita };
+}
+
+/** O buffet tem a cópia deste item do Regra 3 (pela origem, como o "Já está no seu buffet")? */
+function temACopia(arm: Leitura, catalogo: CatalogoLido, item: ItemDoAviso, id: string) {
+  if (item === 'produto') return produtosGuardados(arm).some((p) => origemDoProduto(p, catalogo) === id);
+  return (lerLista<Receita>(arm, CHAVES_DO_CATALOGO.receitas) ?? []).some((r) => origemDaReceita(r, catalogo) === id);
+}
+
+/**
+ * O ADM do Regra 3 avisa a mudança de um produto ou de uma receita: o aviso vai só aos buffets (entre `buffets`, menos o
+ * Regra 3) que têm a cópia do item agora; sem nenhum, nada é enviado. Devolve a quantos buffets foi.
+ */
+export async function avisarOsBuffets(fonte: FonteDeDados, buffets: readonly string[], pedido: { item: ItemDoAviso; id: string; recado?: string }) {
+  const catalogo = await lerCatalogoDoRegra3(fonte);
+  const { nome } = itemDoRegra3(catalogo, pedido.item, pedido.id);
+  const para: string[] = [];
+  for (const buffetId of new Set(buffets)) {
+    if (buffetId === REGRA_3) continue;
+    const exec = fonte.abrir(buffetId);
+    await exec.precarregar([...CHAVES_DE_QUEM_PEDE, CHAVES_DO_CATALOGO.produtos, CHAVES_DO_CATALOGO.receitas]);
+    if (await exec.executar(async (_repos, arm) => temACopia(arm, catalogo, pedido.item, pedido.id))) para.push(buffetId);
+  }
+  if (!para.length) return { buffets: 0 };
+  const recado = (pedido.recado ?? '').trim().slice(0, MAXIMO_DO_RECADO);
+  const acao: AcaoDeAtualizarModelo = { tipo: 'atualizar-modelo', item: pedido.item, id: pedido.id, nome };
+  await enviarAviso(fonte, {
+    tipo: TIPO_DO_AVISO_DE_MODELO,
+    titulo: pedido.item === 'produto' ? `Produto atualizado no Regra 3: ${emFrase(nome)}` : `Receita atualizada no Regra 3: ${emFrase(nome)}`,
+    texto: recado ? `${TEXTO_DO_AVISO_DE_MODELO}\n\n${recado}` : TEXTO_DO_AVISO_DE_MODELO,
+    para,
+    acao: { ...acao },
+  });
+  return { buffets: para.length };
+}
+
+/**
+ * As receitas do Regra 3 dentro das do buffet: a cópia que o buffet já tem (pela origem) recebe o conteúdo do Regra 3 e
+ * fica com o id dela e a marca "copiada sozinha"; a que falta entra como na cópia. Os insumos pela regra de sempre
+ * (`juntarInsumos`: o de mesmo nome é o do buffet, com o saldo e o preço dele; o novo entra com saldo zero e a marca).
+ */
+function receitasAtualizadas(catalogo: CatalogoLido, doRegra3: Receita[], receitas: Receita[], insumos: Insumo[]) {
+  const { idDoInsumo, insumosNovos } = juntarInsumos(receitasIniciais(catalogo, doRegra3).insumos, insumos);
+  const lista = [...receitas];
+  const idDaReceita = new Map<string, string>();
+  const usados = new Set(receitas.map((r) => r.id));
+  for (const r of doRegra3) {
+    const { copiadaSozinha: _c, origemNoRegra3: _o, ...conteudo } = comInsumosDoBuffet(r, idDoInsumo);
+    const i = lista.findIndex((x) => origemDaReceita(x, catalogo) === r.id);
+    if (i >= 0) {
+      const copia = lista[i];
+      lista[i] = { ...conteudo, id: copia.id, origemNoRegra3: r.id, ...(copia.copiadaSozinha && { copiadaSozinha: true }) };
+      idDaReceita.set(r.id, copia.id);
+      continue;
+    }
+    const id = idLivre(r.id, usados);
+    usados.add(id);
+    lista.push({ ...conteudo, id, origemNoRegra3: r.id });
+    idDaReceita.set(r.id, id);
+  }
+  return { receitas: lista, insumosNovos, idDaReceita };
+}
+
+/**
+ * O que a cópia do produto no buffet mantém ao atualizar (escolha nossa, para a dona conferir): o preço de venda dele
+ * (o modo, o preço digitado, o % de venda e a unidade em que vende), a vitrine (à venda, esgotado, fora da vitrine) e a
+ * categoria em que ele organizou a vitrine. O resto vem do Regra 3.
+ */
+const MANTIDOS_DO_BUFFET = ['categoria', 'disponibilidade', 'ativo', 'modoDePreco', 'precoInformado', 'percentualVenda', 'unidadeDeVenda'] as const satisfies readonly (keyof Produto)[];
+
+function produtoAtualizado(doRegra3: Produto, copia: Produto, receitaId: string): Produto {
+  const mantidos = new Set<string>(MANTIDOS_DO_BUFFET);
+  const conteudo = Object.fromEntries(Object.entries(doRegra3).filter(([k]) => !mantidos.has(k) && k !== 'id' && k !== 'origemNoRegra3'));
+  const doBuffet = Object.fromEntries(MANTIDOS_DO_BUFFET.flatMap((k) => (copia[k] === undefined ? [] : [[k, copia[k]]])));
+  return { ...conteudo, ...doBuffet, id: copia.id, origemNoRegra3: doRegra3.id, receitaId } as Produto;
+}
+
+/**
+ * "Atualizar com a versão do Regra 3": o buffet troca a cópia dele do item do aviso pela versão atual do Regra 3. O
+ * servidor confere que o aviso é para este buffet e tem o que atualizar (`MENSAGEM_AVISO_SEM_ATUALIZACAO`) e que o buffet
+ * ainda tem a cópia (`MENSAGEM_SEM_A_COPIA`). Produto: os campos do Regra 3 (menos `MANTIDOS_DO_BUFFET`), a receita dele
+ * (e os insumos, com saldo zero os novos), a embalagem que faltar, as fotos e os vídeos (os antigos saem, se nenhum outro
+ * produto usa). Receita: a receita e os itens dela. Tudo numa gravação só, com a marca de "Atualizado" (e lido) no aviso.
+ * Aplicar de novo só torna a copiar a versão do Regra 3 (nada se repete).
+ */
+export async function atualizarComORegra3(fonte: FonteDeDados, buffetId: string, avisoId: string) {
+  recusarRegra3(buffetId);
+  const aviso = (await avisosDoBuffet(fonte, buffetId)).find((a) => a.id === avisoId);
+  if (!aviso?.para?.includes(buffetId) || !ehAcaoDeAtualizarModelo(aviso.acao)) throw new Error(MENSAGEM_AVISO_SEM_ATUALIZACAO);
+  const { item, id } = aviso.acao;
+  const catalogo = await lerCatalogoDoRegra3(fonte);
+  const { produto: doRegra3, receita: receitaDoRegra3 } = itemDoRegra3(catalogo, item, id);
+  const embalagemDoRegra3 = doRegra3 && catalogo.embalagens.find((e) => e.id === doRegra3.embalagemId);
+  const arquivos = await lerArquivosDoRegra3(fonte, doRegra3 ? [...arquivosDoProduto(doRegra3), ...(embalagemDoRegra3 ? [chaveDaImagemDaEmbalagem(embalagemDoRegra3.id)] : [])] : []);
+  const exec = fonte.abrir(buffetId);
+  await exec.precarregar([...CHAVES_DO_BUFFET, CHAVE_DA_CAIXA_DO_BUFFET]);
+  await exec.executar(async (repos, arm) => {
+    if (!temACopia(arm, catalogo, item, id)) throw new Error(MENSAGEM_SEM_A_COPIA);
+    const receitas = lerLista<Receita>(arm, CHAVES_DO_CATALOGO.receitas) ?? [];
+    const insumos = await repos.insumos.listar();
+    const atualizadas = receitasAtualizadas(catalogo, [receitaDoRegra3], receitas, insumos);
+
+    if (doRegra3) {
+      const produtos = produtosGuardados(arm);
+      const i = produtos.findIndex((p) => origemDoProduto(p, catalogo) === id);
+      const copia = produtos[i];
+      const novo = produtoAtualizado(doRegra3, copia, atualizadas.idDaReceita.get(receitaDoRegra3.id)!);
+      const lista = produtos.map((p, j) => (j === i ? novo : p));
+      // a embalagem do Regra 3 que o buffet ainda não tem entra (com a imagem)
+      const embalagens = lerLista<Embalagem>(arm, CHAVES_DO_CATALOGO.embalagens) ?? [];
+      const embalagemNova = embalagemDoRegra3 && !embalagens.some((e) => e.id === embalagemDoRegra3.id) ? embalagemDoRegra3 : undefined;
+      // os arquivos antes das listas que apontam para eles; os da cópia antiga saem se nenhum outro produto usa
+      const aCopiar = new Set([...arquivosDoProduto(novo), ...(embalagemNova ? [chaveDaImagemDaEmbalagem(embalagemNova.id)] : [])]);
+      for (const [chave, texto] of arquivos) if (aCopiar.has(chave)) arm.setItem(chave, texto);
+      const emUso = new Set(lista.flatMap(arquivosDoProduto));
+      for (const chave of arquivosDoProduto(copia)) if (!emUso.has(chave)) arm.removeItem(chave);
+      arm.setItem(CHAVES_DO_CATALOGO.produtos, JSON.stringify(lista));
+      if (embalagemNova) arm.setItem(CHAVES_DO_CATALOGO.embalagens, JSON.stringify([...embalagens, embalagemNova]));
+      // a marca das descrições da semente: elas nunca entram nos produtos de outro buffet
+      arm.setItem(CHAVES_DO_CATALOGO.descricoesSemeadas, 'true');
+    }
+    arm.setItem(CHAVES_DO_CATALOGO.receitas, JSON.stringify(atualizadas.receitas));
+    if (atualizadas.insumosNovos.length) arm.setItem(CHAVES_DO_CATALOGO.insumos, JSON.stringify([...insumos, ...atualizadas.insumosNovos]));
+    arm.setItem(CHAVE_DA_CAIXA_DO_BUFFET, JSON.stringify(comAtualizado(caixaGuardada(arm.getItem(CHAVE_DA_CAIXA_DO_BUFFET)), avisoId)));
   });
 }
