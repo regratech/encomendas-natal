@@ -119,7 +119,9 @@ describe('"Outros buffets" nas telas', () => {
     expect(within(itens[1]).getByRole('link', { name: 'Buffet Bela' })).toBeInTheDocument();
     // sem domínio, o endereço é o da loja com a barra, num link que abre em outra aba (pedido da dona de 03/11/2026)
     const endereco = within(itens[1]).getByRole('link', { name: `${window.location.origin}/bela` });
-    expect(endereco).toHaveAttribute('href', `${window.location.origin}/bela`);
+    // o link abre a vitrine com a conta do Regra 3 dentro (09/11/2026): a página que entra no buffet nesta aba nova
+    expect(endereco).toHaveAttribute('href', '/adm/outros-buffets/b1/vitrine');
+    expect(within(itens[0]).getByRole('link', { name: `${window.location.origin}/regra3` })).toHaveAttribute('href', `${window.location.origin}/regra3`);
     expect(endereco).toHaveAttribute('target', '_blank');
     expect(within(itens[1]).queryByText(/depois que o domínio/)).toBeNull();
 

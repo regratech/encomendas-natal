@@ -69,6 +69,33 @@ export function useImportarLogoNaVitrine(): boolean {
   return logado && perfil === 'adm' && !comLogoDoSistema && semLogoProprio && areaDoCaminho(globalThis.location?.pathname ?? '/') === 'cliente';
 }
 
+/** Na vitrine de outro buffet, o administrador dele entrado (09/11/2026): os quadros de enviar no lugar do que falta. */
+export function useAdmNaVitrine(): boolean {
+  const { logado, perfil } = useSessaoAdm();
+  const doRegra3 = useEhORegra3();
+  return logado && perfil === 'adm' && !doRegra3 && areaDoCaminho(globalThis.location?.pathname ?? '/') === 'cliente';
+}
+
+/**
+ * Na vitrine, o administrador entrado e a capa sem foto (09/11/2026): no lugar do fundo liso, um quadro tracejado com o
+ * ícone e "Enviar foto" (o mesmo do ADM), que leva à Identidade visual, onde a capa se envia.
+ */
+export function QuadroEnviarCapa({ className }: { className?: string }) {
+  return (
+    <Link
+      to="/adm/configuracoes?aba=identidade-visual"
+      data-enviar-capa
+      className={cn(
+        'flex flex-col items-center justify-center gap-1 border border-dashed border-input bg-muted text-[13px] font-semibold text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground',
+        className,
+      )}
+    >
+      <ImageUp className="h-6 w-6" aria-hidden />
+      Enviar foto
+    </Link>
+  );
+}
+
 /**
  * Fora do Regra 3, no ADM, sem logo próprio (05/11/2026): um quadro tracejado da altura do logo que leva à Identidade
  * visual. É um link: nunca vai dentro de outro link (no topo, ele fica no lugar do logo que leva ao início).

@@ -7,7 +7,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Building2, LogIn, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useHref } from 'react-router-dom';
 import { AbasDasSecoes } from '@/adm/secao-de-configuracao';
 import { useSessaoAdm } from '@/autenticacao/sessao';
 import { Campo } from '@/componentes/campo';
@@ -60,6 +60,8 @@ export function OutrosBuffets({ plataforma = plataformaPadrao }: { plataforma?: 
 function PainelDaPlataforma({ plataforma }: { plataforma: Plataforma }) {
   const consulta = useQuery({ queryKey: CHAVE, queryFn: () => plataforma.listar() });
   const cliente = useQueryClient();
+  // o endereço de cada buffet abre a vitrine dele com a conta do Regra 3 dentro (09/11/2026), pela página que entra nele
+  const baseDasVitrines = useHref('/adm/outros-buffets');
   const [criando, setCriando] = useState(false);
   const [aviso, setAviso] = useState('');
   const [erro, setErro] = useState('');
@@ -164,7 +166,12 @@ function PainelDaPlataforma({ plataforma }: { plataforma: Plataforma }) {
                 </h2>
                 {b.subdominios.map((s) => (
                   <p key={s} className="mt-1 break-all text-sm">
-                    <a href={enderecoDe(s)} target="_blank" rel="noreferrer" className="underline-offset-4 hover:underline">
+                    <a
+                      href={b.protegido || b.situacao === 'em exclusao' ? enderecoDe(s) : `${baseDasVitrines}/${encodeURIComponent(b.id)}/vitrine`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="underline-offset-4 hover:underline"
+                    >
                       {enderecoDe(s)}
                     </a>
                   </p>
