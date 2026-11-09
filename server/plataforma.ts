@@ -545,8 +545,9 @@ export async function excluirImportados(fonte: FonteDeDados, buffetId: string, i
     if (!saem.length) return { produtos: 0, receitas: 0, insumos: 0, mantidos };
     const ficam = produtos.filter((p) => !saem.includes(p));
     // as receitas trazidas que só os produtos que saem usavam, e os insumos trazidos delas (lidos antes de elas saírem)
+    // (a receita que o buffet copiou sozinha em Nossos modelos fica sempre: 09/11/2026)
     const receitasQueSaem = (await repos.receitas.listar()).filter(
-      (r) => origemDaReceita(r, catalogo) !== undefined && saem.some((p) => p.receitaId === r.id) && !ficam.some((p) => p.receitaId === r.id),
+      (r) => origemDaReceita(r, catalogo) !== undefined && !r.copiadaSozinha && saem.some((p) => p.receitaId === r.id) && !ficam.some((p) => p.receitaId === r.id),
     );
     const candidatos = insumosDasReceitasEscolhidas(receitasQueSaem, await repos.insumos.listar()).filter((i) => origemDoInsumo(i) !== undefined);
     // os produtos e os arquivos deles (um arquivo que outro produto ainda usa fica)
@@ -652,8 +653,12 @@ export async function copiarReceitasDoRegra3(fonte: FonteDeDados, buffetId: stri
     const insumos = await repos.insumos.listar();
     const faltam = (pedidas as Receita[]).filter((r) => !receitas.some((x) => origemDaReceita(x, catalogo) === r.id));
     const { receitasNovas, insumosNovos } = juntarReceitas(catalogo, receitasIniciais(catalogo, faltam), receitas, insumos);
-    if (receitasNovas.length) {
-      arm.setItem(CHAVES_DO_CATALOGO.receitas, JSON.stringify([...receitas, ...receitasNovas]));
+    // a marca "copiada sozinha" (09/11/2026): também na que já tinha vindo com um produto, para "Excluir" o produto não a tirar
+    const pedidasIds = new Set((pedidas as Receita[]).map((r) => r.id));
+    const marcar = (r: Receita): Receita => (pedidasIds.has(origemDaReceita(r, catalogo) ?? '') && !r.copiadaSozinha ? { ...r, copiadaSozinha: true } : r);
+    const todas = [...receitas, ...receitasNovas].map(marcar);
+    if (todas.some((r, i) => r !== [...receitas, ...receitasNovas][i])) {
+      arm.setItem(CHAVES_DO_CATALOGO.receitas, JSON.stringify(todas));
       if (insumosNovos.length) arm.setItem(CHAVES_DO_CATALOGO.insumos, JSON.stringify([...insumos, ...insumosNovos]));
     }
     return { receitas: receitasNovas.length, insumos: insumosNovos.length };

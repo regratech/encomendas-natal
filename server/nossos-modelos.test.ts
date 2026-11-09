@@ -126,6 +126,27 @@ describe('Nossos modelos: copiar receitas', () => {
     expect(insumosC.every((i) => i.saldo === 0 && i.origemNoRegra3 !== undefined)).toBe(true);
   });
 
+  it('excluir o produto copiado nunca tira a receita que o buffet copiou sozinha (antes ou depois do produto)', async () => {
+    const { buffet } = await montar();
+    const excluir = (n: Nav, ids: string[]) => n.postar('/api/produtos-festasalva/excluir', { ids });
+    // a receita antes do produto
+    const b = await buffet('b');
+    await copiarReceitas(b.adm, [P4.receitaId!]);
+    await copiarProdutos(b.adm, [P4.id]);
+    expect((await corpo<{ excluidos: Record<string, number> }>(excluir(b.adm, [P4.id]))).excluidos).toMatchObject({ produtos: 1, receitas: 0 });
+    expect(ids(await resultado<Receita[]>(b.adm.chamar('receitas', 'listar')))).toEqual([P4.receitaId]);
+    // o produto antes da receita
+    const c = await buffet('c');
+    await copiarProdutos(c.adm, [P4.id]);
+    await copiarReceitas(c.adm, [P4.receitaId!]);
+    expect((await corpo<{ excluidos: Record<string, number> }>(excluir(c.adm, [P4.id]))).excluidos).toMatchObject({ produtos: 1, receitas: 0 });
+    expect(ids(await resultado<Receita[]>(c.adm.chamar('receitas', 'listar')))).toEqual([P4.receitaId]);
+    // só o produto: a receita que veio com ele sai junto (como sempre)
+    const d = await buffet('d');
+    await copiarProdutos(d.adm, [P4.id]);
+    expect((await corpo<{ excluidos: Record<string, number> }>(excluir(d.adm, [P4.id]))).excluidos).toMatchObject({ produtos: 1, receitas: 1 });
+  });
+
   it('uma receita que não existe no Regra 3 recusa (nada entra)', async () => {
     const { buffet } = await montar();
     const b = await buffet('b');
