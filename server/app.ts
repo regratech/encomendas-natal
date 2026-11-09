@@ -54,8 +54,12 @@ import {
   gravarDadosIniciais,
   importarDoRegra3,
   lerEntrada,
+  copiarReceitasDoRegra3,
+  marcarNoNatal,
   MENSAGEM_PRODUTO_DESCONHECIDO,
+  MENSAGEM_RECEITA_DESCONHECIDA,
   MENSAGEM_SO_NOS_OUTROS_BUFFETS,
+  nossosModelos,
   MENSAGEM_SUBDOMINIO_EM_USO,
   produtosFestasalva,
   type AcaoDaPlataforma,
@@ -1531,6 +1535,48 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     try {
       return c.json({ excluidos: await excluirImportados(fonte, buffetDoPedido(c).id, ids) });
     } catch (erro) {
+      return responderErro(c, erro);
+    }
+  });
+
+  /**
+   * "Nossos modelos" (09/11/2026): a lista vale para o administrador de qualquer buffet (no Regra 3 também, para ele ver e
+   * arrumar o que é oferecido). Os produtos entram e saem pelas rotas de "Produtos Festa salva" (acima); as receitas, por
+   * `/receitas/copiar` (só os outros buffets). A marca do Natal só o administrador do Regra 3 muda. O buffet vem sempre do endereço.
+   */
+  app.get('/api/nossos-modelos', async (c) => {
+    const quem = await quemPede(c);
+    if (!quem.adm) return recusar(c, quem);
+    try {
+      return c.json(await nossosModelos(fonte, buffetDoPedido(c).id));
+    } catch (erro) {
+      return responderErro(c, erro);
+    }
+  });
+
+  app.post('/api/nossos-modelos/receitas/copiar', async (c) => {
+    const recusa = await doAdmDeOutroBuffet(c);
+    if (recusa) return recusa;
+    const ids = idsDoCorpo(await lerCorpo(c));
+    try {
+      return c.json({ copiadas: await copiarReceitasDoRegra3(fonte, buffetDoPedido(c).id, ids) });
+    } catch (erro) {
+      if (erro instanceof Error && erro.message === MENSAGEM_RECEITA_DESCONHECIDA) return c.json({ erro: erro.message, acesso: true }, 400);
+      return responderErro(c, erro);
+    }
+  });
+
+  app.post('/api/nossos-modelos/natal', async (c) => {
+    const quem = await quemPede(c);
+    if (!quem.adm) return recusar(c, quem);
+    if (buffetDoPedido(c).id !== REGRA_3) return c.json({ erro: MENSAGEM_SEM_PERMISSAO, acesso: true }, 403);
+    const corpo = await lerCorpo(c);
+    if (typeof corpo.id !== 'string' || typeof corpo.natal !== 'boolean') return c.json({ erro: MENSAGEM_PRODUTO_DESCONHECIDO, acesso: true }, 400);
+    try {
+      await marcarNoNatal(fonte, REGRA_3, corpo.id, corpo.natal);
+      return c.json({ ok: true });
+    } catch (erro) {
+      if (erro instanceof Error && erro.message === MENSAGEM_PRODUTO_DESCONHECIDO) return c.json({ erro: erro.message, acesso: true }, 400);
       return responderErro(c, erro);
     }
   });

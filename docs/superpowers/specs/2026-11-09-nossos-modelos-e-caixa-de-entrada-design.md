@@ -37,8 +37,9 @@ precisa saber das novidades: uma caixa de entrada no topo.
   cria outro — mostra que já está no buffet).
 - Depois de copiado, o item é do buffet: edita e exclui como qualquer outro (a marca `origemNoRegra3` fica só para saber de
   onde veio).
-- O botão "Produtos Festa salva" (Produtos e Receitas, 05/11) passa a ser esta aba: **escolha nossa** — o botão sai e a
-  função vai para Nossos modelos (uma porta só). "Excluir do buffet" que o botão tinha fica em Produtos (abaixo).
+- O botão "Produtos Festa salva" (Produtos e Receitas, 05/11): **o botão continua por enquanto** (decisão da dona,
+  09/11/2026), igual a hoje. Nossos modelos entra ao lado dele, com a mesma cópia por baixo (os dois mostram o mesmo
+  "já copiado"); em Nossos modelos, o produto já copiado também pode sair do buffet (as regras e o aviso de "Excluir" do botão).
 
 ## 3. Meus produtos e Produtos na vitrine
 
