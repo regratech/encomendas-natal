@@ -8,8 +8,10 @@
  *   - Texto todo em maiúsculas ("BEBIDAS NÃO ALC"): tudo vai para minúscula, a primeira letra maiúscula, e as palavras
  *     mantidas voltam com a inicial maiúscula ("QUEIJO PEPPER JACK" → "Queijo pepper Jack").
  *   - Texto misturado: a palavra com inicial maiúscula fora do começo vai para minúscula, menos a palavra mantida, a
- *     sigla toda em maiúsculas (BAG, KG) e a letra sozinha (o tamanho M); "E", "A" e "O" sozinhos e "S/" e "C/" são
- *     palavras comuns. "Kg" vira "kg". No começo, a maiúscula no meio por engano ("MIlho") sai.
+ *     sigla de `SIGLAS` (LBG, GG) e a letra sozinha (o tamanho M); "E", "A" e "O" sozinhos e "S/" e "C/" são palavras
+ *     comuns. "Kg" e "KG" viram "kg". No começo, a maiúscula no meio por engano ("MIlho") sai.
+ *   - A palavra toda em maiúsculas dentro de um texto misturado segue o padrão também (decisão da dona, 09/11/2026):
+ *     "FARINHA de Trigo" → "Farinha de trigo", "desfiada VAPZA" → "desfiada Vapza"; só a sigla de `SIGLAS` fica.
  */
 import { normalizarNome } from './custos';
 
@@ -19,6 +21,8 @@ export const PALAVRAS_COM_MAIUSCULA: readonly string[] = [
   'Wellington', 'Grana', 'Padano', 'Roquefort', 'Argentina', 'Toscana', 'Porto', 'Belo', 'Maisena', 'Seleção', 'Origem',
   'Chardonnay', 'Cabernet', 'Sauvignon', 'Suavignon', 'Blanc', 'Tommy', 'Palmer', 'Gala', 'Crimson', 'Champagne',
   'Curaçao', 'Jack', 'Tanjal', 'Aerata', 'Tours', 'Décor', 'Veggy', 'Staff',
+  // marcas que estavam todas em maiúsculas no meio dos nomes (09/11/2026)
+  'Egil', 'Equaliv', 'Yopro',
   // marcas do padrão e das conversões
   'Sicao', 'Qualimax', 'Kisabor', 'Nutella', 'Philadelphia', 'Natal', 'Brasil', 'Festa',
   // bebidas
@@ -45,6 +49,13 @@ export const NOMES_COM_MAIUSCULA: readonly string[] = [
   'Tal e Qual', 'Serra da Canastra', 'Le Lirop', 'Dr. Oatker', 'Biscoito Fino', 'Regra 3', 'São Paulo', 'Google Maps',
 ];
 
+/**
+ * Siglas e abreviações que ficam em maiúsculas (as que aparecem nos nomes do Regra 3 em 09/11/2026, e o FC do
+ * cadastro): LBG (goma de alfarroba), PCT (pacote), UN (unidades), UP (no peixe), GG e PP (tamanhos, como o M), FC
+ * (fator de correção).
+ */
+export const SIGLAS: readonly string[] = ['LBG', 'PCT', 'UN', 'UP', 'GG', 'PP', 'FC'];
+
 const minuscula = (t: string) => t.toLocaleLowerCase('pt-BR');
 const maiuscula = (t: string) => t.toLocaleUpperCase('pt-BR');
 const inicialMaiuscula = (t: string) => t.charAt(0).toLocaleUpperCase('pt-BR') + t.slice(1);
@@ -55,6 +66,10 @@ const escapar = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const FRASES = NOMES_COM_MAIUSCULA.map((nome) => ({ nome, busca: new RegExp(`(?<![\\p{L}])${escapar(minuscula(nome))}(?![\\p{L}])`, 'gu') }));
 
 const mantida = (palavra: string) => MANTIDAS.has(normalizarNome(palavra));
+const ehSigla = (palavra: string) => SIGLAS.includes(palavra);
+/** A palavra toda em maiúsculas no padrão: a sigla fica; a mantida com a inicial maiúscula; as outras em minúscula. */
+const deUmaPalavraEmMaiusculas = (palavra: string) =>
+  ehSigla(palavra) ? palavra : palavra.split('-').map((p) => (mantida(p) ? inicialMaiuscula(minuscula(p)) : minuscula(p))).join('-');
 
 /** As palavras (pela posição no texto) que fazem parte de um dos `NOMES_COM_MAIUSCULA`, escritas como no nome. */
 function palavrasDosNomes(texto: string): Map<number, string> {
@@ -79,6 +94,7 @@ function deMaiusculas(texto: string): string {
     const original = texto.slice(posicao, posicao + palavra.length);
     if (palavra.length === 1) return letraQueEhPalavra(original, todo.slice(posicao + 1)) ? palavra : original; // o tamanho M fica
     if (palavra !== minuscula(palavra)) return palavra; // já veio de um dos nomes
+    if (ehSigla(original)) return original;
     if (mantida(palavra)) return inicialMaiuscula(palavra);
     const partes = palavra.split('-');
     return partes.length > 1 ? partes.map((p) => (mantida(p) ? inicialMaiuscula(p) : p)).join('-') : palavra;
@@ -101,13 +117,15 @@ export function noPadraoDeEscrita(texto: string): string {
     if (primeira) {
       primeira = false;
       // "MIlho", "MIni": a segunda letra maiúscula por engano (a palavra mantida, como WhatsApp, fica)
-      return temMaiusculaNoMeio && !todaMaiuscula && !mantida(palavra) ? palavra.charAt(0) + minuscula(palavra.slice(1)) : palavra;
+      if (todaMaiuscula) return deUmaPalavraEmMaiusculas(palavra);
+      return temMaiusculaNoMeio && !mantida(palavra) ? palavra.charAt(0) + minuscula(palavra.slice(1)) : palavra;
     }
     const doNome = dosNomes.get(posicao);
     if (doNome !== undefined) return doNome;
     if (!/^\p{Lu}/u.test(palavra)) return palavra;
     if (palavra.length === 1 && letraQueEhPalavra(palavra, todo.slice(posicao + 1))) return minuscula(palavra);
-    if (palavra.length === 1 || todaMaiuscula) return palavra; // sigla, tamanho (G, M, P), palavra toda em maiúsculas
+    if (palavra.length === 1) return palavra; // tamanho (G, M, P)
+    if (todaMaiuscula) return deUmaPalavraEmMaiusculas(palavra);
     if (mantida(palavra) || palavra.split('-').some(mantida)) return palavra;
     return minuscula(palavra);
   });

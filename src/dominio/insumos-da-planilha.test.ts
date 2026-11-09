@@ -73,8 +73,8 @@ describe('registrar os itens da planilha de insumos', () => {
     const { insumos, relatorio } = registrarItensDaPlanilha(dasReceitas(), [item({ linha: 1176, nome: 'FARINHA  de Trigo', codigo: 'MPDG073', categoria: 'SECOS', fc: 1 })], chavesDasReceitas());
     expect(insumos).toHaveLength(dasReceitas().length);
     expect(insumoPeloNome(insumos, 'Farinha de trigo')).toEqual({ ...farinha, codigo: 'MPDG073', fc: 1, categoria: 'Secos' });
-    // a palavra toda em maiúsculas num nome misturado fica (pode ser sigla), como na conversão dos dados
-    expect(relatorio.unidos).toEqual([{ linha: 1176, nome: 'FARINHA de trigo', codigo: 'MPDG073', unidadeDoInsumo: 'kg', unidadeDaPlanilha: 'kg' }]);
+    // a palavra toda em maiúsculas num nome misturado também segue o padrão (decisão da dona, 09/11/2026)
+    expect(relatorio.unidos).toEqual([{ linha: 1176, nome: 'Farinha de trigo', codigo: 'MPDG073', unidadeDoInsumo: 'kg', unidadeDaPlanilha: 'kg' }]);
     // os que só existem nas receitas ficam no grupo próprio
     expect(insumoPeloNome(insumos, 'Sal refinado')?.categoria).toBe(CATEGORIA_DAS_RECEITAS);
   });
