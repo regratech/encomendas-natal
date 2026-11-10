@@ -25,7 +25,7 @@
  */
 import type { Endereco } from '@/dominio/contas';
 import { MENSAGEM_FRETE_MUDOU, type FreteDoPedido } from '@/dominio/frete';
-import { MENSAGEM_PEDIDO_NAO_ENCONTRADO, comComprovante, montarItem, observacoesLimpas, totais, TAMANHO_MAXIMO_DO_COMPROVANTE, TIPOS_DO_COMPROVANTE, type ItemDoPedido, type NovoPedido, type Pedido } from '@/dominio/pedidos';
+import { MENSAGEM_PEDIDO_NAO_ENCONTRADO, comComprovante, montarItem, totais, TAMANHO_MAXIMO_DO_COMPROVANTE, TIPOS_DO_COMPROVANTE, type ItemDoPedido, type NovoPedido, type Pedido } from '@/dominio/pedidos';
 import { precoDeVenda } from '@/dominio/precificacao';
 import { comCustoEmUso, embalagemDaVitrine, pedidoPublico, produtoDaVitrine } from '@/dominio/vitrine';
 import { configuracaoPublica } from '@/dominio/vitrine-publica';
@@ -100,7 +100,8 @@ async function pedidoDoCliente(r: Repositorios, novo: unknown, contaId: string):
   if (emCasa && freteMudou(n.frete, frete)) throw new ErroDeAcesso(MENSAGEM_FRETE_MUDOU);
   const pix = n.formaDePagamento === 'pix';
   const comprovante = pix && n.comprovante?.conteudo ? n.comprovante : undefined;
-  const observacoes = typeof n.observacoes === 'string' ? observacoesLimpas(n.observacoes) : undefined;
+  // a observação vai como veio (só texto): `pedidos.criar` limpa e confere o tamanho (10/11/2026)
+  const observacoes = typeof n.observacoes === 'string' ? n.observacoes : undefined;
   return {
     contaId,
     itens,

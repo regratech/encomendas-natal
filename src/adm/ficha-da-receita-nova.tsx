@@ -17,7 +17,7 @@ import type { Receita } from '@/dominio/produtos';
 import { emFrase } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
 import { ExcluirReceita } from './excluir-receita';
-import { ListaDePassos } from './passo-a-passo';
+import { PassosEditaveis, useSalvarPassos } from './passo-a-passo';
 import { Numero, SeletorDeEscala, VerPreparoPronto } from './receita';
 
 /** "12,5 kg": até três casas, para 1 g aparecer num saldo em kg. */
@@ -50,6 +50,8 @@ export function FichaDaReceitaNova({ receita }: { receita: Receita }) {
     mutationFn: () => repos.compras.adicionarFaltasDaReceita(receita.id, escala),
     onSettled: () => invalidarCompras(consultas),
   });
+  // o passo a passo, um passo de cada vez (10/11/2026): grava só os passos, o resto da receita fica como está guardado
+  const salvarPassos = useSalvarPassos(receita, (r) => r.passos ?? [], (r, passos) => ({ ...r, passos }));
 
   if (carregando) return <Carregando />;
   if (erro || !cadastro) return <Alerta className="mt-8">Não foi possível carregar a receita.</Alerta>;
@@ -230,7 +232,7 @@ export function FichaDaReceitaNova({ receita }: { receita: Receita }) {
           <h2 id="titulo-dos-passos" className="text-[19px] font-semibold leading-snug sm:text-xl">
             Passo a passo
           </h2>
-          <ListaDePassos passos={receita.passos!} />
+          <PassosEditaveis passos={receita.passos!} editavel={escala === 1} salvar={salvarPassos} />
         </section>
       )}
     </div>

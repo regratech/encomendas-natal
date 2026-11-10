@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Ban, Bell, ChevronRight, RotateCcw, Trash2, X, type LucideIcon } from 'lucide-react';
+import { Ban, Bell, ChevronRight, MessageSquareText, RotateCcw, Trash2, X, type LucideIcon } from 'lucide-react';
 import { useId, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { JanelaDaAcaoEmLote, type AcaoEmLote } from '@/adm/acoes-em-lote';
@@ -336,6 +336,12 @@ function LinhaDoPedido({ pedido: p, marcado, aoMarcar }: { pedido: Pedido; marca
         <span className="numeros shrink-0 font-semibold">{numero}</span>
         <span className="flex min-w-0 items-center gap-2">
           <span className="truncate font-medium">{p.dados.nomeCompleto}</span>
+          {/* o pedido com observação do cliente (10/11/2026): o texto inteiro fica no detalhe */}
+          {p.observacoes && (
+            <span role="img" aria-label="Tem observação" title={p.observacoes} className="shrink-0 text-muted-foreground">
+              <MessageSquareText className="h-3.5 w-3.5" aria-hidden />
+            </span>
+          )}
           {p.cancelamento && <SeloDeCancelado />}
         </span>
       </div>

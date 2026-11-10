@@ -295,6 +295,13 @@ export function PedidoAdm() {
         </div>
         {/* preferência de horário (não é horário confirmado) e quem recebe; pedidos antigos não têm */}
         <RecebimentoDoPedido pedido={p} className="sm:col-span-2 sm:grid-cols-2" />
+        {/* a observação que o cliente escreveu no pagamento (10/11/2026); sem ela, nada aparece */}
+        {p.observacoes && (
+          <div className="grid gap-1 text-sm sm:col-span-2">
+            <h2 className="sobretitulo">Observação</h2>
+            <p className="whitespace-pre-line break-words">{p.observacoes}</p>
+          </div>
+        )}
       </section>
 
       <section className="cartao grid gap-4 p-5">

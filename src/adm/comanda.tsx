@@ -45,7 +45,6 @@ export function Comanda() {
   const p = pedido.data;
   if (!p) return <Alerta className="mt-8">Pedido não encontrado.</Alerta>;
 
-  // As observações não aparecem mais (decisão da dona); o campo fica no pedido só pelos dados antigos.
   // Com a entrega atribuída, "Quem Leva" já diz o veículo; o pedido de antes (só com veículo) continua como era.
   const quemLeva = rotuloDaAtribuicao(p, veiculos.data, entregadores.data);
   const veiculo = quemLeva ? null : nomeDoVeiculo(p.veiculoId, veiculos.data);
@@ -130,6 +129,13 @@ export function Comanda() {
             ))}
           </ul>
         </Parte>
+
+        {/* a observação do cliente (voltou em 10/11/2026) */}
+        {p.observacoes && (
+          <Parte titulo="Observação">
+            <p className="whitespace-pre-line break-words">{p.observacoes}</p>
+          </Parte>
+        )}
 
         <Parte titulo="Pagamento">
           <p className="flex items-baseline justify-between gap-4">

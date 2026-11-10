@@ -132,19 +132,15 @@ describe('ADM: acesso, painel e pedidos', () => {
     expect(await screen.findByText('Ainda não enviado')).toBeInTheDocument();
   });
 
-  it('"Entrar em contato" abre a conversa com o WhatsApp do cliente, sem mensagem pronta; sem "Avisar cliente" e sem Observações', async () => {
+  it('"Entrar em contato" abre a conversa com o WhatsApp do cliente, sem mensagem pronta; sem "Avisar cliente"', async () => {
     const u = userEvent.setup();
     const { repos, pedido } = await preparar('Confirmado');
-    // pedido antigo com observação: ela não aparece mais
-    await repos.pedidos.salvar({ ...pedido, observacoes: 'Sem lactose' });
     renderizarApp(`/adm/pedidos/${pedido.id}`, { repositorios: repos });
     await entrarNoAdm(u);
     const contato = await screen.findByRole('link', { name: 'Entrar em contato' });
     expect(contato).toHaveAttribute('href', 'https://wa.me/5511987654321');
     expect(contato).toHaveAttribute('target', '_blank');
     expect(screen.queryByRole('link', { name: /Avisar cliente/ })).not.toBeInTheDocument();
-    expect(screen.queryByText('Sem lactose')).not.toBeInTheDocument();
-    expect(screen.queryByText(/Observações/)).not.toBeInTheDocument();
     // mudar a entrega não traz aviso com mensagem pronta
     await u.selectOptions(screen.getByLabelText('Situação da entrega'), 'Pronto');
     expect(await screen.findByText('Salvo')).toBeInTheDocument();
@@ -152,6 +148,34 @@ describe('ADM: acesso, painel e pedidos', () => {
     expect(screen.getAllByRole('link', { name: 'Entrar em contato' })).toHaveLength(1);
   });
 
+  it('a observação do cliente (10/11/2026): no detalhe, com as quebras de linha; na lista, um sinal com o texto ao passar o mouse; sem ela, nada', async () => {
+    const u = userEvent.setup();
+    const { repos, conta, pedido } = await preparar();
+    const OBSERVACAO = 'Sem lactose.\nTocar o interfone 2x';
+    await repos.pedidos.salvar({ ...pedido, observacoes: OBSERVACAO });
+    const semObservacao = await criarPedido(repos, conta);
+    renderizarApp('/adm/pedidos', { repositorios: repos });
+    await entrarNoAdm(u);
+    const linha = (await screen.findByRole('link', { name: `Abrir pedido ${numeroDoPedido(pedido.numero)}` })).closest('li')!;
+    expect(within(linha).getByRole('img', { name: 'Tem observação' })).toHaveAttribute('title', OBSERVACAO);
+    const outra = screen.getByRole('link', { name: `Abrir pedido ${numeroDoPedido(semObservacao.numero)}` }).closest('li')!;
+    expect(within(outra).queryByRole('img', { name: 'Tem observação' })).toBeNull();
+
+    await u.click(within(linha).getByRole('link', { name: /Abrir pedido/ }));
+    expect(await screen.findByRole('heading', { name: 'Observação' })).toBeInTheDocument();
+    const texto = screen.getByText(/Sem lactose\./);
+    expect(texto.textContent).toBe(OBSERVACAO);
+    expect(texto).toHaveClass('whitespace-pre-line');
+  });
+
+  it('o pedido sem observação não mostra o campo no detalhe', async () => {
+    const u = userEvent.setup();
+    const { repos, pedido } = await preparar();
+    renderizarApp(`/adm/pedidos/${pedido.id}`, { repositorios: repos });
+    await entrarNoAdm(u);
+    expect(await screen.findByText('Rua A, 10')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Observação' })).toBeNull();
+  });
   it('sem telefone válido, "Entrar em contato" não aparece', async () => {
     const u = userEvent.setup();
     const { repos, pedido } = await preparar();

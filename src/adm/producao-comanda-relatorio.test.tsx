@@ -291,9 +291,9 @@ describe('ADM: comanda', () => {
     for (const texto of ['Entrega · qui, 24/12 · 10:00–12:00', 'Ana Souza', '(11) 98765-4321', 'Rua A, 10, apto 2', '2 unidades', '20 pessoas', 'R$ 400,00', 'Confirmado', 'Fiorino branca · ABC1D23']) {
       expect(within(comanda).getByText(texto, { exact: false })).toBeInTheDocument();
     }
-    // as observações não aparecem mais na comanda, nem nos pedidos antigos que têm
-    expect(within(comanda).queryByText(/Sem lactose/)).not.toBeInTheDocument();
-    expect(within(comanda).queryByText('Observações')).not.toBeInTheDocument();
+    // a observação do cliente voltou para a comanda (10/11/2026)
+    expect(within(comanda).getByText('Observação')).toBeInTheDocument();
+    expect(within(comanda).getByText('Sem lactose')).toBeInTheDocument();
     expect(within(comanda).getByText(/Torta de Limão/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Imprimir' })).toBeInTheDocument();
   });
@@ -310,7 +310,7 @@ describe('ADM: comanda', () => {
     expect(within(comanda).getByText('Rua da Loja, 5')).toBeInTheDocument();
     expect(within(comanda).queryByText(/Endereço novo da agenda/)).not.toBeInTheDocument();
     expect(within(comanda).getByText(/Retirada/)).toBeInTheDocument();
-    expect(within(comanda).queryByText('Observações')).not.toBeInTheDocument();
+    expect(within(comanda).queryByText('Observação')).not.toBeInTheDocument();
     expect(within(comanda).queryByText('Veículo')).not.toBeInTheDocument();
   });
 });

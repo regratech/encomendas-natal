@@ -79,7 +79,11 @@ export interface Pedido {
    */
   horarioDaRetirada?: HorarioDaRetirada;
   comprovante?: Comprovante;
-  /** O que o cliente escreveu no pagamento ("sem castanhas"); sem o campo, não escreveu nada. */
+  /**
+   * A observação que o cliente escreveu no pagamento ("Alguma informação sobre a encomenda?"), em texto simples, até
+   * `MAXIMO_DAS_OBSERVACOES` letras; sem o campo, não escreveu nada. O campo saiu da tela em 07/10/2026 e voltou em
+   * 10/11/2026 (pedido da dona): os pedidos antigos que têm o campo continuam com ele.
+   */
   observacoes?: string;
   /** Quando o ADM mandou o pedido para a lixeira; sem o campo, o pedido está ativo. */
   excluidoEm?: string;
@@ -107,11 +111,17 @@ export interface Pedido {
 
 export type NovoPedido = Omit<Pedido, 'id' | 'numero' | 'criadoEm'>;
 
-export const MAXIMO_DAS_OBSERVACOES = 300;
+/** O tamanho da observação do pedido (10/11/2026). */
+export const MAXIMO_DAS_OBSERVACOES = 500;
+export const MENSAGEM_OBSERVACAO_LONGA = `A observação pode ter até ${MAXIMO_DAS_OBSERVACOES} letras.`;
 
-/** Observações sem espaços nas pontas e com no máximo 300 caracteres; vazias viram `undefined` (o pedido não guarda o campo). */
+/**
+ * A observação como fica guardada: texto simples, com as quebras de linha (\n) e sem os caracteres de controle, sem
+ * espaços nas pontas; vazia vira `undefined` (o pedido não guarda o campo). O tamanho é conferido em `pedidos.criar`.
+ */
 export function observacoesLimpas(texto: string): string | undefined {
-  const limpo = texto.trim().slice(0, MAXIMO_DAS_OBSERVACOES).trim();
+  // eslint-disable-next-line no-control-regex
+  const limpo = texto.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, '').trim();
   return limpo || undefined;
 }
 

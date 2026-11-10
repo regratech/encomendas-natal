@@ -9,6 +9,43 @@ export function semNumeroInicial(passo: string): string {
 /** Os passos como ficam guardados: sem o número digitado no começo (o número é o da posição) e sem os vazios. */
 export const passosLimpos = (passos: readonly string[]): string[] => passos.map(semNumeroInicial).filter(Boolean);
 
+/** Um passo como aparece na tela: o texto sem o número digitado e a posição dele na lista guardada. */
+export interface PassoNaTela {
+  indice: number;
+  texto: string;
+}
+
+/**
+ * Os passos que aparecem, na ordem guardada: sem o número digitado no começo e sem os vazios. O número de cada um é o
+ * da posição nesta lista (nunca o digitado); `indice` diz qual passo guardado ele é, para mexer só nele.
+ */
+export const passosParaMostrar = (passos: readonly string[]): PassoNaTela[] =>
+  passos.map((p, indice) => ({ indice, texto: semNumeroInicial(p) })).filter((p) => p.texto !== '');
+
+/** Troca só o passo `indice` (sem o número digitado no começo); os outros ficam exatamente como estavam guardados. */
+export const comPassoTrocado = (passos: readonly string[], indice: number, texto: string): string[] =>
+  passos.map((p, i) => (i === indice ? semNumeroInicial(texto) : p));
+
+/** Tira só o passo `indice`. */
+export const semOPasso = (passos: readonly string[], indice: number): string[] => passos.filter((_, i) => i !== indice);
+
+/** Troca o passo `indice` de lugar com o vizinho que aparece na tela (−1 sobe, +1 desce); na ponta, nada muda. */
+export function comPassoMovido(passos: readonly string[], indice: number, para: -1 | 1): string[] {
+  const naTela = passosParaMostrar(passos);
+  const posicao = naTela.findIndex((p) => p.indice === indice);
+  const vizinho = posicao < 0 ? undefined : naTela[posicao + para];
+  if (!vizinho) return [...passos];
+  const novos = [...passos];
+  [novos[indice], novos[vizinho.indice]] = [novos[vizinho.indice], novos[indice]];
+  return novos;
+}
+
+/** O passo novo no fim (sem o número digitado); vazio, nada muda. */
+export function comPassoNovo(passos: readonly string[], texto: string): string[] {
+  const limpo = semNumeroInicial(texto);
+  return limpo ? [...passos, limpo] : [...passos];
+}
+
 /** Limites do passo a passo das receitas novas (pedido da dona de 21/10/2026). */
 export const MAXIMO_DE_PASSOS = 50;
 export const MAXIMO_DO_PASSO = 1000;

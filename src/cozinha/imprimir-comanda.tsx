@@ -118,7 +118,7 @@ export function ComandaImpressa({ comanda: c, largura, impressaEm }: { comanda: 
 
       {c.observacoes && (
         <div style={linha}>
-          <p style={{ ...titulo, margin: 0 }}>Observações do cliente</p>
+          <p style={{ ...titulo, margin: 0 }}>Observação</p>
           <p style={{ margin: 0, whiteSpace: 'pre-line' }}>{c.observacoes}</p>
         </div>
       )}

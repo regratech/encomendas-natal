@@ -77,42 +77,88 @@ describe('ADM: receitas', () => {
     expect(within(link).getByText('4 preparos')).toBeInTheDocument();
   });
 
-  it('o passo a passo é escrito no ADM, um passo por linha', async () => {
+  it('o passo a passo é escrito no ADM, um passo de cada vez, com o número da posição', async () => {
     const { u, repos } = await abrirTorta();
     const principal = screen.getByRole('region', { name: 'Torta de limão com merengue tostado' });
     expect(within(principal).getByText('Passo a passo ainda não cadastrado.')).toBeInTheDocument();
-    await u.click(within(principal).getByRole('button', { name: 'Editar passos' }));
-    await u.type(within(principal).getByRole('textbox', { name: 'Passo a passo, um por linha' }), 'Assar a base{Enter}{Enter}Rechear');
+    await u.click(within(principal).getByRole('button', { name: 'Adicionar passo' }));
+    await u.type(within(principal).getByRole('textbox', { name: 'Passo 1' }), 'Assar a base');
     await u.click(within(principal).getByRole('button', { name: 'Salvar' }));
     const lista = await within(principal).findByRole('list', { name: 'Passo a passo' });
-    expect(within(lista).getByText('1')).toBeInTheDocument();
     expect(within(lista).getByText('Assar a base')).toBeInTheDocument();
-    expect(within(lista).getByText('Rechear')).toBeInTheDocument();
+    await u.click(within(principal).getByRole('button', { name: 'Adicionar passo' }));
+    await u.type(within(principal).getByRole('textbox', { name: 'Passo 2' }), '2. Rechear');
+    await u.click(within(principal).getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => expect(within(principal).queryByRole('textbox', { name: 'Passo 2' })).toBeNull());
+    expect(within(lista).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['1Assar a base', '2Rechear']);
     expect(within(principal).queryByText('Passo a passo ainda não cadastrado.')).toBeNull();
     const guardada = (await repos.receitas.listar()).find((r) => r.id === TORTA)!;
-    expect(guardada.blocos[0].passos).toEqual(['Assar a base', 'Rechear']); // a linha vazia é descartada
+    expect(guardada.blocos[0].passos).toEqual(['Assar a base', 'Rechear']); // o número digitado sai
     expect(guardada.blocos[1].passos).toEqual([]);
   });
 
-  it('passos guardados com número no começo aparecem só com o número do círculo, e são salvos sem ele', async () => {
+  it('receita da planilha com número no texto: Editar abre só aquele passo e Salvar muda só ele; os outros passos, os ingredientes e os outros preparos ficam como estavam', async () => {
     const u = userEvent.setup();
     const repos = criarRepositoriosLocais(localStorage);
     const original = (await repos.receitas.listar()).find((r) => r.id === TORTA)!;
-    await repos.receitas.salvar({ ...original, blocos: original.blocos.map((b, i) => (i === 0 ? { ...b, passos: ['1. Assar a base', '2) Rechear'] } : b)) });
+    await repos.receitas.salvar({ ...original, blocos: original.blocos.map((b, i) => (i === 0 ? { ...b, passos: ['1. Assar a base', '', '2) Rechear', '3 - Cobrir'] } : b)) });
+    const antes = (await repos.receitas.listar()).find((r) => r.id === TORTA)!;
     renderizarApp(`/adm/receitas/${TORTA}`, { repositorios: repos });
     await entrarNoAdm(u);
     const principal = await screen.findByRole('region', { name: 'Torta de limão com merengue tostado' });
     const lista = within(principal).getByRole('list', { name: 'Passo a passo' });
+    // o número é o da posição (o vazio não conta) e o digitado não aparece duas vezes
+    expect(within(lista).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['1Assar a base', '2Rechear', '3Cobrir']);
+
+    await u.click(within(principal).getByRole('button', { name: 'Editar passo 2' }));
+    expect(within(principal).getAllByRole('textbox', { name: /^Passo \d+$/ })).toHaveLength(1);
+    const campo = within(principal).getByRole('textbox', { name: 'Passo 2' });
+    expect(campo).toHaveValue('Rechear');
     expect(within(lista).getByText('Assar a base')).toBeInTheDocument();
-    expect(within(lista).getByText('Rechear')).toBeInTheDocument();
-    await u.click(within(principal).getByRole('button', { name: 'Editar passos' }));
-    const campo = within(principal).getByRole('textbox', { name: 'Passo a passo, um por linha' });
-    expect(campo).toHaveValue('Assar a base\nRechear');
-    await u.type(campo, '{Enter}3 - Cobrir');
+    expect(within(lista).getByText('Cobrir')).toBeInTheDocument();
+    await u.clear(campo);
+    await u.type(campo, '2) Rechear com creme');
     await u.click(within(principal).getByRole('button', { name: 'Salvar' }));
-    await within(principal).findByRole('list', { name: 'Passo a passo' });
-    const guardada = (await repos.receitas.listar()).find((r) => r.id === TORTA)!;
-    expect(guardada.blocos[0].passos).toEqual(['Assar a base', 'Rechear', 'Cobrir']);
+    await waitFor(() => expect(within(principal).queryByRole('textbox', { name: 'Passo 2' })).toBeNull());
+    expect(within(lista).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['1Assar a base', '2Rechear com creme', '3Cobrir']);
+    const depois = (await repos.receitas.listar()).find((r) => r.id === TORTA)!;
+    expect(depois.blocos[0].passos).toEqual(['1. Assar a base', '', 'Rechear com creme', '3 - Cobrir']);
+    expect({ ...depois, blocos: depois.blocos.map((b) => ({ ...b, passos: [] })) }).toEqual({ ...antes, blocos: antes.blocos.map((b) => ({ ...b, passos: [] })) });
+    expect(depois.blocos.slice(1)).toEqual(antes.blocos.slice(1));
+
+    // Cancelar não grava nada
+    await u.click(within(principal).getByRole('button', { name: 'Editar passo 1' }));
+    await u.type(within(principal).getByRole('textbox', { name: 'Passo 1' }), ' mudado');
+    await u.click(within(principal).getByRole('button', { name: 'Cancelar' }));
+    expect(within(lista).getByText('Assar a base')).toBeInTheDocument();
+    expect((await repos.receitas.listar()).find((r) => r.id === TORTA)!.blocos[0].passos).toEqual(depois.blocos[0].passos);
+  });
+
+  it('receita da planilha: subir, descer e remover mexem só naquele passo e os números se refazem', async () => {
+    const u = userEvent.setup();
+    const repos = criarRepositoriosLocais(localStorage);
+    const original = (await repos.receitas.listar()).find((r) => r.id === TORTA)!;
+    await repos.receitas.salvar({ ...original, blocos: original.blocos.map((b, i) => (i === 0 ? { ...b, passos: ['1. Assar a base', '2) Rechear', '3 - Cobrir'] } : b)) });
+    renderizarApp(`/adm/receitas/${TORTA}`, { repositorios: repos });
+    await entrarNoAdm(u);
+    const principal = await screen.findByRole('region', { name: 'Torta de limão com merengue tostado' });
+    const textos = () => within(within(principal).getByRole('list', { name: 'Passo a passo' })).getAllByRole('listitem').map((li) => li.textContent);
+    const guardados = async () => (await repos.receitas.listar()).find((r) => r.id === TORTA)!.blocos[0].passos;
+    expect(within(principal).getByRole('button', { name: 'Subir passo 1' })).toBeDisabled();
+    expect(within(principal).getByRole('button', { name: 'Descer passo 3' })).toBeDisabled();
+
+    await u.click(within(principal).getByRole('button', { name: 'Subir passo 3' }));
+    await waitFor(() => expect(textos()).toEqual(['1Assar a base', '2Cobrir', '3Rechear']));
+    expect(await guardados()).toEqual(['1. Assar a base', '3 - Cobrir', '2) Rechear']);
+    await u.click(within(principal).getByRole('button', { name: 'Descer passo 1' }));
+    await waitFor(() => expect(textos()).toEqual(['1Cobrir', '2Assar a base', '3Rechear']));
+
+    await u.click(within(principal).getByRole('button', { name: 'Remover passo 2' }));
+    expect(within(principal).getByText('Remover este passo?')).toBeInTheDocument();
+    expect(await guardados()).toHaveLength(3); // só pergunta
+    await u.click(within(principal).getByRole('button', { name: 'Remover' }));
+    await waitFor(() => expect(textos()).toEqual(['1Cobrir', '2Rechear']));
+    expect(await guardados()).toEqual(['3 - Cobrir', '2) Rechear']);
   });
 
   it('mudar o Preço/kg grava na tabela de preços e refaz o custo do topo', async () => {
@@ -199,7 +245,7 @@ describe('ADM: receitas', () => {
     expect(screen.getAllByRole('textbox').length).toBeGreaterThan(0);
     await u.click(screen.getByRole('button', { name: '2×' }));
     expect(screen.queryAllByRole('textbox')).toHaveLength(0);
-    expect(screen.queryByRole('button', { name: 'Editar passos' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Adicionar passo' })).toBeNull();
     expect(screen.getByText('Para editar, volte à escala 1×.')).toBeInTheDocument();
     const topo = screen.getByRole('region', { name: 'Números da receita' });
     expect(within(topo).getByText('R$ 62,76')).toBeInTheDocument();

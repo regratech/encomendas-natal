@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { criarRepositoriosLocais } from '@/dados/repositorios';
@@ -84,6 +84,42 @@ describe('ADM: passo a passo da receita nova (21/10/2026)', () => {
     await expect(repos.receitas.criar({ ...base, passos: ['a'.repeat(1001)] })).rejects.toThrow('Cada passo pode ter até 1.000 letras.');
     await expect(repos.receitas.salvar({ ...receita, passos: [3 as unknown as string] })).rejects.toThrow('Passo a passo inválido.');
     expect((await repos.receitas.criar({ ...base, passos: ['  2) Mexer  ', '   '] })).passos).toEqual(['Mexer']);
+  });
+
+  it('na ficha, um passo de cada vez (10/11/2026): Editar abre só aquele passo, Salvar muda só ele; adicionar e remover refazem os números; os ingredientes ficam', async () => {
+    const u = userEvent.setup();
+    const repos = criarRepositoriosLocais(localStorage);
+    const chocolate = await repos.insumos.salvar({ ...BASE, nome: 'Chocolate do teste', unidade: 'kg', precoPorEmbalagem: 20, quantidadeNaEmbalagem: 1 });
+    const receita = await repos.receitas.criar({
+      titulo: 'Brigadeiro do teste',
+      categoria: 'Sobremesas',
+      componentes: [{ tipo: 'insumo', id: chocolate.id, quantidade: 100, unidade: 'g' }],
+      rendimento: { quantidade: 1, unidade: 'kg' },
+      passos: ['Derreter o chocolate', 'Misturar', 'Enrolar'],
+    });
+    renderizarApp(`/adm/receitas/${receita.id}`, { repositorios: repos });
+    await entrarNoAdm(u);
+    const secao = await screen.findByRole('region', { name: 'Passo a passo' });
+    const textos = () => within(within(secao).getByRole('list', { name: 'Passo a passo' })).getAllByRole('listitem').map((li) => li.textContent);
+    const guardada = async () => (await repos.receitas.listar()).find((r) => r.id === receita.id)!;
+
+    await u.click(within(secao).getByRole('button', { name: 'Editar passo 2' }));
+    expect(within(secao).getAllByRole('textbox')).toHaveLength(1);
+    const campo = within(secao).getByRole('textbox', { name: 'Passo 2' });
+    await u.clear(campo);
+    await u.type(campo, '2. Misturar bem');
+    await u.click(within(secao).getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => expect(textos()).toEqual(['1Derreter o chocolate', '2Misturar bem', '3Enrolar']));
+    expect(await guardada()).toEqual({ ...receita, passos: ['Derreter o chocolate', 'Misturar bem', 'Enrolar'] });
+
+    await u.click(within(secao).getByRole('button', { name: 'Remover passo 1' }));
+    await u.click(within(secao).getByRole('button', { name: 'Remover' }));
+    await waitFor(() => expect(textos()).toEqual(['1Misturar bem', '2Enrolar']));
+    await u.click(within(secao).getByRole('button', { name: 'Adicionar passo' }));
+    await u.type(within(secao).getByRole('textbox', { name: 'Passo 3' }), 'Servir');
+    await u.click(within(secao).getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => expect(textos()).toEqual(['1Misturar bem', '2Enrolar', '3Servir']));
+    expect(await guardada()).toEqual({ ...receita, passos: ['Misturar bem', 'Enrolar', 'Servir'] });
   });
 });
 

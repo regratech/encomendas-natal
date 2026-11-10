@@ -1,12 +1,33 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Pencil } from 'lucide-react';
+import { ChevronDown, ChevronUp, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Alerta } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { invalidarCustos } from '@/dados/consultas';
 import { useRepositorios } from '@/dados/contexto';
-import { semNumeroInicial } from '@/dominio/passos';
+import { ErroDeAcesso } from '@/dominio/erros';
+import { comPassoMovido, comPassoNovo, comPassoTrocado, MAXIMO_DE_PASSOS, MAXIMO_DO_PASSO, passosParaMostrar, semNumeroInicial, semOPasso } from '@/dominio/passos';
 import type { Receita } from '@/dominio/produtos';
+import { emFrase } from '@/lib/titulo';
+
+/** Uma mudança no passo a passo: recebe os passos guardados de agora e devolve os novos. */
+export type MudancaDosPassos = (passos: readonly string[]) => string[];
+
+/**
+ * Grava uma mudança no passo a passo de uma receita: relê a receita guardada logo antes (a tela pode estar velha, com
+ * um preço ou ingrediente que acabou de mudar) e troca só os passos dela; o resto da receita vai como está guardado.
+ */
+export function useSalvarPassos(receita: Receita, passosDe: (r: Receita) => readonly string[], comPassos: (r: Receita, passos: string[]) => Receita) {
+  const { receitas } = useRepositorios();
+  const consultas = useQueryClient();
+  return useMutation({
+    mutationFn: async (mudar: MudancaDosPassos) => {
+      const atual = (await receitas.listar()).find((r) => r.id === receita.id) ?? receita;
+      await receitas.salvar(comPassos(atual, mudar(passosDe(atual))));
+    },
+    onSuccess: () => invalidarCustos(consultas),
+  });
+}
 
 interface Props {
   receita: Receita;
@@ -15,59 +36,162 @@ interface Props {
   editavel: boolean;
 }
 
-/** Passo a passo de um preparo: lista numerada e, no ADM, edição em texto (um passo por linha). */
+/** Passo a passo de um preparo da planilha: lista numerada e, no ADM, um passo de cada vez (editar, subir, descer, remover, adicionar). */
 export function PassoAPasso({ receita, indice, editavel }: Props) {
-  const { receitas } = useRepositorios();
-  const consultas = useQueryClient();
-  const passos = receita.blocos[indice].passos.map(semNumeroInicial);
-  const [texto, setTexto] = useState<string | null>(null); // null = só leitura
+  const salvar = useSalvarPassos(
+    receita,
+    (r) => r.blocos[indice]?.passos ?? [],
+    (r, passos) => ({ ...r, blocos: r.blocos.map((b, i) => (i === indice ? { ...b, passos } : b)) }),
+  );
+  const passos = receita.blocos[indice].passos;
+  return (
+    <div className="grid gap-3">
+      <h3 className="sobretitulo">Passo a passo</h3>
+      {passosParaMostrar(passos).length === 0 && (
+        <p className="rounded-md border border-dashed border-border px-4 py-3 text-[14px] text-muted-foreground">Passo a passo ainda não cadastrado.</p>
+      )}
+      <PassosEditaveis passos={passos} editavel={editavel} salvar={salvar} />
+    </div>
+  );
+}
 
-  const salvar = useMutation({
-    mutationFn: (novos: string[]) => receitas.salvar({ ...receita, blocos: receita.blocos.map((b, i) => (i === indice ? { ...b, passos: novos } : b)) }),
-    onSuccess: () => {
-      invalidarCustos(consultas);
-      setTexto(null);
-    },
-  });
+/** O que está aberto na lista: nada, a edição de um passo (pelo índice guardado), a pergunta de remover ou o passo novo. */
+type Aberto = { tipo: 'editar' | 'remover'; indice: number } | { tipo: 'novo' } | null;
 
-  function gravar() {
-    salvar.mutate((texto ?? '').split('\n').map((p) => semNumeroInicial(p)).filter(Boolean));
+/**
+ * Os passos numerados pela posição e, quando `editavel`, um de cada vez: "Editar" abre só aquele passo; Salvar grava só
+ * ele (os outros passos e o resto da receita ficam como estão); subir, descer e remover mexem só na ordem ou no passo;
+ * "Adicionar passo" põe um no fim. Os números se refazem sozinhos, sempre pela ordem guardada.
+ */
+export function PassosEditaveis({ passos, editavel, salvar }: { passos: readonly string[]; editavel: boolean; salvar: ReturnType<typeof useSalvarPassos> }) {
+  const [aberto, setAberto] = useState<Aberto>(null);
+  const [texto, setTexto] = useState('');
+  const naTela = passosParaMostrar(passos);
+  const ocupado = salvar.isPending;
+
+  if (!editavel) return naTela.length > 0 ? <ListaDePassos passos={passos} /> : null;
+
+  function gravar(mudar: MudancaDosPassos) {
+    salvar.mutate(mudar, { onSuccess: () => setAberto(null) });
   }
+  function abrir(a: NonNullable<Aberto>, inicial = '') {
+    salvar.reset();
+    setTexto(inicial);
+    setAberto(a);
+  }
+
+  const erro = salvar.isError && (
+    <Alerta className="mb-0">{salvar.error instanceof ErroDeAcesso ? emFrase(salvar.error.message) : 'Não foi possível salvar.'}</Alerta>
+  );
+  const campo = (rotulo: string, aoSalvar: () => void) => (
+    <div className="grid min-w-0 flex-1 gap-2">
+      <textarea
+        aria-label={rotulo}
+        className="campo-caixa h-auto min-h-[3rem] resize-y py-2 text-[14px] leading-relaxed [field-sizing:content]"
+        maxLength={MAXIMO_DO_PASSO}
+        value={texto}
+        onChange={(e) => setTexto(e.target.value)}
+        autoFocus
+      />
+      {erro}
+      <div className="flex gap-2">
+        <Button size="sm" onClick={aoSalvar} disabled={ocupado || !semNumeroInicial(texto)}>
+          Salvar
+        </Button>
+        <Button size="sm" variant="ghost" onClick={() => setAberto(null)} disabled={ocupado}>
+          Cancelar
+        </Button>
+      </div>
+    </div>
+  );
 
   return (
     <div className="grid gap-3">
-      <div className="flex items-center justify-between gap-3">
-        <h3 className="sobretitulo">Passo a passo</h3>
-        {editavel && texto === null && (
-          <Button variant="ghost" size="sm" className="-my-1 text-primary-forte hover:text-primary-forte print:hidden" onClick={() => setTexto(passos.join('\n'))}>
-            <Pencil aria-hidden />
-            Editar passos
-          </Button>
-        )}
-      </div>
-      {texto !== null ? (
-        <div className="grid gap-3">
-          <textarea
-            aria-label="Passo a passo, um por linha"
-            className="campo-caixa h-auto min-h-[9rem] resize-y py-2.5 text-[14px] leading-relaxed"
-            value={texto}
-            onChange={(e) => setTexto(e.target.value)}
-            autoFocus
-          />
-          {salvar.isError && <Alerta>Não foi possível salvar.</Alerta>}
-          <div className="flex gap-2">
-            <Button size="sm" onClick={gravar} disabled={salvar.isPending}>
-              Salvar
-            </Button>
-            <Button size="sm" variant="ghost" onClick={() => setTexto(null)}>
-              Cancelar
-            </Button>
-          </div>
+      {naTela.length > 0 && (
+        <ol aria-label="Passo a passo" className="grid max-w-[70ch] gap-3.5">
+          {naTela.map((p, posicao) => {
+            const n = posicao + 1;
+            const editando = aberto?.tipo === 'editar' && aberto.indice === p.indice;
+            const removendo = aberto?.tipo === 'remover' && aberto.indice === p.indice;
+            return (
+              <li key={p.indice} className="flex gap-3.5 text-[14.5px] leading-relaxed">
+                <NumeroDoPasso numero={n} />
+                {editando ? (
+                  campo(`Passo ${n}`, () => gravar((atuais) => comPassoTrocado(atuais, p.indice, texto)))
+                ) : (
+                  <div className="flex min-w-0 flex-1 flex-wrap items-start justify-between gap-x-3 gap-y-1">
+                    <span className="min-w-0 flex-1 whitespace-pre-line pt-px">{p.texto}</span>
+                    {removendo ? (
+                      <span className="flex flex-wrap items-center gap-2 print:hidden">
+                        <span className="text-[13px] font-medium">Remover este passo?</span>
+                        <Button size="sm" variant="destructive" disabled={ocupado} onClick={() => gravar((atuais) => semOPasso(atuais, p.indice))}>
+                          Remover
+                        </Button>
+                        <Button size="sm" variant="ghost" disabled={ocupado} onClick={() => setAberto(null)}>
+                          Cancelar
+                        </Button>
+                      </span>
+                    ) : (
+                      <span className="-my-1 flex shrink-0 gap-0.5 print:hidden">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`Editar passo ${n}`}
+                          title="Editar"
+                          disabled={ocupado}
+                          onClick={() => abrir({ tipo: 'editar', indice: p.indice }, p.texto)}
+                        >
+                          <Pencil aria-hidden />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`Subir passo ${n}`}
+                          title="Subir"
+                          disabled={ocupado || posicao === 0}
+                          onClick={() => gravar((atuais) => comPassoMovido(atuais, p.indice, -1))}
+                        >
+                          <ChevronUp aria-hidden />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`Descer passo ${n}`}
+                          title="Descer"
+                          disabled={ocupado || posicao === naTela.length - 1}
+                          onClick={() => gravar((atuais) => comPassoMovido(atuais, p.indice, 1))}
+                        >
+                          <ChevronDown aria-hidden />
+                        </Button>
+                        <Button variant="ghost" size="icon" aria-label={`Remover passo ${n}`} title="Remover" disabled={ocupado} onClick={() => abrir({ tipo: 'remover', indice: p.indice })}>
+                          <Trash2 aria-hidden />
+                        </Button>
+                      </span>
+                    )}
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      )}
+      {aberto?.tipo === 'novo' ? (
+        <div className="flex max-w-[70ch] gap-3.5">
+          <NumeroDoPasso numero={naTela.length + 1} />
+          {campo(`Passo ${naTela.length + 1}`, () => gravar((atuais) => comPassoNovo(atuais, texto)))}
         </div>
-      ) : passos.length === 0 ? (
-        <p className="rounded-md border border-dashed border-border px-4 py-3 text-[14px] text-muted-foreground">Passo a passo ainda não cadastrado.</p>
       ) : (
-        <ListaDePassos passos={passos} />
+        <>
+          {aberto?.tipo !== 'editar' && erro}
+          {naTela.length < MAXIMO_DE_PASSOS && (
+            <div className="print:hidden">
+              <Button variant="outline" size="sm" disabled={ocupado} onClick={() => abrir({ tipo: 'novo' })}>
+                <Plus aria-hidden />
+                Adicionar passo
+              </Button>
+            </div>
+          )}
+        </>
       )}
     </div>
   );
@@ -82,14 +206,14 @@ export function NumeroDoPasso({ numero }: { numero: number }) {
   );
 }
 
-/** Os passos numerados pela posição (o número digitado no começo de um passo sai: `semNumeroInicial`). */
+/** Os passos numerados pela posição (o número digitado no começo de um passo sai e o passo vazio não conta). */
 export function ListaDePassos({ passos }: { passos: readonly string[] }) {
   return (
     <ol aria-label="Passo a passo" className="grid max-w-[70ch] gap-3.5">
-      {passos.map(semNumeroInicial).map((p, i) => (
-        <li key={i} className="flex gap-3.5 text-[14.5px] leading-relaxed">
+      {passosParaMostrar(passos).map((p, i) => (
+        <li key={p.indice} className="flex gap-3.5 text-[14.5px] leading-relaxed">
           <NumeroDoPasso numero={i + 1} />
-          <span className="min-w-0 whitespace-pre-line pt-px">{p}</span>
+          <span className="min-w-0 whitespace-pre-line pt-px">{p.texto}</span>
         </li>
       ))}
     </ol>
