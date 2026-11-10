@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  camposQueMudaram,
   comCompartilhamento,
   comNovidade,
   diaEmSaoPaulo,
@@ -87,8 +88,31 @@ describe('novidades do Regra 3: o registro', () => {
   it('o texto sugerido para compartilhar cada tipo', () => {
     const e = (tipo: NovidadeDoRegra3['tipo']): NovidadeDoRegra3 => ({ id: 'x', tipo, item: 'produto', itemId: 'p', nome: 'Torta', dia: '', em: '' });
     expect(textoSugerido(e('produto-novo'))).toMatch(/Nossos modelos/);
-    expect(textoSugerido(e('produto-alterado'))).toBe('Você pode atualizar a sua cópia com a versão do Regra 3 ou continuar com a sua.');
+    expect(textoSugerido(e('produto-alterado'))).toBe('Você pode atualizar a sua cópia com a versão do Festa salva ou continuar com a sua.');
     expect(textoSugerido(e('natal-entrou'))).toMatch(/Natal/);
+  });
+
+  it('o que mudou no produto e na receita: uma lista curta, sem repetir, na ordem de sempre', () => {
+    const antes = { id: 'p', nome: 'Torta', categoria: 'Doces', percentualVenda: 2, fotos: [{ id: 'f1', tipo: 'image/png' }], disponibilidade: 'a-venda' };
+    expect(camposQueMudaram('produto', antes, { ...antes, percentualVenda: 3, precoInformado: 10, fotos: [] })).toEqual(['preço', 'fotos']);
+    // a vitrine (esgotado, fora da vitrine) não é mudança
+    expect(camposQueMudaram('produto', antes, { ...antes, disponibilidade: 'esgotado' })).toEqual([]);
+    expect(camposQueMudaram('produto', antes, { ...antes, pesoUnitario: 80, servePessoas: 4 })).toEqual(['peso', 'outros detalhes']);
+    const receita = { id: 'r', titulo: 'Torta', categoria: 'Doces', blocos: [], passos: ['Assar'] };
+    expect(camposQueMudaram('receita', receita, { ...receita, titulo: 'Torta da casa', passos: ['Assar', 'Servir'], blocos: [{ nome: 'Massa' }] })).toEqual([
+      'nome',
+      'itens da receita',
+      'passo a passo',
+    ]);
+  });
+
+  it('a entrada alterada junta o que mudou no dia; o texto sugerido diz o que mudou', () => {
+    const r1 = comNovidade(vazio(), { tipo: 'produto-alterado', item: 'produto', itemId: 'p', nome: 'Torta', mudou: ['fotos'] }, '2026-11-09T15:00:00.000Z');
+    const r2 = comNovidade(r1, { tipo: 'produto-alterado', item: 'produto', itemId: 'p', nome: 'Torta', mudou: ['preço', 'fotos'] }, '2026-11-09T16:00:00.000Z');
+    expect(r2.entradas).toHaveLength(1);
+    expect(r2.entradas[0].mudou).toEqual(['preço', 'fotos']);
+    expect(textoSugerido(r2.entradas[0])).toBe('Mudou: preço e fotos. Você pode atualizar a sua cópia com a versão do Festa salva ou continuar com a sua.');
+    expect(textoSugerido({ ...r2.entradas[0], mudou: ['nome', 'preço', 'fotos'] })).toMatch(/^Mudou: nome, preço e fotos\. /);
   });
 });
 

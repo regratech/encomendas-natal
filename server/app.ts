@@ -56,7 +56,7 @@ import {
   lerEntrada,
   copiarReceitasDoRegra3,
   marcarNoNatal,
-  marcarReceitaOferecida,
+  marcarReceitasOferecidas,
   atualizarComORegra3,
   avisarOsBuffets,
   comDestinatarios,
@@ -67,6 +67,8 @@ import {
   MENSAGEM_AVISO_SEM_MODELO,
   MENSAGEM_NOVIDADE_DESCONHECIDA,
   MENSAGEM_SEM_DESTINATARIOS,
+  MENSAGEM_JA_RECEBERAM,
+  MENSAGEM_PRODUTO_FORA_DOS_MODELOS,
   type Destinatario,
   type OrigemDoCompartilhar,
   MENSAGEM_AVISO_SEM_ATUALIZACAO,
@@ -1606,7 +1608,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     }
   });
 
-  // "Atualizar com a versão do Regra 3" (desenho de 09/11/2026, item 4): só o administrador do buffet do endereço (nunca
+  // "Atualizar com a versão do Festa salva" (desenho de 09/11/2026, item 4): só o administrador do buffet do endereço (nunca
   // o Regra 3), e só com um aviso "modelo atualizado" mandado a este buffet (o servidor confere)
   app.post('/api/caixa-de-entrada/atualizar', async (c) => {
     const recusa = await doAdmDeOutroBuffet(c);
@@ -1695,13 +1697,20 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     const recusa = await doAdmDoRegra3(c);
     if (recusa) return recusa;
     const item = c.req.query('item');
+    const tipo = c.req.query('origem');
     const id = c.req.query('id');
     try {
-      const doItem = (item === 'produto' || item === 'receita') && id ? { item: item as 'produto' | 'receita', id } : undefined;
-      return c.json({ buffets: await destinatarios(fonte, await buffetsAtivos(), doItem) });
+      // o item de Nossos modelos (`item`) ou a entrada / a novidade do sistema (`origem`), para dizer quem já recebeu
+      const origem: OrigemDoCompartilhar | undefined =
+        (item === 'produto' || item === 'receita') && id
+          ? { tipo: 'modelo', item, id }
+          : (tipo === 'registro' || tipo === 'sistema') && id
+            ? { tipo, id }
+            : undefined;
+      return c.json({ buffets: await destinatarios(fonte, await buffetsAtivos(), origem) });
     } catch (erro) {
-      if (erro instanceof Error && (erro.message === MENSAGEM_PRODUTO_DESCONHECIDO || erro.message === MENSAGEM_RECEITA_DESCONHECIDA))
-        return c.json({ erro: erro.message, acesso: true }, 400);
+      const conhecidas = [MENSAGEM_PRODUTO_DESCONHECIDO, MENSAGEM_RECEITA_DESCONHECIDA, MENSAGEM_PRODUTO_FORA_DOS_MODELOS, MENSAGEM_NOVIDADE_DESCONHECIDA];
+      if (erro instanceof Error && conhecidas.includes(erro.message)) return c.json({ erro: erro.message, acesso: true }, 400);
       return responderErro(c, erro);
     }
   });
@@ -1722,7 +1731,15 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
       const { aviso, buffets } = await compartilharNovidade(fonte, await buffetsAtivos(), { origem, para: paraDoCorpo(corpo.para), titulo: texto(corpo.titulo), texto: texto(corpo.texto) });
       return c.json({ aviso: { id: aviso.id }, buffets });
     } catch (erro) {
-      const conhecidas = [MENSAGEM_SEM_DESTINATARIOS, MENSAGEM_NOVIDADE_DESCONHECIDA, MENSAGEM_AVISO_SEM_TEXTO, MENSAGEM_PRODUTO_DESCONHECIDO, MENSAGEM_RECEITA_DESCONHECIDA];
+      const conhecidas = [
+        MENSAGEM_SEM_DESTINATARIOS,
+        MENSAGEM_NOVIDADE_DESCONHECIDA,
+        MENSAGEM_AVISO_SEM_TEXTO,
+        MENSAGEM_PRODUTO_DESCONHECIDO,
+        MENSAGEM_RECEITA_DESCONHECIDA,
+        MENSAGEM_JA_RECEBERAM,
+        MENSAGEM_PRODUTO_FORA_DOS_MODELOS,
+      ];
       if (erro instanceof Error && conhecidas.includes(erro.message)) return c.json({ erro: erro.message, acesso: true }, 400);
       return responderErro(c, erro);
     }
@@ -1761,9 +1778,11 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     if (!quem.adm) return recusar(c, quem);
     if (buffetDoPedido(c).id !== REGRA_3) return c.json({ erro: MENSAGEM_SEM_PERMISSAO, acesso: true }, 403);
     const corpo = await lerCorpo(c);
-    if (typeof corpo.id !== 'string' || typeof corpo.oferecida !== 'boolean') return c.json({ erro: MENSAGEM_RECEITA_DESCONHECIDA, acesso: true }, 400);
+    // uma (`id`) ou várias (`ids`: "Oferecer todas" e "Tirar todas", proposta 10e)
+    const pedidas = Array.isArray(corpo.ids) ? idsDoCorpo(corpo) : typeof corpo.id === 'string' ? [corpo.id] : [];
+    if (!pedidas.length || typeof corpo.oferecida !== 'boolean') return c.json({ erro: MENSAGEM_RECEITA_DESCONHECIDA, acesso: true }, 400);
     try {
-      await marcarReceitaOferecida(fonte, REGRA_3, corpo.id, corpo.oferecida);
+      await marcarReceitasOferecidas(fonte, REGRA_3, pedidas, corpo.oferecida);
       return c.json({ ok: true });
     } catch (erro) {
       if (erro instanceof Error && erro.message === MENSAGEM_RECEITA_DESCONHECIDA) return c.json({ erro: erro.message, acesso: true }, 400);

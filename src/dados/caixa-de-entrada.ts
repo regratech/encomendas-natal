@@ -15,11 +15,12 @@ const lista = <T>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
 
 /** Um aviso enviado como o Regra 3 vê: com os nomes dos buffets de destino (sem a lista: todos). */
 export type AvisoEnviado = AvisoDaPlataforma & { destinatarios?: string[] };
-/** Um buffet da janela "Compartilhar"; `temCopia`: já tem o item (vem marcado). */
+/** Um buffet da janela "Compartilhar"; `temCopia`: já tem o item (vem marcado); `jaRecebeu`: já recebeu isto (proposta 10a). */
 export interface Destinatario {
   id: string;
   nome: string;
   temCopia?: boolean;
+  jaRecebeu?: boolean;
 }
 export interface NovidadesDoRegra3 {
   entradas: NovidadeDoRegra3[];
@@ -53,7 +54,7 @@ export function criarCaixaDeEntrada(buscar: Buscar = buscarPadrao) {
     async marcarTodas(): Promise<void> {
       await pedir(buscar, `${base()}/lidas`, { todas: true });
     },
-    /** "Atualizar com a versão do Regra 3": troca a cópia do buffet pelo item do aviso (o servidor confere). */
+    /** "Atualizar com a versão do Festa salva": troca a cópia do buffet pelo item do aviso (o servidor confere). */
     async atualizarModelo(id: string): Promise<void> {
       await pedir(buscar, `${base()}/atualizar`, { id });
     },
@@ -66,9 +67,16 @@ export function criarCaixaDeEntrada(buscar: Buscar = buscarPadrao) {
       const r = await pedir(buscar, enderecoDaApi('/plataforma/novidades'));
       return { entradas: lista(r.entradas), sistema: lista(r.sistema) };
     },
-    /** Os buffets da janela "Compartilhar"; com o item, os que têm a cópia vêm com `temCopia`. */
-    async destinatarios(item?: { item: 'produto' | 'receita'; id: string }): Promise<Destinatario[]> {
-      const busca = item ? `?item=${encodeURIComponent(item.item)}&id=${encodeURIComponent(item.id)}` : '';
+    /**
+     * Os buffets da janela "Compartilhar"; com a origem, os que já receberam vêm com `jaRecebeu`; com o item de Nossos
+     * modelos, os que têm a cópia vêm com `temCopia`.
+     */
+    async destinatarios(origem?: OrigemDoCompartilhar): Promise<Destinatario[]> {
+      const busca = !origem
+        ? ''
+        : origem.tipo === 'modelo'
+          ? `?item=${encodeURIComponent(origem.item)}&id=${encodeURIComponent(origem.id)}`
+          : `?origem=${origem.tipo}&id=${encodeURIComponent(origem.id)}`;
       return lista((await pedir(buscar, enderecoDaApi(`/plataforma/destinatarios${busca}`))).buffets);
     },
     /** "Compartilhar": devolve a quantos buffets foi. */

@@ -103,12 +103,17 @@ export function NossosModelos() {
     mutationFn: ({ id, valor }: { id: string; valor: boolean }) => api.oferecerReceita(id, valor),
     onSuccess: () => consultas.invalidateQueries({ queryKey: ['nossos-modelos'] }),
   });
+  // "Oferecer todas" e "Tirar todas" (proposta 10e): as receitas à vista, numa gravação só
+  const oferecerVarias = useMutation({
+    mutationFn: ({ ids, valor }: { ids: string[]; valor: boolean }) => api.oferecerReceitas(ids, valor),
+    onSuccess: () => consultas.invalidateQueries({ queryKey: ['nossos-modelos'] }),
+  });
 
   const dados = lista.data;
   const ocupado = mudar.isPending;
   const copiarProdutos = (ids: string[]) => mudar.mutateAsync({ acao: 'copiar-produtos', ids });
   const excluirProdutos = (ids: string[]) => mudar.mutateAsync({ acao: 'excluir-produtos', ids });
-  const comAviso = comEncomenda || mudar.isError || natal.isError || oferecer.isError;
+  const comAviso = comEncomenda || mudar.isError || natal.isError || oferecer.isError || oferecerVarias.isError;
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -128,7 +133,8 @@ export function NossosModelos() {
             dados={dados}
             aoMarcar={(id, valor) => natal.mutate({ id, valor })}
             aoOferecer={(id, valor) => oferecer.mutate({ id, valor })}
-            ocupado={natal.isPending || oferecer.isPending}
+            aoOferecerVarias={(ids, valor) => oferecerVarias.mutate({ ids, valor })}
+            ocupado={natal.isPending || oferecer.isPending || oferecerVarias.isPending}
           />
         ) : aba === 'produtos' ? (
           <ListaParaCopiar
@@ -162,6 +168,7 @@ export function NossosModelos() {
             {mudar.isError && <Alerta className="mb-0">{mensagemDo(mudar.error)}</Alerta>}
             {natal.isError && <Alerta className="mb-0">{mensagemDo(natal.error)}</Alerta>}
             {oferecer.isError && <Alerta className="mb-0">{mensagemDo(oferecer.error)}</Alerta>}
+            {oferecerVarias.isError && <Alerta className="mb-0">{mensagemDo(oferecerVarias.error)}</Alerta>}
           </div>
         )}
       </div>
@@ -379,12 +386,14 @@ function NoRegra3({
   dados,
   aoMarcar,
   aoOferecer,
+  aoOferecerVarias,
   ocupado,
 }: {
   aba: Aba;
   dados: Modelos;
   aoMarcar(id: string, natal: boolean): void;
   aoOferecer(id: string, oferecida: boolean): void;
+  aoOferecerVarias(ids: string[], oferecida: boolean): void;
   ocupado: boolean;
 }) {
   const caixa = useMemo(() => criarCaixaDeEntrada(), []);
@@ -411,9 +420,22 @@ function NoRegra3({
         </ul>
       </section>
     );
+  const paraOferecer = visiveis.filter((i) => !i.marcado).map((i) => i.id);
+  const paraTirar = visiveis.filter((i) => i.marcado).map((i) => i.id);
   return (
     <div>
       <div className="mb-4">{campoDeBusca}</div>
+      {/* proposta 10e: as receitas à vista (com a busca e a pílula), de uma vez */}
+      {ehReceitas && (
+        <div className="mb-4 flex flex-wrap justify-end gap-2">
+          <Button variant="outline" size="sm" disabled={ocupado || paraOferecer.length === 0} onClick={() => aoOferecerVarias(paraOferecer, true)}>
+            Oferecer todas
+          </Button>
+          <Button variant="outline" size="sm" disabled={ocupado || paraTirar.length === 0} onClick={() => aoOferecerVarias(paraTirar, false)}>
+            Tirar todas
+          </Button>
+        </div>
+      )}
       {pilulas}
       <ListaPorCategoria
         rotulo={ehReceitas ? 'Receitas' : 'Produtos'}
@@ -456,7 +478,7 @@ function NoRegra3({
 function AvisarOsBuffets({ caixa, item, id, nome }: { caixa: ClienteDaCaixa; item: 'produto' | 'receita'; id: string; nome: string }) {
   const [aberto, setAberto] = useState(false);
   const [enviado, setEnviado] = useState<number | null>(null);
-  const titulo = item === 'produto' ? `Produto atualizado no Regra 3: ${emFrase(nome)}` : `Receita atualizada no Regra 3: ${emFrase(nome)}`;
+  const titulo = item === 'produto' ? `Produto atualizado no Festa salva: ${emFrase(nome)}` : `Receita atualizada no Festa salva: ${emFrase(nome)}`;
   return (
     <>
       <Button

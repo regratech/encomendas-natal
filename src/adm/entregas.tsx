@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Car, ChevronLeft, ChevronRight, Store, Truck } from 'lucide-react';
+import { Car, ChevronLeft, ChevronRight, Store, Truck, Users } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { AtribuirEntrega, BotaoDaAtribuicao } from '@/adm/atribuir-entrega';
@@ -7,6 +7,7 @@ import { EscolherVeiculo } from '@/adm/escolher-veiculo';
 import { useMudarEntrega } from '@/adm/usar-mudar-entrega';
 import { CAMINHO_DOS_ENTREGADORES } from '@/adm/usuarios';
 import { JanelaDeVeiculos } from '@/adm/veiculos';
+import { useSessaoAdm } from '@/autenticacao/sessao';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { RecebimentoDoPedido } from '@/componentes/recebimento-do-pedido';
 import { SeloDeSituacao, textoDaSituacaoDaEntrega } from '@/componentes/selo-de-situacao';
@@ -19,6 +20,7 @@ import { rotuloDaEntrega } from '@/dominio/agenda';
 import { atribuicaoLida, perguntaVeiculo, usaVeiculo } from '@/dominio/atribuicao';
 import type { EntregadorNaTela } from '@/dominio/entregadores';
 import { formatarReais } from '@/dominio/dinheiro';
+import { podeAcessar } from '@/dominio/permissoes';
 import { ehRetirada, MENSAGEM_AGUARDANDO_CONFIRMACAO, SITUACOES_DA_ENTREGA, numeroDoPedido, podeMudarEntrega, type Pedido, type SituacaoDaEntrega } from '@/dominio/pedidos';
 import { rotuloDoVeiculo, veiculosDoTipo, type Veiculo } from '@/dominio/veiculos';
 import { emFrase } from '@/lib/titulo';
@@ -224,6 +226,8 @@ export function Entregas() {
   const veiculosAberto = busca.get('veiculos') === '1';
   // o cadastro dos entregadores saiu daqui (14/10/2026): o endereço antigo (?entregadores=1) leva a Configurações
   const entregadoresAntigo = busca.get('entregadores') === '1';
+  // proposta 13b (10/11/2026): os entregadores (Configurações › Acessos da equipe › Entrega) a um clique daqui, para quem abre Configurações
+  const { perfil } = useSessaoAdm();
   const mudarVeiculos = (aberto: boolean) =>
     setBusca(
       (b) => {
@@ -260,6 +264,14 @@ export function Entregas() {
         titulo="Entregas"
         acao={
           <div className="flex flex-wrap gap-2">
+            {podeAcessar(perfil, 'configuracoes') && (
+              <Button asChild variant="outline">
+                <Link to={`${CAMINHO_DOS_ENTREGADORES}#entregadores`}>
+                  <Users aria-hidden />
+                  Entregadores
+                </Link>
+              </Button>
+            )}
             <Button variant="outline" onClick={() => mudarVeiculos(true)}>
               <Car aria-hidden />
               Veículos

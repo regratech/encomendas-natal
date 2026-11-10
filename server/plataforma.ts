@@ -29,15 +29,18 @@ import {
   CHAVE_DAS_NOVIDADES_DO_REGRA3,
   comCompartilhamento,
   comNovidade,
+  diaEmSaoPaulo,
+  ehDeConteudo,
   registroGuardado,
   TEXTO_DO_AVISO_DE_MODELO,
   type Compartilhamento,
   type NovidadeDoRegra3,
   type OrigemDaNovidade,
+  type RegistroDoRegra3,
 } from '@/dominio/novidades-do-regra3';
 import { NOVIDADES_DO_SISTEMA, type NovidadeDoSistema } from '@/dominio/novidades-do-sistema';
 import { emFrase } from '@/lib/titulo';
-import { avisosDoBuffet, enviarAviso, guardarAviso, novoAviso } from './caixa-de-entrada';
+import { avisosDaPlataforma, avisosDoBuffet, enviarAviso, guardarAviso, novoAviso } from './caixa-de-entrada';
 import { CHAVE_DOS_AVISOS_DA_PLATAFORMA } from '@/dominio/caixa-de-entrada';
 import { CHAVES_DE_QUEM_PEDE, chavesPrevistas } from './chaves-dos-metodos';
 import type { FonteDeDados } from './fonte-de-dados';
@@ -252,7 +255,7 @@ async function lerCatalogoDoRegra3(fonte: FonteDeDados): Promise<CatalogoLido> {
   });
 }
 
-export const MENSAGEM_PRODUTO_DESCONHECIDO = 'Um dos produtos escolhidos não existe mais no Regra 3. Atualize a lista e escolha de novo.';
+export const MENSAGEM_PRODUTO_DESCONHECIDO = 'Um dos produtos escolhidos não existe mais no Festa salva. Atualize a lista e escolha de novo.';
 
 /** O que vai para o buffet ("Produtos Festa salva"). */
 export interface CatalogoInicial {
@@ -638,7 +641,7 @@ export async function excluirImportados(fonte: FonteDeDados, buffetId: string, i
 // mesmas do botão "Produtos Festa salva"; as receitas sozinhas, por `copiarReceitasDoRegra3`. O catálogo do Regra 3 só é
 // lido; a única coisa que muda nele é a marca do Natal, e só pelo administrador do Regra 3 (`marcarNoNatal`).
 
-export const MENSAGEM_RECEITA_DESCONHECIDA = 'Uma das receitas escolhidas não existe mais no Regra 3. Atualize a lista e escolha de novo.';
+export const MENSAGEM_RECEITA_DESCONHECIDA = 'Uma das receitas escolhidas não existe mais no Festa salva. Atualize a lista e escolha de novo.';
 
 export interface ProdutoDosModelos {
   id: string;
@@ -730,20 +733,28 @@ export async function copiarReceitasDoRegra3(fonte: FonteDeDados, buffetId: stri
  * Oferece ou deixa de oferecer uma receita do Regra 3 aos buffets (só o Regra 3: a rota confere o administrador dele). A
  * receita que passa a ser oferecida entra nas novidades do Regra 3 ("Receita oferecida"; deixar de oferecer não entra).
  */
-export async function marcarReceitaOferecida(fonte: FonteDeDados, buffetId: string, id: string, oferecida: boolean) {
+export const marcarReceitaOferecida = (fonte: FonteDeDados, buffetId: string, id: string, oferecida: boolean) => marcarReceitasOferecidas(fonte, buffetId, [id], oferecida);
+
+/**
+ * Várias receitas de uma vez ("Oferecer todas" e "Tirar todas", proposta 10e), numa gravação só, pela mesma regra de
+ * `marcarReceitaOferecida` (cada receita que passa a ser oferecida entra nas novidades). Uma que não existe recusa tudo.
+ */
+export async function marcarReceitasOferecidas(fonte: FonteDeDados, buffetId: string, ids: readonly string[], oferecida: boolean) {
   if (buffetId !== REGRA_3) throw new Error('Só o Regra 3 escolhe as receitas oferecidas.');
   const exec = fonte.abrir(REGRA_3);
   await exec.precarregar([...CHAVES_DA_LEITURA, CHAVE_DAS_NOVIDADES_DO_REGRA3]);
   await exec.executar(async (repos, arm) => {
     const receitas = lerLista<Receita>(arm, CHAVES_DO_CATALOGO.receitas) ?? (await repos.receitas.listar());
-    const receita = receitas.find((r) => r.id === id);
-    if (!receita) throw new Error(MENSAGEM_RECEITA_DESCONHECIDA);
+    const pedidas = [...new Set(ids)].map((id) => receitas.find((r) => r.id === id));
+    if (!pedidas.length || pedidas.some((r) => !r)) throw new Error(MENSAGEM_RECEITA_DESCONHECIDA);
     const lista = new Set(lerLista<string>(arm, CHAVE_RECEITAS_OFERECIDAS) ?? []);
-    const novidade = oferecida && !lista.has(id);
-    if (oferecida) lista.add(id);
-    else lista.delete(id);
+    const novas = (pedidas as Receita[]).filter((r) => oferecida && !lista.has(r.id));
+    for (const r of pedidas as Receita[]) {
+      if (oferecida) lista.add(r.id);
+      else lista.delete(r.id);
+    }
     arm.setItem(CHAVE_RECEITAS_OFERECIDAS, JSON.stringify([...lista]));
-    if (novidade) registrarNovidade(arm, { tipo: 'receita-oferecida', item: 'receita', itemId: id, nome: receita.titulo });
+    for (const r of novas) registrarNovidade(arm, { tipo: 'receita-oferecida', item: 'receita', itemId: r.id, nome: r.titulo });
   });
 }
 
@@ -781,7 +792,7 @@ function registrarNovidade(arm: Storage, mudanca: Pick<NovidadeDoRegra3, 'tipo' 
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// "Avisar os buffets" e "Atualizar com a versão do Regra 3" (desenho de 09/11/2026, item 4). Mudar um produto ou uma
+// "Avisar os buffets" e "Atualizar com a versão do Festa salva" (desenho de 09/11/2026, item 4). Mudar um produto ou uma
 // receita no Regra 3 nunca mexe nas cópias dos outros buffets sozinho. O ADM do Regra 3 avisa (`avisarOsBuffets`): vai
 // um aviso "Festa salva" só aos buffets que têm a cópia daquele item. Cada buffet escolhe: "Atualizar com a versão do
 // Regra 3" (`atualizarComORegra3`) troca a cópia dele pela versão atual do Regra 3, numa gravação só; quem não clica
@@ -793,7 +804,7 @@ export { TEXTO_DO_AVISO_DE_MODELO };
 /** O recado opcional do ADM do Regra 3, que vai no fim do texto. */
 export const MAXIMO_DO_RECADO = 500;
 export const MENSAGEM_AVISO_SEM_ATUALIZACAO = 'Este aviso não tem o que atualizar no seu buffet.';
-export const MENSAGEM_SEM_A_COPIA = 'Este item não está mais no seu buffet. Para ter a versão do Regra 3, copie de novo em "Nossos modelos".';
+export const MENSAGEM_SEM_A_COPIA = 'Este item não está mais no seu buffet. Para ter a versão do Festa salva, copie de novo em "Nossos modelos".';
 
 type ItemDoAviso = AcaoDeAtualizarModelo['item'];
 
@@ -874,7 +885,7 @@ export async function avisarOsBuffets(
   const acao: AcaoDeAtualizarModelo = { tipo: 'atualizar-modelo', item: pedido.item, id: pedido.id, nome };
   await enviarAviso(fonte, {
     tipo: TIPO_DO_AVISO_DE_MODELO,
-    titulo: pedido.item === 'produto' ? `Produto atualizado no Regra 3: ${emFrase(nome)}` : `Receita atualizada no Regra 3: ${emFrase(nome)}`,
+    titulo: pedido.item === 'produto' ? `Produto atualizado no Festa salva: ${emFrase(nome)}` : `Receita atualizada no Festa salva: ${emFrase(nome)}`,
     texto: recado ? `${TEXTO_DO_AVISO_DE_MODELO}\n\n${recado}` : TEXTO_DO_AVISO_DE_MODELO,
     para,
     acao: { ...acao },
@@ -926,7 +937,7 @@ function produtoAtualizado(doRegra3: Produto, copia: Produto, receitaId: string)
 }
 
 /**
- * "Atualizar com a versão do Regra 3": o buffet troca a cópia dele do item do aviso pela versão atual do Regra 3. O
+ * "Atualizar com a versão do Festa salva": o buffet troca a cópia dele do item do aviso pela versão atual do Regra 3. O
  * servidor confere que o aviso é para este buffet e tem o que atualizar (`MENSAGEM_AVISO_SEM_ATUALIZACAO`) e que o buffet
  * ainda tem a cópia (`MENSAGEM_SEM_A_COPIA`). Produto: os campos do Regra 3 (menos `MANTIDOS_DO_BUFFET`), a receita dele
  * (e os insumos, com saldo zero os novos), a embalagem que faltar, as fotos e os vídeos (os antigos saem, se nenhum outro
@@ -989,6 +1000,10 @@ export async function atualizarComORegra3(fonte: FonteDeDados, buffetId: string,
 export const MENSAGEM_SEM_DESTINATARIOS = 'Escolha pelo menos um buffet.';
 export const MENSAGEM_NOVIDADE_DESCONHECIDA = 'Esta novidade não está mais na lista. Atualize a página.';
 export const MENSAGEM_AVISO_SEM_MODELO = 'Este aviso não tem o que copiar para o seu buffet.';
+/** Proposta 10a: com "Todos", as lojas que já receberam ficam de fora; todas já receberam. */
+export const MENSAGEM_JA_RECEBERAM = 'Todas as lojas já receberam este aviso. Para mandar de novo, escolha as lojas uma a uma.';
+/** Proposta 10d: o produto que não aparece em Nossos modelos (fora da vitrine do Regra 3 ou sem receita) não é compartilhado. */
+export const MENSAGEM_PRODUTO_FORA_DOS_MODELOS = 'Este produto não está em "Nossos modelos": está fora da vitrine ou sem receita. Para compartilhar, ponha na vitrine e ligue uma receita.';
 /** O tipo do aviso de uma entrada das novidades do Regra 3 e o de uma novidade do sistema. */
 export const TIPO_DA_NOVIDADE = 'novidade';
 export const TIPO_DA_NOVIDADE_DO_SISTEMA = 'novidade-do-sistema';
@@ -1009,6 +1024,67 @@ export type OrigemDoCompartilhar = OrigemDaNovidade | { tipo: 'modelo'; item: It
 
 const CHAVES_DAS_NOVIDADES = [...CHAVES_DE_QUEM_PEDE, CHAVE_DAS_NOVIDADES_DO_REGRA3];
 
+/** As lojas de uma marca de compartilhado (a marca antiga, sem a lista: as do aviso dela). */
+const recebidosDe = (marca: Compartilhamento | undefined, avisos: readonly AvisoDaPlataforma[]): string[] =>
+  !marca ? [] : (marca.para ?? avisos.find((a) => a.id === marca.avisoId)?.para ?? []);
+
+/**
+ * Proposta 10a (10/11/2026): as lojas que já receberam o que vai ser compartilhado, para não mandar de novo sem querer.
+ *  - a novidade do sistema e a entrada do registro: as lojas da marca dela;
+ *  - a entrada de conteúdo (produto ou receita novos ou alterados) também conta o "Avisar os buffets" do mesmo item
+ *    mandado depois da última mudança da entrada;
+ *  - o "Avisar os buffets" (Nossos modelos) conta, no mesmo dia (de São Paulo) e depois da última mudança do item, os
+ *    outros "Avisar os buffets" e as entradas de conteúdo do item compartilhadas.
+ */
+function jaReceberam(registro: RegistroDoRegra3, avisos: readonly AvisoDaPlataforma[], origem: OrigemDoCompartilhar, agora: string): Set<string> {
+  const lojas = new Set<string>();
+  const somar = (ids: readonly string[]) => ids.forEach((id) => lojas.add(id));
+  const avisosDoModelo = (item: ItemDoAviso, id: string, desde: string) =>
+    avisos.filter((a) => a.tipo === TIPO_DO_AVISO_DE_MODELO && ehAcaoDeAtualizarModelo(a.acao) && a.acao.item === item && a.acao.id === id && a.em >= desde);
+  if (origem.tipo === 'sistema') somar(recebidosDe(registro.sistema[origem.id], avisos));
+  else if (origem.tipo === 'registro') {
+    const entrada = registro.entradas.find((e) => e.id === origem.id);
+    if (!entrada) return lojas;
+    somar(recebidosDe(entrada.compartilhado, avisos));
+    if (ehDeConteudo(entrada.tipo)) avisosDoModelo(entrada.item, entrada.itemId, entrada.em).forEach((a) => somar(a.para ?? []));
+  } else {
+    const hoje = diaEmSaoPaulo(agora);
+    const doItem = registro.entradas.filter((e) => e.item === origem.item && e.itemId === origem.id && ehDeConteudo(e.tipo));
+    const ultimaMudanca = doItem.reduce((maior, e) => (e.em > maior ? e.em : maior), '');
+    avisosDoModelo(origem.item, origem.id, ultimaMudanca)
+      .filter((a) => diaEmSaoPaulo(a.em) === hoje)
+      .forEach((a) => somar(a.para ?? []));
+    doItem
+      .filter((e) => e.compartilhado && e.compartilhado.em >= ultimaMudanca && diaEmSaoPaulo(e.compartilhado.em) === hoje)
+      .forEach((e) => somar(recebidosDe(e.compartilhado, avisos)));
+  }
+  return lojas;
+}
+
+/** O item (produto ou receita) do que vai ser compartilhado; a entrada que não existe mais: `MENSAGEM_NOVIDADE_DESCONHECIDA`. */
+function itemDaOrigem(registro: RegistroDoRegra3, origem: OrigemDoCompartilhar): { item: ItemDoAviso; id: string } | undefined {
+  if (origem.tipo === 'sistema') {
+    if (!NOVIDADES_DO_SISTEMA.some((n) => n.id === origem.id)) throw new Error(MENSAGEM_NOVIDADE_DESCONHECIDA);
+    return undefined;
+  }
+  if (origem.tipo === 'modelo') return { item: origem.item, id: origem.id };
+  const entrada = registro.entradas.find((e) => e.id === origem.id);
+  if (!entrada) throw new Error(MENSAGEM_NOVIDADE_DESCONHECIDA);
+  return { item: entrada.item, id: entrada.itemId };
+}
+
+/**
+ * O item que vai num aviso (proposta 10d): o produto precisa estar em Nossos modelos (na vitrine do Regra 3 e com a
+ * receita, `oferecido`), senão `MENSAGEM_PRODUTO_FORA_DOS_MODELOS` (antes, o sem receita dizia "não existe mais").
+ */
+function itemParaCompartilhar(catalogo: CatalogoLido, item: ItemDoAviso, id: string) {
+  if (item === 'produto') {
+    const produto = catalogo.produtos.find((p) => p.id === id);
+    if (produto && !oferecido(produto, catalogo)) throw new Error(MENSAGEM_PRODUTO_FORA_DOS_MODELOS);
+  }
+  return itemDoRegra3(catalogo, item, id);
+}
+
 async function registroDoRegra3(fonte: FonteDeDados) {
   const exec = fonte.abrir(REGRA_3);
   await exec.precarregar(CHAVES_DAS_NOVIDADES);
@@ -1025,21 +1101,28 @@ export async function lerNovidadesDoRegra3(fonte: FonteDeDados): Promise<Novidad
 }
 
 /**
- * Os buffets da janela "Compartilhar" (os ativos, menos o Regra 3). Com o item (o "Avisar os buffets" de Nossos modelos),
- * cada um diz se tem a cópia (`temCopia`, para já vir marcado).
+ * Os buffets da janela "Compartilhar" (os ativos, menos o Regra 3). Com a origem, cada um diz se já recebeu
+ * (`jaRecebeu`, proposta 10a) e o produto fora de Nossos modelos recusa já aqui (proposta 10d: a janela diz por quê).
+ * Com o item de Nossos modelos ("Avisar os buffets"), cada um diz também se tem a cópia (`temCopia`, para já vir marcado).
  */
 export async function destinatarios(
   fonte: FonteDeDados,
   ativos: readonly Destinatario[],
-  item?: { item: ItemDoAviso; id: string },
+  origem?: OrigemDoCompartilhar,
   avisar: (mensagem: string) => void = (m) => console.warn(m),
-): Promise<(Destinatario & { temCopia?: boolean })[]> {
+): Promise<(Destinatario & { temCopia?: boolean; jaRecebeu?: boolean })[]> {
   const lista = ativos.filter((b) => b.id !== REGRA_3).map(({ id, nome }) => ({ id, nome }));
-  if (!item) return lista;
+  if (!origem) return lista;
+  const registro = await registroDoRegra3(fonte);
+  const item = itemDaOrigem(registro, origem);
+  const ja = jaReceberam(registro, await avisosDaPlataforma(fonte), origem, new Date().toISOString());
+  const comJa = lista.map((b) => ({ ...b, jaRecebeu: ja.has(b.id) }));
+  if (!item) return comJa;
   const catalogo = await lerCatalogoDoRegra3(fonte);
-  itemDoRegra3(catalogo, item.item, item.id);
+  itemParaCompartilhar(catalogo, item.item, item.id);
+  if (origem.tipo !== 'modelo') return comJa;
   const comCopia = await buffetsComACopia(fonte, catalogo, lista.map((b) => b.id), item.item, item.id, avisar);
-  return lista.map((b) => ({ ...b, temCopia: comCopia.has(b.id) }));
+  return comJa.map((b) => ({ ...b, temCopia: comCopia.has(b.id) }));
 }
 
 /**
@@ -1054,23 +1137,16 @@ export async function compartilharNovidade(
   pedido: { origem: OrigemDoCompartilhar; para: 'todos' | readonly string[]; titulo: string; texto: string },
 ): Promise<{ aviso: AvisoDaPlataforma; buffets: number }> {
   const podem = new Set(ativos.map((b) => b.id).filter((id) => id !== REGRA_3));
-  const para = pedido.para === 'todos' ? [...podem] : [...new Set(pedido.para)].filter((id) => podem.has(id));
-  if (!para.length) throw new Error(MENSAGEM_SEM_DESTINATARIOS);
   const { origem } = pedido;
-  let tipo = TIPO_DA_NOVIDADE_DO_SISTEMA;
-  let item: { item: ItemDoAviso; id: string } | undefined;
-  if (origem.tipo === 'sistema') {
-    if (!NOVIDADES_DO_SISTEMA.some((n) => n.id === origem.id)) throw new Error(MENSAGEM_NOVIDADE_DESCONHECIDA);
-  } else if (origem.tipo === 'registro') {
-    const entrada = (await registroDoRegra3(fonte)).entradas.find((e) => e.id === origem.id);
-    if (!entrada) throw new Error(MENSAGEM_NOVIDADE_DESCONHECIDA);
-    tipo = TIPO_DA_NOVIDADE;
-    item = { item: entrada.item, id: entrada.itemId };
-  } else {
-    tipo = TIPO_DO_AVISO_DE_MODELO;
-    item = { item: origem.item, id: origem.id };
-  }
-  const acao: AcaoDeAtualizarModelo | undefined = item && { tipo: 'atualizar-modelo', ...item, nome: itemDoRegra3(await lerCatalogoDoRegra3(fonte), item.item, item.id).nome };
+  const registroLido = await registroDoRegra3(fonte);
+  const item = itemDaOrigem(registroLido, origem);
+  const tipo = origem.tipo === 'sistema' ? TIPO_DA_NOVIDADE_DO_SISTEMA : origem.tipo === 'registro' ? TIPO_DA_NOVIDADE : TIPO_DO_AVISO_DE_MODELO;
+  const acao: AcaoDeAtualizarModelo | undefined = item && { tipo: 'atualizar-modelo', ...item, nome: itemParaCompartilhar(await lerCatalogoDoRegra3(fonte), item.item, item.id).nome };
+  // proposta 10a: com "Todos", quem já recebeu fica de fora; a loja escolhida uma a uma recebe (de propósito)
+  const avisosLidos = await avisosDaPlataforma(fonte);
+  const ja = jaReceberam(registroLido, avisosLidos, origem, new Date().toISOString());
+  const para = pedido.para === 'todos' ? [...podem].filter((id) => !ja.has(id)) : [...new Set(pedido.para)].filter((id) => podem.has(id));
+  if (!para.length) throw new Error(pedido.para === 'todos' && podem.size ? MENSAGEM_JA_RECEBERAM : MENSAGEM_SEM_DESTINATARIOS);
   const aviso = novoAviso({
     tipo,
     titulo: pedido.titulo,
@@ -1081,7 +1157,9 @@ export async function compartilharNovidade(
   });
   // o aviso e as marcas numa gravação só do Regra 3: a receita oferecida, a entrada (ou a novidade do sistema)
   // compartilhada e o aviso. Nunca sai um aviso de uma receita que não está oferecida.
-  const marca: Compartilhamento = { em: aviso.em, buffets: para.length, avisoId: aviso.id };
+  const anterior = origem.tipo === 'sistema' ? registroLido.sistema[origem.id] : origem.tipo === 'registro' ? registroLido.entradas.find((e) => e.id === origem.id)?.compartilhado : undefined;
+  const todasAsLojas = [...new Set([...recebidosDe(anterior, avisosLidos), ...para])];
+  const marca: Compartilhamento = { em: aviso.em, buffets: todasAsLojas.length, avisoId: aviso.id, para: todasAsLojas };
   const exec = fonte.abrir(REGRA_3);
   await exec.precarregar([...CHAVES_DAS_NOVIDADES, CHAVE_RECEITAS_OFERECIDAS, CHAVE_DOS_AVISOS_DA_PLATAFORMA]);
   await exec.executar(async (_repos, arm) => {

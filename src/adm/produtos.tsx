@@ -13,6 +13,7 @@ import { useRepositorios } from '@/dados/contexto';
 import { categoriasDaTela } from '@/dominio/categorias';
 import { arredondar, formatarReais } from '@/dominio/dinheiro';
 import { precoDeVenda } from '@/dominio/precificacao';
+import { podeAcessar } from '@/dominio/permissoes';
 import {
   apareceNaLoja,
   comDisponibilidade,
@@ -30,7 +31,7 @@ import { JanelaDoProduto } from './janela-do-produto';
 import { JanelaDasCategorias } from './janela-das-categorias';
 import { JanelaDoProdutoNovo } from './novo-produto';
 import { BotaoImportarPlanilha } from './botao-importar-planilha';
-import { copiaNoBuffet, PainelProdutosFestasalva, semAcento, useProdutosFestasalva } from './produtos-festasalva';
+import { semAcento, VerEmNossosModelos } from './produtos-festasalva';
 import { BarraDaSelecao, BOTAO_DA_BARRA, PilulasDeCategoria } from './selecao-em-lote';
 
 /** Muda só a disponibilidade no produto guardado, na hora: é um controle de estado, não de preço. */
@@ -91,6 +92,9 @@ function estaNaAba(p: Produto, aba: AbaDosProdutos, ehRegra3: boolean): boolean 
  * vitrine" para os selecionados. Também desde 10/11/2026: a aba "Do Regra 3" chama-se "Produtos Festa salva", as pílulas
  * de categoria de Receitas filtram a aba (voltam a "Todas" ao trocar de aba) e, nela, a busca fica na barra do painel do
  * Regra 3; os copiados que a lista do Regra 3 não mostra ficam embaixo, com o título "Já no seu cardápio".
+ * Proposta 12 (10/11/2026): copiar do Festa salva fica só em Nossos modelos. A aba "Produtos Festa salva" é a lista dos
+ * que a loja já copiou, igual às outras abas (a busca, as pílulas, a seleção com "Pôr na vitrine" e "Tirar da vitrine"),
+ * com "Ver em Nossos modelos" para copiar outros (o painel de importar saiu daqui).
  */
 export function Produtos() {
   const produtos = useProdutos();
@@ -101,24 +105,17 @@ export function Produtos() {
   const [categoriasAbertas, setCategoriasAbertas] = useState(false);
   const [aba, setAba] = useState<AbaDosProdutos>('meus-produtos');
   const ehRegra3 = useEhORegra3();
-  const { produtosFestasalva: veOPainel } = useSessaoAdm();
+  const { perfil } = useSessaoAdm();
   const abas = ehRegra3 ? ABAS_DOS_PRODUTOS.filter((a) => a.id !== 'do-regra3') : ABAS_DOS_PRODUTOS;
   const pronto = !!produtos.data && !!embalagens.data && !!categorias.data;
   const erro = produtos.isError || embalagens.isError || categorias.isError;
   // na ordem da lista do buffet (04/11/2026); o produto antigo de uma categoria fora da lista fica numa com o nome gravado
-  const festasalva = useProdutosFestasalva();
-  // na aba "Do Regra 3", as cópias que a lista do Regra 3 já leva até a janela não se repetem embaixo
-  const naListaDoRegra3 = new Set(
-    pronto ? (festasalva.data ?? []).filter((x) => x.noCardapio).flatMap((x) => copiaNoBuffet(produtos.data!, x.id)?.id ?? []) : [],
-  );
   const [busca, setBusca] = useState('');
   const [categoria, setCategoria] = useState<string | null>(null);
   const termo = semAcento(busca.trim());
-  const daAba = pronto ? produtos.data!.filter((p) => estaNaAba(p, aba, ehRegra3) && !(aba === 'do-regra3' && naListaDoRegra3.has(p.id))) : [];
-  // o painel do Regra 3 está na aba (só o administrador de outro buffet o vê)
-  const comPainel = aba === 'do-regra3' && veOPainel;
-  // as pílulas: as categorias que a aba tem (na aba do Regra 3, também as da lista de lá), na ordem da lista do buffet
-  const guardadas = [...daAba.map((p) => p.categoria), ...(comPainel ? (festasalva.data ?? []).map((p) => p.categoria) : [])];
+  const daAba = pronto ? produtos.data!.filter((p) => estaNaAba(p, aba, ehRegra3)) : [];
+  // as pílulas: as categorias que a aba tem, na ordem da lista do buffet
+  const guardadas = daAba.map((p) => p.categoria);
   const categoriasDaAba = categoriasDaTela(categorias.data ?? [], guardadas).filter((c) => guardadas.includes(c));
   const lista = daAba.filter((p) => (!termo || semAcento(p.nome).includes(termo)) && (categoria === null || p.categoria === categoria));
   const [marcados, setMarcados] = useState<ReadonlySet<string>>(new Set());
@@ -186,22 +183,10 @@ export function Produtos() {
             />
           </div>
           <div role="tabpanel" id={`painel-${aba}`} aria-labelledby={`aba-${aba}`}>
-            {!comPainel && <div className="mb-4">{campoDeBusca}</div>}
-            {!comPainel && pilulas}
-            {aba === 'do-regra3' && (
-              <PainelProdutosFestasalva
-                busca={busca}
-                categoria={categoria}
-                campoDeBusca={campoDeBusca}
-                filtros={pilulas}
-                abrirACopia={(idNoRegra3) => {
-                  const copia = copiaNoBuffet(produtos.data!, idNoRegra3);
-                  return copia && { aoClicar: () => setAberto(copia.id) };
-                }}
-              />
-            )}
-            {/* na aba do Regra 3, os copiados que a lista de lá não mostra (para nenhum ficar sem caminho), com título */}
-            {comPainel && lista.length > 0 && <h2 className="mb-4 font-titulo text-lg font-semibold">Já no seu cardápio</h2>}
+            {/* proposta 12: copiar outros produtos do Festa salva é em Nossos modelos */}
+            {aba === 'do-regra3' && podeAcessar(perfil, 'nossos-modelos') && <VerEmNossosModelos aba="produtos" />}
+            <div className="mb-4">{campoDeBusca}</div>
+            {pilulas}
             {lista.length > 0 && (
               // como em Pedidos: a seleção sempre à mão; as ações só com algum selecionado
               <BarraDaSelecao

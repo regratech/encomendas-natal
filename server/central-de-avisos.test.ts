@@ -22,7 +22,14 @@ import { criarBancosNaMemoria } from './banco-de-chaves';
 import { configuracaoDosEnderecos, criarCatalogoNaMemoria, REGRA_3 } from './buffets';
 import { criarFonteSemEstado } from './fonte-de-dados';
 import { criarAdministradoresNaMemoria, criarMembrosNaMemoria } from './membros';
-import { CHAVE_RECEITAS_OFERECIDAS, criarRegistroDaPlataformaNaMemoria, MENSAGEM_AVISO_SEM_MODELO, MENSAGEM_SEM_DESTINATARIOS } from './plataforma';
+import {
+  CHAVE_RECEITAS_OFERECIDAS,
+  criarRegistroDaPlataformaNaMemoria,
+  MENSAGEM_AVISO_SEM_MODELO,
+  MENSAGEM_JA_RECEBERAM,
+  MENSAGEM_PRODUTO_FORA_DOS_MODELOS,
+  MENSAGEM_SEM_DESTINATARIOS,
+} from './plataforma';
 
 const PRODUCAO = configuracaoDosEnderecos({ DOMINIO_PRINCIPAL: 'exemplo.test', NODE_ENV: 'production' });
 const HOST_R3 = 'regra3.exemplo.test';
@@ -94,6 +101,8 @@ describe('novidades do Regra 3: o registro', () => {
       ['produto-alterado', P1.id],
       ['produto-novo', novo.id],
     ]);
+    // o que mudou no produto alterado (proposta 10b)
+    expect(lidas.entradas.find((e) => e.tipo === 'produto-alterado')?.mudou).toEqual(['descrição']);
     expect(lidas.sistema.map((s) => s.id)).toEqual(NOVIDADES_DO_SISTEMA.map((s) => s.id));
     expect(lidas.sistema[0].compartilhado).toBeUndefined();
 
@@ -199,8 +208,8 @@ describe('Compartilhar', () => {
     expect((await b.adm.postar('/api/produtos-festasalva/importar', { ids: [P1.id] })).status).toBe(200);
     const destinatarios = await corpo<{ buffets: { id: string; nome: string; temCopia?: boolean }[] }>(dona.buscar(`/api/plataforma/destinatarios?item=produto&id=${P1.id}`));
     expect(destinatarios.buffets.sort((x, y) => x.nome.localeCompare(y.nome))).toEqual([
-      { id: b.id, nome: 'Buffet b', temCopia: true },
-      { id: c.id, nome: 'Buffet c', temCopia: false },
+      { id: b.id, nome: 'Buffet b', temCopia: true, jaRecebeu: false },
+      { id: c.id, nome: 'Buffet c', temCopia: false, jaRecebeu: false },
     ]);
     const semItem = await corpo<{ buffets: { id: string; temCopia?: boolean }[] }>(dona.buscar('/api/plataforma/destinatarios'));
     expect(semItem.buffets.every((x) => x.temCopia === undefined)).toBe(true);
@@ -271,5 +280,94 @@ describe('Novo aviso com destinatários', () => {
     const b = await buffet('b');
     expect((await caixa(dona)).regra3).toBe(true);
     expect((await caixa(b.adm)).regra3).toBeUndefined();
+  });
+});
+
+describe('Compartilhar de novo (proposta 10a) e o produto fora de Nossos modelos (10d)', () => {
+  const alterarP1 = async (dona: Nav) => {
+    const p1 = (await resultado<Produto[]>(dona.chamar('produtos', 'listar'))).find((p) => p.id === P1.id)!;
+    await dona.chamar('produtos', 'salvar', { ...p1, descricao: `Outra descrição ${Math.random()}` });
+    return (await novidades(dona)).entradas.find((e) => e.itemId === P1.id && e.tipo === 'produto-alterado')!;
+  };
+  type Lista = { buffets: { id: string; jaRecebeu?: boolean }[] };
+
+  it('a mesma entrada não vai de novo a quem já recebeu ("Todos" pula); escolher a loja de novo manda; a marca conta as lojas sem repetir', async () => {
+    const { dona, buffet } = await montar();
+    const b = await buffet('b');
+    const c = await buffet('c');
+    const entrada = await alterarP1(dona);
+    expect((await compartilhar(dona, { origem: { tipo: 'registro', id: entrada.id }, para: [b.id] })).status).toBe(200);
+
+    const lista = await corpo<Lista>(dona.buscar(`/api/plataforma/destinatarios?origem=registro&id=${entrada.id}`));
+    expect(Object.fromEntries(lista.buffets.map((x) => [x.id, x.jaRecebeu]))).toEqual({ [b.id]: true, [c.id]: false });
+
+    const todos = await compartilhar(dona, { origem: { tipo: 'registro', id: entrada.id }, para: 'todos' });
+    expect(await corpo(todos)).toMatchObject({ buffets: 1 });
+    expect((await caixa(b.adm)).festaSalva).toHaveLength(1);
+    expect((await caixa(c.adm)).festaSalva).toHaveLength(1);
+    expect((await novidades(dona)).entradas.find((e) => e.id === entrada.id)?.compartilhado).toMatchObject({ buffets: 2 });
+
+    const nada = await compartilhar(dona, { origem: { tipo: 'registro', id: entrada.id }, para: 'todos' });
+    expect(nada.status).toBe(400);
+    expect(await corpo(nada)).toMatchObject({ erro: MENSAGEM_JA_RECEBERAM });
+
+    // escolhida de novo, a loja recebe (de propósito)
+    expect(await corpo(await compartilhar(dona, { origem: { tipo: 'registro', id: entrada.id }, para: [b.id] }))).toMatchObject({ buffets: 1 });
+    expect((await caixa(b.adm)).festaSalva).toHaveLength(2);
+    expect((await novidades(dona)).entradas.find((e) => e.id === entrada.id)?.compartilhado).toMatchObject({ buffets: 2 });
+  });
+
+  it('a novidade do sistema também não vai de novo a quem já recebeu', async () => {
+    const { dona, buffet } = await montar();
+    const b = await buffet('b');
+    const c = await buffet('c');
+    const [sistema] = NOVIDADES_DO_SISTEMA;
+    await compartilhar(dona, { origem: { tipo: 'sistema', id: sistema.id }, para: [b.id] });
+    expect(await corpo(await compartilhar(dona, { origem: { tipo: 'sistema', id: sistema.id }, para: 'todos' }))).toMatchObject({ buffets: 1 });
+    expect((await caixa(b.adm)).festaSalva).toHaveLength(1);
+    expect((await caixa(c.adm)).festaSalva).toHaveLength(1);
+  });
+
+  it('os dois caminhos do mesmo item no mesmo dia: quem recebeu por "Avisar os buffets" não recebe pela entrada, e o contrário', async () => {
+    const { dona, buffet } = await montar();
+    const b = await buffet('b');
+    const c = await buffet('c');
+    const entrada = await alterarP1(dona);
+    expect((await compartilhar(dona, { origem: { tipo: 'modelo', item: 'produto', id: P1.id }, para: [b.id] })).status).toBe(200);
+    expect(await corpo(await compartilhar(dona, { origem: { tipo: 'registro', id: entrada.id }, para: 'todos' }))).toMatchObject({ buffets: 1 });
+    expect((await caixa(b.adm)).festaSalva).toHaveLength(1);
+
+    // e a entrada compartilhada conta para o "Avisar os buffets" do mesmo dia
+    const lista = await corpo<Lista>(dona.buscar(`/api/plataforma/destinatarios?item=produto&id=${P1.id}`));
+    expect(lista.buffets.every((x) => x.jaRecebeu)).toBe(true);
+    const nada = await compartilhar(dona, { origem: { tipo: 'modelo', item: 'produto', id: P1.id }, para: 'todos' });
+    expect(await corpo(nada)).toMatchObject({ erro: MENSAGEM_JA_RECEBERAM });
+    expect((await caixa(c.adm)).festaSalva).toHaveLength(1);
+
+    // uma mudança nova do produto depois disso abre outra entrada, que vai a todos de novo
+    const outra = await alterarP1(dona);
+    expect(outra.id).not.toBe(entrada.id);
+    expect(await corpo(await compartilhar(dona, { origem: { tipo: 'registro', id: outra.id }, para: 'todos' }))).toMatchObject({ buffets: 2 });
+  });
+
+  it('o produto fora da vitrine ou sem receita não é compartilhado: a janela e o servidor dizem por quê', async () => {
+    const { dona, buffet, r3 } = await montar();
+    await buffet('b');
+    const p1 = (await resultado<Produto[]>(dona.chamar('produtos', 'listar'))).find((p) => p.id === P1.id)!;
+    await dona.chamar('produtos', 'salvar', { ...p1, descricao: 'Outra', disponibilidade: 'oculto' });
+    const entrada = (await novidades(dona)).entradas.find((e) => e.itemId === P1.id)!;
+    const janela = await dona.buscar(`/api/plataforma/destinatarios?origem=registro&id=${entrada.id}`);
+    expect(janela.status).toBe(400);
+    expect(await corpo(janela)).toMatchObject({ erro: MENSAGEM_PRODUTO_FORA_DOS_MODELOS });
+    const r = await compartilhar(dona, { origem: { tipo: 'registro', id: entrada.id }, para: 'todos' });
+    expect(r.status).toBe(400);
+    expect(await corpo(r)).toMatchObject({ erro: MENSAGEM_PRODUTO_FORA_DOS_MODELOS });
+    expect(r3.getItem(CHAVE_DOS_AVISOS_DA_PLATAFORMA)).toBeNull();
+
+    // sem receita: a mesma explicação (antes dizia "não existe mais")
+    const semReceita = { ...p1, id: 'sem-receita', nome: 'Sem receita', receitaId: undefined, disponibilidade: 'a-venda' as const };
+    r3.setItem('encomendas:produtos', JSON.stringify([...lerLista<Produto>(r3, 'encomendas:produtos'), semReceita]));
+    const modelo = await compartilhar(dona, { origem: { tipo: 'modelo', item: 'produto', id: 'sem-receita' }, para: 'todos' });
+    expect(await corpo(modelo)).toMatchObject({ erro: MENSAGEM_PRODUTO_FORA_DOS_MODELOS });
   });
 });

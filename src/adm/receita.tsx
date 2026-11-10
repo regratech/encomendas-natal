@@ -1,10 +1,13 @@
-import { Check, Printer } from 'lucide-react';
+import { Check, CookingPot, Printer } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
+import { useSessaoAdm } from '@/autenticacao/sessao';
 import { Alerta, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { Voltar } from '@/componentes/voltar';
 import { usePrecos, useReceitas } from '@/dados/consultas';
+import { usePreparos } from '@/dados/consultas-estoque';
+import { podeAcessar } from '@/dominio/permissoes';
 import { calcularReceita, type PreparoCalculado, type TabelaDePrecos } from '@/dominio/custos';
 import { formatarReais } from '@/dominio/dinheiro';
 import { ehReceitaNova } from '@/dominio/fichas';
@@ -59,6 +62,7 @@ function Ficha({ receita, precos }: { receita: DadosDaReceita; precos: TabelaDeP
           <h1 className="mt-1.5 text-[26px] font-semibold leading-tight sm:text-[32px]">{emFrase(receita.titulo)}</h1>
         </div>
         <div className="flex flex-wrap gap-2 print:hidden">
+          <VerPreparoPronto receitaId={receita.id} />
           <ExcluirReceita receita={receita} />
           <Button variant="outline" size="sm" onClick={() => window.print()}>
             <Printer aria-hidden />
@@ -92,6 +96,26 @@ function Ficha({ receita, precos }: { receita: DadosDaReceita; precos: TabelaDeP
       ))}
     </div>
   );
+}
+
+/**
+ * "Ver preparo pronto" (proposta 13c, 10/11/2026): a receita que guarda um preparo pronto no Estoque leva a ele (com
+ * vários, um por preparo, com o nome). Só para quem abre Preparos prontos.
+ */
+export function VerPreparoPronto({ receitaId }: { receitaId: string }) {
+  const { perfil } = useSessaoAdm();
+  const pode = podeAcessar(perfil, 'preparos');
+  const preparos = usePreparos();
+  if (!pode) return null;
+  const daReceita = (preparos.data ?? []).filter((p) => p.receitaId === receitaId);
+  return daReceita.map((p) => (
+    <Button key={p.id} asChild variant="outline" size="sm">
+      <Link to={`/adm/preparos?preparo=${encodeURIComponent(p.id)}`}>
+        <CookingPot aria-hidden />
+        {daReceita.length === 1 ? 'Ver preparo pronto' : `Ver preparo pronto: ${emFrase(p.nome)}`}
+      </Link>
+    </Button>
+  ));
 }
 
 /** A escala da receita (½×, 1×, 2×, 3×): só a vista; multiplica quantidades e custos, nunca os preços. */

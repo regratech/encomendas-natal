@@ -43,8 +43,10 @@ function servidor(regra3 = false) {
       return json({ excluidos: { mantidos: [] } });
     }
     if (endereco === '/api/nossos-modelos/receitas/oferecer') {
-      if (corpo.oferecida) oferecidas.add(corpo.id);
-      else oferecidas.delete(corpo.id);
+      for (const id of (corpo.ids as string[] | undefined) ?? [corpo.id as string]) {
+        if (corpo.oferecida) oferecidas.add(id);
+        else oferecidas.delete(id);
+      }
       return json({ ok: true });
     }
     if (endereco === '/api/nossos-modelos/avisar') return json({ buffets: corpo.id === 'salada' ? 0 : 2 });
@@ -89,14 +91,15 @@ describe('Nossos modelos nas telas', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('o item do menu fica logo acima de Relatório', async () => {
+  it('o item do menu é o 4º de Cardápio (proposta 12)', async () => {
     const u = userEvent.setup();
     renderizarApp('/adm/pedidos');
     await entrar(u);
     await screen.findByRole('heading', { name: 'Todos os pedidos', level: 1 });
     const menu = within(screen.getAllByRole('navigation', { name: 'Áreas da administração' })[0]);
+    await u.click(menu.getByRole('button', { name: 'Cardápio' }));
     const links = menu.getAllByRole('link').map((l) => l.textContent);
-    expect(links.slice(-3)).toEqual(['Nossos modelos', 'Relatório', 'Configurações']);
+    expect(links.slice(links.indexOf('Produtos'), links.indexOf('Produtos') + 5)).toEqual(['Produtos', 'Receitas', 'Embalagens', 'Nossos modelos', 'Relatório']);
     expect(menu.getByRole('link', { name: 'Nossos modelos' })).toHaveAttribute('href', '/adm/nossos-modelos');
   });
 
@@ -243,6 +246,24 @@ describe('Nossos modelos nas telas', () => {
     await waitFor(() => expect((painel().getByLabelText('Molho da salada: oferecer') as HTMLInputElement).checked).toBe(true));
   });
 
+  it('no Regra 3, Receitas: "Oferecer todas" e "Tirar todas" (proposta 10e), nas receitas à vista', async () => {
+    s = servidor(true);
+    vi.stubGlobal('fetch', s.fetch);
+    const u = userEvent.setup();
+    renderizarApp('/adm/nossos-modelos');
+    await entrar(u);
+    await u.click(await screen.findByRole('tab', { name: 'Receitas' }));
+    await painel().findByLabelText('Molho da salada: oferecer');
+    await u.click(painel().getByRole('button', { name: 'Oferecer todas' }));
+    await waitFor(() => expect(s.pedidos.find((p) => p.corpo?.ids)?.corpo).toEqual({ ids: ['r-salada'], oferecida: true }));
+    await waitFor(() => expect((painel().getByLabelText('Molho da salada: oferecer') as HTMLInputElement).checked).toBe(true));
+    expect(painel().getByRole('button', { name: 'Oferecer todas' })).toBeDisabled();
+    // com a busca, só as que estão à vista
+    await u.type(painel().getByLabelText('Buscar receita'), 'massa');
+    await u.click(painel().getByRole('button', { name: 'Tirar todas' }));
+    await waitFor(() => expect(s.pedidos.filter((p) => p.corpo?.ids).at(-1)?.corpo).toEqual({ ids: ['r-torta'], oferecida: false }));
+  });
+
   it('no Regra 3, o ADM que não é da plataforma: sem "Avisar os buffets"', async () => {
     s = servidor(true);
     vi.stubGlobal('fetch', s.fetch);
@@ -266,8 +287,8 @@ describe('Nossos modelos nas telas', () => {
     expect(janela.getByRole('radio', { name: 'Escolher buffets' })).toBeChecked();
     expect(await janela.findByRole('checkbox', { name: 'Buffet Um' })).toBeChecked();
     expect(janela.getByRole('checkbox', { name: 'Buffet Dois' })).not.toBeChecked();
-    expect(janela.getByLabelText('Título')).toHaveValue('Produto atualizado no Regra 3: Torta de frango');
-    expect(janela.getByLabelText('Texto')).toHaveValue('Você pode atualizar a sua cópia com a versão do Regra 3 ou continuar com a sua.');
+    expect(janela.getByLabelText('Título')).toHaveValue('Produto atualizado no Festa salva: Torta de frango');
+    expect(janela.getByLabelText('Texto')).toHaveValue('Você pode atualizar a sua cópia com a versão do Festa salva ou continuar com a sua.');
     // a escolha da administradora fica, mesmo quando a lista dos buffets é lida de novo
     await u.click(janela.getByRole('checkbox', { name: 'Buffet Dois' }));
     const pedidosDaLista = () => s.pedidos.filter((p) => p.endereco.startsWith('/api/plataforma/destinatarios')).length;
@@ -287,8 +308,8 @@ describe('Nossos modelos nas telas', () => {
       expect(s.pedidos.find((p) => p.endereco === '/api/plataforma/compartilhar')?.corpo).toEqual({
         origem: { tipo: 'modelo', item: 'produto', id: 'torta' },
         para: ['b1'],
-        titulo: 'Produto atualizado no Regra 3: Torta de frango',
-        texto: 'Você pode atualizar a sua cópia com a versão do Regra 3 ou continuar com a sua. Foto nova.',
+        titulo: 'Produto atualizado no Festa salva: Torta de frango',
+        texto: 'Você pode atualizar a sua cópia com a versão do Festa salva ou continuar com a sua. Foto nova.',
       }),
     );
     expect(await torta.findByText('Aviso enviado para 1 buffet.')).toBeInTheDocument();
@@ -308,7 +329,7 @@ describe('Nossos modelos nas telas', () => {
     const massa = within((await painel().findByText(/Massa de torta/)).closest('li')!);
     await u.click(massa.getByRole('button', { name: 'Avisar os buffets' }));
     const daReceita = within(await screen.findByRole('dialog'));
-    expect(daReceita.getByLabelText('Título')).toHaveValue('Receita atualizada no Regra 3: Massa de torta');
+    expect(daReceita.getByLabelText('Título')).toHaveValue('Receita atualizada no Festa salva: Massa de torta');
     await u.click(await daReceita.findByRole('radio', { name: 'Todos os buffets' }));
     await u.click(daReceita.getByRole('button', { name: 'Compartilhar' }));
     await waitFor(() => expect(s.pedidos.filter((p) => p.endereco === '/api/plataforma/compartilhar').at(-1)?.corpo).toMatchObject({ origem: { tipo: 'modelo', item: 'receita', id: 'r-torta' }, para: 'todos' }));

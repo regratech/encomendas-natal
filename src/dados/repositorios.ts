@@ -145,7 +145,7 @@ import {
 } from '@/dominio/categorias';
 import { acharCupom, aplicarCupom, cupomDoPedido, cupomParaGuardar, MENSAGEM_CUPOM_ESGOTADO, type Cupom, type CupomDoPedido } from '@/dominio/cupons';
 import { caixaGuardada, CHAVE_DA_CAIXA_DO_BUFFET, comItemNovo, type ItemDoBuffet } from '@/dominio/caixa-de-entrada';
-import { CHAVE_DAS_NOVIDADES_DO_REGRA3, comNovidade, registroGuardado } from '@/dominio/novidades-do-regra3';
+import { camposQueMudaram, CHAVE_DAS_NOVIDADES_DO_REGRA3, comNovidade, registroGuardado } from '@/dominio/novidades-do-regra3';
 import { disponibilidadeDe, estaAVenda, PREFIXO_DAS_MIDIAS, videosDoProduto, type Embalagem, type Fornecedor, type Midia, type Produto, type Receita } from '@/dominio/produtos';
 import type { TarefaDeProducao } from '@/dominio/tarefas';
 import type { Veiculo } from '@/dominio/veiculos';
@@ -720,7 +720,9 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
       if (antes && comparavel(antes) === comparavel(depois)) return;
       const tipo = item === 'produto' ? (antes ? 'produto-alterado' : 'produto-novo') : antes ? 'receita-alterada' : 'receita-nova';
       const registro = registroGuardado(armazenamento.getItem(CHAVE_DAS_NOVIDADES_DO_REGRA3));
-      armazenamento.setItem(CHAVE_DAS_NOVIDADES_DO_REGRA3, JSON.stringify(comNovidade(registro, { tipo, item, itemId: depois.id, nome }, new Date().toISOString())));
+      // o que mudou (proposta 10b): só na alterada
+      const mudou = antes ? camposQueMudaram(item, antes, depois) : [];
+      armazenamento.setItem(CHAVE_DAS_NOVIDADES_DO_REGRA3, JSON.stringify(comNovidade(registro, { tipo, item, itemId: depois.id, nome, mudou }, new Date().toISOString())));
     } catch (erro) {
       console.warn('Novidades do Regra 3: a mudança não entrou no registro.', erro instanceof Error ? erro.message : erro);
     }

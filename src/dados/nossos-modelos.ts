@@ -52,6 +52,10 @@ export function criarNossosModelos(buscar: Buscar = buscarPadrao) {
     async oferecerReceita(id: string, oferecida: boolean): Promise<void> {
       await pedir(buscar, `${base()}/receitas/oferecer`, { id, oferecida });
     },
+    /** "Oferecer todas" e "Tirar todas" (proposta 10e): várias de uma vez, numa gravação só. */
+    async oferecerReceitas(ids: string[], oferecida: boolean): Promise<void> {
+      await pedir(buscar, `${base()}/receitas/oferecer`, { ids, oferecida });
+    },
     /** "Avisar os buffets" (só o Regra 3): devolve a quantos buffets o aviso foi (os que têm a cópia). */
     async avisar(item: 'produto' | 'receita', id: string, recado: string): Promise<number> {
       const r = await pedir(buscar, `${base()}/avisar`, { item, id, recado });

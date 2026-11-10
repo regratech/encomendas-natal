@@ -1,4 +1,7 @@
 /**
+ * Desde 10/11/2026 (proposta 12) copiar do Festa salva é só em Nossos modelos: as abas listam o que a loja já copiou, como
+ * as outras abas, com "Ver em Nossos modelos"; o painel de importar saiu (copiar e excluir são testados em Nossos modelos).
+ *
  * "Produtos Festa salva" nas telas (pedido da dona de 05/11/2026; desde 09/11/2026 "a aba já é a janela"): a aba
  * "Do Regra 3" em Produtos e em Receitas (desde 10/11/2026 "Produtos Festa salva" e "Receitas Festa salva"; o conteúdo é o da antiga janela), só em outro buffet (o Regra 3 não vê), com as
  * caixinhas e a marca "Já no seu cardápio" (que abre a cópia do buffet), "Importar" com os marcados que ainda não estão
@@ -11,7 +14,6 @@ import { ACESSO_ADM_DE_TESTE as ACESSO_ADM, criarAcessoLocal } from '@/autentica
 import type { EstadoDaSessao } from '@/autenticacao/acesso';
 import { criarRepositoriosLocais } from '@/dados/repositorios';
 import { renderizarApp } from '../../testes/renderizar';
-import { AVISO_DE_ENCOMENDAS_EM_ABERTO, AVISO_DE_EXCLUIR } from './produtos-festasalva';
 
 type Usuario = ReturnType<typeof userEvent.setup>;
 
@@ -96,108 +98,49 @@ describe('"Produtos Festa salva" nas telas', () => {
     expect(screen.queryByRole('button', { name: 'Produtos Festa salva' })).toBeNull();
   });
 
-  it('em Receitas, a aba "Receitas Festa salva" mostra a mesma lista; "Já no seu cardápio" abre a receita da cópia', async () => {
+  it('em Produtos, a aba "Produtos Festa salva" lista só os copiados, como as outras abas, e leva a Nossos modelos para copiar outros', async () => {
     const copia = await comACopia();
     const u = userEvent.setup();
-    montar('/adm/receitas', OUTRO_BUFFET);
+    montar('/adm/produtos', OUTRO_BUFFET);
     await entrar(u);
-    await screen.findAllByRole('tab');
-    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Minhas receitas', 'Receitas Festa salva']);
-    expect(screen.queryByRole('button', { name: 'Produtos Festa salva' })).toBeNull();
-    const painel = await abrirAba(u, 'Receitas Festa salva');
-    const lista = await within(painel).findByRole('list', { name: 'Produtos Festa salva' });
-    expect(within(lista).getByLabelText('Salada de grãos (Saladas)')).toBeInTheDocument();
-    const marca = within(within(lista).getByText(/Torta de frango/).closest('li')!).getByRole('link', { name: 'Já no seu cardápio' });
-    expect(marca).toHaveAttribute('href', `/adm/receitas/${copia.receitaId}`);
+    const painel = await abrirAba(u, 'Produtos Festa salva');
+    expect(within(painel).getByRole('link', { name: 'Ver em Nossos modelos' })).toHaveAttribute('href', '/adm/nossos-modelos?aba=produtos');
+    // a cópia, com a busca, a seleção e o resto da linha de sempre; o painel de importar saiu
+    const linha = within(painel).getByText(/Torta mousse de alho poró/i).closest('li')!;
+    expect(within(linha).getByLabelText(`${copia.nome}: disponibilidade`)).toBeInTheDocument();
+    expect(within(painel).getAllByRole('listitem')).toHaveLength(1);
+    expect(within(painel).queryByRole('button', { name: 'Importar' })).toBeNull();
+    expect(within(painel).queryByRole('toolbar', { name: 'Produtos Festa salva' })).toBeNull();
+    expect(s.pedidos.some((p) => p.endereco.startsWith('/api/produtos-festasalva'))).toBe(false);
+    await u.type(within(painel).getByRole('searchbox', { name: 'Buscar produto' }), 'nada assim');
+    expect(within(painel).queryByText(/Torta mousse de alho poró/i)).toBeNull();
   });
 
-  it('em Produtos, "Já no seu cardápio" abre a janela do produto do buffet (a cópia)', async () => {
+  it('a linha da cópia abre a janela do produto do buffet', async () => {
     await comACopia();
     const u = userEvent.setup();
     montar('/adm/produtos', OUTRO_BUFFET);
     await entrar(u);
     const painel = await abrirAba(u, 'Produtos Festa salva');
-    const lista = await within(painel).findByRole('list', { name: 'Produtos Festa salva' });
-    await u.click(within(within(lista).getByText(/Torta de frango/).closest('li')!).getByRole('button', { name: 'Já no seu cardápio' }));
+    await u.click(within(painel).getByText(/Torta mousse de alho poró/i));
     expect(within(await screen.findByRole('dialog')).getByRole('heading', { name: /Torta mousse de alho poró/i })).toBeInTheDocument();
   });
 
-  it('a aba: marca "Já no seu cardápio", importa os marcados que faltam e exclui com o aviso antes', async () => {
+  it('em Receitas, a aba "Receitas Festa salva" lista só as copiadas e leva a Nossos modelos para copiar outras', async () => {
+    const repos = criarRepositoriosLocais(localStorage);
+    const receitas = (await repos.receitas.listar()).map((r, i) => (i === 0 ? { ...r, origemNoRegra3: 'r-x' } : r));
+    localStorage.setItem('encomendas:receitas', JSON.stringify(receitas));
     const u = userEvent.setup();
-    montar('/adm/produtos', OUTRO_BUFFET);
+    montar('/adm/receitas', OUTRO_BUFFET);
     await entrar(u);
-    const janela = await abrirAba(u, 'Produtos Festa salva');
-    const lista = await within(janela).findByRole('list', { name: 'Produtos Festa salva' });
-    const linhaDa = (nome: string) => within(lista).getByText(new RegExp(nome)).closest('li')!;
-    expect(within(linhaDa('Torta de frango')).getByText('Já no seu cardápio')).toBeInTheDocument();
-    expect(within(linhaDa('Salada de grãos')).queryByText('Já no seu cardápio')).toBeNull();
-    const importar = within(janela).getByRole('button', { name: 'Importar' });
-    const excluir = within(janela).getByRole('button', { name: 'Excluir' });
-    expect(importar).toBeDisabled();
-    expect(excluir).toBeDisabled();
-
-    // importar: só os marcados que ainda não estão no buffet
-    await u.click(within(janela).getByLabelText('Salada de grãos (Saladas)'));
-    await u.click(within(janela).getByLabelText('Torta de frango (Tortas)'));
-    await u.click(importar);
-    await waitFor(() => expect(s.pedidos.find((p) => p.endereco === '/api/produtos-festasalva/importar')?.corpo).toEqual({ ids: ['salada'] }));
-    await waitFor(() => expect(within(linhaDa('Salada de grãos')).getByText('Já no seu cardápio')).toBeInTheDocument());
-    expect((within(janela).getByLabelText('Salada de grãos (Saladas)') as HTMLInputElement).checked).toBe(false);
-
-    // excluir: pergunta antes; "Cancelar" não manda nada
-    await u.click(within(janela).getByLabelText('Torta de frango (Tortas)'));
-    await u.click(within(janela).getByRole('button', { name: 'Excluir' }));
-    expect(within(janela).getByText(AVISO_DE_EXCLUIR)).toBeInTheDocument();
-    expect(AVISO_DE_EXCLUIR).toBe('Excluir os produtos marcados do seu cardápio? As receitas e os insumos que só eles usam também saem.');
-    await u.click(within(janela).getByRole('button', { name: 'Cancelar' }));
-    expect(within(janela).queryByText(AVISO_DE_EXCLUIR)).toBeNull();
-    expect(s.pedidos.some((p) => p.endereco === '/api/produtos-festasalva/excluir')).toBe(false);
-    await u.click(within(janela).getByRole('button', { name: 'Excluir' }));
-    await u.click(within(within(janela).getByRole('alertdialog')).getByRole('button', { name: 'Excluir' }));
-    await waitFor(() => expect(s.pedidos.find((p) => p.endereco === '/api/produtos-festasalva/excluir')?.corpo).toEqual({ ids: ['torta'] }));
-    await waitFor(() => expect(within(linhaDa('Torta de frango')).queryByText('Já no seu cardápio')).toBeNull());
-  });
-
-  it('o produto com encomenda em aberto fica: a aba avisa', async () => {
-    vi.stubGlobal('fetch', servidor(['torta']).fetch);
-    const u = userEvent.setup();
-    montar('/adm/produtos', OUTRO_BUFFET);
-    await entrar(u);
-    const janela = await abrirAba(u, 'Produtos Festa salva');
-    await u.click(await within(janela).findByLabelText('Torta de frango (Tortas)'));
-    expect(within(janela).queryByText(AVISO_DE_ENCOMENDAS_EM_ABERTO)).toBeNull();
-    await u.click(within(janela).getByRole('button', { name: 'Excluir' }));
-    await u.click(within(within(janela).getByRole('alertdialog')).getByRole('button', { name: 'Excluir' }));
-    expect(await within(janela).findByText('Alguns produtos têm encomendas em aberto e continuam no cardápio até serem entregues.')).toBeInTheDocument();
-    expect(within(janela).getByText('Já no seu cardápio')).toBeInTheDocument();
-  });
-
-  it('a busca da aba filtra a lista do Regra 3 pelo nome (sem acento e sem maiúscula)', async () => {
-    const u = userEvent.setup();
-    montar('/adm/produtos', OUTRO_BUFFET);
-    await entrar(u);
-    const painel = await abrirAba(u, 'Produtos Festa salva');
-    const lista = await within(painel).findByRole('list', { name: 'Produtos Festa salva' });
-    await u.type(within(painel).getByRole('searchbox', { name: 'Buscar produto' }), 'GRAOS');
-    expect(within(lista).getByLabelText('Salada de grãos (Saladas)')).toBeInTheDocument();
-    expect(within(lista).queryByLabelText('Torta de frango (Tortas)')).toBeNull();
-  });
-
-  it('"Marcar todos" marca e desmarca a lista inteira de uma vez', async () => {
-    const u = userEvent.setup();
-    montar('/adm/produtos', OUTRO_BUFFET);
-    await entrar(u);
-    const janela = await abrirAba(u, 'Produtos Festa salva');
-    const todos = (await within(janela).findByLabelText('Marcar todos')) as HTMLInputElement;
-    const caixas = () => within(within(janela).getByRole('list', { name: 'Produtos Festa salva' })).getAllByRole('checkbox') as HTMLInputElement[];
-    await u.click(todos);
-    expect(caixas().every((c) => c.checked)).toBe(true);
-    expect(within(janela).getByRole('button', { name: 'Importar' })).toBeEnabled();
-    expect(within(janela).getByRole('button', { name: 'Excluir' })).toBeEnabled();
-    await u.click(todos);
-    expect(caixas().some((c) => c.checked)).toBe(false);
-    // com só parte marcada, a caixa fica no traço
-    await u.click(caixas()[0]);
-    expect(todos.indeterminate).toBe(true);
+    await screen.findAllByRole('tab');
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Minhas receitas', 'Receitas Festa salva']);
+    const painel = await abrirAba(u, 'Receitas Festa salva');
+    expect(within(painel).getByRole('link', { name: 'Ver em Nossos modelos' })).toHaveAttribute('href', '/adm/nossos-modelos?aba=receitas');
+    expect(within(painel).getAllByRole('link', { name: /preparo|ingrediente/ })).toHaveLength(1);
+    expect(within(painel).getByRole('link', { name: new RegExp(receitas[0].titulo, 'i') })).toHaveAttribute('href', `/adm/receitas/${receitas[0].id}`);
+    expect(within(painel).getByLabelText(`Selecionar ${receitas[0].titulo}`)).toBeInTheDocument();
+    expect(within(painel).queryByRole('button', { name: 'Copiar para o meu buffet' })).toBeNull();
+    expect(within(painel).queryByRole('list', { name: 'Produtos Festa salva' })).toBeNull();
   });
 });

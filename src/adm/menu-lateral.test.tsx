@@ -32,7 +32,7 @@ describe('ADM: menu lateral', () => {
     expect(menu().getByRole('button', { name: 'Pedidos' })).toHaveAttribute('aria-expanded', 'true');
     expect(menu().getByRole('button', { name: 'Produção' })).toHaveAttribute('aria-expanded', 'false');
     expect(menu().getByRole('button', { name: 'Cardápio' })).toHaveAttribute('aria-expanded', 'false');
-    expect(menu().getAllByRole('link').map((l) => l.textContent)).toEqual(['Todos os pedidos', 'Entregas', 'Nossos modelos', 'Relatório', 'Configurações']);
+    expect(menu().getAllByRole('link').map((l) => l.textContent)).toEqual(['Todos os pedidos', 'Entregas', 'Relatório', 'Configurações']);
     expect(menu().getByRole('link', { name: 'Todos os pedidos' })).toHaveAttribute('aria-current', 'page');
 
     // abrir Cardápio mostra Produtos, Receitas e Embalagens
@@ -42,6 +42,8 @@ describe('ADM: menu lateral', () => {
       ['Produtos', '/adm/produtos'],
       ['Receitas', '/adm/receitas'],
       ['Embalagens', '/adm/embalagens'],
+      // proposta 12 (10/11/2026): Nossos modelos é o 4º item de Cardápio
+      ['Nossos modelos', '/adm/nossos-modelos'],
     ]) {
       expect(menu().getByRole('link', { name: nome })).toHaveAttribute('href', rota);
     }
