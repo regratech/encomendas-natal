@@ -6,7 +6,7 @@ import { useEhORegra3 } from '@/autenticacao/sessao';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { Input } from '@/componentes/ui/input';
-import { usePrecos } from '@/dados/consultas';
+import { usePrecos, useProdutos } from '@/dados/consultas';
 import { useCadastro } from '@/dados/consultas-estoque';
 import { calcularReceita, type TabelaDePrecos } from '@/dominio/custos';
 import { formatarReais } from '@/dominio/dinheiro';
@@ -16,7 +16,7 @@ import { cn } from '@/lib/utils';
 import { emFrase } from '@/lib/titulo';
 import { reaisPorUnidade } from './ficha-da-receita-nova';
 import { BotaoImportarPlanilha } from './botao-importar-planilha';
-import { BotaoProdutosFestasalva } from './produtos-festasalva';
+import { copiaNoBuffet, PainelProdutosFestasalva } from './produtos-festasalva';
 
 /** Minúsculas e sem acento, para a busca ignorar os dois. */
 function semAcento(texto: string): string {
@@ -46,10 +46,13 @@ const ABAS_DAS_RECEITAS: { id: AbaDasReceitas; titulo: string; icone: typeof Boo
  * calculado. As receitas da planilha e as novas (criadas em "Nova Receita") ficam na mesma lista. Abas (09/11/2026):
  * "Minhas receitas" (as criadas pelo buffet; a página abre nela) e "Do Regra 3" (as copiadas de lá, com
  * `origemNoRegra3`); no próprio Regra 3 a segunda some e todas são "minhas". A busca e as categorias valem dentro da aba.
+ * "Do Regra 3" "já é a janela" (09/11/2026): no alto, a mesma lista de produtos do Regra 3 que o botão (que saiu)
+ * abria, com "Já no seu cardápio" levando à receita da cópia; embaixo, as receitas copiadas, como antes.
  */
 export function Receitas() {
   const { cadastro, carregando, erro } = useCadastro();
   const precos = usePrecos();
+  const produtos = useProdutos();
   const [busca, setBusca] = useState('');
   const [categoria, setCategoria] = useState<string | null>(null);
   const [aba, setAba] = useState<AbaDasReceitas>('minhas-receitas');
@@ -77,7 +80,6 @@ export function Receitas() {
         acao={
           <div className="flex flex-wrap gap-2">
             <BotaoImportarPlanilha tipos={['receitas']} />
-            <BotaoProdutosFestasalva />
             <Button asChild>
               <Link to="/adm/receitas/nova">
                 <Plus aria-hidden />
@@ -121,23 +123,37 @@ export function Receitas() {
                 onChange={(e) => setBusca(e.target.value)}
               />
             </div>
-            <nav aria-label="Categorias" className="-mx-4 mb-8 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
-              {[null, ...categorias].map((c) => (
-                <button
-                  key={c ?? 'todas'}
-                  type="button"
-                  aria-pressed={categoria === c}
-                  onClick={() => setCategoria(c)}
-                  className={cn(PILULA, categoria === c ? 'border-primary bg-accent font-semibold text-accent-foreground' : 'bg-card text-muted-foreground')}
-                >
-                  {c === null ? 'Todas' : c || SEM_CATEGORIA}
-                </button>
-              ))}
-            </nav>
-            {grupos.length === 0 ? (
-              <p className="py-10 text-center text-muted-foreground">Nenhuma receita encontrada.</p>
-            ) : (
-              grupos.map((g) => <Grupo key={g.categoria} categoria={g.categoria || SEM_CATEGORIA} receitas={g.receitas} precos={precos.data} cadastro={cadastro} />)
+            {aba === 'do-regra3' && (
+              <PainelProdutosFestasalva
+                busca={busca}
+                abrirACopia={(idNoRegra3) => {
+                  const receitaId = copiaNoBuffet(produtos.data ?? [], idNoRegra3)?.receitaId;
+                  return receitaId && cadastro.receitas.some((r) => r.id === receitaId) ? { para: `/adm/receitas/${receitaId}` } : undefined;
+                }}
+              />
+            )}
+            {/* sem receita copiada, a aba "Do Regra 3" é só a lista do Regra 3 */}
+            {(aba !== 'do-regra3' || todas.length > 0) && (
+              <>
+                <nav aria-label="Categorias" className="-mx-4 mb-8 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
+                  {[null, ...categorias].map((c) => (
+                    <button
+                      key={c ?? 'todas'}
+                      type="button"
+                      aria-pressed={categoria === c}
+                      onClick={() => setCategoria(c)}
+                      className={cn(PILULA, categoria === c ? 'border-primary bg-accent font-semibold text-accent-foreground' : 'bg-card text-muted-foreground')}
+                    >
+                      {c === null ? 'Todas' : c || SEM_CATEGORIA}
+                    </button>
+                  ))}
+                </nav>
+                {grupos.length === 0 ? (
+                  <p className="py-10 text-center text-muted-foreground">Nenhuma receita encontrada.</p>
+                ) : (
+                  grupos.map((g) => <Grupo key={g.categoria} categoria={g.categoria || SEM_CATEGORIA} receitas={g.receitas} precos={precos.data} cadastro={cadastro} />)
+                )}
+              </>
             )}
           </div>
         </>

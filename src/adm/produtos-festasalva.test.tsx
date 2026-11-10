@@ -1,7 +1,8 @@
 /**
- * "Produtos Festa salva" nas telas (pedido da dona de 05/11/2026): o botão em Produtos e em Receitas só quando o servidor
- * diz (o administrador de outro buffet; o Regra 3 não vê), a janela com as caixinhas e a marca "Já no seu cardápio",
- * "Importar" com os marcados que ainda não estão no buffet e "Excluir" com o aviso antes.
+ * "Produtos Festa salva" nas telas (pedido da dona de 05/11/2026; desde 09/11/2026 "a aba já é a janela"): a aba
+ * "Do Regra 3" em Produtos e em Receitas (o nome da aba fica; o conteúdo é o da antiga janela), só em outro buffet (o Regra 3 não vê), com as
+ * caixinhas e a marca "Já no seu cardápio" (que abre a cópia do buffet), "Importar" com os marcados que ainda não estão
+ * no buffet e "Excluir" com o aviso antes. Não há mais o botão no alto da página.
  */
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -14,6 +15,18 @@ import { AVISO_DE_ENCOMENDAS_EM_ABERTO, AVISO_DE_EXCLUIR } from './produtos-fest
 
 type Usuario = ReturnType<typeof userEvent.setup>;
 
+/** A administradora dentro de outro buffet (a tela não é a do Regra 3), como o servidor diria. */
+const OUTRO_BUFFET: Partial<EstadoDaSessao> = { produtosFestasalva: true, dentroDoBuffet: { id: 'b1', nome: 'Buffet Bela' } };
+/** O produto do buffet que é a cópia da "Torta de frango" do Regra 3 (id "torta" lá), como o "Importar" grava. */
+const COPIA = 'torta-mousse-de-alho-poro';
+
+async function comACopia() {
+  const repos = criarRepositoriosLocais(localStorage);
+  const produtos = (await repos.produtos.listar()).map((p) => (p.id === COPIA ? { ...p, origemNoRegra3: 'torta' } : p));
+  localStorage.setItem('encomendas:produtos', JSON.stringify(produtos));
+  return produtos.find((p) => p.id === COPIA)!;
+}
+
 function montar(rota: string, sessao: Partial<EstadoDaSessao>) {
   const repositorios = criarRepositoriosLocais(localStorage);
   const local = criarAcessoLocal(repositorios);
@@ -24,6 +37,11 @@ async function entrar(u: Usuario) {
   await u.type(await screen.findByLabelText('E-mail'), ACESSO_ADM.email);
   await u.type(screen.getByLabelText('Senha'), ACESSO_ADM.senha);
   await u.click(screen.getByRole('button', { name: 'Entrar' }));
+}
+/** Abre a aba e devolve o painel dela. */
+async function abrirAba(u: Usuario, nome: string) {
+  await u.click(await screen.findByRole('tab', { name: nome }));
+  return screen.getByRole('tabpanel');
 }
 
 /** O servidor de mentira das rotas `/api/produtos-festasalva*`. */
@@ -61,27 +79,54 @@ describe('"Produtos Festa salva" nas telas', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('sem o aviso do servidor (o Regra 3), o botão não aparece', async () => {
+  it('no Regra 3 não há a aba "Do Regra 3" nem o botão', async () => {
     const u = userEvent.setup();
     montar('/adm/produtos', {});
     await entrar(u);
     expect(await screen.findByRole('button', { name: 'Novo produto' })).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Do Regra 3' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Produtos Festa salva' })).toBeNull();
   });
 
-  it('em Receitas também há o botão', async () => {
+  it('em outro buffet, a aba "Do Regra 3" e nenhum botão no alto', async () => {
     const u = userEvent.setup();
-    montar('/adm/receitas', { produtosFestasalva: true });
+    montar('/adm/produtos', OUTRO_BUFFET);
     await entrar(u);
-    expect(await screen.findByRole('button', { name: 'Produtos Festa salva' })).toBeInTheDocument();
+    expect(await screen.findByRole('tab', { name: 'Do Regra 3' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Produtos Festa salva' })).toBeNull();
   });
 
-  it('a janela: marca "Já no seu cardápio", importa os marcados que faltam e exclui com o aviso antes', async () => {
+  it('em Receitas, a aba "Do Regra 3" mostra a mesma lista; "Já no seu cardápio" abre a receita da cópia', async () => {
+    const copia = await comACopia();
     const u = userEvent.setup();
-    montar('/adm/produtos', { produtosFestasalva: true });
+    montar('/adm/receitas', OUTRO_BUFFET);
     await entrar(u);
-    await u.click(await screen.findByRole('button', { name: 'Produtos Festa salva' }));
-    const janela = await screen.findByRole('dialog');
+    await screen.findAllByRole('tab');
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Minhas receitas', 'Do Regra 3']);
+    expect(screen.queryByRole('button', { name: 'Produtos Festa salva' })).toBeNull();
+    const painel = await abrirAba(u, 'Do Regra 3');
+    const lista = await within(painel).findByRole('list', { name: 'Produtos Festa salva' });
+    expect(within(lista).getByLabelText('Salada de grãos (Saladas)')).toBeInTheDocument();
+    const marca = within(within(lista).getByText(/Torta de frango/).closest('li')!).getByRole('link', { name: 'Já no seu cardápio' });
+    expect(marca).toHaveAttribute('href', `/adm/receitas/${copia.receitaId}`);
+  });
+
+  it('em Produtos, "Já no seu cardápio" abre a janela do produto do buffet (a cópia)', async () => {
+    await comACopia();
+    const u = userEvent.setup();
+    montar('/adm/produtos', OUTRO_BUFFET);
+    await entrar(u);
+    const painel = await abrirAba(u, 'Do Regra 3');
+    const lista = await within(painel).findByRole('list', { name: 'Produtos Festa salva' });
+    await u.click(within(within(lista).getByText(/Torta de frango/).closest('li')!).getByRole('button', { name: 'Já no seu cardápio' }));
+    expect(within(await screen.findByRole('dialog')).getByRole('heading', { name: /Torta mousse de alho poró/i })).toBeInTheDocument();
+  });
+
+  it('a aba: marca "Já no seu cardápio", importa os marcados que faltam e exclui com o aviso antes', async () => {
+    const u = userEvent.setup();
+    montar('/adm/produtos', OUTRO_BUFFET);
+    await entrar(u);
+    const janela = await abrirAba(u, 'Do Regra 3');
     const lista = await within(janela).findByRole('list', { name: 'Produtos Festa salva' });
     const linhaDa = (nome: string) => within(lista).getByText(new RegExp(nome)).closest('li')!;
     expect(within(linhaDa('Torta de frango')).getByText('Já no seu cardápio')).toBeInTheDocument();
@@ -113,13 +158,12 @@ describe('"Produtos Festa salva" nas telas', () => {
     await waitFor(() => expect(within(linhaDa('Torta de frango')).queryByText('Já no seu cardápio')).toBeNull());
   });
 
-  it('o produto com encomenda em aberto fica: a janela avisa', async () => {
+  it('o produto com encomenda em aberto fica: a aba avisa', async () => {
     vi.stubGlobal('fetch', servidor(['torta']).fetch);
     const u = userEvent.setup();
-    montar('/adm/produtos', { produtosFestasalva: true });
+    montar('/adm/produtos', OUTRO_BUFFET);
     await entrar(u);
-    await u.click(await screen.findByRole('button', { name: 'Produtos Festa salva' }));
-    const janela = await screen.findByRole('dialog');
+    const janela = await abrirAba(u, 'Do Regra 3');
     await u.click(await within(janela).findByLabelText('Torta de frango (Tortas)'));
     expect(within(janela).queryByText(AVISO_DE_ENCOMENDAS_EM_ABERTO)).toBeNull();
     await u.click(within(janela).getByRole('button', { name: 'Excluir' }));
@@ -128,12 +172,22 @@ describe('"Produtos Festa salva" nas telas', () => {
     expect(within(janela).getByText('Já no seu cardápio')).toBeInTheDocument();
   });
 
+  it('a busca da aba filtra a lista do Regra 3 pelo nome (sem acento e sem maiúscula)', async () => {
+    const u = userEvent.setup();
+    montar('/adm/produtos', OUTRO_BUFFET);
+    await entrar(u);
+    const painel = await abrirAba(u, 'Do Regra 3');
+    const lista = await within(painel).findByRole('list', { name: 'Produtos Festa salva' });
+    await u.type(within(painel).getByRole('searchbox', { name: 'Buscar produto' }), 'GRAOS');
+    expect(within(lista).getByLabelText('Salada de grãos (Saladas)')).toBeInTheDocument();
+    expect(within(lista).queryByLabelText('Torta de frango (Tortas)')).toBeNull();
+  });
+
   it('"Marcar todos" marca e desmarca a lista inteira de uma vez', async () => {
     const u = userEvent.setup();
-    montar('/adm/produtos', { produtosFestasalva: true });
+    montar('/adm/produtos', OUTRO_BUFFET);
     await entrar(u);
-    await u.click(await screen.findByRole('button', { name: 'Produtos Festa salva' }));
-    const janela = await screen.findByRole('dialog');
+    const janela = await abrirAba(u, 'Do Regra 3');
     const todos = (await within(janela).findByLabelText('Marcar todos')) as HTMLInputElement;
     const caixas = () => within(within(janela).getByRole('list', { name: 'Produtos Festa salva' })).getAllByRole('checkbox') as HTMLInputElement[];
     await u.click(todos);

@@ -13,6 +13,8 @@ async function abrirCategorias(preparar?: (repos: ReturnType<typeof criarReposit
   await u.type(await screen.findByLabelText('E-mail'), ACESSO_ADM.email);
   await u.type(screen.getByLabelText('Senha'), ACESSO_ADM.senha);
   await u.click(screen.getByRole('button', { name: 'Entrar' }));
+  // "Categorias" fica só na aba "Na vitrine" (10/11/2026)
+  await u.click(await screen.findByRole('tab', { name: 'Na vitrine' }));
   await u.click(await screen.findByRole('button', { name: 'Categorias' }));
   const janela = await screen.findByRole('dialog', { name: 'Categorias da vitrine' });
   return { u, repos, janela };
