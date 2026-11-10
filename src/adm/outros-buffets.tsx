@@ -6,7 +6,7 @@
  */
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Building2, LogIn, Pencil, Plus, Search, Trash2 } from 'lucide-react';
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useHref } from 'react-router-dom';
 import { AbasDasSecoes } from '@/adm/secao-de-configuracao';
 import { useSessaoAdm } from '@/autenticacao/sessao';
@@ -395,6 +395,21 @@ function NovoBuffet({
 export function AvisoDaPlataforma({ plataforma = plataformaPadrao }: { plataforma?: Plataforma }) {
   const { dentroDoBuffet } = useSessaoAdm();
   const [erro, setErro] = useState('');
+  const aviso = useRef<HTMLDivElement>(null);
+  // a altura do aviso fica na página (`--altura-do-aviso`), para as barras que acompanham a rolagem ficarem logo abaixo dele
+  useEffect(() => {
+    const elemento = aviso.current;
+    if (!elemento) return;
+    const raiz = document.documentElement;
+    const medir = () => raiz.style.setProperty('--altura-do-aviso', `${elemento.offsetHeight}px`);
+    medir();
+    const observador = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(medir);
+    observador?.observe(elemento);
+    return () => {
+      observador?.disconnect();
+      raiz.style.removeProperty('--altura-do-aviso');
+    };
+  }, [dentroDoBuffet]);
   if (!dentroDoBuffet) return null;
   async function voltar() {
     try {
@@ -407,7 +422,7 @@ export function AvisoDaPlataforma({ plataforma = plataformaPadrao }: { plataform
   }
   return (
     // amarelo com texto escuro (pedido da dona de 28/10/2026, antes era vermelho): legível no modo claro e no escuro
-    <div role="status" data-aviso-da-plataforma className="sticky top-16 z-30 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 bg-[#FDE047] px-4 py-2 text-sm font-medium text-[#1C1917] print:hidden">
+    <div ref={aviso} role="status" data-aviso-da-plataforma className="sticky top-16 z-30 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 bg-[#FDE047] px-4 py-2 text-sm font-medium text-[#1C1917] print:hidden">
       <span>Você está no buffet {dentroDoBuffet.nome} como administradora da plataforma</span>
       <Button size="sm" variant="outline" className="text-foreground" onClick={() => void voltar()}>
         Voltar ao Regra 3

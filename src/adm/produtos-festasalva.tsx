@@ -150,8 +150,8 @@ function ListaProdutosFestasalva({ abrirACopia, busca = '', categoria = null, ca
 
   return (
     <div className="mb-8">
-      {/* a barra do alto acompanha a rolagem, logo abaixo do cabeçalho do ADM */}
-      <div className="sticky top-16 z-20 -mx-1 mb-4 bg-background/95 px-1 py-1">
+      {/* a barra do alto acompanha a rolagem, logo abaixo do cabeçalho do ADM (e do aviso amarelo da plataforma, quando há) */}
+      <div className="sticky top-[calc(4rem+var(--altura-do-aviso,0px))] z-20 -mx-1 mb-4 bg-background/95 px-1 py-1">
         <div role="toolbar" aria-label="Produtos Festa salva" className="cartao flex flex-wrap items-center gap-x-4 gap-y-2 p-2 sm:flex-nowrap">
           {campoDeBusca && <div className="w-full min-w-0 sm:flex-1">{campoDeBusca}</div>}
           <div className={cn('flex w-full flex-wrap items-center gap-x-4 gap-y-2 px-2 sm:w-auto sm:flex-nowrap sm:px-1', !campoDeBusca && 'sm:w-full')}>

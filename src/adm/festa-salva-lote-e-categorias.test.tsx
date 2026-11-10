@@ -243,3 +243,27 @@ describe('Receitas Festa salva: copiar as receitas oferecidas', () => {
     await waitFor(() => expect(s.pedidos.find((p) => p.endereco === '/api/nossos-modelos/receitas/copiar')?.corpo).toEqual({ ids: ['r-salada'] }));
   });
 });
+
+describe('A barra do painel com o aviso amarelo da plataforma', () => {
+  beforeEach(() => vi.stubGlobal('fetch', servidor().fetch));
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('o aviso guarda a própria altura na página e a barra do painel fica logo abaixo dele', async () => {
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.hasAttribute('data-aviso-da-plataforma') ? 52 : 0;
+    });
+    const u = await abrir('/adm/produtos', OUTRO_BUFFET);
+    await waitFor(() => expect(document.documentElement.style.getPropertyValue('--altura-do-aviso')).toBe('52px'));
+    await u.click(screen.getByRole('tab', { name: 'Produtos Festa salva' }));
+    const barra = await screen.findByRole('toolbar', { name: 'Produtos Festa salva' });
+    expect(barra.parentElement!.className).toContain('top-[calc(4rem+var(--altura-do-aviso,0px))]');
+  });
+
+  it('sem o aviso (no Regra 3), a altura não fica guardada', async () => {
+    await abrir('/adm/produtos');
+    expect(document.documentElement.style.getPropertyValue('--altura-do-aviso')).toBe('');
+  });
+});
