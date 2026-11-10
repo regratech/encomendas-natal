@@ -36,6 +36,7 @@ import {
 } from '@/dominio/identidade-visual';
 import { bannerNaTela, ehVideo, erroDaMidiaDoBanner, MAXIMO_DE_MIDIAS_DO_BANNER, TIPOS_DA_MIDIA_DO_BANNER, type ModoDoBanner, type NovoBanner, type PassagemDoBanner } from '@/dominio/banner-da-vitrine';
 import { lerComoDataUrl } from '@/lib/ler-arquivo';
+import { prepararLogo } from '@/lib/preparar-logo';
 import type { Tema } from '@/lib/tema';
 import { cn } from '@/lib/utils';
 
@@ -114,10 +115,14 @@ function CampoDoLogo(props: {
     const arquivo = e.target.files?.[0];
     e.target.value = ''; // permite escolher o mesmo arquivo de novo
     if (!arquivo) return;
-    const recusa = erroDoLogo(arquivo.type, arquivo.size);
-    if (recusa) return setErro(recusa);
+    // o tipo pelo arquivo escolhido; o tamanho pelo logo já aparado (10/11/2026: sem as margens vazias, até 1200 px)
+    const recusaDoTipo = erroDoLogo(arquivo.type, 0);
+    if (recusaDoTipo) return setErro(recusaDoTipo);
     try {
-      aoEscolher(await lerComoDataUrl(arquivo));
+      const pronto = await prepararLogo(arquivo);
+      const recusa = erroDoLogo(pronto.tipo, pronto.tamanho);
+      if (recusa) return setErro(recusa);
+      aoEscolher(pronto.conteudo);
       setErro('');
     } catch {
       setErro('Não foi possível ler o arquivo.');
