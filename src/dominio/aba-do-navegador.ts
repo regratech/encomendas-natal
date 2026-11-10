@@ -24,7 +24,7 @@ const corCss = (hsl: Hsl) => `hsl(${hsl.trim().split(/\s+/).join(',')})`;
 export function iconeComALetra(nome: string, conjunto: ConjuntoDeCores): string {
   const letra = nome.match(/[\p{L}\p{N}]/u)?.[0]?.toLocaleUpperCase('pt-BR');
   const texto = letra
-    ? `<text x="32" y="45" font-family="Arial,Helvetica,sans-serif" font-size="38" font-weight="700" text-anchor="middle" fill="${corCss(conjunto.claro.sobreDestaque)}">${letra}</text>`
+    ? `<text x="32" y="45" font-family="sans-serif" font-size="38" font-weight="700" text-anchor="middle" fill="${corCss(conjunto.claro.sobreDestaque)}">${letra}</text>`
     : '';
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="${corCss(conjunto.claro.destaque)}"/>${texto}</svg>`;
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
