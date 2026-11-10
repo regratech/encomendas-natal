@@ -1608,7 +1608,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     }
   });
 
-  // "Atualizar com a versão do Regra 3" (desenho de 09/11/2026, item 4): só o administrador do buffet do endereço (nunca
+  // "Atualizar com a versão do Festa salva" (desenho de 09/11/2026, item 4): só o administrador do buffet do endereço (nunca
   // o Regra 3), e só com um aviso "modelo atualizado" mandado a este buffet (o servidor confere)
   app.post('/api/caixa-de-entrada/atualizar', async (c) => {
     const recusa = await doAdmDeOutroBuffet(c);

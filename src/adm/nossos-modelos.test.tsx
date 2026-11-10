@@ -287,7 +287,7 @@ describe('Nossos modelos nas telas', () => {
     expect(janela.getByRole('radio', { name: 'Escolher buffets' })).toBeChecked();
     expect(await janela.findByRole('checkbox', { name: 'Buffet Um' })).toBeChecked();
     expect(janela.getByRole('checkbox', { name: 'Buffet Dois' })).not.toBeChecked();
-    expect(janela.getByLabelText('Título')).toHaveValue('Produto atualizado no Regra 3: Torta de frango');
+    expect(janela.getByLabelText('Título')).toHaveValue('Produto atualizado no Festa salva: Torta de frango');
     expect(janela.getByLabelText('Texto')).toHaveValue('Você pode atualizar a sua cópia com a versão do Festa salva ou continuar com a sua.');
     // a escolha da administradora fica, mesmo quando a lista dos buffets é lida de novo
     await u.click(janela.getByRole('checkbox', { name: 'Buffet Dois' }));
@@ -308,7 +308,7 @@ describe('Nossos modelos nas telas', () => {
       expect(s.pedidos.find((p) => p.endereco === '/api/plataforma/compartilhar')?.corpo).toEqual({
         origem: { tipo: 'modelo', item: 'produto', id: 'torta' },
         para: ['b1'],
-        titulo: 'Produto atualizado no Regra 3: Torta de frango',
+        titulo: 'Produto atualizado no Festa salva: Torta de frango',
         texto: 'Você pode atualizar a sua cópia com a versão do Festa salva ou continuar com a sua. Foto nova.',
       }),
     );
@@ -329,7 +329,7 @@ describe('Nossos modelos nas telas', () => {
     const massa = within((await painel().findByText(/Massa de torta/)).closest('li')!);
     await u.click(massa.getByRole('button', { name: 'Avisar os buffets' }));
     const daReceita = within(await screen.findByRole('dialog'));
-    expect(daReceita.getByLabelText('Título')).toHaveValue('Receita atualizada no Regra 3: Massa de torta');
+    expect(daReceita.getByLabelText('Título')).toHaveValue('Receita atualizada no Festa salva: Massa de torta');
     await u.click(await daReceita.findByRole('radio', { name: 'Todos os buffets' }));
     await u.click(daReceita.getByRole('button', { name: 'Compartilhar' }));
     await waitFor(() => expect(s.pedidos.filter((p) => p.endereco === '/api/plataforma/compartilhar').at(-1)?.corpo).toMatchObject({ origem: { tipo: 'modelo', item: 'receita', id: 'r-torta' }, para: 'todos' }));

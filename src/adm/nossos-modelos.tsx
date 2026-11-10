@@ -478,7 +478,7 @@ function NoRegra3({
 function AvisarOsBuffets({ caixa, item, id, nome }: { caixa: ClienteDaCaixa; item: 'produto' | 'receita'; id: string; nome: string }) {
   const [aberto, setAberto] = useState(false);
   const [enviado, setEnviado] = useState<number | null>(null);
-  const titulo = item === 'produto' ? `Produto atualizado no Regra 3: ${emFrase(nome)}` : `Receita atualizada no Regra 3: ${emFrase(nome)}`;
+  const titulo = item === 'produto' ? `Produto atualizado no Festa salva: ${emFrase(nome)}` : `Receita atualizada no Festa salva: ${emFrase(nome)}`;
   return (
     <>
       <Button

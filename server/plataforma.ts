@@ -255,7 +255,7 @@ async function lerCatalogoDoRegra3(fonte: FonteDeDados): Promise<CatalogoLido> {
   });
 }
 
-export const MENSAGEM_PRODUTO_DESCONHECIDO = 'Um dos produtos escolhidos não existe mais no Regra 3. Atualize a lista e escolha de novo.';
+export const MENSAGEM_PRODUTO_DESCONHECIDO = 'Um dos produtos escolhidos não existe mais no Festa salva. Atualize a lista e escolha de novo.';
 
 /** O que vai para o buffet ("Produtos Festa salva"). */
 export interface CatalogoInicial {
@@ -641,7 +641,7 @@ export async function excluirImportados(fonte: FonteDeDados, buffetId: string, i
 // mesmas do botão "Produtos Festa salva"; as receitas sozinhas, por `copiarReceitasDoRegra3`. O catálogo do Regra 3 só é
 // lido; a única coisa que muda nele é a marca do Natal, e só pelo administrador do Regra 3 (`marcarNoNatal`).
 
-export const MENSAGEM_RECEITA_DESCONHECIDA = 'Uma das receitas escolhidas não existe mais no Regra 3. Atualize a lista e escolha de novo.';
+export const MENSAGEM_RECEITA_DESCONHECIDA = 'Uma das receitas escolhidas não existe mais no Festa salva. Atualize a lista e escolha de novo.';
 
 export interface ProdutoDosModelos {
   id: string;
@@ -792,7 +792,7 @@ function registrarNovidade(arm: Storage, mudanca: Pick<NovidadeDoRegra3, 'tipo' 
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// "Avisar os buffets" e "Atualizar com a versão do Regra 3" (desenho de 09/11/2026, item 4). Mudar um produto ou uma
+// "Avisar os buffets" e "Atualizar com a versão do Festa salva" (desenho de 09/11/2026, item 4). Mudar um produto ou uma
 // receita no Regra 3 nunca mexe nas cópias dos outros buffets sozinho. O ADM do Regra 3 avisa (`avisarOsBuffets`): vai
 // um aviso "Festa salva" só aos buffets que têm a cópia daquele item. Cada buffet escolhe: "Atualizar com a versão do
 // Regra 3" (`atualizarComORegra3`) troca a cópia dele pela versão atual do Regra 3, numa gravação só; quem não clica
@@ -804,7 +804,7 @@ export { TEXTO_DO_AVISO_DE_MODELO };
 /** O recado opcional do ADM do Regra 3, que vai no fim do texto. */
 export const MAXIMO_DO_RECADO = 500;
 export const MENSAGEM_AVISO_SEM_ATUALIZACAO = 'Este aviso não tem o que atualizar no seu buffet.';
-export const MENSAGEM_SEM_A_COPIA = 'Este item não está mais no seu buffet. Para ter a versão do Regra 3, copie de novo em "Nossos modelos".';
+export const MENSAGEM_SEM_A_COPIA = 'Este item não está mais no seu buffet. Para ter a versão do Festa salva, copie de novo em "Nossos modelos".';
 
 type ItemDoAviso = AcaoDeAtualizarModelo['item'];
 
@@ -885,7 +885,7 @@ export async function avisarOsBuffets(
   const acao: AcaoDeAtualizarModelo = { tipo: 'atualizar-modelo', item: pedido.item, id: pedido.id, nome };
   await enviarAviso(fonte, {
     tipo: TIPO_DO_AVISO_DE_MODELO,
-    titulo: pedido.item === 'produto' ? `Produto atualizado no Regra 3: ${emFrase(nome)}` : `Receita atualizada no Regra 3: ${emFrase(nome)}`,
+    titulo: pedido.item === 'produto' ? `Produto atualizado no Festa salva: ${emFrase(nome)}` : `Receita atualizada no Festa salva: ${emFrase(nome)}`,
     texto: recado ? `${TEXTO_DO_AVISO_DE_MODELO}\n\n${recado}` : TEXTO_DO_AVISO_DE_MODELO,
     para,
     acao: { ...acao },
@@ -937,7 +937,7 @@ function produtoAtualizado(doRegra3: Produto, copia: Produto, receitaId: string)
 }
 
 /**
- * "Atualizar com a versão do Regra 3": o buffet troca a cópia dele do item do aviso pela versão atual do Regra 3. O
+ * "Atualizar com a versão do Festa salva": o buffet troca a cópia dele do item do aviso pela versão atual do Regra 3. O
  * servidor confere que o aviso é para este buffet e tem o que atualizar (`MENSAGEM_AVISO_SEM_ATUALIZACAO`) e que o buffet
  * ainda tem a cópia (`MENSAGEM_SEM_A_COPIA`). Produto: os campos do Regra 3 (menos `MANTIDOS_DO_BUFFET`), a receita dele
  * (e os insumos, com saldo zero os novos), a embalagem que faltar, as fotos e os vídeos (os antigos saem, se nenhum outro

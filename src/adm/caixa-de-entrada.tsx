@@ -5,12 +5,12 @@
  * lidas" marca as duas abas. A marca de lido é do buffet (os administradores dele dividem a mesma caixa).
  * Só o administrador do buffet (o servidor confere). No Regra 3, a administradora da plataforma escreve o "Novo aviso"
  * para todos os buffets na aba "Festa salva". O aviso "modelo atualizado" (desenho de 09/11/2026, item 4) traz
- * "Atualizar com a versão do Regra 3": troca a cópia do buffet (o servidor confere) e depois mostra "Atualizado".
+ * "Atualizar com a versão do Festa salva": troca a cópia do buffet (o servidor confere) e depois mostra "Atualizado".
  *
  * A central de avisos (desenho `2026-11-09-central-de-avisos`): no Regra 3, a aba "Novidades do Regra 3" (o registro do
  * que muda nele e as novidades do sistema, cada uma com "Compartilhar"); o "Novo aviso" escolhe os buffets; os enviados
  * mostram para quais. No buffet, o aviso com um produto ou uma receita que ele ainda não tem traz "Ver em Nossos modelos"
- * e "Copiar para o meu buffet"; o que ele já tem, "Atualizar com a versão do Regra 3". Nada entra sem o clique.
+ * e "Copiar para o meu buffet"; o que ele já tem, "Atualizar com a versão do Festa salva". Nada entra sem o clique.
  *
  * Não confundir com Configurações › Notificações (`notificacoes.tsx`, o registro dos e-mails mandados aos clientes).
  */
@@ -261,7 +261,7 @@ function ListaDeAvisos({
   avisos: (AvisoEnviado & Partial<ComLida<object>> & { atualizado?: boolean })[];
   rotulo: string;
   aoAbrir?(a: { id: string; lida: boolean }): void;
-  /** Na caixa do buffet: o aviso com um produto ou uma receita ganha "Copiar para o meu buffet" ou "Atualizar com a versão do Regra 3". */
+  /** Na caixa do buffet: o aviso com um produto ou uma receita ganha "Copiar para o meu buffet" ou "Atualizar com a versão do Festa salva". */
   caixa?: ClienteDaCaixa;
   /** Nos enviados (só no Regra 3): para quais buffets. */
   comDestinatarios?: boolean;
@@ -333,7 +333,7 @@ function paraQuem(a: AvisoEnviado) {
 /**
  * O aviso com um produto ou uma receita do Regra 3, na caixa do buffet: o que ele ainda não tem traz "Ver em Nossos
  * modelos" e "Copiar para o meu buffet" (as regras de Nossos modelos, o servidor confere o aviso); o que ele já tem,
- * "Atualizar com a versão do Regra 3". Quem sabe se o buffet tem é a lista de Nossos modelos; sem ela (fora da lista, ou
+ * "Atualizar com a versão do Festa salva". Quem sabe se o buffet tem é a lista de Nossos modelos; sem ela (fora da lista, ou
  * sem carregar), o aviso "modelo atualizado" fica com o "Atualizar" de antes e os outros, só com o texto.
  */
 function AcaoDoModelo({ caixa, aviso, acao }: { caixa: ClienteDaCaixa; aviso: AvisoDaPlataforma & { atualizado?: boolean }; acao: { item: 'produto' | 'receita'; id: string } }) {
@@ -377,7 +377,7 @@ function AcaoDoModelo({ caixa, aviso, acao }: { caixa: ClienteDaCaixa; aviso: Av
 const TIPO_DO_AVISO_DE_MODELO = 'modelo-atualizado';
 
 /**
- * "Atualizar com a versão do Regra 3" no aviso "modelo atualizado": o servidor troca a cópia do buffet (e marca o aviso);
+ * "Atualizar com a versão do Festa salva" no aviso "modelo atualizado": o servidor troca a cópia do buffet (e marca o aviso);
  * depois, "Atualizado". O erro (o buffet não tem mais a cópia, por exemplo) aparece no lugar.
  */
 function AtualizarModelo({ caixa, avisoId, atualizado }: { caixa: ClienteDaCaixa; avisoId: string; atualizado: boolean }) {
@@ -398,7 +398,7 @@ function AtualizarModelo({ caixa, avisoId, atualizado }: { caixa: ClienteDaCaixa
       {atualizar.isError && <Alerta className="mb-0">{atualizar.error instanceof Error ? atualizar.error.message : 'Não foi possível atualizar.'}</Alerta>}
       <div>
         <Button size="sm" disabled={atualizar.isPending} onClick={() => atualizar.mutate()}>
-          Atualizar com a versão do Regra 3
+          Atualizar com a versão do Festa salva
         </Button>
       </div>
     </div>

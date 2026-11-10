@@ -58,7 +58,7 @@ export interface AvisoDaPlataforma {
    * Só o Regra 3 vê (a caixa dos buffets tira, como tira `para`).
    */
   paraTodos?: boolean;
-  /** Uma ação que o aviso oferece (`AcaoDeAtualizarModelo`: "Atualizar com a versão do Regra 3"). */
+  /** Uma ação que o aviso oferece (`AcaoDeAtualizarModelo`: "Atualizar com a versão do Festa salva"). */
   acao?: { tipo: string } & Record<string, unknown>;
 }
 

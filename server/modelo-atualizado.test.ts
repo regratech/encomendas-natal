@@ -1,5 +1,5 @@
 /**
- * "Avisar os buffets" e "Atualizar com a versão do Regra 3" (desenho de 09/11/2026, item 4), de ponta a ponta na memória:
+ * "Avisar os buffets" e "Atualizar com a versão do Festa salva" (desenho de 09/11/2026, item 4), de ponta a ponta na memória:
  * o ADM do Regra 3 avisa uma mudança num produto ou numa receita; o aviso vai só aos buffets que têm a cópia; cada buffet
  * troca a cópia dele pela versão atual do Regra 3 só quando clica (mantendo o preço de venda, a vitrine e a categoria
  * dele); nada muda no Regra 3.
@@ -100,7 +100,7 @@ describe('Avisar os buffets', () => {
     expect(guardados[0]).toMatchObject({ tipo: TIPO_DO_AVISO_DE_MODELO, para: [b.id], acao: { tipo: 'atualizar-modelo', item: 'produto', id: P1.id } });
 
     const [aviso] = (await caixa(b.adm)).festaSalva;
-    expect(aviso.titulo).toBe(`Produto atualizado no Regra 3: ${emFrase(P1.nome)}`);
+    expect(aviso.titulo).toBe(`Produto atualizado no Festa salva: ${emFrase(P1.nome)}`);
     expect(aviso.texto).toBe('Você pode atualizar a sua cópia com a versão do Festa salva ou continuar com a sua.\n\nNova foto e receita revista.');
     expect(aviso).toMatchObject({ lida: false, atualizado: false });
     expect((await caixa(c.adm)).festaSalva).toEqual([]);
@@ -121,7 +121,7 @@ describe('Avisar os buffets', () => {
   });
 });
 
-describe('Atualizar com a versão do Regra 3', () => {
+describe('Atualizar com a versão do Festa salva', () => {
   it('produto: troca o conteúdo, a receita (com o insumo novo de saldo zero) e as fotos; mantém o preço, a vitrine e a categoria do buffet', async () => {
     const { dona, buffet, r3 } = await montar();
     const b = await buffet('b');
@@ -212,7 +212,7 @@ describe('Atualizar com a versão do Regra 3', () => {
 
     expect(await corpo(avisar(dona, 'receita', P4.receitaId!))).toEqual({ buffets: 1 });
     const [aviso] = (await caixa(b.adm)).festaSalva;
-    expect(aviso.titulo).toBe('Receita atualizada no Regra 3: Título novo');
+    expect(aviso.titulo).toBe('Receita atualizada no Festa salva: Título novo');
     expect(aviso.texto).toBe('Você pode atualizar a sua cópia com a versão do Festa salva ou continuar com a sua.');
     expect((await caixa(c.adm)).festaSalva).toEqual([]);
     expect((await atualizar(b.adm, aviso.id)).status).toBe(200);
