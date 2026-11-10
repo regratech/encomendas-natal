@@ -125,6 +125,46 @@ describe('Nossos modelos nas telas', () => {
     await waitFor(() => expect(within(linhaDa('Torta de frango')).queryByText('Já está no seu buffet')).toBeNull());
   });
 
+  it('Produtos: por categoria, com a busca e as pílulas; "Marcar todos" marca só os que estão à vista', async () => {
+    const u = userEvent.setup();
+    renderizarApp('/adm/nossos-modelos');
+    await entrar(u);
+    const tortas = await painel().findByRole('region', { name: 'Tortas' });
+    expect(within(tortas).getByText('Torta de frango')).toBeInTheDocument();
+    expect(within(painel().getByRole('region', { name: 'Saladas' })).getByText('Salada de grãos')).toBeInTheDocument();
+    await u.type(painel().getByLabelText('Buscar produto'), 'salada');
+    expect(painel().queryByText(/Torta de frango/)).toBeNull();
+    expect(painel().queryByText(/Bolo de cenoura/)).toBeNull();
+    await u.click(painel().getByLabelText('Marcar todos'));
+    expect(painel().getByText('1 selecionado')).toBeInTheDocument();
+    await u.click(painel().getByRole('button', { name: 'Copiar para o meu buffet' }));
+    await waitFor(() => expect(s.pedidos.find((p) => p.endereco === '/api/produtos-festasalva/importar')?.corpo).toEqual({ ids: ['salada'] }));
+    await u.clear(painel().getByLabelText('Buscar produto'));
+    await u.click(within(painel().getByRole('navigation', { name: 'Categorias' })).getByRole('button', { name: 'Bolos' }));
+    expect(painel().getByText(/Bolo de cenoura/)).toBeInTheDocument();
+    expect(painel().queryByText(/Torta de frango/)).toBeNull();
+  });
+
+  it('Receitas: a busca pelo nome', async () => {
+    const u = userEvent.setup();
+    renderizarApp('/adm/nossos-modelos');
+    await entrar(u);
+    await u.click(await screen.findByRole('tab', { name: 'Receitas' }));
+    await painel().findByText(/Molho da salada/);
+    await u.type(painel().getByLabelText('Buscar receita'), 'massa');
+    expect(painel().queryByText(/Molho da salada/)).toBeNull();
+    expect(painel().getByText(/Massa de torta/)).toBeInTheDocument();
+  });
+
+  it('Eventos › Natal: o cartão mostra quantos itens o Natal tem', async () => {
+    const u = userEvent.setup();
+    renderizarApp('/adm/nossos-modelos');
+    await entrar(u);
+    await u.click(await screen.findByRole('tab', { name: 'Eventos' }));
+    const natal = (await painel().findByRole('heading', { name: 'Natal' })).closest('section')!;
+    expect(within(natal).getByText('2')).toBeInTheDocument();
+  });
+
   it('Receitas: copia só a receita', async () => {
     const u = userEvent.setup();
     renderizarApp('/adm/nossos-modelos');
@@ -171,6 +211,19 @@ describe('Nossos modelos nas telas', () => {
     await u.click(screen.getByRole('tab', { name: 'Eventos' }));
     expect(painel().queryByRole('button', { name: 'Pegar tudo do Natal' })).toBeNull();
     expect(await painel().findByText(/Bolo de cenoura/)).toBeInTheDocument();
+  });
+
+  it('no Regra 3: a busca e os produtos por categoria', async () => {
+    s = servidor(true);
+    vi.stubGlobal('fetch', s.fetch);
+    const u = userEvent.setup();
+    renderizarApp('/adm/nossos-modelos');
+    await entrar(u);
+    const bolos = await painel().findByRole('region', { name: 'Bolos' });
+    expect(within(bolos).getByLabelText('Bolo de cenoura: Natal')).toBeInTheDocument();
+    await u.type(painel().getByLabelText('Buscar produto'), 'torta');
+    expect(painel().queryByText(/Bolo de cenoura/)).toBeNull();
+    expect(painel().getByText(/Torta de frango/)).toBeInTheDocument();
   });
 
   it('no Regra 3, Receitas: "Oferecer" em cada receita, que muda na hora (decisão da dona, 09/11/2026)', async () => {
