@@ -109,11 +109,11 @@ describe('observação do pedido', () => {
     const { unmount } = renderizarApp(`/pedido/${pedido.id}/recebido`, { repositorios: repos });
     expect(await screen.findByRole('heading', { name: 'Encomenda recebida!' })).toBeInTheDocument();
     expect(screen.queryByText('sem castanhas, por favor')).toBeNull();
-    expect(screen.queryByText('Observações')).toBeNull();
+    expect(screen.queryByText('Observação')).toBeNull();
     unmount();
     renderizarApp(`/meus-pedidos/${pedido.id}`, { repositorios: repos });
     expect(await screen.findByRole('heading', { name: /#5400/ })).toBeInTheDocument();
     expect(screen.queryByText('sem castanhas, por favor')).toBeNull();
-    expect(screen.queryByText('Observações')).toBeNull();
+    expect(screen.queryByText('Observação')).toBeNull();
   });
 });

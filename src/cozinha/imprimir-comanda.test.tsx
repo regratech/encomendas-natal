@@ -58,7 +58,7 @@ describe('imprimir a comanda na cozinha', () => {
     // o passo a passo de cada produto, com quanto fazer
     expect(previa.querySelectorAll('ol li').length).toBeGreaterThan(1);
     expect(texto).toMatch(/\d g/);
-    expect(texto).toContain('Observações do cliente');
+    expect(texto).toContain('Observação');
     expect(texto).toContain('Sem castanhas, por favor');
     semDadosProibidos(texto.replace(/\d+(,\d+)? g/g, ''));
     // preto no branco, mesmo no Modo Escuro

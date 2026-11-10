@@ -104,10 +104,9 @@ export function contatoDoBuffetLido(guardado: unknown): ContatoDoBuffet | null {
  * - `endereco`: o endereço de entrega, com o complemento e o ponto de referência (as observações da entrega);
  * - `horarioParaReceber`: a preferência de horário (é só preferência, não horário confirmado);
  * - `itens`: o que ele leva (nome, modo e quantidade, sem preço);
- * - `observacoes`: a observação que o cliente escreveu no pagamento (10/11/2026), quando há;
  * - `entregaConfirmada`: quando e quem marcou, depois de entregue.
  * Nunca vêm: telefone, WhatsApp ou e-mail (do cliente ou de quem recebe), CPF, a conta do cliente, valores, pagamento.
- * Depois de entregue, o endereço, os itens e a observação não vêm mais. Problema na entrega: o contato do buffet (`contatoDoBuffet`).
+ * Depois de entregue, o endereço e os itens não vêm mais. Problema na entrega: o contato do buffet (`contatoDoBuffet`).
  */
 export interface EntregaDoEntregador {
   id: string;
@@ -117,7 +116,6 @@ export interface EntregaDoEntregador {
   endereco?: Endereco;
   horarioParaReceber?: HorarioParaReceber;
   itens?: { nome: string; modo: ModoDeQuantidade; quantidade: number }[];
-  observacoes?: string;
   entregaConfirmada?: Pick<EntregaConfirmada, 'em' | 'porNome'>;
 }
 

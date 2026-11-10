@@ -472,7 +472,7 @@ function JanelaDoPedido({
           </DialogHeader>
           {p.observacoes && (
             <p className="rounded-md border border-border bg-muted/70 px-3 py-2 text-sm">
-              <span className="sobretitulo block">Observações do cliente</span>
+              <span className="sobretitulo block">Observação</span>
               <span className="block whitespace-pre-line break-words">{p.observacoes}</span>
             </p>
           )}

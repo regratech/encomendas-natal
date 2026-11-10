@@ -123,8 +123,6 @@ describe('tela do entregador', () => {
     // o contato do buffet, para quando o cliente não for encontrado
     expect(comanda.getByText('Contato do responsável pelo buffet')).toBeInTheDocument();
     expect(comanda.getByRole('link', { name: 'Ligar para Regina' })).toHaveAttribute('href', 'tel:+5511955554444');
-    // o pedido sem observação do cliente não mostra o campo
-    expect(comanda.queryByText('Observação')).toBeNull();
 
     // o entregador nunca vê dinheiro: nenhum "R$", nenhum valor, nada do pagamento
     const pagina = document.body.textContent ?? '';
@@ -139,18 +137,6 @@ describe('tela do entregador', () => {
     expect(await screen.findByRole('heading', { name: 'Minhas entregas', level: 1 })).toBeInTheDocument();
     expect(screen.queryByRole('article', { name: 'Comanda do pedido #5400' })).toBeNull();
     expect(screen.getByRole('button', { name: /^Abrir a comanda do pedido #5400/ })).toBeInTheDocument();
-  });
-
-  it('a observação que o cliente escreveu aparece na comanda do entregador (10/11/2026)', async () => {
-    const u = userEvent.setup();
-    const { repos, doJoao } = await preparar();
-    await repos.pedidos.salvar({ ...(await repos.pedidos.obter(doJoao.id))!, observacoes: 'Portão azul.\nTocar o interfone 2x' });
-    renderizarApp('/entregador', { repositorios: repos });
-    await entrar(u, 'joao@equipe.com');
-    await u.click(await screen.findByRole('button', { name: /^Abrir a comanda do pedido #5400/ }));
-    const comanda = within(await screen.findByRole('article', { name: 'Comanda do pedido #5400' }));
-    expect(comanda.getByText('Observação')).toBeInTheDocument();
-    expect(comanda.getByText(/Portão azul\./).textContent).toBe('Portão azul.\nTocar o interfone 2x');
   });
 
   it('o pedido atribuído que ainda não saiu (Pronto) não aparece; ao ficar Em transporte, aparece', async () => {
