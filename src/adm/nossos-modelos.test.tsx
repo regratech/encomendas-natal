@@ -91,14 +91,15 @@ describe('Nossos modelos nas telas', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('o item do menu fica logo acima de Relatório', async () => {
+  it('o item do menu é o 4º de Cardápio (proposta 12)', async () => {
     const u = userEvent.setup();
     renderizarApp('/adm/pedidos');
     await entrar(u);
     await screen.findByRole('heading', { name: 'Todos os pedidos', level: 1 });
     const menu = within(screen.getAllByRole('navigation', { name: 'Áreas da administração' })[0]);
+    await u.click(menu.getByRole('button', { name: 'Cardápio' }));
     const links = menu.getAllByRole('link').map((l) => l.textContent);
-    expect(links.slice(-3)).toEqual(['Nossos modelos', 'Relatório', 'Configurações']);
+    expect(links.slice(links.indexOf('Produtos'), links.indexOf('Produtos') + 5)).toEqual(['Produtos', 'Receitas', 'Embalagens', 'Nossos modelos', 'Relatório']);
     expect(menu.getByRole('link', { name: 'Nossos modelos' })).toHaveAttribute('href', '/adm/nossos-modelos');
   });
 

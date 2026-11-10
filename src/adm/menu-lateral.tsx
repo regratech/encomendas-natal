@@ -82,9 +82,12 @@ export const MENU_DO_ADM: Grupo[] = [
     // Movimentações saiu do menu (decisão da dona em 14/10/2026): o histórico fica dentro de cada insumo
     itens: [item('Insumos', 'insumos', Wheat), item('Preparos prontos', 'preparos', CookingPot)],
   },
-  { nome: 'Cardápio', icone: UtensilsCrossed, itens: [item('Produtos', 'produtos', Package), item('Receitas', 'receitas', BookOpen), item('Embalagens', 'embalagens', Box)] },
-  // Nossos modelos (09/11/2026): logo acima de Relatório, em todo buffet (no Regra 3 também)
-  { nome: 'Nossos modelos', icone: Library, area: 'nossos-modelos', para: AREAS['nossos-modelos'], ativo: comeca(AREAS['nossos-modelos']) },
+  {
+    nome: 'Cardápio',
+    icone: UtensilsCrossed,
+    // Nossos modelos (09/11/2026, em todo buffet, no Regra 3 também) é o 4º item de Cardápio desde 10/11/2026 (proposta 12)
+    itens: [item('Produtos', 'produtos', Package), item('Receitas', 'receitas', BookOpen), item('Embalagens', 'embalagens', Box), item('Nossos modelos', 'nossos-modelos', Library)],
+  },
   { nome: 'Relatório', icone: BarChart3, area: 'relatorio', para: AREAS.relatorio, ativo: comeca(AREAS.relatorio) },
   { nome: 'Configurações', icone: Settings, area: 'configuracoes', para: AREAS.configuracoes, ativo: comeca(AREAS.configuracoes) },
 ];
