@@ -3,7 +3,9 @@ import { useTema } from '@/componentes/botao-do-tema';
 import { useIdentidadeVisual, useLogosDoBuffet } from '@/componentes/identidade-visual';
 import { Logo, QuadroEnviarCapa, QuadroImportarLogo, useAdmNaVitrine, useImportarLogoNaVitrine, useLogoDoSistemaNaTela } from '@/componentes/logo';
 import { useConfiguracao } from '@/dados/consultas';
-import { enderecoDaCapa, logoParaOFundo } from '@/dominio/identidade-visual';
+import { bannerNaTela } from '@/dominio/banner-da-vitrine';
+import { logoParaOFundo } from '@/dominio/identidade-visual';
+import { BannerDaLoja } from './banner-da-loja';
 import { useNomeDoBuffet } from './nome-do-buffet';
 
 /**
@@ -27,14 +29,15 @@ export function CapaDaLoja() {
   const admNaVitrine = useAdmNaVitrine();
   if (identidade.isPending || configuracao.isPending) return null;
 
-  const foto = enderecoDaCapa(identidade.data?.capa);
+  // o banner (10/11/2026): estático ou carrossel; nos buffets de antes, a foto de capa como banner estático
+  const banner = bannerNaTela(identidade.data);
   const frase = identidade.data?.fraseDaVitrine?.trim();
   const retirada = !!configuracao.data?.enderecoRetirada?.trim();
 
   return (
     <section aria-label="Capa do buffet" className="mt-4 rounded-lg bg-card shadow-cartao sm:mt-6">
-      {foto ? (
-        <img src={foto} alt="" className="h-44 w-full rounded-t-lg object-cover sm:h-60" />
+      {banner.midias.length > 0 ? (
+        <BannerDaLoja {...banner} className="h-44 w-full rounded-t-lg sm:h-60" />
       ) : admNaVitrine ? (
         <QuadroEnviarCapa className="h-28 w-full rounded-t-lg sm:h-36" />
       ) : (
