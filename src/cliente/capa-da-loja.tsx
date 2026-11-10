@@ -1,13 +1,10 @@
 import { Store, Truck } from 'lucide-react';
-import { useState, type CSSProperties, type SyntheticEvent } from 'react';
 import { useTema } from '@/componentes/botao-do-tema';
 import { useIdentidadeVisual, useLogosDoBuffet } from '@/componentes/identidade-visual';
 import { Logo, QuadroEnviarCapa, QuadroImportarLogo, useAdmNaVitrine, useImportarLogoNaVitrine, useLogoDoSistemaNaTela } from '@/componentes/logo';
 import { useConfiguracao } from '@/dados/consultas';
 import { bannerNaTela } from '@/dominio/banner-da-vitrine';
 import { logoParaOFundo } from '@/dominio/identidade-visual';
-import { larguraDoCartaoDoLogo } from '@/dominio/medidas-do-logo';
-import { cn } from '@/lib/utils';
 import { BannerDaLoja } from './banner-da-loja';
 import { useNomeDoBuffet } from './nome-do-buffet';
 
@@ -30,13 +27,6 @@ export function CapaDaLoja() {
   // o administrador deste buffet entrado, sem logo (09/11/2026): o "Importar logo" no lugar do cartão do logo
   const importar = useImportarLogoNaVitrine();
   const admNaVitrine = useAdmNaVitrine();
-  // o cartão do logo largo (10/11/2026): a proporção do logo que carregou dentro dele (o do fundo da vez)
-  const [proporcao, setProporcao] = useState<number>();
-  const aoCarregarOLogo = (e: SyntheticEvent) => {
-    const img = e.target as HTMLImageElement;
-    if (img.naturalWidth > 0 && img.naturalHeight > 0) setProporcao(img.naturalWidth / img.naturalHeight);
-  };
-  const largo = proporcao === undefined ? undefined : larguraDoCartaoDoLogo(proporcao);
   if (identidade.isPending || configuracao.isPending) return null;
 
   // o banner (10/11/2026): estático ou carrossel; nos buffets de antes, a foto de capa como banner estático
@@ -58,20 +48,13 @@ export function CapaDaLoja() {
         {importar && <QuadroImportarLogo altura={40} />}
         {comLogo && (
           // relative z-10: o banner é posicionado (as mídias umas sobre as outras), e o cartão que sobe sobre ele fica por cima.
-          // O logo largo (1,6:1 ou mais) ganha um retângulo da mesma altura, na largura dele (até 160 px no celular, 200 no
-          // computador); o quadrado e o alto ficam no quadrado de sempre.
+          // Sempre quadrado (decisão da dona de 10/11/2026): o logo de qualquer formato se ajusta ao quadrado.
           <div
             data-cartao-do-logo
-            data-cartao-largo={largo ? '' : undefined}
-            onLoadCapture={aoCarregarOLogo}
-            style={largo ? ({ '--largura-no-celular': `${largo.celular}px`, '--largura-no-computador': `${largo.computador}px` } as CSSProperties) : undefined}
-            className={cn(
-              'relative z-10 -mt-10 grid h-16 shrink-0 grid-cols-1 grid-rows-1 place-items-center overflow-hidden rounded-lg border border-border bg-card p-1 shadow-elevado sm:-mt-12 sm:h-20',
-              largo ? 'w-[var(--largura-no-celular)] sm:w-[var(--largura-no-computador)]' : 'w-16 sm:w-20',
-            )}
+            className="relative z-10 -mt-10 grid h-16 w-16 shrink-0 grid-cols-1 grid-rows-1 place-items-center overflow-hidden rounded-lg border border-border bg-card p-1 shadow-elevado sm:-mt-12 sm:h-20 sm:w-20"
           >
-            {/* um logo largo usa a largura de dentro do cartão inteira (sem esticar) */}
-            <Logo altura={40} decorativa semLogo="nada" className="max-h-full max-w-full object-contain" />
+            {/* o logo ocupa a caixa de dentro do cartão inteira, inteiro e centrado (sem esticar nem cortar) */}
+            <Logo altura={40} decorativa semLogo="nada" preencher className="h-full max-h-full w-full max-w-full object-contain" />
           </div>
         )}
         <div className="min-w-0">

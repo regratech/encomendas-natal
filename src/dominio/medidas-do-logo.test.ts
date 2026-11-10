@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ALTURA_DO_ALTO, fatorDaAltura, LARGURA_MAXIMA_DO_LOGO, larguraDoCartaoDoLogo, medidasDoLogo } from './medidas-do-logo';
+import { ALTURA_DO_ALTO, fatorDaAltura, LARGURA_MAXIMA_DO_LOGO, medidasDoLogo } from './medidas-do-logo';
 
 describe('o tamanho do logo na tela (10/11/2026): cada formato legível, com o destaque do logo do sistema', () => {
   it('largo um pouco acima da altura do lugar; quadrado 1,35 vez; alto 1,75 vez; sem distorcer', () => {
@@ -23,21 +23,5 @@ describe('o tamanho do logo na tela (10/11/2026): cada formato legível, com o d
 
   it('sem as medidas do arquivo (ainda carregando), nada a calcular', () => {
     expect(medidasDoLogo(0, 0, 24)).toBeUndefined();
-  });
-});
-
-describe('o cartão do logo na capa (10/11/2026): um retângulo para o logo largo', () => {
-  it('logo largo (1,6:1 ou mais): o cartão alarga para caber o logo com a mesma folga, até 160 px no celular e 200 px no computador', () => {
-    const doisPorUm = larguraDoCartaoDoLogo(2)!;
-    // o logo de 2:1 na altura da capa (40 px): 1,225 × 40 = 49 de altura, 98 de largura; mais 10 de folga e borda
-    expect(doisPorUm).toEqual({ celular: 108, computador: 108 });
-    expect(larguraDoCartaoDoLogo(6)).toEqual({ celular: 160, computador: 200 });
-  });
-
-  it('quadrado e alto (ou ainda carregando): o cartão quadrado de sempre', () => {
-    expect(larguraDoCartaoDoLogo(1.5)).toBeUndefined();
-    expect(larguraDoCartaoDoLogo(1)).toBeUndefined();
-    expect(larguraDoCartaoDoLogo(0.5)).toBeUndefined();
-    expect(larguraDoCartaoDoLogo(Number.NaN)).toBeUndefined();
   });
 });

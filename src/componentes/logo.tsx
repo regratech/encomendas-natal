@@ -18,6 +18,11 @@ export interface PropsDoLogo {
   className?: string;
   /** Quando o nome já aparece perto (ex.: no topo), a imagem fica escondida de leitores de tela. */
   decorativa?: boolean;
+  /**
+   * Num quadro de tamanho fixo (o cartão quadrado da capa, 10/11/2026): o logo do buffet ocupa a caixa inteira, com
+   * `object-contain`, em vez do tamanho equilibrado pelo formato.
+   */
+  preencher?: boolean;
 }
 
 /**
@@ -161,7 +166,7 @@ function NomeLido({ className, decorativa = false }: PropsDoLogo) {
  * (`object-contain`). Com `etiqueta` (o logo para fundo claro mostrado no Modo Escuro, quando não há o logo
  * para fundo escuro), fica sobre uma etiqueta clara, para um logo de letras escuras continuar legível.
  */
-export function ImagemDoLogoDoBuffet({ src, etiqueta = false, altura = 24, className, decorativa = false, aoFalhar }: PropsDoLogo & { src: string; etiqueta?: boolean; aoFalhar?(): void }) {
+export function ImagemDoLogoDoBuffet({ src, etiqueta = false, altura = 24, className, decorativa = false, preencher = false, aoFalhar }: PropsDoLogo & { src: string; etiqueta?: boolean; aoFalhar?(): void }) {
   const imagem = useRef<HTMLImageElement>(null);
   const [arquivo, setArquivo] = useState<{ src: string; largura: number; altura: number }>();
   const lerMedidas = (img: HTMLImageElement | null, carregou = false) => {
@@ -170,7 +175,7 @@ export function ImagemDoLogoDoBuffet({ src, etiqueta = false, altura = 24, class
   // o arquivo já guardado pelo navegador pode carregar antes de a tela ouvir o "carregou"
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useLayoutEffect(() => lerMedidas(imagem.current), [src]);
-  const medidas = arquivo?.src === src ? medidasDoLogo(arquivo.largura, arquivo.altura, altura) : undefined;
+  const medidas = !preencher && arquivo?.src === src ? medidasDoLogo(arquivo.largura, arquivo.altura, altura) : undefined;
   // o tamanho equilibrado vence a altura fixa de fora (o topo põe a dele no computador): em proporção à altura da vez,
   // `--altura-do-logo` (quem chama pode trocar por largura de tela), ou à pedida
   useLayoutEffect(() => {
@@ -194,7 +199,7 @@ export function ImagemDoLogoDoBuffet({ src, etiqueta = false, altura = 24, class
       data-etiqueta-clara={etiqueta || undefined}
       onError={aoFalhar}
       data-medidas-do-logo={medidas ? `${Math.round(medidas.largura)}x${Math.round(medidas.altura)}` : undefined}
-      style={medidas ? undefined : { height: altura, width: 'auto', maxWidth: Math.round((altura * 2900) / 550) }}
+      style={medidas || preencher ? undefined : { height: altura, width: 'auto', maxWidth: Math.round((altura * 2900) / 550) }}
       className={cn('block object-contain', etiqueta && 'rounded-sm bg-white px-1', className)}
     />
   );
