@@ -116,6 +116,17 @@ describe('Configurações › Identidade visual: conjuntos de cores', () => {
 });
 
 describe('Configurações › uma identidade visual só (10/11/2026)', () => {
+  it('a parte em grupos com título e uma frase (Logos, Cores, Prévia, Banner, Vitrine) e um Salvar só, no rodapé', async () => {
+    const { secao } = await abrir();
+    const grupos = within(secao).getAllByRole('heading', { level: 3 });
+    expect(grupos.map((h) => h.textContent)).toEqual(['Logos', 'Cores', 'Prévia', 'Banner', 'Vitrine']);
+    for (const h of grupos) expect(h.closest('[data-grupo-da-secao]')!.querySelector('p')!.textContent).not.toBe('');
+    expect(within(secao).getAllByRole('button', { name: /^salvar/i }).map((b) => b.textContent)).toEqual(['Salvar identidade visual']);
+    // as escolhas do banner com o nome à vista
+    const banner = within(within(secao).getByRole('group', { name: 'Banner' }));
+    expect(banner.getByText('Tipo do banner')).toBeInTheDocument();
+  });
+
   it('uma parte só, sem a identidade do sistema; o conjunto salvo vale no ADM e na loja', async () => {
     const { u, repos, secao } = await abrir();
     expect(screen.queryByRole('region', { name: /identidade visual do sistema/i })).toBeNull();

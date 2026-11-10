@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Palette, Pencil, Plus, Trash2, Upload, X } from 'lucide-react';
-import { CorpoDaSecao, RodapeDaSecao, SecaoDeConfiguracao } from '@/adm/secao-de-configuracao';
+import { CorpoDaSecao, GrupoDaSecao, RodapeDaSecao, SecaoDeConfiguracao } from '@/adm/secao-de-configuracao';
 import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
 import { CHAVE_DA_CONSULTA_DA_IDENTIDADE, useIdentidadeVisual } from '@/componentes/identidade-visual';
 import { useEhORegra3 } from '@/autenticacao/sessao';
@@ -131,13 +131,13 @@ function CampoDoLogo(props: {
   }
 
   return (
-    <div role="group" aria-label={titulo} data-campo-do-logo={fundo} className="grid min-w-0 content-start gap-2">
+    <div role="group" aria-label={titulo} data-campo-do-logo={fundo} className="grid min-w-0 content-start gap-2.5 rounded-lg border border-border/80 p-3">
       <p className="text-sm font-semibold">{titulo}</p>
-      <div className="flex flex-wrap items-center gap-3">
-        {/* a cor do fundo em que este logo aparece, nos dois temas da tela */}
-        <span data-previa-do-logo={fundo} className="flex h-14 min-w-24 items-center justify-center rounded-md border border-border/80 px-3" style={{ background: hslParaHex(CORES_FIXAS[fundo].folha) }}>
-          <LogoNoFundo fundo={fundo} claro={claro} escuro={escuro} altura={comImagem ? 28 : 20} semLogo={semLogo} />
-        </span>
+      {/* a cor do fundo em que este logo aparece, nos dois temas da tela */}
+      <span data-previa-do-logo={fundo} className="flex h-20 w-full min-w-0 items-center justify-center overflow-hidden rounded-md border border-border/80 px-3" style={{ background: hslParaHex(CORES_FIXAS[fundo].folha) }}>
+        <LogoNoFundo fundo={fundo} claro={claro} escuro={escuro} altura={comImagem ? 32 : 22} semLogo={semLogo} />
+      </span>
+      <div className="flex flex-wrap items-center gap-2">
         <input id={idDoArquivo} type="file" accept={TIPOS_DO_LOGO.join(',')} className="peer sr-only" onChange={escolherArquivo} />
         <label
           htmlFor={idDoArquivo}
@@ -160,11 +160,11 @@ function CampoDoLogo(props: {
           </Button>
         )}
       </div>
-      <p className="text-[13px] text-muted-foreground">{dica}</p>
-      {/* antes de escolher o arquivo: o tamanho recomendado e os formatos (10/11/2026) */}
-      <p data-orientacao-do-envio className="text-[12px] text-muted-foreground">
-        {ORIENTACAO_DO_LOGO}
-      </p>
+      <div className="grid gap-1 text-[12px] leading-snug text-muted-foreground">
+        <p>{dica}</p>
+        {/* antes de escolher o arquivo: o tamanho recomendado e os formatos (10/11/2026) */}
+        <p data-orientacao-do-envio>{ORIENTACAO_DO_LOGO}</p>
+      </div>
       {erro && (
         <p role="alert" className="text-[13px] text-destructive">
           {erro}
@@ -252,33 +252,38 @@ function CampoDoBanner({ banner, aoMudar }: { banner: BannerEmEdicao; aoMudar(b:
 
   return (
     <div role="group" aria-label="Banner" className="grid min-w-0 content-start gap-3">
-      <p className="text-sm font-semibold">Banner</p>
-      <div className="flex flex-wrap items-center gap-2">
-        <OpcoesLadoALado
-          rotulo="Tipo do banner"
-          valor={banner.modo}
-          opcoes={[
-            { valor: 'estatico', nome: 'Estático' },
-            { valor: 'carrossel', nome: 'Carrossel' },
-          ]}
-          // no estático fica só a primeira mídia
-          aoEscolher={(modo) => aoMudar({ ...banner, modo, midias: modo === 'estatico' ? banner.midias.slice(0, 1) : banner.midias })}
-        />
-        {banner.modo === 'carrossel' && (
+      <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
+        <div className="grid gap-1.5">
+          <p className="text-[13px] font-medium">Tipo do banner</p>
           <OpcoesLadoALado
-            rotulo="Passagem"
-            valor={banner.passagem}
+            rotulo="Tipo do banner"
+            valor={banner.modo}
             opcoes={[
-              { valor: 'automatica', nome: 'Automática' },
-              { valor: 'manual', nome: 'Manual' },
+              { valor: 'estatico', nome: 'Estático' },
+              { valor: 'carrossel', nome: 'Carrossel' },
             ]}
-            aoEscolher={(passagem) => aoMudar({ ...banner, passagem })}
+            // no estático fica só a primeira mídia
+            aoEscolher={(modo) => aoMudar({ ...banner, modo, midias: modo === 'estatico' ? banner.midias.slice(0, 1) : banner.midias })}
           />
+        </div>
+        {banner.modo === 'carrossel' && (
+          <div className="grid gap-1.5">
+            <p className="text-[13px] font-medium">Passagem</p>
+            <OpcoesLadoALado
+              rotulo="Passagem"
+              valor={banner.passagem}
+              opcoes={[
+                { valor: 'automatica', nome: 'Automática' },
+                { valor: 'manual', nome: 'Manual' },
+              ]}
+              aoEscolher={(passagem) => aoMudar({ ...banner, passagem })}
+            />
+          </div>
         )}
       </div>
       <div className="flex flex-wrap items-center gap-3">
         {banner.midias.map((m) => (
-          <div key={m.chave} data-miniatura-do-banner className="relative h-14 w-24 shrink-0 overflow-hidden rounded-md border border-border/80 bg-muted">
+          <div key={m.chave} data-miniatura-do-banner className="relative h-16 w-32 shrink-0 overflow-hidden rounded-md border border-border/80 bg-muted">
             {m.video ? <video src={m.src} muted playsInline preload="metadata" className="h-full w-full object-cover" /> : <img src={m.src} alt="" className="h-full w-full object-cover" />}
             <button
               type="button"
@@ -294,7 +299,7 @@ function CampoDoBanner({ banner, aoMudar }: { banner: BannerEmEdicao; aoMudar(b:
             </button>
           </div>
         ))}
-        {banner.midias.length === 0 && <QuadroEnviarFoto htmlFor={idDoArquivo} className="h-14 w-24" />}
+        {banner.midias.length === 0 && <QuadroEnviarFoto htmlFor={idDoArquivo} className="h-16 w-32" />}
         <input id={idDoArquivo} type="file" accept={TIPOS_DA_MIDIA_DO_BANNER.join(',')} disabled={!cabe} className="peer sr-only" onChange={escolherArquivo} />
         {cabe && (
           <label
@@ -307,8 +312,8 @@ function CampoDoBanner({ banner, aoMudar }: { banner: BannerEmEdicao; aoMudar(b:
         )}
       </div>
       {/* antes de escolher o arquivo: o tamanho recomendado e os formatos da foto e do vídeo (10/11/2026) */}
-      <div className="grid gap-0.5 text-[12px] text-muted-foreground">
-        <p className="text-[13px]">{banner.modo === 'carrossel' ? 'Até 3 mídias. Foto ou vídeo.' : 'Foto ou vídeo.'}</p>
+      <div className="grid gap-1 text-[12px] leading-snug text-muted-foreground">
+        <p>{banner.modo === 'carrossel' ? 'Até 3 mídias. Foto ou vídeo.' : 'Foto ou vídeo.'}</p>
         <p data-orientacao-do-envio>{ORIENTACAO_DA_FOTO_DO_BANNER}</p>
         <p data-orientacao-do-envio>{ORIENTACAO_DO_VIDEO_DO_BANNER}</p>
       </div>
@@ -492,7 +497,7 @@ function EscolhaDoConjunto(props: {
   return (
     <div className="grid gap-3">
       <fieldset className="grid gap-2">
-        <legend className="sobretitulo mb-2">Conjunto de cores</legend>
+        <legend className="sr-only">Conjunto de cores</legend>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {[...CONJUNTOS_LEGIVEIS.map((c) => ({ c, proprio: false })), ...dosProprios.map((c) => ({ c, proprio: true }))].map(({ c, proprio }) => (
             <div key={c.id} className="flex min-w-0 flex-col gap-1">
@@ -669,10 +674,9 @@ export function SecaoIdentidadeVisual() {
 
   return secao(
     <>
-      <CorpoDaSecao className="gap-5">
-        <div className="grid gap-3">
-          <p className="sobretitulo">Logo do buffet</p>
-          <div className="grid gap-5 sm:grid-cols-2">
+      <CorpoDaSecao className="gap-6">
+        <GrupoDaSecao titulo="Logos" descricao="O logo da loja no modo claro e no modo escuro.">
+          <div className="grid gap-3 sm:grid-cols-2">
             <CampoDoLogo
               fundo="claro"
               titulo="Logo para fundo claro"
@@ -713,10 +717,28 @@ export function SecaoIdentidadeVisual() {
               }}
             />
           </div>
-        </div>
+        </GrupoDaSecao>
 
-        <div className="grid gap-3">
-          <p className="sobretitulo">Vitrine</p>
+        <GrupoDaSecao titulo="Cores" descricao="Um só conjunto de cores para a vitrine, o ADM, a cozinha e o entregador.">
+          <EscolhaDoConjunto
+            marcado={conjunto}
+            guardado={guardado}
+            aoMarcar={(id) => {
+              setConjunto(id);
+              setSalvo(false);
+            }}
+            aoMudarRascunho={setRascunho}
+          />
+        </GrupoDaSecao>
+
+        <GrupoDaSecao titulo="Prévia" descricao="Como ficam as cores e o logo antes de salvar.">
+          <Previa conjunto={naPrevia} logo={logoDaPrevia} logoEscuro={logoEscuroDaPrevia} semLogo={semLogo} />
+          <p className="text-[13px] text-muted-foreground" role="status">
+            {rascunho ? 'A prévia mostra o conjunto que você está montando.' : mudou ? 'A prévia mostra a escolha. As telas só mudam ao salvar.' : 'As telas já usam este conjunto e este logo.'}
+          </p>
+        </GrupoDaSecao>
+
+        <GrupoDaSecao titulo="Banner" descricao="As fotos ou os vídeos do alto da vitrine.">
           <CampoDoBanner
             banner={bannerAtual}
             aoMudar={(b) => {
@@ -724,6 +746,9 @@ export function SecaoIdentidadeVisual() {
               setSalvo(false);
             }}
           />
+        </GrupoDaSecao>
+
+        <GrupoDaSecao titulo="Vitrine" descricao="A frase da capa e do rodapé da vitrine.">
           <div className="grid gap-1.5">
             <Label htmlFor={idDaFrase}>Frase da vitrine</Label>
             <Input
@@ -735,27 +760,9 @@ export function SecaoIdentidadeVisual() {
                 setSalvo(false);
               }}
             />
-            <p className="text-[13px] text-muted-foreground">Uma frase curta que aparece na vitrine, com até {MAXIMO_DA_FRASE_DA_VITRINE} caracteres.</p>
+            <p className="text-[12px] text-muted-foreground">Uma frase curta que aparece na vitrine, com até {MAXIMO_DA_FRASE_DA_VITRINE} caracteres.</p>
           </div>
-        </div>
-
-        <EscolhaDoConjunto
-          marcado={conjunto}
-          guardado={guardado}
-          aoMarcar={(id) => {
-            setConjunto(id);
-            setSalvo(false);
-          }}
-          aoMudarRascunho={setRascunho}
-        />
-
-        <div className="grid gap-2">
-          <p className="sobretitulo">Prévia</p>
-          <Previa conjunto={naPrevia} logo={logoDaPrevia} logoEscuro={logoEscuroDaPrevia} semLogo={semLogo} />
-          <p className="text-[13px] text-muted-foreground" role="status">
-            {rascunho ? 'A prévia mostra o conjunto que você está montando.' : mudou ? 'A prévia mostra a escolha. As telas só mudam ao salvar.' : 'As telas já usam este conjunto e este logo.'}
-          </p>
-        </div>
+        </GrupoDaSecao>
 
         {salvar.isError && <Alerta className="mb-0">{salvar.error instanceof ErroDeAcesso ? salvar.error.message : 'Não foi possível salvar.'}</Alerta>}
       </CorpoDaSecao>
