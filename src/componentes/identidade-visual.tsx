@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, useMemo, type ReactNode } from 'r
 import { chaveDaLoja } from '@/dados/base-da-api';
 import { useRepositorios } from '@/dados/contexto';
 import { usePodeLerOBuffet } from '@/autenticacao/sessao';
+import { AbaDoNavegador } from '@/componentes/aba-do-navegador';
 import { conjuntosPropriosValidos, cssDoConjunto, resolverConjunto, type IdentidadeVisual } from '@/dominio/identidade-visual';
 
 /** O `<style>` que troca as cores de destaque do app inteiro. */
@@ -96,5 +97,11 @@ export function ProvedorDaIdentidade({ children }: { children: ReactNode }) {
   const logo = atual?.logo;
   const logoEscuro = atual?.logoEscuro;
   const logos = useMemo(() => ({ logo, logoEscuro }), [logo, logoEscuro]);
-  return <ContextoDoLogo.Provider value={logos}>{children}</ContextoDoLogo.Provider>;
+  return (
+    <ContextoDoLogo.Provider value={logos}>
+      {/* o título e o ícone da aba do navegador (10/11/2026): o nome e o logo do buffet */}
+      <AbaDoNavegador identidade={atual} />
+      {children}
+    </ContextoDoLogo.Provider>
+  );
 }

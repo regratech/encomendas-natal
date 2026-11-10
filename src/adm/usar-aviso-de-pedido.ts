@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { numeroDoPedido, type Pedido } from '@/dominio/pedidos';
-
-const TITULO_ORIGINAL = typeof document !== 'undefined' ? document.title : '';
+import { avisarNoTitulo, tirarAvisoDoTitulo } from '@/lib/titulo-da-aba';
 
 /** Apita e avisa quando aparece, na lista, um pedido que ainda não tinha sido visto. */
 export function useAvisoDePedidoNovo(pedidos: Pedido[] | undefined) {
@@ -30,7 +29,7 @@ export function useAvisoDePedidoNovo(pedidos: Pedido[] | undefined) {
 
   function avisar(novos: Pedido[]) {
     apitar();
-    document.title = `(${novos.length}) Novo pedido!`; // padrão-dos-textos: manter (o título da aba começa a frase depois do número)
+    avisarNoTitulo(`(${novos.length}) Novo pedido!`); // padrão-dos-textos: manter (o título da aba começa a frase depois do número)
     if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
       const n = new Notification('Novo pedido!', {
         body:
@@ -56,9 +55,9 @@ export function useAvisoDePedidoNovo(pedidos: Pedido[] | undefined) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pedidos]);
 
-  // ao voltar para a aba, o título volta ao normal
+  // ao voltar para a aba, volta o título do buffet (o de agora: o nome pode ter mudado)
   useEffect(() => {
-    const limpar = () => (document.title = TITULO_ORIGINAL);
+    const limpar = () => tirarAvisoDoTitulo();
     window.addEventListener('focus', limpar);
     return () => window.removeEventListener('focus', limpar);
   }, []);
