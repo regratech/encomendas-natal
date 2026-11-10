@@ -307,10 +307,6 @@ export function Configuracoes() {
   return (
     <>
       <Cabecalho titulo="Configurações" texto="Os dados do buffet que aparecem para os clientes e para a equipe." />
-      {/* a vitrine aberta ou fechada (06/11/2026) no alto, antes das páginas, à vista em todas (pedido da dona de 10/11/2026); no xl, da largura das duas colunas */}
-      <div className="mb-5 min-w-0 max-w-3xl xl:max-w-[64rem]">
-        <SecaoVitrineAberta />
-      </div>
       {/* a coluna das páginas só a partir de xl: no lg, com o menu do ADM aberto, ela apertava os campos (10/11/2026) */}
       <div className="grid min-w-0 gap-5 xl:grid-cols-[14rem_minmax(0,1fr)] xl:items-start xl:gap-8">
         <AbasDasSecoes partes={PAGINAS} ativa={ativa} aoEscolher={escolher} />
@@ -324,6 +320,8 @@ export function Configuracoes() {
                 'informacoes-do-buffet',
                 <>
                   <CartaoDaVitrine />
+                  {/* a vitrine aberta ou fechada (06/11/2026): a chave e o horário automático */}
+                  <SecaoVitrineAberta />
                   <SecaoMudarNomeDoBuffet />
                   <SecaoPagamento />
                   <SecaoContatosDaLoja />
