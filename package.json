@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --port 4330 --strictPort",
+    "previa": "vite --config vite.previa.config.ts",
     "build": "tsc --noEmit && vite build",
     "build:api": "vite build --ssr server/vercel.ts --outDir dist-servidor --emptyOutDir",
     "test": "vitest run",
