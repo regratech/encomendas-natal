@@ -6,8 +6,9 @@ import { usarAreaDoTema } from '@/lib/tema';
 import { renderizarApp } from '../../testes/renderizar';
 
 /**
- * A identidade visual da vitrine e a do sistema (pedido da dona de 10/11/2026): as páginas dos clientes usam o conjunto
- * da vitrine; o ADM, a cozinha e o entregador, o conjunto do sistema. Uma não mexe na outra.
+ * Uma identidade visual só (pedido da dona de 10/11/2026: "NÃO separar a identidade visual da vitrine da identidade
+ * visual do sistema"): o mesmo conjunto pinta as páginas dos clientes, o ADM, a cozinha e o entregador. O conjunto do
+ * sistema que algum buffet gravou enquanto as partes estavam separadas é ignorado.
  */
 const estilo = () => document.getElementById(ID_DO_ESTILO_DA_IDENTIDADE);
 afterEach(() => {
@@ -16,27 +17,23 @@ afterEach(() => {
   usarAreaDoTema('cliente');
 });
 
-describe('as cores de cada parte', () => {
-  it('aplicarConjunto pinta pela área: a vitrine com o conjunto da vitrine; o resto com o do sistema', () => {
+describe('as cores são as mesmas em todas as partes', () => {
+  it('aplicarConjunto pinta todas as áreas com o mesmo conjunto, mesmo com um conjunto do sistema guardado', () => {
     const identidade = { conjunto: 'vinho', conjuntoDoSistema: 'roxo' };
-    aplicarConjunto(identidade, 'cliente');
-    expect(estilo()?.dataset.conjunto).toBe('vinho');
-    for (const area of ['adm', 'cozinha', 'entregador'] as const) {
-      aplicarConjunto(identidade, area);
-      expect(estilo()?.dataset.conjunto).toBe('roxo');
+    for (const area of ['cliente', 'adm', 'cozinha', 'entregador'] as const) {
+      usarAreaDoTema(area);
+      aplicarConjunto(identidade);
+      expect(estilo()?.dataset.conjunto).toBe('vinho');
     }
-    // os buffets de antes, sem conjunto do sistema: o mesmo da vitrine
-    aplicarConjunto({ conjunto: 'vinho' }, 'adm');
-    expect(estilo()?.dataset.conjunto).toBe('vinho');
   });
 
-  it('no app: a vitrine abre com o conjunto da vitrine e o ADM com o do sistema', async () => {
+  it('no app: a vitrine e o ADM abrem com o mesmo conjunto', async () => {
+    localStorage.setItem('encomendas:identidade-visual', JSON.stringify({ conjunto: 'vinho', conjuntoDoSistema: 'azul-petroleo' }));
     const repositorios = criarRepositoriosLocais(localStorage);
-    await repositorios.identidade.salvar({ conjunto: 'vinho', conjuntoDoSistema: 'azul-petroleo' });
     renderizarApp('/', { repositorios });
     await waitFor(() => expect(estilo()?.dataset.conjunto).toBe('vinho'));
     cleanup();
     renderizarApp('/adm/pedidos', { repositorios });
-    await waitFor(() => expect(estilo()?.dataset.conjunto).toBe('azul-petroleo'));
+    await waitFor(() => expect(estilo()?.dataset.conjunto).toBe('vinho'));
   });
 });

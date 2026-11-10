@@ -1,11 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
-import { createContext, useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, type ReactNode } from 'react';
 import { chaveDaLoja } from '@/dados/base-da-api';
 import { useRepositorios } from '@/dados/contexto';
 import { usePodeLerOBuffet } from '@/autenticacao/sessao';
 import { AbaDoNavegador } from '@/componentes/aba-do-navegador';
-import { conjuntoDaArea, conjuntosPropriosValidos, cssDoConjunto, resolverConjunto, type IdentidadeVisual } from '@/dominio/identidade-visual';
-import { areaDoTema, ouvirAreaDoTema } from '@/lib/tema';
+import { conjuntosPropriosValidos, cssDoConjunto, resolverConjunto, type IdentidadeVisual } from '@/dominio/identidade-visual';
 
 /** O `<style>` que troca as cores de destaque do app inteiro. */
 export const ID_DO_ESTILO_DA_IDENTIDADE = 'identidade-visual';
@@ -17,12 +16,9 @@ export const ID_DO_ESTILO_DA_IDENTIDADE = 'identidade-visual';
 export const CHAVE_DA_IDENTIDADE_NO_NAVEGADOR = 'identidade-visual:ultima';
 export const CHAVE_DA_CONSULTA_DA_IDENTIDADE = ['identidade-visual'] as const;
 
-/**
- * Põe (ou troca) no app inteiro as cores do conjunto em uso (pronto ou próprio) na área da tela (10/11/2026): nas
- * páginas dos clientes, o da vitrine; no ADM, na cozinha e no entregador, o do sistema. Um id desconhecido aplica o padrão.
- */
-export function aplicarConjunto(identidade: Pick<IdentidadeVisual, 'conjunto' | 'conjuntoDoSistema' | 'proprios'>, area: string = areaDoTema()) {
-  const conjunto = resolverConjunto(conjuntoDaArea(identidade, area), identidade.proprios);
+/** Põe (ou troca) no app inteiro as cores do conjunto em uso (pronto ou próprio). Um id desconhecido aplica o padrão. */
+export function aplicarConjunto(identidade: Pick<IdentidadeVisual, 'conjunto' | 'proprios'>) {
+  const conjunto = resolverConjunto(identidade.conjunto, identidade.proprios);
   let estilo = document.getElementById(ID_DO_ESTILO_DA_IDENTIDADE);
   if (!estilo) {
     estilo = document.createElement('style');
@@ -46,7 +42,6 @@ function identidadeGuardadaNoNavegador(): IdentidadeVisual | undefined {
     const logoEscuro = certo(guardada.logoEscuro);
     return {
       conjunto: resolverConjunto(guardada.conjunto, proprios).id,
-      ...(typeof guardada.conjuntoDoSistema === 'string' && { conjuntoDoSistema: resolverConjunto(guardada.conjuntoDoSistema, proprios).id }),
       ...(proprios.length > 0 && { proprios }),
       ...(logo && { logo }),
       ...(logoEscuro && { logoEscuro }),
@@ -88,25 +83,16 @@ export function ProvedorDaIdentidade({ children }: { children: ReactNode }) {
   // na raiz sem administrador não há buffet: nada é pedido (vale a última identidade vista neste navegador)
   const consulta = useIdentidadeVisual(usePodeLerOBuffet());
   const atual = consulta.data ?? identidadeGuardadaNoNavegador();
-  // a vitrine ou o sistema: a troca de página para outra área troca as cores
-  const area = useSyncExternalStore(ouvirAreaDoTema, areaDoTema, areaDoTema);
 
   useEffect(() => {
     if (!consulta.data) return;
-    aplicarConjunto(consulta.data, area);
+    aplicarConjunto(consulta.data);
     try {
       localStorage.setItem(chaveDaLoja(CHAVE_DA_IDENTIDADE_NO_NAVEGADOR), JSON.stringify(consulta.data));
     } catch {
       // sem armazenamento, só não lembra na próxima abertura
     }
-  }, [consulta.data, area]);
-  // a última vista neste navegador também acompanha a troca de área, enquanto o sistema não responde
-  useEffect(() => {
-    if (consulta.data) return;
-    const guardada = identidadeGuardadaNoNavegador();
-    if (guardada) aplicarConjunto(guardada, area);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [area]);
+  }, [consulta.data]);
 
   const logo = atual?.logo;
   const logoEscuro = atual?.logoEscuro;
@@ -114,7 +100,7 @@ export function ProvedorDaIdentidade({ children }: { children: ReactNode }) {
   return (
     <ContextoDoLogo.Provider value={logos}>
       {/* o título e o ícone da aba do navegador (10/11/2026): o nome e o logo do buffet */}
-      <AbaDoNavegador identidade={atual && { ...atual, conjunto: conjuntoDaArea(atual, area) }} />
+      <AbaDoNavegador identidade={atual} />
       {children}
     </ContextoDoLogo.Provider>
   );

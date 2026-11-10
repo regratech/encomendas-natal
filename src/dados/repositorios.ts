@@ -157,7 +157,6 @@ import {
   CONJUNTO_PADRAO,
   conjuntosPropriosValidos,
   errosDaIdentidade,
-  idDoConjuntoDoSistema,
   fraseDaVitrineLimpa,
   errosDoConjuntoProprio,
   MENSAGEM_CONJUNTO_NAO_ENCONTRADO,
@@ -920,8 +919,7 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
     const banner = bannerValido(guardada.banner);
     return {
       conjunto: resolverConjunto(guardada.conjunto, proprios).id,
-      // o do sistema (10/11/2026): só vem quando está guardado (sem ele, vale o da vitrine)
-      ...(guardada.conjuntoDoSistema !== undefined && { conjuntoDoSistema: resolverConjunto(guardada.conjuntoDoSistema, proprios).id }),
+      // um conjunto do sistema guardado enquanto as partes estavam separadas fica de fora (uma identidade só, 10/11/2026)
       ...(proprios.length > 0 && { proprios }),
       ...(guardada.logo && { logo: guardada.logo }),
       ...(guardada.logoEscuro && { logoEscuro: guardada.logoEscuro }),
@@ -1765,8 +1763,6 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
         // os conjuntos próprios ficam na chave deles: aqui só o escolhido, os dados dos logos e da capa e a frase
         gravar(CHAVE_DA_IDENTIDADE_VISUAL, {
           conjunto: nova.conjunto,
-          // o do sistema fica sempre guardado: sem ele na tela, o que o sistema já usava (nos buffets de antes, o da vitrine)
-          conjuntoDoSistema: nova.conjuntoDoSistema ?? idDoConjuntoDoSistema(atual),
           ...(logo && { logo }),
           ...(logoEscuro && { logoEscuro }),
           ...(capa && { capa }),
@@ -1788,15 +1784,7 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
         if (!proprios.some((p) => p.id === id)) throw new ErroDeAcesso(MENSAGEM_CONJUNTO_NAO_ENCONTRADO);
         // primeiro as telas voltam para o padrão (se usavam este), depois o conjunto sai
         const guardada = ler<Partial<IdentidadeVisual>>(CHAVE_DA_IDENTIDADE_VISUAL, () => ({}));
-        // a vitrine e o sistema, cada um por si (o sistema sem conjunto guardado usava o da vitrine)
-        const doSistema = guardada.conjuntoDoSistema ?? guardada.conjunto;
-        if (guardada.conjunto === id || doSistema === id) {
-          gravar(CHAVE_DA_IDENTIDADE_VISUAL, {
-            ...guardada,
-            conjunto: guardada.conjunto === id ? CONJUNTO_PADRAO : guardada.conjunto,
-            ...(doSistema !== undefined && { conjuntoDoSistema: doSistema === id ? CONJUNTO_PADRAO : doSistema }),
-          });
-        }
+        if (guardada.conjunto === id) gravar(CHAVE_DA_IDENTIDADE_VISUAL, { ...guardada, conjunto: CONJUNTO_PADRAO });
         gravar(CHAVE_DOS_CONJUNTOS_PROPRIOS, proprios.filter((p) => p.id !== id));
         return identidade();
       },

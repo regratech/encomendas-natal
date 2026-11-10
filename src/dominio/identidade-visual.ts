@@ -329,13 +329,12 @@ export function conjuntosPropriosValidos(lista: unknown): ConjuntoProprio[] {
 
 /** O que fica guardado: o conjunto escolhido, os conjuntos próprios e, se houver, os logos (os arquivos ficam em chaves à parte). */
 export interface IdentidadeVisual {
-  /** O conjunto de cores da vitrine (as páginas dos clientes, com as de entrar e de criar conta). */
-  conjunto: string;
   /**
-   * O conjunto de cores do sistema (10/11/2026): o ADM, a cozinha e o entregador. Sem ele guardado (os buffets de antes),
-   * vale o mesmo da vitrine (`idDoConjuntoDoSistema`); a primeira gravação passa a guardá-lo, e cada parte muda sozinha.
+   * O conjunto de cores de todas as telas: as páginas dos clientes, o ADM, a cozinha e o entregador (uma identidade só,
+   * pedido da dona de 10/11/2026). O `conjuntoDoSistema` que alguns buffets gravaram enquanto as partes estavam
+   * separadas é ignorado na leitura e sai na próxima gravação.
    */
-  conjuntoDoSistema?: string;
+  conjunto: string;
   /** Os conjuntos criados pela pessoa (sem nenhum, o campo não vem). */
   proprios?: ConjuntoProprio[];
   /** `versao` muda a cada logo novo: entra no endereço da imagem, para o navegador não mostrar o logo antigo. */
@@ -354,24 +353,12 @@ export interface IdentidadeVisual {
 }
 export const IDENTIDADE_PADRAO: IdentidadeVisual = { conjunto: CONJUNTO_PADRAO };
 
-/** O conjunto do sistema (ADM, cozinha, entregador): o guardado ou, nos buffets de antes, o mesmo da vitrine. */
-export const idDoConjuntoDoSistema = (identidade: Pick<IdentidadeVisual, 'conjunto' | 'conjuntoDoSistema'>): string => identidade.conjuntoDoSistema ?? identidade.conjunto;
-
-/** A parte da identidade que pinta as telas de uma área: a vitrine (a área do cliente) ou o sistema (as outras). */
-export const parteDaArea = (area: string): 'vitrine' | 'sistema' => (area === 'cliente' ? 'vitrine' : 'sistema');
-
-/** O id do conjunto que pinta as telas desta área (`areaDoCaminho`). */
-export const conjuntoDaArea = (identidade: Pick<IdentidadeVisual, 'conjunto' | 'conjuntoDoSistema'>, area: string): string =>
-  parteDaArea(area) === 'vitrine' ? identidade.conjunto : idDoConjuntoDoSistema(identidade);
-
 /**
  * O que a tela manda gravar: o conjunto e os logos (`undefined`: fica o que está; `null`: tira o logo; texto: o arquivo
  * novo, em dataURL). `logo` é o logo para fundo claro; `logoEscuro`, o para fundo escuro.
  */
 export interface NovaIdentidadeVisual {
   conjunto: string;
-  /** `undefined`: fica o conjunto do sistema guardado (ou, sem ele, o da vitrine de antes desta gravação). */
-  conjuntoDoSistema?: string;
   logo?: string | null;
   logoEscuro?: string | null;
   /** A foto de capa da vitrine, igual aos logos (`null` tira). */
@@ -422,12 +409,13 @@ export function fraseDaVitrineLimpa(frase: string): string {
 
 /** O que impede gravar esta identidade (vale no navegador e no servidor). Os dois logos seguem as mesmas regras. */
 export function errosDaIdentidade(
-  nova: { conjunto?: unknown; conjuntoDoSistema?: unknown; logo?: unknown; logoEscuro?: unknown; capa?: unknown; fraseDaVitrine?: unknown },
+  nova: { conjunto?: unknown; logo?: unknown; logoEscuro?: unknown; capa?: unknown; fraseDaVitrine?: unknown },
   proprios: readonly ConjuntoProprio[] = [],
 ): string[] {
   const erros: string[] = [];
   const conhecido = (id: unknown) => conjuntoExiste(id) || proprios.some((p) => p.id === id);
-  if (!conhecido(nova?.conjunto) || (nova?.conjuntoDoSistema !== undefined && !conhecido(nova.conjuntoDoSistema))) erros.push(MENSAGEM_CONJUNTO_DESCONHECIDO);
+  // um `conjuntoDoSistema` mandado por uma tela antiga não é conferido nem gravado (uma identidade só, 10/11/2026)
+  if (!conhecido(nova?.conjunto)) erros.push(MENSAGEM_CONJUNTO_DESCONHECIDO);
   for (const erro of [erroDoArquivoDoLogo(nova?.logo), erroDoArquivoDoLogo(nova?.logoEscuro), erroDoArquivoDoLogo(nova?.capa, erroDaCapa, MENSAGEM_TIPO_DA_CAPA)]) if (erro && !erros.includes(erro)) erros.push(erro);
   const frase = nova?.fraseDaVitrine;
   if (frase !== undefined && (typeof frase !== 'string' || fraseDaVitrineLimpa(frase).length > MAXIMO_DA_FRASE_DA_VITRINE)) erros.push(MENSAGEM_FRASE_DA_VITRINE);

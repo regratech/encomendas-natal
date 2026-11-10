@@ -16,7 +16,7 @@ async function abrir(repos: Repositorios = criarRepositoriosLocais(localStorage)
   await u.type(await screen.findByLabelText('E-mail'), ACESSO_ADM.email);
   await u.type(screen.getByLabelText('Senha'), ACESSO_ADM.senha);
   await u.click(screen.getByRole('button', { name: 'Entrar' }));
-  const secao = await screen.findByRole('region', { name: 'Identidade visual do sistema' });
+  const secao = await screen.findByRole('region', { name: 'Identidade visual' });
   await within(secao).findByRole('radio', { name: 'Ocre' });
   const previa = within(secao).getByRole('group', { name: 'Prévia' });
   return { u, repos, secao, previa };
@@ -30,7 +30,7 @@ async function digitarHex(u: Usuario, formulario: HTMLElement, hex: string) {
 }
 
 describe('Configurações › Identidade visual: conjuntos de cores próprios', () => {
-  it('criar um conjunto: nome e cor (seletor ou HEX), prévia do rascunho, e só vai para as telas com "Salvar identidade visual do sistema"', async () => {
+  it('criar um conjunto: nome e cor (seletor ou HEX), prévia do rascunho, e só vai para as telas com "Salvar identidade visual"', async () => {
     const { u, repos, secao, previa } = await abrir();
     await u.click(within(secao).getByRole('button', { name: 'Novo conjunto de cores' }));
     const formulario = within(secao).getByRole('form', { name: 'Novo conjunto de cores' });
@@ -68,14 +68,14 @@ describe('Configurações › Identidade visual: conjuntos de cores próprios', 
     // conjunto pronto não se edita nem se exclui
     expect(within(secao).queryByRole('button', { name: 'Editar o conjunto Ocre' })).toBeNull();
 
-    await u.click(within(secao).getByRole('button', { name: 'Salvar identidade visual do sistema' }));
+    await u.click(within(secao).getByRole('button', { name: 'Salvar identidade visual' }));
     expect(await within(secao).findByText('Salvo')).toBeInTheDocument();
     await waitFor(() => expect(estiloDoApp()!.dataset.conjunto).toBe(id));
     expect(estiloDoApp()!.textContent).toContain(`:root:root{--destaque:${rosa.claro.destaque};--destaque-forte:${rosa.claro.destaqueForte};--destaque-suave:${rosa.claro.destaqueSuave};--sobre-destaque:${rosa.claro.sobreDestaque}}`);
     expect(estiloDoApp()!.textContent).toContain(`:root:root.dark{--destaque:${rosa.escuro.destaque};`);
-    expect((await repos.identidade.obter()).conjuntoDoSistema).toBe(id);
+    expect((await repos.identidade.obter()).conjunto).toBe(id);
 
-    // continua valendo ao abrir de novo, antes da primeira tela (do que o navegador lembra); a loja fica com o da vitrine
+    // continua valendo ao abrir de novo: antes da primeira tela (do que o navegador lembra) e na loja (do sistema)
     cleanup();
     estiloDoApp()!.remove();
     aplicarIdentidadeGuardada();
@@ -84,7 +84,7 @@ describe('Configurações › Identidade visual: conjuntos de cores próprios', 
     estiloDoApp()!.remove();
     localStorage.removeItem('identidade-visual:ultima');
     renderizarApp('/', { repositorios: repos });
-    await waitFor(() => expect(estiloDoApp()?.dataset.conjunto).toBe('ocre'));
+    await waitFor(() => expect(estiloDoApp()?.textContent).toContain(`--destaque:${rosa.claro.destaque};`));
   });
 
   it('cor clara demais: o tom é ajustado para ler e a tela avisa, com a cor escolhida e a usada; nada é bloqueado', async () => {
@@ -136,7 +136,7 @@ describe('Configurações › Identidade visual: conjuntos de cores próprios', 
   it('editar um conjunto próprio em uso troca o nome e a cor, e as telas passam a usar a cor nova', async () => {
     const repos = criarRepositoriosLocais(localStorage);
     const { conjunto } = await repos.identidade.salvarConjunto({ nome: 'Rosa', cor: '#b03060' });
-    await repos.identidade.salvar({ conjunto: conjunto.id, conjuntoDoSistema: conjunto.id });
+    await repos.identidade.salvar({ conjunto: conjunto.id });
     const { u, secao } = await abrir(repos);
     expect(within(secao).getByRole('radio', { name: 'Rosa' })).toBeChecked();
     await waitFor(() => expect(estiloDoApp()?.textContent).toContain(`--destaque:${derivarCores('#b03060').claro.destaque};`));
@@ -159,7 +159,7 @@ describe('Configurações › Identidade visual: conjuntos de cores próprios', 
     const repos = criarRepositoriosLocais(localStorage);
     const rosa = (await repos.identidade.salvarConjunto({ nome: 'Rosa', cor: '#b03060' })).conjunto;
     const mar = (await repos.identidade.salvarConjunto({ nome: 'Mar', cor: '#1b5e74' })).conjunto;
-    await repos.identidade.salvar({ conjunto: rosa.id, conjuntoDoSistema: rosa.id });
+    await repos.identidade.salvar({ conjunto: rosa.id });
     const { u, secao } = await abrir(repos);
     await waitFor(() => expect(estiloDoApp()?.dataset.conjunto).toBe(rosa.id));
 
@@ -183,7 +183,7 @@ describe('Configurações › Identidade visual: conjuntos de cores próprios', 
     expect(doUso).toHaveTextContent('Excluir o conjunto Rosa? As telas usam este conjunto e voltam para o Ocre.');
     await u.click(within(doUso).getByRole('button', { name: 'Excluir' }));
     await waitFor(() => expect(within(secao).queryByRole('radio', { name: 'Rosa' })).toBeNull());
-    expect(await repos.identidade.obter()).toEqual({ conjunto: 'ocre', conjuntoDoSistema: 'ocre' });
+    expect(await repos.identidade.obter()).toEqual({ conjunto: 'ocre' });
     await waitFor(() => expect(estiloDoApp()!.dataset.conjunto).toBe('ocre'));
     expect(estiloDoApp()!.textContent).toContain(`--destaque:${conjuntoDeCores('ocre').claro.destaque};`);
     expect(within(secao).getByRole('radio', { name: 'Ocre' })).toBeChecked();

@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Palette, Pencil, Plus, Store, Trash2, Upload, X } from 'lucide-react';
+import { Palette, Pencil, Plus, Trash2, Upload, X } from 'lucide-react';
 import { CorpoDaSecao, RodapeDaSecao, SecaoDeConfiguracao } from '@/adm/secao-de-configuracao';
 import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
 import { CHAVE_DA_CONSULTA_DA_IDENTIDADE, useIdentidadeVisual } from '@/componentes/identidade-visual';
@@ -24,7 +24,6 @@ import {
   erroDoLogo,
   errosDoConjuntoProprio,
   hslParaHex,
-  idDoConjuntoDoSistema,
   logoParaOFundo,
   MAXIMO_DA_FRASE_DA_VITRINE,
   MAXIMO_DO_NOME_DO_CONJUNTO,
@@ -437,9 +436,9 @@ function FormularioDoConjunto(props: {
 }
 
 /**
- * Os conjuntos de cores para escolher (os prontos e os próprios), com criar, editar e excluir os próprios. A lista dos
- * próprios é uma só, guardada no sistema: serve à vitrine e ao sistema. Escolher marca só nesta tela (`aoMarcar`); quem
- * grava é o Salvar de cada parte. Um conjunto salvo fica marcado aqui.
+ * Os conjuntos de cores para escolher (os prontos e os próprios), com criar, editar e excluir os próprios, guardados no
+ * sistema. Escolher marca só nesta tela (`aoMarcar`); quem grava é o "Salvar identidade visual". Um conjunto salvo fica
+ * marcado aqui.
  */
 function EscolhaDoConjunto(props: {
   marcado: string;
@@ -467,7 +466,7 @@ function EscolhaDoConjunto(props: {
   async function salvarConjunto(dados: { id?: string; nome: string; cor: string }) {
     const resposta = await identidade.salvarConjunto(dados);
     consultas.setQueryData(CHAVE_DA_CONSULTA_DA_IDENTIDADE, resposta.identidade);
-    // o conjunto salvo fica marcado: aparece na prévia e vai para as telas com o Salvar desta parte
+    // o conjunto salvo fica marcado: aparece na prévia e vai para as telas com o "Salvar identidade visual"
     aoMarcar(resposta.conjunto.id);
     setEditando(null);
   }
@@ -476,7 +475,7 @@ function EscolhaDoConjunto(props: {
   const marcado = [...CONJUNTOS_LEGIVEIS, ...dosProprios].find((c) => c.id === idMarcado) ?? conjuntoDeCores(CONJUNTO_PADRAO);
   const aExcluir = proprios.find((p) => p.id === excluindo);
   const aEditar = proprios.find((p) => p.id === editando);
-  const emUso = (id: string) => id === guardado.conjunto || id === idDoConjuntoDoSistema(guardado);
+  const emUso = (id: string) => id === guardado.conjunto;
 
   return (
     <div className="grid gap-3">
@@ -581,13 +580,13 @@ function conjuntoMarcado(id: string, proprios: readonly ConjuntoProprio[]): Conj
   return [...CONJUNTOS_LEGIVEIS, ...proprios.map(conjuntoDoProprio)].find((c) => c.id === id) ?? conjuntoDeCores(CONJUNTO_PADRAO);
 }
 
-/** O conjunto marcado numa parte: começa no guardado e volta para ele quando o marcado é excluído (aqui ou em outro aparelho). */
-function useConjuntoMarcado(guardado: IdentidadeVisual | undefined, doGuardado: (g: IdentidadeVisual) => string) {
+/** O conjunto marcado: começa no guardado e volta para ele quando o marcado é excluído (aqui ou em outro aparelho). */
+function useConjuntoMarcado(guardado: IdentidadeVisual | undefined) {
   const [conjunto, setConjunto] = useState<string>();
   const proprios = guardado?.proprios ?? [];
   const existe = (id: string | undefined) => CONJUNTOS_LEGIVEIS.some((c) => c.id === id) || proprios.some((p) => p.id === id);
   const sumiu = conjunto !== undefined && !!guardado && !existe(conjunto);
-  const valorGuardado = guardado ? doGuardado(guardado) : undefined;
+  const valorGuardado = guardado?.conjunto;
   useEffect(() => {
     if (valorGuardado !== undefined && (conjunto === undefined || sumiu)) setConjunto(valorGuardado);
   }, [valorGuardado, conjunto, sumiu]);
@@ -595,9 +594,9 @@ function useConjuntoMarcado(guardado: IdentidadeVisual | undefined, doGuardado: 
 }
 
 /**
- * Configurações › Identidade visual da vitrine (10/11/2026): o que os clientes veem. Os logos do buffet, a capa e a frase
- * da vitrine e o conjunto de cores das páginas dos clientes. Escolher muda só a prévia; "Salvar" grava e aplica nas
- * páginas dos clientes, neste e nos outros aparelhos. O ADM, a cozinha e o entregador ficam com a identidade do sistema.
+ * Configurações › Identidade visual: uma identidade só para todas as telas (pedido da dona de 10/11/2026: as páginas dos
+ * clientes, o ADM, a cozinha e o entregador). Os logos do buffet, o banner e a frase da vitrine e o conjunto de cores.
+ * Escolher muda só a prévia; "Salvar" grava e aplica no app inteiro, neste e nos outros aparelhos.
  */
 export function SecaoIdentidadeVisual() {
   const { identidade } = useRepositorios();
@@ -607,7 +606,7 @@ export function SecaoIdentidadeVisual() {
   const ehRegra3 = useEhORegra3();
   const semLogo = ehRegra3 ? undefined : <QuadroImportarLogo />;
   const guardado = atual.data;
-  const [conjunto, setConjunto] = useConjuntoMarcado(guardado, (g) => g.conjunto);
+  const [conjunto, setConjunto] = useConjuntoMarcado(guardado);
   /** `undefined`: fica o logo guardado; `null`: tirar o logo; texto: o arquivo novo (dataURL). Um para cada fundo. */
   const [logoNovo, setLogoNovo] = useState<string | null>();
   const [logoEscuroNovo, setLogoEscuroNovo] = useState<string | null>();
@@ -631,7 +630,7 @@ export function SecaoIdentidadeVisual() {
   });
 
   const secao = (conteudo: ReactNode) => (
-    <SecaoDeConfiguracao titulo="Identidade visual da vitrine" icone={Store}>
+    <SecaoDeConfiguracao titulo="Identidade visual" icone={Palette}>
       {() => conteudo}
     </SecaoDeConfiguracao>
   );
@@ -751,81 +750,7 @@ export function SecaoIdentidadeVisual() {
 
         {salvar.isError && <Alerta className="mb-0">{salvar.error instanceof ErroDeAcesso ? salvar.error.message : 'Não foi possível salvar.'}</Alerta>}
       </CorpoDaSecao>
-      <RodapeDaSecao rotulo="Salvar identidade visual da vitrine" salvo={salvo && !mudou} desabilitado={salvar.isPending || !mudou} aoClicar={() => salvar.mutate()} />
-    </>,
-  );
-}
-
-/**
- * Configurações › Identidade visual do sistema (10/11/2026): o conjunto de cores do ADM, da cozinha e do entregador, à
- * parte do da vitrine (os buffets de antes começam com o mesmo conjunto que já usavam). Só as cores: os logos são os da
- * vitrine. "Salvar" grava só o conjunto do sistema; a vitrine continua como está.
- */
-export function SecaoIdentidadeDoSistema() {
-  const { identidade } = useRepositorios();
-  const consultas = useQueryClient();
-  const atual = useIdentidadeVisual();
-  const ehRegra3 = useEhORegra3();
-  const semLogo = ehRegra3 ? undefined : <QuadroImportarLogo />;
-  const guardado = atual.data;
-  const [conjunto, setConjunto] = useConjuntoMarcado(guardado, idDoConjuntoDoSistema);
-  const [salvo, setSalvo] = useState(false);
-  const [rascunho, setRascunho] = useState<ConjuntoDeCores | null>(null);
-
-  const salvar = useMutation({
-    // a vitrine vai como está guardada: só o conjunto do sistema muda
-    mutationFn: () => identidade.salvar({ conjunto: guardado!.conjunto, conjuntoDoSistema: conjunto! }),
-    onSuccess: (salva) => {
-      consultas.setQueryData(CHAVE_DA_CONSULTA_DA_IDENTIDADE, salva);
-      setSalvo(true);
-    },
-  });
-
-  const secao = (conteudo: ReactNode) => (
-    <SecaoDeConfiguracao titulo="Identidade visual do sistema" icone={Palette}>
-      {() => conteudo}
-    </SecaoDeConfiguracao>
-  );
-  if (atual.isLoading)
-    return secao(
-      <CorpoDaSecao>
-        <Carregando />
-      </CorpoDaSecao>,
-    );
-  if (!guardado || conjunto === undefined)
-    return secao(
-      <CorpoDaSecao>
-        <Alerta className="mb-0">Não foi possível carregar a identidade visual.</Alerta>
-      </CorpoDaSecao>,
-    );
-
-  const naPrevia = rascunho ?? conjuntoMarcado(conjunto, guardado.proprios ?? []);
-  const mudou = conjunto !== idDoConjuntoDoSistema(guardado);
-  const logo = guardado.logo ? enderecoDoLogo(guardado.logo) : undefined;
-  const logoEscuro = guardado.logoEscuro ? enderecoDoLogo(guardado.logoEscuro, 'escuro') : undefined;
-
-  return secao(
-    <>
-      <CorpoDaSecao className="gap-5">
-        <EscolhaDoConjunto
-          marcado={conjunto}
-          guardado={guardado}
-          aoMarcar={(id) => {
-            setConjunto(id);
-            setSalvo(false);
-          }}
-          aoMudarRascunho={setRascunho}
-        />
-        <div className="grid gap-2">
-          <p className="sobretitulo">Prévia</p>
-          <Previa conjunto={naPrevia} logo={logo} logoEscuro={logoEscuro} semLogo={semLogo} />
-          <p className="text-[13px] text-muted-foreground" role="status">
-            {rascunho ? 'A prévia mostra o conjunto que você está montando.' : mudou ? 'A prévia mostra a escolha. As telas só mudam ao salvar.' : 'As telas já usam este conjunto.'}
-          </p>
-        </div>
-        {salvar.isError && <Alerta className="mb-0">{salvar.error instanceof ErroDeAcesso ? salvar.error.message : 'Não foi possível salvar.'}</Alerta>}
-      </CorpoDaSecao>
-      <RodapeDaSecao rotulo="Salvar identidade visual do sistema" salvo={salvo && !mudou} desabilitado={salvar.isPending || !mudou} aoClicar={() => salvar.mutate()} />
+      <RodapeDaSecao rotulo="Salvar identidade visual" salvo={salvo && !mudou} desabilitado={salvar.isPending || !mudou} aoClicar={() => salvar.mutate()} />
     </>,
   );
 }

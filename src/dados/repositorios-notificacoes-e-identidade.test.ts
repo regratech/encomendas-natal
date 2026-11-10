@@ -214,8 +214,8 @@ describe('identidade visual guardada no servidor', () => {
   it('sem nada guardado vale o conjunto padrão, sem logo; salvar grava o conjunto escolhido', async () => {
     const { repos } = servidor();
     expect(await repos.identidade.obter()).toEqual({ conjunto: 'ocre' });
-    expect(await repos.identidade.salvar({ conjunto: 'vinho' })).toEqual({ conjuntoDoSistema: 'ocre', conjunto: 'vinho' });
-    expect(await repos.identidade.obter()).toEqual({ conjuntoDoSistema: 'ocre', conjunto: 'vinho' });
+    expect(await repos.identidade.salvar({ conjunto: 'vinho' })).toEqual({ conjunto: 'vinho' });
+    expect(await repos.identidade.obter()).toEqual({ conjunto: 'vinho' });
   });
 
   it('só aceita conjunto da lista (nenhuma cor livre) e logo em JPG, PNG ou WEBP de até 500 KB', async () => {
@@ -237,7 +237,7 @@ describe('identidade visual guardada no servidor', () => {
     expect((await app.request('/api/logo-do-buffet')).status).toBe(404);
 
     const comLogo = await repos.identidade.salvar({ conjunto: 'verde-oliva', logo: PNG });
-    expect(comLogo).toEqual({ conjuntoDoSistema: 'ocre', conjunto: 'verde-oliva', logo: { tipo: 'image/png', versao: expect.any(String) as string } });
+    expect(comLogo).toEqual({ conjunto: 'verde-oliva', logo: { tipo: 'image/png', versao: expect.any(String) as string } });
     expect(JSON.parse(armazenamento.getItem(CHAVE_DO_LOGO_DO_BUFFET)!)).toBe(PNG);
     const resposta = await app.request(`/api/logo-do-buffet?v=${comLogo.logo!.versao}`);
     expect(resposta.status).toBe(200);
@@ -246,13 +246,13 @@ describe('identidade visual guardada no servidor', () => {
     expect(Buffer.from(await resposta.arrayBuffer()).toString('base64')).toBe(PNG.split(',')[1]);
 
     // trocar só o conjunto mantém o logo e a versão dele
-    expect(await repos.identidade.salvar({ conjunto: 'preto-e-cinza' })).toEqual({ conjuntoDoSistema: 'ocre', conjunto: 'preto-e-cinza', logo: comLogo.logo });
+    expect(await repos.identidade.salvar({ conjunto: 'preto-e-cinza' })).toEqual({ conjunto: 'preto-e-cinza', logo: comLogo.logo });
     // logo novo: versão nova (o navegador busca o arquivo novo)
     const trocado = await repos.identidade.salvar({ conjunto: 'preto-e-cinza', logo: dataUrl('image/webp', 400) });
     expect(trocado.logo).toMatchObject({ tipo: 'image/webp' });
     expect(trocado.logo!.versao).not.toBe(comLogo.logo!.versao);
 
-    expect(await repos.identidade.salvar({ conjunto: 'preto-e-cinza', logo: null })).toEqual({ conjuntoDoSistema: 'ocre', conjunto: 'preto-e-cinza' });
+    expect(await repos.identidade.salvar({ conjunto: 'preto-e-cinza', logo: null })).toEqual({ conjunto: 'preto-e-cinza' });
     expect(armazenamento.getItem(CHAVE_DO_LOGO_DO_BUFFET)).toBeNull();
     expect((await app.request('/api/logo-do-buffet')).status).toBe(404);
   });
@@ -271,7 +271,7 @@ describe('identidade visual guardada no servidor', () => {
     const claro = await repos.identidade.salvar({ conjunto: 'ocre', logo: PNG });
 
     const comOsDois = await repos.identidade.salvar({ conjunto: 'ocre', logoEscuro: PNG });
-    expect(comOsDois).toEqual({ conjuntoDoSistema: 'ocre', conjunto: 'ocre', logo: claro.logo, logoEscuro: { tipo: 'image/png', versao: expect.any(String) as string } });
+    expect(comOsDois).toEqual({ conjunto: 'ocre', logo: claro.logo, logoEscuro: { tipo: 'image/png', versao: expect.any(String) as string } });
     expect(JSON.parse(armazenamento.getItem(CHAVE_DO_LOGO_ESCURO_DO_BUFFET)!)).toBe(PNG);
     const resposta = await app.request(`/api/logo-escuro-do-buffet?v=${comOsDois.logoEscuro!.versao}`);
     expect(resposta.status).toBe(200);
@@ -291,7 +291,7 @@ describe('identidade visual guardada no servidor', () => {
     }
 
     // remover só o de fundo escuro: o de fundo claro fica
-    expect(await repos.identidade.salvar({ conjunto: 'ocre', logoEscuro: null })).toEqual({ conjuntoDoSistema: 'ocre', conjunto: 'ocre', logo: claro.logo });
+    expect(await repos.identidade.salvar({ conjunto: 'ocre', logoEscuro: null })).toEqual({ conjunto: 'ocre', logo: claro.logo });
     expect(armazenamento.getItem(CHAVE_DO_LOGO_ESCURO_DO_BUFFET)).toBeNull();
     expect(JSON.parse(armazenamento.getItem(CHAVE_DO_LOGO_DO_BUFFET)!)).toBe(PNG);
     expect((await app.request('/api/logo-escuro-do-buffet')).status).toBe(404);
@@ -302,7 +302,7 @@ describe('identidade visual guardada no servidor', () => {
     expect((await app.request('/api/capa-do-buffet')).status).toBe(404);
 
     const salva = await repos.identidade.salvar({ conjunto: 'ocre', capa: PNG, fraseDaVitrine: '  Encomendas de Natal  ' });
-    expect(salva).toEqual({ conjuntoDoSistema: 'ocre', conjunto: 'ocre', capa: { tipo: 'image/png', versao: expect.any(String) as string }, fraseDaVitrine: 'Encomendas de Natal' });
+    expect(salva).toEqual({ conjunto: 'ocre', capa: { tipo: 'image/png', versao: expect.any(String) as string }, fraseDaVitrine: 'Encomendas de Natal' });
     expect(await repos.identidade.obter()).toEqual(salva);
     expect(JSON.parse(armazenamento.getItem(CHAVE_DA_CAPA_DO_BUFFET)!)).toBe(PNG);
     const resposta = await app.request(`/api/capa-do-buffet?v=${salva.capa!.versao}`);
@@ -338,7 +338,7 @@ describe('identidade visual guardada no servidor', () => {
     // remover a capa apaga o arquivo e deixa a frase
     await repos.identidade.salvar({ conjunto: 'vinho', fraseDaVitrine: 'Natal' });
     const sem = await repos.identidade.salvar({ conjunto: 'vinho', capa: null });
-    expect(sem).toEqual({ conjuntoDoSistema: 'ocre', conjunto: 'vinho', fraseDaVitrine: 'Natal' });
+    expect(sem).toEqual({ conjunto: 'vinho', fraseDaVitrine: 'Natal' });
     expect(armazenamento.getItem(CHAVE_DA_CAPA_DO_BUFFET)).toBeNull();
     expect((await app.request('/api/capa-do-buffet')).status).toBe(404);
   });
@@ -353,23 +353,19 @@ describe('identidade visual guardada no servidor', () => {
     expect((await app.request('/api/logo-escuro-do-buffet')).status).toBe(404);
   });
 
-  it('o conjunto do sistema (10/11/2026): começa igual ao da vitrine e, depois da primeira gravação, cada parte muda sozinha', async () => {
+  it('uma identidade só (pedido da dona de 10/11/2026): o conjunto do sistema guardado antes é ignorado e sai na próxima gravação', async () => {
     const { repos, armazenamento } = servidor();
-    // um buffet de antes: só o conjunto da vitrine guardado
-    armazenamento.setItem('encomendas:identidade-visual', JSON.stringify({ conjunto: 'vinho' }));
+    // um buffet que gravou as duas partes enquanto estavam separadas
+    armazenamento.setItem('encomendas:identidade-visual', JSON.stringify({ conjunto: 'vinho', conjuntoDoSistema: 'azul-petroleo' }));
     expect(await repos.identidade.obter()).toEqual({ conjunto: 'vinho' });
-    // trocar a vitrine guarda o sistema com o conjunto de antes (o que ele já usava)
-    expect(await repos.identidade.salvar({ conjunto: 'roxo' })).toEqual({ conjunto: 'roxo', conjuntoDoSistema: 'vinho' });
-    // trocar o sistema não mexe na vitrine
-    expect(await repos.identidade.salvar({ conjunto: 'roxo', conjuntoDoSistema: 'azul-petroleo' })).toEqual({ conjunto: 'roxo', conjuntoDoSistema: 'azul-petroleo' });
-    expect(await repos.identidade.salvar({ conjunto: 'ocre' })).toEqual({ conjunto: 'ocre', conjuntoDoSistema: 'azul-petroleo' });
-    // só conjunto conhecido
-    const erro = await repos.identidade.salvar({ conjunto: 'ocre', conjuntoDoSistema: 'rosa-choque' }).catch((e: unknown) => e);
-    expect((erro as Error).message).toBe(MENSAGEM_CONJUNTO_DESCONHECIDO);
-    // excluir o conjunto próprio que o sistema usa: só o sistema volta ao padrão
+    // um pedido que ainda mande o campo grava só o conjunto, sem erro
+    const comCampo = { conjunto: 'roxo', conjuntoDoSistema: 'azul-petroleo' } as Parameters<typeof repos.identidade.salvar>[0];
+    expect(await repos.identidade.salvar(comCampo)).toEqual({ conjunto: 'roxo' });
+    expect(JSON.parse(armazenamento.getItem('encomendas:identidade-visual')!)).toEqual({ conjunto: 'roxo' });
+    // excluir o conjunto próprio em uso: as telas voltam ao padrão
     const { conjunto: proprio } = await repos.identidade.salvarConjunto({ nome: 'Meu azul', cor: '#1d4ed8' });
-    await repos.identidade.salvar({ conjunto: 'vinho', conjuntoDoSistema: proprio.id });
-    expect(await repos.identidade.removerConjunto(proprio.id)).toEqual({ conjunto: 'vinho', conjuntoDoSistema: 'ocre' });
+    armazenamento.setItem('encomendas:identidade-visual', JSON.stringify({ conjunto: proprio.id, conjuntoDoSistema: proprio.id }));
+    expect(await repos.identidade.removerConjunto(proprio.id)).toEqual({ conjunto: 'ocre' });
   });
 
   it('o banner (10/11/2026): estático ou carrossel, até 3 fotos ou vídeos, arquivos em /api/midia; sem banner, a capa de antes vale', async () => {

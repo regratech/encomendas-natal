@@ -57,13 +57,6 @@ export function temaGuardado(area: AreaDaTela = areaAtual): Tema {
 export const temaAtual = (): Tema => (document.documentElement.classList.contains(CLASSE_DO_ESCURO) ? 'escuro' : 'claro');
 
 const ouvintes = new Set<() => void>();
-const ouvintesDaArea = new Set<() => void>();
-
-/** Para quem depende da área da tela (as cores da vitrine ou do sistema): avisa a cada troca de área. */
-export function ouvirAreaDoTema(avisar: () => void): () => void {
-  ouvintesDaArea.add(avisar);
-  return () => ouvintesDaArea.delete(avisar);
-}
 
 /** Põe o tema na tela (sem guardar). */
 export function aplicarTema(tema: Tema) {
@@ -81,10 +74,7 @@ export function aplicarTemaGuardado(caminho?: string) {
 
 /** A aba abriu uma tela de outra área (o ADM que abre `/cozinha`, por exemplo): vale o tema daquela área. */
 export function usarAreaDoTema(area: AreaDaTela) {
-  const mudouDeArea = area !== areaAtual;
   areaAtual = area;
-  // as cores da identidade também são de cada parte (a vitrine ou o sistema, 10/11/2026)
-  if (mudouDeArea) ouvintesDaArea.forEach((avisar) => avisar());
   const tema = temaGuardado(area);
   if (tema !== temaAtual()) aplicarTema(tema);
 }

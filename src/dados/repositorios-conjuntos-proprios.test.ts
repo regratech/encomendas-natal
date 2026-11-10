@@ -38,7 +38,7 @@ describe('conjuntos de cores próprios guardados no servidor', () => {
     expect(JSON.parse(armazenamento.getItem(CHAVE_DOS_CONJUNTOS_PROPRIOS)!)).toEqual([conjunto]);
 
     const aplicada = await repos.identidade.salvar({ conjunto: conjunto.id });
-    expect(aplicada).toEqual({ conjunto: conjunto.id, conjuntoDoSistema: 'ocre', proprios: [conjunto] });
+    expect(aplicada).toEqual({ conjunto: conjunto.id, proprios: [conjunto] });
     expect(await repos.identidade.obter()).toEqual(aplicada);
     // as cores que as telas usam saem da cor guardada e passam no contraste
     const cores = resolverConjunto(aplicada.conjunto, aplicada.proprios);
@@ -63,7 +63,7 @@ describe('conjuntos de cores próprios guardados no servidor', () => {
     const { conjunto } = await repos.identidade.salvarConjunto({ nome: 'Rosa', cor: '#b03060' });
     const comLogo = await repos.identidade.salvar({ conjunto: conjunto.id, logo: `data:image/png;base64,${'A'.repeat(40)}` });
     expect(comLogo.conjunto).toBe(conjunto.id);
-    expect(await repos.identidade.removerConjunto(conjunto.id)).toEqual({ conjunto: 'ocre', conjuntoDoSistema: 'ocre', logo: comLogo.logo });
+    expect(await repos.identidade.removerConjunto(conjunto.id)).toEqual({ conjunto: 'ocre', logo: comLogo.logo });
   });
 
   it('o servidor recusa conjunto inválido: sem nome, nome repetido, cor que não é HEX, edição ou exclusão de conjunto que não existe', async () => {

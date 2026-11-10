@@ -51,7 +51,6 @@ function montarApp(busca: URLSearchParams) {
     'encomendas:identidade-visual',
     JSON.stringify({
       conjunto: 'vinho',
-      conjuntoDoSistema: 'azul-petroleo',
       fraseDaVitrine: 'Encomendas de Natal feitas com carinho',
       ...(logo && { logo: { tipo: 'image/svg+xml', versao: `logo-${logo}.svg` } }),
       banner: BANNERS[previa] ?? BANNERS['banner-automatico'],

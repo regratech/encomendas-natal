@@ -49,7 +49,7 @@ describe('sem logo próprio, fora do Regra 3', () => {
     comAdmEntrado();
     naAba('/fulano/adm/configuracoes');
     renderizarApp('/adm/configuracoes?aba=identidade-visual', { repositorios: await comNome() });
-    const secao = await screen.findByRole('region', { name: 'Identidade visual da vitrine' });
+    const secao = await screen.findByRole('region', { name: 'Identidade visual' });
     await within(secao).findByRole('radio', { name: 'Ocre' });
     const previa = within(secao).getByRole('group', { name: 'Prévia' });
     expect(within(previa).getByRole('link', { name: 'Importar logo' })).toBeInTheDocument();
@@ -205,7 +205,7 @@ describe('sem logo próprio, fora do Regra 3', () => {
     // a prévia da Identidade visual (sem o link do início em volta): a cópia da impressão também não é o link
     naAba('/fulano/adm/configuracoes');
     renderizarApp('/adm/configuracoes?aba=identidade-visual', { repositorios: repos });
-    const secao = await screen.findByRole('region', { name: 'Identidade visual da vitrine' });
+    const secao = await screen.findByRole('region', { name: 'Identidade visual' });
     const previa = await within(secao).findByRole('group', { name: 'Prévia' });
     await waitFor(() => expect(previa.querySelector('img[data-logo-do-buffet]')).not.toBeNull());
     expect(within(previa).queryAllByRole('link', { name: 'Importar logo' })).toHaveLength(0);
