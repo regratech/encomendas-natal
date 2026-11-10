@@ -55,6 +55,16 @@ describe('ADM: entregas em Kanban', () => {
     expect(within(aPreparar).getByRole('link', { name: '#5400' })).toHaveAttribute('href', expect.stringMatching(/^\/adm\/pedidos\/.+/));
   });
 
+  it('os entregadores e os veículos a um clique (proposta 13b): "Entregadores" leva a Acessos da equipe › Entrega; "Veículos" abre o cadastro', async () => {
+    const u = userEvent.setup();
+    const { repos } = await preparar();
+    renderizarApp('/adm/entregas', { repositorios: repos });
+    await entrarNoAdm(u);
+    expect(await screen.findByRole('link', { name: 'Entregadores' })).toHaveAttribute('href', '/adm/configuracoes/acessos#entregadores');
+    await u.click(screen.getByRole('button', { name: 'Veículos' }));
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+  });
+
   it('"Avançar" grava a situação da entrega e não mexe no pagamento; "Voltar" desfaz', async () => {
     const u = userEvent.setup();
     const { repos, pedido } = await preparar();
