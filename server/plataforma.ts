@@ -19,6 +19,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { NOMES_DO_SISTEMA } from '@/dominio/endereco-da-loja';
 import type { Embalagem, Produto, Receita } from '@/dominio/produtos';
 import { disponibilidadeDe, PREFIXO_DAS_MIDIAS } from '@/dominio/produtos';
+import { precoDaVitrine } from '@/dominio/vitrine';
 import { mesmaCategoria } from '@/dominio/categorias';
 import { ehReceitaNova } from '@/dominio/fichas';
 import type { Pedido } from '@/dominio/pedidos';
@@ -366,6 +367,8 @@ export interface ProdutoFestasalva {
   categoria: string;
   /** O buffet já tem este produto (trazido do Regra 3). */
   noCardapio: boolean;
+  /** O preço de venda na vitrine do Regra 3 (`null`: sem preço), pronto como a loja recebe: nada de custo. */
+  preco: number | null;
 }
 
 /** As chaves que a leitura e a gravação no buffet usam (o catálogo, os pedidos e as ligações das receitas e dos insumos). */
@@ -428,9 +431,24 @@ export async function produtosFestasalva(fonte: FonteDeDados, buffetId: string):
   const exec = fonte.abrir(buffetId);
   await exec.precarregar([...CHAVES_DE_QUEM_PEDE, CHAVES_DO_CATALOGO.produtos]);
   const trazidos = await exec.executar(async (_repos, arm) => trazidosDoRegra3(produtosGuardados(arm), catalogo));
+  const { precos, preparos } = await precosDoRegra3(fonte);
   return catalogo.produtos
     .filter((p) => oferecido(p, catalogo) || trazidos.has(p.id))
-    .map((p) => ({ id: p.id, nome: p.nome, categoria: p.categoria, noCardapio: trazidos.has(p.id) }));
+    .map((p) => ({
+      id: p.id,
+      nome: p.nome,
+      categoria: p.categoria,
+      noCardapio: trazidos.has(p.id),
+      // o preço da vitrine do Regra 3 (pedido da dona de 10/11/2026: o preço antes de importar; foto, não)
+      preco: precoDaVitrine(p, catalogo.receitas, precos, catalogo.embalagens, { insumos: catalogo.insumos, preparos }),
+    }));
+}
+
+/** A tabela de preços e os preparos do Regra 3, só para a conta do preço de venda (nada disso sai do servidor). */
+async function precosDoRegra3(fonte: FonteDeDados) {
+  const exec = fonte.abrir(REGRA_3);
+  await exec.precarregar([...CHAVES_DE_QUEM_PEDE, ...chavesPrevistas('precos', 'obter', []), ...chavesPrevistas('preparos', 'listar', [])]);
+  return exec.executar(async (repos) => ({ precos: await repos.precos.obter(), preparos: await repos.preparos.listar() }));
 }
 
 /** Um id que o buffet ainda não usa (o do Regra 3 ou, se já houver, com um número no fim). */

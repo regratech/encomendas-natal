@@ -13,6 +13,8 @@ export interface ProdutoFestasalva {
   categoria: string;
   /** O buffet já tem este produto (trazido do Regra 3): "Já no seu cardápio". */
   noCardapio: boolean;
+  /** O preço de venda na vitrine do Regra 3 (`null`: sem preço; ausente nas respostas antigas). */
+  preco?: number | null;
 }
 
 const buscarPadrao: Buscar = (endereco, opcoes) => globalThis.fetch(endereco, opcoes);

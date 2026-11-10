@@ -62,7 +62,7 @@ function servidor() {
       return json({
         produtos: [
           { id: 'torta', nome: 'Torta de frango', categoria: 'Tortas', noCardapio: true },
-          { id: 'salada', nome: 'Salada de grãos', categoria: 'Saladas', noCardapio: false },
+          { id: 'salada', nome: 'Salada de grãos', categoria: 'Saladas', noCardapio: false, preco: 42 },
         ],
       });
     return json({ erro: 'Endereço não encontrado' });
@@ -109,7 +109,11 @@ describe('"Produtos Festa salva" e "Receitas Festa salva" (as abas)', () => {
     const tortas = within(lista).getByRole('region', { name: 'Tortas' });
     expect(within(tortas).getByRole('button', { name: 'Já no seu cardápio' })).toBeInTheDocument();
     expect(within(tortas).getByText(/R\$/)).toBeInTheDocument();
-    expect(within(within(lista).getByRole('region', { name: 'Saladas' })).queryByText('Já no seu cardápio')).toBeNull();
+    const saladas = within(lista).getByRole('region', { name: 'Saladas' });
+    expect(within(saladas).queryByText('Já no seu cardápio')).toBeNull();
+    // antes de importar: o preço da vitrine do Regra 3, e nenhuma foto em linha nenhuma (10/11/2026)
+    expect(within(saladas).getByText('R$ 42,00')).toBeInTheDocument();
+    expect(lista.querySelector('img, .lucide-utensils-crossed')).toBeNull();
   });
 });
 

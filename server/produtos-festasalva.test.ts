@@ -9,7 +9,10 @@ import { ACESSO_ADM_DE_TESTE as ACESSO_ADM } from '@/autenticacao/acesso-local';
 import { criarRepositoriosRemotos } from '@/dados/remotos';
 import { PRODUTOS_DA_PLANILHA } from '@/dados/semente';
 import type { Insumo } from '@/dominio/insumos';
-import type { Produto, Receita } from '@/dominio/produtos';
+import type { TabelaDePrecos } from '@/dominio/custos';
+import type { Preparo } from '@/dominio/estoque';
+import type { Embalagem, Produto, Receita } from '@/dominio/produtos';
+import { precoDaVitrine } from '@/dominio/vitrine';
 import { criarAutenticacaoFalsa } from '../testes/autenticacao-falsa';
 import { navegador, resultado } from '../testes/navegador';
 import { criarApp } from './app';
@@ -88,7 +91,7 @@ describe('"Produtos Festa salva": importar', () => {
     const antes = await lista(b.adm);
     expect(antes.produtos).toHaveLength(PRODUTOS_DA_PLANILHA.length);
     expect(antes.produtos.every((p) => !p.noCardapio)).toBe(true);
-    expect(antes.produtos.find((p) => p.id === P1.id)).toEqual({ id: P1.id, nome: P1.nome, categoria: P1.categoria, noCardapio: false });
+    expect(antes.produtos.find((p) => p.id === P1.id)).toMatchObject({ id: P1.id, nome: P1.nome, categoria: P1.categoria, noCardapio: false });
 
     const r = await importar(b.adm, [P1.id]);
     expect(r.status).toBe(200);
@@ -339,5 +342,28 @@ describe('"Produtos Festa salva" com as categorias da vitrine do buffet (04/11/2
     const depois = await resultado<string[]>(b.adm.chamar('categorias', 'listar'));
     expect(depois.filter((c) => c === 'Especiais de Natal')).toHaveLength(1);
     expect(depois.filter((c) => c === P2.categoria)).toHaveLength(1);
+  });
+});
+
+describe('"Produtos Festa salva": o preço de venda do Regra 3 na lista (pedido da dona de 10/11/2026)', () => {
+  it('cada produto vem com o preço da vitrine do Regra 3; nada de custo nem foto', async () => {
+    const { buffet, dona } = await montar();
+    const b = await buffet('b');
+    const [produtos, receitas, precos, embalagens, insumos, preparos] = await Promise.all([
+      resultado<Produto[]>(dona.chamar('produtos', 'listar')),
+      resultado<Receita[]>(dona.chamar('receitas', 'listar')),
+      resultado<TabelaDePrecos>(dona.chamar('precos', 'obter')),
+      resultado<Embalagem[]>(dona.chamar('embalagens', 'listar')),
+      resultado<Insumo[]>(dona.chamar('insumos', 'listar')),
+      resultado<Preparo[]>(dona.chamar('preparos', 'listar')),
+    ]);
+    const itens = (await lista(b.adm)).produtos as unknown as { id: string; preco: number | null }[];
+    const p1 = itens.find((p) => p.id === P1.id)!;
+    for (const item of itens) {
+      const original = produtos.find((p) => p.id === item.id)!;
+      expect(item.preco).toBe(precoDaVitrine(original, receitas, precos, embalagens, { insumos, preparos }));
+      expect(Object.keys(item).sort()).toEqual(['categoria', 'id', 'nome', 'noCardapio', 'preco'].sort());
+    }
+    expect(typeof p1.preco).toBe('number');
   });
 });

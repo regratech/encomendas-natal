@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, UtensilsCrossed } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useSessaoAdm } from '@/autenticacao/sessao';
@@ -12,7 +12,6 @@ import { categoriasDaTela } from '@/dominio/categorias';
 import { arredondar, formatarReais } from '@/dominio/dinheiro';
 import { precoDeVenda } from '@/dominio/precificacao';
 import type { Produto } from '@/dominio/produtos';
-import { enderecoDaMiniatura } from '@/lib/midia';
 import { emFrase } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
 import { ContagemDaSelecao } from './selecao-em-lote';
@@ -68,8 +67,8 @@ export interface PropsDoPainel {
  * Regra 3 não vê). `abrirACopia` faz da marca o caminho até a cópia do buffet, como as linhas das outras abas.
  * Arrumação de 10/11/2026 ("está muito desorganizado"): uma barra só no alto (a busca à esquerda; "Marcar todos", a
  * contagem, "Excluir" e "Importar" à direita), que acompanha a rolagem; a lista por categoria, com os mesmos títulos das
- * outras abas; cada linha com a caixinha, a foto e o preço de venda da cópia (quando o buffet já tem; a lista do
- * servidor não traz os do Regra 3) e a marca numa coluna à direita.
+ * outras abas; cada linha com a caixinha, o nome, o preço de venda (o da cópia, quando o buffet já tem; senão, o da
+ * vitrine do Regra 3, que a lista traz; sem foto) e a marca numa coluna à direita.
  */
 export function PainelProdutosFestasalva(props: PropsDoPainel) {
   const { produtosFestasalva } = useSessaoAdm();
@@ -210,8 +209,8 @@ function ListaProdutosFestasalva({ abrirACopia, busca = '', categoria = null, ca
                 <ul className="cartao overflow-hidden">
                   {g.itens.map((p) => {
                     const copia = p.noCardapio && doBuffet.data ? copiaNoBuffet(doBuffet.data, p.id) : undefined;
-                    const capa = copia?.fotos?.[0];
-                    const preco = copia ? precoDeVenda(copia, embalagens.data?.find((e) => e.id === copia.embalagemId)) : null;
+                    // o preço da cópia do buffet; antes de importar, o da vitrine do Regra 3 (sem foto: decisão da dona, 10/11/2026)
+                    const preco = copia ? precoDeVenda(copia, embalagens.data?.find((e) => e.id === copia.embalagemId)) : (p.preco ?? null);
                     return (
                       <li
                         key={p.id}
@@ -225,13 +224,6 @@ function ListaProdutosFestasalva({ abrirACopia, busca = '', categoria = null, ca
                           classeDoContorno="flex min-w-0 flex-1 basis-full items-center gap-3 py-3 pl-4 pr-3 sm:basis-0"
                           rotulo={
                             <>
-                              <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-md border border-border/60 bg-muted text-fraca/60">
-                                {capa ? (
-                                  <img src={enderecoDaMiniatura(capa)} alt="" width={40} height={40} loading="lazy" decoding="async" className="h-full w-full object-cover" />
-                                ) : (
-                                  <UtensilsCrossed className="h-4 w-4" strokeWidth={1.5} aria-hidden />
-                                )}
-                              </span>
                               <span className="min-w-0 flex-1 font-medium leading-snug">{emFrase(p.nome)}</span>
                               {preco !== null && <b className="numeros shrink-0 text-[13px] font-semibold">{formatarReais(arredondar(preco))}</b>}
                             </>
