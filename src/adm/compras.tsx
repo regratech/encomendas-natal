@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, ChevronDown, Eraser, PackagePlus, Plus, Printer, RotateCcw, Trash2 } from 'lucide-react';
+import { Check, ChevronDown, Eraser, PackagePlus, Plus, Printer, RotateCcw, Trash2, Wheat } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useSessaoAdm } from '@/autenticacao/sessao';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/componentes/ui/dialog';
@@ -30,6 +31,7 @@ import {
 import { numeroBR } from '@/dominio/dinheiro';
 import { numeroDoPedido } from '@/dominio/pedidos';
 import { insumoPeloNome, type MotivoDoAlerta } from '@/dominio/insumos';
+import { AREAS, podeAcessar } from '@/dominio/permissoes';
 import { emFrase } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
 import { JanelaDeEntrada, JanelaDeItemManual, mensagemDoErro, partePendente, QuantidadeNaCelula } from './compras-janelas';
@@ -117,6 +119,7 @@ const SEM_BORDA_NO_CELULAR = 'max-sm:border-b-0 max-sm:pb-1 print:border-b print
  */
 export function ListaDeCompras() {
   const repos = useRepositorios();
+  const { perfil } = useSessaoAdm();
   const consultas = useQueryClient();
   const lista = useListaDeCompras();
   const produtos = useProdutos();
@@ -214,6 +217,15 @@ export function ListaDeCompras() {
               <Plus aria-hidden />
               Adicionar item
             </Button>
+            {/* proposta 13c: os insumos (saldo, preço, alertas) a um clique da lista */}
+            {podeAcessar(perfil, 'insumos') && (
+              <Button asChild variant="outline">
+                <Link to={AREAS.insumos}>
+                  <Wheat aria-hidden />
+                  Ver insumos
+                </Link>
+              </Button>
+            )}
             <Button variant="ghost" onClick={() => window.print()}>
               <Printer aria-hidden />
               Imprimir

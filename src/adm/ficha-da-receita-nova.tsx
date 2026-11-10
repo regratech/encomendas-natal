@@ -18,7 +18,7 @@ import { emFrase } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
 import { ExcluirReceita } from './excluir-receita';
 import { ListaDePassos } from './passo-a-passo';
-import { Numero, SeletorDeEscala } from './receita';
+import { Numero, SeletorDeEscala, VerPreparoPronto } from './receita';
 
 /** "12,5 kg": até três casas, para 1 g aparecer num saldo em kg. */
 export const quantidadeComUnidade = (q: number, unidade: string) => `${numeroBR(q, 3)} ${unidade}`;
@@ -83,6 +83,7 @@ export function FichaDaReceitaNova({ receita }: { receita: Receita }) {
           {receita.descricao && <p className="mt-2 max-w-[62ch] whitespace-pre-line text-muted-foreground">{receita.descricao}</p>}
         </div>
         <div className="flex flex-wrap gap-2 print:hidden">
+          <VerPreparoPronto receitaId={receita.id} />
           <Button asChild variant="outline" size="sm">
             <Link to={`/adm/receitas/${receita.id}/editar`}>
               <Pencil aria-hidden />

@@ -1,6 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Boxes, Pencil, Plus, RotateCcw, Search, Trash2 } from 'lucide-react';
+import { BookOpen, Boxes, Pencil, Plus, RotateCcw, Search, Trash2 } from 'lucide-react';
 import { useId, useState, type FormEvent } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { useSessaoAdm } from '@/autenticacao/sessao';
 import { Campo } from '@/componentes/campo';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
@@ -11,6 +13,7 @@ import { useRepositorios } from '@/dados/contexto';
 import { formatarReais, lerNumero, numeroBR } from '@/dominio/dinheiro';
 import { preparoAtivo, validarPreparo, type DadosDoPreparo, type PreparoComCusto } from '@/dominio/estoque';
 import { UNIDADES, type Unidade } from '@/dominio/insumos';
+import { podeAcessar } from '@/dominio/permissoes';
 import type { Receita } from '@/dominio/produtos';
 import { emFrase } from '@/lib/titulo';
 import {
@@ -51,7 +54,12 @@ export function Preparos() {
   const lista = usePreparos();
   const receitas = useReceitas();
   const [busca, setBusca] = useState('');
-  const [aberta, setAberta] = useState<Aberta>(null);
+  // proposta 13c: `?preparo=<id>` (o "Ver preparo pronto" da receita) abre o preparo inteiro
+  const [parametros] = useSearchParams();
+  const [aberta, setAberta] = useState<Aberta>(() => {
+    const id = parametros.get('preparo');
+    return id ? { janela: 'ver', id } : null;
+  });
   const [aviso, setAviso] = useState('');
 
   const preparos = lista.data ?? [];
@@ -122,7 +130,14 @@ export function Preparos() {
           aoSalvar={() => concluir('Preparo salvo.')}
         />
       )}
-      {aberta?.janela === 'ver' && doItem && <JanelaDoPreparoInteiro preparo={doItem} paraQueServe={paraQueServe(doItem)} aoFechar={() => setAberta(null)} />}
+      {aberta?.janela === 'ver' && doItem && (
+        <JanelaDoPreparoInteiro
+          preparo={doItem}
+          paraQueServe={paraQueServe(doItem)}
+          comReceita={!!doItem.receitaId && !!receitas.data?.some((r) => r.id === doItem.receitaId)}
+          aoFechar={() => setAberta(null)}
+        />
+      )}
       {aberta?.janela === 'excluir' && doItem && <JanelaDeExcluir preparo={doItem} aoFechar={() => setAberta(null)} aoConcluir={concluir} />}
     </>
   );
@@ -175,7 +190,8 @@ function CartaoDoPreparo({ preparo: p, aoAbrir, aoReativar }: { preparo: Preparo
  * O preparo inteiro (aberto ao tocar no cartão): os dados, para que serve e onde é usado, e o estoque dele: Perda e
  * Ajuste (e a Entrada do que foi feito) e o histórico.
  */
-function JanelaDoPreparoInteiro({ preparo: p, paraQueServe, aoFechar }: { preparo: PreparoComCusto; paraQueServe: string; aoFechar(): void }) {
+function JanelaDoPreparoInteiro({ preparo: p, paraQueServe, comReceita, aoFechar }: { preparo: PreparoComCusto; paraQueServe: string; comReceita: boolean; aoFechar(): void }) {
+  const { perfil } = useSessaoAdm();
   const painel = useId();
   const [aberto, setAberto] = useState<LancamentoManual | null>(null);
   const [aviso, setAviso] = useState('');
@@ -185,6 +201,17 @@ function JanelaDoPreparoInteiro({ preparo: p, paraQueServe, aoFechar }: { prepar
     <Janela titulo={emFrase(p.nome)} aoFechar={aoFechar} larga>
       <div className="grid gap-4 px-6 pb-6 pt-4">
         <p className="break-words text-[13px] text-muted-foreground">{paraQueServe}</p>
+        {/* proposta 13c: o preparo da receita leva a ela */}
+        {comReceita && podeAcessar(perfil, 'receitas') && (
+          <div>
+            <Button asChild variant="outline" size="sm">
+              <Link to={`/adm/receitas/${p.receitaId}`}>
+                <BookOpen aria-hidden />
+                Ver receita
+              </Link>
+            </Button>
+          </div>
+        )}
         <dl className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">
           <Dado rotulo="Saldo">
             <span className="font-semibold">{quantidadeComUnidade(p.saldo, p.unidade)}</span>
