@@ -3,6 +3,7 @@ import { criarAppDeTeste as criarApp } from '../../testes/autenticacao-falsa';
 import { criarArmazenamento } from '../../server/armazenamento';
 import { comPagamento, type NovoPedido } from '@/dominio/pedidos';
 import { MAXIMO_DA_FRASE_DA_VITRINE, MENSAGEM_CONJUNTO_DESCONHECIDO, MENSAGEM_TAMANHO_DA_CAPA, MENSAGEM_TAMANHO_DO_LOGO, MENSAGEM_TIPO_DA_CAPA, MENSAGEM_TIPO_DO_LOGO, TAMANHO_MAXIMO_DA_CAPA, TAMANHO_MAXIMO_DO_LOGO } from '@/dominio/identidade-visual';
+import { ID_DA_CAPA, MENSAGEM_BANNER_INVALIDO, MENSAGEM_ESTATICO_COM_UMA, MENSAGEM_MAXIMO_DO_BANNER, MENSAGEM_MIDIA_DO_BANNER_SUMIU, MENSAGEM_TAMANHO_DA_FOTO_DO_BANNER, MENSAGEM_TAMANHO_DO_VIDEO_DO_BANNER, MENSAGEM_TIPO_DA_MIDIA_DO_BANNER, TAMANHO_MAXIMO_DA_FOTO_DO_BANNER, TAMANHO_MAXIMO_DO_VIDEO_DO_BANNER } from '@/dominio/banner-da-vitrine';
 import type { EnviadorDeEmail } from '@/dominio/notificacoes';
 import { criarRepositoriosRemotos, type Buscar } from './remotos';
 import { CHAVE_DA_CAPA_DO_BUFFET, CHAVE_DAS_NOTIFICACOES, CHAVE_DO_LOGO_DO_BUFFET, CHAVE_DO_LOGO_ESCURO_DO_BUFFET, criarRepositoriosLocais, ErroDeAcesso } from './repositorios';
@@ -369,6 +370,48 @@ describe('identidade visual guardada no servidor', () => {
     const { conjunto: proprio } = await repos.identidade.salvarConjunto({ nome: 'Meu azul', cor: '#1d4ed8' });
     await repos.identidade.salvar({ conjunto: 'vinho', conjuntoDoSistema: proprio.id });
     expect(await repos.identidade.removerConjunto(proprio.id)).toEqual({ conjunto: 'vinho', conjuntoDoSistema: 'ocre' });
+  });
+
+  it('o banner (10/11/2026): estático ou carrossel, até 3 fotos ou vídeos, arquivos em /api/midia; sem banner, a capa de antes vale', async () => {
+    const { repos, armazenamento, app } = servidor();
+    const MP4 = `data:video/mp4;base64,${Buffer.from('\0\0\0\x18ftypmp42').toString('base64')}${'A'.repeat(400)}`;
+    // um buffet de antes, com a foto de capa: ela entra no banner novo pelo id "capa", sem mudar de lugar
+    const comCapa = await repos.identidade.salvar({ conjunto: 'ocre', capa: PNG });
+    expect(comCapa.banner).toBeUndefined();
+    const salvo = await repos.identidade.salvar({ conjunto: 'ocre', banner: { modo: 'carrossel', passagem: 'automatica', midias: [{ id: ID_DA_CAPA }, { conteudo: MP4 }, { conteudo: PNG }] } });
+    expect(salvo.banner).toEqual({ modo: 'carrossel', passagem: 'automatica', midias: [{ id: 'capa', tipo: 'image/png' }, { id: expect.any(String) as string, tipo: 'video/mp4' }, { id: expect.any(String) as string, tipo: 'image/png' }] });
+    expect(salvo.capa).toEqual(comCapa.capa);
+    const video = salvo.banner!.midias[1];
+    const resposta = await app.request(`/api/midia/${video.id}`);
+    expect(resposta.status).toBe(200);
+    expect(resposta.headers.get('Content-Type')).toBe('video/mp4');
+    expect((await app.request(`/api/midia/${video.id}`, { headers: { Range: 'bytes=0-9' } })).status).toBe(206);
+
+    // tirar a capa e uma mídia do banner apaga os arquivos delas; a que fica continua com o mesmo arquivo
+    const estatico = await repos.identidade.salvar({ conjunto: 'ocre', banner: { modo: 'estatico', passagem: 'automatica', midias: [{ id: video.id }] } });
+    expect(estatico.banner).toEqual({ modo: 'estatico', passagem: 'automatica', midias: [video] });
+    expect(estatico.capa).toBeUndefined();
+    expect(armazenamento.getItem(CHAVE_DA_CAPA_DO_BUFFET)).toBeNull();
+    expect((await app.request(`/api/midia/${salvo.banner!.midias[2].id}`)).status).toBe(404);
+    expect((await app.request(`/api/midia/${video.id}`)).status).toBe(200);
+    // salvar sem mandar o banner não mexe nele
+    expect((await repos.identidade.salvar({ conjunto: 'vinho' })).banner).toEqual(estatico.banner);
+
+    // as regras: até 3, estático com uma, foto até 1 MB, vídeo até 15 MB, só foto ou vídeo, só mídia guardada
+    const recusa = async (banner: unknown, mensagem: string) => {
+      const erro = await repos.identidade.salvar({ conjunto: 'vinho', banner: banner as never }).catch((e: unknown) => e);
+      expect(erro).toBeInstanceOf(ErroDeAcesso);
+      expect((erro as Error).message).toBe(mensagem);
+    };
+    const carrossel = (midias: unknown[]) => ({ modo: 'carrossel', passagem: 'manual', midias });
+    await recusa(carrossel([{ conteudo: PNG }, { conteudo: PNG }, { conteudo: PNG }, { conteudo: PNG }]), MENSAGEM_MAXIMO_DO_BANNER);
+    await recusa({ modo: 'estatico', passagem: 'automatica', midias: [{ conteudo: PNG }, { conteudo: PNG }] }, MENSAGEM_ESTATICO_COM_UMA);
+    await recusa(carrossel([{ conteudo: dataUrl('image/png', TAMANHO_MAXIMO_DA_FOTO_DO_BANNER + 3000) }]), MENSAGEM_TAMANHO_DA_FOTO_DO_BANNER);
+    await recusa(carrossel([{ conteudo: dataUrl('video/mp4', TAMANHO_MAXIMO_DO_VIDEO_DO_BANNER + 3000) }]), MENSAGEM_TAMANHO_DO_VIDEO_DO_BANNER);
+    await recusa(carrossel([{ conteudo: dataUrl('video/quicktime', 100) }]), MENSAGEM_TIPO_DA_MIDIA_DO_BANNER);
+    await recusa(carrossel([{ id: 'nao-existe' }]), MENSAGEM_MIDIA_DO_BANNER_SUMIU);
+    await recusa({ modo: 'girando', passagem: 'manual', midias: [] }, MENSAGEM_BANNER_INVALIDO);
+    expect((await repos.identidade.obter()).banner).toEqual(estatico.banner);
   });
 
   it('a identidade guardada com o antigo "grafite" é lida como "Preto e cinza", mantendo o logo', async () => {

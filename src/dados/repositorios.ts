@@ -166,6 +166,7 @@ import {
   type IdentidadeVisual,
   type NovaIdentidadeVisual,
 } from '@/dominio/identidade-visual';
+import { bannerValido, errosDoBanner, ID_DA_CAPA, type MidiaDoBanner } from '@/dominio/banner-da-vitrine';
 import { errosDoContatoPublico, errosDoModoDaVitrine, lerContatoPublico, type ContatoPublico, type ModoDaVitrine } from '@/dominio/vitrine-publica';
 import { errosDaVitrineAberta, MENSAGEM_VITRINE_FECHADA, situacaoDaVitrine, type VitrineAberta } from '@/dominio/vitrine-aberta';
 import { enviadorDesligado, maisNovaPrimeiro, MOTIVO_SEM_SERVICO, NOTIFICACOES_POR_EMAIL_LIGADAS, registrarNotificacoes, tentarEnviar, type EnviadorDeEmail, type Notificacao } from '@/dominio/notificacoes';
@@ -916,6 +917,7 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
   const identidade = (): IdentidadeVisual => {
     const guardada = ler<Partial<IdentidadeVisual>>(CHAVE_DA_IDENTIDADE_VISUAL, () => ({}));
     const proprios = conjuntosProprios();
+    const banner = bannerValido(guardada.banner);
     return {
       conjunto: resolverConjunto(guardada.conjunto, proprios).id,
       // o do sistema (10/11/2026): só vem quando está guardado (sem ele, vale o da vitrine)
@@ -925,6 +927,7 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
       ...(guardada.logoEscuro && { logoEscuro: guardada.logoEscuro }),
       ...(guardada.capa && { capa: guardada.capa }),
       ...(guardada.fraseDaVitrine && { fraseDaVitrine: guardada.fraseDaVitrine }),
+      ...(banner && { banner }),
     };
   };
 
@@ -1740,7 +1743,23 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
         };
         const logo = trocar(nova.logo, CHAVE_DO_LOGO_DO_BUFFET, atual.logo);
         const logoEscuro = trocar(nova.logoEscuro, CHAVE_DO_LOGO_ESCURO_DO_BUFFET, atual.logoEscuro);
-        const capa = trocar(nova.capa, CHAVE_DA_CAPA_DO_BUFFET, atual.capa);
+        let capa = trocar(nova.capa, CHAVE_DA_CAPA_DO_BUFFET, atual.capa);
+        // o banner (10/11/2026): os arquivos novos como as mídias dos produtos; as guardadas que saíram são apagadas
+        let banner = atual.banner;
+        if (nova.banner !== undefined) {
+          const guardadas = [...(atual.banner?.midias ?? []), ...(capa ? [{ id: ID_DA_CAPA, tipo: capa.tipo }] : [])];
+          exigir(errosDoBanner(nova.banner, guardadas.map((m) => m.id)));
+          const midias = nova.banner.midias.map((m): MidiaDoBanner => {
+            if ('id' in m) return guardadas.find((g) => g.id === m.id)!;
+            const id = globalThis.crypto.randomUUID();
+            gravar(PREFIXO_DAS_MIDIAS + id, m.conteudo);
+            return { id, tipo: lerDataUrl(m.conteudo)!.tipo };
+          });
+          for (const antiga of atual.banner?.midias ?? []) if (antiga.id !== ID_DA_CAPA && !midias.some((m) => m.id === antiga.id)) armazenamento.removeItem(PREFIXO_DAS_MIDIAS + antiga.id);
+          // a foto de capa de antes que saiu do banner sai também (o banner é o que aparece no lugar dela)
+          if (capa && !midias.some((m) => m.id === ID_DA_CAPA)) capa = trocar(null, CHAVE_DA_CAPA_DO_BUFFET, capa);
+          banner = { modo: nova.banner.modo, passagem: nova.banner.passagem, midias };
+        }
         // a frase fica no próprio objeto: sem campo, vale a guardada; vazia, sai
         const fraseDaVitrine = nova.fraseDaVitrine === undefined ? atual.fraseDaVitrine : fraseDaVitrineLimpa(nova.fraseDaVitrine);
         // os conjuntos próprios ficam na chave deles: aqui só o escolhido, os dados dos logos e da capa e a frase
@@ -1752,6 +1771,7 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
           ...(logoEscuro && { logoEscuro }),
           ...(capa && { capa }),
           ...(fraseDaVitrine && { fraseDaVitrine }),
+          ...(banner && { banner }),
         });
         return identidade();
       },

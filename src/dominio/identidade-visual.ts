@@ -10,6 +10,7 @@
  * claro e no escuro. O servidor só aceita um conjunto pronto ou um conjunto próprio válido.
  */
 import { enderecoDaApi } from '@/dados/base-da-api';
+import type { BannerDaVitrine, NovoBanner } from './banner-da-vitrine';
 import { lerDataUrl } from './cadastro-de-produto';
 
 /** Uma cor em HSL, como o CSS do app guarda: "36 76% 42%" (matiz, saturação, luminosidade). */
@@ -348,6 +349,8 @@ export interface IdentidadeVisual {
   capa?: { tipo: string; versao: string };
   /** A frase curta da vitrine (03/11/2026, opcional), guardada aqui mesmo, sem espaços nas pontas. */
   fraseDaVitrine?: string;
+  /** O banner da vitrine (10/11/2026, opcional): sem ele, a foto de capa é o banner estático (`bannerNaTela`). */
+  banner?: BannerDaVitrine;
 }
 export const IDENTIDADE_PADRAO: IdentidadeVisual = { conjunto: CONJUNTO_PADRAO };
 
@@ -375,6 +378,8 @@ export interface NovaIdentidadeVisual {
   capa?: string | null;
   /** `undefined`: fica a frase guardada; texto vazio: tira a frase. */
   fraseDaVitrine?: string;
+  /** `undefined`: fica o banner guardado. As mídias guardadas que não vierem (e a capa de antes) saem. */
+  banner?: NovoBanner;
 }
 
 /** SVG fica de fora: um SVG pode trazer código dentro, e o arquivo é servido pelo próprio sistema. */
