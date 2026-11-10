@@ -1,7 +1,7 @@
 /**
  * Os itens do buffet e os copiados do Regra 3 em abas separadas (decisão da dona, 09/11/2026, para todos os buffets):
  * Receitas tem "Minhas receitas" (sem a marca `origemNoRegra3`; abre nela) e "Do Regra 3" (com a marca); Produtos tem
- * "Na vitrine" (todas as origens), "Meus produtos" (sem a marca; abre nela) e "Do Regra 3". No próprio Regra 3 nada é
+ * "Na vitrine" (todas as origens), "Meus produtos" (sem a marca; abre nela) e "Do Regra 3". Desde 10/11/2026 as abas do Regra 3 chamam-se "Receitas Festa salva" e "Produtos Festa salva". No próprio Regra 3 nada é
  * "do Regra 3": a aba some e tudo conta como dele.
  */
 import { screen, within } from '@testing-library/react';
@@ -56,12 +56,12 @@ describe('ADM: Receitas "Minhas receitas" e "Do Regra 3"', () => {
   it('em outro buffet, abre em "Minhas receitas" sem as copiadas; "Do Regra 3" mostra só as copiadas, com a busca de sempre', async () => {
     const repos = await comCopiados();
     const u = await abrir('/adm/receitas', repos, true);
-    expect(abas()).toEqual(['Minhas receitas', 'Do Regra 3']);
+    expect(abas()).toEqual(['Minhas receitas', 'Receitas Festa salva']);
     expect(screen.getByRole('tab', { name: 'Minhas receitas' })).toHaveAttribute('aria-selected', 'true');
     expect(await screen.findByRole('link', { name: /Torta de frango/ })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: NOME_DA_RECEITA })).toBeNull();
 
-    await u.click(screen.getByRole('tab', { name: 'Do Regra 3' }));
+    await u.click(screen.getByRole('tab', { name: 'Receitas Festa salva' }));
     expect(screen.getByRole('link', { name: NOME_DA_RECEITA })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Torta de frango/ })).toBeNull();
     expect(
@@ -87,14 +87,14 @@ describe('ADM: Produtos "Na vitrine", "Meus produtos" e "Do Regra 3"', () => {
   it('em outro buffet, abre em "Meus produtos" sem os copiados; "Do Regra 3" só os copiados; "Na vitrine" de todas as origens', async () => {
     const repos = await comCopiados();
     const u = await abrir('/adm/produtos', repos, true);
-    expect(abas()).toEqual(['Na vitrine', 'Meus produtos', 'Do Regra 3']);
+    expect(abas()).toEqual(['Na vitrine', 'Meus produtos', 'Produtos Festa salva']);
     expect(screen.getByRole('tab', { name: 'Meus produtos' })).toHaveAttribute('aria-selected', 'true');
     const todos = await repos.produtos.listar();
     const linhas = () => screen.queryAllByRole('combobox', { name: /: disponibilidade$/ });
     expect(screen.queryByRole('button', { name: NOME_DO_PRODUTO })).toBeNull();
     expect(linhas()).toHaveLength(todos.length - 1);
 
-    await u.click(screen.getByRole('tab', { name: 'Do Regra 3' }));
+    await u.click(screen.getByRole('tab', { name: 'Produtos Festa salva' }));
     expect(linhas()).toHaveLength(1);
     expect(
       within(screen.getByRole('tabpanel')).getByRole('button', {

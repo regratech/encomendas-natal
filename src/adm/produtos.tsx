@@ -1,8 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ChevronRight, Copy, Package, Plus, Search, Store, X } from 'lucide-react';
+import { ChevronRight, Copy, Package, Plus, Search, Store } from 'lucide-react';
 import { useState } from 'react';
 import { AbasDasSecoes } from '@/adm/secao-de-configuracao';
-import { useEhORegra3 } from '@/autenticacao/sessao';
+import { useEhORegra3, useSessaoAdm } from '@/autenticacao/sessao';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { CaixaDeSelecao } from '@/componentes/ui/caixa-de-selecao';
@@ -31,6 +31,7 @@ import { JanelaDasCategorias } from './janela-das-categorias';
 import { JanelaDoProdutoNovo } from './novo-produto';
 import { BotaoImportarPlanilha } from './botao-importar-planilha';
 import { copiaNoBuffet, PainelProdutosFestasalva, semAcento, useProdutosFestasalva } from './produtos-festasalva';
+import { BarraDaSelecao, BOTAO_DA_BARRA, PilulasDeCategoria } from './selecao-em-lote';
 
 /** Muda só a disponibilidade no produto guardado, na hora: é um controle de estado, não de preço. */
 function useMudarDisponibilidade() {
@@ -67,10 +68,10 @@ type AbaDosProdutos = 'na-vitrine' | 'meus-produtos' | 'do-regra3';
 const ABAS_DOS_PRODUTOS: { id: AbaDosProdutos; titulo: string; icone: typeof Package }[] = [
   { id: 'na-vitrine', titulo: 'Na vitrine', icone: Store },
   { id: 'meus-produtos', titulo: 'Meus produtos', icone: Package },
-  { id: 'do-regra3', titulo: 'Do Regra 3', icone: Copy },
+  { id: 'do-regra3', titulo: 'Produtos Festa salva', icone: Copy },
 ];
 
-/** O produto está na aba? "Do Regra 3" são os copiados de lá (`origemNoRegra3`); no próprio Regra 3, todos são dele. */
+/** O produto está na aba? "Produtos Festa salva" (antes "Do Regra 3") são os copiados de lá (`origemNoRegra3`); no próprio Regra 3, todos são dele. */
 function estaNaAba(p: Produto, aba: AbaDosProdutos, ehRegra3: boolean): boolean {
   if (aba === 'na-vitrine') return apareceNaLoja(p);
   const doRegra3 = !ehRegra3 && !!p.origemNoRegra3;
@@ -87,7 +88,9 @@ function estaNaAba(p: Produto, aba: AbaDosProdutos, ehRegra3: boolean): boolean 
  * cardápio" abrindo a cópia do buffet; embaixo, os copiados que a lista não mostra (o original saiu da vitrine do Regra 3,
  * ou quem vê não é o administrador), para nenhum ficar sem caminho. Desde 10/11/2026: "Categorias" só na aba "Na
  * vitrine"; em todas as abas, a busca pelo nome (lupa) e uma caixinha em cada linha, com "Pôr na vitrine" e "Tirar da
- * vitrine" para os selecionados.
+ * vitrine" para os selecionados. Também desde 10/11/2026: a aba "Do Regra 3" chama-se "Produtos Festa salva", as pílulas
+ * de categoria de Receitas filtram a aba (voltam a "Todas" ao trocar de aba) e, nela, a busca fica na barra do painel do
+ * Regra 3; os copiados que a lista do Regra 3 não mostra ficam embaixo, com o título "Já no seu cardápio".
  */
 export function Produtos() {
   const produtos = useProdutos();
@@ -98,6 +101,7 @@ export function Produtos() {
   const [categoriasAbertas, setCategoriasAbertas] = useState(false);
   const [aba, setAba] = useState<AbaDosProdutos>('meus-produtos');
   const ehRegra3 = useEhORegra3();
+  const { produtosFestasalva: veOPainel } = useSessaoAdm();
   const abas = ehRegra3 ? ABAS_DOS_PRODUTOS.filter((a) => a.id !== 'do-regra3') : ABAS_DOS_PRODUTOS;
   const pronto = !!produtos.data && !!embalagens.data && !!categorias.data;
   const erro = produtos.isError || embalagens.isError || categorias.isError;
@@ -108,16 +112,18 @@ export function Produtos() {
     pronto ? (festasalva.data ?? []).filter((x) => x.noCardapio).flatMap((x) => copiaNoBuffet(produtos.data!, x.id)?.id ?? []) : [],
   );
   const [busca, setBusca] = useState('');
+  const [categoria, setCategoria] = useState<string | null>(null);
   const termo = semAcento(busca.trim());
-  const lista = pronto
-    ? produtos.data!.filter(
-        (p) => estaNaAba(p, aba, ehRegra3) && !(aba === 'do-regra3' && naListaDoRegra3.has(p.id)) && (!termo || semAcento(p.nome).includes(termo)),
-      )
-    : [];
+  const daAba = pronto ? produtos.data!.filter((p) => estaNaAba(p, aba, ehRegra3) && !(aba === 'do-regra3' && naListaDoRegra3.has(p.id))) : [];
+  // o painel do Regra 3 está na aba (só o administrador de outro buffet o vê)
+  const comPainel = aba === 'do-regra3' && veOPainel;
+  // as pílulas: as categorias que a aba tem (na aba do Regra 3, também as da lista de lá), na ordem da lista do buffet
+  const guardadas = [...daAba.map((p) => p.categoria), ...(comPainel ? (festasalva.data ?? []).map((p) => p.categoria) : [])];
+  const categoriasDaAba = categoriasDaTela(categorias.data ?? [], guardadas).filter((c) => guardadas.includes(c));
+  const lista = daAba.filter((p) => (!termo || semAcento(p.nome).includes(termo)) && (categoria === null || p.categoria === categoria));
   const [marcados, setMarcados] = useState<ReadonlySet<string>>(new Set());
   // só contam os que estão à vista (a aba e a busca)
   const selecionados = lista.filter((p) => marcados.has(p.id)).map((p) => p.id);
-  const todosMarcados = lista.length > 0 && selecionados.length === lista.length;
   const emLote = useMudarDisponibilidadeEmLote();
   function marcar(id: string, sim: boolean) {
     setMarcados((atual) => {
@@ -133,6 +139,13 @@ export function Produtos() {
   const secoes = categoriasDaTela(categorias.data ?? [], lista.map((p) => p.categoria))
     .map((categoria) => ({ categoria, itens: lista.filter((p) => p.categoria === categoria) }))
     .filter((s) => s.itens.length > 0);
+  const campoDeBusca = (
+    <div className="relative">
+      <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-fraca" aria-hidden />
+      <Input type="search" aria-label="Buscar produto" placeholder="Nome do produto" className="pl-10" value={busca} onChange={(e) => setBusca(e.target.value)} />
+    </div>
+  );
+  const pilulas = categoriasDaAba.length > 0 && <PilulasDeCategoria categorias={categoriasDaAba} ativa={categoria} aoEscolher={setCategoria} />;
   // O produto vem sempre da consulta: depois de salvar na janela, ela e a lista mostram o valor novo.
   const produtoAberto = pronto ? produtos.data!.find((p) => p.id === aberto) : undefined;
 
@@ -167,59 +180,44 @@ export function Produtos() {
               aoEscolher={(id) => {
                 setAba(id as AbaDosProdutos);
                 setMarcados(new Set());
+                setCategoria(null);
               }}
               partes={abas}
             />
           </div>
           <div role="tabpanel" id={`painel-${aba}`} aria-labelledby={`aba-${aba}`}>
-            <div className="relative mb-4">
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-fraca" aria-hidden />
-              <Input type="search" aria-label="Buscar produto" placeholder="Nome do produto" className="pl-10" value={busca} onChange={(e) => setBusca(e.target.value)} />
-            </div>
+            {!comPainel && <div className="mb-4">{campoDeBusca}</div>}
+            {!comPainel && pilulas}
             {aba === 'do-regra3' && (
               <PainelProdutosFestasalva
                 busca={busca}
+                categoria={categoria}
+                campoDeBusca={campoDeBusca}
+                filtros={pilulas}
                 abrirACopia={(idNoRegra3) => {
                   const copia = copiaNoBuffet(produtos.data!, idNoRegra3);
                   return copia && { aoClicar: () => setAberto(copia.id) };
                 }}
               />
             )}
+            {/* na aba do Regra 3, os copiados que a lista de lá não mostra (para nenhum ficar sem caminho), com título */}
+            {comPainel && lista.length > 0 && <h2 className="mb-4 font-titulo text-lg font-semibold">Já no seu cardápio</h2>}
             {lista.length > 0 && (
               // como em Pedidos: a seleção sempre à mão; as ações só com algum selecionado
-              <div
-                className={cn(
-                  'mb-4 flex min-h-11 flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border px-3 py-1.5 transition-colors',
-                  selecionados.length > 0 ? 'border-primary/30 bg-accent/70 shadow-cartao' : 'border-transparent',
-                )}
+              <BarraDaSelecao
+                visiveis={lista.length}
+                selecionados={selecionados.length}
+                ocupado={emLote.isPending}
+                aoMarcarTodos={(sim) => setMarcados(sim ? new Set(lista.map((p) => p.id)) : new Set())}
+                aoLimpar={() => setMarcados(new Set())}
               >
-                <CaixaDeSelecao
-                  rotulo="Selecionar todos os visíveis"
-                  classeDoContorno="items-center text-[13px] font-medium"
-                  checked={todosMarcados}
-                  indeterminado={selecionados.length > 0 && !todosMarcados}
-                  disabled={emLote.isPending}
-                  onChange={(e) => setMarcados(e.target.checked ? new Set(lista.map((p) => p.id)) : new Set())}
-                />
-                <p role="status" className={cn('numeros text-[13px]', selecionados.length > 0 ? 'font-semibold text-primary-forte' : 'text-muted-foreground')}>
-                  {selecionados.length === 0 ? 'Nenhum selecionado' : selecionados.length === 1 ? '1 selecionado' : `${selecionados.length} selecionados`}
-                </p>
-                {selecionados.length > 0 && (
-                  <div role="group" aria-label="Ações em lote" className="flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto">
-                    <Button variant="outline" size="sm" className="flex-1 bg-card sm:flex-none" disabled={emLote.isPending} onClick={() => mudarEmLote('a-venda')}>
-                      Pôr na vitrine
-                    </Button>
-                    <Button variant="outline" size="sm" className="flex-1 bg-card sm:flex-none" disabled={emLote.isPending} onClick={() => mudarEmLote('oculto')}>
-                      Tirar da vitrine
-                    </Button>
-                    <span aria-hidden className="mx-0.5 hidden h-5 w-px bg-primary/20 sm:block" />
-                    <Button variant="ghost" size="sm" className="flex-1 text-primary-forte sm:flex-none" onClick={() => setMarcados(new Set())}>
-                      <X aria-hidden />
-                      Limpar seleção
-                    </Button>
-                  </div>
-                )}
-              </div>
+                <Button variant="outline" size="sm" className={BOTAO_DA_BARRA} disabled={emLote.isPending} onClick={() => mudarEmLote('a-venda')}>
+                  Pôr na vitrine
+                </Button>
+                <Button variant="outline" size="sm" className={BOTAO_DA_BARRA} disabled={emLote.isPending} onClick={() => mudarEmLote('oculto')}>
+                  Tirar da vitrine
+                </Button>
+              </BarraDaSelecao>
             )}
             {emLote.isError && <Alerta>{emLote.error instanceof Error ? emLote.error.message : String(emLote.error)}</Alerta>}
             {secoes.map((s) => (
