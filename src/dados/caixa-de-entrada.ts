@@ -42,8 +42,13 @@ export function criarCaixaDeEntrada(buscar: Buscar = buscarPadrao) {
         ...(r.regra3 === true && { regra3: true }),
       };
     },
-    async marcarComoLidas(ids: string[]): Promise<void> {
-      await pedir(buscar, `${base()}/lidas`, { ids });
+    /**
+     * `aoSair` (10/11/2026): a aba está fechando ou indo para o fundo; o pedido vai com `keepalive`, para o navegador
+     * terminar de mandar mesmo depois de a página fechar (com os mesmos cabeçalhos da tela, que o `sendBeacon` não leva).
+     */
+    async marcarComoLidas(ids: string[], opcoes: { aoSair?: boolean } = {}): Promise<void> {
+      const comKeepalive: Buscar = (endereco, o) => buscar(endereco, { ...o, keepalive: true });
+      await pedir(opcoes.aoSair ? comKeepalive : buscar, `${base()}/lidas`, { ids });
     },
     async marcarTodas(): Promise<void> {
       await pedir(buscar, `${base()}/lidas`, { todas: true });
