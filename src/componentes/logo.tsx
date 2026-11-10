@@ -171,6 +171,16 @@ export function ImagemDoLogoDoBuffet({ src, etiqueta = false, altura = 24, class
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useLayoutEffect(() => lerMedidas(imagem.current), [src]);
   const medidas = arquivo?.src === src ? medidasDoLogo(arquivo.largura, arquivo.altura, altura) : undefined;
+  // o tamanho equilibrado vence a altura fixa de fora (o topo põe a dele no computador): em proporção à altura da vez,
+  // `--altura-do-logo` (quem chama pode trocar por largura de tela), ou à pedida
+  useLayoutEffect(() => {
+    const img = imagem.current;
+    if (!img || !medidas) return;
+    const base = `var(--altura-do-logo, ${altura}px)`;
+    img.style.setProperty('height', `calc(${base} * ${(medidas.altura / altura).toFixed(4)})`, 'important');
+    img.style.setProperty('width', `calc(${base} * ${(medidas.largura / altura).toFixed(4)})`, 'important');
+    return () => ['height', 'width'].forEach((p) => img.style.removeProperty(p));
+  }, [medidas?.altura, medidas?.largura, altura]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <img
       ref={imagem}
@@ -181,7 +191,8 @@ export function ImagemDoLogoDoBuffet({ src, etiqueta = false, altura = 24, class
       data-logo-do-buffet
       data-etiqueta-clara={etiqueta || undefined}
       onError={aoFalhar}
-      style={medidas ? { height: medidas.altura, width: medidas.largura } : { height: altura, width: 'auto', maxWidth: Math.round((altura * 2900) / 550) }}
+      data-medidas-do-logo={medidas ? `${Math.round(medidas.largura)}x${Math.round(medidas.altura)}` : undefined}
+      style={medidas ? undefined : { height: altura, width: 'auto', maxWidth: Math.round((altura * 2900) / 550) }}
       className={cn('block object-contain', etiqueta && 'rounded-sm bg-white px-1', className)}
     />
   );

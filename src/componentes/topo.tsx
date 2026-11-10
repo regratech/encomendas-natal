@@ -53,7 +53,7 @@ export function Topo(props: { area: 'cliente' | 'adm'; direita?: ReactNode; esqu
       <div className={cn('flex h-full w-full min-w-0 items-center gap-2 px-4 sm:gap-3 sm:px-6', area === 'cliente' && 'justify-between lg:px-8')}>
         {esquerda}
         {/* um pouco menor no celular, para ☰ + logo + Sair caberem em 360 px */}
-        <LogoDoInicio className="sm:!h-6" />
+        <LogoDoInicio className="sm:!h-6 sm:[--altura-do-logo:24px]" />
         {/* o sol/lua (Modo Claro e Modo Escuro) fica sempre, antes das outras ações */}
         <div data-acoes-do-topo className="ml-auto flex shrink-0 items-center justify-end gap-1">
           {/* na loja, o sol/lua vem de `direita`, ao lado da sacola (pedido da dona de 04/11/2026) */}
