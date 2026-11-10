@@ -179,7 +179,9 @@ export function ImagemDoLogoDoBuffet({ src, etiqueta = false, altura = 24, class
     const base = `var(--altura-do-logo, ${altura}px)`;
     img.style.setProperty('height', `calc(${base} * ${(medidas.altura / altura).toFixed(4)})`, 'important');
     img.style.setProperty('width', `calc(${base} * ${(medidas.largura / altura).toFixed(4)})`, 'important');
-    return () => ['height', 'width'].forEach((p) => img.style.removeProperty(p));
+    // num quadro de altura fixa (o cartão da capa), nunca mais alto que ele
+    img.style.setProperty('max-height', '100%');
+    return () => ['height', 'width', 'max-height'].forEach((p) => img.style.removeProperty(p));
   }, [medidas?.altura, medidas?.largura, altura]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <img

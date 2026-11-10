@@ -345,10 +345,15 @@ export function Configuracoes() {
               {painel(
                 'identidade-visual',
                 <>
-                  <SecaoIdentidadeVisual />
-                  <SecaoProdutosNaLoja />
-                  {/* as cores do ADM, da cozinha e do entregador, à parte das da vitrine (10/11/2026) */}
-                  <SecaoIdentidadeDoSistema />
+                  {/* o que os clientes veem: a identidade da vitrine e, logo depois, como a loja mostra os produtos */}
+                  <div data-grupo-da-vitrine className="grid min-w-0 gap-5">
+                    <SecaoIdentidadeVisual />
+                    <SecaoProdutosNaLoja />
+                  </div>
+                  {/* as cores do ADM, da cozinha e do entregador, à parte das da vitrine (10/11/2026), no fim e separadas */}
+                  <div data-grupo-do-sistema className="grid min-w-0 gap-5 border-t border-border pt-5">
+                    <SecaoIdentidadeDoSistema />
+                  </div>
                 </>,
               )}
             </>

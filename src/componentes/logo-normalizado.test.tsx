@@ -18,9 +18,9 @@ describe('o logo do buffet em tamanho equilibrado (10/11/2026)', () => {
     expect(img.style.height).toBe('24px');
     expect(img).toHaveClass('object-contain');
     carregar(img, 500, 500);
-    expect(img).toHaveAttribute('data-medidas-do-logo', '36x36');
+    expect(img).toHaveAttribute('data-medidas-do-logo', '32x32');
     // em proporção à altura da vez (o topo troca a altura no computador), vencendo a altura fixa de fora
-    expect(img.style.getPropertyValue('height')).toBe('calc(var(--altura-do-logo, 24px) * 1.5000)');
+    expect(img.style.getPropertyValue('height')).toBe('calc(var(--altura-do-logo, 24px) * 1.3500)');
     expect(img.style.getPropertyPriority('height')).toBe('important');
   });
 
