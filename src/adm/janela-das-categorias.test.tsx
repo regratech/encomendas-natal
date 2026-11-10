@@ -33,11 +33,23 @@ describe('ADM: janela Categorias da vitrine', () => {
     expect(await repos.categorias.listar()).toContain('Bebidas');
   });
 
-  it('cada linha mostra quantos produtos a categoria tem; renomear abre o campo na própria linha', async () => {
+  it('Renomear e Excluir são ícones (lápis e lixeira) com o nome no aria-label e no title, só à vista com o mouse ou o foco na linha (sempre no toque); sem a contagem', async () => {
     const { u, janela } = await abrirCategorias();
     const linha = (nome: string) => within(janela).getByText(nome, { selector: 'span' }).closest('li')!;
-    expect(within(linha('Pratos Principais')).getByText('1')).toBeInTheDocument();
-    await u.click(within(janela).getByRole('button', { name: 'Renomear Tortas' }));
+    const renomear = within(janela).getByRole('button', { name: 'Renomear Tortas' });
+    const excluir = within(janela).getByRole('button', { name: 'Excluir Tortas' });
+    expect(renomear).toHaveAttribute('title', 'Renomear');
+    expect(excluir).toHaveAttribute('title', 'Excluir');
+    expect(renomear.textContent).toBe('');
+    expect(excluir.textContent).toBe('');
+    expect(renomear.querySelector('svg')).not.toBeNull();
+    const acoes = renomear.parentElement!;
+    expect(acoes.className).toMatch(/(^| )opacity-0( |$)/);
+    expect(acoes.className).toContain('group-hover/linha:opacity-100');
+    expect(acoes.className).toContain('group-focus-within/linha:opacity-100');
+    expect(acoes.className).toContain('[@media(hover:none)]:opacity-100');
+    expect(within(linha('Pratos Principais')).queryByText('1')).toBeNull();
+    await u.click(renomear);
     const campo = within(janela).getByLabelText('Nome da categoria');
     expect(campo.closest('li')).toBe(within(janela).getByRole('button', { name: 'Subir Tortas' }).closest('li'));
     expect(within(campo.closest('li')!).getByRole('button', { name: 'Salvar' })).toBeInTheDocument();

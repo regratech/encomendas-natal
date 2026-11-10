@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ChevronDown, ChevronUp, Plus } from 'lucide-react';
+import { ChevronDown, ChevronUp, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useId, useState } from 'react';
 import { Alerta } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
@@ -21,7 +21,8 @@ type Modo = { tipo: 'nova' } | { tipo: 'renomear'; nome: string } | { tipo: 'exc
  * A janela "Categorias da vitrine" de Produtos (pedido da dona de 04/11/2026): a lista na ordem das abas da vitrine, com
  * setas, renomear, excluir (escolhendo para onde vão os produtos, se houver) e a nova categoria. As recusas do
  * repositório aparecem junto da ação. Arrumação de 10/11/2026: "Nova categoria" no alto; em cada linha as setas à
- * esquerda, o nome, quantos produtos a categoria tem, "Renomear" (o campo abre na própria linha) e "Excluir".
+ * esquerda, o nome, "Renomear" (o campo abre na própria linha) e "Excluir". Pedido da dona (10/11/2026): os dois viram
+ * ícones (lápis e lixeira) que só aparecem com o mouse ou o foco na linha (no toque, sempre); sem a contagem.
  */
 export function JanelaDasCategorias({ produtos, aoFechar }: { produtos: Produto[]; aoFechar(): void }) {
   const { categorias: repo } = useRepositorios();
@@ -76,7 +77,7 @@ export function JanelaDasCategorias({ produtos, aoFechar }: { produtos: Produto[
             const renomeando = modo?.tipo === 'renomear' && modo.nome === nome;
             return (
               <li key={nome} className={cn('border-t border-border/60 first:border-t-0', modo && 'nome' in modo && modo.nome === nome && 'bg-muted/40')}>
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 py-2 pl-2 pr-2 sm:flex-nowrap">
+                <div className="group/linha flex flex-wrap items-center gap-x-2 gap-y-1 py-2 pl-2 pr-2 sm:flex-nowrap">
                   {/* as setas numa coluna à esquerda, sempre no mesmo lugar */}
                   <div className="flex shrink-0">
                     <Button variant="ghost" size="icon" aria-label={`Subir ${nome}`} disabled={i === 0 || executar.isPending} onClick={() => rodar(() => repo.mover(nome, 'acima'), false)}>
@@ -103,13 +104,13 @@ export function JanelaDasCategorias({ produtos, aoFechar }: { produtos: Produto[
                       <span className="min-w-0 flex-1 truncate pl-1 font-medium" title={nome}>
                         {nome}
                       </span>
-                      <span className="numeros shrink-0 rounded-full bg-muted px-2 py-0.5 text-[12px] font-semibold text-muted-foreground">{emUso(nome)}</span>
-                      <div className="flex w-full shrink-0 justify-end sm:w-auto">
-                        <Button variant="ghost" size="sm" aria-label={`Renomear ${nome}`} onClick={() => abrir({ tipo: 'renomear', nome }, nome)}>
-                          Renomear
+                      {/* lápis e lixeira só com o mouse ou o foco na linha; no toque (sem mouse), sempre à vista */}
+                      <div className="flex shrink-0 opacity-0 transition-opacity group-hover/linha:opacity-100 group-focus-within/linha:opacity-100 [@media(hover:none)]:opacity-100">
+                        <Button variant="ghost" size="icon" title="Renomear" aria-label={`Renomear ${nome}`}onClick={() => abrir({ tipo: 'renomear', nome }, nome)}>
+                          <Pencil aria-hidden />
                         </Button>
-                        <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive" aria-label={`Excluir ${nome}`} onClick={() => abrir({ tipo: 'excluir', nome })}>
-                          Excluir
+                        <Button variant="ghost" size="icon" title="Excluir" className="text-destructive hover:text-destructive" aria-label={`Excluir ${nome}`} onClick={() => abrir({ tipo: 'excluir', nome })}>
+                          <Trash2 aria-hidden />
                         </Button>
                       </div>
                     </>
