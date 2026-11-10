@@ -63,7 +63,7 @@ describe('conjuntos de cores próprios guardados no servidor', () => {
     const { conjunto } = await repos.identidade.salvarConjunto({ nome: 'Rosa', cor: '#b03060' });
     const comLogo = await repos.identidade.salvar({ conjunto: conjunto.id, logo: `data:image/png;base64,${'A'.repeat(40)}` });
     expect(comLogo.conjunto).toBe(conjunto.id);
-    expect(await repos.identidade.removerConjunto(conjunto.id)).toEqual({ conjunto: 'ocre', logo: comLogo.logo });
+    expect(await repos.identidade.removerConjunto(conjunto.id)).toEqual({ conjunto: 'ocre', conjuntoDoSistema: 'ocre', logo: comLogo.logo });
   });
 
   it('o servidor recusa conjunto inválido: sem nome, nome repetido, cor que não é HEX, edição ou exclusão de conjunto que não existe', async () => {
