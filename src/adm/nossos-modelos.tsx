@@ -1,19 +1,21 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { BookOpen, CalendarHeart, Package } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { BookOpen, CalendarHeart, Check, ChevronDown, Megaphone, Package, Search } from 'lucide-react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { JanelaDeCompartilhar, resultadoDoEnvio } from '@/adm/janela-de-compartilhar';
 import { AbasDasSecoes } from '@/adm/secao-de-configuracao';
+import { ContagemDaSelecao, PilulasDeCategoria } from '@/adm/selecao-em-lote';
 import { useSessaoAdm } from '@/autenticacao/sessao';
 import { Alerta, Cabecalho, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { CaixaDeSelecao } from '@/componentes/ui/caixa-de-selecao';
-import { DialogFooter } from '@/componentes/ui/dialog';
+import { Input } from '@/componentes/ui/input';
 import { criarCaixaDeEntrada, type ClienteDaCaixa } from '@/dados/caixa-de-entrada';
-import { criarNossosModelos, type NossosModelos as Modelos, type ProdutoDosModelos } from '@/dados/nossos-modelos';
+import { criarNossosModelos, type NossosModelos as Modelos, type ProdutoDosModelos, type ReceitaDosModelos } from '@/dados/nossos-modelos';
 import { TEXTO_DO_AVISO_DE_MODELO } from '@/dominio/novidades-do-regra3';
 import { emFrase } from '@/lib/titulo';
-import { AVISO_DE_ENCOMENDAS_EM_ABERTO, AVISO_DE_EXCLUIR } from './produtos-festasalva';
+import { cn } from '@/lib/utils';
+import { AVISO_DE_ENCOMENDAS_EM_ABERTO, AVISO_DE_EXCLUIR, MARCA_DA_COPIA, semAcento } from './produtos-festasalva';
 
 type Aba = 'produtos' | 'receitas' | 'eventos';
 const ABAS: { id: Aba; titulo: string; icone: typeof Package }[] = [
@@ -22,15 +24,40 @@ const ABAS: { id: Aba; titulo: string; icone: typeof Package }[] = [
   { id: 'eventos', titulo: 'Eventos', icone: CalendarHeart },
 ];
 
-/** Um item da lista: o id no Regra 3, o texto da caixinha e se o buffet já tem. */
+/** Um item da lista: o id no Regra 3, o nome (já em frase), a categoria e se o buffet já tem. */
 interface Item {
   id: string;
-  texto: string;
+  nome: string;
+  categoria: string;
   noBuffet: boolean;
 }
-const doProduto = (p: ProdutoDosModelos): Item => ({ id: p.id, texto: `${emFrase(p.nome)} (${p.categoria})`, noBuffet: p.noBuffet });
+const doProduto = (p: ProdutoDosModelos): Item => ({ id: p.id, nome: emFrase(p.nome), categoria: p.categoria, noBuffet: p.noBuffet });
+const daReceita = (r: ReceitaDosModelos): Item => ({ id: r.id, nome: emFrase(r.titulo), categoria: r.categoria, noBuffet: r.noBuffet });
 
 const mensagemDo = (erro: unknown) => (erro instanceof Error ? erro.message : String(erro));
+
+/** As categorias na ordem em que aparecem na lista, cada uma com os seus itens. */
+function porCategoria<T extends { categoria: string }>(itens: T[]): { categoria: string; itens: T[] }[] {
+  const categorias = [...new Set(itens.map((i) => i.categoria))];
+  return categorias.map((categoria) => ({ categoria, itens: itens.filter((i) => i.categoria === categoria) }));
+}
+
+/** A busca pelo nome e a pílula de categoria de uma aba: os itens à vista e as peças da barra. */
+function useFiltro<T extends { nome: string; categoria: string }>(itens: T[], rotuloDaBusca: string) {
+  const [busca, setBusca] = useState('');
+  const [categoria, setCategoria] = useState<string | null>(null);
+  const termo = semAcento(busca.trim());
+  const categorias = [...new Set(itens.map((i) => i.categoria))];
+  const visiveis = itens.filter((i) => (!termo || semAcento(i.nome).includes(termo)) && (categoria === null || i.categoria === categoria));
+  const campoDeBusca = (
+    <div className="relative">
+      <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-fraca" aria-hidden />
+      <Input type="search" aria-label={rotuloDaBusca} placeholder={rotuloDaBusca} className="pl-10" value={busca} onChange={(e) => setBusca(e.target.value)} />
+    </div>
+  );
+  const pilulas = categorias.length > 1 && <PilulasDeCategoria className="mb-6" categorias={categorias} ativa={categoria} aoEscolher={setCategoria} />;
+  return { visiveis, campoDeBusca, pilulas };
+}
 
 /**
  * `/adm/nossos-modelos` (desenho de 09/11/2026): o catálogo do Regra 3 que o buffet copia quando quiser, em três abas:
@@ -40,6 +67,10 @@ const mensagemDo = (erro: unknown) => (erro instanceof Error ? erro.message : St
  * "Oferecer" de cada receita e, em cada produto e receita, "Avisar os buffets" (desenho de 09/11/2026, item 4), que abre a
  * janela "Compartilhar" da central de avisos com os buffets que têm a cópia já marcados. `?aba=receitas` (ou `eventos`)
  * abre direto na aba (o "Ver em Nossos modelos" da caixa de entrada).
+ * Arrumação de 10/11/2026 (no padrão de "Produtos Festa salva"): em cada aba uma barra só (a busca pelo nome, "Marcar
+ * todos", a contagem e as ações à direita) e as pílulas de categoria; a lista por categoria, com os mesmos títulos de
+ * Produtos, e a marca "Já está no seu buffet" numa coluna à direita. Natal é um cartão com as duas ações e quantos itens
+ * tem. No Regra 3, as marcas (Natal, Oferecer) numa coluna à direita e "Avisar os buffets" discreto na linha.
  */
 export function NossosModelos() {
   const api = useMemo(() => criarNossosModelos(), []);
@@ -77,20 +108,22 @@ export function NossosModelos() {
   const ocupado = mudar.isPending;
   const copiarProdutos = (ids: string[]) => mudar.mutateAsync({ acao: 'copiar-produtos', ids });
   const excluirProdutos = (ids: string[]) => mudar.mutateAsync({ acao: 'excluir-produtos', ids });
+  const comAviso = comEncomenda || mudar.isError || natal.isError || oferecer.isError;
 
   return (
     <div className="mx-auto max-w-3xl">
       <Cabecalho titulo="Nossos modelos" />
-      <div className="mb-4">
+      <div className="mb-6">
         <AbasDasSecoes rotulo="Nossos modelos" deitadas ativa={aba} aoEscolher={(id) => setAba(id as Aba)} partes={ABAS} />
       </div>
-      <div role="tabpanel" id={`painel-${aba}`} aria-labelledby={`aba-${aba}`} className="cartao grid gap-3 p-4">
+      <div role="tabpanel" id={`painel-${aba}`} aria-labelledby={`aba-${aba}`}>
         {lista.isLoading ? (
           <Carregando />
         ) : lista.isError || !dados ? (
           <Alerta>{lista.error instanceof Error ? lista.error.message : 'Não foi possível carregar.'}</Alerta>
         ) : dados.regra3 ? (
           <NoRegra3
+            key={aba}
             aba={aba}
             dados={dados}
             aoMarcar={(id, valor) => natal.mutate({ id, valor })}
@@ -98,23 +131,58 @@ export function NossosModelos() {
             ocupado={natal.isPending || oferecer.isPending}
           />
         ) : aba === 'produtos' ? (
-          <ListaParaCopiar key="produtos" rotulo="Produtos" itens={dados.produtos.map(doProduto)} ocupado={ocupado} aoCopiar={copiarProdutos} aoExcluir={excluirProdutos} />
+          <ListaParaCopiar
+            key="produtos"
+            rotulo="Produtos"
+            rotuloDaBusca="Buscar produto"
+            itens={dados.produtos.map(doProduto)}
+            ocupado={ocupado}
+            aoCopiar={copiarProdutos}
+            aoExcluir={excluirProdutos}
+          />
         ) : aba === 'receitas' ? (
           <ListaParaCopiar
             key="receitas"
             rotulo="Receitas"
-            itens={dados.receitas.map((r) => ({ id: r.id, texto: `${emFrase(r.titulo)} (${r.categoria})`, noBuffet: r.noBuffet }))}
+            rotuloDaBusca="Buscar receita"
+            itens={dados.receitas.map(daReceita)}
             ocupado={ocupado}
             aoCopiar={(ids) => mudar.mutateAsync({ acao: 'copiar-receitas', ids })}
           />
         ) : (
           <Natal produtos={dados.produtos.filter((p) => p.natal)} ocupado={ocupado} aoCopiar={copiarProdutos} aoExcluir={excluirProdutos} />
         )}
-        {comEncomenda && <p role="status" className="text-sm text-muted-foreground">{AVISO_DE_ENCOMENDAS_EM_ABERTO}</p>}
-        {mudar.isError && <Alerta className="mb-0">{mensagemDo(mudar.error)}</Alerta>}
-        {natal.isError && <Alerta className="mb-0">{mensagemDo(natal.error)}</Alerta>}
-        {oferecer.isError && <Alerta className="mb-0">{mensagemDo(oferecer.error)}</Alerta>}
+        {comAviso && (
+          <div className="mt-4 grid gap-3">
+            {comEncomenda && (
+              <p role="status" className="text-sm text-muted-foreground">
+                {AVISO_DE_ENCOMENDAS_EM_ABERTO}
+              </p>
+            )}
+            {mudar.isError && <Alerta className="mb-0">{mensagemDo(mudar.error)}</Alerta>}
+            {natal.isError && <Alerta className="mb-0">{mensagemDo(natal.error)}</Alerta>}
+            {oferecer.isError && <Alerta className="mb-0">{mensagemDo(oferecer.error)}</Alerta>}
+          </div>
+        )}
       </div>
+    </div>
+  );
+}
+
+/** O cabeçalho do cartão do Natal: o ícone, o título, quantos itens tem e as ações (`children`) à direita. */
+function CabecalhoDoNatal({ quantos, children }: { quantos: number; children?: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-3 p-4 sm:p-5">
+      <span className="grid size-11 shrink-0 place-items-center rounded-md bg-accent text-accent-foreground">
+        <CalendarHeart className="size-5" aria-hidden />
+      </span>
+      <div className="flex min-w-0 flex-1 items-center gap-2">
+        <h2 id="titulo-do-natal" className="font-titulo text-lg font-semibold">
+          Natal
+        </h2>
+        <span className="numeros rounded-full bg-muted px-2 py-0.5 text-[12px] font-semibold text-muted-foreground">{quantos}</span>
+      </div>
+      {children}
     </div>
   );
 }
@@ -134,44 +202,83 @@ function Natal({
   const [escolhendo, setEscolhendo] = useState(false);
   const faltam = produtos.filter((p) => !p.noBuffet).map((p) => p.id);
   return (
-    <section aria-labelledby="titulo-do-natal" className="grid gap-3">
-      <h2 id="titulo-do-natal" className="sobretitulo">
-        Natal
-      </h2>
-      <div className="flex flex-wrap gap-2">
-        <Button disabled={ocupado || faltam.length === 0} onClick={() => void aoCopiar(faltam).catch(() => undefined)}>
-          Pegar tudo do Natal
-        </Button>
-        <Button variant="outline" aria-pressed={escolhendo} onClick={() => setEscolhendo((e) => !e)}>
-          Escolher itens
-        </Button>
-      </div>
-      {escolhendo && <ListaParaCopiar rotulo="Natal" itens={produtos.map(doProduto)} ocupado={ocupado} aoCopiar={aoCopiar} aoExcluir={aoExcluir} />}
+    <section aria-labelledby="titulo-do-natal" className="cartao">
+      <CabecalhoDoNatal quantos={produtos.length}>
+        <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row">
+          <Button variant="outline" aria-pressed={escolhendo} onClick={() => setEscolhendo((e) => !e)}>
+            Escolher itens
+            <ChevronDown aria-hidden className={cn('transition-transform', escolhendo && 'rotate-180')} />
+          </Button>
+          <Button disabled={ocupado || faltam.length === 0} onClick={() => void aoCopiar(faltam).catch(() => undefined)}>
+            Pegar tudo do Natal
+          </Button>
+        </div>
+      </CabecalhoDoNatal>
+      {escolhendo && (
+        <div className="rounded-b-lg border-t border-border/60 bg-muted/30 p-4 sm:p-5">
+          <ListaParaCopiar rotulo="Natal" rotuloDaBusca="Buscar produto" itens={produtos.map(doProduto)} ocupado={ocupado} aoCopiar={aoCopiar} aoExcluir={aoExcluir} dentro />
+        </div>
+      )}
     </section>
+  );
+}
+
+/** Os títulos de categoria e os cartões de linhas (os mesmos de Produtos), um por categoria. */
+function ListaPorCategoria<T extends { id: string; categoria: string }>({
+  rotulo,
+  itens,
+  titulo: Titulo = 'h2',
+  linha,
+}: {
+  rotulo: string;
+  itens: T[];
+  titulo?: 'h2' | 'h3';
+  linha(item: T): ReactNode;
+}) {
+  return (
+    <ul aria-label={rotulo}>
+      {porCategoria(itens).map((g) => (
+        <li key={g.categoria}>
+          <section aria-label={g.categoria} className="mb-8">
+            <Titulo className="sobretitulo mb-3">{g.categoria}</Titulo>
+            <ul className="cartao overflow-hidden">{g.itens.map(linha)}</ul>
+          </section>
+        </li>
+      ))}
+    </ul>
   );
 }
 
 /**
  * A lista com uma caixinha por item, "Marcar todos" e a marca "Já está no seu buffet". "Copiar para o meu buffet" leva os
  * marcados que o buffet ainda não tem; "Excluir" (só nos produtos, com o aviso antes) tira os marcados que ele já tem.
+ * A busca e a pílula de categoria escondem itens: "Marcar todos" e as ações valem só para os que estão à vista.
+ * `dentro` (no cartão do Natal): a barra não acompanha a rolagem.
  */
 function ListaParaCopiar({
   rotulo,
+  rotuloDaBusca,
   itens,
   ocupado,
   aoCopiar,
   aoExcluir,
+  dentro = false,
 }: {
   rotulo: string;
+  rotuloDaBusca: string;
   itens: Item[];
   ocupado: boolean;
   aoCopiar(ids: string[]): Promise<unknown>;
   aoExcluir?(ids: string[]): Promise<unknown>;
+  dentro?: boolean;
 }) {
   const [marcados, setMarcados] = useState<Set<string>>(new Set());
   const [confirmando, setConfirmando] = useState(false);
-  const paraCopiar = itens.filter((i) => marcados.has(i.id) && !i.noBuffet).map((i) => i.id);
-  const paraExcluir = itens.filter((i) => marcados.has(i.id) && i.noBuffet).map((i) => i.id);
+  const { visiveis, campoDeBusca, pilulas } = useFiltro(itens, rotuloDaBusca);
+  const selecionados = visiveis.filter((i) => marcados.has(i.id));
+  const paraCopiar = selecionados.filter((i) => !i.noBuffet).map((i) => i.id);
+  const paraExcluir = selecionados.filter((i) => i.noBuffet).map((i) => i.id);
+  const todos = visiveis.length > 0 && selecionados.length === visiveis.length;
 
   async function fazer(acao: (ids: string[]) => Promise<unknown>, ids: string[]) {
     try {
@@ -192,56 +299,80 @@ function ListaParaCopiar({
   }
 
   return (
-    <>
-      {itens.length > 0 && (
-        <CaixaDeSelecao
-          rotulo="Marcar todos"
-          classeDoContorno="items-center font-medium"
-          checked={marcados.size === itens.length}
-          indeterminado={marcados.size > 0 && marcados.size < itens.length}
-          disabled={ocupado}
-          onChange={(e) => setMarcados(e.target.checked ? new Set(itens.map((i) => i.id)) : new Set())}
-        />
-      )}
-      <ul className="grid gap-2" aria-label={rotulo}>
-        {itens.map((i) => (
-          <li key={i.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-            <CaixaDeSelecao checked={marcados.has(i.id)} onChange={() => alternar(i.id)} disabled={ocupado} rotulo={i.texto} />
-            {i.noBuffet && <span className="text-[13px] font-medium text-success">Já está no seu buffet</span>}
-          </li>
-        ))}
-      </ul>
-      {confirmando && aoExcluir ? (
-        <div className="grid gap-3" role="alertdialog" aria-label="Excluir">
-          <p className="text-sm">{AVISO_DE_EXCLUIR}</p>
-          <DialogFooter>
-            <Button variant="outline" disabled={ocupado} onClick={() => setConfirmando(false)}>
-              Cancelar
-            </Button>
-            <Button variant="destructive" disabled={ocupado} onClick={() => void fazer(aoExcluir, paraExcluir)}>
-              Excluir
-            </Button>
-          </DialogFooter>
+    <div>
+      {/* a barra do alto, como a de "Produtos Festa salva": acompanha a rolagem logo abaixo do cabeçalho do ADM */}
+      <div className={cn('mb-4', !dentro && 'sticky top-[calc(4rem+var(--altura-do-aviso,0px))] z-20 -mx-1 bg-background/95 px-1 py-1')}>
+        <div role="toolbar" aria-label={rotulo} className="cartao grid gap-2 p-2">
+          <div className="min-w-0">{campoDeBusca}</div>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-2 pb-0.5 sm:flex-nowrap">
+            <CaixaDeSelecao
+              rotulo="Marcar todos"
+              classeDoContorno="items-center whitespace-nowrap text-[13px] font-medium"
+              checked={todos}
+              indeterminado={selecionados.length > 0 && !todos}
+              disabled={ocupado || visiveis.length === 0}
+              onChange={(e) => setMarcados(e.target.checked ? new Set(visiveis.map((i) => i.id)) : new Set())}
+            />
+            <ContagemDaSelecao quantos={selecionados.length} />
+            <div className="ml-auto flex gap-2">
+              {aoExcluir && (
+                <Button variant="outline" size="sm" disabled={ocupado || paraExcluir.length === 0 || confirmando} onClick={() => setConfirmando(true)}>
+                  Excluir
+                </Button>
+              )}
+              <Button size="sm" disabled={ocupado || paraCopiar.length === 0} onClick={() => void fazer(aoCopiar, paraCopiar)}>
+                Copiar para o meu buffet
+              </Button>
+            </div>
+          </div>
         </div>
-      ) : (
-        <DialogFooter>
-          {aoExcluir && (
-            <Button variant="outline" disabled={ocupado || paraExcluir.length === 0} onClick={() => setConfirmando(true)}>
-              Excluir
-            </Button>
-          )}
-          <Button disabled={ocupado || paraCopiar.length === 0} onClick={() => void fazer(aoCopiar, paraCopiar)}>
-            Copiar para o meu buffet
-          </Button>
-        </DialogFooter>
-      )}
-    </>
+        {confirmando && aoExcluir && (
+          <div className="cartao mt-2 grid gap-3 p-4" role="alertdialog" aria-label="Excluir">
+            <p className="text-sm">{AVISO_DE_EXCLUIR}</p>
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button variant="outline" size="sm" disabled={ocupado} onClick={() => setConfirmando(false)}>
+                Cancelar
+              </Button>
+              <Button variant="destructive" size="sm" disabled={ocupado} onClick={() => void fazer(aoExcluir, paraExcluir)}>
+                Excluir
+              </Button>
+            </div>
+          </div>
+        )}
+      </div>
+      {pilulas}
+      <ListaPorCategoria
+        rotulo={rotulo}
+        itens={visiveis}
+        titulo={dentro ? 'h3' : 'h2'}
+        linha={(i) => (
+          <li key={i.id} className={cn('flex flex-wrap items-center border-t border-border/60 first:border-t-0 sm:flex-nowrap', marcados.has(i.id) && 'bg-accent/40')}>
+            <CaixaDeSelecao
+              checked={marcados.has(i.id)}
+              onChange={() => alternar(i.id)}
+              disabled={ocupado}
+              aria-label={`${i.nome} (${i.categoria})`}
+              classeDoContorno="flex min-w-0 flex-1 basis-full items-center gap-3 py-3 pl-4 pr-3 sm:basis-0"
+              rotulo={<span className="font-medium leading-snug">{i.nome}</span>}
+            />
+            {i.noBuffet && (
+              <div className="flex w-full pb-3 pl-12 pr-4 sm:w-auto sm:shrink-0 sm:justify-end sm:py-3 sm:pl-4">
+                <span className={MARCA_DA_COPIA}>
+                  <Check className="h-3.5 w-3.5" aria-hidden />
+                  Já está no seu buffet
+                </span>
+              </div>
+            )}
+          </li>
+        )}
+      />
+    </div>
   );
 }
 
 /**
  * No Regra 3: o catálogo; em Produtos, a marca do Natal de cada um; em Receitas, "Oferecer" (a receita aparece para os
- * buffets copiarem). As duas marcas mudam na hora.
+ * buffets copiarem). As duas marcas mudam na hora e ficam numa coluna à direita; "Avisar os buffets" vem depois delas.
  */
 function NoRegra3({
   aba,
@@ -259,69 +390,89 @@ function NoRegra3({
   const caixa = useMemo(() => criarCaixaDeEntrada(), []);
   // "Avisar os buffets": só a administradora da plataforma (a janela usa as rotas dela)
   const { outrosBuffets } = useSessaoAdm();
-  if (aba === 'receitas')
-    return (
-      <ul className="grid gap-2" aria-label="Receitas">
-        {dados.receitas.map((r) => (
-          <li key={r.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-            <span className="text-sm">{`${emFrase(r.titulo)} (${r.categoria})`}</span>
-            <CaixaDeSelecao
-              rotulo="Oferecer"
-              aria-label={`${emFrase(r.titulo)}: oferecer`}
-              checked={r.oferecida === true}
-              disabled={ocupado}
-              onChange={(e) => aoOferecer(r.id, e.target.checked)}
-            />
-            {outrosBuffets && <AvisarOsBuffets caixa={caixa} item="receita" id={r.id} nome={r.titulo} />}
-          </li>
-        ))}
-      </ul>
-    );
+  const ehReceitas = aba === 'receitas';
+  const itens = ehReceitas ? dados.receitas.map((r) => ({ ...daReceita(r), marcado: r.oferecida === true, original: r.titulo })) : dados.produtos.map((p) => ({ ...doProduto(p), marcado: p.natal, original: p.nome }));
+  const { visiveis, campoDeBusca, pilulas } = useFiltro(itens, ehReceitas ? 'Buscar receita' : 'Buscar produto');
+
   if (aba === 'eventos')
     return (
-      <section aria-labelledby="titulo-do-natal" className="grid gap-3">
-        <h2 id="titulo-do-natal" className="sobretitulo">
-          Natal
-        </h2>
-        <ListaSimples rotulo="Natal" textos={dados.produtos.filter((p) => p.natal).map(doProduto)} />
+      <section aria-labelledby="titulo-do-natal" className="cartao">
+        <CabecalhoDoNatal quantos={dados.produtos.filter((p) => p.natal).length} />
+        <ul className="border-t border-border/60" aria-label="Natal">
+          {dados.produtos
+            .filter((p) => p.natal)
+            .map(doProduto)
+            .map((i) => (
+              <li key={i.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border/60 px-4 py-3 first:border-t-0 sm:px-5">
+                <span className="min-w-0 flex-1 font-medium leading-snug">{i.nome}</span>
+                <span className="text-[13px] text-muted-foreground">{i.categoria}</span>
+              </li>
+            ))}
+        </ul>
       </section>
     );
   return (
-    <ul className="grid gap-2" aria-label="Produtos">
-      {dados.produtos.map((p) => (
-        <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <span className="text-sm">{doProduto(p).texto}</span>
-          <CaixaDeSelecao rotulo="Natal" aria-label={`${emFrase(p.nome)}: Natal`} checked={p.natal} disabled={ocupado} onChange={(e) => aoMarcar(p.id, e.target.checked)} />
-          {outrosBuffets && <AvisarOsBuffets caixa={caixa} item="produto" id={p.id} nome={p.nome} />}
-        </li>
-      ))}
-    </ul>
+    <div>
+      <div className="mb-4">{campoDeBusca}</div>
+      {pilulas}
+      <ListaPorCategoria
+        rotulo={ehReceitas ? 'Receitas' : 'Produtos'}
+        itens={visiveis}
+        linha={(i) => (
+          <li key={i.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border/60 px-4 py-3 first:border-t-0">
+            <span className="min-w-0 flex-1 basis-full font-medium leading-snug sm:basis-0">{i.nome}</span>
+            {ehReceitas ? (
+              <CaixaDeSelecao
+                rotulo="Oferecer"
+                aria-label={`${i.nome}: oferecer`}
+                classeDoContorno="items-center sm:w-28"
+                checked={i.marcado}
+                disabled={ocupado}
+                onChange={(e) => aoOferecer(i.id, e.target.checked)}
+              />
+            ) : (
+              <CaixaDeSelecao
+                rotulo="Natal"
+                aria-label={`${i.nome}: Natal`}
+                classeDoContorno="items-center sm:w-28"
+                checked={i.marcado}
+                disabled={ocupado}
+                onChange={(e) => aoMarcar(i.id, e.target.checked)}
+              />
+            )}
+            {outrosBuffets && <AvisarOsBuffets caixa={caixa} item={ehReceitas ? 'receita' : 'produto'} id={i.id} nome={i.original} />}
+          </li>
+        )}
+      />
+    </div>
   );
 }
 
 /**
  * "Avisar os buffets" numa linha do Regra 3: abre a janela "Compartilhar" (central de avisos, 09/11/2026) com os buffets
  * que têm a cópia do item já marcados e o título e o texto do aviso "modelo atualizado" já escritos. Depois mostra a
- * quantos foi.
+ * quantos foi, numa linha embaixo.
  */
 function AvisarOsBuffets({ caixa, item, id, nome }: { caixa: ClienteDaCaixa; item: 'produto' | 'receita'; id: string; nome: string }) {
   const [aberto, setAberto] = useState(false);
   const [enviado, setEnviado] = useState<number | null>(null);
   const titulo = item === 'produto' ? `Produto atualizado no Regra 3: ${emFrase(nome)}` : `Receita atualizada no Regra 3: ${emFrase(nome)}`;
   return (
-    <div className="flex basis-full flex-wrap items-center gap-x-3 gap-y-1">
+    <>
       <Button
-        variant="outline"
+        variant="ghost"
         size="sm"
+        className="ml-auto text-muted-foreground hover:text-foreground sm:ml-0"
         onClick={() => {
           setEnviado(null);
           setAberto(true);
         }}
       >
+        <Megaphone aria-hidden />
         Avisar os buffets
       </Button>
       {enviado !== null && (
-        <span role="status" className="text-[13px] text-muted-foreground">
+        <span role="status" className="basis-full text-right text-[13px] text-muted-foreground">
           {resultadoDoEnvio(enviado)}
         </span>
       )}
@@ -339,18 +490,6 @@ function AvisarOsBuffets({ caixa, item, id, nome }: { caixa: ClienteDaCaixa; ite
           }}
         />
       )}
-    </div>
-  );
-}
-
-function ListaSimples({ rotulo, textos }: { rotulo: string; textos: { id: string; texto: string }[] }) {
-  return (
-    <ul className="grid gap-2" aria-label={rotulo}>
-      {textos.map((t) => (
-        <li key={t.id} className="text-sm">
-          {t.texto}
-        </li>
-      ))}
-    </ul>
+    </>
   );
 }

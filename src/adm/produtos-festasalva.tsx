@@ -75,7 +75,7 @@ export function PainelProdutosFestasalva(props: PropsDoPainel) {
   return produtosFestasalva ? <ListaProdutosFestasalva {...props} /> : null;
 }
 
-const MARCA_DA_COPIA = 'inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-success-suave px-2.5 py-1 text-[12px] font-medium text-success';
+export const MARCA_DA_COPIA = 'inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-success-suave px-2.5 py-1 text-[12px] font-medium text-success';
 
 function ListaProdutosFestasalva({ abrirACopia, busca = '', categoria = null, campoDeBusca, filtros, titulo }: PropsDoPainel) {
   const api = useMemo(() => criarProdutosFestasalva(), []);

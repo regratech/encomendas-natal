@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ChevronDown, ChevronUp, Plus } from 'lucide-react';
+import { ChevronDown, ChevronUp, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useId, useState } from 'react';
 import { Alerta } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
@@ -11,6 +11,7 @@ import { useRepositorios } from '@/dados/contexto';
 import { mesmaCategoria } from '@/dominio/categorias';
 import { ErroDeAcesso } from '@/dominio/erros';
 import type { Produto } from '@/dominio/produtos';
+import { cn } from '@/lib/utils';
 import { Janela } from './estoque-comum';
 
 /** O que está aberto na janela: o campo da nova categoria, o de renomear uma, ou a pergunta de excluir uma. */
@@ -19,7 +20,9 @@ type Modo = { tipo: 'nova' } | { tipo: 'renomear'; nome: string } | { tipo: 'exc
 /**
  * A janela "Categorias da vitrine" de Produtos (pedido da dona de 04/11/2026): a lista na ordem das abas da vitrine, com
  * setas, renomear, excluir (escolhendo para onde vão os produtos, se houver) e a nova categoria. As recusas do
- * repositório aparecem junto da ação.
+ * repositório aparecem junto da ação. Arrumação de 10/11/2026: "Nova categoria" no alto; em cada linha as setas à
+ * esquerda, o nome, "Renomear" (o campo abre na própria linha) e "Excluir". Pedido da dona (10/11/2026): os dois viram
+ * ícones (lápis e lixeira) que só aparecem com o mouse ou o foco na linha (no toque, sempre); sem a contagem.
  */
 export function JanelaDasCategorias({ produtos, aoFechar }: { produtos: Produto[]; aoFechar(): void }) {
   const { categorias: repo } = useRepositorios();
@@ -57,80 +60,130 @@ export function JanelaDasCategorias({ produtos, aoFechar }: { produtos: Produto[
   };
 
   return (
-    <Janela titulo="Categorias da vitrine" aoFechar={aoFechar}>
-      <div className="space-y-4 p-6">
-        <ul className="cartao overflow-hidden">
-          {lista.map((nome, i) => (
-            <li key={nome} className="border-t border-border/60 first:border-t-0">
-              <div className="flex items-center gap-1 py-2 pl-4 pr-2">
-                <span className="min-w-0 flex-1 break-words font-medium">{nome}</span>
-                <Button variant="ghost" size="icon" aria-label={`Subir ${nome}`} disabled={i === 0 || executar.isPending} onClick={() => rodar(() => repo.mover(nome, 'acima'), false)}>
-                  <ChevronUp aria-hidden />
-                </Button>
-                <Button variant="ghost" size="icon" aria-label={`Descer ${nome}`} disabled={i === lista.length - 1 || executar.isPending} onClick={() => rodar(() => repo.mover(nome, 'abaixo'), false)}>
-                  <ChevronDown aria-hidden />
-                </Button>
-                <Button variant="ghost" size="sm" aria-label={`Renomear ${nome}`} onClick={() => abrir({ tipo: 'renomear', nome }, nome)}>
-                  Renomear
-                </Button>
-                <Button variant="ghost" size="sm" aria-label={`Excluir ${nome}`} onClick={() => abrir({ tipo: 'excluir', nome })}>
-                  Excluir
-                </Button>
-              </div>
-              {modo?.tipo === 'renomear' && modo.nome === nome && (
-                <CampoDoNome texto={texto} aoMudar={setTexto} erro={erro} ocupado={executar.isPending} aoCancelar={fechar} aoSalvar={() => rodar(() => repo.renomear(nome, texto))} />
-              )}
-              {modo?.tipo === 'excluir' && modo.nome === nome && (
-                <PerguntaDeExcluir
-                  nome={nome}
-                  quantos={emUso(nome)}
-                  outras={lista.filter((c) => !mesmaCategoria(c, nome))}
-                  destino={destino}
-                  aoEscolher={setDestino}
-                  erro={erro}
-                  ocupado={executar.isPending}
-                  aoCancelar={fechar}
-                  aoExcluir={() => rodar(() => repo.excluir(nome, emUso(nome) > 0 ? destino : undefined))}
-                />
-              )}
-            </li>
-          ))}
-        </ul>
+    <Janela titulo="Categorias da vitrine" aoFechar={aoFechar} classe="max-w-lg">
+      <div className="min-w-0 space-y-4 p-4 sm:p-6">
+        {/* a nova categoria no alto, como uma linha a mais da lista */}
         {modo?.tipo === 'nova' ? (
-          <CampoDoNome texto={texto} aoMudar={setTexto} erro={erro} ocupado={executar.isPending} aoCancelar={fechar} aoSalvar={() => rodar(() => repo.criar(texto))} />
+          <div className="cartao px-4 py-3">
+            <CampoDoNome texto={texto} aoMudar={setTexto} erro={erro} ocupado={executar.isPending} aoCancelar={fechar} aoSalvar={() => rodar(() => repo.criar(texto))} />
+          </div>
         ) : (
-          <Button onClick={() => abrir({ tipo: 'nova' })}>
+          <Button variant="outline" className="w-full border-dashed border-primary/40 text-primary-forte hover:bg-accent" onClick={() => abrir({ tipo: 'nova' })}>
             <Plus aria-hidden /> Nova categoria
           </Button>
         )}
+        <ul className="cartao overflow-hidden">
+          {lista.map((nome, i) => {
+            const renomeando = modo?.tipo === 'renomear' && modo.nome === nome;
+            return (
+              <li key={nome} className={cn('border-t border-border/60 first:border-t-0', modo && 'nome' in modo && modo.nome === nome && 'bg-muted/40')}>
+                <div className="group/linha flex flex-wrap items-center gap-x-2 gap-y-1 py-2 pl-2 pr-2 sm:flex-nowrap">
+                  {/* as setas numa coluna à esquerda, sempre no mesmo lugar */}
+                  <div className="flex shrink-0">
+                    <Button variant="ghost" size="icon" aria-label={`Subir ${nome}`} disabled={i === 0 || executar.isPending} onClick={() => rodar(() => repo.mover(nome, 'acima'), false)}>
+                      <ChevronUp aria-hidden />
+                    </Button>
+                    <Button variant="ghost" size="icon" aria-label={`Descer ${nome}`} disabled={i === lista.length - 1 || executar.isPending} onClick={() => rodar(() => repo.mover(nome, 'abaixo'), false)}>
+                      <ChevronDown aria-hidden />
+                    </Button>
+                  </div>
+                  {renomeando ? (
+                    <div className="min-w-0 flex-1 basis-full py-1 sm:basis-0">
+                      <CampoDoNome
+                        naLinha
+                        texto={texto}
+                        aoMudar={setTexto}
+                        erro={erro}
+                        ocupado={executar.isPending}
+                        aoCancelar={fechar}
+                        aoSalvar={() => rodar(() => repo.renomear(nome, texto))}
+                      />
+                    </div>
+                  ) : (
+                    <>
+                      <span className="min-w-0 flex-1 truncate pl-1 font-medium" title={nome}>
+                        {nome}
+                      </span>
+                      {/* lápis e lixeira só com o mouse ou o foco na linha; no toque (sem mouse), sempre à vista */}
+                      <div className="flex shrink-0 opacity-0 transition-opacity group-hover/linha:opacity-100 group-focus-within/linha:opacity-100 [@media(hover:none)]:opacity-100">
+                        <Button variant="ghost" size="icon" title="Renomear" aria-label={`Renomear ${nome}`}onClick={() => abrir({ tipo: 'renomear', nome }, nome)}>
+                          <Pencil aria-hidden />
+                        </Button>
+                        <Button variant="ghost" size="icon" title="Excluir" className="text-destructive hover:text-destructive" aria-label={`Excluir ${nome}`} onClick={() => abrir({ tipo: 'excluir', nome })}>
+                          <Trash2 aria-hidden />
+                        </Button>
+                      </div>
+                    </>
+                  )}
+                </div>
+                {modo?.tipo === 'excluir' && modo.nome === nome && (
+                  <PerguntaDeExcluir
+                    nome={nome}
+                    quantos={emUso(nome)}
+                    outras={lista.filter((c) => !mesmaCategoria(c, nome))}
+                    destino={destino}
+                    aoEscolher={setDestino}
+                    erro={erro}
+                    ocupado={executar.isPending}
+                    aoCancelar={fechar}
+                    aoExcluir={() => rodar(() => repo.excluir(nome, emUso(nome) > 0 ? destino : undefined))}
+                  />
+                )}
+              </li>
+            );
+          })}
+        </ul>
         {erro && !modo && <Alerta>{erro}</Alerta>}
       </div>
     </Janela>
   );
 }
 
-/** O campo "Nome da categoria" com Salvar (para a nova e para renomear). */
-function CampoDoNome({ texto, aoMudar, erro, ocupado, aoCancelar, aoSalvar }: { texto: string; aoMudar(t: string): void; erro: string | null; ocupado: boolean; aoCancelar(): void; aoSalvar(): void }) {
+/**
+ * O campo "Nome da categoria" com Cancelar e Salvar ao lado (para a nova e para renomear). `naLinha` (renomear): o campo
+ * fica na própria linha da categoria, com o rótulo só para o leitor de tela.
+ */
+function CampoDoNome({
+  texto,
+  aoMudar,
+  erro,
+  ocupado,
+  aoCancelar,
+  aoSalvar,
+  naLinha = false,
+}: {
+  texto: string;
+  aoMudar(t: string): void;
+  erro: string | null;
+  ocupado: boolean;
+  aoCancelar(): void;
+  aoSalvar(): void;
+  naLinha?: boolean;
+}) {
   const id = useId();
   return (
     <form
-      className="space-y-2 bg-muted/40 px-4 py-3"
+      className="space-y-2"
       onSubmit={(e) => {
         e.preventDefault();
         aoSalvar();
       }}
     >
-      <Label htmlFor={id}>Nome da categoria</Label>
-      <Input id={id} value={texto} onChange={(e) => aoMudar(e.target.value)} autoFocus />
-      {erro && <Alerta className="mb-0">{erro}</Alerta>}
-      <div className="flex justify-end gap-2">
-        <Button type="button" variant="ghost" onClick={aoCancelar}>
-          Cancelar
-        </Button>
-        <Button type="submit" disabled={ocupado}>
-          Salvar
-        </Button>
+      <Label htmlFor={id} className={cn(naLinha && 'sr-only')}>
+        Nome da categoria
+      </Label>
+      <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
+        <Input id={id} value={texto} onChange={(e) => aoMudar(e.target.value)} autoFocus className={cn('min-w-0 flex-1 basis-full sm:basis-0', naLinha && 'h-9')} />
+        <div className="ml-auto flex shrink-0 gap-2">
+          <Button type="button" variant="ghost" size={naLinha ? 'sm' : 'default'} onClick={aoCancelar}>
+            Cancelar
+          </Button>
+          <Button type="submit" size={naLinha ? 'sm' : 'default'} disabled={ocupado}>
+            Salvar
+          </Button>
+        </div>
       </div>
+      {erro && <Alerta className="mb-0">{erro}</Alerta>}
     </form>
   );
 }
@@ -159,7 +212,7 @@ function PerguntaDeExcluir({
 }) {
   const id = useId();
   return (
-    <div className="space-y-2 bg-muted/40 px-4 py-3">
+    <div className="space-y-2 border-t border-border/60 px-4 py-3">
       <p className="font-medium">{`Excluir a categoria ${nome}?`}</p>
       {quantos > 0 && (
         <>
