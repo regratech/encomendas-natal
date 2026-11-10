@@ -43,8 +43,10 @@ function servidor(regra3 = false) {
       return json({ excluidos: { mantidos: [] } });
     }
     if (endereco === '/api/nossos-modelos/receitas/oferecer') {
-      if (corpo.oferecida) oferecidas.add(corpo.id);
-      else oferecidas.delete(corpo.id);
+      for (const id of (corpo.ids as string[] | undefined) ?? [corpo.id as string]) {
+        if (corpo.oferecida) oferecidas.add(id);
+        else oferecidas.delete(id);
+      }
       return json({ ok: true });
     }
     if (endereco === '/api/nossos-modelos/avisar') return json({ buffets: corpo.id === 'salada' ? 0 : 2 });
@@ -241,6 +243,24 @@ describe('Nossos modelos nas telas', () => {
     await u.click(molho);
     await waitFor(() => expect(s.pedidos.find((p) => p.endereco === '/api/nossos-modelos/receitas/oferecer')?.corpo).toEqual({ id: 'r-salada', oferecida: true }));
     await waitFor(() => expect((painel().getByLabelText('Molho da salada: oferecer') as HTMLInputElement).checked).toBe(true));
+  });
+
+  it('no Regra 3, Receitas: "Oferecer todas" e "Tirar todas" (proposta 10e), nas receitas à vista', async () => {
+    s = servidor(true);
+    vi.stubGlobal('fetch', s.fetch);
+    const u = userEvent.setup();
+    renderizarApp('/adm/nossos-modelos');
+    await entrar(u);
+    await u.click(await screen.findByRole('tab', { name: 'Receitas' }));
+    await painel().findByLabelText('Molho da salada: oferecer');
+    await u.click(painel().getByRole('button', { name: 'Oferecer todas' }));
+    await waitFor(() => expect(s.pedidos.find((p) => p.corpo?.ids)?.corpo).toEqual({ ids: ['r-salada'], oferecida: true }));
+    await waitFor(() => expect((painel().getByLabelText('Molho da salada: oferecer') as HTMLInputElement).checked).toBe(true));
+    expect(painel().getByRole('button', { name: 'Oferecer todas' })).toBeDisabled();
+    // com a busca, só as que estão à vista
+    await u.type(painel().getByLabelText('Buscar receita'), 'massa');
+    await u.click(painel().getByRole('button', { name: 'Tirar todas' }));
+    await waitFor(() => expect(s.pedidos.filter((p) => p.corpo?.ids).at(-1)?.corpo).toEqual({ ids: ['r-torta'], oferecida: false }));
   });
 
   it('no Regra 3, o ADM que não é da plataforma: sem "Avisar os buffets"', async () => {

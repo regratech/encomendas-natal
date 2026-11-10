@@ -56,7 +56,7 @@ import {
   lerEntrada,
   copiarReceitasDoRegra3,
   marcarNoNatal,
-  marcarReceitaOferecida,
+  marcarReceitasOferecidas,
   atualizarComORegra3,
   avisarOsBuffets,
   comDestinatarios,
@@ -1778,9 +1778,11 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     if (!quem.adm) return recusar(c, quem);
     if (buffetDoPedido(c).id !== REGRA_3) return c.json({ erro: MENSAGEM_SEM_PERMISSAO, acesso: true }, 403);
     const corpo = await lerCorpo(c);
-    if (typeof corpo.id !== 'string' || typeof corpo.oferecida !== 'boolean') return c.json({ erro: MENSAGEM_RECEITA_DESCONHECIDA, acesso: true }, 400);
+    // uma (`id`) ou várias (`ids`: "Oferecer todas" e "Tirar todas", proposta 10e)
+    const pedidas = Array.isArray(corpo.ids) ? idsDoCorpo(corpo) : typeof corpo.id === 'string' ? [corpo.id] : [];
+    if (!pedidas.length || typeof corpo.oferecida !== 'boolean') return c.json({ erro: MENSAGEM_RECEITA_DESCONHECIDA, acesso: true }, 400);
     try {
-      await marcarReceitaOferecida(fonte, REGRA_3, corpo.id, corpo.oferecida);
+      await marcarReceitasOferecidas(fonte, REGRA_3, pedidas, corpo.oferecida);
       return c.json({ ok: true });
     } catch (erro) {
       if (erro instanceof Error && erro.message === MENSAGEM_RECEITA_DESCONHECIDA) return c.json({ erro: erro.message, acesso: true }, 400);

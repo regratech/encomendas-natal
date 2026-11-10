@@ -733,20 +733,28 @@ export async function copiarReceitasDoRegra3(fonte: FonteDeDados, buffetId: stri
  * Oferece ou deixa de oferecer uma receita do Regra 3 aos buffets (só o Regra 3: a rota confere o administrador dele). A
  * receita que passa a ser oferecida entra nas novidades do Regra 3 ("Receita oferecida"; deixar de oferecer não entra).
  */
-export async function marcarReceitaOferecida(fonte: FonteDeDados, buffetId: string, id: string, oferecida: boolean) {
+export const marcarReceitaOferecida = (fonte: FonteDeDados, buffetId: string, id: string, oferecida: boolean) => marcarReceitasOferecidas(fonte, buffetId, [id], oferecida);
+
+/**
+ * Várias receitas de uma vez ("Oferecer todas" e "Tirar todas", proposta 10e), numa gravação só, pela mesma regra de
+ * `marcarReceitaOferecida` (cada receita que passa a ser oferecida entra nas novidades). Uma que não existe recusa tudo.
+ */
+export async function marcarReceitasOferecidas(fonte: FonteDeDados, buffetId: string, ids: readonly string[], oferecida: boolean) {
   if (buffetId !== REGRA_3) throw new Error('Só o Regra 3 escolhe as receitas oferecidas.');
   const exec = fonte.abrir(REGRA_3);
   await exec.precarregar([...CHAVES_DA_LEITURA, CHAVE_DAS_NOVIDADES_DO_REGRA3]);
   await exec.executar(async (repos, arm) => {
     const receitas = lerLista<Receita>(arm, CHAVES_DO_CATALOGO.receitas) ?? (await repos.receitas.listar());
-    const receita = receitas.find((r) => r.id === id);
-    if (!receita) throw new Error(MENSAGEM_RECEITA_DESCONHECIDA);
+    const pedidas = [...new Set(ids)].map((id) => receitas.find((r) => r.id === id));
+    if (!pedidas.length || pedidas.some((r) => !r)) throw new Error(MENSAGEM_RECEITA_DESCONHECIDA);
     const lista = new Set(lerLista<string>(arm, CHAVE_RECEITAS_OFERECIDAS) ?? []);
-    const novidade = oferecida && !lista.has(id);
-    if (oferecida) lista.add(id);
-    else lista.delete(id);
+    const novas = (pedidas as Receita[]).filter((r) => oferecida && !lista.has(r.id));
+    for (const r of pedidas as Receita[]) {
+      if (oferecida) lista.add(r.id);
+      else lista.delete(r.id);
+    }
     arm.setItem(CHAVE_RECEITAS_OFERECIDAS, JSON.stringify([...lista]));
-    if (novidade) registrarNovidade(arm, { tipo: 'receita-oferecida', item: 'receita', itemId: id, nome: receita.titulo });
+    for (const r of novas) registrarNovidade(arm, { tipo: 'receita-oferecida', item: 'receita', itemId: r.id, nome: r.titulo });
   });
 }
 

@@ -106,6 +106,21 @@ describe('Nossos modelos: a lista', () => {
 });
 
 describe('Nossos modelos: as receitas oferecidas (decisão da dona, 09/11/2026)', () => {
+  it('"Oferecer todas" e "Tirar todas" (proposta 10e): várias numa gravação só; só o Regra 3; uma que não existe recusa tudo', async () => {
+    const { buffet, dona, r3 } = await montar();
+    const b = await buffet('b');
+    const todas = (await modelos(dona)).receitas.map((x) => x.id);
+    const lote = (n: Nav, idsPedidos: string[], oferecida: boolean) => n.postar('/api/nossos-modelos/receitas/oferecer', { ids: idsPedidos, oferecida });
+    expect((await lote(dona, todas, true)).status).toBe(200);
+    expect([...JSON.parse(r3.getItem(CHAVE_RECEITAS_OFERECIDAS)!)].sort()).toEqual([...todas].sort());
+    expect((await modelos(b.adm)).receitas).toHaveLength(todas.length);
+    expect((await lote(b.adm, todas, false)).status).toBe(403);
+    expect((await lote(dona, [todas[0], 'nao-existe'], false)).status).toBe(400);
+    expect(JSON.parse(r3.getItem(CHAVE_RECEITAS_OFERECIDAS)!)).toHaveLength(todas.length);
+    expect((await lote(dona, todas.slice(1), false)).status).toBe(200);
+    expect(JSON.parse(r3.getItem(CHAVE_RECEITAS_OFERECIDAS)!)).toEqual([todas[0]]);
+  });
+
   it('só o administrador do Regra 3 escolhe; a não oferecida não se copia sozinha; o produto continua vindo com a receita', async () => {
     const { buffet, dona, r3 } = await montar();
     const b = await buffet('b');
