@@ -431,6 +431,17 @@ describe('a central de avisos nas telas', () => {
     expect(janela.queryByRole('button', { name: 'Compartilhar' })).toBeNull();
   });
 
+  it('na caixa da loja (proposta 10c): o aviso com produto ou receita tem a marca "Conteúdo"; o só de texto, "Aviso"', async () => {
+    const conteudo: AvisoDaPlataforma = { ...AVISO, id: 'c1', tipo: 'novidade', titulo: 'Produto alterado: Torta nova', acao: { tipo: 'atualizar-modelo', item: 'produto', id: 'torta-nova', nome: 'Torta nova' } };
+    vi.stubGlobal('fetch', servidor({ avisos: [conteudo, AVISO] }).fetch);
+    const u = userEvent.setup();
+    montar('/adm/caixa-de-entrada');
+    await entrar(u);
+    const [primeiro, segundo] = within(await screen.findByRole('list', { name: 'Festa salva' })).getAllByRole('listitem');
+    expect(within(primeiro).getByText('Conteúdo')).toBeInTheDocument();
+    expect(within(segundo).getByText('Aviso')).toBeInTheDocument();
+  });
+
   it('num buffet: sem a aba "Novidades do Regra 3"', async () => {
     vi.stubGlobal('fetch', servidor({ avisos: [AVISO] }).fetch);
     const u = userEvent.setup();

@@ -291,6 +291,8 @@ function ListaDeAvisos({
             >
               <span aria-hidden className={cn(PONTO_DE_NAO_LIDA, naoLida ? 'bg-primary' : 'bg-transparent')} />
               <span className="min-w-0 flex-1">
+                {/* proposta 10c: na caixa da loja, o aviso com produto ou receita (copiar, atualizar) e o só de texto */}
+                {caixa && <MarcaDoAviso conteudo={ehAcaoDeAtualizarModelo(a.acao)} />}
                 <span className={cn('block break-words', naoLida ? 'font-semibold' : 'font-medium')}>{a.titulo}</span>
                 <span className="numeros block text-[13px] text-muted-foreground">{quando(a.em)}</span>
                 {comDestinatarios && <span className="block text-[13px] text-muted-foreground">{paraQuem(a)}</span>}
@@ -302,6 +304,23 @@ function ListaDeAvisos({
         );
       })}
     </ul>
+  );
+}
+
+/**
+ * A marca do aviso na caixa da loja (proposta 10c, 10/11/2026): "Conteúdo" (traz um produto ou uma receita, para copiar
+ * ou atualizar) ou "Aviso" (só a mensagem).
+ */
+function MarcaDoAviso({ conteudo }: { conteudo: boolean }) {
+  return (
+    <span
+      className={cn(
+        'mb-1 inline-block rounded-full px-2 py-px text-[11px] font-semibold leading-4',
+        conteudo ? 'bg-accent text-primary-forte' : 'bg-muted text-muted-foreground',
+      )}
+    >
+      {conteudo ? 'Conteúdo' : 'Aviso'}
+    </span>
   );
 }
 
