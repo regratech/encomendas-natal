@@ -59,8 +59,8 @@ export function JanelaDasCategorias({ produtos, aoFechar }: { produtos: Produto[
   };
 
   return (
-    <Janela titulo="Categorias da vitrine" aoFechar={aoFechar}>
-      <div className="space-y-4 p-6">
+    <Janela titulo="Categorias da vitrine" aoFechar={aoFechar} classe="max-w-lg">
+      <div className="min-w-0 space-y-4 p-4 sm:p-6">
         {/* a nova categoria no alto, como uma linha a mais da lista */}
         {modo?.tipo === 'nova' ? (
           <div className="cartao px-4 py-3">
@@ -100,7 +100,9 @@ export function JanelaDasCategorias({ produtos, aoFechar }: { produtos: Produto[
                     </div>
                   ) : (
                     <>
-                      <span className="min-w-0 flex-1 break-words pl-1 font-medium">{nome}</span>
+                      <span className="min-w-0 flex-1 truncate pl-1 font-medium" title={nome}>
+                        {nome}
+                      </span>
                       <span className="numeros shrink-0 rounded-full bg-muted px-2 py-0.5 text-[12px] font-semibold text-muted-foreground">{emUso(nome)}</span>
                       <div className="flex w-full shrink-0 justify-end sm:w-auto">
                         <Button variant="ghost" size="sm" aria-label={`Renomear ${nome}`} onClick={() => abrir({ tipo: 'renomear', nome }, nome)}>

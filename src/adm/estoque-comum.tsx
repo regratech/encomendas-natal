@@ -90,10 +90,11 @@ export function Dado({ rotulo, children, className }: { rotulo: string; children
 }
 
 /** Janela dos formulários do estoque: uma rolagem só (a da janela), com o título sempre à vista. */
-export function Janela({ titulo, aoFechar, larga, children }: { titulo: string; aoFechar(): void; larga?: boolean; children: ReactNode }) {
+/** `classe`: classes a mais da janela (ex.: outra largura). */
+export function Janela({ titulo, aoFechar, larga, classe, children }: { titulo: string; aoFechar(): void; larga?: boolean; classe?: string; children: ReactNode }) {
   return (
     <Dialog open onOpenChange={(aberta) => !aberta && aoFechar()}>
-      <DialogContent aria-describedby={undefined} className={cn('max-h-[calc(100dvh-2rem)] gap-0 overflow-y-auto p-0', larga && 'max-w-2xl')}>
+      <DialogContent aria-describedby={undefined} className={cn('max-h-[calc(100dvh-2rem)] gap-0 overflow-y-auto p-0', larga && 'max-w-2xl', classe)}>
         <DialogHeader className="sticky top-0 z-10 border-b border-border/60 bg-card px-6 py-4 pr-12">
           <DialogTitle className="break-words">{titulo}</DialogTitle>
         </DialogHeader>
