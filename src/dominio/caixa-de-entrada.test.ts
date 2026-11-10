@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   avisosParaOBuffet,
   caixaGuardada,
+  comAtualizado,
   comItemNovo,
   comLidas,
   linkDoItem,
@@ -43,11 +44,37 @@ describe('caixa de entrada: os itens do buffet', () => {
   });
 
   it('as lidas: sem repetir, as mais novas primeiro, até o máximo', () => {
-    let caixa = comLidas(caixaGuardada(null), ['a', 'b']);
-    caixa = comLidas(caixa, ['b', 'c']);
+    let caixa = comLidas(caixaGuardada(null), ['a', 'b'], ['a', 'b', 'c']);
+    caixa = comLidas(caixa, ['b', 'c'], ['a', 'b', 'c']);
     expect(caixa.lidas).toEqual(['b', 'c', 'a']);
     const muitas = Array.from({ length: MAXIMO_DE_LIDAS + 10 }, (_, i) => `x${i}`);
-    expect(comLidas(caixa, muitas).lidas).toHaveLength(MAXIMO_DE_LIDAS);
+    expect(comLidas(caixa, muitas, muitas).lidas.length).toBeGreaterThanOrEqual(MAXIMO_DE_LIDAS);
+    expect(comLidas(caixa, muitas, []).lidas).toHaveLength(MAXIMO_DE_LIDAS);
+  });
+
+  it('o limite nunca tira a marca de um item que ainda está na caixa (10/11/2026): saem só as dos que já saíram', () => {
+    // "antigo" foi lido primeiro e continua na caixa; depois, muitas marcas de itens que já não estão nela
+    let caixa = comLidas(caixaGuardada(null), ['antigo'], ['antigo']);
+    const fora = Array.from({ length: MAXIMO_DE_LIDAS + 50 }, (_, i) => `fora${i}`);
+    caixa = { ...caixa, lidas: [...fora, ...caixa.lidas] };
+    const naCaixa = ['antigo', 'novo', ...Array.from({ length: MAXIMO_DE_LIDAS - 2 }, (_, i) => `presente${i}`)];
+    caixa = comLidas(caixa, ['novo', ...naCaixa.slice(2)], naCaixa);
+    expect(caixa.lidas).toContain('antigo');
+    expect(caixa.lidas).toContain('novo');
+    expect(naCaixa.every((id) => caixa.lidas.includes(id))).toBe(true);
+    expect(caixa.lidas).toHaveLength(MAXIMO_DE_LIDAS);
+    // mais itens na caixa do que o limite: nenhuma marca deles sai
+    const muitos = Array.from({ length: MAXIMO_DE_LIDAS + 20 }, (_, i) => `m${i}`);
+    expect(comLidas(caixaGuardada(null), muitos, muitos).lidas).toHaveLength(MAXIMO_DE_LIDAS + 20);
+  });
+
+  it('"Atualizado" também marca como lido sem tirar as marcas dos que estão na caixa', () => {
+    const fora = Array.from({ length: MAXIMO_DE_LIDAS }, (_, i) => `fora${i}`);
+    const caixa = { itens: [], lidas: [...fora, 'lido-na-caixa'] };
+    const nova = comAtualizado(caixa, 'aviso', ['lido-na-caixa', 'aviso']);
+    expect(nova.lidas.slice(0, 1)).toEqual(['aviso']);
+    expect(nova.lidas).toContain('lido-na-caixa');
+    expect(nova.atualizados).toEqual(['aviso']);
   });
 });
 
