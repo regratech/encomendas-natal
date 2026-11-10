@@ -38,7 +38,8 @@ const PAGINAS = ['Informações do buffet', 'Retirada', 'Frete', 'Cupons de desc
 /** Os cartões de cada página (os títulos das partes de outros arquivos sem olhar maiúsculas: eles mudam à parte). */
 const PARTES_DE_CADA_PAGINA: [string, RegExp[]][] = [
   // as notificações por e-mail saíram de Configurações em 03/11/2026 (pedido da dona)
-  ['Informações do buffet', [/^vitrine aberta$/i, /^pagamento$/i, /^rodapé da loja$/i, /^contato do responsável pelo buffet$/i]],
+  // a "Vitrine aberta" saiu das páginas: fica no alto das Configurações, antes da lista (pedido da dona de 10/11/2026)
+  ['Informações do buffet', [/^pagamento$/i, /^rodapé da loja$/i, /^contato do responsável pelo buffet$/i]],
   ['Retirada', [/^endereço de retirada$/i, /^horário de funcionamento para retirada$/i]],
   ['Frete', [/^frete$/i]],
   ['Cupons de desconto', [/^cupons de desconto$/i]],
@@ -165,6 +166,18 @@ describe('ADM: Configurações', () => {
     const estado = within(parte('Endereço de retirada')).getByRole('combobox', { name: 'Estado' });
     expect(estado.tagName).toBe('SELECT');
     expect(within(estado).getAllByRole('option')).toHaveLength(28);
+  });
+
+  it('a "Vitrine aberta" fica no alto, antes da lista das páginas, e continua à vista em todas as páginas (10/11/2026)', async () => {
+    const { u } = await abrirConfiguracoes();
+    const vitrine = await screen.findByRole('region', { name: 'Vitrine aberta' });
+    const lista = screen.getByRole('tablist', { name: 'Páginas das configurações' });
+    expect(vitrine.compareDocumentPosition(lista) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(vitrine.closest('[role="tabpanel"]')).toBeNull();
+    for (const pagina of PAGINAS) {
+      await abrirAba(u, pagina);
+      expect(screen.getByRole('region', { name: 'Vitrine aberta' })).toBeVisible();
+    }
   });
 
   it('as páginas ficam numa lista na vertical, na ordem combinada; a escolhida fica marcada e mostra só o conteúdo dela', async () => {
