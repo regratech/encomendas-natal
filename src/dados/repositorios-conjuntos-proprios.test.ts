@@ -38,7 +38,7 @@ describe('conjuntos de cores próprios guardados no servidor', () => {
     expect(JSON.parse(armazenamento.getItem(CHAVE_DOS_CONJUNTOS_PROPRIOS)!)).toEqual([conjunto]);
 
     const aplicada = await repos.identidade.salvar({ conjunto: conjunto.id });
-    expect(aplicada).toEqual({ conjunto: conjunto.id, proprios: [conjunto] });
+    expect(aplicada).toEqual({ conjunto: conjunto.id, conjuntoDoSistema: 'ocre', proprios: [conjunto] });
     expect(await repos.identidade.obter()).toEqual(aplicada);
     // as cores que as telas usam saem da cor guardada e passam no contraste
     const cores = resolverConjunto(aplicada.conjunto, aplicada.proprios);
