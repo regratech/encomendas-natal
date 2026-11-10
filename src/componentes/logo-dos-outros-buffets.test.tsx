@@ -55,12 +55,12 @@ describe('sem logo próprio, fora do Regra 3', () => {
     expect(within(previa).getByRole('link', { name: 'Importar logo' })).toBeInTheDocument();
     expect(
       within(within(secao).getByRole('group', { name: 'Logo para fundo claro' })).getByText(
-        'Aparece no modo claro. Sem logo próprio, aparece o nome do buffet. JPG, PNG ou WEBP, até 500 KB.',
+        'Aparece no modo claro. Sem logo próprio, aparece o nome do buffet.',
       ),
     ).toBeInTheDocument();
     expect(
       within(within(secao).getByRole('group', { name: 'Logo para fundo escuro' })).getByText(
-        'Opcional. Aparece no modo escuro. Sem logo próprio, aparece o nome do buffet. JPG, PNG ou WEBP, até 500 KB.',
+        'Opcional. Aparece no modo escuro. Sem logo próprio, aparece o nome do buffet.',
       ),
     ).toBeInTheDocument();
     semLogoDoRegra3();

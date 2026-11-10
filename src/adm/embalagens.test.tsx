@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ACESSO_ADM_DE_TESTE as ACESSO_ADM } from '@/autenticacao/acesso-local';
 import { criarRepositoriosLocais, ErroDeAcesso } from '@/dados/repositorios';
+import { ORIENTACAO_DA_IMAGEM_DA_EMBALAGEM } from '@/dominio/orientacao-do-envio';
 import { renderizarApp } from '../../testes/renderizar';
 
 async function entrarNoAdm(u: ReturnType<typeof userEvent.setup>) {
@@ -132,6 +133,8 @@ describe('ADM: embalagens', () => {
     await u.type(within(janela).getByLabelText('Nome'), 'Caixa kraft');
     await u.type(within(janela).getByLabelText('Custo (R$)'), '12,50');
     await u.type(within(janela).getByLabelText('Tamanho (opcional)'), '20 x 20 x 8 cm');
+    // antes de escolher, o tamanho recomendado e os formatos (10/11/2026)
+    expect(within(janela).getByText(ORIENTACAO_DA_IMAGEM_DA_EMBALAGEM)).toHaveAttribute('data-orientacao-do-envio');
     await u.upload(within(janela).getByLabelText('Enviar imagem'), new File(['x'], 'caixa.png', { type: 'image/png' }));
     expect(await within(janela).findByRole('img', { name: 'Prévia da imagem' })).toBeInTheDocument();
     expect(within(janela).getByLabelText('Trocar imagem')).toBeInTheDocument();

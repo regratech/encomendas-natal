@@ -22,6 +22,7 @@ import {
 } from '@/dominio/cadastro-de-produto';
 import { categoriasDaTela } from '@/dominio/categorias';
 import { lerLinkDoVideo, linkDoVideoExterno, MENSAGEM_LINK_DO_VIDEO, nomeDoProvedor } from '@/dominio/video-externo';
+import { ORIENTACAO_DAS_FOTOS_DO_PRODUTO } from '@/dominio/orientacao-do-envio';
 import { prepararFoto } from '@/lib/comprimir-imagem';
 import { arredondar, formatarReais, lerNumero, numeroBR } from '@/dominio/dinheiro';
 import {
@@ -559,7 +560,11 @@ function Fotos({ fotos, nome, aoMudar, aoLer }: { fotos: Midia[]; nome: string; 
           {lendo ? 'Lendo…' : 'Adicionar fotos'}
           <input id={idDoArquivo} type="file" multiple accept={TIPOS_DA_IMAGEM.join(',')} className="sr-only" aria-label="Adicionar fotos" disabled={lendo || cheio} onChange={(e) => void escolher(e)} />
         </label>
-        <span className="text-[12px] text-muted-foreground">JPG, PNG ou WEBP, no máximo {MAXIMO_DE_FOTOS}. As fotos grandes são reduzidas antes de enviar.</span>
+        {/* antes de escolher: o tamanho recomendado e os formatos (10/11/2026) */}
+        <span data-orientacao-do-envio className="text-[12px] text-muted-foreground">
+          {/* padrão-dos-textos: manter (frase nova depois da orientação, que termina em ponto) */}
+          {`${ORIENTACAO_DAS_FOTOS_DO_PRODUTO} No máximo ${MAXIMO_DE_FOTOS} fotos. As fotos grandes são reduzidas antes de enviar.`}
+        </span>
       </div>
       {erro && (
         <p role="alert" className="text-[13px] text-destructive">

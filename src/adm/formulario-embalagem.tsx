@@ -1,4 +1,5 @@
 import { Upload } from 'lucide-react';
+import { ORIENTACAO_DA_IMAGEM_DA_EMBALAGEM } from '@/dominio/orientacao-do-envio';
 import { useId, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
 import { Campo } from '@/componentes/campo';
 import { QuadroEnviarFoto } from '@/componentes/logo';
@@ -177,6 +178,10 @@ export function FormularioEmbalagem({ inicial, produtos, aoSalvar, aoCancelar, e
             </Button>
           )}
         </div>
+        {/* antes de escolher: o tamanho recomendado e os formatos (10/11/2026) */}
+        <p data-orientacao-do-envio className="text-[12px] text-muted-foreground">
+          {ORIENTACAO_DA_IMAGEM_DA_EMBALAGEM}
+        </p>
         {erroImagem && (
           <p role="alert" className="text-[13px] text-destructive">
             {erroImagem}

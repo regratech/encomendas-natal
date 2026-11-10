@@ -5,6 +5,7 @@ import { criarRepositoriosLocais } from '@/dados/repositorios';
 import { ACESSO_ADM_DE_TESTE as ACESSO_ADM } from '@/autenticacao/acesso-local';
 import { disponibilidadeDe, PREFIXO_DAS_MIDIAS, TAMANHO_MAXIMO_DO_VIDEO } from '@/dominio/produtos';
 import { entrarComoCliente } from '../../testes/cliente';
+import { ORIENTACAO_DAS_FOTOS_DO_PRODUTO } from '@/dominio/orientacao-do-envio';
 import { renderizarApp } from '../../testes/renderizar';
 
 type Usuario = ReturnType<typeof userEvent.setup>;
@@ -60,6 +61,8 @@ describe('ADM: Novo produto', () => {
     expect(within(janela).getByRole('radio', { name: /Preço informado/ })).toBeChecked();
     await u.type(within(janela).getByLabelText('Preço de venda (R$)'), '48,50');
     await u.selectOptions(within(janela).getByLabelText('Embalagem'), 'embalagem-da-planilha');
+    // antes de escolher, o tamanho recomendado e os formatos (10/11/2026)
+    expect(within(janela).getByText((texto) => texto.startsWith(ORIENTACAO_DAS_FOTOS_DO_PRODUTO))).toHaveAttribute('data-orientacao-do-envio');
     await u.upload(within(janela).getByLabelText('Adicionar fotos'), foto('rabanada.png'));
     expect(await within(janela).findByRole('img', { name: 'Foto 1 de Rabanada Recheada' })).toBeInTheDocument();
     await u.click(within(janela).getByRole('button', { name: 'Salvar' }));

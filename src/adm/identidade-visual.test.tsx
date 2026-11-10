@@ -7,6 +7,7 @@ import { criarRepositoriosLocais, type Repositorios } from '@/dados/repositorios
 import { ACESSO_ADM_DE_TESTE as ACESSO_ADM } from '@/autenticacao/acesso-local';
 import { CONJUNTOS_DE_CORES, conjuntoDeCores, CORES_FIXAS, hslParaHex, MENSAGEM_TAMANHO_DO_LOGO, MENSAGEM_TIPO_DO_LOGO, TAMANHO_MAXIMO_DO_LOGO } from '@/dominio/identidade-visual';
 import { MENSAGEM_TAMANHO_DA_FOTO_DO_BANNER, MENSAGEM_TAMANHO_DO_VIDEO_DO_BANNER, MENSAGEM_TIPO_DA_MIDIA_DO_BANNER, TAMANHO_MAXIMO_DA_FOTO_DO_BANNER, TAMANHO_MAXIMO_DO_VIDEO_DO_BANNER } from '@/dominio/banner-da-vitrine';
+import { ORIENTACAO_DA_FOTO_DO_BANNER, ORIENTACAO_DO_LOGO, ORIENTACAO_DO_VIDEO_DO_BANNER } from '@/dominio/orientacao-do-envio';
 import { entrarComoCliente } from '../../testes/cliente';
 import { renderizarApp } from '../../testes/renderizar';
 
@@ -138,7 +139,7 @@ describe('Configurações › Identidade visual: logo do buffet', () => {
     const { secao, previa } = await abrir();
     expect(logoDoTopo()).toHaveAttribute('src', '/logo-regra3-escuro.png');
     expect(within(previa).getByRole('img', { name: 'Regra 3' })).toBeInTheDocument();
-    expect(claro(secao).getByText('Aparece no modo claro. Sem logo próprio, aparece o logo do sistema. JPG, PNG ou WEBP, até 500 KB.')).toBeInTheDocument();
+    expect(claro(secao).getByText('Aparece no modo claro. Sem logo próprio, aparece o logo do sistema.')).toBeInTheDocument();
     expect(claro(secao).queryByRole('button', { name: 'Remover logo' })).toBeNull();
   });
 
@@ -246,7 +247,7 @@ describe('Configurações › Identidade visual: os dois logos (fundo claro e fu
     const grupoEscuro = within(secao).getByRole('group', { name: 'Logo para fundo escuro' });
     expect(within(grupoClaro).getByText('Logo para fundo claro')).toBeInTheDocument();
     expect(within(grupoEscuro).getByText('Logo para fundo escuro')).toBeInTheDocument();
-    expect(within(grupoEscuro).getByText('Opcional. Aparece no modo escuro. Sem ele, aparece o logo do sistema. JPG, PNG ou WEBP, até 500 KB.')).toBeInTheDocument();
+    expect(within(grupoEscuro).getByText('Opcional. Aparece no modo escuro. Sem ele, aparece o logo do sistema.')).toBeInTheDocument();
     // as prévias ficam sobre a folha de cada tema, qualquer que seja o tema da tela
     expect(grupoClaro.querySelector('[data-previa-do-logo="claro"]')).toHaveStyle({ backgroundColor: hslParaHex(CORES_FIXAS.claro.folha) });
     expect(grupoEscuro.querySelector('[data-previa-do-logo="escuro"]')).toHaveStyle({ backgroundColor: hslParaHex(CORES_FIXAS.escuro.folha) });
@@ -261,7 +262,7 @@ describe('Configurações › Identidade visual: os dois logos (fundo claro e fu
     await u.upload(claro(secao).getByLabelText('Enviar logo'), png());
     const noEscuro = await escuro(secao).findByRole('img', { name: 'Logo do buffet' });
     expect(noEscuro).toHaveAttribute('data-etiqueta-clara');
-    expect(escuro(secao).getByText('Opcional. Aparece no modo escuro. Sem ele, o modo escuro usa o logo para fundo claro sobre uma etiqueta clara. JPG, PNG ou WEBP, até 500 KB.')).toBeInTheDocument();
+    expect(escuro(secao).getByText('Opcional. Aparece no modo escuro. Sem ele, o modo escuro usa o logo para fundo claro sobre uma etiqueta clara.')).toBeInTheDocument();
     expect(escuro(secao).queryByRole('button', { name: 'Remover logo' })).toBeNull();
   });
 
@@ -273,7 +274,7 @@ describe('Configurações › Identidade visual: os dois logos (fundo claro e fu
     const naPrevia = await escuro(secao).findByRole('img', { name: 'Logo do buffet' });
     expect(naPrevia.getAttribute('src')).toMatch(/^data:image\/png;base64,/);
     expect(naPrevia).not.toHaveAttribute('data-etiqueta-clara');
-    expect(escuro(secao).getByText('Aparece no modo escuro. JPG, PNG ou WEBP, até 500 KB.')).toBeInTheDocument();
+    expect(escuro(secao).getByText('Aparece no modo escuro.')).toBeInTheDocument();
 
     await u.click(within(secao).getByRole('button', { name: 'Salvar identidade visual' }));
     expect(await within(secao).findByText('Salvo')).toBeInTheDocument();
@@ -354,7 +355,7 @@ describe('Configurações › Identidade visual: banner e frase da vitrine (10/1
     const { u, repos, secao } = await abrir();
     await u.click(campoDoBanner(secao).getByRole('radio', { name: 'Carrossel' }));
     expect(campoDoBanner(secao).getByRole('radio', { name: 'Automática' })).toBeChecked();
-    expect(campoDoBanner(secao).getByText(/^Até 3 mídias\. Foto ou vídeo\./)).toBeInTheDocument();
+    expect(campoDoBanner(secao).getByText('Até 3 mídias. Foto ou vídeo.')).toBeInTheDocument();
     await u.click(campoDoBanner(secao).getByRole('radio', { name: 'Manual' }));
     await u.upload(campoDoBanner(secao).getByLabelText('Adicionar mídia'), png('a.png'));
     await u.upload(campoDoBanner(secao).getByLabelText('Adicionar mídia'), mp4());
@@ -369,6 +370,16 @@ describe('Configurações › Identidade visual: banner e frase da vitrine (10/1
 
     await u.click(campoDoBanner(secao).getByRole('radio', { name: 'Estático' }));
     expect(miniaturas(secao)).toHaveLength(1);
+  });
+
+  it('antes de escolher o arquivo, cada lugar de envio diz o tamanho recomendado e os formatos (10/11/2026)', async () => {
+    const { secao } = await abrir();
+    for (const nome of ['Logo para fundo claro', 'Logo para fundo escuro']) {
+      const grupo = within(secao).getByRole('group', { name: nome });
+      expect(within(grupo).getByText(ORIENTACAO_DO_LOGO)).toHaveAttribute('data-orientacao-do-envio');
+    }
+    expect(campoDoBanner(secao).getByText(ORIENTACAO_DA_FOTO_DO_BANNER)).toHaveAttribute('data-orientacao-do-envio');
+    expect(campoDoBanner(secao).getByText(ORIENTACAO_DO_VIDEO_DO_BANNER)).toHaveAttribute('data-orientacao-do-envio');
   });
 
   it('foto até 1 MB, vídeo até 15 MB, só foto ou vídeo, com a mensagem; a frase para em 140 caracteres', async () => {

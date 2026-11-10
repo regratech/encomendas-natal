@@ -18,9 +18,18 @@ export function medidasReduzidas(largura: number, altura: number, lado: number):
   return { largura: Math.max(1, Math.round(largura * escala)), altura: Math.max(1, Math.round(altura * escala)) };
 }
 
+/** A largura máxima das fotos do banner da vitrine (10/11/2026): a faixa é larga, então o limite é pela largura. */
+export const LARGURA_MAXIMA_DA_FOTO_DO_BANNER = 2400;
+
+/** O tamanho final (px) para caber em `maxima` de largura, mantendo a proporção, sem aumentar. */
+export function medidasPelaLargura(largura: number, altura: number, maxima: number): { largura: number; altura: number } {
+  const escala = Math.min(1, maxima / largura);
+  return { largura: Math.max(1, Math.round(largura * escala)), altura: Math.max(1, Math.round(altura * escala)) };
+}
+
 /** A imagem desenhada no tamanho pedido, em WebP (ou JPEG, se o navegador não gerar WebP); `null` se não der. */
-async function redesenhar(imagem: ImageBitmap, lado: number): Promise<Blob | null> {
-  const { largura, altura } = medidasReduzidas(imagem.width, imagem.height, lado);
+async function redesenhar(imagem: ImageBitmap, lado: number, medir: typeof medidasReduzidas = medidasReduzidas): Promise<Blob | null> {
+  const { largura, altura } = medir(imagem.width, imagem.height, lado);
   const tela = document.createElement('canvas');
   tela.width = largura;
   tela.height = altura;
@@ -60,6 +69,32 @@ export async function prepararFoto(arquivo: File): Promise<FotoPronta> {
     const usarOriginal = !grande || (grande.size >= arquivo.size && Math.max(imagem.width, imagem.height) <= LADO_MAXIMO_DA_FOTO);
     const foto: FotoPronta = usarOriginal ? await original() : { tipo: grande.type, conteudo: await lerComoDataUrl(grande), tamanho: grande.size };
     return pequena ? { ...foto, miniatura: await lerComoDataUrl(pequena) } : foto;
+  } catch {
+    return original();
+  } finally {
+    imagem.close();
+  }
+}
+
+/**
+ * Prepara a foto escolhida para o banner da vitrine (10/11/2026), como as dos produtos: reduz para no máximo
+ * `LARGURA_MAXIMA_DA_FOTO_DO_BANNER` px de largura (WebP, qualidade 0,82), sem versão pequena. Fica com o arquivo
+ * original quando ele já é menor que o reduzido, ou no navegador que não consegue desenhar a imagem. O limite de 1 MB
+ * vale para o que vai ser enviado (quem confere é quem chama). Vídeo não passa por aqui.
+ */
+export async function prepararFotoDoBanner(arquivo: File): Promise<FotoPronta> {
+  const original = async (): Promise<FotoPronta> => ({ tipo: arquivo.type, conteudo: await lerComoDataUrl(arquivo), tamanho: arquivo.size });
+  if (typeof createImageBitmap !== 'function' || typeof document === 'undefined') return original();
+  let imagem: ImageBitmap;
+  try {
+    imagem = await createImageBitmap(arquivo);
+  } catch {
+    return original();
+  }
+  try {
+    const reduzida = await redesenhar(imagem, LARGURA_MAXIMA_DA_FOTO_DO_BANNER, medidasPelaLargura);
+    const usarOriginal = !reduzida || (reduzida.size >= arquivo.size && imagem.width <= LARGURA_MAXIMA_DA_FOTO_DO_BANNER);
+    return usarOriginal ? await original() : { tipo: reduzida.type, conteudo: await lerComoDataUrl(reduzida), tamanho: reduzida.size };
   } catch {
     return original();
   } finally {

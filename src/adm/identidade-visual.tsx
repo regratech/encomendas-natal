@@ -34,6 +34,8 @@ import {
   type IdentidadeVisual,
 } from '@/dominio/identidade-visual';
 import { bannerNaTela, ehVideo, erroDaMidiaDoBanner, MAXIMO_DE_MIDIAS_DO_BANNER, TIPOS_DA_MIDIA_DO_BANNER, type ModoDoBanner, type NovoBanner, type PassagemDoBanner } from '@/dominio/banner-da-vitrine';
+import { ORIENTACAO_DA_FOTO_DO_BANNER, ORIENTACAO_DO_LOGO, ORIENTACAO_DO_VIDEO_DO_BANNER } from '@/dominio/orientacao-do-envio';
+import { prepararFotoDoBanner } from '@/lib/comprimir-imagem';
 import { lerComoDataUrl } from '@/lib/ler-arquivo';
 import { prepararLogo } from '@/lib/preparar-logo';
 import type { Tema } from '@/lib/tema';
@@ -159,6 +161,10 @@ function CampoDoLogo(props: {
         )}
       </div>
       <p className="text-[13px] text-muted-foreground">{dica}</p>
+      {/* antes de escolher o arquivo: o tamanho recomendado e os formatos (10/11/2026) */}
+      <p data-orientacao-do-envio className="text-[12px] text-muted-foreground">
+        {ORIENTACAO_DO_LOGO}
+      </p>
       {erro && (
         <p role="alert" className="text-[13px] text-destructive">
           {erro}
@@ -228,11 +234,16 @@ function CampoDoBanner({ banner, aoMudar }: { banner: BannerEmEdicao; aoMudar(b:
     const arquivo = e.target.files?.[0];
     e.target.value = ''; // permite escolher o mesmo arquivo de novo
     if (!arquivo) return;
-    const recusa = erroDaMidiaDoBanner(arquivo.type, arquivo.size);
-    if (recusa) return setErro(recusa);
+    const video = ehVideo(arquivo.type);
+    // o tipo pelo arquivo escolhido; a foto é reduzida antes (10/11/2026) e o limite de 1 MB vale para a reduzida
+    const recusaDoTipo = erroDaMidiaDoBanner(arquivo.type, video ? arquivo.size : 0);
+    if (recusaDoTipo) return setErro(recusaDoTipo);
     try {
-      const conteudo = await lerComoDataUrl(arquivo);
-      aoMudar({ ...banner, midias: [...banner.midias, { chave: globalThis.crypto.randomUUID(), conteudo, src: conteudo, video: ehVideo(arquivo.type) }].slice(0, limite) });
+      const pronta = video ? { tipo: arquivo.type, conteudo: await lerComoDataUrl(arquivo), tamanho: arquivo.size } : await prepararFotoDoBanner(arquivo);
+      const recusa = erroDaMidiaDoBanner(pronta.tipo, pronta.tamanho);
+      if (recusa) return setErro(recusa);
+      const conteudo = pronta.conteudo;
+      aoMudar({ ...banner, midias: [...banner.midias, { chave: globalThis.crypto.randomUUID(), conteudo, src: conteudo, video }].slice(0, limite) });
       setErro('');
     } catch {
       setErro('Não foi possível ler o arquivo.');
@@ -295,11 +306,12 @@ function CampoDoBanner({ banner, aoMudar }: { banner: BannerEmEdicao; aoMudar(b:
           </label>
         )}
       </div>
-      <p className="text-[13px] text-muted-foreground">
-        {banner.modo === 'carrossel'
-          ? 'Até 3 mídias. Foto ou vídeo. Foto em JPG, PNG ou WEBP, até 1 MB. Vídeo em MP4 ou WEBM, até 15 MB, sem som.'
-          : 'Foto ou vídeo. Foto em JPG, PNG ou WEBP, até 1 MB. Vídeo em MP4 ou WEBM, até 15 MB, sem som.'}
-      </p>
+      {/* antes de escolher o arquivo: o tamanho recomendado e os formatos da foto e do vídeo (10/11/2026) */}
+      <div className="grid gap-0.5 text-[12px] text-muted-foreground">
+        <p className="text-[13px]">{banner.modo === 'carrossel' ? 'Até 3 mídias. Foto ou vídeo.' : 'Foto ou vídeo.'}</p>
+        <p data-orientacao-do-envio>{ORIENTACAO_DA_FOTO_DO_BANNER}</p>
+        <p data-orientacao-do-envio>{ORIENTACAO_DO_VIDEO_DO_BANNER}</p>
+      </div>
       {erro && (
         <p role="alert" className="text-[13px] text-destructive">
           {erro}
@@ -654,7 +666,6 @@ export function SecaoIdentidadeVisual() {
   const fraseAtual = frase ?? guardado.fraseDaVitrine ?? '';
   const mudou =
     conjunto !== guardado.conjunto || logoNovo !== undefined || logoEscuroNovo !== undefined || bannerNovo !== undefined || fraseAtual.trim() !== (guardado.fraseDaVitrine ?? '');
-  const PADRAO_DO_ARQUIVO = 'JPG, PNG ou WEBP, até 500 KB.';
 
   return secao(
     <>
@@ -666,9 +677,7 @@ export function SecaoIdentidadeVisual() {
               fundo="claro"
               titulo="Logo para fundo claro"
               dica={
-                logoDaPrevia
-                  ? `Aparece no modo claro. ${PADRAO_DO_ARQUIVO}`
-                  : `Aparece no modo claro. ${ehRegra3 ? 'Sem logo próprio, aparece o logo do sistema.' : DICA_SEM_LOGO_DOS_OUTROS} ${PADRAO_DO_ARQUIVO}`
+                logoDaPrevia ? 'Aparece no modo claro.' : `Aparece no modo claro. ${ehRegra3 ? 'Sem logo próprio, aparece o logo do sistema.' : DICA_SEM_LOGO_DOS_OUTROS}`
               }
               claro={logoDaPrevia}
               escuro={logoEscuroDaPrevia}
@@ -688,8 +697,8 @@ export function SecaoIdentidadeVisual() {
               titulo="Logo para fundo escuro"
               dica={
                 logoEscuroDaPrevia
-                  ? `Aparece no modo escuro. ${PADRAO_DO_ARQUIVO}`
-                  : `Opcional. Aparece no modo escuro. ${logoDaPrevia ? 'Sem ele, o modo escuro usa o logo para fundo claro sobre uma etiqueta clara.' : ehRegra3 ? 'Sem ele, aparece o logo do sistema.' : DICA_SEM_LOGO_DOS_OUTROS} ${PADRAO_DO_ARQUIVO}`
+                  ? 'Aparece no modo escuro.'
+                  : `Opcional. Aparece no modo escuro. ${logoDaPrevia ? 'Sem ele, o modo escuro usa o logo para fundo claro sobre uma etiqueta clara.' : ehRegra3 ? 'Sem ele, aparece o logo do sistema.' : DICA_SEM_LOGO_DOS_OUTROS}`
               }
               claro={logoDaPrevia}
               escuro={logoEscuroDaPrevia}
