@@ -43,10 +43,10 @@ function servidor(
   const enviados = [...(inicio.enviados ?? [])];
   const lidas = new Set<string>();
   const atualizados = new Set<string>();
-  const pedidos: { endereco: string; corpo?: Record<string, unknown> }[] = [];
+  const pedidos: { endereco: string; corpo?: Record<string, unknown>; keepalive?: boolean }[] = [];
   const fetch = vi.fn(async (endereco: string, opcoes: RequestInit = {}) => {
     const corpo = opcoes.body ? JSON.parse(String(opcoes.body)) : undefined;
-    pedidos.push({ endereco, corpo });
+    pedidos.push({ endereco, corpo, ...(opcoes.keepalive && { keepalive: true }) });
     const json = (dados: unknown, status = 200) => new Response(JSON.stringify(dados), { status, headers: { 'Content-Type': 'application/json' } });
     if (endereco === '/api/caixa-de-entrada/lidas') {
       if (corpo.todas) [...avisos, ...itens].forEach((x) => lidas.add(x.id));
@@ -96,7 +96,7 @@ function servidor(
     if (endereco === '/api/plataforma/avisos') return json({ avisos: enviados });
     return json({ erro: 'Endereço não encontrado' }, 404);
   });
-  return { fetch, pedidos };
+  return { fetch, pedidos, lidas };
 }
 
 const AVISO: AvisoDaPlataforma = { id: 'a1', tipo: 'aviso', titulo: 'Modelos de Natal', texto: 'Chegaram os modelos de Natal em Nossos modelos.', em: '2026-11-08T12:00:00.000Z' };
@@ -122,6 +122,7 @@ const ESGOTOU: ItemDoBuffet = { id: 'i2', tipo: 'produto-esgotado', em: '2026-11
 
 describe('caixa de entrada nas telas', () => {
   let s: ReturnType<typeof servidor>;
+  const lidasGravadas = () => s.pedidos.filter((p) => p.endereco === '/api/caixa-de-entrada/lidas').map((p) => p.corpo);
   afterEach(() => vi.unstubAllGlobals());
 
   describe('num buffet', () => {
@@ -152,9 +153,9 @@ describe('caixa de entrada nas telas', () => {
       expect(screen.queryByText(AVISO.texto)).toBeNull();
       await u.click(screen.getByRole('button', { name: /Modelos de Natal/ }));
       expect(await screen.findByText(AVISO.texto)).toBeInTheDocument();
-      // já aparece como lido (o sino também), mas a marca só é gravada ao sair da caixa, junto com as outras
+      // já aparece como lido (o sino também); a marca é gravada logo depois (10/11/2026), sem precisar sair da caixa
       await waitFor(() => expect(screen.getByRole('link', { name: 'Caixa de entrada, 2 não lidas' })).toBeInTheDocument());
-      expect(s.pedidos.some((p) => p.endereco === '/api/caixa-de-entrada/lidas')).toBe(false);
+      await waitFor(() => expect(lidasGravadas()).toEqual([{ ids: ['a1'] }]), { timeout: 5000 });
 
       await u.click(screen.getByRole('tab', { name: /Meu buffet/ }));
       const lista = await screen.findByRole('list', { name: 'Meu buffet' });
@@ -164,9 +165,62 @@ describe('caixa de entrada nas telas', () => {
         [true, '/adm/pedidos/p1'],
       ]);
       await u.click(within(lista).getByRole('link', { name: /Encomenda nova #5401/ }));
-      // sair da caixa: uma gravação só, com as duas marcas
-      await waitFor(() => expect(s.pedidos.filter((p) => p.endereco === '/api/caixa-de-entrada/lidas').map((p) => p.corpo)).toEqual([{ ids: ['a1', 'i1'] }]));
+      // sair da caixa: a marca aberta por último vai na hora
+      await waitFor(() => expect(lidasGravadas()).toEqual([{ ids: ['a1'] }, { ids: ['i1'] }]));
       await waitFor(() => expect(screen.getByRole('link', { name: 'Caixa de entrada, 1 não lida' })).toBeInTheDocument());
+    });
+
+    it('uma vez lido, nunca volta a não lido (10/11/2026): a marca vai pouco depois de abrir, sem sair da caixa, e vale numa sessão nova', async () => {
+      const u = userEvent.setup();
+      const tela = montar('/adm/caixa-de-entrada');
+      await entrar(u);
+      await u.click(await screen.findByRole('button', { name: /Modelos de Natal/ }));
+      await waitFor(() => expect(s.lidas.has('a1')).toBe(true), { timeout: 5000 });
+      expect(lidasGravadas()).toEqual([{ ids: ['a1'] }]);
+      // fecha tudo e entra de novo (outra sessão, sem nada guardado na aba): continua lido
+      tela.unmount();
+      localStorage.clear();
+      sessionStorage.clear();
+      montar('/adm/caixa-de-entrada');
+      await entrar(u);
+      expect(await screen.findByRole('link', { name: 'Caixa de entrada, 2 não lidas' })).toBeInTheDocument();
+      // a aba "Festa salva" sem número (o aviso aberto continua lido)
+      expect(await screen.findByRole('tab', { name: 'Festa salva' })).toBeInTheDocument();
+      expect(lidasGravadas()).toHaveLength(1);
+    });
+
+    it('fechar a aba (ou ela ir para o fundo) manda as marcas na hora, com keepalive; o que já foi não vai de novo', async () => {
+      s = servidor({ avisos: [AVISO, { ...AVISO, id: 'a2', titulo: 'Horário de Natal' }], itens: [ESGOTOU, PEDIDO] });
+      vi.stubGlobal('fetch', s.fetch);
+      const u = userEvent.setup();
+      montar('/adm/caixa-de-entrada');
+      await entrar(u);
+      await u.click(await screen.findByRole('button', { name: /Modelos de Natal/ }));
+      await u.click(screen.getByRole('button', { name: /Horário de Natal/ }));
+      window.dispatchEvent(new Event('pagehide'));
+      await waitFor(() => expect(s.pedidos.filter((p) => p.endereco === '/api/caixa-de-entrada/lidas')).toEqual([{ endereco: '/api/caixa-de-entrada/lidas', corpo: { ids: ['a1', 'a2'] }, keepalive: true }]));
+      // a espera de depois de abrir não manda de novo
+      await new Promise((r) => setTimeout(r, 2500));
+      expect(lidasGravadas()).toHaveLength(1);
+
+      await u.click(screen.getByRole('tab', { name: /Meu buffet/ }));
+      const visibilidade = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+      await u.click(within(await screen.findByRole('list', { name: 'Meu buffet' })).getByRole('link', { name: /Beef Wellington/ }));
+      visibilidade.mockRestore();
+      // ao sair da caixa (o link) a marca já foi; ir para o fundo depois não manda nada a mais
+      document.dispatchEvent(new Event('visibilitychange'));
+      await waitFor(() => expect(lidasGravadas()).toEqual([{ ids: ['a1', 'a2'] }, { ids: ['i2'] }]));
+    }, 15_000);
+
+    it('ir para o fundo (outra aba, minimizar) também manda as marcas na hora', async () => {
+      const u = userEvent.setup();
+      montar('/adm/caixa-de-entrada');
+      await entrar(u);
+      await u.click(await screen.findByRole('button', { name: /Modelos de Natal/ }));
+      const visibilidade = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+      document.dispatchEvent(new Event('visibilitychange'));
+      visibilidade.mockRestore();
+      await waitFor(() => expect(s.pedidos.filter((p) => p.endereco === '/api/caixa-de-entrada/lidas')).toEqual([{ endereco: '/api/caixa-de-entrada/lidas', corpo: { ids: ['a1'] }, keepalive: true }]));
     });
 
     it('"Marcar todas como lidas" marca as duas abas e o sino fica sem número', async () => {

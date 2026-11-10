@@ -11,7 +11,8 @@
  *
  * O que já foi lido fica na mesma chave do buffet (`lidas`, os ids dos dois tipos): é do BUFFET, não de cada pessoa
  * (os administradores do buffet dividem a mesma caixa). Tudo com limite: os últimos `MAXIMO_NA_CAIXA` itens, os
- * últimos `MAXIMO_DE_AVISOS` avisos e as últimas `MAXIMO_DE_LIDAS` marcas de lido.
+ * últimos `MAXIMO_DE_AVISOS` avisos e as últimas `MAXIMO_DE_LIDAS` marcas de lido (10/11/2026: a marca de um item que
+ * ainda está na caixa nunca sai; saem só as dos que já saíram, `comLidas`).
  */
 
 /** A caixa de cada buffet (os itens de "Meu buffet" e o que já foi lido). */
@@ -132,16 +133,27 @@ export function comItemNovo(caixa: CaixaDoBuffet, item: ItemDoBuffet): CaixaDoBu
 export const comAvisoNovo = (avisos: AvisoDaPlataforma[], aviso: AvisoDaPlataforma): AvisoDaPlataforma[] =>
   [aviso, ...avisos.filter((a) => a.id !== aviso.id)].slice(0, MAXIMO_DE_AVISOS);
 
-/** Marca como lidos (os mais novos primeiro, sem repetir); só as últimas `MAXIMO_DE_LIDAS` marcas ficam. */
-export function comLidas(caixa: CaixaDoBuffet, ids: readonly string[]): CaixaDoBuffet {
+/** Os ids do que está na caixa agora: os avisos que valem para o buffet e os itens dele. */
+export const idsNaCaixa = (avisos: readonly { id: string }[], caixa: CaixaDoBuffet): string[] => [...avisos.map((a) => a.id), ...caixa.itens.map((i) => i.id)];
+
+/**
+ * Marca como lidos (os mais novos primeiro, sem repetir). O limite (10/11/2026: uma vez lido, nunca volta a não lido)
+ * nunca tira a marca de um item que ainda está na caixa (`naCaixa`): só saem as marcas mais antigas dos que já saíram
+ * dela, até sobrarem `MAXIMO_DE_LIDAS` (as dos que estão na caixa ficam todas, mesmo passando do limite).
+ */
+export function comLidas(caixa: CaixaDoBuffet, ids: readonly string[], naCaixa: readonly string[]): CaixaDoBuffet {
   const novas = [...new Set(ids)];
-  return { ...caixa, lidas: [...novas, ...caixa.lidas.filter((id) => !novas.includes(id))].slice(0, MAXIMO_DE_LIDAS) };
+  const todas = [...novas, ...caixa.lidas.filter((id) => !novas.includes(id))];
+  const presentes = new Set(naCaixa);
+  const dentro = todas.filter((id) => presentes.has(id)).length;
+  const fora = new Set(todas.filter((id) => !presentes.has(id)).slice(0, Math.max(0, MAXIMO_DE_LIDAS - dentro)));
+  return { ...caixa, lidas: todas.filter((id) => presentes.has(id) || fora.has(id)) };
 }
 
-/** Marca o aviso como aplicado (e lido); só as últimas `MAXIMO_DE_AVISOS` marcas ficam. */
-export function comAtualizado(caixa: CaixaDoBuffet, avisoId: string): CaixaDoBuffet {
+/** Marca o aviso como aplicado (e lido, com a mesma regra de `comLidas`); só as últimas `MAXIMO_DE_AVISOS` marcas de aplicado ficam. */
+export function comAtualizado(caixa: CaixaDoBuffet, avisoId: string, naCaixa: readonly string[]): CaixaDoBuffet {
   const atualizados = [avisoId, ...(caixa.atualizados ?? []).filter((id) => id !== avisoId)].slice(0, MAXIMO_DE_AVISOS);
-  return { ...comLidas(caixa, [avisoId]), atualizados };
+  return { ...comLidas(caixa, [avisoId], naCaixa), atualizados };
 }
 
 /** Os avisos que valem para este buffet. */

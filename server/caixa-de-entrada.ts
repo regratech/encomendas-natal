@@ -18,6 +18,7 @@ import {
   comAvisoNovo,
   comLidas,
   ehAcaoDeAtualizarModelo,
+  idsNaCaixa,
   MAXIMO_DO_TEXTO_DO_AVISO,
   MAXIMO_DO_TITULO_DO_AVISO,
   type AvisoDaPlataforma,
@@ -97,9 +98,9 @@ export async function marcarComoLidas(fonte: FonteDeDados, buffetId: string, exe
   await exec.precarregar(CHAVES_DA_CAIXA);
   await exec.executar(async (_repos, arm) => {
     const caixa = caixaGuardada(arm.getItem(CHAVE_DA_CAIXA_DO_BUFFET));
-    const existentes = [...avisos.map((a) => a.id), ...caixa.itens.map((i) => i.id)];
+    const existentes = idsNaCaixa(avisos, caixa);
     const marcar = ids === 'todas' ? existentes : existentes.filter((id) => ids.includes(id));
     const novas = marcar.filter((id) => !caixa.lidas.includes(id));
-    if (novas.length) arm.setItem(CHAVE_DA_CAIXA_DO_BUFFET, JSON.stringify(comLidas(caixa, novas)));
+    if (novas.length) arm.setItem(CHAVE_DA_CAIXA_DO_BUFFET, JSON.stringify(comLidas(caixa, novas, existentes)));
   });
 }

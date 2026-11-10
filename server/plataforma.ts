@@ -23,7 +23,7 @@ import { mesmaCategoria } from '@/dominio/categorias';
 import { ehReceitaNova } from '@/dominio/fichas';
 import type { Pedido } from '@/dominio/pedidos';
 import { insumoPeloNome, type Insumo } from '@/dominio/insumos';
-import { CHAVE_DA_CAIXA_DO_BUFFET, caixaGuardada, comAtualizado, ehAcaoDeAtualizarModelo, type AcaoDeAtualizarModelo, type AvisoDaPlataforma } from '@/dominio/caixa-de-entrada';
+import { CHAVE_DA_CAIXA_DO_BUFFET, caixaGuardada, comAtualizado, ehAcaoDeAtualizarModelo, idsNaCaixa, type AcaoDeAtualizarModelo, type AvisoDaPlataforma } from '@/dominio/caixa-de-entrada';
 import {
   CHAVE_DAS_NOVIDADES_DO_REGRA3,
   comCompartilhamento,
@@ -917,7 +917,8 @@ function produtoAtualizado(doRegra3: Produto, copia: Produto, receitaId: string)
  */
 export async function atualizarComORegra3(fonte: FonteDeDados, buffetId: string, avisoId: string) {
   recusarRegra3(buffetId);
-  const aviso = (await avisosDoBuffet(fonte, buffetId)).find((a) => a.id === avisoId);
+  const avisos = await avisosDoBuffet(fonte, buffetId);
+  const aviso = avisos.find((a) => a.id === avisoId);
   if (!aviso?.para?.includes(buffetId) || !ehAcaoDeAtualizarModelo(aviso.acao)) throw new Error(MENSAGEM_AVISO_SEM_ATUALIZACAO);
   const { item, id } = aviso.acao;
   const catalogo = await lerCatalogoDoRegra3(fonte);
@@ -954,7 +955,8 @@ export async function atualizarComORegra3(fonte: FonteDeDados, buffetId: string,
     }
     arm.setItem(CHAVES_DO_CATALOGO.receitas, JSON.stringify(atualizadas.receitas));
     if (atualizadas.insumosNovos.length) arm.setItem(CHAVES_DO_CATALOGO.insumos, JSON.stringify([...insumos, ...atualizadas.insumosNovos]));
-    arm.setItem(CHAVE_DA_CAIXA_DO_BUFFET, JSON.stringify(comAtualizado(caixaGuardada(arm.getItem(CHAVE_DA_CAIXA_DO_BUFFET)), avisoId)));
+    const caixa = caixaGuardada(arm.getItem(CHAVE_DA_CAIXA_DO_BUFFET));
+    arm.setItem(CHAVE_DA_CAIXA_DO_BUFFET, JSON.stringify(comAtualizado(caixa, avisoId, idsNaCaixa(avisos, caixa))));
   });
 }
 

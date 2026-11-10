@@ -14,7 +14,7 @@
  *
  * Não confundir com Configurações › Notificações (`notificacoes.tsx`, o registro dos e-mails mandados aos clientes).
  */
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { Bell, Megaphone, Sparkles, Store } from 'lucide-react';
 import { useEffect, useId, useMemo, useState, type FormEvent } from 'react';
 import { Link, Navigate } from 'react-router-dom';
@@ -57,19 +57,57 @@ function useEhAdministrador() {
 }
 
 /**
- * O que foi aberto nesta aba e ainda não foi gravado como lido (revisão de 09/11/2026): gravar a marca sobe a versão
- * dos dados do buffet e faz as outras abas relerem tudo, então as marcas vão juntas, numa gravação só, ao sair da
- * caixa. Até lá, a caixa e o sino já as mostram como lidas.
+ * O que foi aberto nesta aba e ainda não foi gravado como lido. Gravar a marca sobe a versão dos dados do buffet e faz
+ * as outras abas relerem tudo (revisão de 09/11/2026), então as marcas abertas juntas vão numa gravação só. Desde
+ * 10/11/2026 (uma vez lido, nunca volta a não lido, nem fechando a aba), a gravação sai pouco depois de abrir
+ * (`ESPERA_PARA_GRAVAR_AS_LIDAS`, junto com as abertas nesse meio tempo), ao sair da caixa e quando a aba fecha ou vai
+ * para o fundo. Até lá (e até a releitura depois de gravar), a caixa e o sino já as mostram como lidas.
  */
 const lidasAGravar = new Set<string>();
+/** As mandadas ao servidor, à espera da resposta e da releitura (continuam lidas na tela). */
+const lidasEmGravacao = new Set<string>();
+let relogioDasLidas: ReturnType<typeof setTimeout> | undefined;
+/** Quanto a gravação espera, depois de abrir um item, pelos outros abertos logo em seguida. */
+export const ESPERA_PARA_GRAVAR_AS_LIDAS = 2_000;
+
+const marcadaNestaAba = (id: string) => lidasAGravar.has(id) || lidasEmGravacao.has(id);
+
+/** Manda as marcas desta aba numa gravação só; `aoSair`: a aba está fechando ou indo para o fundo. Falhou: ficam para a próxima. */
+function gravarLidas(caixa: ClienteDaCaixa, cliente: QueryClient, aoSair = false) {
+  clearTimeout(relogioDasLidas);
+  relogioDasLidas = undefined;
+  if (!lidasAGravar.size) return;
+  const ids = [...lidasAGravar];
+  for (const id of ids) {
+    lidasAGravar.delete(id);
+    lidasEmGravacao.add(id);
+  }
+  void caixa.marcarComoLidas(ids, { aoSair }).then(
+    async () => {
+      await cliente.invalidateQueries({ queryKey: CHAVE_DA_CAIXA }).catch(() => undefined);
+      ids.forEach((id) => lidasEmGravacao.delete(id));
+    },
+    () => {
+      for (const id of ids) {
+        lidasEmGravacao.delete(id);
+        lidasAGravar.add(id);
+      }
+    },
+  );
+}
+
+/** Abriu um item: a gravação sai daqui a pouco (com as outras abertas até lá). */
+function agendarLidas(caixa: ClienteDaCaixa, cliente: QueryClient) {
+  relogioDasLidas ??= setTimeout(() => gravarLidas(caixa, cliente), ESPERA_PARA_GRAVAR_AS_LIDAS);
+}
 
 /** A caixa com as marcas ainda não gravadas desta aba. */
 function comAsDestaAba(dados: DadosDaCaixa): DadosDaCaixa {
-  if (!lidasAGravar.size) return dados;
-  const marcar = <T extends { id: string; lida: boolean }>(x: T): T => (!x.lida && lidasAGravar.has(x.id) ? { ...x, lida: true } : x);
+  if (!lidasAGravar.size && !lidasEmGravacao.size) return dados;
+  const marcar = <T extends { id: string; lida: boolean }>(x: T): T => (!x.lida && marcadaNestaAba(x.id) ? { ...x, lida: true } : x);
   const festaSalva = dados.festaSalva.map(marcar);
   const meuBuffet = dados.meuBuffet.map(marcar);
-  return { festaSalva, meuBuffet, naoLidas: [...festaSalva, ...meuBuffet].filter((x) => !x.lida).length };
+  return { ...dados, festaSalva, meuBuffet, naoLidas: [...festaSalva, ...meuBuffet].filter((x) => !x.lida).length };
 }
 
 function useCaixa(caixa: ClienteDaCaixa, ligada: boolean) {
@@ -117,21 +155,21 @@ export function CaixaDeEntrada({ caixa = caixaPadrao }: { caixa?: ClienteDaCaixa
     mutationFn: (ids: string[] | 'todas') => (ids === 'todas' ? caixa.marcarTodas() : caixa.marcarComoLidas(ids)),
     onSettled: () => cliente.invalidateQueries({ queryKey: CHAVE_DA_CAIXA }),
   });
-  // ao sair da caixa, as marcas abertas aqui vão numa gravação só
-  useEffect(
-    () => () => {
-      if (!lidasAGravar.size) return;
-      const ids = [...lidasAGravar];
-      void caixa
-        .marcarComoLidas(ids)
-        .catch(() => undefined)
-        .finally(() => {
-          ids.forEach((id) => lidasAGravar.delete(id));
-          void cliente.invalidateQueries({ queryKey: CHAVE_DA_CAIXA });
-        });
-    },
-    [caixa, cliente],
-  );
+  // as marcas abertas aqui vão numa gravação só: ao sair da caixa e quando a aba fecha ou vai para o fundo (o pedido
+  // termina mesmo com a página fechada)
+  useEffect(() => {
+    const aoSair = () => gravarLidas(caixa, cliente, true);
+    const aoEsconder = () => {
+      if (document.visibilityState === 'hidden') aoSair();
+    };
+    window.addEventListener('pagehide', aoSair);
+    document.addEventListener('visibilitychange', aoEsconder);
+    return () => {
+      window.removeEventListener('pagehide', aoSair);
+      document.removeEventListener('visibilitychange', aoEsconder);
+      gravarLidas(caixa, cliente);
+    };
+  }, [caixa, cliente]);
   // abre na primeira aba com novidade (sem novidade, em "Festa salva"), escolhida uma vez ao chegar a caixa: ler um
   // item depois não troca a aba
   const dados = consulta.data;
@@ -150,14 +188,21 @@ export function CaixaDeEntrada({ caixa = caixaPadrao }: { caixa?: ClienteDaCaixa
   const aba: Aba = escolhida ?? (naoLidasDe(festaSalva) === 0 && naoLidasDe(meuBuffet) > 0 ? 'meu-buffet' : 'festa-salva');
   const comNumero = (titulo: string, lista: { lida: boolean }[]) => (naoLidasDe(lista) > 0 ? `${titulo} (${naoLidasDe(lista)})` : titulo);
   const lerItem = (x: { id: string; lida: boolean }) => {
-    if (x.lida || lidasAGravar.has(x.id)) return;
+    if (x.lida || marcadaNestaAba(x.id)) return;
     lidasAGravar.add(x.id);
+    agendarLidas(caixa, cliente);
     // a caixa e o sino releem a marca desta aba (sem pedir ao servidor)
     cliente.setQueryData(CHAVE_DA_CAIXA, (atual: DadosDaCaixa | undefined) => (atual ? comAsDestaAba(atual) : atual));
   };
   const marcarTodas = () => {
     // as desta aba ficam marcadas até a gravação de todas terminar
-    marcar.mutate('todas', { onSettled: () => lidasAGravar.clear() });
+    marcar.mutate('todas', {
+      onSettled: () => {
+        clearTimeout(relogioDasLidas);
+        relogioDasLidas = undefined;
+        lidasAGravar.clear();
+      },
+    });
   };
 
   return (

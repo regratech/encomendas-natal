@@ -118,6 +118,23 @@ describe('caixa de entrada: Festa salva', () => {
     expect((await caixa(c.adm)).naoLidas).toBe(2);
   });
 
+  it('o limite das marcas nunca faz um item lido, ainda na caixa, voltar a não lido (10/11/2026)', async () => {
+    const { buffet, bancos } = await montar();
+    const b = await buffet('b');
+    const item = (n: number): ItemDoBuffet => ({ id: `i${n}`, tipo: 'pedido-novo', em: '2026-11-09T10:00:00.000Z', pedidoId: `p${n}`, numero: n });
+    // "i1" foi lido há muito tempo e continua na caixa; as marcas mais novas são de itens que já saíram dela
+    const fora = Array.from({ length: 450 }, (_, n) => `saiu${n}`);
+    bancos.armazenamentoDe(b.id).setItem(CHAVE_DA_CAIXA_DO_BUFFET, JSON.stringify({ itens: [item(2), item(1)], lidas: [...fora, 'i1'] }));
+    expect((await caixa(b.adm)).meuBuffet.map((i) => [i.id, i.lida])).toEqual([['i2', false], ['i1', true]]);
+
+    expect((await b.adm.postar('/api/caixa-de-entrada/lidas', { ids: ['i2'] })).status).toBe(200);
+    const depois = await caixa(b.adm);
+    expect(depois.meuBuffet.map((i) => [i.id, i.lida])).toEqual([['i2', true], ['i1', true]]);
+    expect(depois.naoLidas).toBe(0);
+    const guardada = JSON.parse(bancos.armazenamentoDe(b.id).getItem(CHAVE_DA_CAIXA_DO_BUFFET)!) as { lidas: string[] };
+    expect(guardada.lidas.length).toBeLessThanOrEqual(400);
+  });
+
   it('só a administradora da plataforma, no endereço do Regra 3, escreve avisos; título e texto são obrigatórios', async () => {
     const { dona, buffet, em } = await montar();
     const b = await buffet('b');
