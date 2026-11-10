@@ -33,6 +33,16 @@ describe('ADM: janela Categorias da vitrine', () => {
     expect(await repos.categorias.listar()).toContain('Bebidas');
   });
 
+  it('cada linha mostra quantos produtos a categoria tem; renomear abre o campo na própria linha', async () => {
+    const { u, janela } = await abrirCategorias();
+    const linha = (nome: string) => within(janela).getByText(nome, { selector: 'span' }).closest('li')!;
+    expect(within(linha('Pratos Principais')).getByText('1')).toBeInTheDocument();
+    await u.click(within(janela).getByRole('button', { name: 'Renomear Tortas' }));
+    const campo = within(janela).getByLabelText('Nome da categoria');
+    expect(campo.closest('li')).toBe(within(janela).getByRole('button', { name: 'Subir Tortas' }).closest('li'));
+    expect(within(campo.closest('li')!).getByRole('button', { name: 'Salvar' })).toBeInTheDocument();
+  });
+
   it('renomeia uma categoria e o nome muda nos produtos', async () => {
     const { u, repos, janela } = await abrirCategorias();
     await u.click(within(janela).getByRole('button', { name: 'Renomear Tortas' }));
