@@ -37,3 +37,20 @@ export function medidasDoLogo(larguraDoArquivo: number, alturaDoArquivo: number,
   }
   return { largura: w, altura: h };
 }
+
+/** A partir desta proporção (largura ÷ altura), o cartão do logo na capa vira um retângulo. */
+export const PROPORCAO_DO_LOGO_LARGO = 1.6;
+/** O que o cartão tem em volta do logo: a folga de dentro (4 px de cada lado) e a borda (1 px de cada lado). */
+const SOBRA_DO_CARTAO = 10;
+
+/**
+ * A largura (px) do cartão do logo na capa da vitrine (pedido da dona de 10/11/2026): para um logo largo, um retângulo da
+ * mesma altura do cartão quadrado que cabe o logo na altura da capa (`altura`), com a mesma folga, de 64 a 160 px no
+ * celular e de 80 a 200 px no computador. Quadrado, alto ou ainda sem as medidas: `undefined` (o cartão quadrado).
+ */
+export function larguraDoCartaoDoLogo(proporcao: number, altura = 40): { celular: number; computador: number } | undefined {
+  if (!(proporcao >= PROPORCAO_DO_LOGO_LARGO)) return undefined;
+  const largura = Math.round(medidasDoLogo(proporcao * 100, 100, altura)!.largura + SOBRA_DO_CARTAO);
+  const entreOs = (min: number, max: number) => Math.min(max, Math.max(min, largura));
+  return { celular: entreOs(64, 160), computador: entreOs(80, 200) };
+}

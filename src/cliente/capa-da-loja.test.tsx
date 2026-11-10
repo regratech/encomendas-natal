@@ -1,5 +1,5 @@
 import { QueryClient } from '@tanstack/react-query';
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { ACESSO_ADM_DE_TESTE as ACESSO_ADM } from '@/autenticacao/acesso-local';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -18,6 +18,33 @@ async function loja(identidade: { capa?: string; logo?: string; fraseDaVitrine?:
 }
 
 describe('capa da vitrine', () => {
+  it('logo largo: o cartão vira um retângulo da mesma altura, até 160 px no celular e 200 no computador; quadrado e alto ficam no quadrado', async () => {
+    await loja({ capa: PNG, logo: PNG });
+    const capa = await screen.findByRole('region', { name: 'Capa do buffet' });
+    const cartao = capa.querySelector<HTMLElement>('[data-cartao-do-logo]')!;
+    const img = cartao.querySelector('img')!;
+    const carregar = (largura: number, altura: number) => {
+      Object.defineProperty(img, 'naturalWidth', { configurable: true, value: largura });
+      Object.defineProperty(img, 'naturalHeight', { configurable: true, value: altura });
+      fireEvent.load(img);
+    };
+    // antes de carregar, o quadrado de sempre
+    expect(cartao).toHaveClass('w-16', 'sm:w-20', 'h-16', 'sm:h-20');
+    carregar(600, 100);
+    await waitFor(() => expect(cartao).toHaveAttribute('data-cartao-largo'));
+    expect(cartao).not.toHaveClass('w-16');
+    expect(cartao).toHaveClass('h-16', 'sm:h-20', 'relative', 'z-10');
+    expect(cartao.style.getPropertyValue('--largura-no-celular')).toBe('160px');
+    expect(cartao.style.getPropertyValue('--largura-no-computador')).toBe('200px');
+    // o nome ao lado continua cabendo (quebra a palavra, sem passar da tela)
+    expect(within(capa).getByRole('heading')).toHaveClass('break-words');
+    carregar(500, 500);
+    await waitFor(() => expect(cartao).not.toHaveAttribute('data-cartao-largo'));
+    expect(cartao).toHaveClass('w-16', 'sm:w-20');
+    carregar(300, 600);
+    expect(cartao).not.toHaveAttribute('data-cartao-largo');
+  });
+
   it('o cartão do logo fica por cima do banner (10/11/2026): posicionado, acima da camada do banner, e o logo ocupa a largura de dentro do cartão', async () => {
     await loja({ capa: PNG, logo: PNG });
     const capa = await screen.findByRole('region', { name: 'Capa do buffet' });
