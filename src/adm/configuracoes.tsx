@@ -307,7 +307,8 @@ export function Configuracoes() {
   return (
     <>
       <Cabecalho titulo="Configurações" texto="Os dados do buffet que aparecem para os clientes e para a equipe." />
-      <div className="grid min-w-0 gap-5 lg:grid-cols-[14rem_minmax(0,1fr)] lg:items-start lg:gap-8">
+      {/* a coluna das páginas só a partir de xl: no lg, com o menu do ADM aberto, ela apertava os campos (10/11/2026) */}
+      <div className="grid min-w-0 gap-5 xl:grid-cols-[14rem_minmax(0,1fr)] xl:items-start xl:gap-8">
         <AbasDasSecoes partes={PAGINAS} ativa={ativa} aoEscolher={escolher} />
         <div className="min-w-0 max-w-3xl">
           {atual.isLoading ? (

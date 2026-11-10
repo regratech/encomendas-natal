@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { abaAtual, PARAMETRO_DA_ENTRADA } from '@/autenticacao/aba';
 import { useSessaoAdm } from '@/autenticacao/sessao';
+import { Globe } from 'lucide-react';
+import { CorpoDaSecao, SecaoDeConfiguracao } from '@/adm/secao-de-configuracao';
 import { Button } from '@/componentes/ui/button';
 
 /**
@@ -35,23 +37,27 @@ export function CartaoDaVitrineComEndereco({ endereco, abrir = endereco }: { end
   }
 
   return (
-    <section className="mb-6 rounded-lg border border-border bg-card p-4 sm:p-5">
-      <h2 className="font-titulo text-lg font-semibold">Sua vitrine</h2>
-      <div className="mt-3 flex flex-wrap items-center gap-3">
-        <a href={abrir} target="_blank" rel="noreferrer" className="min-w-0 flex-1 break-all text-muted-foreground underline-offset-4 hover:underline">
-          {semProtocolo}
-        </a>
-        <div className="flex shrink-0 gap-2">
-          <Button asChild variant="outline" size="sm">
-            <a href={abrir} target="_blank" rel="noreferrer" aria-label="Abrir a vitrine em outra aba">
-              Abrir
+    // o mesmo cartão e o mesmo cabeçalho das outras partes das Configurações (10/11/2026)
+    <SecaoDeConfiguracao titulo="Sua vitrine" icone={Globe}>
+      {() => (
+        <CorpoDaSecao>
+          <div className="flex flex-wrap items-center gap-3">
+            <a href={abrir} target="_blank" rel="noreferrer" className="min-w-0 flex-1 break-all text-muted-foreground underline-offset-4 hover:underline">
+              {semProtocolo}
             </a>
-          </Button>
-          <Button type="button" variant="outline" size="sm" onClick={() => void copiar()}>
-            {copiado ? 'Copiado' : 'Copiar'}
-          </Button>
-        </div>
-      </div>
-    </section>
+            <div className="flex shrink-0 gap-2">
+              <Button asChild variant="outline" size="sm">
+                <a href={abrir} target="_blank" rel="noreferrer" aria-label="Abrir a vitrine em outra aba">
+                  Abrir
+                </a>
+              </Button>
+              <Button type="button" variant="outline" size="sm" onClick={() => void copiar()}>
+                {copiado ? 'Copiado' : 'Copiar'}
+              </Button>
+            </div>
+          </div>
+        </CorpoDaSecao>
+      )}
+    </SecaoDeConfiguracao>
   );
 }
