@@ -47,8 +47,10 @@ export function CapaDaLoja() {
         {/* o cartão acompanha o tema (bg-card): o Logo escolhe o do fundo em que ele está */}
         {importar && <QuadroImportarLogo altura={40} />}
         {comLogo && (
-          <div data-cartao-do-logo className="-mt-10 grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-lg border border-border bg-card shadow-elevado sm:-mt-12 sm:h-20 sm:w-20">
-            <Logo altura={40} decorativa semLogo="nada" className="max-w-[56px] object-contain sm:max-w-[68px]" />
+          // relative z-10: o banner é posicionado (as mídias umas sobre as outras), e o cartão que sobe sobre ele fica por cima
+          <div data-cartao-do-logo className="relative z-10 -mt-10 grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-lg border border-border bg-card p-1 shadow-elevado sm:-mt-12 sm:h-20 sm:w-20">
+            {/* um logo largo usa a largura de dentro do cartão inteira (sem esticar) */}
+            <Logo altura={40} decorativa semLogo="nada" className="max-h-full max-w-full object-contain" />
           </div>
         )}
         <div className="min-w-0">

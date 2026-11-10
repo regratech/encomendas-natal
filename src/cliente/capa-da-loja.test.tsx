@@ -18,6 +18,19 @@ async function loja(identidade: { capa?: string; logo?: string; fraseDaVitrine?:
 }
 
 describe('capa da vitrine', () => {
+  it('o cartão do logo fica por cima do banner (10/11/2026): posicionado, acima da camada do banner, e o logo ocupa a largura de dentro do cartão', async () => {
+    await loja({ capa: PNG, logo: PNG });
+    const capa = await screen.findByRole('region', { name: 'Capa do buffet' });
+    const banner = capa.querySelector('[data-banner]')!;
+    const cartao = capa.querySelector('[data-cartao-do-logo]')!;
+    // o banner é posicionado (as mídias ficam umas sobre as outras): o cartão precisa estar numa camada acima dele
+    expect(banner).toHaveClass('relative');
+    expect(banner.className).not.toMatch(/z-/);
+    expect(cartao).toHaveClass('relative', 'z-10');
+    expect(banner.compareDocumentPosition(cartao) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(cartao.querySelector('img')).toHaveClass('max-w-full', 'max-h-full', 'object-contain');
+  });
+
   it('com foto e frase: mostra a foto da capa, o nome, a frase e as formas de receber (Entrega e Retirada)', async () => {
     await loja({ capa: PNG, logo: PNG, fraseDaVitrine: 'Encomendas de Natal' }, 'Rua A, 1');
     const capa = await screen.findByRole('region', { name: 'Capa do buffet' });
@@ -52,7 +65,7 @@ describe('capa da vitrine', () => {
     const logo = capa.querySelector('img[data-logo-do-sistema]');
     expect(logo).not.toBeNull();
     // o logo largo do sistema cabe no quadrado do cartão (a largura máxima do cartão vence a do topo)
-    expect(logo).toHaveClass('max-w-[56px]');
+    expect(logo).toHaveClass('max-w-full');
     expect(logo).not.toHaveClass('max-w-none');
     expect(capa.querySelector('img[data-logo-do-buffet]')).toBeNull();
   });
