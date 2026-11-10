@@ -3,7 +3,8 @@ import type { ReactNode } from 'react';
 import { Alerta } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 import { FORMAS_DE_PAGAMENTO } from '@/dominio/pagamentos';
-import { MENSAGEM_PIX_SEM_COMPROVANTE, type Comprovante } from '@/dominio/pedidos';
+import { Label } from '@/componentes/ui/label';
+import { MAXIMO_DAS_OBSERVACOES, MENSAGEM_PIX_SEM_COMPROVANTE, type Comprovante } from '@/dominio/pedidos';
 import { emFrase } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
 import { CampoDoComprovante } from './enviar-comprovante';
@@ -38,6 +39,9 @@ export function PassoPagamento(props: {
   /** A vitrine fechada (06/11/2026): "Confirmar encomenda" espera ela abrir. */
   vitrineFechada?: boolean;
   erro: string;
+  /** A observação do cliente sobre a encomenda (opcional, 10/11/2026). */
+  observacoes: string;
+  aoMudarObservacoes(texto: string): void;
   aoVoltar(): void;
   aoConfirmar(): void;
 }) {
@@ -119,6 +123,26 @@ export function PassoPagamento(props: {
           )}
         </div>
       )}
+
+      {/* a observação volta ao pagamento (pedido da dona de 10/11/2026): opcional, só texto, até 500 letras */}
+      <div className="grid gap-1.5">
+        <div className="flex items-baseline justify-between gap-3">
+          <Label htmlFor="observacao-do-pedido">Observação (opcional)</Label>
+          <span className="numeros text-[12px] text-muted-foreground" aria-hidden>
+            {`${props.observacoes.length}/${MAXIMO_DAS_OBSERVACOES}`}
+          </span>
+        </div>
+        <textarea
+          id="observacao-do-pedido"
+          rows={3}
+          maxLength={MAXIMO_DAS_OBSERVACOES}
+          placeholder="Alguma informação sobre a encomenda?"
+          className="campo-caixa h-auto min-h-[5rem] resize-y py-2.5"
+          value={props.observacoes}
+          disabled={enviando}
+          onChange={(e) => props.aoMudarObservacoes(e.target.value)}
+        />
+      </div>
 
       {erro && <Alerta className="mb-0">{erro}</Alerta>}
       {faltaComprovante && chavePix.trim() && <p className="text-sm text-muted-foreground">{emFrase(MENSAGEM_PIX_SEM_COMPROVANTE)}</p>}

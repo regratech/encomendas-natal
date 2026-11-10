@@ -172,6 +172,8 @@ function paraOEntregador(p: Pedido): EntregaDoEntregador {
     }),
     ...(h && { horarioParaReceber: { periodo: h.periodo, ...(h.de && { de: h.de }), ...(h.ate && { ate: h.ate }) } }),
     itens: p.itens.map((i) => ({ nome: i.nome, modo: i.modo, quantidade: i.quantidade })),
+    // a observação do cliente (10/11/2026), só o texto
+    ...(textoOuVazio(p.observacoes).trim() && { observacoes: textoOuVazio(p.observacoes) }),
   };
 }
 

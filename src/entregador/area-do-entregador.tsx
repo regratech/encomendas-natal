@@ -261,6 +261,11 @@ function ComandaDoEntregador({
             </ul>
           </Parte>
         )}
+        {e.observacoes && (
+          <Parte titulo="Observação">
+            <p className="whitespace-pre-line break-words">{e.observacoes}</p>
+          </Parte>
+        )}
         <Parte titulo="Contato do responsável pelo buffet">
           <p className="text-[13px] text-muted-foreground">Para quando o cliente não for encontrado ou houver algum problema na entrega.</p>
           <ContatoDoBuffetDoEntregador contato={contatoDoBuffet} />

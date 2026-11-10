@@ -99,13 +99,16 @@ import {
   type Unidade,
 } from '@/dominio/insumos';
 import {
+  MAXIMO_DAS_OBSERVACOES,
   MENSAGEM_AGUARDANDO_CONFIRMACAO,
+  MENSAGEM_OBSERVACAO_LONGA,
   MENSAGEM_PEDIDO_CANCELADO,
   MENSAGEM_PEDIDO_NAO_ENCONTRADO,
   MENSAGEM_RETIRADA_SEM_ENTREGADOR,
   cancelarPedido,
   ehRetirada,
   mudarSituacao,
+  observacoesLimpas,
   prontoPelaProducao,
   reabrirPedido,
   podeMudarEntrega,
@@ -1339,6 +1342,13 @@ export function criarRepositoriosLocais(armazenamento: Storage, opcoes: OpcoesDo
         if (novo.itens.some((i) => !aVenda(i.produtoId))) throw new ErroForaDeVenda();
         // PIX só fecha com o comprovante anexado.
         if (novo.formaDePagamento === 'pix' && !novo.comprovante?.conteudo) throw new ErroDeAcesso(MENSAGEM_PEDIDO_PIX_SEM_COMPROVANTE);
+        // A observação do cliente (10/11/2026): texto simples, até 500 letras; vazia, o pedido não guarda o campo.
+        if (novo.observacoes !== undefined) {
+          const { observacoes, ...semObservacao } = novo;
+          const limpa = typeof observacoes === 'string' ? observacoesLimpas(observacoes) : undefined;
+          if (limpa && limpa.length > MAXIMO_DAS_OBSERVACOES) throw new ErroDeAcesso(MENSAGEM_OBSERVACAO_LONGA);
+          novo = limpa ? { ...semObservacao, observacoes: limpa } : semObservacao;
+        }
         // O que o cliente informou sobre o recebimento é conferido de novo aqui (a tela já confere antes).
         if (novo.horarioParaReceber !== undefined) exigir(Object.values(errosDoHorario(novo.horarioParaReceber ?? {})));
         if (novo.responsavelPeloRecebimento !== undefined) exigir(Object.values(errosDoResponsavel(novo.responsavelPeloRecebimento ?? {})));

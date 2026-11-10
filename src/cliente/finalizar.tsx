@@ -72,6 +72,7 @@ export function Finalizar() {
   const [retirada, setRetirada] = useState<FormularioDaRetirada>(RETIRADA_VAZIA);
   const [pagamento, setPagamento] = useState<EscolhaDoPagamento>('pix');
   const [comprovante, setComprovante] = useState<Comprovante>();
+  const [observacoes, setObservacoes] = useState('');
   const [erroDoArquivo, setErroDoArquivo] = useState('');
   const [lendoArquivo, setLendoArquivo] = useState(false);
   const [resumoAberto, setResumoAberto] = useState(false);
@@ -236,6 +237,8 @@ export function Finalizar() {
         ...(horarioDaRetirada && { horarioDaRetirada }),
         // o cupom aplicado (04/11/2026): o servidor confere de novo, calcula o desconto e conta o uso
         ...(cupom && { cupom }),
+        // a observação (10/11/2026): vazia não vai; o servidor limpa e confere o tamanho
+        ...(observacoes.trim() && { observacoes }),
       });
       concluido.current = true;
       navegar(`/pedido/${pedido.id}/recebido`, { replace: true });
@@ -336,6 +339,8 @@ export function Finalizar() {
               conferindoCupom={conferindoCupom}
               vitrineFechada={!aberta}
               erro={erro}
+              observacoes={observacoes}
+              aoMudarObservacoes={setObservacoes}
               aoVoltar={() => setPasso(2)}
               aoConfirmar={confirmar}
             />

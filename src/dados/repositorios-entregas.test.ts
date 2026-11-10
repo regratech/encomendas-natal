@@ -114,11 +114,13 @@ describe('acesso do entregador (pela API do servidor)', () => {
         endereco: { cep: '01234-567', logradouro: 'Rua das Flores', numero: '10', complemento: 'Apto 22', bairro: 'Centro', cidade: 'São Paulo', uf: 'SP', referencia: 'Ao Lado da Padaria' },
         horarioParaReceber: { periodo: 'personalizado', de: '13:00', ate: '15:00' },
         itens: [{ nome: 'Beef Wellington', modo: 'pessoas', quantidade: 8 }],
+        // a observação do cliente vai para quem entrega (pedido da dona de 10/11/2026)
+        observacoes: 'sem castanhas',
       },
     ]);
     const tudo = JSON.stringify(painel);
     for (const proibido of [
-      '987.6', '123.45', 'precoAplicado', 'total', 'pix', 'comprovante', 'situacaoDoPagamento', 'ana@ex.com', 'Bruno', 'Clara', 'sem castanhas', 'contaId', conta.id,
+      '987.6', '123.45', 'precoAplicado', 'total', 'pix', 'comprovante', 'situacaoDoPagamento', 'ana@ex.com', 'Bruno', 'Clara', 'contaId', conta.id,
       '98765-4321', '97777-6666', '"contato"', 'whatsapp', 'email', 'Ana Souza', 'responsavelPeloRecebimento', '"cliente"', 'dados',
     ])
       expect(tudo, proibido).not.toContain(proibido);
@@ -131,7 +133,7 @@ describe('acesso do entregador (pela API do servidor)', () => {
     await repos.pedidos.atribuirEntrega(pedido.id, { modalidade: 'entregador', entregadorId: joao.id });
     const entrega = (await repos.entregador.painel(joao.id)).entregas.find((e) => e.id === pedido.id)!;
     expect(entrega.quemRecebe).toBe('Davi Rocha');
-    expect(Object.keys(entrega).sort()).toEqual(['endereco', 'horarioParaReceber', 'id', 'itens', 'numero', 'quemRecebe', 'situacaoDaEntrega']);
+    expect(Object.keys(entrega).sort()).toEqual(['endereco', 'horarioParaReceber', 'id', 'itens', 'numero', 'observacoes', 'quemRecebe', 'situacaoDaEntrega']);
     expect(JSON.stringify(entrega)).not.toContain('98765-4321');
   });
 

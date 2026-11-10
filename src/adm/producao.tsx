@@ -473,7 +473,7 @@ function JanelaDoPedido({
           {p.observacoes && (
             <p className="rounded-md border border-border bg-muted/70 px-3 py-2 text-sm">
               <span className="sobretitulo block">Observações do cliente</span>
-              <span className="break-words">{p.observacoes}</span>
+              <span className="block whitespace-pre-line break-words">{p.observacoes}</span>
             </p>
           )}
           <section aria-label="Produtos do pedido" className={ESTILO.bloco}>
