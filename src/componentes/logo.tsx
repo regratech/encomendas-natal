@@ -1,5 +1,5 @@
 import { ImageUp } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useTema } from '@/componentes/botao-do-tema';
 import { useLogosDoBuffet } from '@/componentes/identidade-visual';
@@ -9,6 +9,7 @@ import { useEhORegra3, usePodeLerOBuffet, useSessaoAdm } from '@/autenticacao/se
 import { useNomeDoBuffet } from '@/cliente/nome-do-buffet';
 import { areaDoCaminho } from '@/dominio/destinos';
 import { enderecoDoLogo, logoParaOFundo } from '@/dominio/identidade-visual';
+import { medidasDoLogo } from '@/dominio/medidas-do-logo';
 import type { Tema } from '@/lib/tema';
 import { cn } from '@/lib/utils';
 
@@ -154,20 +155,33 @@ function NomeLido({ className, decorativa = false }: PropsDoLogo) {
 }
 
 /**
- * Um logo que o buffet enviou, na mesma altura do logo do sistema e sem passar da largura dele (um logo muito largo
- * encolhe inteiro, sem cortar). Com `etiqueta` (o logo para fundo claro mostrado no Modo Escuro, quando não há o logo
+ * Um logo que o buffet enviou. Antes de o arquivo carregar, na altura do logo do sistema e sem passar da largura dele;
+ * carregado, no tamanho equilibrado pela área (`medidasDoLogo`, 10/11/2026): um logo quadrado ou alto fica um pouco mais
+ * alto e um muito largo um pouco mais baixo, para logos de formatos diferentes pesarem igual. Nunca esticado
+ * (`object-contain`). Com `etiqueta` (o logo para fundo claro mostrado no Modo Escuro, quando não há o logo
  * para fundo escuro), fica sobre uma etiqueta clara, para um logo de letras escuras continuar legível.
  */
 export function ImagemDoLogoDoBuffet({ src, etiqueta = false, altura = 24, className, decorativa = false, aoFalhar }: PropsDoLogo & { src: string; etiqueta?: boolean; aoFalhar?(): void }) {
+  const imagem = useRef<HTMLImageElement>(null);
+  const [arquivo, setArquivo] = useState<{ src: string; largura: number; altura: number }>();
+  const lerMedidas = (img: HTMLImageElement | null, carregou = false) => {
+    if (img && (carregou || img.complete) && img.naturalWidth > 0) setArquivo({ src, largura: img.naturalWidth, altura: img.naturalHeight });
+  };
+  // o arquivo já guardado pelo navegador pode carregar antes de a tela ouvir o "carregou"
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => lerMedidas(imagem.current), [src]);
+  const medidas = arquivo?.src === src ? medidasDoLogo(arquivo.largura, arquivo.altura, altura) : undefined;
   return (
     <img
+      ref={imagem}
+      onLoad={(e) => lerMedidas(e.currentTarget, true)}
       src={comAbaNoEndereco(src)}
       alt={decorativa ? '' : 'Logo do buffet'}
       aria-hidden={decorativa || undefined}
       data-logo-do-buffet
       data-etiqueta-clara={etiqueta || undefined}
       onError={aoFalhar}
-      style={{ height: altura, width: 'auto', maxWidth: Math.round((altura * 2900) / 550) }}
+      style={medidas ? { height: medidas.altura, width: medidas.largura } : { height: altura, width: 'auto', maxWidth: Math.round((altura * 2900) / 550) }}
       className={cn('block object-contain', etiqueta && 'rounded-sm bg-white px-1', className)}
     />
   );
