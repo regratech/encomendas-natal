@@ -5,7 +5,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { aplicarIdentidadeGuardada, CHAVE_DA_IDENTIDADE_NO_NAVEGADOR, ID_DO_ESTILO_DA_IDENTIDADE } from '@/componentes/identidade-visual';
 import { criarRepositoriosLocais, type Repositorios } from '@/dados/repositorios';
 import { ACESSO_ADM_DE_TESTE as ACESSO_ADM } from '@/autenticacao/acesso-local';
-import { CONJUNTOS_DE_CORES, conjuntoDeCores, CORES_FIXAS, hslParaHex, MENSAGEM_TAMANHO_DA_CAPA, MENSAGEM_TAMANHO_DO_LOGO, MENSAGEM_TIPO_DA_CAPA, MENSAGEM_TIPO_DO_LOGO, TAMANHO_MAXIMO_DA_CAPA, TAMANHO_MAXIMO_DO_LOGO } from '@/dominio/identidade-visual';
+import { CONJUNTOS_DE_CORES, conjuntoDeCores, CORES_FIXAS, hslParaHex, MENSAGEM_TAMANHO_DO_LOGO, MENSAGEM_TIPO_DO_LOGO, TAMANHO_MAXIMO_DO_LOGO } from '@/dominio/identidade-visual';
+import { MENSAGEM_TAMANHO_DA_FOTO_DO_BANNER, MENSAGEM_TAMANHO_DO_VIDEO_DO_BANNER, MENSAGEM_TIPO_DA_MIDIA_DO_BANNER, TAMANHO_MAXIMO_DA_FOTO_DO_BANNER, TAMANHO_MAXIMO_DO_VIDEO_DO_BANNER } from '@/dominio/banner-da-vitrine';
 import { entrarComoCliente } from '../../testes/cliente';
 import { renderizarApp } from '../../testes/renderizar';
 
@@ -309,51 +310,80 @@ describe('Configurações › Identidade visual: os dois logos (fundo claro e fu
   });
 });
 
-describe('Configurações › Identidade visual: foto de capa e frase da vitrine', () => {
-  const campoDaCapa = (secao: HTMLElement) => within(within(secao).getByRole('group', { name: 'Foto de capa' }));
+describe('Configurações › Identidade visual: banner e frase da vitrine (10/11/2026)', () => {
+  const campoDoBanner = (secao: HTMLElement) => within(within(secao).getByRole('group', { name: 'Banner' }));
+  const miniaturas = (secao: HTMLElement) => within(secao).getByRole('group', { name: 'Banner' }).querySelectorAll('[data-miniatura-do-banner]');
+  const mp4 = (bytes = 200) => new File([new Uint8Array(bytes)], 'video.mp4', { type: 'video/mp4' });
 
-  it('enviar a foto e escrever a frase só valem ao salvar; salvar grava os dois; remover a foto e salvar tira', async () => {
+  it('estático: enviar uma foto e escrever a frase só valem ao salvar; salvar grava os dois; tirar a mídia e salvar deixa sem banner', async () => {
     const { u, repos, secao } = await abrir();
-    await u.upload(campoDaCapa(secao).getByLabelText('Enviar foto de capa'), png('capa.png'));
-    expect(await campoDaCapa(secao).findByRole('img', { name: 'Foto de capa' })).toBeInTheDocument();
+    expect(campoDoBanner(secao).getByRole('radio', { name: 'Estático' })).toBeChecked();
+    expect(campoDoBanner(secao).queryByRole('radio', { name: 'Automática' })).toBeNull();
+    await u.upload(campoDoBanner(secao).getByLabelText('Adicionar mídia'), png('capa.png'));
+    await waitFor(() => expect(miniaturas(secao)).toHaveLength(1));
+    // no estático cabe uma: o botão some
+    expect(campoDoBanner(secao).queryByText('Adicionar mídia')).toBeNull();
     await u.type(within(secao).getByLabelText('Frase da vitrine'), 'Encomendas de Natal');
     expect(await repos.identidade.obter()).toEqual({ conjunto: 'ocre' });
 
     await u.click(within(secao).getByRole('button', { name: 'Salvar identidade visual da vitrine' }));
     await waitFor(async () => expect((await repos.identidade.obter()).fraseDaVitrine).toBe('Encomendas de Natal'));
-    const guardada = await repos.identidade.obter();
-    expect(guardada.capa).toEqual({ tipo: 'image/png', versao: expect.any(String) as string });
-    expect(campoDaCapa(secao).getByLabelText('Trocar foto de capa')).toBeInTheDocument();
-    expect(localStorage.getItem('encomendas:capa-do-buffet')).not.toBeNull();
+    expect((await repos.identidade.obter()).banner).toEqual({ modo: 'estatico', passagem: 'automatica', midias: [{ id: expect.any(String) as string, tipo: 'image/png' }] });
 
-    await u.click(campoDaCapa(secao).getByRole('button', { name: 'Remover foto de capa' }));
+    await u.click(campoDoBanner(secao).getByRole('button', { name: 'Remover mídia' }));
     await u.click(within(secao).getByRole('button', { name: 'Salvar identidade visual da vitrine' }));
-    await waitFor(async () => expect((await repos.identidade.obter()).capa).toBeUndefined());
+    await waitFor(async () => expect((await repos.identidade.obter()).banner?.midias).toEqual([]));
     expect((await repos.identidade.obter()).fraseDaVitrine).toBe('Encomendas de Natal');
-    expect(localStorage.getItem('encomendas:capa-do-buffet')).toBeNull();
   });
 
-  it('sem foto de capa, a prévia mostra "Enviar foto", que abre a mesma escolha de arquivo; com a foto, some', async () => {
-    const { u, secao } = await abrir();
-    const campo = campoDaCapa(secao);
-    expect(campo.getByText('Enviar foto').closest('[data-enviar-foto]')).not.toBeNull();
-    expect(campo.getByLabelText('Enviar foto')).toBe(campo.getByLabelText('Enviar foto de capa'));
-    await u.upload(campo.getByLabelText('Enviar foto'), png('capa.png'));
-    expect(await campo.findByRole('img', { name: 'Foto de capa' })).toBeInTheDocument();
-    expect(campo.queryByText('Enviar foto')).toBeNull();
+  it('o buffet de antes, com a foto de capa: ela aparece como banner estático e continua guardada ao salvar outra coisa', async () => {
+    const repos = criarRepositoriosLocais(localStorage);
+    await repos.identidade.salvar({ conjunto: 'ocre', capa: `data:image/png;base64,${'A'.repeat(40)}` });
+    const { u, secao } = await abrir(repos);
+    expect(miniaturas(secao)).toHaveLength(1);
+    expect(miniaturas(secao)[0].querySelector('img')!.getAttribute('src')).toMatch(/\/api\/capa-do-buffet\?v=/);
+    await u.type(within(secao).getByLabelText('Frase da vitrine'), 'Natal');
+    await u.click(within(secao).getByRole('button', { name: 'Salvar identidade visual da vitrine' }));
+    await waitFor(async () => expect((await repos.identidade.obter()).fraseDaVitrine).toBe('Natal'));
+    expect((await repos.identidade.obter()).capa).toBeDefined();
+    expect((await repos.identidade.obter()).banner).toBeUndefined();
   });
 
-  it('a foto de capa aceita até 1 MB e recusa o resto com a mensagem; a frase para em 140 caracteres', async () => {
+  it('carrossel: até 3 mídias, fotos ou vídeos, com a passagem automática ou manual; voltar ao estático fica com a primeira', async () => {
+    const { u, repos, secao } = await abrir();
+    await u.click(campoDoBanner(secao).getByRole('radio', { name: 'Carrossel' }));
+    expect(campoDoBanner(secao).getByRole('radio', { name: 'Automática' })).toBeChecked();
+    expect(campoDoBanner(secao).getByText(/^Até 3 mídias\. Foto ou vídeo\./)).toBeInTheDocument();
+    await u.click(campoDoBanner(secao).getByRole('radio', { name: 'Manual' }));
+    await u.upload(campoDoBanner(secao).getByLabelText('Adicionar mídia'), png('a.png'));
+    await u.upload(campoDoBanner(secao).getByLabelText('Adicionar mídia'), mp4());
+    await u.upload(campoDoBanner(secao).getByLabelText('Adicionar mídia'), png('c.png'));
+    await waitFor(() => expect(miniaturas(secao)).toHaveLength(3));
+    expect(miniaturas(secao)[1].querySelector('video')).not.toBeNull();
+    expect(campoDoBanner(secao).queryByText('Adicionar mídia')).toBeNull();
+
+    await u.click(within(secao).getByRole('button', { name: 'Salvar identidade visual da vitrine' }));
+    await waitFor(async () => expect((await repos.identidade.obter()).banner?.midias.map((m) => m.tipo)).toEqual(['image/png', 'video/mp4', 'image/png']));
+    expect((await repos.identidade.obter()).banner).toMatchObject({ modo: 'carrossel', passagem: 'manual' });
+
+    await u.click(campoDoBanner(secao).getByRole('radio', { name: 'Estático' }));
+    expect(miniaturas(secao)).toHaveLength(1);
+  });
+
+  it('foto até 1 MB, vídeo até 15 MB, só foto ou vídeo, com a mensagem; a frase para em 140 caracteres', async () => {
     const u = userEvent.setup({ applyAccept: false });
     const { secao } = await abrir(undefined, u);
-    const campo = campoDaCapa(secao).getByLabelText('Enviar foto de capa');
+    const campo = campoDoBanner(secao).getByLabelText('Adicionar mídia');
+    expect(campo).toHaveAttribute('accept', 'image/jpeg,image/png,image/webp,video/mp4,video/webm');
     await u.upload(campo, new File(['<svg xmlns="http://www.w3.org/2000/svg"/>'], 'capa.svg', { type: 'image/svg+xml' }));
-    expect(await within(secao).findByRole('alert')).toHaveTextContent(MENSAGEM_TIPO_DA_CAPA);
-    await u.upload(campo, png('grande.png', TAMANHO_MAXIMO_DA_CAPA + 1));
-    await waitFor(() => expect(within(secao).getByRole('alert')).toHaveTextContent(MENSAGEM_TAMANHO_DA_CAPA));
+    expect(await within(secao).findByRole('alert')).toHaveTextContent(MENSAGEM_TIPO_DA_MIDIA_DO_BANNER);
+    await u.upload(campo, png('grande.png', TAMANHO_MAXIMO_DA_FOTO_DO_BANNER + 1));
+    await waitFor(() => expect(within(secao).getByRole('alert')).toHaveTextContent(MENSAGEM_TAMANHO_DA_FOTO_DO_BANNER));
+    await u.upload(campo, mp4(TAMANHO_MAXIMO_DO_VIDEO_DO_BANNER + 1));
+    await waitFor(() => expect(within(secao).getByRole('alert')).toHaveTextContent(MENSAGEM_TAMANHO_DO_VIDEO_DO_BANNER));
     // 600 KB passa (o logo, não)
     await u.upload(campo, png('media.png', 600 * 1024));
-    await campoDaCapa(secao).findByRole('img', { name: 'Foto de capa' });
+    await waitFor(() => expect(miniaturas(secao)).toHaveLength(1));
     expect(within(secao).queryByRole('alert')).toBeNull();
 
     expect(within(secao).getByLabelText('Frase da vitrine')).toHaveAttribute('maxlength', '140');

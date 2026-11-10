@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Palette, Pencil, Plus, Store, Trash2, Upload } from 'lucide-react';
+import { Palette, Pencil, Plus, Store, Trash2, Upload, X } from 'lucide-react';
 import { CorpoDaSecao, RodapeDaSecao, SecaoDeConfiguracao } from '@/adm/secao-de-configuracao';
 import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
 import { CHAVE_DA_CONSULTA_DA_IDENTIDADE, useIdentidadeVisual } from '@/componentes/identidade-visual';
@@ -20,9 +20,7 @@ import {
   corHexValida,
   cssDoConjunto,
   derivarCores,
-  enderecoDaCapa,
   enderecoDoLogo,
-  erroDaCapa,
   erroDoLogo,
   errosDoConjuntoProprio,
   hslParaHex,
@@ -36,6 +34,7 @@ import {
   type ConjuntoProprio,
   type IdentidadeVisual,
 } from '@/dominio/identidade-visual';
+import { bannerNaTela, ehVideo, erroDaMidiaDoBanner, MAXIMO_DE_MIDIAS_DO_BANNER, TIPOS_DA_MIDIA_DO_BANNER, type ModoDoBanner, type NovoBanner, type PassagemDoBanner } from '@/dominio/banner-da-vitrine';
 import { lerComoDataUrl } from '@/lib/ler-arquivo';
 import type { Tema } from '@/lib/tema';
 import { cn } from '@/lib/utils';
@@ -165,23 +164,71 @@ function CampoDoLogo(props: {
   );
 }
 
+/** Uma mídia do banner na tela de edição: a guardada (`id`) ou o arquivo recém-escolhido (`conteudo`). */
+interface MidiaEmEdicao {
+  chave: string;
+  id?: string;
+  conteudo?: string;
+  src: string;
+  video: boolean;
+}
+interface BannerEmEdicao {
+  modo: ModoDoBanner;
+  passagem: PassagemDoBanner;
+  midias: MidiaEmEdicao[];
+}
+
+/** O banner guardado (ou, nos buffets de antes, a foto de capa como banner estático) pronto para editar. */
+function bannerParaEditar(guardado: IdentidadeVisual): BannerEmEdicao {
+  const naTela = bannerNaTela(guardado);
+  return { modo: naTela.modo, passagem: naTela.passagem, midias: naTela.midias.map((m) => ({ chave: m.id, id: m.id, src: m.src, video: m.video })) };
+}
+
+/** O que vai para o servidor: as guardadas pelo id, as novas com o arquivo. */
+const bannerParaGravar = (b: BannerEmEdicao): NovoBanner => ({
+  modo: b.modo,
+  passagem: b.passagem,
+  midias: b.midias.map((m) => (m.conteudo ? { conteudo: m.conteudo } : { id: m.id! })),
+});
+
+/** Duas ou mais opções lado a lado (Estático/Carrossel, Automática/Manual), como os botões de rádio da tela. */
+function OpcoesLadoALado<T extends string>(props: { rotulo: string; valor: T; opcoes: readonly { valor: T; nome: string }[]; aoEscolher(v: T): void }) {
+  const nome = useId();
+  return (
+    <div role="radiogroup" aria-label={props.rotulo} className="inline-flex w-fit rounded-md border border-input bg-muted p-0.5">
+      {props.opcoes.map((o) => (
+        <label key={o.valor} className="cursor-pointer">
+          <input type="radio" name={nome} value={o.valor} checked={props.valor === o.valor} onChange={() => props.aoEscolher(o.valor)} className="peer sr-only" />
+          <span className="block rounded-[5px] px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground peer-checked:bg-card peer-checked:text-foreground peer-checked:shadow-sm peer-focus-visible:ring-2 peer-focus-visible:ring-ring">
+            {o.nome}
+          </span>
+        </label>
+      ))}
+    </div>
+  );
+}
+
 /**
- * A foto de capa da vitrine (03/11/2026): enviar, trocar e remover, como o logo, com uma miniatura. Aceita os mesmos
- * tipos do logo, até 1 MB.
+ * O banner da vitrine (10/11/2026), no lugar da foto de capa: "Estático" (uma foto ou um vídeo) ou "Carrossel" (até 3,
+ * cada uma foto ou vídeo), com a passagem "Automática" ou "Manual". Cada mídia aparece numa miniatura com o botão de
+ * tirar; "Adicionar mídia" escolhe outro arquivo enquanto couber. Foto até 1 MB, vídeo até 15 MB (as regras de
+ * `erroDaMidiaDoBanner`). Nada vai para a vitrine antes do Salvar.
  */
-function CampoDaCapa(props: { capa?: string; aoEscolher(arquivo: string): void; aoRemover(): void }) {
-  const { capa, aoEscolher, aoRemover } = props;
+function CampoDoBanner({ banner, aoMudar }: { banner: BannerEmEdicao; aoMudar(b: BannerEmEdicao): void }) {
   const [erro, setErro] = useState('');
   const idDoArquivo = useId();
+  const limite = banner.modo === 'estatico' ? 1 : MAXIMO_DE_MIDIAS_DO_BANNER;
+  const cabe = banner.midias.length < limite;
 
   async function escolherArquivo(e: ChangeEvent<HTMLInputElement>) {
     const arquivo = e.target.files?.[0];
     e.target.value = ''; // permite escolher o mesmo arquivo de novo
     if (!arquivo) return;
-    const recusa = erroDaCapa(arquivo.type, arquivo.size);
+    const recusa = erroDaMidiaDoBanner(arquivo.type, arquivo.size);
     if (recusa) return setErro(recusa);
     try {
-      aoEscolher(await lerComoDataUrl(arquivo));
+      const conteudo = await lerComoDataUrl(arquivo);
+      aoMudar({ ...banner, midias: [...banner.midias, { chave: globalThis.crypto.randomUUID(), conteudo, src: conteudo, video: ehVideo(arquivo.type) }].slice(0, limite) });
       setErro('');
     } catch {
       setErro('Não foi possível ler o arquivo.');
@@ -189,33 +236,66 @@ function CampoDaCapa(props: { capa?: string; aoEscolher(arquivo: string): void; 
   }
 
   return (
-    <div role="group" aria-label="Foto de capa" className="grid min-w-0 content-start gap-2">
-      <p className="text-sm font-semibold">Foto de capa</p>
-      <div className="flex flex-wrap items-center gap-3">
-        {capa ? <img src={capa} alt="Foto de capa" className="h-14 w-24 rounded-md border border-border/80 object-cover" /> : <QuadroEnviarFoto htmlFor={idDoArquivo} className="h-14 w-24" />}
-        <input id={idDoArquivo} type="file" accept={TIPOS_DO_LOGO.join(',')} className="peer sr-only" onChange={escolherArquivo} />
-        <label
-          htmlFor={idDoArquivo}
-          className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'cursor-pointer peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2')}
-        >
-          <Upload className="h-4 w-4" aria-hidden />
-          {capa ? 'Trocar foto de capa' : 'Enviar foto de capa'}
-        </label>
-        {capa && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              aoRemover();
-              setErro('');
-            }}
-          >
-            Remover foto de capa
-          </Button>
+    <div role="group" aria-label="Banner" className="grid min-w-0 content-start gap-3">
+      <p className="text-sm font-semibold">Banner</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <OpcoesLadoALado
+          rotulo="Tipo do banner"
+          valor={banner.modo}
+          opcoes={[
+            { valor: 'estatico', nome: 'Estático' },
+            { valor: 'carrossel', nome: 'Carrossel' },
+          ]}
+          // no estático fica só a primeira mídia
+          aoEscolher={(modo) => aoMudar({ ...banner, modo, midias: modo === 'estatico' ? banner.midias.slice(0, 1) : banner.midias })}
+        />
+        {banner.modo === 'carrossel' && (
+          <OpcoesLadoALado
+            rotulo="Passagem"
+            valor={banner.passagem}
+            opcoes={[
+              { valor: 'automatica', nome: 'Automática' },
+              { valor: 'manual', nome: 'Manual' },
+            ]}
+            aoEscolher={(passagem) => aoMudar({ ...banner, passagem })}
+          />
         )}
       </div>
-      <p className="text-[13px] text-muted-foreground">Aparece no topo da vitrine. JPG, PNG ou WEBP, até 1 MB.</p>
+      <div className="flex flex-wrap items-center gap-3">
+        {banner.midias.map((m) => (
+          <div key={m.chave} data-miniatura-do-banner className="relative h-14 w-24 shrink-0 overflow-hidden rounded-md border border-border/80 bg-muted">
+            {m.video ? <video src={m.src} muted playsInline preload="metadata" className="h-full w-full object-cover" /> : <img src={m.src} alt="" className="h-full w-full object-cover" />}
+            <button
+              type="button"
+              aria-label="Remover mídia"
+              title="Remover mídia"
+              onClick={() => {
+                aoMudar({ ...banner, midias: banner.midias.filter((x) => x.chave !== m.chave) });
+                setErro('');
+              }}
+              className="absolute right-1 top-1 grid h-6 w-6 place-items-center rounded-full bg-card/90 text-foreground shadow-sm transition-colors hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden />
+            </button>
+          </div>
+        ))}
+        {banner.midias.length === 0 && <QuadroEnviarFoto htmlFor={idDoArquivo} className="h-14 w-24" />}
+        <input id={idDoArquivo} type="file" accept={TIPOS_DA_MIDIA_DO_BANNER.join(',')} disabled={!cabe} className="peer sr-only" onChange={escolherArquivo} />
+        {cabe && (
+          <label
+            htmlFor={idDoArquivo}
+            className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'cursor-pointer peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2')}
+          >
+            <Upload className="h-4 w-4" aria-hidden />
+            Adicionar mídia
+          </label>
+        )}
+      </div>
+      <p className="text-[13px] text-muted-foreground">
+        {banner.modo === 'carrossel'
+          ? 'Até 3 mídias. Foto ou vídeo. Foto em JPG, PNG ou WEBP, até 1 MB. Vídeo em MP4 ou WEBM, até 15 MB, sem som.'
+          : 'Foto ou vídeo. Foto em JPG, PNG ou WEBP, até 1 MB. Vídeo em MP4 ou WEBM, até 15 MB, sem som.'}
+      </p>
       {erro && (
         <p role="alert" className="text-[13px] text-destructive">
           {erro}
@@ -526,20 +606,20 @@ export function SecaoIdentidadeVisual() {
   /** `undefined`: fica o logo guardado; `null`: tirar o logo; texto: o arquivo novo (dataURL). Um para cada fundo. */
   const [logoNovo, setLogoNovo] = useState<string | null>();
   const [logoEscuroNovo, setLogoEscuroNovo] = useState<string | null>();
-  /** A foto de capa da vitrine, igual aos logos, e a frase (`undefined`: fica a guardada). */
-  const [capaNova, setCapaNova] = useState<string | null>();
+  /** O banner da vitrine e a frase (`undefined`: fica o guardado). */
+  const [bannerNovo, setBannerNovo] = useState<BannerEmEdicao>();
   const [frase, setFrase] = useState<string>();
   const [salvo, setSalvo] = useState(false);
   const [rascunho, setRascunho] = useState<ConjuntoDeCores | null>(null);
   const idDaFrase = useId();
 
   const salvar = useMutation({
-    mutationFn: () => identidade.salvar({ conjunto: conjunto!, logo: logoNovo, logoEscuro: logoEscuroNovo, capa: capaNova, fraseDaVitrine: frase }),
+    mutationFn: () => identidade.salvar({ conjunto: conjunto!, logo: logoNovo, logoEscuro: logoEscuroNovo, banner: bannerNovo && bannerParaGravar(bannerNovo), fraseDaVitrine: frase }),
     onSuccess: (salva) => {
       consultas.setQueryData(CHAVE_DA_CONSULTA_DA_IDENTIDADE, salva);
       setLogoNovo(undefined);
       setLogoEscuroNovo(undefined);
-      setCapaNova(undefined);
+      setBannerNovo(undefined);
       setFrase(undefined);
       setSalvo(true);
     },
@@ -566,10 +646,10 @@ export function SecaoIdentidadeVisual() {
   const naPrevia = rascunho ?? conjuntoMarcado(conjunto, guardado.proprios ?? []);
   const logoDaPrevia = logoNovo === null ? undefined : (logoNovo ?? (guardado.logo ? enderecoDoLogo(guardado.logo) : undefined));
   const logoEscuroDaPrevia = logoEscuroNovo === null ? undefined : (logoEscuroNovo ?? (guardado.logoEscuro ? enderecoDoLogo(guardado.logoEscuro, 'escuro') : undefined));
-  const capaDaPrevia = capaNova === null ? undefined : (capaNova ?? enderecoDaCapa(guardado.capa));
+  const bannerAtual = bannerNovo ?? bannerParaEditar(guardado);
   const fraseAtual = frase ?? guardado.fraseDaVitrine ?? '';
   const mudou =
-    conjunto !== guardado.conjunto || logoNovo !== undefined || logoEscuroNovo !== undefined || capaNova !== undefined || fraseAtual.trim() !== (guardado.fraseDaVitrine ?? '');
+    conjunto !== guardado.conjunto || logoNovo !== undefined || logoEscuroNovo !== undefined || bannerNovo !== undefined || fraseAtual.trim() !== (guardado.fraseDaVitrine ?? '');
   const PADRAO_DO_ARQUIVO = 'JPG, PNG ou WEBP, até 500 KB.';
 
   return secao(
@@ -624,15 +704,10 @@ export function SecaoIdentidadeVisual() {
 
         <div className="grid gap-3">
           <p className="sobretitulo">Vitrine</p>
-          <CampoDaCapa
-            capa={capaDaPrevia}
-            aoEscolher={(arquivo) => {
-              setCapaNova(arquivo);
-              setSalvo(false);
-            }}
-            aoRemover={() => {
-              // sem capa guardada, tirar o arquivo recém-escolhido é só desistir dele
-              setCapaNova(guardado.capa ? null : undefined);
+          <CampoDoBanner
+            banner={bannerAtual}
+            aoMudar={(b) => {
+              setBannerNovo(b);
               setSalvo(false);
             }}
           />
