@@ -24,6 +24,11 @@ export interface Compartilhamento {
   em: string;
   buffets: number;
   avisoId: string;
+  /**
+   * Proposta 10a (10/11/2026): todas as lojas que já receberam (somando os envios; `buffets` é quantas são). As marcas
+   * antigas não têm: valem as do aviso `avisoId`.
+   */
+  para?: string[];
 }
 
 export interface NovidadeDoRegra3 {
@@ -65,6 +70,8 @@ function grupoDo(tipo: TipoDaNovidade) {
   if (tipo === 'receita-oferecida') return 'oferecida';
   return 'conteudo';
 }
+/** A entrada é de mudança do conteúdo (novo ou alterado), e não do Natal nem da oferta? */
+export const ehDeConteudo = (tipo: TipoDaNovidade) => grupoDo(tipo) === 'conteudo';
 const ehNova = (tipo: TipoDaNovidade) => tipo === 'receita-nova' || tipo === 'produto-novo';
 const ehAlterada = (tipo: TipoDaNovidade) => tipo === 'receita-alterada' || tipo === 'produto-alterado';
 

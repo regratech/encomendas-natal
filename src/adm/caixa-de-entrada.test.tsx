@@ -36,6 +36,8 @@ function servidor(
     regra3?: boolean;
     /** Os ids (no Regra 3) que o buffet já tem, na lista de Nossos modelos. */
     noBuffet?: string[];
+    /** Proposta 10d: a lista dos destinatários recusa (o produto não está em Nossos modelos). */
+    foraDosModelos?: boolean;
   } = {},
 ) {
   const avisos = inicio.avisos ?? [];
@@ -78,7 +80,12 @@ function servidor(
         ],
         sistema: [{ id: 'n1', data: '2026-11-07', titulo: 'Central de novidades na caixa de entrada', texto: 'Texto da novidade.' }],
       });
-    if (endereco.startsWith('/api/plataforma/destinatarios')) return json({ buffets: [{ id: 'b1', nome: 'Buffet Um' }, { id: 'b2', nome: 'Buffet Dois' }] });
+    if (endereco.startsWith('/api/plataforma/destinatarios')) {
+      if (inicio.foraDosModelos) return json({ erro: 'Este produto não está em "Nossos modelos": está fora da vitrine ou sem receita.' }, 400);
+      // a entrada e2 já foi para o Buffet Um (proposta 10a)
+      const jaFoi = endereco.includes('origem=registro&id=e2');
+      return json({ buffets: [{ id: 'b1', nome: 'Buffet Um', ...(jaFoi && { jaRecebeu: true }) }, { id: 'b2', nome: 'Buffet Dois' }] });
+    }
     if (endereco === '/api/plataforma/compartilhar') return json({ aviso: { id: 'z' }, buffets: corpo.para === 'todos' ? 2 : corpo.para.length });
     if (endereco === '/api/plataforma/avisos' && opcoes.method === 'POST') {
       if (!corpo.titulo.trim() || !corpo.texto.trim()) return json({ erro: 'Escreva o título e o texto do aviso.' }, 400);
@@ -388,6 +395,40 @@ describe('a central de avisos nas telas', () => {
     );
     expect(await within(lista).findByText('Aviso enviado para 1 buffet.')).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('compartilhar de novo (proposta 10a): a janela diz com quem já foi, a loja vem marcada como "já recebeu" e marcá-la avisa que vai de novo', async () => {
+    const s = servidor({ regra3: true });
+    vi.stubGlobal('fetch', s.fetch);
+    const u = userEvent.setup();
+    montar('/adm/caixa-de-entrada', { outrosBuffets: true });
+    await entrar(u);
+    await u.click(await screen.findByRole('tab', { name: 'Novidades do Regra 3' }));
+    const lista = await screen.findByRole('list', { name: 'Novidades do Regra 3' });
+    await u.click(within(within(lista).getAllByRole('listitem')[1]).getByRole('button', { name: 'Compartilhar' }));
+    const janela = within(await screen.findByRole('dialog'));
+    expect(await janela.findByText('Já compartilhado com 1 loja: Buffet Um.')).toBeInTheDocument();
+    expect(janela.getByText(/Quem já recebeu fica de fora/)).toBeInTheDocument();
+    expect(s.pedidos.some((p) => p.endereco === '/api/plataforma/destinatarios?origem=registro&id=e2')).toBe(true);
+    await u.click(janela.getByRole('radio', { name: 'Escolher buffets' }));
+    const um = janela.getByRole('checkbox', { name: /Buffet Um/ });
+    expect(um.closest('label')).toHaveTextContent('já recebeu');
+    expect(janela.queryByText(/vai receber de novo/)).toBeNull();
+    await u.click(um);
+    expect(janela.getByText('1 loja marcada já recebeu e vai receber de novo.')).toBeInTheDocument();
+  });
+
+  it('o produto fora de Nossos modelos (proposta 10d): a janela mostra por quê e não deixa compartilhar', async () => {
+    vi.stubGlobal('fetch', servidor({ regra3: true, foraDosModelos: true }).fetch);
+    const u = userEvent.setup();
+    montar('/adm/caixa-de-entrada', { outrosBuffets: true });
+    await entrar(u);
+    await u.click(await screen.findByRole('tab', { name: 'Novidades do Regra 3' }));
+    const lista = await screen.findByRole('list', { name: 'Novidades do Regra 3' });
+    await u.click(within(within(lista).getAllByRole('listitem')[0]).getByRole('button', { name: 'Compartilhar' }));
+    const janela = within(await screen.findByRole('dialog'));
+    expect(await janela.findByText(/está fora da vitrine ou sem receita/)).toBeInTheDocument();
+    expect(janela.queryByRole('button', { name: 'Compartilhar' })).toBeNull();
   });
 
   it('num buffet: sem a aba "Novidades do Regra 3"', async () => {

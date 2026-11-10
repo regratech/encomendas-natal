@@ -54,7 +54,15 @@ export function EscolhaDosBuffets({ buffets, escolha, aoMudar, desligada }: { bu
           {buffets.map((b) => (
             <li key={b.id}>
               <CaixaDeSelecao
-                rotulo={b.nome}
+                rotulo={
+                  b.jaRecebeu ? (
+                    <>
+                      {b.nome} <span className="text-[13px] text-muted-foreground">· já recebeu</span>
+                    </>
+                  ) : (
+                    b.nome
+                  )
+                }
                 checked={escolha.escolhidos.has(b.id)}
                 disabled={desligada}
                 onChange={(e) => {
@@ -72,12 +80,21 @@ export function EscolhaDosBuffets({ buffets, escolha, aoMudar, desligada }: { bu
   );
 }
 
+/** Proposta 10a: com quantas lojas (e quais) já foi compartilhado. */
+export const jaCompartilhadoCom = (nomes: readonly string[]) => `Já compartilhado com ${nomes.length} ${nomes.length === 1 ? 'loja' : 'lojas'}: ${nomes.join(', ')}.`;
+export const QUEM_JA_RECEBEU_FICA_DE_FORA = 'Quem já recebeu fica de fora. Para mandar de novo, marque a loja em "Escolher buffets".';
+/** As lojas marcadas que já receberam (vão receber de novo, de propósito). */
+export const vaoReceberDeNovo = (n: number) => (n === 1 ? '1 loja marcada já recebeu e vai receber de novo.' : `${n} lojas marcadas já receberam e vão receber de novo.`);
+
 /** A quantos buffets foi. */
 export const resultadoDoEnvio = (buffets: number) => `Aviso enviado para ${buffets} ${buffets === 1 ? 'buffet' : 'buffets'}.`;
 
 /**
  * A janela: os buffets (com o item, os que têm a cópia vêm marcados em "Escolher buffets"), o título e o texto (já
  * preenchidos) e "Compartilhar". Enviado, fecha e avisa a quantos foi (`aoEnviar`).
+ * Proposta 10a (10/11/2026): a janela diz com quais lojas já foi compartilhado; com "Todos os buffets" elas ficam de fora
+ * (o servidor pula) e não vêm marcadas; marcada uma a uma, a loja recebe de novo (a janela avisa). O produto fora de
+ * Nossos modelos (proposta 10d) não abre a lista: a janela mostra por quê.
  */
 export function JanelaDeCompartilhar({
   caixa,
@@ -98,7 +115,8 @@ export function JanelaDeCompartilhar({
   aoEnviar(buffets: number): void;
 }) {
   const id = useId();
-  const buffets = useQuery({ queryKey: [...CHAVE_DOS_DESTINATARIOS, item?.item ?? '', item?.id ?? ''], queryFn: () => caixa.destinatarios(item), staleTime: 0 });
+  const chaveDaOrigem = origem.tipo === 'modelo' ? `modelo:${origem.item}:${origem.id}` : `${origem.tipo}:${origem.id}`;
+  const buffets = useQuery({ queryKey: [...CHAVE_DOS_DESTINATARIOS, chaveDaOrigem], queryFn: () => caixa.destinatarios(origem), staleTime: 0, retry: false });
   const [escolha, setEscolha] = useState<Escolha>({ todos: !item, escolhidos: new Set() });
   const [titulo, setTitulo] = useState(tituloInicial);
   const [texto, setTexto] = useState(textoInicial);
@@ -109,13 +127,15 @@ export function JanelaDeCompartilhar({
   useEffect(() => {
     if (!chaveDoItem || !lista || marcadoPara.current === chaveDoItem) return;
     marcadoPara.current = chaveDoItem;
-    setEscolha({ todos: false, escolhidos: new Set(lista.filter((b) => b.temCopia).map((b) => b.id)) });
+    setEscolha({ todos: false, escolhidos: new Set(lista.filter((b) => b.temCopia && !b.jaRecebeu).map((b) => b.id)) });
   }, [chaveDoItem, lista]);
   const enviar = useMutation({
     mutationFn: () => caixa.compartilhar({ origem, para: paraDaEscolha(escolha), titulo: titulo.trim(), texto: texto.trim() }),
     onSuccess: (n) => aoEnviar(n),
   });
   const pronto = escolhaPronta(escolha) && titulo.trim() !== '' && texto.trim() !== '';
+  const jaReceberam = (lista ?? []).filter((b) => b.jaRecebeu);
+  const deNovo = escolha.todos ? 0 : jaReceberam.filter((b) => escolha.escolhidos.has(b.id)).length;
   function aoConfirmar(e: FormEvent) {
     e.preventDefault();
     if (pronto && !enviar.isPending) enviar.mutate();
@@ -132,7 +152,18 @@ export function JanelaDeCompartilhar({
           <Alerta>{buffets.error instanceof Error ? buffets.error.message : 'Não foi possível carregar.'}</Alerta>
         ) : (
           <form onSubmit={aoConfirmar} className="grid gap-4" aria-label="Compartilhar">
+            {jaReceberam.length > 0 && (
+              <div className="grid gap-0.5 text-sm text-muted-foreground">
+                <p className="font-medium text-foreground">{jaCompartilhadoCom(jaReceberam.map((b) => b.nome))}</p>
+                <p>{QUEM_JA_RECEBEU_FICA_DE_FORA}</p>
+              </div>
+            )}
             <EscolhaDosBuffets buffets={lista ?? []} escolha={escolha} aoMudar={setEscolha} desligada={enviar.isPending} />
+            {deNovo > 0 && (
+              <p role="status" className="text-sm font-medium text-warning">
+                {vaoReceberDeNovo(deNovo)}
+              </p>
+            )}
             <Campo rotulo="Título" value={titulo} onChange={(e) => setTitulo(e.target.value)} maxLength={MAXIMO_DO_TITULO_DO_AVISO} />
             <div className="space-y-1.5">
               <Label htmlFor={`${id}-texto`}>Texto</Label>

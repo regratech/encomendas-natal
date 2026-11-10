@@ -433,7 +433,7 @@ function NovoAviso({ caixa }: { caixa: ClienteDaCaixa }) {
   const [texto, setTexto] = useState('');
   const [escolha, setEscolha] = useState<Escolha>({ todos: true, escolhidos: new Set() });
   // a lista dos buffets só quando vai escolher
-  const buffets = useQuery({ queryKey: [...CHAVE_DOS_DESTINATARIOS, '', ''], queryFn: () => caixa.destinatarios(), enabled: !escolha.todos });
+  const buffets = useQuery({ queryKey: [...CHAVE_DOS_DESTINATARIOS, ''], queryFn: () => caixa.destinatarios(), enabled: !escolha.todos });
   const enviar = useMutation({
     mutationFn: () => caixa.enviarAviso(titulo.trim(), texto.trim(), paraDaEscolha(escolha)),
     onSuccess: () => {
