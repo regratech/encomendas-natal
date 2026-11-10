@@ -94,6 +94,8 @@ describe('novidades do Regra 3: o registro', () => {
       ['produto-alterado', P1.id],
       ['produto-novo', novo.id],
     ]);
+    // o que mudou no produto alterado (proposta 10b)
+    expect(lidas.entradas.find((e) => e.tipo === 'produto-alterado')?.mudou).toEqual(['descrição']);
     expect(lidas.sistema.map((s) => s.id)).toEqual(NOVIDADES_DO_SISTEMA.map((s) => s.id));
     expect(lidas.sistema[0].compartilhado).toBeUndefined();
 

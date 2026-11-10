@@ -38,6 +38,11 @@ export interface NovidadeDoRegra3 {
   dia: string;
   /** A hora da última mudança (ISO). */
   em: string;
+  /**
+   * Proposta 10b (10/11/2026): o que mudou ("preço", "fotos"…), só nas entradas alteradas, juntando as mudanças do dia
+   * (`camposQueMudaram`). As entradas antigas não têm.
+   */
+  mudou?: string[];
   compartilhado?: Compartilhamento;
 }
 
@@ -61,16 +66,77 @@ function grupoDo(tipo: TipoDaNovidade) {
   return 'conteudo';
 }
 const ehNova = (tipo: TipoDaNovidade) => tipo === 'receita-nova' || tipo === 'produto-novo';
+const ehAlterada = (tipo: TipoDaNovidade) => tipo === 'receita-alterada' || tipo === 'produto-alterado';
 
-/** A mudança no registro: junta com a entrada do mesmo item, do mesmo grupo e do mesmo dia (não compartilhada), ou abre uma. */
-export function comNovidade(registro: RegistroDoRegra3, mudanca: Pick<NovidadeDoRegra3, 'tipo' | 'item' | 'itemId' | 'nome'>, em: string): RegistroDoRegra3 {
+/**
+ * O que mudou num produto ou numa receita (proposta 10b): os nomes curtos das partes, sem repetir, na ordem de
+ * `PARTES_DO_PRODUTO` / `PARTES_DA_RECEITA`. A vitrine do produto (à venda, esgotado, fora da vitrine) e as marcas da
+ * cópia não contam; um campo que não está na lista vira "outros detalhes".
+ */
+const PARTES_DO_PRODUTO: [string, readonly string[]][] = [
+  ['nome', ['nome']],
+  ['categoria', ['categoria']],
+  ['descrição', ['descricao']],
+  ['preço', ['custo', 'percentualVenda', 'modoDePreco', 'precoInformado', 'unidadeDeVenda']],
+  ['peso', ['pesoOuQuantidade', 'pesoUnitario', 'pesoReceita', 'unidade']],
+  ['fotos', ['fotos', 'foto']],
+  ['vídeos', ['videos', 'video', 'videoExterno']],
+  ['embalagem', ['embalagemId']],
+  ['receita', ['receitaId']],
+];
+const PARTES_DA_RECEITA: [string, readonly string[]][] = [
+  ['nome', ['titulo']],
+  ['categoria', ['categoria']],
+  ['descrição', ['descricao']],
+  ['itens da receita', ['blocos', 'componentes']],
+  ['passo a passo', ['passos']],
+  ['rendimento', ['rendimento']],
+];
+const OUTROS_DETALHES = 'outros detalhes';
+const FORA_DA_COMPARACAO = new Set(['id', 'disponibilidade', 'ativo', 'origemNoRegra3', 'criadoNoAdm', 'copiadaSozinha']);
+/** A ordem de todas as partes (para juntar as listas do dia sem bagunçar). */
+const ORDEM_DAS_PARTES = [...new Set([...PARTES_DO_PRODUTO, ...PARTES_DA_RECEITA].map(([nome]) => nome)), OUTROS_DETALHES];
+const emOrdem = (partes: Iterable<string>) => {
+  const lista = new Set(partes);
+  return ORDEM_DAS_PARTES.filter((p) => lista.has(p));
+};
+/** O valor como texto com as chaves em ordem (o mesmo valor com os campos noutra ordem dá o mesmo texto). */
+const textoEstavel = (v: unknown): string =>
+  JSON.stringify(v ?? null, (_chave, valor: unknown) =>
+    valor && typeof valor === 'object' && !Array.isArray(valor) ? Object.fromEntries(Object.entries(valor).sort(([a], [b]) => a.localeCompare(b))) : valor,
+  );
+
+export function camposQueMudaram(item: 'produto' | 'receita', antes: object, depois: object): string[] {
+  const a = antes as Record<string, unknown>;
+  const d = depois as Record<string, unknown>;
+  const partes = item === 'produto' ? PARTES_DO_PRODUTO : PARTES_DA_RECEITA;
+  const parteDo = new Map(partes.flatMap(([nome, campos]) => campos.map((c) => [c, nome] as const)));
+  const mudou = new Set<string>();
+  for (const campo of new Set([...Object.keys(a), ...Object.keys(d)])) {
+    if (FORA_DA_COMPARACAO.has(campo) || textoEstavel(a[campo]) === textoEstavel(d[campo])) continue;
+    mudou.add(parteDo.get(campo) ?? OUTROS_DETALHES);
+  }
+  return emOrdem(mudou);
+}
+
+/**
+ * A mudança no registro: junta com a entrada do mesmo item, do mesmo grupo e do mesmo dia (não compartilhada), ou abre
+ * uma. O que mudou (`mudou`) se junta ao que a entrada já tinha.
+ */
+export function comNovidade(
+  registro: RegistroDoRegra3,
+  mudanca: Pick<NovidadeDoRegra3, 'tipo' | 'item' | 'itemId' | 'nome'> & { mudou?: readonly string[] },
+  em: string,
+): RegistroDoRegra3 {
   const dia = diaEmSaoPaulo(em);
   const grupo = grupoDo(mudanca.tipo);
   const existente = registro.entradas.find((e) => !e.compartilhado && e.dia === dia && e.item === mudanca.item && e.itemId === mudanca.itemId && grupoDo(e.tipo) === grupo);
   const tipo = existente && ehNova(existente.tipo) && grupo === 'conteudo' ? existente.tipo : mudanca.tipo;
-  const entrada: NovidadeDoRegra3 = existente
+  const base: NovidadeDoRegra3 = existente
     ? { ...existente, tipo, nome: mudanca.nome, em }
     : { id: globalThis.crypto.randomUUID(), tipo, item: mudanca.item, itemId: mudanca.itemId, nome: mudanca.nome, dia, em };
+  const mudou = emOrdem([...(existente?.mudou ?? []), ...(mudanca.mudou ?? [])]);
+  const entrada: NovidadeDoRegra3 = mudou.length && ehAlterada(tipo) ? { ...base, mudou } : base;
   return { ...registro, entradas: [entrada, ...registro.entradas.filter((e) => e.id !== entrada.id)].slice(0, MAXIMO_DE_NOVIDADES) };
 }
 
@@ -116,15 +182,18 @@ export function tituloDaNovidade(e: NovidadeDoRegra3): string {
   }
 }
 
-/** O texto do aviso "modelo atualizado" (o mesmo de "Avisar os buffets"). */
-export const TEXTO_DO_AVISO_DE_MODELO = 'Você pode atualizar a sua cópia com a versão do Regra 3 ou continuar com a sua.';
+/**
+ * O texto do aviso "modelo atualizado" (o mesmo de "Avisar os buffets"). Vai às outras lojas, que conhecem o catálogo
+ * de fora como "Festa salva" (proposta 13a, 10/11/2026).
+ */
+export const TEXTO_DO_AVISO_DE_MODELO = 'Você pode atualizar a sua cópia com a versão do Festa salva ou continuar com a sua.';
 /** TEXTOS PARA A DONA APROVAR: o texto que já vem escrito ao compartilhar (editável). */
 export const TEXTO_DO_ITEM_NOVO = 'Já está em "Nossos modelos". Se quiser, copie para o seu buffet.';
 export const TEXTO_DO_NATAL = 'Veja os itens do Natal em "Nossos modelos", na aba "Eventos".';
 
 /** O texto que já vem escrito na janela de compartilhar. */
 export function textoSugerido(e: NovidadeDoRegra3): string {
-  if (e.tipo === 'receita-alterada' || e.tipo === 'produto-alterado') return TEXTO_DO_AVISO_DE_MODELO;
+  if (ehAlterada(e.tipo)) return e.mudou?.length ? `Mudou: ${new Intl.ListFormat('pt-BR', { type: 'conjunction' }).format(e.mudou)}. ${TEXTO_DO_AVISO_DE_MODELO}` : TEXTO_DO_AVISO_DE_MODELO;
   if (e.tipo === 'natal-entrou' || e.tipo === 'natal-saiu') return TEXTO_DO_NATAL;
   return TEXTO_DO_ITEM_NOVO;
 }

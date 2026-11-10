@@ -267,7 +267,7 @@ describe('Nossos modelos nas telas', () => {
     expect(await janela.findByRole('checkbox', { name: 'Buffet Um' })).toBeChecked();
     expect(janela.getByRole('checkbox', { name: 'Buffet Dois' })).not.toBeChecked();
     expect(janela.getByLabelText('Título')).toHaveValue('Produto atualizado no Regra 3: Torta de frango');
-    expect(janela.getByLabelText('Texto')).toHaveValue('Você pode atualizar a sua cópia com a versão do Regra 3 ou continuar com a sua.');
+    expect(janela.getByLabelText('Texto')).toHaveValue('Você pode atualizar a sua cópia com a versão do Festa salva ou continuar com a sua.');
     // a escolha da administradora fica, mesmo quando a lista dos buffets é lida de novo
     await u.click(janela.getByRole('checkbox', { name: 'Buffet Dois' }));
     const pedidosDaLista = () => s.pedidos.filter((p) => p.endereco.startsWith('/api/plataforma/destinatarios')).length;
@@ -288,7 +288,7 @@ describe('Nossos modelos nas telas', () => {
         origem: { tipo: 'modelo', item: 'produto', id: 'torta' },
         para: ['b1'],
         titulo: 'Produto atualizado no Regra 3: Torta de frango',
-        texto: 'Você pode atualizar a sua cópia com a versão do Regra 3 ou continuar com a sua. Foto nova.',
+        texto: 'Você pode atualizar a sua cópia com a versão do Festa salva ou continuar com a sua. Foto nova.',
       }),
     );
     expect(await torta.findByText('Aviso enviado para 1 buffet.')).toBeInTheDocument();

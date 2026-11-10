@@ -104,7 +104,7 @@ const MODELO = (id: string): AvisoDaPlataforma => ({
   id,
   tipo: 'modelo-atualizado',
   titulo: `Produto atualizado no Regra 3: Torta ${id}`,
-  texto: 'Você pode atualizar a sua cópia com a versão do Regra 3 ou continuar com a sua.',
+  texto: 'Você pode atualizar a sua cópia com a versão do Festa salva ou continuar com a sua.',
   em: '2026-11-09T09:00:00.000Z',
   acao: { tipo: 'atualizar-modelo', item: 'produto', id: `torta-${id}`, nome: `Torta ${id}` },
 });
@@ -373,7 +373,7 @@ describe('a central de avisos nas telas', () => {
     const janela = within(await screen.findByRole('dialog'));
     expect(janela.getByRole('radio', { name: 'Todos os buffets' })).toBeChecked();
     expect(janela.getByLabelText('Título')).toHaveValue('Produto alterado: Torta nova');
-    expect(janela.getByLabelText('Texto')).toHaveValue('Você pode atualizar a sua cópia com a versão do Regra 3 ou continuar com a sua.');
+    expect(janela.getByLabelText('Texto')).toHaveValue('Você pode atualizar a sua cópia com a versão do Festa salva ou continuar com a sua.');
     await u.click(janela.getByRole('radio', { name: 'Escolher buffets' }));
     expect(janela.getByRole('button', { name: 'Compartilhar' })).toBeDisabled();
     await u.click(janela.getByRole('checkbox', { name: 'Buffet Dois' }));
@@ -383,7 +383,7 @@ describe('a central de avisos nas telas', () => {
         origem: { tipo: 'registro', id: 'e1' },
         para: ['b2'],
         titulo: 'Produto alterado: Torta nova',
-        texto: 'Você pode atualizar a sua cópia com a versão do Regra 3 ou continuar com a sua.',
+        texto: 'Você pode atualizar a sua cópia com a versão do Festa salva ou continuar com a sua.',
       }),
     );
     expect(await within(lista).findByText('Aviso enviado para 1 buffet.')).toBeInTheDocument();

@@ -101,7 +101,7 @@ describe('Avisar os buffets', () => {
 
     const [aviso] = (await caixa(b.adm)).festaSalva;
     expect(aviso.titulo).toBe(`Produto atualizado no Regra 3: ${emFrase(P1.nome)}`);
-    expect(aviso.texto).toBe('Você pode atualizar a sua cópia com a versão do Regra 3 ou continuar com a sua.\n\nNova foto e receita revista.');
+    expect(aviso.texto).toBe('Você pode atualizar a sua cópia com a versão do Festa salva ou continuar com a sua.\n\nNova foto e receita revista.');
     expect(aviso).toMatchObject({ lida: false, atualizado: false });
     expect((await caixa(c.adm)).festaSalva).toEqual([]);
     expect((await caixa(d.adm)).festaSalva).toEqual([]);
@@ -213,7 +213,7 @@ describe('Atualizar com a versão do Regra 3', () => {
     expect(await corpo(avisar(dona, 'receita', P4.receitaId!))).toEqual({ buffets: 1 });
     const [aviso] = (await caixa(b.adm)).festaSalva;
     expect(aviso.titulo).toBe('Receita atualizada no Regra 3: Título novo');
-    expect(aviso.texto).toBe('Você pode atualizar a sua cópia com a versão do Regra 3 ou continuar com a sua.');
+    expect(aviso.texto).toBe('Você pode atualizar a sua cópia com a versão do Festa salva ou continuar com a sua.');
     expect((await caixa(c.adm)).festaSalva).toEqual([]);
     expect((await atualizar(b.adm, aviso.id)).status).toBe(200);
     const [receita] = lerLista<Receita>(b.dados, 'encomendas:receitas');
