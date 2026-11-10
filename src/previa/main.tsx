@@ -83,6 +83,22 @@ function montarApp(busca: URLSearchParams) {
   );
 }
 
+/** `?clicar=`: clica no botão com este texto assim que ele aparece (ex.: abrir a janela de uma embalagem nova). */
+function clicarQuandoAparecer(texto: string | null) {
+  if (!texto) return;
+  const vigia = setInterval(() => {
+    const botao = [...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === texto);
+    if (botao) {
+      clearInterval(vigia);
+      botao.click();
+    }
+  }, 200);
+  setTimeout(() => clearInterval(vigia), 15000);
+}
+
 const busca = new URLSearchParams(window.location.search);
 if (window.location.pathname === '/preview.html' || !busca.get('previa')) createRoot(document.getElementById('root')!).render(<Painel tela={busca.get('tela') ?? ''} />);
-else montarApp(busca);
+else {
+  montarApp(busca);
+  clicarQuandoAparecer(busca.get('clicar'));
+}

@@ -14,6 +14,23 @@ const banner = (previa: string): Quadro[] => [
   { titulo: 'Celular', rota: `/?previa=${previa}`, largura: CELULAR, altura: 720 },
 ];
 
+/** As páginas das Configurações (10/11/2026): no computador largo, no computador de 1024 px (com o menu aberto) e no celular. */
+const PAGINAS_DAS_CONFIGURACOES = [
+  { id: 'informacoes-do-buffet', nome: 'Informações do buffet', altura: 1900, alturaNoCelular: 2600 },
+  { id: 'retirada', nome: 'Retirada', altura: 1500, alturaNoCelular: 2200 },
+  { id: 'frete', nome: 'Frete', altura: 1500, alturaNoCelular: 2200 },
+  { id: 'cupons-de-desconto', nome: 'Cupons de desconto', altura: 1100, alturaNoCelular: 1500 },
+  { id: 'acessos-da-equipe', nome: 'Acessos da equipe', altura: 900, alturaNoCelular: 1200 },
+];
+function telasDasConfiguracoes(aba: string, altura: number, alturaNoCelular: number): Quadro[] {
+  const rota = `/adm/configuracoes?aba=${aba}&previa=configuracoes&logo=largo`;
+  return [
+    { titulo: 'Computador (1280 px)', rota, largura: COMPUTADOR, altura },
+    { titulo: 'Computador pequeno (1024 px)', rota, largura: 1024, altura },
+    { titulo: 'Celular', rota, largura: CELULAR, altura: alturaNoCelular },
+  ];
+}
+
 const LOGOS = [
   { id: 'largo', nome: 'Logo largo' },
   { id: 'quadrado', nome: 'Logo quadrado' },
@@ -33,10 +50,19 @@ export const TELAS: Record<string, { titulo: string; quadros: Quadro[] }> = {
     ]),
   },
   identidade: {
-    titulo: 'Identidade visual (as duas partes)',
+    titulo: 'Identidade visual (uma só, em grupos)',
+    quadros: telasDasConfiguracoes('identidade-visual', 2400, 4300),
+  },
+  ...Object.fromEntries(
+    PAGINAS_DAS_CONFIGURACOES.map((p) => [`configuracoes-${p.id}`, { titulo: `Configurações: ${p.nome}`, quadros: telasDasConfiguracoes(p.id, p.altura, p.alturaNoCelular) }]),
+  ),
+  envio: {
+    titulo: 'Orientação antes de enviar: fotos do produto e imagem da embalagem',
     quadros: [
-      { titulo: 'Computador', rota: '/adm/configuracoes?aba=identidade-visual&previa=identidade&logo=largo', largura: COMPUTADOR, altura: 2600 },
-      { titulo: 'Celular', rota: '/adm/configuracoes?aba=identidade-visual&previa=identidade&logo=largo', largura: CELULAR, altura: 3400 },
+      { titulo: 'Produto no computador', rota: `/adm/produtos?previa=envio&clicar=${encodeURIComponent('Novo produto')}`, largura: COMPUTADOR, altura: 1400 },
+      { titulo: 'Produto no celular', rota: `/adm/produtos?previa=envio&clicar=${encodeURIComponent('Novo produto')}`, largura: CELULAR, altura: 1800 },
+      { titulo: 'Nova embalagem no computador', rota: `/adm/embalagens?previa=envio&clicar=${encodeURIComponent('+ Cadastrar nova embalagem')}`, largura: COMPUTADOR, altura: 900 },
+      { titulo: 'Nova embalagem no celular', rota: `/adm/embalagens?previa=envio&clicar=${encodeURIComponent('+ Cadastrar nova embalagem')}`, largura: CELULAR, altura: 900 },
     ],
   },
 };
