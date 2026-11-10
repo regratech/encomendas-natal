@@ -17,12 +17,12 @@ const conjuntoAplicado = () => estiloDoApp()?.dataset.conjunto;
 
 afterEach(() => estiloDoApp()?.remove());
 
-async function abrir(repos: Repositorios = criarRepositoriosLocais(localStorage), u: Usuario = userEvent.setup()) {
+async function abrir(repos: Repositorios = criarRepositoriosLocais(localStorage), u: Usuario = userEvent.setup(), parte = 'Identidade visual da vitrine') {
   renderizarApp('/adm/configuracoes?aba=identidade-visual', { repositorios: repos });
   await u.type(await screen.findByLabelText('E-mail'), ACESSO_ADM.email);
   await u.type(screen.getByLabelText('Senha'), ACESSO_ADM.senha);
   await u.click(screen.getByRole('button', { name: 'Entrar' }));
-  const secao = await screen.findByRole('region', { name: 'Identidade visual' });
+  const secao = await screen.findByRole('region', { name: parte });
   await within(secao).findByRole('radio', { name: 'Ocre' });
   const previa = within(secao).getByRole('group', { name: 'Prévia' });
   return { u, repos, secao, previa };
@@ -36,8 +36,8 @@ const logoDoTopo = () => screen.getByRole('banner').querySelector('img')!;
 
 describe('Configurações › Identidade visual: conjuntos de cores', () => {
   it('mostra os conjuntos da lista, com o Ocre marcado, e a prévia com topo, logo, botões, selo, link e cartão', async () => {
-    const { secao, previa } = await abrir();
-    expect(within(secao).getByRole('heading', { name: 'Identidade visual' })).toBeInTheDocument();
+    const { secao, previa } = await abrir(undefined, undefined, 'Identidade visual do sistema');
+    expect(within(secao).getByRole('heading', { name: 'Identidade visual do sistema' })).toBeInTheDocument();
     const opcoes = within(secao).getAllByRole('radio');
     expect(opcoes.map((o) => o.closest('label')!.textContent)).toEqual(CONJUNTOS_DE_CORES.map((c) => c.nome));
     expect(within(secao).getByRole('radio', { name: 'Ocre' })).toBeChecked();
@@ -50,12 +50,12 @@ describe('Configurações › Identidade visual: conjuntos de cores', () => {
     expect(within(previa).getByRole('link', { name: 'Link de exemplo' })).toHaveClass('text-primary-forte');
     expect(within(previa).getByText('Exemplo de cartão').closest('.cartao')).not.toBeNull();
     // nada mudou ainda: não há o que salvar
-    expect(within(secao).getByRole('button', { name: 'Salvar identidade visual' })).toBeDisabled();
-    expect(within(secao).getByText('As telas já usam este conjunto e este logo.')).toBeInTheDocument();
+    expect(within(secao).getByRole('button', { name: 'Salvar identidade visual do sistema' })).toBeDisabled();
+    expect(within(secao).getByText('As telas já usam este conjunto.')).toBeInTheDocument();
   });
 
   it('escolher um conjunto muda só a prévia; o app e o que está guardado continuam como estavam', async () => {
-    const { u, repos, secao, previa } = await abrir();
+    const { u, repos, secao, previa } = await abrir(undefined, undefined, 'Identidade visual do sistema');
     await waitFor(() => expect(conjuntoAplicado()).toBe('ocre'));
     await u.click(within(secao).getByRole('radio', { name: 'Vinho' }));
 
@@ -74,30 +74,30 @@ describe('Configurações › Identidade visual: conjuntos de cores', () => {
   });
 
   it('salvar aplica o conjunto no app inteiro, guarda no sistema e continua valendo ao abrir de novo', async () => {
-    const { u, repos, secao } = await abrir();
+    const { u, repos, secao } = await abrir(undefined, undefined, 'Identidade visual do sistema');
     await u.click(within(secao).getByRole('radio', { name: 'Azul petróleo' }));
-    await u.click(within(secao).getByRole('button', { name: 'Salvar identidade visual' }));
+    await u.click(within(secao).getByRole('button', { name: 'Salvar identidade visual do sistema' }));
 
     expect(await within(secao).findByText('Salvo')).toBeInTheDocument();
     const azul = conjuntoDeCores('azul-petroleo');
     await waitFor(() => expect(conjuntoAplicado()).toBe('azul-petroleo'));
     expect(estiloDoApp()!.textContent).toContain(`:root:root{--destaque:${azul.claro.destaque};--destaque-forte:${azul.claro.destaqueForte};--destaque-suave:${azul.claro.destaqueSuave};--sobre-destaque:${azul.claro.sobreDestaque}}`);
     expect(estiloDoApp()!.textContent).toContain(`:root:root.dark{--destaque:${azul.escuro.destaque};`);
-    expect(await repos.identidade.obter()).toEqual({ conjunto: 'azul-petroleo' });
-    expect(within(secao).getByRole('button', { name: 'Salvar identidade visual' })).toBeDisabled();
+    expect(await repos.identidade.obter()).toEqual({ conjunto: 'ocre', conjuntoDoSistema: 'azul-petroleo' });
+    expect(within(secao).getByRole('button', { name: 'Salvar identidade visual do sistema' })).toBeDisabled();
 
     // abrir de novo (outra aba, outro dia): antes de qualquer tela, as cores vistas por último já entram
     cleanup();
     estiloDoApp()!.remove();
-    expect(JSON.parse(localStorage.getItem(CHAVE_DA_IDENTIDADE_NO_NAVEGADOR)!)).toEqual({ conjunto: 'azul-petroleo' });
+    expect(JSON.parse(localStorage.getItem(CHAVE_DA_IDENTIDADE_NO_NAVEGADOR)!)).toEqual({ conjunto: 'ocre', conjuntoDoSistema: 'azul-petroleo' });
     aplicarIdentidadeGuardada();
     expect(conjuntoAplicado()).toBe('azul-petroleo');
 
-    // e a loja do cliente usa o mesmo conjunto, lido do sistema
+    // e a loja do cliente continua com o conjunto da vitrine (10/11/2026: cada parte com o seu)
     estiloDoApp()!.remove();
     localStorage.removeItem(CHAVE_DA_IDENTIDADE_NO_NAVEGADOR);
     renderizarApp('/', { repositorios: repos });
-    await waitFor(() => expect(conjuntoAplicado()).toBe('azul-petroleo'));
+    await waitFor(() => expect(conjuntoAplicado()).toBe('ocre'));
   });
 
   it('quando outro aparelho salva outro conjunto, as cores trocam sozinhas na próxima leitura', async () => {
@@ -110,6 +110,24 @@ describe('Configurações › Identidade visual: conjuntos de cores', () => {
     // é o que a pergunta de versão ao servidor faz quando algo muda (AtualizacaoAoVivo): relê todas as consultas
     await consultas.invalidateQueries();
     await waitFor(() => expect(conjuntoAplicado()).toBe('preto-e-cinza'));
+  });
+});
+
+describe('Configurações › Identidade visual da vitrine e do sistema (10/11/2026)', () => {
+  it('as duas partes aparecem separadas; o conjunto da vitrine vai para a loja e não muda o ADM', async () => {
+    const { u, repos, secao } = await abrir();
+    expect(screen.getByRole('region', { name: 'Identidade visual do sistema' })).toBeInTheDocument();
+    await waitFor(() => expect(conjuntoAplicado()).toBe('ocre'));
+    await u.click(within(secao).getByRole('radio', { name: 'Vinho' }));
+    await u.click(within(secao).getByRole('button', { name: 'Salvar identidade visual da vitrine' }));
+    expect(await within(secao).findByText('Salvo')).toBeInTheDocument();
+    expect(await repos.identidade.obter()).toEqual({ conjunto: 'vinho', conjuntoDoSistema: 'ocre' });
+    // o ADM continua com o conjunto do sistema
+    expect(conjuntoAplicado()).toBe('ocre');
+    expect(within(screen.getByRole('region', { name: 'Identidade visual do sistema' })).getByRole('radio', { name: 'Ocre' })).toBeChecked();
+    cleanup();
+    renderizarApp('/', { repositorios: repos });
+    await waitFor(() => expect(conjuntoAplicado()).toBe('vinho'));
   });
 });
 
@@ -131,10 +149,10 @@ describe('Configurações › Identidade visual: logo do buffet', () => {
     expect(logoDoTopo()).toHaveAttribute('src', '/logo-regra3-escuro.png');
     expect((await repos.identidade.obter()).logo).toBeUndefined();
 
-    await u.click(within(secao).getByRole('button', { name: 'Salvar identidade visual' }));
+    await u.click(within(secao).getByRole('button', { name: 'Salvar identidade visual da vitrine' }));
     expect(await within(secao).findByText('Salvo')).toBeInTheDocument();
     const guardada = await repos.identidade.obter();
-    expect(guardada).toEqual({ conjunto: 'ocre', logo: { tipo: 'image/png', versao: expect.any(String) as string } });
+    expect(guardada).toEqual({ conjunto: 'ocre', conjuntoDoSistema: 'ocre', logo: { tipo: 'image/png', versao: expect.any(String) as string } });
     const endereco = `/api/logo-do-buffet?v=${guardada.logo!.versao}`;
     await waitFor(() => expect(logoDoTopo()).toHaveAttribute('src', endereco));
     expect(within(screen.getByRole('banner')).getByRole('link', { name: 'Logo do buffet' })).toHaveAttribute('href', '/adm/pedidos');
@@ -165,10 +183,10 @@ describe('Configurações › Identidade visual: logo do buffet', () => {
     await u.click(claro(secao).getByRole('button', { name: 'Remover logo' }));
     expect(within(previa).getByRole('img', { name: 'Regra 3' })).toBeInTheDocument();
     expect(logoDoTopo()).toHaveAttribute('data-logo-do-buffet'); // o topo só muda ao salvar
-    await u.click(within(secao).getByRole('button', { name: 'Salvar identidade visual' }));
+    await u.click(within(secao).getByRole('button', { name: 'Salvar identidade visual da vitrine' }));
 
     await waitFor(() => expect(logoDoTopo()).toHaveAttribute('src', '/logo-regra3-escuro.png'));
-    expect(await repos.identidade.obter()).toEqual({ conjunto: 'ocre' });
+    expect(await repos.identidade.obter()).toEqual({ conjunto: 'ocre', conjuntoDoSistema: 'ocre' });
     expect(localStorage.getItem('encomendas:logo-do-buffet')).toBeNull();
     expect(claro(secao).getByLabelText('Enviar logo')).toBeInTheDocument();
   });
@@ -179,7 +197,7 @@ describe('Configurações › Identidade visual: logo do buffet', () => {
     await within(previa).findByRole('img', { name: 'Logo do buffet' });
     await u.click(claro(secao).getByRole('button', { name: 'Remover logo' }));
     expect(within(previa).getByRole('img', { name: 'Regra 3' })).toBeInTheDocument();
-    expect(within(secao).getByRole('button', { name: 'Salvar identidade visual' })).toBeDisabled();
+    expect(within(secao).getByRole('button', { name: 'Salvar identidade visual da vitrine' })).toBeDisabled();
   });
 
   it('recusa arquivo que não é JPG, PNG ou WEBP (SVG, PDF) e arquivo acima de 500 KB, com a mensagem; nada muda', async () => {
@@ -198,7 +216,7 @@ describe('Configurações › Identidade visual: logo do buffet', () => {
     expect(within(secao).getByRole('alert')).toHaveTextContent('O logo pode ter no máximo 500 KB.');
 
     expect(within(previa).getByRole('img', { name: 'Regra 3' })).toBeInTheDocument();
-    expect(within(secao).getByRole('button', { name: 'Salvar identidade visual' })).toBeDisabled();
+    expect(within(secao).getByRole('button', { name: 'Salvar identidade visual da vitrine' })).toBeDisabled();
     expect(await repos.identidade.obter()).toEqual({ conjunto: 'ocre' });
 
     // um arquivo no limite passa, e a mensagem some
@@ -255,10 +273,10 @@ describe('Configurações › Identidade visual: os dois logos (fundo claro e fu
     expect(naPrevia).not.toHaveAttribute('data-etiqueta-clara');
     expect(escuro(secao).getByText('Aparece no modo escuro. JPG, PNG ou WEBP, até 500 KB.')).toBeInTheDocument();
 
-    await u.click(within(secao).getByRole('button', { name: 'Salvar identidade visual' }));
+    await u.click(within(secao).getByRole('button', { name: 'Salvar identidade visual da vitrine' }));
     expect(await within(secao).findByText('Salvo')).toBeInTheDocument();
     const guardada = await repos.identidade.obter();
-    expect(guardada).toEqual({ conjunto: 'ocre', logo: antes.logo, logoEscuro: { tipo: 'image/png', versao: expect.any(String) as string } });
+    expect(guardada).toEqual({ conjunto: 'ocre', conjuntoDoSistema: 'ocre', logo: antes.logo, logoEscuro: { tipo: 'image/png', versao: expect.any(String) as string } });
     expect(escuro(secao).getByLabelText('Trocar logo')).toBeInTheDocument();
 
     await waitFor(() => expect(logoDoTopo()).toHaveAttribute('src', `/api/logo-do-buffet?v=${antes.logo!.versao}`));
@@ -272,9 +290,9 @@ describe('Configurações › Identidade visual: os dois logos (fundo claro e fu
     const { u, secao } = await abrir(repos);
     await u.click(escuro(secao).getByRole('button', { name: 'Remover logo' }));
     expect(escuro(secao).getByRole('img', { name: 'Logo do buffet' })).toHaveAttribute('data-etiqueta-clara');
-    await u.click(within(secao).getByRole('button', { name: 'Salvar identidade visual' }));
+    await u.click(within(secao).getByRole('button', { name: 'Salvar identidade visual da vitrine' }));
     await within(secao).findByText('Salvo');
-    expect(await repos.identidade.obter()).toEqual({ conjunto: 'ocre', logo: antes.logo });
+    expect(await repos.identidade.obter()).toEqual({ conjunto: 'ocre', conjuntoDoSistema: 'ocre', logo: antes.logo });
     expect(localStorage.getItem('encomendas:logo-escuro-do-buffet')).toBeNull();
     expect(localStorage.getItem('encomendas:logo-do-buffet')).not.toBeNull();
   });
@@ -287,7 +305,7 @@ describe('Configurações › Identidade visual: os dois logos (fundo claro e fu
     expect(claro(secao).queryByRole('alert')).toBeNull();
     await u.upload(escuro(secao).getByLabelText('Enviar logo'), png('grande.png', TAMANHO_MAXIMO_DO_LOGO + 1));
     await waitFor(() => expect(escuro(secao).getByRole('alert')).toHaveTextContent(MENSAGEM_TAMANHO_DO_LOGO));
-    expect(within(secao).getByRole('button', { name: 'Salvar identidade visual' })).toBeDisabled();
+    expect(within(secao).getByRole('button', { name: 'Salvar identidade visual da vitrine' })).toBeDisabled();
   });
 });
 
@@ -301,7 +319,7 @@ describe('Configurações › Identidade visual: foto de capa e frase da vitrine
     await u.type(within(secao).getByLabelText('Frase da vitrine'), 'Encomendas de Natal');
     expect(await repos.identidade.obter()).toEqual({ conjunto: 'ocre' });
 
-    await u.click(within(secao).getByRole('button', { name: 'Salvar identidade visual' }));
+    await u.click(within(secao).getByRole('button', { name: 'Salvar identidade visual da vitrine' }));
     await waitFor(async () => expect((await repos.identidade.obter()).fraseDaVitrine).toBe('Encomendas de Natal'));
     const guardada = await repos.identidade.obter();
     expect(guardada.capa).toEqual({ tipo: 'image/png', versao: expect.any(String) as string });
@@ -309,7 +327,7 @@ describe('Configurações › Identidade visual: foto de capa e frase da vitrine
     expect(localStorage.getItem('encomendas:capa-do-buffet')).not.toBeNull();
 
     await u.click(campoDaCapa(secao).getByRole('button', { name: 'Remover foto de capa' }));
-    await u.click(within(secao).getByRole('button', { name: 'Salvar identidade visual' }));
+    await u.click(within(secao).getByRole('button', { name: 'Salvar identidade visual da vitrine' }));
     await waitFor(async () => expect((await repos.identidade.obter()).capa).toBeUndefined());
     expect((await repos.identidade.obter()).fraseDaVitrine).toBe('Encomendas de Natal');
     expect(localStorage.getItem('encomendas:capa-do-buffet')).toBeNull();

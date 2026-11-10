@@ -7,7 +7,7 @@ import { ContatoDoResponsavelPeloBuffet } from '@/adm/contato-do-buffet';
 import { SecaoCuponsDeDesconto } from '@/adm/cupons';
 import { SecaoFrete } from '@/adm/frete';
 import { SecaoHorarioDeRetirada } from '@/adm/horario-de-retirada';
-import { SecaoIdentidadeVisual } from '@/adm/identidade-visual';
+import { SecaoIdentidadeDoSistema, SecaoIdentidadeVisual } from '@/adm/identidade-visual';
 import { AbasDasSecoes, CorpoDaSecao, RodapeDaSecao, SecaoDeConfiguracao } from '@/adm/secao-de-configuracao';
 import { SecaoAcessosDaEquipe } from '@/adm/usuarios';
 import { SecaoContatosDaLoja } from '@/adm/contatos-da-loja';
@@ -347,6 +347,8 @@ export function Configuracoes() {
                 <>
                   <SecaoIdentidadeVisual />
                   <SecaoProdutosNaLoja />
+                  {/* as cores do ADM, da cozinha e do entregador, à parte das da vitrine (10/11/2026) */}
+                  <SecaoIdentidadeDoSistema />
                 </>,
               )}
             </>

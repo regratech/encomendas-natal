@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Palette, Pencil, Plus, Trash2, Upload } from 'lucide-react';
+import { Palette, Pencil, Plus, Store, Trash2, Upload } from 'lucide-react';
 import { CorpoDaSecao, RodapeDaSecao, SecaoDeConfiguracao } from '@/adm/secao-de-configuracao';
 import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
 import { CHAVE_DA_CONSULTA_DA_IDENTIDADE, useIdentidadeVisual } from '@/componentes/identidade-visual';
@@ -26,6 +26,7 @@ import {
   erroDoLogo,
   errosDoConjuntoProprio,
   hslParaHex,
+  idDoConjuntoDoSistema,
   logoParaOFundo,
   MAXIMO_DA_FRASE_DA_VITRINE,
   MAXIMO_DO_NOME_DO_CONJUNTO,
@@ -33,6 +34,7 @@ import {
   TIPOS_DO_LOGO,
   type ConjuntoDeCores,
   type ConjuntoProprio,
+  type IdentidadeVisual,
 } from '@/dominio/identidade-visual';
 import { lerComoDataUrl } from '@/lib/ler-arquivo';
 import type { Tema } from '@/lib/tema';
@@ -350,9 +352,167 @@ function FormularioDoConjunto(props: {
 }
 
 /**
- * Configurações › Identidade Visual: o logo do buffet e o conjunto de cores do app (loja e administração). Escolher um
- * conjunto ou um logo muda só a prévia; "Salvar" grava e aplica em todas as telas, neste e nos outros aparelhos.
- * Além dos conjuntos prontos, a pessoa cria, edita e exclui os seus próprios conjuntos (guardados no sistema).
+ * Os conjuntos de cores para escolher (os prontos e os próprios), com criar, editar e excluir os próprios. A lista dos
+ * próprios é uma só, guardada no sistema: serve à vitrine e ao sistema. Escolher marca só nesta tela (`aoMarcar`); quem
+ * grava é o Salvar de cada parte. Um conjunto salvo fica marcado aqui.
+ */
+function EscolhaDoConjunto(props: {
+  marcado: string;
+  guardado: IdentidadeVisual;
+  aoMarcar(id: string): void;
+  aoMudarRascunho(conjunto: ConjuntoDeCores | null): void;
+}) {
+  const { marcado: idMarcado, guardado, aoMarcar, aoMudarRascunho } = props;
+  const { identidade } = useRepositorios();
+  const consultas = useQueryClient();
+  /** O formulário de conjunto próprio aberto: 'novo', o id do que está sendo editado ou nenhum. */
+  const [editando, setEditando] = useState<string | null>(null);
+  const [excluindo, setExcluindo] = useState<string | null>(null);
+  const nomeDoGrupo = useId();
+  const proprios = guardado.proprios ?? [];
+
+  const remover = useMutation({
+    mutationFn: (id: string) => identidade.removerConjunto(id),
+    onSuccess: (nova) => {
+      consultas.setQueryData(CHAVE_DA_CONSULTA_DA_IDENTIDADE, nova);
+      setExcluindo(null);
+    },
+  });
+
+  async function salvarConjunto(dados: { id?: string; nome: string; cor: string }) {
+    const resposta = await identidade.salvarConjunto(dados);
+    consultas.setQueryData(CHAVE_DA_CONSULTA_DA_IDENTIDADE, resposta.identidade);
+    // o conjunto salvo fica marcado: aparece na prévia e vai para as telas com o Salvar desta parte
+    aoMarcar(resposta.conjunto.id);
+    setEditando(null);
+  }
+
+  const dosProprios = proprios.map(conjuntoDoProprio);
+  const marcado = [...CONJUNTOS_LEGIVEIS, ...dosProprios].find((c) => c.id === idMarcado) ?? conjuntoDeCores(CONJUNTO_PADRAO);
+  const aExcluir = proprios.find((p) => p.id === excluindo);
+  const aEditar = proprios.find((p) => p.id === editando);
+  const emUso = (id: string) => id === guardado.conjunto || id === idDoConjuntoDoSistema(guardado);
+
+  return (
+    <div className="grid gap-3">
+      <fieldset className="grid gap-2">
+        <legend className="sobretitulo mb-2">Conjunto de cores</legend>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {[...CONJUNTOS_LEGIVEIS.map((c) => ({ c, proprio: false })), ...dosProprios.map((c) => ({ c, proprio: true }))].map(({ c, proprio }) => (
+            <div key={c.id} className="flex min-w-0 flex-col gap-1">
+              <label className="relative flex-1 cursor-pointer">
+                <input type="radio" name={nomeDoGrupo} value={c.id} checked={c.id === idMarcado} onChange={() => aoMarcar(c.id)} className="peer sr-only" />
+                <span className="flex h-full flex-col gap-2 break-words rounded-md border border-input bg-card p-2.5 text-sm transition-[border-color,box-shadow] hover:border-foreground/40 peer-checked:border-foreground peer-checked:font-semibold peer-checked:shadow-[inset_0_0_0_1px_hsl(var(--tinta))] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2">
+                  <Amostra conjunto={c} />
+                  {c.nome}
+                </span>
+              </label>
+              {proprio && (
+                <div className="flex gap-1">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Editar o conjunto ${c.nome}`}
+                    title="Editar"
+                    onClick={() => {
+                      setExcluindo(null);
+                      setEditando(c.id);
+                    }}
+                  >
+                    <Pencil aria-hidden />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Excluir o conjunto ${c.nome}`}
+                    title="Excluir"
+                    onClick={() => {
+                      remover.reset();
+                      setEditando(null);
+                      setExcluindo(c.id);
+                    }}
+                  >
+                    <Trash2 aria-hidden />
+                  </Button>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </fieldset>
+
+      {aExcluir && (
+        <div role="group" aria-label={`Excluir o conjunto ${aExcluir.nome}?`} className="grid gap-2 rounded-md bg-muted px-3 py-2.5 text-sm">
+          <p>
+            {/* padrão-dos-textos: manter (Ocre é o nome do conjunto de cores) */}
+            Excluir o conjunto {aExcluir.nome}?{emUso(aExcluir.id) ? ' As telas usam este conjunto e voltam para o Ocre.' : ''}
+          </p>
+          {remover.isError && <Alerta className="mb-0">Não foi possível excluir.</Alerta>}
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="outline" size="sm" disabled={remover.isPending} onClick={() => remover.mutate(aExcluir.id)}>
+              Excluir
+            </Button>
+            <Button type="button" variant="ghost" size="sm" disabled={remover.isPending} onClick={() => setExcluindo(null)}>
+              Cancelar
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {editando !== null && (editando === 'novo' || aEditar) ? (
+        <FormularioDoConjunto
+          key={editando}
+          inicial={aEditar}
+          corInicial={hslParaHex(marcado.claro.destaque)}
+          existentes={proprios}
+          aoSalvar={salvarConjunto}
+          aoCancelar={() => setEditando(null)}
+          aoMudarRascunho={aoMudarRascunho}
+        />
+      ) : (
+        <div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setExcluindo(null);
+              setEditando('novo');
+            }}
+          >
+            <Plus aria-hidden />
+            Novo conjunto de cores
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** O conjunto com este id entre os que a tela mostra (os prontos legíveis e os próprios); sem ele, o padrão. */
+function conjuntoMarcado(id: string, proprios: readonly ConjuntoProprio[]): ConjuntoDeCores {
+  return [...CONJUNTOS_LEGIVEIS, ...proprios.map(conjuntoDoProprio)].find((c) => c.id === id) ?? conjuntoDeCores(CONJUNTO_PADRAO);
+}
+
+/** O conjunto marcado numa parte: começa no guardado e volta para ele quando o marcado é excluído (aqui ou em outro aparelho). */
+function useConjuntoMarcado(guardado: IdentidadeVisual | undefined, doGuardado: (g: IdentidadeVisual) => string) {
+  const [conjunto, setConjunto] = useState<string>();
+  const proprios = guardado?.proprios ?? [];
+  const existe = (id: string | undefined) => CONJUNTOS_LEGIVEIS.some((c) => c.id === id) || proprios.some((p) => p.id === id);
+  const sumiu = conjunto !== undefined && !!guardado && !existe(conjunto);
+  const valorGuardado = guardado ? doGuardado(guardado) : undefined;
+  useEffect(() => {
+    if (valorGuardado !== undefined && (conjunto === undefined || sumiu)) setConjunto(valorGuardado);
+  }, [valorGuardado, conjunto, sumiu]);
+  return [conjunto, setConjunto] as const;
+}
+
+/**
+ * Configurações › Identidade visual da vitrine (10/11/2026): o que os clientes veem. Os logos do buffet, a capa e a frase
+ * da vitrine e o conjunto de cores das páginas dos clientes. Escolher muda só a prévia; "Salvar" grava e aplica nas
+ * páginas dos clientes, neste e nos outros aparelhos. O ADM, a cozinha e o entregador ficam com a identidade do sistema.
  */
 export function SecaoIdentidadeVisual() {
   const { identidade } = useRepositorios();
@@ -361,7 +521,8 @@ export function SecaoIdentidadeVisual() {
   // fora do Regra 3, sem logo próprio, as prévias mostram o "Importar logo" no lugar do logo do sistema (05/11/2026)
   const ehRegra3 = useEhORegra3();
   const semLogo = ehRegra3 ? undefined : <QuadroImportarLogo />;
-  const [conjunto, setConjunto] = useState<string>();
+  const guardado = atual.data;
+  const [conjunto, setConjunto] = useConjuntoMarcado(guardado, (g) => g.conjunto);
   /** `undefined`: fica o logo guardado; `null`: tirar o logo; texto: o arquivo novo (dataURL). Um para cada fundo. */
   const [logoNovo, setLogoNovo] = useState<string | null>();
   const [logoEscuroNovo, setLogoEscuroNovo] = useState<string | null>();
@@ -369,21 +530,8 @@ export function SecaoIdentidadeVisual() {
   const [capaNova, setCapaNova] = useState<string | null>();
   const [frase, setFrase] = useState<string>();
   const [salvo, setSalvo] = useState(false);
-  /** O formulário de conjunto próprio aberto: 'novo', o id do que está sendo editado ou nenhum. */
-  const [editando, setEditando] = useState<string | null>(null);
   const [rascunho, setRascunho] = useState<ConjuntoDeCores | null>(null);
-  const [excluindo, setExcluindo] = useState<string | null>(null);
-  const nomeDoGrupo = useId();
   const idDaFrase = useId();
-
-  const guardado = atual.data;
-  const proprios = guardado?.proprios ?? [];
-  const existe = (id: string | undefined) => CONJUNTOS_LEGIVEIS.some((c) => c.id === id) || proprios.some((p) => p.id === id);
-  const conjuntoSumiu = conjunto !== undefined && !!guardado && !existe(conjunto);
-  useEffect(() => {
-    // primeira leitura, ou o conjunto marcado foi excluído (aqui ou em outro aparelho): vale o que está guardado
-    if (guardado && (conjunto === undefined || conjuntoSumiu)) setConjunto(guardado.conjunto);
-  }, [guardado, conjunto, conjuntoSumiu]);
 
   const salvar = useMutation({
     mutationFn: () => identidade.salvar({ conjunto: conjunto!, logo: logoNovo, logoEscuro: logoEscuroNovo, capa: capaNova, fraseDaVitrine: frase }),
@@ -397,26 +545,8 @@ export function SecaoIdentidadeVisual() {
     },
   });
 
-  const remover = useMutation({
-    mutationFn: (id: string) => identidade.removerConjunto(id),
-    onSuccess: (nova) => {
-      consultas.setQueryData(CHAVE_DA_CONSULTA_DA_IDENTIDADE, nova);
-      setExcluindo(null);
-    },
-  });
-
-  async function salvarConjunto(dados: { id?: string; nome: string; cor: string }) {
-    const resposta = await identidade.salvarConjunto(dados);
-    consultas.setQueryData(CHAVE_DA_CONSULTA_DA_IDENTIDADE, resposta.identidade);
-    // o conjunto salvo fica marcado: aparece na prévia e vai para as telas com "Salvar Identidade Visual"
-    setConjunto(resposta.conjunto.id);
-    setSalvo(false);
-    setEditando(null);
-  }
-
-
   const secao = (conteudo: ReactNode) => (
-    <SecaoDeConfiguracao titulo="Identidade visual" icone={Palette}>
+    <SecaoDeConfiguracao titulo="Identidade visual da vitrine" icone={Store}>
       {() => conteudo}
     </SecaoDeConfiguracao>
   );
@@ -433,9 +563,7 @@ export function SecaoIdentidadeVisual() {
       </CorpoDaSecao>,
     );
 
-  const dosProprios = proprios.map(conjuntoDoProprio);
-  const marcado = [...CONJUNTOS_LEGIVEIS, ...dosProprios].find((c) => c.id === conjunto) ?? conjuntoDeCores(CONJUNTO_PADRAO);
-  const naPrevia = rascunho ?? marcado;
+  const naPrevia = rascunho ?? conjuntoMarcado(conjunto, guardado.proprios ?? []);
   const logoDaPrevia = logoNovo === null ? undefined : (logoNovo ?? (guardado.logo ? enderecoDoLogo(guardado.logo) : undefined));
   const logoEscuroDaPrevia = logoEscuroNovo === null ? undefined : (logoEscuroNovo ?? (guardado.logoEscuro ? enderecoDoLogo(guardado.logoEscuro, 'escuro') : undefined));
   const capaDaPrevia = capaNova === null ? undefined : (capaNova ?? enderecoDaCapa(guardado.capa));
@@ -443,205 +571,181 @@ export function SecaoIdentidadeVisual() {
   const mudou =
     conjunto !== guardado.conjunto || logoNovo !== undefined || logoEscuroNovo !== undefined || capaNova !== undefined || fraseAtual.trim() !== (guardado.fraseDaVitrine ?? '');
   const PADRAO_DO_ARQUIVO = 'JPG, PNG ou WEBP, até 500 KB.';
-  const aExcluir = proprios.find((p) => p.id === excluindo);
-  const aEditar = proprios.find((p) => p.id === editando);
 
   return secao(
     <>
       <CorpoDaSecao className="gap-5">
-
-      <div className="grid gap-3">
-        <p className="sobretitulo">Logo do buffet</p>
-        <div className="grid gap-5 sm:grid-cols-2">
-          <CampoDoLogo
-            fundo="claro"
-            titulo="Logo para fundo claro"
-            dica={
-              logoDaPrevia
-                ? `Aparece no modo claro. ${PADRAO_DO_ARQUIVO}`
-                : `Aparece no modo claro. ${ehRegra3 ? 'Sem logo próprio, aparece o logo do sistema.' : DICA_SEM_LOGO_DOS_OUTROS} ${PADRAO_DO_ARQUIVO}`
-            }
-            claro={logoDaPrevia}
-            escuro={logoEscuroDaPrevia}
-            semLogo={semLogo}
-            aoEscolher={(arquivo) => {
-              setLogoNovo(arquivo);
-              setSalvo(false);
-            }}
-            aoRemover={() => {
-              // sem logo guardado, tirar o arquivo recém-escolhido é só desistir dele
-              setLogoNovo(guardado.logo ? null : undefined);
-              setSalvo(false);
-            }}
-          />
-          <CampoDoLogo
-            fundo="escuro"
-            titulo="Logo para fundo escuro"
-            dica={
-              logoEscuroDaPrevia
-                ? `Aparece no modo escuro. ${PADRAO_DO_ARQUIVO}`
-                : `Opcional. Aparece no modo escuro. ${logoDaPrevia ? 'Sem ele, o modo escuro usa o logo para fundo claro sobre uma etiqueta clara.' : ehRegra3 ? 'Sem ele, aparece o logo do sistema.' : DICA_SEM_LOGO_DOS_OUTROS} ${PADRAO_DO_ARQUIVO}`
-            }
-            claro={logoDaPrevia}
-            escuro={logoEscuroDaPrevia}
-            semLogo={semLogo}
-            aoEscolher={(arquivo) => {
-              setLogoEscuroNovo(arquivo);
-              setSalvo(false);
-            }}
-            aoRemover={() => {
-              setLogoEscuroNovo(guardado.logoEscuro ? null : undefined);
-              setSalvo(false);
-            }}
-          />
-        </div>
-      </div>
-
-      <div className="grid gap-3">
-        <p className="sobretitulo">Vitrine</p>
-        <CampoDaCapa
-          capa={capaDaPrevia}
-          aoEscolher={(arquivo) => {
-            setCapaNova(arquivo);
-            setSalvo(false);
-          }}
-          aoRemover={() => {
-            // sem capa guardada, tirar o arquivo recém-escolhido é só desistir dele
-            setCapaNova(guardado.capa ? null : undefined);
-            setSalvo(false);
-          }}
-        />
-        <div className="grid gap-1.5">
-          <Label htmlFor={idDaFrase}>Frase da vitrine</Label>
-          <Input
-            id={idDaFrase}
-            value={fraseAtual}
-            maxLength={MAXIMO_DA_FRASE_DA_VITRINE}
-            onChange={(e) => {
-              setFrase(e.target.value);
-              setSalvo(false);
-            }}
-          />
-          <p className="text-[13px] text-muted-foreground">Uma frase curta que aparece na vitrine, com até {MAXIMO_DA_FRASE_DA_VITRINE} caracteres.</p>
-        </div>
-      </div>
-
-      <div className="grid gap-3">
-        <fieldset className="grid gap-2">
-          <legend className="sobretitulo mb-2">Conjunto de cores</legend>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {[...CONJUNTOS_LEGIVEIS.map((c) => ({ c, proprio: false })), ...dosProprios.map((c) => ({ c, proprio: true }))].map(({ c, proprio }) => (
-              <div key={c.id} className="flex min-w-0 flex-col gap-1">
-                <label className="relative flex-1 cursor-pointer">
-                  <input
-                    type="radio"
-                    name={nomeDoGrupo}
-                    value={c.id}
-                    checked={c.id === conjunto}
-                    onChange={() => {
-                      setConjunto(c.id);
-                      setSalvo(false);
-                    }}
-                    className="peer sr-only"
-                  />
-                  <span className="flex h-full flex-col gap-2 break-words rounded-md border border-input bg-card p-2.5 text-sm transition-[border-color,box-shadow] hover:border-foreground/40 peer-checked:border-foreground peer-checked:font-semibold peer-checked:shadow-[inset_0_0_0_1px_hsl(var(--tinta))] peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2">
-                    <Amostra conjunto={c} />
-                    {c.nome}
-                  </span>
-                </label>
-                {proprio && (
-                  <div className="flex gap-1">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      aria-label={`Editar o conjunto ${c.nome}`}
-                      title="Editar"
-                      onClick={() => {
-                        setExcluindo(null);
-                        setEditando(c.id);
-                      }}
-                    >
-                      <Pencil aria-hidden />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      aria-label={`Excluir o conjunto ${c.nome}`}
-                      title="Excluir"
-                      onClick={() => {
-                        remover.reset();
-                        setEditando(null);
-                        setExcluindo(c.id);
-                      }}
-                    >
-                      <Trash2 aria-hidden />
-                    </Button>
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        </fieldset>
-
-        {aExcluir && (
-          <div role="group" aria-label={`Excluir o conjunto ${aExcluir.nome}?`} className="grid gap-2 rounded-md bg-muted px-3 py-2.5 text-sm">
-            <p>
-              {/* padrão-dos-textos: manter (Ocre é o nome do conjunto de cores) */}
-              Excluir o conjunto {aExcluir.nome}?{aExcluir.id === guardado.conjunto ? ' As telas usam este conjunto e voltam para o Ocre.' : ''}
-            </p>
-            {remover.isError && <Alerta className="mb-0">Não foi possível excluir.</Alerta>}
-            <div className="flex flex-wrap gap-2">
-              <Button type="button" variant="outline" size="sm" disabled={remover.isPending} onClick={() => remover.mutate(aExcluir.id)}>
-                Excluir
-              </Button>
-              <Button type="button" variant="ghost" size="sm" disabled={remover.isPending} onClick={() => setExcluindo(null)}>
-                Cancelar
-              </Button>
-            </div>
-          </div>
-        )}
-
-        {editando !== null && (editando === 'novo' || aEditar) ? (
-          <FormularioDoConjunto
-            key={editando}
-            inicial={aEditar}
-            corInicial={hslParaHex(marcado.claro.destaque)}
-            existentes={proprios}
-            aoSalvar={salvarConjunto}
-            aoCancelar={() => setEditando(null)}
-            aoMudarRascunho={setRascunho}
-          />
-        ) : (
-          <div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setExcluindo(null);
-                setEditando('novo');
+        <div className="grid gap-3">
+          <p className="sobretitulo">Logo do buffet</p>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <CampoDoLogo
+              fundo="claro"
+              titulo="Logo para fundo claro"
+              dica={
+                logoDaPrevia
+                  ? `Aparece no modo claro. ${PADRAO_DO_ARQUIVO}`
+                  : `Aparece no modo claro. ${ehRegra3 ? 'Sem logo próprio, aparece o logo do sistema.' : DICA_SEM_LOGO_DOS_OUTROS} ${PADRAO_DO_ARQUIVO}`
+              }
+              claro={logoDaPrevia}
+              escuro={logoEscuroDaPrevia}
+              semLogo={semLogo}
+              aoEscolher={(arquivo) => {
+                setLogoNovo(arquivo);
+                setSalvo(false);
               }}
-            >
-              <Plus aria-hidden />
-              Novo conjunto de cores
-            </Button>
+              aoRemover={() => {
+                // sem logo guardado, tirar o arquivo recém-escolhido é só desistir dele
+                setLogoNovo(guardado.logo ? null : undefined);
+                setSalvo(false);
+              }}
+            />
+            <CampoDoLogo
+              fundo="escuro"
+              titulo="Logo para fundo escuro"
+              dica={
+                logoEscuroDaPrevia
+                  ? `Aparece no modo escuro. ${PADRAO_DO_ARQUIVO}`
+                  : `Opcional. Aparece no modo escuro. ${logoDaPrevia ? 'Sem ele, o modo escuro usa o logo para fundo claro sobre uma etiqueta clara.' : ehRegra3 ? 'Sem ele, aparece o logo do sistema.' : DICA_SEM_LOGO_DOS_OUTROS} ${PADRAO_DO_ARQUIVO}`
+              }
+              claro={logoDaPrevia}
+              escuro={logoEscuroDaPrevia}
+              semLogo={semLogo}
+              aoEscolher={(arquivo) => {
+                setLogoEscuroNovo(arquivo);
+                setSalvo(false);
+              }}
+              aoRemover={() => {
+                setLogoEscuroNovo(guardado.logoEscuro ? null : undefined);
+                setSalvo(false);
+              }}
+            />
           </div>
-        )}
-      </div>
+        </div>
 
-      <div className="grid gap-2">
-        <p className="sobretitulo">Prévia</p>
-        <Previa conjunto={naPrevia} logo={logoDaPrevia} logoEscuro={logoEscuroDaPrevia} semLogo={semLogo} />
-        <p className="text-[13px] text-muted-foreground" role="status">
-          {rascunho ? 'A prévia mostra o conjunto que você está montando.' : mudou ? 'A prévia mostra a escolha. As telas só mudam ao salvar.' : 'As telas já usam este conjunto e este logo.'}
-        </p>
-      </div>
+        <div className="grid gap-3">
+          <p className="sobretitulo">Vitrine</p>
+          <CampoDaCapa
+            capa={capaDaPrevia}
+            aoEscolher={(arquivo) => {
+              setCapaNova(arquivo);
+              setSalvo(false);
+            }}
+            aoRemover={() => {
+              // sem capa guardada, tirar o arquivo recém-escolhido é só desistir dele
+              setCapaNova(guardado.capa ? null : undefined);
+              setSalvo(false);
+            }}
+          />
+          <div className="grid gap-1.5">
+            <Label htmlFor={idDaFrase}>Frase da vitrine</Label>
+            <Input
+              id={idDaFrase}
+              value={fraseAtual}
+              maxLength={MAXIMO_DA_FRASE_DA_VITRINE}
+              onChange={(e) => {
+                setFrase(e.target.value);
+                setSalvo(false);
+              }}
+            />
+            <p className="text-[13px] text-muted-foreground">Uma frase curta que aparece na vitrine, com até {MAXIMO_DA_FRASE_DA_VITRINE} caracteres.</p>
+          </div>
+        </div>
 
-      {salvar.isError && <Alerta className="mb-0">{salvar.error instanceof ErroDeAcesso ? salvar.error.message : 'Não foi possível salvar.'}</Alerta>}
+        <EscolhaDoConjunto
+          marcado={conjunto}
+          guardado={guardado}
+          aoMarcar={(id) => {
+            setConjunto(id);
+            setSalvo(false);
+          }}
+          aoMudarRascunho={setRascunho}
+        />
+
+        <div className="grid gap-2">
+          <p className="sobretitulo">Prévia</p>
+          <Previa conjunto={naPrevia} logo={logoDaPrevia} logoEscuro={logoEscuroDaPrevia} semLogo={semLogo} />
+          <p className="text-[13px] text-muted-foreground" role="status">
+            {rascunho ? 'A prévia mostra o conjunto que você está montando.' : mudou ? 'A prévia mostra a escolha. As telas só mudam ao salvar.' : 'As telas já usam este conjunto e este logo.'}
+          </p>
+        </div>
+
+        {salvar.isError && <Alerta className="mb-0">{salvar.error instanceof ErroDeAcesso ? salvar.error.message : 'Não foi possível salvar.'}</Alerta>}
       </CorpoDaSecao>
-      <RodapeDaSecao rotulo="Salvar identidade visual" salvo={salvo && !mudou} desabilitado={salvar.isPending || !mudou} aoClicar={() => salvar.mutate()} />
+      <RodapeDaSecao rotulo="Salvar identidade visual da vitrine" salvo={salvo && !mudou} desabilitado={salvar.isPending || !mudou} aoClicar={() => salvar.mutate()} />
+    </>,
+  );
+}
+
+/**
+ * Configurações › Identidade visual do sistema (10/11/2026): o conjunto de cores do ADM, da cozinha e do entregador, à
+ * parte do da vitrine (os buffets de antes começam com o mesmo conjunto que já usavam). Só as cores: os logos são os da
+ * vitrine. "Salvar" grava só o conjunto do sistema; a vitrine continua como está.
+ */
+export function SecaoIdentidadeDoSistema() {
+  const { identidade } = useRepositorios();
+  const consultas = useQueryClient();
+  const atual = useIdentidadeVisual();
+  const ehRegra3 = useEhORegra3();
+  const semLogo = ehRegra3 ? undefined : <QuadroImportarLogo />;
+  const guardado = atual.data;
+  const [conjunto, setConjunto] = useConjuntoMarcado(guardado, idDoConjuntoDoSistema);
+  const [salvo, setSalvo] = useState(false);
+  const [rascunho, setRascunho] = useState<ConjuntoDeCores | null>(null);
+
+  const salvar = useMutation({
+    // a vitrine vai como está guardada: só o conjunto do sistema muda
+    mutationFn: () => identidade.salvar({ conjunto: guardado!.conjunto, conjuntoDoSistema: conjunto! }),
+    onSuccess: (salva) => {
+      consultas.setQueryData(CHAVE_DA_CONSULTA_DA_IDENTIDADE, salva);
+      setSalvo(true);
+    },
+  });
+
+  const secao = (conteudo: ReactNode) => (
+    <SecaoDeConfiguracao titulo="Identidade visual do sistema" icone={Palette}>
+      {() => conteudo}
+    </SecaoDeConfiguracao>
+  );
+  if (atual.isLoading)
+    return secao(
+      <CorpoDaSecao>
+        <Carregando />
+      </CorpoDaSecao>,
+    );
+  if (!guardado || conjunto === undefined)
+    return secao(
+      <CorpoDaSecao>
+        <Alerta className="mb-0">Não foi possível carregar a identidade visual.</Alerta>
+      </CorpoDaSecao>,
+    );
+
+  const naPrevia = rascunho ?? conjuntoMarcado(conjunto, guardado.proprios ?? []);
+  const mudou = conjunto !== idDoConjuntoDoSistema(guardado);
+  const logo = guardado.logo ? enderecoDoLogo(guardado.logo) : undefined;
+  const logoEscuro = guardado.logoEscuro ? enderecoDoLogo(guardado.logoEscuro, 'escuro') : undefined;
+
+  return secao(
+    <>
+      <CorpoDaSecao className="gap-5">
+        <EscolhaDoConjunto
+          marcado={conjunto}
+          guardado={guardado}
+          aoMarcar={(id) => {
+            setConjunto(id);
+            setSalvo(false);
+          }}
+          aoMudarRascunho={setRascunho}
+        />
+        <div className="grid gap-2">
+          <p className="sobretitulo">Prévia</p>
+          <Previa conjunto={naPrevia} logo={logo} logoEscuro={logoEscuro} semLogo={semLogo} />
+          <p className="text-[13px] text-muted-foreground" role="status">
+            {rascunho ? 'A prévia mostra o conjunto que você está montando.' : mudou ? 'A prévia mostra a escolha. As telas só mudam ao salvar.' : 'As telas já usam este conjunto.'}
+          </p>
+        </div>
+        {salvar.isError && <Alerta className="mb-0">{salvar.error instanceof ErroDeAcesso ? salvar.error.message : 'Não foi possível salvar.'}</Alerta>}
+      </CorpoDaSecao>
+      <RodapeDaSecao rotulo="Salvar identidade visual do sistema" salvo={salvo && !mudou} desabilitado={salvar.isPending || !mudou} aoClicar={() => salvar.mutate()} />
     </>,
   );
 }

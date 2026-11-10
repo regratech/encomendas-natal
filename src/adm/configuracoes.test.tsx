@@ -43,7 +43,7 @@ const PARTES_DE_CADA_PAGINA: [string, RegExp[]][] = [
   ['Frete', [/^frete$/i]],
   ['Cupons de desconto', [/^cupons de desconto$/i]],
   ['Acessos da equipe', [/^acessos da equipe$/i]],
-  ['Identidade visual', [/^identidade visual$/i, /^produtos na loja$/i]],
+  ['Identidade visual', [/^identidade visual da vitrine$/i, /^produtos na loja$/i, /^identidade visual do sistema$/i]],
 ];
 
 /** O painel de uma página, pelo nome da página. */
@@ -148,7 +148,8 @@ describe('ADM: Configurações', () => {
       ['Informações do buffet', /^pagamento$/i, 'Salvar pagamento'],
       ['Informações do buffet', /^contato do responsável pelo buffet$/i, /^salvar contato$/i],
       ['Retirada', /^endereço de retirada$/i, 'Salvar endereço'],
-      ['Identidade visual', /^identidade visual$/i, /^salvar identidade visual$/i],
+      ['Identidade visual', /^identidade visual da vitrine$/i, /^salvar identidade visual da vitrine$/i],
+      ['Identidade visual', /^identidade visual do sistema$/i, /^salvar identidade visual do sistema$/i],
       ['Informações do buffet', /^rodapé da loja$/i, 'Salvar rodapé'],
       ['Identidade visual', /^produtos na loja$/i, 'Salvar produtos na loja'],
     ] as const) {
@@ -183,7 +184,7 @@ describe('ADM: Configurações', () => {
     // só o painel da página escolhida aparece; os outros continuam na página, escondidos
     expect(screen.getAllByRole('tabpanel')).toHaveLength(1);
     expect(screen.getByRole('tabpanel')).toHaveAccessibleName('Identidade visual');
-    expect(screen.getByRole('tabpanel')).toContainElement(parte(/^identidade visual$/i));
+    expect(screen.getByRole('tabpanel')).toContainElement(parte(/^identidade visual da vitrine$/i));
     expect(screen.queryByRole('region', { name: 'Pagamento' })).toBeNull();
     for (const pagina of PAGINAS.filter((t) => t !== 'Identidade visual')) expect(painelDa(pagina)).not.toBeVisible();
   });
