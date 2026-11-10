@@ -3,7 +3,8 @@
  * Produtos) e "Receitas Festa salva" (em Receitas); Produtos ganha as pílulas de categoria de Receitas; Receitas ganha a
  * caixinha em cada linha e a barra da seleção, com "Excluir" (as regras da receita sozinha), "Trocar categoria" e, na aba
  * "Receitas Festa salva", "Copiar para o meu buffet" das receitas que o Regra 3 oferece. O painel do Regra 3 fica numa
- * barra só (busca, "Marcar todos", contagem, "Excluir", "Importar") e com a lista por categoria.
+ * barra só (busca, "Marcar todos", contagem, "Excluir", "Importar") e com a lista por categoria. Desde a proposta 12 o
+ * painel e a cópia das oferecidas saíram das abas (ficam em Nossos modelos).
  */
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -88,33 +89,6 @@ describe('"Produtos Festa salva" e "Receitas Festa salva" (as abas)', () => {
     expect(abas()).toEqual(['Minhas receitas', 'Receitas Festa salva']);
   });
 
-  it('o painel: a busca na barra do alto com "Marcar todos", a contagem, "Excluir" e "Importar"; a lista por categoria, com a marca na linha da cópia', async () => {
-    // a cópia da "Torta de frango" do Regra 3 (id "torta" lá)
-    const repos = criarRepositoriosLocais(localStorage);
-    const produtos = (await repos.produtos.listar()).map((p) => (p.id === 'torta-mousse-de-alho-poro' ? { ...p, origemNoRegra3: 'torta' } : p));
-    localStorage.setItem('encomendas:produtos', JSON.stringify(produtos));
-    const u = await abrir('/adm/produtos', OUTRO_BUFFET, criarRepositoriosLocais(localStorage));
-    await u.click(screen.getByRole('tab', { name: 'Produtos Festa salva' }));
-    const barra = within(await screen.findByRole('toolbar', { name: 'Produtos Festa salva' }));
-    expect(barra.getByRole('searchbox', { name: 'Buscar produto' })).toBeInTheDocument();
-    expect(barra.getByLabelText('Marcar todos')).toBeInTheDocument();
-    expect(barra.getByText('Nenhum selecionado')).toBeInTheDocument();
-    expect(barra.getByRole('button', { name: 'Excluir' })).toBeDisabled();
-    expect(barra.getByRole('button', { name: 'Importar' })).toBeDisabled();
-    await u.click(screen.getByLabelText('Salada de grãos (Saladas)'));
-    expect(barra.getByText('1 selecionado')).toBeInTheDocument();
-    expect(barra.getByRole('button', { name: 'Importar' })).toBeEnabled();
-
-    const lista = screen.getByRole('list', { name: 'Produtos Festa salva' });
-    const tortas = within(lista).getByRole('region', { name: 'Tortas' });
-    expect(within(tortas).getByRole('button', { name: 'Já no seu cardápio' })).toBeInTheDocument();
-    expect(within(tortas).getByText(/R\$/)).toBeInTheDocument();
-    const saladas = within(lista).getByRole('region', { name: 'Saladas' });
-    expect(within(saladas).queryByText('Já no seu cardápio')).toBeNull();
-    // antes de importar: o preço da vitrine do Regra 3, e nenhuma foto em linha nenhuma (10/11/2026)
-    expect(within(saladas).getByText('R$ 42,00')).toBeInTheDocument();
-    expect(lista.querySelector('img, .lucide-utensils-crossed')).toBeNull();
-  });
 });
 
 describe('Produtos: as pílulas de categoria', () => {
@@ -221,48 +195,21 @@ describe('Receitas: a seleção e as ações em lote', () => {
   });
 });
 
-describe('Receitas Festa salva: copiar as receitas oferecidas', () => {
-  let s: ReturnType<typeof servidor>;
-  beforeEach(() => {
-    s = servidor();
-    vi.stubGlobal('fetch', s.fetch);
-  });
-  afterEach(() => vi.unstubAllGlobals());
-
-  it('as oferecidas aparecem na lista; "Copiar para o meu buffet" leva as selecionadas que faltam (a já copiada fica de fora)', async () => {
-    // a cópia da "Massa de torta" do Regra 3 (id "r-torta" lá)
-    const repos = criarRepositoriosLocais(localStorage);
-    const receitas = (await repos.receitas.listar()).map((r) => (r.id === 'torta-de-limao-e-merengue' ? { ...r, origemNoRegra3: 'r-torta' } : r));
-    localStorage.setItem('encomendas:receitas', JSON.stringify(receitas));
-    const copia = receitas.find((r) => r.id === 'torta-de-limao-e-merengue')!;
-    const u = await abrir('/adm/receitas', OUTRO_BUFFET, criarRepositoriosLocais(localStorage));
-    await u.click(screen.getByRole('tab', { name: 'Receitas Festa salva' }));
-    const secao = within(await screen.findByRole('region', { name: 'Receitas Festa salva' }));
-    expect(await secao.findByText('Molho da salada')).toBeInTheDocument();
-    // a já copiada é a receita do buffet (a linha leva até ela)
-    expect(secao.getByRole('link', { name: new RegExp(copia.titulo) })).toBeInTheDocument();
-    await u.click(secao.getByLabelText('Selecionar Molho da salada'));
-    await u.click(secao.getByLabelText(`Selecionar ${copia.titulo}`));
-    await u.click(lote().getByRole('button', { name: 'Copiar para o meu buffet' }));
-    await waitFor(() => expect(s.pedidos.find((p) => p.endereco === '/api/nossos-modelos/receitas/copiar')?.corpo).toEqual({ ids: ['r-salada'] }));
-  });
-});
-
-describe('A barra do painel com o aviso amarelo da plataforma', () => {
+// proposta 12 (10/11/2026): o painel de importar saiu das abas; a barra que acompanha a rolagem é a de Nossos modelos
+describe('A barra de Nossos modelos com o aviso amarelo da plataforma', () => {
   beforeEach(() => vi.stubGlobal('fetch', servidor().fetch));
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
 
-  it('o aviso guarda a própria altura na página e a barra do painel fica logo abaixo dele', async () => {
+  it('o aviso guarda a própria altura na página e a barra de Nossos modelos fica logo abaixo dele', async () => {
     vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
       return this.hasAttribute('data-aviso-da-plataforma') ? 52 : 0;
     });
-    const u = await abrir('/adm/produtos', OUTRO_BUFFET);
+    await abrir('/adm/nossos-modelos', OUTRO_BUFFET);
     await waitFor(() => expect(document.documentElement.style.getPropertyValue('--altura-do-aviso')).toBe('52px'));
-    await u.click(screen.getByRole('tab', { name: 'Produtos Festa salva' }));
-    const barra = await screen.findByRole('toolbar', { name: 'Produtos Festa salva' });
+    const barra = await screen.findByRole('toolbar', { name: 'Produtos' });
     expect(barra.parentElement!.className).toContain('top-[calc(4rem+var(--altura-do-aviso,0px))]');
   });
 
