@@ -1,0 +1,89 @@
+/**
+ * A PRÉVIA LOCAL (pedido da dona de 10/11/2026), só com `npm run previa` (vite.previa.config.ts, porta 4332): fora do
+ * build e das rotas do app. `/preview.html?tela=...` mostra a tela pedida em quadros do tamanho do computador e do
+ * celular; cada quadro abre o app de verdade numa rota, com dados de exemplo em memória (nada é gravado).
+ */
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { BrowserRouter } from 'react-router-dom';
+import { RotasDoApp } from '@/app';
+import { registrarAcessoLocal } from '@/autenticacao/acesso';
+import { criarAcessoLocal } from '@/autenticacao/acesso-local';
+import { ProvedorDeSessao } from '@/autenticacao/sessao';
+import { ProvedorDaIdentidade } from '@/componentes/identidade-visual';
+import { ProvedorDeDados } from '@/dados/contexto';
+import { criarRepositoriosLocais } from '@/dados/repositorios';
+import type { BannerDaVitrine } from '@/dominio/banner-da-vitrine';
+import { aplicarTemaGuardado } from '@/lib/tema';
+import '@/index.css';
+import { Painel } from './painel';
+
+/** Um armazenamento só da memória desta página: a prévia nunca grava nada de verdade. */
+function memoria(): Storage {
+  const dados = new Map<string, string>();
+  return {
+    get length() {
+      return dados.size;
+    },
+    clear: () => dados.clear(),
+    getItem: (k) => dados.get(k) ?? null,
+    key: (i) => [...dados.keys()][i] ?? null,
+    removeItem: (k) => void dados.delete(k),
+    setItem: (k, v) => void dados.set(k, String(v)),
+  };
+}
+
+const FOTOS = ['foto-1.svg', 'foto-2.svg', 'foto-3.svg'].map((id) => ({ id, tipo: 'image/png' }));
+const BANNERS: Record<string, BannerDaVitrine> = {
+  'banner-estatico': { modo: 'estatico', passagem: 'automatica', midias: FOTOS.slice(0, 1) },
+  'banner-automatico': { modo: 'carrossel', passagem: 'automatica', midias: FOTOS },
+  'banner-manual': { modo: 'carrossel', passagem: 'manual', midias: FOTOS },
+};
+
+function montarApp(busca: URLSearchParams) {
+  // o acesso guardado no navegador, como nos testes de tela (só nesta prévia, nunca nas telas publicadas)
+  registrarAcessoLocal(criarAcessoLocal);
+  const previa = busca.get('previa') ?? '';
+  const guardado = memoria();
+  const logo = busca.get('logo');
+  guardado.setItem(
+    'encomendas:identidade-visual',
+    JSON.stringify({
+      conjunto: 'vinho',
+      conjuntoDoSistema: 'azul-petroleo',
+      fraseDaVitrine: 'Encomendas de Natal feitas com carinho',
+      ...(logo && { logo: { tipo: 'image/svg+xml', versao: `logo-${logo}.svg` } }),
+      banner: BANNERS[previa] ?? BANNERS['banner-automatico'],
+    }),
+  );
+  const repositorios = criarRepositoriosLocais(guardado);
+  // o administrador entrado (a vitrine do Regra 3 só abre para ele), menos na página de entrar
+  try {
+    if (busca.get('sem-sessao')) localStorage.removeItem('encomendas:sessao-adm');
+    else localStorage.setItem('encomendas:sessao-adm', '1');
+  } catch {
+    // sem armazenamento
+  }
+  aplicarTemaGuardado(window.location.pathname);
+  const consultas = new QueryClient({ defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } } });
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <QueryClientProvider client={consultas}>
+        <ProvedorDeDados repositorios={repositorios}>
+          <ProvedorDeSessao>
+            <ProvedorDaIdentidade>
+              <BrowserRouter>
+                <RotasDoApp />
+              </BrowserRouter>
+            </ProvedorDaIdentidade>
+          </ProvedorDeSessao>
+        </ProvedorDeDados>
+      </QueryClientProvider>
+    </StrictMode>,
+  );
+}
+
+const busca = new URLSearchParams(window.location.search);
+if (window.location.pathname === '/preview.html' || !busca.get('previa')) createRoot(document.getElementById('root')!).render(<Painel tela={busca.get('tela') ?? ''} />);
+else montarApp(busca);

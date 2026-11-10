@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="500" height="500" viewBox="0 0 500 500">
+  <circle cx="250" cy="250" r="230" fill="#3b2a1a"/>
+  <circle cx="250" cy="250" r="200" fill="none" stroke="#f3e2c4" stroke-width="6"/>
+  <text x="250" y="292" text-anchor="middle" font-family="Georgia, serif" font-size="150" font-weight="700" fill="#f3e2c4">DV</text>
+</svg>
