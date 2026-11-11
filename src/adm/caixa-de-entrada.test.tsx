@@ -32,7 +32,7 @@ function servidor(
     avisos?: AvisoDaPlataforma[];
     itens?: ItemDoBuffet[];
     enviados?: (AvisoDaPlataforma & { destinatarios?: string[] })[];
-    /** A caixa do Regra 3 (a aba "Novidades do Regra 3"). */
+    /** A caixa do Regra 3 (a aba "Novidades Festa salva"). */
     regra3?: boolean;
     /** Os ids (no Regra 3) que o buffet já tem, na lista de Nossos modelos. */
     noBuffet?: string[];
@@ -357,23 +357,23 @@ describe('a central de avisos nas telas', () => {
     expect(within(s1).queryByRole('link', { name: 'Ver em Modelos festa salva' })).toBeNull();
   });
 
-  it('no Regra 3, o ADM que não é da plataforma: sem a aba "Novidades do Regra 3"', async () => {
+  it('no Regra 3, o ADM que não é da plataforma: sem a aba "Novidades Festa salva"', async () => {
     vi.stubGlobal('fetch', servidor({ regra3: true }).fetch);
     const u = userEvent.setup();
     montar('/adm/caixa-de-entrada');
     await entrar(u);
     await screen.findByRole('tab', { name: /Festa salva/ });
-    expect(screen.queryByRole('tab', { name: 'Novidades do Regra 3' })).toBeNull();
+    expect(screen.queryByRole('tab', { name: 'Novidades Festa salva' })).toBeNull();
   });
 
-  it('no Regra 3 (a administradora da plataforma): a aba "Novidades do Regra 3" com as entradas e as do sistema; "Compartilhar" abre a janela e envia aos escolhidos', async () => {
+  it('no Regra 3 (a administradora da plataforma): a aba "Novidades Festa salva" com as entradas e as do sistema; "Compartilhar" abre a janela e envia aos escolhidos', async () => {
     const s = servidor({ regra3: true });
     vi.stubGlobal('fetch', s.fetch);
     const u = userEvent.setup();
     montar('/adm/caixa-de-entrada', { outrosBuffets: true });
     await entrar(u);
-    await u.click(await screen.findByRole('tab', { name: 'Novidades do Regra 3' }));
-    const lista = await screen.findByRole('list', { name: 'Novidades do Regra 3' });
+    await u.click(await screen.findByRole('tab', { name: 'Novidades Festa salva' }));
+    const lista = await screen.findByRole('list', { name: 'Novidades Festa salva' });
     const linhas = within(lista).getAllByRole('listitem');
     expect(linhas).toHaveLength(3);
     expect(linhas[0]).toHaveTextContent('Produto alterado: Torta nova');
@@ -409,8 +409,8 @@ describe('a central de avisos nas telas', () => {
     const u = userEvent.setup();
     montar('/adm/caixa-de-entrada', { outrosBuffets: true });
     await entrar(u);
-    await u.click(await screen.findByRole('tab', { name: 'Novidades do Regra 3' }));
-    const lista = await screen.findByRole('list', { name: 'Novidades do Regra 3' });
+    await u.click(await screen.findByRole('tab', { name: 'Novidades Festa salva' }));
+    const lista = await screen.findByRole('list', { name: 'Novidades Festa salva' });
     await u.click(within(within(lista).getAllByRole('listitem')[1]).getByRole('button', { name: 'Compartilhar' }));
     const janela = within(await screen.findByRole('dialog'));
     expect(await janela.findByText('Já compartilhado com 1 loja: Buffet Um.')).toBeInTheDocument();
@@ -429,8 +429,8 @@ describe('a central de avisos nas telas', () => {
     const u = userEvent.setup();
     montar('/adm/caixa-de-entrada', { outrosBuffets: true });
     await entrar(u);
-    await u.click(await screen.findByRole('tab', { name: 'Novidades do Regra 3' }));
-    const lista = await screen.findByRole('list', { name: 'Novidades do Regra 3' });
+    await u.click(await screen.findByRole('tab', { name: 'Novidades Festa salva' }));
+    const lista = await screen.findByRole('list', { name: 'Novidades Festa salva' });
     await u.click(within(within(lista).getAllByRole('listitem')[0]).getByRole('button', { name: 'Compartilhar' }));
     const janela = within(await screen.findByRole('dialog'));
     expect(await janela.findByText(/está fora da vitrine ou sem receita/)).toBeInTheDocument();
@@ -448,13 +448,13 @@ describe('a central de avisos nas telas', () => {
     expect(within(segundo).getByText('Aviso')).toBeInTheDocument();
   });
 
-  it('num buffet: sem a aba "Novidades do Regra 3"', async () => {
+  it('num buffet: sem a aba "Novidades Festa salva"', async () => {
     vi.stubGlobal('fetch', servidor({ avisos: [AVISO] }).fetch);
     const u = userEvent.setup();
     montar('/adm/caixa-de-entrada');
     await entrar(u);
     await screen.findByRole('tab', { name: /Festa salva/ });
-    expect(screen.queryByRole('tab', { name: 'Novidades do Regra 3' })).toBeNull();
+    expect(screen.queryByRole('tab', { name: 'Novidades Festa salva' })).toBeNull();
   });
 
   it('"Novo aviso" com "Escolher lojas": vai só para os escolhidos; os enviados mostram para quais', async () => {
