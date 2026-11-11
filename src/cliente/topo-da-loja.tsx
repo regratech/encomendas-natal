@@ -1,5 +1,5 @@
 import { Search, ShoppingBag, User, X } from 'lucide-react';
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useSessaoCliente } from '@/autenticacao/sessao';
 import { BotaoDoTema } from '@/componentes/botao-do-tema';
@@ -90,15 +90,29 @@ export function AcoesDoTopo() {
   const { linhas } = useSacola();
   const { pathname } = useLocation();
   const itens = linhas.reduce((soma, l) => soma + l.quantidade, 0);
+  // a sacola pula (11/11/2026) a cada produto a mais: o número da vez troca a `key` e a animação recomeça
+  const [pulo, setPulo] = useState(0);
+  const antes = useRef(itens);
+  useEffect(() => {
+    if (itens > antes.current) setPulo((n) => n + 1);
+    antes.current = itens;
+  }, [itens]);
   return (
     <>
       {pathname === '/' && <BuscaDoTopo />}
-      <Link to="/sacola" aria-label={itens > 0 ? `Sacola, ${itens} ${itens === 1 ? 'item' : 'itens'}` : 'Sacola'} className={botaoRedondo}>
-        <ShoppingBag className="h-5 w-5" aria-hidden />
+      <Link
+        to="/sacola"
+        aria-label={itens > 0 ? `Sacola, ${itens} ${itens === 1 ? 'item' : 'itens'}` : 'Sacola'}
+        data-pulo={pulo > 0 ? pulo : undefined}
+        className={botaoRedondo}
+      >
+        {/* só quem não pediu menos movimento vê a sacola pular e o número estalar */}
+        <ShoppingBag key={`sacola-${pulo}`} className={cn('h-5 w-5', pulo > 0 && 'motion-safe:animate-sacola-pula')} aria-hidden />
         {itens > 0 && (
           <span
+            key={`bolinha-${pulo}`}
             data-bolinha-da-sacola
-            className="numeros absolute -right-0.5 -top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-primary px-1 text-[11px] font-semibold text-primary-foreground"
+            className="numeros motion-safe:animate-bolinha-estala absolute -right-0.5 -top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-primary px-1 text-[11px] font-semibold text-primary-foreground"
           >
             {itens}
           </span>

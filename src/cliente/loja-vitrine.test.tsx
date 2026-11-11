@@ -56,11 +56,11 @@ describe('loja: apresentação do produto', () => {
     expect(lugar(semFoto)).toHaveAttribute('data-foto-do-produto', 'sem-foto');
     // o mesmo tamanho nos dois, para a lista ficar uniforme
     expect(lugar(semFoto).className).toBe(lugar(comFoto).className);
-    expect(lugar(comFoto)).toHaveClass('aspect-square', 'w-[88px]', 'sm:w-[112px]', 'overflow-hidden');
+    expect(lugar(comFoto)).toHaveClass('aspect-square', 'w-[104px]', 'sm:w-[136px]', 'overflow-hidden');
     const foto = lugar(comFoto).querySelector('img')!;
     expect(foto).toHaveAttribute('loading', 'lazy');
-    expect(foto).toHaveAttribute('width', '112');
-    expect(foto).toHaveAttribute('height', '112');
+    expect(foto).toHaveAttribute('width', '136');
+    expect(foto).toHaveAttribute('height', '136');
     expect(foto).toHaveClass('object-cover');
     expect(lugar(semFoto).querySelector('img')).toBeNull();
   });

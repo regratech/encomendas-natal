@@ -61,6 +61,10 @@ const geral = (rota: string, altura: number, alturaNoCelular: number, previa = '
   ];
 };
 
+/** A vitrine viva no ADM (11/11/2026): a aba "Na vitrine", a janela das categorias e a escolha do ícone das Tortas (os textos dos botões, como estão na tela). */
+// padrão-dos-textos: manter
+const ICONES_NA_JANELA = `/adm/produtos?previa=vitrine-viva&clicar=${encodeURIComponent('Na vitrine|Categorias|Ícone da categoria Tortas')}`;
+
 export const TELAS: Record<string, { titulo: string; quadros: Quadro[] }> = {
   'geral-inicio': { titulo: 'Administração geral: início', quadros: geral('/adm/geral', 900, 1700) },
   'geral-lojas': { titulo: 'Administração geral: lojas', quadros: geral('/adm/geral/lojas', 900, 1300) },
@@ -73,6 +77,29 @@ export const TELAS: Record<string, { titulo: string; quadros: Quadro[] }> = {
   'loja-de-testes-caixa': { titulo: 'Loja de testes: caixa de entrada', quadros: geral('/adm/caixa-de-entrada', 600, 800) },
   'outra-loja': { titulo: 'Dentro de outra loja', quadros: geral('/adm/pedidos', 800, 900, 'outra-loja') },
   'outra-loja-produtos': { titulo: 'Dentro de outra loja: produtos (a barra que acompanha a rolagem)', quadros: geral('/adm/produtos', 900, 1100, 'outra-loja') },
+  // a vitrine viva (11/11/2026): cartões com foto grande, a faixa Destaques, os ícones na barra e as animações
+  'vitrine-viva': {
+    titulo: 'Vitrine viva: cartões, destaques e ícones das categorias',
+    quadros: [
+      { titulo: 'Computador', rota: '/?previa=vitrine-viva', largura: COMPUTADOR, altura: 1500 },
+      { titulo: 'Celular', rota: '/?previa=vitrine-viva', largura: CELULAR, altura: 1500 },
+    ],
+  },
+  'vitrine-viva-lista': {
+    titulo: 'Vitrine viva: modo lista (foto maior)',
+    quadros: [
+      { titulo: 'Computador', rota: '/?previa=vitrine-viva-lista', largura: COMPUTADOR, altura: 1500 },
+      { titulo: 'Celular', rota: '/?previa=vitrine-viva-lista', largura: CELULAR, altura: 1500 },
+    ],
+  },
+  'vitrine-viva-adm': {
+    titulo: 'Vitrine viva no ADM: ícone da categoria e destaque na vitrine',
+    quadros: [
+      { titulo: 'Categorias no computador', rota: ICONES_NA_JANELA, largura: COMPUTADOR, altura: 900 },
+      { titulo: 'Categorias no celular', rota: ICONES_NA_JANELA, largura: CELULAR, altura: 1000 },
+      { titulo: 'Produto no computador', rota: `/adm/produtos?previa=vitrine-viva&clicar=${encodeURIComponent('Novo produto')}`, largura: COMPUTADOR, altura: 1400 },
+    ],
+  },
   'banner-estatico': { titulo: 'Banner estático (uma foto)', quadros: banner('banner-estatico') },
   'banner-automatico': { titulo: 'Banner em carrossel automático (3 fotos, 4 segundos cada)', quadros: banner('banner-automatico') },
   'banner-manual': { titulo: 'Banner em carrossel manual (setas dos lados; no celular, arrastar)', quadros: banner('banner-manual') },

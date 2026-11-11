@@ -96,6 +96,12 @@ export function useCategorias() {
   return useQuery({ queryKey: [CHAVE_DAS_CATEGORIAS], queryFn: () => r.categorias.listar() });
 }
 
+/** O ícone de cada categoria da vitrine (11/11/2026); `invalidarCategorias` refaz junto (a chave começa pela das categorias). */
+export function useIconesDasCategorias() {
+  const r = useRepositorios();
+  return useQuery({ queryKey: [CHAVE_DAS_CATEGORIAS, 'icones'], queryFn: () => r.categorias.icones() });
+}
+
 /** Depois de criar, renomear, excluir ou mover uma categoria: refaz a lista e os produtos e receitas (renomear e excluir trocam o nome neles). */
 export function invalidarCategorias(consultas: QueryClient) {
   return Promise.all([CHAVE_DAS_CATEGORIAS, 'produtos', 'receitas'].map((chave) => consultas.invalidateQueries({ queryKey: [chave] })));

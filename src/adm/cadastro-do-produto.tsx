@@ -4,6 +4,7 @@ import { Campo } from '@/componentes/campo';
 import { QuadroEnviarFoto } from '@/componentes/logo';
 import { Alerta } from '@/componentes/pagina';
 import { buttonVariants } from '@/componentes/ui/button';
+import { CaixaDeSelecao } from '@/componentes/ui/caixa-de-selecao';
 import { Label } from '@/componentes/ui/label';
 import { Seletor } from '@/componentes/ui/seletor';
 import { useCategorias } from '@/dados/consultas';
@@ -63,6 +64,8 @@ export interface RascunhoDoCadastro {
   /** Como o produto é vendido ("bandeja", "kg"); vazio: "unidade". */
   unidadeDeVenda: string;
   disponibilidade: Disponibilidade;
+  /** "Destaque na vitrine" (11/11/2026): também na faixa "Destaques" da loja. */
+  destaqueNaVitrine: boolean;
   receitaId: string;
   modoDePreco: ModoDePreco;
   precoInformado: string;
@@ -73,7 +76,7 @@ export interface RascunhoDoCadastro {
 /** Os campos do produto que o cadastro grava. */
 export type DadosDoCadastro = Pick<
   Produto,
-  'nome' | 'descricao' | 'categoria' | 'fotos' | 'videos' | 'videoExterno' | 'pesoOuQuantidade' | 'servePessoas' | 'unidadeDeVenda' | 'disponibilidade' | 'receitaId' | 'modoDePreco' | 'precoInformado'
+  'nome' | 'descricao' | 'categoria' | 'fotos' | 'videos' | 'videoExterno' | 'pesoOuQuantidade' | 'servePessoas' | 'unidadeDeVenda' | 'disponibilidade' | 'destaqueNaVitrine' | 'receitaId' | 'modoDePreco' | 'precoInformado'
 > &
   Partial<Pick<Produto, 'percentualVenda'>>;
 export type ErrosDoCadastro = Partial<Record<'nome' | 'servePessoas' | 'precoInformado' | 'disponibilidade' | 'receita' | 'percentualVenda' | 'linkDoVideo', string>>;
@@ -93,6 +96,7 @@ export function cadastroEmBranco(categoria: Categoria): RascunhoDoCadastro {
     servePessoas: '',
     unidadeDeVenda: '',
     disponibilidade: 'a-venda',
+    destaqueNaVitrine: false,
     receitaId: '',
     modoDePreco: 'informado',
     precoInformado: '',
@@ -112,6 +116,7 @@ export function cadastroDe(p: Produto): RascunhoDoCadastro {
     servePessoas: emTexto(p.servePessoas),
     unidadeDeVenda: p.unidadeDeVenda ?? '',
     disponibilidade: disponibilidadeDe(p),
+    destaqueNaVitrine: p.destaqueNaVitrine === true,
     receitaId: p.receitaId ?? '',
     modoDePreco: modoDePrecoDe(p),
     precoInformado: emTexto(p.precoInformado),
@@ -153,6 +158,8 @@ export function lerCadastro(r: RascunhoDoCadastro, criadoNoAdm: boolean): { dado
       servePessoas: typeof pessoas === 'number' ? pessoas : undefined,
       unidadeDeVenda: r.unidadeDeVenda.split(' ').filter(Boolean).join(' ').slice(0, MAXIMO_DA_UNIDADE_DE_VENDA) || undefined,
       disponibilidade: r.disponibilidade,
+      // só o verdadeiro vai para o produto (desmarcar tira o campo)
+      destaqueNaVitrine: r.destaqueNaVitrine || undefined,
       receitaId: r.receitaId || undefined,
       modoDePreco: r.modoDePreco,
       // o preço digitado fica guardado mesmo no modo calculado: voltar ao informado não o perde
@@ -335,6 +342,7 @@ export function CamposDoCadastro({ rascunho: r, aoMudar, erros, mostrarErros, cr
             </p>
           )}
         </div>
+        <CaixaDeSelecao rotulo="Destaque na vitrine" checked={r.destaqueNaVitrine} onChange={(e) => aoMudar({ destaqueNaVitrine: e.target.checked })} />
         {r.disponibilidade !== 'oculto' && <AvisoDoCusto valor={valorCalculado} temReceita={!!receita} daPlanilha={!criadoNoAdm} />}
         {embalagem && (
           <div className="space-y-1.5">

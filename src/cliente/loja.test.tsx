@@ -60,7 +60,7 @@ describe('loja do cliente', () => {
     const cartao = (await screen.findByText('Torta Mousse de Alho Poró')).closest('article')!;
     const lugar = cartao.querySelector('[data-foto-do-produto]')!;
     expect(lugar).toHaveAttribute('data-foto-do-produto', 'sem-foto');
-    expect(lugar).toHaveClass('aspect-square', 'w-[88px]', 'sm:w-[112px]', 'shrink-0');
+    expect(lugar).toHaveClass('aspect-square', 'w-[104px]', 'sm:w-[136px]', 'shrink-0');
     expect(lugar).toHaveAttribute('aria-hidden');
     expect(cartao.querySelector('img')).toBeNull();
     expect(cartao).not.toHaveTextContent('Tortas');
