@@ -20,6 +20,7 @@ import '@/index.css';
 import { avisosDeMentira } from './avisos-de-mentira';
 import { modelosDeMentira } from './modelos-de-mentira';
 import { Painel } from './painel';
+import { plataformaDeMentira } from './plataforma-de-mentira';
 
 /** Um armazenamento só da memória desta página: a prévia nunca grava nada de verdade. */
 function memoria(): Storage {
@@ -47,15 +48,24 @@ async function montarApp(busca: URLSearchParams) {
   // o acesso guardado no navegador, como nos testes de tela (só nesta prévia, nunca nas telas publicadas)
   const previa = busca.get('previa') ?? '';
   // os anexos dos avisos (11/11/2026): no Regra 3, a administradora da plataforma (o "Novo aviso" aparece)
+  // a Administração geral (11/11/2026): `geral` é a administradora da plataforma no Regra 3 (a Administração geral e a
+  // Loja de Testes); `outra-loja` é ela dentro de outra loja (só nesta aba)
+  const daPlataforma = previa === 'avisos-regra3' || previa === 'geral';
   registrarAcessoLocal(
-    previa === 'avisos-regra3'
+    daPlataforma || previa === 'outra-loja'
       ? (repos) => {
           const local = criarAcessoLocal(repos);
-          return { ...local, estado: async (caminho?: string) => ({ ...(await local.estado(caminho)), outrosBuffets: true }) };
+          return {
+            ...local,
+            estado: async (caminho?: string) => ({
+              ...(await local.estado(caminho)),
+              ...(daPlataforma ? { outrosBuffets: true } : { dentroDoBuffet: { id: 'b1', nome: 'Doces finos' } }),
+            }),
+          };
         }
       : criarAcessoLocal,
   );
-  if (previa === 'avisos' || previa === 'avisos-regra3') avisosDeMentira(previa === 'avisos-regra3');
+  if (previa === 'avisos' || daPlataforma) avisosDeMentira(daPlataforma);
   const guardado = memoria();
   const logo = busca.get('logo');
   guardado.setItem(
@@ -69,7 +79,8 @@ async function montarApp(busca: URLSearchParams) {
   );
   const repositorios = criarRepositoriosLocais(guardado);
   // Modelos festa salva (11/11/2026): a lista e as janelas só de leitura com dados de exemplo, numa loja ou no Regra 3
-  if (previa === 'modelos' || previa === 'modelos-regra3') await modelosDeMentira(repositorios, previa === 'modelos-regra3');
+  if (previa === 'modelos' || previa === 'modelos-regra3' || previa === 'geral') await modelosDeMentira(repositorios, previa !== 'modelos');
+  if (previa === 'geral' || previa === 'outra-loja') plataformaDeMentira();
   // o administrador entrado (a vitrine do Regra 3 só abre para ele), menos na página de entrar
   try {
     if (busca.get('sem-sessao')) localStorage.removeItem('encomendas:sessao-adm');

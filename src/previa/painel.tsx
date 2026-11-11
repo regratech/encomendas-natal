@@ -52,7 +52,27 @@ const EVENTOS_NO_REGRA3 = '/adm/nossos-modelos?aba=eventos&previa=modelos-regra3
 const EVENTOS_NA_LOJA = '/adm/nossos-modelos?aba=eventos&previa=modelos';
 const AVISO_NA_LOJA = '/adm/caixa-de-entrada?previa=avisos&clicar=' + encodeURIComponent('Fotos novas para o Natal');
 
+/** A Administração geral (11/11/2026): cada tela no computador e no celular. */
+const geral = (rota: string, altura: number, alturaNoCelular: number, previa = 'geral'): Quadro[] => {
+  const comPrevia = `${rota}${rota.includes('?') ? '&' : '?'}previa=${previa}`;
+  return [
+    { titulo: 'Computador', rota: comPrevia, largura: COMPUTADOR, altura },
+    { titulo: 'Celular', rota: comPrevia, largura: CELULAR, altura: alturaNoCelular },
+  ];
+};
+
 export const TELAS: Record<string, { titulo: string; quadros: Quadro[] }> = {
+  'geral-inicio': { titulo: 'Administração geral: início', quadros: geral('/adm/geral', 900, 1700) },
+  'geral-lojas': { titulo: 'Administração geral: lojas', quadros: geral('/adm/geral/lojas', 900, 1300) },
+  'geral-avisos': { titulo: 'Administração geral: avisos', quadros: geral('/adm/geral/avisos', 1400, 1900) },
+  'geral-novidades': { titulo: 'Administração geral: novidades', quadros: geral('/adm/geral/novidades', 800, 1000) },
+  'geral-modelos': { titulo: 'Administração geral: modelos', quadros: geral('/adm/geral/modelos', 1100, 1500) },
+
+  'loja-de-testes': { titulo: 'Loja de testes (a administradora da plataforma)', quadros: geral('/adm/pedidos', 800, 900) },
+  'loja-de-testes-modelos': { titulo: 'Loja de testes: os modelos como as lojas veem', quadros: geral('/adm/nossos-modelos', 1000, 1300) },
+  'loja-de-testes-caixa': { titulo: 'Loja de testes: caixa de entrada', quadros: geral('/adm/caixa-de-entrada', 600, 800) },
+  'outra-loja': { titulo: 'Dentro de outra loja', quadros: geral('/adm/pedidos', 800, 900, 'outra-loja') },
+  'outra-loja-produtos': { titulo: 'Dentro de outra loja: produtos (a barra que acompanha a rolagem)', quadros: geral('/adm/produtos', 900, 1100, 'outra-loja') },
   'banner-estatico': { titulo: 'Banner estático (uma foto)', quadros: banner('banner-estatico') },
   'banner-automatico': { titulo: 'Banner em carrossel automático (3 fotos, 4 segundos cada)', quadros: banner('banner-automatico') },
   'banner-manual': { titulo: 'Banner em carrossel manual (setas dos lados; no celular, arrastar)', quadros: banner('banner-manual') },
@@ -139,16 +159,18 @@ export const TELAS: Record<string, { titulo: string; quadros: Quadro[] }> = {
 
 export function Painel({ tela }: { tela: string }) {
   const escolhida = TELAS[tela];
+  const pagina = (mudar: Record<string, string>) => `/preview.html?${new URLSearchParams({ tela, ...mudar })}`;
   return (
     <div className="min-h-screen bg-background p-6 text-foreground">
       <h1 className="font-titulo text-2xl font-semibold">Prévia local</h1>
       <nav className="mt-3 flex flex-wrap gap-2">
         {Object.entries(TELAS).map(([id, t]) => (
-          <a key={id} href={`/preview.html?tela=${id}`} className={`rounded-md border border-border px-3 py-1.5 text-sm ${id === tela ? 'bg-primary text-primary-foreground' : 'bg-card'}`}>
+          <a key={id} href={pagina({ tela: id })} className={`rounded-md border border-border px-3 py-1.5 text-sm ${id === tela ? 'bg-primary text-primary-foreground' : 'bg-card'}`}>
             {t.titulo}
           </a>
         ))}
       </nav>
+
       {escolhida && (
         <section className="mt-6">
           <h2 className="font-titulo text-lg font-semibold">{escolhida.titulo}</h2>
