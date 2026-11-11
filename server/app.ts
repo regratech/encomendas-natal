@@ -56,6 +56,10 @@ import {
   lerEntrada,
   copiarReceitasDoRegra3,
   marcarNoNatal,
+  criarEvento,
+  mudarEvento,
+  excluirEvento,
+  mudarItensDoEvento,
   marcarReceitasOferecidas,
   atualizarComORegra3,
   avisarOsBuffets,
@@ -111,13 +115,23 @@ import { apagarBuffetDeVez, apagarVencidos, ErroDoApagar, type DependenciasDoApa
 import type { BancoDosBuffets } from './banco-de-chaves';
 import { arquivoDoEnvio, limiteDoEnvio, PREFIXO_DOS_ENVIOS, recusaDoEnvio, referenciasDosArgumentos, trocarReferencias } from './envios';
 import { TIPOS_DO_COMPROVANTE, type Pedido } from '@/dominio/pedidos';
+import {
+  MENSAGEM_DATA_INVALIDA,
+  MENSAGEM_EVENTO_DESCONHECIDO,
+  MENSAGEM_EVENTO_SEM_NOME,
+  MENSAGEM_FIM_ANTES_DO_INICIO,
+  MENSAGEM_MAXIMO_DE_EVENTOS,
+  MENSAGEM_MAXIMO_DE_ITENS,
+  MENSAGEM_NOME_DO_EVENTO_EM_USO,
+} from '@/dominio/eventos-dos-modelos';
 import { mensagemDoPedidoNovo, type EnviadorDeEmail } from '@/dominio/notificacoes';
 import { autenticacaoIndisponivel, entrouEm, ErroDeAutenticacao, normalizarEmail, pareceEmail, type Declaracoes, type ServicoDeAutenticacao, type SessaoDoSupabase } from './autenticacao';
 import { contaDoMembro, garantirUsuario, MENSAGEM_EMAIL_DE_OUTRA_CONTA, MENSAGEM_LOGIN_SEM_EMAIL, recusaDoEmail } from './contas-de-acesso';
 import { criarEnviadorDeEmail } from './enviador-de-email';
 import type { CarteiroDeSenha, TipoDoEmailDeSenha } from './carteiro-de-senha';
 import { rotasDoGoogle } from './google';
-import { avisosDaPlataforma, enviarAviso, lerCaixaDeEntrada, marcarComoLidas, MENSAGEM_AVISO_SEM_TEXTO } from './caixa-de-entrada';
+import { anexoParaBaixar, avisosDaPlataforma, enviarAviso, lerAnexo, lerCaixaDeEntrada, marcarComoLidas, MENSAGEM_AVISO_SEM_TEXTO, MENSAGENS_DOS_ANEXOS } from './caixa-de-entrada';
+import { PREFIXO_DOS_ANEXOS } from '@/dominio/anexos-do-aviso';
 import type { MedidorDeDistancia } from '@/dominio/frete';
 import { contaSemSenha, regraPara, type QuemPede } from './politica';
 import { comResponsavelDaSessao, nomeDasDeclaracoes } from './responsavel-da-sessao';
@@ -1684,12 +1698,53 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
       if (!para.length) return c.json({ erro: MENSAGEM_SEM_DESTINATARIOS, acesso: true }, 400);
     }
     try {
-      return c.json({ aviso: await enviarAviso(fonte, { titulo: texto(dados.titulo), texto: texto(dados.texto), ...(para && { para }) }) });
+      // os anexos (11/11/2026): fotos, vídeos e PDF pelo envio de sempre, e links
+      return c.json({ aviso: await enviarAviso(fonte, { titulo: texto(dados.titulo), texto: texto(dados.texto), ...(para && { para }) }, dados.anexos) });
     } catch (erro) {
-      if (erro instanceof Error && erro.message === MENSAGEM_AVISO_SEM_TEXTO) return c.json({ erro: erro.message, acesso: true }, 400);
+      if (erro instanceof Error && (erro.message === MENSAGEM_AVISO_SEM_TEXTO || MENSAGENS_DOS_ANEXOS.includes(erro.message))) return c.json({ erro: erro.message, acesso: true }, 400);
       return responderErro(c, erro);
     }
   });
+
+  /**
+   * Um anexo (foto, vídeo ou PDF) de um aviso (11/11/2026): só o administrador da loja a quem o aviso vale (pela lista do
+   * aviso; o id do anexo precisa estar nele) e, no Regra 3, a administradora da plataforma (os avisos enviados). O vídeo
+   * sai aos pedaços (`Range`), para tocar na hora; o PDF, para baixar.
+   */
+  app.get('/api/caixa-de-entrada/anexos/:aviso/:anexo', async (c) => {
+    const quem = await quemPede(c);
+    if (!quem.adm) return recusar(c, quem);
+    const buffetId = buffetDoPedido(c).id;
+    const todos = buffetId === REGRA_3 && (await ehAdministradorDaPlataforma(c, quem.lidas.adm));
+    const anexo = await anexoParaBaixar(fonte, buffetId, c.req.param('aviso'), c.req.param('anexo'), todos);
+    if (!anexo) return c.json({ erro: 'Arquivo não encontrado' }, 404);
+    const chave = PREFIXO_DOS_ANEXOS + anexo.id;
+    const cache = 'private, max-age=300';
+    if (fonte.enderecoDoArquivo) {
+      const endereco = await fonte.enderecoDoArquivo(REGRA_3, chave);
+      if (!endereco) return c.json({ erro: 'Arquivo não encontrado' }, 404);
+      c.header('Cache-Control', cache);
+      return c.redirect(endereco, 302);
+    }
+    const texto = await lerAnexo(fonte, anexo.id);
+    const conteudo = texto === null ? '' : (JSON.parse(texto) as string);
+    const achado = /^data:([^;,]+);base64,/.exec(conteudo.slice(0, 200));
+    if (!achado || achado[1] !== anexo.mime) return c.json({ erro: 'Arquivo não encontrado' }, 404);
+    const bytes = Buffer.from(conteudo.slice(achado[0].length), 'base64');
+    const disposicao = anexo.tipo === 'arquivo' ? `attachment; filename*=UTF-8''${encodeURIComponent(anexo.nome ?? 'arquivo.pdf')}` : 'inline';
+    return responderComTrechos(c, bytes, { 'Content-Type': achado[1], 'Cache-Control': cache, 'Content-Disposition': disposicao, 'X-Content-Type-Options': 'nosniff' });
+  });
+
+  /** Os bytes inteiros ou, com `Range` ("bytes=100-", "bytes=100-199", "bytes=-500"), só o trecho pedido. */
+  function responderComTrechos(c: Context, bytes: Buffer, cabecalhos: Record<string, string>) {
+    const todos = { ...cabecalhos, 'Accept-Ranges': 'bytes' };
+    const trecho = /^bytes=(\d*)-(\d*)$/.exec(c.req.header('Range') ?? '');
+    if (!trecho || (!trecho[1] && !trecho[2])) return c.body(new Uint8Array(bytes), 200, { ...todos, 'Content-Length': String(bytes.length) });
+    const inicio = trecho[1] ? Number(trecho[1]) : Math.max(0, bytes.length - Number(trecho[2]));
+    const fim = trecho[1] && trecho[2] ? Math.min(Number(trecho[2]), bytes.length - 1) : bytes.length - 1;
+    if (inicio > fim || inicio >= bytes.length) return c.body(null, 416, { 'Content-Range': `bytes */${bytes.length}` });
+    return c.body(new Uint8Array(bytes.subarray(inicio, fim + 1)), 206, { ...todos, 'Content-Range': `bytes ${inicio}-${fim}/${bytes.length}`, 'Content-Length': String(fim - inicio + 1) });
+  }
 
   /**
    * A central de avisos do Regra 3 (desenho de 09/11/2026): as novidades do Regra 3, os destinatários e "Compartilhar".
@@ -1745,10 +1800,17 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
           : undefined;
     if (!origem) return c.json({ erro: MENSAGEM_NOVIDADE_DESCONHECIDA, acesso: true }, 400);
     try {
-      const { aviso, buffets } = await compartilharNovidade(fonte, await buffetsAtivos(), { origem, para: paraDoCorpo(corpo.para), titulo: texto(corpo.titulo), texto: texto(corpo.texto) });
+      const { aviso, buffets } = await compartilharNovidade(fonte, await buffetsAtivos(), {
+        origem,
+        para: paraDoCorpo(corpo.para),
+        titulo: texto(corpo.titulo),
+        texto: texto(corpo.texto),
+        anexos: corpo.anexos,
+      });
       return c.json({ aviso: { id: aviso.id }, buffets });
     } catch (erro) {
       const conhecidas = [
+        ...MENSAGENS_DOS_ANEXOS,
         MENSAGEM_SEM_DESTINATARIOS,
         MENSAGEM_NOVIDADE_DESCONHECIDA,
         MENSAGEM_AVISO_SEM_TEXTO,
@@ -1837,8 +1899,77 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
       await marcarNoNatal(fonte, REGRA_3, corpo.id, corpo.natal);
       return c.json({ ok: true });
     } catch (erro) {
-      if (erro instanceof Error && erro.message === MENSAGEM_PRODUTO_DESCONHECIDO) return c.json({ erro: erro.message, acesso: true }, 400);
-      return responderErro(c, erro);
+      return erroDoEvento(c, erro);
+    }
+  });
+
+  /**
+   * Os eventos de Modelos festa salva (pedido da dona de 11/11/2026): só o administrador do Regra 3, no endereço do Regra 3,
+   * cria, muda, exclui e põe ou tira produtos. As lojas leem os eventos na lista (`GET /api/nossos-modelos`).
+   */
+  const MENSAGENS_DOS_EVENTOS = [
+    MENSAGEM_PRODUTO_DESCONHECIDO,
+    MENSAGEM_PRODUTO_FORA_DOS_MODELOS,
+    MENSAGEM_EVENTO_SEM_NOME,
+    MENSAGEM_DATA_INVALIDA,
+    MENSAGEM_FIM_ANTES_DO_INICIO,
+    MENSAGEM_NOME_DO_EVENTO_EM_USO,
+    MENSAGEM_EVENTO_DESCONHECIDO,
+    MENSAGEM_MAXIMO_DE_EVENTOS,
+    MENSAGEM_MAXIMO_DE_ITENS,
+  ];
+  function erroDoEvento(c: Context, erro: unknown) {
+    if (erro instanceof Error && MENSAGENS_DOS_EVENTOS.includes(erro.message)) return c.json({ erro: erro.message, acesso: true }, 400);
+    return responderErro(c, erro);
+  }
+  async function doAdmDoRegra3NosModelos(c: Context): Promise<Response | undefined> {
+    const quem = await quemPede(c);
+    if (!quem.adm) return recusar(c, quem);
+    if (buffetDoPedido(c).id !== REGRA_3) return c.json({ erro: MENSAGEM_SEM_PERMISSAO, acesso: true }, 403);
+    return undefined;
+  }
+
+  app.post('/api/nossos-modelos/eventos', async (c) => {
+    const recusa = await doAdmDoRegra3NosModelos(c);
+    if (recusa) return recusa;
+    try {
+      return c.json({ evento: await criarEvento(fonte, REGRA_3, await lerCorpo(c)) });
+    } catch (erro) {
+      return erroDoEvento(c, erro);
+    }
+  });
+
+  app.post('/api/nossos-modelos/eventos/:id', async (c) => {
+    const recusa = await doAdmDoRegra3NosModelos(c);
+    if (recusa) return recusa;
+    try {
+      return c.json({ evento: await mudarEvento(fonte, REGRA_3, c.req.param('id'), await lerCorpo(c)) });
+    } catch (erro) {
+      return erroDoEvento(c, erro);
+    }
+  });
+
+  app.post('/api/nossos-modelos/eventos/:id/excluir', async (c) => {
+    const recusa = await doAdmDoRegra3NosModelos(c);
+    if (recusa) return recusa;
+    try {
+      await excluirEvento(fonte, REGRA_3, c.req.param('id'));
+      return c.json({ ok: true });
+    } catch (erro) {
+      return erroDoEvento(c, erro);
+    }
+  });
+
+  app.post('/api/nossos-modelos/eventos/:id/itens', async (c) => {
+    const recusa = await doAdmDoRegra3NosModelos(c);
+    if (recusa) return recusa;
+    const corpo = await lerCorpo(c);
+    if (typeof corpo.dentro !== 'boolean') return c.json({ erro: MENSAGEM_PRODUTO_DESCONHECIDO, acesso: true }, 400);
+    try {
+      await mudarItensDoEvento(fonte, REGRA_3, c.req.param('id'), idsDoCorpo(corpo), corpo.dentro);
+      return c.json({ ok: true });
+    } catch (erro) {
+      return erroDoEvento(c, erro);
     }
   });
   /**

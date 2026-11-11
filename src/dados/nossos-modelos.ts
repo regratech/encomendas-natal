@@ -31,7 +31,21 @@ export interface NossosModelos {
   regra3: boolean;
   produtos: ProdutoDosModelos[];
   receitas: ReceitaDosModelos[];
+  /** Os eventos (11/11/2026), cada um com os ids dos produtos (só os da lista `produtos`). */
+  eventos: EventoDosModelosNaTela[];
 }
+
+/** Um evento de Modelos festa salva como a tela recebe. */
+export interface EventoDosModelosNaTela {
+  id: string;
+  nome: string;
+  inicio?: string;
+  fim?: string;
+  descricao?: string;
+  produtos: string[];
+}
+/** O que a tela manda ao criar ou mudar um evento (o servidor confere). */
+export type DadosDoEventoNaTela = Pick<EventoDosModelosNaTela, 'nome' | 'inicio' | 'fim' | 'descricao'>;
 
 const buscarPadrao: Buscar = (endereco, opcoes) => globalThis.fetch(endereco, opcoes);
 
@@ -41,7 +55,26 @@ export function criarNossosModelos(buscar: Buscar = buscarPadrao) {
   return {
     async listar(): Promise<NossosModelos> {
       const r = await pedir(buscar, base());
-      return { regra3: r.regra3 === true, produtos: (r.produtos as ProdutoDosModelos[]) ?? [], receitas: (r.receitas as ReceitaDosModelos[]) ?? [] };
+      return {
+        regra3: r.regra3 === true,
+        produtos: (r.produtos as ProdutoDosModelos[]) ?? [],
+        receitas: (r.receitas as ReceitaDosModelos[]) ?? [],
+        eventos: Array.isArray(r.eventos) ? (r.eventos as EventoDosModelosNaTela[]) : [],
+      };
+    },
+    /** Os eventos (só o ADM do Regra 3; o servidor confere). */
+    async criarEvento(dados: DadosDoEventoNaTela): Promise<EventoDosModelosNaTela> {
+      return (await pedir(buscar, `${base()}/eventos`, dados)).evento as EventoDosModelosNaTela;
+    },
+    async mudarEvento(id: string, dados: DadosDoEventoNaTela): Promise<EventoDosModelosNaTela> {
+      return (await pedir(buscar, `${base()}/eventos/${encodeURIComponent(id)}`, dados)).evento as EventoDosModelosNaTela;
+    },
+    async excluirEvento(id: string): Promise<void> {
+      await pedir(buscar, `${base()}/eventos/${encodeURIComponent(id)}/excluir`, {});
+    },
+    /** Põe (`dentro`) ou tira produtos do evento. */
+    async itensDoEvento(id: string, ids: string[], dentro: boolean): Promise<void> {
+      await pedir(buscar, `${base()}/eventos/${encodeURIComponent(id)}/itens`, { ids, dentro });
     },
     /** Os produtos com as receitas (a mesma cópia do botão "Produtos Festa salva"). */
     copiarProdutos: (ids: string[]) => produtos.importar(ids),

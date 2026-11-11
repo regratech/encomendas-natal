@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { ACESSO_ADM_DE_TESTE as ACESSO_ADM } from '@/autenticacao/acesso-local';
 import { criarRepositoriosRemotos } from '@/dados/remotos';
 import { PRODUTOS_DA_PLANILHA } from '@/dados/semente';
+import { CHAVE_DOS_EVENTOS } from '@/dominio/eventos-dos-modelos';
 import type { Insumo } from '@/dominio/insumos';
 import type { Produto, Receita } from '@/dominio/produtos';
 import { criarAutenticacaoFalsa } from '../testes/autenticacao-falsa';
@@ -218,7 +219,10 @@ describe('Nossos modelos: a marca do Natal', () => {
     const b = await buffet('b');
     const produtosDoR3 = r3.getItem('encomendas:produtos');
     expect((await marcarNatal(dona, P2.id, false)).status).toBe(200);
-    expect(JSON.parse(r3.getItem(CHAVE_FORA_DO_NATAL)!)).toEqual([P2.id]);
+    // desde 11/11/2026 o Natal é um evento: a marca tira o produto da lista dele
+    const doNatal = () => (JSON.parse(r3.getItem(CHAVE_DOS_EVENTOS)!) as { id: string; produtos: string[] }[]).find((e) => e.id === 'natal')!.produtos;
+    expect(doNatal()).not.toContain(P2.id);
+    expect(r3.getItem(CHAVE_FORA_DO_NATAL)).toBeNull();
     expect((await modelos(dona)).produtos.find((p) => p.id === P2.id)?.natal).toBe(false);
     expect((await modelos(b.adm)).produtos.find((p) => p.id === P2.id)?.natal).toBe(false);
     expect((await modelos(b.adm)).produtos.filter((p) => p.natal)).toHaveLength(PRODUTOS_DA_PLANILHA.length - 1);
@@ -227,7 +231,7 @@ describe('Nossos modelos: a marca do Natal', () => {
     expect((await modelos(b.adm)).produtos.find((p) => p.id === P1.id)?.natal).toBe(true);
     // de volta ao Natal
     expect((await marcarNatal(dona, P2.id, true)).status).toBe(200);
-    expect(JSON.parse(r3.getItem(CHAVE_FORA_DO_NATAL)!)).toEqual([]);
+    expect(doNatal()).toContain(P2.id);
     // um produto que não existe
     const r = await marcarNatal(dona, 'nao-existe', false);
     expect(r.status).toBe(400);

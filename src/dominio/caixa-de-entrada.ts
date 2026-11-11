@@ -15,6 +15,8 @@
  * ainda está na caixa nunca sai; saem só as dos que já saíram, `comLidas`).
  */
 
+import type { AnexoDoAviso } from './anexos-do-aviso';
+
 /** A caixa de cada buffet (os itens de "Meu buffet" e o que já foi lido). */
 export const CHAVE_DA_CAIXA_DO_BUFFET = 'encomendas:caixa-de-entrada';
 /** Os avisos da plataforma, nos dados do Regra 3. */
@@ -60,6 +62,8 @@ export interface AvisoDaPlataforma {
   paraTodos?: boolean;
   /** Uma ação que o aviso oferece (`AcaoDeAtualizarModelo`: "Atualizar com a versão do Festa salva"). */
   acao?: { tipo: string } & Record<string, unknown>;
+  /** Fotos, vídeos, links e arquivos PDF (11/11/2026, `anexos-do-aviso.ts`). */
+  anexos?: AnexoDoAviso[];
 }
 
 /**

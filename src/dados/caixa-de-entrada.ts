@@ -8,7 +8,9 @@ import type { Compartilhamento, NovidadeDoRegra3, OrigemDaNovidade } from '@/dom
 import type { NovidadeDoSistema } from '@/dominio/novidades-do-sistema';
 import { enderecoDaApi } from './base-da-api';
 import { pedir } from './plataforma';
-import type { Buscar } from './remotos';
+import { subirArquivos, type Buscar } from './remotos';
+import { comAbaNoEndereco } from '@/autenticacao/aba';
+import type { AnexoPedido } from '@/dominio/anexos-do-aviso';
 
 const buscarPadrao: Buscar = (endereco, opcoes) => globalThis.fetch(endereco, opcoes);
 const lista = <T>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
@@ -80,8 +82,9 @@ export function criarCaixaDeEntrada(buscar: Buscar = buscarPadrao) {
       return lista((await pedir(buscar, enderecoDaApi(`/plataforma/destinatarios${busca}`))).buffets);
     },
     /** "Compartilhar": devolve a quantos buffets foi. */
-    async compartilhar(pedido: { origem: OrigemDoCompartilhar; para: Para; titulo: string; texto: string }): Promise<number> {
-      const r = await pedir(buscar, enderecoDaApi('/plataforma/compartilhar'), pedido);
+    async compartilhar(pedido: { origem: OrigemDoCompartilhar; para: Para; titulo: string; texto: string; anexos?: AnexoPedido[] }): Promise<number> {
+      const { anexos, ...resto } = pedido;
+      const r = await pedir(buscar, enderecoDaApi('/plataforma/compartilhar'), { ...resto, ...(await comAnexosEnviados(anexos, buscar)) });
       return typeof r.buffets === 'number' ? r.buffets : 0;
     },
     /** Os avisos que o Regra 3 já mandou (só a administradora da plataforma). */
@@ -89,10 +92,21 @@ export function criarCaixaDeEntrada(buscar: Buscar = buscarPadrao) {
       return lista((await pedir(buscar, enderecoDaApi('/plataforma/avisos'))).avisos);
     },
     /** O "Novo aviso": sem `para` (ou `'todos'`), para todos os buffets. */
-    async enviarAviso(titulo: string, texto: string, para: Para = 'todos'): Promise<AvisoDaPlataforma> {
-      return (await pedir(buscar, enderecoDaApi('/plataforma/avisos'), { titulo, texto, ...(para !== 'todos' && { para }) })).aviso as AvisoDaPlataforma;
+    async enviarAviso(titulo: string, texto: string, para: Para = 'todos', anexos: AnexoPedido[] = []): Promise<AvisoDaPlataforma> {
+      return (await pedir(buscar, enderecoDaApi('/plataforma/avisos'), { titulo, texto, ...(para !== 'todos' && { para }), ...(await comAnexosEnviados(anexos, buscar)) }))
+        .aviso as AvisoDaPlataforma;
     },
   };
 }
+
+/** Os anexos com os arquivos já enviados (as data URLs viram `envio:<id>`); sem anexos, nada vai (o pedido de antes). */
+async function comAnexosEnviados(anexos: AnexoPedido[] | undefined, buscar: Buscar): Promise<{ anexos?: AnexoPedido[] }> {
+  if (!anexos?.length) return {};
+  return { anexos: (await subirArquivos(anexos, buscar)) as AnexoPedido[] };
+}
+
+/** O endereço de um anexo (foto, vídeo ou PDF) de um aviso, como o navegador pede (com a vaga da aba, se for preciso). */
+export const enderecoDoAnexo = (avisoId: string, anexoId: string) =>
+  comAbaNoEndereco(enderecoDaApi(`/caixa-de-entrada/anexos/${encodeURIComponent(avisoId)}/${encodeURIComponent(anexoId)}`));
 
 export type ClienteDaCaixa = ReturnType<typeof criarCaixaDeEntrada>;

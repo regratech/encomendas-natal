@@ -43,7 +43,20 @@ import { NOVIDADES_DO_SISTEMA, type NovidadeDoSistema } from '@/dominio/novidade
 import { emFrase } from '@/lib/titulo';
 import type { ProdutoParaVer, ReceitaParaVer } from '@/dominio/modelos-para-ver';
 import { NOME_DOS_MODELOS } from '@/dominio/nome-dos-modelos';
-import { avisosDaPlataforma, avisosDoBuffet, enviarAviso, guardarAviso, novoAviso } from './caixa-de-entrada';
+import {
+  CHAVE_DOS_EVENTOS,
+  conferirDadosDoEvento,
+  eventosGuardados,
+  ID_DO_NATAL,
+  MAXIMO_DE_EVENTOS,
+  MAXIMO_DE_ITENS_NO_EVENTO,
+  MENSAGEM_EVENTO_DESCONHECIDO,
+  MENSAGEM_MAXIMO_DE_EVENTOS,
+  MENSAGEM_MAXIMO_DE_ITENS,
+  NOME_DO_NATAL,
+  type EventoDosModelos,
+} from '@/dominio/eventos-dos-modelos';
+import { anexosPedidos, avisosDaPlataforma, avisosDoBuffet, chavesDosEnvios, comOsAnexos, enviarAviso, guardarAnexos, guardarAviso, novoAviso } from './caixa-de-entrada';
 import { CHAVE_DOS_AVISOS_DA_PLATAFORMA } from '@/dominio/caixa-de-entrada';
 import { CHAVES_DE_QUEM_PEDE, chavesPrevistas } from './chaves-dos-metodos';
 import type { FonteDeDados } from './fonte-de-dados';
@@ -217,6 +230,7 @@ const CHAVES_DA_LEITURA = [
   ...CHAVES_DE_QUEM_PEDE,
   CHAVE_FORA_DO_NATAL,
   CHAVE_RECEITAS_OFERECIDAS,
+  CHAVE_DOS_EVENTOS,
   ...chavesPrevistas('produtos', 'listar', []),
   ...chavesPrevistas('receitas', 'listar', []),
   ...chavesPrevistas('embalagens', 'listar', []),
@@ -235,6 +249,8 @@ interface CatalogoLido {
   foraDoNatal: string[];
   /** Os ids das receitas oferecidas sozinhas (`CHAVE_RECEITAS_OFERECIDAS`). */
   receitasOferecidas: string[];
+  /** Os eventos guardados (`CHAVE_DOS_EVENTOS`); sem a chave, `undefined` (vale o Natal de antes, `eventosDo`). */
+  eventos: EventoDosModelos[] | undefined;
 }
 
 /** O catálogo do Regra 3 como está guardado (as listas cruas, com as fotos como `{ id, tipo }`). */
@@ -255,6 +271,7 @@ async function lerCatalogoDoRegra3(fonte: FonteDeDados): Promise<CatalogoLido> {
       insumos: await repos.insumos.listar(),
       foraDoNatal: cru<string[]>(CHAVE_FORA_DO_NATAL) ?? [],
       receitasOferecidas: cru<string[]>(CHAVE_RECEITAS_OFERECIDAS) ?? [],
+      eventos: eventosGuardados(arm.getItem(CHAVE_DOS_EVENTOS)),
     };
   });
 }
@@ -669,20 +686,40 @@ export interface ReceitaDosModelos {
   /** Só na lista do Regra 3: a receita é oferecida aos buffets. */
   oferecida?: boolean;
 }
+/** Um evento como a tela recebe: os produtos só os da lista (`produtos` de `NossosModelos`). */
+export type EventoNaTela = Omit<EventoDosModelos, 'criadoEm'>;
 export interface NossosModelos {
   /** A lista pedida no próprio Regra 3 (ele vê e arruma o que é oferecido; não copia). */
   regra3: boolean;
   produtos: ProdutoDosModelos[];
   receitas: ReceitaDosModelos[];
+  /** Os eventos (11/11/2026), na ordem em que foram criados. */
+  eventos: EventoNaTela[];
+}
+
+/**
+ * Os eventos do catálogo: os guardados ou, sem a chave, o Natal de antes (os produtos oferecidos menos os marcados fora
+ * do Natal), que a primeira gravação (ou a primeira leitura do ADM do Regra 3) guarda como lista explícita.
+ */
+function eventosDo(catalogo: CatalogoLido): EventoDosModelos[] {
+  if (catalogo.eventos) return catalogo.eventos;
+  const fora = new Set(catalogo.foraDoNatal);
+  return [{ id: ID_DO_NATAL, nome: NOME_DO_NATAL, produtos: catalogo.produtos.filter((p) => oferecido(p, catalogo) && !fora.has(p.id)).map((p) => p.id) }];
 }
 
 /**
  * O que o Regra 3 oferece, com a marca do que o buffet já tem: os produtos oferecidos (da vitrine e com a receita; o já
- * copiado que saiu da vitrine do Regra 3 continua, para poder sair do buffet) e as receitas do Regra 3.
+ * copiado que saiu da vitrine do Regra 3 continua, para poder sair do buffet), as receitas do Regra 3 e os eventos (com
+ * os produtos da lista). No Regra 3, a primeira leitura grava os eventos (o Natal de antes vira a lista explícita); a
+ * leitura de outra loja nunca grava nada no Regra 3.
  */
 export async function nossosModelos(fonte: FonteDeDados, buffetId: string): Promise<NossosModelos> {
-  const catalogo = await lerCatalogoDoRegra3(fonte);
   const regra3 = buffetId === REGRA_3;
+  let catalogo = await lerCatalogoDoRegra3(fonte);
+  if (regra3 && !catalogo.eventos) {
+    await mudarEventos(fonte, buffetId, (eventos) => eventos);
+    catalogo = await lerCatalogoDoRegra3(fonte);
+  }
   let produtosTrazidos = new Set<string>();
   let receitasTrazidas = new Set<string>();
   if (!regra3) {
@@ -693,18 +730,111 @@ export async function nossosModelos(fonte: FonteDeDados, buffetId: string): Prom
       receitasTrazidas = new Set((lerLista<Receita>(arm, CHAVES_DO_CATALOGO.receitas) ?? []).flatMap((r) => origemDaReceita(r, catalogo) ?? []));
     });
   }
-  const foraDoNatal = new Set(catalogo.foraDoNatal);
   const oferecidas = new Set(catalogo.receitasOferecidas);
+  const eventos = eventosDo(catalogo);
+  const doNatal = new Set(eventos.find((e) => e.id === ID_DO_NATAL)?.produtos ?? []);
+  const produtos = catalogo.produtos
+    .filter((p) => oferecido(p, catalogo) || produtosTrazidos.has(p.id))
+    .map((p) => ({ id: p.id, nome: p.nome, categoria: p.categoria, natal: doNatal.has(p.id), noBuffet: produtosTrazidos.has(p.id) }));
+  // em cada evento, só os produtos oferecidos (o que saiu da vitrine do Regra 3 fica guardado, mas não aparece; o já
+  // copiado continua, como na lista)
+  const naLista = new Set(produtos.map((p) => p.id));
   return {
     regra3,
-    produtos: catalogo.produtos
-      .filter((p) => oferecido(p, catalogo) || produtosTrazidos.has(p.id))
-      .map((p) => ({ id: p.id, nome: p.nome, categoria: p.categoria, natal: !foraDoNatal.has(p.id), noBuffet: produtosTrazidos.has(p.id) })),
+    produtos,
     // o Regra 3 vê todas, com a marca de oferecida; os outros buffets, só as oferecidas
     receitas: catalogo.receitas
       .filter((r) => regra3 || oferecidas.has(r.id))
       .map((r) => ({ id: r.id, titulo: r.titulo, categoria: r.categoria, noBuffet: receitasTrazidas.has(r.id), ...(regra3 && { oferecida: oferecidas.has(r.id) }) })),
+    eventos: eventos.map(({ criadoEm: _c, ...e }) => ({ ...e, produtos: e.produtos.filter((id) => naLista.has(id)) })),
   };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Os eventos de Modelos festa salva (pedido da dona de 11/11/2026, `@/dominio/eventos-dos-modelos`): só o ADM do Regra 3
+// cria, muda, exclui e põe ou tira produtos (as rotas conferem; aqui também); as outras lojas só leem (`nossosModelos`).
+
+/**
+ * Muda os eventos numa gravação do Regra 3. Sem a chave, parte do Natal de antes (`eventosDo`), que fica guardado como
+ * lista explícita. `mudar` recebe os eventos e o catálogo e devolve os novos (ou lança a mensagem da recusa).
+ */
+async function mudarEventos<T = void>(
+  fonte: FonteDeDados,
+  buffetId: string,
+  mudar: (eventos: EventoDosModelos[], catalogo: CatalogoLido, arm: Storage) => EventoDosModelos[] | { eventos: EventoDosModelos[]; resultado: T },
+): Promise<T | undefined> {
+  if (buffetId !== REGRA_3) throw new Error('Só o Regra 3 muda os eventos.');
+  const lido = await lerCatalogoDoRegra3(fonte);
+  const exec = fonte.abrir(REGRA_3);
+  await exec.precarregar([...CHAVES_DA_LEITURA, CHAVE_DAS_NOVIDADES_DO_REGRA3]);
+  return exec.executar(async (_repos, arm) => {
+    // os eventos de agora (lidos dentro da gravação: dois ajustes ao mesmo tempo não se perdem)
+    const catalogo = { ...lido, eventos: eventosGuardados(arm.getItem(CHAVE_DOS_EVENTOS)), foraDoNatal: lerLista<string>(arm, CHAVE_FORA_DO_NATAL) ?? [] };
+    const saida = mudar(eventosDo(catalogo), catalogo, arm);
+    const novos = Array.isArray(saida) ? saida : saida.eventos;
+    arm.setItem(CHAVE_DOS_EVENTOS, JSON.stringify(novos));
+    return Array.isArray(saida) ? undefined : saida.resultado;
+  });
+}
+
+const eventoNaTela = ({ criadoEm: _c, ...e }: EventoDosModelos): EventoNaTela => e;
+
+/** Cria um evento (sem produtos) e o registra nas novidades ("Evento novo: {nome}"). Devolve o evento. */
+export async function criarEvento(fonte: FonteDeDados, buffetId: string, dados: Record<string, unknown>): Promise<EventoNaTela> {
+  const evento = await mudarEventos<EventoDosModelos>(fonte, buffetId, (eventos, _catalogo, arm) => {
+    if (eventos.length >= MAXIMO_DE_EVENTOS) throw new Error(MENSAGEM_MAXIMO_DE_EVENTOS);
+    const novo: EventoDosModelos = { id: globalThis.crypto.randomUUID(), ...conferirDadosDoEvento(dados, eventos), produtos: [], criadoEm: new Date().toISOString() };
+    registrarNovidade(arm, { tipo: 'evento-novo', item: 'evento', itemId: novo.id, nome: novo.nome });
+    return { eventos: [...eventos, novo], resultado: novo };
+  });
+  return eventoNaTela(evento!);
+}
+
+/** Muda o nome, as datas e a descrição de um evento (os produtos ficam). */
+export async function mudarEvento(fonte: FonteDeDados, buffetId: string, id: string, dados: Record<string, unknown>): Promise<EventoNaTela> {
+  const evento = await mudarEventos<EventoDosModelos>(fonte, buffetId, (eventos) => {
+    const atual = eventos.find((e) => e.id === id);
+    if (!atual) throw new Error(MENSAGEM_EVENTO_DESCONHECIDO);
+    const { inicio: _i, fim: _f, descricao: _d, ...fixos } = atual;
+    const novo: EventoDosModelos = { ...fixos, ...conferirDadosDoEvento(dados, eventos, id) };
+    return { eventos: eventos.map((e) => (e.id === id ? novo : e)), resultado: novo };
+  });
+  return eventoNaTela(evento!);
+}
+
+/** Exclui um evento (o Natal também). As cópias que as lojas já fizeram ficam com elas. */
+export async function excluirEvento(fonte: FonteDeDados, buffetId: string, id: string) {
+  await mudarEventos(fonte, buffetId, (eventos) => {
+    if (!eventos.some((e) => e.id === id)) throw new Error(MENSAGEM_EVENTO_DESCONHECIDO);
+    return eventos.filter((e) => e.id !== id);
+  });
+}
+
+/**
+ * Põe (`dentro`) ou tira produtos de um evento. Só entram os produtos que o Regra 3 oferece (na vitrine e com a
+ * receita): o que não existe recusa tudo (`MENSAGEM_PRODUTO_DESCONHECIDO`) e o que não é oferecido também
+ * (`MENSAGEM_PRODUTO_FORA_DOS_MODELOS`). Tirar aceita qualquer id (o que saiu da vitrine também sai do evento).
+ */
+export async function mudarItensDoEvento(fonte: FonteDeDados, buffetId: string, id: string, ids: readonly string[], dentro: boolean) {
+  await mudarEventos(fonte, buffetId, (eventos, catalogo) => eventosComItens(eventos, catalogo, id, ids, dentro));
+}
+
+function eventosComItens(eventos: EventoDosModelos[], catalogo: CatalogoLido, id: string, ids: readonly string[], dentro: boolean): EventoDosModelos[] {
+  const evento = eventos.find((e) => e.id === id);
+  if (!evento) throw new Error(MENSAGEM_EVENTO_DESCONHECIDO);
+  const pedidos = [...new Set(ids)];
+  if (!pedidos.length) throw new Error(MENSAGEM_PRODUTO_DESCONHECIDO);
+  let produtos: string[];
+  if (dentro) {
+    for (const pid of pedidos) {
+      const p = catalogo.produtos.find((x) => x.id === pid);
+      if (!p) throw new Error(MENSAGEM_PRODUTO_DESCONHECIDO);
+      if (!oferecido(p, catalogo)) throw new Error(MENSAGEM_PRODUTO_FORA_DOS_MODELOS);
+    }
+    produtos = [...evento.produtos, ...pedidos.filter((pid) => !evento.produtos.includes(pid))];
+    if (produtos.length > MAXIMO_DE_ITENS_NO_EVENTO) throw new Error(MENSAGEM_MAXIMO_DE_ITENS);
+  } else produtos = evento.produtos.filter((pid) => !pedidos.includes(pid));
+  return eventos.map((e) => (e.id === id ? { ...e, produtos } : e));
 }
 
 /**
@@ -773,18 +903,14 @@ export async function marcarReceitasOferecidas(fonte: FonteDeDados, buffetId: st
  */
 export async function marcarNoNatal(fonte: FonteDeDados, buffetId: string, id: string, natal: boolean) {
   if (buffetId !== REGRA_3) throw new Error('Só o Regra 3 marca o Natal.');
-  const exec = fonte.abrir(REGRA_3);
-  await exec.precarregar([...CHAVES_DA_LEITURA, CHAVE_DAS_NOVIDADES_DO_REGRA3]);
-  await exec.executar(async (repos, arm) => {
-    const produtos = lerLista<Produto>(arm, CHAVES_DO_CATALOGO.produtos) ?? (await repos.produtos.listar());
-    const produto = produtos.find((p) => p.id === id);
+  // desde 11/11/2026 o Natal é um evento (`mudarItensDoEvento`): a marca põe e tira o produto da lista dele
+  await mudarEventos(fonte, buffetId, (eventos, catalogo, arm) => {
+    const produto = catalogo.produtos.find((p) => p.id === id);
     if (!produto) throw new Error(MENSAGEM_PRODUTO_DESCONHECIDO);
-    const fora = new Set(lerLista<string>(arm, CHAVE_FORA_DO_NATAL) ?? []);
-    const mudou = natal === fora.has(id);
-    if (natal) fora.delete(id);
-    else fora.add(id);
-    arm.setItem(CHAVE_FORA_DO_NATAL, JSON.stringify([...fora]));
+    const mudou = natal !== (eventos.find((e) => e.id === ID_DO_NATAL)?.produtos.includes(id) ?? false);
+    const novos = eventosComItens(eventos, catalogo, ID_DO_NATAL, [id], natal);
     if (mudou) registrarNovidade(arm, { tipo: natal ? 'natal-entrou' : 'natal-saiu', item: 'produto', itemId: id, nome: produto.nome });
+    return novos;
   });
 }
 
@@ -1055,7 +1181,7 @@ function jaReceberam(registro: RegistroDoRegra3, avisos: readonly AvisoDaPlatafo
     const entrada = registro.entradas.find((e) => e.id === origem.id);
     if (!entrada) return lojas;
     somar(recebidosDe(entrada.compartilhado, avisos));
-    if (ehDeConteudo(entrada.tipo)) avisosDoModelo(entrada.item, entrada.itemId, entrada.em).forEach((a) => somar(a.para ?? []));
+    if (ehDeConteudo(entrada.tipo) && entrada.item !== 'evento') avisosDoModelo(entrada.item, entrada.itemId, entrada.em).forEach((a) => somar(a.para ?? []));
   } else {
     const hoje = diaEmSaoPaulo(agora);
     const doItem = registro.entradas.filter((e) => e.item === origem.item && e.itemId === origem.id && ehDeConteudo(e.tipo));
@@ -1079,6 +1205,8 @@ function itemDaOrigem(registro: RegistroDoRegra3, origem: OrigemDoCompartilhar):
   if (origem.tipo === 'modelo') return { item: origem.item, id: origem.id };
   const entrada = registro.entradas.find((e) => e.id === origem.id);
   if (!entrada) throw new Error(MENSAGEM_NOVIDADE_DESCONHECIDA);
+  // o evento novo (11/11/2026) vai só como aviso: a loja vê o evento em Modelos festa salva
+  if (entrada.item === 'evento') return undefined;
   return { item: entrada.item, id: entrada.itemId };
 }
 
@@ -1143,7 +1271,7 @@ export async function destinatarios(
 export async function compartilharNovidade(
   fonte: FonteDeDados,
   ativos: readonly Destinatario[],
-  pedido: { origem: OrigemDoCompartilhar; para: 'todos' | readonly string[]; titulo: string; texto: string },
+  pedido: { origem: OrigemDoCompartilhar; para: 'todos' | readonly string[]; titulo: string; texto: string; anexos?: unknown },
 ): Promise<{ aviso: AvisoDaPlataforma; buffets: number }> {
   const podem = new Set(ativos.map((b) => b.id).filter((id) => id !== REGRA_3));
   const { origem } = pedido;
@@ -1156,6 +1284,8 @@ export async function compartilharNovidade(
   const ja = jaReceberam(registroLido, avisosLidos, origem, new Date().toISOString());
   const para = pedido.para === 'todos' ? [...podem].filter((id) => !ja.has(id)) : [...new Set(pedido.para)].filter((id) => podem.has(id));
   if (!para.length) throw new Error(pedido.para === 'todos' && podem.size ? MENSAGEM_JA_RECEBERAM : MENSAGEM_SEM_DESTINATARIOS);
+  // os anexos (11/11/2026): conferidos antes de tudo; os arquivos entram na mesma gravação do aviso
+  const anexosDaTela = anexosPedidos(pedido.anexos);
   const aviso = novoAviso({
     tipo,
     titulo: pedido.titulo,
@@ -1170,8 +1300,9 @@ export async function compartilharNovidade(
   const todasAsLojas = [...new Set([...recebidosDe(anterior, avisosLidos), ...para])];
   const marca: Compartilhamento = { em: aviso.em, buffets: todasAsLojas.length, avisoId: aviso.id, para: todasAsLojas };
   const exec = fonte.abrir(REGRA_3);
-  await exec.precarregar([...CHAVES_DAS_NOVIDADES, CHAVE_RECEITAS_OFERECIDAS, CHAVE_DOS_AVISOS_DA_PLATAFORMA]);
-  await exec.executar(async (_repos, arm) => {
+  await exec.precarregar([...CHAVES_DAS_NOVIDADES, CHAVE_RECEITAS_OFERECIDAS, CHAVE_DOS_AVISOS_DA_PLATAFORMA, ...chavesDosEnvios(anexosDaTela)]);
+  const gravado = await exec.executar(async (_repos, arm) => {
+    const comAnexos = comOsAnexos(aviso, guardarAnexos(arm, anexosDaTela));
     if (origem.tipo !== 'modelo') {
       const registro = registroGuardado(arm.getItem(CHAVE_DAS_NOVIDADES_DO_REGRA3));
       arm.setItem(CHAVE_DAS_NOVIDADES_DO_REGRA3, JSON.stringify(comCompartilhamento(registro, origem, marca)));
@@ -1180,9 +1311,10 @@ export async function compartilharNovidade(
       const oferecidas = lerLista<string>(arm, CHAVE_RECEITAS_OFERECIDAS) ?? [];
       if (!oferecidas.includes(item.id)) arm.setItem(CHAVE_RECEITAS_OFERECIDAS, JSON.stringify([...oferecidas, item.id]));
     }
-    guardarAviso(arm, aviso);
+    guardarAviso(arm, comAnexos);
+    return comAnexos;
   });
-  return { aviso, buffets: para.length };
+  return { aviso: gravado, buffets: para.length };
 }
 
 /**

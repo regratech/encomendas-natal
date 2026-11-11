@@ -15,7 +15,9 @@
  * Não confundir com Configurações › Notificações (`notificacoes.tsx`, o registro dos e-mails mandados aos clientes).
  */
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
-import { Bell, Megaphone, Sparkles, Store } from 'lucide-react';
+import { Bell, Megaphone, Paperclip, Sparkles, Store } from 'lucide-react';
+import { AnexosDoAviso, anexosParaEnviar, EscolhaDosAnexos, type AnexoEscolhido } from '@/adm/anexos-do-aviso';
+import { anexosDoAviso } from '@/dominio/anexos-do-aviso';
 import { useEffect, useId, useMemo, useState, type FormEvent } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { EscolhaDosBuffets, escolhaPronta, JanelaDeCompartilhar, paraDaEscolha, resultadoDoEnvio, CHAVE_DOS_DESTINATARIOS, type Escolha } from '@/adm/janela-de-compartilhar';
@@ -51,6 +53,8 @@ const CHAVE_DAS_NOVIDADES = ['novidades-do-regra3'];
 const INTERVALO_DO_SINO = 60_000;
 
 export const NENHUMA_NOVIDADE = 'Nenhuma novidade por aqui.';
+/** Quantos anexos o aviso tem (na linha do aviso fechado). */
+export const comAnexos = (n: number) => (n === 1 ? '1 anexo' : `${n} anexos`);
 
 /** Só o administrador do buffet tem caixa de entrada (a conta da equipe, não). */
 function useEhAdministrador() {
@@ -298,9 +302,17 @@ function ListaDeAvisos({
                 <span className={cn('block break-words', naoLida ? 'font-semibold' : 'font-medium')}>{a.titulo}</span>
                 <span className="numeros block text-[13px] text-muted-foreground">{quando(a.em)}</span>
                 {comDestinatarios && <span className="block text-[13px] text-muted-foreground">{paraQuem(a)}</span>}
+                {anexosDoAviso(a).length > 0 && (
+                  <span className="flex items-center gap-1 text-[13px] text-muted-foreground">
+                    <Paperclip className="size-3.5" aria-hidden />
+                    {comAnexos(anexosDoAviso(a).length)}
+                  </span>
+                )}
               </span>
             </button>
             {aberto && <p className="whitespace-pre-line break-words px-4 pb-4 pl-9 text-[15px] leading-snug">{a.texto}</p>}
+            {/* os anexos (11/11/2026): fotos, vídeos, links e PDF */}
+            {aberto && <AnexosDoAviso avisoId={a.id} anexos={anexosDoAviso(a)} className="px-4 pb-4 pl-9" />}
             {aberto && caixa && ehAcaoDeAtualizarModelo(a.acao) && <AcaoDoModelo caixa={caixa} aviso={a} acao={a.acao} />}
           </li>
         );
@@ -468,13 +480,15 @@ function NovoAviso({ caixa }: { caixa: ClienteDaCaixa }) {
   const [titulo, setTitulo] = useState('');
   const [texto, setTexto] = useState('');
   const [escolha, setEscolha] = useState<Escolha>({ todos: true, escolhidos: new Set() });
+  const [anexos, setAnexos] = useState<AnexoEscolhido[]>([]);
   // a lista dos buffets só quando vai escolher
   const buffets = useQuery({ queryKey: [...CHAVE_DOS_DESTINATARIOS, ''], queryFn: () => caixa.destinatarios(), enabled: !escolha.todos });
   const enviar = useMutation({
-    mutationFn: () => caixa.enviarAviso(titulo.trim(), texto.trim(), paraDaEscolha(escolha)),
+    mutationFn: () => caixa.enviarAviso(titulo.trim(), texto.trim(), paraDaEscolha(escolha), anexosParaEnviar(anexos)),
     onSuccess: () => {
       setTitulo('');
       setTexto('');
+      setAnexos([]);
       setEscolha({ todos: true, escolhidos: new Set() });
       void cliente.invalidateQueries({ queryKey: CHAVE_DOS_ENVIADOS });
     },
@@ -501,6 +515,7 @@ function NovoAviso({ caixa }: { caixa: ClienteDaCaixa }) {
             maxLength={MAXIMO_DO_TEXTO_DO_AVISO}
           />
         </div>
+        <EscolhaDosAnexos anexos={anexos} aoMudar={setAnexos} desligada={enviar.isPending} />
         <EscolhaDosBuffets buffets={buffets.data ?? []} escolha={escolha} aoMudar={setEscolha} desligada={enviar.isPending} />
         {!escolha.todos && buffets.isError && <Alerta className="mb-0">{buffets.error instanceof Error ? buffets.error.message : 'Não foi possível carregar.'}</Alerta>}
         {enviar.isError && <Alerta>{enviar.error instanceof Error ? enviar.error.message : 'Não foi possível enviar o aviso.'}</Alerta>}

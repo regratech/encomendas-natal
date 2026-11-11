@@ -48,6 +48,10 @@ const PRODUTO_DE_EXEMPLO = PRODUTOS_DA_PLANILHA[1].nome;
 const RECEITA_DE_EXEMPLO = RECEITAS[1].titulo;
 const RECEITAS_NA_PREVIA = '/adm/nossos-modelos?aba=receitas&previa=modelos' + clicar(RECEITA_DE_EXEMPLO);
 
+const EVENTOS_NO_REGRA3 = '/adm/nossos-modelos?aba=eventos&previa=modelos-regra3';
+const EVENTOS_NA_LOJA = '/adm/nossos-modelos?aba=eventos&previa=modelos';
+const AVISO_NA_LOJA = '/adm/caixa-de-entrada?previa=avisos&clicar=' + encodeURIComponent('Fotos novas para o Natal');
+
 export const TELAS: Record<string, { titulo: string; quadros: Quadro[] }> = {
   'banner-estatico': { titulo: 'Banner estático (uma foto)', quadros: banner('banner-estatico') },
   'banner-automatico': { titulo: 'Banner em carrossel automático (3 fotos, 4 segundos cada)', quadros: banner('banner-automatico') },
@@ -95,6 +99,40 @@ export const TELAS: Record<string, { titulo: string; quadros: Quadro[] }> = {
       { titulo: 'Produto no celular', rota: `/adm/produtos?previa=envio&clicar=${encodeURIComponent('Novo produto')}`, largura: CELULAR, altura: 1800 },
       { titulo: 'Nova embalagem no computador', rota: `/adm/embalagens?previa=envio&clicar=${encodeURIComponent('+ Cadastrar nova embalagem')}`, largura: COMPUTADOR, altura: 900 },
       { titulo: 'Nova embalagem no celular', rota: `/adm/embalagens?previa=envio&clicar=${encodeURIComponent('+ Cadastrar nova embalagem')}`, largura: CELULAR, altura: 900 },
+    ],
+  },
+  // os eventos de Modelos festa salva (11/11/2026)
+  'eventos-regra3': {
+    titulo: 'Eventos no Regra 3: criar, editar, excluir e escolher os itens',
+    quadros: [
+      { titulo: 'Computador', rota: EVENTOS_NO_REGRA3, largura: COMPUTADOR, altura: 1100 },
+      { titulo: 'Computador: novo evento', rota: EVENTOS_NO_REGRA3 + clicar('Novo evento'), largura: COMPUTADOR, altura: 1100 },
+      { titulo: 'Celular', rota: EVENTOS_NO_REGRA3, largura: CELULAR, altura: 1300 },
+      { titulo: 'Celular: escolher itens', rota: EVENTOS_NO_REGRA3 + clicar('Escolher itens'), largura: CELULAR, altura: 1500 },
+    ],
+  },
+  'eventos-loja': {
+    titulo: 'Eventos na loja: "Adicionar todos à minha loja" e "Escolher itens"',
+    quadros: [
+      { titulo: 'Computador', rota: EVENTOS_NA_LOJA, largura: COMPUTADOR, altura: 900 },
+      { titulo: 'Computador: escolher itens', rota: EVENTOS_NA_LOJA + clicar('Escolher itens'), largura: COMPUTADOR, altura: 1300 },
+      { titulo: 'Celular', rota: EVENTOS_NA_LOJA, largura: CELULAR, altura: 1100 },
+    ],
+  },
+  // os anexos dos avisos (11/11/2026)
+  'avisos-novo': {
+    titulo: 'Novo aviso com anexos (a administradora da plataforma)',
+    quadros: [
+      { titulo: 'Computador', rota: '/adm/caixa-de-entrada?previa=avisos-regra3', largura: COMPUTADOR, altura: 1500 },
+      { titulo: 'Computador: link aberto', rota: '/adm/caixa-de-entrada?previa=avisos-regra3&clicar=Link', largura: COMPUTADOR, altura: 1500 },
+      { titulo: 'Celular', rota: '/adm/caixa-de-entrada?previa=avisos-regra3&clicar=Link', largura: CELULAR, altura: 1900 },
+    ],
+  },
+  'avisos-loja': {
+    titulo: 'Aviso com anexos na caixa da loja',
+    quadros: [
+      { titulo: 'Computador', rota: AVISO_NA_LOJA, largura: COMPUTADOR, altura: 1000 },
+      { titulo: 'Celular', rota: AVISO_NA_LOJA, largura: CELULAR, altura: 1100 },
     ],
   },
 };

@@ -18,7 +18,7 @@ import { NOME_DOS_MODELOS } from './nome-dos-modelos';
 export const CHAVE_DAS_NOVIDADES_DO_REGRA3 = 'encomendas:novidades-do-regra3';
 export const MAXIMO_DE_NOVIDADES = 500;
 
-export type TipoDaNovidade = 'receita-nova' | 'receita-alterada' | 'produto-novo' | 'produto-alterado' | 'natal-entrou' | 'natal-saiu' | 'receita-oferecida';
+export type TipoDaNovidade = 'receita-nova' | 'receita-alterada' | 'produto-novo' | 'produto-alterado' | 'natal-entrou' | 'natal-saiu' | 'receita-oferecida' | 'evento-novo';
 
 /** Quando e com quantos buffets foi compartilhado (o aviso guarda a lista). */
 export interface Compartilhamento {
@@ -35,8 +35,9 @@ export interface Compartilhamento {
 export interface NovidadeDoRegra3 {
   id: string;
   tipo: TipoDaNovidade;
-  item: 'produto' | 'receita';
-  /** O id do produto ou da receita no Regra 3. */
+  /** 'evento': um evento de Modelos festa salva (11/11/2026; só o aviso, sem copiar nem atualizar). */
+  item: 'produto' | 'receita' | 'evento';
+  /** O id do produto, da receita ou do evento no Regra 3. */
   itemId: string;
   /** O nome na última mudança. */
   nome: string;
@@ -69,6 +70,7 @@ export const diaEmSaoPaulo = (iso: string) => new Intl.DateTimeFormat('en-CA', {
 function grupoDo(tipo: TipoDaNovidade) {
   if (tipo === 'natal-entrou' || tipo === 'natal-saiu') return 'natal';
   if (tipo === 'receita-oferecida') return 'oferecida';
+  if (tipo === 'evento-novo') return 'evento';
   return 'conteudo';
 }
 /** A entrada é de mudança do conteúdo (novo ou alterado), e não do Natal nem da oferta? */
@@ -187,6 +189,8 @@ export function tituloDaNovidade(e: NovidadeDoRegra3): string {
       return `Natal: ${nome} saiu`;
     case 'receita-oferecida':
       return `Receita oferecida: ${nome}`;
+    case 'evento-novo':
+      return `Evento novo: ${nome}`;
   }
 }
 
@@ -198,10 +202,14 @@ export const TEXTO_DO_AVISO_DE_MODELO = 'Você pode atualizar a sua cópia com a
 /** TEXTOS PARA A DONA APROVAR: o texto que já vem escrito ao compartilhar (editável). */
 export const TEXTO_DO_ITEM_NOVO = `Já está em "${NOME_DOS_MODELOS}". Se quiser, copie para a sua loja.`;
 export const TEXTO_DO_NATAL = `Veja os itens do Natal em "${NOME_DOS_MODELOS}", na aba "Eventos".`;
+/** O texto do evento novo (11/11/2026; para a dona aprovar). */
+export const textoDoEventoNovo = (nome: string) =>
+  `Veja o evento "${emFrase(nome)}" em "${NOME_DOS_MODELOS}", na aba "Eventos". Você pode adicionar todos os itens à sua loja ou escolher os que quiser.`;
 
 /** O texto que já vem escrito na janela de compartilhar. */
 export function textoSugerido(e: NovidadeDoRegra3): string {
   if (ehAlterada(e.tipo)) return e.mudou?.length ? `Mudou: ${new Intl.ListFormat('pt-BR', { type: 'conjunction' }).format(e.mudou)}. ${TEXTO_DO_AVISO_DE_MODELO}` : TEXTO_DO_AVISO_DE_MODELO;
   if (e.tipo === 'natal-entrou' || e.tipo === 'natal-saiu') return TEXTO_DO_NATAL;
+  if (e.tipo === 'evento-novo') return textoDoEventoNovo(e.nome);
   return TEXTO_DO_ITEM_NOVO;
 }

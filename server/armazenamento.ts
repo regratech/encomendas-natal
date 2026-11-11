@@ -5,11 +5,12 @@
  * perguntam a versão de tempos em tempos e releem os dados quando ela muda.
  *
  * Os arquivos de fotos e vídeos dos produtos (chaves `PREFIXO_DAS_MIDIAS`) são grandes: ficam só no disco e são
- * lidos na hora em que alguém pede, para não ocupar a memória do servidor.
+ * lidos na hora em que alguém pede, para não ocupar a memória do servidor. Os anexos dos avisos (11/11/2026) também.
  */
 import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PREFIXO_DAS_MIDIAS } from '@/dominio/produtos';
+import { PREFIXO_DOS_ANEXOS } from '@/dominio/anexos-do-aviso';
 
 export interface ArmazenamentoDoServidor extends Storage {
   /** Número que muda a cada gravação (começa na hora em que o servidor ligou, para mudar também depois de religar). */
@@ -43,7 +44,7 @@ export function criarArmazenamento(pasta?: string): ArmazenamentoDoServidor {
   const valores = new Map<string, string>();
   /** Chaves que ficam só no disco (fotos e vídeos). Sem pasta (testes), tudo fica em `valores`. */
   const noDisco = new Set<string>();
-  const ficaNoDisco = (chave: string) => !!pasta && chave.startsWith(PREFIXO_DAS_MIDIAS);
+  const ficaNoDisco = (chave: string) => !!pasta && (chave.startsWith(PREFIXO_DAS_MIDIAS) || chave.startsWith(PREFIXO_DOS_ANEXOS));
   if (pasta) {
     mkdirSync(pasta, { recursive: true });
     for (const arquivo of readdirSync(pasta)) {
