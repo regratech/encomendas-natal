@@ -21,7 +21,8 @@ import {
   type ProdutoDosModelos,
   type ReceitaDosModelos,
 } from '@/dados/nossos-modelos';
-import { MAXIMO_DA_DESCRICAO_DO_EVENTO, MAXIMO_DO_NOME_DO_EVENTO, periodoDoEvento } from '@/dominio/eventos-dos-modelos';
+import { ICONES_DOS_EVENTOS, iconeDoEvento, MAXIMO_DA_DESCRICAO_DO_EVENTO, MAXIMO_DO_NOME_DO_EVENTO, periodoDoEvento, type IconeDoEvento as IdDoIcone } from '@/dominio/eventos-dos-modelos';
+import { DESENHO_DO_ICONE, IconeDoEvento } from '@/componentes/icone-do-evento';
 import { NOME_DOS_MODELOS } from '@/dominio/nome-dos-modelos';
 import { TEXTO_DO_AVISO_DE_MODELO } from '@/dominio/novidades-do-regra3';
 import { emFrase } from '@/lib/titulo';
@@ -242,7 +243,7 @@ function CabecalhoDoEvento({ evento, quantos, idDoTitulo, children }: { evento: 
   return (
     <div className="flex flex-wrap items-start gap-x-4 gap-y-3 p-4 sm:p-5">
       <span className="grid size-11 shrink-0 place-items-center rounded-md bg-accent text-accent-foreground">
-        <CalendarHeart className="size-5" aria-hidden />
+        <IconeDoEvento evento={evento} className="size-5" />
       </span>
       <div className="min-w-0 flex-1 basis-48">
         <div className="flex items-center gap-2">
@@ -506,21 +507,51 @@ function FormularioDoEvento({
   const [inicio, setInicio] = useState(inicial?.inicio ?? '');
   const [fim, setFim] = useState(inicial?.fim ?? '');
   const [descricao, setDescricao] = useState(inicial?.descricao ?? '');
+  const [icone, setIcone] = useState<IdDoIcone>(iconeDoEvento(inicial ?? {}));
+  // só o nome é obrigatório (11/11/2026): as datas, a descrição e o ícone são opcionais
   const pronto = nome.trim() !== '';
   function aoEnviar(e: FormEvent) {
     e.preventDefault();
-    if (pronto && !ocupado) aoSalvar({ nome: nome.trim(), inicio, fim, descricao: descricao.trim() });
+    if (pronto && !ocupado) aoSalvar({ nome: nome.trim(), inicio, fim, descricao: descricao.trim(), icone });
   }
   return (
     <form onSubmit={aoEnviar} aria-label={titulo} className="grid gap-4">
       <h3 className="font-titulo text-base font-semibold">{titulo}</h3>
       <Campo rotulo="Nome do evento" value={nome} onChange={(e) => setNome(e.target.value)} maxLength={MAXIMO_DO_NOME_DO_EVENTO} />
       <div className="grid gap-4 sm:grid-cols-2">
-        <Campo rotulo="Início" type="date" value={inicio} onChange={(e) => setInicio(e.target.value)} />
-        <Campo rotulo="Fim" type="date" value={fim} min={inicio || undefined} onChange={(e) => setFim(e.target.value)} />
+        <Campo rotulo="Início (opcional)" type="date" value={inicio} onChange={(e) => setInicio(e.target.value)} />
+        <Campo rotulo="Fim (opcional)" type="date" value={fim} min={inicio || undefined} onChange={(e) => setFim(e.target.value)} />
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor={`${id}-descricao`}>Descrição curta</Label>
+        <p id={`${id}-icone`} className="text-sm font-medium">
+          Ícone
+        </p>
+        <div role="radiogroup" aria-labelledby={`${id}-icone`} className="flex flex-wrap gap-1.5">
+          {ICONES_DOS_EVENTOS.map((i) => {
+            const Desenho = DESENHO_DO_ICONE[i.id];
+            const escolhido = icone === i.id;
+            return (
+              <button
+                key={i.id}
+                type="button"
+                role="radio"
+                aria-checked={escolhido}
+                aria-label={i.nome}
+                title={i.nome}
+                onClick={() => setIcone(i.id)}
+                className={cn(
+                  'grid size-10 place-items-center rounded-md border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  escolhido ? 'border-primary bg-accent text-accent-foreground' : 'border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground',
+                )}
+              >
+                <Desenho className="size-[18px]" aria-hidden />
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      <div className="space-y-1.5">
+        <Label htmlFor={`${id}-descricao`}>Descrição curta (opcional)</Label>
         <textarea
           id={`${id}-descricao`}
           className="campo-caixa h-auto min-h-[4.5rem] resize-y py-2.5 text-[15px] leading-snug"

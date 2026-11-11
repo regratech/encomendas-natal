@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { ACESSO_ADM_DE_TESTE as ACESSO_ADM } from '@/autenticacao/acesso-local';
 import { PRODUTOS_DA_PLANILHA } from '@/dados/semente';
-import { CHAVE_DOS_EVENTOS, MENSAGEM_EVENTO_DESCONHECIDO, MENSAGEM_EVENTO_SEM_NOME, MENSAGEM_NOME_DO_EVENTO_EM_USO, type EventoDosModelos } from '@/dominio/eventos-dos-modelos';
+import { CHAVE_DOS_EVENTOS, MENSAGEM_EVENTO_DESCONHECIDO, MENSAGEM_EVENTO_SEM_NOME, MENSAGEM_ICONE_INVALIDO, MENSAGEM_NOME_DO_EVENTO_EM_USO, type EventoDosModelos } from '@/dominio/eventos-dos-modelos';
 import { CHAVE_DAS_NOVIDADES_DO_REGRA3 } from '@/dominio/novidades-do-regra3';
 import type { Produto } from '@/dominio/produtos';
 import { criarAutenticacaoFalsa } from '../testes/autenticacao-falsa';
@@ -131,6 +131,20 @@ describe('eventos: só o ADM do Regra 3 cria, muda e exclui', () => {
     r3.setItem('encomendas:produtos', JSON.stringify(PRODUTOS_DA_PLANILHA.map((p) => (p.id === P3.id ? { ...p, disponibilidade: 'oculto' } : p))));
     expect((await eventos(loja)).find((e) => e.id === evento.id)?.produtos).toEqual([]);
     expect(guardados(r3).find((e) => e.id === evento.id)?.produtos).toEqual([P3.id]);
+  });
+
+  it('o ícone (11/11/2026): só um da lista, guardado no evento e mostrado às lojas', async () => {
+    const { r3, dona, loja } = await montar();
+    const recusado = await criar(dona, { nome: 'Páscoa', icone: 'foguete' });
+    expect(recusado.status).toBe(400);
+    expect((await corpo(recusado)).erro).toBe(MENSAGEM_ICONE_INVALIDO);
+    const { evento } = await corpo<{ evento: EventoNaTela & { icone?: string } }>(criar(dona, { nome: 'Páscoa', icone: 'coelho' }));
+    expect(evento.icone).toBe('coelho');
+    expect(guardados(r3).find((e) => e.id === evento.id)?.icone).toBe('coelho');
+    expect(((await eventos(loja)).find((e) => e.id === evento.id) as { icone?: string }).icone).toBe('coelho');
+    expect((await dona.postar(`/api/nossos-modelos/eventos/${evento.id}`, { nome: 'Páscoa', icone: 'ovo-de-pascoa' })).status).toBe(200);
+    expect(guardados(r3).find((e) => e.id === evento.id)?.icone).toBe('ovo-de-pascoa');
+    expect((await dona.postar(`/api/nossos-modelos/eventos/${evento.id}`, { nome: 'Páscoa', icone: '<svg>' })).status).toBe(400);
   });
 
   it('mudar e excluir (o Natal também); o evento que não existe mais recusa', async () => {

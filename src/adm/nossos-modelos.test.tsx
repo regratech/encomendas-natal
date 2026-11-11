@@ -272,15 +272,39 @@ describe('Nossos modelos nas telas', () => {
     const form = within(painel().getByRole('form', { name: 'Novo evento' }));
     expect(form.getByRole('button', { name: 'Criar evento' })).toBeDisabled();
     await u.type(form.getByLabelText('Nome do evento'), 'Dia das mães');
-    await u.type(form.getByLabelText('Início'), '2027-05-01');
-    await u.type(form.getByLabelText('Fim'), '2027-05-09');
-    await u.type(form.getByLabelText('Descrição curta'), 'Cestas e bolos');
+    await u.type(form.getByLabelText('Início (opcional)'), '2027-05-01');
+    await u.type(form.getByLabelText('Fim (opcional)'), '2027-05-09');
+    await u.type(form.getByLabelText('Descrição curta (opcional)'), 'Cestas e bolos');
+    // o ícone (11/11/2026): 16 para escolher, o calendário já escolhido
+    const icones = within(form.getByRole('radiogroup', { name: 'Ícone' }));
+    expect(icones.getAllByRole('radio')).toHaveLength(16);
+    expect(icones.getByRole('radio', { name: 'Calendário' })).toHaveAttribute('aria-checked', 'true');
+    await u.click(icones.getByRole('radio', { name: 'Coração' }));
+    expect(icones.getByRole('radio', { name: 'Coração' })).toHaveAttribute('aria-checked', 'true');
     await u.click(form.getByRole('button', { name: 'Criar evento' }));
     await waitFor(() =>
-      expect(s.pedidos.find((p) => p.endereco === '/api/nossos-modelos/eventos')?.corpo).toEqual({ nome: 'Dia das mães', inicio: '2027-05-01', fim: '2027-05-09', descricao: 'Cestas e bolos' }),
+      expect(s.pedidos.find((p) => p.endereco === '/api/nossos-modelos/eventos')?.corpo).toEqual({ nome: 'Dia das mães', inicio: '2027-05-01', fim: '2027-05-09', descricao: 'Cestas e bolos', icone: 'coracao' }),
     );
-    expect(await painel().findByRole('region', { name: 'Dia das mães' })).toBeInTheDocument();
+    const cartao = await painel().findByRole('region', { name: 'Dia das mães' });
+    // o ícone escolhido no cartão; os eventos sem ícone mostram o calendário
+    expect(cartao.querySelector('[data-icone-do-evento="coracao"]')).not.toBeNull();
+    expect(painel().getByRole('region', { name: 'Páscoa' }).querySelector('[data-icone-do-evento="calendario"]')).not.toBeNull();
     expect(painel().queryByRole('form', { name: 'Novo evento' })).toBeNull();
+  });
+
+  it('no Regra 3, Eventos: só com o nome também cria (as datas não são obrigatórias)', async () => {
+    s = servidor(true);
+    vi.stubGlobal('fetch', s.fetch);
+    const u = userEvent.setup();
+    comoDaPlataforma('/adm/geral/modelos?aba=eventos');
+    await entrar(u);
+    await u.click(await painel().findByRole('button', { name: 'Novo evento' }));
+    const form = within(painel().getByRole('form', { name: 'Novo evento' }));
+    expect(form.getByLabelText('Início (opcional)')).not.toBeRequired();
+    expect(form.getByLabelText('Fim (opcional)')).not.toBeRequired();
+    await u.type(form.getByLabelText('Nome do evento'), 'Aniversário');
+    await u.click(form.getByRole('button', { name: 'Criar evento' }));
+    await waitFor(() => expect(s.pedidos.find((p) => p.endereco === '/api/nossos-modelos/eventos')?.corpo).toEqual({ nome: 'Aniversário', inicio: '', fim: '', descricao: '', icone: 'calendario' }));
   });
 
   it('no Regra 3, Eventos: editar, pôr e tirar itens (muda na hora) e excluir com o aviso', async () => {
@@ -293,11 +317,12 @@ describe('Nossos modelos nas telas', () => {
     await u.click(pascoa.getByRole('button', { name: 'Editar' }));
     const form = within(pascoa.getByRole('form', { name: 'Editar evento' }));
     expect(form.getByLabelText('Nome do evento')).toHaveValue('Páscoa');
-    await u.clear(form.getByLabelText('Descrição curta'));
-    await u.type(form.getByLabelText('Descrição curta'), 'Ovos de chocolate');
+    await u.clear(form.getByLabelText('Descrição curta (opcional)'));
+    await u.type(form.getByLabelText('Descrição curta (opcional)'), 'Ovos de chocolate');
+    await u.click(within(form.getByRole('radiogroup', { name: 'Ícone' })).getByRole('radio', { name: 'Coelho' }));
     await u.click(form.getByRole('button', { name: 'Salvar' }));
     await waitFor(() =>
-      expect(s.pedidos.find((p) => p.endereco === '/api/nossos-modelos/eventos/pascoa')?.corpo).toEqual({ nome: 'Páscoa', inicio: '2027-03-20', fim: '2027-03-28', descricao: 'Ovos de chocolate' }),
+      expect(s.pedidos.find((p) => p.endereco === '/api/nossos-modelos/eventos/pascoa')?.corpo).toEqual({ nome: 'Páscoa', inicio: '2027-03-20', fim: '2027-03-28', descricao: 'Ovos de chocolate', icone: 'coelho' }),
     );
     expect(await pascoa.findByText('Ovos de chocolate')).toBeInTheDocument();
 

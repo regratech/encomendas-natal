@@ -8,6 +8,7 @@ import { pedir } from './plataforma';
 import { criarProdutosFestasalva } from './produtos-festasalva';
 import type { Buscar } from './remotos';
 import type { ProdutoParaVer, ReceitaParaVer } from '@/dominio/modelos-para-ver';
+import type { IconeDoEvento } from '@/dominio/eventos-dos-modelos';
 
 export interface ProdutoDosModelos {
   id: string;
@@ -42,10 +43,12 @@ export interface EventoDosModelosNaTela {
   inicio?: string;
   fim?: string;
   descricao?: string;
+  /** O ícone (11/11/2026); sem ele, o calendário. */
+  icone?: IconeDoEvento;
   produtos: string[];
 }
 /** O que a tela manda ao criar ou mudar um evento (o servidor confere). */
-export type DadosDoEventoNaTela = Pick<EventoDosModelosNaTela, 'nome' | 'inicio' | 'fim' | 'descricao'>;
+export type DadosDoEventoNaTela = Pick<EventoDosModelosNaTela, 'nome' | 'inicio' | 'fim' | 'descricao' | 'icone'>;
 
 const buscarPadrao: Buscar = (endereco, opcoes) => globalThis.fetch(endereco, opcoes);
 

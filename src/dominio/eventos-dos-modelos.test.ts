@@ -9,7 +9,24 @@ import {
   MENSAGEM_FIM_ANTES_DO_INICIO,
   MENSAGEM_NOME_DO_EVENTO_EM_USO,
   periodoDoEvento,
+  ICONES_DOS_EVENTOS,
+  iconeDoEvento,
+  MENSAGEM_ICONE_INVALIDO,
 } from './eventos-dos-modelos';
+
+describe('o ícone do evento (11/11/2026)', () => {
+  it('só um da lista (16 ícones); sem ícone, o calendário; só com o nome também vale', () => {
+    expect(ICONES_DOS_EVENTOS).toHaveLength(16);
+    expect(conferirDadosDoEvento({ nome: 'Páscoa' }, [])).toEqual({ nome: 'Páscoa' });
+    expect(conferirDadosDoEvento({ nome: 'Páscoa', icone: 'coelho' }, [])).toEqual({ nome: 'Páscoa', icone: 'coelho' });
+    expect(conferirDadosDoEvento({ nome: 'Páscoa', icone: '' }, [])).toEqual({ nome: 'Páscoa' });
+    expect(() => conferirDadosDoEvento({ nome: 'Páscoa', icone: 'foguete' }, [])).toThrow(MENSAGEM_ICONE_INVALIDO);
+    expect(() => conferirDadosDoEvento({ nome: 'Páscoa', icone: 3 }, [])).toThrow(MENSAGEM_ICONE_INVALIDO);
+    expect(iconeDoEvento({})).toBe('calendario');
+    expect(iconeDoEvento({ icone: 'foguete' })).toBe('calendario');
+    expect(iconeDoEvento({ icone: 'bolo' })).toBe('bolo');
+  });
+});
 
 describe('eventos de Modelos festa salva: os dados', () => {
   it('o nome é obrigatório; datas e descrição são opcionais; tudo sem os espaços das pontas e cortado no máximo', () => {

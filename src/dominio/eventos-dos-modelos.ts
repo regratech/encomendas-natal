@@ -27,6 +27,35 @@ export const MENSAGEM_NOME_DO_EVENTO_EM_USO = 'Já existe um evento com este nom
 export const MENSAGEM_EVENTO_DESCONHECIDO = 'Este evento não existe mais. Atualize a página.';
 export const MENSAGEM_MAXIMO_DE_EVENTOS = `Você pode ter até ${MAXIMO_DE_EVENTOS} eventos. Exclua um para criar outro.`;
 export const MENSAGEM_MAXIMO_DE_ITENS = `Um evento pode ter até ${MAXIMO_DE_ITENS_NO_EVENTO} produtos.`;
+export const MENSAGEM_ICONE_INVALIDO = 'Escolha um dos ícones da lista.';
+
+/**
+ * Os ícones que o evento pode ter (pedido da dona de 11/11/2026), com o nome que a tela diz. O desenho de cada um fica
+ * na tela (`@/componentes/icone-do-evento`). Sem ícone escolhido, o calendário (`ICONE_PADRAO_DO_EVENTO`).
+ */
+export const ICONES_DOS_EVENTOS = [
+  { id: 'calendario', nome: 'Calendário' },
+  { id: 'arvore-de-natal', nome: 'Árvore de Natal' },
+  { id: 'ovo-de-pascoa', nome: 'Ovo de Páscoa' },
+  { id: 'coelho', nome: 'Coelho' },
+  { id: 'coracao', nome: 'Coração' },
+  { id: 'bolo', nome: 'Bolo' },
+  { id: 'presente', nome: 'Presente' },
+  { id: 'estrela', nome: 'Estrela' },
+  { id: 'flor', nome: 'Flor' },
+  { id: 'sol', nome: 'Sol' },
+  { id: 'floco-de-neve', nome: 'Floco de neve' },
+  { id: 'festa', nome: 'Festa' },
+  { id: 'cafe', nome: 'Café' },
+  { id: 'vinho', nome: 'Vinho' },
+  { id: 'bebe', nome: 'Bebê' },
+  { id: 'formatura', nome: 'Formatura' },
+] as const;
+export type IconeDoEvento = (typeof ICONES_DOS_EVENTOS)[number]['id'];
+export const ICONE_PADRAO_DO_EVENTO: IconeDoEvento = 'calendario';
+export const ehIconeDoEvento = (v: unknown): v is IconeDoEvento => ICONES_DOS_EVENTOS.some((i) => i.id === v);
+/** O ícone do evento para mostrar: o escolhido ou, sem ele (ou um que não existe mais), o calendário. */
+export const iconeDoEvento = (e: { icone?: string }): IconeDoEvento => (ehIconeDoEvento(e.icone) ? e.icone : ICONE_PADRAO_DO_EVENTO);
 
 export interface EventoDosModelos {
   id: string;
@@ -35,13 +64,15 @@ export interface EventoDosModelos {
   inicio?: string;
   fim?: string;
   descricao?: string;
+  /** O ícone escolhido (`ICONES_DOS_EVENTOS`); sem ele, o calendário. */
+  icone?: IconeDoEvento;
   /** Os ids dos produtos no Regra 3, na ordem em que entraram. */
   produtos: string[];
   /** Quando foi criado (ISO); o Natal que veio de antes não tem. */
   criadoEm?: string;
 }
 
-export type DadosDoEvento = Pick<EventoDosModelos, 'nome' | 'inicio' | 'fim' | 'descricao'>;
+export type DadosDoEvento = Pick<EventoDosModelos, 'nome' | 'inicio' | 'fim' | 'descricao' | 'icone'>;
 
 const ehTexto = (v: unknown): v is string => typeof v === 'string';
 const semAcento = (t: string) =>
@@ -60,7 +91,8 @@ function dataValida(v: string): boolean {
 
 /**
  * Os dados de um evento novo ou mudado, conferidos: o nome (obrigatório, sem repetir o de outro evento, `id` é o próprio
- * evento ao mudar), as datas (opcionais, AAAA-MM-DD, o fim não antes do início) e a descrição (opcional). Os textos sem os
+ * evento ao mudar), as datas (opcionais, AAAA-MM-DD, o fim não antes do início), a descrição (opcional) e o ícone
+ * (opcional, um de `ICONES_DOS_EVENTOS`). Os textos sem os
  * espaços das pontas e cortados no máximo; o vazio sai.
  */
 export function conferirDadosDoEvento(dados: Record<string, unknown>, existentes: readonly Pick<EventoDosModelos, 'id' | 'nome'>[], id?: string): DadosDoEvento {
@@ -73,7 +105,10 @@ export function conferirDadosDoEvento(dados: Record<string, unknown>, existentes
   if ((inicio && !dataValida(inicio)) || (fim && !dataValida(fim))) throw new Error(MENSAGEM_DATA_INVALIDA);
   if (inicio && fim && fim < inicio) throw new Error(MENSAGEM_FIM_ANTES_DO_INICIO);
   const descricao = texto(dados.descricao, MAXIMO_DA_DESCRICAO_DO_EVENTO);
-  return { nome, ...(inicio && { inicio }), ...(fim && { fim }), ...(descricao && { descricao }) };
+  // o ícone (11/11/2026): só um da lista; sem ele, fica o calendário
+  const icone = dados.icone === undefined || dados.icone === '' ? undefined : dados.icone;
+  if (icone !== undefined && !ehIconeDoEvento(icone)) throw new Error(MENSAGEM_ICONE_INVALIDO);
+  return { nome, ...(inicio && { inicio }), ...(fim && { fim }), ...(descricao && { descricao }), ...(icone && { icone }) };
 }
 
 const dataBr = (v: string) => v.split('-').reverse().join('/');

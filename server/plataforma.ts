@@ -796,12 +796,12 @@ export async function criarEvento(fonte: FonteDeDados, buffetId: string, dados: 
   return eventoNaTela(evento!);
 }
 
-/** Muda o nome, as datas e a descrição de um evento (os produtos ficam). */
+/** Muda o nome, as datas, a descrição e o ícone de um evento (os produtos ficam). */
 export async function mudarEvento(fonte: FonteDeDados, buffetId: string, id: string, dados: Record<string, unknown>): Promise<EventoNaTela> {
   const evento = await mudarEventos<EventoDosModelos>(fonte, buffetId, (eventos) => {
     const atual = eventos.find((e) => e.id === id);
     if (!atual) throw new Error(MENSAGEM_EVENTO_DESCONHECIDO);
-    const { inicio: _i, fim: _f, descricao: _d, ...fixos } = atual;
+    const { inicio: _i, fim: _f, descricao: _d, icone: _c, ...fixos } = atual;
     const novo: EventoDosModelos = { ...fixos, ...conferirDadosDoEvento(dados, eventos, id) };
     return { eventos: eventos.map((e) => (e.id === id ? novo : e)), resultado: novo };
   });
