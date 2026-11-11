@@ -101,9 +101,13 @@ export function usuarioDe(u: User): UsuarioDoSupabase {
   };
 }
 
-/** A identidade Google do usuário, pelo que o Supabase gravou dela (`identity_data`, vinda do Google). */
-function identidadeGoogle(u: User): UsuarioDoSupabase['google'] {
-  const identidade = (u.identities ?? []).find((i) => i.provider === 'google');
+/**
+ * A identidade Google do usuário, pelo que o Supabase gravou dela (`identity_data`, vinda do Google). Com mais de uma
+ * conta Google ligada, a da entrada mais recente (a desta volta do Google).
+ */
+export function identidadeGoogle(u: User): UsuarioDoSupabase['google'] {
+  const quando = (i: { last_sign_in_at?: string | null; updated_at?: string | null }) => Date.parse(i.last_sign_in_at ?? i.updated_at ?? '') || 0;
+  const identidade = (u.identities ?? []).filter((i) => i.provider === 'google').sort((a, b) => quando(b) - quando(a))[0];
   if (!identidade) return undefined;
   const dados = (identidade.identity_data ?? {}) as Record<string, unknown>;
   const texto = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
@@ -122,6 +126,8 @@ const metadadosParaGravar = (m: MetadadosDoApp) => ({
   valido_desde: m.valido_desde ?? null,
   // só quando vem: nenhuma outra gravação apaga a ligação com o Google sem querer
   ...(m.google_conectado !== undefined && { google_conectado: m.google_conectado }),
+  // o e-mail provado (11/11/2026): também só quando vem
+  ...(m.email_provado !== undefined && { email_provado: m.email_provado }),
   // o nome do administrador de um buffet (ficha do buffet): também só quando vem
   ...(m.nome !== undefined && { nome: m.nome }),
   // a marca do buffet da conta (F1): também só quando vem; sem ela a recuperação de `garantirUsuario` não achava a conta
@@ -303,16 +309,27 @@ export function criarAutenticacaoSupabase(
         if (error) throw falha('Gerar o link', error);
         return data.properties?.hashed_token || undefined;
       },
-      async entrarPeloServidor(identidade) {
+      async entrarPeloServidor(usuarioId) {
+        // o e-mail do usuário que JÁ existe (o link de entrar criaria um usuário novo para um e-mail sem conta)
+        const lido = await admin.getUserById(usuarioId);
+        if (lido.error?.status === 404 || (!lido.error && !lido.data.user)) throw new ErroDeAutenticacao('credenciais', 'Entrar pelo servidor: sem usuário');
+        if (lido.error) throw falha('Ler o usuário', lido.error);
+        const email = lido.data.user.email;
+        if (!email) throw new ErroDeAutenticacao('credenciais', 'Entrar pelo servidor: usuário sem e-mail');
         // o link de entrar (sem e-mail: `generateLink` só devolve) conferido aqui mesmo, num cliente novo deste pedido
-        const { data, error } = await admin.generateLink({ type: 'magiclink', email: identidade });
+        const { data, error } = await admin.generateLink({ type: 'magiclink', email });
         if (error && (error.status === 404 || motivoDoErro(error) === 'credenciais')) throw new ErroDeAutenticacao('credenciais', 'Entrar pelo servidor: sem usuário');
         if (error) throw falha('Gerar o link de entrar', error);
         const tokenHash = data.properties?.hashed_token;
-        if (!tokenHash) throw new ErroDeAutenticacao('outro', 'Entrar pelo servidor: o Supabase não devolveu o link');
+        if (!tokenHash || data.user?.id !== usuarioId) throw new ErroDeAutenticacao('credenciais', 'Entrar pelo servidor: o link não é deste usuário');
         const conferido = await publico().auth.verifyOtp({ token_hash: tokenHash, type: 'magiclink' });
         if (conferido.error) throw falha('Entrar pelo servidor', conferido.error);
-        return sessaoDe(conferido.data, 'Entrar pelo servidor');
+        const sessao = sessaoDe(conferido.data, 'Entrar pelo servidor');
+        if (conferido.data.user?.id !== usuarioId) {
+          await admin.signOut(sessao.tokenDeAcesso, 'local').catch(() => undefined);
+          throw new ErroDeAutenticacao('credenciais', 'Entrar pelo servidor: a sessão não é deste usuário');
+        }
+        return sessao;
       },
     },
   };

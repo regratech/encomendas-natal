@@ -1140,6 +1140,17 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
    * A página Criar Senha manda o `token_hash` do link do e-mail e a senha nova: o Supabase confere o link (só agora, no
    * clique do botão: um leitor de e-mail que abre o link sozinho não gasta o link), grava a senha e a pessoa já entra.
    */
+  /** O dono da sessão usou um link que chegou no e-mail dele: `email_provado` (uma falha só vai para o registro). */
+  async function marcarEmailProvado(sessao: SessaoDoSupabase) {
+    try {
+      const d = await autenticacao.verificar(sessao.tokenDeAcesso);
+      const u = d ? await autenticacao.admin.obter(d.sub) : undefined;
+      if (u && u.appMetadata.email_provado !== true) await autenticacao.admin.atualizar(u.id, { appMetadata: { ...u.appMetadata, email_provado: true } });
+    } catch (erro) {
+      console.error('E-mail provado não marcado.', erro instanceof Error ? erro.message : erro);
+    }
+  }
+
   app.post('/api/sessao/criar-senha', async (c) => {
     const corpo = await lerCorpo(c);
     const tokenHash = texto(corpo.tokenHash);
@@ -1155,6 +1166,8 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
       if (erro instanceof ErroDeAutenticacao && erro.motivo === 'senha-fraca') return c.json({ erro: 'Escolha uma senha diferente da anterior.', acesso: true }, 400);
       return responderErroDeEntrada(c, erro, MENSAGEM_LINK_INVALIDO);
     }
+    // o link chegou no e-mail da conta: o e-mail está provado (11/11/2026; o Google não troca mais a senha desta conta)
+    await marcarEmailProvado(sessao);
     // na raiz do endereço principal (04/11/2026): o buffet vem da participação de quem criou a senha
     if (c.get('raiz')) return criarSenhaNaRaiz(c, sessao);
     // o papel NESTE buffet (a participação; F1)

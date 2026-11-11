@@ -50,6 +50,7 @@ import {
   type Declaracoes,
   type ServicoDeAutenticacao,
   type SessaoDoSupabase,
+  type MetadadosDoApp,
   type UsuarioDoSupabase,
 } from './autenticacao';
 import { buffetDoPedido, REGRA_3 } from './buffets';
@@ -241,9 +242,22 @@ export function rotasDoGoogle(app: Hono, d: DependenciasDoGoogle) {
   const desfazerLigacaoAutomatica = (sessao: SessaoDoSupabase) =>
     autenticacao.google.desligar(sessao.tokenDeAcesso).catch((e: unknown) => console.error('Google: ligação automática não desfeita.', e instanceof Error ? e.message : e));
 
+  /** O usuário do Auth, com uma segunda tentativa (uma falha passageira não deixa o usuário do Google para trás). */
+  async function obterUsuario(usuarioId: string): Promise<UsuarioDoSupabase | undefined> {
+    try {
+      return await autenticacao.admin.obter(usuarioId);
+    } catch {
+      try {
+        return await autenticacao.admin.obter(usuarioId);
+      } catch (erro) {
+        console.error('Google: usuário não lido.', erro instanceof Error ? erro.message : erro);
+        return undefined;
+      }
+    }
+  }
+
   /** O e-mail que o Google confirmou para este usuário (a identidade Google gravada pelo Supabase); sem ela, nada. */
-  async function provaDoGoogle(usuarioId: string): Promise<{ usuario: UsuarioDoSupabase; email: string; nome: string } | undefined> {
-    const usuario = await autenticacao.admin.obter(usuarioId).catch(() => undefined);
+  function provaDe(usuario: UsuarioDoSupabase | undefined): { usuario: UsuarioDoSupabase; email: string; nome: string } | undefined {
     const google = usuario?.google;
     if (!usuario || !google?.verificado) return undefined;
     const email = normalizarEmail(google.email);
@@ -251,30 +265,66 @@ export function rotasDoGoogle(app: Hono, d: DependenciasDoGoogle) {
   }
 
   /**
+   * A conta que já existe e que o Google vai abrir pela primeira vez (11/11/2026, revisão de segurança): se o e-mail dela
+   * nunca foi provado (nunca usou um link de senha, não nasceu pelo Google, o Google nunca entrou nela), qualquer pessoa
+   * pode ter criado a conta com o e-mail de outra e ficado com a senha. Então a senha vira uma sorteada (ninguém sabe),
+   * TODAS as sessões dela acabam (no Supabase e aqui, `valido_desde`) e a marca `email_provado` fica: só acontece uma
+   * vez. `extra`: o que mais gravar junto (no Regra 3, a ligação com o Google).
+   */
+  async function provarEmailDaConta(usuarioId: string, extra: MetadadosDoApp = {}): Promise<void> {
+    const u = await autenticacao.admin.obter(usuarioId);
+    if (!u) throw new ErroDeAutenticacao('credenciais', 'Google: a conta não existe mais');
+    if (u.appMetadata.email_provado === true || u.appMetadata.google_conectado === true) {
+      if (Object.keys(extra).length) await autenticacao.admin.atualizar(u.id, { appMetadata: { ...u.appMetadata, ...extra, email_provado: true } });
+      return;
+    }
+    const trocado = await autenticacao.admin.atualizar(u.id, { senha: randomBytes(32).toString('base64url'), appMetadata: { ...u.appMetadata, ...extra, email_provado: true } });
+    // a hora da troca pelo relógio do Supabase (como a senha redefinida pelo administrador, `garantirUsuario`)
+    const desde = trocado.atualizadoEm ?? Math.floor(agora() / 1000);
+    await autenticacao.admin.atualizar(u.id, { appMetadata: { ...trocado.appMetadata, valido_desde: desde } });
+    await sessoes.encerrarDoUsuario(u.id, desde);
+  }
+
+  /** Uma sessão nova do usuário `usuarioId`, aberta pelo servidor e conferida (precisa ser dele). */
+  async function sessaoPeloServidor(usuarioId: string): Promise<SessaoDoSupabase> {
+    const sessao = await autenticacao.admin.entrarPeloServidor(usuarioId);
+    if ((await autenticacao.verificar(sessao.tokenDeAcesso))?.sub !== usuarioId) {
+      await sessoes.descartar(sessao);
+      throw new ErroDeAutenticacao('credenciais', 'Google: a sessão aberta não é desta conta');
+    }
+    return sessao;
+  }
+
+  /**
    * No Regra 3 (11/11/2026): a conta de cliente ATIVA do Regra 3 deste usuário, com o mesmo e-mail que o Google
-   * confirmou, fica ligada ao Google (`google_conectado`) e entra. A equipe e o administrador, nunca.
+   * confirmou, fica ligada ao Google (`google_conectado`) e entra (com o e-mail provado: `provarEmailDaConta`). A equipe
+   * e o administrador, nunca.
    */
   async function ligarClienteConfirmado(declaracoes: Declaracoes): Promise<boolean> {
     const noRegra3 = await identidadeNoBuffet(d.membros, REGRA_3, declaracoes);
     if (noRegra3?.papel !== 'cliente' || !noRegra3.ativo) return false;
-    const prova = await provaDoGoogle(declaracoes.sub);
+    const prova = provaDe(await obterUsuario(declaracoes.sub));
     if (!prova || prova.email !== normalizarEmail(noRegra3.email)) return false;
-    await autenticacao.admin.atualizar(prova.usuario.id, { appMetadata: { ...prova.usuario.appMetadata, google_conectado: true } });
+    await provarEmailDaConta(prova.usuario.id, { google_conectado: true });
     return true;
   }
 
   /**
-   * O usuário do Supabase que o Google abriu numa loja que não é o Regra 3 não abre nada aqui (11/11/2026): a sessão
-   * dele acaba; se nasceu agora (sem papel, sem participação, só com o Google), some; se é uma conta do Regra 3 que o
-   * Supabase ligou sozinho ao Google, a ligação sai (a conta do Regra 3 fica como era).
+   * O usuário do Supabase que o Google abriu numa loja que não é o Regra 3 não abre nada aqui (11/11/2026): se nasceu
+   * agora (sem papel, sem participação, só com o Google), some; se é uma conta do Regra 3 que o Supabase ligou sozinho ao
+   * Google, a ligação sai (a conta do Regra 3 fica como era). A sessão dele acaba SEMPRE, mesmo com uma falha no meio.
    */
   async function largarUsuarioDoGoogle(sessao: SessaoDoSupabase, usuario: UsuarioDoSupabase | undefined) {
-    if (usuario && !usuario.appMetadata.papel && !(await d.membros.doUsuario(usuario.id)) && (usuario.provedores ?? []).every((p) => p === 'google')) {
-      await descartarNovo(sessao, usuario.id);
-      return;
+    try {
+      if (!usuario) return;
+      const novo = !usuario.appMetadata.papel && (usuario.provedores ?? []).every((p) => p === 'google') && !(await d.membros.doUsuario(usuario.id));
+      if (novo) await autenticacao.admin.apagar(usuario.id);
+      else if (usuario.appMetadata.google_conectado !== true) await desfazerLigacaoAutomatica(sessao);
+    } catch (erro) {
+      console.error('Google: o usuário do Google não foi largado.', erro instanceof Error ? erro.message : erro);
+    } finally {
+      await sessoes.descartar(sessao);
     }
-    if (usuario && usuario.appMetadata.google_conectado !== true) await desfazerLigacaoAutomatica(sessao);
-    await sessoes.descartar(sessao);
   }
 
   /**
@@ -284,15 +334,18 @@ export function rotasDoGoogle(app: Hono, d: DependenciasDoGoogle) {
    */
   async function voltaNaLoja(c: Context, sessao: SessaoDoSupabase, declaracoes: Declaracoes, voltar: string, recusar: (aviso: AvisoDoGoogle) => Response) {
     const buffet = buffetDoPedido(c).id;
-    const prova = await provaDoGoogle(declaracoes.sub);
-    await largarUsuarioDoGoogle(sessao, prova?.usuario ?? (await autenticacao.admin.obter(declaracoes.sub).catch(() => undefined)));
+    const usuario = await obterUsuario(declaracoes.sub);
+    await largarUsuarioDoGoogle(sessao, usuario);
+    const prova = provaDe(usuario);
     if (!prova) return recusar('nao-verificado');
     const membro = await d.membros.porEmail(buffet, prova.email);
     if (membro) {
       if (membro.papel !== 'cliente') return recusar('nao-conectado');
       if (!membro.ativo) return recusar('desativada');
       try {
-        const aberta = await d.abrirPeloPapel(c, await autenticacao.admin.entrarPeloServidor(identidadeDoEmail(buffet, prova.email)));
+        // a primeira vez do Google numa conta com o e-mail nunca provado: a senha e as sessões de antes acabam
+        await provarEmailDaConta(membro.usuarioId);
+        const aberta = await d.abrirPeloPapel(c, await sessaoPeloServidor(membro.usuarioId));
         return c.redirect(naLoja(c, destinoDepoisDeEntrar(aberta.papel, voltar)), 302);
       } catch (erro) {
         if (erro instanceof ErroDeAutenticacao && erro.motivo === 'bloqueado') return recusar('desativada');
@@ -328,7 +381,7 @@ export function rotasDoGoogle(app: Hono, d: DependenciasDoGoogle) {
       if (await d.membros.porEmail(buffet, email)) throw new ErroDeAcesso(MENSAGEM_JA_TEM_CONTA);
       const exec = await execucaoComContas(c);
       if (await exec.executar((repos, armazenamento) => emailJaTemConta(repos, armazenamento, email))) throw new ErroDeAcesso(MENSAGEM_JA_TEM_CONTA);
-      const usuario = await autenticacao.admin.criar({ email: identidade, appMetadata: { papel: 'cliente', buffet_id: buffet } });
+      const usuario = await autenticacao.admin.criar({ email: identidade, appMetadata: { papel: 'cliente', buffet_id: buffet, email_provado: true } });
       semConta = usuario.id;
       const conta = await exec.executar(async (repos) => {
         const criada = await repos.contas.criar({ nome: dados.nome, sobrenome: dados.sobrenome, email, senha: globalThis.crypto.randomUUID() });
@@ -336,10 +389,10 @@ export function rotasDoGoogle(app: Hono, d: DependenciasDoGoogle) {
         await repos.contas.salvar(completa);
         return completa;
       });
-      await autenticacao.admin.atualizar(usuario.id, { appMetadata: { papel: 'cliente', conta_id: conta.id, buffet_id: buffet } });
+      await autenticacao.admin.atualizar(usuario.id, { appMetadata: { papel: 'cliente', conta_id: conta.id, buffet_id: buffet, email_provado: true } });
       await d.membros.gravar({ buffetId: buffet, usuarioId: usuario.id, email, papel: 'cliente', contaId: conta.id, ativo: true });
       semConta = undefined; // ligado: daqui em diante o usuário fica
-      const aberta = await d.abrirPeloPapel(c, await autenticacao.admin.entrarPeloServidor(identidade));
+      const aberta = await d.abrirPeloPapel(c, await sessaoPeloServidor(usuario.id));
       apagar(c, COOKIE_PENDENTE);
       return c.json({ papel: aberta.papel, destino: destinoDepoisDeEntrar(aberta.papel, p.r), cliente: { ...conta, resumoDaSenha: '' } });
     } catch (erro) {
@@ -417,10 +470,26 @@ export function rotasDoGoogle(app: Hono, d: DependenciasDoGoogle) {
     if (id.papel || (await d.membros.doUsuario(id.usuarioId))) {
       // uma conta que já existe: só se o Google foi ligado de propósito (nunca pela ligação automática do e-mail), ou
       // (11/11/2026) se é a conta de CLIENTE do Regra 3 com o mesmo e-mail, confirmado pelo Google: a ligação fica
-      if (!id.googleConectado && !(await ligarClienteConfirmado(declaracoes))) {
-        await desfazerLigacaoAutomatica(sessao);
+      if (!id.googleConectado) {
+        let ligou = false;
+        try {
+          ligou = await ligarClienteConfirmado(declaracoes);
+        } catch (erro) {
+          console.error('Google: a conta do Regra 3 não foi ligada.', erro instanceof Error ? erro.message : erro);
+        }
+        if (!ligou) {
+          await desfazerLigacaoAutomatica(sessao);
+          await sessoes.descartar(sessao);
+          return recusar('nao-conectado');
+        }
+        // as sessões de antes (inclusive a que o Google acabou de abrir) podem ter acabado: uma nova, desta conta
         await sessoes.descartar(sessao);
-        return recusar('nao-conectado');
+        try {
+          sessao = await sessaoPeloServidor(declaracoes.sub);
+        } catch (erro) {
+          console.error('Google: a conta do Regra 3 não abriu.', erro instanceof Error ? erro.message : erro);
+          return recusar('erro');
+        }
       }
       try {
         const aberta = await d.abrirPeloPapel(c, sessao);
@@ -492,7 +561,7 @@ export function rotasDoGoogle(app: Hono, d: DependenciasDoGoogle) {
         await repos.contas.salvar(completa);
         return completa;
       });
-      await autenticacao.admin.atualizar(p.d.sub, { appMetadata: { papel: 'cliente', conta_id: conta.id, google_conectado: true, buffet_id: REGRA_3 } });
+      await autenticacao.admin.atualizar(p.d.sub, { appMetadata: { papel: 'cliente', conta_id: conta.id, google_conectado: true, buffet_id: REGRA_3, email_provado: true } });
       // a participação no Regra 3 (aqui o Google é a própria conta; F1)
       await d.membros.gravar({ buffetId: REGRA_3, usuarioId: p.d.sub, email, papel: 'cliente', contaId: conta.id, ativo: true });
       // o token novo traz o papel e a conta

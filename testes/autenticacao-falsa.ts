@@ -259,8 +259,8 @@ export function criarAutenticacaoFalsa(opcoes: { agora?: () => number; google?: 
         links.set(tokenHash, u.id);
         return tokenHash;
       },
-      async entrarPeloServidor(identidade) {
-        const u = porEmail(identidade);
+      async entrarPeloServidor(usuarioId) {
+        const u = usuarios.get(usuarioId);
         if (!u) throw new ErroDeAutenticacao('credenciais', 'User not found');
         entradasPeloServidor.push(u.email);
         return novaSessao(u, 'otp');
@@ -332,6 +332,11 @@ export function criarAutenticacaoFalsa(opcoes: { agora?: () => number; google?: 
     servico,
     enviados,
     entradasPeloServidor,
+    /** As sessões ainda ativas do usuário com este e-mail (identidade) no Auth. */
+    sessoesAtivasDe: (email: string) => {
+      const u = porEmail(email);
+      return u ? [...sessoes.values()].filter((x) => x.usuarioId === u.id && x.ativa).length : 0;
+    },
     ajustes,
     escolherNoGoogle,
     usuarioPorEmail: (email: string) => {

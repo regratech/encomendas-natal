@@ -126,8 +126,8 @@ describe('entrar com Google numa loja que não é o Regra 3', () => {
     expect(falsa.entradasPeloServidor).toEqual([identidadeDoEmail(OUTRO, 'bia@gmail.com')]);
     // nada nasceu para o e-mail de verdade (o usuário do Google sumiu)
     expect(falsa.usuarioPorEmail('bia@gmail.com')).toBeUndefined();
-    // a senha continua valendo
-    expect((await em(HOST_B).postar('/api/sessao/entrar', { email: 'bia@gmail.com', senha: 'senha-da-b' })).status).toBe(200);
+    // o e-mail nunca tinha sido provado: a senha de antes não vale mais (revisão de segurança, ver revisao-clientes-por-loja)
+    expect((await em(HOST_B).postar('/api/sessao/entrar', { email: 'bia@gmail.com', senha: 'senha-da-b' })).status).toBe(400);
     // na terceira loja, o mesmo Google leva a criar outra conta (nunca abre a desta)
     expect(await peloGoogle(em(HOST_C), falsa, { email: 'bia@gmail.com' })).toBe('/completar-cadastro');
   });

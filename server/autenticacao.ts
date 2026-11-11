@@ -39,6 +39,13 @@ export interface MetadadosDoApp {
    * que o Supabase tenha ligado o Google sozinho por ser o mesmo e-mail.
    */
   google_conectado?: boolean;
+  /**
+   * O e-mail desta conta já foi provado pela própria pessoa (11/11/2026): ela usou um link de senha que chegou nele,
+   * criou a conta pelo Google ou o Google já entrou nela. Sem a marca, a primeira entrada pelo Google numa conta com
+   * senha troca a senha por uma sorteada e acaba todas as sessões dela (quem criou a conta com o e-mail de outra pessoa
+   * perde o acesso); depois a marca fica.
+   */
+  email_provado?: boolean;
   /** O nome do administrador de um buffet, como a administradora da plataforma escreveu (ficha do buffet, 28/10/2026). */
   nome?: string;
 }
@@ -153,9 +160,10 @@ export interface ServicoDeAutenticacao {
     /**
      * Entrar com Google nas lojas (11/11/2026): a sessão do usuário com esta identidade, aberta SÓ pelo servidor (um link
      * de entrar gerado e conferido aqui mesmo, sem e-mail nenhum), depois de o Google provar o e-mail da pessoa. Nunca é
-     * chamado sem essa prova. Sem usuário: `ErroDeAutenticacao` com o motivo `credenciais`.
+     * chamado sem essa prova. É pelo id do usuário que já existe (o link nunca cria usuário) e a sessão aberta precisa
+     * ser dele. Sem usuário, ou a sessão de outro: `ErroDeAutenticacao` com o motivo `credenciais`.
      */
-    entrarPeloServidor(identidade: string): Promise<SessaoDoSupabase>;
+    entrarPeloServidor(usuarioId: string): Promise<SessaoDoSupabase>;
   };
 }
 

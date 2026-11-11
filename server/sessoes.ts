@@ -679,8 +679,19 @@ export function criarSessoes(
     apagarCookie(c, nome);
     if (!codigo || !CODIGO_VALIDO.test(codigo)) return;
     if (opcoes.todasAsAbas) {
-      for (const x of cookiesDoTipo(c, tipo)) if (x.aba !== aba && x.codigo === codigo) apagarCookie(c, cookieDaSessao(tipo, x.aba));
-    } else if (Object.entries(getCookie(c)).some(([outro, valor]) => outro !== nome && valor === codigo)) return;
+      // a conta desta sessão: as OUTRAS sessões dela neste navegador (entrou de novo em outra aba) também acabam
+      const usuarioId = (await resolver(c, tipo, codigo))?.conferida.usuarioId;
+      const outras = cookiesDoTipo(c, tipo).filter((x) => x.aba !== aba);
+      const daMesmaConta = new Set([codigo]);
+      for (const x of outras) {
+        if (daMesmaConta.has(x.codigo) || !usuarioId) continue;
+        if ((await resolver(c, tipo, x.codigo))?.conferida.usuarioId === usuarioId) daMesmaConta.add(x.codigo);
+      }
+      for (const x of outras) if (daMesmaConta.has(x.codigo)) apagarCookie(c, cookieDaSessao(tipo, x.aba));
+      for (const daConta of daMesmaConta) await encerrarCodigo(cofreDo(c), daConta);
+      return;
+    }
+    if (Object.entries(getCookie(c)).some(([outro, valor]) => outro !== nome && valor === codigo)) return;
     await encerrarCodigo(cofreDo(c), codigo);
   }
 
