@@ -39,14 +39,15 @@ describe('ADM: menu lateral', () => {
     await u.click(menu().getByRole('button', { name: 'Cardápio' }));
     expect(menu().getByRole('button', { name: 'Cardápio' })).toHaveAttribute('aria-expanded', 'true');
     for (const [nome, rota] of [
+      // pedido da dona de 11/11/2026: Modelos festa salva é o 1º item de Cardápio
+      ['Modelos festa salva', '/adm/nossos-modelos'],
       ['Produtos', '/adm/produtos'],
       ['Receitas', '/adm/receitas'],
       ['Embalagens', '/adm/embalagens'],
-      // proposta 12 (10/11/2026): Nossos modelos é o 4º item de Cardápio
-      ['Modelos festa salva', '/adm/nossos-modelos'],
     ]) {
       expect(menu().getByRole('link', { name: nome })).toHaveAttribute('href', rota);
     }
+    expect(menu().getAllByRole('link').map((l) => l.textContent).slice(2, 6)).toEqual(['Modelos festa salva', 'Produtos', 'Receitas', 'Embalagens']);
 
     // fechar um grupo esconde os subitens
     await u.click(menu().getByRole('button', { name: 'Cardápio' }));

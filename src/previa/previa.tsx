@@ -16,17 +16,18 @@ import { ProvedorDaIdentidade } from '@/componentes/identidade-visual';
 import { useProdutos } from '@/dados/consultas';
 import { ProvedorDeDados } from '@/dados/contexto';
 import { criarRepositoriosLocais, type Repositorios } from '@/dados/repositorios';
+import { NOME_DOS_MODELOS } from '@/dominio/nome-dos-modelos';
 import '@/index.css';
 
 /** As telas da prévia: o endereço dentro do app, se é o Regra 3, e o que abrir depois de montar. */
 const TELAS = {
-  'modelos-produtos': { titulo: 'Nossos modelos: produtos (outra loja)', rota: '/adm/nossos-modelos', regra3: false },
-  'modelos-receitas': { titulo: 'Nossos modelos: receitas (outra loja)', rota: '/adm/nossos-modelos?aba=receitas', regra3: false },
-  'modelos-eventos': { titulo: 'Nossos modelos: eventos (outra loja)', rota: '/adm/nossos-modelos?aba=eventos', regra3: false },
-  'modelos-eventos-escolher': { titulo: 'Nossos modelos: eventos com "Escolher itens" aberto (outra loja)', rota: '/adm/nossos-modelos?aba=eventos', regra3: false, clicar: 'Escolher itens' },
-  'regra3-produtos': { titulo: 'Nossos modelos: produtos (Regra 3)', rota: '/adm/nossos-modelos', regra3: true },
-  'regra3-receitas': { titulo: 'Nossos modelos: receitas (Regra 3)', rota: '/adm/nossos-modelos?aba=receitas', regra3: true },
-  'regra3-eventos': { titulo: 'Nossos modelos: eventos (Regra 3)', rota: '/adm/nossos-modelos?aba=eventos', regra3: true },
+  'modelos-produtos': { titulo: `${NOME_DOS_MODELOS}: produtos (outra loja)`, rota: '/adm/nossos-modelos', regra3: false },
+  'modelos-receitas': { titulo: `${NOME_DOS_MODELOS}: receitas (outra loja)`, rota: '/adm/nossos-modelos?aba=receitas', regra3: false },
+  'modelos-eventos': { titulo: `${NOME_DOS_MODELOS}: eventos (outra loja)`, rota: '/adm/nossos-modelos?aba=eventos', regra3: false },
+  'modelos-eventos-escolher': { titulo: `${NOME_DOS_MODELOS}: eventos com "Escolher itens" aberto (outra loja)`, rota: '/adm/nossos-modelos?aba=eventos', regra3: false, clicar: 'Escolher itens' },
+  'regra3-produtos': { titulo: `${NOME_DOS_MODELOS}: produtos (Regra 3)`, rota: '/adm/nossos-modelos', regra3: true },
+  'regra3-receitas': { titulo: `${NOME_DOS_MODELOS}: receitas (Regra 3)`, rota: '/adm/nossos-modelos?aba=receitas', regra3: true },
+  'regra3-eventos': { titulo: `${NOME_DOS_MODELOS}: eventos (Regra 3)`, rota: '/adm/nossos-modelos?aba=eventos', regra3: true },
   categorias: { titulo: 'Janela "Categorias da vitrine"', rota: '/adm/produtos', regra3: true, categorias: true },
 } as const satisfies Record<string, { titulo: string; rota: string; regra3: boolean; clicar?: string; categorias?: boolean }>;
 type Tela = keyof typeof TELAS;

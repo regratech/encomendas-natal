@@ -86,8 +86,8 @@ export const MENU_DO_ADM: Grupo[] = [
   {
     nome: 'Cardápio',
     icone: UtensilsCrossed,
-    // Nossos modelos (09/11/2026, em todo buffet, no Regra 3 também) é o 4º item de Cardápio desde 10/11/2026 (proposta 12)
-    itens: [item('Produtos', 'produtos', Package), item('Receitas', 'receitas', BookOpen), item('Embalagens', 'embalagens', Box), item(NOME_DOS_MODELOS, 'nossos-modelos', LibraryBig)],
+    // Modelos festa salva (09/11/2026, em todo buffet, no Regra 3 também) é o 1º item de Cardápio (pedido da dona de 11/11/2026)
+    itens: [item(NOME_DOS_MODELOS, 'nossos-modelos', LibraryBig), item('Produtos', 'produtos', Package), item('Receitas', 'receitas', BookOpen), item('Embalagens', 'embalagens', Box)],
   },
   { nome: 'Relatório', icone: BarChart3, area: 'relatorio', para: AREAS.relatorio, ativo: comeca(AREAS.relatorio) },
   { nome: 'Configurações', icone: Settings, area: 'configuracoes', para: AREAS.configuracoes, ativo: comeca(AREAS.configuracoes) },
