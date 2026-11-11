@@ -7,6 +7,7 @@
  */
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { anexosParaEnviar, EscolhaDosAnexos, type AnexoEscolhido } from '@/adm/anexos-do-aviso';
 import { Campo } from '@/componentes/campo';
 import { Alerta, Carregando } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
@@ -120,6 +121,8 @@ export function JanelaDeCompartilhar({
   const [escolha, setEscolha] = useState<Escolha>({ todos: !item, escolhidos: new Set() });
   const [titulo, setTitulo] = useState(tituloInicial);
   const [texto, setTexto] = useState(textoInicial);
+  // os anexos (11/11/2026): fotos, vídeos, links e PDF
+  const [anexos, setAnexos] = useState<AnexoEscolhido[]>([]);
   // com o item: os que têm a cópia já marcados, uma vez por item aberto (a lista lida de novo não desfaz a escolha)
   const lista = buffets.data;
   const marcadoPara = useRef<string | null>(null);
@@ -130,7 +133,7 @@ export function JanelaDeCompartilhar({
     setEscolha({ todos: false, escolhidos: new Set(lista.filter((b) => b.temCopia && !b.jaRecebeu).map((b) => b.id)) });
   }, [chaveDoItem, lista]);
   const enviar = useMutation({
-    mutationFn: () => caixa.compartilhar({ origem, para: paraDaEscolha(escolha), titulo: titulo.trim(), texto: texto.trim() }),
+    mutationFn: () => caixa.compartilhar({ origem, para: paraDaEscolha(escolha), titulo: titulo.trim(), texto: texto.trim(), anexos: anexosParaEnviar(anexos) }),
     onSuccess: (n) => aoEnviar(n),
   });
   const pronto = escolhaPronta(escolha) && titulo.trim() !== '' && texto.trim() !== '';
@@ -175,6 +178,7 @@ export function JanelaDeCompartilhar({
                 maxLength={MAXIMO_DO_TEXTO_DO_AVISO}
               />
             </div>
+            <EscolhaDosAnexos anexos={anexos} aoMudar={setAnexos} desligada={enviar.isPending} />
             {enviar.isError && <Alerta className="mb-0">{enviar.error instanceof Error ? enviar.error.message : 'Não foi possível compartilhar.'}</Alerta>}
             <DialogFooter>
               <Button type="button" variant="outline" disabled={enviar.isPending} onClick={aoFechar}>

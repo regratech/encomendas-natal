@@ -109,6 +109,12 @@ async function enviarArquivos(valor: unknown, base: string, buscar: Buscar, cabe
 }
 
 /**
+ * O mesmo envio direto ao Storage para as rotas próprias (os anexos dos avisos, 11/11/2026): cada data URL dentro de
+ * `valor` sobe antes e vira a referência `envio:<id>`.
+ */
+export const subirArquivos = (valor: unknown, buscar: Buscar = buscarPadrao): Promise<unknown> => enviarArquivos(valor, baseDaApi(), buscar, cabecalhosDaTela());
+
+/**
  * Vários buffets, F4: na aba que entrou em outro buffet, os endereços das fotos, dos vídeos, dos comprovantes e das
  * imagens das embalagens (`/api/midia/...`, pedidos pelo navegador sem o cabeçalho da aba) levam a vaga da aba; fora
  * disso, nada muda. Na loja aberta pela barra (03/11/2026), esses endereços passam a ser os da API dela.
