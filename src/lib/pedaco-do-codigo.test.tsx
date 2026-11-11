@@ -35,7 +35,7 @@ describe('pedaço do código carregado só quando a tela aparece', () => {
     expect(vezes).toBe(1);
   });
 
-  it('sem conseguir baixar, avisa com "Tentar de novo" (e a próxima tentativa baixa de novo)', async () => {
+  it('sem conseguir baixar, avisa com "Tentar novamente" (e a próxima tentativa baixa de novo)', async () => {
     let vezes = 0;
     const pedaco = pedacoDoCodigo(async () => {
       vezes++;
@@ -48,7 +48,7 @@ describe('pedaço do código carregado só quando a tela aparece', () => {
       </Suspense>,
     );
     expect(await screen.findByText(MENSAGEM_DO_PEDACO)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Tentar de novo' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Tentar novamente' })).toBeInTheDocument();
     await expect(pedaco.carregar()).rejects.toThrow('sem rede');
     expect(vezes).toBe(2);
   });

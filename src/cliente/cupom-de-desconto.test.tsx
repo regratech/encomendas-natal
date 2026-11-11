@@ -91,7 +91,7 @@ describe('cupom de desconto (04/11/2026)', () => {
     expect(screen.getByText('Cupom NATAL10 (10%)').parentElement).toHaveTextContent('-R$ 16,44');
     expect(screen.getByRole('button', { name: 'Remover cupom' })).toBeInTheDocument();
     await u.click(screen.getByRole('button', { name: 'Confirmar encomenda' }));
-    expect(await screen.findByRole('heading', { name: 'Encomenda recebida!' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Encomenda recebida' })).toBeInTheDocument();
     // a encomenda recebida mostra a linha do cupom, logo abaixo da entrega
     expect(screen.getByText('Cupom NATAL10 (10%)').parentElement).toHaveTextContent('-R$ 16,44');
     expect(screen.getAllByRole('term').map((t) => t.textContent).slice(-3)).toEqual(['Entrega', 'Cupom NATAL10 (10%)', 'Total']);

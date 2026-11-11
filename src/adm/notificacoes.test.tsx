@@ -44,7 +44,7 @@ describe('Configurações › Informações da loja (03/11/2026: sem a seção d
     const repos = criarRepositoriosLocais(localStorage);
     await abrirNoAdm('/adm/configuracoes/notificacoes', repos);
     expect(await screen.findByRole('heading', { name: 'Notificações por e-mail', level: 1 })).toBeInTheDocument();
-    expect(await screen.findByText('Nenhuma notificação guardada ainda. Elas aparecem aqui quando um pedido muda de situação.')).toBeInTheDocument();
+    expect(await screen.findByText('Nenhuma notificação registrada. As notificações aparecem aqui quando um pedido muda de situação.')).toBeInTheDocument();
     expect(screen.getByText('O envio de e-mails está desligado.')).toBeInTheDocument();
   });
 });

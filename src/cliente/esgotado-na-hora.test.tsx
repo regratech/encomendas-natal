@@ -131,7 +131,7 @@ describe('esgotado some na hora para o cliente', () => {
 
     // confirmar de novo registra só o que está à venda
     await u.click(screen.getByRole('button', { name: 'Confirmar encomenda' }));
-    expect(await screen.findByRole('heading', { name: 'Encomenda recebida!' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Encomenda recebida' })).toBeInTheDocument();
     const [pedido] = await repos.pedidos.listar();
     expect(pedido.itens.map((i) => i.produtoId)).toEqual([TORTA]);
   });

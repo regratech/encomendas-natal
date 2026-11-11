@@ -438,7 +438,7 @@ export function PedidoAdm() {
         <DialogContent>
           <DialogHeader className="pr-6">
             <DialogTitle>Cancelar o pedido {numeroDoPedido(p.numero)}?</DialogTitle>
-            <DialogDescription>O pedido sai das entregas, da produção e da lista de compras. Dá para reabrir depois.</DialogDescription>
+            <DialogDescription>O pedido sai das entregas, da produção e da lista de compras. É possível reabri-lo depois.</DialogDescription>
           </DialogHeader>
           <CampoDeTexto rotulo="Motivo (opcional)" autoComplete="off" maxLength={MAXIMO_DO_MOTIVO_DO_CANCELAMENTO} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
           {cancelar.isError && <Alerta className="mb-0">{mensagemDoErro(cancelar.error, 'Não foi possível cancelar o pedido.')}</Alerta>}

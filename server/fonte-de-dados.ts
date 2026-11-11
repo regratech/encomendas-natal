@@ -103,7 +103,7 @@ export class ErroDeChaveFaltando extends Error {
 
 /** A gravação não passou depois de todas as tentativas (muita gente mudando as mesmas coisas ao mesmo tempo). */
 export class ErroDeConcorrencia extends Error {}
-export const MENSAGEM_DE_CONCORRENCIA = 'Outra pessoa mudou isso agora. Tente de novo.';
+export const MENSAGEM_DE_CONCORRENCIA = 'Outra pessoa mudou isso agora. Tente novamente.';
 
 export const TENTATIVAS_NO_CONFLITO = 12;
 export const RODADAS_DE_LEITURA = 8;

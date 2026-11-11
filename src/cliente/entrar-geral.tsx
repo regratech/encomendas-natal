@@ -74,7 +74,7 @@ export function EntrarGeral({ ir = irPeloNavegador }: { ir?: (destino: string) =
       subtitulo="Acesso dos administradores das lojas."
       semVoltarAoInicio
       palavra="ADMINISTRADOR"
-      painel={{ frase: 'Que bom ter você de volta', texto: 'Entre para cuidar das encomendas, dos produtos e das entregas da sua loja.' }}
+      painel={{ frase: 'Área do administrador', texto: 'Acesse para gerenciar as encomendas, os produtos e as entregas da sua loja.' }}
     >
       <form onSubmit={enviar} noValidate className="space-y-5">
         {erroGeral && <Alerta>{erroGeral}</Alerta>}

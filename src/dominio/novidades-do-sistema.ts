@@ -19,6 +19,6 @@ export const NOVIDADES_DO_SISTEMA: readonly NovidadeDoSistema[] = [
     // TEXTO PARA A DONA APROVAR antes de publicar (título e texto)
     titulo: 'Central de novidades na caixa de entrada',
     texto:
-      'Agora a caixa de entrada traz as novidades do Festa salva: quando chegar uma receita ou um produto novo, você pode copiar para a sua loja ali mesmo, com um clique.',
+      'A caixa de entrada passa a exibir as novidades do Festa salva: quando houver uma receita ou um produto novo, você pode copiá-lo para a sua loja diretamente, com um clique.',
   },
 ];

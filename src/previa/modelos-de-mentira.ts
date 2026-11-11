@@ -66,7 +66,7 @@ export async function modelosDeMentira(repos: Repositorios, regra3: boolean) {
     const doProduto = /^\/api\/nossos-modelos\/produtos\/([^/]+)$/.exec(caminho);
     if (doProduto) {
       const p = produtos.find((x) => x.id === decodeURIComponent(doProduto[1]));
-      if (!p) return json({ erro: 'Um dos produtos escolhidos não existe mais no Festa salva. Atualize a lista e escolha de novo.' }, 400);
+      if (!p) return json({ erro: 'Um dos produtos escolhidos não existe mais no Festa salva. Atualize a lista e escolha novamente.' }, 400);
       const receita = receitas.find((r) => r.id === p.receitaId);
       return json({
         produto: {
@@ -87,7 +87,7 @@ export async function modelosDeMentira(repos: Repositorios, regra3: boolean) {
     const daReceita = /^\/api\/nossos-modelos\/receitas\/([^/]+)$/.exec(caminho);
     if (daReceita && !opcoes.body) {
       const r = receitas.find((x) => x.id === decodeURIComponent(daReceita[1]));
-      return r ? json({ receita: paraVer(r) }) : json({ erro: 'Uma das receitas escolhidas não existe mais no Festa salva. Atualize a lista e escolha de novo.' }, 400);
+      return r ? json({ receita: paraVer(r) }) : json({ erro: 'Uma das receitas escolhidas não existe mais no Festa salva. Atualize a lista e escolha novamente.' }, 400);
     }
     if (caminho === '/api/produtos-festasalva/importar' || caminho === '/api/nossos-modelos/receitas/copiar') {
       (corpo.ids as string[]).forEach((id) => naLoja.add(id));

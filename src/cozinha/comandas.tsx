@@ -38,7 +38,7 @@ export function QuadroDeComandas({ modo, responsavel }: { modo: Modo; responsave
       <div className="grid gap-3">
         <Alerta className="mb-0">Não foi possível carregar as comandas.</Alerta>
         <Button variant="outline" className="w-fit" onClick={() => void comandas.refetch()}>
-          Tentar de novo
+          Tentar novamente
         </Button>
       </div>
     );
@@ -69,7 +69,7 @@ export function QuadroDeComandas({ modo, responsavel }: { modo: Modo; responsave
         {!aFazer.length ? (
           <div className="cartao grid place-items-center gap-2 px-6 py-10 text-center text-sm text-muted-foreground">
             <ChefHat className="h-6 w-6 text-primary-forte" aria-hidden />
-            Nenhuma comanda para fazer. Os pedidos com pagamento confirmado chegam aqui sozinhos.
+            Nenhuma comanda pendente. Os pedidos com pagamento confirmado aparecem aqui automaticamente.
           </div>
         ) : (
           <ul aria-label="Comandas para fazer" className={grade}>

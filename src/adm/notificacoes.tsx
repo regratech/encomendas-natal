@@ -141,7 +141,7 @@ export function Notificacoes() {
         ) : lista.isError ? (
           <Alerta className="mb-0">Não foi possível carregar as notificações.</Alerta>
         ) : lista.data!.length === 0 ? (
-          <p className="cartao p-5 text-sm text-muted-foreground">Nenhuma notificação guardada ainda. Elas aparecem aqui quando um pedido muda de situação.</p>
+          <p className="cartao p-5 text-sm text-muted-foreground">Nenhuma notificação registrada. As notificações aparecem aqui quando um pedido muda de situação.</p>
         ) : (
           <section aria-label="Notificações guardadas" className="cartao p-5">
             <ListaDeNotificacoes notificacoes={lista.data!} comPedido />

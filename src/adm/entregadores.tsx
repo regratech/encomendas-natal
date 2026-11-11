@@ -312,7 +312,7 @@ export function CadastroDosEntregadores() {
       ) : (
         <div className="cartao grid place-items-center gap-2 px-6 py-10 text-center text-sm text-muted-foreground">
           <Bike className="h-6 w-6 text-primary-forte" aria-hidden />
-          Nenhum entregador ainda.
+          Nenhum entregador cadastrado.
         </div>
       )}
 
@@ -338,7 +338,7 @@ export function CadastroDosEntregadores() {
         <DialogContent>
           <DialogHeader className="pr-6">
             <DialogTitle>Desativar {aDesativar?.nome}?</DialogTitle>
-            <DialogDescription>Sai da lista de quem leva a entrega e, se tem acesso, não entra mais. Dá para reativar depois.</DialogDescription>
+            <DialogDescription>Ele sai da lista de entregadores e, se tiver acesso, não poderá mais entrar. É possível reativá-lo depois.</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setADesativar(null)}>

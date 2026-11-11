@@ -174,7 +174,7 @@ describe('"Outras lojas" nas telas', () => {
     await screen.findByRole('list', { name: 'Lojas' });
     await u.click(within(screen.getAllByRole('listitem')[1]).getByRole('button', { name: 'Excluir' }));
     const janela = await screen.findByRole('dialog');
-    expect(within(janela).getByText('A loja vai para os Excluídos. Depois de 3 dias, ela é apagada de vez. Até lá dá para desfazer.')).toBeInTheDocument();
+    expect(within(janela).getByText('A loja vai para os Excluídos e será apagada definitivamente após 3 dias. Até lá, é possível desfazer.')).toBeInTheDocument();
   });
 
   it('Apagar definitivamente pede o nome e manda a confirmação', async () => {

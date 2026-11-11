@@ -82,14 +82,14 @@ describe('a página de entrar geral', () => {
 
   it('tem o painel da esquerda igual ao do cliente', async () => {
     montar(acessoDaRaiz(vi.fn()));
-    expect(await screen.findByText('Que bom ter você de volta')).toBeInTheDocument();
+    expect(await screen.findByText('Área do administrador')).toBeInTheDocument();
     expect(screen.queryByText('Voltar ao início')).toBeNull();
-    expect(screen.getByText('Entre para cuidar das encomendas, dos produtos e das entregas da sua loja.')).toBeInTheDocument();
+    expect(screen.getByText('Acesse para gerenciar as encomendas, os produtos e as entregas da sua loja.')).toBeInTheDocument();
   });
 
   it('no lugar do logo, a palavra ADMINISTRADOR: no painel da esquerda (computador) e no alto do cartão (celular)', async () => {
     montar(acessoDaRaiz(vi.fn()));
-    await screen.findByText('Que bom ter você de volta');
+    await screen.findByText('Área do administrador');
     const palavras = screen.getAllByText('ADMINISTRADOR');
     expect(palavras).toHaveLength(2);
     const painel = document.querySelector('[data-painel-de-acesso]');

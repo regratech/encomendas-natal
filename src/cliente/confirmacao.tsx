@@ -42,9 +42,9 @@ export function Confirmacao() {
         <span className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-full bg-success-suave text-success" aria-hidden>
           <Check className="h-7 w-7" strokeWidth={2.5} />
         </span>
-        <h1 className="text-[28px] font-semibold leading-tight sm:text-[32px]">Encomenda recebida!</h1>
+        <h1 className="text-[28px] font-semibold leading-tight sm:text-[32px]">Encomenda recebida</h1>
         <p className="mt-2 text-muted-foreground">
-          {outraForma ? 'Sua solicitação foi registrada. Agora é só combinar o pagamento com a gente.' : 'Sua solicitação foi registrada.'}
+          {outraForma ? 'Sua solicitação foi registrada. Entre em contato conosco para combinar o pagamento.' : 'Sua solicitação foi registrada.'}
         </p>
       </header>
 

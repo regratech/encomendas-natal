@@ -44,7 +44,7 @@ describe('unidades e conversões', () => {
       expect(() => converter(1, de, para), `${de} → ${para}`).toThrow(ErroDeUnidade);
       expect(mesmaGrandeza(de, para)).toBe(false);
     }
-    expect(() => converter(1, 'g', 'ml')).toThrow('Não dá para converter g em ml: são medidas diferentes.');
+    expect(() => converter(1, 'g', 'ml')).toThrow('Não é possível converter g em ml: são medidas diferentes.');
     expect(() => converter(1, 'xícara', 'g')).toThrow('Unidade desconhecida');
     expect(mesmaGrandeza('xícara', 'g')).toBe(false);
   });

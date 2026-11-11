@@ -404,7 +404,7 @@ export function JanelaDoInsumo({ insumo: i, insumos, aoFechar, aoExcluir }: Prop
               {exclusao.etapa === 'pode' && (
                 <>
                   <p className="text-[14px] font-semibold">Excluir este insumo de vez?</p>
-                  <p className="text-[13px] text-muted-foreground">Ele não tem receita, histórico nem lista de compras. Não dá para desfazer.</p>
+                  <p className="text-[13px] text-muted-foreground">Ele não tem receita, histórico nem lista de compras. Esta ação não pode ser desfeita.</p>
                   <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                     <Button type="button" variant="ghost" onClick={() => setExclusao(null)}>
                       Cancelar

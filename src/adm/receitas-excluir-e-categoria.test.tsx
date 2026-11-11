@@ -39,7 +39,7 @@ describe('ADM: excluir receita (21/10/2026)', () => {
     // cancelar não apaga nada
     await u.click(screen.getByRole('button', { name: 'Excluir receita' }));
     let janela = await screen.findByRole('dialog', { name: 'Excluir a receita Brigadeiro do teste?' });
-    expect(within(janela).getByText('Não dá para desfazer.')).toBeInTheDocument();
+    expect(within(janela).getByText('Esta ação não pode ser desfeita.')).toBeInTheDocument();
     await u.click(within(janela).getByRole('button', { name: 'Cancelar' }));
     expect((await repos.receitas.listar()).some((r) => r.id === receita.id)).toBe(true);
 

@@ -58,7 +58,7 @@ import { ehEmailInterno, identidadeDoEmail, identidadeNoBuffet, type MembrosDosB
 import { caminhoDosCookies, enderecoDaLoja, pedidoEmHttps, type SessaoConferida, type Sessoes } from './sessoes';
 
 export const MENSAGEM_GOOGLE_INDISPONIVEL = 'Entrar com Google ainda não está disponível.';
-export const MENSAGEM_CADASTRO_PENDENTE_ACABOU = 'O tempo para concluir acabou. Entre pelo Google de novo.';
+export const MENSAGEM_CADASTRO_PENDENTE_ACABOU = 'O tempo para concluir expirou. Entre novamente pelo Google.';
 const MENSAGEM_JA_TEM_CONTA = 'Já existe uma conta com esse e-mail. Entre com o e-mail e a senha.';
 
 const COOKIE_DO_FLUXO = 'encomendas_google';
@@ -404,7 +404,7 @@ export function rotasDoGoogle(app: Hono, d: DependenciasDoGoogle) {
       if (erro instanceof ErroDeAcesso) return c.json({ erro: erro.message, acesso: true }, 400);
       if (erro instanceof ErroDeAutenticacao && erro.motivo === 'ja-existe') return c.json({ erro: MENSAGEM_JA_TEM_CONTA, acesso: true }, 400);
       console.error('Google: conta nova não criada.', erro instanceof Error ? erro.message : erro);
-      return c.json({ erro: 'Não foi possível criar a conta agora. Tente de novo.' }, 502);
+      return c.json({ erro: 'Não foi possível criar a conta agora. Tente novamente.' }, 502);
     }
   }
 
@@ -572,7 +572,7 @@ export function rotasDoGoogle(app: Hono, d: DependenciasDoGoogle) {
     } catch (erro) {
       if (erro instanceof ErroDeAcesso) return c.json({ erro: erro.message, acesso: true }, 400);
       console.error('Google: conta nova não criada.', erro instanceof Error ? erro.message : erro);
-      return c.json({ erro: 'Não foi possível criar a conta agora. Tente de novo.' }, 502);
+      return c.json({ erro: 'Não foi possível criar a conta agora. Tente novamente.' }, 502);
     }
   });
 

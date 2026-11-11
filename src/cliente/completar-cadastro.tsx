@@ -52,7 +52,7 @@ export function CompletarCadastro() {
       const { destino } = await concluirGoogle({ nome: nome.trim(), sobrenome: sobrenome.trim(), whatsapp });
       navegar(destino, { replace: true });
     } catch (falha) {
-      setErroGeral(falha instanceof ErroDeAcesso ? falha.message : 'Não foi possível criar a conta agora. Tente de novo.');
+      setErroGeral(falha instanceof ErroDeAcesso ? falha.message : 'Não foi possível criar a conta agora. Tente novamente.');
       setEnviando(false);
     }
   }
@@ -67,7 +67,7 @@ export function CompletarCadastro() {
     return (
       <CartaoDeAcesso titulo="Criar conta">
         <div className="space-y-4">
-          <Alerta>O tempo para concluir acabou. Entre pelo Google de novo.</Alerta>
+          <Alerta>O tempo para concluir expirou. Entre novamente pelo Google.</Alerta>
           <Button asChild size="lg" className="w-full">
             <Link to="/entrar">Voltar para entrar</Link>
           </Button>

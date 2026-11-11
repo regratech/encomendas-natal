@@ -184,7 +184,7 @@ export function PaginaDaSacola() {
   );
 }
 
-/** "Como quer receber?": entregar ou retirar (a retirada só aparece quando o buffet tem endereço de retirada). */
+/** "Como deseja receber?": entregar ou retirar (a retirada só aparece quando o buffet tem endereço de retirada). */
 function EscolhaDoRecebimento(props: { escolhido: TipoDeEntrega; retiradaOferecida: boolean; aoEscolher(t: TipoDeEntrega): void }) {
   const { escolhido, retiradaOferecida, aoEscolher } = props;
   const id = useId();
@@ -195,7 +195,7 @@ function EscolhaDoRecebimento(props: { escolhido: TipoDeEntrega; retiradaOfereci
   return (
     <div className="grid gap-2.5">
       <h2 id={`${id}-rotulo`} className="font-titulo text-base font-semibold">
-        Como quer receber?
+        Como deseja receber?
       </h2>
       <div role="radiogroup" aria-labelledby={`${id}-rotulo`} className={cn('grid gap-2', opcoes.length > 1 && 'grid-cols-2')}>
         {opcoes.map(({ valor, nome, detalhe, Icone }) => {

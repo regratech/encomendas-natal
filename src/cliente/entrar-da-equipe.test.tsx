@@ -29,8 +29,8 @@ async function entrarCom(email: string, senha: string) {
 }
 
 const casos = [
-  { rota: '/cozinha', palavra: 'COZINHA', frase: 'Bom trabalho na cozinha', texto: 'Entre para ver as comandas do dia.', email: 'rita@equipe.com', senha: 'cozinha1', titulo: 'Comandas' },
-  { rota: '/entregador', palavra: 'ENTREGADOR', frase: 'Boas entregas', texto: 'Entre para ver as entregas do dia.', email: 'ze@equipe.com', senha: 'entrega1', titulo: 'Minhas entregas' },
+  { rota: '/cozinha', palavra: 'COZINHA', frase: 'Área da cozinha', texto: 'Acesse para consultar as comandas do dia.', email: 'rita@equipe.com', senha: 'cozinha1', titulo: 'Comandas' },
+  { rota: '/entregador', palavra: 'ENTREGADOR', frase: 'Área do entregador', texto: 'Acesse para consultar as entregas do dia.', email: 'ze@equipe.com', senha: 'entrega1', titulo: 'Minhas entregas' },
 ];
 
 describe('a página de entrar da cozinha e do entregador', () => {
@@ -46,7 +46,7 @@ describe('a página de entrar da cozinha e do entregador', () => {
       expect(screen.getByText(c.texto)).toBeInTheDocument();
       expect(screen.queryAllByTitle('Início')).toHaveLength(0);
       // nada da página do cliente
-      expect(screen.queryByText('Acesse sua conta e continue suas encomendas.')).toBeNull();
+      expect(screen.queryByText('Acesse sua conta para continuar suas encomendas.')).toBeNull();
       expect(screen.queryByText('Criar conta')).toBeNull();
       expect(screen.queryByRole('button', { name: /Google/ })).toBeNull();
       expect(screen.queryByText('Voltar ao início')).toBeNull();
@@ -89,7 +89,7 @@ describe('a página de entrar da cozinha e do entregador', () => {
     localStorage.setItem('encomendas:sessao-cliente', ana.id);
     for (const rota of ['/cozinha', '/entregador']) {
       const tela = renderizarApp(rota, { repositorios: repos, acesso });
-      expect(await screen.findByText('Acesse sua conta e continue suas encomendas.'), rota).toBeInTheDocument();
+      expect(await screen.findByText('Acesse sua conta para continuar suas encomendas.'), rota).toBeInTheDocument();
       expect(screen.queryByText('COZINHA')).toBeNull();
       expect(screen.queryByText('ENTREGADOR')).toBeNull();
       tela.unmount();

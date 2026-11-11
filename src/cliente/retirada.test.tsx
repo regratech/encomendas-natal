@@ -64,7 +64,7 @@ describe('Finalizar: a retirada com o horário de funcionamento', () => {
     await u.click(screen.getByRole('button', { name: 'Continuar' }));
     await anexarComprovanteNoFinalizar(u);
     await u.click(await screen.findByRole('button', { name: 'Confirmar encomenda' }));
-    await screen.findByRole('heading', { name: 'Encomenda recebida!' });
+    await screen.findByRole('heading', { name: 'Encomenda recebida' });
 
     const [pedido] = await repos.pedidos.listar();
     expect(pedido.horarioDaRetirada).toEqual({ data: escolhido.data, hora: '10:00' });

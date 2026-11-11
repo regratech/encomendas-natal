@@ -273,8 +273,8 @@ function Confirmacao({
               ? 'Tudo some: produtos, receitas, insumos, encomendas, clientes, equipe e acessos. O endereço fica livre. Isto não tem volta.'
               : excluir
                 ? // padrão-dos-textos: manter (Excluídos é o nome da aba)
-                  'A loja vai para os Excluídos. Depois de 3 dias, ela é apagada de vez. Até lá dá para desfazer.'
-                : 'O endereço da loja deixa de abrir e ninguém de lá consegue entrar. Você ainda pode entrar nela por aqui.'}
+                  'A loja vai para os Excluídos e será apagada definitivamente após 3 dias. Até lá, é possível desfazer.'
+                : 'O endereço da loja deixa de funcionar e a equipe da loja perde o acesso. Você continua podendo acessá-la por aqui.'}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={(e) => void enviar(e)} className="grid gap-4">

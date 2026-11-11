@@ -72,9 +72,9 @@ describe('ADM: Configurações › Acessos da equipe', () => {
     expect(screen.getByRole('link', { name: 'Voltar' })).toHaveAttribute('href', '/adm/configuracoes');
     const cozinha = within(await screen.findByRole('region', { name: 'Cozinha' }));
     const entrega = within(screen.getByRole('region', { name: 'Entrega' }));
-    expect(cozinha.getByText('Nenhum acesso neste departamento ainda.')).toBeInTheDocument();
+    expect(cozinha.getByText('Nenhum acesso cadastrado neste departamento.')).toBeInTheDocument();
     // a Entrega é o cadastro dos entregadores (os dados e o acesso de cada um), que saiu de Entregas em 14/10/2026
-    expect(await entrega.findByText('Nenhum entregador ainda.')).toBeInTheDocument();
+    expect(await entrega.findByText('Nenhum entregador cadastrado.')).toBeInTheDocument();
     // um botão só (rodada 5): sem "Novo Entregador" nem um "Novo Acesso" por departamento
     expect(screen.queryByRole('button', { name: 'Novo Entregador' })).toBeNull();
     expect(screen.getAllByRole('button', { name: /Novo acesso/ })).toHaveLength(1);

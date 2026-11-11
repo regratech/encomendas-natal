@@ -22,7 +22,7 @@ describe('ADM: Produção › Cozinha (as comandas)', () => {
     expect(menu().getByRole('link', { name: 'Cozinha' })).toHaveAttribute('aria-current', 'page');
     expect(menu().getByRole('button', { name: 'Produção' })).toHaveAttribute('aria-expanded', 'true');
     expect(screen.queryByRole('navigation', { name: 'Produção' })).toBeNull();
-    expect(await screen.findByText('Nenhuma comanda para fazer. Os pedidos com pagamento confirmado chegam aqui sozinhos.')).toBeInTheDocument();
+    expect(await screen.findByText('Nenhuma comanda pendente. Os pedidos com pagamento confirmado aparecem aqui automaticamente.')).toBeInTheDocument();
     // sem os seletores antigos (situação e responsável)
     expect(screen.queryByRole('combobox')).toBeNull();
     await u.click(screen.getByRole('button', { name: 'Equipe' }));

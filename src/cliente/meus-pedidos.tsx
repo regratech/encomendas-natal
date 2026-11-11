@@ -39,11 +39,11 @@ export function MeusPedidos({ semTitulo = false }: { semTitulo?: boolean } = {})
       {lista.isLoading ? (
         <Carregando />
       ) : lista.isError ? (
-        <Alerta>Não foi possível carregar seus pedidos. Atualize a página para tentar de novo.</Alerta>
+        <Alerta>Não foi possível carregar seus pedidos. Atualize a página e tente novamente.</Alerta>
       ) : !lista.data?.length ? (
         <div className="rounded-lg border border-dashed border-input px-6 py-14 text-center">
           <ShoppingBag className="mx-auto h-8 w-8 text-fraca" aria-hidden />
-          <p className="mt-3 font-titulo text-lg font-semibold">Você ainda não fez encomendas.</p>
+          <p className="mt-3 font-titulo text-lg font-semibold">Você ainda não possui encomendas.</p>
           <Button asChild className="mt-5">
             <Link to="/">Ver produtos</Link>
           </Button>

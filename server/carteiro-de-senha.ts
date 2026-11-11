@@ -27,7 +27,7 @@ export interface CarteiroDeSenha {
 
 // padrão-dos-textos: manter (nomes das fontes no estilo do e-mail)
 const FONTES = 'Arial,Helvetica,sans-serif';
-const SAUDACAO = 'Olá!';
+const SAUDACAO = 'Olá,';
 
 const escapar = (v: string) => v.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
 
@@ -38,13 +38,13 @@ export function textosDoEmail({ nomeDoBuffet, tipo }: Pick<EmailDeSenha, 'nomeDo
       assunto: `Seu acesso à loja ${nomeDoBuffet}`,
       frase: `Seu acesso de administrador da loja ${nomeDoBuffet} está pronto. Para entrar, crie a sua senha.`,
       botao: 'Criar minha senha',
-      rodape: 'O link vale uma vez só. Se ele expirar, use "Esqueci minha senha" na página de entrar.',
+      rodape: 'O link pode ser usado uma única vez. Se ele expirar, use "Esqueci minha senha" na página de entrar.',
     };
   return {
     assunto: `Crie sua nova senha na loja ${nomeDoBuffet}`,
     frase: `Recebemos um pedido para trocar a senha da sua conta na loja ${nomeDoBuffet}.`,
     botao: 'Criar nova senha',
-    rodape: 'O link vale uma vez só. Se você não pediu a troca, ignore este e-mail: sua senha continua a mesma.',
+    rodape: 'O link pode ser usado uma única vez. Se você não pediu a troca, ignore este e-mail: sua senha continua a mesma.',
   };
 }
 
@@ -53,11 +53,11 @@ export function montarEmail(email: EmailDeSenha): { assunto: string; html: strin
   const html = `<!doctype html><html lang="pt-BR"><body style="margin:0;padding:24px;background:#f5f5f4;font-family:${FONTES};color:#1c1917">
 <div style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:12px;padding:32px">
 <p style="margin:0 0 8px;font-size:18px;font-weight:bold">${escapar(email.nomeDoBuffet)}</p>
-<p style="margin:0 0 24px;font-size:15px;line-height:1.5">${SAUDACAO} ${escapar(t.frase)}</p>
+<p style="margin:0 0 24px;font-size:15px;line-height:1.5">${SAUDACAO}<br><br>${escapar(t.frase)}</p>
 <p style="margin:0 0 24px"><a href="${escapar(email.link)}" style="display:inline-block;background:#1c1917;color:#ffffff;text-decoration:none;font-size:15px;font-weight:bold;padding:12px 20px;border-radius:8px">${escapar(t.botao)}</a></p>
 <p style="margin:0;font-size:13px;line-height:1.5;color:#57534e">${escapar(t.rodape)}</p>
 </div></body></html>`;
-  const texto = `${SAUDACAO} ${t.frase}\n\n${t.botao}: ${email.link}\n\n${t.rodape}\n`;
+  const texto = `${SAUDACAO}\n\n${t.frase}\n\n${t.botao}: ${email.link}\n\n${t.rodape}\n`;
   return { assunto: t.assunto, html, texto };
 }
 

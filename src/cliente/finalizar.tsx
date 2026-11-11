@@ -214,7 +214,7 @@ export function Finalizar() {
       if (freteDoPedido?.situacao === 'calculado' && (freteCalculado?.situacao !== 'calculado' || freteCalculado.valor !== freteDoPedido.valor)) {
         // o cliente ainda não viu este frete no total: mostra antes de registrar
         setEnderecoDoFrete(endereco);
-        setErro('O frete foi calculado. Confira o novo total e confirme de novo.');
+        setErro('O frete foi calculado. Confira o novo total e confirme novamente.');
         setEnviando(false);
         return;
       }

@@ -60,8 +60,8 @@ export function Entrar() {
   return (
     <CartaoDeAcesso
       titulo="Entrar"
-      subtitulo="Acesse sua conta e continue suas encomendas."
-      painel={{ frase: 'Que bom ter você de volta', texto: 'Entre para fazer suas encomendas, acompanhar a entrega e repetir seus pedidos favoritos.' }}
+      subtitulo="Acesse sua conta para continuar suas encomendas."
+      painel={{ frase: 'Bem-vindo(a)', texto: 'Acesse sua conta para fazer encomendas, acompanhar entregas e repetir pedidos anteriores.' }}
       troca={{ pergunta: 'Não tem conta?', rotulo: 'Criar conta', para: criarConta }}
     >
       <form onSubmit={enviar} noValidate className="space-y-5">

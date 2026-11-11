@@ -29,9 +29,9 @@ export function useAvisoDePedidoNovo(pedidos: Pedido[] | undefined) {
 
   function avisar(novos: Pedido[]) {
     apitar();
-    avisarNoTitulo(`(${novos.length}) Novo pedido!`); // padrão-dos-textos: manter (o título da aba começa a frase depois do número)
+    avisarNoTitulo(`(${novos.length}) Novo pedido`); // padrão-dos-textos: manter (o título da aba começa a frase depois do número)
     if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-      const n = new Notification('Novo pedido!', {
+      const n = new Notification('Novo pedido', {
         body:
           novos.length === 1
             ? `${numeroDoPedido(novos[0].numero)} · ${novos[0].dados.nomeCompleto}`

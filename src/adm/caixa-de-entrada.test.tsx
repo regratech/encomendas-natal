@@ -250,15 +250,15 @@ describe('caixa de entrada nas telas', () => {
     });
   });
 
-  it('a caixa vazia: "Nenhuma novidade por aqui." nas duas abas', async () => {
+  it('a caixa vazia: "Nenhuma mensagem no momento." nas duas abas', async () => {
     s = servidor();
     vi.stubGlobal('fetch', s.fetch);
     const u = userEvent.setup();
     montar('/adm/caixa-de-entrada');
     await entrar(u);
-    expect(await screen.findByText('Nenhuma novidade por aqui.')).toBeInTheDocument();
+    expect(await screen.findByText('Nenhuma mensagem no momento.')).toBeInTheDocument();
     await u.click(screen.getByRole('tab', { name: /Minha loja/ }));
-    expect(await screen.findByText('Nenhuma novidade por aqui.')).toBeInTheDocument();
+    expect(await screen.findByText('Nenhuma mensagem no momento.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Caixa de entrada' })).toBeInTheDocument();
   });
 
@@ -414,14 +414,14 @@ describe('a central de avisos nas telas', () => {
     await u.click(within(within(lista).getAllByRole('listitem')[1]).getByRole('button', { name: 'Compartilhar' }));
     const janela = within(await screen.findByRole('dialog'));
     expect(await janela.findByText('Já compartilhado com 1 loja: Buffet Um.')).toBeInTheDocument();
-    expect(janela.getByText(/Quem já recebeu fica de fora/)).toBeInTheDocument();
+    expect(janela.getByText(/As lojas que já receberam não são incluídas/)).toBeInTheDocument();
     expect(s.pedidos.some((p) => p.endereco === '/api/plataforma/destinatarios?origem=registro&id=e2')).toBe(true);
     await u.click(janela.getByRole('radio', { name: 'Escolher lojas' }));
     const um = janela.getByRole('checkbox', { name: /Buffet Um/ });
     expect(um.closest('label')).toHaveTextContent('já recebeu');
     expect(janela.queryByText(/vai receber de novo/)).toBeNull();
     await u.click(um);
-    expect(janela.getByText('1 loja marcada já recebeu e vai receber de novo.')).toBeInTheDocument();
+    expect(janela.getByText('1 loja marcada já recebeu e receberá novamente.')).toBeInTheDocument();
   });
 
   it('o produto fora de Nossos modelos (proposta 10d): a janela mostra por quê e não deixa compartilhar', async () => {

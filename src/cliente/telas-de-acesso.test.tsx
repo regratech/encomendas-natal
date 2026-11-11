@@ -22,9 +22,9 @@ describe('Entrar (redesign)', () => {
     const u = userEvent.setup();
     renderizarApp('/entrar');
     expect(screen.getByRole('heading', { name: 'Entrar', level: 1 })).toBeInTheDocument();
-    expect(screen.getByText('Acesse sua conta e continue suas encomendas.')).toBeInTheDocument();
-    expect(within(painel()).getByText('Que bom ter você de volta')).toBeInTheDocument();
-    expect(within(painel()).getByText(/Entre para fazer suas encomendas, acompanhar/)).toBeInTheDocument();
+    expect(screen.getByText('Acesse sua conta para continuar suas encomendas.')).toBeInTheDocument();
+    expect(within(painel()).getByText('Bem-vindo(a)')).toBeInTheDocument();
+    expect(within(painel()).getByText(/Acesse sua conta para fazer encomendas, acompanhar/)).toBeInTheDocument();
 
     const senha = screen.getByLabelText('Senha');
     expect(screen.getByLabelText('E-mail')).toHaveAttribute('type', 'email');
@@ -102,9 +102,9 @@ describe('Criar conta (redesign)', () => {
     const u = userEvent.setup();
     renderizarApp('/criar-conta');
     expect(screen.getByRole('heading', { name: 'Criar conta', level: 1 })).toBeInTheDocument();
-    expect(screen.getByText('Preencha os dados abaixo para começar.')).toBeInTheDocument();
-    expect(within(painel()).getByText('Vamos começar sua encomenda?')).toBeInTheDocument();
-    expect(within(painel()).getByText('Crie sua conta para encomendar e acompanhar tudo em um só lugar.')).toBeInTheDocument();
+    expect(screen.getByText('Preencha os dados abaixo.')).toBeInTheDocument();
+    expect(within(painel()).getByText('Crie sua conta')).toBeInTheDocument();
+    expect(within(painel()).getByText('Com a conta, você faz encomendas e acompanha seus pedidos em um só lugar.')).toBeInTheDocument();
     for (const rotulo of ['Nome', 'Sobrenome', 'E-mail']) expect(screen.getByLabelText(rotulo)).toBeInTheDocument();
     const senha = screen.getByLabelText('Senha');
     expect(senha).toHaveAccessibleDescription('Pelo menos 6 caracteres');

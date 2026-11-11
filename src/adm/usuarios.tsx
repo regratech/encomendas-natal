@@ -276,7 +276,7 @@ export function Usuarios() {
                     <CadastroDosEntregadores />
                   </div>
                 ) : doDepartamento.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">Nenhum acesso neste departamento ainda.</p>
+                  <p className="text-sm text-muted-foreground">Nenhum acesso cadastrado neste departamento.</p>
                 ) : (
                   <ul className="grid gap-3 sm:grid-cols-2">
                     {doDepartamento.map((m) => (
@@ -351,7 +351,7 @@ export function Usuarios() {
         <DialogContent>
           <DialogHeader className="pr-6">
             <DialogTitle>Desativar {aDesativar?.nome}?</DialogTitle>
-            <DialogDescription>A pessoa não entra mais no sistema. Dá para reativar depois.</DialogDescription>
+            <DialogDescription>A pessoa perde o acesso ao sistema. É possível reativá-la depois.</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setADesativar(null)}>

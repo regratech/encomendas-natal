@@ -43,7 +43,7 @@ describe('rodapé da vitrine', () => {
     const rodape = await lojaCom({ nomeOficial: 'Buffet da Dona', enderecoRetirada: '' });
     expect(within(rodape).getByText('Entrega')).toBeInTheDocument();
     expect(within(rodape).queryByText('Retirada')).toBeNull();
-    expect(rodape.querySelector('[data-frase-do-rodape]')).toHaveTextContent('Faça a sua encomenda com a gente!');
+    expect(rodape.querySelector('[data-frase-do-rodape]')).toHaveTextContent('Faça sua encomenda conosco.');
   });
 
   it('sem nenhum contato preenchido, o rodapé continua: logo, nome e a linha do ano', async () => {
@@ -159,7 +159,7 @@ describe('rodapé novo (05/11/2026)', () => {
     const rodape = await lojaCom({ nomeOficial: 'Buffet da Dona', outroBuffet: true, whatsapp: '', contatoPublico: { facebook: 'donabuffet' } });
     expect(within(rodape).queryByRole('region', { name: 'Fale conosco' })).toBeNull();
     expect(rodape.querySelector('[data-coluna-fale-conosco]')).toBeNull();
-    expect(rodape.querySelector('[data-frase-do-rodape]')).toHaveTextContent('Faça a sua encomenda com a gente!');
+    expect(rodape.querySelector('[data-frase-do-rodape]')).toHaveTextContent('Faça sua encomenda conosco.');
   });
 
   it('a frase da vitrine, quando preenchida, vale no lugar do texto de sempre', async () => {

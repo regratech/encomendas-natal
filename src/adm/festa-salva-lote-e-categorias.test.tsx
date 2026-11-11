@@ -142,7 +142,7 @@ describe('Receitas: a seleção e as ações em lote', () => {
     let janela = await screen.findByRole('dialog', { name: 'Excluir as receitas selecionadas?' });
     const motivo = mensagemDaReceitaEmUso([`${torta.nome} (produto)`]);
     expect(await within(janela).findByText(motivo)).toBeInTheDocument();
-    expect(within(janela).getByText('Não dá para desfazer.')).toBeInTheDocument();
+    expect(within(janela).getByText('Esta ação não pode ser desfeita.')).toBeInTheDocument();
     // cancelar não apaga nada
     await u.click(within(janela).getByRole('button', { name: 'Cancelar' }));
     expect((await repos.receitas.listar()).some((r) => r.id === livre.id)).toBe(true);

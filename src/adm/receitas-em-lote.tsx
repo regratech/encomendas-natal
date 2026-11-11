@@ -26,7 +26,7 @@ interface ResultadoDaReceita {
 
 /**
  * "Excluir" as receitas selecionadas (pedido da dona de 10/11/2026), pelas regras da receita sozinha (`ExcluirReceita`):
- * pergunta antes ("Não dá para desfazer."); a receita em uso (produto ou preparo pronto, que a tela confere; a tarefa
+ * pergunta antes ("Esta ação não pode ser desfeita."); a receita em uso (produto ou preparo pronto, que a tela confere; a tarefa
  * aberta da cozinha, que o servidor confere) não sai e a janela mostra onde ela está ligada, com a mensagem de sempre.
  * Depois de confirmar, o resultado de cada uma. Com uma só, a janela pergunta como a receita sozinha.
  */
@@ -76,7 +76,7 @@ export function JanelaExcluirReceitas({ receitas: selecionadas, aoFechar, aoConc
       <DialogContent className="max-h-[calc(100dvh-2rem)] max-w-lg overflow-y-auto">
         <DialogHeader className="pr-6">
           <DialogTitle>{titulo}</DialogTitle>
-          <DialogDescription>{resultados ? textoDosSelecionados(doLote.length) : 'Não dá para desfazer.'}</DialogDescription>
+          <DialogDescription>{resultados ? textoDosSelecionados(doLote.length) : 'Esta ação não pode ser desfeita.'}</DialogDescription>
         </DialogHeader>
         <ul className="grid max-h-[45vh] gap-2 overflow-y-auto text-sm">
           {linhas.map((r) => (

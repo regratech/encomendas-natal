@@ -14,8 +14,8 @@ import { BotaoVerSenha, CartaoDeAcesso, LINK_DO_RODAPE, useGuardaDoPapel } from 
 type AreaDaEquipe = 'cozinha' | 'entregador';
 
 const DA_AREA: Record<AreaDaEquipe, { palavra: string; frase: string; texto: string; area: 'comandas-da-cozinha' | 'entregas-do-entregador' }> = {
-  cozinha: { palavra: 'COZINHA', frase: 'Bom trabalho na cozinha', texto: 'Entre para ver as comandas do dia.', area: 'comandas-da-cozinha' },
-  entregador: { palavra: 'ENTREGADOR', frase: 'Boas entregas', texto: 'Entre para ver as entregas do dia.', area: 'entregas-do-entregador' },
+  cozinha: { palavra: 'COZINHA', frase: 'Área da cozinha', texto: 'Acesse para consultar as comandas do dia.', area: 'comandas-da-cozinha' },
+  entregador: { palavra: 'ENTREGADOR', frase: 'Área do entregador', texto: 'Acesse para consultar as entregas do dia.', area: 'entregas-do-entregador' },
 };
 
 /**

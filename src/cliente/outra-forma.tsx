@@ -28,7 +28,7 @@ export function OutrasFormas({ link, titulo = 'Outras formas de pagamento', clas
     <div className={cn('grid gap-3', className)}>
       <div>
         <p className="font-semibold">{titulo}</p>
-        <p className="mt-0.5 text-sm text-muted-foreground">Combine com a gente pelo WhatsApp.</p>
+        <p className="mt-0.5 text-sm text-muted-foreground">Combine conosco pelo WhatsApp.</p>
       </div>
       <BotaoDeContato link={link} className="sm:justify-self-start" />
     </div>

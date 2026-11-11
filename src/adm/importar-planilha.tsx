@@ -268,7 +268,7 @@ export function JanelaDeImportacao({ tipos, aoFechar }: { tipos: TipoDeImportaca
             <Input id={`${id}-responsavel`} value={responsavelDigitado} onChange={(e) => setResponsavelDigitado(e.target.value)} />
           </div>
         )}
-        {importar.isError && <Alerta className="mb-0">{mensagemDoErro(importar.error, 'Não foi possível importar. Tente de novo.')}</Alerta>}
+        {importar.isError && <Alerta className="mb-0">{mensagemDoErro(importar.error, 'Não foi possível importar. Tente novamente.')}</Alerta>}
       </div>
 
       <div className="sticky bottom-0 z-10 mt-4 flex flex-col-reverse gap-2 border-t border-border/60 bg-card px-6 py-3 sm:flex-row sm:justify-end">

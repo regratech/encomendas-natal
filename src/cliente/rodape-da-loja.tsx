@@ -21,7 +21,7 @@ const ICONES: Record<ItemDoRodape['tipo'], LucideIcon | typeof IconeDoWhatsApp> 
 };
 
 /** Embaixo do nome, quando a dona não preencheu a "Frase da vitrine". */
-export const FRASE_DO_RODAPE = 'Faça a sua encomenda com a gente!';
+export const FRASE_DO_RODAPE = 'Faça sua encomenda conosco.';
 
 function Item({ item }: { item: ItemDoRodape }) {
   const Icone = ICONES[item.tipo];
@@ -49,7 +49,7 @@ export const LugarDoRodape = createContext<HTMLElement | null>(null);
 
 /**
  * O rodapé da loja (pedido da dona de 05/11/2026, para todos os buffets): uma faixa de ponta a ponta, no fundo do tema.
- * À esquerda, o logo, o nome, a frase da vitrine (sem ela, "Faça a sua encomenda com a gente!") e as formas de receber
+ * À esquerda, o logo, o nome, a frase da vitrine (sem ela, "Faça sua encomenda conosco.") e as formas de receber
  * ("Entrega" sempre e "Retirada" com endereço de retirada) com o endereço embaixo. Uma linha vertical separa a coluna
  * "Fale conosco": WhatsApp, telefone, e-mail, Instagram e os links próprios (até 3, 06/11/2026; Facebook, TikTok e site
  * saíram), só o que estiver preenchido. Sem nenhum contato, nem a coluna nem a linha aparecem. Embaixo, a faixa mais escura com o ano, o nome e os

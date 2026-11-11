@@ -143,7 +143,7 @@ const ehTipoDeSessao = (v: unknown): v is TipoDeSessao => (TIPOS_DE_SESSAO as re
 /** O cadastro de quem entrou não existe mais (ou o acesso não tem cadastro): a pessoa não entra. */
 class ErroSemCadastro extends ErroDeAcesso {}
 
-export const MENSAGEM_ENTRE_DE_NOVO = 'Entre de novo para continuar.';
+export const MENSAGEM_ENTRE_DE_NOVO = 'Sua sessão expirou. Entre novamente para continuar.';
 /** A página única de entrar (rodada 5): a mesma resposta para senha errada e e-mail sem conta, de qualquer papel. */
 export const MENSAGEM_ENTRAR_INCORRETO = 'E-mail ou senha incorretos.';
 export const MENSAGEM_SEM_CONTA = 'Não encontramos uma conta ligada a este acesso. Crie sua conta de cliente.';
@@ -152,7 +152,7 @@ export const MENSAGEM_ADM_INCORRETO = 'E-mail ou senha incorretos.';
 export const MENSAGEM_CLIENTE_INCORRETO = 'E-mail ou senha incorretos.';
 export const MENSAGEM_CONTA_JA_EXISTE = 'Já existe uma conta com esse e-mail.';
 export const MENSAGEM_ACESSO_INDISPONIVEL = 'O acesso ainda não foi configurado no servidor.';
-export const MENSAGEM_MUITAS_TENTATIVAS = 'Muitas tentativas agora. Espere alguns minutos e tente de novo.';
+export const MENSAGEM_MUITAS_TENTATIVAS = 'Muitas tentativas agora. Espere alguns minutos e tente novamente.';
 export const MENSAGEM_LINK_INVALIDO = 'Este link expirou ou já foi usado. Peça um novo em "Esqueci minha senha".'; // padrão-dos-textos: manter (nome do link)
 export const MENSAGEM_SENHA_CURTA = `Use pelo menos ${MINIMO_DA_SENHA} caracteres.`;
 export const MENSAGEM_LINK_ENVIADO = 'Se houver conta com esse e-mail, o link para criar a senha chega em instantes.';
@@ -505,7 +505,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     if (erro instanceof ErroDeAcesso && erro.message === MENSAGEM_SEM_PERMISSAO) return c.json({ erro: erro.message, acesso: true }, 403);
     if (erro instanceof ErroDeAcesso) return c.json({ erro: erro.message, acesso: true }, 400);
     console.error(erro);
-    return c.json({ erro: 'Não foi possível entrar agora. Tente de novo.' }, 502);
+    return c.json({ erro: 'Não foi possível entrar agora. Tente novamente.' }, 502);
   }
 
   const lerCorpo = async (c: Context) => ((await c.req.json().catch(() => null)) ?? {}) as Record<string, unknown>;
@@ -2049,7 +2049,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     } catch (erro) {
       console.error('Buffet não criado.', erro instanceof Error ? erro.message : erro);
       if (await catalogo.subdominioEmUso?.(subdominio).catch(() => false)) return recusa(MENSAGEM_SUBDOMINIO_EM_USO);
-      return c.json({ erro: 'Não foi possível criar a loja agora. Tente de novo.' }, 500);
+      return c.json({ erro: 'Não foi possível criar a loja agora. Tente novamente.' }, 500);
     }
     cacheDosBuffets.clear();
     await registrar(sessao, id, 'criar', { subdominio, administrador: admEmail });
@@ -2131,7 +2131,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     if (erro instanceof ErroDeAutenticacao && erro.motivo === 'ja-existe') return c.json({ erro: MENSAGEM_EMAIL_DE_OUTRA_CONTA, acesso: true }, 400);
     if (erro instanceof ErroDeAutenticacao && erro.motivo === 'senha-fraca') return c.json({ erro: MENSAGEM_SENHA_CURTA, acesso: true }, 400);
     console.error('Ficha do buffet não salva.', erro instanceof Error ? erro.message : erro);
-    return c.json({ erro: 'Não foi possível salvar agora. Tente de novo.' }, 500);
+    return c.json({ erro: 'Não foi possível salvar agora. Tente novamente.' }, 500);
   }
   const recusaDaFicha = (c: Context, erro: string) => c.json({ erro, acesso: true }, 400);
 

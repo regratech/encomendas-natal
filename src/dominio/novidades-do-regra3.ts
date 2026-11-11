@@ -200,7 +200,7 @@ export function tituloDaNovidade(e: NovidadeDoRegra3): string {
  */
 export const TEXTO_DO_AVISO_DE_MODELO = 'Você pode atualizar a sua cópia com a versão do Festa salva ou continuar com a sua.';
 /** TEXTOS PARA A DONA APROVAR: o texto que já vem escrito ao compartilhar (editável). */
-export const TEXTO_DO_ITEM_NOVO = `Já está em "${NOME_DOS_MODELOS}". Se quiser, copie para a sua loja.`;
+export const TEXTO_DO_ITEM_NOVO = `Disponível em "${NOME_DOS_MODELOS}". Se desejar, copie para a sua loja.`;
 export const TEXTO_DO_NATAL = `Veja os itens do Natal em "${NOME_DOS_MODELOS}", na aba "Eventos".`;
 /** O texto do evento novo (11/11/2026; para a dona aprovar). */
 export const textoDoEventoNovo = (nome: string) =>

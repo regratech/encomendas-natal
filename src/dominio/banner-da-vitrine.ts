@@ -52,7 +52,7 @@ export const MENSAGEM_ESTATICO_COM_UMA = 'No banner estático, use uma mídia s�
 export const MENSAGEM_TIPO_DA_MIDIA_DO_BANNER = 'Envie uma foto em JPG, PNG ou WEBP ou um vídeo em MP4 ou WEBM.';
 export const MENSAGEM_TAMANHO_DA_FOTO_DO_BANNER = 'A foto pode ter no máximo 1 MB.';
 export const MENSAGEM_TAMANHO_DO_VIDEO_DO_BANNER = 'O vídeo pode ter no máximo 15 MB.';
-export const MENSAGEM_MIDIA_DO_BANNER_SUMIU = 'Uma das mídias do banner não foi encontrada. Escolha de novo.';
+export const MENSAGEM_MIDIA_DO_BANNER_SUMIU = 'Uma das mídias do banner não foi encontrada. Escolha novamente.';
 
 export const ehVideo = (tipo: string) => tipo.startsWith('video/');
 

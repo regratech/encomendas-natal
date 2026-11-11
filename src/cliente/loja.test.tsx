@@ -266,7 +266,7 @@ describe('loja: busca e categorias', () => {
     repositorios.categorias.listar = () => Promise.reject(new Error('falhou'));
     renderizarApp('/', { repositorios });
     expect(await screen.findByText('Beef Wellington')).toBeInTheDocument();
-    expect(screen.queryByText('Não foi possível carregar os produtos. Atualize a página para tentar de novo.')).toBeNull();
+    expect(screen.queryByText('Não foi possível carregar os produtos. Atualize a página para tentar novamente.')).toBeNull();
     const barra = screen.getByRole('navigation', { name: 'Categorias' });
     expect(within(barra).getAllByRole('button').map((b) => b.textContent)).toEqual(['Tortas', 'Saladas', 'Pratos Principais', 'Acompanhamentos', 'Sobremesas']);
   });

@@ -78,7 +78,7 @@ export function converter(quantidade: number, de: string, para: string): number 
   const a = exigirUnidade(de);
   const b = exigirUnidade(para);
   if (a === b) return quantidade;
-  if (TABELA[a].grandeza !== TABELA[b].grandeza) throw new ErroDeUnidade(`Não dá para converter ${a} em ${b}: são medidas diferentes.`);
+  if (TABELA[a].grandeza !== TABELA[b].grandeza) throw new ErroDeUnidade(`Não é possível converter ${a} em ${b}: são medidas diferentes.`);
   return (quantidade * TABELA[a].fator) / TABELA[b].fator;
 }
 

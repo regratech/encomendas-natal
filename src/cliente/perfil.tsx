@@ -167,7 +167,7 @@ function MeusDados({ conta }: { conta: Conta }) {
       setEditando(false);
       setAviso('Dados salvos.');
     } catch {
-      setErroGeral('Não foi possível salvar agora. Tente de novo.');
+      setErroGeral('Não foi possível salvar agora. Tente novamente.');
     } finally {
       setSalvando(false);
     }
@@ -231,7 +231,7 @@ function MeuEndereco({ conta }: { conta: Conta }) {
       setEditando(false);
       setAviso('Endereço salvo.');
     } catch {
-      setErroGeral('Não foi possível salvar agora. Tente de novo.');
+      setErroGeral('Não foi possível salvar agora. Tente novamente.');
     } finally {
       setSalvando(false);
     }
@@ -250,7 +250,7 @@ function MeuEndereco({ conta }: { conta: Conta }) {
       ) : temEndereco ? (
         <p className="rounded-lg border border-border px-3 py-2.5 text-sm">{formatarEndereco(guardado)}</p>
       ) : (
-        <p className="text-sm text-muted-foreground">Você ainda não cadastrou um endereço.</p>
+        <p className="text-sm text-muted-foreground">Nenhum endereço cadastrado.</p>
       )}
     </Cartao>
   );
@@ -278,7 +278,7 @@ function TrocarSenha({ email }: { email: string }) {
       await acesso.esqueciASenha(email);
       if (viva.current) setEnviado(true);
     } catch (falha) {
-      if (viva.current) setErro(falha instanceof ErroDeAcesso ? falha.message : 'Não foi possível enviar agora. Tente de novo.');
+      if (viva.current) setErro(falha instanceof ErroDeAcesso ? falha.message : 'Não foi possível enviar agora. Tente novamente.');
     } finally {
       if (viva.current) setEnviando(false);
     }

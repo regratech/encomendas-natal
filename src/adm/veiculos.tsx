@@ -158,7 +158,7 @@ function Veiculos() {
       ) : (
         <div className="cartao grid place-items-center gap-2 px-6 py-10 text-center text-sm text-muted-foreground">
           <Car className="h-6 w-6 text-primary-forte" aria-hidden />
-          Nenhum veículo ainda.
+          Nenhum veículo cadastrado.
         </div>
       )}
 

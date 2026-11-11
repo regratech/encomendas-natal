@@ -71,7 +71,7 @@ export const MENSAGEM_SEM_CONTA: Record<MotivoSemConta, string> = {
   'receita-nova': 'Receita nova sem proporção por unidade do produto: a tarefa não baixa o estoque.',
   'receita-nova-sem-peso': 'Receita nova: falta o peso de 1 unidade do produto (g) para saber quanto da receita cada unidade usa. A tarefa não baixa o estoque.',
   'receita-nova-sem-rendimento':
-    'Receita nova sem rendimento em peso (g ou kg): não dá para saber quanto da receita cada unidade do produto usa. A tarefa não baixa o estoque.',
+    'Receita nova sem rendimento em peso (g ou kg): não é possível calcular quanto da receita cada unidade do produto usa. A tarefa não baixa o estoque.',
 };
 
 /** O rendimento de uma receita nova em gramas; `null` quando não é peso (ml, L, und) ou não é maior que zero. */

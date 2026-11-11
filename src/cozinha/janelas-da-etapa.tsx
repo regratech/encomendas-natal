@@ -275,7 +275,7 @@ export function JanelaDeCancelar({
           <>
             <Alerta tipo="aviso" className="mb-0">
               <p className="font-semibold">O estoque desta etapa já foi baixado.</p>
-              <p>Nada volta sozinho. Informe quanto volta de cada item: zero se foi usado ou perdido.</p>
+              <p>Nenhuma devolução é automática. Informe a quantidade devolvida de cada item (zero, se foi usado ou perdido).</p>
             </Alerta>
             <ul aria-label="Devolução ao estoque" className="grid gap-3">
               {baixadas.map((l) => (

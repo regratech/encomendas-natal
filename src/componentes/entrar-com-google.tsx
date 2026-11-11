@@ -29,7 +29,7 @@ export function useGoogleDisponivel() {
   return useQuery({ queryKey: ['google-disponivel'], queryFn: () => acesso.googleDisponivel(), staleTime: 60_000, retry: false });
 }
 
-const mensagemDoErro = (erro: unknown) => (erro instanceof ErroDeAcesso ? erro.message : 'Não foi possível abrir o Google agora. Tente de novo.');
+const mensagemDoErro = (erro: unknown) => (erro instanceof ErroDeAcesso ? erro.message : 'Não foi possível abrir o Google agora. Tente novamente.');
 
 /**
  * "Continuar com Google" (rodada 5; o rótulo mudou no redesign de 16/10/2026): o servidor começa o fluxo (PKCE) e devolve o endereço do Google; a tela só leva o

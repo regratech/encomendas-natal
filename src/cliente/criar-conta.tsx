@@ -50,8 +50,8 @@ export function CriarConta() {
   return (
     <CartaoDeAcesso
       titulo="Criar conta"
-      subtitulo="Preencha os dados abaixo para começar."
-      painel={{ frase: 'Vamos começar sua encomenda?', texto: 'Crie sua conta para encomendar e acompanhar tudo em um só lugar.' }}
+      subtitulo="Preencha os dados abaixo."
+      painel={{ frase: 'Crie sua conta', texto: 'Com a conta, você faz encomendas e acompanha seus pedidos em um só lugar.' }}
       troca={{ pergunta: 'Já tem conta?', perguntaNoComputador: 'Já tem conta?', rotulo: 'Entrar', para: comVoltar('/entrar', voltar) }}
     >
       <form onSubmit={enviar} noValidate className="space-y-5">

@@ -34,7 +34,7 @@ export function RecuperarSenha() {
       await acesso.esqueciASenha(email.trim());
       setEnviado(true);
     } catch (falha) {
-      setErroGeral(falha instanceof ErroDeAcesso ? falha.message : 'Não foi possível enviar agora. Tente de novo.');
+      setErroGeral(falha instanceof ErroDeAcesso ? falha.message : 'Não foi possível enviar agora. Tente novamente.');
     } finally {
       setEnviando(false);
     }

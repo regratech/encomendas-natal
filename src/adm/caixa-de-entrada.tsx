@@ -52,7 +52,7 @@ const CHAVE_DAS_NOVIDADES = ['novidades-do-regra3'];
 /** De quanto em quanto tempo o sino pergunta de novo (além de reler a cada mudança dos dados do buffet). */
 const INTERVALO_DO_SINO = 60_000;
 
-export const NENHUMA_NOVIDADE = 'Nenhuma novidade por aqui.';
+export const NENHUMA_NOVIDADE = 'Nenhuma mensagem no momento.';
 /** Quantos anexos o aviso tem (na linha do aviso fechado). */
 export const comAnexos = (n: number) => (n === 1 ? '1 anexo' : `${n} anexos`);
 

@@ -39,7 +39,7 @@ const MENSAGEM_FORA_DA_LIXEIRA = 'O pedido não está na lixeira.';
 export const ACOES_EM_LOTE: Record<AcaoEmLote, DadosDaAcao> = {
   cancelar: {
     nome: 'Cancelar pedidos',
-    explicacao: 'Os pedidos cancelados saem da produção e das entregas. Dá para reabrir depois.',
+    explicacao: 'Os pedidos cancelados saem da produção e das entregas. É possível reabri-los depois.',
     confirmar: 'Cancelar pedidos',
     feito: 'Cancelado',
     vai: ['pedido será cancelado', 'pedidos serão cancelados'],
@@ -66,7 +66,7 @@ export const ACOES_EM_LOTE: Record<AcaoEmLote, DadosDaAcao> = {
   },
   lixeira: {
     nome: 'Mover para a lixeira',
-    explicacao: 'Dá para restaurar pela lixeira.',
+    explicacao: 'É possível restaurá-los pela lixeira.',
     confirmar: 'Mover para a lixeira',
     feito: 'Movido para a lixeira',
     vai: ['pedido vai para a lixeira', 'pedidos vão para a lixeira'],
@@ -84,7 +84,7 @@ export const ACOES_EM_LOTE: Record<AcaoEmLote, DadosDaAcao> = {
   },
   apagar: {
     nome: 'Apagar de vez',
-    explicacao: 'Os pedidos e os comprovantes somem e não dá para desfazer.',
+    explicacao: 'Os pedidos e os comprovantes serão apagados. Esta ação não pode ser desfeita.',
     confirmar: 'Apagar de vez',
     feito: 'Apagado',
     vai: ['pedido será apagado para sempre', 'pedidos serão apagados para sempre'],

@@ -49,7 +49,7 @@ export function CriarSenha() {
       // servidor diz para onde ir (o ADM do buffet de quem criou a senha)
       window.location.assign(caminhoInterno(destino) ?? `${prefixoDaLoja(window.location.pathname)}${DESTINO[papel]}`);
     } catch (falha) {
-      setErroGeral(falha instanceof ErroDeAcesso ? falha.message : 'Não foi possível criar a senha agora. Tente de novo.');
+      setErroGeral(falha instanceof ErroDeAcesso ? falha.message : 'Não foi possível criar a senha agora. Tente novamente.');
       setEnviando(false);
     }
   }

@@ -43,7 +43,7 @@ async function concluir(u: Usuario, repos: Repositorios) {
   await u.click(screen.getByRole('button', { name: 'Continuar' }));
   await anexarComprovanteNoFinalizar(u);
   await u.click(screen.getByRole('button', { name: 'Confirmar encomenda' }));
-  await screen.findByRole('heading', { name: 'Encomenda recebida!' });
+  await screen.findByRole('heading', { name: 'Encomenda recebida' });
   return (await repos.pedidos.listar())[0];
 }
 

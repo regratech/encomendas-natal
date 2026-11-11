@@ -55,7 +55,7 @@ describe('observação do pedido', () => {
     expect(screen.getByText('39/500')).toBeInTheDocument();
     await anexarComprovanteNoFinalizar(u);
     await u.click(screen.getByRole('button', { name: 'Confirmar encomenda' }));
-    expect(await screen.findByRole('heading', { name: 'Encomenda recebida!' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Encomenda recebida' })).toBeInTheDocument();
     const pedido = (await repos.pedidos.listar())[0];
     expect(pedido.observacoes).toBe('Sem castanhas.\nTocar o interfone 2x');
   });
@@ -68,7 +68,7 @@ describe('observação do pedido', () => {
     await u.type(await screen.findByLabelText('Observação (opcional)'), '   ');
     await anexarComprovanteNoFinalizar(u);
     await u.click(screen.getByRole('button', { name: 'Confirmar encomenda' }));
-    expect(await screen.findByRole('heading', { name: 'Encomenda recebida!' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Encomenda recebida' })).toBeInTheDocument();
     const pedido = (await repos.pedidos.listar())[0];
     expect('observacoes' in pedido).toBe(false);
   });
@@ -107,7 +107,7 @@ describe('observação do pedido', () => {
     });
     expect((await repos.pedidos.obter(pedido.id))?.observacoes).toBe('sem castanhas, por favor'); // o dado antigo fica guardado
     const { unmount } = renderizarApp(`/pedido/${pedido.id}/recebido`, { repositorios: repos });
-    expect(await screen.findByRole('heading', { name: 'Encomenda recebida!' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Encomenda recebida' })).toBeInTheDocument();
     expect(screen.queryByText('sem castanhas, por favor')).toBeNull();
     expect(screen.queryByText('Observação')).toBeNull();
     unmount();

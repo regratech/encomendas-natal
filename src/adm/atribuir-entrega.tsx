@@ -199,7 +199,7 @@ function Formulario({ pedido: p, aoFechar }: { pedido: Pedido; aoFechar(): void 
             placeholder="Ex.: código de rastreio, nome do motorista"
             onChange={(e) => setObservacoes(e.target.value)}
           />
-          <p className="-mt-2 text-[13px] text-muted-foreground">É só um registro: o sistema não chama o aplicativo.</p>
+          <p className="-mt-2 text-[13px] text-muted-foreground">Apenas registro: o sistema não aciona o aplicativo.</p>
         </>
       )}
 

@@ -1,6 +1,6 @@
 /**
  * O título da aba do navegador (10/11/2026): o do buffet da tela (`AbaDoNavegador`) e, por cima, o aviso de pedido novo
- * ("(1) Novo pedido!", `usar-aviso-de-pedido.ts`). Ao tirar o aviso, volta o título do buffet de agora (não o que a aba
+ * ("(1) Novo pedido", `usar-aviso-de-pedido.ts`). Ao tirar o aviso, volta o título do buffet de agora (não o que a aba
  * tinha ao abrir); o título do buffet que muda durante o aviso só aparece quando o aviso sai.
  */
 let tituloDoBuffet = typeof document !== 'undefined' ? document.title : '';

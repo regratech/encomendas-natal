@@ -71,7 +71,7 @@ describe('a raiz do endereço principal', () => {
       body: JSON.stringify({ grupo: 'produtos', metodo: 'listar', args: [] }),
     });
     expect(dados).toEqual({ status: 401, corpo: { erro: MENSAGEM_ENTRE_DE_NOVO, sessao: true } });
-    expect(dados.corpo.erro).toBe('Entre de novo para continuar.');
+    expect(dados.corpo.erro).toBe('Sua sessão expirou. Entre novamente para continuar.');
     expect((await pedir('http://menu.festasalva.com.br/api/midia/x')).status).toBe(401);
   });
 

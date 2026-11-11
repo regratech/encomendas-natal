@@ -83,9 +83,9 @@ export function EscolhaDosBuffets({ buffets, escolha, aoMudar, desligada }: { bu
 
 /** Proposta 10a: com quantas lojas (e quais) já foi compartilhado. */
 export const jaCompartilhadoCom = (nomes: readonly string[]) => `Já compartilhado com ${nomes.length} ${nomes.length === 1 ? 'loja' : 'lojas'}: ${nomes.join(', ')}.`;
-export const QUEM_JA_RECEBEU_FICA_DE_FORA = 'Quem já recebeu fica de fora. Para mandar de novo, marque a loja em "Escolher lojas".';
+export const QUEM_JA_RECEBEU_FICA_DE_FORA = 'As lojas que já receberam não são incluídas. Para reenviar, marque a loja em "Escolher lojas".';
 /** As lojas marcadas que já receberam (vão receber de novo, de propósito). */
-export const vaoReceberDeNovo = (n: number) => (n === 1 ? '1 loja marcada já recebeu e vai receber de novo.' : `${n} lojas marcadas já receberam e vão receber de novo.`);
+export const vaoReceberDeNovo = (n: number) => (n === 1 ? '1 loja marcada já recebeu e receberá novamente.' : `${n} lojas marcadas já receberam e receberão novamente.`);
 
 /** A quantos buffets foi. */
 export const resultadoDoEnvio = (buffets: number) => `Aviso enviado para ${buffets} ${buffets === 1 ? 'loja' : 'lojas'}.`;

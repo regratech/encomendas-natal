@@ -412,7 +412,7 @@ describe('ADM: Todos os pedidos, ações em lote em todo Mostrar', () => {
     expect(screen.getByText('2 selecionados')).toBeInTheDocument();
     await u.click(screen.getByRole('button', { name: 'Apagar de vez os selecionados' }));
     janela = await screen.findByRole('dialog', { name: 'Apagar de vez' });
-    expect(janela).toHaveTextContent('não dá para desfazer.');
+    expect(janela).toHaveTextContent('Esta ação não pode ser desfeita.');
     await u.click(within(janela).getByRole('button', { name: 'Voltar' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(await repos.pedidos.obter(bia.id)).toBeDefined();

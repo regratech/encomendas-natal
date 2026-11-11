@@ -130,7 +130,7 @@ export function necessidadesDoProduto(
   if (ehReceitaNova(receita)) {
     if (!((produto.pesoUnitario ?? 0) > 0)) return { linhas: [], aviso: 'Receita nova: falta o peso de 1 unidade do produto (g) para saber quanto da receita cada unidade usa.' };
     const rende = rendimentoEmGramas(receita);
-    if (rende === null) return { linhas: [], aviso: 'Receita nova sem rendimento em peso (g ou kg): não dá para saber quanto da receita cada unidade usa.' };
+    if (rende === null) return { linhas: [], aviso: 'Receita nova sem rendimento em peso (g ou kg): não é possível calcular quanto da receita cada unidade usa.' };
     return { linhas: necessidadesDaReceita(receita, cadastro, (unidades * produto.pesoUnitario!) / rende) };
   }
   const peso = receita.blocos.length ? pesoDoPreparo(receita.blocos[0]) : 0;
@@ -267,7 +267,7 @@ export function planejarProducao(dados: DadosDaProducao, cadastro: Cadastro): Pl
   if (!rendimento) throw new ErroDeAcesso(MENSAGEM_PREPARO_SEM_RENDIMENTO);
   const baixas = consolidar(necessidadesParaProduzir(preparo, cadastro, vezes), cadastro);
   const problemas = baixas.filter((b) => b.problema).map((b) => b.problema!);
-  if (problemas.length) throw new ErroDeAcesso(`Não dá para produzir: ${problemas.join(' ')}`);
+  if (problemas.length) throw new ErroDeAcesso(`Não é possível produzir: ${problemas.join(' ')}`);
   const faltas = baixas.filter((b) => b.falta > FOLGA);
   if (faltas.length)
     throw new ErroDeAcesso(

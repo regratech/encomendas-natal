@@ -77,7 +77,7 @@ describe('a vitrine do Regra 3 fechada ao público', () => {
     ]) {
       expect(await json(anonimo.chamar(grupo, metodo, ...args)), `${grupo}.${metodo}`).toEqual({ status: 401, corpo: { erro: MENSAGEM_ENTRE_DE_NOVO, sessao: true } });
     }
-    expect(MENSAGEM_ENTRE_DE_NOVO).toBe('Entre de novo para continuar.');
+    expect(MENSAGEM_ENTRE_DE_NOVO).toBe('Sua sessão expirou. Entre novamente para continuar.');
     expect((await json(anonimo.chamar('identidade', 'obter'))).status).toBe(200);
   });
 

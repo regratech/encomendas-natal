@@ -50,7 +50,7 @@ export function PassoPagamento(props: {
   const link = linkDeOutraForma(whatsapp, total);
   const opcoes = [
     pix && { valor: 'pix' as const, nome: pix.nome, texto: 'Pague pela chave PIX e anexe o comprovante.' },
-    link && { valor: 'outra' as const, nome: 'Outras formas de pagamento', texto: 'Combine com a gente pelo WhatsApp.' },
+    link && { valor: 'outra' as const, nome: 'Outras formas de pagamento', texto: 'Combine conosco pelo WhatsApp.' },
   ].filter((o): o is { valor: EscolhaDoPagamento; nome: string; texto: string } => !!o);
   // PIX só confirma com a chave configurada e o comprovante anexado.
   const faltaComprovante = escolha === 'pix' && (!chavePix.trim() || !comprovante);
@@ -103,7 +103,7 @@ export function PassoPagamento(props: {
       {escolha === 'outra' && link && (
         <div className="grid gap-3 rounded-md border border-border bg-muted/50 p-4">
           <p className="text-sm">
-            Confirme a encomenda e fale com a gente: o pagamento é combinado na conversa. A encomenda fica como <strong>Aguardando pagamento</strong> até
+            Confirme a encomenda e entre em contato conosco: o pagamento é combinado na conversa. A encomenda fica como <strong>Aguardando pagamento</strong> até
             combinarmos.
           </p>
           <BotaoDeContato link={link} className="sm:justify-self-start" />

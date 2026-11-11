@@ -314,7 +314,7 @@ function MinhasEntregas({ membro, sair }: { membro: ContaDaEquipe; sair(): void 
           </Button>
         ) : (
           <Button variant="outline" className="w-fit" onClick={() => void painel.refetch()}>
-            Tentar de novo
+            Tentar novamente
           </Button>
         )}
       </div>
@@ -338,7 +338,7 @@ function MinhasEntregas({ membro, sair }: { membro: ContaDaEquipe; sair(): void 
           </span>
         </Alerta>
       )}
-      {marcar.isError && <Alerta>{mensagemDoErro(marcar.error, 'Não foi possível salvar. Tente de novo.')}</Alerta>}
+      {marcar.isError && <Alerta>{mensagemDoErro(marcar.error, 'Não foi possível salvar. Tente novamente.')}</Alerta>}
     </>
   );
 

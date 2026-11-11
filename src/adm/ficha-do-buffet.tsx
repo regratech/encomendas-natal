@@ -287,7 +287,7 @@ function AdministradorEditavel({
         <DialogContent>
           <DialogHeader className="pr-6">
             <DialogTitle>Desativar {titulo}?</DialogTitle>
-            <DialogDescription>A pessoa não entra mais no sistema. Dá para reativar depois.</DialogDescription>
+            <DialogDescription>A pessoa perde o acesso ao sistema. É possível reativá-la depois.</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setADesativar(false)}>

@@ -36,7 +36,7 @@ describe('página da sacola', () => {
     expect(screen.getByRole('button', { name: 'Aumentar Torta Mousse de Alho Poró' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Diminuir Torta Mousse de Alho Poró' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Adicionar mais itens/ })).toHaveAttribute('href', '/');
-    expect(screen.getByText('Como quer receber?')).toBeInTheDocument();
+    expect(screen.getByText('Como deseja receber?')).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: /Entregar/ })).toBeChecked();
     expect(screen.getByRole('radio', { name: /Retirada/ })).not.toBeChecked();
     expect(screen.getByText('Subtotal').nextSibling).toHaveTextContent(/R\$\s164,40/);

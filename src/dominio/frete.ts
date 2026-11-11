@@ -228,4 +228,4 @@ export function textoDoFrete(f: FreteDoPedido | undefined, retirada = false, for
 }
 
 /** O servidor calculou outro frete do que a tela mostrou: a encomenda volta para o cliente conferir o total. */
-export const MENSAGEM_FRETE_MUDOU = 'O frete mudou. Confira o novo total e confirme de novo.';
+export const MENSAGEM_FRETE_MUDOU = 'O valor do frete foi alterado. Confira o novo total e confirme novamente.';

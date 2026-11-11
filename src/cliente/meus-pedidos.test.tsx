@@ -100,7 +100,7 @@ describe('meus pedidos', () => {
     const outra = await repos.contas.criar({ nome: 'Bia', sobrenome: 'Lima', email: 'bia@ex.com', senha: 'segredo1' });
     const alheio = await criarPedido(repos, outra);
     const { unmount } = renderizarApp('/meus-pedidos', { repositorios: repos });
-    expect(await screen.findByText('Você ainda não fez encomendas.')).toBeInTheDocument();
+    expect(await screen.findByText('Você ainda não possui encomendas.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ver produtos' })).toHaveAttribute('href', '/');
     unmount();
     renderizarApp(`/meus-pedidos/${alheio.id}`, { repositorios: repos });
@@ -112,7 +112,7 @@ describe('meus pedidos', () => {
     const pedido = await criarPedido(repos, conta);
     await repos.pedidos.excluir(pedido.id);
     const { unmount } = renderizarApp('/meus-pedidos', { repositorios: repos });
-    expect(await screen.findByText('Você ainda não fez encomendas.')).toBeInTheDocument();
+    expect(await screen.findByText('Você ainda não possui encomendas.')).toBeInTheDocument();
     unmount();
     renderizarApp(`/meus-pedidos/${pedido.id}`, { repositorios: repos });
     expect(await screen.findByText('Pedido não encontrado.')).toBeInTheDocument();

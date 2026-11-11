@@ -9,9 +9,9 @@ describe('o título da aba com o aviso de pedido novo', () => {
     const { avisarNoTitulo, definirTituloDaAba, tirarAvisoDoTitulo } = await import('./titulo-da-aba');
     definirTituloDaAba('Gastrôh');
     expect(document.title).toBe('Gastrôh');
-    avisarNoTitulo('(1) Novo pedido!');
+    avisarNoTitulo('(1) Novo pedido');
     definirTituloDaAba('Gastrôh Buffet');
-    expect(document.title).toBe('(1) Novo pedido!');
+    expect(document.title).toBe('(1) Novo pedido');
     tirarAvisoDoTitulo();
     expect(document.title).toBe('Gastrôh Buffet');
     tirarAvisoDoTitulo();

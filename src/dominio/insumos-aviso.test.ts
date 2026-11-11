@@ -16,7 +16,7 @@ describe('a unidade do aviso do estoque (5.8)', () => {
     expect(estoqueMinimoPeloAviso(500, 'g', 'kg')).toBe(0.5);
     expect(estoqueMinimoPeloAviso(2, 'L', 'ml')).toBe(2000);
     expect(estoqueMinimoPeloAviso(3, 'und', 'und')).toBe(3);
-    expect(() => estoqueMinimoPeloAviso(1, 'L', 'kg')).toThrow('Não dá para converter L em kg');
+    expect(() => estoqueMinimoPeloAviso(1, 'L', 'kg')).toThrow('Não é possível converter L em kg');
   });
   it('mostra o aviso na unidade escolhida; sem ela (ou de outra medida), na do insumo', () => {
     const farinha = base({

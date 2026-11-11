@@ -84,7 +84,7 @@ describe('finalizar: passo Entrega (sem Agenda)', () => {
     await u.click(screen.getByRole('button', { name: 'Continuar' }));
     await anexarComprovanteNoFinalizar(u);
     await u.click(await screen.findByRole('button', { name: 'Confirmar encomenda' }));
-    await screen.findByRole('heading', { name: 'Encomenda recebida!' });
+    await screen.findByRole('heading', { name: 'Encomenda recebida' });
     const [pedido] = await repos.pedidos.listar();
     expect(pedido.entrega).toEqual({ tipo: 'entrega' });
     expect(pedido.endereco?.logradouro).toBe('Rua das Flores');
@@ -108,7 +108,7 @@ describe('finalizar: passo Entrega (sem Agenda)', () => {
     await anexarComprovanteNoFinalizar(u);
     await u.click(await screen.findByRole('button', { name: 'Confirmar encomenda' }));
 
-    await screen.findByRole('heading', { name: 'Encomenda recebida!' });
+    await screen.findByRole('heading', { name: 'Encomenda recebida' });
     const resumo = screen.getByRole('region', { name: 'Sua encomenda' });
     expect(within(resumo).getByText('Retirada')).toBeInTheDocument();
     expect(within(resumo).getByText(RETIRADA)).toBeInTheDocument();

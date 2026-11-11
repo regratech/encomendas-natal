@@ -48,7 +48,7 @@ describe('ADM: Veículos dentro de Entregas', () => {
     await screen.findByRole('heading', { name: 'Entregas', level: 1 });
     await u.click(screen.getByRole('button', { name: 'Veículos' }));
     const painel = await screen.findByRole('dialog', { name: 'Veículos' });
-    expect(within(painel).getByText('Nenhum veículo ainda.')).toBeInTheDocument();
+    expect(within(painel).getByText('Nenhum veículo cadastrado.')).toBeInTheDocument();
 
     await u.click(within(painel).getByRole('button', { name: 'Novo veículo' }));
     const janela = await screen.findByRole('dialog', { name: 'Novo veículo' });

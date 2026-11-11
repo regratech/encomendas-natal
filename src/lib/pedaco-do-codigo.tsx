@@ -4,7 +4,7 @@
  *
  * - depois de carregado, a tela aparece na hora (o `React.lazy` ainda espera uma volta a cada componente novo);
  * - se o pedaço não baixar (sem conexão, ou o sistema foi atualizado e o arquivo antigo saiu), a tela mostra o aviso
- *   com "Tentar de novo" (que recarrega a página), em vez de ficar em branco.
+ *   com "Tentar novamente" (que recarrega a página), em vez de ficar em branco.
  *
  * Enquanto baixa, quem mostra a espera é o `<Suspense>` de fora.
  */
@@ -12,7 +12,7 @@ import { useReducer, type ComponentType } from 'react';
 import { Alerta } from '@/componentes/pagina';
 import { Button } from '@/componentes/ui/button';
 
-export const MENSAGEM_DO_PEDACO = 'Não foi possível abrir esta tela. Confira a conexão e tente de novo.';
+export const MENSAGEM_DO_PEDACO = 'Não foi possível abrir esta tela. Confira a conexão e tente novamente.';
 
 export interface PedacoDoCodigo<M> {
   /** Começa a baixar (ou devolve o que já baixou). */
@@ -56,7 +56,7 @@ export function pedacoDoCodigo<M>(importar: () => Promise<M>): PedacoDoCodigo<M>
               <span className="flex flex-wrap items-center gap-3">
                 {MENSAGEM_DO_PEDACO}
                 <Button size="sm" variant="outline" onClick={() => (globalThis.location ? globalThis.location.reload() : tentarDeNovo())}>
-                  Tentar de novo
+                  Tentar novamente
                 </Button>
               </span>
             </Alerta>

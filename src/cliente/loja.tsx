@@ -112,7 +112,7 @@ export function Loja() {
       <div className="mx-auto max-w-3xl pt-5 sm:pt-8 lg:max-w-none">
         {esgotouAgora && <Alerta tipo="aviso">{MENSAGEM_ACABOU_DE_ESGOTAR}</Alerta>}
         {saiuEsgotado && <Alerta tipo="aviso">{AVISO_DE_ESGOTADOS}</Alerta>}
-        {erro && <Alerta>Não foi possível carregar os produtos. Atualize a página para tentar de novo.</Alerta>}
+        {erro && <Alerta>Não foi possível carregar os produtos. Atualize a página para tentar novamente.</Alerta>}
         {!pronto && !erro && <Carregando texto="Carregando…" />}
 
         {pronto && aVenda.length === 0 && (

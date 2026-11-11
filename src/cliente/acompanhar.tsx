@@ -76,7 +76,7 @@ export function Acompanhar() {
           <h1 className="mt-1 text-[28px] font-semibold leading-tight sm:text-[32px]">
             Pedido <span className="numeros">{numeroDoPedido(p.numero)}</span>
           </h1>
-          {primeiroNome && <p className="mt-1 text-muted-foreground">Olá, {primeiroNome}!</p>}
+          {primeiroNome && <p className="mt-1 text-muted-foreground">Olá, {primeiroNome}.</p>}
         </div>
         <StatusDoPedido pedido={p} className="justify-self-start" />
       </header>

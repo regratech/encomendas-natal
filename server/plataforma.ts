@@ -276,7 +276,7 @@ async function lerCatalogoDoRegra3(fonte: FonteDeDados): Promise<CatalogoLido> {
   });
 }
 
-export const MENSAGEM_PRODUTO_DESCONHECIDO = 'Um dos produtos escolhidos não existe mais no Festa salva. Atualize a lista e escolha de novo.';
+export const MENSAGEM_PRODUTO_DESCONHECIDO = 'Um dos produtos escolhidos não existe mais no Festa salva. Atualize a lista e escolha novamente.';
 
 /** O que vai para o buffet ("Produtos Festa salva"). */
 export interface CatalogoInicial {
@@ -667,7 +667,7 @@ export async function excluirImportados(fonte: FonteDeDados, buffetId: string, i
 // mesmas do botão "Produtos Festa salva"; as receitas sozinhas, por `copiarReceitasDoRegra3`. O catálogo do Regra 3 só é
 // lido; a única coisa que muda nele é a marca do Natal, e só pelo administrador do Regra 3 (`marcarNoNatal`).
 
-export const MENSAGEM_RECEITA_DESCONHECIDA = 'Uma das receitas escolhidas não existe mais no Festa salva. Atualize a lista e escolha de novo.';
+export const MENSAGEM_RECEITA_DESCONHECIDA = 'Uma das receitas escolhidas não existe mais no Festa salva. Atualize a lista e escolha novamente.';
 
 export interface ProdutoDosModelos {
   id: string;
@@ -1138,7 +1138,7 @@ export const MENSAGEM_AVISO_SEM_MODELO = 'Este aviso não tem o que copiar para 
 /** Proposta 10a: com "Todos", as lojas que já receberam ficam de fora; todas já receberam. */
 export const MENSAGEM_JA_RECEBERAM = 'Todas as lojas já receberam este aviso. Para mandar de novo, escolha as lojas uma a uma.';
 /** Proposta 10d: o produto que não aparece em Nossos modelos (fora da vitrine do Regra 3 ou sem receita) não é compartilhado. */
-export const MENSAGEM_PRODUTO_FORA_DOS_MODELOS = `Este produto não está em "${NOME_DOS_MODELOS}": está fora da vitrine ou sem receita. Para compartilhar, ponha na vitrine e ligue uma receita.`;
+export const MENSAGEM_PRODUTO_FORA_DOS_MODELOS = `Este produto não está em "${NOME_DOS_MODELOS}": está fora da vitrine ou sem receita. Para compartilhar, coloque-o na vitrine e vincule uma receita.`;
 /** O tipo do aviso de uma entrada das novidades do Regra 3 e o de uma novidade do sistema. */
 export const TIPO_DA_NOVIDADE = 'novidade';
 export const TIPO_DA_NOVIDADE_DO_SISTEMA = 'novidade-do-sistema';

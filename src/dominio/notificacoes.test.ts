@@ -265,7 +265,7 @@ describe('o e-mail de pedido novo ao administrador (pedido da dona de 04/11/2026
     const m = mensagemDoPedidoNovo(p, 'Buffet da Ana');
     expect(m.assunto).toBe('Novo pedido #5400 de Ana Souza');
     expect(m.texto.split('\n\n')).toEqual([
-      'Chegou um novo pedido na loja Buffet da Ana.',
+      'Um novo pedido foi recebido na loja Buffet da Ana.',
       'Pedido #5400',
       'Cliente: Ana Souza, (11) 98765-4321, ana@ex.com',
       'Itens:\n2 x Torta de frango\n20 pessoas x Bolo',

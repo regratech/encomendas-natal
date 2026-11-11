@@ -82,11 +82,11 @@ describe('ADM: acesso, painel e pedidos', () => {
     expect(cartao.getByText(/164,40/)).toBeInTheDocument();
   });
 
-  it('sem pedidos, a lista diz "Nenhum pedido ainda."', async () => {
+  it('sem pedidos, a lista diz "Nenhum pedido registrado."', async () => {
     const u = userEvent.setup();
     renderizarApp('/adm/pedidos');
     await entrarNoAdm(u);
-    expect(await screen.findByText('Nenhum pedido ainda.')).toBeInTheDocument();
+    expect(await screen.findByText('Nenhum pedido registrado.')).toBeInTheDocument();
   });
 
   it('confirmar o pagamento grava, mostra "Salvo" e já leva o pedido "A preparar" para "Em preparação"', async () => {
@@ -371,7 +371,7 @@ describe('ADM: acesso, painel e pedidos', () => {
     await waitFor(() => expect(screen.queryByRole('link', { name: /#5400/ })).not.toBeInTheDocument());
     expect(await repos.pedidos.obter(pedido.id)).toBeUndefined();
     expect(localStorage.getItem(`encomendas:comprovante:${pedido.id}`)).toBeNull();
-    expect(screen.getByText('Nenhum pedido ainda.')).toBeInTheDocument();
+    expect(screen.getByText('Nenhum pedido registrado.')).toBeInTheDocument();
   });
 
   it('"Sair" volta para a página de entrar geral, na raiz do site (06/11/2026)', async () => {
@@ -431,6 +431,6 @@ describe('ADM: Pedidos — filtro no endereço e falha ao carregar', () => {
     renderizarApp('/adm/pedidos', { repositorios: repos });
     await entrarNoAdm(u);
     expect(await screen.findByText('Não foi possível carregar os pedidos.')).toBeInTheDocument();
-    expect(screen.queryByText('Nenhum pedido ainda.')).not.toBeInTheDocument();
+    expect(screen.queryByText('Nenhum pedido registrado.')).not.toBeInTheDocument();
   });
 });

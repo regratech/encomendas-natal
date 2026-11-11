@@ -55,7 +55,7 @@ export function ExcluirReceita({ receita }: { receita: Pick<Receita, 'id' | 'tit
         <DialogContent className="max-w-md">
           <DialogHeader className="pr-6">
             <DialogTitle>Excluir a receita {emFrase(receita.titulo)}?</DialogTitle>
-            <DialogDescription>{recusa ? emFrase(recusa) : 'Não dá para desfazer.'}</DialogDescription>
+            <DialogDescription>{recusa ? emFrase(recusa) : 'Esta ação não pode ser desfeita.'}</DialogDescription>
           </DialogHeader>
           {excluir.isError && !recusa && <p className="text-[13px] text-destructive">Não foi possível excluir.</p>}
           <DialogFooter>

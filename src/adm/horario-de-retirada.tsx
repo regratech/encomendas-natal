@@ -72,7 +72,7 @@ export function SecaoHorarioDeRetirada() {
           <CorpoDaSecao>
             {!horarioConfigurado(guardado) && (
               <p role="note" aria-label="Sem horário configurado" className="rounded-md border border-dashed border-border bg-muted/50 px-4 py-3 text-sm text-muted-foreground">
-                Nenhum horário configurado ainda. Enquanto isso, na retirada o cliente vê &quot;{TEXTO_COMBINAR_O_HORARIO}&quot;. Marque os dias abertos e
+                Nenhum horário configurado. Até a configuração, na retirada o cliente vê &quot;{TEXTO_COMBINAR_O_HORARIO}&quot;. Marque os dias abertos e
                 informe o início e o fim.
               </p>
             )}

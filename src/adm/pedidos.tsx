@@ -178,7 +178,7 @@ export function Pedidos() {
       ) : lista.isError ? (
         <Alerta>Não foi possível carregar os pedidos.</Alerta>
       ) : !todos.length ? (
-        <p className="cartao p-5">Nenhum pedido ainda.</p>
+        <p className="cartao p-5">Nenhum pedido registrado.</p>
       ) : (
         <>
           <div role="group" aria-label="Filtros" className="mb-4 grid grid-cols-2 gap-x-3 gap-y-2.5 lg:grid-cols-4">
@@ -228,7 +228,7 @@ export function Pedidos() {
           </div>
 
           {!daVez.length ? (
-            <p className="cartao p-5 text-muted-foreground">{filtrando ? 'Nenhum pedido com estes filtros.' : aba === 'Lixeira' ? 'A lixeira está vazia.' : aba === 'Cancelados' ? 'Nenhum pedido cancelado.' : 'Nenhum pedido aqui.'}</p>
+            <p className="cartao p-5 text-muted-foreground">{filtrando ? 'Nenhum pedido com estes filtros.' : aba === 'Lixeira' ? 'A lixeira está vazia.' : aba === 'Cancelados' ? 'Nenhum pedido cancelado.' : 'Nenhum pedido nesta lista.'}</p>
           ) : (
             <>
               {/* A seleção fica sempre à mão; as ações em lote só aparecem com algum pedido selecionado, numa barra própria. */}
@@ -523,9 +523,9 @@ function Lixeira({ pedidos, marcados, aoMarcar }: { pedidos: Pedido[]; marcados:
         <DialogContent>
           <DialogHeader className="pr-6">
             <DialogTitle>Apagar o pedido {aApagar ? numeroDoPedido(aApagar.numero) : ''} para sempre?</DialogTitle>
-            <DialogDescription>O pedido e o comprovante somem e não dá para desfazer.</DialogDescription>
+            <DialogDescription>O pedido e o comprovante serão apagados. Esta ação não pode ser desfeita.</DialogDescription>
           </DialogHeader>
-          {apagar.isError && <Alerta className="mb-0">Não foi possível apagar. Tente de novo.</Alerta>}
+          {apagar.isError && <Alerta className="mb-0">Não foi possível apagar. Tente novamente.</Alerta>}
           <DialogFooter>
             <Button variant="outline" onClick={() => setAApagar(null)}>
               Cancelar

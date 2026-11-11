@@ -99,7 +99,7 @@ describe('finalizar encomenda', () => {
     expect(confirmar).toBeEnabled();
     await u.click(confirmar);
 
-    expect(await screen.findByRole('heading', { name: 'Encomenda recebida!' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Encomenda recebida' })).toBeInTheDocument();
     expect(screen.getByText('#5400')).toBeInTheDocument();
     expect(screen.getAllByText('Pagamento em análise').length).toBeGreaterThan(0);
     expect(screen.queryByText('Aguardamos a confirmação do pagamento.')).toBeNull();
@@ -144,7 +144,7 @@ describe('finalizar encomenda', () => {
     await u.click(screen.getByRole('radio', { name: /Outras formas de pagamento/ }));
     expect(screen.getByRole('button', { name: 'Confirmar encomenda' })).toBeEnabled();
     await u.click(screen.getByRole('button', { name: 'Confirmar encomenda' }));
-    expect(await screen.findByRole('heading', { name: 'Encomenda recebida!' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Encomenda recebida' })).toBeInTheDocument();
     const [pedido] = await repos.pedidos.listar();
     expect(pedido.formaDePagamento).toBe('a-combinar');
     expect(pedido.situacaoDoPagamento).toBe('Aguardando pagamento');
@@ -204,7 +204,7 @@ describe('finalizar encomenda', () => {
     await u.click(screen.getByRole('button', { name: 'Continuar' }));
 
     const outras = await screen.findByRole('radio', { name: /Outras formas de pagamento/ });
-    expect(outras).toHaveTextContent('Combine com a gente pelo WhatsApp');
+    expect(outras).toHaveTextContent('Combine conosco pelo WhatsApp');
     await u.click(outras);
     expect(outras).toHaveAttribute('aria-checked', 'true');
     expect(screen.getByRole('radio', { name: /PIX/ })).toHaveAttribute('aria-checked', 'false');
@@ -218,7 +218,7 @@ describe('finalizar encomenda', () => {
     expect(contato.querySelector('svg[data-icone="whatsapp"]')).not.toBeNull(); // o logo oficial do WhatsApp (26/10/2026)
 
     await u.click(screen.getByRole('button', { name: 'Confirmar encomenda' }));
-    expect(await screen.findByRole('heading', { name: 'Encomenda recebida!' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Encomenda recebida' })).toBeInTheDocument();
     expect(screen.getByText('A combinar (WhatsApp)')).toBeInTheDocument();
     const contatoDoPedido = screen.getByRole('link', { name: 'Entre em contato conosco' });
     expect(contatoDoPedido.getAttribute('href')).toContain(encodeURIComponent('#5400'));
