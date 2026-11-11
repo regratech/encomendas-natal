@@ -80,7 +80,7 @@ export const ehBancoDosBuffets = (b: BancoDosBuffets | BancoDeChaves): b is Banc
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 /** Recusa um buffet vazio ou inventado antes de chegar ao banco. */
 export function exigirBuffet(buffetId: string): string {
-  if (typeof buffetId !== 'string' || !UUID.test(buffetId)) throw new Error('Buffet inválido.');
+  if (typeof buffetId !== 'string' || !UUID.test(buffetId)) throw new Error('Loja inválida.');
   return buffetId;
 }
 

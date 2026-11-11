@@ -75,7 +75,7 @@ describe('a página de entrar geral', () => {
   it('não tem Google nem Criar conta', async () => {
     montar(acessoDaRaiz(vi.fn()));
     expect(await screen.findByRole('heading', { name: 'Entrar' })).toBeInTheDocument();
-    expect(screen.getByText('Acesso dos administradores dos buffets.')).toBeInTheDocument();
+    expect(screen.getByText('Acesso dos administradores das lojas.')).toBeInTheDocument();
     expect(screen.queryByText('Criar conta')).toBeNull();
     expect(screen.queryByRole('button', { name: /Google/ })).toBeNull();
   });
@@ -84,7 +84,7 @@ describe('a página de entrar geral', () => {
     montar(acessoDaRaiz(vi.fn()));
     expect(await screen.findByText('Que bom ter você de volta')).toBeInTheDocument();
     expect(screen.queryByText('Voltar ao início')).toBeNull();
-    expect(screen.getByText('Entre para cuidar das encomendas, dos produtos e das entregas do seu buffet.')).toBeInTheDocument();
+    expect(screen.getByText('Entre para cuidar das encomendas, dos produtos e das entregas da sua loja.')).toBeInTheDocument();
   });
 
   it('no lugar do logo, a palavra ADMINISTRADOR: no painel da esquerda (computador) e no alto do cartão (celular)', async () => {
@@ -106,7 +106,7 @@ describe('a página de entrar geral', () => {
   it('na raiz, / é a página de entrar geral e não a loja', async () => {
     renderizarApp('/', { acesso: acessoDaRaiz(vi.fn()) });
     expect(await screen.findByRole('heading', { name: 'Entrar' })).toBeInTheDocument();
-    expect(screen.getByText('Acesso dos administradores dos buffets.')).toBeInTheDocument();
+    expect(screen.getByText('Acesso dos administradores das lojas.')).toBeInTheDocument();
     expect(screen.queryByLabelText('Buscar produto')).toBeNull();
     expect(screen.queryByLabelText('Abrir busca')).toBeNull();
   });

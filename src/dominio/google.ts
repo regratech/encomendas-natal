@@ -10,7 +10,7 @@ export const AVISOS_DO_GOOGLE = {
   'cadastro-fechado': 'Ainda não dá para criar conta pelo Google. Crie a conta com e-mail e senha.',
   'nao-conectado': 'Este e-mail já tem conta. Entre com o e-mail e a senha.',
   'ja-tem-conta': 'Já existe uma conta com esse e-mail. Entre com o e-mail e a senha.',
-  desativada: 'Esta conta está desativada. Fale com o responsável pelo buffet.',
+  desativada: 'Esta conta está desativada. Fale com o responsável pela loja.',
   'sem-conta': 'Não encontramos uma conta ligada a este acesso. Crie sua conta de cliente.',
 } as const;
 

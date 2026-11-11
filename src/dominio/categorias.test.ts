@@ -23,7 +23,7 @@ describe('as categorias da vitrine (pedido da dona de 04/11/2026)', () => {
     expect(MENSAGEM_CATEGORIA_SEM_NOME).toBe('Dê um nome à categoria.');
     expect(MENSAGEM_CATEGORIA_REPETIDA).toBe('Já existe uma categoria com esse nome.');
     expect(MENSAGEM_ESCOLHA_O_DESTINO).toBe('Escolha para qual categoria os produtos vão.');
-    expect(MENSAGEM_PELO_MENOS_UMA_CATEGORIA).toBe('O buffet precisa ter pelo menos uma categoria.');
+    expect(MENSAGEM_PELO_MENOS_UMA_CATEGORIA).toBe('A loja precisa ter pelo menos uma categoria.');
     // o texto de nome longo é o que já existe nos conjuntos de cores (copiado, sem import, para não dar volta nos imports)
     expect(MENSAGEM_NOME_LONGO_DA_CATEGORIA).toBe(MENSAGEM_NOME_LONGO_DO_CONJUNTO);
   });

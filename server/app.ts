@@ -146,14 +146,14 @@ export const MENSAGEM_ACESSO_NAO_ATUALIZADO = 'O cadastro foi salvo, mas o acess
  * com o buffet pelo contato dele. A mesma mensagem para todos (não diz se o e-mail tem conta nem de quem é).
  */
 export const MENSAGEM_SENHA_PELO_BUFFET =
-  'Neste buffet a senha ainda não é trocada por e-mail. Se você é da equipe, peça ao administrador do buffet para redefinir a sua senha. Se você é cliente, fale com o buffet pelo contato dele.';
+  'Nesta loja a senha ainda não é trocada por e-mail. Se você é da equipe, peça ao administrador da loja para redefinir a sua senha. Se você é cliente, fale com a loja pelo contato dela.';
 /**
  * Entrar geral na raiz (04/11/2026): só o administrador entra pela raiz. Senha errada, e-mail sem conta, cliente e
  * equipe recebem a mesma resposta (não diz se o e-mail tem conta nem de quem é).
  */
-export const MENSAGEM_ENTRADA_GERAL_INCORRETA = 'E-mail ou senha incorretos. Se você é cliente ou da equipe de um buffet, entre pelo endereço do buffet.';
+export const MENSAGEM_ENTRADA_GERAL_INCORRETA = 'E-mail ou senha incorretos. Se você é cliente ou da equipe de uma loja, entre pelo endereço da loja.';
 /** O mesmo e-mail administrador em mais de um buffet: a raiz não escolhe por ninguém (só depois da senha certa). */
-export const MENSAGEM_ADMINISTRADOR_EM_DOIS_BUFFETS = 'Este e-mail é administrador de mais de um buffet. Fale com a administradora da plataforma para corrigir.';
+export const MENSAGEM_ADMINISTRADOR_EM_DOIS_BUFFETS = 'Este e-mail é administrador de mais de uma loja. Fale com a administradora da plataforma para corrigir.';
 /** A identidade da isca do login geral: um e-mail interno (`.invalid`) que nenhum usuário do Auth tem. */
 export const IDENTIDADE_DA_ISCA = `entrada-geral-isca@${DOMINIO_DAS_IDENTIDADES}`;
 
@@ -243,13 +243,13 @@ declare module 'hono' {
 }
 
 /** As mensagens da aba "Outros buffets". */
-export const MENSAGEM_NOME_DO_BUFFET = 'Escreva o nome do buffet.';
+export const MENSAGEM_NOME_DO_BUFFET = 'Escreva o nome da loja.';
 export const MENSAGEM_NOME_DO_ADMINISTRADOR = 'Escreva o nome do administrador.';
 export const MENSAGEM_LINK_SEM_ENVIO = 'O envio de e-mails ainda não foi configurado no servidor.';
-export const MENSAGEM_CONFIRME_O_NOME = 'Para confirmar, digite o nome do buffet como está na lista.';
-export const MENSAGEM_SITUACAO_JA_MUDOU = 'A situação deste buffet já mudou. Atualize a lista.';
-export const MENSAGEM_CRIACAO_INDISPONIVEL = 'Criar buffets só funciona com os dados no Supabase.';
-export const MENSAGEM_BUFFET_SEM_PREPARO = 'O buffet foi criado, mas não foi possível terminar de prepará-lo.';
+export const MENSAGEM_CONFIRME_O_NOME = 'Para confirmar, digite o nome da loja como está na lista.';
+export const MENSAGEM_SITUACAO_JA_MUDOU = 'A situação desta loja já mudou. Atualize a lista.';
+export const MENSAGEM_CRIACAO_INDISPONIVEL = 'Criar lojas só funciona com os dados no Supabase.';
+export const MENSAGEM_BUFFET_SEM_PREPARO = 'A loja foi criada, mas não foi possível terminar de prepará-la.';
 
 /** Os grupos e métodos que a API aceita (a forma dos repositórios; os dados de verdade vêm da fonte a cada pedido). */
 const FORMA_DOS_REPOSITORIOS = criarRepositoriosLocais(criarArmazenamento()) as unknown as Record<string, Record<string, unknown>>;
@@ -1855,7 +1855,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     } catch (erro) {
       console.error('Buffet não criado.', erro instanceof Error ? erro.message : erro);
       if (await catalogo.subdominioEmUso?.(subdominio).catch(() => false)) return recusa(MENSAGEM_SUBDOMINIO_EM_USO);
-      return c.json({ erro: 'Não foi possível criar o buffet agora. Tente de novo.' }, 500);
+      return c.json({ erro: 'Não foi possível criar a loja agora. Tente de novo.' }, 500);
     }
     cacheDosBuffets.clear();
     await registrar(sessao, id, 'criar', { subdominio, administrador: admEmail });
@@ -1877,7 +1877,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     const sessao = await daPlataforma(c);
     if (sessao instanceof Response) return sessao;
     const buffet = await catalogo.porId?.(c.req.param('id'));
-    if (!buffet) return c.json({ erro: 'Buffet não encontrado.' }, 404);
+    if (!buffet) return c.json({ erro: 'Loja não encontrada.' }, 404);
     if (buffet.id === REGRA_3) return c.json({ erro: 'Você já está no Regra 3.', acesso: true }, 400);
     const aba = sessoes.aba(c);
     // pelo endereço com barra (/regra3/adm): o ADM do buffet abre em /<nome>/adm, com o cookie só em /<nome>/api e a
@@ -1918,7 +1918,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
   /** O buffet da ficha; com `mudar`, o Regra 3 é recusado (só para ver). */
   async function buffetDaFicha(c: Context, mudar: boolean): Promise<ResumoDoBuffet | Response> {
     const buffet = await catalogo.porId?.(c.req.param('id') ?? '');
-    if (!buffet) return c.json({ erro: 'Buffet não encontrado.' }, 404);
+    if (!buffet) return c.json({ erro: 'Loja não encontrada.' }, 404);
     if (mudar && buffet.id === REGRA_3) return c.json({ erro: MENSAGEM_REGRA_3_SO_PARA_VER, acesso: true }, 400);
     return buffet;
   }
@@ -1929,7 +1929,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
   }
   const respostaDaFicha = async (c: Context, buffetId: string) => {
     const buffet = await catalogo.porId?.(buffetId);
-    if (!buffet) return c.json({ erro: 'Buffet não encontrado.' }, 404);
+    if (!buffet) return c.json({ erro: 'Loja não encontrada.' }, 404);
     return c.json({ ficha: await fichaDoBuffet(autenticacao, membros, buffet), dominio: enderecos.dominioPrincipal ?? null });
   };
   /** As recusas do Auth na ficha (e-mail de outra conta, senha curta); o resto, erro do servidor (o detalhe só no log). */
@@ -2196,7 +2196,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     if (sessao instanceof Response) return sessao;
     const recusa = (motivo: ErroDoApagar['motivo']) =>
       motivo === 'desconhecido'
-        ? c.json({ erro: 'Buffet não encontrado.' }, 404)
+        ? c.json({ erro: 'Loja não encontrada.' }, 404)
         : c.json({ erro: motivo === 'protegido' ? MENSAGEM_BUFFET_PROTEGIDO : MENSAGEM_SITUACAO_JA_MUDOU, acesso: true }, 400);
     const buffet = await catalogo.porId?.(c.req.param('id'));
     if (!buffet) return recusa('desconhecido');
@@ -2221,7 +2221,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     const sessao = await daPlataforma(c);
     if (sessao instanceof Response) return sessao;
     const buffet = await catalogo.porId?.(c.req.param('id'));
-    if (!buffet || !catalogo.mudarSituacao) return c.json({ erro: 'Buffet não encontrado.' }, 404);
+    if (!buffet || !catalogo.mudarSituacao) return c.json({ erro: 'Loja não encontrada.' }, 404);
     if (buffet.id === REGRA_3) return c.json({ erro: MENSAGEM_BUFFET_PROTEGIDO, acesso: true }, 400);
     if (!mudanca.de.includes(buffet.situacao)) return c.json({ erro: MENSAGEM_SITUACAO_JA_MUDOU, acesso: true }, 400);
     if (mudanca.confirmar && texto((await lerCorpo(c)).confirmacao).trim() !== buffet.nome.trim()) return c.json({ erro: MENSAGEM_CONFIRME_O_NOME, acesso: true }, 400);

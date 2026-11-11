@@ -47,7 +47,7 @@ function Conteudo({ plataforma, id }: { plataforma: Plataforma; id: string }) {
     return (
       <>
         <Voltar destino="/adm/outros-buffets" className="mt-8" />
-        <Alerta className="mt-4">{consulta.error ? mensagem(consulta.error) : 'Buffet não encontrado.'}</Alerta>
+        <Alerta className="mt-4">{consulta.error ? mensagem(consulta.error) : 'Loja não encontrada.'}</Alerta>
       </>
     );
   const { ficha } = consulta.data;
@@ -71,7 +71,7 @@ function Conteudo({ plataforma, id }: { plataforma: Plataforma; id: string }) {
         </Alerta>
       )}
       <div className="grid max-w-2xl gap-6">
-        <section className="cartao grid gap-4 p-5" aria-label="O buffet">
+        <section className="cartao grid gap-4 p-5" aria-label="A loja">
           {!so && <NomeDoBuffet nome={ficha.nome} subdominio={ficha.subdominios[0]} aoSalvar={(nome) => atualizar(plataforma.renomear(ficha.id, nome))} />}
           <dl className="grid gap-3 text-sm">
             <div>
@@ -99,8 +99,8 @@ function Conteudo({ plataforma, id }: { plataforma: Plataforma; id: string }) {
           </dl>
         </section>
 
-        <section className="grid gap-3" aria-label="Administradores do buffet">
-          <h2 className="font-semibold">Administradores do buffet</h2>
+        <section className="grid gap-3" aria-label="Administradores da loja">
+          <h2 className="font-semibold">Administradores da loja</h2>
           {ficha.administradores.length === 0 && <p className="text-sm text-muted-foreground">Nenhum administrador.</p>}
           <ul className="grid gap-3">
             {ficha.administradores.map((a) => (
@@ -161,14 +161,14 @@ function NomeDoBuffet({ nome, subdominio, aoSalvar }: { nome: string; subdominio
   }
   return (
     <form onSubmit={enviar} className="grid gap-3">
-      <Campo rotulo="Nome do buffet" value={valor} onChange={(e) => setValor(e.target.value)} erro={erro || undefined} required />
+      <Campo rotulo="Nome da loja" value={valor} onChange={(e) => setValor(e.target.value)} erro={erro || undefined} required />
       <Button type="submit" className="w-fit" disabled={salvando || !valor.trim() || valor.trim() === nome}>
         {salvando ? 'Salvando…' : 'Salvar'}
       </Button>
       <Dialog open={!!linkNovo} onOpenChange={(aberta) => !aberta && !salvando && setLinkNovo('')}>
         <DialogContent>
           <DialogHeader className="pr-6">
-            <DialogTitle>Nome do buffet</DialogTitle>
+            <DialogTitle>Nome da loja</DialogTitle>
             <DialogDescription>{linkNovo && textoDoLinkNovo(linkNovo)}</DialogDescription>
           </DialogHeader>
           <DialogFooter>

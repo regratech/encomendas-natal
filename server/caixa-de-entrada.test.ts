@@ -1,6 +1,6 @@
 /**
  * A caixa de entrada (09/11/2026), pela API: o ADM do Regra 3 (a administradora da plataforma) escreve um aviso para
- * todos os buffets ("Festa salva"); cada buffet lê os avisos e os acontecimentos dele ("Meu buffet"), marca como lidos
+ * todos os buffets ("Festa salva"); cada buffet lê os avisos e os acontecimentos dele ("Minha loja"), marca como lidos
  * (a marca é do buffet) e ninguém além do administrador do buffet lê ou marca. Só a administradora da plataforma, no
  * endereço do Regra 3, escreve avisos.
  */
@@ -156,7 +156,7 @@ describe('caixa de entrada: Festa salva', () => {
   });
 });
 
-describe('caixa de entrada: Meu buffet', () => {
+describe('caixa de entrada: Minha loja', () => {
   const pedido = {
     contaId: 'qualquer',
     itens: [{ produtoId: 'beef-wellington', nome: 'Beef Wellington', modo: 'unidades', quantidade: 2, precoAplicado: 0.01, valor: 0.02 }],

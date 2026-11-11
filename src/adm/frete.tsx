@@ -159,9 +159,9 @@ export function SecaoFrete() {
                       setSalvo(false);
                     }}
                   />
-                  <p className="mt-1 text-[13px] text-muted-foreground">Desligado: o cliente vê "Frete a combinar" e o buffet combina o frete pelo WhatsApp ao fechar o pedido. Nada é somado ao total.</p>
+                  <p className="mt-1 text-[13px] text-muted-foreground">Desligado: o cliente vê "Frete a combinar" e a loja combina o frete pelo WhatsApp ao fechar o pedido. Nada é somado ao total.</p>
                 </div>
-                <p className="text-[13px] text-muted-foreground sm:col-span-2">A tabela do sistema é a mesma para todos os buffets e não pode ser alterada.</p>
+                <p className="text-[13px] text-muted-foreground sm:col-span-2">A tabela do sistema é a mesma para todas as lojas e não pode ser alterada.</p>
                 {TABELA_DO_SISTEMA.map(([rotulo, valor]) => (
                   <Campo key={rotulo} rotulo={rotulo} className="numeros" value={valor} readOnly />
                 ))}

@@ -38,7 +38,7 @@ describe('as páginas legais na raiz', () => {
     const { acesso, repositorios, falha } = naRaizSemApi();
     renderizarApp('/termos', { acesso, repositorios });
     expect(await screen.findByRole('heading', { name: 'Termos de serviço' })).toBeInTheDocument();
-    expect(screen.getByText(/A encomenda é um acordo entre você e o buffet/)).toBeInTheDocument();
+    expect(screen.getByText(/A encomenda é um acordo entre você e a loja/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'menu.festasalva.com.br/privacidade' })).toHaveAttribute('href', '/privacidade');
     await new Promise((r) => setTimeout(r, 50));
     expect(falha).not.toHaveBeenCalled();

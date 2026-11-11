@@ -328,7 +328,7 @@ function ListaParaCopiar({
                 </Button>
               )}
               <Button size="sm" disabled={ocupado || paraCopiar.length === 0} onClick={() => void fazer(aoCopiar, paraCopiar)}>
-                Copiar para o meu buffet
+                Copiar para a minha loja
               </Button>
             </div>
           </div>
@@ -366,7 +366,7 @@ function ListaParaCopiar({
               <div className="flex w-full pb-3 pl-12 pr-4 sm:w-auto sm:shrink-0 sm:justify-end sm:py-3 sm:pl-4">
                 <span className={MARCA_DA_COPIA}>
                   <Check className="h-3.5 w-3.5" aria-hidden />
-                  Já está no seu buffet
+                  Já está na sua loja
                 </span>
               </div>
             )}
@@ -491,7 +491,7 @@ function AvisarOsBuffets({ caixa, item, id, nome }: { caixa: ClienteDaCaixa; ite
         }}
       >
         <Megaphone aria-hidden />
-        Avisar os buffets
+        Avisar as lojas
       </Button>
       {enviado !== null && (
         <span role="status" className="basis-full text-right text-[13px] text-muted-foreground">

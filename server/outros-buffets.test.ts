@@ -1,8 +1,8 @@
 /**
- * Vários buffets, F4 (28/10/2026): a aba "Outros buffets" do ADM do Regra 3, só para a administradora da plataforma.
+ * Vários buffets, F4 (28/10/2026): a aba "Outras lojas" do ADM do Regra 3, só para a administradora da plataforma.
  * De ponta a ponta, na memória: criar um buffet pela rota da plataforma (o catálogo vazio ou produtos copiados do Regra
  * 3, com as fotos), o administrador dele entrando SÓ no endereço dele e vendo SÓ os dados dele, o Regra 3 intacto,
- * "Entrar no buffet" valendo só para a aba (conferido no servidor a cada pedido, registrado), "Voltar ao Regra 3",
+ * "Entrar na loja" valendo só para a aba (conferido no servidor a cada pedido, registrado), "Voltar ao Regra 3",
  * suspender, reativar, excluir e desfazer, e o Regra 3 protegido.
  */
 import { describe, expect, it } from 'vitest';
@@ -80,7 +80,7 @@ async function criarBuffet(n: Nav, dados: { nome: string; subdominio: string; pr
   return n.postar('/api/plataforma/buffets', { nome: dados.nome, subdominio: dados.subdominio, administrador: dados.administrador ?? DONO_B, produtos: dados.produtos ?? [] });
 }
 
-describe('"Outros buffets": quem vê e quem pode', () => {
+describe('"Outras lojas": quem vê e quem pode', () => {
   it('o item do menu vem do servidor: só a administradora da plataforma no Regra 3', async () => {
     const { em, dona, falsa } = montar();
     // um administrador do Regra 3 fora da tabela: sem o item
@@ -120,7 +120,7 @@ describe('"Outros buffets": quem vê e quem pode', () => {
     expect(await corpo(criarBuffet(n, { nome: 'B', subdominio: 'www' }))).toMatchObject({ erro: MENSAGEM_SUBDOMINIO_RESERVADO });
     expect(await corpo(criarBuffet(n, { nome: 'B', subdominio: 'regra3' }))).toMatchObject({ erro: MENSAGEM_SUBDOMINIO_RESERVADO });
     expect(await corpo(criarBuffet(n, { nome: 'B', subdominio: 'ocupado' }))).toMatchObject({ erro: MENSAGEM_SUBDOMINIO_EM_USO });
-    expect(await corpo(criarBuffet(n, { nome: ' ', subdominio: 'buffet-b' }))).toMatchObject({ erro: 'Escreva o nome do buffet.' });
+    expect(await corpo(criarBuffet(n, { nome: ' ', subdominio: 'buffet-b' }))).toMatchObject({ erro: 'Escreva o nome da loja.' });
     expect(await corpo(criarBuffet(n, { nome: 'B', subdominio: 'buffet-b', administrador: { ...DONO_B, senha: '123' } }))).toMatchObject({ erro: 'Use pelo menos 6 caracteres.' });
   });
 });
@@ -191,7 +191,7 @@ describe('criar um buffet e entrar nele pelo endereço dele', () => {
   });
 });
 
-describe('"Entrar no buffet": só nesta aba, conferido no servidor, registrado', () => {
+describe('"Entrar na loja": só nesta aba, conferido no servidor, registrado', () => {
   async function comBuffetB() {
     const m = montar();
     const n = await m.dona();
@@ -213,7 +213,7 @@ describe('"Entrar no buffet": só nesta aba, conferido no servidor, registrado',
     expect(n.cookies.has(cookieDaEntrada('aba-b'))).toBe(true);
     expect(await nomesNaAba(n, 'aba-b')).toEqual(['Torta do B']);
     expect(await nomesNaAba(n, 'aba-r3')).toHaveLength(PRODUTOS_DA_PLANILHA.length);
-    // o aviso no topo e o menu: dentro de B, sem "Outros buffets"; na outra aba, o Regra 3 com o item
+    // o aviso no topo e o menu: dentro de B, sem "Outras lojas"; na outra aba, o Regra 3 com o item
     expect(await sessaoNaAba(n, 'aba-b')).toMatchObject({ adm: true, dentroDoBuffet: { id: B, nome: 'Buffet B' } });
     expect((await sessaoNaAba(n, 'aba-b')).outrosBuffets).toBeUndefined();
     expect(await sessaoNaAba(n, 'aba-r3')).toMatchObject({ adm: true, outrosBuffets: true });
@@ -282,7 +282,7 @@ describe('"Entrar no buffet": só nesta aba, conferido no servidor, registrado',
   });
 });
 
-describe('Entrar no buffet pelo endereço com barra', () => {
+describe('Entrar na loja pelo endereço com barra', () => {
   const HOST = 'http://menu.festasalva.com.br';
   const B = '00000000-0000-4000-8000-0000000000b4';
   const C = '00000000-0000-4000-8000-0000000000c4';
@@ -345,7 +345,7 @@ describe('Entrar no buffet pelo endereço com barra', () => {
     expect(linha).toMatch(/; SameSite=Strict(;|$)/);
     expect(n.cookieEm('/buffet-b/api', COOKIE)).toBeDefined();
     expect(n.cookieEm('/regra3/api', COOKIE)).toBeUndefined();
-    // dentro de B, pelo endereço de B: o aviso no topo e sem "Outros buffets"
+    // dentro de B, pelo endereço de B: o aviso no topo e sem "Outras lojas"
     const dentro = await sessaoEm(n, 'aba-1', '/buffet-b/api');
     expect(dentro).toMatchObject({ adm: true, dentroDoBuffet: { id: B, nome: 'Buffet B' } });
     expect(dentro.outrosBuffets).toBeUndefined();
@@ -577,7 +577,7 @@ describe('apagar definitivamente e o cron', () => {
     // um buffet que não existe
     const desconhecido = await apagar(n, '00000000-0000-4000-8000-0000000000ff', 'Buffet B');
     expect(desconhecido.status).toBe(404);
-    expect(await desconhecido.json()).toEqual({ erro: 'Buffet não encontrado.' });
+    expect(await desconhecido.json()).toEqual({ erro: 'Loja não encontrada.' });
     expect((await apagar(admB, B, 'Buffet B')).status).toBe(423);
     // sem sessão
     expect((await apagar(em(HOST_R3), B, 'Buffet B')).status).toBe(401);

@@ -35,7 +35,7 @@ export function CapaDaLoja() {
   const retirada = !!configuracao.data?.enderecoRetirada?.trim();
 
   return (
-    <section aria-label="Capa do buffet" className="mt-4 rounded-lg bg-card shadow-cartao sm:mt-6">
+    <section aria-label="Capa da loja" className="mt-4 rounded-lg bg-card shadow-cartao sm:mt-6">
       {banner.midias.length > 0 ? (
         <BannerDaLoja {...banner} className="h-44 w-full rounded-t-lg sm:h-60" />
       ) : admNaVitrine ? (

@@ -1,5 +1,5 @@
 /**
- * A caixa de entrada, "Meu buffet" (09/11/2026): a encomenda nova e o produto que esgotou entram na caixa do buffet na
+ * A caixa de entrada, "Minha loja" (09/11/2026): a encomenda nova e o produto que esgotou entram na caixa do buffet na
  * mesma gravação do que aconteceu.
  */
 import { describe, expect, it } from 'vitest';
@@ -27,7 +27,7 @@ const novo: NovoPedido = {
 };
 const caixa = (m: Storage) => caixaGuardada(m.getItem(CHAVE_DA_CAIXA_DO_BUFFET));
 
-describe('caixa de entrada: Meu buffet', () => {
+describe('caixa de entrada: Minha loja', () => {
   it('a encomenda nova entra na caixa, com o número e o id', async () => {
     const m = memoria();
     const r = criarRepositoriosLocais(m);

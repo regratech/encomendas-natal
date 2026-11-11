@@ -97,9 +97,9 @@ function RotaDaEntrega({ entrega: e, aoPedirContato }: { entrega: EntregaDoEntre
           <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
           {MENSAGEM_ENDERECO_INCOMPLETO}
         </p>
-        <Button variant="outline" className="h-12 w-full text-[15px]" aria-label={`Contato do buffet: endereço incompleto no pedido ${numero}`} onClick={aoPedirContato}>
+        <Button variant="outline" className="h-12 w-full text-[15px]" aria-label={`Contato da loja: endereço incompleto no pedido ${numero}`} onClick={aoPedirContato}>
           <Phone aria-hidden />
-          Contato do buffet
+          Contato da loja
         </Button>
       </div>
     );
@@ -166,7 +166,7 @@ function JanelaDoContatoDoBuffet({ aberta, aoMudar, contato }: { aberta: boolean
     <Dialog open={aberta} onOpenChange={aoMudar}>
       <DialogContent>
         <DialogHeader className="pr-6">
-          <DialogTitle>Contato do responsável pelo buffet</DialogTitle>
+          <DialogTitle>Contato do responsável pela loja</DialogTitle>
           <DialogDescription>Para quando o cliente não for encontrado ou houver algum problema na entrega.</DialogDescription>
         </DialogHeader>
         <div className="grid gap-2 text-sm">
@@ -261,7 +261,7 @@ function ComandaDoEntregador({
             </ul>
           </Parte>
         )}
-        <Parte titulo="Contato do responsável pelo buffet">
+        <Parte titulo="Contato do responsável pela loja">
           <p className="text-[13px] text-muted-foreground">Para quando o cliente não for encontrado ou houver algum problema na entrega.</p>
           <ContatoDoBuffetDoEntregador contato={contatoDoBuffet} />
         </Parte>
@@ -447,7 +447,7 @@ function BotaoDoContatoDoBuffet({ membro }: { membro: ContaDaEquipe }) {
   if (!painel.data) return null;
   return (
     <>
-      <Button variant="outline" size="sm" className="shrink-0" aria-label="Contato do responsável pelo buffet" aria-haspopup="dialog" onClick={() => setAberto(true)}>
+      <Button variant="outline" size="sm" className="shrink-0" aria-label="Contato do responsável pela loja" aria-haspopup="dialog" onClick={() => setAberto(true)}>
         <Phone aria-hidden />
         <span className="hidden sm:inline">Contato</span>
       </Button>

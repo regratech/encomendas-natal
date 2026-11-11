@@ -21,7 +21,7 @@ describe('a identidade visual na raiz', () => {
   it('sem administrador: não pede a identidade', async () => {
     const { acesso, repositorios, obter } = naRaiz(false);
     renderizarApp('/', { acesso, repositorios });
-    expect(await screen.findByText('Acesso dos administradores dos buffets.')).toBeInTheDocument();
+    expect(await screen.findByText('Acesso dos administradores das lojas.')).toBeInTheDocument();
     await new Promise((r) => setTimeout(r, 50));
     expect(obter).not.toHaveBeenCalled();
   });

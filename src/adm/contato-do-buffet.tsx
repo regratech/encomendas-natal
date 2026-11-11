@@ -70,7 +70,7 @@ export function ContatoDoResponsavelPeloBuffet() {
 
   return (
     <SecaoDeConfiguracao
-      titulo="Contato do responsável pelo buffet"
+      titulo="Contato do responsável pela loja"
       icone={PhoneCall}
     >
       {(id) => (

@@ -20,7 +20,7 @@ async function loja(identidade: { capa?: string; logo?: string; fraseDaVitrine?:
 describe('capa da vitrine', () => {
   it('o cartão do logo é sempre quadrado, seja qual for o formato do logo: a imagem se ajusta ao quadrado, inteira, sem esticar', async () => {
     await loja({ capa: PNG, logo: PNG });
-    const capa = await screen.findByRole('region', { name: 'Capa do buffet' });
+    const capa = await screen.findByRole('region', { name: 'Capa da loja' });
     const cartao = capa.querySelector<HTMLElement>('[data-cartao-do-logo]')!;
     const img = cartao.querySelector('img')!;
     for (const [largura, altura] of [[600, 100], [500, 500], [300, 600]]) {
@@ -39,7 +39,7 @@ describe('capa da vitrine', () => {
 
   it('o cartão do logo fica por cima do banner (10/11/2026): posicionado, acima da camada do banner, e o logo ocupa a largura de dentro do cartão', async () => {
     await loja({ capa: PNG, logo: PNG });
-    const capa = await screen.findByRole('region', { name: 'Capa do buffet' });
+    const capa = await screen.findByRole('region', { name: 'Capa da loja' });
     const banner = capa.querySelector('[data-banner]')!;
     const cartao = capa.querySelector('[data-cartao-do-logo]')!;
     // o banner é posicionado (as mídias ficam umas sobre as outras): o cartão precisa estar numa camada acima dele
@@ -52,7 +52,7 @@ describe('capa da vitrine', () => {
 
   it('com foto e frase: mostra a foto da capa, o nome, a frase e as formas de receber (Entrega e Retirada)', async () => {
     await loja({ capa: PNG, logo: PNG, fraseDaVitrine: 'Encomendas de Natal' }, 'Rua A, 1');
-    const capa = await screen.findByRole('region', { name: 'Capa do buffet' });
+    const capa = await screen.findByRole('region', { name: 'Capa da loja' });
     expect(capa.querySelector('img[src*="/api/capa-do-buffet?v="]')).not.toBeNull();
     expect(capa.querySelector('[data-capa-sem-foto]')).toBeNull();
     expect(within(capa).getByRole('heading', { name: 'Regra 3' })).toBeInTheDocument();
@@ -64,14 +64,14 @@ describe('capa da vitrine', () => {
 
   it('sem retirada configurada, só a Entrega', async () => {
     await loja({ capa: PNG, fraseDaVitrine: 'Encomendas de Natal' });
-    const capa = await screen.findByRole('region', { name: 'Capa do buffet' });
+    const capa = await screen.findByRole('region', { name: 'Capa da loja' });
     expect(within(capa).getByText('Entrega')).toBeInTheDocument();
     expect(within(capa).queryByText('Retirada')).toBeNull();
   });
 
   it('sem foto e sem frase: uma faixa de cor do tema, nenhuma imagem de capa e nenhum parágrafo vazio', async () => {
     await loja({});
-    const capa = await screen.findByRole('region', { name: 'Capa do buffet' });
+    const capa = await screen.findByRole('region', { name: 'Capa da loja' });
     expect(capa.querySelector('[data-capa-sem-foto]')).toHaveClass('bg-primary', 'h-28', 'sm:h-36');
     expect(capa.querySelector('img[src*="capa-do-buffet"]')).toBeNull();
     expect(capa.querySelectorAll('p')).toHaveLength(0);
@@ -80,7 +80,7 @@ describe('capa da vitrine', () => {
 
   it('sem logo enviado, o cartão mostra o logo do sistema (como o topo)', async () => {
     await loja({});
-    const capa = await screen.findByRole('region', { name: 'Capa do buffet' });
+    const capa = await screen.findByRole('region', { name: 'Capa da loja' });
     const logo = capa.querySelector('img[data-logo-do-sistema]');
     expect(logo).not.toBeNull();
     // o logo largo do sistema cabe no quadrado do cartão (a largura máxima do cartão vence a do topo)
@@ -91,12 +91,12 @@ describe('capa da vitrine', () => {
 
   it('sem o nome do buffet em Configurações: no Regra 3, o nome do sistema; na loja com barra, o nome do endereço', async () => {
     const primeira = await loja({}, '', '');
-    expect(within(await screen.findByRole('region', { name: 'Capa do buffet' })).getByRole('heading', { name: 'Regra 3' })).toBeInTheDocument();
+    expect(within(await screen.findByRole('region', { name: 'Capa da loja' })).getByRole('heading', { name: 'Regra 3' })).toBeInTheDocument();
     primeira.unmount();
     window.history.replaceState(null, '', '/fulano');
     try {
       await loja({}, '', '');
-      expect(within(await screen.findByRole('region', { name: 'Capa do buffet' })).getByRole('heading', { name: 'Fulano' })).toBeInTheDocument();
+      expect(within(await screen.findByRole('region', { name: 'Capa da loja' })).getByRole('heading', { name: 'Fulano' })).toBeInTheDocument();
     } finally {
       window.history.replaceState(null, '', '/');
     }
@@ -120,14 +120,14 @@ describe('capa da vitrine', () => {
     await waitFor(async () => expect((await repos.configuracao.obter()).nomeDoBuffet).toBe('Buffet Novo'));
     adm.unmount();
     renderizarApp('/', { repositorios: repos, consultas });
-    const capa = await screen.findByRole('region', { name: 'Capa do buffet' });
+    const capa = await screen.findByRole('region', { name: 'Capa da loja' });
     expect(await within(capa).findByRole('heading', { name: 'Buffet Oficial' })).toBeInTheDocument();
     expect(screen.queryByText('Buffet Novo')).toBeNull();
   });
 
   it('a vitrine não tem o botão de calcular a taxa de entrega', async () => {
     await loja({ capa: PNG });
-    await screen.findByRole('region', { name: 'Capa do buffet' });
+    await screen.findByRole('region', { name: 'Capa da loja' });
     expect(screen.queryByText(/calcular taxa de entrega/i)).toBeNull();
   });
 });

@@ -28,7 +28,7 @@ export function Privacidade() {
       <section className="space-y-1">
         <Subtitulo>Quem somos.</Subtitulo>
         {/* padrão-dos-textos: manter (texto aprovado pela dona) */}
-        <p>O Encomendas é o sistema de encomendas dos buffets em menu.festasalva.com.br, mantido pela Regra 3. Contato: regratech@gmail.com.</p>
+        <p>O Encomendas é o sistema de encomendas das lojas em menu.festasalva.com.br, mantido pela Regra 3. Contato: regratech@gmail.com.</p>
       </section>
       <section className="space-y-1">
         <Subtitulo>O que guardamos.</Subtitulo>
@@ -48,7 +48,7 @@ export function Privacidade() {
       <section className="space-y-1">
         <Subtitulo>Com quem compartilhamos.</Subtitulo>
         <ul className="list-disc space-y-1 pl-5">
-          <li>Os dados da encomenda ficam só com o buffet em que você comprou.</li>
+          <li>Os dados da encomenda ficam só com a loja em que você comprou.</li>
           {/* padrão-dos-textos: manter (texto aprovado pela dona) */}
           <li>O sistema usa serviços que o fazem funcionar: Vercel (hospedagem), Supabase (dados e login), Resend (e-mails) e Google Maps (cálculo do frete).</li>
           <li>Não vendemos os seus dados.</li>
@@ -74,11 +74,11 @@ export function Termos() {
       <section className="space-y-1">
         <Subtitulo>O que é.</Subtitulo>
         {/* padrão-dos-textos: manter (texto aprovado pela dona) */}
-        <p>O Encomendas é o sistema em menu.festasalva.com.br em que cada buffet mostra a sua vitrine e recebe encomendas. É mantido pela Regra 3. Contato: regratech@gmail.com.</p>
+        <p>O Encomendas é o sistema em menu.festasalva.com.br em que cada loja mostra a sua vitrine e recebe encomendas. É mantido pela Regra 3. Contato: regratech@gmail.com.</p>
       </section>
       <section className="space-y-1">
         <Subtitulo>A encomenda.</Subtitulo>
-        <p>Os produtos, os preços, o frete, as datas de entrega ou retirada e as formas de pagamento são definidos por cada buffet. A encomenda é um acordo entre você e o buffet em que você comprou.</p>
+        <p>Os produtos, os preços, o frete, as datas de entrega ou retirada e as formas de pagamento são definidos por cada loja. A encomenda é um acordo entre você e a loja em que você comprou.</p>
       </section>
       <section className="space-y-1">
         <Subtitulo>A sua conta.</Subtitulo>
@@ -86,11 +86,11 @@ export function Termos() {
       </section>
       <section className="space-y-1">
         <Subtitulo>Pagamento.</Subtitulo>
-        <p>O pagamento é feito diretamente ao buffet, pelas formas que ele informa. O comprovante enviado pelo sistema serve para o buffet confirmar o pagamento.</p>
+        <p>O pagamento é feito diretamente à loja, pelas formas que ela informa. O comprovante enviado pelo sistema serve para a loja confirmar o pagamento.</p>
       </section>
       <section className="space-y-1">
         <Subtitulo>Cancelamentos e trocas.</Subtitulo>
-        <p>As regras de cancelamento, troca e devolução são as de cada buffet. Fale com o buffet pelos contatos da vitrine.</p>
+        <p>As regras de cancelamento, troca e devolução são as de cada loja. Fale com a loja pelos contatos da vitrine.</p>
       </section>
       <section className="space-y-1">
         <Subtitulo>Privacidade.</Subtitulo>

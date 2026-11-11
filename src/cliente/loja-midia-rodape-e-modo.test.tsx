@@ -86,7 +86,7 @@ describe('loja: o rodapé com os contatos do buffet', () => {
     await entrarComoCliente(repositorios);
     renderizarApp('/', { repositorios });
     const rodape = await waitFor(() => {
-      const achado = document.querySelector<HTMLElement>('footer[aria-label="Contatos do buffet"]');
+      const achado = document.querySelector<HTMLElement>('footer[aria-label="Contatos da loja"]');
       if (!achado) throw new Error('sem rodapé');
       return achado;
     });
@@ -214,7 +214,7 @@ describe('loja: menos margem em telas grandes (04/11/2026)', () => {
 
   it('a capa e o rodapé acompanham a largura do conteúdo', async () => {
     const main = await abrirLoja();
-    expect(main.contains(screen.getByRole('region', { name: 'Capa do buffet' }))).toBe(true);
+    expect(main.contains(screen.getByRole('region', { name: 'Capa da loja' }))).toBe(true);
     expect(await screen.findByRole('contentinfo')).toBeInTheDocument();
     const miolo = screen.getByRole('contentinfo').firstElementChild!;
     expect(miolo).toHaveClass('max-w-5xl', 'xl:max-w-7xl');

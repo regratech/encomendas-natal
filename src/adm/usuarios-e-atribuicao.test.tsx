@@ -237,8 +237,8 @@ describe('ADM: Configurações › Acessos da equipe › Entrega (os entregadore
     await u.type(form.getByLabelText('Telefone principal'), '11955554444');
     await u.click(form.getByRole('button', { name: 'Adicionar telefone' }));
     await u.type(form.getByLabelText('Telefone 2'), '1133332222');
-    expect(within(form.getByLabelText('Do buffet ou particular')).getAllByRole('option').map((o) => o.textContent)).toEqual(['Do buffet', 'Particular']);
-    expect(form.getByLabelText('Do buffet ou particular')).toHaveValue('buffet');
+    expect(within(form.getByLabelText('Da loja ou particular')).getAllByRole('option').map((o) => o.textContent)).toEqual(['Da loja', 'Particular']);
+    expect(form.getByLabelText('Da loja ou particular')).toHaveValue('buffet');
     await u.selectOptions(form.getByLabelText('Veículo de costume'), 'Moto');
     await u.type(form.getByLabelText('Observações (opcional)'), 'Só à Tarde');
     expect(form.getByRole('checkbox', { name: 'Ativo (pode receber entregas e entrar)' })).toBeChecked();
@@ -251,7 +251,7 @@ describe('ADM: Configurações › Acessos da equipe › Entrega (os entregadore
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Novo acesso' })).toBeNull());
 
     const paulo = within(await janela.findByRole('listitem', { name: 'Paulo da Moto' }));
-    expect(paulo.getByText('Do buffet')).toBeInTheDocument();
+    expect(paulo.getByText('Da loja')).toBeInTheDocument();
     expect(paulo.getByText('Moto')).toBeInTheDocument();
     expect(paulo.getByText('(11) 3333-2222')).toBeInTheDocument();
     expect(paulo.getByText('Só à Tarde')).toBeInTheDocument();
@@ -504,12 +504,12 @@ describe('ADM: quem leva a entrega', () => {
   });
 });
 
-describe('ADM: Configurações, Contato do responsável pelo buffet', () => {
+describe('ADM: Configurações, Contato do responsável pela loja', () => {
   async function abrir(repos = criarRepositoriosLocais(localStorage)) {
     const u = userEvent.setup();
     renderizarApp('/adm/configuracoes?aba=contato-do-responsavel-pelo-buffet', { repositorios: repos });
     await entrarNoAdm(u);
-    const parte = within(await screen.findByRole('form', { name: 'Contato do responsável pelo buffet' }));
+    const parte = within(await screen.findByRole('form', { name: 'Contato do responsável pela loja' }));
     await waitFor(() => expect(parte.getByLabelText('Nome do responsável')).toBeEnabled());
     return { u, repos, parte };
   }

@@ -302,7 +302,7 @@ describe('Finalizar: ponto de referência e retirada', () => {
     expect(screen.getByText('Responsável pela retirada')).toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: 'Outra pessoa vai retirar' })).not.toBeChecked();
     // sem o horário de funcionamento configurado: combinar com o buffet
-    expect(screen.getByText('Combinar o horário com o buffet')).toBeInTheDocument();
+    expect(screen.getByText('Combinar o horário com a loja')).toBeInTheDocument();
 
     const pedido = await concluir(u, repos);
     expect(pedido.entrega).toEqual({ tipo: 'retirada', enderecoRetirada: RETIRADA });
@@ -313,7 +313,7 @@ describe('Finalizar: ponto de referência e retirada', () => {
     const resumo = screen.getByRole('region', { name: 'Sua encomenda' });
     expect(within(resumo).getByRole('heading', { name: 'Local de retirada' })).toBeInTheDocument();
     expect(within(resumo).getByText(RETIRADA)).toBeInTheDocument();
-    expect(within(resumo).getByText('Horário da retirada').nextSibling).toHaveTextContent('Combinar o horário com o buffet');
+    expect(within(resumo).getByText('Horário da retirada').nextSibling).toHaveTextContent('Combinar o horário com a loja');
     expect(within(resumo).getByText('Responsável pela retirada').nextSibling).toHaveTextContent('Ana Souza');
   });
 });

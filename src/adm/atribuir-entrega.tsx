@@ -175,7 +175,7 @@ function Formulario({ pedido: p, aoFechar }: { pedido: Pedido; aoFechar(): void 
               .
             </p>
           )}
-          <p className="-mt-2 text-[13px] text-muted-foreground">Vale para o entregador do buffet e para o de fora. Quem tem acesso vê o pedido na própria tela.</p>
+          <p className="-mt-2 text-[13px] text-muted-foreground">Vale para o entregador da loja e para o de fora. Quem tem acesso vê o pedido na própria tela.</p>
         </>
       )}
 

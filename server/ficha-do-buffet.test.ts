@@ -1,5 +1,5 @@
 /**
- * A ficha do buffet (pedido da dona de 28/10/2026): ao clicar num buffet de "Outros buffets", o cadastro dele e dos
+ * A ficha do buffet (pedido da dona de 28/10/2026): ao clicar num buffet de "Outras lojas", o cadastro dele e dos
  * administradores, para ver e mudar. De ponta a ponta, na memória: o que a ficha mostra (sem a identidade interna do
  * Auth em lugar nenhum da resposta), o nome do buffet, o nome e o e-mail do administrador (o e-mail novo entra, o antigo
  * não; a falha na participação deixa o antigo entrando), a senha nova (a antiga deixa de valer), desativar e reativar,
@@ -104,7 +104,7 @@ describe('a ficha do buffet: o que mostra', () => {
 describe('a ficha do buffet: as mudanças', () => {
   it('o nome do buffet: salvo, recusado vazio, registrado', async () => {
     const { n, B, ficha, registro } = await comBuffetB();
-    expect(await json(enviar(n, 'PATCH', `/api/plataforma/buffets/${B}`, { nome: '  ' }))).toMatchObject({ erro: 'Escreva o nome do buffet.' });
+    expect(await json(enviar(n, 'PATCH', `/api/plataforma/buffets/${B}`, { nome: '  ' }))).toMatchObject({ erro: 'Escreva o nome da loja.' });
     const r = await enviar(n, 'PATCH', `/api/plataforma/buffets/${B}`, { nome: 'Buffet Bela' });
     expect(r.status).toBe(200);
     expect((await json<{ ficha: Ficha }>(r)).ficha.nome).toBe('Buffet Bela');

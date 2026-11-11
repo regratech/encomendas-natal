@@ -1,5 +1,5 @@
 /**
- * "Entrar no buffet" pelo endereço com barra num buffet SUSPENSO (revisão da Tarefa 4, 04/11/2026): como na troca, a
+ * "Entrar na loja" pelo endereço com barra num buffet SUSPENSO (revisão da Tarefa 4, 04/11/2026): como na troca, a
  * dona ainda entra pela plataforma (para arrumar o que precisar). Só passa do 423 o pedido com a entrada desta aba
  * conferida para AQUELE buffet (as mesmas conferências de sempre); o administrador do próprio buffet, o cliente e quem
  * não entrou continuam recebendo 423. Dentro do buffet, o responsável dos lançamentos é o NOME dela (não o e-mail).

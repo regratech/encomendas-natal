@@ -12,7 +12,7 @@ async function lojaCom(configuracao: Record<string, unknown>, identidade: { logo
   await repos.configuracao.salvar({ chavePix: 'pix@buffet.com', whatsapp: '11999990000', enderecoRetirada: '', ...configuracao });
   renderizarApp('/', { repositorios: repos });
   return waitFor(() => {
-    const achado = document.querySelector<HTMLElement>('footer[aria-label="Contatos do buffet"]');
+    const achado = document.querySelector<HTMLElement>('footer[aria-label="Contatos da loja"]');
     if (!achado) throw new Error('sem rodapé');
     return achado;
   });

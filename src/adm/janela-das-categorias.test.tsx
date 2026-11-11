@@ -134,6 +134,6 @@ describe('ADM: janela Categorias da vitrine', () => {
     expect(nomes(janela)).toEqual(['Pratos Principais']);
     await u.click(within(janela).getByRole('button', { name: 'Excluir Pratos Principais' }));
     await u.click(within(janela).getByRole('button', { name: 'Mover e excluir' }));
-    expect(await within(janela).findByText('O buffet precisa ter pelo menos uma categoria.')).toBeInTheDocument();
+    expect(await within(janela).findByText('A loja precisa ter pelo menos uma categoria.')).toBeInTheDocument();
   });
 });

@@ -78,7 +78,7 @@ export function RodapeDaLoja() {
     : [];
 
   const rodape = (
-    <footer aria-label="Contatos do buffet" className="mt-14 border-t border-border bg-card text-[14px]">
+    <footer aria-label="Contatos da loja" className="mt-14 border-t border-border bg-card text-[14px]">
       <div className={cn(largura, 'flex flex-col gap-8 py-10 lg:flex-row lg:gap-0')}>
         <div className="flex min-w-0 flex-col gap-3 lg:flex-1">
           {/* o administrador deste buffet entrado, sem logo (09/11/2026): o "Importar logo" no lugar do logo */}

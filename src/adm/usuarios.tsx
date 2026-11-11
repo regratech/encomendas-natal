@@ -100,7 +100,7 @@ const TIPOS_DO_NOVO_ACESSO: { perfil: PerfilDaEquipe; nome: string; descricao: s
 /**
  * "Novo Acesso" (rodada 5, 15/10/2026): um botão só na página. A janela pergunta primeiro o tipo (Cozinha ou
  * Entregador) e depois mostra só os campos daquele perfil: na Cozinha, os da conta (nome, contato, e-mail e senha); no
- * Entregador, o cadastro inteiro dele (nome, telefones, do buffet ou particular, veículo de costume, observações, ativo)
+ * Entregador, o cadastro inteiro dele (nome, telefones, da loja ou particular, veículo de costume, observações, ativo)
  * com o e-mail e a senha obrigatórios. O servidor confere o e-mail (não pode ser de outra conta) e cria o acesso no
  * Supabase com o papel certo.
  */
@@ -272,7 +272,7 @@ export function Usuarios() {
                 {d === 'entregador' ? (
                   // o cadastro dos entregadores (dados e acesso de cada um) fica aqui desde 14/10/2026
                   <div id="entregadores" className="grid gap-3">
-                    <p className="-mt-1 text-[13px] text-muted-foreground">Quem leva as entregas, do buffet ou particular, com os contatos e o acesso à tela do entregador.</p>
+                    <p className="-mt-1 text-[13px] text-muted-foreground">Quem leva as entregas, da loja ou particular, com os contatos e o acesso à tela do entregador.</p>
                     <CadastroDosEntregadores />
                   </div>
                 ) : doDepartamento.length === 0 ? (

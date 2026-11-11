@@ -54,7 +54,7 @@ export const MINIMO_DA_SENHA = 6;
 
 export const MENSAGEM_LOGIN_OU_SENHA = 'E-mail ou senha incorretos.';
 export const MENSAGEM_EMAIL_REPETIDO = 'Já existe um acesso com esse e-mail.';
-export const MENSAGEM_CONTA_DESATIVADA = 'Esta conta está desativada. Fale com o responsável pelo buffet.';
+export const MENSAGEM_CONTA_DESATIVADA = 'Esta conta está desativada. Fale com o responsável pela loja.';
 export const MENSAGEM_SEM_ACESSO_AS_ENTREGAS = 'Esta conta não tem acesso às entregas.';
 export const MENSAGEM_MEMBRO_NAO_ENCONTRADO = 'Acesso não encontrado.';
 

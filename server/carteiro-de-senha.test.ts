@@ -85,7 +85,7 @@ describe('o pedido ao Resend', () => {
     const { html, assunto } = montarEmail({ para: 'a@ex.com', nomeDoBuffet: '<b>Buffet</b>', link: 'https://x/?a=1&b="2"', tipo: 'convite' });
     expect(html).not.toContain('<b>Buffet</b>');
     expect(html).toContain('https://x/?a=1&#38;b=&#34;2&#34;');
-    expect(assunto).toBe('Seu acesso ao <b>Buffet</b>');
+    expect(assunto).toBe('Seu acesso à loja <b>Buffet</b>');
   });
 });
 

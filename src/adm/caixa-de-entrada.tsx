@@ -1,6 +1,6 @@
 /**
  * A caixa de entrada do ADM (pedido da dona de 09/11/2026): o sino no topo, junto do sol/lua, com quantas faltam ler, e
- * a página `/adm/caixa-de-entrada` com duas abas: "Festa salva" (os avisos da plataforma) e "Meu buffet" (encomenda
+ * a página `/adm/caixa-de-entrada` com duas abas: "Festa salva" (os avisos da plataforma) e "Minha loja" (encomenda
  * nova, encomenda cancelada pelo cliente, produto que esgotou). Abrir um item marca como lido; "Marcar todas como
  * lidas" marca as duas abas. A marca de lido é do buffet (os administradores dele dividem a mesma caixa).
  * Só o administrador do buffet (o servidor confere). No Regra 3, a administradora da plataforma escreve o "Novo aviso"
@@ -10,7 +10,7 @@
  * A central de avisos (desenho `2026-11-09-central-de-avisos`): no Regra 3, a aba "Novidades do Regra 3" (o registro do
  * que muda nele e as novidades do sistema, cada uma com "Compartilhar"); o "Novo aviso" escolhe os buffets; os enviados
  * mostram para quais. No buffet, o aviso com um produto ou uma receita que ele ainda não tem traz "Ver em Nossos modelos"
- * e "Copiar para o meu buffet"; o que ele já tem, "Atualizar com a versão do Festa salva". Nada entra sem o clique.
+ * e "Copiar para a minha loja"; o que ele já tem, "Atualizar com a versão do Festa salva". Nada entra sem o clique.
  *
  * Não confundir com Configurações › Notificações (`notificacoes.tsx`, o registro dos e-mails mandados aos clientes).
  */
@@ -222,7 +222,7 @@ export function CaixaDeEntrada({ caixa = caixaPadrao }: { caixa?: ClienteDaCaixa
         aoEscolher={(id) => setEscolhida(id as Aba)}
         partes={[
           { id: 'festa-salva', titulo: comNumero('Festa salva', festaSalva), icone: Megaphone },
-          { id: 'meu-buffet', titulo: comNumero('Meu buffet', meuBuffet), icone: Store },
+          { id: 'meu-buffet', titulo: comNumero('Minha loja', meuBuffet), icone: Store },
           // só a administradora da plataforma, no Regra 3 (o servidor diz): o que muda nele e as novidades do sistema
           ...(regra3 && outrosBuffets ? [{ id: 'novidades', titulo: 'Novidades do Regra 3', icone: Sparkles }] : []),
         ]}
@@ -261,7 +261,7 @@ function ListaDeAvisos({
   avisos: (AvisoEnviado & Partial<ComLida<object>> & { atualizado?: boolean })[];
   rotulo: string;
   aoAbrir?(a: { id: string; lida: boolean }): void;
-  /** Na caixa do buffet: o aviso com um produto ou uma receita ganha "Copiar para o meu buffet" ou "Atualizar com a versão do Festa salva". */
+  /** Na caixa do buffet: o aviso com um produto ou uma receita ganha "Copiar para a minha loja" ou "Atualizar com a versão do Festa salva". */
   caixa?: ClienteDaCaixa;
   /** Nos enviados (só no Regra 3): para quais buffets. */
   comDestinatarios?: boolean;
@@ -326,13 +326,13 @@ function MarcaDoAviso({ conteudo }: { conteudo: boolean }) {
 
 /** Para quais buffets foi (nos enviados do Regra 3). */
 function paraQuem(a: AvisoEnviado) {
-  if (!a.para || a.paraTodos) return 'Para todos os buffets';
+  if (!a.para || a.paraTodos) return 'Para todas as lojas';
   return `Para: ${(a.destinatarios ?? []).join(', ')}`;
 }
 
 /**
  * O aviso com um produto ou uma receita do Regra 3, na caixa do buffet: o que ele ainda não tem traz "Ver em Nossos
- * modelos" e "Copiar para o meu buffet" (as regras de Nossos modelos, o servidor confere o aviso); o que ele já tem,
+ * modelos" e "Copiar para a minha loja" (as regras de Nossos modelos, o servidor confere o aviso); o que ele já tem,
  * "Atualizar com a versão do Festa salva". Quem sabe se o buffet tem é a lista de Nossos modelos; sem ela (fora da lista, ou
  * sem carregar), o aviso "modelo atualizado" fica com o "Atualizar" de antes e os outros, só com o texto.
  */
@@ -348,7 +348,7 @@ function AcaoDoModelo({ caixa, aviso, acao }: { caixa: ClienteDaCaixa; aviso: Av
   if (copiar.isSuccess)
     return (
       <p role="status" className="px-4 pb-4 pl-9 text-[13px] font-medium text-success">
-        Já está no seu buffet
+        Já está na sua loja
       </p>
     );
   const doItem = acao.item === 'produto' ? lista.data?.produtos.find((p) => p.id === acao.id) : lista.data?.receitas.find((r) => r.id === acao.id);
@@ -366,7 +366,7 @@ function AcaoDoModelo({ caixa, aviso, acao }: { caixa: ClienteDaCaixa; aviso: Av
           </Link>
         </Button>
         <Button size="sm" disabled={copiar.isPending} onClick={() => copiar.mutate()}>
-          Copiar para o meu buffet
+          Copiar para a minha loja
         </Button>
       </div>
     </div>
@@ -405,11 +405,11 @@ function AtualizarModelo({ caixa, avisoId, atualizado }: { caixa: ClienteDaCaixa
   );
 }
 
-/** "Meu buffet": cada item leva à encomenda ou ao produto no ADM. */
+/** "Minha loja": cada item leva à encomenda ou ao produto no ADM. */
 function ListaDoBuffet({ itens, aoAbrir }: { itens: ComLida<ItemDoBuffet>[]; aoAbrir(i: ComLida<ItemDoBuffet>): void }) {
   if (itens.length === 0) return <Vazia />;
   return (
-    <ul aria-label="Meu buffet" className="grid gap-2">
+    <ul aria-label="Minha loja" className="grid gap-2">
       {itens.map((i) => {
         const conteudo = (
           <>
@@ -489,7 +489,7 @@ function NovoAviso({ caixa }: { caixa: ClienteDaCaixa }) {
         {enviar.isError && <Alerta>{enviar.error instanceof Error ? enviar.error.message : 'Não foi possível enviar o aviso.'}</Alerta>}
         <div>
           <Button type="submit" disabled={!pronto || enviar.isPending}>
-            {escolha.todos ? 'Enviar para todos os buffets' : 'Enviar para os buffets escolhidos'}
+            {escolha.todos ? 'Enviar para todas as lojas' : 'Enviar para as lojas escolhidas'}
           </Button>
         </div>
       </form>
@@ -516,7 +516,7 @@ interface LinhaDaNovidade {
 }
 
 const dia = (iso: string) => new Date(iso).toLocaleDateString('pt-BR');
-const compartilhadoEm = (c: { em: string; buffets: number }) => `Compartilhado em ${dia(c.em)} com ${c.buffets} ${c.buffets === 1 ? 'buffet' : 'buffets'}`;
+const compartilhadoEm = (c: { em: string; buffets: number }) => `Compartilhado em ${dia(c.em)} com ${c.buffets} ${c.buffets === 1 ? 'loja' : 'lojas'}`;
 
 /**
  * A aba "Novidades do Regra 3" (só no Regra 3): o que mudou nele (uma entrada por item por dia) e as novidades do sistema,

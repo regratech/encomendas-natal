@@ -38,7 +38,7 @@ export const INTERVALOS_DA_RETIRADA = [15, 30, 60] as const;
 /** Até quantos dias à frente (contando hoje) o cliente pode escolher o dia da retirada. */
 export const DIAS_A_FRENTE = 30;
 
-export const TEXTO_COMBINAR_O_HORARIO = 'Combinar o horário com o buffet';
+export const TEXTO_COMBINAR_O_HORARIO = 'Combinar o horário com a loja';
 export const MENSAGEM_ESCOLHA_O_DIA = 'Escolha o dia da retirada.';
 export const MENSAGEM_ESCOLHA_O_HORARIO_DA_RETIRADA = 'Escolha o horário da retirada.';
 export const MENSAGEM_HORARIO_INDISPONIVEL = 'Este horário de retirada não está mais disponível. Escolha outro.';

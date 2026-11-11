@@ -71,10 +71,10 @@ export function EntrarGeral({ ir = irPeloNavegador }: { ir?: (destino: string) =
   return (
     <CartaoDeAcesso
       titulo="Entrar"
-      subtitulo="Acesso dos administradores dos buffets."
+      subtitulo="Acesso dos administradores das lojas."
       semVoltarAoInicio
       palavra="ADMINISTRADOR"
-      painel={{ frase: 'Que bom ter você de volta', texto: 'Entre para cuidar das encomendas, dos produtos e das entregas do seu buffet.' }}
+      painel={{ frase: 'Que bom ter você de volta', texto: 'Entre para cuidar das encomendas, dos produtos e das entregas da sua loja.' }}
     >
       <form onSubmit={enviar} noValidate className="space-y-5">
         {erroGeral && <Alerta>{erroGeral}</Alerta>}

@@ -361,7 +361,7 @@ export async function gravarDadosIniciais(fonte: FonteDeDados, buffetId: string)
 // do Regra 3 (com as receitas, os insumos sem saldo, as embalagens, as fotos e os vídeos) ou tira os que trouxe. O
 // produto trazido guarda em `origemNoRegra3` o id dele no Regra 3; depois de trazido, é do buffet (cópia independente).
 
-export const MENSAGEM_SO_NOS_OUTROS_BUFFETS = 'O botão "Produtos Festa salva" é para os outros buffets.';
+export const MENSAGEM_SO_NOS_OUTROS_BUFFETS = 'O botão "Produtos Festa salva" é para as outras lojas.';
 
 /** Um produto do Regra 3 na janela "Produtos Festa salva". */
 export interface ProdutoFestasalva {
@@ -803,8 +803,8 @@ export const TIPO_DO_AVISO_DE_MODELO = 'modelo-atualizado';
 export { TEXTO_DO_AVISO_DE_MODELO };
 /** O recado opcional do ADM do Regra 3, que vai no fim do texto. */
 export const MAXIMO_DO_RECADO = 500;
-export const MENSAGEM_AVISO_SEM_ATUALIZACAO = 'Este aviso não tem o que atualizar no seu buffet.';
-export const MENSAGEM_SEM_A_COPIA = 'Este item não está mais no seu buffet. Para ter a versão do Festa salva, copie de novo em "Nossos modelos".';
+export const MENSAGEM_AVISO_SEM_ATUALIZACAO = 'Este aviso não tem o que atualizar na sua loja.';
+export const MENSAGEM_SEM_A_COPIA = 'Este item não está mais na sua loja. Para ter a versão do Festa salva, copie de novo em "Nossos modelos".';
 
 type ItemDoAviso = AcaoDeAtualizarModelo['item'];
 
@@ -997,9 +997,9 @@ export async function atualizarComORegra3(fonte: FonteDeDados, buffetId: string,
 // de Nossos modelos: o produto sempre com a receita) e o que já tem atualiza (`atualizarComORegra3`). Nada entra num buffet
 // sem o clique dele. A receita compartilhada passa a ser oferecida (decisão da dona).
 
-export const MENSAGEM_SEM_DESTINATARIOS = 'Escolha pelo menos um buffet.';
+export const MENSAGEM_SEM_DESTINATARIOS = 'Escolha pelo menos uma loja.';
 export const MENSAGEM_NOVIDADE_DESCONHECIDA = 'Esta novidade não está mais na lista. Atualize a página.';
-export const MENSAGEM_AVISO_SEM_MODELO = 'Este aviso não tem o que copiar para o seu buffet.';
+export const MENSAGEM_AVISO_SEM_MODELO = 'Este aviso não tem o que copiar para a sua loja.';
 /** Proposta 10a: com "Todos", as lojas que já receberam ficam de fora; todas já receberam. */
 export const MENSAGEM_JA_RECEBERAM = 'Todas as lojas já receberam este aviso. Para mandar de novo, escolha as lojas uma a uma.';
 /** Proposta 10d: o produto que não aparece em Nossos modelos (fora da vitrine do Regra 3 ou sem receita) não é compartilhado. */

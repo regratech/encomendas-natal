@@ -55,12 +55,12 @@ describe('sem logo próprio, fora do Regra 3', () => {
     expect(within(previa).getByRole('link', { name: 'Importar logo' })).toBeInTheDocument();
     expect(
       within(within(secao).getByRole('group', { name: 'Logo para fundo claro' })).getByText(
-        'Aparece no modo claro. Sem logo próprio, aparece o nome do buffet.',
+        'Aparece no modo claro. Sem logo próprio, aparece o nome da loja.',
       ),
     ).toBeInTheDocument();
     expect(
       within(within(secao).getByRole('group', { name: 'Logo para fundo escuro' })).getByText(
-        'Opcional. Aparece no modo escuro. Sem logo próprio, aparece o nome do buffet.',
+        'Opcional. Aparece no modo escuro. Sem logo próprio, aparece o nome da loja.',
       ),
     ).toBeInTheDocument();
     semLogoDoRegra3();
@@ -72,10 +72,10 @@ describe('sem logo próprio, fora do Regra 3', () => {
     const repos = await comNome();
     await entrarComoCliente(repos);
     renderizarApp('/', { repositorios: repos });
-    const capa = await screen.findByRole('region', { name: 'Capa do buffet' });
+    const capa = await screen.findByRole('region', { name: 'Capa da loja' });
     await waitFor(() => expect(within(screen.getAllByRole('banner')[0]).getByText('Casa da Bia')).toBeInTheDocument());
     expect(within(capa).getAllByText('Casa da Bia').length).toBeGreaterThanOrEqual(1);
-    const rodape = await screen.findByRole('contentinfo', { name: 'Contatos do buffet' });
+    const rodape = await screen.findByRole('contentinfo', { name: 'Contatos da loja' });
     expect(within(rodape).getAllByText('Casa da Bia').length).toBeGreaterThanOrEqual(1);
     semLogoDoRegra3();
     semLinkDentroDeLink();
@@ -85,12 +85,12 @@ describe('sem logo próprio, fora do Regra 3', () => {
     comAdmEntrado();
     naAba('/buffet-da-bia/');
     renderizarApp('/', { repositorios: await comNome() });
-    const capa = await screen.findByRole('region', { name: 'Capa do buffet' });
+    const capa = await screen.findByRole('region', { name: 'Capa da loja' });
     const naIdentidade = (onde: HTMLElement) =>
       expect(within(onde).getByRole('link', { name: 'Importar logo' })).toHaveAttribute('href', '/adm/configuracoes?aba=identidade-visual');
     await waitFor(() => naIdentidade(screen.getAllByRole('banner')[0]));
     naIdentidade(capa);
-    naIdentidade(await screen.findByRole('contentinfo', { name: 'Contatos do buffet' }));
+    naIdentidade(await screen.findByRole('contentinfo', { name: 'Contatos da loja' }));
     // o nome continua escrito na capa
     expect(within(capa).getByRole('heading', { name: 'Casa da Bia', level: 2 })).toBeInTheDocument();
     // a capa sem foto: o "Enviar foto" no banner, que leva à Identidade visual
@@ -104,8 +104,8 @@ describe('sem logo próprio, fora do Regra 3', () => {
     const repos = await comNome();
     await entrarComoCliente(repos);
     const loja = renderizarApp('/', { repositorios: repos });
-    await screen.findByRole('region', { name: 'Capa do buffet' });
-    await screen.findByRole('contentinfo', { name: 'Contatos do buffet' });
+    await screen.findByRole('region', { name: 'Capa da loja' });
+    await screen.findByRole('contentinfo', { name: 'Contatos da loja' });
     await waitFor(() => expect(within(screen.getAllByRole('banner')[0]).getByText('Casa da Bia')).toBeInTheDocument());
     expect(screen.queryAllByRole('link', { name: 'Importar logo' })).toHaveLength(0);
     expect(screen.queryAllByRole('link', { name: 'Enviar foto' })).toHaveLength(0);
@@ -114,8 +114,8 @@ describe('sem logo próprio, fora do Regra 3', () => {
     comAdmEntrado();
     naAba('/regra3/');
     renderizarApp('/', { repositorios: await comNome('Regra 3') });
-    await screen.findByRole('region', { name: 'Capa do buffet' });
-    await screen.findByRole('contentinfo', { name: 'Contatos do buffet' });
+    await screen.findByRole('region', { name: 'Capa da loja' });
+    await screen.findByRole('contentinfo', { name: 'Contatos da loja' });
     expect(screen.queryAllByRole('link', { name: 'Importar logo' })).toHaveLength(0);
   });
 
@@ -220,7 +220,7 @@ describe('sem logo próprio, fora do Regra 3', () => {
   it('na raiz, sem ninguém dentro de um buffet: o entrar geral mostra a palavra ADMINISTRADOR, nada de buffet nenhum', async () => {
     const repos = await comNome();
     renderizarApp('/', { repositorios: repos, acesso: naRaiz(repos, false) });
-    expect(await screen.findByText('Acesso dos administradores dos buffets.')).toBeInTheDocument();
+    expect(await screen.findByText('Acesso dos administradores das lojas.')).toBeInTheDocument();
     // 06/11/2026: a palavra no lugar do logo, no painel e no alto do cartão
     expect(screen.getAllByText('ADMINISTRADOR').length).toBeGreaterThan(0);
     expect(document.querySelectorAll('img[data-logo-do-buffet], [data-nome-do-buffet]')).toHaveLength(0);
@@ -253,12 +253,12 @@ describe('sem logo próprio, fora do Regra 3: o nome escrito também onde o link
   it('a capa da vitrine sem logo: sem o cartão vazio do logo, e o nome uma vez só', async () => {
     naAba('/fulano/');
     renderizarApp('/', { repositorios: await comNome() });
-    const capa = await screen.findByRole('region', { name: 'Capa do buffet' });
+    const capa = await screen.findByRole('region', { name: 'Capa da loja' });
     expect(within(capa).getByRole('heading', { name: 'Casa da Bia', level: 2 })).toBeInTheDocument();
     // nenhum cartão do logo (o quadro com borda e sombra) sem nada dentro
     expect(capa.querySelector('[data-cartao-do-logo], .shadow-elevado')).toBeNull();
     expect(within(capa).getAllByText('Casa da Bia')).toHaveLength(1);
-    const rodape = await screen.findByRole('contentinfo', { name: 'Contatos do buffet' });
+    const rodape = await screen.findByRole('contentinfo', { name: 'Contatos da loja' });
     expect(within(rodape).getAllByText('Casa da Bia')).toHaveLength(1);
     semLogoDoRegra3();
   });
@@ -268,7 +268,7 @@ describe('sem logo próprio, fora do Regra 3: o nome escrito também onde o link
     await repos.identidade.salvar({ conjunto: 'ocre', logo: `data:image/png;base64,${'A'.repeat(40)}` });
     naAba('/fulano/');
     renderizarApp('/', { repositorios: repos });
-    const capa = await screen.findByRole('region', { name: 'Capa do buffet' });
+    const capa = await screen.findByRole('region', { name: 'Capa da loja' });
     await waitFor(() => expect(capa.querySelector('[data-cartao-do-logo] img[data-logo-do-buffet]')).not.toBeNull());
   });
 });

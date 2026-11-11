@@ -32,7 +32,7 @@ const aparar = (e: Endereco) => Object.fromEntries(Object.entries(e).map(([campo
 /**
  * Pagamento: o nome do buffet, a chave PIX e o WhatsApp que o cliente vê. O "Titular do PIX" daqui é só uma informação
  * de pagamento, o nome de quem recebe o PIX (decisão da dona de 09/11/2026): nunca muda o nome oficial do buffet nem o
- * link da vitrine (isso é o cartão "Mudar nome do buffet").
+ * link da vitrine (isso é o cartão "Mudar nome da loja").
  */
 function SecaoPagamento() {
   const atual = useConfiguracao();
@@ -109,7 +109,7 @@ function SecaoPagamento() {
 }
 
 /**
- * Mudar nome do buffet (pedido da dona de 09/11/2026): o nome oficial do buffet (o do cadastro, o que as telas
+ * Mudar nome da loja (pedido da dona de 09/11/2026): o nome oficial do buffet (o do cadastro, o que as telas
  * mostram), pelo administrador do próprio buffet. O link da vitrine muda junto (a mesma regra da criação): a tela pede
  * confirmação mostrando o link novo; salvo, a página abre de novo no link novo, ainda dentro. O link antigo leva ao novo
  * por 5 dias. Só com o servidor (sem ele, não há o cadastro) e fora do Regra 3 (o nome dele é sempre "Regra 3").
@@ -175,12 +175,12 @@ function SecaoMudarNomeDoBuffet() {
   }
 
   return (
-    <SecaoDeConfiguracao titulo="Mudar nome do buffet" icone={Store}>
+    <SecaoDeConfiguracao titulo="Mudar nome da loja" icone={Store}>
       {(id) => (
         <form onSubmit={(e) => void enviar(e)} noValidate aria-labelledby={id}>
           <CorpoDaSecao>
             <Campo
-              rotulo="Nome do buffet"
+              rotulo="Nome da loja"
               maxLength={80}
               value={nome}
               onChange={(e) => {
@@ -193,7 +193,7 @@ function SecaoMudarNomeDoBuffet() {
             <Dialog open={!!linkNovo} onOpenChange={(aberta) => !aberta && !salvando && setLinkNovo(undefined)}>
               <DialogContent>
                 <DialogHeader className="pr-6">
-                  <DialogTitle>Nome do buffet</DialogTitle>
+                  <DialogTitle>Nome da loja</DialogTitle>
                   <DialogDescription>{linkNovo && textoDoLinkNovo(linkNovo)}</DialogDescription>
                 </DialogHeader>
                 <DialogFooter>
@@ -267,7 +267,7 @@ function SecaoEnderecoDeRetirada() {
 
 /** As páginas das Configurações, na ordem combinada com a dona (16/10/2026); `id` é o nome no endereço (`?aba=`). */
 const PAGINAS: { id: string; titulo: string; icone: LucideIcon; antigos?: string[] }[] = [
-  { id: 'informacoes-do-buffet', titulo: 'Informações do buffet', icone: Store, antigos: ['pagamento', 'contato-do-responsavel-pelo-buffet'] },
+  { id: 'informacoes-do-buffet', titulo: 'Informações da loja', icone: Store, antigos: ['pagamento', 'contato-do-responsavel-pelo-buffet'] },
   { id: 'retirada', titulo: 'Retirada', icone: MapPin, antigos: ['endereco-de-retirada', 'horario-de-funcionamento-para-retirada'] },
   { id: 'frete', titulo: 'Frete', icone: Truck },
   { id: 'cupons-de-desconto', titulo: 'Cupons de desconto', icone: TicketPercent },
@@ -280,7 +280,7 @@ const paginaDaAba = (aba: string | null) => (PAGINAS.find((p) => p.id === aba ||
 
 /**
  * `/adm/configuracoes`: as páginas das configurações numa lista na vertical, à esquerda (pedido da dona de 16/10/2026):
- * Informações do buffet (pagamento, contatos da loja e contato do responsável), Retirada (endereço e horário de
+ * Informações da loja (pagamento, contatos da loja e contato do responsável), Retirada (endereço e horário de
  * funcionamento), Frete, Cupons de desconto (04/11/2026), Acessos da equipe e Identidade visual (cores, logos e lista ou cartões na loja). A página escolhida mostra só o que é dela; cada parte continua com o próprio
  * cartão e o próprio Salvar. As páginas fora de vista continuam montadas, só escondidas (`hidden` e a classe `hidden`,
  * porque a classe de leiaute venceria o atributo): trocar de página não perde o que está sendo digitado.
@@ -306,7 +306,7 @@ export function Configuracoes() {
   );
   return (
     <>
-      <Cabecalho titulo="Configurações" texto="Os dados do buffet que aparecem para os clientes e para a equipe." />
+      <Cabecalho titulo="Configurações" texto="Os dados da loja que aparecem para os clientes e para a equipe." />
       {/* a coluna das páginas só a partir de xl: no lg, com o menu do ADM aberto, ela apertava os campos (10/11/2026) */}
       <div className="grid min-w-0 gap-5 xl:grid-cols-[14rem_minmax(0,1fr)] xl:items-start xl:gap-8">
         <AbasDasSecoes partes={PAGINAS} ativa={ativa} aoEscolher={escolher} />

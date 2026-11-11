@@ -268,7 +268,7 @@ export function mensagemDoPedidoNovo(p: Pedido, nomeDoBuffet: string): { assunto
   if (ehRetirada(p)) recebimento = p.horarioDaRetirada ? [`Retirada em ${rotuloDoHorarioDaRetirada(p.horarioDaRetirada)}`] : ['Forma de recebimento: retirada.', TEXTO_COMBINAR_O_HORARIO];
   else recebimento = [...(p.endereco ? [linhaDaEntrega(p.endereco)] : []), ...(p.horarioParaReceber ? [linhaDaPreferencia(p.horarioParaReceber)] : [])];
   const blocos = [
-    `Chegou um novo pedido no ${nomeDoBuffet}.`,
+    `Chegou um novo pedido na loja ${nomeDoBuffet}.`,
     `Pedido ${numero}`,
     `Cliente: ${cliente}`,
     ['Itens:', ...linhasDosItens(p)].join('\n'),

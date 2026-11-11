@@ -85,7 +85,7 @@ describe('a identidade de cada buffet no Supabase Auth', () => {
     expect(noOutro).not.toContain('ana');
     expect(ehEmailInterno(noOutro)).toBe(true);
     expect(ehEmailInterno('ana@ex.com')).toBe(false);
-    expect(() => identidadeDoEmail('regra3', 'ana@ex.com')).toThrow(/Buffet inválido/);
+    expect(() => identidadeDoEmail('regra3', 'ana@ex.com')).toThrow(/Loja inválida/);
   });
 
   it('o Auth de mentira tem um usuário por e-mail, como o Supabase: só a identidade do buffet deixa o mesmo e-mail existir duas vezes', async () => {
@@ -461,6 +461,6 @@ describe('onde ficam as participações', () => {
       [1000, 1999],
     ]);
     expect(rpcs).toEqual([{ funcao: 'gravar_membro_do_buffet', args: { p_buffet: OUTRO, p_usuario: u, p_email: 'ana@ex.com', p_papel: 'cliente', p_conta: 'c1', p_ativo: true } }]);
-    await expect(membros.porEmail('regra3', 'a@ex.com')).rejects.toThrow(/Buffet inválido/);
+    await expect(membros.porEmail('regra3', 'a@ex.com')).rejects.toThrow(/Loja inválida/);
   });
 });

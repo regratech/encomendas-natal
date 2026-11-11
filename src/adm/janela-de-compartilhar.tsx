@@ -1,6 +1,6 @@
 /**
  * A janela "Compartilhar" da central de avisos do Regra 3 (desenho `2026-11-09-central-de-avisos`, itens 2 e 4): escolher
- * os buffets ("Todos os buffets" ou "Escolher buffets", só os ativos e fora de exclusão, que o servidor lista) e escrever
+ * os buffets ("Todos os buffets" ou "Escolher lojas", só os ativos e fora de exclusão, que o servidor lista) e escrever
  * a mensagem (título e texto já preenchidos, editáveis). Serve à aba "Novidades do Regra 3" e ao "Avisar os buffets" de
  * Nossos modelos (que já vem com os buffets que têm a cópia marcados). A escolha dos buffets (`EscolhaDosBuffets`) também
  * vai no "Novo aviso". Só o ADM do Regra 3 (o servidor confere).
@@ -28,7 +28,7 @@ export interface Escolha {
 export const paraDaEscolha = (e: Escolha): Para => (e.todos ? 'todos' : [...e.escolhidos]);
 export const escolhaPronta = (e: Escolha) => e.todos || e.escolhidos.size > 0;
 
-/** "Compartilhar com": "Todos os buffets" ou "Escolher buffets" (uma caixinha por buffet, pelo nome). */
+/** "Compartilhar com": "Todos os buffets" ou "Escolher lojas" (uma caixinha por buffet, pelo nome). */
 export function EscolhaDosBuffets({ buffets, escolha, aoMudar, desligada }: { buffets: Destinatario[]; escolha: Escolha; aoMudar(e: Escolha): void; desligada?: boolean }) {
   const id = useId();
   const opcao = (todos: boolean, titulo: string) => (
@@ -46,11 +46,11 @@ export function EscolhaDosBuffets({ buffets, escolha, aoMudar, desligada }: { bu
     <fieldset className="grid gap-2">
       <legend className="mb-1.5 text-sm font-medium">Compartilhar com</legend>
       <div className="grid gap-2 sm:grid-cols-2">
-        {opcao(true, 'Todos os buffets')}
-        {opcao(false, 'Escolher buffets')}
+        {opcao(true, 'Todas as lojas')}
+        {opcao(false, 'Escolher lojas')}
       </div>
       {!escolha.todos && (
-        <ul aria-label="Buffets" className="grid max-h-56 gap-1.5 overflow-y-auto pl-1">
+        <ul aria-label="Lojas" className="grid max-h-56 gap-1.5 overflow-y-auto pl-1">
           {buffets.map((b) => (
             <li key={b.id}>
               <CaixaDeSelecao
@@ -82,15 +82,15 @@ export function EscolhaDosBuffets({ buffets, escolha, aoMudar, desligada }: { bu
 
 /** Proposta 10a: com quantas lojas (e quais) já foi compartilhado. */
 export const jaCompartilhadoCom = (nomes: readonly string[]) => `Já compartilhado com ${nomes.length} ${nomes.length === 1 ? 'loja' : 'lojas'}: ${nomes.join(', ')}.`;
-export const QUEM_JA_RECEBEU_FICA_DE_FORA = 'Quem já recebeu fica de fora. Para mandar de novo, marque a loja em "Escolher buffets".';
+export const QUEM_JA_RECEBEU_FICA_DE_FORA = 'Quem já recebeu fica de fora. Para mandar de novo, marque a loja em "Escolher lojas".';
 /** As lojas marcadas que já receberam (vão receber de novo, de propósito). */
 export const vaoReceberDeNovo = (n: number) => (n === 1 ? '1 loja marcada já recebeu e vai receber de novo.' : `${n} lojas marcadas já receberam e vão receber de novo.`);
 
 /** A quantos buffets foi. */
-export const resultadoDoEnvio = (buffets: number) => `Aviso enviado para ${buffets} ${buffets === 1 ? 'buffet' : 'buffets'}.`;
+export const resultadoDoEnvio = (buffets: number) => `Aviso enviado para ${buffets} ${buffets === 1 ? 'loja' : 'lojas'}.`;
 
 /**
- * A janela: os buffets (com o item, os que têm a cópia vêm marcados em "Escolher buffets"), o título e o texto (já
+ * A janela: os buffets (com o item, os que têm a cópia vêm marcados em "Escolher lojas"), o título e o texto (já
  * preenchidos) e "Compartilhar". Enviado, fecha e avisa a quantos foi (`aoEnviar`).
  * Proposta 10a (10/11/2026): a janela diz com quais lojas já foi compartilhado; com "Todos os buffets" elas ficam de fora
  * (o servidor pula) e não vêm marcadas; marcada uma a uma, a loja recebe de novo (a janela avisa). O produto fora de

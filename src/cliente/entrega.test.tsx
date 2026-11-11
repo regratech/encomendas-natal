@@ -120,7 +120,7 @@ describe('finalizar: passo Entrega (sem Agenda)', () => {
     // quem retira é a própria cliente; sem horário configurado, a retirada é combinada
     expect(pedido.responsavelPelaRetirada).toEqual({ nome: 'Ana Souza', contato: '(11) 98765-4321' });
     expect(pedido.horarioDaRetirada).toBeUndefined();
-    expect(within(resumo).getByText('Combinar o horário com o buffet')).toBeInTheDocument();
+    expect(within(resumo).getByText('Combinar o horário com a loja')).toBeInTheDocument();
     // o endereço guardado na conta continua o mesmo
     expect((await repos.contas.obter(conta.id))?.endereco?.logradouro).toBe('Rua A');
   });

@@ -125,7 +125,7 @@ export const MENSAGEM_BUFFET_PROTEGIDO = 'O Regra 3 não pode ser suspenso nem e
 // padrão-dos-textos: manter (caminho de tela, como no glossário)
 export const MENSAGEM_REGRA_3_SO_PARA_VER = 'O Regra 3 não muda por aqui. Os acessos dele ficam em Configurações › Acessos da equipe.';
 /** O endereço de um buffet suspenso ou em exclusão (423). */
-export const MENSAGEM_BUFFET_INDISPONIVEL = 'Este buffet está indisponível no momento.';
+export const MENSAGEM_BUFFET_INDISPONIVEL = 'Esta loja está indisponível no momento.';
 
 const ehSituacao = (v: unknown): v is SituacaoDoBuffet => (SITUACOES_DO_BUFFET as readonly unknown[]).includes(v);
 const situacaoLida = (v: unknown): SituacaoDoBuffet => (ehSituacao(v) ? v : 'suspenso');

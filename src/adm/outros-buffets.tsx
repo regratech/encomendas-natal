@@ -48,7 +48,7 @@ export function textoDoPrazo(apagarEm: string): string {
 /** O endereço de um buffet: sempre com a barra (04/11/2026: o subdomínio não é mais usado). */
 export const enderecoDe = (nome: string) => `${window.location.origin}/${nome}`;
 /** O aviso da senha temporária (o mesmo na criação do buffet e na ficha). */
-export const PASSE_A_SENHA = 'Passe esta senha ao administrador do buffet.';
+export const PASSE_A_SENHA = 'Passe esta senha ao administrador da loja.';
 
 /** `/adm/outros-buffets`. */
 export function OutrosBuffets({ plataforma = plataformaPadrao }: { plataforma?: Plataforma }) {
@@ -78,7 +78,7 @@ function PainelDaPlataforma({ plataforma }: { plataforma: Plataforma }) {
   }, [consulta.data, busca, aba]);
 
   if (consulta.isLoading) return <Carregando />;
-  if (consulta.isError) return <Alerta className="mt-8">Não foi possível carregar os buffets.</Alerta>;
+  if (consulta.isError) return <Alerta className="mt-8">Não foi possível carregar as lojas.</Alerta>;
 
   async function entrar(b: BuffetDaLista) {
     setErro('');
@@ -110,7 +110,7 @@ function PainelDaPlataforma({ plataforma }: { plataforma: Plataforma }) {
         aoCancelar={() => setCriando(false)}
         aoCriar={async (b, email) => {
           setCriando(false);
-          setAviso(`Buffet ${b.nome} criado. Passe ao administrador o e-mail ${email} e a senha temporária.`);
+          setAviso(`Loja ${b.nome} criada. Passe ao administrador o e-mail ${email} e a senha temporária.`);
           await cliente.invalidateQueries({ queryKey: CHAVE });
         }}
       />
@@ -119,11 +119,11 @@ function PainelDaPlataforma({ plataforma }: { plataforma: Plataforma }) {
   return (
     <>
       <Cabecalho
-        titulo="Outros buffets"
+        titulo="Outras lojas"
         acao={
           <Button onClick={() => (setAviso(''), setCriando(true))}>
             <Plus aria-hidden />
-            Novo buffet
+            Nova loja
           </Button>
         }
       />
@@ -134,24 +134,24 @@ function PainelDaPlataforma({ plataforma }: { plataforma: Plataforma }) {
       )}
       {erro && <Alerta className="mb-4">{erro}</Alerta>}
       <div className="mb-4 max-w-sm">
-        <Campo rotulo="Buscar buffet" value={busca} onChange={(e) => setBusca(e.target.value)} icone={<Search />} type="search" />
+        <Campo rotulo="Buscar loja" value={busca} onChange={(e) => setBusca(e.target.value)} icone={<Search />} type="search" />
       </div>
       <div className="mb-4">
         <AbasDasSecoes
-          rotulo="Outros buffets"
+          rotulo="Outras lojas"
           deitadas
           ativa={aba}
           aoEscolher={(id) => setAba(id as 'buffets' | 'excluidos')}
           partes={[
-            { id: 'buffets', titulo: 'Buffets', icone: Building2 },
+            { id: 'buffets', titulo: 'Lojas', icone: Building2 },
             { id: 'excluidos', titulo: 'Excluídos', icone: Trash2 },
           ]}
         />
       </div>
       {lista.length === 0 ? (
-        <p className="text-muted-foreground">{aba === 'excluidos' && !busca.trim() ? 'Nenhum buffet excluído.' : 'Nenhum buffet encontrado.'}</p>
+        <p className="text-muted-foreground">{aba === 'excluidos' && !busca.trim() ? 'Nenhuma loja excluída.' : 'Nenhuma loja encontrada.'}</p>
       ) : (
-        <ul className="grid gap-3" aria-label="Buffets">
+        <ul className="grid gap-3" aria-label="Lojas">
           {lista.map((b) => (
             <li key={b.id} className="cartao flex flex-wrap items-start justify-between gap-4 p-4">
               <div className="min-w-0">
@@ -193,7 +193,7 @@ function PainelDaPlataforma({ plataforma }: { plataforma: Plataforma }) {
                 <div className="flex flex-wrap gap-2">
                   <Button size="sm" onClick={() => void entrar(b)}>
                     <LogIn aria-hidden />
-                    Entrar no buffet
+                    Entrar na loja
                   </Button>
                   {b.situacao === 'ativo' && (
                     <Button size="sm" variant="outline" onClick={() => setMudanca({ buffet: b, tipo: 'suspender' })}>
@@ -266,19 +266,19 @@ function Confirmacao({
       <DialogContent>
         <DialogHeader className="pr-6">
           <DialogTitle>
-            {apagar ? `Apagar o buffet ${mudanca?.buffet.nome} de vez?` : excluir ? `Excluir o buffet ${mudanca?.buffet.nome}?` : `Suspender o buffet ${mudanca?.buffet.nome}?`}
+            {apagar ? `Apagar a loja ${mudanca?.buffet.nome} de vez?` : excluir ? `Excluir a loja ${mudanca?.buffet.nome}?` : `Suspender a loja ${mudanca?.buffet.nome}?`}
           </DialogTitle>
           <DialogDescription>
             {apagar
               ? 'Tudo some: produtos, receitas, insumos, encomendas, clientes, equipe e acessos. O endereço fica livre. Isto não tem volta.'
               : excluir
                 ? // padrão-dos-textos: manter (Excluídos é o nome da aba)
-                  'O buffet vai para os Excluídos. Depois de 3 dias, ele é apagado de vez. Até lá dá para desfazer.'
-                : 'O endereço do buffet deixa de abrir e ninguém de lá consegue entrar. Você ainda pode entrar nele por aqui.'}
+                  'A loja vai para os Excluídos. Depois de 3 dias, ela é apagada de vez. Até lá dá para desfazer.'
+                : 'O endereço da loja deixa de abrir e ninguém de lá consegue entrar. Você ainda pode entrar nela por aqui.'}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={(e) => void enviar(e)} className="grid gap-4">
-          <Campo rotulo="Digite o nome do buffet para confirmar" value={texto} onChange={(e) => setTexto(e.target.value)} erro={erro || undefined} autoComplete="off" />
+          <Campo rotulo="Digite o nome da loja para confirmar" value={texto} onChange={(e) => setTexto(e.target.value)} erro={erro || undefined} autoComplete="off" />
           <DialogFooter>
             <Button type="button" variant="outline" onClick={aoFechar}>
               Cancelar
@@ -349,11 +349,11 @@ function NovoBuffet({
 
   return (
     <>
-      <Cabecalho titulo="Novo buffet" />
+      <Cabecalho titulo="Nova loja" />
       <form onSubmit={(e) => void enviar(e)} className="grid max-w-2xl gap-6">
-        <section className="cartao grid gap-4 p-5" aria-label="O buffet">
+        <section className="cartao grid gap-4 p-5" aria-label="A loja">
           <Campo
-            rotulo="Nome do buffet"
+            rotulo="Nome da loja"
             value={nome}
             onChange={(e) => setNome(e.target.value)}
             required
@@ -362,8 +362,8 @@ function NovoBuffet({
           />
         </section>
 
-        <section className="cartao grid gap-4 p-5" aria-label="Administrador do buffet">
-          <h2 className="font-semibold">Administrador do buffet</h2>
+        <section className="cartao grid gap-4 p-5" aria-label="Administrador da loja">
+          <h2 className="font-semibold">Administrador da loja</h2>
           <Campo rotulo="Nome do administrador" value={adm.nome} onChange={(e) => setAdm({ ...adm, nome: e.target.value })} required />
           <Campo rotulo="E-mail do administrador" type="email" value={adm.email} onChange={(e) => setAdm({ ...adm, email: e.target.value })} required />
           <Campo
@@ -380,7 +380,7 @@ function NovoBuffet({
         {erro && <Alerta>{erro}</Alerta>}
         <div className="flex flex-wrap gap-2">
           <Button type="submit" disabled={enviando || (!!doEndereco && !doEndereco.disponivel)}>
-            Criar buffet
+            Criar loja
           </Button>
           <Button type="button" variant="outline" onClick={aoCancelar}>
             Cancelar
@@ -423,7 +423,7 @@ export function AvisoDaPlataforma({ plataforma = plataformaPadrao }: { plataform
   return (
     // amarelo com texto escuro (pedido da dona de 28/10/2026, antes era vermelho): legível no modo claro e no escuro
     <div ref={aviso} role="status" data-aviso-da-plataforma className="sticky top-16 z-30 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 bg-[#FDE047] px-4 py-2 text-sm font-medium text-[#1C1917] print:hidden">
-      <span>Você está no buffet {dentroDoBuffet.nome} como administradora da plataforma</span>
+      <span>Você está na loja {dentroDoBuffet.nome} como administradora da plataforma</span>
       <Button size="sm" variant="outline" className="text-foreground" onClick={() => void voltar()}>
         Voltar ao Regra 3
       </Button>

@@ -69,7 +69,7 @@ describe('o e-mail de pedido novo ao administrador', () => {
     expect(enviadas.map((m) => m.para)).not.toContain('ana@ex.com');
     for (const m of enviadas) {
       expect(m.assunto).toBe(`Novo pedido #${feito.numero} de Ana Souza`);
-      expect(m.texto).toContain('Chegou um novo pedido no Regra 3.');
+      expect(m.texto).toContain('Chegou um novo pedido na loja Regra 3.');
       expect(m.texto).toContain('Itens:\n2 x Beef Wellington');
       expect(m.botao).toEqual({ rotulo: 'Abrir pedido', link: `http://localhost/adm/pedidos/${feito.id}` });
     }

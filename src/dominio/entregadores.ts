@@ -18,7 +18,7 @@ export const ehTipoDeVeiculo = (v: unknown): v is TipoDeVeiculo => typeof v === 
 /** Do buffet (da equipe) ou particular (de fora, chamado quando precisa). */
 export const VINCULOS = ['buffet', 'particular'] as const;
 export type VinculoDoEntregador = (typeof VINCULOS)[number];
-export const NOME_DO_VINCULO: Record<VinculoDoEntregador, string> = { buffet: 'Do buffet', particular: 'Particular' };
+export const NOME_DO_VINCULO: Record<VinculoDoEntregador, string> = { buffet: 'Da loja', particular: 'Particular' };
 
 export const MAXIMO_DE_TELEFONES_DO_ENTREGADOR = 5;
 export const MAXIMO_DAS_OBSERVACOES_DO_ENTREGADOR = 200;
@@ -90,7 +90,7 @@ export function errosDoEntregador(
   if (!preenchidos.length) erros.telefones = 'Informe pelo menos um telefone com DDD.';
   else if (preenchidos.length > MAXIMO_DE_TELEFONES_DO_ENTREGADOR) erros.telefones = `No máximo ${MAXIMO_DE_TELEFONES_DO_ENTREGADOR} telefones.`;
   if (d.tipoDeVeiculo !== undefined && d.tipoDeVeiculo !== '' && !ehTipoDeVeiculo(d.tipoDeVeiculo)) erros.tipoDeVeiculo = 'Escolha moto ou carro.';
-  if (!(VINCULOS as readonly unknown[]).includes(d.vinculo)) erros.vinculo = 'Escolha se é do buffet ou particular.';
+  if (!(VINCULOS as readonly unknown[]).includes(d.vinculo)) erros.vinculo = 'Escolha se é da loja ou particular.';
   if (texto(d.observacoes).trim().length > MAXIMO_DAS_OBSERVACOES_DO_ENTREGADOR) erros.observacoes = `No máximo ${MAXIMO_DAS_OBSERVACOES_DO_ENTREGADOR} letras.`;
   const login = texto(d.login).trim();
   if (!login) {

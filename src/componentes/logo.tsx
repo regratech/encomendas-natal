@@ -59,7 +59,7 @@ export function useLogoDoSistemaNaTela(): boolean {
 }
 
 /** A dica da Identidade visual fora do Regra 3, no lugar de "aparece o logo do sistema" (05/11/2026). */
-export const DICA_SEM_LOGO_DOS_OUTROS = 'Sem logo próprio, aparece o nome do buffet.';
+export const DICA_SEM_LOGO_DOS_OUTROS = 'Sem logo próprio, aparece o nome da loja.';
 
 /**
  * Na vitrine, o administrador DESTE buffet entrado e o buffet sem logo próprio (09/11/2026): o quadro "Importar logo"
@@ -193,7 +193,7 @@ export function ImagemDoLogoDoBuffet({ src, etiqueta = false, altura = 24, class
       ref={imagem}
       onLoad={(e) => lerMedidas(e.currentTarget, true)}
       src={comAbaNoEndereco(src)}
-      alt={decorativa ? '' : 'Logo do buffet'}
+      alt={decorativa ? '' : 'Logo da loja'}
       aria-hidden={decorativa || undefined}
       data-logo-do-buffet
       data-etiqueta-clara={etiqueta || undefined}

@@ -12,7 +12,7 @@ export const MAXIMO_DO_NOME_DA_CATEGORIA = 40;
 export const MENSAGEM_CATEGORIA_SEM_NOME = 'Dê um nome à categoria.';
 export const MENSAGEM_CATEGORIA_REPETIDA = 'Já existe uma categoria com esse nome.';
 export const MENSAGEM_ESCOLHA_O_DESTINO = 'Escolha para qual categoria os produtos vão.';
-export const MENSAGEM_PELO_MENOS_UMA_CATEGORIA = 'O buffet precisa ter pelo menos uma categoria.';
+export const MENSAGEM_PELO_MENOS_UMA_CATEGORIA = 'A loja precisa ter pelo menos uma categoria.';
 /**
  * O texto que já existe para nome longo (o dos conjuntos de cores, `MENSAGEM_NOME_LONGO_DO_CONJUNTO`), também até 40
  * letras. Escrito aqui, sem importar: `produtos.ts` lê este arquivo e a identidade visual lê os produtos.

@@ -31,4 +31,4 @@ export function linkDoWaze(endereco: Partial<Endereco> | undefined | null): stri
   return destino && `https://waze.com/ul?q=${encodeURIComponent(destino)}&navigate=yes`;
 }
 
-export const MENSAGEM_ENDERECO_INCOMPLETO = 'Endereço incompleto: fale com o buffet.';
+export const MENSAGEM_ENDERECO_INCOMPLETO = 'Endereço incompleto: fale com a loja.';

@@ -133,7 +133,7 @@ describe('a loja aberta pela barra', () => {
 
 // o rodapé é de cada buffet: nome, e-mail, endereço, WhatsApp e a linha do ano vêm da configuração da loja aberta
 describe('o rodapé de cada loja', () => {
-  const rodapeDe = () => within(document.querySelector<HTMLElement>('footer[aria-label="Contatos do buffet"]')!);
+  const rodapeDe = () => within(document.querySelector<HTMLElement>('footer[aria-label="Contatos da loja"]')!);
   const configurar = (repos: ReturnType<typeof criarRepositoriosLocais>, nome: string, email: string, endereco: string, whatsapp: string) =>
     repos.configuracao.salvar({ chavePix: 'pix@buffet.com', whatsapp, nomeDoBuffet: nome, enderecoRetirada: '', contatoPublico: { email, endereco } });
 
@@ -144,7 +144,7 @@ describe('o rodapé de cada loja', () => {
     servidorDaLoja(null);
     abrirEm('/fulano');
     const { unmount } = montarComoNoNavegador();
-    await waitFor(() => expect(document.querySelector('footer[aria-label="Contatos do buffet"]')).not.toBeNull());
+    await waitFor(() => expect(document.querySelector('footer[aria-label="Contatos da loja"]')).not.toBeNull());
     expect(await rodapeDe().findByText('Fulano')).toBeInTheDocument();
     expect(rodapeDe().getByText('oi@fulano.com')).toBeInTheDocument();
     expect(rodapeDe().getByText('Rua do Fulano, 10')).toBeInTheDocument();
@@ -157,7 +157,7 @@ describe('o rodapé de cada loja', () => {
     abrirEm('/');
     await configurar(repos, 'Regra 3', 'oi@regra3.com', 'Rua da Regra, 3', '11933334444');
     renderizarApp('/', { repositorios: repos });
-    await waitFor(() => expect(document.querySelector('footer[aria-label="Contatos do buffet"]')).not.toBeNull());
+    await waitFor(() => expect(document.querySelector('footer[aria-label="Contatos da loja"]')).not.toBeNull());
     expect(await rodapeDe().findByText('oi@regra3.com')).toBeInTheDocument();
     expect(rodapeDe().getByText('Rua da Regra, 3')).toBeInTheDocument();
     expect(rodapeDe().getByText(`© ${ano} Regra 3. Todos os direitos reservados.`)).toBeInTheDocument();

@@ -34,11 +34,11 @@ async function abrirConfiguracoes(repos: Repositorios = criarRepositoriosLocais(
 const abrirAba = (u: Usuario, titulo: string) => u.click(screen.getByRole('tab', { name: titulo }));
 
 /** As páginas, na ordem combinada com a dona (16/10/2026). */
-const PAGINAS = ['Informações do buffet', 'Retirada', 'Frete', 'Cupons de desconto', 'Acessos da equipe', 'Identidade visual'];
+const PAGINAS = ['Informações da loja', 'Retirada', 'Frete', 'Cupons de desconto', 'Acessos da equipe', 'Identidade visual'];
 /** Os cartões de cada página (os títulos das partes de outros arquivos sem olhar maiúsculas: eles mudam à parte). */
 const PARTES_DE_CADA_PAGINA: [string, RegExp[]][] = [
   // as notificações por e-mail saíram de Configurações em 03/11/2026 (pedido da dona)
-  ['Informações do buffet', [/^vitrine aberta$/i, /^pagamento$/i, /^rodapé da loja$/i, /^contato do responsável pelo buffet$/i]],
+  ['Informações da loja', [/^vitrine aberta$/i, /^pagamento$/i, /^rodapé da loja$/i, /^contato do responsável pela loja$/i]],
   ['Retirada', [/^endereço de retirada$/i, /^horário de funcionamento para retirada$/i]],
   ['Frete', [/^frete$/i]],
   ['Cupons de desconto', [/^cupons de desconto$/i]],
@@ -145,17 +145,17 @@ describe('ADM: Configurações', () => {
       }
     }
     for (const [pagina, titulo, botao] of [
-      ['Informações do buffet', /^pagamento$/i, 'Salvar pagamento'],
-      ['Informações do buffet', /^contato do responsável pelo buffet$/i, /^salvar contato$/i],
+      ['Informações da loja', /^pagamento$/i, 'Salvar pagamento'],
+      ['Informações da loja', /^contato do responsável pela loja$/i, /^salvar contato$/i],
       ['Retirada', /^endereço de retirada$/i, 'Salvar endereço'],
       ['Identidade visual', /^identidade visual$/i, /^salvar identidade visual$/i],
-      ['Informações do buffet', /^rodapé da loja$/i, 'Salvar rodapé'],
+      ['Informações da loja', /^rodapé da loja$/i, 'Salvar rodapé'],
       ['Identidade visual', /^produtos na loja$/i, 'Salvar produtos na loja'],
     ] as const) {
       await abrirAba(u, pagina);
       expect(within(parte(titulo)).getByRole('button', { name: botao })).toBeInTheDocument();
     }
-    await abrirAba(u, 'Informações do buffet');
+    await abrirAba(u, 'Informações da loja');
     expect(await within(parte('Pagamento')).findByLabelText('Chave PIX')).toBeInTheDocument();
     expect(within(parte('Pagamento')).getByLabelText('WhatsApp para contato')).toBeInTheDocument();
     await abrirAba(u, 'Acessos da equipe');
@@ -172,14 +172,14 @@ describe('ADM: Configurações', () => {
     const lista = screen.getByRole('tablist', { name: 'Páginas das configurações' });
     expect(lista).toHaveAttribute('aria-orientation', 'vertical');
     expect(within(lista).getAllByRole('tab').map((a) => a.textContent)).toEqual(PAGINAS);
-    // sem ?aba, abre em Informações do buffet
-    expect(screen.getByRole('tab', { name: 'Informações do buffet' })).toHaveAttribute('aria-selected', 'true');
+    // sem ?aba, abre em Informações da loja
+    expect(screen.getByRole('tab', { name: 'Informações da loja' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getAllByRole('tabpanel')).toHaveLength(1);
-    expect(screen.getByRole('tabpanel')).toHaveAccessibleName('Informações do buffet');
+    expect(screen.getByRole('tabpanel')).toHaveAccessibleName('Informações da loja');
     expect(screen.getByRole('tabpanel')).toContainElement(parte('Pagamento'));
     await abrirAba(u, 'Identidade visual');
     expect(screen.getByRole('tab', { name: 'Identidade visual' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('tab', { name: 'Informações do buffet' })).toHaveAttribute('aria-selected', 'false');
+    expect(screen.getByRole('tab', { name: 'Informações da loja' })).toHaveAttribute('aria-selected', 'false');
     // só o painel da página escolhida aparece; os outros continuam na página, escondidos
     expect(screen.getAllByRole('tabpanel')).toHaveLength(1);
     expect(screen.getByRole('tabpanel')).toHaveAccessibleName('Identidade visual');
@@ -205,21 +205,21 @@ describe('ADM: Configurações', () => {
         }
       }
     };
-    conferir('Informações do buffet');
+    conferir('Informações da loja');
     await abrirAba(u, 'Frete');
     conferir('Frete');
   });
 
   it('as setas do teclado andam pela lista e abrem a página', async () => {
     const { u } = await abrirConfiguracoes();
-    screen.getByRole('tab', { name: 'Informações do buffet' }).focus();
+    screen.getByRole('tab', { name: 'Informações da loja' }).focus();
     await u.keyboard('{ArrowDown}');
     expect(screen.getByRole('tab', { name: 'Retirada' })).toHaveFocus();
     expect(screen.getByRole('tab', { name: 'Retirada' })).toHaveAttribute('aria-selected', 'true');
     await u.keyboard('{End}');
     expect(screen.getByRole('tab', { name: 'Identidade visual' })).toHaveAttribute('aria-selected', 'true');
     await u.keyboard('{ArrowDown}');
-    expect(screen.getByRole('tab', { name: 'Informações do buffet' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Informações da loja' })).toHaveAttribute('aria-selected', 'true');
     // só a página escolhida entra na ordem do Tab
     expect(screen.getAllByRole('tab').filter((t) => t.tabIndex === 0)).toHaveLength(1);
   });
@@ -227,18 +227,18 @@ describe('ADM: Configurações', () => {
   it('a página escolhida fica no endereço: abrir com ?aba=frete já mostra o Frete', async () => {
     await abrirConfiguracoes(undefined, 'frete');
     expect(screen.getByRole('tab', { name: 'Frete' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('tab', { name: 'Informações do buffet' })).toHaveAttribute('aria-selected', 'false');
+    expect(screen.getByRole('tab', { name: 'Informações da loja' })).toHaveAttribute('aria-selected', 'false');
     expect(screen.getByRole('tabpanel')).toContainElement(parte(/^frete$/i));
   });
 
   it('os endereços das abas antigas continuam abrindo a página certa', async () => {
     for (const [antiga, pagina, cartao] of [
-      ['pagamento', 'Informações do buffet', /^pagamento$/i],
-      ['contato-do-responsavel-pelo-buffet', 'Informações do buffet', /^contato do responsável pelo buffet$/i],
+      ['pagamento', 'Informações da loja', /^pagamento$/i],
+      ['contato-do-responsavel-pelo-buffet', 'Informações da loja', /^contato do responsável pela loja$/i],
       ['endereco-de-retirada', 'Retirada', /^endereço de retirada$/i],
       ['horario-de-funcionamento-para-retirada', 'Retirada', /^horário de funcionamento para retirada$/i],
       ['acessos-da-equipe', 'Acessos da equipe', /^acessos da equipe$/i],
-      ['nao-existe', 'Informações do buffet', /^pagamento$/i],
+      ['nao-existe', 'Informações da loja', /^pagamento$/i],
     ] as const) {
       localStorage.clear();
       await abrirConfiguracoes(undefined, antiga);
@@ -251,7 +251,7 @@ describe('ADM: Configurações', () => {
   it('salvar uma parte não mexe na outra: o Salvar do pagamento não grava o endereço que ainda está sendo digitado', async () => {
     const { u, repos } = await abrirConfiguracoes(undefined, 'retirada');
     await u.type(screen.getByLabelText('Endereço'), 'Rua Nova');
-    await abrirAba(u, 'Informações do buffet');
+    await abrirAba(u, 'Informações da loja');
     await u.type(screen.getByLabelText('Chave PIX'), 'pix@buffet.com');
     await u.click(screen.getByRole('button', { name: 'Salvar pagamento' }));
     expect(await within(parte('Pagamento')).findByText('Salvo')).toBeInTheDocument();
@@ -469,7 +469,7 @@ describe('ADM: o nome do Pagamento é só do PIX (09/11/2026)', () => {
   });
 });
 
-describe('ADM: Mudar nome do buffet (09/11/2026)', () => {
+describe('ADM: Mudar nome da loja (09/11/2026)', () => {
   beforeEach(() => vi.mocked(irParaOLinkNovo).mockClear());
   afterEach(() => window.history.replaceState(null, '', '/'));
 
@@ -489,8 +489,8 @@ describe('ADM: Mudar nome do buffet (09/11/2026)', () => {
     return { u, repos, linkDoNome, salvarNomeDoBuffet };
   }
   async function mudarONome(u: Usuario) {
-    const cartao = await screen.findByRole('region', { name: 'Mudar nome do buffet' });
-    const campo = within(cartao).getByLabelText('Nome do buffet');
+    const cartao = await screen.findByRole('region', { name: 'Mudar nome da loja' });
+    const campo = within(cartao).getByLabelText('Nome da loja');
     await waitFor(() => expect(campo).toHaveValue('Buffet A'));
     await u.clear(campo);
     await u.type(campo, 'Casa da Ana');
@@ -544,11 +544,11 @@ describe('ADM: Mudar nome do buffet (09/11/2026)', () => {
 
   it('no Regra 3 e sem o servidor, o cartão não aparece', async () => {
     await comLink({ muda: false }, undefined, '/regra3/adm/configuracoes');
-    expect(screen.queryByRole('region', { name: 'Mudar nome do buffet' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Mudar nome da loja' })).toBeNull();
     cleanup();
     window.history.replaceState(null, '', '/buffet-a/adm/configuracoes');
     renderizarApp('/adm/configuracoes', { repositorios: criarRepositoriosLocais(localStorage) });
     await screen.findByRole('region', { name: 'Pagamento' });
-    expect(screen.queryByRole('region', { name: 'Mudar nome do buffet' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Mudar nome da loja' })).toBeNull();
   });
 });

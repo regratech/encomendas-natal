@@ -112,7 +112,7 @@ export const CHAVE_DA_EQUIPE = 'encomendas:equipe';
 export const CHAVE_DO_CONTATO_DO_BUFFET = 'encomendas:contato-do-buffet';
 export const CHAVE_DOS_ENTREGADORES = 'encomendas:entregadores';
 
-export const MENSAGEM_AINDA_NAO_PODE_ENTREGAR = 'Este pedido ainda não pode ser marcado como entregue. Fale com o responsável pelo buffet.';
+export const MENSAGEM_AINDA_NAO_PODE_ENTREGAR = 'Este pedido ainda não pode ser marcado como entregue. Fale com o responsável pela loja.';
 export const MENSAGEM_JA_ENTREGUE = 'Este pedido já foi marcado como entregue.';
 
 /** O que esta parte precisa do repositório principal. */

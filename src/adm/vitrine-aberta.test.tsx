@@ -1,5 +1,5 @@
 /**
- * Configurações › Informações do buffet › Vitrine aberta (06/11/2026): a chave manual e o horário automático, com a
+ * Configurações › Informações da loja › Vitrine aberta (06/11/2026): a chave manual e o horário automático, com a
  * semana começando na segunda, como o horário de retirada.
  */
 import { screen, waitFor, within } from '@testing-library/react';

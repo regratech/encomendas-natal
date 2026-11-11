@@ -43,14 +43,14 @@ export const MENSAGENS_DO_CONTATO: Record<CampoDoContato, string> = {
   telefone: 'Telefone com DDD.',
   email: 'E-mail inválido.',
   endereco: `O endereço pode ter até ${MAXIMO_DO_ENDERECO_PUBLICO} letras.`,
-  instagram: 'Use o @ do perfil (ex.: @meubuffet) ou o link do Instagram.',
+  instagram: 'Use o @ do perfil (ex.: @minhaloja) ou o link do Instagram.',
 };
 export const MENSAGEM_NOME_DO_LINK = 'Escreva o nome do link.';
-export const MENSAGEM_ENDERECO_DO_LINK = 'Use o endereço do site (ex.: meubuffet.com.br).';
+export const MENSAGEM_ENDERECO_DO_LINK = 'Use o endereço do site (ex.: minhaloja.com.br).';
 const MENSAGEM_CONTATOS_INVALIDOS = 'Contatos da loja inválidos.';
 
 const PERFIL = /^[a-z0-9._]{1,30}$/i;
-/** "meubuffet.com.br", "instagram.com": um endereço, não o nome de um perfil. */
+/** "minhaloja.com.br", "instagram.com": um endereço, não o nome de um perfil. */
 const COM_CARA_DE_DOMINIO = /\.(com|net|org|br|me|app|site)\b/i;
 
 /** O endereço como `URL` (aceita sem o https://), só http e https, com um domínio de verdade; senão `null`. */

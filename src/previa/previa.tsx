@@ -20,10 +20,10 @@ import '@/index.css';
 
 /** As telas da prévia: o endereço dentro do app, se é o Regra 3, e o que abrir depois de montar. */
 const TELAS = {
-  'modelos-produtos': { titulo: 'Nossos modelos: produtos (outro buffet)', rota: '/adm/nossos-modelos', regra3: false },
-  'modelos-receitas': { titulo: 'Nossos modelos: receitas (outro buffet)', rota: '/adm/nossos-modelos?aba=receitas', regra3: false },
-  'modelos-eventos': { titulo: 'Nossos modelos: eventos (outro buffet)', rota: '/adm/nossos-modelos?aba=eventos', regra3: false },
-  'modelos-eventos-escolher': { titulo: 'Nossos modelos: eventos com "Escolher itens" aberto (outro buffet)', rota: '/adm/nossos-modelos?aba=eventos', regra3: false, clicar: 'Escolher itens' },
+  'modelos-produtos': { titulo: 'Nossos modelos: produtos (outra loja)', rota: '/adm/nossos-modelos', regra3: false },
+  'modelos-receitas': { titulo: 'Nossos modelos: receitas (outra loja)', rota: '/adm/nossos-modelos?aba=receitas', regra3: false },
+  'modelos-eventos': { titulo: 'Nossos modelos: eventos (outra loja)', rota: '/adm/nossos-modelos?aba=eventos', regra3: false },
+  'modelos-eventos-escolher': { titulo: 'Nossos modelos: eventos com "Escolher itens" aberto (outra loja)', rota: '/adm/nossos-modelos?aba=eventos', regra3: false, clicar: 'Escolher itens' },
   'regra3-produtos': { titulo: 'Nossos modelos: produtos (Regra 3)', rota: '/adm/nossos-modelos', regra3: true },
   'regra3-receitas': { titulo: 'Nossos modelos: receitas (Regra 3)', rota: '/adm/nossos-modelos?aba=receitas', regra3: true },
   'regra3-eventos': { titulo: 'Nossos modelos: eventos (Regra 3)', rota: '/adm/nossos-modelos?aba=eventos', regra3: true },
@@ -103,7 +103,7 @@ async function servidorDeMentira(repos: Repositorios, regra3: boolean) {
       return json({ ok: true });
     }
     if (caminho === '/api/plataforma/destinatarios')
-      return json({ buffets: [{ id: 'b1', nome: 'Buffet um', temCopia: true }, { id: 'b2', nome: 'Buffet dois', temCopia: false }] });
+      return json({ buffets: [{ id: 'b1', nome: 'Loja um', temCopia: true }, { id: 'b2', nome: 'Loja dois', temCopia: false }] });
     if (caminho === '/api/plataforma/compartilhar') return json({ aviso: { id: 'a1' }, buffets: corpo.para === 'todos' ? 2 : corpo.para.length });
     return json({ erro: 'Endereço não encontrado' }, 404);
   };

@@ -35,14 +35,14 @@ const escapar = (v: string) => v.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(
 export function textosDoEmail({ nomeDoBuffet, tipo }: Pick<EmailDeSenha, 'nomeDoBuffet' | 'tipo'>) {
   if (tipo === 'convite')
     return {
-      assunto: `Seu acesso ao ${nomeDoBuffet}`,
-      frase: `Seu acesso de administrador do ${nomeDoBuffet} está pronto. Para entrar, crie a sua senha.`,
+      assunto: `Seu acesso à loja ${nomeDoBuffet}`,
+      frase: `Seu acesso de administrador da loja ${nomeDoBuffet} está pronto. Para entrar, crie a sua senha.`,
       botao: 'Criar minha senha',
       rodape: 'O link vale uma vez só. Se ele expirar, use "Esqueci minha senha" na página de entrar.',
     };
   return {
-    assunto: `Crie sua nova senha no ${nomeDoBuffet}`,
-    frase: `Recebemos um pedido para trocar a senha da sua conta no ${nomeDoBuffet}.`,
+    assunto: `Crie sua nova senha na loja ${nomeDoBuffet}`,
+    frase: `Recebemos um pedido para trocar a senha da sua conta na loja ${nomeDoBuffet}.`,
     botao: 'Criar nova senha',
     rodape: 'O link vale uma vez só. Se você não pediu a troca, ignore este e-mail: sua senha continua a mesma.',
   };

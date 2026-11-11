@@ -3,7 +3,7 @@
  *  1. o registro das novidades do Regra 3 (só o Regra 3 registra e vê) e as novidades do sistema;
  *  2. "Compartilhar" uma novidade com todos ou alguns buffets (ativos), com título e texto editados; a receita
  *     compartilhada passa a ser oferecida; a entrada mostra quando e com quantos;
- *  3. o buffet que recebe copia o item ali mesmo ("Copiar para o meu buffet", o servidor confere o aviso);
+ *  3. o buffet que recebe copia o item ali mesmo ("Copiar para a minha loja", o servidor confere o aviso);
  *  4. o "Novo aviso" com os destinatários; os enviados mostram para quais buffets (só no Regra 3);
  *  5. só o ADM do Regra 3, no endereço do Regra 3; nada muda nos dados dos outros buffets sem o clique deles.
  */
@@ -160,7 +160,7 @@ describe('Compartilhar', () => {
     expect((await novidades(dona)).sistema[0].compartilhado).toMatchObject({ buffets: 2 });
   });
 
-  it('compartilhar uma receita a oferece; o buffet copia do aviso ("Copiar para o meu buffet"); quem não recebeu, não', async () => {
+  it('compartilhar uma receita a oferece; o buffet copia do aviso ("Copiar para a minha loja"); quem não recebeu, não', async () => {
     const { dona, buffet, r3 } = await montar();
     const b = await buffet('b');
     const c = await buffet('c');
@@ -201,7 +201,7 @@ describe('Compartilhar', () => {
     expect(lerLista<Receita>(b.dados, 'encomendas:receitas').map((r) => r.id)).toContain(copia.receitaId);
   });
 
-  it('"Avisar os buffets" de Nossos modelos pela janela: os que têm a cópia vêm marcados; o aviso é o de "modelo atualizado"', async () => {
+  it('"Avisar as lojas" de Nossos modelos pela janela: os que têm a cópia vêm marcados; o aviso é o de "modelo atualizado"', async () => {
     const { dona, buffet, r3 } = await montar();
     const b = await buffet('b');
     const c = await buffet('c');
@@ -328,7 +328,7 @@ describe('Compartilhar de novo (proposta 10a) e o produto fora de Nossos modelos
     expect((await caixa(c.adm)).festaSalva).toHaveLength(1);
   });
 
-  it('os dois caminhos do mesmo item no mesmo dia: quem recebeu por "Avisar os buffets" não recebe pela entrada, e o contrário', async () => {
+  it('os dois caminhos do mesmo item no mesmo dia: quem recebeu por "Avisar as lojas" não recebe pela entrada, e o contrário', async () => {
     const { dona, buffet } = await montar();
     const b = await buffet('b');
     const c = await buffet('c');
@@ -337,7 +337,7 @@ describe('Compartilhar de novo (proposta 10a) e o produto fora de Nossos modelos
     expect(await corpo(await compartilhar(dona, { origem: { tipo: 'registro', id: entrada.id }, para: 'todos' }))).toMatchObject({ buffets: 1 });
     expect((await caixa(b.adm)).festaSalva).toHaveLength(1);
 
-    // e a entrada compartilhada conta para o "Avisar os buffets" do mesmo dia
+    // e a entrada compartilhada conta para o "Avisar as lojas" do mesmo dia
     const lista = await corpo<Lista>(dona.buscar(`/api/plataforma/destinatarios?item=produto&id=${P1.id}`));
     expect(lista.buffets.every((x) => x.jaRecebeu)).toBe(true);
     const nada = await compartilhar(dona, { origem: { tipo: 'modelo', item: 'produto', id: P1.id }, para: 'todos' });

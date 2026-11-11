@@ -1,6 +1,6 @@
 /**
  * "Nossos modelos" nas telas (desenho de 09/11/2026): o item do menu logo acima de Relatório, as abas Produtos, Receitas e
- * Eventos (Natal) com as caixinhas, "Já está no seu buffet", copiar (produtos com a receita pelas rotas de "Produtos
+ * Eventos (Natal) com as caixinhas, "Já está na sua loja", copiar (produtos com a receita pelas rotas de "Produtos
  * Festa salva"; receitas sozinhas), excluir o copiado com o aviso de sempre, e no Regra 3 só a marca do Natal.
  */
 import { focusManager } from '@tanstack/react-query';
@@ -103,29 +103,29 @@ describe('Nossos modelos nas telas', () => {
     expect(menu.getByRole('link', { name: 'Nossos modelos' })).toHaveAttribute('href', '/adm/nossos-modelos');
   });
 
-  it('Produtos: "Já está no seu buffet", copia os marcados que faltam e exclui o copiado com o aviso', async () => {
+  it('Produtos: "Já está na sua loja", copia os marcados que faltam e exclui o copiado com o aviso', async () => {
     const u = userEvent.setup();
     renderizarApp('/adm/nossos-modelos');
     await entrar(u);
     expect(await screen.findByRole('heading', { name: 'Nossos modelos', level: 1 })).toBeInTheDocument();
     expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Produtos', 'Receitas', 'Eventos']);
     await painel().findByText(/Torta de frango/);
-    expect(within(linhaDa('Torta de frango')).getByText('Já está no seu buffet')).toBeInTheDocument();
-    expect(within(linhaDa('Salada de grãos')).queryByText('Já está no seu buffet')).toBeNull();
-    const copiar = painel().getByRole('button', { name: 'Copiar para o meu buffet' });
+    expect(within(linhaDa('Torta de frango')).getByText('Já está na sua loja')).toBeInTheDocument();
+    expect(within(linhaDa('Salada de grãos')).queryByText('Já está na sua loja')).toBeNull();
+    const copiar = painel().getByRole('button', { name: 'Copiar para a minha loja' });
     expect(copiar).toBeDisabled();
 
     await u.click(painel().getByLabelText('Marcar todos'));
     await u.click(copiar);
     await waitFor(() => expect(s.pedidos.find((p) => p.endereco === '/api/produtos-festasalva/importar')?.corpo).toEqual({ ids: ['salada', 'bolo'] }));
-    await waitFor(() => expect(within(linhaDa('Salada de grãos')).getByText('Já está no seu buffet')).toBeInTheDocument());
+    await waitFor(() => expect(within(linhaDa('Salada de grãos')).getByText('Já está na sua loja')).toBeInTheDocument());
 
     await u.click(painel().getByLabelText('Torta de frango (Tortas)'));
     await u.click(painel().getByRole('button', { name: 'Excluir' }));
     expect(painel().getByText(AVISO_DE_EXCLUIR)).toBeInTheDocument();
     await u.click(within(painel().getByRole('alertdialog')).getByRole('button', { name: 'Excluir' }));
     await waitFor(() => expect(s.pedidos.find((p) => p.endereco === '/api/produtos-festasalva/excluir')?.corpo).toEqual({ ids: ['torta'] }));
-    await waitFor(() => expect(within(linhaDa('Torta de frango')).queryByText('Já está no seu buffet')).toBeNull());
+    await waitFor(() => expect(within(linhaDa('Torta de frango')).queryByText('Já está na sua loja')).toBeNull());
   });
 
   it('Produtos: por categoria, com a busca e as pílulas; "Marcar todos" marca só os que estão à vista', async () => {
@@ -140,7 +140,7 @@ describe('Nossos modelos nas telas', () => {
     expect(painel().queryByText(/Bolo de cenoura/)).toBeNull();
     await u.click(painel().getByLabelText('Marcar todos'));
     expect(painel().getByText('1 selecionado')).toBeInTheDocument();
-    await u.click(painel().getByRole('button', { name: 'Copiar para o meu buffet' }));
+    await u.click(painel().getByRole('button', { name: 'Copiar para a minha loja' }));
     await waitFor(() => expect(s.pedidos.find((p) => p.endereco === '/api/produtos-festasalva/importar')?.corpo).toEqual({ ids: ['salada'] }));
     await u.clear(painel().getByLabelText('Buscar produto'));
     await u.click(within(painel().getByRole('navigation', { name: 'Categorias' })).getByRole('button', { name: 'Bolos' }));
@@ -174,10 +174,10 @@ describe('Nossos modelos nas telas', () => {
     await entrar(u);
     await u.click(await screen.findByRole('tab', { name: 'Receitas' }));
     await painel().findByText(/Molho da salada/);
-    expect(within(linhaDa('Massa de torta')).getByText('Já está no seu buffet')).toBeInTheDocument();
+    expect(within(linhaDa('Massa de torta')).getByText('Já está na sua loja')).toBeInTheDocument();
     expect(painel().queryByRole('button', { name: 'Excluir' })).toBeNull();
     await u.click(painel().getByLabelText('Molho da salada (Saladas)'));
-    await u.click(painel().getByRole('button', { name: 'Copiar para o meu buffet' }));
+    await u.click(painel().getByRole('button', { name: 'Copiar para a minha loja' }));
     await waitFor(() => expect(s.pedidos.find((p) => p.endereco === '/api/nossos-modelos/receitas/copiar')?.corpo).toEqual({ ids: ['r-salada'] }));
     expect(s.pedidos.some((p) => p.endereco === '/api/produtos-festasalva/importar')).toBe(false);
   });
@@ -203,8 +203,8 @@ describe('Nossos modelos nas telas', () => {
     renderizarApp('/adm/nossos-modelos');
     await entrar(u);
     await painel().findByText(/Torta de frango/);
-    expect(screen.queryByRole('button', { name: 'Copiar para o meu buffet' })).toBeNull();
-    expect(screen.queryByText('Já está no seu buffet')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Copiar para a minha loja' })).toBeNull();
+    expect(screen.queryByText('Já está na sua loja')).toBeNull();
     const bolo = painel().getByLabelText('Bolo de cenoura: Natal') as HTMLInputElement;
     expect(bolo.checked).toBe(false);
     expect((painel().getByLabelText('Torta de frango: Natal') as HTMLInputElement).checked).toBe(true);
@@ -240,7 +240,7 @@ describe('Nossos modelos nas telas', () => {
     expect(molho.checked).toBe(false);
     expect((painel().getByLabelText('Massa de torta: oferecer') as HTMLInputElement).checked).toBe(true);
     expect(within(linhaDa('Molho da salada')).getByText('Oferecer')).toBeInTheDocument();
-    expect(painel().queryByRole('button', { name: 'Copiar para o meu buffet' })).toBeNull();
+    expect(painel().queryByRole('button', { name: 'Copiar para a minha loja' })).toBeNull();
     await u.click(molho);
     await waitFor(() => expect(s.pedidos.find((p) => p.endereco === '/api/nossos-modelos/receitas/oferecer')?.corpo).toEqual({ id: 'r-salada', oferecida: true }));
     await waitFor(() => expect((painel().getByLabelText('Molho da salada: oferecer') as HTMLInputElement).checked).toBe(true));
@@ -264,17 +264,17 @@ describe('Nossos modelos nas telas', () => {
     await waitFor(() => expect(s.pedidos.filter((p) => p.corpo?.ids).at(-1)?.corpo).toEqual({ ids: ['r-torta'], oferecida: false }));
   });
 
-  it('no Regra 3, o ADM que não é da plataforma: sem "Avisar os buffets"', async () => {
+  it('no Regra 3, o ADM que não é da plataforma: sem "Avisar as lojas"', async () => {
     s = servidor(true);
     vi.stubGlobal('fetch', s.fetch);
     const u = userEvent.setup();
     renderizarApp('/adm/nossos-modelos');
     await entrar(u);
     await painel().findByText(/Torta de frango/);
-    expect(screen.queryByRole('button', { name: 'Avisar os buffets' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Avisar as lojas' })).toBeNull();
   });
 
-  it('no Regra 3 (a administradora da plataforma): "Avisar os buffets" abre a janela "Compartilhar" com os buffets que têm a cópia marcados e o texto já escrito', async () => {
+  it('no Regra 3 (a administradora da plataforma): "Avisar as lojas" abre a janela "Compartilhar" com os buffets que têm a cópia marcados e o texto já escrito', async () => {
     s = servidor(true);
     vi.stubGlobal('fetch', s.fetch);
     const u = userEvent.setup();
@@ -282,9 +282,9 @@ describe('Nossos modelos nas telas', () => {
     await entrar(u);
     await painel().findByText(/Torta de frango/);
     const torta = within(linhaDa('Torta de frango'));
-    await u.click(torta.getByRole('button', { name: 'Avisar os buffets' }));
+    await u.click(torta.getByRole('button', { name: 'Avisar as lojas' }));
     const janela = within(await screen.findByRole('dialog'));
-    expect(janela.getByRole('radio', { name: 'Escolher buffets' })).toBeChecked();
+    expect(janela.getByRole('radio', { name: 'Escolher lojas' })).toBeChecked();
     expect(await janela.findByRole('checkbox', { name: 'Buffet Um' })).toBeChecked();
     expect(janela.getByRole('checkbox', { name: 'Buffet Dois' })).not.toBeChecked();
     expect(janela.getByLabelText('Título')).toHaveValue('Produto atualizado no Festa salva: Torta de frango');
@@ -312,12 +312,12 @@ describe('Nossos modelos nas telas', () => {
         texto: 'Você pode atualizar a sua cópia com a versão do Festa salva ou continuar com a sua. Foto nova.',
       }),
     );
-    expect(await torta.findByText('Aviso enviado para 1 buffet.')).toBeInTheDocument();
+    expect(await torta.findByText('Aviso enviado para 1 loja.')).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).toBeNull();
 
     // nenhum buffet com a cópia: nada marcado, "Compartilhar" só depois de escolher; cancelar fecha sem enviar
     const salada = within(linhaDa('Salada de grãos'));
-    await u.click(salada.getByRole('button', { name: 'Avisar os buffets' }));
+    await u.click(salada.getByRole('button', { name: 'Avisar as lojas' }));
     const outra = within(await screen.findByRole('dialog'));
     expect(await outra.findByRole('checkbox', { name: 'Buffet Um' })).not.toBeChecked();
     expect(outra.getByRole('button', { name: 'Compartilhar' })).toBeDisabled();
@@ -327,10 +327,10 @@ describe('Nossos modelos nas telas', () => {
 
     await u.click(screen.getByRole('tab', { name: 'Receitas' }));
     const massa = within((await painel().findByText(/Massa de torta/)).closest('li')!);
-    await u.click(massa.getByRole('button', { name: 'Avisar os buffets' }));
+    await u.click(massa.getByRole('button', { name: 'Avisar as lojas' }));
     const daReceita = within(await screen.findByRole('dialog'));
     expect(daReceita.getByLabelText('Título')).toHaveValue('Receita atualizada no Festa salva: Massa de torta');
-    await u.click(await daReceita.findByRole('radio', { name: 'Todos os buffets' }));
+    await u.click(await daReceita.findByRole('radio', { name: 'Todas as lojas' }));
     await u.click(daReceita.getByRole('button', { name: 'Compartilhar' }));
     await waitFor(() => expect(s.pedidos.filter((p) => p.endereco === '/api/plataforma/compartilhar').at(-1)?.corpo).toMatchObject({ origem: { tipo: 'modelo', item: 'receita', id: 'r-torta' }, para: 'todos' }));
   });
@@ -342,11 +342,11 @@ describe('Nossos modelos nas telas', () => {
     expect(await screen.findByRole('tab', { name: 'Receitas' })).toHaveAttribute('aria-selected', 'true');
   });
 
-  it('num buffet: sem "Avisar os buffets"', async () => {
+  it('num buffet: sem "Avisar as lojas"', async () => {
     const u = userEvent.setup();
     renderizarApp('/adm/nossos-modelos');
     await entrar(u);
     await painel().findByText(/Torta de frango/);
-    expect(screen.queryByRole('button', { name: 'Avisar os buffets' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Avisar as lojas' })).toBeNull();
   });
 });

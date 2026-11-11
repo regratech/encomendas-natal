@@ -87,7 +87,7 @@ describe('a aba do navegador', () => {
     const estado: EstadoDaSessao = { adm: false, equipe: null, cliente: null, raiz: true };
     const acesso: Acesso = { ...acessoLocal(repositorios), imediato: () => ({ adm: false, esperarEquipe: false, raiz: true }), estado: async () => estado };
     renderizarApp('/', { acesso, repositorios });
-    await screen.findByText('Acesso dos administradores dos buffets.');
+    await screen.findByText('Acesso dos administradores das lojas.');
     await waitFor(() => expect(document.title).toBe('Festa salva'));
     expect(icone()).toBeNull();
   });

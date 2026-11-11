@@ -32,11 +32,11 @@ async function abrirNoAdm(rota: string, repos: Repositorios) {
   return u;
 }
 
-describe('Configurações › Informações do buffet (03/11/2026: sem a seção das notificações por e-mail)', () => {
+describe('Configurações › Informações da loja (03/11/2026: sem a seção das notificações por e-mail)', () => {
   it('a seção das notificações por e-mail não aparece mais em Configurações', async () => {
     const repos = criarRepositoriosLocais(localStorage);
     await abrirNoAdm('/adm/configuracoes?aba=contato-do-responsavel-pelo-buffet', repos);
-    expect(await screen.findByRole('heading', { name: /contato do responsável pelo buffet/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /contato do responsável pela loja/i })).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Notificações por e-mail' })).toBeNull();
   });
 

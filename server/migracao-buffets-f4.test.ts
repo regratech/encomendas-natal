@@ -14,7 +14,7 @@ const codigo = sql
   .join('\n');
 const servidor = readFileSync(new URL('./buffets.ts', import.meta.url), 'utf8') + readFileSync(new URL('./plataforma.ts', import.meta.url), 'utf8');
 
-describe('a migração da F4 (Outros buffets)', () => {
+describe('a migração da F4 (Outras lojas)', () => {
   it('só acrescenta (troca só a regra da situação), e o "desfazer" está escrito', () => {
     expect([...codigo.matchAll(/\bdrop\s+[^;]*/gi)].map((m) => m[0])).toEqual(['drop constraint buffets_situacao_check']);
     expect(codigo).not.toMatch(/create or replace|\brename\b|\btruncate\b|delete from/i);

@@ -96,7 +96,7 @@ describe('o horário de funcionamento para retirada', () => {
 
   it('como aparece nas telas, e quem retira', () => {
     expect(rotuloDoHorarioDaRetirada({ data: '2026-12-24', hora: '10:30' })).toBe('Quinta-Feira, 24/12 às 10:30');
-    expect(rotuloDoHorarioDaRetirada(undefined)).toBe('Combinar o horário com o buffet');
+    expect(rotuloDoHorarioDaRetirada(undefined)).toBe('Combinar o horário com a loja');
     expect(errosDoResponsavelPelaRetirada({ nome: 'Ana', contato: '(11) 98888-7777' })).toEqual({});
     expect(errosDoResponsavelPelaRetirada({ nome: ' ', contato: '11' })).toEqual({ nome: 'Informe o nome de quem vai retirar.', contato: 'Contato com DDD.' });
   });

@@ -1,5 +1,5 @@
 /**
- * "Avisar os buffets" e "Atualizar com a versão do Festa salva" (desenho de 09/11/2026, item 4), de ponta a ponta na memória:
+ * "Avisar as lojas" e "Atualizar com a versão do Festa salva" (desenho de 09/11/2026, item 4), de ponta a ponta na memória:
  * o ADM do Regra 3 avisa uma mudança num produto ou numa receita; o aviso vai só aos buffets que têm a cópia; cada buffet
  * troca a cópia dele pela versão atual do Regra 3 só quando clica (mantendo o preço de venda, a vitrine e a categoria
  * dele); nada muda no Regra 3.
@@ -80,7 +80,7 @@ const copiarProdutos = (n: Nav, ids: string[]) => n.postar('/api/produtos-festas
 const excluirProdutos = (n: Nav, ids: string[]) => n.postar('/api/produtos-festasalva/excluir', { ids });
 const lerLista = <T>(arm: Pick<Storage, 'getItem'>, chave: string) => JSON.parse(arm.getItem(chave) ?? '[]') as T[];
 
-describe('Avisar os buffets', () => {
+describe('Avisar as lojas', () => {
   it('o aviso vai só aos buffets que têm a cópia do produto (com o recado); o Regra 3 fica igual', async () => {
     const { dona, buffet, r3 } = await montar();
     const b = await buffet('b');
@@ -133,7 +133,7 @@ describe('Atualizar com a versão do Festa salva', () => {
     const [copia] = lerLista<Produto>(b.dados, 'encomendas:produtos');
     b.dados.setItem(
       'encomendas:produtos',
-      JSON.stringify([{ ...copia, nome: 'Nome do buffet', categoria: 'Minha categoria', disponibilidade: 'esgotado', modoDePreco: 'informado', precoInformado: 99, percentualVenda: 0.5, unidadeDeVenda: 'bandeja' }]),
+      JSON.stringify([{ ...copia, nome: 'Nome da loja', categoria: 'Minha categoria', disponibilidade: 'esgotado', modoDePreco: 'informado', precoInformado: 99, percentualVenda: 0.5, unidadeDeVenda: 'bandeja' }]),
     );
     const receitaDoBuffet = lerLista<Receita>(b.dados, 'encomendas:receitas').find((x) => x.id === copia.receitaId)!;
 
@@ -155,7 +155,7 @@ describe('Atualizar com a versão do Festa salva', () => {
 
     expect(await corpo(avisar(dona, 'produto', P1.id))).toEqual({ buffets: 2 });
     // nada muda em buffet nenhum sem o clique
-    expect(lerLista<Produto>(b.dados, 'encomendas:produtos')[0].nome).toBe('Nome do buffet');
+    expect(lerLista<Produto>(b.dados, 'encomendas:produtos')[0].nome).toBe('Nome da loja');
     expect(lerLista<Produto>(c.dados, 'encomendas:produtos')[0].nome).toBe(P1.nome);
 
     const [aviso] = (await caixa(b.adm)).festaSalva;
@@ -267,7 +267,7 @@ describe('Atualizar com a versão do Festa salva', () => {
     const { dona, buffet, r3 } = await montar();
     const b = await buffet('b');
     expect((await copiarProdutos(b.adm, [P1.id, P4.id])).status).toBe(200);
-    // como a cópia de "Novo buffet" de antes de 05/11/2026: sem as marcas de origem nas receitas
+    // como a cópia de "Nova loja" de antes de 05/11/2026: sem as marcas de origem nas receitas
     b.dados.setItem('encomendas:receitas', JSON.stringify(lerLista<Receita>(b.dados, 'encomendas:receitas').map(({ origemNoRegra3: _o, ...r }) => r)));
     const receitasDoR3 = await resultado<Receita[]>(dona.chamar('receitas', 'listar'));
     r3.setItem('encomendas:receitas', JSON.stringify(receitasDoR3.map((x) => (x.id === P1.receitaId || x.id === P4.receitaId ? { ...x, titulo: `${x.titulo} revista` } : x))));
@@ -305,7 +305,7 @@ describe('Atualizar com a versão do Festa salva', () => {
   });
 });
 
-describe('Avisar os buffets: quem recebe (decisão da dona, 09/11/2026)', () => {
+describe('Avisar as lojas: quem recebe (decisão da dona, 09/11/2026)', () => {
   it('só os buffets ativos: o suspenso e o em exclusão não recebem; a leitura que falha num buffet não impede os outros', async () => {
     const { dona, buffet, ajustes } = await montar();
     const b = await buffet('b');

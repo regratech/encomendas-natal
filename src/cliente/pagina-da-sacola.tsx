@@ -190,7 +190,7 @@ function EscolhaDoRecebimento(props: { escolhido: TipoDeEntrega; retiradaOfereci
   const id = useId();
   const opcoes = [
     { valor: 'entrega' as const, nome: 'Entregar', detalhe: 'Frete pelo endereço', Icone: Truck },
-    ...(retiradaOferecida ? [{ valor: 'retirada' as const, nome: 'Retirada', detalhe: 'No buffet, sem frete', Icone: Store }] : []),
+    ...(retiradaOferecida ? [{ valor: 'retirada' as const, nome: 'Retirada', detalhe: 'Na loja, sem frete', Icone: Store }] : []),
   ];
   return (
     <div className="grid gap-2.5">

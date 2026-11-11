@@ -1,7 +1,7 @@
 /**
  * O nome e o link (pedido da dona de 06/11/2026): o administrador do buffet muda o nome em Configurações e o link
  * (menu.festasalva.com.br/<nome>) muda junto, com a mesma regra da criação. Desde 09/11/2026 (decisão da dona), o link
- * antigo para de abrir na hora e fica livre para outro buffet. Voltar ao nome de antes pode. O Regra 3 fica sempre em /regra3. A ficha de "Outros buffets" segue a mesma
+ * antigo para de abrir na hora e fica livre para outro buffet. Voltar ao nome de antes pode. O Regra 3 fica sempre em /regra3. A ficha de "Outras lojas" segue a mesma
  * regra, e apagar um buffet de vez tira também os endereços antigos dele.
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -172,7 +172,7 @@ describe('o administrador muda o nome e o link muda junto', () => {
     const n = await anaEmA(m);
     const vazio = await postar(n, '/buffet-a/api/buffet/nome', { nome: '   ' });
     expect(vazio.status).toBe(400);
-    expect(((await vazio.json()) as { erro: string }).erro).toBe('Escreva o nome do buffet.');
+    expect(((await vazio.json()) as { erro: string }).erro).toBe('Escreva o nome da loja.');
     expect((await postar(n, '/buffet-b/api/buffet/nome', { nome: 'Casa da Ana' })).status).toBe(401);
     expect(await m.catalogo.porId(A)).toMatchObject({ nome: 'Buffet A', subdominios: ['buffet-a'] });
     expect(await m.catalogo.porId(B)).toMatchObject({ nome: 'Buffet B', subdominios: ['buffet-b'] });
@@ -186,7 +186,7 @@ describe('o administrador muda o nome e o link muda junto', () => {
   });
 });
 
-describe('o "Nome do buffet" do Pagamento é só o nome do PIX (09/11/2026)', () => {
+describe('o "Nome da loja" do Pagamento é só o nome do PIX (09/11/2026)', () => {
   it('salvar o Pagamento nunca muda o nome oficial nem o link; a leitura mostra o oficial, que nunca é gravado', async () => {
     const m = await montar();
     const n = await anaEmA(m);
@@ -237,7 +237,7 @@ describe('os links que o servidor monta, pelo endereço antigo', () => {
   });
 });
 
-describe('a ficha de Outros buffets segue a mesma regra', () => {
+describe('a ficha de Outras lojas segue a mesma regra', () => {
   it('o nome com espaços sobrando fica como o do administrador (um espaço só)', async () => {
     const m = await montar();
     const n = m.novo();

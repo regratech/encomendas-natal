@@ -279,7 +279,7 @@ describe('"Produtos Festa salva": a revisão de 05/11/2026', () => {
     const { buffet, bancos, dona } = await montar();
     const r3 = await doRegra3(dona);
     const b = await buffet('b');
-    // como a cópia de "Novo buffet" gravava: os mesmos ids, sem a marca; P2 aqui foi cadastrado à mão com o mesmo id
+    // como a cópia de "Nova loja" gravava: os mesmos ids, sem a marca; P2 aqui foi cadastrado à mão com o mesmo id
     const receitaDeP1 = r3.receitas.find((r) => r.id === P1.receitaId)!;
     const arm = bancos.armazenamentoDe(b.id);
     arm.setItem('encomendas:produtos', JSON.stringify([P1, { ...P2, criadoNoAdm: true }]));

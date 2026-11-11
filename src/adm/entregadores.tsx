@@ -90,7 +90,7 @@ export function FormularioDoEntregador(props: {
         <Campo rotulo="Nome" value={nome} erro={erros.nome} autoComplete="off" onChange={(e) => setNome(e.target.value)} />
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <Label htmlFor="vinculo-do-entregador">Do buffet ou particular</Label>
+            <Label htmlFor="vinculo-do-entregador">Da loja ou particular</Label>
             <Seletor id="vinculo-do-entregador" value={vinculo} onChange={(e) => setVinculo(e.target.value as VinculoDoEntregador)}>
               {VINCULOS.map((v) => (
                 <option key={v} value={v}>

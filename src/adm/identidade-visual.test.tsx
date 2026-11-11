@@ -158,7 +158,7 @@ describe('Configurações › Identidade visual: logo do buffet', () => {
     const { u, repos, secao, previa } = await abrir();
     await u.upload(claro(secao).getByLabelText('Enviar logo'), png());
 
-    const naPrevia = await within(previa).findByRole('img', { name: 'Logo do buffet' });
+    const naPrevia = await within(previa).findByRole('img', { name: 'Logo da loja' });
     expect(naPrevia.getAttribute('src')).toMatch(/^data:image\/png;base64,/);
     expect(logoDoTopo()).toHaveAttribute('src', '/logo-regra3-escuro.png');
     expect((await repos.identidade.obter()).logo).toBeUndefined();
@@ -169,7 +169,7 @@ describe('Configurações › Identidade visual: logo do buffet', () => {
     expect(guardada).toEqual({ conjunto: 'ocre', logo: { tipo: 'image/png', versao: expect.any(String) as string } });
     const endereco = `/api/logo-do-buffet?v=${guardada.logo!.versao}`;
     await waitFor(() => expect(logoDoTopo()).toHaveAttribute('src', endereco));
-    expect(within(screen.getByRole('banner')).getByRole('link', { name: 'Logo do buffet' })).toHaveAttribute('href', '/adm/pedidos');
+    expect(within(screen.getByRole('banner')).getByRole('link', { name: 'Logo da loja' })).toHaveAttribute('href', '/adm/pedidos');
     expect(claro(secao).getByLabelText('Trocar logo')).toBeInTheDocument();
 
     // loja do cliente
@@ -208,7 +208,7 @@ describe('Configurações › Identidade visual: logo do buffet', () => {
   it('desistir de um logo recém-escolhido (sem logo guardado) não deixa nada para salvar', async () => {
     const { u, secao, previa } = await abrir();
     await u.upload(claro(secao).getByLabelText('Enviar logo'), png());
-    await within(previa).findByRole('img', { name: 'Logo do buffet' });
+    await within(previa).findByRole('img', { name: 'Logo da loja' });
     await u.click(claro(secao).getByRole('button', { name: 'Remover logo' }));
     expect(within(previa).getByRole('img', { name: 'Regra 3' })).toBeInTheDocument();
     expect(within(secao).getByRole('button', { name: 'Salvar identidade visual' })).toBeDisabled();
@@ -235,7 +235,7 @@ describe('Configurações › Identidade visual: logo do buffet', () => {
 
     // um arquivo no limite passa, e a mensagem some
     await u.upload(campo, png('no-limite.png', TAMANHO_MAXIMO_DO_LOGO));
-    await within(previa).findByRole('img', { name: 'Logo do buffet' });
+    await within(previa).findByRole('img', { name: 'Logo da loja' });
     expect(within(secao).queryByRole('alert')).toBeNull();
   });
 
@@ -271,7 +271,7 @@ describe('Configurações › Identidade visual: os dois logos (fundo claro e fu
   it('só com o logo de fundo claro, a prévia do fundo escuro mostra ele na etiqueta clara (o que o Modo Escuro vai usar)', async () => {
     const { u, secao } = await abrir();
     await u.upload(claro(secao).getByLabelText('Enviar logo'), png());
-    const noEscuro = await escuro(secao).findByRole('img', { name: 'Logo do buffet' });
+    const noEscuro = await escuro(secao).findByRole('img', { name: 'Logo da loja' });
     expect(noEscuro).toHaveAttribute('data-etiqueta-clara');
     expect(escuro(secao).getByText('Opcional. Aparece no modo escuro. Sem ele, o modo escuro usa o logo para fundo claro sobre uma etiqueta clara.')).toBeInTheDocument();
     expect(escuro(secao).queryByRole('button', { name: 'Remover logo' })).toBeNull();
@@ -282,7 +282,7 @@ describe('Configurações › Identidade visual: os dois logos (fundo claro e fu
     const antes = await repos.identidade.salvar({ conjunto: 'ocre', logo: `data:image/png;base64,${'A'.repeat(40)}` });
     const { u, secao } = await abrir(repos);
     await u.upload(escuro(secao).getByLabelText('Enviar logo'), png('escuro.png'));
-    const naPrevia = await escuro(secao).findByRole('img', { name: 'Logo do buffet' });
+    const naPrevia = await escuro(secao).findByRole('img', { name: 'Logo da loja' });
     expect(naPrevia.getAttribute('src')).toMatch(/^data:image\/png;base64,/);
     expect(naPrevia).not.toHaveAttribute('data-etiqueta-clara');
     expect(escuro(secao).getByText('Aparece no modo escuro.')).toBeInTheDocument();
@@ -303,7 +303,7 @@ describe('Configurações › Identidade visual: os dois logos (fundo claro e fu
     const antes = await repos.identidade.salvar({ conjunto: 'ocre', logo: `data:image/png;base64,${'A'.repeat(40)}`, logoEscuro: `data:image/png;base64,${'B'.repeat(40)}` });
     const { u, secao } = await abrir(repos);
     await u.click(escuro(secao).getByRole('button', { name: 'Remover logo' }));
-    expect(escuro(secao).getByRole('img', { name: 'Logo do buffet' })).toHaveAttribute('data-etiqueta-clara');
+    expect(escuro(secao).getByRole('img', { name: 'Logo da loja' })).toHaveAttribute('data-etiqueta-clara');
     await u.click(within(secao).getByRole('button', { name: 'Salvar identidade visual' }));
     await within(secao).findByText('Salvo');
     expect(await repos.identidade.obter()).toEqual({ conjunto: 'ocre', logo: antes.logo });

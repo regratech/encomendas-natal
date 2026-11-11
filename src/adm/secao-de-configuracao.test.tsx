@@ -7,11 +7,11 @@ import { AbasDasSecoes, GrupoDaSecao, SecaoDeConfiguracao } from './secao-de-con
 /** Os títulos das Configurações (pedido da dona de 10/11/2026: alguns estavam "bugados"), iguais em todas as partes. */
 describe('os títulos das partes das Configurações', () => {
   it('o título fica no meio da altura do ícone, quebra a linha sem passar por cima, no mesmo tamanho em todas', () => {
-    render(<SecaoDeConfiguracao titulo="Contato do responsável pelo buffet" icone={Store}>{() => <p>miolo</p>}</SecaoDeConfiguracao>);
+    render(<SecaoDeConfiguracao titulo="Contato do responsável pela loja" icone={Store}>{() => <p>miolo</p>}</SecaoDeConfiguracao>);
     const cabecalho = document.querySelector('[data-cabecalho-da-secao]')!;
     expect(cabecalho).toHaveClass('items-center');
     expect(cabecalho).not.toHaveClass('items-start');
-    const titulo = screen.getByRole('heading', { level: 2, name: 'Contato do responsável pelo buffet' });
+    const titulo = screen.getByRole('heading', { level: 2, name: 'Contato do responsável pela loja' });
     expect(titulo).toHaveClass('font-titulo', 'text-lg', 'font-semibold', 'break-words');
     expect(cabecalho.querySelector('span')).not.toHaveClass('mt-0.5');
   });

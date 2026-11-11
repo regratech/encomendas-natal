@@ -15,7 +15,7 @@ const conta = (id: string, perfil: ContaDaEquipe['perfil'] = 'entregador', ativo
 });
 
 describe('cadastro dos entregadores', () => {
-  it('as regras: nome, pelo menos um telefone com DDD, do buffet ou particular; o acesso segue as regras da conta', () => {
+  it('as regras: nome, pelo menos um telefone com DDD, da loja ou particular; o acesso segue as regras da conta', () => {
     const certo = { nome: 'Lia', telefones: ['(11) 95555-4444', ''], vinculo: 'particular' as const };
     expect(temErros(errosDoEntregador(certo, []))).toBe(false);
     expect(errosDoEntregador({ ...certo, nome: ' ', telefones: [''] }, [])).toMatchObject({ nome: 'Informe o nome.', telefones: 'Informe pelo menos um telefone com DDD.' });

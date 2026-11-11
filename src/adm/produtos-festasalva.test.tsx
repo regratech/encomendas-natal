@@ -140,7 +140,7 @@ describe('"Produtos Festa salva" nas telas', () => {
     expect(within(painel).getAllByRole('link', { name: /preparo|ingrediente/ })).toHaveLength(1);
     expect(within(painel).getByRole('link', { name: new RegExp(receitas[0].titulo, 'i') })).toHaveAttribute('href', `/adm/receitas/${receitas[0].id}`);
     expect(within(painel).getByLabelText(`Selecionar ${receitas[0].titulo}`)).toBeInTheDocument();
-    expect(within(painel).queryByRole('button', { name: 'Copiar para o meu buffet' })).toBeNull();
+    expect(within(painel).queryByRole('button', { name: 'Copiar para a minha loja' })).toBeNull();
     expect(within(painel).queryByRole('list', { name: 'Produtos Festa salva' })).toBeNull();
   });
 });

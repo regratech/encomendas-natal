@@ -92,7 +92,7 @@ describe('o buffet de cada pedido vem do endereço', () => {
     }
     const parado = await versaoEm(noHost('parado.exemplo.test'));
     expect(parado.status).toBe(423);
-    expect(parado.corpo.erro).toBe('Este buffet está indisponível no momento.');
+    expect(parado.corpo.erro).toBe('Esta loja está indisponível no momento.');
     // e nenhuma rota responde sem o buffet
     expect((await noHost('outro-site.com').request('/api/sessao')).status).toBe(404);
     expect((await noHost('outro-site.com').request('/api/repositorio', { method: 'POST', body: '{}' })).status).toBe(404);
@@ -350,10 +350,10 @@ describe('o banco de verdade por buffet (cliente do Supabase de mentira)', () =>
     }
 
     for (const ruim of ['', 'regra3', 'x; drop table pedidos', undefined as unknown as string]) {
-      expect(() => criarBancoSupabase(f.cliente).doBuffet(ruim)).toThrow(/Buffet inválido/);
-      expect(() => criarCofreSupabase(f.cliente).doBuffet(ruim)).toThrow(/Buffet inválido/);
-      expect(() => cacheDoFreteNoBanco(f.cliente, ruim)).toThrow(/Buffet inválido/);
-      expect(() => criarFonteSemEstado(criarBancoSupabase(f.cliente)).abrir(ruim)).toThrow(/Buffet inválido/);
+      expect(() => criarBancoSupabase(f.cliente).doBuffet(ruim)).toThrow(/Loja inválida/);
+      expect(() => criarCofreSupabase(f.cliente).doBuffet(ruim)).toThrow(/Loja inválida/);
+      expect(() => cacheDoFreteNoBanco(f.cliente, ruim)).toThrow(/Loja inválida/);
+      expect(() => criarFonteSemEstado(criarBancoSupabase(f.cliente)).abrir(ruim)).toThrow(/Loja inválida/);
     }
   });
 

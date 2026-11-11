@@ -1,5 +1,5 @@
 /**
- * Rodapé dos buffets (05/11/2026; 06/11/2026): em Configurações › Informações do buffet, todos os buffets têm Telefone,
+ * Rodapé dos buffets (05/11/2026; 06/11/2026): em Configurações › Informações da loja, todos os buffets têm Telefone,
  * E-mail, Endereço e Instagram na parte "Rodapé da loja" (o WhatsApp fica em Pagamento) e até 3 links próprios.
  */
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
@@ -56,8 +56,8 @@ describe('ADM: contatos do rodapé por buffet', () => {
     // só o nome: falta o endereço
     await u.type(linha1.getByLabelText('Nome do link'), 'Cardápio de Natal');
     await u.click(parte.getByRole('button', { name: 'Salvar rodapé' }));
-    expect(await linha1.findByText('Use o endereço do site (ex.: meubuffet.com.br).')).toBeInTheDocument();
-    await u.type(linha1.getByLabelText('Endereço do link'), 'meubuffet.com.br/natal');
+    expect(await linha1.findByText('Use o endereço do site (ex.: minhaloja.com.br).')).toBeInTheDocument();
+    await u.type(linha1.getByLabelText('Endereço do link'), 'minhaloja.com.br/natal');
     await u.click(parte.getByRole('button', { name: 'Adicionar link' }));
     const linha2 = within(parte.getByRole('listitem', { name: 'Link 2' }));
     await u.type(linha2.getByLabelText('Endereço do link'), 'blog.com.br');
@@ -75,11 +75,11 @@ describe('ADM: contatos do rodapé por buffet', () => {
     await u.click(parte.getByRole('button', { name: 'Salvar rodapé' }));
     await waitFor(async () =>
       expect((await repositorios.configuracao.obter()).contatoPublico?.links).toEqual([
-        { nome: 'Cardápio de Natal', endereco: 'https://meubuffet.com.br/natal' },
+        { nome: 'Cardápio de Natal', endereco: 'https://minhaloja.com.br/natal' },
         { nome: 'Blog', endereco: 'https://blog.com.br' },
       ]),
     );
-    expect(linha1.getByLabelText('Endereço do link')).toHaveValue('https://meubuffet.com.br/natal');
+    expect(linha1.getByLabelText('Endereço do link')).toHaveValue('https://minhaloja.com.br/natal');
     // editar: o nome novo vale
     await u.clear(linha2.getByLabelText('Nome do link'));
     await u.type(linha2.getByLabelText('Nome do link'), 'Nosso blog');
@@ -94,7 +94,7 @@ describe('ADM: contatos do rodapé por buffet', () => {
     const link = { nome: 'A', endereco: 'a.com.br' };
     await expect(repos.configuracao.salvar({ ...atual, contatoPublico: { links: [link, link, link, link] } })).rejects.toThrow('Contatos da loja inválidos.');
     await expect(repos.configuracao.salvar({ ...atual, contatoPublico: { links: [{ nome: 'A', endereco: 'javascript:alert(1)' }] } })).rejects.toThrow(
-      'Use o endereço do site (ex.: meubuffet.com.br).',
+      'Use o endereço do site (ex.: minhaloja.com.br).',
     );
     // o que estava guardado de Facebook, TikTok e Site não trava a gravação e some
     await repos.configuracao.salvar({ ...atual, contatoPublico: { instagram: '@a', facebook: 'x', site: 'https://a.com.br' } as never });

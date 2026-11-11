@@ -16,7 +16,7 @@ const banner = (previa: string): Quadro[] => [
 
 /** As páginas das Configurações (10/11/2026): no computador largo, no computador de 1024 px (com o menu aberto) e no celular. */
 const PAGINAS_DAS_CONFIGURACOES = [
-  { id: 'informacoes-do-buffet', nome: 'Informações do buffet', altura: 1900, alturaNoCelular: 2600 },
+  { id: 'informacoes-do-buffet', nome: 'Informações da loja', altura: 1900, alturaNoCelular: 2600 },
   { id: 'retirada', nome: 'Retirada', altura: 1500, alturaNoCelular: 2200 },
   { id: 'frete', nome: 'Frete', altura: 1500, alturaNoCelular: 2200 },
   { id: 'cupons-de-desconto', nome: 'Cupons de desconto', altura: 1100, alturaNoCelular: 1500 },

@@ -157,7 +157,7 @@ describe('entrar geral na raiz', () => {
       expect(r.corpo, corpo.email).toEqual({ erro: MENSAGEM_ENTRADA_GERAL_INCORRETA, acesso: true });
       semCookieDeSessao(r.cookies);
     }
-    expect(MENSAGEM_ENTRADA_GERAL_INCORRETA).toBe('E-mail ou senha incorretos. Se você é cliente ou da equipe de um buffet, entre pelo endereço do buffet.');
+    expect(MENSAGEM_ENTRADA_GERAL_INCORRETA).toBe('E-mail ou senha incorretos. Se você é cliente ou da equipe de uma loja, entre pelo endereço da loja.');
   });
 
   it('e-mail administrador em dois buffets: recusado depois da senha certa, sem escolher', async () => {
@@ -168,7 +168,7 @@ describe('entrar geral na raiz', () => {
     semCookieDeSessao(certa.cookies);
     const errada = await entrar(novo(), { email: DUDA.email, senha: 'errada-123' });
     expect(errada.corpo).toEqual({ erro: MENSAGEM_ENTRADA_GERAL_INCORRETA, acesso: true });
-    expect(MENSAGEM_ADMINISTRADOR_EM_DOIS_BUFFETS).toBe('Este e-mail é administrador de mais de um buffet. Fale com a administradora da plataforma para corrigir.');
+    expect(MENSAGEM_ADMINISTRADOR_EM_DOIS_BUFFETS).toBe('Este e-mail é administrador de mais de uma loja. Fale com a administradora da plataforma para corrigir.');
   });
 
   it('e-mail sem administrador: o Auth é chamado do mesmo jeito (com a isca), e o limite responde igual', async () => {

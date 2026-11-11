@@ -94,7 +94,7 @@ describe('frete desmarcado pelo buffet', () => {
     await preencherAteAEntrega(u);
     const frete = await screen.findByRole('status', { name: 'Frete' });
     expect(frete).toHaveTextContent('Frete a combinar');
-    expect(frete).toHaveTextContent('O buffet combina o frete pelo WhatsApp ao fechar o pedido.');
+    expect(frete).toHaveTextContent('A loja combina o frete pelo WhatsApp ao fechar o pedido.');
     const resumo = screen.getByRole('complementary', { name: 'Resumo' });
     expect(within(resumo).getByText('Entrega').nextSibling).toHaveTextContent('A combinar');
     expect(within(resumo).getByText('Total').nextSibling).toHaveTextContent(/R\$\s164,40/);
@@ -153,7 +153,7 @@ describe('Configurações › Frete: tabela do sistema travada ou frete próprio
     const repos = criarRepositoriosLocais(localStorage);
     await abrirNoAdm('/adm/configuracoes?aba=frete', repos);
     expect(await screen.findByRole('radio', { name: 'Frete do sistema (pela distância)' })).toBeChecked();
-    expect(screen.getByText('A tabela do sistema é a mesma para todos os buffets e não pode ser alterada.')).toBeInTheDocument();
+    expect(screen.getByText('A tabela do sistema é a mesma para todas as lojas e não pode ser alterada.')).toBeInTheDocument();
     expect(screen.getByLabelText('Taxa de saída (R$)')).toHaveValue('12');
     expect(screen.getByLabelText('Taxa de saída (R$)')).toHaveAttribute('readonly');
     expect(screen.getByLabelText('Veículo das entregas')).toHaveValue('Carro');

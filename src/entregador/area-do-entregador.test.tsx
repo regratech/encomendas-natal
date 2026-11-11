@@ -121,7 +121,7 @@ describe('tela do entregador', () => {
     expect(comanda.getByText('Torta Mousse de Alho Poró')).toBeInTheDocument();
     expect(comanda.getByText('2 unidades')).toBeInTheDocument();
     // o contato do buffet, para quando o cliente não for encontrado
-    expect(comanda.getByText('Contato do responsável pelo buffet')).toBeInTheDocument();
+    expect(comanda.getByText('Contato do responsável pela loja')).toBeInTheDocument();
     expect(comanda.getByRole('link', { name: 'Ligar para Regina' })).toHaveAttribute('href', 'tel:+5511955554444');
 
     // o entregador nunca vê dinheiro: nenhum "R$", nenhum valor, nada do pagamento
@@ -195,10 +195,10 @@ describe('tela do entregador', () => {
     renderizarApp('/entregador', { repositorios: repos });
     await entrar(u, 'joao@equipe.com');
     const lista = within(await screen.findByRole('list', { name: 'Entregas em transporte' }));
-    expect(lista.getByText('Endereço incompleto: fale com o buffet.')).toBeInTheDocument();
+    expect(lista.getByText('Endereço incompleto: fale com a loja.')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Abrir no/ })).toBeNull();
-    await u.click(lista.getByRole('button', { name: 'Contato do buffet: endereço incompleto no pedido #5400' }));
-    let contato = within(await screen.findByRole('dialog', { name: 'Contato do responsável pelo buffet' }));
+    await u.click(lista.getByRole('button', { name: 'Contato da loja: endereço incompleto no pedido #5400' }));
+    let contato = within(await screen.findByRole('dialog', { name: 'Contato do responsável pela loja' }));
     expect(contato.getByRole('link', { name: 'Ligar para Regina' })).toHaveAttribute('href', 'tel:+5511955554444');
     await u.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
@@ -206,10 +206,10 @@ describe('tela do entregador', () => {
     // na comanda também: o endereço que existe aparece, sem rota, com o aviso e o contato
     await u.click(lista.getByRole('button', { name: /^Abrir a comanda do pedido #5400/ }));
     const comanda = within(await screen.findByRole('article', { name: 'Comanda do pedido #5400' }));
-    expect(comanda.getByText('Endereço incompleto: fale com o buffet.')).toBeInTheDocument();
+    expect(comanda.getByText('Endereço incompleto: fale com a loja.')).toBeInTheDocument();
     expect(comanda.queryByRole('link', { name: /Abrir no/ })).toBeNull();
-    await u.click(comanda.getByRole('button', { name: 'Contato do buffet: endereço incompleto no pedido #5400' }));
-    contato = within(await screen.findByRole('dialog', { name: 'Contato do responsável pelo buffet' }));
+    await u.click(comanda.getByRole('button', { name: 'Contato da loja: endereço incompleto no pedido #5400' }));
+    contato = within(await screen.findByRole('dialog', { name: 'Contato do responsável pela loja' }));
     expect(contato.getByText('Regina')).toBeInTheDocument();
   });
 
@@ -236,9 +236,9 @@ describe('tela do entregador', () => {
     const { repos } = await preparar();
     const primeira = renderizarApp('/entregador', { repositorios: repos });
     await entrar(u, 'joao@equipe.com');
-    expect(screen.queryByRole('region', { name: 'Contato do responsável pelo buffet' })).toBeNull();
-    await u.click(await screen.findByRole('button', { name: 'Contato do responsável pelo buffet' }));
-    let contato = within(await screen.findByRole('dialog', { name: 'Contato do responsável pelo buffet' }));
+    expect(screen.queryByRole('region', { name: 'Contato do responsável pela loja' })).toBeNull();
+    await u.click(await screen.findByRole('button', { name: 'Contato do responsável pela loja' }));
+    let contato = within(await screen.findByRole('dialog', { name: 'Contato do responsável pela loja' }));
     expect(contato.getByText('Contato não configurado. Peça ao administrador para cadastrar em Configurações.')).toBeInTheDocument();
     expect(contato.queryByRole('link')).toBeNull();
     primeira.unmount();
@@ -246,8 +246,8 @@ describe('tela do entregador', () => {
     await repos.contatoDoBuffet.salvar({ nome: 'Regina', telefones: ['(11) 95555-4444', '(11) 93333-2222'] });
     // a sessão continua neste aparelho
     const segunda = renderizarApp('/entregador', { repositorios: repos });
-    await u.click(await screen.findByRole('button', { name: 'Contato do responsável pelo buffet' }));
-    contato = within(await screen.findByRole('dialog', { name: 'Contato do responsável pelo buffet' }));
+    await u.click(await screen.findByRole('button', { name: 'Contato do responsável pela loja' }));
+    contato = within(await screen.findByRole('dialog', { name: 'Contato do responsável pela loja' }));
     expect(contato.getByText('Regina')).toBeInTheDocument();
     // todos os telefones, cada um com Ligar e WhatsApp; o primeiro é o principal
     expect(contato.getByText('(11) 95555-4444')).toBeInTheDocument();
@@ -293,7 +293,7 @@ describe('tela do entregador', () => {
     renderizarApp('/entregador', { repositorios: repos });
     expect(await screen.findByRole('heading', { name: 'Entrar', level: 1 })).toBeInTheDocument();
     await entrar(u, 'joao@equipe.com');
-    expect(await screen.findByRole('alert')).toHaveTextContent('Esta conta está desativada. Fale com o responsável pelo buffet.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Esta conta está desativada. Fale com o responsável pela loja.');
     expect(screen.queryByRole('article')).toBeNull();
   });
 });
@@ -399,7 +399,7 @@ describe('logo do buffet nas telas da equipe', () => {
     // depois de entrar, a tela das entregas com o logo do buffet
     await entrar(u, 'joao@equipe.com');
     await screen.findByRole('heading', { name: 'Minhas entregas', level: 1 });
-    expect(within(screen.getAllByRole('banner')[0]).getByRole('img', { name: 'Logo do buffet' })).toHaveAttribute('src', endereco);
+    expect(within(screen.getAllByRole('banner')[0]).getByRole('img', { name: 'Logo da loja' })).toHaveAttribute('src', endereco);
     entregador.unmount();
 
     // acesso da equipe pelo ADM (o mesmo formulário do administrador): no topo e acima do cartão

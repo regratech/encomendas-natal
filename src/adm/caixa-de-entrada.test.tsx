@@ -1,6 +1,6 @@
 /**
  * A caixa de entrada nas telas (09/11/2026): o sino no topo do ADM, junto do sol/lua, com quantas faltam ler; a página
- * com as abas "Festa salva" e "Meu buffet"; abrir um item marca como lido; "Marcar todas como lidas"; a lista vazia; e,
+ * com as abas "Festa salva" e "Minha loja"; abrir um item marca como lido; "Marcar todas como lidas"; a lista vazia; e,
  * no Regra 3 (a administradora da plataforma), o "Novo aviso" para todos os buffets.
  */
 import { screen, waitFor, within } from '@testing-library/react';
@@ -56,7 +56,7 @@ function servidor(
       return json({ ok: true });
     }
     if (endereco === '/api/caixa-de-entrada/atualizar') {
-      if (corpo.id === 'sem-copia') return json({ erro: 'Este item não está mais no seu buffet. Para ter a versão do Festa salva, copie de novo em "Nossos modelos".' }, 400);
+      if (corpo.id === 'sem-copia') return json({ erro: 'Este item não está mais na sua loja. Para ter a versão do Festa salva, copie de novo em "Nossos modelos".' }, 400);
       atualizados.add(corpo.id);
       lidas.add(corpo.id);
       return json({ ok: true });
@@ -164,8 +164,8 @@ describe('caixa de entrada nas telas', () => {
       await waitFor(() => expect(screen.getByRole('link', { name: 'Caixa de entrada, 2 não lidas' })).toBeInTheDocument());
       await waitFor(() => expect(lidasGravadas()).toEqual([{ ids: ['a1'] }]), { timeout: 5000 });
 
-      await u.click(screen.getByRole('tab', { name: /Meu buffet/ }));
-      const lista = await screen.findByRole('list', { name: 'Meu buffet' });
+      await u.click(screen.getByRole('tab', { name: /Minha loja/ }));
+      const lista = await screen.findByRole('list', { name: 'Minha loja' });
       const links = within(lista).getAllByRole('link');
       expect(links.map((l) => [l.textContent?.includes('Beef Wellington esgotou') || l.textContent?.includes('Encomenda nova #5401'), l.getAttribute('href')])).toEqual([
         [true, '/adm/produtos/beef-wellington'],
@@ -210,9 +210,9 @@ describe('caixa de entrada nas telas', () => {
       await new Promise((r) => setTimeout(r, 2500));
       expect(lidasGravadas()).toHaveLength(1);
 
-      await u.click(screen.getByRole('tab', { name: /Meu buffet/ }));
+      await u.click(screen.getByRole('tab', { name: /Minha loja/ }));
       const visibilidade = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
-      await u.click(within(await screen.findByRole('list', { name: 'Meu buffet' })).getByRole('link', { name: /Beef Wellington/ }));
+      await u.click(within(await screen.findByRole('list', { name: 'Minha loja' })).getByRole('link', { name: /Beef Wellington/ }));
       visibilidade.mockRestore();
       // ao sair da caixa (o link) a marca já foi; ir para o fundo depois não manda nada a mais
       document.dispatchEvent(new Event('visibilitychange'));
@@ -256,12 +256,12 @@ describe('caixa de entrada nas telas', () => {
     montar('/adm/caixa-de-entrada');
     await entrar(u);
     expect(await screen.findByText('Nenhuma novidade por aqui.')).toBeInTheDocument();
-    await u.click(screen.getByRole('tab', { name: /Meu buffet/ }));
+    await u.click(screen.getByRole('tab', { name: /Minha loja/ }));
     expect(await screen.findByText('Nenhuma novidade por aqui.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Caixa de entrada' })).toBeInTheDocument();
   });
 
-  it('no Regra 3 (a administradora da plataforma): "Novo aviso" com título e texto, "Enviar para todos os buffets" e a lista dos enviados', async () => {
+  it('no Regra 3 (a administradora da plataforma): "Novo aviso" com título e texto, "Enviar para todas as lojas" e a lista dos enviados', async () => {
     s = servidor({ enviados: [AVISO] });
     vi.stubGlobal('fetch', s.fetch);
     const u = userEvent.setup();
@@ -270,7 +270,7 @@ describe('caixa de entrada nas telas', () => {
     expect(await screen.findByRole('heading', { name: 'Novo aviso' })).toBeInTheDocument();
     const enviados = await screen.findByRole('list', { name: 'Avisos enviados' });
     expect(within(enviados).getByText('Modelos de Natal')).toBeInTheDocument();
-    const enviar = screen.getByRole('button', { name: 'Enviar para todos os buffets' });
+    const enviar = screen.getByRole('button', { name: 'Enviar para todas as lojas' });
     expect(enviar).toBeDisabled();
     await u.type(screen.getByLabelText('Título'), 'Novidade');
     await u.type(screen.getByLabelText('Texto'), 'Chegou o novo modelo.');
@@ -312,7 +312,7 @@ describe('caixa de entrada nas telas', () => {
     const semCopia = screen.getByRole('button', { name: /Torta sem-copia/ }).closest('li')!;
     await u.click(within(semCopia).getByRole('button', { name: /Torta sem-copia/ }));
     await u.click(within(semCopia).getByRole('button', { name: 'Atualizar com a versão do Festa salva' }));
-    expect(await within(semCopia).findByText(/Este item não está mais no seu buffet/)).toBeInTheDocument();
+    expect(await within(semCopia).findByText(/Este item não está mais na sua loja/)).toBeInTheDocument();
     expect(within(semCopia).queryByText('Atualizado')).toBeNull();
   });
 });
@@ -320,7 +320,7 @@ describe('caixa de entrada nas telas', () => {
 describe('a central de avisos nas telas', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it('no buffet: o item que ele não tem traz "Ver em Nossos modelos" e "Copiar para o meu buffet"; o que ele tem, "Atualizar"; a novidade do sistema, só o texto', async () => {
+  it('no buffet: o item que ele não tem traz "Ver em Nossos modelos" e "Copiar para a minha loja"; o que ele tem, "Atualizar"; a novidade do sistema, só o texto', async () => {
     const SISTEMA: AvisoDaPlataforma = { id: 's1', tipo: 'novidade-do-sistema', titulo: 'Novidade do sistema s1', texto: 'Só o texto.', em: '2026-11-09T08:00:00.000Z' };
     const s = servidor({ avisos: [NOVIDADE('n1', 'produto', 'torta-nova'), NOVIDADE('n2', 'produto', 'torta-velha'), SISTEMA], noBuffet: ['torta-velha'] });
     vi.stubGlobal('fetch', s.fetch);
@@ -334,19 +334,19 @@ describe('a central de avisos nas telas', () => {
     expect(within(n1).queryByRole('button', { name: 'Atualizar com a versão do Festa salva' })).toBeNull();
     // nada entra sem o clique
     expect(s.pedidos.some((p) => p.endereco === '/api/caixa-de-entrada/copiar')).toBe(false);
-    await u.click(within(n1).getByRole('button', { name: 'Copiar para o meu buffet' }));
+    await u.click(within(n1).getByRole('button', { name: 'Copiar para a minha loja' }));
     await waitFor(() => expect(s.pedidos.find((p) => p.endereco === '/api/caixa-de-entrada/copiar')?.corpo).toEqual({ id: 'n1' }));
-    expect(await within(n1).findByText('Já está no seu buffet')).toBeInTheDocument();
+    expect(await within(n1).findByText('Já está na sua loja')).toBeInTheDocument();
 
     const n2 = screen.getByRole('button', { name: /Novidade n2/ }).closest('li')!;
     await u.click(within(n2).getByRole('button', { name: /Novidade n2/ }));
     expect(await within(n2).findByRole('button', { name: 'Atualizar com a versão do Festa salva' })).toBeInTheDocument();
-    expect(within(n2).queryByRole('button', { name: 'Copiar para o meu buffet' })).toBeNull();
+    expect(within(n2).queryByRole('button', { name: 'Copiar para a minha loja' })).toBeNull();
 
     const s1 = screen.getByRole('button', { name: /Novidade do sistema s1/ }).closest('li')!;
     await u.click(within(s1).getByRole('button', { name: /Novidade do sistema s1/ }));
     expect(await within(s1).findByText('Só o texto.')).toBeInTheDocument();
-    expect(within(s1).queryByRole('button', { name: 'Copiar para o meu buffet' })).toBeNull();
+    expect(within(s1).queryByRole('button', { name: 'Copiar para a minha loja' })).toBeNull();
     expect(within(s1).queryByRole('button', { name: 'Atualizar com a versão do Festa salva' })).toBeNull();
     expect(within(s1).queryByRole('link', { name: 'Ver em Nossos modelos' })).toBeNull();
   });
@@ -373,15 +373,15 @@ describe('a central de avisos nas telas', () => {
     expect(linhas[0]).toHaveTextContent('Produto alterado: Torta nova');
     expect(linhas[1]).toHaveTextContent('Receita nova: Creme');
     expect(linhas[2]).toHaveTextContent('Central de novidades na caixa de entrada');
-    expect(within(linhas[1]).getByText('Compartilhado em 08/11/2026 com 2 buffets')).toBeInTheDocument();
+    expect(within(linhas[1]).getByText('Compartilhado em 08/11/2026 com 2 lojas')).toBeInTheDocument();
     expect(within(linhas[2]).getByText('Novidade do sistema')).toBeInTheDocument();
 
     await u.click(within(linhas[0]).getByRole('button', { name: 'Compartilhar' }));
     const janela = within(await screen.findByRole('dialog'));
-    expect(janela.getByRole('radio', { name: 'Todos os buffets' })).toBeChecked();
+    expect(janela.getByRole('radio', { name: 'Todas as lojas' })).toBeChecked();
     expect(janela.getByLabelText('Título')).toHaveValue('Produto alterado: Torta nova');
     expect(janela.getByLabelText('Texto')).toHaveValue('Você pode atualizar a sua cópia com a versão do Festa salva ou continuar com a sua.');
-    await u.click(janela.getByRole('radio', { name: 'Escolher buffets' }));
+    await u.click(janela.getByRole('radio', { name: 'Escolher lojas' }));
     expect(janela.getByRole('button', { name: 'Compartilhar' })).toBeDisabled();
     await u.click(janela.getByRole('checkbox', { name: 'Buffet Dois' }));
     await u.click(janela.getByRole('button', { name: 'Compartilhar' }));
@@ -393,7 +393,7 @@ describe('a central de avisos nas telas', () => {
         texto: 'Você pode atualizar a sua cópia com a versão do Festa salva ou continuar com a sua.',
       }),
     );
-    expect(await within(lista).findByText('Aviso enviado para 1 buffet.')).toBeInTheDocument();
+    expect(await within(lista).findByText('Aviso enviado para 1 loja.')).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
@@ -410,7 +410,7 @@ describe('a central de avisos nas telas', () => {
     expect(await janela.findByText('Já compartilhado com 1 loja: Buffet Um.')).toBeInTheDocument();
     expect(janela.getByText(/Quem já recebeu fica de fora/)).toBeInTheDocument();
     expect(s.pedidos.some((p) => p.endereco === '/api/plataforma/destinatarios?origem=registro&id=e2')).toBe(true);
-    await u.click(janela.getByRole('radio', { name: 'Escolher buffets' }));
+    await u.click(janela.getByRole('radio', { name: 'Escolher lojas' }));
     const um = janela.getByRole('checkbox', { name: /Buffet Um/ });
     expect(um.closest('label')).toHaveTextContent('já recebeu');
     expect(janela.queryByText(/vai receber de novo/)).toBeNull();
@@ -451,24 +451,24 @@ describe('a central de avisos nas telas', () => {
     expect(screen.queryByRole('tab', { name: 'Novidades do Regra 3' })).toBeNull();
   });
 
-  it('"Novo aviso" com "Escolher buffets": vai só para os escolhidos; os enviados mostram para quais', async () => {
+  it('"Novo aviso" com "Escolher lojas": vai só para os escolhidos; os enviados mostram para quais', async () => {
     const s = servidor({ enviados: [AVISO] });
     vi.stubGlobal('fetch', s.fetch);
     const u = userEvent.setup();
     montar('/adm/caixa-de-entrada', { outrosBuffets: true });
     await entrar(u);
     const enviados = await screen.findByRole('list', { name: 'Avisos enviados' });
-    expect(within(enviados).getByText('Para todos os buffets')).toBeInTheDocument();
+    expect(within(enviados).getByText('Para todas as lojas')).toBeInTheDocument();
     await u.type(screen.getByLabelText('Título'), 'Só para um');
     await u.type(screen.getByLabelText('Texto'), 'Texto.');
-    await u.click(screen.getByRole('radio', { name: 'Escolher buffets' }));
-    const enviar = screen.getByRole('button', { name: 'Enviar para os buffets escolhidos' });
+    await u.click(screen.getByRole('radio', { name: 'Escolher lojas' }));
+    const enviar = screen.getByRole('button', { name: 'Enviar para as lojas escolhidas' });
     expect(enviar).toBeDisabled();
     await u.click(await screen.findByRole('checkbox', { name: 'Buffet Um' }));
     await u.click(enviar);
     await waitFor(() => expect(s.pedidos.find((p) => p.endereco === '/api/plataforma/avisos' && p.corpo)?.corpo).toEqual({ titulo: 'Só para um', texto: 'Texto.', para: ['b1'] }));
     expect(await within(enviados).findByText('Para: Buffet Um')).toBeInTheDocument();
     // volta para "Todos os buffets"
-    expect(screen.getByRole('button', { name: 'Enviar para todos os buffets' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Enviar para todas as lojas' })).toBeInTheDocument();
   });
 });

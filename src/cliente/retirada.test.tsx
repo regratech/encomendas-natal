@@ -110,7 +110,7 @@ describe('Configurações › Horário de funcionamento para retirada', () => {
     const repos = criarRepositoriosLocais(localStorage);
     const { u } = await abrirNoAdm('/adm/configuracoes?aba=horario-de-funcionamento-para-retirada', repos);
     const secao = within(await screen.findByRole('region', { name: 'Horário de funcionamento para retirada' }));
-    expect(secao.getByRole('note', { name: 'Sem horário configurado' })).toHaveTextContent('Combinar o horário com o buffet');
+    expect(secao.getByRole('note', { name: 'Sem horário configurado' })).toHaveTextContent('Combinar o horário com a loja');
     // nada vem marcado de fábrica
     for (const dia of ['Domingo', 'Segunda-Feira', 'Sábado']) expect(secao.getByRole('checkbox', { name: dia })).not.toBeChecked();
     await u.click(secao.getByRole('checkbox', { name: 'Segunda-Feira' }));

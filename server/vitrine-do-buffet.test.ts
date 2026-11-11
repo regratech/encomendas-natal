@@ -1,8 +1,8 @@
 /**
- * "Sua vitrine" (pedido da dona de 04/11/2026): o ADM mostra em Configurações › Informações do buffet o endereço da loja
+ * "Sua vitrine" (pedido da dona de 04/11/2026): o ADM mostra em Configurações › Informações da loja o endereço da loja
  * do buffet. Quem sabe o endereço é o servidor (`enderecoDaVitrine` no `GET /api/sessao`, só para o administrador): na
  * raiz e no endereço com barra, `<origem>/<nome>`; pelo subdomínio, `<protocolo>//<nome>.<domínio principal>`. Vale
- * também para a dona dentro de outro buffet (Outros buffets), pelo caminho e pela troca.
+ * também para a dona dentro de outro buffet (Outras lojas), pelo caminho e pela troca.
  */
 import { describe, expect, it } from 'vitest';
 import { CABECALHO_DA_ABA, CABECALHO_DA_AREA } from '@/dominio/destinos';

@@ -119,7 +119,7 @@ export function SecaoContatosDaLoja() {
                 </p>
               )}
             </div>
-            {campo('instagram', 'Instagram', { placeholder: '@meubuffet', autoComplete: 'off', maxLength: 200 })}
+            {campo('instagram', 'Instagram', { placeholder: '@minhaloja', autoComplete: 'off', maxLength: 200 })}
             {/* os links próprios (06/11/2026): até 3, cada um com o nome e o endereço */}
             <div className="grid gap-3 sm:col-span-2">
               {links.length > 0 && (
@@ -139,7 +139,7 @@ export function SecaoContatosDaLoja() {
                           rotulo="Endereço do link"
                           type="url"
                           inputMode="url"
-                          placeholder="meubuffet.com.br"
+                          placeholder="minhaloja.com.br"
                           maxLength={300}
                           autoComplete="off"
                           value={l.endereco}

@@ -160,7 +160,7 @@ export function valorDoFrete(distanciaKm: number, r: RegraDoFrete): ContaDoFrete
 export type MotivoDoFreteACombinar = 'desligado' | 'sem-servico' | 'sem-saida' | 'endereco-incompleto' | 'nao-encontrado' | 'sem-rota' | 'acima-do-limite' | 'falha' | 'muitas-consultas';
 
 export const MENSAGEM_DO_MOTIVO: Record<MotivoDoFreteACombinar, string> = {
-  desligado: 'O buffet combina o frete pelo WhatsApp ao fechar o pedido.',
+  desligado: 'A loja combina o frete pelo WhatsApp ao fechar o pedido.',
   'sem-servico': 'O frete será combinado pelo WhatsApp.',
   'sem-saida': 'O frete será combinado pelo WhatsApp.',
   'endereco-incompleto': 'Preencha CEP, endereço, número e cidade para calcular o frete.',

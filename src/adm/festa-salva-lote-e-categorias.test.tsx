@@ -2,7 +2,7 @@
  * Pedidos da dona de 10/11/2026 em Produtos e Receitas: a aba "Do Regra 3" passa a ser "Produtos Festa salva" (em
  * Produtos) e "Receitas Festa salva" (em Receitas); Produtos ganha as pílulas de categoria de Receitas; Receitas ganha a
  * caixinha em cada linha e a barra da seleção, com "Excluir" (as regras da receita sozinha), "Trocar categoria" e, na aba
- * "Receitas Festa salva", "Copiar para o meu buffet" das receitas que o Regra 3 oferece. O painel do Regra 3 fica numa
+ * "Receitas Festa salva", "Copiar para a minha loja" das receitas que o Regra 3 oferece. O painel do Regra 3 fica numa
  * barra só (busca, "Marcar todos", contagem, "Excluir", "Importar") e com a lista por categoria. Desde a proposta 12 o
  * painel e a cópia das oferecidas saíram das abas (ficam em Nossos modelos).
  */

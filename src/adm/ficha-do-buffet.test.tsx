@@ -1,5 +1,5 @@
 /**
- * A ficha do buffet nas telas (pedido da dona de 28/10/2026): clicar no buffet da lista de "Outros buffets" abre o
+ * A ficha do buffet nas telas (pedido da dona de 28/10/2026): clicar no buffet da lista de "Outras lojas" abre o
  * cadastro dele (nome, endereço, situação, datas, administradores), muda o nome, redefine a senha do administrador (a
  * senha temporária que ela passa a ele) e volta à lista. O Regra 3 abre só para ver.
  */
@@ -85,13 +85,13 @@ describe('a ficha do buffet nas telas', () => {
     const u = userEvent.setup();
     montar('/adm/outros-buffets', { outrosBuffets: true });
     await entrar(u);
-    const lista = await screen.findByRole('list', { name: 'Buffets' });
+    const lista = await screen.findByRole('list', { name: 'Lojas' });
     // as ações da lista continuam lá
     expect(within(lista).getByRole('button', { name: 'Suspender' })).toBeInTheDocument();
     await u.click(within(lista).getByRole('link', { name: 'Buffet Bela' }));
 
     expect(await screen.findByRole('heading', { name: 'Buffet Bela', level: 1 })).toBeInTheDocument();
-    const buffet = screen.getByRole('region', { name: 'O buffet' });
+    const buffet = screen.getByRole('region', { name: 'A loja' });
     const endereco = within(buffet).getByRole('link', { name: `${window.location.origin}/bela` });
     // abre a vitrine com a conta do Regra 3 dentro (09/11/2026)
     expect(endereco.getAttribute('href')).toMatch(/\/adm\/outros-buffets\/[^/]+\/vitrine$/);
@@ -102,7 +102,7 @@ describe('a ficha do buffet nas telas', () => {
     // o endereço é só para ver
     expect(within(buffet).queryByRole('textbox', { name: /Endereço/ })).toBeNull();
 
-    const administradores = screen.getByRole('region', { name: 'Administradores do buffet' });
+    const administradores = screen.getByRole('region', { name: 'Administradores da loja' });
     const bia = within(administradores).getByRole('listitem', { name: 'Bia' });
     expect(within(bia).getByLabelText('Nome do administrador')).toHaveValue('Bia');
     expect(within(bia).getByLabelText('E-mail do administrador')).toHaveValue('bia@bela.com');
@@ -110,7 +110,7 @@ describe('a ficha do buffet nas telas', () => {
     expect(within(bia).getByRole('button', { name: 'Salvar' })).toBeDisabled();
 
     // o nome do buffet
-    const nome = within(buffet).getByLabelText('Nome do buffet');
+    const nome = within(buffet).getByLabelText('Nome da loja');
     const salvar = within(buffet).getByRole('button', { name: 'Salvar' });
     expect(salvar).toBeDisabled();
     await u.clear(nome);
@@ -130,7 +130,7 @@ describe('a ficha do buffet nas telas', () => {
     // redefinir a senha
     await u.click(within(bia).getByRole('button', { name: 'Redefinir senha de Bia' }));
     const janela = await screen.findByRole('dialog');
-    expect(within(janela).getByText(/Passe esta senha ao administrador do buffet/)).toBeInTheDocument();
+    expect(within(janela).getByText(/Passe esta senha ao administrador da loja/)).toBeInTheDocument();
     const botao = within(janela).getByRole('button', { name: 'Redefinir senha' });
     expect(botao).toBeDisabled();
     await u.type(within(janela).getByLabelText('Senha temporária'), 'nova-senha-1');
@@ -146,7 +146,7 @@ describe('a ficha do buffet nas telas', () => {
 
     // a volta à lista
     await u.click(screen.getByRole('link', { name: 'Voltar' }));
-    expect(await screen.findByRole('heading', { name: 'Outros buffets', level: 1 })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Outras lojas', level: 1 })).toBeInTheDocument();
   });
 
   it('o Regra 3: a ficha só para ver (sem campos nem botões de mudar)', async () => {
