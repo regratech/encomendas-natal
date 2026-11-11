@@ -56,6 +56,10 @@ import {
   lerEntrada,
   copiarReceitasDoRegra3,
   marcarNoNatal,
+  criarEvento,
+  mudarEvento,
+  excluirEvento,
+  mudarItensDoEvento,
   marcarReceitasOferecidas,
   atualizarComORegra3,
   avisarOsBuffets,
@@ -111,6 +115,15 @@ import { apagarBuffetDeVez, apagarVencidos, ErroDoApagar, type DependenciasDoApa
 import type { BancoDosBuffets } from './banco-de-chaves';
 import { arquivoDoEnvio, limiteDoEnvio, PREFIXO_DOS_ENVIOS, recusaDoEnvio, referenciasDosArgumentos, trocarReferencias } from './envios';
 import { TIPOS_DO_COMPROVANTE, type Pedido } from '@/dominio/pedidos';
+import {
+  MENSAGEM_DATA_INVALIDA,
+  MENSAGEM_EVENTO_DESCONHECIDO,
+  MENSAGEM_EVENTO_SEM_NOME,
+  MENSAGEM_FIM_ANTES_DO_INICIO,
+  MENSAGEM_MAXIMO_DE_EVENTOS,
+  MENSAGEM_MAXIMO_DE_ITENS,
+  MENSAGEM_NOME_DO_EVENTO_EM_USO,
+} from '@/dominio/eventos-dos-modelos';
 import { mensagemDoPedidoNovo, type EnviadorDeEmail } from '@/dominio/notificacoes';
 import { autenticacaoIndisponivel, entrouEm, ErroDeAutenticacao, normalizarEmail, pareceEmail, type Declaracoes, type ServicoDeAutenticacao, type SessaoDoSupabase } from './autenticacao';
 import { contaDoMembro, garantirUsuario, MENSAGEM_EMAIL_DE_OUTRA_CONTA, MENSAGEM_LOGIN_SEM_EMAIL, recusaDoEmail } from './contas-de-acesso';
@@ -1823,8 +1836,77 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
       await marcarNoNatal(fonte, REGRA_3, corpo.id, corpo.natal);
       return c.json({ ok: true });
     } catch (erro) {
-      if (erro instanceof Error && erro.message === MENSAGEM_PRODUTO_DESCONHECIDO) return c.json({ erro: erro.message, acesso: true }, 400);
-      return responderErro(c, erro);
+      return erroDoEvento(c, erro);
+    }
+  });
+
+  /**
+   * Os eventos de Modelos festa salva (pedido da dona de 11/11/2026): só o administrador do Regra 3, no endereço do Regra 3,
+   * cria, muda, exclui e põe ou tira produtos. As lojas leem os eventos na lista (`GET /api/nossos-modelos`).
+   */
+  const MENSAGENS_DOS_EVENTOS = [
+    MENSAGEM_PRODUTO_DESCONHECIDO,
+    MENSAGEM_PRODUTO_FORA_DOS_MODELOS,
+    MENSAGEM_EVENTO_SEM_NOME,
+    MENSAGEM_DATA_INVALIDA,
+    MENSAGEM_FIM_ANTES_DO_INICIO,
+    MENSAGEM_NOME_DO_EVENTO_EM_USO,
+    MENSAGEM_EVENTO_DESCONHECIDO,
+    MENSAGEM_MAXIMO_DE_EVENTOS,
+    MENSAGEM_MAXIMO_DE_ITENS,
+  ];
+  function erroDoEvento(c: Context, erro: unknown) {
+    if (erro instanceof Error && MENSAGENS_DOS_EVENTOS.includes(erro.message)) return c.json({ erro: erro.message, acesso: true }, 400);
+    return responderErro(c, erro);
+  }
+  async function doAdmDoRegra3NosModelos(c: Context): Promise<Response | undefined> {
+    const quem = await quemPede(c);
+    if (!quem.adm) return recusar(c, quem);
+    if (buffetDoPedido(c).id !== REGRA_3) return c.json({ erro: MENSAGEM_SEM_PERMISSAO, acesso: true }, 403);
+    return undefined;
+  }
+
+  app.post('/api/nossos-modelos/eventos', async (c) => {
+    const recusa = await doAdmDoRegra3NosModelos(c);
+    if (recusa) return recusa;
+    try {
+      return c.json({ evento: await criarEvento(fonte, REGRA_3, await lerCorpo(c)) });
+    } catch (erro) {
+      return erroDoEvento(c, erro);
+    }
+  });
+
+  app.post('/api/nossos-modelos/eventos/:id', async (c) => {
+    const recusa = await doAdmDoRegra3NosModelos(c);
+    if (recusa) return recusa;
+    try {
+      return c.json({ evento: await mudarEvento(fonte, REGRA_3, c.req.param('id'), await lerCorpo(c)) });
+    } catch (erro) {
+      return erroDoEvento(c, erro);
+    }
+  });
+
+  app.post('/api/nossos-modelos/eventos/:id/excluir', async (c) => {
+    const recusa = await doAdmDoRegra3NosModelos(c);
+    if (recusa) return recusa;
+    try {
+      await excluirEvento(fonte, REGRA_3, c.req.param('id'));
+      return c.json({ ok: true });
+    } catch (erro) {
+      return erroDoEvento(c, erro);
+    }
+  });
+
+  app.post('/api/nossos-modelos/eventos/:id/itens', async (c) => {
+    const recusa = await doAdmDoRegra3NosModelos(c);
+    if (recusa) return recusa;
+    const corpo = await lerCorpo(c);
+    if (typeof corpo.dentro !== 'boolean') return c.json({ erro: MENSAGEM_PRODUTO_DESCONHECIDO, acesso: true }, 400);
+    try {
+      await mudarItensDoEvento(fonte, REGRA_3, c.req.param('id'), idsDoCorpo(corpo), corpo.dentro);
+      return c.json({ ok: true });
+    } catch (erro) {
+      return erroDoEvento(c, erro);
     }
   });
   /**

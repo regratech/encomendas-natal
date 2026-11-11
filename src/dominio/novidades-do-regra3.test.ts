@@ -30,6 +30,7 @@ describe('novidades do Regra 3: o registro', () => {
     expect(e('natal-entrou')).toBe('Natal: Panetone trufado entrou');
     expect(e('natal-saiu')).toBe('Natal: Panetone trufado saiu');
     expect(e('receita-oferecida')).toBe('Receita oferecida: Panetone trufado');
+    expect(tituloDaNovidade({ id: 'x', tipo: 'evento-novo', item: 'evento', itemId: 'e1', nome: 'páscoa', dia: '', em: '' })).toBe('Evento novo: Páscoa');
   });
 
   it('um aviso por item por dia: as mudanças do mesmo dia viram uma entrada só, com a hora da última, na frente', () => {
@@ -90,6 +91,14 @@ describe('novidades do Regra 3: o registro', () => {
     expect(textoSugerido(e('produto-novo'))).toMatch(/Modelos festa salva/);
     expect(textoSugerido(e('produto-alterado'))).toBe('Você pode atualizar a sua cópia com a versão do Festa salva ou continuar com a sua.');
     expect(textoSugerido(e('natal-entrou'))).toMatch(/Natal/);
+    expect(textoSugerido({ ...e('evento-novo'), item: 'evento', nome: 'Páscoa' })).toBe(
+      'Veja o evento "Páscoa" em "Modelos festa salva", na aba "Eventos". Você pode adicionar todos os itens à sua loja ou escolher os que quiser.',
+    );
+  });
+
+  it('o evento novo não se junta com outra entrada do mesmo id', () => {
+    const r = comNovidade(comNovidade(vazio(), { tipo: 'evento-novo', item: 'evento', itemId: 'e1', nome: 'Páscoa' }, '2026-11-11T12:00:00.000Z'), { tipo: 'produto-novo', item: 'produto', itemId: 'e1', nome: 'Torta' }, '2026-11-11T13:00:00.000Z');
+    expect(r.entradas.map((x) => x.tipo)).toEqual(['produto-novo', 'evento-novo']);
   });
 
   it('o que mudou no produto e na receita: uma lista curta, sem repetir, na ordem de sempre', () => {
