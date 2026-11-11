@@ -165,7 +165,15 @@ function PainelDaPlataforma({ plataforma }: { plataforma: Plataforma }) {
       ) : (
         <ul className="grid gap-3" aria-label="Lojas">
           {lista.map((b) => (
-            <li key={b.id} className="cartao flex flex-wrap items-start justify-between gap-4 p-4">
+            <li
+              key={b.id}
+              // dois cliques no cartão também entram na loja, nesta aba (11/11/2026); nos botões e links, não
+              onDoubleClick={(e) => {
+                if (b.protegido || aba !== 'buffets' || (e.target as HTMLElement).closest('a, button, input')) return;
+                void entrar(b);
+              }}
+              className="cartao flex flex-wrap items-start justify-between gap-4 p-4"
+            >
               <div className="min-w-0">
                 <h2 className="flex items-center gap-2 font-semibold">
                   <Building2 className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
@@ -176,19 +184,22 @@ function PainelDaPlataforma({ plataforma }: { plataforma: Plataforma }) {
                     {!b.protegido && <Pencil data-icone="editar" className="h-3.5 w-3.5 shrink-0 text-primary-forte" aria-hidden />}
                   </Link>
                 </h2>
-                {b.subdominios.map((s) => (
-                  <p key={s} className="mt-1 break-all text-sm">
-                    <a
-                      // padrão-dos-textos: manter (o valor guardado no banco, sem acento)
-                      href={b.protegido || b.situacao === 'em exclusao' ? enderecoDe(s) : `${baseDasVitrines}/${encodeURIComponent(b.id)}/vitrine`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="underline-offset-4 hover:underline"
-                    >
-                      {enderecoDe(s)}
-                    </a>
-                  </p>
-                ))}
+                {b.subdominios.map((s) => {
+                  // padrão-dos-textos: manter (o valor guardado no banco, sem acento)
+                  const soOEndereco = b.protegido || b.situacao === 'em exclusao';
+                  return (
+                    <p key={s} className="mt-1 break-all text-sm">
+                      <a
+                        // entrar numa loja abre na MESMA aba (pedido da dona de 11/11/2026); só o endereço público abre em outra
+                        href={soOEndereco ? enderecoDe(s) : `${baseDasVitrines}/${encodeURIComponent(b.id)}/vitrine`}
+                        {...(soOEndereco && { target: '_blank', rel: 'noreferrer' })}
+                        className="underline-offset-4 hover:underline"
+                      >
+                        {enderecoDe(s)}
+                      </a>
+                    </p>
+                  );
+                })}
                 <p className={cn('mt-1 text-sm font-medium', b.situacao === 'ativo' ? 'text-primary-forte' : 'text-destructive')}>{aba === 'excluidos' && b.apagarEm ? textoDoPrazo(b.apagarEm) : textoDaSituacao(b)}</p>
               </div>
               {!b.protegido && aba === 'excluidos' && (

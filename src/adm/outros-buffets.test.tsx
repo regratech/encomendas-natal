@@ -107,9 +107,9 @@ describe('"Outras lojas" nas telas', () => {
     expect(within(itens[0]).getByRole('link', { name: 'Buffet Bela' })).toHaveAttribute('href', '/adm/geral/lojas/b1');
     // sem domínio, o endereço é o da loja com a barra, num link que abre em outra aba (pedido da dona de 03/11/2026)
     const endereco = within(itens[0]).getByRole('link', { name: `${window.location.origin}/bela` });
-    // o link abre a vitrine com a conta do Regra 3 dentro (09/11/2026): a página que entra no buffet nesta aba nova
+    // o link abre a vitrine com a conta do Regra 3 dentro (09/11/2026), na MESMA aba (11/11/2026)
     expect(endereco).toHaveAttribute('href', '/adm/geral/lojas/b1/vitrine');
-    expect(endereco).toHaveAttribute('target', '_blank');
+    expect(endereco).not.toHaveAttribute('target');
     expect(within(itens[0]).queryByText(/depois que o domínio/)).toBeNull();
 
     await u.type(screen.getByLabelText('Buscar loja'), 'bela');
@@ -130,6 +130,10 @@ describe('"Outras lojas" nas telas', () => {
     await u.click(within(screen.getAllByRole('listitem')[0]).getByRole('button', { name: 'Entrar na loja' }));
     await waitFor(() => expect(assign).toHaveBeenCalledWith('/bela/adm/pedidos'));
     expect(servidor.pedidos.map((p) => p.endereco)).toContain('/api/plataforma/buffets/b1/entrar');
+    // dois cliques no cartão: o mesmo, nesta aba
+    assign.mockClear();
+    await u.dblClick(within(screen.getAllByRole('listitem')[0]).getByText(/^Ativ|^Suspens/));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith('/bela/adm/pedidos'));
   });
 
   it('textoDoPrazo: hora cheia sem minutos, senão com os minutos, no horário de Brasília', () => {
