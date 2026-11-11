@@ -1,3 +1,7 @@
+import { PRODUTOS_DA_PLANILHA, RECEITAS } from '@/dados/semente';
+import { NOME_DOS_MODELOS } from '@/dominio/nome-dos-modelos';
+import { emFrase } from '@/lib/titulo';
+
 /** As telas da prévia local (`/preview.html?tela=...`), cada uma em quadros do tamanho do computador e do celular. */
 interface Quadro {
   titulo: string;
@@ -37,6 +41,13 @@ const LOGOS = [
   { id: 'alto', nome: 'Logo alto' },
 ];
 
+/** Models Festa Salva (11/11/2026): o menu e a página com o nome e o ícone novos, e as janelas só de leitura (um produto e uma receita que a loja ainda não copiou). */
+const MODELOS = '/adm/nossos-modelos?previa=modelos';
+const clicar = (nome: string) => '&clicar=' + encodeURIComponent(emFrase(nome));
+const PRODUTO_DE_EXEMPLO = PRODUTOS_DA_PLANILHA[1].nome;
+const RECEITA_DE_EXEMPLO = RECEITAS[1].titulo;
+const RECEITAS_NA_PREVIA = '/adm/nossos-modelos?aba=receitas&previa=modelos' + clicar(RECEITA_DE_EXEMPLO);
+
 export const TELAS: Record<string, { titulo: string; quadros: Quadro[] }> = {
   'banner-estatico': { titulo: 'Banner estático (uma foto)', quadros: banner('banner-estatico') },
   'banner-automatico': { titulo: 'Banner em carrossel automático (3 fotos, 6 segundos cada)', quadros: banner('banner-automatico') },
@@ -56,6 +67,27 @@ export const TELAS: Record<string, { titulo: string; quadros: Quadro[] }> = {
   ...Object.fromEntries(
     PAGINAS_DAS_CONFIGURACOES.map((p) => [`configuracoes-${p.id}`, { titulo: `Configurações: ${p.nome}`, quadros: telasDasConfiguracoes(p.id, p.altura, p.alturaNoCelular) }]),
   ),
+  'models-festa-salva': {
+    titulo: `${NOME_DOS_MODELOS}: o menu e a página`,
+    quadros: [
+      { titulo: 'Computador', rota: MODELOS, largura: COMPUTADOR, altura: 1000 },
+      { titulo: 'Celular', rota: MODELOS, largura: CELULAR, altura: 1400 },
+    ],
+  },
+  'models-produto': {
+    titulo: `${NOME_DOS_MODELOS}: produto do Festa salva, só para ler`,
+    quadros: [
+      { titulo: 'Computador', rota: MODELOS + clicar(PRODUTO_DE_EXEMPLO), largura: COMPUTADOR, altura: 1100 },
+      { titulo: 'Celular', rota: MODELOS + clicar(PRODUTO_DE_EXEMPLO), largura: CELULAR, altura: 800 },
+    ],
+  },
+  'models-receita': {
+    titulo: `${NOME_DOS_MODELOS}: receita do Festa salva, só para ler`,
+    quadros: [
+      { titulo: 'Computador', rota: RECEITAS_NA_PREVIA, largura: COMPUTADOR, altura: 1100 },
+      { titulo: 'Celular', rota: RECEITAS_NA_PREVIA, largura: CELULAR, altura: 800 },
+    ],
+  },
   envio: {
     titulo: 'Orientação antes de enviar: fotos do produto e imagem da embalagem',
     quadros: [

@@ -18,7 +18,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { NOMES_DO_SISTEMA } from '@/dominio/endereco-da-loja';
 import type { Embalagem, Produto, Receita } from '@/dominio/produtos';
-import { disponibilidadeDe, PREFIXO_DAS_MIDIAS } from '@/dominio/produtos';
+import { disponibilidadeDe, PREFIXO_DAS_MIDIAS, unidadeDeVendaDe } from '@/dominio/produtos';
 import { precoDaVitrine } from '@/dominio/vitrine';
 import { mesmaCategoria } from '@/dominio/categorias';
 import { ehReceitaNova } from '@/dominio/fichas';
@@ -40,6 +40,7 @@ import {
 } from '@/dominio/novidades-do-regra3';
 import { NOVIDADES_DO_SISTEMA, type NovidadeDoSistema } from '@/dominio/novidades-do-sistema';
 import { emFrase } from '@/lib/titulo';
+import type { ProdutoParaVer, ReceitaParaVer } from '@/dominio/modelos-para-ver';
 import { NOME_DOS_MODELOS } from '@/dominio/nome-dos-modelos';
 import { avisosDaPlataforma, avisosDoBuffet, enviarAviso, guardarAviso, novoAviso } from './caixa-de-entrada';
 import { CHAVE_DOS_AVISOS_DA_PLATAFORMA } from '@/dominio/caixa-de-entrada';
@@ -1194,4 +1195,90 @@ export async function copiarDoAviso(fonte: FonteDeDados, buffetId: string, aviso
 export function comDestinatarios(avisos: readonly AvisoDaPlataforma[], buffets: readonly Destinatario[]) {
   const nomes = new Map(buffets.map((b) => [b.id, b.nome]));
   return avisos.map((a) => (a.para ? { ...a, destinatarios: a.para.flatMap((id) => nomes.get(id) ?? []) } : a));
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Abrir produtos e receitas ao clicar (pedido da dona de 11/11/2026): a loja vê, só para ler, o produto e a receita do
+// Festa salva que ainda não copiou, inteiros. Só o que o Regra 3 oferece (o produto da vitrine dele com a receita; a receita
+// marcada "Oferecer"); nunca custo, preço de compra, margem nem embalagem do Regra 3. As fotos e os vídeos saem por uma
+// rota própria, só os do produto pedido.
+
+function paraVerDaReceita(r: Receita, catalogo: CatalogoLido, preparos: readonly { id: string; nome: string }[]): ReceitaParaVer {
+  const base: ReceitaParaVer = {
+    id: r.id,
+    titulo: r.titulo,
+    categoria: r.categoria,
+    ...(r.descricao?.trim() && { descricao: r.descricao }),
+    ...(r.rendimento && { rendimento: { quantidade: r.rendimento.quantidade, unidade: r.rendimento.unidade } }),
+  };
+  if (ehReceitaNova(r)) {
+    const nomeDo = (tipo: 'insumo' | 'preparo', id: string) =>
+      tipo === 'insumo' ? (catalogo.insumos.find((i) => i.id === id)?.nome ?? 'Insumo') : (preparos.find((p) => p.id === id)?.nome ?? 'Preparo pronto');
+    return {
+      ...base,
+      ingredientes: (r.componentes ?? []).map((c) => ({ nome: nomeDo(c.tipo, c.id), quantidade: c.quantidade, unidade: c.unidade, ...(c.descricao?.trim() && { descricao: c.descricao }) })),
+      passos: r.passos ?? [],
+    };
+  }
+  return {
+    ...base,
+    preparos: r.blocos.map((b) => ({
+      nome: b.nome,
+      meta: Object.entries(b.meta ?? {})
+        .filter(([, valor]) => typeof valor === 'string' && valor.trim())
+        .map(([nome, valor]) => ({ nome, valor })),
+      ingredientes: b.ingredientes.map(([nome, quantidade, unidade]) => ({ nome, quantidade, unidade })),
+      passos: b.passos ?? [],
+      observacoes: b.observacoes ?? [],
+    })),
+  };
+}
+
+/** O produto do Festa salva inteiro, só para ler (só o oferecido; os outros recusam com `MENSAGEM_PRODUTO_DESCONHECIDO`). */
+export async function produtoParaVer(fonte: FonteDeDados, buffetId: string, id: string): Promise<ProdutoParaVer> {
+  recusarRegra3(buffetId);
+  const catalogo = await lerCatalogoDoRegra3(fonte);
+  const p = catalogo.produtos.find((x) => x.id === id);
+  if (!p || !oferecido(p, catalogo)) throw new Error(MENSAGEM_PRODUTO_DESCONHECIDO);
+  const { precos, preparos } = await precosDoRegra3(fonte);
+  const receita = catalogo.receitas.find((r) => r.id === p.receitaId);
+  const arquivo = (m: { id: string; tipo: string }) => ({ id: m.id, tipo: m.tipo });
+  return {
+    id: p.id,
+    nome: p.nome,
+    categoria: p.categoria,
+    ...(p.descricao?.trim() && { descricao: p.descricao }),
+    ...(p.pesoOuQuantidade?.trim() && { pesoOuQuantidade: p.pesoOuQuantidade }),
+    ...(p.servePessoas !== undefined && { servePessoas: p.servePessoas }),
+    unidadeDeVenda: unidadeDeVendaDe(p),
+    preco: precoDaVitrine(p, catalogo.receitas, precos, catalogo.embalagens, { insumos: catalogo.insumos, preparos }),
+    fotos: (p.fotos ?? []).map(arquivo),
+    videos: [...(p.videos ?? []), ...(p.video ? [p.video] : [])].map(arquivo),
+    ...(p.videoExterno && { videoExterno: p.videoExterno }),
+    ...(receita && { receita: paraVerDaReceita(receita, catalogo, preparos) }),
+  };
+}
+
+/** A receita do Festa salva inteira, só para ler (só a oferecida; as outras recusam com `MENSAGEM_RECEITA_DESCONHECIDA`). */
+export async function receitaParaVer(fonte: FonteDeDados, buffetId: string, id: string): Promise<ReceitaParaVer> {
+  recusarRegra3(buffetId);
+  const catalogo = await lerCatalogoDoRegra3(fonte);
+  const r = catalogo.receitasOferecidas.includes(id) ? catalogo.receitas.find((x) => x.id === id) : undefined;
+  if (!r) throw new Error(MENSAGEM_RECEITA_DESCONHECIDA);
+  return paraVerDaReceita(r, catalogo, (await precosDoRegra3(fonte)).preparos);
+}
+
+/**
+ * A chave de uma foto ou de um vídeo do produto do Festa salva, só se o produto é oferecido e o arquivo é dele (a foto,
+ * a miniatura ou o vídeo); fora disso, `undefined`. `texto`: o arquivo guardado (na fonte com Storage, a rota manda o
+ * endereço assinado e não lê).
+ */
+export async function arquivoDoModelo(fonte: FonteDeDados, produtoId: string, midiaId: string): Promise<{ chave: string; ler(): Promise<string | null> } | undefined> {
+  const catalogo = await lerCatalogoDoRegra3(fonte);
+  const p = catalogo.produtos.find((x) => x.id === produtoId);
+  if (!p || !oferecido(p, catalogo)) return undefined;
+  const ids = new Set(midiasDoProduto(p).flatMap((m) => [m.id, ...(m.miniatura ? [m.miniatura] : [])]));
+  if (!ids.has(midiaId)) return undefined;
+  const chave = PREFIXO_DAS_MIDIAS + midiaId;
+  return { chave, ler: async () => (await lerArquivosDoRegra3(fonte, [chave])).get(chave) ?? null };
 }

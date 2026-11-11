@@ -67,6 +67,7 @@ function servidor(
       return json({ festaSalva, meuBuffet, naoLidas: [...festaSalva, ...meuBuffet].filter((x) => !x.lida).length, ...(inicio.regra3 && { regra3: true }) });
     }
     if (endereco === '/api/caixa-de-entrada/copiar') return json({ ok: true });
+    if (endereco === '/api/nossos-modelos/produtos/torta-nova') return json({ produto: { id: 'torta-nova', nome: 'Torta nova', categoria: 'Tortas', descricao: 'Massa amanteigada', unidadeDeVenda: 'unidade', preco: 50, fotos: [], videos: [] } });
     if (endereco === '/api/nossos-modelos') {
       const tem = new Set(inicio.noBuffet ?? []);
       const produto = (id: string, nome: string) => ({ id, nome, categoria: 'Tortas', natal: true, noBuffet: tem.has(id) });
@@ -332,6 +333,11 @@ describe('a central de avisos nas telas', () => {
     await u.click(within(n1).getByRole('button', { name: /Novidade n1/ }));
     expect(await within(n1).findByRole('link', { name: 'Ver em Models Festa Salva' })).toHaveAttribute('href', '/adm/nossos-modelos?aba=produtos');
     expect(within(n1).queryByRole('button', { name: 'Atualizar com a versão do Festa salva' })).toBeNull();
+    // abrir ao clicar (11/11/2026): o produto do aviso, inteiro e só para ler
+    await u.click(within(n1).getByRole('button', { name: 'Ver produto' }));
+    expect(await within(await screen.findByRole('dialog')).findByText('Massa amanteigada')).toBeInTheDocument();
+    await u.click(within(screen.getByRole('dialog')).getAllByRole('button', { name: 'Fechar' })[0]);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     // nada entra sem o clique
     expect(s.pedidos.some((p) => p.endereco === '/api/caixa-de-entrada/copiar')).toBe(false);
     await u.click(within(n1).getByRole('button', { name: 'Copiar para a minha loja' }));

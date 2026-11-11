@@ -77,6 +77,9 @@ import {
   MENSAGEM_SEM_A_COPIA,
   MENSAGEM_SO_NOS_OUTROS_BUFFETS,
   nossosModelos,
+  produtoParaVer,
+  receitaParaVer,
+  arquivoDoModelo,
   MENSAGEM_SUBDOMINIO_EM_USO,
   produtosFestasalva,
   type AcaoDaPlataforma,
@@ -1823,6 +1826,52 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
       if (erro instanceof Error && erro.message === MENSAGEM_PRODUTO_DESCONHECIDO) return c.json({ erro: erro.message, acesso: true }, 400);
       return responderErro(c, erro);
     }
+  });
+  /**
+   * Abrir produtos e receitas ao clicar (pedido da dona de 11/11/2026): o produto e a receita do Festa salva que a loja
+   * ainda não copiou, inteiros e só para ler, e as fotos e os vídeos do produto. Só o administrador de outra loja (no Regra
+   * 3 os itens são dele e abrem pelas telas de sempre), e só o que o Regra 3 oferece (o servidor confere).
+   */
+  app.get('/api/nossos-modelos/produtos/:id', async (c) => {
+    const recusa = await doAdmDeOutroBuffet(c);
+    if (recusa) return recusa;
+    try {
+      return c.json({ produto: await produtoParaVer(fonte, buffetDoPedido(c).id, c.req.param('id')) });
+    } catch (erro) {
+      if (erro instanceof Error && erro.message === MENSAGEM_PRODUTO_DESCONHECIDO) return c.json({ erro: erro.message, acesso: true }, 400);
+      return responderErro(c, erro);
+    }
+  });
+
+  app.get('/api/nossos-modelos/receitas/:id', async (c) => {
+    const recusa = await doAdmDeOutroBuffet(c);
+    if (recusa) return recusa;
+    try {
+      return c.json({ receita: await receitaParaVer(fonte, buffetDoPedido(c).id, c.req.param('id')) });
+    } catch (erro) {
+      if (erro instanceof Error && erro.message === MENSAGEM_RECEITA_DESCONHECIDA) return c.json({ erro: erro.message, acesso: true }, 400);
+      return responderErro(c, erro);
+    }
+  });
+
+  // a foto ou o vídeo do produto do Festa salva: só o arquivo do produto pedido, e só de produto oferecido
+  app.get('/api/nossos-modelos/midia/:produto/:midia', async (c) => {
+    const recusa = await doAdmDeOutroBuffet(c);
+    if (recusa) return recusa;
+    const arquivo = await arquivoDoModelo(fonte, c.req.param('produto'), c.req.param('midia'));
+    if (!arquivo) return c.json({ erro: 'Arquivo não encontrado' }, 404);
+    if (fonte.enderecoDoArquivo) {
+      const endereco = await fonte.enderecoDoArquivo(REGRA_3, arquivo.chave);
+      if (!endereco) return c.json({ erro: 'Arquivo não encontrado' }, 404);
+      c.header('Cache-Control', 'private, max-age=300');
+      return c.redirect(endereco, 302);
+    }
+    const texto = await arquivo.ler();
+    const conteudo = texto === null ? '' : (JSON.parse(texto) as string);
+    const achado = /^data:((?:image|video)\/[a-z0-9.+-]+);base64,/.exec(conteudo.slice(0, 200));
+    if (!achado) return c.json({ erro: 'Arquivo não encontrado' }, 404);
+    const bytes = Buffer.from(conteudo.slice(achado[0].length), 'base64');
+    return c.body(new Uint8Array(bytes), 200, { 'Content-Type': achado[1], 'Content-Length': String(bytes.length), 'Cache-Control': 'private, max-age=300', 'X-Content-Type-Options': 'nosniff' });
   });
 
   /**

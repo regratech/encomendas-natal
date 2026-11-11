@@ -19,6 +19,7 @@ import { Bell, Megaphone, Sparkles, Store } from 'lucide-react';
 import { useEffect, useId, useMemo, useState, type FormEvent } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { EscolhaDosBuffets, escolhaPronta, JanelaDeCompartilhar, paraDaEscolha, resultadoDoEnvio, CHAVE_DOS_DESTINATARIOS, type Escolha } from '@/adm/janela-de-compartilhar';
+import { AbrirModelo } from '@/adm/modelo-do-festa-salva';
 import { AbasDasSecoes } from '@/adm/secao-de-configuracao';
 import { useSessaoAdm } from '@/autenticacao/sessao';
 import { Campo } from '@/componentes/campo';
@@ -341,6 +342,7 @@ function AcaoDoModelo({ caixa, aviso, acao }: { caixa: ClienteDaCaixa; aviso: Av
   const modelos = useMemo(() => criarNossosModelos(), []);
   const cliente = useQueryClient();
   const lista = useQuery({ queryKey: ['nossos-modelos'], queryFn: () => modelos.listar(), retry: false });
+  const [aberto, setAberto] = useState(false);
   const copiar = useMutation({
     mutationFn: () => caixa.copiarModelo(aviso.id),
     // os produtos, as receitas e os insumos mudaram: tudo é lido de novo
@@ -353,8 +355,22 @@ function AcaoDoModelo({ caixa, aviso, acao }: { caixa: ClienteDaCaixa; aviso: Av
       </p>
     );
   const doItem = acao.item === 'produto' ? lista.data?.produtos.find((p) => p.id === acao.id) : lista.data?.receitas.find((r) => r.id === acao.id);
+  // abrir ao clicar (11/11/2026): o item do aviso, inteiro (a cópia da loja ou a janela só de leitura do Festa salva)
+  const ver = doItem && (
+    <>
+      <Button variant="outline" size="sm" onClick={() => setAberto(true)}>
+        {acao.item === 'produto' ? 'Ver produto' : 'Ver receita'}
+      </Button>
+      {aberto && <AbrirModelo aberto={{ item: acao.item, id: acao.id, noBuffet: doItem.noBuffet }} regra3={lista.data?.regra3 === true} aoFechar={() => setAberto(false)} />}
+    </>
+  );
   if (aviso.atualizado || doItem?.noBuffet || (!doItem && aviso.tipo === TIPO_DO_AVISO_DE_MODELO))
-    return <AtualizarModelo caixa={caixa} avisoId={aviso.id} atualizado={aviso.atualizado === true} />;
+    return (
+      <>
+        <AtualizarModelo caixa={caixa} avisoId={aviso.id} atualizado={aviso.atualizado === true} />
+        {ver && <div className="-mt-2 px-4 pb-4 pl-9">{ver}</div>}
+      </>
+    );
   if (!doItem) return null;
   return (
     <div className="grid gap-2 px-4 pb-4 pl-9">
@@ -365,6 +381,7 @@ function AcaoDoModelo({ caixa, aviso, acao }: { caixa: ClienteDaCaixa; aviso: Av
             Ver em {NOME_DOS_MODELOS}
           </Link>
         </Button>
+        {ver}
         <Button size="sm" disabled={copiar.isPending} onClick={() => copiar.mutate()}>
           Copiar para a minha loja
         </Button>

@@ -20,7 +20,7 @@ function servidorDaPrevia(): Plugin {
         // os arquivos de exemplo no lugar da API: /api/midia/<nome> e os logos (?v=<nome do arquivo>)
         if (caminho.startsWith('/api/')) {
           const v = new URLSearchParams(busca).get('v') ?? '';
-          const nome = caminho.startsWith('/api/midia/') ? decodeURIComponent(caminho.slice('/api/midia/'.length)) : /^\/api\/(logo|logo-escuro|capa)-do-buffet$/.test(caminho) ? v : '';
+          const nome = caminho.startsWith('/api/nossos-modelos/midia/') ? decodeURIComponent(caminho.split('/').pop() ?? '') : caminho.startsWith('/api/midia/') ? decodeURIComponent(caminho.slice('/api/midia/'.length)) : /^\/api\/(logo|logo-escuro|capa)-do-buffet$/.test(caminho) ? v : '';
           if (/^[a-z0-9-]+\.svg$/.test(nome)) {
             try {
               res.setHeader('Content-Type', 'image/svg+xml');

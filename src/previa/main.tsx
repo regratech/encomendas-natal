@@ -17,6 +17,7 @@ import { criarRepositoriosLocais } from '@/dados/repositorios';
 import type { BannerDaVitrine } from '@/dominio/banner-da-vitrine';
 import { aplicarTemaGuardado } from '@/lib/tema';
 import '@/index.css';
+import { modelosDeMentira } from './modelos-de-mentira';
 import { Painel } from './painel';
 
 /** Um armazenamento só da memória desta página: a prévia nunca grava nada de verdade. */
@@ -41,7 +42,7 @@ const BANNERS: Record<string, BannerDaVitrine> = {
   'banner-manual': { modo: 'carrossel', passagem: 'manual', midias: FOTOS },
 };
 
-function montarApp(busca: URLSearchParams) {
+async function montarApp(busca: URLSearchParams) {
   // o acesso guardado no navegador, como nos testes de tela (só nesta prévia, nunca nas telas publicadas)
   registrarAcessoLocal(criarAcessoLocal);
   const previa = busca.get('previa') ?? '';
@@ -57,6 +58,8 @@ function montarApp(busca: URLSearchParams) {
     }),
   );
   const repositorios = criarRepositoriosLocais(guardado);
+  // Models Festa Salva (11/11/2026): a lista e as janelas só de leitura com dados de exemplo, numa loja ou no Regra 3
+  if (previa === 'modelos' || previa === 'modelos-regra3') await modelosDeMentira(repositorios, previa === 'modelos-regra3');
   // o administrador entrado (a vitrine do Regra 3 só abre para ele), menos na página de entrar
   try {
     if (busca.get('sem-sessao')) localStorage.removeItem('encomendas:sessao-adm');
@@ -99,6 +102,6 @@ function clicarQuandoAparecer(texto: string | null) {
 const busca = new URLSearchParams(window.location.search);
 if (window.location.pathname === '/preview.html' || !busca.get('previa')) createRoot(document.getElementById('root')!).render(<Painel tela={busca.get('tela') ?? ''} />);
 else {
-  montarApp(busca);
+  void montarApp(busca);
   clicarQuandoAparecer(busca.get('clicar'));
 }

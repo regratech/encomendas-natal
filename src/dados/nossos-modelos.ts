@@ -7,6 +7,7 @@ import { enderecoDaApi } from './base-da-api';
 import { pedir } from './plataforma';
 import { criarProdutosFestasalva } from './produtos-festasalva';
 import type { Buscar } from './remotos';
+import type { ProdutoParaVer, ReceitaParaVer } from '@/dominio/modelos-para-ver';
 
 export interface ProdutoDosModelos {
   id: string;
@@ -60,6 +61,14 @@ export function criarNossosModelos(buscar: Buscar = buscarPadrao) {
     async avisar(item: 'produto' | 'receita', id: string, recado: string): Promise<number> {
       const r = await pedir(buscar, `${base()}/avisar`, { item, id, recado });
       return typeof r.buffets === 'number' ? r.buffets : 0;
+    },
+    /** O produto do Festa salva inteiro, só para ler (11/11/2026: abrir ao clicar o que a loja ainda não copiou). */
+    async verProduto(id: string): Promise<ProdutoParaVer> {
+      return (await pedir(buscar, `${base()}/produtos/${encodeURIComponent(id)}`)).produto as ProdutoParaVer;
+    },
+    /** A receita do Festa salva inteira, só para ler. */
+    async verReceita(id: string): Promise<ReceitaParaVer> {
+      return (await pedir(buscar, `${base()}/receitas/${encodeURIComponent(id)}`)).receita as ReceitaParaVer;
     },
     async marcarNatal(id: string, natal: boolean): Promise<void> {
       await pedir(buscar, `${base()}/natal`, { id, natal });

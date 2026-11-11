@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { BookOpen, CalendarHeart, Check, ChevronDown, LibraryBig, Megaphone, Package, Search } from 'lucide-react';
+import { BookOpen, CalendarHeart, Check, ChevronDown, ChevronRight, LibraryBig, Megaphone, Package, Search } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { JanelaDeCompartilhar, resultadoDoEnvio } from '@/adm/janela-de-compartilhar';
@@ -16,6 +16,7 @@ import { NOME_DOS_MODELOS } from '@/dominio/nome-dos-modelos';
 import { TEXTO_DO_AVISO_DE_MODELO } from '@/dominio/novidades-do-regra3';
 import { emFrase } from '@/lib/titulo';
 import { cn } from '@/lib/utils';
+import { AbrirModelo, type ItemParaAbrir } from './modelo-do-festa-salva';
 import { AVISO_DE_ENCOMENDAS_EM_ABERTO, AVISO_DE_EXCLUIR, MARCA_DA_COPIA, semAcento } from './produtos-festasalva';
 
 type Aba = 'produtos' | 'receitas' | 'eventos';
@@ -80,6 +81,8 @@ export function NossosModelos() {
   const [busca] = useSearchParams();
   const [aba, setAba] = useState<Aba>(() => ABAS.find((a) => a.id === busca.get('aba'))?.id ?? 'produtos');
   const [comEncomenda, setComEncomenda] = useState(false);
+  // o produto ou a receita aberto ao clicar (11/11/2026)
+  const [aberto, setAberto] = useState<ItemParaAbrir | null>(null);
 
   const mudar = useMutation({
     // devolve os que ficaram por ter encomenda em aberto (só ao excluir)
@@ -135,6 +138,7 @@ export function NossosModelos() {
             aoMarcar={(id, valor) => natal.mutate({ id, valor })}
             aoOferecer={(id, valor) => oferecer.mutate({ id, valor })}
             aoOferecerVarias={(ids, valor) => oferecerVarias.mutate({ ids, valor })}
+            aoAbrir={(item, id) => setAberto({ item, id, noBuffet: true })}
             ocupado={natal.isPending || oferecer.isPending || oferecerVarias.isPending}
           />
         ) : aba === 'produtos' ? (
@@ -146,6 +150,7 @@ export function NossosModelos() {
             ocupado={ocupado}
             aoCopiar={copiarProdutos}
             aoExcluir={excluirProdutos}
+            aoAbrir={(i) => setAberto({ item: 'produto', id: i.id, noBuffet: i.noBuffet })}
           />
         ) : aba === 'receitas' ? (
           <ListaParaCopiar
@@ -155,9 +160,16 @@ export function NossosModelos() {
             itens={dados.receitas.map(daReceita)}
             ocupado={ocupado}
             aoCopiar={(ids) => mudar.mutateAsync({ acao: 'copiar-receitas', ids })}
+            aoAbrir={(i) => setAberto({ item: 'receita', id: i.id, noBuffet: i.noBuffet })}
           />
         ) : (
-          <Natal produtos={dados.produtos.filter((p) => p.natal)} ocupado={ocupado} aoCopiar={copiarProdutos} aoExcluir={excluirProdutos} />
+          <Natal
+            produtos={dados.produtos.filter((p) => p.natal)}
+            ocupado={ocupado}
+            aoCopiar={copiarProdutos}
+            aoExcluir={excluirProdutos}
+            aoAbrir={(i) => setAberto({ item: 'produto', id: i.id, noBuffet: i.noBuffet })}
+          />
         )}
         {comAviso && (
           <div className="mt-4 grid gap-3">
@@ -173,6 +185,7 @@ export function NossosModelos() {
           </div>
         )}
       </div>
+      {aberto && dados && <AbrirModelo aberto={aberto} regra3={dados.regra3} aoFechar={() => setAberto(null)} />}
     </div>
   );
 }
@@ -201,11 +214,13 @@ function Natal({
   ocupado,
   aoCopiar,
   aoExcluir,
+  aoAbrir,
 }: {
   produtos: ProdutoDosModelos[];
   ocupado: boolean;
   aoCopiar(ids: string[]): Promise<unknown>;
   aoExcluir(ids: string[]): Promise<unknown>;
+  aoAbrir(item: Item): void;
 }) {
   const [escolhendo, setEscolhendo] = useState(false);
   const faltam = produtos.filter((p) => !p.noBuffet).map((p) => p.id);
@@ -224,7 +239,7 @@ function Natal({
       </CabecalhoDoNatal>
       {escolhendo && (
         <div className="rounded-b-lg border-t border-border/60 bg-muted/30 p-4 sm:p-5">
-          <ListaParaCopiar rotulo="Natal" rotuloDaBusca="Buscar produto" itens={produtos.map(doProduto)} ocupado={ocupado} aoCopiar={aoCopiar} aoExcluir={aoExcluir} dentro />
+          <ListaParaCopiar rotulo="Natal" rotuloDaBusca="Buscar produto" itens={produtos.map(doProduto)} ocupado={ocupado} aoCopiar={aoCopiar} aoExcluir={aoExcluir} aoAbrir={aoAbrir} dentro />
         </div>
       )}
     </section>
@@ -270,6 +285,7 @@ function ListaParaCopiar({
   ocupado,
   aoCopiar,
   aoExcluir,
+  aoAbrir,
   dentro = false,
 }: {
   rotulo: string;
@@ -278,6 +294,8 @@ function ListaParaCopiar({
   ocupado: boolean;
   aoCopiar(ids: string[]): Promise<unknown>;
   aoExcluir?(ids: string[]): Promise<unknown>;
+  /** Abre o item (a cópia da loja ou a janela só de leitura do Festa salva). */
+  aoAbrir(item: Item): void;
   dentro?: boolean;
 }) {
   const [marcados, setMarcados] = useState<Set<string>>(new Set());
@@ -355,14 +373,17 @@ function ListaParaCopiar({
         titulo={dentro ? 'h3' : 'h2'}
         linha={(i) => (
           <li key={i.id} className={cn('flex flex-wrap items-center border-t border-border/60 first:border-t-0 sm:flex-nowrap', marcados.has(i.id) && 'bg-accent/40')}>
-            <CaixaDeSelecao
-              checked={marcados.has(i.id)}
-              onChange={() => alternar(i.id)}
-              disabled={ocupado}
-              aria-label={`${i.nome} (${i.categoria})`}
-              classeDoContorno="flex min-w-0 flex-1 basis-full items-center gap-3 py-3 pl-4 pr-3 sm:basis-0"
-              rotulo={<span className="font-medium leading-snug">{i.nome}</span>}
-            />
+            <div className="flex min-w-0 flex-1 basis-full items-stretch sm:basis-0">
+              <CaixaDeSelecao
+                checked={marcados.has(i.id)}
+                onChange={() => alternar(i.id)}
+                disabled={ocupado}
+                aria-label={`${i.nome} (${i.categoria})`}
+                classeDoContorno="flex shrink-0 items-center py-3 pl-4"
+              />
+              {/* abrir ao clicar (11/11/2026): o nome abre o item; a caixinha só marca */}
+              <BotaoDoNome nome={i.nome} aoClicar={() => aoAbrir(i)} />
+            </div>
             {i.noBuffet && (
               <div className="flex w-full pb-3 pl-12 pr-4 sm:w-auto sm:shrink-0 sm:justify-end sm:py-3 sm:pl-4">
                 <span className={MARCA_DA_COPIA}>
@@ -388,6 +409,7 @@ function NoRegra3({
   aoMarcar,
   aoOferecer,
   aoOferecerVarias,
+  aoAbrir,
   ocupado,
 }: {
   aba: Aba;
@@ -395,6 +417,7 @@ function NoRegra3({
   aoMarcar(id: string, natal: boolean): void;
   aoOferecer(id: string, oferecida: boolean): void;
   aoOferecerVarias(ids: string[], oferecida: boolean): void;
+  aoAbrir(item: 'produto' | 'receita', id: string): void;
   ocupado: boolean;
 }) {
   const caixa = useMemo(() => criarCaixaDeEntrada(), []);
@@ -413,8 +436,8 @@ function NoRegra3({
             .filter((p) => p.natal)
             .map(doProduto)
             .map((i) => (
-              <li key={i.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border/60 px-4 py-3 first:border-t-0 sm:px-5">
-                <span className="min-w-0 flex-1 font-medium leading-snug">{i.nome}</span>
+              <li key={i.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border/60 pr-4 first:border-t-0 sm:pr-5">
+                <BotaoDoNome nome={i.nome} aoClicar={() => aoAbrir('produto', i.id)} classe="pl-4 sm:pl-5" />
                 <span className="text-[13px] text-muted-foreground">{i.categoria}</span>
               </li>
             ))}
@@ -442,8 +465,8 @@ function NoRegra3({
         rotulo={ehReceitas ? 'Receitas' : 'Produtos'}
         itens={visiveis}
         linha={(i) => (
-          <li key={i.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border/60 px-4 py-3 first:border-t-0">
-            <span className="min-w-0 flex-1 basis-full font-medium leading-snug sm:basis-0">{i.nome}</span>
+          <li key={i.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border/60 px-4 pb-3 first:border-t-0 sm:pb-0">
+            <BotaoDoNome nome={i.nome} aoClicar={() => aoAbrir(ehReceitas ? 'receita' : 'produto', i.id)} classe="-mx-2 basis-full px-2 sm:basis-0" />
             {ehReceitas ? (
               <CaixaDeSelecao
                 rotulo="Oferecer"
@@ -514,5 +537,22 @@ function AvisarOsBuffets({ caixa, item, id, nome }: { caixa: ClienteDaCaixa; ite
         />
       )}
     </>
+  );
+}
+
+/** O nome do item como botão, como nas listas de Produtos: abre o item (com a seta à direita). */
+function BotaoDoNome({ nome, aoClicar, classe }: { nome: string; aoClicar(): void; classe?: string }) {
+  return (
+    <button
+      type="button"
+      onClick={aoClicar}
+      className={cn(
+        'flex min-w-0 flex-1 items-center gap-3 py-3 pl-3 pr-2 text-left transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+        classe,
+      )}
+    >
+      <span className="min-w-0 flex-1 font-medium leading-snug">{nome}</span>
+      <ChevronRight className="h-4 w-4 shrink-0 text-fraca" aria-hidden />
+    </button>
   );
 }

@@ -1,0 +1,89 @@
+/**
+ * As respostas de mentira de `/api/nossos-modelos*` para a prévia local de Models Festa Salva (11/11/2026): a lista (os
+ * produtos e as receitas do exemplo, alguns já na loja), a janela só de leitura de um produto e de uma receita (com as
+ * fotos de exemplo de `src/previa/amostras/`) e copiar. Só na prévia: nada é gravado e nada vai para o build.
+ */
+import type { Repositorios } from '@/dados/repositorios';
+import { ehReceitaNova } from '@/dominio/fichas';
+import type { Receita } from '@/dominio/produtos';
+
+const json = (dados: unknown, status = 200) => new Response(JSON.stringify(dados), { status, headers: { 'Content-Type': 'application/json' } });
+
+function paraVer(r: Receita) {
+  if (ehReceitaNova(r))
+    return {
+      id: r.id,
+      titulo: r.titulo,
+      categoria: r.categoria,
+      ...(r.descricao && { descricao: r.descricao }),
+      ...(r.rendimento && { rendimento: r.rendimento }),
+      ingredientes: (r.componentes ?? []).map((c) => ({ nome: c.id, quantidade: c.quantidade, unidade: c.unidade })),
+      passos: r.passos ?? [],
+    };
+  return {
+    id: r.id,
+    titulo: r.titulo,
+    categoria: r.categoria,
+    preparos: r.blocos.map((b) => ({
+      nome: b.nome,
+      meta: Object.entries(b.meta ?? {})
+        .filter(([, v]) => v?.trim())
+        .map(([nome, valor]) => ({ nome, valor })),
+      ingredientes: b.ingredientes.map(([nome, quantidade, unidade]) => ({ nome, quantidade, unidade })),
+      passos: b.passos ?? [],
+      observacoes: b.observacoes ?? [],
+    })),
+  };
+}
+
+/** Troca o `fetch` da página: `/api/nossos-modelos*` responde com os dados de exemplo; o resto segue como antes. */
+export async function modelosDeMentira(repos: Repositorios, regra3: boolean) {
+  const produtos = await repos.produtos.listar();
+  const receitas = await repos.receitas.listar();
+  // a cada quatro produtos e a cada três receitas, um já está na loja (os outros abrem a janela só de leitura)
+  const naLoja = new Set<string>([...produtos.filter((_, i) => i % 4 === 0).map((p) => p.id), ...receitas.filter((_, i) => i % 3 === 0).map((r) => r.id)]);
+  const original = globalThis.fetch.bind(globalThis);
+  globalThis.fetch = async (entrada: RequestInfo | URL, opcoes: RequestInit = {}) => {
+    const endereco = typeof entrada === 'string' ? entrada : entrada instanceof URL ? entrada.pathname + entrada.search : entrada.url;
+    const caminho = endereco.split('?')[0];
+    if (!caminho.startsWith('/api/nossos-modelos') && !caminho.startsWith('/api/produtos-festasalva')) return original(entrada, opcoes);
+    const corpo = opcoes.body ? JSON.parse(String(opcoes.body)) : {};
+    if (caminho === '/api/nossos-modelos')
+      return json({
+        regra3,
+        produtos: produtos.map((p) => ({ id: p.id, nome: p.nome, categoria: p.categoria, natal: true, noBuffet: !regra3 && naLoja.has(p.id) })),
+        receitas: receitas.map((r) => ({ id: r.id, titulo: r.titulo, categoria: r.categoria || 'Sem categoria', noBuffet: !regra3 && naLoja.has(r.id), ...(regra3 && { oferecida: true }) })),
+      });
+    const doProduto = /^\/api\/nossos-modelos\/produtos\/([^/]+)$/.exec(caminho);
+    if (doProduto) {
+      const p = produtos.find((x) => x.id === decodeURIComponent(doProduto[1]));
+      if (!p) return json({ erro: 'Um dos produtos escolhidos não existe mais no Festa salva. Atualize a lista e escolha de novo.' }, 400);
+      const receita = receitas.find((r) => r.id === p.receitaId);
+      return json({
+        produto: {
+          id: p.id,
+          nome: p.nome,
+          categoria: p.categoria,
+          descricao: p.descricao ?? 'Feito com ingredientes frescos, montado no dia da entrega.',
+          pesoOuQuantidade: p.pesoOuQuantidade ?? '1,2 kg',
+          servePessoas: p.servePessoas ?? 10,
+          unidadeDeVenda: p.unidadeDeVenda ?? 'unidade',
+          preco: 89.9,
+          fotos: ['foto-1.svg', 'foto-2.svg', 'foto-3.svg'].map((id) => ({ id, tipo: 'image/svg+xml' })),
+          videos: [],
+          ...(receita && { receita: paraVer(receita) }),
+        },
+      });
+    }
+    const daReceita = /^\/api\/nossos-modelos\/receitas\/([^/]+)$/.exec(caminho);
+    if (daReceita && !opcoes.body) {
+      const r = receitas.find((x) => x.id === decodeURIComponent(daReceita[1]));
+      return r ? json({ receita: paraVer(r) }) : json({ erro: 'Uma das receitas escolhidas não existe mais no Festa salva. Atualize a lista e escolha de novo.' }, 400);
+    }
+    if (caminho === '/api/produtos-festasalva/importar' || caminho === '/api/nossos-modelos/receitas/copiar') {
+      (corpo.ids as string[]).forEach((id) => naLoja.add(id));
+      return json({ ok: true });
+    }
+    return json({ erro: 'Endereço não encontrado' }, 404);
+  };
+}
