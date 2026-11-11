@@ -31,8 +31,12 @@ async function entrar(u: Usuario) {
 function servidor(regra3 = false) {
   const pedidos: { endereco: string; corpo?: Record<string, unknown> }[] = [];
   const noBuffet = new Set(['torta', 'r-torta']);
-  const foraDoNatal = new Set(['bolo']);
   const oferecidas = new Set(['r-torta']);
+  // os eventos (11/11/2026): o Natal (sem o bolo) e a Páscoa, com datas e descrição
+  let eventos: { id: string; nome: string; inicio?: string; fim?: string; descricao?: string; produtos: string[] }[] = [
+    { id: 'natal', nome: 'Natal', produtos: ['torta', 'salada'] },
+    { id: 'pascoa', nome: 'Páscoa', inicio: '2027-03-20', fim: '2027-03-28', descricao: 'Ovos e colombas', produtos: ['bolo'] },
+  ];
   const fetch = vi.fn(async (endereco: string, opcoes: RequestInit = {}) => {
     const corpo = opcoes.body ? JSON.parse(String(opcoes.body)) : undefined;
     pedidos.push({ endereco, corpo });
@@ -59,13 +63,24 @@ function servidor(regra3 = false) {
       return json({ buffets: vezes > 1 ? [...buffets, { id: 'b3', nome: 'Buffet Três', ...(endereco.includes('item=') && { temCopia: false }) }] : buffets });
     }
     if (endereco === '/api/plataforma/compartilhar') return json({ aviso: { id: 'a1' }, buffets: corpo.para === 'todos' ? 2 : corpo.para.length });
-    if (endereco === '/api/nossos-modelos/natal') {
-      if (corpo.natal) foraDoNatal.delete(corpo.id);
-      else foraDoNatal.add(corpo.id);
+    if (endereco === '/api/nossos-modelos/eventos') {
+      const novo = { id: 'novo', ...corpo, produtos: [] };
+      eventos = [...eventos, novo];
+      return json({ evento: novo });
+    }
+    const doEvento = /^\/api\/nossos-modelos\/eventos\/([^/]+)(?:\/(excluir|itens))?$/.exec(endereco);
+    if (doEvento) {
+      const [, id, acao] = doEvento;
+      if (acao === 'excluir') eventos = eventos.filter((e) => e.id !== id);
+      else if (acao === 'itens')
+        eventos = eventos.map((e) =>
+          e.id !== id ? e : { ...e, produtos: corpo.dentro ? [...e.produtos, ...(corpo.ids as string[])] : e.produtos.filter((p) => !(corpo.ids as string[]).includes(p)) },
+        );
+      else eventos = eventos.map((e) => (e.id === id ? { id, ...corpo, produtos: e.produtos } : e));
       return json({ ok: true });
     }
     if (endereco === '/api/nossos-modelos') {
-      const produto = (id: string, nome: string, categoria: string) => ({ id, nome, categoria, natal: !foraDoNatal.has(id), noBuffet: !regra3 && noBuffet.has(id) });
+      const produto = (id: string, nome: string, categoria: string) => ({ id, nome, categoria, natal: id !== 'bolo', noBuffet: !regra3 && noBuffet.has(id) });
       return json({
         regra3,
         produtos: [produto('torta', 'Torta de frango', 'Tortas'), produto('salada', 'Salada de grãos', 'Saladas'), produto('bolo', 'Bolo de cenoura', 'Bolos')],
@@ -73,6 +88,7 @@ function servidor(regra3 = false) {
           { id: 'r-torta', titulo: 'Massa de torta', categoria: 'Tortas', noBuffet: !regra3 && noBuffet.has('r-torta'), ...(regra3 && { oferecida: oferecidas.has('r-torta') }) },
           { id: 'r-salada', titulo: 'Molho da salada', categoria: 'Saladas', noBuffet: !regra3 && noBuffet.has('r-salada'), ...(regra3 && { oferecida: oferecidas.has('r-salada') }) },
         ],
+        eventos,
       });
     }
     return json({ erro: 'Endereço não encontrado' });
@@ -159,13 +175,20 @@ describe('Nossos modelos nas telas', () => {
     expect(painel().getByText(/Massa de torta/)).toBeInTheDocument();
   });
 
-  it('Eventos › Natal: o cartão mostra quantos itens o Natal tem', async () => {
+  it('Eventos: um cartão por evento, com quantos itens tem, as datas e a descrição', async () => {
     const u = userEvent.setup();
     renderizarApp('/adm/nossos-modelos');
     await entrar(u);
     await u.click(await screen.findByRole('tab', { name: 'Eventos' }));
-    const natal = (await painel().findByRole('heading', { name: 'Natal' })).closest('section')!;
+    const natal = await painel().findByRole('region', { name: 'Natal' });
     expect(within(natal).getByText('2')).toBeInTheDocument();
+    const pascoa = painel().getByRole('region', { name: 'Páscoa' });
+    expect(within(pascoa).getByText('1')).toBeInTheDocument();
+    expect(within(pascoa).getByText('De 20/03/2027 a 28/03/2027')).toBeInTheDocument();
+    expect(within(pascoa).getByText('Ovos e colombas')).toBeInTheDocument();
+    // a loja não cria nem muda eventos
+    expect(painel().queryByRole('button', { name: 'Novo evento' })).toBeNull();
+    expect(painel().queryByRole('button', { name: 'Editar' })).toBeNull();
   });
 
   it('Receitas: copia só a receita', async () => {
@@ -182,21 +205,25 @@ describe('Nossos modelos nas telas', () => {
     expect(s.pedidos.some((p) => p.endereco === '/api/produtos-festasalva/importar')).toBe(false);
   });
 
-  it('Eventos › Natal: "Pegar tudo do Natal" copia os do Natal que faltam; "Escolher itens" mostra só os do Natal', async () => {
+  it('Eventos: "Adicionar todos à minha loja" copia os do evento que faltam; "Escolher itens" mostra só os do evento', async () => {
     const u = userEvent.setup();
     renderizarApp('/adm/nossos-modelos');
     await entrar(u);
     await u.click(await screen.findByRole('tab', { name: 'Eventos' }));
-    expect(await painel().findByRole('heading', { name: 'Natal' })).toBeInTheDocument();
-    await u.click(painel().getByRole('button', { name: 'Escolher itens' }));
-    expect(painel().getByText(/Salada de grãos/)).toBeInTheDocument();
-    expect(painel().queryByText(/Bolo de cenoura/)).toBeNull();
-    await u.click(painel().getByRole('button', { name: 'Pegar tudo do Natal' }));
+    const natal = within(await painel().findByRole('region', { name: 'Natal' }));
+    await u.click(natal.getByRole('button', { name: 'Escolher itens' }));
+    expect(natal.getByText(/Salada de grãos/)).toBeInTheDocument();
+    expect(natal.queryByText(/Bolo de cenoura/)).toBeNull();
+    await u.click(natal.getByRole('button', { name: 'Adicionar todos à minha loja' }));
     await waitFor(() => expect(s.pedidos.find((p) => p.endereco === '/api/produtos-festasalva/importar')?.corpo).toEqual({ ids: ['salada'] }));
-    await waitFor(() => expect(painel().getByRole('button', { name: 'Pegar tudo do Natal' })).toBeDisabled());
+    await waitFor(() => expect(natal.getByRole('button', { name: 'Adicionar todos à minha loja' })).toBeDisabled());
+    // o outro evento, com o seu item
+    const pascoa = within(painel().getByRole('region', { name: 'Páscoa' }));
+    await u.click(pascoa.getByRole('button', { name: 'Adicionar todos à minha loja' }));
+    await waitFor(() => expect(s.pedidos.filter((p) => p.endereco === '/api/produtos-festasalva/importar').at(-1)?.corpo).toEqual({ ids: ['bolo'] }));
   });
 
-  it('no Regra 3: sem copiar; a marca do Natal de cada produto muda na hora', async () => {
+  it('no Regra 3: sem copiar e sem a marca do Natal em Produtos (o Natal é um evento)', async () => {
     s = servidor(true);
     vi.stubGlobal('fetch', s.fetch);
     const u = userEvent.setup();
@@ -205,15 +232,64 @@ describe('Nossos modelos nas telas', () => {
     await painel().findByText(/Torta de frango/);
     expect(screen.queryByRole('button', { name: 'Copiar para a minha loja' })).toBeNull();
     expect(screen.queryByText('Já está na sua loja')).toBeNull();
-    const bolo = painel().getByLabelText('Bolo de cenoura: Natal') as HTMLInputElement;
-    expect(bolo.checked).toBe(false);
-    expect((painel().getByLabelText('Torta de frango: Natal') as HTMLInputElement).checked).toBe(true);
+    expect(painel().queryByLabelText('Bolo de cenoura: Natal')).toBeNull();
+  });
+
+  it('no Regra 3, Eventos: criar um evento (o nome é obrigatório; datas e descrição opcionais)', async () => {
+    s = servidor(true);
+    vi.stubGlobal('fetch', s.fetch);
+    const u = userEvent.setup();
+    renderizarApp('/adm/nossos-modelos?aba=eventos');
+    await entrar(u);
+    await u.click(await painel().findByRole('button', { name: 'Novo evento' }));
+    const form = within(painel().getByRole('form', { name: 'Novo evento' }));
+    expect(form.getByRole('button', { name: 'Criar evento' })).toBeDisabled();
+    await u.type(form.getByLabelText('Nome do evento'), 'Dia das mães');
+    await u.type(form.getByLabelText('Início'), '2027-05-01');
+    await u.type(form.getByLabelText('Fim'), '2027-05-09');
+    await u.type(form.getByLabelText('Descrição curta'), 'Cestas e bolos');
+    await u.click(form.getByRole('button', { name: 'Criar evento' }));
+    await waitFor(() =>
+      expect(s.pedidos.find((p) => p.endereco === '/api/nossos-modelos/eventos')?.corpo).toEqual({ nome: 'Dia das mães', inicio: '2027-05-01', fim: '2027-05-09', descricao: 'Cestas e bolos' }),
+    );
+    expect(await painel().findByRole('region', { name: 'Dia das mães' })).toBeInTheDocument();
+    expect(painel().queryByRole('form', { name: 'Novo evento' })).toBeNull();
+  });
+
+  it('no Regra 3, Eventos: editar, pôr e tirar itens (muda na hora) e excluir com o aviso', async () => {
+    s = servidor(true);
+    vi.stubGlobal('fetch', s.fetch);
+    const u = userEvent.setup();
+    renderizarApp('/adm/nossos-modelos?aba=eventos');
+    await entrar(u);
+    const pascoa = within(await painel().findByRole('region', { name: 'Páscoa' }));
+    await u.click(pascoa.getByRole('button', { name: 'Editar' }));
+    const form = within(pascoa.getByRole('form', { name: 'Editar evento' }));
+    expect(form.getByLabelText('Nome do evento')).toHaveValue('Páscoa');
+    await u.clear(form.getByLabelText('Descrição curta'));
+    await u.type(form.getByLabelText('Descrição curta'), 'Ovos de chocolate');
+    await u.click(form.getByRole('button', { name: 'Salvar' }));
+    await waitFor(() =>
+      expect(s.pedidos.find((p) => p.endereco === '/api/nossos-modelos/eventos/pascoa')?.corpo).toEqual({ nome: 'Páscoa', inicio: '2027-03-20', fim: '2027-03-28', descricao: 'Ovos de chocolate' }),
+    );
+    expect(await pascoa.findByText('Ovos de chocolate')).toBeInTheDocument();
+
+    // os itens: todos os produtos, com a marca dos que estão no evento
+    await u.click(pascoa.getByRole('button', { name: 'Escolher itens' }));
+    const bolo = (await pascoa.findByLabelText('Bolo de cenoura: no evento')) as HTMLInputElement;
+    expect(bolo.checked).toBe(true);
+    await u.click(pascoa.getByLabelText('Torta de frango: no evento'));
+    await waitFor(() => expect(s.pedidos.find((p) => p.endereco === '/api/nossos-modelos/eventos/pascoa/itens')?.corpo).toEqual({ ids: ['torta'], dentro: true }));
+    await waitFor(() => expect(within(pascoa.getByRole('heading', { name: /Páscoa/ }).closest('div')!).getByText('2')).toBeInTheDocument());
     await u.click(bolo);
-    await waitFor(() => expect(s.pedidos.find((p) => p.endereco === '/api/nossos-modelos/natal')?.corpo).toEqual({ id: 'bolo', natal: true }));
-    await waitFor(() => expect((painel().getByLabelText('Bolo de cenoura: Natal') as HTMLInputElement).checked).toBe(true));
-    await u.click(screen.getByRole('tab', { name: 'Eventos' }));
-    expect(painel().queryByRole('button', { name: 'Pegar tudo do Natal' })).toBeNull();
-    expect(await painel().findByText(/Bolo de cenoura/)).toBeInTheDocument();
+    await waitFor(() => expect(s.pedidos.filter((p) => p.endereco === '/api/nossos-modelos/eventos/pascoa/itens').at(-1)?.corpo).toEqual({ ids: ['bolo'], dentro: false }));
+
+    await u.click(pascoa.getByRole('button', { name: 'Excluir' }));
+    const aviso = within(pascoa.getByRole('alertdialog'));
+    expect(aviso.getByText('Excluir o evento "Páscoa"? As lojas que já copiaram os itens continuam com eles.')).toBeInTheDocument();
+    await u.click(aviso.getByRole('button', { name: 'Excluir evento' }));
+    await waitFor(() => expect(s.pedidos.some((p) => p.endereco === '/api/nossos-modelos/eventos/pascoa/excluir')).toBe(true));
+    await waitFor(() => expect(painel().queryByRole('region', { name: 'Páscoa' })).toBeNull());
   });
 
   it('no Regra 3: a busca e os produtos por categoria', async () => {
@@ -223,7 +299,7 @@ describe('Nossos modelos nas telas', () => {
     renderizarApp('/adm/nossos-modelos');
     await entrar(u);
     const bolos = await painel().findByRole('region', { name: 'Bolos' });
-    expect(within(bolos).getByLabelText('Bolo de cenoura: Natal')).toBeInTheDocument();
+    expect(within(bolos).getByText(/Bolo de cenoura/)).toBeInTheDocument();
     await u.type(painel().getByLabelText('Buscar produto'), 'torta');
     expect(painel().queryByText(/Bolo de cenoura/)).toBeNull();
     expect(painel().getByText(/Torta de frango/)).toBeInTheDocument();
