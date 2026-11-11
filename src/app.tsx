@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useLayoutEffect, useState, type ComponentType, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
-import { Navigate, Outlet, useLocation, useRoutes, type RouteObject } from 'react-router-dom';
+import { Navigate, Outlet, useLocation, useParams, useRoutes, type RouteObject } from 'react-router-dom';
 import { NOTIFICACOES_POR_EMAIL_LIGADAS } from '@/dominio/notificacoes';
 import { Acompanhar } from '@/cliente/acompanhar';
 import { ExigeCliente, PAGINAS_DE_ACESSO } from '@/cliente/area-de-acesso';
@@ -69,6 +69,11 @@ const Configuracoes = doAdm((m) => m.Configuracoes);
 const OutrosBuffets = doAdm((m) => m.OutrosBuffets);
 const FichaDoBuffet = doAdm((m) => m.FichaDoBuffet);
 const AbrirVitrineDoBuffet = doAdm((m) => m.AbrirVitrineDoBuffet);
+const LayoutGeral = doAdm((m) => m.LayoutGeral);
+const InicioDaGeral = doAdm((m) => m.InicioDaGeral);
+const AvisosDaGeral = doAdm((m) => m.AvisosDaGeral);
+const NovidadesDaGeral = doAdm((m) => m.NovidadesDaGeral);
+const ModelosDaGeral = doAdm((m) => m.ModelosDaGeral);
 const Usuarios = doAdm((m) => m.Usuarios);
 const Notificacoes = doAdm((m) => m.Notificacoes);
 const AreaDaCozinha = pedacoDaCozinha.componente((m) => m.AreaDaCozinha);
@@ -151,12 +156,9 @@ const ROTA_DO_ADM: RouteObject = {
     // a caixa de entrada (09/11/2026): o sino do topo leva aqui (só o administrador do buffet)
     { path: 'caixa-de-entrada', element: <CaixaDeEntrada /> },
     { path: 'configuracoes', element: <Configuracoes /> },
-    // F4: só a administradora da plataforma, no Regra 3 (a tela pergunta ao servidor)
-    { path: 'outros-buffets', element: <OutrosBuffets /> },
-    // a ficha do buffet (pedido da dona de 28/10/2026)
-    { path: 'outros-buffets/:id', element: <FichaDoBuffet /> },
-    // o endereço do buffet em Outros buffets (09/11/2026): entra nele nesta aba e abre a vitrine
-    { path: 'outros-buffets/:id/vitrine', element: <AbrirVitrineDoBuffet /> },
+    // "Outras lojas" foi para a Administração geral › Lojas (11/11/2026): os endereços antigos levam para lá
+    { path: 'outros-buffets', element: <Navigate to="/adm/geral/lojas" replace /> },
+    { path: 'outros-buffets/:id/*', element: <ParaAsLojas /> },
     // os acessos da equipe (antes "Usuários E Acessos", um item do menu) ficam dentro de Configurações
     { path: 'configuracoes/acessos', element: <Usuarios /> },
     { path: 'usuarios', element: <Navigate to={AREAS.usuarios} replace /> },
@@ -170,8 +172,36 @@ const ROTA_DO_ADM: RouteObject = {
   ],
 };
 
+/** `/adm/outros-buffets/:id` (e `/vitrine`), endereços antigos: a mesma página em Administração geral › Lojas. */
+function ParaAsLojas() {
+  const { id = '', '*': resto = '' } = useParams();
+  return <Navigate to={`/adm/geral/lojas/${encodeURIComponent(id)}${resto ? `/${resto}` : ''}`} replace />;
+}
+
+/**
+ * A Administração geral (pedido da dona de 11/11/2026): só a administradora da plataforma, no endereço do Regra 3 (o
+ * layout confere a sessão e manda os outros para o ADM da loja). Topo e menu próprios; as páginas são as de antes.
+ */
+const ROTA_DA_ADMINISTRACAO_GERAL: RouteObject = {
+  path: '/adm/geral',
+  element: comEspera(<LayoutGeral />),
+  children: [
+    { index: true, element: <InicioDaGeral /> },
+    { path: 'lojas', element: <OutrosBuffets /> },
+    // a ficha da loja (pedido da dona de 28/10/2026)
+    { path: 'lojas/:id', element: <FichaDoBuffet /> },
+    // o endereço da loja (09/11/2026): entra nela nesta aba e abre a vitrine
+    { path: 'lojas/:id/vitrine', element: <AbrirVitrineDoBuffet /> },
+    { path: 'avisos', element: <AvisosDaGeral /> },
+    { path: 'novidades', element: <NovidadesDaGeral /> },
+    { path: 'modelos', element: <ModelosDaGeral /> },
+    { path: '*', element: <Navigate to="/adm/geral" replace /> },
+  ],
+};
+
 /** As duas áreas do app no endereço de um buffet: a loja do cliente em `/` e a administração em `/adm`. */
 const ROTAS_DE_SEMPRE: RouteObject[] = [
+  ROTA_DA_ADMINISTRACAO_GERAL,
   ROTA_DO_ADM,
   // a tela do entregador: fora do ADM e da loja, com acesso próprio
   { path: '/entregador/*', element: comEspera(<AreaDoEntregador />) },

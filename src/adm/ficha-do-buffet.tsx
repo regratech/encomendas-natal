@@ -21,12 +21,12 @@ import type { AdministradorDaFicha, FichaDoBuffet as Ficha, Plataforma } from '@
 import { nomeDaLojaDoNome } from '@/dominio/endereco-da-loja';
 import { MINIMO_DA_SENHA } from '@/dominio/usuarios';
 import { cn } from '@/lib/utils';
-import { CHAVE_DOS_BUFFETS, dataCurta, enderecoDe, PASSE_A_SENHA, plataformaPadrao, textoDaSituacao } from './outros-buffets';
+import { CAMINHO_DAS_LOJAS, CHAVE_DOS_BUFFETS, dataCurta, enderecoDe, PASSE_A_SENHA, plataformaPadrao, textoDaSituacao } from './outros-buffets';
 
 const mensagem = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const senhaPassada = (email: string) => `Passe ao administrador o e-mail ${email} e a senha temporária.`;
 
-/** `/adm/outros-buffets/:id`. */
+/** `/adm/geral/lojas/:id`. */
 export function FichaDoBuffet({ plataforma = plataformaPadrao }: { plataforma?: Plataforma }) {
   const { outrosBuffets, carregando } = useSessaoAdm();
   const { id = '' } = useParams();
@@ -40,13 +40,13 @@ function Conteudo({ plataforma, id }: { plataforma: Plataforma; id: string }) {
   const cliente = useQueryClient();
   const [aviso, setAviso] = useState('');
   // o endereço abre a vitrine com a conta do Regra 3 dentro (09/11/2026), como na lista de Outros buffets
-  const vitrine = useHref(`/adm/outros-buffets/${encodeURIComponent(id)}/vitrine`);
+  const vitrine = useHref(`${CAMINHO_DAS_LOJAS}/${encodeURIComponent(id)}/vitrine`);
 
   if (consulta.isLoading) return <Carregando />;
   if (consulta.isError || !consulta.data)
     return (
       <>
-        <Voltar destino="/adm/outros-buffets" className="mt-8" />
+        <Voltar destino={CAMINHO_DAS_LOJAS} className="mt-8" />
         <Alerta className="mt-4">{consulta.error ? mensagem(consulta.error) : 'Loja não encontrada.'}</Alerta>
       </>
     );
@@ -63,7 +63,7 @@ function Conteudo({ plataforma, id }: { plataforma: Plataforma; id: string }) {
 
   return (
     <>
-      <Voltar destino="/adm/outros-buffets" className="mt-8" />
+      <Voltar destino={CAMINHO_DAS_LOJAS} className="mt-8" />
       <Cabecalho titulo={ficha.nome} />
       {aviso && (
         <Alerta tipo="info" className="mb-4">

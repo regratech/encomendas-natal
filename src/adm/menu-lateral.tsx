@@ -3,7 +3,6 @@ import {
   BarChart3,
   BookOpen,
   Box,
-  Building2,
   ChefHat,
   ChevronDown,
   ClipboardList,
@@ -93,18 +92,10 @@ export const MENU_DO_ADM: Grupo[] = [
   { nome: 'Configurações', icone: Settings, area: 'configuracoes', para: AREAS.configuracoes, ativo: comeca(AREAS.configuracoes) },
 ];
 
-/** Vários buffets, F4: a aba "Outras lojas" (só a administradora da plataforma, no Regra 3). */
-export const CAMINHO_DOS_OUTROS_BUFFETS = '/adm/outros-buffets';
-const OUTROS_BUFFETS: Grupo = { nome: 'Outras lojas', icone: Building2, para: CAMINHO_DOS_OUTROS_BUFFETS, ativo: comeca(CAMINHO_DOS_OUTROS_BUFFETS) };
-
-/**
- * Com `outrosBuffets` (o servidor diz, na resposta da sessão; a tela nunca adivinha), o item "Outras lojas" entra na
- * ÚLTIMA posição, depois de "Configurações" (pedido da dona de 29/10/2026; antes ficava logo antes de "Configurações").
+/*
+ * "Outras lojas" saiu do menu da loja (Administração geral, 11/11/2026): as lojas ficam em Administração geral › Lojas
+ * (`administracao-geral.tsx`), com menu próprio.
  */
-export function comOutrosBuffets(menu: Grupo[], outrosBuffets: boolean): Grupo[] {
-  if (!outrosBuffets) return menu;
-  return [...menu, OUTROS_BUFFETS];
-}
 
 /**
  * O menu de um perfil: só os itens das áreas que ele pode abrir (`podeAcessar`, o ponto único das permissões); grupo que
@@ -131,8 +122,8 @@ function grupoDaPagina(menu: Grupo[], caminho: string, busca: URLSearchParams): 
 /** O menu em si: grupos que abrem e fecham (o da página atual abre sozinho) e o item da página atual destacado. */
 function MenuDoAdm({ aoEscolher }: { aoEscolher?(): void }) {
   const { pathname, search } = useLocation();
-  const { perfil, outrosBuffets } = useSessaoAdm();
-  const menu = comOutrosBuffets(menuDoPerfil(perfil), outrosBuffets);
+  const { perfil } = useSessaoAdm();
+  const menu = menuDoPerfil(perfil);
   const caminho = pathname.replace(/\/+$/, '');
   const busca = new URLSearchParams(search);
   const atual = grupoDaPagina(menu, caminho, busca);

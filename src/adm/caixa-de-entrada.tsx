@@ -15,7 +15,7 @@
  * Não confundir com Configurações › Notificações (`notificacoes.tsx`, o registro dos e-mails mandados aos clientes).
  */
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
-import { Bell, Megaphone, Paperclip, Sparkles, Store } from 'lucide-react';
+import { Bell, Megaphone, Paperclip, Store } from 'lucide-react';
 import { AnexosDoAviso, anexosParaEnviar, EscolhaDosAnexos, type AnexoEscolhido } from '@/adm/anexos-do-aviso';
 import { anexosDoAviso } from '@/dominio/anexos-do-aviso';
 import { useEffect, useId, useMemo, useState, type FormEvent } from 'react';
@@ -47,8 +47,11 @@ import { cn } from '@/lib/utils';
 
 export const caixaPadrao = criarCaixaDeEntrada();
 export const CHAVE_DA_CAIXA = ['caixa-de-entrada'];
-const CHAVE_DOS_ENVIADOS = ['avisos-enviados'];
-const CHAVE_DAS_NOVIDADES = ['novidades-do-regra3'];
+export const CHAVE_DOS_ENVIADOS = ['avisos-enviados'];
+export const CHAVE_DAS_NOVIDADES = ['novidades-do-regra3'];
+/** Administração geral (texto aprovado pela dona em 11/11/2026): na loja de testes, os avisos ficam na Administração geral. */
+// padrão-dos-textos: manter (texto aprovado pela dona em 11/11/2026: os nomes da Loja de Testes e da Administração geral)
+export const AVISOS_NA_ADMINISTRACAO_GERAL = 'Os avisos para as lojas ficam na Administração geral.';
 /** De quanto em quanto tempo o sino pergunta de novo (além de reler a cada mudança dos dados do buffet). */
 const INTERVALO_DO_SINO = 60_000;
 
@@ -120,7 +123,7 @@ function useCaixa(caixa: ClienteDaCaixa, ligada: boolean) {
   return useQuery({ queryKey: CHAVE_DA_CAIXA, queryFn: () => caixa.ler(), enabled: ligada, refetchInterval: INTERVALO_DO_SINO, select: comAsDestaAba });
 }
 
-const quando = (iso: string) => new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+export const quando = (iso: string) => new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 
 /** O sino do topo do ADM: leva à caixa; com o número das não lidas. */
 export function SinoDaCaixa({ caixa = caixaPadrao }: { caixa?: ClienteDaCaixa }) {
@@ -148,7 +151,7 @@ export function SinoDaCaixa({ caixa = caixaPadrao }: { caixa?: ClienteDaCaixa })
   );
 }
 
-type Aba = 'festa-salva' | 'meu-buffet' | 'novidades';
+type Aba = 'festa-salva' | 'meu-buffet';
 
 /** `/adm/caixa-de-entrada`. */
 export function CaixaDeEntrada({ caixa = caixaPadrao }: { caixa?: ClienteDaCaixa }) {
@@ -189,7 +192,7 @@ export function CaixaDeEntrada({ caixa = caixaPadrao }: { caixa?: ClienteDaCaixa
   if (consulta.isLoading) return <Carregando />;
   if (consulta.isError || !consulta.data) return <Alerta className="mt-8">Não foi possível carregar a caixa de entrada.</Alerta>;
 
-  const { festaSalva, meuBuffet, naoLidas, regra3 } = consulta.data;
+  const { festaSalva, meuBuffet, naoLidas } = consulta.data;
   const naoLidasDe = (lista: { lida: boolean }[]) => lista.filter((x) => !x.lida).length;
   const aba: Aba = escolhida ?? (naoLidasDe(festaSalva) === 0 && naoLidasDe(meuBuffet) > 0 ? 'meu-buffet' : 'festa-salva');
   const comNumero = (titulo: string, lista: { lida: boolean }[]) => (naoLidasDe(lista) > 0 ? `${titulo} (${naoLidasDe(lista)})` : titulo);
@@ -229,18 +232,14 @@ export function CaixaDeEntrada({ caixa = caixaPadrao }: { caixa?: ClienteDaCaixa
         partes={[
           { id: 'festa-salva', titulo: comNumero('Festa salva', festaSalva), icone: Megaphone },
           { id: 'meu-buffet', titulo: comNumero('Minha loja', meuBuffet), icone: Store },
-          // só a administradora da plataforma, no Regra 3 (o servidor diz): o que muda nele e as novidades do sistema
-          ...(regra3 && outrosBuffets ? [{ id: 'novidades', titulo: 'Novidades Festa salva', icone: Sparkles }] : []),
         ]}
       />
       <div role="tabpanel" id={`painel-${aba}`} aria-labelledby={`aba-${aba}`} className="mt-5 grid gap-6">
         {aba === 'festa-salva' ? (
           <>
-            {outrosBuffets && <NovoAviso caixa={caixa} />}
-            {!outrosBuffets && <ListaDeAvisos avisos={festaSalva} rotulo="Festa salva" aoAbrir={lerItem} caixa={caixa} />}
+            {/* a administradora da plataforma escreve os avisos na Administração geral › Avisos (11/11/2026) */}
+            {outrosBuffets ? <AvisosNaAdministracaoGeral /> : <ListaDeAvisos avisos={festaSalva} rotulo="Festa salva" aoAbrir={lerItem} caixa={caixa} />}
           </>
-        ) : aba === 'novidades' && regra3 && outrosBuffets ? (
-          <NovidadesDoRegra3 caixa={caixa} />
         ) : (
           <ListaDoBuffet itens={meuBuffet} aoAbrir={lerItem} />
         )}
@@ -252,12 +251,25 @@ export function CaixaDeEntrada({ caixa = caixaPadrao }: { caixa?: ClienteDaCaixa
 const CARTAO = 'rounded-lg border border-border bg-card';
 const PONTO_DE_NAO_LIDA = 'mt-1.5 h-2 w-2 shrink-0 rounded-full';
 
+/** Na loja de testes (a administradora da plataforma): a dica com o link para Avisos (texto 13 da proposta). */
+function AvisosNaAdministracaoGeral() {
+  return (
+    <p className="py-8 text-center text-muted-foreground">
+      {AVISOS_NA_ADMINISTRACAO_GERAL}{' '}
+      <Link to="/adm/geral/avisos" className="font-medium text-geral-forte underline-offset-4 hover:underline">
+        {/* padrão-dos-textos: manter (texto aprovado pela dona em 11/11/2026: Avisos é o nome da página) */}
+        Ir para Avisos
+      </Link>
+    </p>
+  );
+}
+
 function Vazia() {
   return <p className="py-8 text-center text-muted-foreground">{NENHUMA_NOVIDADE}</p>;
 }
 
 /** Os avisos (de "Festa salva" ou os enviados pelo Regra 3): o título; abrir mostra o texto. */
-function ListaDeAvisos({
+export function ListaDeAvisos({
   avisos,
   rotulo,
   aoAbrir,
@@ -339,7 +351,7 @@ function MarcaDoAviso({ conteudo }: { conteudo: boolean }) {
 }
 
 /** Para quais buffets foi (nos enviados do Regra 3). */
-function paraQuem(a: AvisoEnviado) {
+export function paraQuem(a: AvisoEnviado) {
   if (!a.para || a.paraTodos) return 'Para todas as lojas';
   return `Para: ${(a.destinatarios ?? []).join(', ')}`;
 }
@@ -473,7 +485,7 @@ function ListaDoBuffet({ itens, aoAbrir }: { itens: ComLida<ItemDoBuffet>[]; aoA
  * O Regra 3 (a administradora da plataforma): escrever um aviso para todos os buffets ou só para os escolhidos e ver os
  * enviados (com para quais buffets).
  */
-function NovoAviso({ caixa }: { caixa: ClienteDaCaixa }) {
+export function NovoAviso({ caixa }: { caixa: ClienteDaCaixa }) {
   const id = useId();
   const cliente = useQueryClient();
   const enviados = useQuery({ queryKey: CHAVE_DOS_ENVIADOS, queryFn: () => caixa.avisosEnviados() });
@@ -554,7 +566,7 @@ const compartilhadoEm = (c: { em: string; buffets: number }) => `Compartilhado e
  * A aba "Novidades do Regra 3" (só no Regra 3): o que mudou nele (uma entrada por item por dia) e as novidades do sistema,
  * a mais nova primeiro; cada uma com "Compartilhar" (a janela) e, depois, quando e com quantos buffets foi.
  */
-function NovidadesDoRegra3({ caixa }: { caixa: ClienteDaCaixa }) {
+export function NovidadesDoRegra3({ caixa }: { caixa: ClienteDaCaixa }) {
   const cliente = useQueryClient();
   const consulta = useQuery({ queryKey: CHAVE_DAS_NOVIDADES, queryFn: () => caixa.novidades() });
   const [compartilhando, setCompartilhando] = useState<LinhaDaNovidade | null>(null);

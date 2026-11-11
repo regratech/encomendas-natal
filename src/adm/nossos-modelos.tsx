@@ -88,7 +88,20 @@ function useFiltro<T extends { nome: string; categoria: string }>(itens: T[], ro
  * evento", "Editar", "Excluir" e, em "Escolher itens", uma caixinha por produto (põe e tira na hora). A marca do Natal
  * sai da aba Produtos do Regra 3 (o Natal se arruma como os outros eventos).
  */
-export function NossosModelos() {
+/**
+ * Texto aprovado pela dona (Administração geral, 11/11/2026; Opção A): de onde vêm os modelos, em Administração geral ›
+ * Modelos.
+ */
+export const DE_ONDE_VEM_OS_MODELOS =
+  // padrão-dos-textos: manter (texto aprovado pela dona em 11/11/2026: os nomes da Loja de Testes e da Administração geral)
+  'Os modelos são os produtos e receitas da Loja de Testes que estão na vitrine e têm receita. As lojas veem essa lista na hora. O que elas já copiaram só muda quando você avisa e elas atualizam.';
+
+/**
+ * `gestao` (Administração geral › Modelos, 11/11/2026): no Regra 3, Oferecer, Eventos e Avisar as lojas (só a
+ * administradora da plataforma; o servidor confere). Sem ele, no Regra 3 (a Loja de Testes), a lista como as lojas veem,
+ * só para ver, sem botões de gestão.
+ */
+export function NossosModelos({ gestao = false }: { gestao?: boolean }) {
   const api = useMemo(() => criarNossosModelos(), []);
   const consultas = useQueryClient();
   const lista = useQuery({ queryKey: ['nossos-modelos'], queryFn: () => api.listar() });
@@ -131,7 +144,8 @@ export function NossosModelos() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <Cabecalho titulo={NOME_DOS_MODELOS} icone={LibraryBig} />
+      <Cabecalho titulo={gestao ? 'Modelos' : NOME_DOS_MODELOS} icone={LibraryBig} />
+      {gestao && <p className="-mt-2 mb-6 rounded-md border border-geral bg-geral-suave px-4 py-3 text-sm leading-snug text-foreground">{DE_ONDE_VEM_OS_MODELOS}</p>}
       <div className="mb-6">
         <AbasDasSecoes rotulo={NOME_DOS_MODELOS} deitadas ativa={aba} aoEscolher={(id) => setAba(id as Aba)} partes={ABAS} />
       </div>
@@ -140,6 +154,8 @@ export function NossosModelos() {
           <Carregando />
         ) : lista.isError || !dados ? (
           <Alerta>{lista.error instanceof Error ? lista.error.message : 'Não foi possível carregar.'}</Alerta>
+        ) : dados.regra3 && !gestao ? (
+          <ComoAsLojasVeem key={aba} aba={aba} dados={dados} aoAbrir={(item, id) => setAberto({ item, id, noBuffet: true })} />
         ) : dados.regra3 ? (
           <NoRegra3
             key={aba}
@@ -743,6 +759,43 @@ function NoRegra3({
               />
             )}
             {outrosBuffets && <AvisarOsBuffets caixa={caixa} item={ehReceitas ? 'receita' : 'produto'} id={i.id} nome={i.original} />}
+          </li>
+        )}
+      />
+    </div>
+  );
+}
+
+/**
+ * Na Loja de Testes (o Regra 3 sem a gestão, decisão da dona de 11/11/2026): a lista como as lojas veem, só para ver. Os
+ * produtos, as receitas oferecidas e os eventos (o nome, as datas, a descrição e quantos itens); o nome abre o item.
+ */
+function ComoAsLojasVeem({ aba, dados, aoAbrir }: { aba: Aba; dados: Modelos; aoAbrir(item: 'produto' | 'receita', id: string): void }) {
+  const ehReceitas = aba === 'receitas';
+  const itens = ehReceitas ? dados.receitas.filter((r) => r.oferecida !== false).map(daReceita) : dados.produtos.map(doProduto);
+  const { visiveis, campoDeBusca, pilulas } = useFiltro(itens, ehReceitas ? 'Buscar receita' : 'Buscar produto');
+  if (aba === 'eventos')
+    return dados.eventos.length === 0 ? (
+      <p className="py-8 text-center text-muted-foreground">{NENHUM_EVENTO}</p>
+    ) : (
+      <div className="grid gap-4">
+        {dados.eventos.map((e) => (
+          <section key={e.id} aria-label={emFrase(e.nome)} className="cartao">
+            <CabecalhoDoEvento evento={e} quantos={produtosDo(e, dados.produtos).length} idDoTitulo={`evento-${e.id}`} />
+          </section>
+        ))}
+      </div>
+    );
+  return (
+    <div>
+      <div className="mb-4">{campoDeBusca}</div>
+      {pilulas}
+      <ListaPorCategoria
+        rotulo={ehReceitas ? 'Receitas' : 'Produtos'}
+        itens={visiveis}
+        linha={(i) => (
+          <li key={i.id} className="flex border-t border-border/60 px-1 first:border-t-0">
+            <BotaoDoNome nome={i.nome} aoClicar={() => aoAbrir(ehReceitas ? 'receita' : 'produto', i.id)} />
           </li>
         )}
       />

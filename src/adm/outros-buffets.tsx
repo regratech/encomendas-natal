@@ -6,8 +6,8 @@
  */
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Building2, LogIn, Pencil, Plus, Search, Trash2 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { Link, useHref } from 'react-router-dom';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { Link, useHref, useSearchParams } from 'react-router-dom';
 import { AbasDasSecoes } from '@/adm/secao-de-configuracao';
 import { useSessaoAdm } from '@/autenticacao/sessao';
 import { Campo } from '@/componentes/campo';
@@ -50,7 +50,12 @@ export const enderecoDe = (nome: string) => `${window.location.origin}/${nome}`;
 /** O aviso da senha temporária (o mesmo na criação do buffet e na ficha). */
 export const PASSE_A_SENHA = 'Passe esta senha ao administrador da loja.';
 
-/** `/adm/outros-buffets`. */
+/** Administração geral › Lojas (11/11/2026; antes "Outras lojas", em `/adm/outros-buffets`). */
+export const CAMINHO_DAS_LOJAS = '/adm/geral/lojas';
+/** "Nova loja" do Início da Administração geral: a lista abre direto no formulário. */
+export const CAMINHO_DA_NOVA_LOJA = `${CAMINHO_DAS_LOJAS}?nova=1`;
+
+/** `/adm/geral/lojas`. */
 export function OutrosBuffets({ plataforma = plataformaPadrao }: { plataforma?: Plataforma }) {
   const { outrosBuffets, carregando } = useSessaoAdm();
   if (!outrosBuffets) return carregando ? <Carregando /> : <Alerta className="mt-8">Você não tem acesso a esta área.</Alerta>;
@@ -61,8 +66,14 @@ function PainelDaPlataforma({ plataforma }: { plataforma: Plataforma }) {
   const consulta = useQuery({ queryKey: CHAVE, queryFn: () => plataforma.listar() });
   const cliente = useQueryClient();
   // o endereço de cada buffet abre a vitrine dele com a conta do Regra 3 dentro (09/11/2026), pela página que entra nele
-  const baseDasVitrines = useHref('/adm/outros-buffets');
-  const [criando, setCriando] = useState(false);
+  const baseDasVitrines = useHref(CAMINHO_DAS_LOJAS);
+  const [parametros, setParametros] = useSearchParams();
+  const [criando, setCriandoAgora] = useState(() => parametros.get('nova') === '1');
+  // "Nova loja" do Início (`?nova=1`): o formulário abre uma vez; cancelar ou criar volta à lista sem o `?nova`
+  const setCriando = (valor: boolean) => {
+    setCriandoAgora(valor);
+    if (!valor && parametros.has('nova')) setParametros({}, { replace: true });
+  };
   const [aviso, setAviso] = useState('');
   const [erro, setErro] = useState('');
   const [busca, setBusca] = useState('');
@@ -72,8 +83,9 @@ function PainelDaPlataforma({ plataforma }: { plataforma: Plataforma }) {
   const dominio = consulta.data?.dominio ?? null;
   const lista = useMemo(() => {
     const termo = normalizarNome(busca);
+    // o Regra 3 não entra na lista (decisão da dona de 11/11/2026): ele é a Loja de Testes, no Início
     // padrão-dos-textos: manter (o valor guardado no banco, sem acento)
-    const todos = (consulta.data?.buffets ?? []).filter((b) => (b.situacao === 'em exclusao') === (aba === 'excluidos'));
+    const todos = (consulta.data?.buffets ?? []).filter((b) => !b.protegido && (b.situacao === 'em exclusao') === (aba === 'excluidos'));
     return termo ? todos.filter((b) => normalizarNome([b.nome, ...b.subdominios].join(' ')).includes(termo)) : todos;
   }, [consulta.data, busca, aba]);
 
@@ -119,7 +131,7 @@ function PainelDaPlataforma({ plataforma }: { plataforma: Plataforma }) {
   return (
     <>
       <Cabecalho
-        titulo="Outras lojas"
+        titulo="Lojas"
         acao={
           <Button onClick={() => (setAviso(''), setCriando(true))}>
             <Plus aria-hidden />
@@ -138,7 +150,7 @@ function PainelDaPlataforma({ plataforma }: { plataforma: Plataforma }) {
       </div>
       <div className="mb-4">
         <AbasDasSecoes
-          rotulo="Outras lojas"
+          rotulo="Lojas"
           deitadas
           ativa={aba}
           aoEscolher={(id) => setAba(id as 'buffets' | 'excluidos')}
@@ -158,7 +170,7 @@ function PainelDaPlataforma({ plataforma }: { plataforma: Plataforma }) {
                 <h2 className="flex items-center gap-2 font-semibold">
                   <Building2 className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
                   {/* a ficha do buffet (pedido da dona de 28/10/2026): o cadastro dele, para ver e mudar */}
-                  <Link to={`/adm/outros-buffets/${encodeURIComponent(b.id)}`} className="inline-flex items-center gap-1.5 underline-offset-4 hover:underline">
+                  <Link to={`${CAMINHO_DAS_LOJAS}/${encodeURIComponent(b.id)}`} className="inline-flex items-center gap-1.5 underline-offset-4 hover:underline">
                     {b.nome}
                     {/* o lápis diz que a ficha se edita (28/10/2026); o Regra 3 só se consulta, então não leva */}
                     {!b.protegido && <Pencil data-icone="editar" className="h-3.5 w-3.5 shrink-0 text-primary-forte" aria-hidden />}
@@ -388,46 +400,5 @@ function NovoBuffet({
         </div>
       </form>
     </>
-  );
-}
-
-/** O aviso no topo do ADM quando esta aba está em outro buffet, com a volta ao Regra 3. */
-export function AvisoDaPlataforma({ plataforma = plataformaPadrao }: { plataforma?: Plataforma }) {
-  const { dentroDoBuffet } = useSessaoAdm();
-  const [erro, setErro] = useState('');
-  const aviso = useRef<HTMLDivElement>(null);
-  // a altura do aviso fica na página (`--altura-do-aviso`), para as barras que acompanham a rolagem ficarem logo abaixo dele
-  useEffect(() => {
-    const elemento = aviso.current;
-    if (!elemento) return;
-    const raiz = document.documentElement;
-    const medir = () => raiz.style.setProperty('--altura-do-aviso', `${elemento.offsetHeight}px`);
-    medir();
-    const observador = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(medir);
-    observador?.observe(elemento);
-    return () => {
-      observador?.disconnect();
-      raiz.style.removeProperty('--altura-do-aviso');
-    };
-  }, [dentroDoBuffet]);
-  if (!dentroDoBuffet) return null;
-  async function voltar() {
-    try {
-      // a página do Regra 3 que o servidor diz (/regra3/adm/... quando a aba estava em /<nome>/adm)
-      const { voltar: endereco } = await plataforma.sair();
-      window.location.assign(endereco);
-    } catch (e) {
-      setErro(e instanceof Error ? e.message : String(e));
-    }
-  }
-  return (
-    // amarelo com texto escuro (pedido da dona de 28/10/2026, antes era vermelho): legível no modo claro e no escuro
-    <div ref={aviso} role="status" data-aviso-da-plataforma className="sticky top-16 z-30 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 bg-[#FDE047] px-4 py-2 text-sm font-medium text-[#1C1917] print:hidden">
-      <span>Você está na loja {dentroDoBuffet.nome} como administradora da plataforma</span>
-      <Button size="sm" variant="outline" className="text-foreground" onClick={() => void voltar()}>
-        Voltar ao Regra 3
-      </Button>
-      {erro && <span>{erro}</span>}
-    </div>
   );
 }

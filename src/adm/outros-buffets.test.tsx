@@ -1,7 +1,9 @@
 /**
- * Vários buffets, F4: a aba "Outras lojas" nas telas. O item do menu vem da resposta da sessão do servidor (aqui, o
- * acesso local com a resposta trocada), na última posição; dentro de outro buffet, o aviso no topo e "Voltar ao Regra
- * 3"; a página lista, procura, cria (com o endereço conferido enquanto digita) e pede o nome digitado para suspender.
+ * Vários buffets, F4: as lojas nas telas, desde 11/11/2026 em Administração geral › Lojas (`/adm/geral/lojas`; o
+ * endereço antigo `/adm/outros-buffets` leva para lá). Só a administradora da plataforma (o servidor diz, na resposta
+ * da sessão; aqui, o acesso local com a resposta trocada); o menu da loja não tem mais "Outras lojas"; dentro de outro
+ * buffet, o indicador (a moldura) e "Voltar à administração geral"; a página lista (sem o Regra 3), procura, cria (com o
+ * endereço conferido enquanto digita) e pede o nome digitado para suspender.
  */
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -11,7 +13,7 @@ import { ACESSO_ADM_DE_TESTE as ACESSO_ADM, criarAcessoLocal } from '@/autentica
 import type { EstadoDaSessao } from '@/autenticacao/acesso';
 import { criarRepositoriosLocais } from '@/dados/repositorios';
 import { renderizarApp } from '../../testes/renderizar';
-import { comOutrosBuffets, menuDoPerfil } from './menu-lateral';
+import { MENU_DO_ADM } from './menu-lateral';
 import { textoDoPrazo } from './outros-buffets';
 
 type Usuario = ReturnType<typeof userEvent.setup>;
@@ -52,7 +54,7 @@ function servidorDaPlataforma() {
     if (endereco.endsWith('/apagar-definitivamente')) return json({ apagado: true });
     if (endereco.endsWith('/suspender')) return json({ buffet: { ...buffets[1], situacao: 'suspenso' } });
     if (endereco.endsWith('/entrar')) return json({ buffet: { id: buffets[1].id, nome: buffets[1].nome }, endereco: '/bela/adm/pedidos' });
-    if (endereco === '/api/plataforma/sair') return json({ saiu: true, voltar: '/regra3/adm/outros-buffets' });
+    if (endereco === '/api/plataforma/sair') return json({ saiu: true, voltar: '/regra3/adm/geral/lojas' });
     return json({ erro: 'Endereço não encontrado' }, 404);
   });
   return { fetch, pedidos, buffets };
@@ -73,63 +75,48 @@ describe('"Outras lojas" nas telas', () => {
     marcarDentroDeOutroBuffet(false);
   });
 
-  it('o item fica na última posição, depois de Configurações (29/10/2026), e só quando o servidor diz', () => {
-    const nomes = (outros: boolean) => comOutrosBuffets(menuDoPerfil('adm'), outros).map((g) => g.nome);
-    expect(nomes(false)).not.toContain('Outras lojas');
-    const com = nomes(true);
-    expect(com.slice(-2)).toEqual(['Configurações', 'Outras lojas']);
-    expect(com).toHaveLength(nomes(false).length + 1);
-  });
-
-  it('no menu: sem a resposta do servidor, nada; com ela, o link para a página', async () => {
+  it('"Outras lojas" saiu do menu da loja (11/11/2026), também para a administradora da plataforma', async () => {
+    expect(MENU_DO_ADM.map((g) => g.nome)).not.toContain('Outras lojas');
     const u = userEvent.setup();
-    const { unmount } = montar('/adm/pedidos', {});
-    await entrar(u);
-    await screen.findByRole('heading', { name: 'Todos os pedidos', level: 1 });
-    expect(menu().queryByRole('link', { name: 'Outras lojas' })).toBeNull();
-    unmount();
-    localStorage.clear();
     montar('/adm/pedidos', { outrosBuffets: true });
     await entrar(u);
     await screen.findByRole('heading', { name: 'Todos os pedidos', level: 1 });
-    expect(await menu().findByRole('link', { name: 'Outras lojas' })).toHaveAttribute('href', '/adm/outros-buffets');
-    expect(menu().getAllByRole('link').map((l) => l.textContent).slice(-2)).toEqual(['Configurações', 'Outras lojas']);
+    expect(menu().queryByRole('link', { name: 'Outras lojas' })).toBeNull();
+    expect(menu().getAllByRole('link').map((l) => l.textContent).at(-1)).toBe('Configurações');
   });
 
-  it('a página só abre para quem o servidor diz', async () => {
+  it('a página só abre para quem o servidor diz: os outros vão para o ADM da loja', async () => {
     const u = userEvent.setup();
     montar('/adm/outros-buffets', {});
     await entrar(u);
-    expect(await screen.findByText('Você não tem acesso a esta área.')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Todos os pedidos', level: 1 })).toBeInTheDocument();
     // nada pedido à plataforma (só a leitura da caixa do buffet pelo sino, 09/11/2026: um GET de /api/caixa-de-entrada)
     expect(servidor.pedidos.filter((p) => !(p.endereco === '/api/caixa-de-entrada' && p.metodo === 'GET'))).toEqual([]);
   });
 
   it('a lista: endereço sem domínio, situação, busca, sem ações no Regra 3; suspender pede o nome digitado', async () => {
     const u = userEvent.setup();
-    montar('/adm/outros-buffets', { outrosBuffets: true });
+    montar('/adm/geral/lojas', { outrosBuffets: true });
     await entrar(u);
     const lista = await screen.findByRole('list', { name: 'Lojas' });
     const itens = within(lista).getAllByRole('listitem');
-    expect(itens.map((i) => within(i).getByRole('heading').textContent)).toEqual(['Regra 3', 'Buffet Bela']);
-    expect(within(itens[0]).queryByRole('button')).toBeNull();
-    // o lápis (28/10/2026): nos buffets que se editam; o Regra 3 só se consulta
-    expect(itens[0].querySelector('[data-icone="editar"]')).toBeNull();
-    expect(itens[1].querySelector('[data-icone="editar"]')).not.toBeNull();
-    expect(within(itens[1]).getByRole('link', { name: 'Buffet Bela' })).toBeInTheDocument();
+    // o Regra 3 não está na lista (decisão da dona de 11/11/2026): ele é a Loja de Testes, no Início
+    expect(itens.map((i) => within(i).getByRole('heading').textContent)).toEqual(['Buffet Bela']);
+    // o lápis (28/10/2026): nos buffets que se editam
+    expect(itens[0].querySelector('[data-icone="editar"]')).not.toBeNull();
+    expect(within(itens[0]).getByRole('link', { name: 'Buffet Bela' })).toHaveAttribute('href', '/adm/geral/lojas/b1');
     // sem domínio, o endereço é o da loja com a barra, num link que abre em outra aba (pedido da dona de 03/11/2026)
-    const endereco = within(itens[1]).getByRole('link', { name: `${window.location.origin}/bela` });
+    const endereco = within(itens[0]).getByRole('link', { name: `${window.location.origin}/bela` });
     // o link abre a vitrine com a conta do Regra 3 dentro (09/11/2026): a página que entra no buffet nesta aba nova
-    expect(endereco).toHaveAttribute('href', '/adm/outros-buffets/b1/vitrine');
-    expect(within(itens[0]).getByRole('link', { name: `${window.location.origin}/regra3` })).toHaveAttribute('href', `${window.location.origin}/regra3`);
+    expect(endereco).toHaveAttribute('href', '/adm/geral/lojas/b1/vitrine');
     expect(endereco).toHaveAttribute('target', '_blank');
-    expect(within(itens[1]).queryByText(/depois que o domínio/)).toBeNull();
+    expect(within(itens[0]).queryByText(/depois que o domínio/)).toBeNull();
 
     await u.type(screen.getByLabelText('Buscar loja'), 'bela');
     expect(within(screen.getByRole('list', { name: 'Lojas' })).getAllByRole('listitem')).toHaveLength(1);
     await u.clear(screen.getByLabelText('Buscar loja'));
 
-    await u.click(within(screen.getAllByRole('listitem')[1]).getByRole('button', { name: 'Suspender' }));
+    await u.click(within(within(screen.getByRole('list', { name: 'Lojas' })).getAllByRole('listitem')[0]).getByRole('button', { name: 'Suspender' }));
     const janela = await screen.findByRole('dialog');
     const botao = within(janela).getByRole('button', { name: 'Suspender' });
     expect(botao).toBeDisabled();
@@ -140,7 +127,7 @@ describe('"Outras lojas" nas telas', () => {
     expect(servidor.pedidos.find((p) => p.endereco.endsWith('/suspender'))?.corpo).toEqual({ confirmacao: 'Buffet Bela' });
 
     // "Entrar na loja": a página inteira no endereço que o servidor diz (/<nome>/adm pelo endereço com barra)
-    await u.click(within(screen.getAllByRole('listitem')[1]).getByRole('button', { name: 'Entrar na loja' }));
+    await u.click(within(screen.getAllByRole('listitem')[0]).getByRole('button', { name: 'Entrar na loja' }));
     await waitFor(() => expect(assign).toHaveBeenCalledWith('/bela/adm/pedidos'));
     expect(servidor.pedidos.map((p) => p.endereco)).toContain('/api/plataforma/buffets/b1/entrar');
   });
@@ -153,11 +140,11 @@ describe('"Outras lojas" nas telas', () => {
 
   it('duas abas: Buffets com os ativos e suspensos, Excluídos com os em exclusão', async () => {
     const u = userEvent.setup();
-    montar('/adm/outros-buffets', { outrosBuffets: true });
+    montar('/adm/geral/lojas', { outrosBuffets: true });
     await entrar(u);
     expect(await screen.findByRole('tab', { name: 'Lojas' })).toHaveAttribute('aria-selected', 'true');
     const lista = screen.getByRole('list', { name: 'Lojas' });
-    expect(within(lista).getAllByRole('listitem').map((i) => within(i).getByRole('heading').textContent)).toEqual(['Regra 3', 'Buffet Bela']);
+    expect(within(lista).getAllByRole('listitem').map((i) => within(i).getByRole('heading').textContent)).toEqual(['Buffet Bela']);
     await u.click(screen.getByRole('tab', { name: 'Excluídos' }));
     const itens = within(screen.getByRole('list', { name: 'Lojas' })).getAllByRole('listitem');
     expect(itens).toHaveLength(1);
@@ -169,17 +156,17 @@ describe('"Outras lojas" nas telas', () => {
 
   it('Excluir: o texto novo da janela', async () => {
     const u = userEvent.setup();
-    montar('/adm/outros-buffets', { outrosBuffets: true });
+    montar('/adm/geral/lojas', { outrosBuffets: true });
     await entrar(u);
     await screen.findByRole('list', { name: 'Lojas' });
-    await u.click(within(screen.getAllByRole('listitem')[1]).getByRole('button', { name: 'Excluir' }));
+    await u.click(within(screen.getAllByRole('listitem')[0]).getByRole('button', { name: 'Excluir' }));
     const janela = await screen.findByRole('dialog');
     expect(within(janela).getByText('A loja vai para os Excluídos e será apagada definitivamente após 3 dias. Até lá, é possível desfazer.')).toBeInTheDocument();
   });
 
   it('Apagar definitivamente pede o nome e manda a confirmação', async () => {
     const u = userEvent.setup();
-    montar('/adm/outros-buffets', { outrosBuffets: true });
+    montar('/adm/geral/lojas', { outrosBuffets: true });
     await entrar(u);
     await u.click(await screen.findByRole('tab', { name: 'Excluídos' }));
     await u.click(within(screen.getByRole('listitem')).getByRole('button', { name: 'Apagar definitivamente' }));
@@ -201,7 +188,7 @@ describe('"Outras lojas" nas telas', () => {
   it('Excluídos vazio: Nenhuma loja excluída.', async () => {
     const u = userEvent.setup();
     servidor.buffets.splice(2, 1);
-    montar('/adm/outros-buffets', { outrosBuffets: true });
+    montar('/adm/geral/lojas', { outrosBuffets: true });
     await entrar(u);
     await u.click(await screen.findByRole('tab', { name: 'Excluídos' }));
     expect(await screen.findByText('Nenhuma loja excluída.')).toBeInTheDocument();
@@ -209,7 +196,7 @@ describe('"Outras lojas" nas telas', () => {
 
   it('novo buffet: o endereço com a barra sai do nome (sem campo de subdomínio), conferido no servidor; a senha temporária; sem escolha de produtos (nasce vazio, 05/11/2026)', async () => {
     const u = userEvent.setup();
-    montar('/adm/outros-buffets', { outrosBuffets: true });
+    montar('/adm/geral/lojas', { outrosBuffets: true });
     await entrar(u);
     await u.click(await screen.findByRole('button', { name: 'Nova loja' }));
     expect(screen.queryByLabelText(/subdomínio/i)).toBeNull();
@@ -233,21 +220,21 @@ describe('"Outras lojas" nas telas', () => {
   });
 
 
-  it('dentro de outro buffet: o aviso no topo, sem o item do menu, e "Voltar ao Regra 3"', async () => {
+  it('dentro de outro buffet: a moldura com o nome, sem o item do menu, e "Voltar à administração geral"', async () => {
     const u = userEvent.setup();
     montar('/adm/pedidos', { dentroDoBuffet: { id: 'b1', nome: 'Buffet Bela' } });
     await entrar(u);
     const aviso = await screen.findByRole('status');
-    expect(aviso).toHaveTextContent('Você está na loja Buffet Bela como administradora da plataforma');
-    // amarelo, não vermelho (pedido de 28/10/2026)
-    expect(aviso.className).toMatch(/bg-\[#FDE047\]/);
-    expect(aviso.className).not.toMatch(/bg-destructive/);
+    expect(aviso).toHaveTextContent('Você está na loja Buffet Bela');
+    // a cor da Administração geral (11/11/2026), na moldura em volta da tela
+    expect(aviso.className).toMatch(/bg-geral/);
+    expect(document.querySelector('[data-moldura-da-plataforma]')).not.toBeNull();
     expect(menu().queryByRole('link', { name: 'Outras lojas' })).toBeNull();
     // as fotos e os logos desta aba levam a vaga dela (o servidor confere)
     expect(comAbaNoEndereco('/api/midia/f1')).toMatch(/^\/api\/midia\/f1\?aba=/);
-    await u.click(within(aviso).getByRole('button', { name: 'Voltar ao Regra 3' }));
-    // a volta vai para onde o servidor diz (pelo endereço com barra, o Regra 3 em /regra3)
-    await waitFor(() => expect(assign).toHaveBeenCalledWith('/regra3/adm/outros-buffets'));
+    await u.click(within(aviso).getByRole('button', { name: 'Voltar à administração geral' }));
+    // a volta vai para onde o servidor diz (pelo endereço com barra, a Administração geral do Regra 3)
+    await waitFor(() => expect(assign).toHaveBeenCalledWith('/regra3/adm/geral/lojas'));
     expect(servidor.pedidos.map((p) => p.endereco)).toContain('/api/plataforma/sair');
     expect(comAbaNoEndereco('/api/midia/f1')).toBe('/api/midia/f1');
   });

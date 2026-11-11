@@ -89,7 +89,9 @@ export function areaDoCaminho(caminho: string): AreaDaTela {
  * O início da interface aberta, pelo caminho da tela (o logo de cada tela leva para lá): a loja na área do cliente, o
  * painel no ADM, `/cozinha` na cozinha e `/entregador` no entregador, seja qual for a sessão aberta no navegador.
  */
-export const inicioDaTela = (caminho: string): string => INICIO_DO_PAPEL[areaDoCaminho(caminho)];
+export const inicioDaTela = (caminho: string): string =>
+  // dentro da Administração geral, o logo leva ao Início dela (11/11/2026)
+  dentroDe(semConsulta(semPrefixoDaLoja(caminho)), INICIO_DA_ADMINISTRACAO_GERAL) ? INICIO_DA_ADMINISTRACAO_GERAL : INICIO_DO_PAPEL[areaDoCaminho(caminho)];
 
 /** O endereço da página de entrar levando o destino ("/entrar?voltar=%2Fadm%2Fpedidos"). */
 export function paginaDeEntrar(voltar?: string): string {

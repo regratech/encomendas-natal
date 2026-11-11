@@ -83,7 +83,7 @@ describe('a ficha do buffet nas telas', () => {
 
   it('clicar no buffet abre a ficha: os dados, o nome salvo, a senha redefinida e a volta à lista', async () => {
     const u = userEvent.setup();
-    montar('/adm/outros-buffets', { outrosBuffets: true });
+    montar('/adm/geral/lojas', { outrosBuffets: true });
     await entrar(u);
     const lista = await screen.findByRole('list', { name: 'Lojas' });
     // as ações da lista continuam lá
@@ -94,7 +94,7 @@ describe('a ficha do buffet nas telas', () => {
     const buffet = screen.getByRole('region', { name: 'A loja' });
     const endereco = within(buffet).getByRole('link', { name: `${window.location.origin}/bela` });
     // abre a vitrine com a conta do Regra 3 dentro (09/11/2026)
-    expect(endereco.getAttribute('href')).toMatch(/\/adm\/outros-buffets\/[^/]+\/vitrine$/);
+    expect(endereco.getAttribute('href')).toMatch(/\/adm\/geral\/lojas\/[^/]+\/vitrine$/);
     expect(endereco).toHaveAttribute('target', '_blank');
     expect(within(buffet).queryByText(/depois que o domínio/)).toBeNull();
     expect(within(buffet).getByText('Ativo')).toBeInTheDocument();
@@ -146,7 +146,7 @@ describe('a ficha do buffet nas telas', () => {
 
     // a volta à lista
     await u.click(screen.getByRole('link', { name: 'Voltar' }));
-    expect(await screen.findByRole('heading', { name: 'Outras lojas', level: 1 })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Lojas', level: 1 })).toBeInTheDocument();
   });
 
   it('o Regra 3: a ficha só para ver (sem campos nem botões de mudar)', async () => {
@@ -159,11 +159,11 @@ describe('a ficha do buffet nas telas', () => {
     expect(screen.queryByRole('button', { name: /Salvar|Redefinir senha|Desativar|Adicionar administrador/ })).toBeNull();
   });
 
-  it('sem a resposta do servidor da plataforma, a ficha não abre', async () => {
+  it('sem a resposta do servidor da plataforma, a ficha não abre (o endereço antigo leva à Administração geral, que manda para a loja)', async () => {
     const u = userEvent.setup();
     montar('/adm/outros-buffets/b1', {});
     await entrar(u);
-    expect(await screen.findByText('Você não tem acesso a esta área.')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Todos os pedidos', level: 1 })).toBeInTheDocument();
     // nada pedido à plataforma (só a leitura da caixa do buffet pelo sino, 09/11/2026: um GET de /api/caixa-de-entrada)
     expect(servidor.pedidos.filter((p) => !(p.endereco === '/api/caixa-de-entrada' && p.metodo === 'GET'))).toEqual([]);
   });

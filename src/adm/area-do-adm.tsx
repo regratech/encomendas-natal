@@ -8,7 +8,8 @@ import { Suspense, useState } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { SinoDaCaixa } from './caixa-de-entrada';
 import { BotaoDoMenu, MenuFixo, PainelDoMenu, useMenuLateral } from './menu-lateral';
-import { AvisoDaPlataforma } from './outros-buffets';
+import { SeloDaLojaDeTestes } from './administracao-geral';
+import { IndicadorDaEntrada } from './indicador-da-entrada';
 import { ProvedorDaGuardaDeSaida, useSairComGuarda } from './rascunho-do-produto';
 import { useSessao, useSessaoAdm, useSessaoCliente } from '@/autenticacao/sessao';
 import { prefixoDaLoja } from '@/dominio/endereco-da-loja';
@@ -31,6 +32,7 @@ export { Entregas } from './entregas';
 export { Usuarios } from './usuarios';
 export { Insumos } from './insumos';
 export { OutrosBuffets } from './outros-buffets';
+export { AvisosDaGeral, InicioDaGeral, LayoutGeral, ModelosDaGeral, NovidadesDaGeral } from './administracao-geral';
 export { FichaDoBuffet } from './ficha-do-buffet';
 export { AbrirVitrineDoBuffet } from './abrir-vitrine-do-buffet';
 export { Notificacoes } from './notificacoes';
@@ -65,7 +67,7 @@ function BotaoSairDoAdm({ sair }: { sair(): void }) {
  * leva à primeira que ele acessa.
  */
 export function LayoutAdm() {
-  const { logado, sair, perfil } = useSessaoAdm();
+  const { logado, sair, perfil, outrosBuffets } = useSessaoAdm();
   const { raiz } = useSessao();
   const { conta } = useSessaoCliente();
   const [saindo, setSaindo] = useState(false);
@@ -104,10 +106,12 @@ export function LayoutAdm() {
         esquerda={logado ? <BotaoDoMenu aoClicar={menu.alternar} expandido={menu.expandido} /> : undefined}
         // a caixa de entrada (09/11/2026): só o administrador do buffet (o sino confere o perfil)
         sino={logado ? <SinoDaCaixa /> : undefined}
+        // a Loja de Testes (11/11/2026): o selo só para a administradora da plataforma, no ADM do Regra 3
+        selo={logado && outrosBuffets ? <SeloDaLojaDeTestes /> : undefined}
         direita={logado ? <BotaoSairDoAdm sair={() => void sairDoAdm()} /> : undefined}
       />
-      {/* F4: esta aba está em outro buffet (a administradora da plataforma) */}
-      {logado && <AvisoDaPlataforma />}
+      {/* a administradora da plataforma: dentro de outra loja (só nesta aba) ou na Loja de Testes (11/11/2026) */}
+      {logado && <IndicadorDaEntrada />}
       <div className="flex">
         {logado && <MenuFixo recolhido={menu.recolhido} />}
         {/* em Entregas, corta o que passar da tela, sem criar rolagem lateral na página (o quadro rola por dentro) */}

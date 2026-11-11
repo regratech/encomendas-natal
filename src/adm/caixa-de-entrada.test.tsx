@@ -266,7 +266,7 @@ describe('caixa de entrada nas telas', () => {
     s = servidor({ enviados: [AVISO] });
     vi.stubGlobal('fetch', s.fetch);
     const u = userEvent.setup();
-    montar('/adm/caixa-de-entrada', { outrosBuffets: true });
+    montar('/adm/geral/avisos', { outrosBuffets: true });
     await entrar(u);
     expect(await screen.findByRole('heading', { name: 'Novo aviso' })).toBeInTheDocument();
     const enviados = await screen.findByRole('list', { name: 'Avisos enviados' });
@@ -280,6 +280,18 @@ describe('caixa de entrada nas telas', () => {
     expect(await within(enviados).findByText('Novidade')).toBeInTheDocument();
     expect(screen.getByLabelText('Título')).toHaveValue('');
     expect(screen.getByLabelText('Texto')).toHaveValue('');
+  });
+
+  it('na Loja de Testes (a administradora da plataforma): sem as abas da plataforma; a dica leva a Avisos da Administração geral', async () => {
+    s = servidor({ regra3: true, enviados: [AVISO] });
+    vi.stubGlobal('fetch', s.fetch);
+    const u = userEvent.setup();
+    montar('/adm/caixa-de-entrada', { outrosBuffets: true });
+    await entrar(u);
+    expect(await screen.findByText('Os avisos para as lojas ficam na Administração geral.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ir para Avisos' })).toHaveAttribute('href', '/adm/geral/avisos');
+    expect(screen.queryByRole('tab', { name: 'Novidades Festa salva' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Novo aviso' })).toBeNull();
   });
 
   it('sem o administrador (a página de entrar): nem o sino, nem a caixa', async () => {
@@ -370,9 +382,8 @@ describe('a central de avisos nas telas', () => {
     const s = servidor({ regra3: true });
     vi.stubGlobal('fetch', s.fetch);
     const u = userEvent.setup();
-    montar('/adm/caixa-de-entrada', { outrosBuffets: true });
+    montar('/adm/geral/novidades', { outrosBuffets: true });
     await entrar(u);
-    await u.click(await screen.findByRole('tab', { name: 'Novidades Festa salva' }));
     const lista = await screen.findByRole('list', { name: 'Novidades Festa salva' });
     const linhas = within(lista).getAllByRole('listitem');
     expect(linhas).toHaveLength(3);
@@ -407,9 +418,8 @@ describe('a central de avisos nas telas', () => {
     const s = servidor({ regra3: true });
     vi.stubGlobal('fetch', s.fetch);
     const u = userEvent.setup();
-    montar('/adm/caixa-de-entrada', { outrosBuffets: true });
+    montar('/adm/geral/novidades', { outrosBuffets: true });
     await entrar(u);
-    await u.click(await screen.findByRole('tab', { name: 'Novidades Festa salva' }));
     const lista = await screen.findByRole('list', { name: 'Novidades Festa salva' });
     await u.click(within(within(lista).getAllByRole('listitem')[1]).getByRole('button', { name: 'Compartilhar' }));
     const janela = within(await screen.findByRole('dialog'));
@@ -427,9 +437,8 @@ describe('a central de avisos nas telas', () => {
   it('o produto fora de Nossos modelos (proposta 10d): a janela mostra por quê e não deixa compartilhar', async () => {
     vi.stubGlobal('fetch', servidor({ regra3: true, foraDosModelos: true }).fetch);
     const u = userEvent.setup();
-    montar('/adm/caixa-de-entrada', { outrosBuffets: true });
+    montar('/adm/geral/novidades', { outrosBuffets: true });
     await entrar(u);
-    await u.click(await screen.findByRole('tab', { name: 'Novidades Festa salva' }));
     const lista = await screen.findByRole('list', { name: 'Novidades Festa salva' });
     await u.click(within(within(lista).getAllByRole('listitem')[0]).getByRole('button', { name: 'Compartilhar' }));
     const janela = within(await screen.findByRole('dialog'));
@@ -461,7 +470,7 @@ describe('a central de avisos nas telas', () => {
     const s = servidor({ enviados: [AVISO] });
     vi.stubGlobal('fetch', s.fetch);
     const u = userEvent.setup();
-    montar('/adm/caixa-de-entrada', { outrosBuffets: true });
+    montar('/adm/geral/avisos', { outrosBuffets: true });
     await entrar(u);
     const enviados = await screen.findByRole('list', { name: 'Avisos enviados' });
     expect(within(enviados).getByText('Para todas as lojas')).toBeInTheDocument();

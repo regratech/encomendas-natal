@@ -235,11 +235,38 @@ describe('Nossos modelos nas telas', () => {
     expect(painel().queryByLabelText('Bolo de cenoura: Natal')).toBeNull();
   });
 
+  it('na Loja de Testes (11/11/2026): a lista como as lojas veem, só para ver; a gestão fica na Administração geral', async () => {
+    s = servidor(true);
+    vi.stubGlobal('fetch', s.fetch);
+    const u = userEvent.setup();
+    comoDaPlataforma('/adm/nossos-modelos');
+    await entrar(u);
+    await painel().findByText(/Torta de frango/);
+    expect(screen.queryByRole('button', { name: /Avisar as lojas/ })).toBeNull();
+    await u.click(screen.getByRole('tab', { name: 'Receitas' }));
+    await painel().findByPlaceholderText('Buscar receita');
+    expect(painel().queryByLabelText('Molho da salada: oferecer')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Oferecer todas' })).toBeNull();
+    await u.click(screen.getByRole('tab', { name: 'Eventos' }));
+    expect(screen.queryByRole('button', { name: 'Novo evento' })).toBeNull();
+    expect(screen.queryByText(/Os modelos são os produtos e receitas da Loja de Testes/)).toBeNull();
+  });
+
+  it('na Administração geral › Modelos: o aviso de onde vêm os modelos e a gestão', async () => {
+    s = servidor(true);
+    vi.stubGlobal('fetch', s.fetch);
+    const u = userEvent.setup();
+    comoDaPlataforma('/adm/geral/modelos?aba=receitas');
+    await entrar(u);
+    expect(await screen.findByText(/Os modelos são os produtos e receitas da Loja de Testes que estão na vitrine e têm receita/)).toBeInTheDocument();
+    expect(await painel().findByLabelText('Molho da salada: oferecer')).toBeInTheDocument();
+  });
+
   it('no Regra 3, Eventos: criar um evento (o nome é obrigatório; datas e descrição opcionais)', async () => {
     s = servidor(true);
     vi.stubGlobal('fetch', s.fetch);
     const u = userEvent.setup();
-    renderizarApp('/adm/nossos-modelos?aba=eventos');
+    comoDaPlataforma('/adm/geral/modelos?aba=eventos');
     await entrar(u);
     await u.click(await painel().findByRole('button', { name: 'Novo evento' }));
     const form = within(painel().getByRole('form', { name: 'Novo evento' }));
@@ -260,7 +287,7 @@ describe('Nossos modelos nas telas', () => {
     s = servidor(true);
     vi.stubGlobal('fetch', s.fetch);
     const u = userEvent.setup();
-    renderizarApp('/adm/nossos-modelos?aba=eventos');
+    comoDaPlataforma('/adm/geral/modelos?aba=eventos');
     await entrar(u);
     const pascoa = within(await painel().findByRole('region', { name: 'Páscoa' }));
     await u.click(pascoa.getByRole('button', { name: 'Editar' }));
@@ -309,7 +336,7 @@ describe('Nossos modelos nas telas', () => {
     s = servidor(true);
     vi.stubGlobal('fetch', s.fetch);
     const u = userEvent.setup();
-    renderizarApp('/adm/nossos-modelos');
+    comoDaPlataforma('/adm/geral/modelos');
     await entrar(u);
     await u.click(await screen.findByRole('tab', { name: 'Receitas' }));
     const molho = (await painel().findByLabelText('Molho da salada: oferecer')) as HTMLInputElement;
@@ -326,7 +353,7 @@ describe('Nossos modelos nas telas', () => {
     s = servidor(true);
     vi.stubGlobal('fetch', s.fetch);
     const u = userEvent.setup();
-    renderizarApp('/adm/nossos-modelos');
+    comoDaPlataforma('/adm/geral/modelos');
     await entrar(u);
     await u.click(await screen.findByRole('tab', { name: 'Receitas' }));
     await painel().findByLabelText('Molho da salada: oferecer');
@@ -354,7 +381,7 @@ describe('Nossos modelos nas telas', () => {
     s = servidor(true);
     vi.stubGlobal('fetch', s.fetch);
     const u = userEvent.setup();
-    comoDaPlataforma('/adm/nossos-modelos');
+    comoDaPlataforma('/adm/geral/modelos');
     await entrar(u);
     await painel().findByText(/Torta de frango/);
     const torta = within(linhaDa('Torta de frango'));

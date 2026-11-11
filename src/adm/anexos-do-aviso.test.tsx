@@ -81,7 +81,7 @@ describe('anexos dos avisos nas telas', () => {
     const s = servidor();
     vi.stubGlobal('fetch', s.fetch);
     const u = userEvent.setup();
-    montar('/adm/caixa-de-entrada', { outrosBuffets: true });
+    montar('/adm/geral/avisos', { outrosBuffets: true });
     await entrar(u);
     const form = within((await screen.findByRole('heading', { name: 'Novo aviso' })).closest('form')!);
     await u.type(form.getByLabelText('Título'), 'Catálogo novo');

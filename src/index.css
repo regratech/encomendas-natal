@@ -27,6 +27,14 @@
     --atencao: 35 88% 33%;
     --erro: 5 58% 45%;
     --sombra: 30 25% 20%;
+    /*
+     * a Administração geral (pedido da dona de 11/11/2026): amarela, fora da identidade da loja. O amarelo é fundo (com
+     * a tinta escura por cima, `--sobre-geral`: 13:1) e borda; texto e ícone sobre o branco usam `--geral-forte` (6:1).
+     */
+    --geral: 50 97% 56%;
+    --geral-suave: 52 100% 92%;
+    --geral-forte: 32 92% 27%;
+    --sobre-geral: 30 20% 10%;
     color-scheme: light;
   }
 
@@ -51,6 +59,10 @@
       --atencao: 40 75% 63%;
       --erro: 6 79% 72%;
       --sombra: 0 0% 0%;
+      --geral: 50 92% 58%;
+      --geral-suave: 46 45% 14%;
+      --geral-forte: 50 92% 64%;
+      --sobre-geral: 30 20% 8%;
       color-scheme: dark;
     }
   }
