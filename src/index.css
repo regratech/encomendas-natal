@@ -29,14 +29,15 @@
     --sombra: 30 25% 20%;
     /*
      * a Administração geral (pedido da dona de 11/11/2026). O amarelo forte saiu (11/11/2026): agora são as cores do
-     * sistema. `--geral` (fundo do item escolhido, do selo e dos botões, com `--sobre-geral` por cima) e `--geral-forte`
-     * (texto e ícone sobre o branco) são a cor principal em uso; `--geral-suave` é uma superfície clara e quente (a
-     * barra do menu, os cartões). A opção 2 da prévia (`data-cores-da-geral='2'`) usa o ocre do sistema, sempre o mesmo.
+     * sistema, e a dona escolheu o OCRE do sistema (opção 2 da prévia), o mesmo em todas as lojas, seja qual for o
+     * conjunto de cores de cada uma. `--geral` (fundo do item escolhido, do selo e dos botões, com `--sobre-geral` por
+     * cima) e `--geral-forte` (texto e ícone sobre o branco) são o ocre; `--geral-suave` é uma superfície clara e quente
+     * (a barra do menu, os cartões). Ficam fora de `cssDoConjunto`: nenhum conjunto muda estas cores.
      */
-    --geral: var(--destaque);
-    --geral-forte: var(--destaque-forte);
-    --sobre-geral: var(--sobre-destaque);
-    --geral-suave: 36 45% 95%;
+    --geral: 36 76% 35%;
+    --geral-forte: 35 84% 31%;
+    --sobre-geral: 0 0% 100%;
+    --geral-suave: 40 60% 94%;
     color-scheme: light;
   }
 
@@ -61,24 +62,11 @@
       --atencao: 40 75% 63%;
       --erro: 6 79% 72%;
       --sombra: 0 0% 0%;
-      --geral-suave: 30 16% 14%;
-      color-scheme: dark;
-    }
-  }
-
-  /* a opção 2 das cores da Administração geral (11/11/2026): o ocre do sistema, o mesmo em todas as lojas */
-  :root[data-cores-da-geral='2'] {
-    --geral: 36 76% 35%;
-    --geral-forte: 35 84% 31%;
-    --sobre-geral: 0 0% 100%;
-    --geral-suave: 40 60% 94%;
-  }
-  @media screen {
-    :root.dark[data-cores-da-geral='2'] {
       --geral: 37 74% 57%;
       --geral-forte: 38 85% 66%;
       --sobre-geral: 36 69% 6%;
       --geral-suave: 38 40% 13%;
+      color-scheme: dark;
     }
   }
 
