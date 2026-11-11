@@ -250,14 +250,14 @@ describe('Nossos modelos: a regra dura (nenhum produto sem a receita)', () => {
     }
   }
 
-  it('em todo caminho de cópia (Produtos, Pegar tudo do Natal, Escolher itens do Natal) o produto vem com a receita', async () => {
+  it('em todo caminho de cópia (Produtos, Adicionar todos à minha loja, Escolher itens do Natal) o produto vem com a receita', async () => {
     const { buffet, dona } = await montar();
     await marcarNatal(dona, P2.id, false);
     // Produtos
     const b = await buffet('b');
     expect((await copiarProdutos(b.adm, [P1.id])).status).toBe(200);
     await todosComAReceita(b.adm);
-    // Pegar tudo do Natal: os do Natal que a lista mostra
+    // Adicionar todos à minha loja: os do Natal que a lista mostra
     const c = await buffet('c');
     const doNatal = (await modelos(c.adm)).produtos.filter((p) => p.natal).map((p) => p.id);
     expect(doNatal).not.toContain(P2.id);
