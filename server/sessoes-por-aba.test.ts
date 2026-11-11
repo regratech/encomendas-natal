@@ -130,7 +130,7 @@ describe('sessões por aba no mesmo navegador', () => {
     await conferirTodas(abas);
     relogio.avancar(61 * 60 * 1000);
     await conferirTodas(abas);
-    // 12 horas depois do login, as sessões da equipe e do administrador acabam; a da cliente (30 dias) continua
+    // 12 horas depois do login, as sessões da equipe e do administrador acabam; a da cliente (90 dias sem voltar) continua
     relogio.avancar(12 * 60 * 60 * 1000);
     expect(await e2.chamar('entregador', 'painel')).toBe(401);
     expect(await abas.find((x) => x.vaga === 'aba-cli')!.a.chamar('pedidos', 'daConta', 'x')).toBe(200);

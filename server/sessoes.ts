@@ -39,13 +39,29 @@ export type TipoDeSessao = (typeof TIPOS_DE_SESSAO)[number];
 export type TipoDaEquipe = 'entregador' | 'cozinha';
 export const ehTipoDaEquipe = (tipo: unknown): tipo is TipoDaEquipe => tipo === 'entregador' || tipo === 'cozinha';
 
-/** Quanto tempo cada sessão vale depois de entrar. */
+const UM_DIA = 24 * 60 * 60 * 1000;
+
+/**
+ * Quanto tempo cada sessão vale, no máximo, depois de entrar (mesmo renovando). O cliente (11/11/2026, pedido da dona:
+ * quem entrou numa loja não precisa entrar de novo cada vez que volta): até 1 ano, enquanto voltar (`JANELA_SEM_USO`).
+ */
 export const DURACAO_DA_SESSAO: Record<TipoDeSessao, number> = {
   adm: 12 * 60 * 60 * 1000,
   entregador: 12 * 60 * 60 * 1000,
   cozinha: 12 * 60 * 60 * 1000,
-  cliente: 30 * 24 * 60 * 60 * 1000,
+  cliente: 365 * UM_DIA,
 };
+
+/**
+ * As sessões que valem enquanto são usadas (11/11/2026): a do cliente acaba depois de 90 dias sem voltar à loja; cada
+ * volta empurra o prazo (no cofre e no cookie), no máximo uma vez por dia, sem passar de `DURACAO_DA_SESSAO`. As outras
+ * não têm janela: valem o tempo delas desde que a pessoa entrou.
+ */
+export const JANELA_SEM_USO: Partial<Record<TipoDeSessao, number>> = { cliente: 90 * UM_DIA };
+/** A janela só anda quando ganha pelo menos isto (o banco não é gravado a cada pedido). */
+const ANDAR_A_JANELA_A_CADA = UM_DIA;
+/** Depois de uma falha ao estender (a migração da janela ainda não aplicada, o banco fora), espera antes de tentar. */
+const ESPERA_DEPOIS_DE_FALHAR = 10 * 60 * 1000;
 
 /** A vaga dos pedidos que não dizem a aba (telas de antes da troca, os testes do servidor). */
 export const ABA_PADRAO = '0';
@@ -266,6 +282,11 @@ export interface CofreDeSessoes {
   guardar(chave: string, sessao: Omit<SessaoGuardada, 'versao'>): Promise<void>;
   /** Troca os tokens só se a versão ainda é `versao` (`false`: outro pedido trocou antes). */
   trocar(chave: string, versao: number, tokens: SessaoDoSupabase): Promise<boolean>;
+  /**
+   * A janela da sessão que anda (`JANELA_SEM_USO`): só a validade muda, para `expiraEm` (ms), e só se a sessão ainda
+   * existe e vale (`false`: não existe mais). Os tokens e a versão ficam como estão.
+   */
+  estender?(chave: string, expiraEm: number): Promise<boolean>;
   apagar(chave: string): Promise<void>;
 }
 
@@ -309,6 +330,12 @@ export function criarCofreNaMemoria(agora: () => number = Date.now): CofreDeSess
       const s = guardadas.get(chave);
       if (!s || s.versao !== versao) return false;
       guardadas.set(chave, { ...s, tokens: { ...tokens }, versao: versao + 1 });
+      return true;
+    },
+    async estender(chave, expiraEm) {
+      const s = guardadas.get(chave);
+      if (!s || s.expiraEm <= agora()) return false;
+      guardadas.set(chave, { ...s, expiraEm });
       return true;
     },
     async apagar(chave) {
@@ -377,6 +404,10 @@ function cofreSupabaseDoBuffet(cliente: { rpc: ChamadaRpc }, buffet: string): Co
           p_token_de_renovacao: tokens.tokenDeRenovacao,
         })) === true
       );
+    },
+    async estender(chave, expiraEm) {
+      // a migração `20261111120000_janela-da-sessao-do-cliente.sql`
+      return (await chamar('estender_sessao_da_aba', { p_chave: chave, p_expira_em: new Date(expiraEm).toISOString() })) === true;
     },
     async apagar(chave) {
       await chamar('apagar_sessao_da_aba', { p_chave: chave });
@@ -463,7 +494,30 @@ export function criarSessoes(
     };
   }
 
-  const restante = (tipo: TipoDeSessao, d: Declaracoes) => DURACAO_DA_SESSAO[tipo] - (agora() - entrouEm(d) * 1000);
+  /** O prazo de uma sessão que começa agora: o que falta do tempo dela e, com janela, no máximo a janela. */
+  const restante = (tipo: TipoDeSessao, d: Declaracoes) => Math.min(DURACAO_DA_SESSAO[tipo] - (agora() - entrouEm(d) * 1000), JANELA_SEM_USO[tipo] ?? Infinity);
+
+  /** Até quando o cofre não tenta estender de novo, depois de uma falha (ms). */
+  let estenderDepoisDe = 0;
+  /**
+   * A janela anda (`JANELA_SEM_USO`): a sessão usada agora vale mais a janela inteira a partir de agora, sem passar do
+   * tempo dela desde que a pessoa entrou. Só grava quando ganha pelo menos um dia. Devolve a sessão com o prazo novo, ou
+   * `undefined` quando não andou (sem janela, pouco ganho, o cofre não estende, uma falha: a sessão segue como estava).
+   */
+  async function andarAJanela(cofre: CofreDeSessoes, chave: string, guardada: SessaoGuardada, d: Declaracoes): Promise<SessaoGuardada | undefined> {
+    const janela = JANELA_SEM_USO[guardada.tipo];
+    if (!janela || !cofre.estender || agora() < estenderDepoisDe) return undefined;
+    const ate = Math.min(agora() + janela, entrouEm(d) * 1000 + DURACAO_DA_SESSAO[guardada.tipo]);
+    if (ate - guardada.expiraEm < ANDAR_A_JANELA_A_CADA) return undefined;
+    try {
+      if (!(await cofre.estender(chave, ate))) return undefined;
+    } catch (erro) {
+      estenderDepoisDe = agora() + ESPERA_DEPOIS_DE_FALHAR;
+      console.error('A validade da sessão não foi estendida.', erro instanceof Error ? erro.message : erro);
+      return undefined;
+    }
+    return { ...guardada, expiraEm: ate };
+  }
 
   /** Guarda a sessão do Supabase no cofre e grava o cookie desta aba com um código novo. */
   async function guardarNova(c: Context, tipo: TipoDeSessao, aba: string, sessao: SessaoDoSupabase, d: Declaracoes, lembrar: boolean) {
@@ -494,7 +548,7 @@ export function criarSessoes(
     c: Context,
     tipo: TipoDeSessao,
     codigo: string,
-  ): Promise<{ conferida: SessaoConferida; tokens: SessaoDoSupabase; guardada: SessaoGuardada } | undefined> {
+  ): Promise<{ conferida: SessaoConferida; tokens: SessaoDoSupabase; guardada: SessaoGuardada; estendida: boolean } | undefined> {
     const cofre = cofreDo(c);
     const chave = resumo(codigo);
     const guardada = (await cofre.ler([chave])).get(chave);
@@ -507,7 +561,28 @@ export function criarSessoes(
       ({ tokens, d } = renovada);
     }
     const conferida = await conferir(tipo, d, buffetDoPedido(c).id);
-    return conferida && { conferida, tokens, guardada };
+    if (!conferida) return undefined;
+    const estendida = await andarAJanela(cofre, chave, guardada, d);
+    return { conferida, tokens, guardada: estendida ?? guardada, estendida: !!estendida };
+  }
+
+  const resolverComCodigo = async (c: Context, tipo: TipoDeSessao, codigo: string) => {
+    const r = await resolver(c, tipo, codigo);
+    return r && { r, codigo };
+  };
+
+  /**
+   * O cliente que entrou de novo em outra aba fica com duas sessões da MESMA conta no navegador (11/11/2026): a aba nova
+   * usa a de prazo mais longo, sem perguntar. Contas diferentes: nenhuma (a tela pergunta qual usar, como sempre).
+   */
+  async function daMesmaConta(c: Context, tipo: TipoDeSessao, outras: { codigo: string }[]) {
+    const validas: NonNullable<Awaited<ReturnType<typeof resolverComCodigo>>>[] = [];
+    for (const { codigo } of outras) {
+      const achada = await resolverComCodigo(c, tipo, codigo);
+      if (achada) validas.push(achada);
+    }
+    if (!validas.length || validas.some((v) => v.r.conferida.usuarioId !== validas[0].r.conferida.usuarioId)) return undefined;
+    return validas.reduce((a, b) => (b.r.guardada.expiraEm > a.r.guardada.expiraEm ? b : a));
   }
 
   /** Os tokens deixam de valer no Supabase e aqui. */
@@ -584,8 +659,12 @@ export function criarSessoes(
     return [...porCodigo].filter(([codigo]) => guardadas.get(resumo(codigo))?.tipo === tipo).map(([codigo, deAba]) => ({ codigo, aba: deAba }));
   }
 
-  /** Sair desta aba: o cookie da aba sai; a sessão acaba se nenhuma outra aba do navegador usa a mesma. */
-  async function fechar(c: Context, tipo: TipoDeSessao) {
+  /**
+   * Sair desta aba: o cookie da aba sai; a sessão acaba se nenhuma outra aba do navegador usa a mesma. `todasAsAbas`
+   * (o cliente que aperta Sair, 11/11/2026): a sessão acaba de vez e o cookie dela sai de TODAS as abas deste navegador,
+   * também das abas já fechadas (o navegador guarda o cookie delas); as sessões de outras contas nas outras abas ficam.
+   */
+  async function fechar(c: Context, tipo: TipoDeSessao, opcoes: { todasAsAbas?: boolean } = {}) {
     const aba = abaDoPedido(c);
     // o cookie antigo da equipe, quando é deste papel, também acaba (o de outro papel vira a sessão dele nesta aba)
     if (ehTipoDaEquipe(tipo) && getCookie(c, COOKIE_ANTIGO_DA_EQUIPE) !== undefined) {
@@ -599,8 +678,10 @@ export function criarSessoes(
     const codigo = getCookie(c, nome);
     apagarCookie(c, nome);
     if (!codigo || !CODIGO_VALIDO.test(codigo)) return;
-    const usadaEmOutraAba = Object.entries(getCookie(c)).some(([outro, valor]) => outro !== nome && valor === codigo);
-    if (!usadaEmOutraAba) await encerrarCodigo(cofreDo(c), codigo);
+    if (opcoes.todasAsAbas) {
+      for (const x of cookiesDoTipo(c, tipo)) if (x.aba !== aba && x.codigo === codigo) apagarCookie(c, cookieDaSessao(tipo, x.aba));
+    } else if (Object.entries(getCookie(c)).some(([outro, valor]) => outro !== nome && valor === codigo)) return;
+    await encerrarCodigo(cofreDo(c), codigo);
   }
 
   return {
@@ -664,6 +745,8 @@ export function criarSessoes(
           apagarCookie(c, cookieDaSessao(tipo, aba));
           return 'perdida';
         }
+        // a janela andou: o cookie desta aba ganha o prazo novo
+        if (r.estendida) gravarCookie(c, tipo, aba, codigo, r.guardada.expiraEm - agora(), r.guardada.lembrar);
         return { ...r.conferida, tokens: r.tokens };
       }
       if (ehTipoDaEquipe(tipo) && getCookie(c, COOKIE_ANTIGO_DA_EQUIPE) !== undefined) {
@@ -671,10 +754,11 @@ export function criarSessoes(
         if (antiga && (!antiga.papel || antiga.papel === tipo)) return antiga.conferida && antiga.tokens ? { ...antiga.conferida, tokens: antiga.tokens } : 'perdida';
       }
       const outras = await codigosDeOutrasAbas(c, tipo);
-      if (outras.length !== 1) return undefined;
-      const r = await resolver(c, tipo, outras[0].codigo);
-      if (!r) return undefined;
-      if (adotar) gravarCookie(c, tipo, aba, outras[0].codigo, r.guardada.expiraEm - agora(), r.guardada.lembrar);
+      const escolhida =
+        outras.length === 1 ? await resolverComCodigo(c, tipo, outras[0].codigo) : tipo === 'cliente' && outras.length > 1 ? await daMesmaConta(c, tipo, outras) : undefined;
+      if (!escolhida) return undefined;
+      const { r, codigo: daOutraAba } = escolhida;
+      if (adotar) gravarCookie(c, tipo, aba, daOutraAba, r.guardada.expiraEm - agora(), r.guardada.lembrar);
       return { ...r.conferida, tokens: r.tokens };
     },
 

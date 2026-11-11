@@ -110,7 +110,7 @@ describe('sessões do servidor', () => {
     expect(r).toEqual({ status: 401, corpo: { erro: MENSAGEM_ENTRE_DE_NOVO, sessao: true } });
     expect(falso.cookies.has('ens_adm_0')).toBe(false);
 
-    // 12 h depois a sessão do administrador vence; a do cliente (30 dias) continua
+    // 12 h depois a sessão do administrador vence; a do cliente (90 dias sem voltar, 1 ano no máximo) continua
     relogio.avancar(DURACAO_DA_SESSAO.adm + 1);
     expect((await status(adm.chamar('pedidos', 'listar'))).status).toBe(401);
     expect((await status(ana.chamar('pedidos', 'daConta', 'x'))).status).toBe(200);

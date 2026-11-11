@@ -93,7 +93,7 @@ describe('a página única de entrar', () => {
     const { app, relogio } = await montar();
     const cookieDe = (r: Response) => r.headers.getSetCookie().find((l) => l.startsWith('ens_cliente_0=')) ?? '';
     const comLembrar = await navegador(app).postar('/api/sessao/entrar', { email: 'ana@ex.com', senha: 'segredo1', lembrar: true });
-    expect(cookieDe(comLembrar)).toMatch(/Max-Age=2592000/);
+    expect(cookieDe(comLembrar)).toMatch(/Max-Age=7776000/);
     const semCampo = await navegador(app).postar('/api/sessao/entrar', { email: 'ana@ex.com', senha: 'segredo1' });
     expect(cookieDe(semCampo)).toMatch(/Max-Age=/);
 

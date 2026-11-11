@@ -1185,7 +1185,8 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     const tipos = TIPOS_DE_SESSAO.filter((t) => corpo.tipo === undefined || corpo.tipo === t || (corpo.tipo === 'equipe' && ehTipoDaEquipe(t)));
     // F4: sair do administrador nesta aba também tira a aba do buffet onde a plataforma tinha entrado
     if (tipos.includes('adm')) await sairDoBuffetDaAba(c);
-    for (const tipo of tipos) await sessoes.fechar(c, tipo);
+    // o cliente (11/11/2026): Sair tira a conta de todas as abas deste navegador; a equipe e o ADM, só desta aba
+    for (const tipo of tipos) await sessoes.fechar(c, tipo, { todasAsAbas: tipo === 'cliente' });
     return c.json({ saiu: tipos });
   });
 
