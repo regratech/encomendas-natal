@@ -12,6 +12,7 @@ import { PRODUTOS_DA_PLANILHA } from '@/dados/semente';
 import { CABECALHO_DA_ABA, CABECALHO_DA_AREA } from '@/dominio/destinos';
 import type { Insumo } from '@/dominio/insumos';
 import type { Produto, Receita } from '@/dominio/produtos';
+import { situacaoDaVitrine, VITRINE_ABERTA_PADRAO } from '@/dominio/vitrine-aberta';
 import { criarAutenticacaoFalsa } from '../testes/autenticacao-falsa';
 import { COMPROVANTE_DE_TESTE } from '../testes/comprovante';
 import { navegador, navegadorComCaminhos, resultado } from '../testes/navegador';
@@ -188,6 +189,18 @@ describe('criar um buffet e entrar nele pelo endereço dele', () => {
     const doR3 = await resultado<Produto[]>(n.chamar('produtos', 'listar'));
     expect(doR3.find((p) => p.id === P1.id)?.nome).toBe(P1.nome);
     expect((await resultado<{ numero: number }[]>(n.chamar('pedidos', 'listar'))).map((p) => p.numero)).toEqual([5410]);
+  });
+
+  it('a loja nova nasce com a vitrine ligada (aberta, sem o horário automático), guardada na configuração dela (pedido da dona de 11/11/2026)', async () => {
+    const { dona, em, bancos } = montar();
+    const n = await dona();
+    const B = (await corpo<{ buffet: { id: string } }>(criarBuffet(n, { nome: 'Buffet B', subdominio: 'buffet-b' }))).buffet.id;
+    const guardada = JSON.parse(bancos.armazenamentoDe(B).getItem('encomendas:configuracao') ?? 'null') as { vitrineAberta?: unknown } | null;
+    expect(guardada?.vitrineAberta).toEqual(VITRINE_ABERTA_PADRAO);
+    // quem visita a loja vê a vitrine aberta
+    const publica = await resultado<{ vitrineAberta?: unknown }>(em('buffet-b.exemplo.test').chamar('configuracao', 'obter'));
+    expect(situacaoDaVitrine(publica.vitrineAberta, new Date()).aberta).toBe(true);
+    expect(publica.vitrineAberta).toMatchObject({ ligada: true, automatico: false });
   });
 });
 
