@@ -69,7 +69,7 @@ async function montar({ plataforma = true } = {}) {
     expect((await adm.postar('/api/sessao/entrar', { email: DONO(letra).email, senha: DONO(letra).senha })).status).toBe(200);
     return { id: b.id, adm, dados: bancos.armazenamentoDe(b.id) };
   };
-  return { r3, dona, buffet, catalogo };
+  return { r3, dona, buffet, catalogo, em };
 }
 
 interface Novidades {
@@ -227,6 +227,16 @@ describe('Compartilhar', () => {
     expect((await dona.buscar('/api/plataforma/novidades')).status).toBe(403);
     expect((await dona.buscar('/api/plataforma/destinatarios')).status).toBe(403);
     expect((await compartilhar(dona, { origem: { tipo: 'sistema', id: sistema.id }, para: 'todos' })).status).toBe(403);
+  });
+
+  it('entrar pelo endereço do Regra 3 (Administração geral, 11/11/2026): a administradora da plataforma abre a Administração geral; o voltar do ADM continua valendo; os outros, a loja', async () => {
+    const destino = async (n: Nav, voltar?: string) =>
+      (await corpo<{ destino: string }>(n.postar('/api/sessao/entrar', { email: ACESSO_ADM.email, senha: ACESSO_ADM.senha, ...(voltar && { voltar }) }))).destino;
+    const comPlataforma = await montar();
+    expect(await destino(comPlataforma.em(HOST_R3))).toBe('/adm/geral');
+    expect(await destino(comPlataforma.em(HOST_R3), '/adm/produtos')).toBe('/adm/produtos');
+    const semPlataforma = await montar({ plataforma: false });
+    expect(await destino(semPlataforma.em(HOST_R3))).toBe('/adm/pedidos');
   });
 
   it('os modelos (Administração geral, 11/11/2026): o ADM do Regra 3 que não é da plataforma não oferece, não mexe no Natal nem nos eventos e não avisa', async () => {

@@ -117,6 +117,28 @@ describe('Administração geral nas telas', () => {
     expect(screen.queryByText('Administrando como Festa salva')).toBeNull();
   });
 
+  it('esta aba dentro de outra loja: abrir a Administração geral sai da loja primeiro e mostra o painel (nunca o ADM da loja)', async () => {
+    const pedidos: string[] = [];
+    const base = servidor();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (endereco: string) => {
+        pedidos.push(endereco);
+        if (endereco === '/api/plataforma/sair') return json({ saiu: true, voltar: '/regra3/adm/geral/lojas' });
+        return base(endereco);
+      }),
+    );
+    const recarregar = vi.fn();
+    vi.stubGlobal('location', { ...window.location, pathname: '/adm/geral', reload: recarregar, assign: vi.fn() });
+    const u = userEvent.setup();
+    montar('/adm/geral', { dentroDoBuffet: { id: 'b1', nome: 'Buffet Bela' } });
+    await entrar(u);
+    await waitFor(() => expect(pedidos).toContain('/api/plataforma/sair'));
+    // a página de novo, já fora da loja (o servidor volta a dizer que é a administradora da plataforma)
+    await waitFor(() => expect(recarregar).toHaveBeenCalled());
+    expect(screen.queryByRole('heading', { name: 'Todos os pedidos', level: 1 })).toBeNull();
+  });
+
   it('o logo dentro da Administração geral leva ao Início dela', () => {
     expect(inicioDaTela('/adm/geral/lojas')).toBe('/adm/geral');
     expect(inicioDaTela('/regra3/adm/geral')).toBe('/adm/geral');

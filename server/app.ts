@@ -568,13 +568,22 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     return abrirConferindo(c, tipoDoPapel(papel), sessao, MENSAGEM_ENTRAR_INCORRETO, lembrar);
   }
 
+  /**
+   * Para onde ir depois de entrar (na loja e pelo Google): `voltar`, quando é da área do papel; senão, o início dele. A
+   * administradora da plataforma (no Regra 3) abre sempre a Administração geral (pedido da dona de 11/11/2026).
+   */
+  async function destinoDepoisDeAbrir(c: Context, aberta: SessaoConferida, voltar: unknown): Promise<string> {
+    const daPlataforma = aberta.papel === 'adm' && aberta.buffetId === REGRA_3 && buffetDoPedido(c).id === REGRA_3 && (await administradores.eh(aberta.usuarioId));
+    return destinoDepoisDeEntrar(aberta.papel, voltar, daPlataforma ? INICIO_DA_ADMINISTRACAO_GERAL : undefined);
+  }
+
   /** O que a tela recebe depois de entrar: o papel, para onde ir e a conta (sem o resumo da senha). */
   async function respostaDeEntrada(c: Context, aberta: SessaoConferida, voltar: unknown) {
     const equipe = aberta.papel === 'entregador' || aberta.papel === 'cozinha' ? await comRepos(c, CHAVES_DA_EQUIPE, (repos) => repos.usuarios.obter(aberta.contaId ?? '')) : undefined;
     const cliente = aberta.papel === 'cliente' ? await comRepos(c, CHAVES_DO_CLIENTE, (repos) => repos.contas.obter(aberta.contaId ?? '')) : undefined;
     return {
       papel: aberta.papel,
-      destino: destinoDepoisDeEntrar(aberta.papel, voltar),
+      destino: await destinoDepoisDeAbrir(c, aberta, voltar),
       ...(equipe && { equipe }),
       ...(cliente && { cliente: contaSemSenha(cliente) }),
     };
@@ -1047,7 +1056,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     }
   });
 
-  rotasDoGoogle(app, { autenticacao, execucaoDo, sessoes, agora, abrirPeloPapel, membros, segredoDosCookies: segredo, fechadoAosClientes });
+  rotasDoGoogle(app, { autenticacao, execucaoDo, sessoes, agora, abrirPeloPapel, destinoDepoisDeAbrir, membros, segredoDosCookies: segredo, fechadoAosClientes });
 
   /** O administrador: o usuário do Supabase com o papel `adm` neste buffet. */
   app.post('/api/sessao/adm', async (c) => {

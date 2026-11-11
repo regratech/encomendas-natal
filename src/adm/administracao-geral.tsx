@@ -8,7 +8,7 @@
  */
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, Building2, FlaskConical, House, LibraryBig, LogOut, Megaphone, Plus, Sparkles, type LucideIcon } from 'lucide-react';
-import { Suspense, useState, type ReactNode } from 'react';
+import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useSessao, useSessaoAdm, useSessaoCliente } from '@/autenticacao/sessao';
 import { useGuardaDoPapel } from '@/cliente/area-de-acesso';
@@ -107,7 +107,19 @@ function BotaoSair({ sair }: { sair(): void }) {
  * o ADM da loja; com ela, o topo com o rótulo, o menu próprio e a página.
  */
 export function LayoutGeral() {
-  const { logado, sair, outrosBuffets, carregando } = useSessaoAdm();
+  const { logado, sair, outrosBuffets, carregando, dentroDoBuffet } = useSessaoAdm();
+  // esta aba está dentro de outra loja (pedido da dona de 11/11/2026): sai dela primeiro e abre de novo a página, já
+  // como a administradora da plataforma (nunca o ADM da loja em que tinha entrado)
+  const [erroAoSair, setErroAoSair] = useState('');
+  const saiuDaLoja = useRef(false);
+  useEffect(() => {
+    if (!dentroDoBuffet || saiuDaLoja.current) return;
+    saiuDaLoja.current = true;
+    plataformaPadrao
+      .sair()
+      .then(() => window.location.reload())
+      .catch((e: unknown) => setErroAoSair(e instanceof Error ? e.message : String(e)));
+  }, [dentroDoBuffet]);
   const { raiz } = useSessao();
   const { conta } = useSessaoCliente();
   const [saindo, setSaindo] = useState(false);
@@ -116,6 +128,7 @@ export function LayoutGeral() {
     if (prefixoDaLoja(window.location.pathname)) return <IrParaEntrarGeral />;
     return raiz ? <IrParaEntrarGeral voltar={voltar} /> : null;
   });
+  if (dentroDoBuffet) return erroAoSair ? <Alerta className="mx-4 mt-8">{erroAoSair}</Alerta> : <Carregando />;
   if (logado && !carregando && !outrosBuffets) return <Navigate to="/adm/pedidos" replace />;
   async function sairDaGeral() {
     setSaindo(true);

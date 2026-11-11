@@ -34,7 +34,7 @@ import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { Context, Hono } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { CHAVE_DAS_CONTAS, ErroDeAcesso, type Conta, type Repositorios } from '@/dados/repositorios';
-import { CABECALHO_DA_ABA, destinoDepoisDeEntrar, PAGINA_DE_ENTRAR } from '@/dominio/destinos';
+import { CABECALHO_DA_ABA, PAGINA_DE_ENTRAR } from '@/dominio/destinos';
 import { PAGINA_COMPLETAR_CADASTRO, type AvisoDoGoogle } from '@/dominio/google';
 import { MENSAGEM_CONTA_DESATIVADA } from '@/dominio/usuarios';
 // só a mensagem (lida no pedido, depois de os dois módulos carregarem)
@@ -118,6 +118,8 @@ export interface DependenciasDoGoogle {
   agora: () => number;
   /** Abre a sessão pelo papel da participação no buffet (o mesmo de entrar com a senha). */
   abrirPeloPapel(c: Context, sessao: SessaoDoSupabase): Promise<SessaoConferida>;
+  /** Para onde ir depois de abrir (o mesmo de entrar com a senha: a administradora da plataforma, a Administração geral). */
+  destinoDepoisDeAbrir(c: Context, aberta: SessaoConferida, voltar: unknown): Promise<string>;
   /** As participações nos buffets (F1): a conta nova pelo Google ganha a dela, na loja onde nasceu. */
   membros: MembrosDosBuffets;
   /** A vitrine do Regra 3 fechada (só para os administradores): a conta nova pelo Google é recusada. */
@@ -346,7 +348,7 @@ export function rotasDoGoogle(app: Hono, d: DependenciasDoGoogle) {
         // a primeira vez do Google numa conta com o e-mail nunca provado: a senha e as sessões de antes acabam
         await provarEmailDaConta(membro.usuarioId);
         const aberta = await d.abrirPeloPapel(c, await sessaoPeloServidor(membro.usuarioId));
-        return c.redirect(naLoja(c, destinoDepoisDeEntrar(aberta.papel, voltar)), 302);
+        return c.redirect(naLoja(c, await d.destinoDepoisDeAbrir(c, aberta, voltar)), 302);
       } catch (erro) {
         if (erro instanceof ErroDeAutenticacao && erro.motivo === 'bloqueado') return recusar('desativada');
         if (erro instanceof ErroDeAcesso && erro.message === MENSAGEM_CONTA_DESATIVADA) return recusar('desativada');
@@ -394,7 +396,7 @@ export function rotasDoGoogle(app: Hono, d: DependenciasDoGoogle) {
       semConta = undefined; // ligado: daqui em diante o usuário fica
       const aberta = await d.abrirPeloPapel(c, await sessaoPeloServidor(usuario.id));
       apagar(c, COOKIE_PENDENTE);
-      return c.json({ papel: aberta.papel, destino: destinoDepoisDeEntrar(aberta.papel, p.r), cliente: { ...conta, resumoDaSenha: '' } });
+      return c.json({ papel: aberta.papel, destino: await d.destinoDepoisDeAbrir(c, aberta, p.r), cliente: { ...conta, resumoDaSenha: '' } });
     } catch (erro) {
       if (semConta) {
         const id = semConta;
@@ -493,7 +495,7 @@ export function rotasDoGoogle(app: Hono, d: DependenciasDoGoogle) {
       }
       try {
         const aberta = await d.abrirPeloPapel(c, sessao);
-        return c.redirect(naLoja(c, destinoDepoisDeEntrar(aberta.papel, voltar)), 302);
+        return c.redirect(naLoja(c, await d.destinoDepoisDeAbrir(c, aberta, voltar)), 302);
       } catch (erro) {
         if (erro instanceof ErroDeAcesso && erro.message === MENSAGEM_CONTA_DESATIVADA) return recusar('desativada');
         return recusar('sem-conta');
@@ -568,7 +570,7 @@ export function rotasDoGoogle(app: Hono, d: DependenciasDoGoogle) {
       const nova = await autenticacao.renovar(p.sessao.tokenDeRenovacao);
       const aberta = await d.abrirPeloPapel(c, nova);
       apagar(c, COOKIE_PENDENTE);
-      return c.json({ papel: aberta.papel, destino: destinoDepoisDeEntrar(aberta.papel, p.pendente.r), cliente: { ...conta, resumoDaSenha: '' } });
+      return c.json({ papel: aberta.papel, destino: await d.destinoDepoisDeAbrir(c, aberta, p.pendente.r), cliente: { ...conta, resumoDaSenha: '' } });
     } catch (erro) {
       if (erro instanceof ErroDeAcesso) return c.json({ erro: erro.message, acesso: true }, 400);
       console.error('Google: conta nova não criada.', erro instanceof Error ? erro.message : erro);
