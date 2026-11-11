@@ -251,7 +251,7 @@ describe('"Entrar na loja": só nesta aba, conferido no servidor, registrado', (
     expect(await corpo(n.buscar('/api/versao'))).toEqual({ versao: await bancos.doBuffet(REGRA_3).versaoGeral() });
     expect((await n.buscar('/api/midia/f1?aba=aba-b')).status).toBe(200);
     // voltar ao Regra 3
-    expect(await corpo(postarNaAba(n, 'aba-b', '/api/plataforma/sair'))).toEqual({ saiu: true, voltar: '/adm/outros-buffets' });
+    expect(await corpo(postarNaAba(n, 'aba-b', '/api/plataforma/sair'))).toEqual({ saiu: true, voltar: '/adm/geral/lojas' });
     expect(n.cookies.has(cookieDaEntrada('aba-b'))).toBe(false);
     expect(await nomesNaAba(n, 'aba-b')).toHaveLength(PRODUTOS_DA_PLANILHA.length);
     expect(registro.todos().map((a) => [a.acao, a.buffetId])).toEqual([
@@ -378,7 +378,7 @@ describe('Entrar na loja pelo endereço com barra', () => {
     expect(r3).toMatchObject({ adm: true, outrosBuffets: true });
     expect(r3.dentroDoBuffet).toBeUndefined();
     // voltar ao Regra 3
-    expect(await corpo(postarComCaminhos(n, 'aba-1', '/buffet-b/api/plataforma/sair'))).toEqual({ saiu: true, voltar: '/regra3/adm/outros-buffets' });
+    expect(await corpo(postarComCaminhos(n, 'aba-1', '/buffet-b/api/plataforma/sair'))).toEqual({ saiu: true, voltar: '/regra3/adm/geral/lojas' });
     expect(n.cookieEm('/buffet-b/api', COOKIE)).toBeUndefined();
     expect((await sessaoEm(n, 'aba-1', '/buffet-b/api')).adm).toBe(false);
     expect(registro.todos().map((a) => [a.acao, a.buffetId, a.email])).toEqual([

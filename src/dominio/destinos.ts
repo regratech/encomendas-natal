@@ -52,10 +52,19 @@ export function caminhoDoPapel(papel: PapelDeQuemUsa, caminho: string): boolean 
   return !dentroDe(limpo, '/adm') && !dentroDe(limpo, '/cozinha') && !dentroDe(limpo, '/entregador');
 }
 
-/** Para onde ir depois de entrar: `voltar`, quando é deste site e da área do papel; senão, o início do papel. */
-export function destinoDepoisDeEntrar(papel: PapelDeQuemUsa, voltar?: unknown): string {
+/**
+ * A Administração geral (pedido da dona de 11/11/2026): o início da administradora da plataforma, dentro do ADM do
+ * Regra 3 (`/regra3/adm/geral`). O servidor manda para lá depois de entrar; a loja de testes continua em `/adm/...`.
+ */
+export const INICIO_DA_ADMINISTRACAO_GERAL = '/adm/geral';
+
+/**
+ * Para onde ir depois de entrar: `voltar`, quando é deste site e da área do papel; senão, o início do papel (ou
+ * `inicio`, quando quem chama diz outro: a Administração geral da administradora da plataforma).
+ */
+export function destinoDepoisDeEntrar(papel: PapelDeQuemUsa, voltar?: unknown, inicio?: string): string {
   const caminho = caminhoInterno(voltar);
-  return caminho && caminhoDoPapel(papel, caminho) ? caminho : INICIO_DO_PAPEL[papel];
+  return caminho && caminhoDoPapel(papel, caminho) ? caminho : (inicio ?? INICIO_DO_PAPEL[papel]);
 }
 
 /**

@@ -229,6 +229,21 @@ describe('Compartilhar', () => {
     expect((await compartilhar(dona, { origem: { tipo: 'sistema', id: sistema.id }, para: 'todos' })).status).toBe(403);
   });
 
+  it('os modelos (Administração geral, 11/11/2026): o ADM do Regra 3 que não é da plataforma não oferece, não mexe no Natal nem nos eventos e não avisa', async () => {
+    const { dona } = await montar({ plataforma: false });
+    const [receita] = await resultado<Receita[]>(dona.chamar('receitas', 'listar'));
+    // ler a lista continua (a loja de testes mostra os modelos como as lojas veem)
+    expect((await dona.buscar('/api/nossos-modelos')).status).toBe(200);
+    expect((await dona.postar('/api/nossos-modelos/receitas/oferecer', { id: receita.id, oferecida: true })).status).toBe(403);
+    expect((await dona.postar('/api/nossos-modelos/receitas/oferecer', { ids: [receita.id], oferecida: true })).status).toBe(403);
+    expect((await dona.postar('/api/nossos-modelos/natal', { id: P1.id, natal: false })).status).toBe(403);
+    expect((await dona.postar('/api/nossos-modelos/eventos', { nome: 'Páscoa' })).status).toBe(403);
+    expect((await dona.postar('/api/nossos-modelos/eventos/natal', { nome: 'Natal' })).status).toBe(403);
+    expect((await dona.postar('/api/nossos-modelos/eventos/natal/itens', { ids: [P1.id], dentro: false })).status).toBe(403);
+    expect((await dona.postar('/api/nossos-modelos/eventos/natal/excluir', {})).status).toBe(403);
+    expect((await dona.postar('/api/nossos-modelos/avisar', { item: 'produto', id: P1.id })).status).toBe(403);
+  });
+
   it('a receita compartilhada é oferecida na mesma gravação do aviso', async () => {
     const { dona, buffet, r3 } = await montar();
     const b = await buffet('b');

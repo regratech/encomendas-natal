@@ -17,7 +17,7 @@ import { configuracaoDosEnderecos, criarCatalogoNaMemoria, MENSAGEM_BUFFET_INDIS
 import type { CarteiroDeSenha, EmailDeSenha } from './carteiro-de-senha';
 import { garantirUsuario } from './contas-de-acesso';
 import { criarFonteSemEstado } from './fonte-de-dados';
-import { criarMembrosNaMemoria, criarMembrosSupabase, identidadeDoEmail } from './membros';
+import { criarAdministradoresNaMemoria, criarMembrosNaMemoria, criarMembrosSupabase, identidadeDoEmail } from './membros';
 import { assinarBuffetDaRaiz, COOKIE_DA_RAIZ, lerBuffetDaRaiz } from './raiz';
 
 const A = '00000000-0000-4000-8000-0000000000a1';
@@ -37,17 +37,21 @@ const RUI = { email: 'rui@r3.com', senha: 'senha-rui1' };
 const CIDA = { email: 'cida@a.com', senha: 'senha-cida1' };
 const DUDA = { email: 'duda@x.com', senha: 'senha-duda1' };
 const SIL = { email: 'sil@s.com', senha: 'senha-sil1' };
+/** A administradora da plataforma (Administração geral, 11/11/2026): administradora do Regra 3 e da plataforma. */
+const DONA = { email: 'dona@r3.com', senha: 'senha-dona1' };
 
 async function montar() {
   const bancos = criarBancosNaMemoria();
   const fonte = criarFonteSemEstado(bancos, { esperar: async () => undefined, avisar: () => undefined, estrito: false });
   const falsa = criarAutenticacaoFalsa();
   const membros = criarMembrosNaMemoria();
+  const administradores = criarAdministradoresNaMemoria();
   const cartas: EmailDeSenha[] = [];
   const carteiro: CarteiroDeSenha = { enviar: async (e) => void cartas.push(e) };
   const app = criarApp(fonte, {
     autenticacao: falsa.servico,
     membros,
+    administradoresDaPlataforma: administradores,
     buffets: { catalogo: criarCatalogoNaMemoria(BUFFETS), configuracao: PRODUCAO },
     segredoDosCookies: SEGREDO,
     carteiro,
@@ -59,6 +63,7 @@ async function montar() {
   await adm(A, DUDA, 'Duda');
   await adm(B, DUDA, 'Duda');
   await adm(S, SIL, 'Sil');
+  administradores.incluir((await adm(REGRA_3, DONA, 'Dona')).usuario.id);
   // os produtos do A (para saber de quem são os dados que a raiz abre)
   const doA = bancos.armazenamentoDe(A);
   doA.setItem('encomendas:produtos', JSON.stringify([{ ...PRODUTOS_DA_PLANILHA[0], id: 'torta-do-a', nome: 'Torta do A' }]));
@@ -146,6 +151,15 @@ describe('entrar geral na raiz', () => {
     expect(n.cookieEm('/api', COOKIE_DA_RAIZ)).toBeUndefined();
     expect(await sessao(n, '/regra3/api/sessao')).toMatchObject({ adm: true });
     expect(await sessao(n)).toMatchObject({ adm: false, raiz: true });
+  });
+
+  it('a administradora da plataforma vai para a Administração geral (/regra3/adm/geral); o voltar do ADM continua valendo', async () => {
+    const { novo } = await montar();
+    const n = novo();
+    expect(await entrar(n, { ...DONA })).toMatchObject({ status: 200, corpo: { papel: 'adm', destino: '/regra3/adm/geral' } });
+    expect(await sessao(n, '/regra3/api/sessao')).toMatchObject({ adm: true, outrosBuffets: true });
+    expect((await entrar(novo(), { ...DONA, voltar: '/adm/produtos' })).corpo.destino).toBe('/regra3/adm/produtos');
+    expect((await entrar(novo(), { ...DONA, voltar: '//mal.site' })).corpo.destino).toBe('/regra3/adm/geral');
   });
 
   it('senha errada, cliente e e-mail sem conta: a mesma mensagem', async () => {
@@ -262,6 +276,8 @@ describe('Esqueci minha senha e Criar senha na raiz', () => {
     expect(n.cookieEm('/api', COOKIE_DA_RAIZ)).toBeDefined();
     expect(await sessao(n)).toMatchObject({ adm: true, raiz: true });
     expect((await criar(novo(), identidadeDoEmail(REGRA_3, RUI.email))).corpo).toEqual({ papel: 'adm', destino: '/regra3/adm/pedidos' });
+    // a administradora da plataforma: a Administração geral
+    expect((await criar(novo(), identidadeDoEmail(REGRA_3, DONA.email))).corpo).toEqual({ papel: 'adm', destino: '/regra3/adm/geral' });
     const daCida = await criar(novo(), identidadeDoEmail(A, CIDA.email));
     expect(daCida.corpo).toEqual({ papel: null });
     semCookieDeSessao(daCida.cookies);

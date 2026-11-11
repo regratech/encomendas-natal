@@ -20,7 +20,7 @@ import { importarSemSobrescrever } from '@/dados/migracao';
 import { CHAVE_DA_CAPA_DO_BUFFET, CHAVE_DO_LOGO_DO_BUFFET, CHAVE_DO_LOGO_ESCURO_DO_BUFFET, criarRepositoriosLocais, ErroDeAcesso, ErroForaDeVenda, type Repositorios } from '@/dados/repositorios';
 import { PREFIXO_DAS_MIDIAS } from '@/dominio/produtos';
 import { nomeDaLojaDoNome } from '@/dominio/endereco-da-loja';
-import { CABECALHO_DA_ABA, CABECALHO_DA_AREA, destinoDepoisDeEntrar } from '@/dominio/destinos';
+import { CABECALHO_DA_ABA, CABECALHO_DA_AREA, destinoDepoisDeEntrar, INICIO_DA_ADMINISTRACAO_GERAL } from '@/dominio/destinos';
 import { MENSAGEM_CONTA_DESATIVADA, MENSAGEM_LOGIN_OU_SENHA, MINIMO_DA_SENHA, type ContaDaEquipe } from '@/dominio/usuarios';
 import { criarArmazenamento, type ArmazenamentoDoServidor } from './armazenamento';
 import { CHAVES_DA_EQUIPE, CHAVES_DE_QUEM_PEDE, CHAVES_DO_CLIENTE, chavesPrevistas } from './chaves-dos-metodos';
@@ -618,7 +618,9 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     if (membro.buffetId !== REGRA_3) gravarCookieDaRaiz(c, segredo, membro.buffetId, agora() + DURACAO_DA_SESSAO.adm, lembrar, agora());
     // o Regra 3 abre em /regra3: a raiz não aponta mais buffet nenhum
     else if (getCookie(c, COOKIE_DA_RAIZ) !== undefined) deleteCookie(c, COOKIE_DA_RAIZ, { path: '/api' });
-    return { papel: 'adm', destino: prefixo + destinoDepoisDeEntrar('adm', voltar) };
+    // a administradora da plataforma abre a Administração geral (11/11/2026); os outros administradores do Regra 3, a loja
+    const daPlataforma = membro.buffetId === REGRA_3 && (await administradores.eh(membro.usuarioId));
+    return { papel: 'adm', destino: prefixo + destinoDepoisDeEntrar('adm', voltar, daPlataforma ? INICIO_DA_ADMINISTRACAO_GERAL : undefined) };
   }
 
   /**
@@ -1851,11 +1853,22 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     }
   });
 
-  // as receitas oferecidas (decisão da dona de 09/11/2026): só o administrador do Regra 3, no endereço do Regra 3
-  app.post('/api/nossos-modelos/receitas/oferecer', async (c) => {
+  /**
+   * Quem mexe nos modelos (Oferecer, Natal, Eventos, Avisar as lojas): só a administradora da plataforma, no endereço do
+   * Regra 3 (decisão da dona de 11/11/2026, a Administração geral; antes, qualquer administrador do Regra 3). Fora do
+   * Regra 3, a mesma recusa de antes (403). Ler a lista (`GET /api/nossos-modelos`) continua para todo administrador.
+   */
+  async function daPlataformaNosModelos(c: Context): Promise<Response | undefined> {
     const quem = await quemPede(c);
     if (!quem.adm) return recusar(c, quem);
-    if (buffetDoPedido(c).id !== REGRA_3) return c.json({ erro: MENSAGEM_SEM_PERMISSAO, acesso: true }, 403);
+    if (buffetDoPedido(c).id !== REGRA_3 || !(await ehAdministradorDaPlataforma(c, quem.lidas.adm))) return c.json({ erro: MENSAGEM_SEM_PERMISSAO, acesso: true }, 403);
+    return undefined;
+  }
+
+  // as receitas oferecidas (decisão da dona de 09/11/2026): só a administradora da plataforma, no endereço do Regra 3
+  app.post('/api/nossos-modelos/receitas/oferecer', async (c) => {
+    const recusa = await daPlataformaNosModelos(c);
+    if (recusa) return recusa;
     const corpo = await lerCorpo(c);
     // uma (`id`) ou várias (`ids`: "Oferecer todas" e "Tirar todas", proposta 10e)
     const pedidas = Array.isArray(corpo.ids) ? idsDoCorpo(corpo) : typeof corpo.id === 'string' ? [corpo.id] : [];
@@ -1869,12 +1882,11 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     }
   });
 
-  // "Avisar os buffets" (desenho de 09/11/2026, item 4): só o administrador do Regra 3, no endereço do Regra 3; o aviso
-  // vai só aos buffets que têm a cópia do produto ou da receita
+  // "Avisar os buffets" (desenho de 09/11/2026, item 4): só a administradora da plataforma, no endereço do Regra 3; o
+  // aviso vai só aos buffets que têm a cópia do produto ou da receita
   app.post('/api/nossos-modelos/avisar', async (c) => {
-    const quem = await quemPede(c);
-    if (!quem.adm) return recusar(c, quem);
-    if (buffetDoPedido(c).id !== REGRA_3) return c.json({ erro: MENSAGEM_SEM_PERMISSAO, acesso: true }, 403);
+    const recusa = await daPlataformaNosModelos(c);
+    if (recusa) return recusa;
     const corpo = await lerCorpo(c);
     const item = corpo.item === 'produto' || corpo.item === 'receita' ? corpo.item : undefined;
     if (!item || typeof corpo.id !== 'string') return c.json({ erro: MENSAGEM_PRODUTO_DESCONHECIDO, acesso: true }, 400);
@@ -1890,9 +1902,8 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
   });
 
   app.post('/api/nossos-modelos/natal', async (c) => {
-    const quem = await quemPede(c);
-    if (!quem.adm) return recusar(c, quem);
-    if (buffetDoPedido(c).id !== REGRA_3) return c.json({ erro: MENSAGEM_SEM_PERMISSAO, acesso: true }, 403);
+    const recusa = await daPlataformaNosModelos(c);
+    if (recusa) return recusa;
     const corpo = await lerCorpo(c);
     if (typeof corpo.id !== 'string' || typeof corpo.natal !== 'boolean') return c.json({ erro: MENSAGEM_PRODUTO_DESCONHECIDO, acesso: true }, 400);
     try {
@@ -1904,8 +1915,8 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
   });
 
   /**
-   * Os eventos de Modelos festa salva (pedido da dona de 11/11/2026): só o administrador do Regra 3, no endereço do Regra 3,
-   * cria, muda, exclui e põe ou tira produtos. As lojas leem os eventos na lista (`GET /api/nossos-modelos`).
+   * Os eventos de Modelos festa salva (pedido da dona de 11/11/2026): só a administradora da plataforma, no endereço do
+   * Regra 3, cria, muda, exclui e põe ou tira produtos. As lojas leem os eventos na lista (`GET /api/nossos-modelos`).
    */
   const MENSAGENS_DOS_EVENTOS = [
     MENSAGEM_PRODUTO_DESCONHECIDO,
@@ -1922,12 +1933,7 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     if (erro instanceof Error && MENSAGENS_DOS_EVENTOS.includes(erro.message)) return c.json({ erro: erro.message, acesso: true }, 400);
     return responderErro(c, erro);
   }
-  async function doAdmDoRegra3NosModelos(c: Context): Promise<Response | undefined> {
-    const quem = await quemPede(c);
-    if (!quem.adm) return recusar(c, quem);
-    if (buffetDoPedido(c).id !== REGRA_3) return c.json({ erro: MENSAGEM_SEM_PERMISSAO, acesso: true }, 403);
-    return undefined;
-  }
+  const doAdmDoRegra3NosModelos = daPlataformaNosModelos;
 
   app.post('/api/nossos-modelos/eventos', async (c) => {
     const recusa = await doAdmDoRegra3NosModelos(c);
@@ -2096,12 +2102,13 @@ export function criarApp(dados: ArmazenamentoDoServidor | FonteDeDados, opcoes: 
     return c.json({ buffet: { id: buffet.id, nome: buffet.nome }, endereco });
   });
 
-  /** "Voltar ao Regra 3": esta aba sai do buffet onde tinha entrado (fica registrado). */
+  /** "Voltar à administração geral": esta aba sai do buffet onde tinha entrado (fica registrado). */
   app.post('/api/plataforma/sair', async (c) => {
     // na troca, no endereço do Regra 3; pelo caminho, no endereço do buffet (onde está o cookie da entrada)
     const modo = modoDaEntrada(c);
     if (!modo) return c.json({ erro: MENSAGEM_ENDERECO_NAO_ENCONTRADO }, 404);
-    const voltar = modo === 'caminho' ? '/regra3/adm/outros-buffets' : `${c.get('prefixoDaLoja') ?? ''}/adm/outros-buffets`;
+    // "Voltar à administração geral" (11/11/2026): a lista das lojas da Administração geral
+    const voltar = modo === 'caminho' ? '/regra3/adm/geral/lojas' : `${c.get('prefixoDaLoja') ?? ''}/adm/geral/lojas`;
     return c.json({ saiu: await sairDoBuffetDaAba(c), voltar });
   });
 
